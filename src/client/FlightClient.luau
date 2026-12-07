@@ -5,8 +5,9 @@
 -- replicates smoothly. Never anchored; restored on landing, return and death (runToken guards every async callback).
 -- Flight math: s advances at MaxSpeed (0.4 s ramp), steering (ox, oy) with smoothing + CorridorMath.softClampOffsets,
 -- swept-sphere hits (+-60 studs index window, no per-frame tables) on the SpawnPlan rings/pickups and static clouds,
--- stamina drains 1/s; at 0, past HardMaxS or at the corridor end -> FlightEnded + 1.5 s ease-in dive to
--- CorridorMath.landingPoint, shockwave, then CutsceneClient.PlayReveal with the PetDropReveal payload.
+-- stamina drains 1/s; at 0, past HardMaxS or at the corridor end -> FlightEnded + 1.5 s ease-in dive onto the surface
+-- a downward raycast finds under CorridorMath.landingPoint, shockwave, then CutsceneClient.PlayReveal with the
+-- PetDropReveal payload. Flight pose: Motor6D.Transform in PreSimulation (arms back, legs trailing, bank roll).
 -- Timing (CONTRACTS 8): marker t ping-pongs 0 -> 1 in 0.5 s and back; signed offset = cycle time - 0.5 s (< 0 early,
 -- > 0 late); the result is the band under the marker (LaunchUI.BandAt) and the band NAME is sent to the server, so
 -- what the player sees is what the server multiplies. Fallback bands: Perfect within 0.06 s, Good within 0.16 s.
@@ -51,6 +52,10 @@ local SLOWMO_SCALE = 0.35
 local SLOWMO_SECONDS = 0.7 -- first-time section arrival
 local DIVE_SECONDS = 1.5
 local GROUND_WAIT = 2 -- extra seconds the dive may hold for the landing area to stream in
+local GROUND_RAY_TOP = 80 -- the landing ray starts this far above the slab line (hub floor near s = 0, slab tops)
+local GROUND_RAY_LEN = 160
+local GROUND_RETRY = 0.1 -- seconds between landing rays while the ground streams in
+local POSE_BLEND = 0.3 -- seconds to blend the flight pose in after the hit-stop
 local REVEAL_WAIT = 8
 local CONFIRM_TIMEOUT = 4
 local AUTO_NOT_ON_PAD = 10
@@ -72,6 +77,7 @@ local remotes: { [string]: any } = {}
 local player = Players.LocalPlayer
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.RespectCanCollide = true -- land on slabs and floors, not on non-colliding decor, clouds or VFX
 
 -- phase: "Hub" | "Aiming" | "Timing" | "Launching" | "Flying" | "Diving" | "Landed" | "Revealing"
 -- (FlightState mirrors it, except "Landed" which stays FlightState "Diving" until the reveal starts)
@@ -111,6 +117,9 @@ local runEndedFired = false
 -- dive / landing
 local diveStart = 0
 local diveP0, diveP1, diveP2 = Vector3.zero, Vector3.zero, Vector3.zero
+local diveGround = Vector3.zero -- touchdown point: the landing ray hit, else CorridorMath.landingPoint
+local groundFound = false
+local nextGroundTry = 0
 local landed = false
 local landingCF = CFrame.identity
 local revealPayload: any = nil
@@ -125,6 +134,20 @@ local autoPickups = 0
 local autoPadFailed = false
 
 local charConns: { RBXScriptConnection } = {}
+
+-- flight pose: Motor6D name (R15 and R6) -> limb; Transform = C0rot^-1 * R * C0rot so R is in the parent part's
+-- space (X right, Y up, Z back) on both rigs
+local POSE_KIND: { [string]: string } = {
+	LeftShoulder = "LArm", ["Left Shoulder"] = "LArm", RightShoulder = "RArm", ["Right Shoulder"] = "RArm",
+	LeftElbow = "Elbow", RightElbow = "Elbow", LeftHip = "LLeg", ["Left Hip"] = "LLeg", RightHip = "RLeg",
+	["Right Hip"] = "RLeg", LeftKnee = "Knee", RightKnee = "Knee", Neck = "Neck", Waist = "Waist",
+}
+local poseMotors: { Motor6D } = {}
+local poseQ: { CFrame } = {}
+local poseQi: { CFrame } = {}
+local poseKinds: { string } = {}
+local poseOn = false
+local poseStart = 0
 
 -- helpers ------------------------------------------------------------------------------------------------------------
 
@@ -201,6 +224,73 @@ end
 
 local function byS(a: any, b: any): boolean
 	return a.S < b.S
+end
+
+-- flight pose (client-local, procedural): arms swept back, legs trailing, torso rolls a little with the bank ----------
+
+local function poseStop()
+	poseOn = false
+	for _, m in poseMotors do
+		m.Transform = CFrame.identity -- the Animator takes the joints back next frame
+	end
+	table.clear(poseMotors)
+	table.clear(poseQ)
+	table.clear(poseQi)
+	table.clear(poseKinds)
+end
+
+local function poseBegin(char: Model, at: number)
+	poseStop()
+	for _, d in char:GetDescendants() do
+		local kind = if d:IsA("Motor6D") then POSE_KIND[d.Name] else nil
+		if kind then
+			local m = d :: Motor6D
+			local q = m.C0.Rotation
+			table.insert(poseMotors, m)
+			table.insert(poseQ, q)
+			table.insert(poseQi, q:Inverse())
+			table.insert(poseKinds, kind)
+		end
+	end
+	poseStart = at
+	poseOn = #poseMotors > 0
+end
+
+-- RunService.PreSimulation: runs after the Animator wrote this frame's Transforms, so the pose wins.
+local function stepPose(_dt: number)
+	if not poseOn then
+		return
+	end
+	local now = os.clock()
+	if now < poseStart then
+		return -- hit-stop: keep the frozen pad pose
+	end
+	local w = easeOut((now - poseStart) / POSE_BLEND)
+	local b = bank / MAX_BANK -- -1..1, already 0 with ReducedMotion
+	local fl = if reduced() then 0 else math.sin(now * 9) * 0.06 -- leg flutter in the wind
+	local fa = if reduced() then 0 else math.sin(now * 7 + 1) * 0.03
+	for i, m in poseMotors do
+		local kind = poseKinds[i]
+		local r: CFrame
+		if kind == "LArm" then
+			r = CFrame.Angles((-0.45 + fa) * w, 0, -0.3 * w)
+		elseif kind == "RArm" then
+			r = CFrame.Angles((-0.45 - fa) * w, 0, 0.3 * w)
+		elseif kind == "Elbow" then
+			r = CFrame.Angles(0.25 * w, 0, 0)
+		elseif kind == "LLeg" then
+			r = CFrame.Angles((-0.15 + fl) * w, 0, (-0.08 - b * 0.15) * w)
+		elseif kind == "RLeg" then
+			r = CFrame.Angles((-0.15 - fl) * w, 0, (0.08 - b * 0.15) * w)
+		elseif kind == "Knee" then
+			r = CFrame.Angles(-0.3 * w, 0, 0)
+		elseif kind == "Neck" then
+			r = CFrame.Angles(0.55 * w, 0, 0) -- look up along the flight path
+		else
+			r = CFrame.Angles(0.1 * w, 0, b * 0.12 * w) -- Waist: chest up, extra roll into the turn
+		end
+		m.Transform = poseQi[i] * r * poseQ[i]
+	end
 end
 
 -- launch UI / pad ----------------------------------------------------------------------------------------------------
@@ -552,6 +642,23 @@ local function enterZone(z: number, r: any, now: number)
 	State.Signals.ZoneEntered:Fire(z, firstTime)
 end
 
+-- Downward ray at (x, z) for the landing surface (slab top, or the hub floor for very short flights). Excludes the
+-- character and the corridor VFX; RespectCanCollide skips decor. nil while the area has not streamed in yet.
+local function groundAt(x: number, z: number): Vector3?
+	local char = player.Character
+	local vfxFolder = workspace:FindFirstChild("ClientCorridorVFX")
+	local exclude: { Instance } = {}
+	if char then
+		table.insert(exclude, char)
+	end
+	if vfxFolder then
+		table.insert(exclude, vfxFolder)
+	end
+	rayParams.FilterDescendantsInstances = exclude
+	local hit = workspace:Raycast(Vector3.new(x, CorridorMath.GROUND_Y + GROUND_RAY_TOP, z), Vector3.new(0, -GROUND_RAY_LEN, 0), rayParams)
+	return if hit then hit.Position else nil
+end
+
 local function startDive()
 	bindFlightKeys(false)
 	setPhase("Diving")
@@ -560,7 +667,11 @@ local function startDive()
 	local root = rootPart()
 	diveP0 = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
 	local landAt = CorridorMath.landingPoint(s, ox)
-	diveP2 = landAt + Vector3.new(0, rootHeight(), 0)
+	local ground = groundAt(landAt.X, landAt.Z)
+	groundFound = ground ~= nil
+	diveGround = ground or landAt
+	nextGroundTry = diveStart + GROUND_RETRY
+	diveP2 = diveGround + Vector3.new(0, rootHeight(), 0)
 	diveP1 = diveP0 + CorridorMath.DIR * math.max(20, speedNow * 0.25)
 	landed = false
 	State.PlaySfx("DiveWhoosh")
@@ -649,21 +760,6 @@ end
 
 -- landing / hand-off --------------------------------------------------------------------------------------------------
 
-local function findGround(above: Vector3): Vector3?
-	local char = player.Character
-	local vfxFolder = workspace:FindFirstChild("ClientCorridorVFX")
-	local exclude: { Instance } = {}
-	if char then
-		table.insert(exclude, char)
-	end
-	if vfxFolder then
-		table.insert(exclude, vfxFolder)
-	end
-	rayParams.FilterDescendantsInstances = exclude
-	local hit = workspace:Raycast(above + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), rayParams)
-	return if hit then hit.Position else nil
-end
-
 local function finishToHub()
 	local token = runToken
 	task.spawn(function()
@@ -708,6 +804,8 @@ end
 local function touchdown(ground: Vector3)
 	landed = true
 	setPhase("Landed")
+	poseStop()
+	State.PlaySfx("WindLoop", { Stop = true })
 	local root = rootPart()
 	local h = humanoid()
 	local stand = ground + Vector3.new(0, rootHeight(), 0)
@@ -746,6 +844,16 @@ local function stepDive(now: number)
 	if not root then
 		return
 	end
+	if not groundFound and now >= nextGroundTry then
+		-- the landing area streamed in late: retarget the dive onto the real surface
+		nextGroundTry = now + GROUND_RETRY
+		local g = groundAt(diveGround.X, diveGround.Z)
+		if g then
+			groundFound = true
+			diveGround = g
+			diveP2 = g + Vector3.new(0, rootHeight(), 0)
+		end
+	end
 	local u = math.clamp((now - diveStart) / DIVE_SECONDS, 0, 1)
 	local e = u * u -- ease-in
 	local a, b = 1 - e, e
@@ -756,13 +864,8 @@ local function stepDive(now: number)
 	root.CFrame = CFrame.lookAt(pos, pos + dir, CorridorMath.UP) * CFrame.Angles(-pitch, 0, 0)
 	root.AssemblyLinearVelocity = tangent * (2 * u / DIVE_SECONDS)
 	root.AssemblyAngularVelocity = Vector3.zero
-	if u >= 1 then
-		local ground = findGround(diveP2)
-		if ground then
-			touchdown(ground)
-		elseif now - diveStart > DIVE_SECONDS + GROUND_WAIT then
-			touchdown(diveP2 - Vector3.new(0, rootHeight(), 0))
-		end
+	if u >= 1 and (groundFound or now - diveStart > DIVE_SECONDS + GROUND_WAIT) then
+		touchdown(diveGround)
 	end
 end
 
@@ -779,6 +882,7 @@ local function abortRun(why: string)
 	end
 	bindFlightKeys(false)
 	bindLaunchKeys(false)
+	poseStop()
 	local h = humanoid()
 	if h and h.Health > 0 then
 		h.PlatformStand = false
@@ -789,6 +893,9 @@ local function abortRun(why: string)
 	end
 	if wasRun and not runEndedFired then
 		State.Signals.RunEnded:Fire(s, "Aborted")
+	end
+	if wasRun then
+		State.PlaySfx("WindLoop", { Stop = true })
 	end
 	runEndedFired = false
 	State.Run = nil
@@ -851,6 +958,10 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 		Timing = pendingTiming,
 	}
 	h.PlatformStand = true
+	local char = player.Character
+	if char then
+		poseBegin(char, now + HIT_STOP)
+	end
 	uiCall("SetPhase", "Hidden")
 	bindLaunchKeys(false)
 	bindFlightKeys(true)
@@ -869,6 +980,7 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 		State.PlaySfx("LaunchThump") -- TimingPerfect already pairs a thump
 	end
 	State.PlaySfx("LaunchWhoosh")
+	State.PlaySfx("WindLoop") -- looped; AudioController follows the flight speed, stopped on touchdown / abort
 	State.Signals.ZoneEntered:Fire(1, bestZoneAtLaunch < 1)
 	setAuto("Flying")
 end
@@ -1011,6 +1123,7 @@ function M.Init(c: any)
 			-- the reveal finished (CutsceneClient) or another system reset the flight
 			bindFlightKeys(false)
 			bindLaunchKeys(false)
+			poseStop()
 			State.Run = nil
 			landed = false
 			handedOff = false
@@ -1025,6 +1138,7 @@ function M.Init(c: any)
 	player:GetAttributeChangedSignal("ActiveState"):Connect(onActiveState)
 	player:GetAttributeChangedSignal("AutoTest"):Connect(onAutoTestAttr)
 	RunService:BindToRenderStep("ConstellationFlight", Enum.RenderPriority.Camera.Value - 1, c.PerfStats.Wrap("FlightClient", step))
+	RunService.PreSimulation:Connect(c.PerfStats.Wrap("FlightClient", stepPose))
 end
 
 function M.Start(_c: any)

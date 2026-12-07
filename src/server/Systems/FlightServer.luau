@@ -6,6 +6,11 @@
 -- to the hub on ReturnToHub or after the reveal time. The client flies its own character: the server never moves it
 -- in flight. ActiveState: Hub -> Flying -> Landing -> Hub ("Launching" is skipped: the launch check is synchronous).
 -- API (CONTRACTS 7): GetRun(player), IsFlying(player), EndRun(player, reason).
+-- Wave 2 anti-cheat: the client owns its character (default network ownership, nothing here or elsewhere calls
+-- SetNetworkOwner or anchors the HumanoidRootPart) and FlightClient writes HRP.CFrame every frame, so physics
+-- replication moves the HRP on the server too. Claims, clouds and the landing distance are checked against that
+-- server-side position (sampled at each 10 Hz telemetry packet, each claim and the landing). Paid landings (pet roll +
+-- Overdrive charge) need a plausible flight time and >= 8 s since the last one; ReturnToHub waits out the dive.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -19,6 +24,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleSc
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
+local CorridorMath = require(Shared:WaitForChild("CorridorMath", 10) :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
 
 local FlightServer = {}
@@ -36,6 +42,18 @@ local STREAM_SLACK = 1 -- landing-area streaming on the client before the reveal
 local REVEAL_TAIL = 4 -- CONTRACTS 11 step 7: auto-return after the longest reveal + 4 s
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
 local MAX_CHARGE = 100
+local POS_LAG = 0.35 -- seconds the replicated HRP may trail the client's own flight (claims, landing cap)
+local SIDE_SLACK = 8 -- studs on top of the item radius, sideways
+local STEER_MAX = 110 -- FlightClient's sideways speed cap (studs/s): bounds the sideways lag allowance
+local SIDE_SPEED_FLOOR = 30 -- studs/s; with POS_LAG an honest-flight sim showed 0 false OffPath up to 0.25 s lag
+local POS_JUMP_SLACK = 100 -- a replicated position this far past the reach formula is shadow-scored
+local CLOUD_MARGIN = 3 -- server cloud tests use radius - this: 10 Hz chords cut corners, never be harsher than the client
+local GATE_GRACE = 1.5 -- FlightClient: seconds of cloud immunity after each section gate (server: distance at MaxSpeed)
+local JOIN_GRACE_SLACK = 30 -- PlayerAdded fires before the client starts its own first-join grace clock (slow loads)
+local MIN_TIME_FRAC = 0.9 -- honest flights take >= finalS / MaxSpeed (speed never exceeds MaxSpeed)
+local PAID_LANDING_GAP = 8 -- seconds between landings that roll pets and charge Overdrive
+local TIMING_WINDOW = 20 -- launches in the Perfect-rate window
+local PERFECT_SHARE = 0.8 -- more than this share of Perfect launches in a full window is shadow-scored
 
 type Run = {
 	RunId: string,
@@ -58,6 +76,12 @@ type Run = {
 	Phase: string, -- "Flying" | "Landing"
 	FinalS: number,
 	ZoneId: number,
+	PosS: number, -- furthest server-side (replicated HRP) corridor distance, capped by the reach formula
+	LastPos: Vector3, -- last sampled HRP position (swept cloud test)
+	CloudHit: { [string]: boolean },
+	CloudTier: number, -- max(BestZone, EquippedWingTier) at launch: clouds of lower sections only burst (FlightClient)
+	HazardGraceUntil: number, -- os.clock() of the first-join cloud grace end (0 once the tutorial is done)
+	LandClock: number,
 }
 
 local ctx: any = nil
@@ -65,8 +89,13 @@ local rng = Random.new()
 local runs: { [Player]: Run } = {}
 local tokens: { [Player]: number } = {}
 local lastLaunch: { [Player]: number } = {}
+local lastPaid: { [Player]: number } = {}
+local joinClock: { [Player]: number } = {}
+local timingHist: { [Player]: { boolean } } = {}
 local sessionRuns: { [Player]: number } = {}
 local charConns: { [Player]: { RBXScriptConnection } } = {}
+local playerConns: { [Player]: RBXScriptConnection } = {}
+local clouds: { any } = {}
 
 local remoteConfirmed: any = nil
 local remoteRejected: any = nil
@@ -207,6 +236,46 @@ local function zoneDef(zoneId: number): any
 	return ZonesConfig.Get(zoneId) or ZonesConfig.List[1]
 end
 
+-- Server copy of FlightClient's storm-cloud rule along the replicated path prev -> pos: each cloud once, same graces
+-- (outgrown section, 1.5 s after a gate, first-join tutorial window), cost = the client's -15 % stamina in studs.
+local function checkClouds(run: Run, prev: Vector3, pos: Vector3)
+	local sa = CorridorMath.toCorridor(prev)
+	local sb = CorridorMath.toCorridor(pos)
+	local lo = math.min(sa, sb) - SpawnPlan.CLOUD_RADIUS
+	local hi = math.max(sa, sb) + SpawnPlan.CLOUD_RADIUS
+	for _, c in clouds do
+		if c.S >= lo and c.S <= hi and not run.CloudHit[c.Id]
+			and CorridorMath.didCrossSphere(prev, pos, CorridorMath.worldPos(c.S, c.Ox, c.Oy), c.Radius - CLOUD_MARGIN) then
+			run.CloudHit[c.Id] = true
+			local grace = c.ZoneId < run.CloudTier
+				or c.S - num(zoneDef(c.ZoneId).StartS, 0) <= run.MaxSpeed * GATE_GRACE
+				or os.clock() < run.HazardGraceUntil
+			if not grace then
+				local cut = SpawnPlan.CLOUD_STAMINA_PENALTY * run.MaxSpeed * run.StaminaSeconds
+				run.CurrentMaxS = math.max(run.PosS, run.CurrentMaxS - cut)
+			end
+		end
+	end
+end
+
+-- Samples the server-side HRP (moved by the owning client, replicated here): clouds on the way, furthest distance.
+local function sample(player: Player, run: Run): BasePart?
+	local root = rootPart(player)
+	if not root then
+		return nil
+	end
+	local pos = root.Position
+	checkClouds(run, run.LastPos, pos)
+	run.LastPos = pos
+	local ps = CorridorMath.toCorridor(pos)
+	local reach = run.MaxSpeed * (os.clock() - run.StartClock) * REACH_MULT + REACH_SLACK
+	if ps > reach + POS_JUMP_SLACK then
+		shadow(player, "UpdateFlightTelemetry", "PositionJump")
+	end
+	run.PosS = math.max(run.PosS, math.min(ps, reach))
+	return root
+end
+
 -- run lifecycle ----------------------------------------------------------------------------------------------------
 
 -- Drops the run and moves the character to WorldConfig.ReturnPoint; ActiveState "Hub" once it is there.
@@ -247,8 +316,12 @@ local function revealSeconds(rolled: { any }): number
 end
 
 local function land(player: Player, run: Run, claimedS: number)
-	local elapsed = os.clock() - run.StartClock
-	local cap = math.min(run.CurrentMaxS, run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK)
+	sample(player, run)
+	local now = os.clock()
+	local elapsed = now - run.StartClock
+	local reach = run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK
+	local posCap = run.PosS + run.MaxSpeed * POS_LAG + REACH_SLACK
+	local cap = math.min(run.CurrentMaxS, reach, posCap)
 	if claimedS > cap + LANDING_REJECT_SLACK then
 		shadow(player, "FlightEnded", "LandingBeyondReach")
 	end
@@ -258,7 +331,18 @@ local function land(player: Player, run: Run, claimedS: number)
 	run.Phase = "Landing"
 	run.FinalS = finalS
 	run.ZoneId = zoneId
+	run.LandClock = now
 	local token = bump(player)
+
+	-- landing farm guard: pet roll + Overdrive charge only for a plausibly long flight, at most one per 8 s
+	local plausible = elapsed >= finalS / math.max(1, run.MaxSpeed) * MIN_TIME_FRAC
+	if not plausible then
+		shadow(player, "FlightEnded", "TooFast")
+	end
+	local paid = plausible and now - (lastPaid[player] or -math.huge) >= PAID_LANDING_GAP
+	if paid then
+		lastPaid[player] = now
+	end
 
 	-- rewards (11b), computed once
 	local data = profile(player)
@@ -279,8 +363,10 @@ local function land(player: Player, run: Run, claimedS: number)
 		end
 		data.TotalFlights = num(data.TotalFlights, 0) + 1
 		data.BestDistance = math.max(num(data.BestDistance, 0), math.floor(finalS))
-		data.OverdriveCharge = math.min(num(EventsConfig.Overdrive.Max, MAX_CHARGE), num(data.OverdriveCharge, 0) + num(EventsConfig.Overdrive.PerFlight, 3))
-		player:SetAttribute("OverdriveCharge", data.OverdriveCharge)
+		if paid then
+			data.OverdriveCharge = math.min(num(EventsConfig.Overdrive.Max, MAX_CHARGE), num(data.OverdriveCharge, 0) + num(EventsConfig.Overdrive.PerFlight, 3))
+			player:SetAttribute("OverdriveCharge", data.OverdriveCharge)
+		end
 		if pm then
 			pm.PushSnapshot(player, { "BestDistance", "OverdriveCharge" })
 		end
@@ -297,7 +383,10 @@ local function land(player: Player, run: Run, claimedS: number)
 	end
 	local rolled: { any } = {}
 	local newIds: { any } = {}
-	local okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, run.RunLuck + surgeLuck, nil)
+	local okR: boolean, r: any, n: any = false, nil, nil
+	if paid then
+		okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, run.RunLuck + surgeLuck, nil)
+	end
 	if okR then
 		rolled = if type(r) == "table" then r else {}
 		newIds = if type(n) == "table" then n else {}
@@ -377,6 +466,25 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 	end
 	lastLaunch[player] = now
 
+	-- timing trust: shadow-score > 80 % Perfect over the last 20 launches (no gameplay change)
+	local hist = timingHist[player] or {}
+	timingHist[player] = hist
+	table.insert(hist, timingName == "Perfect")
+	if #hist > TIMING_WINDOW then
+		table.remove(hist, 1)
+	end
+	if #hist >= TIMING_WINDOW then
+		local perfect = 0
+		for _, p in hist do
+			if p then
+				perfect += 1
+			end
+		end
+		if perfect > TIMING_WINDOW * PERFECT_SHARE then
+			shadow(player, "LaunchRequest", "PerfectRate")
+		end
+	end
+
 	local power = math.clamp(powerPct, 0.10, 1.0)
 	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
 	local wingPower = num(if type(data) == "table" then data.WingPower else player:GetAttribute("WingPower"), 0)
@@ -403,6 +511,13 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 		Phase = "Flying",
 		FinalS = 0,
 		ZoneId = 1,
+		PosS = 0,
+		LastPos = root.Position,
+		CloudHit = {},
+		CloudTier = math.max(math.floor(num(if type(data) == "table" then data.BestZone else player:GetAttribute("BestZone"), 0)), wingTier),
+		HazardGraceUntil = if type(data) == "table" and data.TutorialDone == true then 0
+			else (joinClock[player] or now) + num(EventsConfig.FirstJoinHazardGraceSeconds, 0) + JOIN_GRACE_SLACK,
+		LandClock = 0,
 	}
 	runs[player] = run
 	local token = bump(player)
@@ -423,6 +538,7 @@ local function onTelemetry(player: Player, runId: any, s: any, stamina: any)
 	if not run or run.Phase ~= "Flying" or run.RunId ~= runId or type(s) ~= "number" or s ~= s then
 		return
 	end
+	sample(player, run) -- 10 Hz server-side position sample (clouds, landing cap)
 	local now = os.clock()
 	if s - run.LastTelemetryS > run.MaxSpeed * (now - run.LastTelemetryClock) * REACH_MULT + REACH_SLACK then
 		shadow(player, "UpdateFlightTelemetry", "DistanceJump")
@@ -462,6 +578,23 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	local elapsed = os.clock() - run.StartClock
 	if item.S > run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK or item.S > run.CurrentMaxS + CLAIM_AHEAD_SLACK then
 		shadow(player, "PickupClaim", "BeyondReach")
+		fail()
+		return
+	end
+	-- the replicated character must be at the item: along track within the lag a 0.35 s replication delay explains,
+	-- sideways within radius + 8 + the same delay at the sideways speed (capped at FlightClient's steering maximum)
+	local root = sample(player, run)
+	if not root then
+		fail()
+		return
+	end
+	local ps, pox, poy = CorridorMath.toCorridor(root.Position)
+	local v = root.AssemblyLinearVelocity
+	-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
+	local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
+	if math.abs(ps - item.S) > item.Radius + run.MaxSpeed * POS_LAG
+		or Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude > item.Radius + SIDE_SLACK + sideSpeed * POS_LAG then
+		shadow(player, "PickupClaim", "OffPath")
 		fail()
 		return
 	end
@@ -509,6 +642,9 @@ local function onReturnToHub(player: Player, _payload: any): (boolean, any)
 	if not run and state == "Hub" then
 		return true, { AlreadyInHub = true } -- auto-return already ran; no error toast
 	end
+	if run and run.Phase == "Landing" and os.clock() - run.LandClock < DIVE_SECONDS then
+		return false, { reason = "StillLanding" } -- the dive is not over yet (landing farm guard)
+	end
 	returnToHub(player)
 	return true, nil
 end
@@ -548,7 +684,11 @@ local function onCharacter(player: Player, char: Model)
 end
 
 local function onPlayerAdded(player: Player)
-	player.CharacterAdded:Connect(function(char: Model)
+	if playerConns[player] then
+		return -- Init's loop and PlayerAdded can both see the same player
+	end
+	joinClock[player] = os.clock()
+	playerConns[player] = player.CharacterAdded:Connect(function(char: Model)
 		onCharacter(player, char)
 	end)
 	if player.Character then
@@ -558,9 +698,17 @@ end
 
 local function onPlayerRemoving(player: Player)
 	dropConns(player)
+	local pc = playerConns[player]
+	if pc then
+		pc:Disconnect()
+	end
+	playerConns[player] = nil
 	runs[player] = nil
 	tokens[player] = nil
 	lastLaunch[player] = nil
+	lastPaid[player] = nil
+	joinClock[player] = nil
+	timingHist[player] = nil
 	sessionRuns[player] = nil
 end
 
@@ -614,6 +762,7 @@ function FlightServer.Init(c: any)
 	remoteRejected = Remotes.Get("LaunchRejected")
 	remotePickup = Remotes.Get("PickupResult")
 	remoteReveal = Remotes.Get("PetDropReveal")
+	clouds = SpawnPlan.StormClouds()
 
 	bindRemote("LaunchRequest", onLaunch)
 	bindRemote("UpdateFlightTelemetry", onTelemetry)
