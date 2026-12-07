@@ -404,5 +404,68 @@
   "assetId": "97446431254438",
   "name": "Constellation_NebulaDragon",
   "time": "2026-12-07 01:47"
+ },
+ {
+  "file": "assets\\models\\Pets\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "127179153101742",
+  "name": "Constellation_RainbowPegasus",
+  "time": "2026-12-07 03:31"
+ },
+ {
+  "file": "assets\\models\\Pets\\StormDragon.glb",
+  "type": "Model",
+  "assetId": "127105045656228",
+  "name": "Constellation_StormDragon",
+  "time": "2026-12-07 03:31"
+ },
+ {
+  "file": "assets\\models\\Pets\\StarHamster.glb",
+  "type": "Model",
+  "assetId": "84996875747446",
+  "name": "Constellation_StarHamster",
+  "time": "2026-12-07 03:32"
+ },
+ {
+  "file": "assets\\models\\Pets\\AstroCat.glb",
+  "type": "Model",
+  "assetId": "106246037215395",
+  "name": "Constellation_AstroCat",
+  "time": "2026-12-07 03:32"
+ },
+ {
+  "file": "assets\\models\\Pets\\CraterGolem.glb",
+  "type": "Model",
+  "assetId": "98325413414415",
+  "name": "Constellation_CraterGolem",
+  "time": "2026-12-07 03:32"
+ },
+ {
+  "file": "assets\\models\\Pets\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "131787115381128",
+  "name": "Constellation_LunarWolf",
+  "time": "2026-12-07 03:32"
+ },
+ {
+  "file": "assets\\models\\Pets\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "131392119767756",
+  "name": "Constellation_CosmicLion",
+  "time": "2026-12-07 03:32"
+ },
+ {
+  "file": "assets\\models\\Pets\\StarlightPhoenix.glb",
+  "type": "Model",
+  "assetId": "134277167932890",
+  "name": "Constellation_StarlightPhoenix",
+  "time": "2026-12-07 03:32"
+ },
+ {
+  "file": "assets\\models\\Pets\\NebulaDragon.glb",
+  "type": "Model",
+  "assetId": "88628843035616",
+  "name": "Constellation_NebulaDragon",
+  "time": "2026-12-07 03:32"
  }
 ]
