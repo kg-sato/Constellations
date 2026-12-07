@@ -245,6 +245,10 @@ function SoakTest.Run(ctx: any)
 				then "no landing within " .. FLIGHT_TIMEOUT .. " s (client AutoTestState is client-only: read it with m1_poll in the Client datamodel)"
 				elseif r.State ~= "Hub" then "landed but never returned to Hub"
 				else "landing paid no Stardust"
+			-- for a client that never launches: was its character still on the pad, and is its connection alive?
+			local hrp = if p.Character then p.Character:FindFirstChild("HumanoidRootPart") else nil
+			r.PadDist = if hrp and hrp:IsA("BasePart") then math.floor((hrp.Position - pad).Magnitude) else -1
+			r.PingMs = math.floor(p:GetNetworkPing() * 1000)
 		end
 		return r
 	end
