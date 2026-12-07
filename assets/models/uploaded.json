@@ -92,8 +92,8 @@
   "sha1": "10924806aea72ffc1b9d3944ac8b36bcc29b3603"
  },
  "RainbowPegasus": {
-  "assetId": "80934189706033",
-  "sha1": "ee6ec06a8e97be0d530f808519aad440e4116f18"
+  "assetId": "127179153101742",
+  "sha1": "236ca014b17c0e8f46c48eaecb385d8fc8f8728e"
  },
  "SparkWolf": {
   "assetId": "120515976815090",
@@ -108,8 +108,8 @@
   "sha1": "9d522a5437b7f92acddfc510677a0c8e2f1fc63b"
  },
  "StormDragon": {
-  "assetId": "121395404933959",
-  "sha1": "8f1175f3faa93082644be61d1744d002f83c02d6"
+  "assetId": "127105045656228",
+  "sha1": "5cf263c83d27bfc645b15bcb7889a56b68665a6d"
  },
  "PrismFeathers": {
   "assetId": "85767060914777",
@@ -160,16 +160,16 @@
   "sha1": "4c12a1a9bc4fe8870787f6738888b169357194ab"
  },
  "StarHamster": {
-  "assetId": "114230721276232",
-  "sha1": "afdbb128e021c21043e1807bcd0cc9418b8140b1"
+  "assetId": "84996875747446",
+  "sha1": "6c357e68b1fa02e7b9693a19e0e29971be1a58d0"
  },
  "MechaDog": {
   "assetId": "122078115197446",
   "sha1": "22cc279e57adf15b05dd504cfc8a943caba843a5"
  },
  "AstroCat": {
-  "assetId": "98529131649774",
-  "sha1": "872cab0ebad5c0f6cd3e358c336c377845402a8e"
+  "assetId": "106246037215395",
+  "sha1": "6d07c367235609d0d60b8376023a4ac6b5d4e04a"
  },
  "AlienJelly": {
   "assetId": "111712722970233",
@@ -180,12 +180,12 @@
   "sha1": "da0330bb0e7bddf21bc7a3a1a58e25dc6709abdb"
  },
  "CraterGolem": {
-  "assetId": "77862998503749",
-  "sha1": "33df2cf56ca210e4a0bdec7492c3615e5d6be9db"
+  "assetId": "98325413414415",
+  "sha1": "a3ea224248469b8f63053603ba8e9f20be4db357"
  },
  "LunarWolf": {
-  "assetId": "99001459588466",
-  "sha1": "98d170f88fc57ba6957c67181a3e846f939a24c0"
+  "assetId": "131787115381128",
+  "sha1": "2399eb924de3ca2b517112936fb4a57024f9876c"
  },
  "ArchGate_2": {
   "assetId": "110976345274754",
@@ -208,15 +208,15 @@
   "sha1": "2277eabfd9e5363456b9b21d2d5257f8f6058d4a"
  },
  "CosmicLion": {
-  "assetId": "79997819246044",
-  "sha1": "a6edf15f8f7ef4a136dbaa38b30596073d95b64f"
+  "assetId": "131392119767756",
+  "sha1": "fb22302070aeb319682ed06f05cac5cab34b13bf"
  },
  "StarlightPhoenix": {
-  "assetId": "101007233311115",
-  "sha1": "86f72003286a2081789aba6e661f138d61e58af9"
+  "assetId": "134277167932890",
+  "sha1": "a746bc74dd98b4212fad0ee86eb37619309e355c"
  },
  "NebulaDragon": {
-  "assetId": "97446431254438",
-  "sha1": "f11cf261772a14699e283c4ddc1690ebfb6a0165"
+  "assetId": "88628843035616",
+  "sha1": "b5d450fb369b439e97e3f0c5325c8ce76aaf3b52"
  }
 }

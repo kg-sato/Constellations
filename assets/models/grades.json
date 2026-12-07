@@ -288,11 +288,11 @@
    "time": "2026-12-07 01:35"
   },
   "RainbowPegasus": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "Self-grade: white pony with two-tier pastel-rainbow feather wings (8.5-stud span), gold hooves + forehead star, rainbow forelock/neck mane/tail (Legendary craft).",
+   "notes": "self-grade (batch_R): silhouette 8.5, 160px 8.5, colour 9, rarity 8.5, ref 8.5. Wings rebuilt as flat rounded rainbow tiers (pink tip to violet shoulder) under a white arm + covert row, readable front and back; round white legs, gold hooves, forehead star, 4-lock rainbow neck mane, long tail. Feather tips are pointed, ref is rounder.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:35"
+   "time": "2026-12-07 03:31"
   },
   "SparkWolf": {
    "grade": 8.0,
@@ -316,11 +316,11 @@
    "time": "2026-12-07 01:35"
   },
   "StormDragon": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "Self-grade: chunky cyan dragon, swept silver horns + forehead horn, silver jaw/belly plates/claws/spines, glowing membrane wings with bolt veins, spade tail with yellow bolt aura (Mythic).",
+   "notes": "self-grade (batch_R): silhouette 8.5, 160px 8.5, colour 8.5, rarity 8.5, ref 8.5. Storm wings 1.34x with deep-blue membrane glowing cyan, silver bones, white-hot veins; bigger swept silver horns, angry brows, bigger cyan eyes, yellow bolt haunch marks, bolt aura tail.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:35"
+   "time": "2026-12-07 03:31"
   },
   "PrismFeathers": {
    "grade": 8.0,
@@ -365,25 +365,25 @@
    "time": "2026-12-07 01:39"
   },
   "CosmicLion": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "self-grade (Legendary): golden cub inside a two-layer faceted galaxy mane with nebula facets and stars, Leo brow star, star-gem tail tuft; mane reads as a faceted drum from the side; below the 8.5 Legendary+ target",
+   "notes": "self-grade (batch_R): silhouette 8, 160px 8.5, colour 8.5, rarity 8.5, ref 8.5. Mane rebuilt as a lumpy scalloped 9-lobe faceted nebula ball (smooth violet/magenta/lilac field, star specks) plus a layered front ring: round from the side, no drum slab. 160px outline is still a round mane like the ref.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:39"
+   "time": "2026-12-07 03:31"
   },
   "StarlightPhoenix": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "self-grade (Mythic): magenta firebird, gold V bib hugging the body, gold flame crest, raised fan wings magenta to orange to gold, three starlight tail streamers with star tips; below the 8.5 Legendary+ target",
+   "notes": "self-grade (batch_R): silhouette 9, 160px 9, colour 8.5, rarity 8.5, ref 8.5. Crown is now three broad curling gold flame plumes (REF-148), bigger raised wings (long gold-edged primaries magenta->orange->gold->pale, magenta/orange secondaries, magenta arm), ankle flame tufts, gold V bib, three star-tipped tail streamers.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:39"
+   "time": "2026-12-07 03:31"
   },
   "NebulaDragon": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "self-grade (Secret): chibi purple dragon with gold belly plates, glowing eyes, small smile, gold horns, crown and spines, tall bat wings with nebula membranes and gold constellation lines + stars on both faces, spade tail; below the 8.5 Legendary+ target",
+   "notes": "self-grade (batch_R): silhouette 9, 160px 8.5, colour 8.5, rarity 8.5, ref 8.5. Faceted low-poly body like the ref, bigger layered gold chest armour, bigger glowing eyes under stern brow ridges, thick horns sweeping out and back, taller crown with magenta gem, gold cheek spikes, nebula wings violet->magenta->blue with gold bones, constellation lines and stars.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:47"
+   "time": "2026-12-07 03:31"
   },
   "ArchGate_1": {
    "grade": 8.0,
@@ -435,11 +435,11 @@
    "time": "2026-12-07 01:41"
   },
   "StarHamster": {
-   "grade": 7.5,
-   "status": "NEEDS_MESH_POLISH",
-   "notes": "self-grade r5: cute face, gold collar + rim, star antenna, cyan-flame jetpack; opaque open-front helmet reads as a hood from side/back (true glass needs a separate transparent part)",
+   "grade": 8.5,
+   "status": "PASS",
+   "notes": "self-grade (batch_R): silhouette 8.5, 160px 8.5, colour 8.5, rarity (Rare) 8.5, ref 7.5. Opaque hood helmet removed: solid space kit = chunky gold collar seal, white headset arch with glowing cyan comm pods, antenna with gold star, gold chest star, paws on belly, w smile, jetpack with twin cyan flames. Face clear from every angle.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:41"
+   "time": "2026-12-07 03:31"
   },
   "MechaDog": {
    "grade": 8.0,
@@ -449,11 +449,11 @@
    "time": "2026-12-07 01:41"
   },
   "AstroCat": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "self-grade r5: cat in open-front starry navy helmet, gold orbit-ring crest, gold badge, glow boots, jetpack; head hidden from side like a tinted visor; Mythic 8.5 target not reached",
+   "notes": "self-grade (batch_R): silhouette 8.5, 160px 8.5, colour 8.5, rarity 8.5, ref 7.5. Hood shell removed: big chibi navy-violet galaxy cat head with star sparkles, dark glossy eyes with teal glow, white+gold collar seal, wide 30-degree tilted gold orbit ring with gold planet + cyan moon, gold badge, jetpack flames, glow boots, gold star tail tip.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:41"
+   "time": "2026-12-07 03:31"
   },
   "AlienJelly": {
    "grade": 8.0,
@@ -470,18 +470,18 @@
    "time": "2026-12-07 01:41"
   },
   "CraterGolem": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "self-grade r4: floating moon-rock golem, glowing eyes, rimmed craters, hex chest gem, crystal shoulders/crown, orbit shards; Legendary 8.5 target not reached",
+   "notes": "self-grade (batch_R): silhouette 8.5, 160px 8.5, colour 8, rarity 8.5, ref 8.5. Floating fists moved to the sides (no longer read as feet) and made blocky with knuckle ridge + thumb, broad torso, bigger glowing hex chest gem with cyan crack veins, stone brows over glowing eyes, bigger crystal crown and shoulder clusters, hover crystal under hips. Rock is still mostly pale grey like the ref.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:41"
+   "time": "2026-12-07 03:31"
   },
   "LunarWolf": {
-   "grade": 8.0,
+   "grade": 8.5,
    "status": "PASS",
-   "notes": "self-grade r6: sitting faceted silver-indigo wolf, fierce glowing eyes, white ruff, gold crescent halo + sparkles, gold star mark; Mythic 8.5 target not reached",
+   "notes": "self-grade (batch_R): silhouette 8.5, 160px 8.5, colour 8.5, rarity 8.5, ref 8.5. Silver-to-indigo gradient (dark paws/legs), big fluffy tail curled to the front-left with indigo tip, bigger spiky white ruff with gold crescent pendant, taller ears, thicker gold crescent halo (still a thin bar from the exact side) + 4 sparkles.",
    "grader": "self-grade",
-   "time": "2026-12-07 01:41"
+   "time": "2026-12-07 03:31"
   },
   "ArchGate_2": {
    "grade": 8.0,
