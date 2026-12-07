@@ -53,7 +53,7 @@ Remotes.Manifest = {
 Remotes.HubActions = {
 	BuyWing = true, EquipWing = true, EquipPet = true, UnequipPet = true, MergePets = true, SetPedestals = true,
 	CollectSlot = true, CollectAll = true, ClaimDaily = true, ActivateOverdrive = true, ToggleAutoDelete = true,
-	ClaimRestedBonus = true, TriggerSalute = true, BuyEgg = true, ClaimIndexReward = true, BuyUpgrade = true,
+	ClaimRestedBonus = true, TriggerSalute = true, ClaimIndexReward = true, BuyUpgrade = true,
 	ClaimChest = true, DeletePet = true, LockPet = true, EquipBest = true, Train = true, SetFtueStep = true,
 	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true,
 } :: { [string]: boolean }

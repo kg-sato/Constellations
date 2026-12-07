@@ -35,7 +35,6 @@ local PLACEHOLDERS = {
 	Pets = { Title = "PETS", Header = "HeaderCyan", Icon = "icon_pets", Text = "Equip, merge and place your pets here." },
 	Daily = { Title = "DAILY REWARD", Header = "HeaderBlue", Icon = "icon_daily", Text = "Claim a gift every day to grow your streak." },
 	Odds = { Title = "DROP ODDS", Header = "HeaderBlue", Icon = "icon_luck", Text = "Live drop chances, pity and your last 50 rolls." },
-	Egg = { Title = "STARDUST EGG", Header = "HeaderMagenta", Icon = "icon_egg", Text = "Hatch pets from the sections you have reached." },
 }
 
 local defs = {}

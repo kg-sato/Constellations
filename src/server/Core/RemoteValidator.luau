@@ -44,7 +44,6 @@ local TIMINGS = { Perfect = true, Good = true, Miss = true }
 local DROP_RATE_KEYS: { [string]: boolean } = {}
 for i = 1, #ZonesConfig.List do
 	DROP_RATE_KEYS["Zone" .. i] = true
-	DROP_RATE_KEYS["Egg" .. i] = true
 end
 
 local RUN_ID: Spec = { t = "string", max = MAX_STRING, pattern = ID }

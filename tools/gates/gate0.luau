@@ -105,7 +105,7 @@ local okAll, err = pcall(function()
 	check("tier1 full power reaches end of S1", math.abs(baseMaxS - 300) < 1e-6, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
 	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", 1e9, 0)
 	check("tier6 perfect reaches 2700", b6 >= 2700 - 1e-6, string.format("%.1f", b6))
-	check("shop eggs 6", #ShopConfig.Eggs == 6)
+	check("no shop eggs", ShopConfig.Eggs == nil)
 	check("pity max", EventsConfig.PityMax > 0)
 end)
 if not okAll then

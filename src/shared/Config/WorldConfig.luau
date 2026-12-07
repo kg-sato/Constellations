@@ -17,10 +17,6 @@ WorldConfig.Hub = {
 	WingShop = Vector3.new(35, 2, -25),
 	DailyChest = Vector3.new(0, 2, 45),
 	StationRadius = 14, -- HubAction station-proximity checks (BuyWing at WingShop, Train at Shrine, ClaimChest at DailyChest)
-	EggStands = { -- one Stardust egg stand per zone, on the left/right of the runway (ShopConfig.Eggs)
-		Vector3.new(-30, 2, -60), Vector3.new(-30, 2, -45), Vector3.new(-30, 2, -30),
-		Vector3.new(30, 2, -60), Vector3.new(30, 2, -45), Vector3.new(30, 2, -30),
-	},
 }
 
 -- 8 plots: 44 x 2 x 44 Classic Stud slabs, Plot_1..4 at X = -85, Plot_5..8 at X = +85, Z = -55, -3, +49, +101.

@@ -2,7 +2,7 @@
 -- Hub (S3): workspace.HubIsland (Model, Persistent).
 -- Flush 1 (core): Classic Stud Floor, floating-island underside + hanging rocks, rim + posts, invisible EdgeGuard,
 -- SpawnLocation, runway + lamps, trees, bushes, clouds under the edges. Flush 2 (stations): LaunchPad (+ holo chevrons
--- rising to CorridorMath.ORIGIN), Shrine, WingShop, DailyChest, EggStands/Egg_<z> (S4 meshes from
+-- rising to CorridorMath.ORIGIN), Shrine, WingShop, DailyChest (S4 meshes from
 -- ReplicatedStorage.Assets when inserted, primitives otherwise). Every layout coordinate comes from WorldConfig.Hub.
 -- The launch gateway torii over the runway end is SkyCorridor.SectionGates.Gate_1 (Corridor.luau).
 -- Z-fight rule: stacked parts sink 0.08-0.15 into what they stand on, trims overhang edges by 0.3, and any two
@@ -58,19 +58,6 @@ local function chevron(parent: Instance, cf: CFrame, len: number, width: number,
 			Color = color, Material = material, Transparency = transparency, Parent = parent,
 		})
 	end
-end
-
-local function eggCost(ctx: Ctx, zoneId: number): number?
-	local eggs = ctx.ShopConfig and ctx.ShopConfig.Eggs
-	if type(eggs) ~= "table" then
-		return nil
-	end
-	for _, e in eggs do
-		if type(e) == "table" and e.ZoneId == zoneId and type(e.Cost) == "number" then
-			return e.Cost
-		end
-	end
-	return nil
 end
 
 local function buildCore(ctx: Ctx): Model
@@ -489,58 +476,19 @@ local function buildDailyChest(ctx: Ctx): Model
 	return m
 end
 
--- EggStands/Egg_<z>: white stand with a zone-colour trim and neon glow disc, egg (~6 tall) in the zone accent colour.
-local function buildEggStands(ctx: Ctx): Folder
-	local hub = ctx.WorldConfig.Hub
-	local top: number = hub.TopY
-	local folder = Util.Folder("EggStands")
-	for z, pos in hub.EggStands do
-		local zone = ctx.ZonesConfig.List[z]
-		local accent: Color3 = if zone then zone.Colors.Accent else C.Gold
-		local zoneName: string = if zone then zone.Name else ("Zone " .. z)
-		local m = Util.Model("Egg_" .. z, folder)
-		m:SetAttribute("ZoneId", z)
-		local root = Util.Anchor("Root", Vector3.new(pos.X, top + 2.5, pos.Z), m)
-		m.PrimaryPart = root
-		-- glow disc -0.08..+0.12, stand -0.15..+1.45, trim +1.2..+1.6 (0.2 wider), egg base +1.55
-		local glow = Cyl("Glow", Vector3.new(pos.X, top - 0.08, pos.Z), 0.2, 7.4, accent, m, false, Enum.Material.Neon)
-		glow.Transparency = 0.35
-		Cyl("Stand", Vector3.new(pos.X, top - 0.15, pos.Z), 1.6, 5, C.White, m, true)
-		Cyl("StandTrim", Vector3.new(pos.X, top + 1.2, pos.Z), 0.4, 5.4, accent, m, false)
-		local eggBase = Vector3.new(pos.X, top + 1.55, pos.Z)
-		local asset = Util.Asset(ctx, "Eggs", "Egg_" .. z)
-		if asset then
-			Util.Fit(asset, 6)
-			asset:PivotTo(CFrame.lookAt(eggBase, eggBase + Vector3.new(if pos.X < 0 then 1 else -1, 0, 0)))
-			asset.Name = "Visual"
-			asset.Parent = m
-		else
-			local egg = Ball("Egg", eggBase + Vector3.new(0, 2.5, 0), 4, accent, m)
-			local mesh = Instance.new("SpecialMesh")
-			mesh.MeshType = Enum.MeshType.Sphere
-			mesh.Scale = Vector3.new(1, 1.3, 1)
-			mesh.Parent = egg
-		end
-		local cost = eggCost(ctx, z)
-		Util.Prompt(root, "Egg", "Open", zoneName .. " Egg", { ZoneId = z })
-		Util.Sign(root, string.upper(zoneName) .. " EGG", if cost then Util.Short(cost) .. " Stardust" else "", 9, 2.6, 7.5, { Station = "Egg", ZoneId = z })
-	end
-	return folder
-end
-
 -- Two flushes (core, stations), each built outside the DataModel, parented, then one task.wait().
 function Hub.Build(ctx: Ctx): (number, number, string)
 	Util.Clear(workspace, "HubIsland")
 	local model = buildCore(ctx)
 	model.Parent = workspace
 	task.wait()
-	local stations: { Instance } = { buildLaunchPad(ctx), buildShrine(ctx), buildWingShop(ctx), buildDailyChest(ctx), buildEggStands(ctx) }
+	local stations: { Instance } = { buildLaunchPad(ctx), buildShrine(ctx), buildWingShop(ctx), buildDailyChest(ctx) }
 	for _, s in stations do
 		s.Parent = model
 	end
 	task.wait()
 	local parts, meshes = Util.Count(model)
-	return parts, meshes, "HubIsland (Persistent), 6 egg stands"
+	return parts, meshes, "HubIsland (Persistent)"
 end
 
 return Hub

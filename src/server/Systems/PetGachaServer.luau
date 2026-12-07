@@ -1,11 +1,11 @@
 --!strict
 -- PetGachaServer (S1a, Wave 1): every pet roll, from ONE server Random. Landing rolls (MultiPetTier pets, +2 with the
--- MultiPet pass), Stardust eggs (HubAction "BuyEgg"), the GetDropRates odds modal and direct grants (daily day 7,
--- bundles). Odds come only from LuckMath.GetZoneTable, the same table the modal shows (GDD 6D.2).
+-- MultiPet pass), the GetDropRates odds modal and direct grants (daily day 7, bundles). Pets come only from flight
+-- landings (no eggs, Day 2 P1). Odds come only from LuckMath.GetZoneTable, the same table the modal shows (GDD 6D.2).
 -- Pity (non-expiring PityCounter): after EventsConfig.PityMax rolls without Legendary+, the next roll in a zone that
 -- has Legendary+ pets is restricted to Legendary+; any Legendary+ resets it. A pet that is auto-deleted or does not
 -- fit in the bag is not saved (Uid ""); a bag-full pet pays its rarity IncomeMult x 60 Stardust instead.
--- API (CONTRACTS 7): RollLanding, RollEgg, GetRates, GrantPet.
+-- API (CONTRACTS 7): RollLanding, GetRates, GrantPet.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
@@ -15,7 +15,6 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
-local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 
 export type RolledPet = {
 	Uid: string, -- "" when the pet was not saved (AutoDeleted or BagFull)
@@ -61,14 +60,6 @@ local function positive(v: any): number
 	return if type(v) == "number" and v == v and v > 0 and v < math.huge then v else 0
 end
 
--- Whole number in [lo, hi], else nil (rejects NaN, inf, fractions and non-numbers).
-local function int(v: any, lo: number, hi: number): number?
-	if type(v) ~= "number" or v ~= v or v % 1 ~= 0 or v < lo or v > hi then
-		return nil
-	end
-	return v
-end
-
 local function countPets(data: any): number
 	local n = 0
 	for _ in data.OwnedPets do
@@ -90,17 +81,6 @@ end
 local function autoDeletes(data: any, rarity: string): boolean
 	return data.AutoDeleteUnlocked == true and data.AutoDeleteRarities[rarity] == true
 		and PetsConfig.Rarities[rarity].Tier < RARE_DROP_TIER
-end
-
-local function nearEggStand(player: Player, zone: number): boolean
-	local stand = WorldConfig.Hub.EggStands[zone]
-	local char = player.Character
-	local hrp = if char then char:FindFirstChild("HumanoidRootPart") else nil
-	if not stand or not hrp or not hrp:IsA("BasePart") then
-		return false
-	end
-	local d = (hrp :: BasePart).Position - stand
-	return d.X * d.X + d.Z * d.Z <= WorldConfig.Hub.StationRadius ^ 2
 end
 
 local function newBatch(data: any): Batch
@@ -229,42 +209,7 @@ function PetGachaServer.RollLanding(player: Player, zoneId: number, extraLuck: n
 	return b.pets, b.newIds
 end
 
--- HubAction "BuyEgg" { ZoneId }: in the hub at that zone's egg stand, zone reached once, bag not full, Stardust paid;
--- then one roll at EffectiveLuck (eggs share pity but never use the landing guarantee).
-function PetGachaServer.RollEgg(player: Player, zoneId: number): (boolean, Info?)
-	local zone = int(zoneId, 1, #ShopConfig.Eggs)
-	local egg = if zone then ShopConfig.Eggs[zone] else nil
-	if not zone or not egg or egg.ZoneId ~= zone then
-		return false, { reason = "Bad request" }
-	end
-	if not pm then
-		return false, { reason = "Your data is still loading" }
-	end
-	local luck = pm.RecomputeLuck(player)
-	local event = activeEvent()
-	local data = pm.GetData(player)
-	if not data then
-		return false, { reason = "Your data is still loading" }
-	end
-	if not data.ClaimedMilestones[tostring(zone)] then
-		return false, { reason = "Fly to " .. ZonesConfig.List[zone].Name .. " first to unlock this egg" }
-	end
-	if player:GetAttribute("ActiveState") ~= "Hub" or not nearEggStand(player, zone) then
-		return false, { reason = "Walk up to the egg stand" }
-	end
-	if countPets(data) >= data.BagCapacity then
-		return false, { reason = "Your pet bag is full" }
-	end
-	if not pm.SpendStardust(player, egg.Cost, "Shop", "Egg" .. zone) then
-		return false, { reason = "Not enough Stardust" }
-	end
-	local b = newBatch(data)
-	rollPets(player, data, zone, luck, 1, 0, event, b)
-	finish(player, data, b, LANDING_KEYS)
-	return true, { Pets = b.pets, NewIndexIds = b.newIds, ZoneId = zone }
-end
-
--- GetDropRates key "Zone<n>" (landing odds, + Surge luck when n is the Surge zone) or "Egg<n>". Same GetZoneTable as
+-- GetDropRates key "Zone<n>" (landing odds, + Surge luck when n is the Surge zone). Same GetZoneTable as
 -- the rolls; base (non-pity) odds plus the pity state. An unknown key returns empty rates.
 function PetGachaServer.GetRates(player: Player, key: string): Info
 	local kind, num = string.match(if type(key) == "string" then key else "", "^(%a+)(%d+)$")
@@ -272,8 +217,6 @@ function PetGachaServer.GetRates(player: Player, key: string): Info
 	local zone: number? = nil
 	if n and kind == "Zone" and n >= 1 and n <= ZONE_COUNT then
 		zone = n
-	elseif n and kind == "Egg" and ShopConfig.Eggs[n] then
-		zone = ShopConfig.Eggs[n].ZoneId
 	end
 	local luck = if pm then pm.RecomputeLuck(player) else 1
 	if zone and kind == "Zone" then
@@ -322,14 +265,6 @@ function PetGachaServer.Init(c: any)
 	notifyRemote = c.Remotes.Get("Notify")
 	if not pm then
 		warn("[PetGachaServer] ProfileManager missing: no pets can be rolled")
-	end
-	local hub = c.Get("HubServer")
-	if hub and type(hub.RegisterAction) == "function" then
-		hub.RegisterAction("BuyEgg", function(player: Player, payload: any): (boolean, Info?)
-			return PetGachaServer.RollEgg(player, if type(payload) == "table" then payload.ZoneId else nil)
-		end)
-	else
-		warn("[PetGachaServer] HubServer missing: BuyEgg is not bound")
 	end
 	local rv = c.Get("RemoteValidator")
 	if rv and type(rv.BindFunction) == "function" then

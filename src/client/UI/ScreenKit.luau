@@ -1,6 +1,6 @@
 --!nocheck
 -- ScreenKit (S5, Wave 2): shared builders for the ScreenManager modals (Wing Shop, Index, Pets, Auto-Delete, Odds,
--- Daily, Egg, Shop, Settings). Everything is Scale-only with centred anchors (UIValidate-clean by construction).
+-- Daily, Shop, Settings). Everything is Scale-only with centred anchors (UIValidate-clean by construction).
 -- Layout rule: screens place children in fractions of the modal body; every tap target is at least d.T of the body
 -- height (46 px on touch, from ScreenManager api.Dims). Candy buttons live in holder frames and are never resized
 -- (UIMotion press feedback remembers the size a button was created with).

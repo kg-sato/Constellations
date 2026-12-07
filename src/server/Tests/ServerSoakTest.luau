@@ -3,8 +3,8 @@
 -- StudioTestService:GetTestArgs() == "Soak". Start it from the coordinator (Edit datamodel, plugin context):
 --   StudioTestService:ExecuteMultiplayerTestAsync(2, "Soak")   -- yields until EndTest, returns the JSON report
 -- Steps: wait for 2 players with DataLoaded; flight 1 for both (on the LaunchPad, AutoTest "1:Perfect", wait for
--- RunsCompleted + 1 and ActiveState "Hub", rewards > 0); hub actions through HubServer.RunAction (ClaimDaily, BuyEgg
--- zone 1 if affordable, EquipBest, SetPedestals slot 1, CollectAll after 5 s); a salute exchange both ways inside the
+-- RunsCompleted + 1 and ActiveState "Hub", rewards > 0); hub actions through HubServer.RunAction (ClaimDaily,
+-- EquipBest, SetPedestals slot 1, CollectAll after 5 s); a salute exchange both ways inside the
 -- window (both buffed); 3 more flights each, both players in parallel; then ShadowScore, ScriptContext errors,
 -- PerfServer* attributes and AnalyticsManager.Stats. Ends with StudioTestService:EndTest(json) (also printed with the
 -- prefix "[SoakTest] "). Every wait has a timeout and a watchdog ends the test before 4 minutes.
@@ -21,7 +21,6 @@ local FLIGHT_TIMEOUT = 60
 local AUTOTEST = "1:Perfect"
 local EXTRA_FLIGHTS = 3
 local SERVER_P95_BUDGET = 5.0 -- ms per frame (CONTRACTS 3)
-local EGG_ZONE = 1
 local OK_FAIL_REASONS = { -- refusals that are correct game behaviour in a reused Studio profile
 	["Daily reward not ready yet"] = true,
 	["Your pet bag is full"] = true,
@@ -159,16 +158,13 @@ function SoakTest.Run(ctx: any)
 	-- world positions
 	local config = ReplicatedStorage:WaitForChild("Config", 10)
 	local worldMS = config and config:WaitForChild("WorldConfig", 10)
-	local shopMS = config and config:WaitForChild("ShopConfig", 10)
-	if not (worldMS and worldMS:IsA("ModuleScript") and shopMS and shopMS:IsA("ModuleScript")) then
-		finish("Config.WorldConfig / Config.ShopConfig missing")
+	if not (worldMS and worldMS:IsA("ModuleScript")) then
+		finish("Config.WorldConfig missing")
 		return
 	end
 	local WorldConfig = require(worldMS :: ModuleScript) :: any
-	local eggCost: number = (require(shopMS :: ModuleScript) :: any).Eggs[EGG_ZONE].Cost
 	local hubDef = WorldConfig.Hub
 	local pad: Vector3 = hubDef.LaunchPad
-	local eggStand: Vector3 = hubDef.EggStands[EGG_ZONE]
 	local meet = Vector3.new(0, hubDef.TopY + 3, 10)
 
 	local function teleport(p: Player, pos: Vector3): boolean
@@ -315,17 +311,11 @@ function SoakTest.Run(ctx: any)
 	if not runAction then
 		table.insert(skipped, "hub actions + salute: HubServer.RunAction missing (contract request S6 -> S1)")
 	end
-	for i, p in players do
+	for _, p in players do
 		if left() < 30 then
 			break
 		end
 		act(p, "ClaimDaily", nil, true)
-		if num(p:GetAttribute("Stardust")) >= eggCost and teleport(p, eggStand + Vector3.new(0, 3, if i % 2 == 1 then -2 else 2)) then
-			task.wait(0.5)
-			act(p, "BuyEgg", { ZoneId = EGG_ZONE }, true)
-		else
-			table.insert(report.Hub, { Player = p.Name, Action = "BuyEgg", Skipped = "not affordable or no character" })
-		end
 		act(p, "EquipBest", nil, true)
 		local data = if pm and type(pm.GetData) == "function" then pm.GetData(p) else nil
 		local uid = ""

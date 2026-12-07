@@ -8,7 +8,7 @@
 --   event countdown chips (bottom-right on desktop, top centre on touch) from Signals.WorldEvent.
 --   Toasts for Signals.Toast and HubActionResult failures (and Wave 2 successes); a ClosestUpgrade toast opens the
 --   Wing Shop on tap. Wave 2 screens (UI/*Screen, shared helpers in UI/ScreenKit) register with UI/ScreenManager:
---   Wings, Index, Pets, AutoDelete, Odds, Daily, Egg, Shop, Settings. BuyEgg successes play EggScreen.OnHatch.
+--   Wings, Index, Pets, AutoDelete, Odds, Daily, Shop, Settings.
 -- Touch layout keeps every interactive element out of the bottom-left thumbstick and bottom-right jump zones: the
 -- sidebar + currency block is centred in the band TOUCH_BAND of the safe-area height on the left edge.
 -- DynamicHUDController fades the chrome groups (HUDController.GetChrome) during flight.
@@ -40,7 +40,6 @@ local SCREENS = { -- ScreenManager name -> { module, title, header gradient }
 	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderMagenta" },
 	{ "Odds", "OddsScreen", "DROP ODDS", "HeaderBlue" },
 	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderBlue" },
-	{ "Egg", "EggScreen", "STARDUST EGG", "HeaderMagenta" },
 	{ "Shop", "ShopScreen", "SHOP", "HeaderMagenta" },
 }
 
@@ -545,10 +544,6 @@ local function onHubResult(action, ok, info)
 		elseif action == "ActivateOverdrive" then
 			local od = EventsConfig.Overdrive
 			toast("Reward", { Text = string.format("OVERDRIVE! x%d Wing Power, +%d%% Luck", od.WingPowerMult, math.floor(od.LuckAdd * 100 + 0.5)) })
-		elseif action == "BuyEgg" then
-			if M.EggScreen then
-				M.EggScreen.OnHatch(info)
-			end
 		else
 			local okText, text = pcall(successText, action, if type(info) == "table" then info else {})
 			if okText and text then

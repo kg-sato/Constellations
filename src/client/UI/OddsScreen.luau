@@ -1,9 +1,10 @@
 --!nocheck
--- OddsScreen (S5, Wave 2; master prompt 4.3 boost pills + Paid Random Items policy): mode tabs LANDING / EGG and
--- section tabs 1..6 pick the key ("Zone<n>" / "Egg<n>") for the live GetDropRates table: one row per pet (picture,
--- name, rarity, chance via LuckMath.FormatChance). Right card: current luck, non-expiring pity bar "X / PityMax"
+-- OddsScreen (S5, Wave 2; master prompt 4.3 boost pills + Paid Random Items policy): landing odds only (no eggs since
+-- Day 2 P1). Section tabs 1..6 pick the key "Zone<n>" for the live GetDropRates table: one row per pet (picture,
+-- name, rarity, chance via LuckMath.FormatChance), then the pet size, variant and sky-event modifier odds straight from
+-- PetsConfig / EventsConfig. Right card: current luck, non-expiring pity bar "X / PityMax"
 -- ("Guaranteed Legendary+ in N rolls") and the last 50 rolls as rarity-coloured dots, newest first. Refreshes on
--- open, on every tab change and every 5 s while open. args: { ZoneId?, Mode? = "Zone" | "Egg", Key? = "Egg3" }.
+-- open, on every tab change and every 5 s while open. args: { ZoneId?, Key? = "Zone3" }.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -27,43 +28,19 @@ local LEFT_W = 0.62
 function OddsScreen.Build(body, args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
-	local S = { Mode = "Zone", Zone = math.clamp(math.max(1, Kit.Num("BestZone", 1)), 1, #ZonesConfig.List), Token = 0 }
+	local S = { Zone = math.clamp(math.max(1, Kit.Num("BestZone", 1)), 1, #ZonesConfig.List), Token = 0 }
 	if type(args) == "table" then
 		local kind, num = string.match(tostring(args.Key or ""), "^(%a+)(%d+)$")
-		if kind == "Egg" or kind == "Zone" then
-			S.Mode, S.Zone = kind, math.clamp(tonumber(num) or 1, 1, #ZonesConfig.List)
-		else
-			if args.Mode == "Egg" then
-				S.Mode = "Egg"
-			end
-			if tonumber(args.ZoneId) then
-				S.Zone = math.clamp(math.floor(tonumber(args.ZoneId)), 1, #ZonesConfig.List)
-			end
+		if kind == "Zone" then
+			S.Zone = math.clamp(tonumber(num) or 1, 1, #ZonesConfig.List)
+		elseif tonumber(args.ZoneId) then
+			S.Zone = math.clamp(math.floor(tonumber(args.ZoneId)), 1, #ZonesConfig.List)
 		end
 	end
 
 	local th = Kit.tap(d, 0.11)
 	local refresh -- assigned below
-	local narrow = d.W * 0.68 / 6 < 54 -- phones: section stepper instead of 6 tabs, so the mode tabs get more room
-	local modeW = if narrow then 0.42 else 0.31
-	local modeTabs = Kit.tabs(body, { { Key = "Zone", Text = "LANDING" }, { Key = "Egg", Text = "EGG" } }, { modeW / 2, th / 2, modeW, th }, function(key)
-		S.Mode = key
-		refresh()
-	end)
-	modeTabs.Set(S.Mode)
-	-- one line on phones: cap the font at the single-line fit so TextScaled can't pick a bigger size by splitting
-	-- "LANDING" over two lines (label = 0.86 of a tab that is 0.48 of the 0.31 row). The labels have no size
-	-- constraint by default, so make one.
-	local capPx = math.max(11, math.floor(modeW * 0.48 * 0.86 * d.W / (#"LANDING" * 0.72)))
-	for _, b in modeTabs.Buttons do
-		local l = b:FindFirstChild("Label")
-		if l and l:IsA("TextLabel") then
-			local c = l:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
-			c.MinTextSize = math.min(c.MinTextSize, capPx)
-			c.MaxTextSize = math.max(c.MinTextSize, capPx)
-			c.Parent = l
-		end
-	end
+	local narrow = d.W / 6 < 54 -- phones: section stepper instead of 6 tabs
 	local zoneTabs = nil
 	local stepLabel = nil
 	if not narrow then
@@ -71,7 +48,7 @@ function OddsScreen.Build(body, args, api)
 		for _, z in ZonesConfig.List do
 			table.insert(names, { Key = z.Id, Text = tostring(z.Id) })
 		end
-		zoneTabs = Kit.tabs(body, names, { 0.66, th / 2, 0.68, th }, function(key)
+		zoneTabs = Kit.tabs(body, names, { 0.5, th / 2, 1, th }, function(key)
 			S.Zone = key
 			refresh()
 		end)
@@ -90,13 +67,13 @@ function OddsScreen.Build(body, args, api)
 			S.Zone = (S.Zone - 1 + dir) % #ZonesConfig.List + 1
 			refresh()
 		end
-		Kit.button(body, { Name = "Prev", Text = "<", Kind = "Sky", Rect = { modeW + 0.02 + bw / 2, th / 2, bw, th }, OnActivated = function()
+		Kit.button(body, { Name = "Prev", Text = "<", Kind = "Sky", Rect = { bw / 2, th / 2, bw, th }, OnActivated = function()
 			step(-1)
 		end })
 		Kit.button(body, { Name = "Next", Text = ">", Kind = "Sky", Rect = { 1 - bw / 2, th / 2, bw, th }, OnActivated = function()
 			step(1)
 		end })
-		stepLabel = Kit.text(body, { Name = "Zone", Text = "", Rect = { (modeW + 0.02 + 1) / 2, th / 2, 1 - modeW - 0.02 - 2 * bw - 0.03, th * 0.7 } })
+		stepLabel = Kit.text(body, { Name = "Zone", Text = "", Rect = { 0.5, th / 2, 1 - 2 * bw - 0.04, th * 0.7 } })
 	end
 
 	-- left: rates table
@@ -106,7 +83,7 @@ function OddsScreen.Build(body, args, api)
 	local list = Kit.scroll(listBg, { Name = "List", Rect = { 0.5, 0.5, 0.97, 0.94 } })
 	Kit.list(list)
 	local status = Kit.text(listBg, { Name = "Status", Text = "Loading odds...", Rect = { 0.5, 0.5, 0.8, 0.14 } })
-	Kit.text(body, { Name = "Foot", Text = if narrow then "Live server odds. More Luck, rarer pets." else "Chances update live from the server. More Luck moves the odds toward rarer pets.", Rect = { LEFT_W / 2, 0.955, LEFT_W - 0.02, 0.07 }, Stroke = 0.1 })
+	Kit.text(body, { Name = "Foot", Text = "Live server odds. More Luck, rarer pets.", Rect = { LEFT_W / 2, 0.955, LEFT_W - 0.02, 0.07 }, Stroke = 0.1 })
 
 	-- right: luck, pity, history
 	local rx, rw = LEFT_W + (1 - LEFT_W) / 2 + 0.005, 1 - LEFT_W - 0.012
@@ -140,6 +117,26 @@ function OddsScreen.Build(body, args, api)
 			table.insert(parts, string.format('<font color="%s">●</font>%s', UIText.hex(PetsConfig.Rarities[r].Color), string.sub(r, 1, if narrow then 1 else 3)))
 		end
 		legend.Text = table.concat(parts, " ")
+	end
+
+	-- size, variant and sky-event odds: the same config the server rolls from (PetsConfig / EventsConfig)
+	local function bonusLines()
+		local out = { { Head = "PET SIZE (every pet)" } }
+		for _, id in PetsConfig.SizeOrder do
+			local sz = PetsConfig.Sizes[id]
+			table.insert(out, { Name = string.upper(id), Note = string.format("x%s size", tostring(sz.Scale)), Chance = sz.Chance, Color = C.White })
+		end
+		table.insert(out, { Head = "VARIANTS (every pet)" })
+		for i = #PetsConfig.Variants, 1, -1 do -- commonest first
+			local v = PetsConfig.Variants[i]
+			local m = PetsConfig.Mutations[v.Id]
+			table.insert(out, { Name = string.upper(v.Id), Note = string.format("x%d income", m.IncomeMult), Chance = v.Chance, Color = UITheme.shade(m.Color, 0.25) })
+		end
+		table.insert(out, { Head = "SKY EVENTS (only while active)" })
+		for _, e in EventsConfig.Major do
+			table.insert(out, { Name = e.Name, Note = string.format("x%d income", e.Mult), Chance = EventsConfig.ModifierRollChance, Color = e.Color })
+		end
+		return out
 	end
 
 	local rows = {}
@@ -184,6 +181,22 @@ function OddsScreen.Build(body, args, api)
 			local chanceText = if narrow then string.format(if p >= 0.01 then "%.2f%%" else "%.3g%%", p * 100) else LuckMath.FormatChance(p)
 			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
 		end
+		if #sorted > 0 then
+			local order = #sorted
+			for _, line in bonusLines() do
+				order += 1
+				local row = Kit.row(list, "Bonus" .. order, if line.Head then 11 else (if narrow then 7 else 10), order)
+				table.insert(rows, row)
+				if line.Head then
+					Kit.text(row, { Name = "Head", Text = line.Head, Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, 0.55, 0.96, 0.8 }, Stroke = 0.12 })
+				else
+					local bg = Kit.card(row, { Name = "Bg", Rect = { 0.5, 0.5, 0.99, 0.86 }, Color = C.Charcoal, Corner = 0.3, Stroke = 0.02, Stud = false })
+					Kit.text(bg, { Name = "Name", Text = line.Name, Color = line.Color, XAlign = Enum.TextXAlignment.Left, Rect = { 0.3, 0.5, 0.54, 0.62 }, Stroke = 0.12 })
+					Kit.text(bg, { Name = "Note", Text = line.Note, Rect = { 0.66, 0.5, 0.26, 0.55 }, Stroke = 0.12 })
+					Kit.text(bg, { Name = "Chance", Text = string.format("%.1f%%", line.Chance * 100), Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = { 0.885, 0.5, 0.19, 0.6 }, Stroke = 0.12 })
+				end
+			end
+		end
 		-- luck / pity
 		local luck = if type(res) == "table" then tonumber(res.luck) else nil
 		luckText.Text = string.format("x%s", tostring(math.floor((luck or Kit.Num("EffectiveLuck", 1)) * 100 + 0.5) / 100))
@@ -211,14 +224,14 @@ function OddsScreen.Build(body, args, api)
 	end
 
 	local function key()
-		return S.Mode .. tostring(S.Zone)
+		return "Zone" .. tostring(S.Zone)
 	end
 
 	refresh = function()
 		S.Token += 1
 		local tok = S.Token
 		local z = ZonesConfig.Get(S.Zone)
-		title.Text = (if S.Mode == "Egg" then "EGG: " else "LANDING: ") .. (if z then z.ShortName else "")
+		title.Text = "LANDING: " .. (if z then z.ShortName else "")
 		if stepLabel then
 			stepLabel.Text = string.format("%d. %s", S.Zone, if z then z.ShortName else "")
 			stepLabel.TextColor3 = if z then UITheme.shade(z.Colors.Accent, 0.35) else C.White

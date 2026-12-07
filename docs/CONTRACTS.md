@@ -59,7 +59,7 @@ Client -> Server (each validated by `RemoteValidator` in this order: rate limit 
 | `PickupClaim` (RE) | `runId: string <= 48`, `pickupId: string <= 48` (SpawnPlan id: rings "R<n>" too) | FlightServer |
 | `FlightEnded` (RE) | `runId`, `claimedS: number`, `reason: "Landed"\|"Fallen"\|"ManualReturn"` | FlightServer |
 | `HubAction` (RE) | `action: string` (whitelist `Remotes.HubActions`), `payload: table?` | HubServer dispatch (S1) |
-| `GetDropRates` (RF) | `key: string` (`"Zone<n>"` or `"Egg<n>"`) -> `{ rates = {{speciesId, rarity, chance}}, pityRemaining, pityMax, luck, rollHistory }` | PetGachaServer (S1) |
+| `GetDropRates` (RF) | `key: string` (`"Zone<n>"`) -> `{ rates = {{speciesId, rarity, chance}}, pityRemaining, pityMax, luck, rollHistory }` | PetGachaServer (S1) |
 
 Server -> Client:
 
@@ -94,7 +94,6 @@ Server -> Client:
 | `ClaimDaily` | nil ; `ClaimChest`: `{ Chest = "1h"\|"6h"\|"24h" }` ; `ClaimRestedBonus`: nil ; `ClaimIndexReward`: `{ ZoneId: number }` |
 | `ActivateOverdrive` | nil (charge must be 100) |
 | `BuyUpgrade` | `{ Upgrade = "BagCapacity"\|"Pedestals" }` |
-| `BuyEgg` | `{ ZoneId: number }` (PetGachaServer) |
 | `TriggerSalute` | `{ Target: number? }` (UserId; nil = nearest within 25 studs) (SaluteServer) |
 | `Train` | `{ On: boolean }` (Training Shrine; must be within StationRadius) |
 | `SetFtueStep` | `{ Step: number }` (monotonic, max +1 per call) |
@@ -124,7 +123,7 @@ Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTi
 
 **HubServer (S1):** `RefreshPedestals(player)` (re-sync plot pedestal unlocks after VIP changes), `RegisterAction(name, handler(player, payload) -> (ok: boolean, info: table?))` (S2 registers `ReturnToHub`; S1 the rest), `AwardBreakthroughs(player, reachedZoneId): table?` (claims every unclaimed `ClaimedMilestones` <= reachedZoneId, applies `ZonesConfig.Breakthrough`, awards badges with BadgeId ~= 0, returns the highest new reward table or nil), `GetPlotIndex(player): number?`, `AttachWing(player)`.
 
-**PetGachaServer (S1):** `RollLanding(player, zoneId, extraLuck: number, guaranteedMinTier: number?): ({RolledPet}, {string})` (MultiPetTier pets, pity, size, mutation, auto-delete, bag cap, RollHistory, index), `RollEgg(player, zoneId)`, `GetRates(player, key): table`, `GrantPet(player, speciesId, sizeTier?, mutMod?): RolledPet?` (daily day-7 pet, Starter Bundle; respects bag cap, unlocks index). Egg results return through `HubActionResult("BuyEgg", true, { Pets = {RolledPet}, NewIndexIds = {string}, ZoneId })`.
+**PetGachaServer (S1):** `RollLanding(player, zoneId, extraLuck: number, guaranteedMinTier: number?): ({RolledPet}, {string})` (MultiPetTier pets, pity, size, mutation, auto-delete, bag cap, RollHistory, index), `GetRates(player, key): table` (key `Zone<n>`; no eggs since Day 2), `GrantPet(player, speciesId, sizeTier?, mutMod?): RolledPet?` (daily day-7 pet, Starter Bundle; respects bag cap, unlocks index).
 
 **FlightServer (S2):** `GetRun(player): table?`, `IsFlying(player): boolean`, `EndRun(player, reason)`. Owns ActiveState transitions Hub -> Flying -> Landing -> Hub (no server-side "Launching").
 
@@ -164,11 +163,11 @@ Timing bar bands bottom -> top: Red, Orange, Yellow, Lime, Green (`UITheme.Color
 
 ## 9. Assets (`ReplicatedStorage.Assets`, inserted by the coordinator from `assets/models/manifest.json`)
 
-`Assets.Pets.<SpeciesId>`, `Assets.Wings.<WingId>` (attribute `AttachCFrame` relative to UpperTorso/Torso), `Assets.CorridorProps.StarRing`, `.StormCloud`, `.Pickup_<PickupKey>` (GoldenFeather, PrismStar, SparkOrb, SolarCell, Moonstone, FallenStar), `.ArchGate_<zoneId>`, `Assets.Eggs.Egg_<zoneId>`, `Assets.Props.<Name>` (LaunchPad, Pedestal, Shrine, WingShopArch, DailyChest). Every model: PrimaryPart "Root", SmoothPlastic, faces -Z, grounded = bottom-centre pivot, mid-air = geometric centre. Code must fall back to a primitive placeholder when an asset is missing (assets arrive in later waves).
+`Assets.Pets.<SpeciesId>`, `Assets.Wings.<WingId>` (attribute `AttachCFrame` relative to UpperTorso/Torso), `Assets.CorridorProps.StarRing`, `.StormCloud`, `.Pickup_<PickupKey>` (GoldenFeather, PrismStar, SparkOrb, SolarCell, Moonstone, FallenStar), `.ArchGate_<zoneId>`, `Assets.Props.<Name>` (LaunchPad, Pedestal, Shrine, WingShopArch, DailyChest). Every model: PrimaryPart "Root", SmoothPlastic, faces -Z, grounded = bottom-centre pivot, mid-air = geometric centre. Code must fall back to a primitive placeholder when an asset is missing (assets arrive in later waves).
 
 ## 10. Workspace (built in Edit by `ServerStorage.WorldBuilder`, S3)
 
-`workspace.HubIsland` (Floor 220x4x220 at (0,0,0), SpawnLocation (0,2,20) facing -Z, LaunchPad (0,2,-75), Shrine (-35,2,-25), WingShop (35,2,-25), DailyChest (0,2,45), EggStands/Egg_<z>), `workspace.Plots.Plot_<1..8>` (Base 44x2x44, Pedestal_<1..10> with Attachment `PetSocket` on top, Banner), `workspace.SkyCorridor` (SectionGates/Gate_<z>, FloatingDecor/*, StormClouds/<SpawnPlan cloud Id>), `workspace.GroundBiomes.Biome_<z>` (Y = -40, width 160, Attachment `LandingTarget`). Coordinates: `Config/WorldConfig.luau`, `Shared/CorridorMath.luau`, `Config/ZonesConfig.luau`. Entry point: `WorldBuilder/Build.luau` returns `{ Build = function(opts): string }` (idempotent: deletes and rebuilds only the objects it owns, returns a report).
+`workspace.HubIsland` (Floor 220x4x220 at (0,0,0), SpawnLocation (0,2,20) facing -Z, LaunchPad (0,2,-75), Shrine (-35,2,-25), WingShop (35,2,-25), DailyChest (0,2,45)), `workspace.Plots.Plot_<1..8>` (Base 44x2x44, Pedestal_<1..10> with Attachment `PetSocket` on top, Banner), `workspace.SkyCorridor` (SectionGates/Gate_<z>, FloatingDecor/*, StormClouds/<SpawnPlan cloud Id>), `workspace.GroundBiomes.Biome_<z>` (Y = -40, width 160, Attachment `LandingTarget`). Coordinates: `Config/WorldConfig.luau`, `Shared/CorridorMath.luau`, `Config/ZonesConfig.luau`. Entry point: `WorldBuilder/Build.luau` returns `{ Build = function(opts): string }` (idempotent: deletes and rebuilds only the objects it owns, returns a report).
 
 ## 11. Flight run lifecycle
 
@@ -199,7 +198,7 @@ RevealUI.ContinuePressed  -- Signal() (tap/click/ButtonA anywhere once the summa
 
 **UI image ids:** S5 writes PNGs to `assets/ui/*.png` (+ `assets/ui/manifest.json` = `[{ "file", "name", "use" }]`); the coordinator uploads them with `tools/img_upload.py` and writes `src/shared/UI/UIAssetIds.luau` (coordinator-owned, `return { [name] = "rbxassetid://<id>" }`). UI code reads `UIAssetIds[name]` and MUST fall back to procedural styling (gradient + stroke + corner) when the id is missing or the image has not loaded.
 
-**World interaction (S3 builds, S5/S1 use):** every station has a `ProximityPrompt` named `Prompt` with attributes `Station` (`"WingShop"|"Shrine"|"DailyChest"|"Egg"|"Pedestal"|"LaunchPad"|"Index"`) plus `ZoneId` (eggs) or `PlotIndex`/`Slot` (pedestals), `RequiresLineOfSight = false`, `MaxActivationDistance` 12 (LaunchPad: no prompt, FlightClient uses distance <= 18). Clients open screens on `ProximityPromptService.PromptTriggered`; server actions still go through `HubAction`. Every station and pedestal has a `BillboardGui` named `Sign` (`MaxDistance` 65, `AlwaysOnTop = false`, `LightInfluence = 0`) holding TextLabels `Title` and `Sub` (FredokaOne, black UIStroke) that S3 creates and S5's `client/UI/WorldBillboards.luau` updates at most 2x/s (pedestal: pet name + `+N/s`; chest: timer; egg: price; shrine: Wing Power/s).
+**World interaction (S3 builds, S5/S1 use):** every station has a `ProximityPrompt` named `Prompt` with attributes `Station` (`"WingShop"|"Shrine"|"DailyChest"|"Pedestal"|"LaunchPad"|"Index"`) plus `ZoneId` (eggs) or `PlotIndex`/`Slot` (pedestals), `RequiresLineOfSight = false`, `MaxActivationDistance` 12 (LaunchPad: no prompt, FlightClient uses distance <= 18). Clients open screens on `ProximityPromptService.PromptTriggered`; server actions still go through `HubAction`. Every station and pedestal has a `BillboardGui` named `Sign` (`MaxDistance` 65, `AlwaysOnTop = false`, `LightInfluence = 0`) holding TextLabels `Title` and `Sub` (FredokaOne, black UIStroke) that S3 creates and S5's `client/UI/WorldBillboards.luau` updates at most 2x/s (pedestal: pet name + `+N/s`; chest: timer; egg: price; shrine: Wing Power/s).
 
 ## 12. Luau rules (from the vault gotchas)
 

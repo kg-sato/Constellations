@@ -3,7 +3,7 @@
 -- station and pedestal; this fills them at 2 Hz (only signs within 120 studs of the camera, only when a value
 -- changes): pedestal = pet name in rarity colour + green "+N/s" (owned empty "EMPTY", owned locked "LOCKED", other
 -- players' empty / locked pedestals hidden), plot banner = owner name + plot income, WingShop = next wing + cost,
--- Shrine = "TRAIN +N/s", DailyChest = timer or "READY!", Egg = price (or the section to reach first), Index = found
+-- Shrine = "TRAIN +N/s", DailyChest = timer or "READY!", Index = found
 -- count. ProximityPromptService.PromptTriggered opens the matching screen (placeholders in Wave 1) or toggles Train,
 -- and other players' pedestal prompts are disabled locally. Pedestal income is read from the pedestal Part
 -- attributes IncomePerSec / Pending (live, ~1/s), never from the PlotSlots snapshot.
@@ -18,9 +18,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
-local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
-local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 
 local WorldBillboards = {}
 
@@ -40,15 +38,6 @@ local function padSignOn()
 	local st = Players.LocalPlayer:GetAttribute("ActiveState")
 	local fs = ctxRef and ctxRef.State and ctxRef.State.FlightState
 	return (st == nil or st == "Hub") and not AWAY[fs]
-end
-
-local function eggCost(zoneId)
-	for _, e in ShopConfig.Eggs do
-		if e.ZoneId == zoneId then
-			return e.Cost
-		end
-	end
-	return nil
 end
 
 -- 1.5 -> "1.5", 4 -> "4", 1234 -> "1.2K"
@@ -84,13 +73,11 @@ local STATION_NAMES = { WingShop = true, Shrine = true, DailyChest = true, Launc
 
 local function classify(sign)
 	local node = sign.Parent
-	local pedestal, egg, plot, banner, station = nil, nil, nil, false, nil
+	local pedestal, plot, banner, station = nil, nil, false, nil
 	while node and node ~= workspace do
 		local n = node.Name
 		if not pedestal and string.match(n, "^Pedestal_%d+$") then
 			pedestal = node
-		elseif not egg and string.match(n, "^Egg_%d+$") then
-			egg = node
 		elseif not plot and string.match(n, "^Plot_%d+$") then
 			plot = node
 		elseif n == "Banner" then
@@ -111,9 +98,7 @@ local function classify(sign)
 		return { Kind = "Pedestal", Plot = plotIndex, Slot = tonumber(string.match(pedestal.Name, "%d+")), Part = pedestal, PlotModel = plot }
 	elseif banner and plot then
 		return { Kind = "Banner", Plot = plotIndex, PlotModel = plot }
-	elseif egg then
-		return { Kind = "Egg", ZoneId = tonumber(string.match(egg.Name, "%d+")) }
-	elseif station and station ~= "Pedestal" and station ~= "Egg" then
+	elseif station and station ~= "Pedestal" then
 		return { Kind = station }
 	end
 	return nil
@@ -219,17 +204,6 @@ local function updateSign(sign, info, now)
 			setSign(sign, true, "DAILY GIFT", C.White, "READY!", C.Cash)
 		else
 			setSign(sign, true, "DAILY GIFT", C.White, "in " .. UITheme.fmtDuration(left), C.White)
-		end
-	elseif kind == "Egg" then
-		local z = ZonesConfig.Get(info.ZoneId or 0)
-		local cost = eggCost(info.ZoneId)
-		if z and cost then
-			local claimed = type(profile.ClaimedMilestones) == "table" and profile.ClaimedMilestones[tostring(z.Id)]
-			if claimed then
-				setSign(sign, true, z.ShortName .. " EGG", C.White, UITheme.fmtShort(cost) .. " Stardust", C.Gold)
-			else
-				setSign(sign, true, z.ShortName .. " EGG", C.White, "Reach " .. z.Name .. " first", GREY)
-			end
 		end
 	elseif kind == "Index" then
 		local found = 0
@@ -375,8 +349,6 @@ function WorldBillboards.Init(ctx, o)
 			opts.HubAction("Train", { On = lp:GetAttribute("Training") ~= true })
 		elseif station == "DailyChest" and open then
 			open("Daily")
-		elseif station == "Egg" and open then
-			open("Egg", { ZoneId = tonumber(prompt:GetAttribute("ZoneId")) })
 		elseif station == "Pedestal" and open then
 			open("Pets", { Slot = tonumber(prompt:GetAttribute("Slot")), PlotIndex = tonumber(prompt:GetAttribute("PlotIndex")) })
 		elseif station == "Index" and open then

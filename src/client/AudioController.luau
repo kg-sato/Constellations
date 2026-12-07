@@ -10,7 +10,7 @@
 -- track and resumes the other's; AudioConfig.MusicRestGap seconds of silence between tracks; Settings.MusicOn.
 -- Duck: Music + Ambience groups drop by DuckDb during cutscenes (Signals.Duck) and for 0.7 s on launch.
 -- Moments no other module plays (other modules must not also PlaySfx these): SaluteClink on Signals.Saluted,
--- EggCrack / Purchase / OverdriveStart / CoinGain / UIError on Signals.HubActionResult, EventStart when a major world
+-- Purchase / OverdriveStart / CoinGain / UIError on Signals.HubActionResult, EventStart when a major world
 -- event begins, Notify on ClosestUpgrade / RareDrop toasts.
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,7 +33,6 @@ local FLIGHT_STATES = { Launching = true, Flying = true, Diving = true }
 local DUCKED_GROUPS = { "Music", "Ambience" }
 local QUIET_ACTIONS = { RequestSnapshot = true, SetFtueStep = true, SetSettings = true, Train = true, ReturnToHub = true }
 local OK_SOUNDS: { [string]: string } = {
-	BuyEgg = "EggCrack",
 	BuyWing = "Purchase",
 	BuyUpgrade = "Purchase",
 	ActivateOverdrive = "OverdriveStart",

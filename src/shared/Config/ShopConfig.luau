@@ -43,17 +43,6 @@ ShopConfig.Upgrades = {
 	Pedestals = { Cost = 20000, Add = 1 }, -- +1 pedestal (GDD "+2 Stardust/VIP": 1 from Stardust + 1 from VIP)
 }
 
--- Stardust Eggs (HubAction "BuyEgg", payload { ZoneId = n }): one roll from LuckMath.GetZoneTable(ZoneId, luck).
--- Needs ClaimedMilestones[ZoneId] (zone reached once). Hub egg stands: Workspace.HubIsland.EggStands.Egg_<ZoneId>.
-ShopConfig.Eggs = {
-	{ ZoneId = 1, Cost = 150 },
-	{ ZoneId = 2, Cost = 1200 },
-	{ ZoneId = 3, Cost = 8000 },
-	{ ZoneId = 4, Cost = 50000 },
-	{ ZoneId = 5, Cost = 300000 },
-	{ ZoneId = 6, Cost = 1500000 },
-}
-
 ShopConfig.ById = {} :: { [number]: any }
 for _, p in ShopConfig.Products do
 	if p.Id ~= 0 then

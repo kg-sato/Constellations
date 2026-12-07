@@ -1,7 +1,7 @@
 """Coordinator only: record a guided gameplay tour for outside reviewers (qa/review/clips/<NN>_<name>.mp4, local, not committed).
 Starts Play, then records one clip per beat with Studio MCP video_capture while driving the game through the Studio-only QA
 seams (TestWing, AutoTest, QAOpenScreen) and normal HubAction remotes. Stops Play at the end.
-    python tools/review_play.py [beat ...]      beats: spawn tour menus starter route egg plot (default: all)"""
+    python tools/review_play.py [beat ...]      beats: spawn tour menus starter route plot (default: all)"""
 import ctypes, pathlib, re, shutil, subprocess, sys, time
 from ctypes import wintypes
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -102,15 +102,6 @@ def flight(wing):
     return wait_attr("AutoTestState", lambda v: v == "Done" or v.startswith("Failed"), 150)
 
 
-def egg():
-    srv("p.Character:PivotTo(CFrame.new(-24, 6, -60) * CFrame.Angles(0, math.rad(90), 0)) return 'moved'")
-    time.sleep(2)
-    print("stardust", cli("return tostring(p:GetAttribute('Stardust'))"))
-    cli("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('BuyEgg', {ZoneId = 1}) return 'fired'")
-    time.sleep(14)
-    return cli("return tostring(p:GetAttribute('PetCount'))")
-
-
 def plot():
     cli("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('EquipBest', {}) return 'fired'")
     time.sleep(2)
@@ -134,7 +125,6 @@ BEATS = [  # (name, record seconds, action)
     ("menus", 26, menus),
     ("starter", 22, lambda: flight("1:0")),
     ("route", 28, lambda: flight("6:200000")),
-    ("egg", 18, egg),
     ("plot", 12, plot),
 ]
 
