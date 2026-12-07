@@ -130,7 +130,7 @@ Gate results (evidence in the rows above and in `qa/`):
 | Purchases | PASS in Studio: idempotent receipts (duplicate PurchaseId granted once), unknown product left unprocessed, RollHistory 50 / ReceiptOrder 100 caps |
 | Policy | PASS: PolicyService outage keeps paid random items blocked |
 | Visual vs References | Self-graded about 8/10: hub, pad, sections and zone lighting (`qa/compare/world_a.png`, `world_b.png`, `flightlit_sheet.png`), HUD and screens vs REF-174..185 (`qa/compare/ui_refs.png` next to `qa/screens/pc_16x9/sheet.png`). The shop now leads with a Starter Bundle hero card like REF-185 (04:29, `qa/screens/shop_hero.png`, 0 UI issues on 4 devices); it shows SOON until the owner creates the product id |
-| Pre-launch media (tech spec M4) | DONE: 60 photos (>= 50), 4 thumbnail candidates, 25 s trailer; self-graded 6-7/10, see the 06:20-07:23 polish rows |
+| Pre-launch media (tech spec M4) | DONE: 60 photos (>= 50), 4 thumbnail candidates, 32 s trailer v2 (all six sections in motion); self-graded 6-7/10, see the 06:20-07:23 polish rows |
 | `save_place` | Saved after each milestone and polish commit; last save 08:50 |
 
 What is in the build: 6 sections from 0 to 2,700 studs, power + timing launch, flight with rings, pickups and storm clouds, dive landing with pet reveal, 24 pets with size rolls and pity, 6 wing tiers, 6 eggs, pedestals with banked income, index rewards, 7-day daily and 1h/6h/24h chests, Overdrive, sky events, Sky Salute, rested bonus, tutorial (6 steps), Dynamic HUD, settings, analytics funnel, economy and custom events.
@@ -140,7 +140,7 @@ Morning review list (things only you can judge):
 2. Look at `qa/shots/rare_pets_sheets.png`: AstroCat and StarHamster lost their glass helmets.
 3. Decision 44: zone 2 ground is pink, not the cyan-white of REF-069.
 4. Decisions list above: every autonomous choice is numbered there; overturn any.
-5. Pick a thumbnail in `qa/thumbs/sheet.png` and watch `qa/trailer/constellation_trailer_v1.mp4` (local file); both use the plain default avatar, so a styled avatar or your own would lift them.
+5. Pick a thumbnail in `qa/thumbs/sheet.png` and watch `qa/trailer/constellation_trailer_v2.mp4` (local file; v2 flies all six sections, 08:50); both use the plain default avatar, so a styled avatar or your own would lift them.
 
 ## Morning human checklist
 
