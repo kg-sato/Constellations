@@ -93,7 +93,7 @@ local function layoutArrival(mt)
 end
 
 -- fromZone = nil shows only the current section
-local function setArrival(fromZone, toZone)
+local function setArrival(fromZone, toZone, unlocked)
 	local to = ZonesConfig.Get(tonumber(toZone) or 1) or ZonesConfig.Get(1)
 	if not to then
 		return
@@ -101,7 +101,10 @@ local function setArrival(fromZone, toZone)
 	local text = string.format('<font color="%s">%s</font>', hex(to.Colors.Accent), to.ShortName)
 	local chars = utf8.len(to.ShortName) or #to.ShortName
 	local from = fromZone and ZonesConfig.Get(fromZone)
-	if from then
+	if unlocked then -- first visit (Day 2 breakthrough banner)
+		text = "NEW SECTION UNLOCKED: " .. text
+		chars += 22
+	elseif from then
 		text = string.format('<font color="%s">%s</font>  →  %s', hex(from.Colors.Accent), from.ShortName, text)
 		chars += (utf8.len(from.ShortName) or #from.ShortName) + 5
 	end
@@ -139,8 +142,8 @@ local function onZoneEntered(zoneId, firstTime)
 	shownZone = zoneId
 	arrivalToken += 1
 	local tok = arrivalToken
-	setArrival(if prev >= 1 and zoneId > prev then prev else nil, zoneId)
 	local isNew = firstTime == true and zoneId > 1
+	setArrival(if prev >= 1 and zoneId > prev then prev else nil, zoneId, isNew)
 	el.NewHolder.Visible = isNew
 	if flightShown then
 		UITheme.pop(el.ArrivalBody, 0.72, 0.32)

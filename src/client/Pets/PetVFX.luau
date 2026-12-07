@@ -6,7 +6,18 @@
 -- Client-only, short lifetimes, <= 40 particles per burst, LightEmission for glow, no PointLights. Motion runs through
 -- PetVFX.Step(dt), called from PetVisualController's PerfStats-wrapped Heartbeat. Delays are effect start offsets (no
 -- task.delay), so Clear() can never be outlived by a stale callback. Pure on require.
+-- Day 2: particles use the vfx_* sprites (UIAssetIds: star, spark, streak) instead of the default blob, the Secret halo
+-- is star sprites instead of neon blocks, and Legendary+ add a radial light-streak burst.
 local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local okIds, UIAssetIds = pcall(function()
+	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
+end)
+local function tex(name: string): string?
+	return if okIds and type(UIAssetIds) == "table" then UIAssetIds[name] else nil
+end
+local STAR, SPARK, STREAK = tex("vfx_star4"), tex("vfx_spark"), tex("vfx_streak")
 
 local PetVFX = {}
 
@@ -70,6 +81,9 @@ local function emitter(parent: Instance, c0: Color3, c1: Color3, size: number, s
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-120, 120)
 	e.Drag = 2.5
+	if SPARK then
+		e.Texture = SPARK
+	end
 	e.Parent = parent
 	return e
 end
@@ -86,8 +100,29 @@ end
 local function burst(pos: Vector3, c0: Color3, c1: Color3, count: number, size: number, speed: number, life: number)
 	local a = anchor(CFrame.new(pos))
 	local e = emitter(a, c0, c1, size, speed, life, 1)
+	if STAR then
+		e.Texture = STAR
+		e.Size = seq(size * 1.6, 0)
+	end
 	e:Emit(math.min(count, 40))
 	Debris:AddItem(a, life + 0.5)
+end
+
+-- radial light streaks flying out of a point (Legendary+ reveal moments)
+local function streaks(pos: Vector3, color: Color3, k: number)
+	if not STREAK then
+		return
+	end
+	local a = anchor(CFrame.new(pos))
+	local e = emitter(a, WHITE, color, 1, 40 * k, 0.45, 1)
+	e.Texture = STREAK
+	e.Orientation = Enum.ParticleOrientation.VelocityParallel
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6 * k), NumberSequenceKeypoint.new(0.3, 2.2 * k), NumberSequenceKeypoint.new(1, 0) })
+	e.Rotation = NumberRange.new(0, 0)
+	e.RotSpeed = NumberRange.new(0, 0)
+	e.Drag = 3
+	e:Emit(24)
+	Debris:AddItem(a, 1)
 end
 
 -- expanding flat shockwave ring of Neon segments (centre cf: the ring lies in the cf's XZ plane)
@@ -137,7 +172,7 @@ local function skyBeam(bottom: Vector3, height: number, color: Color3, width: nu
 	end
 	add(dur, 0, { a }, function(u, t)
 		local fade = math.min(1, t / 0.15, (1 - u) * dur / 0.5)
-		local base = 1 - 0.85 * fade
+		local base = 1 - 0.55 * fade -- at 0.85 the column bloomed into a white wall behind the pet
 		for _, b in beams do
 			b.Transparency = seq(base, 1)
 		end
@@ -180,35 +215,83 @@ end
 
 -- motes orbiting a centre (Mythic)
 local function orbit(centre: Vector3, colors: { Color3 }, n: number, radius: number, size: number, dur: number)
+	-- spark sprites (solid neon balls read as blobs in front of the pet under bloom); balls only without the sprite
 	local motes: { Instance } = {}
+	local imgs: { ImageLabel } = {}
 	for i = 1, n do
-		table.insert(motes, glowPart(Enum.PartType.Ball, Vector3.new(size, size, size), colors[(i - 1) % #colors + 1]))
+		local c = colors[(i - 1) % #colors + 1]
+		if SPARK then
+			local p = anchor(CFrame.new(0, -500, 0))
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromScale(size * 2.4, size * 2.4)
+			bb.LightInfluence = 0
+			bb.Parent = p
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Size = UDim2.fromScale(1, 1)
+			img.Image = SPARK
+			img.ImageColor3 = c
+			img.Parent = bb
+			imgs[i] = img
+			table.insert(motes, p)
+		else
+			table.insert(motes, glowPart(Enum.PartType.Ball, Vector3.new(size, size, size), c))
+		end
 	end
 	add(dur, 0, motes, function(u, t)
 		local r = radius * (0.4 + 0.6 * easeOut(math.min(1, t / 0.6)))
+		local fade = if u > 0.85 then (u - 0.85) / 0.15 else 0
 		for i, m in motes do
 			local p = m :: Part
 			local a = t * 2.2 + (i / n) * math.pi * 2
 			p.CFrame = CFrame.new(centre + Vector3.new(math.cos(a) * r, math.sin(t * 3 + i) * radius * 0.25, math.sin(a) * r))
-			p.Transparency = if u > 0.85 then (u - 0.85) / 0.15 else 0
+			if imgs[i] then
+				imgs[i].ImageTransparency = fade
+			else
+				p.Transparency = fade
+			end
 		end
 	end)
 end
 
--- rotating halo of diamond stars behind the pet (Secret)
+-- rotating halo of glowing stars behind the pet (Secret): star sprites, neon diamonds only without the sprite
 local function halo(planeCF: CFrame, color: Color3, radius: number, size: number, dur: number)
 	local n = 14
 	local stars: { Instance } = {}
+	local imgs: { ImageLabel } = {}
 	for i = 1, n do
-		table.insert(stars, glowPart(Enum.PartType.Block, Vector3.new(size, size, size * 0.3), if i % 2 == 0 then color else WHITE))
+		local c = if i % 2 == 0 then color else WHITE
+		if STAR then
+			local p = anchor(CFrame.new(0, -500, 0))
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromScale(size * 3.2, size * 3.2)
+			bb.LightInfluence = 0
+			bb.Parent = p
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Size = UDim2.fromScale(1, 1)
+			img.Image = STAR
+			img.ImageColor3 = c
+			img.ImageTransparency = 1
+			img.Parent = bb
+			table.insert(stars, p)
+			imgs[i] = img
+		else
+			table.insert(stars, glowPart(Enum.PartType.Block, Vector3.new(size, size, size * 0.3), c))
+		end
 	end
 	add(dur, 0, stars, function(u, t)
 		local grow = easeOut(math.min(1, t / 0.8))
+		local fade = if u > 0.88 then (u - 0.88) / 0.12 else 0.05
 		for i, s in stars do
 			local p = s :: Part
 			local a = (i / n) * math.pi * 2 + t * 0.7
 			p.CFrame = planeCF * CFrame.new(math.cos(a) * radius * grow, math.sin(a) * radius * grow, 0) * CFrame.Angles(0, 0, a + math.pi / 4)
-			p.Transparency = if u > 0.88 then (u - 0.88) / 0.12 else 0.05
+			if imgs[i] then
+				imgs[i].ImageTransparency = fade
+			else
+				p.Transparency = fade
+			end
 		end
 	end)
 end
@@ -249,24 +332,29 @@ function PetVFX.Play(model: Model, tier: string, color: Color3)
 	end
 	local centre, bottom, k, plane = frame(model)
 	local floor = CFrame.new(bottom + Vector3.new(0, 0.15, 0))
+	-- sky columns stand well behind the pet (away from the camera), so their bloom never sits over its face
+	local back = bottom + (plane.Position - centre) * 2.5
+	if tier == "GoldBeam" or tier == "DarkOrbit" or tier == "Blackout" then
+		streaks(centre, if tier == "GoldBeam" then GOLD elseif tier == "DarkOrbit" then MAGENTA else CYAN, k)
+	end
 	if tier == "GoldBeam" then
 		burst(centre, GOLD, WHITE, 32, 0.9 * k, 14 * k, 1.0)
 		ring(floor, GOLD, 1 * k, 9 * k, 0.7, 0, 0.35 * k)
 		ring(floor, WHITE, 1 * k, 6 * k, 0.6, 0.35, 0.25 * k)
-		skyBeam(bottom, 80, GOLD, 5 * k, 3.0)
+		skyBeam(back, 80, GOLD, 5 * k, 3.0)
 		rays(plane, GOLD, 8, 9 * k, 2.2 * k, 3.0, 0.6)
 		riser(bottom, GOLD, 4 * k, 14, 3.0)
 	elseif tier == "DarkOrbit" then
 		burst(centre, VIOLET, MAGENTA, 30, 0.9 * k, 12 * k, 1.0)
-		skyBeam(bottom, 70, VIOLET, 3.5 * k, 5.0)
-		orbit(centre, { VIOLET, MAGENTA, Color3.fromRGB(60, 20, 110) }, 8, 3.6 * k, 0.55 * k, 4.8)
+		skyBeam(back, 70, VIOLET, 3.5 * k, 5.0)
+		orbit(centre, { VIOLET, MAGENTA, WHITE }, 8, 3.6 * k, 0.55 * k, 4.8)
 		ring(floor, CYAN, 1 * k, 8 * k, 0.8, 0, 0.3 * k)
 		ring(floor, MAGENTA, 1 * k, 9 * k, 0.8, 0.3, 0.3 * k)
 		ring(floor, VIOLET, 1 * k, 10 * k, 0.8, 0.6, 0.3 * k)
 	elseif tier == "Blackout" then
 		burst(centre, WHITE, GOLD, 40, 1.2 * k, 18 * k, 1.3)
 		burst(centre, VIOLET, CYAN, 24, 0.8 * k, 10 * k, 1.1)
-		skyBeam(bottom, 90, Color3.fromRGB(220, 180, 255), 6 * k, 7.0)
+		skyBeam(back, 90, Color3.fromRGB(220, 180, 255), 4 * k, 7.0)
 		halo(plane * CFrame.new(0, 0.6 * k, 0), GOLD, 3.4 * k, 0.55 * k, 7.0)
 		rays(plane, Color3.fromRGB(220, 200, 255), 10, 11 * k, 2.4 * k, 7.0, 0.35)
 		ring(floor, WHITE, 1 * k, 10 * k, 0.8, 0, 0.35 * k)

@@ -21,6 +21,11 @@ local UIAssetIds: { [string]: string } = {
 	["icon_wings"] = "rbxassetid://100453893782059",
 	["stripes_tile"] = "rbxassetid://71818470205125",
 	["stud_tile"] = "rbxassetid://123257997910696",
+	["vfx_glow"] = "rbxassetid://112909023624205",
+	["vfx_ring"] = "rbxassetid://73283869202079",
+	["vfx_spark"] = "rbxassetid://89557563995629",
+	["vfx_star4"] = "rbxassetid://128931305125413",
+	["vfx_streak"] = "rbxassetid://111389711850496",
 }
 
 return UIAssetIds

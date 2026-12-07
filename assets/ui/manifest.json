@@ -93,5 +93,30 @@
   "file": "icon_gift.png",
   "name": "icon_gift",
   "use": "Rewards / free gifts: pink gift with gold ribbon."
+ },
+ {
+  "file": "vfx_star4.png",
+  "name": "vfx_star4",
+  "use": "Four-point star with soft core; reveal star bursts, halos, Secret stars."
+ },
+ {
+  "file": "vfx_spark.png",
+  "name": "vfx_spark",
+  "use": "Small cross sparkle; rising sparkles, crackle, confetti glints."
+ },
+ {
+  "file": "vfx_streak.png",
+  "name": "vfx_streak",
+  "use": "Horizontal light streak; radial speed streaks and sky rays (oriented by the emitter)."
+ },
+ {
+  "file": "vfx_glow.png",
+  "name": "vfx_glow",
+  "use": "Soft round glow; motes, light blooms behind the pet."
+ },
+ {
+  "file": "vfx_ring.png",
+  "name": "vfx_ring",
+  "use": "Thin soft ring; shockwave particles and gate shatter."
  }
 ]

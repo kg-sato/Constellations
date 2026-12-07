@@ -6,6 +6,13 @@
 -- frame), a music duck and their own camera shot (DarkOrbit = one full orbit). SKIP only when every pet is already in
 -- the index. Summary -> ContinuePressed (AutoSkip / AutoTest continue by themselves) -> HubAction("ReturnToHub") ->
 -- cleanup -> FlightState "Hub" -> RevealFinished. Token-guarded; every wait has a timeout.
+-- Day 2: letterbox bars slide in and the HUD hides for the whole reveal; darkening never drops Exposure more than
+-- 0.35 and keeps an ambient floor (no black pets); RevealStage.Fit lights each staged pet with a 3-point rig sized
+-- from its box. Staged beats: low-angle anticipation with a rising shake (Mythic / Secret also get a teaser line),
+-- establishing shot, FOV-punched push-in / orbit, climax pull-out; Secret plays its orb in three beats (rising ticks,
+-- crack + shatter at RevealStage.CrackTime, lights up). A first-time section (2-6) gets a 2.5 s milestone card
+-- (RevealUI.ShowMilestone) before the summary; it cannot be skipped. ReducedMotion drops shake and FOV changes
+-- (CameraController) and the orb jitter / flash (RevealStage).
 -- landingCFrame convention: position = landing point, LookVector = flight direction (-Z); the camera sits on the
 -- +Z side, the player faces the camera and the pets spawn between them (PetVisualController.SpawnRevealPets).
 local Players = game:GetService("Players")
@@ -45,7 +52,10 @@ local CONTINUE_CAP = 30 -- never wait forever for a tap (the server auto-returns
 local HUB_WAIT = 3
 local SKIPPED_BEAT = 0.25
 local DARKNESS = { GoldBeam = 0.6, DarkOrbit = 0.85, Blackout = 1 }
-local NIGHT = Color3.fromRGB(8, 8, 18)
+local NIGHT = Color3.fromRGB(46, 44, 82) -- darkening target for the ambients: dusk, never black
+local EXPOSURE_DROP = 0.35 -- most Exposure ever taken away (Day 2 brief: never -1.2)
+local MILESTONE_SECONDS = 2.5
+local TEASER = { DarkOrbit = "Something ancient stirs in the moonlight...", Blackout = "The void trembles..." }
 
 local ctx: any = nil
 local State: any = nil
@@ -104,7 +114,8 @@ local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, 
 	local ok, cardTop = pcall(function(): number?
 		return if revealUI and type(revealUI.CardTop) == "function" then revealUI.CardTop() else nil
 	end)
-	local top, bottom = 0.04, math.clamp((if ok and type(cardTop) == "number" then cardTop else 0.8) - 0.02, 0.5, 0.9)
+	-- top clears the letterbox bar (RevealUI BAR_H 0.09) as well as the screen edge
+	local top, bottom = 0.13, math.clamp((if ok and type(cardTop) == "number" then cardTop else 0.8) - 0.02, 0.5, 0.9)
 	local fill = math.min(0.58 * size ^ 0.27, (bottom - top) * 0.92)
 	local center, ext = fallback + Vector3.new(0, 2.5 * size, 0), Vector3.new(5, 5, 5) * size
 	if model and model.Parent then
@@ -127,10 +138,10 @@ end
 
 local function darkTarget(snap: any, d: number): { [string]: any }
 	local t: { [string]: any } = {
-		Brightness = (snap.Brightness or 2) * (1 - d * 0.9),
-		Ambient = (snap.Ambient or Color3.new(0.5, 0.5, 0.5)):Lerp(NIGHT, d),
-		OutdoorAmbient = (snap.OutdoorAmbient or Color3.new(0.5, 0.5, 0.5)):Lerp(NIGHT, d),
-		ExposureCompensation = (snap.ExposureCompensation or 0) - 1.2 * d,
+		Brightness = (snap.Brightness or 2) * (1 - d * 0.55),
+		Ambient = (snap.Ambient or Color3.new(0.5, 0.5, 0.5)):Lerp(NIGHT, d * 0.75),
+		OutdoorAmbient = (snap.OutdoorAmbient or Color3.new(0.5, 0.5, 0.5)):Lerp(NIGHT, d * 0.75),
+		ExposureCompensation = (snap.ExposureCompensation or 0) - EXPOSURE_DROP * d,
 	}
 	if d >= 0.85 then
 		t.ClockTime = 0
@@ -185,6 +196,16 @@ local function uiCall(fnName: string, ...: any)
 	end
 end
 
+-- the HUD hides under the letterbox bars for the whole reveal
+local function setHud(on: boolean)
+	local hc = if ctx then ctx.Get("HUDController") else nil
+	local g = if hc and type(hc.Gui) == "function" then hc.Gui() else nil
+	if g and g:IsA("ScreenGui") then
+		g.Enabled = on
+	end
+	uiCall("SetBars", not on)
+end
+
 local function petName(pet: any): string
 	local def = PetsConfig.Get(tostring(pet.SpeciesId))
 	return if def then def.Name else tostring(pet.SpeciesId)
@@ -199,6 +220,7 @@ local function cleanup(landingCF: CFrame)
 		RevealStage.Hide()
 	end
 	uiCall("Hide")
+	setHud(true)
 	if fallbackLabel then
 		fallbackLabel.Visible = false
 	end
@@ -246,6 +268,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 		cam.SetMode("Cutscene")
 	end
 	shot(wideFocus, (15 + n * 1.5) * wk, 6 * wk, 2.5 * wk, 60, 0.06, 4)
+	setHud(false)
 
 	local snap = LightingFx.Capture()
 	local top = if n > 0 then rarityOf(pets[n]) else nil
@@ -256,10 +279,16 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 		anticipation = math.min(1.2, top.RevealSeconds * 0.3)
 		Signals.Duck:Fire(true)
 		LightingFx.TweenTo(darkTarget(snap, topDark), anticipation)
-		shot(wideFocus, (11 + n) * wk, 3 * wk, 3 * wk, 55, 0, 2)
+		-- low-angle anticipation: the camera drops and looks up while a shake builds
+		shot(wideFocus, (11 + n) * wk, 1 * wk, 4 * wk, 50, 0, 2)
+		Signals.CameraShake:Fire(0.15 + 0.25 * topDark, anticipation)
+		if TEASER[top.Reveal] then
+			uiCall("Teaser", TEASER[top.Reveal])
+		end
 		if not sleep(token, anticipation) then
 			return
 		end
+		uiCall("Teaser", nil)
 	elseif not sleep(token, 0.2) then
 		return
 	end
@@ -326,12 +355,23 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 			if okShow and typeof(spot) == "CFrame" then
 				home = pvc.MoveRevealPet(model, spot)
 				pos = spot.Position
-				pcall(pvc.PlayRarityVFX, model, pet.Rarity)
+				pcall(RevealStage.Fit, model)
+				if r.Reveal == "Blackout" then
+					-- the orb hides the pet until it cracks: its effects start at the shatter
+					local m, myBeat = model, beatId
+					task.delay(if skipped then 0 else RevealStage.CrackTime(beat), function()
+						if cutsceneToken == token and beatId == myBeat and m.Parent then
+							pcall(pvc.PlayRarityVFX, m, "Secret")
+						end
+					end)
+				else
+					pcall(pvc.PlayRarityVFX, model, pet.Rarity)
+				end
 			elseif not okShow then
 				warn("[CutsceneClient] RevealStage.Show failed: " .. tostring(spot))
 			end
 		end
-		if pvc and type(pvc.PlayRevealBurst) == "function" then
+		if pvc and type(pvc.PlayRevealBurst) == "function" and not (home and r.Reveal == "Blackout") then
 			pcall(pvc.PlayRevealBurst, pos, pet.Rarity)
 		end
 		if dark then
@@ -340,13 +380,57 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 			LightingFx.TweenTo(if home and r.Reveal == "GoldBeam" then snap else darkTarget(snap, dark), 0.4)
 			local orbit = if r.Reveal == "DarkOrbit" then 2 * math.pi / math.max(1, beat) else 0.25
 			if home then
-				-- establishing shot of the whole set first (the built place is the point), then an eased push-in
+				-- establishing shot of the whole set first (the built place is the point), then an eased push-in with an
+				-- FOV punch, and a climax pull-out near the end of the beat
 				local m, p, myBeat = model, pet, beatId
-				shot(pos, 36, 9, 10, 62, 0.05, 4, true)
-				task.delay(math.min(1.4, (beat - hold) * 0.4) + hold * 0.5, function()
-					if cutsceneToken == token and beatId == myBeat then
+				local live = beat - hold
+				local secret = r.Reveal == "Blackout"
+				local crack = if secret then RevealStage.CrackTime(beat) else 0
+				-- Secret: the orb wraps the pet (RevealStage.Fit radius ~0.54 of the pet's final box diagonal), so its
+				-- shots frame the orb, not the pet inside it
+				local orbR, orbLift = 0, 0
+				if secret and m and m.Parent then
+					local cf, sz = m:GetBoundingBox()
+					local final, cur = tonumber(m:GetAttribute("RevealScale")), m:GetScale()
+					local k = if final and cur > 0 then final / cur else 1
+					orbR, orbLift = math.max(3, 0.54 * sz.Magnitude * k), (cf.Position.Y - pos.Y) * k
+				end
+				shot(pos, math.max(36, orbR * 4.6 + 8), math.max(9, orbR * 0.9), math.max(10, orbLift), 62, 0.05, 4, true)
+				local function at(sec: number, fn: () -> ())
+					task.delay(sec, function()
+						if cutsceneToken == token and beatId == myBeat and not skipped then
+							fn()
+						end
+					end)
+				end
+				local pushAt = if secret then math.max(0.3, crack - 1.2) else math.min(1.4, live * 0.4) + hold * 0.5
+				at(pushAt, function()
+					if orbR > 0 then
+						shot(pos, orbR * 3.3 + 6, orbLift + orbR * 0.35, orbLift, 52, 0.15, 2.5, false)
+					else
 						petShot(m, p, pos, 52, orbit, 2.5, true)
 					end
+					Signals.FovPunch:Fire(48, 0.35)
+				end)
+				if secret then
+					-- (a) rising ticks and a growing shake into the crack, (b) crack, shatter and lights up
+					for i = 1, 6 do
+						at(crack * (i - 1) / 6, function()
+							State.PlaySfx("TimingTick", { Pitch = 0.8 + i * 0.14 })
+							Signals.CameraShake:Fire(0.1 + i * 0.07, crack / 6 + 0.1)
+						end)
+					end
+					at(crack, function()
+						State.PlaySfx("EggCrack")
+						State.PlaySfx("GateShatter")
+						Signals.CameraShake:Fire(1.2, 0.5)
+						Signals.FovPunch:Fire(64, 0.4)
+						LightingFx.TweenTo(darkTarget(snap, 0.35), 0.8)
+						petShot(m, p, pos, 54, orbit, 2, true)
+					end)
+				end
+				at(live * 0.8 + hold, function()
+					petShot(m, p, pos, 64, orbit * 0.5, 1.5, true) -- climax pull-out
 				end)
 			else
 				petShot(model, pet, pos, 52, orbit, 3, true)
@@ -382,6 +466,28 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 	uiCall("SetSkipVisible", false)
 	LightingFx.TweenTo(snap, 0.6)
 	Signals.Duck:Fire(false)
+
+	-- first-time section milestone (sections 2-6): its own 2.5 s beat before the summary, never skipped
+	local bt = payload.Breakthrough
+	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
+		shot(wideFocus, (13 + n) * wk, 3.5 * wk, 3 * wk, 58, 0.12, 3, fromStage)
+		fromStage = false
+		uiCall("ShowMilestone", bt)
+		State.PlaySfx("RevealLegendary")
+		if pvc and type(pvc.PlayRevealBurst) == "function" then
+			pcall(pvc.PlayRevealBurst, landing + Vector3.new(0, 3, 0), "Legendary")
+			task.delay(0.35, function()
+				if cutsceneToken == token then
+					pcall(pvc.PlayRevealBurst, landing + Vector3.new(0, 5, 0), "Epic")
+				end
+			end)
+		end
+		Signals.FovPunch:Fire(52, 0.4)
+		if not sleep(token, MILESTONE_SECONDS) then
+			return
+		end
+		uiCall("HideMilestone")
+	end
 
 	-- summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
@@ -458,6 +564,7 @@ function M.Abort()
 		RevealStage.Hide()
 	end
 	uiCall("Hide")
+	setHud(true)
 	if fallbackLabel then
 		fallbackLabel.Visible = false
 	end
@@ -475,6 +582,24 @@ function M.Init(c: any)
 end
 
 function M.Start(_c: any)
+	-- Studio-only QA seam (tools/reveal_check.py): LocalPlayer attribute QAReveal = JSON Payload plays that reveal at
+	-- the player's feet without a flight (IsStudio is false on live servers)
+	if RunService:IsStudio() then
+		local lp = localPlayer()
+		lp:GetAttributeChangedSignal("QAReveal"):Connect(function()
+			local raw = lp:GetAttribute("QAReveal")
+			local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+			if type(raw) ~= "string" or raw == "" or not (hrp and hrp:IsA("BasePart")) then
+				return
+			end
+			local ok, payload = pcall(function()
+				return game:GetService("HttpService"):JSONDecode(raw)
+			end)
+			if ok and type(payload) == "table" then
+				M.PlayReveal(payload :: any, CFrame.new(hrp.Position - Vector3.new(0, 3, 0)))
+			end
+		end)
+	end
 	local ui = (script.Parent :: Instance):FindFirstChild("UI")
 	local ms = ui and ui:FindFirstChild("RevealUI")
 	if not ms or not ms:IsA("ModuleScript") then

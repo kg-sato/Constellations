@@ -7,7 +7,11 @@
 -- count-ups, BREAKTHROUGH banner with the reward text, "New in Index: N", "Tap to continue". ContinuePressed fires
 -- once per summary on a tap / click anywhere or ButtonA / Space / Enter, armed 0.5 s after the summary appears.
 -- The SKIP pill is hidden while the summary shows, so it never overlaps the full-screen continue catcher.
+-- Day 2: SetBars(on) slides cinematic letterbox bars in / out (own edge-to-edge ScreenGui "RevealBars"),
+-- Teaser(text | nil) fades a one-line anticipation tease in / out, ShowMilestone(breakthroughReward) /
+-- HideMilestone() show the first-time section card (crest, SECTION UNLOCKED, zone name, staggered reward callouts).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -15,6 +19,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
 
 local RevealUI = {}
@@ -35,6 +40,28 @@ local tapPulse = nil
 local CARD_R = 3.2 -- pet card width / height
 local SUM_R = 1.3 -- summary panel width / height
 local TAP_SIZE = UDim2.fromScale(0.6, 0.075)
+local MS_R = 1.25 -- milestone card width / height
+local BAR_H = 0.09 -- letterbox bar height (share of the full screen)
+local NUMERALS = { "I", "II", "III", "IV", "V", "VI" }
+
+local barsGui = nil
+local bars = {}
+local barsOn = false
+local msToken = 0
+
+local function reduced()
+	return UITheme.Motion ~= nil and UITheme.Motion.reduced == true
+end
+
+local function tween(obj, t, props)
+	if reduced() or t <= 0 then
+		for k, v in props do
+			obj[k] = v
+		end
+		return
+	end
+	TweenService:Create(obj, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
+end
 
 local function fireContinue()
 	if not (inSummary and armed) then
@@ -120,6 +147,35 @@ local function build()
 	el.Tap = UITheme.label(panel, { Name = "TapToContinue", Text = "Tap to continue", Size = TAP_SIZE, Position = UDim2.fromScale(0.5, 0.91), ZIndex = 8, Stroke = 0.1 })
 	el.Tap.Visible = false
 
+	------------------------------------------------------------------------------------------------ teaser line
+	local teaser = UITheme.label(gui, { Name = "Teaser", Text = "", Size = UDim2.fromScale(0.8, 0.055), Position = UDim2.fromScale(0.5, 0.17), ZIndex = 12, Color = Color3.fromRGB(232, 222, 255), Stroke = 0.08 })
+	teaser.TextTransparency = 1
+	local ts = teaser:FindFirstChildOfClass("UIStroke")
+	if ts then
+		ts.Transparency = 1
+	end
+	el.Teaser, el.TeaserStroke = teaser, ts
+
+	------------------------------------------------------------------------------------------------ section milestone
+	local ms = UITheme.cluster(gui, "Milestone", nil, nil, 20)
+	ms.Visible = false
+	el.Milestone = ms
+	local mp = UITheme.panel(ms, { Name = "Panel", Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 20, Stroke = 0.012, Corner = 0.06 })
+	el.MsPanel = mp
+	local crest = UITheme.frame(ms, { Name = "Crest", Size = UDim2.fromScale(0.34, 0.34 * MS_R), Position = UDim2.fromScale(0.5, 0.2), ZIndex = 24 })
+	UITheme.corner(crest, 0.5)
+	el.MsCrestGrad = UITheme.gradient(crest, { C.Gold, C.Gold }, 90)
+	UITheme.stroke(crest, 0.07, C.Gold, Enum.ApplyStrokeMode.Border)
+	el.MsCrest = crest
+	el.MsNumeral = UITheme.label(crest, { Name = "Numeral", Text = "II", Size = UDim2.fromScale(0.62, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 25, Stroke = 0.1 })
+	local unlocked = UITheme.ribbon(ms, { Name = "Unlocked", Text = "SECTION UNLOCKED!", Color = C.Gold, Size = UDim2.fromScale(0.86, 0.11), Position = UDim2.fromScale(0.5, 0.42), ZIndex = 23 })
+	el.MsRibbon = unlocked
+	el.MsName = UITheme.label(ms, { Name = "ZoneName", Text = "", Size = UDim2.fromScale(0.86, 0.1), Position = UDim2.fromScale(0.5, 0.55), ZIndex = 22, Stroke = 0.1 })
+	el.MsRewards = {}
+	for i = 1, 3 do
+		el.MsRewards[i] = UITheme.pill(ms, { Name = "Reward" .. i, Kind = "Lime", Text = "", Size = UDim2.fromScale(0.74, 0.085), Position = UDim2.fromScale(0.5, 0.57 + i * 0.105), ZIndex = 22, Visible = false, Stroke = 0.08 })
+	end
+
 	------------------------------------------------------------------------------------------------ skip pill
 	local skip = UITheme.cluster(gui, "SkipHolder", Vector2.new(1, 0), "pinned to the top-right safe corner", 6)
 	skip.Visible = false
@@ -139,6 +195,10 @@ local function layout(mt)
 	local sw = math.min(0.66 * k, 0.9 * mt.W / mt.H, 0.86 * SUM_R)
 	el.Summary.Size = UDim2.fromScale(sw, sw / SUM_R)
 	el.Summary.Position = UDim2.fromScale(0.5, 0.53)
+	local mw = math.min(0.62 * k, 0.9 * mt.W / mt.H, 0.8 * MS_R)
+	el.Milestone.Size = UDim2.fromScale(mw, mw / MS_R)
+	el.Milestone.Position = UDim2.fromScale(0.5, 0.5)
+	el.Teaser.Size = UDim2.fromScale(0.8, if mt.Touch then 0.07 else 0.055)
 	local m = if mt.Touch then mt.M else 1
 	el.Skip.Size = UDim2.fromScale(0.16 * m, 0.072 * m)
 	el.Skip.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.02), 0.03)
@@ -157,6 +217,27 @@ function RevealUI.Mount(playerGui)
 	gui = UITheme.screenGui(playerGui, "RevealUI", 50)
 	gui:ClearAllChildren()
 	build()
+	-- letterbox bars: their own edge-to-edge gui (the reveal gui keeps the safe insets), under the reveal card
+	barsGui = playerGui:FindFirstChild("RevealBars") or Instance.new("ScreenGui")
+	barsGui.Name = "RevealBars"
+	barsGui.ResetOnSpawn = false
+	barsGui.IgnoreGuiInset = true
+	barsGui.ScreenInsets = Enum.ScreenInsets.None
+	barsGui.DisplayOrder = 49
+	barsGui:ClearAllChildren()
+	barsGui.Parent = playerGui
+	for i, top in { true, false } do
+		local f = Instance.new("Frame")
+		f.Name = if top then "Top" else "Bottom"
+		f.AnchorPoint = Vector2.new(0.5, if top then 1 else 0)
+		f:SetAttribute("AnchorReason", "letterbox bar slides in from its own screen edge")
+		f.Size = UDim2.fromScale(1, BAR_H)
+		f.Position = UDim2.fromScale(0.5, if top then 0 else 1)
+		f.BackgroundColor3 = Color3.fromRGB(4, 5, 12)
+		f.BorderSizePixel = 0
+		f.Parent = barsGui
+		bars[i] = f
+	end
 	UITheme.watchLayout(gui, layout)
 	UserInputService.InputBegan:Connect(function(input)
 		local kc = input.KeyCode
@@ -304,8 +385,85 @@ function RevealUI.SetSkipVisible(visible)
 	refreshSkip()
 end
 
+-- cinematic letterbox bars slide in from the top / bottom edges (out with on = false)
+function RevealUI.SetBars(on)
+	on = on == true
+	if barsOn == on or not bars[1] then
+		return
+	end
+	barsOn = on
+	tween(bars[1], 0.35, { Position = UDim2.fromScale(0.5, if on then BAR_H else 0) })
+	tween(bars[2], 0.35, { Position = UDim2.fromScale(0.5, if on then 1 - BAR_H else 1) })
+end
+
+-- one-line anticipation tease ("Something stirs..."); nil fades it out
+function RevealUI.Teaser(text)
+	if not el.Teaser then
+		return
+	end
+	if type(text) == "string" and text ~= "" then
+		el.Teaser.Text = text
+	end
+	local a = if type(text) == "string" and text ~= "" then 0 else 1
+	tween(el.Teaser, 0.4, { TextTransparency = a })
+	if el.TeaserStroke then
+		tween(el.TeaserStroke, 0.4, { Transparency = a })
+	end
+end
+
+-- first-time section card: crest in the section colours, SECTION UNLOCKED, the zone name, reward callouts popping in
+-- one by one. reward = HubServer.AwardBreakthroughs table ({ ZoneId, Name, ...ZonesConfig.Breakthrough fields }).
+function RevealUI.ShowMilestone(reward)
+	if not gui or type(reward) ~= "table" then
+		return
+	end
+	local z = tonumber(reward.ZoneId) or 1
+	local zone = ZonesConfig.Get(z)
+	local accent = if zone and zone.Colors and zone.Colors.Accent then zone.Colors.Accent else C.Gold
+	el.MsCrestGrad.Color = ColorSequence.new(UITheme.shade(accent, 0.35), UITheme.shade(accent, -0.3))
+	el.MsNumeral.Text = NUMERALS[z] or tostring(z)
+	el.MsName.Text = string.upper(tostring(reward.Name or UIText.zoneName(z)))
+	el.MsName.TextColor3 = UITheme.shade(accent, 0.45)
+	local lines = {}
+	for part in string.gmatch(UIText.breakthrough(reward), "[^,]+") do
+		table.insert(lines, (string.gsub(part, "^%s+", "")))
+	end
+	for i, pill in el.MsRewards do
+		pill.Visible = false
+		local lbl = pill:FindFirstChild("Label")
+		if lbl then
+			lbl.Text = lines[i] or ""
+		end
+	end
+	el.Card.Visible = false
+	el.Milestone.Visible = true
+	UITheme.pop(el.MsPanel, 0.7, 0.3)
+	UITheme.pop(el.MsCrest, 0.3, 0.45)
+	UITheme.pop(el.MsRibbon, 0.5, 0.35)
+	msToken += 1
+	local tok = msToken
+	for i = 1, math.min(#lines, #el.MsRewards) do
+		task.delay(0.45 + 0.3 * i, function()
+			if msToken == tok and el.Milestone.Visible then
+				el.MsRewards[i].Visible = true
+				UITheme.pop(el.MsRewards[i], 0.5, 0.3)
+			end
+		end)
+	end
+end
+
+function RevealUI.HideMilestone()
+	msToken += 1
+	if el.Milestone then
+		el.Milestone.Visible = false
+	end
+end
+
 function RevealUI.Hide()
 	inSummary, armed = false, false
+	RevealUI.HideMilestone()
+	RevealUI.Teaser(nil)
+	RevealUI.SetBars(false)
 	summaryToken += 1
 	skipWanted = false
 	if not gui then
