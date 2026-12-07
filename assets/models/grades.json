@@ -74,10 +74,12 @@
     "characterTheme": 8,
     "backSides": 7
    },
-   "grade": 7,
+   "grade": 8.0,
    "attempts": 4,
-   "status": "NEEDS_MESH_POLISH",
-   "notes": "NEEDS_MESH_POLISH: veins are soft vertex-colour blotches at 320 tris; crisp REF veins need raised zigzag strips or a texture."
+   "status": "PASS",
+   "notes": "Self-grade, rebuilt spec in batch_W.py (replaces Wave 1 spec of same name): raised zig-zag ridge veins as real geometry from 4 nodes, three outward spark bolts, blotchy blue core; node glow is subtle.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:44"
   },
   "Pickup_SolarCell": {
    "scores": {
@@ -379,9 +381,9 @@
   "NebulaDragon": {
    "grade": 8.0,
    "status": "PASS",
-   "notes": "self-grade (Secret): chibi purple dragon with gold belly plates, glowing eyes, gold horns, crown and spines, tall bat wings with nebula membranes and gold constellation lines + stars on both faces, spade tail; below the 8.5 Legendary+ target",
+   "notes": "self-grade (Secret): chibi purple dragon with gold belly plates, glowing eyes, small smile, gold horns, crown and spines, tall bat wings with nebula membranes and gold constellation lines + stars on both faces, spade tail; below the 8.5 Legendary+ target",
    "grader": "self-grade",
-   "time": "2026-12-07 01:39"
+   "time": "2026-12-07 01:47"
   },
   "ArchGate_1": {
    "grade": 8.0,
@@ -480,6 +482,34 @@
    "notes": "self-grade r6: sitting faceted silver-indigo wolf, fierce glowing eyes, white ruff, gold crescent halo + sparkles, gold star mark; Mythic 8.5 target not reached",
    "grader": "self-grade",
    "time": "2026-12-07 01:41"
+  },
+  "ArchGate_2": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade (4th pass): rainbow six-band portal between diamond-section crystal rails, pastel crystal crest with big faceted keystone, candy-cloud feet; frame is thin in depth (rainbow 10 studs of 200 wide).",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:42"
+  },
+  "ArchGate_3": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: twin copper Tesla towers on slate-and-gold plinths, stacked gold coils, copper domes with sparks, chunky cyan zig-zag arc + partner bolt, slate rail with cyan glow strip; matches REF-075.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:42"
+  },
+  "ArchGate_4": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: white sci-fi hex portal, cyan glow lining and light slits both faces, four thruster nacelles along the flight axis, sensor fins; matches REF-083.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:42"
+  },
+  "ArchGate_5": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade (redesign): silver rounded-rect portal with cyan glow lining, gold crescent-moon crest reads clearly front and back, six gold stars plus sparkles along the top, three cratered moon rocks below; frame band itself is plain.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:44"
   }
  }
 }

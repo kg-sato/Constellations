@@ -1,10 +1,24 @@
 --!strict
--- AudioConfig (Wave 0 stub; Subagent 6 owns it from Wave 3): every sound key game code may play.
+-- AudioConfig (S6 from Wave 3): every sound key game code may play.
 -- Client code never creates Sounds directly: it calls ClientState.PlaySfx(key, opts) and AudioController plays it.
--- Id "" = not sourced yet (AudioController skips it silently). Two-element rule (GDD 6E): impacts list a Body and a
--- Chime key; AudioController plays both. Group = SoundGroup name. Volume 0..1. Pitch jitter range for repeats.
+-- Id "" = not sourced (AudioController skips it silently). Two-element rule (GDD 6E): impacts list a Body and a
+-- Chime key; AudioController plays both. Group = SoundGroup name. Volume 0..1. Jitter = PlaybackSpeed range for repeats.
+-- Pitch = fixed PlaybackSpeed (a reused asset made distinct), Climb = pentatonic-ish +5.5% per quick repeat (streaks).
+-- MaxSeconds = the longest TimeLength we accept (tools/check_sound_lengths.py fails above MaxSeconds + 0.05 s).
+-- Every pick (creator, name, duration, why) is logged in assets/audio/PICKS.md; only Roblox, ProSoundEffects,
+-- APMOfficial and DistrokidOfficial uploads are used (licence-safe creators).
 
-export type SoundDef = { Id: string, Group: string, Volume: number, Looped: boolean?, Jitter: { number }?, Pair: string? }
+export type SoundDef = {
+	Id: string,
+	Group: string,
+	Volume: number,
+	MaxSeconds: number,
+	Looped: boolean?,
+	Jitter: { number }?,
+	Pair: string?,
+	Pitch: number?,
+	Climb: boolean?,
+}
 
 local AudioConfig = {}
 
@@ -12,52 +26,63 @@ AudioConfig.Groups = { Music = 0.45, SFX = 0.8, UI = 0.65, Ambience = 0.5 }
 AudioConfig.DuckDb = -6
 AudioConfig.DuckRelease = 0.25
 AudioConfig.MusicRestGap = { 18, 35 } -- seconds of silence between music tracks
+-- Music playlist per state; AudioController pauses one state's track and resumes the other on launch / return.
+AudioConfig.Playlists = {
+	Hub = { "MusicHub", "MusicHub2" },
+	Flight = { "MusicFlight", "MusicFlight2" },
+}
 
 local J = { 0.93, 1.09 }
 
+local function id(n: string): string
+	return "rbxassetid://" .. n
+end
+
 AudioConfig.Sounds = {
 	-- UI
-	UIClick = { Id = "", Group = "UI", Volume = 0.6, Jitter = J },
-	UIOpen = { Id = "", Group = "UI", Volume = 0.5 },
-	UIClose = { Id = "", Group = "UI", Volume = 0.5 },
-	UIError = { Id = "", Group = "UI", Volume = 0.5 },
-	Purchase = { Id = "", Group = "UI", Volume = 0.7, Pair = "CoinGain" },
-	CoinGain = { Id = "", Group = "UI", Volume = 0.5, Jitter = J },
-	Notify = { Id = "", Group = "UI", Volume = 0.5 },
+	UIClick = { Id = id("15675032796"), Group = "UI", Volume = 0.6, Jitter = J, MaxSeconds = 0.4 },
+	UIOpen = { Id = id("15675059323"), Group = "UI", Volume = 0.5, MaxSeconds = 0.4 },
+	UIClose = { Id = id("15675059323"), Group = "UI", Volume = 0.45, Pitch = 0.82, MaxSeconds = 0.4 },
+	UIError = { Id = id("9119717950"), Group = "UI", Volume = 0.5, Pitch = 0.75, MaxSeconds = 0.45 },
+	Purchase = { Id = id("9126073318"), Group = "UI", Volume = 0.7, Pair = "CoinGain", MaxSeconds = 1.7 },
+	CoinGain = { Id = id("9126076030"), Group = "UI", Volume = 0.5, Pitch = 1.25, Climb = true, MaxSeconds = 1.0 },
+	Notify = { Id = id("17208361335"), Group = "UI", Volume = 0.5, MaxSeconds = 2.0 },
 	-- launch
-	TimingTick = { Id = "", Group = "SFX", Volume = 0.35 },
-	TimingPerfect = { Id = "", Group = "SFX", Volume = 0.8, Pair = "LaunchThump" },
-	TimingGood = { Id = "", Group = "SFX", Volume = 0.6 },
-	TimingMiss = { Id = "", Group = "SFX", Volume = 0.6 },
-	LaunchThump = { Id = "", Group = "SFX", Volume = 0.9 },
-	LaunchWhoosh = { Id = "", Group = "SFX", Volume = 0.8 },
+	TimingTick = { Id = id("9119717523"), Group = "SFX", Volume = 0.35, Pitch = 1.35, MaxSeconds = 0.45 },
+	TimingPerfect = { Id = id("9126072453"), Group = "SFX", Volume = 0.8, Pair = "LaunchThump", MaxSeconds = 1.5 },
+	TimingGood = { Id = id("9126076030"), Group = "SFX", Volume = 0.6, Pitch = 0.9, MaxSeconds = 1.0 },
+	TimingMiss = { Id = id("9119718889"), Group = "SFX", Volume = 0.6, Pitch = 0.75, MaxSeconds = 0.65 },
+	LaunchThump = { Id = id("9113551901"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.3 },
+	LaunchWhoosh = { Id = id("9125805579"), Group = "SFX", Volume = 0.8, MaxSeconds = 1.2 },
 	-- flight
-	WindLoop = { Id = "", Group = "Ambience", Volume = 0.4, Looped = true },
-	RingChime = { Id = "", Group = "SFX", Volume = 0.7, Jitter = J, Pair = "RingBody" },
-	RingBody = { Id = "", Group = "SFX", Volume = 0.5 },
-	PickupChime = { Id = "", Group = "SFX", Volume = 0.8, Jitter = J, Pair = "PickupBody" },
-	PickupBody = { Id = "", Group = "SFX", Volume = 0.5 },
-	CloudHit = { Id = "", Group = "SFX", Volume = 0.8 },
-	CloudShatter = { Id = "", Group = "SFX", Volume = 0.7 },
-	StaminaSputter = { Id = "", Group = "SFX", Volume = 0.6 },
-	GateShatter = { Id = "", Group = "SFX", Volume = 0.9 },
-	DiveWhoosh = { Id = "", Group = "SFX", Volume = 0.8 },
-	LandingBoom = { Id = "", Group = "SFX", Volume = 1.0, Pair = "LandingChime" },
-	LandingChime = { Id = "", Group = "SFX", Volume = 0.6 },
+	WindLoop = { Id = id("9119413023"), Group = "Ambience", Volume = 0.4, Looped = true, MaxSeconds = 18.5 },
+	RingChime = { Id = id("9116394545"), Group = "SFX", Volume = 0.7, Jitter = J, Climb = true, Pair = "RingBody", MaxSeconds = 2.2 },
+	RingBody = { Id = id("9118687058"), Group = "SFX", Volume = 0.5, Pitch = 0.8, MaxSeconds = 0.4 },
+	PickupChime = { Id = id("9126073001"), Group = "SFX", Volume = 0.8, Jitter = J, Climb = true, Pair = "PickupBody", MaxSeconds = 1.3 },
+	PickupBody = { Id = id("9118686853"), Group = "SFX", Volume = 0.5, Jitter = J, MaxSeconds = 0.6 },
+	CloudHit = { Id = id("9114277757"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.2 },
+	CloudShatter = { Id = id("9126229255"), Group = "SFX", Volume = 0.7, Jitter = J, MaxSeconds = 1.3 },
+	StaminaSputter = { Id = id("9120749311"), Group = "SFX", Volume = 0.6, MaxSeconds = 2.3 },
+	GateShatter = { Id = id("9119913337"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.5 },
+	DiveWhoosh = { Id = id("9113080773"), Group = "SFX", Volume = 0.8, MaxSeconds = 2.0 },
+	LandingBoom = { Id = id("9118688017"), Group = "SFX", Volume = 1.0, Pitch = 0.75, Pair = "LandingChime", MaxSeconds = 0.7 },
+	LandingChime = { Id = id("9116418035"), Group = "SFX", Volume = 0.6, MaxSeconds = 3.4 },
 	-- reveal
-	RevealPop = { Id = "", Group = "SFX", Volume = 0.8, Jitter = J },
-	RevealLegendary = { Id = "", Group = "SFX", Volume = 0.9 },
-	RevealMythic = { Id = "", Group = "SFX", Volume = 0.9 },
-	RevealSecret = { Id = "", Group = "SFX", Volume = 1.0 },
-	EggCrack = { Id = "", Group = "SFX", Volume = 0.8 },
+	RevealPop = { Id = id("9120442381"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.3 },
+	RevealLegendary = { Id = id("9045294353"), Group = "SFX", Volume = 0.9, MaxSeconds = 5.0 }, -- measured 4.94 s (stinger, full tail kept)
+	RevealMythic = { Id = id("1839901345"), Group = "SFX", Volume = 0.9, MaxSeconds = 5.5 },
+	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 1.0, MaxSeconds = 8.0 },
+	EggCrack = { Id = id("9113959343"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.2 },
 	-- hub / social
-	SaluteClink = { Id = "", Group = "SFX", Volume = 0.8 },
-	OverdriveStart = { Id = "", Group = "SFX", Volume = 0.9 },
-	EventStart = { Id = "", Group = "SFX", Volume = 0.9 },
-	-- music / ambience
-	MusicHub = { Id = "", Group = "Music", Volume = 0.5, Looped = false },
-	MusicFlight = { Id = "", Group = "Music", Volume = 0.5, Looped = false },
-	AmbienceHub = { Id = "", Group = "Ambience", Volume = 0.35, Looped = true },
+	SaluteClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
+	OverdriveStart = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, MaxSeconds = 2.5 },
+	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, MaxSeconds = 2.7 }, -- measured 2.64 s
+	-- music / ambience (music keys are played only by AudioController's playlists)
+	MusicHub = { Id = id("104439502290763"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
+	MusicHub2 = { Id = id("99028236719946"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
+	MusicFlight = { Id = id("138889334055886"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
+	MusicFlight2 = { Id = id("1836137248"), Group = "Music", Volume = 0.45, Looped = false, MaxSeconds = 180 },
+	AmbienceHub = { Id = id("9112805592"), Group = "Ambience", Volume = 0.3, Looped = true, MaxSeconds = 51 },
 } :: { [string]: SoundDef }
 
 return AudioConfig

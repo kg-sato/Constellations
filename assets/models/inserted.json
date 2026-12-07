@@ -10,9 +10,9 @@
   "time": "2026-12-07 00:21"
  },
  "Pickup_SparkOrb": {
-  "assetId": "98405562892415",
+  "assetId": "103010328041921",
   "kind": "CorridorProp",
-  "time": "2026-12-07 00:22"
+  "time": "2026-12-07 01:47"
  },
  "Pickup_GoldenFeather": {
   "assetId": "108332348328991",
@@ -70,9 +70,9 @@
   "time": "2026-12-07 00:24"
  },
  "FeatherStarter": {
-  "assetId": "75096790613754",
+  "assetId": "72472657890442",
   "kind": "Wing",
-  "time": "2026-12-07 00:25"
+  "time": "2026-12-07 01:50"
  },
  "CloudSlime": {
   "assetId": "91868544378615",
@@ -138,5 +138,140 @@
   "assetId": "121395404933959",
   "kind": "Pet",
   "time": "2026-12-07 01:41"
+ },
+ "OrbitDrone": {
+  "assetId": "90864830346808",
+  "kind": "Pet",
+  "time": "2026-12-07 01:44"
+ },
+ "StarHamster": {
+  "assetId": "114230721276232",
+  "kind": "Pet",
+  "time": "2026-12-07 01:44"
+ },
+ "MechaDog": {
+  "assetId": "122078115197446",
+  "kind": "Pet",
+  "time": "2026-12-07 01:45"
+ },
+ "AstroCat": {
+  "assetId": "98529131649774",
+  "kind": "Pet",
+  "time": "2026-12-07 01:45"
+ },
+ "AlienJelly": {
+  "assetId": "111712722970233",
+  "kind": "Pet",
+  "time": "2026-12-07 01:45"
+ },
+ "MoonRabbit": {
+  "assetId": "101970951901134",
+  "kind": "Pet",
+  "time": "2026-12-07 01:45"
+ },
+ "CraterGolem": {
+  "assetId": "77862998503749",
+  "kind": "Pet",
+  "time": "2026-12-07 01:46"
+ },
+ "LunarWolf": {
+  "assetId": "99001459588466",
+  "kind": "Pet",
+  "time": "2026-12-07 01:46"
+ },
+ "ArchGate_1": {
+  "assetId": "90380937550800",
+  "kind": "Gate",
+  "time": "2026-12-07 01:47"
+ },
+ "ArchGate_2": {
+  "assetId": "110976345274754",
+  "kind": "Gate",
+  "time": "2026-12-07 01:47"
+ },
+ "ArchGate_3": {
+  "assetId": "83800487983349",
+  "kind": "Gate",
+  "time": "2026-12-07 01:47"
+ },
+ "ArchGate_4": {
+  "assetId": "105934960425644",
+  "kind": "Gate",
+  "time": "2026-12-07 01:48"
+ },
+ "ArchGate_5": {
+  "assetId": "113818090339000",
+  "kind": "Gate",
+  "time": "2026-12-07 01:48"
+ },
+ "ArchGate_6": {
+  "assetId": "92383448409481",
+  "kind": "Gate",
+  "time": "2026-12-07 01:48"
+ },
+ "Egg_2": {
+  "assetId": "99458305836552",
+  "kind": "Egg",
+  "time": "2026-12-07 01:48"
+ },
+ "Shrine": {
+  "assetId": "135207460250071",
+  "kind": "Prop",
+  "time": "2026-12-07 01:49"
+ },
+ "WingShopArch": {
+  "assetId": "82947750724191",
+  "kind": "Prop",
+  "time": "2026-12-07 01:49"
+ },
+ "DailyChest": {
+  "assetId": "95604889248231",
+  "kind": "Prop",
+  "time": "2026-12-07 01:49"
+ },
+ "GalaxyShark": {
+  "assetId": "91349491459896",
+  "kind": "Pet",
+  "time": "2026-12-07 01:50"
+ },
+ "CosmicLion": {
+  "assetId": "79997819246044",
+  "kind": "Pet",
+  "time": "2026-12-07 01:50"
+ },
+ "StarlightPhoenix": {
+  "assetId": "101007233311115",
+  "kind": "Pet",
+  "time": "2026-12-07 01:51"
+ },
+ "NebulaDragon": {
+  "assetId": "97446431254438",
+  "kind": "Pet",
+  "time": "2026-12-07 01:51"
+ },
+ "PrismFeathers": {
+  "assetId": "85767060914777",
+  "kind": "Wing",
+  "time": "2026-12-07 01:51"
+ },
+ "ThunderWings": {
+  "assetId": "73382255661032",
+  "kind": "Wing",
+  "time": "2026-12-07 01:51"
+ },
+ "AeroJets": {
+  "assetId": "116777953481766",
+  "kind": "Wing",
+  "time": "2026-12-07 01:52"
+ },
+ "LunarShards": {
+  "assetId": "105053473654355",
+  "kind": "Wing",
+  "time": "2026-12-07 01:52"
+ },
+ "GalaxyWings": {
+  "assetId": "100673658883058",
+  "kind": "Wing",
+  "time": "2026-12-07 01:52"
  }
 }

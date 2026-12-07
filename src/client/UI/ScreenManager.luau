@@ -5,6 +5,8 @@
 -- LaunchUI ignore launch input) and keyboard Space is sunk. Wave 1 screens are styled "Coming soon" placeholders; a
 -- later wave replaces one with ScreenManager.Register(name, { Title, Header, Build = function(body, args, api) end }).
 -- ScreenManager.IsOpen(): boolean is true while any modal is open (FlightClient hides the aim prompt behind it).
+-- Wave 2: Build gets api = { Gui, Close, Open, IsCurrent, Dims = { W, H (body px), A (W / H), Touch, T (smallest
+-- touch target as a fraction of the body height) } }. Opening the open screen again with args rebuilds it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -119,7 +121,7 @@ function ScreenManager.Open(name, args)
 	if not gui or type(name) ~= "string" then
 		return false
 	end
-	if current and current.Name == name then
+	if current and current.Name == name and args == nil then
 		return true
 	end
 	if current then
@@ -174,8 +176,16 @@ function ScreenManager.Open(name, args)
 	entry = { Name = name, Dim = dim, Panel = panel, Close = closeBtn, PrevSelected = GuiService.SelectedObject }
 	current = entry
 
+	-- body size in px (panel minus header and margins) so screens can keep touch targets >= 46 px
+	local bodyH = panelHpx * (1 - HEADER_H - 0.06)
+	local bodyW = panelHpx * PANEL_ASPECT * 0.94
 	local api = {
 		Gui = gui,
+		Open = ScreenManager.Open,
+		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1) },
+		IsCurrent = function()
+			return current == entry
+		end,
 		Close = function()
 			if current == entry then
 				ScreenManager.Close()

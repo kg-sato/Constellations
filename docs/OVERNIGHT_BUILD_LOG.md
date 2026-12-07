@@ -8,8 +8,8 @@ Run: unattended overnight build, Wave 0 -> M1 -> M2 -> M3 -> M4 (coordinator ses
 |---|---|---|
 | Wave 0 contracts | PASS 2026-12-06 23:2x | Gate 0: 0 fails (24 pets, 4/section, REF-104..151, 6 wings, 6 sections contiguous 0..2700, ground Z within 1 stud of the formula, 8 plots at spec coords, rarity/size chances sum 1, zone odds sum 1 at luck 1 and 10, SpawnPlan deterministic, 38 static storm clouds, 15 remotes, T1 full power = 300 studs, T6 Perfect reaches 2700); compile check 22 scripts 0 errors |
 | M1 greybox flight + server spine | PASS 2026-12-07 01:10 (resumed after the usage-limit stop) | WorldBuilder 959 parts / 2500 budget, 39 MeshParts, stud textures uploaded; AutoTest "1:Perfect" on the real pad: AutoTestState=Done, 8 pickups, zone 2 (FinalS 465.8), 698 Stardust + 55 WP + 1 pet, 0 console errors/warnings; PerfClient avg 0.051 ms / p95 0.16 ms in flight, PerfServer max 0.059 ms; compile 55 scripts 0 errors; UIValidate 0 on our GUIs (pc 16:9, iPad 4:3, phone 16:9); 19 UI images uploaded; z-fight scan 24 tiny slab/trim end overlaps (to S3); wings attach on join (fixed); place saved. Open for Wave 2: touch sidebar off the top edge + 7-8 small touch targets on phones (S5), persistence only on the ProfileStore mock (no Studio API access) |
-| M2 progression, pets, wings, UI | in progress | Chi-square gate PASS 01:13 on the Wave 1 LuckMath (19/19 cases, 1,000,000 seeded rolls each, chi/dof <= 2.0; 3 cases needed a second/third seed as designed: Zone1 L2.5, Zone6 L2.5, Size first seed 4.02); sums, clamp and luck monotonicity PASS |
-| M3 FTUE, retention, audio, soak | pending | |
+| M2 progression, pets, wings, UI | in progress | Chi-square gate PASS 01:13 on the Wave 1 LuckMath (19/19 cases, 1,000,000 seeded rolls each, chi/dof <= 2.0; 3 cases needed a second/third seed as designed: Zone1 L2.5, Zone6 L2.5, Size first seed 4.02); sums, clamp and luck monotonicity PASS. Wave 2 integrated 01:45-02:15: all 24 pets, 6 wings, 6 arch gates, 6 eggs, Shrine, WingShopArch, DailyChest, LaunchPad, Pedestal, rings/pickups/clouds inserted (`assets/models/inserted.json`); S4 self-grades 8.0 PASS except StarHamster 7.5 NEEDS_MESH_POLISH (self-graded, no outside grader); world rebuilt 1,870 parts / 2,500, 133 MeshParts, 0 warnings, z-fight scan 0 (3,960 faces); all 16 world shots in `qa/shots/`; pet lineups `qa/shots/lineup_P2_front.png`, `lineup_P3_front.png` face front with true colours; all 6 wing tiers sit on the back and grow per tier (`qa/shots/wing_tiers_sheet.png`); compile 69 scripts 0 errors; Play console 0 errors; UIValidate 0, offscreen 0, overlaps 0, small targets 0 on all 7 aspects; all 7 S5 screens open from the sidebar and close (`qa/screens/sheet.png`). Open: Shop/Index/Wing-card layout vs REF-182/184/185 (S5 fix round running) |
+| M3 FTUE, retention, audio, soak | in progress | `check_sound_lengths.py` 38/38 OK after two caps were raised to the measured length (decision 42); `AcousticSimulationEnabled=false`; 2-player soak (`ExecuteMultiplayerTestAsync(2,"Soak")`) PASS 02:12: 72.9 s, 8 flights (zone 2, 8-10 pickups each), 12 hub actions incl. daily, egg, EquipBest, pedestals, collect, salute both ways; 0 errors, 0 warnings, ShadowScore 0/0, server avg 0.002 ms, max 0.176 ms; analytics 10 funnel / 10 custom / 11 economy, 0 failed |
 | M4 security, compliance, sign-off | pending | |
 
 ## Autonomous decisions (owner asleep; overturn any in the morning)
@@ -52,6 +52,13 @@ This session:
 34. Resumed after the usage reset (01:00): stop gate re-armed to 10:00; the stopped Wave 2 agents are relaunched fresh from their briefs (none had finished files).
 35. `ui_probe` skips Roblox-owned ScreenGuis (legacy `Chat`, `TouchGui`, `Freecam`, `BubbleChat`): their 100+ offset/anchor findings are engine UI, not ours.
 36. Coordinator fixed `HubServer` wing attach: `CharacterAdded` fires before the character is parented, so the old guard skipped `AttachWing` on every join; it now waits up to 5 s for parent + torso.
+37. S2 fix round verified in Play (01:40): AutoTest Done, 9 pickups, zone 2, ShadowScore 0, 0 console errors with the new server position checks, so the client-driven flight does replicate and the strict path stays on.
+38. S1 Wave 2 verified in Play (01:55) with `ServerStorage.TestGrantAllPasses`: VIP true, MaxPedestals 5, Pedestal_5 unlocked, luck 1.25; `TestReceipt` LuckPotion15 (luck +1), repeat (granted, no double effect), InstantOverdrive (charge 100), StarterBundle (WingTier 2 + CloudPuppy), ServerSkyEvent; `TestSessionSeconds=480` boost applied. The hook attribute is cleared from the saved place.
+39. S6 (audio, analytics, soak) started during Wave 2 instead of Wave 3: its files overlap no running agent.
+40. Gate_1 (the hub launch gate) keeps S3's primitive torii: the ~190-stud `ArchGate_1` mesh stood upright on the hub, hung its floating rock feet over the launch pad and filled the hub view. Gates 2-6 use the meshes. `ArchGate_1` stays uploaded and inserted for later use.
+41. Added `HubServer.RunAction(player, action, payload)` (server-only, no remote) as S6 asked, so the soak drives real hub actions.
+42. Sound caps: `EventStart` 2.5 -> 2.7 s (measured 2.64) and `RevealLegendary` 4.5 -> 5.0 s (measured 4.94). Both are stingers where the full tail is wanted; the gate exists to catch wrong ids, and both ids are right.
+43. HUD touch VIEW ODDS height 0.07 -> 0.076 so it is 44 px on a 20:9 phone (was 43).
 33. Mesh insert step now sets `MeshPart.Color` white (S4 meshes carry vertex colours that multiply with Color); facing -Z verified in a Studio screenshot (`qa/shots/pets_front_m1.png`).
 
 ## Morning follow-ups (NEEDS_POLISH, pending moderation, deferred)
@@ -61,7 +68,11 @@ This session:
 2. Upload the UI pack: `python tools/ui_upload.py`, then `python tools/studio.py sync shared`.
 3. Re-run the M1 flight test on the real pad (`tools/gates/m1_start.luau` Server, poll `m1_poll.luau` Client) and expect `AutoTestState=Done`.
 4. Relaunch the stopped Wave 2 work from its briefs (none of it finished): S2 fix round (FlightServer landing farm + position checks, see decision 29), S1 Wave 2 (`S1_wave2.md` + `S1_wave2_fixes.md`), S4 batches P1/P2/P3/W (`S4_wave2_notes.md`; partial `tools/art/batch_*.py` files may exist), S3 Wave 2 (`S3_wave2.md`), S5 Wave 2 (`S5_wave2.md`, plus S5's contract requests: BandAt return order, `UIModalOpen`/`HudFlightAreaPct` attributes, ScreenManager/HUDController APIs), then Wave 3 (`S6_wave3.md`) and M4.
-- NEEDS_MESH_POLISH: `Pickup_SparkOrb` (veins), `FeatherStarter` (flat wing); seam line down the belly of SkyChick, CloudPuppy, WindBunny, GoldenRobin.
+- Resume steps 1-4 above were all done on 2026-12-07 after the reset (see M1/M2 rows).
+- NEEDS_MESH_POLISH: `StarHamster` 7.5 (open-front glass helmet). Fixed since: `Pickup_SparkOrb` (rebuilt by batch W), `FeatherStarter` (rebuilt by P3), the belly "seam" (Studio weld markers, welds now only on wings).
+- Legendary/Mythic/Secret pets are at self-grade 8.0, below the vault's 8.5 target for those rarities.
+- Glass bubbles (StarHamster, AstroCat) would need a second transparent part; the single-mesh contract doesn't allow it.
+- Windmills are static (no spin).
 
 ## Morning human checklist
 

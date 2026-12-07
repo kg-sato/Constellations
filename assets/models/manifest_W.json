@@ -1,0 +1,226 @@
+[
+ {
+  "name": "ArchGate_1",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_1.glb",
+  "assetId": "90380937550800",
+  "tris": 1576,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   198.0,
+   188.456,
+   32.336
+  ]
+ },
+ {
+  "name": "ArchGate_2",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_2.glb",
+  "assetId": "110976345274754",
+  "tris": 2384,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   201.4,
+   185.9,
+   30.814
+  ]
+ },
+ {
+  "name": "ArchGate_3",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_3.glb",
+  "assetId": "83800487983349",
+  "tris": 2284,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   201.0,
+   178.448,
+   33.0
+  ]
+ },
+ {
+  "name": "ArchGate_4",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_4.glb",
+  "assetId": "105934960425644",
+  "tris": 1440,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   198.468,
+   142.4,
+   38.0
+  ]
+ },
+ {
+  "name": "ArchGate_5",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_5.glb",
+  "assetId": "113818090339000",
+  "tris": 1776,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   200.394,
+   194.846,
+   25.92
+  ]
+ },
+ {
+  "name": "ArchGate_6",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_6.glb",
+  "assetId": "92383448409481",
+  "tris": 2140,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   201.0,
+   200.002,
+   20.4
+  ]
+ },
+ {
+  "name": "Egg_1",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_1.glb",
+  "assetId": "70456960832928",
+  "tris": 1176,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.849,
+   6.0,
+   5.232
+  ]
+ },
+ {
+  "name": "Egg_2",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_2.glb",
+  "assetId": "99458305836552",
+  "tris": 1176,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.873,
+   6.0,
+   4.809
+  ]
+ },
+ {
+  "name": "Egg_3",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_3.glb",
+  "assetId": "70651465014391",
+  "tris": 636,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.912,
+   6.0,
+   4.93
+  ]
+ },
+ {
+  "name": "Egg_4",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_4.glb",
+  "assetId": "100178065184409",
+  "tris": 872,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.743,
+   6.0,
+   5.592
+  ]
+ },
+ {
+  "name": "Egg_5",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_5.glb",
+  "assetId": "127082742717759",
+  "tris": 1324,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.634,
+   6.0,
+   4.824
+  ]
+ },
+ {
+  "name": "Egg_6",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_6.glb",
+  "assetId": "130669236427323",
+  "tris": 872,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.853,
+   6.0,
+   4.864
+  ]
+ },
+ {
+  "name": "Shrine",
+  "kind": "Prop",
+  "file": "assets/models/Props/Shrine.glb",
+  "assetId": "135207460250071",
+  "tris": 1194,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.4,
+   14.0,
+   12.4
+  ]
+ },
+ {
+  "name": "WingShopArch",
+  "kind": "Prop",
+  "file": "assets/models/Props/WingShopArch.glb",
+  "assetId": "82947750724191",
+  "tris": 1960,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   25.0,
+   26.2,
+   17.0
+  ]
+ },
+ {
+  "name": "DailyChest",
+  "kind": "Prop",
+  "file": "assets/models/Props/DailyChest.glb",
+  "assetId": "95604889248231",
+  "tris": 596,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.7,
+   4.81,
+   4.42
+  ]
+ },
+ {
+  "name": "Pickup_SparkOrb",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/Pickup_SparkOrb.glb",
+  "assetId": "103010328041921",
+  "tris": 480,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   8.065,
+   7.555,
+   5.849
+  ]
+ }
+]

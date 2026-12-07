@@ -1,0 +1,114 @@
+[
+ {
+  "name": "OrbitDrone",
+  "kind": "Pet",
+  "file": "assets/models/Pets/OrbitDrone.glb",
+  "assetId": "90864830346808",
+  "tris": 1276,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.88,
+   4.53,
+   3.486
+  ]
+ },
+ {
+  "name": "StarHamster",
+  "kind": "Pet",
+  "file": "assets/models/Pets/StarHamster.glb",
+  "assetId": "114230721276232",
+  "tris": 1450,
+  "grade": 7.5,
+  "status": "NEEDS_MESH_POLISH",
+  "sizeStuds": [
+   3.24,
+   5.742,
+   3.565
+  ]
+ },
+ {
+  "name": "MechaDog",
+  "kind": "Pet",
+  "file": "assets/models/Pets/MechaDog.glb",
+  "assetId": "122078115197446",
+  "tris": 1268,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.288,
+   5.513,
+   5.046
+  ]
+ },
+ {
+  "name": "AstroCat",
+  "kind": "Pet",
+  "file": "assets/models/Pets/AstroCat.glb",
+  "assetId": "98529131649774",
+  "tris": 1496,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.28,
+   4.605,
+   5.206
+  ]
+ },
+ {
+  "name": "AlienJelly",
+  "kind": "Pet",
+  "file": "assets/models/Pets/AlienJelly.glb",
+  "assetId": "111712722970233",
+  "tris": 1028,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.1,
+   4.938,
+   4.1
+  ]
+ },
+ {
+  "name": "MoonRabbit",
+  "kind": "Pet",
+  "file": "assets/models/Pets/MoonRabbit.glb",
+  "assetId": "101970951901134",
+  "tris": 1370,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.135,
+   5.905,
+   3.272
+  ]
+ },
+ {
+  "name": "CraterGolem",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CraterGolem.glb",
+  "assetId": "77862998503749",
+  "tris": 1410,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.658,
+   5.856,
+   2.825
+  ]
+ },
+ {
+  "name": "LunarWolf",
+  "kind": "Pet",
+  "file": "assets/models/Pets/LunarWolf.glb",
+  "assetId": "99001459588466",
+  "tris": 1286,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.603,
+   6.125,
+   3.749
+  ]
+ }
+]

@@ -1,0 +1,649 @@
+--!nocheck
+-- ScreenKit (S5, Wave 2): shared builders for the ScreenManager modals (Wing Shop, Index, Pets, Auto-Delete, Odds,
+-- Daily, Egg, Shop, Settings). Everything is Scale-only with centred anchors (UIValidate-clean by construction).
+-- Layout rule: screens place children in fractions of the modal body; every tap target is at least d.T of the body
+-- height (46 px on touch, from ScreenManager api.Dims). Candy buttons live in holder frames and are never resized
+-- (UIMotion press feedback remembers the size a button was created with).
+-- Pet pictures: static ViewportFrames built from PetVisualController.BuildPetModel (render once, cheap in grids);
+-- the big inspection / wing previews use the rotating CreateViewportPreview / CreateWingPreview. Without
+-- PetVisualController every picture falls back to a rarity-coloured tile with a glyph.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = ReplicatedStorage:WaitForChild("Config")
+local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local WorldConfig = require(Config:WaitForChild("WorldConfig"))
+
+local Kit = {}
+
+local CENTER = Vector2.new(0.5, 0.5)
+local C = UITheme.Colors
+Kit.CENTER = CENTER
+
+local ctxRef = nil
+local hooks = {}
+
+-- ctx = ClientBootstrap ctx; h = { HubAction = fn(action, payload), Open = fn(name, args), Toast = fn(kind, data) }
+function Kit.Setup(ctx, h)
+	ctxRef = ctx
+	hooks = h or {}
+end
+
+function Kit.HubAction(action, payload)
+	if hooks.HubAction then
+		hooks.HubAction(action, payload)
+	end
+end
+
+function Kit.Open(name, args)
+	if hooks.Open then
+		hooks.Open(name, args)
+	end
+end
+
+function Kit.Toast(kind, data)
+	if hooks.Toast then
+		hooks.Toast(kind, data)
+	end
+end
+
+function Kit.Profile()
+	return (ctxRef and ctxRef.State and ctxRef.State.Profile) or {}
+end
+
+function Kit.Attr(name)
+	local lp = Players.LocalPlayer
+	return lp and lp:GetAttribute(name)
+end
+
+function Kit.Num(name, default)
+	local v = tonumber(Kit.Attr(name))
+	if v == nil or v ~= v then
+		return default or 0
+	end
+	return v
+end
+
+-- client mirror of the server station checks (XZ distance to a WorldConfig.Hub point, 5 % stricter so a "yes" here
+-- is a yes on the server). Used to explain "walk there" locally instead of sending a request that must fail.
+function Kit.near(pos)
+	local hub = WorldConfig.Hub
+	if typeof(pos) ~= "Vector3" or type(hub) ~= "table" or not hub.StationRadius then
+		return true -- no world data: let the server decide
+	end
+	local char = Players.LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return false
+	end
+	local dx, dz = hrp.Position.X - pos.X, hrp.Position.Z - pos.Z
+	return dx * dx + dz * dz <= (hub.StationRadius * 0.95) ^ 2
+end
+
+function Kit.Hub()
+	return WorldConfig.Hub or {}
+end
+
+function Kit.State()
+	return ctxRef and ctxRef.State
+end
+
+function Kit.Remote(name)
+	local ok, r = pcall(function()
+		return ctxRef.Remotes.Get(name)
+	end)
+	return if ok then r else nil
+end
+
+local function pv()
+	local m = ctxRef and ctxRef.Get and ctxRef.Get("PetVisualController")
+	return if type(m) == "table" then m else nil
+end
+Kit.PV = pv
+
+function Kit.Sfx(key)
+	local st = Kit.State()
+	if st then
+		st.PlaySfx(key)
+	end
+end
+
+---------------------------------------------------------------------------------------------------------- lifetime
+-- connection bag for one open screen: add(conn) / add(fn) (called on clear) ; clear()
+function Kit.bag()
+	local list = {}
+	local b = {}
+	function b.add(x)
+		table.insert(list, x)
+		return x
+	end
+	function b.clear()
+		for i = #list, 1, -1 do
+			local x = list[i]
+			if type(x) == "function" then
+				pcall(x)
+			elseif x then
+				pcall(function()
+					x:Disconnect()
+				end)
+			end
+		end
+		table.clear(list)
+	end
+	return b
+end
+
+-- run fn whenever any of the profile keys or LocalPlayer attributes change (coalesced to once per frame)
+function Kit.watch(bag, keys, attrs, fn)
+	local queued = false
+	local function kick()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function()
+			queued = false
+			local ok, err = pcall(fn)
+			if not ok then
+				warn("[ScreenKit] refresh failed: " .. tostring(err))
+			end
+		end)
+	end
+	local st = Kit.State()
+	if st and keys then
+		local want = {}
+		for _, k in keys do
+			want[k] = true
+		end
+		bag.add(st.Signals.ProfileChanged:Connect(function(changed)
+			if type(changed) ~= "table" then
+				kick()
+				return
+			end
+			for _, k in changed do
+				if want[k] then
+					kick()
+					return
+				end
+			end
+		end))
+	end
+	local lp = Players.LocalPlayer
+	if lp and attrs then
+		for _, a in attrs do
+			bag.add(lp:GetAttributeChangedSignal(a):Connect(kick))
+		end
+	end
+	return kick
+end
+
+---------------------------------------------------------------------------------------------------------- layout
+function Kit.place(gui, x, y, w, h)
+	gui.Position = UDim2.fromScale(x, y)
+	gui.Size = UDim2.fromScale(w, h)
+end
+
+-- smallest tap height as a fraction of a container that is fracOfBody of the body height
+function Kit.tap(d, frac, fracOfBody)
+	return math.max(frac, d.T / (fracOfBody or 1))
+end
+
+-- transparent container. rect = { x, y, w, h } centre + size in parent fractions
+function Kit.box(parent, name, rect, z)
+	local f = UITheme.frame(parent, { Name = name, Transparency = 1, ZIndex = z or (parent.ZIndex + 1) })
+	if rect then
+		Kit.place(f, rect[1], rect[2], rect[3], rect[4])
+	end
+	return f
+end
+
+-- dark rounded sub-card (REF-179 / REF-182 interiors). o: Name, Rect, Color, Corner, Stroke, Stud, ZIndex
+function Kit.card(parent, o)
+	o = o or {}
+	local f = UITheme.frame(parent, { Name = o.Name or "Card", Color = o.Color or C.CharcoalLight, ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
+	if o.Rect then
+		Kit.place(f, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
+	end
+	UITheme.corner(f, o.Corner or 0.08)
+	UITheme.stroke(f, o.Stroke or 0.025, nil, Enum.ApplyStrokeMode.Border)
+	if o.Stud ~= false then
+		UITheme.tile(f, UITheme.Images.Stud, 0.06, o.StudScale or 0.12, f.ZIndex)
+	end
+	return f
+end
+
+function Kit.text(parent, o)
+	o = o or {}
+	local l = UITheme.label(parent, { Name = o.Name or "Text", Text = o.Text or "", Color = o.Color, XAlign = o.XAlign, ZIndex = o.ZIndex or (parent.ZIndex + 2), Stroke = o.Stroke or 0.1, MaxText = o.MaxText })
+	if o.Rect then
+		Kit.place(l, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
+	end
+	return l
+end
+
+---------------------------------------------------------------------------------------------------------- buttons
+-- candy button inside a holder. o: Name, Text, Kind, Rect, OnActivated, Icon (UIAssetIds name), Fallback, ZIndex,
+-- Corner, LayoutOrder. Returns (button, holder).
+function Kit.button(parent, o)
+	o = o or {}
+	local holder = UITheme.frame(parent, { Name = (o.Name or "Button") .. "Holder", Transparency = 1, ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
+	if o.Rect then
+		Kit.place(holder, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
+	end
+	local b = UITheme.candyButton(holder, { Name = o.Name or "Button", Text = o.Text or "", Kind = o.Kind or "Lime", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Corner = o.Corner or 0.26, Stroke = o.Stroke or 0.07, TextStroke = o.TextStroke or 0.11, OnActivated = o.OnActivated })
+	if o.Icon then
+		Kit.buttonIcon(b, o.Icon, o.Fallback)
+	end
+	return b, holder
+end
+
+-- put an icon on the left of a candy button (label moves right); IconAspect = button width / height
+function Kit.buttonIcon(b, iconName, fallback, aspect)
+	local old = b:FindFirstChild("BtnIcon")
+	if old then
+		old:Destroy()
+	end
+	local a = aspect or 3
+	local iw = math.min(0.4, 0.95 / a)
+	UITheme.icon(b, iconName, { Name = "BtnIcon", Size = UDim2.fromScale(iw, 0.95), Position = UDim2.fromScale(0.04 + iw / 2, 0.48), ZIndex = b.ZIndex + 4, Fallback = fallback })
+	local l = b:FindFirstChild("Label")
+	if l then
+		l.Size = UDim2.fromScale(0.9 - iw - 0.04, 0.68)
+		l.Position = UDim2.fromScale(0.04 + iw + (0.9 - iw - 0.04) / 2 + 0.02, 0.5)
+	end
+end
+
+function Kit.clearButtonIcon(b)
+	local old = b:FindFirstChild("BtnIcon")
+	if old then
+		old:Destroy()
+		local l = b:FindFirstChild("Label")
+		if l then
+			l.Size = UDim2.fromScale(0.86, 0.7)
+			l.Position = UDim2.fromScale(0.5, 0.5)
+		end
+	end
+end
+
+-- update a candy button: text, gradient kind and disabled state (nil leaves a field as it is)
+function Kit.setButton(b, text, kind, disabled)
+	if not b then
+		return
+	end
+	local l = b:FindFirstChild("Label")
+	if l and text ~= nil and l.Text ~= text then
+		l.Text = text
+	end
+	if kind then
+		local g = b:FindFirstChildOfClass("UIGradient")
+		local pair = UITheme.Gradients[kind]
+		if g and pair and b:GetAttribute("Kind") ~= kind then
+			g.Color = ColorSequence.new(pair[1], pair[2])
+			b:SetAttribute("Kind", kind)
+		end
+	end
+	if disabled ~= nil then
+		if UITheme.setDisabled then
+			UITheme.setDisabled(b, disabled)
+		else
+			b.Interactable = not disabled
+		end
+	end
+end
+
+-- row of pill tabs. names = { { Key, Text } }, rect on parent. Returns { Set(key), Buttons }
+function Kit.tabs(parent, names, rect, onSelect, z)
+	local row = Kit.box(parent, "Tabs", rect, z)
+	local n = #names
+	local t = { Buttons = {}, Current = nil }
+	for i, it in names do
+		local b = Kit.button(row, {
+			Name = "Tab_" .. tostring(it.Key),
+			Text = it.Text,
+			Kind = "Slate",
+			Rect = { (i - 0.5) / n, 0.5, 1 / n - 0.02, 1 },
+			Corner = 0.35,
+			OnActivated = function()
+				if t.Current ~= it.Key then
+					t.Set(it.Key)
+					onSelect(it.Key)
+				end
+			end,
+		})
+		t.Buttons[it.Key] = b
+	end
+	function t.Set(key)
+		t.Current = key
+		for k, b in t.Buttons do
+			Kit.setButton(b, nil, if k == key then "Sky" else "Slate")
+		end
+	end
+	return t
+end
+
+---------------------------------------------------------------------------------------------------------- scrolling
+-- vertical (default) or horizontal ScrollingFrame with an automatic canvas. o: Name, Rect, Horizontal, ZIndex
+function Kit.scroll(parent, o)
+	o = o or {}
+	local s = Instance.new("ScrollingFrame")
+	s.Name = o.Name or "Scroll"
+	s.AnchorPoint = CENTER
+	s.BackgroundTransparency = 1
+	s.BorderSizePixel = 0
+	s.ZIndex = o.ZIndex or (parent.ZIndex + 1)
+	s.ScrollBarThickness = 6
+	s.ScrollBarImageColor3 = C.White
+	s.ScrollBarImageTransparency = 0.35
+	s.Selectable = false
+	if o.Horizontal then
+		s.ScrollingDirection = Enum.ScrollingDirection.X
+		s.AutomaticCanvasSize = Enum.AutomaticSize.X
+		s.CanvasSize = UDim2.fromScale(0, 1)
+		s.HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	else
+		s.ScrollingDirection = Enum.ScrollingDirection.Y
+		s.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		s.CanvasSize = UDim2.fromScale(1, 0)
+		s.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	end
+	if o.Rect then
+		Kit.place(s, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
+	end
+	s.Parent = parent
+	return s
+end
+
+-- grid of square-ish cells: cols per row, cell aspect (w / h). Cells add their own inset for gaps.
+function Kit.grid(scroll, cols, aspect)
+	local g = Instance.new("UIGridLayout")
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.FillDirection = Enum.FillDirection.Horizontal
+	g.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	g.CellPadding = UDim2.fromScale(0, 0)
+	g.CellSize = UDim2.fromScale(1 / cols, 1 / cols)
+	local a = Instance.new("UIAspectRatioConstraint")
+	a.AspectRatio = aspect or 1
+	a.DominantAxis = Enum.DominantAxis.Width
+	a.Parent = g
+	g.Parent = scroll
+	return g
+end
+
+function Kit.setGridCols(g, cols)
+	g.CellSize = UDim2.fromScale(1 / cols, 1 / cols)
+end
+
+-- vertical or horizontal list (no padding: rows inset their own content)
+function Kit.list(scroll, horizontal)
+	local l = Instance.new("UIListLayout")
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.FillDirection = if horizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+	l.HorizontalAlignment = if horizontal then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center
+	l.VerticalAlignment = if horizontal then Enum.VerticalAlignment.Center else Enum.VerticalAlignment.Top
+	l.Padding = UDim.new(0, 0)
+	l.Parent = scroll
+	return l
+end
+
+-- list row with a fixed aspect (w / h) and full canvas width; horizontal lists use height-dominant cells
+function Kit.row(scroll, name, aspect, order, horizontal)
+	local r = UITheme.frame(scroll, { Name = name, Transparency = 1, ZIndex = scroll.ZIndex + 1, LayoutOrder = order or 0 })
+	r.Size = if horizontal then UDim2.fromScale(0.3, 1) else UDim2.fromScale(1, 0.3)
+	local a = UITheme.aspect(r, aspect)
+	a.DominantAxis = if horizontal then Enum.DominantAxis.Height else Enum.DominantAxis.Width
+	return r
+end
+
+---------------------------------------------------------------------------------------------------------- pets
+function Kit.rarityColor(r)
+	local def = PetsConfig.Rarities[r or ""]
+	return if def then def.Color else C.CharcoalLight
+end
+
+function Kit.rarityTier(r)
+	local def = PetsConfig.Rarities[r or ""]
+	return if def then def.Tier else 0
+end
+
+function Kit.sizeScale(sizeTier)
+	local s = PetsConfig.Sizes[sizeTier or "Normal"]
+	return if s then s.Scale else 1
+end
+
+-- rarity gradient background on a frame (light top, deep bottom)
+function Kit.rarityFill(gui, rarity, k)
+	local c = Kit.rarityColor(rarity)
+	return UITheme.gradient(gui, { UITheme.shade(c, k or 0.25), UITheme.shade(c, -0.3) }, 90)
+end
+
+function Kit.viewport(parent, name, rect, z)
+	local vf = Instance.new("ViewportFrame")
+	vf.Name = name or "View"
+	vf.AnchorPoint = CENTER
+	vf.BackgroundTransparency = 1
+	vf.BorderSizePixel = 0
+	vf.ZIndex = z or (parent.ZIndex + 1)
+	vf.Ambient = Color3.fromRGB(220, 220, 230)
+	vf.LightColor = Color3.fromRGB(255, 255, 255)
+	vf.LightDirection = Vector3.new(-0.5, -1, -0.7)
+	if rect then
+		Kit.place(vf, rect[1], rect[2], rect[3], rect[4])
+	else
+		vf.Position = UDim2.fromScale(0.5, 0.5)
+		vf.Size = UDim2.fromScale(1, 1)
+	end
+	vf.Parent = parent
+	return vf
+end
+
+local PITCH = math.rad(-12)
+
+-- static camera fitted to a model (render-once preview for grids)
+local function frameModel(vf, model, yaw)
+	model:PivotTo(CFrame.new())
+	local cf, size = model:GetBoundingBox()
+	model.Parent = vf
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	local radius = math.max(0.5, size.Magnitude * 0.5)
+	local dist = radius / math.sin(math.rad(15)) * 1.04
+	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(PITCH, 0, 0) * CFrame.new(0, 0, dist)
+end
+
+local function glyphFallback(vf, text)
+	local old = vf.Parent:FindFirstChild("Glyph_" .. vf.Name)
+	if old then -- a repaint of the same viewport replaces its glyph
+		old:Destroy()
+	end
+	local l = UITheme.label(vf.Parent, { Name = "Glyph_" .. vf.Name, Text = text or "?", Size = vf.Size, Position = vf.Position, ZIndex = vf.ZIndex + 1, Stroke = 0.1 })
+	l.Size = UDim2.fromScale(vf.Size.X.Scale * 0.6, vf.Size.Y.Scale * 0.6)
+	return l
+end
+
+-- static pet picture. silhouette = dark #181A22 shape (locked index entries). Returns true when a model was placed.
+function Kit.petPicture(vf, speciesId, sizeTier, mutMod, silhouette)
+	local m = pv()
+	local def = PetsConfig.Get(tostring(speciesId or ""))
+	if m and type(m.BuildPetModel) == "function" and def then
+		local ok, model = pcall(m.BuildPetModel, def.Id, 1, if silhouette then "None" else (mutMod or "None"), true)
+		if ok and typeof(model) == "Instance" and model:IsA("Model") then
+			if silhouette then
+				vf.Ambient = C.Locked
+				vf.LightColor = Color3.new(0, 0, 0)
+				vf.ImageColor3 = Color3.fromRGB(70, 74, 90)
+			end
+			local ok2 = pcall(frameModel, vf, model, math.pi - 0.45)
+			if ok2 then
+				local old = vf.Parent and vf.Parent:FindFirstChild("Glyph_" .. vf.Name)
+				if old then
+					old:Destroy()
+				end
+				return true
+			end
+			model:Destroy()
+		end
+	end
+	glyphFallback(vf, if silhouette or not def then "?" else string.sub(def.Name, 1, 1))
+	return false
+end
+
+-- rotating preview through PetVisualController (inspection card, egg reveal). Returns a cleanup function.
+function Kit.petPreview(vf, speciesId, sizeTier, mutMod)
+	local m = pv()
+	if m and type(m.CreateViewportPreview) == "function" and PetsConfig.Get(tostring(speciesId or "")) then
+		local ok, stop = pcall(m.CreateViewportPreview, vf, speciesId, 1, mutMod or "None")
+		if ok and type(stop) == "function" then
+			return stop
+		end
+	end
+	local def = PetsConfig.Get(tostring(speciesId or ""))
+	local l = glyphFallback(vf, if def then string.sub(def.Name, 1, 1) else "?")
+	return function()
+		l:Destroy()
+	end
+end
+
+function Kit.wingPreview(vf, tier)
+	local m = pv()
+	if m and type(m.CreateWingPreview) == "function" then
+		local ok, stop = pcall(m.CreateWingPreview, vf, tier)
+		if ok and type(stop) == "function" then
+			return stop
+		end
+	end
+	local l = glyphFallback(vf, "🕊")
+	return function()
+		l:Destroy()
+	end
+end
+
+-- static model clone from ReplicatedStorage.Assets.<folder>.<name> (eggs); false when missing
+function Kit.assetPicture(vf, folder, name, yaw)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local f = assets and assets:FindFirstChild(folder)
+	local src = f and f:FindFirstChild(name)
+	if not (src and src:IsA("Model")) then
+		return false
+	end
+	local ok = pcall(function()
+		frameModel(vf, src:Clone(), yaw or (math.pi - 0.45))
+	end)
+	return ok
+end
+
+-- "★★★" rank for a rarity tier (1..7)
+function Kit.stars(rarity)
+	return string.rep("★", math.max(1, Kit.rarityTier(rarity)))
+end
+
+-- owned pet records sorted best-first: { Uid, Pet, Def, Equipped, Slot }
+function Kit.ownedPets()
+	local p = Kit.Profile()
+	local owned = if type(p.OwnedPets) == "table" then p.OwnedPets else {}
+	local eq = if type(p.EquippedPets) == "table" then p.EquippedPets else {}
+	local slots = if type(p.PlotSlots) == "table" then p.PlotSlots else {}
+	local slotOf = {}
+	for i, s in slots do
+		if type(s) == "table" and type(s.PetUid) == "string" and s.PetUid ~= "" then
+			slotOf[s.PetUid] = i
+		end
+	end
+	local eqSet = {}
+	for _, u in eq do
+		eqSet[u] = true
+	end
+	local list = {}
+	for uid, pet in owned do
+		if type(pet) == "table" then
+			table.insert(list, { Uid = uid, Pet = pet, Def = PetsConfig.Get(tostring(pet.SpeciesId)), Equipped = eqSet[uid] == true, Slot = slotOf[uid] })
+		end
+	end
+	local sizeRank = { Normal = 1, Giant = 2, Colossal = 3 }
+	table.sort(list, function(a, b)
+		local ua = if a.Equipped then 2 elseif a.Slot then 1 else 0
+		local ub = if b.Equipped then 2 elseif b.Slot then 1 else 0
+		if ua ~= ub then
+			return ua > ub
+		end
+		local ra, rb = Kit.rarityTier(a.Pet.Rarity), Kit.rarityTier(b.Pet.Rarity)
+		if ra ~= rb then
+			return ra > rb
+		end
+		local sa, sb = sizeRank[a.Pet.SizeTier] or 1, sizeRank[b.Pet.SizeTier] or 1
+		if sa ~= sb then
+			return sa > sb
+		end
+		local na, nb = (a.Def and a.Def.Name) or "", (b.Def and b.Def.Name) or ""
+		if na ~= nb then
+			return na < nb
+		end
+		return tostring(a.Uid) < tostring(b.Uid)
+	end)
+	return list, slotOf, eqSet
+end
+
+---------------------------------------------------------------------------------------------------------- overlays
+-- dim overlay inside a modal body with a centred dark card. o: Name, W, H (card size in body fractions), Title,
+-- TapOutside (tap on the dim closes).
+-- Returns (card, close). The overlay eats taps behind it.
+function Kit.overlay(body, o)
+	o = o or {}
+	local dim = Instance.new("TextButton")
+	dim.Name = o.Name or "Overlay"
+	dim.AnchorPoint = CENTER
+	dim.Position = UDim2.fromScale(0.5, 0.5)
+	dim.Size = UDim2.fromScale(1.04, 1.04)
+	dim.Text = ""
+	dim.AutoButtonColor = false
+	dim.BackgroundColor3 = C.Black
+	dim.BackgroundTransparency = 0.35
+	dim.BorderSizePixel = 0
+	dim.ZIndex = body.ZIndex + 40
+	dim.Selectable = false
+	dim.Parent = body
+	UITheme.corner(dim, 0.03)
+	local card = Kit.card(dim, { Name = "Card", Rect = { 0.5, 0.5, o.W or 0.6, o.H or 0.6 }, Color = C.Charcoal, Corner = 0.08, Stroke = 0.02, ZIndex = dim.ZIndex + 1 })
+	card.Active = true
+	if o.Title then
+		Kit.text(card, { Name = "Title", Text = o.Title, Rect = { 0.5, 0.13, 0.9, 0.18 }, Color = o.TitleColor or C.Gold })
+	end
+	local closed = false
+	local function close()
+		if closed then
+			return
+		end
+		closed = true
+		dim:Destroy()
+	end
+	if o.TapOutside then -- the card is Active, so only taps on the dim around it close
+		dim.Activated:Connect(close)
+	end
+	return card, close, dim
+end
+
+-- yes / no confirm. d = body dims. Calls onYes once when YES is pressed.
+function Kit.confirm(body, d, text, yesText, onYes)
+	local h = math.max(0.62, math.min(0.9, d.T * 2 + 0.36))
+	local card, close = Kit.overlay(body, { Name = "Confirm", W = 0.62, H = h, TapOutside = true })
+	local bh = Kit.tap(d, 0.13, h) * 1.0
+	Kit.text(card, { Name = "Question", Text = text, Rect = { 0.5, (1 - bh - 0.1) / 2 + 0.03, 0.88, 1 - bh - 0.22 } })
+	local by = 1 - 0.06 - bh / 2
+	Kit.button(card, { Name = "No", Text = "CANCEL", Kind = "Slate", Rect = { 0.27, by, 0.4, bh }, OnActivated = close })
+	Kit.button(card, {
+		Name = "Yes",
+		Text = yesText or "YES",
+		Kind = "Red",
+		Rect = { 0.73, by, 0.4, bh },
+		OnActivated = function()
+			close()
+			onYes()
+		end,
+	})
+	return close
+end
+
+return Kit

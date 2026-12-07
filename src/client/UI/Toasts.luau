@@ -2,7 +2,8 @@
 -- Toasts (S5, Wave 1): short candy pills stacked at the top centre on ScreenGui "Toasts" (DisplayOrder 30). At most 3
 -- visible (the oldest leaves when a 4th arrives), ~3.6 s each, the same text is ignored for 2 s (no spam). Kinds:
 -- ClosestUpgrade, Breakthrough, RareDrop, Error, Info, Reward (server Notify + local ClientState.Toast).
--- Read-only (Active = false): toasts never block taps.
+-- Read-only (Active = false): toasts never block taps, except kinds in TAPPABLE (ClosestUpgrade): a transparent hit
+-- button 1.6x the toast height (>= 44 px on phones) calls Toasts.OnTap(kind, data), set by HUDController.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -19,6 +20,12 @@ local MAX = 3
 local LIFE = 3.6
 local DEDUPE = 2
 local TW, TH, GAP = 0.68, 0.058, 0.012 -- toast size and gap in layout units (x Soft)
+
+local TAPPABLE = { ClosestUpgrade = true }
+local HIT_H = TH * 1.6 -- tap box height in layout units; place() raises it to >= 46 px on small screens
+local hitH = HIT_H
+
+Toasts.OnTap = nil -- fn(kind, data)
 
 local gui, stack = nil, nil
 local items = {} -- newest first
@@ -73,6 +80,9 @@ local function relayout()
 		else
 			it.Group.Position = target
 		end
+		if it.Hit then
+			it.Hit.Position = target
+		end
 		it.Placed = true
 	end
 end
@@ -83,6 +93,10 @@ local function remove(it)
 		return
 	end
 	table.remove(items, i)
+	if it.Hit then
+		it.Hit:Destroy()
+		it.Hit = nil
+	end
 	UITheme.fadeGroup(it.Group, false, 0.22)
 	task.delay(0.25, function()
 		it.Group:Destroy()
@@ -138,6 +152,25 @@ function Toasts.Push(kind, data)
 	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - iw * 2.1, 0.68), Position = UDim2.fromScale(0.5 + iw * 0.55, 0.5), ZIndex = 6, Stroke = 0.1, MaxText = 40 })
 
 	local it = { Group = g }
+	if TAPPABLE[kind] then -- sibling of the CanvasGroup (a CanvasGroup clips children to its own bounds)
+		local hit = Instance.new("TextButton")
+		hit.Name = "Tap"
+		hit.AnchorPoint = Vector2.new(0.5, 0.5)
+		hit.Size = UDim2.fromScale(1, hitH / total)
+		hit.Position = g.Position
+		hit.BackgroundTransparency = 1
+		hit.Text = ""
+		hit.AutoButtonColor = false
+		hit.ZIndex = g.ZIndex + 1
+		hit.Parent = stack
+		hit.Activated:Connect(function()
+			if Toasts.OnTap then
+				Toasts.OnTap(kind, data)
+			end
+			remove(it)
+		end)
+		it.Hit = hit
+	end
 	table.insert(items, 1, it)
 	while #items > MAX do
 		remove(items[#items])
@@ -156,6 +189,13 @@ local function place(mt)
 	local w = math.min(TW * k, frameMaxW * mt.W / mt.H)
 	stack.Size = UDim2.fromScale(w, (MAX * TH + (MAX - 1) * GAP) * k)
 	stack.Position = UDim2.fromScale(0.5, frameTop)
+	hitH = math.max(HIT_H, 46 / (k * mt.H))
+	local total = MAX * TH + (MAX - 1) * GAP
+	for _, it in items do
+		if it.Hit then
+			it.Hit.Size = UDim2.fromScale(1, hitH / total)
+		end
+	end
 end
 
 -- HUDController keeps the stack clear of its clusters: top = gui height scale, maxW = gui width scale

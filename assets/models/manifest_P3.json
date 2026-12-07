@@ -1,0 +1,172 @@
+[
+ {
+  "name": "GalaxyShark",
+  "kind": "Pet",
+  "file": "assets/models/Pets/GalaxyShark.glb",
+  "assetId": "91349491459896",
+  "tris": 1314,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   6.1,
+   5.15,
+   6.492
+  ]
+ },
+ {
+  "name": "CosmicLion",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CosmicLion.glb",
+  "assetId": "79997819246044",
+  "tris": 1446,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.826,
+   5.7,
+   5.55
+  ]
+ },
+ {
+  "name": "StarlightPhoenix",
+  "kind": "Pet",
+  "file": "assets/models/Pets/StarlightPhoenix.glb",
+  "assetId": "101007233311115",
+  "tris": 1436,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   6.978,
+   5.751,
+   5.504
+  ]
+ },
+ {
+  "name": "NebulaDragon",
+  "kind": "Pet",
+  "file": "assets/models/Pets/NebulaDragon.glb",
+  "assetId": "97446431254438",
+  "tris": 1492,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   8.569,
+   6.523,
+   5.511
+  ]
+ },
+ {
+  "name": "FeatherStarter",
+  "kind": "Wing",
+  "file": "assets/models/Wings/FeatherStarter.glb",
+  "assetId": "72472657890442",
+  "tris": 1188,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   10.35,
+   4.635,
+   1.554
+  ],
+  "attachCFrame": [
+   -0.0,
+   0.76,
+   1.524
+  ]
+ },
+ {
+  "name": "PrismFeathers",
+  "kind": "Wing",
+  "file": "assets/models/Wings/PrismFeathers.glb",
+  "assetId": "85767060914777",
+  "tris": 1736,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.077,
+   5.384,
+   1.864
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.003,
+   1.452
+  ]
+ },
+ {
+  "name": "ThunderWings",
+  "kind": "Wing",
+  "file": "assets/models/Wings/ThunderWings.glb",
+  "assetId": "73382255661032",
+  "tris": 972,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   11.141,
+   6.085,
+   2.059
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.378,
+   1.47
+  ]
+ },
+ {
+  "name": "AeroJets",
+  "kind": "Wing",
+  "file": "assets/models/Wings/AeroJets.glb",
+  "assetId": "116777953481766",
+  "tris": 740,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.387,
+   6.2,
+   2.075
+  ],
+  "attachCFrame": [
+   -0.0,
+   0.6,
+   1.502
+  ]
+ },
+ {
+  "name": "LunarShards",
+  "kind": "Wing",
+  "file": "assets/models/Wings/LunarShards.glb",
+  "assetId": "105053473654355",
+  "tris": 1512,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.538,
+   7.74,
+   3.397
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.661,
+   1.736
+  ]
+ },
+ {
+  "name": "GalaxyWings",
+  "kind": "Wing",
+  "file": "assets/models/Wings/GalaxyWings.glb",
+  "assetId": "100673658883058",
+  "tris": 1484,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   13.131,
+   7.767,
+   2.132
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.3,
+   1.506
+  ]
+ }
+]

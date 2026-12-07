@@ -103,12 +103,13 @@ end
 -- size from the layout pass; anchor = Vector2 (0,1) bottom-left on desktop or (0,0) top-left under the touch sidebar
 function Currency.Layout(mt, x, y, anchor)
 	if not cluster then
-		return
+		return 0
 	end
 	local k = if mt.Touch then mt.Soft else 1
 	cluster.AnchorPoint = anchor or Vector2.new(0, 1)
 	cluster.Size = UDim2.fromScale(ROW_W * k, (2 * ROW_H + GAP) * k)
 	cluster.Position = UDim2.fromScale(x, y)
+	return (2 * ROW_H + GAP) * k -- height in layout units (gui height fractions)
 end
 
 function Currency.Frame()

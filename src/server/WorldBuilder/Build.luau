@@ -28,8 +28,10 @@ local BUILDERS: { [string]: (Ctx) -> (number, number, string) } = {
 local ROOTS = { "HubIsland", "Plots", "SkyCorridor", "GroundBiomes" }
 local TEXTURES = { "CheckerStud", "StudTile" }
 local PART_BUDGET = 2500
-local ZFIGHT_NOTE = "Z-fight plan: plot slabs top 2.4 over the hub floor top 2.0; trims/rims overhang edges by 0.3; stacked "
-	.. "parts sink 0.08-0.15 with unique top/bottom heights; arc and zigzag blocks alternate depth; ground slabs touch edge to edge"
+local ZFIGHT_NOTE = "Z-fight plan: plot slabs top 2.4 over the hub floor top 2.0; rims overhang edges by 0.3; ground trims stop 0.1 "
+	.. "inside both slab ends (zone joins get boundary posts); bank tiers inset 0.05/0.08 and their tops 0.35/0.4; stacked parts "
+	.. "sink 0.08-0.15 with unique top/bottom heights; Util.Arc/Zigzag blocks alternate depth; glow rings sit 0.08 into slabs; "
+	.. "ground slabs touch edge to edge"
 
 local Build = {}
 

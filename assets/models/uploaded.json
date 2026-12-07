@@ -8,8 +8,8 @@
   "sha1": "a84c51d70fa41f9d39bd9a9eeea898aee25fd6ff"
  },
  "Pickup_SparkOrb": {
-  "assetId": "98405562892415",
-  "sha1": "e2465b0f1fcec3fc424fcac5e4f6a0fad43428fd"
+  "assetId": "103010328041921",
+  "sha1": "5375cd1faf970f0e7d31f5b7e861df5cb0aa2487"
  },
  "Pickup_GoldenFeather": {
   "assetId": "108332348328991",
@@ -162,5 +162,61 @@
  "StarHamster": {
   "assetId": "114230721276232",
   "sha1": "afdbb128e021c21043e1807bcd0cc9418b8140b1"
+ },
+ "MechaDog": {
+  "assetId": "122078115197446",
+  "sha1": "22cc279e57adf15b05dd504cfc8a943caba843a5"
+ },
+ "AstroCat": {
+  "assetId": "98529131649774",
+  "sha1": "872cab0ebad5c0f6cd3e358c336c377845402a8e"
+ },
+ "AlienJelly": {
+  "assetId": "111712722970233",
+  "sha1": "c07228805d30b958dfdb60d6d2a924974a65d61c"
+ },
+ "MoonRabbit": {
+  "assetId": "101970951901134",
+  "sha1": "da0330bb0e7bddf21bc7a3a1a58e25dc6709abdb"
+ },
+ "CraterGolem": {
+  "assetId": "77862998503749",
+  "sha1": "33df2cf56ca210e4a0bdec7492c3615e5d6be9db"
+ },
+ "LunarWolf": {
+  "assetId": "99001459588466",
+  "sha1": "98d170f88fc57ba6957c67181a3e846f939a24c0"
+ },
+ "ArchGate_2": {
+  "assetId": "110976345274754",
+  "sha1": "b3b7f65891af7e3cc5ce64153577013bb821fc4a"
+ },
+ "ArchGate_3": {
+  "assetId": "83800487983349",
+  "sha1": "131ab06cfa3658bb99bb26de3d6d9a28992e76ad"
+ },
+ "ArchGate_4": {
+  "assetId": "105934960425644",
+  "sha1": "04be02d3822436e53c801542c7189aa7f3a16dbb"
+ },
+ "ArchGate_5": {
+  "assetId": "113818090339000",
+  "sha1": "e98a3ba84d7a458f9c0ca5453a93391ba6136f5e"
+ },
+ "GalaxyShark": {
+  "assetId": "91349491459896",
+  "sha1": "2277eabfd9e5363456b9b21d2d5257f8f6058d4a"
+ },
+ "CosmicLion": {
+  "assetId": "79997819246044",
+  "sha1": "a6edf15f8f7ef4a136dbaa38b30596073d95b64f"
+ },
+ "StarlightPhoenix": {
+  "assetId": "101007233311115",
+  "sha1": "86f72003286a2081789aba6e661f138d61e58af9"
+ },
+ "NebulaDragon": {
+  "assetId": "97446431254438",
+  "sha1": "f11cf261772a14699e283c4ddc1690ebfb6a0165"
  }
 }

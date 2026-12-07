@@ -1,0 +1,634 @@
+--!nocheck
+-- PetsScreen (S5, Wave 2; REF-179 / REF-180, master prompt 4.3 "Pet Bag & Stat Inspection Card").
+--   Grid: rounded charcoal grid of rarity-bordered square tiles (static 3D picture, lock icon, GIANT / COLOSSAL
+--   ribbon, mutation tag, green paw badge when equipped, "P<n>" badge on a pedestal). Tabs All / Equipped /
+--   Pedestals. Bottom bar: lime Equip Best (EquipBest), trash = multi-select delete mode (DeletePet { Uids } in
+--   chunks of 32 after a confirm), Auto-Delete (opens "AutoDelete"; locked until AutoDeleteUnlocked), lock toggle
+--   for the selected pet (LockPet), pills Equipped x/1, Pedestals x/MaxPedestals, Bag x/BagCapacity.
+--   Inspection card (right column; on phones it covers the grid with a BACK button): rotating ViewportFrame, star
+--   rank, name, rarity badge, size (1x / 1.75x / 2.5x), mutation, 4 stat rows from PetsConfig.EquipStatsFor and the
+--   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Pedestal (slot picker -> SetPedestals),
+--   Merge x3 (MergePets) and Delete. Pedestal mode: args { Slot, PlotIndex } from a pedestal prompt pre-selects the
+--   slot, the card button becomes "PLACE ON #n".
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = ReplicatedStorage:WaitForChild("Config")
+local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+
+local PetsScreen = {}
+
+local C = UITheme.Colors
+local MAX_BATCH = 32
+local PICTURES_PER_FRAME = 10
+local NEXT_SIZE = { Normal = "Giant", Giant = "Colossal" }
+
+local function fx(d, u) -- height units -> width fraction of the body
+	return u / d.A
+end
+
+local function pctText(v)
+	local r = math.floor(v * 10 + 0.5) / 10
+	return "+" .. tostring(r) .. "%"
+end
+
+-- one grid tile: Cell (grid child) > Tile (TextButton, rarity ring) > Inner (dark) > View + badges
+local function makeTile(scroll, e, big, onTap)
+	local cell = UITheme.frame(scroll, { Name = e.Uid, Transparency = 1, ZIndex = scroll.ZIndex + 1 })
+	local b = Instance.new("TextButton")
+	b.Name = "Tile"
+	b.AnchorPoint = Kit.CENTER
+	b.Position = UDim2.fromScale(0.5, 0.5)
+	b.Size = UDim2.fromScale(0.92, 0.92)
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	b.ZIndex = cell.ZIndex + 1
+	b.Parent = cell
+	local grad = Kit.rarityFill(b, e.Pet.Rarity, 0.3)
+	UITheme.corner(b, 0.16)
+	local stroke = UITheme.stroke(b, 0.05, nil, Enum.ApplyStrokeMode.Border)
+	local inner = UITheme.frame(b, { Name = "Inner", Size = UDim2.fromScale(0.84, 0.84), Color = C.CharcoalDeep, ZIndex = b.ZIndex + 1 })
+	UITheme.corner(inner, 0.14)
+	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 0.96, 0.96 }, inner.ZIndex + 1)
+	local z = b.ZIndex + 4
+	local lock = UITheme.icon(b, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
+	local ribbon, ribbonLabel = UITheme.ribbon(b, { Name = "SizeRibbon", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.66, 0.2), Position = UDim2.fromScale(0.76, 0.17), ZIndex = z, Corner = 0.25 })
+	ribbon.Rotation = 35
+	local mut = UITheme.pill(b, { Name = "Mutation", Color = C.White, Gloss = false, Stroke = 0.1, Text = if big then "MUT" else nil, Size = UDim2.fromScale(if big then 0.58 else 0.22, if big then 0.18 else 0.22), Position = UDim2.fromScale(if big then 0.33 else 0.15, 0.85), ZIndex = z })
+	local paw = UITheme.icon(b, "icon_paw", { Name = "Equipped", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.84, 0.84), ZIndex = z })
+	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "P1", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.22), Position = UDim2.fromScale(0.8, 0.86), ZIndex = z })
+	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
+	UITheme.corner(mark, 0.16)
+	local markText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
+	b.Activated:Connect(function()
+		onTap(e.Uid)
+	end)
+	return {
+		Cell = cell,
+		Button = b,
+		Grad = grad,
+		Stroke = stroke,
+		View = view,
+		Lock = lock,
+		Ribbon = ribbon,
+		RibbonLabel = ribbonLabel,
+		Mut = mut,
+		Paw = paw,
+		Ped = ped,
+		Mark = mark,
+		MarkText = markText,
+		Pictured = false,
+		Key = nil,
+	}
+end
+
+function PetsScreen.Build(body, args, api)
+	local d = api.Dims
+	local bag = Kit.bag()
+	local overlayCard = d.H < 380 -- phones: the inspection card covers the grid
+	local leftW = if overlayCard then 1 else 0.6
+	local tabH = Kit.tap(d, 0.1)
+	local barH = Kit.tap(d, 0.115)
+	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, PedSlot = nil, Token = 0 }
+
+	-- pedestal mode (own plot only)
+	if type(args) == "table" and tonumber(args.Slot) then
+		local own = tonumber(Kit.Attr("AssignedPlotIndex"))
+		if args.PlotIndex == nil or tonumber(args.PlotIndex) == own then
+			local slot = math.floor(tonumber(args.Slot))
+			if slot >= 1 and slot <= Kit.Num("MaxPedestals", 4) then
+				S.PedSlot = slot
+			else
+				Kit.Toast("Info", { Text = "That pedestal is locked. Unlock more in the Shop or the Index!" })
+			end
+		end
+	end
+
+	---------------------------------------------------------------------------------------------- top row
+	local tabs = Kit.tabs(body, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "Pedestals" } }, { leftW * 0.36, tabH / 2 + 0.005, leftW * 0.7, tabH }, function(key)
+		S.Tab = key
+		S.RefreshGrid()
+	end)
+	tabs.Set("All")
+	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = { leftW * 0.855, tabH / 2 + 0.005, leftW * 0.27, tabH * 0.8 } })
+
+	---------------------------------------------------------------------------------------------- grid
+	local gridTop, gridBottom = tabH + 0.02, 1 - barH - 0.025
+	local gridBg = Kit.card(body, { Name = "GridBg", Rect = { leftW / 2, (gridTop + gridBottom) / 2, leftW - 0.005, gridBottom - gridTop + 0.01 }, Color = C.CharcoalDeep, Corner = 0.04, Stroke = 0.006 })
+	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, 0.5, 0.97, 0.95 } })
+	local gridPx = leftW * d.W * 0.97 - 8
+	local cols = math.clamp(math.floor(gridPx / (if d.Touch then 58 else 96)), 4, 8)
+	Kit.grid(scroll, cols, 1)
+	local tilePx = gridPx / cols
+	local big = tilePx >= 80
+	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets here yet. Fly and land to find some!", Rect = { 0.5, 0.5, 0.8, 0.14 }, Stroke = 0.1 })
+	empty.Visible = false
+
+	---------------------------------------------------------------------------------------------- bottom bar
+	local by = 1 - barH / 2
+	local x = 0
+	local function slot(wu)
+		local w = fx(d, wu)
+		local cx = x + w / 2
+		x += w + fx(d, 0.02)
+		return cx, w
+	end
+	local ebX, ebW = slot(if d.Touch then 0.38 else 0.34)
+	local equipBest = Kit.button(body, { Name = "EquipBest", Text = "Equip Best", Kind = "Lime", Rect = { ebX, by, ebW, barH }, OnActivated = function()
+		if S.DeleteMode then
+			S.AskDelete()
+		else
+			Kit.HubAction("EquipBest", nil)
+		end
+	end })
+	local tX, tW = slot(barH)
+	local trash = Kit.button(body, { Name = "Trash", Text = "", Kind = "Red", Rect = { tX, by, tW, barH }, OnActivated = function()
+		S.SetDeleteMode(not S.DeleteMode)
+	end })
+	UITheme.icon(trash, "icon_trash", { Name = "Icon", Size = UDim2.fromScale(0.8, 0.8), ZIndex = trash.ZIndex + 4 })
+	local aX, aW = slot(barH)
+	local auto = Kit.button(body, { Name = "AutoDelete", Text = "AUTO", Kind = "Slate", Rect = { aX, by, aW, barH }, OnActivated = function()
+		if Kit.Profile().AutoDeleteUnlocked == true then
+			Kit.Open("AutoDelete")
+		else
+			Kit.Toast("Info", { Text = "Auto-Delete unlocks when you reach Thunder Spire!" })
+		end
+	end })
+	local lX, lW = slot(barH)
+	local lockBtn = Kit.button(body, { Name = "LockToggle", Text = "", Kind = "Gold", Rect = { lX, by, lW, barH }, OnActivated = function()
+		local e = S.Entry(S.Selected)
+		if not e then
+			Kit.Toast("Info", { Text = "Tap a pet first, then lock it." })
+			return
+		end
+		Kit.HubAction("LockPet", { Uid = e.Uid, Locked = e.Pet.Locked ~= true })
+	end })
+	UITheme.icon(lockBtn, "icon_lock", { Name = "Icon", Size = UDim2.fromScale(0.78, 0.78), ZIndex = lockBtn.ZIndex + 4 })
+	local pills = {}
+	local px0 = x
+	local pw = (1 - px0) / 3
+	for i, p in { { "Equipped", "icon_paw" }, { "Pedestals", "glyph_pedestal" }, { "Bag", "icon_pets" } } do
+		local row, _, label = UITheme.iconLabel(body, p[2], { Name = p[1] .. "Pill", Ratio = (pw * d.A) / (barH * 0.8), IconScale = 1, Text = "0/0", Stroke = 0.12, ZIndex = body.ZIndex + 2 })
+		Kit.place(row, px0 + pw * (i - 0.5), by, pw * 0.94, barH * 0.8)
+		pills[p[1]] = label
+	end
+
+	---------------------------------------------------------------------------------------------- inspection card
+	local cardRect = if overlayCard then { 0.5, 0.5, 1, 1 } else { leftW + (1 - leftW) / 2 + 0.004, (1 - barH - 0.02) / 2, 1 - leftW - 0.006, 1 - barH - 0.02 }
+	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Color = C.Charcoal, Corner = 0.06, Stroke = if overlayCard then 0.008 else 0.015, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
+	card.Active = overlayCard -- the phone overlay eats taps meant for the grid under it
+	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
+	local cardHFrac = cardRect[4]
+	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.5, 0.8, 0.12 } })
+	local content = nil
+	local cardUid, cardKey, stopPreview = nil, nil, nil
+
+	local function clearCard()
+		if stopPreview then
+			pcall(stopPreview)
+			stopPreview = nil
+		end
+		if content then
+			content:Destroy()
+			content = nil
+		end
+		cardUid, cardKey = nil, nil
+	end
+	bag.add(clearCard)
+
+	local function buildCardSkeleton(e)
+		clearCard()
+		content = Kit.box(card, "Content", { 0.5, 0.5, 1, 1 }, card.ZIndex + 1)
+		cardUid = e.Uid
+		cardKey = table.concat({ e.Pet.SpeciesId, e.Pet.SizeTier or "Normal", e.Pet.MutMod or "None" }, ":")
+		local el = {}
+		local bh, wide
+		if overlayCard then
+			wide = true
+			bh = Kit.tap(d, 0.2, 1)
+			el.Name = Kit.text(content, { Name = "Name", Rect = { 0.21, 0.08, 0.4, 0.12 } })
+			el.Stars = Kit.text(content, { Name = "Stars", Color = C.Gold, Rect = { 0.12, 0.19, 0.22, 0.08 } })
+			el.Tags = Kit.text(content, { Name = "Tags", Rect = { 0.32, 0.19, 0.2, 0.08 }, Stroke = 0.12 })
+			local vf = Kit.viewport(content, "View", { 0.21, 0.5, 0.4, 0.5 })
+			stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
+			Kit.button(content, { Name = "Back", Text = "BACK", Kind = "Sky", Rect = { 0.21, 1 - 0.03 - bh / 2, 0.3, bh }, OnActivated = function()
+				S.Select(nil)
+			end })
+			el.StatsBox = Kit.box(content, "Stats", { 0.715, 0.29, 0.53, 0.48 })
+			el.Row1, el.Row2 = 1 - 0.03 - bh * 1.5 - 0.02, 1 - 0.03 - bh / 2
+			el.ColX, el.ColW = { 0.575, 0.855 }, 0.265
+		else
+			wide = false
+			bh = Kit.tap(d, 0.085, cardHFrac)
+			el.Row2 = 0.985 - bh / 2
+			el.Row1 = el.Row2 - bh - 0.015
+			local statsBottom = el.Row1 - bh / 2 - 0.015
+			local statsTop = statsBottom - 0.24
+			el.Name = Kit.text(content, { Name = "Name", Rect = { 0.5, 0.06, 0.88, 0.085 } })
+			el.Stars = Kit.text(content, { Name = "Stars", Color = C.Gold, Rect = { 0.5, 0.125, 0.6, 0.05 } })
+			local tagsY = statsTop - 0.04
+			el.Tags = Kit.text(content, { Name = "Tags", Rect = { 0.5, tagsY, 0.9, 0.055 }, Stroke = 0.12 })
+			local vTop, vBottom = 0.16, tagsY - 0.035
+			local vf = Kit.viewport(content, "View", { 0.5, (vTop + vBottom) / 2, 0.9, math.max(0.1, vBottom - vTop) })
+			stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
+			el.StatsBox = Kit.box(content, "Stats", { 0.5, (statsTop + statsBottom) / 2, 0.9, statsBottom - statsTop })
+			el.ColX, el.ColW = { 0.27, 0.73 }, 0.44
+		end
+		-- stat rows (label left, value right)
+		el.Stats = {}
+		local statDefs = { { "Stardust", C.Cash }, { "Wing Power", C.Cyan }, { "Speed", C.White }, { "Luck", C.Gold }, { "Pedestal", C.Cash } }
+		for i, sd in statDefs do
+			local y = (i - 0.5) / #statDefs
+			local rowBg = UITheme.frame(el.StatsBox, { Name = "Row" .. i, Color = C.Black, Transparency = 0.6, Size = UDim2.fromScale(1, 0.9 / #statDefs), Position = UDim2.fromScale(0.5, y), ZIndex = el.StatsBox.ZIndex + 1 })
+			UITheme.corner(rowBg, 0.4)
+			Kit.text(rowBg, { Name = "Label", Text = sd[1], XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.5, 0.58, 0.8 }, Stroke = 0.12 })
+			el.Stats[i] = Kit.text(rowBg, { Name = "Value", Text = "", Color = sd[2], XAlign = Enum.TextXAlignment.Right, Rect = { 0.7, 0.5, 0.54, 0.8 }, Stroke = 0.12 })
+		end
+		-- buttons 2 x 2
+		local function cbtn(name, row, col, onAct)
+			local y = if row == 1 then el.Row1 else el.Row2
+			return (Kit.button(content, { Name = name, Text = "", Kind = "Lime", Rect = { el.ColX[col], y, el.ColW, bh }, OnActivated = onAct }))
+		end
+		el.Equip = cbtn("Equip", 1, 1, function()
+			S.CardAction("Equip")
+		end)
+		el.Pedestal = cbtn("Pedestal", 1, 2, function()
+			S.CardAction("Pedestal")
+		end)
+		el.Merge = cbtn("Merge", 2, 1, function()
+			S.CardAction("Merge")
+		end)
+		el.Delete = cbtn("Delete", 2, 2, function()
+			S.CardAction("Delete")
+		end)
+		el.Wide = wide
+		S.CardEl = el
+	end
+
+	-- 3 matching, unlocked, unused pets including the selected one (nil when not possible)
+	local function mergeSet(e, list)
+		if not e or e.Pet.Locked or e.Equipped or e.Slot or not NEXT_SIZE[e.Pet.SizeTier or "Normal"] then
+			return nil, 0
+		end
+		local uids = { e.Uid }
+		for _, o in list do
+			if o.Uid ~= e.Uid and not o.Pet.Locked and not o.Equipped and not o.Slot and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
+				table.insert(uids, o.Uid)
+				if #uids == 3 then
+					break
+				end
+			end
+		end
+		return (if #uids == 3 then uids else nil), #uids
+	end
+
+	local function updateCard(e, list)
+		local el = S.CardEl
+		if not el then
+			return
+		end
+		local pet, def = e.Pet, e.Def
+		local rarity = pet.Rarity or (def and def.Rarity) or "Common"
+		local rc = Kit.rarityColor(rarity)
+		cardGrad.Color = ColorSequence.new(UITheme.shade(rc, -0.35), UITheme.shade(rc, -0.7))
+		el.Name.Text = (if pet.Locked then "🔒 " else "") .. (if def then def.Name else tostring(pet.SpeciesId))
+		el.Stars.Text = Kit.stars(rarity)
+		local mutName = pet.MutMod or "None"
+		local size = Kit.sizeScale(pet.SizeTier)
+		local tags = string.upper(rarity) .. "  " .. (if size == 1 then "1x" else tostring(size) .. "x")
+		if mutName ~= "None" then
+			tags ..= "  " .. string.upper(mutName)
+		end
+		el.Tags.Text = tags
+		el.Tags.TextColor3 = rc
+		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId))
+		el.Stats[1].Text = pctText(stats.StardustPct)
+		el.Stats[2].Text = pctText(stats.WingPowerPct)
+		el.Stats[3].Text = pctText(stats.SpeedPct)
+		el.Stats[4].Text = pctText(stats.Luck * 100)
+		local idx = 0
+		local unlocked = Kit.Profile().UnlockedIndexIds
+		if type(unlocked) == "table" then
+			for _ in unlocked do
+				idx += 1
+			end
+		end
+		local income = LuckMath.PedestalIncome({ SpeciesId = tostring(pet.SpeciesId), SizeTier = pet.SizeTier, MutMod = pet.MutMod }, 0, idx)
+		el.Stats[5].Text = "+" .. UITheme.fmtShort(income) .. "/s" .. (if e.Slot then " (#" .. e.Slot .. ")" else "")
+		-- buttons
+		if e.Equipped then
+			Kit.setButton(el.Equip, "UNEQUIP", "Slate", false)
+		else
+			Kit.setButton(el.Equip, "EQUIP", "Lime", false)
+		end
+		if S.PedSlot and e.Slot ~= S.PedSlot then
+			Kit.setButton(el.Pedestal, "PLACE ON #" .. S.PedSlot, "Lime", e.Equipped)
+		elseif e.Slot then
+			Kit.setButton(el.Pedestal, "REMOVE #" .. e.Slot, "Sky", false)
+		else
+			Kit.setButton(el.Pedestal, "PEDESTAL", "Sky", e.Equipped)
+		end
+		local set, n = mergeSet(e, list)
+		if not NEXT_SIZE[pet.SizeTier or "Normal"] then
+			Kit.setButton(el.Merge, "MAX SIZE", "Slate", true)
+		else
+			Kit.setButton(el.Merge, string.format("MERGE %d/3", math.min(n, 3)), if set then "Purple" else "Slate", set == nil)
+		end
+		local deletable = not pet.Locked and not e.Equipped and not e.Slot
+		Kit.setButton(el.Delete, "DELETE", if deletable then "Red" else "Slate", not deletable)
+	end
+
+	---------------------------------------------------------------------------------------------- data
+	local entries, byUid = {}, {}
+	local tiles = {}
+	local pictureQueue = {}
+
+	function S.Entry(uid)
+		return uid and byUid[uid]
+	end
+
+	local function paintTile(t, e)
+		local pet = e.Pet
+		local key = table.concat({ tostring(pet.SpeciesId), pet.Rarity or "", pet.SizeTier or "Normal", pet.MutMod or "None" }, ":")
+		if t.Key ~= key then
+			t.Key = key
+			local rc = Kit.rarityColor(pet.Rarity)
+			t.Grad.Color = ColorSequence.new(UITheme.shade(rc, 0.3), UITheme.shade(rc, -0.3))
+			local st = pet.SizeTier or "Normal"
+			t.Ribbon.Visible = st ~= "Normal"
+			t.RibbonLabel.Text = if big then string.upper(st) else string.sub(st, 1, 1)
+			local mut = pet.MutMod or "None"
+			t.Mut.Visible = mut ~= "None"
+			local mdef = PetsConfig.Mutations[mut]
+			t.Mut.BackgroundColor3 = if mdef then mdef.Color else C.White
+			local ml = t.Mut:FindFirstChild("Label")
+			if ml then
+				ml.Text = string.upper(mut)
+			end
+			if t.Pictured then -- species / size / mutation changed: redraw the picture
+				t.View:ClearAllChildren()
+				t.Pictured = false
+			end
+			if not t.Pictured then
+				table.insert(pictureQueue, t)
+			end
+		end
+		t.Lock.Visible = pet.Locked == true
+		t.Paw.Visible = e.Equipped
+		t.Ped.Visible = e.Slot ~= nil and not e.Equipped
+		if e.Slot then
+			local pl = t.Ped:FindFirstChild("Label")
+			if pl then
+				pl.Text = "P" .. e.Slot
+			end
+		end
+		local selected = S.Selected == e.Uid
+		t.Stroke.Color = if selected then C.White else C.Black
+		t.Stroke.Thickness = if selected then 0.09 else 0.05
+		local deletable = not pet.Locked and not e.Equipped and not e.Slot
+		if S.DeleteMode then
+			t.Mark.Visible = S.Marked[e.Uid] == true or not deletable
+			t.MarkText.Visible = S.Marked[e.Uid] == true
+		else
+			t.Mark.Visible = false
+		end
+	end
+
+	-- static pictures a few per frame so a full bag never hitches the open animation
+	local function pump(token)
+		while S.Token == token and #pictureQueue > 0 do
+			for _ = 1, PICTURES_PER_FRAME do
+				local t = table.remove(pictureQueue, 1)
+				if not t then
+					break
+				end
+				if t.Cell.Parent and not t.Pictured then
+					t.Pictured = true
+					local e = byUid[t.Cell.Name]
+					if e then
+						Kit.petPicture(t.View, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod, false)
+					end
+				end
+			end
+			task.wait()
+		end
+	end
+
+	local function onTap(uid)
+		if S.DeleteMode then
+			local e = byUid[uid]
+			if e and not e.Pet.Locked and not e.Equipped and not e.Slot then
+				S.Marked[uid] = if S.Marked[uid] then nil else true
+				Kit.Sfx("UIClick")
+				S.RefreshGrid()
+			end
+			return
+		end
+		S.Select(uid)
+	end
+
+	function S.RefreshGrid()
+		local list = Kit.ownedPets()
+		entries = list
+		table.clear(byUid)
+		for _, e in list do
+			byUid[e.Uid] = e
+		end
+		local shown = 0
+		local seen = {}
+		for _, e in list do
+			seen[e.Uid] = true
+			local t = tiles[e.Uid]
+			if not t then
+				t = makeTile(scroll, e, big, onTap)
+				tiles[e.Uid] = t
+			end
+			local show = S.Tab == "All" or (S.Tab == "Equipped" and e.Equipped) or (S.Tab == "Pedestals" and e.Slot ~= nil)
+			t.Cell.Visible = show
+			if show then
+				shown += 1
+				t.Cell.LayoutOrder = shown
+			end
+			paintTile(t, e)
+		end
+		for uid, t in tiles do
+			if not seen[uid] then
+				t.Cell:Destroy()
+				tiles[uid] = nil
+				S.Marked[uid] = nil
+			end
+		end
+		empty.Visible = shown == 0
+		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "No pets on pedestals yet."
+		-- pills
+		local p = Kit.Profile()
+		local eq = if type(p.EquippedPets) == "table" then #p.EquippedPets else 0
+		local maxPed = Kit.Num("MaxPedestals", 4)
+		local placed = 0
+		if type(p.PlotSlots) == "table" then
+			for i, s in p.PlotSlots do
+				if i <= maxPed and type(s) == "table" and type(s.PetUid) == "string" and s.PetUid ~= "" then
+					placed += 1
+				end
+			end
+		end
+		pills.Equipped.Text = string.format("%d/1", eq)
+		pills.Pedestals.Text = string.format("%d/%d", placed, maxPed)
+		pills.Bag.Text = string.format("%d/%d", #list, Kit.Num("BagCapacity", 50))
+		pills.Bag.TextColor3 = if #list >= Kit.Num("BagCapacity", 50) then Color3.fromRGB(255, 90, 90) else C.White
+		-- auto-delete button state
+		Kit.setButton(auto, if p.AutoDeleteUnlocked == true then "AUTO" else "🔒", if p.AutoDeleteUnlocked == true then "Sky" else "Slate")
+		-- delete-mode bar
+		if S.DeleteMode then
+			local n = 0
+			for _ in S.Marked do
+				n += 1
+			end
+			Kit.setButton(equipBest, string.format("DELETE (%d)", n), "Red", n == 0)
+			modeText.Text = "Pick pets to delete"
+		else
+			Kit.setButton(equipBest, "Equip Best", "Lime", false)
+			modeText.Text = if S.PedSlot then "Pedestal #" .. S.PedSlot else ""
+		end
+		-- card
+		local sel = S.Selected and byUid[S.Selected]
+		if S.Selected and not sel then
+			S.Selected = nil
+		end
+		if sel then
+			local key = table.concat({ sel.Pet.SpeciesId, sel.Pet.SizeTier or "Normal", sel.Pet.MutMod or "None" }, ":")
+			if cardUid ~= sel.Uid or cardKey ~= key then
+				buildCardSkeleton(sel)
+			end
+			updateCard(sel, list)
+			hint.Visible = false
+			card.Visible = true
+		else
+			clearCard()
+			S.CardEl = nil
+			hint.Visible = true
+			card.Visible = not overlayCard
+		end
+		if #pictureQueue > 0 then
+			S.Token += 1
+			task.spawn(pump, S.Token)
+		end
+	end
+
+	function S.Select(uid)
+		S.Selected = uid
+		S.RefreshGrid()
+	end
+
+	function S.SetDeleteMode(on)
+		S.DeleteMode = on
+		table.clear(S.Marked)
+		if on then
+			S.Selected = nil
+		end
+		S.RefreshGrid()
+	end
+
+	function S.AskDelete()
+		local uids = {}
+		for uid in S.Marked do
+			table.insert(uids, uid)
+		end
+		if #uids == 0 then
+			return
+		end
+		Kit.confirm(body, d, string.format("Delete %d pet%s? This can't be undone.", #uids, if #uids == 1 then "" else "s"), "DELETE", function()
+			for i = 1, #uids, MAX_BATCH do
+				Kit.HubAction("DeletePet", { Uids = table.move(uids, i, math.min(i + MAX_BATCH - 1, #uids), 1, {}) })
+			end
+			S.SetDeleteMode(false)
+		end)
+	end
+
+	local function openSlotPicker(e)
+		local maxPed = Kit.Num("MaxPedestals", 4)
+		local p = Kit.Profile()
+		local slots = if type(p.PlotSlots) == "table" then p.PlotSlots else {}
+		local rows = if maxPed > 5 then 2 else 1
+		local perRow = math.ceil(maxPed / rows)
+		local btnH = math.max(0.12, d.T) -- body fractions
+		local cardH = math.min(0.98, (rows * (btnH + 0.03) + btnH + 0.06) / 0.76)
+		local pc, close = Kit.overlay(body, { Name = "SlotPicker", W = 0.86, H = cardH, Title = "PICK A PEDESTAL", TapOutside = true })
+		local h = btnH / cardH
+		for k = 1, maxPed do
+			local r, c = (k - 1) // perRow, (k - 1) % perRow
+			local s = slots[k]
+			local other = if type(s) == "table" and type(s.PetUid) == "string" and s.PetUid ~= "" then byUid[s.PetUid] else nil
+			local name = if other and other.Def then other.Def.Name else "EMPTY"
+			Kit.button(pc, {
+				Name = "Slot" .. k,
+				Text = string.format("#%d %s", k, name),
+				Kind = if other then "Slate" else "Lime",
+				Rect = { (c + 0.5) / perRow * 0.94 + 0.03, 0.23 + (r * (btnH + 0.03) + btnH / 2) / cardH, 0.94 / perRow - 0.015, h },
+				OnActivated = function()
+					close()
+					Kit.HubAction("SetPedestals", { Slot = k, Uid = e.Uid })
+				end,
+			})
+		end
+		Kit.button(pc, { Name = "Cancel", Text = "CANCEL", Kind = "Slate", Rect = { 0.5, 1 - (0.03 + btnH / 2) / cardH, 0.36, h }, OnActivated = close })
+	end
+
+	function S.CardAction(what)
+		local e = byUid[S.Selected or ""]
+		if not e then
+			return
+		end
+		if what == "Equip" then
+			Kit.HubAction(if e.Equipped then "UnequipPet" else "EquipPet", { Uid = e.Uid })
+		elseif what == "Pedestal" then
+			if S.PedSlot and e.Slot ~= S.PedSlot then
+				Kit.HubAction("SetPedestals", { Slot = S.PedSlot, Uid = e.Uid })
+			elseif e.Slot then
+				Kit.HubAction("SetPedestals", { Slot = e.Slot, Uid = "" })
+			else
+				openSlotPicker(e)
+			end
+		elseif what == "Merge" then
+			local set = mergeSet(e, entries)
+			if set then
+				local def = e.Def
+				Kit.confirm(body, d, string.format("Merge 3 %s into one %s?", if def then def.Name else "pets", string.upper(NEXT_SIZE[e.Pet.SizeTier or "Normal"] or "")), "MERGE", function()
+					Kit.HubAction("MergePets", { Uids = set })
+				end)
+			end
+		elseif what == "Delete" then
+			local def = e.Def
+			Kit.confirm(body, d, string.format("Delete %s? This can't be undone.", if def then def.Name else "this pet"), "DELETE", function()
+				Kit.HubAction("DeletePet", { Uids = { e.Uid } })
+				S.Selected = nil
+			end)
+		end
+	end
+
+	-- merge result: inspect the new pet
+	local st = Kit.State()
+	if st then
+		bag.add(st.Signals.HubActionResult:Connect(function(action, ok, info)
+			if ok and action == "MergePets" and type(info) == "table" and type(info.Uid) == "string" then
+				task.delay(0.1, function()
+					if api.IsCurrent() then
+						S.Select(info.Uid)
+					end
+				end)
+			end
+		end))
+	end
+	bag.add(function()
+		S.Token += 1
+	end)
+	Kit.watch(bag, { "OwnedPets", "EquippedPets", "PlotSlots", "AutoDeleteUnlocked", "UnlockedIndexIds" }, { "MaxPedestals", "BagCapacity" }, S.RefreshGrid)
+	S.RefreshGrid()
+	return bag.clear
+end
+
+return PetsScreen

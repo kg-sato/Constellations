@@ -1292,6 +1292,24 @@ function HubServer.RegisterAction(name: string, handler: Handler)
 	actions[name] = handler
 end
 
+-- server-only seam for Tests/ServerSoakTest: runs a registered action as if the client had sent it (no remote involved)
+function HubServer.RunAction(player: Player, action: string, payload: any): (boolean, Info?)
+	local data = pm and pm.GetData(player)
+	local handler = actions[action]
+	if not data or not handler then
+		return false, { reason = if handler then "Your data is still loading" else "Unknown action" }
+	end
+	if not state[player] then
+		onLoaded(player, data)
+	end
+	local okCall, ok, info = pcall(handler, player, payload)
+	if not okCall then
+		return false, { reason = tostring(ok) }
+	end
+	reply(player, action, ok == true, info)
+	return ok == true, info
+end
+
 function HubServer.GetPlotIndex(player: Player): number?
 	local st = state[player]
 	return if st then st.plot else nil

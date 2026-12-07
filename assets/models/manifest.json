@@ -31,14 +31,14 @@
   "name": "Pickup_SparkOrb",
   "kind": "CorridorProp",
   "file": "assets/models/CorridorProps/Pickup_SparkOrb.glb",
-  "assetId": "98405562892415",
-  "tris": 416,
-  "grade": 7,
-  "status": "NEEDS_MESH_POLISH",
+  "assetId": "103010328041921",
+  "tris": 480,
+  "grade": 8.0,
+  "status": "PASS",
   "sizeStuds": [
-   7.463,
-   6.0,
-   6.0
+   8.065,
+   7.555,
+   5.849
   ]
  },
  {
@@ -215,6 +215,20 @@
   ]
  },
  {
+  "name": "GalaxyShark",
+  "kind": "Pet",
+  "file": "assets/models/Pets/GalaxyShark.glb",
+  "assetId": "91349491459896",
+  "tris": 1314,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   6.1,
+   5.15,
+   6.492
+  ]
+ },
+ {
   "name": "CloudSlime",
   "kind": "Pet",
   "file": "assets/models/Pets/CloudSlime.glb",
@@ -243,6 +257,20 @@
   ]
  },
  {
+  "name": "CosmicLion",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CosmicLion.glb",
+  "assetId": "79997819246044",
+  "tris": 1446,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.826,
+   5.7,
+   5.55
+  ]
+ },
+ {
   "name": "SkyUnicorn",
   "kind": "Pet",
   "file": "assets/models/Pets/SkyUnicorn.glb",
@@ -254,6 +282,20 @@
    3.061,
    6.285,
    5.647
+  ]
+ },
+ {
+  "name": "StarlightPhoenix",
+  "kind": "Pet",
+  "file": "assets/models/Pets/StarlightPhoenix.glb",
+  "assetId": "101007233311115",
+  "tris": 1436,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   6.978,
+   5.751,
+   5.504
   ]
  },
  {
@@ -285,6 +327,90 @@
   ]
  },
  {
+  "name": "MechaDog",
+  "kind": "Pet",
+  "file": "assets/models/Pets/MechaDog.glb",
+  "assetId": "122078115197446",
+  "tris": 1268,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.288,
+   5.513,
+   5.046
+  ]
+ },
+ {
+  "name": "AstroCat",
+  "kind": "Pet",
+  "file": "assets/models/Pets/AstroCat.glb",
+  "assetId": "98529131649774",
+  "tris": 1496,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.28,
+   4.605,
+   5.206
+  ]
+ },
+ {
+  "name": "AlienJelly",
+  "kind": "Pet",
+  "file": "assets/models/Pets/AlienJelly.glb",
+  "assetId": "111712722970233",
+  "tris": 1028,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.1,
+   4.938,
+   4.1
+  ]
+ },
+ {
+  "name": "MoonRabbit",
+  "kind": "Pet",
+  "file": "assets/models/Pets/MoonRabbit.glb",
+  "assetId": "101970951901134",
+  "tris": 1370,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.135,
+   5.905,
+   3.272
+  ]
+ },
+ {
+  "name": "CraterGolem",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CraterGolem.glb",
+  "assetId": "77862998503749",
+  "tris": 1410,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.658,
+   5.856,
+   2.825
+  ]
+ },
+ {
+  "name": "LunarWolf",
+  "kind": "Pet",
+  "file": "assets/models/Pets/LunarWolf.glb",
+  "assetId": "99001459588466",
+  "tris": 1286,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.603,
+   6.125,
+   3.749
+  ]
+ },
+ {
   "name": "RainbowPegasus",
   "kind": "Pet",
   "file": "assets/models/Pets/RainbowPegasus.glb",
@@ -313,6 +439,62 @@
   ]
  },
  {
+  "name": "ArchGate_2",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_2.glb",
+  "assetId": "110976345274754",
+  "tris": 2384,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   201.4,
+   185.9,
+   30.814
+  ]
+ },
+ {
+  "name": "ArchGate_3",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_3.glb",
+  "assetId": "83800487983349",
+  "tris": 2284,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   201.0,
+   178.448,
+   33.0
+  ]
+ },
+ {
+  "name": "ArchGate_4",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_4.glb",
+  "assetId": "105934960425644",
+  "tris": 1440,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   198.468,
+   142.4,
+   38.0
+  ]
+ },
+ {
+  "name": "ArchGate_5",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_5.glb",
+  "assetId": "113818090339000",
+  "tris": 1776,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   200.394,
+   194.846,
+   25.92
+  ]
+ },
+ {
   "name": "ArchGate_6",
   "kind": "Gate",
   "file": "assets/models/CorridorProps/ArchGate_6.glb",
@@ -324,6 +506,20 @@
    201.0,
    200.002,
    20.4
+  ]
+ },
+ {
+  "name": "NebulaDragon",
+  "kind": "Pet",
+  "file": "assets/models/Pets/NebulaDragon.glb",
+  "assetId": "97446431254438",
+  "tris": 1492,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   8.569,
+   6.523,
+   5.511
   ]
  },
  {

@@ -1,8 +1,8 @@
 {
- "pc_16x9": {
-  "device": "hd_1080",
-  "resolution": "1920, 1080",
-  "touch": false,
+ "phone_16x9": {
+  "device": "iphone_7",
+  "resolution": "667, 375",
+  "touch": true,
   "overlaps": [],
   "validate": 0,
   "guis": [
@@ -22,16 +22,16 @@
   },
   "validateSample": [],
   "viewport": [
-   1919,
-   1079
+   666,
+   374
   ],
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
  },
- "ipad_4x3": {
-  "device": "ipad_10th_generation",
-  "resolution": "1180, 820",
+ "phone_20x9": {
+  "device": "samsung_galaxy_s25_ultra",
+  "resolution": "780, 360",
   "touch": true,
   "overlaps": [],
   "validate": 0,
@@ -44,93 +44,19 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 2,
+   "smallTargets": 0,
    "overlaps": 0,
    "smallText": 0,
    "validate": 0,
-   "offscreen": 21
+   "offscreen": 0
   },
   "validateSample": [],
   "viewport": [
-   1179,
-   819
+   685,
+   338
   ],
   "smallText": [],
-  "offscreen": [
-   "Players.Satoocry.PlayerGui.HUD.Sidebar pos=(9,-119) size=(187,392)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell pos=(21,-107) size=(152,47)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop pos=(21,-107) size=(152,47)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Gloss pos=(25,-105) size=(143,16)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Label pos=(73,-98) size=(91,29)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon pos=(18,-111) size=(54,54)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Fallback pos=(22,-107) size=(46,46)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Fallback.Gloss pos=(24,-106) size=(43,16)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Fallback.Glyph pos=(28,-101) size=(34,34)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Image pos=(18,-111) size=(54,54)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell pos=(21,-50) size=(152,47)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings pos=(21,-50) size=(152,47)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Gloss pos=(25,-49) size=(143,16)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Label pos=(73,-41) size=(91,29)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Icon pos=(18,-55) size=(54,54)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Icon.Fallback pos=(22,-51) size=(46,46)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Icon.Fallback.Gloss pos=(24,-50) size=(43,16)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Icon.Fallback.Glyph pos=(28,-45) size=(34,34)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Icon.Image pos=(18,-55) size=(54,54)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Badge pos=(159,-54) size=(18,18)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings.Badge.Mark pos=(163,-51) size=(11,13)"
-  ],
-  "smallTargets": [
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.HudModeRow.Holder.Switch 63x31",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.AutoSkipRow.Holder.Switch 63x31"
-  ]
- },
- "phone_16x9": {
-  "device": "iphone_7",
-  "resolution": "667, 375",
-  "touch": true,
-  "overlaps": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "Toasts",
-   "LaunchUI",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "smallTargets": 7,
-   "overlaps": 0,
-   "smallText": 0,
-   "validate": 0,
-   "offscreen": 10
-  },
-  "validateSample": [],
-  "viewport": [
-   666,
-   374
-  ],
-  "smallText": [],
-  "offscreen": [
-   "Players.Satoocry.PlayerGui.HUD.Sidebar pos=(3,-15) size=(77,163)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell pos=(8,-10) size=(63,19)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop pos=(8,-10) size=(63,19)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Gloss pos=(10,-10) size=(59,6)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Label pos=(30,-6) size=(37,12)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon pos=(7,-12) size=(22,22)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Fallback pos=(9,-10) size=(19,19)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Fallback.Gloss pos=(9,-10) size=(17,6)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Fallback.Glyph pos=(11,-8) size=(14,14)",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop.Icon.Image pos=(7,-12) size=(22,22)"
-  ],
-  "smallTargets": [
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.ShopCell.Shop 63x19",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.WingsCell.Wings 63x19",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.IndexCell.Index 63x19",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.PetsCell.Pets 63x19",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.DailyCell.Daily 63x19",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.HudModeRow.Holder.Switch 26x13",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.AutoSkipRow.Holder.Switch 26x13"
-  ]
+  "offscreen": [],
+  "smallTargets": []
  }
 }

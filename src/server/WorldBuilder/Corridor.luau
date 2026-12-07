@@ -1,11 +1,17 @@
 --!strict
 -- Corridor (S3): workspace.SkyCorridor (Folder) along CorridorMath (20-degree climb from ORIGIN, 2,700 studs).
---   SectionGates/Gate_<z>  themed arch framing the 130 x 70 flight tunnel at each zone StartS (Model, Persistent)
---   FloatingDecor/Zone_<z> themed clusters outside the flight volume (one Model per cluster, Atomic streaming)
+--   SectionGates/Gate_<z>  themed arch framing the 130 x 70 flight tunnel at each zone StartS (Model, Persistent).
+--                          Gate_1 is the launch gateway: an upright torii (REF-059: vermilion pillars, blue flared roof,
+--                          windmill on top) standing on the hub floor near its -Z edge; its lowest beam clears the
+--                          flight window where the climb crosses it. Assets.CorridorProps.ArchGate_<z> replaces the
+--                          primitives when inserted (Gate_1 upright on the hub floor, the others tilted with the climb).
+--   FloatingDecor/Zone_<z> 12 themed clusters + 2 landmarks per zone outside the flight volume (one Model each, Atomic)
 --   StormClouds/<Id>       one grey-purple cluster per SpawnPlan.StormClouds() entry (Model, Persistent)
--- Everything here is decor: no collide / touch / query / shadow. Frame space: CorridorMath.frameAt(s) * CFrame.new(x,
--- y, -d) = worldPos(s + d, x, y); gate parts stay outside |x| <= HALF_WIDTH, |y| <= HALF_HEIGHT.
--- Z-fight: chained blocks (arcs, zigzags) give neighbours different depths, so they never share a front/back plane.
+-- Everything here is decor (no collide / touch / query / shadow) except Gate_1's footings and pillars. Frame space:
+-- CorridorMath.frameAt(s) * CFrame.new(x, y, -d) = worldPos(s + d, x, y); gate parts stay outside |x| <= HALF_WIDTH,
+-- |y| <= HALF_HEIGHT.
+-- Z-fight: chained blocks (Util.Arc, Util.Zigzag) give neighbours different depths; stacked parts sink into each other
+-- with their own top / bottom heights (numbers in the comments).
 local Util = require(script.Parent.Util)
 
 type Ctx = Util.Ctx
@@ -16,15 +22,23 @@ local RGB = Color3.fromRGB
 local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
 local NEON = Enum.Material.Neon
 local UPRIGHT = Util.UPRIGHT
+local arc, zigzag = Util.Arc, Util.Zigzag
 
 local C = {
 	White = RGB(250, 250, 255),
+	Cream = RGB(255, 238, 205),
+	Stone = RGB(232, 234, 242),
 	Gold = RGB(255, 205, 70),
 	Wood = RGB(205, 140, 85),
+	Vermilion = RGB(240, 95, 70),
+	Roof = RGB(70, 110, 210),
+	RoofRed = RGB(235, 90, 75),
 	Yellow = RGB(255, 230, 90),
-	Blue = RGB(80, 120, 220),
-	BlueDeep = RGB(55, 85, 175),
+	Copper = RGB(205, 115, 65),
+	CopperLight = RGB(240, 175, 105),
 	RockBlue = RGB(95, 105, 140),
+	Slate = RGB(70, 78, 98),
+	Slate2 = RGB(88, 98, 122),
 	Silver = RGB(205, 210, 225),
 	Moon = RGB(255, 245, 190),
 	Dirt = RGB(165, 116, 72),
@@ -41,38 +55,12 @@ local PASTEL = { RGB(255, 175, 225), RGB(215, 175, 255), RGB(175, 240, 215), RGB
 local STARS = { RGB(255, 240, 140), RGB(255, 255, 255), RGB(255, 170, 230), RGB(170, 220, 255) }
 
 local HUB_CLEAR_S = 70 -- no floating decor before this s (the hub island and the launch area)
+local GATE1_EDGE_INSET = 9 -- Gate_1 stands this far inside the hub floor's -Z edge (clear of the rim and its posts)
 
 local Corridor = {}
 
 local function dp(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?, transparency: number?): Part
 	return Util.Part({ Name = name, Size = size, CFrame = cf, Color = color, Material = material, Shape = shape, Transparency = transparency, Parent = parent })
-end
-
--- Chord segments of an ellipse (semi-axes a, b) in the frame's X/Y plane from angle t0 to t1 (radians). Depth
--- alternates depth / depth * 0.82 so neighbours never share a front/back plane (a full ring needs an even n).
-local function arc(parent: Instance, frame: CFrame, a: number, b: number, t0: number, t1: number, n: number, thick: number, depth: number, color: Color3, material: Enum.Material?)
-	for i = 0, n - 1 do
-		local ta = t0 + (t1 - t0) * i / n
-		local tb = t0 + (t1 - t0) * (i + 1) / n
-		local pa = Vector2.new(a * math.cos(ta), b * math.sin(ta))
-		local pb = Vector2.new(a * math.cos(tb), b * math.sin(tb))
-		local d = pb - pa
-		local mid = (pa + pb) / 2
-		local dz = if i % 2 == 0 then depth else depth * 0.82
-		dp(parent, "Arc", Vector3.new(d.Magnitude + thick * 0.8, thick, dz), frame * CFrame.new(mid.X, mid.Y, 0) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)), color, material)
-	end
-end
-
--- Thin blocks joining consecutive points of the frame's X/Y plane; every link gets its own depth (cycle of 4), so
--- touching or crossing links never share a front/back plane.
-local function zigzag(parent: Instance, frame: CFrame, pts: { Vector2 }, thick: number, color: Color3, material: Enum.Material?)
-	for i = 1, #pts - 1 do
-		local a, b = pts[i], pts[i + 1]
-		local d = b - a
-		local mid = (a + b) / 2
-		local depth = thick * (0.75 + 0.1 * (i % 4))
-		dp(parent, "Link", Vector3.new(d.Magnitude + thick * 0.6, thick, depth), frame * CFrame.new(mid.X, mid.Y, 0) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)), color, material)
-	end
 end
 
 -- Puffy cluster of 4 balls around cf (overall radius about r).
@@ -87,57 +75,131 @@ local function yaw(pos: Vector3, rng: Random): CFrame
 	return CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
 end
 
----------------------------------------------------------------- gates (frame = CorridorMath.frameAt(zone.StartS))
-
--- 1 Breeze Valley (s = 0, over the launch pad): wooden torii whose pillars stand on the hub floor.
-local function gate1(ctx: Ctx, g: Model, frame: CFrame, zone: any)
-	local hw, hh = ctx.CorridorMath.HALF_WIDTH, ctx.CorridorMath.HALF_HEIGHT
-	local px, yTop = hw + 7, hh + 11
-	local floorY: number = ctx.WorldConfig.Hub.TopY
-	-- frame Y where a pillar meets the hub floor (frame tilted 20 degrees), sunk 1.5 studs
-	local yFoot = math.max((floorY - frame.Position.Y) / frame.UpVector.Y - 1.5, -(hh + 15))
-	local len = yTop - yFoot
-	for _, sx in { -1, 1 } do
-		dp(g, "Pillar", Vector3.new(len, 5, 5), frame * CFrame.new(sx * px, (yTop + yFoot) / 2, 0) * UPRIGHT, C.Wood, nil, CYL)
-		dp(g, "Foot", Vector3.new(3.5, 8, 8), frame * CFrame.new(sx * px, yFoot + 2.5, 0) * UPRIGHT, C.Gold, nil, CYL)
-		dp(g, "Tip", Vector3.one * 4.5, frame * CFrame.new(sx * (px + 12), yTop + 2.5, 0), C.Gold, nil, BALL)
-	end
-	dp(g, "Kasagi", Vector3.new(2 * px + 22, 5, 7), frame * CFrame.new(0, yTop + 2, 0), zone.Colors.Accent)
-	dp(g, "Nuki", Vector3.new(2 * px + 8, 3, 4), frame * CFrame.new(0, hh + 4, 0), C.Gold)
-	dp(g, "Plaque", Vector3.new(10, 8, 3), frame * CFrame.new(0, (hh + 4 + yTop + 2) / 2, 0), C.White)
+local function randomTilt(rng: Random, tilt: number): CFrame
+	return CFrame.Angles(rng:NextNumber(-tilt, tilt), rng:NextNumber(0, math.pi), rng:NextNumber(-tilt, tilt))
 end
 
--- 2 Rainbow Cloudlands: four rainbow bands (upper half-ellipses, inner edge clears the tunnel corners) on clouds.
-local function gate2(ctx: Ctx, g: Model, frame: CFrame, _zone: any)
+-- Horizontal direction from a decor point toward the corridor centre line (x = 0).
+local function faceCorridor(pos: Vector3): Vector3
+	if math.abs(pos.X) < 1 then
+		return Vector3.new(0, 0, 1)
+	end
+	return Vector3.new(if pos.X > 0 then -1 else 1, 0, 0)
+end
+
+-- Windmill of tower height h standing at base: white tower, red dome, gold hub, four blades turned toward `face`.
+-- Blades start 0.1h out from the hub centre (no two overlap) and spin in a plane 0.22h out, clear of the tower.
+local function windmill(m: Instance, base: Vector3, h: number, face: Vector3, spin: number)
+	local d = 0.36 * h
+	dp(m, "Tower", Vector3.new(h, d, d), CFrame.new(base + Vector3.new(0, 0.48 * h, 0)) * UPRIGHT, C.White, nil, CYL)
+	dp(m, "Roof", Vector3.one * (0.46 * h), CFrame.new(base + Vector3.new(0, h, 0)), C.RoofRed, nil, BALL)
+	local hub = base + Vector3.new(0, 0.82 * h, 0) + face * (0.22 * h)
+	dp(m, "Hub", Vector3.one * (0.24 * h), CFrame.new(hub), C.Gold, nil, BALL)
+	local rotor = CFrame.lookAt(hub, hub + face) * CFrame.Angles(0, 0, spin)
+	local len = 0.64 * h
+	for i = 0, 3 do
+		dp(m, "Blade", Vector3.new(0.11 * h, len, (if i % 2 == 0 then 0.03 else 0.036) * h), rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 0.1 * h + len / 2, 0), if i % 2 == 0 then C.White else C.Cream)
+	end
+end
+
+---------------------------------------------------------------- gates (frame = CorridorMath.frameAt(zone.StartS))
+
+local function gate1Z(ctx: Ctx): number
+	local hub = ctx.WorldConfig.Hub
+	return hub.FloorCenter.Z - hub.FloorSize.Z / 2 + GATE1_EDGE_INSET
+end
+
+-- 1 Breeze Valley launch gateway, upright on the hub floor (world coordinates). Pillars at x = +-(HALF_WIDTH + 9).
+-- Where the climb crosses the plane z = gate1Z the window top is about Y 53, so the lowest beam starts at Y 58.
+-- World Y: footing floor - 0.1 .. floor + 2.9, pillar floor + 2.8 .. 66, bands floor + 7.2 / 49.2 (1.6 tall), nuki
+-- 58 .. 62, plaque 61.2 .. 66.4 (gold frame 60.6 .. 67.0, thinner), shimaki 65.65 .. 69.15, roof 69.0 .. 72.2, roof
+-- tips 72.1 .. 76.6 (0.5 past the roof ends, 0.2 deeper), mast 72.0 .. 78.0, rotor 6.5 in front (+Z, toward the spawn).
+local function gate1(ctx: Ctx, g: Model, _frame: CFrame, _zone: any)
+	local hw = ctx.CorridorMath.HALF_WIDTH
+	local floorY: number = ctx.WorldConfig.Hub.TopY
+	local z = gate1Z(ctx)
+	local px = hw + 9
+	local function at(x: number, y: number, dz: number?): CFrame
+		return CFrame.new(x, y, z + (dz or 0))
+	end
+	local pillarBottom, pillarTop = floorY + 2.8, 66
+	for _, sx in { -1, 1 } do
+		Util.Part({ Name = "Footing", Size = Vector3.new(9, 3, 9), CFrame = at(sx * px, floorY + 1.4), Color = C.Stone, Solid = true, Parent = g })
+		Util.Part({
+			Name = "Pillar", Shape = CYL, Size = Vector3.new(pillarTop - pillarBottom, 6.5, 6.5),
+			CFrame = at(sx * px, (pillarTop + pillarBottom) / 2) * UPRIGHT, Color = C.Vermilion, Solid = true, Parent = g,
+		})
+		for _, by in { floorY + 8, 50 } do
+			dp(g, "Band", Vector3.new(1.6, 7.3, 7.3), at(sx * px, by) * UPRIGHT, C.Gold, nil, CYL)
+		end
+	end
+	local span = 2 * px
+	dp(g, "Nuki", Vector3.new(span + 16, 4, 4.5), at(0, 60), C.Vermilion)
+	dp(g, "Plaque", Vector3.new(9, 5.2, 2.2), at(0, 63.8), C.White)
+	dp(g, "PlaqueFrame", Vector3.new(10.4, 6.4, 1.6), at(0, 63.8), C.Gold)
+	dp(g, "Shimaki", Vector3.new(span + 22, 3.5, 6), at(0, 67.4), C.Vermilion)
+	dp(g, "Kasagi", Vector3.new(span + 34, 3.2, 9), at(0, 70.6), C.Roof)
+	local roofEnd = (span + 34) / 2
+	for _, sx in { -1, 1 } do
+		-- upturned roof tip: WedgePart whose tall back face (+Z local) turns outward (+-X)
+		Util.Wedge({ Name = "RoofTip", Size = Vector3.new(9.4, 4.5, 14), CFrame = at(sx * (roofEnd + 0.5 - 7), 74.35) * CFrame.Angles(0, sx * math.pi / 2, 0), Color = C.Roof, Parent = g })
+	end
+	dp(g, "Mast", Vector3.new(2, 6, 2), at(0, 75), C.Gold)
+	dp(g, "Shaft", Vector3.new(1.2, 1.2, 6.5), at(0, 78.5, 3.25), C.Gold)
+	local hubPos = Vector3.new(0, 78.5, z + 6.5)
+	dp(g, "Hub", Vector3.one * 5.2, CFrame.new(hubPos), C.Gold, nil, BALL)
+	local rotor = CFrame.lookAt(hubPos, hubPos + Vector3.new(0, 0, 1)) * CFrame.Angles(0, 0, math.rad(45))
+	for i = 0, 3 do
+		dp(g, "Blade", Vector3.new(2.4, 12, if i % 2 == 0 then 0.6 else 0.7), rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 8.2, 0), if i % 2 == 0 then C.White else C.Cream)
+	end
+end
+
+local function prism(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	local cols = { RGB(255, 170, 225), RGB(170, 220, 255), RGB(200, 255, 230) }
+	for k = 1, 3 do
+		local off = Vector3.new(rng:NextNumber(-0.35, 0.35) * r, 0, rng:NextNumber(-0.35, 0.35) * r)
+		dp(m, "Prism", Vector3.new(0.32 * r, r * (1.3 - 0.3 * k), 0.32 * r), CFrame.new(pos + off) * randomTilt(rng, 0.4), cols[k], nil, nil, 0.1)
+	end
+end
+
+-- 2 Rainbow Cloudlands: four rainbow bands (upper half-ellipses, inner edge clears the tunnel corners) on clouds,
+-- prism crystals (REF-067) at both feet.
+local function gate2(ctx: Ctx, g: Model, frame: CFrame, zone: any)
 	local hw, hh = ctx.CorridorMath.HALF_WIDTH, ctx.CorridorMath.HALF_HEIGHT
 	local a0, b0 = hw * 1.5, hh * 1.6
 	for k, col in RAINBOW do
 		arc(g, frame, a0 + (k - 1) * 5, b0 + (k - 1) * 5, 0, math.pi, 8, 5, 6.4 - 0.4 * k, col)
 	end
+	local rng = Random.new(600 + zone.Id)
 	for _, sx in { -1, 1 } do
 		puff(g, frame * CFrame.new(sx * (a0 + 7.5), -4, 0), 10, C.White, RGB(255, 235, 250))
+		prism(g, (frame * CFrame.new(sx * (a0 + 3), -16, 0)).Position, 14, rng, zone, CFrame.identity)
 	end
 end
 
--- 3 Thunder Spire: two tesla-coil towers with a neon zigzag bolt between their orbs.
+-- 3 Thunder Spire (REF-075): two copper tesla towers on gold bases with stacked gold coils and copper balls, cyan
+-- neon bolts arcing between them above the window. Frame Y: base -55 .. -45, tower -47 .. 39, coils 12.7 .. 34.8.
 local function gate3(ctx: Ctx, g: Model, frame: CFrame, zone: any)
 	local hw, hh = ctx.CorridorMath.HALF_WIDTH, ctx.CorridorMath.HALF_HEIGHT
 	local tx = hw + 15
 	for _, sx in { -1, 1 } do
 		local x = sx * tx
-		dp(g, "TowerBase", Vector3.new(10, 14, 14), frame * CFrame.new(x, -hh - 15, 0) * UPRIGHT, C.BlueDeep, nil, CYL)
-		dp(g, "Tower", Vector3.new(86, 7, 7), frame * CFrame.new(x, -4, 0) * UPRIGHT, C.Blue, nil, CYL)
-		for k = 0, 2 do
-			dp(g, "Coil", Vector3.new(2.5, 11, 11), frame * CFrame.new(x, 6 + 10 * k, 0) * UPRIGHT, zone.Colors.Accent, NEON, CYL)
+		dp(g, "TowerBase", Vector3.new(10, 16, 16), frame * CFrame.new(x, -hh - 15, 0) * UPRIGHT, C.Gold, nil, CYL)
+		dp(g, "Tower", Vector3.new(86, 8, 8), frame * CFrame.new(x, -4, 0) * UPRIGHT, C.Copper, nil, CYL)
+		for k = 0, 3 do
+			dp(g, "Coil", Vector3.new(2.6, 13, 13), frame * CFrame.new(x, 14 + 6.5 * k, 0) * UPRIGHT, C.Gold, nil, CYL)
 		end
-		dp(g, "Orb", Vector3.one * 12, frame * CFrame.new(x, hh + 8, 0), zone.Colors.Accent, NEON, BALL)
+		dp(g, "Orb", Vector3.one * 14, frame * CFrame.new(x, hh + 9, 0), C.CopperLight, nil, BALL)
 	end
-	local pts: { Vector2 } = {}
-	for i = 0, 6 do
-		pts[i + 1] = Vector2.new(-tx + 2 * tx * i / 6, hh + 8 + (if i % 2 == 0 then 0 else 7))
+	for b = 0, 1 do
+		local pts: { Vector2 } = {}
+		local n = 7 + b
+		for i = 0, n do
+			local x = -tx + 7 + (2 * tx - 14) * i / n
+			pts[i + 1] = Vector2.new(x, hh + 9 + 6 * b + (if i % 2 == 0 then -3 else 4))
+		end
+		zigzag(g, frame * CFrame.new(0, 0, 2 * b), pts, if b == 0 then 2 else 1.2, zone.Colors.Accent, NEON)
 	end
-	zigzag(g, frame, pts, 1.6, C.Bolt, NEON)
-	dp(g, "Base", Vector3.new(2 * tx, 4, 6), frame * CFrame.new(0, -hh - 13, 0), C.BlueDeep)
 end
 
 -- 4 Starlight Orbit: hexagon portal (white frame + neon inner hexagon) with star balls on the corners.
@@ -158,14 +220,15 @@ local function gate4(ctx: Ctx, g: Model, frame: CFrame, zone: any)
 	end
 end
 
--- 5 Lunar Crater: silver elliptic ring, a neon crescent moon above it and four stars.
+-- 5 Lunar Crater (REF-091): silver elliptic ring, a neon crescent moon above it and nine stars around its top.
 local function gate5(ctx: Ctx, g: Model, frame: CFrame, _zone: any)
 	local hw, hh = ctx.CorridorMath.HALF_WIDTH, ctx.CorridorMath.HALF_HEIGHT
 	local a, b = hw * 1.5, hh * 1.62
 	arc(g, frame, a, b, 0, 2 * math.pi, 16, 6, 6, C.Silver)
 	arc(g, frame * CFrame.new(0, b + 15, 0) * CFrame.Angles(0, 0, math.rad(25)), 10, 10, math.rad(-120), math.rad(120), 5, 3.2, 3, C.Moon, NEON)
-	for _, s in { { -0.55, 1.08 }, { 0.6, 1.1 }, { -1.08, 0.45 }, { 1.06, 0.5 } } do
-		dp(g, "Star", Vector3.one * 3.5, frame * CFrame.new(s[1] * a, s[2] * b, 0), C.Yellow, NEON, BALL)
+	for k = 0, 8 do
+		local t = math.rad(15 + k * 18.75)
+		dp(g, "Star", Vector3.one * (if k % 2 == 0 then 6 else 4.5), frame * CFrame.new(math.cos(t) * a * 1.13, math.sin(t) * b * 1.13, 0), C.Yellow, NEON, BALL)
 	end
 end
 
@@ -196,10 +259,20 @@ local function buildGate(ctx: Ctx, zone: any): Model
 	g:SetAttribute("S", zone.StartS)
 	Util.Stream(g, Enum.ModelStreamingMode.Persistent)
 	local frame: CFrame = CM.frameAt(zone.StartS)
-	local asset = Util.Asset(ctx, "CorridorProps", "ArchGate_" .. zone.Id)
+	-- Gate_1 keeps the primitive torii: the ~190-stud ArchGate_1 mesh upright on the hub hung its floating rock feet
+	-- over the launch pad and filled the hub view (qa/shots/pad.png, 2026-12-07)
+	local asset = if zone.Id ~= 1 then Util.Asset(ctx, "CorridorProps", "ArchGate_" .. zone.Id) else nil
 	if asset then
-		Util.Fit(asset, 2 * (CM.HALF_WIDTH + 30))
-		asset:PivotTo(frame)
+		-- S4 builds the gate at stud scale (opening ~144 x 84): keep it unless it cannot frame the 130-wide window
+		Util.FitWidth(asset, 2 * CM.HALF_WIDTH + 20, 320, 2 * CM.HALF_WIDTH + 45)
+		if zone.Id == 1 then
+			-- tilted at s = 0 the ~190-tall gate would cut through the hub island and ground slab 1, so it stands
+			-- upright on the hub floor (CorridorVFXClient hides Gate_1 at launch: ZoneEntered(1) fires then)
+			local _, ext = asset:GetBoundingBox()
+			asset:PivotTo(CFrame.new(0, ctx.WorldConfig.Hub.TopY - 0.5 + ext.Y / 2, gate1Z(ctx))) -- upright on the hub floor
+		else
+			asset:PivotTo(frame)
+		end
 		asset.Name = "Visual"
 		asset.Parent = g
 	else
@@ -210,18 +283,46 @@ end
 
 ---------------------------------------------------------------- floating decor clusters (r = rough bounding radius)
 
+-- REF-057 floating grass isle: grass / dirt / rock tiers and two round trees. Island top = pos.Y + 0.15r.
 local function grassIsland(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
 	local cf = yaw(pos, rng)
 	dp(m, "Grass", Vector3.new(0.3 * r, 2 * r, 2 * r), cf * UPRIGHT, zone.Colors.GroundTop, nil, CYL)
 	dp(m, "Dirt", Vector3.new(0.45 * r, 1.7 * r, 1.7 * r), cf * CFrame.new(0, -0.33 * r, 0) * UPRIGHT, C.Dirt, nil, CYL)
 	dp(m, "Rock", Vector3.new(0.5 * r, 0.95 * r, 0.95 * r), cf * CFrame.new(0, -0.72 * r, 0) * UPRIGHT, C.Dirt2, nil, CYL)
-	local t = cf * CFrame.new(0.25 * r, 0.15 * r, 0.1 * r)
-	dp(m, "Trunk", Vector3.new(0.45 * r, 0.12 * r, 0.12 * r), t * CFrame.new(0, 0.22 * r, 0) * UPRIGHT, C.Trunk, nil, CYL)
-	dp(m, "Leaves", Vector3.one * (0.5 * r), t * CFrame.new(0, 0.6 * r, 0), C.Leaf, nil, BALL)
+	for _, t in { Vector3.new(0.5, 0, 0.2), Vector3.new(-0.42, 0, -0.5) } do
+		local base = cf * CFrame.new(t.X * r, 0.15 * r, t.Z * r)
+		dp(m, "Trunk", Vector3.new(0.4 * r, 0.1 * r, 0.1 * r), base * CFrame.new(0, 0.18 * r, 0) * UPRIGHT, C.Trunk, nil, CYL)
+		dp(m, "Leaves", Vector3.one * (0.42 * r), base * CFrame.new(0, 0.55 * r, 0), C.Leaf, nil, BALL)
+	end
+end
+
+-- Breeze Valley windmill hill: grass isle with a windmill turned toward the corridor.
+local function windmillIsle(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	grassIsland(m, pos, r, rng, zone, rot)
+	windmill(m, pos + Vector3.new(0, 0.13 * r, 0), 0.75 * r, faceCorridor(pos), rng:NextNumber(0, 1.5))
+end
+
+-- Landmark: big grass isle with a raised hill, a windmill on the hill and hanging rocks underneath.
+local function bigIsland(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	grassIsland(m, pos, r, rng, zone, rot)
+	local hill = pos + Vector3.new(-0.25 * r, 0, 0.1 * r)
+	dp(m, "Hill", Vector3.new(0.22 * r, 1.1 * r, 1.1 * r), CFrame.new(hill + Vector3.new(0, 0.24 * r, 0)) * UPRIGHT, (zone.Colors.GroundTop :: Color3):Lerp(Color3.new(1, 1, 1), 0.15), nil, CYL)
+	windmill(m, hill + Vector3.new(0, 0.33 * r, 0), 0.55 * r, faceCorridor(pos), rng:NextNumber(0, 1.5))
+	for k = 1, 3 do
+		local a = k * 2.1
+		dp(m, "HangRock", Vector3.new(0.22 * r, 0.5 * r, 0.22 * r), CFrame.new(pos + Vector3.new(math.cos(a) * 0.42 * r, -0.62 * r, math.sin(a) * 0.42 * r)) * CFrame.Angles(0.2, a, 0.15), C.Dirt2)
+	end
 end
 
 local function cloud(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
 	puff(m, yaw(pos, rng), r, C.White, RGB(240, 248, 255))
+end
+
+local function cloudBank(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	for i = -1, 1 do
+		local p = pos + Vector3.new(i * 0.6 * r, rng:NextNumber(-0.1, 0.1) * r, rng:NextNumber(-0.25, 0.25) * r)
+		puff(m, yaw(p, rng), 0.45 * r, C.White, RGB(240, 248, 255))
+	end
 end
 
 local function balloon(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
@@ -239,11 +340,23 @@ local function candyCloud(m: Model, pos: Vector3, r: number, rng: Random, _zone:
 	puff(m, yaw(pos, rng), r, PASTEL[rng:NextInteger(1, #PASTEL)], C.White)
 end
 
-local function rainbowArc(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any, rot: CFrame)
+-- Pastel cloud island with two lollipops (REF-064).
+local function candyIsle(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	puff(m, yaw(pos, rng), 0.6 * r, PASTEL[rng:NextInteger(1, #PASTEL)], C.White)
+	for _, ox in { -0.3, 0.32 } do
+		local b = pos + Vector3.new(ox * r, 0.25 * r, rng:NextNumber(-0.2, 0.2) * r)
+		dp(m, "Stick", Vector3.new(0.5 * r, 0.05 * r, 0.05 * r), CFrame.new(b + Vector3.new(0, 0.25 * r, 0)) * UPRIGHT, C.White, nil, CYL)
+		dp(m, "Candy", Vector3.new(0.07 * r, 0.36 * r, 0.36 * r), CFrame.new(b + Vector3.new(0, 0.62 * r, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), RAINBOW[rng:NextInteger(1, #RAINBOW)], nil, CYL)
+	end
+end
+
+-- REF-065 rainbow arc in the corridor's cross plane, `bands` bands of n segments, cloud puffs at the feet.
+local function rainbowBands(m: Model, pos: Vector3, r: number, rot: CFrame, bands: number, n: number)
 	local frame = CFrame.new(pos) * rot * CFrame.new(0, -0.3 * r, 0)
-	for k = 1, 3 do
-		local shrink = (k - 1) * 0.12 * r
-		arc(m, frame, 0.95 * r - shrink, 0.75 * r - shrink, 0, math.pi, 6, 0.12 * r, (0.16 - 0.015 * k) * r, RAINBOW[k])
+	local w = 0.36 / bands -- band thickness as a fraction of r
+	for k = 1, bands do
+		local shrink = (k - 1) * w * r
+		arc(m, frame, 0.95 * r - shrink, 0.75 * r - shrink, 0, math.pi, n, w * r, (0.16 - 0.015 * k) * r, RAINBOW[(k - 1) % #RAINBOW + 1])
 	end
 	for _, sx in { -1, 1 } do
 		dp(m, "Puff", Vector3.one * (0.3 * r), frame * CFrame.new(sx * 0.83 * r, 0, 0), C.White, nil, BALL)
@@ -251,26 +364,37 @@ local function rainbowArc(m: Model, pos: Vector3, r: number, _rng: Random, _zone
 	end
 end
 
-local function randomTilt(rng: Random, tilt: number): CFrame
-	return CFrame.Angles(rng:NextNumber(-tilt, tilt), rng:NextNumber(0, math.pi), rng:NextNumber(-tilt, tilt))
+local function rainbowArc(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any, rot: CFrame)
+	rainbowBands(m, pos, r, rot, 3, 5)
 end
 
-local function prism(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	local cols = { RGB(255, 170, 225), RGB(170, 220, 255), RGB(200, 255, 230) }
-	for k = 1, 3 do
-		local off = Vector3.new(rng:NextNumber(-0.35, 0.35) * r, 0, rng:NextNumber(-0.35, 0.35) * r)
-		dp(m, "Prism", Vector3.new(0.32 * r, r * (1.3 - 0.3 * k), 0.32 * r), CFrame.new(pos + off) * randomTilt(rng, 0.4), cols[k], nil, nil, 0.1)
+local function giantRainbow(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any, rot: CFrame)
+	rainbowBands(m, pos, r, rot, 4, 7)
+end
+
+-- REF-072 storm peak: `count` slate blocks with glowing cyan moss caps (0.06w wider, 0.025r above each top) over a
+-- tilted base rock.
+local function peaks(m: Model, pos: Vector3, r: number, rng: Random, zone: any, count: number)
+	for i = 1, count do
+		local h = r * rng:NextNumber(0.9, 1.6) * (1 - 0.12 * (i - 1))
+		local w = r * rng:NextNumber(0.28, 0.4)
+		local a = i * 2.4
+		local off = if i == 1 then Vector3.zero else Vector3.new(math.cos(a), 0, math.sin(a)) * (0.32 * r)
+		local cf = CFrame.new(pos + off + Vector3.new(0, h * 0.1 - 0.15 * r * (i - 1), 0)) * CFrame.Angles(rng:NextNumber(-0.12, 0.12), rng:NextNumber(0, math.pi), rng:NextNumber(-0.12, 0.12))
+		dp(m, "Peak", Vector3.new(w, h, w), cf, if i % 2 == 0 then C.Slate2 else C.Slate)
+		dp(m, "Moss", Vector3.new(w * 1.12, 0.09 * r, w * 1.12), cf * CFrame.new(0, h / 2 - 0.02 * r, 0), zone.Colors.Accent, NEON)
 	end
+	dp(m, "BaseRock", Vector3.new(0.5 * r, 0.6 * r, 0.5 * r), CFrame.new(pos - Vector3.new(0, 0.55 * r, 0)) * CFrame.Angles(0.3, rng:NextNumber(0, math.pi), 0.25), C.Slate)
 end
 
 local function spire(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
-	local cf = yaw(pos, rng)
-	dp(m, "Rock", Vector3.new(0.35 * r, 0.9 * r, 0.9 * r), cf * CFrame.new(0, -0.85 * r, 0) * UPRIGHT, C.RockBlue, nil, CYL)
-	dp(m, "Spire", Vector3.new(0.8 * r, 0.6 * r, 0.6 * r), cf * CFrame.new(0, -0.3 * r, 0) * UPRIGHT, C.BlueDeep, nil, CYL)
-	dp(m, "Spire", Vector3.new(0.7 * r, 0.42 * r, 0.42 * r), cf * CFrame.new(0, 0.35 * r, 0) * UPRIGHT, C.Blue, nil, CYL)
-	dp(m, "Spire", Vector3.new(0.55 * r, 0.25 * r, 0.25 * r), cf * CFrame.new(0, 0.9 * r, 0) * UPRIGHT, RGB(110, 150, 240), nil, CYL)
-	dp(m, "Moss", Vector3.new(0.12 * r, 0.7 * r, 0.7 * r), cf * CFrame.new(0, -0.66 * r, 0) * UPRIGHT, zone.Colors.Accent, NEON, CYL)
-	dp(m, "Tip", Vector3.one * (0.22 * r), cf * CFrame.new(0, 1.2 * r, 0), zone.Colors.Accent, NEON, BALL)
+	peaks(m, pos, r, rng, zone, 3)
+end
+
+local function stormPeak(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
+	peaks(m, pos, r, rng, zone, 5)
+	puff(m, yaw(pos + Vector3.new(0.6 * r, 0.5 * r, 0), rng), 0.3 * r, RGB(140, 150, 190), RGB(115, 125, 170))
+	puff(m, yaw(pos + Vector3.new(-0.55 * r, 0.3 * r, 0.3 * r), rng), 0.25 * r, RGB(140, 150, 190), RGB(115, 125, 170))
 end
 
 local function lightningRod(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
@@ -279,17 +403,32 @@ local function lightningRod(m: Model, pos: Vector3, r: number, rng: Random, zone
 	dp(m, "Rod", Vector3.new(1.5 * r, 0.1 * r, 0.1 * r), cf * UPRIGHT, C.Silver, nil, CYL)
 	dp(m, "Orb", Vector3.one * (0.3 * r), cf * CFrame.new(0, 0.8 * r, 0), zone.Colors.Accent, NEON, BALL)
 	local pts = { Vector2.new(0.15 * r, 0.75 * r), Vector2.new(0.45 * r, 0.45 * r), Vector2.new(0.3 * r, 0.25 * r), Vector2.new(0.6 * r, -0.05 * r) }
-	zigzag(m, CFrame.new(pos) * rot, pts, 0.07 * r, C.Bolt, NEON)
+	zigzag(m, CFrame.new(pos) * rot, pts, 0.07 * r, zone.Colors.Accent, NEON)
 end
 
 local function stormPuff(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
 	puff(m, yaw(pos, rng), r, RGB(140, 150, 190), RGB(115, 125, 170))
 end
 
+-- REF-074 crackling thunder rock: slate boulder inside a tilted cyan neon ring.
+local function thunderRock(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
+	dp(m, "Boulder", Vector3.one * (1.1 * r), CFrame.new(pos), C.Slate2, nil, BALL)
+	arc(m, CFrame.new(pos) * CFrame.Angles(rng:NextNumber(0.3, 0.7), rng:NextNumber(0, math.pi), 0), 0.85 * r, 0.85 * r, 0, 2 * math.pi, 8, 0.08 * r, 0.06 * r, zone.Colors.Accent, NEON)
+end
+
 local function planet(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
 	local cols = { RGB(255, 160, 80), RGB(170, 120, 255), RGB(80, 220, 200), RGB(255, 120, 160) }
 	dp(m, "Planet", Vector3.one * (1.2 * r), CFrame.new(pos), cols[rng:NextInteger(1, #cols)], nil, BALL)
 	dp(m, "Ring", Vector3.new(0.05 * r, 2 * r, 2 * r), CFrame.new(pos) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, math.pi), 0) * UPRIGHT, RGB(255, 235, 180), nil, CYL)
+end
+
+-- Landmark: big ringed planet with a two-tone ring (thicknesses 0.03r / 0.04r) and a small moon.
+local function ringedPlanet(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	local tilt = CFrame.new(pos) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, math.pi), rng:NextNumber(0.2, 0.4))
+	dp(m, "Planet", Vector3.one * (1.1 * r), CFrame.new(pos), RGB(255, 170, 90), nil, BALL)
+	dp(m, "Ring", Vector3.new(0.03 * r, 2 * r, 2 * r), tilt * UPRIGHT, RGB(255, 225, 160), nil, CYL)
+	dp(m, "RingInner", Vector3.new(0.04 * r, 1.55 * r, 1.55 * r), tilt * UPRIGHT, RGB(255, 195, 120), nil, CYL)
+	dp(m, "Moon", Vector3.one * (0.22 * r), CFrame.new(pos + Vector3.new(0.85 * r, 0.5 * r, 0.2 * r)), C.White, nil, BALL)
 end
 
 local function satellite(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
@@ -308,6 +447,11 @@ local function beacon(m: Model, pos: Vector3, r: number, _rng: Random, zone: any
 	dp(m, "Light", Vector3.one * (0.32 * r), CFrame.new(pos + Vector3.new(0, 0.75 * r, 0)), zone.Colors.Accent, NEON, BALL)
 end
 
+-- REF-082 orbital holo-ring: thin cyan neon ring roughly facing the corridor.
+local function holoRing(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	arc(m, CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0), r, r, 0, 2 * math.pi, 10, 0.06 * r, 0.05 * r, zone.Colors.Accent, NEON)
+end
+
 local function earth(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any, _rot: CFrame)
 	dp(m, "Ocean", Vector3.one * (2 * r), CFrame.new(pos), RGB(70, 150, 255), nil, BALL)
 	for _, d in { Vector3.new(0.6, 0.3, 0.74), Vector3.new(-0.7, -0.1, 0.7), Vector3.new(0.1, -0.5, -0.86) } do
@@ -316,22 +460,39 @@ local function earth(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any
 	dp(m, "Ice", Vector3.one * (0.6 * r), CFrame.new(pos + Vector3.new(0, 0.78 * r, 0)), C.White, nil, BALL)
 end
 
-local function moonRock(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	dp(m, "Rock", Vector3.one * (1.6 * r), CFrame.new(pos), RGB(195, 198, 212), nil, BALL)
-	for _ = 1, 3 do
+-- REF-088 cratered moon rock: pale sphere (diameter 1.6r) with `craters` darker crater balls on its surface.
+local function crateredRock(m: Model, pos: Vector3, r: number, rng: Random, craters: number)
+	dp(m, "Rock", Vector3.one * (1.6 * r), CFrame.new(pos), RGB(205, 208, 222), nil, BALL)
+	for _ = 1, craters do
 		local d = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1))
 		if d.Magnitude < 0.2 then
 			d = Vector3.new(1, 0.3, 0)
 		end
-		dp(m, "Crater", Vector3.one * (0.45 * r), CFrame.new(pos + d.Unit * 0.68 * r), RGB(160, 163, 180), nil, BALL)
+		dp(m, "Crater", Vector3.one * (rng:NextNumber(0.3, 0.45) * r), CFrame.new(pos + d.Unit * 0.68 * r), RGB(165, 168, 186), nil, BALL)
 	end
+end
+
+local function moonRock(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	crateredRock(m, pos, r, rng, 3)
+end
+
+local function bigMoon(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	crateredRock(m, pos, r, rng, 6)
 end
 
 local function iceCrystal(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
 	for k = 1, 3 do
 		local off = Vector3.new(rng:NextNumber(-0.3, 0.3) * r, -0.1 * r * k, rng:NextNumber(-0.3, 0.3) * r)
-		dp(m, "Ice", Vector3.new(0.3 * r, r * (1.4 - 0.3 * k), 0.3 * r), CFrame.new(pos + off) * randomTilt(rng, 0.5), RGB(190, 232, 255), nil, nil, 0.15)
+		dp(m, "Ice", Vector3.new(0.3 * r, r * (1.4 - 0.3 * k), 0.3 * r), CFrame.new(pos + off) * randomTilt(rng, 0.5), RGB(190, 232, 255), if k == 1 then NEON else nil, nil, if k == 1 then 0 else 0.15)
 	end
+end
+
+-- Landmark: flat crater isle (rock disc top 0.15r, darker pit disc top 0.18r) with an ice crystal cluster.
+local function craterIsle(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	dp(m, "Rock", Vector3.new(0.3 * r, 1.6 * r, 1.6 * r), CFrame.new(pos) * UPRIGHT, RGB(200, 203, 216), nil, CYL)
+	dp(m, "Under", Vector3.new(0.5 * r, 1.0 * r, 1.0 * r), CFrame.new(pos - Vector3.new(0, 0.3 * r, 0)) * UPRIGHT, RGB(160, 163, 180), nil, CYL)
+	dp(m, "Pit", Vector3.new(0.32 * r, 0.6 * r, 0.6 * r), CFrame.new(pos + Vector3.new(0.3 * r, 0.02 * r, 0.1 * r)) * UPRIGHT, RGB(150, 152, 170), nil, CYL)
+	iceCrystal(m, pos + Vector3.new(-0.35 * r, 0.45 * r, -0.1 * r), 0.55 * r, rng, zone, rot)
 end
 
 local function miniMoon(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, rot: CFrame)
@@ -350,6 +511,19 @@ local function starCluster(m: Model, pos: Vector3, r: number, rng: Random, _zone
 	zigzag(m, frame, { pts[1], pts[2], pts[3], pts[4] }, 0.04 * r, C.White, NEON) -- constellation lines
 end
 
+-- Landmark (REF-098): seven big star nodes linked by gold neon lines in the corridor's cross plane.
+local function constellation(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, rot: CFrame)
+	local frame = CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0)
+	local pts: { Vector2 } = {}
+	for k = 1, 7 do
+		local a = (k - 1) / 7 * 2 * math.pi + rng:NextNumber(-0.3, 0.3)
+		local d = rng:NextNumber(0.35, 0.95) * r
+		pts[k] = Vector2.new(math.cos(a) * d, math.sin(a) * d * 0.7)
+		dp(m, "Star", Vector3.one * (rng:NextNumber(0.07, 0.12) * r), frame * CFrame.new(pts[k].X, pts[k].Y, 0), STARS[rng:NextInteger(1, #STARS)], NEON, BALL)
+	end
+	zigzag(m, frame, pts, 0.025 * r, RGB(255, 225, 120), NEON)
+end
+
 local function cosmicCrystal(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
 	local cols = { zone.Colors.Accent, RGB(180, 110, 255), RGB(255, 200, 90) }
 	for k = 1, 3 do
@@ -358,77 +532,138 @@ local function cosmicCrystal(m: Model, pos: Vector3, r: number, rng: Random, zon
 	end
 end
 
+-- REF-096 cosmic crystal asteroid: purple rock with gold and magenta neon crystals pointing out of it.
+local function asteroid(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
+	dp(m, "Rock", Vector3.one * (1.2 * r), CFrame.new(pos), RGB(95, 60, 150), nil, BALL)
+	local cols = { RGB(255, 200, 90), zone.Colors.Accent }
+	for i = 1, 4 do
+		local dir = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.6, 1), rng:NextNumber(-1, 1))
+		if dir.Magnitude < 0.2 then
+			dir = Vector3.new(0.3, 1, 0) -- never straight up (CFrame.lookAt needs a non-vertical look)
+		end
+		dir = dir.Unit
+		dp(m, "Crystal", Vector3.new(0.16 * r, 0.5 * r, 0.16 * r), CFrame.lookAt(pos + dir * 0.6 * r, pos + dir * 2 * r) * CFrame.Angles(-math.pi / 2, 0, 0), cols[i % 2 + 1], NEON)
+	end
+end
+
 local function nebula(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
 	puff(m, yaw(pos, rng), r, RGB(200, 120, 255), RGB(255, 130, 220), 0.35)
 end
 
+-- Landmark (REF-097): neon star core inside three gold / neon rings of different radii (never coplanar).
+local function astrolabe(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
+	dp(m, "Core", Vector3.one * (0.35 * r), CFrame.new(pos), RGB(255, 240, 140), NEON, BALL)
+	arc(m, CFrame.new(pos) * CFrame.Angles(rng:NextNumber(0, 0.5), rng:NextNumber(0, math.pi), 0), r, r, 0, 2 * math.pi, 8, 0.08 * r, 0.07 * r, C.Gold)
+	arc(m, CFrame.new(pos) * CFrame.Angles(math.pi / 2 + rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), 0), 0.78 * r, 0.78 * r, 0, 2 * math.pi, 8, 0.07 * r, 0.06 * r, zone.Colors.Accent, NEON)
+	arc(m, CFrame.new(pos) * CFrame.Angles(rng:NextNumber(0, 0.4), rng:NextNumber(0, math.pi), math.pi / 2), 0.58 * r, 0.58 * r, 0, 2 * math.pi, 8, 0.06 * r, 0.05 * r, C.Gold)
+end
+
 local K: { [string]: Kind } = {
-	GrassIsland = { Name = "GrassIsland", R = 14, Build = grassIsland },
-	Cloud = { Name = "Cloud", R = 10, Build = cloud },
-	Balloon = { Name = "Balloon", R = 7, Build = balloon },
-	CandyCloud = { Name = "CandyCloud", R = 11, Build = candyCloud },
-	RainbowArc = { Name = "RainbowArc", R = 22, Build = rainbowArc },
-	Prism = { Name = "Prism", R = 9, Build = prism },
-	Spire = { Name = "Spire", R = 14, Build = spire },
-	LightningRod = { Name = "LightningRod", R = 10, Build = lightningRod },
-	StormPuff = { Name = "StormPuff", R = 10, Build = stormPuff },
-	Planet = { Name = "Planet", R = 14, Build = planet },
-	Satellite = { Name = "Satellite", R = 8, Build = satellite },
-	Beacon = { Name = "Beacon", R = 8, Build = beacon },
-	Earth = { Name = "Earth", R = 50, Build = earth },
-	MoonRock = { Name = "MoonRock", R = 12, Build = moonRock },
-	IceCrystal = { Name = "IceCrystal", R = 9, Build = iceCrystal },
-	MiniMoon = { Name = "MiniMoon", R = 10, Build = miniMoon },
-	StarCluster = { Name = "StarCluster", R = 14, Build = starCluster },
-	CosmicCrystal = { Name = "CosmicCrystal", R = 10, Build = cosmicCrystal },
-	Nebula = { Name = "Nebula", R = 14, Build = nebula },
+	GrassIsland = { Name = "GrassIsland", R = 22, Build = grassIsland },
+	WindmillIsle = { Name = "WindmillIsle", R = 26, Build = windmillIsle },
+	BigIsland = { Name = "BigIsland", R = 40, Build = bigIsland },
+	Cloud = { Name = "Cloud", R = 15, Build = cloud },
+	CloudBank = { Name = "CloudBank", R = 32, Build = cloudBank },
+	Balloon = { Name = "Balloon", R = 11, Build = balloon },
+	CandyCloud = { Name = "CandyCloud", R = 16, Build = candyCloud },
+	CandyIsle = { Name = "CandyIsle", R = 20, Build = candyIsle },
+	RainbowArc = { Name = "RainbowArc", R = 32, Build = rainbowArc },
+	GiantRainbow = { Name = "GiantRainbow", R = 55, Build = giantRainbow },
+	Prism = { Name = "Prism", R = 13, Build = prism },
+	Spire = { Name = "Spire", R = 22, Build = spire },
+	StormPeak = { Name = "StormPeak", R = 40, Build = stormPeak },
+	LightningRod = { Name = "LightningRod", R = 15, Build = lightningRod },
+	StormPuff = { Name = "StormPuff", R = 15, Build = stormPuff },
+	ThunderRock = { Name = "ThunderRock", R = 16, Build = thunderRock },
+	Planet = { Name = "Planet", R = 20, Build = planet },
+	RingedPlanet = { Name = "RingedPlanet", R = 45, Build = ringedPlanet },
+	Satellite = { Name = "Satellite", R = 12, Build = satellite },
+	Beacon = { Name = "Beacon", R = 12, Build = beacon },
+	HoloRing = { Name = "HoloRing", R = 22, Build = holoRing },
+	Earth = { Name = "Earth", R = 60, Build = earth },
+	MoonRock = { Name = "MoonRock", R = 18, Build = moonRock },
+	BigMoon = { Name = "BigMoon", R = 55, Build = bigMoon },
+	CraterIsle = { Name = "CraterIsle", R = 30, Build = craterIsle },
+	IceCrystal = { Name = "IceCrystal", R = 13, Build = iceCrystal },
+	MiniMoon = { Name = "MiniMoon", R = 15, Build = miniMoon },
+	StarCluster = { Name = "StarCluster", R = 22, Build = starCluster },
+	Constellation = { Name = "Constellation", R = 60, Build = constellation },
+	CosmicCrystal = { Name = "CosmicCrystal", R = 15, Build = cosmicCrystal },
+	Asteroid = { Name = "Asteroid", R = 16, Build = asteroid },
+	Nebula = { Name = "Nebula", R = 22, Build = nebula },
+	Astrolabe = { Name = "Astrolabe", R = 30, Build = astrolabe },
 }
 
 -- Per-zone cluster sequence (C_Sections refs) and the side each slot sits on (Left, Right, Down, Up).
 local THEMES: { { Kind } } = {
-	{ K.GrassIsland, K.Cloud, K.GrassIsland, K.Balloon, K.Cloud, K.GrassIsland, K.Cloud, K.GrassIsland },
-	{ K.CandyCloud, K.RainbowArc, K.CandyCloud, K.Prism, K.CandyCloud, K.Prism, K.CandyCloud, K.CandyCloud },
-	{ K.Spire, K.LightningRod, K.StormPuff, K.Spire, K.LightningRod, K.Spire, K.StormPuff, K.LightningRod },
-	{ K.Planet, K.Satellite, K.Beacon, K.Planet, K.Satellite, K.Planet, K.Beacon, K.Earth },
-	{ K.MoonRock, K.IceCrystal, K.MoonRock, K.MiniMoon, K.MoonRock, K.IceCrystal, K.MoonRock, K.IceCrystal },
-	{ K.StarCluster, K.CosmicCrystal, K.Nebula, K.StarCluster, K.CosmicCrystal, K.StarCluster, K.Nebula, K.StarCluster },
+	{ K.GrassIsland, K.Cloud, K.WindmillIsle, K.Balloon, K.Cloud, K.GrassIsland, K.Cloud, K.WindmillIsle, K.Balloon, K.Cloud, K.GrassIsland, K.Cloud },
+	{ K.CandyCloud, K.RainbowArc, K.Prism, K.CandyIsle, K.CandyCloud, K.Prism, K.CandyCloud, K.CandyIsle, K.Prism, K.RainbowArc, K.CandyCloud, K.Prism },
+	{ K.Spire, K.LightningRod, K.StormPuff, K.ThunderRock, K.Spire, K.StormPuff, K.LightningRod, K.Spire, K.ThunderRock, K.StormPuff, K.Spire, K.LightningRod },
+	{ K.Planet, K.Satellite, K.Beacon, K.HoloRing, K.Planet, K.Satellite, K.Beacon, K.Planet, K.HoloRing, K.Satellite, K.Beacon, K.Planet },
+	{ K.MoonRock, K.IceCrystal, K.MoonRock, K.MiniMoon, K.IceCrystal, K.MoonRock, K.IceCrystal, K.MoonRock, K.MiniMoon, K.IceCrystal, K.MoonRock, K.IceCrystal },
+	{ K.StarCluster, K.CosmicCrystal, K.Nebula, K.Asteroid, K.StarCluster, K.CosmicCrystal, K.StarCluster, K.Nebula, K.Asteroid, K.StarCluster, K.CosmicCrystal, K.Nebula },
 }
-local SLOTS = { "L", "R", "D", "R", "L", "U", "R", "L" }
+local SLOTS = { "L", "R", "D", "R", "L", "U", "R", "L", "D", "L", "R", "U" }
+-- Two landmarks per zone: { kind, slot } at 35 % and 75 % of the zone.
+local LANDMARKS: { { { any } } } = {
+	{ { K.BigIsland, "L" }, { K.CloudBank, "R" } },
+	{ { K.GiantRainbow, "L" }, { K.CandyIsle, "R" } },
+	{ { K.StormPeak, "L" }, { K.StormPeak, "R" } },
+	{ { K.RingedPlanet, "L" }, { K.Earth, "D" } },
+	{ { K.BigMoon, "R" }, { K.CraterIsle, "L" } },
+	{ { K.Constellation, "U" }, { K.Astrolabe, "R" } },
+}
+
+-- World position of a cluster of radius r at corridor (s, ox, oy): lifted clear of the ground biomes, then pushed
+-- sideways if the lift (or a big radius) brought it into the flight window.
+local function placeDecor(ctx: Ctx, s: number, ox: number, oy: number, r: number): Vector3
+	local CM = ctx.CorridorMath
+	local groundTop: number = ctx.ZonesConfig.GROUND_Y + 1
+	local pos: Vector3 = CM.worldPos(s, ox, oy)
+	if pos.Y - r < groundTop + 16 then -- clear of the ground slabs and their banks (bank tops ~13.4 above)
+		pos = Vector3.new(pos.X, groundTop + 16 + r, pos.Z)
+	end
+	local s2, ox2, oy2 = CM.toCorridor(pos)
+	if math.abs(ox2) < CM.HALF_WIDTH + r + 6 and math.abs(oy2) < CM.HALF_HEIGHT + r + 6 then
+		pos = CM.worldPos(s2, (if ox2 < 0 then -1 else 1) * (CM.HALF_WIDTH + r + 20), oy2)
+	end
+	return pos
+end
+
+local function slotOffsets(ctx: Ctx, slot: string, r: number, rng: Random, gap: number, spread: number): (number, number)
+	local hw, hh = ctx.CorridorMath.HALF_WIDTH, ctx.CorridorMath.HALF_HEIGHT
+	if slot == "L" or slot == "R" then
+		return (if slot == "L" then -1 else 1) * (hw + gap + r + rng:NextNumber(0, spread)), rng:NextNumber(-hh, hh + 15)
+	elseif slot == "D" then
+		return rng:NextNumber(-hw - 25, hw + 25), -(hh + gap + r + rng:NextNumber(0, spread * 0.8))
+	end
+	return rng:NextNumber(-hw, hw), hh + gap + r + rng:NextNumber(0, spread * 0.6)
+end
 
 local function buildDecor(ctx: Ctx, zone: any): Folder
 	local CM = ctx.CorridorMath
-	local hw, hh = CM.HALF_WIDTH, CM.HALF_HEIGHT
-	local groundTop: number = ctx.ZonesConfig.GROUND_Y + 1
 	local folder = Util.Folder("Zone_" .. zone.Id)
 	local rng = Random.new(7000 + zone.Id) -- fixed seed: every rebuild places the same decor
 	local theme = THEMES[(zone.Id - 1) % #THEMES + 1]
 	local s0 = math.max(zone.StartS, HUB_CLEAR_S)
 	local span = zone.EndS - s0
-	for j, kind in theme do
+	local rot = CM.frameAt(s0).Rotation -- the corridor is straight: one cross-plane orientation
+	local function put(kind: Kind, s: number, slot: string, gap: number, spread: number)
 		local r = kind.R * rng:NextNumber(0.85, 1.2)
-		local s = s0 + span * (j - 0.5) / #theme + rng:NextNumber(-0.2, 0.2) * span / #theme
 		-- keep clear of this zone's gate and the next one
 		local lo, hi = math.max(s0, zone.StartS + r + 10), zone.EndS - r - 10
 		s = if lo < hi then math.clamp(s, lo, hi) else (lo + hi) / 2
-		local slot = SLOTS[(j - 1) % #SLOTS + 1]
-		local ox: number, oy: number = 0, 0
-		if slot == "L" or slot == "R" then
-			ox = (if slot == "L" then -1 else 1) * (hw + 18 + r + rng:NextNumber(0, 45))
-			oy = rng:NextNumber(-hh, hh + 15)
-		elseif slot == "D" then
-			ox = rng:NextNumber(-hw - 25, hw + 25)
-			oy = -(hh + 18 + r + rng:NextNumber(0, 35))
-		else
-			ox = rng:NextNumber(-hw, hw)
-			oy = hh + 18 + r + rng:NextNumber(0, 25)
-		end
-		local pos: Vector3 = CM.worldPos(s, ox, oy)
-		if pos.Y - r < groundTop + 8 then
-			pos = Vector3.new(pos.X, groundTop + 8 + r, pos.Z) -- never sink into the ground biomes
-		end
+		local ox, oy = slotOffsets(ctx, slot, r, rng, gap, spread)
 		local m = Util.Model(kind.Name, folder)
 		Util.Stream(m, Enum.ModelStreamingMode.Atomic)
-		kind.Build(m, pos, r, rng, zone, CM.frameAt(s).Rotation)
+		kind.Build(m, placeDecor(ctx, s, ox, oy, r), r, rng, zone, rot)
+	end
+	for j, kind in theme do
+		local s = s0 + span * (j - 0.5) / #theme + rng:NextNumber(-0.2, 0.2) * span / #theme
+		put(kind, s, SLOTS[(j - 1) % #SLOTS + 1], 18, 45)
+	end
+	for j, lm in LANDMARKS[(zone.Id - 1) % #LANDMARKS + 1] do
+		put(lm[1] :: Kind, s0 + span * (if j == 1 then 0.35 else 0.75), lm[2] :: string, 30, 20)
 	end
 	return folder
 end
@@ -496,7 +731,7 @@ function Corridor.Build(ctx: Ctx): (number, number, string)
 		Util.Warn(ctx, string.format("placed %d of %d planned storm clouds (ZoneId outside ZonesConfig.List)", placed, #plan))
 	end
 	local parts, meshes = Util.Count(root)
-	return parts, meshes, string.format("%d gates, %d storm clouds", #ctx.ZonesConfig.List, placed)
+	return parts, meshes, string.format("%d gates (Gate_1 = hub launch torii), 12 clusters + 2 landmarks per zone, %d storm clouds", #ctx.ZonesConfig.List, placed)
 end
 
 return Corridor

@@ -6,8 +6,11 @@
 --   (UI/Sidebar), top-right column: Luck pill "x1.25 LUCK" + VIEW ODDS, Overdrive button (fills with OverdriveCharge,
 --   gentle glow pulse at 100, sends HubAction "ActivateOverdrive"), Rested Bonus card (CLAIM -> "ClaimRestedBonus");
 --   event countdown chips (bottom-right on desktop, top centre on touch) from Signals.WorldEvent.
---   Toasts for Signals.Toast and HubActionResult failures; screens via UI/ScreenManager (Wave 1 placeholders).
--- Touch layout keeps every interactive element out of the bottom-left thumbstick and bottom-right jump zones.
+--   Toasts for Signals.Toast and HubActionResult failures (and Wave 2 successes); a ClosestUpgrade toast opens the
+--   Wing Shop on tap. Wave 2 screens (UI/*Screen, shared helpers in UI/ScreenKit) register with UI/ScreenManager:
+--   Wings, Index, Pets, AutoDelete, Odds, Daily, Egg, Shop, Settings. BuyEgg successes play EggScreen.OnHatch.
+-- Touch layout keeps every interactive element out of the bottom-left thumbstick and bottom-right jump zones: the
+-- sidebar + currency block is centred in the band TOUCH_BAND of the safe-area height on the left edge.
 -- DynamicHUDController fades the chrome groups (HUDController.GetChrome) during flight.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +27,17 @@ local HUDController = {}
 
 local C = UITheme.Colors
 local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true }
+local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
+local SCREENS = { -- ScreenManager name -> { module, title, header gradient }
+	{ "Wings", "WingShopScreen", "WINGS", "HeaderMagenta" },
+	{ "Index", "IndexScreen", "PET INDEX", "HeaderCyan" },
+	{ "Pets", "PetsScreen", "PETS", "HeaderCyan" },
+	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderMagenta" },
+	{ "Odds", "OddsScreen", "DROP ODDS", "HeaderBlue" },
+	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderBlue" },
+	{ "Egg", "EggScreen", "STARDUST EGG", "HeaderMagenta" },
+	{ "Shop", "ShopScreen", "SHOP", "HeaderMagenta" },
+}
 
 local ctxRef = nil
 local M = {} -- loaded UI modules by name
@@ -87,6 +101,8 @@ local function getToggle(key)
 	local s = settings()
 	if key == "HudMode" then
 		return s.HudMode == "Dynamic"
+	elseif key == "MusicOn" then
+		return s.MusicOn ~= false -- default on
 	end
 	return s[key] == true
 end
@@ -118,7 +134,7 @@ local function layoutRight(mt)
 	local k = if t then mt.M else 1
 	local pillW, pillH = 0.26 * k, (if t then 0.065 else 0.078) * k
 	local odS = (if t then 0.085 else 0.095) * k
-	local oddsW, oddsH = (if t then 0.17 else 0.15) * k, (if t then 0.07 else 0.05) * k
+	local oddsW, oddsH = (if t then 0.17 else 0.15) * k, (if t then 0.076 else 0.05) * k -- touch: >= 44 px on a 338-px-tall 20:9 phone
 	local restW, restH = 0.29 * k, (if t then 0.1 else 0.092) * k
 	local gap, edge, top = 0.014 * k, 0.01 * k, 0.045 * k
 	local rw = math.max(pillW, odS + gap + oddsW, restW) + 0.06 * k
@@ -389,14 +405,51 @@ local function updateBadges()
 	local lp = Players.LocalPlayer
 	local p = ctxRef.State.Profile
 	local loaded = lp:GetAttribute("DataLoaded") == true
+	local now = workspace:GetServerTimeNow()
 	local last = tonumber(p.LastDailyClaimUnix)
-	sb.SetBadge("Daily", loaded and last ~= nil and (last <= 0 or workspace:GetServerTimeNow() - last >= EventsConfig.Daily.CooldownHours * 3600))
+	local dailyReady = last ~= nil and (last <= 0 or now - last >= EventsConfig.Daily.CooldownHours * 3600)
+	local claims = if type(p.IslandChestClaims) == "table" then p.IslandChestClaims else nil
+	if claims and not dailyReady then
+		for key, def in EventsConfig.Chests do
+			if now - (tonumber(claims[key]) or 0) >= def.CooldownSeconds then
+				dailyReady = true
+				break
+			end
+		end
+	end
+	sb.SetBadge("Daily", loaded and dailyReady)
 	sb.SetBadge("Index", loaded and indexClaimable(p))
 	local nextWing = WingsConfig.List[(tonumber(lp:GetAttribute("WingTier")) or 1) + 1]
 	sb.SetBadge("Wings", loaded and nextWing ~= nil and (tonumber(lp:GetAttribute("Stardust")) or 0) >= nextWing.Cost)
+	local cap = tonumber(lp:GetAttribute("BagCapacity")) or 0
+	sb.SetBadge("Pets", loaded and cap > 0 and (tonumber(lp:GetAttribute("PetCount")) or 0) >= cap)
 end
 
 ---------------------------------------------------------------------------------------------------------- results
+-- Wave 2 success toasts (info shapes from HubServer; every field is optional)
+local function successText(action, i)
+	if action == "BuyWing" then
+		local def = WingsConfig.List[tonumber(i.Tier) or 0]
+		return tostring(i.Name or (def and def.Name) or "New wings") .. " unlocked!"
+	elseif action == "ClaimDaily" then
+		local luck = if tonumber(i.LuckAdd) then string.format(", +%d%% Luck", math.floor(i.LuckAdd * 100 + 0.5)) else ""
+		local pet = PetsConfig.Get(tostring(if type(i.Pet) == "table" then i.Pet.SpeciesId else i.Pet or "")) -- GrantPet result or id
+		return string.format("Day %s: +%s Stardust%s%s", tostring(i.Day or "?"), UITheme.fmtShort(tonumber(i.Stardust) or 0), luck, if pet then " + " .. pet.Name else "")
+	elseif action == "ClaimChest" then
+		return string.format("%s chest: +%s Stardust!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0))
+	elseif action == "ClaimIndexReward" then
+		return if i.Reward == "Pedestal" then "Index reward: +1 Pedestal!" else "Index reward: +10% Speed!"
+	elseif action == "MergePets" then
+		local pet = PetsConfig.Get(tostring(i.SpeciesId or ""))
+		return string.format("Merged into a %s %s!", string.upper(tostring(i.SizeTier or "bigger")), if pet then pet.Name else "pet")
+	elseif action == "DeletePet" and tonumber(i.Deleted) then
+		return string.format("Deleted %d pet%s", i.Deleted, if i.Deleted == 1 then "" else "s")
+	elseif action == "BuyUpgrade" then
+		return if i.Upgrade == "Pedestals" then "Extra Pedestal bought!" else "Bigger Bag bought!"
+	end
+	return nil
+end
+
 local function onHubResult(action, ok, info)
 	if ok then
 		if action == "ClaimRestedBonus" and type(info) == "table" and tonumber(info.Stardust) then
@@ -404,6 +457,15 @@ local function onHubResult(action, ok, info)
 		elseif action == "ActivateOverdrive" then
 			local od = EventsConfig.Overdrive
 			toast("Reward", { Text = string.format("OVERDRIVE! x%d Wing Power, +%d%% Luck", od.WingPowerMult, math.floor(od.LuckAdd * 100 + 0.5)) })
+		elseif action == "BuyEgg" then
+			if M.EggScreen then
+				M.EggScreen.OnHatch(info)
+			end
+		else
+			local okText, text = pcall(successText, action, if type(info) == "table" then info else {})
+			if okText and text then
+				toast("Reward", { Text = text })
+			end
 		end
 		return
 	end
@@ -422,10 +484,19 @@ local function layout(mt)
 	lastMt = mt
 	local ml = UITheme.ux(mt, 0.012)
 	if mt.Touch then
-		local sideH = if M.Sidebar then M.Sidebar.Layout(mt, ml, 0.025) else 0
+		-- sidebar tiles over the currency rows, the whole block centred in the free band; flight / reveal hide the
+		-- sidebar, so the numbers move up into the empty top-left corner
+		local sideH = if M.Sidebar then M.Sidebar.Layout(mt, ml, 0) else 0
+		local curH = if M.Currency then (M.Currency.Layout(mt, ml, 0, Vector2.new(0, 0)) or 0) else 0
+		local gap = 0.02
+		local total = sideH + gap + curH
+		local top = math.max(TOUCH_BAND[1], (TOUCH_BAND[1] + TOUCH_BAND[2]) / 2 - total / 2)
+		local sg = M.Sidebar and M.Sidebar.Group()
+		if sg then
+			sg.Position = UDim2.fromScale(ml, top)
+		end
 		if M.Currency then
-			-- flight / reveal hide the sidebar, so the numbers move up into the empty top-left corner
-			M.Currency.Layout(mt, ml, if hudMode == "Flight" then 0.025 else 0.025 + sideH + 0.025, Vector2.new(0, 0))
+			M.Currency.Layout(mt, ml, if hudMode == "Flight" then 0.025 else top + sideH + gap, Vector2.new(0, 0))
 		end
 	else
 		if M.Sidebar then
@@ -443,7 +514,13 @@ local function layout(mt)
 	layoutEvents(mt)
 	updateEvents()
 	if M.Toasts then
-		M.Toasts.SetFrame(if mt.Touch then 0.2 else 0.115, if mt.Touch then 0.62 else 0.92)
+		local maxW = 0.92
+		if mt.Touch then -- centred stack kept clear of the sidebar block on both sides
+			local sg = M.Sidebar and M.Sidebar.Group()
+			local sideEdge = if sg and hudMode ~= "Flight" then ml + sg.Size.X.Scale * mt.H / mt.W else 0.19
+			maxW = math.clamp(1 - 2 * (sideEdge + 0.01), 0.36, 0.62)
+		end
+		M.Toasts.SetFrame(if mt.Touch then 0.2 else 0.115, maxW)
 	end
 end
 
@@ -488,8 +565,14 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit" } do
 		M[name] = loadUI(name)
+	end
+	for _, s in SCREENS do
+		M[s[2]] = loadUI(s[2])
+	end
+	if M.ScreenKit then
+		M.ScreenKit.Setup(ctx, { HubAction = hubAction, Open = openScreen, Toast = toast })
 	end
 	if not UITheme.sfx then -- AudioController (S6) replaces this; until then route UI clicks through Signals.Sfx
 		UITheme.sfx = function(name)
@@ -499,12 +582,25 @@ function HUDController.Init(ctx)
 
 	if M.ScreenManager then
 		M.ScreenManager.Mount(playerGui, ctx)
-		M.ScreenManager.Register("Settings", { Title = "SETTINGS", Header = "HeaderBlue", Build = function(body)
-			return if M.Sidebar then M.Sidebar.BuildSettings(body) else nil
+		M.ScreenManager.Register("Settings", { Title = "SETTINGS", Header = "HeaderBlue", Build = function(body, args, api)
+			return if M.Sidebar then M.Sidebar.BuildSettings(body, args, api) else nil
 		end })
+		if M.ScreenKit then -- a screen whose module failed to load keeps its Wave 1 placeholder
+			for _, s in SCREENS do
+				local mod = M[s[2]]
+				if mod and type(mod.Build) == "function" then
+					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build })
+				end
+			end
+		end
 	end
 	if M.Toasts then
 		M.Toasts.Mount(playerGui)
+		M.Toasts.OnTap = function(kind)
+			if kind == "ClosestUpgrade" then
+				openScreen("Wings")
+			end
+		end
 	end
 	if M.LaunchUI then
 		M.LaunchUI.Mount(playerGui) -- idempotent: FlightClient mounts it too
@@ -543,7 +639,7 @@ function HUDController.Init(ctx)
 	lp:GetAttributeChangedSignal("OverdriveCharge"):Connect(updateOverdrive)
 	lp:GetAttributeChangedSignal("OverdriveRemaining"):Connect(updateOverdrive)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
-	for _, attr in { "Stardust", "WingTier", "DataLoaded" } do
+	for _, attr in { "Stardust", "WingTier", "DataLoaded", "PetCount", "BagCapacity" } do
 		lp:GetAttributeChangedSignal(attr):Connect(updateBadges)
 	end
 

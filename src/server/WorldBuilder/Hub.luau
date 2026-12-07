@@ -409,7 +409,8 @@ local function buildWingShop(ctx: Ctx): Model
 		Part({ Name = "Platform", Size = Vector3.new(26, 0.6, 13), CFrame = cf * CFrame.new(0, 0.18, 3), Color = C.White, Solid = true, Shadow = false, Parent = m })
 		for _, sx in { -1, 1 } do
 			Part({ Name = "PillarBase", Size = Vector3.new(3.8, 1.6, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 1.15, 0), Color = C.Gold, Solid = true, Parent = m })
-			Part({ Name = "Pillar", Size = Vector3.new(3, 14, 3), CFrame = cf * CFrame.new(sx * 9.5, 7.4, 0), Color = C.ArchBlue, Solid = true, Parent = m })
+			-- depth 3.2: front/back faces at +-1.6, never in the blue arc's +-1.5 / +-1.23 planes
+			Part({ Name = "Pillar", Size = Vector3.new(3, 14, 3.2), CFrame = cf * CFrame.new(sx * 9.5, 7.4, 0), Color = C.ArchBlue, Solid = true, Parent = m })
 			Part({ Name = "Capital", Size = Vector3.new(3.8, 1.2, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 14.2, 0), Color = C.Gold, Parent = m })
 		end
 		local archFrame = cf * CFrame.new(0, 14.6, 0)

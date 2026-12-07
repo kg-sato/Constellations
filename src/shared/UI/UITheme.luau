@@ -631,6 +631,13 @@ UITheme.IconFallback = {
 	icon_close = { Glyph = "X", Kind = "Red" },
 	icon_timer = { Glyph = "⏱", Kind = "Gold" },
 	icon_gift = { Glyph = "🎁", Kind = "Pink" },
+	-- Wave 2 glyph-only icons (no PNG yet)
+	glyph_gear = { Glyph = "⚙", Kind = "Slate" },
+	glyph_pedestal = { Glyph = "🏛", Kind = "Sky" },
+	glyph_chest = { Glyph = "🧰", Kind = "Gold" },
+	glyph_robux = { Glyph = "R$", Kind = "Lime" },
+	glyph_star = { Glyph = "★", Kind = "Purple" },
+	glyph_check = { Glyph = "✓", Kind = "Lime" },
 }
 
 -- Icon: uploaded image when UIAssetIds has it; a gradient disc + stroke + glyph underneath stays visible until the
