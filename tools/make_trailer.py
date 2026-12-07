@@ -1,0 +1,51 @@
+"""Cut a gameplay trailer from Studio video_capture clips with ffmpeg (tech spec M4 "trailer").
+    python tools/make_trailer.py <out.mp4> <clip.mp4>@<start>-<end>[@<caption>] <still.png>@0-<seconds>[@<caption>] ...
+Each segment is trimmed, scaled to 1920x1080 at 30 fps, captioned (optional, bottom centre) and joined with 0.4 s
+crossfades; a .png segment becomes a slow push-in (zoompan). Audio is dropped (Studio captures have none worth keeping)."""
+import pathlib, subprocess, sys
+
+FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
+FONT = "C\\:/Windows/Fonts/arialbd.ttf"
+FADE = 0.4
+
+
+def main():
+    out = sys.argv[1]
+    segs = []
+    for arg in sys.argv[2:]:
+        parts = arg.split("@")
+        a, b = (float(x) for x in parts[1].split("-"))
+        segs.append((parts[0], a, b, parts[2] if len(parts) > 2 else ""))
+    assert segs, "no segments"
+    cmd = [FFMPEG, "-y", "-loglevel", "error"]
+    for path, a, b, _ in segs:
+        if path.lower().endswith(".png"):
+            cmd += ["-loop", "1", "-framerate", "30", "-t", str(b - a), "-i", path]
+        else:
+            cmd += ["-ss", str(a), "-t", str(b - a), "-i", path]
+    chains, offset = [], 0.0
+    for i, (path, a, b, cap) in enumerate(segs):
+        f = f"[{i}:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1"
+        if path.lower().endswith(".png"):  # slow push-in, 8 % over the segment
+            frames = int((b - a) * 30)
+            f += f",zoompan=z='1+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30"
+        f += ",format=yuv420p"
+        if cap:
+            text = cap.replace("'", "").replace(":", "\\:")
+            f += (f",drawtext=fontfile='{FONT}':text='{text}':fontsize=64:fontcolor=white:borderw=6:bordercolor=black"
+                  f":x=(w-text_w)/2:y=h-150")
+        chains.append(f + f"[v{i}]")
+    last = "v0"
+    offset = segs[0][2] - segs[0][1]
+    for i in range(1, len(segs)):
+        offset -= FADE
+        chains.append(f"[{last}][v{i}]xfade=transition=fade:duration={FADE}:offset={offset:.3f}[x{i}]")
+        last = f"x{i}"
+        offset += segs[i][2] - segs[i][1]
+    cmd += ["-filter_complex", ";".join(chains), "-map", f"[{last}]", "-an", "-c:v", "libx264", "-crf", "20", "-preset", "medium", out]
+    subprocess.run(cmd, check=True)
+    print("TRAILER", out, f"{offset:.1f}s", pathlib.Path(out).stat().st_size // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()
