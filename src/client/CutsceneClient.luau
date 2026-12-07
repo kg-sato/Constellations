@@ -82,6 +82,32 @@ local function shot(focus: Vector3, distance: number, height: number, lookHeight
 	end
 end
 
+-- close-up on one revealed pet framed by its real size: the whole pet is always in frame, a little above centre and
+-- clear of the rarity card under it, and a Giant / Colossal roll fills more of the frame from a lower camera so it
+-- still reads big (fill 0.58 / 0.67 / 0.74 of the height). The model may still be popping, so its box is scaled up to
+-- the RevealScale it will end at. Orbiting shots keep the widest side in frame.
+local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, orbit: number, rate: number, orbiting: boolean)
+	local size = math.clamp(tonumber(pet.Scale) or 1, 1, 2.5)
+	local fill = 0.58 * size ^ 0.27
+	local center, ext = fallback + Vector3.new(0, 2.5 * size, 0), Vector3.new(5, 5, 5) * size
+	if model and model.Parent then
+		local cf, sz = model:GetBoundingBox()
+		local pivot = model:GetPivot().Position
+		local final, cur = tonumber(model:GetAttribute("RevealScale")), model:GetScale()
+		local k = if final and cur > 0 then final / cur else 1
+		center, ext = pivot + (cf.Position - pivot) * k, sz * k
+	end
+	local cam = workspace.CurrentCamera
+	local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
+	local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
+	local t = 2 * math.tan(math.rad(fov) / 2)
+	local side = if orbiting then math.max(ext.X, ext.Z) else ext.X
+	local depth = if orbiting then side else ext.Z
+	local dist = math.max(ext.Y / fill, side / (0.75 * aspect)) / t + depth * 0.3
+	local lift = 0.12 - 0.04 * (size - 1) -- 0.12 of the distance above the pet's centre, 0.06 for a Colossal
+	shot(center, dist, lift * dist, -0.08 * t * dist, fov, orbit, rate)
+end
+
 local function darkTarget(snap: any, d: number): { [string]: any }
 	local t: { [string]: any } = {
 		Brightness = (snap.Brightness or 2) * (1 - d * 0.9),
@@ -189,11 +215,17 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 	local n = #pets
 	local landing = landingCF.Position
 	local wideFocus = landing + Vector3.new(0, 0, 3)
+	-- wide shots pull back for a Giant / Colossal pet so it stays whole next to the player
+	local big = 1
+	for _, p in pets do
+		big = math.max(big, math.clamp(tonumber(p.Scale) or 1, 1, 2.5))
+	end
+	local wk = big ^ 0.9
 	local cam = camera()
 	if cam and type(cam.SetMode) == "function" then
 		cam.SetMode("Cutscene")
 	end
-	shot(wideFocus, 15 + n * 1.5, 6, 2.5, 60, 0.06, 4)
+	shot(wideFocus, (15 + n * 1.5) * wk, 6 * wk, 2.5 * wk, 60, 0.06, 4)
 
 	local snap = LightingFx.Capture()
 	local top = if n > 0 then rarityOf(pets[n]) else nil
@@ -204,7 +236,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 		anticipation = math.min(1.2, top.RevealSeconds * 0.3)
 		Signals.Duck:Fire(true)
 		LightingFx.TweenTo(darkTarget(snap, topDark), anticipation)
-		shot(wideFocus, 11 + n, 3, 3, 55, 0, 2)
+		shot(wideFocus, (11 + n) * wk, 3 * wk, 3 * wk, 55, 0, 2)
 		if not sleep(token, anticipation) then
 			return
 		end
@@ -265,14 +297,13 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 			Signals.Duck:Fire(true)
 			LightingFx.TweenTo(darkTarget(snap, dark), 0.4)
 			local orbit = if r.Reveal == "DarkOrbit" then 2 * math.pi / math.max(1, beat - anticipation) else 0.25
-			shot(pos, 10, 2.5, 3, 52, orbit, 3)
+			petShot(model, pet, pos, 52, orbit, 3, true)
 			if i == n then
 				beat = math.max(0.8, beat - anticipation)
 			end
 		else
 			-- REF-156 frames the popped pet large: closer than the wide shot, scaled with the Giant / Colossal size roll
-			local size = math.clamp(tonumber(pet.Scale) or 1, 1, 2.5)
-			shot(pos, 7 * size ^ 0.8, 2.5 * size ^ 0.8, 1.2 * size, 56, 0.08, 6)
+			petShot(model, pet, pos, 56, 0.08, 6, false)
 		end
 		if not sleep(token, if skipped then SKIPPED_BEAT else beat, function(): boolean
 			return skipped
@@ -293,7 +324,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 
 	-- summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	shot(wideFocus, 15 + n * 1.5, 6, 2.5, 60, 0.06, 2)
+	shot(wideFocus, (15 + n * 1.5) * wk, 6 * wk, 2.5 * wk, 60, 0.06, 2)
 	local continued = false
 	if revealUI and revealUI.ContinuePressed then
 		table.insert(conns, revealUI.ContinuePressed:Connect(function()

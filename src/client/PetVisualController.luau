@@ -369,15 +369,35 @@ function M.SpawnRevealPets(rolledPets: { any }, landingCFrame: CFrame): { Model 
 	end
 	toCam = toCam.Unit
 	local list = if type(rolledPets) == "table" then rolledPets else {}
-	local n = #list
-	local out: { Model } = {}
-	for i, rp in list do
+	-- built first so the row in front of the player is spaced by each pet's real size: a Colossal is ~20 studs wide
+	-- and on a fixed arc it swallowed its neighbours and blocked their close-ups
+	local built: { { rp: any, model: Model, w: number } } = {}
+	local row, deep = 0, 0
+	for _, rp in list do
 		if type(rp) == "table" and type(rp.SpeciesId) == "string" then
-			local spread = if n > 1 then (i - (n + 1) / 2) * math.rad(28) else 0
-			local pos = origin + CFrame.Angles(0, spread, 0):VectorToWorldSpace(toCam) * (4 + n)
-			local base = CFrame.lookAt(pos, pos + toCam)
 			local model = M.BuildPetModel(rp.SpeciesId, tonumber(rp.Scale) or 1, if type(rp.MutMod) == "string" then rp.MutMod else "None")
+			local _, ext = model:GetBoundingBox()
+			local w = math.max(ext.X, ext.Z)
+			table.insert(built, { rp = rp, model = model, w = w })
+			row += w
+			deep = math.max(deep, w)
+		end
+	end
+	local GAP = 1.5
+	local n = #built
+	row += GAP * math.max(0, n - 1)
+	local ahead = math.max(4 + n, 2 + deep / 2) -- the biggest pet's back stays clear of the player
+	local side = toCam:Cross(Vector3.yAxis)
+	local x = -row / 2
+	local out: { Model } = {}
+	for i, b in built do
+		local rp, model = b.rp, b.model
+		do
+			local pos = origin + toCam * ahead + side * (x + b.w / 2)
+			x += b.w + GAP
+			local base = CFrame.lookAt(pos, pos + toCam)
 			local final = model:GetScale()
+			model:SetAttribute("RevealScale", final) -- CutsceneClient frames the pet at this size while it still pops
 			scaleModel(model, final * 0.05) -- pop start (not 0.01: tiny parts would clamp at the 0.001 size floor)
 			local flying = model:GetAttribute("Flying") == true
 			if flying then
