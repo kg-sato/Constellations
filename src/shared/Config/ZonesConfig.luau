@@ -64,7 +64,7 @@ ZonesConfig.List = {
 		RefSpeed = 100, RefFlightTime = 6.5, StormClouds = 4, RingGapMult = 1.0, StardustPerStud = 1.5, WingPowerPerStud = 0.12,
 		Pickup = { Id = "PrismStar", Name = "Prism Star", Ref = "REF-068", Effect = "RunLuck", Amount = 0.10 },
 		GateRef = "REF-067", ShatterRef = "REF-071", GroundRef = "REF-069",
-		Colors = { Accent = c(255, 120, 210), GroundTop = c(215, 240, 255), GroundTrim = c(255, 170, 225), Sky = c(255, 200, 235), Fog = c(255, 225, 245) },
+		Colors = { Accent = c(255, 120, 210), GroundTop = c(242, 172, 220), GroundTrim = c(255, 170, 225), Sky = c(255, 200, 235), Fog = c(255, 225, 245) },
 		Lighting = { ClockTime = 14.5, Ambient = c(150, 130, 160), OutdoorAmbient = c(200, 180, 210), FogEnd = 1500, Brightness = 2.8, AtmosphereDensity = 0.26, AtmosphereColor = c(255, 215, 240), AtmosphereDecay = c(190, 160, 255) },
 		Breakthrough = { Pedestals = 1, OverdrivePct = 25 }, BadgeId = 0,
 	},

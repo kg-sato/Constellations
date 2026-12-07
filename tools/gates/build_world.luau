@@ -12,6 +12,17 @@ local src = SS:FindFirstChild("WorldBuilder")
 if not src then
 	return "FAIL no ServerStorage.WorldBuilder"
 end
+-- Edit-mode require also caches ReplicatedStorage.Config / Shared by instance (a synced ZonesConfig colour was ignored on
+-- 2026-12-07): swap in fresh clones so the build reads the synced sources. Same names and content; nothing runs in Edit.
+local RS = game:GetService("ReplicatedStorage")
+for _, name in { "Config", "Shared" } do
+	local f = RS:FindFirstChild(name)
+	if f then
+		local c = f:Clone()
+		f:Destroy()
+		c.Parent = RS
+	end
+end
 local old = SS:FindFirstChild("WorldBuilderRun")
 if old then
 	old:Destroy()

@@ -55,7 +55,9 @@ for _, sg in pg:GetChildren() do
 				-- AbsolutePosition excludes the top-bar inset when IgnoreGuiInset is false; compare in screen space
 				local top = p.Y + (sg.IgnoreGuiInset and 0 or inset.Y)
 				local slack = 2
-				if p.X < -slack or top < -slack or p.X + s.X > vp.X + slack or top + s.Y > vp.Y + slack then
+				-- content inside a ScrollingFrame may extend past the screen by design (the scroller itself is checked)
+				local scrolled = g:FindFirstAncestorWhichIsA("ScrollingFrame") ~= nil
+				if not scrolled and (p.X < -slack or top < -slack or p.X + s.X > vp.X + slack or top + s.Y > vp.Y + slack) then
 					if #res.offscreen < 30 then
 						table.insert(res.offscreen, string.format("%s pos=(%d,%d) size=(%d,%d)", g:GetFullName(), p.X, top, s.X, s.Y))
 					end

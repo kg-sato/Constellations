@@ -15,6 +15,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
+local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 
 local Kit = {}
 
@@ -355,24 +356,25 @@ function Kit.scroll(parent, o)
 	return s
 end
 
--- grid of square-ish cells: cols per row, cell aspect (w / h). Cells add their own inset for gaps.
-function Kit.grid(scroll, cols, aspect)
-	local g = Instance.new("UIGridLayout")
-	g.SortOrder = Enum.SortOrder.LayoutOrder
-	g.FillDirection = Enum.FillDirection.Horizontal
-	g.HorizontalAlignment = Enum.HorizontalAlignment.Left
-	g.CellPadding = UDim2.fromScale(0, 0)
-	g.CellSize = UDim2.fromScale(1 / cols, 1 / cols)
-	local a = Instance.new("UIAspectRatioConstraint")
-	a.AspectRatio = aspect or 1
-	a.DominantAxis = Enum.DominantAxis.Width
-	a.Parent = g
-	g.Parent = scroll
+-- fixed grid inside a vertical scroll, no layout objects: cells get Scale positions against an explicit CanvasSize,
+-- so their size never depends on the automatic canvas (a UIGridLayout with Scale cells in an auto-sized canvas
+-- shrinks them to fit). vw, vh = scroll size in px; aspect = cell w / h. Returns { Count(n), Place(gui, i) }:
+-- call Count with the number of shown cells first, then Place each (1-based order).
+function Kit.cellGrid(scroll, cols, aspect, vw, vh)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local cellH = math.max(1, vw - 6) / cols / aspect -- px (6 = scroll bar inset)
+	local g = { CanvasH = vh }
+	function g.Count(n)
+		g.CanvasH = math.max(vh, math.max(1, math.ceil(n / cols)) * cellH)
+		scroll.CanvasSize = UDim2.fromScale(1, g.CanvasH / math.max(vh, 1))
+	end
+	function g.Place(gui, i)
+		local c, r = (i - 1) % cols, (i - 1) // cols
+		gui.Position = UDim2.fromScale((c + 0.5) / cols, (r + 0.5) * cellH / g.CanvasH)
+		gui.Size = UDim2.fromScale(1 / cols, cellH / g.CanvasH)
+	end
+	g.Count(0)
 	return g
-end
-
-function Kit.setGridCols(g, cols)
-	g.CellSize = UDim2.fromScale(1 / cols, 1 / cols)
 end
 
 -- vertical or horizontal list (no padding: rows inset their own content)
@@ -519,6 +521,43 @@ function Kit.wingPreview(vf, tier)
 	return function()
 		l:Destroy()
 	end
+end
+
+-- box fit (not a bounding sphere) so wide, flat models such as wings fill the frame. aspect = viewport w / h in px.
+local function frameTight(vf, model, yaw, aspect)
+	model:PivotTo(CFrame.new())
+	local cf, size = model:GetBoundingBox()
+	model.Parent = vf
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	local t = math.tan(math.rad(15))
+	local w = math.abs(size.X * math.cos(yaw)) + math.abs(size.Z * math.sin(yaw))
+	local dist = math.max(size.Y / 2 / t, w / 2 / (t * math.max(aspect or 1, 0.2))) * 1.08 + size.Z / 2
+	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(PITCH * 0.5, 0, 0) * CFrame.new(0, 0, dist)
+end
+
+-- static wing picture from ReplicatedStorage.Assets.Wings.<WingsConfig Id> (Model or MeshPart), framed tight; falls
+-- back to the rotating PetVisualController preview. Returns a cleanup function.
+function Kit.wingPicture(vf, tier, aspect)
+	local def = WingsConfig.List[tier]
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild("Wings")
+	local src = def and folder and folder:FindFirstChild(def.Id)
+	if src and (src:IsA("Model") or src:IsA("BasePart")) then
+		local model = src:Clone()
+		if model:IsA("BasePart") then -- a bare mesh: wrap it so PivotTo / GetBoundingBox work
+			local wrap = Instance.new("Model")
+			model.Parent = wrap
+			model = wrap
+		end
+		if pcall(frameTight, vf, model, 0.3, aspect) then
+			return function() end
+		end
+		model:Destroy()
+	end
+	return Kit.wingPreview(vf, tier)
 end
 
 -- static model clone from ReplicatedStorage.Assets.<folder>.<name> (eggs); false when missing

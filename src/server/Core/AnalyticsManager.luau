@@ -36,6 +36,20 @@ local stats = { Economy = 0, Funnel = 0, Custom = 0, Failed = 0 }
 local windowStart = os.clock()
 local windowCalls = 0
 
+-- Studio-only test trace: the last 40 funnel / custom event names, readable as ServerStorage attribute AnalyticsTrace
+local IS_STUDIO = game:GetService("RunService"):IsStudio()
+local traceList: { string } = {}
+local function trace(entry: string)
+	if not IS_STUDIO then
+		return
+	end
+	table.insert(traceList, entry)
+	if #traceList > 40 then
+		table.remove(traceList, 1)
+	end
+	game:GetService("ServerStorage"):SetAttribute("AnalyticsTrace", table.concat(traceList, ","))
+end
+
 -- Call budget for the current minute (shared by every log type).
 local function spend(): boolean
 	local now = os.clock()
@@ -169,6 +183,7 @@ function AnalyticsManager.LogFunnel(player: Player, stepName: string)
 	if ok then
 		(done :: any)[key] = true
 		stats.Funnel += 1
+		trace("F" .. step .. ":" .. stepName)
 	else
 		stats.Failed += 1
 	end
@@ -192,6 +207,7 @@ function AnalyticsManager.LogCustom(player: Player, eventName: string, value: nu
 	end)
 	if ok then
 		stats.Custom += 1
+		trace("C:" .. eventName)
 	else
 		stats.Failed += 1
 	end

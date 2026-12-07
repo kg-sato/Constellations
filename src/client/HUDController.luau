@@ -593,6 +593,19 @@ function HUDController.Init(ctx)
 				end
 			end
 		end
+		-- Studio-only QA seam (tools/screens_sweep.py): set LocalPlayer attribute QAOpenScreen to a screen name to open
+		-- it, "" to close. Mouse clicks miss under device emulation, so phone layouts are opened this way.
+		if game:GetService("RunService"):IsStudio() then
+			local lp = game:GetService("Players").LocalPlayer
+			lp:GetAttributeChangedSignal("QAOpenScreen"):Connect(function()
+				local n = lp:GetAttribute("QAOpenScreen")
+				if type(n) == "string" and n ~= "" then
+					openScreen(n)
+				else
+					M.ScreenManager.Close(true)
+				end
+			end)
+		end
 	end
 	if M.Toasts then
 		M.Toasts.Mount(playerGui)
