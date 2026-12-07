@@ -647,5 +647,41 @@
   "type": "Image",
   "assetId": "84226271046098",
   "note": "event skybox face v2, replaces the first Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Bk.png (1024 px, v3 toon puff cloud banks)",
+  "type": "Image",
+  "assetId": "108504019457503",
+  "note": "event skybox face v3, replaces the v2 Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Dn.png (1024 px, v3 toon puff cloud banks)",
+  "type": "Image",
+  "assetId": "106810568576776",
+  "note": "event skybox face v3, replaces the v2 Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Ft.png (1024 px, v3 toon puff cloud banks)",
+  "type": "Image",
+  "assetId": "70636106294864",
+  "note": "event skybox face v3, replaces the v2 Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Lf.png (1024 px, v3 toon puff cloud banks)",
+  "type": "Image",
+  "assetId": "72583730545875",
+  "note": "event skybox face v3, replaces the v2 Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Rt.png (1024 px, v3 toon puff cloud banks)",
+  "type": "Image",
+  "assetId": "134591947438375",
+  "note": "event skybox face v3, replaces the v2 Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Up.png (1024 px, v3 toon puff cloud banks)",
+  "type": "Image",
+  "assetId": "136558372701847",
+  "note": "event skybox face v3, replaces the v2 Storm set, uploaded via Studio upload_image 2026-12-07"
  }
 ]

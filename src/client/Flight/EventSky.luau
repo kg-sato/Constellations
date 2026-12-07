@@ -2,11 +2,12 @@
 -- EventSky (client, started by CorridorVFXClient): the Major Sky Event look (REF-022 Solar, REF-023 Zeus Storm,
 -- REF-024 Eclipse). While WorldEventUpdate says an event is active, the client swaps the Sky to that event's skybox
 -- (painted by tools/event_sky.py: blazing sun with rays / violet storm clouds with cyan glows / black sun with a
--- magenta halo, the hero up the flight path), hides the engine sun and moon and holds an afternoon clock through
--- LightingFx (night zones would black the skybox out), behind a short exposure dip; a client-local
--- ColorCorrectionEffect "EventTint" grades the world to match. All of it goes back when the event ends. Zeus Storm
--- adds a sky flash with a cyan lightning bolt ahead every 3-8 s (both off with ReducedMotion). Apart from the clock
--- hold it never touches the Lighting / Atmosphere values LightingFx tweens per zone.
+-- magenta halo, the hero up the flight path), hides the engine sun and moon and holds an afternoon clock and the
+-- event's own haze colours through LightingFx (night zones would black the skybox out, and a zone's tinted haze
+-- washed it out near the horizon), behind a short exposure dip; a client-local ColorCorrectionEffect "EventTint"
+-- grades the world to match. All of it goes back when the event ends. Zeus Storm adds a sky flash with a cyan
+-- lightning bolt ahead every 3-8 s (both off with ReducedMotion). Apart from those two holds it never touches the
+-- Lighting / Atmosphere values LightingFx tweens per zone.
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
@@ -17,14 +18,20 @@ local EventSky = {}
 local NEUTRAL = { TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0, Saturation = 0 }
 local LOOKS: { [string]: { [string]: any } } = {
 	Solar = { TintColor = Color3.fromRGB(255, 232, 196), Brightness = 0.04, Contrast = 0.06, Saturation = 0.18 },
-	Storm = { TintColor = Color3.fromRGB(214, 172, 255), Brightness = -0.12, Contrast = 0.2, Saturation = 0 },
+	Storm = { TintColor = Color3.fromRGB(235, 222, 255), Brightness = -0.1, Contrast = 0.2, Saturation = 0.1 },
 	Eclipse = { TintColor = Color3.fromRGB(210, 170, 255), Brightness = -0.16, Contrast = 0.18, Saturation = 0.1 },
+}
+-- haze colours matched to each skybox's horizon (tools/event_sky.py ramps)
+local ATMO: { [string]: { [string]: Color3 } } = {
+	Solar = { AtmosphereColor = Color3.fromRGB(255, 214, 150), AtmosphereDecay = Color3.fromRGB(255, 170, 90) },
+	Storm = { AtmosphereColor = Color3.fromRGB(120, 70, 190), AtmosphereDecay = Color3.fromRGB(80, 40, 150) },
+	Eclipse = { AtmosphereColor = Color3.fromRGB(220, 100, 210), AtmosphereDecay = Color3.fromRGB(150, 50, 190) },
 }
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 -- uploaded 2026-12-07 (Image ids, logged in docs/OVERNIGHT_BUILD_LOG.md); order Bk Dn Ft Lf Rt Up
 local SKYBOX: { [string]: { string } } = {
 	Solar = { "131150643605330", "84071705730915", "109976346389450", "74441642516818", "138308241147035", "122971469614446" },
-	Storm = { "72373919334479", "105450741989635", "118001085708113", "123613049016918", "116177223871359", "84226271046098" },
+	Storm = { "108504019457503", "106810568576776", "70636106294864", "72583730545875", "134591947438375", "136558372701847" },
 	Eclipse = { "115669587964554", "90527184439426", "84250311844622", "115072716388701", "114268427574682", "75065248574760" },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -153,6 +160,7 @@ function EventSky.Start(State: any)
 			end
 			setSky(active)
 			LightingFx.HoldClock(if active then EVENT_CLOCK else nil, 0)
+			LightingFx.HoldAtmosphere(if active then ATMO[active] else nil, 0)
 			TweenService:Create(cc, RISE, if active then LOOKS[active] else NEUTRAL):Play()
 			if active == "Storm" then
 				task.delay(RISE.Time, flashes, myToken)

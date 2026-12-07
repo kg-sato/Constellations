@@ -18,6 +18,10 @@ local clockValue: NumberValue? = nil
 -- remembers the clock it was asked for and goes back to it when the hold ends
 local clockHold: number? = nil
 local lastWant: number? = nil
+-- the same for the haze colour: zone hazes are tinted (zone 1 sky blue), which washed an event skybox out near the
+-- horizon, so events hold their own AtmosphereColor / AtmosphereDecay and TweenTo remembers what the zones asked for
+local atmoHold: { [string]: any }? = nil
+local atmoWant: { [string]: any } = {}
 
 local function atmosphere(): Atmosphere?
 	return Lighting:FindFirstChildOfClass("Atmosphere")
@@ -71,7 +75,7 @@ function LightingFx.Capture(): Snapshot
 	local atmo = atmosphere()
 	if atmo then
 		for key, prop in ATMO_PROPS do
-			snap[key] = (atmo :: any)[prop]
+			snap[key] = if atmoHold and atmoHold[key] ~= nil then (atmoWant[key] or (atmo :: any)[prop]) else (atmo :: any)[prop]
 		end
 	end
 	return snap
@@ -112,7 +116,8 @@ function LightingFx.TweenTo(target: { [string]: any }, seconds: number)
 		local anyA = false
 		for key, prop in ATMO_PROPS do
 			if target[key] ~= nil then
-				aGoals[prop] = target[key]
+				atmoWant[key] = target[key]
+				aGoals[prop] = if atmoHold and atmoHold[key] ~= nil then atmoHold[key] else target[key]
 				anyA = true
 			end
 		end
@@ -148,6 +153,35 @@ function LightingFx.HoldClock(hold: number?, seconds: number)
 	local to = hold or lastWant
 	if to then
 		tweenClock(to, TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), seconds <= 0)
+	end
+end
+
+-- hold the haze colours at `hold` ({ AtmosphereColor, AtmosphereDecay }; nil releases them back to the zone's)
+function LightingFx.HoldAtmosphere(hold: { [string]: any }?, seconds: number)
+	local atmo = atmosphere()
+	if not atmo then
+		atmoHold = hold
+		return
+	end
+	local goals: { [string]: any } = {}
+	for key, prop in ATMO_PROPS do
+		if hold and hold[key] ~= nil then
+			if not (atmoHold and atmoHold[key] ~= nil) then
+				atmoWant[key] = atmoWant[key] or (atmo :: any)[prop]
+			end
+			goals[prop] = hold[key]
+		elseif atmoHold and atmoHold[key] ~= nil and atmoWant[key] ~= nil then
+			goals[prop] = atmoWant[key]
+		end
+	end
+	atmoHold = hold
+	if seconds <= 0 then
+		local A: any = atmo
+		for k, v in goals do
+			A[k] = v
+		end
+	elseif next(goals) then
+		TweenService:Create(atmo, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goals):Play()
 	end
 end
 

@@ -127,23 +127,41 @@ def paint(event, d):
         col = col + (np.exp(-ang / 26) * 0.5 + np.exp(-ang / 8) * 0.7)[..., None] * np.array([255.0, 215, 140])
         col = mix(col, np.array([255.0, 252, 238]), smooth(3.6, 2.6, ang))
     elif event == "Storm":
-        col = ramp(elev, [(-90, (30, 12, 60)), (-5, (72, 34, 132)), (0, (108, 58, 178)), (20, (72, 34, 140)),
-                          (90, (26, 10, 58))])
-        t = lattice(9)
-        dens = fbm(d * 2.6 + 1.0, t, 6)
-        cl = smooth(0.38, 0.56, dens) * smooth(-15, -3, elev)
-        lit = smooth(0.45, 0.8, fbm(d * 2.6 + 41.0, lattice(10)))
-        cloud_col = mix(np.array([46.0, 22, 104]), np.array([138.0, 96, 222]), lit)
-        col = mix(col, cloud_col, cl)
-        # cyan glows inside the clouds: the hero plus a few around it
+        # v3, toon like REF-023: a dark violet sky with cumulus banks built from clustered round puffs (lumpy
+        # silhouettes) shaded in flat bands (dark rim, violet body, light top, lit core); cores glow cyan near the
+        # hero and a few other spots
+        col = ramp(elev, [(-90, (20, 8, 45)), (-5, (45, 20, 95)), (0, (70, 36, 140)), (20, (48, 22, 105)),
+                          (90, (18, 8, 45))])
+        rng = np.random.default_rng(23)
+        acc = np.zeros(elev.shape)  # smooth union of the puffs (log-sum-exp), so a bank reads as one cloud
+        # banks: (azimuth from -Z toward +X, elevation, puffs, spread, puff radius) in degrees
+        for az, el, n, spread, rad in ((-38, 16, 14, 11, 7.5), (34, 20, 14, 11, 7.5), (2, 3, 14, 12, 6.5),
+                                       (95, 10, 12, 16, 7.0), (180, 12, 13, 18, 7.5), (-95, 8, 12, 16, 7.0),
+                                       (140, 30, 8, 10, 6.0), (-150, 28, 8, 10, 6.0), (-5, 42, 7, 9, 5.5)):
+            for _ in range(n + 5):
+                a_ = math.radians(az + rng.uniform(-spread, spread) * 1.3)
+                e_ = math.radians(el + rng.uniform(-spread, spread) * 0.45)
+                g = np.array([math.sin(a_) * math.cos(e_), math.sin(e_), -math.cos(a_) * math.cos(e_)])
+                r = math.radians(rad * rng.uniform(0.45, 1.2))
+                c = math.cos(r)
+                acc += np.exp(np.maximum((d @ g - c) / (1 - c), -6.0) * 18.0)
+        field = np.log(acc + 1e-12) / 18.0 + 0.06 * (fbm(d * 9.0 + 5.0, lattice(9), 3) - 0.5)
         glow = np.zeros(elev.shape)
-        for gdir, r in ((HERO, 12.0), ((-0.55, 0.35, -0.75), 7.0), ((0.6, 0.3, -0.75), 7.0), ((-0.9, 0.25, 0.3), 6.0),
-                        ((0.85, 0.3, 0.45), 6.0), ((0.1, 0.35, 0.95), 7.0)):
+        for gdir, r in ((HERO, 14.0), ((-0.55, 0.35, -0.75), 9.0), ((0.6, 0.3, -0.75), 9.0), ((-0.9, 0.25, 0.3), 8.0),
+                        ((0.85, 0.3, 0.45), 8.0), ((0.1, 0.35, 0.95), 9.0)):
             g = np.array(gdir, dtype=float)
             g /= np.linalg.norm(g)
             a = np.degrees(np.arccos(np.clip(d @ g, -1, 1)))
             glow = np.maximum(glow, np.exp(-a / r))
-        col = col + (glow * (0.2 + 0.95 * cl))[..., None] * np.array([90.0, 228, 255]) * 1.15
+        cyan = smooth(0.12, 0.55, glow)
+        edge = smooth(0.0, 0.02, field)
+        zero = np.zeros(elev.shape + (3,))
+        body = mix(zero + np.array([74.0, 58, 178]), zero + np.array([112.0, 106, 226]), smooth(0.36, 0.39, field))
+        body = mix(body, mix(zero + np.array([160.0, 146, 240]), zero + np.array([110.0, 232, 255]), cyan),
+                   smooth(0.62, 0.65, field))
+        body = mix(body, zero + np.array([30.0, 12, 70]), edge * (1 - smooth(0.02, 0.07, field)))
+        col = mix(col, body, edge * smooth(-15, -3, elev))
+        col = col + (glow ** 2 * (0.05 + 0.3 * smooth(0.62, 0.65, field)))[..., None] * np.array([90.0, 228, 255])
     else:
         raise SystemExit("unknown event " + event)
     return np.clip(col, 0, 255).astype(np.uint8)
