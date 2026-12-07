@@ -467,5 +467,149 @@
   "assetId": "88628843035616",
   "name": "Constellation_NebulaDragon",
   "time": "2026-12-07 03:32"
+ },
+ {
+  "file": "tools/event_sky.py output Solar_Bk.png (1024 px)",
+  "type": "Image",
+  "assetId": "131150643605330",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Solar_Dn.png (1024 px)",
+  "type": "Image",
+  "assetId": "84071705730915",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Solar_Ft.png (1024 px)",
+  "type": "Image",
+  "assetId": "109976346389450",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Solar_Lf.png (1024 px)",
+  "type": "Image",
+  "assetId": "74441642516818",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Solar_Rt.png (1024 px)",
+  "type": "Image",
+  "assetId": "138308241147035",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Solar_Up.png (1024 px)",
+  "type": "Image",
+  "assetId": "122971469614446",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Bk.png (1024 px)",
+  "type": "Image",
+  "assetId": "84889649393814",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Dn.png (1024 px)",
+  "type": "Image",
+  "assetId": "92606771181550",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Ft.png (1024 px)",
+  "type": "Image",
+  "assetId": "84264188126053",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Lf.png (1024 px)",
+  "type": "Image",
+  "assetId": "79301001589662",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Rt.png (1024 px)",
+  "type": "Image",
+  "assetId": "101947959688368",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Up.png (1024 px)",
+  "type": "Image",
+  "assetId": "88893887661826",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Eclipse_Bk.png (1024 px)",
+  "type": "Image",
+  "assetId": "115669587964554",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Eclipse_Dn.png (1024 px)",
+  "type": "Image",
+  "assetId": "90527184439426",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Eclipse_Ft.png (1024 px)",
+  "type": "Image",
+  "assetId": "84250311844622",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Eclipse_Lf.png (1024 px)",
+  "type": "Image",
+  "assetId": "115072716388701",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Eclipse_Rt.png (1024 px)",
+  "type": "Image",
+  "assetId": "114268427574682",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Eclipse_Up.png (1024 px)",
+  "type": "Image",
+  "assetId": "75065248574760",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "sky orientation debug face dbg_Bk.png (not used in game)",
+  "type": "Image",
+  "assetId": "81161847534282",
+  "note": "labelled debug face to measure Roblox skybox orientation, 2026-12-07"
+ },
+ {
+  "file": "sky orientation debug face dbg_Dn.png (not used in game)",
+  "type": "Image",
+  "assetId": "98197901579963",
+  "note": "labelled debug face to measure Roblox skybox orientation, 2026-12-07"
+ },
+ {
+  "file": "sky orientation debug face dbg_Ft.png (not used in game)",
+  "type": "Image",
+  "assetId": "96265379184184",
+  "note": "labelled debug face to measure Roblox skybox orientation, 2026-12-07"
+ },
+ {
+  "file": "sky orientation debug face dbg_Lf.png (not used in game)",
+  "type": "Image",
+  "assetId": "91744554304076",
+  "note": "labelled debug face to measure Roblox skybox orientation, 2026-12-07"
+ },
+ {
+  "file": "sky orientation debug face dbg_Rt.png (not used in game)",
+  "type": "Image",
+  "assetId": "91143125037920",
+  "note": "labelled debug face to measure Roblox skybox orientation, 2026-12-07"
+ },
+ {
+  "file": "sky orientation debug face dbg_Up.png (not used in game)",
+  "type": "Image",
+  "assetId": "73700880178127",
+  "note": "labelled debug face to measure Roblox skybox orientation, 2026-12-07"
  }
 ]

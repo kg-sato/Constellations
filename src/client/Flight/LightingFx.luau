@@ -14,6 +14,10 @@ local ATMO_PROPS = { AtmosphereDensity = "Density", AtmosphereColor = "Color", A
 
 local active: { Tween } = {}
 local clockValue: NumberValue? = nil
+-- EventSky holds a daytime clock while a sky event runs (the engine darkens a custom skybox at night); TweenTo then
+-- remembers the clock it was asked for and goes back to it when the hold ends
+local clockHold: number? = nil
+local lastWant: number? = nil
 
 local function atmosphere(): Atmosphere?
 	return Lighting:FindFirstChildOfClass("Atmosphere")
@@ -41,8 +45,26 @@ function LightingFx.Cancel()
 	table.clear(active)
 end
 
+-- short way round the clock; returns the tween (nil when instant)
+local function tweenClock(to: number, info: TweenInfo, instant: boolean): Tween?
+	local from = Lighting.ClockTime
+	local d = (to - from) % 24
+	if d > 12 then
+		d -= 24
+	end
+	if instant or math.abs(d) < 0.01 then
+		Lighting.ClockTime = to % 24
+		return nil
+	end
+	local v = clock()
+	v.Value = from
+	local t = TweenService:Create(v, info, { Value = from + d })
+	t:Play()
+	return t
+end
+
 function LightingFx.Capture(): Snapshot
-	local snap: Snapshot = { ClockTime = Lighting.ClockTime }
+	local snap: Snapshot = { ClockTime = if clockHold then (lastWant or Lighting.ClockTime) else Lighting.ClockTime }
 	for _, k in LIGHT_PROPS do
 		snap[k] = (Lighting :: any)[k]
 	end
@@ -109,20 +131,23 @@ function LightingFx.TweenTo(target: { [string]: any }, seconds: number)
 	end
 	local to = target.ClockTime
 	if type(to) == "number" then
-		local from = Lighting.ClockTime
-		local d = (to - from) % 24
-		if d > 12 then
-			d -= 24
-		end
-		if instant or math.abs(d) < 0.01 then
-			Lighting.ClockTime = to % 24
-		else
-			local v = clock()
-			v.Value = from
-			local t = TweenService:Create(v, info, { Value = from + d })
+		lastWant = to
+		local t = tweenClock(clockHold or to, info, instant)
+		if t then
 			table.insert(active, t)
-			t:Play()
 		end
+	end
+end
+
+-- hold the clock at `hold` (nil releases it back to the last clock TweenTo was asked for)
+function LightingFx.HoldClock(hold: number?, seconds: number)
+	if hold and not clockHold and not lastWant then
+		lastWant = Lighting.ClockTime
+	end
+	clockHold = hold
+	local to = hold or lastWant
+	if to then
+		tweenClock(to, TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), seconds <= 0)
 	end
 end
 
