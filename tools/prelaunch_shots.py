@@ -2,7 +2,7 @@
 Stages avatars / pets / lighting with tools/gates/prelaunch_stage.luau, shoots with screen_capture from fixed cameras,
 then clears the stage (call before save_place; nothing staged is meant to be saved).
     python tools/prelaunch_shots.py [prefix ...]     e.g. "hub" "zone" "hero" (default: all)"""
-import json, math, os, pathlib, subprocess, sys
+import json, math, os, pathlib, re, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 
@@ -83,15 +83,30 @@ add("giant_pegasus", [12, 7, -6], [0, 6, -26], {"avatars": [{"pos": [8, AV_Y, -2
                                                 "pets": [{"id": "RainbowPegasus", "pos": [-4, HUB_Y, -28], "yaw": 160, "scale": 1.75}]})
 add("mythic_row", [0, 8, 2], [0, 5, -24], {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 12, HUB_Y, -24], "yaw": 180, "scale": 1.3}
                                                                      for k, p in enumerate(["StormDragon", "AstroCat", "LunarWolf", "StarlightPhoenix"])]})
-# REF-196 event contrast: the real Major Sky Event grades (EventSky.luau LOOKS) on shots that also exist untinted
-STORM = [[172, 182, 255], -0.12, 0.2, 0]
+# REF-196 event contrast: the real Major Sky Event look (EventSky.luau: LOOKS grade, SKYBOX faces, 14:00 clock hold,
+# Zeus Storm bolts) on shots that also exist without the event
+EVENT_SRC = (ROOT / "src" / "client" / "Flight" / "EventSky.luau").read_text(encoding="utf-8")
+
+
+def event(ev, extra=None):
+    m = re.search(ev + r" = \{ TintColor = Color3\.fromRGB\((\d+), (\d+), (\d+)\), Brightness = ([-\d.]+), "
+                       r"Contrast = ([-\d.]+), Saturation = ([-\d.]+) \}", EVENT_SRC)
+    ids = re.findall(r"\d+", re.search(ev + r" = \{ ((?:\"\d+\",? ?)+)\}", EVENT_SRC).group(1))
+    spec = {"avatars": [], "pets": [], "tint": [[int(m[1]), int(m[2]), int(m[3])], float(m[4]), float(m[5]), float(m[6])],
+            "sky": ids, "lighting": {"ClockTime": 14}}
+    spec.update(extra or {})
+    return spec
+
+
 s, g = ZONE_MID[2], GATE_S[1]
-add("event_storm_gate", wp(g - 32, 12, 16), wp(g, 0, 12), {"avatars": [], "pets": [], "tint": STORM})  # = zone3_gate
+add("event_storm_gate", wp(g - 32, 12, 16), wp(g, 0, 12), event("Storm", {"bolts": [{"from": wp(g + 150, -60, 240), "seed": 3}]}))  # = zone3_gate
 av = wp(s, 0, 5)
-add("event_storm_fly", wp(s - 3, 8, 11), wp(s + 2, 0, 5), {"avatars": [{"pos": av, "yaw": 0, "wing": "ThunderWings", "tilt": 70}],
-                                                          "pets": [], "tint": STORM})  # = hero_fly_z3
-add("event_eclipse_hub", [0, 80, 120], [0, 0, -40], {"avatars": [], "pets": [], "tint": [[210, 170, 255], -0.16, 0.18, 0.1]})
-add("event_solar_hub", [0, 80, 120], [0, 0, -40], {"avatars": [], "pets": [], "tint": [[255, 232, 196], 0.04, 0.06, 0.18]})
+add("event_storm_fly", wp(s - 14, 4, 10), wp(s + 60, 0, 12), event("Storm", {  # chase cam: avatar close, bolts ahead
+    "avatars": [{"pos": av, "yaw": 0, "wing": "ThunderWings", "tilt": 70}],
+    "bolts": [{"from": wp(s + 110, -45, 95), "seed": 7}, {"from": wp(s + 150, 55, 110), "seed": 11}]}))
+add("event_eclipse_hub", [0, 80, 120], [0, 0, -40], event("Eclipse"))
+add("event_solar_hub", [0, 80, 120], [0, 0, -40], event("Solar"))
+add("event_eclipse_ahead", [0, 30, 40], [0, 160, -300], event("Eclipse"))
 
 
 def main():
