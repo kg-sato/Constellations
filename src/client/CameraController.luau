@@ -204,11 +204,8 @@ local function update(dt: number)
 		return
 	end
 	local now = os.clock()
-	if now < freezeUntil then
-		return -- hit-stop: hold the last frame
-	end
 
-	-- FOV punch (ease to the target, then the mode's base FOV takes over smoothly)
+	-- FOV punch (ease to the target, then the mode's base FOV takes over smoothly); runs through the hit-stop
 	if punching then
 		local u = (now - punchStart) / punchDur
 		if u >= 1 then
@@ -217,6 +214,10 @@ local function update(dt: number)
 		else
 			fov = punchFrom + (punchTo - punchFrom) * easeOut(u)
 		end
+	end
+	if now < freezeUntil then
+		cam.FieldOfView = fov -- hit-stop: hold the last view, only the launch FOV squash moves
+		return
 	end
 
 	local cf: CFrame? = nil
@@ -288,6 +289,11 @@ function M.SetMode(newMode: string)
 			end
 			camBack, camUp = 16, 5
 			diveBlend = 0
+		else
+			-- start the shot from the current view: the shot's Rate eases the move (no cut at the dive touchdown)
+			local cf = cam.CFrame
+			shotPos = cf.Position
+			shotLook = cf.Position + cf.LookVector * math.max(10, (cf.Position - cam.Focus.Position).Magnitude)
 		end
 	end
 end

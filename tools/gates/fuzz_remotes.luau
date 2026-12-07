@@ -1,0 +1,97 @@
+--!nocheck
+-- fuzz_remotes (coordinator gate, M4, run in the CLIENT datamodel during Play): fires every client -> server remote with
+-- hostile payloads (NaN, +-inf, huge negatives, oversized strings, deep tables, Instances, wrong types, unknown actions)
+-- plus a 300-call HubAction spam burst, then compares the economy attributes before and after. Returns "FUZZ <json>".
+-- A pass needs: no currency/pet gain, the player still in game; then the coordinator reads the server console for
+-- script errors (there must be none) and ShadowScore (rises on rejects, which is expected).
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+local p = Players.LocalPlayer
+local R = RS:WaitForChild("Remotes", 10)
+local KEYS = { "Stardust", "WingPower", "PetCount", "WingTier", "OverdriveCharge", "PityCounter", "RunsCompleted", "BestZone" }
+
+local function snap()
+	local t = {}
+	for _, k in KEYS do
+		t[k] = p:GetAttribute(k)
+	end
+	return t
+end
+
+local nan = 0 / 0
+local big = string.rep("A", 200000)
+local deep = {}
+local cur = deep
+for _ = 1, 60 do
+	cur.x = {}
+	cur = cur.x
+end
+local BAD = { nan, math.huge, -math.huge, -1e18, 1e18, 0, -1, "", big, "Perfect\0", deep, { 1, 2, 3 }, workspace,
+	Vector3.new(nan, 0, 0), CFrame.new(), true, false, { Step = nan }, { Step = 1e9 }, { Uid = big }, { Tier = -5 },
+	{ Tier = 7 }, { Slot = nan, Uid = "p0" }, { Uids = { "p0", "p0", "p0" } }, { Target = p.UserId }, { Key = "VIP" } }
+
+-- take the legitimate free rewards first so the before/after diff only shows exploit gains
+for _, act in { "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward" } do
+	R.HubAction:FireServer(act, {})
+end
+task.wait(2)
+local before = snap()
+local fired, errors = 0, {}
+local function fire(remote, ...)
+	local args = table.pack(...)
+	local ok, e = pcall(function()
+		if remote:IsA("RemoteFunction") then
+			task.spawn(function()
+				pcall(remote.InvokeServer, remote, table.unpack(args, 1, args.n))
+			end)
+		else
+			remote:FireServer(table.unpack(args, 1, args.n))
+		end
+	end)
+	fired += 1
+	if not ok then
+		table.insert(errors, tostring(e):sub(1, 80)) -- client-side send errors (e.g. payload too large) are fine
+	end
+end
+
+local launch, tele, pick, ended, hub, rates =
+	R.LaunchRequest, R.UpdateFlightTelemetry, R.PickupClaim, R.FlightEnded, R.HubAction, R.GetDropRates
+for _, a in BAD do
+	for _, b in BAD do
+		fire(launch, a, b)
+	end
+	fire(tele, a, a, a)
+	fire(pick, a, a)
+	fire(ended, a, a, a)
+	fire(ended, "run", 1e9, "Landed")
+	fire(rates, a)
+	fire(hub, a, a)
+	fire(hub, "NotAnAction", a)
+	task.wait()
+end
+local actions = { "BuyWing", "EquipWing", "EquipPet", "UnequipPet", "MergePets", "SetPedestals", "CollectSlot",
+	"CollectAll", "ClaimDaily", "ActivateOverdrive", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute", "BuyEgg",
+	"ClaimIndexReward", "BuyUpgrade", "ClaimChest", "DeletePet", "LockPet", "EquipBest", "Train", "SetFtueStep",
+	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings" }
+for _, act in actions do
+	for _, b in BAD do
+		fire(hub, act, b)
+	end
+	task.wait()
+end
+-- spam burst: 300 calls as fast as possible
+for i = 1, 300 do
+	fire(hub, actions[(i % #actions) + 1], nil)
+end
+task.wait(4)
+local after = snap()
+local gained = {}
+for _, k in KEYS do
+	local a, b = before[k], after[k]
+	if type(a) == "number" and type(b) == "number" and b > a and k ~= "OverdriveCharge" then
+		gained[k] = b - a
+	end
+end
+return "FUZZ " .. HttpService:JSONEncode({ fired = fired, sendErrors = #errors, sendErrorSample = errors[1],
+	before = before, after = after, gained = gained, inGame = p.Parent == Players, shadow = p:GetAttribute("ShadowScore") })

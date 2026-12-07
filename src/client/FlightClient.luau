@@ -12,7 +12,8 @@
 -- > 0 late); the result is the band under the marker (LaunchUI.BandAt) and the band NAME is sent to the server, so
 -- what the player sees is what the server multiplies. Fallback bands: Perfect within 0.06 s, Good within 0.16 s.
 -- Input: WASD / arrows / thumbstick / left stick steer (W = climb); Space or ButtonA = LAUNCH / TAP; ButtonB = cancel
--- (aim) or dive (flight); Shift = dive now. AutoTest hook per CONTRACTS 11b.
+-- (aim) or dive (flight); Shift = dive now. All input is ignored (keys passed on) while UIModalOpen is true.
+-- AutoTest hook per CONTRACTS 11b.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,6 +42,7 @@ local HALF_CYCLE = 0.5
 local RAMP_SECONDS = 0.4
 local LAUNCH_BLEND = 0.5 -- pad pose -> corridor pose
 local HIT_STOP = 0.06
+local FOV_PUNCH = 0.04 -- GDD 6B: 70 -> 66 in 40 ms during the hit-stop, then CameraController eases out to 80+
 local PITCH = math.rad(55) -- forward lean in flight
 local DIVE_PITCH = math.rad(90) -- head first at touchdown (REF-153)
 local MAX_BANK = math.rad(18)
@@ -90,6 +92,7 @@ local timingStart = 0
 local lastHalf = 0
 local streak = 0
 local pendingTiming = "Good"
+local modalOn = false -- LocalPlayer UIModalOpen (ScreenManager): player input is ignored while a modal is open
 local runToken = 0
 local sessionStart = 0
 
@@ -317,7 +320,11 @@ local onLaunchPressed: () -> () -- forward declarations (CAS handlers below call
 local onCancel: () -> ()
 local endFlight: (reason: string) -> ()
 
+-- every bound action passes its key on to the open modal (ButtonA selects, ButtonB closes) instead of acting
 local function launchAction(_name: string, inputState: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+	if modalOn then
+		return Enum.ContextActionResult.Pass
+	end
 	if inputState == Enum.UserInputState.Begin then
 		onLaunchPressed()
 	end
@@ -325,6 +332,9 @@ local function launchAction(_name: string, inputState: Enum.UserInputState, _inp
 end
 
 local function cancelAction(_name: string, inputState: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+	if modalOn then
+		return Enum.ContextActionResult.Pass
+	end
 	if inputState == Enum.UserInputState.Begin then
 		onCancel()
 	end
@@ -332,6 +342,9 @@ local function cancelAction(_name: string, inputState: Enum.UserInputState, _inp
 end
 
 local function diveAction(_name: string, inputState: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+	if modalOn then
+		return Enum.ContextActionResult.Pass
+	end
 	if inputState == Enum.UserInputState.Begin and phase == "Flying" and flightClock > RAMP_SECONDS then
 		endFlight("Landed")
 	end
@@ -339,7 +352,7 @@ local function diveAction(_name: string, inputState: Enum.UserInputState, _input
 end
 
 local function sinkAction(_name: string, _state: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
-	return Enum.ContextActionResult.Sink -- no jumping / shift-lock toggles mid-flight
+	return if modalOn then Enum.ContextActionResult.Pass else Enum.ContextActionResult.Sink -- no jumping / shift-lock toggles mid-flight
 end
 
 local function bindLaunchKeys(on: boolean)
@@ -432,7 +445,7 @@ end
 
 onLaunchPressed = function()
 	local now = os.clock()
-	if now - lastPress < PRESS_DEBOUNCE then
+	if (modalOn and not autoActive) or now - lastPress < PRESS_DEBOUNCE then
 		return
 	end
 	lastPress = now
@@ -447,7 +460,7 @@ onLaunchPressed = function()
 end
 
 onCancel = function()
-	if phase == "Aiming" or phase == "Timing" then
+	if not modalOn and (phase == "Aiming" or phase == "Timing") then
 		dismissed = true
 		leaveAim()
 	end
@@ -490,18 +503,19 @@ local function stepPad(now: number)
 	local ready = attr("ActiveState") == "Hub" and attr("DataLoaded") == true and h ~= nil and h.Health > 0
 	local spec = autoSpec
 	local autoWaiting = spec ~= nil and not autoConsumed
+	local blocked = modalOn and not autoWaiting and not autoActive -- the card returns when the modal closes
 	if phase == "Hub" then
 		if d > PAD_EXIT then
 			dismissed = false
 		end
-		if ready and d <= PAD_ENTER and (not dismissed or autoWaiting) then
+		if ready and not blocked and d <= PAD_ENTER and (not dismissed or autoWaiting) then
 			enterAim()
 		elseif autoWaiting and not autoPadFailed and now - autoSince > AUTO_NOT_ON_PAD then
 			autoPadFailed = true
 			player:SetAttribute("AutoTestState", "Failed:NotOnPad")
 		end
 	elseif phase == "Aiming" or phase == "Timing" then
-		if d > PAD_EXIT or not ready then
+		if d > PAD_EXIT or not ready or blocked then
 			leaveAim()
 			return
 		end
@@ -540,6 +554,9 @@ local function steerInput(steerX: number): (number, number)
 				end
 			end
 		end
+		return 0, 0
+	end
+	if modalOn then
 		return 0, 0
 	end
 	local mv = Vector3.zero
@@ -636,8 +653,8 @@ local function enterZone(z: number, r: any, now: number)
 	r.ZoneId = z
 	local firstTime = z > bestZoneAtLaunch
 	gateGraceUntil = now + GATE_GRACE
-	if firstTime and not reduced() then
-		slowUntil = now + SLOWMO_SECONDS
+	if firstTime then
+		slowUntil = now + SLOWMO_SECONDS -- kept with ReducedMotion (GDD 6B: it only drops shake, roll and FOV shifts)
 	end
 	State.Signals.ZoneEntered:Fire(z, firstTime)
 end
@@ -968,14 +985,18 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	setPhase("Flying")
 	State.Signals.RunStarted:Fire(State.Run)
 
-	-- launch juice: 60 ms hit-stop, FOV squash 70 -> 66 then out to 80..92 by speed (CameraController)
+	-- launch juice: 60 ms hit-stop, FOV squash 70 -> 66 then out to 80..92 by speed (CameraController), pad flash
 	hitStopUntil = now + HIT_STOP
 	local cam = module("CameraController")
 	if cam then
 		cam.SetMode("Flight")
 		cam.HitStop(HIT_STOP)
 	end
-	State.Signals.FovPunch:Fire(66, 0.08)
+	State.Signals.FovPunch:Fire(66, FOV_PUNCH)
+	local vfx = module("CorridorVFXClient")
+	if vfx and type(vfx.LaunchFlash) == "function" then
+		vfx.LaunchFlash(HIT_STOP)
+	end
 	if pendingTiming ~= "Perfect" then
 		State.PlaySfx("LaunchThump") -- TimingPerfect already pairs a thump
 	end
@@ -1134,6 +1155,10 @@ function M.Init(c: any)
 	end)
 	State.Signals.RevealFinished:Connect(function()
 		setAuto("Done")
+	end)
+	modalOn = attr("UIModalOpen") == true
+	player:GetAttributeChangedSignal("UIModalOpen"):Connect(function()
+		modalOn = attr("UIModalOpen") == true
 	end)
 	player:GetAttributeChangedSignal("ActiveState"):Connect(onActiveState)
 	player:GetAttributeChangedSignal("AutoTest"):Connect(onAutoTestAttr)

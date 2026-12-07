@@ -5,7 +5,7 @@
 -- speed (off with ReducedMotion); stamina sputter under 20 % (REF-152); 0.7 s gate shatter at every section StartS;
 -- local storm-cloud shatter (REF-172); landing shockwave (REF-154); zone Lighting tweens (1.2 s) during flight,
 -- paused while the reveal cutscene owns Lighting, hub Lighting restored on return. Budget <= 0.6 ms/frame.
--- API: LandingShockwave(position), ShatterCloud(item, harmless) (used by FlightClient).
+-- API: LandingShockwave(position), ShatterCloud(item, harmless), LaunchFlash(hitStopSeconds) (used by FlightClient).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +25,7 @@ local AHEAD = 450
 local BEHIND = 50
 local RING_SEGMENTS = 12
 local GATE_SHATTER_SECONDS = 0.7
+local FLASH_SECONDS = 0.12 -- launch pad Highlight (GDD 6B)
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local SPARK = "rbxasset://textures/particles/fire_sparks_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -270,10 +271,18 @@ local function setSpeedRate(rate: number)
 	end
 end
 
+-- the sparks stop emitting and finish their short life (no pop)
 local function stopSputter()
-	if sputter then
-		sputter:Destroy()
+	local a = sputter
+	if a then
 		sputter = nil
+		local e = a:FindFirstChildOfClass("ParticleEmitter")
+		if e then
+			e.Enabled = false
+		end
+		task.delay(1, function()
+			a:Destroy()
+		end)
 	end
 end
 
@@ -348,6 +357,52 @@ local function gateShatter(zoneId: number)
 	State.Signals.CameraShake:Fire(0.6, 0.3)
 end
 
+-- Launch release (GDD 6B): 120 ms Highlight flash on the LaunchPad, destroyed right after; the pad's and the
+-- character's particles freeze (TimeScale 0) for the hit-stop. UI and audio never freeze.
+function M.LaunchFlash(hitStop: number)
+	local hub = workspace:FindFirstChild("HubIsland")
+	local pad = hub and hub:FindFirstChild("LaunchPad")
+	if pad then
+		local h = Instance.new("Highlight")
+		h.Name = "LaunchFlash"
+		h.FillColor = PALE_GOLD
+		h.OutlineColor = Color3.new(1, 1, 1)
+		h.FillTransparency = 0.3
+		h.OutlineTransparency = 0
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Adornee = pad
+		h.Parent = pad
+		TweenService:Create(h, TweenInfo.new(FLASH_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			FillTransparency = 1,
+			OutlineTransparency = 1,
+		}):Play()
+		task.delay(FLASH_SECONDS, function()
+			h:Destroy()
+		end)
+	end
+	local frozen: { [ParticleEmitter]: number } = {}
+	local function freeze(root: Instance?)
+		if not root then
+			return
+		end
+		for _, d in root:GetDescendants() do
+			if d:IsA("ParticleEmitter") and d.TimeScale > 0 then
+				frozen[d] = d.TimeScale
+				d.TimeScale = 0
+			end
+		end
+	end
+	freeze(pad)
+	freeze(Players.LocalPlayer.Character)
+	if next(frozen) then
+		task.delay(math.clamp(hitStop, 0, 0.2), function()
+			for e, ts in frozen do
+				e.TimeScale = ts
+			end
+		end)
+	end
+end
+
 function M.LandingShockwave(position: Vector3)
 	if typeof(position) ~= "Vector3" then
 		return
@@ -403,11 +458,13 @@ local function onRunStarted(run: any)
 	stopSputter()
 end
 
+-- dive start (RunEnded), abort and return to the hub
 local function onRunEnded()
 	runOn = false
 	releaseAll()
 	setSpeedRate(0)
 	stopSputter()
+	State.PlaySfx("StaminaSputter", { Stop = true })
 end
 
 local function onPickup(item: any)
