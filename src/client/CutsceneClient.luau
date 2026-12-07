@@ -82,13 +82,18 @@ local function shot(focus: Vector3, distance: number, height: number, lookHeight
 	end
 end
 
--- close-up on one revealed pet framed by its real size: the whole pet is always in frame, a little above centre and
--- clear of the rarity card under it, and a Giant / Colossal roll fills more of the frame from a lower camera so it
--- still reads big (fill 0.58 / 0.67 / 0.74 of the height). The model may still be popping, so its box is scaled up to
--- the RevealScale it will end at. Orbiting shots keep the widest side in frame.
+-- close-up on one revealed pet framed by its real size: the whole pet is always in frame, centred in the space above
+-- the rarity card (RevealUI.CardTop: about 0.8 of the screen on PC, 0.68 on a phone), and a Giant / Colossal roll
+-- fills more of it from a lower camera so it still reads big (fill 0.58 / 0.67 / 0.74 of the height, capped by that
+-- space). The model may still be popping, so its box is scaled up to the RevealScale it will end at. Orbiting shots
+-- keep the widest side in frame.
 local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, orbit: number, rate: number, orbiting: boolean)
 	local size = math.clamp(tonumber(pet.Scale) or 1, 1, 2.5)
-	local fill = 0.58 * size ^ 0.27
+	local ok, cardTop = pcall(function(): number?
+		return if revealUI and type(revealUI.CardTop) == "function" then revealUI.CardTop() else nil
+	end)
+	local top, bottom = 0.04, math.clamp((if ok and type(cardTop) == "number" then cardTop else 0.8) - 0.02, 0.5, 0.9)
+	local fill = math.min(0.58 * size ^ 0.27, (bottom - top) * 0.92)
 	local center, ext = fallback + Vector3.new(0, 2.5 * size, 0), Vector3.new(5, 5, 5) * size
 	if model and model.Parent then
 		local cf, sz = model:GetBoundingBox()
@@ -105,7 +110,7 @@ local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, 
 	local depth = if orbiting then side else ext.Z
 	local dist = math.max(ext.Y / fill, side / (0.75 * aspect)) / t + depth * 0.3
 	local lift = 0.12 - 0.04 * (size - 1) -- 0.12 of the distance above the pet's centre, 0.06 for a Colossal
-	shot(center, dist, lift * dist, -0.08 * t * dist, fov, orbit, rate)
+	shot(center, dist, lift * dist, -(0.5 - (top + bottom) / 2) * t * dist, fov, orbit, rate)
 end
 
 local function darkTarget(snap: any, d: number): { [string]: any }

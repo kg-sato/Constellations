@@ -288,6 +288,17 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds)
 	end)
 end
 
+-- top of the pet card (with the rarity ribbon above it) as a fraction of the camera viewport height, so CutsceneClient
+-- can frame the pet above it: the card takes the bottom third of a phone screen but only the bottom fifth on PC
+function RevealUI.CardTop(): number?
+	local card, cam = el.Card, workspace.CurrentCamera
+	if not (card and cam and cam.ViewportSize.Y > 0) then
+		return nil
+	end
+	local inset = game:GetService("GuiService"):GetGuiInset() -- the gui sits under the top bar
+	return (card.AbsolutePosition.Y + inset.Y - card.AbsoluteSize.Y * 0.2) / cam.ViewportSize.Y
+end
+
 function RevealUI.SetSkipVisible(visible)
 	skipWanted = visible == true
 	refreshSkip()
