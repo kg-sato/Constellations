@@ -59,7 +59,8 @@ local GROUND_RAY_LEN = 160
 local GROUND_RETRY = 0.1 -- seconds between landing rays while the ground streams in
 local POSE_BLEND = 0.3 -- seconds to blend the flight pose in after the hit-stop
 local REVEAL_WAIT = 8
-local CONFIRM_TIMEOUT = 4
+local CONFIRM_TIMEOUT = 4 -- "Waiting for the server..." after this many seconds
+local CONFIRM_GIVEUP = 12 -- back to the pad with "Launch failed" after this many
 local AUTO_NOT_ON_PAD = 10
 local AUTO_OFFSET: { [string]: number } = { Perfect = 0, Good = -0.11, Miss = -0.3 }
 local BAND_TIMING: { [string]: string } = { Green = "Perfect", Lime = "Good", Yellow = "Good", Orange = "Miss", Red = "Miss" }
@@ -434,7 +435,14 @@ local function resolveTiming(forced: string?)
 	setPhase("Launching")
 	remotes.LaunchRequest:FireServer(power, timing)
 	local token = runToken
+	-- the server always answers on a reliable remote, so a slow answer is lag: say so first, give up only much later
+	-- (a confirm that still lands after giving up starts the flight anyway; the server already owns that run)
 	task.delay(CONFIRM_TIMEOUT, function()
+		if runToken == token and phase == "Launching" then
+			State.Toast("Info", { Text = "Waiting for the server..." })
+		end
+	end)
+	task.delay(CONFIRM_GIVEUP, function()
 		if runToken == token and phase == "Launching" then
 			State.Toast("Error", { Text = "Launch failed, try again" })
 			setAuto("Failed:NoConfirm")
