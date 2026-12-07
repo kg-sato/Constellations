@@ -80,6 +80,34 @@ This session:
 - AstroCat and StarHamster lost their glass helmets (single-mesh contract), so their reference match is lower (7.5 on that line); overturn if the bubble look matters more than the one-part rule.
 - Windmills are static (no spin).
 
+## V1 readiness and morning handoff (written 04:15)
+
+**Verdict: NOT READY to publish, by design.** The Studio build is feature-complete for V1 and every gate that can run in Studio passes. Three release gates can only pass on a published test place, and they need you: real DataStore saves, real Robux purchases, and the product/pass/badge ids (all 0, so those buttons say "Soon"). Nothing was published.
+
+Gate results (evidence in the rows above and in `qa/`):
+
+| Gate (master prompt section 6) | Result |
+|---|---|
+| Client script time <= 2 ms | PASS: avg 0.18 ms, p95 0.31 ms, max 1.14 ms over 3 flights; server max 0.12 ms |
+| UIValidate == 0 on 7 aspects | PASS: HUD 0 on pc 16:9, Mac 16:10, iPad 4:3, phone 16:9 / 19:9 / 20:9, ultrawide 21:9; all 7 screens 0 on pc, iPad, phone 16:9 and 20:9; offscreen, small targets and small text 0 everywhere |
+| LuckChiSquareTest chi/dof <= 2.0 | PASS 01:13, 19/19 cases x 1,000,000 rolls; `LuckMath.luau` unchanged since |
+| Blender grading, 160 px silhouette, `audit_tris.py` | PASS: 24 pets (all >= 8.0, top rarities 8.5), 6 wings, 6 gates, eggs and props under budget; Claude self-grades, no outside grader |
+| `check_sound_lengths.py` | PASS 38/38 |
+| `ExecuteMultiplayerTestAsync(2)` | PASS 04:00 (8 flights, salute both ways, 0 errors, ShadowScore 0); one earlier flaky run logged in M3 |
+| Security | PASS: 1,834-call remote fuzz, 0 gains, 0 server errors |
+| Purchases | PASS in Studio: idempotent receipts (duplicate PurchaseId granted once), unknown product left unprocessed, RollHistory 50 / ReceiptOrder 100 caps |
+| Policy | PASS: PolicyService outage keeps paid random items blocked |
+| Visual vs References | Self-graded about 8/10: hub, pad, sections and zone lighting (`qa/compare/world_a.png`, `world_b.png`, `flightlit_sheet.png`), HUD and screens vs REF-174..185 (`qa/compare/ui_refs.png` next to `qa/screens/pc_16x9/sheet.png`). Gaps: the shop has no big hero "deal" banner like REF-185, the space sections have fewer props than their reference boards, and windmills don't spin |
+| `save_place` | Saved after each milestone; last save 04:05 |
+
+What is in the build: 6 sections from 0 to 2,700 studs, power + timing launch, flight with rings, pickups and storm clouds, dive landing with pet reveal, 24 pets with size rolls and pity, 6 wing tiers, 6 eggs, pedestals with banked income, index rewards, 7-day daily and 1h/6h/24h chests, Overdrive, sky events, Sky Salute, rested bonus, tutorial (6 steps), Dynamic HUD, settings, analytics funnel, economy and custom events.
+
+Morning review list (things only you can judge):
+1. Play the first 3 minutes on a fresh profile: tutorial text and pace, whether hiding Shop/Index/Daily until the first upgrade feels right.
+2. Look at `qa/shots/rare_pets_sheets.png`: AstroCat and StarHamster lost their glass helmets.
+3. Decision 44: zone 2 ground is pink, not the cyan-white of REF-069.
+4. Decisions list above: every autonomous choice is numbered there; overturn any.
+
 ## Morning human checklist
 
 - Verify live Cloud DataStore rejoin and a real Robux test purchase on a published test server.
