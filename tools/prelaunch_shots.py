@@ -83,7 +83,7 @@ add("giant_pegasus", [12, 7, -6], [0, 6, -26], {"avatars": [{"pos": [8, AV_Y, -2
                                                 "pets": [{"id": "RainbowPegasus", "pos": [-4, HUB_Y, -28], "yaw": 160, "scale": 1.75}]})
 add("mythic_row", [0, 8, 2], [0, 5, -24], {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 12, HUB_Y, -24], "yaw": 180, "scale": 1.3}
                                                                      for k, p in enumerate(["StormDragon", "AstroCat", "LunarWolf", "StarlightPhoenix"])]})
-# REF-196 event contrast: the real Major Sky Event look (EventSky.luau: LOOKS grade, SKYBOX faces, 14:00 clock hold,
+# REF-196 event contrast: the real Major Sky Event look (EventSky.luau: LOOKS grade, SKYBOX faces, ATMO haze, 14:00 clock hold,
 # Zeus Storm bolts) on shots that also exist without the event
 EVENT_SRC = (ROOT / "src" / "client" / "Flight" / "EventSky.luau").read_text(encoding="utf-8")
 
@@ -92,8 +92,10 @@ def event(ev, extra=None):
     m = re.search(ev + r" = \{ TintColor = Color3\.fromRGB\((\d+), (\d+), (\d+)\), Brightness = ([-\d.]+), "
                        r"Contrast = ([-\d.]+), Saturation = ([-\d.]+) \}", EVENT_SRC)
     ids = re.findall(r"\d+", re.search(ev + r" = \{ ((?:\"\d+\",? ?)+)\}", EVENT_SRC).group(1))
+    h = re.search(ev + r" = \{ AtmosphereColor = Color3\.fromRGB\((\d+), (\d+), (\d+)\), "
+                       r"AtmosphereDecay = Color3\.fromRGB\((\d+), (\d+), (\d+)\) \}", EVENT_SRC)
     spec = {"avatars": [], "pets": [], "tint": [[int(m[1]), int(m[2]), int(m[3])], float(m[4]), float(m[5]), float(m[6])],
-            "sky": ids, "lighting": {"ClockTime": 14}}
+            "sky": ids, "lighting": {"ClockTime": 14}, "atmo": [[int(h[1]), int(h[2]), int(h[3])], [int(h[4]), int(h[5]), int(h[6])]]}
     spec.update(extra or {})
     return spec
 

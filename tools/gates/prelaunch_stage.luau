@@ -2,13 +2,14 @@
 -- prelaunch_stage (coordinator, Edit): stages avatars with wings, pets and a lighting look in Workspace.QA_Prelaunch for
 -- tools/prelaunch_shots.py. __SPEC__ is JSON: { avatars = { { pos, yaw, wing, tilt } }, pets = { { id, pos, yaw, scale } },
 -- lighting = { Prop = value }, tint = { {r,g,b}, brightness, contrast, saturation }, sky = { 6 image ids },
--- bolts = { { from, seed } } }. Every call clears the previous stage and restores the saved Lighting and Sky first;
+-- bolts = { { from, seed } }, atmo = { {r,g,b} colour, {r,g,b} decay } }. Every call clears the previous stage and
+-- restores the saved Lighting, Sky and Atmosphere first;
 -- { clear = true } only clears. Nothing here is saved: the shots tool clears before save_place.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
-local spec = HttpService:JSONDecode([[__SPEC__]])
+local spec = HttpService:JSONDecode([==[__SPEC__]==])
 
 -- restore lighting saved by the previous stage
 local saved = Lighting:GetAttribute("QA_PrelaunchSaved")
@@ -29,6 +30,13 @@ if savedSky and sky then
 		sky[k] = v
 	end
 	Lighting:SetAttribute("QA_PrelaunchSky", nil)
+end
+local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
+local savedAtmo = Lighting:GetAttribute("QA_PrelaunchAtmo")
+if savedAtmo and atmo then
+	local t = HttpService:JSONDecode(savedAtmo)
+	atmo.Color, atmo.Decay = Color3.new(t[1][1], t[1][2], t[1][3]), Color3.new(t[2][1], t[2][2], t[2][3])
+	Lighting:SetAttribute("QA_PrelaunchAtmo", nil)
 end
 local old = workspace:FindFirstChild("QA_Prelaunch")
 if old then
@@ -123,6 +131,14 @@ if spec.sky and sky then
 	end
 	sky.CelestialBodiesShown = false
 	Lighting:SetAttribute("QA_PrelaunchSky", HttpService:JSONEncode(keep))
+end
+
+-- atmo = the event's haze colours (EventSky.luau ATMO, held through LightingFx.HoldAtmosphere in game)
+if spec.atmo and atmo then
+	local c, d = atmo.Color, atmo.Decay
+	Lighting:SetAttribute("QA_PrelaunchAtmo", HttpService:JSONEncode({ { c.R, c.G, c.B }, { d.R, d.G, d.B } }))
+	atmo.Color = Color3.fromRGB(spec.atmo[1][1], spec.atmo[1][2], spec.atmo[1][3])
+	atmo.Decay = Color3.fromRGB(spec.atmo[2][1], spec.atmo[2][2], spec.atmo[2][3])
 end
 
 -- bolts = Zeus Storm lightning like EventSky's: { { from = {x,y,z}, seed, steps?, len?, w? } }, Neon cyan zig-zags
