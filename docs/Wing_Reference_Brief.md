@@ -1,6 +1,6 @@
 # Constellation: Wing Reference Brief (draft, 2026-12-07)
 
-What references we need for the six wing tiers, so each tier gets its own look while all of them share one formula, and each tier is clearly cooler than the last. Written after the wing spike (`qa/wingspike/board_1.png`, `board_2.png`, commit 4266935).
+What references we need for the six wing tiers, so each tier gets its own look while all of them share one formula, and each tier is clearly cooler than the last. Written after the wing spike (`qa/wingspike/board_1.png`, `board_2.png`, commit c56ca2d).
 
 ## Owner direction (2026-12-07)
 - Wings are a separate art style from the voxel pets and map. They must look like real feathered wings, not blocks.
