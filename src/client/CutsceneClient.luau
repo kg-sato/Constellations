@@ -337,6 +337,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 		end))
 	end
 	local auto = autoContinue()
+	if n == 0 then
+		-- the server rolls no pet for a very short landing (FlightServer MIN_PAID_FRAC); say why instead of nothing
+		State.Toast("Info", { Text = "No pet this time. Fly further to find pets!" })
+	end
 	if revealUI then
 		uiCall("ShowSummary", rewards, payload.Breakthrough, newIds)
 	else
