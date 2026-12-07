@@ -1,0 +1,7 @@
+﻿References/
+*.rbxl.lock
+*.rbxlx.lock
+*.blend1
+qa/tmp/
+__pycache__/
+

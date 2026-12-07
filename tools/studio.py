@@ -1,0 +1,121 @@
+"""Coordinator-only Studio helper for Constellation (wraps Documents/Roblox/tools/studio_live.py; never call from subagents).
+  python tools/studio.py luau <file.luau> [Edit|Server|Client]     run a Luau file, print the result
+  python tools/studio.py eval "<luau code>" [Edit|Server|Client]   run inline code
+  python tools/studio.py sync [filter ...]                         push src/ into the open place (Edit), see MAP below
+  python tools/studio.py call <tool> '<json>'                      any Studio MCP tool (save_place, screen_capture, ...)
+src mapping (Rojo-like): *.server.luau -> Script, *.client.luau -> LocalScript, other *.luau -> ModuleScript, folders -> Folder."""
+import json, os, subprocess, sys, tempfile, pathlib, time
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]           # Games/Constellation (this repo)
+LIVE = pathlib.Path(r"C:\Users\kgsat\Documents\Roblox\tools\studio_live.py")
+os.environ.setdefault("STUDIO_PLACE", "Constellation.rbxl")
+
+MAP = [  # (src folder relative to ROOT/src, Studio parent path, folder created under the parent or "" for the parent itself)
+    ("shared/Config", "ReplicatedStorage", "Config"),
+    ("shared", "ReplicatedStorage", "Shared"),               # shared/*.luau + shared/UI/*
+    ("server/Core", "ServerScriptService", "Core"),
+    ("server/Systems", "ServerScriptService", "Systems"),
+    ("server/Tests", "ServerScriptService", "Tests"),
+    ("server/WorldBuilder", "ServerStorage", "WorldBuilder"),  # baked in Edit by the coordinator, not run at runtime
+    ("server", "ServerScriptService", ""),                    # ServerBootstrap.server.luau, ProfileStore.luau
+    ("client", "StarterPlayer.StarterPlayerScripts", ""),
+]
+SKIP = {"shared": {"Config"}, "server": {"Core", "Systems", "Tests", "WorldBuilder"}}
+
+
+def run(code, dm="Edit"):
+    with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as t:
+        t.write(code)
+    out = ""
+    for _ in range(3):
+        r = subprocess.run([sys.executable, str(LIVE), "execute_luau", "--file", t.name, "code",
+                            json.dumps({"datamodel_type": dm})], capture_output=True, text=True, encoding="utf-8")
+        out = ((r.stdout or "") + (r.stderr or "")).strip()
+        if "StudioMCP closed" not in out:
+            break
+        time.sleep(5)
+    os.unlink(t.name)
+    return out
+
+
+def call(tool, args):
+    r = subprocess.run([sys.executable, str(LIVE), tool, json.dumps(args)], capture_output=True, text=True, encoding="utf-8")
+    return ((r.stdout or "") + (r.stderr or "")).strip()
+
+
+def lstr(s):
+    n = next(n for n in range(1, 30) if f"]{'=' * n}]" not in s)
+    return f"[{'=' * n}[\n{s}]{'=' * n}]"
+
+
+def kind(name):
+    if name.endswith(".server.luau"): return name[:-12], "Script"
+    if name.endswith(".client.luau"): return name[:-12], "LocalScript"
+    return name[:-5], "ModuleScript"
+
+
+HELPER = r'''
+local function path(parent, folders)
+  local o = game
+  for s in string.gmatch(parent, "[^.]+") do o = o:FindFirstChild(s) or game:GetService(s) end
+  for _, n in folders do
+    local c = o:FindFirstChild(n)
+    if not c then c = Instance.new("Folder"); c.Name = n; c.Parent = o end
+    o = c
+  end
+  return o
+end
+local function put(p, name, cls, src)
+  local s = p:FindFirstChild(name)
+  if s and s.ClassName ~= cls then s:Destroy(); s = nil end
+  if not s then s = Instance.new(cls); s.Name = name; s.Parent = p end
+  s.Source = src
+  return s
+end'''
+
+
+def sync(filters):
+    src = ROOT / "src"
+    batch, size, results = [], 0, []
+
+    def flush():
+        nonlocal batch, size
+        if batch:
+            results.append(run(HELPER + "\nlocal out = {}\n" + "\n".join(batch) + "\nreturn table.concat(out, '\\n')"))
+        batch, size = [], 0
+
+    for sub, parent, fname in MAP:
+        folder = src / sub
+        if not folder.exists():
+            continue
+        for f in sorted(folder.rglob("*.luau")):
+            rel = f.relative_to(folder).parts
+            if len(rel) > 1 and rel[0] in SKIP.get(sub, ()):
+                continue
+            relpath = "/".join((sub,) + rel)
+            if filters and not any(x in relpath for x in filters):
+                continue
+            body = f.read_text(encoding="utf-8").replace("\r\n", "\n")
+            name, cls = kind(rel[-1])
+            folders = ([fname] if fname else []) + list(rel[:-1])
+            luau_list = "{" + ", ".join(json.dumps(x) for x in folders) + "}"  # Luau table, not a JSON array
+            batch.append(f"do local p = path({json.dumps(parent)}, {luau_list})\n"
+                         f"local s = put(p, {json.dumps(name)}, {json.dumps(cls)}, {lstr(body)})\n"
+                         f"table.insert(out, s:GetFullName() .. ' ' .. #s.Source) end")
+            size += len(body)
+            if size > 300_000:
+                flush()
+    flush()
+    return "\n".join(results)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[0] == "luau":
+        print(run(pathlib.Path(a[1]).read_text(encoding="utf-8"), a[2] if len(a) > 2 else "Edit"))
+    elif a[0] == "eval":
+        print(run(a[1], a[2] if len(a) > 2 else "Edit"))
+    elif a[0] == "sync":
+        print(sync(a[1:]))
+    elif a[0] == "call":
+        print(call(a[1], json.loads(a[2]) if len(a) > 2 else {}))

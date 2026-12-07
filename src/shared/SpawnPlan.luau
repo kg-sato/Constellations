@@ -1,0 +1,125 @@
+--!strict
+-- SpawnPlan (FROZEN CONTRACT, Wave 0): deterministic layout of a run's Star Rings and Pickups from the server's
+-- pickupSeed, plus the static Storm Clouds. Server (claim validation) and client (visuals, swept-sphere hits) call the
+-- same functions, so ids and positions always agree. Positions: CorridorMath.worldPos(item.S, item.Ox, item.Oy).
+local Config = script.Parent.Parent:WaitForChild("Config")
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local CorridorMath = require(script.Parent:WaitForChild("CorridorMath"))
+
+export type Kind = "Ring" | "Pickup" | "Cloud"
+export type Item = {
+	Id: string, -- "R<n>" ring, "P<n>" pickup, "C<n>" cloud
+	Kind: Kind,
+	S: number,
+	Ox: number,
+	Oy: number,
+	Radius: number, -- swept-sphere radius (CorridorMath.didCrossSphere)
+	ZoneId: number,
+	Effect: string?, -- pickups: "Stardust" | "RunLuck" (ZonesConfig zone.Pickup.Effect)
+	Amount: number?,
+	PickupKey: string?, -- ZonesConfig zone.Pickup.Id (model name: Assets.CorridorProps.Pickup_<PickupKey>)
+}
+
+local SpawnPlan = {}
+
+SpawnPlan.RING_RADIUS = 10
+SpawnPlan.PICKUP_RADIUS = 7
+SpawnPlan.CLOUD_RADIUS = 11
+SpawnPlan.RING_SPACING = 55 -- studs between rings (x zone RingGapMult, jittered 0.85..1.25)
+SpawnPlan.FIRST_RING_S = 45
+SpawnPlan.PICKUPS_PER_ZONE = 2
+SpawnPlan.STATIC_CLOUD_SEED = 2700
+SpawnPlan.MAX_OX = CorridorMath.HALF_WIDTH * 0.55
+SpawnPlan.MAX_OY = CorridorMath.HALF_HEIGHT * 0.55
+SpawnPlan.CLOUD_STAMINA_PENALTY = 0.15 -- -15% of the run's stamina (client-side; GDD step 3)
+
+type Plan = { list: { Item }, byId: { [string]: Item } }
+local cache: { [number]: Plan } = {}
+local cacheOrder: { number } = {}
+
+local function index(list: { Item }): Plan
+	local byId = {}
+	for _, it in list do
+		byId[it.Id] = it
+	end
+	return { list = list, byId = byId }
+end
+
+-- Rings + pickups of one run. Cached (last 64 seeds).
+function SpawnPlan.Build(seed: number): ({ Item }, { [string]: Item })
+	local key = math.floor(math.abs(seed)) % 2147483647
+	local hit = cache[key]
+	if hit then
+		return hit.list, hit.byId
+	end
+	local rng = Random.new(key)
+	local items: { Item } = {}
+	-- Star Rings: a gentle random walk so each ring is reachable from the last.
+	local ox, oy = 0, 0
+	local s = SpawnPlan.FIRST_RING_S
+	local n = 0
+	while s < CorridorMath.LENGTH - 20 do
+		local zoneId = ZonesConfig.ZoneAt(s)
+		local zone = ZonesConfig.List[zoneId]
+		n += 1
+		ox = math.clamp(ox + rng:NextNumber(-18, 18), -SpawnPlan.MAX_OX, SpawnPlan.MAX_OX)
+		oy = math.clamp(oy + rng:NextNumber(-10, 10), -SpawnPlan.MAX_OY, SpawnPlan.MAX_OY)
+		table.insert(items, { Id = "R" .. n, Kind = "Ring", S = s, Ox = ox, Oy = oy, Radius = SpawnPlan.RING_RADIUS, ZoneId = zoneId })
+		s += SpawnPlan.RING_SPACING * zone.RingGapMult * rng:NextNumber(0.85, 1.25)
+	end
+	-- Pickups: PICKUPS_PER_ZONE per section, between 30% and 85% of the section.
+	local p = 0
+	for _, zone in ZonesConfig.List do
+		for k = 1, SpawnPlan.PICKUPS_PER_ZONE do
+			p += 1
+			local frac = 0.3 + ((k - 0.5) / SpawnPlan.PICKUPS_PER_ZONE) * 0.55 + rng:NextNumber(-0.08, 0.08)
+			table.insert(items, {
+				Id = "P" .. p, Kind = "Pickup", S = zone.StartS + (zone.EndS - zone.StartS) * frac,
+				Ox = rng:NextNumber(-SpawnPlan.MAX_OX, SpawnPlan.MAX_OX), Oy = rng:NextNumber(-SpawnPlan.MAX_OY, SpawnPlan.MAX_OY),
+				Radius = SpawnPlan.PICKUP_RADIUS, ZoneId = zone.Id, Effect = zone.Pickup.Effect, Amount = zone.Pickup.Amount,
+				PickupKey = zone.Pickup.Id,
+			})
+		end
+	end
+	local plan = index(items)
+	cache[key] = plan
+	table.insert(cacheOrder, key)
+	if #cacheOrder > 64 then
+		cache[table.remove(cacheOrder, 1) :: number] = nil
+	end
+	return plan.list, plan.byId
+end
+
+function SpawnPlan.Find(seed: number, id: string): Item?
+	local _, byId = SpawnPlan.Build(seed)
+	return byId[id]
+end
+
+-- Static Storm Clouds (same every run and every server): ZonesConfig zone.StormClouds per section, never in the first
+-- 15% of a section. WorldBuilder places the visuals (Workspace.SkyCorridor.StormClouds.<Id>); clients test hits.
+local staticClouds: { Item }? = nil
+function SpawnPlan.StormClouds(): { Item }
+	if staticClouds then
+		return staticClouds
+	end
+	local rng = Random.new(SpawnPlan.STATIC_CLOUD_SEED)
+	local list: { Item } = {}
+	local n = 0
+	for _, zone in ZonesConfig.List do
+		local len = zone.EndS - zone.StartS
+		for k = 1, zone.StormClouds do
+			n += 1
+			local frac = 0.15 + 0.8 * ((k - 0.5) / zone.StormClouds) + rng:NextNumber(-0.04, 0.04)
+			table.insert(list, {
+				Id = "C" .. n, Kind = "Cloud", S = zone.StartS + len * frac,
+				Ox = rng:NextNumber(-CorridorMath.HALF_WIDTH * 0.7, CorridorMath.HALF_WIDTH * 0.7),
+				Oy = rng:NextNumber(-CorridorMath.HALF_HEIGHT * 0.6, CorridorMath.HALF_HEIGHT * 0.6),
+				Radius = SpawnPlan.CLOUD_RADIUS, ZoneId = zone.Id,
+			})
+		end
+	end
+	staticClouds = list
+	return list
+end
+
+return SpawnPlan

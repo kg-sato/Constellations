@@ -1,0 +1,71 @@
+--!strict
+-- ServerBootstrap (Wave 0, FROZEN): creates every remote from Shared/Remotes, then loads server modules in ORDER.
+-- Each module returns a table with optional Init(ctx) (synchronous, no yields: register handlers, create state) and
+-- Start(ctx) (may yield; runs in its own thread). ctx.Get(name) returns another loaded module or nil, so a system that
+-- depends on a later wave's module must nil-check it. Missing modules are skipped (later waves add them).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local PerfStats = require(Shared:WaitForChild("PerfStats"))
+
+Remotes.Create()
+
+local ORDER = {
+	{ "Core", "AnalyticsManager" },
+	{ "Core", "RemoteValidator" },
+	{ "Core", "ProfileManager" },
+	{ "Systems", "HubServer" },
+	{ "Systems", "PetGachaServer" },
+	{ "Systems", "FlightServer" },
+	{ "Systems", "EventServer" },
+	{ "Systems", "MonetizationServer" },
+	{ "Systems", "SaluteServer" },
+}
+
+local ctx = { Remotes = Remotes, PerfStats = PerfStats, Modules = {} :: { [string]: any } }
+function ctx.Get(name: string): any
+	return ctx.Modules[name]
+end
+
+local loaded: { string } = {}
+for _, entry in ORDER do
+	local folder = ServerScriptService:FindFirstChild(entry[1])
+	local ms = folder and folder:FindFirstChild(entry[2])
+	if ms and ms:IsA("ModuleScript") then
+		local ok, mod = pcall(require, ms)
+		if ok and type(mod) == "table" then
+			ctx.Modules[entry[2]] = mod
+			table.insert(loaded, entry[2])
+		else
+			warn("[ServerBootstrap] failed to load " .. entry[2] .. ": " .. tostring(mod))
+		end
+	end
+end
+
+for _, name in loaded do
+	local mod = ctx.Modules[name]
+	if type(mod.Init) == "function" then
+		local ok, err = pcall(mod.Init, ctx)
+		if not ok then
+			warn("[ServerBootstrap] Init failed " .. name .. ": " .. tostring(err))
+		end
+	end
+end
+
+for _, name in loaded do
+	local mod = ctx.Modules[name]
+	if type(mod.Start) == "function" then
+		task.spawn(function()
+			local ok, err = pcall(mod.Start, ctx)
+			if not ok then
+				warn("[ServerBootstrap] Start failed " .. name .. ": " .. tostring(err))
+			end
+		end)
+	end
+end
+
+PerfStats.Start()
+workspace:SetAttribute("ServerModules", table.concat(loaded, ","))
+workspace:SetAttribute("ServerReady", true)

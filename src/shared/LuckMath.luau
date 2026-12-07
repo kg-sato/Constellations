@@ -1,0 +1,187 @@
+--!strict
+-- LuckMath (FROZEN CONTRACT, Wave 0): single source for odds, additive luck, size/mutation rolls, flight reach and
+-- pedestal income. Server rolls and the client "Odds" modal read the SAME tables (GDD 6D.2).
+local Config = script.Parent.Parent:WaitForChild("Config")
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+
+local LuckMath = {}
+
+export type Rate = { speciesId: string, rarity: string, chance: number }
+export type LuckParts = {
+	equippedPetLuck: number?,
+	indexLuck: number?,
+	overdriveLuck: number?,
+	skyEventLuck: number?,
+	surgeLuck: number?,
+	dailyLuck: number?,
+	passLuck: number?,
+	potionLuck: number?,
+	runPickupLuck: number?,
+	saluteLuck: number?,
+	personalBoostLuck: number?,
+	milestoneLuck: number?,
+}
+
+LuckMath.LUCK_CAP = EventsConfig.LuckCap
+local ORDER = PetsConfig.RarityOrder
+local MAX_TIER = #ORDER
+
+-- Additive luck (never multiplicative): 1 + sum of parts, clamped to [1, LUCK_CAP].
+function LuckMath.EffectiveLuck(parts: LuckParts): number
+	local total = 1
+	for _, v in parts :: any do
+		if type(v) == "number" and v == v and v > 0 and v < math.huge then
+			total += v
+		end
+	end
+	return math.clamp(total, 1, LuckMath.LUCK_CAP)
+end
+
+-- Flattening: w'_r = w_r * (1 + (L - 1) * (tier_r - 1) / (MAX_TIER - 1)), then normalised to sum 1.
+-- L = 1 returns the base weights; higher L shifts weight from Common toward Secret; result always sums to 1.
+function LuckMath.FlattenOdds(baseWeights: { [string]: number }, effectiveLuck: number): { [string]: number }
+	local L = math.clamp(if effectiveLuck == effectiveLuck then effectiveLuck else 1, 1, LuckMath.LUCK_CAP)
+	local out, sum = {}, 0
+	for rarity, w in baseWeights do
+		local tier = PetsConfig.Rarities[rarity].Tier
+		local v = w * (1 + (L - 1) * (tier - 1) / (MAX_TIER - 1))
+		out[rarity] = v
+		sum += v
+	end
+	for rarity, v in out do
+		out[rarity] = v / sum
+	end
+	return out
+end
+
+-- Zone pool: for each rarity, the pet of that rarity from the DEEPEST section <= zoneId (one species per rarity).
+local poolCache: { [number]: { [string]: string } } = {}
+function LuckMath.ZonePool(zoneId: number): { [string]: string }
+	local cached = poolCache[zoneId]
+	if cached then
+		return cached
+	end
+	local pool: { [string]: string } = {}
+	local best: { [string]: number } = {}
+	for _, p in PetsConfig.List do
+		if p.Section <= zoneId and p.Section >= (best[p.Rarity] or 0) then
+			best[p.Rarity] = p.Section
+			pool[p.Rarity] = p.Id
+		end
+	end
+	poolCache[zoneId] = pool
+	return pool
+end
+
+-- Per-species table for a zone at a luck level. minTier (optional) restricts to rarities with Tier >= minTier (pity /
+-- guaranteed drops); returns an empty list if nothing qualifies. Sorted Common -> Secret. Chances sum to 1.
+function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: number?): { Rate }
+	local pool = LuckMath.ZonePool(math.clamp(zoneId, 1, 6))
+	local base: { [string]: number } = {}
+	for rarity, _ in pool do
+		local r = PetsConfig.Rarities[rarity]
+		if r.Tier >= (minTier or 1) then
+			base[rarity] = r.Chance
+		end
+	end
+	if next(base) == nil then
+		return {}
+	end
+	local flat = LuckMath.FlattenOdds(base, effectiveLuck)
+	local rates: { Rate } = {}
+	for _, rarity in ORDER do
+		if flat[rarity] then
+			table.insert(rates, { speciesId = pool[rarity], rarity = rarity, chance = flat[rarity] })
+		end
+	end
+	return rates
+end
+
+-- Eggs roll from the same zone table.
+LuckMath.GetEggTable = LuckMath.GetZoneTable
+
+function LuckMath.Roll(rates: { Rate }, rng: Random): Rate
+	local x = rng:NextNumber()
+	local acc = 0
+	for _, r in rates do
+		acc += r.chance
+		if x < acc then
+			return r
+		end
+	end
+	return rates[#rates]
+end
+
+function LuckMath.RollSize(rng: Random): (string, number, number)
+	local x = rng:NextNumber()
+	local acc = 0
+	for _, k in PetsConfig.SizeOrder do
+		local s = PetsConfig.Sizes[k]
+		acc += s.Chance
+		if x < acc then
+			return k, s.Scale, s.IncomeMult
+		end
+	end
+	return "Normal", 1, 1
+end
+
+-- activeEvent = EventsConfig.Major[i].Id or nil. Returns mutation id ("None" if no event or roll failed).
+function LuckMath.RollMutation(rng: Random, activeEvent: string?): string
+	if activeEvent and PetsConfig.Mutations[activeEvent] and rng:NextNumber() < EventsConfig.ModifierRollChance then
+		return activeEvent
+	end
+	return "None"
+end
+
+-- Odds display rounding: >= 4 decimals past the first non-zero digit (GDD 6D.2), as a percent string.
+function LuckMath.FormatChance(p: number): string
+	local pct = p * 100
+	if pct >= 1 then
+		return string.format("%.4f%%", pct)
+	end
+	local digits = 4
+	local x = pct
+	while x > 0 and x < 1 do
+		x *= 10
+		digits += 1
+	end
+	return string.format("%." .. digits .. "f%%", pct)
+end
+
+-- Wing Power: soft reach bonus up to +25% (half at 5,000 WP).
+function LuckMath.WingPowerReachMult(wingPower: number): number
+	local wp = math.max(0, wingPower)
+	return 1 + 0.25 * (wp / (wp + 5000))
+end
+
+LuckMath.TIMING_MULT = { Perfect = 1.15, Good = 1.0, Miss = 0.8 }
+LuckMath.HARD_MAX_MULT = 1.35
+LuckMath.STAR_RING_STAMINA_SECONDS = 0.6
+
+-- Server launch budget. speedPct = pet + milestone + salute speed bonuses (percent).
+function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: string, wingPower: number, speedPct: number): (number, number, number)
+	local wing = WingsConfig.List[math.clamp(wingTier, 1, #WingsConfig.List)]
+	local p = math.clamp(powerPct, 0.10, 1.0)
+	local tm = LuckMath.TIMING_MULT[timing] or LuckMath.TIMING_MULT.Miss
+	local maxSpeed = math.min(wing.Speed * (1 + math.max(0, speedPct) / 100), WingsConfig.MAX_SPEED * 1.25)
+	local staminaSeconds = wing.StaminaSeconds * p * tm * LuckMath.WingPowerReachMult(wingPower)
+	local baseMaxS = math.min(maxSpeed * staminaSeconds, 2700)
+	return maxSpeed, baseMaxS, staminaSeconds
+end
+
+-- Pedestal income (Stardust/sec) of one owned pet record { SpeciesId, SizeTier, MutMod }.
+function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, MutMod: string? }, stardustPct: number?, indexCount: number?, trainingMult: number?): number
+	local def = PetsConfig.ById[pet.SpeciesId]
+	if not def then
+		return 0
+	end
+	local size = PetsConfig.Sizes[pet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
+	local mut = PetsConfig.Mutations[pet.MutMod or "None"] or PetsConfig.Mutations.None
+	local pct = (stardustPct or 0) + (indexCount or 0) * PetsConfig.IndexStardustPctPerPet
+	return PetsConfig.BaseIncomePerSec * PetsConfig.Rarities[def.Rarity].IncomeMult * size.IncomeMult * mut.IncomeMult
+		* (1 + pct / 100) * (trainingMult or 1)
+end
+
+return LuckMath

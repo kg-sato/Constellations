@@ -1,0 +1,74 @@
+--!strict
+-- ProfileTemplate (FROZEN CONTRACT, Wave 0): DataStore schema 1 for ProfileStore (ProfileManager reconciles every load).
+-- Union of master prompt 3.4 and V1 Tech Spec 5. Every field has a non-nil default so Reconcile fills old saves.
+-- Autonomous decisions (docs/OVERNIGHT_BUILD_LOG.md): MaxPedestals starts at 4 (GDD), 1 Active Equip Slot (GDD),
+-- profile key "WingTier" (tech spec spelling, = replicated attribute) instead of the master prompt's "WingsTier".
+
+return {
+	Schema = 1,
+
+	-- currencies / power
+	Stardust = 0,
+	WingPower = 0,
+
+	-- wings (deterministic tiers 1..6): WingTier = highest owned, EquippedWingTier = flown with (<= WingTier)
+	WingTier = 1,
+	EquippedWingTier = 1,
+
+	-- capacities
+	MultiPetTier = 1, -- pets per landing: 1 base -> 2 (Section 5 milestone) -> +2 MultiPet pass
+	BagCapacity = 50, -- 50 -> 100 (Stardust upgrade) -> +100 (pass, future)
+	MaxPedestals = 4, -- 4 -> 10 (milestones S2/S4/S6, first index clear, Stardust upgrade, VIP)
+
+	-- pets: OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked }
+	OwnedPets = {},
+	PetUidCounter = 0,
+	EquippedPets = {}, -- { uid } (V1: max 1 Active Equip Slot)
+	UnlockedIndexIds = {}, -- [speciesId] = true
+	ClaimedIndexRewards = {}, -- [zoneId as string] = true (section clear rewards)
+	AutoDeleteRarities = {}, -- [rarity] = true
+	AutoDeleteUnlocked = false, -- unlocked by the Section 3 breakthrough
+
+	-- plots: PlotSlots[slot 1..10] = { PetUid = string ("" = empty), PendingStardust = number, LastTickUnix = number }
+	PlotSlots = {},
+
+	-- RNG transparency (non-expiring)
+	PityCounter = 0,
+	RollHistory = {}, -- ring buffer, cap 50: { ZoneId, SpeciesId, Rarity, Unix }
+	GuaranteedMinTier = 0, -- > 0: next landing roll restricted to rarities with Tier >= this (Section 3 breakthrough)
+
+	-- purchases (idempotent ProcessReceipt): Receipts[purchaseId] = true; ReceiptOrder FIFO cap 100
+	Receipts = {},
+	ReceiptOrder = {},
+
+	-- progression
+	ClaimedMilestones = {}, -- [zoneId as string] = true (first-time breakthroughs)
+	BestZone = 0,
+	BestDistance = 0,
+	SpeedPctBonus = 0, -- permanent (Section 4: +10)
+	LuckAddBonus = 0, -- permanent additive luck (Section 6: +0.25)
+	Trails = {}, -- [trailId] = true
+	UpgradesBought = {}, -- [upgradeKey] = true (ShopConfig.Upgrades)
+	TotalFlights = 0,
+
+	-- overdrive
+	OverdriveCharge = 0, -- 0..100
+	OverdriveRemaining = 0, -- seconds of active Overdrive left (paused during reveal cutscenes)
+
+	-- FTUE / retention
+	FtueStep = 0,
+	TutorialDone = false,
+	FunnelSteps = {}, -- [stepIndex as string] = true (AnalyticsService onboarding funnel, logged once each)
+	PlaytimeSeconds = 0,
+	LastLogoutUnix = 0,
+	RestedSeconds = 0, -- banked offline seconds (cap EventsConfig.Rested.CapSeconds)
+	DailyStreak = 0,
+	LastDailyClaimUnix = 0,
+	DailyLuckExpiresUnix = 0, -- starts on CLAIM, never on join
+	DailyLuckAdd = 0,
+	IslandChestClaims = {}, -- ["1h" | "6h" | "24h"] = last claim unix
+	PotionLuckExpiresUnix = 0, -- 15-min Luck Potion (Developer Product)
+
+	-- settings (client-requested, server-stored)
+	Settings = { HudMode = "Standard", ReducedMotion = false, AutoSkip = false, MusicOn = true },
+}

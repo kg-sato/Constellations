@@ -1,0 +1,51 @@
+# Constellation V1 — Overnight Build Log
+
+Run: unattended overnight build, Wave 0 -> M1 -> M2 -> M3 -> M4 (coordinator session started 2026-12-06 22:50 America/Toronto). Studio place: `Games/Constellation/Constellation.rbxl` (Edit, official Studio MCP). Grades of visual work are Claude self-grades against `References/` with a harsh written rubric (Gemini/Codex expired 2026-12-01), not external graders.
+
+## Milestone status
+
+| Milestone | Status | Key metrics |
+|---|---|---|
+| Wave 0 contracts | PASS 2026-12-06 23:2x | Gate 0: 0 fails (24 pets, 4/section, REF-104..151, 6 wings, 6 sections contiguous 0..2700, ground Z within 1 stud of the formula, 8 plots at spec coords, rarity/size chances sum 1, zone odds sum 1 at luck 1 and 10, SpawnPlan deterministic, 38 static storm clouds, 15 remotes, T1 full power = 300 studs, T6 Perfect reaches 2700); compile check 22 scripts 0 errors |
+| M1 greybox flight + server spine | pending | |
+| M2 progression, pets, wings, UI | pending | |
+| M3 FTUE, retention, audio, soak | pending | |
+| M4 security, compliance, sign-off | pending | |
+
+## Autonomous decisions (owner asleep; overturn any in the morning)
+
+From the Wave 0 worktree session (charming-payne-21237a):
+1. MaxPedestals starts at 4 (GDD "Start 4 -> Max 10"), not 2 (master prompt 3.4).
+2. 1 Active Equip Slot (GDD); pedestals carry the rest.
+3. Zone pet pool = for each rarity, the pet of that rarity from the deepest section <= landing zone; odds = global base chances restricted to rarities in the pool, flattened by luck, renormalised (`LuckMath.GetZoneTable`).
+4. Luck flattening `w * (1 + (L-1) * (tier-1)/6)`, normalised; `EffectiveLuck = 1 + sum(parts)`, cap 10.
+5. Wing tiers: Speed 60/100/140/180/220/250, StaminaSeconds 5/6.5/7.5/8.6/9.5/10, cost 0/250/3k/25k/150k/800k Stardust.
+6. Wing Power = soft reach bonus up to +25% (`LuckMath.WingPowerReachMult`).
+7. Added HubActions `BuyUpgrade` (bag 50->100, +1 pedestal) and `ClaimChest` (1h/6h/24h); `BuyEgg` = Stardust egg per reached zone (`ShopConfig.Eggs`).
+8. Pass/product ids are 0 (not created yet): skipped server-side, button disabled; morning human check.
+9. Ground slabs: centre Y = -40, 2 studs thick (top -39); `CorridorMath.landingPoint`.
+10. UIValidate wants ScaledSize strokes with Thickness <= 1, so Section 4 "3-4 px" strokes become scaled fractions tuned by screenshot.
+11. Mesh route: Blender .glb -> `tools/upload_asset.py --upload --user 872430111` (uploads pre-approved) -> `insert_asset` by the coordinator.
+
+This session:
+12. Save key `WingTier` (tech spec spelling, same as the attribute) instead of the master prompt's `WingsTier`; added `EquippedWingTier` so EquipWing can fly a lower owned tier.
+13. Fixed `tools/studio.py sync`: it emitted JSON arrays (`["Shared"]`) inside Luau, so every sync failed to parse.
+14. Subagent 4 (Blender pets/wings) and Subagent 5 (UI kit + launch UI) start in Wave 1 next to S1-S3: both are long independent art tracks with no file overlap, so starting them early buys overnight hours. The wave gates are unchanged.
+15. Button press feedback tweens Size to 0.92 (UIMotion), not UIScale: UIScale mis-scales ScaledSize strokes (vault UI Kit finding). Same 0.92 squash as Section 4.
+16. Timing bar = 1.0 s ping-pong (0.5 s up, 0.5 s down). Green = Perfect (x1.15), Lime/Yellow = Good (x1.0), Orange/Red = Miss (x0.8); rising = TOO EARLY, falling = TOO LATE.
+17. Extra HubActions: DeletePet, LockPet, EquipBest, Train, SetFtueStep, ReturnToHub, PromptPurchase, RequestSnapshot, SetSettings. Extra server -> client remotes: LaunchRejected, PickupResult, Notify, HubActionResult (feedback the master manifest left implicit).
+18. World state for other players (plot owners, pedestal pets, equipped pet, wing) replicates through attributes and is rendered client-side (simulator norm, cheap server).
+19. WorldBuilder modules run once in Edit (baked into the saved place), never at runtime.
+20. Commits are made as kg-sato with plain two-sentence messages and no Claude trailer (the owner's standing rule overrides the attribution reminder); staged by explicit path only.
+21. Stop-hook gate armed until 10:00 as a safety net against stopping early; disarmed when M4 is signed off.
+
+## Morning follow-ups (NEEDS_POLISH, pending moderation, deferred)
+
+(none yet)
+
+## Morning human checklist
+
+- Verify live Cloud DataStore rejoin and a real Robux test purchase on a published test server.
+- Create the Game Passes / Developer Products / Badges in Creator Hub and paste their ids into `ShopConfig.luau` and `ZonesConfig.luau` (all 0 now, buttons disabled).
+- Real-phone touch ergonomics check (launch slider, timing tap, steering, sidebar).
+- Ear-check the SFX and the -6 dB music ducking mix.
