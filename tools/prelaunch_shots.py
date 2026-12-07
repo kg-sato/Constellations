@@ -7,7 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-OUT = ROOT / "qa" / "prelaunch"
+OUT = pathlib.Path(os.environ.get("SHOTS_OUT") or ROOT / "qa" / "prelaunch")  # SHOTS_OUT: write a fresh set elsewhere
 STAGE = (ROOT / "tools" / "gates" / "prelaunch_stage.luau").read_text(encoding="utf-8")
 ORIGIN = (0.0, 12.0, -90.0)
 A = math.radians(20)

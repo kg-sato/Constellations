@@ -2,11 +2,12 @@
     python tools/make_trailer.py <out.mp4> <clip.mp4>@<start>-<end>[@<caption>] <still.png>@0-<seconds>[@<caption>] ...
 Each segment is trimmed, scaled to 1920x1080 at 30 fps, captioned (optional, bottom centre) and joined with 0.4 s
 crossfades; a .png segment becomes a slow push-in (zoompan). Audio is dropped (Studio captures have none worth keeping)."""
-import pathlib, subprocess, sys
+import os, pathlib, subprocess, sys
 
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 FONT = "C\\:/Windows/Fonts/arialbd.ttf"
 FADE = 0.4
+CAP_SECS = os.environ.get("TRAILER_CAPTION_SECS")  # show each caption only for its segment's first N seconds
 
 
 def main():
@@ -33,7 +34,7 @@ def main():
         if cap:
             text = cap.replace("'", "").replace(":", "\\:")
             f += (f",drawtext=fontfile='{FONT}':text='{text}':fontsize=64:fontcolor=white:borderw=6:bordercolor=black"
-                  f":x=(w-text_w)/2:y=h-150")
+                  f":x=(w-text_w)/2:y=h-150" + (f":enable='lt(t,{CAP_SECS})'" if CAP_SECS else ""))
         chains.append(f + f"[v{i}]")
     last = "v0"
     offset = segs[0][2] - segs[0][1]

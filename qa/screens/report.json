@@ -222,5 +222,229 @@
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
+ },
+ "phone_20x9/Shop": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_20x9/Wings": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_20x9/Index": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_20x9/Pets": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_20x9/Daily": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_20x9/Settings": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_20x9/Odds": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
  }
 }
