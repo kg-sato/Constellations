@@ -47,7 +47,7 @@ SPECIES = {  # Id: (rarity, body description incl. colours from PetsConfig.Color
     "GalaxyShark": ("Epic", "a shark swimming through space, deep purple body with pink nebula fins, white star speckles"),
     "CosmicLion": ("Legendary", "an armored celestial lion in a prowling pose, white and gold body, spiky starlight mane, "
                                  "gold filigree swirls on the armor, violet and pink cosmic accents, glowing eyes"),
-    "StarlightPhoenix": ("Mythic", "a phoenix with blazing magenta and gold feathered wings spread, flowing tail plumes"),
+    "StarlightPhoenix": ("Mythic", "a phoenix hovering in mid-air with blazing magenta and gold feathered wings spread, flowing tail plumes, no stand, no perch"),
     "NebulaDragon": ("Secret", "a majestic dragon made of purple nebula with golden horns and crown, pink starlight wing membranes"),
 }
 VIEW = ("three-quarter front view facing the camera, full body visible, centred, plain light grey studio background, "

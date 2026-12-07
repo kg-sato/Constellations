@@ -1399,6 +1399,17 @@ function HubServer.Init(c: any)
 			commit(player, data, { "WingTier", "EquippedWingTier", "WingPower" })
 			HubServer.AttachWing(player)
 		end)
+		-- TestPet = "<SpeciesId>:<SizeTier>" grants that pet to the first player and equips it (pet render checks).
+		ServerStorage:GetAttributeChangedSignal("TestPet"):Connect(function()
+			local id, size = string.match(tostring(ServerStorage:GetAttribute("TestPet")), "^(%w+):(%w+)$")
+			local player, gacha = Players:GetPlayers()[1], c.Get("PetGachaServer")
+			local data = if player then pm.GetData(player) else nil
+			local pet = if data and gacha and id then gacha.GrantPet(player, id, size) else nil
+			if pet and pet.Uid ~= "" then
+				data.EquippedPets = { pet.Uid }
+				commit(player, data, { "OwnedPets", "EquippedPets" })
+			end
+		end)
 	end
 	local rv = c.Get("RemoteValidator")
 	if rv and type(rv.Bind) == "function" then
