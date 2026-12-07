@@ -562,6 +562,68 @@ local function step(_dt: number)
 	end
 end
 
+-- ambient windmills ----------------------------------------------------------------------------------------------------
+-- Blades tagged "SpinBlade" by WorldBuilder (Util.SpinBlades, attributes SpinCenter/SpinAxis) turn about their hub at
+-- 30 Hz, only within SPIN_RANGE of the camera, in one BulkMoveTo per tick. Streaming re-creates a blade in its built
+-- pose, so its offset from the hub is read once when it appears.
+local SPIN_RATE = 0.8 -- rad/s
+local SPIN_TICK = 1 / 30
+local SPIN_RANGE = 700
+type Blade = { Center: CFrame, Axis: Vector3, Rel: CFrame }
+local blades: { [BasePart]: Blade } = {}
+local spinAcc = 0
+local movers: { BasePart } = {}
+local moverCFrames: { CFrame } = {}
+
+local function addBlade(inst: Instance)
+	if not inst:IsA("BasePart") or blades[inst] then
+		return
+	end
+	local c, a = inst:GetAttribute("SpinCenter"), inst:GetAttribute("SpinAxis")
+	if typeof(c) ~= "Vector3" or typeof(a) ~= "Vector3" then
+		return
+	end
+	local center = CFrame.new(c)
+	blades[inst] = { Center = center, Axis = a, Rel = center:Inverse() * inst.CFrame }
+end
+
+local function spinStep(dt: number)
+	spinAcc += dt
+	if spinAcc < SPIN_TICK then
+		return
+	end
+	spinAcc = 0
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local eye = cam.CFrame.Position
+	local angle = os.clock() * SPIN_RATE
+	table.clear(movers)
+	table.clear(moverCFrames)
+	for part, b in blades do
+		if (b.Center.Position - eye).Magnitude < SPIN_RANGE then
+			table.insert(movers, part)
+			table.insert(moverCFrames, b.Center * CFrame.fromAxisAngle(b.Axis, angle) * b.Rel)
+		end
+	end
+	if #movers > 0 then
+		workspace:BulkMoveTo(movers, moverCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+local function startWindmills(perf: any)
+	local CollectionService = game:GetService("CollectionService")
+	for _, p in CollectionService:GetTagged("SpinBlade") do
+		addBlade(p)
+	end
+	CollectionService:GetInstanceAddedSignal("SpinBlade"):Connect(addBlade)
+	CollectionService:GetInstanceRemovedSignal("SpinBlade"):Connect(function(p: Instance)
+		blades[p :: BasePart] = nil
+	end)
+	RunService.Heartbeat:Connect(perf.Wrap("Windmills", spinStep))
+end
+
 -- module -------------------------------------------------------------------------------------------------------------
 
 function M.Init(c: any)
@@ -655,6 +717,7 @@ function M.Init(c: any)
 	S.StaminaLow:Connect(startSputter)
 	S.FlightStateChanged:Connect(onFlightState)
 	RunService:BindToRenderStep("ConstellationCorridorVFX", Enum.RenderPriority.Camera.Value + 2, c.PerfStats.Wrap("CorridorVFXClient", step))
+	startWindmills(c.PerfStats)
 end
 
 return M

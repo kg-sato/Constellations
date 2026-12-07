@@ -98,9 +98,11 @@ local function windmill(m: Instance, base: Vector3, h: number, face: Vector3, sp
 	dp(m, "Hub", Vector3.one * (0.24 * h), CFrame.new(hub), C.Gold, nil, BALL)
 	local rotor = CFrame.lookAt(hub, hub + face) * CFrame.Angles(0, 0, spin)
 	local len = 0.64 * h
+	local blades = {}
 	for i = 0, 3 do
-		dp(m, "Blade", Vector3.new(0.11 * h, len, (if i % 2 == 0 then 0.03 else 0.036) * h), rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 0.1 * h + len / 2, 0), if i % 2 == 0 then C.White else C.Cream)
+		table.insert(blades, dp(m, "Blade", Vector3.new(0.11 * h, len, (if i % 2 == 0 then 0.03 else 0.036) * h), rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 0.1 * h + len / 2, 0), if i % 2 == 0 then C.White else C.Cream))
 	end
+	Util.SpinBlades(blades, hub, face)
 end
 
 ---------------------------------------------------------------- gates (frame = CorridorMath.frameAt(zone.StartS))
@@ -150,9 +152,11 @@ local function gate1(ctx: Ctx, g: Model, _frame: CFrame, _zone: any)
 	local hubPos = Vector3.new(0, 78.5, z + 6.5)
 	dp(g, "Hub", Vector3.one * 5.2, CFrame.new(hubPos), C.Gold, nil, BALL)
 	local rotor = CFrame.lookAt(hubPos, hubPos + Vector3.new(0, 0, 1)) * CFrame.Angles(0, 0, math.rad(45))
+	local blades = {}
 	for i = 0, 3 do
-		dp(g, "Blade", Vector3.new(2.4, 12, if i % 2 == 0 then 0.6 else 0.7), rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 8.2, 0), if i % 2 == 0 then C.White else C.Cream)
+		table.insert(blades, dp(g, "Blade", Vector3.new(2.4, 12, if i % 2 == 0 then 0.6 else 0.7), rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 8.2, 0), if i % 2 == 0 then C.White else C.Cream))
 	end
+	Util.SpinBlades(blades, hubPos, Vector3.new(0, 0, 1))
 end
 
 local function prism(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)

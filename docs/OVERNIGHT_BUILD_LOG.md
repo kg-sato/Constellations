@@ -79,7 +79,7 @@ This session:
 - Resume steps 1-4 above were all done on 2026-12-07 after the reset (see M1/M2 rows).
 - Fixed 03:50 by an S4 polish round (`tools/art/batch_R.py`): `StarHamster` 7.5 -> 8.5 (glass helmet swapped for a gold collar ring, headset and antenna) and the 8 Legendary/Mythic/Secret pets 8.0 -> 8.5 (all self-graded, all < 1,500 tris, re-uploaded and inserted; `qa/shots/rare_pets_sheets.png`, `lineup_rare_front.png`). Was NEEDS_MESH_POLISH: `StarHamster` 7.5 (open-front glass helmet). Fixed since: `Pickup_SparkOrb` (rebuilt by batch W), `FeatherStarter` (rebuilt by P3), the belly "seam" (Studio weld markers, welds now only on wings).
 - AstroCat and StarHamster lost their glass helmets (single-mesh contract), so their reference match is lower (7.5 on that line); overturn if the bubble look matters more than the one-part rule.
-- Windmills are static (no spin).
+- Windmills spin since 04:35 (6 windmills, 24 blades tagged `SpinBlade` by WorldBuilder `Util.SpinBlades`, turned client-side in `CorridorVFXClient` at 30 Hz within 700 studs, 0.04 ms/frame). Verified by blade positions changing between reads in Play, not by eye: the scripted camera could not get a close shot.
 
 ## V1 readiness and morning handoff (written 04:15)
 
@@ -98,7 +98,7 @@ Gate results (evidence in the rows above and in `qa/`):
 | Security | PASS: 1,834-call remote fuzz, 0 gains, 0 server errors |
 | Purchases | PASS in Studio: idempotent receipts (duplicate PurchaseId granted once), unknown product left unprocessed, RollHistory 50 / ReceiptOrder 100 caps |
 | Policy | PASS: PolicyService outage keeps paid random items blocked |
-| Visual vs References | Self-graded about 8/10: hub, pad, sections and zone lighting (`qa/compare/world_a.png`, `world_b.png`, `flightlit_sheet.png`), HUD and screens vs REF-174..185 (`qa/compare/ui_refs.png` next to `qa/screens/pc_16x9/sheet.png`). Gaps: the shop has no big hero "deal" banner like REF-185 (S5 adding one), and windmills don't spin |
+| Visual vs References | Self-graded about 8/10: hub, pad, sections and zone lighting (`qa/compare/world_a.png`, `world_b.png`, `flightlit_sheet.png`), HUD and screens vs REF-174..185 (`qa/compare/ui_refs.png` next to `qa/screens/pc_16x9/sheet.png`). Gaps: the shop has no big hero "deal" banner like REF-185 (S5 adding one) |
 | `save_place` | Saved after each milestone; last save 04:05 |
 
 What is in the build: 6 sections from 0 to 2,700 studs, power + timing launch, flight with rings, pickups and storm clouds, dive landing with pet reveal, 24 pets with size rolls and pity, 6 wing tiers, 6 eggs, pedestals with banked income, index rewards, 7-day daily and 1h/6h/24h chests, Overdrive, sky events, Sky Salute, rested bonus, tutorial (6 steps), Dynamic HUD, settings, analytics funnel, economy and custom events.

@@ -38,6 +38,17 @@ function Util.Warn(ctx: Ctx, msg: string)
 	table.insert(ctx.Warnings, msg)
 end
 
+-- Windmill rotors: tag the blades so CorridorVFXClient spins them about `center` along `axis` (client-side only;
+-- the built place keeps them still). Each blade carries its own centre/axis, so streaming order doesn't matter.
+function Util.SpinBlades(blades: { BasePart }, center: Vector3, axis: Vector3)
+	local CollectionService = game:GetService("CollectionService")
+	for _, b in blades do
+		b:SetAttribute("SpinCenter", center)
+		b:SetAttribute("SpinAxis", axis.Unit)
+		CollectionService:AddTag(b, "SpinBlade")
+	end
+end
+
 local function apply(p: BasePart, spec: PartSpec)
 	p.Name = spec.Name or p.ClassName
 	p.Anchored = true

@@ -94,14 +94,16 @@ local function windmill(m: Model, b: Vector3, rng: Random, _zone: any, k: number
 	Ball("Hub", hub, 3.4 * k, C.Gold, m)
 	local rotor = CFrame.lookAt(hub, hub + face) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi / 2))
 	local len = 9 * k
+	local blades = {}
 	for i = 0, 3 do
 		-- blades start 1.4k out from the hub centre, so no two blades overlap; depths alternate
-		Part({
+		table.insert(blades, Part({
 			Name = "Blade", Size = Vector3.new(1.6 * k, len, (if i % 2 == 0 then 0.4 else 0.5) * k),
 			CFrame = rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 1.4 * k + len / 2, 0),
 			Color = if i % 2 == 0 then C.White else RGB(255, 235, 200), Parent = m,
-		})
+		}))
 	end
+	Util.SpinBlades(blades, hub, face)
 end
 
 local function lollipop(m: Model, b: Vector3, rng: Random, _zone: any, k: number)
