@@ -718,6 +718,10 @@ function M.Init(c: any)
 	S.FlightStateChanged:Connect(onFlightState)
 	RunService:BindToRenderStep("ConstellationCorridorVFX", Enum.RenderPriority.Camera.Value + 2, c.PerfStats.Wrap("CorridorVFXClient", step))
 	startWindmills(c.PerfStats)
+	local eventSky = FlightFolder:FindFirstChild("EventSky")
+	if eventSky and eventSky:IsA("ModuleScript") then
+		(require(eventSky) :: any).Start(State)
+	end
 end
 
 return M

@@ -1,0 +1,120 @@
+"""Coordinator only, Studio in EDIT mode: the >= 50 pre-launch photos of tech spec M4 (qa/prelaunch/NN_name.png).
+Stages avatars / pets / lighting with tools/gates/prelaunch_stage.luau, shoots with screen_capture from fixed cameras,
+then clears the stage (call before save_place; nothing staged is meant to be saved).
+    python tools/prelaunch_shots.py [prefix ...]     e.g. "hub" "zone" "hero" (default: all)"""
+import json, math, os, pathlib, subprocess, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import studio  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "qa" / "prelaunch"
+STAGE = (ROOT / "tools" / "gates" / "prelaunch_stage.luau").read_text(encoding="utf-8")
+ORIGIN = (0.0, 12.0, -90.0)
+A = math.radians(20)
+ZONE_MID = [150, 475, 850, 1300, 1825, 2400]
+GROUND_Z = [(-90, -372), (-372, -701), (-701, -1077), (-1077, -1547), (-1547, -2063), (-2063, -2627)]
+WINGS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
+ZONE_PETS = [["SkyChick", "WindBunny", "CloudPuppy", "GoldenRobin"], ["CloudSlime", "PrismFox", "SkyUnicorn", "RainbowPegasus"],
+             ["SparkWolf", "ThunderOwl", "LightningGriffin", "StormDragon"], ["OrbitDrone", "StarHamster", "MechaDog", "AstroCat"],
+             ["AlienJelly", "MoonRabbit", "CraterGolem", "LunarWolf"], ["GalaxyShark", "CosmicLion", "StarlightPhoenix", "NebulaDragon"]]
+HUB_Y = 2.0
+AV_Y = HUB_Y + 3.0  # R15 root centre above the floor top
+
+
+def wp(s, ox=0.0, oy=0.0):
+    return [ORIGIN[0] + ox, ORIGIN[1] + math.sin(A) * s + oy, ORIGIN[2] - math.cos(A) * s]
+
+
+def stage(spec):
+    return studio.run(STAGE.replace("__SPEC__", json.dumps(spec)), "Edit").strip()[-60:]
+
+
+SHOTS = []  # (name, stage spec or None = keep, camera, look)
+
+
+def add(name, cam, look, spec=None):
+    SHOTS.append((name, spec, cam, look))
+
+
+# hub, no stage
+EMPTY = {"avatars": [], "pets": []}
+add("hub_wide", [0, 80, 120], [0, 0, -40], EMPTY)
+add("hub_wide_left", [-110, 60, 70], [0, 0, -30])
+add("hub_wide_right", [110, 60, 70], [0, 0, -30])
+add("hub_from_runway", [0, 45, -150], [0, 0, 0])
+add("hub_low", [0, 12, 95], [0, 10, -60])
+add("pad_close", [22, 14, -45], [0, 2, -80])
+add("pad_top", [0, 40, -55], [0, 0, -80])
+add("wingshop", [55, 14, 0], [35, 6, -25])
+add("wingshop_front", [35, 10, 5], [35, 6, -25])
+add("shrine", [-55, 14, 0], [-35, 6, -25])
+add("shrine_front", [-35, 10, 5], [-35, 6, -25])
+add("eggs_left", [-20, 14, -20], [-30, 3, -70])
+add("eggs_right", [20, 14, -20], [30, 3, -70])
+add("plots_left", [-20, 45, 60], [-85, 2, 20])
+add("plots_right", [20, 45, 60], [85, 2, 20])
+add("plot_close", [-55, 18, 40], [-85, 3, 40])
+# corridor sections and ground biomes
+GATE_S = [300, 650, 1050, 1550, 2100]  # arch gates at the start of sections 2..6 (path distance)
+for i, s in enumerate(ZONE_MID, 1):
+    add(f"zone{i}_ahead", wp(s - (60 if i == 5 else 90), 0, 18 if i == 5 else 22), wp(s + 120))  # zone 5: a storm cloud sits at -90
+    if i > 1:  # side views were empty sky; frame the section's arch gate instead
+        g = GATE_S[i - 2]
+        add(f"zone{i}_gate", wp(g - 32, 12, 16), wp(g, 0, 12))
+for i, (z0, z1) in enumerate(GROUND_Z, 1):
+    zm = (z0 + z1) / 2
+    add(f"ground{i}", [0, 10, zm + 120], [0, -39, zm - 40])
+# hero: avatar with each wing tier on the pad, then flying through its section
+for t, w in enumerate(WINGS, 1):  # back 3/4 on the open floor, facing the runway and gate (the pad glow hid the body)
+    add(f"hero_hub_t{t}", [-24, AV_Y + 2.2, 59], [-30, AV_Y + 1.2, 46], {"avatars": [{"pos": [-30, AV_Y, 50], "yaw": 0, "wing": w}], "pets": []})
+for t, w in enumerate(WINGS, 1):
+    s = ZONE_MID[t - 1]
+    av = wp(s, 0, 5)
+    add(f"hero_fly_z{t}", wp(s - 3, 8, 11), wp(s + 2, 0, 5), {"avatars": [{"pos": av, "yaw": 0, "wing": w, "tilt": 70}], "pets": []})
+# pets: section lineups on the hub floor, then the REF-197 size shot and the rarity showcase
+for i, pets in enumerate(ZONE_PETS, 1):
+    spec = {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 9, HUB_Y, -20], "yaw": 180} for k, p in enumerate(pets)]}
+    add(f"pets_zone{i}", [0, 9, -2], [0, 4, -20], spec)
+# REF-197: the avatar stands beside (not in front of) the pet, camera low and far enough that the 2.5x pet towers
+add("colossal_secret", [-18, 6, 66], [-33, 8, 40], {"avatars": [{"pos": [-28, AV_Y, 37], "yaw": 110, "wing": "FeatherStarter"}],
+                                                   "pets": [{"id": "NebulaDragon", "pos": [-37, HUB_Y, 39], "yaw": 200, "scale": 2.5}]})
+add("colossal_secret_low", [-21, 2.6, 58], [-33, 9.5, 39])
+add("giant_pegasus", [12, 7, -6], [0, 6, -26], {"avatars": [{"pos": [8, AV_Y, -20], "yaw": 200, "wing": "PrismFeathers"}],
+                                                "pets": [{"id": "RainbowPegasus", "pos": [-4, HUB_Y, -28], "yaw": 160, "scale": 1.75}]})
+add("mythic_row", [0, 8, 2], [0, 5, -24], {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 12, HUB_Y, -24], "yaw": 180, "scale": 1.3}
+                                                                     for k, p in enumerate(["StormDragon", "AstroCat", "LunarWolf", "StarlightPhoenix"])]})
+# REF-196 event contrast: the real Major Sky Event grades (EventSky.luau LOOKS) on shots that also exist untinted
+STORM = [[172, 182, 255], -0.12, 0.2, 0]
+s, g = ZONE_MID[2], GATE_S[1]
+add("event_storm_gate", wp(g - 32, 12, 16), wp(g, 0, 12), {"avatars": [], "pets": [], "tint": STORM})  # = zone3_gate
+av = wp(s, 0, 5)
+add("event_storm_fly", wp(s - 3, 8, 11), wp(s + 2, 0, 5), {"avatars": [{"pos": av, "yaw": 0, "wing": "ThunderWings", "tilt": 70}],
+                                                          "pets": [], "tint": STORM})  # = hero_fly_z3
+add("event_eclipse_hub", [0, 80, 120], [0, 0, -40], {"avatars": [], "pets": [], "tint": [[210, 170, 255], -0.16, 0.18, 0.1]})
+add("event_solar_hub", [0, 80, 120], [0, 0, -40], {"avatars": [], "pets": [], "tint": [[255, 232, 196], 0.04, 0.06, 0.18]})
+
+
+def main():
+    want = sys.argv[1:]
+    OUT.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, r"C:\Users\kgsat\Documents\Roblox\tools\studio_window.py", "9"], capture_output=True)
+    # 1920x1080 device so every photo is 16:9 whatever the Studio panel layout is
+    print("device", studio.run('local s = game:GetService("StudioDeviceSimulatorService") s:SetDeviceAsync("hd_1080") '
+                               'task.wait(1.5) return tostring(s:GetResolutionAsync())', "Edit")[-40:])
+    last = None
+    try:
+        for i, (name, spec, cam, look) in enumerate(SHOTS, 1):
+            if spec is not None:
+                last = spec
+            if want and not any(name.startswith(w) for w in want):
+                continue
+            print(name, stage(last or EMPTY))
+            os.environ["STUDIO_SHOT"] = str(OUT / f"{i:02d}_{name}.png")
+            r = studio.call("screen_capture", {"capture_id": name, "camera_position": cam, "look_at_position": look})
+            print("  ", r[-60:].replace("\n", " "))
+    finally:
+        print("clear", stage({"clear": True}))
+
+
+if __name__ == "__main__":
+    main()
