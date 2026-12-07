@@ -59,7 +59,11 @@ local function describe(kind, data)
 	if kind == "ClosestUpgrade" then
 		local def = tonumber(data.Tier) and WingsConfig.List[tonumber(data.Tier)]
 		local name = data.Name or (def and def.Name) or "Your next wings"
-		return string.format("Almost there! %s cost %s Stardust", name, UITheme.fmtShort(data.Cost or (def and def.Cost) or 0))
+		local cost = UITheme.fmtShort(data.Cost or (def and def.Cost) or 0)
+		if data.Affordable then -- one big landing can jump past the 80% mark straight to "can afford"
+			return string.format("%s ready to buy! Tap for Wings", name)
+		end
+		return string.format("Almost there! %s cost %s Stardust", name, cost)
 	elseif kind == "Breakthrough" then
 		local reward = UIText.breakthrough(data.Reward)
 		return "BREAKTHROUGH! " .. string.upper(tostring(data.Name or "New section")) .. (if reward ~= "" then "  " .. reward else "")

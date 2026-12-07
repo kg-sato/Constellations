@@ -1263,7 +1263,7 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	local nextWing = WingsConfig.List[data.WingTier + 1]
 	if nextWing and not st.closest[nextWing.Tier] and data.Stardust >= nextWing.Cost * CLOSEST_UPGRADE_FRACTION then
 		st.closest[nextWing.Tier] = true
-		notify(player, "ClosestUpgrade", { Kind = "Wing", Tier = nextWing.Tier, Cost = nextWing.Cost, Name = nextWing.Name })
+		notify(player, "ClosestUpgrade", { Kind = "Wing", Tier = nextWing.Tier, Cost = nextWing.Cost, Name = nextWing.Name, Affordable = data.Stardust >= nextWing.Cost })
 	end
 	syncPlot(player, data, st)
 end
