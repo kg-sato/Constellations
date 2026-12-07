@@ -147,6 +147,7 @@ Morning review list (things only you can judge):
 3. Decision 44: zone 2 ground is pink, not the cyan-white of REF-069.
 4. Decisions list above: every autonomous choice is numbered there; overturn any.
 5. Pick a thumbnail in `qa/thumbs/sheet.png` and watch `qa/trailer/constellation_trailer_v2.mp4` (local file; v2 flies all six sections, 08:50); both use the plain default avatar, so a styled avatar or your own would lift them.
+6. Decide the wing pacing: the whole ladder is buyable in about 10-38 flights (3-13 minutes); levers and numbers are in the follow-ups list (08:54).
 
 ## Morning human checklist
 
