@@ -13,8 +13,8 @@ WorldConfig.Hub = {
 	Spawn = CFrame.lookAt(Vector3.new(0, 2, 20), Vector3.new(0, 2, -100)), -- faces -Z down the runway
 	LaunchPad = Vector3.new(0, 2, -75),
 	LaunchPadRadius = 18, -- LaunchRequest valid only within this distance (studs, horizontal)
-	Shrine = Vector3.new(-35, 2, -25), -- Training Shrine
-	WingShop = Vector3.new(35, 2, -25),
+	Shrine = Vector3.new(-42, 2, -28), -- Training Shrine; Day 2 P5: mirrored with the Wing Shop across X = 0
+	WingShop = Vector3.new(42, 2, -28),
 	DailyChest = Vector3.new(0, 2, 45),
 	StationRadius = 14, -- HubAction station-proximity checks (BuyWing at WingShop, Train at Shrine, ClaimChest at DailyChest)
 }

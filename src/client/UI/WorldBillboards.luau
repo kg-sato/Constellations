@@ -31,7 +31,7 @@ local opts = {}
 local signs = {} -- BillboardGui -> info { Kind, Plot, Slot, ZoneId, Part, PlotModel } (false = not classified yet)
 local prompts = {} -- ProximityPrompt -> true
 local started = false
-local AWAY = { Launching = true, Flying = true, Diving = true, Revealing = true } -- client FlightStates off the pad
+local AWAY = { Aiming = true, Timing = true, Launching = true, Flying = true, Diving = true, Revealing = true } -- power / timing bars up, or off the pad
 
 -- the LAUNCH PAD sign shows only while the player stands in the hub
 local function padSignOn()

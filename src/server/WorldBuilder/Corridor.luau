@@ -755,6 +755,12 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 		local m = Util.Model(kind.Name, folder)
 		Util.Stream(m, Enum.ModelStreamingMode.Atomic)
 		kind.Build(m, placeDecor(ctx, s, ox, oy, r), r, rng, zone, rot)
+		-- Day 2 P5: the vista behind Gate_1 is symmetric from spawn - every side cluster in zone 1 gets a mirror twin
+		if zone.Id == 1 and (slot == "L" or slot == "R") then
+			local twin = Util.Model(kind.Name, folder)
+			Util.Stream(twin, Enum.ModelStreamingMode.Atomic)
+			kind.Build(twin, placeDecor(ctx, s, -ox, oy, r), r, rng, zone, rot)
+		end
 	end
 	-- one cluster per ~24 studs (at least the 12 theme kinds), so the long space sections are as busy as Breeze Valley
 	local n = math.max(#theme, math.floor(span / DECOR_SPACING))

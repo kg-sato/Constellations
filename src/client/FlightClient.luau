@@ -193,9 +193,43 @@ local function uiCall(fnName: string, ...: any)
 	end
 end
 
+-- Day 2 P5 hero pad (Hub.luau): its PadGlow neon follows the power slider (cyan -> gold -> magenta) and its
+-- PadSparks run while the player aims or times; nil = idle cyan, sparks off.
+local PAD_CYAN, PAD_GOLD, PAD_MAG = Color3.fromRGB(80, 235, 255), Color3.fromRGB(255, 205, 70), Color3.fromRGB(255, 70, 220)
+local padParts: { Instance }? = nil
+local function padGlow(frac: number?)
+	if not padParts then
+		local hub = workspace:FindFirstChild("HubIsland")
+		local pad = hub and hub:FindFirstChild("LaunchPad")
+		if not pad then
+			return
+		end
+		padParts = {}
+		for _, d in pad:GetDescendants() do
+			if (d:IsA("BasePart") and d:GetAttribute("PadGlow")) or d:IsA("ParticleEmitter") then
+				table.insert(padParts :: { Instance }, d)
+			end
+		end
+	end
+	local col = PAD_CYAN
+	if frac then
+		local u = math.clamp((frac - 0.1) / 0.9, 0, 1)
+		col = if u < 0.5 then PAD_CYAN:Lerp(PAD_GOLD, u * 2) else PAD_GOLD:Lerp(PAD_MAG, u * 2 - 1)
+	end
+	for _, d in padParts :: { Instance } do
+		if d:IsA("ParticleEmitter") then
+			d.Enabled = frac ~= nil
+			d.Color = ColorSequence.new(col)
+		elseif d.Parent then
+			(d :: BasePart).Color = col
+		end
+	end
+end
+
 local function setPhase(p: string)
 	phase = p
 	State.SetFlightState(if p == "Landed" then "Diving" else p)
+	padGlow(if p == "Aiming" or p == "Timing" then power else nil)
 end
 
 local function setAuto(state: string)
@@ -663,6 +697,17 @@ local function enterZone(z: number, r: any, now: number)
 	gateGraceUntil = now + GATE_GRACE
 	if firstTime then
 		slowUntil = now + SLOWMO_SECONDS -- kept with ReducedMotion (GDD 6B: it only drops shake, roll and FOV shifts)
+		if z >= 2 then
+			-- Day 2 breakthrough micro-celebration (0.4 s): hit-stop, FOV kick and a jolt as the arch shatters
+			-- (CorridorVFXClient gate shatter); DynamicHUD shows "NEW SECTION UNLOCKED". CameraController drops the FOV
+			-- kick and shake with ReducedMotion.
+			local cam = module("CameraController")
+			if cam and type(cam.HitStop) == "function" then
+				cam.HitStop(0.08)
+			end
+			State.Signals.FovPunch:Fire(92, 0.4)
+			State.Signals.CameraShake:Fire(0.6, 0.3)
+		end
 	end
 	State.Signals.ZoneEntered:Fire(z, firstTime)
 end
@@ -1209,6 +1254,9 @@ function M.Start(_c: any)
 			if type(pct) == "number" and pct == pct then
 				power = math.clamp(pct, 0.1, 1)
 				updateDestination()
+				if phase == "Aiming" or phase == "Timing" then
+					padGlow(power)
+				end
 			end
 		end)
 		connect("LaunchPressed", function()
