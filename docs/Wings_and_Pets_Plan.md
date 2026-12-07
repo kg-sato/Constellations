@@ -130,3 +130,25 @@ We keep the pixel / bit style the owner asked for, but use **clean voxel** rathe
   - egg odds UI does not yet show size and modifier chances;
   - some models are over the triangle budget;
   - Thunder Owl's facing.
+
+### Day 1 samples (2026-12-07, waiting for the owner's OK)
+Self-grades are harsh self-grades on 6 views, a 160 px silhouette and in-game captures (Gemini and Codex are no longer
+available). None reaches the 8 / 8.5 target yet; the owner's direction comes first.
+
+| Model | Build | Tris | Asset ID | Self-grade |
+|---|---|---|---|---|
+| FeatherStarter (T1) | pixel-art sprite: 5 covert lobes, 2 secondaries, 3 fanned primaries, gold tips, recessed backing | 1,484 | 107858357054658 | 6.5 |
+| GalaxyWings (T6) | gold S-frame with spikes and curl, 5 crystal shards on clean pixel slopes, star sparkles | 1,774 | 128210312342178 | 6.5 |
+| Sky Chick v3 (Common) | clean voxel bird kit: Body + WingL + WingR, flush eyes with shine, blush | 1,366 | 80661939795656 | 7.5 |
+| Cosmic Lion (Legendary) | clean voxel four-legged kit: Body + Tail, octagonal faceted galaxy mane | 1,416 | 106330898250770 | 7.5 |
+
+- **Wings:** each pair is now about 8 to 9 studs wide (was 12 to 14.4) and sits from the lower back to above the head.
+  The halves are joined to the wing Root with Motor6D "Flap" (`HubServer.AttachWing`), and
+  `src/client/Flight/WingMotion.luau` flaps them: idle 4 degrees, walk 6, launch two big flaps, flight swept back 30
+  degrees with a glide flap (checked in a playtest flight), landing spread. Reduced Motion keeps them still.
+- **Pets:** `PetVisualController` hinges WingL / WingR / Tail parts: a short wing flutter every 4 s and a slow tail sway.
+- **Tools:** `voxlib` clean mode (tone bands from the normal's height only, no AO), multi-part export with per-part
+  centres, `vox_swap.py` places multi-part imports by those centres (Open Cloud turned the assembly 8 degrees), and
+  grading sheets now show the in-game colours of Vox models.
+- **Evidence:** `assets/models/renders/<Name>_sheet.png`, `qa/vox/v3_*.png` (T1 and T6 from behind, flight, phone 20:9,
+  both pets in game). Console clean after two playtest flights; place saved.

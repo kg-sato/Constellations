@@ -3,17 +3,39 @@
   "kind": "Pet",
   "folder": "Vox",
   "file": "assets/models/Vox/SkyChick.glb",
-  "tris": 2626,
+  "tris": 1366,
   "sizeStuds": [
-   4.8,
+   4.5,
    5.0,
-   3.6
+   3.5
   ],
   "grounded": true,
   "refs": [
    "REF-104"
   ],
-  "cells": 3222
+  "cells": 1702,
+  "parts": {
+   "Body": 1034,
+   "WingL": 166,
+   "WingR": 166
+  },
+  "centres": {
+   "Body": [
+    -0.0,
+    2.5,
+    0.0
+   ],
+   "WingL": [
+    -1.75,
+    1.875,
+    0.375
+   ],
+   "WingR": [
+    1.75,
+    1.875,
+    0.375
+   ]
+  }
  },
  "VoxIsland": {
   "kind": "Prop",
@@ -119,22 +141,38 @@
   "kind": "Wing",
   "folder": "Vox",
   "file": "assets/models/Vox/FeatherStarter.glb",
-  "tris": 1730,
+  "tris": 1484,
   "sizeStuds": [
-   12.0,
-   4.0,
-   2.0
+   9.0,
+   4.25,
+   2.5
   ],
   "grounded": false,
   "refs": [
    "REF-034",
    "REF-035"
   ],
-  "cells": 1146,
+  "cells": 1024,
+  "parts": {
+   "WingL": 740,
+   "WingR": 744
+  },
+  "centres": {
+   "WingL": [
+    -2.375,
+    0.0,
+    0.0
+   ],
+   "WingR": [
+    2.375,
+    0.0,
+    0.0
+   ]
+  },
   "attachCFrame": [
    -0.0,
-   1.4,
-   1.4
+   1.625,
+   1.75
   ]
  },
  "ThunderWings": {
@@ -163,22 +201,38 @@
   "kind": "Wing",
   "folder": "Vox",
   "file": "assets/models/Vox/GalaxyWings.glb",
-  "tris": 2042,
+  "tris": 1774,
   "sizeStuds": [
-   14.4,
-   4.0,
-   2.4
+   8.0,
+   5.75,
+   1.5
   ],
   "grounded": false,
   "refs": [
    "REF-049",
    "REF-050"
   ],
-  "cells": 1380,
+  "cells": 740,
+  "parts": {
+   "WingL": 878,
+   "WingR": 896
+  },
+  "centres": {
+   "WingL": [
+    -2.125,
+    0.0,
+    0.0
+   ],
+   "WingR": [
+    2.125,
+    0.0,
+    0.0
+   ]
+  },
   "attachCFrame": [
    -0.0,
-   1.4,
-   1.6
+   1.875,
+   1.25
   ]
  },
  "PrismFeathers": {
@@ -348,5 +402,38 @@
    "REF-101"
   ],
   "cells": 2356
+ },
+ "CosmicLion": {
+  "kind": "Pet",
+  "folder": "Vox",
+  "file": "assets/models/Vox/CosmicLion.glb",
+  "tris": 1416,
+  "sizeStuds": [
+   4.0,
+   5.0,
+   5.75
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-146",
+   "REF-147"
+  ],
+  "cells": 2100,
+  "parts": {
+   "Body": 1354,
+   "Tail": 62
+  },
+  "centres": {
+   "Body": [
+    -0.0,
+    2.5,
+    -0.625
+   ],
+   "Tail": [
+    -0.0,
+    2.625,
+    2.25
+   ]
+  }
  }
 }

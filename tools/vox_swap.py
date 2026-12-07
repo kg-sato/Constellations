@@ -26,6 +26,41 @@ for _, p in m:GetDescendants() do
   end
 end
 return "tagged, meshes squared to root: " .. n"""
+# Multi-part models (moving parts, build_info "centres"): Open Cloud turns the whole assembly about Y by an odd angle
+# (8 deg for the v3 wings, checked 2026-12-07), so squaring each mesh in place would scramble the layout. Instead the
+# largest part anchors the layout: every part gets the root's rotation at its built offset, and the Root moves with it.
+FIX2 = """local m = game.ReplicatedStorage.Assets.__FOLDER__:FindFirstChild("__NAME__") if not m then return "missing" end
+m:SetAttribute("Vox", true)
+local root = m:FindFirstChild("Root")
+local exp = {__CENTRES__}
+local best, bv
+for _, p in m:GetDescendants() do
+  if p:IsA("MeshPart") and exp[p.Name] then
+    local v = p.Size.X * p.Size.Y * p.Size.Z
+    if not bv or v > bv then best, bv = p, v end
+  end
+end
+if not (root and best) then return "no root or no named parts" end
+local welds = {}
+for _, w in m:GetDescendants() do
+  if w:IsA("WeldConstraint") and w.Enabled then w.Enabled = false table.insert(welds, w) end
+end
+local base = CFrame.new(best.Position) * root.CFrame.Rotation * CFrame.new(-exp[best.Name])
+local out = {}
+for _, p in m:GetDescendants() do
+  if p:IsA("MeshPart") and exp[p.Name] then
+    p.CFrame = base * CFrame.new(exp[p.Name])
+    table.insert(out, p.Name)
+  end
+end
+root.CFrame = base
+for _, w in welds do w.Enabled = true end
+m.PrimaryPart = root
+m.WorldPivot = root.CFrame
+m:PivotTo(CFrame.new())
+local _, size = m:GetBoundingBox()
+m:SetAttribute("BBoxSize", size)
+return string.format("placed %s, bbox %.2f %.2f %.2f", table.concat(out, ","), size.X, size.Y, size.Z)"""
 FOLDERS = {"Pet": "Pets", "Wing": "Wings", "CorridorProp": "CorridorProps", "Prop": "Props", "Egg": "Eggs"}
 
 
@@ -61,7 +96,11 @@ local o = inbox:FindFirstChild("{name}") if o then o:Destroy() end return "backu
     # Open Cloud imports these GLBs with the MeshPart turned about Y (180 deg for the chick, about -130 deg for the wings;
     # checked in Studio 2026-12-07). The GLB is authored in game axes, so give every mesh the root's rotation. Welds are
     # switched off while moving, or the whole welded assembly would turn with the mesh.
-    print(studio.run(FIX.replace("__FOLDER__", folder).replace("__NAME__", name)))
+    if info.get("centres"):
+        cen = ", ".join("%s = Vector3.new(%s)" % (k, ", ".join(str(x) for x in v)) for k, v in info["centres"].items())
+        print(studio.run(FIX2.replace("__FOLDER__", folder).replace("__NAME__", name).replace("__CENTRES__", cen)))
+    else:
+        print(studio.run(FIX.replace("__FOLDER__", folder).replace("__NAME__", name)))
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
     log[name] = {"assetId": aid, "kind": kind, "time": time.strftime("%Y-%m-%d %H:%M")}
     LOG.write_text(json.dumps(log, indent=1), encoding="utf-8")

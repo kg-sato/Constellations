@@ -1239,6 +1239,20 @@ function M.Start(_c: any)
 		task.spawn(hookCharacter, player.Character)
 	end
 	onAutoTestAttr()
+
+	-- wing flaps for every nearby player (started here: the client bootstrap order is frozen)
+	local wm = FlightFolder:FindFirstChild("WingMotion")
+	if wm and wm:IsA("ModuleScript") then
+		local ok, mod = pcall(require, wm)
+		if ok and type(mod) == "table" and type(mod.Start) == "function" then
+			local okS, err = pcall(mod.Start, State)
+			if not okS then
+				warn("[FlightClient] WingMotion.Start failed: " .. tostring(err))
+			end
+		else
+			warn("[FlightClient] WingMotion failed to load: " .. tostring(mod))
+		end
+	end
 end
 
 return M

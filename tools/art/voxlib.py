@@ -28,8 +28,9 @@ def ramp(base, hi=None, lo=None, dark=None):
 
 
 class Vox:
-    def __init__(self, s, pal):
+    def __init__(self, s, pal, clean=False):
         self.s = s
+        self.clean = clean  # clean voxel (plan 2026-12-07): tone bands from n.z only, no AO, no face-direction noise
         self.pal = {k: (v if isinstance(v, list) else ramp(v)) for k, v in pal.items()}
         self.cells = {}  # (i, j, k) -> key
         self.nrm = {}    # (i, j, k) -> form normal (Vector) or None (flat: always base tone)
@@ -148,12 +149,16 @@ class Vox:
         n = self.nrm.get(k)
         if n is None or len(r) == 1:
             return r[2] if len(r) > 2 else r[0]
+        if self.clean:
+            return r[3] if n.z > 0.55 else r[1] if n.z < -0.35 else r[2]
         d = n.dot(LIGHT)
         return r[3] if d > 0.68 else r[2] if d > -0.4 else r[1] if d > -0.9 else r[0]
 
     def build(self, ao=0.035):
         """exposed faces -> greedy-merged quads in one bmesh; returns (bm, face_colors)"""
         cells, s = self.cells, self.s
+        if self.clean:
+            ao = 0.0
         planes = {}  # (axis, sign, layer) -> {(u, v): colour}
         for k in cells:
             base = None
@@ -170,7 +175,7 @@ class Vox:
                 for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     q = list(nb); q[u_ax] += du; q[v_ax] += dv
                     occ += tuple(q) in cells
-                f = DIR_F[d] * (1.0 - ao * occ)
+                f = (1.0 if self.clean else DIR_F[d]) * (1.0 - ao * occ)
                 col = tuple(max(0, min(255, int(round(c * f / 3.0) * 3))) for c in base)  # quantise so merges happen
                 # Roblox reads COLOR_0 as sRGB, but artlib.lin() writes linear (glTF spec): pre-encode so the game shows `col`
                 col = tuple(int(round(255 * (c / 255) ** (1 / 2.2))) for c in col)

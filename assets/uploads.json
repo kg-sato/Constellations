@@ -893,5 +893,47 @@
   "assetId": "127141007308329",
   "name": "Constellation_Vox_Egg_6",
   "time": "2026-12-07 12:08"
+ },
+ {
+  "file": "assets\\models\\Vox\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "84120994963526",
+  "name": "FeatherStarter_vox3",
+  "time": "2026-12-07 15:00"
+ },
+ {
+  "file": "assets\\models\\Vox\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "111554682197089",
+  "name": "GalaxyWings_vox3",
+  "time": "2026-12-07 15:01"
+ },
+ {
+  "file": "assets\\models\\Vox\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "80661939795656",
+  "name": "SkyChick_vox3",
+  "time": "2026-12-07 15:01"
+ },
+ {
+  "file": "assets\\models\\Vox\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "106330898250770",
+  "name": "CosmicLion_vox3",
+  "time": "2026-12-07 15:01"
+ },
+ {
+  "file": "assets\\models\\Vox\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "107858357054658",
+  "name": "FeatherStarter_vox3b",
+  "time": "2026-12-07 15:08"
+ },
+ {
+  "file": "assets\\models\\Vox\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "128210312342178",
+  "name": "GalaxyWings_vox3b",
+  "time": "2026-12-07 15:09"
  }
 ]

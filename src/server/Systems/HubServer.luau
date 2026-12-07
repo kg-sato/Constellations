@@ -441,12 +441,35 @@ function HubServer.AttachWing(player: Player)
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
-			if d ~= root then
+			if d ~= root and not (d:IsA("MeshPart") and (d.Name == "WingL" or d.Name == "WingR")) then
 				local w = Instance.new("WeldConstraint")
 				w.Part0 = root
 				w.Part1 = d
 				w.Parent = d
 			end
+		end
+	end
+	-- v3 wings come as two halves (MeshParts WingL / WingR): each joins the Root with a Motor6D "Flap" hinged at its
+	-- inner edge, a little above the middle, so the client (Flight/WingMotion) can flap it. The template's
+	-- WeldConstraints on the halves would fight the motor, so they go.
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") and (d.Name == "WingL" or d.Name == "WingR") then
+			for _, w in model:GetDescendants() do
+				if w:IsA("WeldConstraint") and (w.Part0 == d or w.Part1 == d) then
+					w:Destroy()
+				end
+			end
+			local rel = root.CFrame:ToObjectSpace(d.CFrame)
+			local p = rel.Position
+			local side = if p.X >= 0 then 1 else -1
+			local hinge = CFrame.new(p.X - side * d.Size.X / 2, p.Y + 0.2 * d.Size.Y, p.Z)
+			local m6 = Instance.new("Motor6D")
+			m6.Name = "Flap"
+			m6.Part0 = root
+			m6.Part1 = d
+			m6.C0 = hinge
+			m6.C1 = rel:Inverse() * hinge
+			m6.Parent = d
 		end
 	end
 	local weld = Instance.new("WeldConstraint")

@@ -44,7 +44,14 @@ def blender_render(glb, name):
         if len(me.color_attributes):
             vc = nt.nodes.new("ShaderNodeVertexColor")
             vc.layer_name = me.color_attributes[0].name
-            nt.links.new(vc.outputs["Color"], bsdf.inputs["Base Color"])
+            out = vc.outputs["Color"]
+            if os.sep + "Vox" + os.sep in os.path.abspath(glb):
+                # voxlib pre-encodes COLOR_0 for Roblox (read as sRGB); undo it so the sheet shows the in-game colour
+                gm = nt.nodes.new("ShaderNodeGamma")
+                gm.inputs[1].default_value = 2.2
+                nt.links.new(out, gm.inputs[0])
+                out = gm.outputs[0]
+            nt.links.new(out, bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.5
         me.materials.clear()
         me.materials.append(mat)
@@ -156,6 +163,9 @@ def compose(name, info, audit):
                   "size (studs) x %.2f  y %.2f  z %.2f" % tuple(audit["sizeStuds"]),
                   "colour COLOR_0: %s   images: %d" % (audit["color"], audit["images"])]
         lines += ["! " + w for w in audit.get("why", [])]
+    elif info and "tris" in info:  # Vox builds: their own build_info (the audit file covers the smooth meshes)
+        lines += ["tris %d%s" % (info["tris"], "  " + str(info["parts"]) if info.get("parts") else ""),
+                  "size (studs) x %.2f  y %.2f  z %.2f" % tuple(info["sizeStuds"])]
     if info:
         lines.append("pivot: %s" % ("bottom-centre" if info.get("grounded") else "geometric centre"))
         if info.get("attachCFrame"):
@@ -202,8 +212,16 @@ def main(args):
                 if not hit:
                     sys.exit("no GLB for %s" % a)
                 glbs.append(hit[0])
+    vox = {}
+    p = os.path.join(MODELS, "Vox", "build_info.json")
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as f:
+            vox = json.load(f)
     for glb in glbs:
         name = os.path.splitext(os.path.basename(glb))[0]
+        if os.sep + "Vox" + os.sep in glb and name in vox:
+            info_all[name] = vox[name]
+            audit_all.pop(name, None)
         res = subprocess.run([BLENDER, "-b", "--factory-startup", "-P", os.path.abspath(__file__), "--", glb, name],
                              capture_output=True, text=True)
         if "RENDERED" not in res.stdout:

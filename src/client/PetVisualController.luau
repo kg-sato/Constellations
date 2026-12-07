@@ -23,7 +23,10 @@ local PetsDir = script.Parent:WaitForChild("Pets", 10) :: Instance
 local Fallback = require(PetsDir:WaitForChild("Fallback", 10) :: ModuleScript)
 local PetVFX = require(PetsDir:WaitForChild("PetVFX", 10) :: ModuleScript)
 
-type Rig = { model: Model, parts: { BasePart }, offsets: { CFrame } }
+-- moving: index -> hinge (pivot space), the part's offset from that hinge, kind and side (v3 voxel pets carry WingL /
+-- WingR / Tail as their own parts; poseRig flutters the wings in short bursts and sways the tail)
+type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
+type Rig = { model: Model, parts: { BasePart }, offsets: { CFrame }, moving: { [number]: Moving }, phase: number }
 type Follower = {
 	player: Player,
 	rig: Rig?,
@@ -274,21 +277,45 @@ local function makeRig(model: Model): Rig
 	local pivot = model:GetPivot()
 	local parts: { BasePart } = {}
 	local offsets: { CFrame } = {}
+	local moving: { [number]: Moving } = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
+			local off = pivot:ToObjectSpace(d.CFrame)
 			table.insert(parts, d)
-			table.insert(offsets, pivot:ToObjectSpace(d.CFrame))
+			table.insert(offsets, off)
+			local nm = d.Name
+			if nm == "WingL" or nm == "WingR" or nm == "Tail" then
+				local p, sz = off.Position, d.Size
+				local side = if p.X >= 0 then 1 else -1
+				-- wings hinge at their inner edge a little above the middle; the tail at its front (bodies face -Z)
+				local hinge = if nm == "Tail"
+					then CFrame.new(p.X, p.Y - sz.Y * 0.3, p.Z - sz.Z / 2)
+					else CFrame.new(p.X - side * sz.X / 2, p.Y + sz.Y * 0.25, p.Z)
+				moving[#parts] = { hinge = hinge, rel = hinge:Inverse() * off, tail = nm == "Tail", side = side }
+			end
 		end
 	end
-	return { model = model, parts = parts, offsets = offsets }
+	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8 }
 end
 
 local function poseRig(rig: Rig, cf: CFrame)
-	local parts, offs = rig.parts, rig.offsets
+	local parts, offs, mv = rig.parts, rig.offsets, rig.moving
+	local still = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	local t = os.clock() + rig.phase
+	-- wings: a short flutter burst every 4 s over a slight idle lift; tail: a slow sway
+	local cyc = t % 4
+	local env = 0.1 + (if cyc < 0.9 then math.sin(math.pi * cyc / 0.9) else 0)
+	local flap = math.rad(30) * env * (0.5 + 0.5 * math.sin(t * 14))
+	local sway = math.rad(14) * math.sin(t * 2.2)
 	for i = 1, #parts do
 		local n = #moveParts + 1
 		moveParts[n] = parts[i]
-		moveCFs[n] = cf * offs[i]
+		local m = mv[i]
+		if m and not still then
+			moveCFs[n] = cf * m.hinge * (if m.tail then CFrame.Angles(0, sway, 0) else CFrame.Angles(0, 0, m.side * flap)) * m.rel
+		else
+			moveCFs[n] = cf * offs[i]
+		end
 	end
 end
 

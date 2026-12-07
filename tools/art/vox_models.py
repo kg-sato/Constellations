@@ -27,36 +27,129 @@ def spec(kind, grounded, refs, attach=False):
 
 # ------------------------------------------------------------------------------------------------ pets
 
+# Pet kits v3 (plan 2026-12-07, clean voxel): 0.25-stud cells, tone bands from the form normal's height only (light
+# top, base middle, darker underside), no AO or speckle. Eyes are painted flush on the face (never protruding) with a two-cell shine, and
+# moving parts leave as their own objects (WingL / WingR / Tail) so PetVisualController can flap and sway them.
+PS = 0.25
+
+
+def _recess(v, key, cells, depth=1):
+    """set front-view cells (i, k) into the face: drop the first `depth` cells of each column, paint the next one"""
+    cols = {}
+    for (i, j, k) in v.cells:
+        cols.setdefault((i, k), []).append(j)
+    for q in cells:
+        js = sorted(cols.get(q, []))
+        for j in js[:depth]:
+            del v.cells[(q[0], j, q[1])]
+            v.nrm.pop((q[0], j, q[1]), None)
+        if len(js) > depth:
+            v.cells[(q[0], js[depth], q[1])] = key
+            v.nrm[(q[0], js[depth], q[1])] = None
+
+
+def _paint_front(v, key, cells):
+    """paint the first cell seen from the front in each listed (i, k) column"""
+    cols = {}
+    for (i, j, k) in v.cells:
+        cols.setdefault((i, k), []).append(j)
+    for q in cells:
+        if q in cols:
+            j = min(cols[q])
+            v.cells[(q[0], j, q[1])] = key
+            v.nrm[(q[0], j, q[1])] = None
+
+
+def _eyes(v, ci, ck, depth=0):
+    """two cute eyes: a solid 2 x 3 cell block whose lower-left cell sits at column ci, row ck (right eye; the left eye
+    is the mirror), flush with the face, one white shine cell at the screen-left top of both. (A 3 x 4 eye with cut
+    corners left a plus shape that read as a dark cross; recessed eyes read as slits on a round face.)"""
+    for cols in ((ci, ci + 1), (-2 - ci, -1 - ci)):
+        _recess(v, "Eye", [(c, ck + dk) for c in cols for dk in (0, 1, 2)], depth)
+        _paint_front(v, "Shine", [(cols[0], ck + 2)])
+
+
 @spec("Pet", True, ["REF-104"])
 def SkyChick():
-    # REF-104: round yellow chick, white belly, orange beak and feet, two-feather tuft, stubby wings, big glossy eyes.
-    s = 0.2
-    v = X.Vox(s, {
-        "Yellow": [(222, 150, 20), (248, 186, 30), (255, 208, 48), (255, 228, 96)],
-        "Belly": [(196, 200, 214), (226, 230, 238), (250, 250, 252), (255, 255, 255)],
-        "Orange": [(178, 70, 18), (226, 104, 28), (250, 138, 44), (255, 178, 90)],
-        "Eye": [(22, 20, 30)], "Shine": [(255, 255, 255)], "Blush": [(255, 140, 150)],
-    })
-    v.ell("Yellow", (0, 0, 2.15), (1.75, 1.6, 1.9))                    # body = head (a chick is one ball)
-    v.ell("Belly", (0, -0.55, 1.55), (1.25, 1.2, 1.2))                 # white belly bulging out front
-    v.carve(lambda x, y, z: z < 0.45)                                   # flat bottom for the feet
-    for sx in (1, -1):                                                  # wings hang at the sides like little arms
-        v.ell("Yellow", (sx * 1.78, 0.1, 2.0), (0.4, 0.7, 0.95))
-        v.cap("Yellow", (sx * 1.9, 0.15, 1.6), (sx * 2.15, 0.3, 0.95), 0.36, 0.2)
-        v.box("Orange", (sx * 0.5 - 0.4, -0.7, 0.0), (sx * 0.5 + 0.4, 0.2, 0.42))      # feet
-        v.box("Orange", (sx * 0.5 - 0.4, -1.0, 0.0), (sx * 0.5 + 0.4, -0.7, 0.22))     # toes
-    v.cap("Yellow", (0.0, -0.1, 3.85), (-0.45, 0.1, 4.8), 0.36, 0.2)    # tuft: two round feathers
-    v.cap("Yellow", (0.1, -0.05, 3.85), (0.6, 0.15, 4.6), 0.32, 0.18)
-    v.box("Orange", (-0.42, -2.0, 2.05), (0.42, -1.35, 2.48))          # beak: upper and smaller lower
-    v.box("Orange", (-0.22, -1.8, 1.85), (0.22, -1.35, 2.06))
-    # eyes: 3 x 4 cells, dark, two deep, a 1-cell shine at the top toward the middle
+    # REF-104 (bird kit, Common): one round yellow ball, white belly, orange beak and feet, a two-feather tuft, stubby
+    # side wings (their own parts, they flap), big glossy eyes set into the face, pink cheeks.
+    pal = {"Yellow": [(222, 150, 20), (248, 186, 30), (255, 210, 52), (255, 232, 110)],
+           "Belly": [(196, 200, 214), (230, 232, 240), (250, 250, 252), (255, 255, 255)],
+           "Orange": [(178, 70, 18), (230, 108, 30), (250, 140, 46), (255, 180, 92)],
+           "Eye": [(40, 26, 40)], "Shine": [(255, 255, 255)], "Blush": [(255, 150, 160)]}
+    v = X.Vox(PS, pal, clean=True)
+    v.ell("Yellow", (0, 0, 2.15), (1.75, 1.6, 1.9))
+    v.ell("Belly", (0, -0.5, 1.5), (1.3, 1.2, 1.15))
+    v.carve(lambda x, y, z: z < 0.45)
     for sx in (1, -1):
-        ex, ez = sx * 0.8, 2.85
-        v.front_paint("Eye", lambda x, z, ex=ex, ez=ez: abs(x - ex) <= 0.15 and abs(z - ez) <= 0.42, depth=2)
-        v.front_paint("Shine", lambda x, z, ex=ex, ez=ez, sx=sx: abs(x - (ex - sx * 0.1)) <= 0.05 and abs(z - (ez + 0.25)) <= 0.1)
-        v.front_paint("Blush", lambda x, z, sx=sx: abs(x - sx * 1.28) <= 0.22 and abs(z - 2.1) <= 0.05)
-    print("cells", {k: list(v.cells.values()).count(k) for k in ("Eye", "Shine", "Blush")})
-    return v
+        v.box("Orange", (sx * 0.55 - 0.3, -0.75, 0.0), (sx * 0.55 + 0.3, 0.2, 0.45))     # legs and feet
+        v.box("Orange", (sx * 0.55 - 0.4, -1.05, 0.0), (sx * 0.55 + 0.4, -0.75, 0.22))   # toes
+    v.cap("Yellow", (0.0, -0.1, 3.85), (-0.4, 0.05, 4.65), 0.4, 0.3)    # tuft: two round feathers
+    v.cap("Yellow", (0.1, -0.05, 3.85), (0.5, 0.1, 4.45), 0.36, 0.28)
+    v.box("Orange", (-0.4, -1.95, 2.05), (0.4, -1.25, 2.5))             # beak: 4 x 2 upper, 2 x 1 lower
+    v.box("Orange", (-0.2, -1.75, 1.8), (0.2, -1.25, 2.0))
+    _eyes(v, 2, 10)
+    for c in (4, 5):
+        _paint_front(v, "Blush", [(c, 8), (-1 - c, 8)])
+    parts = {"Body": v}
+    for nm, sx in (("WingL", 1), ("WingR", -1)):   # WingL on Blender +X = Roblox -X, the pet's left
+        w = X.Vox(PS, pal, clean=True)
+        w.ell("Yellow", (sx * 1.66, 0.1, 2.0), (0.42, 0.72, 0.95))
+        w.cap("Yellow", (sx * 1.8, 0.15, 1.6), (sx * 2.08, 0.3, 0.95), 0.36, 0.2)
+        parts[nm] = w
+    return parts
+
+
+@spec("Pet", True, ["REF-146", "REF-147"])
+def CosmicLion():
+    # REF-146 (four-legged kit, Legendary): a gold cub with a huge faceted galaxy mane (eight alternating purple facets
+    # with star sparkles) framing a round head, cream muzzle and paws, pink nose, round ears, big eyes, four short legs,
+    # and a tail with a purple star tuft (its own part, it sways).
+    pal = {"Gold": [(196, 128, 24), (234, 166, 40), (250, 196, 64), (255, 224, 116)],
+           "Cream": [(214, 190, 146), (240, 222, 184), (252, 240, 212), (255, 250, 236)],
+           "ManeA": [(54, 24, 112), (88, 38, 164), (120, 56, 202), (154, 94, 230)],
+           "ManeB": [(66, 28, 134), (108, 46, 188), (142, 72, 222), (180, 122, 242)],
+           "Pink": [(244, 140, 162)], "Eye": [(40, 26, 40)], "Shine": [(255, 255, 255)], "Star": [(255, 246, 210)]}
+    v = X.Vox(PS, pal, clean=True)
+    for sx in (1, -1):
+        for y in (-0.55, 1.55):
+            v.box("Gold", (sx * 0.62 - 0.33, y - 0.33, 0.3), (sx * 0.62 + 0.33, y + 0.33, 1.4))
+            v.box("Cream", (sx * 0.62 - 0.36, y - 0.42, 0.0), (sx * 0.62 + 0.36, y + 0.36, 0.34))  # paws
+    v.ell("Gold", (0, 0.5, 1.75), (1.15, 1.6, 0.95))
+    # mane: an octagonal dome around the head, eight facets alternating two purples
+    R, cy, cz = 2.2, -0.5, 3.0
+    def oct_r(dx, dz):
+        a = math.atan2(dz, dx)
+        seg = math.tau / 8
+        return math.hypot(dx, dz) * math.cos(((a + seg / 2) % seg) - seg / 2) / math.cos(seg / 2)
+    for (key, par) in (("ManeA", 0), ("ManeB", 1)):
+        def inside(x, y, z, par=par):
+            dx, dz = x, z - cz
+            d = oct_r(dx, dz)
+            if d > R or abs(y - cy) > 1.2 * (1 - 0.55 * (d / R) ** 2):
+                return False
+            return int(((math.atan2(dz, dx) + math.tau) % math.tau) // (math.tau / 8)) % 2 == par
+        def normal(x, y, z):
+            return Vector((x / R, (y - cy) * 0.6, (z - cz) / R)).normalized()
+        v._fill(key, (-R, cy - 1.25, cz - R), (R, cy + 1.25, cz + R), inside, normal)
+    v.ell("Gold", (0, -1.35, 3.0), (1.2, 0.95, 1.1))                      # head
+    for sx in (1, -1):
+        v.ell("Gold", (sx * 0.9, -1.25, 3.95), (0.38, 0.24, 0.38))          # round ears
+    v.ell("Cream", (0, -2.12, 2.55), (0.64, 0.4, 0.42))                   # muzzle
+    v.box("Pink", (-0.25, -2.62, 2.76), (0.25, -2.3, 3.0))                # nose
+    _eyes(v, 1, 11)
+    for c in (3,):
+        _paint_front(v, "Pink", [(c, 15), (-1 - c, 15)])                   # inner ears
+    stars = [(-1.35, 4.05, False), (1.45, 3.55, True), (-1.6, 2.45, True), (1.6, 2.0, False), (-1.05, 1.3, False),
+             (1.1, 1.2, False), (0.35, 4.55, False)]  # fixed sparkle spots between the head and the rim
+    for x, z, plus in stars:
+        i, k = math.floor(x / PS), math.floor(z / PS)
+        _paint_front(v, "Star", [(i, k)] + ([(i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)] if plus else []))
+    t = X.Vox(PS, pal, clean=True)
+    t.cap("Gold", (0, 2.0, 1.95), (0, 2.85, 2.85), 0.15, 0.13)
+    t.ell("ManeB", (0, 2.95, 3.05), (0.3, 0.32, 0.36))
+    _paint_front(t, "Star", [(0, 12), (-1, 12)])
+    return {"Body": v, "Tail": t}
 
 
 # ------------------------------------------------------------------------------------------------ islands (REF-057, REF-010, REF-026)
@@ -446,9 +539,6 @@ def _wp(cov, fea, fea2, tip_c, line, extra=None):
     return p
 
 
-@spec("Wing", False, ["REF-034", "REF-035"], attach=True)
-def FeatherStarter():
-    return wing(_wp((252, 248, 236), (244, 238, 220), (228, 220, 198), (246, 198, 84), (214, 168, 70)), span=1.0, n=7)
 
 
 @spec("Wing", False, ["REF-037", "REF-038"], attach=True)
@@ -473,10 +563,247 @@ def LunarShards():
     return wing(_wp((200, 222, 255), (172, 200, 255), (140, 170, 250), (236, 244, 255), (110, 130, 220)), span=1.26, n=9, tip="point")
 
 
+
+
+# ------------------------------------------------------------------------------------------------ wings v2 (plan 2026-12-07)
+# Clean voxel wings. Each side is a 2D profile (x out, z up, studs, built on the character's left = Blender +X) of
+# layered shapes; later shapes lie on top. A paint pass marks seams, top highlights and bottom shadows, then the profile is
+# extruded toward the camera (+Y), each shape `dep` cells deep so upper rows stand proud, and swept back in 2-cell steps.
+# Details go on the camera-facing cell only, so the hidden side stays one merged colour. The pair leaves as two objects,
+# WingL (Blender +X, the character's left) and WingR, so the client can flap them (src/client/Flight/WingMotion.luau).
+WS = 0.25
+
+
+def _ax(px, pz, a, b):
+    """(t along a->b, unclamped; signed perpendicular distance, + = left of a->b; length)"""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(dx, dz)
+    ux, uz = dx / L, dz / L
+    rx, rz = px - a[0], pz - a[1]
+    return (rx * ux + rz * uz) / L, ux * rz - uz * rx, L
+
+
+def _along(P, u):
+    lens = [math.dist(P[i], P[i + 1]) for i in range(len(P) - 1)]
+    d = u * sum(lens)
+    for i, l in enumerate(lens):
+        if d <= l or i == len(lens) - 1:
+            t = min(1.0, d / l)
+            return (P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t)
+        d -= l
+
+
+def _polyd(px, pz, P):
+    """(distance to the polyline, signed side of the nearest segment, + = left)"""
+    best = (1e9, 0.0)
+    for i in range(len(P) - 1):
+        t, side, L = _ax(px, pz, P[i], P[i + 1])
+        tc = max(0.0, min(1.0, t))
+        d = math.hypot(px - P[i][0] - (P[i + 1][0] - P[i][0]) * tc, pz - P[i][1] - (P[i + 1][1] - P[i][1]) * tc)
+        if d < best[0]:
+            best = (d, side)
+    return best
+
+
+class _Prof:
+    """2D side profile: (i, k) -> [key, owner]; owners carry draw order and depth"""
+    def __init__(self):
+        self.g, self.dep, self.order = {}, {}, {}
+
+    def shape(self, owner, dep, box, fn):
+        """fn(x, z) -> key or None; later shapes overwrite earlier ones"""
+        self.dep[owner] = dep
+        self.order[owner] = len(self.order)
+        x0, z0, x1, z1 = box
+        for i in range(math.floor(x0 / WS) - 1, math.ceil(x1 / WS) + 1):
+            for k in range(math.floor(z0 / WS) - 1, math.ceil(z1 / WS) + 1):
+                key = fn((i + 0.5) * WS, (k + 0.5) * WS)
+                if key:
+                    self.g[(i, k)] = [key, owner]
+
+    def nb(self, i, k):
+        return [self.g.get(q) for q in ((i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1))]
+
+    def under(self, i, k):
+        """True when a 4-neighbour belongs to a shape drawn later (this cell sits in its shadow / seam)"""
+        o = self.order[self.g[(i, k)][1]]
+        return any(n is not None and self.order[n[1]] > o for n in self.nb(i, k))
+
+
+def _extrude(pal, prof, base, sweep=20.0, y0=0.55):
+    """prof -> Vox; `base` maps a detail key to the key of the cells behind it (None = same key)"""
+    v = X.Vox(WS, pal, clean=True)
+    tn = math.tan(math.radians(sweep))
+    for (i, k), (key, owner) in prof.g.items():
+        jb = 2 * math.floor((y0 + (i + 0.5) * WS * tn) / (2 * WS))
+        dep = prof.dep[owner]
+        for j in range(jb, jb + dep):
+            kk = key if j == jb + dep - 1 else base.get(key, key)
+            v.cells[(i, j, k)] = kk
+            v.nrm[(i, j, k)] = None
+    return v
+
+
+def _pair(v):
+    """the built side is WingL (Blender +X = Roblox -X = the character's left); WingR is its mirror"""
+    r = X.Vox(v.s, v.pal, clean=True)
+    for (i, j, k), key in v.cells.items():
+        r.cells[(-1 - i, j, k)] = key
+        r.nrm[(-1 - i, j, k)] = None
+    return {"WingL": v, "WingR": r}
+
+
+def _sprite_shade(pr, meta, fam):
+    """tone every profile cell like a pixel artist: a cell beside a shape drawn later sits in its shadow (lo), top
+    silhouette cells catch the light (rim), the outer column of each plank is its lit side (hi), bottom edge cells are lo.
+    meta[(i, k)] = (owner, family); fam[family] = (base, hi, lo, rim)"""
+    out = {}
+    for (i, k), (_, owner) in pr.g.items():
+        f = fam[meta[(i, k)][1]]
+        o = pr.order[owner]
+        nb = pr.nb(i, k)
+        if any(n is not None and pr.order[n[1]] > o for n in nb):
+            out[(i, k)] = f[2]
+        elif nb[2] is None:
+            out[(i, k)] = f[3]
+        elif nb[0] is None or nb[0][1] != owner:
+            out[(i, k)] = f[1]
+        elif nb[3] is None:
+            out[(i, k)] = f[2]
+        else:
+            out[(i, k)] = f[0]
+    for q, key in out.items():
+        pr.g[q][0] = key
+
+
+@spec("Wing", False, ["REF-034", "REF-035"], attach=True)
+def FeatherStarter():
+    # REF-035 as pixel art: five covert lobes climbing from the shoulder to head height in a clean 2-up-3-out staircase,
+    # two straight secondaries hanging under the inner lobes and three primaries fanning out on clean slopes (1/6, 1/4,
+    # 1/3), every plank 3 cells wide with a one-cell rounded tip, warm white with gold tips. Planks alternate in depth so
+    # each one reads as its own board from any angle.
+    pal = {"C": [(255, 251, 240)], "Chi": [(255, 255, 252)], "Clo": [(214, 210, 216)], "Rim": [(255, 255, 255)],
+           "F": [(244, 237, 224)], "Fhi": [(255, 252, 244)], "Flo": [(198, 196, 206)],
+           "G": [(248, 196, 72)], "Ghi": [(255, 222, 120)], "Glo": [(212, 150, 44)]}
+    fam = {"C": ("C", "Chi", "Clo", "Rim"), "F": ("F", "Fhi", "Flo", "Fhi"), "G": ("G", "Ghi", "Glo", "Ghi"),
+           "B": ("Flo", "Flo", "Flo", "Flo")}
+    pr, meta = _Prof(), {}
+
+    def add(owner, dep, cells):
+        pr.dep[owner], pr.order[owner] = dep, len(pr.order)
+        for q, fm in cells.items():
+            pr.g[q] = [None, owner]
+            meta[q] = (owner, fm)
+
+    def plank(c0, ktop, length, slope, gold):
+        cells = {}
+        for d in range(length):
+            sh = int(d * slope)
+            cols = [c0 + sh + 1] if d == length - 1 else range(c0 + sh, c0 + sh + 3)
+            for i in cols:
+                cells[(i, ktop - d)] = "G" if d >= length - gold else "F"
+        return cells
+    add("S0", 2, plank(1, 8, 8, 0.0, 2))
+    add("S1", 2, plank(4, 10, 9, 0.0, 2))
+    add("P2", 3, plank(13, 15, 9, 1 / 3, 3))
+    add("P1", 2, plank(10, 14, 10, 1 / 4, 3))
+    add("P0", 3, plank(7, 12, 11, 1 / 6, 3))
+    lobes = [(13, 17), (10, 16), (7, 14), (4, 12), (1, 10)]  # (first column, top row), outer first
+    for n, (c0, top) in enumerate(lobes):
+        cells = {(i, k): "C" for i in range(c0, c0 + 3) for k in range(top - 3, top + 1)}
+        cells.pop((c0, top - 3)); cells.pop((c0 + 2, top - 3))   # scalloped bottom
+        if n == 0:
+            cells.pop((c0 + 2, top))
+            cells.update({(16, 15): "C", (16, 16): "C"})        # the wrist curls out at the top corner
+        add("L%d" % n, 5 if n % 2 else 4, cells)
+    # backing: close row gaps of up to 2 cells between planks with a recessed darker under-layer, so the wing is one
+    # body with notches only at the tips (an open comb is an automatic fail)
+    rows_ = {}
+    for (i, k) in pr.g:
+        rows_.setdefault(k, []).append(i)
+    back = {}
+    for k, cols in rows_.items():
+        cols.sort()
+        for c0, c1 in zip(cols, cols[1:]):
+            if 1 < c1 - c0 <= 3:
+                back.update({(i, k): "B" for i in range(c0 + 1, c1)})
+    pr.dep["Back"], pr.order["Back"] = 1, -1
+    for q in back:
+        pr.g[q] = [None, "Back"]
+        meta[q] = ("Back", "B")
+    _sprite_shade(pr, meta, fam)
+    # row 3 -> z 0 (the UpperTorso centre): the wing tops rise above the head and the tips end at the lower back
+    # (row 6 hung them to the thighs in game, qa/vox/v3_wing_t1_back_9.png)
+    pr.g = {(i, k - 3): v for (i, k), v in pr.g.items()}
+    base = {k: k[0] for k in ("Chi", "Clo", "Fhi", "Flo", "Ghi", "Glo")}
+    base["Rim"] = "C"
+    return _pair(_extrude(pal, pr, base))
+
+
 @spec("Wing", False, ["REF-049", "REF-050"], attach=True)
 def GalaxyWings():
-    return wing(_wp((104, 48, 186), (150, 62, 222), (118, 44, 198), (255, 202, 72), (70, 30, 140), {"Star": (255, 250, 220)}),
-                span=1.32, n=8, tip="round", accent="stars", seed=6)
+    # REF-049: an ornate gold frame (S curve with spikes and a curl at the top) holding five long faceted crystal
+    # shards fanned out on clean pixel slopes (1:1, 2:1, flat, 2:-1, 1:-2), deep purple at the root to magenta at the
+    # point, a lighter facet stripe on the lit side, a darker edge on the shadow side, white plus-shaped star sparkles.
+    pal = {"D": [(84, 36, 160)], "M": [(132, 52, 206)], "T": [(196, 84, 226)],
+           "D2": [(112, 60, 194)], "M2": [(166, 92, 234)], "T2": [(224, 134, 244)],
+           "E": [(56, 22, 110)], "Star": [(255, 250, 222)],
+           "G": [(246, 196, 72)], "GHi": [(255, 232, 136)], "GLo": [(190, 134, 42)]}
+    shards = [((0.8, -0.2), (1, -2), 1.4), ((1.0, 0.45), (2, -1), 2.8), ((1.05, 1.05), (1, 0), 3.3),
+              ((1.05, 1.65), (2, 1), 3.2), ((1.0, 2.25), (1, 1), 2.7)]  # root, cell direction, length; drawn bottom up
+    pr = _Prof()
+    stars = []
+    for n, (a, d, L) in enumerate(shards):
+        dl = math.hypot(*d)
+        b = (a[0] + d[0] / dl * L, a[1] + d[1] / dl * L)
+        w = 0.4
+
+        def fn(x, z, a=a, b=b, w=w):
+            t, side, _ = _ax(x, z, a, b)
+            if not 0.0 <= t <= 1.0:
+                return None
+            hw = w * min(0.6 + t * 1.6, 1.0, (1.0 - t) / 0.4)
+            if abs(side) > hw:
+                return None
+            band = "D" if t < 0.36 else "M" if t < 0.7 else "T"
+            if side < -hw + 0.26:
+                return "E"                       # shadow-side edge
+            return band + "2" if 0.0 <= side <= 0.4 * hw else band
+        pr.shape("Sh%d" % n, 2, (min(a[0], b[0]) - w, min(a[1], b[1]) - w, max(a[0], b[0]) + w, max(a[1], b[1]) + w), fn)
+        for t, plus in (((0.55, True),) if n in (2, 3) else ((0.72, False),)):
+            stars.append((a[0] + d[0] / dl * L * t, a[1] + d[1] / dl * L * t, plus))
+    F = [(0.3, -0.75), (0.75, 0.1), (0.95, 1.1), (0.9, 2.1), (1.15, 2.75), (1.65, 3.05)]
+    spikes = [((0.6, -0.35), (1.05, -0.85)), ((0.92, 0.75), (1.5, 0.6)), ((0.95, 1.95), (1.5, 2.1))]
+
+    def frame(x, z):
+        if _polyd(x, z, F)[0] <= 0.2:
+            return "G"
+        r = math.hypot(x - 1.65, z - 2.75)  # the curl at the top end: an open ring turning out and down
+        if abs(r - 0.3) <= 0.12 and math.atan2(z - 2.75, x - 1.65) > -2.2 and x > 1.5:
+            return "G"
+        for a, b in spikes:
+            t, side, L = _ax(x, z, a, b)
+            if 0.0 <= t <= 1.0 and abs(side) <= 0.2 * (1.0 - t) + 0.04:
+                return "G"
+        return None
+    pr.shape("Frame", 4, (0.0, -1.2, 2.2, 3.4), frame)
+    paint = {}
+    for (i, k), (key, owner) in pr.g.items():
+        if owner == "Frame":
+            if pr.g.get((i, k + 1), [None, None])[1] != "Frame":
+                paint[(i, k)] = "GHi"
+            elif pr.g.get((i, k - 1), [None, None])[1] != "Frame":
+                paint[(i, k)] = "GLo"
+    for q, key in paint.items():
+        pr.g[q][0] = key
+    for x, z, plus in stars:  # plus-shaped sparkles (one cell on the shorter shards)
+        i, k = math.floor(x / WS), math.floor(z / WS)
+        for q in ([(i, k), (i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)] if plus else [(i, k)]):
+            if q in pr.g and pr.g[q][1] != "Frame":
+                pr.g[q][0] = "Star"
+    pr.g = {(i, k + 2): v for (i, k), v in pr.g.items()}  # lift 0.5 stud: the tips end at the lower back, not the thighs
+    v = _extrude(pal, pr, {"D2": "D", "M2": "M", "T2": "T", "E": "D", "Star": "M", "GHi": "G", "GLo": "G"})
+    return _pair(v)
 
 
 # ------------------------------------------------------------------------------------------------ eggs (REF-059..)
@@ -602,17 +929,72 @@ def Egg_6():
     return egg((176, 60, 210), "band", "star", None, {"Band": (255, 196, 60), "Star": (255, 250, 230), "Gold": (255, 210, 70)}, seed=6)
 
 
+def finish_multi(name, parts, grounded):
+    """parts {partName: Vox} -> one object per part (named partName, vertex-colour material each), all moved by the
+    pivot offset of their shared bounding box (artlib.finish rules). Returns (objects, info with per-part tris)."""
+    import bpy
+    from mathutils import Matrix
+    obs = []
+    for pn, v in parts.items():
+        A.PARTS.clear()
+        v.to_object()
+        ob, _ = A.finish(pn, grounded)  # per-part material + its own pivot; undone below
+        ob.data.transform(Matrix.Translation(Vector(_["offset"])))
+        obs.append(ob)
+    xs = [p.co for o in obs for p in o.data.vertices]
+    mn = Vector((min(p.x for p in xs), min(p.y for p in xs), min(p.z for p in xs)))
+    mx = Vector((max(p.x for p in xs), max(p.y for p in xs), max(p.z for p in xs)))
+    off = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z if grounded else (mn.z + mx.z) / 2))
+    for o in obs:
+        o.data.transform(Matrix.Translation(-off))
+        o.data.update()
+    tris = {o.name: A.tris_of(o) for o in obs}
+    centres = {}  # each part's bounding-box centre from the model pivot, in Roblox axes (x, y, z) = Blender (-x, z, y)
+    for o in obs:
+        ps = [p.co for p in o.data.vertices]
+        c = [(min(p[a] for p in ps) + max(p[a] for p in ps)) / 2 for a in range(3)]
+        centres[o.name] = [round(-c[0], 4), round(c[2], 4), round(c[1], 4)]
+    return obs, {"tris": sum(tris.values()), "parts": tris, "centres": centres, "size": [round(v, 3) for v in (mx - mn)],
+                 "offset": [round(v, 4) for v in off]}
+
+
+def export_multi(obs, glb_path, blend_path=None):
+    import bpy
+    os.makedirs(os.path.dirname(glb_path), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    kw = dict(filepath=glb_path, export_format="GLB", use_selection=True, export_yup=True, export_apply=True,
+              export_normals=True, export_texcoords=False, export_materials="EXPORT")
+    try:
+        bpy.ops.export_scene.gltf(export_vertex_color="ACTIVE", **kw)
+    except TypeError:
+        bpy.ops.export_scene.gltf(export_colors=True, **kw)
+    if blend_path:
+        bpy.ops.wm.save_as_mainfile(filepath=blend_path, compress=True)
+
+
 def build(name):
     sp = REG[name]
     A.begin()
     v = sp["build"]()
-    v.to_object()
-    ob, info = A.finish(name, sp["grounded"])
     glb = os.path.join(OUT, name + ".glb")
-    A.export(ob, glb, os.path.join(OUT, name + ".blend"))
+    if isinstance(v, dict):  # multi-part (moving parts): one object per part, a shared pivot
+        ob, info = finish_multi(name, v, sp["grounded"])
+        export_multi(ob, glb, os.path.join(OUT, name + ".blend"))
+        cells = sum(len(p.cells) for p in v.values())
+    else:
+        v.to_object()
+        ob, info = A.finish(name, sp["grounded"])
+        A.export(ob, glb, os.path.join(OUT, name + ".blend"))
+        cells = len(v.cells)
     size = info["size"]
     row = dict(kind=sp["kind"], folder="Vox", file=os.path.relpath(glb, ROOT).replace("\\", "/"), tris=info["tris"],
-               sizeStuds=[size[0], size[2], size[1]], grounded=sp["grounded"], refs=sp["refs"], cells=len(v.cells))
+               sizeStuds=[size[0], size[2], size[1]], grounded=sp["grounded"], refs=sp["refs"], cells=cells)
+    if "parts" in info:
+        row["parts"] = info["parts"]
+        row["centres"] = info["centres"]
     if sp["attach"]:  # model pivot (bbox centre) relative to the UpperTorso centre, Blender -> Roblox: (x, y, z) -> (-x, z, y)
         ox, oy, oz = info["offset"]
         row["attachCFrame"] = [round(-ox, 3), round(oz, 3), round(oy, 3)]
