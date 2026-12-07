@@ -29,6 +29,8 @@ type Follower = {
 	rig: Rig?,
 	flying: boolean,
 	scale: number,
+	hx: number, -- half width / half length of the built model, so Giant and Colossal pets stand clear of the player
+	hz: number,
 	pos: Vector3,
 	vel: Vector3,
 	rel: Vector3,
@@ -485,6 +487,8 @@ local function rebuildFollower(f: Follower)
 		local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
 		f.flying = model:GetAttribute("Flying") == true
 		f.scale = scale
+		local _, ext = model:GetBoundingBox()
+		f.hx, f.hz = ext.X / 2, ext.Z / 2
 		f.snap = true
 		f.rig = makeRig(model) -- parented on its first pose
 	end)
@@ -499,6 +503,8 @@ local function addFollower(player: Player)
 		rig = nil,
 		flying = false,
 		scale = 1,
+		hx = 1.85,
+		hz = 1.7,
 		pos = Vector3.zero,
 		vel = Vector3.zero,
 		rel = Vector3.zero,
@@ -562,10 +568,11 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local hcf = hrp.CFrame
 	local s = f.scale
-	local side = 2.4 + s * 0.9
+	local side = 1.5 + f.hx
+	local pull = (f.hz - 1.7) * 0.6 -- big pets walk level with the player so the follow camera still sees them
 	if inFlight then
 		-- trail behind the flyer: spring the offset relative to the body so the lag never grows with speed
-		local want = hcf:VectorToWorldSpace(Vector3.new(side * 0.7, 1.0, 4 + s * 2))
+		local want = hcf:VectorToWorldSpace(Vector3.new(0.5 + f.hx, 1.0, math.max(1, 5.5 - pull))) -- big pets go wide, never back into the chase cam
 		if not f.wasFlight or f.snap then
 			f.rel = if f.snap then want else f.pos - hrp.Position
 			f.relVel = Vector3.zero
@@ -580,7 +587,7 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		f.vel = Vector3.zero
 		f.rot = f.rot:Lerp(hcf.Rotation, 1 - math.exp(-10 * dt))
 	else
-		local back = 2.6 + s * 0.9
+		local back = math.max(0, 3.4 - pull)
 		local p = (hcf * CFrame.new(side, 0, back)).Position
 		local gy = feetY(hrp, hum)
 		local target = Vector3.new(p.X, if f.flying then gy + 1.6 + 0.5 * s else gy, p.Z)
