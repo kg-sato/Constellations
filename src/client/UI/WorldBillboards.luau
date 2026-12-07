@@ -290,7 +290,14 @@ local function forget(d)
 	prompts[d] = nil
 end
 
+local watched = setmetatable({}, { __mode = "k" })
+
+-- a root that streams out and back in is the same instance with its connections still live, so watch it once
 local function watchRoot(root)
+	if watched[root] then
+		return
+	end
+	watched[root] = true
 	for _, d in root:GetDescendants() do
 		consider(d)
 	end

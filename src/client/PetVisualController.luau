@@ -738,6 +738,18 @@ end
 
 -- frame loop ------------------------------------------------------------------------------------------------------
 
+-- a preview spins only while it can be seen: every GuiObject up to its ScreenGui visible and that gui enabled
+local function onScreen(vf: ViewportFrame): boolean
+	local node: Instance? = vf
+	while node and not node:IsA("LayerCollector") do
+		if node:IsA("GuiObject") and not node.Visible then
+			return false
+		end
+		node = node.Parent
+	end
+	return node ~= nil and (node :: LayerCollector).Enabled
+end
+
 local function onHeartbeat(dt: number)
 	local now = os.clock()
 	local cam = workspace.CurrentCamera
@@ -760,7 +772,7 @@ local function onHeartbeat(dt: number)
 	stepDisplays(now, camPos)
 	stepPops(dt, now)
 	for _, p in previews do
-		if p.vf.Visible then
+		if onScreen(p.vf) then
 			p.yaw += dt * 0.5
 			placeCamera(p)
 		end
