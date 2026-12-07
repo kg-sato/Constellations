@@ -128,7 +128,8 @@ function DailyScreen.Build(body, _args, api)
 		local claims = if type(p.IslandChestClaims) == "table" then p.IslandChestClaims else {}
 		for key, c in chests do
 			local amount = c.Def.BaseStardust * zoneMult
-			c.Title.Text = string.format('%s CHEST  <font color="%s">+%s</font>', string.upper(key), UIText.hex(C.Cash), UITheme.fmtShort(amount))
+			-- phones (body < 540 px wide): the chest icon already says "chest", and the long title wrapped its reward away
+			c.Title.Text = string.format('%s%s  <font color="%s">+%s</font>', string.upper(key), if d.W < 540 then "" else " CHEST", UIText.hex(C.Cash), UITheme.fmtShort(amount))
 			local last = tonumber(claims[key]) or 0
 			local wait = last + c.Def.CooldownSeconds - now
 			if wait <= 0 and loaded then

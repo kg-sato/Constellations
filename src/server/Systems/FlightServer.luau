@@ -52,6 +52,7 @@ local GATE_GRACE = 1.5 -- FlightClient: seconds of cloud immunity after each sec
 local JOIN_GRACE_SLACK = 30 -- PlayerAdded fires before the client starts its own first-join grace clock (slow loads)
 local MIN_TIME_FRAC = 0.9 -- honest flights take >= finalS / MaxSpeed (speed never exceeds MaxSpeed)
 local PAID_LANDING_GAP = 8 -- seconds between landings that roll pets and charge Overdrive
+local MIN_PAID_FRAC = 0.25 -- a landing rolls pets only past this share of the launch's BaseMaxS (each cloud costs 15 %)
 local TIMING_WINDOW = 20 -- launches in the Perfect-rate window
 local PERFECT_SHARE = 0.8 -- more than this share of Perfect launches in a full window is shadow-scored
 
@@ -338,6 +339,10 @@ local function land(player: Player, run: Run, claimedS: number)
 	local plausible = elapsed >= finalS / math.max(1, run.MaxSpeed) * MIN_TIME_FRAC
 	if not plausible then
 		shadow(player, "FlightEnded", "TooFast")
+	end
+	-- an instant 0-stud "landing" would otherwise farm zone-1 rolls, pity and Overdrive every PAID_LANDING_GAP
+	if finalS < run.BaseMaxS * MIN_PAID_FRAC then
+		plausible = false
 	end
 	local paid = plausible and now - (lastPaid[player] or -math.huge) >= PAID_LANDING_GAP
 	if paid then

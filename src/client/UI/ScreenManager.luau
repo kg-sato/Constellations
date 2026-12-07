@@ -227,7 +227,8 @@ function ScreenManager.Mount(playerGui, ctx)
 	gui = UITheme.screenGui(playerGui, "Screens", 40)
 	setModalAttr(false)
 	UserInputService.InputBegan:Connect(function(input)
-		if current and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) then
+		-- Escape that only leaves the chat box must not also close the screen
+		if current and not UserInputService:GetFocusedTextBox() and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) then
 			ScreenManager.Close()
 		end
 	end)

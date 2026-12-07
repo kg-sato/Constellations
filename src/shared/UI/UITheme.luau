@@ -723,7 +723,8 @@ function UITheme.badge(parent, o)
 	UITheme.gradient(b, UITheme.Gradients.Red, 90)
 	UITheme.corner(b, 0.5)
 	UITheme.stroke(b, 0.1, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.label(b, { Name = "Mark", Text = o.Text or "!", Size = UDim2.fromScale(0.62, 0.72), ZIndex = b.ZIndex + 1, Stroke = 0.12 })
+	-- 0.9 tall: on 20:9 phones the dot is ~16 px and a 0.72 box was under the 12 px text minimum, so "!" overflowed it
+	UITheme.label(b, { Name = "Mark", Text = o.Text or "!", Size = UDim2.fromScale(0.8, 0.9), ZIndex = b.ZIndex + 1, Stroke = 0.12 })
 	return b
 end
 

@@ -4,7 +4,8 @@
 -- with the fallback price. Real ids are a Morning Human Check (create passes/products in Creator Hub, paste ids here).
 -- Displayed Robux prices are fetched live with MarketplaceService:GetProductInfoAsync; PriceRobux is fallback only.
 -- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: needs worded "Odds" button and
--- is blocked server-side while RandomItemsRestricted is true).
+-- is blocked server-side while RandomItemsRestricted is true). MultiPet (more random rolls) and InstantOverdrive (Overdrive
+-- adds luck) count too.
 
 export type PassDef = { Key: string, Id: number, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
 export type ProductDef = { Key: string, Id: number, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
@@ -12,7 +13,7 @@ export type ProductDef = { Key: string, Id: number, Name: string, PriceRobux: nu
 local ShopConfig = {}
 
 ShopConfig.Passes = {
-	{ Key = "MultiPet", Id = 0, Name = "+2 Pet Drops", PriceRobux = 399, Desc = "Roll 3 pets every landing (4 after Section 5).", RandomLuck = false },
+	{ Key = "MultiPet", Id = 0, Name = "+2 Pet Drops", PriceRobux = 399, Desc = "Roll 3 pets every landing (4 after Section 5).", RandomLuck = true },
 	{ Key = "VIP", Id = 0, Name = "VIP", PriceRobux = 299, Desc = "+25% Luck, +1 Pedestal, gold chat tag.", RandomLuck = true },
 	{ Key = "DoubleStardust", Id = 0, Name = "2x Stardust", PriceRobux = 249, Desc = "Doubles all Stardust gains.", RandomLuck = false },
 	{ Key = "DoubleWingPower", Id = 0, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
@@ -20,7 +21,7 @@ ShopConfig.Passes = {
 } :: { PassDef }
 
 ShopConfig.Products = {
-	{ Key = "InstantOverdrive", Id = 0, Name = "Instant 100% Overdrive", PriceRobux = 29, Desc = "Fill the Overdrive bar to READY now.", RandomLuck = false },
+	{ Key = "InstantOverdrive", Id = 0, Name = "Instant 100% Overdrive", PriceRobux = 29, Desc = "Fill the Overdrive bar to READY now.", RandomLuck = true },
 	{ Key = "LuckPotion15", Id = 0, Name = "15-Min +100% Luck Potion", PriceRobux = 49, Desc = "+100% Luck for 15 minutes.", RandomLuck = true },
 	{ Key = "StarterBundle", Id = 0, Name = "Starter Bundle", PriceRobux = 79, Desc = "Wing Tier 2 + a Rare pet + 15 min Luck Potion.", RandomLuck = true },
 	{ Key = "ServerSkyEvent", Id = 0, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },

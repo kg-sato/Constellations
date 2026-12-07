@@ -107,7 +107,11 @@ local function applyPasses(player: Player)
 		pm.SyncAttributes(player)
 		pm.PushSnapshot(player, { "MaxPedestals" })
 	end
-	callOptional("HubServer", "RefreshPedestals", player)
+	-- trim the VIP pedestal only once VIP ownership is known: a failed Marketplace check must not unseat a VIP's pet
+	local vip, cache = PASS_BY_KEY.VIP, owned[player]
+	if vip == nil or vip.Id == 0 or (cache ~= nil and cache.VIP ~= nil) or (IS_STUDIO and ServerStorage:GetAttribute(TEST_ATTRIBUTE) == true) then
+		callOptional("HubServer", "RefreshPedestals", player)
+	end
 end
 
 -- true / false, or nil when every try failed (unknown: never cached as "not owned").

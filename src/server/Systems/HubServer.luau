@@ -538,7 +538,14 @@ end
 
 -- actions (each runs with loaded data; the dispatcher replies HubActionResult) ------------------------------------
 
+local lastSnapshot: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 actions.RequestSnapshot = function(player: Player, _p: any): (boolean, Info?)
+	-- a full snapshot is the heaviest reply (100 pets, 50 rolls): at most one per 3 s, not one per HubAction rate slot
+	local now = os.clock()
+	if now - (lastSnapshot[player] or -math.huge) < 3 then
+		return false, { reason = "Cooldown" }
+	end
+	lastSnapshot[player] = now
 	pm.PushSnapshot(player, nil)
 	return true, nil
 end

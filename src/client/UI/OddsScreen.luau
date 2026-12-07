@@ -106,7 +106,7 @@ function OddsScreen.Build(body, args, api)
 	local list = Kit.scroll(listBg, { Name = "List", Rect = { 0.5, 0.5, 0.97, 0.94 } })
 	Kit.list(list)
 	local status = Kit.text(listBg, { Name = "Status", Text = "Loading odds...", Rect = { 0.5, 0.5, 0.8, 0.14 } })
-	Kit.text(body, { Name = "Foot", Text = "Chances update live from the server. More Luck moves the odds toward rarer pets.", Rect = { LEFT_W / 2, 0.955, LEFT_W - 0.02, 0.07 }, Stroke = 0.1 })
+	Kit.text(body, { Name = "Foot", Text = if narrow then "Live server odds. More Luck, rarer pets." else "Chances update live from the server. More Luck moves the odds toward rarer pets.", Rect = { LEFT_W / 2, 0.955, LEFT_W - 0.02, 0.07 }, Stroke = 0.1 })
 
 	-- right: luck, pity, history
 	local rx, rw = LEFT_W + (1 - LEFT_W) / 2 + 0.005, 1 - LEFT_W - 0.012
@@ -137,7 +137,7 @@ function OddsScreen.Build(body, args, api)
 		local UIText = require(script.Parent:WaitForChild("UIText"))
 		local parts = {}
 		for _, r in { "Rare", "Epic", "Legendary", "Mythic", "Secret" } do
-			table.insert(parts, string.format('<font color="%s">●</font>%s', UIText.hex(PetsConfig.Rarities[r].Color), string.sub(r, 1, 3)))
+			table.insert(parts, string.format('<font color="%s">●</font>%s', UIText.hex(PetsConfig.Rarities[r].Color), string.sub(r, 1, if narrow then 1 else 3)))
 		end
 		legend.Text = table.concat(parts, " ")
 	end
@@ -157,19 +157,32 @@ function OddsScreen.Build(body, args, api)
 		end)
 		for i, rate in sorted do
 			local def = PetsConfig.Get(tostring(rate.speciesId))
-			local row = Kit.row(list, "Rate" .. i, 7.5, i)
+			local ra = if narrow then 5 else 7.5 -- phones: taller rows, rarity sits under the name
+			local row = Kit.row(list, "Rate" .. i, ra, i)
 			table.insert(rows, row)
 			local bg = Kit.card(row, { Name = "Bg", Rect = { 0.5, 0.5, 0.99, 0.88 }, Color = C.Charcoal, Corner = 0.3, Stroke = 0.02, Stud = false })
 			local pic = UITheme.frame(bg, { Name = "Pic", ZIndex = bg.ZIndex + 1 })
-			Kit.place(pic, 0.06, 0.5, 0.95 / 7.5 * 0.99, 0.95)
+			local pw = 0.95 / ra * 0.99
+			Kit.place(pic, if narrow then 0.015 + pw / 2 else 0.06, 0.5, pw, 0.95)
 			Kit.rarityFill(pic, rate.rarity)
 			UITheme.corner(pic, 0.2)
 			UITheme.stroke(pic, 0.06, nil, Enum.ApplyStrokeMode.Border)
 			local vf = Kit.viewport(pic, "View", { 0.5, 0.5, 0.92, 0.92 })
 			Kit.petPicture(vf, rate.speciesId, "Normal", "None", false)
-			Kit.text(bg, { Name = "Name", Text = if def then def.Name else tostring(rate.speciesId), XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.5, 0.36, 0.6 }, Stroke = 0.12 })
-			Kit.text(bg, { Name = "Rarity", Text = string.upper(tostring(rate.rarity)), Color = Kit.rarityColor(rate.rarity), Rect = { 0.62, 0.5, 0.2, 0.55 }, Stroke = 0.12 })
-			Kit.text(bg, { Name = "Chance", Text = LuckMath.FormatChance(tonumber(rate.chance) or 0), Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
+			local nameText = if def then def.Name else tostring(rate.speciesId)
+			local rarText = string.upper(tostring(rate.rarity))
+			if narrow then
+				local x0 = 0.03 + pw
+				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.25, 0.31, 0.5, 0.42 }, Stroke = 0.12 })
+				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.25, 0.72, 0.5, 0.36 }, Stroke = 0.12 })
+			else
+				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.5, 0.36, 0.6 }, Stroke = 0.12 })
+				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), Rect = { 0.62, 0.5, 0.2, 0.55 }, Stroke = 0.12 })
+			end
+			local p = tonumber(rate.chance) or 0
+			-- phones: 2 decimals (3 significant digits under 1%) so "14.1343%" can't wrap its "%" off the row
+			local chanceText = if narrow then string.format(if p >= 0.01 then "%.2f%%" else "%.3g%%", p * 100) else LuckMath.FormatChance(p)
+			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
 		end
 		-- luck / pity
 		local luck = if type(res) == "table" then tonumber(res.luck) else nil
@@ -180,7 +193,7 @@ function OddsScreen.Build(body, args, api)
 		count = math.clamp(count, 0, pityMax)
 		pity.Set(count / math.max(pityMax, 1))
 		pityText.Text = string.format("%d / %d", count, pityMax)
-		pityNote.Text = string.format("Guaranteed Legendary+ in %d rolls", math.max(0, pityMax - count))
+		pityNote.Text = string.format(if narrow then "Legendary+ in %d" else "Guaranteed Legendary+ in %d rolls", math.max(0, pityMax - count))
 		-- history: newest first
 		local h = if type(res) == "table" and type(res.rollHistory) == "table" then res.rollHistory else (Kit.Profile().RollHistory or {})
 		local n = #h

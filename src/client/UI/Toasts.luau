@@ -31,6 +31,7 @@ Toasts.OnTap = nil -- fn(kind, data)
 local gui, stack = nil, nil
 local items = {} -- newest first
 local seen = {} -- text -> os.clock()
+local held, pending = false, {} -- SetHeld(true) during the pet reveal: toasts wait in `pending` (oldest first)
 
 local STYLE = {
 	Error = { Kind = "Red", Icon = "glyph_alert", Fallback = { Glyph = "!", Kind = "Red" } },
@@ -116,6 +117,13 @@ function Toasts.Push(kind, data)
 		return
 	end
 	data = if type(data) == "table" then data else {}
+	if held then
+		table.insert(pending, { kind, data })
+		if #pending > MAX then
+			table.remove(pending, 1)
+		end
+		return
+	end
 	local ok, text = pcall(describe, kind, data)
 	if not ok or type(text) ~= "string" or text == "" then
 		return
@@ -157,7 +165,7 @@ function Toasts.Push(kind, data)
 	UITheme.icon(pill, style.Icon, { Name = "Icon", Size = UDim2.fromScale(iw * 0.95, 0.95), Position = UDim2.fromScale(iw * 0.75, 0.5), ZIndex = 4, Fallback = style.Fallback })
 	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - iw * 2.1, 0.68), Position = UDim2.fromScale(0.5 + iw * 0.55, 0.5), ZIndex = 6, Stroke = 0.1, MaxText = 40 })
 
-	local it = { Group = g }
+	local it = { Group = g, Kind = kind, Data = data }
 	if TAPPABLE[kind] then -- sibling of the CanvasGroup (a CanvasGroup clips children to its own bounds)
 		local hit = Instance.new("TextButton")
 		hit.Name = "Tap"
@@ -186,6 +194,34 @@ function Toasts.Push(kind, data)
 	task.delay(math.clamp(tonumber(data.Life) or LIFE, 1, 10), function()
 		remove(it)
 	end)
+end
+
+-- HUDController holds toasts while the landing reveal runs so the stack never covers the revealed pet; visible
+-- toasts go back to the queue and everything replays (oldest first) when the hold ends.
+function Toasts.SetHeld(on)
+	on = on == true
+	if on == held then
+		return
+	end
+	if on then
+		for i = #items, 1, -1 do
+			local it = items[i]
+			table.insert(pending, { it.Kind, it.Data })
+			remove(it)
+		end
+		held = true
+		return
+	end
+	held = false
+	local q = pending
+	pending = {}
+	for _, entry in q do
+		local ok, text = pcall(describe, entry[1], entry[2])
+		if ok then
+			seen[text] = nil -- replays are not spam
+		end
+		Toasts.Push(entry[1], entry[2])
+	end
 end
 
 local frameTop, frameMaxW = 0.115, 0.92 -- stack top (gui height scale) and max width (gui width scale)

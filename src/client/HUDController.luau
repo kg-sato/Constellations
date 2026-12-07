@@ -397,6 +397,7 @@ local function updateEvents()
 	local st = worldEvent
 	local now = workspace:GetServerTimeNow()
 	local a, b = nil, nil -- line 1 (timer icon): sky event; line 2 (luck icon): surge or personal boost
+	local touch = lastMt and lastMt.Touch
 	if type(st) == "table" then
 		local ends = tonumber(st.endsAtUnix) or 0
 		if st.activeEvent then
@@ -411,13 +412,16 @@ local function updateEvents()
 		local pb = st.personalBoost
 		if st.surgeZoneId and surgeEnds > now then
 			local z = ZonesConfig.Get(tonumber(st.surgeZoneId) or 0)
-			b = { "SURGE " .. (if z then z.ShortName else "") .. "  " .. UITheme.fmtClock(surgeEnds - now), C.Cash }
+			local zn = if z then z.ShortName else ""
+			if touch then -- phone chip fits ~18 characters on one line at the 12 px floor
+				zn = string.match(zn, "^%S+") or zn
+			end
+			b = { "SURGE " .. zn .. "  " .. UITheme.fmtClock(surgeEnds - now), C.Cash }
 		elseif type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
 			local add = if M.UIText then M.UIText.luckAdd(pb.LuckAdd) else ""
 			b = { tostring(pb.Name or "BOOST") .. " " .. add .. "  " .. UITheme.fmtClock(pb.EndsAtUnix - now), C.Gold }
 		end
 	end
-	local touch = lastMt and lastMt.Touch
 	local shown = {}
 	for i = 1, 2 do -- (a table literal { a, b } would skip a nil first line)
 		local data = if i == 1 then a else b
@@ -819,6 +823,9 @@ function HUDController.Init(ctx)
 	end
 	if M.Toasts then
 		M.Toasts.Mount(playerGui)
+		ctx.State.Signals.FlightStateChanged:Connect(function(new)
+			M.Toasts.SetHeld(new == "Revealing")
+		end)
 		M.Toasts.OnTap = function(kind, data)
 			if kind == "ClosestUpgrade" then
 				openScreen("Wings")

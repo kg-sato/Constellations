@@ -270,7 +270,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 				beat = math.max(0.8, beat - anticipation)
 			end
 		else
-			shot(pos, 11, 4, 2, 58, 0.08, 4)
+			-- REF-156 frames the popped pet large: closer than the wide shot, scaled with the Giant / Colossal size roll
+			local size = math.clamp(tonumber(pet.Scale) or 1, 1, 2.5)
+			shot(pos, 7 * size ^ 0.8, 2.5 * size ^ 0.8, 1.2 * size, 56, 0.08, 6)
 		end
 		if not sleep(token, if skipped then SKIPPED_BEAT else beat, function(): boolean
 			return skipped

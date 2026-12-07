@@ -107,8 +107,12 @@ local function build()
 	local _, _, wp = UITheme.iconLabel(panel, "icon_wingpower", { Name = "WingPower", Ratio = 0.62 * SUM_R / 0.14, Size = UDim2.fromScale(0.62, 0.14), Position = UDim2.fromScale(0.5, 0.37), Text = "+0", Color = C.Cyan, Stroke = 0.11, ZIndex = 7 })
 	el.StardustText, el.WingText = sd, wp
 
-	local bt, _, btGrad = UITheme.ribbon(panel, { Name = "Breakthrough", Text = "BREAKTHROUGH!", Color = Color3.fromRGB(233, 66, 206), Size = UDim2.fromScale(0.86, 0.13), Position = UDim2.fromScale(0.5, 0.54), ZIndex = 8, Visible = false })
+	local bt, _, btGrad = UITheme.ribbon(panel, { Name = "Breakthrough", Text = "BREAKTHROUGH!", Color = Color3.fromRGB(233, 66, 206), Size = UDim2.fromScale(0.93, 0.13), Position = UDim2.fromScale(0.5, 0.54), ZIndex = 8, Visible = false })
 	el.Break, el.BreakGrad = bt, btGrad
+	local btLabel = bt:FindFirstChild("Label")
+	if btLabel then
+		btLabel.Size = UDim2.fromScale(0.95, 0.74) -- "BREAKTHROUGH! RAINBOW CLOUDLANDS" wrapped and clipped at 12 px on phones
+	end
 	el.BreakText = UITheme.label(panel, { Name = "BreakReward", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.86, 0.075), Position = UDim2.fromScale(0.5, 0.66), ZIndex = 8, Stroke = 0.1 })
 	el.BreakText.Visible = false
 	local idx, _, idxText = UITheme.iconLabel(panel, "icon_index", { Name = "NewIndex", Ratio = 0.5 * SUM_R / 0.085, Size = UDim2.fromScale(0.5, 0.085), Position = UDim2.fromScale(0.5, 0.78), Text = "New in Index: 0", Color = C.Cyan, Stroke = 0.1, ZIndex = 8, Visible = false })
@@ -156,6 +160,10 @@ function RevealUI.Mount(playerGui)
 	UITheme.watchLayout(gui, layout)
 	UserInputService.InputBegan:Connect(function(input)
 		local kc = input.KeyCode
+		-- not gameProcessed: the jump binding marks Space processed; a focused TextBox (chat) is the case to skip
+		if UserInputService:GetFocusedTextBox() then
+			return
+		end
 		if inSummary and armed and (kc == Enum.KeyCode.ButtonA or kc == Enum.KeyCode.Space or kc == Enum.KeyCode.Return) then
 			fireContinue()
 		end

@@ -1,9 +1,10 @@
 --!nocheck
 -- ui_probe (coordinator gate, CLIENT datamodel during Play): UIValidate on every enabled ScreenGui in PlayerGui plus
 -- screen-geometry checks for the current viewport (run once per simulated device by tools/ui_sweep.py).
--- Returns "UIPROBE <json>" with: viewport, validate (count + first 25), offscreen, smallTargets, smallText, overlaps.
+-- Returns "UIPROBE <json>" with: viewport, validate (count + first 25), offscreen, smallTargets, smallText, clipped, overlaps.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
+local TextService = game:GetService("TextService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local RS = game:GetService("ReplicatedStorage")
@@ -33,7 +34,7 @@ local function shown(g)
 	return true
 end
 
-local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, overlaps = {} }
+local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, clipped = {}, overlaps = {} }
 local buttons = {}
 -- Roblox-owned GUIs (legacy chat, touch controls, freecam) are not ours to validate
 -- ProximityPrompts = Roblox's default prompt UI (prompts use Style Default), drawn by the engine, not by our code
@@ -73,6 +74,15 @@ for _, sg in pg:GetChildren() do
 				if (g:IsA("TextLabel") or g:IsA("TextButton")) and g.Text ~= "" and g.TextBounds.Y > 0 and g.TextBounds.Y < 11 then
 					table.insert(res.smallText, string.format("%s textH=%d", g:GetFullName(), g.TextBounds.Y))
 				end
+				-- TextScaled text that cannot fit at its UITextSizeConstraint minimum wraps and loses lines (or a long word
+				-- is cut); a single line a few px taller than its box still draws whole, so it is not counted
+				if (g:IsA("TextLabel") or g:IsA("TextButton")) and g.TextScaled and g.Text ~= "" and not g.TextFits then
+					local line = TextService:GetTextSize("Ag", 12, g.Font, Vector2.new(1e4, 1e4)).Y
+					local wrapped = g.TextBounds.Y > line * 1.5 and g.TextBounds.Y > g.AbsoluteSize.Y + 2
+					if (wrapped or g.TextBounds.X > g.AbsoluteSize.X + 2) and #res.clipped < 30 then
+						table.insert(res.clipped, string.format("%s %q", g:GetFullName(), g.Text))
+					end
+				end
 			end
 		end
 	end
@@ -93,5 +103,5 @@ for i = 1, #buttons do
 		end
 	end
 end
-res.counts = { validate = res.validate, offscreen = #res.offscreen, smallTargets = #res.smallTargets, smallText = #res.smallText, overlaps = #res.overlaps }
+res.counts = { validate = res.validate, offscreen = #res.offscreen, smallTargets = #res.smallTargets, smallText = #res.smallText, clipped = #res.clipped, overlaps = #res.overlaps }
 return "UIPROBE " .. HttpService:JSONEncode(res)

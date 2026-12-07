@@ -4,6 +4,7 @@
   "resolution": "1920, 1080",
   "touch": false,
   "overlaps": [],
+  "clipped": [],
   "validate": 0,
   "guis": [
    "Screens",
@@ -14,9 +15,10 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 0,
    "overlaps": 0,
+   "smallTargets": 0,
    "smallText": 0,
+   "clipped": 0,
    "validate": 0,
    "offscreen": 0
   },
@@ -34,6 +36,7 @@
   "resolution": "1440, 900",
   "touch": false,
   "overlaps": [],
+  "clipped": [],
   "validate": 0,
   "guis": [
    "Screens",
@@ -44,9 +47,10 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 0,
    "overlaps": 0,
+   "smallTargets": 0,
    "smallText": 0,
+   "clipped": 0,
    "validate": 0,
    "offscreen": 0
   },
@@ -64,6 +68,7 @@
   "resolution": "1180, 820",
   "touch": true,
   "overlaps": [],
+  "clipped": [],
   "validate": 0,
   "guis": [
    "Screens",
@@ -74,9 +79,10 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 0,
    "overlaps": 0,
+   "smallTargets": 0,
    "smallText": 0,
+   "clipped": 0,
    "validate": 0,
    "offscreen": 0
   },
@@ -94,6 +100,7 @@
   "resolution": "667, 375",
   "touch": true,
   "overlaps": [],
+  "clipped": [],
   "validate": 0,
   "guis": [
    "Screens",
@@ -104,9 +111,10 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 0,
    "overlaps": 0,
+   "smallTargets": 0,
    "smallText": 0,
+   "clipped": 0,
    "validate": 0,
    "offscreen": 0
   },
@@ -124,6 +132,7 @@
   "resolution": "874, 402",
   "touch": true,
   "overlaps": [],
+  "clipped": [],
   "validate": 0,
   "guis": [
    "Screens",
@@ -134,9 +143,10 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 0,
    "overlaps": 0,
+   "smallTargets": 0,
    "smallText": 0,
+   "clipped": 0,
    "validate": 0,
    "offscreen": 0
   },
@@ -154,6 +164,7 @@
   "resolution": "780, 360",
   "touch": true,
   "overlaps": [],
+  "clipped": [],
   "validate": 0,
   "guis": [
    "Screens",
@@ -164,9 +175,10 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 0,
    "overlaps": 0,
+   "smallTargets": 0,
    "smallText": 0,
+   "clipped": 0,
    "validate": 0,
    "offscreen": 0
   },
@@ -184,6 +196,7 @@
   "resolution": "2560, 1080",
   "touch": false,
   "overlaps": [],
+  "clipped": [],
   "validate": 0,
   "guis": [
    "Screens",
@@ -194,9 +207,10 @@
    "FlightHUD"
   ],
   "counts": {
-   "smallTargets": 0,
    "overlaps": 0,
+   "smallTargets": 0,
    "smallText": 0,
+   "clipped": 0,
    "validate": 0,
    "offscreen": 0
   },
