@@ -1,0 +1,92 @@
+--!nocheck
+-- ui_probe (coordinator gate, CLIENT datamodel during Play): UIValidate on every enabled ScreenGui in PlayerGui plus
+-- screen-geometry checks for the current viewport (run once per simulated device by tools/ui_sweep.py).
+-- Returns "UIPROBE <json>" with: viewport, validate (count + first 25), offscreen, smallTargets, smallText, overlaps.
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+local RS = game:GetService("ReplicatedStorage")
+
+local lp = Players.LocalPlayer
+local pg = lp:WaitForChild("PlayerGui", 10)
+local cam = workspace.CurrentCamera
+local vp = cam.ViewportSize
+local inset = GuiService:GetGuiInset()
+local touch = UserInputService.TouchEnabled
+
+local okV, UIValidate = pcall(function()
+	return require(RS:WaitForChild("Shared", 10):WaitForChild("UI", 10):WaitForChild("UIValidate", 10))
+end)
+
+local function shown(g)
+	local o = g
+	while o and o ~= pg do
+		if o:IsA("GuiObject") and not o.Visible then
+			return false
+		end
+		if o:IsA("LayerCollector") and not o.Enabled then
+			return false
+		end
+		o = o.Parent
+	end
+	return true
+end
+
+local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, overlaps = {} }
+local buttons = {}
+for _, sg in pg:GetChildren() do
+	if sg:IsA("ScreenGui") and sg.Enabled then
+		table.insert(res.guis, sg.Name)
+		if okV then
+			local problems = UIValidate(sg)
+			res.validate += #problems
+			for i = 1, #problems do
+				if #res.validateSample < 25 then
+					table.insert(res.validateSample, problems[i])
+				end
+			end
+		end
+		for _, g in sg:GetDescendants() do
+			if g:IsA("GuiObject") and shown(g) and g.AbsoluteSize.X > 1 and g.AbsoluteSize.Y > 1 then
+				local p, s = g.AbsolutePosition, g.AbsoluteSize
+				-- AbsolutePosition excludes the top-bar inset when IgnoreGuiInset is false; compare in screen space
+				local top = p.Y + (sg.IgnoreGuiInset and 0 or inset.Y)
+				local slack = 2
+				if p.X < -slack or top < -slack or p.X + s.X > vp.X + slack or top + s.Y > vp.Y + slack then
+					if #res.offscreen < 30 then
+						table.insert(res.offscreen, string.format("%s pos=(%d,%d) size=(%d,%d)", g:GetFullName(), p.X, top, s.X, s.Y))
+					end
+				end
+				if g:IsA("GuiButton") and g.Active ~= false then
+					table.insert(buttons, g)
+					local minDim = math.min(s.X, s.Y)
+					if touch and minDim < 44 then
+						table.insert(res.smallTargets, string.format("%s %dx%d", g:GetFullName(), s.X, s.Y))
+					end
+				end
+				if (g:IsA("TextLabel") or g:IsA("TextButton")) and g.Text ~= "" and g.TextBounds.Y > 0 and g.TextBounds.Y < 11 then
+					table.insert(res.smallText, string.format("%s textH=%d", g:GetFullName(), g.TextBounds.Y))
+				end
+			end
+		end
+	end
+end
+
+-- overlapping buttons (different parents, same ScreenGui level) = tap conflicts
+for i = 1, #buttons do
+	local a = buttons[i]
+	for j = i + 1, #buttons do
+		local b = buttons[j]
+		if not a:IsAncestorOf(b) and not b:IsAncestorOf(a) and a:FindFirstAncestorOfClass("ScreenGui") == b:FindFirstAncestorOfClass("ScreenGui") then
+			local ap, as, bp, bs = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
+			local ox = math.min(ap.X + as.X, bp.X + bs.X) - math.max(ap.X, bp.X)
+			local oy = math.min(ap.Y + as.Y, bp.Y + bs.Y) - math.max(ap.Y, bp.Y)
+			if ox > 4 and oy > 4 and #res.overlaps < 20 then
+				table.insert(res.overlaps, a:GetFullName() .. " x " .. b:GetFullName())
+			end
+		end
+	end
+end
+res.counts = { validate = res.validate, offscreen = #res.offscreen, smallTargets = #res.smallTargets, smallText = #res.smallText, overlaps = #res.overlaps }
+return "UIPROBE " .. HttpService:JSONEncode(res)

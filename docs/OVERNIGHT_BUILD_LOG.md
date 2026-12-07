@@ -38,6 +38,12 @@ This session:
 19. WorldBuilder modules run once in Edit (baked into the saved place), never at runtime.
 20. Commits are made as kg-sato with plain two-sentence messages and no Claude trailer (the owner's standing rule overrides the attribution reminder); staged by explicit path only.
 21. Stop-hook gate armed until 10:00 as a safety net against stopping early; disarmed when M4 is signed off.
+22. `requests` is not installed in any Python on this PC, so `tools/upload_asset.py` cannot run; wrote `tools/oc_upload.py` (same Open Cloud calls, standard library only, key from `ROBLOX_API_KEY`, never printed). Replaces decision 11's uploader.
+23. Wave 1 runs six subagents: S1 split into S1a (ProfileManager, RemoteValidator, PetGachaServer, LuckChiSquareTest) and S1b (HubServer) for throughput, plus S2, S3, S4, S5. Briefs in `docs/agent_briefs/`.
+24. Frozen Wave 1 contract additions (`CONTRACTS.md` 11b): flight reward formula (landing-zone Stardust/Wing Power per stud x multipliers, pickup Stardust paid at once), `LastRun*` attributes, a client AutoTest hook for unattended flight gates, the RevealUI API, `UIAssetIds.luau` (coordinator-owned upload ids with procedural fallbacks), ProximityPrompt `Station` attributes and `Sign` billboards, and PetVisualController ViewportFrame preview functions for the UI.
+25. Plot bases are raised slabs whose top is not coplanar with the hub floor (plots overlap the floor edge at X = +-85); `tools/gates/zfight_scan.luau` checks the whole place after every world build (self-test found the 4 planted overlaps).
+26. Controls: WASD/arrows or left stick steer, Space/ButtonA launch and tap, Shift/ButtonB dives early (lets a strong wing still farm a near section's pets).
+27. `Constellation.rbxl` is listed in `.gitignore` (binary; the world is rebuilt by `WorldBuilder` and assets by `tools/insert_assets.py`).
 
 ## Morning follow-ups (NEEDS_POLISH, pending moderation, deferred)
 

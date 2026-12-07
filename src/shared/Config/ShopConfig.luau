@@ -43,7 +43,7 @@ ShopConfig.Upgrades = {
 }
 
 -- Stardust Eggs (HubAction "BuyEgg", payload { ZoneId = n }): one roll from LuckMath.GetZoneTable(ZoneId, luck).
--- Needs ClaimedMilestones[ZoneId] (zone reached once). Hub egg stands: Workspace.HubIsland.Eggs.Egg_<ZoneId>.
+-- Needs ClaimedMilestones[ZoneId] (zone reached once). Hub egg stands: Workspace.HubIsland.EggStands.Egg_<ZoneId>.
 ShopConfig.Eggs = {
 	{ ZoneId = 1, Cost = 150 },
 	{ ZoneId = 2, Cost = 1200 },

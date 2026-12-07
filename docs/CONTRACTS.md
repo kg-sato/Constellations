@@ -128,7 +128,7 @@ Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTi
 
 **FlightServer (S2):** `GetRun(player): table?`, `IsFlying(player): boolean`, `EndRun(player, reason)`. Owns ActiveState transitions Hub -> Launching -> Flying -> Landing -> Hub.
 
-**EventServer (S1, Wave 3):** `GetState(): table`, `LuckFor(player, zoneId): (luckAdd: number, stardustMult: number)`, `ActiveMajor(): string?`, `StartMajor(id?: string, seconds?: number)` (used by the Server Sky Event product).
+**EventServer (S1, Wave 3):** `GetState(): table`, `LuckFor(player, zoneId): (luckAdd: number, stardustMult: number)` — `zoneId == 0`: (active Major event `LuckAdd` or 0, 1), used by `RecomputeLuck`; `zoneId >= 1`: (`Surge.LuckAdd` if that zone is the active Surge zone else 0, `Surge.StardustMult` if so else 1), used by FlightServer at landing (added to RollLanding's extra luck / multiplied into Stardust) — the two never double count. `ActiveMajor(): string?`, `StartMajor(id?: string, seconds?: number)` (used by the Server Sky Event product).
 
 **MonetizationServer (S1):** `HasPass(player, key): boolean`, `PassPerk(player, key, field): number?`.
 
