@@ -127,23 +127,23 @@ def paint(event, d):
         col = col + (np.exp(-ang / 26) * 0.5 + np.exp(-ang / 8) * 0.7)[..., None] * np.array([255.0, 215, 140])
         col = mix(col, np.array([255.0, 252, 238]), smooth(3.6, 2.6, ang))
     elif event == "Storm":
-        col = ramp(elev, [(-90, (25, 12, 55)), (-5, (55, 30, 110)), (0, (80, 50, 150)), (20, (50, 25, 110)),
-                          (90, (16, 8, 40))])
+        col = ramp(elev, [(-90, (30, 12, 60)), (-5, (72, 34, 132)), (0, (108, 58, 178)), (20, (72, 34, 140)),
+                          (90, (26, 10, 58))])
         t = lattice(9)
         dens = fbm(d * 2.6 + 1.0, t, 6)
-        cl = smooth(0.42, 0.62, dens) * smooth(-15, -3, elev)
-        lit = smooth(0.5, 0.85, fbm(d * 2.6 + 41.0, lattice(10)))
-        cloud_col = mix(np.array([38.0, 22, 88]), np.array([105.0, 70, 185]), lit)
+        cl = smooth(0.38, 0.56, dens) * smooth(-15, -3, elev)
+        lit = smooth(0.45, 0.8, fbm(d * 2.6 + 41.0, lattice(10)))
+        cloud_col = mix(np.array([46.0, 22, 104]), np.array([138.0, 96, 222]), lit)
         col = mix(col, cloud_col, cl)
         # cyan glows inside the clouds: the hero plus a few around it
         glow = np.zeros(elev.shape)
-        for gdir, r in ((HERO, 9.0), ((-0.55, 0.35, -0.75), 7.0), ((0.6, 0.3, -0.75), 7.0), ((-0.9, 0.25, 0.3), 6.0),
+        for gdir, r in ((HERO, 12.0), ((-0.55, 0.35, -0.75), 7.0), ((0.6, 0.3, -0.75), 7.0), ((-0.9, 0.25, 0.3), 6.0),
                         ((0.85, 0.3, 0.45), 6.0), ((0.1, 0.35, 0.95), 7.0)):
             g = np.array(gdir, dtype=float)
             g /= np.linalg.norm(g)
             a = np.degrees(np.arccos(np.clip(d @ g, -1, 1)))
             glow = np.maximum(glow, np.exp(-a / r))
-        col = col + (glow * (0.35 + 0.65 * cl))[..., None] * np.array([90.0, 225, 255]) * 0.9
+        col = col + (glow * (0.2 + 0.95 * cl))[..., None] * np.array([90.0, 228, 255]) * 1.15
     else:
         raise SystemExit("unknown event " + event)
     return np.clip(col, 0, 255).astype(np.uint8)

@@ -611,5 +611,41 @@
   "type": "Image",
   "assetId": "73700880178127",
   "note": "labelled debug face to measure Roblox skybox orientation, 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Bk.png (1024 px, v2 more violet)",
+  "type": "Image",
+  "assetId": "72373919334479",
+  "note": "event skybox face v2, replaces the first Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Dn.png (1024 px, v2 more violet)",
+  "type": "Image",
+  "assetId": "105450741989635",
+  "note": "event skybox face v2, replaces the first Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Ft.png (1024 px, v2 more violet)",
+  "type": "Image",
+  "assetId": "118001085708113",
+  "note": "event skybox face v2, replaces the first Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Lf.png (1024 px, v2 more violet)",
+  "type": "Image",
+  "assetId": "123613049016918",
+  "note": "event skybox face v2, replaces the first Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Rt.png (1024 px, v2 more violet)",
+  "type": "Image",
+  "assetId": "116177223871359",
+  "note": "event skybox face v2, replaces the first Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "tools/event_sky.py output Storm_Up.png (1024 px, v2 more violet)",
+  "type": "Image",
+  "assetId": "84226271046098",
+  "note": "event skybox face v2, replaces the first Storm set, uploaded via Studio upload_image 2026-12-07"
  }
 ]

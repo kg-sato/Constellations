@@ -17,14 +17,14 @@ local EventSky = {}
 local NEUTRAL = { TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0, Saturation = 0 }
 local LOOKS: { [string]: { [string]: any } } = {
 	Solar = { TintColor = Color3.fromRGB(255, 232, 196), Brightness = 0.04, Contrast = 0.06, Saturation = 0.18 },
-	Storm = { TintColor = Color3.fromRGB(196, 176, 255), Brightness = -0.12, Contrast = 0.2, Saturation = 0 },
+	Storm = { TintColor = Color3.fromRGB(214, 172, 255), Brightness = -0.12, Contrast = 0.2, Saturation = 0 },
 	Eclipse = { TintColor = Color3.fromRGB(210, 170, 255), Brightness = -0.16, Contrast = 0.18, Saturation = 0.1 },
 }
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 -- uploaded 2026-12-07 (Image ids, logged in docs/OVERNIGHT_BUILD_LOG.md); order Bk Dn Ft Lf Rt Up
 local SKYBOX: { [string]: { string } } = {
 	Solar = { "131150643605330", "84071705730915", "109976346389450", "74441642516818", "138308241147035", "122971469614446" },
-	Storm = { "84889649393814", "92606771181550", "84264188126053", "79301001589662", "101947959688368", "88893887661826" },
+	Storm = { "72373919334479", "105450741989635", "118001085708113", "123613049016918", "116177223871359", "84226271046098" },
 	Eclipse = { "115669587964554", "90527184439426", "84250311844622", "115072716388701", "114268427574682", "75065248574760" },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -66,7 +66,7 @@ local function bolt(folder: Instance)
 			a = b
 		end
 	end
-	strike(base + Vector3.new(0, 260, 0), 10, 30, 2.6, 2)
+	strike(base + Vector3.new(0, 260, 0), 10, 30, 3.2, 2)
 	task.spawn(function()
 		task.wait(0.12)
 		for _, p in parts do
@@ -129,6 +129,9 @@ function EventSky.Start(State: any)
 				if cam then
 					bolts.Parent = cam
 					bolt(bolts)
+					if math.random() < 0.45 then -- a second strike now and then, like REF-023
+						task.delay(0.08, bolt, bolts)
+					end
 				end
 			end
 		end
