@@ -5,7 +5,7 @@
 -- kick; ProfileStore never writes defaults over a save it could not read). Also: CONTRACTS 5 attributes, batched
 -- ProfileSnapshot deltas (CONTRACTS 6), additive EffectiveLuck, fail-closed PolicyService, Rested Bonus banking and
 -- SaveNow for receipts. API (CONTRACTS 7): GetData, WaitForData, Runtime, AddStardust, SpendStardust, AddWingPower,
--- SyncAttributes, PushSnapshot, RecomputeLuck, SaveNow, Loaded, Releasing.
+-- SyncAttributes, PushSnapshot, RecomputeLuck, SaveNow, Loaded, Releasing; Wave 2 addition: MaxPedestals (saved + VIP).
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -131,9 +131,47 @@ local function countPets(data: any): number
 	return n
 end
 
+-- Pets whose species PetsConfig no longer knows stay saved untouched but are skipped by every reader.
+local function knownPet(pet: any): boolean
+	return type(pet) == "table" and PetsConfig.ById[pet.SpeciesId] ~= nil
+end
+
 local function equippedPet(data: any): any
 	local uid = data.EquippedPets[1]
-	return if uid then data.OwnedPets[uid] else nil
+	local pet = if uid then data.OwnedPets[uid] else nil
+	return if knownPet(pet) then pet else nil
+end
+
+-- ProfileStore's Reconcile rule for any table: fill missing string keys from the template, recursing into tables.
+local function reconcile(target: any, template: any)
+	for k, v in template do
+		if type(k) == "string" then
+			if target[k] == nil then
+				target[k] = deepCopy(v)
+			elseif type(target[k]) == "table" and type(v) == "table" then
+				reconcile(target[k], v)
+			end
+		end
+	end
+end
+
+-- Client copy of OwnedPets: unknown species hidden, unknown SizeTier / MutMod read as Normal / None.
+local function readablePets(owned: any): any
+	local out = {}
+	for uid, pet in owned do
+		if knownPet(pet) then
+			local c = deepCopy(pet)
+			if not SIZES[c.SizeTier] then
+				c.SizeTier = "Normal"
+				c.SizeMult = SIZES.Normal.Scale
+			end
+			if not MUTATIONS[c.MutMod] then
+				c.MutMod = "None"
+			end
+			out[uid] = c
+		end
+	end
+	return out
 end
 
 -- Calls a function of an optional (later-wave) module; nil when the module/function is missing or errors.
@@ -179,8 +217,10 @@ local function migrate(data: any)
 	end
 end
 
--- Repairs a loaded save in place: template types, finite non-negative numbers, config ranges, unknown pets, dangling
--- pet references, capped logs, string map keys. Returns how many pets were dropped.
+-- Repairs a loaded save in place: template types, finite non-negative numbers, config ranges, dangling pet references,
+-- capped logs, string map keys. Pet records are never deleted and unknown SizeTier / MutMod strings never rewritten (a
+-- config rename must not wipe inventories); an unknown-species pet only leaves the equip slot / pedestal for the bag.
+-- Returns how many pets have an unknown species.
 local function sanitize(data: any): number
 	for k, def in T do
 		if type(data[k]) ~= type(def) then
@@ -211,20 +251,15 @@ local function sanitize(data: any): number
 		stringKeys(data[f])
 	end
 
-	local dropped = 0
-	for uid, pet in data.OwnedPets do
+	local unknown = 0
+	for _, pet in data.OwnedPets do
 		local def = if type(pet) == "table" then PetsConfig.ById[pet.SpeciesId] else nil
 		if not def then
-			data.OwnedPets[uid] = nil
-			dropped += 1
+			unknown += 1
 		else
 			pet.Rarity = def.Rarity
-			if not SIZES[pet.SizeTier] then
-				pet.SizeTier = "Normal"
-			end
-			pet.SizeMult = SIZES[pet.SizeTier].Scale
-			if not MUTATIONS[pet.MutMod] then
-				pet.MutMod = "None"
+			if SIZES[pet.SizeTier] then
+				pet.SizeMult = SIZES[pet.SizeTier].Scale
 			end
 			pet.Level = math.max(1, math.floor(finiteNonNeg(pet.Level, 1)))
 			pet.AcquiredUnix = finiteNonNeg(pet.AcquiredUnix, 0)
@@ -236,7 +271,7 @@ local function sanitize(data: any): number
 	local used: { [string]: boolean } = {}
 	local equipped = {}
 	for _, uid in data.EquippedPets do
-		if type(uid) == "string" and data.OwnedPets[uid] and not used[uid] and #equipped < MAX_EQUIPPED then
+		if type(uid) == "string" and knownPet(data.OwnedPets[uid]) and not used[uid] and #equipped < MAX_EQUIPPED then
 			used[uid] = true
 			table.insert(equipped, uid)
 		end
@@ -248,7 +283,7 @@ local function sanitize(data: any): number
 		local src = data.PlotSlots[k] or data.PlotSlots[tostring(k)]
 		local rec: any = if type(src) == "table" then src else {}
 		local uid = rec.PetUid
-		if type(uid) ~= "string" or (uid ~= "" and (not data.OwnedPets[uid] or used[uid])) then
+		if type(uid) ~= "string" or (uid ~= "" and (not knownPet(data.OwnedPets[uid]) or used[uid])) then
 			uid = ""
 		elseif uid ~= "" then
 			used[uid] = true
@@ -285,7 +320,7 @@ local function sanitize(data: any): number
 		end
 	end
 	data.ReceiptOrder = order
-	return dropped
+	return unknown
 end
 
 -- Fail-closed policy: restricted until PolicyService confirms otherwise. Studio: workspace attribute
@@ -350,19 +385,31 @@ local function loadPlayer(player: Player)
 		end
 		return
 	end
-	local data = profile.Data
-	if (tonumber(data.Schema) or 0) > CURRENT_SCHEMA then
+	if (tonumber(profile.Data.Schema) or 0) > CURRENT_SCHEMA then
 		profile:EndSession() -- untouched data, so the release write keeps the newer schema intact
 		player:Kick(MSG_NEWER)
 		return
 	end
 
 	profile:AddUserId(player.UserId)
-	migrate(data)
-	profile:Reconcile()
-	local dropped = sanitize(data)
-	if dropped > 0 then
-		warn(`[ProfileManager] dropped {dropped} pet(s) with unknown species for {player.Name}`)
+	-- migrate + reconcile + repair a copy; the live table is swapped only when every step succeeded, so a throwing
+	-- step ends the session with the save untouched instead of leaving it open with DataLoaded = false
+	local okRepair, repaired, unknown = pcall(function()
+		local copy = deepCopy(profile.Data)
+		migrate(copy)
+		reconcile(copy, T)
+		return copy, sanitize(copy)
+	end)
+	if not okRepair then
+		warn(`[ProfileManager] load repair failed for {player.Name} ({key}): {repaired}`)
+		profile:EndSession()
+		player:Kick(MSG_FAILED)
+		return
+	end
+	local data = repaired
+	profile.Data = data
+	if unknown > 0 then
+		warn(`[ProfileManager] {unknown} pet(s) of unknown species kept (hidden) for {player.Name}`)
 	end
 	local now = os.time()
 	if data.LastLogoutUnix > 0 then
@@ -427,6 +474,16 @@ local function releasePlayer(player: Player)
 	end)
 end
 
+-- What the client sees for one snapshot key: hidden unknown pets, MaxPedestals with the VIP pedestal.
+local function snapValue(player: Player, data: any, k: string): any
+	if k == "OwnedPets" then
+		return readablePets(data.OwnedPets)
+	elseif k == "MaxPedestals" then
+		return ProfileManager.MaxPedestals(player)
+	end
+	return deepCopy(data[k])
+end
+
 local function flushSnapshots()
 	flushQueued = false
 	local batch = pending
@@ -438,11 +495,11 @@ local function flushSnapshots()
 			local snap = {}
 			if full then
 				for _, k in SNAPSHOT_KEYS do
-					snap[k] = deepCopy(data[k])
+					snap[k] = snapValue(player, data, k)
 				end
 			else
 				for k in keys do
-					snap[k] = deepCopy(data[k])
+					snap[k] = snapValue(player, data, k)
 				end
 			end
 			snapshotRemote:FireClient(player, snap, full)
@@ -471,7 +528,7 @@ function ProfileManager.WaitForData(player: Player, timeout: number?): any
 end
 
 -- Unsaved per-session state, cleared on leave. Known fields (unix seconds, compared with os.time()):
--- SaluteBuffUntil, PersonalBoostUntil, PersonalBoostLuck.
+-- SaluteBuffUntil, PersonalBoostUntil, PersonalBoostLuck (+ PersonalBoostName, set by EventServer).
 function ProfileManager.Runtime(player: Player): { [string]: any }
 	local rt = runtimes[player]
 	if not rt then
@@ -537,12 +594,24 @@ function ProfileManager.SyncAttributes(player: Player)
 	for _, name in DATA_ATTRIBUTES do
 		player:SetAttribute(name, data[name])
 	end
+	player:SetAttribute("MaxPedestals", ProfileManager.MaxPedestals(player))
 	player:SetAttribute("PetCount", countPets(data))
 	local pet = equippedPet(data)
 	player:SetAttribute("EquippedPetSpecies", if pet then pet.SpeciesId else "")
-	player:SetAttribute("EquippedPetScale", if pet then pet.SizeMult else 1)
-	player:SetAttribute("EquippedPetMut", if pet then pet.MutMod else "None")
+	player:SetAttribute("EquippedPetScale", if pet then (SIZES[pet.SizeTier] or SIZES.Normal).Scale else 1)
+	player:SetAttribute("EquippedPetMut", if pet and MUTATIONS[pet.MutMod] then pet.MutMod else "None")
 	ProfileManager.RecomputeLuck(player)
+end
+
+-- Unlocked pedestals: saved MaxPedestals + the VIP pass pedestal (never saved, so it ends with the pass), cap 10.
+-- Never yields (MonetizationServer answers from its join cache).
+function ProfileManager.MaxPedestals(player: Player): number
+	local data = ProfileManager.GetData(player)
+	if not data then
+		return T.MaxPedestals
+	end
+	local vip = tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "Pedestals")) or 0
+	return math.clamp(math.floor(data.MaxPedestals + vip), T.MaxPedestals, MAX_PEDESTALS)
 end
 
 -- Queues the keys (nil = full snapshot); every call in the same frame is merged into one ProfileSnapshot next frame.
@@ -652,7 +721,7 @@ function ProfileManager.Start(_c: any)
 		task.wait(1)
 		local t0 = ctx.PerfStats.Begin()
 		local now = os.clock()
-		for player, profile in profiles do
+		for player, profile in table.clone(profiles) do
 			pcall(ProfileManager.RecomputeLuck, player)
 			if dirty[player] and now - (lastExtraSave[player] or 0) >= EXTRA_SAVE_GAP and profile:IsActive() then
 				dirty[player] = nil

@@ -2,14 +2,15 @@
 -- Plots (S3): workspace.Plots.Plot_<i> (Model, Persistent; attributes OwnerUserId = 0, OwnerName = "", PlotIndex).
 -- Base: Classic Stud slab raised RAISE above WorldConfig.PLOT_TOP_Y (top 2.4) so where it overlaps the hub floor
 -- edge (floor top 2.0) no two faces share a plane. Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) with
--- Attachment PetSocket (top of the gold cap, facing the hub), the CONTRACTS section 5 attributes, Prompt and Sign.
--- Banner at WorldConfig.BannerPosition with the owner Sign; a low fence in the plot colour (front stays open).
+-- Attachment PetSocket (pedestal top, facing the hub), the CONTRACTS section 5 attributes, Prompt and Sign, the S4
+-- pedestal mesh (or a gold cap) and a neon glow ring. Banner at WorldConfig.BannerPosition with the owner Sign; a
+-- post-and-rail fence in the plot colour (front stays open).
 local Util = require(script.Parent.Util)
 
 type Ctx = Util.Ctx
 
 local RGB = Color3.fromRGB
-local Part, Cyl = Util.Part, Util.Cyl
+local Part, Cyl, Ball = Util.Part, Util.Cyl, Util.Ball
 
 local Plots = {}
 Plots.RAISE = 0.4
@@ -23,8 +24,10 @@ local WHITE = RGB(248, 248, 255)
 local GOLD = RGB(255, 205, 70)
 local PED_SIZE = Vector3.new(4, 2.6, 4)
 
--- Heights on the slab (slab top = topY): pedestal 2.25..4.85 with cap 4.7..5.0, back rail bottom topY - 0.1 /
--- top topY + 1.05, side rails topY - 0.2 .. topY + 0.9 (all different, so corner overlaps never share a plane).
+-- Heights on the slab (slab top = topY): pedestal topY - 0.15 .. topY + 2.45 (cap 2.3 .. 2.6 or the S4 mesh
+-- topY - 0.05 .. topY + 2.45), glow ring topY - 0.08 .. topY + 0.12, fence posts topY - 0.15 .. topY + 3.05, back rails
+-- centred topY + 1.15 / 2.35, side rails topY + 1.23 / 2.43 (side rails stop 0.45 short of the corner posts' centre
+-- line, so they never touch the back rails), banner board / trim / finials all at their own heights.
 local function buildPlot(ctx: Ctx, i: number): Model
 	local WC = ctx.WorldConfig
 	local plot = WC.Plots[i]
@@ -50,10 +53,25 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		local bottom = topY - 0.15
 		local at = Vector3.new(p.X, bottom + PED_SIZE.Y / 2, p.Z)
 		local ped = Part({ Name = "Pedestal_" .. k, Size = PED_SIZE, CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)), Color = WHITE, Solid = true, Parent = m })
-		Cyl("Cap_" .. k, Vector3.new(p.X, bottom + PED_SIZE.Y - 0.15, p.Z), 0.3, 4.6, GOLD, m, false)
+		-- REF-031: S4 pedestal mesh (4 x 2.5 x 4, white and gold) when inserted; the Part stays as the invisible
+		-- collider that carries the attributes, socket, prompt and sign (its top = the mesh top).
+		local visual = Util.Asset(ctx, "Props", "Pedestal")
+		local socketY = PED_SIZE.Y / 2 + 0.15 -- gold cap top
+		if visual then
+			socketY = PED_SIZE.Y / 2 -- mesh top = Part top
+			visual:PivotTo(CFrame.lookAt(Vector3.new(p.X, topY - 0.05, p.Z), Vector3.new(p.X + fx, topY - 0.05, p.Z)))
+			visual.Name = "PedestalVisual_" .. k
+			visual.Parent = m
+			ped.Transparency = 1
+			ped.CastShadow = false
+		else
+			Cyl("Cap_" .. k, Vector3.new(p.X, bottom + PED_SIZE.Y - 0.15, p.Z), 0.3, 4.6, GOLD, m, false)
+		end
+		-- soft glow ring under each pedestal (Neon disc in the plot colour, 1.1 wider than the pedestal each side)
+		Cyl("GlowRing_" .. k, Vector3.new(p.X, topY - 0.08, p.Z), 0.2, 6.2, accent, m, false, Enum.Material.Neon).Transparency = 0.3
 		local socket = Instance.new("Attachment")
 		socket.Name = "PetSocket"
-		socket.Position = Vector3.new(0, PED_SIZE.Y / 2 + 0.15, 0) -- cap top; upright, LookVector toward the hub
+		socket.Position = Vector3.new(0, socketY, 0) -- upright, LookVector toward the hub
 		socket.Parent = ped
 		ped:SetAttribute("Unlocked", false)
 		ped:SetAttribute("PetSpecies", "")
@@ -68,34 +86,42 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		Util.Sign(ped, "LOCKED", "", 7, 2.2, 6.5, { Station = "Pedestal", PlotIndex = i, Slot = k })
 	end
 
-	-- Fence: back rail + two side rails, outer faces 0.2 inside the slab edge; front (toward the hub) left open.
-	local railW = 1.2
-	local inset = half.X - 0.2 - railW / 2
-	local backBottom, backTop = topY - 0.1, topY + 1.05
-	Part({
-		Name = "Fence", Size = Vector3.new(railW, backTop - backBottom, size.Z - 0.8),
-		CFrame = CFrame.new(centre.X - fx * inset, (backTop + backBottom) / 2, centre.Z), Color = accent, Solid = true, Parent = m,
-	})
-	local sideBottom, sideTop = topY - 0.2, topY + 0.9
-	for _, sz in { -1, 1 } do
-		Part({
-			Name = "Fence", Size = Vector3.new(size.X - 0.8, sideTop - sideBottom, railW),
-			CFrame = CFrame.new(centre.X, (sideTop + sideBottom) / 2, centre.Z + sz * (half.Z - 0.2 - railW / 2)), Color = accent, Solid = true, Parent = m,
-		})
+	-- Fence (REF-001 / REF-006 post-and-rail): white posts every 10.5 studs, two rails in the plot colour along the
+	-- back and both sides, 1 stud inside the slab edge; the front (toward the hub) stays open.
+	local inset = 1
+	local backX = centre.X - fx * (half.X - inset)
+	local frontX = centre.X + fx * (half.X - inset)
+	local sideOff = half.Z - inset
+	local spacing = (2 * sideOff) / 4
+	local function post(x: number, z: number)
+		Cyl("FencePost", Vector3.new(x, topY - 0.15, z), 3.2, 1.1, WHITE, m, true)
 	end
-	for _, sx in { -1, 1 } do
+	for n = 0, 4 do
+		post(backX, centre.Z - sideOff + n * spacing)
+	end
+	for _, sz in { -1, 1 } do
+		for n = 1, 4 do
+			post(backX + fx * n * spacing, centre.Z + sz * sideOff)
+		end
+	end
+	for _, y in { 1.15, 2.35 } do
+		Part({ Name = "Rail", Size = Vector3.new(0.5, 0.45, 2 * sideOff), CFrame = CFrame.new(backX, topY + y, centre.Z), Color = accent, Solid = true, Parent = m })
+		local x0, x1 = backX + fx * 0.45, frontX
 		for _, sz in { -1, 1 } do
-			Cyl("FencePost", Vector3.new(centre.X + sx * (half.X - 0.8), topY - 0.15, centre.Z + sz * (half.Z - 0.8)), 2.6, 1.8, WHITE, m, true)
+			Part({ Name = "Rail", Size = Vector3.new(math.abs(x1 - x0), 0.45, 0.5), CFrame = CFrame.new((x0 + x1) / 2, topY + y + 0.08, centre.Z + sz * sideOff), Color = accent, Solid = true, Parent = m })
 		end
 	end
 
-	-- Banner: two posts and a board facing the hub, owner name on the Sign above it (S5 fills OwnerName).
+	-- Banner (REF-007): two posts with gold finials, a board in the plot colour with a gold top trim, facing the hub;
+	-- the owner Sign sits above it (S5 WorldBillboards fills it).
 	local bp: Vector3 = WC.BannerPosition(i)
 	for _, sz in { -1, 1 } do
 		Cyl("BannerPost", Vector3.new(bp.X, topY - 0.15, bp.Z + sz * 6.3), 9.2, 1, WHITE, m, true)
+		Ball("Finial", Vector3.new(bp.X, topY + 9.3, bp.Z + sz * 6.3), 1.6, GOLD, m)
 	end
 	local at = Vector3.new(bp.X, topY + 7, bp.Z)
 	local board = Part({ Name = "Banner", Size = Vector3.new(12.2, 4, 0.6), CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)), Color = accent, Parent = m })
+	Part({ Name = "BannerTrim", Size = Vector3.new(13, 0.7, 0.9), CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)) * CFrame.new(0, 2.15, 0), Color = GOLD, Parent = m })
 	Util.Sign(board, "EMPTY PLOT", "Plot " .. i, 12, 3, 3.8, { PlotIndex = i })
 	return m
 end

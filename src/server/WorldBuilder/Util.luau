@@ -239,7 +239,10 @@ function Util.Asset(ctx: Ctx, folder: string, name: string): Model?
 	if type(tris) == "number" then
 		ctx.Tris += tris
 	end
-	table.insert(ctx.AssetsUsed, folder .. "." .. name)
+	local key = folder .. "." .. name
+	if not table.find(ctx.AssetsUsed, key) then
+		table.insert(ctx.AssetsUsed, key)
+	end
 	return m
 end
 
@@ -251,6 +254,59 @@ function Util.Fit(m: Model, size: number)
 		pcall(function()
 			m:ScaleTo(m:GetScale() * size / cur)
 		end)
+	end
+end
+
+-- S4 builds meshes at stud scale: keep the native size when its width (bbox X) is within lo..hi, else scale the
+-- width to `target`.
+function Util.FitWidth(m: Model, lo: number, hi: number, target: number)
+	local _, ext = m:GetBoundingBox()
+	if ext.X > 0.01 and (ext.X < lo or ext.X > hi) then
+		pcall(function()
+			m:ScaleTo(m:GetScale() * target / ext.X)
+		end)
+	end
+end
+
+-- World Y of the top of a model's bounding box (sign offsets above cloned assets).
+function Util.TopY(m: Model): number
+	local cf, ext = m:GetBoundingBox()
+	return cf.Position.Y + ext.Y / 2
+end
+
+-- Chord segments of an ellipse (semi-axes a, b) in the frame's X/Y plane from angle t0 to t1 (radians), as decor
+-- blocks. Depth alternates depth / depth * 0.82 so neighbours never share a front/back plane (a full ring needs an
+-- even n).
+function Util.Arc(parent: Instance, frame: CFrame, a: number, b: number, t0: number, t1: number, n: number, thick: number, depth: number, color: Color3, material: Enum.Material?)
+	for i = 0, n - 1 do
+		local ta = t0 + (t1 - t0) * i / n
+		local tb = t0 + (t1 - t0) * (i + 1) / n
+		local pa = Vector2.new(a * math.cos(ta), b * math.sin(ta))
+		local pb = Vector2.new(a * math.cos(tb), b * math.sin(tb))
+		local d = pb - pa
+		local mid = (pa + pb) / 2
+		local dz = if i % 2 == 0 then depth else depth * 0.82
+		Util.Part({
+			Name = "Arc", Size = Vector3.new(d.Magnitude + thick * 0.8, thick, dz),
+			CFrame = frame * CFrame.new(mid.X, mid.Y, 0) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)),
+			Color = color, Material = material, Parent = parent,
+		})
+	end
+end
+
+-- Thin decor blocks joining consecutive points of the frame's X/Y plane; every link gets its own depth (cycle of 4),
+-- so touching or crossing links never share a front/back plane.
+function Util.Zigzag(parent: Instance, frame: CFrame, pts: { Vector2 }, thick: number, color: Color3, material: Enum.Material?)
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		local d = b - a
+		local mid = (a + b) / 2
+		local depth = thick * (0.75 + 0.1 * (i % 4))
+		Util.Part({
+			Name = "Link", Size = Vector3.new(d.Magnitude + thick * 0.6, thick, depth),
+			CFrame = frame * CFrame.new(mid.X, mid.Y, 0) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)),
+			Color = color, Material = material, Parent = parent,
+		})
 	end
 end
 

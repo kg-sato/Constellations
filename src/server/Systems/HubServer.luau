@@ -3,7 +3,8 @@
 -- (PetGachaServer), TriggerSalute (SaluteServer), ReturnToHub (FlightServer) and PromptPurchase (MonetizationServer);
 -- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income, auto-collect, Overdrive, the
 -- Training Shrine and the Closest Upgrade toast; character wings; section breakthroughs.
--- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing.
+-- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing; Wave 2: RefreshPedestals.
+-- Equip actions need ActiveState "Hub"; BuyWing / Train / ClaimChest need the station within StationRadius.
 -- Every Stardust move goes through ProfileManager.AddStardust/SpendStardust. Handlers never yield between a check and
 -- its mutation: pass lookups run before the checks, badge awards and pet grants after the mutation.
 local Players = game:GetService("Players")
@@ -23,7 +24,14 @@ local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: a
 
 type Info = { [string]: any }
 type Handler = (Player, any) -> (boolean, Info?)
-type PlayerState = { plot: number?, closest: { [number]: boolean }, training: boolean, trainAcc: number }
+type PlayerState = {
+	plot: number?,
+	closest: { [number]: boolean },
+	training: boolean,
+	trainAcc: number,
+	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
+	conns: { RBXScriptConnection }, -- character connections, disconnected on leave
+}
 
 local HubServer = {}
 
@@ -36,6 +44,8 @@ local FTUE_OVERDRIVE_STEP = 5
 local FTUE_MAX_STEP = 50
 local MAX_BATCH = 200 -- DeletePet uids per call (largest bag)
 local FALLBACK_RATE = 12 -- HubAction calls per second when RemoteValidator is missing
+local EQUIP_COOLDOWN = 0.5 -- s between equip changes per player (a wing rebuild replicates to every client)
+local VIP_PEDESTALS: number = ShopConfig.PassPerks.VIP.Pedestals
 local WING_MODEL = "ConstellationWings" -- unique, so avatar accessories named "Wings" are never touched
 local DEFAULT_ATTACH = CFrame.new(0, 0.25, 0.7)
 local NEXT_SIZE: { [string]: string } = { Normal = "Giant", Giant = "Colossal" }
@@ -114,19 +124,47 @@ local function torsoOf(char: Model): BasePart?
 	return if t and t:IsA("BasePart") then t else nil
 end
 
+-- Same XZ station check for every hub station (WorldConfig.Hub.*, built there by S3).
+local function nearStation(player: Player, pos: Vector3): boolean
+	local hrp = rootPart(player)
+	return hrp ~= nil and xzDist(hrp.Position, pos) <= WorldConfig.Hub.StationRadius
+end
+
+-- Server ActiveState is Hub -> Flying -> Landing -> Hub (nil = not set yet = Hub).
+local function inHub(player: Player): boolean
+	return (player:GetAttribute("ActiveState") or "Hub") == "Hub"
+end
+
+-- At most one equip change per EQUIP_COOLDOWN; true starts the cooldown. Called after the no-op checks.
+local function equipReady(player: Player): boolean
+	local st = state[player]
+	local now = os.clock()
+	if not st or now - st.lastEquip < EQUIP_COOLDOWN then
+		return false
+	end
+	st.lastEquip = now
+	return true
+end
+
 -- pets ---------------------------------------------------------------------------------------------------------------
 
-local function maxPed(data: any): number
-	return math.min(data.MaxPedestals, PEDESTALS)
+-- Unlocked pedestals: saved MaxPedestals + the VIP pedestal (ProfileManager.MaxPedestals), never above the plot's 10.
+local function maxPed(player: Player): number
+	return math.min(pm.MaxPedestals(player), PEDESTALS)
 end
 
 local function scaleOf(pet: any): number
 	return (PetsConfig.Sizes[pet.SizeTier] or PetsConfig.Sizes.Normal).Scale
 end
 
+-- The owned pet with this uid when PetsConfig knows its species (unknown species stay saved but unusable).
+local function ownedPet(data: any, uid: any): any
+	local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+	return if type(pet) == "table" and PetsConfig.ById[pet.SpeciesId] then pet else nil
+end
+
 local function equippedPet(data: any): any
-	local uid = data.EquippedPets[1]
-	return if uid then data.OwnedPets[uid] else nil
+	return ownedPet(data, data.EquippedPets[1])
 end
 
 local function slotOf(data: any, uid: string): number?
@@ -143,8 +181,7 @@ local function inUse(data: any, uid: string): boolean
 end
 
 local function slotPet(data: any, k: number): any
-	local uid = data.PlotSlots[k].PetUid
-	return if uid ~= "" then data.OwnedPets[uid] else nil
+	return ownedPet(data, data.PlotSlots[k].PetUid)
 end
 
 -- Uid "p<n>": skips taken ids and leaves the counter past the id used, so it never collides with PetGachaServer
@@ -221,7 +258,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 		return
 	end
 	local pct, indexCount, mult = incomeContext(player, data)
-	local unlocked = maxPed(data)
+	local unlocked = maxPed(player)
 	for k = 1, PEDESTALS do
 		local ped = plot:FindFirstChild("Pedestal_" .. k)
 		if ped then
@@ -286,7 +323,8 @@ end
 
 -- Repairs the parts of the profile HubServer owns. PlotSlots becomes a dense array 1..10 with numeric keys (a valid
 -- DataStore JSON array; string keys are accepted on read). No offline plot accrual (PlotOfflineCapSeconds = 0):
--- every LastTickUnix restarts now. One equipped pet; placed pets are owned, unique, inside MaxPedestals, not equipped.
+-- every LastTickUnix restarts now. One equipped pet; placed pets are owned, unique, inside MaxPedestals (+ the VIP
+-- pedestal, whose pass check may still be running: RefreshPedestals trims it once ownership is known), not equipped.
 local function normalize(data: any)
 	local now = os.time()
 	local src = if type(data.PlotSlots) == "table" then data.PlotSlots else {}
@@ -309,7 +347,7 @@ local function normalize(data: any)
 	if data.EquippedPets[1] then
 		seen[data.EquippedPets[1]] = true
 	end
-	local unlocked = maxPed(data)
+	local unlocked = math.min(data.MaxPedestals + VIP_PEDESTALS, PEDESTALS)
 	for k, rec in slots do
 		local uid = rec.PetUid
 		if uid ~= "" and (k > unlocked or seen[uid] or not data.OwnedPets[uid]) then
@@ -514,6 +552,9 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	if tier ~= data.WingTier + 1 then
 		return fail(if tier <= data.WingTier then "You already own these wings" else "Buy the previous wings first")
 	end
+	if not nearStation(player, WorldConfig.Hub.WingShop) then
+		return fail("Walk to the Wing Shop first")
+	end
 	local def = WingsConfig.List[tier]
 	if pm.SpendStardust(player, def.Cost, "Shop", "Wing" .. tier) ~= true then
 		return fail("Not enough Stardust", { Cost = def.Cost })
@@ -526,11 +567,22 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	return true, { Tier = tier, Name = def.Name }
 end
 
+-- Equip actions (wings and pets) only in the hub: a run reads the pet speed bonus at launch but Wing Power and luck at
+-- landing, so a mid-flight swap would stack two pets. A no-op returns at once; real changes have EQUIP_COOLDOWN.
 actions.EquipWing = function(player: Player, p: any): (boolean, Info?)
+	if not inHub(player) then
+		return fail("Land first")
+	end
 	local data = pm.GetData(player)
 	local tier = int(p and p.Tier, 1, data.WingTier)
 	if not tier then
 		return fail("You don't own those wings")
+	end
+	if tier == data.EquippedWingTier then
+		return true, { Tier = tier }
+	end
+	if not equipReady(player) then
+		return fail("Slow down a little")
 	end
 	data.EquippedWingTier = tier
 	commit(player, data, { "EquippedWingTier" })
@@ -539,13 +591,22 @@ actions.EquipWing = function(player: Player, p: any): (boolean, Info?)
 end
 
 actions.EquipPet = function(player: Player, p: any): (boolean, Info?)
+	if not inHub(player) then
+		return fail("Land first")
+	end
 	local data = pm.GetData(player)
 	local uid = p and p.Uid
-	if type(uid) ~= "string" or not data.OwnedPets[uid] then
+	if not ownedPet(data, uid) then
 		return fail("You don't own that pet")
+	end
+	if data.EquippedPets[1] == uid then
+		return true, { Uid = uid }
 	end
 	if slotOf(data, uid) then
 		return fail("Take that pet off its pedestal first")
+	end
+	if not equipReady(player) then
+		return fail("Slow down a little")
 	end
 	data.EquippedPets = { uid } -- V1: one Active Equip Slot, the previous pet goes back to the bag
 	commit(player, data, { "EquippedPets" })
@@ -553,10 +614,16 @@ actions.EquipPet = function(player: Player, p: any): (boolean, Info?)
 end
 
 actions.UnequipPet = function(player: Player, p: any): (boolean, Info?)
+	if not inHub(player) then
+		return fail("Land first")
+	end
 	local data = pm.GetData(player)
 	local uid = p and p.Uid
 	if type(uid) ~= "string" or data.EquippedPets[1] ~= uid then
 		return fail("That pet is not equipped")
+	end
+	if not equipReady(player) then
+		return fail("Slow down a little")
 	end
 	data.EquippedPets = {}
 	commit(player, data, { "EquippedPets" })
@@ -566,10 +633,15 @@ end
 -- Equip slot: best Role-weighted stats (a tie goes to the lower earner so the bigger pet keeps a pedestal); then the
 -- pedestals take the highest LuckMath.PedestalIncome pets. Banked Stardust stays with its slot.
 actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
+	if not inHub(player) then
+		return fail("Land first")
+	end
 	local data = pm.GetData(player)
 	local list: { { uid: string, score: number, income: number } } = {}
 	for uid, pet in data.OwnedPets do
-		table.insert(list, { uid = uid, score = equipScore(pet.SpeciesId), income = LuckMath.PedestalIncome(pet, 0, 0) })
+		if ownedPet(data, uid) then
+			table.insert(list, { uid = uid, score = equipScore(pet.SpeciesId), income = LuckMath.PedestalIncome(pet, 0, 0) })
+		end
 	end
 	if #list == 0 then
 		return fail("You have no pets yet")
@@ -585,21 +657,33 @@ actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
 	end)
 	local best = list[1]
 	table.remove(list, 1)
-	data.EquippedPets = { best.uid }
 	table.sort(list, function(a, b)
 		if a.income ~= b.income then
 			return a.income > b.income
 		end
 		return a.uid < b.uid
 	end)
-	local unlocked = maxPed(data)
+	local unlocked = maxPed(player)
+	local want: { string } = table.create(PEDESTALS)
 	local placed = 0
+	local same = data.EquippedPets[1] == best.uid
 	for k = 1, PEDESTALS do
 		local e = if k <= unlocked then list[k] else nil
-		data.PlotSlots[k].PetUid = if e then e.uid else ""
+		want[k] = if e then e.uid else ""
 		if e then
 			placed += 1
 		end
+		same = same and data.PlotSlots[k].PetUid == want[k]
+	end
+	if same then
+		return true, { Equipped = best.uid, Placed = placed }
+	end
+	if not equipReady(player) then
+		return fail("Slow down a little")
+	end
+	data.EquippedPets = { best.uid }
+	for k = 1, PEDESTALS do
+		data.PlotSlots[k].PetUid = want[k]
 	end
 	if placed > 0 then
 		funnel(player, "FirstPedestalEquip")
@@ -615,11 +699,11 @@ actions.SetPedestals = function(player: Player, p: any): (boolean, Info?)
 	if type(uid) ~= "string" or not slot then
 		return fail("Bad request")
 	end
-	if slot > maxPed(data) then
+	if slot > maxPed(player) then
 		return fail("That pedestal is locked")
 	end
 	if uid ~= "" then
-		if not data.OwnedPets[uid] then
+		if not ownedPet(data, uid) then
 			return fail("You don't own that pet")
 		end
 		if data.EquippedPets[1] == uid then
@@ -679,7 +763,7 @@ actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 	local first: any = nil
 	for i = 1, 3 do
 		local uid = uids[i]
-		local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+		local pet = ownedPet(data, uid)
 		if not pet then
 			return fail("You don't own those pets")
 		end
@@ -725,7 +809,7 @@ actions.DeletePet = function(player: Player, p: any): (boolean, Info?)
 	end
 	local deleted = 0
 	for _, uid in uids do
-		local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+		local pet = ownedPet(data, uid)
 		if pet and not pet.Locked and not inUse(data, uid) then
 			data.OwnedPets[uid] = nil
 			deleted += 1
@@ -742,7 +826,7 @@ actions.LockPet = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local uid = p and p.Uid
 	local locked = p and p.Locked
-	local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+	local pet = ownedPet(data, uid)
 	if not pet or type(locked) ~= "boolean" then
 		return fail("Bad request")
 	end
@@ -830,6 +914,9 @@ actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
 	if now - last < def.CooldownSeconds then
 		return fail("Chest not ready yet", { NextUnix = last + def.CooldownSeconds })
 	end
+	if not nearStation(player, WorldConfig.Hub.DailyChest) then
+		return fail("Walk to the chest first")
+	end
 	data.IslandChestClaims[key] = now
 	local zoneMult = EventsConfig.ChestZoneMult[math.clamp(data.BestZone, 1, #EventsConfig.ChestZoneMult)]
 	local amount = math.floor(def.BaseStardust * zoneMult * stardustMult(player))
@@ -848,7 +935,7 @@ actions.ClaimRestedBonus = function(player: Player, _p: any): (boolean, Info?)
 		return fail("No Rested Bonus banked yet")
 	end
 	local perSec = 0
-	for k = 1, maxPed(data) do
+	for k = 1, maxPed(player) do
 		perSec += slotRate(data, k, pct, indexCount, mult)
 	end
 	if perSec <= 0 then
@@ -903,7 +990,7 @@ actions.BuyUpgrade = function(player: Player, p: any): (boolean, Info?)
 	if data.UpgradesBought[key] then
 		return fail("Already bought")
 	end
-	if key == "Pedestals" and data.MaxPedestals >= PEDESTALS then
+	if key == "Pedestals" and maxPed(player) >= PEDESTALS then
 		return fail("Every pedestal is already unlocked")
 	end
 	if pm.SpendStardust(player, def.Cost, "Shop", "Upgrade" .. key) ~= true then
@@ -936,11 +1023,10 @@ actions.Train = function(player: Player, p: any): (boolean, Info?)
 		return fail("Bad request")
 	end
 	if on then
-		if (player:GetAttribute("ActiveState") or "Hub") ~= "Hub" then
+		if not inHub(player) then
 			return fail("You can't train right now")
 		end
-		local hrp = rootPart(player)
-		if not hrp or xzDist(hrp.Position, WorldConfig.Hub.Shrine) > WorldConfig.Hub.StationRadius then
+		if not nearStation(player, WorldConfig.Hub.Shrine) then
 			return fail("Walk to the Training Shrine first")
 		end
 	end
@@ -1021,19 +1107,19 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0 }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, conns = {} }
 	state[player] = st
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
 	pm.SyncAttributes(player)
 	syncPlot(player, data, st)
-	player.CharacterAdded:Connect(function(char)
+	table.insert(st.conns, player.CharacterAdded:Connect(function(char)
 		onCharacter(player, char)
-	end)
+	end))
 	-- a late avatar load can swap body parts (and the welded torso), so attach once more when it finishes
-	player.CharacterAppearanceLoaded:Connect(function(char)
+	table.insert(st.conns, player.CharacterAppearanceLoaded:Connect(function(char)
 		onCharacter(player, char)
-	end)
+	end))
 	if player.Character then
 		onCharacter(player, player.Character)
 	end
@@ -1046,6 +1132,11 @@ local function onLeave(player: Player)
 	if index and plotOwner[index] == player then
 		plotOwner[index] = nil
 		clearPlot(index)
+	end
+	if st then
+		for _, c in st.conns do
+			c:Disconnect()
+		end
 	end
 	state[player] = nil
 	fallbackHits[player] = nil
@@ -1138,7 +1229,7 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	local plotIndex = st.plot
 	local plot = plotModel(plotIndex)
 	local collected = 0
-	for k = 1, maxPed(data) do
+	for k = 1, maxPed(player) do
 		local rec = data.PlotSlots[k]
 		local rate = slotRate(data, k, pct, indexCount, mult)
 		if rate > 0 then
@@ -1154,8 +1245,7 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	end
 	-- Training Shrine: 1 x wing WingPowerMult x Overdrive x DoubleWingPower per second
 	if st.training then
-		local away = not hrp or xzDist(hrp.Position, WorldConfig.Hub.Shrine) > WorldConfig.Hub.StationRadius
-		if away or (player:GetAttribute("ActiveState") or "Hub") ~= "Hub" then
+		if not nearStation(player, WorldConfig.Hub.Shrine) or not inHub(player) then
 			setTraining(player, st, false)
 		else
 			local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
@@ -1183,7 +1273,7 @@ local function tickAll(dt: number)
 		return
 	end
 	local nowUnix = os.time()
-	for player, st in state do
+	for player, st in table.clone(state) do
 		local ok, err = pcall(tickPlayer, player, st, dt, nowUnix)
 		if not ok and os.clock() - lastTickWarn > 30 then
 			lastTickWarn = os.clock()
@@ -1205,6 +1295,19 @@ end
 function HubServer.GetPlotIndex(player: Player): number?
 	local st = state[player]
 	return if st then st.plot else nil
+end
+
+-- Wave 2 (MonetizationServer calls it once pass ownership is known: join check, purchase, Studio test toggle):
+-- pets on pedestals past the unlocked count go back to the bag, then attributes, pedestals and snapshot refresh.
+function HubServer.RefreshPedestals(player: Player)
+	local data = pm and pm.GetData(player)
+	if not data or not state[player] then
+		return
+	end
+	for k = maxPed(player) + 1, PEDESTALS do
+		data.PlotSlots[k].PetUid = ""
+	end
+	commit(player, data, { "PlotSlots", "MaxPedestals" })
 end
 
 function HubServer.Init(c: any)

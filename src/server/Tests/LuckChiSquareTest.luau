@@ -1,6 +1,9 @@
 --!strict
 -- LuckChiSquareTest (S1a, Wave 1): statistical check of LuckMath. NOT auto-run; requiring it does nothing.
 --   require(game:GetService("ServerScriptService").Tests.LuckChiSquareTest).Run()   -- opts: { rolls, seed, attempts }
+-- Slices (each well under 60 s): Run({ Zones = { z }, Lucks = { l } }) checks only those zones / chi-square lucks;
+-- the size case runs on a full run or with Size = true. Seeds depend only on zone + luck, so a slice reproduces the
+-- same case of a full run.
 -- 1. Base rarity, size and every zone table (6 zones x 9 luck levels x pity tiers 1..7) sum to 1 (|err| < 1e-9).
 -- 2. Luck is clamped to [1, LuckCap]: LuckMath.EffectiveLuck parts and GetZoneTable luck inputs.
 -- 3. Higher luck never lowers P(tier >= t) for any t, so the top tier never drops (luck 1 -> LuckCap, 0.25 steps).
@@ -11,7 +14,7 @@
 -- Sets workspace attributes ChiSquareReport (string) and ChiSquarePass (bool) at the end and returns the report.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-type Opts = { rolls: number?, seed: number?, attempts: number? }
+type Opts = { rolls: number?, seed: number?, attempts: number?, Zones: { number }?, Lucks: { number }?, Size: boolean? }
 
 local THRESHOLD = 2.0 -- chi-square / dof
 local SUM_EPS = 1e-9
@@ -62,8 +65,23 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 	local rolls = math.max(1, math.floor(o.rolls or 1000000))
 	local baseSeed = math.floor(o.seed or 20261206)
 	local attempts = math.clamp(math.floor(o.attempts or 3), 1, 10)
+	local zoneList: { number } = {}
+	for _, z in o.Zones or { 1, 2, 3, 4, 5, 6 } do
+		if type(z) == "number" and z % 1 == 0 and z >= 1 and z <= 6 then
+			table.insert(zoneList, z)
+		end
+	end
+	local chiLucks: { number } = {}
+	for _, l in o.Lucks or CHI_LUCKS do
+		if type(l) == "number" and l == l and l >= 1 and l <= 100 then
+			table.insert(chiLucks, l)
+		end
+	end
+	local runSize = if o.Size ~= nil then o.Size == true else o.Zones == nil and o.Lucks == nil
+	local zoneText = table.concat(zoneList, ",")
 	local lines: { string } = {
-		string.format("LuckChiSquareTest rolls=%d seed=%d attempts=%d PASS at chi/dof <= %.1f", rolls, baseSeed, attempts, THRESHOLD),
+		string.format("LuckChiSquareTest rolls=%d seed=%d attempts=%d zones=%s lucks=%s size=%s PASS at chi/dof <= %.1f",
+			rolls, baseSeed, attempts, zoneText, table.concat(chiLucks, ","), tostring(runSize), THRESHOLD),
 	}
 	local pass = true
 	local cases, casesPassed = 0, 0
@@ -80,7 +98,6 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 		local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 		local cap: number = EventsConfig.LuckCap
 		local maxTier: number = #PetsConfig.RarityOrder
-		local zones = 6
 		local function tierOf(rarity: string): number
 			return PetsConfig.Rarities[rarity].Tier
 		end
@@ -95,7 +112,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 			sizes += s.Chance
 		end
 		maxErr = math.max(math.abs(base - 1), math.abs(sizes - 1))
-		for z = 1, zones do
+		for _, z in zoneList do
 			for _, luck in SUM_LUCKS do
 				for t = 1, maxTier do
 					local rates = LuckMath.GetZoneTable(z, luck, if t > 1 then t else nil)
@@ -138,7 +155,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 				table.insert(clampFails, string.format("EffectiveLuck case %d = %s", i, tostring(v)))
 			end
 		end
-		for z = 1, zones do
+		for _, z in zoneList do
 			local low, high = LuckMath.GetZoneTable(z, 1), LuckMath.GetZoneTable(z, cap)
 			for _, luck in { 0, 0.5, -5, 0 / 0, -math.huge } do
 				if not sameTable(LuckMath.GetZoneTable(z, luck), low) then
@@ -155,7 +172,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 
 		-- 3. monotone tails
 		local monoFails: { string } = {}
-		for z = 1, zones do
+		for _, z in zoneList do
 			local prev: { number }? = nil
 			for step = 0, math.floor((cap - 1) / 0.25 + 0.5) do
 				local luck = 1 + step * 0.25
@@ -175,16 +192,17 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 				prev = tail
 			end
 		end
-		record(#monoFails == 0, "higher luck never lowers P(tier >= t) or the top tier, zones 1-6, luck 1 to " .. cap
+		record(#monoFails == 0, "higher luck never lowers P(tier >= t) or the top tier, zones " .. zoneText .. ", luck 1 to " .. cap
 			.. (if #monoFails > 0 then ": " .. table.concat(monoFails, "; ") else ""))
 
 		-- 4. chi-square
-		local function chiCase(label: string, probs: { number }, sample: (Random) -> number)
+		-- caseId fixes the seeds (zone * 100 + luck * 4, size 999), so slices and full runs roll the same numbers
+		local function chiCase(label: string, caseId: number, probs: { number }, sample: (Random) -> number)
 			cases += 1
 			local tries: { string } = {}
 			local good = false
 			for a = 0, attempts - 1 do
-				local seed = baseSeed + 1000 * cases + a
+				local seed = baseSeed + 1000 * caseId + a
 				local ratio = chiPerDof(draw(sample, #probs, rolls, seed), probs, rolls)
 				table.insert(tries, string.format("%.3f (seed %d)", ratio, seed))
 				if ratio <= THRESHOLD then
@@ -197,8 +215,8 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 			end
 			record(good, string.format("%s k=%d chi/dof %s", label, #probs, table.concat(tries, ", ")))
 		end
-		for z = 1, zones do
-			for _, luck in CHI_LUCKS do
+		for _, z in zoneList do
+			for _, luck in chiLucks do
 				local rates = LuckMath.GetZoneTable(z, luck)
 				local index: { [any]: number } = {}
 				local probs: { number } = {}
@@ -206,20 +224,22 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 					index[r] = i
 					probs[i] = r.chance
 				end
-				chiCase(string.format("Zone%d luck %g", z, luck), probs, function(rng: Random): number
+				chiCase(string.format("Zone%d luck %g", z, luck), z * 100 + math.floor(luck * 4 + 0.5), probs, function(rng: Random): number
 					return index[LuckMath.Roll(rates, rng)]
 				end)
 			end
 		end
-		local sizeIndex: { [string]: number } = {}
-		local sizeProbs: { number } = {}
-		for i, k in PetsConfig.SizeOrder do
-			sizeIndex[k] = i
-			sizeProbs[i] = PetsConfig.Sizes[k].Chance
+		if runSize then
+			local sizeIndex: { [string]: number } = {}
+			local sizeProbs: { number } = {}
+			for i, k in PetsConfig.SizeOrder do
+				sizeIndex[k] = i
+				sizeProbs[i] = PetsConfig.Sizes[k].Chance
+			end
+			chiCase("Size", 999, sizeProbs, function(rng: Random): number
+				return sizeIndex[(LuckMath.RollSize(rng))]
+			end)
 		end
-		chiCase("Size", sizeProbs, function(rng: Random): number
-			return sizeIndex[(LuckMath.RollSize(rng))]
-		end)
 	end)
 	if not ok then
 		record(false, "error: " .. tostring(err))

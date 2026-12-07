@@ -33,16 +33,11 @@ function LightingBuilder.Build(ctx: Ctx): (number, number, string)
 	L.FogStart = 0
 	L.FogEnd = cfg.FogEnd
 	L.GlobalShadows = true -- decor never casts shadows, so only stations, plots and characters do
+	L.ShadowSoftness = 0.5 -- soft-edged shadows for the pastel cartoon look (vault: Soft Pastel Cartoon Look)
 	L.EnvironmentDiffuseScale = 0.5
 	L.EnvironmentSpecularScale = 0.25
 	L.ExposureCompensation = 0
-	local loose: any = L
-	local techOk = pcall(function()
-		loose.Technology = Enum.Technology.Future
-	end)
-	if not techOk then
-		Util.Warn(ctx, "Lighting.Technology could not be set to Future (left unchanged)")
-	end
+	-- Lighting.Technology is left as the place has it (plugin security blocks setting it from a builder).
 
 	local atmo = Instance.new("Atmosphere")
 	atmo.Name = PREFIX .. "Atmosphere"
@@ -81,7 +76,7 @@ function LightingBuilder.Build(ctx: Ctx): (number, number, string)
 	rays.Parent = L
 
 	task.wait()
-	return 0, 0, string.format("zone 1 look (ClockTime %.1f, Atmosphere %.2f), 5 effects, Technology %s", cfg.ClockTime, atmo.Density, if techOk then "Future" else "unchanged")
+	return 0, 0, string.format("zone 1 look (ClockTime %.1f, Atmosphere %.2f), 5 effects", cfg.ClockTime, atmo.Density)
 end
 
 return LightingBuilder

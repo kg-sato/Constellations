@@ -37,7 +37,7 @@ return {
 	RollHistory = {}, -- ring buffer, cap 50: { ZoneId, SpeciesId, Rarity, Unix }
 	GuaranteedMinTier = 0, -- > 0: next landing roll restricted to rarities with Tier >= this (Section 3 breakthrough)
 
-	-- purchases (idempotent ProcessReceipt): Receipts[purchaseId] = true; ReceiptOrder FIFO cap 100
+	-- purchases (idempotent ProcessReceipt): Receipts[purchaseId] = { ProductId, Unix }; ReceiptOrder FIFO cap 100
 	Receipts = {},
 	ReceiptOrder = {},
 
