@@ -56,7 +56,111 @@
   "sha1": "420b194c49029dc8a659cc52855f25f33b06865a"
  },
  "FeatherStarter": {
-  "assetId": "75096790613754",
-  "sha1": "ee8e8878e5169a0cff0f6bbc8f86cb922a29bd18"
+  "assetId": "72472657890442",
+  "sha1": "965b1de26c01240cdff1f47fb4cdf3d6a7e69110"
+ },
+ "Egg_1": {
+  "assetId": "70456960832928",
+  "sha1": "85d4c0e8c67090cc3b3ec4ac6a10c27313630800"
+ },
+ "Egg_3": {
+  "assetId": "70651465014391",
+  "sha1": "40f78d98ae9836e0548f640be07c73714311c583"
+ },
+ "Egg_4": {
+  "assetId": "100178065184409",
+  "sha1": "9a9b1b2055a8867c8c64b0bb61bb4f2a177c8e79"
+ },
+ "CloudSlime": {
+  "assetId": "91868544378615",
+  "sha1": "9272132546e6c5566eba28787e3c12cfe70fdaaf"
+ },
+ "PrismFox": {
+  "assetId": "101569773616802",
+  "sha1": "36696e55d3bd2517b1178b28864e0d3434621235"
+ },
+ "Egg_5": {
+  "assetId": "127082742717759",
+  "sha1": "2554cd7e1def4b7a9c5d19a4b0cd4f0ac745fc9a"
+ },
+ "SkyUnicorn": {
+  "assetId": "130056606763918",
+  "sha1": "00e8381dc5c6ee150c3eccb59a994161e78dac0f"
+ },
+ "Egg_6": {
+  "assetId": "130669236427323",
+  "sha1": "10924806aea72ffc1b9d3944ac8b36bcc29b3603"
+ },
+ "RainbowPegasus": {
+  "assetId": "80934189706033",
+  "sha1": "ee6ec06a8e97be0d530f808519aad440e4116f18"
+ },
+ "SparkWolf": {
+  "assetId": "120515976815090",
+  "sha1": "90fceac1cbf40e7acd1927004cbf28f3cc1c15ed"
+ },
+ "ThunderOwl": {
+  "assetId": "108729136430020",
+  "sha1": "e456ccfe6aeb12b449072cc4611464bdf5a5e2bf"
+ },
+ "LightningGriffin": {
+  "assetId": "107146574085192",
+  "sha1": "9d522a5437b7f92acddfc510677a0c8e2f1fc63b"
+ },
+ "StormDragon": {
+  "assetId": "121395404933959",
+  "sha1": "8f1175f3faa93082644be61d1744d002f83c02d6"
+ },
+ "PrismFeathers": {
+  "assetId": "85767060914777",
+  "sha1": "fe6fe0cc8b4b5d8cb27c4acdecfe3791ad365c5a"
+ },
+ "ThunderWings": {
+  "assetId": "73382255661032",
+  "sha1": "70850f9b0094dc0548232289ae7cfa0e8377aeac"
+ },
+ "AeroJets": {
+  "assetId": "116777953481766",
+  "sha1": "de4842fad2b9f79ed4e651eece37730d7479e4e8"
+ },
+ "LunarShards": {
+  "assetId": "105053473654355",
+  "sha1": "39c1d4f1adb4e9df3a45f2572d597964abddef3f"
+ },
+ "GalaxyWings": {
+  "assetId": "100673658883058",
+  "sha1": "283d35fe3fbc989969c70998116bdbde46f989fc"
+ },
+ "ArchGate_1": {
+  "assetId": "90380937550800",
+  "sha1": "11be19f7a4a2ddd49e625090f3cc6f11c71a660b"
+ },
+ "ArchGate_6": {
+  "assetId": "92383448409481",
+  "sha1": "8cab29b7096e3c3c9ea62de92dfce2bd86380ce9"
+ },
+ "DailyChest": {
+  "assetId": "95604889248231",
+  "sha1": "9b2d72286127a605263372df5ed043a0c2b6746f"
+ },
+ "WingShopArch": {
+  "assetId": "82947750724191",
+  "sha1": "78c79a7e917200a2b164123e99726fc7c292289a"
+ },
+ "Shrine": {
+  "assetId": "135207460250071",
+  "sha1": "ea74215fb652c7cfb662bdcbb1faa91a5d8b0b02"
+ },
+ "Egg_2": {
+  "assetId": "99458305836552",
+  "sha1": "e918c89456c580fadb954b7d476739f567fb1e0a"
+ },
+ "OrbitDrone": {
+  "assetId": "90864830346808",
+  "sha1": "4c12a1a9bc4fe8870787f6738888b169357194ab"
+ },
+ "StarHamster": {
+  "assetId": "114230721276232",
+  "sha1": "afdbb128e021c21043e1807bcd0cc9418b8140b1"
  }
 }

@@ -73,5 +73,70 @@
   "assetId": "75096790613754",
   "kind": "Wing",
   "time": "2026-12-07 00:25"
+ },
+ "CloudSlime": {
+  "assetId": "91868544378615",
+  "kind": "Pet",
+  "time": "2026-12-07 01:38"
+ },
+ "PrismFox": {
+  "assetId": "101569773616802",
+  "kind": "Pet",
+  "time": "2026-12-07 01:38"
+ },
+ "SkyUnicorn": {
+  "assetId": "130056606763918",
+  "kind": "Pet",
+  "time": "2026-12-07 01:38"
+ },
+ "RainbowPegasus": {
+  "assetId": "80934189706033",
+  "kind": "Pet",
+  "time": "2026-12-07 01:38"
+ },
+ "SparkWolf": {
+  "assetId": "120515976815090",
+  "kind": "Pet",
+  "time": "2026-12-07 01:39"
+ },
+ "ThunderOwl": {
+  "assetId": "108729136430020",
+  "kind": "Pet",
+  "time": "2026-12-07 01:39"
+ },
+ "Egg_1": {
+  "assetId": "70456960832928",
+  "kind": "Egg",
+  "time": "2026-12-07 01:39"
+ },
+ "Egg_3": {
+  "assetId": "70651465014391",
+  "kind": "Egg",
+  "time": "2026-12-07 01:39"
+ },
+ "Egg_4": {
+  "assetId": "100178065184409",
+  "kind": "Egg",
+  "time": "2026-12-07 01:40"
+ },
+ "Egg_5": {
+  "assetId": "127082742717759",
+  "kind": "Egg",
+  "time": "2026-12-07 01:40"
+ },
+ "Egg_6": {
+  "assetId": "130669236427323",
+  "kind": "Egg",
+  "time": "2026-12-07 01:40"
+ },
+ "LightningGriffin": {
+  "assetId": "107146574085192",
+  "kind": "Pet",
+  "time": "2026-12-07 01:40"
+ },
+ "StormDragon": {
+  "assetId": "121395404933959",
+  "kind": "Pet",
+  "time": "2026-12-07 01:41"
  }
 }

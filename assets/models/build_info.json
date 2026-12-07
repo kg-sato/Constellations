@@ -35,12 +35,12 @@
   "kind": "CorridorProp",
   "folder": "CorridorProps",
   "file": "assets/models/CorridorProps/Pickup_SparkOrb.glb",
-  "tris": 416,
+  "tris": 480,
   "budget": 500,
   "sizeStuds": [
-   7.463,
-   6.0,
-   6.0
+   8.065,
+   7.555,
+   5.849
   ],
   "grounded": false,
   "refs": [
@@ -232,12 +232,12 @@
   "kind": "Wing",
   "folder": "Wings",
   "file": "assets/models/Wings/FeatherStarter.glb",
-  "tris": 1688,
+  "tris": 1188,
   "budget": 2000,
   "sizeStuds": [
-   10.275,
-   4.108,
-   1.468
+   10.35,
+   4.635,
+   1.554
   ],
   "grounded": false,
   "refs": [
@@ -246,8 +246,704 @@
   ],
   "attachCFrame": [
    -0.0,
-   0.57,
-   1.466
+   0.76,
+   1.524
+  ]
+ },
+ "GalaxyShark": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/GalaxyShark.glb",
+  "tris": 1314,
+  "budget": 1500,
+  "sizeStuds": [
+   6.1,
+   5.15,
+   6.492
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-144",
+   "REF-145"
+  ]
+ },
+ "CloudSlime": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/CloudSlime.glb",
+  "tris": 1332,
+  "budget": 1500,
+  "sizeStuds": [
+   5.094,
+   3.7,
+   5.175
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-112",
+   "REF-113"
+  ]
+ },
+ "PrismFox": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/PrismFox.glb",
+  "tris": 1048,
+  "budget": 1500,
+  "sizeStuds": [
+   3.24,
+   5.448,
+   5.656
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-114",
+   "REF-115"
+  ]
+ },
+ "CosmicLion": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/CosmicLion.glb",
+  "tris": 1446,
+  "budget": 1500,
+  "sizeStuds": [
+   4.826,
+   5.7,
+   5.55
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-146",
+   "REF-147"
+  ]
+ },
+ "SkyUnicorn": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/SkyUnicorn.glb",
+  "tris": 1402,
+  "budget": 1500,
+  "sizeStuds": [
+   3.061,
+   6.285,
+   5.647
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-116",
+   "REF-117"
+  ]
+ },
+ "StarlightPhoenix": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/StarlightPhoenix.glb",
+  "tris": 1436,
+  "budget": 1500,
+  "sizeStuds": [
+   6.978,
+   5.751,
+   5.504
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-148",
+   "REF-149"
+  ]
+ },
+ "OrbitDrone": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/OrbitDrone.glb",
+  "tris": 1276,
+  "budget": 1500,
+  "sizeStuds": [
+   4.88,
+   4.53,
+   3.486
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-128",
+   "REF-129"
+  ]
+ },
+ "StarHamster": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/StarHamster.glb",
+  "tris": 1450,
+  "budget": 1500,
+  "sizeStuds": [
+   3.24,
+   5.742,
+   3.565
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-130",
+   "REF-131"
+  ]
+ },
+ "MechaDog": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/MechaDog.glb",
+  "tris": 1268,
+  "budget": 1500,
+  "sizeStuds": [
+   4.288,
+   5.513,
+   5.046
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-132",
+   "REF-133"
+  ]
+ },
+ "AstroCat": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/AstroCat.glb",
+  "tris": 1496,
+  "budget": 1500,
+  "sizeStuds": [
+   3.28,
+   4.605,
+   5.206
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-134",
+   "REF-135"
+  ]
+ },
+ "AlienJelly": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/AlienJelly.glb",
+  "tris": 1028,
+  "budget": 1500,
+  "sizeStuds": [
+   4.1,
+   4.938,
+   4.1
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-136",
+   "REF-137"
+  ]
+ },
+ "MoonRabbit": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/MoonRabbit.glb",
+  "tris": 1370,
+  "budget": 1500,
+  "sizeStuds": [
+   3.135,
+   5.905,
+   3.272
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-138",
+   "REF-139"
+  ]
+ },
+ "CraterGolem": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/CraterGolem.glb",
+  "tris": 1410,
+  "budget": 1500,
+  "sizeStuds": [
+   5.658,
+   5.856,
+   2.825
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-140",
+   "REF-141"
+  ]
+ },
+ "LunarWolf": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/LunarWolf.glb",
+  "tris": 1286,
+  "budget": 1500,
+  "sizeStuds": [
+   3.603,
+   6.125,
+   3.749
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-142",
+   "REF-143"
+  ]
+ },
+ "RainbowPegasus": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/RainbowPegasus.glb",
+  "tris": 1446,
+  "budget": 1500,
+  "sizeStuds": [
+   8.458,
+   6.085,
+   5.539
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-118",
+   "REF-119"
+  ]
+ },
+ "ArchGate_1": {
+  "kind": "Gate",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/ArchGate_1.glb",
+  "tris": 1576,
+  "budget": 2500,
+  "sizeStuds": [
+   198.0,
+   188.456,
+   32.336
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-059"
+  ]
+ },
+ "ArchGate_2": {
+  "kind": "Gate",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/ArchGate_2.glb",
+  "tris": 2384,
+  "budget": 2500,
+  "sizeStuds": [
+   201.4,
+   167.515,
+   26.192
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-067"
+  ]
+ },
+ "ArchGate_3": {
+  "kind": "Gate",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/ArchGate_3.glb",
+  "tris": 2284,
+  "budget": 2500,
+  "sizeStuds": [
+   201.0,
+   178.448,
+   33.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-075"
+  ]
+ },
+ "ArchGate_4": {
+  "kind": "Gate",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/ArchGate_4.glb",
+  "tris": 1440,
+  "budget": 2500,
+  "sizeStuds": [
+   198.468,
+   142.4,
+   38.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-083"
+  ]
+ },
+ "ArchGate_5": {
+  "kind": "Gate",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/ArchGate_5.glb",
+  "tris": 1776,
+  "budget": 2500,
+  "sizeStuds": [
+   200.394,
+   194.846,
+   25.92
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-091"
+  ]
+ },
+ "ArchGate_6": {
+  "kind": "Gate",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/ArchGate_6.glb",
+  "tris": 2140,
+  "budget": 2500,
+  "sizeStuds": [
+   201.0,
+   200.002,
+   20.4
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-099"
+  ]
+ },
+ "NebulaDragon": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/NebulaDragon.glb",
+  "tris": 1492,
+  "budget": 1500,
+  "sizeStuds": [
+   8.569,
+   6.523,
+   5.511
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-150",
+   "REF-151"
+  ]
+ },
+ "SparkWolf": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/SparkWolf.glb",
+  "tris": 1142,
+  "budget": 1500,
+  "sizeStuds": [
+   3.389,
+   5.202,
+   4.86
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-120",
+   "REF-121"
+  ]
+ },
+ "ThunderOwl": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/ThunderOwl.glb",
+  "tris": 1232,
+  "budget": 1500,
+  "sizeStuds": [
+   6.954,
+   5.36,
+   3.385
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-122",
+   "REF-123"
+  ]
+ },
+ "Egg_1": {
+  "kind": "Egg",
+  "folder": "Eggs",
+  "file": "assets/models/Eggs/Egg_1.glb",
+  "tris": 1176,
+  "budget": 1500,
+  "sizeStuds": [
+   5.849,
+   6.0,
+   5.232
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-059",
+   "REF-061"
+  ]
+ },
+ "Egg_2": {
+  "kind": "Egg",
+  "folder": "Eggs",
+  "file": "assets/models/Eggs/Egg_2.glb",
+  "tris": 1176,
+  "budget": 1500,
+  "sizeStuds": [
+   4.873,
+   6.0,
+   4.809
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-067",
+   "REF-069"
+  ]
+ },
+ "Egg_3": {
+  "kind": "Egg",
+  "folder": "Eggs",
+  "file": "assets/models/Eggs/Egg_3.glb",
+  "tris": 636,
+  "budget": 1500,
+  "sizeStuds": [
+   4.912,
+   6.0,
+   4.93
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-075",
+   "REF-076"
+  ]
+ },
+ "Egg_4": {
+  "kind": "Egg",
+  "folder": "Eggs",
+  "file": "assets/models/Eggs/Egg_4.glb",
+  "tris": 872,
+  "budget": 1500,
+  "sizeStuds": [
+   5.743,
+   6.0,
+   5.592
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-083",
+   "REF-082"
+  ]
+ },
+ "Egg_5": {
+  "kind": "Egg",
+  "folder": "Eggs",
+  "file": "assets/models/Eggs/Egg_5.glb",
+  "tris": 1324,
+  "budget": 1500,
+  "sizeStuds": [
+   4.634,
+   6.0,
+   4.824
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-091",
+   "REF-093"
+  ]
+ },
+ "Egg_6": {
+  "kind": "Egg",
+  "folder": "Eggs",
+  "file": "assets/models/Eggs/Egg_6.glb",
+  "tris": 872,
+  "budget": 1500,
+  "sizeStuds": [
+   4.853,
+   6.0,
+   4.864
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-099",
+   "REF-101"
+  ]
+ },
+ "Shrine": {
+  "kind": "Prop",
+  "folder": "Props",
+  "file": "assets/models/Props/Shrine.glb",
+  "tris": 1194,
+  "budget": 2500,
+  "sizeStuds": [
+   12.4,
+   14.0,
+   12.4
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-029"
+  ]
+ },
+ "WingShopArch": {
+  "kind": "Prop",
+  "folder": "Props",
+  "file": "assets/models/Props/WingShopArch.glb",
+  "tris": 1960,
+  "budget": 2500,
+  "sizeStuds": [
+   25.0,
+   26.2,
+   17.0
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-030"
+  ]
+ },
+ "DailyChest": {
+  "kind": "Prop",
+  "folder": "Props",
+  "file": "assets/models/Props/DailyChest.glb",
+  "tris": 596,
+  "budget": 2500,
+  "sizeStuds": [
+   5.7,
+   4.81,
+   4.42
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-054"
+  ]
+ },
+ "PrismFeathers": {
+  "kind": "Wing",
+  "folder": "Wings",
+  "file": "assets/models/Wings/PrismFeathers.glb",
+  "tris": 1736,
+  "budget": 2000,
+  "sizeStuds": [
+   12.077,
+   5.384,
+   1.864
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-037",
+   "REF-038"
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.003,
+   1.452
+  ]
+ },
+ "ThunderWings": {
+  "kind": "Wing",
+  "folder": "Wings",
+  "file": "assets/models/Wings/ThunderWings.glb",
+  "tris": 972,
+  "budget": 2000,
+  "sizeStuds": [
+   11.141,
+   6.085,
+   2.059
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-040",
+   "REF-041"
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.378,
+   1.47
+  ]
+ },
+ "LightningGriffin": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/LightningGriffin.glb",
+  "tris": 1102,
+  "budget": 1500,
+  "sizeStuds": [
+   5.452,
+   5.407,
+   6.004
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-124",
+   "REF-125"
+  ]
+ },
+ "AeroJets": {
+  "kind": "Wing",
+  "folder": "Wings",
+  "file": "assets/models/Wings/AeroJets.glb",
+  "tris": 740,
+  "budget": 2000,
+  "sizeStuds": [
+   12.387,
+   6.2,
+   2.075
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-043",
+   "REF-044"
+  ],
+  "attachCFrame": [
+   -0.0,
+   0.6,
+   1.502
+  ]
+ },
+ "LunarShards": {
+  "kind": "Wing",
+  "folder": "Wings",
+  "file": "assets/models/Wings/LunarShards.glb",
+  "tris": 1512,
+  "budget": 2000,
+  "sizeStuds": [
+   12.538,
+   7.74,
+   3.397
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-046",
+   "REF-047"
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.661,
+   1.736
+  ]
+ },
+ "GalaxyWings": {
+  "kind": "Wing",
+  "folder": "Wings",
+  "file": "assets/models/Wings/GalaxyWings.glb",
+  "tris": 1484,
+  "budget": 2000,
+  "sizeStuds": [
+   13.131,
+   7.767,
+   2.132
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-049",
+   "REF-050"
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.3,
+   1.506
+  ]
+ },
+ "StormDragon": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/StormDragon.glb",
+  "tris": 1338,
+  "budget": 1500,
+  "sizeStuds": [
+   5.989,
+   5.477,
+   5.923
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-126",
+   "REF-127"
   ]
  }
 }

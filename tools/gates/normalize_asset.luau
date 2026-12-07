@@ -96,11 +96,15 @@ root.Massless = true
 root.Anchored = (KIND ~= "Wing")
 root.CFrame = CFrame.new(pivotPos)
 root.Parent = model
-for _, p in parts do
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = root
-	w.Part1 = p
-	w.Parent = root
+-- only wings are unanchored (welded to the character); anchored kinds need no welds, and Studio draws weld markers
+-- over the mesh (the "seam line" seen on the Wave 1 pets)
+if KIND == "Wing" then
+	for _, p in parts do
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = root
+		w.Part1 = p
+		w.Parent = root
+	end
 end
 model.PrimaryPart = root
 model.WorldPivot = root.CFrame

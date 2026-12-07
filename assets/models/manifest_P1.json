@@ -1,0 +1,170 @@
+[
+ {
+  "name": "SkyChick",
+  "kind": "Pet",
+  "file": "assets/models/Pets/SkyChick.glb",
+  "assetId": "72129326945461",
+  "tris": 1428,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.712,
+   4.605,
+   3.362
+  ]
+ },
+ {
+  "name": "WindBunny",
+  "kind": "Pet",
+  "file": "assets/models/Pets/WindBunny.glb",
+  "assetId": "76124355636052",
+  "tris": 1288,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.313,
+   5.939,
+   3.478
+  ]
+ },
+ {
+  "name": "CloudPuppy",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CloudPuppy.glb",
+  "assetId": "74967433859539",
+  "tris": 1480,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.114,
+   3.905,
+   3.961
+  ]
+ },
+ {
+  "name": "GoldenRobin",
+  "kind": "Pet",
+  "file": "assets/models/Pets/GoldenRobin.glb",
+  "assetId": "85021498401714",
+  "tris": 1316,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.248,
+   5.36,
+   3.947
+  ]
+ },
+ {
+  "name": "CloudSlime",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CloudSlime.glb",
+  "assetId": "91868544378615",
+  "tris": 1332,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.094,
+   3.7,
+   5.175
+  ]
+ },
+ {
+  "name": "PrismFox",
+  "kind": "Pet",
+  "file": "assets/models/Pets/PrismFox.glb",
+  "assetId": "101569773616802",
+  "tris": 1048,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.24,
+   5.448,
+   5.656
+  ]
+ },
+ {
+  "name": "SkyUnicorn",
+  "kind": "Pet",
+  "file": "assets/models/Pets/SkyUnicorn.glb",
+  "assetId": "130056606763918",
+  "tris": 1402,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.061,
+   6.285,
+   5.647
+  ]
+ },
+ {
+  "name": "RainbowPegasus",
+  "kind": "Pet",
+  "file": "assets/models/Pets/RainbowPegasus.glb",
+  "assetId": "80934189706033",
+  "tris": 1446,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   8.458,
+   6.085,
+   5.539
+  ]
+ },
+ {
+  "name": "SparkWolf",
+  "kind": "Pet",
+  "file": "assets/models/Pets/SparkWolf.glb",
+  "assetId": "120515976815090",
+  "tris": 1142,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.389,
+   5.202,
+   4.86
+  ]
+ },
+ {
+  "name": "ThunderOwl",
+  "kind": "Pet",
+  "file": "assets/models/Pets/ThunderOwl.glb",
+  "assetId": "108729136430020",
+  "tris": 1232,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   6.954,
+   5.36,
+   3.385
+  ]
+ },
+ {
+  "name": "LightningGriffin",
+  "kind": "Pet",
+  "file": "assets/models/Pets/LightningGriffin.glb",
+  "assetId": "107146574085192",
+  "tris": 1102,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.452,
+   5.407,
+   6.004
+  ]
+ },
+ {
+  "name": "StormDragon",
+  "kind": "Pet",
+  "file": "assets/models/Pets/StormDragon.glb",
+  "assetId": "121395404933959",
+  "tris": 1338,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.989,
+   5.477,
+   5.923
+  ]
+ }
+]

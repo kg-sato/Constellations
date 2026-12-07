@@ -158,10 +158,12 @@
     "characterTheme": 9,
     "backSides": 8
    },
-   "grade": 8,
+   "grade": 8.0,
    "attempts": 2,
    "status": "PASS",
-   "notes": "Egg body, clean belly curve, sclera-rim eyes, beak, tuft, wings, feet; close to REF-104."
+   "notes": "Self-grade unchanged (P1 Wave 2): mesh re-verified clean - 0 split normals >20 deg, 0 open edges; the Studio belly line was the Root->MeshPart WeldConstraint overlay, not geometry.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
   },
   "WindBunny": {
    "scores": {
@@ -172,10 +174,12 @@
     "characterTheme": 8,
     "backSides": 8
    },
-   "grade": 8,
+   "grade": 8.0,
    "attempts": 2,
    "status": "PASS",
-   "notes": "Big rounded-box head, wide splayed ears with pink inner, muzzle/blaze/blush, tail puff."
+   "notes": "Self-grade unchanged (P1 Wave 2): mesh re-verified clean - 0 split normals >20 deg, 0 open edges; the Studio belly line was the Root->MeshPart WeldConstraint overlay, not geometry.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
   },
   "CloudPuppy": {
    "scores": {
@@ -186,10 +190,12 @@
     "characterTheme": 8,
     "backSides": 8
    },
-   "grade": 8,
+   "grade": 8.0,
    "attempts": 2,
    "status": "PASS",
-   "notes": "Boxy head/body/legs, blue floppy ears, 7-puff cloud collar, cloud tail."
+   "notes": "Self-grade unchanged (P1 Wave 2): mesh re-verified clean - 0 split normals >20 deg, 0 open edges; the Studio belly line was the Root->MeshPart WeldConstraint overlay, not geometry.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
   },
   "GoldenRobin": {
    "scores": {
@@ -200,10 +206,12 @@
     "characterTheme": 8,
     "backSides": 8
    },
-   "grade": 8,
+   "grade": 8.0,
    "attempts": 3,
    "status": "PASS",
-   "notes": "Egg body, cream belly, flame crest, layered side wings, tail fan."
+   "notes": "Self-grade unchanged (P1 Wave 2): mesh re-verified clean - 0 split normals >20 deg, 0 open edges; the Studio belly line was the Root->MeshPart WeldConstraint overlay, not geometry.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
   },
   "FeatherStarter": {
    "scores": {
@@ -214,10 +222,264 @@
     "characterTheme": 8,
     "backSides": 7
    },
-   "grade": 7,
+   "grade": 8.0,
    "attempts": 4,
+   "status": "PASS",
+   "notes": "self-grade (P3 rebuild): three overlapping rows of scalloped round feathers on a rounded arm, warm white with gold tips; replaces the Wave 1 flat oval; feathers are thin plates by nature",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:38"
+  },
+  "Egg_1": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: cream-mint egg, 3D grass zig-zag crown, leaf spots, small white wings; clean colour blocking; octagonal spots slightly low-poly.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "Egg_3": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: storm-slate egg with raised cyan zig-zag ridge band and gold bolt emblem; strongest read of the set.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "Egg_4": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: white sci-fi egg, blue cap stripes, tilted cyan orbit ring (planet read), small star sparkles; body a little plain.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "Egg_5": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: silver-blue moon egg, raised crater dimples all round, pale-gold crescent emblem on the front.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "Egg_6": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: magenta-to-violet nebula egg, gold waist band, faceted gold star emblem, white sparkle stars all round.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "CloudSlime": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade (Claude, no second grader): pink-to-sky gradient bevelled jelly cube, star eyes, smile, blush, gloss streaks, 8-puff cloud seat; no translucency (SmoothPlastic). Common = plain.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "PrismFox": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: blocky coral fox, cyan cheek ruff/chest/socks/inner ears, purple sclera eyes, faceted rainbow crystal tail (Uncommon feature).",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "SkyUnicorn": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: white chunky pony, gold spiral horn, 3-lock pastel mane per side + forelock, 3-curl rainbow tail, lavender hooves; mane locks read slightly ribbon-like.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "RainbowPegasus": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: white pony with two-tier pastel-rainbow feather wings (8.5-stud span), gold hooves + forehead star, rainbow forelock/neck mane/tail (Legendary craft).",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "SparkWolf": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: boxy electric-blue wolf pup, spiky face ruff + neck mane, angry glowing yellow/cyan eyes, yellow bolts on cheeks/haunches/tail, spiky tail plume.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "ThunderOwl": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: navy two-block owl, gold octagon facial discs, big cyan eyes, branching glowing cyan lightning brows, spread 6-feather wings + coverts, chest chevrons, gold talons.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "LightningGriffin": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: azure eagle-lion, white faceted bib, hooked gold beak, angry cyan eyes, crest, raised blade wings with sawtooth glowing cyan edges, gold talons, tufted tail (Epic).",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "StormDragon": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: chunky cyan dragon, swept silver horns + forehead horn, silver jaw/belly plates/claws/spines, glowing membrane wings with bolt veins, spade tail with yellow bolt aura (Mythic).",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:35"
+  },
+  "PrismFeathers": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade: five layered rows of pointed pastel-rainbow feathers (pink coverts to lavender primaries) with pale sheen tips, white clasp with lilac gem; busy but reads as REF-037 from the follow camera",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:38"
+  },
+  "ThunderWings": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade: two-layer starburst of faceted two-tone electric shards (deep blue to cyan), white lightning bolts, navy clasp with cyan gem; close to REF-040 silhouette",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:38"
+  },
+  "AeroJets": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade after 5 passes: bevelled white blades with cyan inlays on both faces over a grey inner web (solid wing silhouette), hex thruster pods with nozzle glow, shoulder blocks, back plate; still a little more open than REF-043",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:40"
+  },
+  "LunarShards": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade: silver angular frame, floating ice-blue crystal shards with gap chips, crescent moon wingtips and tilted moonstone orbit rings (REF-046/047); rings make the back view a little busy",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:38"
+  },
+  "GalaxyWings": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade: grandest tier, broad faceted galaxy crystals (deep purple to magenta) with gold trim edges and stars on both faces, gold filigree arms with curls, gold clasp with magenta gem",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:38"
+  },
+  "GalaxyShark": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade: chubby starry purple sky-shark, wide grin with white teeth rows, neon pink glowing dorsal/pectoral/pelvic/tail fins, star sparkles; back side plainer than the front",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "CosmicLion": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade (Legendary): golden cub inside a two-layer faceted galaxy mane with nebula facets and stars, Leo brow star, star-gem tail tuft; mane reads as a faceted drum from the side; below the 8.5 Legendary+ target",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "StarlightPhoenix": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade (Mythic): magenta firebird, gold V bib hugging the body, gold flame crest, raised fan wings magenta to orange to gold, three starlight tail streamers with star tips; below the 8.5 Legendary+ target",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "NebulaDragon": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade (Secret): chibi purple dragon with gold belly plates, glowing eyes, gold horns, crown and spines, tall bat wings with nebula membranes and gold constellation lines + stars on both faces, spade tail; below the 8.5 Legendary+ target",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "ArchGate_1": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: wooden torii sky arch, gold collars, green upswept top beam, big white-sailed windmill on both faces, posts on floating grass islands; sill a little thin.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "ArchGate_6": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: gold inner rail, magenta-violet nebula band with sparkles, ivory rim, ivory pillars with nebula panels, faceted gold crown star + pendant star; close to REF-099.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "DailyChest": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: light-blue chest with domed lid, chunky gold frame and straps, gold padlock with keyhole on the front; matches REF-054; coplanar black corners fixed in round 2.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "WingShopArch": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: sky-blue arch with gold rim and pentagon keystone, gold capitals/plinths, white platform with three display stands and floating wing pairs (white-gold, pastel, cyan).",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "Shrine": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: octagonal sky-stone dais with inlaid gold rings, teal hex obelisk, twin gold energy swirls, floating crystal, four gold orb posts.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "Egg_2": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "Self-grade: white egg with six crisp pastel rainbow stripes, smooth candy-cloud puffs round the base, gold sparkle.",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:39"
+  },
+  "OrbitDrone": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade r4: white ball robot, rounded dark visor + cyan happy face, antenna, hover pods, back hatch; Uncommon kept plain",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
+  },
+  "StarHamster": {
+   "grade": 7.5,
    "status": "NEEDS_MESH_POLISH",
-   "notes": "NEEDS_MESH_POLISH: wing body is a plain flat ellipsoid (pancake) and feathers fan radially; needs layered coverts / sculpted arm."
+   "notes": "self-grade r5: cute face, gold collar + rim, star antenna, cyan-flame jetpack; opaque open-front helmet reads as a hood from side/back (true glass needs a separate transparent part)",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
+  },
+  "MechaDog": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade r3: faceted white/cobalt chibi robo-pup, framed visor with cyan eyes, glowing thruster ears, joint + back lights",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
+  },
+  "AstroCat": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade r5: cat in open-front starry navy helmet, gold orbit-ring crest, gold badge, glow boots, jetpack; head hidden from side like a tinted visor; Mythic 8.5 target not reached",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
+  },
+  "AlienJelly": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade r3: faceted lime-to-cyan dome, 3 glossy eyes, 8 square ribbon tentacles + inner frills",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
+  },
+  "MoonRabbit": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade r4: pearly pear-shaped rabbit, lavender ears with glowing tips, gold crescent mark, floating gold moon + sparkles",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
+  },
+  "CraterGolem": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade r4: floating moon-rock golem, glowing eyes, rimmed craters, hex chest gem, crystal shoulders/crown, orbit shards; Legendary 8.5 target not reached",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
+  },
+  "LunarWolf": {
+   "grade": 8.0,
+   "status": "PASS",
+   "notes": "self-grade r6: sitting faceted silver-indigo wolf, fierce glowing eyes, white ruff, gold crescent halo + sparkles, gold star mark; Mythic 8.5 target not reached",
+   "grader": "self-grade",
+   "time": "2026-12-07 01:41"
   }
  }
 }

@@ -145,7 +145,7 @@
   "file": "assets/models/Pets/SkyChick.glb",
   "assetId": "72129326945461",
   "tris": 1428,
-  "grade": 8,
+  "grade": 8.0,
   "status": "PASS",
   "sizeStuds": [
    3.712,
@@ -159,7 +159,7 @@
   "file": "assets/models/Pets/WindBunny.glb",
   "assetId": "76124355636052",
   "tris": 1288,
-  "grade": 8,
+  "grade": 8.0,
   "status": "PASS",
   "sizeStuds": [
    4.313,
@@ -173,7 +173,7 @@
   "file": "assets/models/Pets/CloudPuppy.glb",
   "assetId": "74967433859539",
   "tris": 1480,
-  "grade": 8,
+  "grade": 8.0,
   "status": "PASS",
   "sizeStuds": [
    3.114,
@@ -187,7 +187,7 @@
   "file": "assets/models/Pets/GoldenRobin.glb",
   "assetId": "85021498401714",
   "tris": 1316,
-  "grade": 8,
+  "grade": 8.0,
   "status": "PASS",
   "sizeStuds": [
    3.248,
@@ -199,19 +199,408 @@
   "name": "FeatherStarter",
   "kind": "Wing",
   "file": "assets/models/Wings/FeatherStarter.glb",
-  "assetId": "75096790613754",
-  "tris": 1688,
-  "grade": 7,
-  "status": "NEEDS_MESH_POLISH",
+  "assetId": "72472657890442",
+  "tris": 1188,
+  "grade": 8.0,
+  "status": "PASS",
   "sizeStuds": [
-   10.275,
-   4.108,
-   1.468
+   10.35,
+   4.635,
+   1.554
   ],
   "attachCFrame": [
    -0.0,
-   0.57,
-   1.466
+   0.76,
+   1.524
+  ]
+ },
+ {
+  "name": "CloudSlime",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CloudSlime.glb",
+  "assetId": "91868544378615",
+  "tris": 1332,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.094,
+   3.7,
+   5.175
+  ]
+ },
+ {
+  "name": "PrismFox",
+  "kind": "Pet",
+  "file": "assets/models/Pets/PrismFox.glb",
+  "assetId": "101569773616802",
+  "tris": 1048,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.24,
+   5.448,
+   5.656
+  ]
+ },
+ {
+  "name": "SkyUnicorn",
+  "kind": "Pet",
+  "file": "assets/models/Pets/SkyUnicorn.glb",
+  "assetId": "130056606763918",
+  "tris": 1402,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.061,
+   6.285,
+   5.647
+  ]
+ },
+ {
+  "name": "OrbitDrone",
+  "kind": "Pet",
+  "file": "assets/models/Pets/OrbitDrone.glb",
+  "assetId": "90864830346808",
+  "tris": 1276,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.88,
+   4.53,
+   3.486
+  ]
+ },
+ {
+  "name": "StarHamster",
+  "kind": "Pet",
+  "file": "assets/models/Pets/StarHamster.glb",
+  "assetId": "114230721276232",
+  "tris": 1450,
+  "grade": 7.5,
+  "status": "NEEDS_MESH_POLISH",
+  "sizeStuds": [
+   3.24,
+   5.742,
+   3.565
+  ]
+ },
+ {
+  "name": "RainbowPegasus",
+  "kind": "Pet",
+  "file": "assets/models/Pets/RainbowPegasus.glb",
+  "assetId": "80934189706033",
+  "tris": 1446,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   8.458,
+   6.085,
+   5.539
+  ]
+ },
+ {
+  "name": "ArchGate_1",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_1.glb",
+  "assetId": "90380937550800",
+  "tris": 1576,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   198.0,
+   188.456,
+   32.336
+  ]
+ },
+ {
+  "name": "ArchGate_6",
+  "kind": "Gate",
+  "file": "assets/models/CorridorProps/ArchGate_6.glb",
+  "assetId": "92383448409481",
+  "tris": 2140,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   201.0,
+   200.002,
+   20.4
+  ]
+ },
+ {
+  "name": "SparkWolf",
+  "kind": "Pet",
+  "file": "assets/models/Pets/SparkWolf.glb",
+  "assetId": "120515976815090",
+  "tris": 1142,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   3.389,
+   5.202,
+   4.86
+  ]
+ },
+ {
+  "name": "ThunderOwl",
+  "kind": "Pet",
+  "file": "assets/models/Pets/ThunderOwl.glb",
+  "assetId": "108729136430020",
+  "tris": 1232,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   6.954,
+   5.36,
+   3.385
+  ]
+ },
+ {
+  "name": "Egg_1",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_1.glb",
+  "assetId": "70456960832928",
+  "tris": 1176,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.849,
+   6.0,
+   5.232
+  ]
+ },
+ {
+  "name": "Egg_2",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_2.glb",
+  "assetId": "99458305836552",
+  "tris": 1176,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.873,
+   6.0,
+   4.809
+  ]
+ },
+ {
+  "name": "Egg_3",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_3.glb",
+  "assetId": "70651465014391",
+  "tris": 636,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.912,
+   6.0,
+   4.93
+  ]
+ },
+ {
+  "name": "Egg_4",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_4.glb",
+  "assetId": "100178065184409",
+  "tris": 872,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.743,
+   6.0,
+   5.592
+  ]
+ },
+ {
+  "name": "Egg_5",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_5.glb",
+  "assetId": "127082742717759",
+  "tris": 1324,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.634,
+   6.0,
+   4.824
+  ]
+ },
+ {
+  "name": "Egg_6",
+  "kind": "Egg",
+  "file": "assets/models/Eggs/Egg_6.glb",
+  "assetId": "130669236427323",
+  "tris": 872,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   4.853,
+   6.0,
+   4.864
+  ]
+ },
+ {
+  "name": "Shrine",
+  "kind": "Prop",
+  "file": "assets/models/Props/Shrine.glb",
+  "assetId": "135207460250071",
+  "tris": 1194,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.4,
+   14.0,
+   12.4
+  ]
+ },
+ {
+  "name": "WingShopArch",
+  "kind": "Prop",
+  "file": "assets/models/Props/WingShopArch.glb",
+  "assetId": "82947750724191",
+  "tris": 1960,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   25.0,
+   26.2,
+   17.0
+  ]
+ },
+ {
+  "name": "DailyChest",
+  "kind": "Prop",
+  "file": "assets/models/Props/DailyChest.glb",
+  "assetId": "95604889248231",
+  "tris": 596,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.7,
+   4.81,
+   4.42
+  ]
+ },
+ {
+  "name": "PrismFeathers",
+  "kind": "Wing",
+  "file": "assets/models/Wings/PrismFeathers.glb",
+  "assetId": "85767060914777",
+  "tris": 1736,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.077,
+   5.384,
+   1.864
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.003,
+   1.452
+  ]
+ },
+ {
+  "name": "ThunderWings",
+  "kind": "Wing",
+  "file": "assets/models/Wings/ThunderWings.glb",
+  "assetId": "73382255661032",
+  "tris": 972,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   11.141,
+   6.085,
+   2.059
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.378,
+   1.47
+  ]
+ },
+ {
+  "name": "LightningGriffin",
+  "kind": "Pet",
+  "file": "assets/models/Pets/LightningGriffin.glb",
+  "assetId": "107146574085192",
+  "tris": 1102,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.452,
+   5.407,
+   6.004
+  ]
+ },
+ {
+  "name": "AeroJets",
+  "kind": "Wing",
+  "file": "assets/models/Wings/AeroJets.glb",
+  "assetId": "116777953481766",
+  "tris": 740,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.387,
+   6.2,
+   2.075
+  ],
+  "attachCFrame": [
+   -0.0,
+   0.6,
+   1.502
+  ]
+ },
+ {
+  "name": "LunarShards",
+  "kind": "Wing",
+  "file": "assets/models/Wings/LunarShards.glb",
+  "assetId": "105053473654355",
+  "tris": 1512,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   12.538,
+   7.74,
+   3.397
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.661,
+   1.736
+  ]
+ },
+ {
+  "name": "GalaxyWings",
+  "kind": "Wing",
+  "file": "assets/models/Wings/GalaxyWings.glb",
+  "assetId": "100673658883058",
+  "tris": 1484,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   13.131,
+   7.767,
+   2.132
+  ],
+  "attachCFrame": [
+   -0.0,
+   1.3,
+   1.506
+  ]
+ },
+ {
+  "name": "StormDragon",
+  "kind": "Pet",
+  "file": "assets/models/Pets/StormDragon.glb",
+  "assetId": "121395404933959",
+  "tris": 1338,
+  "grade": 8.0,
+  "status": "PASS",
+  "sizeStuds": [
+   5.989,
+   5.477,
+   5.923
   ]
  }
 ]
