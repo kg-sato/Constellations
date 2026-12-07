@@ -683,5 +683,215 @@
   "type": "Image",
   "assetId": "136558372701847",
   "note": "event skybox face v3, replaces the v2 Storm set, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets\\models\\Vox\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "135098985132978",
+  "name": "Constellation_SkyChick_Vox",
+  "time": "2026-12-07 11:10"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxIsland.glb",
+  "type": "Model",
+  "assetId": "119365184609942",
+  "name": "Constellation_VoxIsland",
+  "time": "2026-12-07 11:15"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxIslandBig.glb",
+  "type": "Model",
+  "assetId": "90762414129754",
+  "name": "Constellation_VoxIslandBig",
+  "time": "2026-12-07 11:15"
+ },
+ {
+  "file": "assets\\models\\Vox\\HubUnderside.glb",
+  "type": "Model",
+  "assetId": "111202654583062",
+  "name": "Constellation_HubUnderside",
+  "time": "2026-12-07 11:16"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxTree.glb",
+  "type": "Model",
+  "assetId": "84947961194885",
+  "name": "Constellation_VoxTree",
+  "time": "2026-12-07 11:16"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxTreePink.glb",
+  "type": "Model",
+  "assetId": "113054336136604",
+  "name": "Constellation_VoxTreePink",
+  "time": "2026-12-07 11:16"
+ },
+ {
+  "file": "assets\\models\\Vox\\RomanColumn.glb",
+  "type": "Model",
+  "assetId": "71494119997536",
+  "name": "Constellation_RomanColumn",
+  "time": "2026-12-07 11:17"
+ },
+ {
+  "file": "assets\\models\\Vox\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "117583598278381",
+  "name": "Constellation_SkyChick",
+  "time": "2026-12-07 11:25"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxIsland.glb",
+  "type": "Model",
+  "assetId": "90774324672590",
+  "name": "Constellation_VoxIsland",
+  "time": "2026-12-07 11:25"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxIslandBig.glb",
+  "type": "Model",
+  "assetId": "91159023938272",
+  "name": "Constellation_VoxIslandBig",
+  "time": "2026-12-07 11:26"
+ },
+ {
+  "file": "assets\\models\\Vox\\HubUnderside.glb",
+  "type": "Model",
+  "assetId": "136367373642496",
+  "name": "Constellation_HubUnderside",
+  "time": "2026-12-07 11:26"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxTree.glb",
+  "type": "Model",
+  "assetId": "120658072018527",
+  "name": "Constellation_VoxTree",
+  "time": "2026-12-07 11:27"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxTreePink.glb",
+  "type": "Model",
+  "assetId": "106666712077571",
+  "name": "Constellation_VoxTreePink",
+  "time": "2026-12-07 11:27"
+ },
+ {
+  "file": "assets\\models\\Vox\\RomanColumn.glb",
+  "type": "Model",
+  "assetId": "110250885881737",
+  "name": "Constellation_RomanColumn",
+  "time": "2026-12-07 11:28"
+ },
+ {
+  "file": "assets\\models\\Vox\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "90069733515053",
+  "name": "Constellation_SkyChick",
+  "time": "2026-12-07 11:43"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxIsland.glb",
+  "type": "Model",
+  "assetId": "119586882738681",
+  "name": "Constellation_VoxIsland",
+  "time": "2026-12-07 11:49"
+ },
+ {
+  "file": "assets\\models\\Vox\\VoxIslandBig.glb",
+  "type": "Model",
+  "assetId": "139869730057948",
+  "name": "Constellation_VoxIslandBig",
+  "time": "2026-12-07 11:50"
+ },
+ {
+  "file": "assets\\models\\Vox\\HubUnderside.glb",
+  "type": "Model",
+  "assetId": "102948921590096",
+  "name": "Constellation_HubUnderside",
+  "time": "2026-12-07 11:50"
+ },
+ {
+  "file": "assets\\models\\Vox\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "125962199219782",
+  "name": "Constellation_Vox_FeatherStarter",
+  "time": "2026-12-07 11:56"
+ },
+ {
+  "file": "assets\\models\\Vox\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "113510091509658",
+  "name": "Constellation_Vox_PrismFeathers",
+  "time": "2026-12-07 11:56"
+ },
+ {
+  "file": "assets\\models\\Vox\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "131992228627941",
+  "name": "Constellation_Vox_ThunderWings",
+  "time": "2026-12-07 11:57"
+ },
+ {
+  "file": "assets\\models\\Vox\\AeroJets.glb",
+  "type": "Model",
+  "assetId": "139522769021657",
+  "name": "Constellation_Vox_AeroJets",
+  "time": "2026-12-07 11:57"
+ },
+ {
+  "file": "assets\\models\\Vox\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "98449159990371",
+  "name": "Constellation_Vox_LunarShards",
+  "time": "2026-12-07 11:58"
+ },
+ {
+  "file": "assets\\models\\Vox\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "112670627234196",
+  "name": "Constellation_Vox_GalaxyWings",
+  "time": "2026-12-07 11:58"
+ },
+ {
+  "file": "assets\\models\\Vox\\Egg_1.glb",
+  "type": "Model",
+  "assetId": "135847345369953",
+  "name": "Constellation_Vox_Egg_1",
+  "time": "2026-12-07 12:06"
+ },
+ {
+  "file": "assets\\models\\Vox\\Egg_2.glb",
+  "type": "Model",
+  "assetId": "108882545620706",
+  "name": "Constellation_Vox_Egg_2",
+  "time": "2026-12-07 12:06"
+ },
+ {
+  "file": "assets\\models\\Vox\\Egg_3.glb",
+  "type": "Model",
+  "assetId": "111852823616606",
+  "name": "Constellation_Vox_Egg_3",
+  "time": "2026-12-07 12:07"
+ },
+ {
+  "file": "assets\\models\\Vox\\Egg_4.glb",
+  "type": "Model",
+  "assetId": "114850628689374",
+  "name": "Constellation_Vox_Egg_4",
+  "time": "2026-12-07 12:07"
+ },
+ {
+  "file": "assets\\models\\Vox\\Egg_5.glb",
+  "type": "Model",
+  "assetId": "135223787704642",
+  "name": "Constellation_Vox_Egg_5",
+  "time": "2026-12-07 12:08"
+ },
+ {
+  "file": "assets\\models\\Vox\\Egg_6.glb",
+  "type": "Model",
+  "assetId": "127141007308329",
+  "name": "Constellation_Vox_Egg_6",
+  "time": "2026-12-07 12:08"
  }
 ]

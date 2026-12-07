@@ -6,7 +6,7 @@
 --       AttachCFrame (relative to UpperTorso/Torso); parts anchored (unanchor before welding to a character)
 --   SpawnRevealPets(rolledPets, landingCFrame) -> {Model}       arc on the camera side, pop-in 0 -> 1.15 -> 1, then each
 --       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 25 s.
---   PlayRarityVFX(model, rarity), PlayRevealBurst(position, rarity)
+--   PlayRarityVFX(model, rarity), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
 -- flying species hover, ground species hop; the local pet trails the player during flight) and pedestal pets from
@@ -174,25 +174,98 @@ local function largestPart(model: Model): BasePart?
 	return best
 end
 
+-- Per-modifier look. Pet meshes carry vertex colours and Part.Color only multiplies them (a blue pet times gold is
+-- olive), so world pets also get a Highlight fill that recolours any base. Highlights do not draw in ViewportFrames
+-- (checked 2026-12-07), so previews get the multiply only. fill = Highlight FillTransparency, fillColor = Highlight
+-- colour (nil = modifier colour), mul = how far Part.Color moves from white to the modifier colour, tint = Part.Color
+-- used instead of mul when a Highlight is on, outline = Highlight edge (nil = modifier colour).
+type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: boolean? }
+local MUT_STYLE: { [string]: MutStyle } = {
+	Golden = { fill = 0.3, mul = 1, fillColor = Color3.fromRGB(255, 186, 20), tint = Color3.fromRGB(255, 226, 150), outline = Color3.fromRGB(255, 240, 160), material = Enum.Material.Foil },
+	Rainbow = { fill = 0.4, mul = 0.8, outline = WHITE, rainbow = true },
+	Cosmic = { fill = 0.45, mul = 1, fillColor = Color3.fromRGB(24, 14, 60), tint = Color3.fromRGB(70, 60, 150), outline = Color3.fromRGB(140, 225, 255) },
+}
+local MUT_DEFAULT: MutStyle = { fill = 0.6, mul = MUT_TINT }
+-- shortcut: first-come cap under Roblox's 31 live Highlights per client (CorridorVFX uses some); a detached but not
+-- destroyed pet keeps its slot. Upgrade to nearest-first if players see untinted modifier pets in busy servers.
+local HIGHLIGHT_CAP = 24
+local highlights: { Highlight } = {}
+type Rainbow = { parts: { BasePart }, h: Highlight? }
+local rainbows: { Rainbow } = {}
+
+local function takeHighlight(): boolean
+	for i = #highlights, 1, -1 do
+		if highlights[i].Parent == nil then
+			table.remove(highlights, i)
+		end
+	end
+	return #highlights < HIGHLIGHT_CAP
+end
+
 local function applyMutation(model: Model, mut: string, isAsset: boolean, scale: number, aura: boolean)
 	local def = PetsConfig.Mutations[mut]
 	if mut == "None" or not def then
 		return
 	end
+	local st = MUT_STYLE[mut] or MUT_DEFAULT
+	local useHighlight = aura and takeHighlight() -- world pets only: Highlights do not draw inside ViewportFrames
+	local tint = if useHighlight and st.tint then st.tint else WHITE:Lerp(def.Color, st.mul)
+	local tinted: { BasePart } = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Root" then
 			if isAsset and d:IsA("MeshPart") then
-				d.Color = WHITE:Lerp(def.Color, MUT_TINT)
+				d.Color = tint
+				if st.material then
+					d.Material = st.material
+				end
+				table.insert(tinted, d)
 			elseif d:GetAttribute("Role") == "Accent" then
 				d.Color = def.Color
 			end
 		end
+	end
+	local h: Highlight? = nil
+	if useHighlight then
+		local hl = Instance.new("Highlight")
+		hl.FillColor = st.fillColor or def.Color
+		hl.FillTransparency = st.fill
+		hl.OutlineColor = st.outline or def.Color
+		hl.OutlineTransparency = 0.3
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = model
+		table.insert(highlights, hl)
+		h = hl
+	end
+	if st.rainbow and #tinted > 0 then
+		table.insert(rainbows, { parts = tinted, h = h })
 	end
 	if aura then
 		local body = model:FindFirstChild("Body")
 		local part = if body and body:IsA("BasePart") then body else largestPart(model)
 		if part then
 			PetVFX.Aura(part, mut, def.Color, scale)
+		end
+	end
+end
+
+-- Rainbow pets cycle hue; entries drop out once their parts are destroyed.
+local function stepRainbows(now: number)
+	if #rainbows == 0 then
+		return
+	end
+	local c = Color3.fromHSV((now * 0.2) % 1, 0.7, 1)
+	local tint = WHITE:Lerp(c, (MUT_STYLE.Rainbow :: MutStyle).mul)
+	for i = #rainbows, 1, -1 do
+		local r = rainbows[i]
+		if r.parts[1].Parent == nil then
+			table.remove(rainbows, i)
+		else
+			for _, part in r.parts do
+				part.Color = tint
+			end
+			if r.h then
+				r.h.FillColor = c
+			end
 		end
 	end
 end
@@ -357,6 +430,20 @@ local function clearReveal()
 	table.clear(revealModels)
 	table.clear(pops)
 	PetVFX.Clear()
+end
+
+-- Moves a popped reveal pet (CutsceneClient's staged Legendary+ beats); returns its previous base to move it back.
+-- `cf` is the floor spot unless `raw` (a base from an earlier call, which already has the flying lift).
+function M.MoveRevealPet(model: Model, cf: CFrame, raw: boolean?): CFrame?
+	for _, p in pops do
+		if p.model == model then
+			local old = p.base
+			p.base = if not raw and model:GetAttribute("Flying") == true then cf + Vector3.new(0, 1.2, 0) else cf
+			model:PivotTo(p.base) -- now, not next frame: the caller frames its camera shot from the model's box
+			return old
+		end
+	end
+	return nil
 end
 
 function M.SpawnRevealPets(rolledPets: { any }, landingCFrame: CFrame): { Model }
@@ -804,6 +891,7 @@ local function onHeartbeat(dt: number)
 			placeCamera(p)
 		end
 	end
+	stepRainbows(now)
 	PetVFX.Step(dt)
 	if #moveParts > 0 then
 		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)

@@ -289,6 +289,16 @@ end
 function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number): ParticleEmitter
 	local dark = mut == "Eclipse"
 	local e = emitter(part, color, if dark then Color3.fromRGB(40, 20, 70) else WHITE, 0.35 * scale, 0.8, 1.6, if dark then 0.15 else 1)
+	if mut == "Rainbow" then
+		e.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+			ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 230, 60)),
+			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(60, 220, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 90, 255)),
+		})
+	elseif mut == "Cosmic" then -- white star sparks over the dark navy body
+		e.Color = ColorSequence.new(WHITE, Color3.fromRGB(120, 220, 255))
+	end
 	e.Rate = 6
 	e.Drag = 0
 	e.Transparency = seq(0.1, 1)

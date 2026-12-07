@@ -9,12 +9,24 @@
 -- landingCFrame convention: position = landing point, LookVector = flight direction (-Z); the camera sits on the
 -- +Z side, the player faces the camera and the pets spawn between them (PetVisualController.SpawnRevealPets).
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
+local PetsFolder = (script.Parent :: Instance):WaitForChild("Pets", 10)
+local stageMs = if PetsFolder then PetsFolder:FindFirstChild("RevealStage") else nil
+local RevealStage: any = nil
+if stageMs and stageMs:IsA("ModuleScript") then
+	local okStage, mod = pcall(require, stageMs)
+	if okStage then
+		RevealStage = mod
+	else
+		warn("[CutsceneClient] RevealStage failed to load: " .. tostring(mod))
+	end
+end
 
 local M = {}
 
@@ -75,10 +87,10 @@ local function camera(): any
 	return if ctx then ctx.Get("CameraController") else nil
 end
 
-local function shot(focus: Vector3, distance: number, height: number, lookHeight: number, fov: number, orbit: number?, rate: number?)
+local function shot(focus: Vector3, distance: number, height: number, lookHeight: number, fov: number, orbit: number?, rate: number?, snap: boolean?)
 	local cam = camera()
 	if cam and type(cam.SetCutsceneShot) == "function" then
-		cam.SetCutsceneShot({ Focus = focus, Yaw = 0, Distance = distance, Height = height, LookHeight = lookHeight, Fov = fov, OrbitSpeed = orbit, Rate = rate })
+		cam.SetCutsceneShot({ Focus = focus, Yaw = 0, Distance = distance, Height = height, LookHeight = lookHeight, Fov = fov, OrbitSpeed = orbit, Rate = rate, Snap = snap })
 	end
 end
 
@@ -87,7 +99,7 @@ end
 -- fills more of it from a lower camera so it still reads big (fill 0.58 / 0.67 / 0.74 of the height, capped by that
 -- space). The model may still be popping, so its box is scaled up to the RevealScale it will end at. Orbiting shots
 -- keep the widest side in frame.
-local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, orbit: number, rate: number, orbiting: boolean)
+local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, orbit: number, rate: number, orbiting: boolean, snap: boolean?)
 	local size = math.clamp(tonumber(pet.Scale) or 1, 1, 2.5)
 	local ok, cardTop = pcall(function(): number?
 		return if revealUI and type(revealUI.CardTop) == "function" then revealUI.CardTop() else nil
@@ -110,7 +122,7 @@ local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, 
 	local depth = if orbiting then side else ext.Z
 	local dist = math.max(ext.Y / fill, side / (0.75 * aspect)) / t + depth * 0.3
 	local lift = 0.12 - 0.04 * (size - 1) -- 0.12 of the distance above the pet's centre, 0.06 for a Colossal
-	shot(center, dist, lift * dist, -(0.5 - (top + bottom) / 2) * t * dist, fov, orbit, rate)
+	shot(center, dist, lift * dist, -(0.5 - (top + bottom) / 2) * t * dist, fov, orbit, rate, snap)
 end
 
 local function darkTarget(snap: any, d: number): { [string]: any }
@@ -182,6 +194,9 @@ local function cleanup(landingCF: CFrame)
 	local pvc = if ctx then ctx.Get("PetVisualController") else nil
 	if pvc and type(pvc.SpawnRevealPets) == "function" then
 		pcall(pvc.SpawnRevealPets, {}, landingCF) -- an empty list clears the reveal pets and their VFX
+	end
+	if RevealStage then
+		RevealStage.Hide()
 	end
 	uiCall("Hide")
 	if fallbackLabel then
@@ -274,6 +289,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 		end))
 	end
 	uiCall("SetSkipVisible", allKnown)
+	local fromStage = false -- the camera is on a RevealStage set 3,000+ studs away: cut back instead of gliding
+	local beatId = 0 -- guards the delayed push-in of a staged beat
 
 	for i, pet in pets do
 		local r = rarityOf(pet)
@@ -294,17 +311,45 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 		else
 			State.PlaySfx("RevealPop")
 		end
+		beatId += 1
+		local beat = r.RevealSeconds
+		if dark and i == n then
+			beat = math.max(0.8, beat - anticipation)
+		end
+		-- QA only: hold staged beats (half on the wide shot) for screen captures; 0 on live servers
+		local hold = if dark and RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealHold")) or 0 else 0
+		beat += hold
+		-- Legendary+ cut to their built set (RevealStage, REF-157..162) and the pet moves there for its beat
+		local home: CFrame? = nil
+		if dark and model and model.Parent and RevealStage and pvc and type(pvc.MoveRevealPet) == "function" then
+			local okShow, spot = pcall(RevealStage.Show, r.Reveal, if skipped then SKIPPED_BEAT else beat, State.Settings.ReducedMotion == true)
+			if okShow and typeof(spot) == "CFrame" then
+				home = pvc.MoveRevealPet(model, spot)
+				pos = spot.Position
+				pcall(pvc.PlayRarityVFX, model, pet.Rarity)
+			elseif not okShow then
+				warn("[CutsceneClient] RevealStage.Show failed: " .. tostring(spot))
+			end
+		end
 		if pvc and type(pvc.PlayRevealBurst) == "function" then
 			pcall(pvc.PlayRevealBurst, pos, pet.Rarity)
 		end
-		local beat = r.RevealSeconds
 		if dark then
 			Signals.Duck:Fire(true)
-			LightingFx.TweenTo(darkTarget(snap, dark), 0.4)
-			local orbit = if r.Reveal == "DarkOrbit" then 2 * math.pi / math.max(1, beat - anticipation) else 0.25
-			petShot(model, pet, pos, 52, orbit, 3, true)
-			if i == n then
-				beat = math.max(0.8, beat - anticipation)
+			-- the sky temple is bright (REF-157); the rune arena and the crystal void stay dark
+			LightingFx.TweenTo(if home and r.Reveal == "GoldBeam" then snap else darkTarget(snap, dark), 0.4)
+			local orbit = if r.Reveal == "DarkOrbit" then 2 * math.pi / math.max(1, beat) else 0.25
+			if home then
+				-- establishing shot of the whole set first (the built place is the point), then an eased push-in
+				local m, p, myBeat = model, pet, beatId
+				shot(pos, 36, 9, 10, 62, 0.05, 4, true)
+				task.delay(math.min(1.4, (beat - hold) * 0.4) + hold * 0.5, function()
+					if cutsceneToken == token and beatId == myBeat then
+						petShot(m, p, pos, 52, orbit, 2.5, true)
+					end
+				end)
+			else
+				petShot(model, pet, pos, 52, orbit, 3, true)
 			end
 		else
 			-- REF-156 frames the popped pet large: closer than the wide shot, scaled with the Giant / Colossal size roll
@@ -316,7 +361,18 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 			for _, c in conns do
 				c:Disconnect()
 			end
+			if home and model then
+				pvc.MoveRevealPet(model, home, true)
+			end
+			if RevealStage then
+				RevealStage.Hide()
+			end
 			return
+		end
+		fromStage = home ~= nil
+		if home and model then
+			pvc.MoveRevealPet(model, home, true)
+			RevealStage.Hide()
 		end
 		if dark then
 			LightingFx.TweenTo(snap, 0.6)
@@ -329,7 +385,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 
 	-- summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	shot(wideFocus, (15 + n * 1.5) * wk, 6 * wk, 2.5 * wk, 60, 0.06, 2)
+	shot(wideFocus, (15 + n * 1.5) * wk, 6 * wk, 2.5 * wk, 60, 0.06, 2, fromStage)
 	local continued = false
 	if revealUI and revealUI.ContinuePressed then
 		table.insert(conns, revealUI.ContinuePressed:Connect(function()
@@ -398,6 +454,9 @@ end
 function M.Abort()
 	cutsceneToken += 1
 	LightingFx.Cancel()
+	if RevealStage then
+		RevealStage.Hide()
+	end
 	uiCall("Hide")
 	if fallbackLabel then
 		fallbackLabel.Visible = false

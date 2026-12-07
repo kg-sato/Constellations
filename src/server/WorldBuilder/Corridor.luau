@@ -31,6 +31,8 @@ local C = {
 	Gold = RGB(255, 205, 70),
 	Wood = RGB(205, 140, 85),
 	Vermilion = RGB(240, 95, 70),
+	Marble = RGB(244, 242, 248),
+	Frieze = RGB(120, 186, 255),
 	Roof = RGB(70, 110, 210),
 	RoofRed = RGB(235, 90, 75),
 	Yellow = RGB(255, 230, 90),
@@ -127,16 +129,65 @@ local function gate1(ctx: Ctx, g: Model, _frame: CFrame, _zone: any)
 	end
 	local pillarBottom, pillarTop = floorY + 2.8, 66
 	for _, sx in { -1, 1 } do
-		Util.Part({ Name = "Footing", Size = Vector3.new(9, 3, 9), CFrame = at(sx * px, floorY + 1.4), Color = C.Stone, Solid = true, Parent = g })
-		Util.Part({
+		-- owner 2026-12-07: "high quality, think ancient Roman pillar": a voxel Corinthian column (tools/art/vox_models.py)
+		-- from the floor to the pillar top; the old pillar stays as an invisible collider so the gate blocks the same
+		local col = Util.Asset(ctx, "Props", "RomanColumn")
+		if col then
+			local _, ext = col:GetBoundingBox()
+			col:ScaleTo((pillarTop - floorY) / ext.Y)
+			col:PivotTo(at(sx * px, floorY) * CFrame.Angles(0, math.rad(45), 0))
+			col.Name = "Column"
+			col.Parent = g
+		else
+			Util.Part({ Name = "Footing", Size = Vector3.new(9, 3, 9), CFrame = at(sx * px, floorY + 1.4), Color = C.Stone, Solid = true, Parent = g })
+		end
+		local pillar = Util.Part({
 			Name = "Pillar", Shape = CYL, Size = Vector3.new(pillarTop - pillarBottom, 6.5, 6.5),
 			CFrame = at(sx * px, (pillarTop + pillarBottom) / 2) * UPRIGHT, Color = C.Vermilion, Solid = true, Parent = g,
 		})
-		for _, by in { floorY + 8, 50 } do
-			dp(g, "Band", Vector3.new(1.6, 7.3, 7.3), at(sx * px, by) * UPRIGHT, C.Gold, nil, CYL)
+		if col then
+			pillar.Transparency = 1
+		else
+			for _, by in { floorY + 8, 50 } do
+				dp(g, "Band", Vector3.new(1.6, 7.3, 7.3), at(sx * px, by) * UPRIGHT, C.Gold, nil, CYL)
+			end
 		end
 	end
 	local span = 2 * px
+	if g:FindFirstChild("Column") then
+		-- classical entablature on the Roman columns (owner 2026-12-07): architrave in two fasciae 66..70, a sky-blue frieze
+		-- with the gold plaque 70..74, a gold band 74..74.8, the cornice 74.8..77 and a pediment 77..85 (two wedges whose
+		-- tall faces meet in the middle). Each layer is a little deeper than the one under it, so no faces share a plane.
+		local W = span + 14
+		dp(g, "Architrave", Vector3.new(W, 2, 10.6), at(0, 67), C.Marble)
+		dp(g, "Architrave", Vector3.new(W + 0.6, 2, 11.2), at(0, 69), C.Marble)
+		dp(g, "Frieze", Vector3.new(W - 0.4, 4, 10.2), at(0, 72), C.Frieze)
+		for k = -4, 4 do
+			if k ~= 0 then
+				dp(g, "Triglyph", Vector3.new(2.2, 3.4, 10.8), at(k * W / 10, 72.1), C.Marble)
+			end
+		end
+		dp(g, "Plaque", Vector3.new(9, 3, 10.8), at(0, 72.1), C.White)
+		dp(g, "PlaqueFrame", Vector3.new(10.4, 3.6, 10.5), at(0, 72.05), C.Gold)
+		dp(g, "Band", Vector3.new(W + 1.2, 0.8, 12.2), at(0, 74.4), C.Gold)
+		dp(g, "Cornice", Vector3.new(W + 4, 2.2, 13.4), at(0, 75.9), C.Marble)
+		local half = (W + 2) / 2
+		for _, sx in { -1, 1 } do
+			Util.Wedge({ Name = "Pediment", Size = Vector3.new(12.2, 8, half), CFrame = at(sx * half / 2, 81) * CFrame.Angles(0, -sx * math.pi / 2, 0), Color = C.Marble, Parent = g })
+		end
+		dp(g, "Acroterion", Vector3.new(2.4, 2.4, 2.4), at(0, 85.9) * CFrame.Angles(0, 0, math.rad(45)), C.Gold)
+		dp(g, "Mast", Vector3.new(2, 6, 2), at(0, 88.9, 1.2), C.Gold)
+		dp(g, "Shaft", Vector3.new(1.2, 1.2, 6.5), at(0, 91.5, 4.3), C.Gold)
+		local hubPos = Vector3.new(0, 91.5, z + 7.5)
+		dp(g, "Hub", Vector3.one * 5.2, CFrame.new(hubPos), C.Gold, nil, BALL)
+		local rotor = CFrame.lookAt(hubPos, hubPos + Vector3.new(0, 0, 1)) * CFrame.Angles(0, 0, math.rad(45))
+		local blades = {}
+		for i = 0, 3 do
+			table.insert(blades, dp(g, "Blade", Vector3.new(2.4, 12, if i % 2 == 0 then 0.6 else 0.7), rotor * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 8.2, 0), if i % 2 == 0 then C.White else C.Cream))
+		end
+		Util.SpinBlades(blades, hubPos, Vector3.new(0, 0, 1))
+		return
+	end
 	dp(g, "Nuki", Vector3.new(span + 16, 4, 4.5), at(0, 60), C.Vermilion)
 	dp(g, "Plaque", Vector3.new(9, 5.2, 2.2), at(0, 63.8), C.White)
 	dp(g, "PlaqueFrame", Vector3.new(10.4, 6.4, 1.6), at(0, 63.8), C.Gold)
@@ -288,8 +339,42 @@ end
 
 ---------------------------------------------------------------- floating decor clusters (r = rough bounding radius)
 
+-- Voxel island (tools/art/vox_models.py, owner 2026-12-07: pixel style): the template, built at radius builtR, scaled to
+-- r and placed with its grass top (the bounding-box top) at pos.Y + 0.15r. nil when the asset is missing.
+local CTX: Ctx? = nil
+local function voxIsland(m: Model, name: string, builtR: number, pos: Vector3, r: number, rng: Random): Model?
+	local a = CTX and Util.Asset(CTX, "Props", name)
+	if not a then
+		return nil
+	end
+	a:ScaleTo(r / builtR)
+	local _, ext = a:GetBoundingBox()
+	a:PivotTo(CFrame.new(pos.X, pos.Y + 0.15 * r - ext.Y, pos.Z) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0))
+	a.Parent = m
+	return a
+end
+
+-- Voxel tree standing at base (bottom-centre pivot), height h.
+local function voxTree(m: Model, base: CFrame, h: number, pink: boolean): boolean
+	local a = CTX and Util.Asset(CTX, "Props", if pink then "VoxTreePink" else "VoxTree")
+	if not a then
+		return false
+	end
+	local _, ext = a:GetBoundingBox()
+	a:ScaleTo(h / ext.Y)
+	a:PivotTo(base)
+	a.Parent = m
+	return true
+end
+
 -- REF-057 floating grass isle: grass / dirt / rock tiers and two round trees. Island top = pos.Y + 0.15r.
 local function grassIsland(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
+	if voxIsland(m, "VoxIsland", 22, pos, r, rng) then
+		for i, t in { Vector3.new(0.4, 0, 0.15), Vector3.new(-0.35, 0, -0.4) } do
+			voxTree(m, CFrame.new(pos + Vector3.new(t.X * r, 0.15 * r - 0.05 * r, t.Z * r)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), 0.55 * r, i == 2 and rng:NextNumber() < 0.5)
+		end
+		return
+	end
 	local cf = yaw(pos, rng)
 	dp(m, "Grass", Vector3.new(0.3 * r, 2 * r, 2 * r), cf * UPRIGHT, zone.Colors.GroundTop, nil, CYL)
 	dp(m, "Dirt", Vector3.new(0.45 * r, 1.7 * r, 1.7 * r), cf * CFrame.new(0, -0.33 * r, 0) * UPRIGHT, C.Dirt, nil, CYL)
@@ -309,6 +394,14 @@ end
 
 -- Landmark: big grass isle with a raised hill, a windmill on the hill and hanging rocks underneath.
 local function bigIsland(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	if voxIsland(m, "VoxIslandBig", 40, pos, r, rng) then
+		local top = pos.Y + 0.15 * r - 0.05 * r
+		windmill(m, Vector3.new(pos.X - 0.2 * r, top, pos.Z + 0.1 * r), 0.7 * r, faceCorridor(pos), rng:NextNumber(0, 1.5))
+		for i, t in { Vector3.new(0.35, 0, -0.3), Vector3.new(0.3, 0, 0.35), Vector3.new(-0.45, 0, -0.35) } do
+			voxTree(m, CFrame.new(pos.X + t.X * r, top, pos.Z + t.Z * r) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), 0.4 * r, i == 2)
+		end
+		return
+	end
 	grassIsland(m, pos, r, rng, zone, rot)
 	local hill = pos + Vector3.new(-0.25 * r, 0, 0.1 * r)
 	dp(m, "Hill", Vector3.new(0.22 * r, 1.1 * r, 1.1 * r), CFrame.new(hill + Vector3.new(0, 0.24 * r, 0)) * UPRIGHT, (zone.Colors.GroundTop :: Color3):Lerp(Color3.new(1, 1, 1), 0.15), nil, CYL)
@@ -709,6 +802,7 @@ end
 
 -- One flush per zone (gate + decor + that zone's clouds), each built outside the DataModel, then task.wait().
 function Corridor.Build(ctx: Ctx): (number, number, string)
+	CTX = ctx
 	Util.Clear(workspace, "SkyCorridor")
 	local root = Util.Folder("SkyCorridor")
 	local gates = Util.Folder("SectionGates", root)

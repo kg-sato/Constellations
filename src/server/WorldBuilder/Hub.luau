@@ -101,6 +101,15 @@ local function buildCore(ctx: Ctx): Model
 		{ W = size.X * 0.22, H = 7, Diamond = true, Color = C.Rock },
 	}
 	local y = centre.Y - size.Y / 2 + 0.12
+	-- owner 2026-12-07 (pixel style, REF-057 divots and points): the voxel underside replaces the layers and hanging rocks
+	local under = Util.Asset(ctx, "Props", "HubUnderside")
+	if under then
+		local _, ext = under:GetBoundingBox()
+		under:PivotTo(CFrame.new(centre.X, y - ext.Y, centre.Z))
+		under.Name = "Underside"
+		under.Parent = model
+		layers = {}
+	end
 	for i, l in layers do
 		local rot = if l.Diamond then CFrame.Angles(0, math.rad(45), 0) else CFrame.identity
 		Part({ Name = "Underside" .. i, Size = Vector3.new(l.W, l.H, l.W), CFrame = CFrame.new(centre.X, y - l.H / 2, centre.Z) * rot, Color = l.Color, Parent = model })
@@ -112,7 +121,7 @@ local function buildCore(ctx: Ctx): Model
 	-- layers), so no face lines up with the floor or a layer.
 	local rockRng = Random.new(4242)
 	local n = 0
-	for side = 0, 3 do
+	for side = 0, if under then -1 else 3 do
 		for t = -2, 2 do
 			n += 1
 			local along = t * 0.4 * (hx - 12) + rockRng:NextNumber(-6, 6)
@@ -257,9 +266,22 @@ local function buildCore(ctx: Ctx): Model
 	end
 
 	-- A few trees (trunks solid), bushes and clouds drifting under the island edges.
+	local treeN = 0
 	local function tree(fx: number, fz: number, s: number)
 		local base = Vector3.new(centre.X + fx * hx, top - 0.1, centre.Z + fz * hz)
-		Cyl("Trunk", base, 5 * s, 1.4 * s, C.Trunk, model, true)
+		treeN += 1
+		-- owner 2026-12-07 (pixel style): voxel trees; the trunk stays as an invisible solid collider
+		local v = Util.Asset(ctx, "Props", if treeN % 3 == 0 then "VoxTreePink" else "VoxTree")
+		local trunk = Cyl("Trunk", base, 5 * s, 1.4 * s, C.Trunk, model, true)
+		if v then
+			trunk.Transparency = 1
+			local _, ext = v:GetBoundingBox()
+			v:ScaleTo(9.5 * s / ext.Y)
+			v:PivotTo(CFrame.new(base) * CFrame.Angles(0, treeN * 1.3, 0))
+			v.Name = "Tree"
+			v.Parent = model
+			return
+		end
 		Ball("Leaves", base + Vector3.new(0, 5.6 * s, 0), 6 * s, C.Leaf, model)
 		Ball("Leaves", base + Vector3.new(1.3 * s, 7.6 * s, 0.7 * s), 4 * s, C.Leaf2, model)
 	end
@@ -271,8 +293,9 @@ local function buildCore(ctx: Ctx): Model
 	tree(0.2, 0.68, 1.2)
 	for _, b in { { -0.3, 0.84 }, { 0.3, 0.84 }, { -0.42, 0.1 }, { 0.42, 0.1 }, { -0.13, 0.6 }, { 0.26, 0.62 } } do
 		local bp = Vector3.new(centre.X + b[1] * hx, top, centre.Z + b[2] * hz)
-		Ball("Bush", bp + Vector3.new(0, 1, 0), 4, C.Leaf, model)
-		Ball("Bush", bp + Vector3.new(1.6, 0.7, 0.8), 2.8, C.Leaf2, model)
+		-- blocky bushes (pixel style): two offset cubes, heights 0.07 apart so no faces share a plane
+		Part({ Name = "Bush", Size = Vector3.new(3.6, 3.03, 3.6), CFrame = CFrame.new(bp + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0.3, 0), Color = C.Leaf, Parent = model })
+		Part({ Name = "Bush", Size = Vector3.new(2.4, 2.1, 2.4), CFrame = CFrame.new(bp + Vector3.new(1.9, 0.9, 0.9)) * CFrame.Angles(0, 0.75, 0), Color = C.Leaf2, Parent = model })
 	end
 	local clouds = {
 		{ 1.22, -16, 0.2 }, { 1.12, -24, -0.55 }, { -1.22, -20, -0.1 }, { -1.1, -26, 0.62 },

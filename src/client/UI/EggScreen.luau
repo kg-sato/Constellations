@@ -3,8 +3,9 @@
 -- section reached), < > to browse. Left: the egg (Assets.Eggs.Egg_<z> or a tinted egg icon). Right: section name,
 -- price, odds preview from GetDropRates("Egg<n>") (rarest first, LuckMath.FormatChance), amber BUY (HubAction BuyEgg
 -- { ZoneId }) and a blue VIEW ODDS link; locked "Reach <SECTION> first" until ClaimedMilestones has the section.
--- Hatch (EggScreen.OnHatch, called by HUDController for every BuyEgg success): egg shake -> crack flash -> RevealUI
--- pet card (rarity ribbon, NEW!, size / mutation tags) for ~2.4 s each.
+-- Hatch (EggScreen.OnHatch, called by HUDController for every BuyEgg success): HatchCutscene (3D egg rocks, cracks,
+-- each pet pops out over its rarity sunburst) with the RevealUI pet card (rarity ribbon, NEW!, size / mutation tags)
+-- for ~2.4 s each; the old in-card shake and flash stay as the fallback if HatchCutscene fails to load.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -200,9 +201,32 @@ function EggScreen.OnHatch(info)
 	hatchToken += 1
 	local tok = hatchToken
 	local okR, RevealUI = pcall(require, script.Parent:WaitForChild("RevealUI", 5))
+	local okH, Hatch = pcall(require, script.Parent:WaitForChild("HatchCutscene", 5))
 	task.spawn(function()
+		local reduced = UITheme.Motion and UITheme.Motion.reduced == true
+		if okH and type(Hatch) == "table" then
+			-- 3D hatch: the section's egg rocks, cracks and each pet pops out over its rarity sunburst
+			local zone = tonumber(info.ZoneId) or 1
+			Hatch.Play(zone, info.Pets, {
+				Seconds = SHOW_SECONDS,
+				Reduced = reduced,
+				Crack = function()
+					Kit.Sfx("EggCrack")
+				end,
+				Card = function(pet, i, n)
+					if hatchToken == tok and okR and type(RevealUI) == "table" then
+						RevealUI.ShowPet(pet, i, n)
+						Kit.Sfx(REVEAL_SFX[pet.Rarity] or "RevealPop")
+					end
+				end,
+			})
+			if hatchToken == tok and okR and type(RevealUI) == "table" then
+				RevealUI.Hide()
+			end
+			return
+		end
 		local o = open
-		if o and o.Egg.Parent and not (UITheme.Motion and UITheme.Motion.reduced) then
+		if o and o.Egg.Parent and not reduced then
 			if UITheme.shake then
 				UITheme.shake(o.Egg)
 			end

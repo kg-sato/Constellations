@@ -1,0 +1,352 @@
+{
+ "SkyChick": {
+  "kind": "Pet",
+  "folder": "Vox",
+  "file": "assets/models/Vox/SkyChick.glb",
+  "tris": 2626,
+  "sizeStuds": [
+   4.8,
+   5.0,
+   3.6
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-104"
+  ],
+  "cells": 3222
+ },
+ "VoxIsland": {
+  "kind": "Prop",
+  "folder": "Vox",
+  "file": "assets/models/Vox/VoxIsland.glb",
+  "tris": 2218,
+  "sizeStuds": [
+   40.0,
+   34.0,
+   42.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-057",
+   "REF-026"
+  ],
+  "cells": 2141
+ },
+ "VoxTree": {
+  "kind": "Prop",
+  "folder": "Vox",
+  "file": "assets/models/Vox/VoxTree.glb",
+  "tris": 456,
+  "sizeStuds": [
+   8.0,
+   11.0,
+   8.0
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-057"
+  ],
+  "cells": 199
+ },
+ "VoxTreePink": {
+  "kind": "Prop",
+  "folder": "Vox",
+  "file": "assets/models/Vox/VoxTreePink.glb",
+  "tris": 394,
+  "sizeStuds": [
+   9.0,
+   11.0,
+   6.0
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-057"
+  ],
+  "cells": 189
+ },
+ "RomanColumn": {
+  "kind": "Prop",
+  "folder": "Vox",
+  "file": "assets/models/Vox/RomanColumn.glb",
+  "tris": 5838,
+  "sizeStuds": [
+   12.0,
+   64.0,
+   12.0
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-030",
+   "REF-211"
+  ],
+  "cells": 14508
+ },
+ "VoxIslandBig": {
+  "kind": "Prop",
+  "folder": "Vox",
+  "file": "assets/models/Vox/VoxIslandBig.glb",
+  "tris": 6434,
+  "sizeStuds": [
+   72.0,
+   56.0,
+   72.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-057",
+   "REF-010"
+  ],
+  "cells": 11556
+ },
+ "HubUnderside": {
+  "kind": "Prop",
+  "folder": "Vox",
+  "file": "assets/models/Vox/HubUnderside.glb",
+  "tris": 10356,
+  "sizeStuds": [
+   216.0,
+   104.0,
+   212.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-026",
+   "REF-057"
+  ],
+  "cells": 28236
+ },
+ "FeatherStarter": {
+  "kind": "Wing",
+  "folder": "Vox",
+  "file": "assets/models/Vox/FeatherStarter.glb",
+  "tris": 1730,
+  "sizeStuds": [
+   12.0,
+   4.0,
+   2.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-034",
+   "REF-035"
+  ],
+  "cells": 1146,
+  "attachCFrame": [
+   -0.0,
+   1.4,
+   1.4
+  ]
+ },
+ "ThunderWings": {
+  "kind": "Wing",
+  "folder": "Vox",
+  "file": "assets/models/Vox/ThunderWings.glb",
+  "tris": 1728,
+  "sizeStuds": [
+   12.4,
+   3.8,
+   2.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-040",
+   "REF-041"
+  ],
+  "cells": 1054,
+  "attachCFrame": [
+   -0.0,
+   1.5,
+   1.4
+  ]
+ },
+ "GalaxyWings": {
+  "kind": "Wing",
+  "folder": "Vox",
+  "file": "assets/models/Vox/GalaxyWings.glb",
+  "tris": 2042,
+  "sizeStuds": [
+   14.4,
+   4.0,
+   2.4
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-049",
+   "REF-050"
+  ],
+  "cells": 1380,
+  "attachCFrame": [
+   -0.0,
+   1.4,
+   1.6
+  ]
+ },
+ "PrismFeathers": {
+  "kind": "Wing",
+  "folder": "Vox",
+  "file": "assets/models/Vox/PrismFeathers.glb",
+  "tris": 1702,
+  "sizeStuds": [
+   12.4,
+   4.0,
+   2.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-037",
+   "REF-038"
+  ],
+  "cells": 1168,
+  "attachCFrame": [
+   -0.0,
+   1.4,
+   1.4
+  ]
+ },
+ "AeroJets": {
+  "kind": "Wing",
+  "folder": "Vox",
+  "file": "assets/models/Vox/AeroJets.glb",
+  "tris": 1818,
+  "sizeStuds": [
+   13.2,
+   3.8,
+   2.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-043",
+   "REF-044"
+  ],
+  "cells": 1176,
+  "attachCFrame": [
+   -0.0,
+   1.3,
+   1.4
+  ]
+ },
+ "LunarShards": {
+  "kind": "Wing",
+  "folder": "Vox",
+  "file": "assets/models/Vox/LunarShards.glb",
+  "tris": 1858,
+  "sizeStuds": [
+   13.2,
+   3.8,
+   2.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-046",
+   "REF-047"
+  ],
+  "cells": 1208,
+  "attachCFrame": [
+   -0.0,
+   1.5,
+   1.4
+  ]
+ },
+ "Egg_1": {
+  "kind": "Egg",
+  "folder": "Vox",
+  "file": "assets/models/Vox/Egg_1.glb",
+  "tris": 2618,
+  "sizeStuds": [
+   4.8,
+   6.3,
+   4.8
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-059",
+   "REF-061"
+  ],
+  "cells": 2528
+ },
+ "Egg_2": {
+  "kind": "Egg",
+  "folder": "Vox",
+  "file": "assets/models/Vox/Egg_2.glb",
+  "tris": 2162,
+  "sizeStuds": [
+   4.8,
+   6.0,
+   4.8
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-067",
+   "REF-069"
+  ],
+  "cells": 2592
+ },
+ "Egg_3": {
+  "kind": "Egg",
+  "folder": "Vox",
+  "file": "assets/models/Vox/Egg_3.glb",
+  "tris": 1686,
+  "sizeStuds": [
+   4.8,
+   6.0,
+   4.8
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-075",
+   "REF-076"
+  ],
+  "cells": 2356
+ },
+ "Egg_4": {
+  "kind": "Egg",
+  "folder": "Vox",
+  "file": "assets/models/Vox/Egg_4.glb",
+  "tris": 1950,
+  "sizeStuds": [
+   6.6,
+   6.0,
+   6.6
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-083",
+   "REF-082"
+  ],
+  "cells": 2524
+ },
+ "Egg_5": {
+  "kind": "Egg",
+  "folder": "Vox",
+  "file": "assets/models/Vox/Egg_5.glb",
+  "tris": 1586,
+  "sizeStuds": [
+   4.8,
+   6.0,
+   4.8
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-091",
+   "REF-093"
+  ],
+  "cells": 2356
+ },
+ "Egg_6": {
+  "kind": "Egg",
+  "folder": "Vox",
+  "file": "assets/models/Vox/Egg_6.glb",
+  "tris": 1716,
+  "sizeStuds": [
+   4.8,
+   6.0,
+   4.8
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-099",
+   "REF-101"
+  ],
+  "cells": 2356
+ }
+}

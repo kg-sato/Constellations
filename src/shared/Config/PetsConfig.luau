@@ -44,6 +44,17 @@ PetsConfig.Mutations = {
 	Solar = { IncomeMult = 3, Color = Color3.fromRGB(255, 170, 40) },
 	Storm = { IncomeMult = 5, Color = Color3.fromRGB(60, 220, 255) },
 	Eclipse = { IncomeMult = 8, Color = Color3.fromRGB(140, 60, 220) },
+	-- Variants (added 2026-12-07 on the user's request): recolours of the same model, rolled on every hatch.
+	Golden = { IncomeMult = 2, Color = Color3.fromRGB(255, 196, 50) },
+	Rainbow = { IncomeMult = 4, Color = Color3.fromRGB(255, 90, 200) },
+	Cosmic = { IncomeMult = 6, Color = Color3.fromRGB(40, 36, 110) },
+}
+
+-- Variant roll when no event mutation hit; rarest first, chances are independent of luck and rarity.
+PetsConfig.Variants = {
+	{ Id = "Cosmic", Chance = 0.001 },
+	{ Id = "Rainbow", Chance = 0.005 },
+	{ Id = "Golden", Chance = 0.025 },
 }
 
 -- Active Equip Slot stats by rarity tier (index = Tier). The species Role stat gets RoleBoost x.

@@ -127,10 +127,19 @@ function LuckMath.RollSize(rng: Random): (string, number, number)
 	return "Normal", 1, 1
 end
 
--- activeEvent = EventsConfig.Major[i].Id or nil. Returns mutation id ("None" if no event or roll failed).
+-- activeEvent = EventsConfig.Major[i].Id or nil. Returns mutation id: the event mutation if it rolls, else a
+-- PetsConfig.Variants recolour, else "None".
 function LuckMath.RollMutation(rng: Random, activeEvent: string?): string
 	if activeEvent and PetsConfig.Mutations[activeEvent] and rng:NextNumber() < EventsConfig.ModifierRollChance then
 		return activeEvent
+	end
+	local x = rng:NextNumber()
+	local acc = 0
+	for _, v in PetsConfig.Variants do
+		acc += v.Chance
+		if x < acc then
+			return v.Id
+		end
 	end
 	return "None"
 end
