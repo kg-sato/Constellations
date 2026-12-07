@@ -1003,8 +1003,9 @@ end
 
 local function onCharacter(player: Player, char: Model)
 	task.spawn(function()
-		for _ = 1, 25 do -- body parts normally exist at once; give a slow rig up to 5 s
-			if torsoOf(char) or not char.Parent then
+		-- CharacterAdded fires before the character is parented to Workspace: wait for the parent and the torso (5 s)
+		for _ = 1, 25 do
+			if player.Character ~= char or (torsoOf(char) and char:IsDescendantOf(workspace)) then
 				break
 			end
 			task.wait(0.2)

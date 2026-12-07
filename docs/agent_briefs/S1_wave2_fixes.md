@@ -13,4 +13,4 @@ Fix every item; keep the frozen APIs. Line numbers are from the Wave 1 files.
 7. **Leaked connections (Low)** `HubServer.luau` ~1029-1035: store each player's `CharacterAdded`/`CharacterAppearanceLoaded` connections in that player's state and disconnect them on `PlayerRemoving`.
 8. Remove the "Launching" assumption anywhere in your files: server `ActiveState` is Hub -> Flying -> Landing -> Hub (CONTRACTS 5/7 amended).
 
-Coordinator already fixed: `ServerBootstrap` now waits with timeouts and skips `Start` for a module whose `Init` failed (do not edit it). FlightServer items (landing farm, position checks, Perfect-rate shadow score) went to S2.
+Coordinator already fixed in your files (keep these): `HubServer` `onCharacter` now waits for the character to be parented before `AttachWing` (CharacterAdded fires before parenting, so wings never attached on join). Also fixed: `ServerBootstrap` now waits with timeouts and skips `Start` for a module whose `Init` failed (do not edit it). FlightServer items (landing farm, position checks, Perfect-rate shadow score) went to S2.

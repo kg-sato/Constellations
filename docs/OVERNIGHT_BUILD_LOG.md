@@ -7,7 +7,7 @@ Run: unattended overnight build, Wave 0 -> M1 -> M2 -> M3 -> M4 (coordinator ses
 | Milestone | Status | Key metrics |
 |---|---|---|
 | Wave 0 contracts | PASS 2026-12-06 23:2x | Gate 0: 0 fails (24 pets, 4/section, REF-104..151, 6 wings, 6 sections contiguous 0..2700, ground Z within 1 stud of the formula, 8 plots at spec coords, rarity/size chances sum 1, zone odds sum 1 at luck 1 and 10, SpawnPlan deterministic, 38 static storm clouds, 15 remotes, T1 full power = 300 studs, T6 Perfect reaches 2700); compile check 22 scripts 0 errors |
-| M1 greybox flight + server spine | PARTIAL (run cut by usage limit ~00:50) | Flight loop PASS in Play on a temp pad (8 pickups, zone 2, 723 Stardust, 55 WP, 1 pet, 0 console warnings, PerfClient avg 0.012 ms / PerfServer max 0.046 ms); compile 54 scripts 0 errors; 15 S4 meshes inserted; S2 + S5 Wave 1 done; S3 WorldBuilder written (7 modules, syntax-checked by S3) but never run in Studio; place saved |
+| M1 greybox flight + server spine | PASS 2026-12-07 01:30 (resumed after the usage-limit stop) | WorldBuilder 959 parts / 2500 budget, 39 MeshParts, stud textures uploaded; AutoTest "1:Perfect" on the real pad: AutoTestState=Done, 8 pickups, zone 2 (FinalS 465.8), 698 Stardust + 55 WP + 1 pet, 0 console errors/warnings; PerfClient avg 0.051 ms / p95 0.16 ms in flight, PerfServer max 0.059 ms; compile 55 scripts 0 errors; UIValidate 0 on our GUIs (pc 16:9, iPad 4:3, phone 16:9); 19 UI images uploaded; z-fight scan 24 tiny slab/trim end overlaps (to S3); wings attach on join (fixed); place saved. Open for Wave 2: touch sidebar off the top edge + 7-8 small touch targets on phones (S5), persistence only on the ProfileStore mock (no Studio API access) |
 | M2 progression, pets, wings, UI | pending | |
 | M3 FTUE, retention, audio, soak | pending | |
 | M4 security, compliance, sign-off | pending | |
@@ -49,6 +49,9 @@ This session:
 30. CONTRACTS amended: the server `ActiveState` goes Hub -> Flying -> Landing -> Hub; "Launching" exists only client-side (the launch check is synchronous).
 31. Wave 2 pipelined early for independent tracks: S1 Wave 2 (Monetization/Event/Salute) started while S3/S5 Wave 1 still ran (server-only files), and S4 Wave 2 runs as 4 parallel mesh batches (P1 pets S2-S3 + seam fix, P2 pets S4-S5, P3 pets S6 + 6 wings, W gates/eggs/hub props). The M1 and M2 gates are unchanged.
 32. Made the art pipeline parallel-safe: `tools/art/jsonlock.py` (lock + atomic replace, self-check 2 x 40 increments = 80) now guards build_info/audit/grades/uploaded/manifest JSON; batches keep specs in `tools/art/batch_<id>.py`.
+34. Resumed after the usage reset (01:00): stop gate re-armed to 10:00; the stopped Wave 2 agents are relaunched fresh from their briefs (none had finished files).
+35. `ui_probe` skips Roblox-owned ScreenGuis (legacy `Chat`, `TouchGui`, `Freecam`, `BubbleChat`): their 100+ offset/anchor findings are engine UI, not ours.
+36. Coordinator fixed `HubServer` wing attach: `CharacterAdded` fires before the character is parented, so the old guard skipped `AttachWing` on every join; it now waits up to 5 s for parent + torso.
 33. Mesh insert step now sets `MeshPart.Color` white (S4 meshes carry vertex colours that multiply with Color); facing -Z verified in a Studio screenshot (`qa/shots/pets_front_m1.png`).
 
 ## Morning follow-ups (NEEDS_POLISH, pending moderation, deferred)
