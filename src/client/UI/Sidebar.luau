@@ -7,6 +7,8 @@
 -- above the thumbstick zone. The children are rebuilt whenever the layout pass reports a different touch mode than
 -- the one they were built for (Studio device emulation switches TouchEnabled after Mount). The Settings modal holds
 -- all four switches (HudMode, ReducedMotion, AutoSkip, MusicOn). Lives in a CanvasGroup so flight can fade it out.
+-- Wave 3: SetHidden(set) hides cells during the tutorial (TutorialClient via HUDController.SetChromeHidden); the
+-- layout packs only the visible cells and cells that come back pop once (GDD 6A / 6C HUD reveal).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -50,6 +52,7 @@ local touch = false
 local cells = {} -- name -> { Cell, Button, Badge }
 local toggleRows = {} -- key -> { Row, Set } (modal rows use "Modal<key>")
 local badgeOn = {} -- name -> bool, survives a rebuild
+local hidden = {} -- name -> true while the tutorial keeps the cell away
 local opts = {}
 
 local function makeButton(item, parent, wide)
@@ -129,6 +132,20 @@ local function build(t)
 			UITheme.setBadge(c.Badge, true)
 		end
 	end
+	for name, c in cells do
+		c.Cell.Visible = not hidden[name]
+	end
+end
+
+-- names of the visible cells, in display order
+local function visibleNames(list)
+	local out = {}
+	for _, name in list do
+		if cells[name] and not hidden[name] then
+			table.insert(out, name)
+		end
+	end
+	return out
 end
 
 -- o: { OnOpen = fn(name), OnToggle = fn(key, on), GetToggle = fn(key) -> boolean }
@@ -156,23 +173,26 @@ function Sidebar.Layout(mt, x, y)
 		local k = mt.M
 		local s, g, p = TILE * k, TILE_GAP * k, PAD * k
 		cw, ch = p * 2.2 + 3 * s + 2 * g, p * 2 + 2 * s + g
-		local names = { "Shop", "Wings", "Index", "Pets", "Daily", "Settings" }
+		local names = visibleNames({ "Shop", "Wings", "Index", "Pets", "Daily", "Settings" })
+		local rows = math.max(1, math.ceil(#names / 3))
+		ch = p * 2 + rows * s + (rows - 1) * g
 		for i, name in names do
-			local c = cells[name]
-			if c then
-				local col, rowi = (i - 1) % 3, (i - 1) // 3
-				UITheme.placeU(c.Cell, cw, ch, p + s / 2 + col * (s + g), p + s / 2 + rowi * (s + g), s, s)
-			end
+			local col, rowi = (i - 1) % 3, (i - 1) // 3
+			UITheme.placeU(cells[name].Cell, cw, ch, p + s / 2 + col * (s + g), p + s / 2 + rowi * (s + g), s, s)
 		end
 		group.AnchorPoint = Vector2.new(0, 0)
 	else
-		local n = #ITEMS
+		local itemNames = {}
+		for _, item in ITEMS do
+			table.insert(itemNames, item.Name)
+		end
+		local names = visibleNames(itemNames)
+		local n = #names
 		local nt = #SIDE_TOGGLES + 1 -- switches + the SETTINGS pill
 		cw = PAD + PILL_W + 0.03
 		ch = PAD + n * PILL_H + (n - 1) * PILL_GAP + 0.022 + nt * (TOG_H + TOG_GAP) + PAD
-		for i, item in ITEMS do
-			local c = cells[item.Name]
-			UITheme.placeU(c.Cell, cw, ch, PAD + PILL_W / 2, PAD + PILL_H / 2 + (i - 1) * (PILL_H + PILL_GAP), PILL_W, PILL_H)
+		for i, name in names do
+			UITheme.placeU(cells[name].Cell, cw, ch, PAD + PILL_W / 2, PAD + PILL_H / 2 + (i - 1) * (PILL_H + PILL_GAP), PILL_W, PILL_H)
 		end
 		local y0 = PAD + n * PILL_H + (n - 1) * PILL_GAP + 0.022
 		for i, t in SIDE_TOGGLES do
@@ -199,6 +219,20 @@ function Sidebar.SetBadge(name, on)
 	if c then
 		UITheme.setBadge(c.Badge, on)
 	end
+end
+
+-- set = { [name] = true } cells to keep hidden (nil / {} shows all). pop = cells that come back pop once. The caller
+-- re-runs the layout pass afterwards (HUDController.SetChromeHidden).
+function Sidebar.SetHidden(set, pop)
+	set = set or {}
+	for name, c in cells do
+		local was, now = hidden[name] == true, set[name] == true
+		c.Cell.Visible = not now
+		if was and not now and pop then
+			UITheme.pop(c.Button, 0.4, 0.35)
+		end
+	end
+	hidden = table.clone(set)
 end
 
 function Sidebar.SetToggle(key, on)

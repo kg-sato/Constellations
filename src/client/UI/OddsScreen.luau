@@ -44,14 +44,29 @@ function OddsScreen.Build(body, args, api)
 
 	local th = Kit.tap(d, 0.11)
 	local refresh -- assigned below
-	local modeTabs = Kit.tabs(body, { { Key = "Zone", Text = "LANDING" }, { Key = "Egg", Text = "EGG" } }, { 0.155, th / 2, 0.31, th }, function(key)
+	local narrow = d.W * 0.68 / 6 < 54 -- phones: section stepper instead of 6 tabs, so the mode tabs get more room
+	local modeW = if narrow then 0.42 else 0.31
+	local modeTabs = Kit.tabs(body, { { Key = "Zone", Text = "LANDING" }, { Key = "Egg", Text = "EGG" } }, { modeW / 2, th / 2, modeW, th }, function(key)
 		S.Mode = key
 		refresh()
 	end)
 	modeTabs.Set(S.Mode)
+	-- one line on phones: cap the font at the single-line fit so TextScaled can't pick a bigger size by splitting
+	-- "LANDING" over two lines (label = 0.86 of a tab that is 0.48 of the 0.31 row). The labels have no size
+	-- constraint by default, so make one.
+	local capPx = math.max(11, math.floor(modeW * 0.48 * 0.86 * d.W / (#"LANDING" * 0.72)))
+	for _, b in modeTabs.Buttons do
+		local l = b:FindFirstChild("Label")
+		if l and l:IsA("TextLabel") then
+			local c = l:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+			c.MinTextSize = math.min(c.MinTextSize, capPx)
+			c.MaxTextSize = math.max(c.MinTextSize, capPx)
+			c.Parent = l
+		end
+	end
 	local zoneTabs = nil
 	local stepLabel = nil
-	if d.W * 0.68 / 6 >= 54 then
+	if not narrow then
 		local names = {}
 		for _, z in ZonesConfig.List do
 			table.insert(names, { Key = z.Id, Text = tostring(z.Id) })
@@ -75,13 +90,13 @@ function OddsScreen.Build(body, args, api)
 			S.Zone = (S.Zone - 1 + dir) % #ZonesConfig.List + 1
 			refresh()
 		end
-		Kit.button(body, { Name = "Prev", Text = "<", Kind = "Sky", Rect = { 0.33 + bw / 2, th / 2, bw, th }, OnActivated = function()
+		Kit.button(body, { Name = "Prev", Text = "<", Kind = "Sky", Rect = { modeW + 0.02 + bw / 2, th / 2, bw, th }, OnActivated = function()
 			step(-1)
 		end })
 		Kit.button(body, { Name = "Next", Text = ">", Kind = "Sky", Rect = { 1 - bw / 2, th / 2, bw, th }, OnActivated = function()
 			step(1)
 		end })
-		stepLabel = Kit.text(body, { Name = "Zone", Text = "", Rect = { (0.33 + bw + 1 - bw) / 2, th / 2, 1 - 0.33 - 2 * bw - 0.03, th * 0.7 } })
+		stepLabel = Kit.text(body, { Name = "Zone", Text = "", Rect = { (modeW + 0.02 + 1) / 2, th / 2, 1 - modeW - 0.02 - 2 * bw - 0.03, th * 0.7 } })
 	end
 
 	-- left: rates table

@@ -12,6 +12,10 @@
 -- Touch layout keeps every interactive element out of the bottom-left thumbstick and bottom-right jump zones: the
 -- sidebar + currency block is centred in the band TOUCH_BAND of the safe-area height on the left edge.
 -- DynamicHUDController fades the chrome groups (HUDController.GetChrome) during flight.
+-- Wave 3: tutorial coach pill (SetCoach, top centre, hub only; touch event chips and toasts move down under it),
+-- SetChromeHidden (TutorialClient hides Shop / Index / Daily until the first upgrade), Sky Salute (UI/SaluteUI: button,
+-- [G] / Y, answers; TriggerSalute results go there), a salute buff chip left of the Luck pill (SaluteBuffEndsUnix
+-- countdown) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,7 +30,8 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local HUDController = {}
 
 local C = UITheme.Colors
-local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true }
+local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true }
+local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local SCREENS = { -- ScreenManager name -> { module, title, header gradient }
 	{ "Wings", "WingShopScreen", "WINGS", "HeaderMagenta" },
@@ -49,6 +54,8 @@ local events = { Lines = {} }
 local worldEvent = nil
 local hubRemote = nil
 local hudMode = "Hub" -- "Hub" | "Launch" | "Flight" (DynamicHUDController, from FlightState)
+local coach = { H = 0 } -- tutorial pill: Group, Body, Label, Icon, IconName, Text, H (layout units, 0 = hidden), MaxW
+local welcome = {} -- Rested welcome card: Group, Body, Sub, On
 
 local function loadUI(name)
 	local folder = script.Parent:FindFirstChild("UI")
@@ -137,7 +144,13 @@ local function layoutRight(mt)
 	local oddsW, oddsH = (if t then 0.17 else 0.15) * k, (if t then 0.076 else 0.05) * k -- touch: >= 44 px on a 338-px-tall 20:9 phone
 	local restW, restH = 0.29 * k, (if t then 0.1 else 0.092) * k
 	local gap, edge, top = 0.014 * k, 0.01 * k, 0.045 * k
+	local cs = pillH * 1.45 -- clover breaking out of the Luck pill
+	local buffOn = right.Buff ~= nil and right.Buff.Visible
+	local buffW, buffH = 0.13 * k, pillH * 0.9
 	local rw = math.max(pillW, odS + gap + oddsW, restW) + 0.06 * k
+	if buffOn then -- salute buff chip sits left of the clover
+		rw = math.max(rw, pillW + cs * 0.2 + gap + buffW + edge + 0.015 * k)
+	end
 	local xr = rw - edge
 	local y2 = top + pillH + gap
 	local restedOn = right.Rested.Visible
@@ -147,13 +160,48 @@ local function layoutRight(mt)
 	g.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.012), 0.025)
 	-- row 1: Luck pill, clover breaking out of its top-left corner (REF-175)
 	UITheme.placeU(right.Luck, rw, rh, xr - pillW / 2, top + pillH / 2, pillW, pillH)
-	local cs = pillH * 1.45
 	UITheme.placeU(right.Clover, rw, rh, xr - pillW + cs * 0.3, top + pillH * 0.3, cs, cs)
+	if buffOn then
+		UITheme.placeU(right.Buff, rw, rh, xr - pillW - cs * 0.2 - gap - buffW / 2, top + pillH / 2, buffW, buffH)
+	end
 	-- row 2: Overdrive button, VIEW ODDS
 	UITheme.placeU(right.OddsHolder, rw, rh, xr - oddsW / 2, y2 + odS / 2, oddsW, oddsH)
 	UITheme.placeU(right.OD.Holder, rw, rh, xr - oddsW - gap - odS / 2, y2 + odS / 2, odS, odS)
 	-- row 3: Rested Bonus card
 	UITheme.placeU(right.Rested, rw, rh, xr - restW / 2, y3 + restH / 2, restW, restH)
+	-- the column's footprint in gui scale (SaluteUI keeps its button clear of it; the coach pill stays left of it)
+	local x1 = 1 - UITheme.ux(mt, 0.012)
+	local x0 = x1 - rw * mt.H / mt.W
+	right.Rect = { x0, 0.025, x1, 0.025 + rh }
+	-- Rested welcome card: under the Rested card (desktop). On phones the Rested card sits mid-screen near the pad's
+	-- spot on screen, so the card goes beside the column's top instead (sky area under the event chips)
+	local wg = welcome.Group
+	if wg then
+		local on = welcome.On == true and restedOn and hudMode == "Hub"
+		if not on then
+			wg.Visible = false
+		else
+			local s = if t then mt.Soft else 1
+			local wh = 0.09 * s
+			local chars = utf8.len(welcome.Sub.Text) or #welcome.Sub.Text
+			local ww = math.max(0.36 * s, 14 * 0.6 * chars / 0.72 / mt.H) -- the sub line fits at ~14 px
+			if t then
+				local rightX = x0 - UITheme.ux(mt, gap)
+				local topY = 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0) + (2 * 0.042 + 0.01) * mt.Soft + 0.012
+				ww = math.clamp(ww, wh * 2.5, math.max(wh * 2.5, (rightX - 0.26) * mt.W / mt.H)) -- left sidebar band stays free
+				wg.AnchorPoint = Vector2.new(1, 0)
+				wg.Position = UDim2.fromScale(rightX, topY)
+			else
+				wg.AnchorPoint = Vector2.new(1, 0)
+				wg.Position = UDim2.fromScale(x1 - UITheme.ux(mt, edge), 0.025 + y3 + restH + gap)
+			end
+			wg.Size = UDim2.fromScale(ww, wh)
+			if not wg.Visible then
+				wg.Visible = true
+				wg.GroupTransparency = 0
+			end
+		end
+	end
 end
 
 local function updateLuck()
@@ -231,6 +279,31 @@ local function updateRested()
 	end
 end
 
+-- Sky Salute buff chip (attribute SaluteBuffEndsUnix = server os.time() when the 15 s buff ends)
+local function updateBuff()
+	local chip = right.Buff
+	if not chip then
+		return
+	end
+	local left = (tonumber(Players.LocalPlayer:GetAttribute("SaluteBuffEndsUnix")) or 0) - workspace:GetServerTimeNow()
+	local show = left > 0
+	if show then
+		local txt = math.ceil(left) .. "s"
+		if right.BuffLabel.Text ~= txt then
+			right.BuffLabel.Text = txt
+		end
+	end
+	if chip.Visible ~= show then
+		chip.Visible = show
+		if lastMt then
+			layoutRight(lastMt)
+		end
+		if show then
+			UITheme.pop(right.BuffPill, 0.5, 0.3)
+		end
+	end
+end
+
 local function buildRight(parent)
 	local g = UITheme.cluster(parent, "Right", Vector2.new(1, 0), "pinned to the top-right safe corner", 3, true)
 	right.Group = g
@@ -246,6 +319,11 @@ local function buildRight(parent)
 	end
 	right.Luck, right.LuckLabel = pill, ll
 	right.Clover = UITheme.icon(g, "icon_luck", { Name = "Clover", ZIndex = 8 })
+	-- salute buff chip (hidden until a Wing Clink): icon + seconds left
+	local buff = UITheme.frame(g, { Name = "SaluteBuff", Transparency = 1, ZIndex = 4, Visible = false })
+	local bp = UITheme.pill(buff, { Name = "Pill", Kind = "Gold", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.08, ZIndex = 5 })
+	local _, _, bl = UITheme.iconLabel(bp, "glyph_salute", { Name = "Row", Ratio = 2.6, IconScale = 1.15, Text = "15s", Size = UDim2.fromScale(0.86, 0.78), Stroke = 0.12, ZIndex = 7 })
+	right.Buff, right.BuffPill, right.BuffLabel = buff, bp, bl
 
 	right.OddsHolder = UITheme.frame(g, { Name = "OddsHolder", Transparency = 1, ZIndex = 4 })
 	UITheme.candyButton(right.OddsHolder, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Sky", Size = UDim2.fromScale(1, 1), Corner = 0.35, Stroke = 0.08, TextStroke = 0.1, ZIndex = 5, OnActivated = function()
@@ -305,7 +383,7 @@ local function layoutEvents(mt)
 	g.Size = UDim2.fromScale(0.34 * s, (2 * 0.042 + 0.01) * s)
 	if mt.Touch then
 		g.AnchorPoint = Vector2.new(0.5, 0)
-		g.Position = UDim2.fromScale(0.5, 0.025)
+		g.Position = UDim2.fromScale(0.5, 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0))
 	else
 		g.AnchorPoint = Vector2.new(1, 1)
 		g.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.012), 0.975)
@@ -451,6 +529,12 @@ local function successText(action, i)
 end
 
 local function onHubResult(action, ok, info)
+	if action == "TriggerSalute" then
+		if M.SaluteUI then
+			M.SaluteUI.OnResult(ok, info)
+		end
+		return
+	end
 	if ok then
 		if action == "ClaimRestedBonus" and type(info) == "table" and tonumber(info.Stardust) then
 			toast("Reward", { Text = "Rested Bonus: +" .. UITheme.fmtShort(info.Stardust) .. " Stardust!" })
@@ -477,6 +561,78 @@ local function onHubResult(action, ok, info)
 	if action == "ClaimRestedBonus" then
 		right.ClaimLock = nil
 	end
+end
+
+---------------------------------------------------------------------------------------------------------- coach
+-- one short tutorial instruction (TutorialClient), top centre, hub only; never interactive, never red
+local function buildCoach(parent)
+	local g = UITheme.cluster(parent, "Coach", Vector2.new(0.5, 0), "pinned under the top edge (tutorial hint)", 6, true)
+	g.Visible = false
+	g.Interactable = false
+	local body = UITheme.frame(g, { Name = "Pill", Color = C.Charcoal, Transparency = 0.06, ZIndex = 7 })
+	UITheme.corner(body, 0.5)
+	UITheme.stroke(body, 0.08, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.gloss(body, 0.12)
+	coach.Group, coach.Body = g, body
+	coach.Label = UITheme.label(body, { Name = "Text", Text = "", XAlign = Enum.TextXAlignment.Left, ZIndex = 10, Stroke = 0.12 })
+end
+
+local function layoutCoach(mt)
+	local g = coach.Group
+	if not g then
+		return
+	end
+	local on = coach.Text ~= nil and hudMode == "Hub"
+	g.Visible = on
+	if not on then
+		coach.H = 0
+		return
+	end
+	local h = 0.058 * (if mt.Touch then mt.Soft else 1)
+	local chars = utf8.len(coach.Text) or #coach.Text
+	local w = math.clamp(h * (0.46 * chars + 2.2), h * 5, math.max(h * 5, coach.MaxW or 0.6 * mt.W / mt.H))
+	g.Size = UDim2.fromScale(w, h)
+	g.Position = UDim2.fromScale(0.5, 0.025)
+	if coach.Icon then
+		UITheme.placeU(coach.Icon, w, h, h * 0.62, h / 2, h * 0.8, h * 0.8)
+	end
+	UITheme.placeU(coach.Label, w, h, (h * 1.15 + w - h * 0.4) / 2, h / 2, w - h * 1.55, h * 0.6)
+	coach.H = h
+end
+
+---------------------------------------------------------------------------------------------------------- welcome
+local function buildWelcome(parent)
+	local g = UITheme.cluster(parent, "RestedWelcome", Vector2.new(1, 0), "anchored to the Rested Bonus card", 5, true)
+	g.Visible = false
+	g.Interactable = false
+	local body = UITheme.frame(g, { Name = "Card", Color = C.Charcoal, Transparency = 0.04, ZIndex = 5 })
+	UITheme.corner(body, 0.22)
+	UITheme.stroke(body, 0.05, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.gloss(body, 0.14)
+	UITheme.icon(body, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.8), Position = UDim2.fromScale(0.12, 0.5), ZIndex = 7 })
+	UITheme.label(body, { Name = "Title", Text = "WELCOME BACK!", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.4), Position = UDim2.fromScale(0.6, 0.3), ZIndex = 7, Stroke = 0.1 })
+	welcome.Sub = UITheme.label(body, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.36), Position = UDim2.fromScale(0.6, 0.71), ZIndex = 7, Stroke = 0.1 })
+	welcome.Group, welcome.Body = g, body
+end
+
+-- positive framing only (GDD 6C): time away banks Stardust, the Rested card next to it claims it
+local function showWelcome(secs)
+	if not welcome.Group or welcome.On then
+		return
+	end
+	local rate = math.floor((tonumber(EventsConfig.Rested.Rate) or 0.25) * 100 + 0.5)
+	welcome.Sub.Text = string.format("You rested %s: +%d%% Stardust", UITheme.fmtDuration(secs), rate)
+	welcome.On = true
+	if lastMt then
+		layoutRight(lastMt)
+	end
+	if welcome.Group.Visible then
+		UITheme.pop(welcome.Body, 0.8, 0.3)
+	end
+	task.delay(WELCOME_SECONDS, function()
+		welcome.On = false
+		UITheme.fadeGroup(welcome.Group, false, 0.3)
+	end)
 end
 
 ---------------------------------------------------------------------------------------------------------- layout
@@ -511,16 +667,25 @@ local function layout(mt)
 		cf.Visible = not (mt.Touch and hudMode == "Launch")
 	end
 	layoutRight(mt)
+	-- coach pill: centred, kept between the sidebar block (touch) and the right column
+	local sg = M.Sidebar and M.Sidebar.Group()
+	local sideEdge = if mt.Touch and sg then ml + sg.Size.X.Scale * mt.H / mt.W else 0
+	local rightEdge = if right.Rect then right.Rect[1] else 1
+	coach.MaxW = 2 * math.max(0.15, math.min(0.5 - sideEdge, rightEdge - 0.5) - 0.012) * mt.W / mt.H
+	layoutCoach(mt)
 	layoutEvents(mt)
 	updateEvents()
 	if M.Toasts then
 		local maxW = 0.92
 		if mt.Touch then -- centred stack kept clear of the sidebar block on both sides
-			local sg = M.Sidebar and M.Sidebar.Group()
-			local sideEdge = if sg and hudMode ~= "Flight" then ml + sg.Size.X.Scale * mt.H / mt.W else 0.19
-			maxW = math.clamp(1 - 2 * (sideEdge + 0.01), 0.36, 0.62)
+			local edge = if sg and hudMode ~= "Flight" then sideEdge else 0.19
+			maxW = math.clamp(1 - 2 * (edge + 0.01), 0.36, 0.62)
 		end
-		M.Toasts.SetFrame(if mt.Touch then 0.2 else 0.115, maxW)
+		local push = if coach.H > 0 then coach.H + 0.012 else 0
+		M.Toasts.SetFrame(if mt.Touch then 0.2 + push else math.max(0.115, 0.025 + push + 0.015), maxW)
+	end
+	if M.SaluteUI then
+		M.SaluteUI.Layout(mt)
 	end
 end
 
@@ -557,6 +722,51 @@ function HUDController.SetMode(mode)
 	end
 end
 
+-- TutorialClient: one short instruction (nil hides it). icon = UITheme icon name shown at the pill's left.
+function HUDController.SetCoach(text, icon)
+	if text == "" then
+		text = nil
+	end
+	if text == coach.Text and icon == coach.IconName then
+		return
+	end
+	local wasOn = coach.Text ~= nil
+	coach.Text = text
+	if coach.Label then
+		coach.Label.Text = text or ""
+	end
+	if icon ~= coach.IconName and coach.Body then
+		if coach.Icon then
+			coach.Icon:Destroy()
+			coach.Icon = nil
+		end
+		if icon then
+			coach.Icon = UITheme.icon(coach.Body, icon, { Name = "Icon", ZIndex = 9 })
+		end
+	end
+	coach.IconName = icon
+	if lastMt then
+		if wasOn == (text ~= nil) then
+			layoutCoach(lastMt) -- same footprint height: only the pill itself changes
+		else
+			layout(lastMt) -- event chips / toasts move under (or back from) the pill
+		end
+	end
+	if text and coach.Body and coach.Group.Visible then
+		UITheme.pop(coach.Body, 0.82, 0.28)
+	end
+end
+
+-- TutorialClient: sidebar cells to hide ({ Shop = true, ... } or nil for none); pop = returning cells pop once
+function HUDController.SetChromeHidden(set, pop)
+	if M.Sidebar and M.Sidebar.SetHidden then
+		M.Sidebar.SetHidden(set, pop)
+		if lastMt then
+			layout(lastMt)
+		end
+	end
+end
+
 function HUDController.Init(ctx)
 	ctxRef = ctx
 	local lp = Players.LocalPlayer
@@ -565,7 +775,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -609,9 +819,11 @@ function HUDController.Init(ctx)
 	end
 	if M.Toasts then
 		M.Toasts.Mount(playerGui)
-		M.Toasts.OnTap = function(kind)
+		M.Toasts.OnTap = function(kind, data)
 			if kind == "ClosestUpgrade" then
 				openScreen("Wings")
+			elseif kind == "Salute" and M.SaluteUI then
+				M.SaluteUI.Answer(data)
 			end
 		end
 	end
@@ -631,6 +843,13 @@ function HUDController.Init(ctx)
 	end
 	buildRight(hud)
 	buildEvents(hud)
+	buildCoach(hud)
+	buildWelcome(hud)
+	if M.SaluteUI then
+		M.SaluteUI.Mount(hud, { HubAction = hubAction, Toast = toast, State = ctx.State, RightRect = function()
+			return right.Rect
+		end })
+	end
 	UITheme.watchLayout(hud, layout)
 
 	local S = ctx.State.Signals
@@ -652,6 +871,7 @@ function HUDController.Init(ctx)
 	lp:GetAttributeChangedSignal("OverdriveCharge"):Connect(updateOverdrive)
 	lp:GetAttributeChangedSignal("OverdriveRemaining"):Connect(updateOverdrive)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
+	lp:GetAttributeChangedSignal("SaluteBuffEndsUnix"):Connect(updateBuff)
 	for _, attr in { "Stardust", "WingTier", "DataLoaded", "PetCount", "BagCapacity" } do
 		lp:GetAttributeChangedSignal(attr):Connect(updateBadges)
 	end
@@ -664,20 +884,37 @@ function HUDController.Init(ctx)
 	updateLuck()
 	updateOverdrive()
 	updateRested()
+	updateBuff()
 	updateBadges()
 	updateEvents()
 end
 
-function HUDController.Start(_ctx)
+function HUDController.Start(ctx)
 	if M.WorldBillboards then
 		task.spawn(M.WorldBillboards.Run)
 	end
+	if M.SaluteUI then
+		task.spawn(M.SaluteUI.Run, ctx and ctx.PerfStats and ctx.PerfStats.Wrap)
+	end
+	task.spawn(function() -- Rested welcome once per session, after the save has loaded
+		local lp = Players.LocalPlayer
+		local t0 = os.clock()
+		while lp:GetAttribute("DataLoaded") ~= true and os.clock() - t0 < 30 do
+			task.wait(0.5)
+		end
+		task.wait(1.5)
+		local secs = tonumber(lp:GetAttribute("RestedSeconds")) or 0
+		if lp:GetAttribute("DataLoaded") == true and secs > 0 then
+			showWelcome(secs)
+		end
+	end)
 	while true do
 		task.wait(1)
 		local ok, err = pcall(function()
 			updateEvents()
 			updateOverdrive()
 			updateBadges()
+			updateBuff()
 		end)
 		if not ok then
 			warn("[HUDController] tick failed: " .. tostring(err))

@@ -93,6 +93,10 @@ function PetsScreen.Build(body, args, api)
 	local leftW = if overlayCard then 1 else 0.6
 	local tabH = Kit.tap(d, 0.1)
 	local barH = Kit.tap(d, 0.115)
+	local ebU = if d.Touch then 0.38 else 0.34 -- Equip Best width (height units)
+	-- the three counters share what the buttons leave; under 80 px each they move to their own row above the bar
+	local narrow = (1 - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 3 * d.W < 80
+	local pillRowH = if narrow then 0.075 else 0
 	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, PedSlot = nil, Token = 0 }
 
 	-- pedestal mode (own plot only)
@@ -117,12 +121,12 @@ function PetsScreen.Build(body, args, api)
 	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = { leftW * 0.855, tabH / 2 + 0.005, leftW * 0.27, tabH * 0.8 } })
 
 	---------------------------------------------------------------------------------------------- grid
-	local gridTop, gridBottom = tabH + 0.02, 1 - barH - 0.025
+	local gridTop, gridBottom = tabH + 0.02, 1 - barH - 0.025 - (if narrow then pillRowH + 0.012 else 0)
 	local gridBg = Kit.card(body, { Name = "GridBg", Rect = { leftW / 2, (gridTop + gridBottom) / 2, leftW - 0.005, gridBottom - gridTop + 0.01 }, Color = C.CharcoalDeep, Corner = 0.04, Stroke = 0.006 })
 	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, 0.5, 0.97, 0.95 } })
 	local gridPx = leftW * d.W * 0.97 - 8
 	local cols = math.clamp(math.floor(gridPx / (if d.Touch then 58 else 96)), 4, 8)
-	Kit.grid(scroll, cols, 1)
+	local cellGrid = Kit.cellGrid(scroll, cols, 1, (leftW - 0.005) * 0.97 * d.W, (gridBottom - gridTop + 0.01) * 0.95 * d.H)
 	local tilePx = gridPx / cols
 	local big = tilePx >= 80
 	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets here yet. Fly and land to find some!", Rect = { 0.5, 0.5, 0.8, 0.14 }, Stroke = 0.1 })
@@ -137,7 +141,7 @@ function PetsScreen.Build(body, args, api)
 		x += w + fx(d, 0.02)
 		return cx, w
 	end
-	local ebX, ebW = slot(if d.Touch then 0.38 else 0.34)
+	local ebX, ebW = slot(ebU)
 	local equipBest = Kit.button(body, { Name = "EquipBest", Text = "Equip Best", Kind = "Lime", Rect = { ebX, by, ebW, barH }, OnActivated = function()
 		if S.DeleteMode then
 			S.AskDelete()
@@ -150,14 +154,21 @@ function PetsScreen.Build(body, args, api)
 		S.SetDeleteMode(not S.DeleteMode)
 	end })
 	UITheme.icon(trash, "icon_trash", { Name = "Icon", Size = UDim2.fromScale(0.8, 0.8), ZIndex = trash.ZIndex + 4 })
+	-- tutorial (GDD 6A): Auto-Delete stays hidden until the first upgrade (FtueStep 5 / TutorialDone); the lock takes its slot
+	local p0 = Kit.Profile()
+	local hideAuto = p0.TutorialDone ~= true and math.max(Kit.Num("FtueStep", 0), tonumber(p0.FtueStep) or 0) < 5
 	local aX, aW = slot(barH)
-	local auto = Kit.button(body, { Name = "AutoDelete", Text = "AUTO", Kind = "Slate", Rect = { aX, by, aW, barH }, OnActivated = function()
+	if hideAuto then
+		x -= aW + fx(d, 0.02)
+	end
+	local auto, autoHolder = Kit.button(body, { Name = "AutoDelete", Text = "AUTO", Kind = "Slate", Rect = { aX, by, aW, barH }, OnActivated = function()
 		if Kit.Profile().AutoDeleteUnlocked == true then
 			Kit.Open("AutoDelete")
 		else
 			Kit.Toast("Info", { Text = "Auto-Delete unlocks when you reach Thunder Spire!" })
 		end
 	end })
+	autoHolder.Visible = not hideAuto
 	local lX, lW = slot(barH)
 	local lockBtn = Kit.button(body, { Name = "LockToggle", Text = "", Kind = "Gold", Rect = { lX, by, lW, barH }, OnActivated = function()
 		local e = S.Entry(S.Selected)
@@ -169,11 +180,13 @@ function PetsScreen.Build(body, args, api)
 	end })
 	UITheme.icon(lockBtn, "icon_lock", { Name = "Icon", Size = UDim2.fromScale(0.78, 0.78), ZIndex = lockBtn.ZIndex + 4 })
 	local pills = {}
-	local px0 = x
-	local pw = (1 - px0) / 3
+	local px0 = if narrow then 0 else x
+	local pw = (if narrow then leftW else 1 - px0) / 3 -- the counter row stays left of the inspection card
+	local pillY, pillH = if narrow then 1 - barH - 0.012 - pillRowH / 2 else by, if narrow then pillRowH else barH * 0.8
 	for i, p in { { "Equipped", "icon_paw" }, { "Pedestals", "glyph_pedestal" }, { "Bag", "icon_pets" } } do
-		local row, _, label = UITheme.iconLabel(body, p[2], { Name = p[1] .. "Pill", Ratio = (pw * d.A) / (barH * 0.8), IconScale = 1, Text = "0/0", Stroke = 0.12, ZIndex = body.ZIndex + 2 })
-		Kit.place(row, px0 + pw * (i - 0.5), by, pw * 0.94, barH * 0.8)
+		local w = pw * 0.94
+		local row, _, label = UITheme.iconLabel(body, p[2], { Name = p[1] .. "Pill", Ratio = math.min(w * d.A / pillH, 4.5), IconScale = 1, Text = "0/0", Stroke = 0.12, ZIndex = body.ZIndex + 2 })
+		Kit.place(row, px0 + pw * (i - 0.5), pillY, if narrow then math.min(w, 4.5 * pillH / d.A) else w, pillH)
 		pills[p[1]] = label
 	end
 
@@ -451,9 +464,15 @@ function PetsScreen.Build(body, args, api)
 			t.Cell.Visible = show
 			if show then
 				shown += 1
-				t.Cell.LayoutOrder = shown
+				t.Order = shown
 			end
 			paintTile(t, e)
+		end
+		cellGrid.Count(shown)
+		for _, t in tiles do
+			if t.Cell.Visible then
+				cellGrid.Place(t.Cell, t.Order)
+			end
 		end
 		for uid, t in tiles do
 			if not seen[uid] then

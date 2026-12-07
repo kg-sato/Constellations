@@ -7,6 +7,8 @@
 -- count. ProximityPromptService.PromptTriggered opens the matching screen (placeholders in Wave 1) or toggles Train,
 -- and other players' pedestal prompts are disabled locally. Pedestal income is read from the pedestal Part
 -- attributes IncomePerSec / Pending (live, ~1/s), never from the PlotSlots snapshot.
+-- Wave 3: the LAUNCH PAD sign hides while LocalPlayer ActiveState is not "Hub" (or the client is already launching),
+-- so the camera never flies through it at take-off; attribute / signal listeners, no per-frame work.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -31,6 +33,14 @@ local opts = {}
 local signs = {} -- BillboardGui -> info { Kind, Plot, Slot, ZoneId, Part, PlotModel } (false = not classified yet)
 local prompts = {} -- ProximityPrompt -> true
 local started = false
+local AWAY = { Launching = true, Flying = true, Diving = true, Revealing = true } -- client FlightStates off the pad
+
+-- the LAUNCH PAD sign shows only while the player stands in the hub
+local function padSignOn()
+	local st = Players.LocalPlayer:GetAttribute("ActiveState")
+	local fs = ctxRef and ctxRef.State and ctxRef.State.FlightState
+	return (st == nil or st == "Hub") and not AWAY[fs]
+end
 
 local function eggCost(zoneId)
 	for _, e in ShopConfig.Eggs do
@@ -230,7 +240,20 @@ local function updateSign(sign, info, now)
 		end
 		setSign(sign, true, "PET INDEX", C.White, string.format("%d / %d found", found, #PetsConfig.List), C.Cyan)
 	elseif kind == "LaunchPad" then
-		setSign(sign, true, "LAUNCH PAD", C.White, "Step on to fly!", C.Cyan)
+		setSign(sign, padSignOn(), "LAUNCH PAD", C.White, "Step on to fly!", C.Cyan)
+	end
+end
+
+local function refreshPadSigns()
+	local on = padSignOn()
+	for sign, info in signs do
+		if info and info.Kind == "LaunchPad" and sign.Parent then
+			if on then
+				setSign(sign, true, "LAUNCH PAD", C.White, "Step on to fly!", C.Cyan)
+			elseif sign.Enabled then
+				sign.Enabled = false
+			end
+		end
 	end
 end
 
@@ -324,6 +347,10 @@ function WorldBillboards.Init(ctx, o)
 			watchRoot(child)
 		end
 	end)
+	lp:GetAttributeChangedSignal("ActiveState"):Connect(refreshPadSigns)
+	if ctx and ctx.State and ctx.State.Signals then
+		ctx.State.Signals.FlightStateChanged:Connect(refreshPadSigns)
+	end
 	lp:GetAttributeChangedSignal("AssignedPlotIndex"):Connect(function()
 		for prompt in prompts do
 			applyPrompt(prompt)

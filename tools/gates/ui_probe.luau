@@ -36,7 +36,8 @@ end
 local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, overlaps = {} }
 local buttons = {}
 -- Roblox-owned GUIs (legacy chat, touch controls, freecam) are not ours to validate
-local ENGINE_GUIS = { Chat = true, TouchGui = true, Freecam = true, BubbleChat = true }
+-- ProximityPrompts = Roblox's default prompt UI (prompts use Style Default), drawn by the engine, not by our code
+local ENGINE_GUIS = { Chat = true, TouchGui = true, Freecam = true, BubbleChat = true, ProximityPrompts = true }
 for _, sg in pg:GetChildren() do
 	if sg:IsA("ScreenGui") and sg.Enabled and not ENGINE_GUIS[sg.Name] then
 		table.insert(res.guis, sg.Name)

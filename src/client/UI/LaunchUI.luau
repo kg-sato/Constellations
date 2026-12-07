@@ -7,6 +7,8 @@
 -- pill, "+Power" readout, TAP TO LAUNCH! and a full-screen tap catcher (only in Timing, so it never overlaps the
 -- card or LAUNCH). Hidden while a modal is open (LocalPlayer attribute UIModalOpen). Space / ButtonA belong to
 -- FlightClient: this module never binds them.
+-- Wave 3 (GDD 6B): 2+ Perfects in a row show a gold "FLAWLESS?" sticker on the power card and "FLAWLESS? TAP!" on
+-- the timing caption; Good stops add the signed direction (TOO EARLY / TOO LATE) under GOOD!.
 --
 -- Timing math shared with FlightClient / FlightServer (|offset| = seconds from the Green centre; the marker rises for
 -- HALF_CYCLE s then falls, so marker t = 1 - |offset| / HALF_CYCLE):
@@ -100,6 +102,7 @@ local lastBand = 0
 local dragging = nil
 local resultToken = 0
 local tapPulse = nil
+local perfectStreak = 0 -- consecutive Perfect launches (from ShowResult); 2+ shows the FLAWLESS? prompt (GDD 6B)
 local el = {} -- built instances
 
 -- card internals are laid out in card-height units (h = 1, w = ratio r) and stored as scale
@@ -282,6 +285,14 @@ local function build()
 	dest.RichText = true
 	cplace(dest, r, r / 2, 1 - pad - 0.075, r - 2 * pad, 0.14)
 	el.Dest = dest
+	-- "FLAWLESS?" gold sticker on the destination row (2+ Perfects in a row); the destination text gives it room
+	local fw = 0.95
+	local flawless = UITheme.frame(body, { Name = "FlawlessHolder", Transparency = 1, ZIndex = 9, Visible = false })
+	cplace(flawless, r, r - pad - fw / 2, 1 - pad - 0.075, fw, 0.19)
+	flawless.Rotation = -5
+	el.Flawless = flawless
+	el.FlawlessPill = UITheme.pill(flawless, { Name = "Flawless", Kind = "Gold", Text = "FLAWLESS?", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.1, ZIndex = 10, LabelSize = UDim2.fromScale(0.84, 0.72) })
+	el.DestFull, el.DestShort = { r / 2, r - 2 * pad }, { pad + (r - 2 * pad - fw - 0.04) / 2, r - 2 * pad - fw - 0.04 }
 
 	-------------------------------------------------------------------------------------------------- LAUNCH button
 	local launch = UITheme.cluster(gui, "LaunchHolder", Vector2.new(0.5, 1), "pinned to the bottom centre, clear of thumbstick and jump", 5)
@@ -453,6 +464,18 @@ function LaunchUI.SetPhase(p)
 		el.TapLabel.Size = UDim2.fromScale(1, 1)
 	end
 	updateVisibility()
+	-- FLAWLESS? prompt: sticker on the power card, and the timing caption asks for one more
+	local flawless = perfectStreak >= 2
+	if el.Flawless and el.Flawless.Visible ~= (flawless and p == "Aim") then
+		el.Flawless.Visible = flawless and p == "Aim"
+		local d = if el.Flawless.Visible then el.DestShort else el.DestFull
+		el.Dest.Position = UDim2.fromScale(d[1] / el.Ratio, el.Dest.Position.Y.Scale)
+		el.Dest.Size = UDim2.fromScale(d[2] / el.Ratio, el.Dest.Size.Y.Scale)
+		if el.Flawless.Visible then
+			UITheme.pop(el.FlawlessPill, 0.6, 0.3)
+		end
+	end
+	el.TapLabel.Text = if flawless then "FLAWLESS? TAP!" else "TAP TO LAUNCH!"
 	if p == "Aim" and prev ~= "Aim" then
 		UITheme.pop(el.CardBody, 0.85, 0.25)
 		UITheme.pop(el.LaunchInner, 0.7, 0.3)
@@ -517,24 +540,30 @@ function LaunchUI.SetMarker(t)
 	end
 end
 
--- "PERFECT!" | "GOOD!" | "TOO EARLY!" (offset < 0) | "TOO LATE!" (offset > 0) + "xN STREAK!" from 2 in a row
+-- "PERFECT!" (+ "xN STREAK!" from 2 in a row) | "GOOD!" + "TOO EARLY" / "TOO LATE" | "TOO EARLY!" / "TOO LATE!" (miss).
+-- signedOffset < 0 = stopped before the Green centre (GDD 6B signed feedback)
 function LaunchUI.ShowResult(timing, signedOffset, streak)
+	local n = tonumber(streak) or 0
+	perfectStreak = if timing == "Perfect" then n else 0
 	if not gui then
 		return
 	end
 	local off = tonumber(signedOffset) or 0
 	local text, color
+	local sub, subColor = "", C.Gold
 	if timing == "Perfect" then
 		text, color = "PERFECT!", C.Timing[5]
+		sub = if n >= 2 then string.format("x%d STREAK!", n) else ""
 	elseif timing == "Good" then
 		text, color = "GOOD!", C.Timing[4]
+		sub, subColor = if off < 0 then "TOO EARLY" elseif off > 0 then "TOO LATE" else "", C.White
 	else
 		text, color = if off < 0 then "TOO EARLY!" else "TOO LATE!", C.Timing[1]
 	end
 	el.ResultText.Text = text
 	el.ResultText.TextColor3 = color
-	local n = tonumber(streak) or 0
-	el.Streak.Text = if n >= 2 then string.format("x%d STREAK!", n) else ""
+	el.Streak.Text = sub
+	el.Streak.TextColor3 = subColor
 	el.Result.Visible = true
 	UITheme.pop(el.ResultText, 0.5, 0.3)
 	resultToken += 1

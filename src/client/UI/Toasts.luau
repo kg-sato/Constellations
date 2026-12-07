@@ -4,6 +4,7 @@
 -- ClosestUpgrade, Breakthrough, RareDrop, Error, Info, Reward (server Notify + local ClientState.Toast).
 -- Read-only (Active = false): toasts never block taps, except kinds in TAPPABLE (ClosestUpgrade): a transparent hit
 -- button 1.6x the toast height (>= 44 px on phones) calls Toasts.OnTap(kind, data), set by HUDController.
+-- Wave 3: kind Salute (incoming Sky Salute, tappable = answer it) and data.Life (seconds on screen, default LIFE).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -21,7 +22,7 @@ local LIFE = 3.6
 local DEDUPE = 2
 local TW, TH, GAP = 0.68, 0.058, 0.012 -- toast size and gap in layout units (x Soft)
 
-local TAPPABLE = { ClosestUpgrade = true }
+local TAPPABLE = { ClosestUpgrade = true, Salute = true }
 local HIT_H = TH * 1.6 -- tap box height in layout units; place() raises it to >= 46 px on small screens
 local hitH = HIT_H
 
@@ -38,6 +39,7 @@ local STYLE = {
 	ClosestUpgrade = { Kind = "Gold", Icon = "icon_wings" },
 	Breakthrough = { Kind = "Purple", Icon = "glyph_star", Fallback = { Glyph = "★", Kind = "Purple" } },
 	RareDrop = { Kind = "Purple", Icon = "icon_paw" },
+	Salute = { Kind = "Gold", Icon = "glyph_salute" },
 }
 
 -- shown when a toast arrives without any text (FlightClient sends { Text, Reason? }; server Notify sends typed payloads)
@@ -177,7 +179,7 @@ function Toasts.Push(kind, data)
 	end
 	relayout()
 	UITheme.pop(pill, 0.75, 0.25)
-	task.delay(LIFE, function()
+	task.delay(math.clamp(tonumber(data.Life) or LIFE, 1, 10), function()
 		remove(it)
 	end)
 end

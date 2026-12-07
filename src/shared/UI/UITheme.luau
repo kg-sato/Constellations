@@ -638,6 +638,9 @@ UITheme.IconFallback = {
 	glyph_robux = { Glyph = "R$", Kind = "Lime" },
 	glyph_star = { Glyph = "★", Kind = "Purple" },
 	glyph_check = { Glyph = "✓", Kind = "Lime" },
+	-- Wave 3 (S5): Sky Salute / Wing Clink, tutorial coach
+	glyph_salute = { Glyph = "🙌", Kind = "Gold" },
+	glyph_coach = { Glyph = "➜", Kind = "Sky" },
 }
 
 -- Icon: uploaded image when UIAssetIds has it; a gradient disc + stroke + glyph underneath stays visible until the
