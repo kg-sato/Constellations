@@ -1346,6 +1346,22 @@ function HubServer.Init(c: any)
 		warn("[HubServer] ProfileManager missing: every hub action will answer 'still loading'")
 	end
 	Players.PlayerRemoving:Connect(onLeave)
+	-- Studio-only QA hook (IsStudio is false on live servers): ServerStorage attribute TestWing = "<tier>:<wingPower>"
+	-- gives the first player those wings and that Wing Power, so the coordinator can test and film Sections 3-6.
+	if game:GetService("RunService"):IsStudio() and pm then
+		local ServerStorage = game:GetService("ServerStorage")
+		ServerStorage:GetAttributeChangedSignal("TestWing"):Connect(function()
+			local tier, power = string.match(tostring(ServerStorage:GetAttribute("TestWing")), "^(%d+):(%d+)$")
+			local t, player = tonumber(tier), Players:GetPlayers()[1]
+			local data = if player then pm.GetData(player) else nil
+			if not (data and t and WingsConfig.List[t]) then
+				return
+			end
+			data.WingTier, data.EquippedWingTier, data.WingPower = t, t, tonumber(power)
+			commit(player, data, { "WingTier", "EquippedWingTier", "WingPower" })
+			HubServer.AttachWing(player)
+		end)
+	end
 	local rv = c.Get("RemoteValidator")
 	if rv and type(rv.Bind) == "function" then
 		rv.Bind("HubAction", dispatch)
