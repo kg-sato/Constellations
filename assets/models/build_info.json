@@ -1,0 +1,253 @@
+{
+ "StarRing": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/StarRing.glb",
+  "tris": 472,
+  "budget": 500,
+  "sizeStuds": [
+   24.8,
+   24.8,
+   2.2
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-052"
+  ]
+ },
+ "StormCloud": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/StormCloud.glb",
+  "tris": 448,
+  "budget": 500,
+  "sizeStuds": [
+   20.189,
+   17.698,
+   12.36
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-053"
+  ]
+ },
+ "Pickup_SparkOrb": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/Pickup_SparkOrb.glb",
+  "tris": 416,
+  "budget": 500,
+  "sizeStuds": [
+   7.463,
+   6.0,
+   6.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-076"
+  ]
+ },
+ "Pickup_GoldenFeather": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/Pickup_GoldenFeather.glb",
+  "tris": 162,
+  "budget": 500,
+  "sizeStuds": [
+   5.311,
+   6.321,
+   1.067
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-060"
+  ]
+ },
+ "Pickup_PrismStar": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/Pickup_PrismStar.glb",
+  "tris": 80,
+  "budget": 500,
+  "sizeStuds": [
+   6.277,
+   5.97,
+   2.65
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-068"
+  ]
+ },
+ "Pickup_SolarCell": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/Pickup_SolarCell.glb",
+  "tris": 448,
+  "budget": 500,
+  "sizeStuds": [
+   5.095,
+   6.878,
+   2.8
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-084"
+  ]
+ },
+ "Pickup_Moonstone": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/Pickup_Moonstone.glb",
+  "tris": 240,
+  "budget": 500,
+  "sizeStuds": [
+   6.006,
+   6.748,
+   2.08
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-092"
+  ]
+ },
+ "Pickup_FallenStar": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/Pickup_FallenStar.glb",
+  "tris": 120,
+  "budget": 500,
+  "sizeStuds": [
+   6.372,
+   6.06,
+   2.5
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-100"
+  ]
+ },
+ "LaunchPad": {
+  "kind": "Prop",
+  "folder": "Props",
+  "file": "assets/models/Props/LaunchPad.glb",
+  "tris": 468,
+  "budget": 500,
+  "sizeStuds": [
+   36.0,
+   2.3,
+   36.0
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-027",
+   "REF-028"
+  ]
+ },
+ "Pedestal": {
+  "kind": "Prop",
+  "folder": "Props",
+  "file": "assets/models/Props/Pedestal.glb",
+  "tris": 432,
+  "budget": 500,
+  "sizeStuds": [
+   4.0,
+   2.5,
+   4.0
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-031"
+  ]
+ },
+ "SkyChick": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/SkyChick.glb",
+  "tris": 1428,
+  "budget": 1500,
+  "sizeStuds": [
+   3.712,
+   4.605,
+   3.362
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-104",
+   "REF-105"
+  ]
+ },
+ "WindBunny": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/WindBunny.glb",
+  "tris": 1288,
+  "budget": 1500,
+  "sizeStuds": [
+   4.313,
+   5.939,
+   3.478
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-106",
+   "REF-107"
+  ]
+ },
+ "CloudPuppy": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/CloudPuppy.glb",
+  "tris": 1480,
+  "budget": 1500,
+  "sizeStuds": [
+   3.114,
+   3.905,
+   3.961
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-108",
+   "REF-109"
+  ]
+ },
+ "GoldenRobin": {
+  "kind": "Pet",
+  "folder": "Pets",
+  "file": "assets/models/Pets/GoldenRobin.glb",
+  "tris": 1316,
+  "budget": 1500,
+  "sizeStuds": [
+   3.248,
+   5.36,
+   3.947
+  ],
+  "grounded": true,
+  "refs": [
+   "REF-110",
+   "REF-111"
+  ]
+ },
+ "FeatherStarter": {
+  "kind": "Wing",
+  "folder": "Wings",
+  "file": "assets/models/Wings/FeatherStarter.glb",
+  "tris": 1688,
+  "budget": 2000,
+  "sizeStuds": [
+   10.275,
+   4.108,
+   1.468
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-034",
+   "REF-035"
+  ],
+  "attachCFrame": [
+   -0.0,
+   0.57,
+   1.466
+  ]
+ }
+}

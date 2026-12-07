@@ -7,7 +7,7 @@ Run: unattended overnight build, Wave 0 -> M1 -> M2 -> M3 -> M4 (coordinator ses
 | Milestone | Status | Key metrics |
 |---|---|---|
 | Wave 0 contracts | PASS 2026-12-06 23:2x | Gate 0: 0 fails (24 pets, 4/section, REF-104..151, 6 wings, 6 sections contiguous 0..2700, ground Z within 1 stud of the formula, 8 plots at spec coords, rarity/size chances sum 1, zone odds sum 1 at luck 1 and 10, SpawnPlan deterministic, 38 static storm clouds, 15 remotes, T1 full power = 300 studs, T6 Perfect reaches 2700); compile check 22 scripts 0 errors |
-| M1 greybox flight + server spine | pending | |
+| M1 greybox flight + server spine | PARTIAL (run cut by usage limit ~00:50) | Flight loop PASS in Play on a temp pad (8 pickups, zone 2, 723 Stardust, 55 WP, 1 pet, 0 console warnings, PerfClient avg 0.012 ms / PerfServer max 0.046 ms); compile 54 scripts 0 errors; 15 S4 meshes inserted; S2 + S5 Wave 1 done; S3 WorldBuilder written (7 modules, syntax-checked by S3) but never run in Studio; place saved |
 | M2 progression, pets, wings, UI | pending | |
 | M3 FTUE, retention, audio, soak | pending | |
 | M4 security, compliance, sign-off | pending | |
@@ -44,10 +44,21 @@ This session:
 25. Plot bases are raised slabs whose top is not coplanar with the hub floor (plots overlap the floor edge at X = +-85); `tools/gates/zfight_scan.luau` checks the whole place after every world build (self-test found the 4 planted overlaps).
 26. Controls: WASD/arrows or left stick steer, Space/ButtonA launch and tap, Shift/ButtonB dives early (lets a strong wing still farm a near section's pets).
 27. `Constellation.rbxl` is listed in `.gitignore` (binary; the world is rebuilt by `WorldBuilder` and assets by `tools/insert_assets.py`).
+28. Early M1 smoke test (before the world existed, temp pad + floor in Play only): all 6 server and 6 client modules load, 0 console warnings, AutoTest "1:Perfect" flew 8 pickups to zone 2 (FinalS 465.8) and paid 723 Stardust + 55 Wing Power + 1 pet. Studio Play has no API access for this unpublished place, so ProfileStore runs on its mock (no real saves in Play; morning check on a published test server).
+29. A read-only reviewer audited the Wave 1 server code (12 findings, 2 High: landing-farm loop and pickup claims not tied to the character's position). FlightServer items went back to S2 at once; HubServer/ProfileManager items are `docs/agent_briefs/S1_wave2_fixes.md`; the coordinator fixed ServerBootstrap (WaitForChild timeouts, no Start after a failed Init).
+30. CONTRACTS amended: the server `ActiveState` goes Hub -> Flying -> Landing -> Hub; "Launching" exists only client-side (the launch check is synchronous).
+31. Wave 2 pipelined early for independent tracks: S1 Wave 2 (Monetization/Event/Salute) started while S3/S5 Wave 1 still ran (server-only files), and S4 Wave 2 runs as 4 parallel mesh batches (P1 pets S2-S3 + seam fix, P2 pets S4-S5, P3 pets S6 + 6 wings, W gates/eggs/hub props). The M1 and M2 gates are unchanged.
+32. Made the art pipeline parallel-safe: `tools/art/jsonlock.py` (lock + atomic replace, self-check 2 x 40 increments = 80) now guards build_info/audit/grades/uploaded/manifest JSON; batches keep specs in `tools/art/batch_<id>.py`.
+33. Mesh insert step now sets `MeshPart.Color` white (S4 meshes carry vertex colours that multiply with Color); facing -Z verified in a Studio screenshot (`qa/shots/pets_front_m1.png`).
 
 ## Morning follow-ups (NEEDS_POLISH, pending moderation, deferred)
 
-(none yet)
+**Run stopped at ~00:50 by the account usage limit.** All agents were stopped cleanly; the until-gate was disarmed; place saved. To resume, in a fresh session:
+1. Run S3's WorldBuilder: `python tools/studio.py sync server` then `python tools/studio.py luau tools/gates/build_world.luau`, then `tools/gates/zfight_scan.luau`, `python tools/shots.py`.
+2. Upload the UI pack: `python tools/ui_upload.py`, then `python tools/studio.py sync shared`.
+3. Re-run the M1 flight test on the real pad (`tools/gates/m1_start.luau` Server, poll `m1_poll.luau` Client) and expect `AutoTestState=Done`.
+4. Relaunch the stopped Wave 2 work from its briefs (none of it finished): S2 fix round (FlightServer landing farm + position checks, see decision 29), S1 Wave 2 (`S1_wave2.md` + `S1_wave2_fixes.md`), S4 batches P1/P2/P3/W (`S4_wave2_notes.md`; partial `tools/art/batch_*.py` files may exist), S3 Wave 2 (`S3_wave2.md`), S5 Wave 2 (`S5_wave2.md`, plus S5's contract requests: BandAt return order, `UIModalOpen`/`HudFlightAreaPct` attributes, ScreenManager/HUDController APIs), then Wave 3 (`S6_wave3.md`) and M4.
+- NEEDS_MESH_POLISH: `Pickup_SparkOrb` (veins), `FeatherStarter` (flat wing); seam line down the belly of SkyChick, CloudPuppy, WindBunny, GoldenRobin.
 
 ## Morning human checklist
 

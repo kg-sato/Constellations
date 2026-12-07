@@ -1,0 +1,97 @@
+[
+ {
+  "file": "stud_tile.png",
+  "name": "stud_tile",
+  "use": "Classic stud, white with alpha shading, tileable. UITheme.tile shows it at 6-10 % inside dark panels and bar fills (REF-182)."
+ },
+ {
+  "file": "stripes_tile.png",
+  "name": "stripes_tile",
+  "use": "45-degree white stripes, tileable (period = half the tile). UITheme.tile shows it at 8-12 % on headers (REF-184)."
+ },
+ {
+  "file": "gloss_top.png",
+  "name": "gloss_top",
+  "use": "Soft white top sheen for candy buttons and pills (shown at ~20 %)."
+ },
+ {
+  "file": "icon_stardust.png",
+  "name": "icon_stardust",
+  "use": "Stardust currency icon: gold crescent + cyan star (REF-186)."
+ },
+ {
+  "file": "icon_wingpower.png",
+  "name": "icon_wingpower",
+  "use": "Wing Power currency icon: gold wing + cyan up arrow (REF-187)."
+ },
+ {
+  "file": "icon_shop.png",
+  "name": "icon_shop",
+  "use": "Sidebar Shop: green cart with gold crown (REF-193)."
+ },
+ {
+  "file": "icon_wings.png",
+  "name": "icon_wings",
+  "use": "Sidebar Wings: white feathered wing pair (REF-177)."
+ },
+ {
+  "file": "icon_index.png",
+  "name": "icon_index",
+  "use": "Sidebar Index: purple open book with gold star (REF-190)."
+ },
+ {
+  "file": "icon_pets.png",
+  "name": "icon_pets",
+  "use": "Sidebar Pets: orange paw (REF-177)."
+ },
+ {
+  "file": "icon_daily.png",
+  "name": "icon_daily",
+  "use": "Sidebar Daily: blue gift with gold ribbon (REF-192)."
+ },
+ {
+  "file": "icon_luck.png",
+  "name": "icon_luck",
+  "use": "Luck pill: green four-leaf clover with gold star (REF-189)."
+ },
+ {
+  "file": "icon_overdrive.png",
+  "name": "icon_overdrive",
+  "use": "Overdrive button/bar: gold bolt with cyan sparks (REF-188)."
+ },
+ {
+  "file": "icon_egg.png",
+  "name": "icon_egg",
+  "use": "Egg stands / egg screens: cream egg with constellation spots."
+ },
+ {
+  "file": "icon_lock.png",
+  "name": "icon_lock",
+  "use": "Locked slots / lock toggle: gold padlock."
+ },
+ {
+  "file": "icon_trash.png",
+  "name": "icon_trash",
+  "use": "Delete / auto-delete: red bin (REF-191)."
+ },
+ {
+  "file": "icon_paw.png",
+  "name": "icon_paw",
+  "use": "Equipped badge: green disc with white paw (REF-179)."
+ },
+ {
+  "file": "icon_close.png",
+  "name": "icon_close",
+  "use": "White X with black outline, for red close buttons."
+ },
+ {
+  "file": "icon_timer.png",
+  "name": "icon_timer",
+  "use": "Timers / countdowns: gold stopwatch."
+ },
+ {
+  "file": "icon_gift.png",
+  "name": "icon_gift",
+  "use": "Rewards / free gifts: pink gift with gold ribbon."
+ }
+]

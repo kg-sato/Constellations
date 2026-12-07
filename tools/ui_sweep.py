@@ -54,7 +54,7 @@ def main():
         else:
             j = {"raw": probe[-400:]}
         os.environ["STUDIO_SHOT"] = str(OUT / f"{label}.png")
-        studio.call("screen_capture", {})
+        studio.call("screen_capture", {"capture_id": label})
         report[label] = {"device": dev or f"{w}x{h}", "resolution": r.strip()[-60:], **j}
         print(label, r.strip()[-40:], json.dumps(j.get("counts", j.get("raw", ""))))
     try:

@@ -1,0 +1,1747 @@
+{
+ "UIClick": [
+  {
+   "id": "15675059323",
+   "name": "Roblox_UI_Bright_Click",
+   "creator": "Roblox",
+   "duration": null,
+   "desc": "",
+   "query": "ui click"
+  },
+  {
+   "id": "15675032796",
+   "name": "Roblox_UI_Small_Click",
+   "creator": "Roblox",
+   "duration": null,
+   "desc": "",
+   "query": "ui click"
+  },
+  {
+   "id": "9119717523",
+   "name": "Switch Click On Or Off Toggle Button 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.4,
+   "desc": "Switch, Click On or Off, Toggle Button  Duration: 0.4 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "button click"
+  },
+  {
+   "id": "9119717529",
+   "name": "Switch Click On Or Off Toggle Button 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.5,
+   "desc": "Switch, Click On or Off, Toggle Button  Duration: 0.5 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "button click"
+  },
+  {
+   "id": "9119717950",
+   "name": "Switch Clicks Metallic Dull Pops 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.4,
+   "desc": "Switch Clicks, Metallic, Dull Pops, Various Versions  Duration: 0.4 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "pop click"
+  },
+  {
+   "id": "9120442381",
+   "name": "Vocal Clicks Tongue Throat Suction Pops 9 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Vocal Clicks, Tongue and Throat Suction, Pops, Clicks, Somewhat Resonant, Possible Use: Alien Vocal Sweetener  Duration: 1.2 seconds Category: Voices - Alien As",
+   "query": "pop click"
+  },
+  {
+   "id": "9119717971",
+   "name": "Switch Clicks Metallic Dull Pops 9 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.4,
+   "desc": "Switch Clicks, Metallic, Dull Pops, Various Versions  Duration: 0.4 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "pop click"
+  },
+  {
+   "id": "9119718099",
+   "name": "Switch Clicks Metallic Dull Pops 12 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.4,
+   "desc": "Switch Clicks, Metallic, Dull Pops, Various Versions  Duration: 0.4 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "pop click"
+  },
+  {
+   "id": "9119718889",
+   "name": "Switch Clicks Metallic Dull Pops 22 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.6,
+   "desc": "Switch Clicks, Metallic, Dull Pops, Various Versions  Duration: 0.6 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "pop click"
+  },
+  {
+   "id": "9119717674",
+   "name": "Switch Clicks Metallic Dull Pops 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.8,
+   "desc": "Switch Clicks, Metallic, Dull Pops, Various Versions  Duration: 0.8 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "pop click"
+  },
+  {
+   "id": "9120442210",
+   "name": "Vocal Clicks Tongue Throat Suction Pops 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.1,
+   "desc": "Vocal Clicks, Tongue and Throat Suction, Pops, Clicks, Somewhat Resonant, Possible Use: Alien Vocal Sweetener  Duration: 1.1 seconds Category: Voices - Alien As",
+   "query": "pop click"
+  },
+  {
+   "id": "9119718451",
+   "name": "Switch Clicks Metallic Dull Pops 16 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.4,
+   "desc": "Switch Clicks, Metallic, Dull Pops, Various Versions  Duration: 1.4 seconds Category: Switches Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "pop click"
+  }
+ ],
+ "UIOpen": [],
+ "UIClose": [],
+ "UIError": [],
+ "Purchase": [],
+ "CoinGain": [],
+ "Notify": [
+  {
+   "id": "17208361335",
+   "name": "Roblox GUI - Notification High",
+   "creator": "Roblox",
+   "duration": null,
+   "desc": "",
+   "query": "notification"
+  },
+  {
+   "id": "9126073001",
+   "name": "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Synth Sparkle Tone, High Pitch Bell Tone, Ding, Ring, UI  Full Name: Synth Sparkle Tone High Pitch Bell Tone Ding 4 Duration: 1.2 seconds Category: User Interfa",
+   "query": "ding"
+  },
+  {
+   "id": "9126073318",
+   "name": "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.6,
+   "desc": "Synth Sparkle Tone, High Pitch Bell Tone, Ding, Ring, UI  Full Name: Synth Sparkle Tone High Pitch Bell Tone Ding 1 Duration: 1.6 seconds Category: User Interfa",
+   "query": "ding"
+  }
+ ],
+ "TimingTick": [],
+ "TimingPerfect": [],
+ "TimingGood": [],
+ "TimingMiss": [],
+ "LaunchThump": [
+  {
+   "id": "9113551983",
+   "name": "Boom Thump Rattling Impacts Light Crunch 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.6,
+   "desc": "Boom Thump, Rattling Impacts, Light Crunch  Duration: 1.6 seconds Category: Whooshes - Impact Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "impact thump"
+  },
+  {
+   "id": "9113551773",
+   "name": "Boom Thump Rattling Impacts Light Crunch 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.7,
+   "desc": "Boom Thump, Rattling Impacts, Light Crunch  Duration: 1.7 seconds Category: Whooshes - Impact Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "impact thump"
+  },
+  {
+   "id": "9113551901",
+   "name": "Boom Thump Rattling Impacts Light Crunch 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Boom Thump, Rattling Impacts, Light Crunch  Duration: 1.2 seconds Category: Whooshes - Impact Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "impact thump"
+  },
+  {
+   "id": "9113551779",
+   "name": "Boom Thump Rattling Impacts Light Crunch 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.8,
+   "desc": "Boom Thump, Rattling Impacts, Light Crunch  Duration: 1.8 seconds Category: Whooshes - Impact Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "impact thump"
+  },
+  {
+   "id": "9114362918",
+   "name": "Explosions 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.6,
+   "desc": "Explosions, Dull, Thuddy, Constant, Distant, Lots of Variations  Duration: 2.6 seconds Category: Explosions Asset Type: Sound Effect  Courtesy of Pro Sound Effe",
+   "query": "boom low"
+  },
+  {
+   "id": "9119386802",
+   "name": "Spacecraft Hull Buckle 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Spacecraft Hull Buckle, Distant Metal Booms, Deep, Soft Impacts, Reverb  Duration: 2.2 seconds Category: Rumbles Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "boom low"
+  },
+  {
+   "id": "9119388020",
+   "name": "Spacecraft Hull Buckle 19 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.5,
+   "desc": "Spacecraft Hull Buckle, Distant Metal Booms, Deep, Soft Impacts, Reverb  Duration: 1.5 seconds Category: Rumbles Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "boom low"
+  },
+  {
+   "id": "9114079718",
+   "name": "Dinosaur Footsteps Boomy Thumps 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Dinosaur, Footstep, Boomy Thump, Reverberant Stomping  Duration: 2.1 seconds Category: Foley - Footsteps Asset Type: Sound Effect  Courtesy of Pro Sound Effects",
+   "query": "boom low"
+  },
+  {
+   "id": "9119386959",
+   "name": "Spacecraft Hull Buckle 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.6,
+   "desc": "Spacecraft Hull Buckle, Distant Metal Booms, Deep, Soft Impacts, Reverb  Duration: 1.6 seconds Category: Rumbles Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "boom low"
+  },
+  {
+   "id": "9119387345",
+   "name": "Spacecraft Hull Buckle 12 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Spacecraft Hull Buckle, Distant Metal Booms, Deep, Soft Impacts, Reverb  Duration: 2.2 seconds Category: Rumbles Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "boom low"
+  },
+  {
+   "id": "9114079968",
+   "name": "Dinosaur Footsteps Boomy Thumps 6 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.3,
+   "desc": "Dinosaur, Footstep, Boomy Thump, Reverberant Stomping  Duration: 2.3 seconds Category: Foley - Footsteps Asset Type: Sound Effect  Courtesy of Pro Sound Effects",
+   "query": "boom low"
+  },
+  {
+   "id": "9116477065",
+   "name": "Massive Footstep Impact 8 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.6,
+   "desc": "Massive Footstep Impact, Whomping Booms, Rumbling, Reverberant, Distant  Duration: 1.6 seconds Category: Robots - Misc Asset Type: Sound Effect  Courtesy of Pro",
+   "query": "boom low"
+  }
+ ],
+ "LaunchWhoosh": [
+  {
+   "id": "15674975792",
+   "name": "Roblox_UI_Whoosh_03",
+   "creator": "Roblox",
+   "duration": null,
+   "desc": "",
+   "query": "whoosh"
+  },
+  {
+   "id": "9120972321",
+   "name": "Wood Whoosh Slicing Air Quick Swings 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.8,
+   "desc": "Wood Whoosh, Slicing Air, Quick Swing  Duration: 0.8 seconds Category: Whooshes - Misc Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "whoosh"
+  },
+  {
+   "id": "9126229255",
+   "name": "Whoosh By Fast Airy Swooshing Whipping Thuds (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Whoosh By, Fast Airy Swooshing, Whipping Thud, Pounding  Full Name: Whoosh By Fast Airy Swooshing Whipping Thuds 2 Duration: 1.2 seconds Category: Whooshes - By",
+   "query": "whoosh"
+  },
+  {
+   "id": "9125805579",
+   "name": "Rising Whoosh Hissing Build Up Ascending Swo (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.1,
+   "desc": "Rising Whoosh, Hissing Build Up, Ascending Swoosh, Sharp and Airy  Full Name: Rising Whoosh Hissing Build Up Ascending Swoosh 2 Duration: 1.1 seconds Category: ",
+   "query": "whoosh"
+  },
+  {
+   "id": "9126228631",
+   "name": "Whoosh Back Zoom Swoosh Fast Camera In And O (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.9,
+   "desc": "Whoosh Back, Zoom, Swoosh, Fast Camera, In and Out, Normal, 20% Slowed, 30% Slowed, 50% Slowed  Full Name: Whoosh Back Zoom Swoosh Fast Camera In And Out 2 Dura",
+   "query": "swoosh fast"
+  },
+  {
+   "id": "9126228629",
+   "name": "Whoosh Back Zoom Swoosh Fast Camera In And O (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.9,
+   "desc": "Whoosh Back, Zoom, Swoosh, Fast Camera, In and Out, Normal, 20% Slowed, 30% Slowed, 50% Slowed  Full Name: Whoosh Back Zoom Swoosh Fast Camera In And Out 1 Dura",
+   "query": "swoosh fast"
+  },
+  {
+   "id": "9116411685",
+   "name": "Magic Swoosh Fast Zooming Pass Bys 18 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Magic Swoosh, Fast Zooming Pass By, Light Engine Like Hum  Duration: 2.4 seconds Category: Swishes Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "swoosh fast"
+  },
+  {
+   "id": "9126228625",
+   "name": "Whoosh Back Zoom Swoosh Fast Camera In And O (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.7,
+   "desc": "Whoosh Back, Zoom, Swoosh, Fast Camera, In and Out, Normal, 20% Slowed, 30% Slowed, 50% Slowed  Full Name: Whoosh Back Zoom Swoosh Fast Camera In And Out 1 Dura",
+   "query": "swoosh fast"
+  },
+  {
+   "id": "9126228457",
+   "name": "Whoosh Back Zoom Swoosh Fast Camera In And O (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.4,
+   "desc": "Whoosh Back, Zoom, Swoosh, Fast Camera, In and Out, Normal, 20% Slowed, 30% Slowed, 50% Slowed  Full Name: Whoosh Back Zoom Swoosh Fast Camera In And Out 2 Dura",
+   "query": "swoosh fast"
+  },
+  {
+   "id": "9126229488",
+   "name": "Whoosh By Fast Airy Swooshing Whipping Thuds (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.4,
+   "desc": "Whoosh By, Fast Airy Swooshing, Whipping Thud, Pounding  Full Name: Whoosh By Fast Airy Swooshing Whipping Thuds 2 Duration: 1.4 seconds Category: Whooshes - By",
+   "query": "swoosh fast"
+  },
+  {
+   "id": "9126229409",
+   "name": "Whoosh By Fast Airy Swooshing Whipping Thuds (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.3,
+   "desc": "Whoosh By, Fast Airy Swooshing, Whipping Thud, Pounding  Full Name: Whoosh By Fast Airy Swooshing Whipping Thuds 3 Duration: 1.3 seconds Category: Whooshes - By",
+   "query": "swoosh fast"
+  },
+  {
+   "id": "9126229280",
+   "name": "Whoosh By Fast Airy Swooshing Whipping Thuds (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.6,
+   "desc": "Whoosh By, Fast Airy Swooshing, Whipping Thud, Pounding  Full Name: Whoosh By Fast Airy Swooshing Whipping Thuds 3 Duration: 1.6 seconds Category: Whooshes - By",
+   "query": "swoosh fast"
+  }
+ ],
+ "WindLoop": [
+  {
+   "id": "9120769331",
+   "name": "Wind Whoosh Sonic Boom Low End Impact 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 5.8,
+   "desc": "Wind Whoosh, Sonic Boom, Low End Impact, Dry and Short Explosion, Light Debris  Duration: 5.8 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtes",
+   "query": "wind"
+  },
+  {
+   "id": "9113080102",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.4 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "air rushing"
+  },
+  {
+   "id": "9119412790",
+   "name": "Spaceship Hover Hollow Air Rush Drone 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 9.0,
+   "desc": "Spaceship Hover, Hollow Air Rush Drone, Insect Sizzle  Duration: 9.0 seconds Category: Spaceships Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "air rushing"
+  },
+  {
+   "id": "9113080188",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.4 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "air rushing"
+  },
+  {
+   "id": "9119413023",
+   "name": "Spaceship Hover Hollow Air Rush Drone 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 17.8,
+   "desc": "Spaceship Hover, Hollow Air Rush Drone, Insect Sizzle  Duration: 17.8 seconds Category: Spaceships Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "air rushing"
+  },
+  {
+   "id": "1841309235",
+   "name": "Air Rush Megaploder Atom Smasher Blast 1",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "air rushing"
+  },
+  {
+   "id": "9113080104",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.3,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.3 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "air rushing"
+  },
+  {
+   "id": "1841310689",
+   "name": "Air Rush Megaploder Air Expulsion 2",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "air rushing"
+  },
+  {
+   "id": "9113080265",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 5 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.5,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.5 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "air rushing"
+  },
+  {
+   "id": "9113080660",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.7,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 1.7 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "air rushing"
+  },
+  {
+   "id": "1841310289",
+   "name": "Air Rush Megaploder Atom Smasher Blast 3",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "air rushing"
+  },
+  {
+   "id": "1841309519",
+   "name": "Air Rush Megaploder Massive Steam Rise",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "air rushing"
+  }
+ ],
+ "RingChime": [
+  {
+   "id": "9116395089",
+   "name": "Magic Glows Soft Clusters Of Chiming Hits 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.9,
+   "desc": "Magic Glow, Soft Cluster of Chiming Hits, Ringing, Shimmering, Twinkling  Duration: 2.9 seconds Category: Energy Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "chime"
+  },
+  {
+   "id": "9116394545",
+   "name": "Magic Glows Soft Clusters Of Chiming Hits 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Magic Glow, Soft Cluster of Chiming Hits, Ringing, Shimmering, Twinkling  Duration: 2.1 seconds Category: Energy Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "chime"
+  },
+  {
+   "id": "9116394876",
+   "name": "Magic Glows Soft Clusters Of Chiming Hits 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Magic Glow, Soft Cluster of Chiming Hits, Ringing, Shimmering, Twinkling  Duration: 2.4 seconds Category: Energy Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "chime"
+  },
+  {
+   "id": "9117304554",
+   "name": "Phone Ring Czech Mid- 1950S Dual Bell 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.5,
+   "desc": "Phone Ring, Czech, Mid-1950's Dual Bell  Duration: 2.5 seconds Category: Telephone - Rings Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "bell ring"
+  },
+  {
+   "id": "9117304754",
+   "name": "Phone Ring Czech Mid- 1950S Dual Bell 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.8,
+   "desc": "Phone Ring, Czech, Mid-1950's Dual Bell  Duration: 1.8 seconds Category: Telephone - Rings Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "bell ring"
+  }
+ ],
+ "RingBody": [],
+ "PickupChime": [
+  {
+   "id": "9126073001",
+   "name": "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Synth Sparkle Tone, High Pitch Bell Tone, Ding, Ring, UI  Full Name: Synth Sparkle Tone High Pitch Bell Tone Ding 4 Duration: 1.2 seconds Category: User Interfa",
+   "query": "sparkle"
+  },
+  {
+   "id": "9126073318",
+   "name": "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.6,
+   "desc": "Synth Sparkle Tone, High Pitch Bell Tone, Ding, Ring, UI  Full Name: Synth Sparkle Tone High Pitch Bell Tone Ding 1 Duration: 1.6 seconds Category: User Interfa",
+   "query": "sparkle"
+  },
+  {
+   "id": "9126076030",
+   "name": "Synth Sparkle Tone High Pitch Tone Burst Pin (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.9,
+   "desc": "Synth Sparkle Tone, High Pitch Tone Burst, Ping, UI, Echoey Ring  Full Name: Synth Sparkle Tone High Pitch Tone Burst Ping 4 Duration: 0.9 seconds Category: Use",
+   "query": "sparkle"
+  },
+  {
+   "id": "9126072453",
+   "name": "Synth Sparkle Tone High Pitch Bell Tone Burs (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.4,
+   "desc": "Synth Sparkle Tone, High Pitch Bell Tone Burst, Ding, UI, Echoey Ring  Full Name: Synth Sparkle Tone High Pitch Bell Tone Burst 7 Duration: 1.4 seconds Category",
+   "query": "sparkle"
+  }
+ ],
+ "PickupBody": [],
+ "CloudHit": [
+  {
+   "id": "1848254640",
+   "name": "Thunder - Hit",
+   "creator": "APMOfficial",
+   "duration": 1.0,
+   "desc": "HIP HOP. Nervous tremolo strings play over a pulsing Hip-Hop beat with attitude. Hit.\r Duration: 1 seconds\r \r Genre: Hip Hop/Urban\r Library: Spot On\r Album: GRI",
+   "query": "thunder hit"
+  },
+  {
+   "id": "9114277757",
+   "name": "Electric Zaps 12 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.1,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 1.1 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277402",
+   "name": "Electric Zaps 6 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.1 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277338",
+   "name": "Electric Zaps 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.0,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.0 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277623",
+   "name": "Electric Zaps 8 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.0,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.0 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277528",
+   "name": "Electric Zaps 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.2 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277709",
+   "name": "Electric Zaps 10 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.1 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277239",
+   "name": "Electric Zaps 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.1 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277403",
+   "name": "Electric Zaps 5 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.1 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9114277601",
+   "name": "Electric Zaps 9 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Electric Zaps, Popping Metal Squeaks  Duration: 2.2 seconds Category: Electric - Arcs & Zaps Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "electric zap"
+  },
+  {
+   "id": "9125672726",
+   "name": "Metal Impact Sledge Hammer Hits On 5 Ft I- B (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.5,
+   "desc": "Metal Impact, Sledge Hammer Hit on 5ft I-Beam, Impact, Metal Ring Off  Full Name: Metal Impact Sledge Hammer Hits On 5 Ft I- Beam 13 Duration: 1.5 seconds Categ",
+   "query": "impact"
+  },
+  {
+   "id": "9125869504",
+   "name": "Rock Cracks Rock Hitting Rock Impact Debris  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.0,
+   "desc": "Rock Cracks, Rock Hitting Rock Impact, Debris, Several Versions  Full Name: Rock Cracks Rock Hitting Rock Impact Debris 6 Duration: 2.0 seconds Category: Rocks ",
+   "query": "impact"
+  }
+ ],
+ "CloudShatter": [],
+ "StaminaSputter": [],
+ "GateShatter": [
+  {
+   "id": "9119913337",
+   "name": "Taillight Break 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.4,
+   "desc": "Taillight Break, Glass Smash, Shatter  Duration: 1.4 seconds Category: Glass - Breaking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "crystal break"
+  }
+ ],
+ "DiveWhoosh": [
+  {
+   "id": "9113080188",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.4 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "dive whoosh"
+  },
+  {
+   "id": "9113080102",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.4 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "dive whoosh"
+  },
+  {
+   "id": "9113080773",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.9,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 1.9 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "dive whoosh"
+  },
+  {
+   "id": "9113080104",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.3,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.3 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "dive whoosh"
+  },
+  {
+   "id": "9113080265",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 5 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.5,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.5 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "dive whoosh"
+  },
+  {
+   "id": "9113079624",
+   "name": "Airy Pass By Fast Breathing Rush Of Air 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.3,
+   "desc": "Airy Pass By, Fast Breathing Rush of Air  Duration: 2.3 seconds Category: Whooshes - Bys Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "dive whoosh"
+  },
+  {
+   "id": "9120010349",
+   "name": "Thruster Blast 19 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Thruster Blast, Fiery Bursts, Air Pressure, Rumbling, Hissing Decay  Duration: 2.2 seconds Category: Rockets Asset Type: Sound Effect  Courtesy of Pro Sound Eff",
+   "query": "falling whoosh"
+  },
+  {
+   "id": "9120749311",
+   "name": "Wind Burst Alien Vortex Blasts 8 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Wind Burst, Alien Vortex Blasts, Short Whippy Growly Wind Bursts, Various Versions, Possible Use: Tape Rewind  Duration: 2.2 seconds Category: Whips Asset Type:",
+   "query": "falling whoosh"
+  },
+  {
+   "id": "9118039306",
+   "name": "Rake Whooshes Slow Various Versions 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 3.0,
+   "desc": "Rake Whooshes, Slow, Various Versions  Duration: 3.0 seconds Category: Whooshes - Misc Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "falling whoosh"
+  },
+  {
+   "id": "9118034980",
+   "name": "Rake Whooshes Fast Slightly Whistling 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.3,
+   "desc": "Rake Whooshes, Fast, Slightly Whistling, Various Versions  Duration: 2.3 seconds Category: Whooshes - Misc Asset Type: Sound Effect  Courtesy of Pro Sound Effec",
+   "query": "falling whoosh"
+  },
+  {
+   "id": "9118037400",
+   "name": "Rake Whooshes Slow Various Versions 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.3,
+   "desc": "Rake Whooshes, Slow, Various Versions  Duration: 2.3 seconds Category: Whooshes - Misc Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "falling whoosh"
+  },
+  {
+   "id": "9118039652",
+   "name": "Rake Whooshes Slow Various Versions 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Rake Whooshes, Slow, Various Versions  Duration: 2.1 seconds Category: Whooshes - Misc Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "falling whoosh"
+  }
+ ],
+ "LandingBoom": [
+  {
+   "id": "9120796401",
+   "name": "Wood Barrel Impact Junk Dropping On Ground 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.5,
+   "desc": "Wood Barrel Impact, Junk, Dropping on Ground, Hard Clunks, Scraping, Bouncing, Rattling, Debris Scattering  Duration: 2.5 seconds Category: Wood - Misc Asset Ty",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118686201",
+   "name": "Rocks Dirt Impacts In Ground 23 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.5,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.5 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118687440",
+   "name": "Rocks Dirt Impacts In Ground 40 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.5,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.5 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118684997",
+   "name": "Rocks Dirt Impacts In Ground 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.5,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.5 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118686853",
+   "name": "Rocks Dirt Impacts In Ground 30 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.5,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.5 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118686408",
+   "name": "Rocks Dirt Impacts In Ground 26 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.5,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.5 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118688017",
+   "name": "Rocks Dirt Impacts In Ground 46 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.6,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.6 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9125819551",
+   "name": "Robot Impact With Crunch Drop To Ground Wood (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.8,
+   "desc": "Robot, Impact with Crunch, Drop to Ground, Wooden  Full Name: Robot Impact With Crunch Drop To Ground Wooden 3 Duration: 0.8 seconds Category: Robots - Misc Ass",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118687058",
+   "name": "Rocks Dirt Impacts In Ground 35 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.3,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.3 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9118687051",
+   "name": "Rocks Dirt Impacts In Ground 34 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.5,
+   "desc": "Rocks Dirt, Impacts in Ground, Hard Chops into Earth, Muted Thuds, Scraping, Gritty Scattering  Duration: 0.5 seconds Category: Rocks - Hits Asset Type: Sound E",
+   "query": "ground impact"
+  },
+  {
+   "id": "9114362625",
+   "name": "Explosions 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.9,
+   "desc": "Explosions, Dull, Thuddy, Constant, Distant, Lots of Variations  Duration: 2.9 seconds Category: Explosions Asset Type: Sound Effect  Courtesy of Pro Sound Effe",
+   "query": "explosion low"
+  },
+  {
+   "id": "9114361853",
+   "name": "Explosions 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Explosions, Dull, Thuddy, Rapid, Constant, Distant  Duration: 2.4 seconds Category: Explosions Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "explosion low"
+  }
+ ],
+ "LandingChime": [
+  {
+   "id": "9116418035",
+   "name": "Magic Tone Falling Shimmer Flanged 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 3.3,
+   "desc": "Magic Tone, Falling Shimmer, Flanged, Descending Twinkles  Duration: 3.3 seconds Category: Energy Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125647212",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.9,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 12 Duration: 2.9 second",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646918",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.8,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 7 Duration: 1.8 seconds",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646917",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.9,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 11 Duration: 2.9 second",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646724",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 3.1,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 4 Duration: 3.1 seconds",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646705",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.9,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 6 Duration: 1.9 seconds",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646721",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 3.1,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 5 Duration: 3.1 seconds",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646934",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.4,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 8 Duration: 2.4 seconds",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646472",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 3.5,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 1 Duration: 3.5 seconds",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9125646710",
+   "name": "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 3.1,
+   "desc": "Magic Whooshes, Pass Bys, Metallic, Shimmering, Somewhat Phasey, Many Variations  Full Name: Magic Whooshes Pass Bys Metallic Shimmering 3 Duration: 3.1 seconds",
+   "query": "magic shimmer"
+  },
+  {
+   "id": "9116395089",
+   "name": "Magic Glows Soft Clusters Of Chiming Hits 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.9,
+   "desc": "Magic Glow, Soft Cluster of Chiming Hits, Ringing, Shimmering, Twinkling  Duration: 2.9 seconds Category: Energy Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "chime"
+  },
+  {
+   "id": "9116394545",
+   "name": "Magic Glows Soft Clusters Of Chiming Hits 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.1,
+   "desc": "Magic Glow, Soft Cluster of Chiming Hits, Ringing, Shimmering, Twinkling  Duration: 2.1 seconds Category: Energy Asset Type: Sound Effect  Courtesy of Pro Sound",
+   "query": "chime"
+  }
+ ],
+ "RevealPop": [],
+ "RevealLegendary": [
+  {
+   "id": "1844584698",
+   "name": "Winner",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare"
+  },
+  {
+   "id": "1844692556",
+   "name": "Game Show",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare"
+  },
+  {
+   "id": "1845411858",
+   "name": "Top Prize",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare"
+  },
+  {
+   "id": "1844584907",
+   "name": "Glamour Fanfare 7",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare"
+  },
+  {
+   "id": "1845415163",
+   "name": "Heraldic Bugle",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare"
+  },
+  {
+   "id": "1845399641",
+   "name": "Ta Dah",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare"
+  },
+  {
+   "id": "1841983099",
+   "name": "Emo Hobo (sting)",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "magic reveal"
+  },
+  {
+   "id": "1839881844",
+   "name": "Spinning Around (b)",
+   "creator": "APMOfficial",
+   "duration": 2.0,
+   "desc": "Lively energetic theme - link\r Duration: 2 seconds\r \r Genre: Pop\r Library: Juice Music\r Album: MORE ENTERTAINMENT\r Album Info: \"A spotlight on glitz, getaways a",
+   "query": "magic reveal"
+  },
+  {
+   "id": "9042544754",
+   "name": "Do Me A Solid - Tag2",
+   "creator": "APMOfficial",
+   "duration": 5.0,
+   "desc": "DARK. Gritty and robotic Electro with powerful synths, a macho beat, and dubstep elements. Tag 2.  Duration: 5 seconds Genre: Club/Electronica Library: Spot On ",
+   "query": "magic reveal"
+  },
+  {
+   "id": "9045702179",
+   "name": "Roll With The Punches",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Link - FAST - Rousing, Enthusiastic Big Beat with Distorted Bass for Motor Racing, Cars  Duration: 4 seconds Genre: Rock Library: Kosinus Album: Hybrid Electro ",
+   "query": "magic reveal"
+  },
+  {
+   "id": "9040193225",
+   "name": "SOS (sting)",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Glossy 80s synth pop sting  Duration: 4 seconds Genre: Pop Library: KPM Main Series Album: Vintage Radio: 1980s Album Info: Rewind the years and take a nostalgi",
+   "query": "magic reveal"
+  },
+  {
+   "id": "9045294353",
+   "name": "Shooting Stars",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Instrumental - Main Mix  Duration: 4 seconds Genre: Pop Library: Bruton TV Series Album: Funky Retro Brass Album Info: 60's inspired, Motown influenced funk gro",
+   "query": "magic reveal"
+  }
+ ],
+ "RevealMythic": [
+  {
+   "id": "9044739323",
+   "name": "Sugar Crash (sting)",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Sweet and breezy sting  Duration: 4 seconds Genre: Pop Library: Juice Music Album: Guitar Jams Album Info: Sun-soaked, laid-back electric guitar grooves Asset T",
+   "query": "mystic reveal"
+  },
+  {
+   "id": "1836976834",
+   "name": "New Beginnings",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "mystic reveal"
+  },
+  {
+   "id": "113873042296189",
+   "name": "Feel Like That (stinger)",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "mystic reveal"
+  },
+  {
+   "id": "9041819468",
+   "name": "Christmas Spirit",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "mystic reveal"
+  },
+  {
+   "id": "1841983099",
+   "name": "Emo Hobo (sting)",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "mystic reveal"
+  },
+  {
+   "id": "1839901345",
+   "name": "Powered Up Chimes",
+   "creator": "APMOfficial",
+   "duration": 5.0,
+   "desc": "Outerspace fx and chimes fx\r Duration: 5 seconds\r \r Genre: Sound Elements/Atmospheres\r Library: Juice Music\r Album: GAME PLAY\r Album Info: High-energy beds perf",
+   "query": "power up"
+  }
+ ],
+ "RevealSecret": [
+  {
+   "id": "1843946260",
+   "name": "Twentyfourseven Sting 3",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "epic reveal"
+  },
+  {
+   "id": "1841983099",
+   "name": "Emo Hobo (sting)",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "epic reveal"
+  },
+  {
+   "id": "1839881844",
+   "name": "Spinning Around (b)",
+   "creator": "APMOfficial",
+   "duration": 2.0,
+   "desc": "Lively energetic theme - link\r Duration: 2 seconds\r \r Genre: Pop\r Library: Juice Music\r Album: MORE ENTERTAINMENT\r Album Info: \"A spotlight on glitz, getaways a",
+   "query": "epic reveal"
+  },
+  {
+   "id": "1836860398",
+   "name": "Winning Spirit",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "epic reveal"
+  },
+  {
+   "id": "9047100306",
+   "name": "Hustler Sting 2",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Instrumental - End Sting (alternative)  Duration: 4 seconds Genre: Rock Library: Score Production Music Album: Sports Hype Bangers Album Info: Action / Build-Up",
+   "query": "epic reveal"
+  },
+  {
+   "id": "1837713269",
+   "name": "She's Got It All (sting)",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "epic reveal"
+  },
+  {
+   "id": "9042410252",
+   "name": "Global Bulletin Sting 6",
+   "creator": "APMOfficial",
+   "duration": 7.0,
+   "desc": "Instrumental - Two Bar Sting Key: C Min  Duration: 7 seconds Genre: Corporate Library: Score Production Music Album: News & Current Affairs 2 Album Info: Headli",
+   "query": "epic reveal"
+  },
+  {
+   "id": "9046309062",
+   "name": "Ride That Funky Horse - Tag5",
+   "creator": "APMOfficial",
+   "duration": 7.0,
+   "desc": "COOL. Classic Funk with a pounding beat, groovy bassline, and a vocoder synth melody. Tag 5.  Duration: 7 seconds Genre: Funk/Soul/R&B Library: Spot On Album: I",
+   "query": "epic reveal"
+  },
+  {
+   "id": "1845397447",
+   "name": "Technobeat",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "epic reveal"
+  },
+  {
+   "id": "1837997313",
+   "name": "Time Keeper 7 Second Sting",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "epic reveal"
+  },
+  {
+   "id": "9045702179",
+   "name": "Roll With The Punches",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Link - FAST - Rousing, Enthusiastic Big Beat with Distorted Bass for Motor Racing, Cars  Duration: 4 seconds Genre: Rock Library: Kosinus Album: Hybrid Electro ",
+   "query": "epic reveal"
+  },
+  {
+   "id": "1836976834",
+   "name": "New Beginnings",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "epic reveal"
+  }
+ ],
+ "EggCrack": [
+  {
+   "id": "9113959343",
+   "name": "Crack Egg Crunchy 11 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.1,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.1 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959332",
+   "name": "Crack Egg Crunchy 9 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.2 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959071",
+   "name": "Crack Egg Crunchy 6 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.4,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.4 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113958797",
+   "name": "Crack Egg Crunchy 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.4,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.4 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959737",
+   "name": "Crack Egg Crunchy 15 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.1,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.1 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113958649",
+   "name": "Crack Egg Crunchy 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.6,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.6 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959542",
+   "name": "Crack Egg Crunchy 13 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.7,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.7 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959955",
+   "name": "Crack Egg Crunchy 18 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.3,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.3 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959559",
+   "name": "Crack Egg Crunchy 14 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 2.2 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959751",
+   "name": "Crack Egg Crunchy 16 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.2,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 2.2 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959132",
+   "name": "Crack Egg Crunchy 8 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 2.0,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 2.0 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  },
+  {
+   "id": "9113959734",
+   "name": "Crack Egg Crunchy 17 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Crack Egg, Crush Egg Shell, Crunchy, Impacts on Metal Dish  Duration: 1.2 seconds Category: Cooking Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "egg crack"
+  }
+ ],
+ "SaluteClink": [
+  {
+   "id": "9125362690",
+   "name": "Anvil Hits Ringing Metal Clinks Some Muted 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Anvil Hit, CU Ringing Metal Clink, Blacksmith, Sharp Dinging Impact  Full Name: Anvil Hits Ringing Metal Clinks Some Muted 34 Duration: 1.2 seconds Category: Me",
+   "query": "clink"
+  },
+  {
+   "id": "9113133597",
+   "name": "Anvil Hits Ringing Metal Clinks Blacksmith 6 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.9,
+   "desc": "Anvil Hit, Ringing Metal Clink, Blacksmith, Sharp Dinging Impact  Duration: 0.9 seconds Category: Metal - Hits Asset Type: Sound Effect  Courtesy of Pro Sound E",
+   "query": "clink"
+  },
+  {
+   "id": "9114597147",
+   "name": "Glass Clinks 30 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.8,
+   "desc": "Glass Clinks, Bar Glasses, Slide on Wood Bar, Air Conditioning  Duration: 0.8 seconds Category: Glass - Glassware Asset Type: Sound Effect  Courtesy of Pro Soun",
+   "query": "clink"
+  },
+  {
+   "id": "9125616884",
+   "name": "Keys Handling Small Ring With Metal Clinks G (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.6,
+   "desc": "Keys Handling, Small Ring with Metal Clinks, Grab, Movement  Full Name: Keys Handling Small Ring With Metal Clinks Grab 3 Duration: 0.6 seconds Category: Metal ",
+   "query": "clink"
+  },
+  {
+   "id": "9125362418",
+   "name": "Anvil Hits Ringing Metal Clinks Some Muted 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.2,
+   "desc": "Anvil Hit, CU Ringing Metal Clink, Blacksmith, Sharp Dinging Impact  Full Name: Anvil Hits Ringing Metal Clinks Some Muted 31 Duration: 1.2 seconds Category: Me",
+   "query": "clink"
+  },
+  {
+   "id": "9125691302",
+   "name": "Metal Taps Very Light Clinking Hits On Sheet (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.8,
+   "desc": "Metal Taps, Very Light Clinking Hit on Sheet, Rattling  Full Name: Metal Taps Very Light Clinking Hits On Sheet 3 Duration: 1.8 seconds Category: Metal - Misc A",
+   "query": "clink"
+  },
+  {
+   "id": "9125361455",
+   "name": "Anvil Hits Ringing Metal Clinks Blacksmith 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.7,
+   "desc": "Anvil Hit, Ringing Metal Clink, Blacksmith, Sharp Dinging Impact  Full Name: Anvil Hits Ringing Metal Clinks Blacksmith 12 Duration: 0.7 seconds Category: Metal",
+   "query": "clink"
+  },
+  {
+   "id": "9113133643",
+   "name": "Anvil Hits Ringing Metal Clinks Blacksmith 8 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.9,
+   "desc": "Anvil Hit, Ringing Metal Clink, Blacksmith, Sharp Dinging Impact  Duration: 0.9 seconds Category: Metal - Hits Asset Type: Sound Effect  Courtesy of Pro Sound E",
+   "query": "clink"
+  },
+  {
+   "id": "9113154021",
+   "name": "Armor Clink 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 1.9,
+   "desc": "Armor, Metal Movement, Clink, Clang, Rattle, Squeak  Duration: 1.9 seconds Category: Metal - Misc Asset Type: Sound Effect  Courtesy of Pro Sound Effects.",
+   "query": "clink"
+  },
+  {
+   "id": "9125361323",
+   "name": "Anvil Hits Ringing Metal Clinks Blacksmith 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.8,
+   "desc": "Anvil Hit, Ringing Metal Clink, Blacksmith, Sharp Dinging Impact  Full Name: Anvil Hits Ringing Metal Clinks Blacksmith 10 Duration: 0.8 seconds Category: Metal",
+   "query": "clink"
+  },
+  {
+   "id": "9125616843",
+   "name": "Keys Handling Small Ring With Metal Clinks G (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.9,
+   "desc": "Keys Handling, Small Ring with Metal Clinks, Grab, Movement  Full Name: Keys Handling Small Ring With Metal Clinks Grab 2 Duration: 0.9 seconds Category: Metal ",
+   "query": "clink"
+  },
+  {
+   "id": "9113133466",
+   "name": "Anvil Hits Ringing Metal Clinks Blacksmith 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 0.6,
+   "desc": "Anvil Hit, Ringing Metal Clink, Blacksmith, Sharp Dinging Impact  Duration: 0.6 seconds Category: Metal - Hits Asset Type: Sound Effect  Courtesy of Pro Sound E",
+   "query": "clink"
+  }
+ ],
+ "OverdriveStart": [],
+ "EventStart": [
+  {
+   "id": "9042807094",
+   "name": "What Did You Just Say to Me? (sting)",
+   "creator": "APMOfficial",
+   "duration": 3.0,
+   "desc": "Eccentric stripped-back pop sting  Duration: 3 seconds Genre: Pop Library: Juice Music Album: Art Pop Album Info: Creative stripped-back pop with quirky, eclect",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9047103106",
+   "name": "All It Takes Sting 2",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9047214582",
+   "name": "Party In The Wild - Tag2",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "FUN. A wild, energetic track with reggaeton influences, utilizing wacky and unconventional instruments like squeak toys. Tag 2.  Duration: 4 seconds Genre: Corp",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9038578394",
+   "name": "Good Good Times (sting a)",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Indie rock sting with male vocals and organ  Duration: 4 seconds Genre: Rock Library: KPM Main Series Album: Catchy Vocal Hooks Album Info: Fresh, punchy, promo",
+   "query": "fanfare short"
+  },
+  {
+   "id": "1839982842",
+   "name": "You Make It Hard (sting)",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "\"Midtempo 70s funk sting mixed with modern pop, featuring hand claps and guitar riffs\"\r Duration: 4 seconds\r \r Genre: Funk/Soul/R&B\r Library: Juice Music\r Album",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9041792228",
+   "name": "How The Story Goes",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Upbeat pop song with soaring strings, punchy drums and inspiring vocals. Positive.  Euphoric.  Musical.  Animation.  Duration: 4 seconds Genre: Pop Library: Bru",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9039712090",
+   "name": "Family Friendly Tag - Sting 2",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9047100306",
+   "name": "Hustler Sting 2",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Instrumental - End Sting (alternative)  Duration: 4 seconds Genre: Rock Library: Score Production Music Album: Sports Hype Bangers Album Info: Action / Build-Up",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9040476898",
+   "name": "Early Bird - Hit1",
+   "creator": "APMOfficial",
+   "duration": 2.0,
+   "desc": "QUIRKY. A bouncy and fun cue with an upbeat, tropical feel, featuring melodica melody and a variety of mallets. Hit 1.  Duration: 2 seconds Genre: Rock Library:",
+   "query": "fanfare short"
+  },
+  {
+   "id": "9045596765",
+   "name": "Say Woah Say What (d)",
+   "creator": "APMOfficial",
+   "duration": 4.0,
+   "desc": "Wrong-way-on-highway, juggernaut guitars come right for you from beat one; speeding along with punch-beats, guy-girl vocals and synth twists.  Duration: 4 secon",
+   "query": "fanfare short"
+  },
+  {
+   "id": "1840076509",
+   "name": "Through the Roof (sting)",
+   "creator": "APMOfficial",
+   "duration": 2.0,
+   "desc": "Cunning sting with sly organ melodies\r Duration: 2 seconds\r \r Genre: Film Score/Orchestral\r Library: Juice on Demand\r Album: SNEAKY CHEEKY 2\r Album Info: \"Curio",
+   "query": "fanfare short"
+  },
+  {
+   "id": "1846918484",
+   "name": "Play-on Two F",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "fanfare short"
+  }
+ ],
+ "MusicHub": [
+  {
+   "id": "135378670250070",
+   "name": "Ecstatic Vow Groove",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "104439502290763",
+   "name": "Bright Heart House",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "120828665667679",
+   "name": "Euphoric Twirl Union",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "71612604315412",
+   "name": "Blissful Leap Fiesta",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "71404756480273",
+   "name": "happy cheerful silly upbeat positive",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "74984229263889",
+   "name": "Radiant Heart Spin",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "135188714592358",
+   "name": "Happy Heart Waltz",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "104100796969522",
+   "name": "Vibrant Love Jive",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "88507516042948",
+   "name": "Sweet Motion House",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "99028236719946",
+   "name": "Sunny Vows Dance",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "131462771348426",
+   "name": "Happy Days \u2013 Upbeat Vlog Music",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  },
+  {
+   "id": "77606254392247",
+   "name": "Glitter House Nights",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "happy upbeat"
+  }
+ ],
+ "MusicFlight": [
+  {
+   "id": "123107545925439",
+   "name": "Intense Darkness",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "140252995760065",
+   "name": "Slow Life Poems",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "99190652411254",
+   "name": "energetic funny fast run play fun",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "135514418799353",
+   "name": "Baja California Surf\tEnergetic Surf Rock",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "139695421205163",
+   "name": "Maybe You're Folk Dancing?",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "92504170192114",
+   "name": "Roller coaster?",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "112078737798355",
+   "name": "Energetic Rush",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "140712674948564",
+   "name": "The Prince (Energetic Cinematic EDM)",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "138889334055886",
+   "name": "Energy for Speed",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "106305358189075",
+   "name": "Blocky Fun Run \u2013 Energetic Game BGM",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "123841122487989",
+   "name": "Energetic Motivational",
+   "creator": "DistrokidOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  },
+  {
+   "id": "1836137248",
+   "name": "Energetic FPS",
+   "creator": "APMOfficial",
+   "duration": null,
+   "desc": "",
+   "query": "energetic"
+  }
+ ],
+ "AmbienceHub": [
+  {
+   "id": "9114892930",
+   "name": "Jungle Birds Ambience 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Jungle Birds Ambience, Various Distant Birds, Cicadas, CU Toucan Shrieks, Squawks, Chirps, Forest  Duration: 36.0 seconds Category: Ambience - Jungle Asset Type",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9114892936",
+   "name": "Jungle Birds Ambience 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Jungle Birds Ambience, Various Distant Birds, Cicadas, CU Toucan Shrieks, Squawks, Chirps, Forest  Duration: 36.0 seconds Category: Ambience - Jungle Asset Type",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9112748456",
+   "name": "Birds Exterior Ambience 6 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 58.5,
+   "desc": "Birds, Various Types, Exterior Ambience, CU and Distant Birds, Chirps, Whistles, Shrieks, Distant Dog and Cow, Loop  Duration: 58.5 seconds Category: Birds - Ex",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9114893111",
+   "name": "Jungle Birds Ambience 5 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Jungle Birds Ambience, Various Distant Birds, Cicadas, CU Toucan Shrieks, Squawks, Chirps, Forest  Duration: 36.0 seconds Category: Ambience - Jungle Asset Type",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9112748214",
+   "name": "Birds Exterior Ambience 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Birds, Various Types, Exterior Ambience, CU and Distant Birds, Chirps, Whistles, Shrieks, Distant Dog and Cow, Loop  Duration: 36.0 seconds Category: Birds - Ex",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9112805592",
+   "name": "Jungle Birds Ambience 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 50.5,
+   "desc": "Jungle Birds Ambience, Various Distant Birds, Cicadas, CU Toucan Shrieks, Squawks, Chirps, Forest, Loop  Duration: 50.5 seconds Category: Ambience - Jungle Asse",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9114893128",
+   "name": "Jungle Birds Ambience 6 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Jungle Birds Ambience, Various Distant Birds, Cicadas, CU Toucan Shrieks, Squawks, Chirps, Forest  Duration: 36.0 seconds Category: Ambience - Jungle Asset Type",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9114893137",
+   "name": "Jungle Birds Ambience 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 41.6,
+   "desc": "Jungle Birds Ambience, Various Distant Birds, Cicadas, CU Toucan Shrieks, Squawks, Chirps, Forest  Duration: 41.6 seconds Category: Ambience - Jungle Asset Type",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9112805601",
+   "name": "Jungle Birds Ambience 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Jungle Birds Ambience, Various Distant Birds, Cicadas, CU Toucan Shrieks, Squawks, Chirps, Forest, Loop  Duration: 36.0 seconds Category: Ambience - Jungle Asse",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9112748595",
+   "name": "Birds Exterior Ambience 5 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Birds, Various Types, Exterior Ambience, CU and Distant Birds, Chirps, Whistles, Shrieks, Distant Dog and Cow, Loop  Duration: 36.0 seconds Category: Birds - Ex",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9112748594",
+   "name": "Birds Exterior Ambience 4 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 36.0,
+   "desc": "Birds, Various Types, Exterior Ambience, CU and Distant Birds, Chirps, Whistles, Shrieks, Distant Dog and Cow, Loop  Duration: 36.0 seconds Category: Birds - Ex",
+   "query": "birds ambience"
+  },
+  {
+   "id": "9112748189",
+   "name": "Birds Exterior Ambience 3 (SFX)",
+   "creator": "ProSoundEffects",
+   "duration": 41.6,
+   "desc": "Birds, Various Types, Exterior Ambience, CU and Distant Birds, Chirps, Whistles, Shrieks, Distant Dog and Cow, Loop  Duration: 41.6 seconds Category: Birds - Ex",
+   "query": "birds ambience"
+  }
+ ]
+}

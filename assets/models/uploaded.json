@@ -1,0 +1,62 @@
+{
+ "StarRing": {
+  "assetId": "79820175016037",
+  "sha1": "06201782b5e1fe57bbce3b0c1eaa33ac6f83f791"
+ },
+ "StormCloud": {
+  "assetId": "114988621302044",
+  "sha1": "a84c51d70fa41f9d39bd9a9eeea898aee25fd6ff"
+ },
+ "Pickup_SparkOrb": {
+  "assetId": "98405562892415",
+  "sha1": "e2465b0f1fcec3fc424fcac5e4f6a0fad43428fd"
+ },
+ "Pickup_GoldenFeather": {
+  "assetId": "108332348328991",
+  "sha1": "aa9955b5de22432b1154b6b6109cd01cc17c4a5f"
+ },
+ "Pickup_PrismStar": {
+  "assetId": "116130826649674",
+  "sha1": "e779ac6d8896ce805739c88afe9813b90d5883d4"
+ },
+ "Pickup_SolarCell": {
+  "assetId": "89617228264856",
+  "sha1": "37f7ca1fcae3cd56f368cb055a8b2aa20822a389"
+ },
+ "Pickup_Moonstone": {
+  "assetId": "101607481999604",
+  "sha1": "ecd8802ab1f58a78633cc6dda47ea8c84b8a5568"
+ },
+ "Pickup_FallenStar": {
+  "assetId": "80283077733644",
+  "sha1": "aaaa0656eb6115ea3c6de177edf23b784428253f"
+ },
+ "LaunchPad": {
+  "assetId": "131598586242968",
+  "sha1": "02f3d6f0b0988c5d063e9b0063593873bc6c2768"
+ },
+ "Pedestal": {
+  "assetId": "114560019093920",
+  "sha1": "7778ca96cecc11884a62cd1794fe2c5d690c3d28"
+ },
+ "SkyChick": {
+  "assetId": "72129326945461",
+  "sha1": "d4498255f6fce1dbf02d152f25aa26b6257e7ed0"
+ },
+ "WindBunny": {
+  "assetId": "76124355636052",
+  "sha1": "e86c505a6228bc2434558e3f375ec042e8ba6bdf"
+ },
+ "CloudPuppy": {
+  "assetId": "74967433859539",
+  "sha1": "cd547fab71aafb33a4d21b6494c4cc4d9f9e1c03"
+ },
+ "GoldenRobin": {
+  "assetId": "85021498401714",
+  "sha1": "420b194c49029dc8a659cc52855f25f33b06865a"
+ },
+ "FeatherStarter": {
+  "assetId": "75096790613754",
+  "sha1": "ee8e8878e5169a0cff0f6bbc8f86cb922a29bd18"
+ }
+}

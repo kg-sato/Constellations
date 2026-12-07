@@ -1,0 +1,179 @@
+--!nocheck
+-- Toasts (S5, Wave 1): short candy pills stacked at the top centre on ScreenGui "Toasts" (DisplayOrder 30). At most 3
+-- visible (the oldest leaves when a 4th arrives), ~3.6 s each, the same text is ignored for 2 s (no spam). Kinds:
+-- ClosestUpgrade, Breakthrough, RareDrop, Error, Info, Reward (server Notify + local ClientState.Toast).
+-- Read-only (Active = false): toasts never block taps.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = ReplicatedStorage:WaitForChild("Config")
+local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local UIText = require(script.Parent:WaitForChild("UIText"))
+
+local Toasts = {}
+
+local MAX = 3
+local LIFE = 3.6
+local DEDUPE = 2
+local TW, TH, GAP = 0.68, 0.058, 0.012 -- toast size and gap in layout units (x Soft)
+
+local gui, stack = nil, nil
+local items = {} -- newest first
+local seen = {} -- text -> os.clock()
+
+local STYLE = {
+	Error = { Kind = "Red", Icon = "glyph_alert", Fallback = { Glyph = "!", Kind = "Red" } },
+	Info = { Kind = "Sky", Icon = "glyph_info", Fallback = { Glyph = "i", Kind = "Sky" } },
+	Reward = { Kind = "Lime", Icon = "icon_gift" },
+	ClosestUpgrade = { Kind = "Gold", Icon = "icon_wings" },
+	Breakthrough = { Kind = "Purple", Icon = "glyph_star", Fallback = { Glyph = "★", Kind = "Purple" } },
+	RareDrop = { Kind = "Purple", Icon = "icon_paw" },
+}
+
+-- shown when a toast arrives without any text (FlightClient sends { Text, Reason? }; server Notify sends typed payloads)
+local DEFAULT_TEXT = {
+	Error = "That didn't work. Try again!",
+	Info = "Not right now!",
+	Reward = "Reward collected!",
+	ClosestUpgrade = "Almost there! New wings are close",
+	Breakthrough = "BREAKTHROUGH!",
+	RareDrop = "Someone found a rare pet!",
+}
+
+local function describe(kind, data)
+	if type(data.Text) == "string" and data.Text ~= "" then
+		return data.Text
+	end
+	if kind == "ClosestUpgrade" then
+		local def = tonumber(data.Tier) and WingsConfig.List[tonumber(data.Tier)]
+		local name = data.Name or (def and def.Name) or "Your next wings"
+		return string.format("Almost there! %s cost %s Stardust", name, UITheme.fmtShort(data.Cost or (def and def.Cost) or 0))
+	elseif kind == "Breakthrough" then
+		local reward = UIText.breakthrough(data.Reward)
+		return "BREAKTHROUGH! " .. string.upper(tostring(data.Name or "New section")) .. (if reward ~= "" then "  " .. reward else "")
+	elseif kind == "RareDrop" then
+		local pet = PetsConfig.Get(tostring(data.SpeciesId or ""))
+		local who = data.PlayerName or data.Player or data.Name or "Someone"
+		local petName = data.PetName or (pet and pet.Name) or "a rare pet"
+		return string.format("%s found a %s %s!", tostring(who), string.upper(tostring(data.Rarity or "")), petName)
+	end
+	return UIText.reason(data) or DEFAULT_TEXT[kind] or DEFAULT_TEXT.Info
+end
+
+local function relayout()
+	local slot = TH + GAP
+	local total = MAX * TH + (MAX - 1) * GAP
+	for i, it in items do
+		local target = UDim2.fromScale(0.5, ((i - 1) * slot + TH / 2) / total)
+		if it.Placed and not (UITheme.Motion and UITheme.Motion.reduced) then
+			TweenService:Create(it.Group, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = target }):Play()
+		else
+			it.Group.Position = target
+		end
+		it.Placed = true
+	end
+end
+
+local function remove(it)
+	local i = table.find(items, it)
+	if not i then
+		return
+	end
+	table.remove(items, i)
+	UITheme.fadeGroup(it.Group, false, 0.22)
+	task.delay(0.25, function()
+		it.Group:Destroy()
+	end)
+	relayout()
+end
+
+-- kind: see STYLE; data: Notify payload ({ Text } / { Message } / { reason } for plain messages)
+function Toasts.Push(kind, data)
+	if not stack then
+		return
+	end
+	data = if type(data) == "table" then data else {}
+	local ok, text = pcall(describe, kind, data)
+	if not ok or type(text) ~= "string" or text == "" then
+		return
+	end
+	local now = os.clock()
+	if seen[text] and now - seen[text] < DEDUPE then
+		return
+	end
+	seen[text] = now
+	for t, at in seen do
+		if now - at > DEDUPE then
+			seen[t] = nil
+		end
+	end
+
+	local style = STYLE[kind] or STYLE.Info
+	local total = MAX * TH + (MAX - 1) * GAP
+	local g = Instance.new("CanvasGroup")
+	g.Name = "Toast"
+	g.AnchorPoint = Vector2.new(0.5, 0.5)
+	g.Size = UDim2.fromScale(1, TH / total)
+	g.Position = UDim2.fromScale(0.5, (TH / 2) / total)
+	g.BackgroundTransparency = 1
+	g.BorderSizePixel = 0
+	g.ZIndex = 5
+	g.Parent = stack
+
+	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(0.985, 0.9), ZIndex = 1 })
+	if kind == "RareDrop" and PetsConfig.Rarities[data.Rarity] then
+		local c = PetsConfig.Rarities[data.Rarity].Color
+		UITheme.gradient(pill, { UITheme.shade(c, 0.25), UITheme.shade(c, -0.25) }, 90)
+	else
+		UITheme.gradient(pill, UITheme.Gradients[style.Kind] or UITheme.Gradients.Sky, 90)
+	end
+	UITheme.corner(pill, 0.5)
+	UITheme.stroke(pill, 0.08, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.gloss(pill, 0.18)
+	local iw = TH / TW
+	UITheme.icon(pill, style.Icon, { Name = "Icon", Size = UDim2.fromScale(iw * 0.95, 0.95), Position = UDim2.fromScale(iw * 0.75, 0.5), ZIndex = 4, Fallback = style.Fallback })
+	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - iw * 2.1, 0.68), Position = UDim2.fromScale(0.5 + iw * 0.55, 0.5), ZIndex = 6, Stroke = 0.1, MaxText = 40 })
+
+	local it = { Group = g }
+	table.insert(items, 1, it)
+	while #items > MAX do
+		remove(items[#items])
+	end
+	relayout()
+	UITheme.pop(pill, 0.75, 0.25)
+	task.delay(LIFE, function()
+		remove(it)
+	end)
+end
+
+local frameTop, frameMaxW = 0.115, 0.92 -- stack top (gui height scale) and max width (gui width scale)
+
+local function place(mt)
+	local k = mt.Soft
+	local w = math.min(TW * k, frameMaxW * mt.W / mt.H)
+	stack.Size = UDim2.fromScale(w, (MAX * TH + (MAX - 1) * GAP) * k)
+	stack.Position = UDim2.fromScale(0.5, frameTop)
+end
+
+-- HUDController keeps the stack clear of its clusters: top = gui height scale, maxW = gui width scale
+function Toasts.SetFrame(top, maxW)
+	frameTop, frameMaxW = top or frameTop, maxW or frameMaxW
+	if gui and stack then
+		place(UITheme.metrics(gui))
+	end
+end
+
+function Toasts.Mount(playerGui)
+	if gui and gui.Parent then
+		return gui
+	end
+	gui = UITheme.screenGui(playerGui, "Toasts", 30)
+	stack = UITheme.cluster(gui, "Stack", Vector2.new(0.5, 0), "pinned under the top edge, grows downward", 1)
+	UITheme.watchLayout(gui, place)
+	return gui
+end
+
+return Toasts

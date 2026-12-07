@@ -27,6 +27,7 @@ Role: Subagent 1 "Server & Math", Wave 2. You now own every S1 file (CONTRACTS s
 - HubAction `TriggerSalute {Target?}` (register with HubServer): per-player `EventsConfig.Salute.CooldownSeconds`; target = UserId in the same server within 25 studs, or the nearest player within 25 studs; fire `PlayerSaluted(source, false)` to the target. If the target salutes the source back within `WindowSeconds`, both get `Runtime.SaluteBuffUntil = now + BuffSeconds` (+ `SaluteBuffEndsUnix` attribute), `RecomputeLuck`, and `PlayerSaluted(other, true)` to both; `LogCustom(player, "SaluteBuff")`. `IsBuffed(player)`.
 
 ## Also
+- `HasPass` must never yield (HubServer's 1 Hz tick calls it): answer from the join-time cache. MonetizationServer owns the VIP +1 pedestal (HubServer reads `MaxPedestals` from the attribute/data you maintain).
 - Every remaining gap your Wave 1 reports listed, and anything in `S1_wave2_fixes.md`.
 - `LuckChiSquareTest.Run` must finish in under ~60 s per call when called with `{ Zones = {z}, Lucks = {l} }` subsets (the coordinator runs it in slices).
 

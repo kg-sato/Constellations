@@ -1,0 +1,329 @@
+--!strict
+-- PetVFX (S4, Wave 1): rarity reveal effects, one-shot bursts and mutation auras for PetVisualController.
+-- Tiers (PetsConfig.Rarities[r].Reveal): Pop = sparkle burst + floor ring + short sun rays (REF-156); GoldBeam = gold sky
+-- beam + spinning rays + rising sparkles (REF-157/158); DarkOrbit = orbiting dark-purple motes + beam + triple shockwave
+-- (REF-159/160); Blackout = star burst + rotating halo + prismatic beam (REF-161/162; CutsceneClient darkens Lighting).
+-- Client-only, short lifetimes, <= 40 particles per burst, LightEmission for glow, no PointLights. Motion runs through
+-- PetVFX.Step(dt), called from PetVisualController's PerfStats-wrapped Heartbeat. Delays are effect start offsets (no
+-- task.delay), so Clear() can never be outlived by a stale callback. Pure on require.
+local Debris = game:GetService("Debris")
+
+local PetVFX = {}
+
+type Effect = { t: number, dur: number, step: (u: number, t: number) -> (), parts: { Instance } }
+
+local active: { Effect } = {}
+local folder: Instance? = nil
+
+local WHITE = Color3.fromRGB(255, 255, 255)
+local GOLD = Color3.fromRGB(255, 205, 60)
+local VIOLET = Color3.fromRGB(150, 60, 255)
+local MAGENTA = Color3.fromRGB(255, 70, 200)
+local CYAN = Color3.fromRGB(70, 230, 255)
+
+function PetVFX.SetFolder(f: Instance)
+	folder = f
+end
+
+local function host(): Instance
+	return folder or workspace
+end
+
+local function anchor(cf: CFrame, size: Vector3?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Transparency = 1
+	p.Size = size or Vector3.new(0.2, 0.2, 0.2)
+	p.CFrame = cf
+	p.Parent = host()
+	return p
+end
+
+local function glowPart(shape: Enum.PartType, size: Vector3, color: Color3): Part
+	local p = anchor(CFrame.new(0, -500, 0), size)
+	p.Shape = shape
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 1 -- shown by the effect step
+	return p
+end
+
+local function seq(a: number, b: number): NumberSequence
+	return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) })
+end
+
+local function emitter(parent: Instance, c0: Color3, c1: Color3, size: number, speed: number, life: number, light: number): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	e.Color = ColorSequence.new(c0, c1)
+	e.LightEmission = light
+	e.LightInfluence = 0
+	e.Size = seq(size, 0)
+	e.Transparency = seq(0, 0.6)
+	e.Lifetime = NumberRange.new(life * 0.6, life)
+	e.Speed = NumberRange.new(speed * 0.5, speed)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-120, 120)
+	e.Drag = 2.5
+	e.Parent = parent
+	return e
+end
+
+local function add(dur: number, delay: number, parts: { Instance }, step: (u: number, t: number) -> ())
+	table.insert(active, { t = -delay, dur = dur, step = step, parts = parts })
+end
+
+local function easeOut(u: number): number
+	return 1 - (1 - u) ^ 3
+end
+
+-- one-shot sparkle burst at a point
+local function burst(pos: Vector3, c0: Color3, c1: Color3, count: number, size: number, speed: number, life: number)
+	local a = anchor(CFrame.new(pos))
+	local e = emitter(a, c0, c1, size, speed, life, 1)
+	e:Emit(math.min(count, 40))
+	Debris:AddItem(a, life + 0.5)
+end
+
+-- expanding flat shockwave ring of Neon segments (centre cf: the ring lies in the cf's XZ plane)
+local function ring(cf: CFrame, color: Color3, r0: number, r1: number, dur: number, delay: number, thick: number)
+	local n = 18
+	local segs: { Instance } = {}
+	for _ = 1, n do
+		table.insert(segs, glowPart(Enum.PartType.Block, Vector3.new(1, thick, thick * 1.6), color))
+	end
+	add(dur, delay, segs, function(u)
+		local r = r0 + (r1 - r0) * easeOut(u)
+		local len = 2 * math.pi * r / n * 1.08
+		for i, s in segs do
+			local p = s :: Part
+			local a = (i / n) * math.pi * 2
+			p.Size = Vector3.new(len, thick, thick * 1.6)
+			p.CFrame = cf * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -r)
+			p.Transparency = 0.1 + 0.9 * u
+		end
+	end)
+end
+
+-- vertical sky beam (core + glow) from a ground point
+local function skyBeam(bottom: Vector3, height: number, color: Color3, width: number, dur: number)
+	local a = anchor(CFrame.new(bottom))
+	local a0 = Instance.new("Attachment")
+	a0.Parent = a
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, height, 0)
+	a1.Parent = a
+	local beams: { Beam } = {}
+	for k, spec in { { color, width, width * 1.4 }, { WHITE, width * 0.3, width * 0.45 } } do
+		local b = Instance.new("Beam")
+		b.Attachment0 = a0
+		b.Attachment1 = a1
+		b.Color = ColorSequence.new(spec[1] :: Color3)
+		b.Width0 = spec[2] :: number
+		b.Width1 = spec[3] :: number
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.FaceCamera = true
+		b.Segments = 1
+		b.Transparency = seq(1, 1)
+		b.ZOffset = k
+		b.Parent = a
+		table.insert(beams, b)
+	end
+	add(dur, 0, { a }, function(u, t)
+		local fade = math.min(1, t / 0.15, (1 - u) * dur / 0.5)
+		local base = 1 - 0.85 * fade
+		for _, b in beams do
+			b.Transparency = seq(base, 1)
+		end
+	end)
+end
+
+-- spinning sun rays in the plane facing the camera (Beams from a centre attachment)
+local function rays(planeCF: CFrame, color: Color3, n: number, len: number, width: number, dur: number, spin: number)
+	local a = anchor(planeCF)
+	local c = Instance.new("Attachment")
+	c.Parent = a
+	local beams: { Beam } = {}
+	for i = 1, n do
+		local ang = (i / n) * math.pi * 2
+		local tip = Instance.new("Attachment")
+		tip.Position = Vector3.new(math.cos(ang) * len, math.sin(ang) * len, 0)
+		tip.Parent = a
+		local b = Instance.new("Beam")
+		b.Attachment0 = c
+		b.Attachment1 = tip
+		b.Color = ColorSequence.new(WHITE, color)
+		b.Width0 = width * 0.15
+		b.Width1 = width
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.FaceCamera = true
+		b.Segments = 1
+		b.Transparency = seq(1, 1)
+		b.Parent = a
+		table.insert(beams, b)
+	end
+	add(dur, 0, { a }, function(u, t)
+		a.CFrame = planeCF * CFrame.Angles(0, 0, t * spin)
+		local fade = math.min(1, t / 0.12, (1 - u) * dur / 0.4)
+		for _, b in beams do
+			b.Transparency = seq(1 - 0.75 * fade, 1)
+		end
+	end)
+end
+
+-- motes orbiting a centre (Mythic)
+local function orbit(centre: Vector3, colors: { Color3 }, n: number, radius: number, size: number, dur: number)
+	local motes: { Instance } = {}
+	for i = 1, n do
+		table.insert(motes, glowPart(Enum.PartType.Ball, Vector3.new(size, size, size), colors[(i - 1) % #colors + 1]))
+	end
+	add(dur, 0, motes, function(u, t)
+		local r = radius * (0.4 + 0.6 * easeOut(math.min(1, t / 0.6)))
+		for i, m in motes do
+			local p = m :: Part
+			local a = t * 2.2 + (i / n) * math.pi * 2
+			p.CFrame = CFrame.new(centre + Vector3.new(math.cos(a) * r, math.sin(t * 3 + i) * radius * 0.25, math.sin(a) * r))
+			p.Transparency = if u > 0.85 then (u - 0.85) / 0.15 else 0
+		end
+	end)
+end
+
+-- rotating halo of diamond stars behind the pet (Secret)
+local function halo(planeCF: CFrame, color: Color3, radius: number, size: number, dur: number)
+	local n = 14
+	local stars: { Instance } = {}
+	for i = 1, n do
+		table.insert(stars, glowPart(Enum.PartType.Block, Vector3.new(size, size, size * 0.3), if i % 2 == 0 then color else WHITE))
+	end
+	add(dur, 0, stars, function(u, t)
+		local grow = easeOut(math.min(1, t / 0.8))
+		for i, s in stars do
+			local p = s :: Part
+			local a = (i / n) * math.pi * 2 + t * 0.7
+			p.CFrame = planeCF * CFrame.new(math.cos(a) * radius * grow, math.sin(a) * radius * grow, 0) * CFrame.Angles(0, 0, a + math.pi / 4)
+			p.Transparency = if u > 0.88 then (u - 0.88) / 0.12 else 0.05
+		end
+	end)
+end
+
+-- rising sparkles from a ground disc (Legendary)
+local function riser(bottom: Vector3, color: Color3, w: number, rate: number, dur: number)
+	local a = anchor(CFrame.new(bottom), Vector3.new(w, 0.2, w))
+	local e = emitter(a, color, WHITE, 0.5, 3, 1.8, 1)
+	e.Acceleration = Vector3.new(0, 5, 0)
+	e.SpreadAngle = Vector2.new(15, 15)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Rate = rate
+	add(dur, 0, { a }, function(u)
+		e.Enabled = u < 0.7
+	end)
+end
+
+-- Bounding box centre, bottom and size factor (1 = a 4.5-stud pet) of a model; camera-facing plane behind it.
+local function frame(model: Model): (Vector3, Vector3, number, CFrame)
+	local cf, size = model:GetBoundingBox()
+	local centre = cf.Position
+	local bottom = centre - Vector3.new(0, size.Y / 2, 0)
+	local k = math.max(0.6, math.max(size.X, size.Y, size.Z) / 4.5)
+	local cam = workspace.CurrentCamera
+	local toCam = if cam then cam.CFrame.Position - centre else -cf.LookVector
+	toCam = Vector3.new(toCam.X, 0, toCam.Z)
+	if toCam.Magnitude < 0.01 then
+		toCam = Vector3.new(0, 0, -1)
+	end
+	local behind = centre - toCam.Unit * (size.Z * 0.5 + 0.6)
+	return centre, bottom, k, CFrame.lookAt(behind, behind + toCam.Unit)
+end
+
+-- Plays the reveal effect for a pet model by tier name ("Pop" | "GoldBeam" | "DarkOrbit" | "Blackout").
+function PetVFX.Play(model: Model, tier: string, color: Color3)
+	if not model.Parent then
+		return
+	end
+	local centre, bottom, k, plane = frame(model)
+	local floor = CFrame.new(bottom + Vector3.new(0, 0.15, 0))
+	if tier == "GoldBeam" then
+		burst(centre, GOLD, WHITE, 32, 0.9 * k, 14 * k, 1.0)
+		ring(floor, GOLD, 1 * k, 9 * k, 0.7, 0, 0.35 * k)
+		ring(floor, WHITE, 1 * k, 6 * k, 0.6, 0.35, 0.25 * k)
+		skyBeam(bottom, 80, GOLD, 5 * k, 3.0)
+		rays(plane, GOLD, 8, 9 * k, 2.2 * k, 3.0, 0.6)
+		riser(bottom, GOLD, 4 * k, 14, 3.0)
+	elseif tier == "DarkOrbit" then
+		burst(centre, VIOLET, MAGENTA, 30, 0.9 * k, 12 * k, 1.0)
+		skyBeam(bottom, 70, VIOLET, 3.5 * k, 5.0)
+		orbit(centre, { VIOLET, MAGENTA, Color3.fromRGB(60, 20, 110) }, 8, 3.6 * k, 0.55 * k, 4.8)
+		ring(floor, CYAN, 1 * k, 8 * k, 0.8, 0, 0.3 * k)
+		ring(floor, MAGENTA, 1 * k, 9 * k, 0.8, 0.3, 0.3 * k)
+		ring(floor, VIOLET, 1 * k, 10 * k, 0.8, 0.6, 0.3 * k)
+	elseif tier == "Blackout" then
+		burst(centre, WHITE, GOLD, 40, 1.2 * k, 18 * k, 1.3)
+		burst(centre, VIOLET, CYAN, 24, 0.8 * k, 10 * k, 1.1)
+		skyBeam(bottom, 90, Color3.fromRGB(220, 180, 255), 6 * k, 7.0)
+		halo(plane * CFrame.new(0, 0.6 * k, 0), GOLD, 3.4 * k, 0.55 * k, 7.0)
+		rays(plane, Color3.fromRGB(220, 200, 255), 10, 11 * k, 2.4 * k, 7.0, 0.35)
+		ring(floor, WHITE, 1 * k, 10 * k, 0.8, 0, 0.35 * k)
+		ring(floor, GOLD, 1 * k, 11 * k, 0.8, 0.35, 0.3 * k)
+		ring(floor, VIOLET, 1 * k, 12 * k, 0.8, 0.7, 0.3 * k)
+	else -- Pop (Common..Epic)
+		burst(centre, color, WHITE, 24, 0.7 * k, 10 * k, 0.8)
+		ring(floor, color, 0.8 * k, 5.5 * k, 0.5, 0, 0.25 * k)
+		rays(plane, color, 6, 5.5 * k, 1.6 * k, 0.8, 1.2)
+	end
+end
+
+-- One-shot burst at a world point (pickups, landings, small reveals).
+function PetVFX.Burst(position: Vector3, color: Color3, big: boolean)
+	burst(position, color, WHITE, if big then 36 else 20, if big then 1.0 else 0.6, if big then 16 else 9, 0.9)
+	ring(CFrame.new(position), color, 0.5, if big then 9 else 5, 0.5, 0, if big then 0.35 else 0.22)
+end
+
+-- Mutation aura: <= 8 particles/s from the given part's volume. Returns the emitter.
+function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number): ParticleEmitter
+	local dark = mut == "Eclipse"
+	local e = emitter(part, color, if dark then Color3.fromRGB(40, 20, 70) else WHITE, 0.35 * scale, 0.8, 1.6, if dark then 0.15 else 1)
+	e.Rate = 6
+	e.Drag = 0
+	e.Transparency = seq(0.1, 1)
+	e.Acceleration = if mut == "Solar" then Vector3.new(0, 1.5, 0) else Vector3.zero
+	e.Name = "MutationAura"
+	return e
+end
+
+-- Advance every running effect; call once per frame.
+function PetVFX.Step(dt: number)
+	for i = #active, 1, -1 do
+		local e = active[i]
+		e.t += dt
+		if e.t >= e.dur then
+			for _, p in e.parts do
+				p:Destroy()
+			end
+			table.remove(active, i)
+		elseif e.t >= 0 then
+			e.step(e.t / e.dur, e.t)
+		end
+	end
+end
+
+function PetVFX.Count(): number
+	return #active
+end
+
+function PetVFX.Clear()
+	for _, e in active do
+		for _, p in e.parts do
+			p:Destroy()
+		end
+	end
+	table.clear(active)
+end
+
+return PetVFX

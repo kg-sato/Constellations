@@ -1,0 +1,667 @@
+--!strict
+-- ProfileManager (S1a, Wave 1): the only owner of player saves. One ProfileStore session per player (key
+-- Player_<UserId>; Studio uses an isolated store, ProfileStore falls back to its in-memory mock without API access).
+-- Load outcomes: Ready (session started -> migrate -> Reconcile -> sanitise), Locked / Failed (no session -> friendly
+-- kick; ProfileStore never writes defaults over a save it could not read). Also: CONTRACTS 5 attributes, batched
+-- ProfileSnapshot deltas (CONTRACTS 6), additive EffectiveLuck, fail-closed PolicyService, Rested Bonus banking and
+-- SaveNow for receipts. API (CONTRACTS 7): GetData, WaitForData, Runtime, AddStardust, SpendStardust, AddWingPower,
+-- SyncAttributes, PushSnapshot, RecomputeLuck, SaveNow, Loaded, Releasing.
+local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
+local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
+local Signal = require(Shared:WaitForChild("Signal", 10) :: ModuleScript) :: any
+local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
+local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
+local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
+local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
+local ProfileTemplate = require((script.Parent :: Instance):WaitForChild("ProfileTemplate", 10) :: ModuleScript) :: any
+
+local T: any = ProfileTemplate
+local SIZES: { [string]: any } = PetsConfig.Sizes :: any
+local MUTATIONS: { [string]: any } = PetsConfig.Mutations :: any
+
+local LIVE_STORE = "Constellation_Profiles_v1"
+local STUDIO_STORE = "Constellation_Profiles_Studio"
+local KEY_PREFIX = "Player_"
+local CURRENT_SCHEMA: number = T.Schema
+local LOAD_DEADLINE = 90 -- s. A Cancel callback turns off ProfileStore's own 120 s timeout; it steals a dead lock after ~45 s
+local SAVE_TIMEOUT = 10 -- s SaveNow waits for a confirmed save
+local EXTRA_SAVE_GAP = 60 -- s between dirty-flag saves (ProfileStore also autosaves every 300 s)
+local POLICY_ATTEMPTS = 4 -- 1 try + 3 retries (2, 4, 8 s backoff); restricted the whole time
+local MAX_EQUIPPED = 1 -- V1: 1 Active Equip Slot
+local MAX_MULTI_PET_TIER = 4
+local MAX_PEDESTALS = 10
+
+local MSG_LOCKED = "Your Constellation save is still open on another server. Please wait a moment and rejoin - your progress is safe."
+local MSG_FAILED = "Roblox data servers did not answer, so your save could not load. Your progress is safe - please rejoin in a minute."
+local MSG_SESSION_ENDED = "Your save was opened on another server, so this session ended. Please rejoin."
+local MSG_NEWER = "A newer version of Constellation saved your progress. Please rejoin to reach an updated server."
+
+-- CONTRACTS 6: top-level profile keys the client may see.
+local SNAPSHOT_KEYS = {
+	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
+	"OwnedPets", "EquippedPets", "UnlockedIndexIds", "ClaimedIndexRewards", "AutoDeleteRarities", "AutoDeleteUnlocked",
+	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "UpgradesBought",
+	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
+	"DailyLuckExpiresUnix", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
+}
+local IS_SNAPSHOT_KEY: { [string]: boolean } = {}
+for _, k in SNAPSHOT_KEYS do
+	IS_SNAPSHOT_KEY[k] = true
+end
+
+-- Attributes that mirror the save field of the same name (CONTRACTS 5).
+local DATA_ATTRIBUTES = {
+	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
+	"OverdriveCharge", "OverdriveRemaining", "PityCounter", "RestedSeconds", "BestZone", "FtueStep",
+}
+
+-- Safe defaults set on PlayerAdded (only where still nil, so another system's earlier write is kept). Fail-closed
+-- DataLoaded / RandomItemsRestricted / PaidTradingAllowed are always forced. AssignedPlotIndex 0 = not assigned yet.
+local DEFAULT_ATTRIBUTES: { [string]: any } = {
+	Stardust = T.Stardust, WingPower = T.WingPower, WingTier = T.WingTier, EquippedWingTier = T.EquippedWingTier,
+	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
+	OverdriveCharge = 0, OverdriveRemaining = 0, EffectiveLuck = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
+	PityCounter = 0, RestedSeconds = 0, BestZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
+	EquippedPetScale = 1, EquippedPetMut = "None", SaluteBuffEndsUnix = 0, Training = false, VIP = false,
+}
+
+-- Dictionaries whose keys must be strings (number keys would turn them into JSON arrays). PlotSlots stays a 1..10 array.
+local MAP_FIELDS = {
+	"OwnedPets", "UnlockedIndexIds", "ClaimedIndexRewards", "AutoDeleteRarities", "ClaimedMilestones", "Trails",
+	"UpgradesBought", "IslandChestClaims", "FunnelSteps", "Receipts",
+}
+
+-- Ordered, never edited after release: MIGRATIONS[n](data) upgrades a Schema n save to n + 1.
+local MIGRATIONS: { [number]: (any) -> () } = {}
+
+local ProfileManager = {}
+ProfileManager.Loaded = Signal.new() -- (player, data) after the profile is Ready and attributes are synced
+ProfileManager.Releasing = Signal.new() -- (player, data) on leave, before the final save; handlers must not yield
+
+local ctx: any = nil
+local ProfileStore: any = nil
+local store: any = nil
+local snapshotRemote: any = nil
+
+local profiles: { [Player]: any } = {}
+local runtimes: { [Player]: { [string]: any } } = {}
+local handled: { [Player]: boolean } = {}
+local pending: { [Player]: any } = {} -- true = full snapshot, else { [key] = true }
+local flushQueued = false
+local dirty: { [Player]: boolean } = {}
+local lastExtraSave: { [Player]: number } = {}
+local lastStoreError: { [string]: number } = {} -- profile key -> os.clock() of the latest ProfileStore error
+local saveSeq = 0
+
+local function deepCopy(v: any): any
+	if type(v) ~= "table" then
+		return v
+	end
+	local out = {}
+	for k, x in v do
+		out[k] = deepCopy(x)
+	end
+	return out
+end
+
+local function finiteNonNeg(v: any, default: number): number
+	if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then
+		return default
+	end
+	return math.max(0, v)
+end
+
+local function positive(n: any): boolean
+	return type(n) == "number" and n == n and n > 0 and n ~= math.huge
+end
+
+local function countPets(data: any): number
+	local n = 0
+	for _ in data.OwnedPets do
+		n += 1
+	end
+	return n
+end
+
+local function equippedPet(data: any): any
+	local uid = data.EquippedPets[1]
+	return if uid then data.OwnedPets[uid] else nil
+end
+
+-- Calls a function of an optional (later-wave) module; nil when the module/function is missing or errors.
+local function callOptional(moduleName: string, fnName: string, ...: any): any
+	local m = ctx and ctx.Get(moduleName)
+	local f = if m then m[fnName] else nil
+	if type(f) ~= "function" then
+		return nil
+	end
+	local ok, v = pcall(f, ...)
+	return if ok then v else nil
+end
+
+local function logEconomy(fnName: string, player: Player, currency: string, amount: number, balance: number, txType: string, sku: string?)
+	local am = ctx and ctx.Get("AnalyticsManager")
+	if am and type(am[fnName]) == "function" then
+		pcall(am[fnName], player, currency, amount, balance, txType, sku)
+	end
+end
+
+local function stringKeys(map: any)
+	local moved = {}
+	for k, v in map do
+		if type(k) ~= "string" then
+			table.insert(moved, { k, v })
+		end
+	end
+	for _, kv in moved do
+		map[kv[1]] = nil
+		map[tostring(kv[1])] = kv[2]
+	end
+end
+
+local function migrate(data: any)
+	local v = if type(data.Schema) == "number" then data.Schema else CURRENT_SCHEMA
+	while v < CURRENT_SCHEMA do
+		local step = MIGRATIONS[v]
+		if step then
+			step(data)
+		end
+		v += 1
+		data.Schema = v
+	end
+end
+
+-- Repairs a loaded save in place: template types, finite non-negative numbers, config ranges, unknown pets, dangling
+-- pet references, capped logs, string map keys. Returns how many pets were dropped.
+local function sanitize(data: any): number
+	for k, def in T do
+		if type(data[k]) ~= type(def) then
+			data[k] = deepCopy(def)
+		elseif type(def) == "number" then
+			data[k] = finiteNonNeg(data[k], def)
+		end
+	end
+	for k, def in T.Settings do
+		if type(data.Settings[k]) ~= type(def) then
+			data.Settings[k] = def
+		end
+	end
+
+	data.WingTier = math.clamp(math.floor(data.WingTier), 1, #WingsConfig.List)
+	data.EquippedWingTier = math.clamp(math.floor(data.EquippedWingTier), 1, data.WingTier)
+	data.MultiPetTier = math.clamp(math.floor(data.MultiPetTier), 1, MAX_MULTI_PET_TIER)
+	data.MaxPedestals = math.clamp(math.floor(data.MaxPedestals), T.MaxPedestals, MAX_PEDESTALS)
+	data.BagCapacity = math.max(math.floor(data.BagCapacity), T.BagCapacity)
+	data.BestZone = math.clamp(math.floor(data.BestZone), 0, #ZonesConfig.List)
+	data.OverdriveCharge = math.min(data.OverdriveCharge, EventsConfig.Overdrive.Max)
+	data.PityCounter = math.min(math.floor(data.PityCounter), EventsConfig.PityMax)
+	data.GuaranteedMinTier = math.min(math.floor(data.GuaranteedMinTier), #PetsConfig.RarityOrder)
+	data.RestedSeconds = math.min(data.RestedSeconds, EventsConfig.Rested.CapSeconds)
+	data.PetUidCounter = math.floor(data.PetUidCounter)
+
+	for _, f in MAP_FIELDS do
+		stringKeys(data[f])
+	end
+
+	local dropped = 0
+	for uid, pet in data.OwnedPets do
+		local def = if type(pet) == "table" then PetsConfig.ById[pet.SpeciesId] else nil
+		if not def then
+			data.OwnedPets[uid] = nil
+			dropped += 1
+		else
+			pet.Rarity = def.Rarity
+			if not SIZES[pet.SizeTier] then
+				pet.SizeTier = "Normal"
+			end
+			pet.SizeMult = SIZES[pet.SizeTier].Scale
+			if not MUTATIONS[pet.MutMod] then
+				pet.MutMod = "None"
+			end
+			pet.Level = math.max(1, math.floor(finiteNonNeg(pet.Level, 1)))
+			pet.AcquiredUnix = finiteNonNeg(pet.AcquiredUnix, 0)
+			pet.Locked = pet.Locked == true
+		end
+	end
+
+	-- a pet is in exactly one place: the equip slot, one pedestal, or the bag
+	local used: { [string]: boolean } = {}
+	local equipped = {}
+	for _, uid in data.EquippedPets do
+		if type(uid) == "string" and data.OwnedPets[uid] and not used[uid] and #equipped < MAX_EQUIPPED then
+			used[uid] = true
+			table.insert(equipped, uid)
+		end
+	end
+	data.EquippedPets = equipped
+	-- PlotSlots: dense array 1..10 (CONTRACTS 6); string keys "1".."10" from older saves are read too
+	local slots: { any } = table.create(MAX_PEDESTALS)
+	for k = 1, MAX_PEDESTALS do
+		local src = data.PlotSlots[k] or data.PlotSlots[tostring(k)]
+		local rec: any = if type(src) == "table" then src else {}
+		local uid = rec.PetUid
+		if type(uid) ~= "string" or (uid ~= "" and (not data.OwnedPets[uid] or used[uid])) then
+			uid = ""
+		elseif uid ~= "" then
+			used[uid] = true
+		end
+		slots[k] = {
+			PetUid = uid,
+			PendingStardust = finiteNonNeg(rec.PendingStardust, 0),
+			LastTickUnix = finiteNonNeg(rec.LastTickUnix, 0),
+		}
+	end
+	data.PlotSlots = slots
+
+	local history = {}
+	for _, e in ipairs(data.RollHistory) do
+		if type(e) == "table" then
+			table.insert(history, e)
+		end
+	end
+	while #history > EventsConfig.RollHistoryCap do
+		table.remove(history, 1)
+	end
+	data.RollHistory = history
+
+	local order = {}
+	for _, id in ipairs(data.ReceiptOrder) do
+		if type(id) == "string" then
+			table.insert(order, id)
+		end
+	end
+	while #order > EventsConfig.ReceiptOrderCap do
+		local old = table.remove(order, 1)
+		if old then
+			data.Receipts[old] = nil -- trimmed receipts were granted long ago; Roblox never re-sends them
+		end
+	end
+	data.ReceiptOrder = order
+	return dropped
+end
+
+-- Fail-closed policy: restricted until PolicyService confirms otherwise. Studio: workspace attribute
+-- DebugPolicyFail = true simulates a PolicyService outage.
+local function fetchPolicy(player: Player)
+	for attempt = 1, POLICY_ATTEMPTS do
+		local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		if player.Parent ~= Players then
+			return
+		end
+		local simulatedFail = RunService:IsStudio() and workspace:GetAttribute("DebugPolicyFail") == true
+		if ok and type(info) == "table" and not simulatedFail then
+			player:SetAttribute("RandomItemsRestricted", info.ArePaidRandomItemsRestricted ~= false)
+			player:SetAttribute("PaidTradingAllowed", info.IsPaidItemTradingAllowed == true)
+			return
+		end
+		if attempt < POLICY_ATTEMPTS then
+			task.wait(2 ^ attempt)
+		end
+	end
+	player:SetAttribute("RandomItemsRestricted", true)
+	player:SetAttribute("PaidTradingAllowed", false)
+	warn("[ProfileManager] PolicyService failed " .. POLICY_ATTEMPTS .. "x for " .. player.Name .. ": staying fail-closed")
+end
+
+local function loadPlayer(player: Player)
+	if handled[player] then
+		return
+	end
+	handled[player] = true
+	for name, v in DEFAULT_ATTRIBUTES do
+		if player:GetAttribute(name) == nil then
+			player:SetAttribute(name, v)
+		end
+	end
+	player:SetAttribute("DataLoaded", false)
+	player:SetAttribute("RandomItemsRestricted", true)
+	player:SetAttribute("PaidTradingAllowed", false)
+	task.spawn(fetchPolicy, player)
+
+	local key = KEY_PREFIX .. player.UserId
+	local started = os.clock()
+	local profile = store:StartSessionAsync(key, {
+		Cancel = function()
+			return player.Parent ~= Players or os.clock() - started > LOAD_DEADLINE
+		end,
+	})
+	local failed = (lastStoreError[key] or -math.huge) >= started
+	lastStoreError[key] = nil
+	if player.Parent ~= Players then
+		handled[player] = nil -- left while loading: releasePlayer's cleanup already ran
+		if profile then
+			profile:EndSession()
+		end
+		return
+	end
+	if profile == nil then
+		-- Locked (another server kept the session) or Failed (DataStore errors): no session, nothing written
+		if not ProfileStore.IsClosing then
+			warn(`[ProfileManager] {if failed then "Failed" else "Locked"} load for {player.Name} ({key})`)
+			player:Kick(if failed then MSG_FAILED else MSG_LOCKED)
+		end
+		return
+	end
+	local data = profile.Data
+	if (tonumber(data.Schema) or 0) > CURRENT_SCHEMA then
+		profile:EndSession() -- untouched data, so the release write keeps the newer schema intact
+		player:Kick(MSG_NEWER)
+		return
+	end
+
+	profile:AddUserId(player.UserId)
+	migrate(data)
+	profile:Reconcile()
+	local dropped = sanitize(data)
+	if dropped > 0 then
+		warn(`[ProfileManager] dropped {dropped} pet(s) with unknown species for {player.Name}`)
+	end
+	local now = os.time()
+	if data.LastLogoutUnix > 0 then
+		data.RestedSeconds = math.min(data.RestedSeconds + math.max(0, now - data.LastLogoutUnix), EventsConfig.Rested.CapSeconds)
+	end
+	data.LastLogoutUnix = now
+
+	-- SaveNow sentinel: this session's id + a sequence number ride along every save in the key metadata
+	profile.RobloxMetaData.SaveSession = profile.SessionLoadCount
+	profile.RobloxMetaData.SaveSeq = 0
+
+	-- every save (autosave, extra, final, shutdown) stamps the last-seen time and adds play time
+	local playMark = os.clock()
+	profile.OnSave:Connect(function()
+		data.LastLogoutUnix = os.time()
+		local c = os.clock()
+		data.PlaytimeSeconds += math.max(0, c - playMark)
+		playMark = c
+	end)
+	profile.OnSessionEnd:Connect(function()
+		if profiles[player] ~= profile then
+			return -- our own EndSession on leave
+		end
+		profiles[player] = nil
+		if player.Parent == Players then
+			player:SetAttribute("DataLoaded", false)
+			if not ProfileStore.IsClosing then
+				player:Kick(MSG_SESSION_ENDED)
+			end
+		end
+	end)
+
+	profiles[player] = profile
+	lastExtraSave[player] = os.clock()
+	ProfileManager.SyncAttributes(player)
+	player:SetAttribute("DataLoaded", true)
+	ProfileManager.PushSnapshot(player, nil)
+	ProfileManager.Loaded:Fire(player, data)
+	local am = ctx.Get("AnalyticsManager")
+	if am and type(am.LogFunnel) == "function" then
+		pcall(am.LogFunnel, player, "SpawnJoined")
+	end
+end
+
+local function releasePlayer(player: Player)
+	local profile = profiles[player]
+	if profile then
+		ProfileManager.Releasing:Fire(player, profile.Data)
+	end
+	-- deferred so the other PlayerRemoving handlers of this frame still write into the final save
+	task.defer(function()
+		local p = profiles[player]
+		profiles[player] = nil
+		if p then
+			p:EndSession()
+		end
+		runtimes[player] = nil
+		pending[player] = nil
+		dirty[player] = nil
+		lastExtraSave[player] = nil
+		handled[player] = nil
+	end)
+end
+
+local function flushSnapshots()
+	flushQueued = false
+	local batch = pending
+	pending = {}
+	for player, keys in batch do
+		local data = ProfileManager.GetData(player)
+		if data and player.Parent == Players then
+			local full = keys == true
+			local snap = {}
+			if full then
+				for _, k in SNAPSHOT_KEYS do
+					snap[k] = deepCopy(data[k])
+				end
+			else
+				for k in keys do
+					snap[k] = deepCopy(data[k])
+				end
+			end
+			snapshotRemote:FireClient(player, snap, full)
+		end
+	end
+end
+
+-- Live save table (mutate in place, then PushSnapshot). nil until loaded and after the session ends.
+function ProfileManager.GetData(player: Player): any
+	local p = profiles[player]
+	return if p then p.Data else nil
+end
+
+function ProfileManager.WaitForData(player: Player, timeout: number?): any
+	local deadline = os.clock() + (timeout or 10)
+	while true do
+		local data = ProfileManager.GetData(player)
+		if data then
+			return data
+		end
+		if os.clock() >= deadline or player.Parent ~= Players then
+			return nil
+		end
+		task.wait(0.1)
+	end
+end
+
+-- Unsaved per-session state, cleared on leave. Known fields (unix seconds, compared with os.time()):
+-- SaluteBuffUntil, PersonalBoostUntil, PersonalBoostLuck.
+function ProfileManager.Runtime(player: Player): { [string]: any }
+	local rt = runtimes[player]
+	if not rt then
+		rt = {}
+		if player.Parent == Players then
+			runtimes[player] = rt
+		end
+	end
+	return rt
+end
+
+function ProfileManager.AddStardust(player: Player, n: number, txType: string, sku: string?): number
+	local data = ProfileManager.GetData(player)
+	if not data then
+		return 0
+	end
+	if not positive(n) then
+		return data.Stardust
+	end
+	data.Stardust += n
+	player:SetAttribute("Stardust", data.Stardust)
+	ProfileManager.PushSnapshot(player, { "Stardust" })
+	logEconomy("LogSource", player, "Stardust", n, data.Stardust, txType, sku)
+	return data.Stardust
+end
+
+-- Refuses non-finite, negative and unaffordable amounts. No yields: callers check, spend and grant atomically.
+function ProfileManager.SpendStardust(player: Player, n: number, txType: string, sku: string): boolean
+	local data = ProfileManager.GetData(player)
+	if not data or type(n) ~= "number" or n ~= n or n < 0 or n == math.huge or data.Stardust < n then
+		return false
+	end
+	if n == 0 then
+		return true
+	end
+	data.Stardust -= n
+	player:SetAttribute("Stardust", data.Stardust)
+	ProfileManager.PushSnapshot(player, { "Stardust" })
+	logEconomy("LogSink", player, "Stardust", n, data.Stardust, txType, sku)
+	return true
+end
+
+function ProfileManager.AddWingPower(player: Player, n: number): number
+	local data = ProfileManager.GetData(player)
+	if not data then
+		return 0
+	end
+	if not positive(n) then
+		return data.WingPower
+	end
+	data.WingPower += n
+	player:SetAttribute("WingPower", data.WingPower)
+	ProfileManager.PushSnapshot(player, { "WingPower" })
+	logEconomy("LogSource", player, "WingPower", n, data.WingPower, "Gameplay", nil)
+	return data.WingPower
+end
+
+function ProfileManager.SyncAttributes(player: Player)
+	local data = ProfileManager.GetData(player)
+	if not data then
+		return
+	end
+	for _, name in DATA_ATTRIBUTES do
+		player:SetAttribute(name, data[name])
+	end
+	player:SetAttribute("PetCount", countPets(data))
+	local pet = equippedPet(data)
+	player:SetAttribute("EquippedPetSpecies", if pet then pet.SpeciesId else "")
+	player:SetAttribute("EquippedPetScale", if pet then pet.SizeMult else 1)
+	player:SetAttribute("EquippedPetMut", if pet then pet.MutMod else "None")
+	ProfileManager.RecomputeLuck(player)
+end
+
+-- Queues the keys (nil = full snapshot); every call in the same frame is merged into one ProfileSnapshot next frame.
+function ProfileManager.PushSnapshot(player: Player, keys: { string }?)
+	if not profiles[player] then
+		return
+	end
+	dirty[player] = true
+	local p = pending[player]
+	if keys == nil then
+		pending[player] = true
+	elseif p ~= true then
+		local set = p or {}
+		for _, k in keys do
+			if IS_SNAPSHOT_KEY[k] then
+				set[k] = true
+			end
+		end
+		if next(set) == nil then
+			return
+		end
+		pending[player] = set
+	end
+	if not flushQueued then
+		flushQueued = true
+		task.delay(0, flushSnapshots)
+	end
+end
+
+-- EffectiveLuck = 1 + every active additive part, clamped by LuckMath to [1, LuckCap]; sets the attribute.
+function ProfileManager.RecomputeLuck(player: Player): number
+	local data = ProfileManager.GetData(player)
+	if not data then
+		return 1
+	end
+	local now = os.time()
+	local rt = runtimes[player] or {}
+	local pet = equippedPet(data)
+	local luck = LuckMath.EffectiveLuck({
+		equippedPetLuck = if pet then PetsConfig.EquipStatsFor(pet.SpeciesId).Luck else 0,
+		overdriveLuck = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.LuckAdd else 0,
+		skyEventLuck = tonumber(callOptional("EventServer", "LuckFor", player, 0)),
+		dailyLuck = if data.DailyLuckExpiresUnix > now then data.DailyLuckAdd else 0,
+		passLuck = tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")),
+		potionLuck = if data.PotionLuckExpiresUnix > now then ShopConfig.LuckPotion.LuckAdd else 0,
+		saluteLuck = if (tonumber(rt.SaluteBuffUntil) or 0) > now then EventsConfig.Salute.LuckAdd else 0,
+		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
+		milestoneLuck = data.LuckAddBonus,
+	})
+	player:SetAttribute("EffectiveLuck", luck)
+	return luck
+end
+
+-- Saves now and yields until a save that contains every change made before this call is confirmed (or ~10 s).
+-- Confirmation = the key metadata written by that save carries this session's id and a sequence >= ours, so an
+-- older in-flight save, a failed save or a session lost to another server never counts.
+function ProfileManager.SaveNow(player: Player): boolean
+	local profile = profiles[player]
+	if not profile or not profile:IsActive() then
+		return false
+	end
+	saveSeq += 1
+	local seq = saveSeq
+	profile.RobloxMetaData.SaveSeq = seq
+	local confirmed = false
+	local conn = profile.OnAfterSave:Connect(function()
+		local ok, meta = pcall(function()
+			return profile.KeyInfo:GetMetadata()
+		end)
+		if ok and type(meta) == "table" and meta.SaveSession == profile.SessionLoadCount
+			and (tonumber(meta.SaveSeq) or -1) >= seq then
+			confirmed = true
+		end
+	end)
+	dirty[player] = nil
+	lastExtraSave[player] = os.clock()
+	profile:Save()
+	local deadline = os.clock() + SAVE_TIMEOUT
+	while not confirmed and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	conn:Disconnect()
+	return confirmed
+end
+
+function ProfileManager.Init(c: any)
+	ctx = c
+	local module = ServerScriptService:FindFirstChild("ProfileStore")
+	assert(module and module:IsA("ModuleScript"), "[ProfileManager] ServerScriptService.ProfileStore missing")
+	ProfileStore = require(module) :: any -- required here, not at the top: ProfileStore starts DataStore work on require
+	store = ProfileStore.New(if RunService:IsStudio() then STUDIO_STORE else LIVE_STORE, ProfileTemplate)
+	ProfileStore.OnError:Connect(function(_message: string, storeName: string, key: string)
+		if storeName == store.Name then
+			lastStoreError[key] = os.clock()
+		end
+	end)
+	snapshotRemote = c.Remotes.Get("ProfileSnapshot")
+	Players.PlayerAdded:Connect(loadPlayer)
+	Players.PlayerRemoving:Connect(releasePlayer)
+end
+
+function ProfileManager.Start(_c: any)
+	for _, player in Players:GetPlayers() do
+		task.spawn(loadPlayer, player)
+	end
+	while true do
+		task.wait(1)
+		local t0 = ctx.PerfStats.Begin()
+		local now = os.clock()
+		for player, profile in profiles do
+			pcall(ProfileManager.RecomputeLuck, player)
+			if dirty[player] and now - (lastExtraSave[player] or 0) >= EXTRA_SAVE_GAP and profile:IsActive() then
+				dirty[player] = nil
+				lastExtraSave[player] = now
+				profile:Save()
+			end
+		end
+		ctx.PerfStats.End("ProfileManager", t0)
+	end
+end
+
+return ProfileManager

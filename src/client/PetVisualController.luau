@@ -1,0 +1,829 @@
+--!strict
+-- PetVisualController (S4, Wave 1; API frozen in docs/CONTRACTS.md section 8).
+--   BuildPetModel(speciesId, scale, mutMod, noAura?) -> Model   clone of Assets.Pets.<Id> or Pets/Fallback; Root at the
+--       bottom centre, faces -Z, Model:ScaleTo(scale), mutation tint + aura (<= 8 particles/s; noAura for ViewportFrames)
+--   BuildWingModel(tier) -> Model                               clone of Assets.Wings.<WingId> or fallback; attribute
+--       AttachCFrame (relative to UpperTorso/Torso); parts anchored (unanchor before welding to a character)
+--   SpawnRevealPets(rolledPets, landingCFrame) -> {Model}       arc on the camera side, pop-in 0 -> 1.15 -> 1, then each
+--       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 25 s.
+--   PlayRarityVFX(model, rarity), PlayRevealBurst(position, rarity)
+--   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
+-- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
+-- flying species hover, ground species hop; the local pet trails the player during flight) and pedestal pets from
+-- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (idle turn + bob within 120 studs, rarity glow ring).
+-- All pet parts are anchored and moved with one workspace:BulkMoveTo per frame inside a PerfStats-wrapped Heartbeat.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
+local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript)
+local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript)
+local PetsDir = script.Parent:WaitForChild("Pets", 10) :: Instance
+local Fallback = require(PetsDir:WaitForChild("Fallback", 10) :: ModuleScript)
+local PetVFX = require(PetsDir:WaitForChild("PetVFX", 10) :: ModuleScript)
+
+type Rig = { model: Model, parts: { BasePart }, offsets: { CFrame } }
+type Follower = {
+	player: Player,
+	rig: Rig?,
+	flying: boolean,
+	scale: number,
+	pos: Vector3,
+	vel: Vector3,
+	rel: Vector3,
+	relVel: Vector3,
+	rot: CFrame,
+	phase: number,
+	acc: number,
+	snap: boolean,
+	wasFlight: boolean,
+	token: number,
+	conns: { RBXScriptConnection },
+}
+type Display = { rig: Rig, base: CFrame, phase: number, ring: BasePart?, flying: boolean, scale: number }
+type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number }
+type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> () }
+
+local M = {}
+
+local WHITE = Color3.new(1, 1, 1)
+local PET_SIZE = 5 -- expected largest dimension (studs) of a pet mesh at scale 1; guards against unit mistakes
+local WING_SIZE = 7
+local OTHER_STEP = 1 / 30
+local OTHER_RANGE = 150
+local PEDESTAL_RANGE = 120
+local PEDESTAL_PER_FRAME = 16
+local MUT_TINT = 0.28
+local PREVIEW_PITCH = math.rad(-12)
+local FLIGHT_STATES = { Launching = true, Flying = true, Diving = true }
+local DEFAULT_ATTACH = CFrame.new(0, 0.25, 0.6)
+
+local ctx: any = nil
+local LocalPlayer: Player? = nil
+local followFolder: Folder? = nil
+local pedFolder: Folder? = nil
+local revealFolder: Folder? = nil
+
+local followers: { [Player]: Follower } = {}
+local displays: { [BasePart]: Display } = {}
+local displayList: { Display } = {}
+local pedestalConns: { [BasePart]: { RBXScriptConnection } } = {}
+local pops: { Pop } = {}
+local revealModels: { Model } = {}
+local revealToken = 0
+local revealStarted = 0
+local previews: { Preview } = {}
+local rr = 0
+local moveParts: { BasePart } = {}
+local moveCFs: { CFrame } = {}
+
+-- helpers ----------------------------------------------------------------------------------------------------------
+
+local function asset(kind: string, name: string): Instance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local folder = if assets then assets:FindFirstChild(kind) else nil
+	return if folder then folder:FindFirstChild(name) else nil
+end
+
+-- Model:ScaleTo, then put primitive SpecialMeshes back to Scale 1 (they already follow Part.Size; harmless if ScaleTo
+-- left them alone).
+local function scaleModel(model: Model, s: number)
+	s = math.max(0.01, s)
+	if math.abs(model:GetScale() - s) < 1e-4 then
+		return
+	end
+	model:ScaleTo(s)
+	for _, d in model:GetDescendants() do
+		if d:IsA("SpecialMesh") and d.MeshType ~= Enum.MeshType.FileMesh then
+			d.Scale = Vector3.one
+		end
+	end
+end
+
+-- Clone an inserted asset into a display Model: anchored, no collision/query/touch, MeshParts white SmoothPlastic
+-- (the Blender meshes carry vertex colours, which multiply with Color), joints removed, PrimaryPart "Root" at the
+-- bottom centre (grounded) or the box centre (mid-air).
+local function prepAsset(src: Instance, grounded: boolean): Model
+	local model: Model
+	if src:IsA("Model") then
+		model = src:Clone()
+	else
+		model = Instance.new("Model")
+		model.Name = src.Name
+		src:Clone().Parent = model
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Massless = true
+			if d:IsA("MeshPart") then
+				d.Color = WHITE
+				d.Material = Enum.Material.SmoothPlastic
+			end
+		elseif d:IsA("JointInstance") or d:IsA("WeldConstraint") then
+			d:Destroy()
+		end
+	end
+	local root = model:FindFirstChild("Root")
+	if not (root and root:IsA("BasePart")) then
+		local cf, size = model:GetBoundingBox()
+		local p = Instance.new("Part")
+		p.Name = "Root"
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
+		p.Transparency = 1
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.CFrame = if grounded then cf * CFrame.new(0, -size.Y / 2, 0) else cf
+		p.Parent = model
+		root = p
+	end
+	model.PrimaryPart = root :: BasePart
+	return model
+end
+
+-- factor that brings an asset's largest dimension near `expected` when it is off by more than 3x (wrong units)
+local function unitFix(model: Model, expected: number): number
+	local _, size = model:GetBoundingBox()
+	local m = math.max(size.X, size.Y, size.Z)
+	if m <= 0 or (m < expected * 3 and m > expected / 3) then
+		return 1
+	end
+	return expected / m
+end
+
+local function largestPart(model: Model): BasePart?
+	local best: BasePart? = nil
+	local bestV = -1
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Root" then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			if v > bestV then
+				best, bestV = d, v
+			end
+		end
+	end
+	return best
+end
+
+local function applyMutation(model: Model, mut: string, isAsset: boolean, scale: number, aura: boolean)
+	local def = PetsConfig.Mutations[mut]
+	if mut == "None" or not def then
+		return
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Root" then
+			if isAsset and d:IsA("MeshPart") then
+				d.Color = WHITE:Lerp(def.Color, MUT_TINT)
+			elseif d:GetAttribute("Role") == "Accent" then
+				d.Color = def.Color
+			end
+		end
+	end
+	if aura then
+		local body = model:FindFirstChild("Body")
+		local part = if body and body:IsA("BasePart") then body else largestPart(model)
+		if part then
+			PetVFX.Aura(part, mut, def.Color, scale)
+		end
+	end
+end
+
+local function makeRig(model: Model): Rig
+	local pivot = model:GetPivot()
+	local parts: { BasePart } = {}
+	local offsets: { CFrame } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+			table.insert(offsets, pivot:ToObjectSpace(d.CFrame))
+		end
+	end
+	return { model = model, parts = parts, offsets = offsets }
+end
+
+local function poseRig(rig: Rig, cf: CFrame)
+	local parts, offs = rig.parts, rig.offsets
+	for i = 1, #parts do
+		local n = #moveParts + 1
+		moveParts[n] = parts[i]
+		moveCFs[n] = cf * offs[i]
+	end
+end
+
+local function yawOf(v: Vector3): number
+	return math.atan2(-v.X, -v.Z)
+end
+
+-- public builders --------------------------------------------------------------------------------------------------
+
+function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noAura: boolean?): Model
+	local def = PetsConfig.Get(speciesId)
+	local model: Model? = nil
+	local isAsset = false
+	local norm = 1
+	local src = asset("Pets", speciesId)
+	if src then
+		local ok, res = pcall(prepAsset, src, true)
+		if ok then
+			model = res
+			isAsset = true
+			norm = unitFix(res, PET_SIZE)
+		else
+			warn("[PetVisualController] asset " .. speciesId .. " failed: " .. tostring(res))
+		end
+	end
+	local m = model or Fallback.Pet(def)
+	m.Name = speciesId
+	local s = tonumber(scale) or 1
+	if s <= 0 then
+		s = 1
+	end
+	scaleModel(m, s * norm)
+	applyMutation(m, if type(mutMod) == "string" then mutMod else "None", isAsset, s, not noAura)
+	m:SetAttribute("SpeciesId", speciesId)
+	m:SetAttribute("Flying", if def then def.Flying else false)
+	return m
+end
+
+function M.BuildWingModel(tier: number): Model
+	local def = WingsConfig.Get(tier) or WingsConfig.List[1]
+	local src = asset("Wings", def.Id)
+	if src then
+		local ok, res = pcall(prepAsset, src, false)
+		if ok then
+			local fix = unitFix(res, WING_SIZE)
+			if fix ~= 1 then
+				scaleModel(res, fix)
+			end
+			res.Name = def.Id
+			if typeof(res:GetAttribute("AttachCFrame")) ~= "CFrame" then
+				res:SetAttribute("AttachCFrame", DEFAULT_ATTACH)
+			end
+			return res
+		end
+		warn("[PetVisualController] wing asset " .. def.Id .. " failed: " .. tostring(res))
+	end
+	return Fallback.Wing(def)
+end
+
+function M.PlayRarityVFX(model: Model, rarity: string)
+	local r = PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common
+	PetVFX.Play(model, r.Reveal, r.Color)
+end
+
+function M.PlayRevealBurst(position: Vector3, rarity: string)
+	local r = PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common
+	PetVFX.Burst(position, r.Color, r.Tier >= 5)
+end
+
+-- ViewportFrame previews ------------------------------------------------------------------------------------------
+
+local function placeCamera(p: Preview)
+	p.cam.CFrame = CFrame.new(p.centre) * CFrame.Angles(0, p.yaw, 0) * CFrame.Angles(PREVIEW_PITCH, 0, 0) * CFrame.new(0, 0, p.dist)
+end
+
+local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number): () -> ()
+	for _, old in table.clone(previews) do
+		if old.vf == vf then
+			old.stop()
+		end
+	end
+	vf.Ambient = Color3.fromRGB(220, 220, 230)
+	vf.LightColor = Color3.fromRGB(255, 255, 255)
+	vf.LightDirection = Vector3.new(-0.5, -1, -0.7)
+	model:PivotTo(CFrame.new())
+	model.Parent = vf
+	local cf, size = model:GetBoundingBox()
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	local radius = math.max(0.5, size.Magnitude * 0.5)
+	local p: Preview = {
+		vf = vf,
+		cam = cam,
+		centre = cf.Position,
+		dist = radius / math.sin(math.rad(cam.FieldOfView * 0.5)) * 1.04,
+		yaw = yaw0,
+		stop = function() end,
+	}
+	local conn: RBXScriptConnection? = nil
+	local stopped = false
+	p.stop = function()
+		if stopped then
+			return
+		end
+		stopped = true
+		local i = table.find(previews, p)
+		if i then
+			table.remove(previews, i)
+		end
+		if conn then
+			conn:Disconnect()
+		end
+		model:Destroy()
+		cam:Destroy()
+	end
+	conn = vf.Destroying:Connect(p.stop)
+	table.insert(previews, p)
+	placeCamera(p)
+	return p.stop
+end
+
+function M.CreateViewportPreview(viewportFrame: ViewportFrame, speciesId: string, scale: number?, mutMod: string?): () -> ()
+	return attachPreview(viewportFrame, M.BuildPetModel(speciesId, scale or 1, mutMod or "None", true), math.pi - 0.45)
+end
+
+function M.CreateWingPreview(viewportFrame: ViewportFrame, tier: number): () -> ()
+	return attachPreview(viewportFrame, M.BuildWingModel(tier), 0.4)
+end
+
+-- reveal ----------------------------------------------------------------------------------------------------------
+
+local function clearReveal()
+	revealToken += 1
+	for _, m in revealModels do
+		m:Destroy()
+	end
+	table.clear(revealModels)
+	table.clear(pops)
+	PetVFX.Clear()
+end
+
+function M.SpawnRevealPets(rolledPets: { any }, landingCFrame: CFrame): { Model }
+	clearReveal()
+	revealStarted = os.clock()
+	local origin = landingCFrame.Position
+	local cam = workspace.CurrentCamera
+	local toCam = if cam then cam.CFrame.Position - origin else -landingCFrame.LookVector
+	toCam = Vector3.new(toCam.X, 0, toCam.Z)
+	if toCam.Magnitude < 0.01 then
+		toCam = Vector3.new(0, 0, 1)
+	end
+	toCam = toCam.Unit
+	local list = if type(rolledPets) == "table" then rolledPets else {}
+	local n = #list
+	local out: { Model } = {}
+	for i, rp in list do
+		if type(rp) == "table" and type(rp.SpeciesId) == "string" then
+			local spread = if n > 1 then (i - (n + 1) / 2) * math.rad(28) else 0
+			local pos = origin + CFrame.Angles(0, spread, 0):VectorToWorldSpace(toCam) * (4 + n)
+			local base = CFrame.lookAt(pos, pos + toCam)
+			local model = M.BuildPetModel(rp.SpeciesId, tonumber(rp.Scale) or 1, if type(rp.MutMod) == "string" then rp.MutMod else "None")
+			local final = model:GetScale()
+			scaleModel(model, final * 0.05) -- pop start (not 0.01: tiny parts would clamp at the 0.001 size floor)
+			local flying = model:GetAttribute("Flying") == true
+			if flying then
+				base += Vector3.new(0, 1.2, 0)
+			end
+			model:PivotTo(base)
+			model.Parent = revealFolder
+			table.insert(revealModels, model)
+			table.insert(out, model)
+			local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
+			table.insert(pops, { model = model, final = final, t = -0.15 * (#out - 1), rarity = rarity, vfx = false, rig = nil, base = base, phase = i })
+		end
+	end
+	return out
+end
+
+local function popScale(u: number, reduced: boolean): number
+	if reduced then
+		return 1 - (1 - u) ^ 2
+	end
+	if u < 0.6 then
+		local k = u / 0.6
+		return 1.15 * (1 - (1 - k) ^ 2)
+	end
+	local k = (u - 0.6) / 0.4
+	return 1.15 - 0.15 * (k * k * (3 - 2 * k))
+end
+
+local function stepPops(dt: number, now: number)
+	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	for _, p in pops do
+		if p.model.Parent then
+			p.t += dt
+			if p.rig then
+				local bob = math.sin(now * 2 + p.phase) * 0.18
+				poseRig(p.rig, p.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(now * 0.8 + p.phase) * 0.12, 0))
+			elseif p.t >= 0 then
+				local u = math.min(1, p.t / 0.42)
+				scaleModel(p.model, p.final * popScale(u, reduced))
+				p.model:PivotTo(p.base)
+				if not p.vfx and u >= 0.35 then
+					p.vfx = true
+					M.PlayRarityVFX(p.model, p.rarity)
+				end
+				if u >= 1 then
+					p.rig = makeRig(p.model)
+				end
+			end
+		end
+	end
+	if #revealModels > 0 and now - revealStarted > 25 then
+		clearReveal()
+	end
+end
+
+-- followers -------------------------------------------------------------------------------------------------------
+
+local function feetY(hrp: BasePart, hum: Humanoid?): number
+	if hum and hum.RigType == Enum.HumanoidRigType.R15 then
+		return hrp.Position.Y - hrp.Size.Y * 0.5 - hum.HipHeight
+	end
+	return hrp.Position.Y - 3
+end
+
+local function rebuildFollower(f: Follower)
+	f.token += 1
+	local token = f.token
+	task.defer(function()
+		if token ~= f.token or followers[f.player] ~= f then
+			return
+		end
+		if f.rig then
+			f.rig.model:Destroy()
+			f.rig = nil
+		end
+		local species = f.player:GetAttribute("EquippedPetSpecies")
+		if type(species) ~= "string" or species == "" then
+			return
+		end
+		local scale = tonumber(f.player:GetAttribute("EquippedPetScale")) or 1
+		if scale <= 0 then
+			scale = 1
+		end
+		local mut = f.player:GetAttribute("EquippedPetMut")
+		local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
+		f.flying = model:GetAttribute("Flying") == true
+		f.scale = scale
+		f.snap = true
+		f.rig = makeRig(model) -- parented on its first pose
+	end)
+end
+
+local function addFollower(player: Player)
+	if followers[player] then
+		return
+	end
+	local f: Follower = {
+		player = player,
+		rig = nil,
+		flying = false,
+		scale = 1,
+		pos = Vector3.zero,
+		vel = Vector3.zero,
+		rel = Vector3.zero,
+		relVel = Vector3.zero,
+		rot = CFrame.identity,
+		phase = math.random() * 6.28,
+		acc = 0,
+		snap = true,
+		wasFlight = false,
+		token = 0,
+		conns = {},
+	}
+	followers[player] = f
+	for _, a in { "EquippedPetSpecies", "EquippedPetScale", "EquippedPetMut" } do
+		table.insert(f.conns, player:GetAttributeChangedSignal(a):Connect(function()
+			rebuildFollower(f)
+		end))
+	end
+	rebuildFollower(f)
+end
+
+local function removeFollower(player: Player)
+	local f = followers[player]
+	if not f then
+		return
+	end
+	followers[player] = nil
+	f.token += 1
+	for _, c in f.conns do
+		c:Disconnect()
+	end
+	if f.rig then
+		f.rig.model:Destroy()
+		f.rig = nil
+	end
+end
+
+local function hideFollower(f: Follower)
+	if f.rig and f.rig.model.Parent then
+		f.rig.model.Parent = nil
+	end
+	f.snap = true
+end
+
+local function stepFollower(f: Follower, dt: number, now: number, inFlight: boolean, camPos: Vector3?)
+	local rig = f.rig
+	if not rig then
+		return
+	end
+	local char = f.player.Character
+	local found = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if not (char and found and found:IsA("BasePart")) then
+		hideFollower(f)
+		return
+	end
+	local hrp = found :: BasePart
+	if camPos and (hrp.Position - camPos).Magnitude > OTHER_RANGE then
+		hideFollower(f)
+		return
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local hcf = hrp.CFrame
+	local s = f.scale
+	local side = 2.4 + s * 0.9
+	if inFlight then
+		-- trail behind the flyer: spring the offset relative to the body so the lag never grows with speed
+		local want = hcf:VectorToWorldSpace(Vector3.new(side * 0.7, 1.0, 4 + s * 2))
+		if not f.wasFlight or f.snap then
+			f.rel = if f.snap then want else f.pos - hrp.Position
+			f.relVel = Vector3.zero
+			f.rot = hcf.Rotation
+			f.wasFlight = true
+			f.snap = false
+		end
+		local accel = (want - f.rel) * 90 - f.relVel * 16
+		f.relVel += accel * dt
+		f.rel += f.relVel * dt
+		f.pos = hrp.Position + f.rel
+		f.vel = Vector3.zero
+		f.rot = f.rot:Lerp(hcf.Rotation, 1 - math.exp(-10 * dt))
+	else
+		local back = 2.6 + s * 0.9
+		local p = (hcf * CFrame.new(side, 0, back)).Position
+		local gy = feetY(hrp, hum)
+		local target = Vector3.new(p.X, if f.flying then gy + 1.6 + 0.5 * s else gy, p.Z)
+		if f.snap or (f.pos - target).Magnitude > 60 then
+			f.pos = target
+			f.vel = Vector3.zero
+			f.rot = CFrame.Angles(0, yawOf(hcf.LookVector), 0)
+			f.snap = false
+		end
+		f.wasFlight = false
+		local accel = (target - f.pos) * 60 - f.vel * 13
+		f.vel += accel * dt
+		f.pos += f.vel * dt
+		local horiz = Vector3.new(f.vel.X, 0, f.vel.Z)
+		local yaw = if horiz.Magnitude > 2 then yawOf(horiz) else yawOf(hcf.LookVector)
+		f.rot = f.rot:Lerp(CFrame.Angles(0, yaw, 0), 1 - math.exp(-8 * dt))
+	end
+	local speed = Vector3.new(f.vel.X, 0, f.vel.Z).Magnitude
+	local bob: number
+	if inFlight then
+		bob = math.sin(now * 3 + f.phase) * 0.3
+	elseif f.flying then
+		bob = math.sin(now * 2.2 + f.phase) * 0.35 * s
+	elseif speed > 1.5 then
+		bob = math.abs(math.sin(now * 9 + f.phase)) * 0.9 * math.sqrt(s)
+	else
+		bob = (math.sin(now * 2 + f.phase) + 1) * 0.04 * s
+	end
+	if not rig.model.Parent then
+		rig.model.Parent = followFolder
+	end
+	poseRig(rig, CFrame.new(f.pos + Vector3.new(0, bob, 0)) * f.rot)
+end
+
+-- pedestals -------------------------------------------------------------------------------------------------------
+
+local function clearDisplay(ped: BasePart)
+	local d = displays[ped]
+	if not d then
+		return
+	end
+	displays[ped] = nil
+	local i = table.find(displayList, d)
+	if i then
+		table.remove(displayList, i)
+	end
+	d.rig.model:Destroy()
+	if d.ring then
+		d.ring:Destroy()
+	end
+end
+
+local function refreshPedestal(ped: BasePart)
+	clearDisplay(ped)
+	if not ped:IsDescendantOf(workspace) then
+		return
+	end
+	local species = ped:GetAttribute("PetSpecies")
+	if type(species) ~= "string" or species == "" then
+		return
+	end
+	local scale = tonumber(ped:GetAttribute("PetScale")) or 1
+	if scale <= 0 then
+		scale = 1
+	end
+	local mut = ped:GetAttribute("PetMut")
+	local def = PetsConfig.Get(species)
+	local rarity = ped:GetAttribute("PetRarity")
+	if type(rarity) ~= "string" or not PetsConfig.Rarities[rarity] then
+		rarity = if def then def.Rarity else "Common"
+	end
+	local socket = ped:FindFirstChild("PetSocket")
+	local pos = if socket and socket:IsA("Attachment") then socket.WorldPosition else (ped.CFrame * CFrame.new(0, ped.Size.Y / 2, 0)).Position
+	local dir = if math.abs(pos.X) > 1 then Vector3.new(-math.sign(pos.X), 0, 0) else Vector3.new(0, 0, -1) -- face the hub walkway
+	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
+	local flying = model:GetAttribute("Flying") == true
+	local base = CFrame.lookAt(pos, pos + dir) + Vector3.new(0, if flying then 0.8 * scale else 0.05, 0)
+	model:PivotTo(base)
+	model.Parent = pedFolder
+	local ringD = math.max(ped.Size.X, ped.Size.Z) * 1.15 + 0.5 -- glow plate hugging the pedestal top
+	local ring = Instance.new("Part")
+	ring.Name = "RarityRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.12, ringD, ringD)
+	ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.07, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	ring.Material = Enum.Material.Neon
+	ring.Color = PetsConfig.Rarities[rarity].Color
+	ring.Transparency = 0.45
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Parent = pedFolder
+	local d: Display = { rig = makeRig(model), base = base, phase = math.random() * 6.28, ring = ring, flying = flying, scale = scale }
+	displays[ped] = d
+	table.insert(displayList, d)
+end
+
+local function hookPedestal(ped: BasePart)
+	if pedestalConns[ped] then
+		return
+	end
+	local conns: { RBXScriptConnection } = {}
+	pedestalConns[ped] = conns
+	local queued = false
+	local function queue()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function()
+			queued = false
+			if pedestalConns[ped] == conns then
+				refreshPedestal(ped)
+			end
+		end)
+	end
+	for _, a in { "PetSpecies", "PetScale", "PetMut", "PetRarity" } do
+		table.insert(conns, ped:GetAttributeChangedSignal(a):Connect(queue))
+	end
+	queue()
+end
+
+local function unhookPedestal(ped: BasePart)
+	local conns = pedestalConns[ped]
+	if conns then
+		for _, c in conns do
+			c:Disconnect()
+		end
+		pedestalConns[ped] = nil
+	end
+	clearDisplay(ped)
+end
+
+local function isPedestal(d: Instance): boolean
+	return d:IsA("BasePart") and string.match(d.Name, "^Pedestal_%d+$") ~= nil
+end
+
+local function watchPlots(plots: Instance)
+	for _, d in plots:GetDescendants() do
+		if isPedestal(d) then
+			hookPedestal(d :: BasePart)
+		end
+	end
+	plots.DescendantAdded:Connect(function(d)
+		if isPedestal(d) then
+			hookPedestal(d :: BasePart)
+		end
+	end)
+	plots.DescendantRemoving:Connect(function(d)
+		if d:IsA("BasePart") and pedestalConns[d] then
+			unhookPedestal(d)
+		end
+	end)
+end
+
+local function stepDisplays(now: number, camPos: Vector3)
+	local n = #displayList
+	local budget = PEDESTAL_PER_FRAME
+	for _ = 1, n do
+		if budget <= 0 then
+			break
+		end
+		rr = rr % n + 1
+		local d = displayList[rr]
+		if (d.base.Position - camPos).Magnitude <= PEDESTAL_RANGE then
+			budget -= 1
+			local t = now + d.phase
+			local bob = (math.sin(t * 1.6) * 0.5 + 0.5) * (if d.flying then 0.45 else 0.15) * d.scale
+			poseRig(d.rig, d.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(t * 0.45) * math.rad(28), 0))
+		end
+	end
+end
+
+-- frame loop ------------------------------------------------------------------------------------------------------
+
+local function onHeartbeat(dt: number)
+	local now = os.clock()
+	local cam = workspace.CurrentCamera
+	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	table.clear(moveParts)
+	table.clear(moveCFs)
+	local inFlight = ctx ~= nil and FLIGHT_STATES[ctx.State.FlightState] == true
+	for player, f in followers do
+		if player == LocalPlayer then
+			stepFollower(f, math.min(dt, 0.1), now, inFlight, nil)
+		else
+			f.acc += dt
+			if f.acc >= OTHER_STEP then
+				local step = math.min(f.acc, 0.1)
+				f.acc = 0
+				stepFollower(f, step, now, false, camPos)
+			end
+		end
+	end
+	stepDisplays(now, camPos)
+	stepPops(dt, now)
+	for _, p in previews do
+		if p.vf.Visible then
+			p.yaw += dt * 0.5
+			placeCamera(p)
+		end
+	end
+	PetVFX.Step(dt)
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- lifecycle -------------------------------------------------------------------------------------------------------
+
+local function folder(name: string, parent: Instance): Folder
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = parent
+	return f
+end
+
+function M.Init(c: any)
+	ctx = c
+	LocalPlayer = Players.LocalPlayer
+	local old = workspace:FindFirstChild("PetVisuals")
+	if old then
+		old:Destroy()
+	end
+	local rootF = folder("PetVisuals", workspace)
+	followFolder = folder("Followers", rootF)
+	pedFolder = folder("Pedestals", rootF)
+	revealFolder = folder("Reveal", rootF)
+	PetVFX.SetFolder(folder("VFX", rootF))
+
+	Players.PlayerAdded:Connect(addFollower)
+	Players.PlayerRemoving:Connect(removeFollower)
+	for _, p in Players:GetPlayers() do
+		addFollower(p)
+	end
+
+	local signals = c.State.Signals
+	signals.RevealFinished:Connect(clearReveal)
+	signals.FlightStateChanged:Connect(function(newState: string)
+		if newState == "Hub" and #revealModels > 0 then
+			clearReveal()
+		end
+	end)
+	RunService.Heartbeat:Connect(c.PerfStats.Wrap("PetVisualController", onHeartbeat))
+end
+
+function M.Start(_c: any)
+	local plots = workspace:WaitForChild("Plots", 30)
+	if plots then
+		watchPlots(plots)
+		return
+	end
+	local conn: RBXScriptConnection? = nil
+	conn = workspace.ChildAdded:Connect(function(child)
+		if child.Name == "Plots" then
+			if conn then
+				conn:Disconnect()
+			end
+			watchPlots(child)
+		end
+	end)
+end
+
+return M

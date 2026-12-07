@@ -1,0 +1,603 @@
+--!strict
+-- CorridorVFXClient (S2, Wave 1): everything you see in the corridor that is not the world build.
+-- Ring/pickup visuals for the run's SpawnPlan inside a sliding window (s - 50 .. s + 450) from a recycled pool
+-- (Assets.CorridorProps.StarRing / Pickup_<Key> clones, else Neon primitives); collect bursts; speed lines scaled by
+-- speed (off with ReducedMotion); stamina sputter under 20 % (REF-152); 0.7 s gate shatter at every section StartS;
+-- local storm-cloud shatter (REF-172); landing shockwave (REF-154); zone Lighting tweens (1.2 s) during flight,
+-- paused while the reveal cutscene owns Lighting, hub Lighting restored on return. Budget <= 0.6 ms/frame.
+-- API: LandingShockwave(position), ShatterCloud(item, harmless) (used by FlightClient).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
+local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
+local CorridorMath = require(Shared:WaitForChild("CorridorMath", 10) :: ModuleScript) :: any
+local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
+local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
+local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
+
+local M = {}
+
+local AHEAD = 450
+local BEHIND = 50
+local RING_SEGMENTS = 12
+local GATE_SHATTER_SECONDS = 0.7
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local SPARK = "rbxasset://textures/particles/fire_sparks_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local GOLD = Color3.fromRGB(255, 205, 60)
+local PALE_GOLD = Color3.fromRGB(255, 240, 170)
+local CYAN = Color3.fromRGB(110, 235, 255)
+
+type Visual = { Model: Model, Key: string, Item: any, Base: CFrame, Spin: boolean }
+
+local State: any = nil
+local folder: Folder? = nil
+local pools: { [string]: { Visual } } = {}
+local active: { Visual } = {}
+local runItems: { any } = {}
+local collected: { [string]: boolean } = {}
+local nextIdx = 1
+local runOn = false
+local hubLighting: any = nil
+local hiddenParts: { BasePart } = {}
+local gateParts: { BasePart } = {}
+local gateStart = -1
+local speedHolder: BasePart? = nil
+local speedEmitters: { ParticleEmitter } = {}
+local speedRate = 0
+local sputter: Attachment? = nil
+local bursts: { [string]: ParticleEmitter } = {}
+local burstParts: { [string]: BasePart } = {}
+local shockPart: BasePart? = nil
+
+-- builders -----------------------------------------------------------------------------------------------------------
+
+local function decor(p: BasePart)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+end
+
+local function holderPart(name: string): BasePart
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = Vector3.new(1, 1, 1)
+	p.Transparency = 1
+	decor(p)
+	p.Parent = folder
+	return p
+end
+
+local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Rate = 0
+	e.LightEmission = 0.8
+	e.Texture = SPARKLE
+	local E: any = e
+	for k, v in props do
+		E[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+local function seq(a: number, b: number): NumberSequence
+	return NumberSequence.new(a, b)
+end
+
+local function burstEmitter(name: string, props: { [string]: any }): ParticleEmitter
+	local p = holderPart("Burst_" .. name)
+	local e = emitter(p, props)
+	bursts[name] = e
+	burstParts[name] = p
+	return e
+end
+
+local function emitAt(name: string, position: Vector3, count: number, color: Color3?)
+	local e = bursts[name]
+	local p = burstParts[name]
+	if not e or not p then
+		return
+	end
+	p.CFrame = CFrame.new(position)
+	if color then
+		e.Color = ColorSequence.new(color)
+	end
+	e:Emit(count)
+end
+
+local function fallbackRing(): Model
+	local m = Instance.new("Model")
+	m.Name = "StarRing"
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(1, 1, 1)
+	root.Transparency = 1
+	decor(root)
+	root.Parent = m
+	m.PrimaryPart = root
+	local r = SpawnPlan.RING_RADIUS
+	local segLen = 2 * math.pi * r / RING_SEGMENTS * 1.08
+	for i = 0, RING_SEGMENTS - 1 do
+		local seg = Instance.new("Part")
+		seg.Name = "Seg"
+		seg.Material = Enum.Material.Neon
+		seg.Color = if i % 2 == 0 then GOLD else PALE_GOLD
+		seg.Size = Vector3.new(segLen, 1.3, 1.3)
+		seg.CFrame = CFrame.Angles(0, 0, i * 2 * math.pi / RING_SEGMENTS) * CFrame.new(0, r, 0)
+		decor(seg)
+		seg.Parent = m
+	end
+	return m
+end
+
+local function fallbackPickup(item: any): Model
+	local zone = ZonesConfig.Get(item.ZoneId) or ZonesConfig.List[1]
+	local m = Instance.new("Model")
+	m.Name = "Pickup_" .. tostring(item.PickupKey)
+	local ball = Instance.new("Part")
+	ball.Name = "Root"
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.new(4.5, 4.5, 4.5)
+	ball.Material = Enum.Material.Neon
+	ball.Color = zone.Colors.Accent
+	decor(ball)
+	ball.Parent = m
+	m.PrimaryPart = ball
+	local halo = Instance.new("Part")
+	halo.Name = "Halo"
+	halo.Shape = Enum.PartType.Cylinder
+	halo.Size = Vector3.new(0.3, 8, 8)
+	halo.Material = Enum.Material.Neon
+	halo.Color = Color3.new(1, 1, 1)
+	halo.Transparency = 0.45
+	halo.CFrame = CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(math.rad(25), 0, 0)
+	decor(halo)
+	halo.Parent = m
+	return m
+end
+
+-- asset clone (normalised: anchored, no collisions/queries/shadows) or primitive fallback
+local function buildVisual(key: string, item: any): Model
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local props = assets and assets:FindFirstChild("CorridorProps")
+	local src = props and props:FindFirstChild(if item.Kind == "Ring" then "StarRing" else "Pickup_" .. tostring(item.PickupKey))
+	local m: Model
+	if src and src:IsA("Model") then
+		m = src:Clone()
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				decor(d)
+			end
+		end
+	else
+		m = if item.Kind == "Ring" then fallbackRing() else fallbackPickup(item)
+	end
+	m.Name = key
+	return m
+end
+
+-- pool ---------------------------------------------------------------------------------------------------------------
+
+local function keyFor(item: any): string
+	return if item.Kind == "Ring" then "Ring" else "Pickup_" .. tostring(item.PickupKey)
+end
+
+local function acquire(item: any)
+	local key = keyFor(item)
+	local pool = pools[key]
+	local v: Visual? = if pool then table.remove(pool) else nil
+	if not v then
+		v = { Model = buildVisual(key, item), Key = key, Item = item, Base = CFrame.identity, Spin = item.Kind ~= "Ring" }
+	end
+	local vis = v :: Visual
+	vis.Item = item
+	vis.Base = CorridorMath.frameAt(item.S, item.Ox, item.Oy)
+	vis.Model:PivotTo(vis.Base)
+	vis.Model.Parent = folder
+	table.insert(active, vis)
+end
+
+local function release(i: number)
+	local v = active[i]
+	active[i] = active[#active]
+	active[#active] = nil
+	v.Model.Parent = nil
+	local pool = pools[v.Key]
+	if not pool then
+		pool = {}
+		pools[v.Key] = pool
+	end
+	table.insert(pool, v)
+end
+
+local function releaseAll()
+	for i = #active, 1, -1 do
+		release(i)
+	end
+end
+
+-- world parts hidden locally (clouds, gates) ----------------------------------------------------------------------
+
+local function hideModel(model: Instance, list: { BasePart })
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+			table.insert(list, d)
+		end
+	end
+end
+
+local function restoreWorld()
+	for _, p in hiddenParts do
+		p.LocalTransparencyModifier = 0
+	end
+	table.clear(hiddenParts)
+	for _, p in gateParts do
+		p.LocalTransparencyModifier = 0
+	end
+	table.clear(gateParts)
+	gateStart = -1
+end
+
+local function corridorChild(group: string, name: string): Instance?
+	local sky = workspace:FindFirstChild("SkyCorridor")
+	local g = sky and sky:FindFirstChild(group)
+	return g and g:FindFirstChild(name)
+end
+
+-- effects ------------------------------------------------------------------------------------------------------------
+
+local function reduced(): boolean
+	return State.Settings.ReducedMotion == true
+end
+
+local function setSpeedRate(rate: number)
+	if math.abs(rate - speedRate) < 0.05 * math.max(rate, speedRate, 1) and not (rate == 0 and speedRate ~= 0) then
+		return
+	end
+	speedRate = rate
+	for _, e in speedEmitters do
+		e.Rate = rate
+		e.Enabled = rate > 0
+	end
+end
+
+local function stopSputter()
+	if sputter then
+		sputter:Destroy()
+		sputter = nil
+	end
+end
+
+local function startSputter()
+	stopSputter()
+	local char = Players.LocalPlayer.Character
+	local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
+	if not torso or not torso:IsA("BasePart") then
+		return
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "ConstellationSputter"
+	a.Position = Vector3.new(0, 0.4, 0.8)
+	emitter(a, {
+		Enabled = true,
+		Rate = 28,
+		Texture = SPARKLE,
+		Color = ColorSequence.new(Color3.fromRGB(255, 230, 120), Color3.fromRGB(255, 140, 50)),
+		Size = seq(0.6, 0.1),
+		Transparency = seq(0.1, 1),
+		Lifetime = NumberRange.new(0.5, 0.9),
+		Speed = NumberRange.new(4, 9),
+		SpreadAngle = Vector2.new(35, 35),
+		EmissionDirection = Enum.NormalId.Back,
+		Acceleration = Vector3.new(0, -10, 0),
+		Drag = 1.5,
+		RotSpeed = NumberRange.new(-120, 120),
+		LightEmission = 0.6,
+	})
+	a.Parent = torso
+	sputter = a
+end
+
+function M.ShatterCloud(item: any, harmless: boolean)
+	if type(item) ~= "table" then
+		return
+	end
+	local model = corridorChild("StormClouds", tostring(item.Id))
+	if model then
+		hideModel(model, hiddenParts)
+	end
+	local pos = CorridorMath.worldPos(item.S, item.Ox, item.Oy)
+	emitAt("Mist", pos, if harmless then 12 else 10, if harmless then Color3.fromRGB(235, 240, 255) else Color3.fromRGB(150, 130, 175))
+	if harmless then
+		State.PlaySfx("CloudShatter")
+	else
+		State.Signals.CameraShake:Fire(0.8, 0.25)
+	end
+end
+
+local function gateShatter(zoneId: number)
+	local zone = ZonesConfig.Get(zoneId)
+	if not zone then
+		return
+	end
+	for _, p in gateParts do
+		p.LocalTransparencyModifier = 1
+		table.insert(hiddenParts, p) -- restored with the clouds on return
+	end
+	table.clear(gateParts)
+	local gate = corridorChild("SectionGates", "Gate_" .. zoneId)
+	if gate then
+		for _, d in gate:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(gateParts, d)
+			end
+		end
+	end
+	gateStart = os.clock()
+	emitAt("Shards", CorridorMath.worldPos(zone.StartS, 0, 0), 20, zone.Colors.Accent)
+	State.PlaySfx("GateShatter")
+	State.Signals.CameraShake:Fire(0.6, 0.3)
+end
+
+function M.LandingShockwave(position: Vector3)
+	if typeof(position) ~= "Vector3" then
+		return
+	end
+	emitAt("Dust", position + Vector3.new(0, 0.5, 0), 18, nil)
+	State.Signals.CameraShake:Fire(1.2, 0.35)
+	State.PlaySfx("LandingBoom")
+	local holder = shockPart
+	if not holder then
+		return
+	end
+	holder.CFrame = CFrame.new(position + Vector3.new(0, 0.35, 0))
+	pcall(function()
+		local ring = Instance.new("CylinderHandleAdornment")
+		ring.Name = "Shockwave"
+		ring.Adornee = holder
+		ring.CFrame = CFrame.Angles(math.rad(90), 0, 0)
+		ring.Height = 0.5
+		ring.Radius = 1.5
+		ring.InnerRadius = 0.8
+		ring.Color3 = GOLD
+		ring.Transparency = 0.1
+		ring.AlwaysOnTop = false
+		ring.Parent = holder
+		local tween = TweenService:Create(ring, TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Radius = 28,
+			InnerRadius = 26,
+			Transparency = 1,
+		})
+		tween:Play()
+		task.delay(0.8, function()
+			ring:Destroy()
+		end)
+	end)
+end
+
+-- signals ------------------------------------------------------------------------------------------------------------
+
+local function onRunStarted(run: any)
+	releaseAll()
+	restoreWorld()
+	table.clear(collected)
+	table.clear(runItems)
+	local list = SpawnPlan.Build(run.PickupSeed)
+	for _, it in list do
+		table.insert(runItems, it)
+	end
+	table.sort(runItems, function(a: any, b: any): boolean
+		return a.S < b.S
+	end)
+	nextIdx = 1
+	runOn = true
+	stopSputter()
+end
+
+local function onRunEnded()
+	runOn = false
+	releaseAll()
+	setSpeedRate(0)
+	stopSputter()
+end
+
+local function onPickup(item: any)
+	if type(item) ~= "table" then
+		return
+	end
+	collected[item.Id] = true
+	for i = #active, 1, -1 do
+		if active[i].Item == item or active[i].Item.Id == item.Id then
+			release(i)
+		end
+	end
+	local zone = ZonesConfig.Get(item.ZoneId)
+	local color = if item.Kind == "Ring" then GOLD elseif zone then zone.Colors.Accent else PALE_GOLD
+	emitAt("Collect", CorridorMath.worldPos(item.S, item.Ox, item.Oy), if item.Kind == "Ring" then 14 else 18, color)
+end
+
+local function onZone(zoneId: number)
+	if runOn then
+		gateShatter(zoneId)
+	end
+	local zone = ZonesConfig.Get(zoneId)
+	local fs = State.FlightState
+	if zone and fs ~= "Revealing" and fs ~= "Hub" then
+		LightingFx.TweenTo(zone.Lighting, 1.2)
+	end
+end
+
+local function onFlightState(newState: string, old: string)
+	if newState == "Hub" and old ~= "Hub" then
+		onRunEnded()
+		restoreWorld()
+		if hubLighting then
+			LightingFx.TweenTo(hubLighting, 1)
+		end
+	end
+end
+
+-- per frame ----------------------------------------------------------------------------------------------------------
+
+local function step(_dt: number)
+	local run = State.Run
+	local now = os.clock()
+	if runOn and run then
+		local s = run.S
+		local n = #runItems
+		while nextIdx <= n and runItems[nextIdx].S <= s + AHEAD do
+			local item = runItems[nextIdx]
+			nextIdx += 1
+			if not collected[item.Id] and item.S >= s - BEHIND then
+				acquire(item)
+			end
+		end
+		local i = 1
+		while i <= #active do
+			local v = active[i]
+			if v.Item.S < s - BEHIND then
+				release(i)
+			else
+				if v.Spin then
+					v.Model:PivotTo(v.Base * CFrame.new(0, math.sin(now * 3 + v.Item.S) * 0.6, 0) * CFrame.Angles(0, now * 2.4, 0))
+				end
+				i += 1
+			end
+		end
+		-- speed lines on a holder 45 studs ahead of the camera
+		local cam = workspace.CurrentCamera
+		local hrpSpeed = 0
+		local char = Players.LocalPlayer.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			hrpSpeed = hrp.AssemblyLinearVelocity.Magnitude
+		end
+		local holder = speedHolder
+		if cam and holder then
+			holder.CFrame = cam.CFrame * CFrame.new(0, 0, -45)
+		end
+		local k = math.clamp((hrpSpeed - 50) / 200, 0, 1)
+		setSpeedRate(if reduced() or State.FlightState ~= "Flying" then 0 else math.floor(8 + 32 * k))
+	end
+	-- gate shatter: white flash then fade out over 0.7 s
+	if gateStart > 0 then
+		local u = (now - gateStart) / GATE_SHATTER_SECONDS
+		local ltm = if u >= 1 then 1 else u * u
+		for _, p in gateParts do
+			p.LocalTransparencyModifier = ltm
+		end
+		if u >= 1 then
+			gateStart = -1
+			for _, p in gateParts do
+				table.insert(hiddenParts, p)
+			end
+			table.clear(gateParts)
+		end
+	end
+end
+
+-- module -------------------------------------------------------------------------------------------------------------
+
+function M.Init(c: any)
+	State = c.State
+	local f = workspace:FindFirstChild("ClientCorridorVFX")
+	if f and f:IsA("Folder") then
+		folder = f
+	else
+		local nf = Instance.new("Folder")
+		nf.Name = "ClientCorridorVFX"
+		nf.Parent = workspace
+		folder = nf
+	end
+	hubLighting = LightingFx.Capture()
+
+	-- speed lines: 4 point emitters around the view edge, streaks stretched along their velocity
+	local holder = holderPart("SpeedLines")
+	speedHolder = holder
+	for _, off in { Vector3.new(14, 2, 0), Vector3.new(-14, 2, 0), Vector3.new(7, 9, 0), Vector3.new(-7, -8, 0) } do
+		local a = Instance.new("Attachment")
+		a.Position = off
+		a.Parent = holder
+		table.insert(speedEmitters, emitter(a, {
+			Texture = SPARK,
+			Color = ColorSequence.new(Color3.fromRGB(235, 248, 255)),
+			LightEmission = 1,
+			Size = seq(0.18, 0.05),
+			Transparency = seq(0.25, 1),
+			Squash = NumberSequence.new(3),
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Lifetime = NumberRange.new(0.25, 0.4),
+			Speed = NumberRange.new(60, 90),
+			SpreadAngle = Vector2.new(14, 14),
+			EmissionDirection = Enum.NormalId.Back,
+		}))
+	end
+
+	burstEmitter("Collect", {
+		Texture = SPARKLE,
+		Size = seq(1.1, 0.1),
+		Transparency = seq(0, 1),
+		Lifetime = NumberRange.new(0.3, 0.5),
+		Speed = NumberRange.new(14, 30),
+		SpreadAngle = Vector2.new(180, 180),
+		Drag = 4,
+		RotSpeed = NumberRange.new(-200, 200),
+	})
+	burstEmitter("Shards", {
+		Texture = SPARK,
+		Size = seq(1.6, 0.2),
+		Transparency = seq(0, 1),
+		Lifetime = NumberRange.new(0.5, 0.7),
+		Speed = NumberRange.new(30, 60),
+		SpreadAngle = Vector2.new(180, 180),
+		Drag = 2,
+		RotSpeed = NumberRange.new(-300, 300),
+	})
+	burstEmitter("Mist", {
+		Texture = SMOKE,
+		LightEmission = 0.2,
+		Size = seq(4, 9),
+		Transparency = seq(0.35, 1),
+		Lifetime = NumberRange.new(0.6, 0.9),
+		Speed = NumberRange.new(8, 16),
+		SpreadAngle = Vector2.new(180, 180),
+		Drag = 3,
+	})
+	burstEmitter("Dust", {
+		Texture = SMOKE,
+		LightEmission = 0.4,
+		Color = ColorSequence.new(CYAN, GOLD),
+		Size = seq(2, 6),
+		Transparency = seq(0.2, 1),
+		Lifetime = NumberRange.new(0.8, 1.2),
+		Speed = NumberRange.new(20, 34),
+		SpreadAngle = Vector2.new(80, 80),
+		EmissionDirection = Enum.NormalId.Top,
+		Acceleration = Vector3.new(0, -12, 0),
+		Drag = 3,
+	})
+	shockPart = holderPart("ShockwaveHolder")
+
+	local S = State.Signals
+	S.RunStarted:Connect(onRunStarted)
+	S.RunEnded:Connect(onRunEnded)
+	S.PickupCollected:Connect(onPickup)
+	S.CloudHit:Connect(function(item: any)
+		M.ShatterCloud(item, false)
+	end)
+	S.ZoneEntered:Connect(onZone)
+	S.StaminaLow:Connect(startSputter)
+	S.FlightStateChanged:Connect(onFlightState)
+	RunService:BindToRenderStep("ConstellationCorridorVFX", Enum.RenderPriority.Camera.Value + 2, c.PerfStats.Wrap("CorridorVFXClient", step))
+end
+
+return M

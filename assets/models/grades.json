@@ -1,0 +1,223 @@
+{
+ "note": "Self-grade by S4 (Claude) against Research/3D and Art/3D Model Grading.md; overall = lowest criterion, capped at mean + 1; target >= 8; no second grader was available.",
+ "criteria": [
+  "silhouette",
+  "form",
+  "material",
+  "partsJoints",
+  "characterTheme",
+  "backSides"
+ ],
+ "models": {
+  "StarRing": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 9,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "Soft rounded gold band + 6 white through-stars; REF has ~14 debossed stars (budget allows 6)."
+  },
+  "StormCloud": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 9,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 3,
+   "status": "PASS",
+   "notes": "Faceted indigo puffs + yellow/cyan bolts, matches REF-053."
+  },
+  "Pickup_GoldenFeather": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 9,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "Slender notched curved vane + quill on both faces."
+  },
+  "Pickup_PrismStar": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "Faceted rainbow star, white core and crystal rim; less saturated than REF."
+  },
+  "Pickup_SparkOrb": {
+   "scores": {
+    "silhouette": 8,
+    "form": 7,
+    "material": 7,
+    "partsJoints": 7,
+    "characterTheme": 8,
+    "backSides": 7
+   },
+   "grade": 7,
+   "attempts": 4,
+   "status": "NEEDS_MESH_POLISH",
+   "notes": "NEEDS_MESH_POLISH: veins are soft vertex-colour blotches at 320 tris; crisp REF veins need raised zigzag strips or a texture."
+  },
+  "Pickup_SolarCell": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 3,
+   "status": "PASS",
+   "notes": "Bronze caps + amber glow gradient body, tilted 25 deg."
+  },
+  "Pickup_Moonstone": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 4,
+   "status": "PASS",
+   "notes": "Silver-blue crescent, sharp tips, outer-edge highlight."
+  },
+  "Pickup_FallenStar": {
+   "scores": {
+    "silhouette": 9,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 9,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "Gold bevel frame + faceted magenta gem with light core, close to REF-100."
+  },
+  "LaunchPad": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "White/gold/teal dais, 4 gold rim blocks, 3 teal chevrons pointing -Z."
+  },
+  "Pedestal": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "White column, gold flare/rings, teal socket floor at Y 2.35."
+  },
+  "SkyChick": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 9,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "Egg body, clean belly curve, sclera-rim eyes, beak, tuft, wings, feet; close to REF-104."
+  },
+  "WindBunny": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "Big rounded-box head, wide splayed ears with pink inner, muzzle/blaze/blush, tail puff."
+  },
+  "CloudPuppy": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 2,
+   "status": "PASS",
+   "notes": "Boxy head/body/legs, blue floppy ears, 7-puff cloud collar, cloud tail."
+  },
+  "GoldenRobin": {
+   "scores": {
+    "silhouette": 8,
+    "form": 8,
+    "material": 8,
+    "partsJoints": 8,
+    "characterTheme": 8,
+    "backSides": 8
+   },
+   "grade": 8,
+   "attempts": 3,
+   "status": "PASS",
+   "notes": "Egg body, cream belly, flame crest, layered side wings, tail fan."
+  },
+  "FeatherStarter": {
+   "scores": {
+    "silhouette": 8,
+    "form": 7,
+    "material": 8,
+    "partsJoints": 7,
+    "characterTheme": 8,
+    "backSides": 7
+   },
+   "grade": 7,
+   "attempts": 4,
+   "status": "NEEDS_MESH_POLISH",
+   "notes": "NEEDS_MESH_POLISH: wing body is a plain flat ellipsoid (pancake) and feathers fan radially; needs layered coverts / sculpted arm."
+  }
+ }
+}

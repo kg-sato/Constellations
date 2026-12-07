@@ -1,0 +1,644 @@
+--!strict
+-- FlightServer (S2, Wave 1): server authority for one flight run (docs/CONTRACTS.md sections 4, 7, 11, 11b).
+-- Checks LaunchRequest (data loaded, ActiveState, pad distance, cooldown) and sets the run budget from
+-- LuckMath.FlightBudget; checks every PickupClaim against the deterministic SpawnPlan and the run clock; clamps the
+-- landing distance, pays the landing rewards once, rolls the landing pets and sends PetDropReveal; returns the player
+-- to the hub on ReturnToHub or after the reveal time. The client flies its own character: the server never moves it
+-- in flight. ActiveState: Hub -> Flying -> Landing -> Hub ("Launching" is skipped: the launch check is synchronous).
+-- API (CONTRACTS 7): GetRun(player), IsFlying(player), EndRun(player, reason).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+
+local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
+local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
+local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
+local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
+local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
+local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
+local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
+
+local FlightServer = {}
+
+local LAUNCH_COOLDOWN = 1.5
+local PAD_SLACK = 2 -- studs on top of LaunchPadRadius: the client checks <= 18 a few frames before the server sees it
+local PERFECT_WINDOW = 0.06 -- seconds from the Green band centre (signed-offset LaunchRequest form)
+local GOOD_WINDOW = 0.16
+local REACH_MULT = 1.15 -- CONTRACTS 11 step 5/6: s <= maxSpeed * elapsed * 1.15 + 35
+local REACH_SLACK = 35
+local CLAIM_AHEAD_SLACK = 40 -- a pickup further than CurrentMaxS + this cannot be reached on this run's stamina
+local LANDING_REJECT_SLACK = 100 -- claimedS this far over the cap is shadow-scored (it is clamped either way)
+local DIVE_SECONDS = 1.5
+local STREAM_SLACK = 1 -- landing-area streaming on the client before the reveal starts
+local REVEAL_TAIL = 4 -- CONTRACTS 11 step 7: auto-return after the longest reveal + 4 s
+local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
+local MAX_CHARGE = 100
+
+type Run = {
+	RunId: string,
+	Seed: number,
+	MaxSpeed: number,
+	BaseMaxS: number,
+	CurrentMaxS: number,
+	HardMaxS: number,
+	StaminaSeconds: number,
+	StartClock: number,
+	Claimed: { [string]: boolean },
+	RunLuck: number,
+	Pickups: number,
+	PickupStardust: number,
+	LastTelemetryS: number,
+	LastTelemetryClock: number,
+	LastStamina: number,
+	Timing: string,
+	Power: number,
+	Phase: string, -- "Flying" | "Landing"
+	FinalS: number,
+	ZoneId: number,
+}
+
+local ctx: any = nil
+local rng = Random.new()
+local runs: { [Player]: Run } = {}
+local tokens: { [Player]: number } = {}
+local lastLaunch: { [Player]: number } = {}
+local sessionRuns: { [Player]: number } = {}
+local charConns: { [Player]: { RBXScriptConnection } } = {}
+
+local remoteConfirmed: any = nil
+local remoteRejected: any = nil
+local remotePickup: any = nil
+local remoteReveal: any = nil
+
+-- helpers --------------------------------------------------------------------------------------------------------
+
+local function module(name: string): any
+	return if ctx then ctx.Get(name) else nil
+end
+
+-- Calls fnName on an optional module inside pcall; nil when the module/function is missing or errors.
+local function call(moduleName: string, fnName: string, ...: any): (boolean, any, any)
+	local m = module(moduleName)
+	local f = if m then m[fnName] else nil
+	if type(f) ~= "function" then
+		return false, nil, nil
+	end
+	local ok, a, b = pcall(f, ...)
+	if not ok then
+		warn("[FlightServer] " .. moduleName .. "." .. fnName .. " failed: " .. tostring(a))
+		return false, nil, nil
+	end
+	return true, a, b
+end
+
+local function num(v: any, default: number): number
+	if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then
+		return default
+	end
+	return v
+end
+
+local function bump(player: Player): number
+	local t = (tokens[player] or 0) + 1
+	tokens[player] = t
+	return t
+end
+
+local function setState(player: Player, state: string)
+	if player.Parent == Players then
+		player:SetAttribute("ActiveState", state)
+	end
+end
+
+local function shadow(player: Player, remoteName: string, reason: string)
+	local ok = call("RemoteValidator", "Reject", player, remoteName, reason)
+	if not ok then
+		warn("[FlightServer] " .. player.Name .. " " .. remoteName .. " rejected: " .. reason)
+	end
+end
+
+local function rootPart(player: Player): BasePart?
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return if hrp and hrp:IsA("BasePart") then hrp else nil
+end
+
+local function alive(player: Player): boolean
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health > 0
+end
+
+local function profile(player: Player): any
+	local pm = module("ProfileManager")
+	if pm and type(pm.GetData) == "function" then
+		return pm.GetData(player)
+	end
+	return nil
+end
+
+local function equippedSpecies(data: any): string?
+	if type(data) ~= "table" or type(data.EquippedPets) ~= "table" or type(data.OwnedPets) ~= "table" then
+		return nil
+	end
+	local uid = data.EquippedPets[1]
+	local pet = if uid ~= nil then data.OwnedPets[uid] else nil
+	return if type(pet) == "table" and type(pet.SpeciesId) == "string" then pet.SpeciesId else nil
+end
+
+local function equipStats(data: any): any
+	local species = equippedSpecies(data)
+	if species then
+		local ok, stats = pcall(PetsConfig.EquipStatsFor, species)
+		if ok and type(stats) == "table" then
+			return stats
+		end
+	end
+	return { StardustPct = 0, WingPowerPct = 0, SpeedPct = 0, Luck = 0 }
+end
+
+local function hasPass(player: Player, key: string): boolean
+	local ok, v = call("MonetizationServer", "HasPass", player, key)
+	return ok and v == true
+end
+
+-- Signed offset (seconds from the Green band centre) -> band name; same windows as FlightClient's fallback bar.
+local function timingFrom(v: any): string?
+	if type(v) == "string" then
+		return if LuckMath.TIMING_MULT[v] then v else nil
+	end
+	if type(v) ~= "number" or v ~= v then
+		return nil
+	end
+	local off = math.abs(math.clamp(v, -0.5, 0.5))
+	if off <= PERFECT_WINDOW then
+		return "Perfect"
+	elseif off <= GOOD_WINDOW then
+		return "Good"
+	end
+	return "Miss"
+end
+
+local function speedPctFor(player: Player, data: any): number
+	local pct = num(equipStats(data).SpeedPct, 0)
+	if type(data) == "table" then
+		pct += num(data.SpeedPctBonus, 0)
+	end
+	local ok, buffed = call("SaluteServer", "IsBuffed", player)
+	if ok and buffed == true then
+		pct += num(EventsConfig.Salute.SpeedPct, 0)
+	end
+	return pct
+end
+
+-- Surge luck/Stardust of the landing zone only: LuckFor(player, 0) is already inside EffectiveLuck (RecomputeLuck).
+local function surgeFor(player: Player, zoneId: number): (number, number)
+	local ok, luckAdd, mult = call("EventServer", "LuckFor", player, zoneId)
+	if not ok then
+		return 0, 1
+	end
+	return math.max(0, num(luckAdd, 0)), math.max(0, num(mult, 1))
+end
+
+local function zoneDef(zoneId: number): any
+	return ZonesConfig.Get(zoneId) or ZonesConfig.List[1]
+end
+
+-- run lifecycle ----------------------------------------------------------------------------------------------------
+
+-- Drops the run and moves the character to WorldConfig.ReturnPoint; ActiveState "Hub" once it is there.
+local function returnToHub(player: Player)
+	runs[player] = nil
+	local token = bump(player)
+	task.spawn(function()
+		local target = WorldConfig.ReturnPoint :: CFrame
+		pcall(function()
+			player:RequestStreamAroundAsync(target.Position, 2)
+		end)
+		if tokens[player] ~= token or player.Parent ~= Players then
+			return
+		end
+		local char = player.Character
+		if char and alive(player) then
+			char:PivotTo(target)
+		end
+		setState(player, "Hub")
+	end)
+end
+
+-- Ends a run without rewards (death, leave, manual return). Keeps the character where it is.
+local function forfeit(player: Player)
+	if runs[player] then
+		runs[player] = nil
+		bump(player)
+	end
+end
+
+local function revealSeconds(rolled: { any }): number
+	local longest = 0
+	for _, p in rolled do
+		local r = if type(p) == "table" then PetsConfig.Rarities[p.Rarity] else nil
+		longest = math.max(longest, if r then num(r.RevealSeconds, 0.8) else 0.8)
+	end
+	return longest * math.max(1, #rolled)
+end
+
+local function land(player: Player, run: Run, claimedS: number)
+	local elapsed = os.clock() - run.StartClock
+	local cap = math.min(run.CurrentMaxS, run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK)
+	if claimedS > cap + LANDING_REJECT_SLACK then
+		shadow(player, "FlightEnded", "LandingBeyondReach")
+	end
+	local finalS = math.clamp(claimedS, 0, math.max(0, cap))
+	local zoneId = ZonesConfig.ZoneAt(finalS)
+	local zone = zoneDef(zoneId)
+	run.Phase = "Landing"
+	run.FinalS = finalS
+	run.ZoneId = zoneId
+	local token = bump(player)
+
+	-- rewards (11b), computed once
+	local data = profile(player)
+	local pm = module("ProfileManager")
+	local surgeLuck, surgeMult = surgeFor(player, zoneId)
+	local stardustMult = surgeMult * (if hasPass(player, "DoubleStardust") then 2 else 1)
+	local landingStardust = math.max(0, math.floor(finalS * num(zone.StardustPerStud, 0) * stardustMult))
+	local wingPower = 0
+	if type(data) == "table" then
+		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]
+		local overdrive = if num(data.OverdriveRemaining, 0) > 0 then num(EventsConfig.Overdrive.WingPowerMult, 1) else 1
+		local pass = if hasPass(player, "DoubleWingPower") then 2 else 1
+		local pet = 1 + num(equipStats(data).WingPowerPct, 0) / 100
+		wingPower = math.max(0, math.floor(finalS * num(zone.WingPowerPerStud, 0) * num(wing.WingPowerMult, 1) * overdrive * pass * pet))
+		if pm then
+			pm.AddStardust(player, landingStardust, "Gameplay", "FlightLanding")
+			pm.AddWingPower(player, wingPower)
+		end
+		data.TotalFlights = num(data.TotalFlights, 0) + 1
+		data.BestDistance = math.max(num(data.BestDistance, 0), math.floor(finalS))
+		data.OverdriveCharge = math.min(num(EventsConfig.Overdrive.Max, MAX_CHARGE), num(data.OverdriveCharge, 0) + num(EventsConfig.Overdrive.PerFlight, 3))
+		player:SetAttribute("OverdriveCharge", data.OverdriveCharge)
+		if pm then
+			pm.PushSnapshot(player, { "BestDistance", "OverdriveCharge" })
+		end
+	end
+
+	-- breakthroughs first, so a section's guarantee (Thunder Spire Rare+, Lunar Crater multi-pet) applies to this landing
+	local okB, breakthrough = call("HubServer", "AwardBreakthroughs", player, zoneId)
+	if not okB and type(data) == "table" and zoneId > num(data.BestZone, 0) then
+		data.BestZone = zoneId
+		player:SetAttribute("BestZone", zoneId)
+		if pm then
+			pm.PushSnapshot(player, { "BestZone" })
+		end
+	end
+	local rolled: { any } = {}
+	local newIds: { any } = {}
+	local okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, run.RunLuck + surgeLuck, nil)
+	if okR then
+		rolled = if type(r) == "table" then r else {}
+		newIds = if type(n) == "table" then n else {}
+	end
+
+	local totalStardust = landingStardust + run.PickupStardust
+	local runsDone = (sessionRuns[player] or 0) + 1
+	sessionRuns[player] = runsDone
+	player:SetAttribute("LastRunFinalS", math.floor(finalS * 10 + 0.5) / 10)
+	player:SetAttribute("LastRunZone", zoneId)
+	player:SetAttribute("LastRunPickups", run.Pickups)
+	player:SetAttribute("LastRunStardust", totalStardust)
+	player:SetAttribute("LastRunWingPower", wingPower)
+	player:SetAttribute("RunsCompleted", runsDone)
+	call("AnalyticsManager", "LogCustom", player, "FlightDistance", math.floor(finalS))
+	setState(player, "Landing")
+
+	if remoteReveal and player.Parent == Players then
+		remoteReveal:FireClient(player, finalS, zoneId, rolled, newIds, if type(breakthrough) == "table" then breakthrough else nil, {
+			Stardust = totalStardust,
+			WingPower = wingPower,
+			LandingStardust = landingStardust,
+			PickupStardust = run.PickupStardust,
+		})
+	end
+
+	task.delay(DIVE_SECONDS + STREAM_SLACK + revealSeconds(rolled) + REVEAL_TAIL, function()
+		if tokens[player] == token and runs[player] == run and player.Parent == Players then
+			returnToHub(player)
+		end
+	end)
+end
+
+-- remote handlers (RemoteValidator already did rate, count, type, finite and range; these re-check what they use) --
+
+local function reject(player: Player, reason: string)
+	if remoteRejected and player.Parent == Players then
+		remoteRejected:FireClient(player, reason)
+	end
+end
+
+local function onLaunch(player: Player, powerPct: any, timing: any)
+	if type(powerPct) ~= "number" or powerPct ~= powerPct then
+		shadow(player, "LaunchRequest", "BadPower")
+		return
+	end
+	local timingName = timingFrom(timing)
+	if not timingName then
+		shadow(player, "LaunchRequest", "BadTiming")
+		return
+	end
+	local pm = module("ProfileManager")
+	local data = profile(player)
+	if pm and (player:GetAttribute("DataLoaded") ~= true or type(data) ~= "table") then
+		reject(player, "Loading")
+		return
+	end
+	if runs[player] or (player:GetAttribute("ActiveState") or "Hub") ~= "Hub" then
+		reject(player, "Busy")
+		return
+	end
+	local now = os.clock()
+	if now - (lastLaunch[player] or -math.huge) < LAUNCH_COOLDOWN then
+		reject(player, "Cooldown")
+		return
+	end
+	local root = rootPart(player)
+	if not root or not alive(player) then
+		reject(player, "NoCharacter")
+		return
+	end
+	local pad = WorldConfig.Hub.LaunchPad :: Vector3
+	local dx, dz = root.Position.X - pad.X, root.Position.Z - pad.Z
+	if math.sqrt(dx * dx + dz * dz) > num(WorldConfig.Hub.LaunchPadRadius, 18) + PAD_SLACK then
+		reject(player, "TooFar")
+		return
+	end
+	lastLaunch[player] = now
+
+	local power = math.clamp(powerPct, 0.10, 1.0)
+	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
+	local wingPower = num(if type(data) == "table" then data.WingPower else player:GetAttribute("WingPower"), 0)
+	local maxSpeed, baseMaxS, staminaSeconds = LuckMath.FlightBudget(wingTier, power, timingName, wingPower, speedPctFor(player, data))
+	local hardMaxS = math.min(baseMaxS * LuckMath.HARD_MAX_MULT, ZonesConfig.CORRIDOR_LENGTH)
+	local run: Run = {
+		RunId = HttpService:GenerateGUID(false),
+		Seed = rng:NextInteger(1, 2147483646),
+		MaxSpeed = maxSpeed,
+		BaseMaxS = baseMaxS,
+		CurrentMaxS = baseMaxS,
+		HardMaxS = hardMaxS,
+		StaminaSeconds = staminaSeconds,
+		StartClock = now,
+		Claimed = {},
+		RunLuck = 0,
+		Pickups = 0,
+		PickupStardust = 0,
+		LastTelemetryS = 0,
+		LastTelemetryClock = now,
+		LastStamina = staminaSeconds,
+		Timing = timingName,
+		Power = power,
+		Phase = "Flying",
+		FinalS = 0,
+		ZoneId = 1,
+	}
+	runs[player] = run
+	local token = bump(player)
+	setState(player, "Flying")
+	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds)
+	call("AnalyticsManager", "LogFunnel", player, "FirstTimingLaunch")
+
+	-- watchdog: a client that never reports FlightEnded lands at its last plausible telemetry distance
+	task.delay(hardMaxS / math.max(1, maxSpeed) + WATCHDOG_SLACK, function()
+		if tokens[player] == token and runs[player] == run and run.Phase == "Flying" and player.Parent == Players then
+			land(player, run, run.LastTelemetryS)
+		end
+	end)
+end
+
+local function onTelemetry(player: Player, runId: any, s: any, stamina: any)
+	local run = runs[player]
+	if not run or run.Phase ~= "Flying" or run.RunId ~= runId or type(s) ~= "number" or s ~= s then
+		return
+	end
+	local now = os.clock()
+	if s - run.LastTelemetryS > run.MaxSpeed * (now - run.LastTelemetryClock) * REACH_MULT + REACH_SLACK then
+		shadow(player, "UpdateFlightTelemetry", "DistanceJump")
+		return
+	end
+	if s > run.LastTelemetryS then
+		run.LastTelemetryS = math.min(s, run.CurrentMaxS)
+		run.LastTelemetryClock = now
+	end
+	run.LastStamina = num(stamina, run.LastStamina)
+end
+
+local function onPickup(player: Player, runId: any, pickupId: any)
+	local run = runs[player]
+	if type(pickupId) ~= "string" or type(runId) ~= "string" then
+		return
+	end
+	local function fail()
+		if remotePickup and player.Parent == Players then
+			remotePickup:FireClient(player, runId, pickupId, false, nil)
+		end
+	end
+	if not run or run.Phase ~= "Flying" or run.RunId ~= runId then
+		fail() -- stale run (late packet after landing): no score
+		return
+	end
+	local item = SpawnPlan.Find(run.Seed, pickupId)
+	if not item or item.Kind == "Cloud" then
+		shadow(player, "PickupClaim", "UnknownPickup")
+		fail()
+		return
+	end
+	if run.Claimed[pickupId] then
+		fail()
+		return
+	end
+	local elapsed = os.clock() - run.StartClock
+	if item.S > run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK or item.S > run.CurrentMaxS + CLAIM_AHEAD_SLACK then
+		shadow(player, "PickupClaim", "BeyondReach")
+		fail()
+		return
+	end
+	run.Claimed[pickupId] = true
+	run.Pickups += 1
+	local effect: any = nil
+	if item.Kind == "Ring" then
+		run.CurrentMaxS = math.min(run.CurrentMaxS + run.MaxSpeed * LuckMath.STAR_RING_STAMINA_SECONDS, run.HardMaxS)
+		effect = { Kind = "Ring", Amount = LuckMath.STAR_RING_STAMINA_SECONDS, NewMaxS = run.CurrentMaxS }
+	elseif item.Effect == "RunLuck" then
+		local amount = math.max(0, num(item.Amount, 0))
+		run.RunLuck += amount
+		effect = { Kind = "RunLuck", Amount = amount, NewMaxS = run.CurrentMaxS }
+	else
+		-- "Doubles all Stardust gains" (ShopConfig DoubleStardust) covers pickups too
+		local amount = math.max(0, math.floor(num(item.Amount, 0) * (if hasPass(player, "DoubleStardust") then 2 else 1)))
+		local pm = module("ProfileManager")
+		if pm and amount > 0 then
+			pm.AddStardust(player, amount, "Gameplay", "Pickup_" .. tostring(item.PickupKey or item.Id))
+		end
+		run.PickupStardust += amount
+		effect = { Kind = "Stardust", Amount = amount, NewMaxS = run.CurrentMaxS }
+	end
+	if remotePickup and player.Parent == Players then
+		remotePickup:FireClient(player, runId, pickupId, true, effect)
+	end
+end
+
+local function onEnded(player: Player, runId: any, claimedS: any, reason: any)
+	local run = runs[player]
+	if not run or run.Phase ~= "Flying" or run.RunId ~= runId or type(claimedS) ~= "number" or claimedS ~= claimedS then
+		return
+	end
+	if reason == "ManualReturn" then
+		returnToHub(player) -- no rewards, straight back
+		return
+	end
+	land(player, run, claimedS) -- "Landed" and "Fallen" both pay for the distance reached
+end
+
+-- HubAction "ReturnToHub": from Landing (normal) or Flying (forfeits the run).
+local function onReturnToHub(player: Player, _payload: any): (boolean, any)
+	local run = runs[player]
+	local state = player:GetAttribute("ActiveState") or "Hub"
+	if not run and state == "Hub" then
+		return true, { AlreadyInHub = true } -- auto-return already ran; no error toast
+	end
+	returnToHub(player)
+	return true, nil
+end
+
+-- character / player lifecycle -------------------------------------------------------------------------------------
+
+local function dropConns(player: Player)
+	local list = charConns[player]
+	if list then
+		for _, c in list do
+			c:Disconnect()
+		end
+	end
+	charConns[player] = nil
+end
+
+local function onCharacter(player: Player, char: Model)
+	dropConns(player)
+	if runs[player] then
+		forfeit(player) -- respawned mid-run
+	end
+	if player:GetAttribute("ActiveState") ~= "Hub" then
+		setState(player, "Hub")
+	end
+	local hum = char:WaitForChild("Humanoid", 10)
+	if not hum or not hum:IsA("Humanoid") or player.Character ~= char then
+		return
+	end
+	charConns[player] = {
+		hum.Died:Connect(function()
+			if runs[player] then
+				forfeit(player)
+			end
+			setState(player, "Hub")
+		end),
+	}
+end
+
+local function onPlayerAdded(player: Player)
+	player.CharacterAdded:Connect(function(char: Model)
+		onCharacter(player, char)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	dropConns(player)
+	runs[player] = nil
+	tokens[player] = nil
+	lastLaunch[player] = nil
+	sessionRuns[player] = nil
+end
+
+-- public API (CONTRACTS 7) ------------------------------------------------------------------------------------------
+
+function FlightServer.GetRun(player: Player): any
+	return runs[player]
+end
+
+function FlightServer.IsFlying(player: Player): boolean
+	local run = runs[player]
+	return run ~= nil and run.Phase == "Flying"
+end
+
+-- reason "Landed"/"Fallen": land at the last plausible telemetry distance; anything else: forfeit and go home.
+function FlightServer.EndRun(player: Player, reason: string)
+	local run = runs[player]
+	if not run then
+		return
+	end
+	if run.Phase == "Flying" and (reason == "Landed" or reason == "Fallen") then
+		land(player, run, run.LastTelemetryS)
+	else
+		returnToHub(player)
+	end
+end
+
+-- module ------------------------------------------------------------------------------------------------------------
+
+local function bindRemote(name: string, handler: (Player, ...any) -> ())
+	local rv = module("RemoteValidator")
+	if rv and type(rv.Bind) == "function" then
+		local ok, err = pcall(rv.Bind, name, handler)
+		if ok then
+			return
+		end
+		warn("[FlightServer] RemoteValidator.Bind " .. name .. " failed: " .. tostring(err))
+	end
+	-- fallback: handlers re-check every argument type themselves
+	Remotes.Get(name).OnServerEvent:Connect(function(player: Player, ...: any)
+		local ok, err = pcall(handler, player, ...)
+		if not ok then
+			warn("[FlightServer] " .. name .. " handler error: " .. tostring(err))
+		end
+	end)
+end
+
+function FlightServer.Init(c: any)
+	ctx = c
+	remoteConfirmed = Remotes.Get("LaunchConfirmed")
+	remoteRejected = Remotes.Get("LaunchRejected")
+	remotePickup = Remotes.Get("PickupResult")
+	remoteReveal = Remotes.Get("PetDropReveal")
+
+	bindRemote("LaunchRequest", onLaunch)
+	bindRemote("UpdateFlightTelemetry", onTelemetry)
+	bindRemote("PickupClaim", onPickup)
+	bindRemote("FlightEnded", onEnded)
+
+	local hub = module("HubServer")
+	if hub and type(hub.RegisterAction) == "function" then
+		hub.RegisterAction("ReturnToHub", onReturnToHub)
+	else
+		-- no HubServer: answer ReturnToHub only (other actions belong to HubServer)
+		local result = Remotes.Get("HubActionResult")
+		Remotes.Get("HubAction").OnServerEvent:Connect(function(player: Player, action: any, payload: any)
+			if action == "ReturnToHub" then
+				local ok, info = onReturnToHub(player, payload)
+				result:FireClient(player, action, ok, info)
+			end
+		end)
+	end
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, p in Players:GetPlayers() do
+		onPlayerAdded(p)
+	end
+end
+
+return FlightServer

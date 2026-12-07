@@ -37,7 +37,7 @@ def main():
     for n in names:
         cam, look = SHOTS[n]
         os.environ["STUDIO_SHOT"] = str(OUT / f"{n}.png")
-        r = studio.call("screen_capture", {"camera_position": cam, "look_at_position": look})
+        r = studio.call("screen_capture", {"capture_id": n, "camera_position": cam, "look_at_position": look})
         print(n, r[-80:])
 
 

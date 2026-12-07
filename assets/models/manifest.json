@@ -1,0 +1,217 @@
+[
+ {
+  "name": "StarRing",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/StarRing.glb",
+  "assetId": "79820175016037",
+  "tris": 472,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   24.8,
+   24.8,
+   2.2
+  ]
+ },
+ {
+  "name": "StormCloud",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/StormCloud.glb",
+  "assetId": "114988621302044",
+  "tris": 448,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   20.189,
+   17.698,
+   12.36
+  ]
+ },
+ {
+  "name": "Pickup_SparkOrb",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/Pickup_SparkOrb.glb",
+  "assetId": "98405562892415",
+  "tris": 416,
+  "grade": 7,
+  "status": "NEEDS_MESH_POLISH",
+  "sizeStuds": [
+   7.463,
+   6.0,
+   6.0
+  ]
+ },
+ {
+  "name": "Pickup_GoldenFeather",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/Pickup_GoldenFeather.glb",
+  "assetId": "108332348328991",
+  "tris": 162,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   5.311,
+   6.321,
+   1.067
+  ]
+ },
+ {
+  "name": "Pickup_PrismStar",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/Pickup_PrismStar.glb",
+  "assetId": "116130826649674",
+  "tris": 80,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   6.277,
+   5.97,
+   2.65
+  ]
+ },
+ {
+  "name": "Pickup_SolarCell",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/Pickup_SolarCell.glb",
+  "assetId": "89617228264856",
+  "tris": 448,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   5.095,
+   6.878,
+   2.8
+  ]
+ },
+ {
+  "name": "Pickup_Moonstone",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/Pickup_Moonstone.glb",
+  "assetId": "101607481999604",
+  "tris": 240,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   6.006,
+   6.748,
+   2.08
+  ]
+ },
+ {
+  "name": "Pickup_FallenStar",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/Pickup_FallenStar.glb",
+  "assetId": "80283077733644",
+  "tris": 120,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   6.372,
+   6.06,
+   2.5
+  ]
+ },
+ {
+  "name": "LaunchPad",
+  "kind": "Prop",
+  "file": "assets/models/Props/LaunchPad.glb",
+  "assetId": "131598586242968",
+  "tris": 468,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   36.0,
+   2.3,
+   36.0
+  ]
+ },
+ {
+  "name": "Pedestal",
+  "kind": "Prop",
+  "file": "assets/models/Props/Pedestal.glb",
+  "assetId": "114560019093920",
+  "tris": 432,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   4.0,
+   2.5,
+   4.0
+  ]
+ },
+ {
+  "name": "SkyChick",
+  "kind": "Pet",
+  "file": "assets/models/Pets/SkyChick.glb",
+  "assetId": "72129326945461",
+  "tris": 1428,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   3.712,
+   4.605,
+   3.362
+  ]
+ },
+ {
+  "name": "WindBunny",
+  "kind": "Pet",
+  "file": "assets/models/Pets/WindBunny.glb",
+  "assetId": "76124355636052",
+  "tris": 1288,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   4.313,
+   5.939,
+   3.478
+  ]
+ },
+ {
+  "name": "CloudPuppy",
+  "kind": "Pet",
+  "file": "assets/models/Pets/CloudPuppy.glb",
+  "assetId": "74967433859539",
+  "tris": 1480,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   3.114,
+   3.905,
+   3.961
+  ]
+ },
+ {
+  "name": "GoldenRobin",
+  "kind": "Pet",
+  "file": "assets/models/Pets/GoldenRobin.glb",
+  "assetId": "85021498401714",
+  "tris": 1316,
+  "grade": 8,
+  "status": "PASS",
+  "sizeStuds": [
+   3.248,
+   5.36,
+   3.947
+  ]
+ },
+ {
+  "name": "FeatherStarter",
+  "kind": "Wing",
+  "file": "assets/models/Wings/FeatherStarter.glb",
+  "assetId": "75096790613754",
+  "tris": 1688,
+  "grade": 7,
+  "status": "NEEDS_MESH_POLISH",
+  "sizeStuds": [
+   10.275,
+   4.108,
+   1.468
+  ],
+  "attachCFrame": [
+   -0.0,
+   0.57,
+   1.466
+  ]
+ }
+]

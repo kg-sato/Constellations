@@ -1,0 +1,1243 @@
+--!strict
+-- HubServer (S1b, Wave 1): the HubAction dispatcher (docs/CONTRACTS.md section 4) and every hub action except BuyEgg
+-- (PetGachaServer), TriggerSalute (SaluteServer), ReturnToHub (FlightServer) and PromptPurchase (MonetizationServer);
+-- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income, auto-collect, Overdrive, the
+-- Training Shrine and the Closest Upgrade toast; character wings; section breakthroughs.
+-- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing.
+-- Every Stardust move goes through ProfileManager.AddStardust/SpendStardust. Handlers never yield between a check and
+-- its mutation: pass lookups run before the checks, badge awards and pet grants after the mutation.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BadgeService = game:GetService("BadgeService")
+
+local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
+local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
+local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
+local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
+local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
+local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
+local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
+
+type Info = { [string]: any }
+type Handler = (Player, any) -> (boolean, Info?)
+type PlayerState = { plot: number?, closest: { [number]: boolean }, training: boolean, trainAcc: number }
+
+local HubServer = {}
+
+local PEDESTALS: number = WorldConfig.PEDESTALS_PER_PLOT -- 10 per plot; MaxPedestals never exceeds it
+local AUTO_COLLECT_RADIUS = 7 -- studs (XZ) between the owner and a pedestal
+local MAX_TICK_DT = 3 -- a server hitch never pays more than this many seconds at once
+local CLOSEST_UPGRADE_FRACTION = 0.8
+local INDEX_SPEED_PCT = 10 -- section clears after the first one (GDD 2: "+1 Pedestal or +10% Speed")
+local FTUE_OVERDRIVE_STEP = 5
+local FTUE_MAX_STEP = 50
+local MAX_BATCH = 200 -- DeletePet uids per call (largest bag)
+local FALLBACK_RATE = 12 -- HubAction calls per second when RemoteValidator is missing
+local WING_MODEL = "ConstellationWings" -- unique, so avatar accessories named "Wings" are never touched
+local DEFAULT_ATTACH = CFrame.new(0, 0.25, 0.7)
+local NEXT_SIZE: { [string]: string } = { Normal = "Giant", Giant = "Colossal" }
+local PEDESTAL_DEFAULTS: { [string]: any } = {
+	Unlocked = false, PetSpecies = "", PetScale = 1, PetMut = "None", PetRarity = "", IncomePerSec = 0, Pending = 0,
+}
+local SETTING_BOOLS = { "ReducedMotion", "AutoSkip", "MusicOn" }
+
+local ctx: any = nil
+local pm: any = nil -- ProfileManager (loads before HubServer)
+local resultRemote: any = nil
+local notifyRemote: any = nil
+local actions: { [string]: Handler } = {}
+local state: { [Player]: PlayerState } = {}
+local plotOwner: { [number]: Player } = {}
+local fallbackHits: { [Player]: any } = {}
+local lastTickWarn = 0
+
+-- helpers ------------------------------------------------------------------------------------------------------------
+
+local function fail(reason: string, extra: Info?): (boolean, Info)
+	local info: Info = extra or {}
+	info.reason = reason
+	return false, info
+end
+
+-- Integer in [lo, hi], else nil (rejects NaN, inf, fractions and non-numbers).
+local function int(v: any, lo: number, hi: number): number?
+	if type(v) ~= "number" or v ~= v or v % 1 ~= 0 or v < lo or v > hi then
+		return nil
+	end
+	return v
+end
+
+local function hasPass(player: Player, key: string): boolean
+	local ms = ctx and ctx.Get("MonetizationServer")
+	return ms ~= nil and type(ms.HasPass) == "function" and ms.HasPass(player, key) == true
+end
+
+local function stardustMult(player: Player): number
+	return if hasPass(player, "DoubleStardust") then ShopConfig.PassPerks.DoubleStardust.StardustMult else 1
+end
+
+local function funnel(player: Player, step: string)
+	local am = ctx and ctx.Get("AnalyticsManager")
+	if am and type(am.LogFunnel) == "function" then
+		am.LogFunnel(player, step)
+	end
+end
+
+local function notify(player: Player, kind: string, data: Info)
+	if notifyRemote and player.Parent then
+		notifyRemote:FireClient(player, kind, data)
+	end
+end
+
+local function setIf(inst: Instance, name: string, value: any)
+	if inst:GetAttribute(name) ~= value then
+		inst:SetAttribute(name, value)
+	end
+end
+
+local function xzDist(a: Vector3, b: Vector3): number
+	local dx, dz = a.X - b.X, a.Z - b.Z
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+local function rootPart(player: Player): BasePart?
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return if hrp and hrp:IsA("BasePart") then hrp else nil
+end
+
+local function torsoOf(char: Model): BasePart?
+	local t = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	return if t and t:IsA("BasePart") then t else nil
+end
+
+-- pets ---------------------------------------------------------------------------------------------------------------
+
+local function maxPed(data: any): number
+	return math.min(data.MaxPedestals, PEDESTALS)
+end
+
+local function scaleOf(pet: any): number
+	return (PetsConfig.Sizes[pet.SizeTier] or PetsConfig.Sizes.Normal).Scale
+end
+
+local function equippedPet(data: any): any
+	local uid = data.EquippedPets[1]
+	return if uid then data.OwnedPets[uid] else nil
+end
+
+local function slotOf(data: any, uid: string): number?
+	for k, rec in data.PlotSlots do
+		if rec.PetUid == uid then
+			return k
+		end
+	end
+	return nil
+end
+
+local function inUse(data: any, uid: string): boolean
+	return data.EquippedPets[1] == uid or slotOf(data, uid) ~= nil
+end
+
+local function slotPet(data: any, k: number): any
+	local uid = data.PlotSlots[k].PetUid
+	return if uid ~= "" then data.OwnedPets[uid] else nil
+end
+
+-- Uid "p<n>": skips taken ids and leaves the counter past the id used, so it never collides with PetGachaServer
+-- whether that bumps PetUidCounter before or after using it.
+local function newUid(data: any): string
+	local n = math.max(0, math.floor(tonumber(data.PetUidCounter) or 0))
+	while data.OwnedPets["p" .. n] do
+		n += 1
+	end
+	data.PetUidCounter = n + 1
+	return "p" .. n
+end
+
+-- Active Equip Slot score: the 4 EquipStatsFor stats (Role stat already x RoleBoost), each divided by its top-tier
+-- value so percent stats and additive luck add up on one scale.
+local function equipScore(speciesId: string): number
+	local s = PetsConfig.EquipStatsFor(speciesId)
+	local top = PetsConfig.EquipStats
+	local n = #PetsConfig.RarityOrder
+	local stats = s.StardustPct / top.StardustPct[n] + s.WingPowerPct / top.WingPowerPct[n]
+	return stats + s.SpeedPct / top.SpeedPct[n] + s.Luck / top.Luck[n]
+end
+
+-- LuckMath.PedestalIncome inputs shared by every slot: equipped pet StardustPct, unique pets in the index, and the
+-- DoubleStardust pass multiplier.
+local function incomeContext(player: Player, data: any): (number, number, number)
+	local eq = equippedPet(data)
+	local pct = if eq then PetsConfig.EquipStatsFor(eq.SpeciesId).StardustPct else 0
+	local indexCount = 0
+	for _ in data.UnlockedIndexIds do
+		indexCount += 1
+	end
+	return pct, indexCount, stardustMult(player)
+end
+
+local function slotRate(data: any, k: number, pct: number, indexCount: number, mult: number): number
+	local pet = slotPet(data, k)
+	return if pet then LuckMath.PedestalIncome(pet, pct, indexCount) * mult else 0
+end
+
+-- Moves the whole Stardust out of a slot (the fraction stays banked) and returns it.
+local function takeWhole(rec: any): number
+	local whole = math.floor(rec.PendingStardust)
+	if whole < 1 then
+		return 0
+	end
+	rec.PendingStardust -= whole
+	return whole
+end
+
+-- plots --------------------------------------------------------------------------------------------------------------
+
+local function plotModel(index: number?): Instance?
+	if not index then
+		return nil
+	end
+	local plots = workspace:FindFirstChild("Plots")
+	return if plots then plots:FindFirstChild("Plot_" .. index) else nil
+end
+
+local function pedestalPos(plot: Instance?, plotIndex: number, k: number): Vector3
+	local ped = plot and plot:FindFirstChild("Pedestal_" .. k)
+	if ped and ped:IsA("PVInstance") then
+		return ped:GetPivot().Position
+	end
+	return WorldConfig.PedestalPosition(plotIndex, k)
+end
+
+-- Pedestal attributes of the owner's plot (CONTRACTS 5). setIf skips unchanged values, so the 1 Hz tick only
+-- replicates Pending and IncomePerSec as they move.
+local function syncPlot(player: Player, data: any, st: PlayerState)
+	local plot = plotModel(st.plot)
+	if not plot then
+		return
+	end
+	local pct, indexCount, mult = incomeContext(player, data)
+	local unlocked = maxPed(data)
+	for k = 1, PEDESTALS do
+		local ped = plot:FindFirstChild("Pedestal_" .. k)
+		if ped then
+			local pet = slotPet(data, k)
+			setIf(ped, "Unlocked", k <= unlocked)
+			setIf(ped, "PetSpecies", if pet then pet.SpeciesId else "")
+			setIf(ped, "PetScale", if pet then scaleOf(pet) else 1)
+			setIf(ped, "PetMut", if pet then pet.MutMod or "None" else "None")
+			setIf(ped, "PetRarity", if pet then pet.Rarity or "" else "")
+			setIf(ped, "IncomePerSec", math.floor(slotRate(data, k, pct, indexCount, mult) * 100 + 0.5) / 100)
+			setIf(ped, "Pending", math.floor(data.PlotSlots[k].PendingStardust))
+		end
+	end
+end
+
+local function clearPlot(index: number)
+	local plot = plotModel(index)
+	if not plot then
+		return
+	end
+	plot:SetAttribute("OwnerUserId", 0)
+	plot:SetAttribute("OwnerName", "")
+	for k = 1, PEDESTALS do
+		local ped = plot:FindFirstChild("Pedestal_" .. k)
+		if ped then
+			for name, v in PEDESTAL_DEFAULTS do
+				ped:SetAttribute(name, v)
+			end
+		end
+	end
+end
+
+-- Lowest free plot 1..8 (a plot whose owner already left counts as free).
+local function assignPlot(player: Player): number?
+	for i = 1, #WorldConfig.Plots do
+		local owner = plotOwner[i]
+		if not owner or not owner.Parent then
+			plotOwner[i] = player
+			local plot = plotModel(i)
+			if plot then
+				plot:SetAttribute("OwnerUserId", player.UserId)
+				plot:SetAttribute("OwnerName", player.DisplayName)
+			end
+			player:SetAttribute("AssignedPlotIndex", i)
+			return i
+		end
+	end
+	warn("[HubServer] no free plot for " .. player.Name)
+	return nil
+end
+
+-- After every successful data change: Player attributes (SyncAttributes also writes PetCount, EquippedPet* and
+-- EffectiveLuck), pedestal attributes, then the changed snapshot keys.
+local function commit(player: Player, data: any, keys: { string })
+	pm.SyncAttributes(player)
+	local st = state[player]
+	if st then
+		syncPlot(player, data, st)
+	end
+	pm.PushSnapshot(player, keys)
+end
+
+-- Repairs the parts of the profile HubServer owns. PlotSlots becomes a dense array 1..10 with numeric keys (a valid
+-- DataStore JSON array; string keys are accepted on read). No offline plot accrual (PlotOfflineCapSeconds = 0):
+-- every LastTickUnix restarts now. One equipped pet; placed pets are owned, unique, inside MaxPedestals, not equipped.
+local function normalize(data: any)
+	local now = os.time()
+	local src = if type(data.PlotSlots) == "table" then data.PlotSlots else {}
+	local slots = table.create(PEDESTALS)
+	for k = 1, PEDESTALS do
+		local r = src[k] or src[tostring(k)]
+		if type(r) ~= "table" then
+			r = {}
+		end
+		local pending = tonumber(r.PendingStardust) or 0
+		if pending ~= pending or pending < 0 or pending == math.huge then
+			pending = 0
+		end
+		slots[k] = { PetUid = if type(r.PetUid) == "string" then r.PetUid else "", PendingStardust = pending, LastTickUnix = now }
+	end
+	data.PlotSlots = slots
+	local eq = if type(data.EquippedPets) == "table" then data.EquippedPets[1] else nil
+	data.EquippedPets = if type(eq) == "string" and data.OwnedPets[eq] then { eq } else {}
+	local seen: { [string]: boolean } = {}
+	if data.EquippedPets[1] then
+		seen[data.EquippedPets[1]] = true
+	end
+	local unlocked = maxPed(data)
+	for k, rec in slots do
+		local uid = rec.PetUid
+		if uid ~= "" and (k > unlocked or seen[uid] or not data.OwnedPets[uid]) then
+			rec.PetUid = ""
+		elseif uid ~= "" then
+			seen[uid] = true
+		end
+	end
+end
+
+-- wings --------------------------------------------------------------------------------------------------------------
+
+-- Placeholder pair until Assets.Wings.<Id> is inserted: 2 thin SmoothPlastic wedges per side in the tier colours,
+-- a little larger each tier, around an invisible Root at the origin.
+local function placeholderWings(def: any): Model
+	local model = Instance.new("Model")
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(0.2, 0.2, 0.2)
+	root.Transparency = 1
+	root.Parent = model
+	model.PrimaryPart = root
+	local s = 1 + (def.Tier - 1) * 0.08
+	local specs: { { any } } = {
+		-- name, size (thickness, height, span), centre (x on the right side, y, z behind the back), colour
+		{ "Upper", Vector3.new(0.15, 2.2 * s, 2.6 * s), Vector3.new(1.3 * s, 0.75 * s, 0.45), def.Colors.Primary },
+		{ "Lower", Vector3.new(0.15, 1.3 * s, 1.9 * s), Vector3.new(1.0 * s, -0.45 * s, 0.4), def.Colors.Secondary },
+	}
+	for _, side in { 1, -1 } do
+		-- A WedgePart's triangle lies in its local YZ plane. Turning it ~70 degrees about Y lays the span outward and
+		-- swept back; the half turn about X puts the right angle at the inner top (flat leading edge, sloped trailing edge).
+		local turn = CFrame.Angles(0, side * (math.pi / 2 - 0.35), 0) * CFrame.Angles(math.pi, 0, 0)
+		for _, spec in specs do
+			local centre: Vector3 = spec[3]
+			local w = Instance.new("WedgePart")
+			w.Name = spec[1] .. (if side > 0 then "R" else "L")
+			w.Size = spec[2]
+			w.CFrame = CFrame.new(centre.X * side, centre.Y, centre.Z) * turn
+			w.Color = spec[4]
+			w.Material = Enum.Material.SmoothPlastic
+			w.Parent = model
+		end
+	end
+	return model
+end
+
+-- Puts the EquippedWingTier wings on the character: a clone of Assets.Wings.<Id> (attribute AttachCFrame, else
+-- DEFAULT_ATTACH) or the placeholder. Never yields; a missing character or torso is a no-op (CharacterAdded retries).
+function HubServer.AttachWing(player: Player)
+	local char = player.Character
+	local torso = if char then torsoOf(char) else nil
+	if not char or not torso then
+		return
+	end
+	local data = pm and pm.GetData(player)
+	local tier = math.clamp(if data then data.EquippedWingTier else 1, 1, #WingsConfig.List)
+	local def = WingsConfig.List[tier]
+	local old = char:FindFirstChild(WING_MODEL)
+	if old then
+		old:Destroy()
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild("Wings")
+	local template = folder and folder:FindFirstChild(def.Id)
+	local model: Model
+	local attach = DEFAULT_ATTACH
+	if template and template:IsA("Model") and (template.PrimaryPart or template:FindFirstChild("Root")) then
+		model = template:Clone()
+		local a = template:GetAttribute("AttachCFrame")
+		if typeof(a) == "CFrame" then
+			attach = a
+		end
+	else
+		model = placeholderWings(def)
+	end
+	local found = model.PrimaryPart or model:FindFirstChild("Root")
+	if not (found and found:IsA("BasePart")) then
+		model:Destroy()
+		return
+	end
+	local root = found :: BasePart
+	model.PrimaryPart = root
+	model.Name = WING_MODEL
+	-- move the model rigidly so Root sits at torso * attach, then weld (position first, weld second)
+	local delta = torso.CFrame * attach * root.CFrame:Inverse()
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = delta * d.CFrame
+			d.Anchored = false
+			d.Massless = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			if d ~= root then
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = root
+				w.Part1 = d
+				w.Parent = d
+			end
+		end
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = torso
+	weld.Part1 = root
+	weld.Parent = root
+	model.Parent = char
+end
+
+-- breakthroughs ------------------------------------------------------------------------------------------------------
+
+-- Claims every unclaimed ClaimedMilestones zone <= reachedZoneId, applies ZonesConfig.Breakthrough, awards badges
+-- (BadgeId ~= 0), notifies, and returns the highest new zone's reward (with ZoneId, Name) or nil. Zone 1's
+-- TutorialOverdrive is granted once by SetFtueStep, so it is neither applied nor listed here.
+function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): Info?
+	local data = pm and pm.GetData(player)
+	if not data or type(reachedZoneId) ~= "number" or reachedZoneId ~= reachedZoneId then
+		return nil
+	end
+	local top = math.clamp(math.floor(reachedZoneId), 0, #ZonesConfig.List)
+	local changed = top > data.BestZone
+	if changed then
+		data.BestZone = top
+	end
+	local best: Info? = nil
+	for z = 1, top do
+		local key = tostring(z)
+		if not data.ClaimedMilestones[key] then
+			data.ClaimedMilestones[key] = true
+			changed = true
+			local zone = ZonesConfig.List[z]
+			local b = zone.Breakthrough
+			local reward: Info = { ZoneId = z, Name = zone.Name }
+			for k, v in b do
+				if k ~= "TutorialOverdrive" then
+					reward[k] = v
+				end
+			end
+			if b.Pedestals then
+				data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + b.Pedestals)
+			end
+			if b.OverdrivePct then
+				data.OverdriveCharge = math.min(EventsConfig.Overdrive.Max, data.OverdriveCharge + b.OverdrivePct)
+			end
+			if b.GuaranteedRarityMin then
+				local r = PetsConfig.Rarities[b.GuaranteedRarityMin]
+				if r then
+					data.GuaranteedMinTier = math.max(data.GuaranteedMinTier, r.Tier)
+				end
+			end
+			if b.UnlockAutoDelete then
+				data.AutoDeleteUnlocked = true
+			end
+			if b.SpeedPct then
+				data.SpeedPctBonus += b.SpeedPct
+			end
+			if b.MultiPetTier then
+				data.MultiPetTier = math.max(data.MultiPetTier, b.MultiPetTier)
+			end
+			if b.LuckAdd then
+				data.LuckAddBonus += b.LuckAdd
+			end
+			if b.Trail then
+				data.Trails[b.Trail] = true
+			end
+			if z == 2 then
+				funnel(player, "Zone2Reached")
+			end
+			local badgeId = zone.BadgeId
+			if badgeId ~= 0 then
+				task.spawn(function()
+					local ok, err = pcall(function()
+						BadgeService:AwardBadge(player.UserId, badgeId)
+					end)
+					if not ok then
+						warn("[HubServer] badge " .. badgeId .. " failed: " .. tostring(err))
+					end
+				end)
+			end
+			notify(player, "Breakthrough", { ZoneId = z, Name = zone.Name, Reward = reward })
+			best = reward
+		end
+	end
+	if changed then
+		commit(player, data, { "ClaimedMilestones", "BestZone", "MaxPedestals", "OverdriveCharge", "AutoDeleteUnlocked", "MultiPetTier", "Trails" })
+	end
+	return best
+end
+
+-- actions (each runs with loaded data; the dispatcher replies HubActionResult) ------------------------------------
+
+actions.RequestSnapshot = function(player: Player, _p: any): (boolean, Info?)
+	pm.PushSnapshot(player, nil)
+	return true, nil
+end
+
+actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local tier = int(p and p.Tier, 1, #WingsConfig.List)
+	if not tier then
+		return fail("Bad request")
+	end
+	if tier ~= data.WingTier + 1 then
+		return fail(if tier <= data.WingTier then "You already own these wings" else "Buy the previous wings first")
+	end
+	local def = WingsConfig.List[tier]
+	if pm.SpendStardust(player, def.Cost, "Shop", "Wing" .. tier) ~= true then
+		return fail("Not enough Stardust", { Cost = def.Cost })
+	end
+	data.WingTier = tier
+	data.EquippedWingTier = tier
+	funnel(player, "FirstUpgrade")
+	commit(player, data, { "WingTier", "EquippedWingTier" })
+	HubServer.AttachWing(player)
+	return true, { Tier = tier, Name = def.Name }
+end
+
+actions.EquipWing = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local tier = int(p and p.Tier, 1, data.WingTier)
+	if not tier then
+		return fail("You don't own those wings")
+	end
+	data.EquippedWingTier = tier
+	commit(player, data, { "EquippedWingTier" })
+	HubServer.AttachWing(player)
+	return true, { Tier = tier }
+end
+
+actions.EquipPet = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uid = p and p.Uid
+	if type(uid) ~= "string" or not data.OwnedPets[uid] then
+		return fail("You don't own that pet")
+	end
+	if slotOf(data, uid) then
+		return fail("Take that pet off its pedestal first")
+	end
+	data.EquippedPets = { uid } -- V1: one Active Equip Slot, the previous pet goes back to the bag
+	commit(player, data, { "EquippedPets" })
+	return true, { Uid = uid }
+end
+
+actions.UnequipPet = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uid = p and p.Uid
+	if type(uid) ~= "string" or data.EquippedPets[1] ~= uid then
+		return fail("That pet is not equipped")
+	end
+	data.EquippedPets = {}
+	commit(player, data, { "EquippedPets" })
+	return true, { Uid = uid }
+end
+
+-- Equip slot: best Role-weighted stats (a tie goes to the lower earner so the bigger pet keeps a pedestal); then the
+-- pedestals take the highest LuckMath.PedestalIncome pets. Banked Stardust stays with its slot.
+actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local list: { { uid: string, score: number, income: number } } = {}
+	for uid, pet in data.OwnedPets do
+		table.insert(list, { uid = uid, score = equipScore(pet.SpeciesId), income = LuckMath.PedestalIncome(pet, 0, 0) })
+	end
+	if #list == 0 then
+		return fail("You have no pets yet")
+	end
+	table.sort(list, function(a, b)
+		if a.score ~= b.score then
+			return a.score > b.score
+		end
+		if a.income ~= b.income then
+			return a.income < b.income
+		end
+		return a.uid < b.uid
+	end)
+	local best = list[1]
+	table.remove(list, 1)
+	data.EquippedPets = { best.uid }
+	table.sort(list, function(a, b)
+		if a.income ~= b.income then
+			return a.income > b.income
+		end
+		return a.uid < b.uid
+	end)
+	local unlocked = maxPed(data)
+	local placed = 0
+	for k = 1, PEDESTALS do
+		local e = if k <= unlocked then list[k] else nil
+		data.PlotSlots[k].PetUid = if e then e.uid else ""
+		if e then
+			placed += 1
+		end
+	end
+	if placed > 0 then
+		funnel(player, "FirstPedestalEquip")
+	end
+	commit(player, data, { "EquippedPets", "PlotSlots" })
+	return true, { Equipped = best.uid, Placed = placed }
+end
+
+actions.SetPedestals = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uid = p and p.Uid
+	local slot = int(p and p.Slot, 1, PEDESTALS)
+	if type(uid) ~= "string" or not slot then
+		return fail("Bad request")
+	end
+	if slot > maxPed(data) then
+		return fail("That pedestal is locked")
+	end
+	if uid ~= "" then
+		if not data.OwnedPets[uid] then
+			return fail("You don't own that pet")
+		end
+		if data.EquippedPets[1] == uid then
+			return fail("Unequip that pet first")
+		end
+		local from = slotOf(data, uid)
+		if from then
+			data.PlotSlots[from].PetUid = "" -- moving between pedestals; the old slot keeps its banked Stardust
+		end
+		funnel(player, "FirstPedestalEquip")
+	end
+	data.PlotSlots[slot].PetUid = uid -- a pet already on this slot goes back to the bag
+	commit(player, data, { "PlotSlots" })
+	return true, { Slot = slot, Uid = uid }
+end
+
+local function collect(player: Player, data: any, from: number, to: number): number
+	local total = 0
+	for k = from, to do
+		total += takeWhole(data.PlotSlots[k])
+	end
+	if total > 0 then
+		pm.AddStardust(player, total, "Gameplay", "PedestalIncome")
+	end
+	return total
+end
+
+actions.CollectSlot = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local slot = int(p and p.Slot, 1, PEDESTALS)
+	if not slot then
+		return fail("Bad request")
+	end
+	local n = collect(player, data, slot, slot)
+	commit(player, data, { "PlotSlots" })
+	return true, { Slot = slot, Collected = n }
+end
+
+actions.CollectAll = function(player: Player, _p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local n = collect(player, data, 1, PEDESTALS)
+	commit(player, data, { "PlotSlots" })
+	return true, { Collected = n }
+end
+
+-- 3 owned, unlocked, unused pets of the same species + SizeTier + MutMod -> 1 pet of the next SizeTier.
+actions.MergePets = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uids = p and p.Uids
+	if type(uids) ~= "table" or #uids ~= 3 then
+		return fail("Pick 3 matching pets")
+	end
+	local a, b, c = uids[1], uids[2], uids[3]
+	if a == b or b == c or a == c then
+		return fail("Pick 3 different pets")
+	end
+	local first: any = nil
+	for i = 1, 3 do
+		local uid = uids[i]
+		local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+		if not pet then
+			return fail("You don't own those pets")
+		end
+		if pet.Locked then
+			return fail("Unlock those pets first")
+		end
+		if inUse(data, uid) then
+			return fail("Take those pets off your pedestals and equip slot first")
+		end
+		if first and (pet.SpeciesId ~= first.SpeciesId or pet.SizeTier ~= first.SizeTier or (pet.MutMod or "None") ~= (first.MutMod or "None")) then
+			return fail("Pets must match in species, size and mutation")
+		end
+		first = first or pet
+	end
+	local nextSize = NEXT_SIZE[first.SizeTier or "Normal"]
+	if not nextSize then
+		return fail("Colossal pets can't grow any bigger")
+	end
+	for i = 1, 3 do
+		data.OwnedPets[uids[i]] = nil
+	end
+	local uid = newUid(data)
+	data.OwnedPets[uid] = {
+		SpeciesId = first.SpeciesId,
+		Rarity = first.Rarity,
+		SizeTier = nextSize,
+		SizeMult = PetsConfig.Sizes[nextSize].Scale,
+		MutMod = first.MutMod or "None",
+		Level = 1,
+		AcquiredUnix = os.time(),
+		Locked = false,
+	}
+	commit(player, data, { "OwnedPets" })
+	return true, { Uid = uid, SpeciesId = first.SpeciesId, SizeTier = nextSize }
+end
+
+-- Deletes every listed pet that is owned, unlocked and not equipped/placed; the rest are skipped.
+actions.DeletePet = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uids = p and p.Uids
+	if type(uids) ~= "table" or #uids == 0 or #uids > MAX_BATCH then
+		return fail("Bad request")
+	end
+	local deleted = 0
+	for _, uid in uids do
+		local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+		if pet and not pet.Locked and not inUse(data, uid) then
+			data.OwnedPets[uid] = nil
+			deleted += 1
+		end
+	end
+	if deleted == 0 then
+		return fail("Locked, equipped or placed pets can't be deleted")
+	end
+	commit(player, data, { "OwnedPets" })
+	return true, { Deleted = deleted, Skipped = #uids - deleted }
+end
+
+actions.LockPet = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uid = p and p.Uid
+	local locked = p and p.Locked
+	local pet = if type(uid) == "string" then data.OwnedPets[uid] else nil
+	if not pet or type(locked) ~= "boolean" then
+		return fail("Bad request")
+	end
+	pet.Locked = locked
+	commit(player, data, { "OwnedPets" })
+	return true, { Uid = uid, Locked = locked }
+end
+
+actions.ToggleAutoDelete = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	if not data.AutoDeleteUnlocked then
+		return fail("Auto-Delete unlocks at Thunder Spire")
+	end
+	local rarity = p and p.Rarity
+	local on = p and p.On
+	local def = if type(rarity) == "string" then PetsConfig.Rarities[rarity] else nil
+	if not def or type(on) ~= "boolean" then
+		return fail("Bad request")
+	end
+	if def.Tier >= PetsConfig.Rarities.Legendary.Tier then
+		return fail("Legendary and rarer pets are never auto-deleted")
+	end
+	data.AutoDeleteRarities[rarity] = if on then true else nil
+	commit(player, data, { "AutoDeleteRarities" })
+	return true, { Rarity = rarity, On = on }
+end
+
+actions.ActivateOverdrive = function(player: Player, _p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local od = EventsConfig.Overdrive
+	if data.OverdriveRemaining > 0 then
+		return fail("Overdrive is already active")
+	end
+	if data.OverdriveCharge < od.Max then
+		return fail("Overdrive is not charged yet")
+	end
+	data.OverdriveCharge = 0
+	data.OverdriveRemaining = od.DurationSeconds
+	funnel(player, "FirstOverdriveActivated")
+	commit(player, data, { "OverdriveCharge", "OverdriveRemaining" })
+	return true, { Seconds = od.DurationSeconds }
+end
+
+-- 7-day streak: CooldownHours between claims, back to day 1 after GraceHours, wraps after day 7. Luck starts at CLAIM.
+actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local daily = EventsConfig.Daily
+	local now = os.time()
+	local last = data.LastDailyClaimUnix
+	local cooldown = daily.CooldownHours * 3600
+	if last > 0 and now - last < cooldown then
+		return fail("Daily reward not ready yet", { NextUnix = last + cooldown })
+	end
+	local day = if last > 0 and now - last <= daily.GraceHours * 3600 then data.DailyStreak % #daily.Rewards + 1 else 1
+	local r = daily.Rewards[day]
+	data.DailyStreak = day
+	data.LastDailyClaimUnix = now
+	data.DailyLuckAdd = r.LuckAdd
+	data.DailyLuckExpiresUnix = now + r.LuckMinutes * 60
+	local amount = math.floor(r.Stardust * stardustMult(player))
+	pm.AddStardust(player, amount, "TimedReward", "Daily" .. day)
+	local pet = nil
+	local gacha = ctx.Get("PetGachaServer")
+	if r.PetSpeciesId and gacha and type(gacha.GrantPet) == "function" then
+		local ok, res = pcall(gacha.GrantPet, player, r.PetSpeciesId)
+		if ok then
+			pet = res
+		else
+			warn("[HubServer] daily pet grant failed: " .. tostring(res))
+		end
+	end
+	commit(player, data, { "DailyStreak", "LastDailyClaimUnix", "DailyLuckExpiresUnix" })
+	return true, { Day = day, Stardust = amount, LuckAdd = r.LuckAdd, LuckMinutes = r.LuckMinutes, Pet = pet, NextUnix = now + cooldown }
+end
+
+actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local key = p and p.Chest
+	local def = if type(key) == "string" then EventsConfig.Chests[key] else nil
+	if not def then
+		return fail("Bad request")
+	end
+	local now = os.time()
+	local last = data.IslandChestClaims[key] or 0
+	if now - last < def.CooldownSeconds then
+		return fail("Chest not ready yet", { NextUnix = last + def.CooldownSeconds })
+	end
+	data.IslandChestClaims[key] = now
+	local zoneMult = EventsConfig.ChestZoneMult[math.clamp(data.BestZone, 1, #EventsConfig.ChestZoneMult)]
+	local amount = math.floor(def.BaseStardust * zoneMult * stardustMult(player))
+	pm.AddStardust(player, amount, "TimedReward", "Chest" .. key)
+	data.OverdriveCharge = math.min(EventsConfig.Overdrive.Max, data.OverdriveCharge + def.OverdrivePct)
+	commit(player, data, { "IslandChestClaims", "OverdriveCharge" })
+	return true, { Chest = key, Stardust = amount, OverdrivePct = def.OverdrivePct, NextUnix = now + def.CooldownSeconds }
+end
+
+-- Pays current pedestal income/sec x RestedSeconds x Rested.Rate. With no pet placed the bank is kept, not wasted.
+actions.ClaimRestedBonus = function(player: Player, _p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local pct, indexCount, mult = incomeContext(player, data) -- pass lookup before the check
+	local seconds = data.RestedSeconds
+	if seconds <= 0 then
+		return fail("No Rested Bonus banked yet")
+	end
+	local perSec = 0
+	for k = 1, maxPed(data) do
+		perSec += slotRate(data, k, pct, indexCount, mult)
+	end
+	if perSec <= 0 then
+		return fail("Place a pet on a pedestal to claim your Rested Bonus")
+	end
+	local amount = math.floor(perSec * seconds * EventsConfig.Rested.Rate)
+	data.RestedSeconds = 0
+	if amount > 0 then
+		pm.AddStardust(player, amount, "TimedReward", "RestedBonus")
+	end
+	commit(player, data, { "RestedSeconds" })
+	return true, { Stardust = amount, Seconds = seconds }
+end
+
+-- All 4 pets of a section in the index: the first section cleared gives +1 pedestal, every later one +10% speed.
+actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local zoneId = int(p and p.ZoneId, 1, #ZonesConfig.List)
+	if not zoneId then
+		return fail("Bad request")
+	end
+	local key = tostring(zoneId)
+	if data.ClaimedIndexRewards[key] then
+		return fail("Already claimed")
+	end
+	for _, def in PetsConfig.List do
+		if def.Section == zoneId and not data.UnlockedIndexIds[def.Id] then
+			return fail("Find every pet of this section first")
+		end
+	end
+	local first = next(data.ClaimedIndexRewards) == nil
+	data.ClaimedIndexRewards[key] = true
+	local reward
+	if first then
+		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + 1)
+		reward = "Pedestal"
+	else
+		data.SpeedPctBonus += INDEX_SPEED_PCT
+		reward = "Speed"
+	end
+	commit(player, data, { "ClaimedIndexRewards", "MaxPedestals" })
+	return true, { ZoneId = zoneId, Reward = reward }
+end
+
+actions.BuyUpgrade = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local key = p and p.Upgrade
+	local def = if type(key) == "string" then ShopConfig.Upgrades[key] else nil
+	if not def then
+		return fail("Bad request")
+	end
+	if data.UpgradesBought[key] then
+		return fail("Already bought")
+	end
+	if key == "Pedestals" and data.MaxPedestals >= PEDESTALS then
+		return fail("Every pedestal is already unlocked")
+	end
+	if pm.SpendStardust(player, def.Cost, "Shop", "Upgrade" .. key) ~= true then
+		return fail("Not enough Stardust", { Cost = def.Cost })
+	end
+	data.UpgradesBought[key] = true
+	if key == "BagCapacity" then
+		data.BagCapacity = math.max(data.BagCapacity, def.Value)
+	elseif key == "Pedestals" then
+		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + def.Add)
+	end
+	funnel(player, "FirstUpgrade")
+	commit(player, data, { "UpgradesBought", "BagCapacity", "MaxPedestals" })
+	return true, { Upgrade = key }
+end
+
+local function setTraining(player: Player, st: PlayerState, on: boolean)
+	st.training = on
+	if not on then
+		st.trainAcc = 0
+	end
+	player:SetAttribute("Training", on)
+end
+
+-- Training Shrine toggle; the tick pays Wing Power every second and switches it off when the player walks away.
+actions.Train = function(player: Player, p: any): (boolean, Info?)
+	local on = p and p.On
+	local st = state[player]
+	if type(on) ~= "boolean" or not st then
+		return fail("Bad request")
+	end
+	if on then
+		if (player:GetAttribute("ActiveState") or "Hub") ~= "Hub" then
+			return fail("You can't train right now")
+		end
+		local hrp = rootPart(player)
+		if not hrp or xzDist(hrp.Position, WorldConfig.Hub.Shrine) > WorldConfig.Hub.StationRadius then
+			return fail("Walk to the Training Shrine first")
+		end
+	end
+	setTraining(player, st, on)
+	return true, { On = on }
+end
+
+-- Monotonic, at most +1 per call (repeats are harmless). Reaching step 5 the first time grants the tutorial Overdrive.
+actions.SetFtueStep = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local step = int(p and p.Step, 0, FTUE_MAX_STEP)
+	if not step then
+		return fail("Bad request")
+	end
+	if step > data.FtueStep + 1 then
+		return fail("Tutorial step out of order")
+	end
+	if step <= data.FtueStep then
+		return true, { Step = data.FtueStep }
+	end
+	data.FtueStep = step
+	local keys = { "FtueStep" }
+	if step >= FTUE_OVERDRIVE_STEP and not data.TutorialDone then
+		data.TutorialDone = true
+		data.OverdriveCharge = math.max(data.OverdriveCharge, EventsConfig.Overdrive.TutorialGrant)
+		funnel(player, "TutorialOverdrive60Awarded")
+		table.insert(keys, "TutorialDone")
+		table.insert(keys, "OverdriveCharge")
+	end
+	commit(player, data, keys)
+	return true, { Step = step }
+end
+
+-- Whitelisted keys and values only; anything else in the payload is ignored.
+actions.SetSettings = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	if type(p) ~= "table" then
+		return fail("Bad request")
+	end
+	local settings = data.Settings
+	local n = 0
+	if p.HudMode == "Standard" or p.HudMode == "Dynamic" then
+		settings.HudMode = p.HudMode
+		n += 1
+	end
+	for _, k in SETTING_BOOLS do
+		if type(p[k]) == "boolean" then
+			settings[k] = p[k]
+			n += 1
+		end
+	end
+	if n == 0 then
+		return fail("Bad request")
+	end
+	commit(player, data, { "Settings" })
+	return true, nil
+end
+
+-- lifecycle + dispatch -----------------------------------------------------------------------------------------------
+
+local function onCharacter(player: Player, char: Model)
+	task.spawn(function()
+		for _ = 1, 25 do -- body parts normally exist at once; give a slow rig up to 5 s
+			if torsoOf(char) or not char.Parent then
+				break
+			end
+			task.wait(0.2)
+		end
+		if player.Character == char and char.Parent then
+			HubServer.AttachWing(player)
+		end
+	end)
+end
+
+local function onLoaded(player: Player, data: any)
+	if state[player] or not player.Parent or type(data) ~= "table" then
+		return
+	end
+	normalize(data)
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0 }
+	state[player] = st
+	st.plot = assignPlot(player)
+	player:SetAttribute("Training", false)
+	pm.SyncAttributes(player)
+	syncPlot(player, data, st)
+	player.CharacterAdded:Connect(function(char)
+		onCharacter(player, char)
+	end)
+	-- a late avatar load can swap body parts (and the welded torso), so attach once more when it finishes
+	player.CharacterAppearanceLoaded:Connect(function(char)
+		onCharacter(player, char)
+	end)
+	if player.Character then
+		onCharacter(player, player.Character)
+	end
+	pm.PushSnapshot(player, { "PlotSlots", "EquippedPets" }) -- merges into the join snapshot when that is still queued
+end
+
+local function onLeave(player: Player)
+	local st = state[player]
+	local index = st and st.plot
+	if index and plotOwner[index] == player then
+		plotOwner[index] = nil
+		clearPlot(index)
+	end
+	state[player] = nil
+	fallbackHits[player] = nil
+end
+
+local function reply(player: Player, action: string, ok: boolean, info: Info?)
+	if resultRemote and player.Parent then
+		resultRemote:FireClient(player, action, ok, info)
+	end
+end
+
+local function dispatch(player: Player, action: any, payload: any)
+	if type(action) ~= "string" or not Remotes.HubActions[action] then
+		local rv = ctx and ctx.Get("RemoteValidator")
+		if rv and type(rv.Reject) == "function" then
+			rv.Reject(player, "HubAction", "UnknownAction")
+		end
+		return
+	end
+	if payload ~= nil and type(payload) ~= "table" then
+		reply(player, action, false, { reason = "Bad request" })
+		return
+	end
+	local data = pm and pm.GetData(player)
+	if not data then
+		-- ProfileManager sends the full snapshot when the profile loads, so an early RequestSnapshot needs no error toast
+		if action ~= "RequestSnapshot" then
+			reply(player, action, false, { reason = "Your data is still loading" })
+		end
+		return
+	end
+	if not state[player] then
+		onLoaded(player, data) -- the profile loaded before HubServer was listening
+	end
+	local handler = actions[action]
+	if not handler then
+		reply(player, action, false, { reason = "Coming soon" })
+		return
+	end
+	local okCall, ok, info = pcall(handler, player, payload)
+	if not okCall then
+		warn("[HubServer] " .. action .. " failed for " .. player.Name .. ": " .. tostring(ok))
+		reply(player, action, false, { reason = "Something went wrong, try again" })
+		return
+	end
+	if ok ~= true and (type(info) ~= "table" or info.reason == nil) then
+		info = { reason = "Not allowed" }
+	end
+	reply(player, action, ok == true, info)
+end
+
+-- Only used when RemoteValidator is missing: own rate limit + type checks, then the normal dispatch.
+local function fallbackHandler(player: Player, action: any, payload: any)
+	local now = os.clock()
+	local w = fallbackHits[player]
+	if not w or now - w.t >= 1 then
+		w = { t = now, n = 0 }
+		fallbackHits[player] = w
+	end
+	w.n += 1
+	if w.n > FALLBACK_RATE or type(action) ~= "string" or #action > 32 then
+		return
+	end
+	dispatch(player, action, payload)
+end
+
+-- 1 Hz tick ----------------------------------------------------------------------------------------------------------
+
+local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: number)
+	local data = pm.GetData(player)
+	if not data or not player.Parent then
+		return
+	end
+	local od = EventsConfig.Overdrive
+	-- Overdrive: passive charge; the countdown pauses during the landing reveal only
+	data.OverdriveCharge = math.min(od.Max, data.OverdriveCharge + od.PerSecondOnline * dt)
+	local active = data.OverdriveRemaining > 0
+	if active and player:GetAttribute("ActiveState") ~= "Landing" then
+		data.OverdriveRemaining = math.max(0, data.OverdriveRemaining - dt)
+	end
+	setIf(player, "OverdriveCharge", data.OverdriveCharge)
+	setIf(player, "OverdriveRemaining", data.OverdriveRemaining)
+	if active and data.OverdriveRemaining <= 0 then
+		pm.RecomputeLuck(player)
+		pm.PushSnapshot(player, { "OverdriveCharge", "OverdriveRemaining" })
+	end
+	-- plot income, auto-collected while the owner stands next to a pedestal
+	local pct, indexCount, mult = incomeContext(player, data)
+	local hrp = rootPart(player)
+	local plotIndex = st.plot
+	local plot = plotModel(plotIndex)
+	local collected = 0
+	for k = 1, maxPed(data) do
+		local rec = data.PlotSlots[k]
+		local rate = slotRate(data, k, pct, indexCount, mult)
+		if rate > 0 then
+			rec.PendingStardust += rate * dt
+			rec.LastTickUnix = nowUnix
+		end
+		if hrp and plotIndex and rec.PendingStardust >= 1 and xzDist(hrp.Position, pedestalPos(plot, plotIndex, k)) <= AUTO_COLLECT_RADIUS then
+			collected += takeWhole(rec)
+		end
+	end
+	if collected > 0 then
+		pm.AddStardust(player, collected, "Gameplay", "PedestalIncome")
+	end
+	-- Training Shrine: 1 x wing WingPowerMult x Overdrive x DoubleWingPower per second
+	if st.training then
+		local away = not hrp or xzDist(hrp.Position, WorldConfig.Hub.Shrine) > WorldConfig.Hub.StationRadius
+		if away or (player:GetAttribute("ActiveState") or "Hub") ~= "Hub" then
+			setTraining(player, st, false)
+		else
+			local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
+			local odMult = if data.OverdriveRemaining > 0 then od.WingPowerMult else 1
+			local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
+			st.trainAcc += wing.WingPowerMult * odMult * passMult * dt
+			local whole = math.floor(st.trainAcc)
+			if whole >= 1 then
+				st.trainAcc -= whole
+				pm.AddWingPower(player, whole)
+			end
+		end
+	end
+	-- Closest Upgrade toast: once per wing tier per session at 80% of its cost
+	local nextWing = WingsConfig.List[data.WingTier + 1]
+	if nextWing and not st.closest[nextWing.Tier] and data.Stardust >= nextWing.Cost * CLOSEST_UPGRADE_FRACTION then
+		st.closest[nextWing.Tier] = true
+		notify(player, "ClosestUpgrade", { Kind = "Wing", Tier = nextWing.Tier, Cost = nextWing.Cost, Name = nextWing.Name })
+	end
+	syncPlot(player, data, st)
+end
+
+local function tickAll(dt: number)
+	if not pm then
+		return
+	end
+	local nowUnix = os.time()
+	for player, st in state do
+		local ok, err = pcall(tickPlayer, player, st, dt, nowUnix)
+		if not ok and os.clock() - lastTickWarn > 30 then
+			lastTickWarn = os.clock()
+			warn("[HubServer] tick failed for " .. player.Name .. ": " .. tostring(err))
+		end
+	end
+end
+
+-- API + module lifecycle ---------------------------------------------------------------------------------------------
+
+function HubServer.RegisterAction(name: string, handler: Handler)
+	assert(type(name) == "string" and type(handler) == "function", "RegisterAction(name, handler)")
+	if not Remotes.HubActions[name] then
+		warn("[HubServer] RegisterAction: " .. name .. " is not in Remotes.HubActions, it will never be dispatched")
+	end
+	actions[name] = handler
+end
+
+function HubServer.GetPlotIndex(player: Player): number?
+	local st = state[player]
+	return if st then st.plot else nil
+end
+
+function HubServer.Init(c: any)
+	ctx = c
+	pm = c.Get("ProfileManager")
+	resultRemote = c.Remotes.Get("HubActionResult")
+	notifyRemote = c.Remotes.Get("Notify")
+	if pm then
+		pm.Loaded:Connect(onLoaded)
+	else
+		warn("[HubServer] ProfileManager missing: every hub action will answer 'still loading'")
+	end
+	Players.PlayerRemoving:Connect(onLeave)
+	local rv = c.Get("RemoteValidator")
+	if rv and type(rv.Bind) == "function" then
+		rv.Bind("HubAction", dispatch)
+	else
+		warn("[HubServer] RemoteValidator missing: HubAction bound directly with fallback checks")
+		c.Remotes.Get("HubAction").OnServerEvent:Connect(fallbackHandler)
+	end
+end
+
+function HubServer.Start(c: any)
+	for _, player in Players:GetPlayers() do
+		local data = pm and pm.GetData(player)
+		if data then
+			onLoaded(player, data)
+		end
+	end
+	local tickFn = c.PerfStats.Wrap("HubServer", tickAll)
+	while true do
+		local dt = task.wait(EventsConfig.PlotTickSeconds)
+		tickFn(math.min(dt, MAX_TICK_DT))
+	end
+end
+
+return HubServer

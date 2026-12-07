@@ -1,0 +1,77 @@
+{
+ "StarRing": {
+  "assetId": "79820175016037",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:21"
+ },
+ "StormCloud": {
+  "assetId": "114988621302044",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:21"
+ },
+ "Pickup_SparkOrb": {
+  "assetId": "98405562892415",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:22"
+ },
+ "Pickup_GoldenFeather": {
+  "assetId": "108332348328991",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:22"
+ },
+ "Pickup_PrismStar": {
+  "assetId": "116130826649674",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:22"
+ },
+ "Pickup_SolarCell": {
+  "assetId": "89617228264856",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:22"
+ },
+ "Pickup_Moonstone": {
+  "assetId": "101607481999604",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:23"
+ },
+ "Pickup_FallenStar": {
+  "assetId": "80283077733644",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 00:23"
+ },
+ "LaunchPad": {
+  "assetId": "131598586242968",
+  "kind": "Prop",
+  "time": "2026-12-07 00:23"
+ },
+ "Pedestal": {
+  "assetId": "114560019093920",
+  "kind": "Prop",
+  "time": "2026-12-07 00:23"
+ },
+ "SkyChick": {
+  "assetId": "72129326945461",
+  "kind": "Pet",
+  "time": "2026-12-07 00:24"
+ },
+ "WindBunny": {
+  "assetId": "76124355636052",
+  "kind": "Pet",
+  "time": "2026-12-07 00:24"
+ },
+ "CloudPuppy": {
+  "assetId": "74967433859539",
+  "kind": "Pet",
+  "time": "2026-12-07 00:24"
+ },
+ "GoldenRobin": {
+  "assetId": "85021498401714",
+  "kind": "Pet",
+  "time": "2026-12-07 00:24"
+ },
+ "FeatherStarter": {
+  "assetId": "75096790613754",
+  "kind": "Wing",
+  "time": "2026-12-07 00:25"
+ }
+}

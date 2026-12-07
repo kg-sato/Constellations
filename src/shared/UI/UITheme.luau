@@ -6,6 +6,9 @@
 -- Stroke note: UIStroke.StrokeSizingMode = ScaledSize makes Thickness a fraction of the element's size (1 = 100%).
 -- Section 4 "3-4 px" strokes become small fractions (buttons ~0.05-0.08, big panels ~0.008-0.012); tune by screenshot.
 -- UIMotion tweens Size (never UIScale) because UIScale mis-scales ScaledSize strokes; press squash = 0.92 (Section 4).
+-- S5 extension: UIAssetIds images (procedural fallback when missing), fmtShort / fmtClock / fmtDuration, screenGui,
+-- metrics / ux / placeU / watchLayout / cluster / fadeGroup (layout units = fractions of the gui height), animate /
+-- countTo / pop, icon / iconLabel, pill, badge / setBadge, progressBar, ribbon, toggle, closeX, floatUp.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UITheme = {}
@@ -52,6 +55,23 @@ UITheme.Images = {
 	Stripes = "", -- 45-degree white stripe tile, used at 8-12% alpha on headers
 	Gloss = "", -- soft top sheen
 }
+
+-- S5: uploaded ids by name (Shared/UI/UIAssetIds, coordinator-generated from assets/ui/manifest.json). FindFirstChild,
+-- not WaitForChild: requiring UITheme must never yield.
+do
+	local ok, ids = pcall(function()
+		local m = script.Parent:FindFirstChild("UIAssetIds")
+		return m and require(m)
+	end)
+	UITheme.AssetIds = (ok and type(ids) == "table") and ids or {}
+	local function id(name)
+		local v = UITheme.AssetIds[name]
+		return if type(v) == "string" and v ~= "" then v else ""
+	end
+	UITheme.Images.Stud = id("stud_tile")
+	UITheme.Images.Stripes = id("stripes_tile")
+	UITheme.Images.Gloss = id("gloss_top")
+end
 
 do
 	local ok, PetsConfig = pcall(function()
@@ -191,11 +211,13 @@ function UITheme.label(parent, o)
 	return l
 end
 
--- tiled overlay (stud or stripes) at low alpha; skipped when the image is not uploaded yet
-function UITheme.tile(gui, image, alpha, tileScale, zIndex)
+-- Square tiles (S5): TileSize is relative to the label on each axis, so keep X:Y in step with the element's aspect.
+-- byHeight = tile side is tileScale x height (bar fills, so studs keep their size while the fill grows).
+local function squareTile(gui, image, alpha, tileScale, zIndex, byHeight)
 	if image == nil or image == "" then
 		return nil
 	end
+	local s = tileScale or 0.08
 	local t = Instance.new("ImageLabel")
 	t.Name = "Tile"
 	t.AnchorPoint = CENTER
@@ -205,10 +227,29 @@ function UITheme.tile(gui, image, alpha, tileScale, zIndex)
 	t.Image = image
 	t.ImageTransparency = 1 - (alpha or 0.08)
 	t.ScaleType = Enum.ScaleType.Tile
-	t.TileSize = UDim2.fromScale(tileScale or 0.08, tileScale or 0.08)
+	t.TileSize = UDim2.fromScale(s, s)
 	t.ZIndex = zIndex or gui.ZIndex
+	local pc = gui:FindFirstChildOfClass("UICorner")
+	if pc then -- children are not clipped by the parent's rounded corners
+		local c = Instance.new("UICorner")
+		c.CornerRadius = pc.CornerRadius
+		c.Parent = t
+	end
+	local function fit()
+		local a = gui.AbsoluteSize
+		if a.X > 0 and a.Y > 0 then
+			t.TileSize = if byHeight then UDim2.fromScale(s * a.Y / a.X, s) else UDim2.fromScale(s, s * a.X / a.Y)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 	t.Parent = gui
 	return t
+end
+
+-- tiled overlay (stud or stripes) at low alpha; skipped when the image is not uploaded yet
+function UITheme.tile(gui, image, alpha, tileScale, zIndex)
+	return squareTile(gui, image, alpha, tileScale, zIndex, false)
 end
 
 -- soft white top sheen over the top 35% of a button (~20% alpha)
@@ -305,6 +346,530 @@ function UITheme.sprite(parent, o)
 	end
 	img.Parent = parent
 	return img
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- S5 Wave 1 extensions (additive: every v0 function above keeps its name and signature).
+-- Layout model: HUD clusters are sized in layout units u = fractions of their ScreenGui's height on BOTH axes
+-- (SizeConstraint RelativeYY); UITheme.metrics gives a touch multiplier M so a 0.07 u button is >= 46 px on phones.
+-- Children use Scale of their cluster, so only cluster frames are re-sized on a layout pass (pressFx keeps its base).
+---------------------------------------------------------------------------------------------------------------------
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local PerfStats = nil
+do
+	local ok, ps = pcall(function()
+		local m = script.Parent.Parent and script.Parent.Parent:FindFirstChild("PerfStats")
+		return m and require(m)
+	end)
+	if ok and type(ps) == "table" then
+		PerfStats = ps
+	end
+end
+
+-- PerfStats.Wrap when available (every per-frame UI callback goes through this)
+function UITheme.wrap(name, fn)
+	return if PerfStats then PerfStats.Wrap(name, fn) else fn
+end
+
+-- uploaded image id or nil (callers build the procedural fallback when nil)
+function UITheme.asset(name)
+	local v = UITheme.AssetIds[name]
+	return if type(v) == "string" and v ~= "" then v else nil
+end
+
+-- k > 0 lightens toward white, k < 0 darkens toward black
+function UITheme.shade(c, k)
+	return if k >= 0 then c:Lerp(Color3.new(1, 1, 1), k) else c:Lerp(Color3.new(0, 0, 0), -k)
+end
+
+-- 950 / 1.2K / 3.4M / 5B (one decimal, trailing .0 dropped)
+local SHORT = { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+function UITheme.fmtShort(n)
+	n = tonumber(n) or 0
+	if n ~= n or n == math.huge or n == -math.huge then
+		return "0"
+	end
+	local a = math.abs(n)
+	local sign = if n < 0 then "-" else ""
+	if a < 1000 then
+		return sign .. tostring(math.floor(a + 0.5))
+	end
+	local idx = #SHORT
+	for i, u in SHORT do
+		if a >= u[1] then
+			idx = i
+			break
+		end
+	end
+	local v = a / SHORT[idx][1]
+	local s = if v >= 100 then string.format("%.0f", v) else string.format("%.1f", v)
+	if (tonumber(s) or 0) >= 1000 and idx > 1 then -- 999.96K rounds up: show 1M
+		idx -= 1
+		s = string.format("%.1f", a / SHORT[idx][1])
+	end
+	s = (string.gsub(s, "%.0$", ""))
+	return sign .. s .. SHORT[idx][2]
+end
+
+-- 1:05 / 1:02:03
+function UITheme.fmtClock(sec)
+	local s = math.max(0, math.floor(tonumber(sec) or 0))
+	local h, m, r = s // 3600, (s % 3600) // 60, s % 60
+	if h > 0 then
+		return string.format("%d:%02d:%02d", h, m, r)
+	end
+	return string.format("%d:%02d", m, r)
+end
+
+-- 3h 05m / 4m 46s / 12s
+function UITheme.fmtDuration(sec)
+	local s = math.max(0, math.floor(tonumber(sec) or 0))
+	local h, m, r = s // 3600, (s % 3600) // 60, s % 60
+	if h > 0 then
+		return string.format("%dh %02dm", h, m)
+	elseif m > 0 then
+		return string.format("%dm %02ds", m, r)
+	end
+	return string.format("%ds", r)
+end
+
+-- ScreenGui with the project defaults (idempotent: returns the existing one). Never reset on respawn.
+function UITheme.screenGui(parent, name, displayOrder)
+	local g = parent:FindFirstChild(name)
+	if g and g:IsA("ScreenGui") then
+		return g, false
+	end
+	g = Instance.new("ScreenGui")
+	g.Name = name
+	g.ResetOnSpawn = false
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	g.DisplayOrder = displayOrder or 0
+	g.Parent = parent
+	return g, true
+end
+
+UITheme.TOUCH_PX = 46 -- smallest touch target we build (>= 44 px rule with a margin)
+
+-- Screen metrics for a layout pass: W, H (px of the gui), Touch, M (multiplier for interactive sizes: a 0.07 u target
+-- is >= TOUCH_PX on touch screens), Soft (milder multiplier for read-only HUD so phones stay under the flight 12 %
+-- area budget). Narrow windows shrink, but interactive sizes never drop below the touch minimum.
+function UITheme.metrics(gui)
+	local a = gui.AbsoluteSize
+	local w, h = math.max(a.X, 1), math.max(a.Y, 1)
+	local touch = UserInputService.TouchEnabled
+	local need = if touch then UITheme.TOUCH_PX / (0.07 * h) else 0
+	local fit = math.min(1, (w / h) / 1.3)
+	local m = math.clamp(math.max(need, math.max(1, need) * fit), 0.5, 2.2)
+	local soft = math.clamp(math.sqrt(math.max(1, need)) * fit, 0.5, 2.2)
+	return { W = w, H = h, Touch = touch, M = m, Soft = soft, Aspect = w / h }
+end
+
+-- height units -> X scale of the same gui (for margins measured in u)
+function UITheme.ux(mt, u)
+	return u * mt.H / mt.W
+end
+
+-- place a centre-anchored child inside a cluster that is cw x ch layout units big; x, y = child centre in u
+function UITheme.placeU(gui, cw, ch, x, y, w, h)
+	gui.Position = UDim2.fromScale(x / cw, y / ch)
+	gui.Size = UDim2.fromScale(w / cw, h / ch)
+end
+
+-- run fn(metrics) now and whenever the gui's pixel size changes
+function UITheme.watchLayout(gui, fn)
+	local last = ""
+	local function run()
+		local mt = UITheme.metrics(gui)
+		local key = string.format("%d:%d:%s", mt.W, mt.H, tostring(mt.Touch))
+		if key == last then
+			return
+		end
+		last = key
+		local ok, err = pcall(fn, mt)
+		if not ok then
+			warn("[UITheme] layout failed: " .. tostring(err))
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(run)
+	run()
+end
+
+-- transparent container sized in layout units (RelativeYY) and pinned by its anchor. canvas = true makes it a
+-- CanvasGroup so the whole cluster can fade with GroupTransparency (UITheme.fadeGroup).
+function UITheme.cluster(parent, name, anchor, reason, zIndex, canvas)
+	local f
+	if canvas then
+		f = Instance.new("CanvasGroup")
+		f.Name = name
+		f.AnchorPoint = anchor or CENTER
+		if anchor and anchor ~= CENTER then
+			f:SetAttribute("AnchorReason", reason or "edge-anchored")
+		end
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromScale(0.1, 0.1)
+		f.BackgroundTransparency = 1
+		f.BorderSizePixel = 0
+		f.ZIndex = zIndex or 1
+		f.Parent = parent
+	else
+		f = UITheme.frame(parent, { Name = name, Transparency = 1, Anchor = anchor, AnchorReason = reason, ZIndex = zIndex or 1 })
+	end
+	f.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	return f
+end
+
+-- CanvasGroup fade. Hidden groups end with Visible = false (and stop taking input at once) so invisible buttons never
+-- catch taps. alpha = resting GroupTransparency when shown (Dynamic HUD idle fade uses 0.75).
+local fadeTok = setmetatable({}, { __mode = "k" })
+function UITheme.fadeGroup(g, show, time, alpha)
+	local tok = (fadeTok[g] or 0) + 1
+	fadeTok[g] = tok
+	local target = if show then (alpha or 0) else 1
+	g.Interactable = show
+	if show then
+		g.Visible = true
+	end
+	if (UITheme.Motion and UITheme.Motion.reduced) or not time or time <= 0 then
+		g.GroupTransparency = target
+		g.Visible = show
+		return
+	end
+	local tw = TweenService:Create(g, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = target })
+	if not show then
+		tw.Completed:Connect(function(state)
+			if fadeTok[g] == tok and state == Enum.PlaybackState.Completed then
+				g.Visible = false
+			end
+		end)
+	end
+	tw:Play()
+end
+
+-- one shared Heartbeat drives every short UI animation (count-ups, fills); disconnects when idle
+local anims, animKeys, animConn = {}, {}, nil
+local function animTick()
+	local now = os.clock()
+	table.clear(animKeys)
+	for k in anims do
+		table.insert(animKeys, k)
+	end
+	for _, k in animKeys do
+		local a = anims[k]
+		if a then
+			local t = math.clamp((now - a.t0) / a.dur, 0, 1)
+			local ok = pcall(a.fn, t)
+			if (t >= 1 or not ok) and anims[k] == a then
+				anims[k] = nil
+			end
+		end
+	end
+	if next(anims) == nil and animConn then
+		animConn:Disconnect()
+		animConn = nil
+	end
+end
+
+-- fn(t) for t in 0..1 over dur seconds; the same key replaces a running animation; reduced motion jumps to t = 1
+function UITheme.animate(key, dur, fn)
+	if (UITheme.Motion and UITheme.Motion.reduced) or not dur or dur <= 0 then
+		anims[key] = nil
+		pcall(fn, 1)
+		return
+	end
+	anims[key] = { t0 = os.clock(), dur = dur, fn = fn }
+	if not animConn then
+		animConn = RunService.Heartbeat:Connect(UITheme.wrap("UITheme", animTick))
+	end
+end
+
+-- count a label from -> to (ease-out cubic). o: Prefix, Suffix, Format (default fmtShort). (v0 countUp from UIMotion
+-- keeps its (label, to, o) signature; this is the from/to/seconds variant with one running count per label.)
+function UITheme.countTo(label, from, to, seconds, o)
+	o = o or {}
+	local fmt = o.Format or UITheme.fmtShort
+	local pre, suf = o.Prefix or "", o.Suffix or ""
+	from, to = tonumber(from) or 0, tonumber(to) or 0
+	UITheme.animate(label, seconds or 0.6, function(t)
+		local e = 1 - (1 - t) ^ 3
+		label.Text = pre .. fmt(from + (to - from) * e) .. suf
+	end)
+end
+
+-- pop a gui from a smaller size back to its base size (base remembered per gui so repeated pops never drift)
+local popBase = setmetatable({}, { __mode = "k" })
+function UITheme.pop(gui, from, time)
+	local base = popBase[gui] or gui.Size
+	popBase[gui] = base
+	if UITheme.Motion and UITheme.Motion.reduced then
+		gui.Size = base
+		return
+	end
+	local f = from or 0.7
+	gui.Size = UDim2.fromScale(base.X.Scale * f, base.Y.Scale * f)
+	TweenService:Create(gui, TweenInfo.new(time or 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = base }):Play()
+end
+
+-- fallback glyphs when an icon image is missing or still loading (emoji render in TextLabels on every platform)
+UITheme.IconFallback = {
+	icon_stardust = { Glyph = "🌙", Kind = "Gold" },
+	icon_wingpower = { Glyph = "🕊", Kind = "Sky" },
+	icon_shop = { Glyph = "🛒", Kind = "Lime" },
+	icon_wings = { Glyph = "🕊", Kind = "Purple" },
+	icon_index = { Glyph = "📖", Kind = "Sky" },
+	icon_pets = { Glyph = "🐾", Kind = "Orange" },
+	icon_daily = { Glyph = "🎁", Kind = "Pink" },
+	icon_luck = { Glyph = "🍀", Kind = "Lime" },
+	icon_overdrive = { Glyph = "⚡", Kind = "Gold" },
+	icon_egg = { Glyph = "🥚", Kind = "Gold" },
+	icon_lock = { Glyph = "🔒", Kind = "Slate" },
+	icon_trash = { Glyph = "🗑", Kind = "Red" },
+	icon_paw = { Glyph = "🐾", Kind = "Lime" },
+	icon_close = { Glyph = "X", Kind = "Red" },
+	icon_timer = { Glyph = "⏱", Kind = "Gold" },
+	icon_gift = { Glyph = "🎁", Kind = "Pink" },
+}
+
+-- Icon: uploaded image when UIAssetIds has it; a gradient disc + stroke + glyph underneath stays visible until the
+-- image reports IsLoaded (missing id, moderation delay or failed fetch all keep the fallback).
+-- o: Name, Size, Position, ZIndex, Anchor, AnchorReason, LayoutOrder, Aspect, Fallback (= { Glyph, Kind })
+function UITheme.icon(parent, name, o)
+	o = o or {}
+	local holder = UITheme.frame(parent, { Name = o.Name or name, Size = o.Size or UDim2.fromScale(1, 1), Position = o.Position, Transparency = 1, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, LayoutOrder = o.LayoutOrder })
+	UITheme.aspect(holder, o.Aspect or 1)
+	local fb = o.Fallback or UITheme.IconFallback[name] or { Glyph = "?", Kind = "Slate" }
+	local disc = UITheme.frame(holder, { Name = "Fallback", Size = UDim2.fromScale(0.84, 0.84), ZIndex = holder.ZIndex })
+	UITheme.gradient(disc, UITheme.Gradients[fb.Kind] or UITheme.Gradients.Slate, 90)
+	UITheme.corner(disc, 0.5)
+	UITheme.stroke(disc, 0.09, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.gloss(disc, 0.22)
+	UITheme.label(disc, { Name = "Glyph", Text = fb.Glyph, Size = UDim2.fromScale(0.74, 0.74), ZIndex = holder.ZIndex + 2, Stroke = if fb.Glyph == "X" then 0.1 else false })
+	local id = UITheme.asset(name)
+	if id then
+		local img = Instance.new("ImageLabel")
+		img.Name = "Image"
+		img.AnchorPoint = CENTER
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromScale(1, 1)
+		img.BackgroundTransparency = 1
+		img.Image = id
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = holder.ZIndex + 3
+		img.Parent = holder
+		local function sync()
+			disc.Visible = not img.IsLoaded
+		end
+		img:GetPropertyChangedSignal("IsLoaded"):Connect(sync)
+		sync()
+	end
+	return holder
+end
+
+-- icon + text row without a background (currencies, timers, toasts). o: Name, Size, Position, Anchor, AnchorReason,
+-- Ratio (row width / height, sizes the icon square; default 4), IconScale, Text, Color, Stroke, XAlign, ZIndex,
+-- Visible, LayoutOrder. Returns (row, icon, label).
+function UITheme.iconLabel(parent, iconName, o)
+	o = o or {}
+	local f = UITheme.frame(parent, { Name = o.Name or "IconLabel", Size = o.Size, Position = o.Position, Transparency = 1, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible, LayoutOrder = o.LayoutOrder })
+	local iw = 1 / (o.Ratio or 4)
+	local is = o.IconScale or 1.1
+	local icon = UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(iw * is, is), Position = UDim2.fromScale(iw / 2, 0.5), ZIndex = f.ZIndex + 1 })
+	local lw = 1 - iw * 1.2
+	local l = UITheme.label(f, { Name = "Value", Text = o.Text or "", Color = o.Color, Size = UDim2.fromScale(lw, 1), Position = UDim2.fromScale(1 - lw / 2, 0.5), XAlign = o.XAlign or Enum.TextXAlignment.Left, ZIndex = f.ZIndex + 2, Stroke = o.Stroke or 0.09 })
+	return f, icon, l
+end
+
+-- brief names for the v0 chassis builders (same functions)
+UITheme.stripedHeader = UITheme.header
+UITheme.studPanel = UITheme.panel
+
+-- rounded candy pill (not a button). o: Name, Size, Position, Kind | Color, Corner, Stroke, Gloss, Text, TextColor,
+-- LabelSize, ZIndex, Anchor, AnchorReason, Visible, LayoutOrder
+function UITheme.pill(parent, o)
+	o = o or {}
+	local p = UITheme.frame(parent, { Name = o.Name or "Pill", Size = o.Size, Position = o.Position, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible, LayoutOrder = o.LayoutOrder, Color = o.Color })
+	if not o.Color then
+		UITheme.gradient(p, UITheme.Gradients[o.Kind or "Slate"] or UITheme.Gradients.Slate, 90)
+	end
+	UITheme.corner(p, o.Corner or 0.5)
+	UITheme.stroke(p, o.Stroke or 0.07, nil, Enum.ApplyStrokeMode.Border)
+	if o.Gloss ~= false then
+		UITheme.gloss(p, o.Gloss or 0.18)
+	end
+	if o.Text then
+		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.86, 0.72), Color = o.TextColor, ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.09 })
+	end
+	return p
+end
+
+-- red "!" notification dot pinned to a corner of parent. Steady when shown; setBadge pops it once (never loops).
+function UITheme.badge(parent, o)
+	o = o or {}
+	local b = UITheme.frame(parent, { Name = o.Name or "Badge", Size = o.Size or UDim2.fromScale(0.36, 0.36), Position = o.Position or UDim2.fromScale(0.94, 0.1), ZIndex = (o.ZIndex or parent.ZIndex) + 6, Visible = false })
+	UITheme.aspect(b, 1)
+	UITheme.gradient(b, UITheme.Gradients.Red, 90)
+	UITheme.corner(b, 0.5)
+	UITheme.stroke(b, 0.1, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.label(b, { Name = "Mark", Text = o.Text or "!", Size = UDim2.fromScale(0.62, 0.72), ZIndex = b.ZIndex + 1, Stroke = 0.12 })
+	return b
+end
+
+function UITheme.setBadge(b, on)
+	on = on == true
+	if b.Visible == on then
+		return
+	end
+	b.Visible = on
+	if on then
+		UITheme.pop(b, 0.4, 0.35)
+	end
+end
+
+-- progress bar: dark track + candy gradient fill with stud texture. Returns { Frame, Fill, Set(pct, tweenTime?),
+-- SetKind(kind) }. o: Name, Size, Position, Kind, TrackColor, Vertical, Corner, Stroke, StudAlpha, ZIndex, Anchor,
+-- AnchorReason, Visible
+function UITheme.progressBar(parent, o)
+	o = o or {}
+	local vertical = o.Vertical == true
+	local track = UITheme.frame(parent, { Name = o.Name or "Bar", Size = o.Size, Position = o.Position, Color = o.TrackColor or UITheme.Colors.CharcoalDeep, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
+	UITheme.corner(track, o.Corner or 0.5)
+	UITheme.stroke(track, o.Stroke or 0.14, nil, Enum.ApplyStrokeMode.Border)
+	local fill = UITheme.frame(track, {
+		Name = "Fill",
+		Anchor = if vertical then Vector2.new(0.5, 1) else Vector2.new(0, 0.5),
+		AnchorReason = "fill grows from its start edge",
+		Position = if vertical then UDim2.fromScale(0.5, 1) else UDim2.fromScale(0, 0.5),
+		Size = if vertical then UDim2.fromScale(1, 0) else UDim2.fromScale(0, 1),
+		ZIndex = track.ZIndex + 1,
+		Visible = false,
+	})
+	local grad = UITheme.gradient(fill, UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime, 90)
+	UITheme.corner(fill, o.Corner or 0.5)
+	squareTile(fill, UITheme.Images.Stud, o.StudAlpha or 0.16, 1, fill.ZIndex, not vertical)
+	local bar = { Frame = track, Fill = fill, Gradient = grad, Value = 0 }
+	function bar.Set(pct, time)
+		pct = math.clamp(tonumber(pct) or 0, 0, 1)
+		if pct ~= pct then
+			pct = 0
+		end
+		bar.Value = pct
+		local target = if vertical then UDim2.fromScale(1, pct) else UDim2.fromScale(pct, 1)
+		fill.Visible = pct > 0.004
+		if time and time > 0 and not (UITheme.Motion and UITheme.Motion.reduced) then
+			TweenService:Create(fill, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = target }):Play()
+		else
+			fill.Size = target
+		end
+	end
+	function bar.SetKind(kind)
+		local pair = UITheme.Gradients[kind]
+		if pair then
+			grad.Color = ColorSequence.new(pair[1], pair[2])
+		end
+	end
+	return bar
+end
+
+-- rarity / tier ribbon: color gradient strip + stripes + black stroke + label. Returns (frame, label, gradient).
+function UITheme.ribbon(parent, o)
+	o = o or {}
+	local color = o.Color or UITheme.Colors.Gold
+	local r = UITheme.frame(parent, { Name = o.Name or "Ribbon", Size = o.Size, Position = o.Position, ZIndex = o.ZIndex or 3, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
+	local g = UITheme.gradient(r, { UITheme.shade(color, 0.3), UITheme.shade(color, -0.22) }, 90)
+	UITheme.corner(r, o.Corner or 0.3)
+	UITheme.stroke(r, o.Stroke or 0.07, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.tile(r, UITheme.Images.Stripes, 0.12, 0.5, r.ZIndex)
+	local l = UITheme.label(r, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.9, 0.74), ZIndex = r.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
+	return r, l, g
+end
+
+function UITheme.setRibbonColor(gradient, color)
+	gradient.Color = ColorSequence.new(UITheme.shade(color, 0.3), UITheme.shade(color, -0.22))
+end
+
+-- REF-182 "Slow Mode" pill switch (the track is the button). Returns (button, set(on)). o: Name, Size, Position,
+-- ZIndex, On, OnChanged(on), Anchor, AnchorReason
+function UITheme.toggle(parent, o)
+	o = o or {}
+	local b = Instance.new("TextButton")
+	b.Name = o.Name or "Toggle"
+	b.AnchorPoint = o.Anchor or CENTER
+	if o.Anchor and o.Anchor ~= CENTER then
+		b:SetAttribute("AnchorReason", o.AnchorReason or "edge-anchored")
+	end
+	b.Size = o.Size or UDim2.fromScale(0.2, 0.08)
+	b.Position = o.Position or UDim2.fromScale(0.5, 0.5)
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	b.BackgroundColor3 = UITheme.Colors.CharcoalLight
+	b.ZIndex = o.ZIndex or 3
+	UITheme.corner(b, 0.32)
+	UITheme.stroke(b, 0.08, nil, Enum.ApplyStrokeMode.Border)
+	local knob = UITheme.frame(b, { Name = "Knob", Size = UDim2.fromScale(0.44, 0.78), Position = UDim2.fromScale(0.26, 0.5), ZIndex = b.ZIndex + 1 })
+	local kg = UITheme.gradient(knob, UITheme.Gradients.Slate, 90)
+	UITheme.corner(knob, 0.3)
+	UITheme.stroke(knob, 0.08, nil, Enum.ApplyStrokeMode.Border)
+	b.Parent = parent
+	local state = o.On == true
+	local function render(anim)
+		local pos = UDim2.fromScale(if state then 0.74 else 0.26, 0.5)
+		local pair = if state then UITheme.Gradients.Lime else UITheme.Gradients.Slate
+		kg.Color = ColorSequence.new(pair[1], pair[2])
+		if anim and not (UITheme.Motion and UITheme.Motion.reduced) then
+			TweenService:Create(knob, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = pos }):Play()
+		else
+			knob.Position = pos
+		end
+	end
+	render(false)
+	if UITheme.pressFx then
+		UITheme.pressFx(b)
+	end
+	b.Activated:Connect(function()
+		state = not state
+		render(true)
+		if o.OnChanged then
+			o.OnChanged(state)
+		end
+	end)
+	return b, function(on)
+		state = on == true
+		render(false)
+	end
+end
+
+-- chunky red X sized by the caller (v0 closeButton is fixed at 9 % of the panel, too small on phones)
+function UITheme.closeX(parent, o)
+	o = o or {}
+	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = "Red", Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.24, Stroke = 0.08, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
+	UITheme.aspect(b, 1)
+	return b
+end
+
+-- "+N" that rises and fades, then destroys itself. o: Text, Color, Size, Position, ZIndex, Rise, Stroke
+function UITheme.floatUp(parent, o)
+	o = o or {}
+	local l = UITheme.label(parent, { Name = "FloatUp", Text = o.Text or "", Color = o.Color, Size = o.Size or UDim2.fromScale(0.6, 0.3), Position = o.Position, ZIndex = o.ZIndex or 20, Stroke = o.Stroke or 0.1 })
+	if UITheme.Motion and UITheme.Motion.reduced then
+		task.delay(0.8, function()
+			l:Destroy()
+		end)
+		return l
+	end
+	local stroke = l:FindFirstChildOfClass("UIStroke")
+	TweenService:Create(l, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = l.Position - UDim2.fromScale(0, o.Rise or 0.4) }):Play()
+	TweenService:Create(l, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
+	if stroke then
+		TweenService:Create(stroke, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 }):Play()
+	end
+	task.delay(0.95, function()
+		l:Destroy()
+	end)
+	return l
 end
 
 UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion calls it with "click")

@@ -75,7 +75,7 @@ Server -> Client:
 | `Notify` | `(kind: string, data: table)` kinds: `ClosestUpgrade`, `Breakthrough`, `RareDrop` (server-wide broadcast), `Error`, `Info`, `Reward` |
 | `HubActionResult` | `(action, ok, info: table?)` (info.reason on failure) |
 
-`RolledPet = { Uid: string, SpeciesId: string, Rarity: string, SizeTier: "Normal"\|"Giant"\|"Colossal", Scale: number, MutMod: "None"\|"Solar"\|"Storm"\|"Eclipse", IsNew: boolean, AutoDeleted: boolean }`
+`RolledPet = { Uid: string, SpeciesId: string, Rarity: string, SizeTier: "Normal"\|"Giant"\|"Colossal", Scale: number, MutMod: "None"\|"Solar"\|"Storm"\|"Eclipse", IsNew: boolean, AutoDeleted: boolean, BagFull: boolean }` — `Uid == ""` means the pet was not stored (auto-deleted or bag full; bag full pays Stardust instead). `Notify("RareDrop", { Name, UserId, SpeciesId, Rarity })`: the roller's own client holds its toast until its reveal ends. Payload arrays (e.g. `DeletePet.Uids`) are capped at 32 items by RemoteValidator: chunk larger batches. `ProfileManager.Runtime(player)` times (`SaluteBuffUntil`, `PersonalBoostUntil`) are `os.time()` seconds.
 
 ### HubAction payloads (all handled by S1 unless noted; every handler returns via `HubActionResult`)
 
@@ -104,7 +104,7 @@ Server -> Client:
 
 ## 5. Replicated attributes (server-written only; clients read)
 
-`Player` (all initialised on PlayerAdded): `Stardust`, `WingPower`, `WingTier` (1..6, highest owned), `EquippedWingTier`, `MultiPetTier` (1..4), `BagCapacity`, `MaxPedestals` (4..10), `OverdriveCharge` (0..100), `OverdriveRemaining` (s), `EffectiveLuck` (>= 1), `RandomItemsRestricted` (fail-closed true), `PaidTradingAllowed` (fail-closed false), `AssignedPlotIndex` (1..8), `ActiveState` ("Hub"\|"Launching"\|"Flying"\|"Landing"), `PityCounter`, `RestedSeconds`, `BestZone` (0..6), `FtueStep`, `DataLoaded` (bool), `PetCount`, `EquippedPetSpecies` (string, "" none), `EquippedPetScale`, `EquippedPetMut`, `SaluteBuffEndsUnix`, `Training` (bool), `VIP` (bool).
+`Player` (all initialised on PlayerAdded): `Stardust`, `WingPower`, `WingTier` (1..6, highest owned), `EquippedWingTier`, `MultiPetTier` (1..4), `BagCapacity`, `MaxPedestals` (4..10), `OverdriveCharge` (0..100), `OverdriveRemaining` (s), `EffectiveLuck` (>= 1), `RandomItemsRestricted` (fail-closed true), `PaidTradingAllowed` (fail-closed false), `AssignedPlotIndex` (1..8), `ActiveState` ("Hub"\|"Flying"\|"Landing"; the server launch check is synchronous, so "Launching" exists only in `ClientState.FlightState`), `PityCounter`, `RestedSeconds`, `BestZone` (0..6), `FtueStep`, `DataLoaded` (bool), `PetCount`, `EquippedPetSpecies` (string, "" none), `EquippedPetScale`, `EquippedPetMut`, `SaluteBuffEndsUnix`, `Training` (bool), `VIP` (bool), `ShadowScore` (rejected-remote counter, flushed ~0.5 s).
 
 `workspace.Plots.Plot_<i>` (Model): `OwnerUserId` (0 = free), `OwnerName`. `Plot_<i>.Pedestal_<k>` (Part): `Unlocked` (bool), `PetSpecies` ("" empty), `PetScale`, `PetMut`, `PetRarity`, `IncomePerSec`, `Pending` (banked Stardust). HubServer writes; PetVisualController and the billboards read.
 
@@ -112,7 +112,7 @@ Server -> Client:
 
 ## 6. Save data (`server/Core/ProfileTemplate.luau`, Schema 1, ProfileStore)
 
-See the file (it is the schema). Key rules: `OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked }`; `PlotSlots[slot] = { PetUid ("" empty), PendingStardust, LastTickUnix }`; `RollHistory` ring buffer cap 50 (`EventsConfig.RollHistoryCap`); `Receipts` + `ReceiptOrder` FIFO cap 100; map keys that are numbers are stored as strings (`ClaimedMilestones["3"]`) so DataStore JSON never turns them into arrays. Load outcomes Ready / Locked / Failed are distinct; a Failed load never writes defaults over saved data; Studio uses an isolated store/mock (`ProfileStore.Mock` or a `_Studio` store name).
+See the file (it is the schema). Key rules: `OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked }`; `PlotSlots` = dense array 1..10 of `{ PetUid ("" empty), PendingStardust, LastTickUnix }` (ProfileManager enforces it on load); `RollHistory` ring buffer cap 50 (`EventsConfig.RollHistoryCap`); `Receipts` + `ReceiptOrder` FIFO cap 100; map keys that are numbers are stored as strings (`ClaimedMilestones["3"]`) so DataStore JSON never turns them into arrays. Load outcomes Ready / Locked / Failed are distinct; a Failed load never writes defaults over saved data; Studio uses an isolated store/mock (`ProfileStore.Mock` or a `_Studio` store name).
 
 Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTier, MultiPetTier, BagCapacity, MaxPedestals, OwnedPets, EquippedPets, UnlockedIndexIds, ClaimedIndexRewards, AutoDeleteRarities, AutoDeleteUnlocked, PlotSlots, PityCounter, RollHistory, ClaimedMilestones, BestZone, BestDistance, UpgradesBought, OverdriveCharge, OverdriveRemaining, FtueStep, TutorialDone, DailyStreak, LastDailyClaimUnix, DailyLuckExpiresUnix, IslandChestClaims, PotionLuckExpiresUnix, RestedSeconds, Settings, Trails`.
 
@@ -126,7 +126,7 @@ Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTi
 
 **PetGachaServer (S1):** `RollLanding(player, zoneId, extraLuck: number, guaranteedMinTier: number?): ({RolledPet}, {string})` (MultiPetTier pets, pity, size, mutation, auto-delete, bag cap, RollHistory, index), `RollEgg(player, zoneId)`, `GetRates(player, key): table`, `GrantPet(player, speciesId, sizeTier?, mutMod?): RolledPet?` (daily day-7 pet, Starter Bundle; respects bag cap, unlocks index). Egg results return through `HubActionResult("BuyEgg", true, { Pets = {RolledPet}, NewIndexIds = {string}, ZoneId })`.
 
-**FlightServer (S2):** `GetRun(player): table?`, `IsFlying(player): boolean`, `EndRun(player, reason)`. Owns ActiveState transitions Hub -> Launching -> Flying -> Landing -> Hub.
+**FlightServer (S2):** `GetRun(player): table?`, `IsFlying(player): boolean`, `EndRun(player, reason)`. Owns ActiveState transitions Hub -> Flying -> Landing -> Hub (no server-side "Launching").
 
 **EventServer (S1, Wave 3):** `GetState(): table`, `LuckFor(player, zoneId): (luckAdd: number, stardustMult: number)` — `zoneId == 0`: (active Major event `LuckAdd` or 0, 1), used by `RecomputeLuck`; `zoneId >= 1`: (`Surge.LuckAdd` if that zone is the active Surge zone else 0, `Surge.StardustMult` if so else 1), used by FlightServer at landing (added to RollLanding's extra luck / multiplied into Stardust) — the two never double count. `ActiveMajor(): string?`, `StartMajor(id?: string, seconds?: number)` (used by the Server Sky Event product).
 

@@ -1,5 +1,5 @@
 """Coordinator only: search the Creator Store (Studio MCP search_asset) for every AudioConfig key and keep candidates from
-licence-safe creators only (Roblox's own library, Pro Sound Effects, APM Music). Writes assets/audio/candidates.json.
+licence-safe creators only (Roblox's own library, Pro Sound Effects, APM and DistroKid partner music). Writes assets/audio/candidates.json.
     python tools/audio_search.py"""
 import json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -7,7 +7,7 @@ import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "audio" / "candidates.json"
-TRUSTED = {"Roblox", "ProSoundEffects", "APM Music"}
+TRUSTED = {"Roblox", "ProSoundEffects", "APMOfficial", "DistrokidOfficial"}  # licensed partner libraries + Roblox
 # key: (max seconds, [queries])
 WANT = {
     "UIClick": (1, ["ui click", "button click", "pop click"]),
@@ -58,7 +58,9 @@ def main():
     res = {}
     for key, (mx, queries) in WANT.items():
         seen, cands = set(), []
-        for q in queries:
+        # partner libraries name files descriptively ("... (SFX)"); APM/DistroKid tracks surface with "music"/"APM"
+        extra = [f"APM {q}" for q in queries] if mx > 60 else [f"{q} SFX" for q in queries]
+        for q in queries + extra:
             args = {"query": q, "assetType": "Audio", "audioMaxDuration": mx, "maxResults": 25}
             try:
                 r = json.loads(studio.call("search_asset", args))

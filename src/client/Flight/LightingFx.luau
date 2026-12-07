@@ -1,0 +1,135 @@
+--!strict
+-- LightingFx (S2 helper for CorridorVFXClient + CutsceneClient): client-local Lighting/Atmosphere snapshots and
+-- tweens. One shared tween set: a new TweenTo cancels the previous one, so the reveal darkening pauses zone tweens.
+-- ClockTime takes the short way round the clock (18.2 -> 0.5 goes forward through night, not back through noon).
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+
+local LightingFx = {}
+
+export type Snapshot = { [string]: any }
+
+local LIGHT_PROPS = { "Ambient", "OutdoorAmbient", "FogEnd", "Brightness", "ExposureCompensation" }
+local ATMO_PROPS = { AtmosphereDensity = "Density", AtmosphereColor = "Color", AtmosphereDecay = "Decay" }
+
+local active: { Tween } = {}
+local clockValue: NumberValue? = nil
+
+local function atmosphere(): Atmosphere?
+	return Lighting:FindFirstChildOfClass("Atmosphere")
+end
+
+local function clock(): NumberValue
+	local v = clockValue
+	if not v then
+		local nv = Instance.new("NumberValue")
+		nv.Name = "ConstellationClockTween"
+		nv.Changed:Connect(function(x: number)
+			Lighting.ClockTime = x % 24
+		end)
+		nv.Parent = script
+		clockValue = nv
+		return nv
+	end
+	return v
+end
+
+function LightingFx.Cancel()
+	for _, t in active do
+		t:Cancel()
+	end
+	table.clear(active)
+end
+
+function LightingFx.Capture(): Snapshot
+	local snap: Snapshot = { ClockTime = Lighting.ClockTime }
+	for _, k in LIGHT_PROPS do
+		snap[k] = (Lighting :: any)[k]
+	end
+	local atmo = atmosphere()
+	if atmo then
+		for key, prop in ATMO_PROPS do
+			snap[key] = (atmo :: any)[prop]
+		end
+	end
+	return snap
+end
+
+-- target keys: ClockTime, Ambient, OutdoorAmbient, FogEnd, Brightness, ExposureCompensation, AtmosphereDensity,
+-- AtmosphereColor, AtmosphereDecay (ZonesConfig zone.Lighting uses the same names). Missing keys are left alone.
+function LightingFx.TweenTo(target: { [string]: any }, seconds: number)
+	LightingFx.Cancel()
+	if type(target) ~= "table" then
+		return
+	end
+	local instant = seconds <= 0
+	local info = TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local goals: { [string]: any } = {}
+	local hasLight = false
+	for _, k in LIGHT_PROPS do
+		if target[k] ~= nil then
+			goals[k] = target[k]
+			hasLight = true
+		end
+	end
+	if hasLight then
+		if instant then
+			local L: any = Lighting
+			for k, v in goals do
+				L[k] = v
+			end
+		else
+			local t = TweenService:Create(Lighting, info, goals)
+			table.insert(active, t)
+			t:Play()
+		end
+	end
+	local atmo = atmosphere()
+	if atmo then
+		local aGoals: { [string]: any } = {}
+		local anyA = false
+		for key, prop in ATMO_PROPS do
+			if target[key] ~= nil then
+				aGoals[prop] = target[key]
+				anyA = true
+			end
+		end
+		if anyA then
+			if instant then
+				local A: any = atmo
+				for k, v in aGoals do
+					A[k] = v
+				end
+			else
+				local t = TweenService:Create(atmo, info, aGoals)
+				table.insert(active, t)
+				t:Play()
+			end
+		end
+	end
+	local to = target.ClockTime
+	if type(to) == "number" then
+		local from = Lighting.ClockTime
+		local d = (to - from) % 24
+		if d > 12 then
+			d -= 24
+		end
+		if instant or math.abs(d) < 0.01 then
+			Lighting.ClockTime = to % 24
+		else
+			local v = clock()
+			v.Value = from
+			local t = TweenService:Create(v, info, { Value = from + d })
+			table.insert(active, t)
+			t:Play()
+		end
+	end
+end
+
+function LightingFx.Restore(snap: Snapshot?, seconds: number)
+	if snap then
+		LightingFx.TweenTo(snap, seconds)
+	end
+end
+
+return LightingFx
