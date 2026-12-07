@@ -1,0 +1,68 @@
+{
+  "name": "RealBaked",
+  "glb": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingSpike\\RealBaked.glb",
+  "texture": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingSpike\\RealBaked_tex.png",
+  "tris": {
+    "WingL": 716,
+    "WingR": 716
+  },
+  "total_tris": 1432,
+  "size": [
+    11.86,
+    3.346,
+    6.68
+  ],
+  "pivot_offset": [
+    0.0,
+    2.261,
+    2.11
+  ],
+  "bbox_min": [
+    -5.93,
+    0.588,
+    -1.23
+  ],
+  "bbox_max": [
+    5.93,
+    3.934,
+    5.45
+  ],
+  "part_size": {
+    "WingL": [
+      5.74,
+      3.346,
+      6.68
+    ],
+    "WingR": [
+      5.74,
+      3.346,
+      6.68
+    ]
+  },
+  "part_pivot": {
+    "WingL": [
+      3.06,
+      2.261,
+      2.11
+    ],
+    "WingR": [
+      -3.06,
+      2.261,
+      2.11
+    ]
+  },
+  "axes": "Blender: +X = character's left (WingL), -Y = character front, +Z up; origin = UpperTorso centre; GLB exported +Y up",
+  "alpha_needed": false,
+  "notes": "M4 baked shell: high poly = 105 individually modelled feathers per wing (90720 tris, cupped vanes, raised rachis, droop, roll, painted barbs/splits) in the same anatomical rows as RealCards but denser. Low poly = traced + simplified footprint with feather-tip notches, constrained-Delaunay fill (124 outline + 118 interior points), lifted onto the top and bottom of the feather stack by ray casts (closed two-sided shell, zero thickness at the rim). Cycles DIFFUSE bake (colour x direct+indirect from a sky-over-ground world, so layer overlaps give AO) from high to low, cage 0.3; dorsal side gets ~135 px/stud, ventral ~56 px/stud. Colour map only, no alpha.",
+  "highpoly_feathers": 105,
+  "highpoly_tris": 90720,
+  "shell": {
+    "outline_pts": 124,
+    "interior_pts": 118,
+    "tris_per_side": 358,
+    "uv_front_scale": 0.132,
+    "uv_back_scale": 0.0543,
+    "n_front_verts": 242
+  },
+  "bake_gain": 0.98
+}

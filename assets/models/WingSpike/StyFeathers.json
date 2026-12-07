@@ -1,0 +1,37 @@
+{
+  "name": "StyFeathers",
+  "tris": {
+    "WingL": 936,
+    "WingR": 936
+  },
+  "trisTotal": 1872,
+  "sizeStuds": [
+    12.207,
+    2.566,
+    7.427
+  ],
+  "pivotOffset": [
+    0.0,
+    1.6656,
+    1.9185
+  ],
+  "partCentres": {
+    "WingL": [
+      2.9984,
+      1.6656,
+      1.9185
+    ],
+    "WingR": [
+      -2.9984,
+      1.6656,
+      1.9185
+    ]
+  },
+  "axes": "Blender: front -Y, up +Z, WingL = +X; geometry kept in character space (origin = UpperTorso centre); pivotOffset = bbox centre of both wings from that origin",
+  "notes": [
+    "M1 sculpted feathers: each feather a separate smooth lofted mesh (tent section = soft rachis ridge, cross-curve, shingle roll, lengthwise curl) placed from the shared skeleton in wingskel.py (leading edge = bone curve, trailing edge = TRAIL curve; feather k runs bone(s) -> trail(s))",
+    "rows: primaries 13, secondaries 9, coverts 8, plus a smooth leading-edge arm tube",
+    "vertex colours COLOR_0 written linear (glTF spec, like artlib); voxlib pre-encodes 1/2.2 for Roblox, apply the same if the in-game colours look too dark",
+    "smooth shading, edges sharper than 50 degrees split (feather rims)"
+  ]
+}

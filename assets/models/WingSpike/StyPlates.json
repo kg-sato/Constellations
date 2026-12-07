@@ -1,0 +1,37 @@
+{
+  "name": "StyPlates",
+  "tris": {
+    "WingL": 974,
+    "WingR": 974
+  },
+  "trisTotal": 1948,
+  "sizeStuds": [
+    12.008,
+    2.547,
+    6.868
+  ],
+  "pivotOffset": [
+    0.0,
+    1.8736,
+    1.6834
+  ],
+  "partCentres": {
+    "WingL": [
+      3.1764,
+      1.8736,
+      1.6834
+    ],
+    "WingR": [
+      -3.1764,
+      1.8736,
+      1.6834
+    ]
+  },
+  "axes": "Blender: front -Y, up +Z, WingL = +X; geometry kept in character space (origin = UpperTorso centre); pivotOffset = bbox centre of both wings from that origin",
+  "notes": [
+    "M2 tier plates: per wing 3 continuous curved plates (primaries 11, secondaries 9, coverts 8 lobes) along the shared bone curve (wingskel.py); scalloped trailing edges (one rounded lobe per feather), shingle sawtooth + camber on the top skin, flat underside joined at the root, rim strip along the scallops",
+    "UV u = position along the span (world units along the bone, feather k = [k/N, (k+1)/N]), v = root->tip inside the plate's third of the atlas; texture StyPlates_tex.png (1024 px, opaque) painted with numpy: valley separation lines, rachis, root shade, tucked-edge shade, gold primary tips, lobe outline",
+    "texture embedded in the GLB and saved separately; no vertex colours"
+  ],
+  "texture": "StyPlates_tex.png"
+}

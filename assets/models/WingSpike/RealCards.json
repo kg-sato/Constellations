@@ -1,0 +1,67 @@
+{
+  "name": "RealCards",
+  "glb": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingSpike\\RealCards.glb",
+  "texture": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingSpike\\RealCards_atlas.png",
+  "tris": {
+    "WingL": 604,
+    "WingR": 604
+  },
+  "total_tris": 1208,
+  "size": [
+    12.01,
+    3.461,
+    7.009
+  ],
+  "pivot_offset": [
+    0.0,
+    2.272,
+    2.142
+  ],
+  "bbox_min": [
+    -6.005,
+    0.541,
+    -1.363
+  ],
+  "bbox_max": [
+    6.005,
+    4.003,
+    5.647
+  ],
+  "part_size": {
+    "WingL": [
+      5.974,
+      3.461,
+      7.009
+    ],
+    "WingR": [
+      5.974,
+      3.461,
+      7.009
+    ]
+  },
+  "part_pivot": {
+    "WingL": [
+      3.018,
+      2.272,
+      2.142
+    ],
+    "WingR": [
+      -3.018,
+      2.272,
+      2.142
+    ]
+  },
+  "axes": "Blender: +X = character's left (WingL), -Y = character front, +Z up; origin = UpperTorso centre; GLB exported +Y up",
+  "alpha_needed": true,
+  "notes": "M3 alpha feather cards: numpy-painted 1024 atlas (2 primary, 2 secondary, covert, small covert; rachis, angled barbs, clump splits, downy base, gold primary tips). 75 cards per wing ({'flight': 24, 'greater': 13, 'median': 12, 'lesser': 10, 'marginal': 10, 'alula': 3, 'scapular': 3}), bent along their length (flight 3 segments, greater/median 2, small 1), laid in anatomical rows with each inner feather on top of its outer neighbour (roof tiles toward the body) and rows stacked 0.08 studs apart. Every card is a back-to-back duplicate so it reads from both sides without double-sided rendering. Needs alpha CUTOUT (glTF MASK 0.5); Roblox alpha is blended, so check sorting in Studio.",
+  "cards_per_wing": 75,
+  "rows": {
+    "flight": 24,
+    "greater": 13,
+    "median": 12,
+    "lesser": 10,
+    "marginal": 10,
+    "alula": 3,
+    "scapular": 3
+  }
+}

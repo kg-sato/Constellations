@@ -935,5 +935,33 @@
   "assetId": "128210312342178",
   "name": "GalaxyWings_vox3b",
   "time": "2026-12-07 15:09"
+ },
+ {
+  "file": "assets\\models\\WingSpike\\StyFeathers.glb",
+  "type": "Model",
+  "assetId": "122629039406619",
+  "name": "WingSpike_StyFeathers",
+  "time": "2026-12-07 16:02"
+ },
+ {
+  "file": "assets\\models\\WingSpike\\StyPlates.glb",
+  "type": "Model",
+  "assetId": "139027833995171",
+  "name": "WingSpike_StyPlates",
+  "time": "2026-12-07 16:02"
+ },
+ {
+  "file": "assets\\models\\WingSpike\\RealCards.glb",
+  "type": "Model",
+  "assetId": "78351756834448",
+  "name": "WingSpike_RealCards",
+  "time": "2026-12-07 16:03"
+ },
+ {
+  "file": "assets\\models\\WingSpike\\RealBaked.glb",
+  "type": "Model",
+  "assetId": "76763445560491",
+  "name": "WingSpike_RealBaked",
+  "time": "2026-12-07 16:04"
  }
 ]
