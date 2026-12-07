@@ -394,6 +394,12 @@ local function placeholderWings(def: any): Model
 	return model
 end
 
+-- parts AttachWing drives with a Motor6D instead of a weld (see the comment in AttachWing)
+local function movingWingPart(d: Instance): boolean
+	return d:IsA("BasePart") and (typeof(d:GetAttribute("Hinge")) == "Vector3" or typeof(d:GetAttribute("Spin")) == "number"
+		or (d:IsA("MeshPart") and (d.Name == "WingL" or d.Name == "WingR")))
+end
+
 -- Puts the EquippedWingTier wings on the character: a clone of Assets.Wings.<Id> (attribute AttachCFrame, else
 -- DEFAULT_ATTACH) or the placeholder. Never yields; a missing character or torso is a no-op (CharacterAdded retries).
 function HubServer.AttachWing(player: Player)
@@ -441,7 +447,7 @@ function HubServer.AttachWing(player: Player)
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
-			if d ~= root and not (d:IsA("MeshPart") and (d.Name == "WingL" or d.Name == "WingR")) then
+			if d ~= root and not movingWingPart(d) then
 				local w = Instance.new("WeldConstraint")
 				w.Part0 = root
 				w.Part1 = d
@@ -449,26 +455,34 @@ function HubServer.AttachWing(player: Player)
 			end
 		end
 	end
-	-- v3 wings come as two halves (MeshParts WingL / WingR): each joins the Root with a Motor6D "Flap" hinged at its
-	-- inner edge, a little above the middle, so the client (Flight/WingMotion) can flap it. The template's
-	-- WeldConstraints on the halves would fight the motor, so they go.
+	-- Moving parts join the Root with a Motor6D the client (Flight/WingMotion) drives; the template's WeldConstraints on
+	-- them would fight the motor, so they go. Day 2 X rig: TopL/TopR/BottomL/BottomR (+ MidL/MidR) carry a Vector3
+	-- attribute "Hinge" (Root space) -> Motor6D "Flap" there; a part with a number attribute "Spin" (T5 moonstone ring)
+	-- -> Motor6D "Spin" about its own centre. Older v3 halves (WingL / WingR) hinge at their inner edge.
 	for _, d in model:GetDescendants() do
-		if d:IsA("MeshPart") and (d.Name == "WingL" or d.Name == "WingR") then
+		if d:IsA("BasePart") and movingWingPart(d) then
 			for _, w in model:GetDescendants() do
 				if w:IsA("WeldConstraint") and (w.Part0 == d or w.Part1 == d) then
 					w:Destroy()
 				end
 			end
 			local rel = root.CFrame:ToObjectSpace(d.CFrame)
-			local p = rel.Position
-			local side = if p.X >= 0 then 1 else -1
-			local hinge = CFrame.new(p.X - side * d.Size.X / 2, p.Y + 0.2 * d.Size.Y, p.Z)
 			local m6 = Instance.new("Motor6D")
-			m6.Name = "Flap"
 			m6.Part0 = root
 			m6.Part1 = d
-			m6.C0 = hinge
-			m6.C1 = rel:Inverse() * hinge
+			if typeof(d:GetAttribute("Spin")) == "number" then
+				m6.Name = "Spin"
+				m6.C0 = rel
+				m6.C1 = CFrame.new()
+			else
+				local h = d:GetAttribute("Hinge")
+				local p = rel.Position
+				local side = if p.X >= 0 then 1 else -1
+				local hinge = if typeof(h) == "Vector3" then CFrame.new(h) else CFrame.new(p.X - side * d.Size.X / 2, p.Y + 0.2 * d.Size.Y, p.Z)
+				m6.Name = "Flap"
+				m6.C0 = hinge
+				m6.C1 = rel:Inverse() * hinge
+			end
 			m6.Parent = d
 		end
 	end

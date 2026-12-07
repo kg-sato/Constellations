@@ -111,6 +111,7 @@ end
 -- bottom centre (grounded) or the box centre (mid-air).
 local function prepAsset(src: Instance, grounded: boolean): Model
 	local model: Model
+	local keepLook = src:GetAttribute("KeepLook") == true -- Day 2 wings / sculpted pets: own materials and tints
 	if src:IsA("Model") then
 		model = src:Clone()
 	else
@@ -125,7 +126,7 @@ local function prepAsset(src: Instance, grounded: boolean): Model
 			d.CanQuery = false
 			d.CanTouch = false
 			d.Massless = true
-			if d:IsA("MeshPart") then
+			if d:IsA("MeshPart") and not keepLook then
 				d.Color = WHITE
 				d.Material = Enum.Material.SmoothPlastic
 			end
