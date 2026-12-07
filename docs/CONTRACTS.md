@@ -24,7 +24,7 @@ Name rule: `X.server.luau` -> Script, `X.client.luau` -> LocalScript, anything e
 
 | Owner | Files |
 |---|---|
-| Coordinator | `shared/Config/*`, `shared/{CorridorMath,LuckMath,SpawnPlan,Remotes,Signal,PerfStats}.luau`, `server/ServerBootstrap.server.luau`, `server/Core/ProfileTemplate.luau`, `client/{ClientBootstrap.client,ClientState}.luau`, `tools/studio.py`, `tools/gates/*`, `docs/CONTRACTS.md`, `docs/OVERNIGHT_BUILD_LOG.md`, everything in Studio |
+| Coordinator | `shared/Config/*`, `shared/{CorridorMath,LuckMath,SpawnPlan,Remotes,Signal,PerfStats}.luau`, `shared/UI/UIAssetIds.luau`, `assets/models/inserted.json`, `server/ServerBootstrap.server.luau`, `server/Core/ProfileTemplate.luau`, `client/{ClientBootstrap.client,ClientState}.luau`, `tools/studio.py`, `tools/gates/*`, `docs/CONTRACTS.md`, `docs/OVERNIGHT_BUILD_LOG.md`, everything in Studio |
 | S1 Server & Math | `server/Core/{ProfileManager,RemoteValidator}.luau`, `server/Systems/{HubServer,PetGachaServer,EventServer,MonetizationServer,SaluteServer}.luau`, `server/Tests/LuckChiSquareTest.luau` |
 | S2 Flight & Controls | `server/Systems/FlightServer.luau`, `client/{FlightClient,CorridorVFXClient,CutsceneClient,CameraController}.luau` |
 | S3 World | `server/WorldBuilder/*.luau` |
@@ -124,7 +124,7 @@ Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTi
 
 **HubServer (S1):** `RegisterAction(name, handler(player, payload) -> (ok: boolean, info: table?))` (S2 registers `ReturnToHub`; S1 the rest), `AwardBreakthroughs(player, reachedZoneId): table?` (claims every unclaimed `ClaimedMilestones` <= reachedZoneId, applies `ZonesConfig.Breakthrough`, awards badges with BadgeId ~= 0, returns the highest new reward table or nil), `GetPlotIndex(player): number?`, `AttachWing(player)`.
 
-**PetGachaServer (S1):** `RollLanding(player, zoneId, extraLuck: number, guaranteedMinTier: number?): ({RolledPet}, {string})` (MultiPetTier pets, pity, size, mutation, auto-delete, bag cap, RollHistory, index), `RollEgg(player, zoneId)`, `GetRates(player, key): table`.
+**PetGachaServer (S1):** `RollLanding(player, zoneId, extraLuck: number, guaranteedMinTier: number?): ({RolledPet}, {string})` (MultiPetTier pets, pity, size, mutation, auto-delete, bag cap, RollHistory, index), `RollEgg(player, zoneId)`, `GetRates(player, key): table`, `GrantPet(player, speciesId, sizeTier?, mutMod?): RolledPet?` (daily day-7 pet, Starter Bundle; respects bag cap, unlocks index). Egg results return through `HubActionResult("BuyEgg", true, { Pets = {RolledPet}, NewIndexIds = {string}, ZoneId })`.
 
 **FlightServer (S2):** `GetRun(player): table?`, `IsFlying(player): boolean`, `EndRun(player, reason)`. Owns ActiveState transitions Hub -> Launching -> Flying -> Landing -> Hub.
 
@@ -155,7 +155,7 @@ LaunchUI.Cancelled     -- Signal() X button
 ```
 Timing bar bands bottom -> top: Red, Orange, Yellow, Lime, Green (`UITheme.Colors.Timing`). The marker rises bottom -> top in 0.5 s then falls back (1.0 s cycle). Result: marker in Green -> "Perfect" (x1.15), Lime/Yellow -> "Good" (x1.0), Orange/Red -> "Miss" (x0.8). Signed offset < 0 while rising (TOO EARLY), > 0 while falling (TOO LATE).
 
-**PetVisualController** (S4): `BuildPetModel(speciesId, scale, mutMod): Model` (clone of `Assets.Pets.<SpeciesId>` or procedural fallback; PrimaryPart "Root", bottom-centre pivot, faces -Z), `SpawnRevealPets(rolledPets, landingCFrame): {Model}`, followers for every player from their `EquippedPet*` attributes, pedestal pets from plot attributes.
+**PetVisualController** (S4): `BuildPetModel(speciesId, scale, mutMod): Model` (clone of `Assets.Pets.<SpeciesId>` or procedural fallback; PrimaryPart "Root", bottom-centre pivot, faces -Z), `SpawnRevealPets(rolledPets, landingCFrame): {Model}`, `PlayRarityVFX(model, rarity)`, `PlayRevealBurst(position, rarity)`, `BuildWingModel(tier): Model` (clone of `Assets.Wings.<WingId>` or procedural fallback), `CreateViewportPreview(viewportFrame, speciesId, scale?, mutMod?)` and `CreateWingPreview(viewportFrame, tier)` (fill a ViewportFrame with a lit, framed, slowly turning model: `Ambient` (220,220,230), neutral `LightColor`, camera fitted to the bounding box; returns a cleanup function), followers for every player from their `EquippedPet*` attributes, pedestal pets from plot attributes. UI (S5) uses the preview functions through `ctx.Get("PetVisualController")` (nil-safe: show a coloured placeholder tile).
 
 **CameraController** (S2): listens `Signals.FovPunch`, `Signals.CameraShake`; `SetMode("Default"|"Flight"|"Cutscene")`; honours `Settings.ReducedMotion` (no shake/roll/FOV change).
 
@@ -178,6 +178,27 @@ Timing bar bands bottom -> top: Red, Orange, Yellow, Lime, Green (`UITheme.Color
 5. Server PickupClaim: id in plan, unclaimed, `item.S <= maxSpeed * elapsed * 1.15 + 35`; ring -> `CurrentMaxS = min(CurrentMaxS + maxSpeed * 0.6, hardMaxS)`; pickups -> run Stardust / run luck.
 6. Stamina 0 -> `FlightEnded(runId, s, "Landed")` -> 1.5 s dive to `CorridorMath.landingPoint(s, ox)`. Server: `finalS = clamp(claimedS, 0, min(CurrentMaxS, maxSpeed * elapsed * 1.15 + 35))`, zone, Stardust/WingPower rewards, `PetGachaServer.RollLanding` (if loaded), `HubServer.AwardBreakthroughs`, Overdrive charge, `PetDropReveal`; ActiveState "Landing" (Overdrive countdown paused).
 7. Client reveal (0.8 / 3 / 5 / 7.5 s by top rarity; SKIP only if species already in index) -> `HubAction("ReturnToHub")` -> server teleports to `WorldConfig.ReturnPoint`, ActiveState "Hub". Server auto-returns after the longest reveal + 4 s if the client never asks.
+
+## 11b. Wave 1 additions (frozen 2026-12-06 23:30)
+
+**Flight rewards (FlightServer, S2), computed once at landing:** `zone = ZonesConfig.Get(ZonesConfig.ZoneAt(finalS))`; `Stardust = floor(finalS * zone.StardustPerStud * stardustMult)` where `stardustMult` = `EventServer.LuckFor(player, zoneId)` 2nd return (nil-safe 1) x 2 with the `DoubleStardust` pass; `WingPower = floor(finalS * zone.WingPowerPerStud * WingsConfig.List[EquippedWingTier].WingPowerMult * (EventsConfig.Overdrive.WingPowerMult if OverdriveRemaining > 0) * (2 with DoubleWingPower) * (1 + equipped pet WingPowerPct/100))`. Pickup Stardust is paid at once on a valid `PickupClaim` (`AddStardust(player, Amount, "Gameplay", "Pickup_<Id>")`); pickup `RunLuck` adds to the run's extra luck passed to `RollLanding`. Overdrive charge `+EventsConfig.Overdrive.PerFlight` per landing (cap 100). `TotalFlights += 1`, `BestDistance = max`. Funnel `FirstTimingLaunch` on the first confirmed launch. Server-written Player attributes for tests and HUD: `LastRunFinalS`, `LastRunZone`, `LastRunPickups`, `LastRunStardust`, `LastRunWingPower`, `RunsCompleted` (session count).
+
+**AutoTest hook (FlightClient, S2):** when the LocalPlayer attribute `AutoTest` (server-set string `"<powerPct>:<Perfect|Good|Miss>"`, e.g. `"1:Perfect"`) appears while the character is on the LaunchPad, FlightClient runs the whole launch path without input (LaunchUI phases shown, timing forced to the given result), auto-steers toward the next reachable ring/pickup, lands, auto-continues the reveal after its minimum time, sends `ReturnToHub`, then clears nothing on the server (the coordinator clears `AutoTest`). Client-local LocalPlayer attributes: `AutoTestState` ("Idle"|"Launching"|"Flying"|"Landing"|"Done"|"Failed:<why>"), `AutoTestPickups`, `AutoTestFinalS`.
+
+**RevealUI** (S5, `client/UI/RevealUI.luau`; driven by CutsceneClient S2):
+```lua
+RevealUI.Mount(playerGui)                       -- ScreenGui "RevealUI" once
+RevealUI.ShowPet(rolledPet, i, n)               -- rarity banner, name, size/mutation tags, NEW! badge, pop-in
+RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds) -- +Stardust / +Wing Power, BREAKTHROUGH banner, "Tap to continue"
+RevealUI.SetSkipVisible(visible)                -- SKIP pill (only when every pet is already in the index)
+RevealUI.Hide()
+RevealUI.SkipPressed      -- Signal()
+RevealUI.ContinuePressed  -- Signal() (tap/click/ButtonA anywhere once the summary shows)
+```
+
+**UI image ids:** S5 writes PNGs to `assets/ui/*.png` (+ `assets/ui/manifest.json` = `[{ "file", "name", "use" }]`); the coordinator uploads them with `tools/img_upload.py` and writes `src/shared/UI/UIAssetIds.luau` (coordinator-owned, `return { [name] = "rbxassetid://<id>" }`). UI code reads `UIAssetIds[name]` and MUST fall back to procedural styling (gradient + stroke + corner) when the id is missing or the image has not loaded.
+
+**World interaction (S3 builds, S5/S1 use):** every station has a `ProximityPrompt` named `Prompt` with attributes `Station` (`"WingShop"|"Shrine"|"DailyChest"|"Egg"|"Pedestal"|"LaunchPad"|"Index"`) plus `ZoneId` (eggs) or `PlotIndex`/`Slot` (pedestals), `RequiresLineOfSight = false`, `MaxActivationDistance` 12 (LaunchPad: no prompt, FlightClient uses distance <= 18). Clients open screens on `ProximityPromptService.PromptTriggered`; server actions still go through `HubAction`. Every station and pedestal has a `BillboardGui` named `Sign` (`MaxDistance` 65, `AlwaysOnTop = false`, `LightInfluence = 0`) holding TextLabels `Title` and `Sub` (FredokaOne, black UIStroke) that S3 creates and S5's `client/UI/WorldBillboards.luau` updates at most 2x/s (pedestal: pet name + `+N/s`; chest: timer; egg: price; shrine: Wing Power/s).
 
 ## 12. Luau rules (from the vault gotchas)
 
