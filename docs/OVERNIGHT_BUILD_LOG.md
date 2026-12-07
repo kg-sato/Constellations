@@ -49,7 +49,7 @@ This session:
 30. CONTRACTS amended: the server `ActiveState` goes Hub -> Flying -> Landing -> Hub; "Launching" exists only client-side (the launch check is synchronous).
 31. Wave 2 pipelined early for independent tracks: S1 Wave 2 (Monetization/Event/Salute) started while S3/S5 Wave 1 still ran (server-only files), and S4 Wave 2 runs as 4 parallel mesh batches (P1 pets S2-S3 + seam fix, P2 pets S4-S5, P3 pets S6 + 6 wings, W gates/eggs/hub props). The M1 and M2 gates are unchanged.
 32. Made the art pipeline parallel-safe: `tools/art/jsonlock.py` (lock + atomic replace, self-check 2 x 40 increments = 80) now guards build_info/audit/grades/uploaded/manifest JSON; batches keep specs in `tools/art/batch_<id>.py`.
-34. Resumed after the usage reset (01:00): stop gate re-armed to 10:00; the stopped Wave 2 agents are relaunched fresh from their briefs (none had finished files).
+34. Resumed after the usage reset (01:00): stop gate re-armed to 10:00; the stopped Wave 2 agents are relaunched fresh from their briefs (none had finished files). Disarmed at 10:00 after the final save; run ended there.
 35. `ui_probe` skips Roblox-owned ScreenGuis (legacy `Chat`, `TouchGui`, `Freecam`, `BubbleChat`): their 100+ offset/anchor findings are engine UI, not ours.
 36. Coordinator fixed `HubServer` wing attach: `CharacterAdded` fires before the character is parented, so the old guard skipped `AttachWing` on every join; it now waits up to 5 s for parent + torso.
 37. S2 fix round verified in Play (01:40): AutoTest Done, 9 pickups, zone 2, ShadowScore 0, 0 console errors with the new server position checks, so the client-driven flight does replicate and the strict path stays on.
@@ -119,6 +119,7 @@ Found by watching a fresh-profile playthrough video (`qa/play/play_0430_sheet.pn
 - 09:26 A landing with no pet (the server rolls none below a quarter of the launch's distance budget) now says why: an Info toast "No pet this time. Fly further to find pets!" (`CutsceneClient`). It waits out the reveal like the other toasts and shows in the hub. Verified in Play with a faked empty reveal: the toast came up at 13.5 s with ActiveState Hub; a normal flight that rolled a pet (PetCount 1, Rainbow Cloudlands) showed only its usual toasts, not this one. 0 console errors.
 - 09:28 2-player soak after the reveal change: PASS in 82 s, 8 flights (all Ok, Rainbow Cloudlands, 13.9-14.7 s each), every hub action Ok, salute sent and answered with both players buffed, 0 failures, 0 warnings, ShadowScore 0 for both. No stalled client this time (4 clean runs since the 08:37 stall).
 - 09:34 The no-pet hint on phone 20:9 (Galaxy S25 Ultra, 685 x 338 viewport): one line, readable, clear of the thumbstick and jump button (`qa/ui_sweep/phone_20x9_nopet_hint.png`; shown twice there only because the test re-sent it). `ui_probe` with the toast up: 0 overlaps, small targets, small text, clipped, validate and offscreen. One faked-reveal test run did not show the hint because the fake fired before the client had entered flight, so it was ignored and the real landing (which rolled a pet) played instead; the two runs where the fake arrived mid-flight both showed it. Device set back to hd_1080.
+- 09:44-10:00 Screen sweep on the other five shapes after the 09:16 scroll fix (profile with 6 pets from 3 full-route flights, 0 errors): Mac 16:10, iPad 4:3, phone 16:9 and ultrawide 21:9 all 0 on every screen. Phone 19:9 (iPhone 16 Pro, 750 x 401) had 6 small targets: the Pet Index section tabs came out 43 x 46 px, under the 44 px floor, because the tabs-or-stepper switch let a 48 px slot through and a tab is about 0.9 of its slot. `IndexScreen` now needs a 50 px slot, so that phone gets the < N > stepper already used on 20:9. Re-swept after the change: phone 19:9 all 7 screens 0, phone 16:9 Index and Pets 0. Mac and iPad captures are committed but their report rows were lost when the first sweep hit its time limit; `qa/screens/report.json` holds PC, phone 16:9 / 19:9 / 20:9 and ultrawide, 0 in every count. Device set back to hd_1080.
 
 ## V1 readiness and morning handoff (written 04:07)
 
@@ -129,7 +130,7 @@ Gate results (evidence in the rows above and in `qa/`):
 | Gate (master prompt section 6) | Result |
 |---|---|
 | Client script time <= 2 ms | PASS: avg 0.18 ms, p95 0.31 ms, max 1.14 ms over 3 flights; server max 0.12 ms |
-| UIValidate == 0 on 7 aspects | PASS: HUD 0 on pc 16:9, Mac 16:10, iPad 4:3, phone 16:9 / 19:9 / 20:9, ultrawide 21:9; all 7 screens 0 on pc, iPad, phone 16:9 and 20:9; offscreen, small targets and small text 0 everywhere |
+| UIValidate == 0 on 7 aspects | PASS: HUD 0 on pc 16:9, Mac 16:10, iPad 4:3, phone 16:9 / 19:9 / 20:9, ultrawide 21:9; all 7 screens 0 on all 7 shapes after the 09:16 scroll fix and the 10:00 Index tab fix; offscreen, small targets and small text 0 everywhere |
 | LuckChiSquareTest chi/dof <= 2.0 | PASS 01:13, 19/19 cases x 1,000,000 rolls; `LuckMath.luau` unchanged since |
 | Blender grading, 160 px silhouette, `audit_tris.py` | PASS: 24 pets (all >= 8.0, top rarities 8.5), 6 wings, 6 gates, eggs and props under budget; Claude self-grades, no outside grader |
 | `check_sound_lengths.py` | PASS 38/38 |
@@ -139,7 +140,7 @@ Gate results (evidence in the rows above and in `qa/`):
 | Policy | PASS: PolicyService outage keeps paid random items blocked |
 | Visual vs References | Self-graded about 8/10: hub, pad, sections and zone lighting (`qa/compare/world_a.png`, `world_b.png`, `flightlit_sheet.png`), HUD and screens vs REF-174..185 (`qa/compare/ui_refs.png` next to `qa/screens/pc_16x9/sheet.png`). The shop now leads with a Starter Bundle hero card like REF-185 (04:29, `qa/screens/shop_hero.png`, 0 UI issues on 4 devices); it shows SOON until the owner creates the product id |
 | Pre-launch media (tech spec M4) | DONE: 66 photos (>= 50; 61-66 are real full-route gameplay stills), 4 thumbnail candidates, 32 s trailer v2 (all six sections in motion); self-graded 6-7/10, see the 06:20-07:23 polish rows |
-| `save_place` | Saved after each milestone and polish commit; last save 09:34 |
+| `save_place` | Saved after each milestone and polish commit; last save 10:00, the final save of the run |
 
 What is in the build: 6 sections from 0 to 2,700 studs, power + timing launch, flight with rings, pickups and storm clouds, dive landing with pet reveal, 24 pets with size rolls and pity, 6 wing tiers, 6 eggs, pedestals with banked income, index rewards, 7-day daily and 1h/6h/24h chests, Overdrive, sky events, Sky Salute, rested bonus, tutorial (6 steps), Dynamic HUD, settings, analytics funnel, economy and custom events.
 

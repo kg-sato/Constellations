@@ -70,7 +70,7 @@ function IndexScreen.Build(body, args, api)
 	local th = Kit.tap(d, 0.11)
 	local main = Kit.box(body, "Main", { MAIN_W / 2, 0.5, MAIN_W, 1 })
 	local zoneTabs, stepLabel = nil, nil
-	if d.W * MAIN_W / nZones >= 48 then
+	if d.W * MAIN_W / nZones >= 50 then -- a tab is ~0.9 of its slot: 48 px slots gave 43 px tabs on phone 19:9 (< 44 px)
 		local names = {}
 		for _, z in ZonesConfig.List do
 			table.insert(names, { Key = z.Id, Text = tostring(z.Id) })
