@@ -7,6 +7,9 @@
 -- Id == 0 -> slate "SOON"; owned pass -> slate "OWNED"; paid random items (RandomLuck) -> disabled "UNAVAILABLE" with
 -- "Not available in your region" while the RandomItemsRestricted attribute is not false (fail-closed like the
 -- server), and every RandomLuck item keeps a blue VIEW ODDS link to the Odds screen.
+-- REF-185 hero row (top of PASSES, the landing tab): a gold-framed pink-to-orange Starter Bundle deal card spanning
+-- cols - 1 grid columns (all of them on 2-column phones) with the normal Luck Potion card in the last column; same
+-- buy path and button states as the grid cards. The row collapses once WingTier >= 2 (the server refuses the bundle).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -53,6 +56,9 @@ local EFFECT = {
 	BagCapacity = "Bag holds 100 pets",
 	Pedestals = "+1 pedestal",
 }
+-- hero deal contents: one short line (>= 13 px on a 20:9 phone) + item icons with captions { icon, caption, rarity }
+local DEAL_LINE = "Tier 2 Wings + Rare Pet + Luck"
+local DEAL_ITEMS = { { "icon_wings", "TIER 2" }, { "icon_pets", "RARE", "Rare" }, { "icon_luck", "15 MIN" } }
 
 local priceCache = {} -- "Pass:<id>" / "Product:<id>" -> live Robux price, kept for the session
 local ownedCache = {} -- pass key -> true (display only: the server re-checks every purchase)
@@ -118,7 +124,7 @@ function ShopScreen.Build(body, _args, api)
 	local th = Kit.tap(d, 0.11)
 	local listTop = th + 0.025
 	local pages = {}
-	local entries = {} -- { Kind, Def, Button, Holder, Note, Desc, Price, Odds }
+	local entries = {} -- { Kind, Def, Button, Desc, Odds, BtnAspect, Icon; hero deal: Line, Price }
 	local promptLock = 0
 
 	local function onBuy(e)
@@ -143,40 +149,132 @@ function ShopScreen.Build(body, _args, api)
 	local nameY = effY - 0.13 -- name box 0.15 tall: long names wrap to two readable lines on phones
 	local iconH = nameY - 0.075 - 0.04
 
+	-- one grid card (cell frame sized and placed by the caller's grid)
+	local function addCard(p, def, kind)
+		local cell = UITheme.frame(p, { Name = def.Key, Transparency = 1, ZIndex = p.ZIndex + 1 })
+		local card = UITheme.frame(cell, { Name = "Card", Size = UDim2.fromScale(0.94, 0.94), ZIndex = cell.ZIndex + 1 })
+		UITheme.gradient(card, cardColors(def.Key), 90)
+		UITheme.corner(card, 0.08)
+		UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
+		UITheme.tile(card, UITheme.Images.Stripes, 0.06, 0.35, card.ZIndex)
+		local iz = card.ZIndex + 2
+		icon(card, def.Key, { 0.5, 0.04 + iconH / 2, 0.9, iconH }, iz)
+		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { 0.5, nameY, 0.92, 0.15 }, ZIndex = iz })
+		local desc = Kit.text(card, { Name = "Desc", Text = EFFECT[def.Key] or def.Desc, Rect = { 0.5, effY, 0.92, 0.08 }, ZIndex = iz, Stroke = 0.12 })
+		local by = btnTop + cbh / 2
+		local e = { Kind = kind, Def = def, Desc = desc }
+		local buyW = if def.RandomLuck then 0.5 else 0.9
+		e.BtnAspect = buyW * cardWpx / (cbh * cardHpx)
+		e.Button = Kit.button(card, { Name = "Buy", Text = "", Kind = "Gold", Rect = { if def.RandomLuck then 0.3 else 0.5, by, buyW, cbh }, ZIndex = iz, OnActivated = function()
+			onBuy(e)
+		end })
+		if def.RandomLuck then
+			e.Odds = Kit.button(card, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Sky", Rect = { 0.76, by, 0.4, cbh }, ZIndex = iz, OnActivated = function()
+				Kit.Open("Odds", nil)
+			end })
+		end
+		table.insert(entries, e)
+		return cell
+	end
+
 	local function page(name, list, kind)
 		local p = Kit.scroll(body, { Name = name, Rect = { 0.5, listTop + (1 - listTop) / 2, 1, 1 - listTop } })
 		p.Visible = false
 		pages[name] = p
 		local grid = Kit.cellGrid(p, cols, aspect, vw, vh)
-		grid.Count(#list)
+		local cells = {}
 		for i, def in list do
-			local cell = UITheme.frame(p, { Name = def.Key, Transparency = 1, ZIndex = p.ZIndex + 1 })
+			cells[i] = addCard(p, def, kind)
+		end
+		grid.Count(#cells)
+		for i, cell in cells do
 			grid.Place(cell, i)
-			local card = UITheme.frame(cell, { Name = "Card", Size = UDim2.fromScale(0.94, 0.94), ZIndex = cell.ZIndex + 1 })
-			UITheme.gradient(card, cardColors(def.Key), 90)
-			UITheme.corner(card, 0.08)
+		end
+		return p, grid, cells
+	end
+
+	-- REF-185 hero row = grid row 1 of PASSES (scrolls away; a pinned row would leave phones no room for cards)
+	local setHero = nil -- fn(on): show / collapse the hero row and re-place the pass cards under it
+	do
+		local p, grid, cells = page("Passes", ShopConfig.Passes, "Pass")
+		local bundle, potion = nil, nil
+		for _, def in ShopConfig.Products do
+			if def.Key == "StarterBundle" then
+				bundle = def
+			elseif def.Key == "LuckPotion15" then
+				potion = def
+			end
+		end
+		if bundle then
+			local span = if cols >= 3 and potion then cols - 1 else cols
+			local hero = UITheme.frame(p, { Name = "Hero", Transparency = 1, ZIndex = p.ZIndex + 1 })
+			local side = if span < cols then addCard(p, potion, "Product") else nil
+			-- framed deal card: chunky gold rim (black outer + inner stroke) around a saturated pink -> orange face
+			local hW, hH = span * cellWpx - 0.06 * cellWpx, cardHpx -- card px, same margins as the grid cards
+			local rim = hH * 0.045
+			local fW, fH = hW - 2 * rim, hH - 2 * rim
+			local card = UITheme.frame(hero, { Name = "Deal", Size = UDim2.fromScale(1 - 0.06 / span, 0.94), ZIndex = hero.ZIndex + 1 })
+			UITheme.gradient(card, { C.Gold, UITheme.Gradients.Orange[2] }, 90)
+			UITheme.corner(card, 0.1)
 			UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
-			UITheme.tile(card, UITheme.Images.Stripes, 0.06, 0.35, card.ZIndex)
-			local iz = card.ZIndex + 2
-			icon(card, def.Key, { 0.5, 0.04 + iconH / 2, 0.9, iconH }, iz)
-			Kit.text(card, { Name = "Title", Text = def.Name, Rect = { 0.5, nameY, 0.92, 0.15 }, ZIndex = iz })
-			local desc = Kit.text(card, { Name = "Desc", Text = EFFECT[def.Key] or def.Desc, Rect = { 0.5, effY, 0.92, 0.08 }, ZIndex = iz, Stroke = 0.12 })
-			local by = btnTop + cbh / 2
-			local e = { Kind = kind, Def = def, Desc = desc }
-			local buyW = if def.RandomLuck then 0.5 else 0.9
-			e.BtnAspect = buyW * cardWpx / (cbh * cardHpx)
-			e.Button = Kit.button(card, { Name = "Buy", Text = "", Kind = "Gold", Rect = { if def.RandomLuck then 0.3 else 0.5, by, buyW, cbh }, ZIndex = iz, OnActivated = function()
+			local face = UITheme.frame(card, { Name = "Face", Size = UDim2.fromScale(fW / hW, fH / hH), ZIndex = card.ZIndex + 1 })
+			UITheme.gradient(face, { Color3.fromHex("#FF3D7F"), Color3.fromHex("#FF9F1C") }, 0)
+			UITheme.corner(face, 0.08)
+			UITheme.stroke(face, 0.015, nil, Enum.ApplyStrokeMode.Border)
+			UITheme.tile(face, UITheme.Images.Stripes, 0.08, 0.35, face.ZIndex)
+			UITheme.gloss(face, 0.14)
+			local iz = face.ZIndex + 3
+			-- right column: gold glow behind the three item icons, captions, price pill
+			local glow = UITheme.frame(face, { Name = "Glow", Size = UDim2.fromScale(0.42, 0.8), Position = UDim2.fromScale(0.78, 0.4), Color = C.Gold, Transparency = 0.5, ZIndex = face.ZIndex + 2 })
+			UITheme.corner(glow, 0.5)
+			for i, it in DEAL_ITEMS do
+				local x = 0.52 + 0.13 * i
+				UITheme.icon(face, it[1], { Name = "Item" .. i, Size = UDim2.fromScale(0.12, 0.42), Position = UDim2.fromScale(x, 0.34), ZIndex = iz })
+				Kit.text(face, { Name = "Caption" .. i, Text = it[2], Color = it[3] and Kit.rarityColor(it[3]), Rect = { x, 0.6, 0.125, 0.12 }, ZIndex = iz, Stroke = 0.14 })
+			end
+			local pill = UITheme.pill(face, { Name = "Price", Kind = "Lime", Text = "R$ " .. UITheme.fmt(bundle.PriceRobux), Size = UDim2.fromScale(0.26, 0.2), Position = UDim2.fromScale(0.78, 0.83), ZIndex = iz })
+			-- left column: tilted ribbon, title, contents line, buy + VIEW ODDS (>= 46 px tall on touch)
+			local ribbon = UITheme.ribbon(face, { Name = "Ribbon", Text = "BEST VALUE", Color = UITheme.Gradients.Purple[1], Size = UDim2.fromScale(0.26, 0.17), Position = UDim2.fromScale(0.17, 0.1), ZIndex = iz + 2 })
+			ribbon.Rotation = -6
+			Kit.text(face, { Name = "Title", Text = "STARTER BUNDLE!", Rect = { 0.31, 0.36, 0.54, 0.22 }, ZIndex = iz, Stroke = 0.12, XAlign = Enum.TextXAlignment.Left })
+			local line = Kit.text(face, { Name = "Desc", Text = DEAL_LINE, Rect = { 0.31, 0.545, 0.54, 0.12 }, ZIndex = iz, Stroke = 0.12, XAlign = Enum.TextXAlignment.Left })
+			local bh = math.max(0.27, tapPx / fH)
+			local by = 0.95 - bh / 2
+			local e = { Kind = "Product", Def = bundle, Desc = line, Line = DEAL_LINE, Price = pill:FindFirstChild("Label") }
+			e.Button = Kit.button(face, { Name = "Buy", Text = "", Kind = "Gold", Rect = { 0.17, by, 0.26, bh }, ZIndex = iz, OnActivated = function()
 				onBuy(e)
 			end })
-			if def.RandomLuck then
-				e.Odds = Kit.button(card, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Sky", Rect = { 0.76, by, 0.4, cbh }, ZIndex = iz, OnActivated = function()
+			if bundle.RandomLuck then
+				e.Odds = Kit.button(face, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Sky", Rect = { 0.43, by, 0.22, bh }, ZIndex = iz, OnActivated = function()
 					Kit.Open("Odds", nil)
 				end })
 			end
 			table.insert(entries, e)
+
+			local heroOn = nil
+			setHero = function(on)
+				if on == heroOn then
+					return
+				end
+				heroOn = on
+				hero.Visible = on
+				if side then
+					side.Visible = on
+				end
+				local top = if on then cols else 0 -- grid slots the hero row takes
+				grid.Count(#cells + top)
+				for i, cell in cells do
+					grid.Place(cell, i + top)
+				end
+				grid.Place(hero, 1)
+				hero.Size = UDim2.fromScale(span / cols, hero.Size.Y.Scale)
+				hero.Position = UDim2.fromScale(span / cols / 2, hero.Position.Y.Scale)
+				if side then
+					grid.Place(side, cols)
+				end
+			end
 		end
 	end
-	page("Passes", ShopConfig.Passes, "Pass")
 	page("Boosts", ShopConfig.Products, "Product")
 	page("Upgrades", UPGRADES, "Upgrade")
 
@@ -213,6 +311,12 @@ function ShopScreen.Build(body, _args, api)
 			else
 				text = robux(e)
 			end
+			if e.Price then -- hero deal: the pill always shows the price, so a live button just says BUY
+				e.Price.Text = robux(e)
+				if not off then
+					text = "BUY!"
+				end
+			end
 			Kit.setButton(e.Button, text, kind, off)
 			if e.Kind == "Upgrade" and not off then
 				if not e.Icon then
@@ -223,8 +327,11 @@ function ShopScreen.Build(body, _args, api)
 				e.Icon = nil
 				Kit.clearButtonIcon(e.Button)
 			end
-			e.Desc.Text = note or EFFECT[def.Key] or def.Desc
+			e.Desc.Text = note or e.Line or EFFECT[def.Key] or def.Desc
 			e.Desc.TextColor3 = if note then C.Gold else C.White
+		end
+		if setHero then
+			setHero(Kit.Num("WingTier", 1) < BUNDLE_WING_TIER)
 		end
 	end
 
