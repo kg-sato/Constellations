@@ -1147,6 +1147,7 @@ local function onLeave(player: Player)
 	end
 	state[player] = nil
 	fallbackHits[player] = nil
+	lastSnapshot[player] = nil
 end
 
 local function reply(player: Player, action: string, ok: boolean, info: Info?)
@@ -1357,7 +1358,7 @@ function HubServer.Init(c: any)
 			if not (data and t and WingsConfig.List[t]) then
 				return
 			end
-			data.WingTier, data.EquippedWingTier, data.WingPower = t, t, tonumber(power)
+			data.WingTier, data.EquippedWingTier, data.WingPower = t, t, math.clamp(tonumber(power) or 0, 0, 1e12)
 			commit(player, data, { "WingTier", "EquippedWingTier", "WingPower" })
 			HubServer.AttachWing(player)
 		end)

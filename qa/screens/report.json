@@ -1,9 +1,9 @@
 {
- "phone_16x9/Shop": {
+ "pc_16x9/Shop": {
   "open": "true",
   "click": "set",
   "close": "closed",
-  "touch": true,
+  "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
@@ -24,18 +24,18 @@
   },
   "validateSample": [],
   "viewport": [
-   666,
-   374
+   1919,
+   1079
   ],
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
  },
- "phone_16x9/Wings": {
+ "pc_16x9/Wings": {
   "open": "true",
   "click": "set",
   "close": "closed",
-  "touch": true,
+  "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
@@ -56,18 +56,18 @@
   },
   "validateSample": [],
   "viewport": [
-   666,
-   374
+   1919,
+   1079
   ],
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
  },
- "phone_16x9/Index": {
+ "pc_16x9/Index": {
   "open": "true",
   "click": "set",
   "close": "closed",
-  "touch": true,
+  "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
@@ -88,18 +88,18 @@
   },
   "validateSample": [],
   "viewport": [
-   666,
-   374
+   1919,
+   1079
   ],
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
  },
- "phone_16x9/Pets": {
+ "pc_16x9/Pets": {
   "open": "true",
   "click": "set",
   "close": "closed",
-  "touch": true,
+  "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
@@ -120,18 +120,18 @@
   },
   "validateSample": [],
   "viewport": [
-   666,
-   374
+   1919,
+   1079
   ],
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
  },
- "phone_16x9/Daily": {
+ "pc_16x9/Daily": {
   "open": "true",
   "click": "set",
   "close": "closed",
-  "touch": true,
+  "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
@@ -152,18 +152,18 @@
   },
   "validateSample": [],
   "viewport": [
-   666,
-   374
+   1919,
+   1079
   ],
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
  },
- "phone_16x9/Settings": {
+ "pc_16x9/Settings": {
   "open": "true",
   "click": "set",
   "close": "closed",
-  "touch": true,
+  "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
@@ -184,18 +184,18 @@
   },
   "validateSample": [],
   "viewport": [
-   666,
-   374
+   1919,
+   1079
   ],
   "smallText": [],
   "offscreen": [],
   "smallTargets": []
  },
- "phone_16x9/Odds": {
+ "pc_16x9/Odds": {
   "open": "true",
   "click": "set",
   "close": "closed",
-  "touch": true,
+  "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
@@ -216,8 +216,8 @@
   },
   "validateSample": [],
   "viewport": [
-   666,
-   374
+   1919,
+   1079
   ],
   "smallText": [],
   "offscreen": [],

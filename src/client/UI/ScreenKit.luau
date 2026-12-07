@@ -341,12 +341,12 @@ function Kit.scroll(parent, o)
 	if o.Horizontal then
 		s.ScrollingDirection = Enum.ScrollingDirection.X
 		s.AutomaticCanvasSize = Enum.AutomaticSize.X
-		s.CanvasSize = UDim2.fromScale(0, 1)
+		s.CanvasSize = UDim2.new() -- 0 = the window size; Scale would be measured against the parent (see Kit.cellGrid)
 		s.HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	else
 		s.ScrollingDirection = Enum.ScrollingDirection.Y
 		s.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		s.CanvasSize = UDim2.fromScale(1, 0)
+		s.CanvasSize = UDim2.new() -- 0 = the window width; Scale 1 meant the parent's width and cut the right edge
 		s.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	end
 	if o.Rect then
@@ -366,7 +366,9 @@ function Kit.cellGrid(scroll, cols, aspect, vw, vh)
 	local g = { CanvasH = vh }
 	function g.Count(n)
 		g.CanvasH = math.max(vh, math.max(1, math.ceil(n / cols)) * cellH)
-		scroll.CanvasSize = UDim2.fromScale(1, g.CanvasH / math.max(vh, 1))
+		-- CanvasSize Scale is measured against the scroll's PARENT, not its window, so a Scale canvas came out wider
+		-- than the window and cut the last column; X = 0 makes the canvas exactly the window width, Y is plain px
+		scroll.CanvasSize = UDim2.new(0, 0, 0, g.CanvasH)
 	end
 	function g.Place(gui, i)
 		local c, r = (i - 1) % cols, (i - 1) // cols
