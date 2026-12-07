@@ -55,6 +55,7 @@ local PASTEL = { RGB(255, 175, 225), RGB(215, 175, 255), RGB(175, 240, 215), RGB
 local STARS = { RGB(255, 240, 140), RGB(255, 255, 255), RGB(255, 170, 230), RGB(170, 220, 255) }
 
 local HUB_CLEAR_S = 70 -- no floating decor before this s (the hub island and the launch area)
+local DECOR_SPACING = 24 -- studs of corridor per floating decor cluster
 local GATE1_EDGE_INSET = 9 -- Gate_1 stands this far inside the hub floor's -Z edge (clear of the rim and its posts)
 
 local Corridor = {}
@@ -658,9 +659,11 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 		Util.Stream(m, Enum.ModelStreamingMode.Atomic)
 		kind.Build(m, placeDecor(ctx, s, ox, oy, r), r, rng, zone, rot)
 	end
-	for j, kind in theme do
-		local s = s0 + span * (j - 0.5) / #theme + rng:NextNumber(-0.2, 0.2) * span / #theme
-		put(kind, s, SLOTS[(j - 1) % #SLOTS + 1], 18, 45)
+	-- one cluster per ~24 studs (at least the 12 theme kinds), so the long space sections are as busy as Breeze Valley
+	local n = math.max(#theme, math.floor(span / DECOR_SPACING))
+	for j = 1, n do
+		local s = s0 + span * (j - 0.5) / n + rng:NextNumber(-0.2, 0.2) * span / n
+		put(theme[(j - 1) % #theme + 1], s, SLOTS[(j - 1) % #SLOTS + 1], 18, 45)
 	end
 	for j, lm in LANDMARKS[(zone.Id - 1) % #LANDMARKS + 1] do
 		put(lm[1] :: Kind, s0 + span * (if j == 1 then 0.35 else 0.75), lm[2] :: string, 30, 20)

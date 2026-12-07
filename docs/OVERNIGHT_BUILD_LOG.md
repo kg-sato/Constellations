@@ -66,6 +66,7 @@ This session:
 48. Perf gate read from our PerfStats script-time attributes (`PerfClient*`, `PerfServer*`), as in M1; Studio frame time includes the editor and isn't comparable to a published client.
 49. `ui_probe.luau` skips the engine's `ProximityPrompts` ScreenGui: our prompts use the default style, so Roblox draws that UI (with offset sizes) and it is not ours to validate. It only shows when the character stands at a station.
 50. In-flight zone lighting was checked by applying each zone's `ZonesConfig.Lighting` on the client with the camera in that zone (`qa/compare/flightlit_sheet.png`): no test path gives a fresh Studio profile wing tier 6, so a real flight to zones 3-6 isn't possible in the mock store.
+51. Floating decor now scales with section length (one cluster per 24 studs, at least 12): the long space sections had the same 12 clusters as the 230-stud Breeze Valley and read empty. World 2,060 / 2,500 parts, z-fight scan 0 (4,578 faces), clusters per section 14/16/18/22/24/27 (`qa/compare/flightlit_sheet.png`).
 33. Mesh insert step now sets `MeshPart.Color` white (S4 meshes carry vertex colours that multiply with Color); facing -Z verified in a Studio screenshot (`qa/shots/pets_front_m1.png`).
 
 ## Morning follow-ups (NEEDS_POLISH, pending moderation, deferred)
@@ -97,7 +98,7 @@ Gate results (evidence in the rows above and in `qa/`):
 | Security | PASS: 1,834-call remote fuzz, 0 gains, 0 server errors |
 | Purchases | PASS in Studio: idempotent receipts (duplicate PurchaseId granted once), unknown product left unprocessed, RollHistory 50 / ReceiptOrder 100 caps |
 | Policy | PASS: PolicyService outage keeps paid random items blocked |
-| Visual vs References | Self-graded about 8/10: hub, pad, sections and zone lighting (`qa/compare/world_a.png`, `world_b.png`, `flightlit_sheet.png`), HUD and screens vs REF-174..185 (`qa/compare/ui_refs.png` next to `qa/screens/pc_16x9/sheet.png`). Gaps: the shop has no big hero "deal" banner like REF-185, the space sections have fewer props than their reference boards, and windmills don't spin |
+| Visual vs References | Self-graded about 8/10: hub, pad, sections and zone lighting (`qa/compare/world_a.png`, `world_b.png`, `flightlit_sheet.png`), HUD and screens vs REF-174..185 (`qa/compare/ui_refs.png` next to `qa/screens/pc_16x9/sheet.png`). Gaps: the shop has no big hero "deal" banner like REF-185 (S5 adding one), and windmills don't spin |
 | `save_place` | Saved after each milestone; last save 04:05 |
 
 What is in the build: 6 sections from 0 to 2,700 studs, power + timing launch, flight with rings, pickups and storm clouds, dive landing with pet reveal, 24 pets with size rolls and pity, 6 wing tiers, 6 eggs, pedestals with banked income, index rewards, 7-day daily and 1h/6h/24h chests, Overdrive, sky events, Sky Salute, rested bonus, tutorial (6 steps), Dynamic HUD, settings, analytics funnel, economy and custom events.
