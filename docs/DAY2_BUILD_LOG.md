@@ -692,3 +692,9 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - At take-off the "PERFECT!" / "GOOD!" result pop (`LaunchUI`, centre 0.6, 0.1) sat on the flight section pill ("BREEZE VALLEY", `DynamicHUDController` Arrival, top centre), which pops at the same moment: 291 x 57 px overlap on PC. The result now sits at 0.27 of the height (0.2 still touched the pill by 3-11 px on phones, where the pop is drawn larger). The timing bar it used to clear is hidden once the launch resolves.
 - Check (Play, `StudioDeviceSimulatorService`, pill and result text rectangles): vertical overlap 0 on all 7 screen shapes (PC 16:9, Mac 16:10, iPad 4:3, phones 16:9 / 19:9 / 20:9, ultrawide 21:9); the smallest gap is 8 px on the 20:9 phone.
 - Re-recorded `starter`, `route` and `plot` in one session and recut the video with the same trims (128.3 s); the launch frame shows "PERFECT!" below the pill. Republished the review artifact as version `1796709165-fb15`.
+
+## Settings labels one size on phones (2026-12-08)
+
+- Change: `Sidebar.BuildSettings` measures the longest toggle label ("Reduced Motion") with `TextService:GetTextSize` and caps all four labels' `UITextSizeConstraint.MaxTextSize` at the size that fits it; refits when the label resizes and disconnects with the modal.
+- Why: on phones the touch rows are taller, so TextScaled was height-free and shrank only the width-limited "Reduced Motion"; the four labels showed at three sizes.
+- Check: compile_check 0 errors; Settings opened in Play on pc_16x9, phone_16x9 and phone_20x9: ui_probe overlaps 0, smallTargets 0, smallText 0, clipped 0, offscreen 0. Captures (qa/screens/*/Settings.png) show the four labels at one size on each device. Review site images pc_Settings and phone_Settings rebuilt.

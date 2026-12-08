@@ -11,6 +11,7 @@
 -- layout packs only the visible cells and cells that come back pop once (GDD 6A / 6C HUD reveal).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
@@ -217,14 +218,38 @@ function Sidebar.BuildSettings(body, _args, api)
 	local rowW = 0.62
 	local sw = 2.1 * h / d.A / rowW -- switch track aspect ~2.1 (REF-182)
 	local top = 0.5 - (n * h + (n - 1) * gap) / 2
+	local labels, longest = {}, nil
 	for i, t in Sidebar.TOGGLES do
 		local row, set = toggleRow(body, t, body.ZIndex + 1, sw)
 		row.Size = UDim2.fromScale(rowW, h)
 		row.Position = UDim2.fromScale(0.5, top + h / 2 + (i - 1) * (h + gap))
 		made[t.Key] = set
 		toggleRows["Modal" .. t.Key] = { Row = row, Set = set }
+		local l = row:FindFirstChild("Text")
+		table.insert(labels, l)
+		if not longest or #t.Text > #longest.Text then
+			longest = l
+		end
 	end
+	-- one size for all four labels: on phones (taller rows) TextScaled shrank only the longest, "Reduced Motion"
+	local function fit()
+		local w = longest.AbsoluteSize.X
+		if w <= 0 then
+			return
+		end
+		local b = TextService:GetTextSize(longest.Text, 100, longest.Font, Vector2.new(1e5, 1e5))
+		local size = math.clamp(math.floor(100 * w / math.max(b.X, 1) * 0.92), 12, 100)
+		for _, l in labels do
+			local c = l:FindFirstChildOfClass("UITextSizeConstraint")
+			if c then
+				c.MaxTextSize = size
+			end
+		end
+	end
+	local conn = longest:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 	return function()
+		conn:Disconnect()
 		for key in made do
 			toggleRows["Modal" .. key] = nil
 		end
