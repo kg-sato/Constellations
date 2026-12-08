@@ -772,3 +772,10 @@ The reveal and flight probes used tonight are now `tools/reveal_probe.py` and `t
 - All 7 device shapes with `flight_probe.py` (about 05:10): 28 probes, all inside the Flying state, all counts 0; console after the session: 0 errors, 0 warnings.
 - On a phone the flight bar can read "OVERDRIVE READY!" with no button in flight. That is by design: Overdrive is switched on from the hub's lightning button before a launch (`HUDController`, server `ActivateOverdrive`).
 - The P8 note about the Daily day-7 node once showing the letter "G": `Kit.petPicture` draws the letter only when `PetVisualController` is not loaded yet. That fits the client bootstrap race fixed after P9 (controllers that arrived late were never loaded); it has not been seen since.
+
+## Client cost with a full server's pedestal pets (2026-12-08, about 05:30)
+
+PerfStats had only been read with one player and an empty plot. A Play test set all 8 plots x 10 pedestals on the server to Colossal Mythic pets of 8 species (the attributes the client renders pedestal pets from); 70 pet models were built (the player's own plot resyncs to its real, empty pedestals). Read at the hub centre and beside a plot row, on this PC:
+- No mutation: client script avg 0.19 ms, p95 0.36 ms; `PetVisualController` 0.10 ms. Pedestal posing is already capped at 16 pets a frame.
+- All Rainbow: avg 0.35 ms, p95 0.49 ms; `PetVisualController` 0.26 ms. The Rainbow tint rewrote every part's colour of every Rainbow pet each frame, with no distance limit.
+- **Fix:** `PetVisualController` now steps the Rainbow hue at 15 Hz. The hue takes 5 s per turn, so each step is about 1/75 of a turn. After it, all Rainbow: avg 0.23 ms, p95 0.47-0.49 ms; `PetVisualController` 0.14 ms. Base with no pets: avg 0.10 ms. All far inside the 2.0 ms client gate on this PC; a phone CPU is slower, which is why the larger share was worth removing.

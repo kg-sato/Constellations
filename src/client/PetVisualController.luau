@@ -60,6 +60,8 @@ local OTHER_RANGE = 150
 local PEDESTAL_RANGE = 120
 local PEDESTAL_PER_FRAME = 16
 local MUT_TINT = 0.28
+local RAINBOW_STEP = 1 / 15
+local rainbowNext = 0
 local PREVIEW_PITCH = math.rad(-12)
 local FLIGHT_STATES = { Launching = true, Flying = true, Diving = true }
 local DEFAULT_ATTACH = CFrame.new(0, 0.25, 0.6)
@@ -254,9 +256,12 @@ end
 
 -- Rainbow pets cycle hue; entries drop out once their parts are destroyed.
 local function stepRainbows(now: number)
-	if #rainbows == 0 then
+	-- 15 Hz: the hue takes 5 s per turn, so the steps do not show, and a full server of Rainbow pedestal pets cost about
+	-- 0.16 ms a frame in colour writes at 60 Hz
+	if #rainbows == 0 or now < rainbowNext then
 		return
 	end
+	rainbowNext = now + RAINBOW_STEP
 	local c = Color3.fromHSV((now * 0.2) % 1, 0.7, 1)
 	local tint = WHITE:Lerp(c, (MUT_STYLE.Rainbow :: MutStyle).mul)
 	for i = #rainbows, 1, -1 do
