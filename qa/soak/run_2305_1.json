@@ -1,0 +1,235 @@
+{
+ "Players": 2,
+ "Seconds": 196,
+ "ErrorSamples": [],
+ "Errors": 0,
+ "Skipped": [],
+ "Analytics": {
+  "Funnel": 5,
+  "Custom": 5,
+  "Economy": 9,
+  "Failed": 0,
+  "Queued": 0
+ },
+ "Modules": "AnalyticsManager,RemoteValidator,ProfileManager,HubServer,PetGachaServer,FlightServer,EventServer,MonetizationServer,SaluteServer",
+ "Perf": {
+  "P95Ms": 0,
+  "Top": "HubServer=0.002 ProfileManager=0.000 EventServer=0.000",
+  "AvgMs": 0.002,
+  "MaxMs": 0.224
+ },
+ "Flights": [
+  {
+   "Ok": false,
+   "Stardust": 0,
+   "Zone": 0,
+   "LaunchRequests": 0,
+   "FinalS": 0,
+   "PingMs": 0,
+   "Runs": 0,
+   "State": "Hub",
+   "Player": "Player2",
+   "PadDist": 6,
+   "Seconds": 61.1,
+   "Why": "no landing within 60 s (client AutoTestState is client-only: read it with m1_poll in the Client datamodel)",
+   "Pickups": 0,
+   "WingPower": 0,
+   "N": 1
+  },
+  {
+   "Ok": true,
+   "Stardust": 698,
+   "Zone": 2,
+   "FinalS": 465.8,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player1",
+   "Seconds": 17.1,
+   "Pickups": 9,
+   "WingPower": 55,
+   "N": 1
+  },
+  {
+   "Ok": false,
+   "Stardust": 0,
+   "Zone": 0,
+   "LaunchRequests": 0,
+   "FinalS": 0,
+   "PingMs": 1,
+   "Runs": 0,
+   "State": "Hub",
+   "Player": "Player2",
+   "PadDist": 6,
+   "Seconds": 61,
+   "Why": "no landing within 60 s (client AutoTestState is client-only: read it with m1_poll in the Client datamodel)",
+   "Pickups": 0,
+   "WingPower": 0,
+   "N": 2
+  },
+  {
+   "Ok": true,
+   "Stardust": 1555,
+   "Zone": 2,
+   "FinalS": 518.4,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player1",
+   "Seconds": 14.2,
+   "Pickups": 9,
+   "WingPower": 65,
+   "N": 2
+  },
+  {
+   "Ok": false,
+   "Stardust": 0,
+   "Zone": 0,
+   "LaunchRequests": 0,
+   "FinalS": 0,
+   "PingMs": 1,
+   "Runs": 0,
+   "State": "Hub",
+   "Player": "Player2",
+   "PadDist": 6,
+   "Seconds": 61,
+   "Why": "no landing within 60 s (client AutoTestState is client-only: read it with m1_poll in the Client datamodel)",
+   "Pickups": 0,
+   "WingPower": 0,
+   "N": 3
+  },
+  {
+   "Ok": true,
+   "Stardust": 734,
+   "Zone": 2,
+   "FinalS": 473.2,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player1",
+   "Seconds": 14.2,
+   "Pickups": 8,
+   "WingPower": 59,
+   "N": 3
+  }
+ ],
+ "Api": {
+  "EventLuckFor": {
+   "Luck": 0,
+   "StardustMult": 1
+  },
+  "HasVIP": false
+ },
+ "Failures": [
+  "flight 1 Player2: no landing within 60 s (client AutoTestState is client-only: read it with m1_poll in the Client datamodel)",
+  "Player2 EquipBest failed: You have no pets yet",
+  "flight 2 Player2: no landing within 60 s (client AutoTestState is client-only: read it with m1_poll in the Client datamodel)",
+  "flight 3 Player2: no landing within 60 s (client AutoTestState is client-only: read it with m1_poll in the Client datamodel)",
+  "out of time before flight 4"
+ ],
+ "Warnings": 0,
+ "ShadowScore": {
+  "Player1": 0,
+  "Player2": 0
+ },
+ "Hub": [
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "ClaimDaily",
+   "Info": {
+    "NextUnix": 1796774619,
+    "Day": 1,
+    "Stardust": 100,
+    "LuckMinutes": 15,
+    "LuckAdd": 0.1
+   }
+  },
+  {
+   "Ok": false,
+   "Player": "Player2",
+   "Action": "EquipBest",
+   "Info": {
+    "reason": "You have no pets yet"
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "SetPedestals",
+   "Info": {
+    "Slot": 1,
+    "Uid": ""
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "ClaimDaily",
+   "Info": {
+    "NextUnix": 1796774619,
+    "Day": 1,
+    "Stardust": 100,
+    "LuckMinutes": 15,
+    "LuckAdd": 0.1
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "EquipBest",
+   "Info": {
+    "Equipped": "p0",
+    "Placed": 0
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "SetPedestals",
+   "Info": {
+    "Slot": 1,
+    "Uid": ""
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "CollectAll",
+   "Info": {
+    "Collected": 0
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "CollectAll",
+   "Info": {
+    "Collected": 0
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "TriggerSalute",
+   "Info": {
+    "Target": -1,
+    "Boosted": false
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "TriggerSalute",
+   "Info": {
+    "Target": -2,
+    "EndsAtUnix": 1796702640,
+    "Boosted": true
+   }
+  }
+ ],
+ "Result": "FAIL",
+ "Salute": {
+  "BuffedB": true,
+  "Sent": true,
+  "Answered": true,
+  "BuffedA": true
+ }
+}

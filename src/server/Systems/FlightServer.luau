@@ -432,12 +432,14 @@ end
 -- remote handlers (RemoteValidator already did rate, count, type, finite and range; these re-check what they use) --
 
 local function reject(player: Player, reason: string)
+	player:SetAttribute("LastLaunchReject", reason) -- server-side trace for the 2-player soak (which client asked, and why it was refused)
 	if remoteRejected and player.Parent == Players then
 		remoteRejected:FireClient(player, reason)
 	end
 end
 
 local function onLaunch(player: Player, powerPct: any, timing: any)
+	player:SetAttribute("LaunchRequests", (tonumber(player:GetAttribute("LaunchRequests")) or 0) + 1)
 	if type(powerPct) ~= "number" or powerPct ~= powerPct then
 		shadow(player, "LaunchRequest", "BadPower")
 		return

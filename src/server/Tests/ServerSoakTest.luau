@@ -242,6 +242,8 @@ function SoakTest.Run(ctx: any)
 		end
 		task.wait(1)
 		local runs0 = num(p:GetAttribute("RunsCompleted"))
+		local asks0 = num(p:GetAttribute("LaunchRequests"))
+		p:SetAttribute("LastLaunchReject", nil)
 		p:SetAttribute("AutoTest", AUTOTEST)
 		local done = waitFor(function(): boolean
 			return num(p:GetAttribute("RunsCompleted")) > runs0 and stateOf(p) == "Hub"
@@ -265,6 +267,9 @@ function SoakTest.Run(ctx: any)
 			local hrp = if p.Character then p.Character:FindFirstChild("HumanoidRootPart") else nil
 			r.PadDist = if hrp and hrp:IsA("BasePart") then math.floor((hrp.Position - pad).Magnitude) else -1
 			r.PingMs = math.floor(p:GetNetworkPing() * 1000)
+			-- 0 = the client never sent a LaunchRequest; > 0 with a reason = the server refused it
+			r.LaunchRequests = num(p:GetAttribute("LaunchRequests")) - asks0
+			r.LastReject = p:GetAttribute("LastLaunchReject")
 		end
 		return r
 	end

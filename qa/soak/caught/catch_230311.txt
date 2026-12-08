@@ -1,0 +1,22 @@
+Player2 auto=1:Perfect st=nil active=Hub
+padDist=4.0 health=100 render=60 launchGui=nil attrs: ActiveState=Hub AssignedPlotIndex=2 AutoTest=1:Perfect BagCapacity=50 BestZone=0 ClientModules=CameraController,HUDController ClientReady=true DataLoaded=true EffectiveLuck=1 EquippedPetMut=None EquippedPetScale=1 EquippedPetSpecies= EquippedWingTier=1 FtueStep=0 MaxPedestals=4 MultiPetTier=1 OverdriveCharge=1.941736937999999 OverdriveRemaining=0 PaidTradingAllowed=true PerfClientAvgMs=0.002 PerfClientMaxMs=0.004 PerfClientP95Ms=0.003 PerfClientTop=CameraController=0.003 PetCount=0 PityCounter=0 RandomItemsRestricted=false RestedSeconds=0 SaluteBuffEndsUnix=0 Stardust=0 Training=false VIP=false WingPower=0 WingTier=1
+
+---- console
+[HUDController] missing UI module UIText
+[HUDController] missing UI module ScreenManager
+[HUDController] missing UI module Toasts
+[HUDController] missing UI module Currency
+[HUDController] missing UI module Sidebar
+[HUDController] missing UI module LaunchUI
+[HUDController] missing UI module RevealUI
+[HUDController] missing UI module WorldBillboards
+[HUDController] missing UI module ScreenKit
+[HUDController] missing UI module SaluteUI
+[HUDController] missing UI module WingShopScreen
+[HUDController] missing UI module IndexScreen
+[HUDController] missing UI module PetsScreen
+[HUDController] missing UI module AutoDeleteScreen
+[HUDController] missing UI module OddsScreen
+[HUDController] missing UI module DailyScreen
+[HUDController] missing UI module ShopScreen
+

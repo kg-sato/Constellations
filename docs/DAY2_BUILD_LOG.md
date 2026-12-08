@@ -246,7 +246,7 @@ It records only concrete changes, the results of factual checks, and capture pat
 - **Edit shots:**
   - `qa/shots/zone1-3.png` and `qa/clouds_v2/hub_underside.png`, in `qa/clouds_v2/sheet_clouds.jpg`.
   - Event photos 56-61 in `qa/prelaunch/`, including a new spawn-eye eclipse view `61_event_eclipse_spawn.png`, in `qa/clouds_v2/sheet_events.jpg` and `sheet_events3.jpg`.
-- **Known gap:** the high aerial eclipse photo (58) still shows no sun, because that camera looks down and sees only the sky below 8 degrees.
+- **Known gap (fixed later):** the high aerial eclipse photo (58) showed no sun, because that camera looked down and saw only the sky below 8 degrees. The camera now aims 8 degrees up; see "Review kit refresh" under the baked wing shells.
 - `zfight` scan: n=0.
 - World parts: 2,174 of 2,500.
 - `compile_check`: 0 errors.
@@ -613,3 +613,33 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - Re-ran the site image script (95 images) and republished the review artifact as version `1796701238-6286`. Changed: `gameplay.mp4`, stills 34-45 and 58, and the 14 PC / phone menu captures.
 - Observed: a wing mesh or texture that has just been inserted can render grey for the first frames. This hit `38_hero_hub_t5` twice and the old first frame of `05_route` (T6). A second shot after the asset loads is clean, so it is a loading delay, not a bad map.
 
+
+## After P9: capture fixes and a launch trace for the soak stall
+
+**Photos**
+- `tools/gates/prelaunch_stage.luau` now runs `ContentProvider:PreloadAsync` on every staged MeshPart (capped at 8 s), then waits 1 s before the shot. Without it `37_hero_hub_t4` caught a blurry low-res mip with no plates visible, and `38_hero_hub_t5` came out grey twice. With it, all six hub stills show the full maps on the first shot.
+- `hero_hub_t*`: the camera moved back from 11 to 14 studs, because the baked shells are bigger than the old wings and were cropped at the top and sides.
+- `pets_zone*`: pets stand 7 studs apart (was 9) and the camera is 14 studs away (was 19), so the four pets fill the row. The old framing left half the frame as empty floor.
+- `hero_fly_z*`: the camera is now a high chase view behind the flyer, so the section's corridor shows ahead. The old view from straight above showed only fog under the player.
+
+**Recorder**
+- `tools/review_play.py`: the test wing for the `starter` and `route` beats is now set 4 s before recording starts, not during it. The old route clip opened on the previous wing for 0.8 s.
+
+**Review site**
+- The route segment is 0.8 s shorter, so the four later video chapters were 0.8 s late. They now start at 100.5 s (Legendary), 103.1 s (Mythic), 108.2 s (Secret) and 116.3 s (your base). Frames at each start show the right beat; each reveal opens with its in-hub anticipation, then cuts to the stage at 2.4 s, 10.7 s and 21.4 s of the reveals clip.
+
+**Soak stall trace**
+- `FlightServer` now counts each `LaunchRequest` it receives (`LaunchRequests` player attribute) and stores the last reject reason (`LastLaunchReject`). When a soak flight fails, `ServerSoakTest` writes both into the flight record. 0 requests means the client never asked to launch; a reason means the server refused it. The P9 notes could not tell these two cases apart.
+- `compile_check`: 81 scripts, 0 errors. `gate0`: PASS, 0 fails.
+- Soak batch before the trace: 6 of 6 PASS (`soak_catch.py` running beside them; it caught nothing).
+
+**Soak stall: root cause found and fixed**
+- With the trace on, the 15th run failed the old way (`qa/soak/run_2305_1.json`): Player2 stood 6 studs from the pad centre, `LaunchRequests` was 0 on all 3 flights and there was no reject reason. So the client never asked to launch.
+- `soak_catch.py` caught that client in the act (`qa/soak/caught/catch_230311.txt`). Its `ClientModules` attribute was `CameraController,HUDController`: only 2 of the 9 controllers had loaded. `FlightClient`, `AudioController`, `CutsceneClient` and the rest were missing. Its console had one `[HUDController] missing UI module <name>` warning per UI module (17 of them). `ClientReady` was true, because the bootstrap still ran to its last line.
+- Cause: `ClientBootstrap` started while PlayerScripts was still being filled. It looks each controller up once with `FindFirstChild` and skips any it cannot find, so the controllers and UI modules that arrived later were never loaded. This also explains the Play start at 20:07 that never set `ClientModules` (`qa/client_stall.log`). It is not soak-only: a real player on a slow join could get a client with no flight, menus or sound.
+- Fix in `ClientBootstrap` (a frozen Wave 0 file; changed by its owner, the coordinator, with the module contract and load order unchanged): before loading, it waits for `game.Loaded`, then until every StarterPlayerScripts descendant has a copy at the same path under PlayerScripts. The wait is capped at 20 s; after that it loads what has arrived and warns with the missing paths. It checks paths, not counts, because PlayerScripts also holds Roblox's own scripts.
+- A server-side soak check on `ClientModules` was tried and removed: the client sets that attribute, so it never reaches the server (the check failed a healthy run at once with an empty list). The server-side `LaunchRequests` count covers the same case.
+- `soak_catch.py` now also records the PlayerScripts children and both descendant counts.
+- Checks: `compile_check` 81 scripts, 0 errors. Play: `ClientModules` lists all 9 controllers, and StarterPlayerScripts shows 97 descendants on the client, so the path check can see the template. One AutoTest flight: `RunsCompleted` 1, `LaunchRequests` 1, no reject, and no bootstrap warning in the console.
+- 2-player soak after the fix: 16 consecutive PASS (each 79-82 s, 8 of 8 flights Ok, 0 errors, 0 warnings), with `soak_catch.py` running beside the first 15; it caught nothing. Before the fix the stall came about once in 20 to 30 runs, so 16 passes fit a fix but do not prove it alone; the catch above is what shows the cause.
+- `compile_check`: 81 scripts, 0 errors. `gate0`: PASS, 0 fails.

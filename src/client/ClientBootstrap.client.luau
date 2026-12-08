@@ -5,6 +5,45 @@
 -- skipped (later waves add them). ctx.Get(name) returns another loaded controller or nil.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+-- Day 2 P9 race fix (owner change; the module contract is unchanged): this LocalScript can start while PlayerScripts
+-- is still being filled. A 2-player soak caught a client that loaded only 2 of the 9 controllers and none of the UI
+-- modules, so it never launched. Wait for the initial replication and for every StarterPlayerScripts descendant to be
+-- copied here (bounded: a slow join still loads what has arrived, and says what is missing).
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+local template = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
+local function notCopied(): { string } -- template paths with no copy here (PlayerScripts also holds Roblox's own scripts)
+	local out = {}
+	if not template then
+		return out
+	end
+	for _, d in template:GetDescendants() do
+		local path, p = {}, d
+		while p and p ~= template do
+			table.insert(path, 1, p.Name)
+			p = p.Parent
+		end
+		local cur: Instance? = script.Parent
+		for _, name in path do
+			cur = cur and cur:FindFirstChild(name)
+		end
+		if not cur then
+			table.insert(out, table.concat(path, "."))
+		end
+	end
+	return out
+end
+local copyDeadline = os.clock() + 20
+local gaps = notCopied()
+while #gaps > 0 and os.clock() < copyDeadline do
+	task.wait(0.1)
+	gaps = notCopied()
+end
+if #gaps > 0 then
+	warn("[ClientBootstrap] PlayerScripts still missing after 20 s: " .. table.concat(gaps, ", "))
+end
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local PerfStats = require(Shared:WaitForChild("PerfStats"))

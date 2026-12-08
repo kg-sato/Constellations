@@ -17,7 +17,9 @@ DEEP = ("local p = game:GetService('Players').LocalPlayer local W = require(game
         "local a = {} for k, v in p:GetAttributes() do table.insert(a, k .. '=' .. tostring(v)) end table.sort(a) "
         "local n = 0 local c = game:GetService('RunService').RenderStepped:Connect(function() n += 1 end) task.wait(1) c:Disconnect() "
         "local lg = p.PlayerGui:FindFirstChild('LaunchUI') "
-        "return 'padDist=' .. string.format('%.1f', d) .. ' health=' .. tostring(h and h.Health) .. ' render=' .. n .. ' launchGui=' .. tostring(lg and lg.Enabled) .. ' attrs: ' .. table.concat(a, ' ')")
+        "local ps = {} for _, c in p.PlayerScripts:GetChildren() do table.insert(ps, c.Name) end table.sort(ps) "
+        "local sps = game:GetService('StarterPlayer').StarterPlayerScripts "
+        "return 'padDist=' .. string.format('%.1f', d) .. ' health=' .. tostring(h and h.Health) .. ' render=' .. n .. ' launchGui=' .. tostring(lg and lg.Enabled) .. ' playerScripts=' .. #p.PlayerScripts:GetDescendants() .. ' starterScripts=' .. #sps:GetDescendants() .. ' [' .. table.concat(ps, ',') .. '] attrs: ' .. table.concat(a, ' ')")
 
 
 def call(tool, args, t=40):
