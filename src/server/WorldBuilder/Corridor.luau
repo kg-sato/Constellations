@@ -5,7 +5,9 @@
 --                          windmill on top) standing on the hub floor near its -Z edge; its lowest beam clears the
 --                          flight window where the climb crosses it. Assets.CorridorProps.ArchGate_<z> replaces the
 --                          primitives when inserted (Gate_1 upright on the hub floor, the others tilted with the climb).
---   FloatingDecor/Zone_<z> 12 themed clusters + 2 landmarks per zone outside the flight volume (one Model each, Atomic)
+--   FloatingDecor/Zone_<z> per zone, outside the flight volume (one Model each, Atomic): framing Beats every ~100
+--                          studs (paired side props, rings / arches round the tunnel), 12+ themed clusters with
+--                          small accents, and 2 far mega-landmarks 150-300 studs off the corridor line
 --   StormClouds/<Id>       one grey-purple cluster per SpawnPlan.StormClouds() entry (Model, Persistent)
 -- Everything here is decor (no collide / touch / query / shadow) except Gate_1's footings and pillars. Frame space:
 -- CorridorMath.frameAt(s) * CFrame.new(x, y, -d) = worldPos(s + d, x, y); gate parts stay outside |x| <= HALF_WIDTH,
@@ -54,7 +56,6 @@ local C = {
 }
 local RAINBOW = { RGB(255, 110, 200), RGB(255, 215, 80), RGB(110, 230, 160), RGB(100, 190, 255) }
 local PASTEL = { RGB(255, 175, 225), RGB(215, 175, 255), RGB(175, 240, 215), RGB(255, 225, 170) }
-local STARS = { RGB(255, 240, 140), RGB(255, 255, 255), RGB(255, 170, 230), RGB(170, 220, 255) }
 
 local HUB_CLEAR_S = 70 -- no floating decor before this s (the hub island and the launch area)
 local DECOR_SPACING = 24 -- studs of corridor per floating decor cluster
@@ -90,6 +91,27 @@ local function puff(parent: Instance, cf: CFrame, r: number, color: Color3, colo
 	dp(parent, "Puff", Vector3.one * (0.9 * r), cf * CFrame.new(0.62 * r, -0.12 * r, 0.1 * r), color2, nil, BALL, transparency)
 	dp(parent, "Puff", Vector3.one * (0.85 * r), cf * CFrame.new(-0.6 * r, -0.1 * r, -0.12 * r), color2, nil, BALL, transparency)
 	dp(parent, "Puff", Vector3.one * (0.8 * r), cf * CFrame.new(0.05 * r, 0.42 * r, -0.05 * r), color, nil, BALL, transparency)
+end
+
+-- Day 2 P7: one CorridorProps mesh fitted to a 2r bounding size and centred on cf (every CorridorProp pivots on its
+-- bounding-box centre), optionally tinted (vertex colours multiply Color). nil while the asset is missing.
+local function meshProp(m: Instance, name: string, cf: CFrame, r: number, tint: Color3?): Model?
+	local a = CTX and Util.Asset(CTX, "CorridorProps", name)
+	if not a then
+		return nil
+	end
+	Util.Fit(a, 2 * r)
+	for _, d in a:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CastShadow = false
+			if tint then
+				d.Color = tint
+			end
+		end
+	end
+	a:PivotTo(cf)
+	a.Parent = m
+	return a
 end
 
 local function yaw(pos: Vector3, rng: Random): CFrame
@@ -462,51 +484,44 @@ local function candyIsle(m: Model, pos: Vector3, r: number, rng: Random, _zone: 
 	end
 end
 
--- REF-065 rainbow arc in the corridor's cross plane, `bands` bands of n segments, cloud puffs at the feet.
-local function rainbowBands(m: Model, pos: Vector3, r: number, rot: CFrame, bands: number, n: number)
-	local frame = CFrame.new(pos) * rot * CFrame.new(0, -0.3 * r, 0)
-	local w = 0.36 / bands -- band thickness as a fraction of r
-	for k = 1, bands do
-		local shrink = (k - 1) * w * r
-		arc(m, frame, 0.95 * r - shrink, 0.75 * r - shrink, 0, math.pi, n, w * r, (0.16 - 0.015 * k) * r, RAINBOW[(k - 1) % #RAINBOW + 1])
-	end
-	for _, sx in { -1, 1 } do
-		dp(m, "Puff", Vector3.one * (0.3 * r), frame * CFrame.new(sx * 0.83 * r, 0, 0), C.White, nil, BALL)
-		dp(m, "Puff", Vector3.one * (0.22 * r), frame * CFrame.new(sx * 0.98 * r, -0.05 * r, 0.08 * r), C.White, nil, BALL)
-	end
+-- REF-065 rainbow arch (RainbowArch mesh: four bands, cloud feet) roughly in the corridor's cross plane.
+local function rainbowArc(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, rot: CFrame)
+	meshProp(m, "RainbowArch", CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.7, 0.7), 0), r)
 end
 
-local function rainbowArc(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any, rot: CFrame)
-	rainbowBands(m, pos, r, rot, 3, 5)
+-- REF-064 / 067 pastel sky pagoda with a crystal spire (CrystalPagoda mesh), slightly off-plumb.
+local function pagoda(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	meshProp(m, "CrystalPagoda", yaw(pos, rng) * CFrame.Angles(rng:NextNumber(-0.12, 0.12), 0, rng:NextNumber(-0.12, 0.12)), r)
 end
 
-local function giantRainbow(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any, rot: CFrame)
-	rainbowBands(m, pos, r, rot, 4, 7)
+-- Pastel cloud shelf (LayeredDeck).
+local function cloudShelf(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	puff(m, yaw(pos, rng), r, PASTEL[rng:NextInteger(1, #PASTEL)], C.White, nil, "LayeredDeck")
 end
 
--- REF-072 storm peak: `count` slate blocks with glowing cyan moss caps (0.06w wider, 0.025r above each top) over a
--- tilted base rock.
-local function peaks(m: Model, pos: Vector3, r: number, rng: Random, zone: any, count: number)
-	for i = 1, count do
-		local h = r * rng:NextNumber(0.9, 1.6) * (1 - 0.12 * (i - 1))
-		local w = r * rng:NextNumber(0.28, 0.4)
+-- REF-071 / 073 tilted faceted basalt columns with cyan rune bands (BasaltSpire mesh).
+local function spire(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	meshProp(m, "BasaltSpire", CFrame.new(pos) * randomTilt(rng, 0.3), r)
+end
+
+-- Landmark: three basalt spires of falling height round one base, two storm puffs drifting past.
+local function stormPeak(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	for i, k in { 1, 0.7, 0.55 } do
 		local a = i * 2.4
-		local off = if i == 1 then Vector3.zero else Vector3.new(math.cos(a), 0, math.sin(a)) * (0.32 * r)
-		local cf = CFrame.new(pos + off + Vector3.new(0, h * 0.1 - 0.15 * r * (i - 1), 0)) * CFrame.Angles(rng:NextNumber(-0.12, 0.12), rng:NextNumber(0, math.pi), rng:NextNumber(-0.12, 0.12))
-		dp(m, "Peak", Vector3.new(w, h, w), cf, if i % 2 == 0 then C.Slate2 else C.Slate)
-		dp(m, "Moss", Vector3.new(w * 1.12, 0.09 * r, w * 1.12), cf * CFrame.new(0, h / 2 - 0.02 * r, 0), zone.Colors.Accent, NEON)
+		local off = if i == 1 then Vector3.zero else Vector3.new(math.cos(a) * 0.5 * r, -0.3 * r, math.sin(a) * 0.5 * r)
+		meshProp(m, "BasaltSpire", CFrame.new(pos + off) * randomTilt(rng, 0.2), k * r)
 	end
-	dp(m, "BaseRock", Vector3.new(0.5 * r, 0.6 * r, 0.5 * r), CFrame.new(pos - Vector3.new(0, 0.55 * r, 0)) * CFrame.Angles(0.3, rng:NextNumber(0, math.pi), 0.25), C.Slate)
-end
-
-local function spire(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
-	peaks(m, pos, r, rng, zone, 3)
-end
-
-local function stormPeak(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
-	peaks(m, pos, r, rng, zone, 5)
 	puff(m, yaw(pos + Vector3.new(0.6 * r, 0.5 * r, 0), rng), 0.3 * r, RGB(140, 150, 190), RGB(115, 125, 170))
 	puff(m, yaw(pos + Vector3.new(-0.55 * r, 0.3 * r, 0.3 * r), rng), 0.25 * r, RGB(140, 150, 190), RGB(115, 125, 170))
+end
+
+-- REF-071 floating rune monolith: a tilted basalt slab with two glowing rune strips through it (0.01r proud of each face).
+local function monolith(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
+	local cf = CFrame.new(pos) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 2 * math.pi), rng:NextNumber(-0.25, 0.25))
+	dp(m, "Slab", Vector3.new(0.7 * r, 2 * r, 0.3 * r), cf, C.Slate)
+	for k, y in { 0.35, -0.1 } do
+		dp(m, "Rune", Vector3.new((0.45 - 0.1 * k) * r, 0.07 * r, 0.32 * r), cf * CFrame.new(0, y * r, 0), zone.Colors.Accent, NEON)
+	end
 end
 
 local function lightningRod(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
@@ -572,68 +587,62 @@ local function earth(m: Model, pos: Vector3, r: number, _rng: Random, _zone: any
 	dp(m, "Ice", Vector3.one * (0.6 * r), CFrame.new(pos + Vector3.new(0, 0.78 * r, 0)), C.White, nil, BALL)
 end
 
--- REF-088 cratered moon rock: pale sphere (diameter 1.6r) with `craters` darker crater balls on its surface.
-local function crateredRock(m: Model, pos: Vector3, r: number, rng: Random, craters: number)
-	dp(m, "Rock", Vector3.one * (1.6 * r), CFrame.new(pos), RGB(205, 208, 222), nil, BALL)
-	for _ = 1, craters do
-		local d = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1))
-		if d.Magnitude < 0.2 then
-			d = Vector3.new(1, 0.3, 0)
-		end
-		dp(m, "Crater", Vector3.one * (rng:NextNumber(0.3, 0.45) * r), CFrame.new(pos + d.Unit * 0.68 * r), RGB(165, 168, 186), nil, BALL)
-	end
-end
-
+-- REF-090 faceted lunar asteroid cluster (three moon rocks with ice crystals, LunarAsteroid mesh), tumbled at random.
 local function moonRock(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	crateredRock(m, pos, r, rng, 3)
+	meshProp(m, "LunarAsteroid", CFrame.new(pos) * randomTilt(rng, math.pi), r)
 end
 
-local function bigMoon(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	crateredRock(m, pos, r, rng, 6)
+-- Landmark: a far smooth pale moon (a neon one bloomed to a white blob at night) with two asteroid moonlets.
+local function bigMoon(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	dp(m, "Moon", Vector3.one * (1.6 * r), CFrame.new(pos), RGB(222, 226, 244), nil, BALL)
+	for k = 1, 2 do
+		local a = k * 2.6 + rng:NextNumber(0, 0.6)
+		moonRock(m, pos + Vector3.new(math.cos(a) * 1.2 * r, (k - 1.5) * 0.7 * r, math.sin(a) * 1.2 * r), 0.28 * r, rng, zone, rot)
+	end
 end
 
 local function iceCrystal(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
 	for k = 1, 3 do
 		local off = Vector3.new(rng:NextNumber(-0.3, 0.3) * r, -0.1 * r * k, rng:NextNumber(-0.3, 0.3) * r)
-		dp(m, "Ice", Vector3.new(0.3 * r, r * (1.4 - 0.3 * k), 0.3 * r), CFrame.new(pos + off) * randomTilt(rng, 0.5), RGB(190, 232, 255), if k == 1 then NEON else nil, nil, if k == 1 then 0 else 0.15)
+		dp(m, "Ice", Vector3.new(0.3 * r, r * (1.4 - 0.3 * k), 0.3 * r), CFrame.new(pos + off) * randomTilt(rng, 0.5), if k == 1 then RGB(70, 150, 220) else RGB(190, 232, 255), if k == 1 then NEON else nil, nil, if k == 1 then 0 else 0.15)
 	end
 end
 
--- Landmark: flat crater isle (rock disc top 0.15r, darker pit disc top 0.18r) with an ice crystal cluster.
+-- Landmark: flat crater isle (rock disc top 0.15r, darker pit disc top 0.18r), a broken moon-temple arch standing on it
+-- toward the corridor and an ice crystal cluster.
 local function craterIsle(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
 	dp(m, "Rock", Vector3.new(0.3 * r, 1.6 * r, 1.6 * r), CFrame.new(pos) * UPRIGHT, RGB(200, 203, 216), nil, CYL)
 	dp(m, "Under", Vector3.new(0.5 * r, 1.0 * r, 1.0 * r), CFrame.new(pos - Vector3.new(0, 0.3 * r, 0)) * UPRIGHT, RGB(160, 163, 180), nil, CYL)
 	dp(m, "Pit", Vector3.new(0.32 * r, 0.6 * r, 0.6 * r), CFrame.new(pos + Vector3.new(0.3 * r, 0.02 * r, 0.1 * r)) * UPRIGHT, RGB(150, 152, 170), nil, CYL)
-	iceCrystal(m, pos + Vector3.new(-0.35 * r, 0.45 * r, -0.1 * r), 0.55 * r, rng, zone, rot)
+	local p = pos + Vector3.new(-0.2 * r, 0.15 * r + 0.42 * r, 0.3 * r)
+	meshProp(m, "MoonTempleArch", CFrame.lookAt(p, p + faceCorridor(pos)), 0.42 * r)
+	iceCrystal(m, pos + Vector3.new(-0.35 * r, 0.45 * r, -0.35 * r), 0.55 * r, rng, zone, rot)
 end
 
-local function miniMoon(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, rot: CFrame)
-	local frame = CFrame.new(pos) * rot * CFrame.Angles(0, 0, math.rad(rng:NextNumber(0, 60)))
-	arc(m, frame, 0.8 * r, 0.8 * r, math.rad(-120), math.rad(120), 5, 0.3 * r, 0.25 * r, C.Moon, NEON)
+-- Z5 small broken moon-temple arch (MoonTempleArch mesh) drifting at a tilt.
+local function moonArch(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	meshProp(m, "MoonTempleArch", CFrame.new(pos) * randomTilt(rng, 0.45), r)
 end
 
-local function starCluster(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, rot: CFrame)
-	local frame = CFrame.new(pos) * rot
-	local pts: { Vector2 } = {}
+-- Z6 floating marble-and-gold ruin pillar (RuinPillar mesh), leaning.
+local function ruinPillar(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	meshProp(m, "RuinPillar", CFrame.new(pos) * randomTilt(rng, 0.35), r)
+end
+
+-- Z6 crystal comet (CrystalComet mesh, head at -Z): head up the climb, tail streaming back toward the flyer.
+local function comet(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, rot: CFrame)
+	meshProp(m, "CrystalComet", CFrame.new(pos) * rot * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.7, 0.7), 0), r)
+end
+
+-- Landmark: a floating gold-floored ruin, five marble pillars of mixed height in a broken ring.
+local function ruinTemple(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	dp(m, "Floor", Vector3.new(0.12 * r, 2 * r, 2 * r), CFrame.new(pos) * UPRIGHT, C.Gold, nil, CYL)
+	dp(m, "Under", Vector3.new(0.3 * r, 1.5 * r, 1.5 * r), CFrame.new(pos - Vector3.new(0, 0.2 * r, 0)) * UPRIGHT, RGB(120, 90, 170), nil, CYL)
 	for k = 1, 5 do
-		local p = Vector2.new(rng:NextNumber(-0.85, 0.85) * r, rng:NextNumber(-0.6, 0.6) * r)
-		pts[k] = p
-		dp(m, "Star", Vector3.one * (rng:NextNumber(0.12, 0.26) * r), frame * CFrame.new(p.X, p.Y, 0), STARS[rng:NextInteger(1, #STARS)], NEON, BALL)
+		local a = k * 2 * math.pi / 5 + rng:NextNumber(-0.2, 0.2)
+		local h = rng:NextNumber(0.3, 0.5) * r -- pillar half height (Fit 2h: height is the mesh's longest side)
+		meshProp(m, "RuinPillar", CFrame.new(pos + Vector3.new(math.cos(a) * 0.75 * r, 0.06 * r + h, math.sin(a) * 0.75 * r)) * CFrame.Angles(0, a, 0), h)
 	end
-	zigzag(m, frame, { pts[1], pts[2], pts[3], pts[4] }, 0.04 * r, C.White, NEON) -- constellation lines
-end
-
--- Landmark (REF-098): seven big star nodes linked by gold neon lines in the corridor's cross plane.
-local function constellation(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, rot: CFrame)
-	local frame = CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0)
-	local pts: { Vector2 } = {}
-	for k = 1, 7 do
-		local a = (k - 1) / 7 * 2 * math.pi + rng:NextNumber(-0.3, 0.3)
-		local d = rng:NextNumber(0.35, 0.95) * r
-		pts[k] = Vector2.new(math.cos(a) * d, math.sin(a) * d * 0.7)
-		dp(m, "Star", Vector3.one * (rng:NextNumber(0.07, 0.12) * r), frame * CFrame.new(pts[k].X, pts[k].Y, 0), STARS[rng:NextInteger(1, #STARS)], NEON, BALL)
-	end
-	zigzag(m, frame, pts, 0.025 * r, RGB(255, 225, 120), NEON)
 end
 
 local function cosmicCrystal(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
@@ -644,18 +653,9 @@ local function cosmicCrystal(m: Model, pos: Vector3, r: number, rng: Random, zon
 	end
 end
 
--- REF-096 cosmic crystal asteroid: purple rock with gold and magenta neon crystals pointing out of it.
-local function asteroid(m: Model, pos: Vector3, r: number, rng: Random, zone: any, _rot: CFrame)
-	dp(m, "Rock", Vector3.one * (1.2 * r), CFrame.new(pos), RGB(95, 60, 150), nil, BALL)
-	local cols = { RGB(255, 200, 90), zone.Colors.Accent }
-	for i = 1, 4 do
-		local dir = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.6, 1), rng:NextNumber(-1, 1))
-		if dir.Magnitude < 0.2 then
-			dir = Vector3.new(0.3, 1, 0) -- never straight up (CFrame.lookAt needs a non-vertical look)
-		end
-		dir = dir.Unit
-		dp(m, "Crystal", Vector3.new(0.16 * r, 0.5 * r, 0.16 * r), CFrame.lookAt(pos + dir * 0.6 * r, pos + dir * 2 * r) * CFrame.Angles(-math.pi / 2, 0, 0), cols[i % 2 + 1], NEON)
-	end
+-- REF-096 cosmic crystal asteroid: a violet-tinted LunarAsteroid, tumbled.
+local function asteroid(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
+	meshProp(m, "LunarAsteroid", CFrame.new(pos) * randomTilt(rng, math.pi), r, RGB(200, 160, 255))
 end
 
 local function nebula(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
@@ -679,51 +679,55 @@ local K: { [string]: Kind } = {
 	Balloon = { Name = "Balloon", R = 11, Build = balloon },
 	CandyCloud = { Name = "CandyCloud", R = 16, Build = candyCloud },
 	CandyIsle = { Name = "CandyIsle", R = 20, Build = candyIsle },
-	RainbowArc = { Name = "RainbowArc", R = 32, Build = rainbowArc },
-	GiantRainbow = { Name = "GiantRainbow", R = 55, Build = giantRainbow },
+	CloudShelf = { Name = "CloudShelf", R = 24, Build = cloudShelf },
+	RainbowArc = { Name = "RainbowArc", R = 34, Build = rainbowArc },
+	GiantRainbow = { Name = "GiantRainbow", R = 70, Build = rainbowArc },
+	Pagoda = { Name = "Pagoda", R = 22, Build = pagoda },
 	Prism = { Name = "Prism", R = 13, Build = prism },
 	Spire = { Name = "Spire", R = 22, Build = spire },
 	StormPeak = { Name = "StormPeak", R = 40, Build = stormPeak },
 	LightningRod = { Name = "LightningRod", R = 15, Build = lightningRod },
 	StormPuff = { Name = "StormPuff", R = 15, Build = stormPuff },
 	ThunderRock = { Name = "ThunderRock", R = 16, Build = thunderRock },
+	Monolith = { Name = "Monolith", R = 12, Build = monolith },
 	Planet = { Name = "Planet", R = 20, Build = planet },
 	RingedPlanet = { Name = "RingedPlanet", R = 45, Build = ringedPlanet },
 	Satellite = { Name = "Satellite", R = 12, Build = satellite },
 	Beacon = { Name = "Beacon", R = 12, Build = beacon },
 	HoloRing = { Name = "HoloRing", R = 22, Build = holoRing },
 	Earth = { Name = "Earth", R = 60, Build = earth },
-	MoonRock = { Name = "MoonRock", R = 18, Build = moonRock },
+	MoonRock = { Name = "MoonRock", R = 16, Build = moonRock },
 	BigMoon = { Name = "BigMoon", R = 55, Build = bigMoon },
 	CraterIsle = { Name = "CraterIsle", R = 30, Build = craterIsle },
 	IceCrystal = { Name = "IceCrystal", R = 13, Build = iceCrystal },
-	MiniMoon = { Name = "MiniMoon", R = 15, Build = miniMoon },
-	StarCluster = { Name = "StarCluster", R = 22, Build = starCluster },
-	Constellation = { Name = "Constellation", R = 60, Build = constellation },
+	MoonArch = { Name = "MoonArch", R = 16, Build = moonArch },
+	RuinPillar = { Name = "RuinPillar", R = 16, Build = ruinPillar },
+	Comet = { Name = "Comet", R = 16, Build = comet },
+	RuinTemple = { Name = "RuinTemple", R = 40, Build = ruinTemple },
 	CosmicCrystal = { Name = "CosmicCrystal", R = 15, Build = cosmicCrystal },
-	Asteroid = { Name = "Asteroid", R = 16, Build = asteroid },
+	Asteroid = { Name = "Asteroid", R = 14, Build = asteroid },
 	Nebula = { Name = "Nebula", R = 22, Build = nebula },
 	Astrolabe = { Name = "Astrolabe", R = 30, Build = astrolabe },
 }
 
--- Per-zone cluster sequence (C_Sections refs) and the side each slot sits on (Left, Right, Down, Up).
+-- Per-zone cluster sequence (C_Sections refs); each cluster gets 0-2 small ACCENTS props of its zone round it.
 local THEMES: { { Kind } } = {
 	{ K.GrassIsland, K.Cloud, K.WindmillIsle, K.Balloon, K.Cloud, K.GrassIsland, K.Cloud, K.WindmillIsle, K.Balloon, K.Cloud, K.GrassIsland, K.Cloud },
-	{ K.CandyCloud, K.RainbowArc, K.Prism, K.CandyIsle, K.CandyCloud, K.Prism, K.CandyCloud, K.CandyIsle, K.Prism, K.RainbowArc, K.CandyCloud, K.Prism },
-	{ K.Spire, K.LightningRod, K.StormPuff, K.ThunderRock, K.Spire, K.StormPuff, K.LightningRod, K.Spire, K.ThunderRock, K.StormPuff, K.Spire, K.LightningRod },
+	{ K.CandyCloud, K.RainbowArc, K.Prism, K.CandyIsle, K.CloudShelf, K.Pagoda, K.CandyCloud, K.CandyIsle, K.Prism, K.CloudShelf, K.Pagoda, K.Prism },
+	{ K.Spire, K.LightningRod, K.StormPuff, K.Monolith, K.ThunderRock, K.Spire, K.StormPuff, K.LightningRod, K.Monolith, K.Spire, K.ThunderRock, K.StormPuff },
 	{ K.Planet, K.Satellite, K.Beacon, K.HoloRing, K.Planet, K.Satellite, K.Beacon, K.Planet, K.HoloRing, K.Satellite, K.Beacon, K.Planet },
-	{ K.MoonRock, K.IceCrystal, K.MoonRock, K.MiniMoon, K.IceCrystal, K.MoonRock, K.IceCrystal, K.MoonRock, K.MiniMoon, K.IceCrystal, K.MoonRock, K.IceCrystal },
-	{ K.StarCluster, K.CosmicCrystal, K.Nebula, K.Asteroid, K.StarCluster, K.CosmicCrystal, K.StarCluster, K.Nebula, K.Asteroid, K.StarCluster, K.CosmicCrystal, K.Nebula },
+	{ K.MoonRock, K.IceCrystal, K.MoonRock, K.MoonArch, K.IceCrystal, K.MoonRock, K.IceCrystal, K.MoonRock, K.MoonArch, K.IceCrystal, K.MoonRock, K.IceCrystal },
+	{ K.RuinPillar, K.CosmicCrystal, K.Nebula, K.Comet, K.Asteroid, K.RuinPillar, K.Comet, K.Nebula, K.CosmicCrystal, K.Asteroid, K.RuinPillar, K.Comet },
 }
-local SLOTS = { "L", "R", "D", "R", "L", "U", "R", "L", "D", "L", "R", "U" }
--- Two landmarks per zone: { kind, slot } at 35 % and 75 % of the zone.
+local ACCENTS: { Kind } = { K.Cloud, K.CandyCloud, K.StormPuff, K.MoonRock, K.IceCrystal, K.Comet }
+-- Two far mega-landmarks per zone (centred 150-300 studs off the corridor line, 2x size): { kind, side }.
 local LANDMARKS: { { { any } } } = {
 	{ { K.BigIsland, "L" }, { K.CloudBank, "R" } },
 	{ { K.GiantRainbow, "L" }, { K.CandyIsle, "R" } },
 	{ { K.StormPeak, "L" }, { K.StormPeak, "R" } },
 	{ { K.RingedPlanet, "L" }, { K.Earth, "D" } },
 	{ { K.BigMoon, "R" }, { K.CraterIsle, "L" } },
-	{ { K.Constellation, "U" }, { K.Astrolabe, "R" } },
+	{ { K.RuinTemple, "U" }, { K.Astrolabe, "R" } },
 }
 
 -- World position of a cluster of radius r at corridor (s, ox, oy): lifted clear of the ground biomes, then pushed
@@ -742,8 +746,17 @@ local function placeDecor(ctx: Ctx, s: number, ox: number, oy: number, r: number
 	return pos
 end
 
-local function slotOffsets(ctx: Ctx, slot: string, r: number, rng: Random, gap: number, spread: number): (number, number)
+-- Corridor offsets for a cluster of radius r on `slot` (Left, Right, Down, Up): gap + 0..spread studs off the window
+-- edge, or (far) centred 150-300 studs off the corridor line and never closer than the window edge + r + 20.
+local function slotOffsets(ctx: Ctx, slot: string, r: number, rng: Random, gap: number, spread: number, far: boolean): (number, number)
 	local hw, hh = ctx.CorridorMath.HALF_WIDTH, ctx.CorridorMath.HALF_HEIGHT
+	if far then
+		local d = rng:NextNumber(150, 300)
+		if slot == "L" or slot == "R" then
+			return (if slot == "L" then -1 else 1) * math.max(d, hw + r + 20), rng:NextNumber(-hh, hh + 40)
+		end
+		return rng:NextNumber(-hw, hw), (if slot == "D" then -1 else 1) * math.max(d, hh + r + 20)
+	end
 	if slot == "L" or slot == "R" then
 		return (if slot == "L" then -1 else 1) * (hw + gap + r + rng:NextNumber(0, spread)), rng:NextNumber(-hh, hh + 15)
 	elseif slot == "D" then
@@ -752,38 +765,158 @@ local function slotOffsets(ctx: Ctx, slot: string, r: number, rng: Random, gap: 
 	return rng:NextNumber(-hw, hw), hh + gap + r + rng:NextNumber(0, spread * 0.6)
 end
 
+-- Day 2 P7 framing beats, one per ~100 studs: a zone-themed frame round the tunnel in its cross plane (frame space: the
+-- window is |x| <= 65, |y| <= 35, its corners 74 from the axis). Side pairs stand at |x| >= window edge + their depth
+-- toward the axis and face the corridor; rings and arches keep an inner radius of 92+ round the axis; Tesla bolts arc
+-- 50+ above it. Returns the beat s values (side clusters keep off them).
+local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number): { number }
+	local CM = ctx.CorridorMath
+	local hw, hh = CM.HALF_WIDTH, CM.HALF_HEIGHT
+	local span = zone.EndS - s0
+	local nb = math.max(2, math.floor(span / 100))
+	local beats: { number } = {}
+	for i = 1, nb do
+		local s = s0 + span * (i - 0.5) / nb
+		beats[i] = s
+		local frame = CM.frameAt(s)
+		local m = Util.Model("Beat", folder)
+		Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+		local odd = i % 2 == 1
+		-- a world-upright pair of `name` meshes (fitted radius r) at frame (±x, y, z), facing the corridor, leaning in
+		local function pair(name: string, r: number, x: number, y: number, z: number, lean: number)
+			for _, sx in { -1, 1 } do
+				local p = (frame * CFrame.new(sx * x, y, z + rng:NextNumber(-6, 6))).Position
+				meshProp(m, name, CFrame.lookAt(p, p - sx * frame.RightVector) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0) * CFrame.Angles(-lean, 0, 0), r)
+			end
+		end
+		if zone.Id == 1 then -- REF-057/058: tiered grass isles with their waterfall cliffs facing in, a cloud deck below
+			pair("TieredIsle", 24, hw + 30, -20, 0, 0)
+			local deck = (frame * CFrame.new(rng:NextNumber(-25, 25), -(hh + 32), 0)).Position
+			puff(m, CFrame.new(deck) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0), 30, C.White, C.White, nil, "LayeredDeck")
+		elseif zone.Id == 2 then -- REF-065/067: a rainbow arch over (odd) or under (even) the route, pastel pagodas
+			-- RainbowArch: bbox 255 x 133, arc centre 59.3 below the bbox centre, inner band edge radius 97.4
+			if odd then
+				meshProp(m, "RainbowArch", frame * CFrame.new(0, 39.3, 0), 127.7) -- arc centre 20 below the axis
+			else
+				meshProp(m, "RainbowArch", frame * CFrame.new(0, -121.3, 0) * CFrame.Angles(0, math.pi / 2, 0), 127.7) -- apex 55 below
+				pair("CrystalPagoda", 26, hw + 24, -6, 0, 0.06)
+			end
+		elseif zone.Id == 3 then -- REF-071/073: leaning basalt spire pairs (odd), Tesla coils arcing a bolt over the ceiling (even)
+			if odd then
+				pair("BasaltSpire", 30, hw + 22, -12, 0, 0.3)
+			else
+				for _, sx in { -1, 1 } do
+					local coil = frame * CFrame.new(sx * (hw + 14), hh - 4, 0) -- 40 tall: 11..51 above the axis
+					meshProp(m, "TeslaCoil", coil, 20)
+					dp(m, "Orb", Vector3.one * 6, coil * CFrame.new(0, 22.5, 0), zone.Colors.Accent, NEON, BALL)
+				end
+				local arc = Util.Model("TeslaArc", m)
+				local pts: { Vector2 } = {}
+				for k, p in { { -76, 54 }, { -54, 63 }, { -33, 51 }, { -10, 65 }, { 12, 52 }, { 34, 64 }, { 55, 51 }, { 76, 54 } } do
+					pts[k] = Vector2.new(p[1], p[2] + (if k > 1 and k < 8 then rng:NextNumber(-2, 2) else 0))
+				end
+				zigzag(arc, frame, pts, 1.1, RGB(200, 240, 255), NEON)
+				local seed = rng:NextNumber()
+				for k, link in arc:GetChildren() do
+					local b = link :: BasePart
+					b.Transparency, b.CastShadow = 1, false
+					b:SetAttribute("FlashSeed", seed) -- the client blinks every link of this bolt together
+					game:GetService("CollectionService"):AddTag(b, "StormFlash")
+					if k == 4 then
+						local l = Instance.new("PointLight")
+						l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = RGB(190, 230, 255), 5, 70, false, false
+						l.Parent = b
+					end
+				end
+			end
+		elseif zone.Id == 4 then -- REF-084/086: an orbital truss ring round the tunnel every beat, satellites ahead of it (odd)
+			meshProp(m, "TrussRing", frame * CFrame.Angles(0, 0, rng:NextNumber(-0.35, 0.35)), 113.5)
+			if odd then
+				for _, sx in { -1, 1 } do
+					satellite(m, (frame * CFrame.new(sx * (hw + 30), rng:NextNumber(-10, 25), -40)).Position, 13, rng, zone, frame.Rotation)
+				end
+			end
+		elseif zone.Id == 5 then -- REF-091/093: broken moon-temple arch pairs (odd), a crater-rock ring arch with ice feet (even)
+			if odd then
+				pair("MoonTempleArch", 26, hw + 24, -8, 0, 0.08)
+			else
+				for k = 0, 8 do
+					local a = math.rad(10 + 20 * k)
+					meshProp(m, "LunarAsteroid", frame * CFrame.new(100 * math.cos(a), 100 * math.sin(a) - 15, rng:NextNumber(-4, 4)) * randomTilt(rng, math.pi), rng:NextNumber(11, 15))
+				end
+				for _, sx in { -1, 1 } do
+					iceCrystal(m, (frame * CFrame.new(sx * 104, -22, 0)).Position, 13, rng, zone, frame.Rotation)
+				end
+			end
+		else -- REF-097/099: a golden armillary ring turning round the tunnel every beat up to 2,700, marble ruin pairs
+			-- (odd) and crystal comets (even) just ahead of it
+			local ring = meshProp(m, "ArmillaryRing", frame * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi)), 101)
+			local body = ring and ring:FindFirstChildWhichIsA("MeshPart", true)
+			if body then
+				local b = body :: BasePart
+				b.Material, b.Color = NEON, RGB(255, 240, 190) -- vertex-coloured gold went rust-red under the Z6 purple night
+				Util.SpinBlades({ b }, frame.Position, frame.LookVector)
+			end
+			if odd then
+				pair("RuinPillar", 20, hw + 18, -4, -28, 0.22)
+			else
+				for _, sx in { -1, 1 } do
+					comet(m, (frame * CFrame.new(sx * (hw + 30), hh + 20, -20)).Position, 16, rng, zone, frame.Rotation)
+				end
+			end
+		end
+	end
+	return beats
+end
+
 local function buildDecor(ctx: Ctx, zone: any): Folder
 	local CM = ctx.CorridorMath
 	local folder = Util.Folder("Zone_" .. zone.Id)
 	local rng = Random.new(7000 + zone.Id) -- fixed seed: every rebuild places the same decor
 	local theme = THEMES[(zone.Id - 1) % #THEMES + 1]
+	local accent = ACCENTS[(zone.Id - 1) % #ACCENTS + 1]
 	local s0 = math.max(zone.StartS, HUB_CLEAR_S)
 	local span = zone.EndS - s0
 	local rot = CM.frameAt(s0).Rotation -- the corridor is straight: one cross-plane orientation
-	local function put(kind: Kind, s: number, slot: string, gap: number, spread: number)
-		local r = kind.R * rng:NextNumber(0.85, 1.2)
+	local beats = buildBeats(ctx, zone, folder, rng, s0)
+	-- one cluster: `kind` plus `accents` small accent props round it (placeDecor keeps each out of the window); zone 1
+	-- mirrors side clusters to the other side (Day 2 P5: the vista behind Gate_1 is symmetric from spawn)
+	local function put(kind: Kind, s: number, slot: string, gap: number, spread: number, far: boolean, accents: number)
+		local r = kind.R * (if far then 2 else rng:NextNumber(0.7, 1.35))
 		-- keep clear of this zone's gate and the next one
 		local lo, hi = math.max(s0, zone.StartS + r + 10), zone.EndS - r - 10
 		s = if lo < hi then math.clamp(s, lo, hi) else (lo + hi) / 2
-		local ox, oy = slotOffsets(ctx, slot, r, rng, gap, spread)
-		local m = Util.Model(kind.Name, folder)
-		Util.Stream(m, Enum.ModelStreamingMode.Atomic)
-		kind.Build(m, placeDecor(ctx, s, ox, oy, r), r, rng, zone, rot)
-		-- Day 2 P5: the vista behind Gate_1 is symmetric from spawn - every side cluster in zone 1 gets a mirror twin
-		if zone.Id == 1 and (slot == "L" or slot == "R") then
-			local twin = Util.Model(kind.Name, folder)
-			Util.Stream(twin, Enum.ModelStreamingMode.Atomic)
-			kind.Build(twin, placeDecor(ctx, s, -ox, oy, r), r, rng, zone, rot)
+		local ox, oy = slotOffsets(ctx, slot, r, rng, gap, spread, far)
+		local extra = {}
+		for k = 1, accents do
+			local ar = accent.R * rng:NextNumber(0.35, 0.6)
+			extra[k] = { ar, math.clamp(s + rng:NextNumber(-1.2, 1.2) * r, zone.StartS + 12, zone.EndS - 12), rng:NextNumber(-1.5, 1.5) * r, rng:NextNumber(-1, 1) * r }
+		end
+		for _, sign in (if zone.Id == 1 and (slot == "L" or slot == "R") then { 1, -1 } else { 1 }) do
+			local m = Util.Model(kind.Name, folder)
+			Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+			kind.Build(m, placeDecor(ctx, s, sign * ox, oy, r), r, rng, zone, rot)
+			for _, e in extra do
+				accent.Build(m, placeDecor(ctx, e[2], sign * (ox + e[3]), oy + e[4], e[1]), e[1], rng, zone, rot)
+			end
 		end
 	end
-	-- one cluster per ~24 studs (at least the 12 theme kinds), so the long space sections are as busy as Breeze Valley
+	-- one cluster per ~24 studs (at least the 12 theme kinds), side picked at random; L / R near a framing beat move
+	-- above or below the tunnel
 	local n = math.max(#theme, math.floor(span / DECOR_SPACING))
 	for j = 1, n do
 		local s = s0 + span * (j - 0.5) / n + rng:NextNumber(-0.2, 0.2) * span / n
-		put(theme[(j - 1) % #theme + 1], s, SLOTS[(j - 1) % #SLOTS + 1], 18, 45)
+		local roll = rng:NextNumber()
+		local slot = if roll < 0.36 then "L" elseif roll < 0.72 then "R" elseif roll < 0.86 then "D" else "U"
+		for _, b in beats do
+			if math.abs(s - b) < 24 and (slot == "L" or slot == "R") then
+				slot = if roll < 0.54 then "D" else "U"
+			end
+		end
+		put(theme[(j - 1) % #theme + 1], s, slot, 18, 45, false, rng:NextInteger(0, 2))
 	end
 	for j, lm in LANDMARKS[(zone.Id - 1) % #LANDMARKS + 1] do
-		put(lm[1] :: Kind, s0 + span * (if j == 1 then 0.35 else 0.75), lm[2] :: string, 30, 20)
+		put(lm[1] :: Kind, s0 + span * (if j == 1 then 0.35 else 0.75), lm[2] :: string, 30, 20, true, 0)
 	end
 	return folder
 end
@@ -919,7 +1052,7 @@ function Corridor.Build(ctx: Ctx): (number, number, string)
 		Util.Warn(ctx, string.format("placed %d of %d planned storm clouds (ZoneId outside ZonesConfig.List)", placed, #plan))
 	end
 	local parts, meshes = Util.Count(root)
-	return parts, meshes, string.format("%d gates (Gate_1 = hub launch torii), 12 clusters + 2 landmarks per zone, %d storm clouds", #ctx.ZonesConfig.List, placed)
+	return parts, meshes, string.format("%d gates (Gate_1 = hub launch torii), framing beats + clusters + 2 far landmarks per zone, %d storm clouds", #ctx.ZonesConfig.List, placed)
 end
 
 return Corridor

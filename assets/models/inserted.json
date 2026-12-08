@@ -313,5 +313,60 @@
   "assetId": "104692500881343",
   "kind": "CorridorProp",
   "time": "2026-12-07 18:52"
+ },
+ "TieredIsle": {
+  "assetId": "131578186239326",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:15"
+ },
+ "CrystalPagoda": {
+  "assetId": "111841919849274",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:15"
+ },
+ "BasaltSpire": {
+  "assetId": "123676507828625",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:15"
+ },
+ "TrussRing": {
+  "assetId": "106514199613435",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:15"
+ },
+ "LunarAsteroid": {
+  "assetId": "103532303588984",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:15"
+ },
+ "MoonTempleArch": {
+  "assetId": "139048772860465",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:15"
+ },
+ "ArmillaryRing": {
+  "assetId": "89898840849004",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:35"
+ },
+ "RuinPillar": {
+  "assetId": "114112970150281",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:16"
+ },
+ "CrystalComet": {
+  "assetId": "118598941384307",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:16"
+ },
+ "RainbowArch": {
+  "assetId": "114067532249584",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:21"
+ },
+ "TeslaCoil": {
+  "assetId": "128707437670431",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 19:21"
  }
 }

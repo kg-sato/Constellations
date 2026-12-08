@@ -632,7 +632,9 @@ local flashers: { [Instance]: Flash } = {}
 local hazAcc = 0
 
 local function addFlash(inst: Instance)
-	local h = (#inst:GetFullName() * 0.37 + (if inst:IsA("BasePart") then inst.Position.Z * 0.013 else 0)) % 1
+	-- a shared FlashSeed (P7 Tesla arcs: one bolt, several links) makes the parts blink together
+	local seed = inst:GetAttribute("FlashSeed")
+	local h = if type(seed) == "number" then seed % 1 else (#inst:GetFullName() * 0.37 + (if inst:IsA("BasePart") then inst.Position.Z * 0.013 else 0)) % 1
 	flashers[inst] = { Seed = h * 10, Period = 2.6 + 1.6 * h }
 end
 

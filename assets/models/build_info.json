@@ -1077,5 +1077,191 @@
   "refs": [
    "REF-102"
   ]
+ },
+ "TieredIsle": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/TieredIsle.glb",
+  "tris": 346,
+  "budget": 2500,
+  "sizeStuds": [
+   41.156,
+   24.3,
+   26.531
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-057",
+   "REF-058"
+  ]
+ },
+ "CrystalPagoda": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/CrystalPagoda.glb",
+  "tris": 302,
+  "budget": 2500,
+  "sizeStuds": [
+   22.4,
+   42.795,
+   22.4
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-064",
+   "REF-067"
+  ]
+ },
+ "BasaltSpire": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/BasaltSpire.glb",
+  "tris": 160,
+  "budget": 2500,
+  "sizeStuds": [
+   16.988,
+   44.854,
+   13.573
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-071",
+   "REF-073"
+  ]
+ },
+ "TrussRing": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/TrussRing.glb",
+  "tris": 1256,
+  "budget": 2500,
+  "sizeStuds": [
+   227.0,
+   170.133,
+   8.431
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-084",
+   "REF-086"
+  ]
+ },
+ "LunarAsteroid": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/LunarAsteroid.glb",
+  "tris": 84,
+  "budget": 2500,
+  "sizeStuds": [
+   19.871,
+   15.021,
+   9.262
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-090",
+   "REF-096"
+  ]
+ },
+ "MoonTempleArch": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/MoonTempleArch.glb",
+  "tris": 156,
+  "budget": 2500,
+  "sizeStuds": [
+   23.968,
+   39.462,
+   15.208
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-091",
+   "REF-093"
+  ]
+ },
+ "ArmillaryRing": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/ArmillaryRing.glb",
+  "tris": 960,
+  "budget": 2500,
+  "sizeStuds": [
+   202.0,
+   202.0,
+   6.3
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-097"
+  ]
+ },
+ "RuinPillar": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/RuinPillar.glb",
+  "tris": 216,
+  "budget": 2500,
+  "sizeStuds": [
+   12.122,
+   27.84,
+   9.505
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-097",
+   "REF-099"
+  ]
+ },
+ "CrystalComet": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/CrystalComet.glb",
+  "tris": 106,
+  "budget": 2500,
+  "sizeStuds": [
+   4.4,
+   11.505,
+   28.2
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-096",
+   "REF-102"
+  ]
+ },
+ "RainbowArch": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/RainbowArch.glb",
+  "tris": 1024,
+  "budget": 2500,
+  "sizeStuds": [
+   255.336,
+   132.6,
+   28.0
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-065",
+   "REF-066"
+  ]
+ },
+ "TeslaCoil": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/TeslaCoil.glb",
+  "tris": 784,
+  "budget": 2500,
+  "sizeStuds": [
+   11.2,
+   35.6,
+   11.2
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-073",
+   "REF-074"
+  ]
  }
 }

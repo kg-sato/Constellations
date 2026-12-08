@@ -1206,5 +1206,89 @@
   "type": "Image",
   "assetId": "115765755289187",
   "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\TieredIsle.glb",
+  "type": "Model",
+  "assetId": "131578186239326",
+  "name": "Constellation_TieredIsle",
+  "time": "2026-12-07 19:13"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\CrystalPagoda.glb",
+  "type": "Model",
+  "assetId": "111841919849274",
+  "name": "Constellation_CrystalPagoda",
+  "time": "2026-12-07 19:13"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\BasaltSpire.glb",
+  "type": "Model",
+  "assetId": "123676507828625",
+  "name": "Constellation_BasaltSpire",
+  "time": "2026-12-07 19:13"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\TrussRing.glb",
+  "type": "Model",
+  "assetId": "106514199613435",
+  "name": "Constellation_TrussRing",
+  "time": "2026-12-07 19:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LunarAsteroid.glb",
+  "type": "Model",
+  "assetId": "103532303588984",
+  "name": "Constellation_LunarAsteroid",
+  "time": "2026-12-07 19:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\MoonTempleArch.glb",
+  "type": "Model",
+  "assetId": "139048772860465",
+  "name": "Constellation_MoonTempleArch",
+  "time": "2026-12-07 19:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\ArmillaryRing.glb",
+  "type": "Model",
+  "assetId": "86468676292089",
+  "name": "Constellation_ArmillaryRing",
+  "time": "2026-12-07 19:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\RuinPillar.glb",
+  "type": "Model",
+  "assetId": "114112970150281",
+  "name": "Constellation_RuinPillar",
+  "time": "2026-12-07 19:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\CrystalComet.glb",
+  "type": "Model",
+  "assetId": "118598941384307",
+  "name": "Constellation_CrystalComet",
+  "time": "2026-12-07 19:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\RainbowArch.glb",
+  "type": "Model",
+  "assetId": "114067532249584",
+  "name": "Constellation_RainbowArch",
+  "time": "2026-12-07 19:21"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\TeslaCoil.glb",
+  "type": "Model",
+  "assetId": "128707437670431",
+  "name": "Constellation_TeslaCoil",
+  "time": "2026-12-07 19:21"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\ArmillaryRing.glb",
+  "type": "Model",
+  "assetId": "89898840849004",
+  "name": "Constellation_ArmillaryRing",
+  "time": "2026-12-07 19:35"
  }
 ]

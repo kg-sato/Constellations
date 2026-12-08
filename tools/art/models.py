@@ -172,6 +172,198 @@ def StormAnvil():
     meta_cloud(base + mid + anvil, 490, (74, 76, 116), (206, 208, 232), floor=0.6, ceil=16.8, gamma=0.85)
 
 
+# ---------------------------------------------------------------- P7 corridor framing, clusters and landmarks
+
+def zgrad(lo, hi, z0, z1):
+    return lambda co, n: A.mix(lo, hi, clamp01((co.z - z0) / (z1 - z0)))
+
+
+def arc_pts(r, a0, a1, n, y=0.0):
+    return [(r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y, r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
+            for i in range(n + 1)]
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-057", "REF-058"])
+def TieredIsle():
+    # Z1 framing: a two-tier grass island with a waterfall cliff, a rocklet, a rope bridge and three trees
+    GRASS, GRASS2, DIRT, STONE = (110, 200, 90), (150, 225, 110), (150, 104, 66), (120, 116, 124)
+    for (x, y, z, r, d) in ((0, 0, 0, 13, 13), (17, 2, -7, 7, 8), (-13, -3, 5, 4.5, 6)):
+        A.cone(r * 1.02, r, 1.8, loc=(x, y, z + 0.9), seg=10, color=GRASS, smooth=False,
+               vert_fn=lambda co, n, z=z: GRASS2 if n.z > 0.5 else GRASS)
+        A.cone(r * 0.18, r, d, loc=(x, y, z - d / 2), seg=10, color=DIRT, smooth=False,
+               vert_fn=zgrad(STONE, DIRT, z - d, z - d * 0.3))
+    A.box((3.2, 0.8, 15), loc=(5, -11.6, -6.2), color=(200, 236, 255), smooth=False,
+          vert_fn=zgrad((120, 190, 245), (236, 250, 255), -13.7, 1.3))
+    A.ico((3.2, 2.2, 1.6), loc=(5, -11.4, -14), subdiv=1, color=(236, 246, 255), smooth=True)
+    A.tube([(11.5, 1, 0.5), (14, 1.5, -2.2), (16, 2, -6.2)], [0.45, 0.45, 0.45], sides=4, flat=0.25,
+           ref=(0, 0, 1), color=(176, 120, 70), smooth=False)
+    for (x, y, z, h) in ((-4, 3, 1.8, 6), (3, 5, 1.8, 5), (18, 3, -5.2, 4.5)):
+        A.cone(0.35, 0.35, h * 0.4, loc=(x, y, z + h * 0.2), seg=5, color=(120, 80, 50), smooth=False)
+        A.cone(h * 0.38, 0.0, h * 0.8, loc=(x, y, z + h * 0.75), seg=6, color=(70, 160, 80), smooth=False,
+               vert_fn=zgrad((60, 140, 70), (130, 210, 110), z + h * 0.35, z + h * 1.15))
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-064", "REF-067"])
+def CrystalPagoda():
+    # Z2 framing: a pastel sky pagoda, four tiers, flared roofs, a crystal spire, crystals round the base
+    TIERS = [(255, 200, 230), (200, 210, 255), (200, 255, 225), (255, 236, 190)]
+    ROOF = [(240, 120, 200), (150, 140, 255), (110, 210, 200), (255, 170, 120)]
+    z = 0.0
+    for i in range(4):
+        r = 8.0 - 1.6 * i
+        h = 6.0 - 0.8 * i
+        A.cone(r, r, h, loc=(0, 0, z + h / 2), seg=8, color=TIERS[i], smooth=False)
+        A.cone(r + 3.2, r * 0.35, 2.6, loc=(0, 0, z + h + 1.0), seg=8, color=ROOF[i], smooth=False,
+               vert_fn=zgrad(ROOF[i], A.mix(ROOF[i], (255, 255, 255), 0.5), z + h - 0.3, z + h + 2.3))
+        z += h + 2.0
+    A.cone(1.6, 0.0, 9, loc=(0, 0, z + 4.5), seg=6, color=(235, 245, 255), smooth=False,
+           vert_fn=zgrad((180, 220, 255), (255, 255, 255), z, z + 9))
+    for k in range(5):
+        a = math.radians(72 * k + 20)
+        A.cone(1.3, 0.0, 6 + (k % 2) * 3, loc=(7.5 * math.cos(a), 7.5 * math.sin(a), -2.0),
+               rot=(math.cos(a) * -25, math.sin(a) * 25, 0), seg=5, color=TIERS[k % 4], smooth=False)
+    A.cone(9.5, 3.0, 5.0, loc=(0, 0, -2.5), rot=(180, 0, 0), seg=8, color=(236, 220, 255), smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-065", "REF-066"])
+def RainbowArch():
+    # Z2 framing: a four-band rainbow arch over (or under) the whole tunnel (inner radius 101), cloud puffs at both feet
+    BANDS = ((255, 110, 200), (255, 215, 80), (110, 230, 160), (100, 190, 255))
+    for k, col in enumerate(BANDS):
+        A.tube(arc_pts(122 - 7 * k, 0, 180, 18), [3.6] * 19, sides=6, flat=2.6, ref=(0, 1, 0), color=col, cap=False,
+               smooth=True, sharp=80)
+    for sx in (-1, 1):
+        A.ico((17, 14, 10), loc=(sx * 111.5, 0, 3), subdiv=2, color=(255, 255, 255), smooth=True,
+              vert_fn=zgrad((200, 212, 245), (255, 255, 255), -6, 10))
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-073", "REF-074"])
+def TeslaCoil():
+    # Z3 framing: a floating Tesla coil - basalt rock base, silver column wound with copper coils, toroid crown
+    # (the game adds the neon orb on top and the arcing bolt between a pair)
+    COPPER, COPPER2, DARK, SILVER = (225, 135, 70), (250, 185, 110), (40, 44, 62), (210, 216, 232)
+    A.cone(5.0, 3.6, 5, loc=(0, 0, 2.5), seg=8, color=DARK, smooth=False,
+           vert_fn=zgrad((30, 34, 50), (84, 90, 118), 0, 5))
+    A.cone(5.0, 0.8, 7, loc=(0, 0, -3.5), rot=(180, 0, 0), seg=7, color=DARK, smooth=False)
+    A.cone(1.5, 1.3, 22, loc=(0, 0, 16), seg=8, color=SILVER, smooth=False)
+    for i in range(6):
+        A.ring_band(1.4, 2.9, 1.3, seg=12, rot=(90, 0, 0), loc=(0, 0, 8 + 2.3 * i),
+                    color=COPPER if i % 2 == 0 else COPPER2, smooth=False)
+    A.ring_band(2.2, 5.6, 2.2, seg=16, rot=(90, 0, 0), loc=(0, 0, 27.5), color=SILVER, smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-071", "REF-073"])
+def BasaltSpire():
+    # Z3 framing / clusters: tilted faceted basalt columns of mixed heights with glowing cyan rune bands
+    DARK, LIGHT, RUNE = (36, 40, 58), (84, 90, 118), (90, 230, 255)
+    cols = ((0, 0, 3.2, 34, 4), (5.2, 1.5, 2.4, 24, -7), (-4.6, -1, 2.6, 27, 6), (2, -4.5, 2.0, 18, -4), (-2.5, 4.2, 1.8, 15, 9))
+    for x, y, r, h, tilt in cols:
+        def shade(co, n, h=h):
+            t = co.z / h
+            if abs(t - 0.62) < 0.05 or abs(t - 0.74) < 0.03:
+                return RUNE
+            return A.mix(DARK, LIGHT, clamp01(0.25 + 0.5 * t + 0.25 * n.z))
+        A.cone(r, r * 0.82, h, loc=(x, y, h / 2), rot=(tilt * 0.6, tilt, 0), seg=6, color=DARK, smooth=False,
+               vert_fn=shade)
+        A.cone(r * 0.82, 0.0, r * 1.1, loc=(x + math.sin(math.radians(tilt)) * h * 0.5, y, h + r * 0.5),
+               rot=(tilt * 0.6, tilt, 0), seg=6, color=LIGHT, smooth=False)
+    A.cone(6.5, 0.0, 8, loc=(0, 0, -3.5), rot=(180, 0, 0), seg=6, color=DARK, smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-084", "REF-086"])
+def TrussRing():
+    # Z4 framing: an orbital station ring round the whole tunnel (radius 100, axis = flight axis), open top and bottom:
+    # two truss arcs (4 rails + zig-zag struts), solar panels and beacon lights
+    RAIL, STRUT, PANEL, LAMP = (200, 210, 230), (140, 150, 175), (60, 110, 220), (120, 240, 255)
+    for a0, a1 in ((-55, 55), (125, 235)):
+        for rr in (97.0, 103.0):
+            for y in (-2.5, 2.5):
+                A.tube(arc_pts(rr, a0, a1, 12, y), [0.9] * 13, sides=4, color=RAIL, cap=False, smooth=False)
+        for i in range(12):
+            p, q = arc_pts(97.0, a0, a1, 12, -2.5)[i], arc_pts(103.0, a0, a1, 12, 2.5)[i + 1]
+            A.tube([p, q], [0.45, 0.45], sides=3, color=STRUT, cap=False, smooth=False)
+            p, q = arc_pts(103.0, a0, a1, 12, -2.5)[i], arc_pts(97.0, a0, a1, 12, 2.5)[i + 1]
+            A.tube([p, q], [0.45, 0.45], sides=3, color=STRUT, cap=False, smooth=False)
+        for i in range(1, 6):
+            a = math.radians(a0 + (a1 - a0) * i / 6)
+            A.box((9, 0.4, 4.5), loc=(109 * math.cos(a), 0, 109 * math.sin(a)), rot=(0, -math.degrees(a), 0),
+                  color=PANEL, smooth=False, vert_fn=lambda co, n: (90, 150, 255) if n.y < -0.5 else (40, 70, 160))
+        for a in (a0, a1):
+            r_ = math.radians(a)
+            A.ico(1.8, loc=(100 * math.cos(r_), -3.5, 100 * math.sin(r_)), subdiv=1, color=LAMP, smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-090", "REF-096"])
+def LunarAsteroid():
+    # Z5 cluster (tinted rocklets elsewhere): three faceted moon rocks with a few glowing ice crystals
+    import random
+    rnd = random.Random(5)
+    for (x, y, z, r) in ((0, 0, 0, 6), (7.5, 2, -2.5, 3.6), (-6, -1.5, 2, 3.0)):
+        bm_r = (r * rnd.uniform(0.9, 1.15), r * rnd.uniform(0.8, 1.0), r * rnd.uniform(0.7, 0.9))
+        A.ico(bm_r, loc=(x, y, z), subdiv=1, rot=(rnd.uniform(0, 60), rnd.uniform(0, 60), 0), smooth=False,
+              color=(150, 152, 170), face_fn=lambda c, n: A.mix((92, 94, 116), (206, 208, 222), clamp01(0.5 + 0.5 * n.z)))
+    for d, L in (((0.3, -0.4, 1), 5), ((-0.6, -0.5, 0.6), 4), ((0.8, 0.2, 0.7), 3.5)):
+        v = A.Vector(d).normalized()
+        A.cone(0.8, 0.0, L, loc=tuple(v * (5.2 + L / 2)), rot=along(v), seg=5, color=(140, 230, 255), smooth=False,
+               vert_fn=lambda co, n: (200, 245, 255) if n.z > 0 else (120, 210, 250))
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-091", "REF-093"])
+def MoonTempleArch():
+    # Z5 framing: a broken moonstone temple arch - two fluted pillars (one snapped), a cracked lintel, glowing runes
+    STONE, SHADE, RUNE = (214, 218, 236), (150, 156, 186), (110, 230, 255)
+    def pillar(x, h, snap):
+        A.box((5, 5, 1.6), loc=(x, 0, 0.8), color=SHADE, smooth=False)
+        A.cone(1.9, 1.7, h, loc=(x, 0, 1.6 + h / 2), seg=8, color=STONE, smooth=False,
+               vert_fn=lambda co, n, h=h: RUNE if abs(co.z - (1.6 + h * 0.55)) < 0.35 else A.mix(SHADE, STONE, clamp01(0.4 + n.z * 0.3 + co.z / 40)))
+        if snap:
+            A.cone(1.75, 1.75, 3.0, loc=(x + 1.2, -0.5, 1.6 + h + 1.2), rot=(14, -22, 0), seg=8, color=STONE, smooth=False)
+        else:
+            A.box((5.2, 5.2, 1.4), loc=(x, 0, 1.6 + h + 0.7), color=SHADE, smooth=False)
+    pillar(-9, 26, False)
+    pillar(9, 17, True)
+    A.box((14, 4.6, 2.6), loc=(-3.5, 0, 31.2), rot=(0, -8, 0), color=STONE, smooth=False,
+          vert_fn=lambda co, n: RUNE if abs(co.x + 3.5) < 4 and n.y < -0.5 and abs(co.z - 31.2) < 0.4 else (STONE if n.z > 0.3 else SHADE))
+    A.cone(8, 2.5, 6, loc=(0, 0, -3), rot=(180, 0, 0), seg=7, color=(130, 134, 160), smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-097"])
+def ArmillaryRing():
+    # Z6 framing: golden armillary rings round the whole tunnel (radius ~95, axis = flight axis) with zodiac studs
+    GOLD, DEEP, STUD = (255, 228, 130), (245, 196, 90), (255, 250, 232)  # pale: the game draws it Neon (deep gold went red)
+    A.ring_band(92, 96, 2.4, seg=48, color=GOLD, smooth=False,
+                vert_fn=lambda co, n: DEEP if abs(n.y) > 0.5 else GOLD)
+    A.ring_band(99, 101, 1.4, seg=48, rot=(0, 0, 0), loc=(0, 3.2, 0), color=DEEP, smooth=False)
+    for k in range(12):
+        a = math.radians(30 * k + 15)
+        A.gem2(A.star_pts(4, 2.4, 0.9), 0.8, 0.8, loc=(94 * math.cos(a), -1.6, 94 * math.sin(a)), color=STUD,
+               smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-097", "REF-099"])
+def RuinPillar():
+    # Z6 cluster: floating celestial marble pillar ruin with gold bands, a snapped top and a fallen drum
+    MARBLE, VEIN, GOLD = (240, 236, 250), (196, 186, 226), (250, 206, 90)
+    A.box((6, 6, 1.8), loc=(0, 0, 0.9), color=GOLD, smooth=False)
+    A.cone(2.2, 2.0, 18, loc=(0, 0, 10.8), seg=10, color=MARBLE, smooth=True, sharp=30,
+           vert_fn=lambda co, n: A.mix(VEIN, MARBLE, clamp01(0.5 + 0.5 * math.sin(co.z * 0.9 + co.x * 2))))
+    for z in (4.2, 15.5):
+        A.cone(2.45, 2.45, 0.8, loc=(0, 0, z), seg=10, color=GOLD, smooth=False)
+    A.cone(2.05, 2.05, 3.2, loc=(1.0, -0.6, 21.6), rot=(18, -12, 0), seg=10, color=MARBLE, smooth=False)
+    A.cone(2.0, 2.0, 3.2, loc=(4.8, 1.5, 2.2), rot=(90, 0, 30), seg=10, color=VEIN, smooth=False)
+    A.cone(5, 1.5, 4, loc=(0, 0, -2), rot=(180, 0, 0), seg=7, color=(120, 90, 170), smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 2500, ["REF-096", "REF-102"])
+def CrystalComet():
+    # Z6 cluster: a glowing crystal comet - faceted head, long tapering tail fading violet (head toward -Y = ahead)
+    HEAD, TAIL0, TAIL1 = (236, 220, 255), (200, 140, 255), (90, 40, 170)
+    A.gem2([(2.2 * math.cos(math.radians(60 * i)), 2.2 * math.sin(math.radians(60 * i))) for i in range(6)], 3.2, 1.2,
+           color=HEAD, smooth=False, rot=(0, 0, 0))
+    A.tube([(0, 1.0 + 3 * i, 0.15 * i * i) for i in range(9)], [2.0 - 0.24 * i for i in range(8)] + [0.0], sides=6,
+           color=TAIL0, smooth=True, vert_fn=lambda co, n: A.mix(TAIL0, TAIL1, clamp01(co.y / 25)))
+
+
 # ---------------------------------------------------------------- P6 zone hazard visuals (same hitbox, new look)
 
 def along(d):

@@ -2,7 +2,7 @@
 -- prelaunch_stage (coordinator, Edit): stages avatars with wings, pets and a lighting look in Workspace.QA_Prelaunch for
 -- tools/prelaunch_shots.py. __SPEC__ is JSON: { avatars = { { pos, yaw, wing, tilt } }, pets = { { id, pos, yaw, scale } },
 -- lighting = { Prop = value }, tint = { {r,g,b}, brightness, contrast, saturation }, sky = { 6 image ids },
--- bolts = { { from, seed } }, atmo = { {r,g,b} colour, {r,g,b} decay } }. Every call clears the previous stage and
+-- bolts = { { from, seed } }, atmo = { {r,g,b} colour, {r,g,b} decay }, flash = true }. Every call clears the previous stage and
 -- restores the saved Lighting, Sky and Atmosphere first;
 -- { clear = true } only clears. Nothing here is saved: the shots tool clears before save_place.
 local HttpService = game:GetService("HttpService")
@@ -40,6 +40,14 @@ if savedAtmo and atmo then
 		atmo.Density = t[3]
 	end
 	Lighting:SetAttribute("QA_PrelaunchAtmo", nil)
+end
+-- flash = true (Day 2 P7): show the client-blinked StormFlash bolts / Tesla arcs lit for the photo; restored here
+local CS = game:GetService("CollectionService")
+for _, p in CS:GetTagged("StormFlash") do
+	if p:IsA("BasePart") and p:GetAttribute("QA_Flash") then
+		p.Transparency = 1
+		p:SetAttribute("QA_Flash", nil)
+	end
 end
 local old = workspace:FindFirstChild("QA_Prelaunch")
 if old then
@@ -178,6 +186,14 @@ for _, b in spec.bolts or {} do
 	strike(v3(b.from), b.steps or 16, b.len or 17, b.w or 1.1, 4, true)
 end
 
+if spec.flash then
+	for _, p in CS:GetTagged("StormFlash") do
+		if p:IsA("BasePart") and p.Transparency >= 1 then
+			p.Transparency = 0
+			p:SetAttribute("QA_Flash", true)
+		end
+	end
+end
 if spec.lighting then
 	local keep = {}
 	for k, v in spec.lighting do

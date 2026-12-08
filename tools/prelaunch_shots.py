@@ -30,6 +30,20 @@ def stage(spec):
 
 
 SHOTS = []  # (name, stage spec or None = keep, camera, look)
+ZONES_SRC = (ROOT / "src" / "shared" / "Config" / "ZonesConfig.luau").read_text(encoding="utf-8")
+
+
+def zone_light(i, spec=None):
+    """Day 2 P7: stage zone i's real ZonesConfig Lighting (what LightingFx tweens to in flight) on top of spec, so the
+    section photos show S4-6 at dusk / night / space instead of the edit-mode daytime."""
+    body = re.findall(r"Lighting = \{([^}]*)\}", ZONES_SRC)[i - 1]
+    vals = {}
+    for k, v in re.findall(r"(\w+) = (c\([\d, ]+\)|[\d.]+)", body):
+        vals[k] = [int(x) for x in re.findall(r"\d+", v)] if v.startswith("c(") else float(v)
+    out = dict(spec or {"avatars": [], "pets": []})
+    out["lighting"] = {k: vals[k] for k in ("ClockTime", "Ambient", "OutdoorAmbient", "FogEnd", "Brightness") if k in vals}
+    out["atmo"] = [vals["AtmosphereColor"], vals["AtmosphereDecay"], vals["AtmosphereDensity"]]
+    return out
 
 
 def add(name, cam, look, spec=None):
@@ -57,20 +71,20 @@ add("plot_close", [-55, 18, 40], [-85, 3, 40])
 # corridor sections and ground biomes
 GATE_S = [300, 650, 1050, 1550, 2100]  # arch gates at the start of sections 2..6 (path distance)
 for i, s in enumerate(ZONE_MID, 1):
-    add(f"zone{i}_ahead", wp(s - (60 if i == 5 else 90), 0, 18 if i == 5 else 22), wp(s + 120))  # zone 5: a storm cloud sits at -90
+    add(f"zone{i}_ahead", wp(s - (60 if i == 5 else 90), 0, 18 if i == 5 else 22), wp(s + 120), zone_light(i))  # zone 5: a storm cloud sits at -90
     if i > 1:  # side views were empty sky; frame the section's arch gate instead
         g = GATE_S[i - 2]
-        add(f"zone{i}_gate", wp(g - 32, 12, 16), wp(g, 0, 12))
+        add(f"zone{i}_gate", wp(g - 32, 12, 16), wp(g, 0, 12), zone_light(i))
 for i, (z0, z1) in enumerate(GROUND_Z, 1):
     zm = (z0 + z1) / 2
-    add(f"ground{i}", [0, 10, zm + 120], [0, -39, zm - 40])
+    add(f"ground{i}", [0, 10, zm + 120], [0, -39, zm - 40], zone_light(i))
 # hero: avatar with each wing tier on the pad, then flying through its section
 for t, w in enumerate(WINGS, 1):  # back 3/4 on the open floor, facing the runway and gate (the pad glow hid the body)
     add(f"hero_hub_t{t}", [-24, AV_Y + 2.2, 59], [-30, AV_Y + 1.2, 46], {"avatars": [{"pos": [-30, AV_Y, 50], "yaw": 0, "wing": w}], "pets": []})
 for t, w in enumerate(WINGS, 1):
     s = ZONE_MID[t - 1]
     av = wp(s, 0, 5)
-    add(f"hero_fly_z{t}", wp(s - 3, 8, 11), wp(s + 2, 0, 5), {"avatars": [{"pos": av, "yaw": 0, "wing": w, "tilt": 70}], "pets": []})
+    add(f"hero_fly_z{t}", wp(s - 3, 8, 11), wp(s + 2, 0, 5), zone_light(t, {"avatars": [{"pos": av, "yaw": 0, "wing": w, "tilt": 70}], "pets": []}))
 # pets: section lineups on the hub floor, then the REF-197 size shot and the rarity showcase
 for i, pets in enumerate(ZONE_PETS, 1):
     spec = {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 9, HUB_Y, -20], "yaw": 180} for k, p in enumerate(pets)]}
@@ -110,6 +124,13 @@ add("event_eclipse_hub", [0, 80, 120], [0, 0, -40], event("Eclipse"))
 add("event_solar_hub", [0, 80, 120], [0, 0, -40], event("Solar"))
 add("event_eclipse_ahead", [0, 30, 40], [0, 160, -300], event("Eclipse"))
 add("event_eclipse_spawn", [0, 9, 26], [0, 16, -60], event("Eclipse"))  # Day 2 P6: what a player sees at spawn
+# Day 2 P7: one framing beat per section (Corridor.buildBeats spacing), from 70 studs before it, under zone lighting
+ZONE_S = [0, 300, 650, 1050, 1550, 2100, 2700]
+for i, beat in enumerate([1, 1, 2, 1, 2, 1], 1):
+    s0 = max(ZONE_S[i - 1], 70)
+    span = ZONE_S[i] - s0
+    b = s0 + span * (beat - 0.5) / max(2, span // 100)
+    add(f"frame_z{i}", wp(b - 120, 0, 14), wp(b + 20, 0, 8), zone_light(i, {"avatars": [], "pets": [], "flash": True}))
 
 
 def main():

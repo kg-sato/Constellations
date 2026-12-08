@@ -1,0 +1,322 @@
+# Constellation: Day 2 Build Log
+
+This log covers the overnight run on 2026-12-07 to 2026-12-08, which followed `docs/DAY2_OVERNIGHT_INSTRUCTIONS.md`.
+It records only concrete changes, the results of factual checks, and capture paths. It gives no grades or scores.
+
+## Run rules applied
+
+- **End time.** The brief gave no end time, so the run stops at 09:00 on 2026-12-08 (America/Toronto).
+- **Economy.** Wing costs, StardustPerStud, and the rarity, size and modifier odds are unchanged.
+  - The frozen files were not edited: PetsConfig, LuckMath, WingsConfig and ClientBootstrap.
+- **Commits.** Each finished piece is committed as kg-sato. Nothing was pushed or published.
+
+## Blocker: Roblox upload quota
+
+- **What failed.** From about 17:45 to about 18:05 EST on 2026-12-07, every upload returned 429 RESOURCE_EXHAUSTED:
+  - Studio `generate_mesh`;
+  - Open Cloud Decal uploads;
+  - Open Cloud Model uploads.
+- **Recovery.** The quota came back at 18:05.
+- **Parallel jobs fail.** Running `generate_mesh` jobs in parallel failed with "Unable to generate Model" and "Rate limit exceeded".
+  - `tools/art/pet_meshes.py` now runs one job at a time and retries.
+
+## P1: hub egg stands, BuyEgg and the egg hatch removed (commit 6c231c9)
+
+**Removed**
+- Hub Egg Stands (`Hub.luau buildEggStands`).
+- `WorldConfig.Hub.EggStands` and `ShopConfig.Eggs`.
+- The `BuyEgg` server action and its `RollEgg` path.
+- `EggScreen.luau` and `HatchCutscene.luau`: deleted from the repo and from the place.
+- The egg branches in:
+  - `WorldBillboards`, `HUDController`, `ScreenManager`, `AudioController`, `Remotes`, `ScreenKit` and `RemoteValidator`;
+  - the soak test, `fuzz_remotes`, `review_play` and `CONTRACTS`.
+
+**Odds screen**
+- It now lists only landing odds.
+- It also shows the per-pet size chances, the variant chances and the sky-event modifier chance, all read from the configs.
+
+**Checks**
+- `compile_check`: 0 errors.
+- `gate0`: 0 FAIL, including the new check `no shop eggs`.
+- `zfight` scan: n=0.
+
+## P3: wings (commit c5d747d)
+
+**Templates**
+- `tools/gates/build_wings.luau` rebuilds the six `ReplicatedStorage.Assets.Wings` templates.
+- Each tier is an X of four parts: TopL, TopR, BottomL and BottomR.
+  - The bottom wing is 60% of the top's length, turned down and out.
+- T6 adds a middle pair at 45%.
+
+**Tier extras**
+
+| Tier | Extras |
+|---|---|
+| T2 | Shimmer sparkles |
+| T3 | Storm-blue tint, cyan vein beams and crackle sparks |
+| T4 | Slate metal plates, cyan trim beams, and shoulder thrusters that fire only in flight |
+| T5 | Glass crystal wings, plus a moonstone ring spinning on its own motor |
+| T6 | Purple nebula tint, gold rib beams, a middle pair and star sparkles |
+
+**Rig**
+- `HubServer.AttachWing` joins every moving part with a Motor6D, hinged at its template's Hinge attribute.
+  - The T4 attach bug is fixed: the new template renders on the player.
+- `WingMotion.luau` drives the poses:
+  - Idle, walk, launch (two big flaps), flight (swept back) and landing brake.
+  - The bottom wing lags the top by 0.14 s and the middle pair by 0.07 s.
+  - ReducedMotion holds everything still.
+
+**Check**
+- `tools/wing_check.py` equips each tier through the real AttachWing in Play.
+- Captures, in `qa/wings_v2/`:
+  - `hub_t1.png` to `hub_t6.png` (hub back views);
+  - `fly_t4.png` and `fly_t6.png` (in flight);
+  - `sheet.jpg`.
+- Rig counts:
+  - T4: 9 parts, 4 Flap motors.
+  - T6: 7 parts, 6 Flap motors.
+
+**Not done**
+- New painted 1024 wing textures and baked feather shells could not be made, because uploads were blocked during the wing pass.
+  - The tiers reuse the spike's avatar wing meshes, with tints and effects added.
+
+## P2: pets (commit f82439c)
+
+**Concepts**
+- `tools/art/pet_concepts.py` generated FLUX concept art locally for all 24 species: two seeds each, 48 images.
+  - The style prompt follows `style_target_1-3`.
+  - Files: `qa/pets_v2/concepts/`. Contact sheet: `qa/pets_v2/concepts_sheet.jpg`.
+
+**Meshes**
+- `tools/art/pet_meshes.py` sends one picked concept per species to Studio `generate_mesh`, as image plus text.
+  - Budget: 1,500 triangles, or 2,000 for Legendary and above.
+  - The pick list is in the script.
+
+**Install**
+- `tools/gates/pet_install.luau` (run with `tools/art/pet_install.py`) installs each result as `Assets.Pets.<Id>`:
+  - a Body MeshPart with its own texture and KeepLook;
+  - Root at the bottom centre;
+  - scaled to the old template's largest side, so species keep their sizes.
+- The old templates are kept in `ServerStorage.QA_Keep.OldPets`.
+
+**Facing**
+- `tools/pet_check.py` stages pets turned 180 degrees toward a +Z camera.
+- `generate_mesh` facing varied by result: 3 of the first 18 faced +Z.
+  - Each pet was turned until its face showed. The check sheet is `qa/pets_v2/check_e_sheet.jpg`.
+- Alien Jelly has its Body at 22% transparency and a lime PointLight inside.
+- Starlight Phoenix was regenerated from a new hovering concept (seed 21), because the first result stood on a perch.
+  - Check: `qa/pets_v2/check_g.png`.
+
+**In-game check**
+- A Studio-only `TestPet` hook in `HubServer` grants and equips a pet for render checks. `IsStudio` is false on live servers.
+- In Play, the equipped Giant Starlight Phoenix follows the player with its own texture: `qa/pets_v2/play_lion.png`.
+- The Pets screen previews show the new meshes: `qa/pets_v2/play_pets_screen.png`.
+- Console during the check: no errors.
+- `compile_check`: 81 scripts, 0 errors.
+
+## P4: cutscenes (commit 80cd770)
+
+**Lighting**
+- `CutsceneClient.darkTarget` lowers Exposure by at most 0.35 and keeps an ambient floor.
+- `RevealStage.Fit` builds a 3-point light rig from the revealed pet's real box, scaled to its final size:
+  - a key light on the camera side, above;
+  - a coloured rim light behind;
+  - an upward fill light from the dais.
+
+**Pacing**
+- Letterbox bars (`RevealUI.SetBars`) slide in, and the HUD hides for every reveal.
+- The camera runs several beats:
+  - a low-angle anticipation shot with a teaser line;
+  - an establishing shot, then a push-in with an FOV punch;
+  - a climax pull-out.
+  - Shake and the FOV punch respect ReducedMotion.
+- Pet framing leaves the letterbox bar clear.
+- New sprite textures, uploaded as `vfx_star4`, `vfx_spark`, `vfx_streak`, `vfx_glow` and `vfx_ring`, replace the white squares.
+  - The Mythic motes are now spark sprites instead of solid balls.
+- Sky columns stand behind the pet, at 55% opacity.
+
+**Sets**
+
+| Rarity | Length | Set |
+|---|---|---|
+| Legendary | 3.0 s | Gold sky-cathedral arch with a star emblem, cyan crystal spires, sky rays behind and cumulus clouds |
+| Mythic | 5.0 s | Rune sanctuary with eight crystal lanterns along the approach, counter-spinning rings and shockwave spheres |
+| Secret | 7.5 s | Faceted glass orb in three beats: rising ticks and growing shake, then a shatter with a capped nova, then the cloud banks part and the rainbow beams rise |
+
+- The Secret shots frame the whole orb, sized from the pet.
+
+**Breakthroughs**
+- **In flight:** on a first entry to Sections 2-6, the camera hit-stops for 0.08 s with an FOV kick and shake, the gate shatters, and a "NEW SECTION UNLOCKED: <name>" banner shows.
+- **Landing milestone:** before the summary, a 2.5 s beat that cannot be skipped shows:
+  - the section crest;
+  - a "SECTION UNLOCKED!" ribbon;
+  - reward pills;
+  - a beam burst and fanfare.
+
+**Checks**
+- `tools/reveal_check.py` (Studio-only `QAReveal` seam) captures every size: `qa/reveal_v2/sheet.jpg`.
+  - Legendary, Mythic and Secret were each checked at Normal, Giant and Colossal, plus the milestone.
+  - The pets are lit and readable in every staged frame.
+- The breakthrough banners appeared in flight for Sections 2-5: `qa/hub_v2/09_flight_1.png` to `09_flight_7.png`.
+- `compile_check`: 0 errors.
+
+## P5: hub symmetry and launch pad (commit fc88395)
+
+**Layout**
+- `WorldConfig`: the Shrine moved to (-42, 2, -28) and the Wing Shop to (42, 2, -28). The visual shift was removed.
+- **Shrine.** Now a sky-temple pavilion on the Wing Shop's 26 x 13 platform:
+  - four pillars and a stepped roof;
+  - a glass spire with a neon core, about 25 studs tall (the arch is 26.3);
+  - two gold rings counter-spinning client-side.
+- **Wing Shop.** The arch turned to open toward the runway, like the shrine.
+- **Mirroring.** Trees, bushes and under-island clouds are mirrored pairs across X = 0, with the same scale and colour.
+- **Plaza.** A Spawn Medallion Plaza (marble rings, gold compass) and a Daily Chest medallion were added.
+- **Walkways.** Stone walkways run from the runway to both stations, and along two spines to all 8 plots.
+- **Vista.** In Section 1, every side decor cluster has a mirror twin, so the islands frame both sides behind Gate_1.
+
+**Launch pad**
+- Three tiers with neon trim rings, a gold medallion and neon chevrons.
+- Two leaning wing pylons and three holo boost rings along the flight line.
+- A spark emitter.
+- `FlightClient.padGlow` tints the trims with the power slider (cyan, then gold, then magenta) and runs the sparks while the player aims.
+- The LAUNCH PAD sign hides during Aiming and Timing (`WorldBillboards` AWAY).
+
+**Checks**
+- Play probe while idle: sign shown, trim cyan, sparks off.
+- Play probe on the pad at 100% power: sign hidden, trim magenta (1, 0.27, 0.86), sparks on.
+- Captures: `qa/hub_v2/sheet.jpg` (Edit views) and `qa/hub_v2/sheet_play.jpg` (aiming and flight).
+- `zfight` scan: n=0.
+- World parts: 2,218 of the 2,500 budget.
+- `compile_check`: 0 errors.
+- `save_place`: version 16.
+
+## P6: clouds, hazards and event skies (commit 2441615)
+
+**Cloud meshes** (`tools/art/models.py`, Blender 4.3.2 headless, `meta_cloud`)
+- Four sculpted clouds. Each is one fused metaball surface: no sphere seams. The base is cut flat with a crisp rim. Each is decimated to under 500 tris and carries a smooth bottom-to-top vertex colour gradient:
+  - `FlatCumulus`: 464 tris, asset 135368001159076.
+  - `LayeredDeck`: 474 tris, asset 85733870430109.
+  - `WispyRibbon`: 406 tris, asset 94210038218696.
+  - `StormAnvil`: 474 tris, asset 105661852515160. A flat-topped cumulonimbus; its gradient was lightened after the first play capture read too saturated.
+- Contact sheets are in `assets/models/renders/<Name>_sheet.png`. Ids are logged in `assets/models/manifest.json` and `uploaded.json`. All four are inserted in `ReplicatedStorage.Assets.CorridorProps`.
+
+**Where the clouds replace balls**
+- `Corridor.luau puff()` now places one mesh, about 2.2r wide and tinted by the caller's colour. It keeps the 4-ball cluster only as a fallback when the asset is missing. Cloud kinds:
+  - `Cloud`: FlatCumulus, or WispyRibbon about 35% of the time.
+  - `CloudBank`: one LayeredDeck.
+  - `CandyCloud`, `CandyIsle` and the Gate_2 feet: FlatCumulus.
+  - `StormPuff`: StormAnvil.
+  - `Nebula`: a translucent violet WispyRibbon.
+- `Hub.luau`: each mirrored under-island 3-ball cluster is now one FlatCumulus or LayeredDeck mesh, with mirrored yaw.
+
+**Hazard visuals** (`Corridor.luau buildCloud`)
+- SpawnPlan positions, hitbox radius and the server drain are untouched. Only the visual model changes, by zone:
+  - **Z1-3:** StormAnvil, plus a branched `BoltBranch` mesh (88 tris, asset 122690865064215), Neon, under the cloud. It is tagged `StormFlash` with its own PointLight.
+  - **Z4:** `PlasmaMine` (472 tris, asset 101423264701899): a steel core with 12 cyan-tipped spikes and a magenta band, a cyan light, and three ion-debris chunks. All of it spins about a tilted axis through the client `SpinBlade` system.
+  - **Z5:** `CryoShard` (144 tris, asset 118229943916638): a faceted slate rock with eight ice shards. It has an amber warning halo (a `vfx_glow` BillboardGui) and a breathing amber light tagged `HazardPulse`.
+  - **Z6:** `VoidRift` (434 tris, asset 104692500881343): five spiral arms funnelling into a black core. It is turned to face the incoming flyer and spins about the flight axis.
+- `CorridorVFXClient.startHazards` runs at 30 Hz within 700 studs of the camera:
+  - `StormFlash` bolts blink a double flicker on a 2.6-4.2 s rhythm per bolt, light included.
+  - `HazardPulse` lights breathe.
+  - A shattered cloud stays dark.
+- Bug found and fixed in the same pass: the lights, spin tags and flash tags first went on each asset's invisible Root part. They now go on the MeshPart.
+  - Edit readback: 0 Root parts spinning, 0 non-mesh flash parts, 11 bolts.
+
+**Event skies** (`tools/event_sky.py`, `EventSky.luau`)
+- **Zeus Storm.**
+  - The skybox clouds are now painted puff by puff, in painter's order. Each puff is shaded as a sphere lit from above: a bright top, a violet body and a dark base. A cyan-violet rim shows where a puff faces the glows.
+  - There is a hazy far layer on the horizon and a near layer above it. There are no outline bands any more.
+  - The bolts are now thin (1.1 studs) and jagged: 16 short segments, forks that fork again, and a faint glow sleeve on the trunk. `prelaunch_stage.luau` stages the same bolt shape for photos.
+- **Solar.**
+  - A soft golden-hour ramp: pale gold haze below the horizon, warm gold at the horizon, and soft lavender-blue overhead.
+  - Distant sunlit cloud banks sit along the horizon, and the sun rays are softer.
+  - The grade and haze are less saturated: haze (255, 232, 196) / (250, 210, 160).
+- **Eclipse.**
+  - The black sun moved from dead ahead at 25 degrees to 32 degrees right and 18 degrees up. Before, it sat out of frame from the hub floor, then behind Gate_1.
+  - A glowing nebula ring wraps the whole horizon.
+  - Eclipse thins the haze (Atmosphere density 0.12) while it runs.
+- 18 + 12 skybox faces were uploaded through Studio `upload_image`. They are logged in `assets/uploads.json`; the live ids are in `EventSky.luau`.
+
+**Checks**
+- **Play capture under each zone's ZonesConfig lighting:** `qa/clouds_v2/sheet_haz.jpg`, Z2-Z6, two angles each.
+- **Play probe of the hazard tags:**
+  - 6 of the 6 StormFlash bolts within range flashed within 5 s.
+  - 9 HazardPulse lights are present.
+  - 0 console errors.
+- **Edit shots:**
+  - `qa/shots/zone1-3.png` and `qa/clouds_v2/hub_underside.png`, in `qa/clouds_v2/sheet_clouds.jpg`.
+  - Event photos 56-61 in `qa/prelaunch/`, including a new spawn-eye eclipse view `61_event_eclipse_spawn.png`, in `qa/clouds_v2/sheet_events.jpg` and `sheet_events3.jpg`.
+- **Known gap:** the high aerial eclipse photo (58) still shows no sun, because that camera looks down and sees only the sky below 8 degrees.
+- `zfight` scan: n=0.
+- World parts: 2,174 of 2,500.
+- `compile_check`: 0 errors.
+
+## P7: corridor composition
+
+**Layout** (`src/server/WorldBuilder/Corridor.luau`). Each zone now has three layers:
+- **Framing beats.** There is one every ~100 studs, 25 in all. Each frames the tunnel in its cross plane:
+  - **Z1:** a pair of `TieredIsle` islands facing in. Each has two tiers, a waterfall cliff, a rocklet, a rope bridge and trees. A `LayeredDeck` cloud deck sits below.
+  - **Z2:** a `RainbowArch` over the route (odd beats). On even beats there is one running under the route, plus a `CrystalPagoda` pair.
+  - **Z3:** an inward-leaning `BasaltSpire` pair (odd beats). On even beats a `TeslaCoil` pair stands with neon orbs, and a neon bolt arcs between them. The bolt sits 50+ studs above the flight axis, outside the window.
+    - The bolt is tagged `StormFlash`.
+    - It carries a shared `FlashSeed`, so all its links blink together. `CorridorVFXClient` reads `FlashSeed`.
+  - **Z4:** a `TrussRing` round the whole tunnel on every beat: truss rails, solar panels and beacon lights. It is open at the top and bottom. Satellites sit just ahead of it on odd beats.
+  - **Z5:** broken `MoonTempleArch` pairs (odd beats). Even beats have a crater-rock ring arch: 9 `LunarAsteroid` rocks on a radius-100 semicircle, with ice at the feet.
+  - **Z6:** a gold `ArmillaryRing` round the tunnel on every beat, up to 2,700. It turns via `SpinBlade` and carries 12 zodiac studs. `RuinPillar` pairs stand on odd beats and `CrystalComet`s on even beats.
+- **Clusters.**
+  - The side is picked at random; the fixed slot cycle is gone. Side clusters near a beat move above or below the tunnel.
+  - Cluster scale varies from 0.7 to 1.35x.
+  - Each cluster gets 0-2 small accent props of its zone: cloud, candy cloud, storm puff, moon rock, ice crystal or comet.
+- **Landmarks.** The two landmarks per zone are now 2x size, centred 150-300 studs off the corridor line.
+
+**Per-zone kinds**
+- **Removed:**
+  - `crateredRock`, the sphere-with-crater-balls rock.
+  - The part-built `peaks` spires.
+  - The neon `StarCluster` / `Constellation` line props.
+  - The part-built rainbow bands.
+  - `MiniMoon`: its neon crescents bloomed into glowing "?" marks at night.
+- **Added:**
+  - **Z2:** `Pagoda` and `CloudShelf`.
+  - **Z3:** `Monolith`, a basalt slab with two rune strips.
+  - **Z5:** `MoonArch`.
+  - **Z6:** `RuinPillar` and `Comet`, plus a `RuinTemple` landmark.
+- **Changed:**
+  - **Z5:** `MoonRock` is now `LunarAsteroid`. `BigMoon` is a smooth pale moon with two asteroid moonlets.
+  - **Z6:** `Asteroid` is a violet-tinted `LunarAsteroid`.
+  - **Z5 landmark:** `CraterIsle` gained a moon-temple arch.
+  - **Z5:** the ice crystals' neon shard is now a deeper cyan.
+
+**Meshes** (`tools/art/models.py`, kind CorridorProp, uploaded, logged in `assets/uploads.json`)
+
+| Mesh | Tris | Asset |
+|---|---|---|
+| TieredIsle | 346 | 131578186239326 |
+| CrystalPagoda | 302 | 111841919849274 |
+| BasaltSpire | 160 | 123676507828625 |
+| TrussRing | 1,256 | 106514199613435 |
+| LunarAsteroid | 84 | 103532303588984 |
+| MoonTempleArch | 156 | 139048772860465 |
+| ArmillaryRing | 960 | 89898840849004 |
+| RuinPillar | 216 | 114112970150281 |
+| CrystalComet | 106 | 118598941384307 |
+| RainbowArch | 1,024 | 114067532249584 |
+| TeslaCoil | 784 | 128707437670431 |
+
+- `ArmillaryRing` was re-coloured pale gold, and the game draws it Neon. Before that it rendered rust-red, then red-orange, under the Z6 purple night: the vertex gold multiplied the ambient light.
+
+**Captures under real zone lighting**
+- `tools/prelaunch_shots.py zone_light(i)` stages each zone's `ZonesConfig` Lighting and Atmosphere for these shots: section (17-27), ground (28-33) and hero flight (40-45).
+- New shots `62-67_frame_z1..z6` show one beat per section.
+- `prelaunch_stage.luau flash` shows the client-blinked bolts lit for the photo.
+- Sheets: `qa/corridor_p7/sheet_frames.jpg` and `sheet_z4_6_lit.jpg`.
+
+**Checks**
+- **Window clearance scan:** 747 visible decor parts. 0 have a centre or box corner inside the flight window, apart from the hollow ring meshes' own centres on the axis (by design: inner radius 92-96, the window corners are 74 out).
+- **Play probe:**
+  - Near the Z3 Tesla beat, its arc links lit in 49 of 1,162 samples over 5 s.
+  - The Z6 ring turned 130 degrees in 5 s.
+  - 0 console errors.
+- `zfight` scan: n=0.
+- `compile_check`: 0 errors.
+- World parts: 2,401 of 2,500.

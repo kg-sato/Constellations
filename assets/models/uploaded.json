@@ -250,5 +250,49 @@
  "VoidRift": {
   "assetId": "104692500881343",
   "sha1": "a9dbce6033f3cfdda1db2e917dd0cf12c6e354be"
+ },
+ "TieredIsle": {
+  "assetId": "131578186239326",
+  "sha1": "718046316eba9621b06ba017f97f9e322cf9122c"
+ },
+ "CrystalPagoda": {
+  "assetId": "111841919849274",
+  "sha1": "0724e519b87e688733c0bea009baeb3bcc075d22"
+ },
+ "BasaltSpire": {
+  "assetId": "123676507828625",
+  "sha1": "90172e134e52df26891c895670ede11266e75e04"
+ },
+ "TrussRing": {
+  "assetId": "106514199613435",
+  "sha1": "649031be8142a698537edd16825b2fe3cd8e782e"
+ },
+ "LunarAsteroid": {
+  "assetId": "103532303588984",
+  "sha1": "4dcd7b861b1039e699dda30b7961810c0b6e23d6"
+ },
+ "MoonTempleArch": {
+  "assetId": "139048772860465",
+  "sha1": "c8ad3860b46f31ec6eec380aa947f1803c3c517e"
+ },
+ "ArmillaryRing": {
+  "assetId": "89898840849004",
+  "sha1": "7d99b5302edfa58d872ab2404153f54dfc5e5e42"
+ },
+ "RuinPillar": {
+  "assetId": "114112970150281",
+  "sha1": "c8dc1517bc618a73acedd3e7a02c6537b1eae2c2"
+ },
+ "CrystalComet": {
+  "assetId": "118598941384307",
+  "sha1": "6d4b4d5c54c69b10f14d2be8d5507efbf5f10c70"
+ },
+ "RainbowArch": {
+  "assetId": "114067532249584",
+  "sha1": "0ab1011428d8b87ea6dd4cba564df524bf86d1e2"
+ },
+ "TeslaCoil": {
+  "assetId": "128707437670431",
+  "sha1": "372026a731aaa6098e053d628ea5019f31f676dc"
  }
 }
