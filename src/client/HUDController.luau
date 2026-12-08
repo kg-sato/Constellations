@@ -139,21 +139,23 @@ local function layoutRight(mt)
 	end
 	local t = mt.Touch
 	local k = if t then mt.M else 1
-	local pillW, pillH = 0.26 * k, (if t then 0.065 else 0.078) * k
-	local odS = (if t then 0.085 else 0.095) * k
-	local oddsW, oddsH = (if t then 0.17 else 0.15) * k, (if t then 0.076 else 0.05) * k -- touch: >= 44 px on a 338-px-tall 20:9 phone
-	local restW, restH = 0.29 * k, (if t then 0.1 else 0.092) * k
-	local gap, edge, top = 0.014 * k, 0.01 * k, 0.045 * k
-	local cs = pillH * 1.45 -- clover breaking out of the Luck pill
+	-- 12-08 Tap Simulator REBORN pass: about a third smaller; touch buttons 0.075 u (0.07 measured 43 px on a 20:9 phone)
+	local pillW, pillH = (if t then 0.2 else 0.15) * k, (if t then 0.05 else 0.046) * k
+	local odS = (if t then 0.075 else 0.062) * k
+	local oddsW, oddsH = (if t then 0.17 else 0.1) * k, (if t then 0.075 else 0.036) * k
+	local restW, restH = (if t then 0.29 else 0.22) * k, (if t then 0.1 else 0.07) * k
+	local gap, edge, top = 0.01 * k, 0.01 * k, 0.03 * k
+	local cs = pillH * 1.35 -- clover breaking out of the Luck chip
 	local buffOn = right.Buff ~= nil and right.Buff.Visible
 	local buffW, buffH = 0.13 * k, pillH * 0.9
-	local rw = math.max(pillW, odS + gap + oddsW, restW) + 0.06 * k
+	local restedOn = right.Rested.Visible
+	-- the hidden Rested card no longer widens the column (its empty box narrowed the coach pill on phones)
+	local rw = math.max(pillW, odS + gap + oddsW, if restedOn then restW else 0) + 0.03 * k -- room for the clover's overhang on the left
 	if buffOn then -- salute buff chip sits left of the clover
 		rw = math.max(rw, pillW + cs * 0.2 + gap + buffW + edge + 0.015 * k)
 	end
 	local xr = rw - edge
 	local y2 = top + pillH + gap
-	local restedOn = right.Rested.Visible
 	local y3 = y2 + odS + gap
 	local rh = (if restedOn then y3 + restH else y2 + odS) + 0.02 * k
 	g.Size = UDim2.fromScale(rw, rh)
@@ -308,11 +310,9 @@ local function buildRight(parent)
 	local g = UITheme.cluster(parent, "Right", Vector2.new(1, 0), "pinned to the top-right safe corner", 3, true)
 	right.Group = g
 
-	local pill = UITheme.pill(g, { Name = "Luck", Kind = "Luck", Text = "x1 LUCK", Corner = 0.5, Stroke = 0.08, ZIndex = 4, LabelSize = UDim2.fromScale(0.6, 0.66) })
-	local pg = pill:FindFirstChildOfClass("UIGradient")
-	if pg then
-		pg.Rotation = 0 -- purple -> magenta left to right (REF-175)
-	end
+	-- read-only, so a quiet see-through navy chip (Tap Simulator REBORN): the solid magenta plate pulled the eye
+	local pill = UITheme.pill(g, { Name = "Luck", Color = C.Charcoal, Gloss = false, Text = "x1 LUCK", Corner = 0.5, Stroke = 0.04, ZIndex = 4, LabelSize = UDim2.fromScale(0.6, 0.66) })
+	pill.BackgroundTransparency = 0.4
 	local ll = pill:FindFirstChild("Label")
 	if ll then
 		ll.Position = UDim2.fromScale(0.655, 0.5)
@@ -572,7 +572,7 @@ local function buildCoach(parent)
 	local g = UITheme.cluster(parent, "Coach", Vector2.new(0.5, 0), "pinned under the top edge (tutorial hint)", 6, true)
 	g.Visible = false
 	g.Interactable = false
-	local body = UITheme.frame(g, { Name = "Pill", Color = C.Charcoal, Transparency = 0.06, ZIndex = 7 })
+	local body = UITheme.frame(g, { Name = "Pill", Color = C.Charcoal, Transparency = 0.3, ZIndex = 7 })
 	UITheme.corner(body, 0.5)
 	UITheme.stroke(body, 0.08, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(body, 0.12)
@@ -591,7 +591,7 @@ local function layoutCoach(mt)
 		coach.H = 0
 		return
 	end
-	local h = 0.058 * (if mt.Touch then mt.Soft else 1)
+	local h = 0.048 * (if mt.Touch then mt.Soft else 1)
 	local chars = utf8.len(coach.Text) or #coach.Text
 	local cap = math.max(h * 5, coach.MaxW or 0.6 * mt.W / mt.H)
 	local need = h * (0.46 * chars + 2.2)

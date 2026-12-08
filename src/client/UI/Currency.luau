@@ -13,7 +13,7 @@ local Signal = require(Shared:WaitForChild("Signal"))
 local Currency = {}
 Currency.Gained = Signal.new() -- (attributeName, amount) every positive change (Dynamic HUD wakes the chrome)
 
-local ROW_H, ROW_W, GAP = 0.062, 0.36, 0.01 -- layout units (desktop); touch multiplies by Soft
+local ROW_H, ROW_W, GAP = 0.05, 0.29, 0.008 -- layout units (desktop); touch multiplies by Soft (12-08: 0.062 tall read heavy)
 local FLOAT_EVERY = 1.5
 
 local ROWS = {

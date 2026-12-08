@@ -1,0 +1,219 @@
+{
+ "pc_16x9": {
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "11.5% (Sidebar 4.6%, Right 4.4%, Currency 2.4%)"
+ },
+ "mac_16x10": {
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   1440,
+   899
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "12.5% (Sidebar 5.0%, Right 4.8%, Currency 2.6%)"
+ },
+ "ipad_4x3": {
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   1179,
+   819
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "11.1% (Sidebar 3.4%, Right 4.8%, Currency 2.9%)"
+ },
+ "phone_16x9": {
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   666,
+   374
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "27.7% (Sidebar 9.8%, Right 13.9%, Currency 4.0%)"
+ },
+ "phone_19x9": {
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   750,
+   401
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "23.2% (Sidebar 8.1%, Right 11.5%, Currency 3.6%)"
+ },
+ "phone_20x9": {
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "26.2% (Sidebar 9.3%, Right 13.1%, Currency 3.8%)"
+ },
+ "ultrawide_21x9": {
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "HUD",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   2560,
+   1080
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "8.6% (Sidebar 3.5%, Right 3.3%, Currency 1.8%)"
+ }
+}

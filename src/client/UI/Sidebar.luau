@@ -36,10 +36,11 @@ Sidebar.TOGGLES = {
 	{ Key = "MusicOn", Text = "Music" },
 }
 
--- tile geometry in layout units (gui height fractions); touch multiplies by M
-local TILE, TILE_GAP = 0.075, 0.014
-local DESK_TILE, DESK_GAP = 0.1, 0.016
-local PAD = 0.016
+-- tile geometry in layout units (gui height fractions); touch multiplies by M (0.075 u: 0.07 measured 43 px on 20:9).
+-- 12-08 Tap Simulator REBORN pass: desktop tiles 0.1 -> 0.066 so the block keeps out of peripheral vision
+local TILE, TILE_GAP = 0.075, 0.012
+local DESK_TILE, DESK_GAP = 0.066, 0.011
+local PAD = 0.01
 
 local group = nil
 local touch = false
