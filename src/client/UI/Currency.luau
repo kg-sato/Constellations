@@ -32,7 +32,14 @@ local function floatGain(row)
 	row.LastFloat = now
 	local amount = row.Pending
 	row.Pending = 0
-	UITheme.floatUp(row.Frame, { Text = "+" .. UITheme.fmtShort(amount), Color = row.Def.Color, Size = UDim2.fromScale(0.5, 0.95), Position = UDim2.fromScale(0.78, -0.15), Rise = 1.1, ZIndex = 12, Stroke = 0.1 })
+	-- keep the float inside its ScreenGui: in flight the cluster sits at the top of the safe area, and a full rise
+	-- carried the top row's "+N" into the Roblox top bar. Units are row heights; the label is centre-anchored, 0.95 tall.
+	local f = row.Frame
+	local sg = f:FindFirstAncestorWhichIsA("ScreenGui")
+	local room = if sg then (f.AbsolutePosition.Y - sg.AbsolutePosition.Y) / math.max(f.AbsoluteSize.Y, 1) else 2
+	local y0 = math.max(-0.15, 0.475 - room)
+	local rise = y0 - math.max(y0 - 1.1, 0.475 - room)
+	UITheme.floatUp(f, { Text = "+" .. UITheme.fmtShort(amount), Color = row.Def.Color, Size = UDim2.fromScale(0.5, 0.95), Position = UDim2.fromScale(0.78, y0), Rise = rise, ZIndex = 12, Stroke = 0.1 })
 end
 
 local function bind(row)
