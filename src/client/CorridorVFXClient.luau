@@ -624,6 +624,62 @@ local function startWindmills(perf: any)
 	RunService.Heartbeat:Connect(perf.Wrap("Windmills", spinStep))
 end
 
+-- hazard lights (Day 2 P6) ------------------------------------------------------------------------------------------
+-- "StormFlash" bolts (Corridor buildCloud, Z1-3) blink a double flicker on their own 2.6-4.2 s rhythm; "HazardPulse"
+-- lights (Z5 cryo glow) breathe. 30 Hz, only within SPIN_RANGE; a shattered cloud (LocalTransparencyModifier 1) stays dark.
+type Flash = { Seed: number, Period: number }
+local flashers: { [Instance]: Flash } = {}
+local hazAcc = 0
+
+local function addFlash(inst: Instance)
+	local h = (#inst:GetFullName() * 0.37 + (if inst:IsA("BasePart") then inst.Position.Z * 0.013 else 0)) % 1
+	flashers[inst] = { Seed = h * 10, Period = 2.6 + 1.6 * h }
+end
+
+local function hazardStep(dt: number)
+	hazAcc += dt
+	if hazAcc < SPIN_TICK then
+		return
+	end
+	hazAcc = 0
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local eye, now = cam.CFrame.Position, os.clock()
+	for inst, f in flashers do
+		local part = if inst:IsA("BasePart") then inst else inst.Parent
+		if not (part and part:IsA("BasePart")) or (part.Position - eye).Magnitude > SPIN_RANGE then
+			continue
+		end
+		if inst:IsA("PointLight") then -- HazardPulse
+			inst.Brightness = 1.2 + 1.8 * (0.5 + 0.5 * math.sin(now * 3.2 + f.Seed))
+		else -- StormFlash bolt
+			local t = (now + f.Seed) % f.Period
+			local on = (t < 0.08 or (t > 0.15 and t < 0.24)) and part.LocalTransparencyModifier < 1
+			part.Transparency = if on then 0 else 1
+			local l = part:FindFirstChildOfClass("PointLight")
+			if l then
+				l.Enabled = on
+			end
+		end
+	end
+end
+
+local function startHazards(perf: any)
+	local CollectionService = game:GetService("CollectionService")
+	for _, tag in { "StormFlash", "HazardPulse" } do
+		for _, p in CollectionService:GetTagged(tag) do
+			addFlash(p)
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(addFlash)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(p: Instance)
+			flashers[p] = nil
+		end)
+	end
+	RunService.Heartbeat:Connect(perf.Wrap("Hazards", hazardStep))
+end
+
 -- module -------------------------------------------------------------------------------------------------------------
 
 function M.Init(c: any)
@@ -718,6 +774,7 @@ function M.Init(c: any)
 	S.FlightStateChanged:Connect(onFlightState)
 	RunService:BindToRenderStep("ConstellationCorridorVFX", Enum.RenderPriority.Camera.Value + 2, c.PerfStats.Wrap("CorridorVFXClient", step))
 	startWindmills(c.PerfStats)
+	startHazards(c.PerfStats)
 	local eventSky = FlightFolder:FindFirstChild("EventSky")
 	if eventSky and eventSky:IsA("ModuleScript") then
 		(require(eventSky) :: any).Start(State)

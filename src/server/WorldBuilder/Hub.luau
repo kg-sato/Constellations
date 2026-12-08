@@ -285,12 +285,26 @@ local function buildCore(ctx: Ctx): Model
 			Part({ Name = "Bush", Size = Vector3.new(2.4, 2.1, 2.4), CFrame = CFrame.new(bp + Vector3.new(sx * 1.9, 0.9, 0.9)) * CFrame.Angles(0, sx * 0.75, 0), Color = C.Leaf2, Parent = model })
 		end
 	end
-	for _, c in { { 1.22, -16, 0.2 }, { 1.12, -24, -0.55 }, { 0.58, -20, 1.26 }, { 0.92, -29, 0.92 } } do
+	-- Day 2 P6: sculpted cloud meshes (one fused surface, flat base) replace the ball clusters; 3 balls stay as the fallback
+	for i, c in { { 1.22, -16, 0.2, 22 }, { 1.12, -24, -0.55, 30 }, { 0.58, -20, 1.26, 24 }, { 0.92, -29, 0.92, 30 } } do
 		for _, sx in { -1, 1 } do
 			local p = Vector3.new(centre.X + sx * c[1] * hx, c[2], centre.Z + c[3] * hz)
-			Ball("Cloud", p, 9, C.Cloud, model)
-			Ball("Cloud", p + Vector3.new(sx * 5, -1, 1), 7, C.Cloud, model)
-			Ball("Cloud", p + Vector3.new(sx * -4.5, -1.5, -1), 6.5, C.Cloud, model)
+			local cl = Util.Asset(ctx, "CorridorProps", if i % 2 == 0 then "LayeredDeck" else "FlatCumulus")
+			if cl then
+				Util.Fit(cl, c[4])
+				cl:PivotTo(CFrame.new(p) * CFrame.Angles(0, sx * (0.4 + 0.9 * i), 0))
+				cl.Name = "Cloud"
+				for _, d in cl:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.CastShadow = false
+					end
+				end
+				cl.Parent = model
+			else
+				Ball("Cloud", p, 9, C.Cloud, model)
+				Ball("Cloud", p + Vector3.new(sx * 5, -1, 1), 7, C.Cloud, model)
+				Ball("Cloud", p + Vector3.new(sx * -4.5, -1.5, -1), 6.5, C.Cloud, model)
+			end
 		end
 	end
 

@@ -273,5 +273,45 @@
   "assetId": "100673658883058",
   "kind": "Wing",
   "time": "2026-12-07 01:52"
+ },
+ "FlatCumulus": {
+  "assetId": "135368001159076",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:48"
+ },
+ "LayeredDeck": {
+  "assetId": "85733870430109",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:48"
+ },
+ "WispyRibbon": {
+  "assetId": "94210038218696",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:48"
+ },
+ "StormAnvil": {
+  "assetId": "105661852515160",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:56"
+ },
+ "BoltBranch": {
+  "assetId": "122690865064215",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:51"
+ },
+ "PlasmaMine": {
+  "assetId": "101423264701899",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:52"
+ },
+ "CryoShard": {
+  "assetId": "118229943916638",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:52"
+ },
+ "VoidRift": {
+  "assetId": "104692500881343",
+  "kind": "CorridorProp",
+  "time": "2026-12-07 18:52"
  }
 }

@@ -945,5 +945,137 @@
    "REF-126",
    "REF-127"
   ]
+ },
+ "FlatCumulus": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/FlatCumulus.glb",
+  "tris": 464,
+  "budget": 500,
+  "sizeStuds": [
+   20.489,
+   8.604,
+   11.191
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-157",
+   "REF-162"
+  ]
+ },
+ "LayeredDeck": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/LayeredDeck.glb",
+  "tris": 474,
+  "budget": 500,
+  "sizeStuds": [
+   36.234,
+   7.941,
+   18.284
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-157",
+   "REF-162"
+  ]
+ },
+ "WispyRibbon": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/WispyRibbon.glb",
+  "tris": 406,
+  "budget": 500,
+  "sizeStuds": [
+   34.225,
+   3.809,
+   10.156
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-157",
+   "REF-162"
+  ]
+ },
+ "StormAnvil": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/StormAnvil.glb",
+  "tris": 474,
+  "budget": 500,
+  "sizeStuds": [
+   26.783,
+   16.169,
+   18.896
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-053",
+   "REF-157"
+  ]
+ },
+ "BoltBranch": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/BoltBranch.glb",
+  "tris": 88,
+  "budget": 500,
+  "sizeStuds": [
+   7.0,
+   14.156,
+   2.362
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-078"
+  ]
+ },
+ "PlasmaMine": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/PlasmaMine.glb",
+  "tris": 472,
+  "budget": 500,
+  "sizeStuds": [
+   9.143,
+   9.131,
+   9.137
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-076"
+  ]
+ },
+ "CryoShard": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/CryoShard.glb",
+  "tris": 144,
+  "budget": 500,
+  "sizeStuds": [
+   16.22,
+   18.028,
+   15.117
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-096"
+  ]
+ },
+ "VoidRift": {
+  "kind": "CorridorProp",
+  "folder": "CorridorProps",
+  "file": "assets/models/CorridorProps/VoidRift.glb",
+  "tris": 434,
+  "budget": 500,
+  "sizeStuds": [
+   20.314,
+   19.782,
+   3.85
+  ],
+  "grounded": false,
+  "refs": [
+   "REF-102"
+  ]
  }
 }

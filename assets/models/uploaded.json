@@ -218,5 +218,37 @@
  "NebulaDragon": {
   "assetId": "88628843035616",
   "sha1": "b5d450fb369b439e97e3f0c5325c8ce76aaf3b52"
+ },
+ "FlatCumulus": {
+  "assetId": "135368001159076",
+  "sha1": "6df9ea8d3ff8a32c633112ff4ac8a0e97de68500"
+ },
+ "LayeredDeck": {
+  "assetId": "85733870430109",
+  "sha1": "90be9ae8acf13d1e3b6b405c073ee0bc28c052ff"
+ },
+ "WispyRibbon": {
+  "assetId": "94210038218696",
+  "sha1": "b05d5e9c1424fcd739ffb769f8f66d0d907000c6"
+ },
+ "StormAnvil": {
+  "assetId": "105661852515160",
+  "sha1": "f07cc3b7325ea5970d1da51e7461b4c181970e42"
+ },
+ "BoltBranch": {
+  "assetId": "122690865064215",
+  "sha1": "722943d4ab5083d176128d86932be75e7fac1937"
+ },
+ "PlasmaMine": {
+  "assetId": "101423264701899",
+  "sha1": "0d37e94de7843ffdab2d2c012d022872e1893bb0"
+ },
+ "CryoShard": {
+  "assetId": "118229943916638",
+  "sha1": "f3d4e3021b9069732b70c6b5aee7b180b9cfe109"
+ },
+ "VoidRift": {
+  "assetId": "104692500881343",
+  "sha1": "a9dbce6033f3cfdda1db2e917dd0cf12c6e354be"
  }
 }

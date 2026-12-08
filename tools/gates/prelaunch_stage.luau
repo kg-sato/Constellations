@@ -36,6 +36,9 @@ local savedAtmo = Lighting:GetAttribute("QA_PrelaunchAtmo")
 if savedAtmo and atmo then
 	local t = HttpService:JSONDecode(savedAtmo)
 	atmo.Color, atmo.Decay = Color3.new(t[1][1], t[1][2], t[1][3]), Color3.new(t[2][1], t[2][2], t[2][3])
+	if type(t[3]) == "number" then
+		atmo.Density = t[3]
+	end
 	Lighting:SetAttribute("QA_PrelaunchAtmo", nil)
 end
 local old = workspace:FindFirstChild("QA_Prelaunch")
@@ -136,36 +139,43 @@ end
 -- atmo = the event's haze colours (EventSky.luau ATMO, held through LightingFx.HoldAtmosphere in game)
 if spec.atmo and atmo then
 	local c, d = atmo.Color, atmo.Decay
-	Lighting:SetAttribute("QA_PrelaunchAtmo", HttpService:JSONEncode({ { c.R, c.G, c.B }, { d.R, d.G, d.B } }))
+	Lighting:SetAttribute("QA_PrelaunchAtmo", HttpService:JSONEncode({ { c.R, c.G, c.B }, { d.R, d.G, d.B }, atmo.Density }))
 	atmo.Color = Color3.fromRGB(spec.atmo[1][1], spec.atmo[1][2], spec.atmo[1][3])
 	atmo.Decay = Color3.fromRGB(spec.atmo[2][1], spec.atmo[2][2], spec.atmo[2][3])
+	if type(spec.atmo[3]) == "number" then
+		atmo.Density = spec.atmo[3]
+	end
 end
 
 -- bolts = Zeus Storm lightning like EventSky's: { { from = {x,y,z}, seed, steps?, len?, w? } }, Neon cyan zig-zags
 for _, b in spec.bolts or {} do
 	local rng = Random.new(b.seed or 1)
-	local function seg(a, c, w)
+	local function seg(a, c, w, tr)
 		local part = Instance.new("Part")
 		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 		part.Material = Enum.Material.Neon
 		part.Color = Color3.fromRGB(150, 236, 255)
+		part.Transparency = tr
 		part.Size = Vector3.new(w, w, (c - a).Magnitude + w * 0.5)
 		part.CFrame = CFrame.lookAt((a + c) / 2, c)
 		part.Parent = root
 	end
-	local function strike(from, steps, len, w, branches)
+	-- same shape rules as EventSky.bolt (thin trunk, forks that fork again, glow sleeve on the trunk)
+	local function strike(from, steps, len, w, forks, sleeve)
 		local a = from
 		for i = 1, steps do
-			local c = a + Vector3.new((rng:NextNumber() * 2 - 1) * len * 0.6, -len, (rng:NextNumber() * 2 - 1) * len * 0.6)
-			seg(a, c, w)
-			if branches > 0 and i > 1 and rng:NextNumber() < 0.3 then
-				branches -= 1
-				strike(c, 4, len * 0.6, w * 0.55, 0)
+			local c = a + Vector3.new((rng:NextNumber() * 2 - 1) * len * 0.75, -len * (0.6 + 0.5 * rng:NextNumber()), (rng:NextNumber() * 2 - 1) * len * 0.75)
+			seg(a, c, w, 0)
+			if sleeve then
+				seg(a, c, w * 2.6, 0.88)
+			end
+			if forks > 0 and i > 1 and i < steps - 1 and rng:NextNumber() < 0.35 then
+				strike(c, 4 + rng:NextInteger(0, 3), len * 0.65, w * 0.6, forks - 2, false)
 			end
 			a = c
 		end
 	end
-	strike(v3(b.from), b.steps or 10, b.len or 30, b.w or 3.2, 2)
+	strike(v3(b.from), b.steps or 16, b.len or 17, b.w or 1.1, 4, true)
 end
 
 if spec.lighting then

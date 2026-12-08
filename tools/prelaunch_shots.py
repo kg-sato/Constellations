@@ -93,9 +93,9 @@ def event(ev, extra=None):
                        r"Contrast = ([-\d.]+), Saturation = ([-\d.]+) \}", EVENT_SRC)
     ids = re.findall(r"\d+", re.search(ev + r" = \{ ((?:\"\d+\",? ?)+)\}", EVENT_SRC).group(1))
     h = re.search(ev + r" = \{ AtmosphereColor = Color3\.fromRGB\((\d+), (\d+), (\d+)\), "
-                       r"AtmosphereDecay = Color3\.fromRGB\((\d+), (\d+), (\d+)\) \}", EVENT_SRC)
+                       r"AtmosphereDecay = Color3\.fromRGB\((\d+), (\d+), (\d+)\)(?:, AtmosphereDensity = ([\d.]+))? \}", EVENT_SRC)
     spec = {"avatars": [], "pets": [], "tint": [[int(m[1]), int(m[2]), int(m[3])], float(m[4]), float(m[5]), float(m[6])],
-            "sky": ids, "lighting": {"ClockTime": 14}, "atmo": [[int(h[1]), int(h[2]), int(h[3])], [int(h[4]), int(h[5]), int(h[6])]]}
+            "sky": ids, "lighting": {"ClockTime": 14}, "atmo": [[int(h[1]), int(h[2]), int(h[3])], [int(h[4]), int(h[5]), int(h[6])]] + ([float(h[7])] if h[7] else [])}
     spec.update(extra or {})
     return spec
 
@@ -109,6 +109,7 @@ add("event_storm_fly", wp(s - 14, 4, 10), wp(s + 60, 0, 12), event("Storm", {  #
 add("event_eclipse_hub", [0, 80, 120], [0, 0, -40], event("Eclipse"))
 add("event_solar_hub", [0, 80, 120], [0, 0, -40], event("Solar"))
 add("event_eclipse_ahead", [0, 30, 40], [0, 160, -300], event("Eclipse"))
+add("event_eclipse_spawn", [0, 9, 26], [0, 16, -60], event("Eclipse"))  # Day 2 P6: what a player sees at spawn
 
 
 def main():

@@ -1,8 +1,8 @@
 --!strict
 -- EventSky (client, started by CorridorVFXClient): the Major Sky Event look (REF-022 Solar, REF-023 Zeus Storm,
 -- REF-024 Eclipse). While WorldEventUpdate says an event is active, the client swaps the Sky to that event's skybox
--- (painted by tools/event_sky.py: blazing sun with rays / violet storm clouds with cyan glows / black sun with a
--- magenta halo, the hero up the flight path), hides the engine sun and moon and holds an afternoon clock and the
+-- (painted by tools/event_sky.py: golden-hour sun with soft rays and sunlit horizon clouds / layered violet storm
+-- banks with a cyan-violet rim / a low black sun with a magenta halo over a glowing horizon nebula ring), hides the engine sun and moon and holds an afternoon clock and the
 -- event's own haze colours through LightingFx (night zones would black the skybox out, and a zone's tinted haze
 -- washed it out near the horizon), behind a short exposure dip; a client-local ColorCorrectionEffect "EventTint"
 -- grades the world to match. All of it goes back when the event ends. Zeus Storm adds a sky flash with a cyan
@@ -17,29 +17,31 @@ local EventSky = {}
 
 local NEUTRAL = { TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0, Saturation = 0 }
 local LOOKS: { [string]: { [string]: any } } = {
-	Solar = { TintColor = Color3.fromRGB(255, 232, 196), Brightness = 0.04, Contrast = 0.06, Saturation = 0.18 },
+	Solar = { TintColor = Color3.fromRGB(255, 240, 216), Brightness = 0.03, Contrast = 0.05, Saturation = 0.08 },
 	Storm = { TintColor = Color3.fromRGB(235, 222, 255), Brightness = -0.1, Contrast = 0.2, Saturation = 0.1 },
 	Eclipse = { TintColor = Color3.fromRGB(210, 170, 255), Brightness = -0.16, Contrast = 0.18, Saturation = 0.1 },
 }
--- haze colours matched to each skybox's horizon (tools/event_sky.py ramps)
+-- haze colours matched to each skybox's horizon (tools/event_sky.py ramps); Eclipse also thins the haze so its
+-- horizon nebula ring and the low black sun read from the hub floor
 local ATMO: { [string]: { [string]: Color3 } } = {
-	Solar = { AtmosphereColor = Color3.fromRGB(255, 214, 150), AtmosphereDecay = Color3.fromRGB(255, 170, 90) },
+	Solar = { AtmosphereColor = Color3.fromRGB(255, 232, 196), AtmosphereDecay = Color3.fromRGB(250, 210, 160) },
 	Storm = { AtmosphereColor = Color3.fromRGB(120, 70, 190), AtmosphereDecay = Color3.fromRGB(80, 40, 150) },
-	Eclipse = { AtmosphereColor = Color3.fromRGB(220, 100, 210), AtmosphereDecay = Color3.fromRGB(150, 50, 190) },
+	Eclipse = { AtmosphereColor = Color3.fromRGB(215, 110, 215), AtmosphereDecay = Color3.fromRGB(140, 60, 190), AtmosphereDensity = 0.12 },
 }
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
--- uploaded 2026-12-07 (Image ids, logged in docs/OVERNIGHT_BUILD_LOG.md); order Bk Dn Ft Lf Rt Up
+-- v4 faces (Day 2 P6, tools/event_sky.py; Image ids logged in assets/uploads.json); order Bk Dn Ft Lf Rt Up
 local SKYBOX: { [string]: { string } } = {
-	Solar = { "131150643605330", "84071705730915", "109976346389450", "74441642516818", "138308241147035", "122971469614446" },
-	Storm = { "108504019457503", "106810568576776", "70636106294864", "72583730545875", "134591947438375", "136558372701847" },
-	Eclipse = { "115669587964554", "90527184439426", "84250311844622", "115072716388701", "114268427574682", "75065248574760" },
+	Solar = { "94149388185330", "121199774779872", "107229341562580", "120749914763851", "75278471763641", "133378650538285" },
+	Storm = { "100228987925045", "123419162981606", "109084876947922", "114979299451824", "133654555825456", "97490719205390" },
+	Eclipse = { "133351897625496", "107980100849838", "135375991465999", "91716158120051", "94867739342897", "115765755289187" },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 local BOLT = Color3.fromRGB(150, 236, 255)
 local EVENT_CLOCK = 14 -- the engine darkens a custom skybox at night, so events hold an afternoon clock
 
--- one zig-zag cyan bolt from high above to below the camera, somewhere ahead; flickers twice and goes
+-- one thin branched cyan bolt from high above to below the camera, somewhere ahead: a jagged trunk of short segments,
+-- forks that fork again, a faint glow sleeve on the trunk; flickers twice and goes (Day 2 P6: was one thick zig-zag)
 local function bolt(folder: Instance)
 	local cam = workspace.CurrentCamera
 	if not cam then
@@ -51,37 +53,42 @@ local function bolt(folder: Instance)
 	local right = flat:Cross(Vector3.yAxis)
 	local base = cam.CFrame.Position + flat * (260 + math.random() * 180) + right * (math.random() * 2 - 1) * 200
 	local parts: { BasePart } = {}
-	local function segment(a: Vector3, b: Vector3, w: number)
+	local keep: { number } = {}
+	local function segment(a: Vector3, b: Vector3, w: number, transparency: number)
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Material = Enum.Material.Neon
 		p.Color = BOLT
+		p.Transparency = transparency
 		p.Size = Vector3.new(w, w, (b - a).Magnitude + w * 0.5)
 		p.CFrame = CFrame.lookAt((a + b) / 2, b)
 		p.Parent = folder
 		table.insert(parts, p)
+		table.insert(keep, transparency)
 	end
-	local function strike(from: Vector3, steps: number, len: number, w: number, branches: number)
+	local function strike(from: Vector3, steps: number, len: number, w: number, forks: number, sleeve: boolean)
 		local a = from
 		for i = 1, steps do
-			local b = a + Vector3.new((math.random() * 2 - 1) * len * 0.6, -len, (math.random() * 2 - 1) * len * 0.6)
-			segment(a, b, w)
-			if branches > 0 and i > 1 and math.random() < 0.3 then
-				branches -= 1
-				strike(b, 4, len * 0.6, w * 0.55, 0)
+			local b = a + Vector3.new((math.random() * 2 - 1) * len * 0.75, -len * (0.6 + 0.5 * math.random()), (math.random() * 2 - 1) * len * 0.75)
+			segment(a, b, w, 0)
+			if sleeve then
+				segment(a, b, w * 2.6, 0.88)
+			end
+			if forks > 0 and i > 1 and i < steps - 1 and math.random() < 0.35 then
+				strike(b, 4 + math.random(0, 3), len * 0.65, w * 0.6, forks - 2, false)
 			end
 			a = b
 		end
 	end
-	strike(base + Vector3.new(0, 260, 0), 10, 30, 3.2, 2)
+	strike(base + Vector3.new(0, 260, 0), 16, 17, 1.1, 4, true)
 	task.spawn(function()
 		task.wait(0.12)
 		for _, p in parts do
 			p.Transparency = 1
 		end
 		task.wait(0.06)
-		for _, p in parts do
-			p.Transparency = 0
+		for i, p in parts do
+			p.Transparency = keep[i]
 		end
 		task.wait(0.1)
 		for _, p in parts do

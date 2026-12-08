@@ -963,5 +963,248 @@
   "assetId": "76763445560491",
   "name": "WingSpike_RealBaked",
   "time": "2026-12-07 16:04"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\FlatCumulus.glb",
+  "type": "Model",
+  "assetId": "135368001159076",
+  "name": "Constellation_FlatCumulus",
+  "time": "2026-12-07 18:47"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LayeredDeck.glb",
+  "type": "Model",
+  "assetId": "85733870430109",
+  "name": "Constellation_LayeredDeck",
+  "time": "2026-12-07 18:47"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\WispyRibbon.glb",
+  "type": "Model",
+  "assetId": "94210038218696",
+  "name": "Constellation_WispyRibbon",
+  "time": "2026-12-07 18:48"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StormAnvil.glb",
+  "type": "Model",
+  "assetId": "123016772828367",
+  "name": "Constellation_StormAnvil",
+  "time": "2026-12-07 18:48"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\BoltBranch.glb",
+  "type": "Model",
+  "assetId": "122690865064215",
+  "name": "Constellation_BoltBranch",
+  "time": "2026-12-07 18:51"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\PlasmaMine.glb",
+  "type": "Model",
+  "assetId": "101423264701899",
+  "name": "Constellation_PlasmaMine",
+  "time": "2026-12-07 18:51"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\CryoShard.glb",
+  "type": "Model",
+  "assetId": "118229943916638",
+  "name": "Constellation_CryoShard",
+  "time": "2026-12-07 18:51"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\VoidRift.glb",
+  "type": "Model",
+  "assetId": "104692500881343",
+  "name": "Constellation_VoidRift",
+  "time": "2026-12-07 18:51"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StormAnvil.glb",
+  "type": "Model",
+  "assetId": "105661852515160",
+  "name": "Constellation_StormAnvil",
+  "time": "2026-12-07 18:56"
+ },
+ {
+  "file": "assets/sky_p6/Solar_Bk.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "94149388185330",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Solar_Dn.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "121199774779872",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Solar_Ft.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "107229341562580",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Solar_Lf.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "120749914763851",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Solar_Rt.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "75278471763641",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Solar_Up.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "133378650538285",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Bk.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "101745680426677",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Dn.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "131895463773772",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Ft.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "106740731983432",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Lf.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "126295943950784",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Rt.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "117071287471415",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Up.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "113576723934230",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Bk.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "71012791125246",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Dn.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "107367934568620",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Ft.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "123648334967248",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Lf.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "88781480454510",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Rt.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "88199196110488",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Up.png (tools/event_sky.py, Day 2 P6)",
+  "type": "Image",
+  "assetId": "94850529587247",
+  "note": "event skybox face v4, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Bk.png (tools/event_sky.py v5 puff shading, Day 2 P6)",
+  "type": "Image",
+  "assetId": "100228987925045",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Dn.png (tools/event_sky.py v5 puff shading, Day 2 P6)",
+  "type": "Image",
+  "assetId": "123419162981606",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Ft.png (tools/event_sky.py v5 puff shading, Day 2 P6)",
+  "type": "Image",
+  "assetId": "109084876947922",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Lf.png (tools/event_sky.py v5 puff shading, Day 2 P6)",
+  "type": "Image",
+  "assetId": "114979299451824",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Rt.png (tools/event_sky.py v5 puff shading, Day 2 P6)",
+  "type": "Image",
+  "assetId": "133654555825456",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Storm_Up.png (tools/event_sky.py v5 puff shading, Day 2 P6)",
+  "type": "Image",
+  "assetId": "97490719205390",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Bk.png (tools/event_sky.py v5 off-axis sun, Day 2 P6)",
+  "type": "Image",
+  "assetId": "133351897625496",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Dn.png (tools/event_sky.py v5 off-axis sun, Day 2 P6)",
+  "type": "Image",
+  "assetId": "107980100849838",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Ft.png (tools/event_sky.py v5 off-axis sun, Day 2 P6)",
+  "type": "Image",
+  "assetId": "135375991465999",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Lf.png (tools/event_sky.py v5 off-axis sun, Day 2 P6)",
+  "type": "Image",
+  "assetId": "91716158120051",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Rt.png (tools/event_sky.py v5 off-axis sun, Day 2 P6)",
+  "type": "Image",
+  "assetId": "94867739342897",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
+ },
+ {
+  "file": "assets/sky_p6/Eclipse_Up.png (tools/event_sky.py v5 off-axis sun, Day 2 P6)",
+  "type": "Image",
+  "assetId": "115765755289187",
+  "note": "event skybox face, uploaded via Studio upload_image 2026-12-07"
  }
 ]

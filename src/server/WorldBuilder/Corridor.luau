@@ -66,8 +66,26 @@ local function dp(parent: Instance, name: string, size: Vector3, cf: CFrame, col
 	return Util.Part({ Name = name, Size = size, CFrame = cf, Color = color, Material = material, Shape = shape, Transparency = transparency, Parent = parent })
 end
 
--- Puffy cluster of 4 balls around cf (overall radius about r).
-local function puff(parent: Instance, cf: CFrame, r: number, color: Color3, color2: Color3, transparency: number?)
+local CTX: Ctx? = nil -- set by Corridor.Build (asset lookups from the decor builders)
+
+-- Day 2 P6: one sculpted cloud mesh (FlatCumulus / LayeredDeck / WispyRibbon / StormAnvil, flat base, baked top-light
+-- gradient) about 2.2r wide, tinted `color`; the old 4-ball cluster stays as the fallback while the mesh is missing.
+local function puff(parent: Instance, cf: CFrame, r: number, color: Color3, color2: Color3, transparency: number?, variant: string?)
+	local a = CTX and Util.Asset(CTX, "CorridorProps", variant or "FlatCumulus")
+	if a then
+		Util.Fit(a, 2.2 * r)
+		for _, d in a:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Color = color
+				d.Transparency = transparency or 0
+				d.CastShadow = false
+			end
+		end
+		a.Name = "Puff"
+		a:PivotTo(cf)
+		a.Parent = parent
+		return
+	end
 	dp(parent, "Puff", Vector3.one * (1.2 * r), cf, color, nil, BALL, transparency)
 	dp(parent, "Puff", Vector3.one * (0.9 * r), cf * CFrame.new(0.62 * r, -0.12 * r, 0.1 * r), color2, nil, BALL, transparency)
 	dp(parent, "Puff", Vector3.one * (0.85 * r), cf * CFrame.new(-0.6 * r, -0.1 * r, -0.12 * r), color2, nil, BALL, transparency)
@@ -341,7 +359,6 @@ end
 
 -- Voxel island (tools/art/vox_models.py, owner 2026-12-07: pixel style): the template, built at radius builtR, scaled to
 -- r and placed with its grass top (the bounding-box top) at pos.Y + 0.15r. nil when the asset is missing.
-local CTX: Ctx? = nil
 local function voxIsland(m: Model, name: string, builtR: number, pos: Vector3, r: number, rng: Random): Model?
 	local a = CTX and Util.Asset(CTX, "Props", name)
 	if not a then
@@ -413,14 +430,11 @@ local function bigIsland(m: Model, pos: Vector3, r: number, rng: Random, zone: a
 end
 
 local function cloud(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	puff(m, yaw(pos, rng), r, C.White, RGB(240, 248, 255))
+	puff(m, yaw(pos, rng), r, C.White, RGB(240, 248, 255), nil, if rng:NextNumber() < 0.35 then "WispyRibbon" else "FlatCumulus")
 end
 
 local function cloudBank(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	for i = -1, 1 do
-		local p = pos + Vector3.new(i * 0.6 * r, rng:NextNumber(-0.1, 0.1) * r, rng:NextNumber(-0.25, 0.25) * r)
-		puff(m, yaw(p, rng), 0.45 * r, C.White, RGB(240, 248, 255))
-	end
+	puff(m, yaw(pos, rng), r, C.White, RGB(240, 248, 255), nil, "LayeredDeck")
 end
 
 local function balloon(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
@@ -505,7 +519,7 @@ local function lightningRod(m: Model, pos: Vector3, r: number, rng: Random, zone
 end
 
 local function stormPuff(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	puff(m, yaw(pos, rng), r, RGB(140, 150, 190), RGB(115, 125, 170))
+	puff(m, yaw(pos, rng), r, C.White, C.White, nil, "StormAnvil")
 end
 
 -- REF-074 crackling thunder rock: slate boulder inside a tilted cyan neon ring.
@@ -645,7 +659,7 @@ local function asteroid(m: Model, pos: Vector3, r: number, rng: Random, zone: an
 end
 
 local function nebula(m: Model, pos: Vector3, r: number, rng: Random, _zone: any, _rot: CFrame)
-	puff(m, yaw(pos, rng), r, RGB(200, 120, 255), RGB(255, 130, 220), 0.35)
+	puff(m, yaw(pos, rng), 1.3 * r, RGB(200, 120, 255), RGB(255, 130, 220), 0.35, "WispyRibbon")
 end
 
 -- Landmark (REF-097): neon star core inside three gold / neon rings of different radii (never coplanar).
@@ -785,13 +799,80 @@ local function buildCloud(ctx: Ctx, item: any, zone: any): Model
 	end
 	local R: number = item.Radius
 	local frame: CFrame = CM.frameAt(item.S, item.Ox, item.Oy)
-	local asset = Util.Asset(ctx, "CorridorProps", "StormCloud")
+	-- Day 2 P6: the visual follows the biome (hitbox, position and drain are SpawnPlan / FlightServer, unchanged):
+	-- Z1-3 StormAnvil + blinking branched bolt, Z4 spinning plasma mine + ion debris, Z5 cryo-meteorite with an amber
+	-- warning glow, Z6 spinning void rift facing the flyer. Client: CorridorVFXClient (SpinBlade, StormFlash, HazardPulse).
+	local CS = game:GetService("CollectionService")
+	local kind = if zone.Id >= 6 then "VoidRift" elseif zone.Id == 5 then "CryoShard" elseif zone.Id == 4 then "PlasmaMine" else "StormAnvil"
+	local asset = Util.Asset(ctx, "CorridorProps", kind) or Util.Asset(ctx, "CorridorProps", "StormCloud")
 	if asset then
-		Util.Fit(asset, 2 * R)
-		asset:PivotTo(frame)
+		-- the mesh, not the asset's invisible Root part: it carries the lights and is what spins
+		local body = (asset:FindFirstChildWhichIsA("MeshPart", true) or asset.PrimaryPart) :: BasePart
+		local function light(color: Color3, brightness: number, range: number): PointLight
+			local l = Instance.new("PointLight")
+			l.Color, l.Brightness, l.Range, l.Shadows = color, brightness, range, false
+			l.Parent = body
+			return l
+		end
+		local spin = Random.new(math.floor(item.S * 100))
+		if kind == "VoidRift" then
+			Util.Fit(asset, 2.3 * R)
+			asset:PivotTo(frame * CFrame.Angles(0, math.pi, 0)) -- mesh front (-Z) turned to face the incoming flyer
+			light(RGB(230, 90, 255), 2.5, 2.2 * R)
+			Util.SpinBlades({ body }, frame.Position, frame.LookVector)
+		elseif kind == "CryoShard" then
+			Util.Fit(asset, 2 * R)
+			asset:PivotTo(frame * randomTilt(spin, 0.6))
+			-- amber warning halo: a soft glow sprite behind the rock (a neon shell ball read as a brown disc)
+			local ok, ids = pcall(function()
+				return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds")) :: any
+			end)
+			if ok and ids.vfx_glow then
+				local bb = Instance.new("BillboardGui")
+				bb.Name, bb.Size, bb.LightInfluence, bb.MaxDistance = "WarnGlow", UDim2.fromScale(3.2 * R, 3.2 * R), 0, 900
+				local img = Instance.new("ImageLabel")
+				img.Size, img.BackgroundTransparency, img.Image = UDim2.fromScale(1, 1), 1, ids.vfx_glow
+				img.ImageColor3, img.ImageTransparency = RGB(255, 140, 50), 0.25
+				img.Parent = bb
+				bb.Parent = body
+			end
+			CS:AddTag(light(RGB(255, 150, 70), 2, 2.4 * R), "HazardPulse")
+		elseif kind == "PlasmaMine" then
+			Util.Fit(asset, 1.7 * R)
+			local axis = (frame.UpVector + frame.RightVector * spin:NextNumber(-0.6, 0.6)).Unit
+			asset:PivotTo(frame * randomTilt(spin, 0.5))
+			local debris = { body }
+			for k = 1, 3 do
+				local a = k * 2.1 + spin:NextNumber(0, 0.5)
+				local off = frame.RightVector * math.cos(a) * 1.15 * R + frame.LookVector * math.sin(a) * 1.15 * R
+				table.insert(debris, dp(asset, "IonDebris", Vector3.new(0.22, 0.14, 0.3) * R, CFrame.new(frame.Position + off) * randomTilt(spin, 1), if k == 2 then RGB(120, 240, 255) else RGB(70, 78, 110), if k == 2 then NEON else nil))
+			end
+			light(RGB(120, 230, 255), 2, 2.2 * R)
+			Util.SpinBlades(debris, frame.Position, axis)
+		else
+			Util.Fit(asset, 2 * R)
+			asset:PivotTo(frame * CFrame.Angles(0, spin:NextNumber(0, 2 * math.pi), 0))
+			local bolt = Util.Asset(ctx, "CorridorProps", "BoltBranch")
+			if bolt then
+				Util.Fit(bolt, 1.1 * R)
+				local _, ext = asset:GetBoundingBox()
+				bolt:PivotTo(frame * CFrame.new(spin:NextNumber(-0.2, 0.2) * R, -0.35 * ext.Y - 0.5 * R, 0) * CFrame.Angles(0, spin:NextNumber(0, 2 * math.pi), 0))
+				for _, d in bolt:GetDescendants() do
+					if d:IsA("MeshPart") then
+						d.Material, d.Color, d.Transparency, d.CastShadow = NEON, RGB(200, 240, 255), 1, false
+						CS:AddTag(d, "StormFlash") -- hidden until the client blinks it
+						local l = Instance.new("PointLight")
+						l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = RGB(190, 230, 255), 6, 3 * R, false, false
+						l.Parent = d
+					end
+				end
+				bolt.Name = "Bolt"
+				bolt.Parent = asset
+			end
+		end
 		asset.Name = "Visual"
 		asset.Parent = m
-		m.PrimaryPart = asset.PrimaryPart
+		m.PrimaryPart = asset.PrimaryPart or body
 	else
 		local tint = (zone.Colors.Accent :: Color3):Lerp(C.CloudA, 0.8)
 		local root = dp(m, "Root", Vector3.one * (1.25 * R), frame, C.CloudA, nil, BALL)

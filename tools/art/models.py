@@ -80,6 +80,164 @@ def StormCloud():
                 sharp=30)
 
 
+# ---------------------------------------------------------------- P6 sculpted clouds (one fused metaball surface, no seams)
+
+def meta_cloud(elems, tris, bot, top, floor=0.0, ceil=None, res=0.55, gamma=0.8):
+    """elems: (x, y, z, radius, (sx, sy, sz)) metaball ellipsoids fused into one surface, base cut flat at `floor`
+    (and the top at `ceil`, for an anvil), decimated to `tris`, smooth shaded with a bottom->top vertex gradient."""
+    mb = A.bpy.data.metaballs.new("mb")
+    mb.resolution = mb.render_resolution = res
+    mb.threshold = 0.6
+    ob = A.bpy.data.objects.new("mb", mb)
+    A.bpy.context.scene.collection.objects.link(ob)
+    for x, y, z, r, s in elems:
+        el = mb.elements.new()
+        el.type = "ELLIPSOID"
+        el.co, el.radius = (x, y, z), r
+        el.size_x, el.size_y, el.size_z = s
+    A.bpy.context.view_layer.update()
+    me = A.bpy.data.meshes.new_from_object(ob.evaluated_get(A.bpy.context.evaluated_depsgraph_get()))
+    A.bpy.data.objects.remove(ob)
+    bm = A.bmesh.new()
+    bm.from_mesh(me)
+    for z, no in ((floor, (0, 0, 1)), (ceil, (0, 0, -1))):
+        if z is None:
+            continue
+        cut = A.bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z),
+                                       plane_no=no, clear_inner=True)
+        A.bmesh.ops.holes_fill(bm, edges=[e for e in cut["geom_cut"] if isinstance(e, A.bmesh.types.BMEdge)])
+    tmp = A.bpy.data.objects.new("tmp", A.bpy.data.meshes.new("tmp"))
+    bm.to_mesh(tmp.data)
+    bm.free()
+    A.bpy.context.scene.collection.objects.link(tmp)
+    n0 = sum(len(p.vertices) - 2 for p in tmp.data.polygons)
+    dec = tmp.modifiers.new("dec", "DECIMATE")
+    dec.ratio = min(1.0, tris / max(1, n0) * 0.97)
+    dec.use_collapse_triangulate = True
+    A.bpy.context.view_layer.update()
+    me2 = A.bpy.data.meshes.new_from_object(tmp.evaluated_get(A.bpy.context.evaluated_depsgraph_get()))
+    A.bpy.data.objects.remove(tmp)
+    bm = A.bmesh.new()
+    bm.from_mesh(me2)
+    zs = [v.co.z for v in bm.verts]
+    z0, z1 = min(zs), max(zs)
+
+    def grad(co, n):
+        t = clamp01((co.z - z0) / max(0.01, z1 - z0)) ** gamma
+        return A.mix(bot, top, clamp01(t + 0.12 * n.z))
+
+    # 55 deg: the cut base rim / anvil rim stay crisp (bevelled read), the puffy body stays smooth
+    A._obj(bm, top, smooth=True, sharp=55, vert_fn=grad)
+
+
+CLOUD_BOT, CLOUD_TOP = (172, 184, 228), (255, 255, 255)
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-157", "REF-162"])
+def FlatCumulus():
+    E = lambda x, y, z, r, s=(1, 1, 1): (x, y, z, r, s)
+    meta_cloud([E(-6, 0, 1.5, 5, (1.3, 1, 0.8)), E(0.5, 0, 2, 6, (1.3, 1.1, 0.85)), E(7, 0.5, 1.5, 4.6, (1.2, 1, 0.8)),
+                E(-2, 3, 1.5, 4.5), E(3, -3, 1.5, 4.5), E(-3.5, 0.5, 5, 4.6), E(2.5, -0.5, 6, 5.2), E(7, 0, 4.2, 3.4),
+                E(-8.5, 0, 3.6, 3.2), E(0, 2.5, 4.5, 3.8)], 480, CLOUD_BOT, CLOUD_TOP, floor=0.4)
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-157", "REF-162"])
+def LayeredDeck():
+    E = lambda x, y, z, r, s=(1, 1, 1): (x, y, z, r, s)
+    low = [E(x, y, 1.2, 6.4, (1.4, 1.25, 0.55)) for x, y in ((-13, 0), (-6.5, 2), (0, -1), (6.5, 1.5), (13, 0),
+                                                            (-3, -4.5), (4, 4.5))]
+    up = [E(x, y, 3.8, 5.4, (1.3, 1.15, 0.62)) for x, y in ((-8, 0), (0.5, 0.5), (8.5, -0.5))]
+    meta_cloud(low + up + [E(-2, 0, 6.2, 4.6, (1.2, 1, 0.75)), E(5, 0.5, 5.8, 4, (1.1, 1, 0.8)),
+                           E(-10, 0.5, 4.8, 3.4, (1.1, 1, 0.8))], 490, CLOUD_BOT,
+               CLOUD_TOP, floor=0.3)
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-157", "REF-162"])
+def WispyRibbon():
+    E = lambda x, y, z, r, s=(1, 1, 1): (x, y, z, r, s)
+    # a long streak: overlapping squashed ellipsoids along a gentle S curve, tapering at both ends
+    pts = [E(-15 + 3 * i, 1.6 * math.sin(i * 0.55), 1.2 + 0.25 * math.sin(i * 0.8), 2.4 + 1.9 * math.sin(math.pi * i / 10),
+             (1.6, 1.5, 0.6)) for i in range(11)]
+    meta_cloud(pts + [E(-3, 0.5, 2.8, 3.2, (1.5, 1.2, 0.65)), E(4, -0.8, 2.6, 2.9, (1.5, 1.2, 0.65))], 420, CLOUD_BOT,
+               CLOUD_TOP, floor=0.2, gamma=0.7)
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-053", "REF-157"])
+def StormAnvil():
+    # cumulonimbus: bulky lumpy base cluster (REF-053 chunk), a wide column, then a flat-topped anvil spreading out
+    E = lambda x, y, z, r, s=(1, 1, 1): (x, y, z, r, s)
+    base = [E(-6, 0, 3, 7), E(0, 1, 3.5, 8), E(6.5, -1, 3, 7), E(-2, -4.5, 3, 6), E(3, 4.5, 3, 6), E(-9, 2, 2.5, 5)]
+    mid = [E(-3, 0, 8.5, 7), E(3.5, 0, 9, 7), E(0, 0.5, 11, 7.2), E(-6.5, -1, 9.5, 5)]
+    anvil = [E(x, y, 14, 6.2, (1.45, 1.25, 0.7)) for x, y in ((-8, 0), (0, 0.5), (8.5, -0.5), (0, 5), (1, -5))]
+    meta_cloud(base + mid + anvil, 490, (74, 76, 116), (206, 208, 232), floor=0.6, ceil=16.8, gamma=0.85)
+
+
+# ---------------------------------------------------------------- P6 zone hazard visuals (same hitbox, new look)
+
+def along(d):
+    """Euler degrees that turn +Z onto direction d."""
+    return tuple(math.degrees(a) for a in A.Vector(d).normalized().to_track_quat("Z", "Y").to_euler())
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-078"])
+def BoltBranch():
+    # thin branched lightning (game sets Neon + colour and blinks it); top of the trunk at the origin side
+    def bolt(path, radii):
+        A.tube(path, radii, sides=4, color=(255, 255, 255), smooth=False)
+    bolt([(0, 0, 0), (1.2, 0, -3), (-0.6, 0.3, -5.5), (1.0, -0.2, -8.5), (-0.4, 0, -11), (0.6, 0.2, -14)],
+         [0.42, 0.4, 0.36, 0.3, 0.22, 0.0])
+    bolt([(-0.6, 0.3, -5.5), (-2.6, 0.6, -7), (-2.2, 0.4, -9), (-3.6, 0.8, -10.5)], [0.24, 0.19, 0.13, 0.0])
+    bolt([(1.0, -0.2, -8.5), (2.8, -0.6, -10), (2.6, -0.4, -12)], [0.2, 0.14, 0.0])
+    bolt([(1.2, 0, -3), (2.2, 1.5, -4.5), (3.4, 1.2, -6)], [0.2, 0.14, 0.0])
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-076"])
+def PlasmaMine():
+    # Z4 orbital plasma mine: steel-blue core, 12 spikes glowing cyan at the tips, magenta equator band
+    DARK, LIGHT, TIP, BAND = (34, 40, 80), (96, 108, 168), (130, 245, 255), (255, 90, 230)
+    A.ellipsoid((3.2, 3.2, 3.2), seg=10, rings=7, color=DARK,
+                vert_fn=lambda co, n: A.mix(DARK, LIGHT, clamp01(0.5 + 0.5 * co.z / 3.2)))
+    phi = (1 + 5 ** 0.5) / 2
+    dirs = [(0, s1, s2 * phi) for s1 in (-1, 1) for s2 in (-1, 1)] + [(s1, s2 * phi, 0) for s1 in (-1, 1) for s2 in
+                                                                       (-1, 1)] + \
+           [(s1 * phi, 0, s2) for s1 in (-1, 1) for s2 in (-1, 1)]
+    for d in dirs:
+        v = A.Vector(d).normalized()
+        A.cone(0.72, 0.12, 2.6, loc=tuple(v * 4.0), rot=along(v), seg=5, color=LIGHT, smooth=False,
+               vert_fn=lambda co, n, v=v: A.mix(LIGHT, TIP, clamp01((co.dot(v) - 3.0) / 2.2)))
+    A.ring_band(3.3, 3.95, 0.7, seg=20, rot=(90, 0, 0), color=BAND, smooth=False)
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-096"])
+def CryoShard():
+    # Z5 charged cryo-meteorite: faceted slate rock with jagged ice shards (game adds the amber warning glow)
+    ROCK_D, ROCK_L, ICE_D, ICE_L = (54, 62, 98), (112, 122, 164), (110, 196, 245), (236, 250, 255)
+    A.ico((4.0, 3.6, 3.4), subdiv=2, smooth=False, color=ROCK_D,
+          face_fn=lambda c, n: A.mix(ROCK_D, ROCK_L, clamp01(0.5 + 0.5 * n.z)))
+    for d, L in (((0.2, -0.3, 1), 9), ((0.9, -0.2, 0.5), 7.5), ((-0.8, -0.4, 0.6), 8), ((0.6, 0.6, -0.3), 6.5),
+                 ((-0.7, 0.5, -0.2), 7), ((0.1, -1, -0.2), 6), ((-0.2, 0.9, 0.7), 6.5), ((0.4, -0.1, -1), 5.5)):
+        v = A.Vector(d).normalized()
+        A.cone(1.15, 0.0, L, loc=tuple(v * (2.4 + L / 2)), rot=along(v), seg=5, color=ICE_D, smooth=False,
+               vert_fn=lambda co, n, v=v, L=L: A.mix(ICE_D, ICE_L, clamp01((co.dot(v) - 2.4) / L + 0.2 * n.z)))
+
+
+@spec("CorridorProps", "CorridorProp", False, 500, ["REF-102"])
+def VoidRift():
+    # Z6 void vortex: five spiral arms funnelling back (+Y = away from the viewer) into a black core
+    DEEP, EDGE, CORE = (52, 14, 104), (255, 112, 232), (10, 4, 22)
+    for k in range(5):
+        a0 = 2 * math.pi * k / 5
+        path, radii = [], []
+        for i in range(11):
+            t = i / 10
+            ang, r = a0 + t * 1.6 * math.pi, 1.8 + 8.6 * t
+            path.append((r * math.cos(ang), 3.4 * (1 - t) ** 1.5, r * math.sin(ang)))
+            radii.append(0.0 if i == 10 else 0.45 + 1.15 * math.sin(math.pi * min(1.0, t * 1.2)))
+        A.tube(path, radii, sides=4, flat=0.35, ref=(0, 1, 0), color=DEEP,
+               vert_fn=lambda co, n: A.mix(DEEP, EDGE, clamp01((math.hypot(co.x, co.z) - 1.8) / 8.6) ** 0.8))
+    A.cone(2.4, 2.4, 0.4, loc=(0, 3.6, 0), rot=(90, 0, 0), seg=12, color=CORE)
+
+
 @spec("CorridorProps", "CorridorProp", False, 500, ["REF-060"])
 def Pickup_GoldenFeather():
     GOLD, RIM, QUILL = (250, 206, 44), (210, 140, 24), (255, 236, 120)

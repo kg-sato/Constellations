@@ -798,5 +798,109 @@
    5.859,
    5.923
   ]
+ },
+ {
+  "name": "FlatCumulus",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/FlatCumulus.glb",
+  "assetId": "135368001159076",
+  "tris": 464,
+  "status": "P6",
+  "sizeStuds": [
+   20.489,
+   8.604,
+   11.191
+  ]
+ },
+ {
+  "name": "LayeredDeck",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/LayeredDeck.glb",
+  "assetId": "85733870430109",
+  "tris": 474,
+  "status": "P6",
+  "sizeStuds": [
+   36.234,
+   7.941,
+   18.284
+  ]
+ },
+ {
+  "name": "WispyRibbon",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/WispyRibbon.glb",
+  "assetId": "94210038218696",
+  "tris": 406,
+  "status": "P6",
+  "sizeStuds": [
+   34.225,
+   3.809,
+   10.156
+  ]
+ },
+ {
+  "name": "BoltBranch",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/BoltBranch.glb",
+  "assetId": "122690865064215",
+  "tris": 88,
+  "status": "P6",
+  "sizeStuds": [
+   7.0,
+   14.156,
+   2.362
+  ]
+ },
+ {
+  "name": "PlasmaMine",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/PlasmaMine.glb",
+  "assetId": "101423264701899",
+  "tris": 472,
+  "status": "P6",
+  "sizeStuds": [
+   9.143,
+   9.131,
+   9.137
+  ]
+ },
+ {
+  "name": "CryoShard",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/CryoShard.glb",
+  "assetId": "118229943916638",
+  "tris": 144,
+  "status": "P6",
+  "sizeStuds": [
+   16.22,
+   18.028,
+   15.117
+  ]
+ },
+ {
+  "name": "VoidRift",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/VoidRift.glb",
+  "assetId": "104692500881343",
+  "tris": 434,
+  "status": "P6",
+  "sizeStuds": [
+   20.314,
+   19.782,
+   3.85
+  ]
+ },
+ {
+  "name": "StormAnvil",
+  "kind": "CorridorProp",
+  "file": "assets/models/CorridorProps/StormAnvil.glb",
+  "assetId": "105661852515160",
+  "tris": 474,
+  "status": "P6",
+  "sizeStuds": [
+   26.783,
+   16.169,
+   18.896
+  ]
  }
 ]

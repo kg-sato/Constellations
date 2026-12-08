@@ -91,61 +91,136 @@ def clouds(d, table, scale, lo, hi):
     return smooth(lo, hi, n)
 
 
+def tangent_shift(d, v, amount):
+    """Directions nudged `amount` radians toward world vector v (along the sphere)."""
+    t = v - (d @ v)[..., None] * d
+    t /= np.maximum(np.linalg.norm(t, axis=-1, keepdims=True), 1e-6)
+    out = d + t * amount
+    return out / np.linalg.norm(out, axis=-1, keepdims=True)
+
+
+def bank_field(d, banks, seed, k=18.0):
+    """Smooth union (log-sum-exp) of round puffs clustered into banks: (azimuth from -Z toward +X, elevation, puffs,
+    spread, puff radius) in degrees. > 0 inside a cloud."""
+    rng = np.random.default_rng(seed)
+    acc = np.zeros(d.shape[:-1])
+    for az, el, n, spread, rad in banks:
+        for _ in range(n + 5):
+            a_ = math.radians(az + rng.uniform(-spread, spread) * 1.3)
+            e_ = math.radians(el + rng.uniform(-spread, spread) * 0.45)
+            g = np.array([math.sin(a_) * math.cos(e_), math.sin(e_), -math.cos(a_) * math.cos(e_)])
+            r = math.radians(rad * rng.uniform(0.45, 1.2))
+            c = math.cos(r)
+            acc += np.exp(np.maximum((d @ g - c) / (1 - c), -6.0) * k)
+    return np.log(acc + 1e-12) / k
+
+
+def cloud_shade(d, banks, seed, detail=0.0, with_field=False):
+    """Soft coverage and top light for a cloud layer: lit = how clear the sky is a little above each point (the field
+    3 degrees up), so tops and bumps catch the light and bases fall into shade, with no hard bands."""
+    f = bank_field(d, banks, seed) + detail
+    fu = bank_field(tangent_shift(d, np.array([0.0, 1.0, 0.0]), 0.055), banks, seed) + detail
+    alpha = smooth(-0.01, 0.04, f)
+    lit = 1 - smooth(-0.04, 0.32, fu)
+    return (alpha, lit, f) if with_field else (alpha, lit)
+
+
+def puff_clouds(d, banks, seed, glow, cyan, noise, haze, sky):
+    """Toon cumulus banks drawn puff by puff (painter's order: high puffs first, low ones in front), each shaded as a
+    sphere lit from above: bright top, violet body, dark base, a cyan-violet rim where it faces a glow. Overlapping
+    puffs separate by their own light and shade, so a bank reads as stacked volumes, not one flat sticker."""
+    rng = np.random.default_rng(seed)
+    puffs = []
+    for az, el, n, spread, rad in banks:
+        for _ in range(n + 5):
+            a_ = math.radians(az + rng.uniform(-spread, spread) * 1.3)
+            e_ = math.radians(el + rng.uniform(-spread, spread) * 0.45)
+            puffs.append((e_, a_, math.radians(rad * rng.uniform(0.45, 1.2))))
+    puffs.sort(key=lambda t: -t[0])
+    col = sky.copy()
+    up = np.array([0.0, 1.0, 0.0])
+    dark, mid, top = np.array([26.0, 14, 64]), np.array([72.0, 54, 162]), np.array([166.0, 150, 240])
+    for e_, a_, r in puffs:
+        g = np.array([math.sin(a_) * math.cos(e_), math.sin(e_), -math.cos(a_) * math.cos(e_)])
+        cosd = d @ g
+        m = cosd > math.cos(r * 1.15)
+        if not m.any():
+            continue
+        dm = d[m]
+        e2 = up - g * (g @ up)
+        e2 /= np.linalg.norm(e2)
+        e1 = np.cross(e2, g)
+        sr = math.sin(r)
+        px, py = (dm @ e1) / sr, (dm @ e2) / sr
+        rr = np.sqrt(px * px + py * py) * (1 + 0.18 * (noise[m] - 0.5))
+        z = np.sqrt(np.clip(1 - rr * rr, 0, 1))
+        a = smooth(1.0, 0.9, rr)
+        lit = np.clip(0.34 + 0.52 * py + 0.22 * z, 0, 1)
+        c = np.where(lit[..., None] < 0.5, mid * 0 + dark + (mid - dark) * (lit[..., None] / 0.5),
+                     mid + (top - mid) * ((lit[..., None] - 0.5) / 0.5))
+        rim = smooth(0.72, 0.98, rr) * (0.25 + 1.6 * glow[m]) * (0.35 + 0.65 * np.clip(py + 0.6, 0, 1))
+        rim_col = np.array([200.0, 146, 255]) + (np.array([130.0, 236, 255]) - np.array([200.0, 146, 255])) * cyan[m][..., None]
+        c = c + (rim_col - c) * np.clip(rim, 0, 1)[..., None]
+        c = c + (sky[m] - c) * haze
+        col[m] = col[m] + (c - col[m]) * a[..., None]
+    return col
+
+
 def paint(event, d):
     elev = np.degrees(np.arcsin(np.clip(d[..., 1], -1, 1)))
     ang = np.degrees(np.arccos(np.clip(d @ HERO, -1, 1)))  # angle from the hero direction
+    zero = np.zeros(elev.shape + (3,))
     if event == "Eclipse":
-        col = ramp(elev, [(-90, (70, 20, 90)), (-5, (160, 60, 170)), (0, (225, 95, 210)), (12, (150, 50, 190)),
-                          (35, (70, 20, 120)), (90, (22, 6, 48))])
+        # Day 2 P6: the black sun sits lower and off to the right (it was dead ahead at 25 deg: out of frame from the
+        # hub floor, then hidden behind the hub gate) and a glowing
+        # nebula ring wraps the whole horizon, so the eclipse reads from the hub spawn as well as in flight
+        az, el = math.radians(32), math.radians(18)  # right of the hub gate as seen from spawn, still in the flight view
+        hero = np.array([math.sin(az) * math.cos(el), math.sin(el), -math.cos(az) * math.cos(el)])
+        ang = np.degrees(np.arccos(np.clip(d @ hero, -1, 1)))
+        col = ramp(elev, [(-90, (60, 18, 84)), (-5, (130, 50, 160)), (0, (205, 90, 200)), (12, (130, 44, 176)),
+                          (35, (64, 18, 112)), (90, (20, 6, 44))])
         s = stars(d, 11, 0.0016) * smooth(5, 30, elev)
         col = col + s[..., None] * 255
-        cl = clouds(d, lattice(5), 3.2, 0.52, 0.68) * smooth(-12, -2, elev) * (1 - smooth(10, 22, elev))
-        lit = smooth(0.45, 0.8, fbm(d * 3.2 + 9.0, lattice(6)))
-        cloud_col = mix(np.array([150.0, 70, 190]), np.array([235.0, 160, 245]), lit)
-        col = mix(col, cloud_col, cl * 0.9)
+        wisp = fbm(d * np.array([2.2, 9.0, 2.2]) + 4.0, lattice(5))
+        band = np.exp(-((elev - 3.0) / 5.5) ** 2) * (0.55 + 0.9 * smooth(0.42, 0.72, wisp))
+        az = np.arctan2(d[..., 0], -d[..., 2])
+        hue = 0.5 + 0.5 * np.sin(az * 2.0 + 1.3)
+        ring_col = mix(zero + np.array([255.0, 96, 220]), zero + np.array([120.0, 170, 255]), hue * 0.6)
+        col = mix(col, ring_col, np.clip(band, 0, 1) * 0.85)
+        col = col + (np.exp(-((elev - 2.0) / 1.6) ** 2) * 0.35)[..., None] * np.array([255.0, 200, 255])
         r0 = 10.0  # angular radius of the black sun
-        halo = np.exp(-np.maximum(ang - r0, 0) / 4.0) * (ang > r0)
-        col = col + halo[..., None] * np.array([255.0, 90, 235]) * 0.95
-        rim = np.exp(-((ang - r0 - 0.15) / 0.45) ** 2)
+        halo = np.exp(-np.maximum(ang - r0, 0) / 5.0) * (ang > r0)
+        col = col + halo[..., None] * np.array([255.0, 90, 235]) * 1.0
+        rim = np.exp(-((ang - r0 - 0.15) / 0.5) ** 2)
         col = mix(col, np.array([255.0, 235, 255]), rim)
         col = mix(col, np.array([10.0, 2, 18]), smooth(r0 + 0.05, r0 - 0.2, ang))
     elif event == "Solar":
-        col = ramp(elev, [(-90, (200, 110, 50)), (-5, (235, 150, 70)), (0, (255, 214, 140)), (15, (255, 180, 90)),
-                          (45, (240, 140, 60)), (90, (215, 105, 45))])
-        cl = clouds(d, lattice(7), 3.0, 0.55, 0.7) * smooth(-10, 0, elev) * (1 - smooth(25, 45, elev))
-        lit = smooth(0.4, 0.8, fbm(d * 3.0 + 5.0, lattice(8)))
-        cloud_col = mix(np.array([225.0, 130, 70]), np.array([255.0, 228, 175]), lit)
-        col = mix(col, cloud_col, cl * 0.85)
-        # rays: brightness by angle around the hero axis
-        up = np.array([0.0, 1.0, 0.0])
-        ax = np.cross(HERO, up)
+        # Day 2 P6: a soft golden-hour sky (no orange wall below the horizon): pale gold haze low down, warm gold at
+        # the horizon, cooling to a soft lavender-blue overhead, with distant sunlit cloud banks along the horizon
+        col = ramp(elev, [(-90, (226, 200, 168)), (-6, (246, 222, 182)), (0, (255, 236, 198)), (8, (255, 222, 166)),
+                          (30, (236, 206, 182)), (60, (178, 186, 222)), (90, (150, 166, 214))])
+        banks = ((-40, 4, 10, 14, 5.5), (35, 5, 10, 14, 5.5), (100, 3, 9, 16, 5.0), (180, 4, 10, 18, 5.5),
+                 (-100, 3, 9, 16, 5.0), (0, 1, 8, 10, 4.5))
+        a_, lit = cloud_shade(d, banks, 31, 0.0)
+        a_ = a_ * smooth(-14, -2, elev)
+        sunward = np.exp(-ang / 40)
+        ccol = mix(zero + np.array([242.0, 198, 150]), zero + np.array([255.0, 242, 214]), np.clip(lit + 0.35 * sunward, 0, 1))
+        col = mix(col, mix(ccol, col, np.full(elev.shape, 0.25)), a_)
+        up_v = np.array([0.0, 1.0, 0.0])
+        ax = np.cross(HERO, up_v)
         ax /= np.linalg.norm(ax)
         ay = np.cross(ax, HERO)
         phi = np.arctan2(d @ ay, d @ ax)
-        rays = (0.5 + 0.5 * np.cos(phi * 14)) ** 10 * np.exp(-ang / 28) * smooth(2, 6, ang) * smooth(-30, -5, elev)
-        col = col + rays[..., None] * np.array([255.0, 225, 160]) * 0.55
-        col = col + (np.exp(-ang / 26) * 0.5 + np.exp(-ang / 8) * 0.7)[..., None] * np.array([255.0, 215, 140])
+        rays = (0.5 + 0.5 * np.cos(phi * 14)) ** 10 * np.exp(-ang / 26) * smooth(2, 6, ang) * smooth(-10, 5, elev)
+        col = col + rays[..., None] * np.array([255.0, 232, 180]) * 0.35
+        col = col + (np.exp(-ang / 30) * 0.35 + np.exp(-ang / 8) * 0.6)[..., None] * np.array([255.0, 222, 160])
         col = mix(col, np.array([255.0, 252, 238]), smooth(3.6, 2.6, ang))
     elif event == "Storm":
-        # v3, toon like REF-023: a dark violet sky with cumulus banks built from clustered round puffs (lumpy
-        # silhouettes) shaded in flat bands (dark rim, violet body, light top, lit core); cores glow cyan near the
-        # hero and a few other spots
+        # v4 (Day 2 P6): layered cumulus banks with depth: a hazy far layer low on the horizon and a near layer above,
+        # each softly shaded (dark base, violet body, top light) with a cyan-violet rim on the side facing the glows;
+        # soft edges, no outline bands
         col = ramp(elev, [(-90, (20, 8, 45)), (-5, (45, 20, 95)), (0, (70, 36, 140)), (20, (48, 22, 105)),
                           (90, (18, 8, 45))])
-        rng = np.random.default_rng(23)
-        acc = np.zeros(elev.shape)  # smooth union of the puffs (log-sum-exp), so a bank reads as one cloud
-        # banks: (azimuth from -Z toward +X, elevation, puffs, spread, puff radius) in degrees
-        for az, el, n, spread, rad in ((-38, 16, 14, 11, 7.5), (34, 20, 14, 11, 7.5), (2, 3, 14, 12, 6.5),
-                                       (95, 10, 12, 16, 7.0), (180, 12, 13, 18, 7.5), (-95, 8, 12, 16, 7.0),
-                                       (140, 30, 8, 10, 6.0), (-150, 28, 8, 10, 6.0), (-5, 42, 7, 9, 5.5)):
-            for _ in range(n + 5):
-                a_ = math.radians(az + rng.uniform(-spread, spread) * 1.3)
-                e_ = math.radians(el + rng.uniform(-spread, spread) * 0.45)
-                g = np.array([math.sin(a_) * math.cos(e_), math.sin(e_), -math.cos(a_) * math.cos(e_)])
-                r = math.radians(rad * rng.uniform(0.45, 1.2))
-                c = math.cos(r)
-                acc += np.exp(np.maximum((d @ g - c) / (1 - c), -6.0) * 18.0)
-        field = np.log(acc + 1e-12) / 18.0 + 0.06 * (fbm(d * 9.0 + 5.0, lattice(9), 3) - 0.5)
         glow = np.zeros(elev.shape)
         for gdir, r in ((HERO, 14.0), ((-0.55, 0.35, -0.75), 9.0), ((0.6, 0.3, -0.75), 9.0), ((-0.9, 0.25, 0.3), 8.0),
                         ((0.85, 0.3, 0.45), 8.0), ((0.1, 0.35, 0.95), 9.0)):
@@ -154,14 +229,15 @@ def paint(event, d):
             a = np.degrees(np.arccos(np.clip(d @ g, -1, 1)))
             glow = np.maximum(glow, np.exp(-a / r))
         cyan = smooth(0.12, 0.55, glow)
-        edge = smooth(0.0, 0.02, field)
-        zero = np.zeros(elev.shape + (3,))
-        body = mix(zero + np.array([74.0, 58, 178]), zero + np.array([112.0, 106, 226]), smooth(0.36, 0.39, field))
-        body = mix(body, mix(zero + np.array([160.0, 146, 240]), zero + np.array([110.0, 232, 255]), cyan),
-                   smooth(0.62, 0.65, field))
-        body = mix(body, zero + np.array([30.0, 12, 70]), edge * (1 - smooth(0.02, 0.07, field)))
-        col = mix(col, body, edge * smooth(-15, -3, elev))
-        col = col + (glow ** 2 * (0.05 + 0.3 * smooth(0.62, 0.65, field)))[..., None] * np.array([90.0, 228, 255])
+        noise = fbm(d * 14.0 + 2.0, lattice(9), 3)
+        low = col.copy()
+        col = puff_clouds(d, ((95, 4, 10, 16, 5.0), (180, 5, 11, 18, 5.5), (-95, 3, 10, 16, 5.0), (2, 1, 12, 14, 4.8),
+                              (-50, 5, 9, 12, 4.6), (50, 5, 9, 12, 4.6)), 41, glow, cyan, noise, 0.45, col)
+        col = puff_clouds(d, ((-38, 15, 18, 13, 8.5), (34, 18, 18, 13, 8.5), (140, 26, 12, 13, 7.5),
+                              (-150, 24, 12, 13, 7.5), (-5, 38, 9, 10, 6.5), (90, 13, 12, 14, 7.5),
+                              (-90, 11, 12, 14, 7.5), (180, 10, 12, 16, 7.5)), 23, glow, cyan, noise, 0.0, col)
+        col = mix(low, col, smooth(-15, -3, elev))  # nothing below the horizon haze
+        col = col + (glow ** 2 * 0.12)[..., None] * np.array([90.0, 228, 255])
     else:
         raise SystemExit("unknown event " + event)
     return np.clip(col, 0, 255).astype(np.uint8)
