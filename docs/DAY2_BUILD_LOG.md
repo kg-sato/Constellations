@@ -507,6 +507,19 @@ It records only concrete changes, the results of factual checks, and capture pat
 | iPad 4:3 | 0.41-0.84 | 0.27 | 0.17 |
 
 - Captures: `qa/review/p10/sum_pc_16x9_0.png`, `sum_phone_20x9_0.png`, `sum_ipad_4x3_0.png`. On the phone the card ends left of the jump button; the thumbstick overlaps the pet's feet.
+- Layout probe on all 7 aspects (summary shown with the longest reward line, "+1 Pedestal, +25% Luck, Pioneer Trail", every other ScreenGui off as during a reveal, then `ui_probe`): overlaps, clipped, small text, small targets, offscreen and UIValidate all 0 on every aspect. The card never overlaps the touch jump button:
+
+| Aspect | Card x | Card y | Jump button x / y |
+|---|---|---|---|
+| PC 16:9 | 0.619-0.970 | 0.287-0.767 | - |
+| Mac 16:10 | 0.585-0.970 | 0.295-0.770 | - |
+| iPad 4:3 | 0.414-0.840 | 0.300-0.771 | 0.856-0.958 / 0.744-0.890 |
+| Phone 16:9 | 0.410-0.840 | 0.283-0.872 | 0.857-0.962 / 0.759-0.947 |
+| Phone 19:9 | 0.422-0.840 | 0.272-0.873 | 0.873-0.967 / 0.776-0.950 |
+| Phone 20:9 | 0.427-0.840 | 0.264-0.908 | 0.861-0.964 / 0.734-0.941 |
+| Ultrawide 21:9 | 0.707-0.970 | 0.287-0.767 | - |
+
+  Captures `qa/review/p10/sumprobe_<aspect>.png`, sheet `sumprobe_sheet.jpg`.
 
 **Breakthrough landings returned to the hub about 1 s after the rewards card appeared**
 - `FlightServer` auto-returns the player `DIVE_SECONDS + STREAM_SLACK + revealSeconds + REVEAL_TAIL` after landing. The 2.5 s first-time section card added in P4 plays before the summary but was not in that sum, so a breakthrough landing left the rewards card on screen for about 1 s.
@@ -517,7 +530,11 @@ It records only concrete changes, the results of factual checks, and capture pat
 - The P9 open-items list said the Odds screen did not show size and variant chances. It does: they are listed below the pet rows and need a scroll. The site and this log now say that.
 
 **Checks after these changes**
-- 2-player soak: PASS, 82 s, 8 of 8 flights Ok, 0 errors, 0 warnings, ShadowScore 0 / 0.
+- 2-player soak after the `FlightServer` change: 17 runs, 16 PASS (each 79-82 s, 8 of 8 flights Ok, 0 errors, 0 warnings, ShadowScore 0 / 0) and 1 FAIL.
+  - The FAIL (`qa/soak/run_2147_3.json`, the third of a 4-run batch) is the old stall: Player1 had `ClientReady`, stood 6 studs from the pad centre in the Hub state with a ping of 0-1 ms, and never sent a LaunchRequest in any of its 3 flights; Player2 flew all 3. The server logged 0 errors and 0 warnings. This is the client stall from the P9 notes, which the `ClientReady` wait does not cover: that client had finished loading.
+  - Ruled out with evidence: the test clients are their own Studio instances and answer MCP calls during a soak. The background client renders at 15 frames/s and the front one at 60, and a client whose window was minimized mid-soak kept flying and landing, so a throttled or minimized window is not the cause.
+  - Read through, no fix found: every wait on the client's load path (`ClientBootstrap` requires and Inits) is either on a static ReplicatedStorage / PlayerScripts child or has a timeout (`Remotes.Get` waits 10 s, then errors inside the bootstrap's pcall).
+  - Not reproduced in the next 10 consecutive soaks (all PASS) with `tools/soak_catch.py` running beside them. That new tool reads each test client's AutoTest state every few seconds and, when a client sits on the pad with AutoTest set for 25 s, saves its pad distance, render rate, attributes and console to `qa/soak/catch_<time>.txt`, so the next occurrence leaves the client-side evidence this one did not.
 - `compile_check`: 81 scripts, 0 errors. `gate0`: PASS, 0 fails.
 - Studio device emulation was still on (left by the touch captures) for the first re-recording, which came out at phone size. `StudioDeviceSimulatorService:StopSimulationAsync()` in a Play client turned it off, and the clips were recorded again at 2192 x 1232.
 
