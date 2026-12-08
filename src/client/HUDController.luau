@@ -417,8 +417,11 @@ local function updateEvents()
 			end
 			b = { "SURGE " .. zn .. "  " .. UITheme.fmtClock(surgeEnds - now), C.Cash }
 		elseif type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
-			local add = if M.UIText then M.UIText.luckAdd(pb.LuckAdd) else ""
-			b = { tostring(pb.Name or "BOOST") .. " " .. add .. "  " .. UITheme.fmtClock(pb.EndsAtUnix - now), C.Gold }
+			local name, add = tostring(pb.Name or "BOOST"), if M.UIText then M.UIText.luckAdd(pb.LuckAdd) else ""
+			if touch then -- the same ~18-character phone chip: "STARFALL BOOST +75% Luck" lost its end, "STARFALL +75%" fits
+				name, add = string.match(name, "^%S+") or name, string.match(add, "^%S+") or add
+			end
+			b = { name .. " " .. add .. "  " .. UITheme.fmtClock(pb.EndsAtUnix - now), C.Gold }
 		end
 	end
 	local shown = {}
@@ -812,6 +815,18 @@ function HUDController.Init(ctx)
 					openScreen(n)
 				else
 					M.ScreenManager.Close(true)
+				end
+			end)
+			-- QAPress = a candy button's path under PlayerGui ("Screens.Dim.Panel.Body.Tabs.Tab_Boosts") presses it
+			lp:GetAttributeChangedSignal("QAPress"):Connect(function()
+				local path = lp:GetAttribute("QAPress")
+				local inst: Instance? = playerGui
+				for part in string.gmatch(if type(path) == "string" then path else "", "[^%.]+") do
+					inst = inst and inst:FindFirstChild(part)
+				end
+				local fn = if inst and inst ~= playerGui and UITheme.QAActions then UITheme.QAActions[inst] else nil
+				if fn then
+					task.spawn(fn)
 				end
 			end)
 		end

@@ -12,6 +12,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UITheme = {}
+-- Studio-only: candy button -> its OnActivated, so QA sweeps can press buttons on emulated phones where mouse clicks
+-- miss (HUDController's QAPress seam). Weak keys: destroyed buttons drop out. nil on live servers.
+UITheme.QAActions = if game:GetService("RunService"):IsStudio() then setmetatable({}, { __mode = "k" }) else nil
 
 UITheme.Font = Enum.Font.FredokaOne
 UITheme.FontFallback = Enum.Font.GothamBlack
@@ -330,6 +333,9 @@ function UITheme.candyButton(parent, o)
 	end
 	if o.OnActivated then
 		b.Activated:Connect(o.OnActivated)
+		if UITheme.QAActions then
+			UITheme.QAActions[b] = o.OnActivated
+		end
 	end
 	return b
 end

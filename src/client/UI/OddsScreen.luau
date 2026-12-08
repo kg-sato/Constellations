@@ -170,9 +170,11 @@ function OddsScreen.Build(body, args, api)
 			local nameText = if def then def.Name else tostring(rate.speciesId)
 			local rarText = string.upper(tostring(rate.rarity))
 			if stacked then
+				-- the name takes the whole top line, rarity and chance share the bottom one: beside the chance, "Rainbow
+				-- Pegasus" was cut to "Rainbow" on phones
 				local x0 = 0.03 + pw
-				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.25, 0.31, 0.5, 0.42 }, Stroke = 0.12 })
-				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.25, 0.72, 0.5, 0.36 }, Stroke = 0.12 })
+				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { (x0 + 0.98) / 2, 0.31, 0.98 - x0, 0.42 }, Stroke = 0.12 })
+				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.2, 0.72, 0.4, 0.36 }, Stroke = 0.12 })
 			else
 				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.5, 0.36, 0.6 }, Stroke = 0.12 })
 				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), Rect = { 0.62, 0.5, 0.2, 0.55 }, Stroke = 0.12 })
@@ -180,7 +182,7 @@ function OddsScreen.Build(body, args, api)
 			local p = tonumber(rate.chance) or 0
 			-- phones: 2 decimals (3 significant digits under 1%) so "14.1343%" can't wrap its "%" off the row
 			local chanceText = if stacked then string.format(if p >= 0.01 then "%.2f%%" else "%.3g%%", p * 100) else LuckMath.FormatChance(p)
-			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
+			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = if stacked then { 0.8, 0.7, 0.36, 0.42 } else { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
 		end
 		if #sorted > 0 then
 			local order = #sorted
