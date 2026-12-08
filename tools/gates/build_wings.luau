@@ -1,19 +1,18 @@
 --!nocheck
 -- build_wings (coordinator, Edit; Day 2 P3): rebuilds ReplicatedStorage.Assets.Wings.<WingId> as the X-silhouette rig of
--- docs/Wing_Reference_Brief.md from wing meshes that are already uploaded (no new uploads):
+-- docs/Wing_Reference_Brief.md from the tier's baked shell (tools/art/wing_tiers.py, staged by tools/wing_tiers_swap.py
+-- in ServerStorage.QA_Keep.WingTiers.<WingId> with WingL / WingR placed against an UpperTorso at the origin):
 --   Root (shoulder joint, AttachCFrame on the template), TopL/TopR (the source pair), BottomL/BottomR (the opposite top
 --   half turned 180 degrees about the forward axis, 0.6 of the top), T6 also MidL/MidR (0.45, flatter).
 -- Every flapping part carries a Vector3 attribute "Hinge" (Root space) for HubServer.AttachWing's Motor6D "Flap" and a
 -- string attribute "Layer" (Top / Bottom / Mid) for Flight/WingMotion's phase-lagged ripple. Tier extras are children:
--- ParticleEmitters (sparkle, crackle, star), Beams (veins / trim / gold ribs), T4 "Thruster" parts whose emitters named
--- "Thrust" fire in flight, T5 a moonstone ring part with attribute Spin (rad/s) that WingMotion turns.
--- Sources: ServerStorage.QA_Keep.QA_WingSpike avatars (2026-12-07 wing spike: 8 baked shell, 3 Roblox AI rainbow,
--- 2 Roblox AI realistic, 5 Blender plates, 4 Blender sculpted feathers) and the old GalaxyWings halves. The old templates
--- are kept in ServerStorage.QA_Keep.OldWings. Re-run safe: it always starts from the sources.
+-- ParticleEmitters (sparkle, crackle, star), T4 "Thruster" parts whose emitters named "Thrust" fire in flight, T5 a
+-- moonstone ring part with attribute Spin (rad/s) that WingMotion turns. Veins, trim and gold ribs are painted in the
+-- colour maps. The old templates are kept in ServerStorage.QA_Keep.OldWings. Re-run safe: it always starts from the sources.
 local RS = game:GetService("ReplicatedStorage")
 local SS = game:GetService("ServerStorage")
 local keep = SS:WaitForChild("QA_Keep")
-local spike = keep:WaitForChild("QA_WingSpike")
+local tiersSrc = keep:WaitForChild("WingTiers")
 local wingsFolder = RS.Assets.Wings
 
 local ATTACH = CFrame.new(0, 0.45, 0.62) -- Root relative to UpperTorso: upper back, just behind the torso surface
@@ -34,35 +33,23 @@ local function c3(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
 
--- source halves: { left part, right part, reference CFrame the halves were staged against }
-local function spikeHalves(avatar: string, lname: string, rname: string)
-	local a = spike:FindFirstChild(avatar)
-	local w = a and a:FindFirstChild("SpikeWing")
-	assert(w, "missing spike " .. avatar)
-	local torso = a:FindFirstChild("UpperTorso")
-	return w:FindFirstChild(lname, true), w:FindFirstChild(rname, true), torso.CFrame * ATTACH
+-- source halves: { left part, right part, reference CFrame the halves were staged against (UpperTorso at the origin) }
+local function tierHalves(id: string)
+	local m = tiersSrc:FindFirstChild(id)
+	assert(m, "missing WingTiers." .. id .. " (run tools/wing_tiers_swap.py)")
+	return m:FindFirstChild("WingL"), m:FindFirstChild("WingR"), ATTACH
 end
 
-local function galaxyHalves()
-	local m = old:FindFirstChild("GalaxyWings")
-	local root = m:FindFirstChild("Root", true)
-	return m:FindFirstChild("WingL", true), m:FindFirstChild("WingR", true), root.CFrame
-end
-
+local WHITE = c3(255, 255, 255)
 local TIERS = {
-	{ id = "FeatherStarter", span = 12, src = function() return spikeHalves("Avatar8", "WingL", "WingR") end,
-		color = c3(255, 255, 255) },
-	{ id = "PrismFeathers", span = 12.8, src = function() return spikeHalves("Avatar3", "left wing_geom", "right wing_geom") end,
-		color = c3(255, 255, 255), sparkle = { c3(255, 190, 235), c3(170, 230, 255) } },
-	{ id = "ThunderWings", span = 13.6, src = function() return spikeHalves("Avatar2", "left wing_geom", "right wing_geom") end,
-		color = c3(96, 140, 255), veins = c3(80, 240, 255), crackle = c3(150, 245, 255) },
-	{ id = "AeroJets", span = 14.4, src = function() return spikeHalves("Avatar5", "WingL", "WingR") end,
-		color = c3(176, 190, 214), material = Enum.Material.Metal, trim = c3(70, 230, 255), thrusters = true },
-	{ id = "LunarShards", span = 15.2, src = function() return spikeHalves("Avatar4", "WingL", "WingR") end,
-		color = c3(186, 214, 255), material = Enum.Material.Glass, transparency = 0.22, sparkle = { c3(200, 230, 255), c3(255, 255, 255) },
+	{ id = "FeatherStarter", span = 12, color = WHITE },
+	{ id = "PrismFeathers", span = 12.8, color = WHITE, sparkle = { c3(255, 190, 235), c3(170, 230, 255) } },
+	{ id = "ThunderWings", span = 13.6, color = WHITE, crackle = c3(150, 245, 255) },
+	{ id = "AeroJets", span = 14.4, color = WHITE, trim = c3(70, 230, 255), thrusters = true },
+	{ id = "LunarShards", span = 15.2, color = WHITE, sparkle = { c3(200, 230, 255), c3(255, 255, 255) },
 		ring = c3(205, 235, 255) },
-	{ id = "GalaxyWings", span = 16, src = function() return spikeHalves("Avatar1", "left wing_geom", "right wing_geom") end,
-		color = c3(178, 140, 255), mid = true, ribs = c3(255, 205, 70), stars = { c3(255, 255, 255), c3(255, 150, 240) } },
+	{ id = "GalaxyWings", span = 16, color = WHITE, mid = true, glow = c3(200, 120, 255),
+		stars = { c3(255, 255, 255), c3(255, 150, 240) } },
 }
 
 local function part(name, size, cf, color, parent, material)
@@ -100,40 +87,13 @@ local function emitter(parent, name, o)
 	return e
 end
 
--- n beams per wing half from the hinge towards the tip band (veins, trim, gold ribs)
-local function beams(wing: BasePart, hingeWorld: Vector3, color: Color3, n: number, width: number, name: string)
-	local a0 = Instance.new("Attachment")
-	a0.Name = name .. "Base"
-	a0.WorldPosition = hingeWorld
-	a0.Parent = wing
-	local cf, size = wing.CFrame, wing.Size
-	for i = 1, n do
-		local f = (i - 0.5) / n -- spread across the wing's vertical extent
-		local tip = Instance.new("Attachment")
-		tip.Name = name .. "Tip" .. i
-		-- far end: the side of the box away from the hinge, spread over its height
-		local away = (cf:PointToObjectSpace(hingeWorld))
-		local sx = if away.X > 0 then -1 else 1
-		local sy = if away.Y > 0 then -1 else 1
-		tip.Position = Vector3.new(sx * size.X * 0.42, sy * size.Y * (0.45 - 0.8 * f), 0)
-		tip.Parent = wing
-		local b = Instance.new("Beam")
-		b.Name = name .. i
-		b.Attachment0, b.Attachment1 = a0, tip
-		b.Color = ColorSequence.new(color)
-		b.LightEmission = 1
-		b.LightInfluence = 0
-		b.Width0, b.Width1 = width, width * 0.35
-		b.FaceCamera = true
-		b.Segments = 2
-		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.05) })
-		b.Parent = wing
-	end
-end
-
 local report = {}
 for _, t in TIERS do
-	local L, R, refCF = t.src()
+	if not tiersSrc:FindFirstChild(t.id) then
+		table.insert(report, t.id .. " skipped (not staged; template kept)")
+		continue
+	end
+	local L, R, refCF = tierHalves(t.id)
 	assert(L and R, "missing halves for " .. t.id)
 	local model = Instance.new("Model")
 	model.Name = t.id
@@ -149,7 +109,7 @@ for _, t in TIERS do
 	local minX, maxX = math.huge, -math.huge
 	for _, src in { L, R } do
 		local rel = refCF:ToObjectSpace(src.CFrame)
-		local side = if rel.Position.X >= 0 then 1 else -1 -- by position: some spike halves are named from the viewer's side
+		local side = if rel.Position.X >= 0 then 1 else -1 -- by position, not by name
 		tops[side] = { src = src, rel = rel, size = src.Size }
 		local _, half = rel.Position, src.Size / 2
 		local corners = {}
@@ -216,22 +176,12 @@ for _, t in TIERS do
 	end
 	-- extras
 	for key, w in parts do
-		local hingeWorld = root.CFrame * w:GetAttribute("Hinge")
 		local isTop = string.sub(key, 1, 3) == "Top"
 		if t.sparkle and isTop then
 			emitter(w, "Shimmer", { c1 = t.sparkle[1], c2 = t.sparkle[2], rate = 7, size = 0.28, life = 0.7 })
 		end
-		if t.veins then
-			beams(w, hingeWorld, t.veins, if isTop then 3 else 2, 0.13, "Vein")
-			if isTop then
-				emitter(w, "Crackle", { c1 = t.crackle, rate = 5, size = 0.45, life = 0.12, speed = 2 })
-			end
-		end
-		if t.trim then
-			beams(w, hingeWorld, t.trim, 2, 0.12, "Trim")
-		end
-		if t.ribs then
-			beams(w, hingeWorld, t.ribs, if isTop then 4 else 3, 0.16, "Rib")
+		if t.crackle and isTop then
+			emitter(w, "Crackle", { c1 = t.crackle, rate = 5, size = 0.45, life = 0.12, speed = 2 })
 		end
 		if t.stars and key ~= "Bottom1" and key ~= "Bottom-1" then
 			emitter(w, "Stars", { c1 = t.stars[1], c2 = t.stars[2], rate = 6, size = 0.3, life = 1.1, speed = 0.15 })
@@ -281,9 +231,9 @@ for _, t in TIERS do
 			light.Parent = r
 		end
 	end
-	if t.ribs then
+	if t.glow then
 		local light = Instance.new("PointLight")
-		light.Color, light.Brightness, light.Range = c3(200, 120, 255), 1.4, 10
+		light.Color, light.Brightness, light.Range = t.glow, 1.4, 10
 		light.Parent = root
 	end
 	-- replace the template

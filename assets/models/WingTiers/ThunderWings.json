@@ -1,0 +1,69 @@
+{
+  "name": "ThunderWings",
+  "glb": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\ThunderWings.glb",
+  "texture": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\ThunderWings_tex.png",
+  "tris": {
+    "WingL": 776,
+    "WingR": 776
+  },
+  "total_tris": 1552,
+  "size": [
+    11.58,
+    3.341,
+    6.58
+  ],
+  "pivot_offset": [
+    0.0,
+    2.233,
+    2.1
+  ],
+  "bbox_min": [
+    -5.79,
+    0.563,
+    -1.19
+  ],
+  "bbox_max": [
+    5.79,
+    3.904,
+    5.39
+  ],
+  "part_size": {
+    "WingL": [
+      5.6,
+      3.341,
+      6.58
+    ],
+    "WingR": [
+      5.6,
+      3.341,
+      6.58
+    ]
+  },
+  "part_pivot": {
+    "WingL": [
+      2.99,
+      2.233,
+      2.1
+    ],
+    "WingR": [
+      -2.99,
+      2.233,
+      2.1
+    ]
+  },
+  "axes": "Blender: +X = character's left (WingL), -Y = character front, +Z up; origin = UpperTorso centre; GLB exported +Y up",
+  "alpha_needed": true,
+  "notes": "ThunderWings: baked shell (real_m4 pipeline) from 105 modelled feathers (181440 tris); shell 388 tris a side; Cycles DIFFUSE shading + 3 EMIT data passes painted in numpy; alpha where no feather lies under the shell.",
+  "tier": "ThunderWings",
+  "shell": {
+    "outline_pts": 192,
+    "interior_pts": 99,
+    "tris_per_side": 388,
+    "uv_front_scale": 0.135,
+    "uv_back_scale": 0.0557,
+    "n_front_verts": 293
+  },
+  "bake_gain": 1.0,
+  "device": "GPU",
+  "coverage": 0.539
+}

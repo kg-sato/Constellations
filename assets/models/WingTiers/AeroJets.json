@@ -1,0 +1,69 @@
+{
+  "name": "AeroJets",
+  "glb": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\AeroJets.glb",
+  "texture": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\AeroJets_tex.png",
+  "tris": {
+    "WingL": 740,
+    "WingR": 740
+  },
+  "total_tris": 1480,
+  "size": [
+    11.86,
+    3.402,
+    6.72
+  ],
+  "pivot_offset": [
+    0.0,
+    2.248,
+    2.13
+  ],
+  "bbox_min": [
+    -5.93,
+    0.547,
+    -1.23
+  ],
+  "bbox_max": [
+    5.93,
+    3.949,
+    5.49
+  ],
+  "part_size": {
+    "WingL": [
+      5.8,
+      3.402,
+      6.72
+    ],
+    "WingR": [
+      5.8,
+      3.402,
+      6.72
+    ]
+  },
+  "part_pivot": {
+    "WingL": [
+      3.03,
+      2.248,
+      2.13
+    ],
+    "WingR": [
+      -3.03,
+      2.248,
+      2.13
+    ]
+  },
+  "axes": "Blender: +X = character's left (WingL), -Y = character front, +Z up; origin = UpperTorso centre; GLB exported +Y up",
+  "alpha_needed": true,
+  "notes": "AeroJets: baked shell (real_m4 pipeline) from 105 modelled feathers (90720 tris); shell 370 tris a side; Cycles DIFFUSE shading + 3 EMIT data passes painted in numpy; alpha where no feather lies under the shell.",
+  "tier": "AeroJets",
+  "shell": {
+    "outline_pts": 108,
+    "interior_pts": 132,
+    "tris_per_side": 370,
+    "uv_front_scale": 0.1316,
+    "uv_back_scale": 0.0542,
+    "n_front_verts": 240
+  },
+  "bake_gain": 1.0,
+  "device": "GPU",
+  "coverage": 0.604
+}

@@ -64,6 +64,8 @@ COOL = np.array([0.70, 0.74, 0.86])
 GOLD_A = np.array([0.99, 0.80, 0.40])
 GOLD_B = np.array([0.86, 0.58, 0.17])
 RACH = np.array([0.84, 0.80, 0.72])
+BARB = 1.0                   # barb groove / jitter strength (0 = smooth plates; tools/art/wing_tiers.py sets it)
+BOLT = 0.0                   # depth of zigzag bolt cuts on flight-feather tips (T3 Thunderbolt)
 
 
 def half_width(kind, u, side):
@@ -77,12 +79,17 @@ def half_width(kind, u, side):
     if P["em"]:
         e0, e1, d = P["em"]
         w = w * np.where(side < 0, 1 - d * smooth(e0, e1, u), 1.0)
+    if BOLT and kind in ("P", "S"):
+        z = np.abs(((u * 6.0 + np.where(side < 0, 0.0, 0.5)) % 1.0) - 0.5) * 2    # 0 at a notch root, 1 at a tooth
+        w = w * (1 - BOLT * (1 - z) * smooth(0.55, 0.75, u))
     return w
 
 
-def paint(kind, W, H, seed, hp=False):
+def paint(kind, W, H, seed, hp=False, data=False):
     """one feather, (H, W, 4) RGBA float sRGB, row 0 = quill end (bottom of the UV strip). hp=True (bake source for
-    real_m4): opaque inside the feather outline, splits and ragged edges painted as dark cool gaps instead of alpha."""
+    real_m4): opaque inside the feather outline, splits and ragged edges painted as dark cool gaps instead of alpha.
+    data=True: (H, W, 6) channels for wing_tiers.py instead of colour: tip param along the barbs, distance from the
+    rachis, distance across the vane (0 rachis .. 1 edge), tip weight of the kind, u along the feather, 1."""
     P = KINDS[kind]
     rr = (np.arange(H) + 0.5)[:, None]
     cc = (np.arange(W) + 0.5)[None, :]
@@ -122,13 +129,17 @@ def paint(kind, W, H, seed, hp=False):
     rwp = P["rw"] * (1 - 0.75 * np.clip(u, 0, 1)) + 0.7
     rcore = np.clip(rwp - dpx + 0.5, 0, 1) * (u > -0.012) * smooth(P["rend"], P["rend"] - 0.12, u)
     alpha = np.maximum(alpha, rcore)
+    if data:
+        one = np.ones_like(u * a)
+        return np.stack([np.clip(y0 / Hf, 0, 1) * one, np.clip(np.abs(da), 0, 1) * one, np.clip(rel, 0, 1) * one,
+                         P["gold"] * one, np.clip(u, 0, 1) * one, one], axis=2)
 
     g = P["gold"] * smooth(P["g0"], P["g1"], y0 / Hf)[..., None]
     gc = GOLD_A + (GOLD_B - GOLD_A) * smooth(P["g1"] - 0.15, 1.05, y0 / Hf)[..., None]
     col = WARM + (gc - WARM) * g
-    col = col + (COOL - col) * (0.20 * (1 - groove))[..., None]                       # barb grooves
-    col = col * (0.965 + 0.07 * rb)[..., None]                                       # per-barb jitter
-    col = col * (0.97 + 0.05 * rc)[..., None]
+    col = col + (COOL - col) * (BARB * 0.20 * (1 - groove))[..., None]                # barb grooves
+    col = col * (1 - BARB * (0.035 - 0.07 * rb))[..., None]                          # per-barb jitter
+    col = col * (1 - BARB * (0.03 - 0.05 * rc))[..., None]
     col = col + (COOL - col) * (P["base"] * smooth(0.26, 0.0, u))[..., None]         # cool at the covered base
     col = col + (COOL - col) * (0.30 * smooth(0.45, 1.0, rel) * (side > 0))[..., None]  # inner vane tucks under
     col = col + (COOL - col) * (0.38 * (1 - smooth(0.0, 5.0, edge)))[..., None]      # soft cool rim

@@ -76,9 +76,9 @@ It records only concrete changes, the results of factual checks, and capture pat
   - T4: 9 parts, 4 Flap motors.
   - T6: 7 parts, 6 Flap motors.
 
-**Not done**
+**Not done in this pass** (done later: see "After P9: baked wing shells for all six tiers")
 - New painted 1024 wing textures and baked feather shells could not be made, because uploads were blocked during the wing pass.
-  - The tiers reuse the spike's avatar wing meshes, with tints and effects added.
+  - The tiers reused the spike's avatar wing meshes, with tints and effects added.
 
 ## P2: pets (commit f82439c)
 
@@ -542,3 +542,64 @@ It records only concrete changes, the results of factual checks, and capture pat
 - `04_starter.mp4` and `05_route.mp4` were recorded again and `gameplay.mp4` was cut again with the same segments (129.1 s, 720p, 19.1 MB; chapters unchanged). Both rewards summaries in it now show the pets left of the card.
 - `land_summary.jpg` is the new PC capture, plus a new `land_summary_phone.jpg` (95 images). The rewards-card line is gone from the "Still in progress" list.
 - Republished to the "Constellation V1 Review" artifact in patch mode (97 files).
+
+## After P9: baked wing shells for all six tiers (P3 follow-up)
+
+**Build**
+- `tools/art/wing_tiers.py` (headless Blender 4.3.2, Cycles on the GPU) makes every tier with the spike 8 baked-shell pipeline:
+  - High poly: 105 modelled feathers per wing in the tier's shape.
+  - Low poly: the traced footprint as a closed two-sided shell.
+  - Bakes onto the shell: one DIFFUSE pass of a neutral grey atlas under a sky light (the overlapping rows give the crevice shading) and three EMIT data passes (position along the barbs, distance from the shaft, distance across the vane, feather kind, wing-plane position, coverage).
+  - numpy paints the 1024 colour map from those passes. The crevice shading is deepened with a per-tier gamma (1.35 to 1.7), shadows lean to a tier tint, and texels with no feather under the shell get alpha 0, so the tips are cut out.
+- Small hooks in the spike modules: `real_common.BARB` (barb grooves off for plates), `real_common.BOLT` (zigzag cuts on flight-feather tips), `paint(..., data=True)`, and `real_m4.bake(kind, samples)` with a GPU device switch.
+- Outputs: `assets/models/WingTiers/<Id>.glb`, `<Id>_tex.png`, `<Id>.json` and an Eevee preview sheet `<Id>_sheet.png`.
+
+| Tier | Shape | Painted map | Tris per pair |
+|---|---|---|---|
+| T1 FeatherStarter | rounded feathers | warm white, gold tips on primaries and secondaries | 1,432 |
+| T2 PrismFeathers | rounded feathers | pink to lilac to sky-blue along the wing, opal sheen on the shafts, rainbow tips at 60% alpha | 1,432 |
+| T3 ThunderWings | zigzag bolt cuts on the flight-feather edges, pointed tips | navy to storm blue, cyan veins down every shaft, pale electric tips | 1,648 |
+| T4 AeroJets | blunt armour plates, no barbs or splits | white flight plates, slate covert plates, raised ridge, panel seam, cyan edge trim | 1,480 |
+| T5 LunarShards | narrow pointed shards with gaps | silver-blue crystal, facet bands, bright core, deep-blue tips | 1,236 |
+| T6 GalaxyWings | rounded feathers | purple / magenta / blue noise nebula with star dots, gold shaft ribs and gold vane edges | 1,432 |
+
+The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays under 2,000 triangles.
+
+**Uploads** (Open Cloud Model assets, logged in `assets/uploads.json`; texture ids as Studio imported them)
+
+| Tier | Model asset | Texture |
+|---|---|---|
+| FeatherStarter | 93213633794354 | 133885851769176 |
+| PrismFeathers | 132301092455136 | 91971247951938 |
+| ThunderWings | 115389023140092 | 123791024339418 |
+| AeroJets | 125458840714063 | 129397199696692 |
+| LunarShards | 87451869701903 | 96949674578677 |
+| GalaxyWings | 118610651030889 | 76816908302849 |
+
+- LunarShards was baked and uploaded twice. The first upload, 129074387101597, read washed out against the bright hub. It was replaced by a more saturated bake and is no longer used.
+
+**Swap**
+- `tools/wing_tiers_swap.py` uploads each GLB (or reuses the logged id with `--no-upload`), inserts it and stages WingL / WingR in `ServerStorage.QA_Keep.WingTiers.<Id>` against an UpperTorso at the origin. Blender `(x, y, z)` maps to torso space `(-x, z, y)`, which was measured on the spike 8 avatar.
+- `tools/gates/build_wings.luau` now builds every template from those staged shells. The rig is unchanged: TopL / TopR / BottomL / BottomR, the T6 middle pair, and the Hinge / Layer / Side attributes.
+- The tint, Metal (T4), Glass and 0.22 transparency (T5), and the vein / trim / rib Beams are gone, because the maps carry them now. Kept: the T2 and T5 shimmer, the T3 crackle, the T4 thrusters, the T5 moonstone ring, the T6 stars and the T6 light.
+
+**Checks**
+- `tools/wing_check.py --fly 3 6` (Play, the real `HubServer.AttachWing`). Rig per tier:
+
+  | Tier | Parts | Visible | Flap motors | Spin motors |
+  |---|---|---|---|---|
+  | T1 | 5 | 4 | 4 | 0 |
+  | T2 | 5 | 4 | 4 | 0 |
+  | T3 | 5 | 4 | 4 | 0 |
+  | T4 | 9 | 8 | 4 | 0 |
+  | T5 | 6 | 5 | 4 | 1 |
+  | T6 | 7 | 6 | 6 | 0 |
+
+- Captures:
+  - `qa/wings_v2/hub_t1.png` to `hub_t6.png`, `fly_t3.png`, `fly_t6.png`.
+  - Sheets `qa/review/p10/tiers_back.jpg` (Blender), `tiers_hub.jpg` and `tiers_fly.jpg` (Roblox).
+  - In Roblox the cut-out tips show against the sky and floor.
+  - In flight the swept wings sit behind the player and leave the path ahead clear.
+- `compile_check`: 81 scripts, 0 errors. `gate0`: PASS.
+- `hub_t5.png` in `qa/wings_v2` shows the first T5 bake. The hero stills (`qa/review/stills/34-45`) were shot after the second.
+

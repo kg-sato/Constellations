@@ -1290,5 +1290,54 @@
   "assetId": "89898840849004",
   "name": "Constellation_ArmillaryRing",
   "time": "2026-12-07 19:35"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "93213633794354",
+  "name": "Constellation_Wing_FeatherStarter",
+  "time": "2026-12-07 22:24"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "132301092455136",
+  "name": "Constellation_Wing_PrismFeathers",
+  "time": "2026-12-07 22:24"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "115389023140092",
+  "name": "Constellation_Wing_ThunderWings",
+  "time": "2026-12-07 22:25"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\AeroJets.glb",
+  "type": "Model",
+  "assetId": "125458840714063",
+  "name": "Constellation_Wing_AeroJets",
+  "time": "2026-12-07 22:25"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "129074387101597",
+  "name": "Constellation_Wing_LunarShards",
+  "time": "2026-12-07 22:25"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "118610651030889",
+  "name": "Constellation_Wing_GalaxyWings",
+  "time": "2026-12-07 22:25"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "87451869701903",
+  "name": "Constellation_Wing_LunarShards",
+  "time": "2026-12-07 22:27"
  }
 ]

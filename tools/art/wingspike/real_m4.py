@@ -19,6 +19,7 @@ import real_common as R
 NAME = "RealBaked"
 RES = 0.02                     # footprint raster, studs per pixel
 X0, Z0, NX, NZ = -1.2, -2.6, 400, 480
+DEVICE = "CPU"               # tools/art/wing_tiers.py switches to GPU when Cycles finds one
 
 
 # ------------------------------------------------------------------------------------------------ high poly
@@ -276,7 +277,7 @@ def sky_world():
     return w
 
 
-def bake(hp, low, img, nfront):
+def bake(hp, low, img, nfront, kind="DIFFUSE", samples=96):
     """cage = the shell with its front sheet pushed +0.35 Y and its back sheet -0.35 Y, so every bake ray runs straight
     through the wing plane (no grazing rays at the pinched rim)"""
     import bpy
@@ -286,8 +287,8 @@ def bake(hp, low, img, nfront):
         v.co.y += 0.35 if v.index < nfront else -0.35
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
-    sc.cycles.samples = 96
+    sc.cycles.device = DEVICE
+    sc.cycles.samples = samples
     sc.cycles.use_denoising = False
     sc.render.bake.use_selected_to_active = True
     sc.render.bake.cage_extrusion = 0.3
@@ -305,7 +306,8 @@ def bake(hp, low, img, nfront):
     hp.select_set(True)
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT", "COLOR"}, use_selected_to_active=True,
+    extra = dict(pass_filter={"DIRECT", "INDIRECT", "COLOR"}) if kind == "DIFFUSE" else {}
+    bpy.ops.object.bake(type=kind, use_selected_to_active=True, **extra,
                         use_cage=True, cage_object=cage.name, margin=12, use_clear=False)
     bpy.data.objects.remove(cage, do_unlink=True)
     for attr in ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow",
@@ -398,4 +400,5 @@ def main():
     return info
 
 
-main()
+if __name__ == "__main__":
+    main()

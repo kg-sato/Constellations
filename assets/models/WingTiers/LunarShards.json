@@ -1,0 +1,69 @@
+{
+  "name": "LunarShards",
+  "glb": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\LunarShards.glb",
+  "texture": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\LunarShards_tex.png",
+  "tris": {
+    "WingL": 618,
+    "WingR": 618
+  },
+  "total_tris": 1236,
+  "size": [
+    11.78,
+    3.293,
+    6.62
+  ],
+  "pivot_offset": [
+    0.0,
+    2.278,
+    2.12
+  ],
+  "bbox_min": [
+    -5.89,
+    0.631,
+    -1.19
+  ],
+  "bbox_max": [
+    5.89,
+    3.925,
+    5.43
+  ],
+  "part_size": {
+    "WingL": [
+      5.58,
+      3.293,
+      6.62
+    ],
+    "WingR": [
+      5.58,
+      3.293,
+      6.62
+    ]
+  },
+  "part_pivot": {
+    "WingL": [
+      3.1,
+      2.278,
+      2.12
+    ],
+    "WingR": [
+      -3.1,
+      2.278,
+      2.12
+    ]
+  },
+  "axes": "Blender: +X = character's left (WingL), -Y = character front, +Z up; origin = UpperTorso centre; GLB exported +Y up",
+  "alpha_needed": true,
+  "notes": "LunarShards: baked shell (real_m4 pipeline) from 105 modelled feathers (90720 tris); shell 309 tris a side; Cycles DIFFUSE shading + 3 EMIT data passes painted in numpy; alpha where no feather lies under the shell.",
+  "tier": "LunarShards",
+  "shell": {
+    "outline_pts": 151,
+    "interior_pts": 80,
+    "tris_per_side": 309,
+    "uv_front_scale": 0.1354,
+    "uv_back_scale": 0.0561,
+    "n_front_verts": 231
+  },
+  "bake_gain": 1.008,
+  "device": "GPU",
+  "coverage": 0.503
+}

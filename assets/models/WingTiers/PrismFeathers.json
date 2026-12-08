@@ -1,0 +1,69 @@
+{
+  "name": "PrismFeathers",
+  "glb": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\PrismFeathers.glb",
+  "texture": "C:\\Users\\kgsat\\Documents\\Roblox\\Games\\Constellation\\assets\\models\\WingTiers\\PrismFeathers_tex.png",
+  "tris": {
+    "WingL": 716,
+    "WingR": 716
+  },
+  "total_tris": 1432,
+  "size": [
+    11.86,
+    3.346,
+    6.68
+  ],
+  "pivot_offset": [
+    0.0,
+    2.261,
+    2.11
+  ],
+  "bbox_min": [
+    -5.93,
+    0.588,
+    -1.23
+  ],
+  "bbox_max": [
+    5.93,
+    3.934,
+    5.45
+  ],
+  "part_size": {
+    "WingL": [
+      5.74,
+      3.346,
+      6.68
+    ],
+    "WingR": [
+      5.74,
+      3.346,
+      6.68
+    ]
+  },
+  "part_pivot": {
+    "WingL": [
+      3.06,
+      2.261,
+      2.11
+    ],
+    "WingR": [
+      -3.06,
+      2.261,
+      2.11
+    ]
+  },
+  "axes": "Blender: +X = character's left (WingL), -Y = character front, +Z up; origin = UpperTorso centre; GLB exported +Y up",
+  "alpha_needed": true,
+  "notes": "PrismFeathers: baked shell (real_m4 pipeline) from 105 modelled feathers (90720 tris); shell 358 tris a side; Cycles DIFFUSE shading + 3 EMIT data passes painted in numpy; alpha where no feather lies under the shell.",
+  "tier": "PrismFeathers",
+  "shell": {
+    "outline_pts": 124,
+    "interior_pts": 118,
+    "tris_per_side": 358,
+    "uv_front_scale": 0.132,
+    "uv_back_scale": 0.0543,
+    "n_front_verts": 242
+  },
+  "bake_gain": 0.996,
+  "device": "GPU",
+  "coverage": 0.573
+}
