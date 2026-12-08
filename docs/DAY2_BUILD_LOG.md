@@ -723,3 +723,10 @@ Checks after the fixes, all with the stricter probe:
 - New save: 7 screens on 7 device shapes, 49 of 49, all counts 0. HUD `ui_sweep` on 7 shapes, all 0.
 - PC capture with a pet selected shows the stats card (`qa/screens_mid/pc_16x9/Pets_card.png`).
 - Review site: six mid-game menu photos added to "Menus on PC and phone" (101 images); republished as artifact version 1796711304-050e.
+
+## Phone pet card with a selected pet (2026-12-08, about 02:20)
+
+`tools/screens_mid.py` now also selects a pet (Studio-only `QAPetSelect` seam, Colossal Storm Dragon) and probes the stats card on every device shape; mouse clicks miss under device emulation, so the phone overlay card had never been probed.
+- **"COLOSSAL 2.5x" lost "2.5x" on the phone card** (phone 16:9 and 19:9). The overlay badges are narrow. `PetsScreen` now writes only the size / variant word on the phone card; the Tags line beside the stars already carries the pet's total multiplier. The PC side card keeps the full text.
+- **The probe counted the grid and bar buttons under the opaque phone card as overlapping the card's buttons** (8 to 10 per phone). The card is `Active` and drawn above them, so they cannot be seen or tapped. `ui_probe.luau` now drops buttons fully inside an opaque `Active` panel drawn above them (Sibling ZIndex order of the two branches). Tested on throwaway buttons in Play: two overlapping open buttons are still flagged, two overlapping buttons under an opaque cover are not.
+- Check: mid-game save, 5 captures (4 screens and the selected card) on 7 device shapes, 35 of 35 with all counts 0. Review site: the phone card photo added (102 images).

@@ -112,6 +112,55 @@ for _, sg in pg:GetChildren() do
 	end
 end
 
+-- buttons hidden under an opaque Active panel drawn above them (the phone pet card over the grid) cannot be tapped
+-- or seen, so they are no tap conflict; Sibling ZIndex: the order of the two branches under their common ancestor
+local covers = {}
+for _, sg in pg:GetChildren() do
+	if sg:IsA("ScreenGui") and sg.Enabled and not ENGINE_GUIS[sg.Name] then
+		for _, c in sg:GetDescendants() do
+			if c:IsA("GuiObject") and not c:IsA("GuiButton") and c.Active and c.BackgroundTransparency < 0.5 and shown(c) then
+				table.insert(covers, c)
+			end
+		end
+	end
+end
+local function coveredBy(c, b)
+	local g = b.g
+	if c:IsAncestorOf(g) or c:FindFirstAncestorOfClass("ScreenGui") ~= g:FindFirstAncestorOfClass("ScreenGui") then
+		return false
+	end
+	local cp, cs = c.AbsolutePosition, c.AbsoluteSize
+	if b.r[1] < cp.X - 2 or b.r[2] < cp.Y - 2 or b.r[3] > cp.X + cs.X + 2 or b.r[4] > cp.Y + cs.Y + 2 then
+		return false
+	end
+	local anc = c.Parent
+	while anc and not anc:IsAncestorOf(g) do
+		anc = anc.Parent
+	end
+	local bc, bg = c, g
+	while bc.Parent ~= anc do
+		bc = bc.Parent
+	end
+	while bg.Parent ~= anc do
+		bg = bg.Parent
+	end
+	return bc:IsA("GuiObject") and bg:IsA("GuiObject") and bc.ZIndex > bg.ZIndex
+end
+local open = {}
+for _, b in buttons do
+	local hidden = false
+	for _, c in covers do
+		if coveredBy(c, b) then
+			hidden = true
+			break
+		end
+	end
+	if not hidden then
+		table.insert(open, b)
+	end
+end
+buttons = open
+
 -- overlapping buttons (different parents, same ScreenGui level) = tap conflicts
 for i = 1, #buttons do
 	local a, ar = buttons[i].g, buttons[i].r

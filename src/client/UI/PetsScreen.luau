@@ -364,12 +364,13 @@ function PetsScreen.Build(body, args, api)
 		end
 		local st = pet.SizeTier or "Normal"
 		el.SizeBadge.Visible = st ~= "Normal"
-		el.SizeBadge.Label.Text = string.upper(st) .. " " .. tostring(size) .. "x"
+		-- the phone overlay's badges are narrow: "COLOSSAL 2.5x" lost its "2.5x" to wrapping; the Tags line carries the multiplier
+		el.SizeBadge.Label.Text = string.upper(st) .. (if overlayCard then "" else " " .. tostring(size) .. "x")
 		local mdef = PetsConfig.Mutations[mutName]
 		el.VariantBadge.Visible = mutName ~= "None" and mdef ~= nil
 		if mdef then
 			el.VariantBadge.BackgroundColor3 = mdef.Color
-			el.VariantBadge.Label.Text = string.upper(mutName) .. " " .. tostring(mdef.IncomeMult) .. "x"
+			el.VariantBadge.Label.Text = string.upper(mutName) .. (if overlayCard then "" else " " .. tostring(mdef.IncomeMult) .. "x")
 		end
 		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId))
 		el.Stats[1].Text = pctText(stats.StardustPct)
