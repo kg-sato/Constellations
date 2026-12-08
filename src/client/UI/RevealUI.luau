@@ -162,15 +162,15 @@ local function build()
 	el.Milestone = ms
 	local mp = UITheme.panel(ms, { Name = "Panel", Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 20, Stroke = 0.012, Corner = 0.06 })
 	el.MsPanel = mp
-	local crest = UITheme.frame(ms, { Name = "Crest", Size = UDim2.fromScale(0.34, 0.34 * MS_R), Position = UDim2.fromScale(0.5, 0.2), ZIndex = 24 })
+	local crest = UITheme.frame(ms, { Name = "Crest", Size = UDim2.fromScale(0.28, 0.28 * MS_R), Position = UDim2.fromScale(0.5, 0.19), ZIndex = 24 }) -- ends at 0.365, above the ribbon
 	UITheme.corner(crest, 0.5)
 	el.MsCrestGrad = UITheme.gradient(crest, { C.Gold, C.Gold }, 90)
 	UITheme.stroke(crest, 0.07, C.Gold, Enum.ApplyStrokeMode.Border)
 	el.MsCrest = crest
 	el.MsNumeral = UITheme.label(crest, { Name = "Numeral", Text = "II", Size = UDim2.fromScale(0.62, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 25, Stroke = 0.1 })
-	local unlocked = UITheme.ribbon(ms, { Name = "Unlocked", Text = "SECTION UNLOCKED!", Color = C.Gold, Size = UDim2.fromScale(0.86, 0.11), Position = UDim2.fromScale(0.5, 0.42), ZIndex = 23 })
+	local unlocked = UITheme.ribbon(ms, { Name = "Unlocked", Text = "SECTION UNLOCKED!", Color = C.Gold, Size = UDim2.fromScale(0.86, 0.11), Position = UDim2.fromScale(0.5, 0.44), ZIndex = 23 })
 	el.MsRibbon = unlocked
-	el.MsName = UITheme.label(ms, { Name = "ZoneName", Text = "", Size = UDim2.fromScale(0.86, 0.1), Position = UDim2.fromScale(0.5, 0.55), ZIndex = 22, Stroke = 0.1 })
+	el.MsName = UITheme.label(ms, { Name = "ZoneName", Text = "", Size = UDim2.fromScale(0.86, 0.1), Position = UDim2.fromScale(0.5, 0.565), ZIndex = 22, Stroke = 0.1 })
 	el.MsRewards = {}
 	for i = 1, 3 do
 		el.MsRewards[i] = UITheme.pill(ms, { Name = "Reward" .. i, Kind = "Lime", Text = "", Size = UDim2.fromScale(0.74, 0.085), Position = UDim2.fromScale(0.5, 0.57 + i * 0.105), ZIndex = 22, Visible = false, Stroke = 0.08 })

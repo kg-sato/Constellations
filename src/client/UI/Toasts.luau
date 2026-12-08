@@ -66,8 +66,8 @@ local function describe(kind, data)
 		end
 		return string.format("Almost there! %s cost %s Stardust", name, cost)
 	elseif kind == "Breakthrough" then
-		local reward = UIText.breakthrough(data.Reward)
-		return "BREAKTHROUGH! " .. string.upper(tostring(data.Name or "New section")) .. (if reward ~= "" then "  " .. reward else "")
+		-- name only: with the reward appended the text scaled down to ~9 px; the reveal milestone / summary cards list it
+		return "BREAKTHROUGH! " .. string.upper(tostring(data.Name or "New section"))
 	elseif kind == "RareDrop" then
 		local pet = PetsConfig.Get(tostring(data.SpeciesId or ""))
 		local who = data.PlayerName or data.Player or data.Name or "Someone"

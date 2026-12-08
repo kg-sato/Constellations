@@ -1,7 +1,7 @@
 """Coordinator only: record a guided gameplay tour for outside reviewers (qa/review/clips/<NN>_<name>.mp4, local, not committed).
 Starts Play, then records one clip per beat with Studio MCP video_capture while driving the game through the Studio-only QA
 seams (TestWing, AutoTest, QAOpenScreen) and normal HubAction remotes. Stops Play at the end.
-    python tools/review_play.py [beat ...]      beats: spawn tour menus starter route plot (default: all)"""
+    python tools/review_play.py [beat ...]      beats: spawn tour menus starter route reveals plot (default: all)"""
 import ctypes, pathlib, re, shutil, subprocess, sys, time
 from ctypes import wintypes
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -119,12 +119,24 @@ cam.CameraType = Enum.CameraType.Custom
 return 'orbit done'""")
 
 
+def reveals():  # Legendary, Mythic and Secret staged reveals through the Studio-only QAReveal seam (tools/reveal_check.py)
+    import json
+    from reveal_check import payload
+    for case, size, secs in (("Legendary", "Normal", 7), ("Mythic", "Giant", 9.5), ("Secret", "Colossal", 12)):
+        cli("p:SetAttribute('QAReveal', '') return 1")
+        raw = json.dumps(payload(case, size))
+        cli(f"task.delay(0.3, function() p:SetAttribute('QAReveal', '{raw}') end) return 1")
+        time.sleep(secs)
+    return "reveals done"
+
+
 BEATS = [  # (name, record seconds, action)
     ("spawn", 10, lambda: time.sleep(8) or "idle"),
     ("tour", 20, tour),
     ("menus", 26, menus),
     ("starter", 22, lambda: flight("1:0")),
     ("route", 28, lambda: flight("6:200000")),
+    ("reveals", 30, reveals),
     ("plot", 12, plot),
 ]
 

@@ -398,7 +398,7 @@ local function buildVoid(): Set
 	end
 	-- distant floating shards for depth
 	for _ = 1, 14 do
-		local a = rng:NextNumber(0, math.pi * 2)
+		local a = rng:NextNumber(0.7, math.pi * 2 - 0.7) -- none on the camera's +Z side: one filled the establishing shot
 		local rr = rng:NextNumber(30, 52)
 		spire(model, o * CFrame.new(math.sin(a) * rr, rng:NextNumber(4, 24), math.cos(a) * rr) * CFrame.Angles(rng:NextNumber(-0.6, 0.6), 0, rng:NextNumber(-0.6, 0.6)), rng:NextNumber(0.8, 1.6), rng:NextNumber(2, 4.5), PRISM[rng:NextInteger(1, #PRISM)], false)
 	end
@@ -598,6 +598,7 @@ function M.Show(tier: string, seconds: number, reduced: boolean): CFrame?
 end
 
 -- 3-point light rig (and the Secret orb) sized from the revealed pet; call after it stands on the Show spot
+-- (key / rim / fill were 9 / 8 / 4: with Lighting bloom the Mythic and Secret pets read white at the climax)
 function M.Fit(model: Model)
 	local s = current
 	if not s or not model.Parent then
@@ -619,9 +620,9 @@ function M.Fit(model: Model)
 	rig.Parent = s.model
 	local col = RIG[currentTier] or RIG.GoldBeam
 	local aim = c + Vector3.new(0, size.Y * 0.12, 0)
-	lamp(rig, c + Vector3.new(0.55 * R, 0.95 * R + 2, 1.7 * R + 4), aim, col[1], 9, R * 3.4 + 10, 60) -- key: camera side, above
-	lamp(rig, c + Vector3.new(-0.2 * R, 0.7 * R + 1, -1.3 * R - 3), c, col[2], 8, R * 3 + 8, 75) -- rim: behind, coloured
-	lamp(rig, c + Vector3.new(0, -size.Y * 0.5 - 0.6, 1.1 * R + 2), aim, col[3], 4, R * 2.6 + 8, 80) -- fill: up from the dais
+	lamp(rig, c + Vector3.new(0.55 * R, 0.95 * R + 2, 1.7 * R + 4), aim, col[1], 5, R * 3.4 + 10, 60) -- key: camera side, above
+	lamp(rig, c + Vector3.new(-0.2 * R, 0.7 * R + 1, -1.3 * R - 3), c, col[2], 5, R * 3 + 8, 75) -- rim: behind, coloured
+	lamp(rig, c + Vector3.new(0, -size.Y * 0.5 - 0.6, 1.1 * R + 2), aim, col[3], 2.5, R * 2.6 + 8, 80) -- fill: up from the dais
 	if currentTier == "Blackout" then
 		local radius = math.max(3, 0.5 * size.Magnitude * 1.08)
 		fitAnim = orbAnim(s, c, radius, showSeconds, showReduced)

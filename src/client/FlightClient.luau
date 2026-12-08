@@ -526,7 +526,8 @@ local function startAutoLaunch(spec: { Power: number, Timing: string })
 		end
 		lastPress = 0
 		onLaunchPressed()
-		task.wait(0.7)
+		-- Studio-only QATimingHold: keep the timing bar up long enough for a review screenshot
+		task.wait(if RunService:IsStudio() and attr("QATimingHold") == true then 3 else 0.7)
 		if runToken ~= token or phase ~= "Timing" then
 			setAuto("Failed:TimingLost")
 			return

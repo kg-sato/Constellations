@@ -321,7 +321,7 @@ It records only concrete changes, the results of factual checks, and capture pat
 - `compile_check`: 0 errors.
 - World parts: 2,401 of 2,500.
 
-## P8: UI overhaul toward the REF-176 / REF-179 / REF-183 / REF-185 targets
+## P8: UI overhaul toward the REF-176 / REF-179 / REF-183 / REF-185 targets (commit daa76f4)
 
 **Global chrome** (`UITheme`, `ScreenManager`, `ScreenKit`)
 - **Behind an open modal:**
@@ -404,5 +404,87 @@ It records only concrete changes, the results of factual checks, and capture pat
 - Modal backdrop readback on phone 20:9 with Pets open: `ModalBlur` size 10, `ScreensBackdrop` enabled, shade at 0.5 transparency covering 779 x 359 px from (-47, -58), i.e. the whole screen including the safe-area margins. After closing: blur 0, backdrop disabled.
 - Console during the check runs: no errors.
 
-**Gap**
-- The Daily day-7 node shows the letter fallback instead of the Golden Robin picture in Play. `BuildPetModel` returns the model in Edit, so the cause is not yet known.
+**Note**
+- In one early P8 capture the Daily day-7 node showed the letter fallback "G" instead of the Golden Robin picture. Every later sweep shows the picture (for example `qa/screens/pc_16x9/Daily.png`), so it was not reproduced.
+
+## P9: soak fix, regression gates and the Day 2 review kit
+
+**2-player soak**
+- **Regression found first.** Every soak run failed in about 35 s with `ServerSoakTest:352: attempt to perform arithmetic (mod) on nil and number`.
+  - P1's egg removal had renamed the hub-action loop variable from `i` to `_`, but the teleport after the pedestal step still reads `i`.
+  - The loop is `for i, p in players` again.
+- **Client readiness.** The soak used to wait a fixed 2 s after both characters spawned, then set `AutoTest` for the first flight.
+  - `ClientBootstrap` (frozen) fires `HubAction("RequestSnapshot")` as its last line, after every controller has run Init and started.
+  - `HubServer` now marks the player attribute `ClientReady = true` when it receives that request.
+  - The soak waits up to 45 s for `ClientReady` on both players before flight 1. If a client never gets there, the report names it under `ClientNotReady` and fails at once with "client never finished loading", instead of failing three flights later with "no landing".
+- **The underlying client stall.** In both old soak failures the stalled client never sent a LaunchRequest, and earlier tonight a single-player Play start sometimes never set `ClientModules` either (no HUD). That means the client bootstrap did not finish.
+  - The QA Play helper now restarts Play when `ClientModules` is missing after 45 s. It writes the client's PlayerScripts, ReplicatedStorage, remotes, PlayerGui and attributes, plus the console, to `qa/client_stall.log`.
+  - It did not happen again in 14 Play starts made to provoke it (8 plain, 6 straight after re-syncing every client script, half of each with phone emulation left on), nor in the 4 sweep and gate sessions since.
+  - So the root cause is still not verified. The soak now fails fast and names the client instead of losing its flights.
+- **Result:** 3 consecutive PASS runs (`StudioTestService:ExecuteMultiplayerTestAsync(2, "Soak")`, reports in `qa/soak/`):
+
+| Run | Time | Flights | Errors | Warnings | ShadowScore | Server avg / max |
+|---|---|---|---|---|---|---|
+| 1 | 81 s | 8 of 8 Ok, Section 2 | 0 | 0 | 0 / 0 | 0.002 / 0.188 ms |
+| 2 | 80 s | 8 of 8 Ok, Section 2 | 0 | 0 | 0 / 0 | 0.001 / 0.119 ms |
+| 3 | 81 s | 8 of 8 Ok, Section 2 | 0 | 0 | 0 / 0 | 0.002 / 0.191 ms |
+
+**Regression gates** (about 20:30-20:40)
+- `gate0`: GATE0 PASS, 72 checks, 0 fails. These include tier 6 Perfect reaching 2,700, `no shop eggs`, all zone odds summing to 1 at luck 1 and 10, and 38 storm clouds.
+- `compile_check`: 81 scripts, 0 errors.
+- `zfight_scan`: n=0 over 5,226 faces.
+- `ui_sweep`, HUD on 7 aspects: overlaps, small targets, small text, clipped, UIValidate and offscreen all 0 on PC 16:9, Mac 16:10, iPad 4:3, phone 16:9, 19:9, 20:9 and ultrawide 21:9.
+- **Full-route flight** (Studio `TestWing = 6:200000`, AutoTest `1:Perfect` from the pad):
+  - Flying at 2.1 s, landing at 16.6 s, Done at 22.8 s.
+  - FinalS 2,700, Section 6, 42 pickups, BestZone 6. The character's furthest Z corresponds to path distance 2,700.
+- **PerfStats** (script time, read after that flight):
+  - Client: avg 0.108 ms, p95 0.27 ms, max 0.506 ms (gate 2.0 ms). Top: Windmills 0.077 ms, Hazards 0.013 ms.
+  - Server: avg 0 ms, p95 0 ms, max 0.08 ms (gate < 5.0 ms).
+- Console over the whole Play session: 0 errors, 0 warnings, 0 infinite-yield lines.
+- Rerun at 21:21 after the reveal, toast and launch-timing fixes below were synced to Studio: `compile_check` 81 scripts, 0 errors; `gate0` PASS, 72 checks, 0 fails.
+
+**Fixes found while capturing**
+- **Milestone crest over its ribbon.** On the first-time breakthrough card the round section crest covered the start of "SECTION UNLOCKED!".
+  - `RevealUI`: the crest is now 0.28 wide at y 0.19 and ends above the ribbon; the ribbon moved to y 0.44 and the zone name to y 0.565.
+  - Checked in two captures: the staged Thunder Spire card (`qa/reveal_v2/Milestone_Normal_1.png`) and a real flight's Rainbow Cloudlands card (`qa/review/p9/diag_1.png`).
+- **Breakthrough toast text at about 9 px.** In flight, "BREAKTHROUGH! RAINBOW CLOUDLANDS  +1 Pedestal, +25% Overdrive" was scaled down to fit one toast line.
+  - `Toasts`: the toast now says only "BREAKTHROUGH! <SECTION>". The reward is listed on the milestone card and the landing summary.
+- **Timing bar too quick to photograph.** `FlightClient` keeps the timing bar up for 3 s instead of 0.7 s when the Studio-only `QATimingHold` attribute is set. Live servers never read it.
+- **Grey pets in the first pet lineup stills.** Three lineups (sections 2 to 4) showed some pets untextured.
+  - All 24 pets have a `TextureID` in `ReplicatedStorage.Assets.Pets`; the textures had not finished loading in Edit mode.
+  - Shooting the six lineups again gave all 24 textured (`qa/review/p9/pets_sheet.jpg`).
+- **Rare reveals over-exposed.** The Day 2 gameplay clip showed the Legendary Normal lion lost in a white glare, the Mythic Storm Dragon drawn almost white at its climax, and the Secret Nebula Dragon washed out after the crack.
+  - `RevealStage.Fit` light rig: key / rim / fill SpotLights from 9 / 8 / 4 to 5 / 5 / 2.5.
+  - `PetVFX` sky column: the white core beam is gone (one coloured column, peak opacity 0.45 instead of 0.55), and it now stands `9k + 6` studs behind the pet instead of 2.5x its half-depth (about 6 studs for a Normal pet).
+  - `PetVFX` rays (Secret): coloured from the hub out instead of white at the hub, peak opacity 0.55 instead of 0.75.
+- **Secret camera aimed above the orb.** `CutsceneClient` scaled the pet's whole height above the stage floor by the pop factor (about 20x at pop start). A Flying pet stands 1.2 studs up, so the orb shots aimed about 25 studs above the orb and the orb sat behind the rarity card.
+  - Only the box offset from the pivot is scaled now. The establishing shot looks at the orb (26 studs back for a Normal pet instead of 36), and the void set's 14 floating shards keep out of the camera's side of the set (one had filled the establishing shot).
+  - Probe readback before the fix: camera 13 studs above the dragon and looking up (look vector y +0.26). After: the orb is centred in every Secret frame at Normal and Colossal size.
+
+**Captures** (local, `qa/review/` is gitignored)
+- Hub, sections, wings, pets and events: 67 Edit-mode stills, `qa/review/stills/01_hub_wide.png` to `67_frame_z6.png` (`SHOTS_OUT=qa/review/stills python tools/prelaunch_shots.py`); contact sheets `qa/review/p9/stills_a.jpg` (01-36) and `stills_b.jpg` (37-67).
+  - Symmetric hub and hero launch pad: `01_hub_wide`, `04_hub_from_runway`, `06_pad_close`.
+  - Real zone lighting in sections 4-6: `22_zone4_ahead` (dusk), `25_zone5_gate` (night), `27_zone6_gate` (space).
+  - Clouds and hazards: `62_frame_z1` to `67_frame_z6`, storm event `56_event_storm_gate`, `57_event_storm_fly`.
+  - All 6 feathered wing tiers in the hub (`34`-`39`) and in flight (`40`-`45`). Tier 4 Aero Jet Wings shows in both `37_hero_hub_t4` and `43_hero_fly_z4`.
+  - All 24 pets facing the camera, four per section (`46`-`51`), plus Colossal Secret, Giant Pegasus and the Mythic row (`52`-`55`).
+- Launch timing with the billboard hidden: `qa/review/p9/launch_timing_pc_16x9.png` and `launch_timing_phone_20x9.png`. Read at the same moment: timing bar visible, the LAUNCH PAD sign `Enabled = false`.
+- A real flight on PC 16:9 and phone 20:9: `qa/review/p9/flight_*.png`; the first-time breakthrough card and the rewards summary after it: `diag_1.png`, `diag_2.png`.
+- Legendary / Mythic / Secret reveals at Normal, Giant and Colossal size plus the milestone card: `qa/reveal_v2/<case>_<size>_<n>.png`, sheet `qa/reveal_v2/sheet.jpg`. The frames from before the reveal light fix are kept in `qa/reveal_v2/before_p9/`.
+- Menus on PC 16:9 and phone 20:9: `qa/screens/pc_16x9/*.png`, `qa/screens/phone_20x9/*.png` (from the P8 sweep).
+- Review recorder: `tools/review_play.py` has a new `reveals` beat that plays the Legendary Normal, Mythic Giant and Secret Colossal staged reveals through the Studio-only `QAReveal` seam. The beats were recorded to `qa/review/clips/NN_name.mp4`.
+
+**Review site and video** (`qa/review/site/`, published to the "Constellation V1 Review" artifact, private to the owner)
+- 94 images at 1600 px wide (about 14 MB), grouped as hub, sections, wings, pets, reveals, events and menus. The old egg stand, egg hatch and work-in-progress images were removed.
+- `gameplay.mp4`: 129 s, 720p, 19.9 MB, with 9 chapters (first spawn, hub tour, menus, first launch, all six sections, Legendary, Mythic and Secret reveals, your base). The 1080p master (71 MB, over the 32 MiB artifact file limit) is `qa/review/clips/gameplay_1080.mp4`.
+- The video was cut again after the reveal light and Secret camera fixes, so it shows the fixed reveals.
+- Checked in the browser pane over a local server: every image loads, the video plays from each chapter, and the page has no egg text.
+- The artifact was republished in replace mode (96 files), so the old egg and WIP images are gone from it too.
+
+**Open items noted for review** (listed on the site's "Still in progress" panel)
+- No music yet.
+- During the rewards summary after a landing, the new pets wait in a row in front of the player, and on some camera angles the card hides them.
+- The Odds screen lists rarity chances but not the size and variant chances.
+
+**QA-only note**
+- In one `reveal_check` run the staged reveal stayed on the hub camera with no stage cut. The probable cause is the MCP call resetting `CameraType` after the QA seam set it; this is not verified. The rerun of the same cases cut to the stage every time, and the real-flight reveals in the route clip are correct.

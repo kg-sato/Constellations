@@ -393,9 +393,13 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 					local cf, sz = m:GetBoundingBox()
 					local final, cur = tonumber(m:GetAttribute("RevealScale")), m:GetScale()
 					local k = if final and cur > 0 then final / cur else 1
-					orbR, orbLift = math.max(3, 0.54 * sz.Magnitude * k), (cf.Position.Y - pos.Y) * k
+					-- only the box offset from the pivot grows with the pop; scaling the pivot's own lift (a Flying pet
+					-- stands 1.2 up) by k (~20 at pop start) aimed the camera ~25 studs above the orb
+					local py = m:GetPivot().Position.Y
+					orbR, orbLift = math.max(3, 0.54 * sz.Magnitude * k), (cf.Position.Y - py) * k + (py - pos.Y)
 				end
-				shot(pos, math.max(36, orbR * 4.6 + 8), math.max(9, orbR * 0.9), math.max(10, orbLift), 62, 0.05, 4, true)
+				-- Secret frames the orb itself (looking 10 studs up put a Normal pet's orb behind the rarity card)
+				shot(pos, math.max(if secret then 26 else 36, orbR * 4.6 + 8), math.max(9, orbR * 0.9), if secret then orbLift else 10, 62, 0.05, 4, true)
 				local function at(sec: number, fn: () -> ())
 					task.delay(sec, function()
 						if cutsceneToken == token and beatId == myBeat and not skipped then

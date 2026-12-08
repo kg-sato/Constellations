@@ -154,7 +154,8 @@ local function skyBeam(bottom: Vector3, height: number, color: Color3, width: nu
 	a1.Position = Vector3.new(0, height, 0)
 	a1.Parent = a
 	local beams: { Beam } = {}
-	for k, spec in { { color, width, width * 1.4 }, { WHITE, width * 0.3, width * 0.45 } } do
+	-- one coloured column: the white core over it bloomed into a glare that hid a Normal-size pet in front
+	for k, spec in { { color, width, width * 1.4 } } do
 		local b = Instance.new("Beam")
 		b.Attachment0 = a0
 		b.Attachment1 = a1
@@ -172,7 +173,7 @@ local function skyBeam(bottom: Vector3, height: number, color: Color3, width: nu
 	end
 	add(dur, 0, { a }, function(u, t)
 		local fade = math.min(1, t / 0.15, (1 - u) * dur / 0.5)
-		local base = 1 - 0.55 * fade -- at 0.85 the column bloomed into a white wall behind the pet
+		local base = 1 - 0.45 * fade -- at 0.85 the column bloomed into a white wall behind the pet
 		for _, b in beams do
 			b.Transparency = seq(base, 1)
 		end
@@ -193,7 +194,7 @@ local function rays(planeCF: CFrame, color: Color3, n: number, len: number, widt
 		local b = Instance.new("Beam")
 		b.Attachment0 = c
 		b.Attachment1 = tip
-		b.Color = ColorSequence.new(WHITE, color)
+		b.Color = ColorSequence.new(color) -- a white hub right behind the pet bloomed over it (Secret climax washed out)
 		b.Width0 = width * 0.15
 		b.Width1 = width
 		b.LightEmission = 1
@@ -208,7 +209,7 @@ local function rays(planeCF: CFrame, color: Color3, n: number, len: number, widt
 		a.CFrame = planeCF * CFrame.Angles(0, 0, t * spin)
 		local fade = math.min(1, t / 0.12, (1 - u) * dur / 0.4)
 		for _, b in beams do
-			b.Transparency = seq(1 - 0.75 * fade, 1)
+			b.Transparency = seq(1 - 0.55 * fade, 1)
 		end
 	end)
 end
@@ -333,7 +334,8 @@ function PetVFX.Play(model: Model, tier: string, color: Color3)
 	local centre, bottom, k, plane = frame(model)
 	local floor = CFrame.new(bottom + Vector3.new(0, 0.15, 0))
 	-- sky columns stand well behind the pet (away from the camera), so their bloom never sits over its face
-	local back = bottom + (plane.Position - centre) * 2.5
+	-- (a fixed 2.5x of the half-depth put a Normal pet's column ~6 studs back: its bloom hid the Legendary lion)
+	local back = bottom + (plane.Position - centre).Unit * (k * 9 + 6)
 	if tier == "GoldBeam" or tier == "DarkOrbit" or tier == "Blackout" then
 		streaks(centre, if tier == "GoldBeam" then GOLD elseif tier == "DarkOrbit" then MAGENTA else CYAN, k)
 	end
