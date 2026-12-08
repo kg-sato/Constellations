@@ -79,8 +79,8 @@
    "offscreen": 0
   },
   "smallTargets": [
-   "Players.Satoocry.PlayerGui.LaunchUI.PowerCard.Body.CloseHolder.Close 43x43",
-   "Players.Satoocry.PlayerGui.LaunchUI.PowerCard.Body.MaxHolder.Max 87x43"
+   "Players.Player1.PlayerGui.LaunchUI.PowerCard.Body.CloseHolder.Close 43x43",
+   "Players.Player1.PlayerGui.LaunchUI.PowerCard.Body.MaxHolder.Max 87x43"
   ],
   "clipped": [],
   "overlaps": [],
