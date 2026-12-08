@@ -8,7 +8,7 @@ It records only concrete changes, the results of factual checks, and capture pat
 - **End time.** The brief gave no end time, so the run stops at 09:00 on 2026-12-08 (America/Toronto).
 - **Economy.** Wing costs, StardustPerStud, and the rarity, size and modifier odds are unchanged.
   - PetsConfig, LuckMath, WingsConfig and ServerBootstrap were not edited. ClientBootstrap got one additive change for the P9 soak stall (commit ef6b435: wait for PlayerScripts to finish copying before loading; 39 lines added, none removed, module contract unchanged).
-- **Commits.** Each finished piece is committed as kg-sato. Nothing was pushed or published.
+- **Commits.** Each finished piece is committed as kg-sato. Nothing was pushed, and the game was not published. Only the owner-only review artifact was updated; it was not shared.
 
 ## Blocker: Roblox upload quota
 
