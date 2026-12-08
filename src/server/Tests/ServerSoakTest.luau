@@ -203,7 +203,27 @@ function SoakTest.Run(ctx: any)
 		finish("DataLoaded / character not ready within 30 s")
 		return
 	end
-	task.wait(2) -- client controllers finish Start (FlightClient listens for AutoTest)
+	-- every client must have finished ClientBootstrap (it fires RequestSnapshot last; HubServer sets ClientReady) before
+	-- the first AutoTest flight: a fixed 2 s wait let a slow-loading client miss its flights
+	if not waitFor(function(): boolean
+		for _, p in players do
+			if p:GetAttribute("ClientReady") ~= true then
+				return false
+			end
+		end
+		return true
+	end, 45) then
+		local late = {}
+		for _, p in players do
+			if p:GetAttribute("ClientReady") ~= true then
+				table.insert(late, p.Name)
+			end
+		end
+		report.ClientNotReady = late
+		finish("client never finished loading within 45 s: " .. table.concat(late, ", "))
+		return
+	end
+	task.wait(1) -- FlightClient.Start runs in its own thread right after the bootstrap's last line
 
 	-- 2. flights
 	local function flight(p: Player, n: number, side: number): { [string]: any }
@@ -311,7 +331,7 @@ function SoakTest.Run(ctx: any)
 	if not runAction then
 		table.insert(skipped, "hub actions + salute: HubServer.RunAction missing (contract request S6 -> S1)")
 	end
-	for _, p in players do
+	for i, p in players do
 		if left() < 30 then
 			break
 		end
