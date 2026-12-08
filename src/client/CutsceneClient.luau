@@ -97,10 +97,10 @@ local function camera(): any
 	return if ctx then ctx.Get("CameraController") else nil
 end
 
-local function shot(focus: Vector3, distance: number, height: number, lookHeight: number, fov: number, orbit: number?, rate: number?, snap: boolean?)
+local function shot(focus: Vector3, distance: number, height: number, lookHeight: number, fov: number, orbit: number?, rate: number?, snap: boolean?, side: number?)
 	local cam = camera()
 	if cam and type(cam.SetCutsceneShot) == "function" then
-		cam.SetCutsceneShot({ Focus = focus, Yaw = 0, Distance = distance, Height = height, LookHeight = lookHeight, Fov = fov, OrbitSpeed = orbit, Rate = rate, Snap = snap })
+		cam.SetCutsceneShot({ Focus = focus, Yaw = 0, Distance = distance, Height = height, LookHeight = lookHeight, Fov = fov, OrbitSpeed = orbit, Rate = rate, Snap = snap, Side = side })
 	end
 end
 
@@ -495,7 +495,19 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 
 	-- summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	shot(wideFocus, (15 + n * 1.5) * wk, 6 * wk, 2.5 * wk, 60, 0.06, 2, fromStage)
+	-- the rewards card sits right of centre (RevealUI.SummaryLeft): frame the player and the new pets in the open
+	-- space on its left (a centred card hid the pet row)
+	local sumDist, sumH, sumLook, side = (15 + n * 1.5) * wk, 6 * wk, 2.5 * wk, 0
+	local okL, cardLeft = pcall(function(): number?
+		return if revealUI and type(revealUI.SummaryLeft) == "function" then revealUI.SummaryLeft() else nil
+	end)
+	local vcam = workspace.CurrentCamera
+	if okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0 then
+		local d = math.sqrt(sumDist ^ 2 + (sumH - sumLook) ^ 2)
+		local width = 2 * d * math.tan(math.rad(60) / 2) * vcam.ViewportSize.X / vcam.ViewportSize.Y
+		side = (0.5 - (0.03 + cardLeft) / 2) * width
+	end
+	shot(wideFocus, sumDist, sumH, sumLook, 60, 0.06, 2, fromStage, side)
 	local continued = false
 	if revealUI and revealUI.ContinuePressed then
 		table.insert(conns, revealUI.ContinuePressed:Connect(function()

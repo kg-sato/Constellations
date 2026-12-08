@@ -192,9 +192,14 @@ local function layout(mt)
 	local cw = math.min(0.62 * k, 0.9 * mt.W / mt.H)
 	el.Card.Size = UDim2.fromScale(cw, cw / CARD_R)
 	el.Card.Position = UDim2.fromScale(0.5, 0.965)
+	-- the rewards card sits right of centre so the player and the new pets stay in view on its left (CutsceneClient
+	-- frames them there from SummaryLeft); on touch its right edge stays left of the jump button. A narrow screen shrinks
+	-- the card a little to keep 0.38 of the width open.
+	local right = if mt.Touch then 0.84 else 0.97
 	local sw = math.min(0.66 * k, 0.9 * mt.W / mt.H, 0.86 * SUM_R)
+	sw = math.max(0.78 * sw, math.min(sw, (right - 0.41) * mt.W / mt.H))
 	el.Summary.Size = UDim2.fromScale(sw, sw / SUM_R)
-	el.Summary.Position = UDim2.fromScale(0.5, 0.53)
+	el.Summary.Position = UDim2.fromScale(right - UITheme.ux(mt, sw) / 2, 0.5)
 	local mw = math.min(0.62 * k, 0.9 * mt.W / mt.H, 0.8 * MS_R)
 	el.Milestone.Size = UDim2.fromScale(mw, mw / MS_R)
 	el.Milestone.Position = UDim2.fromScale(0.5, 0.5)
@@ -379,6 +384,16 @@ function RevealUI.CardTop(): number?
 	end
 	local inset = game:GetService("GuiService"):GetGuiInset() -- the gui sits under the top bar
 	return (card.AbsolutePosition.Y + inset.Y - card.AbsoluteSize.Y * 0.2) / cam.ViewportSize.Y
+end
+
+-- left edge of the rewards card as a fraction of the camera viewport width (CutsceneClient frames the scene left of it)
+function RevealUI.SummaryLeft(): number?
+	local sum, cam = el.Summary, workspace.CurrentCamera
+	if not (sum and cam and cam.ViewportSize.X > 0) then
+		return nil
+	end
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	return (sum.AbsolutePosition.X + inset.X) / cam.ViewportSize.X
 end
 
 function RevealUI.SetSkipVisible(visible)

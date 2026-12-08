@@ -24,6 +24,7 @@ export type Shot = {
 	OrbitSpeed: number?, -- radians per second (off with ReducedMotion)
 	Rate: number?, -- smoothing rate (1/s); default 4
 	Snap: boolean?, -- jump straight to the shot
+	Side: number?, -- studs along the camera's right: camera and look point both shift, so Focus sits left of centre
 }
 
 local BASE_FOV_DEFAULT = 70
@@ -183,8 +184,9 @@ local function cutsceneCFrame(cam: Camera, dt: number): CFrame?
 		shotYaw += sh.OrbitSpeed * dt
 	end
 	local dist = sh.Distance
-	local targetPos = sh.Focus + Vector3.new(math.sin(shotYaw) * dist, sh.Height, math.cos(shotYaw) * dist)
-	local targetLook = sh.Focus + Vector3.new(0, sh.LookHeight or 2, 0)
+	local side = Vector3.new(math.cos(shotYaw), 0, -math.sin(shotYaw)) * (sh.Side or 0)
+	local targetPos = sh.Focus + side + Vector3.new(math.sin(shotYaw) * dist, sh.Height, math.cos(shotYaw) * dist)
+	local targetLook = sh.Focus + side + Vector3.new(0, sh.LookHeight or 2, 0)
 	local a = alpha(sh.Rate or 4, dt)
 	local p = shotPos or targetPos
 	local l = shotLook or targetLook

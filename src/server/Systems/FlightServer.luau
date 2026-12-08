@@ -40,6 +40,7 @@ local LANDING_REJECT_SLACK = 100 -- claimedS this far over the cap is shadow-sco
 local DIVE_SECONDS = 1.5
 local STREAM_SLACK = 1 -- landing-area streaming on the client before the reveal starts
 local REVEAL_TAIL = 4 -- CONTRACTS 11 step 7: auto-return after the longest reveal + 4 s
+local MILESTONE_SECONDS = 2.5 -- CutsceneClient's first-time section card beat before the summary (keep in step)
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
 local MAX_CHARGE = 100
 local POS_LAG = 0.35 -- seconds the replicated HRP may trail the client's own flight (claims, landing cap)
@@ -418,7 +419,10 @@ local function land(player: Player, run: Run, claimedS: number)
 		})
 	end
 
-	task.delay(DIVE_SECONDS + STREAM_SLACK + revealSeconds(rolled) + REVEAL_TAIL, function()
+	-- the first-time section card plays before the summary; without its 2.5 s here the rewards card of a
+	-- breakthrough landing showed for only about 1 s before the auto-return
+	local milestone = if type(breakthrough) == "table" and num(breakthrough.ZoneId, 0) >= 2 then MILESTONE_SECONDS else 0
+	task.delay(DIVE_SECONDS + STREAM_SLACK + revealSeconds(rolled) + milestone + REVEAL_TAIL, function()
 		if tokens[player] == token and runs[player] == run and player.Parent == Players then
 			returnToHub(player)
 		end

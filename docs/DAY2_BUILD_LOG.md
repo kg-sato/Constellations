@@ -483,8 +483,45 @@ It records only concrete changes, the results of factual checks, and capture pat
 
 **Open items noted for review** (listed on the site's "Still in progress" panel)
 - No music yet.
-- During the rewards summary after a landing, the new pets wait in a row in front of the player, and on some camera angles the card hides them.
-- The Odds screen lists rarity chances but not the size and variant chances.
+- On the Odds screen the size and variant chances are listed below the pet rows (`OddsScreen` builds them from `PetsConfig.Sizes` and `PetsConfig.Variants`), so they only show after scrolling the list. An earlier draft of this list said they were missing; that was wrong.
 
 **QA-only note**
 - In one `reveal_check` run the staged reveal stayed on the hub camera with no stage cut. The probable cause is the MCP call resetting `CameraType` after the QA seam set it; this is not verified. The rerun of the same cases cut to the stage every time, and the real-flight reveals in the route clip are correct.
+
+**Save**
+- `save_place` at 21:21 in Edit mode after commit bed24db: "Saved to Roblox", TeamCreate version 42. The open Studio document is the cloud place (placeId 85351115603442, `persistedToCloud`), so Ctrl+S / `save_place` writes the cloud copy; the local `Constellation.rbxl` (gitignored) is not the open document and still has its 15:09 time.
+
+## After P9: rewards card beside the pets, and the breakthrough auto-return
+
+**Rewards card hid the new pets**
+- After a landing the new pets wait in a row in front of the player, and the centred rewards card covered them (`qa/review/site/img/land_summary.jpg` before this change).
+- `RevealUI`: the summary card now sits right of centre, its right edge at 0.97 of the width (0.84 on touch, so it stays left of the jump button). On a narrow screen it shrinks (to no less than 0.78 of its size) to keep 0.38 of the width open on its left. New `RevealUI.SummaryLeft()` gives the card's left edge as a share of the camera viewport.
+- `CameraController`: a cutscene shot takes an optional `Side` (studs along the camera's right); camera and look point both move, so the focus sits left of centre, and the slow orbit keeps it there.
+- `CutsceneClient`: the summary shot sets `Side` so the landing spot is centred in the open space left of the card.
+- Readback in real flights (card and subjects as shares of the viewport):
+
+| Device | Card x | Player x | Pet x |
+|---|---|---|---|
+| PC 16:9 | 0.62-0.97 | 0.36 | 0.29 |
+| Phone 20:9 | 0.43-0.84 | 0.26 | 0.16 |
+| iPad 4:3 | 0.41-0.84 | 0.27 | 0.17 |
+
+- Captures: `qa/review/p10/sum_pc_16x9_0.png`, `sum_phone_20x9_0.png`, `sum_ipad_4x3_0.png`. On the phone the card ends left of the jump button; the thumbstick overlaps the pet's feet.
+
+**Breakthrough landings returned to the hub about 1 s after the rewards card appeared**
+- `FlightServer` auto-returns the player `DIVE_SECONDS + STREAM_SLACK + revealSeconds + REVEAL_TAIL` after landing. The 2.5 s first-time section card added in P4 plays before the summary but was not in that sum, so a breakthrough landing left the rewards card on screen for about 1 s.
+- `FlightServer` now adds `MILESTONE_SECONDS = 2.5` when the landing has a breakthrough of section 2 or higher (the same condition `CutsceneClient` uses to show the card).
+- Readback: the first breakthrough flight went from Landing at 11.2 s to Hub at 20.9 s. Before the change the same flight went from Landing at 12.7 s to Hub at 18.2 s, and the summary was seen in one probe only.
+
+**Odds note corrected**
+- The P9 open-items list said the Odds screen did not show size and variant chances. It does: they are listed below the pet rows and need a scroll. The site and this log now say that.
+
+**Checks after these changes**
+- 2-player soak: PASS, 82 s, 8 of 8 flights Ok, 0 errors, 0 warnings, ShadowScore 0 / 0.
+- `compile_check`: 81 scripts, 0 errors. `gate0`: PASS, 0 fails.
+- Studio device emulation was still on (left by the touch captures) for the first re-recording, which came out at phone size. `StudioDeviceSimulatorService:StopSimulationAsync()` in a Play client turned it off, and the clips were recorded again at 2192 x 1232.
+
+**Review site and video**
+- `04_starter.mp4` and `05_route.mp4` were recorded again and `gameplay.mp4` was cut again with the same segments (129.1 s, 720p, 19.1 MB; chapters unchanged). Both rewards summaries in it now show the pets left of the card.
+- `land_summary.jpg` is the new PC capture, plus a new `land_summary_phone.jpg` (95 images). The rewards-card line is gone from the "Still in progress" list.
+- Republished to the "Constellation V1 Review" artifact in patch mode (97 files).
