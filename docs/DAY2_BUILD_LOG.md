@@ -830,3 +830,4 @@ New `tools/leak_probe.py` opens and closes each menu through the Studio-only `QA
 - Final 2-player soak after the Pets change (about 08:25): PASS, 85 s, 8 of 8 flights Ok, 0 errors, 0 warnings, ShadowScore 0 / 0, server max 0.11 ms. Report `qa/soak/run_0822_1.json`.
 - Final Edit-mode gates (about 08:27): `gate0` GATE0 PASS, 0 fails; `zfight_scan` n=0 over 5,226 faces; `compile_check` 81 scripts, 0 errors. Place saved to the TeamCreate cloud copy (version 78); the local `Constellation.rbxl` is not the open document and keeps its 2026-12-07 15:09 time.
 - Final `ui_sweep` HUD on 7 device shapes (about 08:30): all counts 0; console over that Play session: no error or warning lines.
+- The Odds screen rebuilds its rows every 5 s while open. Held open for 16 s (three refreshes): 961 Heartbeat frames, worst 22 ms, none over 25 ms.
