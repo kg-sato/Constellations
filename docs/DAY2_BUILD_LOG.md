@@ -785,3 +785,15 @@ PerfStats had only been read with one player and an empty plot. A Play test set 
 New `tools/ftue_probe.py` walks the tutorial from a new save on one device shape and probes the HUD at each coach step: walk to the pad, on the pad, first flight and pet, pet onto Pedestal 1 (Pets screen slot picker through the Studio-only seams; `QAPetSelect` now also takes "*" for the first pet), first wing upgrade, Overdrive full, Overdrive on. Every step was reached (FtueStep 0, 1, 3, 4, 5, 6) on phone 20:9, phone 16:9 and PC.
 - **Phone 16:9 cut the coach pill "New wings! Go to the Wing Shop" to "...Go to the Wing".** The pill's width is capped by the gap between the touch sidebar and the luck chip. Measured on phone 16:9, the coach texts need 1.01x to 1.40x that room at the one-line size; one line scales down to fit, and 1.36x was cut at the minimum text size. `HUDController` now measures the text (`TextService`) and, past 1.2x the room, gives the pill two lines at the same size and moves the chips under it. Short texts ("Walk to the Launch Pad", "Put your pet on Pedestal 1") stay on one line.
 - Check after the fix: 7 probes on each of phone 16:9, phone 20:9 and PC, all counts 0. Captures show two lines only for "New wings! Go to the Wing Shop" and "Tap ⚡ to activate Overdrive!" on phone 16:9, and one line everywhere on phone 20:9 and PC.
+
+## Morning regression after the night's fixes (2026-12-08, 06:05-06:35)
+
+Run after the last game change (the coach pill); every check on the current scripts in Studio.
+- `compile_check`: 81 scripts, 0 errors. `gate0`: GATE0 PASS, 72 checks, 0 fails (includes tier 6 Perfect reaching 2,700 and no shop eggs). `zfight_scan`: n=0 over 5,226 faces.
+- Client modules on Play start: all 9 controllers loaded.
+- Full-route flight (`TestWing` 6:200000, AutoTest 1:Perfect): Done in 25.1 s, FinalS 2,700, Section 6, 43 pickups.
+- PerfStats after that flight: client avg 0.095 ms, p95 0.248 ms, max 0.313 ms (gate 2.0 ms); server avg 0.001 ms, max 0.169 ms (gate < 5.0 ms).
+- `ui_sweep` HUD on 7 device shapes: all counts 0. New-save menus (`qa/screens/report.json`): 49 of 49, all counts 0. Mid-game save (`qa/screens_mid/report.json`, 04:30 run): 185 of 185, all counts 0.
+- State probes this night, all counts 0: reveal card and landing summary (PC, iPad, three phones), in-flight HUD (28 probes, 7 shapes), first-time tutorial (49 probes, 7 shapes, every step reached).
+- 2-player soak: 3 consecutive PASS (82, 84, 87 s; 8 of 8 flights Ok each; 0 errors, 0 warnings, 0 shadow mismatches). Reports `qa/soak/run_0632_1.json`, `run_0634_2.json`, `run_0635_3.json`.
+- Console over the regression Play session: 0 errors, 0 warnings, 0 infinite-yield lines.
