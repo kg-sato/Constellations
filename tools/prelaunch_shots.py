@@ -46,6 +46,15 @@ def zone_light(i, spec=None):
     return out
 
 
+def sharpness(path):
+    """Mean edge strength of the frame's centre, where the staged avatar and wings sit."""
+    from PIL import Image, ImageFilter, ImageStat
+    im = Image.open(path).convert("L")
+    w, h = im.size
+    return ImageStat.Stat(im.crop((w * 0.3, h * 0.2, w * 0.7, h * 0.8)).filter(ImageFilter.FIND_EDGES)).mean[0]
+
+
+
 def add(name, cam, look, spec=None):
     SHOTS.append((name, spec, cam, look))
 
@@ -80,15 +89,19 @@ for i, (z0, z1) in enumerate(GROUND_Z, 1):
     add(f"ground{i}", [0, 10, zm + 120], [0, -39, zm - 40], zone_light(i))
 # hero: avatar with each wing tier on the pad, then flying through its section
 for t, w in enumerate(WINGS, 1):  # back 3/4 on the open floor, facing the runway and gate (the pad glow hid the body)
-    add(f"hero_hub_t{t}", [-24, AV_Y + 2.2, 59], [-30, AV_Y + 1.2, 46], {"avatars": [{"pos": [-30, AV_Y, 50], "yaw": 0, "wing": w}], "pets": []})
+    # 14 studs back and above the shoulders: the baked shells are bigger than the old wings, which a 11-stud camera cropped
+    add(f"hero_hub_t{t}", [-26, AV_Y + 5, 63], [-30, AV_Y + 3, 50], {"avatars": [{"pos": [-30, AV_Y, 50], "yaw": 0, "wing": w}], "pets": []})
 for t, w in enumerate(WINGS, 1):
     s = ZONE_MID[t - 1]
     av = wp(s, 0, 5)
-    add(f"hero_fly_z{t}", wp(s - 3, 8, 11), wp(s + 2, 0, 5), zone_light(t, {"avatars": [{"pos": av, "yaw": 0, "wing": w, "tilt": 70}], "pets": []}))
+    # high chase camera: the wings' top faces and the section's corridor ahead (from straight above it saw only fog;
+    # level behind it saw mostly the legs)
+    add(f"hero_fly_z{t}", wp(s - 9, 3, 12), wp(s + 18, 0, 4), zone_light(t, {"avatars": [{"pos": av, "yaw": 0, "wing": w, "tilt": 70}], "pets": []}))
 # pets: section lineups on the hub floor, then the REF-197 size shot and the rarity showcase
 for i, pets in enumerate(ZONE_PETS, 1):
-    spec = {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 9, HUB_Y, -20], "yaw": 180} for k, p in enumerate(pets)]}
-    add(f"pets_zone{i}", [0, 9, -2], [0, 4, -20], spec)
+    # 6.5 studs apart and a 14-stud camera: at 9 apart from 19 studs the row read small, with half the frame empty floor
+    spec = {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 6.5, HUB_Y, -20], "yaw": 180} for k, p in enumerate(pets)]}
+    add(f"pets_zone{i}", [0, 6.5, -6], [0, 4, -20], spec)
 # REF-197: the avatar stands beside (not in front of) the pet, camera low and far enough that the 2.5x pet towers
 add("colossal_secret", [-18, 6, 66], [-33, 8, 40], {"avatars": [{"pos": [-28, AV_Y, 37], "yaw": 110, "wing": "FeatherStarter"}],
                                                    "pets": [{"id": "NebulaDragon", "pos": [-37, HUB_Y, 39], "yaw": 200, "scale": 2.5}]})
@@ -148,9 +161,23 @@ def main():
             if want and not any(name.startswith(w) for w in want):
                 continue
             print(name, stage(last or EMPTY))
-            os.environ["STUDIO_SHOT"] = str(OUT / f"{i:02d}_{name}.png")
+            out = OUT / f"{i:02d}_{name}.png"
+            os.environ["STUDIO_SHOT"] = str(out)
             r = studio.call("screen_capture", {"capture_id": name, "camera_position": cam, "look_at_position": look})
             print("  ", r[-60:].replace("\n", " "))
+            if name.startswith("hero_") and out.exists():
+                # the wing texture sometimes still renders at a blurry low mip after the preload (37_hero_hub_t4):
+                # shoot again and keep the sharper frame
+                retry = out.with_name(out.stem + "_b.png")
+                os.environ["STUDIO_SHOT"] = str(retry)
+                studio.call("screen_capture", {"capture_id": name + "_b", "camera_position": cam, "look_at_position": look})
+                if retry.exists():
+                    a, b = sharpness(out), sharpness(retry)
+                    print("   sharpness", round(a, 2), round(b, 2))
+                    if b > a:
+                        retry.replace(out)
+                    else:
+                        retry.unlink()
     finally:
         print("clear", stage({"clear": True}))
 

@@ -203,4 +203,24 @@ if spec.lighting then
 	end
 	Lighting:SetAttribute("QA_PrelaunchSaved", HttpService:JSONEncode(keep))
 end
+-- a freshly inserted wing or pet texture renders grey or at a blurry low mip for its first frames (37_hero_hub_t4,
+-- 38_hero_hub_t5): load every staged MeshPart before the shot, bounded so a dead asset cannot hang the run
+local assets = {}
+for _, d in root:GetDescendants() do
+	if d:IsA("MeshPart") then
+		table.insert(assets, d)
+	end
+end
+local loaded = false
+task.spawn(function()
+	pcall(game:GetService("ContentProvider").PreloadAsync, game:GetService("ContentProvider"), assets)
+	loaded = true
+end)
+local t0 = os.clock()
+while not loaded and os.clock() - t0 < 8 do
+	task.wait(0.1)
+end
+if #assets > 0 then
+	task.wait(1) -- one more second for the renderer to swap in the full-size mip
+end
 return string.format("STAGED avatars=%d pets=%d", n, p)

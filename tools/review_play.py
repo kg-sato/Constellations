@@ -95,9 +95,13 @@ def menus():
     return cli("p:SetAttribute('QAOpenScreen', '') return 'closed'")
 
 
-def flight(wing):
+def set_wing(wing):
+    """Swap the test wing before the clip starts: a swap during recording showed the old wing, then a grey new one."""
     print("testwing", studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestWing', '{wing}') return 'set'", "Server")[-20:])
-    time.sleep(1.5)
+    time.sleep(4)  # the attach, plus the new mesh and texture loading on the client
+
+
+def flight():
     print("start", studio.run(M1_START, "Server").strip()[-80:])
     return wait_attr("AutoTestState", lambda v: v == "Done" or v.startswith("Failed"), 150)
 
@@ -130,12 +134,12 @@ def reveals():  # Legendary, Mythic and Secret staged reveals through the Studio
     return "reveals done"
 
 
-BEATS = [  # (name, record seconds, action)
+BEATS = [  # (name, record seconds, action[, setup run before recording])
     ("spawn", 10, lambda: time.sleep(8) or "idle"),
     ("tour", 20, tour),
     ("menus", 26, menus),
-    ("starter", 22, lambda: flight("1:0")),
-    ("route", 28, lambda: flight("6:200000")),
+    ("starter", 22, flight, lambda: set_wing("1:0")),
+    ("route", 28, flight, lambda: set_wing("6:200000")),
     ("reveals", 30, reveals),
     ("plot", 12, plot),
 ]
@@ -149,8 +153,10 @@ def main():
     try:
         print("loaded", wait_attr("DataLoaded", lambda v: v == "true", 60))
         time.sleep(3)
-        for n, (name, secs, action) in enumerate(BEATS, 1):
+        for n, (name, secs, action, *setup) in enumerate(BEATS, 1):
             if not want or name in want:
+                for f in setup:
+                    f()
                 clip(n, name, secs, action)
                 time.sleep(1)
         print("console", studio.call("get_console_output", {})[-1500:])
