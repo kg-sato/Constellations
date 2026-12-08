@@ -683,8 +683,9 @@ function Kit.overlay(body, o)
 	return card, close, dim
 end
 
--- yes / no confirm. d = body dims. Calls onYes once when YES is pressed.
-function Kit.confirm(body, d, text, yesText, onYes)
+-- yes / no confirm. d = body dims. Calls onYes once when YES is pressed. yesKind: button colour (default Red, for
+-- deletes; a merge is not a loss)
+function Kit.confirm(body, d, text, yesText, onYes, yesKind)
 	local h = math.max(0.62, math.min(0.9, d.T * 2 + 0.36))
 	local card, close = Kit.overlay(body, { Name = "Confirm", W = 0.62, H = h, TapOutside = true })
 	local bh = Kit.tap(d, 0.13, h) * 1.0
@@ -694,7 +695,7 @@ function Kit.confirm(body, d, text, yesText, onYes)
 	Kit.button(card, {
 		Name = "Yes",
 		Text = yesText or "YES",
-		Kind = "Red",
+		Kind = yesKind or "Red",
 		Rect = { 0.73, by, 0.4, bh },
 		OnActivated = function()
 			close()

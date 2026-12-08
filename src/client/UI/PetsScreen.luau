@@ -686,7 +686,7 @@ function PetsScreen.Build(body, args, api)
 				local def = e.Def
 				Kit.confirm(body, d, string.format("Merge 3 %s into one %s?", if def then def.Name else "pets", string.upper(NEXT_SIZE[e.Pet.SizeTier or "Normal"] or "")), "MERGE", function()
 					Kit.HubAction("MergePets", { Uids = set })
-				end)
+				end, "Purple")
 			end
 		elseif what == "Delete" then
 			local def = e.Def

@@ -150,8 +150,8 @@ function IndexScreen.Build(body, args, api)
 	if compact then
 		local ry = barY + barH / 2 + 0.025 + rewardH / 2
 		rewards = Kit.card(main, { Name = "Rewards", Rect = { 0.5, ry, 0.98, rewardH }, Color = REWARD_GREEN, Corner = 0.14, Stroke = 0.02, Stud = false })
-		Kit.text(rewards, { Name = "Head", Text = "Rewards:", XAlign = Enum.TextXAlignment.Left, Rect = { 0.2, 0.5, 0.32, 0.5 }, Stroke = 0.12 })
-		rewardText = Kit.text(rewards, { Name = "Reward", Text = "", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, 0.5, 0.3, 0.5 }, Stroke = 0.12 })
+		Kit.text(rewards, { Name = "Head", Text = "Rewards:", XAlign = Enum.TextXAlignment.Left, Rect = { 0.18, 0.5, 0.28, 0.5 }, Stroke = 0.12 })
+		rewardText = Kit.text(rewards, { Name = "Reward", Text = "", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, 0.5, 0.3, 0.5 }, Stroke = 0.12 }) -- a gap after "Rewards:" (the boxes touched); 0.3 keeps "+1 Pedestal" on one line
 		local bh = (rewardH - 0.05) / rewardH
 		claim = Kit.button(rewards, { Name = "Claim", Text = "CLAIM!", Kind = "Slate", Rect = { 0.82, 0.5, 0.33, bh }, OnActivated = claimFn })
 	else

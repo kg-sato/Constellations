@@ -750,8 +750,16 @@ The hatch reveal card and the landing summary had only been checked on PC. A Stu
 - **"COLOSSAL 2.5x" cut to "COLOSSAL" on the phone reveal card.** Two tags got 0.3 of the card each. `RevealUI` now sizes tags as `min(0.44, 0.92 / count)`, so two tags get 0.44 each; one tag keeps 0.44.
 - Check: reveal card on PC, iPad and three phone shapes, all probe counts 0 after the fix. Landing summary on PC, phone 16:9 and phone 20:9 at 1.5 to 12 s, all counts 0. The phone 16:9 capture sheet shows the last reveal, the Section Unlocked card, then the Rewards card (+Stardust, +Shards, the breakthrough, the new Index count, "Tap to continue") staying whole.
 
-## In-flight HUD probed per device (2026-12-08, about 03:40)
+## In-flight HUD probed per device (2026-12-08, about 03:10)
 
 Only the launch aim had been probed per device. A flight with a strong test wing (`TestWing` 3:4200, AutoTest "1:Perfect") crosses Sections 1-5, so the section banners, breakthrough banners and currency floats all show; `ui_probe` ran about every 2 s while Flying on PC, iPad, phone 16:9 and phone 20:9 (20 probes).
 - **The top currency row's "+N" rose into the Roblox top bar on phone 16:9.** In flight the Dynamic HUD moves the currency cluster to the top of the safe area (Wing Power row top 8 px below it, rows 28 px), and the float started 0.15 rows above the row and rose 1.1 rows. `Currency` now limits the float's start and rise to the room above its row inside the ScreenGui; with room to spare (the hub, the Stardust row) the start and rise are unchanged, and with none it fades in place beside the number.
 - Check: phone 16:9 and phone 20:9 flights rerun after the fix, 10 of 10 probes with all counts 0; PC and iPad 10 of 10 before it (no float there left the screen). A capture shows a Stardust "+25" whole beside the Wing Power row.
+
+## Merge confirm in the sweep, phone Index rewards, merge button colour (2026-12-08, about 03:20-04:30)
+
+`tools/screens_mid.py` now also opens the merge confirm on every device shape: three Lightning Griffins (the longest merge question, "Merge 3 Lightning Griffin into one GIANT?") are granted before Storm Dragon, because `TestPet` equips each grant in turn and an equipped pet cannot be merged.
+- **The second Griffin was never granted.** Setting `TestPet` to the same value twice in a row fires no change. The sweep now blanks it in its own call before each grant (the server ignores a blank value). Before this the merge capture showed the card with "MERGE 2/3" and no dialog.
+- **Phone Index: "Rewards:" ran into its value** ("Rewards:+1 Pedestal"; the two text boxes touched). The label box is now 0.04-0.32 of the row and the value 0.35-0.65, so there is a gap and "+1 Pedestal" stays on one line on phone 20:9 (a narrower value box wrapped it to two lines; seen in a capture and changed before committing).
+- **The merge confirm's button was red**, the delete colour. `Kit.confirm` takes an optional button colour; the merge confirm uses purple, the colour of the card's MERGE button. Deletes keep red.
+- Check: mid-game save on 7 device shapes, 185 of 185 probes with all counts 0 (`qa/screens_mid/report.json`; includes `Pets_merge` on each shape). After the colour change: merge confirm on PC and phone 20:9 with counts 0 and a purple MERGE in the capture.

@@ -1,5 +1,5 @@
 """Coordinator only (starts and stops Play itself). Mid-game save captures for the review kit: grant wings and a pet collection through the Studio-only TestWing /
-TestPet seams, then capture Pets, Index, Wings, Odds, Auto Delete, the Pets stats card and its delete / pedestal dialogs,
+TestPet seams, then capture Pets, Index, Wings, Odds, Auto Delete, the Pets stats card and its delete / pedestal / merge dialogs,
 and every tab of Shop, Index, Pets and Odds per device into qa/screens_mid (an empty save hid tile badge and
 Index name clipping).
     python tools/screens_mid.py [label ...]"""
@@ -9,7 +9,9 @@ import studio, screens_sweep
 LP = "local p = game:GetService('Players').LocalPlayer "
 PETS = ["SkyChick:Normal", "WindBunny:Normal", "CloudPuppy:Giant", "GoldenRobin:Normal:Golden", "CloudSlime:Normal",
         "PrismFox:Normal", "SkyUnicorn:Giant", "SparkWolf:Normal", "ThunderOwl:Normal:Rainbow", "LightningGriffin:Normal",
-        "OrbitDrone:Normal", "StarHamster:Normal", "RainbowPegasus:Normal", "StormDragon:Colossal"]
+        "OrbitDrone:Normal", "StarHamster:Normal", "RainbowPegasus:Normal",
+        "LightningGriffin:Normal", "LightningGriffin:Normal", "StormDragon:Colossal"]
+# three Griffins for the merge confirm; TestPet equips each grant in turn, so the last one (Storm Dragon) stays equipped
 # paths (under PlayerGui) of the open screen's tab buttons, comma separated
 TABS = ("local out = {} for _, b in p.PlayerGui.Screens.Dim.Panel.Body:GetDescendants() do if b:IsA('GuiButton') and "
         "string.sub(b.Name, 1, 4) == 'Tab_' then table.insert(out, (string.gsub(b:GetFullName(), '^.-PlayerGui%.', ''))) end end "
@@ -27,6 +29,8 @@ try:
     print("before", studio.run("local pl = game:GetService('Players'):GetPlayers()[1] return tostring(pl:GetAttribute('WingTier')) .. ' ' .. tostring(pl:GetAttribute('PetCount'))", "Server").strip()[-40:])
     print("wing", studio.run("game:GetService('ServerStorage'):SetAttribute('TestWing', '3:4200') return 1", "Server")[-10:])
     for s in PETS:
+        # blank first, in its own call: the same value twice in a row fires no change (the second Griffin was lost)
+        studio.run("game:GetService('ServerStorage'):SetAttribute('TestPet', '') return 1", "Server")
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestPet', '{s}') return 1", "Server")
         time.sleep(0.6)
     time.sleep(3)
@@ -44,8 +48,9 @@ try:
         studio.run(LP + "p:SetAttribute('QAOpenScreen', 'Pets') return 1", "Client")
         time.sleep(2.0)
         # the card, then the dialogs its buttons open (Rainbow Pegasus: the longest rarity tag; Sky Chick: never on a
-        # pedestal, so Pedestal opens the slot picker)
-        for shot, pet, action in (("Pets_card", "StormDragon", ""), ("Pets_delete", "RainbowPegasus", "Delete"), ("Pets_slots", "SkyChick", "Pedestal")):
+        # pedestal, so Pedestal opens the slot picker; Lightning Griffin x3: the longest merge question)
+        for shot, pet, action in (("Pets_card", "StormDragon", ""), ("Pets_delete", "RainbowPegasus", "Delete"), ("Pets_slots", "SkyChick", "Pedestal"),
+                                   ("Pets_merge", "LightningGriffin", "Merge")):
             studio.run(LP + f"p:SetAttribute('QAPetSelect', '{pet}') p:SetAttribute('QAPetAction', '{action}') return 1", "Client")
             time.sleep(1.5)
             probe = studio.run(ui_sweep.PROBE, "Client")
