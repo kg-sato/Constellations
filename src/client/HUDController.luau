@@ -17,6 +17,7 @@
 -- [G] / Y, answers; TriggerSalute results go there), a salute buff chip left of the Luck pill (SaluteBuffEndsUnix
 -- countdown) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
 local Players = game:GetService("Players")
+local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -592,14 +593,22 @@ local function layoutCoach(mt)
 	end
 	local h = 0.058 * (if mt.Touch then mt.Soft else 1)
 	local chars = utf8.len(coach.Text) or #coach.Text
-	local w = math.clamp(h * (0.46 * chars + 2.2), h * 5, math.max(h * 5, coach.MaxW or 0.6 * mt.W / mt.H))
-	g.Size = UDim2.fromScale(w, h)
+	local cap = math.max(h * 5, coach.MaxW or 0.6 * mt.W / mt.H)
+	local need = h * (0.46 * chars + 2.2)
+	-- too long for the gap between the sidebar and the right cluster (phone 16:9 cut "...Go to the Wing Shop" to
+	-- "...Go to the Wing"): two lines at the same size instead. One line still scales down to fit; up to 1.2x the room
+	-- (text at >= 83% size) stays one line, measured on phone 16:9 where 1.36x was cut at the minimum size
+	local tw = TextService:GetTextSize(coach.Text, math.max(1, h * 0.6 * mt.H), coach.Label.Font, Vector2.new(1e5, 1e5)).X
+	local two = tw > (cap - h * 1.55) * mt.H * 1.2
+	local w = if two then cap else math.clamp(need, h * 5, cap)
+	local ph = if two then h * 1.6 else h
+	g.Size = UDim2.fromScale(w, ph)
 	g.Position = UDim2.fromScale(0.5, 0.025)
 	if coach.Icon then
-		UITheme.placeU(coach.Icon, w, h, h * 0.62, h / 2, h * 0.8, h * 0.8)
+		UITheme.placeU(coach.Icon, w, ph, h * 0.62, ph / 2, h * 0.8, h * 0.8)
 	end
-	UITheme.placeU(coach.Label, w, h, (h * 1.15 + w - h * 0.4) / 2, h / 2, w - h * 1.55, h * 0.6)
-	coach.H = h
+	UITheme.placeU(coach.Label, w, ph, (h * 1.15 + w - h * 0.4) / 2, ph / 2, w - h * 1.55, if two then h * 1.25 else h * 0.6)
+	coach.H = ph
 end
 
 ---------------------------------------------------------------------------------------------------------- welcome
@@ -748,10 +757,10 @@ function HUDController.SetCoach(text, icon)
 	end
 	coach.IconName = icon
 	if lastMt then
-		if wasOn == (text ~= nil) then
-			layoutCoach(lastMt) -- same footprint height: only the pill itself changes
-		else
-			layout(lastMt) -- event chips / toasts move under (or back from) the pill
+		local oldH = coach.H
+		layoutCoach(lastMt)
+		if wasOn ~= (text ~= nil) or coach.H ~= oldH then
+			layout(lastMt) -- event chips / toasts move under (or back from) the pill, or follow it to two lines
 		end
 	end
 	if text and coach.Body and coach.Group.Visible then

@@ -717,7 +717,7 @@ function PetsScreen.Build(body, args, api)
 			seen[uid] = true
 		end
 	end)
-	if game:GetService("RunService"):IsStudio() then -- Studio-only QA seam: LocalPlayer QAPetSelect = species id selects it
+	if game:GetService("RunService"):IsStudio() then -- Studio-only QA seam: LocalPlayer QAPetSelect = species id ("*" = the first pet) selects it
 		local lp = game:GetService("Players").LocalPlayer
 		-- QAPetAction = a card button name ("Pedestal", "Merge", "Delete") presses it for the selected pet (the dialogs
 		-- they open; taps miss under device emulation)
@@ -730,7 +730,7 @@ function PetsScreen.Build(body, args, api)
 		bag.add(lp:GetAttributeChangedSignal("QAPetSelect"):Connect(function()
 			local sp = lp:GetAttribute("QAPetSelect")
 			for _, e in entries do
-				if e.Pet.SpeciesId == sp then
+				if e.Pet.SpeciesId == sp or sp == "*" then
 					S.Select(e.Uid)
 					return
 				end
