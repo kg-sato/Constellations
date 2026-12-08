@@ -120,7 +120,7 @@ av = wp(s, 0, 5)
 add("event_storm_fly", wp(s - 14, 4, 10), wp(s + 60, 0, 12), event("Storm", {  # chase cam: avatar close, bolts ahead
     "avatars": [{"pos": av, "yaw": 0, "wing": "ThunderWings", "tilt": 70}],
     "bolts": [{"from": wp(s + 110, -45, 95), "seed": 7}, {"from": wp(s + 150, 55, 110), "seed": 11}]}))
-add("event_eclipse_hub", [0, 80, 120], [0, 0, -40], event("Eclipse"))
+add("event_eclipse_hub", [-30, 38, 125], [20, 62, -60], event("Eclipse"))  # pitched up enough to hold the black sun (32 deg right, 18 deg up; aim 8 deg up so the whole disc fits)
 add("event_solar_hub", [0, 80, 120], [0, 0, -40], event("Solar"))
 add("event_eclipse_ahead", [0, 30, 40], [0, 160, -300], event("Eclipse"))
 add("event_eclipse_spawn", [0, 9, 26], [0, 16, -60], event("Eclipse"))  # Day 2 P6: what a player sees at spawn

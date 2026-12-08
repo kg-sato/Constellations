@@ -604,5 +604,12 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
   - In Roblox the cut-out tips show against the sky and floor.
   - In flight the swept wings sit behind the player and leave the path ahead clear.
 - `compile_check`: 81 scripts, 0 errors. `gate0`: PASS.
-- `hub_t5.png` in `qa/wings_v2` shows the first T5 bake. The hero stills (`qa/review/stills/34-45`) were shot after the second.
+- `hub_t5.png` in `qa/wings_v2` shows the first T5 bake. The hero stills (`qa/review/stills/34-45`) were re-shot at 22:38 with the final T1 and T5 bakes.
+
+**Review kit refresh**
+- Re-recorded the clips that show wings: `01_spawn`, `02_tour`, `03_menus`, `04_starter` (T1) and `05_route` (T6), all with `tools/review_play.py`.
+- Recut `gameplay_1080.mp4` and encoded `qa/review/site/gameplay.mp4`: 128.3 s, 19.1 MB, 720p. The route segment now starts at 0.8 s, because its first frame still shows T1 before the QA test wing swaps in.
+- Photo 58 (`event_eclipse_hub`): the camera now aims 8 degrees up (target `[20, 62, -60]`). The whole black-sun disc is in frame above the hub; before, the top of the disc was cut off.
+- Re-ran the site image script (95 images) and republished the review artifact as version `1796701238-6286`. Changed: `gameplay.mp4`, stills 34-45 and 58, and the 14 PC / phone menu captures.
+- Observed: a wing mesh or texture that has just been inserted can render grey for the first frames. This hit `38_hero_hub_t5` twice and the old first frame of `05_route` (T6). A second shot after the asset loads is clean, so it is a loading delay, not a bad map.
 
