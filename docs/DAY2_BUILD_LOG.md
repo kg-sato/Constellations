@@ -833,3 +833,4 @@ New `tools/leak_probe.py` opens and closes each menu through the Studio-only `QA
 - The Odds screen rebuilds its rows every 5 s while open. Held open for 16 s (three refreshes): 961 Heartbeat frames, worst 22 ms, none over 25 ms.
 - Idle in the hub for 2 minutes from a new save (about 08:35), sampled every 30 s: client workspace 4,261, PlayerGui 1,077, camera 6, Lighting 6, server workspace 5,303; no change at any sample.
 - Two more 2-player soaks after it (about 08:35): both PASS (83 s and 85 s), 8 of 8 flights Ok each, 0 errors, 0 warnings, ShadowScore 0 / 0. Three consecutive PASS after the Pets change. Reports `qa/soak/run_0834_1.json`, `qa/soak/run_0835_2.json`.
+- Full-bag Pets open on three more shapes (about 08:40): iPad 4:3 worst frame 26 ms, phone 16:9 25.4 ms, ultrawide 21:9 24.6 ms; 50 of 50 tiles drawn in 0.13-0.15 s; UI probe all counts 0 on each.
