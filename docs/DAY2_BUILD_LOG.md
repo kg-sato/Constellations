@@ -801,3 +801,10 @@ Run after the last game change (the coach pill); every check on the current scri
 ## Review site republished (2026-12-08, about 06:40)
 
 `qa/review/site/` rebuilt from the night's captures (105 images): new shots of the merge confirm on a phone and the tutorial's pedestal and wing-upgrade coach steps on phone 16:9; menus re-shot after the Index and merge-colour fixes. Published to the private "Constellation V1 Review" artifact as version `1796729840-135e` (still owner-only).
+
+## Menu open/close leak check (2026-12-08, about 06:50)
+
+New `tools/leak_probe.py` opens and closes each menu through the Studio-only `QAOpenScreen` seam (one warm-up open each, then 10 cycles per menu, 70 in all) and compares client counts before and after each menu.
+- Every open was confirmed (`UIModalOpen` true): 10 of 10 for Shop, Wings, Index, Pets, Daily, Settings and Odds.
+- PlayerGui descendants 1,077 before and after every menu; workspace 4,261; camera 6; Lighting children 7 (the modal blur is removed on close). Luau heap 655 KB at the start and at the end.
+- The engine's Instances memory tag moved by -0.1 to +0.9 MB per menu (+0.8 MB over all 70 cycles) with no instance-count change. Two runs (8 and 10 cycles) gave the same counts. Report `qa/state_probes/leak.json`.
