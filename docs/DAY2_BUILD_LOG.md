@@ -698,3 +698,12 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - Change: `Sidebar.BuildSettings` measures the longest toggle label ("Reduced Motion") with `TextService:GetTextSize` and caps all four labels' `UITextSizeConstraint.MaxTextSize` at the size that fits it; refits when the label resizes and disconnects with the modal.
 - Why: on phones the touch rows are taller, so TextScaled was height-free and shrank only the width-limited "Reduced Motion"; the four labels showed at three sizes.
 - Check: compile_check 0 errors; Settings opened in Play on pc_16x9, phone_16x9 and phone_20x9: ui_probe overlaps 0, smallTargets 0, smallText 0, clipped 0, offscreen 0. Captures (qa/screens/*/Settings.png) show the four labels at one size on each device. Review site images pc_Settings and phone_Settings rebuilt.
+
+## Regression pass after the night's fixes (2026-12-08, about 01:10)
+
+- zfight_scan: 0 coplanar overlaps (5,226 faces).
+- Play: all 9 client modules loaded; a tier-6 test flight reached 2,700 studs, section 6, 41 pickups, in 25.4 s.
+- PerfStats: client avg 0.107 ms, p95 0.253 ms, max 0.459 ms per frame of script time; server avg 0, max 0.073 ms.
+- ui_sweep (HUD) on all 7 device shapes: overlaps, small targets, small text, clipped, validate and offscreen all 0.
+- screens_sweep: all 7 screens opened on all 7 device shapes (49 of 49), ui_probe counts all 0; captures and sheets in `qa/screens/`.
+- Console: 0 error, warning or infinite-yield lines.
