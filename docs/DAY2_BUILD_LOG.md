@@ -809,3 +809,10 @@ New `tools/leak_probe.py` opens and closes each menu through the Studio-only `QA
 - PlayerGui descendants 1,077 before and after every menu; workspace 4,261; camera 6; Lighting children 7 (the modal blur is removed on close). Luau heap 655 KB at the start and at the end.
 - The engine's Instances memory tag moved by -0.1 to +0.9 MB per menu (+0.8 MB over all 70 cycles) with no instance-count change. Two runs (8 and 10 cycles) gave the same counts. Report `qa/state_probes/leak.json`.
 - Repeated flights (`python tools/leak_probe.py flights 6`, about 07:05): one warm-up flight, then 6 AutoTest flights (1:Perfect) from a new save, each back in the hub in 14-17 s with one new pet (PetCount 1 to 7). After every return: client workspace 4,591, PlayerGui 1,076, camera 6, Lighting 6; server workspace 5,303; Instances memory tag 134.4-134.6 MB. The Luau heap cycled between 665 and 1,030 KB with no upward trend. Report `qa/state_probes/leak_flights.json`.
+
+## Remote fuzz re-run after the Day 2 server changes (2026-12-08, about 07:10)
+
+`fuzz_remotes` had last run on Day 1 (08:37), before Day 2 changed `HubServer`, `FlightServer`, `PetGachaServer` and `RemoteValidator`. Its 25-action list matches `Remotes.HubActions` exactly (the `BuyEgg` action left with the eggs). Run in Play from a new save, after one AutoTest flight (RunsCompleted 1, PetCount 1):
+- 1,808 hostile calls (26 fewer than Day 1: `BuyEgg` x 26 bad payloads), 0 client send errors.
+- Before and after: Stardust 823, WingPower 55, PetCount 1, WingTier 1, PityCounter 0, RunsCompleted 1, BestZone 2. No gain on any key (Overdrive charge rises with time, as designed). Player still in game; ShadowScore 1,806 (rejects counted, as designed).
+- Console: 14 lines, none an error. The only warnings are the expected Studio DataStore notice, one logged `LaunchRequest` reject and two engine notices that the 200,000-character telemetry payload was dropped as too large.
