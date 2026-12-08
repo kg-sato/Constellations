@@ -666,3 +666,8 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - Pedestal signs are built switched off. `WorldBillboards` already shows them on the local player's own plot only, so in play nothing changes; Edit-mode photos no longer show "LOCKED" over every pedestal of every plot.
 - Play check: own plot 10 pedestal signs, all on, all at 24 studs (fresh Studio data has no pets); 0 pedestal signs on other plots; banner offset 4.3, "YOUR BASE" with its "+0/s" line. Console clean. `compile_check` 81 scripts, 0 errors; `gate0` PASS.
 - Reshot photos 14-16. Re-recorded `starter`, `route` and `plot` in one session (so the plot clip shows the pets the flights found) and recut the video with the same trims (128.3 s). Republished the review artifact as version `1796705899-ce36`.
+
+**Hub photos reshot**
+- Photos 01-11 still showed the old edge-on Section 2 rainbow as a pink pole beyond the hub, and photos 08-11 aimed at the Wing Shop and Shrine spots from before the P5 mirror ((+-35, -25) instead of (+-42, -28)), so 11 cut the shrine off at the frame edge.
+- `tools/prelaunch_shots.py`: the station cameras now aim at (+-42, -28). The Wing Shop close-up looks along the diagonal it faces; the Shrine close-up looks from the runway side, where it opens.
+- Reshot 01-11 and republished the review artifact as version `1796706149-aaeb`.
