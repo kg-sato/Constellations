@@ -446,7 +446,9 @@ local function layout(mt)
 	el.Tap.Size = UDim2.fromScale(math.min(0.75 * s, 0.9 * mt.W / mt.H), 0.1 * s)
 	el.Tap.Position = UDim2.fromScale(0.5, 0.86)
 	el.Result.Size = UDim2.fromScale(0.55 * s, 0.13 * s)
-	el.Result.Position = UDim2.fromScale(0.6, 0.1)
+	-- 0.27: at 0.1 the result sat on the flight section pill (DynamicHUD Arrival, top centre), which pops at the same launch;
+	-- 0.2 still touched it on phones, where the pop is drawn larger
+	el.Result.Position = UDim2.fromScale(0.6, 0.27)
 end
 
 function LaunchUI.Mount(playerGui)
