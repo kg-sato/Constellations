@@ -797,3 +797,7 @@ Run after the last game change (the coach pill); every check on the current scri
 - State probes this night, all counts 0: reveal card and landing summary (PC, iPad, three phones), in-flight HUD (28 probes, 7 shapes), first-time tutorial (49 probes, 7 shapes, every step reached).
 - 2-player soak: 3 consecutive PASS (82, 84, 87 s; 8 of 8 flights Ok each; 0 errors, 0 warnings, 0 shadow mismatches). Reports `qa/soak/run_0632_1.json`, `run_0634_2.json`, `run_0635_3.json`.
 - Console over the regression Play session: 0 errors, 0 warnings, 0 infinite-yield lines.
+
+## Review site republished (2026-12-08, about 06:40)
+
+`qa/review/site/` rebuilt from the night's captures (105 images): new shots of the merge confirm on a phone and the tutorial's pedestal and wing-upgrade coach steps on phone 16:9; menus re-shot after the Index and merge-colour fixes. Published to the private "Constellation V1 Review" artifact as version `1796729840-135e` (still owner-only).
