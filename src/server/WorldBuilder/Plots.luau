@@ -83,7 +83,8 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		ped:SetAttribute("Slot", k)
 		ped:SetAttribute("PlotIndex", i)
 		Util.Prompt(ped, "Pedestal", "Place Pet", "Pedestal " .. k, { PlotIndex = i, Slot = k })
-		Util.Sign(ped, "LOCKED", "", 7, 2.2, 6.5, { Station = "Pedestal", PlotIndex = i, Slot = k })
+		-- off until WorldBillboards fills it: it shows pedestal signs on the local player's own plot only
+		Util.Sign(ped, "LOCKED", "", 7, 2.2, 6.5, { Station = "Pedestal", PlotIndex = i, Slot = k }).Enabled = false
 	end
 
 	-- Fence (REF-001 / REF-006 post-and-rail): white posts every 10.5 studs, two rails in the plot colour along the
@@ -122,7 +123,8 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	local at = Vector3.new(bp.X, topY + 7, bp.Z)
 	local board = Part({ Name = "Banner", Size = Vector3.new(12.2, 4, 0.6), CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)), Color = accent, Parent = m })
 	Part({ Name = "BannerTrim", Size = Vector3.new(13, 0.7, 0.9), CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)) * CFrame.new(0, 2.15, 0), Color = GOLD, Parent = m })
-	Util.Sign(board, "EMPTY PLOT", "Plot " .. i, 12, 3, 3.8, { PlotIndex = i })
+	-- 4.3 up: the whole 3-stud sign clears the gold trim (top 2.5 above the board centre), which hid the income line
+	Util.Sign(board, "EMPTY PLOT", "Plot " .. i, 12, 3, 4.3, { PlotIndex = i })
 	return m
 end
 

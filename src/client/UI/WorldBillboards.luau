@@ -25,6 +25,7 @@ local WorldBillboards = {}
 local C = UITheme.Colors
 local GREY = Color3.fromRGB(170, 178, 192)
 local RANGE = 120
+local NEAR_HINT = 24 -- studs from the camera within which empty / locked pedestal hints show
 
 local ctxRef = nil
 local opts = {}
@@ -149,6 +150,12 @@ local function updateSign(sign, info, now)
 		local ped = info.Part
 		local owned = info.Plot ~= nil and info.Plot == myPlot()
 		local species = ped:GetAttribute("PetSpecies") or ""
+		-- EMPTY / LOCKED hints show only up close: ten of them at the full sign distance overlapped each other
+		info.Far = info.Far or sign.MaxDistance
+		local far = if species ~= "" and ped:GetAttribute("Unlocked") ~= false then info.Far else NEAR_HINT
+		if sign.MaxDistance ~= far then
+			sign.MaxDistance = far
+		end
 		if ped:GetAttribute("Unlocked") == false then
 			setSign(sign, owned, "LOCKED", GREY, "Unlock more in the Shop", GREY)
 		elseif species == "" then
