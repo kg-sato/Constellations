@@ -300,7 +300,7 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	end
 	local count = #shown
 	for j, t in shown do
-		local w = math.min(0.3, 0.9 / count)
+		local w = math.min(0.44, 0.92 / count) -- two tags at 0.3 each cut "COLOSSAL 2.5x" to "COLOSSAL" on phones
 		t.Frame.Size = UDim2.fromScale(w, 0.25)
 		t.Frame.Position = UDim2.fromScale(0.5 + (j - (count + 1) / 2) * (w + 0.02), 0.77)
 	end
