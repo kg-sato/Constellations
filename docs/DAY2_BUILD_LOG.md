@@ -831,3 +831,4 @@ New `tools/leak_probe.py` opens and closes each menu through the Studio-only `QA
 - Final Edit-mode gates (about 08:27): `gate0` GATE0 PASS, 0 fails; `zfight_scan` n=0 over 5,226 faces; `compile_check` 81 scripts, 0 errors. Place saved to the TeamCreate cloud copy (version 78); the local `Constellation.rbxl` is not the open document and keeps its 2026-12-07 15:09 time.
 - Final `ui_sweep` HUD on 7 device shapes (about 08:30): all counts 0; console over that Play session: no error or warning lines.
 - The Odds screen rebuilds its rows every 5 s while open. Held open for 16 s (three refreshes): 961 Heartbeat frames, worst 22 ms, none over 25 ms.
+- Idle in the hub for 2 minutes from a new save (about 08:35), sampled every 30 s: client workspace 4,261, PlayerGui 1,077, camera 6, Lighting 6, server workspace 5,303; no change at any sample.
