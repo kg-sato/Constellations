@@ -707,3 +707,19 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - ui_sweep (HUD) on all 7 device shapes: overlaps, small targets, small text, clipped, validate and offscreen all 0.
 - screens_sweep: all 7 screens opened on all 7 device shapes (49 of 49), ui_probe counts all 0; captures and sheets in `qa/screens/`.
 - Console: 0 error, warning or infinite-yield lines.
+
+## Menus with a mid-game save (2026-12-08, about 01:30-02:00)
+
+Every earlier screen sweep ran on a new save, so no screen had pets, badges or Index names in it. `tools/screens_mid.py` grants Tier 3 wings and 14 pets (Giant, Colossal, Golden and Rainbow among them) through the Studio-only `TestWing` / `TestPet` seams, then opens Pets, Index, Wings and Odds on each device shape into `qa/screens_mid/`.
+
+Defects it found and the fixes:
+- **Pets tiles cut "COLOSSAL" to "COLOS"** (PC and other wide layouts). The size pill was sized for "GIANT". `PetsScreen.paintTile` now widens the pill rightwards for Colossal (0.8 of the tile, same left edge). Readback: label 57 px of text in a 67 px box.
+- **Index names cut on phones** ("Wind Bunny" drawn "Wind", "Cloud Puppy" "Cloud", "Golden Robin" "Golden"). The phone Index cells are about 50 px wide. `IndexScreen` already had a small-tile mode that drops names and lets the picture fill the cell, but it was never switched on; it now is on the compact (phone) layout.
+- **The probe missed the cut word.** One long word breaks mid-word while its text bounds stay one line tall. `tools/gates/ui_probe.luau` now measures a single word at the label's minimum text size against its box. Tested on a throwaway label in Play: "COLOSSAL" in 42 px is flagged, "GIANT" in 42 px is not.
+- **The probe counted tiles scrolled out of view as overlapping the buttons below the grid** (8 on phone Pets). Buttons are now compared by the part left after every `ClipsDescendants` ancestor.
+
+Checks after the fixes, all with the stricter probe:
+- Mid-game save: 4 screens on 7 device shapes, 28 of 28 opened, all counts 0 (`qa/screens_mid/report.json`).
+- New save: 7 screens on 7 device shapes, 49 of 49, all counts 0. HUD `ui_sweep` on 7 shapes, all 0.
+- PC capture with a pet selected shows the stats card (`qa/screens_mid/pc_16x9/Pets_card.png`).
+- Review site: six mid-game menu photos added to "Menus on PC and phone" (101 images); republished as artifact version 1796711304-050e.

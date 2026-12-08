@@ -67,7 +67,20 @@ for _, sg in pg:GetChildren() do
 					end
 				end
 				if g:IsA("GuiButton") and g.Active ~= false then
-					table.insert(buttons, g)
+					-- the part a player can see and tap: clipped by every ClipsDescendants ancestor (a scrolled grid's
+					-- off-view tiles sit under the buttons below it in AbsolutePosition only)
+					local x0, y0, x1, y1 = p.X, p.Y, p.X + s.X, p.Y + s.Y
+					local a = g.Parent
+					while a and a ~= sg do
+						if a:IsA("GuiObject") and a.ClipsDescendants then
+							local ap, as = a.AbsolutePosition, a.AbsoluteSize
+							x0, y0, x1, y1 = math.max(x0, ap.X), math.max(y0, ap.Y), math.min(x1, ap.X + as.X), math.min(y1, ap.Y + as.Y)
+						end
+						a = a.Parent
+					end
+					if x1 - x0 > 1 and y1 - y0 > 1 then
+						table.insert(buttons, { g = g, r = { x0, y0, x1, y1 } })
+					end
 					local minDim = math.min(s.X, s.Y)
 					if touch and minDim < 44 then
 						table.insert(res.smallTargets, string.format("%s %dx%d", g:GetFullName(), s.X, s.Y))
@@ -83,6 +96,13 @@ for _, sg in pg:GetChildren() do
 					local wrapped = g.TextBounds.Y > line * 1.5 and g.TextBounds.Y > g.AbsoluteSize.Y + 2
 					-- not fitting while the drawn line is no taller than the box = a word cut sideways ("UNCOMMON" drawn "UNCOM")
 					local cutSideways = g.TextBounds.Y <= g.AbsoluteSize.Y
+					-- one word wider than its box even at the label's minimum size breaks mid-word ("COLOSSAL" drawn "COLOS")
+					-- while its bounds stay one line tall, so measure the word itself
+					local c = g:FindFirstChildOfClass("UITextSizeConstraint")
+					if not string.find(g.ContentText, "%s") then
+						local need = TextService:GetTextSize(g.ContentText, if c then c.MinTextSize else 1, g.Font, Vector2.new(1e4, 1e4)).X
+						cutSideways = cutSideways or need > g.AbsoluteSize.X + 2
+					end
 					if (wrapped or cutSideways or g.TextBounds.X > g.AbsoluteSize.X + 2) and #res.clipped < 30 then
 						table.insert(res.clipped, string.format("%s %q", g:GetFullName(), g.Text))
 					end
@@ -94,13 +114,12 @@ end
 
 -- overlapping buttons (different parents, same ScreenGui level) = tap conflicts
 for i = 1, #buttons do
-	local a = buttons[i]
+	local a, ar = buttons[i].g, buttons[i].r
 	for j = i + 1, #buttons do
-		local b = buttons[j]
+		local b, br = buttons[j].g, buttons[j].r
 		if not a:IsAncestorOf(b) and not b:IsAncestorOf(a) and a:FindFirstAncestorOfClass("ScreenGui") == b:FindFirstAncestorOfClass("ScreenGui") then
-			local ap, as, bp, bs = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
-			local ox = math.min(ap.X + as.X, bp.X + bs.X) - math.max(ap.X, bp.X)
-			local oy = math.min(ap.Y + as.Y, bp.Y + bs.Y) - math.max(ap.Y, bp.Y)
+			local ox = math.min(ar[3], br[3]) - math.max(ar[1], br[1])
+			local oy = math.min(ar[4], br[4]) - math.max(ar[2], br[2])
 			if ox > 4 and oy > 4 and #res.overlaps < 20 then
 				table.insert(res.overlaps, a:GetFullName() .. " x " .. b:GetFullName())
 			end

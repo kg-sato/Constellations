@@ -177,7 +177,7 @@ function IndexScreen.Build(body, args, api)
 			Kit.rarityFill(cell, def.Rarity)
 			UITheme.corner(cell, 0.1)
 			UITheme.stroke(cell, 0.03, nil, Enum.ApplyStrokeMode.Border)
-			tiles[def.Id] = { Cell = cell, Def = def, State = nil, Small = false }
+			tiles[def.Id] = { Cell = cell, Def = def, State = nil, Small = compact }
 		end
 	end
 

@@ -431,6 +431,11 @@ function PetsScreen.Build(body, args, api)
 			if ml then
 				ml.Text = if big then string.upper(st) else string.sub(st, 1, 1)
 			end
+			if big then -- "COLOSSAL" was cut to "COLOS" in the GIANT-sized pill: widen it rightwards, keep the left edge
+				local w = if st == "Colossal" then 0.8 else 0.5
+				t.Mut.Size = UDim2.fromScale(w, 0.17)
+				t.Mut.Position = UDim2.fromScale(0.05 + w / 2, 0.62)
+			end
 			local mut = pet.MutMod or "None"
 			local mdef = PetsConfig.Mutations[mut]
 			t.Ribbon.Visible = mut ~= "None"
