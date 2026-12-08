@@ -54,6 +54,9 @@ local SKIPPED_BEAT = 0.25
 local DARKNESS = { GoldBeam = 0.6, DarkOrbit = 0.85, Blackout = 1 }
 local NIGHT = Color3.fromRGB(46, 44, 82) -- darkening target for the ambients: dusk, never black
 local EXPOSURE_DROP = 0.35 -- most Exposure ever taken away (Day 2 brief: never -1.2)
+-- staged Mythic set ambients: the far stage's spot lights show only ~3-4 s after the camera cuts there (measured
+-- 2026-12-08, same Lighting values throughout), so a moonlit ambient has to light the pet from the first frame
+local MOONLIT, MOONLIT_OUT = Color3.fromRGB(150, 140, 200), Color3.fromRGB(180, 170, 230)
 local MILESTONE_SECONDS = 2.5
 local TEASER = { DarkOrbit = "Something ancient stirs in the moonlight...", Blackout = "The void trembles..." }
 
@@ -365,7 +368,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 						end
 					end)
 				else
-					pcall(pvc.PlayRarityVFX, model, pet.Rarity)
+					-- the camera cuts to the stage only after this, so the effects take the stage's camera side (+Z):
+					-- placed from the old camera, the Mythic sky column could stand between the new shot and the pet
+					pcall(pvc.PlayRarityVFX, model, pet.Rarity, spot.LookVector)
 				end
 			elseif not okShow then
 				warn("[CutsceneClient] RevealStage.Show failed: " .. tostring(spot))
@@ -377,7 +382,11 @@ local function play(token: number, payload: Payload, landingCF: CFrame)
 		if dark then
 			Signals.Duck:Fire(true)
 			-- the sky temple is bright (REF-157); the rune arena and the crystal void stay dark
-			LightingFx.TweenTo(if home and r.Reveal == "GoldBeam" then snap else darkTarget(snap, dark), 0.4)
+			local target = if home and r.Reveal == "GoldBeam" then snap else darkTarget(snap, dark)
+			if home and r.Reveal == "DarkOrbit" then
+				target.Ambient, target.OutdoorAmbient = MOONLIT, MOONLIT_OUT
+			end
+			LightingFx.TweenTo(target, 0.4)
 			local orbit = if r.Reveal == "DarkOrbit" then 2 * math.pi / math.max(1, beat) else 0.25
 			if home then
 				-- establishing shot of the whole set first (the built place is the point), then an eased push-in with an

@@ -12,7 +12,8 @@ LP = "local p = game:GetService('Players').LocalPlayer "
 PET = {"Legendary": "CosmicLion", "Mythic": "StormDragon", "Secret": "NebulaDragon"}
 SCALE = {"Normal": 1, "Giant": 1.75, "Colossal": 2.5}
 # capture times (s after start) per case: anticipation, establishing, push-in, climax / crack, after
-TIMES = {"Legendary": [0.9, 1.6, 2.8, 3.9], "Mythic": [0.8, 1.8, 3.4, 5.4], "Secret": [0.8, 2.2, 3.6, 4.6, 6.6],
+# (the Legendary set shows for under 2 s: its old 2.8 / 3.9 s frames showed the hub after the cut back)
+TIMES = {"Legendary": [0.6, 1.0, 1.4, 1.8], "Mythic": [0.8, 1.8, 3.4, 5.4], "Secret": [0.8, 2.2, 3.6, 4.6, 6.6],
          "Milestone": [1.0, 2.0, 3.2]}
 
 
@@ -59,8 +60,9 @@ def main():
                     n = f"{case}_{size}_{i}"
                     shot(n)
                     names.append(n)
-                # in the hub ActiveState is already "Hub", so the summary ends by itself; let cleanup finish
-                time.sleep(3.5)
+                # in the hub ActiveState is already "Hub", so the summary ends by itself; let cleanup finish (at least
+                # 7.4 s from the start: a case that started sooner was ignored while the last one was still closing)
+                time.sleep(max(3.5, t0 + 7.4 - time.time()))
         print("console", studio.call("get_console_output", {})[-1500:])
     finally:
         print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])

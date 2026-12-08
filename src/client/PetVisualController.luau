@@ -6,7 +6,7 @@
 --       AttachCFrame (relative to UpperTorso/Torso); parts anchored (unanchor before welding to a character)
 --   SpawnRevealPets(rolledPets, landingCFrame) -> {Model}       arc on the camera side, pop-in 0 -> 1.15 -> 1, then each
 --       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 25 s.
---   PlayRarityVFX(model, rarity), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
+--   PlayRarityVFX(model, rarity, view?), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
 -- flying species hover, ground species hop; the local pet trails the player during flight) and pedestal pets from
@@ -376,9 +376,9 @@ function M.BuildWingModel(tier: number): Model
 	return Fallback.Wing(def)
 end
 
-function M.PlayRarityVFX(model: Model, rarity: string)
+function M.PlayRarityVFX(model: Model, rarity: string, view: Vector3?)
 	local r = PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common
-	PetVFX.Play(model, r.Reveal, r.Color)
+	PetVFX.Play(model, r.Reveal, r.Color, view)
 end
 
 function M.PlayRevealBurst(position: Vector3, rarity: string)

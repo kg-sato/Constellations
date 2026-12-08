@@ -311,13 +311,13 @@ local function riser(bottom: Vector3, color: Color3, w: number, rate: number, du
 end
 
 -- Bounding box centre, bottom and size factor (1 = a 4.5-stud pet) of a model; camera-facing plane behind it.
-local function frame(model: Model): (Vector3, Vector3, number, CFrame)
+local function frame(model: Model, view: Vector3?): (Vector3, Vector3, number, CFrame)
 	local cf, size = model:GetBoundingBox()
 	local centre = cf.Position
 	local bottom = centre - Vector3.new(0, size.Y / 2, 0)
 	local k = math.max(0.6, math.max(size.X, size.Y, size.Z) / 4.5)
 	local cam = workspace.CurrentCamera
-	local toCam = if cam then cam.CFrame.Position - centre else -cf.LookVector
+	local toCam = if view then view elseif cam then cam.CFrame.Position - centre else -cf.LookVector
 	toCam = Vector3.new(toCam.X, 0, toCam.Z)
 	if toCam.Magnitude < 0.01 then
 		toCam = Vector3.new(0, 0, -1)
@@ -327,11 +327,12 @@ local function frame(model: Model): (Vector3, Vector3, number, CFrame)
 end
 
 -- Plays the reveal effect for a pet model by tier name ("Pop" | "GoldBeam" | "DarkOrbit" | "Blackout").
-function PetVFX.Play(model: Model, tier: string, color: Color3)
+-- view: the direction from the pet toward where the camera will be, when the camera has not cut there yet
+function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?)
 	if not model.Parent then
 		return
 	end
-	local centre, bottom, k, plane = frame(model)
+	local centre, bottom, k, plane = frame(model, view)
 	local floor = CFrame.new(bottom + Vector3.new(0, 0.15, 0))
 	-- sky columns stand well behind the pet (away from the camera), so their bloom never sits over its face
 	-- (a fixed 2.5x of the half-depth put a Normal pet's column ~6 studs back: its bloom hid the Legendary lion)

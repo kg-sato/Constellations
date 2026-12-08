@@ -1,0 +1,244 @@
+{
+ "Players": 2,
+ "Seconds": 73.3,
+ "ErrorSamples": [],
+ "Errors": 0,
+ "Skipped": [],
+ "Analytics": {
+  "Funnel": 8,
+  "Custom": 10,
+  "Economy": 8,
+  "Failed": 0,
+  "Queued": 5
+ },
+ "Modules": "AnalyticsManager,RemoteValidator,ProfileManager,HubServer,PetGachaServer,FlightServer,EventServer,MonetizationServer,SaluteServer",
+ "Perf": {
+  "P95Ms": 0,
+  "Top": "HubServer=0.002 ProfileManager=0.000 EventServer=0.000",
+  "AvgMs": 0.001,
+  "MaxMs": 0.209
+ },
+ "Flights": [
+  {
+   "Ok": true,
+   "Stardust": 748,
+   "Zone": 2,
+   "FinalS": 465.8,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player2",
+   "Seconds": 17.2,
+   "Pickups": 10,
+   "WingPower": 55,
+   "N": 1
+  },
+  {
+   "Ok": true,
+   "Stardust": 723,
+   "Zone": 2,
+   "FinalS": 465.8,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player1",
+   "Seconds": 17,
+   "Pickups": 8,
+   "WingPower": 55,
+   "N": 1
+  },
+  {
+   "Ok": true,
+   "Stardust": 1555,
+   "Zone": 2,
+   "FinalS": 518.4,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player2",
+   "Seconds": 14.2,
+   "Pickups": 9,
+   "WingPower": 65,
+   "N": 2
+  },
+  {
+   "Ok": true,
+   "Stardust": 1608,
+   "Zone": 2,
+   "FinalS": 527.7,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player1",
+   "Seconds": 14.2,
+   "Pickups": 9,
+   "WingPower": 69,
+   "N": 2
+  },
+  {
+   "Ok": true,
+   "Stardust": 1419,
+   "Zone": 2,
+   "FinalS": 473.2,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player2",
+   "Seconds": 14.2,
+   "Pickups": 8,
+   "WingPower": 59,
+   "N": 3
+  },
+  {
+   "Ok": true,
+   "Stardust": 1497,
+   "Zone": 2,
+   "FinalS": 482.6,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player1",
+   "Seconds": 14.2,
+   "Pickups": 10,
+   "WingPower": 63,
+   "N": 3
+  },
+  {
+   "Ok": true,
+   "Stardust": 1423,
+   "Zone": 2,
+   "FinalS": 474.5,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player2",
+   "Seconds": 14.2,
+   "Pickups": 8,
+   "WingPower": 59,
+   "N": 4
+  },
+  {
+   "Ok": true,
+   "Stardust": 1452,
+   "Zone": 2,
+   "FinalS": 484,
+   "Runs": 1,
+   "State": "Hub",
+   "Player": "Player1",
+   "Seconds": 14.2,
+   "Pickups": 8,
+   "WingPower": 63,
+   "N": 4
+  }
+ ],
+ "Api": {
+  "EventLuckFor": {
+   "Luck": 0,
+   "StardustMult": 1
+  },
+  "HasVIP": false
+ },
+ "Failures": [],
+ "Warnings": 0,
+ "ShadowScore": {
+  "Player1": 0,
+  "Player2": 0
+ },
+ "Hub": [
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "ClaimDaily",
+   "Info": {
+    "NextUnix": 1796779370,
+    "Day": 1,
+    "Stardust": 100,
+    "LuckMinutes": 15,
+    "LuckAdd": 0.1
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "EquipBest",
+   "Info": {
+    "Equipped": "p0",
+    "Placed": 0
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "SetPedestals",
+   "Info": {
+    "Slot": 1,
+    "Uid": ""
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "ClaimDaily",
+   "Info": {
+    "NextUnix": 1796779370,
+    "Day": 1,
+    "Stardust": 100,
+    "LuckMinutes": 15,
+    "LuckAdd": 0.1
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "EquipBest",
+   "Info": {
+    "Equipped": "p0",
+    "Placed": 0
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "SetPedestals",
+   "Info": {
+    "Slot": 1,
+    "Uid": ""
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "CollectAll",
+   "Info": {
+    "Collected": 0
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "CollectAll",
+   "Info": {
+    "Collected": 0
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player2",
+   "Action": "TriggerSalute",
+   "Info": {
+    "Target": -1,
+    "Boosted": false
+   }
+  },
+  {
+   "Ok": true,
+   "Player": "Player1",
+   "Action": "TriggerSalute",
+   "Info": {
+    "Target": -2,
+    "EndsAtUnix": 1796707391,
+    "Boosted": true
+   }
+  }
+ ],
+ "Result": "PASS",
+ "Salute": {
+  "BuffedB": true,
+  "Sent": true,
+  "Answered": true,
+  "BuffedA": true
+ }
+}
