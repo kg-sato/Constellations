@@ -224,6 +224,7 @@ function RevealUI.Mount(playerGui)
 	barsGui.IgnoreGuiInset = true
 	barsGui.ScreenInsets = Enum.ScreenInsets.None
 	barsGui.DisplayOrder = 49
+	barsGui.Enabled = false -- on only while bars slide in or show (SetBars)
 	barsGui:ClearAllChildren()
 	barsGui.Parent = playerGui
 	for i, top in { true, false } do
@@ -392,8 +393,16 @@ function RevealUI.SetBars(on)
 		return
 	end
 	barsOn = on
+	barsGui.Enabled = true
 	tween(bars[1], 0.35, { Position = UDim2.fromScale(0.5, if on then BAR_H else 0) })
 	tween(bars[2], 0.35, { Position = UDim2.fromScale(0.5, if on then 1 - BAR_H else 1) })
+	if not on then -- parked bars sit past the screen edge: switch the gui off once they are out
+		task.delay(0.4, function()
+			if not barsOn then
+				barsGui.Enabled = false
+			end
+		end)
+	end
 end
 
 -- one-line anticipation tease ("Something stirs..."); nil fades it out

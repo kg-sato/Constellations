@@ -1,10 +1,10 @@
 --!nocheck
--- Sidebar (S5, Wave 1; Wave 2 sweep fixes): left-edge stack of candy buttons (master prompt 4.3, REF-182 / REF-177):
--- Shop (lime), Wings (purple), Index (sky), Pets (orange), Daily (pink) with a steady red "!" badge when something is
--- ready (one pop when it appears, never a loop). Desktop: wide pills with icon + label, then "Dynamic HUD" and
--- "Auto-Skip" pill switches (REF-182 "Slow Mode") and a SETTINGS pill. Touch: 3 x 2 square tiles (>= 46 px, sized
--- from the short screen side through metrics M) and a MORE tile; HUDController places the block inside the safe area
--- above the thumbstick zone. The children are rebuilt whenever the layout pass reports a different touch mode than
+-- Sidebar (S5, Wave 1; Wave 2 sweep fixes; Day 2 P8 REF-176): left-edge grid of glossy rounded-square icon buttons
+-- Wings (purple), Pets (orange), Index (sky), Shop (lime), Daily (pink) and Settings, each with a gradient, a top
+-- specular highlight, its label riding over the bottom edge and a steady red "!" badge when something is ready (one
+-- pop when it appears, never a loop). Desktop: 2 columns; touch: 3 x 2 (>= 46 px, sized from the short screen side
+-- through metrics M). The Dynamic HUD / Auto-Skip switches live in the Settings modal only. HUDController places the
+-- block inside the safe area (touch: above the thumbstick zone). The children are rebuilt whenever the layout pass reports a different touch mode than
 -- the one they were built for (Studio device emulation switches TouchEnabled after Mount). The Settings modal holds
 -- all four switches (HudMode, ReducedMotion, AutoSkip, MusicOn). Lives in a CanvasGroup so flight can fade it out.
 -- Wave 3: SetHidden(set) hides cells during the tutorial (TutorialClient via HUDController.SetChromeHidden); the
@@ -18,33 +18,26 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Sidebar = {}
 
 local ITEMS = {
-	{ Name = "Shop", Text = "SHOP", Kind = "Lime", Icon = "icon_shop" },
 	{ Name = "Wings", Text = "WINGS", Kind = "Purple", Icon = "icon_wings" },
-	{ Name = "Index", Text = "INDEX", Kind = "Sky", Icon = "icon_index" },
 	{ Name = "Pets", Text = "PETS", Kind = "Orange", Icon = "icon_pets" },
+	{ Name = "Index", Text = "INDEX", Kind = "Sky", Icon = "icon_index" },
+	{ Name = "Shop", Text = "SHOP", Kind = "Lime", Icon = "icon_shop" },
 	{ Name = "Daily", Text = "DAILY", Kind = "Pink", Icon = "icon_daily" },
+	{ Name = "Settings", Text = "MORE", Kind = "Slate", Icon = "glyph_gear", Fallback = { Glyph = "⚙", Kind = "Slate" } },
 }
-local SETTINGS_ITEM = { Name = "Settings", Text = "MORE", Kind = "Slate", Icon = "glyph_gear", Fallback = { Glyph = "⚙", Kind = "Slate" } }
-local SETTINGS_PILL = { Name = "Settings", Text = "SETTINGS", Kind = "Slate", Icon = "glyph_gear", Fallback = { Glyph = "⚙", Kind = "Slate" } }
+local ORDER = { "Wings", "Pets", "Index", "Shop", "Daily", "Settings" }
 
--- every switch (Settings modal); Sidebar = also on the desktop sidebar
+-- every switch, all in the Settings modal
 Sidebar.TOGGLES = {
-	{ Key = "HudMode", Text = "Dynamic HUD", Sidebar = true },
+	{ Key = "HudMode", Text = "Dynamic HUD" },
 	{ Key = "ReducedMotion", Text = "Reduced Motion" },
-	{ Key = "AutoSkip", Text = "Auto-Skip", Sidebar = true },
+	{ Key = "AutoSkip", Text = "Auto-Skip" },
 	{ Key = "MusicOn", Text = "Music" },
 }
-local SIDE_TOGGLES = {}
-for _, t in Sidebar.TOGGLES do
-	if t.Sidebar then
-		table.insert(SIDE_TOGGLES, t)
-	end
-end
 
--- desktop pill / touch tile geometry (layout units; touch multiplies by M)
-local PILL_W, PILL_H, PILL_GAP = 0.2, 0.062, 0.012
-local TOG_W, TOG_H, TOG_GAP = 0.2, 0.042, 0.01
+-- tile geometry in layout units (gui height fractions); touch multiplies by M
 local TILE, TILE_GAP = 0.075, 0.014
+local DESK_TILE, DESK_GAP = 0.1, 0.016
 local PAD = 0.016
 
 local group = nil
@@ -55,25 +48,24 @@ local badgeOn = {} -- name -> bool, survives a rebuild
 local hidden = {} -- name -> true while the tutorial keeps the cell away
 local opts = {}
 
-local function makeButton(item, parent, wide)
+local function makeButton(item, parent)
 	local cell = UITheme.frame(parent, { Name = item.Name .. "Cell", Transparency = 1, ZIndex = 2 })
-	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = if wide then 0.3 else 0.22, Stroke = if wide then 0.07 else 0.06, ZIndex = 3 })
+	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.06, ZIndex = 3 })
+	-- REF-176 top specular highlight: a soft white band fading down from the top edge
+	local spec = UITheme.frame(b, { Name = "Spec", Color = UITheme.Colors.White, Transparency = 0.45, Size = UDim2.fromScale(0.86, 0.34), Position = UDim2.fromScale(0.5, 0.2), ZIndex = b.ZIndex + 2 })
+	UITheme.corner(spec, 0.5)
+	local sg = Instance.new("UIGradient")
+	sg.Rotation = 90
+	sg.Transparency = NumberSequence.new(0, 1)
+	sg.Parent = spec
+	UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.92, 0.66), Position = UDim2.fromScale(0.5, 0.42), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
-	if wide then
-		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.36, 1.18), Position = UDim2.fromScale(0.16, 0.48), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
-		if label then
-			label.Size = UDim2.fromScale(0.6, 0.62)
-			label.Position = UDim2.fromScale(0.64, 0.5)
-		end
-	else
-		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(1, 0.62), Position = UDim2.fromScale(0.5, 0.39), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
-		if label then
-			label.Size = UDim2.fromScale(0.94, 0.27)
-			label.Position = UDim2.fromScale(0.5, 0.81)
-			label.ZIndex = b.ZIndex + 6
-		end
+	if label then -- the label rides over the bottom edge
+		label.Size = UDim2.fromScale(1.06, 0.3)
+		label.Position = UDim2.fromScale(0.5, 0.9)
+		label.ZIndex = b.ZIndex + 6
 	end
-	local badge = UITheme.badge(b, { Size = UDim2.fromScale(if wide then 0.4 else 0.34, if wide then 0.4 else 0.34), Position = if wide then UDim2.fromScale(0.97, 0.12) else UDim2.fromScale(0.92, 0.1), ZIndex = b.ZIndex + 4 })
+	local badge = UITheme.badge(b, { Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.92, 0.1), ZIndex = b.ZIndex + 4 })
 	b.Activated:Connect(function()
 		if opts.OnOpen then
 			opts.OnOpen(item.Name)
@@ -114,17 +106,9 @@ local function build(t)
 			toggleRows[key] = nil
 		end
 	end
-	local list = table.clone(ITEMS)
-	table.insert(list, if touch then SETTINGS_ITEM else SETTINGS_PILL)
-	for i, item in list do
-		local cell = makeButton(item, group, not touch)
+	for i, item in ITEMS do
+		local cell = makeButton(item, group)
 		cell.LayoutOrder = i
-	end
-	if not touch then
-		for _, tg in SIDE_TOGGLES do
-			local row, set = toggleRow(group, tg, 3)
-			toggleRows[tg.Key] = { Row = row, Set = set }
-		end
 	end
 	for name, on in badgeOn do
 		local c = cells[name]
@@ -168,46 +152,18 @@ function Sidebar.Layout(mt, x, y)
 	if mt.Touch ~= touch then
 		build(mt.Touch)
 	end
-	local cw, ch
-	if touch then
-		local k = mt.M
-		local s, g, p = TILE * k, TILE_GAP * k, PAD * k
-		cw, ch = p * 2.2 + 3 * s + 2 * g, p * 2 + 2 * s + g
-		local names = visibleNames({ "Shop", "Wings", "Index", "Pets", "Daily", "Settings" })
-		local rows = math.max(1, math.ceil(#names / 3))
-		ch = p * 2 + rows * s + (rows - 1) * g
-		for i, name in names do
-			local col, rowi = (i - 1) % 3, (i - 1) // 3
-			UITheme.placeU(cells[name].Cell, cw, ch, p + s / 2 + col * (s + g), p + s / 2 + rowi * (s + g), s, s)
-		end
-		group.AnchorPoint = Vector2.new(0, 0)
-	else
-		local itemNames = {}
-		for _, item in ITEMS do
-			table.insert(itemNames, item.Name)
-		end
-		local names = visibleNames(itemNames)
-		local n = #names
-		local nt = #SIDE_TOGGLES + 1 -- switches + the SETTINGS pill
-		cw = PAD + PILL_W + 0.03
-		ch = PAD + n * PILL_H + (n - 1) * PILL_GAP + 0.022 + nt * (TOG_H + TOG_GAP) + PAD
-		for i, name in names do
-			UITheme.placeU(cells[name].Cell, cw, ch, PAD + PILL_W / 2, PAD + PILL_H / 2 + (i - 1) * (PILL_H + PILL_GAP), PILL_W, PILL_H)
-		end
-		local y0 = PAD + n * PILL_H + (n - 1) * PILL_GAP + 0.022
-		for i, t in SIDE_TOGGLES do
-			local r = toggleRows[t.Key]
-			if r then
-				UITheme.placeU(r.Row, cw, ch, PAD + TOG_W / 2, y0 + TOG_H / 2 + (i - 1) * (TOG_H + TOG_GAP), TOG_W, TOG_H)
-			end
-		end
-		local sc = cells.Settings
-		if sc then
-			local sw = TOG_W * 0.75
-			UITheme.placeU(sc.Cell, cw, ch, PAD + sw / 2, y0 + TOG_H / 2 + #SIDE_TOGGLES * (TOG_H + TOG_GAP), sw, TOG_H)
-		end
-		group.AnchorPoint = Vector2.new(0, 0.5)
+	-- touch: 3 columns from the top-left corner; desktop: 2 columns centred on the left edge
+	local cols = if touch then 3 else 2
+	local k = if touch then mt.M else 1
+	local s, g, p = (if touch then TILE else DESK_TILE) * k, (if touch then TILE_GAP else DESK_GAP) * k, PAD * k
+	local names = visibleNames(ORDER)
+	local rows = math.max(1, math.ceil(#names / cols))
+	local cw, ch = p * 2.2 + cols * s + (cols - 1) * g, p * 2 + rows * s + (rows - 1) * g
+	for i, name in names do
+		local col, rowi = (i - 1) % cols, (i - 1) // cols
+		UITheme.placeU(cells[name].Cell, cw, ch, p + s / 2 + col * (s + g), p + s / 2 + rowi * (s + g), s, s)
 	end
+	group.AnchorPoint = if touch then Vector2.new(0, 0) else Vector2.new(0, 0.5)
 	group.Size = UDim2.fromScale(cw, ch)
 	group.Position = UDim2.fromScale(x, y)
 	return ch

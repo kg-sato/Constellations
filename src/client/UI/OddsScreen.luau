@@ -41,6 +41,7 @@ function OddsScreen.Build(body, args, api)
 	local th = Kit.tap(d, 0.11)
 	local refresh -- assigned below
 	local narrow = d.W / 6 < 54 -- phones: section stepper instead of 6 tabs
+	local stacked = narrow or d.W < 600 -- rate rows: rarity under the name (a 12 px "UNCOMMON" did not fit beside it on phones)
 	local zoneTabs = nil
 	local stepLabel = nil
 	if not narrow then
@@ -108,13 +109,13 @@ function OddsScreen.Build(body, args, api)
 		dots[i] = dot
 	end
 	local histEmpty = Kit.text(side, { Name = "HistEmpty", Text = "No rolls yet", Rect = { 0.5, 0.75, 0.8, 0.08 }, ZIndex = side.ZIndex + 6 })
-	local legend = Kit.text(side, { Name = "Legend", Text = "", Rect = { 0.5, 0.97, 0.94, 0.05 }, Stroke = 0.12 })
+	local legend = Kit.text(side, { Name = "Legend", Text = "", Rect = { 0.5, 0.965, 0.98, 0.06 }, Stroke = 0.12 })
 	legend.RichText = true
 	do
 		local UIText = require(script.Parent:WaitForChild("UIText"))
 		local parts = {}
 		for _, r in { "Rare", "Epic", "Legendary", "Mythic", "Secret" } do
-			table.insert(parts, string.format('<font color="%s">●</font>%s', UIText.hex(PetsConfig.Rarities[r].Color), string.sub(r, 1, if narrow then 1 else 3)))
+			table.insert(parts, string.format('<font color="%s">●</font>%s', UIText.hex(PetsConfig.Rarities[r].Color), string.sub(r, 1, if narrow or d.W < 520 then 1 else 3)))
 		end
 		legend.Text = table.concat(parts, " ")
 	end
@@ -154,13 +155,13 @@ function OddsScreen.Build(body, args, api)
 		end)
 		for i, rate in sorted do
 			local def = PetsConfig.Get(tostring(rate.speciesId))
-			local ra = if narrow then 5 else 7.5 -- phones: taller rows, rarity sits under the name
+			local ra = if stacked then 5 else 7.5 -- phones: taller rows, rarity sits under the name
 			local row = Kit.row(list, "Rate" .. i, ra, i)
 			table.insert(rows, row)
 			local bg = Kit.card(row, { Name = "Bg", Rect = { 0.5, 0.5, 0.99, 0.88 }, Color = C.Charcoal, Corner = 0.3, Stroke = 0.02, Stud = false })
 			local pic = UITheme.frame(bg, { Name = "Pic", ZIndex = bg.ZIndex + 1 })
 			local pw = 0.95 / ra * 0.99
-			Kit.place(pic, if narrow then 0.015 + pw / 2 else 0.06, 0.5, pw, 0.95)
+			Kit.place(pic, if stacked then 0.015 + pw / 2 else 0.06, 0.5, pw, 0.95)
 			Kit.rarityFill(pic, rate.rarity)
 			UITheme.corner(pic, 0.2)
 			UITheme.stroke(pic, 0.06, nil, Enum.ApplyStrokeMode.Border)
@@ -168,7 +169,7 @@ function OddsScreen.Build(body, args, api)
 			Kit.petPicture(vf, rate.speciesId, "Normal", "None", false)
 			local nameText = if def then def.Name else tostring(rate.speciesId)
 			local rarText = string.upper(tostring(rate.rarity))
-			if narrow then
+			if stacked then
 				local x0 = 0.03 + pw
 				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.25, 0.31, 0.5, 0.42 }, Stroke = 0.12 })
 				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.25, 0.72, 0.5, 0.36 }, Stroke = 0.12 })
@@ -178,7 +179,7 @@ function OddsScreen.Build(body, args, api)
 			end
 			local p = tonumber(rate.chance) or 0
 			-- phones: 2 decimals (3 significant digits under 1%) so "14.1343%" can't wrap its "%" off the row
-			local chanceText = if narrow then string.format(if p >= 0.01 then "%.2f%%" else "%.3g%%", p * 100) else LuckMath.FormatChance(p)
+			local chanceText = if stacked then string.format(if p >= 0.01 then "%.2f%%" else "%.3g%%", p * 100) else LuckMath.FormatChance(p)
 			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
 		end
 		if #sorted > 0 then
@@ -206,7 +207,7 @@ function OddsScreen.Build(body, args, api)
 		count = math.clamp(count, 0, pityMax)
 		pity.Set(count / math.max(pityMax, 1))
 		pityText.Text = string.format("%d / %d", count, pityMax)
-		pityNote.Text = string.format(if narrow then "Legendary+ in %d" else "Guaranteed Legendary+ in %d rolls", math.max(0, pityMax - count))
+		pityNote.Text = string.format(if stacked then "Legendary+ in %d" else "Guaranteed Legendary+ in %d rolls", math.max(0, pityMax - count))
 		-- history: newest first
 		local h = if type(res) == "table" and type(res.rollHistory) == "table" then res.rollHistory else (Kit.Profile().RollHistory or {})
 		local n = #h

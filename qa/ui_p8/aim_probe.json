@@ -1,0 +1,103 @@
+{
+ "pc_16x9": {
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "smallTargets": [],
+  "clipped": [],
+  "overlaps": [],
+  "offscreen": []
+ },
+ "mac_16x10": {
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "smallTargets": [],
+  "clipped": [],
+  "overlaps": [],
+  "offscreen": []
+ },
+ "ipad_4x3": {
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "smallTargets": [],
+  "clipped": [],
+  "overlaps": [],
+  "offscreen": []
+ },
+ "phone_16x9": {
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "smallTargets": [],
+  "clipped": [],
+  "overlaps": [],
+  "offscreen": []
+ },
+ "phone_19x9": {
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "smallTargets": [],
+  "clipped": [],
+  "overlaps": [],
+  "offscreen": []
+ },
+ "phone_20x9": {
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 2,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "smallTargets": [
+   "Players.Satoocry.PlayerGui.LaunchUI.PowerCard.Body.CloseHolder.Close 43x43",
+   "Players.Satoocry.PlayerGui.LaunchUI.PowerCard.Body.MaxHolder.Max 87x43"
+  ],
+  "clipped": [],
+  "overlaps": [],
+  "offscreen": []
+ },
+ "ultrawide_21x9": {
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "smallTargets": [],
+  "clipped": [],
+  "overlaps": [],
+  "offscreen": []
+ }
+}

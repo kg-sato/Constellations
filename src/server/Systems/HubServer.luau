@@ -1205,6 +1205,11 @@ local function dispatch(player: Player, action: any, payload: any)
 		reply(player, action, false, { reason = "Bad request" })
 		return
 	end
+	if action == "RequestSnapshot" and player:GetAttribute("ClientReady") ~= true then
+		-- ClientBootstrap sends this once every client controller is loaded and started: the server's "client ready"
+		-- signal (the soak test waits for it before the first AutoTest flight)
+		player:SetAttribute("ClientReady", true)
+	end
 	local data = pm and pm.GetData(player)
 	if not data then
 		-- ProfileManager sends the full snapshot when the profile loads, so an early RequestSnapshot needs no error toast
@@ -1399,12 +1404,13 @@ function HubServer.Init(c: any)
 			commit(player, data, { "WingTier", "EquippedWingTier", "WingPower" })
 			HubServer.AttachWing(player)
 		end)
-		-- TestPet = "<SpeciesId>:<SizeTier>" grants that pet to the first player and equips it (pet render checks).
+		-- TestPet = "<SpeciesId>:<SizeTier>[:<MutMod>]" grants that pet to the first player and equips it (pet render and
+		-- Pets screen checks).
 		ServerStorage:GetAttributeChangedSignal("TestPet"):Connect(function()
-			local id, size = string.match(tostring(ServerStorage:GetAttribute("TestPet")), "^(%w+):(%w+)$")
+			local id, size, mut = string.match(tostring(ServerStorage:GetAttribute("TestPet")), "^(%w+):(%w+):?(%w*)$")
 			local player, gacha = Players:GetPlayers()[1], c.Get("PetGachaServer")
 			local data = if player then pm.GetData(player) else nil
-			local pet = if data and gacha and id then gacha.GrantPet(player, id, size) else nil
+			local pet = if data and gacha and id then gacha.GrantPet(player, id, size, if mut ~= "" then mut else nil) else nil
 			if pet and pet.Uid ~= "" then
 				data.EquippedPets = { pet.Uid }
 				commit(player, data, { "OwnedPets", "EquippedPets" })

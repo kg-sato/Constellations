@@ -158,8 +158,11 @@ end
 -- card size in layout units (touch multiplies by M): wider on touch so MAX / X reach 46 px and the title still fits
 local CARD = { W = 0.56, H = 0.215, TouchW = 0.62, TouchH = 0.245 }
 
+local builtTouch = nil -- input mode the elements were built for
+
 local function build()
 	touch = UserInputService.TouchEnabled
+	builtTouch = touch
 	local r = if touch then CARD.TouchW / CARD.TouchH else CARD.W / CARD.H -- card width / height
 	el.Ratio = r
 
@@ -186,14 +189,18 @@ local function build()
 	-------------------------------------------------------------------------------------------------- power card
 	local card = UITheme.cluster(gui, "PowerCard", Vector2.new(0, 1), "pinned bottom-left above the currencies (REF-174)", 5)
 	el.Card = card
-	local body = UITheme.frame(card, { Name = "Body", Color = C.Charcoal, ZIndex = 5 })
+	-- Day 2 P8 (REF-185 chrome): glossy navy card with a thin glowing edge instead of the stud panel
+	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5 })
+	UITheme.gradient(body, { C.NavyTop, C.Navy }, 90)
+	body.BackgroundTransparency = 0.06
 	UITheme.corner(body, 0.14)
-	UITheme.stroke(body, 0.018, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.tile(body, UITheme.Images.Stud, 0.06, 0.16, body.ZIndex)
+	local edge = UITheme.stroke(body, 0.012, C.Edge, Enum.ApplyStrokeMode.Border)
+	edge.Transparency = 0.3
+	UITheme.gloss(body, 0.08)
 	el.CardBody = body
 
 	-- top row, left to right: [wing icon] LAUNCH POWER  85%  [MAX] [X]  (card-height units; row >= 46 px on touch)
-	local pad, row = 0.07, if touch then 0.29 else 0.24
+	local pad, row = 0.07, if touch then 0.305 else 0.24 -- 0.29 gave 43 px on a 780x360 phone
 	local topY = pad + row / 2
 	local iconS = row * 1.25
 	local icon = UITheme.icon(body, "icon_wingpower", { Name = "Icon", ZIndex = 7 })
@@ -232,14 +239,20 @@ local function build()
 
 	-- segmented track + knob
 	local trackY, trackH = pad + row + 0.17, 0.15
-	local track = UITheme.frame(body, { Name = "Track", Color = Color3.fromRGB(14, 46, 104), ZIndex = 7 })
+	local track = UITheme.frame(body, { Name = "Track", Color = Color3.fromRGB(8, 14, 34), ZIndex = 7 })
 	cplace(track, r, r / 2, trackY, r - 2 * (pad + 0.12), trackH)
 	UITheme.corner(track, 0.5)
 	UITheme.stroke(track, 0.16, nil, Enum.ApplyStrokeMode.Border)
 	el.Track = track
 	local fill = UITheme.frame(track, { Name = "Fill", Anchor = Vector2.new(0, 0.5), AnchorReason = "fill grows from the track's left end", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 8 })
-	UITheme.gradient(fill, UITheme.Gradients.Sky, 90)
+	UITheme.gradient(fill, UITheme.Gradients.Cyan, 90)
 	UITheme.corner(fill, 0.5)
+	local hl = UITheme.frame(fill, { Name = "Highlight", Color = C.White, Transparency = 0.5, Size = UDim2.fromScale(0.98, 0.38), Position = UDim2.fromScale(0.5, 0.26), ZIndex = 9 })
+	UITheme.corner(hl, 0.5)
+	local hg = Instance.new("UIGradient")
+	hg.Rotation = 90
+	hg.Transparency = NumberSequence.new(0.1, 1)
+	hg.Parent = hl
 	el.Fill = fill
 	for i = 1, 9 do
 		UITheme.frame(track, { Name = "Tick" .. i, Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(0.007, 0.62), Position = UDim2.fromScale(i / 10, 0.5), ZIndex = 9 })
@@ -248,8 +261,9 @@ local function build()
 	UITheme.aspect(knob, 1)
 	UITheme.corner(knob, 0.5)
 	UITheme.stroke(knob, 0.1, nil, Enum.ApplyStrokeMode.Border)
+	el.KnobGlow = UITheme.glow(knob, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(2.3, 2.3), C.Cyan, 0.75, 10)
 	local dot = UITheme.frame(knob, { Name = "Dot", Size = UDim2.fromScale(0.44, 0.44), ZIndex = 12 })
-	UITheme.gradient(dot, UITheme.Gradients.Sky, 90)
+	UITheme.gradient(dot, UITheme.Gradients.Cyan, 90)
 	UITheme.corner(dot, 0.5)
 	el.Knob = knob
 
@@ -335,9 +349,22 @@ local function build()
 	sg.Parent = sheen
 	local outline = UITheme.frame(timing, { Name = "Outline", Transparency = 1, ZIndex = 7 })
 	UITheme.corner(outline, 0.5)
-	UITheme.stroke(outline, 0.05, nil, Enum.ApplyStrokeMode.Border)
+	local os = UITheme.stroke(outline, 0.05, C.Navy, Enum.ApplyStrokeMode.Border) -- glossy navy rim
+	local og = Instance.new("UIGradient")
+	og.Color = ColorSequence.new(C.Edge, C.Navy)
+	og.Rotation = 90
+	og.Parent = os
 	el.Outline = outline
 	local marker = UITheme.frame(timing, { Name = "Marker", Color = C.White, ZIndex = 9 })
+	el.MarkerGlow = UITheme.glow(marker, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.4, 4), C.White, 0.7, 8)
+	-- slow breathing glow on the knob and the marker (static under Reduced Motion)
+	if not (UITheme.Motion and UITheme.Motion.reduced) then
+		for _, g in { el.KnobGlow, el.MarkerGlow } do
+			if g then
+				TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { ImageTransparency = 0.7 }):Play()
+			end
+		end
+	end
 	UITheme.corner(marker, 0.5)
 	UITheme.stroke(marker, 0.12, nil, Enum.ApplyStrokeMode.Border)
 	el.Marker = marker
@@ -370,6 +397,16 @@ local function placeMarker()
 end
 
 local function layout(mt)
+	if mt.Touch ~= builtTouch then -- Studio device emulation flips TouchEnabled after Mount: rebuild for the new mode
+		local destText = el.Dest and el.Dest.Text
+		gui:ClearAllChildren()
+		build()
+		if destText then
+			el.Dest.Text = destText
+		end
+		LaunchUI.SetPower(power)
+		updateVisibility()
+	end
 	touch = mt.Touch
 	local k = if mt.Touch then mt.M else 1
 	-- power card (the card's width / height ratio is fixed at build time; only the size changes here)

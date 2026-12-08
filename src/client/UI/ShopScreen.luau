@@ -156,8 +156,10 @@ function ShopScreen.Build(body, _args, api)
 		UITheme.gradient(card, cardColors(def.Key), 90)
 		UITheme.corner(card, 0.08)
 		UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
-		UITheme.tile(card, UITheme.Images.Stripes, 0.06, 0.35, card.ZIndex)
+		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.22, card.ZIndex)
+		UITheme.gloss(card, 0.12)
 		local iz = card.ZIndex + 2
+		UITheme.glow(card, UDim2.fromScale(0.5, 0.04 + iconH / 2), UDim2.fromScale(1.2, iconH * 1.35), C.White, 0.55, iz - 1)
 		icon(card, def.Key, { 0.5, 0.04 + iconH / 2, 0.9, iconH }, iz)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { 0.5, nameY, 0.92, 0.15 }, ZIndex = iz })
 		local desc = Kit.text(card, { Name = "Desc", Text = EFFECT[def.Key] or def.Desc, Rect = { 0.5, effY, 0.92, 0.08 }, ZIndex = iz, Stroke = 0.12 })
@@ -169,7 +171,7 @@ function ShopScreen.Build(body, _args, api)
 			onBuy(e)
 		end })
 		if def.RandomLuck then
-			e.Odds = Kit.button(card, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Sky", Rect = { 0.76, by, 0.4, cbh }, ZIndex = iz, OnActivated = function()
+			e.Odds = Kit.button(card, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Cyan", Rect = { 0.76, by, 0.4, cbh }, ZIndex = iz, OnActivated = function()
 				Kit.Open("Odds", nil)
 			end })
 		end
@@ -221,7 +223,7 @@ function ShopScreen.Build(body, _args, api)
 			UITheme.gradient(face, { Color3.fromHex("#FF3D7F"), Color3.fromHex("#FF9F1C") }, 0)
 			UITheme.corner(face, 0.08)
 			UITheme.stroke(face, 0.015, nil, Enum.ApplyStrokeMode.Border)
-			UITheme.tile(face, UITheme.Images.Stripes, 0.08, 0.35, face.ZIndex)
+			UITheme.tile(face, UITheme.Images.Stars, 0.16, 0.2, face.ZIndex)
 			UITheme.gloss(face, 0.14)
 			local iz = face.ZIndex + 3
 			-- right column: gold glow behind the three item icons, captions, price pill
@@ -245,7 +247,7 @@ function ShopScreen.Build(body, _args, api)
 				onBuy(e)
 			end })
 			if bundle.RandomLuck then
-				e.Odds = Kit.button(face, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Sky", Rect = { 0.43, by, 0.22, bh }, ZIndex = iz, OnActivated = function()
+				e.Odds = Kit.button(face, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Cyan", Rect = { 0.43, by, 0.22, bh }, ZIndex = iz, OnActivated = function()
 					Kit.Open("Odds", nil)
 				end })
 			end

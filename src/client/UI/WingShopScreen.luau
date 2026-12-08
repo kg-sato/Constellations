@@ -38,21 +38,27 @@ function WingShopScreen.Build(body, _args, api)
 	local viewAspect = (0.96 * cardWpx) / ((viewBottom - viewTop) * cardHpx)
 
 	local cards = {}
+	local TIER_KIND = { "Sky", "Pink", "Cyan", "Purple", "Slate", "Gold" } -- banner colour per wing tier
 	for tier, def in WingsConfig.List do
 		local slot = (tier - 1) % PER_PAGE
 		local card = UITheme.frame(area, { Name = "Wing" .. tier, ZIndex = area.ZIndex + 1 })
 		Kit.place(card, (slot + 0.5) / PER_PAGE, 0.5, 0.94 / PER_PAGE, 0.97)
-		UITheme.gradient(card, UITheme.Gradients.Card, 90)
+		-- REF-185 promo banner: a saturated per-tier gradient with a star overlay and a glow behind the wings
+		local pair = UITheme.Gradients[TIER_KIND[tier] or "Sky"]
+		UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.45) }, 90)
 		UITheme.corner(card, 0.07)
 		local stroke = UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
-		UITheme.tile(card, UITheme.Images.Stripes, 0.07, 0.35, card.ZIndex)
+		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.2, card.ZIndex)
+		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { 0.5, 0.075, 0.92, 0.1 }, Stroke = 0.1 })
 		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { 0.5, 0.16, 0.9, 0.06 }, Stroke = 0.12 })
 		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { 0.5, 0.215, 0.8, 0.05 }, Stroke = 0.12 })
+		UITheme.glow(card, UDim2.fromScale(0.5, (viewTop + viewBottom) / 2), UDim2.fromScale(1.1, (viewBottom - viewTop) * 1.1), C.White, 0.6, card.ZIndex + 1)
 		local vf = Kit.viewport(card, "View", { 0.5, (viewTop + viewBottom) / 2, 0.96, viewBottom - viewTop })
 		bag.add(Kit.wingPicture(vf, tier, viewAspect))
-		local pill = UITheme.pill(card, { Name = "TierPill", Color = C.Plum, Corner = 0.3, Stroke = 0.06, Gloss = false, Text = "Tier " .. tier, TextColor = C.Cash, LabelSize = UDim2.fromScale(0.8, 0.74), ZIndex = card.ZIndex + 2 })
-		Kit.place(pill, 0.5, pillY, 0.84, 0.085)
+		local pill = UITheme.ribbon(card, { Name = "TierPill", Text = "TIER " .. tier, Color = C.Gold, Corner = 0.3, ZIndex = card.ZIndex + 2 })
+		Kit.place(pill, 0.5, pillY, 0.7, 0.08)
+		pill.Rotation = -4 -- REF-185 angled tier badge
 		local btn = Kit.button(card, {
 			Name = "Action",
 			Text = "",
@@ -111,11 +117,11 @@ function WingShopScreen.Build(body, _args, api)
 				setMode(c, "Equipped", "EQUIPPED", "Slate", true)
 			elseif tier <= owned then
 				c.Action = "EquipWing"
-				setMode(c, "Equip", "EQUIP", "Lime", false)
+				setMode(c, "Equip", "EQUIP", "Cyan", false)
 			elseif tier == owned + 1 then
 				if dust >= def.Cost then
 					c.Action = "BuyWing"
-					setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Gold", false, "icon_stardust")
+					setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Lime", false, "icon_stardust")
 				else
 					setMode(c, "Short", "NEED " .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
 				end

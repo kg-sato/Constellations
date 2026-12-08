@@ -25,6 +25,16 @@ local C = UITheme.Colors
 local MAX_BATCH = 32
 local PICTURES_PER_FRAME = 10
 local NEXT_SIZE = { Normal = "Giant", Giant = "Colossal" }
+local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
+
+-- REF-179 tile number: the pet's Stardust multiplier (rarity x size x variant, the same factors as PedestalIncome)
+local function petMult(pet)
+	local r = PetsConfig.Rarities[pet.Rarity or "Common"]
+	local s = PetsConfig.Sizes[pet.SizeTier or "Normal"]
+	local m = PetsConfig.Mutations[pet.MutMod or "None"]
+	local v = (if r then r.IncomeMult else 1) * (if s then s.IncomeMult else 1) * (if m then m.IncomeMult else 1)
+	return "x" .. (if v < 100 then string.format("%.1f", v) else UITheme.fmtShort(math.floor(v + 0.5)))
+end
 
 local function fx(d, u) -- height units -> width fraction of the body
 	return u / d.A
@@ -47,18 +57,24 @@ local function makeTile(scroll, e, big, onTap)
 	b.AutoButtonColor = false
 	b.BorderSizePixel = 0
 	b.ZIndex = cell.ZIndex + 1
+	b.ClipsDescendants = true -- the corner ribbon is cut at the tile edge
 	b.Parent = cell
 	local grad = Kit.rarityFill(b, e.Pet.Rarity, 0.3)
 	UITheme.corner(b, 0.16)
 	local stroke = UITheme.stroke(b, 0.05, nil, Enum.ApplyStrokeMode.Border)
-	local inner = UITheme.frame(b, { Name = "Inner", Size = UDim2.fromScale(0.84, 0.84), Color = C.CharcoalDeep, ZIndex = b.ZIndex + 1 })
+	local inner = UITheme.frame(b, { Name = "Inner", Size = UDim2.fromScale(0.86, 0.86), ZIndex = b.ZIndex + 1 })
+	local innerGrad = UITheme.gradient(inner, { C.CharcoalDeep, C.CharcoalDeep }, 90)
 	UITheme.corner(inner, 0.14)
 	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 0.96, 0.96 }, inner.ZIndex + 1)
 	local z = b.ZIndex + 4
 	local lock = UITheme.icon(b, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
-	local ribbon, ribbonLabel = UITheme.ribbon(b, { Name = "SizeRibbon", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.66, 0.2), Position = UDim2.fromScale(0.76, 0.17), ZIndex = z, Corner = 0.25 })
-	ribbon.Rotation = 35
-	local mut = UITheme.pill(b, { Name = "Mutation", Color = C.White, Gloss = false, Stroke = 0.1, Text = if big then "MUT" else nil, Size = UDim2.fromScale(if big then 0.58 else 0.22, if big then 0.18 else 0.22), Position = UDim2.fromScale(if big then 0.33 else 0.15, 0.85), ZIndex = z })
+	-- diagonal corner ribbon = variant (GOLDEN / RAINBOW / COSMIC / weather mutations)
+	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(b, { Name = "VariantRibbon", Text = "", Color = C.Gold, Size = UDim2.fromScale(1, 0.2), Position = UDim2.fromScale(0.75, 0.25), ZIndex = z, Corner = 0 })
+	ribbon.Rotation = 45
+	ribbonLabel.Size = UDim2.fromScale(0.56, 0.8) -- only the middle of the ribbon shows inside the tile
+	local mut = UITheme.pill(b, { Name = "Size", Kind = "Gold", Stroke = 0.1, Text = "", Size = UDim2.fromScale(if big then 0.5 else 0.3, if big then 0.17 else 0.22), Position = UDim2.fromScale(if big then 0.3 else 0.2, 0.62), ZIndex = z })
+	local mult = Kit.text(b, { Name = "Mult", Text = "", XAlign = Enum.TextXAlignment.Left, Rect = { 0.4, 0.86, 0.68, 0.24 }, ZIndex = z, Stroke = 0.16 })
+	local new = UITheme.pill(b, { Name = "New", Kind = "Red", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
 	local paw = UITheme.icon(b, "icon_paw", { Name = "Equipped", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.84, 0.84), ZIndex = z })
 	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "P1", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.22), Position = UDim2.fromScale(0.8, 0.86), ZIndex = z })
 	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
@@ -71,6 +87,10 @@ local function makeTile(scroll, e, big, onTap)
 		Cell = cell,
 		Button = b,
 		Grad = grad,
+		InnerGrad = innerGrad,
+		RibbonGrad = ribbonGrad,
+		MultText = mult,
+		New = new,
 		Stroke = stroke,
 		View = view,
 		Lock = lock,
@@ -97,7 +117,7 @@ function PetsScreen.Build(body, args, api)
 	-- the three counters share what the buttons leave; under 80 px each they move to their own row above the bar
 	local narrow = (1 - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 3 * d.W < 80
 	local pillRowH = if narrow then 0.075 else 0
-	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, PedSlot = nil, Token = 0 }
+	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, PedSlot = nil, Token = 0, Fresh = {} }
 
 	-- pedestal mode (own plot only)
 	if type(args) == "table" and tonumber(args.Slot) then
@@ -194,6 +214,10 @@ function PetsScreen.Build(body, args, api)
 	local cardRect = if overlayCard then { 0.5, 0.5, 1, 1 } else { leftW + (1 - leftW) / 2 + 0.004, (1 - barH - 0.02) / 2, 1 - leftW - 0.006, 1 - barH - 0.02 }
 	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Color = C.Charcoal, Corner = 0.06, Stroke = if overlayCard then 0.008 else 0.015, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
 	card.Active = overlayCard -- the phone overlay eats taps meant for the grid under it
+	if not overlayCard then
+		card.Rotation = 2 -- REF-179: the inspector floats slightly tilted beside the grid
+	end
+	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
 	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
 	local cardHFrac = cardRect[4]
 	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.5, 0.8, 0.12 } })
@@ -226,12 +250,14 @@ function PetsScreen.Build(body, args, api)
 			el.Name = Kit.text(content, { Name = "Name", Rect = { 0.21, 0.08, 0.4, 0.12 } })
 			el.Stars = Kit.text(content, { Name = "Stars", Color = C.Gold, Rect = { 0.12, 0.19, 0.22, 0.08 } })
 			el.Tags = Kit.text(content, { Name = "Tags", Rect = { 0.32, 0.19, 0.2, 0.08 }, Stroke = 0.12 })
-			local vf = Kit.viewport(content, "View", { 0.21, 0.5, 0.4, 0.5 })
+			el.VRect = { 0.21, 0.5, 0.4, 0.5 }
+			el.BadgeY, el.BadgeX, el.BadgeW, el.BadgeH = 0.27, { 0.11, 0.31 }, 0.19, 0.075
+			local vf = Kit.viewport(content, "View", el.VRect)
 			stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
 			Kit.button(content, { Name = "Back", Text = "BACK", Kind = "Sky", Rect = { 0.21, 1 - 0.03 - bh / 2, 0.3, bh }, OnActivated = function()
 				S.Select(nil)
 			end })
-			el.StatsBox = Kit.box(content, "Stats", { 0.715, 0.29, 0.53, 0.48 })
+			el.StatsBox = Kit.box(content, "Stats", { 0.715, 0.27, 0.53, 0.44 })
 			el.Row1, el.Row2 = 1 - 0.03 - bh * 1.5 - 0.02, 1 - 0.03 - bh / 2
 			el.ColX, el.ColW = { 0.575, 0.855 }, 0.265
 		else
@@ -246,11 +272,30 @@ function PetsScreen.Build(body, args, api)
 			local tagsY = statsTop - 0.04
 			el.Tags = Kit.text(content, { Name = "Tags", Rect = { 0.5, tagsY, 0.9, 0.055 }, Stroke = 0.12 })
 			local vTop, vBottom = 0.16, tagsY - 0.035
-			local vf = Kit.viewport(content, "View", { 0.5, (vTop + vBottom) / 2, 0.9, math.max(0.1, vBottom - vTop) })
+			el.VRect = { 0.5, (vTop + vBottom) / 2, 0.9, math.max(0.1, vBottom - vTop) }
+			el.BadgeY, el.BadgeX, el.BadgeW, el.BadgeH = vTop + 0.035, { 0.27, 0.73 }, 0.42, 0.055
+			local vf = Kit.viewport(content, "View", el.VRect)
 			stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
 			el.StatsBox = Kit.box(content, "Stats", { 0.5, (statsTop + statsBottom) / 2, 0.9, statsBottom - statsTop })
 			el.ColX, el.ColW = { 0.27, 0.73 }, 0.44
 		end
+		-- rarity aura behind the 3D pet, and size / variant badges floating over its top corners
+		local glowId = UITheme.asset("vfx_glow")
+		if glowId then
+			local aura = Instance.new("ImageLabel")
+			aura.Name = "Aura"
+			aura.AnchorPoint = Kit.CENTER
+			aura.BackgroundTransparency = 1
+			aura.Image = glowId
+			aura.ImageTransparency = 0
+			aura.ZIndex = content.ZIndex
+			Kit.place(aura, el.VRect[1], el.VRect[2], el.VRect[3] * 1.4, el.VRect[4] * 1.4)
+			UITheme.aspect(aura, 1)
+			aura.Parent = content
+			el.Aura = aura
+		end
+		el.SizeBadge = UITheme.pill(content, { Name = "SizeBadge", Kind = "Gold", Text = "", Size = UDim2.fromScale(el.BadgeW, el.BadgeH), Position = UDim2.fromScale(el.BadgeX[1], el.BadgeY), ZIndex = content.ZIndex + 6 })
+		el.VariantBadge = UITheme.pill(content, { Name = "VariantBadge", Color = C.White, Text = "", Size = UDim2.fromScale(el.BadgeW, el.BadgeH), Position = UDim2.fromScale(el.BadgeX[2], el.BadgeY), ZIndex = content.ZIndex + 6 })
 		-- stat rows (label left, value right)
 		el.Stats = {}
 		local statDefs = { { "Stardust", C.Cash }, { "Wing Power", C.Cyan }, { "Speed", C.White }, { "Luck", C.Gold }, { "Pedestal", C.Cash } }
@@ -312,12 +357,20 @@ function PetsScreen.Build(body, args, api)
 		el.Stars.Text = Kit.stars(rarity)
 		local mutName = pet.MutMod or "None"
 		local size = Kit.sizeScale(pet.SizeTier)
-		local tags = string.upper(rarity) .. "  " .. (if size == 1 then "1x" else tostring(size) .. "x")
-		if mutName ~= "None" then
-			tags ..= "  " .. string.upper(mutName)
-		end
-		el.Tags.Text = tags
+		el.Tags.Text = string.upper(rarity) .. "  " .. petMult(pet) -- size and variant ride the badges over the pet
 		el.Tags.TextColor3 = rc
+		if el.Aura then
+			el.Aura.ImageColor3 = rc
+		end
+		local st = pet.SizeTier or "Normal"
+		el.SizeBadge.Visible = st ~= "Normal"
+		el.SizeBadge.Label.Text = string.upper(st) .. " " .. tostring(size) .. "x"
+		local mdef = PetsConfig.Mutations[mutName]
+		el.VariantBadge.Visible = mutName ~= "None" and mdef ~= nil
+		if mdef then
+			el.VariantBadge.BackgroundColor3 = mdef.Color
+			el.VariantBadge.Label.Text = string.upper(mutName) .. " " .. tostring(mdef.IncomeMult) .. "x"
+		end
 		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId))
 		el.Stats[1].Text = pctText(stats.StardustPct)
 		el.Stats[2].Text = pctText(stats.WingPowerPct)
@@ -371,17 +424,19 @@ function PetsScreen.Build(body, args, api)
 			t.Key = key
 			local rc = Kit.rarityColor(pet.Rarity)
 			t.Grad.Color = ColorSequence.new(UITheme.shade(rc, 0.3), UITheme.shade(rc, -0.3))
+			t.InnerGrad.Color = ColorSequence.new(UITheme.shade(rc, -0.42), UITheme.shade(rc, -0.8))
 			local st = pet.SizeTier or "Normal"
-			t.Ribbon.Visible = st ~= "Normal"
-			t.RibbonLabel.Text = if big then string.upper(st) else string.sub(st, 1, 1)
-			local mut = pet.MutMod or "None"
-			t.Mut.Visible = mut ~= "None"
-			local mdef = PetsConfig.Mutations[mut]
-			t.Mut.BackgroundColor3 = if mdef then mdef.Color else C.White
+			t.Mut.Visible = st ~= "Normal"
 			local ml = t.Mut:FindFirstChild("Label")
 			if ml then
-				ml.Text = string.upper(mut)
+				ml.Text = if big then string.upper(st) else string.sub(st, 1, 1)
 			end
+			local mut = pet.MutMod or "None"
+			local mdef = PetsConfig.Mutations[mut]
+			t.Ribbon.Visible = mut ~= "None"
+			t.RibbonLabel.Text = if big then string.upper(mut) else string.sub(mut, 1, 1)
+			UITheme.setRibbonColor(t.RibbonGrad, if mdef then mdef.Color else C.Gold)
+			t.MultText.Text = petMult(pet)
 			if t.Pictured then -- species / size / mutation changed: redraw the picture
 				t.View:ClearAllChildren()
 				t.Pictured = false
@@ -391,6 +446,7 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		t.Lock.Visible = pet.Locked == true
+		t.New.Visible = S.Fresh[e.Uid] == true and not t.Lock.Visible
 		t.Paw.Visible = e.Equipped
 		t.Ped.Visible = e.Slot ~= nil and not e.Equipped
 		if e.Slot then
@@ -452,9 +508,12 @@ function PetsScreen.Build(body, args, api)
 			byUid[e.Uid] = e
 		end
 		local shown = 0
-		local seen = {}
+		local present = {}
 		for _, e in list do
-			seen[e.Uid] = true
+			present[e.Uid] = true
+			if seen and not seen[e.Uid] then
+				S.Fresh[e.Uid] = true
+			end
 			local t = tiles[e.Uid]
 			if not t then
 				t = makeTile(scroll, e, big, onTap)
@@ -475,7 +534,7 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		for uid, t in tiles do
-			if not seen[uid] then
+			if not present[uid] then
 				t.Cell:Destroy()
 				tiles[uid] = nil
 				S.Marked[uid] = nil
@@ -644,7 +703,23 @@ function PetsScreen.Build(body, args, api)
 	end
 	bag.add(function()
 		S.Token += 1
+		seen = seen or {}
+		for uid in byUid do -- everything shown in this open is no longer NEW next time
+			seen[uid] = true
+		end
 	end)
+	if game:GetService("RunService"):IsStudio() then -- Studio-only QA seam: LocalPlayer QAPetSelect = species id selects it
+		local lp = game:GetService("Players").LocalPlayer
+		bag.add(lp:GetAttributeChangedSignal("QAPetSelect"):Connect(function()
+			local sp = lp:GetAttribute("QAPetSelect")
+			for _, e in entries do
+				if e.Pet.SpeciesId == sp then
+					S.Select(e.Uid)
+					return
+				end
+			end
+		end))
+	end
 	Kit.watch(bag, { "OwnedPets", "EquippedPets", "PlotSlots", "AutoDeleteUnlocked", "UnlockedIndexIds" }, { "MaxPedestals", "BagCapacity" }, S.RefreshGrid)
 	S.RefreshGrid()
 	return bag.clear

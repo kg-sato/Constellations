@@ -1,7 +1,8 @@
 --!nocheck
--- DailyScreen (S5, Wave 2; REF-183): 7 glowing day cards (Stardust amount, luck boost + minutes, day 7 hero pet
--- picture), claimed days ticked, the next day highlighted lime; CLAIM (HubAction ClaimDaily) or a live countdown to
--- the next claim. Below: the 3 Island Chests (1h / 6h / 24h) with their Stardust (base x best-section multiplier)
+-- DailyScreen (S5, Wave 2; Day 2 P8 REF-183 milestone track): a sky / star banner with 7 glowing day nodes on a path
+-- (Stardust amount, luck boost + minutes, day 7 hero pet picture); the path fills lime up to the streak, claimed nodes
+-- are ticked, the next one glows with a green "Claim!" bubble over it; CLAIM (HubAction ClaimDaily) or a live
+-- countdown to the next claim. Below: the 3 Island Chests (1h / 6h / 24h) with their Stardust (base x best-section multiplier)
 -- and CLAIM (HubAction ClaimChest { Chest }) or a countdown from IslandChestClaims. Streak rules mirror HubServer:
 -- CooldownHours between claims, back to day 1 after GraceHours, wraps after day 7.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,36 +46,63 @@ function DailyScreen.Build(body, _args, api)
 
 	local streakText = Kit.text(body, { Name = "Streak", Text = "", Color = C.Gold, Rect = { 0.5, headH / 2, 0.8, headH } })
 
-	-- day cards
+	-- REF-183 scenic banner: sky-to-space gradient with a star overlay, holding the path and the day nodes
+	local banner = UITheme.frame(body, { Name = "Track", ZIndex = body.ZIndex + 1 })
+	Kit.place(banner, 0.5, dayY, 1, dayH)
+	UITheme.gradient(banner, { Color3.fromRGB(86, 170, 255), Color3.fromRGB(70, 48, 160) }, 90)
+	UITheme.corner(banner, 0.08)
+	local bs = UITheme.stroke(banner, 0.012, C.Edge, Enum.ApplyStrokeMode.Border)
+	bs.Transparency = 0.3
+	UITheme.tile(banner, UITheme.Images.Stars, 0.22, 0.16, banner.ZIndex)
+	UITheme.gloss(banner, 0.1)
 	local n = #rewards
-	local gap = 0.012
-	local cw = (1 - gap * (n - 1)) / n
+	local cw = 1 / n
+	local nodeY, nodeH = 0.5, 0.4
+	-- the path: a dark track between the first and last node that fills lime up to the streak (the streak bar)
+	local pathL, pathR = cw / 2, 1 - cw / 2
+	local path = UITheme.frame(banner, { Name = "Path", Color = C.Navy, Transparency = 0.15, ZIndex = banner.ZIndex + 2 })
+	Kit.place(path, 0.5, nodeY, pathR - pathL, 0.07)
+	UITheme.corner(path, 0.5)
+	UITheme.stroke(path, 0.1, C.Black, Enum.ApplyStrokeMode.Border)
+	local fill = UITheme.frame(path, { Name = "Fill", Anchor = Vector2.new(0, 0.5), AnchorReason = "streak fill grows from the path start", Size = UDim2.fromScale(0, 1), Position = UDim2.fromScale(0, 0.5), ZIndex = path.ZIndex + 1 })
+	UITheme.gradient(fill, UITheme.Gradients.Lime, 90)
+	UITheme.corner(fill, 0.5)
 	local days = {}
 	for i, r in rewards do
-		local x = (i - 1) * (cw + gap) + cw / 2
-		local card = UITheme.frame(body, { Name = "Day" .. i, ZIndex = body.ZIndex + 1 })
-		Kit.place(card, x, dayY, cw, dayH)
-		UITheme.gradient(card, if i == n then UITheme.Gradients.Gold else UITheme.Gradients.Sky, 90)
-		UITheme.corner(card, 0.12)
-		local stroke = UITheme.stroke(card, 0.04, nil, Enum.ApplyStrokeMode.Border)
-		UITheme.tile(card, UITheme.Images.Stripes, 0.08, 0.5, card.ZIndex)
-		UITheme.gloss(card, 0.16)
-		Kit.text(card, { Name = "Day", Text = "DAY " .. i, Rect = { 0.5, 0.1, 0.9, 0.15 }, Stroke = 0.12 })
+		local x = (i - 0.5) * cw
+		local hero = i == n
+		local glow = UITheme.glow(banner, UDim2.fromScale(x, nodeY), UDim2.fromScale(cw * 1.6, nodeH * 1.7), C.EquippedLime, 0.9, banner.ZIndex + 3)
+		if glow then
+			glow.Visible = false
+		end
+		local card = UITheme.frame(banner, { Name = "Day" .. i, ZIndex = banner.ZIndex + 4 })
+		Kit.place(card, x, nodeY, cw * 0.86, if hero then nodeH * 1.15 else nodeH)
+		UITheme.aspect(card, 1)
+		UITheme.gradient(card, if hero then UITheme.Gradients.Gold else UITheme.Gradients.Sky, 90)
+		UITheme.corner(card, 0.5)
+		local stroke = UITheme.stroke(card, 0.06, nil, Enum.ApplyStrokeMode.Border)
+		UITheme.gloss(card, 0.2)
 		if r.PetSpeciesId then
-			local pic = Kit.viewport(card, "Pet", { 0.5, 0.42, 0.95, 0.42 })
+			local pic = Kit.viewport(card, "Pet", { 0.5, 0.5, 0.9, 0.9 })
 			Kit.petPicture(pic, r.PetSpeciesId, "Normal", "None", false)
 		else
-			UITheme.icon(card, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.8, 0.32), Position = UDim2.fromScale(0.5, 0.38), ZIndex = card.ZIndex + 2 })
+			UITheme.icon(card, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.72, 0.72), ZIndex = card.ZIndex + 2 })
 		end
-		Kit.text(card, { Name = "Amount", Text = UITheme.fmtShort(r.Stardust), Color = C.Cash, Rect = { 0.5, 0.7, 0.9, 0.15 }, Stroke = 0.12 })
-		if dayH * d.H >= 80 then -- too small to read on phones: the luck line only shows on taller cards
-			Kit.text(card, { Name = "Luck", Text = string.format("+%d%% %dm", math.floor(r.LuckAdd * 100 + 0.5), r.LuckMinutes), Rect = { 0.5, 0.86, 0.92, 0.12 }, Stroke = 0.12 })
+		local dayLabel = Kit.text(banner, { Name = "DayLabel" .. i, Text = "DAY " .. i, Rect = { x, 0.13, cw * 0.92, 0.14 }, ZIndex = banner.ZIndex + 5, Stroke = 0.12 })
+		Kit.text(banner, { Name = "Amount" .. i, Text = UITheme.fmtShort(r.Stardust), Color = C.Cash, Rect = { x, 0.8, cw * 0.92, 0.13 }, ZIndex = banner.ZIndex + 5, Stroke = 0.14 })
+		if dayH * d.H >= 150 then -- too small to read on phones: the luck line only shows on taller banners
+			Kit.text(banner, { Name = "Luck" .. i, Text = string.format("+%d%% %dm", math.floor(r.LuckAdd * 100 + 0.5), r.LuckMinutes), Rect = { x, 0.92, cw * 0.92, 0.09 }, ZIndex = banner.ZIndex + 5, Stroke = 0.14 })
 		end
 		local check = UITheme.frame(card, { Name = "Claimed", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = card.ZIndex + 6, Visible = false })
-		UITheme.corner(check, 0.12)
-		Kit.text(check, { Name = "Tick", Text = "✓", Color = C.EquippedLime, Rect = { 0.5, 0.5, 0.8, 0.4 }, ZIndex = check.ZIndex + 1, Stroke = 0.12 })
-		days[i] = { Card = card, Stroke = stroke, Check = check }
+		UITheme.corner(check, 0.5)
+		Kit.text(check, { Name = "Tick", Text = "✓", Color = C.EquippedLime, Rect = { 0.5, 0.5, 0.7, 0.6 }, ZIndex = check.ZIndex + 1, Stroke = 0.12 })
+		days[i] = { Card = card, Stroke = stroke, Check = check, Glow = glow, Label = dayLabel, X = x }
 	end
+	-- green "Claim!" speech bubble over today's node (shown when the claim is ready)
+	local bubble = UITheme.pill(banner, { Name = "ClaimBubble", Kind = "Lime", Text = "Claim!", Size = UDim2.fromScale(cw * 1.1, 0.16), Position = UDim2.fromScale(0.5, 0.13), ZIndex = banner.ZIndex + 8, Visible = false })
+	local tail = UITheme.frame(bubble, { Name = "Tail", Color = UITheme.Gradients.Lime[2], Size = UDim2.fromScale(0.16, 0.5), Position = UDim2.fromScale(0.5, 0.95), ZIndex = bubble.ZIndex - 1 })
+	UITheme.aspect(tail, 1)
+	tail.Rotation = 45
 
 	-- claim button / countdown
 	local claim = Kit.button(body, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Rect = { 0.5, claimY, 0.36, claimH }, OnActivated = function()
@@ -115,8 +143,15 @@ function DailyScreen.Build(body, _args, api)
 			day.Check.Visible = i <= ticked
 			local isNext = i == nextDay
 			day.Stroke.Color = if isNext then C.EquippedLime else C.Black
-			day.Stroke.Thickness = if isNext then 0.07 else 0.04
+			day.Stroke.Thickness = if isNext then 0.1 else 0.06
+			if day.Glow then
+				day.Glow.Visible = isNext
+			end
+			day.Label.Visible = not (isNext and ready)
 		end
+		fill.Size = UDim2.fromScale(math.clamp((ticked - 1) / math.max(n - 1, 1), 0, 1), 1)
+		bubble.Visible = ready and Kit.Attr("DataLoaded") == true
+		bubble.Position = UDim2.fromScale(days[nextDay].X, 0.13)
 		local loaded = Kit.Attr("DataLoaded") == true
 		if ready and loaded then
 			Kit.setButton(claim, "CLAIM DAY " .. nextDay .. "!", "Lime", false)

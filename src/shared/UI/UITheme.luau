@@ -18,9 +18,13 @@ UITheme.FontFallback = Enum.Font.GothamBlack
 
 local hex = Color3.fromHex
 UITheme.Colors = {
-	Charcoal = hex("#1A1E29"),
-	CharcoalDeep = hex("#151822"),
-	CharcoalLight = hex("#262B3A"),
+	-- Day 2 P8 (REF-179 / REF-185): the dark chrome is sleek navy, not grey
+	Charcoal = hex("#141B2E"),
+	CharcoalDeep = hex("#0E1424"),
+	CharcoalLight = hex("#1E2843"),
+	Navy = hex("#0E1424"),
+	NavyTop = hex("#18223F"),
+	Edge = hex("#6E8CFF"), -- thin crisp glow border on navy containers
 	Black = hex("#000000"),
 	White = hex("#FFFFFF"),
 	Cash = hex("#4DFF3B"), -- Stardust / income
@@ -39,6 +43,8 @@ UITheme.Gradients = {
 	Sky = { hex("#45C2FF"), hex("#1A86F5") }, -- Index / Details / View Odds / info
 	Red = { hex("#FF3B3B"), hex("#CC1818") }, -- Close / Delete / Cancel / alert dot
 	Slate = { hex("#5A606E"), hex("#434854") }, -- Equipped / Owned / Max / Disabled
+	Ghost = { hex("#1B2542"), hex("#141C33") }, -- inactive pill tab on the dark tab track
+	Cyan = { hex("#5CE8FF"), hex("#16A8E8") },
 	Purple = { hex("#B66BFF"), hex("#7A2FE0") },
 	Orange = { hex("#FFA53D"), hex("#F06A12") },
 	Pink = { hex("#FF6FB5"), hex("#E0307F") },
@@ -54,6 +60,8 @@ UITheme.Images = {
 	Stud = "", -- white classic stud tile, used at 6-10% alpha inside dark panels and bar fills
 	Stripes = "", -- 45-degree white stripe tile, used at 8-12% alpha on headers
 	Gloss = "", -- soft top sheen
+	Stars = "",
+	Glow = "",
 }
 
 -- S5: uploaded ids by name (Shared/UI/UIAssetIds, coordinator-generated from assets/ui/manifest.json). FindFirstChild,
@@ -71,6 +79,8 @@ do
 	UITheme.Images.Stud = id("stud_tile")
 	UITheme.Images.Stripes = id("stripes_tile")
 	UITheme.Images.Gloss = id("gloss_top")
+	UITheme.Images.Stars = id("vfx_star4") -- REF-185 star overlay on promo banners
+	UITheme.Images.Glow = id("vfx_glow") -- soft round glow behind icons and 3D previews
 end
 
 do
@@ -252,6 +262,27 @@ function UITheme.tile(gui, image, alpha, tileScale, zIndex)
 	return squareTile(gui, image, alpha, tileScale, zIndex, false)
 end
 
+-- REF-185 glowing circular frame: a round soft glow (square via aspect) centred on pos, behind the content. Returns
+-- the ImageLabel or nil when the glow image is missing.
+function UITheme.glow(parent, pos, size, color, alpha, zIndex)
+	if UITheme.Images.Glow == "" then
+		return nil
+	end
+	local g = Instance.new("ImageLabel")
+	g.Name = "Glow"
+	g.AnchorPoint = CENTER
+	g.BackgroundTransparency = 1
+	g.Image = UITheme.Images.Glow
+	g.ImageColor3 = color or UITheme.Colors.White
+	g.ImageTransparency = 1 - (alpha or 0.7)
+	g.Position = pos
+	g.Size = size
+	g.ZIndex = zIndex or parent.ZIndex
+	UITheme.aspect(g, 1)
+	g.Parent = parent
+	return g
+end
+
 -- soft white top sheen over the top 35% of a button (~20% alpha)
 function UITheme.gloss(gui, alpha)
 	local g = UITheme.frame(gui, { Name = "Gloss", Size = UDim2.fromScale(0.94, 0.35), Position = UDim2.fromScale(0.5, 0.2), Color = UITheme.Colors.White, Transparency = 1 - (alpha or 0.2), ZIndex = gui.ZIndex + 1 })
@@ -280,10 +311,18 @@ function UITheme.candyButton(parent, o)
 	b.BorderSizePixel = 0
 	b.ZIndex = o.ZIndex or 3
 	b.LayoutOrder = o.LayoutOrder or 0
-	UITheme.gradient(b, UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime, 90)
+	local pair = UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime
+	UITheme.gradient(b, pair, 90)
 	UITheme.corner(b, o.Corner or 0.22)
-	UITheme.stroke(b, o.Stroke or 0.06, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(b, 0.2)
+	-- P8: outline in the button's own deep shade (thick flat black read dated) and a dark bottom lip = 3D bevel
+	UITheme.stroke(b, o.Stroke or 0.06, UITheme.shade(pair[2], -0.62), Enum.ApplyStrokeMode.Border)
+	UITheme.gloss(b, 0.26)
+	local lip = UITheme.frame(b, { Name = "Bevel", Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0.5, 0.85), Color = UITheme.Colors.Black, Transparency = 0.78, ZIndex = b.ZIndex + 1 })
+	UITheme.corner(lip, o.Corner or 0.22)
+	local lg = Instance.new("UIGradient")
+	lg.Rotation = 90
+	lg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+	lg.Parent = lip
 	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.7), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.08 })
 	b.Parent = parent
 	if UITheme.pressFx then
@@ -295,13 +334,15 @@ function UITheme.candyButton(parent, o)
 	return b
 end
 
--- Modal chassis panel: charcoal rounded body, thick black stroke, stud micro-texture. o: Name, Size, Position, ZIndex
+-- Modal chassis panel (Day 2 P8, REF-179 / REF-185): sleek navy (#0E1424) rounded container at 94 % opacity with a
+-- lighter top, framed by a thin crisp glow border (no stud dots, no thick black outline). o: Name, Size, Position, ZIndex
 function UITheme.panel(parent, o)
 	o = o or {}
-	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Color = o.Color or UITheme.Colors.Charcoal, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
+	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Transparency = 0.06, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
+	UITheme.gradient(p, { o.Color and UITheme.shade(o.Color, 0.1) or UITheme.Colors.NavyTop, o.Color or UITheme.Colors.Navy }, 90)
 	UITheme.corner(p, o.Corner or 0.04)
-	UITheme.stroke(p, o.Stroke or 0.01, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.tile(p, UITheme.Images.Stud, 0.07, 0.06, p.ZIndex)
+	local s = UITheme.stroke(p, math.min(o.Stroke or 0.006, 0.006), UITheme.Colors.Edge, Enum.ApplyStrokeMode.Border)
+	s.Transparency = 0.35
 	return p
 end
 

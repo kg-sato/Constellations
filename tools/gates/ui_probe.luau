@@ -54,12 +54,14 @@ for _, sg in pg:GetChildren() do
 		for _, g in sg:GetDescendants() do
 			if g:IsA("GuiObject") and shown(g) and g.AbsoluteSize.X > 1 and g.AbsoluteSize.Y > 1 then
 				local p, s = g.AbsolutePosition, g.AbsoluteSize
-				-- AbsolutePosition excludes the top-bar inset when IgnoreGuiInset is false; compare in screen space
-				local top = p.Y + (sg.IgnoreGuiInset and 0 or inset.Y)
+				-- compare with the element's own ScreenGui rect: AbsolutePosition shares its origin, and that rect is the
+				-- visible area (safe area for CoreUISafeInsets guis, the whole screen for edge-to-edge ones)
+				local o, os = sg.AbsolutePosition, sg.AbsoluteSize
+				local top = p.Y + inset.Y -- report in screen space
 				local slack = 2
 				-- content inside a ScrollingFrame may extend past the screen by design (the scroller itself is checked)
 				local scrolled = g:FindFirstAncestorWhichIsA("ScrollingFrame") ~= nil
-				if not scrolled and (p.X < -slack or top < -slack or p.X + s.X > vp.X + slack or top + s.Y > vp.Y + slack) then
+				if not scrolled and (p.X < o.X - slack or p.Y < o.Y - slack or p.X + s.X > o.X + os.X + slack or p.Y + s.Y > o.Y + os.Y + slack) then
 					if #res.offscreen < 30 then
 						table.insert(res.offscreen, string.format("%s pos=(%d,%d) size=(%d,%d)", g:GetFullName(), p.X, top, s.X, s.Y))
 					end
@@ -79,7 +81,9 @@ for _, sg in pg:GetChildren() do
 				if (g:IsA("TextLabel") or g:IsA("TextButton")) and g.TextScaled and g.Text ~= "" and not g.TextFits then
 					local line = TextService:GetTextSize("Ag", 12, g.Font, Vector2.new(1e4, 1e4)).Y
 					local wrapped = g.TextBounds.Y > line * 1.5 and g.TextBounds.Y > g.AbsoluteSize.Y + 2
-					if (wrapped or g.TextBounds.X > g.AbsoluteSize.X + 2) and #res.clipped < 30 then
+					-- not fitting while the drawn line is no taller than the box = a word cut sideways ("UNCOMMON" drawn "UNCOM")
+					local cutSideways = g.TextBounds.Y <= g.AbsoluteSize.Y
+					if (wrapped or cutSideways or g.TextBounds.X > g.AbsoluteSize.X + 2) and #res.clipped < 30 then
 						table.insert(res.clipped, string.format("%s %q", g:GetFullName(), g.Text))
 					end
 				end

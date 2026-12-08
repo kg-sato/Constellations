@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
@@ -24,7 +25,9 @@ ScreenManager.Closed = Signal.new() -- (name)
 
 local CENTER = Vector2.new(0.5, 0.5)
 local PANEL_ASPECT = 1.55 -- width / height of every modal panel
-local HEADER_H = 0.15 -- header strip, fraction of the panel height
+local HEADER_H = 0.12 -- header band, fraction of the panel height
+local BLUR_SIZE = 10 -- REF-185: subtle world blur behind an open modal
+local DIM_COLOR = Color3.fromRGB(4, 8, 20)
 local SINK_ACTION = "S5_ModalSinkSpace"
 
 -- Wave 1 placeholders (Wave 2 registers the real screens under the same names)
@@ -39,8 +42,55 @@ local PLACEHOLDERS = {
 
 local defs = {}
 local gui = nil
+local backdrop = nil -- edge-to-edge ScreenGui "ScreensBackdrop" (dim + vignette reach past the phone safe insets)
 local ctxRef = nil
 local current = nil -- { Name, Dim, Panel, Close, Cleanup, PrevSelected }
+
+-- one Lighting blur and one backdrop shared by every modal; tweened in and out, instant under ReducedMotion
+local function setBlur(on)
+	local b = Lighting:FindFirstChild("ModalBlur")
+	if not b then
+		b = Instance.new("BlurEffect")
+		b.Name = "ModalBlur"
+		b.Size = 0
+		b.Parent = Lighting
+	end
+	local goal = if on then BLUR_SIZE else 0
+	local shade = backdrop and backdrop:FindFirstChild("Backdrop")
+	if backdrop and on then
+		backdrop.Enabled = true
+	end
+	if UITheme.Motion and UITheme.Motion.reduced then
+		b.Size = goal
+		if shade then
+			shade.BackgroundTransparency = if on then 0.5 else 1
+		end
+	else
+		local ti = TweenInfo.new(if on then 0.2 else 0.12)
+		TweenService:Create(b, ti, { Size = goal }):Play()
+		if shade then
+			TweenService:Create(shade, ti, { BackgroundTransparency = if on then 0.5 else 1 }):Play()
+		end
+	end
+	if backdrop and not on then
+		task.delay(0.14, function()
+			if not current then
+				backdrop.Enabled = false
+			end
+		end)
+	end
+end
+
+-- dark vignette: two edge-darkening gradient frames (no radial gradient in Roblox UI)
+local function vignette(dim)
+	for i, rot in { 0, 90 } do
+		local v = UITheme.frame(dim, { Name = "Vignette" .. i, Color = DIM_COLOR, Transparency = 0, ZIndex = 1 })
+		local g = Instance.new("UIGradient")
+		g.Rotation = rot
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0.25) })
+		g.Parent = v
+	end
+end
 
 local function sfx(key)
 	if ctxRef and ctxRef.State then
@@ -101,6 +151,9 @@ function ScreenManager.Close(instant)
 		GuiService.SelectedObject = if prev and prev.Parent and prev.Visible then prev else nil
 	end
 	sfx("UIClose")
+	if not current then
+		setBlur(false)
+	end
 	local dim, panel = cur.Dim, cur.Panel
 	if instant or (UITheme.Motion and UITheme.Motion.reduced) then
 		dim:Destroy()
@@ -108,7 +161,6 @@ function ScreenManager.Close(instant)
 		dim.Active = false
 		local base = panel.Size
 		TweenService:Create(panel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(base.X.Scale * 0.86, base.Y.Scale * 0.86) }):Play()
-		TweenService:Create(dim, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
 		task.delay(0.13, function()
 			dim:Destroy()
 		end)
@@ -135,30 +187,34 @@ function ScreenManager.Open(name, args)
 	dim.AnchorPoint = CENTER
 	dim.Position = UDim2.fromScale(0.5, 0.5)
 	dim.Size = UDim2.fromScale(1, 1)
-	dim.BackgroundColor3 = UITheme.Colors.Black
-	dim.BackgroundTransparency = 0.45
+	dim.BackgroundTransparency = 1 -- the colour lives on the edge-to-edge backdrop
 	dim.BorderSizePixel = 0
 	dim.Active = true
 	dim.ZIndex = 1
 	dim.Parent = gui
+	setBlur(true)
 
 	local panel = UITheme.panel(dim, { Name = "Panel", Size = if small then UDim2.fromScale(0.95, 0.9) else UDim2.fromScale(0.72, 0.74), ZIndex = 2, Stroke = 0.008 })
 	UITheme.aspect(panel, PANEL_ASPECT)
 	panel.SelectionGroup = true
 	panel.Active = true
 
-	local header = UITheme.header(panel, def.Title or string.upper(name), def.Header or "HeaderCyan", HEADER_H)
-	local title = header:FindFirstChild("Title")
-	if title then -- REF-184: title sits left in the header, the X on the right
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Size = UDim2.fromScale(0.66, 0.74)
-		title.Position = UDim2.fromScale(0.04 + 0.33, 0.5)
+	-- REF-185 floating header: a bold white title riding the panel's top edge at the left (inside the band on short
+	-- phones, where the edge sits near the screen top), and a tilted glossy red X on the top-right corner.
+	local edgeY = if small then HEADER_H / 2 else 0.01
+	local title = UITheme.label(panel, { Name = "Title", Text = def.Title or string.upper(name), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, if small then 0.11 else 0.13), Position = UDim2.fromScale(0.035 + 0.31, edgeY), ZIndex = panel.ZIndex + 9, Stroke = 0.1 })
+	UITheme.gradient(title, { UITheme.Colors.White, Color3.fromRGB(190, 236, 255) }, 90)
+	local ts = title:FindFirstChildOfClass("UIStroke")
+	if ts then
+		ts.Color = Color3.fromRGB(10, 16, 40)
 	end
 
 	-- red X: size in panel-height units, >= 48 px on phones
 	local panelHpx = if small then math.min(mt.H * 0.9, mt.W * 0.95 / PANEL_ASPECT) else math.min(mt.H * 0.74, mt.W * 0.72 / PANEL_ASPECT)
-	local s = if mt.Touch then math.max(0.115, 48 / math.max(panelHpx, 1)) else 0.1
-	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(s / PANEL_ASPECT, s), Position = UDim2.fromScale((PANEL_ASPECT - 0.02 - s / 2) / PANEL_ASPECT, HEADER_H / 2) })
+	local s = if mt.Touch then math.max(0.115, 48 / math.max(panelHpx, 1)) else 0.12
+	local xY = if small then HEADER_H / 2 else 0.02
+	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(s / PANEL_ASPECT, s), Position = UDim2.fromScale((PANEL_ASPECT - 0.015 - s / 2) / PANEL_ASPECT, xY) })
+	holder.Rotation = 4
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -224,6 +280,13 @@ function ScreenManager.Mount(playerGui, ctx)
 		return gui
 	end
 	gui = UITheme.screenGui(playerGui, "Screens", 40)
+	backdrop = UITheme.screenGui(playerGui, "ScreensBackdrop", 39)
+	backdrop.IgnoreGuiInset = true
+	backdrop.ScreenInsets = Enum.ScreenInsets.None
+	backdrop.Enabled = false
+	backdrop:ClearAllChildren()
+	local shade = UITheme.frame(backdrop, { Name = "Backdrop", Color = DIM_COLOR, Transparency = 1, ZIndex = 1 })
+	vignette(shade)
 	setModalAttr(false)
 	UserInputService.InputBegan:Connect(function(input)
 		-- Escape that only leaves the chat box must not also close the screen

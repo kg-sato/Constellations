@@ -251,7 +251,7 @@ It records only concrete changes, the results of factual checks, and capture pat
 - World parts: 2,174 of 2,500.
 - `compile_check`: 0 errors.
 
-## P7: corridor composition
+## P7: corridor composition (commit 82b19fe)
 
 **Layout** (`src/server/WorldBuilder/Corridor.luau`). Each zone now has three layers:
 - **Framing beats.** There is one every ~100 studs, 25 in all. Each frames the tunnel in its cross plane:
@@ -320,3 +320,89 @@ It records only concrete changes, the results of factual checks, and capture pat
 - `zfight` scan: n=0.
 - `compile_check`: 0 errors.
 - World parts: 2,401 of 2,500.
+
+## P8: UI overhaul toward the REF-176 / REF-179 / REF-183 / REF-185 targets
+
+**Global chrome** (`UITheme`, `ScreenManager`, `ScreenKit`)
+- **Behind an open modal:**
+  - A Lighting `BlurEffect` "ModalBlur" (size 10) tweens in and out. It is set instantly under Reduced Motion.
+  - A new edge-to-edge ScreenGui `ScreensBackdrop` carries a navy dim (#040814 at 50 %) and a two-gradient vignette. It covers the phone safe-area margins that the old in-gui dim left bright. It is enabled only while a modal is open.
+- **Panels and cards:**
+  - Navy gradients (#18223F to #0E1424, 94 % opaque) with a thin #6E8CFF edge glow.
+  - No stud tiles or striped header bars any more.
+- **Header:**
+  - The title floats on the panel's top edge: bold white FredokaOne with a white-to-ice gradient and a dark outline. On short phones it sits inside the top band.
+  - The red X sits on the top-right corner, tilted 4 degrees.
+  - The header band is now 0.12 of the panel height (was 0.15).
+- **Buttons:** candy buttons gained a bevel shadow along the bottom and a deep-shade outline.
+- **Tabs:** a dark pill track with ghost tabs and one glowing lime active pill (Shop, Pets, Index, Odds).
+
+**Pets** (REF-179)
+- **Tiles:**
+  - Rarity-tinted inner gradient.
+  - A diagonal corner ribbon for the variant (GOLDEN / RAINBOW / COSMIC / Solar / Storm / Eclipse), clipped at the tile edge.
+  - A gold size pill (GIANT / COLOSSAL).
+  - A bold multiplier at the bottom left: rarity x size x variant income, e.g. x120 for a Colossal Rainbow Rare.
+  - A red NEW badge on pets that arrived since the screen was last opened in this session.
+- **Inspector card:**
+  - Tilted 2 degrees on desktop, with a rarity-tinted background and a rarity-coloured glow behind the 3D pet.
+  - Size and variant badges float over the pet ("COLOSSAL 2.5x", "RAINBOW 4x").
+  - Rarity and multiplier line, stat rows, and lime / red action buttons.
+- Studio-only QA seams:
+  - LocalPlayer `QAPetSelect` selects a species.
+  - `ServerStorage.TestPet` now takes an optional `:<MutMod>`.
+
+**Shop and Wings** (REF-185)
+- Star-pattern overlay (`vfx_star4` tiled) on every banner instead of stripes.
+- A soft round glow (`UITheme.glow`, `vfx_glow`) behind each icon and wing preview.
+- Cyan VIEW ODDS pills.
+- Wing cards:
+  - Each tier has its own saturated banner gradient.
+  - An angled gold "TIER n" badge.
+  - A lime buy pill and a cyan equip pill.
+
+**Daily** (REF-183)
+- A sky-to-space banner with a star overlay holds the seven day nodes on a path.
+- The path fills lime up to the streak.
+- Claimed nodes are ticked.
+- The next node glows lime, and a green "Claim!" speech bubble sits over it when the claim is ready.
+- The day 7 node is a larger gold medallion.
+- The chest cards below now use the navy cards.
+
+**HUD** (REF-176)
+- **Sidebar:** glossy rounded-square tiles on desktop as well (2 columns; touch keeps 3), in the order Wings, Pets, Index, Shop, Daily, More. Each tile has:
+  - a gradient and bevel;
+  - a top specular highlight band;
+  - its label riding over the bottom edge;
+  - the red badge.
+- **Settings:** the Dynamic HUD and Auto-Skip switches moved off the sidebar into the Settings modal, which already held all four.
+- **Launch power card:** glossy navy card with an edge glow.
+  - The track is dark navy with a cyan fill and a top highlight.
+  - The knob has a cyan glow.
+  - The timing capsule has a navy-to-edge-glow rim and a white glow on the marker.
+  - The knob and marker glows breathe slowly, and stay static under Reduced Motion.
+  - The card now rebuilds itself when the input mode changes after mount, as the sidebar already did. Before this, under Studio phone emulation the MAX / X buttons stayed at the desktop size (35 px).
+
+**Fixes found by the sweeps**
+- **Letterbox bars:** the `RevealBars` gui is now disabled while its bars are parked off screen.
+- **Odds legend:** on bodies narrower than 520 px it uses one-letter rarity names. It was clipped on phone 20:9.
+- **Tab height:** tabs keep the full row height, so they are 46 px on phones. The first P8 build had 41 px tabs.
+- **`ui_probe.luau` offscreen check:** it now compares each element with its own ScreenGui rect. The old check flagged full-screen edge-to-edge frames (IgnoreGuiInset guis) as 58 px above the screen.
+- **Launch card on phone 20:9:** the aim probe on 7 aspects found MAX and X at 43 px on the 780 x 360 phone. The touch top row went from 0.29 to 0.305 of the card height.
+- **Odds rows on phones:** on phone 16:9 and 20:9 the rarity word sat in a 43-48 px box beside the name. At the 12 px floor "UNCOMMON" and "COMMON" were drawn cut ("UNCOM", "COMMO"), with `TextFits = false`.
+  - Rows now put the rarity under the name whenever the body is narrower than 600 px.
+  - `ui_probe.luau` now also counts a TextScaled label as clipped when it does not fit and its drawn line is no taller than its box, i.e. a word cut sideways. The old rule missed this case.
+
+**Checks**
+- `tools/ui_sweep.py`, HUD on all 7 aspects (PC 16:9, Mac 16:10, iPad 4:3, phone 16:9, 19:9, 20:9, ultrawide 21:9): overlaps, small targets, small text, clipped, UIValidate and offscreen all 0.
+- `tools/screens_sweep.py`, all 7 screens on all 7 aspects (49 screens):
+  - With the tightened probe, every count was 0 except one clipped label on phone 16:9 and 19:9: the Odds pity note "Guaranteed Legendary+ in 400 rolls". It now uses the short form whenever the rows are stacked.
+  - The re-sweep of phone 16:9, 19:9, 20:9 and iPad 4:3 (28 screens) is all 0.
+  - Sheets: `qa/screens/<device>/sheet.png`.
+- Launch card aim probe on 7 aspects: 0 on every count after the row change. Captures: `qa/ui_p8/launch_aim_<device>.png`.
+- Pets grid and inspector with 10 granted pets (Normal / Giant / Colossal, Golden / Rainbow / Cosmic / Storm): `qa/ui_p8/pets_grid_*.png` and `pets_card_*.png` for PC 16:9 and phone 20:9.
+- Modal backdrop readback on phone 20:9 with Pets open: `ModalBlur` size 10, `ScreensBackdrop` enabled, shade at 0.5 transparency covering 779 x 359 px from (-47, -58), i.e. the whole screen including the safe-area margins. After closing: blur 0, backdrop disabled.
+- Console during the check runs: no errors.
+
+**Gap**
+- The Daily day-7 node shows the letter fallback instead of the Golden Robin picture in Play. `BuildPetModel` returns the model in Edit, so the cause is not yet known.

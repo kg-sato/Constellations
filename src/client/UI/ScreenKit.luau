@@ -200,16 +200,21 @@ function Kit.box(parent, name, rect, z)
 	return f
 end
 
--- dark rounded sub-card (REF-179 / REF-182 interiors). o: Name, Rect, Color, Corner, Stroke, Stud, ZIndex
+-- dark navy rounded sub-card (REF-179 / REF-185 interiors): a slightly lighter top and a thin crisp edge glow; stud
+-- dots only when asked (Stud = true; Day 2 P8 dropped them as the default). o: Name, Rect, Color, Corner, Stroke, Stud,
+-- ZIndex
 function Kit.card(parent, o)
 	o = o or {}
-	local f = UITheme.frame(parent, { Name = o.Name or "Card", Color = o.Color or C.CharcoalLight, ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
+	local col = o.Color or C.CharcoalLight
+	local f = UITheme.frame(parent, { Name = o.Name or "Card", ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
 	if o.Rect then
 		Kit.place(f, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
+	UITheme.gradient(f, { UITheme.shade(col, 0.07), col }, 90)
 	UITheme.corner(f, o.Corner or 0.08)
-	UITheme.stroke(f, o.Stroke or 0.025, nil, Enum.ApplyStrokeMode.Border)
-	if o.Stud ~= false then
+	local s = UITheme.stroke(f, math.min(o.Stroke or 0.025, 0.02), C.Edge, Enum.ApplyStrokeMode.Border)
+	s.Transparency = 0.55
+	if o.Stud == true then
 		UITheme.tile(f, UITheme.Images.Stud, 0.06, o.StudScale or 0.12, f.ZIndex)
 	end
 	return f
@@ -294,18 +299,25 @@ function Kit.setButton(b, text, kind, disabled)
 	end
 end
 
--- row of pill tabs. names = { { Key, Text } }, rect on parent. Returns { Set(key), Buttons }
+-- REF-185 tab switcher: a dark pill track with ghost tabs and one glowing lime active pill. names = { { Key, Text } },
+-- rect on parent. Returns { Set(key), Buttons }
 function Kit.tabs(parent, names, rect, onSelect, z)
 	local row = Kit.box(parent, "Tabs", rect, z)
+	row.BackgroundTransparency = 0.1
+	row.BackgroundColor3 = C.Navy
+	UITheme.corner(row, 0.5)
+	local edge = UITheme.stroke(row, 0.02, C.Edge, Enum.ApplyStrokeMode.Border)
+	edge.Transparency = 0.5
 	local n = #names
 	local t = { Buttons = {}, Current = nil }
 	for i, it in names do
 		local b = Kit.button(row, {
 			Name = "Tab_" .. tostring(it.Key),
 			Text = it.Text,
-			Kind = "Slate",
+			Kind = "Ghost",
 			Rect = { (i - 0.5) / n, 0.5, 1 / n - 0.02, 1 },
-			Corner = 0.35,
+			Corner = 0.5,
+			Stroke = 0.04,
 			OnActivated = function()
 				if t.Current ~= it.Key then
 					t.Set(it.Key)
@@ -318,7 +330,11 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 	function t.Set(key)
 		t.Current = key
 		for k, b in t.Buttons do
-			Kit.setButton(b, nil, if k == key then "Sky" else "Slate")
+			Kit.setButton(b, nil, if k == key then "Lime" else "Ghost")
+			local glow = b:FindFirstChildOfClass("UIStroke")
+			if glow then -- the active pill glows lime, ghost tabs keep a dark edge
+				glow.Color = if k == key then Color3.fromRGB(200, 255, 150) else C.Navy
+			end
 		end
 	end
 	return t
