@@ -763,3 +763,9 @@ Only the launch aim had been probed per device. A flight with a strong test wing
 - **Phone Index: "Rewards:" ran into its value** ("Rewards:+1 Pedestal"; the two text boxes touched). The label box is now 0.04-0.32 of the row and the value 0.35-0.65, so there is a gap and "+1 Pedestal" stays on one line on phone 20:9 (a narrower value box wrapped it to two lines; seen in a capture and changed before committing).
 - **The merge confirm's button was red**, the delete colour. `Kit.confirm` takes an optional button colour; the merge confirm uses purple, the colour of the card's MERGE button. Deletes keep red.
 - Check: mid-game save on 7 device shapes, 185 of 185 probes with all counts 0 (`qa/screens_mid/report.json`; includes `Pets_merge` on each shape). After the colour change: merge confirm on PC and phone 20:9 with counts 0 and a purple MERGE in the capture.
+
+## Probe tools kept (2026-12-08, about 05:00)
+
+The reveal and flight probes used tonight are now `tools/reveal_probe.py` and `tools/flight_probe.py` (outputs in `qa/state_probes/`, not committed).
+- Each Studio MCP call costs about 3.5 s here (a fresh `StudioMCP` per call, and its first studio list comes back empty for about 3 s; faster polling in `studio_live.py` was tried, gained nothing and was reverted). A probe loop therefore caught only one moment of a 12 s flight. `flight_probe.py` now flies once per probe and waits inside the client, in the probe's own call, for 0.5 / 3.5 / 6.5 / 9.5 s into the Flying state. It also waits for the test wing (tier 3) before the first launch.
+- Check: phone 19:9, 4 flights, 4 probes all in flight with all counts 0; the 6.5 s capture shows both toasts ("found a LEGENDARY Cosmic Lion!", "BREAKTHROUGH! ZODIAC NEBULA") and the Wing Power "+16.5K" fading beside its row. `reveal_probe.py` on phone 20:9: 8 probes, all counts 0.
