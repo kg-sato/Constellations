@@ -530,7 +530,7 @@ It records only concrete changes, the results of factual checks, and capture pat
 - The P9 open-items list said the Odds screen did not show size and variant chances. It does: they are listed below the pet rows and need a scroll. The site and this log now say that.
 
 **Checks after these changes**
-- 2-player soak after the `FlightServer` change: 17 runs, 16 PASS (each 79-82 s, 8 of 8 flights Ok, 0 errors, 0 warnings, ShadowScore 0 / 0) and 1 FAIL.
+- 2-player soak after the `FlightServer` change: 18 runs, 17 PASS (each 79-82 s, 8 of 8 flights Ok, 0 errors, 0 warnings, ShadowScore 0 / 0) and 1 FAIL.
   - The FAIL (`qa/soak/run_2147_3.json`, the third of a 4-run batch) is the old stall: Player1 had `ClientReady`, stood 6 studs from the pad centre in the Hub state with a ping of 0-1 ms, and never sent a LaunchRequest in any of its 3 flights; Player2 flew all 3. The server logged 0 errors and 0 warnings. This is the client stall from the P9 notes, which the `ClientReady` wait does not cover: that client had finished loading.
   - Ruled out with evidence: the test clients are their own Studio instances and answer MCP calls during a soak. The background client renders at 15 frames/s and the front one at 60, and a client whose window was minimized mid-soak kept flying and landing, so a throttled or minimized window is not the cause.
   - Read through, no fix found: every wait on the client's load path (`ClientBootstrap` requires and Inits) is either on a static ReplicatedStorage / PlayerScripts child or has a timeout (`Remotes.Get` waits 10 s, then errors inside the bootstrap's pcall).
