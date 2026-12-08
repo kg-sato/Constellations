@@ -661,6 +661,7 @@ function Kit.overlay(body, o)
 	dim.BorderSizePixel = 0
 	dim.ZIndex = body.ZIndex + 40
 	dim.Selectable = false
+	dim:SetAttribute("ModalBackdrop", true) -- tools/gates/ui_probe.luau: buttons under it are covered, not tap conflicts
 	dim.Parent = body
 	UITheme.corner(dim, 0.03)
 	local card = Kit.card(dim, { Name = "Card", Rect = { 0.5, 0.5, o.W or 0.6, o.H or 0.6 }, Color = C.Charcoal, Corner = 0.08, Stroke = 0.02, ZIndex = dim.ZIndex + 1 })

@@ -78,7 +78,8 @@ for _, sg in pg:GetChildren() do
 						end
 						a = a.Parent
 					end
-					if x1 - x0 > 1 and y1 - y0 > 1 then
+					-- a modal backdrop is a cover, not a tap target: what pokes out above it keeps its taps
+					if x1 - x0 > 1 and y1 - y0 > 1 and g:GetAttribute("ModalBackdrop") ~= true then
 						table.insert(buttons, { g = g, r = { x0, y0, x1, y1 } })
 					end
 					local minDim = math.min(s.X, s.Y)
@@ -118,7 +119,9 @@ local covers = {}
 for _, sg in pg:GetChildren() do
 	if sg:IsA("ScreenGui") and sg.Enabled and not ENGINE_GUIS[sg.Name] then
 		for _, c in sg:GetDescendants() do
-			if c:IsA("GuiObject") and not c:IsA("GuiButton") and c.Active and c.BackgroundTransparency < 0.5 and shown(c) then
+			-- a tap-outside-to-close backdrop is a button by design (Kit.overlay marks it ModalBackdrop)
+			local panel = not c:IsA("GuiButton") or c:GetAttribute("ModalBackdrop") == true
+			if c:IsA("GuiObject") and panel and c.Active and c.BackgroundTransparency < 0.5 and shown(c) then
 				table.insert(covers, c)
 			end
 		end

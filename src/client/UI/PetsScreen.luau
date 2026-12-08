@@ -248,8 +248,11 @@ function PetsScreen.Build(body, args, api)
 			wide = true
 			bh = Kit.tap(d, 0.2, 1)
 			el.Name = Kit.text(content, { Name = "Name", Rect = { 0.21, 0.08, 0.4, 0.12 } })
+			-- one row for rarity and multiplier: beside the stars "COMMON  x1.0" wrapped on phones (0.2 of the card); the
+			-- rarity word and the card's rarity colour carry what the stars said
 			el.Stars = Kit.text(content, { Name = "Stars", Color = C.Gold, Rect = { 0.12, 0.19, 0.22, 0.08 } })
-			el.Tags = Kit.text(content, { Name = "Tags", Rect = { 0.32, 0.19, 0.2, 0.08 }, Stroke = 0.12 })
+			el.Stars.Visible = false
+			el.Tags = Kit.text(content, { Name = "Tags", Rect = { 0.21, 0.19, 0.4, 0.08 }, Stroke = 0.12 })
 			el.VRect = { 0.21, 0.5, 0.4, 0.5 }
 			el.BadgeY, el.BadgeX, el.BadgeW, el.BadgeH = 0.27, { 0.11, 0.31 }, 0.19, 0.075
 			local vf = Kit.viewport(content, "View", el.VRect)
@@ -716,6 +719,14 @@ function PetsScreen.Build(body, args, api)
 	end)
 	if game:GetService("RunService"):IsStudio() then -- Studio-only QA seam: LocalPlayer QAPetSelect = species id selects it
 		local lp = game:GetService("Players").LocalPlayer
+		-- QAPetAction = a card button name ("Pedestal", "Merge", "Delete") presses it for the selected pet (the dialogs
+		-- they open; taps miss under device emulation)
+		bag.add(lp:GetAttributeChangedSignal("QAPetAction"):Connect(function()
+			local a = lp:GetAttribute("QAPetAction")
+			if type(a) == "string" and a ~= "" then
+				S.CardAction(a)
+			end
+		end))
 		bag.add(lp:GetAttributeChangedSignal("QAPetSelect"):Connect(function()
 			local sp = lp:GetAttribute("QAPetSelect")
 			for _, e in entries do
