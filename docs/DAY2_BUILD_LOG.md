@@ -773,7 +773,7 @@ The reveal and flight probes used tonight are now `tools/reveal_probe.py` and `t
 - On a phone the flight bar can read "OVERDRIVE READY!" with no button in flight. That is by design: Overdrive is switched on from the hub's lightning button before a launch (`HUDController`, server `ActivateOverdrive`).
 - The P8 note about the Daily day-7 node once showing the letter "G": `Kit.petPicture` draws the letter only when `PetVisualController` is not loaded yet. That fits the client bootstrap race fixed after P9 (controllers that arrived late were never loaded); it has not been seen since.
 
-## Client cost with a full server's pedestal pets (2026-12-08, about 05:30)
+## Client cost with a full server's pedestal pets (2026-12-08, about 05:15)
 
 PerfStats had only been read with one player and an empty plot. A Play test set all 8 plots x 10 pedestals on the server to Colossal Mythic pets of 8 species (the attributes the client renders pedestal pets from); 70 pet models were built (the player's own plot resyncs to its real, empty pedestals). Read at the hub centre and beside a plot row, on this PC:
 - No mutation: client script avg 0.19 ms, p95 0.36 ms; `PetVisualController` 0.10 ms. Pedestal posing is already capped at 16 pets a frame.
