@@ -623,7 +623,7 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - `hero_fly_z*`: the camera is now a high chase view behind the flyer, so the wings' top faces and the section's corridor ahead are both in frame. The old view from straight above showed only fog under the player; a level chase view tried first showed mostly the legs.
 
 **Recorder**
-- `tools/review_play.py`: the test wing for the `starter` and `route` beats is now set 4 s before recording starts, not during it. The old route clip opened on the previous wing for 0.8 s.
+- `tools/review_play.py`: the test wing for the `starter` and `route` beats is now set 4 s before recording starts, not during it. The old route clip opened on the previous wing for 0.8 s. Checked by re-recording `05_route` (23:38): frames at 0.05 s, 0.5 s and 1.5 s all show the T6 Galaxy wings. The published video keeps its earlier cut, which already trimmed those 0.8 s.
 
 **Review site**
 - The route segment is 0.8 s shorter, so the four later video chapters were 0.8 s late. They now start at 100.5 s (Legendary), 103.1 s (Mythic), 108.2 s (Secret) and 116.3 s (your base). Frames at each start show the right beat; each reveal opens with its in-hub anticipation, then cuts to the stage at 2.4 s, 10.7 s and 21.4 s of the reveals clip.
