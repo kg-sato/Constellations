@@ -671,3 +671,8 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - Photos 01-11 still showed the old edge-on Section 2 rainbow as a pink pole beyond the hub, and photos 08-11 aimed at the Wing Shop and Shrine spots from before the P5 mirror ((+-35, -25) instead of (+-42, -28)), so 11 cut the shrine off at the frame edge.
 - `tools/prelaunch_shots.py`: the station cameras now aim at (+-42, -28). The Wing Shop close-up looks along the diagonal it faces; the Shrine close-up looks from the runway side, where it opens.
 - Reshot 01-11 and republished the review artifact as version `1796706149-aaeb`.
+
+**Thumbnail candidates rebuilt** (`qa/thumbs/`, owner picks one; none uploaded)
+- The four Day 1 candidates still showed the Day 1 wings, pets and hub (old crystal T6 wings, the old Nebula Dragon, "LOCKED" over every pedestal). First reshot the review stills with a hub background (hero wings 34-39, pet lineups 46-51, colossal and giant 52-55, events 56-61) so they show the current world without the old rainbow bar or pedestal labels.
+- Rebuilt with `tools/thumb_compose.py` from those stills: "FLY TO SPACE!" on the T6 Galaxy wings (39), "6 SKY WORLDS" on the Section 2 gate (17), "ZEUS STORM!" on the storm chase shot with two bolts (57) and "COLOSSAL SECRET!" on the 2.5x Nebula Dragon beside the avatar (52). `qa/thumbs/sheet.png` shows all four.
+- Text check against the configs: Zeus Storm `LuckAdd` 0.40 ("+40% LUCK FOR EVERYONE"); Secret rarity `Chance` 0.0005. The old line "1 IN 2,000" under "COLOSSAL SECRET!" read as the odds of a colossal secret, which are lower (Colossal size `Chance` 0.015 on top), so the line now reads "SECRET PETS: 1 IN 2,000".
