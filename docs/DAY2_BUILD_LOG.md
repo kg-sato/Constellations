@@ -617,16 +617,17 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 ## After P9: capture fixes and a launch trace for the soak stall
 
 **Photos**
-- `tools/gates/prelaunch_stage.luau` now runs `ContentProvider:PreloadAsync` on every staged MeshPart (capped at 8 s), then waits 1 s before the shot. Without it `37_hero_hub_t4` caught a blurry low-res mip with no plates visible, and `38_hero_hub_t5` came out grey twice. With it, all six hub stills show the full maps on the first shot.
+- `tools/gates/prelaunch_stage.luau` now runs `ContentProvider:PreloadAsync` on every staged MeshPart (capped at 8 s), then waits 1 s before the shot. Without it `37_hero_hub_t4` caught a blurry low-res mip with no plates visible, and `38_hero_hub_t5` came out grey twice. The first run with it shot all six hub stills with full maps. The next run still caught T4 at the blurry mip once, so every `hero_*` photo is now shot twice and the frame with more edge detail in its centre is kept (`sharpness()` in `tools/prelaunch_shots.py`). In the final run every pair matched, and all 12 wing photos show their full maps.
 - `hero_hub_t*`: the camera moved back from 11 to 14 studs, because the baked shells are bigger than the old wings and were cropped at the top and sides.
-- `pets_zone*`: pets stand 7 studs apart (was 9) and the camera is 14 studs away (was 19), so the four pets fill the row. The old framing left half the frame as empty floor.
-- `hero_fly_z*`: the camera is now a high chase view behind the flyer, so the section's corridor shows ahead. The old view from straight above showed only fog under the player.
+- `pets_zone*`: pets stand 6.5 studs apart (was 9) and the camera is 14 studs away (was 19), so the four pets fill the row and none is cut by the frame edge (at 7.5 apart from 13 studs the end pets were cut). The old framing left half the frame as empty floor.
+- `hero_fly_z*`: the camera is now a high chase view behind the flyer, so the wings' top faces and the section's corridor ahead are both in frame. The old view from straight above showed only fog under the player; a level chase view tried first showed mostly the legs.
 
 **Recorder**
 - `tools/review_play.py`: the test wing for the `starter` and `route` beats is now set 4 s before recording starts, not during it. The old route clip opened on the previous wing for 0.8 s.
 
 **Review site**
 - The route segment is 0.8 s shorter, so the four later video chapters were 0.8 s late. They now start at 100.5 s (Legendary), 103.1 s (Mythic), 108.2 s (Secret) and 116.3 s (your base). Frames at each start show the right beat; each reveal opens with its in-hub anticipation, then cuts to the stage at 2.4 s, 10.7 s and 21.4 s of the reveals clip.
+- Rebuilt the site images (95) and republished the artifact as version `1796704622-609b` with the new chapter times, wing photos 34-45 and pet photos 46-51.
 
 **Soak stall trace**
 - `FlightServer` now counts each `LaunchRequest` it receives (`LaunchRequests` player attribute) and stores the last reject reason (`LastLaunchReject`). When a soak flight fails, `ServerSoakTest` writes both into the flight record. 0 requests means the client never asked to launch; a reason means the server refused it. The P9 notes could not tell these two cases apart.
