@@ -556,11 +556,11 @@ It records only concrete changes, the results of factual checks, and capture pat
 
 | Tier | Shape | Painted map | Tris per pair |
 |---|---|---|---|
-| T1 FeatherStarter | rounded feathers | warm white, gold tips on primaries and secondaries | 1,432 |
+| T1 FeatherStarter | rounded feathers | warm white, rich gold tips on primaries and secondaries | 1,432 |
 | T2 PrismFeathers | rounded feathers | pink to lilac to sky-blue along the wing, opal sheen on the shafts, rainbow tips at 60% alpha | 1,432 |
 | T3 ThunderWings | zigzag bolt cuts on the flight-feather edges, pointed tips | navy to storm blue, cyan veins down every shaft, pale electric tips | 1,648 |
 | T4 AeroJets | blunt armour plates, no barbs or splits | white flight plates, slate covert plates, raised ridge, panel seam, cyan edge trim | 1,480 |
-| T5 LunarShards | narrow pointed shards with gaps | silver-blue crystal, facet bands, bright core, deep-blue tips | 1,236 |
+| T5 LunarShards | narrow pointed shards with gaps | silver-blue crystal, facet bands, bright core, deep-blue tips, glowing edges along the gaps | 1,236 |
 | T6 GalaxyWings | rounded feathers | purple / magenta / blue noise nebula with star dots, gold shaft ribs and gold vane edges | 1,432 |
 
 The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays under 2,000 triangles.
@@ -569,14 +569,17 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 
 | Tier | Model asset | Texture |
 |---|---|---|
-| FeatherStarter | 93213633794354 | 133885851769176 |
+| FeatherStarter | 108597643740853 | 139278347157919 |
 | PrismFeathers | 132301092455136 | 91971247951938 |
 | ThunderWings | 115389023140092 | 123791024339418 |
 | AeroJets | 125458840714063 | 129397199696692 |
-| LunarShards | 87451869701903 | 96949674578677 |
+| LunarShards | 100847501630557 | 79424233105940 |
 | GalaxyWings | 118610651030889 | 76816908302849 |
 
-- LunarShards was baked and uploaded twice. The first upload, 129074387101597, read washed out against the bright hub. It was replaced by a more saturated bake and is no longer used.
+- Superseded uploads, no longer used:
+  - LunarShards 129074387101597 read washed out against the bright hub.
+  - LunarShards 87451869701903 was replaced by a bake with glowing shard edges along the gaps (the P3 brief asks for "glowing gaps").
+  - FeatherStarter 93213633794354 was replaced by a bake with richer gold tips (the gold starts at 64% of the barb length instead of 74%).
 
 **Swap**
 - `tools/wing_tiers_swap.py` uploads each GLB (or reuses the logged id with `--no-upload`), inserts it and stages WingL / WingR in `ServerStorage.QA_Keep.WingTiers.<Id>` against an UpperTorso at the origin. Blender `(x, y, z)` maps to torso space `(-x, z, y)`, which was measured on the spike 8 avatar.

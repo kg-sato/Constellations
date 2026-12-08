@@ -1339,5 +1339,19 @@
   "assetId": "87451869701903",
   "name": "Constellation_Wing_LunarShards",
   "time": "2026-12-07 22:27"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "108597643740853",
+  "name": "Constellation_Wing_FeatherStarter",
+  "time": "2026-12-07 22:34"
+ },
+ {
+  "file": "assets\\models\\WingTiers\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "100847501630557",
+  "name": "Constellation_Wing_LunarShards",
+  "time": "2026-12-07 22:34"
  }
 ]

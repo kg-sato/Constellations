@@ -70,8 +70,8 @@ def fbm(x, y, seed, oct=4):
 # (primaries 0.95, secondaries 0.55, coverts 0), ur u along the feather, X / Z wing-plane studs, S shading 0..1
 
 def p_starter(d):
-    tip = np.where(d["kw"] > 0.9, 1.0, np.where(d["kw"] > 0.5, 0.75, 0.0)) * sm(0.74, 0.96, d["uu"])   # tips only
-    gold = lerp(c(1.0, 0.80, 0.30), c(0.93, 0.50, 0.07), sm(0.85, 1.0, d["uu"]))
+    tip = np.where(d["kw"] > 0.9, 1.0, np.where(d["kw"] > 0.5, 0.8, 0.0)) * sm(0.64, 0.92, d["uu"])   # rich gold tips
+    gold = lerp(c(1.0, 0.78, 0.24), c(0.90, 0.44, 0.04), sm(0.80, 1.0, d["uu"]))
     base = lerp(c(0.995, 0.97, 0.925), gold, tip)
     return shade(base, d["S"], c(0.46, 0.46, 0.74)), None
 
@@ -113,7 +113,8 @@ def p_lunar(d):
     base = lerp(base, c(0.92, 1.0, 1.0), 0.55 * (1 - sm(0.0, 0.22, d["ad"])))       # glowing core
     tip = np.maximum(d["kw"], 0.5) * sm(0.65, 0.95, d["uu"])
     base = lerp(base, c(0.36, 0.48, 1.0), 0.85 * tip)
-    return shade(base, d["S"], c(0.40, 0.46, 0.82)), None
+    rgb = shade(base, d["S"], c(0.40, 0.46, 0.82))
+    return lerp(rgb, c(0.86, 0.98, 1.0), 0.6 * sm(0.72, 0.98, d["rel"])), None      # glowing shard edges along the gaps
 
 
 def p_galaxy(d):
