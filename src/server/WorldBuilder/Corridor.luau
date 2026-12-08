@@ -798,7 +798,9 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 			if odd then
 				meshProp(m, "RainbowArch", frame * CFrame.new(0, 39.3, 0), 127.7) -- arc centre 20 below the axis
 			else
-				meshProp(m, "RainbowArch", frame * CFrame.new(0, -121.3, 0) * CFrame.Angles(0, math.pi / 2, 0), 127.7) -- apex 55 below
+				-- apex 55 below, in the cross plane like the arch above: turned along the route it showed edge-on as one pink bar
+				-- from the chase cam, and its rear foot stood in the middle of the ground path
+				meshProp(m, "RainbowArch", frame * CFrame.new(0, -121.3, 0), 127.7)
 				pair("CrystalPagoda", 26, hw + 24, -6, 0, 0.06)
 			end
 		elseif zone.Id == 3 then -- REF-071/073: leaning basalt spire pairs (odd), Tesla coils arcing a bolt over the ceiling (even)

@@ -644,3 +644,18 @@ The bottom pair (and the T6 middle pair) reuse the same mesh, so each pair stays
 - Checks: `compile_check` 81 scripts, 0 errors. Play: `ClientModules` lists all 9 controllers, and StarterPlayerScripts shows 97 descendants on the client, so the path check can see the template. One AutoTest flight: `RunsCompleted` 1, `LaunchRequests` 1, no reject, and no bootstrap warning in the console.
 - 2-player soak after the fix: 16 consecutive PASS (each 79-82 s, 8 of 8 flights Ok, 0 errors, 0 warnings), with `soak_catch.py` running beside the first 15; it caught nothing. Before the fix the stall came about once in 20 to 30 runs, so 16 passes fit a fix but do not prove it alone; the catch above is what shows the cause.
 - `compile_check`: 81 scripts, 0 errors. `gate0`: PASS, 0 fails.
+
+## After P9: regression after the bootstrap fix, and the Section 2 rainbow seen as a pink bar
+
+**Regression after the `ClientBootstrap` fix** (about 23:40, one Play session)
+- `ClientModules` lists all 9 controllers.
+- Full-route flight (Studio `TestWing = 6:200000`, AutoTest `1:Perfect`): FinalS 2,700, Section 6, 39 pickups, BestZone 6.
+- PerfStats after that flight: client avg 0.11 ms, p95 0.276 ms, max 0.435 ms (gate 2.0 ms; top Windmills 0.073 ms); server avg 0.001 ms, max 0.097 ms (gate < 5.0 ms).
+- `ui_sweep`, HUD on 7 aspects: overlaps, small targets, small text, clipped, UIValidate and offscreen all 0.
+- `zfight_scan`: n=0 over 5,226 faces. Console over the session: 0 errors, 0 warnings, 0 infinite-yield lines, no bootstrap warning.
+
+**Section 2 rainbow seen as a pink bar** (found in a sweep of the 95 review photos)
+- The under-route rainbow beat (the middle Section 2 beat) was turned 90 degrees to run along the route. From the chase cam it was edge-on, so players saw one pink bar below them instead of a rainbow (`flight_phone`, `flight_2`). Because of the 20 degree climb its rear foot also reached 46 studs below the ground slab top, so a pink pole stood in the middle of the Rainbow Cloudlands ground path (`29_ground2`), where players land.
+- Fix in `Corridor.luau`: that arch now stands in the cross plane, like the arch over the route. Its top stays 55 studs below the flight line, its feet sit 97-128 studs to each side (outside the 160-stud ground path) and their lowest point is 31 studs above the ground top.
+- Checks: a scan of every `FloatingDecor` part for boxes that reach within 14 studs of the ground top over the ground paths found only a Section 1 grass island over the left bank, which floats clear of it in `28_ground1`. Flight-view and ground-view captures before and after show the bar replaced by a face-on rainbow and an empty ground path. `compile_check` 81 scripts, 0 errors; `gate0` PASS, 0 fails; `zfight_scan` n=0.
+- Reshot photos 17-19, 28-33, 40, 41, 62 and 63 (`qa/prelaunch/`) and the P9 in-play captures (launch timing and flights on PC and phone), re-recorded the `starter` and `route` clips and recut the review video with the same trims (128.3 s, so the chapter times are unchanged). Republished the review artifact as version `1796705501-75f8`.
