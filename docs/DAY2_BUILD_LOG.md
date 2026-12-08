@@ -816,3 +816,11 @@ New `tools/leak_probe.py` opens and closes each menu through the Studio-only `QA
 - 1,808 hostile calls (26 fewer than Day 1: `BuyEgg` x 26 bad payloads), 0 client send errors.
 - Before and after: Stardust 823, WingPower 55, PetCount 1, WingTier 1, PityCounter 0, RunsCompleted 1, BestZone 2. No gain on any key (Overdrive charge rises with time, as designed). Player still in game; ShadowScore 1,806 (rejects counted, as designed).
 - Console: 14 lines, none an error. The only warnings are the expected Studio DataStore notice, one logged `LaunchRequest` reject and two engine notices that the 200,000-character telemetry payload was dropped as too large.
+
+## Pets screen with a full bag; sound gate re-run (2026-12-08, about 07:00-07:30)
+
+- `check_sound_lengths.py` re-run: 38 of 38 OK, 0 too long, 0 failed (exit 0).
+- New `tools/fullbag_probe.py` fills the bag to its 50-pet cap through the Studio-only `TestPet` seam (all 24 species, Normal / Giant / Colossal, Golden / Rainbow / Cosmic), opens the Pets screen and records the client Heartbeat frame times. Opening with an empty bag: no frame over 19 ms. Opening with 50 pets: one 77-90 ms frame, then normal frames. The whole grid of 50 tiles (about 25 instances each) was built in that one frame; the pictures were already paced at 10 a frame.
+- **Fix:** `PetsScreen` builds at most 8 new tiles a frame and finishes the rest on the next frames (top rows first). After it: worst frame 21.9-24.9 ms on the PC and phone 20:9 shapes; all 50 tiles and pictures drawn 0.13 s after the open. UI probe on both: all counts 0. Client script time avg 0.13 ms, max 0.63 ms.
+- **The empty inspector card was the Common grey fill.** With no pet selected (every PC/tablet open until a tap), the card beside the grid was a flat light-grey box, the look P8 asked to replace. It now uses the panel navy until a pet is picked; a picked pet still sets its rarity fill.
+- Menus from a new save re-run after both changes (`qa/screens/report.json`): 49 of 49 opened on all 7 device shapes, all counts 0.

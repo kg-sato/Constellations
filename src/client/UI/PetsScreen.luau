@@ -24,6 +24,7 @@ local PetsScreen = {}
 local C = UITheme.Colors
 local MAX_BATCH = 32
 local PICTURES_PER_FRAME = 10
+local TILES_PER_FRAME = 8 -- a full 50-pet bag built in one frame was a 60 ms hitch on open (tools/fullbag_probe.py)
 local NEXT_SIZE = { Normal = "Giant", Giant = "Colossal" }
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
 
@@ -518,6 +519,7 @@ function PetsScreen.Build(body, args, api)
 		end
 		local shown = 0
 		local present = {}
+		local made, more = 0, false
 		for _, e in list do
 			present[e.Uid] = true
 			if seen and not seen[e.Uid] then
@@ -525,6 +527,11 @@ function PetsScreen.Build(body, args, api)
 			end
 			local t = tiles[e.Uid]
 			if not t then
+				if made >= TILES_PER_FRAME then -- the rest next frame
+					more = true
+					continue
+				end
+				made += 1
 				t = makeTile(scroll, e, big, onTap)
 				tiles[e.Uid] = t
 			end
@@ -597,12 +604,23 @@ function PetsScreen.Build(body, args, api)
 		else
 			clearCard()
 			S.CardEl = nil
+			cardGrad.Color = ColorSequence.new(C.NavyTop, C.Navy) -- empty card: panel navy, not the Common grey fill
 			hint.Visible = true
 			card.Visible = not overlayCard
 		end
 		if #pictureQueue > 0 then
 			S.Token += 1
 			task.spawn(pump, S.Token)
+		end
+		if more and not S.MorePending then
+			S.MorePending = true
+			task.spawn(function()
+				task.wait()
+				S.MorePending = false
+				if S.Alive then
+					S.RefreshGrid()
+				end
+			end)
 		end
 	end
 
@@ -738,6 +756,10 @@ function PetsScreen.Build(body, args, api)
 		end))
 	end
 	Kit.watch(bag, { "OwnedPets", "EquippedPets", "PlotSlots", "AutoDeleteUnlocked", "UnlockedIndexIds" }, { "MaxPedestals", "BagCapacity" }, S.RefreshGrid)
+	S.Alive = true
+	bag.add(function()
+		S.Alive = false
+	end)
 	S.RefreshGrid()
 	return bag.clear
 end
