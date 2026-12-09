@@ -43,6 +43,9 @@ export type Payload = {
 local SUMMARY_AUTO_SECONDS = 1.2 -- AutoSkip / AutoTest: continue after the summary has shown this long
 local FALLBACK_AUTO_SECONDS = 2.5
 local CONTINUE_CAP = 30 -- never wait forever for a tap (the server auto-returns well before this)
+-- slow drift of the hover summary camera (rad/s): at 0.06 it turned about 70 degrees in a 20 s wait for a tap, and the
+-- escort pets swung in front of the hero mount
+local SUMMARY_ORBIT = 0.02
 local HUB_WAIT = 3
 -- moonlit ambients for the Mythic and Secret falls (Exposure never drops more than 0.35: Day 2 brief, never -1.2)
 local MOONLIT, MOONLIT_OUT = Color3.fromRGB(150, 140, 200), Color3.fromRGB(180, 170, 230)
@@ -821,7 +824,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	-- first-time section milestone (sections 2-6): its own 2.5 s beat during the aerial hover, never skipped
 	local bt = payload.Breakthrough
 	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
-		shot(wideFocus, sumDist, sumH, sumLook, 60, 0.06, 3, false, side)
+		shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 3, false, side)
 		uiCall("ShowMilestone", bt)
 		State.PlaySfx("RevealLegendary")
 		if pvc and type(pvc.PlayRevealBurst) == "function" then
@@ -843,7 +846,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 
 	-- aerial hover summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	shot(wideFocus, sumDist, sumH, sumLook, 60, 0.06, 2, false, side)
+	shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 2, false, side)
 	local continued = false
 	if revealUI and revealUI.ContinuePressed then
 		table.insert(conns, revealUI.ContinuePressed:Connect(function()
