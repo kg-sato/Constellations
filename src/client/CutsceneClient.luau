@@ -220,6 +220,7 @@ end
 -- per extra pet. FlightServer.revealSeconds keeps the server auto-return in step with these.
 local FALL_V = 30 -- real studs/s the player drops at full fall speed
 local VIRTUAL_V = 85 -- the fall speed the passing clouds and speedlines show
+local HERO_YAW = 0.35 -- the hero shot's camera side (heroShot); the catch light rig is aimed from there
 local FALL_TEASER = { GoldBeam = "A golden radiance breaks the clouds...", DarkOrbit = "Something ancient answers the fall...", Blackout = "The constellations shatter..." }
 
 type Fall = {
@@ -384,6 +385,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	setHud(false)
 	State.FallCaught = false
+	State.FallHover = false
 	local pvc0 = if ctx then ctx.Get("PetVisualController") else nil
 	if pvc0 and type(pvc0.SpawnRevealPets) == "function" then
 		pcall(pvc0.SpawnRevealPets, {}, landingCF) -- clears the last reveal and restarts its clock
@@ -457,9 +459,14 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			return stopFall(f)
 		end
 		local col = rarityOf(pet).Color
-		local preview = Vector3.new(if i % 2 == 1 then 6 else -6, -3, 2)
+		-- the fall camera sits on the -Z side (fallShot Yaw = pi): intercepts happen on that side, clear of the wings
+		local preview = Vector3.new(if i % 2 == 1 then 6 else -6, -3, -3)
 		if RevealStage and not skipped then
-			RevealStage.Comet(f.pos + Vector3.new(preview.X * 3, -45, 8), f.pos + Vector3.new(preview.X * 2.2, -18, 4), f.pos + preview - Vector3.new(0, f.v * 0.1, 0), col, 0.3)
+			RevealStage.Comet(f.pos + Vector3.new(preview.X * 3, -45, 8), f.pos + Vector3.new(preview.X * 2.2, -18, 4), f.pos + preview - Vector3.new(0, f.v * 0.3, 0), col, 0.3)
+			-- the pet flares out when its comet arrives (0.25 + 0.3 = the 0.55 s intercept the server times)
+			if not wait(0.3) then
+				return stopFall(f)
+			end
 		end
 		local m = spawnPet(pet, preview, 0)
 		uiCall("ShowPet", pet, i, n)
@@ -475,7 +482,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end)
 		if m then
 			local pf = f.pets[#f.pets]
-			pf.goal = slot(i, petExt(m))
+			local g = slot(i, petExt(m))
+			pf.goal = Vector3.new(g.X, g.Y, -g.Z) -- in formation on the fall camera's side; the summary re-seats them
 		end
 	end
 
@@ -513,7 +521,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if hero and RevealStage then
 			task.delay(0.3, function()
 				if cutsceneToken == token and hero and hero.Parent then
-					RevealStage.Fit(hero, tier)
+					RevealStage.Fit(hero, tier, Vector3.new(math.sin(HERO_YAW), 0, math.cos(HERO_YAW)))
 				end
 			end)
 		end
@@ -525,7 +533,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if c and type(c.SetCutsceneShot) == "function" then
 			c.SetCutsceneShot({ Focus = f.pos, Track = function(): Vector3
 				return f.pos - Vector3.new(0, heroExt.Y * 0.45 + 1, 0)
-			end, Yaw = 0.35, Distance = 10 + R * 1.5, Height = 1.5 + R * 0.25, LookHeight = 0, Fov = fov or 58, OrbitSpeed = orbit, Rate = 3 })
+			end, Yaw = HERO_YAW, Distance = 10 + R * 1.5, Height = 1.5 + R * 0.25, LookHeight = 0, Fov = fov or 58, OrbitSpeed = orbit, Rate = 3 })
 		end
 	end
 
@@ -536,6 +544,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end
 		f.caught = true
 		State.FallCaught = true
+		State.FallHover = true -- no mount: the wings catch the air
 		f.hover = f.pos + Vector3.new(0, 2, 0)
 	elseif tier == "Pop" then
 		-- Tier A: brisk plunge -> swoop & catch -> aerial hero hold (0.45 stall + 0.6 + 0.35 comet + 0.3 + 0.7 = 2.4 s)
@@ -739,10 +748,13 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			RevealStage.Nova(f.pos, 26, Color3.fromRGB(255, 236, 170))
 			RevealStage.Shockwave(f.pos, Color3.fromRGB(120, 240, 255), 40, 0.8)
 			RevealStage.RainbowBeams(f.pos, -toCam())
+			RevealStage.BlowClouds(70)
 		end
 		Signals.CameraShake:Fire(1.0, 0.4)
 		f.scale = 1
 		catchHero(true, top.Color, Color3.fromRGB(120, 240, 255))
+		-- the server-wide Secret banner (PetGachaServer RareDrop toast to every player) is named on screen at the catch
+		uiCall("Teaser", "SECRET DISCOVERY! The whole server sees your " .. petName(heroPet) .. "!")
 		if not wait(0.9) then
 			return stopFall(f)
 		end
@@ -770,9 +782,11 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	f.scale = 1
 	LightingFx.TweenTo(snap, 0.8)
+	uiCall("Teaser", nil)
 	if RevealStage then
 		RevealStage.Unfit(0.8)
 	end
+	State.FallHover = true -- WingMotion: spread from the ride tuck for the summary
 	Signals.Duck:Fire(false)
 	-- crescent beside the player for the summary: the hero in front, the others either side
 	for i, p in f.pets do
@@ -792,10 +806,23 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	local wk = big ^ 0.9
 
+	-- the aerial hover: the player and the pets in the open space left of the right-aligned card (the section card,
+	-- then the rewards card, sit in the same place, so one framing holds through both beats)
+	local sumDist, sumH, sumLook, side = (15 + n * 1.5) * wk, 4 * wk, 0.5 * wk, 0
+	local okL, cardLeft = pcall(function(): number?
+		return if revealUI and type(revealUI.SummaryLeft) == "function" then revealUI.SummaryLeft() else nil
+	end)
+	local vcam = workspace.CurrentCamera
+	if okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0 then
+		local d = math.sqrt(sumDist ^ 2 + (sumH - sumLook) ^ 2)
+		local width = 2 * d * math.tan(math.rad(60) / 2) * vcam.ViewportSize.X / vcam.ViewportSize.Y
+		side = (0.5 - (0.03 + cardLeft) / 2) * width
+	end
+
 	-- first-time section milestone (sections 2-6): its own 2.5 s beat during the aerial hover, never skipped
 	local bt = payload.Breakthrough
 	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
-		shot(wideFocus, (13 + n) * wk, 3.5 * wk, 3 * wk, 58, 0.12, 3)
+		shot(wideFocus, sumDist, sumH, sumLook, 60, 0.06, 3, false, side)
 		uiCall("ShowMilestone", bt)
 		State.PlaySfx("RevealLegendary")
 		if pvc and type(pvc.PlayRevealBurst) == "function" then
@@ -807,24 +834,16 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			end)
 		end
 		Signals.FovPunch:Fire(52, 0.4)
-		if not sleep(token, MILESTONE_SECONDS) then
+		-- Studio QA only: hold the card for captures (0 on live servers)
+		local msHold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_MilestoneHold")) or 0 else 0
+		if not sleep(token, MILESTONE_SECONDS + msHold) then
 			return stopFall(f)
 		end
 		uiCall("HideMilestone")
 	end
 
-	-- aerial hover summary: the player and the pets in the open space left of the right-aligned rewards card
+	-- aerial hover summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	local sumDist, sumH, sumLook, side = (15 + n * 1.5) * wk, 4 * wk, 0.5 * wk, 0
-	local okL, cardLeft = pcall(function(): number?
-		return if revealUI and type(revealUI.SummaryLeft) == "function" then revealUI.SummaryLeft() else nil
-	end)
-	local vcam = workspace.CurrentCamera
-	if okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0 then
-		local d = math.sqrt(sumDist ^ 2 + (sumH - sumLook) ^ 2)
-		local width = 2 * d * math.tan(math.rad(60) / 2) * vcam.ViewportSize.X / vcam.ViewportSize.Y
-		side = (0.5 - (0.03 + cardLeft) / 2) * width
-	end
 	shot(wideFocus, sumDist, sumH, sumLook, 60, 0.06, 2, false, side)
 	local continued = false
 	if revealUI and revealUI.ContinuePressed then
@@ -863,6 +882,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	stopFall(f)
 	State.FallCaught = nil
+	State.FallHover = nil
 	if f.direct then
 		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
 		local r = rootOf()
@@ -926,6 +946,15 @@ function M.Init(c: any)
 end
 
 function M.Start(_c: any)
+	-- Beat 0 (stamina 0): the letterbox bars slide in with the stall, before the reveal payload arrives; a run that ends
+	-- without a reveal takes them back out (DynamicHUD fades the flight gauges on the same change)
+	State.Signals.FlightStateChanged:Connect(function(new: string)
+		if new == "Diving" then
+			uiCall("SetBars", true)
+		elseif new == "Hub" then
+			uiCall("SetBars", false)
+		end
+	end)
 	-- Studio-only QA seam (tools/reveal_check.py): LocalPlayer attribute QAReveal = JSON Payload plays that reveal at
 	-- the player's feet without a flight (IsStudio is false on live servers)
 	if RunService:IsStudio() then

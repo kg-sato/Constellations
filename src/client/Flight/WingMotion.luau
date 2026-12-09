@@ -6,9 +6,11 @@
 -- about the forward axis, sweep = tip back) chasing a per-mode target; Outer springs are softer, so they lag and whip
 -- behind the Inner, and Bottom / Mid layers chase a time-shifted target with less travel, so the pairs ripple.
 -- Modes (local player from ClientState.FlightState, others from their root speed):
---   idle / walk   slow sway              charge   Launchpad scene: spread and lifted, tremble scaled by State.LaunchPower
+--   idle / walk   slow sway, the outer wing drags in a turn   hop    lifted and open on a hub jump
+--   charge        Launchpad scene: spread and lifted, tremble scaled by State.LaunchPower
 --   launch        downstroke + whip      fly      cadence by speed, asymmetric bank roll, climb / dive
---   flare         Icarus stall           freefall flutter until a pet catches (State.FallCaught), then hover
+--   flare         Icarus stall (0.2 s)   freefall uneven tuck + flutter until a pet catches (State.FallCaught)
+--   ride          tucked back on the mount, so the pet that made the catch is in view   hover  the summary (State.FallHover)
 -- A ring / star pickup kicks every Inner joint (burst). T4 "Thrust" emitters fire while launching / flying (full flame at
 -- the launch). Settings.ReducedMotion keeps every wing still, the ring unturned and the thrusters off.
 local Players = game:GetService("Players")
@@ -73,7 +75,8 @@ local function wave(t: number, period: number): number
 end
 
 -- targets in degrees: Inner (flap, sweep) and Outer relative to its Inner (flap, sweep); t = this layer's clock,
--- since = seconds since the local state changed, bank = -1..1 (right side down = +1), side = -1 left / +1 right
+-- since = seconds since the local state changed, bank = -1..1 (fly: right side down = +1; walk / idle / hop: the turn
+-- rate, turning left = +1), side = -1 left / +1 right
 local function target(mode: string, t: number, since: number, side: number, bank: number): (number, number, number, number)
 	if mode == "charge" then
 		local pow = if State then math.clamp(tonumber(State.LaunchPower) or 1, 0.1, 1) else 1
@@ -95,15 +98,20 @@ local function target(mode: string, t: number, since: number, side: number, bank
 		local s = 30 + math.max(0, -climb) * 15 - math.max(0, climb) * 8
 		return f, s, 0.5 * amp * wave(t - 0.12, period), 6
 	elseif mode == "flare" then
-		return 25, -25, 10, -6
+		return 22, -25, 10, -6 -- the wide-open gasp
 	elseif mode == "freefall" then
-		return 12 + 14 * wave(t, 0.22) + 5 * wave(t, 0.137), -12, 8 * wave(t + 0.05, 0.17), -4
+		-- inner wings fold back unevenly (left and right differ), the outer tips flutter in the buffet
+		return 6 + 5 * wave(t, 0.22), 32 + 8 * side, 14 * wave(t + 0.05, 0.17) + 6 * wave(t, 0.11), 10
+	elseif mode == "ride" then
+		return -6 + 3 * wave(t, 1.6), 58, 6 + 2 * wave(t - 0.2, 1.6), 22
 	elseif mode == "hover" then
 		return 4 + 8 * wave(t, 1.1), 0, 4 * wave(t - 0.15, 1.1), 2
-	elseif mode == "walk" then
-		return 6 * wave(t, 1.6), 6, 3 * wave(t - 0.2, 1.6), 3
+	elseif mode == "hop" then -- a hub jump: the wings lift and open as if to catch the air
+		return 20 + 4 * wave(t, 0.35), -8 + 10 * bank * side, 10, 4
+	elseif mode == "walk" then -- the wing on the outside of a turn drags back
+		return 6 * wave(t, 1.6), 6 + 14 * bank * side, 3 * wave(t - 0.2, 1.6), 3 + 6 * bank * side
 	elseif mode == "idle" then
-		return 4 * wave(t, 2.5), 0, 2 * wave(t - 0.25, 2.5), 0
+		return 4 * wave(t, 2.5), 10 * bank * side, 2 * wave(t - 0.25, 2.5), 4 * bank * side
 	end
 	return 0, 0, 0, 0
 end
@@ -115,18 +123,23 @@ local function localMode(char: Model, now: number): string
 	elseif fs == "Flying" then
 		return if lastState == "Launching" and now - changedAt < 0.6 then "launch" else "fly"
 	elseif fs == "Diving" then
-		return "flare"
+		return if now - changedAt < 0.2 then "flare" else "freefall"
 	elseif fs == "Revealing" then
-		return if State.FallCaught == true then "hover" else "freefall"
+		return if State.FallHover == true then "hover" elseif State.FallCaught == true then "ride" else "freefall"
 	end
 	local hum = char:FindFirstChildOfClass("Humanoid")
+	local hs = hum and hum:GetState()
+	if hs == Enum.HumanoidStateType.Jumping or hs == Enum.HumanoidStateType.Freefall then
+		return "hop"
+	end
 	return if hum and hum.MoveDirection.Magnitude > 0.1 then "walk" else "idle"
 end
 
 local function otherMode(char: Model): string
 	local hrp = char:FindFirstChild("HumanoidRootPart")
 	local v = if hrp and hrp:IsA("BasePart") then hrp.AssemblyLinearVelocity.Magnitude else 0
-	return if v > 60 then "fly" elseif v > 2 then "walk" else "idle"
+	local vy = if hrp and hrp:IsA("BasePart") then hrp.AssemblyLinearVelocity.Y else 0
+	return if v > 60 then "fly" elseif math.abs(vy) > 8 then "hop" elseif v > 2 then "walk" else "idle"
 end
 
 local function springStep(x: number, v: number, goal: number, w: number, z: number, dt: number): (number, number)
@@ -173,7 +186,14 @@ local function step(rawDt: number)
 				local mode = if still then "still" elseif plr == me then localMode(char, now) else otherMode(char)
 				local since = now - changedAt
 				local hrp = char:FindFirstChild("HumanoidRootPart")
-				local bank = if hrp and hrp:IsA("BasePart") and mode == "fly" then math.clamp(-hrp.CFrame.RightVector.Y * 2.5, -1, 1) else 0
+				local bank = 0
+				if hrp and hrp:IsA("BasePart") then
+					if mode == "fly" then
+						bank = math.clamp(-hrp.CFrame.RightVector.Y * 2.5, -1, 1)
+					elseif mode == "walk" or mode == "idle" or mode == "hop" then
+						bank = math.clamp(hrp.AssemblyAngularVelocity.Y / 5, -1, 1)
+					end
+				end
 				local t0 = now + plr.UserId % 7
 				for _, j in rig.joints do
 					local L = LAYERS[j.layer]

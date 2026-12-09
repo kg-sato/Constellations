@@ -67,6 +67,25 @@ try:
             studio.run(LP + "p:SetAttribute('QAReveal', '') p:SetAttribute('ActiveState', 'Hub') return 1", "Client")
             time.sleep(4)
         (ui_sweep.OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    if "milestone" in want:
+        # the first-time section card in the aerial hover, held by the Studio-only QA_MilestoneHold
+        pl = {"FinalS": 1500, "ZoneId": 3, "RolledPets": [{"Uid": "", "SpeciesId": "SkyChick", "Rarity": "Common", "SizeTier": "Normal",
+              "Scale": 1, "MutMod": "None", "IsNew": True}], "NewIndexIds": [], "Rewards": {"Stardust": 1234, "WingPower": 56},
+              "Breakthrough": {"ZoneId": 3, "Name": "Thunder Spire", "GuaranteedRarityMin": "Rare", "UnlockAutoDelete": True}}
+        devs = [d for d in ui_sweep.DEVICES if not SUMMARY_DEVS or d[0] in SUMMARY_DEVS]
+        ui_sweep.OUT = ROOT / "qa" / "ui_sweep" / "aerial_milestone"
+        rep = {}
+        for label, dev, w, h in devs:
+            ui_sweep.set_device(dev, w, h, "Client")
+            studio.run(LP + "p:SetAttribute('QA_MilestoneHold', 30) p:SetAttribute('QAReveal', '') p:SetAttribute('ActiveState', 'Landing') return 1", "Client")
+            studio.run(LP + f"task.delay(0.3, function() p:SetAttribute('QAReveal', '{json.dumps(pl)}') end) return 1", "Client")
+            time.sleep(7)
+            sys.argv = [sys.argv[0], label]
+            ui_sweep.main()
+            rep.update(json.loads((ui_sweep.OUT / "report.json").read_text(encoding="utf-8")))
+            studio.run(LP + "p:SetAttribute('QA_MilestoneHold', nil) p:SetAttribute('QAReveal', '') p:SetAttribute('ActiveState', 'Hub') return 1", "Client")
+            time.sleep(4)
+        (ui_sweep.OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     if "screens" in want:
         sys.argv = [sys.argv[0]] + ALL
         screens_sweep.main()

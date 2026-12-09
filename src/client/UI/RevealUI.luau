@@ -200,9 +200,11 @@ local function layout(mt)
 	sw = math.max(0.78 * sw, math.min(sw, (right - 0.41) * mt.W / mt.H))
 	el.Summary.Size = UDim2.fromScale(sw, sw / SUM_R)
 	el.Summary.Position = UDim2.fromScale(right - UITheme.ux(mt, sw) / 2, 0.5)
+	-- the section card takes the rewards card's place, so the rider stays in view on the left through both beats
 	local mw = math.min(0.62 * k, 0.9 * mt.W / mt.H, 0.8 * MS_R)
+	mw = math.max(0.78 * mw, math.min(mw, (right - 0.41) * mt.W / mt.H))
 	el.Milestone.Size = UDim2.fromScale(mw, mw / MS_R)
-	el.Milestone.Position = UDim2.fromScale(0.5, 0.5)
+	el.Milestone.Position = UDim2.fromScale(right - UITheme.ux(mt, mw) / 2, 0.5)
 	el.Teaser.Size = UDim2.fromScale(0.8, if mt.Touch then 0.07 else 0.055)
 	local m = if mt.Touch then mt.M else 1
 	el.Skip.Size = UDim2.fromScale(0.16 * m, 0.072 * m)

@@ -843,7 +843,7 @@ function HUDController.Init(ctx)
 	if M.Toasts then
 		M.Toasts.Mount(playerGui)
 		ctx.State.Signals.FlightStateChanged:Connect(function(new)
-			M.Toasts.SetHeld(new == "Revealing")
+			M.Toasts.SetHeld(new == "Diving" or new == "Revealing") -- from the stamina-0 stall to the end of the reveal
 		end)
 		M.Toasts.OnTap = function(kind, data)
 			if kind == "ClosestUpgrade" then

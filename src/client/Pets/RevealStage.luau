@@ -46,7 +46,7 @@ type Mover = { part: BasePart, off: Vector3, k: number, spin: number }
 local root: Folder? = nil
 local anchor: Part? = nil -- adornee for ring adornments
 local lines: { Mover } = {}
-local clouds: { { parts: { BasePart }, offs: { Vector3 }, centre: Vector3, k: number } } = {}
+local clouds: { { parts: { BasePart }, offs: { Vector3 }, centre: Vector3, k: number, out: number? } } = {}
 local shards: { Mover } = {}
 local spinners: { { part: BasePart, pivot: CFrame, off: CFrame, rate: number, t: number } } = {} -- orbit pivot * spin * off
 local reducedMode = false
@@ -177,6 +177,14 @@ function M.Step(dt: number, centre: Vector3, v: number)
 		table.insert(moveCFs, CFrame.new(centre + m.off))
 	end
 	for _, c in clouds do
+		local out = c.out
+		if out then -- blown outward from the player (BlowClouds), easing off
+			local h = Vector3.new(c.centre.X, 0, c.centre.Z)
+			if h.Magnitude > 0.1 then
+				c.centre += h.Unit * out * dt
+			end
+			c.out = if out > 1 then out * math.exp(-1.5 * dt) else nil
+		end
 		local y = c.centre.Y + v * c.k * k * dt
 		if y > SPAN + 20 then
 			local o = ring(18, 48)
@@ -225,6 +233,13 @@ function M.Calm()
 	end
 	table.clear(lines)
 	table.clear(shards)
+end
+
+-- Secret catch: the cloud chunks round the player are blasted outward, then drift on
+function M.BlowClouds(speed: number)
+	for _, c in clouds do
+		c.out = speed * c.k
+	end
 end
 
 -- one-shot effects ------------------------------------------------------------------------------------------------------
@@ -323,14 +338,16 @@ function M.RuneRing(pos: Vector3, r: number)
 			fadeOut(h, 0.6)
 		end)
 	end
-	for i = 1, 8 do
-		local ang = (i / 8) * math.pi * 2
-		local off = CFrame.Angles(0, ang, 0) * CFrame.new(r * 0.86, 0, 0)
-		local mark = part(Vector3.new(r * 0.07, 0.2, r * 0.16), CFrame.new(pos) * off, if i % 2 == 0 then CYAN else MAG, NEON)
-		table.insert(spinners, { part = mark, pivot = CFrame.new(pos), off = off, rate = 0.9, t = 0 })
-		task.delay(2.2, function()
-			fadeOut(mark, 0.6)
-		end)
+	-- the outer band of marks turns one way, the inner band the other, so the two rings read as counter-spinning
+	for _, band in { { n = 8, at = 0.86, w = 1, rate = 0.9 }, { n = 6, at = 0.58, w = 0.7, rate = -1.3 } } do
+		for i = 1, band.n do
+			local off = CFrame.Angles(0, (i / band.n) * math.pi * 2, 0) * CFrame.new(r * band.at, 0, 0)
+			local mark = part(Vector3.new(r * 0.07, 0.2, r * 0.16) * band.w, CFrame.new(pos) * off, if i % 2 == 0 then CYAN else MAG, NEON)
+			table.insert(spinners, { part = mark, pivot = CFrame.new(pos), off = off, rate = band.rate, t = 0 })
+			task.delay(2.2, function()
+				fadeOut(mark, 0.6)
+			end)
+		end
 	end
 end
 
@@ -457,7 +474,7 @@ function M.RainbowBeams(c: Vector3, away: Vector3)
 end
 
 -- 3-point light rig from the revealed pet's final-size box; the camera side comes from the current camera
-function M.Fit(model: Model, tier: string)
+function M.Fit(model: Model, tier: string, camDir: Vector3?)
 	if not root or not model.Parent then
 		return
 	end
@@ -475,8 +492,9 @@ function M.Fit(model: Model, tier: string)
 	local rig = Instance.new("Folder")
 	rig.Name = "LightRig"
 	rig.Parent = root
+	-- camDir: where the shot that will frame the pet puts the camera (the live camera may still be swinging there)
 	local cam = workspace.CurrentCamera
-	local toCam = if cam then cam.CFrame.Position - c else Vector3.zAxis
+	local toCam = camDir or (if cam then cam.CFrame.Position - c else Vector3.zAxis)
 	toCam = Vector3.new(toCam.X, 0, toCam.Z)
 	toCam = if toCam.Magnitude > 0.01 then toCam.Unit else Vector3.zAxis
 	local side = Vector3.yAxis:Cross(toCam).Unit

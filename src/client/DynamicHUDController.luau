@@ -36,7 +36,7 @@ local ARRIVAL_SECONDS = 2.6 -- "A -> B" before the pill settles on the current s
 local LOW_STAMINA = 0.2
 local SHAKE_EVERY = 0.9
 local AREA_BUDGET = 12 -- % of the screen (master prompt 4.3)
-local FLIGHT = { Flying = true, Diving = true } -- states that show the flight HUD
+local FLIGHT = { Flying = true } -- states that show the flight HUD (its gauges fade out at the stamina-0 stall)
 local MODE = { Aiming = "Launch", Timing = "Launch", Launching = "Launch", Flying = "Flight", Diving = "Flight", Revealing = "Flight" }
 
 -- bottom bars geometry in layout units (x flight scale): stamina row, gap, Overdrive row

@@ -201,7 +201,18 @@ local function cutsceneCFrame(cam: Camera, dt: number): CFrame?
 	local a = alpha(sh.Rate or 4, dt)
 	local p = shotPos or targetPos
 	local l = shotLook or targetLook
-	p += (targetPos - p) * a
+	-- ease round the focus (angle, radius, height), not in a straight line: a shot change that swings the camera to
+	-- the far side orbits there instead of passing through the character
+	local r0, r1 = p - focus, targetPos - focus
+	local h0, h1 = Vector2.new(r0.X, r0.Z).Magnitude, Vector2.new(r1.X, r1.Z).Magnitude
+	if h0 > 0.5 and h1 > 0.5 then
+		local a0, a1 = math.atan2(r0.X, r0.Z), math.atan2(r1.X, r1.Z)
+		local ang = a0 + ((a1 - a0 + math.pi) % (2 * math.pi) - math.pi) * a
+		local h = h0 + (h1 - h0) * a
+		p = focus + Vector3.new(math.sin(ang) * h, r0.Y + (r1.Y - r0.Y) * a, math.cos(ang) * h)
+	else
+		p += (targetPos - p) * a
+	end
 	l += (targetLook - l) * a
 	shotPos, shotLook = p, l
 	cam.Focus = CFrame.new(focus)
