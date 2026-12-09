@@ -536,14 +536,22 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		fov = fov or 58
 		local top, bottom = cardBand()
 		top = bandTop or top
-		local h = heroExt.Y + 6
+		-- framed box: 3 studs under the pet to `up` studs over the rider's root. Under a teaser line (bandTop) it reaches
+		-- the top of the character's box, wings included: the raised wing tips sat on the Secret line
+		local up = 3
+		local ch = if bandTop then localPlayer().Character else nil
+		if ch then
+			local bcf, bsize = ch:GetBoundingBox()
+			up = math.clamp(bcf.Position.Y + bsize.Y * 0.5 - f.pos.Y + 0.5, 3, 12) -- shortcut: axis-aligned top, the rider is upright by now
+		end
+		local h = heroExt.Y + 3 + up
 		local side = math.max(heroExt.X, heroExt.Z, 8) -- 8: the folded wings either side of the rider
 		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(16, 9)
 		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
 		local t = 2 * math.tan(math.rad(fov :: number) / 2)
 		local dist = math.max(h / ((bottom - top) * 0.88), side / (0.75 * aspect)) / t + side * 0.3
 		c.SetCutsceneShot({ Focus = f.pos, Track = function(): Vector3
-			return f.pos - Vector3.new(0, heroExt.Y * 0.5, 0)
+			return f.pos + Vector3.new(0, (up - 3 - heroExt.Y) * 0.5, 0)
 		end, Yaw = HERO_YAW, Distance = dist, Height = 0.1 * dist, LookHeight = -(0.5 - (top + bottom) / 2) * t * dist, Fov = fov, OrbitSpeed = orbit, Rate = 3 })
 	end
 
@@ -764,13 +772,18 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		Signals.CameraShake:Fire(1.0, 0.4)
 		f.scale = 1
 		catchHero(true, top.Color, Color3.fromRGB(120, 240, 255))
-		-- the server-wide Secret banner (PetGachaServer RareDrop toast to every player) is named on screen at the catch
-		uiCall("Teaser", "SECRET DISCOVERY! The whole server sees your " .. petName(heroPet) .. "!")
 		if not wait(0.9) then
 			return stopFall(f)
 		end
+		-- the server-wide Secret banner (PetGachaServer RareDrop toast to every player) is named on screen with the hero
+		-- orbit: shown at the catch, the close catch shot put the raised wing tips over it
+		uiCall("Teaser", "SECRET DISCOVERY! The whole server sees your " .. petName(heroPet) .. "!")
 		-- a full 360 degree orbit in the 2.35 s hold (total 8.8 s), framed below the discovery line (RevealUI Teaser, 0.17)
-		heroShot(2 * math.pi / 2.35, nil, 0.21)
+		-- the teaser sits under the top bar inset (about 0.20 to 0.28 of the viewport), not at its 0.17 scale position
+		local okT, teaserBottom = pcall(function(): number?
+			return if revealUI and type(revealUI.TeaserBottom) == "function" then revealUI.TeaserBottom() else nil
+		end)
+		heroShot(2 * math.pi / 2.35, nil, (if okT and type(teaserBottom) == "number" then teaserBottom else 0.24) + 0.02)
 		if not wait(2.35) then
 			return stopFall(f)
 		end

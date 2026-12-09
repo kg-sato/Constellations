@@ -388,6 +388,16 @@ function RevealUI.CardTop(): number?
 	return (card.AbsolutePosition.Y + inset.Y - card.AbsoluteSize.Y * 0.2) / cam.ViewportSize.Y
 end
 
+-- bottom of the teaser line as a fraction of the camera viewport height (CutsceneClient frames the Secret hero under it)
+function RevealUI.TeaserBottom(): number?
+	local t, cam = el.Teaser, workspace.CurrentCamera
+	if not (t and cam and cam.ViewportSize.Y > 0) then
+		return nil
+	end
+	local inset = game:GetService("GuiService"):GetGuiInset() -- the gui sits under the top bar
+	return (t.AbsolutePosition.Y + t.AbsoluteSize.Y + inset.Y) / cam.ViewportSize.Y
+end
+
 -- left edge of the rewards card as a fraction of the camera viewport width (CutsceneClient frames the scene left of it)
 function RevealUI.SummaryLeft(): number?
 	local sum, cam = el.Summary, workspace.CurrentCamera
@@ -431,9 +441,10 @@ function RevealUI.Teaser(text)
 		el.Teaser.Text = text
 	end
 	local a = if type(text) == "string" and text ~= "" then 0 else 1
-	tween(el.Teaser, 0.4, { TextTransparency = a })
+	local d = if a == 1 then 0.15 else 0.4 -- out fast: a 0.4 s fade still showed over the rewards card sliding in
+	tween(el.Teaser, d, { TextTransparency = a })
 	if el.TeaserStroke then
-		tween(el.TeaserStroke, 0.4, { Transparency = a })
+		tween(el.TeaserStroke, d, { Transparency = a })
 	end
 end
 
