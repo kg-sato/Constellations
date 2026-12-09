@@ -243,6 +243,11 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 	local reducedOn = State.Settings.ReducedMotion == true
 	if RevealStage then
 		RevealStage.Begin(tier, reducedOn)
+		if type(RevealStage.WatchOccluders) == "function" then
+			RevealStage.WatchOccluders(function(): Vector3
+				return f.pos
+			end, if ctx and ctx.PerfStats then ctx.PerfStats.Wrap else nil)
+		end
 	end
 	local fc = flightModule()
 	if direct then

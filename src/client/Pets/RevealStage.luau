@@ -575,7 +575,104 @@ function M.Unfit(seconds: number)
 	end)
 end
 
+-- corridor props that come between the cutscene camera and the rider, or sit at the lens, fade out while they do. They
+-- are CanQuery off (no ray or overlap query finds them), so each nearby part's box is tested against the camera-to-rider
+-- line. Only parts that were fully visible are touched (a shattered storm cloud stays hidden), and End restores them
+local OCCL_MARGIN, OCCL_NEAR = 1.5, 5
+local occl: { [BasePart]: number } = {} -- part -> current fade (0..1)
+local occlNear: { BasePart } = {}
+local occlConn: RBXScriptConnection? = nil
+
+local function segHitsBox(a: Vector3, b: Vector3, cf: CFrame, h: Vector3): boolean
+	local p, q = cf:PointToObjectSpace(a), cf:PointToObjectSpace(b)
+	local t0, t1 = 0, 1
+	for _, k in { 1, 2, 3 } do
+		local s = if k == 1 then p.X elseif k == 2 then p.Y else p.Z
+		local e = (if k == 1 then q.X elseif k == 2 then q.Y else q.Z) - s
+		local hh = if k == 1 then h.X elseif k == 2 then h.Y else h.Z
+		if math.abs(e) < 1e-6 then
+			if s < -hh or s > hh then
+				return false
+			end
+		else
+			local u0, u1 = (-hh - s) / e, (hh - s) / e
+			if u0 > u1 then
+				u0, u1 = u1, u0
+			end
+			t0, t1 = math.max(t0, u0), math.min(t1, u1)
+			if t0 > t1 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function stopOccluders()
+	if occlConn then
+		occlConn:Disconnect()
+		occlConn = nil
+	end
+	for part in occl do
+		if part.Parent then
+			part.LocalTransparencyModifier = 0
+		end
+	end
+	table.clear(occl)
+	table.clear(occlNear)
+end
+
+function M.WatchOccluders(focus: () -> Vector3, wrap: ((string, any) -> any)?)
+	stopOccluders()
+	local corridor = workspace:FindFirstChild("SkyCorridor")
+	if not corridor then
+		return
+	end
+	local parts: { BasePart } = {}
+	for _, d in corridor:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	local nextScan = 0
+	local function step(dt: number)
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local a, b = cam.CFrame.Position, focus()
+		local now = os.clock()
+		if now >= nextScan then -- candidates: parts that reach within the camera's distance of the rider
+			nextScan = now + 0.4
+			table.clear(occlNear)
+			local reach = (a - b).Magnitude + OCCL_NEAR
+			for _, d in parts do
+				local faded = occl[d]
+				if (faded and faded > 0) or ((faded or d.LocalTransparencyModifier < 0.01) and (d.Position - b).Magnitude - d.Size.Magnitude * 0.5 < reach) then
+					table.insert(occlNear, d) -- a part still faded stays in the list until it is back
+				end
+			end
+		end
+		local k = 1 - math.exp(-14 * dt)
+		for _, d in occlNear do
+			local h = d.Size * 0.5
+			local lp = d.CFrame:PointToObjectSpace(a)
+			local outside = Vector3.new(math.max(math.abs(lp.X) - h.X, 0), math.max(math.abs(lp.Y) - h.Y, 0), math.max(math.abs(lp.Z) - h.Z, 0))
+			local block = outside.Magnitude < OCCL_NEAR or segHitsBox(a, b, d.CFrame, h + Vector3.one * OCCL_MARGIN)
+			local cur = occl[d] or 0
+			local goal = if block then 1 else 0
+			if cur ~= goal then
+				cur = if math.abs(goal - cur) < 0.02 then goal else cur + (goal - cur) * k
+				occl[d] = cur
+				d.LocalTransparencyModifier = cur
+			end
+		end
+	end
+	occlConn = RunService.RenderStepped:Connect(if wrap then wrap("RevealOccluders", step) else step) -- PerfStats client budget
+end
+
 function M.End()
+	stopOccluders()
 	table.clear(lines)
 	table.clear(clouds)
 	table.clear(shards)
