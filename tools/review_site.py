@@ -1,0 +1,71 @@
+"""Build qa/review/site/img/<name>.jpg (1600 px wide, JPEG q82) from the QA captures for the review kit.
+    python tools/review_site.py            rebuilds every image in MAP; prints missing sources; removes img/*.jpg not in MAP
+MAP is name -> source PNG relative to the project root (Day 3 kit)."""
+import pathlib, sys
+from PIL import Image
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+IMG = ROOT / "qa" / "review" / "site" / "img"
+P = "qa/prelaunch/"
+MAP = {}
+for n in ["01_hub_wide", "04_hub_from_runway", "05_hub_low", "06_pad_close", "08_wingshop", "10_shrine", "14_plots_left",
+          "16_plot_close", "17_zone1_ahead", "19_zone2_gate", "21_zone3_gate", "22_zone4_ahead", "25_zone5_gate", "27_zone6_gate",
+          "28_sky1", "29_sky2", "30_sky3", "31_sky4", "32_sky5", "33_sky6", "62_frame_z1", "64_frame_z3", "66_frame_z5",
+          "56_event_storm_gate", "57_event_storm_fly", "58_event_eclipse_hub", "59_event_solar_hub", "60_event_eclipse_ahead",
+          "61_event_eclipse_spawn", "52_colossal_secret", "54_giant_pegasus", "55_mythic_row"]:
+    MAP[n] = P + n + ".png"
+for t in range(1, 7):
+    MAP[f"{33 + t}_hero_hub_t{t}"] = P + f"{33 + t}_hero_hub_t{t}.png"
+    MAP[f"{39 + t}_hero_fly_z{t}"] = P + f"{39 + t}_hero_fly_z{t}.png"
+    MAP[f"wing_charge_t{t}"] = f"qa/day3_wings/t{t}_pad_charge.png"
+    MAP[f"pets_s{t}"] = f"qa/day3_pets/lineup_s{t}.png"
+for i, t in enumerate(["002.0", "004.5", "007.0", "009.5", "014.5", "016.5"], 1):
+    MAP[f"fly_z{i}"] = f"qa/day3_p6_flight/t{t}s.png"
+MAP.update({
+    "pad_scene": "qa/ui_sweep/pad/pc_16x9.png", "pad_scene_phone": "qa/ui_sweep/pad/phone_20x9.png",
+    "pad_power_low": "qa/day3_pad/scene_power_10.png", "pad_power_full": "qa/day3_pad/scene_power_100.png",
+    "pad_stepped_off": "qa/day3_pad/stepped_off.png",
+    "size_nebula": "qa/day3_pets/size_NebulaDragon.png", "size_lion": "qa/day3_pets/size_CosmicLion.png",
+    "pet_tints": "qa/day3_pets/tint_golden_rainbow_cosmic.png",
+    "rv_common": "qa/day3_p5/common_02.0s.png", "rv_legendary": "qa/day3_p5/legendary_03.4s.png",
+    "rv_mythic": "qa/day3_p5/mythic_04.2s.png", "rv_secret_orb": "qa/day3_p5/secret_04.0s.png",
+    "rv_secret": "qa/day3_p5/secret_06.0s.png", "rv_multi": "qa/day3_p5/multi_05.0s.png",
+    "land_summary": "qa/ui_sweep/aerial_summary/pc_16x9.png", "land_summary_phone": "qa/ui_sweep/aerial_summary/phone_20x9.png",
+    "hub_phone": "qa/ui_sweep/hub/phone_20x9.png", "hub_ultrawide": "qa/ui_sweep/hub/ultrawide_21x9.png",
+    "hub_ipad": "qa/ui_sweep/hub/ipad_4x3.png",
+    "prop_skytemple": "qa/day3_props/ingame/SkyTemple.png", "prop_citadel": "qa/day3_props/ingame/StormCitadel.png",
+    "prop_planet": "qa/day3_props/ingame/FacetedPlanet.png", "prop_station": "qa/day3_props/ingame/StationModule.png",
+    "prop_isle": "qa/day3_props/ingame/StormIsle.png",
+    "mid_pc_Pets_card": "qa/screens_mid/pc_16x9/Pets_card.png", "mid_pc_Index": "qa/screens_mid/pc_16x9/Index_1.png",
+    "mid_pc_Wings": "qa/screens_mid/pc_16x9/Wings.png", "phone_mid_Pets": "qa/screens_mid/phone_20x9/Pets.png",
+    "phone_mid_Pets_card": "qa/screens_mid/phone_20x9/Pets_card.png", "phone_mid_Pets_merge": "qa/screens_mid/phone_20x9/Pets_merge.png",
+})
+for s in ["Shop", "Wings", "Pets", "Index", "Daily", "Odds", "Settings"]:
+    MAP["pc_" + s] = f"qa/screens/pc_16x9/{s}.png"
+    MAP["phone_" + s] = f"qa/screens/phone_20x9/{s}.png"
+
+
+def main():
+    IMG.mkdir(parents=True, exist_ok=True)
+    missing = []
+    for name, src in MAP.items():
+        p = ROOT / src
+        if not p.exists():
+            missing.append(src)
+            continue
+        im = Image.open(p).convert("RGB")
+        if im.width > 1600:
+            im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
+        im.save(IMG / f"{name}.jpg", quality=82, optimize=True)
+    stale = [f for f in IMG.glob("*.jpg") if f.stem not in MAP]
+    for f in stale:
+        f.unlink()
+    total = sum(f.stat().st_size for f in IMG.glob("*.jpg"))
+    print(f"{len(MAP) - len(missing)} images, {total / 1e6:.1f} MB, removed {len(stale)} stale")
+    if missing:
+        print("MISSING", missing)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

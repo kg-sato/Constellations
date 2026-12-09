@@ -138,8 +138,8 @@ BEATS = [  # (name, record seconds, action[, setup run before recording])
     ("spawn", 10, lambda: time.sleep(8) or "idle"),
     ("tour", 20, tour),
     ("menus", 26, menus),
-    ("starter", 22, flight, lambda: set_wing("1:0")),
-    ("route", 28, flight, lambda: set_wing("6:200000")),
+    ("starter", 26, flight, lambda: set_wing("1:0")),  # Day 3: flights 1.5x longer, plus the Launchpad scene
+    ("route", 36, flight, lambda: set_wing("6:200000")),
     ("reveals", 30, reveals),
     ("plot", 12, plot),
 ]

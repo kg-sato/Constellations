@@ -1,0 +1,57 @@
+play Game Started
+before 1 0
+wing 1
+pc_16x9 Pets open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Wings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 AutoDelete open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Index open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Wings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 AutoDelete open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_card {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_delete {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_slots {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_merge {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Shop_Passes {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Shop_Boosts {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Shop_Upgrades {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_1 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_2 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_3 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_4 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_5 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_6 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_World {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_Limited {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_All {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_Equipped {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_Pedestals {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_1 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_2 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_3 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_4 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_5 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_6 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_card {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_delete {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_slots {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_merge {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Shop_Passes {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Shop_Boosts {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Shop_Upgrades {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Index_World {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Index_Limited {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_All {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_Equipped {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_Pedestals {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_1 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_2 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_3 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_4 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_5 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_6 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+stop Game Stopped
+EXIT 0
