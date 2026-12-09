@@ -102,3 +102,7 @@ finally:
     except Exception:
         pass
     print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
+    # the simulator keeps the last device (ultrawide) into later Play sessions and capture scripts
+    time.sleep(2)
+    print("device", studio.run('local s = game:GetService("StudioDeviceSimulatorService") s:SetDeviceAsync("hd_1080") '
+                               'task.wait(1) return tostring(s:GetResolutionAsync())', "Edit").strip()[-12:])
