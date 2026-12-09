@@ -602,7 +602,12 @@ local function enterAim()
 		cam.SetMode("Cutscene")
 	end
 	sceneShot()
-	setHubHud(false)
+	-- DynamicHUD fades the chrome on the Aiming state change (0.25 s); switch the rest off once that fade has played
+	task.delay(0.3, function()
+		if phase ~= "Hub" then
+			setHubHud(false)
+		end
+	end)
 end
 
 local function leaveAim()
