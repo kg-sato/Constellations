@@ -172,6 +172,9 @@ def main():
     want = sys.argv[1:]
     OUT.mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, r"C:\Users\kgsat\Documents\Roblox\tools\studio_window.py", "3"], capture_output=True)  # maximised
+    # the device simulator keeps the last device across Play sessions: after a phone check the clips came out 688 x 304
+    print("device", studio.run('local s = game:GetService("StudioDeviceSimulatorService") s:SetDeviceAsync("hd_1080") '
+                               'task.wait(1) return tostring(s:GetResolutionAsync())', "Edit").strip()[-12:])
     print("play", studio.call("start_stop_play", {"is_start": True})[-80:])
     try:
         print("loaded", wait_attr("DataLoaded", lambda v: v == "true", 60))
