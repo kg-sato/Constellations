@@ -1033,6 +1033,8 @@ def CraterGolem():
     H.blk((1.18, 1.0, 0.92), (0, -0.62, 3.86), pal="P", bev=0.12)
     H.blk((1.26, 0.32, 0.26), (0, -1.16, 4.12), pal="P2", bev=0.06, back=(1, 0.7))                 # heavy brow
     H.blk((0.9, 0.3, 0.3), (0, -1.12, 3.54), pal="P2", bev=0.05)                                    # jaw block
+    for x0 in (-0.34, 0.2):                                                                       # two underbite fangs (1,500-tri cap)
+        p.teeth(p.face("Head"), x0, x0 + 0.14, 1, -1.29, 3.6, 0.2, down=False)
     p.eyes("Head", 0.26, 3.86, -1.12, w=0.26, h=0.18, top=(0.8, 1), shift=(-0.03, 0), glow=A)
     Cr = p.part("Crown", parent="Head", motion="float", pivot=(0, -0.62, 4.32))
     for x, y, h, w in ((0, -0.62, 0.95, 0.3), (0.34, -0.66, 0.66, 0.24), (-0.34, -0.66, 0.66, 0.24),

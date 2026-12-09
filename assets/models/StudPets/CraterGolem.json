@@ -2,9 +2,9 @@
  "id": "CraterGolem",
  "rarity": "Legendary",
  "height": 5.4,
- "length": 2.372,
+ "length": 2.393,
  "width": 5.051,
- "tris": 1480,
+ "tris": 1496,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -17,12 +17,12 @@
    "pivot_roblox": [
     -0.0579,
     2.3101,
-    0.1084
+    0.1187
    ],
    "bbox_center_roblox": [
     -0.0579,
     2.3101,
-    0.1084
+    0.1187
    ],
    "bbox_size_roblox": [
     4.2586,
@@ -39,12 +39,12 @@
    "pivot_roblox": [
     -0.0579,
     2.3101,
-    0.1084
+    0.1187
    ],
    "bbox_center_roblox": [
     -0.0579,
     4.3813,
-    0.3317
+    0.3421
    ],
    "bbox_size_roblox": [
     4.3252,
@@ -66,12 +66,12 @@
    "pivot_roblox": [
     -0.0579,
     2.6845,
-    -0.804
+    -0.7937
    ],
    "bbox_center_roblox": [
     -0.0579,
     2.6845,
-    -0.8763
+    -0.866
    ],
    "bbox_size_roblox": [
     0.888,
@@ -88,12 +88,12 @@
    "pivot_roblox": [
     -0.0579,
     2.6845,
-    -0.804
+    -0.7937
    ],
    "bbox_center_roblox": [
     -0.0579,
     2.7034,
-    -0.9589
+    -0.9486
    ],
    "bbox_size_roblox": [
     0.6402,
@@ -115,12 +115,12 @@
    "pivot_roblox": [
     -0.0579,
     3.6138,
-    -0.2878
+    -0.2774
    ],
    "bbox_center_roblox": [
     -0.0579,
     3.9803,
-    -0.5665
+    -0.5562
    ],
    "bbox_size_roblox": [
     1.301,
@@ -137,19 +137,19 @@
    "pivot_roblox": [
     -0.0579,
     3.6138,
-    -0.2878
+    -0.2774
    ],
    "bbox_center_roblox": [
-    -0.1116,
-    3.9883,
-    -1.0085
+    -0.0703,
+    3.8884,
+    -1.0621
    ],
    "bbox_size_roblox": [
-    0.6443,
-    0.1431,
-    0.1404
+    0.7269,
+    0.3428,
+    0.2685
    ],
-   "tris": 48,
+   "tris": 64,
    "motion": "follow"
   },
   {
@@ -159,12 +159,12 @@
    "pivot_roblox": [
     -0.0579,
     3.6138,
-    -0.2878
+    -0.2774
    ],
    "bbox_center_roblox": [
     -0.0579,
     3.9855,
-    -0.9795
+    -0.9692
    ],
    "bbox_size_roblox": [
     0.8054,
@@ -186,12 +186,12 @@
    "pivot_roblox": [
     -0.0579,
     4.4604,
-    -0.4633
+    -0.453
    ],
    "bbox_center_roblox": [
     -0.0579,
     4.8982,
-    -0.3807
+    -0.3704
    ],
    "bbox_size_roblox": [
     0.9476,
@@ -208,12 +208,12 @@
    "pivot_roblox": [
     -1.5034,
     3.4073,
-    0.2285
+    0.2388
    ],
    "bbox_center_roblox": [
     -1.9629,
     2.1166,
-    0.0839
+    0.0943
    ],
    "bbox_size_roblox": [
     1.1254,
@@ -230,12 +230,12 @@
    "pivot_roblox": [
     1.3876,
     3.4073,
-    0.2285
+    0.2388
    ],
    "bbox_center_roblox": [
     1.8832,
     2.0462,
-    0.0444
+    0.0547
    ],
    "bbox_size_roblox": [
     1.2848,

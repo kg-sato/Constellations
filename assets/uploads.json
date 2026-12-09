@@ -1626,5 +1626,12 @@
   "assetId": "89106255680659",
   "name": "Constellation_SkyProp_StormIsle",
   "time": "2026-12-08 20:15"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CraterGolem.glb",
+  "type": "Model",
+  "assetId": "79831254498710",
+  "name": "Constellation_StudPet_CraterGolem",
+  "time": "2026-12-08 21:07"
  }
 ]
