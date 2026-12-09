@@ -865,7 +865,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	-- first-time section milestone (sections 2-6): its own 2.5 s beat during the aerial hover, never skipped
 	local bt = payload.Breakthrough
 	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
-		shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 3, false, side)
+		-- rate 5: the card opens with the move, and at rate 3 it sat over the rider for about 0.3 s on phone 20:9
+		shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 5, false, side)
 		uiCall("ShowMilestone", bt)
 		State.PlaySfx("RevealLegendary")
 		if pvc and type(pvc.PlayRevealBurst) == "function" then
@@ -887,7 +888,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 
 	-- aerial hover summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 2, false, side)
+	shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 5, false, side) -- rate 5, as for the section card
 	local continued = false
 	if revealUI and revealUI.ContinuePressed then
 		table.insert(conns, revealUI.ContinuePressed:Connect(function()
