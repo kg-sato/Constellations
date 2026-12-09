@@ -245,6 +245,14 @@ end
 local function setPhase(p: string)
 	phase = p
 	State.SetFlightState(if p == "Landed" then "Diving" else p)
+	if p == "Launching" and padParts then -- blastoff: one dense updraft burst before the pad goes quiet
+		for _, d in padParts :: { Instance } do
+			if d:IsA("ParticleEmitter") then
+				d.Speed = NumberRange.new(18, 32)
+				d:Emit(40)
+			end
+		end
+	end
 	padGlow(if p == "Aiming" or p == "Timing" then power else nil)
 end
 

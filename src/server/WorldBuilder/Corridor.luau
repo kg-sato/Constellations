@@ -759,7 +759,7 @@ local LANDMARKS: { { { any } } } = {
 	{ { K.BigIsland, "L" }, { K.CloudBank, "R" } },
 	{ { K.GiantRainbow, "L" }, { K.CandyIsle, "R" } },
 	{ { K.StormPeak, "L" }, { K.StormPeak, "R" } },
-	{ { K.FacetedPlanet, "L" }, { K.Earth, "D" } },
+	{ { K.FacetedPlanet, "L" }, { K.StationModule, "D" } }, -- Day 3: the stepped-voxel station, not the plain-ball Earth
 	{ { K.BigMoon, "R" }, { K.CraterIsle, "L" } },
 	{ { K.RuinTemple, "U" }, { K.Astrolabe, "R" } },
 }

@@ -537,7 +537,14 @@ local function onRunStarted(run: any)
 end
 
 -- dive start (RunEnded), abort and return to the hub
-local function onRunEnded()
+local function onRunEnded(_finalS: number?, reason: string?)
+	if reason == "Landed" then -- stamina 0: a puff of exhaustion sparks off the wings as the thrust dies
+		local char = Players.LocalPlayer.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			emitAt("Collect", hrp.Position, 22, Color3.fromRGB(255, 165, 80))
+		end
+	end
 	runOn = false
 	releaseAll()
 	setSpeedRate(0)
