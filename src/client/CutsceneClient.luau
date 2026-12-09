@@ -12,6 +12,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
@@ -162,6 +163,8 @@ local function setHud(on: boolean)
 	if g and g:IsA("ScreenGui") then
 		g.Enabled = on
 	end
+	-- the thumbstick and jump button drew over the mount and the summary on phones; nothing moves during a reveal
+	GuiService.TouchControlsEnabled = on
 	uiCall("SetBars", not on)
 end
 
@@ -963,6 +966,7 @@ function M.Start(_c: any)
 			uiCall("SetBars", true)
 		elseif new == "Hub" then
 			uiCall("SetBars", false)
+			GuiService.TouchControlsEnabled = true -- never leave a phone without controls in the hub
 		end
 	end)
 	-- Studio-only QA seam (tools/reveal_check.py): LocalPlayer attribute QAReveal = JSON Payload plays that reveal at

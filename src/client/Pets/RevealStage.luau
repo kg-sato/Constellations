@@ -539,6 +539,15 @@ function M.Unfit(seconds: number)
 			TweenService:Create(b, TweenInfo.new(seconds), { Transparency = 1 }):Play()
 		end
 	end
+	-- the moonlit / void cloud tints read as dark blobs in front of the summary once its light is back to day
+	if tierNow == "DarkOrbit" or tierNow == "Blackout" then
+		for _, c in clouds do
+			for _, p in c.parts do
+				fadeOut(p, seconds)
+			end
+		end
+		table.clear(clouds)
+	end
 	local rig = root and root:FindFirstChild("LightRig")
 	if not rig then
 		return
