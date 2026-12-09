@@ -3,7 +3,8 @@ hub HUD -> qa/ui_sweep/hub, the Launchpad scene (Step Off beside LAUNCH) -> qa/u
 scene of a profile that has never flown -> qa/ui_sweep/pad_first), the aerial reveal summary
 (QAReveal, held on "Tap to continue") -> qa/ui_sweep/aerial_summary, then every sidebar screen -> qa/screens/<label>.
 Each folder gets ui_probe counts in report.json.
-    python tools/day3_ui_sweep.py [hub pad summary screens]   (default: all four)"""
+    python tools/day3_ui_sweep.py [hub pad ladder summary milestone screens]   (default: all but milestone)
+Day 4: "ladder" sweeps the reveal's rarity ladder -> qa/ui_sweep/reveal_ladder."""
 import json, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep, screens_sweep  # noqa: E402
@@ -12,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 LP = "local p = game:GetService('Players').LocalPlayer "
 ALL = [d[0] for d in ui_sweep.DEVICES]
 SUMMARY_DEVS = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("dev=")]  # dev=<label>: limit the summary and pad devices
-want = [a for a in sys.argv[1:] if not a.startswith("dev=")] or ["hub", "pad", "summary", "screens"]
+want = [a for a in sys.argv[1:] if not a.startswith("dev=")] or ["hub", "pad", "ladder", "summary", "screens"]
 
 
 def sweep(sub):
@@ -85,6 +86,26 @@ try:
             rep.update(json.loads((ui_sweep.OUT / "report.json").read_text(encoding="utf-8")))
             studio.run(LP + "p:SetAttribute('QAReveal', '') p:SetAttribute('ActiveState', 'Hub') return 1", "Client")
             time.sleep(4)
+        (ui_sweep.OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    if "ladder" in want:
+        # Day 4: the rarity ladder of the reveal build-up (seven gems and the rarity name over the bottom letterbox bar),
+        # held after its lock by the Studio-only QA_LadderHold
+        pl = {"FinalS": 1500, "ZoneId": 3, "RolledPets": [{"Uid": "", "SpeciesId": "StormDragon", "Rarity": "Mythic", "SizeTier": "Normal",
+              "Scale": 1, "MutMod": "None", "IsNew": True}], "NewIndexIds": [], "Rewards": {"Stardust": 1234, "WingPower": 56}, "Breakthrough": None}
+        devs = [d for d in ui_sweep.DEVICES if not SUMMARY_DEVS or d[0] in SUMMARY_DEVS]
+        ui_sweep.OUT = ROOT / "qa" / "ui_sweep" / "reveal_ladder"
+        rep = {}
+        for label, dev, w, h in devs:
+            ui_sweep.set_device(dev, w, h, "Client")
+            studio.run(LP + "p:SetAttribute('QA_LadderHold', 120) p:SetAttribute('QAReveal', '') p:SetAttribute('ActiveState', 'Landing') return 1", "Client")
+            studio.run(LP + f"task.delay(0.3, function() p:SetAttribute('QAReveal', '{json.dumps(pl)}') end) return 1", "Client")
+            time.sleep(6)  # the Mythic ladder locks 3.9 s in
+            sys.argv = [sys.argv[0], label]
+            ui_sweep.main()
+            rep.update(json.loads((ui_sweep.OUT / "report.json").read_text(encoding="utf-8")))
+            # the Studio-only "abort" payload ends the held reveal and puts the character back in the plaza
+            studio.run(LP + "p:SetAttribute('QA_LadderHold', nil) p:SetAttribute('QAReveal', 'abort') p:SetAttribute('ActiveState', 'Hub') return 1", "Client")
+            time.sleep(2)
         (ui_sweep.OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     if "milestone" in want:
         # the first-time section card in the aerial hover, held by the Studio-only QA_MilestoneHold

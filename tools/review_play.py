@@ -1,7 +1,9 @@
 """Coordinator only: record a guided gameplay tour for outside reviewers (qa/review/clips/<NN>_<name>.mp4, local, not committed).
 Starts Play, then records one clip per beat with Studio MCP video_capture while driving the game through the Studio-only QA
 seams (TestWing, AutoTest, QAOpenScreen) and normal HubAction remotes. Stops Play at the end.
-    python tools/review_play.py [beat ...]      beats: spawn tour menus starter route reveals secret plot (default: all)"""
+    python tools/review_play.py [beat ...]      beats: first30 tour menus starter route reveals mythic secret plot (default: all)
+Day 4: a fresh profile spawns in the Launchpad scene, so "first30" records the new player's first half minute (spawn,
+launch, first pet) and the hub beats step off the pad first. Reveals run longer, so Mythic has its own clip."""
 import ctypes, os, pathlib, re, shutil, subprocess, sys, time
 from ctypes import wintypes
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -97,8 +99,11 @@ def menus():
     return cli("p:SetAttribute('QAOpenScreen', '') return 'closed'")
 
 
-def set_wing(wing):
-    """Swap the test wing before the clip starts: a swap during recording showed the old wing, then a grey new one."""
+def set_wing(wing, to_hub=False):
+    """Swap the test wing before the clip starts: a swap during recording showed the old wing, then a grey new one.
+    to_hub: also step off the Launchpad scene first (the staged reveal beats start from the plaza)."""
+    if to_hub:
+        hub()
     print("testwing", studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestWing', '{wing}') return 'set'", "Server")[-20:])
     time.sleep(4)  # the attach, plus the new mesh and texture loading on the client
 
@@ -135,13 +140,37 @@ cam.CameraType = Enum.CameraType.Custom
 return 'orbit done'""")
 
 
-LEG_MYTH = (("Legendary", "Normal", 10), ("Mythic", "Giant", 12.5))  # each includes the 3 s QA summary
+# seconds per case = the reveal (tools/reveal_time.py) + the 3 s QA summary + the clean-up
+COMMON_LEG = (("Common", "Normal", 9.5), ("Legendary", "Normal", 14.5))
+MYTHIC = (("Mythic", "Giant", 17),)
 SECRET = (("Secret", "Colossal", 19),)
 
 
-def reveals(cases=LEG_MYTH):  # staged reveals through the Studio-only QAReveal seam (tools/reveal_check.py)
+def first30():
+    """The fresh profile is already in the Launchpad scene: the client's AutoTest presses LAUNCH 1.2 s later."""
+    cli("p:SetAttribute('AutoTest', '1:Perfect') return 'auto'")
+    r = wait_attr("AutoTestState", lambda v: v == "Done" or v.startswith("Failed"), 40)
+    # clear the client's own copies: the server's later AutoTest (m1_start) replicates only as a change, and a stale
+    # "Done" would end the next flight's wait at once (the route clip showed 30 s of the pad)
+    cli("p:SetAttribute('AutoTest', nil) p:SetAttribute('AutoTestState', nil) return 'cleared'")
+    return r
+
+
+def hub():
+    """Hub beats need the hub: step off the Launchpad scene (a fresh profile spawns in it) to the plaza spawn."""
+    cli("if p.Character then p.Character:PivotTo(CFrame.new(0, 7, 20)) end return 'plaza'")
+    time.sleep(2.5)
+
+
+def reveals(cases=COMMON_LEG):  # staged reveals through the Studio-only QAReveal seam (tools/reveal_check.py)
     import json
-    from reveal_check import payload
+    from reveal_check import payload as _payload
+
+    def payload(case, size):
+        if case == "Common":
+            return {"FinalS": 300, "ZoneId": 1, "RolledPets": [{"Uid": "qa1", "SpeciesId": "SkyChick", "Rarity": "Common", "SizeTier": size,
+                    "Scale": 1, "MutMod": "None", "IsNew": True}], "NewIndexIds": [], "Breakthrough": None, "Rewards": {"Stardust": 150, "WingPower": 15}}
+        return _payload(case, size)
     # one client call schedules all three (an MCP round trip can take 3-5 s, which drifted per-step timing)
     code, at = "", 0.3
     for case, size, secs in cases:
@@ -155,16 +184,17 @@ def reveals(cases=LEG_MYTH):  # staged reveals through the Studio-only QAReveal 
 
 
 BEATS = [  # (name, record seconds, action[, setup run before recording])
-    ("spawn", 10, lambda: time.sleep(8) or "idle"),
-    ("tour", 20, tour),
-    ("menus", 26, menus),
+    ("first30", 30, first30),
+    ("tour", 20, tour, hub),
+    ("menus", 26, menus, hub),
     ("starter", 26, flight, lambda: set_wing("1:0")),  # Day 3: flights 1.5x longer, plus the Launchpad scene
     # started before the capture (the start call alone can take 4 s): the whole route, stall, catch and summary fit in
     # the 30 s video_capture limit; the starter beat shows the Launchpad scene
     ("route", 30, flight_wait, lambda: set_wing("6:200000"), start_flight),
-    ("reveals", 30, reveals, lambda: set_wing("6:200000")),  # own T6 setup, so the beat can be re-recorded alone
-    ("secret", 30, lambda: reveals(SECRET), lambda: set_wing("6:200000")),  # Studio video_capture stops at 30 s
-    ("plot", 12, plot),
+    ("reveals", 26, reveals, lambda: set_wing("6:200000", True)),  # own T6 setup, so the beat can be re-recorded alone
+    ("mythic", 19, lambda: reveals(MYTHIC), lambda: set_wing("6:200000", True)),
+    ("secret", 22, lambda: reveals(SECRET), lambda: set_wing("6:200000", True)),  # Studio video_capture stops at 30 s
+    ("plot", 12, plot, hub),
 ]
 
 

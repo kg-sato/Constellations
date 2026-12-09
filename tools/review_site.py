@@ -1,6 +1,6 @@
 """Build qa/review/site/img/<name>.jpg (1600 px wide, JPEG q82) from the QA captures for the review kit.
     python tools/review_site.py            rebuilds every image in MAP; prints missing sources; removes img/*.jpg not in MAP
-MAP is name -> source PNG relative to the project root (Day 3 kit)."""
+MAP is name -> source image relative to the project root (Day 4 kit: stills cut from the review clips are in qa/day4_stills)."""
 import pathlib, sys
 from PIL import Image
 
@@ -19,23 +19,25 @@ for t in range(1, 7):
     MAP[f"{39 + t}_hero_fly_z{t}"] = P + f"{39 + t}_hero_fly_z{t}.png"
     MAP[f"wing_charge_t{t}"] = f"qa/day3_wings/t{t}_pad_charge.png"
     MAP[f"pets_s{t}"] = f"qa/day3_pets/lineup_s{t}.png"
-for i, t in enumerate(["002.0", "004.5", "007.0", "009.5", "014.5", "016.5"], 1):
-    MAP[f"fly_z{i}"] = f"qa/day3_p6_flight/t{t}s.png"
+S4 = "qa/day4_stills/"  # frames cut from the recorded clips (tools/review_play.py), JPEG
+for i, n in enumerate(["BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula"], 1):
+    MAP[f"fly_z{i}"] = S4 + f"fly_z{i}.jpg"
+    MAP[f"sky_z{i}"] = f"qa/day4_sky/{n}_view_pc.png"
 MAP.update({
     "pad_scene": "qa/ui_sweep/pad/pc_16x9.png", "pad_scene_phone": "qa/ui_sweep/pad/phone_20x9.png",
-    "pad_power_low": "qa/day3_pad/scene_power_10.png", "pad_power_full": "qa/day3_pad/scene_power_100.png",
-    "pad_stepped_off": "qa/day3_pad/stepped_off.png",
     "size_nebula": "qa/day3_pets/size_NebulaDragon.png", "size_lion": "qa/day3_pets/size_CosmicLion.png",
     "pet_tints": "qa/day3_pets/tint_golden_rainbow_cosmic.png",
     # frames from the recorded reveal clips (MCP screenshot timing drifts by seconds)
-    **{k: f"qa/day3_stills/{k}.png" for k in ("rv_common", "rv_legendary", "rv_mythic", "rv_secret_orb", "rv_secret", "rv_multi")},
+    **{k: S4 + k + ".jpg" for k in ("rv_ladder", "rv_ladder_gold", "rv_common", "rv_close", "rv_legendary", "rv_mythic_shift", "rv_mythic",
+                                    "rv_secret_orb", "rv_secret", "ftue_spawn", "ftue_launch", "ftue_fly", "ftue_pet", "hub_ambience")},
+    "rv_ladder_phone": "qa/ui_sweep/reveal_ladder/phone_20x9.png",
+    "pad_first": "qa/ui_sweep/pad_first/pc_16x9.png", "pad_first_phone": "qa/ui_sweep/pad_first/phone_20x9.png",
+    "cov_before": "qa/day4_coverage/before_pc_16x9/z3_a_scene.png", "cov_after": "qa/day4_coverage/after_pc_16x9/z3_a_scene.png",
+    "pets_all": "qa/pets_v4/lineup_all.jpg", "wings_all": "qa/wings_v4/tiers_back.jpg",
     "land_summary": "qa/ui_sweep/aerial_summary/pc_16x9.png", "land_summary_phone": "qa/ui_sweep/aerial_summary/phone_20x9.png",
     "land_milestone": "qa/ui_sweep/aerial_milestone/pc_16x9.png", "land_milestone_phone": "qa/ui_sweep/aerial_milestone/phone_20x9.png",
     "hub_phone": "qa/ui_sweep/hub/phone_20x9.png", "hub_ultrawide": "qa/ui_sweep/hub/ultrawide_21x9.png",
     "hub_ipad": "qa/ui_sweep/hub/ipad_4x3.png",
-    "prop_skytemple": "qa/day3_props/ingame/SkyTemple.png", "prop_citadel": "qa/day3_props/ingame/StormCitadel.png",
-    "prop_planet": "qa/day3_props/ingame/FacetedPlanet.png", "prop_station": "qa/day3_props/ingame/StationModule.png",
-    "prop_isle": "qa/day3_props/ingame/StormIsle.png",
     "mid_pc_Pets_card": "qa/screens_mid/pc_16x9/Pets_card.png", "mid_pc_Index": "qa/screens_mid/pc_16x9/Index_1.png",
     "mid_pc_Wings": "qa/screens_mid/pc_16x9/Wings.png", "phone_mid_Pets": "qa/screens_mid/phone_20x9/Pets.png",
     "phone_mid_Pets_card": "qa/screens_mid/phone_20x9/Pets_card.png", "phone_mid_Pets_merge": "qa/screens_mid/phone_20x9/Pets_merge.png",

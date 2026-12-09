@@ -32,6 +32,13 @@ SHOTS = []  # (name, stage spec or None = keep, camera, look)
 ZONES_SRC = (ROOT / "src" / "shared" / "Config" / "ZonesConfig.luau").read_text(encoding="utf-8")
 
 
+# Day 4: each section has its own painted sky, clock and colour grade (EventSky.luau SECTIONS), staged with the lighting
+SECTION_SKY = re.findall(r"Clock = ([\d.]+), Look = \{ TintColor = Color3\.fromRGB\((\d+), (\d+), (\d+)\), Brightness = ([-\d.]+), "
+                         r"Contrast = ([-\d.]+), Saturation = ([-\d.]+) \},\s*Sky = \{ ((?:\"\d+\",? ?)+)\}",
+                         (ROOT / "src" / "client" / "Flight" / "EventSky.luau").read_text(encoding="utf-8"))
+assert len(SECTION_SKY) == 6, len(SECTION_SKY)
+
+
 def zone_light(i, spec=None):
     """Day 2 P7: stage zone i's real ZonesConfig Lighting (what LightingFx tweens to in flight) on top of spec, so the
     section photos show S4-6 at dusk / night / space instead of the edit-mode daytime."""
@@ -42,6 +49,10 @@ def zone_light(i, spec=None):
     out = dict(spec or {"avatars": [], "pets": []})
     out["lighting"] = {k: vals[k] for k in ("ClockTime", "Ambient", "OutdoorAmbient", "FogEnd", "Brightness") if k in vals}
     out["atmo"] = [vals["AtmosphereColor"], vals["AtmosphereDecay"], vals["AtmosphereDensity"]]
+    c = SECTION_SKY[i - 1]
+    out["lighting"]["ClockTime"] = float(c[0])  # the section holds an afternoon clock: the engine darkens a custom sky at night
+    out["tint"] = [[int(c[1]), int(c[2]), int(c[3])], float(c[4]), float(c[5]), float(c[6])]
+    out["sky"] = re.findall(r"\d+", c[7])
     return out
 
 

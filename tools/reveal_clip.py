@@ -1,6 +1,7 @@
 """Coordinator only (starts and stops Play). Record staged reveals with Studio's video_capture and cut each clip into a
 contact sheet, so the beats can be judged frame by frame (MCP screenshots drift by seconds).
-    python tools/reveal_clip.py <tag> [case ...] [dev=<label>] [step=0.4] [size=Normal|Giant|Colossal]
+    python tools/reveal_clip.py <tag> [case ...] [dev=<label>] [step=0.4] [size=Normal|Giant|Colossal] [zone=<1-6>]
+zone: put that section's lighting and sky on first (the Studio-only QASection seam), to judge a reveal in a dark section.
 cases: common uncommon rare epic legendary mythic secret multi (default: common legendary secret)
 dev: a label from tools/ui_sweep.py DEVICES (default pc_16x9). Clips and sheets land in qa/day4_reveal/ (the clips are
 local only: *.mp4 is not committed)."""
@@ -50,8 +51,10 @@ def main():
                 break
             time.sleep(2)
         time.sleep(3)
+        if "zone" in opts:
+            print("zone", studio.run(f"workspace:SetAttribute('QASection', {int(opts['zone'])}) task.wait(1.5) return 'set'", "Client").strip()[-6:])
         for case in want:
-            pl = {"FinalS": 2000, "ZoneId": 4, "RolledPets": CASES[case], "NewIndexIds": [p["SpeciesId"] for p in CASES[case]],
+            pl = {"FinalS": 2000, "ZoneId": int(opts.get("zone", 4)), "RolledPets": CASES[case], "NewIndexIds": [p["SpeciesId"] for p in CASES[case]],
                   "Breakthrough": None, "Rewards": {"Stardust": 1234, "WingPower": 56}}
             review_play.front()
             studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})

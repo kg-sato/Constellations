@@ -2,11 +2,11 @@
  "wing": "6:200000",
  "autotest": "1:Perfect",
  "autotest_state": "Done",
- "seconds": 309.4,
- "server": "{\"LastRunPickups\":64,\"Stardust\":162016,\"LastRunZone\":6,\"LastRunFinalS\":4050,\"BestZone\":6,\"LastRunStardust\":162016,\"WingPower\":261425,\"LaunchRequests\":1,\"ActiveState\":\"Hub\",\"RunsCompleted\":1,\"LastRunWingPower\":61425}",
+ "seconds": 117.8,
+ "server": "{\"LastRunPickups\":67,\"Stardust\":170000,\"LastRunZone\":6,\"LastRunFinalS\":4050,\"BestZone\":6,\"LastRunStardust\":170000,\"WingPower\":261425,\"LaunchRequests\":1,\"ActiveState\":\"Hub\",\"RunsCompleted\":1,\"LastRunWingPower\":61425}",
  "perf": {
-  "client": "{\"P95Ms\":0.364,\"Top\":\"Windmills=0.078 WingMotion=0.042 Hazards=0.018 PetVisualController=0.006 FlightClient=0.002\",\"AvgMs\":0.15,\"MaxMs\":0.5}",
-  "server": "{\"P95Ms\":0,\"Top\":\"HubServer=0.001 ProfileManager=0.000 EventServer=0.000\",\"AvgMs\":0,\"MaxMs\":0.073}"
+  "client": "{\"P95Ms\":0.3,\"Top\":\"Windmills=0.072 WingMotion=0.036 Hazards=0.016 PetVisualController=0.006 FlightClient=0.003\",\"AvgMs\":0.139,\"MaxMs\":0.435}",
+  "server": "{\"P95Ms\":0,\"Top\":\"HubServer=0.001 ProfileManager=0.000 EventServer=0.000\",\"AvgMs\":0.001,\"MaxMs\":0.103}"
  },
  "errors": [],
  "warnings": []
