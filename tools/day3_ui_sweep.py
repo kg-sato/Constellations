@@ -60,7 +60,7 @@ try:
             ui_sweep.set_device(dev, w, h, "Client")
             studio.run(LP + "p:SetAttribute('QAReveal', '') p:SetAttribute('ActiveState', 'Landing') return 1", "Client")
             studio.run(LP + f"task.delay(0.3, function() p:SetAttribute('QAReveal', '{json.dumps(pl)}') end) return 1", "Client")
-            time.sleep(9)  # ui_sweep.main adds ~10 s (device, probe) before its capture; PetVisualController clears reveal pets 25 s in
+            time.sleep(6)  # the summary is up by ~6 s; ui_sweep.main adds ~10 s more (with MCP jitter) before its capture, and PetVisualController clears reveal pets 25 s in (at 9 s one Mac capture lost them)
             sys.argv = [sys.argv[0], label]
             ui_sweep.main()
             rep.update(json.loads((ui_sweep.OUT / "report.json").read_text(encoding="utf-8")))

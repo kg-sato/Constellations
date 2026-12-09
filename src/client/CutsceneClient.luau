@@ -824,8 +824,17 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end)
 	local vcam = workspace.CurrentCamera
 	if okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0 then
+		-- the crescent must fit the open space left of the card: on 4:3 the Sky Chick sat half under the rewards card
+		local reach = 4 -- the rider's spread wings
+		for _, p in f.pets do
+			if p.model ~= hero and p.goal then
+				reach = math.max(reach, math.abs(p.goal.X) + petExt(p.model).X * 0.5)
+			end
+		end
+		local perStud = 2 * math.tan(math.rad(60) / 2) * vcam.ViewportSize.X / vcam.ViewportSize.Y
+		sumDist = math.max(sumDist, 2 * reach / ((cardLeft - 0.03) * 0.85) / perStud)
 		local d = math.sqrt(sumDist ^ 2 + (sumH - sumLook) ^ 2)
-		local width = 2 * d * math.tan(math.rad(60) / 2) * vcam.ViewportSize.X / vcam.ViewportSize.Y
+		local width = d * perStud
 		side = (0.5 - (0.03 + cardLeft) / 2) * width
 	end
 
