@@ -73,6 +73,7 @@ type Run = {
 	RunLuck: number,
 	Pickups: number,
 	PickupStardust: number,
+	PickupCarry: number,
 	LastTelemetryS: number,
 	LastTelemetryClock: number,
 	LastStamina: number,
@@ -538,6 +539,7 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 		RunLuck = 0,
 		Pickups = 0,
 		PickupStardust = 0,
+		PickupCarry = 0,
 		LastTelemetryS = 0,
 		LastTelemetryClock = now,
 		LastStamina = staminaSeconds,
@@ -645,7 +647,8 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		effect = { Kind = "RunLuck", Amount = amount, NewMaxS = run.CurrentMaxS }
 	else
 		-- "Doubles all Stardust gains" (ShopConfig DoubleStardust) covers pickups too
-		local amount = math.max(0, math.floor(num(item.Amount, 0) * (if hasPass(player, "DoubleStardust") then 2 else 1)))
+		local amount
+		amount, run.PickupCarry = SpawnPlan.payPickup(math.max(0, num(item.Amount, 0) * (if hasPass(player, "DoubleStardust") then 2 else 1)), run.PickupCarry)
 		local pm = module("ProfileManager")
 		if pm and amount > 0 then
 			pm.AddStardust(player, amount, "Gameplay", "Pickup_" .. tostring(item.PickupKey or item.Id))

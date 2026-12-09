@@ -75,6 +75,17 @@ local okAll, err = pcall(function()
 		check("zone " .. i .. " pickups per run kept", math.abs(z.Pickup.Amount * SpawnPlan.PICKUPS_PER_ZONE - o[4] * 2) < 1e-6,
 			string.format("%d x %.4f", SpawnPlan.PICKUPS_PER_ZONE, z.Pickup.Amount))
 		check("zone " .. i .. " RefFlightTime", z.RefFlightTime == refT[i] and z.StormClouds == clouds[i])
+		if z.Pickup.Effect == "Stardust" then -- what the server pays: whole Stardust with the fraction carried
+			for _, mult in { 1, 2 } do
+				local paid, carry = 0, 0
+				for _ = 1, SpawnPlan.PICKUPS_PER_ZONE do
+					local whole
+					whole, carry = SpawnPlan.payPickup(z.Pickup.Amount * mult, carry)
+					paid += whole
+				end
+				check("zone " .. i .. " pickup Stardust paid x" .. mult, paid == o[4] * 2 * mult, tostring(paid))
+			end
+		end
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)

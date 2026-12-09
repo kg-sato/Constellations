@@ -33,6 +33,14 @@ SpawnPlan.MAX_OX = CorridorMath.HALF_WIDTH * 0.55
 SpawnPlan.MAX_OY = CorridorMath.HALF_HEIGHT * 0.55
 SpawnPlan.CLOUD_STAMINA_PENALTY = 0.15 -- -15% of the run's stamina (client-side; GDD step 3)
 
+-- a Stardust pickup pays its whole part now and carries the fraction to the next one, so a run pays floor(sum) like
+-- Day 2 (the x 2/3 amounts are not whole: three 16.67 feathers pay 16 + 17 + 17 = 50, not 3 x 16 = 48)
+function SpawnPlan.payPickup(raw: number, carry: number): (number, number)
+	local total = raw + carry
+	local whole = math.floor(total + 1e-6)
+	return whole, math.max(0, total - whole)
+end
+
 type Plan = { list: { Item }, byId: { [string]: Item } }
 local cache: { [number]: Plan } = {}
 local cacheOrder: { number } = {}
