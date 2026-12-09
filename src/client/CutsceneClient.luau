@@ -621,10 +621,11 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			RevealStage.RuneRing(f.pos - Vector3.new(0, 4, 0), 9)
 		end
 		uiCall("Teaser", FALL_TEASER.DarkOrbit)
+		-- one lub-dub of the 1.2 Hz heartbeat (0.83 s period) fills the 0.75 s beat; ticks 0.42 s apart read as 2.4 Hz
 		for k = 0, 1 do
-			task.delay(k * 0.42, function()
+			task.delay(k * 0.18, function()
 				if cutsceneToken == token and not skipped then
-					State.PlaySfx("TimingTick", { Pitch = 0.5 })
+					State.PlaySfx("TimingTick", { Pitch = if k == 0 then 0.5 else 0.42 })
 				end
 			end)
 		end
