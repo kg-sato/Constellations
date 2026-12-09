@@ -11,10 +11,23 @@
 --   RainbowBeams(c, away) Lanterns(c, r)  tier set pieces placed around the catch spot.
 --   Fit(model, tier)                3-point light rig from the pet's final-size box (key camera side above, coloured
 --                                   rim behind, soft fill from below).
+--   Day 4 rarity ladder: Star(color) a guardian star circling the falling player, StarColor(color, rank) one rung up
+--   (recolour, tighter and faster orbit, sparkle burst), StarPos(), StarEnd(); Pulse(centre, color, rank) rings the
+--   player falls through; Tint(color) recolours the speedlines; Shift(tier) turns the neutral fall into a tier's set
+--   (cloud tints, Secret shards) when the ladder reaches that tier.
 --   End()                           destroys everything.
 -- ReducedMotion: no flicker, no spin on the set pieces; the pools still drift (they carry the fall) but slower.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local okIds, UIAssetIds = pcall(function()
+	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
+end)
+local function tex(name: string): string?
+	return if okIds and type(UIAssetIds) == "table" then UIAssetIds[name] else nil
+end
+local STAR_TEX, SPARK_TEX = tex("vfx_star4"), tex("vfx_spark")
 
 local M = {}
 
@@ -32,7 +45,9 @@ local RIG: { [string]: { Color3 } } = {
 	DarkOrbit = { Color3.fromRGB(240, 232, 255), MAG, Color3.fromRGB(120, 210, 255) },
 	Blackout = { Color3.fromRGB(255, 248, 236), CYAN, Color3.fromRGB(255, 210, 150) },
 }
-local RIG_POWER: { [string]: number } = { Blackout = 0.65, Pop = 0.6, DarkOrbit = 0.65 } -- cream armour bloomed to white at full power; the cyan Storm Dragon washed to white-cyan under the Mythic rig
+-- Day 4: the hero close-up holds the pet at a third of the screen for seconds; at the Day 3 powers (0.6 to 1) the rig
+-- washed the bright vertex colours to pale glare there, so the day tiers run it low and the night tiers at half
+local RIG_POWER: { [string]: number } = { Blackout = 0.5, Pop = 0.28, DarkOrbit = 0.5, GoldBeam = 0.32 } -- cream armour bloomed to white at full power; the cyan Storm Dragon washed to white-cyan under the Mythic rig
 local CLOUD_TINT: { [string]: { Color3 } } = {
 	Pop = { WHITE, Color3.fromRGB(214, 228, 255) },
 	GoldBeam = { Color3.fromRGB(255, 244, 222), Color3.fromRGB(255, 214, 150) },
@@ -51,6 +66,8 @@ local shards: { Mover } = {}
 local spinners: { { part: BasePart, pivot: CFrame, off: CFrame, rate: number, t: number } } = {} -- orbit pivot * spin * off
 local reducedMode = false
 local tierNow = "Pop"
+type Star = { part: BasePart, emit: ParticleEmitter?, trail: Trail, ang: number, r: number, rate: number, y: number }
+local star: Star? = nil
 local rng = Random.new()
 local SPAN = 70 -- pool items wrap within +-SPAN studs of the player vertically
 
@@ -140,13 +157,148 @@ function M.Begin(tier: string, reduced: boolean)
 	end
 	-- Secret: giant translucent prismatic crystal shards shooting upward
 	if tier == "Blackout" then
-		for i = 1, 14 do
-			local off = ring(9, 34)
-			local h = rng:NextNumber(5, 12)
-			local p = part(Vector3.new(h * 0.32, h, h * 0.32), CFrame.new(off) * CFrame.Angles(0, math.rad(45), 0), PRISM[(i % #PRISM) + 1], Enum.Material.Glass)
-			p.Transparency = 0.25
-			table.insert(shards, { part = p, off = off, k = rng:NextNumber(1.1, 1.7), spin = rng:NextNumber(-1.5, 1.5) })
+		M.Shards()
+	end
+end
+
+function M.Shards()
+	if not root or #shards > 0 then
+		return
+	end
+	for i = 1, 14 do
+		local off = ring(9, 34)
+		local h = rng:NextNumber(5, 12)
+		local p = part(Vector3.new(h * 0.32, h, h * 0.32), CFrame.new(off) * CFrame.Angles(0, math.rad(45), 0), PRISM[(i % #PRISM) + 1], Enum.Material.Glass)
+		p.Transparency = 0.25
+		table.insert(shards, { part = p, off = off, k = rng:NextNumber(1.1, 1.7), spin = rng:NextNumber(-1.5, 1.5) })
+	end
+end
+
+-- Day 4: the fall starts neutral ("Pop") so the clouds do not give the rarity away; when the ladder reaches a tier its
+-- set arrives: clouds turn to the tier tint over half a second, the Secret void thins them and brings the shards
+-- fade the neon light planes and pillars ("Beam" parts) out: the gold rays when the ladder climbs past Legendary (they
+-- hung in the night sky as yellow bars), and at the catch, where the pet's own backdrop takes over
+function M.FadeBeams(seconds: number)
+	for _, b in (if root then root:GetChildren() else {}) do
+		if b.Name == "Beam" and b:IsA("BasePart") then
+			b.Name = "BeamOut"
+			fadeOut(b, seconds)
 		end
+	end
+end
+
+function M.Shift(tier: string)
+	if not root or tier == tierNow then
+		return
+	end
+	if tierNow == "GoldBeam" then
+		M.FadeBeams(0.4)
+	end
+	tierNow = tier
+	local tint = CLOUD_TINT[tier] or CLOUD_TINT.Pop
+	for ci, c in clouds do
+		for _, p in c.parts do
+			local goal: { [string]: any } = { Color = tint[1]:Lerp(tint[2], rng:NextNumber(0, 0.7)) }
+			if tier == "Blackout" then
+				goal.Transparency = if ci > 3 then 1 else 0.35
+			end
+			TweenService:Create(p, TweenInfo.new(0.5), goal):Play()
+		end
+	end
+	if tier == "Blackout" then
+		M.Shards()
+	end
+end
+
+-- recolour the speedlines (one ladder rung)
+function M.Tint(color: Color3)
+	local c = color:Lerp(WHITE, 0.35)
+	for _, m in lines do
+		m.part.Color = c
+	end
+end
+
+-- two rings a little under the player: the fall carries the player through them
+function M.Pulse(centre: Vector3, color: Color3, rank: number)
+	M.Shockwave(centre - Vector3.new(0, 9, 0), color, 15 + rank * 2, 0.55)
+	M.Shockwave(centre - Vector3.new(0, 15, 0), color:Lerp(WHITE, 0.5), 10 + rank * 2, 0.45)
+end
+
+-- the guardian star: a bright point with a sparkle trail circling the falling player (moved in Step)
+function M.Star(color: Color3)
+	if not root or star then
+		return
+	end
+	local p = part(Vector3.new(1.3, 1.3, 1.3), CFrame.new(0, -500, 0), color:Lerp(WHITE, 0.4), NEON, BALL)
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.6, 0)
+	a0.Parent = p
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.6, 0)
+	a1.Parent = p
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(color:Lerp(WHITE, 0.5), color)
+	tr.Transparency = NumberSequence.new(0.05, 1)
+	tr.Lifetime = 0.5
+	tr.LightEmission = 1
+	tr.FaceCamera = true
+	tr.WidthScale = NumberSequence.new(1, 0.1)
+	tr.Parent = p
+	local e: ParticleEmitter? = nil
+	if STAR_TEX then
+		local pe = Instance.new("ParticleEmitter")
+		pe.Texture = STAR_TEX
+		pe.Rate = if reducedMode then 8 else 22
+		pe.Lifetime = NumberRange.new(0.35, 0.7)
+		pe.Speed = NumberRange.new(0.5, 2.5)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0) })
+		pe.Transparency = NumberSequence.new(0, 0.7)
+		pe.Rotation = NumberRange.new(0, 360)
+		pe.RotSpeed = NumberRange.new(-160, 160)
+		pe.LightEmission = 1
+		pe.LightInfluence = 0
+		pe.Color = ColorSequence.new(WHITE, color)
+		pe.Parent = p
+		e = pe
+	end
+	star = { part = p, emit = e, trail = tr, ang = rng:NextNumber(0, math.pi * 2), r = 11, rate = 2.6, y = -1 }
+end
+
+-- one rung up the ladder: new colour, a tighter and faster orbit, a sparkle burst
+function M.StarColor(color: Color3, rank: number)
+	local s = star
+	if not s then
+		return
+	end
+	s.part.Color = color:Lerp(WHITE, 0.4)
+	s.trail.Color = ColorSequence.new(color:Lerp(WHITE, 0.5), color)
+	s.r = math.max(6, 11 - rank * 0.7)
+	s.rate = 2.6 + rank * 0.55
+	local sz = 1.3 + rank * 0.12
+	s.part.Size = Vector3.new(sz, sz, sz)
+	if s.emit then
+		s.emit.Color = ColorSequence.new(WHITE, color)
+		s.emit:Emit(math.min(10 + rank * 3, 30))
+	end
+end
+
+function M.StarPos(): Vector3?
+	return if star and star.part.Parent then star.part.Position else nil
+end
+
+function M.StarEnd()
+	local s = star
+	star = nil
+	if s then
+		if s.emit then
+			s.emit.Enabled = false
+		end
+		s.part.Transparency = 1
+		task.delay(0.8, function()
+			s.part:Destroy()
+		end)
 	end
 end
 
@@ -227,6 +379,13 @@ function M.Step(dt: number, centre: Vector3, v: number)
 		table.insert(moveParts, m.part)
 		table.insert(moveCFs, CFrame.new(centre + m.off) * CFrame.Angles(0, os.clock() * m.spin, 0.15))
 	end
+	local st = star
+	if st and st.part.Parent then
+		st.ang += st.rate * (if reducedMode then 0.5 else 1) * dt
+		local at = centre + Vector3.new(math.cos(st.ang) * st.r, st.y + math.sin(st.ang * 0.7) * 1.6, math.sin(st.ang) * st.r)
+		table.insert(moveParts, st.part)
+		table.insert(moveCFs, CFrame.new(at))
+	end
 	for i = #spinners, 1, -1 do
 		local s = spinners[i]
 		if not s.part.Parent then
@@ -244,6 +403,7 @@ end
 
 -- the fall is over: speedlines and shards fade, the clouds drift on slowly
 function M.Calm()
+	M.StarEnd()
 	for _, m in lines do
 		fadeOut(m.part, 0.35)
 	end
@@ -349,6 +509,12 @@ function M.GoldPillar(c: Vector3, away: Vector3)
 	p.Name = "Beam"
 	p.Transparency = 0.62
 	TweenService:Create(p, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(base) * CFrame.Angles(0, 0, math.rad(90)) }):Play()
+	-- Day 4: the pillar belongs to the catch; through the long hero close-up it stood as a white wall behind the pet
+	task.delay(1.4, function()
+		if p.Parent then
+			TweenService:Create(p, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+		end
+	end)
 end
 
 -- Mythic: a glowing magenta / cyan rune circle in the horizontal plane (two counter-spinning rings + rune marks)
@@ -692,6 +858,7 @@ end
 
 function M.End()
 	stopOccluders()
+	star = nil
 	table.clear(lines)
 	table.clear(clouds)
 	table.clear(shards)

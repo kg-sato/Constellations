@@ -10,6 +10,10 @@
 -- Day 2: SetBars(on) slides cinematic letterbox bars in / out (own edge-to-edge ScreenGui "RevealBars"),
 -- Teaser(text | nil) fades a one-line anticipation tease in / out, ShowMilestone(breakthroughReward) /
 -- HideMilestone() show the first-time section card (crest, SECTION UNLOCKED, zone name, staggered reward callouts).
+-- Day 4 rarity ladder (the build-up before the catch, in the pet card's place at the bottom centre): LadderShow() seven
+-- dim gems Common..Secret, LadderStep(i) lights gem i and names the rarity above the row, LadderTry(i) makes the next
+-- gem flicker (will it climb?), LadderLock(i) settles on the pet's rarity, LadderHide(). Flash(color) is a short
+-- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduced Motion).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -48,6 +52,9 @@ local barsGui = nil
 local bars = {}
 local barsOn = false
 local msToken = 0
+local LADDER = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
+local LAD_R = 5.6 -- ladder width / height
+local ladToken = 0
 
 local function reduced()
 	return UITheme.Motion ~= nil and UITheme.Motion.reduced == true
@@ -156,6 +163,35 @@ local function build()
 	end
 	el.Teaser, el.TeaserStroke = teaser, ts
 
+	------------------------------------------------------------------------------------------------ rarity ladder
+	local lad = UITheme.cluster(gui, "Ladder", Vector2.new(0.5, 1), "pinned to the bottom centre, where the pet card appears next", 6)
+	lad.Visible = false
+	el.Ladder = lad
+	el.LadName = UITheme.label(lad, { Name = "Rarity", Text = "", Size = UDim2.fromScale(0.9, 0.46), Position = UDim2.fromScale(0.5, 0.25), ZIndex = 8, Stroke = 0.11 })
+	el.LadGems = {}
+	for i, name in LADDER do
+		local slot = UITheme.frame(lad, { Name = "Gem" .. i, Transparency = 1, Size = UDim2.fromScale(0.5 / LAD_R, 0.5), Position = UDim2.fromScale(0.5 + (i - 4) * 0.128, 0.72), ZIndex = 7 })
+		local gem = UITheme.frame(slot, { Name = "Gem", Color = C.Charcoal, Size = UDim2.fromScale(0.72, 0.72), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 7 })
+		gem.Rotation = 45
+		UITheme.corner(gem, 0.22)
+		local stroke = UITheme.stroke(gem, 0.12, nil, Enum.ApplyStrokeMode.Border)
+		local grad = UITheme.gradient(gem, { UITheme.shade(C.Charcoal, 0.1), UITheme.shade(C.Charcoal, -0.1) }, 90)
+		el.LadGems[i] = { Slot = slot, Gem = gem, Grad = grad, Stroke = stroke, Color = PetsConfig.Rarities[name].Color }
+	end
+
+	------------------------------------------------------------------------------------------------ catch flash
+	local flash = Instance.new("Frame")
+	flash.Name = "Flash"
+	flash.AnchorPoint = CENTER
+	flash.Position = UDim2.fromScale(0.5, 0.5)
+	flash.Size = UDim2.fromScale(1.2, 1.4) -- past the safe insets
+	flash.BackgroundTransparency = 1
+	flash.BorderSizePixel = 0
+	flash.ZIndex = 2
+	flash.Active = false
+	flash.Parent = gui
+	el.Flash = flash
+
 	------------------------------------------------------------------------------------------------ section milestone
 	local ms = UITheme.cluster(gui, "Milestone", nil, nil, 20)
 	ms.Visible = false
@@ -192,6 +228,10 @@ local function layout(mt)
 	local cw = math.min(0.62 * k, 0.9 * mt.W / mt.H)
 	el.Card.Size = UDim2.fromScale(cw, cw / CARD_R)
 	el.Card.Position = UDim2.fromScale(0.5, 0.965)
+	-- above the bottom letterbox bar (BAR_H of the full screen): on the bar the unlit gems were dark on black
+	local lw = math.min(0.95 * k, 0.92 * mt.W / mt.H)
+	el.Ladder.Size = UDim2.fromScale(lw, lw / LAD_R)
+	el.Ladder.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.015)
 	-- the rewards card sits right of centre so the player and the new pets stay in view on its left (CutsceneClient
 	-- frames them there from SummaryLeft); on touch its right edge stays left of the jump button. A narrow screen shrinks
 	-- the card a little to keep 0.38 of the width open.
@@ -273,6 +313,7 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	inSummary, armed = false, false
 	el.Summary.Visible = false
 	el.Catcher.Visible = false
+	RevealUI.LadderHide() -- the card takes the ladder's place
 	refreshSkip()
 	local def = PetsConfig.Get(tostring(rolledPet.SpeciesId or ""))
 	local rarName = if PetsConfig.Rarities[rolledPet.Rarity] then rolledPet.Rarity else "Common"
@@ -336,6 +377,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds)
 	end
 	rewards = if type(rewards) == "table" then rewards else {}
 	inSummary, armed = true, false
+	RevealUI.LadderHide()
 	refreshSkip()
 	el.Card.Visible = false
 	el.Summary.Visible = true
@@ -437,6 +479,106 @@ function RevealUI.SetBars(on)
 	end
 end
 
+local function ladGem(i, lit)
+	local g = el.LadGems and el.LadGems[i]
+	if not g then
+		return nil
+	end
+	local c = if lit then g.Color else C.Charcoal
+	-- the gradient carries the colour (UITheme.gradient keeps the frame itself white)
+	g.Grad.Color = ColorSequence.new(UITheme.shade(c, if lit then 0.4 else 0.1), UITheme.shade(c, if lit then -0.18 else -0.1))
+	g.Gem.BackgroundTransparency = if lit then 0 else 0.3
+	g.Stroke.Color = if lit then C.Black else Color3.fromRGB(170, 180, 205) -- an empty slot keeps a pale rim over the sky
+	g.Stroke.Transparency = if lit then 0 else 0.25
+	g.Lit = lit
+	return g
+end
+
+function RevealUI.LadderShow()
+	if not el.Ladder then
+		return
+	end
+	ladToken += 1
+	for i = 1, #LADDER do
+		ladGem(i, false)
+	end
+	el.LadName.Text = ""
+	el.Card.Visible = false
+	el.Ladder.Visible = true
+	UITheme.pop(el.Ladder, 0.8, 0.25)
+end
+
+function RevealUI.LadderStep(i)
+	local g = ladGem(i, true)
+	if not g then
+		return
+	end
+	ladToken += 1
+	el.LadName.Text = string.upper(LADDER[i])
+	el.LadName.TextColor3 = UITheme.shade(g.Color, 0.25)
+	UITheme.pop(g.Slot, 0.4, 0.22)
+	UITheme.pop(el.LadName, 0.75, 0.18)
+end
+
+-- the next gem flickers between dim and half-lit until LadderLock (or the next LadderStep) settles it
+function RevealUI.LadderTry(i)
+	local g = el.LadGems and el.LadGems[i]
+	if not g then
+		return
+	end
+	ladToken += 1
+	local tok = ladToken
+	el.LadName.Text = string.upper(LADDER[i - 1] or "") .. "..."
+	if reduced() then
+		return
+	end
+	task.spawn(function()
+		local on = false
+		while ladToken == tok and el.Ladder.Visible do
+			on = not on
+			local c = if on then UITheme.shade(g.Color, -0.35) else C.Charcoal
+			g.Grad.Color = ColorSequence.new(UITheme.shade(c, 0.1), UITheme.shade(c, -0.1))
+			task.wait(0.09)
+		end
+		if not g.Lit then
+			ladGem(i, false) -- back to dim unless a step or the lock lit it meanwhile
+		end
+	end)
+end
+
+function RevealUI.LadderLock(i)
+	local g = ladGem(i, true)
+	if not g then
+		return
+	end
+	ladToken += 1
+	for j = i + 1, #LADDER do
+		ladGem(j, false)
+	end
+	el.LadName.Text = string.upper(LADDER[i]) .. "!"
+	el.LadName.TextColor3 = UITheme.shade(g.Color, 0.25)
+	UITheme.pop(g.Slot, 0.2, 0.4)
+	UITheme.pop(el.LadName, 0.55, 0.32)
+end
+
+function RevealUI.LadderHide()
+	ladToken += 1
+	if el.Ladder then
+		el.Ladder.Visible = false
+	end
+end
+
+-- short rarity-coloured tint over the scene (under the cards); capped at 0.3 opacity, none with Reduced Motion
+function RevealUI.Flash(color, strength)
+	local f = el.Flash
+	if not f or reduced() or typeof(color) ~= "Color3" then
+		return
+	end
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = 1 - math.clamp(tonumber(strength) or 0.22, 0, 0.3)
+	TweenService:Create(f, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+end
+
 -- one-line anticipation tease ("Something stirs..."); nil fades it out
 function RevealUI.Teaser(text)
 	if not el.Teaser then
@@ -510,6 +652,7 @@ end
 
 function RevealUI.Hide()
 	inSummary, armed = false, false
+	RevealUI.LadderHide()
 	RevealUI.HideMilestone()
 	RevealUI.Teaser(nil)
 	RevealUI.SetBars(false)

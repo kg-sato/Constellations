@@ -8,6 +8,10 @@
 -- task.delay), so Clear() can never be outlived by a stale callback. Pure on require.
 -- Day 2: particles use the vfx_* sprites (UIAssetIds: star, spark, streak) instead of the default blob, the Secret halo
 -- is star sprites instead of neon blocks, and Legendary+ add a radial light-streak burst.
+-- Day 4: Play(model, tier, color, view, hold, rank) with `hold` (the aerial hero moment, seconds) keeps the backdrop up
+-- for the whole hold and adds layers by rarity rank 1..7: sun rays that grow with rank, rising sparkles, a ring pulse
+-- every 0.9 s, a star halo from Rare, orbiting motes and streaks from Epic. Held rays and halos follow the pet and
+-- keep facing the camera (the hero camera orbits up to 360 degrees).
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -194,21 +198,37 @@ local function skyBeam(bottom: Vector3, height: number, color: Color3, width: nu
 end
 
 -- spinning sun rays in the plane facing the camera (Beams from a centre attachment)
-local function rays(planeCF: CFrame, color: Color3, n: number, len: number, width: number, dur: number, spin: number)
+type Plane = CFrame | (() -> CFrame)
+local function planeOf(p: Plane): CFrame
+	return if typeof(p) == "CFrame" then p else (p :: () -> CFrame)()
+end
+
+-- r0 / alpha (Day 4, held rays): the rays start r0 studs out from the centre, so they ring the pet as a corona and no
+-- bright hub piles up behind it (10 held rays through the centre washed a Legendary lion out to a white glow), and
+-- `alpha` is their peak opacity (default 0.55)
+local function rays(plane: Plane, color: Color3, n: number, len: number, width: number, dur: number, spin: number, r0: number?, alpha: number?)
+	local planeCF = planeOf(plane)
 	local a = anchor(planeCF)
 	local c = Instance.new("Attachment")
 	c.Parent = a
+	local peak = alpha or 0.55
 	local beams: { Beam } = {}
 	for i = 1, n do
 		local ang = (i / n) * math.pi * 2
 		local tip = Instance.new("Attachment")
 		tip.Position = Vector3.new(math.cos(ang) * len, math.sin(ang) * len, 0)
 		tip.Parent = a
+		local from = c
+		if r0 then
+			from = Instance.new("Attachment")
+			from.Position = Vector3.new(math.cos(ang) * r0, math.sin(ang) * r0, 0)
+			from.Parent = a
+		end
 		local b = Instance.new("Beam")
-		b.Attachment0 = c
+		b.Attachment0 = from
 		b.Attachment1 = tip
 		b.Color = ColorSequence.new(color) -- a white hub right behind the pet bloomed over it (Secret climax washed out)
-		b.Width0 = width * 0.15
+		b.Width0 = width * (if r0 then 0.4 else 0.15)
 		b.Width1 = width
 		b.LightEmission = 1
 		b.LightInfluence = 0
@@ -219,10 +239,10 @@ local function rays(planeCF: CFrame, color: Color3, n: number, len: number, widt
 		table.insert(beams, b)
 	end
 	add(dur, 0, { a }, function(u, t)
-		a.CFrame = planeCF * CFrame.Angles(0, 0, t * spin)
+		a.CFrame = planeOf(plane) * CFrame.Angles(0, 0, t * spin)
 		local fade = math.min(1, t / 0.12, (1 - u) * dur / 0.4)
 		for _, b in beams do
-			b.Transparency = seq(1 - 0.55 * fade, 1)
+			b.Transparency = seq(1 - peak * fade, 1)
 		end
 	end)
 end
@@ -269,8 +289,8 @@ local function orbit(centre: Vector3, colors: { Color3 }, n: number, radius: num
 end
 
 -- rotating halo of glowing stars behind the pet (Secret): star sprites, neon diamonds only without the sprite
-local function halo(planeCF: CFrame, color: Color3, radius: number, size: number, dur: number)
-	local n = 14
+local function halo(plane: Plane, color: Color3, radius: number, size: number, dur: number, count: number?)
+	local n = count or 14
 	local stars: { Instance } = {}
 	local imgs: { ImageLabel } = {}
 	for i = 1, n do
@@ -300,7 +320,7 @@ local function halo(planeCF: CFrame, color: Color3, radius: number, size: number
 		for i, s in stars do
 			local p = s :: Part
 			local a = (i / n) * math.pi * 2 + t * 0.7
-			p.CFrame = planeCF * CFrame.new(math.cos(a) * radius * grow, math.sin(a) * radius * grow, 0) * CFrame.Angles(0, 0, a + math.pi / 4)
+			p.CFrame = planeOf(plane) * CFrame.new(math.cos(a) * radius * grow, math.sin(a) * radius * grow, 0) * CFrame.Angles(0, 0, a + math.pi / 4)
 			if imgs[i] then
 				imgs[i].ImageTransparency = fade
 			else
@@ -341,15 +361,33 @@ end
 
 -- Plays the reveal effect for a pet model by tier name ("Pop" | "GoldBeam" | "DarkOrbit" | "Blackout").
 -- view: the direction from the pet toward where the camera will be, when the camera has not cut there yet
-function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?)
+-- hold / rank (Day 4): the aerial hero moment's length in seconds and the rarity rank 1..7 (see the header)
+function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, hold: number?, rank: number?)
 	if not model.Parent then
 		return
 	end
-	local centre, bottom, k, plane = frame(model, view)
+	local centre, bottom, k, plane0 = frame(model, view)
 	local floor = CFrame.new(bottom + Vector3.new(0, 0.15, 0))
+	local H = hold
+	local R = math.clamp(rank or 1, 1, 7)
+	-- a held backdrop follows the pet (the catch lifts the rider 3 studs) and turns to the live camera
+	local plane: Plane = plane0
+	if H then
+		local pivot0 = model:GetPivot().Position
+		local depth = (plane0.Position - centre).Magnitude
+		plane = function(): CFrame
+			local c = if model.Parent then centre + (model:GetPivot().Position - pivot0) else centre
+			local cam = workspace.CurrentCamera
+			local toCam = if cam then cam.CFrame.Position - c else Vector3.zAxis
+			toCam = Vector3.new(toCam.X, 0, toCam.Z)
+			toCam = if toCam.Magnitude > 0.01 then toCam.Unit else Vector3.zAxis
+			local behind = c - toCam * depth
+			return CFrame.lookAt(behind, behind + toCam)
+		end
+	end
 	-- sky columns stand well behind the pet (away from the camera), so their bloom never sits over its face
 	-- (a fixed 2.5x of the half-depth put a Normal pet's column ~6 studs back: its bloom hid the Legendary lion)
-	local back = bottom + (plane.Position - centre).Unit * (k * 9 + 6)
+	local back = bottom + (plane0.Position - centre).Unit * (k * 9 + 6)
 	if tier == "GoldBeam" or tier == "DarkOrbit" or tier == "Blackout" then
 		streaks(centre, if tier == "GoldBeam" then GOLD elseif tier == "DarkOrbit" then MAGENTA else CYAN, k)
 	end
@@ -357,32 +395,77 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?)
 		burst(centre, GOLD, WHITE, 32, 0.9 * k, 14 * k, 1.0)
 		ring(floor, GOLD, 1 * k, 9 * k, 0.7, 0, 0.35 * k)
 		ring(floor, WHITE, 1 * k, 6 * k, 0.6, 0.35, 0.25 * k)
-		skyBeam(back, 80, GOLD, 5 * k, 3.0)
-		rays(plane, GOLD, 8, 9 * k, 2.2 * k, 3.0, 0.6)
-		riser(bottom, GOLD, 4 * k, 14, 3.0)
+		skyBeam(back, 80, GOLD, 5 * k, H or 3.0)
+		if H then
+			rays(plane, GOLD, 10, 10 * k, 2.0 * k, H, 0.35, 2.6 * k, 0.38)
+		else
+			rays(plane, GOLD, 8, 9 * k, 2.2 * k, 3.0, 0.6)
+		end
+		riser(bottom, GOLD, 4 * k, if H then 20 else 14, H or 3.0)
+		if H then
+			later(0.05, function()
+				halo(plane, GOLD, 3.3 * k, 0.5 * k, H, 12)
+			end)
+		end
 	elseif tier == "DarkOrbit" then
 		burst(centre, VIOLET, MAGENTA, 30, 0.9 * k, 12 * k, 1.0)
-		skyBeam(back, 70, VIOLET, 3.5 * k, 5.0)
-		orbit(centre, { VIOLET, MAGENTA, WHITE }, 8, 3.6 * k, 0.55 * k, 4.8)
+		skyBeam(back, 70, VIOLET, 3.5 * k, H or 5.0)
+		orbit(centre, { VIOLET, MAGENTA, WHITE }, 8, 3.6 * k, 0.55 * k, H or 4.8)
+		if H then
+			rays(plane, VIOLET, 8, 10 * k, 2.0 * k, H, 0.3, 2.6 * k, 0.4)
+			later(0.05, function()
+				halo(plane, MAGENTA, 3.5 * k, 0.5 * k, H, 12)
+			end)
+		end
 		ring(floor, CYAN, 1 * k, 8 * k, 0.8, 0, 0.3 * k)
 		ring(floor, MAGENTA, 1 * k, 9 * k, 0.8, 0.3, 0.3 * k)
 		ring(floor, VIOLET, 1 * k, 10 * k, 0.8, 0.6, 0.3 * k)
 	elseif tier == "Blackout" then
 		burst(centre, WHITE, GOLD, 40, 1.2 * k, 18 * k, 1.3)
 		burst(centre, VIOLET, CYAN, 24, 0.8 * k, 10 * k, 1.1)
-		skyBeam(back, 90, Color3.fromRGB(220, 180, 255), 4 * k, 7.0)
+		skyBeam(back, 90, Color3.fromRGB(220, 180, 255), 4 * k, if H then H + 1.5 else 7.0)
 		later(0.03, function() -- two frames on: its 14 star billboards are the next biggest build
-			halo(plane * CFrame.new(0, 0.6 * k, 0), GOLD, 3.4 * k, 0.55 * k, 7.0)
+			halo(if H then plane else plane0 * CFrame.new(0, 0.6 * k, 0), GOLD, 3.4 * k, 0.55 * k, if H then H + 1.5 else 7.0)
 		end)
-		-- 3.4 s: the rays end with the Secret hero beat (0.9 + 2.35 s); left on, they washed out the summary
-		rays(plane, Color3.fromRGB(220, 200, 255), 10, 11 * k, 2.4 * k, 3.4, 0.35)
+		-- the rays end with the Secret hero beat; left on, they washed out the summary
+		if H then
+			rays(plane, Color3.fromRGB(220, 200, 255), 12, 12 * k, 2.2 * k, H + 0.6, 0.35, 2.8 * k, 0.4)
+		else
+			rays(plane, Color3.fromRGB(220, 200, 255), 10, 11 * k, 2.4 * k, 3.4, 0.35)
+		end
 		ring(floor, WHITE, 1 * k, 10 * k, 0.8, 0, 0.35 * k)
 		ring(floor, GOLD, 1 * k, 11 * k, 0.8, 0.35, 0.3 * k)
 		ring(floor, VIOLET, 1 * k, 12 * k, 0.8, 0.7, 0.3 * k)
 	else -- Pop (Common..Epic)
 		burst(centre, color, WHITE, 24, 0.7 * k, 10 * k, 0.8)
 		ring(floor, color, 0.8 * k, 5.5 * k, 0.5, 0, 0.25 * k)
-		rays(plane, color, 6, 5.5 * k, 1.6 * k, 0.8, 1.2)
+		if H then -- the rays hold for the hero moment and grow with the rarity
+			rays(plane, color, 5 + R, (6 + R * 0.9) * k, (1.5 + R * 0.1) * k, H, 0.5, 2.4 * k, 0.42)
+			if R >= 4 then
+				streaks(centre, color, k)
+			end
+			if R >= 3 then
+				later(0.05, function()
+					halo(plane, color, (2.5 + R * 0.2) * k, 0.42 * k, H, 6 + R * 2)
+				end)
+			end
+			if R >= 4 then
+				later(0.1, function()
+					orbit(centre, { color, WHITE }, 6, 3.2 * k, 0.45 * k, H)
+				end)
+			end
+		else
+			rays(plane, color, 6, 5.5 * k, 1.6 * k, 0.8, 1.2)
+		end
+	end
+	if H then
+		-- every held tier: rising sparkles under the pet and a ring pulse every 0.9 s until the hold ends
+		if tier ~= "GoldBeam" then
+			riser(bottom, color, 3.6 * k, 5 + R * 3, H)
+		end
+		for i = 1, math.max(1, math.floor((H - 0.5) / 0.9)) do
+			ring(floor, if i % 2 == 0 then WHITE else color, 0.8 * k, (5.5 + R * 0.7) * k, 0.6, i * 0.9, 0.2 * k)
+		end
 	end
 end
 

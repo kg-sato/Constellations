@@ -10,3 +10,6 @@ qa/review/
 qa/compare/
 qa/events/*_vs_refs.png
 qa/state_probes/
+
+# Day 4 reveal clips (Studio video_capture, 50 MB each): the contact sheets are kept, the clips are local only
+qa/day4_reveal/*.mp4

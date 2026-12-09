@@ -29,6 +29,7 @@ export type Shot = {
 	Roll: number?, -- radians of dutch tilt (off with ReducedMotion)
 	Pos: Vector3?, -- Day 3 Launchpad scene: absolute camera position and look point (override the orbit framing)
 	Look: Vector3?,
+	KeepYaw: boolean?, -- Day 4: a reframing of the running shot keeps its orbit angle (Yaw is ignored)
 }
 
 local BASE_FOV_DEFAULT = 70
@@ -341,7 +342,9 @@ function M.SetCutsceneShot(newShot: Shot)
 		return
 	end
 	shot = newShot
-	shotYaw = newShot.Yaw or 0
+	if not newShot.KeepYaw then
+		shotYaw = newShot.Yaw or 0
+	end
 	if newShot.Snap then
 		shotPos, shotLook = nil, nil
 		blendT = 1

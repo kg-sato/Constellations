@@ -18,6 +18,9 @@ local clockValue: NumberValue? = nil
 -- remembers the clock it was asked for and goes back to it when the hold ends
 local clockHold: number? = nil
 local lastWant: number? = nil
+-- Day 4: the Mythic and Secret reveals turn the sky to night under a held clock (section skyboxes hold an afternoon
+-- clock): while suspended, TweenTo moves the clock where it is asked and the hold comes back when the suspension ends
+local holdSuspended = false
 -- the same for the haze colour: zone hazes are tinted (zone 1 sky blue), which washed an event skybox out near the
 -- horizon, so events hold their own AtmosphereColor / AtmosphereDecay and TweenTo remembers what the zones asked for
 local atmoHold: { [string]: any }? = nil
@@ -137,7 +140,7 @@ function LightingFx.TweenTo(target: { [string]: any }, seconds: number)
 	local to = target.ClockTime
 	if type(to) == "number" then
 		lastWant = to
-		local t = tweenClock(clockHold or to, info, instant)
+		local t = tweenClock(if holdSuspended then to else (clockHold or to), info, instant)
 		if t then
 			table.insert(active, t)
 		end
@@ -151,8 +154,19 @@ function LightingFx.HoldClock(hold: number?, seconds: number)
 	end
 	clockHold = hold
 	local to = hold or lastWant
-	if to then
+	if to and not (hold and holdSuspended) then
 		tweenClock(to, TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), seconds <= 0)
+	end
+end
+
+-- suspend (true) or resume (false) the clock hold; resuming tweens back to the held clock over `seconds`
+function LightingFx.SuspendClockHold(on: boolean, seconds: number)
+	if holdSuspended == on then
+		return
+	end
+	holdSuspended = on
+	if not on and clockHold then
+		tweenClock(clockHold, TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), seconds <= 0)
 	end
 end
 

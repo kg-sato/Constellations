@@ -1,7 +1,7 @@
 """Coordinator only (starts and stops Play). Measure the reveal beats per rarity tier: plays each reveal through the
 Studio-only QAReveal seam and reads the QARevealMarks attribute (CutsceneClient: seconds since the reveal started; the
 0.45 s stall FlightClient plays before it is not included). Writes qa/reveal_time/<tag>.json.
-    python tools/reveal_time.py [tag=run] [case ...]   (cases: common legendary mythic secret multi; default all)"""
+    python tools/reveal_time.py [tag=run] [case ...]   (cases: common uncommon rare epic legendary mythic secret multi; default all)"""
 import json, pathlib, re, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
@@ -19,6 +19,7 @@ def pet(sp, rar):
 
 CASES = {
     "common": [pet("SkyChick", "Common")],
+    "uncommon": [pet("PrismFox", "Uncommon")],
     "rare": [pet("ThunderOwl", "Rare")],
     "epic": [pet("LightningGriffin", "Epic")],
     "legendary": [pet("CosmicLion", "Legendary")],
@@ -41,7 +42,7 @@ try:
         # one client call starts the reveal and waits for its last mark, so the MCP round trip does not blur the times
         raw = studio.run(LP + "p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.2) "
                          f"p:SetAttribute('QAReveal', '{json.dumps(pl)}') local t = os.clock() "
-                         "while os.clock() - t < 40 do local m = p:GetAttribute('QARevealMarks') "
+                         "while os.clock() - t < 45 do local m = p:GetAttribute('QARevealMarks') "
                          "if type(m) == 'string' and string.find(m, 'continue=', 1, true) then break end task.wait(0.1) end "
                          "return tostring(p:GetAttribute('QARevealMarks'))", "Client").strip().splitlines()[-1]
         rep[case] = {k: float(v) for k, v in re.findall(r"(\w+)=(-?[\d.]+)", raw)}

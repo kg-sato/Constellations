@@ -5,7 +5,7 @@
 --   BuildWingModel(tier) -> Model                               clone of Assets.Wings.<WingId> or fallback; attribute
 --       AttachCFrame (relative to UpperTorso/Torso); parts anchored (unanchor before welding to a character)
 --   SpawnRevealPets(rolledPets, landingCFrame) -> {Model}       arc on the camera side, pop-in 0 -> 1.15 -> 1, then each
---       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 25 s.
+--       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 50 s.
 --   PlayRarityVFX(model, rarity, view?), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
@@ -59,7 +59,7 @@ type Follower = {
 	conns: { RBXScriptConnection },
 }
 type Display = { rig: Rig, base: CFrame, phase: number, ring: BasePart?, flying: boolean, scale: number }
-type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number }
+type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3? }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> () }
 
 local M = {}
@@ -233,6 +233,9 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 		local kind = d:GetAttribute("Kind")
 		if d:IsA("BasePart") and d.Name ~= "Root" and kind ~= "face" and kind ~= "glow" then -- eyes and Neon trims stay legible
 			if isAsset and d:IsA("MeshPart") then
+				-- Day 4: the stud tile is a TextureID, and a TextureID hides Part.Color: a mutated pet drops the tile so the
+				-- tint multiplies its vertex colours as before (it reads as the polished variant)
+				d.TextureID = ""
 				d.Color = tint
 				if st.material then
 					d.Material = st.material
@@ -482,9 +485,9 @@ function M.BuildWingModel(tier: number): Model
 	return Fallback.Wing(def)
 end
 
-function M.PlayRarityVFX(model: Model, rarity: string, view: Vector3?)
+function M.PlayRarityVFX(model: Model, rarity: string, view: Vector3?, hold: number?)
 	local r = PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common
-	PetVFX.Play(model, r.Reveal, r.Color, view)
+	PetVFX.Play(model, r.Reveal, r.Color, view, hold, r.Tier)
 end
 
 function M.PlayRevealBurst(position: Vector3, rarity: string)
@@ -639,19 +642,32 @@ end
 
 -- Day 3 aerial rescue (CutsceneClient): one reveal pet at `cf`, added to the current reveal (SpawnRevealPets({}) clears
 -- and restarts it). It pops from 5% after `delay` seconds; the cutscene moves it every frame with MoveRevealPet(raw).
-function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?): Model?
+-- Day 4 opts (the hero mount): Hold = seconds the hero moment lasts (PetVFX keeps its backdrop up that long), View = the
+-- direction from the pet to the hero camera, MinSpan = the least footprint in studs for a Normal-size mount (a small
+-- species is scaled up to it, at most 1.5x, so it does not look tiny under the rider; size tiers keep their ratio).
+function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number? }?): Model?
 	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
 		return nil
 	end
-	local model = M.BuildPetModel(rp.SpeciesId, tonumber(rp.Scale) or 1, if type(rp.MutMod) == "string" then rp.MutMod else "None")
+	local sizeScale = tonumber(rp.Scale) or 1
+	local model = M.BuildPetModel(rp.SpeciesId, sizeScale, if type(rp.MutMod) == "string" then rp.MutMod else "None")
 	local final = model:GetScale()
+	if opts and opts.MinSpan then
+		local _, ext = model:GetBoundingBox()
+		local span = math.max(ext.X, ext.Z)
+		if span > 0.1 and span < opts.MinSpan * sizeScale then
+			final *= math.min(1.5, opts.MinSpan * sizeScale / span)
+			scaleModel(model, final)
+		end
+	end
 	model:SetAttribute("RevealScale", final)
 	scaleModel(model, final * 0.05)
 	model:PivotTo(cf)
 	model.Parent = revealFolder
 	table.insert(revealModels, model)
 	local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
-	table.insert(pops, { model = model, final = final, t = -(delay or 0), rarity = rarity, vfx = false, rig = nil, base = cf, phase = #pops + 1 })
+	table.insert(pops, { model = model, final = final, t = -(delay or 0), rarity = rarity, vfx = false, rig = nil, base = cf, phase = #pops + 1,
+		hold = if opts then opts.Hold else nil, view = if opts then opts.View else nil })
 	return model
 end
 
@@ -681,7 +697,7 @@ local function stepPops(dt: number, now: number)
 				p.model:PivotTo(p.base)
 				if not p.vfx and u >= 0.35 then
 					p.vfx = true
-					M.PlayRarityVFX(p.model, p.rarity)
+					M.PlayRarityVFX(p.model, p.rarity, p.view, p.hold)
 				end
 				if u >= 1 then
 					p.rig = makeRig(p.model)
@@ -689,7 +705,7 @@ local function stepPops(dt: number, now: number)
 			end
 		end
 	end
-	if #revealModels > 0 and now - revealStarted > 25 then
+	if #revealModels > 0 and now - revealStarted > 50 then -- Day 4: the longest reveal (Secret + 3 pets + a section card) runs about 20 s before the summary
 		clearReveal()
 	end
 end
