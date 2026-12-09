@@ -1,13 +1,15 @@
 """Cut a gameplay trailer from Studio video_capture clips with ffmpeg (tech spec M4 "trailer").
     python tools/make_trailer.py <out.mp4> <clip.mp4>@<start>-<end>[@<caption>] <still.png>@0-<seconds>[@<caption>] ...
 Each segment is trimmed, scaled to 1920x1080 at 30 fps, captioned (optional, bottom centre) and joined with 0.4 s
-crossfades; a .png segment becomes a slow push-in (zoompan). Audio is dropped (Studio captures have none worth keeping)."""
+crossfades; a .png segment becomes a slow push-in (zoompan). Audio is dropped, unless TRAILER_AUDIO=1: then the clips'
+own game audio is kept and crossfaded with the picture (clips only, no .png segments)."""
 import os, pathlib, subprocess, sys
 
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 FONT = "C\\:/Windows/Fonts/arialbd.ttf"
 FADE = 0.4
 CAP_SECS = os.environ.get("TRAILER_CAPTION_SECS")  # show each caption only for its segment's first N seconds
+AUDIO = os.environ.get("TRAILER_AUDIO") == "1"
 
 
 def main():
@@ -18,6 +20,7 @@ def main():
         a, b = (float(x) for x in parts[1].split("-"))
         segs.append((parts[0], a, b, parts[2] if len(parts) > 2 else ""))
     assert segs, "no segments"
+    assert not (AUDIO and any(p.lower().endswith(".png") for p, *_ in segs)), "TRAILER_AUDIO needs clip segments only"
     cmd = [FFMPEG, "-y", "-loglevel", "error"]
     for path, a, b, _ in segs:
         if path.lower().endswith(".png"):
@@ -43,7 +46,16 @@ def main():
         chains.append(f"[{last}][v{i}]xfade=transition=fade:duration={FADE}:offset={offset:.3f}[x{i}]")
         last = f"x{i}"
         offset += segs[i][2] - segs[i][1]
-    cmd += ["-filter_complex", ";".join(chains), "-map", f"[{last}]", "-an", "-c:v", "libx264", "-crf", "20", "-preset", "medium", out]
+    audio = ["-an"]
+    if AUDIO:  # acrossfade overlaps by the same FADE as xfade, so sound and picture stay in step
+        alast = "a0"
+        for i in range(len(segs)):
+            chains.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}]")
+        for i in range(1, len(segs)):
+            chains.append(f"[{alast}][a{i}]acrossfade=d={FADE}[ax{i}]")
+            alast = f"ax{i}"
+        audio = ["-map", f"[{alast}]", "-c:a", "aac", "-b:a", "160k"]
+    cmd += ["-filter_complex", ";".join(chains), "-map", f"[{last}]", *audio, "-c:v", "libx264", "-crf", "20", "-preset", "medium", out]
     subprocess.run(cmd, check=True)
     print("TRAILER", out, f"{offset:.1f}s", pathlib.Path(out).stat().st_size // 1024, "KB")
 
