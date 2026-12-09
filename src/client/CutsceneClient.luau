@@ -550,6 +550,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
 		local t = 2 * math.tan(math.rad(fov :: number) / 2)
 		local dist = math.max(h / ((bottom - top) * 0.88), side / (0.75 * aspect)) / t + side * 0.3
+		if RevealStage then
+			RevealStage.ClearClouds(dist + 16) -- a chunk is up to 22 studs wide
+		end
 		c.SetCutsceneShot({ Focus = f.pos, Track = function(): Vector3
 			return f.pos + Vector3.new(0, (up - 3 - heroExt.Y) * 0.5, 0)
 		end, Yaw = HERO_YAW, Distance = dist, Height = 0.1 * dist, LookHeight = -(0.5 - (top + bottom) / 2) * t * dist, Fov = fov, OrbitSpeed = orbit, Rate = 3 })
@@ -701,7 +704,11 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			pcall(pvc.PlayRevealBurst, f.pos - Vector3.new(0, 3, 0), "Mythic")
 		end
 		if RevealStage then
-			RevealStage.RuneRing(f.pos + Vector3.new(0, -2.5, 0), 11)
+			-- the sanctuary halo sits under the mount's belly once the hover has lifted the rider: at the rider's feet it
+			-- cut through a Giant Storm Dragon's back and neck for the whole orbit
+			local at = f.hover or f.pos
+			local belly = if hero then 3 - petTop(hero) * 0.08 + heroExt.Y + 0.4 else 2.5
+			RevealStage.RuneRing(at - Vector3.new(0, belly, 0), 11)
 			RevealStage.Lanterns(f.pos + Vector3.new(0, 1, 0), 12)
 		end
 		if not wait(0.58) then

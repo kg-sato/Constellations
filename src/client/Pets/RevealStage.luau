@@ -242,6 +242,18 @@ function M.BlowClouds(speed: number)
 	end
 end
 
+-- hero orbit: push the cloud chunks inside `radius` (horizontal, from the player) out past it, so the orbiting camera
+-- never passes behind one (the dark Mythic puffs covered the mount in the recorded 360 degree orbit)
+function M.ClearClouds(radius: number)
+	for _, c in clouds do
+		local h = Vector3.new(c.centre.X, 0, c.centre.Z).Magnitude
+		if h < radius then
+			-- BlowClouds motion: speed `out` decays at exp(-1.5 t) and stops under 1, so it travels (out - 1) / 1.5
+			c.out = math.max(c.out or 0, (radius - h) * 1.5 + 1)
+		end
+	end
+end
+
 -- one-shot effects ------------------------------------------------------------------------------------------------------
 
 -- flat ring expanding outward in the horizontal plane (a cloud / arcane shockwave)
