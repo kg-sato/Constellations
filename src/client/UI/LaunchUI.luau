@@ -440,7 +440,7 @@ local function layout(mt)
 	local lw, lh = (if mt.Touch then 0.28 else 0.32) * k, (if mt.Touch then 0.095 else 0.1) * k
 	el.Launch.Size = UDim2.fromScale(math.min(lw, 0.5 * mt.W / mt.H), lh)
 	el.Launch.Position = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, 0.975)
-	local sw, sh = lh * 1.9, lh * 0.62
+	local sw, sh = lh * 1.9, lh * (if mt.Touch then 0.8 else 0.62) -- touch: keep the tap target >= 44 px on phones
 	local launchRight = (if mt.Touch then 0.6 else 0.5) + math.min(lw, 0.5 * mt.W / mt.H) * mt.H / mt.W / 2
 	el.StepOff.Size = UDim2.fromScale(sw, sh)
 	el.StepOff.Position = UDim2.fromScale(launchRight + 0.012, 0.975)
