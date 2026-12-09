@@ -152,6 +152,20 @@ end
 
 local moveParts: { BasePart } = {}
 local moveCFs: { CFrame } = {}
+local LENS_FADE = 6 -- studs past a piece's bounding sphere over which it fades back in
+
+-- a cloud puff or shard rising through the chase camera filled the screen for a frame (a flash in the Secret fall):
+-- fade each piece out as its bounding sphere nears the lens
+local function lensFade(p: BasePart, at: Vector3, eye: Vector3?)
+	if not eye then
+		return
+	end
+	local u = 1 - ((at - eye).Magnitude - p.Size.Magnitude * 0.5) / LENS_FADE
+	local ltm = if u <= 0 then 0 elseif u >= 1 then 1 else u
+	if p.LocalTransparencyModifier ~= ltm then
+		p.LocalTransparencyModifier = ltm
+	end
+end
 
 function M.Step(dt: number, centre: Vector3, v: number)
 	if not root then
@@ -161,6 +175,8 @@ function M.Step(dt: number, centre: Vector3, v: number)
 	table.clear(moveCFs)
 	local k = if reducedMode then 0.6 else 1
 	local len = math.clamp(v * 0.14, 2, 16)
+	local cam = workspace.CurrentCamera
+	local eye = if cam then cam.CFrame.Position else nil
 	for _, m in lines do
 		local y = m.off.Y + v * m.k * k * dt
 		if y > SPAN then
@@ -193,8 +209,10 @@ function M.Step(dt: number, centre: Vector3, v: number)
 			c.centre = Vector3.new(c.centre.X, y, c.centre.Z)
 		end
 		for i, p in c.parts do
+			local at = centre + c.centre + c.offs[i]
+			lensFade(p, at, eye)
 			table.insert(moveParts, p)
-			table.insert(moveCFs, CFrame.new(centre + c.centre + c.offs[i]))
+			table.insert(moveCFs, CFrame.new(at))
 		end
 	end
 	for _, m in shards do
@@ -205,6 +223,7 @@ function M.Step(dt: number, centre: Vector3, v: number)
 		else
 			m.off = Vector3.new(m.off.X, y, m.off.Z)
 		end
+		lensFade(m.part, centre + m.off, eye)
 		table.insert(moveParts, m.part)
 		table.insert(moveCFs, CFrame.new(centre + m.off) * CFrame.Angles(0, os.clock() * m.spin, 0.15))
 	end
