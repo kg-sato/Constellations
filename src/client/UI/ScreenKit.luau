@@ -9,6 +9,7 @@
 -- PetVisualController every picture falls back to a rarity-coloured tile with a glyph.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -337,6 +338,44 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 			end
 		end
 	end
+	-- one text size for the row: each label scaled on its own, so on phones a short "PETS" came out twice the size of
+	-- "BONUSES" beside it. Cap every label at the largest size the tightest label still fits.
+	local queued = false
+	local function evenText()
+		queued = false
+		local labels, size = {}, 100
+		for _, b in t.Buttons do
+			local l = b:FindFirstChild("Label")
+			local c = l and l:FindFirstChildOfClass("UITextSizeConstraint")
+			if c and l.AbsoluteSize.X > 1 and l.AbsoluteSize.Y > 1 then
+				local w, h = l.AbsoluteSize.X, l.AbsoluteSize.Y
+				local base = c:GetAttribute("BaseMax") or c.MaxTextSize -- the label's own cap, kept across re-runs
+				c:SetAttribute("BaseMax", base)
+				local lo, hi = c.MinTextSize, base
+				while lo < hi do
+					local mid = (lo + hi + 1) // 2
+					local fit = TextService:GetTextSize(l.Text, mid, l.Font, Vector2.new(w, 1e4))
+					if fit.X <= w and fit.Y <= h then
+						lo = mid
+					else
+						hi = mid - 1
+					end
+				end
+				size = math.min(size, lo)
+				table.insert(labels, c)
+			end
+		end
+		for _, c in labels do
+			c.MaxTextSize = math.max(c.MinTextSize, math.min(c:GetAttribute("BaseMax"), size))
+		end
+	end
+	row:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if not queued then
+			queued = true
+			task.defer(evenText)
+		end
+	end)
+	task.defer(evenText)
 	return t
 end
 
