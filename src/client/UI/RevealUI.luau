@@ -205,7 +205,12 @@ local function layout(mt)
 	mw = math.max(0.78 * mw, math.min(mw, (right - 0.41) * mt.W / mt.H))
 	el.Milestone.Size = UDim2.fromScale(mw, mw / MS_R)
 	el.Milestone.Position = UDim2.fromScale(right - UITheme.ux(mt, mw) / 2, 0.5)
-	el.Teaser.Size = UDim2.fromScale(0.8, if mt.Touch then 0.07 else 0.055)
+	local th = if mt.Touch then 0.07 else 0.055
+	el.Teaser.Size = UDim2.fromScale(0.8, th)
+	-- just under the top letterbox bar (BAR_H of the full screen; this gui starts below the top bar inset): at 0.17 the
+	-- Secret hero shot had to frame the Colossal dragon half as big to keep the rider's wings off the line
+	local inset = game:GetService("GuiService"):GetGuiInset().Y
+	el.Teaser.Position = UDim2.fromScale(0.5, math.max(0, (BAR_H * (mt.H + inset) - inset) / mt.H) + 0.012 + th / 2)
 	local m = if mt.Touch then mt.M else 1
 	el.Skip.Size = UDim2.fromScale(0.16 * m, 0.072 * m)
 	el.Skip.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.02), 0.03)
@@ -439,6 +444,13 @@ function RevealUI.Teaser(text)
 	end
 	if type(text) == "string" and text ~= "" then
 		el.Teaser.Text = text
+		-- the SKIP pill (repeat reveals) shares the line's height at the top right: keep the line left of it
+		local gw = (el.Teaser.Parent :: any).AbsoluteSize.X
+		local w = 0.8
+		if el.Skip and el.Skip.Visible and gw > 0 then
+			w = math.clamp(2 * (el.Skip.AbsolutePosition.X / gw - 0.5 - 0.01), 0.3, 0.8)
+		end
+		el.Teaser.Size = UDim2.fromScale(w, el.Teaser.Size.Y.Scale)
 	end
 	local a = if type(text) == "string" and text ~= "" then 0 else 1
 	local d = if a == 1 then 0.15 else 0.4 -- out fast: a 0.4 s fade still showed over the rewards card sliding in

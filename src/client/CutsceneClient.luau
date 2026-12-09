@@ -779,12 +779,12 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		-- the server-wide Secret banner (PetGachaServer RareDrop toast to every player) is named on screen with the hero
 		-- orbit: shown at the catch, the close catch shot put the raised wing tips over it
 		uiCall("Teaser", "SECRET DISCOVERY! The whole server sees your " .. petName(heroPet) .. "!")
-		-- a full 360 degree orbit in the 2.35 s hold (total 8.8 s), framed below the discovery line (RevealUI Teaser, 0.17)
-		-- the teaser sits under the top bar inset (about 0.20 to 0.28 of the viewport), not at its 0.17 scale position
+		-- a full 360 degree orbit in the 2.35 s hold (total 8.8 s), framed below the discovery line (RevealUI Teaser, just
+		-- under the top letterbox bar; its gui starts below the top bar inset, so ask RevealUI where it ends)
 		local okT, teaserBottom = pcall(function(): number?
 			return if revealUI and type(revealUI.TeaserBottom) == "function" then revealUI.TeaserBottom() else nil
 		end)
-		heroShot(2 * math.pi / 2.35, nil, (if okT and type(teaserBottom) == "number" then teaserBottom else 0.24) + 0.02)
+		heroShot(2 * math.pi / 2.35, nil, (if okT and type(teaserBottom) == "number" then teaserBottom else 0.16) + 0.02)
 		if not wait(2.35) then
 			return stopFall(f)
 		end
