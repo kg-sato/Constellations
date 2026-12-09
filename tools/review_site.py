@@ -27,9 +27,8 @@ MAP.update({
     "pad_stepped_off": "qa/day3_pad/stepped_off.png",
     "size_nebula": "qa/day3_pets/size_NebulaDragon.png", "size_lion": "qa/day3_pets/size_CosmicLion.png",
     "pet_tints": "qa/day3_pets/tint_golden_rainbow_cosmic.png",
-    "rv_common": "qa/day3_p5/common_02.0s.png", "rv_legendary": "qa/day3_p5/legendary_03.4s.png",
-    "rv_mythic": "qa/day3_p5/mythic_04.2s.png", "rv_secret_orb": "qa/day3_p5/secret_04.0s.png",
-    "rv_secret": "qa/day3_p5/secret_06.0s.png", "rv_multi": "qa/day3_p5/multi_05.0s.png",
+    # frames from the recorded reveal clips (MCP screenshot timing drifts by seconds)
+    **{k: f"qa/day3_stills/{k}.png" for k in ("rv_common", "rv_legendary", "rv_mythic", "rv_secret_orb", "rv_secret", "rv_multi")},
     "land_summary": "qa/ui_sweep/aerial_summary/pc_16x9.png", "land_summary_phone": "qa/ui_sweep/aerial_summary/phone_20x9.png",
     "land_milestone": "qa/ui_sweep/aerial_milestone/pc_16x9.png", "land_milestone_phone": "qa/ui_sweep/aerial_milestone/phone_20x9.png",
     "hub_phone": "qa/ui_sweep/hub/phone_20x9.png", "hub_ultrawide": "qa/ui_sweep/hub/ultrawide_21x9.png",
