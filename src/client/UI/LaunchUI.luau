@@ -449,7 +449,9 @@ local function layout(mt)
 	timingScale = s
 	local tw, th = TIM.W * s, TIM.H
 	el.Timing.Size = UDim2.fromScale(tw, th)
-	el.Timing.Position = UDim2.fromScale(0.6, 0.44)
+	-- touch: the power card sits top-left; on 16:9 phones its right edge reached past the bar and hid the green band
+	local tx = if mt.Touch then math.max(0.6, UITheme.ux(mt, 0.014 + cw + TIM.BarW * s / 2 + 0.03)) else 0.6
+	el.Timing.Position = UDim2.fromScale(tx, 0.44)
 	local barW = TIM.BarW * s
 	local barY = TIM.BarTop + TIM.BarH / 2
 	UITheme.placeU(el.Bar, tw, th, tw / 2, barY, barW, TIM.BarH)
