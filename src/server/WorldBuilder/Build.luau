@@ -1,31 +1,30 @@
 --!strict
 -- WorldBuilder entry (S3, CONTRACTS 10). The coordinator runs it once in Studio Edit (tools/gates/build_world.luau):
 --   require(ServerStorage.WorldBuilder.Build).Build({
---       Only = { "Hub", "Plots", "Corridor", "Biomes", "Lighting" }?,          -- subset rebuild (default: all)
+--       Only = { "Hub", "Plots", "Corridor", "Lighting" }?,                    -- subset rebuild (default: all)
 --       TextureIds = { CheckerStud = "rbxassetid://...", StudTile = "..." }?,  -- uploaded assets/textures/*.png
 --   }) -> report string
 -- Idempotent: each group deletes and rebuilds only its own objects (workspace.HubIsland, workspace.Plots,
--- workspace.SkyCorridor, workspace.GroundBiomes, Lighting.Constellation*). Each group is built in containers outside
+-- workspace.SkyCorridor, Lighting.Constellation*). Day 3: the GroundBiomes slabs are gone; every build deletes any
+-- leftover workspace.GroundBiomes so the corridor flies over open sky. Each group is built in containers outside
 -- the DataModel and parented one flush at a time with a task.wait() after each (coordinator rule: about 300-500
 -- instances per flush), so Build yields. Requiring this module has no side effects.
 local Util = require(script.Parent.Util)
 local Hub = require(script.Parent.Hub)
 local Plots = require(script.Parent.Plots)
 local Corridor = require(script.Parent.Corridor)
-local Biomes = require(script.Parent.Biomes)
 local LightingBuilder = require(script.Parent.Lighting)
 
 type Ctx = Util.Ctx
 
-local ORDER = { "Hub", "Plots", "Corridor", "Biomes", "Lighting" }
+local ORDER = { "Hub", "Plots", "Corridor", "Lighting" }
 local BUILDERS: { [string]: (Ctx) -> (number, number, string) } = {
 	Hub = Hub.Build,
 	Plots = Plots.Build,
 	Corridor = Corridor.Build,
-	Biomes = Biomes.Build,
 	Lighting = LightingBuilder.Build,
 }
-local ROOTS = { "HubIsland", "Plots", "SkyCorridor", "GroundBiomes" }
+local ROOTS = { "HubIsland", "Plots", "SkyCorridor" }
 local TEXTURES = { "CheckerStud", "StudTile" }
 local PART_BUDGET = 2500
 local ZFIGHT_NOTE = "Z-fight plan: plot slabs top 2.4 over the hub floor top 2.0; rims overhang edges by 0.3; ground trims stop 0.1 "
@@ -120,6 +119,7 @@ function Build.Build(opts: any?): string
 	end
 
 	local lines: { string } = {}
+	Util.Clear(workspace, "GroundBiomes") -- Day 3 P1: no ground slabs under the corridor
 	for _, group in ORDER do
 		if only == nil or only[group] then
 			local ok, parts, meshes, note = pcall(BUILDERS[group], ctx)

@@ -1,5 +1,5 @@
 """Coordinator only: edit-time world screenshots from fixed cameras for reference comparison (qa/shots/<name>.png).
-    python tools/shots.py [name ...]      names: hub, pad, plots, stations, zone1..zone6, ground1..ground6 (default: all)"""
+    python tools/shots.py [name ...]      names: hub, pad, plots, stations, zone1..zone6, sky1..sky6 (default: all)"""
 import math, os, pathlib, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
@@ -9,8 +9,7 @@ OUT = ROOT / "qa" / "shots"
 ORIGIN = (0.0, 12.0, -90.0)
 A = math.radians(20)
 DIR = (0.0, math.sin(A), -math.cos(A))
-ZONE_MID = [150, 475, 850, 1300, 1825, 2400]
-GROUND_Z = [(-90, -372), (-372, -701), (-701, -1077), (-1077, -1547), (-1547, -2063), (-2063, -2627)]  # ZonesConfig
+ZONE_MID = [225, 712, 1275, 1950, 2738, 3600]
 
 
 def wp(s, ox=0.0, oy=0.0):
@@ -25,9 +24,8 @@ SHOTS = {
 }
 for i, s in enumerate(ZONE_MID, 1):
     SHOTS[f"zone{i}"] = (wp(s - 90, 0, 22), wp(s + 120))
-for i, (z0, z1) in enumerate(GROUND_Z, 1):
-    zm = (z0 + z1) / 2
-    SHOTS[f"ground{i}"] = ([0, 10, zm + 120], [0, -39, zm - 40])
+for i, s in enumerate(ZONE_MID, 1):  # Day 3: no ground slabs; look down past the tunnel into the sky
+    SHOTS[f"sky{i}"] = (wp(s - 60, 30, -10), wp(s + 160, 0, -160))
 
 
 def main():

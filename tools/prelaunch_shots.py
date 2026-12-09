@@ -11,8 +11,7 @@ OUT = pathlib.Path(os.environ.get("SHOTS_OUT") or ROOT / "qa" / "prelaunch")  # 
 STAGE = (ROOT / "tools" / "gates" / "prelaunch_stage.luau").read_text(encoding="utf-8")
 ORIGIN = (0.0, 12.0, -90.0)
 A = math.radians(20)
-ZONE_MID = [150, 475, 850, 1300, 1825, 2400]
-GROUND_Z = [(-90, -372), (-372, -701), (-701, -1077), (-1077, -1547), (-1547, -2063), (-2063, -2627)]
+ZONE_MID = [225, 712, 1275, 1950, 2738, 3600]  # Day 3: 1.5x sections (0-450-975-1575-2325-3150-4050)
 WINGS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
 ZONE_PETS = [["SkyChick", "WindBunny", "CloudPuppy", "GoldenRobin"], ["CloudSlime", "PrismFox", "SkyUnicorn", "RainbowPegasus"],
              ["SparkWolf", "ThunderOwl", "LightningGriffin", "StormDragon"], ["OrbitDrone", "StarHamster", "MechaDog", "AstroCat"],
@@ -78,16 +77,15 @@ add("eggs_right", [20, 14, -20], [30, 3, -70])
 add("plots_left", [-20, 45, 60], [-85, 2, 20])
 add("plots_right", [20, 45, 60], [85, 2, 20])
 add("plot_close", [-55, 18, 40], [-85, 3, 40])
-# corridor sections and ground biomes
-GATE_S = [300, 650, 1050, 1550, 2100]  # arch gates at the start of sections 2..6 (path distance)
+# corridor sections, and mid-air views down past the tunnel (Day 3: no ground slabs)
+GATE_S = [450, 975, 1575, 2325, 3150]  # arch gates at the start of sections 2..6 (path distance)
 for i, s in enumerate(ZONE_MID, 1):
     add(f"zone{i}_ahead", wp(s - (60 if i == 5 else 90), 0, 18 if i == 5 else 22), wp(s + 120), zone_light(i))  # zone 5: a storm cloud sits at -90
     if i > 1:  # side views were empty sky; frame the section's arch gate instead
         g = GATE_S[i - 2]
         add(f"zone{i}_gate", wp(g - 32, 12, 16), wp(g, 0, 12), zone_light(i))
-for i, (z0, z1) in enumerate(GROUND_Z, 1):
-    zm = (z0 + z1) / 2
-    add(f"ground{i}", [0, 10, zm + 120], [0, -39, zm - 40], zone_light(i))
+for i, s in enumerate(ZONE_MID, 1):  # replaces the old ground{i} slab stills: open sky / cloud sea under the corridor
+    add(f"sky{i}", wp(s - 60, 30, -10), wp(s + 160, 0, -160), zone_light(i))
 # hero: avatar with each wing tier on the pad, then flying through its section
 for t, w in enumerate(WINGS, 1):  # back 3/4 on the open floor, facing the runway and gate (the pad glow hid the body)
     # 14 studs back and above the shoulders: the baked shells are bigger than the old wings, which a 11-stud camera cropped
@@ -139,7 +137,7 @@ add("event_solar_hub", [0, 80, 120], [0, 0, -40], event("Solar"))
 add("event_eclipse_ahead", [0, 30, 40], [0, 160, -300], event("Eclipse"))
 add("event_eclipse_spawn", [0, 9, 26], [0, 16, -60], event("Eclipse"))  # Day 2 P6: what a player sees at spawn
 # Day 2 P7: one framing beat per section (Corridor.buildBeats spacing), from 70 studs before it, under zone lighting
-ZONE_S = [0, 300, 650, 1050, 1550, 2100, 2700]
+ZONE_S = [0, 450, 975, 1575, 2325, 3150, 4050]
 for i, beat in enumerate([1, 1, 2, 1, 2, 1], 1):
     s0 = max(ZONE_S[i - 1], 70)
     span = ZONE_S[i] - s0

@@ -5,6 +5,7 @@ local Config = script.Parent.Parent:WaitForChild("Config")
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig")) -- Day 3: corridor length for FlightBudget
 
 local LuckMath = {}
 
@@ -176,7 +177,7 @@ function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: strin
 	local tm = LuckMath.TIMING_MULT[timing] or LuckMath.TIMING_MULT.Miss
 	local maxSpeed = math.min(wing.Speed * (1 + math.max(0, speedPct) / 100), WingsConfig.MAX_SPEED * 1.25)
 	local staminaSeconds = wing.StaminaSeconds * p * tm * LuckMath.WingPowerReachMult(wingPower)
-	local baseMaxS = math.min(maxSpeed * staminaSeconds, 2700)
+	local baseMaxS = math.min(maxSpeed * staminaSeconds, ZonesConfig.CORRIDOR_LENGTH) -- Day 3: 4,050 (was a literal 2700)
 	return maxSpeed, baseMaxS, staminaSeconds
 end
 

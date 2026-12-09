@@ -1,5 +1,5 @@
 """Coordinator only: rebuild the world in Edit with the uploaded stud textures.
-  python tools/build_world.py [Hub Plots Corridor Biomes Lighting ...]   (no names = everything)"""
+  python tools/build_world.py [Hub Plots Corridor Lighting ...]   (no names = everything)"""
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402

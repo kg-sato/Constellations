@@ -5,9 +5,9 @@
 -- replicates smoothly. Never anchored; restored on landing, return and death (runToken guards every async callback).
 -- Flight math: s advances at MaxSpeed (0.4 s ramp), steering (ox, oy) with smoothing + CorridorMath.softClampOffsets,
 -- swept-sphere hits (+-60 studs index window, no per-frame tables) on the SpawnPlan rings/pickups and static clouds,
--- stamina drains 1/s; at 0, past HardMaxS or at the corridor end -> FlightEnded + 1.5 s ease-in dive onto the surface
--- a downward raycast finds under CorridorMath.landingPoint, shockwave, then CutsceneClient.PlayReveal with the
--- PetDropReveal payload. Flight pose: Motor6D.Transform in PreSimulation (arms back, legs trailing, bank roll).
+-- stamina drains 1/s; at 0, past HardMaxS or at the corridor end -> FlightEnded + a 0.45 s Icarus stall in open sky
+-- (Day 3: no ground slabs, no landing ray): speed bleeds off and the flyer pitches back, then CutsceneClient.PlayReveal
+-- plays the freefall and the pet rescue from the stall point with the PetDropReveal payload. Flight pose: Motor6D.Transform in PreSimulation (arms back, legs trailing, bank roll).
 -- Timing (CONTRACTS 8): marker t ping-pongs 0 -> 1 in 0.5 s and back; signed offset = cycle time - 0.5 s (< 0 early,
 -- > 0 late); the result is the band under the marker (LaunchUI.BandAt) and the band NAME is sent to the server, so
 -- what the player sees is what the server multiplies. Fallback bands: Perfect within 0.06 s, Good within 0.16 s.
@@ -52,11 +52,10 @@ local LOW_STAMINA = 0.2
 local GATE_GRACE = 1.5 -- seconds of cloud immunity after each section gate
 local SLOWMO_SCALE = 0.35
 local SLOWMO_SECONDS = 0.7 -- first-time section arrival
-local DIVE_SECONDS = 1.5
-local GROUND_WAIT = 2 -- extra seconds the dive may hold for the landing area to stream in
-local GROUND_RAY_TOP = 80 -- the landing ray starts this far above the slab line (hub floor near s = 0, slab tops)
-local GROUND_RAY_LEN = 160
-local GROUND_RETRY = 0.1 -- seconds between landing rays while the ground streams in
+local STALL_SECONDS = 0.45 -- Day 3 Icarus stall (DAY3_CUTSCENE_SPEC Beat 0): speed bleeds off, the flyer pitches back
+local STALL_BACK = math.rad(35) -- pitched back this far at the apex
+local STALL_DRAG = 6 -- 1/s: forward speed decay during the stall
+local STALL_LIFT = 3 -- studs of weightless rise at the apex
 local POSE_BLEND = 0.3 -- seconds to blend the flight pose in after the hit-stop
 local REVEAL_WAIT = 8
 local CONFIRM_TIMEOUT = 4 -- "Waiting for the server..." after this many seconds
@@ -78,9 +77,6 @@ local ui: any = nil
 local controls: any = nil
 local remotes: { [string]: any } = {}
 local player = Players.LocalPlayer
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
-rayParams.RespectCanCollide = true -- land on slabs and floors, not on non-colliding decor, clouds or VFX
 
 -- phase: "Hub" | "Aiming" | "Timing" | "Launching" | "Flying" | "Diving" | "Landed" | "Revealing"
 -- (FlightState mirrors it, except "Landed" which stays FlightState "Diving" until the reveal starts)
@@ -120,10 +116,8 @@ local runEndedFired = false
 
 -- dive / landing
 local diveStart = 0
-local diveP0, diveP1, diveP2 = Vector3.zero, Vector3.zero, Vector3.zero
-local diveGround = Vector3.zero -- touchdown point: the landing ray hit, else CorridorMath.landingPoint
-local groundFound = false
-local nextGroundTry = 0
+local diveP0, diveV0 = Vector3.zero, Vector3.zero -- stall start position and forward velocity at stamina 0
+local stallCF = CFrame.identity -- the character's held pose once the stall ends (until CutsceneClient takes over)
 local landed = false
 local landingCF = CFrame.identity
 local revealPayload: any = nil
@@ -713,23 +707,6 @@ local function enterZone(z: number, r: any, now: number)
 	State.Signals.ZoneEntered:Fire(z, firstTime)
 end
 
--- Downward ray at (x, z) for the landing surface (slab top, or the hub floor for very short flights). Excludes the
--- character and the corridor VFX; RespectCanCollide skips decor. nil while the area has not streamed in yet.
-local function groundAt(x: number, z: number): Vector3?
-	local char = player.Character
-	local vfxFolder = workspace:FindFirstChild("ClientCorridorVFX")
-	local exclude: { Instance } = {}
-	if char then
-		table.insert(exclude, char)
-	end
-	if vfxFolder then
-		table.insert(exclude, vfxFolder)
-	end
-	rayParams.FilterDescendantsInstances = exclude
-	local hit = workspace:Raycast(Vector3.new(x, CorridorMath.GROUND_Y + GROUND_RAY_TOP, z), Vector3.new(0, -GROUND_RAY_LEN, 0), rayParams)
-	return if hit then hit.Position else nil
-end
-
 local function startDive()
 	bindFlightKeys(false)
 	setPhase("Diving")
@@ -737,20 +714,9 @@ local function startDive()
 	diveStart = os.clock()
 	local root = rootPart()
 	diveP0 = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
-	local landAt = CorridorMath.landingPoint(s, ox)
-	local ground = groundAt(landAt.X, landAt.Z)
-	groundFound = ground ~= nil
-	diveGround = ground or landAt
-	nextGroundTry = diveStart + GROUND_RETRY
-	diveP2 = diveGround + Vector3.new(0, rootHeight(), 0)
-	diveP1 = diveP0 + CorridorMath.DIR * math.max(20, speedNow * 0.25)
+	diveV0 = CorridorMath.DIR * speedNow
 	landed = false
 	State.PlaySfx("DiveWhoosh")
-	task.spawn(function()
-		pcall(function()
-			player:RequestStreamAroundAsync(landAt, 3)
-		end)
-	end)
 end
 
 endFlight = function(reason: string)
@@ -845,6 +811,11 @@ local function finishToHub()
 		if cam then
 			cam.SetMode("Default")
 		end
+		local h = humanoid()
+		if h and h.Health > 0 and h.PlatformStand then
+			h.PlatformStand = false -- Day 3: the rescue ends in mid-air, so nothing stood the character up before
+			h:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
 		State.Run = nil
 		landed = false
 		setPhase("Hub")
@@ -872,32 +843,23 @@ local function tryHandOff()
 	end)
 end
 
-local function touchdown(ground: Vector3)
+-- The stall is over: hold the flyer in open sky at the stall point and hand off to CutsceneClient, which plays the
+-- Icarus freefall and the pet rescue from landingCF (position = stall point, LookVector = -Z flight direction).
+local function touchdown(at: Vector3)
 	landed = true
 	setPhase("Landed")
-	poseStop()
 	State.PlaySfx("WindLoop", { Stop = true })
 	local root = rootPart()
-	local h = humanoid()
-	local stand = ground + Vector3.new(0, rootHeight(), 0)
 	if root then
-		root.CFrame = CFrame.lookAt(stand, stand + Vector3.zAxis) -- upright, facing the reveal camera (+Z)
+		stallCF = root.CFrame
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 	end
-	if h then
-		h.PlatformStand = false
-		h:ChangeState(Enum.HumanoidStateType.GettingUp)
-	end
-	landingCF = CFrame.lookAt(ground, ground - Vector3.zAxis)
-	local vfx = module("CorridorVFXClient")
-	if vfx and type(vfx.LandingShockwave) == "function" then
-		vfx.LandingShockwave(ground)
-	end
+	landingCF = CFrame.lookAt(at, at - Vector3.zAxis)
 	local cam = module("CameraController")
 	if cam then
 		cam.SetMode("Cutscene")
-		cam.SetCutsceneShot({ Focus = ground + Vector3.new(0, 0, 3), Yaw = 0, Distance = 16, Height = 6, LookHeight = 2.5, Fov = 60, Rate = 3 })
+		cam.SetCutsceneShot({ Focus = at, Yaw = 0, Distance = 18, Height = 4, LookHeight = 0, Fov = 70, Rate = 3 })
 	end
 	tryHandOff()
 	local token = runToken
@@ -910,33 +872,34 @@ local function touchdown(ground: Vector3)
 	end)
 end
 
+-- Beat 0 of the Icarus fall: forward speed decays, a small weightless rise, the body pitches from the flight lean
+-- (forward) to 35 degrees back. No ground anywhere: everything happens at the stall point in the corridor.
 local function stepDive(now: number)
 	local root = rootPart()
 	if not root then
 		return
 	end
-	if not groundFound and now >= nextGroundTry then
-		-- the landing area streamed in late: retarget the dive onto the real surface
-		nextGroundTry = now + GROUND_RETRY
-		local g = groundAt(diveGround.X, diveGround.Z)
-		if g then
-			groundFound = true
-			diveGround = g
-			diveP2 = g + Vector3.new(0, rootHeight(), 0)
-		end
-	end
-	local u = math.clamp((now - diveStart) / DIVE_SECONDS, 0, 1)
-	local e = u * u -- ease-in
-	local a, b = 1 - e, e
-	local pos = diveP0 * (a * a) + diveP1 * (2 * a * b) + diveP2 * (b * b)
-	local tangent = (diveP1 - diveP0) * (2 * a) + (diveP2 - diveP1) * (2 * b)
-	local dir = if tangent.Magnitude > 1e-3 then tangent.Unit else -Vector3.yAxis
-	local pitch = PITCH + (DIVE_PITCH - PITCH) * u
-	root.CFrame = CFrame.lookAt(pos, pos + dir, CorridorMath.UP) * CFrame.Angles(-pitch, 0, 0)
-	root.AssemblyLinearVelocity = tangent * (2 * u / DIVE_SECONDS)
+	local t = now - diveStart
+	local u = math.clamp(t / STALL_SECONDS, 0, 1)
+	local e = u * u * (3 - 2 * u)
+	local pos = diveP0 + diveV0 * ((1 - math.exp(-STALL_DRAG * t)) / STALL_DRAG) + Vector3.yAxis * (STALL_LIFT * math.sin(math.pi * 0.5 * u))
+	local pitch = PITCH + (-STALL_BACK - PITCH) * e
+	root.CFrame = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP) * CFrame.Angles(-pitch, 0, 0)
+	root.AssemblyLinearVelocity = diveV0 * math.exp(-STALL_DRAG * t)
 	root.AssemblyAngularVelocity = Vector3.zero
-	if u >= 1 and (groundFound or now - diveStart > DIVE_SECONDS + GROUND_WAIT) then
-		touchdown(diveGround)
+	if u >= 1 then
+		touchdown(pos)
+	end
+end
+
+-- After the stall and through the reveal: keep the character floating in open sky (PlatformStand stays on, so
+-- gravity must be overwritten every frame, or it falls out of the world). CutsceneClient moves it with M.SetHold.
+local function holdLanded()
+	local root = rootPart()
+	if root and attr("ActiveState") ~= "Hub" then -- the server's ReturnToHub pivot must win once it has run
+		root.CFrame = stallCF
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
 	end
 end
 
@@ -1162,6 +1125,8 @@ local function step(dt: number)
 		stepFlight(dt, now)
 	elseif phase == "Diving" then
 		stepDive(now)
+	elseif phase == "Landed" or phase == "Revealing" then
+		holdLanded()
 	elseif phase == "Timing" then
 		stepTiming(now)
 		stepPad(now)
@@ -1171,6 +1136,18 @@ local function step(dt: number)
 end
 
 -- module -------------------------------------------------------------------------------------------------------------
+
+-- CutsceneClient (Day 3 Icarus freefall + rescue): where the held character floats this frame. Only while the flight
+-- is in its stall / reveal phases; ignored in the hub.
+function M.SetHold(cf: CFrame)
+	if phase == "Landed" or phase == "Revealing" then
+		stallCF = cf
+	end
+end
+
+function M.GetHold(): CFrame
+	return stallCF
+end
 
 function M.Init(c: any)
 	ctx = c
@@ -1199,6 +1176,10 @@ function M.Init(c: any)
 			bindFlightKeys(false)
 			bindLaunchKeys(false)
 			poseStop()
+			local h = humanoid()
+			if h and h.Health > 0 and h.PlatformStand then
+				h.PlatformStand = false -- the mid-air rescue leaves it on (Day 3)
+			end
 			State.Run = nil
 			landed = false
 			handedOff = false

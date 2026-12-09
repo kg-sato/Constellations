@@ -730,15 +730,11 @@ local LANDMARKS: { { { any } } } = {
 	{ { K.RuinTemple, "U" }, { K.Astrolabe, "R" } },
 }
 
--- World position of a cluster of radius r at corridor (s, ox, oy): lifted clear of the ground biomes, then pushed
--- sideways if the lift (or a big radius) brought it into the flight window.
+-- World position of a cluster of radius r at corridor (s, ox, oy), pushed sideways if a big radius brought it into
+-- the flight window. Day 3: no ground slabs, so the space under the tunnel is free for clouds and sky islands.
 local function placeDecor(ctx: Ctx, s: number, ox: number, oy: number, r: number): Vector3
 	local CM = ctx.CorridorMath
-	local groundTop: number = ctx.ZonesConfig.GROUND_Y + 1
 	local pos: Vector3 = CM.worldPos(s, ox, oy)
-	if pos.Y - r < groundTop + 16 then -- clear of the ground slabs and their banks (bank tops ~13.4 above)
-		pos = Vector3.new(pos.X, groundTop + 16 + r, pos.Z)
-	end
 	local s2, ox2, oy2 = CM.toCorridor(pos)
 	if math.abs(ox2) < CM.HALF_WIDTH + r + 6 and math.abs(oy2) < CM.HALF_HEIGHT + r + 6 then
 		pos = CM.worldPos(s2, (if ox2 < 0 then -1 else 1) * (CM.HALF_WIDTH + r + 20), oy2)

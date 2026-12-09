@@ -1,6 +1,6 @@
 --!strict
 -- CorridorMath (FROZEN CONTRACT, Wave 0): the 20-degree sky corridor shared by server validation and client flight.
--- docs/Constellation_V1_Tech_Spec.md section 2. s = distance along the corridor (0..2,700), (ox, oy) = tunnel offsets.
+-- docs/Constellation_V1_Tech_Spec.md section 2. s = distance along the corridor (0..4,050), (ox, oy) = tunnel offsets.
 local ZonesConfig = require(script.Parent.Parent:WaitForChild("Config"):WaitForChild("ZonesConfig"))
 
 local CorridorMath = {}
@@ -15,8 +15,6 @@ CorridorMath.LENGTH = ZonesConfig.CORRIDOR_LENGTH
 CorridorMath.HALF_WIDTH = 65 -- 130-stud playable tunnel width
 CorridorMath.HALF_HEIGHT = 35 -- 70-stud vertical window
 
-CorridorMath.GROUND_Y = ZonesConfig.GROUND_Y
-CorridorMath.GROUND_WIDTH = ZonesConfig.GROUND_WIDTH
 
 function CorridorMath.worldPos(s: number, ox: number?, oy: number?): Vector3
 	return CorridorMath.ORIGIN + CorridorMath.DIR * s + CorridorMath.RIGHT * (ox or 0) + CorridorMath.UP * (oy or 0)
@@ -61,14 +59,11 @@ function CorridorMath.getZoneAt(s: number): number
 	return ZonesConfig.ZoneAt(s)
 end
 
--- Ground landing point straight below corridor distance s (on the Ground Biome slab top, Y = GROUND_Y + 1).
-function CorridorMath.groundZ(s: number): number
-	return CorridorMath.ORIGIN.Z - s * math.cos(CorridorMath.SLOPE_RAD)
-end
-
-function CorridorMath.landingPoint(s: number, ox: number?): Vector3
-	local x = math.clamp(ox or 0, -CorridorMath.GROUND_WIDTH / 2 + 8, CorridorMath.GROUND_WIDTH / 2 - 8)
-	return Vector3.new(x, CorridorMath.GROUND_Y + 1, CorridorMath.groundZ(math.clamp(s, 0, CorridorMath.LENGTH)))
+-- Day 3: no ground slabs. The flight ends where stamina runs out, in open sky: the stall point at (s, ox, oy) clamped
+-- into the tunnel. The Icarus freefall and the pet rescue play from here (CutsceneClient).
+function CorridorMath.landingPoint(s: number, ox: number?, oy: number?): Vector3
+	return CorridorMath.worldPos(math.clamp(s, 0, CorridorMath.LENGTH), math.clamp(ox or 0, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH),
+		math.clamp(oy or 0, -CorridorMath.HALF_HEIGHT, CorridorMath.HALF_HEIGHT))
 end
 
 return CorridorMath

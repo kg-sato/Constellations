@@ -1,5 +1,7 @@
 --!strict
--- ZonesConfig (FROZEN CONTRACT, Wave 0): the 6 V1 sections along the 20-degree corridor (s = 0..2,700 studs).
+-- ZonesConfig (FROZEN CONTRACT, Wave 0): the 6 V1 sections along the 20-degree corridor (s = 0..4,050 studs).
+-- Day 3 (2026-12-08 brief): every section 1.5x longer (2,700 -> 4,050) and StardustPerStud / WingPowerPerStud /
+-- pickup amounts x 2/3, so a run pays the same as before; the ground slabs under the corridor are gone (open sky).
 -- Corridor ranges, ground Z, rewards: docs/Constellation_V1_Tech_Spec.md section 3 + GDD section 4.
 -- Pet pools are derived in LuckMath.GetZoneTable from PetsConfig (deepest-section pet of each rarity, see docs/CONTRACTS.md).
 
@@ -21,8 +23,6 @@ export type ZoneDef = {
 	ShortName: string,
 	StartS: number,
 	EndS: number,
-	GroundZStart: number,
-	GroundZEnd: number,
 	RefSpeed: number, -- wing speed (studs/sec) the section is tuned for
 	RefFlightTime: number,
 	StormClouds: number, -- static storm clouds placed in this section (0 = none)
@@ -41,9 +41,8 @@ export type ZoneDef = {
 
 local ZonesConfig = {}
 
-ZonesConfig.CORRIDOR_LENGTH = 2700
-ZonesConfig.GROUND_Y = -40
-ZonesConfig.GROUND_WIDTH = 160
+ZonesConfig.CORRIDOR_LENGTH = 4050
+ZonesConfig.PAYOUT_SCALE = 2 / 3 -- Day 3 stretch: per-stud rates and pickup amounts x 2/3 (1 / 1.5)
 
 local function c(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -51,54 +50,54 @@ end
 
 ZonesConfig.List = {
 	{
-		Id = 1, Name = "Breeze Valley", ShortName = "BREEZE VALLEY", StartS = 0, EndS = 300, GroundZStart = -90, GroundZEnd = -372,
-		RefSpeed = 60, RefFlightTime = 5.0, StormClouds = 0, RingGapMult = 1.0, StardustPerStud = 0.5, WingPowerPerStud = 0.05,
-		Pickup = { Id = "GoldenFeather", Name = "Golden Feather", Ref = "REF-060", Effect = "Stardust", Amount = 25 },
+		Id = 1, Name = "Breeze Valley", ShortName = "BREEZE VALLEY", StartS = 0, EndS = 450,
+		RefSpeed = 60, RefFlightTime = 7.5, StormClouds = 0, RingGapMult = 1.0, StardustPerStud = 0.5 * 2 / 3, WingPowerPerStud = 0.05 * 2 / 3,
+		Pickup = { Id = "GoldenFeather", Name = "Golden Feather", Ref = "REF-060", Effect = "Stardust", Amount = 25 * 2 / 3 },
 		GateRef = "REF-059", ShatterRef = "REF-063", GroundRef = "REF-061",
 		Colors = { Accent = c(120, 230, 70), GroundTop = c(110, 210, 70), GroundTrim = c(240, 240, 235), Sky = c(120, 190, 255), Fog = c(200, 230, 255) },
 		Lighting = { ClockTime = 13.5, Ambient = c(120, 130, 150), OutdoorAmbient = c(170, 180, 200), FogEnd = 1400, Brightness = 2.6, AtmosphereDensity = 0.28, AtmosphereColor = c(200, 228, 255), AtmosphereDecay = c(120, 170, 230) },
 		Breakthrough = { TutorialOverdrive = 60 }, BadgeId = 0,
 	},
 	{
-		Id = 2, Name = "Rainbow Cloudlands", ShortName = "RAINBOW CLOUDLANDS", StartS = 300, EndS = 650, GroundZStart = -372, GroundZEnd = -701,
-		RefSpeed = 100, RefFlightTime = 6.5, StormClouds = 4, RingGapMult = 1.0, StardustPerStud = 1.5, WingPowerPerStud = 0.12,
-		Pickup = { Id = "PrismStar", Name = "Prism Star", Ref = "REF-068", Effect = "RunLuck", Amount = 0.10 },
+		Id = 2, Name = "Rainbow Cloudlands", ShortName = "RAINBOW CLOUDLANDS", StartS = 450, EndS = 975,
+		RefSpeed = 100, RefFlightTime = 9.75, StormClouds = 6, RingGapMult = 1.0, StardustPerStud = 1.5 * 2 / 3, WingPowerPerStud = 0.12 * 2 / 3,
+		Pickup = { Id = "PrismStar", Name = "Prism Star", Ref = "REF-068", Effect = "RunLuck", Amount = 0.10 * 2 / 3 },
 		GateRef = "REF-067", ShatterRef = "REF-071", GroundRef = "REF-069",
 		Colors = { Accent = c(255, 120, 210), GroundTop = c(242, 172, 220), GroundTrim = c(255, 170, 225), Sky = c(255, 200, 235), Fog = c(255, 225, 245) },
 		Lighting = { ClockTime = 14.5, Ambient = c(150, 130, 160), OutdoorAmbient = c(200, 180, 210), FogEnd = 1500, Brightness = 2.8, AtmosphereDensity = 0.26, AtmosphereColor = c(255, 215, 240), AtmosphereDecay = c(190, 160, 255) },
 		Breakthrough = { Pedestals = 1, OverdrivePct = 25 }, BadgeId = 0,
 	},
 	{
-		Id = 3, Name = "Thunder Spire", ShortName = "THUNDER SPIRE", StartS = 650, EndS = 1050, GroundZStart = -701, GroundZEnd = -1077,
-		RefSpeed = 140, RefFlightTime = 7.5, StormClouds = 7, RingGapMult = 1.0, StardustPerStud = 4, WingPowerPerStud = 0.3,
-		Pickup = { Id = "SparkOrb", Name = "Lightning Spark Orb", Ref = "REF-076", Effect = "Stardust", Amount = 400 },
+		Id = 3, Name = "Thunder Spire", ShortName = "THUNDER SPIRE", StartS = 975, EndS = 1575,
+		RefSpeed = 140, RefFlightTime = 11.25, StormClouds = 10, RingGapMult = 1.0, StardustPerStud = 4 * 2 / 3, WingPowerPerStud = 0.3 * 2 / 3,
+		Pickup = { Id = "SparkOrb", Name = "Lightning Spark Orb", Ref = "REF-076", Effect = "Stardust", Amount = 400 * 2 / 3 },
 		GateRef = "REF-075", ShatterRef = "REF-079", GroundRef = "REF-077",
 		Colors = { Accent = c(60, 220, 255), GroundTop = c(55, 60, 75), GroundTrim = c(60, 220, 255), Sky = c(70, 90, 140), Fog = c(110, 130, 170) },
 		Lighting = { ClockTime = 16.8, Ambient = c(90, 100, 130), OutdoorAmbient = c(110, 125, 160), FogEnd = 1300, Brightness = 2.0, AtmosphereDensity = 0.32, AtmosphereColor = c(130, 150, 190), AtmosphereDecay = c(70, 90, 140) },
 		Breakthrough = { GuaranteedRarityMin = "Rare", UnlockAutoDelete = true }, BadgeId = 0,
 	},
 	{
-		Id = 4, Name = "Starlight Orbit", ShortName = "STARLIGHT ORBIT", StartS = 1050, EndS = 1550, GroundZStart = -1077, GroundZEnd = -1547,
-		RefSpeed = 180, RefFlightTime = 8.6, StormClouds = 8, RingGapMult = 1.0, StardustPerStud = 10, WingPowerPerStud = 0.7,
-		Pickup = { Id = "SolarCell", Name = "Solar Core Cell", Ref = "REF-084", Effect = "RunLuck", Amount = 0.15 },
+		Id = 4, Name = "Starlight Orbit", ShortName = "STARLIGHT ORBIT", StartS = 1575, EndS = 2325,
+		RefSpeed = 180, RefFlightTime = 12.9, StormClouds = 12, RingGapMult = 1.0, StardustPerStud = 10 * 2 / 3, WingPowerPerStud = 0.7 * 2 / 3,
+		Pickup = { Id = "SolarCell", Name = "Solar Core Cell", Ref = "REF-084", Effect = "RunLuck", Amount = 0.15 * 2 / 3 },
 		GateRef = "REF-083", ShatterRef = "REF-087", GroundRef = "REF-085",
 		Colors = { Accent = c(70, 200, 255), GroundTop = c(225, 230, 240), GroundTrim = c(60, 160, 255), Sky = c(30, 50, 120), Fog = c(70, 100, 170) },
 		Lighting = { ClockTime = 18.2, Ambient = c(90, 100, 150), OutdoorAmbient = c(100, 115, 170), FogEnd = 1600, Brightness = 1.8, AtmosphereDensity = 0.22, AtmosphereColor = c(90, 120, 200), AtmosphereDecay = c(40, 60, 140) },
 		Breakthrough = { Pedestals = 1, SpeedPct = 10 }, BadgeId = 0,
 	},
 	{
-		Id = 5, Name = "Lunar Crater", ShortName = "LUNAR CRATER", StartS = 1550, EndS = 2100, GroundZStart = -1547, GroundZEnd = -2063,
-		RefSpeed = 220, RefFlightTime = 9.5, StormClouds = 9, RingGapMult = 1.4, StardustPerStud = 25, WingPowerPerStud = 1.6,
-		Pickup = { Id = "Moonstone", Name = "Moonstone Shard", Ref = "REF-092", Effect = "Stardust", Amount = 12000 },
+		Id = 5, Name = "Lunar Crater", ShortName = "LUNAR CRATER", StartS = 2325, EndS = 3150,
+		RefSpeed = 220, RefFlightTime = 14.25, StormClouds = 14, RingGapMult = 1.4, StardustPerStud = 25 * 2 / 3, WingPowerPerStud = 1.6 * 2 / 3,
+		Pickup = { Id = "Moonstone", Name = "Moonstone Shard", Ref = "REF-092", Effect = "Stardust", Amount = 12000 * 2 / 3 },
 		GateRef = "REF-091", ShatterRef = "REF-095", GroundRef = "REF-093",
 		Colors = { Accent = c(170, 210, 255), GroundTop = c(185, 188, 200), GroundTrim = c(140, 200, 255), Sky = c(25, 25, 70), Fog = c(60, 65, 120) },
 		Lighting = { ClockTime = 20.5, Ambient = c(100, 105, 150), OutdoorAmbient = c(110, 115, 170), FogEnd = 1600, Brightness = 1.6, AtmosphereDensity = 0.2, AtmosphereColor = c(80, 90, 160), AtmosphereDecay = c(30, 30, 90) },
 		Breakthrough = { MultiPetTier = 2 }, BadgeId = 0,
 	},
 	{
-		Id = 6, Name = "Zodiac Nebula", ShortName = "ZODIAC NEBULA", StartS = 2100, EndS = 2700, GroundZStart = -2063, GroundZEnd = -2627,
-		RefSpeed = 250, RefFlightTime = 10.0, StormClouds = 10, RingGapMult = 1.2, StardustPerStud = 60, WingPowerPerStud = 3.5,
-		Pickup = { Id = "FallenStar", Name = "Fallen Star Shard", Ref = "REF-100", Effect = "RunLuck", Amount = 0.25 },
+		Id = 6, Name = "Zodiac Nebula", ShortName = "ZODIAC NEBULA", StartS = 3150, EndS = 4050,
+		RefSpeed = 250, RefFlightTime = 15.0, StormClouds = 15, RingGapMult = 1.2, StardustPerStud = 60 * 2 / 3, WingPowerPerStud = 3.5 * 2 / 3,
+		Pickup = { Id = "FallenStar", Name = "Fallen Star Shard", Ref = "REF-100", Effect = "RunLuck", Amount = 0.25 * 2 / 3 },
 		GateRef = "REF-099", ShatterRef = "REF-103", GroundRef = "REF-101",
 		Colors = { Accent = c(255, 90, 220), GroundTop = c(90, 50, 160), GroundTrim = c(255, 200, 70), Sky = c(60, 20, 100), Fog = c(110, 50, 150) },
 		Lighting = { ClockTime = 0.5, Ambient = c(130, 90, 170), OutdoorAmbient = c(140, 100, 180), FogEnd = 1700, Brightness = 1.5, AtmosphereDensity = 0.24, AtmosphereColor = c(150, 80, 200), AtmosphereDecay = c(80, 30, 140) },

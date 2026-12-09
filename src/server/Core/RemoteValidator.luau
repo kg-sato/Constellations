@@ -37,7 +37,7 @@ local MAX_STRING = 48
 local MAX_PAYLOAD_NUMBER = 1e15 -- UserIds (TriggerSalute Target) exceed 1e9
 local MAX_TIMING_OFFSET = 1 -- seconds; the timing bar cycle is 1.0 s
 local EPS = 1e-6
-local S_MAX = 10000 -- corridor is 0..2700 studs; generous so float noise never drops a FlightEnded
+local S_MAX = 10000 -- corridor is 0..4050 studs; generous so float noise never drops a FlightEnded
 
 local TIMINGS = { Perfect = true, Good = true, Miss = true }
 

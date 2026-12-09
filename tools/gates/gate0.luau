@@ -57,10 +57,32 @@ local okAll, err = pcall(function()
 	for i, z in ZonesConfig.List do
 		check("zone contiguous " .. i, z.StartS == prevEnd and z.EndS > z.StartS)
 		prevEnd = z.EndS
-		local gz = CorridorMath.groundZ(z.EndS)
-		check("zone ground Z " .. i, math.abs(gz - z.GroundZEnd) <= 2, string.format("%.1f vs %d", gz, z.GroundZEnd))
 	end
-	check("corridor ends at 2700", prevEnd == 2700)
+	check("corridor ends at 4050", prevEnd == 4050 and ZonesConfig.CORRIDOR_LENGTH == 4050 and CorridorMath.LENGTH == 4050)
+	-- Day 3 1.5x stretch: same reward per run. Old (Day 2) ends, rates and pickup amounts; new = 1.5x length, 2/3 rates.
+	local OLD = {
+		{ 300, 0.5, 0.05, 25 }, { 650, 1.5, 0.12, 0.10 }, { 1050, 4, 0.3, 400 },
+		{ 1550, 10, 0.7, 0.15 }, { 2100, 25, 1.6, 12000 }, { 2700, 60, 3.5, 0.25 },
+	}
+	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0 }
+	local clouds = { 0, 6, 10, 12, 14, 15 }
+	for i, z in ZonesConfig.List do
+		local o = OLD[i]
+		check("zone " .. i .. " end x1.5", math.abs(z.EndS - o[1] * 1.5) < 1e-6, tostring(z.EndS))
+		check("zone " .. i .. " stardust per run kept", math.abs(z.StardustPerStud * z.EndS - o[2] * o[1]) < 1e-6,
+			string.format("%.4f x %d = %.2f", z.StardustPerStud, z.EndS, z.StardustPerStud * z.EndS))
+		check("zone " .. i .. " wing power per run kept", math.abs(z.WingPowerPerStud * z.EndS - o[3] * o[1]) < 1e-6)
+		check("zone " .. i .. " pickups per run kept", math.abs(z.Pickup.Amount * SpawnPlan.PICKUPS_PER_ZONE - o[4] * 2) < 1e-6,
+			string.format("%d x %.4f", SpawnPlan.PICKUPS_PER_ZONE, z.Pickup.Amount))
+		check("zone " .. i .. " RefFlightTime", z.RefFlightTime == refT[i] and z.StormClouds == clouds[i])
+	end
+	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
+	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
+	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0 }
+	local speed = { 60, 100, 140, 180, 220, 250 }
+	for i, w in WingsConfig.List do
+		check("wing " .. i .. " stamina x1.5, speed kept", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
+	end
 	check("8 plots", #WorldConfig.Plots == 8)
 	local xs = {}
 	for i, p in WorldConfig.Plots do
@@ -95,16 +117,17 @@ local okAll, err = pcall(function()
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)
 	check("SpawnPlan deterministic", items == items2 and byId.R1 ~= nil and byId.P1 ~= nil, #items .. " items")
-	check("storm clouds", #SpawnPlan.StormClouds() == 38, tostring(#SpawnPlan.StormClouds()))
+	check("storm clouds", #SpawnPlan.StormClouds() == 57, tostring(#SpawnPlan.StormClouds()))
+	check("3 pickups per zone", SpawnPlan.PICKUPS_PER_ZONE == 3)
 	local n = 0
 	for _ in Remotes.Manifest do
 		n += 1
 	end
 	check("remotes manifest", n == 15, tostring(n))
 	local maxS, baseMaxS = LuckMath.FlightBudget(1, 1, "Good", 0, 0)
-	check("tier1 full power reaches end of S1", math.abs(baseMaxS - 300) < 1e-6, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
+	check("tier1 full power reaches end of S1 (450)", math.abs(baseMaxS - 450) < 1e-6, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
 	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", 1e9, 0)
-	check("tier6 perfect reaches 2700", b6 >= 2700 - 1e-6, string.format("%.1f", b6))
+	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
 	check("no shop eggs", ShopConfig.Eggs == nil)
 	check("pity max", EventsConfig.PityMax > 0)
 end)

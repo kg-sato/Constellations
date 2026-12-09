@@ -5,7 +5,7 @@
 --   (hidden during launch prep, top-left in flight). ScreenGui "FlightHUD" (DisplayOrder 11) shows in Flying / Diving:
 --     Arrival pill (top centre): "BREEZE VALLEY  ->  RAINBOW CLOUDLANDS" in the zone accents for 2.6 s after
 --       Signals.ZoneEntered (pop, gold NEW! sticker on a first visit), then only the current section.
---     Altitude bar (right edge, REF-177): 0..2700 studs, zone-accent capsule, 6 section ticks (gold once passed), gold
+--     Altitude bar (right edge, REF-177): 0..4050 studs, zone-accent capsule, 6 section ticks (gold once passed), gold
 --       BestDistance line, wing marker at ClientState.Run.S; the part above the marker is dimmed.
 --     Stamina bar + Overdrive bar (bottom centre, REF-176): stamina = Run.Stamina / Run.StaminaMax, red with a gentle
 --       shake under 20 %; Overdrive shows the charge %, READY! or the active countdown (x4 POWER 1:23).
@@ -55,7 +55,7 @@ local ticks = {}
 local flightGroups = {}
 local lastMt = nil
 local fk = 1 -- flight HUD scale (text legibility on small screens)
-local length = 2700
+local length = 4050
 local chromeShown, flightShown = true, false
 local dynamic, calm = false, false
 local lastWake = 0
@@ -532,7 +532,7 @@ function DynamicHUD.Init(ctx)
 		length = math.max(length, tonumber(z.EndS) or 0)
 	end
 	if length <= 0 then
-		length = 2700
+		length = 4050
 	end
 	-- precomputed values: the 30 Hz tick only indexes these tables
 	for i = 0, N_ALT do
