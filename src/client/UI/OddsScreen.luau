@@ -2,7 +2,8 @@
 -- OddsScreen (S5, Wave 2; master prompt 4.3 boost pills + Paid Random Items policy): landing odds only (no eggs since
 -- Day 2 P1). Section tabs 1..6 pick the key "Zone<n>" for the live GetDropRates table: one row per pet (picture,
 -- name, rarity, chance via LuckMath.FormatChance), then the pet size, variant and sky-event modifier odds straight from
--- PetsConfig / EventsConfig. Right card: current luck, non-expiring pity bar "X / PityMax"
+-- PetsConfig / EventsConfig, behind a PETS / BONUSES switch beside the title (under the pet rows they only showed
+-- after scrolling the whole list). Right card: current luck, non-expiring pity bar "X / PityMax"
 -- ("Guaranteed Legendary+ in N rolls") and the last 50 rolls as rarity-coloured dots, newest first. Refreshes on
 -- open, on every tab change and every 5 s while open. args: { ZoneId?, Key? = "Zone3" }.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,7 +29,7 @@ local LEFT_W = 0.62
 function OddsScreen.Build(body, args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
-	local S = { Zone = math.clamp(math.max(1, Kit.Num("BestZone", 1)), 1, #ZonesConfig.List), Token = 0 }
+	local S = { Zone = math.clamp(math.max(1, Kit.Num("BestZone", 1)), 1, #ZonesConfig.List), Token = 0, View = "Pets", Res = nil, Loaded = false }
 	if type(args) == "table" then
 		local kind, num = string.match(tostring(args.Key or ""), "^(%a+)(%d+)$")
 		if kind == "Zone" then
@@ -79,12 +80,27 @@ function OddsScreen.Build(body, args, api)
 
 	-- left: rates table
 	local top = th + 0.02
-	local title = Kit.text(body, { Name = "Title", Text = "", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { LEFT_W / 2, top + 0.045, LEFT_W - 0.02, 0.08 } })
-	local listBg = Kit.card(body, { Name = "Rates", Rect = { LEFT_W / 2, (top + 0.1 + 0.9) / 2, LEFT_W - 0.005, 0.9 - top - 0.1 }, Color = C.CharcoalDeep, Corner = 0.05, Stroke = 0.008 })
-	local list = Kit.scroll(listBg, { Name = "List", Rect = { 0.5, 0.5, 0.97, 0.94 } })
+	local titleW = LEFT_W * 0.44
+	local title = Kit.text(body, { Name = "Title", Text = "", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { titleW / 2 + 0.005, top + th / 2, titleW - 0.01, if stacked then th else math.min(0.08, th) }, MaxText = if stacked then 15 else nil }) -- phones: 2 lines for "RAINBOW CLOUDLANDS"; 15 px keeps "BREEZE VALLEY" from outgrowing the switch
+	local render, list -- assigned below
+	local viewTabs = Kit.tabs(body, { { Key = "Pets", Text = "PETS" }, { Key = "Bonus", Text = "BONUSES" } }, { (titleW + LEFT_W) / 2, top + th / 2, LEFT_W - titleW - 0.01, th }, function(k)
+		S.View = k
+		list.CanvasPosition = Vector2.zero -- only on a switch: the 5 s refresh keeps the reader's scroll
+		if S.Loaded then
+			render(S.Res)
+		end
+	end)
+	viewTabs.Set(S.View)
+	viewTabs.Buttons.Pets.Parent.Parent.Name = "ViewTabs" -- the section tabs are already "Tabs"
+	-- phones give the footnote's line to the list: the switch row took about a row of rates
+	local lt, lb = top + th + 0.015, if stacked then 0.995 else 0.9
+	local listBg = Kit.card(body, { Name = "Rates", Rect = { LEFT_W / 2, (lt + lb) / 2, LEFT_W - 0.005, lb - lt }, Color = C.CharcoalDeep, Corner = 0.05, Stroke = 0.008 })
+	list = Kit.scroll(listBg, { Name = "List", Rect = { 0.5, 0.5, 0.97, 0.94 } })
 	Kit.list(list)
 	local status = Kit.text(listBg, { Name = "Status", Text = "Loading odds...", Rect = { 0.5, 0.5, 0.8, 0.14 } })
-	Kit.text(body, { Name = "Foot", Text = "Live server odds. More Luck, rarer pets.", Rect = { LEFT_W / 2, 0.955, LEFT_W - 0.02, 0.07 }, Stroke = 0.1 })
+	if not stacked then
+		Kit.text(body, { Name = "Foot", Text = "Live server odds. More Luck, rarer pets.", Rect = { LEFT_W / 2, 0.955, LEFT_W - 0.02, 0.07 }, Stroke = 0.1 })
+	end
 
 	-- right: luck, pity, history
 	local rx, rw = LEFT_W + (1 - LEFT_W) / 2 + 0.005, 1 - LEFT_W - 0.012
@@ -141,19 +157,21 @@ function OddsScreen.Build(body, args, api)
 	end
 
 	local rows = {}
-	local function render(res)
+	render = function(res)
+		S.Res, S.Loaded = res, true
 		for _, r in rows do
 			r:Destroy()
 		end
 		table.clear(rows)
 		local rates = if type(res) == "table" and type(res.rates) == "table" then res.rates else {}
-		status.Visible = #rates == 0
+		local pets = S.View == "Pets"
+		status.Visible = pets and #rates == 0
 		status.Text = if res == nil then "Odds are not available right now." else "No pets in this table."
 		local sorted = table.clone(rates)
 		table.sort(sorted, function(a, b)
 			return Kit.rarityTier(a.rarity) > Kit.rarityTier(b.rarity)
 		end)
-		for i, rate in sorted do
+		for i, rate in if pets then sorted else {} do
 			local def = PetsConfig.Get(tostring(rate.speciesId))
 			local ra = if stacked then 5 else 7.5 -- phones: taller rows, rarity sits under the name
 			local row = Kit.row(list, "Rate" .. i, ra, i)
@@ -173,8 +191,10 @@ function OddsScreen.Build(body, args, api)
 				-- the name takes the whole top line, rarity and chance share the bottom one: beside the chance, "Rainbow
 				-- Pegasus" was cut to "Rainbow" on phones
 				local x0 = 0.03 + pw
-				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { (x0 + 0.98) / 2, 0.31, 0.98 - x0, 0.42 }, Stroke = 0.12 })
-				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.2, 0.72, 0.4, 0.36 }, Stroke = 0.12 })
+				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { (x0 + 0.98) / 2, 0.26, 0.98 - x0, 0.47 }, Stroke = 0.12 })
+				-- each line 0.47 of the row: a phone row is about 26 px tall, and under the 12 px text floor "UNCOMMON" lost
+				-- its last letter
+				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), XAlign = Enum.TextXAlignment.Left, Rect = { x0 + 0.25, 0.745, 0.5, 0.47 }, Stroke = 0.12 })
 			else
 				Kit.text(bg, { Name = "Name", Text = nameText, XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.5, 0.36, 0.6 }, Stroke = 0.12 })
 				Kit.text(bg, { Name = "Rarity", Text = rarText, Color = Kit.rarityColor(rate.rarity), Rect = { 0.62, 0.5, 0.2, 0.55 }, Stroke = 0.12 })
@@ -182,10 +202,10 @@ function OddsScreen.Build(body, args, api)
 			local p = tonumber(rate.chance) or 0
 			-- phones: 2 decimals (3 significant digits under 1%) so "14.1343%" can't wrap its "%" off the row
 			local chanceText = if stacked then string.format(if p >= 0.01 then "%.2f%%" else "%.3g%%", p * 100) else LuckMath.FormatChance(p)
-			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = if stacked then { 0.8, 0.7, 0.36, 0.42 } else { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
+			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = if stacked then { 0.845, 0.745, 0.27, 0.47 } else { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
 		end
-		if #sorted > 0 then
-			local order = #sorted
+		if not pets then
+			local order = 0
 			for _, line in bonusLines() do
 				order += 1
 				local row = Kit.row(list, "Bonus" .. order, if line.Head then 11 else (if narrow then 7 else 10), order)
@@ -234,7 +254,8 @@ function OddsScreen.Build(body, args, api)
 		S.Token += 1
 		local tok = S.Token
 		local z = ZonesConfig.Get(S.Zone)
-		title.Text = "LANDING: " .. (if z then z.ShortName else "")
+		-- phones: the name alone fits beside the switch; narrow phones already name it in the < 1..6 > stepper
+		title.Text = if narrow then "LANDING" elseif stacked then (if z then z.ShortName else "") else "LANDING: " .. (if z then z.ShortName else "")
 		if stepLabel then
 			stepLabel.Text = string.format("%d. %s", S.Zone, if z then z.ShortName else "")
 			stepLabel.TextColor3 = if z then UITheme.shade(z.Colors.Accent, 0.35) else C.White
