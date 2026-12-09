@@ -316,9 +316,12 @@ end
 local function fallShot(f: Fall, distance: number, height: number, fov: number, roll: number, rate: number?)
 	local cam = camera()
 	if cam and type(cam.SetCutsceneShot) == "function" then
+		local k = rate or 7
 		cam.SetCutsceneShot({ Focus = f.pos, Track = function(): Vector3
-			return f.pos
-		end, Yaw = math.pi, Distance = distance, Height = height, LookHeight = 0, Fov = fov, Rate = rate or 7, Roll = math.rad(roll) })
+			-- lead by the eased lag (speed / rate): the camera otherwise trailed about 4 studs above the 30 studs/s drop,
+			-- so the avatar sank to the bottom of the frame and under the pet card instead of sitting centred
+			return if f.caught then f.pos else f.pos - Vector3.yAxis * (f.v * f.scale / k)
+		end, Yaw = math.pi, Distance = distance, Height = height, LookHeight = 0, Fov = fov, Rate = k, Roll = math.rad(roll) })
 	end
 end
 
