@@ -386,10 +386,13 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?)
 	end
 end
 
--- One-shot burst at a world point (pickups, landings, small reveals).
-function PetVFX.Burst(position: Vector3, color: Color3, big: boolean)
+-- One-shot burst at a world point (pickups, landings, small reveals). noRing: stars only (the launch pad, where the
+-- low launch camera saw the flat ring edge-on as a white bar)
+function PetVFX.Burst(position: Vector3, color: Color3, big: boolean, noRing: boolean?)
 	burst(position, color, WHITE, if big then 36 else 20, if big then 1.0 else 0.6, if big then 16 else 9, 0.9)
-	ring(CFrame.new(position), color, 0.5, if big then 9 else 5, 0.5, 0, if big then 0.35 else 0.22)
+	if not noRing then
+		ring(CFrame.new(position), color, 0.5, if big then 9 else 5, 0.5, 0, if big then 0.35 else 0.22)
+	end
 end
 
 -- Mutation aura: <= 8 particles/s from the given part's volume. Returns the emitter.

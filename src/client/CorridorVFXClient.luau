@@ -422,6 +422,16 @@ function M.LaunchFlash(hitStop: number)
 			end)
 		end)
 	end
+	-- a star burst off the pad top: the pad's own 0.6-stud sparks read as specks from the launch camera (off under
+	-- ReducedMotion)
+	pcall(function()
+		local pets = script.Parent:FindFirstChild("Pets")
+		local mod = pets and pets:FindFirstChild("PetVFX")
+		if mod and not reduced() then
+			local padPos = WorldConfig.Hub.LaunchPad :: Vector3
+			(require(mod) :: any).Burst(Vector3.new(padPos.X, (WorldConfig.Hub.TopY :: number) + 3, padPos.Z), PALE_GOLD, true, true)
+		end
+	end)
 	local frozen: { [ParticleEmitter]: number } = {}
 	local function freeze(root: Instance?)
 		if not root then

@@ -89,7 +89,9 @@ return 'tour done'""")
 
 
 def menus():
-    for s in ["Shop", "Wings", "Pets", "Index", "Daily", "Odds", "Settings"]:
+    # each screen takes about 6 s with the call, and the 30 s capture holds four: the empty Pets screen and the
+    # settings list go last
+    for s in ["Shop", "Wings", "Index", "Odds", "Daily", "Pets", "Settings"]:
         cli(f"p:SetAttribute('QAOpenScreen', '{s}') return 'ok'")
         time.sleep(3.2)
     return cli("p:SetAttribute('QAOpenScreen', '') return 'closed'")
