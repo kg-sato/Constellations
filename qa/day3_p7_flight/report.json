@@ -1,0 +1,13 @@
+{
+ "wing": "6:200000",
+ "autotest": "1:Perfect",
+ "autotest_state": "Done",
+ "seconds": 28.9,
+ "server": "{\"LastRunPickups\":65,\"Stardust\":170016,\"LastRunZone\":6,\"LastRunFinalS\":4050,\"BestZone\":6,\"LastRunStardust\":170016,\"WingPower\":261425,\"LaunchRequests\":1,\"ActiveState\":\"Hub\",\"RunsCompleted\":1,\"LastRunWingPower\":61425}",
+ "perf": {
+  "client": "{\"P95Ms\":0.536,\"Top\":\"PetVisualController=0.091 Windmills=0.056 UITheme=0.040 FlightClient=0.035 CameraController=0.028\",\"AvgMs\":0.266,\"MaxMs\":0.665}",
+  "server": "{\"P95Ms\":0,\"Top\":\"HubServer=0.001 ProfileManager=0.000 EventServer=0.000\",\"AvgMs\":0.001,\"MaxMs\":0.086}"
+ },
+ "errors": [],
+ "warnings": []
+}

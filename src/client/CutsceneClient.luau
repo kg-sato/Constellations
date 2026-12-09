@@ -775,7 +775,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	for i, p in f.pets do
 		local ext = petExt(p.model)
 		if p.model ~= hero then
-			p.goal = slot(i, ext)
+			-- level with the hero and clear of its width: in front of it they hid the pet that made the catch
+			local rank = math.ceil(i / 2)
+			local g = slot(i, ext)
+			p.goal = Vector3.new(math.sign(g.X) * (math.max(3, heroExt.X * 0.5 + 1.2) + ext.X * 0.5 + (rank - 1) * 4.5), g.Y, 0.5 + ext.Z * 0.25 - (rank - 1) * 1.5)
 		end
 	end
 	local landing = f.hover or f.pos

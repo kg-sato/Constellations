@@ -49,14 +49,18 @@ try:
         n = f"t{sec:05.1f}s"
         os.environ["STUDIO_SHOT"] = str(OUT / f"{n}.png")
         studio.call("screen_capture", {"capture_id": n})
-        print("shot", n, client("return tostring(p:GetAttribute('ActiveState')) .. ' ' .. tostring(p:GetAttribute('FlightState'))"), flush=True)
+        print("shot", n, client("return tostring(p:GetAttribute('ActiveState')) .. ' ' .. tostring(p:GetAttribute('FlightState')) .. "
+                                " ' perf avg ' .. tostring(p:GetAttribute('PerfClientAvgMs')) .. ' p95 ' .. tostring(p:GetAttribute('PerfClientP95Ms')) .. "
+                                "' max ' .. tostring(p:GetAttribute('PerfClientMaxMs')) .. ' ' .. tostring(p:GetAttribute('PerfClientTop'))"), flush=True)
     st = client("local t = os.clock() while not tostring(p:GetAttribute('AutoTestState')):match('^Done') and "
                 "not tostring(p:GetAttribute('AutoTestState')):match('^Failed') and os.clock() - t < 110 do task.wait(0.25) end "
                 "return tostring(p:GetAttribute('AutoTestState'))")
     rep["autotest_state"] = st.splitlines()[-1]
     rep["seconds"] = round(time.time() - t0, 1)
-    rep["server"] = studio.run("local p = game:GetService('Players'):GetPlayers()[1] local r = {} for _, k in {'ActiveState','RunsCompleted','BestZone','LastFinalS','LastLaunchReject','LaunchRequests','Stardust','WingPower'} do r[k] = p:GetAttribute(k) end return game:GetService('HttpService'):JSONEncode(r)", "Server").splitlines()[-1]
-    rep["perf"] = client("local ok, s = pcall(function() return game:GetService('HttpService'):JSONEncode(p:GetAttribute('PerfStats')) end) return tostring(s)").splitlines()[-1]
+    rep["server"] = studio.run("local p = game:GetService('Players'):GetPlayers()[1] local r = {} for _, k in {'ActiveState','RunsCompleted','BestZone','LastRunFinalS','LastRunZone','LastRunPickups','LastRunStardust','LastRunWingPower','LastLaunchReject','LaunchRequests','Stardust','WingPower'} do r[k] = p:GetAttribute(k) end return game:GetService('HttpService'):JSONEncode(r)", "Server").splitlines()[-1]
+    perf = "local r = {} for _, k in {'AvgMs','P95Ms','MaxMs','Top'} do r[k] = __T:GetAttribute('__P' .. k) end return game:GetService('HttpService'):JSONEncode(r)"
+    rep["perf"] = {"client": client(perf.replace("__T", "p").replace("__P", "PerfClient")).splitlines()[-1],  # shared/PerfStats publishes 1 Hz
+                   "server": studio.run(perf.replace("__T", "workspace").replace("__P", "PerfServer"), "Server").splitlines()[-1]}
     con = studio.call("get_console_output", {})
     lines = [SCRUB(x) for x in con.splitlines()]
     rep["errors"] = [x for x in lines if re.search(r"error|Error|stack|Stack Begin|attempt to", x) and "TeamCreate" not in x][-30:]
