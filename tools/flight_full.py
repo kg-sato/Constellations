@@ -2,7 +2,7 @@
 return to the hub and the console. Day 3: checks the 0-4,050 corridor, the mid-air stall and the rescue cutscene.
     python tools/flight_full.py [tier:wingPower] [autotest] [out-folder] [shots: comma list of seconds after Flying]
     e.g. python tools/flight_full.py 6:200000 1:Perfect qa/flight_full 2,8,14
-Optional env TEST_ROLL (Studio seam, FlightServer): "Rarity" or "Rarity:SpeciesId:Size[,...]" forces the landing pets."""
+Optional env TEST_ROLL (Studio seam, FlightServer): "SpeciesId[:SizeTier[:MutMod]],..." replaces the reveal list (display only)."""
 import sys, time, os, json, pathlib, re
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio

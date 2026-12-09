@@ -16,6 +16,7 @@ local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local CorridorMath = require(Shared:WaitForChild("CorridorMath", 10) :: ModuleScript) :: any
 local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
+local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
 
@@ -378,6 +379,32 @@ function M.LaunchFlash(hitStop: number)
 		}):Play()
 		task.delay(FLASH_SECONDS, function()
 			h:Destroy()
+		end)
+	end
+	-- Day 3 blastoff: neon sonic shockwave across the pad, radius 6 -> 36 over 0.28 s, transparency 0.2 -> 1
+	local holder = shockPart
+	if holder then
+		local padPos = WorldConfig.Hub.LaunchPad :: Vector3
+		holder.CFrame = CFrame.new(padPos.X, (WorldConfig.Hub.TopY :: number) + 1.7, padPos.Z)
+		pcall(function()
+			local ring = Instance.new("CylinderHandleAdornment")
+			ring.Name = "PadShockwave"
+			ring.Adornee = holder
+			ring.CFrame = CFrame.Angles(math.rad(90), 0, 0)
+			ring.Height = 0.4
+			ring.Radius = 6
+			ring.InnerRadius = 5.2
+			ring.Color3 = PALE_GOLD
+			ring.Transparency = 0.2
+			ring.Parent = holder
+			TweenService:Create(ring, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Radius = 36,
+				InnerRadius = 34,
+				Transparency = 1,
+			}):Play()
+			task.delay(0.35, function()
+				ring:Destroy()
+			end)
 		end)
 	end
 	local frozen: { [ParticleEmitter]: number } = {}

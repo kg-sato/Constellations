@@ -119,7 +119,8 @@ local function updateVisibility()
 	gui.Enabled = not (lp and lp:GetAttribute("UIModalOpen") == true)
 	el.Card.Visible = phase == "Aim"
 	el.Launch.Visible = phase == "Aim"
-	el.Timing.Visible = phase == "Timing"
+	el.StepOff.Visible = phase == "Aim"
+	el.Timing.Visible = phase == "Timing" or phase == "Aim" -- Day 3 Launchpad scene: the bar cycles beside the slider
 	el.Tap.Visible = phase == "Timing"
 	el.Catcher.Visible = phase == "Timing"
 end
@@ -319,6 +320,15 @@ local function build()
 		end
 	end })
 
+	-- Day 3 Launchpad scene: labelled Step Off (X / ButtonB) right of LAUNCH, clear of the thumbstick and jump zones
+	local stepOff = UITheme.cluster(gui, "StepOffHolder", Vector2.new(0, 1), "pinned right of the LAUNCH button", 5)
+	el.StepOff = stepOff
+	UITheme.candyButton(stepOff, { Name = "StepOff", Text = if touch then "STEP OFF" else "STEP OFF (X)", Kind = "Red", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.08, TextStroke = 0.1, ZIndex = 6, OnActivated = function()
+		if phase == "Aim" then
+			LaunchUI.Cancelled:Fire()
+		end
+	end })
+
 	-------------------------------------------------------------------------------------------------- timing bar
 	local timing = UITheme.cluster(gui, "Timing", nil, nil, 4)
 	el.Timing = timing
@@ -430,6 +440,10 @@ local function layout(mt)
 	local lw, lh = (if mt.Touch then 0.28 else 0.32) * k, (if mt.Touch then 0.095 else 0.1) * k
 	el.Launch.Size = UDim2.fromScale(math.min(lw, 0.5 * mt.W / mt.H), lh)
 	el.Launch.Position = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, 0.975)
+	local sw, sh = lh * 1.9, lh * 0.62
+	local launchRight = (if mt.Touch then 0.6 else 0.5) + math.min(lw, 0.5 * mt.W / mt.H) * mt.H / mt.W / 2
+	el.StepOff.Size = UDim2.fromScale(sw, sh)
+	el.StepOff.Position = UDim2.fromScale(launchRight + 0.012, 0.975)
 	-- timing bar
 	local s = if mt.Touch then mt.Soft else 1
 	timingScale = s

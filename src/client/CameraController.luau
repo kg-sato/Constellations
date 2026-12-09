@@ -25,6 +25,10 @@ export type Shot = {
 	Rate: number?, -- smoothing rate (1/s); default 4
 	Snap: boolean?, -- jump straight to the shot
 	Side: number?, -- studs along the camera's right: camera and look point both shift, so Focus sits left of centre
+	Track: (() -> Vector3)?, -- Day 3 freefall: called every frame for a moving Focus (the falling player)
+	Roll: number?, -- radians of dutch tilt (off with ReducedMotion)
+	Pos: Vector3?, -- Day 3 Launchpad scene: absolute camera position and look point (override the orbit framing)
+	Look: Vector3?,
 }
 
 local BASE_FOV_DEFAULT = 70
@@ -184,20 +188,31 @@ local function cutsceneCFrame(cam: Camera, dt: number): CFrame?
 		shotYaw += sh.OrbitSpeed * dt
 	end
 	local dist = sh.Distance
+	local focus = sh.Focus
+	if sh.Track then
+		local ok, v = pcall(sh.Track)
+		if ok and typeof(v) == "Vector3" then
+			focus = v
+		end
+	end
 	local side = Vector3.new(math.cos(shotYaw), 0, -math.sin(shotYaw)) * (sh.Side or 0)
-	local targetPos = sh.Focus + side + Vector3.new(math.sin(shotYaw) * dist, sh.Height, math.cos(shotYaw) * dist)
-	local targetLook = sh.Focus + side + Vector3.new(0, sh.LookHeight or 2, 0)
+	local targetPos = sh.Pos or focus + side + Vector3.new(math.sin(shotYaw) * dist, sh.Height, math.cos(shotYaw) * dist)
+	local targetLook = sh.Look or focus + side + Vector3.new(0, sh.LookHeight or 2, 0)
 	local a = alpha(sh.Rate or 4, dt)
 	local p = shotPos or targetPos
 	local l = shotLook or targetLook
 	p += (targetPos - p) * a
 	l += (targetLook - l) * a
 	shotPos, shotLook = p, l
-	cam.Focus = CFrame.new(sh.Focus)
+	cam.Focus = CFrame.new(focus)
 	if not reduced() and not punching and sh.Fov then
 		fov += (sh.Fov - fov) * alpha(3, dt)
 	end
-	return CFrame.lookAt(p, l)
+	local cf = CFrame.lookAt(p, l)
+	if sh.Roll and not reduced() then
+		cf *= CFrame.Angles(0, 0, sh.Roll)
+	end
+	return cf
 end
 
 local function update(dt: number)

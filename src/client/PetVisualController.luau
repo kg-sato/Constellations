@@ -536,6 +536,24 @@ function M.SpawnRevealPets(rolledPets: { any }, landingCFrame: CFrame): { Model 
 	return out
 end
 
+-- Day 3 aerial rescue (CutsceneClient): one reveal pet at `cf`, added to the current reveal (SpawnRevealPets({}) clears
+-- and restarts it). It pops from 5% after `delay` seconds; the cutscene moves it every frame with MoveRevealPet(raw).
+function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?): Model?
+	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
+		return nil
+	end
+	local model = M.BuildPetModel(rp.SpeciesId, tonumber(rp.Scale) or 1, if type(rp.MutMod) == "string" then rp.MutMod else "None")
+	local final = model:GetScale()
+	model:SetAttribute("RevealScale", final)
+	scaleModel(model, final * 0.05)
+	model:PivotTo(cf)
+	model.Parent = revealFolder
+	table.insert(revealModels, model)
+	local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
+	table.insert(pops, { model = model, final = final, t = -(delay or 0), rarity = rarity, vfx = false, rig = nil, base = cf, phase = #pops + 1 })
+	return model
+end
+
 local function popScale(u: number, reduced: boolean): number
 	if reduced then
 		return 1 - (1 - u) ^ 2

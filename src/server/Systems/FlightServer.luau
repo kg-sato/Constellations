@@ -14,6 +14,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
@@ -37,8 +39,9 @@ local REACH_MULT = 1.15 -- CONTRACTS 11 step 5/6: s <= maxSpeed * elapsed * 1.15
 local REACH_SLACK = 35
 local CLAIM_AHEAD_SLACK = 40 -- a pickup further than CurrentMaxS + this cannot be reached on this run's stamina
 local LANDING_REJECT_SLACK = 100 -- claimedS this far over the cap is shadow-scored (it is clamped either way)
-local DIVE_SECONDS = 1.5
-local STREAM_SLACK = 1 -- landing-area streaming on the client before the reveal starts
+local DIVE_SECONDS = 1.5 -- ReturnToHub is refused this long after the landing (landing farm guard)
+local STREAM_SLACK = 1 -- client hand-off slack before the aerial reveal starts
+local INTERCEPT_SECONDS = 0.55 -- each extra pet's mid-air intercept (CutsceneClient, DAY3_CUTSCENE_SPEC)
 local REVEAL_TAIL = 4 -- CONTRACTS 11 step 7: auto-return after the longest reveal + 4 s
 local MILESTONE_SECONDS = 2.5 -- CutsceneClient's first-time section card beat before the summary (keep in step)
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
@@ -308,13 +311,15 @@ local function forfeit(player: Player)
 	end
 end
 
+-- Day 3 aerial reveal: stall + freefall + catch of the rarest pet (PetsConfig RevealSeconds, from stamina 0) plus one
+-- intercept per extra pet; a run with no pet still falls ~1.4 s before the wings catch air
 local function revealSeconds(rolled: { any }): number
-	local longest = 0
+	local longest = 1.4
 	for _, p in rolled do
 		local r = if type(p) == "table" then PetsConfig.Rarities[p.Rarity] else nil
-		longest = math.max(longest, if r then num(r.RevealSeconds, 0.8) else 0.8)
+		longest = math.max(longest, if r then num(r.RevealSeconds, 2.4) else 2.4)
 	end
-	return longest * math.max(1, #rolled)
+	return longest + INTERCEPT_SECONDS * math.max(0, #rolled - 1)
 end
 
 local function land(player: Player, run: Run, claimedS: number)
@@ -397,6 +402,25 @@ local function land(player: Player, run: Run, claimedS: number)
 		rolled = if type(r) == "table" then r else {}
 		newIds = if type(n) == "table" then n else {}
 	end
+	-- Studio-only QA seam (tools/flight_full.py TEST_ROLL; IsStudio is false on live servers): ServerStorage attribute
+	-- TestRoll = "SpeciesId[:SizeTier[:MutMod]],..." replaces the reveal list for this landing. Display only: the real
+	-- roll above is what was saved.
+	local testRoll = if RunService:IsStudio() then ServerStorage:GetAttribute("TestRoll") else nil
+	if type(testRoll) == "string" and testRoll ~= "" then
+		local forced: { any } = {}
+		for item in string.gmatch(testRoll, "[^,]+") do
+			local id, size, mut = string.match(item, "^%s*([%w_]+):?([%w_]*):?([%w_]*)%s*$")
+			local def = if id then PetsConfig.Get(id) else nil
+			if def then
+				local tier = if size and PetsConfig.Sizes[size] then size else "Normal"
+				table.insert(forced, {
+					Uid = "", SpeciesId = id, Rarity = def.Rarity, SizeTier = tier, Scale = PetsConfig.Sizes[tier].Scale,
+					MutMod = if mut and mut ~= "" then mut else "None", IsNew = true, AutoDeleted = false, BagFull = false,
+				})
+			end
+		end
+		rolled = forced
+	end
 
 	local totalStardust = landingStardust + run.PickupStardust
 	local runsDone = (sessionRuns[player] or 0) + 1
@@ -422,7 +446,7 @@ local function land(player: Player, run: Run, claimedS: number)
 	-- the first-time section card plays before the summary; without its 2.5 s here the rewards card of a
 	-- breakthrough landing showed for only about 1 s before the auto-return
 	local milestone = if type(breakthrough) == "table" and num(breakthrough.ZoneId, 0) >= 2 then MILESTONE_SECONDS else 0
-	task.delay(DIVE_SECONDS + STREAM_SLACK + revealSeconds(rolled) + milestone + REVEAL_TAIL, function()
+	task.delay(STREAM_SLACK + revealSeconds(rolled) + milestone + REVEAL_TAIL, function()
 		if tokens[player] == token and runs[player] == run and player.Parent == Players then
 			returnToHub(player)
 		end

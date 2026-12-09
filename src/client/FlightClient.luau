@@ -82,7 +82,7 @@ local player = Players.LocalPlayer
 -- (FlightState mirrors it, except "Landed" which stays FlightState "Diving" until the reveal starts)
 local phase = "Hub"
 local power = 1
-local dismissed = false
+local reenterBlockedUntil = 0 -- Day 3 Launchpad scene: no automatic re-entry for 1.5 s after Step Off
 local lastPress = 0
 local nextPadCheck = 0
 local timingStart = 0
@@ -146,6 +146,25 @@ local poseQi: { CFrame } = {}
 local poseKinds: { string } = {}
 local poseOn = false
 local poseStart = 0
+local poseMode = "flight" -- "flight" | "crouch" (Launchpad scene)
+
+-- Day 3 Launchpad scene (DAY3_CUTSCENE_SPEC Cutscene 1): glide onto the pad, crouch, low 3/4 rear camera, live power
+-- feedback on the pad (neon, sparks, boost ring spin, FOV), walk and jump locked until Step Off or the launch
+local PAD_GLIDE = 0.25
+local REENTER_COOLDOWN = 1.5
+local SCENE_CAM = Vector3.new(5.5, 2.2, 11.5) -- camera, relative to the pad centre
+local SCENE_LOOK = Vector3.new(0, 4.5, -18)
+local CROUCH_DROP = 0.2 -- bent knees lift the feet a little: the root sits this much lower
+local glideFrom: CFrame? = nil
+local glideTo: CFrame? = nil
+local glideStart = 0
+local savedWalk: number? = nil
+local savedJump: number? = nil
+local ringParts: { BasePart } = {}
+local ringOff: { CFrame } = {}
+local ringCentre: { CFrame } = {}
+local ringAngle = 0
+local ringMoveCFs: { CFrame } = {}
 
 -- helpers ------------------------------------------------------------------------------------------------------------
 
@@ -210,10 +229,13 @@ local function padGlow(frac: number?)
 		local u = math.clamp((frac - 0.1) / 0.9, 0, 1)
 		col = if u < 0.5 then PAD_CYAN:Lerp(PAD_GOLD, u * 2) else PAD_GOLD:Lerp(PAD_MAG, u * 2 - 1)
 	end
+	local u = if frac then math.clamp((frac - 0.1) / 0.9, 0, 1) else 0
 	for _, d in padParts :: { Instance } do
 		if d:IsA("ParticleEmitter") then
 			d.Enabled = frac ~= nil
 			d.Color = ColorSequence.new(col)
+			d.Rate = 15 + 65 * u -- updraft sparks 15 -> 80 per second, rising faster with power
+			d.Speed = NumberRange.new(4 + 6 * u, 8 + 10 * u)
 		elseif d.Parent then
 			(d :: BasePart).Color = col
 		end
@@ -298,6 +320,30 @@ local function stepPose(_dt: number)
 		return -- hit-stop: keep the frozen pad pose
 	end
 	local w = easeOut((now - poseStart) / POSE_BLEND)
+	if poseMode == "crouch" then
+		-- athletic launch crouch: knees ~25 degrees, torso 18 forward, arms swept behind, head up 12 sighting Gate_1
+		for i, m in poseMotors do
+			local kind = poseKinds[i]
+			local r: CFrame
+			if kind == "LArm" then
+				r = CFrame.Angles(-0.5 * w, 0, -0.18 * w)
+			elseif kind == "RArm" then
+				r = CFrame.Angles(-0.5 * w, 0, 0.18 * w)
+			elseif kind == "Elbow" then
+				r = CFrame.Angles(0.2 * w, 0, 0)
+			elseif kind == "LLeg" or kind == "RLeg" then
+				r = CFrame.Angles(0.44 * w, 0, 0)
+			elseif kind == "Knee" then
+				r = CFrame.Angles(-0.75 * w, 0, 0)
+			elseif kind == "Neck" then
+				r = CFrame.Angles(0.52 * w, 0, 0)
+			else
+				r = CFrame.Angles(-0.31 * w, 0, 0) -- Waist: torso pitched forward
+			end
+			m.Transform = poseQi[i] * r * poseQ[i]
+		end
+		return
+	end
 	local b = bank / MAX_BANK -- -1..1, already 0 with ReducedMotion
 	local fl = if reduced() then 0 else math.sin(now * 9) * 0.06 -- leg flutter in the wind
 	local fa = if reduced() then 0 else math.sin(now * 7 + 1) * 0.03
@@ -388,7 +434,8 @@ local function bindLaunchKeys(on: boolean)
 	if on then
 		local high = Enum.ContextActionPriority.High.Value
 		ContextActionService:BindActionAtPriority("ConstellationLaunch", launchAction, false, high, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
-		ContextActionService:BindActionAtPriority("ConstellationCancel", cancelAction, false, high, Enum.KeyCode.ButtonB)
+		-- Step Off: X / ButtonB (Escape belongs to the Roblox menu and never reaches ContextActionService)
+		ContextActionService:BindActionAtPriority("ConstellationCancel", cancelAction, false, high, Enum.KeyCode.X, Enum.KeyCode.ButtonB)
 	else
 		ContextActionService:UnbindAction("ConstellationLaunch")
 		ContextActionService:UnbindAction("ConstellationCancel")
@@ -406,18 +453,162 @@ local function bindFlightKeys(on: boolean)
 	end
 end
 
+local function padCentre(): Vector3
+	return WorldConfig.Hub.LaunchPad :: Vector3
+end
+
+-- floor under the pad centre (the medallion top), never the character
+local function padTopY(): number
+	local pad = padCentre()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character :: Instance }
+	local hit = workspace:Raycast(Vector3.new(pad.X, pad.Y + 30, pad.Z), Vector3.new(0, -60, 0), params)
+	return if hit then hit.Position.Y else (WorldConfig.Hub.TopY :: number) + 1.5
+end
+
+-- the hub HUD (sidebar, currencies) steps aside so the launch controls own the screen
+local function setHubHud(on: boolean)
+	local hc = module("HUDController")
+	local g = if hc and type(hc.Gui) == "function" then hc.Gui() else nil
+	if g and g:IsA("ScreenGui") then
+		g.Enabled = on
+	end
+end
+
+local function lockMove(on: boolean)
+	local h = humanoid()
+	if not h then
+		savedWalk, savedJump = nil, nil
+		return
+	end
+	if on then
+		if savedWalk == nil then
+			savedWalk = h.WalkSpeed
+			savedJump = if h.UseJumpPower then h.JumpPower else h.JumpHeight
+		end
+		h.WalkSpeed = 0
+		h.JumpPower, h.JumpHeight = 0, 0
+	elseif savedWalk ~= nil then
+		h.WalkSpeed = savedWalk
+		if h.UseJumpPower then
+			h.JumpPower = savedJump or 50
+		else
+			h.JumpHeight = savedJump or 7.2
+		end
+		savedWalk, savedJump = nil, nil
+	end
+end
+
+local function sceneShot()
+	local cam = module("CameraController")
+	if not cam or type(cam.SetCutsceneShot) ~= "function" then
+		return
+	end
+	local c = padCentre()
+	local u = math.clamp((power - 0.1) / 0.9, 0, 1)
+	cam.SetCutsceneShot({ Focus = c, Pos = c + SCENE_CAM, Look = c + SCENE_LOOK, Yaw = 0, Distance = 0, Height = 0, Fov = 66 - 6 * u, Rate = 8 })
+end
+
+-- holo boost rings (Hub.luau, s = 9 / 19 / 29 on the corridor line): collected once, spun about the flight line
+local function findRings()
+	if #ringParts > 0 then
+		return
+	end
+	local hub = workspace:FindFirstChild("HubIsland")
+	local pad = hub and hub:FindFirstChild("LaunchPad")
+	if not pad then
+		return
+	end
+	for _, ring in pad:GetChildren() do
+		if ring.Name == "BoostRing" and ring:IsA("Model") then
+			local _, size = ring:GetBoundingBox()
+			local centre: CFrame? = nil
+			local best = math.huge
+			for _, s0 in { 9, 19, 29 } do
+				local f = CorridorMath.frameAt(s0, 0, 0)
+				local d = (f.Position - ring:GetBoundingBox().Position).Magnitude
+				if d < best then
+					best, centre = d, f
+				end
+			end
+			if centre and best < size.Magnitude then
+				for _, p in ring:GetChildren() do
+					if p:IsA("BasePart") then
+						table.insert(ringParts, p)
+						table.insert(ringOff, (centre :: CFrame):ToObjectSpace(p.CFrame))
+						table.insert(ringCentre, centre :: CFrame)
+					end
+				end
+			end
+		end
+	end
+end
+
+local function stepScene(dt: number, now: number)
+	local root = rootPart()
+	if root and glideTo and glideFrom then
+		local u = math.clamp((now - glideStart) / PAD_GLIDE, 0, 1)
+		root.CFrame = (glideFrom :: CFrame):Lerp(glideTo :: CFrame, easeOut(u))
+		root.AssemblyLinearVelocity = Vector3.zero
+		if u >= 1 then
+			glideFrom = nil -- hold no more: walk and jump are locked, the humanoid stands there
+		end
+	end
+	if #ringParts > 0 and not reduced() then
+		local u = math.clamp((power - 0.1) / 0.9, 0, 1)
+		ringAngle = (ringAngle + (1.2 + 3.3 * u) * dt) % (2 * math.pi)
+		table.clear(ringMoveCFs)
+		for i, c in ringCentre do
+			ringMoveCFs[i] = c * CFrame.Angles(0, 0, ringAngle) * ringOff[i]
+		end
+		workspace:BulkMoveTo(ringParts, ringMoveCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
 local function enterAim()
 	setPhase("Aiming")
 	uiCall("SetPhase", "Aim")
 	uiCall("SetPower", power)
 	updateDestination()
 	bindLaunchKeys(true)
+	-- the ping-pong timing bar cycles from the start, beside the power slider (one press launches)
+	timingStart = os.clock()
+	lastHalf = 0
+	local root = rootPart()
+	if root then
+		local pad = padCentre()
+		local at = Vector3.new(pad.X, padTopY() + rootHeight() - CROUCH_DROP, pad.Z)
+		glideFrom, glideTo, glideStart = root.CFrame, CFrame.lookAt(at, at - Vector3.zAxis), os.clock()
+	end
+	lockMove(true)
+	local char = player.Character
+	if char then
+		poseMode = "crouch"
+		poseBegin(char, os.clock())
+	end
+	findRings()
+	local cam = module("CameraController")
+	if cam then
+		cam.SetMode("Cutscene")
+	end
+	sceneShot()
+	setHubHud(false)
 end
 
 local function leaveAim()
 	bindLaunchKeys(false)
 	uiCall("SetPhase", "Hidden")
 	setPhase("Hub")
+	glideFrom, glideTo = nil, nil
+	lockMove(false)
+	poseStop()
+	local cam = module("CameraController")
+	if cam then
+		cam.SetMode("Default")
+	end
+	setHubHud(true)
+	reenterBlockedUntil = os.clock() + REENTER_COOLDOWN
 end
 
 local function backToPad()
@@ -485,19 +676,13 @@ onLaunchPressed = function()
 		return
 	end
 	lastPress = now
-	if phase == "Aiming" then
-		setPhase("Timing")
-		uiCall("SetPhase", "Timing")
-		timingStart = now
-		lastHalf = 0
-	elseif phase == "Timing" then
+	if phase == "Aiming" or phase == "Timing" then
 		resolveTiming(nil)
 	end
 end
 
 onCancel = function()
 	if not modalOn and (phase == "Aiming" or phase == "Timing") then
-		dismissed = true
 		leaveAim()
 	end
 end
@@ -518,11 +703,9 @@ local function startAutoLaunch(spec: { Power: number, Timing: string })
 			setAuto("Failed:LeftPad")
 			return
 		end
-		lastPress = 0
-		onLaunchPressed()
-		-- Studio-only QATimingHold: keep the timing bar up long enough for a review screenshot
+		-- Studio-only QATimingHold: keep the scene and its timing bar up long enough for a review screenshot
 		task.wait(if RunService:IsStudio() and attr("QATimingHold") == true then 3 else 0.7)
-		if runToken ~= token or phase ~= "Timing" then
+		if runToken ~= token or phase ~= "Aiming" then
 			setAuto("Failed:TimingLost")
 			return
 		end
@@ -542,10 +725,7 @@ local function stepPad(now: number)
 	local autoWaiting = spec ~= nil and not autoConsumed
 	local blocked = modalOn and not autoWaiting and not autoActive -- the card returns when the modal closes
 	if phase == "Hub" then
-		if d > PAD_EXIT then
-			dismissed = false
-		end
-		if ready and not blocked and d <= PAD_ENTER and (not dismissed or autoWaiting) then
+		if ready and not blocked and d <= PAD_ENTER and (now >= reenterBlockedUntil or autoWaiting) then
 			enterAim()
 		elseif autoWaiting and not autoPadFailed and now - autoSince > AUTO_NOT_ON_PAD then
 			autoPadFailed = true
@@ -917,6 +1097,9 @@ local function abortRun(why: string)
 	bindFlightKeys(false)
 	bindLaunchKeys(false)
 	poseStop()
+	glideFrom, glideTo = nil, nil
+	lockMove(false)
+	setHubHud(true)
 	local h = humanoid()
 	if h and h.Health > 0 then
 		h.PlatformStand = false
@@ -991,9 +1174,13 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 		ZoneId = 1,
 		Timing = pendingTiming,
 	}
+	glideFrom, glideTo = nil, nil
+	lockMove(false)
+	setHubHud(true)
 	h.PlatformStand = true
 	local char = player.Character
 	if char then
+		poseMode = "flight"
 		poseBegin(char, now + HIT_STOP)
 	end
 	uiCall("SetPhase", "Hidden")
@@ -1009,7 +1196,7 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 		cam.SetMode("Flight")
 		cam.HitStop(HIT_STOP)
 	end
-	State.Signals.FovPunch:Fire(66, FOV_PUNCH)
+	State.Signals.FovPunch:Fire(58, FOV_PUNCH) -- the scene's 64 -> 58 squash, then CameraController opens out to 80+
 	local vfx = module("CorridorVFXClient")
 	if vfx and type(vfx.LaunchFlash) == "function" then
 		vfx.LaunchFlash(HIT_STOP)
@@ -1127,10 +1314,11 @@ local function step(dt: number)
 		stepDive(now)
 	elseif phase == "Landed" or phase == "Revealing" then
 		holdLanded()
-	elseif phase == "Timing" then
+	elseif phase == "Aiming" or phase == "Timing" then
+		stepScene(dt, now)
 		stepTiming(now)
 		stepPad(now)
-	elseif phase == "Hub" or phase == "Aiming" then
+	elseif phase == "Hub" then
 		stepPad(now)
 	end
 end
@@ -1238,6 +1426,7 @@ function M.Start(_c: any)
 				updateDestination()
 				if phase == "Aiming" or phase == "Timing" then
 					padGlow(power)
+					sceneShot()
 				end
 			end
 		end)

@@ -1,71 +1,60 @@
 --!strict
--- RevealStage: the built set a Legendary+ reveal cuts to (References/E_Cutscenes_VFX). One set per reveal tier, built
--- client-side from smooth parts (no voxel blocks), cached and shown far behind the hub; PetVFX.Play still draws the
--- tier's beam, rays, orbit or halo on top.
---   GoldBeam  (Legendary 3.0 s, REF-157): golden sky cathedral - round marble dais, a gold arch on marble pillars
---             crowned with a glowing star emblem, translucent cyan crystal spires behind, a fan of rainbow / gold sky
---             rays far behind (never in front of the pet, so bloom cannot wash its face out), sculpted cumulus clouds.
---   DarkOrbit (Mythic 5.0 s, REF-159): moonlit rune sanctuary - dark round dais, counter-spinning magenta / cyan rune
---             rings, six dark columns with crystal tops, glowing crystal lanterns lining the approach, a big moon,
---             pulsing triple shockwave spheres.
---   Blackout  (Secret 7.5 s, REF-161/162): crystal void - a faceted crystal orb around the pet between two prismatic
---             crystal clusters and cloud banks. Three beats: (a) the orb breathes, its facets part and electric-cyan
---             light leaks through the widening seams; (b) at CrackTime it shatters in a gold / prismatic shockwave;
---             (c) the cloud banks part and rainbow sky beams rise behind the lit pet. ReducedMotion: no shake, no flash.
--- Show(tier, seconds, reduced) -> CFrame (the pet's floor spot, facing +Z = the cutscene camera side) or nil.
--- Fit(model) after the pet stands on the spot: builds the 3-point light rig from the pet's real (final-scale) bounding
--- box - key from the camera side above, coloured rim behind, fill up from the dais - and, for Blackout, sizes the orb
--- around it and starts the three beats. CrackTime(seconds) -> when the orb shatters. Hide() parks the set.
--- Every part is anchored, non-colliding and not queryable.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- RevealStage (Day 3): the Aerial Fall FX rig for the Icarus freefall -> Saved by Pets cutscene
+-- (docs/DAY3_CUTSCENE_SPEC.md). Everything plays in open sky around the falling player: no dais, no far set, no teleport
+-- (the Day 2 boxed stages 3,000 studs behind the hub are gone). Client-local parts under workspace.AerialFX, all anchored,
+-- non-colliding, not touchable or queryable, no shadows.
+--   Begin(tier, reduced)            pools recycled past the falling player: vertical speedlines, sculpted cloud chunks
+--                                   (warm gold for Legendary, storm slate for Mythic) and, for Secret, prismatic shards.
+--   Step(dt, centre, v)             moves the pools upward around `centre` at the virtual fall speed v (studs/s).
+--   Shockwave(pos, color, r, secs)  flat ring expanding outward.  Comet(p0, p1, p2, color, secs) glowing streak + trail.
+--   GoldRays(c) GoldPillar(c, away) RuneRing(pos, r) Lightning(c) Fissures(c, toCam) Orb(c, r) Nova(c, r)
+--   RainbowBeams(c, away) Lanterns(c, r)  tier set pieces placed around the catch spot.
+--   Fit(model, tier)                3-point light rig from the pet's final-size box (key camera side above, coloured
+--                                   rim behind, soft fill from below).
+--   End()                           destroys everything.
+-- ReducedMotion: no flicker, no spin on the set pieces; the pools still drift (they carry the fall) but slower.
 local RunService = game:GetService("RunService")
-
-local okVfx, PetVFX = pcall(require, (script.Parent :: Instance):WaitForChild("PetVFX", 5) :: ModuleScript)
-local okIds, UIAssetIds = pcall(function()
-	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
-end)
+local TweenService = game:GetService("TweenService")
 
 local M = {}
 
-local ORIGIN = Vector3.new(0, 600, 3200) -- behind the hub (+Z), away from the corridor (-Z) and the plots
 local WHITE = Color3.new(1, 1, 1)
-local GOLD = Color3.fromRGB(255, 196, 40)
-local MARBLE = Color3.fromRGB(246, 242, 252)
+local GOLD = Color3.fromRGB(255, 200, 70)
 local CYAN = Color3.fromRGB(80, 230, 255)
-local MAG = Color3.fromRGB(255, 64, 200)
-local CRACK_AT = 0.45 -- share of the Secret beat before the orb shatters
+local MAG = Color3.fromRGB(255, 70, 210)
+local NEON = Enum.Material.Neon
+local BALL = Enum.PartType.Ball
+local CYL = Enum.PartType.Cylinder
 
--- per tier: key, rim, fill light colours of the 3-point rig
 local RIG: { [string]: { Color3 } } = {
+	Pop = { Color3.fromRGB(255, 248, 236), Color3.fromRGB(200, 226, 255), Color3.fromRGB(220, 235, 255) },
 	GoldBeam = { Color3.fromRGB(255, 246, 226), Color3.fromRGB(255, 200, 90), Color3.fromRGB(200, 226, 255) },
 	DarkOrbit = { Color3.fromRGB(240, 232, 255), MAG, Color3.fromRGB(120, 210, 255) },
 	Blackout = { Color3.fromRGB(255, 248, 236), CYAN, Color3.fromRGB(255, 210, 150) },
 }
--- rig brightness per tier: the Secret pet's cream armour bloomed to white under the full rig in the bright void
-local RIG_POWER: { [string]: number } = { Blackout = 0.65 }
+local RIG_POWER: { [string]: number } = { Blackout = 0.65, Pop = 0.6 } -- cream armour bloomed to white at full power
+local CLOUD_TINT: { [string]: { Color3 } } = {
+	Pop = { WHITE, Color3.fromRGB(214, 228, 255) },
+	GoldBeam = { Color3.fromRGB(255, 244, 222), Color3.fromRGB(255, 214, 150) },
+	DarkOrbit = { Color3.fromRGB(96, 98, 140), Color3.fromRGB(62, 64, 104) },
+	Blackout = { Color3.fromRGB(70, 60, 120), Color3.fromRGB(40, 36, 80) },
+}
+local PRISM = { Color3.fromRGB(120, 240, 255), Color3.fromRGB(255, 140, 230), Color3.fromRGB(190, 150, 255), Color3.fromRGB(255, 236, 150) }
 
-type Anim = (t: number, dt: number) -> ()
-type Set = { model: Model, spot: CFrame, anim: Anim? }
+type Mover = { part: BasePart, off: Vector3, k: number, spin: number }
 
-local sets: { [string]: Set } = {}
-local current: Set? = nil
-local currentTier = ""
-local conn: RBXScriptConnection? = nil
-local clock = 0
-local showSeconds = 3
-local showReduced = false
-local fitAnim: Anim? = nil
+local root: Folder? = nil
+local anchor: Part? = nil -- adornee for ring adornments
+local lines: { Mover } = {}
+local clouds: { { parts: { BasePart }, offs: { Vector3 }, centre: Vector3, k: number } } = {}
+local shards: { Mover } = {}
+local spinners: { { part: BasePart, pivot: CFrame, off: CFrame, rate: number, t: number } } = {} -- orbit pivot * spin * off
+local reducedMode = false
+local tierNow = "Pop"
+local rng = Random.new()
+local SPAN = 70 -- pool items wrap within +-SPAN studs of the player vertically
 
-local function asset(name: string): string?
-	return if okIds and type(UIAssetIds) == "table" then UIAssetIds[name] else nil
-end
-
--- pets face their LookVector (-Z of the mesh), so the spot looks toward +Z, the cutscene camera's side
-local function facing(cf: CFrame): CFrame
-	return CFrame.lookAt(cf.Position, cf.Position + Vector3.zAxis)
-end
-
-local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+local function part(size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -81,530 +70,396 @@ local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, 
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = parent
+	p.Parent = root
 	return p
 end
 
--- ellipsoid (SpecialMesh sphere follows the part size)
-local function puff(parent: Instance, cf: CFrame, size: Vector3, color: Color3): Part
-	local p = part(parent, size, cf, color)
+local function fadeOut(p: Instance, seconds: number, props: { [string]: any }?)
+	local goal: { [string]: any } = props or {}
+	if p:IsA("BasePart") and goal.Transparency == nil then
+		goal.Transparency = 1
+	end
+	pcall(function()
+		TweenService:Create(p, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+	end)
+	task.delay(seconds + 0.05, function()
+		p:Destroy()
+	end)
+end
+
+local function puff(cf: CFrame, size: Vector3, color: Color3): Part
+	local p = part(size, cf, color)
 	local m = Instance.new("SpecialMesh")
 	m.MeshType = Enum.MeshType.Sphere
 	m.Parent = p
 	return p
 end
 
--- sculpted cumulus: a flat base of wide puffs and a few domes on top
-local function cloud(parent: Instance, o: CFrame, w: number, rng: Random)
-	for i = 1, 6 do
-		local a = (i / 6) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
-		local r = w * rng:NextNumber(0.15, 0.38)
-		local s = w * rng:NextNumber(0.38, 0.55)
-		local tone = WHITE:Lerp(Color3.fromRGB(212, 224, 255), rng:NextNumber(0.05, 0.4))
-		puff(parent, o * CFrame.new(math.cos(a) * r, s * 0.1, math.sin(a) * r * 0.55), Vector3.new(s, s * 0.55, s * 0.8), tone)
+-- pools ---------------------------------------------------------------------------------------------------------------
+
+local function ring(r0: number, r1: number): Vector3
+	local a = rng:NextNumber(0, math.pi * 2)
+	local r = rng:NextNumber(r0, r1)
+	return Vector3.new(math.cos(a) * r, rng:NextNumber(-SPAN, SPAN), math.sin(a) * r)
+end
+
+function M.Begin(tier: string, reduced: boolean)
+	M.End()
+	tierNow = tier
+	reducedMode = reduced
+	local f = Instance.new("Folder")
+	f.Name = "AerialFX"
+	f.Parent = workspace
+	root = f
+	anchor = part(Vector3.new(0.2, 0.2, 0.2), CFrame.new(), WHITE)
+	;(anchor :: Part).Transparency = 1
+	-- vertical speedlines: thin bright streaks rushing up past the player (the "wind tunnel")
+	local lineColor = if tier == "DarkOrbit" then Color3.fromRGB(200, 210, 255) elseif tier == "Blackout" then Color3.fromRGB(190, 240, 255) else WHITE
+	for _ = 1, 26 do
+		local off = ring(4, 22)
+		local p = part(Vector3.new(0.12, 10, 0.12), CFrame.new(off), lineColor, NEON)
+		p.Transparency = 0.45
+		table.insert(lines, { part = p, off = off, k = rng:NextNumber(1.0, 1.6), spin = 0 })
 	end
-	for _ = 1, 3 do
-		local s = w * rng:NextNumber(0.42, 0.62)
-		puff(parent, o * CFrame.new(rng:NextNumber(-0.25, 0.25) * w, s * 0.32, rng:NextNumber(-0.1, 0.1) * w), Vector3.new(s, s * 0.82, s * 0.78), WHITE)
+	-- sculpted cloud chunks passing by (flat base of puffs + a dome or two)
+	local tint = CLOUD_TINT[tier] or CLOUD_TINT.Pop
+	for _ = 1, (if tier == "Blackout" then 3 else 7) do
+		local centre = ring(18, 48)
+		local w = rng:NextNumber(12, 22)
+		local parts, offs = {}, {}
+		for i = 1, 5 do
+			local a = (i / 5) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+			local s = w * rng:NextNumber(0.4, 0.62)
+			local o = Vector3.new(math.cos(a) * w * 0.3, (if i > 3 then s * 0.28 else 0), math.sin(a) * w * 0.22)
+			local p = puff(CFrame.new(centre + o), Vector3.new(s, s * 0.6, s * 0.8), tint[1]:Lerp(tint[2], rng:NextNumber(0, 0.7)))
+			p.Transparency = if tier == "Blackout" then 0.35 else 0.08
+			table.insert(parts, p)
+			table.insert(offs, o)
+		end
+		table.insert(clouds, { parts = parts, offs = offs, centre = centre, k = rng:NextNumber(0.55, 0.85) })
+	end
+	-- Secret: giant translucent prismatic crystal shards shooting upward
+	if tier == "Blackout" then
+		for i = 1, 14 do
+			local off = ring(9, 34)
+			local h = rng:NextNumber(5, 12)
+			local p = part(Vector3.new(h * 0.32, h, h * 0.32), CFrame.new(off) * CFrame.Angles(0, math.rad(45), 0), PRISM[(i % #PRISM) + 1], Enum.Material.Glass)
+			p.Transparency = 0.25
+			table.insert(shards, { part = p, off = off, k = rng:NextNumber(1.1, 1.7), spin = rng:NextNumber(-1.5, 1.5) })
+		end
 	end
 end
 
--- round stepped dais (cylinders standing up); returns the top height
-local function dais(parent: Instance, o: CFrame, tiers: { { number } }, colors: { Color3 }, material: Enum.Material?): number
-	local y = 0
-	for i, t in tiers do
-		local w, h = t[1], t[2]
-		part(parent, Vector3.new(h, w, w), o * CFrame.new(0, y + h / 2, 0) * CFrame.Angles(0, 0, math.pi / 2), colors[i], material, Enum.PartType.Cylinder)
-		y += h
-	end
-	return y
-end
+local moveParts: { BasePart } = {}
+local moveCFs: { CFrame } = {}
 
--- pointed crystal: a diamond-section prism with a vertex-up cube tip; base = the foot (may lean)
-local function spire(parent: Instance, base: CFrame, w: number, h: number, color: Color3, glass: boolean): Part
-	local mat = if glass then Enum.Material.Glass else Enum.Material.Neon
-	local body = part(parent, Vector3.new(w, h, w), base * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, math.rad(45), 0), color, mat)
-	local t = w * 0.72
-	local tip = part(parent, Vector3.new(t, t, t), base * CFrame.new(0, h - t * 0.12, 0) * CFrame.Angles(0, math.rad(45), 0) * CFrame.Angles(math.rad(35.264), 0, math.rad(45)), color, mat)
-	if glass then
-		body.Transparency = 0.3
-		tip.Transparency = 0.3
-		-- a thin bright core so the glass glows instead of reading as grey plastic
-		part(parent, Vector3.new(w * 0.25, h * 0.85, w * 0.25), base * CFrame.new(0, h * 0.45, 0), color:Lerp(WHITE, 0.5), Enum.Material.Neon).Transparency = 0.35
-	end
-	return body
-end
-
-local function lamp(parent: Instance, pos: Vector3, look: Vector3, color: Color3, brightness: number, range: number, angle: number)
-	local p = part(parent, Vector3.new(0.2, 0.2, 0.2), CFrame.lookAt(pos, look), WHITE)
-	p.Transparency = 1
-	local l = Instance.new("SpotLight")
-	l.Face = Enum.NormalId.Front
-	l.Color = color
-	l.Brightness = brightness
-	l.Range = math.min(60, range)
-	l.Angle = angle
-	l.Shadows = false
-	l.Parent = p
-end
-
-local function glowBillboard(parent: BasePart, image: string?, color: Color3, size: number)
-	if not image then
+function M.Step(dt: number, centre: Vector3, v: number)
+	if not root then
 		return
 	end
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromScale(size, size)
-	bb.LightInfluence = 0
-	bb.AlwaysOnTop = false
-	bb.Parent = parent
-	local img = Instance.new("ImageLabel")
-	img.BackgroundTransparency = 1
-	img.Size = UDim2.fromScale(1, 1)
-	img.Image = image
-	img.ImageColor3 = color
-	img.Parent = bb
-end
-
------------------------------------------------------------------------------------------------- Legendary: sky cathedral
-local function buildGold(): Set
-	local model = Instance.new("Model")
-	model.Name = "RevealStage_GoldBeam"
-	local o = CFrame.new(ORIGIN)
-	local rng = Random.new(157)
-	local top = dais(model, o, { { 30, 1.2 }, { 21, 1 }, { 12, 0.6 } }, { MARBLE, Color3.fromRGB(230, 224, 242), Color3.fromRGB(232, 186, 80) })
-	-- gold rims on the dais steps
-	for _, t in { { 30.4, 0.3, 1.05 }, { 21.4, 0.3, 2.05 } } do
-		part(model, Vector3.new(t[2], t[1], t[1]), o * CFrame.new(0, t[3], 0) * CFrame.Angles(0, 0, math.pi / 2), GOLD, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-	end
-	-- the arch behind the pet: marble pillars with gold bands and capitals, a gold semicircle, a star emblem on top
-	local gz, r, h = -8, 9, 13
-	for _, x in { -r, r } do
-		part(model, Vector3.new(3.4, 1.2, 3.4), o * CFrame.new(x, 0.6, gz), MARBLE)
-		part(model, Vector3.new(h, 2.3, 2.3), o * CFrame.new(x, 1.2 + h / 2, gz) * CFrame.Angles(0, 0, math.pi / 2), MARBLE, nil, Enum.PartType.Cylinder)
-		for _, y in { 1.6, 1.2 + h * 0.5, 1.2 + h - 0.4 } do
-			part(model, Vector3.new(0.5, 2.7, 2.7), o * CFrame.new(x, y, gz) * CFrame.Angles(0, 0, math.pi / 2), GOLD, nil, Enum.PartType.Cylinder)
+	table.clear(moveParts)
+	table.clear(moveCFs)
+	local k = if reducedMode then 0.6 else 1
+	local len = math.clamp(v * 0.14, 2, 16)
+	for _, m in lines do
+		local y = m.off.Y + v * m.k * k * dt
+		if y > SPAN then
+			local o = ring(4, 22)
+			y = -SPAN + (y - SPAN)
+			m.off = Vector3.new(o.X, y, o.Z)
+		else
+			m.off = Vector3.new(m.off.X, y, m.off.Z)
 		end
-		part(model, Vector3.new(3.4, 1, 3.4), o * CFrame.new(x, 1.2 + h + 0.5, gz), GOLD)
-	end
-	local cy = 1.2 + h + 1
-	local n = 14
-	for i = 0, n - 1 do
-		local mid = math.pi * (i + 0.5) / n
-		local function seg(rad: number, thick: number, depth: number, color: Color3)
-			local len = 2 * rad * math.sin(math.pi / (2 * n)) * 1.12
-			part(model, Vector3.new(len, thick, depth), o * CFrame.new(math.cos(mid) * rad, cy + math.sin(mid) * rad, gz) * CFrame.Angles(0, 0, mid - math.pi / 2), color)
+		if math.abs(m.part.Size.Y - len) > 0.5 then
+			m.part.Size = Vector3.new(0.12, len, 0.12)
 		end
-		seg(r + 0.3, 1.5, 2.6, GOLD)
-		seg(r - 0.9, 0.9, 2.2, MARBLE)
+		table.insert(moveParts, m.part)
+		table.insert(moveCFs, CFrame.new(centre + m.off))
 	end
-	-- star emblem: two crossed squares (8-point star) in gold neon, a white core, a gold ring, a star glow sprite
-	local sc = o * CFrame.new(0, cy + r + 2.2, gz + 0.6)
-	for _, a in { 0, 45 } do
-		part(model, Vector3.new(2.6, 2.6, 0.5), sc * CFrame.Angles(0, 0, math.rad(a)), Color3.fromRGB(255, 214, 90), Enum.Material.Neon)
-	end
-	local core = part(model, Vector3.new(1.2, 1.2, 1.2), sc * CFrame.new(0, 0, 0.3), WHITE, Enum.Material.Neon, Enum.PartType.Ball)
-	glowBillboard(core, asset("vfx_star4"), Color3.fromRGB(255, 226, 140), 14)
-	for i = 1, 16 do
-		local a = (i / 16) * math.pi * 2
-		part(model, Vector3.new(0.9, 0.3, 0.3), sc * CFrame.Angles(0, 0, a) * CFrame.new(0, 2.6, 0), GOLD)
-	end
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 220, 140)
-	light.Brightness = 2
-	light.Range = 18
-	light.Parent = core
-	-- translucent cyan crystal spires erupting behind the arch
-	for _, c in { { -15, -16, 2.6, 22, 0.2 }, { -9.5, -22, 2.2, 28, 0.08 }, { 10, -21, 2.4, 30, -0.1 }, { 16, -15, 2.8, 20, -0.22 }, { -22, -20, 2, 15, 0.3 }, { 23, -19, 2, 16, -0.3 }, { 3, -27, 1.8, 24, -0.05 } } do
-		spire(model, o * CFrame.new(c[1], -2, c[2]) * CFrame.Angles(0, 0, c[5]), c[3], c[4], Color3.fromRGB(130, 220, 255), true)
-	end
-	-- sky rays far behind: a fan of long thin rays alternating gold and pastel rainbow (behind the pet, never on it)
-	local rays = Instance.new("Model")
-	rays.Name = "SkyRays"
-	rays.Parent = model
-	local rc = o * CFrame.new(0, cy + r, -44)
-	local tones = { GOLD, Color3.fromRGB(255, 150, 210), Color3.fromRGB(255, 236, 140), Color3.fromRGB(130, 220, 255), Color3.fromRGB(200, 160, 255) }
-	for i = 0, 12 do
-		local a = math.rad(8 + i * 13.6)
-		local p = part(rays, Vector3.new(110, 2.4 + (i % 2) * 2.4, 0.3), rc * CFrame.Angles(0, 0, a) * CFrame.new(55, 0, 0), tones[i % #tones + 1], Enum.Material.Neon)
-		p.Transparency = 0.72
-	end
-	-- sculpted cumulus around the dais and below the set
-	for i = 1, 9 do
-		local a = (i / 9) * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
-		local rr = rng:NextNumber(17, 24)
-		cloud(model, o * CFrame.new(math.cos(a) * rr, rng:NextNumber(-3, 0), math.sin(a) * rr), rng:NextNumber(7, 11), rng)
-	end
-	for _ = 1, 6 do
-		cloud(model, o * CFrame.new(rng:NextNumber(-60, 60), rng:NextNumber(-18, -8), rng:NextNumber(-70, -20)), rng:NextNumber(14, 22), rng)
-	end
-	local raysPivot = rays:GetPivot()
-	local anim: Anim = function(t: number, _dt: number)
-		rays:PivotTo(rc * CFrame.Angles(0, 0, math.sin(t * 0.5) * 0.04) * rc:ToObjectSpace(raysPivot))
-	end
-	return { model = model, spot = facing(o * CFrame.new(0, top, 0)), anim = anim }
-end
-
------------------------------------------------------------------------------------------------- Mythic: rune sanctuary
-local function ringBlocks(parent: Instance, centre: CFrame, radius: number, n: number, size: Vector3, color: Color3)
-	for i = 1, n do
-		local a = (i / n) * math.pi * 2
-		part(parent, size, centre * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -radius), color, Enum.Material.Neon)
-	end
-end
-
-local function prop(parent: Instance, name: string, at: CFrame, scale: number, tint: Color3?): Model?
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local props = assets and assets:FindFirstChild("Props")
-	local src = props and props:FindFirstChild(name)
-	if not src or not src:IsA("Model") then
-		return nil
-	end
-	local m = src:Clone()
-	m:ScaleTo(m:GetScale() * scale)
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.CastShadow = false
-			if tint and d:IsA("MeshPart") then
-				d.Color = tint
-			end
+	for _, c in clouds do
+		local y = c.centre.Y + v * c.k * k * dt
+		if y > SPAN + 20 then
+			local o = ring(18, 48)
+			c.centre = Vector3.new(o.X, -SPAN - 20, o.Z)
+		else
+			c.centre = Vector3.new(c.centre.X, y, c.centre.Z)
+		end
+		for i, p in c.parts do
+			table.insert(moveParts, p)
+			table.insert(moveCFs, CFrame.new(centre + c.centre + c.offs[i]))
 		end
 	end
-	local cf, size = m:GetBoundingBox()
-	local bottom = cf.Position - Vector3.new(0, size.Y / 2, 0)
-	m:PivotTo(at * CFrame.new(m:GetPivot().Position - bottom))
-	m.Parent = parent
-	return m
+	for _, m in shards do
+		local y = m.off.Y + v * m.k * k * dt
+		if y > SPAN then
+			local o = ring(9, 34)
+			m.off = Vector3.new(o.X, -SPAN, o.Z)
+		else
+			m.off = Vector3.new(m.off.X, y, m.off.Z)
+		end
+		table.insert(moveParts, m.part)
+		table.insert(moveCFs, CFrame.new(centre + m.off) * CFrame.Angles(0, os.clock() * m.spin, 0.15))
+	end
+	for i = #spinners, 1, -1 do
+		local s = spinners[i]
+		if not s.part.Parent then
+			table.remove(spinners, i)
+		else
+			s.t += dt
+			table.insert(moveParts, s.part)
+			table.insert(moveCFs, s.pivot * CFrame.Angles(0, if reducedMode then 0 else s.t * s.rate, 0) * s.off)
+		end
+	end
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 end
 
-local function buildDark(): Set
-	local model = Instance.new("Model")
-	model.Name = "RevealStage_DarkOrbit"
-	local o = CFrame.new(ORIGIN)
-	local rng = Random.new(159)
-	local top = dais(model, o, { { 36, 1 }, { 25, 1 } }, { Color3.fromRGB(34, 28, 52), Color3.fromRGB(52, 42, 78) })
-	-- rune circle (REF-159): outer magenta ring, inner cyan ring, spokes and rune marks; outer and inner spin opposite
-	local outer = Instance.new("Model")
-	outer.Name = "RuneOuter"
-	outer.Parent = model
-	local inner = Instance.new("Model")
-	inner.Name = "RuneInner"
-	inner.Parent = model
-	local c0 = o * CFrame.new(0, top + 0.06, 0)
-	ringBlocks(outer, c0, 10.5, 40, Vector3.new(1.7, 0.12, 0.35), MAG)
-	ringBlocks(outer, c0, 9.2, 36, Vector3.new(1.5, 0.12, 0.2), MAG)
-	for i = 1, 8 do
-		local a = (i / 8) * math.pi * 2
-		part(outer, Vector3.new(0.9, 0.14, 0.9), c0 * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -9.85) * CFrame.Angles(0, math.rad(45), 0), WHITE, Enum.Material.Neon)
+-- the fall is over: speedlines and shards fade, the clouds drift on slowly
+function M.Calm()
+	for _, m in lines do
+		fadeOut(m.part, 0.35)
 	end
-	ringBlocks(inner, c0, 6.2, 28, Vector3.new(1.3, 0.12, 0.3), CYAN)
+	for _, m in shards do
+		fadeOut(m.part, 0.5)
+	end
+	table.clear(lines)
+	table.clear(shards)
+end
+
+-- one-shot effects ------------------------------------------------------------------------------------------------------
+
+-- flat ring expanding outward in the horizontal plane (a cloud / arcane shockwave)
+function M.Shockwave(pos: Vector3, color: Color3, radius: number, seconds: number, tilt: CFrame?)
+	local a = anchor
+	if not a then
+		return
+	end
+	local h = Instance.new("CylinderHandleAdornment")
+	h.Adornee = a
+	h.CFrame = CFrame.new(pos - a.Position) * (tilt or CFrame.identity) * CFrame.Angles(math.rad(90), 0, 0)
+	h.Height = 0.35
+	h.Radius = 1.5
+	h.InnerRadius = 0.9
+	h.Color3 = color
+	h.Transparency = 0.15
+	h.AlwaysOnTop = false
+	h.ZIndex = 0
+	h.Parent = a
+	fadeOut(h, seconds, { Radius = radius, InnerRadius = radius * 0.92, Transparency = 1 })
+end
+
+-- glowing streak with a trail along a quadratic curve p0 -> p1 -> p2; returns after `seconds`
+function M.Comet(p0: Vector3, p1: Vector3, p2: Vector3, color: Color3, seconds: number)
+	if not root then
+		return
+	end
+	local head = part(Vector3.new(1.6, 1.6, 1.6), CFrame.new(p0), color:Lerp(WHITE, 0.35), NEON, BALL)
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.7, 0)
+	a0.Parent = head
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.7, 0)
+	a1.Parent = head
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(color:Lerp(WHITE, 0.5), color)
+	tr.Transparency = NumberSequence.new(0.05, 1)
+	tr.Lifetime = 0.35
+	tr.LightEmission = 1
+	tr.FaceCamera = true
+	tr.WidthScale = NumberSequence.new(1, 0.2)
+	tr.Parent = head
+	local t0 = os.clock()
+	while os.clock() - t0 < seconds and head.Parent do
+		local u = math.clamp((os.clock() - t0) / seconds, 0, 1)
+		local e = 1 - (1 - u) ^ 2
+		local a, b = 1 - e, e
+		head.CFrame = CFrame.new(p0 * (a * a) + p1 * (2 * a * b) + p2 * (b * b))
+		RunService.RenderStepped:Wait()
+	end
+	head.Transparency = 1
+	task.delay(0.4, function()
+		head:Destroy()
+	end)
+end
+
+-- Legendary: diagonal volumetric gold sunbeam planes stabbing down through the clouds around the player
+function M.GoldRays(c: Vector3)
 	for i = 1, 6 do
-		local a = (i / 6) * math.pi * 2
-		part(inner, Vector3.new(0.25, 0.12, 3.4), c0 * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -4.2), CYAN, Enum.Material.Neon)
-	end
-	part(inner, Vector3.new(3.4, 0.12, 3.4), c0 * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(120, 60, 200), Enum.Material.Neon)
-	-- six dark columns with crystal tops in a half ring behind and beside the pet (the camera side stays open)
-	for i = 1, 6 do
-		local a = math.pi / 2 + (i - 0.5) / 6 * math.pi
-		local at = o * CFrame.new(math.sin(a) * 15.5, 2, math.cos(a) * 15.5)
-		prop(model, "RomanColumn", at, 0.34, Color3.fromRGB(90, 70, 140))
-		spire(model, at * CFrame.new(0, 64.1 * 0.34 + 1.4, 0), 1.6, 4.5, Color3.fromRGB(200, 90, 255), false)
-	end
-	-- glowing crystal lanterns lining the approach toward the camera
-	for k = 1, 4 do
-		for _, x in { -6.5, 6.5 } do
-			local at = o * CFrame.new(x, 0, 11 + k * 5.5)
-			part(model, Vector3.new(3.2, 0.5, 0.5), at * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(40, 32, 62), nil, Enum.PartType.Cylinder)
-			part(model, Vector3.new(1.2, 0.3, 1.2), at * CFrame.new(0, 3.25, 0), GOLD)
-			local gem = spire(model, at * CFrame.new(0, 3.4, 0), 0.75, 1.3, if k % 2 == 0 then CYAN else Color3.fromRGB(200, 120, 255), false)
-			local pl = Instance.new("PointLight")
-			pl.Color = gem.Color
-			pl.Brightness = 1.6
-			pl.Range = 9
-			pl.Parent = gem
-		end
-		-- the approach path between them
-		part(model, Vector3.new(7, 0.2, 5.3), o * CFrame.new(0, 0.1, 11 + k * 5.5), Color3.fromRGB(44, 36, 70))
-	end
-	for _ = 1, 7 do
-		local a = rng:NextNumber(math.pi * 0.55, math.pi * 1.45)
-		local rr = rng:NextNumber(19, 26)
-		local at = o * CFrame.new(math.sin(a) * rr, 0, math.cos(a) * rr)
-		for k = 1, 3 do
-			local hh = rng:NextNumber(2.5, 6)
-			spire(model, at * CFrame.new(rng:NextNumber(-1.5, 1.5), -0.5, rng:NextNumber(-1.5, 1.5)) * CFrame.Angles(rng:NextNumber(-0.35, 0.35), 0, rng:NextNumber(-0.35, 0.35)), rng:NextNumber(0.9, 1.5), hh, if k == 2 then CYAN else Color3.fromRGB(160, 70, 255), false)
-		end
-	end
-	part(model, Vector3.new(90, 90, 90), o * CFrame.new(-30, 75, -190), Color3.fromRGB(205, 185, 255), Enum.Material.Neon, Enum.PartType.Ball)
-	-- triple shockwave spheres (REF-160), pulsed by the anim
-	local waves: { Part } = {}
-	for i, c in { CYAN, MAG, Color3.fromRGB(160, 90, 255) } do
-		local w = part(model, Vector3.one, o * CFrame.new(0, top + 2.5, 0), c, Enum.Material.ForceField, Enum.PartType.Ball)
-		w.Transparency = 1
-		waves[i] = w
-	end
-	local centre = o * CFrame.new(0, top + 2.5, 0)
-	local outerPivot, innerPivot = outer:GetPivot(), inner:GetPivot()
-	local anim: Anim = function(t: number, _dt: number)
-		outer:PivotTo(c0 * CFrame.Angles(0, t * 0.6, 0) * c0:ToObjectSpace(outerPivot))
-		inner:PivotTo(c0 * CFrame.Angles(0, -t * 1.1, 0) * c0:ToObjectSpace(innerPivot))
-		for i, w in waves do
-			local u = ((t - 0.35 * (i - 1)) % 1.6) / 1.6
-			local s = 2 + 34 * u
-			w.Size = Vector3.new(s, s, s)
-			w.CFrame = centre
-			w.Transparency = if t < 0.35 * (i - 1) then 1 else 0.15 + 0.85 * u
-		end
-	end
-	return { model = model, spot = facing(o * CFrame.new(0, top, 0)), anim = anim }
-end
-
------------------------------------------------------------------------------------------------- Secret: crystal void
-local PRISM = {
-	Color3.fromRGB(255, 90, 110), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 240, 90), Color3.fromRGB(90, 255, 150),
-	Color3.fromRGB(70, 220, 255), Color3.fromRGB(90, 120, 255), Color3.fromRGB(200, 90, 255),
-}
-
--- icosahedron face normals: the orb is 20 diamond facets laid on them
-local ICO: { Vector3 } = (function()
-	local g = (1 + math.sqrt(5)) / 2
-	local v = {
-		Vector3.new(-1, g, 0), Vector3.new(1, g, 0), Vector3.new(-1, -g, 0), Vector3.new(1, -g, 0),
-		Vector3.new(0, -1, g), Vector3.new(0, 1, g), Vector3.new(0, -1, -g), Vector3.new(0, 1, -g),
-		Vector3.new(g, 0, -1), Vector3.new(g, 0, 1), Vector3.new(-g, 0, -1), Vector3.new(-g, 0, 1),
-	}
-	local f = {
-		{ 1, 12, 6 }, { 1, 6, 2 }, { 1, 2, 8 }, { 1, 8, 11 }, { 1, 11, 12 }, { 2, 6, 10 }, { 6, 12, 5 }, { 12, 11, 3 }, { 11, 8, 7 }, { 8, 2, 9 },
-		{ 4, 10, 5 }, { 4, 5, 3 }, { 4, 3, 7 }, { 4, 7, 9 }, { 4, 9, 10 }, { 5, 10, 6 }, { 3, 5, 12 }, { 7, 3, 11 }, { 9, 7, 8 }, { 10, 9, 2 },
-	}
-	local out = {}
-	for _, t in f do
-		table.insert(out, ((v[t[1]] + v[t[2]] + v[t[3]]) / 3).Unit)
-	end
-	return out
-end)()
-
-local function buildVoid(): Set
-	local model = Instance.new("Model")
-	model.Name = "RevealStage_Blackout"
-	local o = CFrame.new(ORIGIN)
-	local rng = Random.new(161)
-	-- dark glassy floor disc with a neon rim
-	part(model, Vector3.new(0.6, 64, 64), o * CFrame.new(0, -0.3, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(10, 10, 22), Enum.Material.Glass, Enum.PartType.Cylinder)
-	for i = 1, 48 do
-		local a = (i / 48) * math.pi * 2
-		part(model, Vector3.new(4.3, 0.15, 0.3), o * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.02, -31.6), Color3.fromRGB(150, 120, 255), Enum.Material.Neon)
-	end
-	-- distant floating shards for depth
-	for _ = 1, 14 do
-		local a = rng:NextNumber(0.7, math.pi * 2 - 0.7) -- none on the camera's +Z side: one filled the establishing shot
-		local rr = rng:NextNumber(30, 52)
-		spire(model, o * CFrame.new(math.sin(a) * rr, rng:NextNumber(4, 24), math.cos(a) * rr) * CFrame.Angles(rng:NextNumber(-0.6, 0.6), 0, rng:NextNumber(-0.6, 0.6)), rng:NextNumber(0.8, 1.6), rng:NextNumber(2, 4.5), PRISM[rng:NextInteger(1, #PRISM)], false)
-	end
-	-- large multi-coloured crystal clusters flanking the orb
-	for _, side in { -1, 1 } do
-		local at = o * CFrame.new(side * 19, 0, -4)
-		for k = 1, 6 do
-			local hh = rng:NextNumber(6, 16)
-			spire(model, at * CFrame.new(rng:NextNumber(-3, 3), -0.6, rng:NextNumber(-2.5, 2.5)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), 0, side * rng:NextNumber(0.05, 0.4)), rng:NextNumber(1.4, 2.8), hh, PRISM[(k + (if side > 0 then 3 else 0)) % #PRISM + 1], k % 3 == 0)
-		end
-	end
-	-- cloud banks either side (they part in beat c) and rainbow sky beams behind (they rise in beat c)
-	for _, side in { -1, 1 } do
-		local bank = Instance.new("Model")
-		bank.Name = if side < 0 then "BankL" else "BankR"
-		bank.Parent = model
-		for k = 1, 4 do
-			cloud(bank, o * CFrame.new(side * (8 + k * 3.5), rng:NextNumber(-1, 6), -10 - k * 2.5), rng:NextNumber(8, 12), rng)
-		end
-		bank:SetAttribute("Home", bank:GetPivot())
-		bank:SetAttribute("Side", side)
-	end
-	local beams = Instance.new("Model")
-	beams.Name = "SkyBeams"
-	beams.Parent = model
-	-- fanned wide and far back, thin and faint: close together they bloomed into one white wall behind the pet
-	for i, c in PRISM do
-		local a = math.rad((i - 4) * 16)
-		local p = part(beams, Vector3.new(1.6, 150, 0.4), o * CFrame.new(0, -6, -60) * CFrame.Angles(0, 0, a) * CFrame.new(0, 75, 0), c, Enum.Material.Neon)
+		local a = (i / 6) * math.pi * 2 + 0.3
+		local pos = c + Vector3.new(math.cos(a) * 26, 10, math.sin(a) * 26)
+		local p = part(Vector3.new(3.5, 90, 0.4), CFrame.new(pos) * CFrame.Angles(0, -a, math.rad(22)), GOLD, NEON)
 		p.Transparency = 1
+		TweenService:Create(p, TweenInfo.new(0.8), { Transparency = 0.72 }):Play()
 	end
-	local flash = part(model, Vector3.one, o * CFrame.new(0, 2.6, 0), Color3.fromRGB(255, 244, 214), Enum.Material.Neon, Enum.PartType.Ball)
-	flash.Name = "Flash"
-	flash.Transparency = 1
-	return { model = model, spot = facing(o), anim = nil }
 end
 
--- the orb is made per Fit (it wraps the revealed pet), so the Secret anim is made there too
-local function orbAnim(set: Set, centre: Vector3, radius: number, seconds: number, reduced: boolean): Anim
-	local old = set.model:FindFirstChild("Orb")
+-- Legendary: radiant gold pillar shooting up from below, >= 12 studs behind the catch spot, <= 0.45 opacity
+function M.GoldPillar(c: Vector3, away: Vector3)
+	local base = c + away.Unit * 14
+	local p = part(Vector3.new(160, 7, 7), CFrame.new(base - Vector3.new(0, 140, 0)) * CFrame.Angles(0, 0, math.rad(90)), GOLD, NEON, CYL)
+	p.Transparency = 0.62
+	TweenService:Create(p, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(base) * CFrame.Angles(0, 0, math.rad(90)) }):Play()
+end
+
+-- Mythic: a glowing magenta / cyan rune circle in the horizontal plane (two counter-spinning rings + rune marks)
+function M.RuneRing(pos: Vector3, r: number)
+	local a = anchor
+	if not a then
+		return
+	end
+	for k, col in { MAG, CYAN } do
+		local h = Instance.new("CylinderHandleAdornment")
+		h.Adornee = a
+		h.CFrame = CFrame.new(pos - a.Position) * CFrame.Angles(math.rad(90), 0, 0)
+		h.Height = 0.25
+		h.Radius = r * (if k == 1 then 1 else 0.72)
+		h.InnerRadius = h.Radius - 0.5
+		h.Color3 = col
+		h.Transparency = 0.1
+		h.Parent = a
+		task.delay(2.2, function()
+			fadeOut(h, 0.6)
+		end)
+	end
+	for i = 1, 8 do
+		local ang = (i / 8) * math.pi * 2
+		local off = CFrame.Angles(0, ang, 0) * CFrame.new(r * 0.86, 0, 0)
+		local mark = part(Vector3.new(r * 0.07, 0.2, r * 0.16), CFrame.new(pos) * off, if i % 2 == 0 then CYAN else MAG, NEON)
+		table.insert(spinners, { part = mark, pivot = CFrame.new(pos), off = off, rate = 0.9, t = 0 })
+		task.delay(2.2, function()
+			fadeOut(mark, 0.6)
+		end)
+	end
+end
+
+-- Mythic: forked cyan / magenta lightning streak flashing vertically through the depth
+function M.Lightning(c: Vector3)
+	if reducedMode then
+		return
+	end
+	local a = rng:NextNumber(0, math.pi * 2)
+	local r = rng:NextNumber(16, 34)
+	local p = c + Vector3.new(math.cos(a) * r, 40, math.sin(a) * r)
+	local col = if rng:NextNumber() < 0.5 then CYAN else MAG
+	for _ = 1, 7 do
+		local q = p + Vector3.new(rng:NextNumber(-4, 4), -rng:NextNumber(9, 14), rng:NextNumber(-4, 4))
+		local seg = part(Vector3.new(0.35, 0.35, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), col:Lerp(WHITE, 0.3), NEON)
+		fadeOut(seg, 0.22)
+		p = q
+	end
+end
+
+-- Mythic catch: crystal lanterns orbiting the edge of the rune sanctuary halo
+function M.Lanterns(c: Vector3, r: number)
+	for i = 1, 6 do
+		local off = CFrame.Angles(0, (i / 6) * math.pi * 2, 0) * CFrame.new(r, math.sin(i) * 1.5, 0)
+		local lp = part(Vector3.new(0.9, 1.6, 0.9), CFrame.new(c) * off, Color3.fromRGB(200, 180, 255), NEON)
+		lp.Transparency = 0.15
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(190, 160, 255)
+		pl.Range = 10
+		pl.Brightness = 1.2
+		pl.Parent = lp
+		table.insert(spinners, { part = lp, pivot = CFrame.new(c), off = off, rate = -0.6, t = 0 })
+	end
+end
+
+-- Secret: jagged glowing cyan / prismatic sky-fissure cracks spider-webbing in a plane facing the camera
+function M.Fissures(c: Vector3, toCam: Vector3, reach: number)
+	local fwd = Vector3.new(toCam.X, 0, toCam.Z)
+	fwd = if fwd.Magnitude > 0.01 then fwd.Unit else Vector3.zAxis
+	local right = Vector3.yAxis:Cross(fwd).Unit
+	local plane = c - fwd * 18
+	for k = 1, 6 do
+		local a = (k / 6) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+		local dir = (right * math.cos(a) + Vector3.yAxis * math.sin(a)).Unit
+		local p = plane + dir * 3
+		for _ = 1, 5 do
+			local q = p + dir * (reach / 5) + (right * rng:NextNumber(-2, 2) + Vector3.yAxis * rng:NextNumber(-2, 2))
+			local seg = part(Vector3.new(0.4, 0.4, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), PRISM[rng:NextInteger(1, #PRISM)]:Lerp(CYAN, 0.4), NEON)
+			seg.Transparency = 0.1
+			task.delay(1.6, function()
+				fadeOut(seg, 0.5)
+			end)
+			p = q
+		end
+	end
+end
+
+-- Secret: faceted prismatic crystal orb / cocoon around the falling player; returns { Crack, Shatter }
+function M.Orb(c: Vector3, r: number): { Crack: (number) -> (), Shatter: () -> () }
+	local shell = part(Vector3.new(r * 2, r * 2, r * 2), CFrame.new(c), Color3.fromRGB(170, 235, 255), Enum.Material.Glass, BALL)
+	shell.Transparency = 0.55
+	local facets: { BasePart } = {}
+	for i = 1, 12 do
+		local a, b = (i / 12) * math.pi * 2, if i % 2 == 0 then 0.5 else -0.5
+		local n = Vector3.new(math.cos(a) * math.cos(b), math.sin(b), math.sin(a) * math.cos(b))
+		local f = part(Vector3.new(r * 0.75, r * 0.75, 0.25), CFrame.lookAt(c + n * r * 0.98, c + n * 2 * r) * CFrame.Angles(0, 0, math.rad(45)), PRISM[(i % #PRISM) + 1], Enum.Material.Glass)
+		f.Transparency = 0.35
+		table.insert(facets, f)
+	end
+	local glow = Instance.new("PointLight")
+	glow.Color = CYAN
+	glow.Range = r * 3
+	glow.Brightness = 0.5
+	glow.Parent = shell
+	local cracks: { BasePart } = {}
+	return {
+		Crack = function(level: number)
+			glow.Brightness = 0.5 + level * 2
+			for _ = 1, 3 do
+				local n = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1))
+				n = if n.Magnitude > 0.01 then n.Unit else Vector3.yAxis
+				local t = n:Cross(Vector3.new(rng:NextNumber(-1, 1), 1, 0)).Unit
+				local seg = part(Vector3.new(0.18, 0.18, r * rng:NextNumber(0.6, 1.2)), CFrame.lookAt(c + n * r * 1.01, c + n * r * 1.01 + t), CYAN, NEON)
+				table.insert(cracks, seg)
+			end
+		end,
+		Shatter = function()
+			for _, f in facets do
+				local dir = (f.Position - c)
+				dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.yAxis
+				fadeOut(f, 0.7, { CFrame = f.CFrame + dir * r * 3 * (if reducedMode then 0.4 else 1), Transparency = 1 })
+			end
+			for _, s in cracks do
+				fadeOut(s, 0.3)
+			end
+			fadeOut(shell, 0.25)
+		end,
+	}
+end
+
+-- explosive nova sphere, opacity capped (never a solid white screen) and radius capped at r
+function M.Nova(c: Vector3, r: number, color: Color3)
+	local s = part(Vector3.new(2, 2, 2), CFrame.new(c), color, NEON, BALL)
+	s.Transparency = if reducedMode then 0.85 else 0.6
+	fadeOut(s, 0.6, { Size = Vector3.new(r * 2, r * 2, r * 2), Transparency = 1 })
+end
+
+-- Secret: layered rainbow / gold light beams pouring down from behind (opacity <= 0.55)
+function M.RainbowBeams(c: Vector3, away: Vector3)
+	local fwd = Vector3.new(away.X, 0, away.Z)
+	fwd = if fwd.Magnitude > 0.01 then fwd.Unit else -Vector3.zAxis
+	local right = Vector3.yAxis:Cross(fwd).Unit
+	local cols = { Color3.fromRGB(255, 110, 200), GOLD, Color3.fromRGB(110, 230, 160), Color3.fromRGB(100, 190, 255), Color3.fromRGB(190, 140, 255) }
+	for i, col in cols do
+		local pos = c + fwd * 30 + right * ((i - 3) * 9) + Vector3.new(0, 30, 0)
+		local p = part(Vector3.new(3, 120, 3), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad((i - 3) * 6)), col, NEON)
+		p.Transparency = 1
+		TweenService:Create(p, TweenInfo.new(0.7), { Transparency = 0.6 }):Play()
+	end
+end
+
+-- 3-point light rig from the revealed pet's final-size box; the camera side comes from the current camera
+function M.Fit(model: Model, tier: string)
+	if not root or not model.Parent then
+		return
+	end
+	local old = root:FindFirstChild("LightRig")
 	if old then
 		old:Destroy()
-	end
-	local orb = Instance.new("Model")
-	orb.Name = "Orb"
-	orb.Parent = set.model
-	local rng = Random.new(162)
-	local facet = radius * 0.78
-	local facets: { { p: Part, n: Vector3, spin: Vector3 } } = {}
-	for i, nrm in ICO do
-		local cf = CFrame.lookAt(centre + nrm * radius, centre + nrm * (radius * 2)) * CFrame.Angles(0, 0, math.rad(45))
-		local p = part(orb, Vector3.new(facet, facet, radius * 0.08), cf, Color3.fromRGB(196, 186, 255):Lerp(PRISM[(i - 1) % #PRISM + 1], 0.25), Enum.Material.Glass)
-		p.Transparency = 0.18
-		table.insert(facets, { p = p, n = nrm, spin = Vector3.new(rng:NextNumber(-5, 5), rng:NextNumber(-5, 5), rng:NextNumber(-5, 5)) })
-	end
-	-- the light inside: shows through the seams as the facets part
-	local glow = part(orb, Vector3.one * radius * 1.9, CFrame.new(centre), Color3.fromRGB(140, 240, 255), Enum.Material.Neon, Enum.PartType.Ball)
-	glow.Transparency = 1
-	local pl = Instance.new("PointLight")
-	pl.Color = CYAN
-	pl.Brightness = 0
-	pl.Range = math.min(60, radius * 6)
-	pl.Parent = glow
-	local banks: { Model } = {}
-	for _, n in { "BankL", "BankR" } do
-		local b = set.model:FindFirstChild(n)
-		if b and b:IsA("Model") then
-			b:PivotTo(b:GetAttribute("Home") :: CFrame)
-			table.insert(banks, b)
-		end
-	end
-	local beamParts: { BasePart } = {}
-	local beamFolder = set.model:FindFirstChild("SkyBeams")
-	if beamFolder then
-		for _, d in beamFolder:GetChildren() do
-			if d:IsA("BasePart") then
-				d.Transparency = 1
-				table.insert(beamParts, d)
-			end
-		end
-	end
-	local flash = set.model:FindFirstChild("Flash") :: Part?
-	local crack = math.max(0.25, seconds * CRACK_AT)
-	local burst = false
-	return function(t: number, _dt: number)
-		if t < crack then
-			-- (a) the orb breathes faster and faster; facets part and the seams fill with light
-			local k = t / crack
-			local breathe = 1 + (0.015 + 0.04 * k) * math.sin(t * (5 + 10 * k))
-			local shrink = 1 - 0.16 * k ^ 1.4
-			for _, f in facets do
-				local jit = if reduced then Vector3.zero else Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)) * (radius * 0.012 * k)
-				local pos = centre + f.n * radius * breathe + jit
-				f.p.CFrame = CFrame.lookAt(pos, pos + f.n) * CFrame.Angles(0, 0, math.rad(45))
-				f.p.Size = Vector3.new(facet * shrink, facet * shrink, radius * 0.08)
-				f.p.Transparency = 0.18
-			end
-			glow.Transparency = 1 - 0.8 * k ^ 1.2
-			pl.Brightness = 6 * k
-		else
-			-- (b) shatter: facets fly out spinning, a flash nova and gold / prismatic shockwaves
-			local u = t - crack
-			if not burst then
-				burst = true
-				if okVfx and PetVFX and PetVFX.Burst then
-					PetVFX.Burst(centre, GOLD, true)
-					PetVFX.Burst(centre, Color3.fromRGB(200, 120, 255), true)
-					PetVFX.Burst(centre - Vector3.new(0, radius * 0.9, 0), CYAN, true)
-				end
-			end
-			for _, f in facets do
-				local pos = centre + f.n * (radius + u * 30 + u * u * 12)
-				f.p.CFrame = CFrame.lookAt(pos, pos + f.n) * CFrame.Angles(f.spin.X * u, f.spin.Y * u, f.spin.Z * u)
-				f.p.Transparency = math.min(1, 0.18 + u * 1.2)
-			end
-			glow.Transparency = math.min(1, 0.2 + u * 2.5)
-			glow.Size = Vector3.one * radius * (1.9 + u * 4)
-			pl.Brightness = math.max(0, 6 - u * 8)
-			if flash then
-				if reduced or u > 0.6 then
-					flash.Transparency = 1
-				else
-					-- capped at 6 radii and half see-through: a bigger, denser nova swallowed the camera on a Colossal
-					local s = radius * (0.8 + 5.2 * (u / 0.6) ^ 0.5)
-					flash.Size = Vector3.new(s, s, s)
-					flash.CFrame = CFrame.new(centre)
-					flash.Transparency = 0.55 + 0.45 * (u / 0.6)
-				end
-			end
-			-- (c) the cloud banks part and the rainbow beams rise behind the pet
-			local c = math.clamp((u - 0.15) / 1.2, 0, 1)
-			local e = 1 - (1 - c) ^ 3
-			for _, b in banks do
-				local home = b:GetAttribute("Home") :: CFrame
-				b:PivotTo(home + Vector3.new((b:GetAttribute("Side") :: number) * 26 * e, 0, 0))
-			end
-			for _, bp in beamParts do
-				bp.Transparency = 1 - 0.3 * e
-			end
-		end
-	end
-end
-
------------------------------------------------------------------------------------------------- shared
-local BUILD: { [string]: () -> Set } = { GoldBeam = buildGold, DarkOrbit = buildDark, Blackout = buildVoid }
-
-function M.CrackTime(seconds: number): number
-	return math.max(0.25, seconds * CRACK_AT)
-end
-
-function M.Hide()
-	if conn then
-		conn:Disconnect()
-		conn = nil
-	end
-	fitAnim = nil
-	if current then
-		local rig = current.model:FindFirstChild("LightRig")
-		if rig then
-			rig:Destroy()
-		end
-		local orb = current.model:FindFirstChild("Orb")
-		if orb then
-			orb:Destroy()
-		end
-		current.model.Parent = nil
-		current = nil
-	end
-end
-
-function M.Show(tier: string, seconds: number, reduced: boolean): CFrame?
-	M.Hide()
-	local build = BUILD[tier]
-	if not build then
-		return nil
-	end
-	local set = sets[tier]
-	if not set then
-		set = build()
-		sets[tier] = set
-	end
-	local s = set :: Set
-	s.model.Parent = workspace
-	current, currentTier = s, tier
-	clock, showSeconds, showReduced = 0, seconds, reduced
-	if s.anim then
-		s.anim(0, 0)
-	end
-	conn = RunService.RenderStepped:Connect(function(dt: number)
-		clock += if reduced and tier ~= "Blackout" then dt * 0.25 else dt
-		local a = fitAnim or s.anim
-		if a then
-			a(clock, dt)
-		end
-	end)
-	return s.spot
-end
-
--- 3-point light rig (and the Secret orb) sized from the revealed pet; call after it stands on the Show spot
--- (key / rim / fill were 9 / 8 / 4: with Lighting bloom the Mythic and Secret pets read white at the climax)
-function M.Fit(model: Model)
-	local s = current
-	if not s or not model.Parent then
-		return
 	end
 	local cf, size = model:GetBoundingBox()
 	local pivot = model:GetPivot().Position
@@ -613,24 +468,59 @@ function M.Fit(model: Model)
 	local c = pivot + (cf.Position - pivot) * k
 	size *= k
 	local R = math.max(size.X, size.Y, size.Z)
-	local old = s.model:FindFirstChild("LightRig")
-	if old then
-		old:Destroy()
-	end
 	local rig = Instance.new("Folder")
 	rig.Name = "LightRig"
-	rig.Parent = s.model
-	local col = RIG[currentTier] or RIG.GoldBeam
-	local pw = RIG_POWER[currentTier] or 1
+	rig.Parent = root
+	local cam = workspace.CurrentCamera
+	local toCam = if cam then cam.CFrame.Position - c else Vector3.zAxis
+	toCam = Vector3.new(toCam.X, 0, toCam.Z)
+	toCam = if toCam.Magnitude > 0.01 then toCam.Unit else Vector3.zAxis
+	local side = Vector3.yAxis:Cross(toCam).Unit
+	local col = RIG[tier] or RIG.Pop
+	local pw = RIG_POWER[tier] or 1
 	local aim = c + Vector3.new(0, size.Y * 0.12, 0)
-	lamp(rig, c + Vector3.new(0.55 * R, 0.95 * R + 2, 1.7 * R + 4), aim, col[1], 5 * pw, R * 3.4 + 10, 60) -- key: camera side, above
-	lamp(rig, c + Vector3.new(-0.2 * R, 0.7 * R + 1, -1.3 * R - 3), c, col[2], 5 * pw, R * 3 + 8, 75) -- rim: behind, coloured
-	lamp(rig, c + Vector3.new(0, -size.Y * 0.5 - 0.6, 1.1 * R + 2), aim, col[3], 2.5 * pw, R * 2.6 + 8, 80) -- fill: up from the dais
-	if currentTier == "Blackout" then
-		local radius = math.max(3, 0.5 * size.Magnitude * 1.08)
-		fitAnim = orbAnim(s, c, radius, showSeconds, showReduced)
-		fitAnim(clock, 0)
+	local function lamp(pos: Vector3, look: Vector3, color: Color3, brightness: number, range: number, angle: number?)
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
+		p.CFrame = CFrame.lookAt(pos, look)
+		local l: Light
+		if angle then
+			local sl = Instance.new("SpotLight")
+			sl.Face = Enum.NormalId.Front
+			sl.Angle = angle
+			l = sl
+		else
+			l = Instance.new("PointLight")
+		end
+		l.Color = color
+		l.Brightness = brightness
+		l.Range = math.min(60, range)
+		l.Shadows = false
+		l.Parent = p
+		p.Parent = rig
 	end
+	lamp(c + toCam * (1.7 * R + 4) + side * (0.55 * R) + Vector3.new(0, 0.95 * R + 2, 0), aim, col[1], 5 * pw, math.max(24, R * 3.5), 60) -- key
+	lamp(c - toCam * (1.3 * R + 3) - side * (0.2 * R) + Vector3.new(0, 0.7 * R + 1, 0), c, col[2], 3 * pw, math.max(18, R * 2.5), nil) -- rim
+	lamp(c + toCam * (1.1 * R + 2) - Vector3.new(0, size.Y * 0.5 + 0.6, 0), aim, col[3], 2.5 * pw, R * 2.6 + 8, 80) -- fill
+end
+
+function M.End()
+	table.clear(lines)
+	table.clear(clouds)
+	table.clear(shards)
+	table.clear(spinners)
+	if root then
+		root:Destroy()
+		root = nil
+	end
+	anchor = nil
+end
+
+-- Day 2 API kept as no-ops for any old caller: the boxed far stages are gone
+function M.Hide()
+	M.End()
 end
 
 return M
