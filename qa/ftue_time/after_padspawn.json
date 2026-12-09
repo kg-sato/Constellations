@@ -1,0 +1,64 @@
+{
+ "runs": [
+  {
+   "client": -0.64,
+   "data": -0.64,
+   "char": 0.0,
+   "aim": 0.08,
+   "launch": 1.32,
+   "fly": 1.37,
+   "stall": 13.61,
+   "petOwned": 13.68,
+   "reveal": 14.08,
+   "petShown": 15.08,
+   "summary": 18.61,
+   "hub": 19.88,
+   "_raw": "client=-0.64 data=-0.64 char=0.00 aim=0.08 launch=1.32 fly=1.37 stall=13.61 petOwned=13.68 reveal=14.08 petShown=15.08 summary=18.61 hub=19.88 | step=3 pets=1 auto=Done reveal=[start=0.00 catch=1.00 holdEnd=2.02 summary=4.53 continue=5.75]",
+   "_errors": 0
+  },
+  {
+   "client": -0.68,
+   "data": -0.68,
+   "char": 0.0,
+   "aim": 0.05,
+   "launch": 1.25,
+   "fly": 1.3,
+   "stall": 13.53,
+   "petOwned": 13.6,
+   "reveal": 14.0,
+   "petShown": 15.0,
+   "summary": 18.53,
+   "hub": 19.82,
+   "_raw": "client=-0.68 data=-0.68 char=0.00 aim=0.05 launch=1.25 fly=1.30 stall=13.53 petOwned=13.60 reveal=14.00 petShown=15.00 summary=18.53 hub=19.82 | step=3 pets=1 auto=Done reveal=[start=0.00 catch=1.00 holdEnd=2.02 summary=4.53 continue=5.75]",
+   "_errors": 0
+  },
+  {
+   "client": -0.54,
+   "data": -0.54,
+   "char": 0.0,
+   "aim": 0.07,
+   "launch": 1.3,
+   "fly": 1.35,
+   "stall": 13.55,
+   "petOwned": 13.61,
+   "reveal": 14.01,
+   "petShown": 15.02,
+   "summary": 18.55,
+   "hub": 19.82,
+   "_raw": "client=-0.54 data=-0.54 char=0.00 aim=0.07 launch=1.30 fly=1.35 stall=13.55 petOwned=13.61 reveal=14.01 petShown=15.02 summary=18.55 hub=19.82 | step=3 pets=1 auto=Done reveal=[start=0.00 catch=1.00 holdEnd=2.01 summary=4.53 continue=5.75]",
+   "_errors": 0
+  }
+ ],
+ "average": {
+  "data": -0.62,
+  "aim": 0.07,
+  "launch": 1.29,
+  "fly": 1.34,
+  "stall": 13.56,
+  "reveal": 14.03,
+  "petOwned": 13.63,
+  "petShown": 15.03,
+  "summary": 18.56,
+  "hub": 19.84
+ }
+}

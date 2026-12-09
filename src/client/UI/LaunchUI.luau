@@ -103,6 +103,10 @@ local dragging = nil
 local resultToken = 0
 local tapPulse = nil
 local perfectStreak = 0 -- consecutive Perfect launches (from ShowResult); 2+ shows the FLAWLESS? prompt (GDD 6B)
+-- Day 4 first launch: a player who has never flown gets LAUNCH, the timing bar and a tap hint; the power card (slider,
+-- MAX, X, destination) waits for the second launch, when there is something to choose
+local firstRun = false
+local tapAim = nil -- the hint's place above LAUNCH (layout)
 local el = {} -- built instances
 
 -- card internals are laid out in card-height units (h = 1, w = ratio r) and stored as scale
@@ -117,11 +121,15 @@ local function updateVisibility()
 	end
 	local lp = Players.LocalPlayer
 	gui.Enabled = not (lp and lp:GetAttribute("UIModalOpen") == true)
-	el.Card.Visible = phase == "Aim"
+	el.Card.Visible = phase == "Aim" and not firstRun
 	el.Launch.Visible = phase == "Aim"
 	el.StepOff.Visible = phase == "Aim"
 	el.Timing.Visible = phase == "Timing" or phase == "Aim" -- Day 3 Launchpad scene: the bar cycles beside the slider
-	el.Tap.Visible = phase == "Timing"
+	el.Tap.Visible = phase == "Timing" or (phase == "Aim" and firstRun)
+	el.Tap.Position = if phase == "Aim" and firstRun and tapAim then tapAim else UDim2.fromScale(0.5, 0.86)
+	if phase == "Aim" and firstRun then -- also after a rebuild (the touch mode flipped): the new label has the default text
+		el.TapLabel.Text = "TAP LAUNCH TO FLY!"
+	end
 	el.Catcher.Visible = phase == "Timing"
 end
 
@@ -460,7 +468,8 @@ local function layout(mt)
 	el.Readout.Size = UDim2.fromScale(0.16 * s / tw, 0.07 * s / th)
 	placeMarker()
 	el.Tap.Size = UDim2.fromScale(math.min(0.75 * s, 0.9 * mt.W / mt.H), 0.1 * s)
-	el.Tap.Position = UDim2.fromScale(0.5, 0.86)
+	tapAim = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, 0.975 - lh - 0.012 - 0.05 * s)
+	el.Tap.Position = if phase == "Aim" and firstRun then tapAim else UDim2.fromScale(0.5, 0.86)
 	el.Result.Size = UDim2.fromScale(0.55 * s, 0.13 * s)
 	-- 0.27: at 0.1 the result sat on the flight section pill (DynamicHUD Arrival, top centre), which pops at the same launch;
 	-- 0.2 still touched it on phones, where the pop is drawn larger
@@ -530,10 +539,17 @@ function LaunchUI.SetPhase(p)
 			UITheme.pop(el.FlawlessPill, 0.6, 0.3)
 		end
 	end
-	el.TapLabel.Text = if flawless then "FLAWLESS? TAP!" else "TAP TO LAUNCH!"
+	el.TapLabel.Text = if p == "Aim" and firstRun then "TAP LAUNCH TO FLY!" elseif flawless then "FLAWLESS? TAP!" else "TAP TO LAUNCH!"
 	if p == "Aim" and prev ~= "Aim" then
 		UITheme.pop(el.CardBody, 0.85, 0.25)
 		UITheme.pop(el.LaunchInner, 0.7, 0.3)
+		if firstRun and UITheme.pulse then -- the hint breathes until the first tap
+			task.delay(0.3, function()
+				if phase == "Aim" and firstRun and not tapPulse then
+					tapPulse = UITheme.pulse(el.TapLabel, { period = 0.7, scale = 1.06 })
+				end
+			end)
+		end
 	elseif p == "Timing" then
 		LaunchUI.SetMarker(0)
 		UITheme.pop(el.TapLabel, 0.7, 0.25)
@@ -544,6 +560,14 @@ function LaunchUI.SetPhase(p)
 				end
 			end)
 		end
+	end
+end
+
+-- FlightClient, before SetPhase("Aim"): true while the player has never flown
+function LaunchUI.SetFirstRun(on)
+	firstRun = on == true
+	if gui then
+		updateVisibility()
 	end
 end
 

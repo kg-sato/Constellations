@@ -590,6 +590,8 @@ end
 
 local function enterAim()
 	setPhase("Aiming")
+	-- Day 4: no flight yet (BestZone is 0 until the first landing) = the short first-launch scene
+	uiCall("SetFirstRun", (tonumber(attr("BestZone")) or 0) <= 0 and (tonumber(attr("PetCount")) or 0) <= 0)
 	uiCall("SetPhase", "Aim")
 	uiCall("SetPower", power)
 	updateDestination()

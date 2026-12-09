@@ -1157,7 +1157,42 @@ end
 
 -- lifecycle + dispatch -----------------------------------------------------------------------------------------------
 
+-- Day 4 first 30 seconds: a player who has never flown starts on the Launch Pad, inside its radius, so the client opens
+-- the Launchpad scene at once and the first tap launches (the walk from the plaza spawn cost a new player about 5 s
+-- before the first launch: docs/DAY4_BUILD_LOG.md). Once per character; returning players keep the plaza spawn.
+local firstPlaced: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function placeFirstRun(player: Player, char: Model)
+	if firstPlaced[char] then
+		return
+	end
+	firstPlaced[char] = true
+	local data = pm.GetData(player)
+	if type(data) ~= "table" or (tonumber(data.TotalFlights) or 0) > 0 or data.TutorialDone == true then
+		return
+	end
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) or player:GetAttribute("ActiveState") ~= "Hub" then
+		return
+	end
+	local pad: Vector3 = WorldConfig.Hub.LaunchPad
+	local at = pad + Vector3.new(0, 4, 0)
+	char:PivotTo(CFrame.lookAt(at, at - Vector3.zAxis)) -- facing up the corridor
+end
+
 local function onCharacter(player: Player, char: Model)
+	task.spawn(function()
+		-- first-run placement must not wait for the avatar's torso: the pop from the plaza should stay under a frame or two
+		if char:WaitForChild("HumanoidRootPart", 5) and player.Character == char then
+			local t0 = os.clock()
+			while player.Character == char and not char:IsDescendantOf(workspace) and os.clock() - t0 < 5 do
+				task.wait()
+			end
+			task.wait() -- the engine moves a new character to its SpawnLocation right after CharacterAdded
+			if player.Character == char and char:IsDescendantOf(workspace) then
+				placeFirstRun(player, char)
+			end
+		end
+	end)
 	task.spawn(function()
 		-- CharacterAdded fires before the character is parented to Workspace: wait for the parent and the torso (5 s)
 		for _ = 1, 25 do

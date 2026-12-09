@@ -146,6 +146,10 @@ end
 -- coach text (<= 34 chars), icon and guide target for step s; nil text = nothing to say right now
 local function plan(s)
 	if s == 0 then
+		-- Day 4: the server puts a player who has never flown on the pad right after the spawn; no walk prompt meanwhile
+		if not flewBefore() and loadedAt and os.clock() - loadedAt < 2 then
+			return nil
+		end
 		return "Walk to the Launch Pad", "icon_wings", HUB.LaunchPad
 	elseif s == 1 then
 		return "Step on the pad and hit LAUNCH!", "icon_wings", HUB.LaunchPad
@@ -348,6 +352,96 @@ local function kick()
 	end)
 end
 
+---------------------------------------------------------------------------------------------------------- QA timeline
+-- Studio-only seam (tools/ftue_time.py; IsStudio is false on live servers): the first-run milestones in the QATimeline
+-- attribute, in seconds after the character spawned. With the workspace attribute QAFtueAuto = true (set in Edit before
+-- Play) it also plays a new player who walks straight to the Launch Pad and launches when the scene is up (AutoTest).
+local function qaTimeline()
+	if not game:GetService("RunService"):IsStudio() then
+		return
+	end
+	local clock, order = {}, {}
+	local function mark(name)
+		if clock[name] then
+			return
+		end
+		clock[name] = os.clock()
+		table.insert(order, name)
+		local t0 = clock.char or clock[order[1]]
+		local out = {}
+		for _, k in order do
+			table.insert(out, string.format("%s=%.2f", k, clock[k] - t0))
+		end
+		lp:SetAttribute("QATimeline", table.concat(out, " "))
+	end
+	mark("client")
+	local auto = workspace:GetAttribute("QAFtueAuto") == true
+	local function drive()
+		if not (auto and clock.char and clock.data) or clock.launch then
+			return
+		end
+		auto = false
+		lp:SetAttribute("AutoTest", "1:Perfect")
+		local c = lp.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if h and not nearPad() then
+			h:MoveTo(HUB.LaunchPad)
+		end
+	end
+	local function onChar(c)
+		task.spawn(function()
+			if c:WaitForChild("HumanoidRootPart", 20) then
+				mark("char")
+				drive()
+			end
+		end)
+	end
+	if lp.Character then
+		onChar(lp.Character)
+	end
+	lp.CharacterAdded:Connect(onChar)
+	local function onData()
+		if lp:GetAttribute("DataLoaded") == true then
+			mark("data")
+			drive()
+		end
+	end
+	lp:GetAttributeChangedSignal("DataLoaded"):Connect(onData)
+	onData()
+	local flew = false
+	State.Signals.FlightStateChanged:Connect(function(new)
+		if new == "Aiming" then
+			mark("aim")
+		elseif new == "Launching" then
+			mark("launch")
+		elseif new == "Flying" then
+			flew = true
+			mark("fly")
+		elseif new == "Diving" then
+			mark("stall")
+		elseif new == "Revealing" then
+			mark("reveal")
+		elseif new == "Hub" and flew then
+			mark("hub")
+		end
+	end)
+	local function onPet()
+		if petCount() > 0 then
+			mark("petOwned")
+		end
+	end
+	lp:GetAttributeChangedSignal("PetCount"):Connect(onPet)
+	lp:GetAttributeChangedSignal("QARevealMarks"):Connect(function()
+		local m = lp:GetAttribute("QARevealMarks")
+		if type(m) == "string" and string.find(m, "catch=", 1, true) then
+			mark("petShown")
+		end
+		if type(m) == "string" and string.find(m, "summary=", 1, true) then
+			mark("summary")
+		end
+	end)
+end
+
 ---------------------------------------------------------------------------------------------------------- lifecycle
 function Tutorial.Init(ctx)
 	State = ctx.State
@@ -374,6 +468,7 @@ function Tutorial.Init(ctx)
 		kick()
 	end)
 	lp.CharacterAdded:Connect(kick)
+	qaTimeline()
 end
 
 function Tutorial.Start(ctx)

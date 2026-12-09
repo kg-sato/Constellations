@@ -1,0 +1,64 @@
+{
+ "pc_16x9": {
+  "device": "hd_1080",
+  "resolution": "1920, 1080",
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_20x9": {
+  "device": "samsung_galaxy_s25_ultra",
+  "resolution": "780, 360",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ }
+}

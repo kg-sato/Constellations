@@ -1,5 +1,6 @@
 """Coordinator only (starts and stops Play). Day 3 P7 UI sweep on all 7 aspects (tools/ui_sweep.py DEVICES):
-hub HUD -> qa/ui_sweep/hub, the Launchpad scene (Step Off beside LAUNCH) -> qa/ui_sweep/pad, the aerial reveal summary
+hub HUD -> qa/ui_sweep/hub, the Launchpad scene (Step Off beside LAUNCH) -> qa/ui_sweep/pad (and the first-launch
+scene of a profile that has never flown -> qa/ui_sweep/pad_first), the aerial reveal summary
 (QAReveal, held on "Tap to continue") -> qa/ui_sweep/aerial_summary, then every sidebar screen -> qa/screens/<label>.
 Each folder gets ui_probe counts in report.json.
     python tools/day3_ui_sweep.py [hub pad summary screens]   (default: all four)"""
@@ -32,6 +33,20 @@ try:
         time.sleep(1.5)
         sweep("hub")
     if "pad" in want:
+        # Day 4: a profile that has never flown gets the short first-launch scene (no power card, a tap hint); Play starts
+        # on a fresh profile, so that scene is swept first into qa/ui_sweep/pad_first
+        # (leave the pad first: a fresh profile spawns in the scene, and a move inside it would skip the glide to the centre)
+        studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, 20)) return 1", "Client")
+        time.sleep(2.5)
+        studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
+        time.sleep(2.5)
+        ui_sweep.OUT = ROOT / "qa" / "ui_sweep" / "pad_first"
+        sys.argv = [sys.argv[0]] + SUMMARY_DEVS
+        ui_sweep.main()
+        # then the usual scene: a client-only BestZone makes this client a returning player (the server keeps its own)
+        studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "X"}]})
+        studio.run(LP + "p:SetAttribute('BestZone', 1) p.Character:PivotTo(CFrame.new(0, 7, 20)) return 1", "Client")
+        time.sleep(2.5)
         studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
         time.sleep(2.5)
         # the pad scene has no state attribute: report whether its LAUNCH! button (a candy button: the text is its Label) is on screen

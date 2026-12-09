@@ -1,0 +1,54 @@
+{
+ "common": {
+  "start": 0.0,
+  "catch": 0.97,
+  "holdEnd": 1.98,
+  "summary": 1.98,
+  "continue": 4.98
+ },
+ "rare": {
+  "start": 0.0,
+  "catch": 0.98,
+  "holdEnd": 2.0,
+  "summary": 2.0,
+  "continue": 5.01
+ },
+ "epic": {
+  "start": 0.0,
+  "catch": 0.98,
+  "holdEnd": 2.0,
+  "summary": 2.0,
+  "continue": 5.0
+ },
+ "legendary": {
+  "start": 0.0,
+  "catch": 2.77,
+  "holdEnd": 4.05,
+  "summary": 4.05,
+  "continue": 7.05
+ },
+ "mythic": {
+  "start": 0.0,
+  "catch": 4.03,
+  "holdEnd": 6.07,
+  "summary": 6.07,
+  "continue": 9.08
+ },
+ "secret": {
+  "start": 0.0,
+  "catch": 5.28,
+  "holdEnd": 8.57,
+  "summary": 8.57,
+  "continue": 11.58
+ },
+ "multi": {
+  "start": 0.0,
+  "pet1": 0.58,
+  "pet2": 1.18,
+  "catch": 3.92,
+  "holdEnd": 5.2,
+  "summary": 5.2,
+  "continue": 8.22
+ },
+ "_errors": []
+}

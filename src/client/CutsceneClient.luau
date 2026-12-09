@@ -355,6 +355,15 @@ end
 local function play(token: number, payload: Payload, landingCF: CFrame, direct: boolean?)
 	local Signals = State.Signals
 	State.SetFlightState("Revealing")
+	-- Studio-only QA seam (tools/reveal_time.py): beat times in seconds since the reveal started, in QARevealMarks
+	local marks, markT0 = {}, os.clock()
+	local function mark(name: string)
+		if RunService:IsStudio() then
+			table.insert(marks, string.format("%s=%.2f", name, os.clock() - markT0))
+			localPlayer():SetAttribute("QARevealMarks", table.concat(marks, " "))
+		end
+	end
+	mark("start")
 	local rolled = if type(payload.RolledPets) == "table" then payload.RolledPets else {}
 	local newIds = if type(payload.NewIndexIds) == "table" then payload.NewIndexIds else {}
 	Signals.RevealStarted:Fire({
@@ -469,6 +478,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end
 		local m = spawnPet(pet, preview, 0)
 		uiCall("ShowPet", pet, i, n)
+		mark("pet" .. i)
 		State.PlaySfx("RevealPop")
 		if RevealStage then
 			RevealStage.Shockwave(f.pos + preview, WHITE_RING, 12, 0.45)
@@ -514,6 +524,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		State.FallCaught = true
 		f.hover = f.pos + Vector3.new(0, 3, 0)
 		uiCall("ShowPet", heroPet, n, n)
+		mark("catch")
 		if hero then
 			heroExt = petExt(hero)
 			f.pets[#f.pets].off = Vector3.new(0, -3 - petTop(hero) * 0.92, 0) -- the feet sink a little into its back
@@ -803,6 +814,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			return stopFall(f)
 		end
 	end
+	mark("holdEnd")
 	-- Studio QA only: hold the hero beat for captures (0 on live servers)
 	local hold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealHold")) or 0 else 0
 	if hold > 0 and not sleep(token, hold) then
@@ -907,6 +919,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	if n == 0 then
 		State.Toast("Info", { Text = "No pet this time. Fly further to find pets!" })
 	end
+	mark("summary")
 	if revealUI then
 		uiCall("ShowSummary", rewards, payload.Breakthrough, newIds)
 	else
@@ -928,6 +941,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	if not alive then
 		return stopFall(f)
 	end
+	mark("continue")
 	-- back to the hub (the server may already have returned us: that reply is ok too)
 	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
 		hubAction:FireServer("ReturnToHub", nil)
