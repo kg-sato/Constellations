@@ -34,7 +34,11 @@ try:
     if "pad" in want:
         studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
         time.sleep(2.5)
-        print("pad state", studio.run(LP + "return tostring(p:GetAttribute('FlightState'))", "Client").splitlines()[-1])
+        # the pad scene has no state attribute: report whether its LAUNCH! button (a candy button: the text is its Label) is on screen
+        print("pad scene", studio.run(LP + "for _, g in p.PlayerGui:GetDescendants() do if g:IsA('TextLabel') and g.Text == 'LAUNCH!' "
+                                      "and g:FindFirstAncestorOfClass('TextButton') and g:FindFirstAncestorOfClass('TextButton').Visible "
+                                      "and g.AbsoluteSize.X > 0 then return 'LAUNCH shown' end end "
+                                      "return 'no LAUNCH button'", "Client").splitlines()[-1])
         if SUMMARY_DEVS:
             ui_sweep.OUT = ROOT / "qa" / "ui_sweep" / "pad"
             rp = ui_sweep.OUT / "report.json"

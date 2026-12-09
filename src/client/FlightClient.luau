@@ -154,6 +154,7 @@ local PAD_GLIDE = 0.25
 local REENTER_COOLDOWN = 1.5
 local SCENE_CAM = Vector3.new(5.5, 2.2, 11.5) -- camera, relative to the pad centre
 local SCENE_LOOK = Vector3.new(0, 4.5, -18)
+local SCENE_TOUCH_X = 0.78 -- touch: the power card sits top-left over the avatar, so slide the camera sideways (same angle) until the avatar stands at this screen x
 local CROUCH_DROP = 0.2 -- bent knees lift the feet a little: the root sits this much lower
 local glideFrom: CFrame? = nil
 local glideTo: CFrame? = nil
@@ -516,7 +517,19 @@ local function sceneShot()
 	end
 	local c = padCentre()
 	local u = math.clamp((power - 0.1) / 0.9, 0, 1)
-	cam.SetCutsceneShot({ Focus = c, Pos = c + SCENE_CAM, Look = c + SCENE_LOOK, Yaw = 0, Distance = 0, Height = 0, Fov = 66 - 6 * u, Rate = 8 })
+	local fov = 66 - 6 * u
+	local pos, look = c + SCENE_CAM, c + SCENE_LOOK
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+	if UserInputService.TouchEnabled and vp and vp.Y > 0 then
+		local fwd = (look - pos).Unit
+		local right = fwd:Cross(Vector3.yAxis).Unit
+		local rel = c + Vector3.new(0, 3, 0) - pos -- the crouched body's middle
+		local want = (2 * SCENE_TOUCH_X - 1) * rel:Dot(fwd) * math.tan(math.rad(fov / 2)) * vp.X / vp.Y
+		local shift = right * (rel:Dot(right) - want)
+		pos += shift
+		look += shift
+	end
+	cam.SetCutsceneShot({ Focus = c, Pos = pos, Look = look, Yaw = 0, Distance = 0, Height = 0, Fov = fov, Rate = 8 })
 end
 
 -- holo boost rings (Hub.luau, s = 9 / 19 / 29 on the corridor line): collected once, spun about the flight line
@@ -1424,6 +1437,14 @@ function M.Start(_c: any)
 	if not ui and pg then
 		FallbackLaunchUI.Mount(pg)
 		ui = FallbackLaunchUI
+	end
+	local viewCam = workspace.CurrentCamera
+	if viewCam then -- a rotated or resized screen moves the touch framing of the Launchpad scene
+		viewCam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			if phase == "Aiming" or phase == "Timing" then
+				sceneShot()
+			end
+		end)
 	end
 	if ui then
 		local function connect(sigName: string, fn: (...any) -> ())
