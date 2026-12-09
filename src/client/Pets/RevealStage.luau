@@ -32,7 +32,7 @@ local RIG: { [string]: { Color3 } } = {
 	DarkOrbit = { Color3.fromRGB(240, 232, 255), MAG, Color3.fromRGB(120, 210, 255) },
 	Blackout = { Color3.fromRGB(255, 248, 236), CYAN, Color3.fromRGB(255, 210, 150) },
 }
-local RIG_POWER: { [string]: number } = { Blackout = 0.65, Pop = 0.6 } -- cream armour bloomed to white at full power
+local RIG_POWER: { [string]: number } = { Blackout = 0.65, Pop = 0.6, DarkOrbit = 0.65 } -- cream armour bloomed to white at full power; the cyan Storm Dragon washed to white-cyan under the Mythic rig
 local CLOUD_TINT: { [string]: { Color3 } } = {
 	Pop = { WHITE, Color3.fromRGB(214, 228, 255) },
 	GoldBeam = { Color3.fromRGB(255, 244, 222), Color3.fromRGB(255, 214, 150) },
