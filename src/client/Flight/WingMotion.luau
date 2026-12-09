@@ -219,8 +219,8 @@ local function step(rawDt: number)
 				end
 				local on = mode == "fly" or mode == "launch"
 				local rate = if mode == "launch" then 140 else 60
-				if not on and rig.thrustOn and mode == "flare" then
-					-- stamina 0: the T4 thrusters sputter out over 0.25 s instead of cutting at once
+				if not on and rig.thrustOn and (mode == "flare" or rig.sputter) then
+					-- stamina 0: the T4 thrusters sputter out over 0.25 s instead of cutting at once ("flare" lasts only 0.2 s)
 					rig.sputter = rig.sputter or now + 0.25
 					if now < rig.sputter then
 						on, rate = true, 18
