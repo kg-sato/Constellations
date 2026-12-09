@@ -770,6 +770,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	f.scale = 1
 	LightingFx.TweenTo(snap, 0.8)
+	if RevealStage then
+		RevealStage.Unfit(0.8)
+	end
 	Signals.Duck:Fire(false)
 	-- crescent beside the player for the summary: the hero in front, the others either side
 	for i, p in f.pets do

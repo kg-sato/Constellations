@@ -31,38 +31,6 @@
   "offscreen": [],
   "smallTargets": []
  },
- "ipad_4x3": {
-  "device": "ipad_10th_generation",
-  "resolution": "1180, 820",
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "Toasts",
-   "LaunchUI",
-   "RevealUI",
-   "RevealBars",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1179,
-   819
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
  "phone_20x9": {
   "device": "samsung_galaxy_s25_ultra",
   "resolution": "780, 360",

@@ -510,6 +510,23 @@ function M.Fit(model: Model, tier: string)
 	lamp(c + toCam * (1.1 * R + 2) - Vector3.new(0, size.Y * 0.5 + 0.6, 0), aim, col[3], 2.5 * pw, R * 2.6 + 8, 80) -- fill
 end
 
+-- fade the 3-point rig out: it is aimed at the hero's reveal spot and over-lights the summary beside it
+function M.Unfit(seconds: number)
+	local rig = root and root:FindFirstChild("LightRig")
+	if not rig then
+		return
+	end
+	rig.Name = "LightRigFading"
+	for _, l in rig:GetDescendants() do
+		if l:IsA("Light") then
+			TweenService:Create(l, TweenInfo.new(seconds), { Brightness = 0 }):Play()
+		end
+	end
+	task.delay(seconds, function()
+		rig:Destroy()
+	end)
+end
+
 function M.End()
 	table.clear(lines)
 	table.clear(clouds)
