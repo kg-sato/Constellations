@@ -1,0 +1,1025 @@
+"""voxel_wings (Day 3 P4): the six buyable wing tiers as thick stepped-voxel wings made of bevelled blocks, split into
+articulated Inner + Outer segments per wing (docs/DAY3_OVERNIGHT_INSTRUCTIONS.md, Priority 4).
+
+"C:/Users/kgsat/Documents/Scheduler/build/tools/blender-4.3.2-windows-x64/blender.exe" -b --factory-startup -P tools/art/voxel_wings.py -- [Id ...] [norender]
+
+Ids: FeatherStarter PrismFeathers ThunderWings AeroJets LunarShards GalaxyWings (none = all six).
+Writes assets/models/VoxelWings/<Id>.glb, <Id>.json, <Id>.blend and qa/wings_v3/<Id>_views.png, <Id>_flex.png; after a
+run that leaves all six hero shots in qa/wings_v3/_hero, also qa/wings_v3/tiers_back.jpg.
+
+Frame (same as the Day 2 shells, tools/wing_tiers_swap.py + tools/gates/build_wings.luau):
+* Blender +X = character's left, -Y = character front, +Z up; Blender (x, y, z) -> UpperTorso space (-x, z, y).
+* The Blender ORIGIN is the wing Root = build_wings ATTACH CFrame.new(0, 0.45, 0.62) in UpperTorso space (upper back,
+  0.12 behind the torso's back face), so the UpperTorso centre sits at Blender (0, -0.62, -0.45).
+* 1 Blender metre = 1 stud. Colour = face-corner attribute "Col" -> glTF COLOR_0, written as the sRGB value / 255 (voxlib's
+  pre-encode: Roblox shows COLOR_0 as sRGB and multiplies it by MeshPart.Color). One material "vc", no UVs, no textures.
+
+A wing is laid out flat in a canonical plane (u along the leading edge from the shoulder, v up, w thickness toward the
+back camera; nominal leading edge 5 studs, joint at u = 2.25) as a list of pieces: convex outlines extruded to a
+thickness with a chamfered back face. wing_matrix() bends that plane into the rest pose (elevation, sweep back, a
+lean-back tilt so a top wing's trailing feathers sit behind the bottom wing's); the R side is the true X mirror.
+Faces get one of four ramp tones from their world normal (lit tops, base, cool undersides, tier tint in the shadows),
+and tucked feather roots darken toward the tint.
+"""
+import json, math, os, shutil, sys
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, "assets", "models", "VoxelWings")
+QA = os.path.join(ROOT, "qa", "wings_v3")
+IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
+ATTACH = [0.0, 0.45, 0.62]                      # Root in UpperTorso space (build_wings.luau ATTACH)
+UT = Vector((0.0, -0.62, -0.45))               # UpperTorso centre in Blender, relative to the Root origin
+J = 2.25                                        # nominal Inner -> Outer joint along the 5-stud leading edge
+KEY = Vector((0.0, 0.57, 0.82)).normalized()    # tone light: from behind and above (the camera side), X-symmetric
+B = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # canonical (u, v, w) -> Blender (u, w, v)
+
+
+def to_torso(p):
+    return [round(-p[0], 3), round(p[2], 3), round(p[1], 3)]
+
+
+# ------------------------------------------------------------------------------------------------ colour
+
+def mixc(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def ramp(base, tint, hi=None):
+    """[dark, lo, base, hi] sRGB: warm lifted highlight, shadows lean to the tier tint"""
+    h = hi or tuple(min(255.0, c + (255 - c) * 0.45 + d) for c, d in zip(base, (8, 5, -3)))
+    lo = mixc(tuple(c * 0.80 for c in base), tint, 0.22)
+    dk = mixc(tuple(c * 0.58 for c in base), tint, 0.42)
+    return [dk, lo, tuple(base), h]
+
+
+def tone(r, n):
+    if n.y < -0.55:                 # faces the avatar's back: cool underside
+        return r[1]
+    d = n.dot(KEY)
+    return r[3] if d > 0.70 else r[2] if d > 0.40 else r[1] if d > -0.30 else r[0]
+
+
+def smooth(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def hsh(i, j, s):
+    x = math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453
+    return x - math.floor(x)
+
+
+def vnoise(x, y, s):
+    xi, yi = math.floor(x), math.floor(y)
+    fx, fy = smooth(0, 1, x - xi), smooth(0, 1, y - yi)
+    a = hsh(xi, yi, s) * (1 - fx) + hsh(xi + 1, yi, s) * fx
+    b = hsh(xi, yi + 1, s) * (1 - fx) + hsh(xi + 1, yi + 1, s) * fx
+    return a * (1 - fy) + b * fy
+
+
+# ------------------------------------------------------------------------------------------------ pieces
+
+def P(seg, u, v, ang, L, W, T, w, shape="block", pal="arm", **kw):
+    d = dict(seg=seg, u=u, v=v, ang=ang, L=L, W=W, T=T, w=w, shape=shape, pal=pal)
+    d.update(kw)
+    return d
+
+
+def tip_of(pc, L, W, pal, shape=None, over=0.12, dw=0.05, **kw):
+    """a narrower block continuing a piece past its end: the stepped feather tip"""
+    a = math.radians(pc["ang"])
+    s = pc["L"] - over
+    return P(pc["seg"], pc["u"] + s * math.cos(a), pc["v"] + s * math.sin(a), pc["ang"], L, W, pc["T"], pc["w"] + dw,
+             shape or pc["shape"], pal, **kw)
+
+
+def along(pc, t, side=0.0):
+    """canonical (u, v) of a point t (0..1) along a piece's centre line, `side` studs across it"""
+    a = math.radians(pc["ang"])
+    return (pc["u"] + t * pc["L"] * math.cos(a) - side * math.sin(a),
+            pc["v"] + t * pc["L"] * math.sin(a) + side * math.cos(a))
+
+
+def bar(seg, p0, p1, W, T, w, pal, shape="block", **kw):
+    """block from canonical point p0 to p1"""
+    du, dv = p1[0] - p0[0], p1[1] - p0[1]
+    return P(seg, p0[0], p0[1], math.degrees(math.atan2(dv, du)), math.hypot(du, dv), W, T, w, shape, pal, **kw)
+
+
+def outline(shape, L, W):
+    h = W / 2
+    if shape == "block":
+        return [(0, -h), (L, -h), (L, h), (0, h)]
+    if shape == "point":
+        p = min(0.9 * W, 0.45 * L)
+        return [(0, -h), (L - p, -h), (L, 0), (L - p, h), (0, h)]
+    if shape == "point2":
+        p = min(0.8 * W, 0.3 * L)
+        return [(0, 0), (p, -h), (L - p, -h), (L, 0), (L - p, h), (p, h)]
+    if shape == "blunt":
+        q = 0.32 * W
+        return [(0, -h), (L - q, -h), (L, -h + q), (L, h - q), (L - q, h), (0, h)]
+    if shape == "hex":
+        return [(L / 2 + L / 2 * math.cos(math.radians(a)), W / 2 * math.sin(math.radians(a))) for a in range(180, 540, 60)]
+    if shape == "wedge":                       # blade with a slanted end (one long edge)
+        return [(0, -h), (L, -h), (L - 0.55 * W, h), (0, h)]
+    raise ValueError(shape)
+
+
+def inset(pts, d):
+    n = len(pts)
+    out = []
+    for i in range(n):
+        a, b, c = Vector(pts[i - 1]), Vector(pts[i]), Vector(pts[(i + 1) % n])
+        e1, e2 = (b - a).normalized(), (c - b).normalized()
+        n1, n2 = Vector((-e1.y, e1.x)), Vector((-e2.y, e2.x))
+        m = n1 + n2
+        m = m.normalized() if m.length > 1e-6 else n1
+        out.append(b + m * (d / max(m.dot(n1), 0.25)))
+    return out
+
+
+class Geo:
+    def __init__(self):
+        self.v, self.f, self.c = [], [], []
+
+    def tris(self):
+        return sum(len(f) - 2 for f in self.f)
+
+
+def newell(pts):
+    n = Vector((0, 0, 0))
+    for i in range(len(pts)):
+        a, b = pts[i], pts[(i + 1) % len(pts)]
+        n.x += (a.y - b.y) * (a.z + b.z)
+        n.y += (a.z - b.z) * (a.x + b.x)
+        n.z += (a.x - b.x) * (a.y + b.y)
+    return n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))
+
+
+def slab(geo, pc, M, flip, rmp, tint, white=False):
+    """one piece -> geo (world coords). Outline in piece space (x along the length, y across), extruded along w with
+    a chamfer `ch` on the back (+w) face and optional `cb` on the front face."""
+    L, W, T = pc["L"], pc["W"], pc["T"]
+    loc = [Vector(p) for p in outline(pc["shape"], L, W)]
+    a = math.radians(pc["ang"])
+    ca, sa = math.cos(a), math.sin(a)
+    c = min(pc.get("ch", 0.08), 0.3 * W, 0.45 * T)
+    cb = min(pc.get("cb", 0.0), 0.3 * W, 0.3 * T)
+    wt, wb = pc["w"] + T / 2, pc["w"] - T / 2
+    rings = []
+    if cb > 0:
+        rings += [(inset(loc, cb), wb), (loc, wb + cb)]
+    else:
+        rings.append((loc, wb))
+    if c > 0:
+        rings += [(loc, wt - c), (inset(loc, c), wt)]
+    else:
+        rings.append((loc, wt))
+
+    def cw(p, w):
+        u, v = pc["u"] + p.x * ca - p.y * sa, pc["v"] + p.x * sa + p.y * ca
+        return M @ Vector((u, v, w)), (u, v), max(0.0, min(1.0, p.x / L))
+
+    base = len(geo.v)
+    idx, tt = [], []
+    for pts, w in rings:
+        row = []
+        for p in pts:
+            wp, _, t = cw(p, w)
+            row.append(len(geo.v))
+            geo.v.append(wp)
+            tt.append(t)
+        idx.append(row)
+    faces = [list(reversed(idx[0]))]
+    n = len(loc)
+    for k in range(len(idx) - 1):
+        r0, r1 = idx[k], idx[k + 1]
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append([r0[i], r0[j], r1[j], r1[i]])
+    faces.append(list(idx[-1]))
+    g = pc.get("grad", 0.0)
+    for f in faces:
+        if flip:
+            f = list(reversed(f))
+        geo.f.append(f)
+        if white:
+            geo.c.append([(255, 255, 255)] * len(f))
+            continue
+        tc = tone(rmp, newell([geo.v[i] for i in f]))
+        cols = []
+        for i in f:
+            k = 1.0 - g * (1.0 - smooth(0.0, 0.6, tt[i - base])) if g else 1.0
+            cols.append(mixc(mixc(tuple(x * 0.6 for x in tc), tint, 0.35), tc, k) if k < 1 else tc)
+        geo.c.append(cols)
+
+
+# ------------------------------------------------------------------------------------------------ poses
+
+def wing_matrix(side, theta, phi, tilt, root, vflip):
+    F = Matrix.Diagonal((1, -1 if vflip else 1, 1, 1))
+    Rt = Matrix.Rotation(math.radians(tilt), 4, "X")
+    M = (Matrix.Translation(Vector(root)) @ Matrix.Rotation(math.radians(phi), 4, "Z")
+         @ Matrix.Rotation(math.radians(-theta), 4, "Y") @ B @ F @ Rt)
+    if side == "R":
+        M = Matrix.Diagonal((-1, 1, 1, 1)) @ M
+    return M
+
+
+# layer pose: elevation of the leading edge, sweep back, lean-back tilt, root (L side), v flip, size, thickness scale,
+# fan = canonical angles of the first and last primary (the X: top primaries -10..+38 deg, bottom -4..-34 deg in the
+# back view, so a notch opens between the pairs at the sides)
+LAYERS = {
+    "Top": dict(theta=52, phi=18, tilt=-16, root=(0.45, 0.10, 0.05), vflip=False, size=1.0, tk=1.0, fan=(-62, -14)),
+    "Bottom": dict(theta=-58, phi=14, tilt=-4, root=(0.40, 0.14, -0.35), vflip=True, size=0.62, tk=0.85, fan=(-54, -24)),
+    "Mid": dict(theta=26, phi=26, tilt=-10, root=(0.45, 0.50, -0.15), vflip=False, size=0.5, tk=0.8, fan=(-56, -20)),
+}
+
+
+def scale_plan(plan, k, kt):
+    out = []
+    for pc in plan:
+        q = dict(pc)
+        for key in ("u", "v", "L", "W"):
+            if key in q:
+                q[key] = pc[key] * k
+        if "quad" in q:
+            q["quad"] = [(x * k, y * k) for x, y in pc["quad"]]
+        q["T"], q["w"] = pc["T"] * kt, pc["w"] * kt
+        if "ch" in q:
+            q["ch"] = pc["ch"] * min(1.0, 0.5 + 0.5 * k)
+        out.append(q)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ shared rows
+
+def arm(pal="arm", knuckle="knuckle", shape="block", w0=0.0):
+    return [P("Inner", -0.05, -0.38, 0, 1.0, 0.86, 0.56, 1.00 + w0, shape, pal, ch=0.11),      # shoulder cap
+            P("Inner", 0.80, -0.33, 0, 1.62, 0.68, 0.50, 0.93 + w0, shape, pal, ch=0.1),
+            P("Inner", J - 0.43, -0.33, 0, 0.86, 0.86, 0.62, 1.05 + w0, shape, knuckle, ch=0.12),  # wrist knuckle
+            P("Outer", J - 0.05, -0.30, 3, 1.2, 0.62, 0.48, 0.87 + w0, shape, pal, ch=0.09),
+            P("Outer", J + 1.05, -0.24, 5, 1.05, 0.52, 0.44, 0.84 + w0, shape, pal, ch=0.08),
+            P("Outer", J + 2.0, -0.15, 7, 0.95, 0.42, 0.40, 0.81 + w0, shape, pal, ch=0.08)]
+
+
+def oang(lay, u):
+    """direction of an Outer feather rooted at u: fans from lay['fan'][0] at the wrist to [1] at the tip"""
+    a0, a1 = lay["fan"]
+    return a0 + (a1 - a0) * max(0.0, min(1.0, (u - J) / 2.2))
+
+
+def fang(lay, u):
+    return -94 + 10 * max(0.0, u / J) if u < J else oang(lay, u)
+
+
+# nominal rows (u, v, L, W); a feather rooted at u < J belongs to the Inner, the rest to the Outer
+COV1 = [(0.25, -0.58, 0.85, .62), (0.8, -0.58, 0.95, .62), (1.35, -0.58, 0.9, .62), (1.9, -0.58, 1.0, .62),
+        (J + 0.3, -0.52, 0.85, .58), (J + 0.85, -0.46, 0.8, .54), (J + 1.4, -0.40, 0.75, .5), (J + 1.95, -0.34, 0.68, .44)]
+COV2 = [(0.2, -0.95, 1.1, .66), (0.75, -0.95, 1.2, .66), (1.3, -0.95, 1.3, .66), (1.85, -0.95, 1.4, .66),
+        (J + 0.25, -0.85, 1.35, .6), (J + 0.8, -0.72, 1.3, .56), (J + 1.35, -0.6, 1.2, .52), (J + 1.9, -0.48, 1.05, .46)]
+SEC = [(0.1, -1.25, 1.0, .78), (0.62, -1.25, 1.3, .78), (1.14, -1.25, 1.65, .78), (1.66, -1.25, 2.0, .78)]
+PRI = [(J + 0.1 + 0.42 * i, -1.1 + 0.15 * i, L, .84) for i, L in enumerate((2.7, 2.95, 3.15, 3.3, 3.35, 3.2))]
+LITE = dict(cov1=(0, 2, 3, 4, 6, 7), cov2=(0, 2, 3, 4, 5, 7), sec=(0, 2, 3), pri=(0, 2, 4, 5))
+
+
+def rows_of(name, tab, lay):
+    return [r for i, r in enumerate(tab) if not lay["lite"] or i in LITE[name]]
+
+
+def feather_rows(o, lay):
+    """the feathered layout shared by T1-T3: two covert rows, secondaries on the Inner, fanned primaries on the Outer.
+    o: shapes / palette keys / length and width multipliers per row, `tips` = (pal, glow) for the stepped tip blocks"""
+    out = []
+    wl = 1.15 if lay["lite"] else 1.0           # fewer, wider feathers on the small wings
+    for name, tab, T, win, wout, grad in (("cov1", COV1, 0.34, 0.64, 0.56, 0.25), ("cov2", COV2, 0.32, 0.40, 0.32, 0.45)):
+        n = {"Inner": 0, "Outer": 0}
+        for u, v, L, W in rows_of(name, tab, lay):
+            seg = "Inner" if u < J else "Outer"
+            pal = o.get("p" + name[-1], name) if seg == "Inner" else o.get("p" + name[-1] + "o", o.get("p" + name[-1], name))
+            out.append(P(seg, u, v, fang(lay, u), L * o.get("l" + name[-1], 1), W * o.get("w" + name[-1], 1) * wl, T,
+                         (win if seg == "Inner" else wout) + 0.025 * n[seg], o.get(name, "block"), pal, ch=0.08,
+                         grad=grad, uu=u))
+            n[seg] += 1
+    # an Inner filler feather under the wrist, aimed between the two fans: hidden at rest, it closes the wedge that opens
+    # between the last secondary and the first primary when the Outer flexes up
+    fl = [("Inner", (J - 0.15, -1.2, 2.3, .84), -0.04, True)] + \
+         [("Inner", r, 0.15 + 0.025 * i, False) for i, r in enumerate(rows_of("sec", SEC, lay))] + \
+         [("Outer", r, 0.05 + 0.03 * i, False) for i, r in enumerate(rows_of("pri", PRI, lay))]
+    for seg, (u, v, L, W), w, filler in fl:
+        pf = o.get("pf" if seg == "Inner" else "pfo", o.get("pf", "flight"))
+        ang = (fang(lay, J - 0.01) + lay["fan"][0]) / 2 if filler else fang(lay, u)
+        f = P(seg, u, v, ang, L * o.get("lf", 1), W * o.get("wf", 1) * wl, 0.30, w, o.get("flight", "blunt"), pf,
+              ch=0.08, grad=0.55, uu=u, role="flight")
+        out.append(f)
+        if o.get("tips"):
+            tp, glow = o["tips"]
+            out.append(tip_of(f, o.get("lt", 0.62), f["W"] * o.get("wt", 0.62), tp, o.get("tipshape"), glow=glow,
+                              ch=0.07, uu=u, role="tip"))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ tiers
+
+def plan_starter(lay):
+    return arm() + feather_rows(dict(tips=("tip", False), tipshape="blunt"), lay)
+
+
+def plan_prism(lay):
+    o = dict(cov1="point", cov2="point", flight="point", p1="c1", p2="c2", pf="cf", tips=("tipglow", True),
+             tipshape="point", lt=0.7, wt=0.55)
+    return arm() + feather_rows(o, lay)
+
+
+def plan_thunder(lay):
+    out = arm()
+    o = dict(cov1="block", cov2="point", flight="point2", pf="blade", wf=0.85, lf=1.12, l2=1.1)
+    rows = feather_rows(o, lay)
+    sec = [f for f in rows if f.get("role") == "flight" and f["seg"] == "Inner"]
+    for f in rows:
+        out.append(f)
+        if f.get("role") != "flight":
+            continue
+        top = f["w"] + f["T"] / 2 + 0.03
+        if f["seg"] == "Outer":
+            # jagged barb: a short blade breaking off the blade's outer edge, stepping the silhouette like a bolt
+            if f["u"] > J + 0.3:
+                bu, bv = along(f, 0.52, -0.22)
+                out.append(P(f["seg"], bu, bv, f["ang"] + 24, f["L"] * 0.42, 0.42, 0.26, f["w"] + 0.02, "point",
+                             "barb", ch=0.06, grad=0.3))
+            pts = [along(f, 0.10, 0.10), along(f, 0.42, -0.12), along(f, 0.60, 0.12), along(f, 0.92, -0.06)]
+        elif f in sec[-2:]:
+            pts = [along(f, 0.25, 0.1), along(f, 0.6, -0.1), along(f, 0.9, 0.06)]
+        else:
+            continue
+        # lightning core: a zigzag of glowing strokes on top of the blade
+        for p0, p1 in zip(pts, pts[1:]):
+            out.append(bar(f["seg"], p0, p1, 0.11, 0.07, top, "core", glow=True, ch=0.0))
+    return out
+
+
+def plan_aero(lay):
+    lite = lay["lite"]
+    out = [P("Inner", -0.05, -0.40, 0, 1.05, 0.95, 0.62, 1.02, "block", "slate", ch=0.12),      # shoulder housing
+           P("Inner", 0.85, -0.34, 0, 1.6, 0.72, 0.52, 0.94, "block", "slate", ch=0.1),
+           P("Inner", J - 0.45, -0.34, 0, 0.9, 0.9, 0.64, 1.07, "block", "white", ch=0.13),      # wrist block
+           P("Inner", 0.05, -0.80, 0, 0.75, 0.75, 0.2, 1.36, "hex", "white", ch=0.08),          # hex core housing
+           P("Inner", 0.17, -0.80, 0, 0.51, 0.51, 0.1, 1.48, "hex", "seam", glow=True, ch=0.0),  # hex core light
+           P("Outer", J - 0.05, -0.30, 4, 1.3, 0.66, 0.5, 0.88, "block", "slate", ch=0.1),
+           P("Outer", J + 1.15, -0.21, 6, 1.95, 0.56, 0.44, 0.85, "wedge", "slate", ch=0.09)]
+    # top blade plate along the leading edge with its seam light (REF-044's long white plate)
+    tb = P("Outer", J + 0.05, 0.05, 8, 3.4, 0.62, 0.34, 1.18, "wedge", "white", ch=0.1)
+    out.append(tb)
+    out.append(bar("Outer", along(tb, 0.08, -0.12), along(tb, 0.72, -0.12), 0.12, 0.06, tb["w"] + tb["T"] / 2 + 0.02,
+                   "seam", glow=True, ch=0.0))
+    # slate covert plates under the arm, then white flight plates; a cyan seam runs along each flight plate's upper edge
+    cov_in = [(0.25, -0.62, fang(lay, 0.25), 1.0), (0.95, -0.62, fang(lay, 0.95), 1.15), (1.65, -0.62, fang(lay, 1.65), 1.3)]
+    cov_out = [(u, v, fang(lay, u), L, W) for u, v, L, W in ((J + 0.35, -0.52, 1.25, 0.85), (J + 1.15, -0.44, 1.15, 0.8),
+                                                              (J + 1.95, -0.34, 1.0, 0.7))]
+    if lite:
+        cov_in, cov_out = cov_in[::2], cov_out[::2]
+    for i, (u, v, a, L) in enumerate(cov_in):
+        out.append(P("Inner", u, v, a, L, 0.82, 0.36, 0.62 + 0.03 * i, "blunt", "slate2", ch=0.09, grad=0.3))
+    for i, (u, v, a, L, W) in enumerate(cov_out):
+        out.append(P("Outer", u, v, a, L, W, 0.36, 0.55 + 0.03 * i, "blunt", "slate2", ch=0.09, grad=0.3))
+    fl_in = [(u, v, fang(lay, u), L) for u, v, L in ((0.2, -1.2, 1.3), (0.95, -1.2, 1.75), (1.7, -1.18, 2.2))]
+    fl_out = [(u, v, fang(lay, u), L) for u, v, L in ((J + 0.15, -1.0, 2.9), (J + 0.72, -0.86, 3.2), (J + 1.3, -0.7, 3.4),
+                                                       (J + 1.88, -0.55, 3.4), (J + 2.45, -0.4, 3.0))]
+    if lite:
+        fl_in, fl_out = fl_in[::2], fl_out[::2]
+    for seg, rows, w0 in (("Inner", fl_in, 0.2), ("Outer", fl_out, 0.1)):
+        for i, (u, v, a, L) in enumerate(rows):
+            f = P(seg, u, v, a, L, 1.0 * (1.15 if lite else 1.0), 0.34, w0 + 0.035 * i, "wedge", "white", ch=0.1,
+                  grad=0.5)
+            out.append(f)
+            out.append(bar(seg, along(f, 0.30, 0.34), along(f, 0.80, 0.34), 0.1, 0.05, f["w"] + f["T"] / 2 + 0.01,
+                           "seam", glow=True, ch=0.0))
+    return out
+
+
+def plan_lunar(lay):
+    lite = lay["lite"]
+    # silver frame along the leading edge (REF-047), stepped down to a blade
+    out = [P("Inner", -0.05, -0.36, 0, 1.0, 0.8, 0.5, 1.0, "block", "silver", ch=0.11),
+           P("Inner", 0.82, -0.32, 0, 1.6, 0.6, 0.44, 0.93, "block", "silver", ch=0.1),
+           P("Inner", J - 0.42, -0.32, 0, 0.84, 0.8, 0.56, 1.04, "point2", "silver", ch=0.12)]
+    if lite:                                   # small wings: the hand is two floating shards, not a silver bar
+        out += [P("Outer", J + 0.1, -0.3, 5, 1.3, 0.62, 0.4, 0.88, "point2", "shard_hi", ch=0.09),
+                P("Outer", J + 1.6, -0.18, 9, 1.2, 0.5, 0.36, 0.86, "point2", "shard_hi", ch=0.08)]
+    else:
+        out += [P("Outer", J - 0.05, -0.28, 6, 1.45, 0.56, 0.42, 0.87, "block", "silver", ch=0.09),
+                P("Outer", J + 1.3, -0.12, 10, 1.4, 0.46, 0.38, 0.84, "point", "silver", ch=0.08)]
+    # crescent horn at the tip: three stepped shards curling up and in
+    cr = [(J + 2.55, 0.05, 24, 0.9, 0.5), (J + 3.3, 0.45, 52, 0.85, 0.42), (J + 3.75, 1.1, 84, 0.8, 0.32)]
+    if lite:                                   # no crescent on the small wings (it reads as legs there)
+        cr = []
+    for i, (u, v, a, L, W) in enumerate(cr):
+        out.append(P("Outer", u, v, a, L, W, 0.34, 0.9 + 0.03 * i, "point2", "shard_hi", ch=0.07))
+    # floating shards: every feather is a line of detached crystals over a glowing core bar that shows in the gaps
+    lines = [(seg, u, v, fang(lay, u), L, 1 if seg == "Inner" else 2) for seg, u, v, L in (
+        ("Inner", 0.25, -0.85, 1.5), ("Inner", 0.95, -0.85, 1.9), ("Inner", 1.65, -0.85, 2.3), ("Outer", J + 0.25, -0.75, 3.0),
+        ("Outer", J + 0.95, -0.6, 3.2), ("Outer", J + 1.65, -0.45, 3.2), ("Outer", J + 2.35, -0.3, 2.9))]
+    if lite:
+        lines = [lines[i] for i in (0, 2, 3, 5, 6)]
+    for i, (seg, u, v, a, L, n) in enumerate(lines):
+        core = P(seg, u, v, a, L, 0.26, 0.14, 0.3, "block", "gap", glow=True, ch=0.0)
+        out.append(core)
+        gap = 0.3
+        seglen = (L - gap * (n - 1)) / n
+        for k in range(n):
+            s0 = k * (seglen + gap)
+            pu, pv = along(core, s0 / L)
+            W = (0.74 - 0.12 * k) * (1.15 if lite else 1.0)
+            out.append(P(seg, pu, pv, a, seglen, W, 0.34 - 0.04 * k, 0.36 + 0.02 * k + 0.01 * i, "point2",
+                         "shard" if k == 0 else "shard_tip", ch=0.08, grad=0.25))
+    # small covert shards under the frame
+    cov = [(seg, u, v, fang(lay, u), L) for seg, u, v, L in (("Inner", 0.6, -0.5, 0.8), ("Inner", 1.6, -0.5, 0.85),
+                                                              ("Outer", J + 0.6, -0.42, 0.85), ("Outer", J + 1.55, -0.3, 0.8))]
+    for i, (seg, u, v, a, L) in enumerate(cov if not lite else cov[::2]):
+        out.append(P(seg, u, v, a, L, 0.5, 0.3, 0.66 + 0.02 * i, "point2", "shard_hi", ch=0.07))
+    return out
+
+
+def nebula(seed):
+    def fn(u, v):
+        n = vnoise(u * 0.9 + seed, v * 0.9, 3)
+        n2 = vnoise(u * 2.1, v * 2.1 + seed, 7)
+        if hsh(round(u * 3.1), round(v * 3.3), seed) > 0.93:
+            return (255, 246, 255)                                 # star pixel
+        c = mixc((58, 22, 128), (132, 52, 214), smooth(0.2, 0.5, n))
+        c = mixc(c, (236, 82, 210), smooth(0.5, 0.75, n))
+        return mixc(c, (82, 96, 236), 0.6 * smooth(0.55, 0.8, n2))
+    return fn
+
+
+def plan_galaxy(lay, seed=0.0):
+    """REF-050 bat wing: heavy stepped gold arm and ribs fanning from the wrist, pixel-nebula membrane panels between
+    them (the Inner panel runs from the shoulder to the lowest rib), glowing core pixels in every panel"""
+    lite = lay["lite"]
+    out = arm(pal="gold", knuckle="gold_hi", w0=0.08)
+    for i, (u, v, L, W) in enumerate(r for r in rows_of("cov1", COV1, lay) if r[0] < J):    # gold band, inner arm
+        out.append(P("Inner", u, v, fang(lay, u), L * 0.85, W, 0.34, 0.92 + 0.02 * i, "block", "gold", ch=0.08, grad=0.3))
+    a0, a1 = lay["fan"]
+    Ls = (3.6, 4.2, 4.3) if lite else (3.4, 3.9, 4.3, 4.4, 4.1)
+    ribs = [(J + 0.12 * i, -0.45 + 0.04 * i, a0 + (a1 - a0) * i / (len(Ls) - 1), L) for i, L in enumerate(Ls)]
+    for i, (u, v, a, L) in enumerate(ribs):
+        r = P("Outer", u, v, a, L * 0.5, 0.46, 0.62, 0.8 + 0.02 * i, "block", "gold", ch=0.1)
+        m = tip_of(r, L * 0.34, 0.34, "gold", "block", over=0.1, dw=-0.05, ch=0.08)
+        t = tip_of(m, L * 0.26, 0.24, "gold_hi", "point", over=0.08, dw=-0.04, ch=0.06)
+        out += [r, m, t]
+
+    def end(rb, f):
+        ra = math.radians(rb[2])
+        return (rb[0] + f * rb[3] * math.cos(ra), rb[1] + f * rb[3] * math.sin(ra))
+
+    fa = math.radians(fang(lay, 0.25))
+    reach = 1.7 if lite else 2.3
+    panels = [("Inner", [(0.25, -0.55), (0.25 + reach * math.cos(fa), -0.55 + reach * math.sin(fa)), end(ribs[0], 0.82),
+                         (J - 0.2, -0.5)])]
+    panels += [("Outer", [end(ribs[i], 0.1), end(ribs[i], 0.9), end(ribs[i + 1], 0.9), end(ribs[i + 1], 0.1)])
+               for i in range(len(ribs) - 1)]
+    for i, (seg, q) in enumerate(panels):
+        out.append(quad_panel(seg, q, 0.26, 0.55 + 0.01 * i, nebula(seed + i * 3.7)))
+        cu, cv = sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4
+        for du, dv, sz in ((0.0, 0.0, 0.36), (0.3, -0.36, 0.24)):
+            out.append(P(seg, cu + du - sz / 2, cv + dv, 0, sz, sz, 0.12, 0.72, "block", "core", glow=True, ch=0.0))
+    return out
+
+
+def quad_panel(seg, corners, T, w, fn, nx=3, ny=5):
+    """pixel-nebula slab over a convex quad (corners in canonical u, v: inner-a, outer-a, outer-b, inner-b)"""
+    return dict(seg=seg, quad=corners, T=T, w=w, fn=fn, nx=nx, ny=ny, pal="panel")
+
+
+def quad_slab(geo, pc, M, flip, rmp, tint):
+    """quad_panel -> geo: sides and back toned, front face split into nx x ny pixels coloured fn(u, v)"""
+    q = [Vector(p) for p in pc["quad"]]
+    if (q[1] - q[0]).to_3d().cross((q[3] - q[0]).to_3d()).z < 0:   # make the (u, v) corner order counter-clockwise
+        q = [q[0], q[3], q[2], q[1]]
+    wt, wb = pc["w"] + pc["T"] / 2, pc["w"] - pc["T"] / 2
+    base = len(geo.v)
+    for w in (wb, wt):
+        for p in q:
+            geo.v.append(M @ Vector((p.x, p.y, w)))
+    faces = [[base + 3, base + 2, base + 1, base + 0]]
+    for i in range(4):
+        j = (i + 1) % 4
+        faces.append([base + i, base + j, base + 4 + j, base + 4 + i])
+    for f in faces:
+        f = list(reversed(f)) if flip else f
+        geo.f.append(f)
+        geo.c.append([tone(rmp, newell([geo.v[i] for i in f]))] * len(f))
+    nx, ny = pc["nx"], pc["ny"]
+    gi = {}
+    for iy in range(ny + 1):
+        for ix in range(nx + 1):
+            s, t = iy / ny, ix / nx
+            p = (q[0] * (1 - s) + q[1] * s) * (1 - t) + (q[3] * (1 - s) + q[2] * s) * t
+            gi[(ix, iy)] = len(geo.v)
+            geo.v.append(M @ Vector((p.x, p.y, wt)))
+    for iy in range(ny):
+        for ix in range(nx):
+            f = [gi[(ix, iy)], gi[(ix, iy + 1)], gi[(ix + 1, iy + 1)], gi[(ix + 1, iy)]]
+            s, t = (iy + .5) / ny, (ix + .5) / nx
+            p = (q[0] * (1 - s) + q[1] * s) * (1 - t) + (q[3] * (1 - s) + q[2] * s) * t
+            col = pc["fn"](p.x, p.y)
+            f = list(reversed(f)) if flip else f
+            geo.f.append(f)
+            geo.c.append([col] * 4)
+
+
+# ------------------------------------------------------------------------------------------------ tier table
+# span = top pair tip to tip (studs); pal = base sRGB per palette key; glow = colour per (layer, segment); tint = shadows
+
+TIERS = {
+    "FeatherStarter": dict(
+        tier=1, span=11.6, plan=plan_starter, tint=(122, 112, 196),
+        pal=dict(arm=(255, 247, 230), knuckle=(255, 196, 62), cov1=(255, 251, 241), cov2=(250, 245, 232),
+                 flight=(255, 252, 245), tip=(255, 186, 46)),
+        hi=dict(tip=(255, 232, 120), knuckle=(255, 236, 140))),
+    "PrismFeathers": dict(
+        tier=2, span=12.2, plan=plan_prism, tint=(160, 120, 220),
+        pal=dict(arm=(255, 236, 248), knuckle=(214, 190, 255), c1=(255, 196, 228), c2=(218, 196, 255),
+                 cf=(176, 220, 255)),
+        span_pal=dict(c1=((255, 190, 226), (222, 196, 255), (186, 222, 255)),
+                      c2=((248, 178, 222), (206, 184, 255), (168, 214, 255)),
+                      cf=((255, 205, 234), (214, 198, 255), (160, 216, 255))),
+        glow={("Top", "Inner"): (255, 140, 214), ("Top", "Outer"): (120, 214, 255),
+              ("Bottom", "Inner"): (190, 150, 255), ("Bottom", "Outer"): (140, 255, 226)}),
+    "ThunderWings": dict(
+        tier=3, span=12.8, plan=plan_thunder, tint=(18, 22, 96),
+        pal=dict(arm=(34, 58, 150), knuckle=(80, 170, 255), cov1=(70, 132, 240), cov2=(52, 108, 226),
+                 blade=(60, 128, 246), barb=(86, 158, 255)),
+        hi=dict(blade=(150, 210, 255), barb=(170, 222, 255), cov1=(150, 205, 255)),
+        glow={k: (70, 238, 255) for k in (("Top", "Inner"), ("Top", "Outer"), ("Bottom", "Inner"), ("Bottom", "Outer"))}),
+    "AeroJets": dict(
+        tier=4, span=13.4, plan=plan_aero, tint=(46, 66, 120),
+        pal=dict(white=(238, 243, 250), slate=(84, 98, 124), slate2=(108, 122, 148), thr=(92, 104, 128),
+                 thr2=(232, 238, 248)),
+        glow={k: (56, 226, 255) for k in (("Top", "Inner"), ("Top", "Outer"), ("Bottom", "Inner"), ("Bottom", "Outer"),
+                                          ("Thruster", None))}),
+    "LunarShards": dict(
+        tier=5, span=14.0, plan=plan_lunar, tint=(64, 84, 182),
+        pal=dict(silver=(208, 218, 236), shard=(176, 206, 255), shard_tip=(132, 168, 252), shard_hi=(206, 228, 255),
+                 ring=(214, 224, 242)),
+        glow={k: (110, 236, 255) for k in (("Top", "Inner"), ("Top", "Outer"), ("Bottom", "Inner"), ("Bottom", "Outer"))}
+        | {("MoonRing", None): (196, 238, 255)}),
+    "GalaxyWings": dict(
+        tier=6, span=14.6, plan=plan_galaxy, tint=(64, 22, 112),
+        # three pairs in separate sectors (back view): top ribs -8..+46 deg, middle -26..+8, bottom -26..-52
+        layers=dict(Top=dict(fan=(-60, -6)), Mid=dict(theta=14, fan=(-40, -6), root=(0.45, 0.55, -0.2)),
+                    Bottom=dict(theta=-60, fan=(-34, -8))),
+        pal=dict(gold=(255, 196, 64), gold_hi=(255, 214, 96), panel=(110, 44, 190)),
+        hi=dict(gold=(255, 240, 160), gold_hi=(255, 246, 186)),
+        glow={("Top", "Inner"): (178, 96, 255), ("Top", "Outer"): (255, 92, 226), ("Bottom", "Inner"): (178, 96, 255),
+              ("Bottom", "Outer"): (255, 92, 226), ("Mid", "Inner"): (178, 96, 255), ("Mid", "Outer"): (255, 92, 226)}),
+}
+
+
+# ------------------------------------------------------------------------------------------------ build
+
+def ramps_for(cfg):
+    his = cfg.get("hi", {})
+    return {k: ramp(v, cfg["tint"], his.get(k)) for k, v in cfg["pal"].items()}
+
+
+def piece_ramp(cfg, rmps, pc, span_u):
+    sp = cfg.get("span_pal", {}).get(pc["pal"])
+    if sp and "uu" in pc:
+        t = max(0.0, min(1.0, pc["uu"] / span_u))
+        base = mixc(sp[0], sp[1], t * 2) if t < 0.5 else mixc(sp[1], sp[2], t * 2 - 1)
+        return ramp(base, cfg["tint"])
+    return rmps.get(pc["pal"], rmps.get("arm") or next(iter(rmps.values())))
+
+
+def build_wing(cfg, rmps, layer, side, k, geos, pivots):
+    """one wing (layer, side) into geos[(layer, seg, side, glow)]; records the Inner / Outer pivots"""
+    lp = dict(LAYERS[layer], **cfg.get("layers", {}).get(layer, {}))
+    ks = k * lp["size"]
+    plan = scale_plan(cfg["plan"](dict(lp, lite=layer != "Top")), ks, lp["tk"])
+    M = wing_matrix(side, lp["theta"], lp["phi"], lp["tilt"], lp["root"], lp["vflip"])
+    flip = M.to_3x3().determinant() < 0
+    for pc in plan:
+        key = (layer, pc["seg"], side, bool(pc.get("glow")))
+        g = geos.setdefault(key, Geo())
+        if "quad" in pc:
+            quad_slab(g, pc, M, flip, rmps["panel"], cfg["tint"])
+        else:
+            slab(g, pc, M, flip, piece_ramp(cfg, rmps, pc, 5.0 * ks), cfg["tint"], white=bool(pc.get("glow")))
+    wm = 0.6 * lp["tk"]
+    pivots[(layer, "Inner", side)] = M @ Vector((0.0, -0.36 * ks, wm))
+    pivots[(layer, "Outer", side)] = M @ Vector((J * ks, -0.32 * ks, wm))
+
+
+def half_span(cfg, k):
+    geos, piv = {}, {}
+    build_wing(cfg, ramps_for(cfg), "Top", "L", k, geos, piv)
+    return max(p.x for key, g in geos.items() for p in g.v)
+
+
+def fit_k(cfg):
+    k = 1.0
+    for _ in range(3):
+        hs = half_span(cfg, k)
+        r0 = LAYERS["Top"]["root"][0]
+        k *= (cfg["span"] / 2 - r0) / max(hs - r0, 1e-3)
+    return k
+
+
+def mirror_geo(g):
+    m = Geo()
+    m.v = [Vector((-p.x, p.y, p.z)) for p in g.v]
+    m.f = [list(reversed(f)) for f in g.f]
+    m.c = [list(reversed(c)) for c in g.c]
+    return m
+
+
+def box_piece(geo, center, size, rmp, tint, rot=Matrix.Identity(4), ch=0.06, white=False, shape="block"):
+    """world-space bevelled block (extras): length along local X, width local Y, thickness local Z"""
+    L, W, T = size
+    M = Matrix.Translation(Vector(center)) @ rot @ Matrix.Translation(Vector((-L / 2, 0, 0)))
+    pc = P("x", 0.0, 0.0, 0.0, L, W, T, 0.0, shape, "x", ch=ch, cb=ch)
+    slab(geo, pc, M, M.to_3x3().determinant() < 0, rmp, tint, white=white)
+
+
+def build_thrusters(cfg, rmps, geos):
+    """T4: two boxy thrusters on the lower back, nozzles pointing down and a little back (exhaust along -Z, +Y)"""
+    tilt = math.radians(28)
+    rot = Matrix.Rotation(tilt, 4, "X") @ Matrix.Rotation(math.radians(90), 4, "Y")   # local X -> down/back
+    d = (rot @ Vector((1, 0, 0, 0))).to_3d().normalized()
+    info = {}
+    for i, sx in ((1, 1), (2, -1)):
+        g, gg = Geo(), Geo()
+        c = Vector((0.5 * sx, 0.95, -1.0))
+        box_piece(g, c, (1.15, 0.72, 0.72), rmps["thr2"], cfg["tint"], rot, ch=0.1)                 # white housing
+        box_piece(g, c - d * 0.2 + Vector((0, 0.3, 0.16)), (0.6, 0.5, 0.22), rmps["slate"], cfg["tint"], rot, ch=0.05)
+        box_piece(g, c + d * 0.6, (0.32, 0.86, 0.86), rmps["slate"], cfg["tint"], rot, ch=0.08)         # nozzle collar
+        box_piece(g, c + d * 0.84, (0.22, 0.68, 0.68), rmps["thr"], cfg["tint"], rot, ch=0.05)          # nozzle lip
+        box_piece(gg, c + d * 0.93, (0.1, 0.52, 0.52), None, None, rot, ch=0.0, white=True)             # exhaust light
+        name = "Thruster%d" % i
+        geos[name] = (g, c, None, "extra")
+        geos[name + "Glow"] = (gg, c, name, "glow")
+        info[name] = [round(v, 3) for v in to_torso(d)]
+    return info
+
+
+def build_ring(cfg, rmps, geos):
+    """T5: a voxel moonstone ring on the back, in the XZ plane (faces the back camera), spun by the game about +Y"""
+    c = Vector((0.0, 1.75, -0.72))
+    g, gg = Geo(), Geo()
+    n, R = 14, 1.22
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        rot = Matrix.Rotation(math.pi / 2 - a, 4, "Y") @ Matrix.Rotation(-math.pi / 2, 4, "X")   # thickness -> +Y
+        p = c + Vector((R * math.cos(a), 0, R * math.sin(a)))
+        box_piece(g, p, (2 * math.pi * R / n * 1.02, 0.3 + 0.08 * (i % 2), 0.22 + 0.08 * (i % 2)), rmps["ring"],
+                  cfg["tint"], rot, ch=0.06)
+    for i in range(4):
+        a = 2 * math.pi * (i + 0.5) / 4
+        rot = Matrix.Rotation(math.pi / 2 - a, 4, "Y") @ Matrix.Rotation(-math.pi / 2, 4, "X")
+        p = c + Vector((R * math.cos(a), 0.0, R * math.sin(a)))
+        box_piece(gg, p, (0.6, 0.56, 0.46), None, None, rot, ch=0.0, white=True, shape="point2")
+    geos["MoonRing"] = (g, c, None, "extra")
+    geos["MoonRingGlow"] = (gg, c, "MoonRing", "glow")
+    return {"MoonRing": [0.0, 0.0, 1.0]}
+
+
+def vc_material():
+    m = bpy.data.materials.new("vc")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "Col"
+    nt.links.new(vc.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.5
+    return m
+
+
+def make_obj(name, geo, pivot, mat):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(p - pivot) for p in geo.v], [], [tuple(f) for f in geo.f])
+    me.update()
+    assert len(me.polygons) == len(geo.f), name
+    ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    me.color_attributes.active_color = ca
+    arr = []
+    for cols in geo.c:
+        for c in cols:
+            arr += [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, 1.0]   # sRGB value as stored (voxlib pre-encode)
+    ca.data.foreach_set("color", arr)
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    ob.location = pivot
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def tris(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def bbox(obs):
+    pts = [o.matrix_world @ v.co for o in obs for v in o.data.vertices]
+    mn = Vector([min(p[i] for p in pts) for i in range(3)])
+    mx = Vector([max(p[i] for p in pts) for i in range(3)])
+    return mn, mx
+
+
+def build(tid):
+    cfg = TIERS[tid]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    rmps = ramps_for(cfg)
+    k = fit_k(cfg)
+    geos, piv = {}, {}
+    layers = ["Top", "Bottom"] + (["Mid"] if tid == "GalaxyWings" else [])
+    for layer in layers:
+        build_wing(cfg, rmps, layer, "L", k, geos, piv)
+    for key in [kk for kk in geos if kk[2] == "L"]:
+        geos[(key[0], key[1], "R", key[3])] = mirror_geo(geos[key])
+    for (layer, seg, side) in list(piv):
+        if side == "L":
+            p = piv[(layer, seg, side)]
+            piv[(layer, seg, "R")] = Vector((-p.x, p.y, p.z))
+    extras, ext_dirs = {}, {}
+    if tid == "AeroJets":
+        ext_dirs = build_thrusters(cfg, rmps, extras)
+    if tid == "LunarShards":
+        ext_dirs = build_ring(cfg, rmps, extras)
+    mat = vc_material()
+    objs, parts = [], []
+    order = [(layer, seg, side) for layer in layers for side in ("L", "R") for seg in ("Inner", "Outer")]
+    for layer, seg, side in order:
+        name = layer + seg + side
+        pv = piv[(layer, seg, side)]
+        ob = make_obj(name, geos[(layer, seg, side, False)], pv, mat)
+        objs.append(ob)
+        parts.append(dict(ob=ob, name=name, parent=None if seg == "Inner" else layer + "Inner" + side, kind="segment",
+                          side=side, layer=layer))
+        gk = (layer, seg, side, True)
+        if gk in geos and geos[gk].f:
+            go = make_obj(name + "Glow", geos[gk], pv, mat)        # glow pivot = its segment's pivot
+            objs.append(go)
+            parts.append(dict(ob=go, name=name + "Glow", parent=name, kind="glow", side=side, layer=layer,
+                              glow_color=list(cfg["glow"][(layer, seg)])))
+    for name, (g, c, parent, kind) in extras.items():
+        ob = make_obj(name, g, c, mat)
+        objs.append(ob)
+        e = dict(ob=ob, name=name, parent=parent, kind=kind, side=("L" if name[8] == "1" else "R")
+                 if name.startswith("Thruster") else None, layer=None)
+        if kind == "glow":
+            e["glow_color"] = list(cfg["glow"][(parent.rstrip("12") if parent.startswith("Thruster") else parent, None)])
+        if name in ext_dirs:
+            e["exhaust_dir_torso" if name.startswith("Thruster") else "spin_axis_torso"] = ext_dirs[name]
+        parts.append(e)
+    # export
+    os.makedirs(OUT, exist_ok=True)
+    glb = os.path.join(OUT, tid + ".glb")
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    kw = dict(filepath=glb, export_format="GLB", use_selection=True, export_yup=True, export_apply=True,
+              export_normals=True, export_texcoords=False, export_materials="EXPORT")
+    try:
+        bpy.ops.export_scene.gltf(export_vertex_color="ACTIVE", **kw)
+    except TypeError:
+        bpy.ops.export_scene.gltf(export_colors=True, **kw)
+    top = [p["ob"] for p in parts if p["layer"] == "Top"]
+    mn, mx = bbox(top)
+    jparts = []
+    for p in parts:
+        o = p["ob"]
+        bmn, bmx = bbox([o])
+        cen, size = (bmn + bmx) / 2, bmx - bmn
+        d = dict(name=p["name"], parent=p["parent"], kind=p["kind"], side=p["side"], layer=p["layer"],
+                 pivot_torso=to_torso(o.location), bbox_center_torso=to_torso(cen),
+                 bbox_size_torso=[round(size.x, 3), round(size.z, 3), round(size.y, 3)], tris=tris(o))
+        for key in ("glow_color", "exhaust_dir_torso", "spin_axis_torso"):
+            if key in p:
+                d[key] = p[key]
+        jparts.append(d)
+    info = dict(
+        id=tid, tier=cfg["tier"],
+        origin_note=("Blender origin = the wing Root, the Day 2 attach point CFrame.new(0, 0.45, 0.62) in UpperTorso space "
+                     "(tools/gates/build_wings.luau ATTACH, stored as the template's AttachCFrame), i.e. upper back, 0.12 "
+                     "studs behind the torso's back face. Axis map Blender (x, y, z) -> torso (-x, z, y) (tools/"
+                     "wing_tiers_swap.py, measured on the spike 8 avatar). Every *_torso value is Root-relative in "
+                     "UpperTorso axes (+X right, +Y up, +Z back); add attach_torso for UpperTorso-relative. Objects carry "
+                     "no rotation or scale. Roblox's GLB import centres each MeshPart on its bounding box, so place a part "
+                     "at Root * CFrame.new(bbox_center_torso) and put its Motor6D joint at pivot_torso. Joints: Inner "
+                     "pivot = shoulder root, Outer pivot = the wrist on the leading edge, glows share their parent "
+                     "segment's pivot (weld them), extras pivot at their own centre. Colours are vertex colours: set "
+                     "MeshPart.Color white for segments and extras; glows carry white vertex colour, so set Color = "
+                     "glow_color and Material = Neon."),
+        attach_torso=ATTACH, axes="Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
+        tris_total=sum(tris(p["ob"]) for p in parts), tris_top_pair=sum(tris(o) for o in top),
+        span=round(mx.x - mn.x, 3), scale_k=round(k, 4), parts=jparts)
+    with open(os.path.join(OUT, tid + ".json"), "w") as fh:
+        json.dump(info, fh, indent=2)
+    bpy.context.preferences.filepaths.save_version = 0          # no .blend1 backups next to the exports
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, tid + ".blend"), compress=True)
+    print("TIER", tid, "tris", info["tris_total"], "top pair", info["tris_top_pair"], "span", info["span"])
+    return info, parts
+
+
+# ------------------------------------------------------------------------------------------------ renders
+
+VIEWS = {"back": (0, 1, 0.16), "back34": (0.78, 0.82, 0.42), "side": (1, 0.04, 0.1), "top": (0.0, 0.42, 1.0)}
+
+
+def render_setup(parts, cfg):
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_EEVEE_NEXT"
+    sc.eevee.taa_render_samples = 32
+    sc.render.film_transparent = False
+    sc.view_settings.view_transform = "Standard"
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGB"
+    w = bpy.data.worlds.new("sky")
+    sc.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    bg = nt.nodes["Background"]
+    sky = nt.nodes.new("ShaderNodeBackground")
+    sky.inputs[0].default_value = (0.40, 0.67, 0.95, 1)          # light sky behind the model (camera rays only)
+    bg.inputs[0].default_value = (0.36, 0.38, 0.44, 1)            # neutral ambient for the lighting
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lp.outputs["Is Camera Ray"], mx.inputs[0])
+    nt.links.new(bg.outputs[0], mx.inputs[1])
+    nt.links.new(sky.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], nt.nodes["World Output"].inputs[0])
+    for nm, e, dv in (("key", 3.2, (-0.3, -0.75, -0.62)), ("fill", 1.0, (0.35, 0.7, -0.45)), ("top", 0.7, (0, 0.1, -1))):
+        ld = bpy.data.lights.new(nm, "SUN")
+        ld.energy = e
+        ld.angle = math.radians(5)
+        lo = bpy.data.objects.new(nm, ld)
+        lo.rotation_euler = Vector(dv).normalized().to_track_quat("-Z", "Y").to_euler()
+        sc.collection.objects.link(lo)
+    # the exported vc material holds sRGB values: decode them for the preview, glows get an emissive look
+    vm = bpy.data.materials["vc"]
+    nt = vm.node_tree
+    gm = nt.nodes.new("ShaderNodeGamma")
+    gm.inputs[1].default_value = 2.2
+    nt.links.new([n for n in nt.nodes if n.type == "VERTEX_COLOR"][0].outputs["Color"], gm.inputs[0])
+    nt.links.new(gm.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    for p in parts:
+        if p["kind"] == "glow":
+            c = [(v / 255.0) ** 2.2 for v in p["glow_color"]]
+            m = bpy.data.materials.new(p["name"] + "_glow")
+            m.use_nodes = True
+            b = m.node_tree.nodes["Principled BSDF"]
+            b.inputs["Base Color"].default_value = c + [1]
+            b.inputs["Emission Color"].default_value = c + [1]
+            b.inputs["Emission Strength"].default_value = 1.4
+            p["ob"].data.materials[0] = m
+    sc.use_nodes = True
+    ct = sc.node_tree
+    for n in list(ct.nodes):
+        ct.nodes.remove(n)
+    rl = ct.nodes.new("CompositorNodeRLayers")
+    co = ct.nodes.new("CompositorNodeComposite")
+    try:
+        gl = ct.nodes.new("CompositorNodeGlare")
+        gl.glare_type = "FOG_GLOW"
+        gl.threshold = 1.0
+        gl.size = 7
+        ct.links.new(rl.outputs["Image"], gl.inputs["Image"])
+        ct.links.new(gl.outputs["Image"], co.inputs["Image"])
+    except Exception:
+        ct.links.new(rl.outputs["Image"], co.inputs["Image"])
+    return proxy()
+
+
+def proxy():
+    """plain blocky R15-sized humanoid (5.2 studs), UpperTorso centred at UT; not exported"""
+    obs = []
+    def mat(name, rgb):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = [(v / 255) ** 2.2 for v in rgb] + [1]
+        m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.6
+        return m
+    shirt, skin, legs = mat("p_shirt", (84, 112, 168)), mat("p_skin", (238, 214, 172)), mat("p_legs", (56, 64, 92))
+    for nm, off, sc, m in (("UT", (0, 0, 0), (2.0, 1.0, 1.6), shirt), ("LT", (0, 0, -1.0), (2.0, 1.0, 0.4), shirt),
+                           ("LL", (0.5, 0, -2.2), (0.98, 1.0, 2.0), legs), ("RL", (-0.5, 0, -2.2), (0.98, 1.0, 2.0), legs),
+                           ("LA", (1.5, 0, -0.2), (1.0, 1.0, 2.0), skin), ("RA", (-1.5, 0, -0.2), (1.0, 1.0, 2.0), skin),
+                           ("Head", (0, 0, 1.4), (1.2, 1.2, 1.2), skin)):
+        me = bpy.data.meshes.new("proxy_" + nm)
+        hx, hy, hz = sc[0] / 2, sc[1] / 2, sc[2] / 2
+        vs = [(x * hx, y * hy, z * hz) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+        fs = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        me.from_pydata(vs, [], fs)
+        me.materials.append(m)
+        o = bpy.data.objects.new("proxy_" + nm, me)
+        o.location = UT + Vector(off)
+        bpy.context.scene.collection.objects.link(o)
+        obs.append(o)
+    return obs
+
+
+def shoot(path, view, obs, size=640, scale=None):
+    sc = bpy.context.scene
+    bpy.context.view_layer.update()
+    sc.render.resolution_x = sc.render.resolution_y = size
+    d = Vector(VIEWS[view]).normalized()
+    cam = sc.camera
+    if cam is None:
+        cd = bpy.data.cameras.new("cam")
+        cd.type = "ORTHO"
+        cam = bpy.data.objects.new("cam", cd)
+        sc.collection.objects.link(cam)
+        sc.camera = cam
+    q = (-d).to_track_quat("-Z", "Y")
+    rx, ry = q @ Vector((1, 0, 0)), q @ Vector((0, 1, 0))
+    pts = [o.matrix_world @ v.co for o in obs if not o.hide_render for v in o.data.vertices]
+    xs, ys = [p.dot(rx) for p in pts], [p.dot(ry) for p in pts]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    cam.data.ortho_scale = scale or max(max(xs) - min(xs), max(ys) - min(ys)) * 1.08
+    cam.location = rx * cx + ry * cy + d * 60
+    cam.rotation_euler = q.to_euler()
+    cam.data.clip_end = 200
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    return path
+
+
+def load_px(p):
+    im = bpy.data.images.load(p)
+    a = np.empty(im.size[0] * im.size[1] * 4, np.float32)
+    im.pixels.foreach_get(a)
+    arr = a.reshape(im.size[1], im.size[0], 4)
+    bpy.data.images.remove(im)
+    return arr
+
+
+def grid_sheet(rows, out, fmt="PNG"):
+    """rows: list of lists of PNG paths (Blender pixel rows run bottom-up, so stack rows top-first reversed)"""
+    strips = [np.concatenate([load_px(p) for p in r], axis=1) for r in rows]
+    wmax = max(s.shape[1] for s in strips)
+    strips = [np.pad(s, ((0, 0), (0, wmax - s.shape[1]), (0, 0)), constant_values=1.0) for s in strips]
+    arr = np.concatenate(list(reversed(strips)), axis=0)
+    im = bpy.data.images.new("sheet", arr.shape[1], arr.shape[0], alpha=True)
+    im.pixels.foreach_set(arr.ravel())
+    im.filepath_raw = out
+    im.file_format = fmt
+    im.save()
+    bpy.data.images.remove(im)
+
+
+def render_tier(tid, parts):
+    cfg = TIERS[tid]
+    os.makedirs(QA, exist_ok=True)
+    tmp = os.path.join(QA, "_tmp")
+    hero = os.path.join(QA, "_hero")
+    os.makedirs(tmp, exist_ok=True)
+    os.makedirs(hero, exist_ok=True)
+    dummy = render_setup(parts, cfg)
+    obs = [p["ob"] for p in parts] + dummy
+    v = {name: shoot(os.path.join(tmp, "%s_%s.png" % (tid, name)), name, obs) for name in VIEWS}
+    grid_sheet([[v["back"], v["back34"]], [v["side"], v["top"]]], os.path.join(QA, tid + "_views.png"))
+    shoot(os.path.join(hero, tid + ".png"), "back34", obs, size=640, scale=16.0)
+    # flex: Outer segments (and their glows) about their wrist pivots, on the flap axis (Blender Y = torso Z)
+    cols = []
+    for ang in (0, 25, -35):
+        for p in parts:
+            o = p["ob"]
+            seg = p["name"] if p["kind"] == "segment" else (p["parent"] or "")
+            if "Outer" in seg:
+                sx = 1 if seg.endswith("L") else -1
+                o.rotation_euler = (0, -sx * math.radians(ang), 0)
+        cols.append([shoot(os.path.join(tmp, "%s_flex%d_%s.png" % (tid, ang, vw)), vw, obs, size=560, scale=16.0)
+                     for vw in ("back", "back34")])
+    for p in parts:
+        p["ob"].rotation_euler = (0, 0, 0)
+    grid_sheet([[c[0] for c in cols], [c[1] for c in cols]], os.path.join(QA, tid + "_flex.png"))
+    shutil.rmtree(tmp, ignore_errors=True)                        # single shots live only in the sheets
+
+
+def tiers_sheet():
+    hero = os.path.join(QA, "_hero")
+    paths = [os.path.join(hero, t + ".png") for t in IDS]
+    if all(os.path.exists(p) for p in paths):
+        grid_sheet([paths[:3], paths[3:]], os.path.join(QA, "tiers_back.jpg"), fmt="JPEG")
+        print("SHEET", os.path.join(QA, "tiers_back.jpg"))
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ids = [a for a in argv if a in TIERS] or IDS
+    for tid in ids:
+        info, parts = build(tid)
+        if "norender" not in argv:
+            render_tier(tid, parts)
+    if "norender" not in argv:
+        tiers_sheet()
+
+
+if __name__ == "__main__":
+    main()

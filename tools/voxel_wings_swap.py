@@ -1,0 +1,173 @@
+"""Coordinator only, Edit mode (Day 3 P4): upload the stepped-voxel wing tiers (tools/art/voxel_wings.py output in
+assets/models/VoxelWings), insert each into the open place and build ReplicatedStorage.Assets.Wings.<Id> as the
+Inner / Outer rig that HubServer.AttachWing joins and Flight/WingMotion drives. The Day 2 templates move once to
+ServerStorage.QA_Keep.Day2Wings.
+
+  python tools/voxel_wings_swap.py [Id ...]        (no ids = all six)   add --no-upload to reuse the last logged asset id
+
+Template: a Root part at the origin (= the wing attach point, AttachCFrame = attach_torso on the template) and one
+MeshPart per JSON part at Root * CFrame.new(bbox_center_torso) (the GLB import centres each MeshPart on its box).
+Attributes per part: Kind (segment / glow / extra), Pivot (Vector3, Root space joint), JointParent (glow -> its segment,
+Outer -> its Inner), Layer (Top / Mid / Bottom), Seg (Inner / Outer), Side (-1 left, +1 right); MoonRing Spin (rad/s);
+thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso. Segments and
+extras keep their vertex colours (Color white); glows are Neon in glow_color. KeepLook keeps PetVisualController off them."""
+import json, pathlib, subprocess, sys, time
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import studio  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+DIR = ROOT / "assets" / "models" / "VoxelWings"
+IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
+
+STAGE = r"""
+local RS = game:GetService("ReplicatedStorage")
+local SS = game:GetService("ServerStorage")
+local HttpService = game:GetService("HttpService")
+local m = SS.AssetInbox:FindFirstChild("__NAME__")
+assert(m, "insert missing")
+local keep = SS:FindFirstChild("QA_Keep")
+if not keep then
+	keep = Instance.new("Folder")
+	keep.Name = "QA_Keep"
+	keep.Parent = SS
+end
+local day2 = keep:FindFirstChild("Day2Wings")
+if not day2 then
+	day2 = Instance.new("Folder")
+	day2.Name = "Day2Wings"
+	day2.Parent = keep
+end
+local wings = RS.Assets.Wings
+local cur = wings:FindFirstChild("__ID__")
+if cur then
+	if cur:GetAttribute("Rig") ~= "InnerOuter" and not day2:FindFirstChild("__ID__") then
+		cur.Parent = day2
+	else
+		cur:Destroy()
+	end
+end
+local info = HttpService:JSONDecode(__INFO__)
+local out = Instance.new("Model")
+out.Name = "__ID__"
+local root = Instance.new("Part")
+root.Name = "Root"
+root.Size = Vector3.new(0.2, 0.2, 0.2)
+root.Transparency = 1
+root.Anchored = true
+root.CanCollide, root.CanQuery, root.CanTouch, root.CastShadow = false, false, false, false
+root.CFrame = CFrame.new()
+root.Parent = out
+out.PrimaryPart = root
+local rep = {}
+for _, p in info.parts do
+	local part = m:FindFirstChild(p.name, true)
+	assert(part and part:IsA("MeshPart"), "no MeshPart " .. p.name)
+	local c, pv = p.bbox_center_torso, p.pivot_torso
+	part.CFrame = CFrame.new(c[1], c[2], c[3])
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	part.Material = Enum.Material.SmoothPlastic
+	part.Color = Color3.new(1, 1, 1)
+	if p.kind == "glow" and p.glow_color then
+		local g = p.glow_color
+		part.Color = Color3.fromRGB(g[1], g[2], g[3])
+		part.Material = Enum.Material.Neon
+	end
+	part:SetAttribute("Kind", p.kind)
+	part:SetAttribute("Pivot", Vector3.new(pv[1], pv[2], pv[3]))
+	if p.parent then
+		part:SetAttribute("JointParent", p.parent)
+	end
+	if p.layer then
+		part:SetAttribute("Layer", p.layer)
+	end
+	part:SetAttribute("Side", if p.side == "R" then 1 else -1)
+	if string.find(p.name, "Outer") then
+		part:SetAttribute("Seg", "Outer")
+	elseif string.find(p.name, "Inner") then
+		part:SetAttribute("Seg", "Inner")
+	end
+	if p.spin_axis_torso and p.kind == "extra" then
+		part:SetAttribute("Spin", 0.8)
+	end
+	if p.exhaust_dir_torso and p.kind == "extra" then
+		-- nozzle = the thruster's glow centre (falls back to the part's lower end), flame along the exhaust direction
+		local nozzle = Vector3.new(0, -part.Size.Y / 2, 0)
+		for _, q in info.parts do
+			if q.parent == p.name and q.kind == "glow" then
+				local gc = q.bbox_center_torso
+				nozzle = Vector3.new(gc[1] - c[1], gc[2] - c[2], gc[3] - c[3])
+			end
+		end
+		local d = p.exhaust_dir_torso
+		local a = Instance.new("Attachment")
+		a.Name = "Nozzle"
+		a.CFrame = CFrame.lookAt(nozzle, nozzle + Vector3.new(d[1], d[2], d[3]))
+		a.Parent = part
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Thrust"
+		e.Texture = "rbxasset://textures/particles/fire_main.dds"
+		e.Color = ColorSequence.new(Color3.fromRGB(200, 250, 255), Color3.fromRGB(56, 226, 255))
+		e.LightEmission = 1
+		e.Rate = 60
+		e.Lifetime = NumberRange.new(0.22, 0.35)
+		e.Speed = NumberRange.new(9)
+		e.EmissionDirection = Enum.NormalId.Front
+		e.SpreadAngle = Vector2.new(8, 8)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = NumberSequence.new(0.15)
+		e.Enabled = false
+		e.Parent = a
+	end
+	part.Parent = out
+	table.insert(rep, string.format("%s %.1fx%.1fx%.1f", p.name, part.Size.X, part.Size.Y, part.Size.Z))
+end
+local a = info.attach_torso
+out:SetAttribute("AttachCFrame", CFrame.new(a[1], a[2], a[3]))
+out:SetAttribute("KeepLook", true)
+out:SetAttribute("Rig", "InnerOuter")
+out:SetAttribute("AssetId", "__AID__")
+out.Parent = wings
+m:Destroy()
+return "OK " .. #rep .. " parts: " .. table.concat(rep, " | ")
+"""
+
+
+def last_id(glb):
+    log = json.loads((ROOT / "assets" / "uploads.json").read_text(encoding="utf-8"))
+    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and "VoxelWings" in e.get("file", "")]
+    return hits[-1]["assetId"] if hits else None
+
+
+def main():
+    args = sys.argv[1:]
+    ids = [a for a in args if a in IDS] or IDS
+    print(studio.run('local f = game:GetService("ServerStorage"):FindFirstChild("AssetInbox") or Instance.new("Folder") '
+                     'f.Name = "AssetInbox" f.Parent = game:GetService("ServerStorage") return "inbox ok"'))
+    for tid in ids:
+        glb = DIR / f"{tid}.glb"
+        info = json.loads((DIR / f"{tid}.json").read_text(encoding="utf-8"))
+        aid = last_id(glb) if "--no-upload" in args else None
+        if not aid:
+            res = subprocess.run([sys.executable, str(ROOT / "tools" / "oc_upload.py"), str(glb.relative_to(ROOT)),
+                                  "--name", f"Constellation_VoxelWing_{tid}", "--desc", "Constellation stepped-voxel wing tier"],
+                                 capture_output=True, text=True, cwd=ROOT)
+            line = [s for s in res.stdout.splitlines() if s.startswith("{")]
+            if res.returncode or not line:
+                print("UPLOAD FAILED", tid, res.stdout[-300:], res.stderr[-300:])
+                continue
+            aid = json.loads(line[-1])["assetId"]
+        name = f"VoxelWing_{tid}"
+        studio.run(f'local o = game:GetService("ServerStorage").AssetInbox:FindFirstChild("{name}") if o then o:Destroy() end return "x"')
+        out = studio.call("insert_asset", {"assetId": str(aid), "assetName": name, "assetType": "Model",
+                                           "parentPath": "game.ServerStorage.AssetInbox"})
+        print("insert", tid, aid, "->", str(out)[-160:])
+        time.sleep(1)
+        slim = {"attach_torso": info["attach_torso"], "parts": info["parts"]}
+        code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__AID__", str(aid))
+                .replace("__INFO__", studio.lstr(json.dumps(slim))))
+        print("stage", tid, "->", studio.run(code)[-500:])
+
+
+if __name__ == "__main__":
+    main()

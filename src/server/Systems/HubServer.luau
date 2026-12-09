@@ -397,7 +397,12 @@ end
 -- parts AttachWing drives with a Motor6D instead of a weld (see the comment in AttachWing)
 local function movingWingPart(d: Instance): boolean
 	return d:IsA("BasePart") and (typeof(d:GetAttribute("Hinge")) == "Vector3" or typeof(d:GetAttribute("Spin")) == "number"
-		or (d:IsA("MeshPart") and (d.Name == "WingL" or d.Name == "WingR")))
+		or d:GetAttribute("Kind") == "segment" or (d:IsA("MeshPart") and (d.Name == "WingL" or d.Name == "WingR")))
+end
+
+-- Day 3 voxel wings: a glow rides on the segment named by its JointParent attribute
+local function glowPart(d: Instance): boolean
+	return d:IsA("BasePart") and d:GetAttribute("Kind") == "glow" and type(d:GetAttribute("JointParent")) == "string"
 end
 
 -- Puts the EquippedWingTier wings on the character: a clone of Assets.Wings.<Id> (attribute AttachCFrame, else
@@ -447,7 +452,7 @@ function HubServer.AttachWing(player: Player)
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
-			if d ~= root and not movingWingPart(d) then
+			if d ~= root and not movingWingPart(d) and not glowPart(d) then
 				local w = Instance.new("WeldConstraint")
 				w.Part0 = root
 				w.Part1 = d
@@ -470,7 +475,19 @@ function HubServer.AttachWing(player: Player)
 			local m6 = Instance.new("Motor6D")
 			m6.Part0 = root
 			m6.Part1 = d
-			if typeof(d:GetAttribute("Spin")) == "number" then
+			local pivot = d:GetAttribute("Pivot")
+			if d:GetAttribute("Kind") == "segment" and typeof(pivot) == "Vector3" then
+				-- Day 3 Inner / Outer rig: Inner hinges on the Root at the shoulder, Outer on its Inner at the wrist
+				local parentName = d:GetAttribute("JointParent")
+				local p0 = if type(parentName) == "string" then model:FindFirstChild(parentName, true) else nil
+				if p0 and p0:IsA("BasePart") then
+					m6.Part0 = p0
+				end
+				local at = root.CFrame * CFrame.new(pivot)
+				m6.Name = "Seg"
+				m6.C0 = (m6.Part0 :: BasePart).CFrame:ToObjectSpace(at)
+				m6.C1 = d.CFrame:ToObjectSpace(at)
+			elseif typeof(d:GetAttribute("Spin")) == "number" then
 				m6.Name = "Spin"
 				m6.C0 = rel
 				m6.C1 = CFrame.new()
@@ -484,6 +501,15 @@ function HubServer.AttachWing(player: Player)
 				m6.C1 = rel:Inverse() * hinge
 			end
 			m6.Parent = d
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if glowPart(d) then
+			local seg = model:FindFirstChild(d:GetAttribute("JointParent") :: string, true)
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = if seg and seg:IsA("BasePart") then seg else root
+			w.Part1 = d :: BasePart
+			w.Parent = d
 		end
 	end
 	local weld = Instance.new("WeldConstraint")

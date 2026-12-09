@@ -501,6 +501,7 @@ local function lockMove(on: boolean)
 end
 
 local function sceneShot()
+	State.LaunchPower = power -- Flight/WingMotion scales the charge tremble with it
 	local cam = module("CameraController")
 	if not cam or type(cam.SetCutsceneShot) ~= "function" then
 		return
