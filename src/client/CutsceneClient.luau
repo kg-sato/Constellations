@@ -448,6 +448,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if RevealStage and not skipped then
 			-- Comet blocks for its 0.3 s flight: the pet flares out as it arrives (0.25 + 0.3 = the 0.55 s the server times)
 			RevealStage.Comet(f.pos + Vector3.new(preview.X * 3, -45, 8), f.pos + Vector3.new(preview.X * 2.2, -18, 4), f.pos + preview - Vector3.new(0, f.v * 0.3, 0), col, 0.3)
+			if cutsceneToken ~= token then -- a newer cutscene took over during the comet: no stale pet or card
+				return stopFall(f)
+			end
 		end
 		local m = spawnPet(pet, preview, 0)
 		uiCall("ShowPet", pet, i, n)

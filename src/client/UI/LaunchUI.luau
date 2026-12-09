@@ -8,7 +8,7 @@
 -- card or LAUNCH). Hidden while a modal is open (LocalPlayer attribute UIModalOpen). Space / ButtonA belong to
 -- FlightClient: this module never binds them.
 -- Wave 3 (GDD 6B): 2+ Perfects in a row show a gold "FLAWLESS?" sticker on the power card and "FLAWLESS? TAP!" on
--- the timing caption; Good stops add the signed direction (TOO EARLY / TOO LATE) under GOOD!.
+-- the timing caption; Good and missed stops add the signed direction (TOO EARLY / TOO LATE) under GOOD! or MISS!.
 --
 -- Timing math shared with FlightClient / FlightServer (|offset| = seconds from the Green centre; the marker rises for
 -- HALF_CYCLE s then falls, so marker t = 1 - |offset| / HALF_CYCLE):
