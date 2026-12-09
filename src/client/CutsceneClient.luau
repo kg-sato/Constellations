@@ -862,9 +862,12 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		fallbackText(string.format("+%d Stardust   +%d Wing Power", tonumber(rewards.Stardust) or 0, tonumber(rewards.WingPower) or 0), nil)
 		auto = true
 	end
-	local waitFor = if auto then (if revealUI then SUMMARY_AUTO_SECONDS else FALLBACK_AUTO_SECONDS) else CONTINUE_CAP
+	-- the Studio QA seam (direct) starts and stays in the hub, so the hub check would end its summary at once
+	local waitFor = if f.direct then 3
+		elseif auto then (if revealUI then SUMMARY_AUTO_SECONDS else FALLBACK_AUTO_SECONDS)
+		else CONTINUE_CAP
 	local alive = sleep(token, waitFor, function(): boolean
-		return continued or localPlayer():GetAttribute("ActiveState") == "Hub"
+		return continued or (not f.direct and localPlayer():GetAttribute("ActiveState") == "Hub")
 	end)
 	for _, c in conns do
 		c:Disconnect()

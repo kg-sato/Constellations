@@ -131,8 +131,8 @@ cam.CameraType = Enum.CameraType.Custom
 return 'orbit done'""")
 
 
-LEG_MYTH = (("Legendary", "Normal", 7), ("Mythic", "Giant", 9.5))
-SECRET = (("Secret", "Colossal", 16),)
+LEG_MYTH = (("Legendary", "Normal", 10), ("Mythic", "Giant", 12.5))  # each includes the 3 s QA summary
+SECRET = (("Secret", "Colossal", 19),)
 
 
 def reveals(cases=LEG_MYTH):  # staged reveals through the Studio-only QAReveal seam (tools/reveal_check.py)
@@ -159,7 +159,7 @@ BEATS = [  # (name, record seconds, action[, setup run before recording])
     # the 30 s video_capture limit; the starter beat shows the Launchpad scene
     ("route", 30, flight_wait, lambda: set_wing("6:200000"), start_flight),
     ("reveals", 30, reveals, lambda: set_wing("6:200000")),  # own T6 setup, so the beat can be re-recorded alone
-    ("secret", 24, lambda: reveals(SECRET), lambda: set_wing("6:200000")),  # Studio video_capture stops at 30 s
+    ("secret", 30, lambda: reveals(SECRET), lambda: set_wing("6:200000")),  # Studio video_capture stops at 30 s
     ("plot", 12, plot),
 ]
 

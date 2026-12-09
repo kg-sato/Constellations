@@ -305,6 +305,7 @@ function M.GoldRays(c: Vector3)
 		local a = (i / 6) * math.pi * 2 + 0.3
 		local pos = c + Vector3.new(math.cos(a) * 26, 10, math.sin(a) * 26)
 		local p = part(Vector3.new(3.5, 90, 0.4), CFrame.new(pos) * CFrame.Angles(0, -a, math.rad(22)), GOLD, NEON)
+		p.Name = "Beam"
 		p.Transparency = 1
 		TweenService:Create(p, TweenInfo.new(0.8), { Transparency = 0.72 }):Play()
 	end
@@ -314,6 +315,7 @@ end
 function M.GoldPillar(c: Vector3, away: Vector3)
 	local base = c + away.Unit * 14
 	local p = part(Vector3.new(160, 7, 7), CFrame.new(base - Vector3.new(0, 140, 0)) * CFrame.Angles(0, 0, math.rad(90)), GOLD, NEON, CYL)
+	p.Name = "Beam"
 	p.Transparency = 0.62
 	TweenService:Create(p, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(base) * CFrame.Angles(0, 0, math.rad(90)) }):Play()
 end
@@ -468,6 +470,7 @@ function M.RainbowBeams(c: Vector3, away: Vector3)
 	for i, col in cols do
 		local pos = c + fwd * 30 + right * ((i - 3) * 9) + Vector3.new(0, 30, 0)
 		local p = part(Vector3.new(3, 120, 3), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad((i - 3) * 6)), col, NEON)
+		p.Name = "Beam"
 		p.Transparency = 1
 		TweenService:Create(p, TweenInfo.new(0.7), { Transparency = 0.6 }):Play()
 	end
@@ -530,6 +533,12 @@ end
 
 -- fade the 3-point rig out: it is aimed at the hero's reveal spot and over-lights the summary beside it
 function M.Unfit(seconds: number)
+	-- the catch's neon beams fade with the rig: behind the summary they washed out the rider, the pets and the card
+	for _, b in (if root then root:GetChildren() else {}) do
+		if b.Name == "Beam" and b:IsA("BasePart") then
+			TweenService:Create(b, TweenInfo.new(seconds), { Transparency = 1 }):Play()
+		end
+	end
 	local rig = root and root:FindFirstChild("LightRig")
 	if not rig then
 		return
