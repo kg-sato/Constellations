@@ -760,8 +760,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if orb then
 			orb.Shatter()
 		end
-		State.PlaySfx("EggCrack")
-		State.PlaySfx("GateShatter")
+		-- stacked on the stinger's onset: at their configured 0.8 / 0.9 the catch peaked at -0.5 dBFS on a recording
+		State.PlaySfx("EggCrack", { Volume = 0.55 })
+		State.PlaySfx("GateShatter", { Volume = 0.6 })
 		State.PlaySfx("RevealSecret")
 		if RevealStage then
 			RevealStage.Nova(f.pos, 26, Color3.fromRGB(255, 236, 170))

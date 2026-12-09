@@ -71,7 +71,7 @@ AudioConfig.Sounds = {
 	RevealPop = { Id = id("9120442381"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.3 },
 	RevealLegendary = { Id = id("9045294353"), Group = "SFX", Volume = 0.9, MaxSeconds = 5.0 }, -- measured 4.94 s (stinger, full tail kept)
 	RevealMythic = { Id = id("1839901345"), Group = "SFX", Volume = 0.9, MaxSeconds = 5.5 },
-	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 1.0, MaxSeconds = 8.0 },
+	RevealSecret = { Id = id("1837997313"), Group = "SFX", Volume = 0.6, MaxSeconds = 8.0 }, -- 0.6: at 1.0 the recorded Secret reveal peaked at +1.3 dBFS for 5 s
 	EggCrack = { Id = id("9113959343"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.2 },
 	-- hub / social
 	SaluteClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
