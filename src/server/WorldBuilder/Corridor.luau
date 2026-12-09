@@ -946,6 +946,98 @@ local function cloudSea(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: nu
 	end
 end
 
+-- Day 4 section walls: both sides of the route are lined with the section's own wall mesh (tools/art/section_walls.py,
+-- installed by tools/section_walls_swap.py: a 260 x 300 stepped grass cliff, pastel cloud bank, storm front, station
+-- hull, crater rim or nebula crag whose detailed front faces the corridor), so the player flies up a valley of section
+-- scenery instead of through open sky. The flight window, the pickups and the storm clouds are untouched (CorridorMath
+-- and SpawnPlan are frozen): the walls stand about 170 studs out, well past every prop. They stand upright and step up
+-- with the 20 degree climb, overlap, vary in size and distance, and leave a gap where the section's giant landmark
+-- stands behind them. One Atomic model per section, so a section's walls stream in together.
+local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag" }
+local WALL_STEP = 205 -- corridor studs between wall centres (a 260-stud wall covers about 277 of them)
+local WALL_OFF = 210 -- a wall centre's distance from the corridor line (its front stands about 170 out)
+local WALL_CLEAR_S = 120 -- no wall before this s: the hub island
+local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, megaSide: string)
+	local CM = ctx.CorridorMath
+	local name = WALLS[zone.Id]
+	if not name then
+		return
+	end
+	local rng = Random.new(7600 + zone.Id)
+	local s0 = math.max(zone.StartS, WALL_CLEAR_S)
+	local m = Util.Model("SectionWalls", folder)
+	Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+	local n = math.max(2, math.ceil((zone.EndS - s0) / WALL_STEP))
+	for i = 1, n do
+		local s = s0 + (zone.EndS - s0) * (i - 0.5) / n
+		for _, sign in { -1, 1 } do
+			local k = rng:NextNumber(1.15, 1.5)
+			local off = WALL_OFF + rng:NextNumber(-15, 25) + (k - 1) * 40
+			local dy = rng:NextNumber(-30, 25)
+			local turn = rng:NextNumber(-0.1, 0.1)
+			-- the section's giant landmark stands 250-450 out on one side: leave the wall open in front of it
+			if (if sign < 0 then "L" else "R") == megaSide and math.abs(s - megaS) < WALL_STEP * 0.55 then
+				continue
+			end
+			local a = Util.Asset(ctx, "CorridorProps", name)
+			if not a then
+				Util.Warn(ctx, "section wall asset missing: " .. name)
+				return
+			end
+			a:ScaleTo(k)
+			local axis: Vector3 = CM.worldPos(s, 0, 0)
+			local pos: Vector3 = CM.worldPos(s, sign * off, 0) + Vector3.new(0, dy, 0)
+			local toAxis = Vector3.new(axis.X - pos.X, 0, axis.Z - pos.Z).Unit
+			for _, d in a:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CastShadow = false
+				end
+			end
+			a:PivotTo(CFrame.lookAt(pos, pos + toAxis) * CFrame.Angles(0, turn, 0)) -- the front (-Z) faces the corridor
+			a.Parent = m
+		end
+	end
+end
+
+-- Day 4 valley floor: the same section mesh laid on its back far under the route, its relief facing up and its plane
+-- parallel to the climb, so the view down between the walls is section terrain (meadow terraces with river stripes,
+-- a pastel cloud floor, a storm sea with lightning veins, a station deck, a cratered moon surface, nebula crags) and
+-- not the flat haze colour the engine draws under the horizon. It replaces the sparse cloud sea, which sat lower and
+-- is hidden by it. The floor's relief tops stay 100+ studs under the flight window.
+local FLOOR_STEP = 390 -- corridor studs between floor pieces (a 1.5x piece covers about 450)
+local FLOOR_DROP = 215 -- studs from the corridor line down to a floor piece's centre plane
+local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
+	local CM = ctx.CorridorMath
+	local name = WALLS[zone.Id]
+	if not name then
+		return
+	end
+	local rng = Random.new(7700 + zone.Id)
+	local s0 = math.max(zone.StartS, WALL_CLEAR_S)
+	local m = Util.Model("SectionFloor", folder)
+	Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+	local frame: CFrame = CM.frameAt(s0)
+	local up, fwd = frame.UpVector, frame.LookVector -- the corridor is straight: one frame for the whole zone
+	local n = math.max(1, math.ceil((zone.EndS - s0) / FLOOR_STEP))
+	for i = 1, n do
+		local s = s0 + (zone.EndS - s0) * (i - 0.5) / n
+		local a = Util.Asset(ctx, "CorridorProps", name)
+		if not a then
+			return
+		end
+		a:ScaleTo(1.5)
+		for _, d in a:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CastShadow = false
+			end
+		end
+		local pos: Vector3 = CM.worldPos(s, rng:NextNumber(-12, 12), -(FLOOR_DROP + rng:NextNumber(0, 25)))
+		-- front (-Z) looks up at the route, the wall's skyline edge points back down the route
+		a:PivotTo(CFrame.lookAt(pos, pos + up, -fwd) * CFrame.Angles(0, 0, if i % 2 == 0 then math.pi else 0))
+		a.Parent = m
+	end
+end
+
 local function buildDecor(ctx: Ctx, zone: any): Folder
 	local CM = ctx.CorridorMath
 	local folder = Util.Folder("Zone_" .. zone.Id)
@@ -997,7 +1089,14 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 	end
 	local mega = MEGAS[(zone.Id - 1) % #MEGAS + 1]
 	put(mega[1] :: Kind, s0 + span * 0.55, mega[2] :: string, 30, 20, true, 0, true)
-	cloudSea(ctx, zone, folder, rng, s0)
+	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+	local props = assets and assets:FindFirstChild("CorridorProps")
+	if WALLS[zone.Id] and props and props:FindFirstChild(WALLS[zone.Id]) then
+		buildFloor(ctx, zone, folder)
+	else
+		cloudSea(ctx, zone, folder, rng, s0) -- no wall asset installed: the Day 3 cloud sea stays
+	end
+	buildWalls(ctx, zone, folder, s0 + span * 0.55, mega[2] :: string)
 	return folder
 end
 

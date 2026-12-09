@@ -8,6 +8,13 @@
 -- grades the world to match. All of it goes back when the event ends. Zeus Storm adds a sky flash with a cyan
 -- lightning bolt ahead every 3-8 s (both off with ReducedMotion). Apart from those two holds it never touches the
 -- Lighting / Atmosphere values LightingFx tweens per zone.
+-- Day 4: the same module also owns the six section skies. Every section has its own painted skybox
+-- (tools/section_sky.py: Breeze Valley day sky with islands, Rainbow Cloudlands pastel castles and rainbow arcs,
+-- Thunder Spire storm eye, Starlight Orbit planet limb and aurora, Lunar Crater giant moon, Zodiac Nebula), its own
+-- colour grade and an afternoon clock of its own; the hub wears section 1's. SetSection(zoneId) swaps them behind a
+-- short bright flash at the gate (a dip on the way back to the hub). A running sky event still wins: the section
+-- look waits under it and returns when the event ends. The next section's faces are preloaded on entry.
+local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
@@ -35,8 +42,27 @@ local SKYBOX: { [string]: { string } } = {
 	Storm = { "100228987925045", "123419162981606", "109084876947922", "114979299451824", "133654555825456", "97490719205390" },
 	Eclipse = { "133351897625496", "107980100849838", "135375991465999", "91716158120051", "94867739342897", "115765755289187" },
 }
+-- Day 4 section skies (tools/section_sky.py, uploaded by tools/section_sky_upload.py; ids in assets/uploads.json);
+-- order Bk Dn Ft Lf Rt Up. Clock: every custom skybox needs a daytime clock (the engine darkens it at night), so each
+-- section holds its own afternoon hour for a different sun angle. Look = the colour grade over the zone's lighting.
+local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [string]: any } } } = {
+	{ Name = "BreezeValley", Clock = 13.5, Look = { TintColor = Color3.fromRGB(255, 255, 255), Brightness = 0, Contrast = 0.02, Saturation = 0.06 },
+		Sky = { "140592867072792", "125540593595775", "92691415451540", "111031521096183", "94754814334589", "76786840749065" } },
+	{ Name = "RainbowCloudlands", Clock = 14.5, Look = { TintColor = Color3.fromRGB(255, 246, 252), Brightness = 0.02, Contrast = 0.02, Saturation = 0.1 },
+		Sky = { "104186971866382", "93026354551495", "122848513065496", "72198063604079", "126529453214806", "107107171593890" } },
+	{ Name = "ThunderSpire", Clock = 15.5, Look = { TintColor = Color3.fromRGB(226, 232, 255), Brightness = -0.04, Contrast = 0.12, Saturation = -0.04 },
+		Sky = { "135019250387207", "103584727205510", "76776210107781", "102541631891304", "117549068328090", "71114434840415" } },
+	{ Name = "StarlightOrbit", Clock = 12, Look = { TintColor = Color3.fromRGB(224, 232, 255), Brightness = -0.02, Contrast = 0.1, Saturation = 0.04 },
+		Sky = { "87644557514589", "107299562467927", "109488452034359", "112485871446482", "125167933899657", "94658407104947" } },
+	{ Name = "LunarCrater", Clock = 10.5, Look = { TintColor = Color3.fromRGB(226, 230, 255), Brightness = -0.03, Contrast = 0.12, Saturation = -0.06 },
+		Sky = { "73505426730143", "80059245863640", "99836832656051", "126374430339033", "127205400440481", "85295404018353" } },
+	{ Name = "ZodiacNebula", Clock = 15, Look = { TintColor = Color3.fromRGB(246, 226, 255), Brightness = -0.02, Contrast = 0.1, Saturation = 0.12 },
+		Sky = { "119125641016045", "84284888562595", "126453381746234", "82573347058154", "94646742036501", "138153233740066" } },
+}
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+local FLASH = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local SETTLE = TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 local BOLT = Color3.fromRGB(150, 236, 255)
 local EVENT_CLOCK = 14 -- the engine darkens a custom skybox at night, so events hold an afternoon clock
 
@@ -97,6 +123,15 @@ local function bolt(folder: Instance)
 	end)
 end
 
+local setSection: ((zoneId: number?, instant: boolean?) -> ())? = nil
+
+-- CorridorVFXClient: the section the player is in (nil or 0 = the hub, which wears section 1's sky)
+function EventSky.SetSection(zoneId: number?, instant: boolean?)
+	if setSection then
+		setSection(zoneId, instant)
+	end
+end
+
 function EventSky.Start(State: any)
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "EventTint"
@@ -105,27 +140,34 @@ function EventSky.Start(State: any)
 	end
 	cc.Parent = Lighting
 
-	-- the place's own sky, restored when an event ends
 	local sky = Lighting:FindFirstChildOfClass("Sky")
-	local home: { [string]: any } = {}
-	if sky then
-		for _, f in FACES do
-			home[f] = (sky :: any)["Skybox" .. f]
-		end
-		home.CelestialBodiesShown = sky.CelestialBodiesShown
-	end
-	local function setSky(name: string?)
-		if not sky then
+	local function setSky(ids: { string }?)
+		if not sky or not ids then
 			return
 		end
-		local ids = if name then SKYBOX[name] else nil
 		for i, f in FACES do
-			(sky :: any)["Skybox" .. f] = if ids then "rbxassetid://" .. ids[i] else home[f]
+			(sky :: any)["Skybox" .. f] = "rbxassetid://" .. ids[i]
 		end
-		sky.CelestialBodiesShown = if ids then false else home.CelestialBodiesShown
+		sky.CelestialBodiesShown = false -- every sky has its sun, moon or planets painted in
+	end
+	local function preload(ids: { string }?)
+		if not ids then
+			return
+		end
+		task.spawn(function()
+			local list = {}
+			for _, id in ids do
+				table.insert(list, "rbxassetid://" .. id)
+			end
+			pcall(function()
+				ContentProvider:PreloadAsync(list)
+			end)
+		end)
 	end
 
-	local current: string? = nil
+	local event: string? = nil -- running sky event (wins over the section)
+	local section = 1
+	local shown: string? = nil -- what the sky shows now: an event name or a section name
 	local token = 0
 	local bolts = Instance.new("Folder")
 	bolts.Name = "EventSkyBolts"
@@ -151,30 +193,78 @@ function EventSky.Start(State: any)
 		end
 	end
 
-	State.Signals.WorldEvent:Connect(function(ev: any)
-		local active = if type(ev) == "table" and type(ev.activeEvent) == "string" and LOOKS[ev.activeEvent] then ev.activeEvent else nil
-		if active == current then
+	-- how: "instant" (start-up), "dip" (events, back to the hub: dark, swap, rise) or "flash" (a section gate in flight:
+	-- a short bright pulse, swap at its peak, settle)
+	local function show(how: string)
+		local sec = SECTIONS[section] or SECTIONS[1]
+		local key = event or sec.Name
+		if key == shown then
 			return
 		end
-		current = active
+		shown = key
 		token += 1
 		local myToken = token
-		-- dip the exposure, swap the sky while it is dark, then rise into the new grade
-		local dip = TweenService:Create(cc, DIP, { Brightness = -0.45 })
-		dip.Completed:Connect(function()
-			if token ~= myToken then
-				return
-			end
-			setSky(active)
-			LightingFx.HoldClock(if active then EVENT_CLOCK else nil, 0)
-			LightingFx.HoldAtmosphere(if active then ATMO[active] else nil, 0)
-			TweenService:Create(cc, RISE, if active then LOOKS[active] else NEUTRAL):Play()
-			if active == "Storm" then
-				task.delay(RISE.Time, flashes, myToken)
-			end
-		end)
-		dip:Play()
+		local ids = if event then SKYBOX[event] else sec.Sky
+		local look = if event then LOOKS[event] else sec.Look
+		local function swap()
+			setSky(ids)
+			LightingFx.HoldClock(if event then EVENT_CLOCK else sec.Clock, 0)
+			LightingFx.HoldAtmosphere(if event then ATMO[event] else nil, 0)
+		end
+		if how == "instant" or (how == "flash" and State.Settings.ReducedMotion == true) then
+			swap()
+			TweenService:Create(cc, TweenInfo.new(if how == "instant" then 0.01 else 0.6), look):Play()
+		elseif how == "flash" then
+			local up = TweenService:Create(cc, FLASH, { Brightness = 0.26 })
+			up.Completed:Connect(function()
+				if token ~= myToken then
+					return
+				end
+				swap()
+				TweenService:Create(cc, SETTLE, look):Play()
+			end)
+			up:Play()
+		else
+			-- dip the exposure, swap the sky while it is dark, then rise into the new grade
+			local dip = TweenService:Create(cc, DIP, { Brightness = -0.45 })
+			dip.Completed:Connect(function()
+				if token ~= myToken then
+					return
+				end
+				swap()
+				TweenService:Create(cc, RISE, look):Play()
+				if event == "Storm" then
+					task.delay(RISE.Time, flashes, myToken)
+				end
+			end)
+			dip:Play()
+		end
+	end
+
+	setSection = function(zoneId: number?, instant: boolean?)
+		local z = math.clamp(math.floor(tonumber(zoneId) or 1), 1, #SECTIONS)
+		if z < 1 then
+			z = 1
+		end
+		local back = z < section -- only the return to the hub goes down
+		section = z
+		preload((SECTIONS[z + 1] or SECTIONS[1]).Sky)
+		if not event then
+			show(if instant then "instant" elseif back then "dip" else "flash")
+		end
+	end
+
+	State.Signals.WorldEvent:Connect(function(ev: any)
+		local active = if type(ev) == "table" and type(ev.activeEvent) == "string" and LOOKS[ev.activeEvent] then ev.activeEvent else nil
+		if active == event then
+			return
+		end
+		event = active
+		show("dip")
 	end)
+
+	preload(SECTIONS[1].Sky)
+	show("instant")
 end
 
 return EventSky

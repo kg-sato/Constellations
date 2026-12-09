@@ -578,6 +578,8 @@ local function onPickup(item: any)
 	emitAt("Collect", CorridorMath.worldPos(item.S, item.Ox, item.Oy), if item.Kind == "Ring" then 14 else 18, color)
 end
 
+local eventSkyMod: any = nil -- Flight/EventSky (Start): also owns the six section skies (Day 4)
+
 local function onZone(zoneId: number)
 	if runOn then
 		gateShatter(zoneId)
@@ -587,6 +589,9 @@ local function onZone(zoneId: number)
 	local fs = State.FlightState
 	if zone and fs ~= "Revealing" and fs ~= "Hub" then
 		LightingFx.TweenTo(zone.Lighting, 1.2)
+		if eventSkyMod then
+			eventSkyMod.SetSection(zoneId) -- the section's own skybox, grade and clock, behind a flash at the gate
+		end
 	end
 end
 
@@ -596,6 +601,9 @@ local function onFlightState(newState: string, old: string)
 		restoreWorld()
 		if hubLighting then
 			LightingFx.TweenTo(hubLighting, 1)
+		end
+		if eventSkyMod then
+			eventSkyMod.SetSection(nil) -- the hub wears section 1's sky
 		end
 	end
 end
@@ -1037,7 +1045,23 @@ function M.Init(c: any)
 	startHazards(c.PerfStats)
 	local eventSky = FlightFolder:FindFirstChild("EventSky")
 	if eventSky and eventSky:IsA("ModuleScript") then
-		(require(eventSky) :: any).Start(State)
+		eventSkyMod = require(eventSky) :: any
+		eventSkyMod.Start(State)
+	end
+	-- Studio-only QA seam (tools/coverage_probe.py; IsStudio is false on live servers): the workspace attribute
+	-- QASection = zone id puts that section's lighting, sky and ambience on without a flight (a Studio command gets its
+	-- own copy of every module, so it cannot call this module's EventSky)
+	if RunService:IsStudio() then
+		workspace:GetAttributeChangedSignal("QASection"):Connect(function()
+			local z = tonumber(workspace:GetAttribute("QASection"))
+			local zone = if z then ZonesConfig.Get(z) else nil
+			if zone then
+				LightingFx.TweenTo(zone.Lighting, 0)
+				if eventSkyMod then
+					eventSkyMod.SetSection(z, true)
+				end
+			end
+		end)
 	end
 end
 

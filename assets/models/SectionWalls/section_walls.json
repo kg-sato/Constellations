@@ -1,0 +1,238 @@
+{
+ "ValleyCliff": {
+  "name": "ValleyCliff",
+  "section": 1,
+  "zone": "Breeze Valley",
+  "size": [
+   260.0,
+   330.0,
+   70.0
+  ],
+  "tris": 2722,
+  "tris_main": 2722,
+  "tris_glow": 0,
+  "objects": [
+   "ValleyCliff"
+  ],
+  "glow_color": null,
+  "files": {
+   "glb": "ValleyCliff.glb",
+   "blend": "ValleyCliff.blend"
+  },
+  "centres": {
+   "ValleyCliff": [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.594
+ },
+ "CumulusWall": {
+  "name": "CumulusWall",
+  "section": 2,
+  "zone": "Rainbow Cloudlands",
+  "size": [
+   260.0,
+   320.253,
+   75.0
+  ],
+  "tris": 2942,
+  "tris_main": 1994,
+  "tris_glow": 948,
+  "objects": [
+   "CumulusWall",
+   "CumulusWallGlow"
+  ],
+  "glow_color": [
+   255,
+   176,
+   245
+  ],
+  "files": {
+   "glb": "CumulusWall.glb",
+   "blend": "CumulusWall.blend"
+  },
+  "centres": {
+   "CumulusWall": [
+    -0.0,
+    -10.1266,
+    0.0
+   ],
+   "CumulusWallGlow": [
+    -2.6183,
+    31.2985,
+    4.3142
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.496
+ },
+ "StormWall": {
+  "name": "StormWall",
+  "section": 3,
+  "zone": "Thunder Spire",
+  "size": [
+   260.0,
+   290.752,
+   80.0
+  ],
+  "tris": 1870,
+  "tris_main": 1282,
+  "tris_glow": 588,
+  "objects": [
+   "StormWall",
+   "StormWallGlow"
+  ],
+  "glow_color": [
+   60,
+   230,
+   255
+  ],
+  "files": {
+   "glb": "StormWall.glb",
+   "blend": "StormWall.blend"
+  },
+  "centres": {
+   "StormWall": [
+    -0.0,
+    -0.376,
+    0.0
+   ],
+   "StormWallGlow": [
+    -15.2939,
+    19.4304,
+    -12.5
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.526
+ },
+ "OrbitHull": {
+  "name": "OrbitHull",
+  "section": 4,
+  "zone": "Starlight Orbit",
+  "size": [
+   260.0,
+   300.0,
+   60.0
+  ],
+  "tris": 1448,
+  "tris_main": 1254,
+  "tris_glow": 194,
+  "objects": [
+   "OrbitHull",
+   "OrbitHullGlow"
+  ],
+  "glow_color": [
+   70,
+   236,
+   255
+  ],
+  "files": {
+   "glb": "OrbitHull.glb",
+   "blend": "OrbitHull.blend"
+  },
+  "centres": {
+   "OrbitHull": [
+    -0.0,
+    -4.0,
+    0.0
+   ],
+   "OrbitHullGlow": [
+    -0.0,
+    20.0,
+    -7.75
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.53
+ },
+ "CraterRim": {
+  "name": "CraterRim",
+  "section": 5,
+  "zone": "Lunar Crater",
+  "size": [
+   260.0,
+   266.741,
+   80.0
+  ],
+  "tris": 1712,
+  "tris_main": 766,
+  "tris_glow": 946,
+  "objects": [
+   "CraterRim",
+   "CraterRimGlow"
+  ],
+  "glow_color": [
+   140,
+   220,
+   255
+  ],
+  "files": {
+   "glb": "CraterRim.glb",
+   "blend": "CraterRim.blend"
+  },
+  "centres": {
+   "CraterRim": [
+    -0.0,
+    -3.3707,
+    0.0
+   ],
+   "CraterRimGlow": [
+    -1.2242,
+    32.6078,
+    7.9952
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.456
+ },
+ "NebulaCrag": {
+  "name": "NebulaCrag",
+  "section": 6,
+  "zone": "Zodiac Nebula",
+  "size": [
+   263.93,
+   311.297,
+   72.44
+  ],
+  "tris": 3408,
+  "tris_main": 2812,
+  "tris_glow": 596,
+  "objects": [
+   "NebulaCrag",
+   "NebulaCragGlow"
+  ],
+  "glow_color": [
+   255,
+   210,
+   110
+  ],
+  "files": {
+   "glb": "NebulaCrag.glb",
+   "blend": "NebulaCrag.blend"
+  },
+  "centres": {
+   "NebulaCrag": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "NebulaCragGlow": [
+    6.9649,
+    -1.6483,
+    -18.2081
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.505
+ }
+}

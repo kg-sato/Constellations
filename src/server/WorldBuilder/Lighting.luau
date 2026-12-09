@@ -49,9 +49,16 @@ function LightingBuilder.Build(ctx: Ctx): (number, number, string)
 	atmo.Haze = 0.6
 	atmo.Parent = L
 
-	local sky = Instance.new("Sky") -- engine default day sky (no custom ids)
+	-- Day 4: the place starts with section 1's painted skybox (Breeze Valley, tools/section_sky.py; ids in
+	-- assets/uploads.json), so no client ever shows the engine's default sky; client Flight/EventSky swaps the six
+	-- section skies and the sky events from here. The sun is painted into the faces.
+	local sky = Instance.new("Sky")
 	sky.Name = PREFIX .. "Sky"
-	sky.CelestialBodiesShown = true
+	local breeze = { Bk = "140592867072792", Dn = "125540593595775", Ft = "92691415451540", Lf = "111031521096183", Rt = "94754814334589", Up = "76786840749065" }
+	for face, id in breeze do
+		(sky :: any)["Skybox" .. face] = "rbxassetid://" .. id
+	end
+	sky.CelestialBodiesShown = false
 	sky.Parent = L
 
 	local bloom = Instance.new("BloomEffect")
