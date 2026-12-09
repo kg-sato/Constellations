@@ -60,7 +60,7 @@ try:
             ui_sweep.set_device(dev, w, h, "Client")
             studio.run(LP + "p:SetAttribute('QAReveal', '') p:SetAttribute('ActiveState', 'Landing') return 1", "Client")
             studio.run(LP + f"task.delay(0.3, function() p:SetAttribute('QAReveal', '{json.dumps(pl)}') end) return 1", "Client")
-            time.sleep(9)
+            time.sleep(12)  # the escort pets glide into the crescent after the hero beat; at 9 s some were still moving
             sys.argv = [sys.argv[0], label]
             ui_sweep.main()
             rep.update(json.loads((ui_sweep.OUT / "report.json").read_text(encoding="utf-8")))

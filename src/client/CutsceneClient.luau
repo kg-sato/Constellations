@@ -786,13 +786,15 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	State.FallHover = true -- WingMotion: spread from the ride tuck for the summary
 	Signals.Duck:Fire(false)
 	-- crescent beside the player for the summary: the hero in front, the others either side
+	-- the hero mount is turned 3/4 (HERO_LOOK), so its sideways reach mixes its width and length
+	local heroHalfX = (math.abs(HERO_LOOK.Z) * heroExt.X + math.abs(HERO_LOOK.X) * heroExt.Z) * 0.5
 	for i, p in f.pets do
 		local ext = petExt(p.model)
 		if p.model ~= hero then
 			-- level with the hero and clear of its width: in front of it they hid the pet that made the catch
 			local rank = math.ceil(i / 2)
 			local g = slot(i, ext)
-			p.goal = Vector3.new(math.sign(g.X) * (math.max(3, heroExt.X * 0.5 + 1.2) + ext.X * 0.5 + (rank - 1) * 4.5), g.Y, 0.5 + ext.Z * 0.25 - (rank - 1) * 1.5)
+			p.goal = Vector3.new(math.sign(g.X) * (math.max(3, heroHalfX + 1.2) + ext.X * 0.5 + (rank - 1) * 4.5), g.Y, 0.5 + ext.Z * 0.25 - (rank - 1) * 1.5)
 		end
 	end
 	local landing = f.hover or f.pos
@@ -858,12 +860,14 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		fallbackText(string.format("+%d Stardust   +%d Wing Power", tonumber(rewards.Stardust) or 0, tonumber(rewards.WingPower) or 0), nil)
 		auto = true
 	end
-	-- the Studio QA seam (direct) starts and stays in the hub, so the hub check would end its summary at once
-	local waitFor = if f.direct then 3
+	-- the Studio QA seam (direct) played from the hub would end its summary at once on the hub check, so it holds 3 s;
+	-- the UI sweep sets ActiveState "Landing" first and holds the summary until it sets "Hub" again
+	local qaHub = f.direct and localPlayer():GetAttribute("ActiveState") == "Hub"
+	local waitFor = if qaHub then 3
 		elseif auto then (if revealUI then SUMMARY_AUTO_SECONDS else FALLBACK_AUTO_SECONDS)
 		else CONTINUE_CAP
 	local alive = sleep(token, waitFor, function(): boolean
-		return continued or (not f.direct and localPlayer():GetAttribute("ActiveState") == "Hub")
+		return continued or (not qaHub and localPlayer():GetAttribute("ActiveState") == "Hub")
 	end)
 	for _, c in conns do
 		c:Disconnect()
