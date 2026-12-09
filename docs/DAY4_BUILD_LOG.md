@@ -264,7 +264,7 @@ How it was timed: the new Studio-only `QARevealMarks` seam in `CutsceneClient` s
 - **Reveal beats, final build** (marks from the recordings): Rare 2.32 / 3.04 / 4.67 / 5.67 s for lock, catch, pull-back and hold end; Epic 2.80 / 3.52 / 5.40 / 6.55; Legendary 3.32 / 5.07 / 7.35 / 9.27. These match `qa/reveal_time/after.json`, so the later framing and lighting changes did not move the timing.
 - **Phones:** the reveal was recorded on the 20:9 phone shape (`qa/day4_reveal/ph_phone_20x9_*.jpg`); the ladder, the name card and the hero shot all sit inside the frame. Scenery coverage on that shape is 88.8%.
 - **Device simulator:** set to `hd_1080` and read back as 1920 x 1080 in Edit mode before the save.
-- **Place saved** from Edit mode with `tools/studio_live.py save_place`: "Saved to Roblox", version 176. The staging folder and tint of the photo tool were checked gone first.
+- **Place saved** from Edit mode with `tools/studio_live.py save_place`: "Saved to Roblox", version 176. The staging folder and tint of the photo tool were checked gone first. After the last commit every script was synced from the repository once more (81 scripts compile, 0 errors) and the place was saved again as version 177, so the place and the repository hold the same code.
 - **Phone odds row:** `screens_mid.py phone_20x9` re-run after the fix: every Odds state reads 0 clipped (two read 1 before).
 
 ## 9. Not done, and known weak spots
