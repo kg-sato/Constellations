@@ -31,6 +31,134 @@
   "offscreen": [],
   "smallTargets": []
  },
+ "mac_16x10": {
+  "device": "average_macbook",
+  "resolution": "1440, 900",
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   1440,
+   899
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "ipad_4x3": {
+  "device": "ipad_10th_generation",
+  "resolution": "1180, 820",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   1179,
+   819
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_16x9": {
+  "device": "iphone_7",
+  "resolution": "667, 375",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   666,
+   374
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "phone_19x9": {
+  "device": "iphone_16_pro",
+  "resolution": "874, 402",
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   750,
+   401
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
  "phone_20x9": {
   "device": "samsung_galaxy_s25_ultra",
   "resolution": "780, 360",
@@ -58,6 +186,38 @@
   "viewport": [
    685,
    338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": []
+ },
+ "ultrawide_21x9": {
+  "device": "2560x1080",
+  "resolution": "2560, 1080",
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   2560,
+   1080
   ],
   "smallText": [],
   "offscreen": [],
