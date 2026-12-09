@@ -1,0 +1,10 @@
+{
+ "wing": "6:200000",
+ "autotest": "1:Perfect",
+ "autotest_state": "Done",
+ "seconds": 29.0,
+ "server": "{\"ActiveState\":\"Hub\",\"LaunchRequests\":1,\"WingPower\":261425,\"RunsCompleted\":1,\"BestZone\":6,\"Stardust\":170016}",
+ "perf": "null",
+ "errors": [],
+ "warnings": []
+}

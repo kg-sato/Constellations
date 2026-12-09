@@ -71,12 +71,12 @@ local CTX: Ctx? = nil -- set by Corridor.Build (asset lookups from the decor bui
 
 -- Day 2 P6: one sculpted cloud mesh (FlatCumulus / LayeredDeck / WispyRibbon / StormAnvil, flat base, baked top-light
 -- gradient) about 2.2r wide, tinted `color`; the old 4-ball cluster stays as the fallback while the mesh is missing.
-local function puff(parent: Instance, cf: CFrame, r: number, color: Color3, color2: Color3, transparency: number?, variant: string?)
+local function puff(parent: Instance, cf: CFrame, r: number, color: Color3, color2: Color3, transparency: number?, variant: string?): Model?
 	local a = CTX and Util.Asset(CTX, "CorridorProps", variant or "FlatCumulus")
 	if a then
 		Util.Fit(a, 2.2 * r)
 		for _, d in a:GetDescendants() do
-			if d:IsA("BasePart") then
+			if d:IsA("BasePart") and d.Transparency < 1 then -- the invisible Root stays invisible
 				d.Color = color
 				d.Transparency = transparency or 0
 				d.CastShadow = false
@@ -85,12 +85,13 @@ local function puff(parent: Instance, cf: CFrame, r: number, color: Color3, colo
 		a.Name = "Puff"
 		a:PivotTo(cf)
 		a.Parent = parent
-		return
+		return a
 	end
 	dp(parent, "Puff", Vector3.one * (1.2 * r), cf, color, nil, BALL, transparency)
 	dp(parent, "Puff", Vector3.one * (0.9 * r), cf * CFrame.new(0.62 * r, -0.12 * r, 0.1 * r), color2, nil, BALL, transparency)
 	dp(parent, "Puff", Vector3.one * (0.85 * r), cf * CFrame.new(-0.6 * r, -0.1 * r, -0.12 * r), color2, nil, BALL, transparency)
 	dp(parent, "Puff", Vector3.one * (0.8 * r), cf * CFrame.new(0.05 * r, 0.42 * r, -0.05 * r), color, nil, BALL, transparency)
+	return nil
 end
 
 -- Day 2 P7: one CorridorProps mesh fitted to a 2r bounding size and centred on cf (every CorridorProp pivots on its
@@ -670,6 +671,30 @@ local function astrolabe(m: Model, pos: Vector3, r: number, rng: Random, zone: a
 	arc(m, CFrame.new(pos) * CFrame.Angles(rng:NextNumber(0, 0.4), rng:NextNumber(0, math.pi), math.pi / 2), 0.58 * r, 0.58 * r, 0, 2 * math.pi, 8, 0.06 * r, 0.05 * r, C.Gold)
 end
 
+-- Day 3 P6 stepped stud-voxel props (tools/art/sky_props.py: one vertex-coloured mesh + one Neon glow mesh each), turned
+-- at random about the world vertical; each falls back to its older primitive cousin while its asset is missing.
+local function voxProp(name: string, fallback: (Model, Vector3, number, Random, any, CFrame) -> (), tilt: number)
+	return function(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+		local cf = CFrame.new(pos) * CFrame.Angles(rng:NextNumber(-tilt, tilt), rng:NextNumber(0, 2 * math.pi), rng:NextNumber(-tilt, tilt))
+		if not meshProp(m, name, cf, r) then
+			fallback(m, pos, r, rng, zone, rot)
+		end
+	end
+end
+local stormCitadel = voxProp("StormCitadel", spire, 0.05)
+local lightningMonolith = voxProp("LightningMonolith", monolith, 0.12)
+local stormIsle = voxProp("StormIsle", thunderRock, 0.05)
+local stationModule = voxProp("StationModule", satellite, 0.35)
+local facetedPlanet = voxProp("FacetedPlanet", planet, 0.3)
+local orbitBeacon = voxProp("OrbitBeacon", beacon, 0.1)
+local skyTemple = voxProp("SkyTemple", bigIsland, 0)
+local galaxyMonolith = voxProp("GalaxyMonolith", ruinTemple, 0.08)
+local function rainbowMega(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
+	if not meshProp(m, "RainbowArch", CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), r) then
+		rainbowArc(m, pos, r, rng, zone, rot)
+	end
+end
+
 local K: { [string]: Kind } = {
 	GrassIsland = { Name = "GrassIsland", R = 22, Build = grassIsland },
 	WindmillIsle = { Name = "WindmillIsle", R = 26, Build = windmillIsle },
@@ -708,14 +733,23 @@ local K: { [string]: Kind } = {
 	Asteroid = { Name = "Asteroid", R = 14, Build = asteroid },
 	Nebula = { Name = "Nebula", R = 22, Build = nebula },
 	Astrolabe = { Name = "Astrolabe", R = 30, Build = astrolabe },
+	StormCitadel = { Name = "StormCitadel", R = 24, Build = stormCitadel },
+	LightningMonolith = { Name = "LightningMonolith", R = 15, Build = lightningMonolith },
+	StormIsle = { Name = "StormIsle", R = 18, Build = stormIsle },
+	StationModule = { Name = "StationModule", R = 15, Build = stationModule },
+	FacetedPlanet = { Name = "FacetedPlanet", R = 22, Build = facetedPlanet },
+	OrbitBeacon = { Name = "OrbitBeacon", R = 13, Build = orbitBeacon },
+	SkyTemple = { Name = "SkyTemple", R = 60, Build = skyTemple },
+	GalaxyMonolith = { Name = "GalaxyMonolith", R = 60, Build = galaxyMonolith },
+	RainbowMega = { Name = "RainbowMega", R = 90, Build = rainbowMega },
 }
 
 -- Per-zone cluster sequence (C_Sections refs); each cluster gets 0-2 small ACCENTS props of its zone round it.
 local THEMES: { { Kind } } = {
 	{ K.GrassIsland, K.Cloud, K.WindmillIsle, K.Balloon, K.Cloud, K.GrassIsland, K.Cloud, K.WindmillIsle, K.Balloon, K.Cloud, K.GrassIsland, K.Cloud },
 	{ K.CandyCloud, K.RainbowArc, K.Prism, K.CandyIsle, K.CloudShelf, K.Pagoda, K.CandyCloud, K.CandyIsle, K.Prism, K.CloudShelf, K.Pagoda, K.Prism },
-	{ K.Spire, K.LightningRod, K.StormPuff, K.Monolith, K.ThunderRock, K.Spire, K.StormPuff, K.LightningRod, K.Monolith, K.Spire, K.ThunderRock, K.StormPuff },
-	{ K.Planet, K.Satellite, K.Beacon, K.HoloRing, K.Planet, K.Satellite, K.Beacon, K.Planet, K.HoloRing, K.Satellite, K.Beacon, K.Planet },
+	{ K.StormCitadel, K.LightningMonolith, K.StormPuff, K.StormIsle, K.Spire, K.LightningMonolith, K.StormPuff, K.StormCitadel, K.StormIsle, K.LightningMonolith, K.Spire, K.StormPuff },
+	{ K.FacetedPlanet, K.StationModule, K.OrbitBeacon, K.HoloRing, K.FacetedPlanet, K.StationModule, K.OrbitBeacon, K.FacetedPlanet, K.HoloRing, K.StationModule, K.OrbitBeacon, K.FacetedPlanet },
 	{ K.MoonRock, K.IceCrystal, K.MoonRock, K.MoonArch, K.IceCrystal, K.MoonRock, K.IceCrystal, K.MoonRock, K.MoonArch, K.IceCrystal, K.MoonRock, K.IceCrystal },
 	{ K.RuinPillar, K.CosmicCrystal, K.Nebula, K.Comet, K.Asteroid, K.RuinPillar, K.Comet, K.Nebula, K.CosmicCrystal, K.Asteroid, K.RuinPillar, K.Comet },
 }
@@ -725,9 +759,20 @@ local LANDMARKS: { { { any } } } = {
 	{ { K.BigIsland, "L" }, { K.CloudBank, "R" } },
 	{ { K.GiantRainbow, "L" }, { K.CandyIsle, "R" } },
 	{ { K.StormPeak, "L" }, { K.StormPeak, "R" } },
-	{ { K.RingedPlanet, "L" }, { K.Earth, "D" } },
+	{ { K.FacetedPlanet, "L" }, { K.Earth, "D" } },
 	{ { K.BigMoon, "R" }, { K.CraterIsle, "L" } },
 	{ { K.RuinTemple, "U" }, { K.Astrolabe, "R" } },
+}
+
+-- Day 3 P6: one distant mega silhouette per zone, 250-450 studs off the corridor line at 3x its kind size, for parallax
+-- in fast flight: { kind, side }
+local MEGAS: { { any } } = {
+	{ K.SkyTemple, "R" },
+	{ K.RainbowMega, "L" },
+	{ K.StormCitadel, "R" },
+	{ K.FacetedPlanet, "R" },
+	{ K.BigMoon, "L" },
+	{ K.GalaxyMonolith, "L" },
 }
 
 -- World position of a cluster of radius r at corridor (s, ox, oy), pushed sideways if a big radius brought it into
@@ -744,10 +789,10 @@ end
 
 -- Corridor offsets for a cluster of radius r on `slot` (Left, Right, Down, Up): gap + 0..spread studs off the window
 -- edge, or (far) centred 150-300 studs off the corridor line and never closer than the window edge + r + 20.
-local function slotOffsets(ctx: Ctx, slot: string, r: number, rng: Random, gap: number, spread: number, far: boolean): (number, number)
+local function slotOffsets(ctx: Ctx, slot: string, r: number, rng: Random, gap: number, spread: number, far: boolean, mega: boolean?): (number, number)
 	local hw, hh = ctx.CorridorMath.HALF_WIDTH, ctx.CorridorMath.HALF_HEIGHT
 	if far then
-		local d = rng:NextNumber(150, 300)
+		local d = if mega then rng:NextNumber(250, 450) else rng:NextNumber(150, 300)
 		if slot == "L" or slot == "R" then
 			return (if slot == "L" then -1 else 1) * math.max(d, hw + r + 20), rng:NextNumber(-hh, hh + 40)
 		end
@@ -831,7 +876,7 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 			meshProp(m, "TrussRing", frame * CFrame.Angles(0, 0, rng:NextNumber(-0.35, 0.35)), 113.5)
 			if odd then
 				for _, sx in { -1, 1 } do
-					satellite(m, (frame * CFrame.new(sx * (hw + 30), rng:NextNumber(-10, 25), -40)).Position, 13, rng, zone, frame.Rotation)
+					stationModule(m, (frame * CFrame.new(sx * (hw + 30), rng:NextNumber(-10, 25), -40)).Position, 13, rng, zone, frame.Rotation)
 				end
 			end
 		elseif zone.Id == 5 then -- REF-091/093: broken moon-temple arch pairs (odd), a crater-rock ring arch with ice feet (even)
@@ -867,6 +912,40 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 	return beats
 end
 
+-- Day 3 P6: the cloud sea far below the tunnel where the ground slabs used to be, so the Icarus fall looks thousands of
+-- studs up: about one oversized sculpted bank per 170 studs, 200-300 studs under the axis and up to 220 off to a side,
+-- world-level. Sky zones get white / pastel / storm-grey banks, space zones translucent glowing nebula shelves.
+-- Persistent streaming: they are seen from far above.
+local SEA: { { any } } = { -- colour, transparency, Neon, variant
+	{ RGB(252, 253, 255), 0, false, "LayeredDeck" },
+	{ RGB(255, 228, 245), 0, false, "FlatCumulus" },
+	{ RGB(150, 165, 205), 0, false, "LayeredDeck" },
+	{ RGB(80, 110, 235), 0.6, true, "LayeredDeck" },
+	{ RGB(170, 180, 240), 0.55, true, "WispyRibbon" },
+	{ RGB(160, 80, 230), 0.6, true, "LayeredDeck" },
+}
+local function cloudSea(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number)
+	local CM = ctx.CorridorMath
+	local look = SEA[(zone.Id - 1) % #SEA + 1]
+	local span = zone.EndS - s0
+	local n = math.max(3, math.floor(span / 170))
+	local m = Util.Model("CloudSea", folder)
+	Util.Stream(m, Enum.ModelStreamingMode.Persistent)
+	for i = 1, n do
+		local s = s0 + span * (i - 0.5) / n + rng:NextNumber(-30, 30)
+		local ox = (if i % 2 == 0 then 1 else -1) * rng:NextNumber(40, 220)
+		local pos = CM.worldPos(s, ox, -(CM.HALF_HEIGHT + rng:NextNumber(200, 300)))
+		local a = puff(m, CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0), rng:NextNumber(95, 135), look[1], look[1], look[2], look[4])
+		if a and look[3] then
+			for _, d in a:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					d.Material = NEON
+				end
+			end
+		end
+	end
+end
+
 local function buildDecor(ctx: Ctx, zone: any): Folder
 	local CM = ctx.CorridorMath
 	local folder = Util.Folder("Zone_" .. zone.Id)
@@ -879,12 +958,12 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 	local beats = buildBeats(ctx, zone, folder, rng, s0)
 	-- one cluster: `kind` plus `accents` small accent props round it (placeDecor keeps each out of the window); zone 1
 	-- mirrors side clusters to the other side (Day 2 P5: the vista behind Gate_1 is symmetric from spawn)
-	local function put(kind: Kind, s: number, slot: string, gap: number, spread: number, far: boolean, accents: number)
-		local r = kind.R * (if far then 2 else rng:NextNumber(0.7, 1.35))
+	local function put(kind: Kind, s: number, slot: string, gap: number, spread: number, far: boolean, accents: number, mega: boolean?)
+		local r = kind.R * (if mega then 3 elseif far then 2 else rng:NextNumber(0.7, 1.35))
 		-- keep clear of this zone's gate and the next one
 		local lo, hi = math.max(s0, zone.StartS + r + 10), zone.EndS - r - 10
 		s = if lo < hi then math.clamp(s, lo, hi) else (lo + hi) / 2
-		local ox, oy = slotOffsets(ctx, slot, r, rng, gap, spread, far)
+		local ox, oy = slotOffsets(ctx, slot, r, rng, gap, spread, far, mega)
 		local extra = {}
 		for k = 1, accents do
 			local ar = accent.R * rng:NextNumber(0.35, 0.6)
@@ -892,7 +971,7 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 		end
 		for _, sign in (if zone.Id == 1 and (slot == "L" or slot == "R") then { 1, -1 } else { 1 }) do
 			local m = Util.Model(kind.Name, folder)
-			Util.Stream(m, Enum.ModelStreamingMode.Atomic)
+			Util.Stream(m, if mega then Enum.ModelStreamingMode.Persistent else Enum.ModelStreamingMode.Atomic)
 			kind.Build(m, placeDecor(ctx, s, sign * ox, oy, r), r, rng, zone, rot)
 			for _, e in extra do
 				accent.Build(m, placeDecor(ctx, e[2], sign * (ox + e[3]), oy + e[4], e[1]), e[1], rng, zone, rot)
@@ -916,6 +995,9 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 	for j, lm in LANDMARKS[(zone.Id - 1) % #LANDMARKS + 1] do
 		put(lm[1] :: Kind, s0 + span * (if j == 1 then 0.35 else 0.75), lm[2] :: string, 30, 20, true, 0)
 	end
+	local mega = MEGAS[(zone.Id - 1) % #MEGAS + 1]
+	put(mega[1] :: Kind, s0 + span * 0.55, mega[2] :: string, 30, 20, true, 0, true)
+	cloudSea(ctx, zone, folder, rng, s0)
 	return folder
 end
 

@@ -1,0 +1,242 @@
+{
+ "StormCitadel": {
+  "tris": 1622,
+  "size": [
+   22.0,
+   44.0,
+   20.0
+  ],
+  "objects": [
+   "StormCitadel",
+   "StormCitadelGlow"
+  ],
+  "centres": {
+   "StormCitadel": [
+    0.0,
+    -2.5,
+    0.0
+   ],
+   "StormCitadelGlow": [
+    1.0,
+    7.25,
+    0.0
+   ]
+  },
+  "glow_color": [
+   60,
+   230,
+   255
+  ],
+  "section": 3
+ },
+ "LightningMonolith": {
+  "tris": 1162,
+  "size": [
+   13.0,
+   32.0,
+   13.0
+  ],
+  "objects": [
+   "LightningMonolith",
+   "LightningMonolithGlow"
+  ],
+  "centres": {
+   "LightningMonolith": [
+    0.0,
+    -0.5,
+    0.0
+   ],
+   "LightningMonolithGlow": [
+    -0.5,
+    5.75,
+    -0.5
+   ]
+  },
+  "glow_color": [
+   60,
+   230,
+   255
+  ],
+  "section": 3
+ },
+ "StormIsle": {
+  "tris": 2246,
+  "size": [
+   36.0,
+   38.5,
+   32.0
+  ],
+  "objects": [
+   "StormIsle",
+   "StormIsleGlow"
+  ],
+  "centres": {
+   "StormIsle": [
+    0.0,
+    -3.25,
+    0.0
+   ],
+   "StormIsleGlow": [
+    -2.75,
+    11.75,
+    -0.5
+   ]
+  },
+  "glow_color": [
+   60,
+   230,
+   255
+  ],
+  "section": 3
+ },
+ "StationModule": {
+  "tris": 1404,
+  "size": [
+   28.0,
+   12.5,
+   19.0
+  ],
+  "objects": [
+   "StationModule",
+   "StationModuleGlow"
+  ],
+  "centres": {
+   "StationModule": [
+    0.0,
+    -0.5,
+    -0.25
+   ],
+   "StationModuleGlow": [
+    0.0,
+    1.75,
+    0.25
+   ]
+  },
+  "glow_color": [
+   70,
+   236,
+   255
+  ],
+  "section": 4
+ },
+ "FacetedPlanet": {
+  "tris": 1742,
+  "size": [
+   40.0,
+   24.0,
+   40.0
+  ],
+  "objects": [
+   "FacetedPlanet",
+   "FacetedPlanetGlow"
+  ],
+  "centres": {
+   "FacetedPlanet": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "FacetedPlanetGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   70,
+   236,
+   255
+  ],
+  "section": 4
+ },
+ "OrbitBeacon": {
+  "tris": 1300,
+  "size": [
+   10.0,
+   26.0,
+   10.0
+  ],
+  "objects": [
+   "OrbitBeacon",
+   "OrbitBeaconGlow"
+  ],
+  "centres": {
+   "OrbitBeacon": [
+    0.0,
+    -0.75,
+    0.0
+   ],
+   "OrbitBeaconGlow": [
+    0.0,
+    3.75,
+    0.0
+   ]
+  },
+  "glow_color": [
+   70,
+   236,
+   255
+  ],
+  "section": 4
+ },
+ "SkyTemple": {
+  "tris": 1482,
+  "size": [
+   60.0,
+   76.0,
+   56.0
+  ],
+  "objects": [
+   "SkyTemple",
+   "SkyTempleGlow"
+  ],
+  "centres": {
+   "SkyTemple": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "SkyTempleGlow": [
+    2.0,
+    15.5,
+    -14.25
+   ]
+  },
+  "glow_color": [
+   255,
+   214,
+   110
+  ],
+  "section": "mega"
+ },
+ "GalaxyMonolith": {
+  "tris": 1450,
+  "size": [
+   24.0,
+   60.0,
+   23.0
+  ],
+  "objects": [
+   "GalaxyMonolith",
+   "GalaxyMonolithGlow"
+  ],
+  "centres": {
+   "GalaxyMonolith": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "GalaxyMonolithGlow": [
+    0.0,
+    3.5,
+    -0.5
+   ]
+  },
+  "glow_color": [
+   230,
+   110,
+   255
+  ],
+  "section": "mega"
+ }
+}

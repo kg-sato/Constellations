@@ -1570,5 +1570,61 @@
   "assetId": "98985982527100",
   "name": "Constellation_StudPet_MoonRabbit",
   "time": "2026-12-08 19:55"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\FacetedPlanet.glb",
+  "type": "Model",
+  "assetId": "120649408013481",
+  "name": "Constellation_SkyProp_FacetedPlanet",
+  "time": "2026-12-08 20:13"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\GalaxyMonolith.glb",
+  "type": "Model",
+  "assetId": "117750905549566",
+  "name": "Constellation_SkyProp_GalaxyMonolith",
+  "time": "2026-12-08 20:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LightningMonolith.glb",
+  "type": "Model",
+  "assetId": "133190690492112",
+  "name": "Constellation_SkyProp_LightningMonolith",
+  "time": "2026-12-08 20:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\OrbitBeacon.glb",
+  "type": "Model",
+  "assetId": "73503232309060",
+  "name": "Constellation_SkyProp_OrbitBeacon",
+  "time": "2026-12-08 20:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\SkyTemple.glb",
+  "type": "Model",
+  "assetId": "97696142119409",
+  "name": "Constellation_SkyProp_SkyTemple",
+  "time": "2026-12-08 20:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StationModule.glb",
+  "type": "Model",
+  "assetId": "92896260061297",
+  "name": "Constellation_SkyProp_StationModule",
+  "time": "2026-12-08 20:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StormCitadel.glb",
+  "type": "Model",
+  "assetId": "105947915701435",
+  "name": "Constellation_SkyProp_StormCitadel",
+  "time": "2026-12-08 20:15"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StormIsle.glb",
+  "type": "Model",
+  "assetId": "89106255680659",
+  "name": "Constellation_SkyProp_StormIsle",
+  "time": "2026-12-08 20:15"
  }
 ]

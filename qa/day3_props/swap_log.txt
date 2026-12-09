@@ -1,0 +1,18 @@
+inbox ok
+insert FacetedPlanet 120649408013481 -> del","assetId":"120649408013481","assetName":"SkyProp_FacetedPlanet","status":"success","isPackage":true,"tag":"Assistant:0858508b-c840-4ffc-a1b3-3b425573c025"}
+stage FacetedPlanet -> OK 2 parts, box 40.0x24.0x40.0 at 0.00,0.00,0.00: FacetedPlanetGlow 36.0x16.0x36.0 | FacetedPlanet 40.0x24.0x40.0
+insert GalaxyMonolith 117750905549566 -> el","assetId":"117750905549566","assetName":"SkyProp_GalaxyMonolith","status":"success","isPackage":true,"tag":"Assistant:6d7fa231-9a28-4666-9cd5-fc472eb77c53"}
+stage GalaxyMonolith -> OK 2 parts, box 24.0x60.0x23.0 at 0.00,0.00,0.00: GalaxyMonolithGlow 10.0x45.0x16.0 | GalaxyMonolith 24.0x60.0x23.0
+insert LightningMonolith 133190690492112 -> ,"assetId":"133190690492112","assetName":"SkyProp_LightningMonolith","status":"success","isPackage":true,"tag":"Assistant:db0cd4b0-b712-42cf-8134-813eff0fad23"}
+stage LightningMonolith -> OK 2 parts, box 13.0x32.0x13.0 at 0.00,0.00,0.00: LightningMonolithGlow 3.0x20.5x7.0 | LightningMonolith 13.0x31.0x13.0
+insert OrbitBeacon 73503232309060 -> "Model","assetId":"73503232309060","assetName":"SkyProp_OrbitBeacon","status":"success","isPackage":true,"tag":"Assistant:b5861734-9b69-4570-b4b0-037b783264c0"}
+stage OrbitBeacon -> OK 2 parts, box 10.0x26.0x10.0 at 0.00,0.00,0.00: OrbitBeaconGlow 5.0x18.5x5.0 | OrbitBeacon 10.0x24.5x10.0
+insert SkyTemple 97696142119409 -> ":"Model","assetId":"97696142119409","assetName":"SkyProp_SkyTemple","status":"success","isPackage":true,"tag":"Assistant:e777c9ac-6ba7-4056-ba1f-61504531e751"}
+stage SkyTemple -> OK 2 parts, box 60.0x76.0x56.0 at 0.00,0.00,0.00: SkyTemple 60.0x76.0x56.0 | SkyTempleGlow 3.0x30.0x13.5
+insert StationModule 92896260061297 -> odel","assetId":"92896260061297","assetName":"SkyProp_StationModule","status":"success","isPackage":true,"tag":"Assistant:b1595447-0f2c-4725-86aa-89875a6db4f4"}
+stage StationModule -> OK 2 parts, box 28.0x12.5x19.0 at 0.00,0.00,0.00: StationModule 28.0x11.5x18.5 | StationModuleGlow 28.0x9.0x18.5
+insert StormCitadel 105947915701435 -> odel","assetId":"105947915701435","assetName":"SkyProp_StormCitadel","status":"success","isPackage":true,"tag":"Assistant:5742b8c9-5b01-4cf9-a98c-458454923476"}
+stage StormCitadel -> OK 2 parts, box 22.0x44.0x20.0 at 0.00,0.00,0.00: StormCitadel 22.0x39.0x20.0 | StormCitadelGlow 10.0x29.5x10.0
+insert StormIsle 89106255680659 -> ":"Model","assetId":"89106255680659","assetName":"SkyProp_StormIsle","status":"success","isPackage":true,"tag":"Assistant:21578498-a201-4d15-90d9-b29c534a7fcd"}
+stage StormIsle -> OK 2 parts, box 36.0x38.5x32.0 at 0.00,0.00,0.00: StormIsleGlow 19.5x15.0x20.0 | StormIsle 36.0x32.0x32.0
+EXIT 0

@@ -6,6 +6,10 @@
 -- local storm-cloud shatter (REF-172); landing shockwave (REF-154); zone Lighting tweens (1.2 s) during flight,
 -- paused while the reveal cutscene owns Lighting, hub Lighting restored on return. Budget <= 0.6 ms/frame.
 -- API: LandingShockwave(position), ShatterCloud(item, harmless), LaunchFlash(hitStopSeconds) (used by FlightClient).
+-- Day 3 P6: speed-reactive wind ribbons (60 -> 250+ s/s) beside the speed lines, and per-zone ambience in a world-aligned
+-- box that rides 50 studs ahead of the camera during a run (Z1 petals + sun-dust, Z2 prism sparkles + mist, Z3 rain +
+-- distant sheet lightning, Z4 stardust + aurora ribbons, Z5 ice dust + shooting stars, Z6 nebula motes + cosmic rays).
+-- ReducedMotion keeps only the slow motes (no streaks, rain, flashes or shooting stars).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -55,6 +59,17 @@ local sputter: Attachment? = nil
 local bursts: { [string]: ParticleEmitter } = {}
 local burstParts: { [string]: BasePart } = {}
 local shockPart: BasePart? = nil
+local ribbonEmitters: { ParticleEmitter } = {}
+local ribbonRate = 0
+type AmbFx = { e: ParticleEmitter, rate: number, motion: boolean }
+local ambFx: { [number]: { AmbFx } } = {}
+local ambHolder: BasePart? = nil
+local farHolder: BasePart? = nil
+local starEmitter: ParticleEmitter? = nil
+local flashImg: ImageLabel? = nil
+local ambKey = -1
+local ambZone = 0
+local nextAmbEvent = 0
 
 -- builders -----------------------------------------------------------------------------------------------------------
 
@@ -468,6 +483,41 @@ end
 
 -- signals ------------------------------------------------------------------------------------------------------------
 
+-- zone ambience: only the current zone's emitters run; motion-heavy ones stay off under ReducedMotion
+local function setAmbience(zoneId: number)
+	ambZone = zoneId
+	local key = zoneId * 2 + (if reduced() then 1 else 0)
+	if key == ambKey then
+		return
+	end
+	ambKey = key
+	for z, list in ambFx do
+		for _, a in list do
+			local rate = if z == zoneId and not (a.motion and reduced()) then a.rate else 0
+			a.e.Rate = rate
+			a.e.Enabled = rate > 0
+		end
+	end
+end
+
+local function ambienceEvent(now: number)
+	nextAmbEvent = now + 2.5 + math.random() * 4
+	if reduced() then
+		return
+	end
+	if ambZone == 3 and flashImg then -- sheet lightning glowing inside a far cloud bank
+		local img = flashImg
+		task.spawn(function()
+			for _, a in { 0.25, 0.85, 0.4, 1 } do
+				img.ImageTransparency = a
+				task.wait(0.06)
+			end
+		end)
+	elseif ambZone == 5 and starEmitter then
+		starEmitter:Emit(1)
+	end
+end
+
 local function onRunStarted(run: any)
 	releaseAll()
 	restoreWorld()
@@ -483,6 +533,7 @@ local function onRunStarted(run: any)
 	nextIdx = 1
 	runOn = true
 	stopSputter()
+	setAmbience(1)
 end
 
 -- dive start (RunEnded), abort and return to the hub
@@ -490,6 +541,7 @@ local function onRunEnded()
 	runOn = false
 	releaseAll()
 	setSpeedRate(0)
+	setAmbience(0)
 	stopSputter()
 	State.PlaySfx("StaminaSputter", { Stop = true })
 end
@@ -512,6 +564,7 @@ end
 local function onZone(zoneId: number)
 	if runOn then
 		gateShatter(zoneId)
+		setAmbience(zoneId)
 	end
 	local zone = ZonesConfig.Get(zoneId)
 	local fs = State.FlightState
@@ -569,8 +622,29 @@ local function step(_dt: number)
 		if cam and holder then
 			holder.CFrame = cam.CFrame * CFrame.new(0, 0, -45)
 		end
-		local k = math.clamp((hrpSpeed - 50) / 200, 0, 1)
-		setSpeedRate(if reduced() or State.FlightState ~= "Flying" then 0 else math.floor(8 + 32 * k))
+		local k = math.clamp((hrpSpeed - 60) / 190, 0, 1)
+		local flying = not reduced() and State.FlightState == "Flying"
+		setSpeedRate(if flying then math.floor(8 + 32 * k) else 0)
+		local rib = if flying and k > 0 then math.floor(2 + 14 * k) else 0
+		if rib ~= ribbonRate then
+			ribbonRate = rib
+			for _, e in ribbonEmitters do
+				e.Rate = rib
+				e.Enabled = rib > 0
+			end
+		end
+		if cam and ambZone > 0 then
+			local ah, fh = ambHolder, farHolder
+			if ah then
+				ah.CFrame = CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * 50)
+			end
+			if fh then -- far off to one side and below: shooting stars and sheet lightning read as distant
+				fh.CFrame = CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * 320 + cam.CFrame.RightVector * 160 + Vector3.new(0, 40, 0))
+			end
+			if now >= nextAmbEvent then
+				ambienceEvent(now)
+			end
+		end
 	end
 	-- gate shatter: white flash then fade out over 0.7 s
 	if gateStart > 0 then
@@ -746,6 +820,141 @@ function M.Init(c: any)
 		}))
 	end
 
+	-- wind ribbons: long faint streaks sweeping past the flyer, from 60 s/s up to the 250 cap
+	for _, off in { Vector3.new(10, -4, 0), Vector3.new(-10, 5, 0), Vector3.new(0, 11, 0) } do
+		local a = Instance.new("Attachment")
+		a.Position = off
+		a.Parent = holder
+		table.insert(ribbonEmitters, emitter(a, {
+			Texture = SPARK,
+			Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 235, 255)),
+			LightEmission = 0.6,
+			Size = seq(0.45, 0.2),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+			Squash = NumberSequence.new(9),
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Lifetime = NumberRange.new(0.35, 0.55),
+			Speed = NumberRange.new(110, 150),
+			SpreadAngle = Vector2.new(22, 22),
+			EmissionDirection = Enum.NormalId.Back,
+		}))
+	end
+
+	-- zone ambience: a world-aligned 120 x 70 x 120 box 50 studs ahead of the camera (particles stay in world space, so
+	-- flying through them gives the parallax); one far holder for shooting stars and sheet lightning
+	local box = holderPart("Ambience")
+	box.Size = Vector3.new(120, 70, 120)
+	ambHolder = box
+	local far = holderPart("AmbienceFar")
+	farHolder = far
+	local function amb(zoneId: number, motion: boolean, rate: number, props: { [string]: any })
+		props.Shape = Enum.ParticleEmitterShape.Box
+		props.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		ambFx[zoneId] = ambFx[zoneId] or {}
+		table.insert(ambFx[zoneId], { e = emitter(box, props), rate = rate, motion = motion })
+	end
+	local function motes(zoneId: number, rate: number, c1: Color3, c2: Color3, size: number, fall: number)
+		amb(zoneId, false, rate, {
+			Texture = SPARKLE,
+			Color = ColorSequence.new(c1, c2),
+			LightEmission = 1,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, 0) }),
+			Transparency = seq(0.1, 0.6),
+			Lifetime = NumberRange.new(2.5, 4),
+			Speed = NumberRange.new(0.5, 2),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -fall, 0),
+			RotSpeed = NumberRange.new(-90, 90),
+			Rotation = NumberRange.new(0, 360),
+		})
+	end
+	local function streaks(zoneId: number, rate: number, c1: Color3, c2: Color3, size: number, squash: number, speed: number, alpha: number, accel: Vector3)
+		amb(zoneId, true, rate, {
+			Texture = SPARK,
+			Color = ColorSequence.new(c1, c2),
+			LightEmission = 1,
+			Size = seq(size, size * 0.6),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, alpha), NumberSequenceKeypoint.new(1, 1) }),
+			Squash = NumberSequence.new(squash),
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Lifetime = NumberRange.new(1.2, 2),
+			Speed = NumberRange.new(speed * 0.8, speed),
+			SpreadAngle = Vector2.new(10, 10),
+			EmissionDirection = Enum.NormalId.Bottom,
+			Acceleration = accel,
+		})
+	end
+	local function mist(zoneId: number, rate: number, c: Color3, size: number, alpha: number)
+		amb(zoneId, false, rate, {
+			Texture = SMOKE,
+			Color = ColorSequence.new(c),
+			LightEmission = 0.3,
+			Size = seq(size, size * 1.6),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, alpha), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(3, 4.5),
+			Speed = NumberRange.new(1, 3),
+			SpreadAngle = Vector2.new(180, 180),
+			RotSpeed = NumberRange.new(-15, 15),
+		})
+	end
+	local RGB = Color3.fromRGB
+	-- Z1 Breeze Valley: warm drifting petals and golden sun-dust
+	motes(1, 18, RGB(255, 185, 215), RGB(255, 235, 200), 0.6, 1.2)
+	motes(1, 30, RGB(255, 225, 120), RGB(255, 245, 190), 0.25, 0)
+	-- Z2 Rainbow Cloudlands: pastel prism sparkles and soft mist puffs
+	motes(2, 34, RGB(255, 170, 225), RGB(150, 220, 255), 0.45, 0)
+	mist(2, 3, RGB(255, 235, 250), 14, 0.82)
+	-- Z3 Thunder Spire: diagonal rain (sheet lightning: ambienceEvent)
+	streaks(3, 90, RGB(190, 215, 255), RGB(230, 240, 255), 0.12, 7, 90, 0.45, Vector3.new(35, 0, 15))
+	motes(3, 8, RGB(120, 230, 255), RGB(200, 245, 255), 0.25, 0)
+	-- Z4 Starlight Orbit: drifting orbital stardust and cyan / blue aurora ribbons
+	motes(4, 36, RGB(235, 245, 255), RGB(140, 230, 255), 0.22, 0)
+	amb(4, true, 2, {
+		Texture = SMOKE,
+		Color = ColorSequence.new(RGB(90, 240, 255), RGB(90, 130, 255)),
+		LightEmission = 1,
+		Size = seq(9, 14),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.78), NumberSequenceKeypoint.new(1, 1) }),
+		Squash = NumberSequence.new(5),
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Lifetime = NumberRange.new(3.5, 5),
+		Speed = NumberRange.new(5, 8),
+		SpreadAngle = Vector2.new(30, 30),
+		EmissionDirection = Enum.NormalId.Right,
+	})
+	-- Z5 Lunar Crater: cold ice-crystal dust (shooting stars: ambienceEvent)
+	motes(5, 34, RGB(200, 230, 255), RGB(245, 250, 255), 0.3, 0.6)
+	-- Z6 Zodiac Nebula: glowing violet / gold nebula motes and shimmering cosmic rays
+	motes(6, 30, RGB(200, 120, 255), RGB(255, 215, 120), 0.4, 0)
+	streaks(6, 4, RGB(220, 160, 255), RGB(255, 220, 140), 0.6, 14, 12, 0.7, Vector3.zero)
+	starEmitter = emitter(far, {
+		Texture = SPARK,
+		Color = ColorSequence.new(RGB(255, 255, 255), RGB(150, 230, 255)),
+		LightEmission = 1,
+		Size = seq(1.4, 0.4),
+		Transparency = seq(0, 1),
+		Squash = NumberSequence.new(22),
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Lifetime = NumberRange.new(0.7, 0.9),
+		Speed = NumberRange.new(240, 300),
+		SpreadAngle = Vector2.new(12, 12),
+		EmissionDirection = Enum.NormalId.Left,
+		Acceleration = Vector3.new(0, -140, 0),
+	})
+	local okIds, ids = pcall(function()
+		return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds")) :: any
+	end)
+	if okIds and ids.vfx_glow then
+		local bb = Instance.new("BillboardGui")
+		bb.Name, bb.Size, bb.LightInfluence, bb.MaxDistance = "SheetLightning", UDim2.fromScale(260, 140), 0, 2000
+		local img = Instance.new("ImageLabel")
+		img.Size, img.BackgroundTransparency, img.Image = UDim2.fromScale(1, 1), 1, ids.vfx_glow
+		img.ImageColor3, img.ImageTransparency = Color3.fromRGB(200, 225, 255), 1
+		img.Parent = bb
+		bb.Parent = far
+		flashImg = img
+	end
+
 	burstEmitter("Collect", {
 		Texture = SPARKLE,
 		Size = seq(1.1, 0.1),
@@ -801,6 +1010,11 @@ function M.Init(c: any)
 	S.ZoneEntered:Connect(onZone)
 	S.StaminaLow:Connect(startSputter)
 	S.FlightStateChanged:Connect(onFlightState)
+	S.SettingsChanged:Connect(function()
+		if runOn then
+			setAmbience(ambZone)
+		end
+	end)
 	RunService:BindToRenderStep("ConstellationCorridorVFX", Enum.RenderPriority.Camera.Value + 2, c.PerfStats.Wrap("CorridorVFXClient", step))
 	startWindmills(c.PerfStats)
 	startHazards(c.PerfStats)
