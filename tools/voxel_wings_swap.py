@@ -9,7 +9,8 @@ Template: a Root part at the origin (= the wing attach point, AttachCFrame = att
 MeshPart per JSON part at Root * CFrame.new(bbox_center_torso) (the GLB import centres each MeshPart on its box).
 Attributes per part: Kind (segment / glow / extra), Pivot (Vector3, Root space joint), JointParent (glow -> its segment,
 Outer -> its Inner), Layer (Top / Mid / Bottom), Seg (Inner / Outer), Side (-1 left, +1 right); MoonRing Spin (rad/s);
-thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso. Segments and
+thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso; T2 / T3 / T6 outer
+glows get an "Aura" sparkle emitter. Segments and
 extras keep their vertex colours (Color white); glows are Neon in glow_color. KeepLook keeps PetVisualController off them."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -118,6 +119,28 @@ for _, p in info.parts do
 		e.Transparency = NumberSequence.new(0.15)
 		e.Enabled = false
 		e.Parent = a
+	end
+	-- the tier's ambient particles off the outer glow blocks (DAY3 P4): T2 prism shimmer, T3 crackle sparks, T6 drifting
+	-- star sparkles; built-in sparkle texture, nothing to upload
+	local aura = ({
+		PrismFeathers = { Color3.fromRGB(255, 170, 230), Color3.fromRGB(150, 220, 255), 6, 0.6, 1.0, 0.4, 1.2, 0.28, 0 },
+		ThunderWings = { Color3.fromRGB(235, 255, 255), Color3.fromRGB(60, 230, 255), 12, 0.08, 0.18, 6, 12, 0.4, 0 },
+		GalaxyWings = { Color3.fromRGB(255, 225, 130), Color3.fromRGB(200, 120, 255), 5, 1.2, 2.0, 0.2, 0.6, 0.32, 0.5 },
+	})["__ID__"]
+	if aura and p.kind == "glow" and string.find(p.name, "Outer") and not string.find(p.name, "Bottom") then
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Aura"
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(aura[1], aura[2])
+		e.LightEmission = 1
+		e.Rate = aura[3]
+		e.Lifetime = NumberRange.new(aura[4], aura[5])
+		e.Speed = NumberRange.new(aura[6], aura[7])
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Acceleration = Vector3.new(0, aura[9], 0)
+		e.RotSpeed = NumberRange.new(-90, 90)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, aura[8]), NumberSequenceKeypoint.new(1, 0) })
+		e.Parent = part
 	end
 	part.Parent = out
 	table.insert(rep, string.format("%s %.1fx%.1fx%.1f", p.name, part.Size.X, part.Size.Y, part.Size.Z))
