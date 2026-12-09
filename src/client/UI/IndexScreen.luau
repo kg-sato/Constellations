@@ -104,9 +104,10 @@ function IndexScreen.Build(body, args, api)
 
 	-- section title, 4 big cells, progress bar (body-height fractions; the main box spans the full height)
 	local title = Kit.text(main, { Name = "Title", Text = "", XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, th + 0.05, 0.98, 0.07 } })
+	title.Visible = stepLabel == nil -- the < N. NAME > stepper already names the section: phones showed it twice
 	local barH = 0.075
 	local rewardH = Kit.tap(d, 0.12) + 0.05
-	local gridTop = th + 0.1
+	local gridTop = th + (if stepLabel then 0.03 else 0.1)
 	local stackBottom = 1 - 0.02 - (if compact then rewardH + 0.025 else 0)
 	local cellW = 1 / 4 -- main-box width fraction
 	local cellH = math.min(stackBottom - gridTop - 0.025 - barH, cellW * MAIN_W * d.A / 0.8) -- never taller than w / 0.8 (near-square like REF-182)
