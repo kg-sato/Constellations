@@ -92,6 +92,13 @@ local function add(dur: number, delay: number, parts: { Instance }, step: (u: nu
 	table.insert(active, { t = -delay, dur = dur, step = step, parts = parts })
 end
 
+-- builds that wait for their start offset (run from Step, dropped by Clear): the Secret set built every delayed ring up
+-- front and took 1.2 ms in one frame
+local pending: { { t: number, build: () -> () } } = {}
+local function later(delay: number, build: () -> ())
+	table.insert(pending, { t = -delay, build = build })
+end
+
 local function easeOut(u: number): number
 	return 1 - (1 - u) ^ 3
 end
@@ -127,6 +134,12 @@ end
 
 -- expanding flat shockwave ring of Neon segments (centre cf: the ring lies in the cf's XZ plane)
 local function ring(cf: CFrame, color: Color3, r0: number, r1: number, dur: number, delay: number, thick: number)
+	if delay > 0 then
+		later(delay, function()
+			ring(cf, color, r0, r1, dur, 0, thick)
+		end)
+		return
+	end
 	local n = 18
 	local segs: { Instance } = {}
 	for _ = 1, n do
@@ -358,7 +371,9 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?)
 		burst(centre, WHITE, GOLD, 40, 1.2 * k, 18 * k, 1.3)
 		burst(centre, VIOLET, CYAN, 24, 0.8 * k, 10 * k, 1.1)
 		skyBeam(back, 90, Color3.fromRGB(220, 180, 255), 4 * k, 7.0)
-		halo(plane * CFrame.new(0, 0.6 * k, 0), GOLD, 3.4 * k, 0.55 * k, 7.0)
+		later(0.03, function() -- two frames on: its 14 star billboards are the next biggest build
+			halo(plane * CFrame.new(0, 0.6 * k, 0), GOLD, 3.4 * k, 0.55 * k, 7.0)
+		end)
 		-- 3.4 s: the rays end with the Secret hero beat (0.9 + 2.35 s); left on, they washed out the summary
 		rays(plane, Color3.fromRGB(220, 200, 255), 10, 11 * k, 2.4 * k, 3.4, 0.35)
 		ring(floor, WHITE, 1 * k, 10 * k, 0.8, 0, 0.35 * k)
@@ -401,6 +416,14 @@ end
 
 -- Advance every running effect; call once per frame.
 function PetVFX.Step(dt: number)
+	for i = #pending, 1, -1 do
+		local q = pending[i]
+		q.t += dt
+		if q.t >= 0 then
+			table.remove(pending, i)
+			q.build()
+		end
+	end
 	for i = #active, 1, -1 do
 		local e = active[i]
 		e.t += dt
@@ -420,6 +443,7 @@ function PetVFX.Count(): number
 end
 
 function PetVFX.Clear()
+	table.clear(pending)
 	for _, e in active do
 		for _, p in e.parts do
 			p:Destroy()
