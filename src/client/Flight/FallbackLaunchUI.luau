@@ -228,7 +228,7 @@ function UI.ShowResult(timing: string, signedOffset: number, streak: number)
 		r.Text = if streak > 1 then string.format("PERFECT! x%d", streak) else "PERFECT!"
 		r.TextColor3 = COLORS.Green
 	else
-		r.Text = if signedOffset < 0 then "TOO EARLY!" else "TOO LATE!"
+		r.Text = if signedOffset < 0 then "MISS! TOO EARLY" else "MISS! TOO LATE"
 		r.TextColor3 = if timing == "Good" then COLORS.Yellow else COLORS.Red
 	end
 	r.Visible = true

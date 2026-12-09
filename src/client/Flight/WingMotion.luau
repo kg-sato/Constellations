@@ -33,7 +33,7 @@ local BURST = 420 -- deg/s kick on a pickup
 
 type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number }
 type Spin = { m: Motor6D, speed: number }
-type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number }
+type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number? }
 
 local State: any = nil
 local rigs: { [Model]: Rig } = {}
@@ -219,6 +219,15 @@ local function step(rawDt: number)
 				end
 				local on = mode == "fly" or mode == "launch"
 				local rate = if mode == "launch" then 140 else 60
+				if not on and rig.thrustOn and mode == "flare" then
+					-- stamina 0: the T4 thrusters sputter out over 0.25 s instead of cutting at once
+					rig.sputter = rig.sputter or now + 0.25
+					if now < rig.sputter then
+						on, rate = true, 18
+					end
+				else
+					rig.sputter = nil
+				end
 				if on ~= rig.thrustOn or (on and rate ~= rig.thrustRate) then
 					rig.thrustOn, rig.thrustRate = on, rate
 					for _, e in rig.thrust do

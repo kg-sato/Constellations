@@ -97,36 +97,13 @@ local function shot(focus: Vector3, distance: number, height: number, lookHeight
 	end
 end
 
--- close-up on one revealed pet framed by its real size: the whole pet is always in frame, centred in the space above
--- the rarity card (RevealUI.CardTop: about 0.8 of the screen on PC, 0.68 on a phone), and a Giant / Colossal roll
--- fills more of it from a lower camera so it still reads big (fill 0.58 / 0.67 / 0.74 of the height, capped by that
--- space). The model may still be popping, so its box is scaled up to the RevealScale it will end at. Orbiting shots
--- keep the widest side in frame.
-local function petShot(model: Model?, pet: any, fallback: Vector3, fov: number, orbit: number, rate: number, orbiting: boolean, snap: boolean?)
-	local size = math.clamp(tonumber(pet.Scale) or 1, 1, 2.5)
+-- the space above the rarity card (RevealUI.CardTop: about 0.8 of the screen on PC, 0.68 on a phone), below the
+-- letterbox bar (RevealUI BAR_H 0.09): top and bottom as fractions of the screen height
+local function cardBand(): (number, number)
 	local ok, cardTop = pcall(function(): number?
 		return if revealUI and type(revealUI.CardTop) == "function" then revealUI.CardTop() else nil
 	end)
-	-- top clears the letterbox bar (RevealUI BAR_H 0.09) as well as the screen edge
-	local top, bottom = 0.13, math.clamp((if ok and type(cardTop) == "number" then cardTop else 0.8) - 0.02, 0.5, 0.9)
-	local fill = math.min(0.58 * size ^ 0.27, (bottom - top) * 0.92)
-	local center, ext = fallback + Vector3.new(0, 2.5 * size, 0), Vector3.new(5, 5, 5) * size
-	if model and model.Parent then
-		local cf, sz = model:GetBoundingBox()
-		local pivot = model:GetPivot().Position
-		local final, cur = tonumber(model:GetAttribute("RevealScale")), model:GetScale()
-		local k = if final and cur > 0 then final / cur else 1
-		center, ext = pivot + (cf.Position - pivot) * k, sz * k
-	end
-	local cam = workspace.CurrentCamera
-	local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
-	local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
-	local t = 2 * math.tan(math.rad(fov) / 2)
-	local side = if orbiting then math.max(ext.X, ext.Z) else ext.X
-	local depth = if orbiting then side else ext.Z
-	local dist = math.max(ext.Y / fill, side / (0.75 * aspect)) / t + depth * 0.3
-	local lift = 0.12 - 0.04 * (size - 1) -- 0.12 of the distance above the pet's centre, 0.06 for a Colossal
-	shot(center, dist, lift * dist, -(0.5 - (top + bottom) / 2) * t * dist, fov, orbit, rate, snap)
+	return 0.13, math.clamp((if ok and type(cardTop) == "number" then cardTop else 0.8) - 0.02, 0.5, 0.9)
 end
 
 local function fallbackText(text: string, color: Color3?)
@@ -221,6 +198,10 @@ end
 local FALL_V = 30 -- real studs/s the player drops at full fall speed
 local VIRTUAL_V = 85 -- the fall speed the passing clouds and speedlines show
 local HERO_YAW = 0.35 -- the hero shot's camera side (heroShot); the catch light rig is aimed from there
+local HERO_DIR = Vector3.new(math.sin(HERO_YAW), 0, math.cos(HERO_YAW)) -- from the catch toward the hero camera
+-- rider and mount turn 3/4 to the hero camera (toward the summary card): seen head-on, a long low mount (Galaxy Shark)
+-- hid under the rider's feet
+local HERO_LOOK = Vector3.new(math.sin(HERO_YAW + 0.8), 0, math.cos(HERO_YAW + 0.8))
 local FALL_TEASER = { GoldBeam = "A golden radiance breaks the clouds...", DarkOrbit = "Something ancient answers the fall...", Blackout = "The constellations shatter..." }
 
 type Fall = {
@@ -247,7 +228,7 @@ local function fallCF(f: Fall): CFrame
 	if f.upright <= 0 then
 		return tumbling
 	end
-	local up = CFrame.lookAt(f.pos, f.pos + Vector3.zAxis)
+	local up = CFrame.lookAt(f.pos, f.pos + HERO_LOOK)
 	return tumbling:Lerp(up, math.min(1, f.upright))
 end
 
@@ -462,11 +443,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		-- the fall camera sits on the -Z side (fallShot Yaw = pi): intercepts happen on that side, clear of the wings
 		local preview = Vector3.new(if i % 2 == 1 then 6 else -6, -3, -3)
 		if RevealStage and not skipped then
+			-- Comet blocks for its 0.3 s flight: the pet flares out as it arrives (0.25 + 0.3 = the 0.55 s the server times)
 			RevealStage.Comet(f.pos + Vector3.new(preview.X * 3, -45, 8), f.pos + Vector3.new(preview.X * 2.2, -18, 4), f.pos + preview - Vector3.new(0, f.v * 0.3, 0), col, 0.3)
-			-- the pet flares out when its comet arrives (0.25 + 0.3 = the 0.55 s intercept the server times)
-			if not wait(0.3) then
-				return stopFall(f)
-			end
 		end
 		local m = spawnPet(pet, preview, 0)
 		uiCall("ShowPet", pet, i, n)
@@ -503,6 +481,13 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				RevealStage.Comet(f.pos + Vector3.new(12, -50, -6), f.pos + Vector3.new(-9, -16, 3), f.pos + hit, color, 0.35)
 			end
 		end
+		-- the escorts rise to flank the rider's shoulders: the hero camera orbits up to 360 degrees, and on the fall
+		-- camera's side they passed between it and the rider (the summary re-seats them in the crescent)
+		for i, p in f.pets do
+			local ext = petExt(p.model)
+			local side = if i % 2 == 1 then 1 else -1
+			p.goal = Vector3.new(side * (3.5 + ext.X * 0.5 + (math.ceil(i / 2) - 1) * 4), 3.5 + ext.Y * 0.5, 0)
+		end
 		hero = spawnPet(heroPet, Vector3.new(0, -6, 0), 0)
 		f.caught = true
 		State.FallCaught = true
@@ -511,6 +496,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if hero then
 			heroExt = petExt(hero)
 			f.pets[#f.pets].off = Vector3.new(0, -3 - petTop(hero) * 0.92, 0) -- the feet sink a little into its back
+			f.pets[#f.pets].look = HERO_LOOK
 		end
 		if RevealStage then
 			RevealStage.Shockwave(f.pos - Vector3.new(0, 3, 0), ringColor, 30, 0.6)
@@ -521,20 +507,30 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if hero and RevealStage then
 			task.delay(0.3, function()
 				if cutsceneToken == token and hero and hero.Parent then
-					RevealStage.Fit(hero, tier, Vector3.new(math.sin(HERO_YAW), 0, math.cos(HERO_YAW)))
+					RevealStage.Fit(hero, tier, HERO_DIR)
 				end
 			end)
 		end
 	end
-	-- rider + mount in frame, tracking the hover, orbiting at `orbit` rad/s from the camera side (+Z)
+	-- rider + mount in frame, tracking the hover, orbiting at `orbit` rad/s from the camera side (+Z): the whole
+	-- stack (rider about 3 studs over the hover point, the mount under the feet) fits the band above the rarity card,
+	-- so a Giant or Colossal mount is never clipped by the card or the letterbox
 	local function heroShot(orbit: number, fov: number?)
 		local c = camera()
-		local R = math.max(heroExt.X, heroExt.Y, heroExt.Z)
-		if c and type(c.SetCutsceneShot) == "function" then
-			c.SetCutsceneShot({ Focus = f.pos, Track = function(): Vector3
-				return f.pos - Vector3.new(0, heroExt.Y * 0.45 + 1, 0)
-			end, Yaw = HERO_YAW, Distance = 10 + R * 1.5, Height = 1.5 + R * 0.25, LookHeight = 0, Fov = fov or 58, OrbitSpeed = orbit, Rate = 3 })
+		if not (c and type(c.SetCutsceneShot) == "function") then
+			return
 		end
+		fov = fov or 58
+		local top, bottom = cardBand()
+		local h = heroExt.Y + 6
+		local side = math.max(heroExt.X, heroExt.Z, 8) -- 8: the folded wings either side of the rider
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(16, 9)
+		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
+		local t = 2 * math.tan(math.rad(fov :: number) / 2)
+		local dist = math.max(h / ((bottom - top) * 0.88), side / (0.75 * aspect)) / t + side * 0.3
+		c.SetCutsceneShot({ Focus = f.pos, Track = function(): Vector3
+			return f.pos - Vector3.new(0, heroExt.Y * 0.5, 0)
+		end, Yaw = HERO_YAW, Distance = dist, Height = 0.1 * dist, LookHeight = -(0.5 - (top + bottom) / 2) * t * dist, Fov = fov, OrbitSpeed = orbit, Rate = 3 })
 	end
 
 	if n == 0 then
@@ -574,7 +570,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		for k = 0, 2 do
 			task.delay(k * 0.25, function()
 				if cutsceneToken == token and RevealStage and not skipped then
-					RevealStage.Shockwave(f.pos - Vector3.new(0, 6 + k * 3, 0), GOLD_RING, 16 + k * 4, 0.6)
+					RevealStage.Shockwave(f.pos - Vector3.new(0, 12 - k * 3, 0), GOLD_RING, 16 + k * 4, 0.6) -- rising
 				end
 			end)
 		end
@@ -584,7 +580,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		uiCall("Teaser", nil)
 		f.scale = 1
 		if RevealStage then
-			RevealStage.GoldPillar(f.pos, -toCam())
+			RevealStage.GoldPillar(f.pos, -HERO_DIR) -- behind the pet from the hero camera, not between them
 		end
 		State.PlaySfx("RevealLegendary")
 		if not wait(0.25) then
@@ -637,7 +633,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		f.scale = 1.4
 		if RevealStage then
 			for k = 1, 3 do
-				RevealStage.RuneRing(f.pos - Vector3.new(0, 5 + k * 5, 0), 7 + k)
+				RevealStage.RuneRing(f.pos - Vector3.new(0, k * 4, 0), 7 + k) -- inside the ~14 studs fallen before the catch
 			end
 		end
 		if not wait(0.25) then
@@ -718,7 +714,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				RevealStage.Fissures(f.pos, toCam(), 26 + k * 8)
 			end
 			Signals.CameraShake:Fire(0.2 + k * 0.15, 0.45)
-			if not wait(0.5) then
+			if not wait(0.6 - k * 0.1) then -- accelerating: 0.6, 0.5, 0.4 s
 				heart = false
 				return stopFall(f)
 			end
@@ -748,7 +744,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if RevealStage then
 			RevealStage.Nova(f.pos, 26, Color3.fromRGB(255, 236, 170))
 			RevealStage.Shockwave(f.pos, Color3.fromRGB(120, 240, 255), 40, 0.8)
-			RevealStage.RainbowBeams(f.pos, -toCam())
+			RevealStage.RainbowBeams(f.pos, -HERO_DIR)
 			RevealStage.BlowClouds(70)
 		end
 		Signals.CameraShake:Fire(1.0, 0.4)
@@ -759,7 +755,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if not wait(0.9) then
 			return stopFall(f)
 		end
-		heroShot(2 * math.pi / 2.7) -- total 8.8 s
+		heroShot(2 * math.pi / 2.35) -- a full 360 degree orbit in the 2.35 s hold (total 8.8 s)
 		if not wait(2.35) then
 			return stopFall(f)
 		end

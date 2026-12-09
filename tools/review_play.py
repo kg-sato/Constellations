@@ -2,7 +2,7 @@
 Starts Play, then records one clip per beat with Studio MCP video_capture while driving the game through the Studio-only QA
 seams (TestWing, AutoTest, QAOpenScreen) and normal HubAction remotes. Stops Play at the end.
     python tools/review_play.py [beat ...]      beats: spawn tour menus starter route reveals secret plot (default: all)"""
-import ctypes, pathlib, re, shutil, subprocess, sys, time
+import ctypes, os, pathlib, re, shutil, subprocess, sys, time
 from ctypes import wintypes
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
@@ -102,6 +102,8 @@ def set_wing(wing):
 
 
 def start_flight():
+    # env TEST_ROLL (Studio seam, FlightServer, display only): "SpeciesId[:SizeTier],..." fixes the reveal for the clip
+    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestRoll', '{os.environ.get('TEST_ROLL', '')}') return 1", "Server")
     print("start", studio.run(M1_START, "Server").strip()[-80:])
 
 

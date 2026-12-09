@@ -593,7 +593,7 @@ function LaunchUI.SetMarker(t)
 	end
 end
 
--- "PERFECT!" (+ "xN STREAK!" from 2 in a row) | "GOOD!" + "TOO EARLY" / "TOO LATE" | "TOO EARLY!" / "TOO LATE!" (miss).
+-- "PERFECT!" (+ "xN STREAK!" from 2 in a row) | "GOOD!" + "TOO EARLY" / "TOO LATE" | "MISS!" + "TOO EARLY" / "TOO LATE".
 -- signedOffset < 0 = stopped before the Green centre (GDD 6B signed feedback)
 function LaunchUI.ShowResult(timing, signedOffset, streak)
 	local n = tonumber(streak) or 0
@@ -611,7 +611,8 @@ function LaunchUI.ShowResult(timing, signedOffset, streak)
 		text, color = "GOOD!", C.Timing[4]
 		sub, subColor = if off < 0 then "TOO EARLY" elseif off > 0 then "TOO LATE" else "", C.White
 	else
-		text, color = if off < 0 then "TOO EARLY!" else "TOO LATE!", C.Timing[1]
+		text, color = "MISS!", C.Timing[1]
+		sub, subColor = if off < 0 then "TOO EARLY" else "TOO LATE", C.White
 	end
 	el.ResultText.Text = text
 	el.ResultText.TextColor3 = color
