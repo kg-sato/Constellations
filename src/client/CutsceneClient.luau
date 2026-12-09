@@ -524,13 +524,14 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	-- rider + mount in frame, tracking the hover, orbiting at `orbit` rad/s from the camera side (+Z): the whole
 	-- stack (rider about 3 studs over the hover point, the mount under the feet) fits the band above the rarity card,
 	-- so a Giant or Colossal mount is never clipped by the card or the letterbox
-	local function heroShot(orbit: number, fov: number?)
+	local function heroShot(orbit: number, fov: number?, bandTop: number?)
 		local c = camera()
 		if not (c and type(c.SetCutsceneShot) == "function") then
 			return
 		end
 		fov = fov or 58
 		local top, bottom = cardBand()
+		top = bandTop or top
 		local h = heroExt.Y + 6
 		local side = math.max(heroExt.X, heroExt.Z, 8) -- 8: the folded wings either side of the rider
 		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(16, 9)
@@ -764,7 +765,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if not wait(0.9) then
 			return stopFall(f)
 		end
-		heroShot(2 * math.pi / 2.35) -- a full 360 degree orbit in the 2.35 s hold (total 8.8 s)
+		-- a full 360 degree orbit in the 2.35 s hold (total 8.8 s), framed below the discovery line (RevealUI Teaser, 0.17)
+		heroShot(2 * math.pi / 2.35, nil, 0.21)
 		if not wait(2.35) then
 			return stopFall(f)
 		end
