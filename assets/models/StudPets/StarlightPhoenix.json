@@ -3,12 +3,13 @@
  "rarity": "Mythic",
  "height": 6.0,
  "length": 5.978,
- "width": 8.896,
- "tris": 1408,
+ "width": 9.285,
+ "tris": 1520,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
  "scale_from_design": 1.0827,
+ "uv": "StudUV v1",
  "parts": [
   {
    "name": "Body",
@@ -16,20 +17,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    2.6599,
-    -1.0796
+    2.7354,
+    -1.0849
    ],
    "bbox_center_roblox": [
     -0.0,
-    2.6599,
-    -1.0796
+    2.7354,
+    -1.0849
    ],
    "bbox_size_roblox": [
-    1.3482,
-    2.4065,
-    1.9012
+    1.8947,
+    2.5888,
+    1.9117
    ],
-   "tris": 364,
+   "tris": 352,
    "motion": "hover"
   },
   {
@@ -38,8 +39,8 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    2.6599,
-    -1.0796
+    2.7354,
+    -1.0849
    ],
    "bbox_center_roblox": [
     -0.0,
@@ -47,7 +48,7 @@
     -1.8784
    ],
    "bbox_size_roblox": [
-    0.5197,
+    0.6496,
     0.5252,
     0.2098
    ],
@@ -78,7 +79,7 @@
     2.2264,
     2.343
    ],
-   "tris": 228,
+   "tris": 164,
    "motion": "nod"
   },
   {
@@ -114,15 +115,15 @@
    ],
    "bbox_center_roblox": [
     -0.0,
-    4.3583,
-    -2.3286
+    4.2933,
+    -1.7385
    ],
    "bbox_size_roblox": [
-    0.8445,
-    0.2598,
-    0.1299
+    2.1221,
+    2.1221,
+    1.3101
    ],
-   "tris": 24,
+   "tris": 132,
    "motion": "glow",
    "glow_color": [
     255,
@@ -135,12 +136,12 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.6713,
+    -0.8662,
     3.5138,
     -1.2459
    ],
    "bbox_center_roblox": [
-    -2.1835,
+    -2.3784,
     3.9319,
     -0.6057
    ],
@@ -149,7 +150,7 @@
     2.8142,
     1.6248
    ],
-   "tris": 196,
+   "tris": 236,
    "motion": "flap"
   },
   {
@@ -157,12 +158,12 @@
    "parent": "WingL",
    "kind": "glow",
    "pivot_roblox": [
-    -0.6713,
+    -0.8662,
     3.5138,
     -1.2459
    ],
    "bbox_center_roblox": [
-    -2.5392,
+    -2.7341,
     3.8739,
     -0.5016
    ],
@@ -184,12 +185,12 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    0.6713,
+    0.8662,
     3.5138,
     -1.2459
    ],
    "bbox_center_roblox": [
-    2.1835,
+    2.3784,
     3.9319,
     -0.6057
    ],
@@ -198,7 +199,7 @@
     2.8142,
     1.6248
    ],
-   "tris": 196,
+   "tris": 236,
    "motion": "flap"
   },
   {
@@ -206,12 +207,12 @@
    "parent": "WingR",
    "kind": "glow",
    "pivot_roblox": [
-    0.6713,
+    0.8662,
     3.5138,
     -1.2459
    ],
    "bbox_center_roblox": [
-    2.5392,
+    2.7341,
     3.8739,
     -0.5016
    ],

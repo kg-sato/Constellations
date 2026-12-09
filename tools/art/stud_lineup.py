@@ -3,9 +3,9 @@
   "C:/Users/kgsat/Documents/Scheduler/build/tools/blender-4.3.2-windows-x64/blender.exe" -b --factory-startup
       -P tools/art/stud_pets.py -- lineup
 
-qa/pets_v3/lineup_s1..s6.png  each section's 4 pets in 3/4 view at true scale beside the 5-stud blocky proxy
-qa/pets_v3/lineup_all.jpg     all 24 in six rows (one per section), one scale, the proxy at the start of each row
-qa/pets_v3/silhouettes.png    all 24 as black silhouettes, front 3/4 view, each fitted to a 160 px cell on white
+qa/pets_v4/lineup_s1..s6.png  each section's 4 pets in 3/4 view at true scale beside the 5-stud blocky proxy
+qa/pets_v4/lineup_all.jpg     all 24 in six rows (one per section), one scale, the proxy at the start of each row
+qa/pets_v4/silhouettes.png    all 24 as black silhouettes, front 3/4 view, each fitted to a 160 px cell on white
 """
 import math
 import os

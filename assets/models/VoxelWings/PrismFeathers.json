@@ -8,8 +8,8 @@
     0.62
   ],
   "axes": "Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
-  "tris_total": 3912,
-  "tris_top_pair": 2216,
+  "tris_total": 4292,
+  "tris_top_pair": 2436,
   "span": 12.2,
   "scale_k": 0.9836,
   "parts": [
@@ -34,7 +34,7 @@
         3.63,
         1.66
       ],
-      "tris": 398
+      "tris": 458
     },
     {
       "name": "TopInnerLGlow",
@@ -48,16 +48,16 @@
         0.784
       ],
       "bbox_center_torso": [
-        -3.109,
-        -0.55,
-        1.9
+        -2.446,
+        0.209,
+        1.875
       ],
       "bbox_size_torso": [
-        3.152,
-        2.07,
-        1.514
+        2.75,
+        3.589,
+        1.464
       ],
-      "tris": 130,
+      "tris": 120,
       "glow_color": [
         255,
         140,
@@ -85,7 +85,7 @@
         4.708,
         1.749
       ],
-      "tris": 424
+      "tris": 484
     },
     {
       "name": "TopOuterLGlow",
@@ -136,7 +136,7 @@
         3.63,
         1.66
       ],
-      "tris": 398
+      "tris": 458
     },
     {
       "name": "TopInnerRGlow",
@@ -150,16 +150,16 @@
         0.784
       ],
       "bbox_center_torso": [
-        3.109,
-        -0.55,
-        1.9
+        2.446,
+        0.209,
+        1.875
       ],
       "bbox_size_torso": [
-        3.152,
-        2.07,
-        1.514
+        2.75,
+        3.589,
+        1.464
       ],
-      "tris": 130,
+      "tris": 120,
       "glow_color": [
         255,
         140,
@@ -187,7 +187,7 @@
         4.708,
         1.749
       ],
-      "tris": 424
+      "tris": 484
     },
     {
       "name": "TopOuterRGlow",
@@ -231,14 +231,14 @@
       "bbox_center_torso": [
         -1.534,
         -0.695,
-        0.928
+        0.941
       ],
       "bbox_size_torso": [
         2.945,
         2.226,
-        1.224
+        1.251
       ],
-      "tris": 320
+      "tris": 370
     },
     {
       "name": "BottomInnerLGlow",
@@ -252,16 +252,16 @@
         0.686
       ],
       "bbox_center_torso": [
-        -2.313,
-        -0.194,
-        0.866
+        -1.807,
+        -0.488,
+        1.055
       ],
       "bbox_size_torso": [
         2.023,
-        1.528,
-        0.7
+        2.115,
+        1.078
       ],
-      "tris": 104,
+      "tris": 94,
       "glow_color": [
         190,
         150,
@@ -289,7 +289,7 @@
         2.723,
         0.977
       ],
-      "tris": 320
+      "tris": 360
     },
     {
       "name": "BottomOuterLGlow",
@@ -333,14 +333,14 @@
       "bbox_center_torso": [
         1.534,
         -0.695,
-        0.928
+        0.941
       ],
       "bbox_size_torso": [
         2.945,
         2.226,
-        1.224
+        1.251
       ],
-      "tris": 320
+      "tris": 370
     },
     {
       "name": "BottomInnerRGlow",
@@ -354,16 +354,16 @@
         0.686
       ],
       "bbox_center_torso": [
-        2.313,
-        -0.194,
-        0.866
+        1.807,
+        -0.488,
+        1.055
       ],
       "bbox_size_torso": [
         2.023,
-        1.528,
-        0.7
+        2.115,
+        1.078
       ],
-      "tris": 104,
+      "tris": 94,
       "glow_color": [
         190,
         150,
@@ -391,7 +391,7 @@
         2.723,
         0.977
       ],
-      "tris": 320
+      "tris": 360
     },
     {
       "name": "BottomOuterRGlow",

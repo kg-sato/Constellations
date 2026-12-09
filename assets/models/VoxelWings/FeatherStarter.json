@@ -8,8 +8,8 @@
     0.62
   ],
   "axes": "Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
-  "tris_total": 4032,
-  "tris_top_pair": 2288,
+  "tris_total": 4284,
+  "tris_top_pair": 2444,
   "span": 11.6,
   "scale_k": 0.9374,
   "parts": [
@@ -25,16 +25,16 @@
         0.776
       ],
       "bbox_center_torso": [
-        -2.133,
+        -1.973,
         0.379,
-        1.572
+        1.559
       ],
       "bbox_size_torso": [
-        4.662,
+        4.343,
         3.834,
-        1.907
+        1.88
       ],
-      "tris": 540
+      "tris": 558
     },
     {
       "name": "TopOuterL",
@@ -57,7 +57,7 @@
         4.934,
         1.988
       ],
-      "tris": 604
+      "tris": 664
     },
     {
       "name": "TopInnerR",
@@ -71,16 +71,16 @@
         0.776
       ],
       "bbox_center_torso": [
-        2.133,
+        1.973,
         0.379,
-        1.572
+        1.559
       ],
       "bbox_size_torso": [
-        4.662,
+        4.343,
         3.834,
-        1.907
+        1.88
       ],
-      "tris": 540
+      "tris": 558
     },
     {
       "name": "TopOuterR",
@@ -103,7 +103,7 @@
         4.934,
         1.988
       ],
-      "tris": 604
+      "tris": 664
     },
     {
       "name": "BottomInnerL",
@@ -117,16 +117,16 @@
         0.683
       ],
       "bbox_center_torso": [
-        -1.61,
+        -1.484,
         -0.59,
-        0.916
+        0.932
       ],
       "bbox_size_torso": [
-        3.094,
+        2.843,
         2.301,
-        1.217
+        1.249
       ],
-      "tris": 436
+      "tris": 444
     },
     {
       "name": "BottomOuterL",
@@ -149,7 +149,7 @@
         2.842,
         0.974
       ],
-      "tris": 436
+      "tris": 476
     },
     {
       "name": "BottomInnerR",
@@ -163,16 +163,16 @@
         0.683
       ],
       "bbox_center_torso": [
-        1.61,
+        1.484,
         -0.59,
-        0.916
+        0.932
       ],
       "bbox_size_torso": [
-        3.094,
+        2.843,
         2.301,
-        1.217
+        1.249
       ],
-      "tris": 436
+      "tris": 444
     },
     {
       "name": "BottomOuterR",
@@ -195,7 +195,7 @@
         2.842,
         0.974
       ],
-      "tris": 436
+      "tris": 476
     }
   ]
 }

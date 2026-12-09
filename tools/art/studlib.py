@@ -1,7 +1,12 @@
 """studlib (Day 3 P3): stud-blocky pet builder for Constellation. Headless Blender 4.3 only; used by tools/art/stud_pets.py.
 
 Conventions (artlib docstring): 1 Blender metre = 1 stud, model FRONT faces Blender -Y, Blender (x, y, z) -> Roblox
-(-x, z, y). One material "vc", colours in a face-corner colour attribute "Col" (glTF COLOR_0), no textures, no UVs.
+(-x, z, y). One material "vc", colours in a face-corner colour attribute "Col" (glTF COLOR_0), no image texture.
+
+StudUV v1: one UV layer (glTF TEXCOORD_0) for the shared tiling stud texture assets/textures/StudRelief.png
+(2 x 2 studs per UV unit, stud centres at UV 0.25 / 0.75, UV (0, 0) = flat). Per face, in the primitive's own local
+space (before the pet frame): basis from the longest edge, a centred grid of whole studs at pitch PITCH; faces too small
+for one stud, triangles, glow / face parts, uvflat faces and faces under geometric stud plugs get UV (0, 0).
 
 Colour encoding: COLOR_0 carries the sRGB numbers themselves (c / 255), the same pre-encoding voxlib.build uses because
 Roblox reads COLOR_0 as sRGB. The renders undo it with a gamma 2.2 node so the sheets show the in-game colour.
@@ -16,6 +21,8 @@ import bpy, bmesh, json, math, os
 from contextlib import contextmanager
 from mathutils import Vector, Matrix, Euler
 
+PITCH = 0.42      # StudUV pitch in design units (same as the geometric studs)
+ZERO = (0.0, 0.0)
 PRE_ENCODE = True  # COLOR_0 = sRGB numbers (voxlib.build); False would write linear per the glTF spec
 
 
@@ -56,6 +63,40 @@ def tone(r, n, lift=0):
     return base
 
 
+def face_uv(f, flat):
+    """StudUV v1 corner UVs {vert: (u, v)} of a bmesh face in its own local space"""
+    vs = list(f.verts)
+    if flat or len(vs) < 4:
+        return {v: ZERO for v in vs}
+    n = f.normal
+    e1 = max(((vs[(i + 1) % len(vs)].co - vs[i].co) for i in range(len(vs))), key=lambda e: e.length)
+    if e1.length < 1e-6 or n.length < 0.5:
+        return {v: ZERO for v in vs}
+    e1 = e1.normalized()
+    e2 = n.cross(e1).normalized()
+    a = [v.co.dot(e1) for v in vs]
+    b = [v.co.dot(e2) for v in vs]
+    w, h = max(a) - min(a), max(b) - min(b)
+    if w < 0.8 * PITCH or h < 0.8 * PITCH:
+        return {v: ZERO for v in vs}
+    ca, cb = (max(a) + min(a)) / 2, (max(b) + min(b)) / 2
+    oa = 0.0 if max(1, round(w / PITCH)) % 2 == 0 else 0.25
+    ob = 0.0 if max(1, round(h / PITCH)) % 2 == 0 else 0.25
+    return {v: ((ai - ca) / (2 * PITCH) + oa, (bi - cb) / (2 * PITCH) + ob) for v, ai, bi in zip(vs, a, b)}
+
+
+DIRS = {"f": (1, -1), "b": (1, 1), "t": (2, 1), "d": (2, -1), "r": (0, 1), "l": (0, -1)}
+
+
+def _flat_face(f, uvflat):
+    """uvflat: True = every face flat; a string of f/b/t/d/l/r = faces whose local normal points that way"""
+    if uvflat is True:
+        return True
+    if not uvflat:
+        return False
+    return any(f.normal[DIRS[c][0]] * DIRS[c][1] > 0.7 for c in uvflat)
+
+
 def R(rot):
     return Euler(tuple(math.radians(a) for a in rot), "XYZ").to_matrix().to_4x4()
 
@@ -73,10 +114,13 @@ class Part:
         self.pet, self.name, self.parent, self.kind, self.motion = pet, name, parent, kind, motion
         self.pivot = pivot  # Vector in design space or None (bbox centre)
         self.glow = glow    # sRGB of a glow part
-        self.verts, self.faces, self.cols = [], [], []
+        self.verts, self.faces, self.cols, self.uvs = [], [], [], []
 
     # ---------------------------------------------------------------- core
-    def _take(self, bm, pal, lift=0, flat=False, local=Matrix.Identity(4)):
+    def _take(self, bm, pal, lift=0, flat=False, local=Matrix.Identity(4), uvflat=False):
+        bm.normal_update()
+        nouv = self.kind in ("glow", "face")
+        uvm = {f: face_uv(f, nouv or _flat_face(f, uvflat)) for f in bm.faces}
         M = self.pet.M @ local
         bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
         if M.to_3x3().determinant() < 0:
@@ -90,6 +134,7 @@ class Part:
             self.verts.append(v.co.copy())
         for f in bm.faces:
             self.faces.append([idx[v] for v in f.verts])
+            self.uvs.append([uvm[f][v] for v in f.verts])
             if self.kind == "glow":
                 self.cols.append((255, 255, 255))
             elif flat:
@@ -101,7 +146,7 @@ class Part:
 
     # ---------------------------------------------------------------- primitives
     def blk(self, size, at=(0, 0, 0), rot=(0, 0, 0), pal="P", bev=0.0, top=(1, 1), bot=(1, 1), front=None,
-            back=None, shift=(0, 0), lift=0, flat=False):
+            back=None, shift=(0, 0), lift=0, flat=False, uvflat=False):
         """bevelled box, size (x, y, z) centred at `at`. top / bot scale the +z / -z face (x, y); front / back
         = (sx, sz[, dz]) scale the -y / +y face about its centre and drop it by dz; shift moves the top face (x, y).
         Returns a handle (corner points in world space before the bevel) for studs()."""
@@ -122,18 +167,19 @@ class Part:
         bmesh.ops.create_cube(bm, size=1.0)
         for v in bm.verts:
             v.co = corner(1 if v.co.x > 0 else -1, 1 if v.co.y > 0 else -1, 1 if v.co.z > 0 else -1)
-        if bev >= 0.025:  # smaller chamfers do not read and cost 32 tris a block
+        if bev >= 0.05 and min(size) >= 0.3:  # smaller chamfers do not read and cost 32 tris a block
             bmesh.ops.bevel(bm, geom=list(bm.verts) + list(bm.edges), offset=bev, segments=1, affect="EDGES",
                             profile=0.5, clamp_overlap=True)
         local = T(at) @ R(rot)
         W = self.pet.M @ local
         h = {"c": {(ix, iy, iz): W @ corner(ix, iy, iz) for ix in (-1, 1) for iy in (-1, 1) for iz in (-1, 1)},
-             "pal": pal, "W": W}
-        self._take(bm, pal, lift, flat, local)
+             "pal": pal, "W": W, "part": self, "f0": len(self.faces)}
+        self._take(bm, pal, lift, flat, local, uvflat)
+        h["f1"] = len(self.faces)
         return h
 
     def prism(self, pts, depth, at=(0, 0, 0), rot=(0, 0, 0), pal="P", axis="y", taper=1.0, off=(0, 0), bev=0.0,
-              lift=0, flat=False):
+              lift=0, flat=False, uvflat=False):
         """polygon pts [(u, v)] extruded `depth` along `axis` (centred). axis y: (u, v) = (x, z); axis x: (y, z);
         axis z: (x, y). The +axis cap is scaled by taper about the polygon centroid and moved by off (u, v)."""
         cu = sum(p[0] for p in pts) / len(pts)
@@ -170,10 +216,10 @@ class Part:
         ngons = [f for f in bm.faces if len(f.verts) > 4]
         if ngons:
             bmesh.ops.triangulate(bm, faces=ngons, quad_method="BEAUTY", ngon_method="EAR_CLIP")
-        self._take(bm, pal, lift, flat, T(at) @ R(rot))
+        self._take(bm, pal, lift, flat, T(at) @ R(rot), uvflat)
 
     def cyl(self, r1, h, at=(0, 0, 0), rot=(0, 0, 0), pal="P", sides=8, r2=None, bev=0.0, bottom=True, lift=0,
-            flat=False, start=None):
+            flat=False, start=None, uvflat=False):
         """prism / frustum along local z, centred; r2 = top radius"""
         r2 = r1 if r2 is None else r2
         a0 = math.pi / sides if start is None else math.radians(start)
@@ -198,10 +244,10 @@ class Part:
         ngons = [f for f in bm.faces if len(f.verts) > 4]
         if ngons:
             bmesh.ops.triangulate(bm, faces=ngons, quad_method="BEAUTY", ngon_method="EAR_CLIP")
-        self._take(bm, pal, lift, flat, T(at) @ R(rot))
+        self._take(bm, pal, lift, flat, T(at) @ R(rot), uvflat)
 
     def ring(self, r_in, r_out, depth, at=(0, 0, 0), rot=(0, 0, 0), pal="P", sides=12, arc=360.0, a0=0.0,
-             flat=False):
+             flat=False, uvflat=True):
         """flat polygonal ring (or arc) in the local XY plane, thickness along z"""
         bm = bmesh.new()
         full = arc >= 359.9
@@ -220,7 +266,7 @@ class Part:
             bm.faces.new([rings[k][0] for k in range(4)])
             bm.faces.new([rings[k][n - 1] for k in range(4)])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        self._take(bm, pal, 0, flat, T(at) @ R(rot))
+        self._take(bm, pal, 0, flat, T(at) @ R(rot), uvflat)
 
     def spike(self, base, tip, w, d=None, pal="P", sides=4, flat=False, roll=0.0):
         """pyramid from a base (centre, width w, depth d) to a tip point (horns, teeth, crystal spires)"""
@@ -239,7 +285,19 @@ class Part:
             bm.faces.new((ring[i], ring[(i + 1) % sides], apex))
         bm.faces.new(list(reversed(ring)))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        self._take(bm, pal, 0, flat, T(base) @ q.to_matrix().to_4x4())
+        self._take(bm, pal, 0, flat, T(base) @ q.to_matrix().to_4x4(), True)
+
+    def _flatten(self, h, n):
+        """UV (0, 0) on the faces of block h that face along world normal n (they carry geometric stud plugs)"""
+        P = h["part"]
+        for fi in range(h["f0"], h["f1"]):
+            vs = [P.verts[i] for i in P.faces[fi]]
+            fn = Vector()
+            for i in range(len(vs)):
+                a, b = vs[i], vs[(i + 1) % len(vs)]
+                fn += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+            if fn.length > 1e-9 and fn.normalized().dot(n) > 0.9:
+                P.uvs[fi] = [ZERO] * len(vs)
 
     # ---------------------------------------------------------------- studs
     FACES = {"top": ((-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)),
@@ -265,6 +323,7 @@ class Part:
         if n.dot(fc - cen) < 0:
             n = -n
         q = Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
+        self._flatten(h, n)
         su = (nu - 1) * pitch / lu if nu > 1 else 0.0
         sv = (nv - 1) * pitch / lv if nv > 1 else 0.0
         saved = self.pet.M
@@ -294,7 +353,7 @@ class Part:
                     cap = [f for f in bm.faces if len(f.verts) == sides][0]
                     if cap.normal.z < 0:
                         bmesh.ops.reverse_faces(bm, faces=bm.faces)
-                    self._take(bm, pal or h["pal"], 1, False, T(p) @ q)
+                    self._take(bm, pal or h["pal"], 1, False, T(p) @ q, True)
         finally:
             self.pet.M = saved
 
@@ -307,7 +366,7 @@ class Pet:
         self.order = []
         base = {"eye": (30, 36, 72), "iris": (64, 92, 176), "shine": (255, 255, 255), "tooth": (246, 246, 238),
                 "mouth": (70, 34, 52), "white": (240, 242, 248), "navy": (34, 40, 80), "gold": (255, 200, 60),
-                "pink": (255, 140, 170), "cheek": (255, 150, 170)}
+                "pink": (255, 140, 170), "cheek": (255, 150, 170), "claw": (246, 244, 236)}
         base.update(pal)
         self.pal = base
         self._ramps = {}
@@ -366,6 +425,40 @@ class Pet:
         for s in (1, -1):
             with self.at(mir=(s < 0)):
                 yield s
+
+    def family(self, root):
+        """root part and every part whose parent chain reaches it"""
+        out = []
+        for n in self.parts:
+            q = n
+            while q is not None and q != root:
+                q = self.parts[q].parent
+            if q == root:
+                out.append(n)
+        return out
+
+    def warp(self, fn, names=None):
+        """re-pose: map every vertex and joint pivot (design space) of the named parts (default all) through fn"""
+        for n, P in self.parts.items():
+            if names is not None and n not in names:
+                continue
+            P.verts = [fn(v.copy()) for v in P.verts]
+            if P.pivot is not None:
+                P.pivot = fn(Vector(P.pivot))
+
+    def flatten_front(self, name, z0=-1e9, z1=1e9, ny=-0.7):
+        """StudUV: UV (0, 0) on the faces of part `name` that look forward (-Y) between design heights z0..z1
+        (the front of a head where the eyes sit)"""
+        P = self.parts[name]
+        for fi, f in enumerate(P.faces):
+            vs = [P.verts[i] for i in f]
+            fn = Vector()
+            for i in range(len(vs)):
+                a, b = vs[i], vs[(i + 1) % len(vs)]
+                fn += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+            zc = sum(v.z for v in vs) / len(vs)
+            if fn.length > 1e-9 and fn.normalized().y < ny and z0 <= zc <= z1:
+                P.uvs[fi] = [ZERO] * len(vs)
 
     # ---------------------------------------------------------------- face helpers
     def eyes(self, parent, x, z, y, w=0.34, h=0.44, top=(1, 1), shift=(0, 0), roll=0.0, yaw=0.0, glow=None,
@@ -438,6 +531,10 @@ class Pet:
             me.update()
             for poly in me.polygons:
                 poly.use_smooth = False
+            uvl = me.uv_layers.new(name="UVMap")
+            for poly in me.polygons:
+                for ci, li in enumerate(poly.loop_indices):
+                    uvl.data[li].uv = p.uvs[poly.index][ci]
             ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
             me.color_attributes.active_color = ca
             me.color_attributes.render_color_index = 0
@@ -465,7 +562,7 @@ class Pet:
         data = {"id": self.id, "rarity": self.rarity, "height": round(H, 3), "length": round(L, 3),
                 "width": round(Wd, 3), "tris": sum(e["tris"] for e in info), "front": "-Z (Roblox LookVector)",
                 "origin": "bottom centre", "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
-                "scale_from_design": round(k, 4), "parts": info}
+                "scale_from_design": round(k, 4), "uv": "StudUV v1", "parts": info}
         os.makedirs(out_dir, exist_ok=True)
         glb = os.path.join(out_dir, self.id + ".glb")
         bpy.ops.object.select_all(action="DESELECT")
@@ -473,7 +570,7 @@ class Pet:
             o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
         kw = dict(filepath=glb, export_format="GLB", use_selection=True, export_yup=True, export_apply=True,
-                  export_normals=True, export_texcoords=False, export_materials="EXPORT")
+                  export_normals=True, export_texcoords=True, export_materials="EXPORT")
         try:
             bpy.ops.export_scene.gltf(export_vertex_color="ACTIVE", **kw)
         except TypeError:
@@ -492,6 +589,39 @@ class Pet:
         nt.links.new(vc.outputs["Color"], bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.5
         return mat
+
+
+# ------------------------------------------------------------------------------------------------ warps
+
+def zstretch(z0, z1, dz):
+    """warp fn: lengthen the band z0..z1 by dz (legs), lift everything above it; below z0 (feet) unchanged"""
+    k = (z1 - z0 + dz) / (z1 - z0)
+
+    def f(v):
+        if v.z > z1:
+            v.z += dz
+        elif v.z > z0:
+            v.z = z0 + (v.z - z0) * k
+        return v
+    return f
+
+
+def ystretch(y0, y1, dy):
+    """warp fn: lengthen the band y0..y1 by dy and push everything behind it (+Y) back by dy"""
+    k = (y1 - y0 + dy) / (y1 - y0)
+
+    def f(v):
+        if v.y > y1:
+            v.y += dy
+        elif v.y > y0:
+            v.y = y0 + (v.y - y0) * k
+        return v
+    return f
+
+
+def shift(d):
+    d = Vector(d)
+    return lambda v: v + d
 
 
 # ------------------------------------------------------------------------------------------------ shapes
@@ -563,6 +693,8 @@ def lights():
 
 
 _mats = {}
+STUD_TEX = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets",
+                        "textures", "StudRelief.png")
 
 
 def vc_mat(attr):
@@ -575,6 +707,21 @@ def vc_mat(attr):
         vc = nt.nodes.new("ShaderNodeVertexColor")
         vc.layer_name = attr
         out = vc.outputs["Color"]
+        if os.path.exists(STUD_TEX):  # QA only: vertex colour x stud tile through the UVs (not exported)
+            im = bpy.data.images.load(STUD_TEX, check_existing=True)
+            im.colorspace_settings.name = "Non-Color"
+            tx = nt.nodes.new("ShaderNodeTexImage")
+            tx.image = im
+            uvn = nt.nodes.new("ShaderNodeUVMap")
+            uvn.uv_map = "UVMap"
+            nt.links.new(uvn.outputs[0], tx.inputs[0])
+            mx = nt.nodes.new("ShaderNodeMix")
+            mx.data_type = "RGBA"
+            mx.blend_type = "MULTIPLY"
+            mx.inputs[0].default_value = 1.0
+            nt.links.new(out, mx.inputs[6])
+            nt.links.new(tx.outputs["Color"], mx.inputs[7])
+            out = mx.outputs[2]
         if PRE_ENCODE:
             gm = nt.nodes.new("ShaderNodeGamma")
             gm.inputs[1].default_value = 2.2

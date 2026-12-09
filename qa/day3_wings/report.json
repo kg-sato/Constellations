@@ -2,8 +2,8 @@
  "t1_rig": "tier=1 parts=9 seg=8 spin=0 farthest=5.5",
  "t2_rig": "tier=2 parts=17 seg=8 spin=0 farthest=7.2",
  "t3_rig": "tier=3 parts=17 seg=8 spin=0 farthest=6.5",
- "t4_rig": "tier=4 parts=21 seg=8 spin=0 farthest=6.2",
- "t5_rig": "tier=5 parts=19 seg=8 spin=1 farthest=7.5",
+ "t4_rig": "tier=4 parts=21 seg=8 spin=0 farthest=6.3",
+ "t5_rig": "tier=5 parts=19 seg=8 spin=1 farthest=7.4",
  "t6_rig": "tier=6 parts=25 seg=12 spin=0 farthest=7.2",
  "errors": []
 }

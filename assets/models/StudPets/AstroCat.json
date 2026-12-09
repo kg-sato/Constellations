@@ -4,11 +4,12 @@
  "height": 5.7,
  "length": 3.933,
  "width": 5.364,
- "tris": 1504,
+ "tris": 1452,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
  "scale_from_design": 1.1013,
+ "uv": "StudUV v1",
  "parts": [
   {
    "name": "Body",
@@ -17,19 +18,19 @@
    "pivot_roblox": [
     -0.0,
     1.6299,
-    -0.2548
+    -0.051
    ],
    "bbox_center_roblox": [
     -0.0,
     1.6299,
-    -0.2548
+    -0.051
    ],
    "bbox_size_roblox": [
     2.7752,
     3.2598,
-    1.6079
+    2.0153
    ],
-   "tris": 712,
+   "tris": 636,
    "motion": "hover"
   },
   {
@@ -51,7 +52,7 @@
     2.2768,
     1.7731
    ],
-   "tris": 232,
+   "tris": 184,
    "motion": "nod"
   },
   {
@@ -73,7 +74,7 @@
     1.8455,
     1.0139
    ],
-   "tris": 36,
+   "tris": 48,
    "motion": "glow",
    "glow_color": [
     90,
@@ -265,11 +266,11 @@
     1.1852
    ],
    "bbox_size_roblox": [
-    0.3524,
+    0.4185,
     1.9733,
     1.5622
    ],
-   "tris": 36,
+   "tris": 60,
    "motion": "swish"
   },
   {
@@ -292,6 +293,33 @@
     0.5675
    ],
    "tris": 12,
+   "motion": "glow",
+   "glow_color": [
+    90,
+    240,
+    255
+   ]
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.6299,
+    -0.051
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.7819,
+    -0.8962
+   ],
+   "bbox_size_roblox": [
+    1.3656,
+    1.4096,
+    0.391
+   ],
+   "tris": 36,
    "motion": "glow",
    "glow_color": [
     90,

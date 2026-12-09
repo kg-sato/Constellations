@@ -8,13 +8,18 @@ used again; kept only for rollback).
 Template: an invisible 1x1x1 Root at the origin (= bottom centre, front -Z) and one MeshPart per JSON part at
 CFrame.new(bbox_center_roblox) (the GLB import centres each MeshPart on its box). Attributes per part: Kind (part / face /
 glow), Motion (breathe, nod, flap, swish, ... see PetVisualController.motionCF), JointParent; a "Joint" Attachment marks
-pivot_roblox so the hinge follows Model:ScaleTo. Glows are Neon in glow_color; parts and faces keep their vertex colours."""
+pivot_roblox so the hinge follows Model:ScaleTo. Glows are Neon in glow_color; parts and faces keep their vertex colours.
+Day 4: body parts (Kind part) also carry the shared stud tile (assets/textures/StudRelief.png, STUD below) through the
+meshes' StudUV v1 layer, as the MeshPart's TextureID: the tile multiplies the vertex colours. (Measured in Studio: a
+SurfaceAppearance drops the vertex colours, so it is not used. A TextureID hides Part.Color, which the mutation tints
+use, so PetVisualController clears the TextureID of a mutated pet's tinted parts.)"""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "StudPets"
+STUD = "rbxassetid://85038186601744"  # assets/textures/StudRelief.png (tools/section_sky_upload.py; assets/uploads.json)
 IDS = sorted(p.stem for p in DIR.glob("*.json"))
 
 STAGE = r"""
@@ -66,6 +71,12 @@ for _, p in info.parts do
 		part.Color = Color3.fromRGB(g[1], g[2], g[3])
 		part.Material = Enum.Material.Neon
 	end
+	for _, c in part:GetChildren() do
+		if c:IsA("SurfaceAppearance") then
+			c:Destroy()
+		end
+	end
+	part.TextureID = if p.kind == "part" then "__STUD__" else ""
 	part:SetAttribute("Kind", p.kind)
 	part:SetAttribute("Motion", p.motion)
 	if p.parent then
@@ -122,7 +133,7 @@ def main():
         print("insert", tid, aid, "->", str(out)[-160:])
         time.sleep(1)
         slim = {"parts": info["parts"]}
-        code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__AID__", str(aid))
+        code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__AID__", str(aid)).replace("__STUD__", STUD)
                 .replace("__INFO__", studio.lstr(json.dumps(slim))))
         print("stage", tid, "->", studio.run(code)[-500:])
 

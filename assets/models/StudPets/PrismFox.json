@@ -4,11 +4,12 @@
  "height": 3.6,
  "length": 3.297,
  "width": 1.495,
- "tris": 1066,
+ "tris": 916,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
  "scale_from_design": 0.9119,
+ "uv": "StudUV v1",
  "parts": [
   {
    "name": "Body",
@@ -17,19 +18,19 @@
    "pivot_roblox": [
     -0.0,
     0.9059,
-    -0.1576
+    -0.2032
    ],
    "bbox_center_roblox": [
     -0.0,
     0.9059,
-    -0.1576
+    -0.2032
    ],
    "bbox_size_roblox": [
-    1.4772,
+    1.4955,
     1.8117,
-    1.7599
+    1.8511
    ],
-   "tris": 488,
+   "tris": 344,
    "motion": "breathe"
   },
   {
@@ -51,7 +52,7 @@
     1.0189,
     1.4864
    ],
-   "tris": 280,
+   "tris": 216,
    "motion": "nod"
   },
   {
@@ -69,11 +70,11 @@
     -1.2792
    ],
    "bbox_size_roblox": [
-    0.7477,
+    0.8435,
     0.497,
     0.7386
    ],
-   "tris": 116,
+   "tris": 108,
    "motion": "follow"
   },
   {
@@ -88,14 +89,14 @@
    "bbox_center_roblox": [
     -0.3283,
     2.9729,
-    -0.4297
+    -0.4538
    ],
    "bbox_size_roblox": [
     0.5428,
     0.9568,
-    0.3416
+    0.3898
    ],
-   "tris": 16,
+   "tris": 28,
    "motion": "twitch"
   },
   {
@@ -137,14 +138,14 @@
    "bbox_center_roblox": [
     0.3283,
     2.9729,
-    -0.4297
+    -0.4538
    ],
    "bbox_size_roblox": [
     0.5428,
     0.9568,
-    0.3416
+    0.3898
    ],
-   "tris": 16,
+   "tris": 28,
    "motion": "twitch"
   },
   {
@@ -189,11 +190,11 @@
     1.0505
    ],
    "bbox_size_roblox": [
-    0.8271,
+    0.8754,
     2.0009,
     1.196
    ],
-   "tris": 132,
+   "tris": 156,
    "motion": "wag"
   },
   {
@@ -216,6 +217,33 @@
     0.3642
    ],
    "tris": 6,
+   "motion": "glow",
+   "glow_color": [
+    90,
+    230,
+    240
+   ]
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.9059,
+    -0.2032
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.3503,
+    0.3346
+   ],
+   "bbox_size_roblox": [
+    0.1824,
+    0.9833,
+    0.4327
+   ],
+   "tris": 18,
    "motion": "glow",
    "glow_color": [
     90,

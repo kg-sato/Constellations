@@ -4,11 +4,12 @@
  "height": 5.411,
  "length": 5.9,
  "width": 2.735,
- "tris": 1628,
+ "tris": 1540,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
  "scale_from_design": 0.9189,
+ "uv": "StudUV v1",
  "parts": [
   {
    "name": "Body",
@@ -16,20 +17,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.4565,
+    1.6081,
     -0.181
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.4565,
+    1.6081,
     -0.181
    ],
    "bbox_size_roblox": [
-    1.9298,
-    2.913,
+    2.0584,
+    3.2163,
     3.0569
    ],
-   "tris": 776,
+   "tris": 656,
    "motion": "breathe"
   },
   {
@@ -51,7 +52,7 @@
     1.7666,
     1.8471
    ],
-   "tris": 256,
+   "tris": 192,
    "motion": "nod"
   },
   {
@@ -73,7 +74,7 @@
     0.7499,
     0.9557
    ],
-   "tris": 144,
+   "tris": 112,
    "motion": "follow"
   },
   {
@@ -87,15 +88,15 @@
    ],
    "bbox_center_roblox": [
     -0.0,
-    3.3633,
+    3.4552,
     -2.0954
    ],
    "bbox_size_roblox": [
     1.0108,
-    0.2205,
+    0.4043,
     0.1103
    ],
-   "tris": 24,
+   "tris": 52,
    "motion": "glow",
    "glow_color": [
     255,
@@ -215,7 +216,7 @@
     1.0436,
     1.6204
    ],
-   "tris": 176,
+   "tris": 200,
    "motion": "swish"
   },
   {
@@ -243,6 +244,33 @@
     210,
     200,
     255
+   ]
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.6081,
+    -0.181
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.9213,
+    -1.6911
+   ],
+   "bbox_size_roblox": [
+    0.4029,
+    0.3761,
+    0.0368
+   ],
+   "tris": 76,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    230,
+    120
    ]
   }
  ]

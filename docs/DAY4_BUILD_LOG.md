@@ -70,3 +70,113 @@ How it was timed: the new Studio-only `QARevealMarks` seam in `CutsceneClient` s
 
 - 1.2 s of the 1.29 s is the autopilot's fixed wait before it presses, so the game itself now adds under 0.1 s before a new player can launch.
 - 0 console errors in all 6 timed runs.
+
+## 2. Pet reveal: a build-up, a longer hold and a hero shot of the pet
+
+**Problem measured:** a Common, Rare or Epic pet appeared 1.0 s into the reveal and the summary replaced it 1.0 s later. The hero framing held the winged rider and the mount together, so a Normal-size pet took about a sixth of the frame height. Top tiers had more build-up but the same framing.
+
+**New sequence** (`CutsceneClient.play`; lengths in `LADDER_*`, `HERO_HOLD`, `HERO_ORBIT`)
+1. **Rarity ladder.** The fall starts neutral for every roll. A guardian star circles the falling player and climbs one rarity at a time. Each rung lights a gem in a seven-gem row, names the rarity, rings a chime that rises in pitch, drops two coloured rings for the player to fall through and recolours the speedlines. Below Secret, the next gem flickers for 0.55 s before the ladder locks, so every reveal has a "will it climb?" beat.
+2. **The world answers the top rungs.** When the ladder reaches Legendary the sky goes to gold hour with gold rays. At Mythic it turns to night with lightning. At Secret it goes to a void with crystal shards and a heartbeat. A Mythic or Secret roll passes through gold first.
+3. **Tier set-piece and catch.** The Day 3 set-pieces stay (gold slow-motion and pillar, rune rings, fissures and the cracking orb). The star itself dives in as the comet that becomes the pet.
+4. **Hero moment.** The camera starts wide on the burst, pushes in to a close-up of the pet alone, then pulls back to the rider on the mount with the tier's orbit (180 degrees for Legendary, 360 for Mythic and Secret). The rider and mount do a small hop on the push-in. `PetVFX` keeps a backdrop up for the whole hold: sun rays that ring the pet, rising sparkles, a ring pulse every 0.9 s, a star halo from Rare, orbiting motes and streaks from Epic.
+
+**Choices and reasons**
+- **Rarity first, then the pet.** Showing how rare it is before showing what it is gives two payoffs and scales by itself: one rung for Common, seven for Secret.
+- **Neutral start.** Day 3 tinted the clouds by tier from the first frame, which gave the result away before any build-up.
+- **Close-up of the pet, not of the rider.** The pet is the reward. The close-up frames the mount's own box with the rider's shoes at the top edge; the rider's body and wings may leave the frame. A Normal-size pet now takes 30 to 40% of the frame height on PC.
+- **Small mounts are scaled up in the reveal only.** A hero mount whose footprint is under 5 studs is scaled up to it, at most 1.5 times, so it does not look tiny under the rider. Size tiers keep their ratio, and hub and pedestal sizes are unchanged.
+- **Held rays start outside the pet.** Ten held rays through one centre point piled up into a white glow that washed a Legendary lion out. They now start 2.4 to 2.8 studs out, as a corona, at lower opacity.
+- **The 3-point light rig runs low.** At the Day 3 powers the long close-up washed the pets' flat colours to pale glare. Day tiers now run it at about 0.3, night tiers at 0.5.
+- **The gold rays and pillar fade after the catch.** Through a 4 s hold they stood behind the pet as pale boards.
+- **The real fall is slower, the shown fall is not.** A Secret build-up lasts 7 s. At 30 studs/s the player would reach the new valley floor, so the real drop is eased to fit about 70 studs while the clouds and speedlines still pass at full speed.
+- **Reveal grade and night sky.** A client `ColorCorrectionEffect` named `RevealGrade` exists only during a top-tier reveal. `LightingFx.SuspendClockHold` lets the reveal's night clock win over the section skybox's held afternoon clock, which darkens the skybox to a void for Mythic and Secret.
+- **Skip is unchanged.** SKIP still shows only when every pet in the landing is already in the index.
+- **Reduced Motion** still switches off shake, FOV changes, orbit, the hop, the screen tint and the gem flicker.
+
+**Server timer:** `PetsConfig.Rarities[r].RevealSeconds` follow the measured lengths (stall included): Common 4.9, Uncommon 5.4, Rare 6.2, Epic 7.1, Legendary 9.8, Mythic 12.0, Secret 13.7. Chances are untouched. `FlightServer.revealSeconds` reads them, so the auto-return still comes 5 s after the summary appears. `PetVisualController` now clears reveal pets after 50 s, up from 25.
+
+**Measured after** (`tools/reveal_time.py after`, seconds after the reveal starts, 0 console errors)
+
+| Case | Ladder locks | Pet shown | Hold ends | Before: pet shown / hold ends |
+|---|---|---|---|---|
+| Common | 1.42 | 2.13 | 4.37 | 0.97 / 1.98 |
+| Uncommon | 1.85 | 2.58 | 4.92 | 0.98 / 2.00 |
+| Rare | 2.33 | 3.05 | 5.68 | 0.98 / 2.00 |
+| Epic | 2.82 | 3.53 | 6.57 | 0.98 / 2.00 |
+| Legendary | 3.33 | 5.08 | 9.27 | 2.77 / 4.05 |
+| Mythic | 3.85 | 6.45 | 11.47 | 4.03 / 6.07 |
+| Secret | 3.90 | 7.08 | 13.21 | 5.28 / 8.57 |
+| Common + Rare + Legendary | 4.48 | 0.57, 1.15, 6.22 | 10.40 | 0.58, 1.18, 3.92 / 5.20 |
+
+- The hold (pet shown to summary) grew from 1.0 s to 2.2 s for Common and from 3.3 s to 6.1 s for Secret.
+- First run with the new reveal (`tools/ftue_time.py after_final 3`): launch at 1.26 s, first pet shown at 16.5 s, back in the hub at 22.6 s. The baseline was 6.10, 19.83 and 24.63 s.
+- Frames: `tools/reveal_clip.py` records each reveal with Studio's video capture and cuts contact sheets into `qa/day4_reveal/`.
+
+**Found on the way**
+- A fresh profile now starts in the Launchpad scene, which owns the camera. The `QAReveal` seam steps off the pad first, or the recorded clip showed the pad for the whole reveal.
+
+## 3. Sections: six skies, valley walls and a valley floor
+
+**Problem measured** (`tools/coverage_probe.py before`): scenery covered 34% of the flight view on PC and on a phone (22 to 45% by section). The rest was the engine's default sky. Everything under the horizon was one flat colour, because the engine draws plain haze there while an `Atmosphere` exists.
+
+**How coverage is measured:** two captures per point, two points per section, with every gui off. The first is the scene from the flight chase camera's place (21 studs behind and 6.25 above the flight line, looking 30 studs ahead, FOV 86). The second is the same view direction from 40,000 studs higher, which shows the sky alone. Pixels that differ by more than 14 of 255 are scenery.
+
+**Changes**
+- **Six painted skyboxes** (`tools/section_sky.py`, 1,024 px faces in `assets/sky_sections/`, uploaded by `tools/section_sky_upload.py`): Breeze Valley day sky with a sun, cumulus banks and far islands; Rainbow Cloudlands pastel castles and rainbow arcs; Thunder Spire storm eye and bolts; Starlight Orbit planet limb, ringed planet and aurora; Lunar Crater giant moon over crater rims; Zodiac Nebula clouds, constellations and a galactic core. Each sky's hero sits up the flight path.
+- **`Flight/EventSky` now owns the section skies too.** `SetSection(zoneId)` swaps the skybox, a colour grade and a held afternoon clock per section, behind a short bright flash at the gate (a dip on the way back to the hub). The next section's faces are preloaded on entry. A running sky event still wins and the section look returns when it ends. The place itself starts with the Breeze Valley skybox (`WorldBuilder/Lighting`), so no client shows the default sky.
+- **Section walls** (`tools/art/section_walls.py`, installed by `tools/section_walls_swap.py`, placed by `Corridor.buildWalls`): one 260 x 300 stepped mesh per section (grass cliff with waterfalls, pastel cloud bank with rainbow ledges, storm front with basalt spires and lightning veins, station hull with solar wings, crater rim with ice crystals, nebula crag with constellations). They line both sides about 170 studs out, upright, stepping up with the climb, 1.15 to 1.5 times size, with a gap where the section's giant landmark stands behind.
+- **Valley floor** (`Corridor.buildFloor`): the same section mesh laid on its back 215 studs under the route, relief up, parallel to the climb. It replaces the sparse cloud sea, which it would have hidden.
+- A Studio-only `QASection` seam in `CorridorVFXClient` puts a section's lighting and sky on without a flight, for the probe.
+
+**Choices and reasons**
+- **The flight window was not widened.** `CorridorMath` and `SpawnPlan` are untouched, so pickups, storm clouds, steering and pay per run are the same; `gate0` passes. The scenery was built outward and around the window.
+- **Walls as a valley, not more props.** Small props cannot fill a frame. Two walls and a floor turn each section into a place the player flies through.
+- **A floor after all.** Day 3 removed the flat ground strips. This floor is sculpted section terrain 215 studs down, far enough to keep the height, and it is needed because the engine paints everything under the horizon one flat colour.
+- **Painted suns and moons.** Every custom skybox needs a daytime clock, because the engine darkens it at night (measured again here: Zodiac Nebula's sky went black at its own clock of 0.5). So each section holds an afternoon hour and its sun, moon or planet is painted into the faces.
+- **A flash at the gate.** A skybox cannot crossfade. A 0.12 s bright pulse with the swap at its peak reads as breaking through into a new place and sits on the existing gate burst.
+- **Part budget kept.** The world is at 2,432 of 2,500 parts. Each section's walls are one Atomic model, so they stream in together.
+- **Asset ids** (Model): ValleyCliff `77370082100992`, CumulusWall `78897607514546`, StormWall `98531190330108`, OrbitHull `102256565119169`, CraterRim `96256962728594`, NebulaCrag `70428938488456`. The 36 skybox face ids are in `assets/sky_sections/uploads.json` and `assets/uploads.json`.
+
+**Measured after** (`tools/coverage_probe.py after`, share of the frame that is scenery)
+
+| Section | PC before | PC after | Phone before | Phone after |
+|---|---|---|---|---|
+| 1 Breeze Valley | 45% | 87% | 49% | 88% |
+| 2 Rainbow Cloudlands | 38% | 88% | 36% | 89% |
+| 3 Thunder Spire | 22% | 78% | 24% | 79% |
+| 4 Starlight Orbit | 29% | 82% | 26% | 85% |
+| 5 Lunar Crater | 28% | 84% | 32% | 86% |
+| 6 Zodiac Nebula | 42% | 80% | 37% | 81% |
+| All | 34% | 83% | 34% | 85% |
+
+- The remaining 15 to 17% is the section's own painted sky, seen up the flight path. No default or flat sky is left in any probe frame.
+- `zfight_scan`: n=0 after the rebuild.
+- Full T6 flight (`tools/flight_full.py 6:200000 1:Perfect`): FinalS 4,050, section 6, 64 pickups, AutoTest `Done`, 0 errors. Client scripts averaged 0.15 ms in the hub after it and 0.22 ms two seconds into the flight (max 0.88 ms); the server's max was 0.07 ms.
+- Sheets: `qa/day4_coverage/<before|after>_<device>/sheet.jpg`, sky previews in `qa/day4_sky/`, wall renders in `qa/day4_walls/`.
+
+## 4. Pets and wings: more detail, own silhouettes, studs on every surface
+
+**Changes**
+- **All 24 pets rebuilt** (`tools/art/stud_pets.py`, `studlib.py`; sheets in `qa/pets_v4/`). Each species gained features of its own: saddles with rivets, collars and gems, claws, teeth, chest scallops, back spines, layered wing coverts, panel seams and bolts on the robots, crowns and stepped gold armour on the top rarities. Same-archetype pets were pushed apart (the five canines, the two dragons, the four birds, the rabbits, the equines, the felines).
+- **Sizes:** Rare pets are now 4.2 to 4.4 studs and Epic pets 4.8 to 5.0 (they were 3.5 to 3.8 and 4.3 to 4.5). Other rarities keep their sizes. Mounts got broad backs; seven thin bodies were widened after an in-game check (the Galaxy Shark's body was 1.0 stud wide, now 2.4).
+- **Storm Dragon:** belly plates are dark slate (62, 72, 92), as the blueprint asks.
+- **Six wing tiers detailed** (`tools/art/voxel_wings.py`; sheets in `qa/wings_v4/`): gold quill ridges and bands (T1), facet strips and a gem socket (T2), lightning veins on every secondary and a storm core (T3), panel seams, rivets, vents and thruster fins (T4), crystal keels and rune notches (T5), star nodes and constellation lines over finer nebula panels (T6).
+- **Studs on every broad surface:** one shared tile (`assets/textures/StudRelief.png`, `tools/art/stud_texture.py`) goes on every body part and wing segment through a new UV layer that centres whole studs on each block face. The stud plugs modelled as geometry were removed and their triangles spent on features.
+- `PetVisualController`: a mutated pet (Golden, Rainbow, Cosmic) drops the tile from its tinted parts.
+
+**Choices and reasons**
+- **A texture for studs, geometry for features.** The style references show stud relief on every face. As geometry a stud costs 16 triangles; as a tile it costs none, so the triangle budget goes to silhouette and features.
+- **`TextureID`, not `SurfaceAppearance`.** Measured in Studio on the new Sky Chick: a `SurfaceAppearance` drops the vertex colours (the pet turned white), while a `TextureID` multiplies them. A `TextureID` hides `Part.Color`, which the mutation tints use, so mutated pets drop the tile and read as the polished variant.
+- **No Studio `generate_mesh` and no photographic feather cards.** Everything is built block by block in Blender scripts, flat-shaded.
+- **Triangle limits kept:** pets are 780 to 1,540 triangles (cap 1,500 for Common to Legendary; Mythic and Secret 1,452 to 2,194, cap 2,200). Wing pairs are at most 2,480 (cap 2,500) and tiers 4,020 to 4,712 in total.
+- **Export contract kept:** no part renamed or removed; parents, kinds and motions are the same, so the installer and the joint animation work unchanged. Five pets gained one Neon piece each.
+
+**Asset ids** (Model, Day 4)
+- Pets: AlienJelly `77084566301765`, AstroCat `125952428714221`, CloudPuppy `108071837048936`, CloudSlime `75035009489546`, CosmicLion `116098688964310`, CraterGolem `99210636153809`, GalaxyShark `87573435323552`, GoldenRobin `93250428610929`, LightningGriffin `132539258765525`, LunarWolf `102295014991321`, MechaDog `97519848076973`, MoonRabbit `125818988758955`, NebulaDragon `129631865942869`, OrbitDrone `96265470031721`, PrismFox `93563412760336`, RainbowPegasus `97552031994836`, SkyChick `126786598644977`, SkyUnicorn `88578539359413`, SparkWolf `133440811408911`, StarHamster `130152979931503`, StarlightPhoenix `74296757318064`, StormDragon `117864012821606`, ThunderOwl `79360628117093`, WindBunny `119011554735443`.
+- Wings: FeatherStarter `122412341954919`, PrismFeathers `106668394031336`, ThunderWings `118361395107313`, AeroJets `106881306337093`, LunarShards `125190870386002`, GalaxyWings `132902547031528`.
+- Stud tile (Image): `85038186601744`.
+
+**Checks**
+- `tools/pets_probe.py`: all 24 templates face -Z, six section lineups captured beside the avatar (`qa/day3_pets/`), a live reveal pet's rig parts moved against its Root, 0 errors.
+- `tools/wings_probe.py`: every tier equips; Seg motors 8, 8, 8, 8, 8, 12; one Spin motor on T5; 0 errors (`qa/day3_wings/`).

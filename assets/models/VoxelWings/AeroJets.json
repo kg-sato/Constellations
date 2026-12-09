@@ -8,8 +8,8 @@
     0.62
   ],
   "axes": "Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
-  "tris_total": 2456,
-  "tris_top_pair": 1264,
+  "tris_total": 4020,
+  "tris_top_pair": 2056,
   "span": 13.4,
   "scale_k": 1.1209,
   "parts": [
@@ -34,7 +34,7 @@
         4.632,
         1.934
       ],
-      "tris": 248
+      "tris": 414
     },
     {
       "name": "TopInnerLGlow",
@@ -85,7 +85,7 @@
         5.494,
         2.218
       ],
-      "tris": 256
+      "tris": 486
     },
     {
       "name": "TopOuterLGlow",
@@ -136,7 +136,7 @@
         4.632,
         1.934
       ],
-      "tris": 248
+      "tris": 414
     },
     {
       "name": "TopInnerRGlow",
@@ -187,7 +187,7 @@
         5.494,
         2.218
       ],
-      "tris": 256
+      "tris": 486
     },
     {
       "name": "TopOuterRGlow",
@@ -231,14 +231,14 @@
       "bbox_center_torso": [
         -1.389,
         -0.602,
-        0.982
+        0.984
       ],
       "bbox_size_torso": [
         2.711,
         2.839,
-        1.26
+        1.263
       ],
-      "tris": 196
+      "tris": 322
     },
     {
       "name": "BottomInnerLGlow",
@@ -289,7 +289,7 @@
         3.235,
         1.205
       ],
-      "tris": 184
+      "tris": 364
     },
     {
       "name": "BottomOuterLGlow",
@@ -333,14 +333,14 @@
       "bbox_center_torso": [
         1.389,
         -0.602,
-        0.982
+        0.984
       ],
       "bbox_size_torso": [
         2.711,
         2.839,
-        1.26
+        1.263
       ],
-      "tris": 196
+      "tris": 322
     },
     {
       "name": "BottomInnerRGlow",
@@ -391,7 +391,7 @@
         3.235,
         1.205
       ],
-      "tris": 184
+      "tris": 364
     },
     {
       "name": "BottomOuterRGlow",
@@ -438,11 +438,11 @@
         1.029
       ],
       "bbox_size_torso": [
-        0.86,
+        0.88,
         1.717,
         1.334
       ],
-      "tris": 112,
+      "tris": 192,
       "exhaust_dir_torso": [
         -0.0,
         -0.883,
@@ -494,11 +494,11 @@
         1.029
       ],
       "bbox_size_torso": [
-        0.86,
+        0.88,
         1.717,
         1.334
       ],
-      "tris": 112,
+      "tris": 192,
       "exhaust_dir_torso": [
         -0.0,
         -0.883,

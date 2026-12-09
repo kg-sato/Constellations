@@ -18,6 +18,9 @@ import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "VoxelWings"
+# Day 4: segments and extras carry the shared stud tile (assets/textures/StudRelief.png) through the meshes' StudUV v1
+# layer, as the MeshPart's TextureID (the tile multiplies the vertex colours; see tools/stud_pets_swap.py)
+STUD = "rbxassetid://85038186601744"
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
 
 STAGE = r"""
@@ -74,6 +77,12 @@ for _, p in info.parts do
 		part.Color = Color3.fromRGB(g[1], g[2], g[3])
 		part.Material = Enum.Material.Neon
 	end
+	for _, c in part:GetChildren() do
+		if c:IsA("SurfaceAppearance") then
+			c:Destroy()
+		end
+	end
+	part.TextureID = if p.kind ~= "glow" then "__STUD__" else ""
 	part:SetAttribute("Kind", p.kind)
 	part:SetAttribute("Pivot", Vector3.new(pv[1], pv[2], pv[3]))
 	if p.parent then
@@ -187,7 +196,7 @@ def main():
         print("insert", tid, aid, "->", str(out)[-160:])
         time.sleep(1)
         slim = {"attach_torso": info["attach_torso"], "parts": info["parts"]}
-        code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__AID__", str(aid))
+        code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__STUD__", STUD).replace("__AID__", str(aid))
                 .replace("__INFO__", studio.lstr(json.dumps(slim))))
         print("stage", tid, "->", studio.run(code)[-500:])
 

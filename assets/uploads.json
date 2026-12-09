@@ -1633,5 +1633,528 @@
   "assetId": "79831254498710",
   "name": "Constellation_StudPet_CraterGolem",
   "time": "2026-12-08 21:07"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "140592867072792",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "125540593595775",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "92691415451540",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "111031521096183",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "94754814334589",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "76786840749065",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "104186971866382",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "93026354551495",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "122848513065496",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "72198063604079",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "126529453214806",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "107107171593890",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "135019250387207",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "103584727205510",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "76776210107781",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "102541631891304",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "117549068328090",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "71114434840415",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "87644557514589",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "107299562467927",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "109488452034359",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "112485871446482",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "125167933899657",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "94658407104947",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "73505426730143",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "80059245863640",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "99836832656051",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "126374430339033",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "127205400440481",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "85295404018353",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "119125641016045",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "84284888562595",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "126453381746234",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "82573347058154",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "94646742036501",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "138153233740066",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets/textures/StudRelief.png (tools/art/stud_texture.py, Day 4 stud tile for pets and wings)",
+  "type": "Image",
+  "assetId": "85038186601744",
+  "note": "uploaded via Studio upload_image 2026-12-09"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\CraterRim.glb",
+  "type": "Model",
+  "assetId": "96256962728594",
+  "name": "Constellation_SectionWall_CraterRim",
+  "time": "2026-12-09 12:40"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\CumulusWall.glb",
+  "type": "Model",
+  "assetId": "78897607514546",
+  "name": "Constellation_SectionWall_CumulusWall",
+  "time": "2026-12-09 12:40"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\NebulaCrag.glb",
+  "type": "Model",
+  "assetId": "70428938488456",
+  "name": "Constellation_SectionWall_NebulaCrag",
+  "time": "2026-12-09 12:40"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\OrbitHull.glb",
+  "type": "Model",
+  "assetId": "102256565119169",
+  "name": "Constellation_SectionWall_OrbitHull",
+  "time": "2026-12-09 12:41"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\StormWall.glb",
+  "type": "Model",
+  "assetId": "98531190330108",
+  "name": "Constellation_SectionWall_StormWall",
+  "time": "2026-12-09 12:41"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\ValleyCliff.glb",
+  "type": "Model",
+  "assetId": "77370082100992",
+  "name": "Constellation_SectionWall_ValleyCliff",
+  "time": "2026-12-09 12:42"
+ },
+ {
+  "file": "assets\\models\\StudPets\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "126786598644977",
+  "name": "Constellation_StudPet_SkyChick",
+  "time": "2026-12-09 13:31"
+ },
+ {
+  "file": "assets\\models\\StudPets\\AlienJelly.glb",
+  "type": "Model",
+  "assetId": "77084566301765",
+  "name": "Constellation_StudPet_AlienJelly",
+  "time": "2026-12-09 13:32"
+ },
+ {
+  "file": "assets\\models\\StudPets\\AstroCat.glb",
+  "type": "Model",
+  "assetId": "125952428714221",
+  "name": "Constellation_StudPet_AstroCat",
+  "time": "2026-12-09 13:33"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CloudPuppy.glb",
+  "type": "Model",
+  "assetId": "108071837048936",
+  "name": "Constellation_StudPet_CloudPuppy",
+  "time": "2026-12-09 13:33"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CloudSlime.glb",
+  "type": "Model",
+  "assetId": "75035009489546",
+  "name": "Constellation_StudPet_CloudSlime",
+  "time": "2026-12-09 13:33"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "116098688964310",
+  "name": "Constellation_StudPet_CosmicLion",
+  "time": "2026-12-09 13:34"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CraterGolem.glb",
+  "type": "Model",
+  "assetId": "99210636153809",
+  "name": "Constellation_StudPet_CraterGolem",
+  "time": "2026-12-09 13:34"
+ },
+ {
+  "file": "assets\\models\\StudPets\\GalaxyShark.glb",
+  "type": "Model",
+  "assetId": "116671338539166",
+  "name": "Constellation_StudPet_GalaxyShark",
+  "time": "2026-12-09 13:35"
+ },
+ {
+  "file": "assets\\models\\StudPets\\GoldenRobin.glb",
+  "type": "Model",
+  "assetId": "100472601635762",
+  "name": "Constellation_StudPet_GoldenRobin",
+  "time": "2026-12-09 13:35"
+ },
+ {
+  "file": "assets\\models\\StudPets\\LightningGriffin.glb",
+  "type": "Model",
+  "assetId": "71147840627468",
+  "name": "Constellation_StudPet_LightningGriffin",
+  "time": "2026-12-09 13:35"
+ },
+ {
+  "file": "assets\\models\\StudPets\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "102295014991321",
+  "name": "Constellation_StudPet_LunarWolf",
+  "time": "2026-12-09 13:36"
+ },
+ {
+  "file": "assets\\models\\StudPets\\MechaDog.glb",
+  "type": "Model",
+  "assetId": "97519848076973",
+  "name": "Constellation_StudPet_MechaDog",
+  "time": "2026-12-09 13:36"
+ },
+ {
+  "file": "assets\\models\\StudPets\\MoonRabbit.glb",
+  "type": "Model",
+  "assetId": "125818988758955",
+  "name": "Constellation_StudPet_MoonRabbit",
+  "time": "2026-12-09 13:37"
+ },
+ {
+  "file": "assets\\models\\StudPets\\NebulaDragon.glb",
+  "type": "Model",
+  "assetId": "129631865942869",
+  "name": "Constellation_StudPet_NebulaDragon",
+  "time": "2026-12-09 13:37"
+ },
+ {
+  "file": "assets\\models\\StudPets\\OrbitDrone.glb",
+  "type": "Model",
+  "assetId": "96265470031721",
+  "name": "Constellation_StudPet_OrbitDrone",
+  "time": "2026-12-09 13:37"
+ },
+ {
+  "file": "assets\\models\\StudPets\\PrismFox.glb",
+  "type": "Model",
+  "assetId": "93563412760336",
+  "name": "Constellation_StudPet_PrismFox",
+  "time": "2026-12-09 13:38"
+ },
+ {
+  "file": "assets\\models\\StudPets\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "104760083425866",
+  "name": "Constellation_StudPet_RainbowPegasus",
+  "time": "2026-12-09 13:38"
+ },
+ {
+  "file": "assets\\models\\StudPets\\SkyUnicorn.glb",
+  "type": "Model",
+  "assetId": "111854133295674",
+  "name": "Constellation_StudPet_SkyUnicorn",
+  "time": "2026-12-09 13:38"
+ },
+ {
+  "file": "assets\\models\\StudPets\\SparkWolf.glb",
+  "type": "Model",
+  "assetId": "133440811408911",
+  "name": "Constellation_StudPet_SparkWolf",
+  "time": "2026-12-09 13:39"
+ },
+ {
+  "file": "assets\\models\\StudPets\\StarHamster.glb",
+  "type": "Model",
+  "assetId": "130152979931503",
+  "name": "Constellation_StudPet_StarHamster",
+  "time": "2026-12-09 13:39"
+ },
+ {
+  "file": "assets\\models\\StudPets\\StarlightPhoenix.glb",
+  "type": "Model",
+  "assetId": "79783710298819",
+  "name": "Constellation_StudPet_StarlightPhoenix",
+  "time": "2026-12-09 13:39"
+ },
+ {
+  "file": "assets\\models\\StudPets\\StormDragon.glb",
+  "type": "Model",
+  "assetId": "117864012821606",
+  "name": "Constellation_StudPet_StormDragon",
+  "time": "2026-12-09 13:40"
+ },
+ {
+  "file": "assets\\models\\StudPets\\ThunderOwl.glb",
+  "type": "Model",
+  "assetId": "74185266944662",
+  "name": "Constellation_StudPet_ThunderOwl",
+  "time": "2026-12-09 13:40"
+ },
+ {
+  "file": "assets\\models\\StudPets\\WindBunny.glb",
+  "type": "Model",
+  "assetId": "119011554735443",
+  "name": "Constellation_StudPet_WindBunny",
+  "time": "2026-12-09 13:40"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "122412341954919",
+  "name": "Constellation_VoxelWing_FeatherStarter",
+  "time": "2026-12-09 13:41"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "106668394031336",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-09 13:41"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "118361395107313",
+  "name": "Constellation_VoxelWing_ThunderWings",
+  "time": "2026-12-09 13:42"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\AeroJets.glb",
+  "type": "Model",
+  "assetId": "106881306337093",
+  "name": "Constellation_VoxelWing_AeroJets",
+  "time": "2026-12-09 13:42"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "125190870386002",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-09 13:43"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "132902547031528",
+  "name": "Constellation_VoxelWing_GalaxyWings",
+  "time": "2026-12-09 13:43"
+ },
+ {
+  "file": "assets\\models\\StudPets\\GalaxyShark.glb",
+  "type": "Model",
+  "assetId": "87573435323552",
+  "name": "Constellation_StudPet_GalaxyShark",
+  "time": "2026-12-09 14:00"
+ },
+ {
+  "file": "assets\\models\\StudPets\\LightningGriffin.glb",
+  "type": "Model",
+  "assetId": "132539258765525",
+  "name": "Constellation_StudPet_LightningGriffin",
+  "time": "2026-12-09 14:01"
+ },
+ {
+  "file": "assets\\models\\StudPets\\GoldenRobin.glb",
+  "type": "Model",
+  "assetId": "93250428610929",
+  "name": "Constellation_StudPet_GoldenRobin",
+  "time": "2026-12-09 14:01"
+ },
+ {
+  "file": "assets\\models\\StudPets\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "97552031994836",
+  "name": "Constellation_StudPet_RainbowPegasus",
+  "time": "2026-12-09 14:01"
+ },
+ {
+  "file": "assets\\models\\StudPets\\SkyUnicorn.glb",
+  "type": "Model",
+  "assetId": "88578539359413",
+  "name": "Constellation_StudPet_SkyUnicorn",
+  "time": "2026-12-09 14:02"
+ },
+ {
+  "file": "assets\\models\\StudPets\\StarlightPhoenix.glb",
+  "type": "Model",
+  "assetId": "74296757318064",
+  "name": "Constellation_StudPet_StarlightPhoenix",
+  "time": "2026-12-09 14:02"
+ },
+ {
+  "file": "assets\\models\\StudPets\\ThunderOwl.glb",
+  "type": "Model",
+  "assetId": "79360628117093",
+  "name": "Constellation_StudPet_ThunderOwl",
+  "time": "2026-12-09 14:03"
  }
 ]
