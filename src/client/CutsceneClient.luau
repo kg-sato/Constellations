@@ -528,7 +528,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	-- rider + mount in frame, tracking the hover, orbiting at `orbit` rad/s from the camera side (+Z): the whole
 	-- stack (rider about 3 studs over the hover point, the mount under the feet) fits the band above the rarity card,
 	-- so a Giant or Colossal mount is never clipped by the card or the letterbox
-	local function heroShot(orbit: number, fov: number?, bandTop: number?)
+	local function heroShot(orbit: number, fov: number?, bandTop: number?, rate: number?)
 		local c = camera()
 		if not (c and type(c.SetCutsceneShot) == "function") then
 			return
@@ -555,7 +555,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end
 		c.SetCutsceneShot({ Focus = f.pos, Track = function(): Vector3
 			return f.pos + Vector3.new(0, (up - 3 - heroExt.Y) * 0.5, 0)
-		end, Yaw = HERO_YAW, Distance = dist, Height = 0.1 * dist, LookHeight = -(0.5 - (top + bottom) / 2) * t * dist, Fov = fov, OrbitSpeed = orbit, Rate = 3 })
+		end, Yaw = HERO_YAW, Distance = dist, Height = 0.1 * dist, LookHeight = -(0.5 - (top + bottom) / 2) * t * dist, Fov = fov, OrbitSpeed = orbit, Rate = rate or 3 })
 	end
 
 	if n == 0 then
@@ -574,11 +574,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end
 		State.PlaySfx("RevealPop")
 		catchHero(false, top.Color, WHITE_RING)
-		if not wait(0.3) then
-			return stopFall(f)
-		end
-		heroShot(0.12)
-		if not wait(0.7) then
+		-- the hero shot starts at the catch, and faster: 0.3 s later at rate 3, the rarity card sat over a Normal Common
+		-- mount for half of this short hold on phone 20:9
+		heroShot(0.12, nil, nil, 6)
+		if not wait(1.0) then
 			return stopFall(f)
 		end
 	elseif tier == "GoldBeam" then
