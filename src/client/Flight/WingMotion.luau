@@ -240,7 +240,8 @@ local function step(rawDt: number)
 	end
 end
 
-function M.Start(state: any)
+-- wrap: PerfStats.Wrap, so the wing physics counts in the client script budget
+function M.Start(state: any, wrap: ((string, any) -> any)?)
 	State = state
 	if state and state.Signals then
 		if state.Signals.FlightStateChanged then
@@ -255,7 +256,7 @@ function M.Start(state: any)
 			end)
 		end
 	end
-	RunService.PreSimulation:Connect(step)
+	RunService.PreSimulation:Connect(if wrap then wrap("WingMotion", step) else step)
 end
 
 return M

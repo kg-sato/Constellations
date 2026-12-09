@@ -251,7 +251,11 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 			h.PlatformStand = true
 		end
 	end
-	f.conn = RunService.RenderStepped:Connect(function(dt: number)
+	-- counted in the client script budget (PerfStats) like every other per-frame loop
+	local wrap = if ctx and ctx.PerfStats then ctx.PerfStats.Wrap else function(_: string, fn: any): any
+		return fn
+	end
+	f.conn = RunService.RenderStepped:Connect(wrap("Cutscene", function(dt: number)
 		if cutsceneToken ~= token then
 			return
 		end
@@ -289,7 +293,7 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 		if RevealStage then
 			RevealStage.Step(dt, f.pos, if f.caught then 0 else VIRTUAL_V * f.scale * math.clamp(f.v / FALL_V, 0, 1.6))
 		end
-	end)
+	end))
 	return f
 end
 

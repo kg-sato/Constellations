@@ -1478,7 +1478,7 @@ function M.Start(_c: any)
 	if wm and wm:IsA("ModuleScript") then
 		local ok, mod = pcall(require, wm)
 		if ok and type(mod) == "table" and type(mod.Start) == "function" then
-			local okS, err = pcall(mod.Start, State)
+			local okS, err = pcall(mod.Start, State, if _c and _c.PerfStats then _c.PerfStats.Wrap else nil)
 			if not okS then
 				warn("[FlightClient] WingMotion.Start failed: " .. tostring(err))
 			end
