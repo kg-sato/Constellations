@@ -1,0 +1,168 @@
+{
+ "id": "WindBunny",
+ "rarity": "Uncommon",
+ "height": 3.5,
+ "length": 2.115,
+ "width": 1.877,
+ "tris": 1324,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 0.8263,
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.8991,
+    -0.1375
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.8991,
+    -0.1375
+   ],
+   "bbox_size_roblox": [
+    1.8774,
+    1.4377,
+    1.5758
+   ],
+   "tris": 436,
+   "motion": "breathe"
+  },
+  {
+   "name": "Feet",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.2463,
+    -0.2479
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.1224,
+    -0.5123
+   ],
+   "bbox_size_roblox": [
+    1.3852,
+    0.2448,
+    0.9915
+   ],
+   "tris": 176,
+   "motion": "hop"
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.6097,
+    -0.2479
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.9774,
+    -0.3925
+   ],
+   "bbox_size_roblox": [
+    1.4708,
+    0.9667,
+    1.3303
+   ],
+   "tris": 288,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.6097,
+    -0.2479
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.8823,
+    -0.8965
+   ],
+   "bbox_size_roblox": [
+    0.7436,
+    0.6941,
+    0.2727
+   ],
+   "tris": 108,
+   "motion": "follow"
+  },
+  {
+   "name": "EarL",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.2975,
+    2.3946,
+    -0.2066
+   ],
+   "bbox_center_roblox": [
+    -0.4266,
+    2.9088,
+    -0.0438
+   ],
+   "bbox_size_roblox": [
+    0.5912,
+    1.1824,
+    0.4763
+   ],
+   "tris": 92,
+   "motion": "twitch"
+  },
+  {
+   "name": "EarR",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    0.2975,
+    2.3946,
+    -0.2066
+   ],
+   "bbox_center_roblox": [
+    0.4266,
+    2.9088,
+    -0.0438
+   ],
+   "bbox_size_roblox": [
+    0.5912,
+    1.1824,
+    0.4763
+   ],
+   "tris": 92,
+   "motion": "twitch"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.5107,
+    0.6197
+   ],
+   "bbox_center_roblox": [
+    -0.0041,
+    0.5521,
+    0.8056
+   ],
+   "bbox_size_roblox": [
+    0.5867,
+    0.6445,
+    0.504
+   ],
+   "tris": 132,
+   "motion": "wag"
+  }
+ ]
+}

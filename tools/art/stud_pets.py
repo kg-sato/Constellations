@@ -1,0 +1,1393 @@
+"""stud_pets (Day 3 P3): the 24 Constellation pets as stud-blocky multi-part creatures (docs/DAY3_PETS_BLUEPRINT.md).
+
+"C:/Users/kgsat/Documents/Scheduler/build/tools/blender-4.3.2-windows-x64/blender.exe" -b --factory-startup -P tools/art/stud_pets.py -- [Id ...] [noviews] [lineup]
+
+No ids = all 24. Per species: assets/models/StudPets/<Id>.glb + <Id>.json and qa/pets_v3/<Id>_views.png.
+"lineup" (alone or after ids) renders qa/pets_v3/lineup_s1..s6.png, lineup_all.jpg and silhouettes.png from the GLBs.
+
+Export contract (installer side):
+* GLB = one mesh node per articulated part, named as the blueprint Parts Rig column (Body is the root). Neon pieces are
+  <Parent>Glow[n] (white vertex colour, colour in the JSON), untinted face pieces (eyes, shine, teeth) <Parent>Face.
+* Pet bottom-centre at the origin, front = Blender -Y = Roblox -Z. Each node's origin = its joint pivot.
+* <Id>.json: id, rarity, height, length, width, tris, parts[{name, parent, kind part|glow|face, pivot_roblox,
+  bbox_center_roblox, bbox_size_roblox, tris, glow_color (glow only), motion}]. Roblox axes = Blender (-x, z, y).
+* COLOR_0 holds sRGB numbers (pre-encoded like voxlib); MeshPart.Color white multiplies them.
+"""
+import math, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import studlib as S
+from studlib import bolt_pts, star_pts
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "assets", "models", "StudPets")
+QA = os.path.join(ROOT, "qa", "pets_v3")
+
+# Id: (rarity, blueprint size in studs, section, PetsConfig colours P, S, A)
+SPEC = {
+    "SkyChick": ("Common", 3.2, 1, (255, 226, 92), (255, 250, 235), (255, 150, 40)),
+    "WindBunny": ("Uncommon", 3.5, 1, (200, 255, 225), (255, 255, 255), (255, 160, 190)),
+    "CloudPuppy": ("Rare", 3.6, 1, (250, 250, 255), (190, 225, 255), (90, 70, 60)),
+    "GoldenRobin": ("Epic", 4.3, 1, (255, 170, 40), (255, 220, 90), (255, 90, 40)),
+    "CloudSlime": ("Common", 3.3, 2, (255, 170, 220), (150, 210, 255), (255, 255, 255)),
+    "PrismFox": ("Uncommon", 3.6, 2, (255, 128, 100), (90, 230, 240), (255, 255, 255)),
+    "SkyUnicorn": ("Rare", 3.8, 2, (255, 255, 255), (255, 180, 230), (255, 210, 60)),
+    "RainbowPegasus": ("Legendary", 5.2, 2, (255, 255, 255), (160, 220, 255), (255, 120, 200)),
+    "SparkWolf": ("Uncommon", 3.7, 3, (60, 150, 255), (200, 230, 255), (255, 230, 40)),
+    "ThunderOwl": ("Rare", 3.7, 3, (40, 60, 130), (255, 200, 60), (60, 230, 255)),
+    "LightningGriffin": ("Epic", 4.4, 3, (70, 150, 255), (255, 205, 60), (255, 255, 255)),
+    "StormDragon": ("Mythic", 5.8, 3, (60, 220, 240), (200, 210, 225), (255, 240, 80)),
+    "OrbitDrone": ("Uncommon", 3.4, 4, (245, 248, 255), (60, 230, 255), (40, 50, 70)),
+    "StarHamster": ("Rare", 3.5, 4, (255, 160, 70), (255, 240, 215), (170, 230, 255)),
+    "MechaDog": ("Epic", 4.3, 4, (245, 248, 255), (40, 90, 220), (60, 230, 255)),
+    "AstroCat": ("Mythic", 5.7, 4, (70, 60, 120), (250, 250, 255), (90, 240, 255)),
+    "AlienJelly": ("Rare", 3.8, 5, (140, 255, 80), (60, 230, 255), (255, 255, 255)),
+    "MoonRabbit": ("Epic", 4.4, 5, (235, 240, 255), (160, 200, 255), (255, 220, 90)),
+    "CraterGolem": ("Legendary", 5.4, 5, (150, 150, 165), (60, 160, 255), (140, 230, 255)),
+    "LunarWolf": ("Mythic", 5.9, 5, (200, 205, 235), (70, 60, 150), (255, 230, 120)),
+    "GalaxyShark": ("Epic", 4.5, 6, (110, 60, 200), (255, 90, 200), (255, 255, 255)),
+    "CosmicLion": ("Legendary", 5.4, 6, (255, 195, 60), (120, 60, 200), (255, 120, 230)),
+    "StarlightPhoenix": ("Mythic", 6.0, 6, (255, 70, 190), (255, 200, 60), (255, 255, 255)),
+    "NebulaDragon": ("Secret", 6.8, 6, (100, 50, 180), (255, 200, 70), (255, 110, 240)),
+}
+ORDER = list(SPEC)
+BUILDERS = {}
+
+
+def species(fn):
+    BUILDERS[fn.__name__] = fn
+    return fn
+
+
+def new_pet(pid, **extra):
+    rar, size, _, P, Sc, A = SPEC[pid]
+    pal = {"P": P, "S": Sc, "A": A}
+    pal.update(extra)
+    return S.Pet(pid, rar, size, pal)
+
+
+def wings_pair(p, fn):
+    """call fn(W, s) for WingL (+X, the pet's left) and WingR (mirrored)"""
+    for s in p.sides():
+        fn("WingL" if s > 0 else "WingR", s)
+
+
+def blade(p, part, L, w, t, at, rot, pal, tip=None, tpal=None, tipfrac=0.3, taper=0.45, bev=0.0):
+    """feather / armour blade from `at` along the frame's local -Z (after rot): body block + tapered tip piece
+    (tip = another part, e.g. a glow part)"""
+    with p.at(at, rot):
+        a = L * (1 - tipfrac)
+        h = part.blk((w, t, a), (0, 0, -a / 2), pal=pal, bev=bev)
+        (tip or part).blk((w * 0.96, t * 0.9, L * tipfrac), (0, 0, -a - L * tipfrac / 2 + 0.02), pal=tpal or pal,
+                          bot=(taper, 1), bev=min(bev, 0.02))
+    return h
+
+
+def feather_wing(p, nm, root, rot, arm=1.6, cov=0.56, blades=(), bw=0.4, step=0.38, splay=(10, 10), glow=None,
+                 tips=True, edge=False, pal_arm="P", pal_cov="S", tpal="A", studs=(3, 1), bt=0.14, tipfrac=0.3):
+    """stepped blocky wing in a frame at `root` (rot raises / sweeps it): arm bar, covert row with studs on its back,
+    then primary blades hanging from the coverts and splaying outward. blades = [(length, palette)]. glow = sRGB
+    puts the blade tips (tips) and / or a leading-edge trim (edge) into <nm>Glow."""
+    W = p.part(nm, motion="flap", pivot=root)
+    G = p.glowp(nm, glow) if glow else None
+    with p.at(root, rot):
+        W.blk((arm, 0.3, 0.36), (arm / 2, 0, 0), pal=pal_arm, bev=0.06)
+        if G is not None and edge:
+            G.blk((arm * 0.86, 0.12, 0.1), (arm / 2 + 0.05, -0.12, 0.2), pal="A")
+        c = W.blk((arm * 0.9, 0.22, cov), (arm * 0.45 + 0.05, 0.05, -cov / 2 - 0.1), pal=pal_cov, bev=0.05)
+        if studs:
+            W.studs(c, "back", grid=studs, pitch=0.38)
+        for i, (L, pal) in enumerate(blades):
+            blade(p, W, L, bw, bt, (0.25 + i * step, 0.1, -cov + 0.05), (0, -(splay[0] + splay[1] * i), 0), pal=pal,
+                  tip=G if (G is not None and tips) else None, tpal=tpal if (G is not None and tips) else pal,
+                  tipfrac=tipfrac)
+    return W
+
+
+def dragon_wing(p, nm, root, rot, arm=1.6, fingers=((6, 1.9), (30, 2.0), (54, 1.9), (78, 1.6)), drop=1.3,
+                mem=("P", "P2"), bone="S", glow=None, thick=0.09, studs=(4, 1), stars=False):
+    """faceted dragon wing in a frame at `root`: arm bone, finger spars fanning down from the wrist, one membrane
+    facet per finger gap with a jagged notch, an inner facet back to the body; neon veins (glow) on the front side"""
+    W = p.part(nm, motion="flap", pivot=root)
+    G = p.glowp(nm, glow) if glow else None
+    with p.at(root, rot):
+        wr = (arm, 0.0)
+        tips = [(arm + L * math.cos(math.radians(a)), -L * math.sin(math.radians(a))) for a, L in fingers]
+        ab = W.blk((arm + 0.2, 0.28, 0.3), (arm / 2, 0.04, 0), pal=bone, bev=0.05)
+        if studs:
+            W.studs(ab, "top", grid=studs, pitch=0.36)
+        W.spike((arm + 0.02, 0.0, 0.12), (arm + 0.12, 0.0, 0.62), 0.2, pal=bone)
+        for i in range(len(tips) - 1):
+            t0, t1 = tips[i], tips[i + 1]
+            mid = ((t0[0] + t1[0]) / 2, (t0[1] + t1[1]) / 2)
+            notch = (wr[0] + (mid[0] - wr[0]) * 0.68, wr[1] + (mid[1] - wr[1]) * 0.68)
+            W.prism([wr, t0, notch, t1], thick, (0, 0, 0), pal=mem[i % 2], axis="y")
+            if stars and G is not None:                                                              # constellation star
+                cu = (wr[0] + t0[0] + notch[0] + t1[0]) / 4 * 1.08
+                cv = (wr[1] + t0[1] + notch[1] + t1[1]) / 4 * 1.08
+                G.prism(star_pts(4, 0.2, 0.07), 0.05, (cu, -thick / 2 - 0.02, cv), pal="A", axis="y")
+        last, bp = tips[-1], (0.1, -drop)
+        mid = ((last[0] + bp[0]) / 2, (last[1] + bp[1]) / 2)
+        notch = (mid[0] * 0.75 + wr[0] * 0.25, mid[1] * 0.75 + wr[1] * 0.25)
+        W.prism([(0.0, 0.0), wr, last, notch, bp], thick, (0, 0, 0), pal=mem[(len(tips) - 1) % 2], axis="y")
+        for (ang, L), t in zip(fingers, tips):
+            cx, cz = (wr[0] + t[0]) / 2, (wr[1] + t[1]) / 2
+            W.blk((L, 0.16, 0.12), (cx, 0.07, cz), rot=(0, ang, 0), pal=bone)
+            if G is not None:
+                G.blk((L * 0.9, 0.06, 0.07), (cx, -0.07, cz), rot=(0, ang, 0), pal="A")
+    return W
+
+
+def crescent(R, r, off, a0=58.0, n=9, rot=0.0):
+    """crescent outline: outer arc radius R round the back (through 180 deg), inner arc radius r centred off along +u;
+    opens toward +u, then turned by rot degrees (rot 90 = horns up)"""
+    out = [(R * math.cos(math.radians(a)), R * math.sin(math.radians(a))) for a in
+           [a0 + (360 - 2 * a0) * i / n for i in range(n + 1)]]
+    inn = [(off + r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in
+           [360 - a0 - (360 - 2 * a0) * i / n for i in range(n + 1)]]
+    c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    return [(u * c - v * s_, u * s_ + v * c) for u, v in out + inn]
+
+
+def spiral_horn(p, part, at, rot, L, r0, pal, n=4):
+    """faceted spiral horn: square frustum segments, each turned 30 degrees"""
+    with p.at(at, rot):
+        h = L / n
+        for i in range(n):
+            ra = r0 * (1 - 0.8 * i / n)
+            rb = r0 * (1 - 0.8 * (i + 1) / n) if i < n - 1 else 0.0
+            part.cyl(ra, h, (0, 0, h * (i + 0.5)), (0, 0, 30 * i), pal=pal, sides=4, r2=rb, bottom=(i == 0))
+
+
+# ================================================================================================ Section 1
+
+@species
+def SkyChick():
+    p = new_pet("SkyChick", P2=(255, 198, 60), beak=(255, 150, 40), cheek=(255, 150, 160))
+    B = p.part("Body", motion="breathe")
+    # feet: stubby legs + webbed wedge feet
+    for s in p.sides():
+        B.blk((0.22, 0.22, 0.34), (0.42, 0.0, 0.32), pal="beak")
+        B.blk((0.5, 0.72, 0.2), (0.44, -0.16, 0.1), pal="beak", bev=0.04, front=(1.35, 1.0), top=(0.85, 1))
+    # boxy egg torso
+    B.blk((2.2, 1.9, 0.78), (0, 0.05, 0.78), pal="P", bev=0.14, bot=(0.84, 0.8))       # wide belly step
+    b = B.blk((1.96, 1.7, 0.8), (0, 0.08, 1.5), pal="P", bev=0.12, top=(0.92, 0.9))
+    B.studs(b, "back", pitch=0.44, margin=0.3)
+    # stepped cream bib
+    for i, (w, z) in enumerate(((1.5, 1.52), (1.18, 1.17), (0.82, 0.84))):
+        B.blk((w, 0.14, 0.34), (0, -0.84 - 0.02 * i, z), pal="S", bev=0.04)
+    # head
+    H = p.part("Head", motion="nod", pivot=(0, -0.05, 1.8))
+    h = H.blk((1.9, 1.56, 1.22), (0, -0.02, 2.4), pal="P", bev=0.13)
+    H.blk((1.84, 0.22, 0.26), (0, -0.81, 2.86), pal="P", bev=0.05)             # brow slab (eye overhang)
+    H.blk((1.84, 0.22, 0.38), (0, -0.81, 2.0), pal="P", bev=0.05)             # cheek / beak band
+    for s in p.sides():
+        H.blk((0.24, 0.2, 0.5), (0.82, -0.8, 2.48), pal="P", bev=0.03)       # side frame of the eye window
+        H.blk((0.28, 0.06, 0.18), (0.6, -0.92, 2.02), pal="cheek", flat=True)
+    p.eyes("Head", 0.38, 2.45, -0.78, w=0.34, h=0.44)
+    H.blk((0.6, 0.46, 0.2), (0, -1.02, 2.12), pal="beak", bev=0.03, front=(0.5, 0.6))   # upper beak wedge
+    H.blk((0.44, 0.3, 0.12), (0, -0.96, 1.96), pal="beak", front=(0.6, 0.7))            # lower beak
+    # 3-tuft stepped crest
+    H.blk((0.3, 0.36, 0.95), (0, -0.05, 3.36), rot=(-18, 0, 0), pal="P2", bev=0.04, top=(0.5, 0.5), shift=(0, 0.1))
+    for s in p.sides():
+        H.blk((0.24, 0.32, 0.7), (0.32, 0.02, 3.22), rot=(-12, 26, 0), pal="P2", bev=0.03, top=(0.45, 0.5))
+    # stubby stud wings
+    def wing(nm, s):
+        W = p.part(nm, motion="flap", pivot=(0.98, 0.05, 1.5))
+        w = W.blk((0.26, 1.1, 0.96), (1.14, 0.12, 1.24), rot=(8, -34, 0), pal="P", bev=0.05, bot=(1, 0.7))
+        W.studs(w, "right", grid=(2, 2), pitch=0.38)
+        W.blk((0.2, 0.56, 0.36), (1.44, 0.44, 0.84), rot=(25, -40, 0), pal="P2", bev=0.03)                # tip feather
+    wings_pair(p, wing)
+    # flared 3-wedge tail
+    T_ = p.part("Tail", motion="wag", pivot=(0, 0.85, 1.05))
+    feather = [(-0.17, 0), (0.17, 0), (0.22, 0.48), (0, 0.72), (-0.22, 0.48)]
+    for yaw, ln in ((-30, 0.9), (0, 1.0), (30, 0.9)):
+        with p.at((0, 0.82, 1.0), (58, 0, yaw)):
+            with p.at(scale=ln * 1.25):
+                T_.prism(feather, 0.16, (0, 0, 0), pal="P2", axis="z")
+    return p
+
+
+
+
+@species
+def WindBunny():
+    p = new_pet("WindBunny", W=(250, 252, 255), rune=(90, 200, 215))
+    B = p.part("Body", motion="breathe")
+    F = p.part("Feet", motion="hop", pivot=(0, -0.1, 0.3))
+    for s in p.sides():
+        F.blk((0.56, 1.12, 0.3), (0.56, -0.38, 0.15), pal="P", bev=0.07, front=(0.9, 0.8))
+        F.blk((0.5, 0.2, 0.2), (0.56, -0.92, 0.12), pal="W", bev=0.04)                     # white toe cap
+        B.blk((0.56, 1.2, 0.86), (0.86, 0.22, 0.66), pal="P", bev=0.12, top=(0.9, 0.85))     # haunch pads
+        B.blk((0.3, 0.36, 0.44), (0.3, -0.74, 1.12), pal="W", bev=0.06)                     # front paws
+    b0 = B.blk((1.9, 1.7, 0.92), (0, 0.15, 0.68), pal="P", bev=0.14, bot=(0.9, 0.9))
+    b1 = B.blk((1.5, 1.28, 0.92), (0, 0.02, 1.5), pal="P", bev=0.12, top=(0.88, 0.88))
+    B.studs(b1, "back", pitch=0.42, margin=0.3)
+    B.blk((1.0, 0.12, 1.16), (0, -0.64, 1.36), pal="W", bev=0.05, top=(0.86, 1))                # white belly
+    # wind-swirl rune badge
+    B.blk((0.42, 0.08, 0.42), (0, -0.72, 1.56), pal="A", bev=0.03)
+    for dx, dz, w in ((-0.04, 0.09, 0.24), (0.05, -0.0, 0.26), (-0.02, -0.09, 0.18)):
+        B.blk((w, 0.06, 0.05), (dx, -0.77, 1.56 + dz), pal="W", flat=True)
+    # head
+    H = p.part("Head", motion="nod", pivot=(0, -0.1, 1.95))
+    H.blk((1.5, 1.3, 1.12), (0, -0.12, 2.42), pal="P", bev=0.13)
+    H.blk((1.44, 0.2, 0.22), (0, -0.8, 2.85), pal="P", bev=0.05)                               # brow
+    for s in p.sides():
+        H.blk((0.26, 0.2, 0.56), (0.62, -0.8, 2.5), pal="P")                                   # cheek frame
+        H.blk((0.3, 0.6, 0.5), (0.74, -0.2, 2.18), pal="P", bev=0.08)                          # fluffy cheek
+    H.blk((0.86, 0.3, 0.46), (0, -0.86, 2.04), pal="W", bev=0.07)                              # white muzzle
+    H.blk((0.24, 0.12, 0.16), (0, -1.02, 2.2), pal="A", bev=0.03)                              # coral nose
+    p.eyes("Head", 0.3, 2.5, -0.78, w=0.3, h=0.4)
+    Fc = p.face("Head")
+    Fc.blk((0.06, 0.06, 0.16), (0, -1.02, 1.98), pal="mouth", flat=True)
+    for s in p.sides():
+        Fc.blk((0.16, 0.06, 0.06), (0.08, -1.02, 1.89), pal="mouth", flat=True)
+    # tall ears with recessed coral inner plates
+    for s in p.sides():
+        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="twitch", pivot=(0.36, -0.05, 2.9))
+        with p.at((0.38, -0.02, 2.88), (-14, 12, 0)):
+            E.blk((0.46, 0.16, 1.4), (0, 0.06, 0.68), pal="P", bev=0.06, top=(0.8, 1))
+            for sx in (-1, 1):
+                E.blk((0.09, 0.14, 1.24), (sx * 0.185, -0.06, 0.64), pal="P", bev=0.02, top=(0.9, 1))
+            E.blk((0.44, 0.14, 0.1), (0, -0.06, 1.3), pal="P", bev=0.02)
+            E.blk((0.28, 0.06, 1.1), (0, -0.04, 0.62), pal="A", top=(0.8, 1))
+    # boxy cottonball tail
+    T_ = p.part("Tail", motion="wag", pivot=(0, 0.95, 0.62))
+    T_.blk((0.62, 0.56, 0.6), (0, 1.15, 0.66), pal="W", bev=0.12)
+    T_.blk((0.4, 0.36, 0.4), (0.16, 1.3, 0.86), pal="W", bev=0.08)
+    T_.blk((0.38, 0.34, 0.36), (-0.16, 1.28, 0.46), pal="W", bev=0.08)
+    return p
+
+
+@species
+def CloudPuppy():
+    p = new_pet("CloudPuppy", ear=(176, 214, 250), tongue=(255, 130, 150), nose=(56, 44, 40))
+    L = p.part("Legs", motion="trot", pivot=(0, 0.02, 0.66))
+    for s in p.sides():
+        for y in (-0.7, 0.76):
+            L.blk((0.5, 0.54, 0.6), (0.5, y, 0.42), pal="P", bev=0.08)
+            L.blk((0.58, 0.68, 0.22), (0.5, y - 0.06, 0.11), pal="A", bev=0.05)
+    B = p.part("Body", motion="breathe")
+    B.blk((1.56, 2.1, 1.0), (0, 0.08, 1.06), pal="P", bev=0.16)
+    B.blk((1.46, 0.5, 1.06), (0, -0.88, 1.12), pal="P", bev=0.14)                              # deep chest
+    sd = B.blk((1.2, 1.12, 0.1), (0, 0.42, 1.59), pal="S", bev=0.03)                            # saddle patch
+    B.studs(sd, "top", pitch=0.4, margin=0.22)
+    # layered cloud ruff collar (two stepped rings)
+    B.blk((1.9, 0.9, 0.56), (0, -0.84, 1.66), pal="S", bev=0.15)
+    B.blk((1.6, 0.62, 0.46), (0, -1.02, 1.28), pal="S", bev=0.13)
+    B.blk((0.3, 0.1, 0.3), (0, -1.36, 1.3), pal="gold", bev=0.04)                               # collar tag
+    # head
+    H = p.part("Head", motion="nod", pivot=(0, -0.9, 1.8))
+    H.blk((1.42, 1.2, 1.04), (0, -1.12, 2.3), pal="P", bev=0.14)
+    H.blk((1.36, 0.2, 0.22), (0, -1.76, 2.69), pal="P", bev=0.05)                               # brow
+    for s in p.sides():
+        H.blk((0.26, 0.2, 0.5), (0.57, -1.76, 2.38), pal="P")
+    H.blk((0.9, 0.6, 0.46), (0, -1.94, 1.95), pal="P", bev=0.1)                                 # muzzle
+    p.eyes("Head", 0.3, 2.38, -1.74, w=0.3, h=0.38)
+    Fc = p.face("Head")
+    Fc.blk((0.32, 0.26, 0.22), (0, -2.22, 2.14), pal="nose", bev=0.04)                           # dark nose cube
+    Fc.blk((0.52, 0.06, 0.2), (0, -2.25, 1.82), pal="mouth", flat=True)                          # open smile
+    Fc.blk((0.28, 0.07, 0.11), (0, -2.27, 1.77), pal="tongue", flat=True)
+    for s in p.sides():
+        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="flop", pivot=(0.66, -1.0, 2.72))
+        with p.at((0.68, -1.0, 2.72), (0, -48, 0)):
+            E.blk((0.32, 0.62, 0.92), (0.08, 0, -0.38), pal="ear", bev=0.08, bot=(0.9, 0.85))
+    # curled cloud-puff tail
+    T_ = p.part("Tail", motion="wag", pivot=(0, 1.08, 1.45))
+    T_.blk((0.52, 0.5, 0.5), (0, 1.25, 1.62), pal="P", bev=0.12)
+    T_.blk((0.46, 0.44, 0.46), (0, 1.38, 2.04), pal="P", bev=0.11)
+    T_.blk((0.4, 0.4, 0.38), (0, 1.16, 2.34), pal="S", bev=0.1)
+    return p
+
+
+@species
+def GoldenRobin():
+    p = new_pet("GoldenRobin", beak=(150, 92, 44), gold=(255, 214, 90), talon=(120, 80, 50))
+    A = SPEC["GoldenRobin"][5]
+    B = p.part("Body", motion="hover")
+    with p.at((0, 0, 1.45), (14, 0, 0)):
+        b = B.blk((1.42, 1.5, 1.5), (0, 0.1, 0), pal="P", bev=0.15, top=(0.84, 0.86), bot=(0.78, 0.7))
+        B.studs(b, "back", pitch=0.4, margin=0.3)
+        B.blk((1.24, 0.42, 1.2), (0, -0.66, -0.08), pal="S", bev=0.12, bot=(0.76, 1))                # puffed chest
+        B.blk((1.36, 0.16, 0.34), (0, -0.9, 0.42), pal="gold", bev=0.04)                            # stepped gorget
+        B.blk((0.9, 0.16, 0.28), (0, -0.92, 0.13), pal="gold", bev=0.04)
+        p.glowp("Body", A).blk((0.24, 0.1, 0.24), (0, -1.0, 0.14), rot=(0, 45, 0), pal="A")
+    for s in p.sides():
+        B.blk((0.2, 0.3, 0.36), (0.3, -0.05, 0.42), pal="talon")
+        B.blk((0.22, 0.34, 0.1), (0.3, -0.24, 0.27), pal="talon", front=(0.6, 0.6))
+    # head
+    H = p.part("Head", motion="nod", pivot=(0, -0.45, 2.2))
+    H.blk((1.12, 1.1, 0.96), (0, -0.55, 2.68), pal="P", bev=0.12)
+    for s in p.sides():
+        H.blk((0.54, 0.24, 0.2), (0.27, -1.14, 2.98), rot=(0, -20, 0), pal="P", bev=0.05)          # fierce arched brow
+        H.blk((0.2, 0.2, 0.42), (0.48, -1.1, 2.66), pal="P")
+    H.blk((1.06, 0.2, 0.24), (0, -1.1, 2.3), pal="S", bev=0.05)
+    H.blk((0.42, 0.74, 0.32), (0, -1.46, 2.54), pal="beak", bev=0.03, front=(0.2, 0.35, -0.06))   # sharp wedge beak
+    p.eyes("Head", 0.25, 2.68, -1.1, w=0.26, h=0.28, top=(0.8, 1), shift=(-0.03, 0), glow=A)
+    HG = p.glowp("Head", A)
+    for dx, ln, rx in ((0, 1.25, 128), (0.2, 1.0, 140), (-0.2, 1.0, 140)):                         # ember crest
+        blade(p, H, ln, 0.22, 0.16, (dx, -0.5, 3.1), (rx, 0, 0), pal="P", tip=HG, tpal="A", tipfrac=0.34)
+    # broad 2-row stepped wings with ember-tipped primaries
+    for s in p.sides():
+        feather_wing(p, "WingL" if s > 0 else "WingR", (0.6, 0.3, 2.0), (0, -40, 20), arm=1.4, cov=0.56,
+                     blades=[(0.95 + 0.17 * i, "P") for i in range(4)], bw=0.42, step=0.34, splay=(6, 7), glow=A)
+    # spread tail fan (back and a little down)
+    T_ = p.part("Tail", motion="fan", pivot=(0, 0.8, 0.85))
+    TG = p.glowp("Tail", A)
+    for yaw in (-30, 0, 30):
+        with p.at((0, 0.75, 0.85), (0, 0, yaw)):
+            blade(p, T_, 1.2, 0.34, 0.12, (0, 0, 0), (70, 0, 0), pal="P", tip=TG, tpal="A")
+    return p
+
+
+
+# ================================================================================================ Section 2
+
+@species
+def CloudSlime():
+    p = new_pet("CloudSlime", L=(214, 180, 255), S2=(196, 228, 255), star=(255, 224, 96), cheek=(255, 120, 170))
+    B = p.part("Body", motion="squish")
+    B.blk((2.7, 2.4, 0.42), (0, 0, 0.21), pal="S", bev=0.14)                                       # stepped cloud base
+    B.blk((2.4, 2.1, 0.34), (0, 0, 0.56), pal="S2", bev=0.12)
+    for x, y in ((1.2, -0.8), (-1.25, -0.7), (1.1, 0.95), (-1.15, 0.9), (0.2, -1.15), (-0.5, 1.18)):
+        B.blk((0.6, 0.56, 0.5), (x, y, 0.42), pal="S2", bev=0.13)                                  # cloud lumps
+    b = B.blk((2.1, 1.9, 1.62), (0, 0, 1.52), pal="P", bev=0.26, top=(0.92, 0.92))                  # slime cube
+    cap = B.blk((1.86, 1.66, 0.3), (0, 0, 2.38), pal="L", bev=0.12)                                # lavender top
+    B.studs(cap, "top", pitch=0.42, margin=0.3)
+    for x, y, h in ((0.62, -0.92, 0.42), (-0.35, -0.92, 0.3), (0.95, 0.4, 0.36), (-0.95, -0.3, 0.46)):
+        B.blk((0.3 if abs(y) > 0.5 else 0.12, 0.12 if abs(y) > 0.5 else 0.3, h), (x, y, 2.3 - h / 2), pal="L",
+              bev=0.05)                                                                             # drips
+    p.eyes("Body", 0.42, 1.72, -0.97, w=0.38, h=0.46, depth=0.1)
+    F = p.face("Body")
+    F.blk((0.64, 0.08, 0.12), (0, -0.99, 1.26), pal="mouth", flat=True)                             # pixel smile
+    for s in p.sides():
+        F.blk((0.12, 0.08, 0.12), (0.38, -0.99, 1.36), pal="mouth", flat=True)
+        F.blk((0.3, 0.06, 0.16), (0.72, -0.98, 1.36), pal="cheek", flat=True)
+    F.blk((0.3, 0.08, 0.08), (0, -1.0, 1.2), pal="cheek", flat=True)
+    C = p.part("Crown", motion="bob", pivot=(0.35, 0.0, 2.55))
+    C.prism(star_pts(5, 0.42, 0.19), 0.16, (0.42, 0.0, 2.9), rot=(0, 14, 0), pal="star", axis="y", bev=0.03)
+    C.blk((0.12, 0.12, 0.3), (0.38, 0.0, 2.6), pal="star")
+    for s in p.sides():
+        Pf = p.part("PuffL" if s > 0 else "PuffR", motion="orbit", pivot=(1.75, 0.0, 1.75))
+        Pf.blk((0.56, 0.52, 0.48), (1.75, 0.0, 1.72), pal="A", bev=0.13)
+        Pf.blk((0.38, 0.36, 0.34), (1.98, 0.12, 2.0), pal="A", bev=0.09)
+        Pf.blk((0.34, 0.34, 0.3), (1.5, -0.1, 1.98), pal="A", bev=0.08)
+    return p
+
+
+@species
+def PrismFox():
+    A = SPEC["PrismFox"][4]
+    p = new_pet("PrismFox", C=(255, 238, 222), D=(220, 92, 76), nose=(60, 40, 44), inner=(255, 205, 190))
+    B = p.part("Body", motion="breathe")
+    B.blk((1.5, 1.5, 0.9), (0, 0.3, 0.45), pal="P", bev=0.15)                                        # haunches
+    for s in p.sides():
+        B.blk((0.46, 0.9, 0.26), (0.58, -0.25, 0.13), pal="P", bev=0.06)                           # hind feet
+        B.blk((0.34, 0.38, 1.0), (0.3, -0.62, 0.52), pal="P", bev=0.06)                             # front legs
+        B.blk((0.38, 0.44, 0.2), (0.3, -0.66, 0.1), pal="C", bev=0.05)
+    t = B.blk((1.2, 1.0, 1.3), (0, -0.12, 1.3), rot=(-8, 0, 0), pal="P", bev=0.14, top=(0.9, 0.9))
+    B.blk((0.86, 0.14, 1.0), (0, -0.66, 1.3), rot=(-8, 0, 0), pal="C", bev=0.05)                     # cream chest
+    st = B.blk((0.46, 0.12, 1.1), (0, 0.42, 1.22), rot=(-8, 0, 0), pal="D", bev=0.03)               # back armour strip
+    B.studs(st, "back", grid=(1, 3), pitch=0.34)
+    H = p.part("Head", motion="nod", pivot=(0, -0.2, 1.95))
+    H.blk((1.22, 1.0, 0.9), (0, -0.3, 2.4), pal="P", bev=0.12)
+    H.blk((1.16, 0.18, 0.2), (0, -0.82, 2.74), pal="P", bev=0.04)                                   # brow
+    with p.at((0, -0.98, 2.18)):
+        H.blk((0.72, 0.66, 0.5), (0, -0.12, 0), pal="P", bev=0.03, front=(0.3, 0.45, -0.06))        # diamond snout
+        H.blk((0.7, 0.62, 0.2), (0, -0.1, -0.22), pal="C", front=(0.3, 0.6))
+    p.face("Head").blk((0.16, 0.14, 0.13), (0, -1.48, 2.15), pal="nose", bev=0.03)
+    for s in p.sides():
+        H.blk((0.22, 0.18, 0.4), (0.5, -0.82, 2.44), pal="P")
+        H.blk((0.34, 0.5, 0.36), (0.6, -0.6, 2.14), rot=(0, -18, 0), pal="C", bev=0.05, bot=(1, 0.7))  # layered ruffs
+        H.blk((0.3, 0.4, 0.3), (0.68, -0.5, 1.9), rot=(0, -30, 0), pal="C", bot=(0.5, 0.6))
+    p.eyes("Head", 0.27, 2.47, -0.8, w=0.28, h=0.32, top=(0.85, 1), shift=(-0.03, 0))
+    for s in p.sides():
+        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="twitch", pivot=(0.36, -0.25, 2.84))
+        with p.at((0.36, -0.25, 2.8), (-6, 10, 0)):
+            E.prism([(-0.3, 0), (0.3, 0), (0.04, 1.0)], 0.24, (0, 0, 0), pal="P", axis="y")
+            E.prism([(-0.17, 0.08), (0.17, 0.08), (0.03, 0.62)], 0.06, (0, -0.13, 0), pal="inner", axis="y")
+            p.glowp("Ear" + ("L" if s > 0 else "R"), A).spike((0.03, 0, 0.72), (0.045, 0, 1.18), 0.24, 0.2, pal="S")
+    T_ = p.part("Tail", motion="wag", pivot=(0, 0.95, 0.5))
+    T_.blk((0.66, 0.9, 0.66), (0, 1.25, 0.55), rot=(-28, 0, 0), pal="P", bev=0.12)
+    T_.blk((0.92, 0.82, 1.06), (0, 1.62, 1.22), rot=(-12, 0, 0), pal="P", bev=0.15, top=(0.9, 0.9))
+    T_.blk((0.78, 0.7, 0.62), (0, 1.66, 1.98), rot=(-4, 0, 0), pal="C", bev=0.12, top=(0.7, 0.7))
+    tg = p.glowp("Tail", A)
+    tg.spike((0, 1.66, 2.22), (0, 1.7, 2.92), 0.46, 0.4, pal="S")
+    return p
+
+
+RAINBOW = [(255, 120, 150), (255, 176, 90), (255, 228, 100), (130, 230, 150), (110, 196, 255), (186, 146, 255)]
+
+
+@species
+def SkyUnicorn():
+    p = new_pet("SkyUnicorn", sky=(180, 220, 255), lav=(214, 192, 255), nostril=(140, 110, 130), gold=(255, 210, 60))
+    L = p.part("Legs", motion="trot", pivot=(0, 0.1, 1.2))
+    for s in p.sides():
+        for y in (-0.72, 0.9):
+            raised = (s > 0 and y < 0)
+            with p.at((0.42, y, 1.2), (24 if raised else 0, 0, 0)):
+                L.blk((0.38, 0.42, 1.0), (0, 0, -0.5), pal="P", bev=0.06)
+                L.blk((0.44, 0.48, 0.24), (0, -0.02, -1.08), pal="gold", bev=0.05)
+    B = p.part("Body", motion="breathe")
+    B.blk((1.32, 2.3, 1.06), (0, 0.12, 1.66), pal="P", bev=0.16)
+    B.blk((1.2, 0.5, 1.0), (0, -0.92, 1.74), pal="P", bev=0.13)
+    sb = B.blk((1.4, 0.92, 0.08), (0, 0.24, 2.22), pal="S", bev=0.03)                               # saddle blanket
+    B.studs(sb, "top", pitch=0.36, margin=0.24)
+    for s in p.sides():
+        B.blk((0.08, 0.88, 0.5), (0.7, 0.24, 1.98), pal="S", bev=0.0)
+        B.blk((0.09, 0.9, 0.08), (0.71, 0.24, 1.72), pal="gold")
+    H = p.part("Head", motion="nod", pivot=(0, -0.85, 2.1))
+    H.blk((0.72, 0.72, 1.2), (0, -0.98, 2.62), rot=(22, 0, 0), pal="P", bev=0.1)                    # neck
+    H.blk((0.92, 1.0, 0.86), (0, -1.36, 3.22), pal="P", bev=0.12)                                   # head core
+    H.blk((0.78, 0.66, 0.52), (0, -1.98, 2.98), pal="P", bev=0.1)                                   # stepped snout
+    H.blk((0.88, 0.16, 0.18), (0, -1.88, 3.56), pal="P", bev=0.04)                                  # brow
+    F = p.face("Head")
+    for s in p.sides():
+        F.blk((0.1, 0.06, 0.1), (0.2, -2.32, 3.02), pal="nostril", flat=True)
+        H.blk((0.2, 0.14, 0.34), (0.3, -1.14, 3.78), rot=(-12, 0, 0), pal="P", top=(0.4, 0.6))     # ears
+    F.blk((0.3, 0.06, 0.06), (0, -2.32, 2.86), pal="mouth", flat=True)
+    p.eyes("Head", 0.23, 3.3, -1.86, w=0.24, h=0.3)
+    spiral_horn(p, H, (0, -1.6, 3.6), (28, 0, 0), 1.05, 0.17, pal="gold", n=4)
+    M = p.part("Mane", parent="Head", motion="sway", pivot=(0, -1.0, 3.5))
+    for i, (y, z, h) in enumerate(((-1.05, 3.6, 0.5), (-0.86, 3.22, 0.56), (-0.66, 2.82, 0.56), (-0.46, 2.42, 0.5))):
+        M.blk((0.5, 0.36, h), (0, y + 0.22, z), rot=(22, 0, 0), pal=["S", "sky", "lav", "S"][i], bev=0.06)
+        M.blk((0.62, 0.22, h * 0.7), (0, y + 0.4, z - 0.1), rot=(22, 0, 0), pal=["sky", "lav", "S", "sky"][i])
+    M.blk((0.44, 0.2, 0.3), (0, -1.86, 3.62), pal="S", bev=0.05)                                    # forelock
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.3, 2.0))
+    for i, (y, z, w) in enumerate(((1.42, 1.92, 0.46), (1.62, 1.52, 0.52), (1.72, 1.08, 0.48), (1.76, 0.68, 0.36))):
+        T_.blk((w, 0.42, 0.46), (0, y, z), rot=(-15, 0, 0), pal=["S", "sky", "lav", "S"][i], bev=0.07)
+    return p
+
+
+@species
+def RainbowPegasus():
+    A = SPEC["RainbowPegasus"][5]
+    p = new_pet("RainbowPegasus", gold=(255, 206, 70), r0=RAINBOW[0], r1=RAINBOW[1], r2=RAINBOW[2], r3=RAINBOW[3],
+                r4=RAINBOW[4], r5=RAINBOW[5], nostril=(140, 110, 130))
+    L = p.part("Legs", motion="tuck", pivot=(0, 0.1, 1.6))
+    for s in p.sides():
+        with p.at((0.46, -0.8, 1.7), (-70, 0, 0)):                                                 # front legs tucked
+            L.blk((0.4, 0.44, 0.7), (0, 0, -0.35), pal="P")
+            with p.at((0, 0, -0.66), (100, 0, 0)):
+                L.blk((0.38, 0.42, 0.62), (0, 0, -0.3), pal="P")
+                L.blk((0.46, 0.5, 0.26), (0, 0, -0.66), pal="gold")
+        with p.at((0.46, 1.0, 1.4), (30, 0, 0)):                                                    # hind legs trail
+            L.blk((0.42, 0.48, 1.0), (0, 0, -0.5), pal="P", bev=0.06)
+            L.blk((0.48, 0.52, 0.28), (0, 0, -1.08), pal="gold")
+    B = p.part("Body", motion="hover")
+    with p.at((0, 0, 1.8), (-12, 0, 0)):
+        B.blk((1.5, 2.5, 1.2), (0, 0.15, 0), pal="P", bev=0.17)
+        B.blk((1.36, 0.6, 1.2), (0, -1.0, 0.12), pal="P", bev=0.15)
+        bp = B.blk((1.3, 0.16, 0.86), (0, -1.33, 0.12), pal="gold", bev=0.05)                       # breastplate
+        B.blk((0.9, 0.16, 0.3), (0, -1.42, -0.36), pal="gold")
+        B.blk((1.44, 0.14, 0.12), (0, -1.36, 0.6), pal="S")
+        B.prism(star_pts(5, 0.3, 0.13), 0.1, (0, -1.46, 0.16), pal="gold", axis="y")               # star medallion
+        p.glowp("Body", A).blk((0.14, 0.08, 0.14), (0, -1.52, 0.16), rot=(0, 45, 0), pal="A")
+        sb = B.blk((1.3, 0.9, 0.08), (0, 0.4, 0.62), pal="S", bev=0.03)
+        B.studs(sb, "top", grid=(2, 2), pitch=0.42)
+    H = p.part("Head", motion="nod", pivot=(0, -1.15, 2.4))
+    H.blk((0.76, 0.76, 1.3), (0, -1.3, 2.95), rot=(18, 0, 0), pal="P")
+    H.blk((0.96, 1.04, 0.9), (0, -1.66, 3.62), pal="P", bev=0.12)
+    H.blk((0.8, 0.7, 0.54), (0, -2.3, 3.36), pal="P")
+    H.blk((0.92, 0.16, 0.18), (0, -2.2, 3.98), pal="gold", bev=0.04)                               # armoured brow band
+    for s in p.sides():
+        p.face("Head").blk((0.1, 0.06, 0.1), (0.2, -2.66, 3.4), pal="nostril", flat=True)
+        H.blk((0.2, 0.14, 0.36), (0.3, -1.44, 4.2), rot=(-12, 0, 0), pal="P", top=(0.4, 0.6))
+        H.blk((0.14, 0.2, 0.36), (0.42, -2.12, 4.1), rot=(0, 14, 0), pal="gold", top=(0.4, 1))     # crown points
+    p.eyes("Head", 0.24, 3.7, -2.18, w=0.25, h=0.3)
+    H.blk((0.3, 0.2, 0.42), (0, -2.14, 4.18), pal="gold", top=(0.4, 1))
+    spiral_horn(p, H, (0, -1.96, 4.05), (30, 0, 0), 1.0, 0.16, pal="gold", n=4)
+    for i, (y, z) in enumerate(((-1.42, 4.06), (-1.2, 3.62), (-1.0, 3.18), (-0.82, 2.76))):
+        H.blk((0.5, 0.4, 0.52), (0, y + 0.26, z), rot=(18, 0, 0), pal="S")                         # sky-blue crest
+    for s in p.sides():
+        feather_wing(p, "WingL" if s > 0 else "WingR", (0.62, 0.1, 2.35), (0, -48, 26), arm=2.0, cov=0.66,
+                     blades=[(1.36 + 0.22 * i, "r%d" % (i + (i > 2))) for i in range(5)], bw=0.44, step=0.36, splay=(2, 7),
+                     glow=A, tips=False, edge=True, pal_cov="S", studs=(3, 1))
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.35, 1.95))
+    for i, (y, z) in enumerate(((1.5, 1.9), (1.82, 1.56), (2.06, 1.14))):
+        T_.blk((0.52 - 0.04 * i, 0.5, 0.52), (0, y, z), rot=(-30, 0, 0), pal="r%d" % (i + 1), bev=0.07 if i < 2 else 0)
+    return p
+
+
+
+# ================================================================================================ Section 3
+
+def zig(w, h):
+    """jagged stepped tuft pointing out along +u (cheek tufts)"""
+    return [(0, 0.22 * h), (0.84 * w, 0.12 * h), (0.52 * w, 0.02 * h), (w, -0.14 * h), (0.48 * w, -0.12 * h),
+            (0.66 * w, -0.32 * h), (0, -0.2 * h)]
+
+
+@species
+def SparkWolf():
+    A = SPEC["SparkWolf"][5]
+    p = new_pet("SparkWolf", D=(34, 96, 204), nose=(30, 34, 60), gum=(110, 40, 74))
+    L = p.part("Legs", motion="trot", pivot=(0, 0.05, 0.9))
+    for s in p.sides():
+        L.blk((0.4, 0.46, 0.86), (0.5, -0.72, 0.5), pal="P", bev=0.06)
+        L.blk((0.46, 0.6, 0.2), (0.5, -0.8, 0.1), pal="S")
+        L.blk((0.5, 0.74, 0.62), (0.52, 0.82, 0.95), rot=(-12, 0, 0), pal="P", bev=0.08)
+        L.blk((0.36, 0.42, 0.7), (0.52, 0.94, 0.42), pal="P")
+        L.blk((0.44, 0.58, 0.2), (0.52, 0.84, 0.1), pal="S")
+    B = p.part("Body", motion="breathe")
+    with p.at((0, 0.15, 1.28), (5, 0, 0)):
+        B.blk((1.3, 2.0, 0.84), (0, 0, 0), pal="P", bev=0.14)
+        B.blk((0.86, 1.5, 0.12), (0, 0.0, -0.44), pal="S")                                       # ice underbelly
+        r = B.blk((0.44, 1.7, 0.12), (0, 0.05, 0.46), pal="D")                                     # back ridge
+        B.studs(r, "top", grid=(1, 4), pitch=0.4)
+    B.blk((1.46, 0.86, 1.04), (0, -0.78, 1.24), pal="P", bev=0.15)                                 # lowered shoulders
+    B.blk((1.1, 0.3, 0.72), (0, -1.2, 1.18), pal="S", bev=0.05, bot=(0.5, 1))                       # ice ruff
+    BG = p.glowp("Body", A)
+    for s in p.sides():
+        BG.prism(bolt_pts(0.44, 0.64), 0.06, (0.68, 0.72, 1.28), pal="A", axis="x")                # hip bolt plates
+    H = p.part("Head", motion="nod", pivot=(0, -1.0, 1.6))
+    H.blk((1.1, 0.96, 0.86), (0, -1.45, 1.84), pal="P", bev=0.12)
+    H.blk((0.64, 0.78, 0.3), (0, -2.14, 1.74), pal="P", bev=0.04, front=(0.75, 0.8, -0.02))       # upper snout
+    for s in p.sides():
+        H.blk((0.5, 0.24, 0.18), (0.27, -1.96, 2.16), rot=(0, -20, 0), pal="D", bev=0.03)          # angled brow
+        H.prism([(-0.2, 0), (0.2, 0), (0.06, 0.55)], 0.2, (0.33, -1.25, 2.2), rot=(-8, 0, -8), pal="P",
+                axis="y")                                                                          # pointed ears
+        H.prism([(-0.11, 0.05), (0.11, 0.05), (0.04, 0.36)], 0.05, (0.33, -1.37, 2.2), rot=(-8, 0, -8),
+                pal="S", axis="y")
+        H.prism(zig(0.62, 1.1), 0.5, (0.5, -1.5, 1.68), pal="S", axis="y")                         # bolt cheek tufts
+    p.eyes("Head", 0.34, 2.0, -1.92, w=0.24, h=0.2, top=(0.7, 1), shift=(-0.03, 0), glow=A)
+    Fc = p.face("Head")
+    Fc.blk((0.22, 0.14, 0.14), (0, -2.52, 1.84), pal="nose", bev=0.03)
+    Fc.blk((0.5, 0.56, 0.18), (0, -2.05, 1.52), pal="gum", flat=True)                              # mouth
+    p.teeth(Fc, -0.27, 0.27, 4, -2.38, 1.6, 0.18)
+    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -1.62, 1.56))
+    with p.at((0, -1.62, 1.56), (12, 0, 0)):
+        J.blk((0.58, 0.86, 0.2), (0, -0.48, -0.08), pal="P", front=(0.8, 1))
+        p.teeth(p.face("Jaw"), -0.2, 0.2, 3, -0.82, 0.02, 0.14, down=False)
+    T_ = p.part("Tail", motion="wag", pivot=(0, 1.1, 1.45))
+    with p.at((0, 1.1, 1.45), (28, 0, 0)):
+        T_.blk((0.52, 1.0, 0.5), (0, 0.45, 0), pal="P", bev=0.1)
+        T_.blk((0.44, 0.6, 0.42), (0, 1.1, 0.02), pal="S", top=(0.7, 0.8))
+        TG = p.glowp("Tail", A)
+        for s in p.sides():
+            TG.prism(bolt_pts(0.3, 0.42), 0.05, (0.27, 0.45, 0), pal="A", axis="x")
+    return p
+
+
+@species
+def ThunderOwl():
+    A = SPEC["ThunderOwl"][5]
+    p = new_pet("ThunderOwl", gold=(255, 200, 60), P2=(74, 100, 182), talon=(230, 170, 50))
+    B = p.part("Body", motion="hover")
+    b = B.blk((1.8, 1.5, 1.6), (0, 0.05, 1.2), pal="P", bev=0.18, top=(0.92, 0.9), bot=(0.8, 0.8))
+    B.studs(b, "back", pitch=0.42, margin=0.32)
+    for w, z, t in ((1.24, 1.62, 0.8), (0.96, 1.22, 0.7), (0.62, 0.86, 0.4)):                      # carved shield
+        B.blk((w, 0.14, 0.38), (0, -0.74, z), pal="gold", bev=0.04, bot=(t, 1))
+    p.glowp("Body", A).blk((0.2, 0.08, 0.2), (0, -0.83, 1.64), rot=(0, 45, 0), pal="A")
+    for s in p.sides():
+        B.blk((0.32, 0.42, 0.34), (0.4, -0.2, 0.24), pal="talon")
+        B.blk((0.3, 0.2, 0.12), (0.4, -0.48, 0.08), pal="talon", front=(0.6, 0.6))
+    H = p.part("Head", motion="nod", pivot=(0, 0, 1.98))
+    H.blk((1.96, 1.5, 1.2), (0, -0.02, 2.58), pal="P", bev=0.15)
+    H.blk((1.62, 0.12, 0.9), (0, -0.78, 2.52), pal="P2", bev=0.03)                                 # facial disc
+    p.eyes("Head", 0.4, 2.58, -0.84, w=0.4, h=0.38, glow=A)
+    for s in p.sides():                                                                             # gold spectacles
+        H.blk((0.7, 0.16, 0.18), (0.4, -0.92, 2.88), rot=(0, -16, 0), pal="gold", bev=0.03)
+        H.blk((0.56, 0.14, 0.1), (0.4, -0.9, 2.32), pal="gold")
+        H.blk((0.1, 0.14, 0.52), (0.72, -0.9, 2.6), pal="gold")
+        H.prism(bolt_pts(0.6, -1.15), 0.24, (0.68, 0.0, 3.55), rot=(0, 16, 0), pal="P", axis="y")  # bolt ear tufts
+        p.glowp("Head", A).prism(bolt_pts(0.32, -0.7), 0.05, (0.68, -0.14, 3.55), rot=(0, 16, 0), pal="A",
+                                  axis="y")
+    H.blk((0.28, 0.34, 0.46), (0, -0.98, 2.34), pal="gold", bot=(0.3, 0.5))                       # hooked beak
+    for s in p.sides():
+        feather_wing(p, "WingL" if s > 0 else "WingR", (0.86, 0.2, 1.95), (0, -12, 34), arm=1.2, cov=0.6,
+                     blades=[(0.95 + 0.15 * i, "P") for i in range(4)], bw=0.4, step=0.3, splay=(8, 8),
+                     glow=A, pal_arm="P2", pal_cov="P2", studs=(3, 1))
+    T_ = p.part("Tail", motion="fan", pivot=(0, 0.7, 0.62))
+    TG = p.glowp("Tail", A)
+    for yaw in (-26, 0, 26):
+        with p.at((0, 0.66, 0.62), (0, 0, yaw)):
+            blade(p, T_, 1.0, 0.32, 0.12, (0, 0, 0), (62, 0, 0), pal="P", tip=TG, tpal="A")
+    return p
+
+
+@species
+def LightningGriffin():
+    A = (200, 244, 255)  # crackling white-cyan neon (PetsConfig Accent is white)
+    p = new_pet("LightningGriffin", head=(232, 240, 255), gold=(255, 205, 60), sky=(140, 205, 255),
+                claw=(240, 240, 232), D=(40, 100, 210))
+    L = p.part("Legs", motion="trot", pivot=(0, 0.1, 1.0))
+    for s in p.sides():
+        L.blk((0.32, 0.36, 0.9), (0.44, -0.8, 0.55), pal="gold")                                   # eagle forelegs
+        L.blk((0.46, 0.5, 0.16), (0.44, -0.88, 0.08), pal="gold")
+        for dx in (-0.13, 0.0, 0.13):
+            L.blk((0.08, 0.24, 0.08), (0.44 + dx, -1.18, 0.05), pal="claw", front=(0.5, 0.5))
+        L.blk((0.54, 0.8, 0.72), (0.52, 0.9, 1.0), rot=(-10, 0, 0), pal="P", bev=0.1)              # lion haunch
+        L.blk((0.4, 0.46, 0.72), (0.52, 1.0, 0.42), pal="P")
+        L.blk((0.52, 0.64, 0.22), (0.52, 0.9, 0.11), pal="P", bev=0.05)
+        for dx in (-0.14, 0.0, 0.14):
+            L.blk((0.09, 0.14, 0.08), (0.52 + dx, 0.53, 0.06), pal="claw")
+    B = p.part("Body", motion="breathe")
+    with p.at((0, 0.15, 1.45), (-8, 0, 0)):
+        b = B.blk((1.36, 2.2, 0.96), (0, 0, 0), pal="P", bev=0.15)
+        B.studs(b, "top", grid=(2, 2), pitch=0.5, skip=lambda i, j, nu, nv: False)
+    B.blk((1.3, 0.62, 1.12), (0, -1.0, 1.7), pal="head", bev=0.14)                                  # eagle chest
+    B.blk((0.92, 0.14, 0.62), (0, -1.34, 1.7), pal="gold", bev=0.04, bot=(0.55, 1))                 # gold chest crest
+    p.glowp("Body", A).blk((0.18, 0.08, 0.18), (0, -1.43, 1.78), rot=(0, 45, 0), pal="A")
+    H = p.part("Head", motion="nod", pivot=(0, -1.1, 2.25))
+    H.blk((0.98, 1.0, 0.92), (0, -1.45, 2.66), pal="head", bev=0.12)
+    for s in p.sides():
+        H.blk((0.48, 0.22, 0.16), (0.24, -1.98, 2.92), rot=(0, -22, 0), pal="P", bev=0.03)        # fierce brow
+    H.blk((0.42, 0.66, 0.34), (0, -2.14, 2.56), pal="gold", front=(0.4, 0.6, -0.08))               # hooked beak
+    H.blk((0.16, 0.16, 0.26), (0, -2.44, 2.4), pal="gold", bot=(0.4, 0.4))
+    p.eyes("Head", 0.26, 2.76, -1.96, w=0.22, h=0.22, top=(0.7, 1), shift=(-0.03, 0), glow=A)
+    for dx, ln, rx in ((0, 1.0, 132), (0.2, 0.8, 142), (-0.2, 0.8, 142)):
+        blade(p, H, ln, 0.22, 0.14, (dx, -1.2, 3.02), (rx, 0, 0), pal="P")                          # feathered crest
+    for s in p.sides():
+        feather_wing(p, "WingL" if s > 0 else "WingR", (0.62, -0.35, 2.0), (0, -46, 12), arm=1.7, cov=0.62,
+                     blades=[(1.15 + 0.2 * i, "sky") for i in range(5)], bw=0.4, step=0.32, splay=(4, 8),
+                     glow=A, edge=True, pal_arm="gold", pal_cov="P", studs=(2, 1))
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.25, 1.55))
+    with p.at((0, 1.25, 1.55), (35, 0, 0)):
+        T_.blk((0.3, 0.9, 0.3), (0, 0.42, 0), pal="P")
+        with p.at((0, 0.85, 0), (35, 0, 0)):
+            T_.blk((0.26, 0.8, 0.26), (0, 0.38, 0), pal="P")
+            T_.blk((0.46, 0.4, 0.46), (0, 0.86, 0), pal="D", bev=0.08)
+            p.glowp("Tail", A).prism(bolt_pts(0.46, -0.78), 0.1, (0, 0.92, 0.5), rot=(0, 0, 90), pal="A",
+                                     axis="y")
+    return p
+
+
+@species
+def StormDragon():
+    A = SPEC["StormDragon"][5]
+    p = new_pet("StormDragon", P2=(36, 176, 204), slate=(70, 84, 104), claw=(240, 242, 236), gum=(90, 30, 60))
+    B = p.part("Body", motion="breathe")
+    for s in p.sides():                                                                             # hind legs
+        B.blk((0.72, 1.0, 1.0), (0.82, 0.5, 1.12), rot=(-15, 0, 0), pal="P", bev=0.12)
+        B.blk((0.46, 0.5, 0.8), (0.86, 0.72, 0.48), pal="P2")
+        B.blk((0.62, 0.92, 0.22), (0.86, 0.4, 0.11), pal="slate", front=(0.8, 1))
+        for dx in (-0.18, 0.0, 0.18):
+            B.spike((0.86 + dx, -0.02, 0.08), (0.86 + dx, -0.3, 0.04), 0.12, pal="claw")
+        with p.at((0.9, -0.92, 2.25), (40, 0, 0)):                                                 # little arms
+            B.blk((0.36, 0.36, 0.72), (0, 0, -0.3), pal="P2")
+            B.blk((0.4, 0.3, 0.24), (0, -0.05, -0.72), pal="slate")
+    B.blk((1.72, 1.6, 1.2), (0, 0.5, 1.5), pal="P", bev=0.16)                                       # hips / belly
+    with p.at((0, -0.35, 2.55), (-14, 0, 0)):
+        B.blk((2.0, 1.56, 1.62), (0, 0, 0), pal="P", bev=0.18)                                      # broad chest
+        for i, (w, z) in enumerate(((1.5, 0.45), (1.3, 0.05), (1.1, -0.35), (0.86, -0.72))):
+            B.blk((w, 0.14, 0.34), (0, -0.82 - 0.01 * i, z), pal="S", bev=0.04)                     # steel belly plates
+        for s in p.sides():
+            pd = B.blk((0.86, 1.06, 0.46), (0.86, 0.0, 0.82), rot=(0, -14, 0), pal="slate", bev=0.08)  # pauldrons
+            B.studs(pd, "top", grid=(2, 2), pitch=0.38)
+            B.blk((0.08, 1.0, 0.1), (1.28, 0.0, 0.62), rot=(0, -14, 0), pal="P")
+    BG = p.glowp("Body", A)
+    for y, z, h in ((-0.1, 3.32, 0.5), (0.35, 3.08, 0.5), (0.75, 2.2, 0.42), (1.1, 2.12, 0.36)):
+        BG.spike((0, y, z - 0.1), (0, y + 0.22, z + h), 0.24, 0.34, pal="A")                       # lightning spines
+    H = p.part("Head", motion="nod", pivot=(0, -0.75, 3.3))
+    H.blk((0.92, 0.9, 1.0), (0, -0.95, 3.55), rot=(25, 0, 0), pal="P", bev=0.1)                    # neck
+    H.blk((1.24, 1.3, 0.92), (0, -1.3, 4.16), pal="P", bev=0.14)
+    H.blk((0.92, 0.96, 0.44), (0, -2.2, 4.02), pal="P", bev=0.06, front=(0.85, 0.85))              # upper snout
+    for s in p.sides():
+        H.blk((0.6, 0.3, 0.22), (0.33, -1.96, 4.5), rot=(0, -20, 0), pal="S", bev=0.04)            # brow plates
+        H.blk((0.12, 0.08, 0.1), (0.24, -2.68, 4.12), pal="slate")
+    Fc = p.face("Head")
+    Fc.blk((0.74, 0.6, 0.2), (0, -2.1, 3.72), pal="gum", flat=True)
+    p.teeth(Fc, -0.4, 0.4, 5, -2.6, 3.82, 0.2)
+    p.eyes("Head", 0.36, 4.3, -1.96, w=0.3, h=0.22, top=(0.7, 1), shift=(-0.04, 0), glow=A)
+    HG = p.glowp("Head", A)
+    horn = [(0, 0), (0.28, 0), (0.62, 0.34), (0.48, 0.38), (0.98, 0.78), (0.74, 0.76), (1.36, 1.24),
+            (0.42, 0.6), (0.08, 0.32)]
+    for s in p.sides():
+        HG.prism(horn, 0.18, (0.48, -1.2, 4.5), rot=(0, 10, 0), pal="A", axis="x")                # swept bolt horns
+    HG.ring(0.4, 0.52, 0.08, (0, -1.1, 5.25), pal="A", sides=10)                                    # floating crown
+    for i in range(5):
+        a = math.radians(90 + 72 * i)
+        HG.spike((0.46 * math.cos(a), -1.1 + 0.46 * math.sin(a), 5.25), (0.5 * math.cos(a), -1.1 + 0.5 * math.sin(a),
+                 5.75), 0.16, pal="A")
+    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -1.55, 3.86))
+    with p.at((0, -1.55, 3.86), (14, 0, 0)):
+        J.blk((0.86, 1.1, 0.26), (0, -0.56, -0.1), pal="P", front=(0.85, 1))
+        J.blk((0.7, 0.9, 0.08), (0, -0.52, -0.25), pal="S")
+        p.teeth(p.face("Jaw"), -0.32, 0.32, 4, -1.0, 0.03, 0.16, down=False)
+    for s in p.sides():
+        dragon_wing(p, "WingL" if s > 0 else "WingR", (0.82, 0.0, 3.15), (0, -36, 24), arm=1.5,
+                    fingers=((4, 1.8), (28, 1.95), (52, 1.85), (76, 1.6)), drop=1.4, mem=("P", "P2"), bone="S",
+                    glow=A, studs=(3, 1))
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.2, 1.35))
+    TG = p.glowp("Tail", A)
+    with p.at((0, 1.2, 1.35), (-14, 0, 0)):
+        T_.blk((0.86, 1.2, 0.74), (0, 0.5, 0), pal="P", bev=0.12)
+        TG.spike((0, 0.5, 0.3), (0, 0.72, 0.72), 0.22, 0.3, pal="A")
+        with p.at((0, 1.05, 0), (24, 0, 0)):
+            T_.blk((0.62, 1.1, 0.52), (0, 0.5, 0), pal="P")
+            TG.spike((0, 0.5, 0.22), (0, 0.68, 0.6), 0.2, 0.26, pal="A")
+            with p.at((0, 1.0, 0), (24, 0, 0)):
+                T_.blk((0.44, 0.9, 0.38), (0, 0.4, 0), pal="P2")
+                T_.spike((0, 0.72, 0), (0, 1.75, 0.18), 0.5, 0.26, pal="S")                                  # spear tip
+    return p
+
+
+
+# ================================================================================================ Section 4
+
+@species
+def OrbitDrone():
+    Sc = SPEC["OrbitDrone"][4]
+    p = new_pet("OrbitDrone", panel=(214, 222, 240), eyepx=(24, 40, 70))
+    B = p.part("Body", motion="hover")
+    B.cyl(0.95, 1.5, (0, 0, 1.75), pal="P", sides=8, bev=0.07, start=22.5)                         # octagonal core
+    B.cyl(0.9, 0.46, (0, 0, 0.78), pal="A", sides=8, r2=0.55, start=22.5)                          # lower hull
+    tp = B.blk((1.16, 1.16, 0.16), (0, 0, 2.56), pal="panel", bev=0.04)                            # stud top plate
+    B.studs(tp, "top", grid=(3, 3), pitch=0.34)
+    for s in p.sides():
+        B.blk((0.12, 0.8, 1.0), (0.9, 0.0, 1.75), pal="panel", bev=0.03)                            # armour side panels
+    B.blk((1.36, 0.16, 0.5), (0, -0.92, 1.86), pal="A", bev=0.04)                                   # visor frame
+    BG = p.glowp("Body", Sc)
+    BG.blk((1.16, 0.08, 0.32), (0, -1.0, 1.86), pal="S")                                            # glowing visor bar
+    BG.cyl(0.32, 0.14, (0, 0, 0.5), pal="S", sides=8)                                               # under-jet
+    BG.blk((0.2, 0.2, 0.2), (0, 0, 3.32), rot=(45, 35, 0), pal="S")                                 # antenna beacon
+    B.blk((0.08, 0.08, 0.62), (0, 0, 2.94), pal="A")                                                # antenna mast
+    F = p.face("Body")
+    for s in p.sides():
+        F.blk((0.2, 0.06, 0.2), (0.26, -1.05, 1.86), pal="eyepx", flat=True)                        # pixel eyes
+        F.blk((0.07, 0.06, 0.07), (0.32, -1.07, 1.92), pal="shine", flat=True)
+    R_ = p.part("Ring", motion="spin", pivot=(0, 0, 1.45))
+    R_.ring(1.28, 1.42, 0.16, (0, 0, 1.45), rot=(14, -8, 0), pal="A", sides=16)
+    p.glowp("Ring", Sc).ring(1.42, 1.52, 0.08, (0, 0, 1.45), rot=(14, -8, 0), pal="S", sides=16)
+    for s in p.sides():
+        nm = "ThrusterL" if s > 0 else "ThrusterR"
+        T_ = p.part(nm, motion="swivel", pivot=(0.9, 0, 2.05))
+        T_.blk((0.9, 0.18, 0.18), (1.3, 0, 2.05), pal="A")                                          # arm
+        T_.cyl(0.3, 0.78, (1.8, 0, 2.0), pal="P", sides=8, bev=0.04, start=22.5)                     # pod
+        T_.cyl(0.24, 0.2, (1.8, 0, 1.52), pal="A", sides=8, r2=0.3)
+        p.glowp(nm, Sc).cyl(0.18, 0.1, (1.8, 0, 1.38), pal="S", sides=8)
+    return p
+
+
+@species
+def StarHamster():
+    A = SPEC["StarHamster"][5]
+    p = new_pet("StarHamster", suit=(236, 240, 250), stripe=(90, 150, 230), titan=(70, 80, 104), pink=(255, 150, 170),
+                inner=(255, 170, 180))
+    B = p.part("Body", motion="hover")
+    b = B.blk((1.7, 1.4, 1.2), (0, 0.05, 0.78), pal="suit", bev=0.2, bot=(0.86, 0.86))
+    B.blk((1.0, 0.1, 0.7), (0, -0.67, 0.74), pal="S", bev=0.03)                                     # cream belly window
+    B.blk((1.74, 1.44, 0.14), (0, 0.05, 0.5), pal="stripe")                                         # suit stripe
+    for s in p.sides():
+        B.blk((0.5, 0.66, 0.26), (0.48, -0.12, 0.13), pal="P", bev=0.06)                             # feet
+        B.blk((0.36, 0.4, 0.62), (0.96, -0.15, 0.92), rot=(0, -18, 0), pal="suit", bev=0.06)         # arms
+        B.blk((0.34, 0.36, 0.26), (1.06, -0.2, 0.56), pal="P", bev=0.05)
+    B.blk((1.62, 1.3, 0.22), (0, 0.05, 1.46), pal="stripe", bev=0.05)                               # stepped collar
+    B.blk((1.42, 1.14, 0.2), (0, 0.05, 1.66), pal="suit", bev=0.05)
+    H = p.part("Head", motion="nod", pivot=(0, 0.05, 1.7))
+    H.blk((1.82, 1.5, 1.34), (0, 0.0, 2.4), pal="P", bev=0.2)
+    for s in p.sides():
+        H.blk((0.58, 0.86, 0.66), (0.84, -0.24, 2.0), pal="S", bev=0.16)                            # puffed cheeks
+        H.cyl(0.3, 0.18, (0.6, 0.05, 3.12), rot=(90, 0, 0), pal="P", sides=8, start=22.5)         # round ears
+        H.cyl(0.18, 0.06, (0.6, -0.06, 3.12), rot=(90, 0, 0), pal="inner", sides=8, start=22.5, bottom=False)
+    H.blk((0.66, 0.24, 0.4), (0, -0.82, 2.02), pal="S", bev=0.07)                                   # muzzle
+    F = p.face("Head")
+    F.blk((0.2, 0.1, 0.12), (0, -0.96, 2.16), pal="pink", bev=0.0)
+    F.blk((0.2, 0.06, 0.16), (0, -0.95, 1.85), pal="tooth", flat=True)
+    p.eyes("Head", 0.36, 2.5, -0.76, w=0.24, h=0.3)
+    R_ = p.part("Ring", parent="Head", motion="spin", pivot=(0, 0.05, 1.7))
+    R_.ring(0.98, 1.08, 0.1, (0, -0.86, 2.3), rot=(90, 0, 0), pal="titan", sides=8, a0=22.5)        # open holo rim
+    p.glowp("Ring", A).ring(1.08, 1.15, 0.06, (0, -0.86, 2.3), rot=(90, 0, 0), pal="A", sides=8, a0=22.5)
+    J = p.part("Jetpack", motion="thrust", pivot=(0, 0.75, 1.1))
+    j = J.blk((1.12, 0.6, 1.04), (0, 1.0, 1.12), pal="suit", bev=0.1)
+    J.studs(j, "top", grid=(3, 2), pitch=0.3)
+    J.blk((1.16, 0.64, 0.14), (0, 1.0, 1.32), pal="stripe")
+    JG = p.glowp("Jetpack", A)
+    JG2 = p.glowp("Jetpack", (255, 220, 90), "2")
+    for s in p.sides():
+        J.cyl(0.2, 0.36, (0.3, 1.05, 0.46), pal="titan", sides=8, r2=0.16)
+        JG.cyl(0.13, 0.36, (0.3, 1.05, 0.14), pal="A", sides=8, r2=0.02)
+    for i, (y, z, r) in enumerate(((1.62, 0.5, 0.2), (2.0, 0.85, 0.15), (2.3, 0.4, 0.11))):
+        JG2.prism(star_pts(5, r, r * 0.45), 0.08, (0.0, y, z), rot=(0, 0, 90), pal="A", axis="y")  # star trail
+    return p
+
+
+@species
+def MechaDog():
+    A = SPEC["MechaDog"][5]
+    p = new_pet("MechaDog", titan=(70, 80, 104), chrome=(186, 196, 214), grille=(30, 40, 70))
+    L = p.part("Legs", motion="trot", pivot=(0, 0.1, 1.15))
+    for s in p.sides():
+        for y in (-0.86, 1.0):
+            L.blk((0.66, 0.74, 0.66), (0.8, y, 1.0), pal="P", bev=0.09)                             # armoured thigh
+            L.blk((0.1, 0.1, 0.7), (0.8, y - 0.24, 0.55), pal="chrome")                              # hydraulic piston
+            L.blk((0.17, 0.17, 0.36), (0.8, y - 0.24, 0.72), pal="titan")
+            L.blk((0.44, 0.44, 0.62), (0.8, y + 0.06, 0.48), pal="S")                                 # cobalt shin
+            L.blk((0.66, 0.84, 0.26), (0.8, y - 0.06, 0.13), pal="S", bev=0.05, front=(0.9, 0.8))   # foot
+    B = p.part("Body", motion="breathe")
+    b = B.blk((1.96, 2.7, 1.1), (0, 0.1, 1.7), pal="P", bev=0.16)
+    B.blk((1.76, 2.5, 0.36), (0, 0.1, 1.06), pal="S", bev=0.06)                                     # cobalt frame
+    for s in p.sides():
+        B.blk((0.08, 1.8, 0.26), (0.99, 0.2, 1.64), pal="S")                                        # side stripe
+    dp = B.blk((1.0, 1.0, 0.12), (0, 0.6, 2.2), pal="S", bev=0.03)
+    B.studs(dp, "top", grid=(2, 2), pitch=0.5)
+    BG = p.glowp("Body", A)
+    for s in p.sides():                                                                              # twin dorsal vents
+        B.blk((0.42, 0.6, 0.36), (0.46, -0.4, 2.36), pal="titan", bev=0.04, back=(1, 0.7))
+        BG.blk((0.28, 0.08, 0.22), (0.46, -0.11, 2.34), pal="A")
+    B.blk((1.5, 0.3, 0.86), (0, -1.3, 1.64), pal="S", bev=0.06)                                    # chest plate
+    BG.blk((0.32, 0.1, 0.32), (0, -1.46, 1.66), rot=(0, 45, 0), pal="A")                           # core
+    H = p.part("Head", motion="nod", pivot=(0, -1.2, 2.1))
+    H.blk((1.56, 1.3, 1.02), (0, -1.6, 2.62), pal="P", bev=0.14)
+    H.blk((1.0, 0.66, 0.54), (0, -2.4, 2.36), pal="S", bev=0.06, front=(0.9, 0.9))                 # snout
+    H.blk((1.5, 0.32, 0.22), (0, -2.26, 2.98), pal="titan", bev=0.04, back=(1, 0.7))               # heavy visor brow
+    p.eyes("Head", 0.42, 2.74, -2.24, w=0.5, h=0.26, top=(0.8, 1), shift=(-0.05, 0), glow=A, pupil=False,
+           shine=0.26)
+    F = p.face("Head")
+    for z in (2.24, 2.36):
+        F.blk((0.5, 0.06, 0.05), (0, -2.71, z), pal="grille", flat=True)
+    F.blk((0.24, 0.12, 0.14), (0, -2.71, 2.5), pal="grille")
+    for s in p.sides():
+        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="radar", pivot=(0.58, -1.4, 3.1))
+        with p.at((0.58, -1.4, 3.1), (0, 14, 0)):
+            E.prism([(0.46, 0), (-0.3, 0), (-0.24, 0.82)], 0.16, (0, 0, 0), pal="S", axis="x")      # radar fin
+            p.glowp("Ear" + ("L" if s > 0 else "R"), A).blk((0.16, 0.08, 0.5), (0, -0.2, 0.36), rot=(-20, 0, 0),
+                                                              pal="A")
+    T_ = p.part("Tail", motion="wag", pivot=(0, 1.42, 1.9))
+    with p.at((0, 1.42, 1.9), (40, 0, 0)):
+        for i in range(3):
+            T_.blk((0.3 - 0.04 * i, 0.34, 0.3 - 0.04 * i), (0, 0.18 + 0.36 * i, 0), pal="titan" if i % 2 else "S")
+        p.glowp("Tail", A).prism([(-0.13, 0), (0.13, 0), (0.08, 1.2), (0, 1.38), (-0.08, 1.2)], 0.08,
+                                 (0, 1.0, 0), rot=(-90, 0, 0), pal="A", axis="y")                  # laser blade
+    return p
+
+
+@species
+def AstroCat():
+    A = SPEC["AstroCat"][5]
+    p = new_pet("AstroCat", fur=(118, 106, 178), gold=(255, 206, 80), boot=(236, 238, 250), pink=(255, 150, 190),
+                inner=(255, 170, 200))
+    B = p.part("Body", motion="hover")
+    b = B.blk((1.6, 1.3, 1.7), (0, 0.05, 1.95), pal="P", bev=0.16, top=(0.9, 0.9), bot=(0.86, 0.9))
+    B.studs(b, "back", pitch=0.42, margin=0.3)
+    B.blk((1.12, 0.12, 1.0), (0, -0.63, 2.1), pal="S", bev=0.04)                                    # white chest plate
+    for x, z, r in ((-0.26, 2.36, 0.14), (0.24, 2.18, 0.11), (-0.06, 1.86, 0.1)):
+        B.prism(star_pts(5, r, r * 0.45), 0.06, (x, -0.7, z), pal="gold", axis="y")                 # star pattern
+    B.blk((1.66, 1.36, 0.14), (0, 0.05, 1.3), pal="gold")                                           # gold belt
+    B.blk((1.18, 0.14, 0.08), (0, -0.66, 2.62), pal="gold")                                         # plate trim
+    for s in p.sides():
+        B.blk((0.46, 0.5, 0.9), (0.42, 0.0, 0.62), pal="P", bev=0.06)                               # floating legs
+        B.blk((0.52, 0.66, 0.36), (0.42, -0.08, 0.18), pal="boot", bev=0.07)
+        B.blk((0.36, 0.4, 0.84), (0.98, 0.0, 2.1), rot=(0, -16, 0), pal="P", bev=0.06)              # arms
+        B.blk((0.4, 0.44, 0.28), (1.06, -0.02, 1.62), pal="boot", bev=0.06)
+    B.blk((1.3, 1.1, 0.2), (0, 0.05, 2.86), pal="gold", bev=0.05)                                   # collar
+    H = p.part("Head", motion="nod", pivot=(0, 0.05, 2.9))
+    H.blk((1.84, 1.42, 1.32), (0, -0.05, 3.62), pal="fur", bev=0.18)
+    H.blk((0.84, 0.26, 0.44), (0, -0.82, 3.2), pal="S", bev=0.06)                                   # white muzzle
+    for s in p.sides():
+        H.blk((0.4, 0.5, 0.36), (0.88, -0.25, 3.26), rot=(0, -20, 0), pal="fur", bot=(0.6, 1))     # cheek tufts
+        H.blk((0.5, 0.2, 0.18), (0.42, -0.84, 4.02), rot=(0, -12, 0), pal="P", bev=0.03)          # brow
+        with p.at((0.56, -0.05, 4.18), (-4, 8, 0)):
+            H.prism([(-0.34, 0), (0.34, 0), (0.08, 0.86)], 0.26, (0, 0, 0), pal="fur", axis="y")    # pointed ears
+            H.prism([(-0.2, 0.06), (0.2, 0.06), (0.06, 0.5)], 0.06, (0, -0.15, 0), pal="inner", axis="y")
+            p.glowp("Head", A).spike((0.06, 0, 0.58), (0.085, 0, 1.02), 0.22, 0.2, pal="A")
+    p.eyes("Head", 0.42, 3.68, -0.77, w=0.44, h=0.36, top=(0.85, 1), shift=(0.02, 0), glow=A, pupil=True)
+    F = p.face("Head")
+    F.blk((0.2, 0.1, 0.12), (0, -0.98, 3.36), pal="pink")
+    for s in p.sides():
+        F.blk((0.16, 0.06, 0.06), (0.09, -0.96, 3.12), pal="mouth", flat=True)
+        for dz in (0.06, -0.08):
+            F.blk((0.5, 0.04, 0.04), (0.72, -0.82, 3.2 + dz), rot=(0, 8 * (1 if dz > 0 else -1), 0), pal="white",
+                  flat=True)                                                                         # whiskers
+    R_ = p.part("Ring", parent="Head", motion="orbit", pivot=(0, -0.1, 4.2))
+    R_.ring(1.3, 1.4, 0.08, (0, -0.1, 4.2), rot=(-18, 0, 0), pal="gold", sides=14)                 # energy helm ring
+    p.glowp("Ring", A).ring(1.4, 1.56, 0.05, (0, -0.1, 4.2), rot=(-18, 0, 0), pal="A", sides=14)
+    for s in p.sides():
+        nm = "WingL" if s > 0 else "WingR"
+        W = p.part(nm, motion="hover_fin", pivot=(0.8, 0.6, 2.5))
+        with p.at((1.15, 0.78, 2.4), (0, -12, 20)):
+            W.prism([(-0.1, -0.5), (0.3, -0.7), (1.5, 0.6), (1.2, 1.0), (0.0, 0.5)], 0.14, (0, 0, 0), pal="P",
+                    axis="y")                                                                        # holo fin frame
+            p.glowp(nm, A).prism([(0.12, -0.32), (0.32, -0.44), (1.2, 0.56), (1.02, 0.76), (0.12, 0.36)], 0.08,
+                                 (0, -0.06, 0), pal="A", axis="y")
+            W.cyl(0.22, 0.4, (0.1, 0.1, -0.62), pal="gold", sides=8, r2=0.14)                        # thruster
+    T_ = p.part("Tail", motion="swish", pivot=(0, 0.7, 1.4))
+    with p.at((0, 0.7, 1.4), (20, 0, 0)):
+        T_.blk((0.32, 0.9, 0.32), (0, 0.4, 0), pal="P")
+        with p.at((0, 0.85, 0), (40, 0, 0)):
+            T_.blk((0.3, 0.8, 0.3), (0, 0.36, 0), pal="P")
+            with p.at((0, 0.75, 0), (40, 0, 0)):
+                T_.blk((0.28, 0.7, 0.28), (0, 0.32, 0), pal="fur")
+                p.glowp("Tail", A).blk((0.34, 0.34, 0.34), (0, 0.78, 0), rot=(45, 0, 45), pal="A")
+    return p
+
+
+
+# ================================================================================================ Section 5
+
+@species
+def AlienJelly():
+    Sc = SPEC["AlienJelly"][4]
+    P = SPEC["AlienJelly"][3]
+    p = new_pet("AlienJelly", L2=(186, 255, 140), D=(70, 170, 40), spot=(244, 252, 236))
+    B = p.part("Body", motion="pulse")
+    BG = p.glowp("Body", P)
+    BG.cyl(1.42, 0.22, (0, 0, 2.2), pal="P", sides=8, r2=1.36, start=22.5)                          # glowing dome rim
+    B.cyl(1.32, 0.3, (0, 0, 2.46), pal="L2", sides=8, r2=1.26, start=22.5)                         # stepped tiers
+    B.cyl(1.22, 0.62, (0, 0, 2.92), pal="P", sides=8, r2=1.08, start=22.5, bev=0.05)
+    B.cyl(1.0, 0.42, (0, 0, 3.44), pal="P", sides=8, r2=0.74, start=22.5, bev=0.04)
+    top = B.blk((0.9, 0.9, 0.2), (0, 0, 3.72), rot=(0, 0, 0), pal="L2", bev=0.05)
+    B.studs(top, "top", grid=(2, 2), pitch=0.38)
+    for a, z, sz in ((45, 3.0, 0.22), (135, 2.82, 0.26), (180, 3.04, 0.2), (225, 2.86, 0.22), (315, 2.8, 0.2)):
+        ap = 0.924 * (1.22 - (z - 2.61) / 0.62 * 0.14) + 0.01                                       # mid-tier face apothem
+        with p.at((0, 0, z), (0, 0, a)):
+            B.blk((sz, 0.06, sz), (0, -ap, 0), rot=(-13, 0, 0), pal="spot", flat=True)             # white spots
+    p.eyes("Body", 0.38, 2.92, -1.16, w=0.36, h=0.4, glow=Sc, pupil=True)
+    F = p.face("Body")
+    F.blk((0.48, 0.2, 0.12), (-0.36, -1.2, 3.32), rot=(0, 14, 0), pal="D", bev=0.0)                # mischievous brows
+    F.blk((0.48, 0.2, 0.12), (0.4, -1.2, 3.42), rot=(0, 26, 0), pal="D")
+    F.blk((0.6, 0.08, 0.1), (0.05, -1.22, 2.46), rot=(0, -10, 0), pal="mouth", flat=True)          # smirk
+    F.blk((0.1, 0.08, 0.12), (0.36, -1.22, 2.55), pal="mouth", flat=True)
+    C = p.part("Core", motion="spin", pivot=(0, 0, 1.86))
+    C.ring(0.42, 0.5, 0.1, (0, 0, 1.86), rot=(90, 0, 0), pal="D", sides=8, a0=22.5)
+    p.glowp("Core", Sc).blk((0.5, 0.5, 0.5), (0, 0, 1.86), rot=(35, 45, 0), pal="S")
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        x, y = 0.9 * math.cos(a), 0.9 * math.sin(a)
+        T_ = p.part("Tentacle%d" % (k + 1), motion="wave", pivot=(x, y, 2.1))
+        out = math.degrees(a) - 90
+        ln = 1.0 if k % 2 else 0.86                                                                 # alternate lengths
+        with p.at((x, y, 2.1), (0, 0, out)):
+            with p.at((0, 0, 0), (22, 0, 0)):                                                       # flare out, then hang
+                T_.blk((0.34, 0.34, 0.6), (0, 0, -0.3), pal="P")
+                with p.at((0, 0, -0.56), (-16, 0, 0)):
+                    T_.blk((0.28, 0.28, 0.56 * ln), (0, 0, -0.28 * ln), pal="L2")
+                    with p.at((0, 0, -0.52 * ln), (-14, 0, 0)):
+                        T_.blk((0.24, 0.24, 0.5), (0, 0, -0.25), pal="P")
+                        T_.blk((0.26, 0.26, 0.3), (0, 0, -0.62), rot=(0, 0, 45), pal="S", bot=(0.3, 0.3))
+    return p
+
+
+@species
+def MoonRabbit():
+    A = SPEC["MoonRabbit"][5]
+    p = new_pet("MoonRabbit", gold=(255, 214, 96), trim=(130, 170, 240), orb=(226, 236, 255), inner=(200, 216, 255))
+    B = p.part("Body", motion="breathe")
+    for s in p.sides():
+        B.blk((0.62, 1.3, 0.96), (0.92, 0.24, 0.48), pal="P", bev=0.13, top=(0.9, 0.85))             # haunches
+        B.blk((0.6, 1.2, 0.3), (0.7, -0.38, 0.15), pal="P", bev=0.07, front=(0.9, 0.8))             # long feet
+        B.blk((0.34, 0.4, 0.9), (0.32, -0.66, 0.62), pal="P", bev=0.06)                             # front legs
+        sh = B.blk((0.7, 1.06, 0.42), (0.86, -0.02, 2.32), rot=(0, -22, 0), pal="S", bev=0.07)     # crescent pauldron
+        B.studs(sh, "top", grid=(2, 1), pitch=0.4)
+        B.blk((0.6, 0.12, 0.1), (0.92, -0.56, 2.18), rot=(0, -22, 0), pal="gold")
+    B.blk((1.9, 1.7, 0.9), (0, 0.2, 0.58), pal="P", bev=0.15)
+    t = B.blk((1.5, 1.24, 1.5), (0, 0.02, 1.72), pal="P", bev=0.14, top=(0.86, 0.86))
+    B.blk((1.3, 0.16, 1.7), (0, 0.7, 1.4), rot=(-8, 0, 0), pal="S", bev=0.04, bot=(1.2, 1))       # cape
+    B.blk((0.9, 0.12, 1.1), (0, -0.62, 1.62), pal="inner", bev=0.04)                               # chest
+    br = B.blk((0.44, 0.1, 0.44), (0, -0.72, 2.12), pal="gold", bev=0.03)                          # studded brooch
+    B.studs(br, "front", grid=(2, 2), pitch=0.18, r=0.06, ht=0.05)
+    H = p.part("Head", motion="nod", pivot=(0, -0.05, 2.5))
+    H.blk((1.56, 1.36, 1.18), (0, -0.1, 3.06), pal="P", bev=0.14)
+    H.blk((1.5, 0.2, 0.22), (0, -0.82, 3.5), pal="P", bev=0.05)
+    for s in p.sides():
+        H.blk((0.26, 0.2, 0.56), (0.64, -0.82, 3.14), pal="P")
+        H.blk((0.32, 0.6, 0.5), (0.78, -0.24, 2.8), pal="P", bev=0.08)
+    H.blk((0.84, 0.3, 0.44), (0, -0.88, 2.68), pal="inner", bev=0.07)
+    p.face("Head").blk((0.22, 0.12, 0.14), (0, -1.04, 2.84), pal="pink", bev=0.03)
+    p.eyes("Head", 0.32, 3.12, -0.8, w=0.3, h=0.36, glow=A, pupil=True)
+    for s in p.sides():
+        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="twitch", pivot=(0.42, -0.05, 3.6))
+        with p.at((0.44, -0.02, 3.58), (-8, 14, 0)):
+            E.prism([(-0.26, 0), (0.26, 0), (0.3, 1.1), (0.12, 1.66), (-0.14, 1.66), (-0.3, 1.1)], 0.22,
+                    (0, 0.04, 0), pal="P", axis="y", bev=0.04)                                      # tall faceted ear
+            E.prism([(-0.14, 0.1), (0.14, 0.1), (0.17, 1.06), (0.06, 1.46), (-0.08, 1.46), (-0.17, 1.06)], 0.06,
+                    (0, -0.1, 0), pal="trim", axis="y")
+    Hl = p.part("Halo", motion="float", pivot=(0, -0.05, 4.85))
+    Hl.prism(crescent(0.78, 0.66, 0.3, rot=-90 + 180), 0.16, (0, -0.05, 4.85), pal="gold", axis="y")
+    p.glowp("Halo", A).prism(crescent(0.6, 0.5, 0.24, rot=90), 0.08, (0, -0.15, 4.85), pal="A", axis="y")
+    T_ = p.part("Tail", motion="wag", pivot=(0, 1.0, 0.7))
+    T_.blk((0.5, 0.4, 0.5), (0, 1.12, 0.7), pal="P", bev=0.1)
+    p.glowp("Tail", (226, 236, 255)).blk((0.46, 0.46, 0.46), (0, 1.38, 0.76), rot=(35, 45, 0), pal="orb")
+    return p
+
+
+@species
+def CraterGolem():
+    A = SPEC["CraterGolem"][5]
+    p = new_pet("CraterGolem", P2=(124, 124, 142), dark=(46, 52, 76), ice=(206, 236, 255))
+    B = p.part("Body", motion="breathe")
+    for s in p.sides():
+        B.blk((0.86, 0.96, 1.1), (0.64, 0.1, 0.55), pal="P2", bev=0.12)                            # stumpy legs
+        B.blk((0.96, 1.16, 0.3), (0.64, 0.0, 0.15), pal="dark", bev=0.06)
+    B.blk((2.0, 1.4, 0.76), (0, 0.15, 1.42), pal="P2", bev=0.14)                                   # hips
+    t = B.blk((3.0, 1.9, 1.96), (0, 0.05, 2.7), pal="P", bev=0.22, top=(1.0, 0.95), bot=(0.7, 0.8))  # massive torso
+    B.studs(t, "back", pitch=0.46, margin=0.4)
+    for s in p.sides():
+        B.blk((0.9, 0.2, 0.86), (0.82, -0.94, 2.92), rot=(0, 0, -8), pal="S", bev=0.05)             # basalt chest plates
+        B.blk((0.66, 0.2, 0.5), (0.62, -0.86, 2.1), rot=(0, 0, 12), pal="P2", bev=0.04)
+    B.blk((1.0, 0.24, 1.1), (0, -0.88, 2.6), pal="dark")                                           # chest crack
+    for x, z, r in ((-0.34, 3.12, 25), (0.36, 2.06, -30), (0.42, 3.0, -15)):
+        B.blk((0.36, 0.26, 0.14), (x, -0.98, z), rot=(0, r, 0), pal="P")                            # jagged crack edges
+    BG = p.glowp("Body", A)
+    for s in p.sides():                                                                             # floating boulders
+        B.blk((0.9, 0.9, 0.76), (1.5, 0.15, 4.0), rot=(8, 12, 18), pal="P2", bev=0.14)
+        BG.blk((0.96, 0.96, 0.12), (1.5, 0.15, 3.96), rot=(8, 12, 18), pal="A")                     # cyan rune band
+        BG.spike((1.18, -0.05, 4.2), (1.0, -0.15, 4.75), 0.22, pal="A")                             # shoulder shard
+    C = p.part("Core", motion="pulse", pivot=(0, -0.95, 2.6))
+    C.blk((0.86, 0.14, 0.9), (0, -1.02, 2.6), pal="S", bev=0.03)
+    p.glowp("Core", A).spike((0, -1.1, 2.12), (0, -1.12, 3.12), 0.62, 0.34, pal="A", sides=4)
+    H = p.part("Head", motion="nod", pivot=(0, -0.45, 3.5))
+    H.blk((1.18, 1.0, 0.92), (0, -0.62, 3.86), pal="P", bev=0.12)
+    H.blk((1.26, 0.32, 0.26), (0, -1.16, 4.12), pal="P2", bev=0.06, back=(1, 0.7))                 # heavy brow
+    H.blk((0.9, 0.3, 0.3), (0, -1.12, 3.54), pal="P2", bev=0.05)                                    # jaw block
+    p.eyes("Head", 0.26, 3.86, -1.12, w=0.26, h=0.18, top=(0.8, 1), shift=(-0.03, 0), glow=A)
+    Cr = p.part("Crown", parent="Head", motion="float", pivot=(0, -0.62, 4.32))
+    for x, y, h, w in ((0, -0.62, 0.95, 0.3), (0.34, -0.66, 0.66, 0.24), (-0.34, -0.66, 0.66, 0.24),
+                       (0.18, -0.4, 0.5, 0.2), (-0.18, -0.4, 0.5, 0.2)):
+        Cr.spike((x, y, 4.28), (x * 1.3, y - 0.02, 4.28 + h), w, pal="ice")                         # ice spire crown
+    for s in p.sides():
+        nm = "ArmL" if s > 0 else "ArmR"
+        big = 1.0 if s > 0 else 1.22                                                                  # asymmetric fists
+        Ar = p.part(nm, motion="pound", pivot=(1.4, 0.05, 3.3))
+        with p.at((1.62, 0.05, 3.25), (0, 0, 0)):
+            Ar.blk((0.86, 0.96, 1.2), (0.12, 0, -0.42), pal="P", bev=0.12)
+            Ar.blk((0.92, 1.0, 0.24), (0.14, 0, 0.12), pal="S", bev=0.04)
+            Ar.blk((0.76, 0.84, 1.1), (0.22, -0.06, -1.36), pal="P2", bev=0.1)
+            f = Ar.blk((1.02 * big, 1.1 * big, 0.92 * big), (0.26, -0.12, -2.18 - 0.16 * (big - 1)), pal="P",
+                       bev=0.14)
+            Ar.blk((0.7 * big, 0.16, 0.3 * big), (0.26, -0.12 - 0.58 * big, -2.0), pal="S", bev=0.03)    # knuckle plate
+    return p
+
+
+@species
+def LunarWolf():
+    A = SPEC["LunarWolf"][5]
+    p = new_pet("LunarWolf", gold=(255, 216, 100), D=(150, 156, 196), gum=(96, 30, 70), mist=(200, 190, 255),
+                nose=(40, 40, 70))
+    B = p.part("Body", motion="breathe")
+    for s in p.sides():
+        B.blk((0.56, 0.62, 1.5), (0.66, -0.9, 0.78), pal="P", bev=0.08)                             # forelegs
+        B.blk((0.62, 0.8, 0.28), (0.66, -1.0, 0.14), pal="D", bev=0.05)
+        B.blk((0.7, 1.1, 0.9), (0.7, 1.0, 1.48), rot=(-12, 0, 0), pal="P", bev=0.12)                # hind thigh
+        B.blk((0.46, 0.56, 1.0), (0.72, 1.18, 0.55), pal="P")
+        B.blk((0.6, 0.78, 0.26), (0.72, 1.04, 0.13), pal="D", bev=0.05)
+        for dx in (-0.16, 0.0, 0.16):
+            B.spike((0.66 + dx, -1.3, 0.1), (0.66 + dx, -1.52, 0.04), 0.12, pal="white")
+    with p.at((0, 0.1, 1.95), (-8, 0, 0)):
+        B.blk((1.6, 2.6, 1.14), (0, 0.1, 0), pal="P", bev=0.16)
+        ar = B.blk((1.3, 1.6, 0.2), (0, 0.3, 0.64), pal="S", bev=0.05)                              # violet back armour
+        B.studs(ar, "top", grid=(2, 3), pitch=0.44)
+        B.blk((1.34, 0.12, 0.1), (0, -0.52, 0.7), pal="gold")
+    B.blk((1.76, 1.0, 1.5), (0, -1.05, 2.16), pal="P", bev=0.18)                                    # deep chest
+    B.blk((2.0, 1.0, 0.5), (0, -1.12, 2.92), pal="S", bev=0.12)                                     # heavy collar
+    for x in (-0.6, 0.0, 0.6):
+        B.blk((0.3, 0.14, 0.3), (x, -1.65, 2.92), rot=(0, 45, 0), pal="gold")                       # gold collar studs
+    B.blk((1.2, 0.2, 0.8), (0, -1.58, 2.06), pal="D", bev=0.05, bot=(0.5, 1))                       # chest ruff
+    H = p.part("Head", motion="nod", pivot=(0, -1.25, 3.1))
+    H.blk((1.4, 1.2, 1.08), (0, -1.55, 3.5), pal="P", bev=0.15)
+    H.blk((0.84, 1.0, 0.42), (0, -2.46, 3.36), pal="P", bev=0.05, front=(0.75, 0.8, -0.02))       # upper snout
+    for s in p.sides():
+        H.blk((0.62, 0.28, 0.22), (0.34, -2.2, 3.9), rot=(0, -20, 0), pal="S", bev=0.04)          # brow plates
+        H.prism([(-0.28, 0), (0.28, 0), (0.08, 0.8)], 0.26, (0.44, -1.36, 3.96), rot=(-10, 0, -8), pal="P",
+                axis="y")
+        H.prism([(-0.16, 0.06), (0.16, 0.06), (0.05, 0.52)], 0.06, (0.44, -1.5, 3.96), rot=(-10, 0, -8), pal="S",
+                axis="y")
+        H.prism(zig(0.6, 1.1), 0.5, (0.64, -1.6, 3.2), pal="D", axis="y")                          # cheek ruff
+    p.eyes("Head", 0.4, 3.66, -2.14, w=0.3, h=0.24, top=(0.7, 1), shift=(-0.04, 0), glow=A)
+    Fc = p.face("Head")
+    Fc.blk((0.28, 0.18, 0.18), (0, -2.98, 3.5), pal="nose", bev=0.03)
+    Fc.blk((0.66, 0.7, 0.2), (0, -2.38, 3.06), pal="gum", flat=True)
+    p.teeth(Fc, -0.36, 0.36, 5, -2.88, 3.16, 0.22)
+    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -1.9, 3.1))
+    with p.at((0, -1.9, 3.1), (14, 0, 0)):
+        J.blk((0.76, 1.08, 0.26), (0, -0.56, -0.1), pal="P", front=(0.8, 1))
+        p.teeth(p.face("Jaw"), -0.28, 0.28, 4, -1.02, 0.03, 0.18, down=False)
+    Cs = p.part("Crescent", parent="Head", motion="glow_pulse", pivot=(0, -1.0, 4.1))
+    Cs.prism(crescent(1.5, 1.24, 0.42, a0=50, n=11, rot=-90), 0.24, (0, -0.95, 4.42), pal="gold", axis="y")
+    p.glowp("Crescent", A).prism(crescent(1.28, 1.18, 0.2, a0=58, n=11, rot=-90), 0.08, (0, -1.1, 4.42),
+                                 pal="A", axis="y")
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.3, 2.3))
+    TG = p.glowp("Tail", (210, 200, 255))
+    for side in (-1, 1):
+        with p.at((0.18 * side, 1.3, 2.3), (34, 0, 16 * side)):
+            T_.blk((0.5, 1.0, 0.5), (0, 0.45, 0), pal="P", bev=0.1)
+            with p.at((0, 0.9, 0), (-20, 0, 0)):
+                T_.blk((0.56, 0.9, 0.56), (0, 0.4, 0), pal="mist", bev=0.1)
+                TG.blk((0.42, 0.6, 0.42), (0, 1.02, 0.02), pal="A", top=(0.6, 0.6))
+    return p
+
+
+
+# ================================================================================================ Section 6
+
+@species
+def GalaxyShark():
+    Sc = SPEC["GalaxyShark"][4]
+    p = new_pet("GalaxyShark", belly=(226, 214, 250), D=(70, 36, 140), gum=(120, 30, 90), star=(255, 255, 255))
+    B = p.part("Body", motion="swim")
+    b = B.blk((1.5, 2.2, 1.3), (0, 0.2, 1.5), pal="P", bev=0.16)
+    B.studs(b, "top", grid=(2, 3), pitch=0.44)
+    B.blk((1.04, 2.0, 0.14), (0, 0.1, 0.86), pal="belly", bev=0.04)                                 # starlight belly
+    B.blk((1.12, 1.1, 1.0), (0, 1.75, 1.55), pal="P", bev=0.12, back=(0.7, 0.7))                    # tail stock
+    B.blk((0.8, 0.9, 0.12), (0, 1.6, 1.06), pal="belly")
+    B.prism([(-0.55, 0), (-0.2, 0.55), (0.25, 1.0), (0.8, 1.3), (0.55, 0.75), (0.45, 0)], 0.22, (0, 0.0, 2.1),
+            pal="P", axis="x")                                                                       # dorsal fin
+    BG = p.glowp("Body", Sc)
+    BG.prism([(-0.33, 0.3), (0.47, 0.3), (0.5, 0.5), (-0.2, 0.5)], 0.27, (0, 0.0, 2.1), pal="A", axis="x")
+    BG.prism([(0.03, 0.75), (0.53, 0.75), (0.6, 0.92), (0.2, 0.92)], 0.27, (0, 0.0, 2.1), pal="A", axis="x")
+    for s in p.sides():
+        for y in (-0.72, -0.5, -0.28):
+            BG.blk((0.06, 0.08, 0.52), (0.76, y, 1.5), rot=(12, 0, 0), pal="A")                       # gill vents
+        B.prism(star_pts(5, 0.17, 0.07), 0.06, (0.76, 0.55, 1.78), pal="star", axis="x")           # nebula stars
+        B.prism(star_pts(5, 0.12, 0.05), 0.06, (0.76, 1.0, 1.32), pal="star", axis="x")
+    H = p.part("Head", motion="nod", pivot=(0, -0.85, 1.5))
+    H.blk((1.44, 1.0, 1.32), (0, -1.3, 1.64), pal="P", bev=0.14)
+    H.blk((1.36, 0.9, 0.5), (0, -2.2, 1.62), pal="P", bev=0.06, front=(0.85, 0.75))               # wedge snout
+    for s in p.sides():
+        H.blk((0.6, 0.26, 0.2), (0.4, -1.86, 2.26), rot=(0, -18, 0), pal="D", bev=0.04)             # fierce brows
+    p.eyes("Head", 0.4, 2.04, -1.8, w=0.28, h=0.2, top=(0.7, 1), shift=(-0.03, 0), glow=Sc)
+    Fc = p.face("Head")
+    Fc.blk((1.0, 0.7, 0.2), (0, -2.1, 1.24), pal="gum", flat=True)
+    p.teeth(Fc, -0.5, 0.5, 6, -2.5, 1.38, 0.2)
+    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -1.75, 1.2))
+    with p.at((0, -1.75, 1.2), (10, 0, 0)):
+        J.blk((1.1, 0.95, 0.26), (0, -0.45, -0.08), pal="P", front=(0.8, 1))
+        J.blk((0.9, 0.8, 0.08), (0, -0.42, -0.22), pal="belly")
+        p.teeth(p.face("Jaw"), -0.38, 0.38, 5, -0.82, 0.05, 0.16, down=False)
+    for s in p.sides():
+        nm = "FinL" if s > 0 else "FinR"
+        F = p.part(nm, motion="flap", pivot=(0.7, -0.5, 1.0))
+        with p.at((0.7, -0.5, 1.0), (0, 12, 0)):
+            F.prism([(0, -0.45), (0, 0.45), (1.25, 0.75), (1.3, 0.25)], 0.16, (0, 0, 0), pal="P", axis="z")
+            F.blk((0.5, 0.74, 0.24), (0.2, 0, 0.04), pal="D", bev=0.04)                              # armour plate
+            p.glowp(nm, Sc).prism([(1.3, 0.25), (1.25, 0.75), (1.55, 1.15), (1.9, 0.95)], 0.2, (0, 0, 0), pal="A",
+                                  axis="z")                                                         # neon fin tip
+    T_ = p.part("Tail", motion="swish", pivot=(0, 2.25, 1.55))
+    T_.blk((0.62, 0.8, 0.6), (0, 2.62, 1.58), pal="P", back=(0.7, 0.7))
+    T_.prism(crescent(1.2, 1.0, 0.55, a0=55, n=9, rot=12), 0.2, (0, 3.95, 1.75), pal="S", axis="x")  # crescent fin
+    return p
+
+
+@species
+def CosmicLion():
+    A = SPEC["CosmicLion"][5]
+    p = new_pet("CosmicLion", cream=(255, 228, 150), plum=(70, 30, 110), S2=(160, 90, 230), mag=(220, 90, 210),
+                gum=(110, 30, 80), claw=(250, 248, 240), D=(206, 136, 30))
+    B = p.part("Body", motion="breathe")
+    for s in p.sides():
+        B.blk((0.74, 0.8, 1.5), (0.78, -1.0, 0.9), pal="S", bev=0.08)                               # forelegs
+        B.blk((0.84, 0.88, 0.32), (0.78, -1.0, 0.95), pal="P")                                       # gold bracer
+        B.blk((0.86, 1.04, 0.42), (0.78, -1.1, 0.21), pal="P")                                       # gold paw armour
+        for dx in (-0.2, 0.0, 0.2):
+            B.spike((0.78 + dx, -1.55, 0.12), (0.78 + dx, -1.82, 0.06), 0.13, pal="claw")
+        B.blk((0.86, 1.3, 1.2), (0.82, 1.15, 1.6), rot=(-12, 0, 0), pal="S", bev=0.12)               # hind thigh
+        B.blk((0.58, 0.66, 1.0), (0.84, 1.35, 0.62), pal="S")
+        B.blk((0.82, 0.98, 0.36), (0.84, 1.2, 0.18), pal="P")
+        pd = B.blk((0.9, 1.1, 0.4), (1.05, -0.75, 3.15), rot=(0, -16, 0), pal="P", bev=0.08)         # gold pauldrons
+        B.studs(pd, "top", grid=(2, 1), pitch=0.4)
+    t = B.blk((1.9, 2.6, 1.3), (0, 0.4, 2.05), pal="S", bev=0.16)
+    B.studs(t, "top", grid=(2, 2), pitch=0.56)
+    B.blk((2.4, 1.3, 1.8), (0, -0.75, 2.3), pal="S", bev=0.2)                                       # power shoulders
+    B.blk((1.7, 0.2, 1.2), (0, -1.45, 2.1), pal="P", bot=(0.6, 1))                        # gold chest armour
+    p.glowp("Body", A).prism(star_pts(5, 0.3, 0.13), 0.08, (0, -1.59, 2.18), pal="A", axis="y")     # star core
+    H = p.part("Head", motion="nod", pivot=(0, -1.35, 3.0))
+    H.blk((1.36, 1.1, 1.24), (0, -1.75, 3.35), pal="P", bev=0.14)                                   # carved gold face
+    H.blk((0.92, 0.55, 0.56), (0, -2.45, 3.05), pal="cream", bev=0.07, front=(0.9, 0.9))            # muzzle
+    for s in p.sides():
+        H.blk((0.58, 0.26, 0.22), (0.32, -2.32, 3.74), rot=(0, -20, 0), pal="D")          # fierce brows
+    p.eyes("Head", 0.36, 3.5, -2.3, w=0.28, h=0.22, top=(0.7, 1), shift=(-0.03, 0), glow=A)
+    H.cyl(0.38, 0.22, (0, -1.85, 4.08), pal="P", sides=8, start=22.5, bottom=False)                                # small crown
+    for i in range(5):
+        a = math.radians(90 + 72 * i)
+        H.spike((0.32 * math.cos(a), -1.85 + 0.32 * math.sin(a), 4.16),
+                (0.36 * math.cos(a), -1.85 + 0.36 * math.sin(a), 4.52), 0.14, pal="P")
+    p.glowp("Head", A).blk((0.16, 0.1, 0.16), (0, -2.24, 4.08), rot=(0, 45, 0), pal="A")
+    Fc = p.face("Head")
+    Fc.blk((0.36, 0.16, 0.22), (0, -2.75, 3.28), pal="plum", bev=0.03)
+    Fc.blk((0.7, 0.5, 0.2), (0, -2.4, 2.7), pal="gum", flat=True)
+    p.teeth(Fc, -0.36, 0.36, 4, -2.62, 2.78, 0.22)
+    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -2.0, 2.72))
+    with p.at((0, -2.0, 2.72), (12, 0, 0)):
+        J.blk((0.8, 0.8, 0.26), (0, -0.42, -0.1), pal="cream", front=(0.8, 1))
+        p.teeth(p.face("Jaw"), -0.28, 0.28, 4, -0.76, 0.03, 0.16, down=False)
+    Mn = p.part("Mane", parent="Head", motion="ruffle", pivot=(0, -1.3, 3.35))
+    MG = p.glowp("Mane", A)
+    Mn.cyl(1.0, 0.5, (0, -1.15, 3.35), rot=(90, 0, 0), pal="S", sides=8, start=22.5)                # mane backing
+    for n, r0, L, w, d, y, pal, a0, tip in ((12, 0.75, 1.05, 0.62, 0.4, -1.05, "S", 0, True),
+                                            (10, 0.7, 0.8, 0.56, 0.34, -1.35, "S2", 18, False),
+                                            (8, 0.7, 0.5, 0.46, 0.3, -1.62, "mag", 0, False)):
+        for i in range(n):
+            a = math.radians(a0 + 360.0 * i / n)
+            if math.sin(a) < -0.8:
+                continue                                                                           # hidden in chest
+            c, sn = math.cos(a), math.sin(a)
+            Mn.spike((r0 * c, y, 3.35 + r0 * sn), ((r0 + L) * c, y, 3.35 + (r0 + L) * sn), w, d, pal=pal)
+            if tip:
+                MG.spike(((r0 + L * 0.62) * c, y, 3.35 + (r0 + L * 0.62) * sn),
+                         ((r0 + L + 0.24) * c, y, 3.35 + (r0 + L + 0.24) * sn), w * 0.5, d * 0.62, pal="A")
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.65, 2.4))
+    with p.at((0, 1.65, 2.4), (30, 0, 0)):
+        T_.blk((0.36, 0.9, 0.36), (0, 0.42, 0), pal="S")
+        with p.at((0, 0.85, 0), (30, 0, 0)):
+            T_.blk((0.32, 0.8, 0.32), (0, 0.38, 0), pal="S")
+            with p.at((0, 0.75, 0), (25, 0, 0)):
+                T_.blk((0.56, 0.56, 0.56), (0, 0.3, 0), pal="S2", bev=0.08)
+                p.glowp("Tail", A).prism(star_pts(5, 0.38, 0.16), 0.66, (0, 0.32, 0), pal="A", axis="x")
+    return p
+
+
+@species
+def StarlightPhoenix():
+    W_ = (255, 255, 255)
+    p = new_pet("StarlightPhoenix", gold=(255, 200, 60), S2=(255, 226, 120), crim=(220, 40, 80), crim2=(240, 70, 60),
+                orng=(255, 136, 50), m2=(240, 50, 150))
+    B = p.part("Body", motion="hover")
+    with p.at((0, 0.1, 2.3), (-14, 0, 0)):
+        b = B.blk((1.4, 1.3, 1.7), (0, 0, 0), pal="P", bev=0.18, top=(0.9, 0.9), bot=(0.8, 0.85))
+        B.studs(b, "back", pitch=0.42, margin=0.34)
+        for w, z, t in ((1.1, 0.45, 0.85), (0.86, 0.08, 0.7), (0.56, -0.3, 0.4)):
+            B.blk((w, 0.14, 0.36), (0, -0.67, z), pal="gold", bev=0.04, bot=(t, 1))                # gold chest shield
+        p.glowp("Body", W_).prism(star_pts(4, 0.24, 0.09), 0.08, (0, -0.77, 0.26), pal="A", axis="y")  # star core
+    B.blk((1.0, 1.0, 0.8), (0, 0.55, 1.5), pal="P", bev=0.1, bot=(0.7, 0.7))
+    for s in p.sides():                                                                              # tucked talons
+        B.blk((0.26, 0.3, 0.4), (0.32, 0.1, 1.28), pal="gold")
+        B.blk((0.3, 0.38, 0.12), (0.32, 0.0, 1.06), pal="gold", front=(0.6, 0.6))
+    H = p.part("Head", motion="nod", pivot=(0, -0.35, 3.15))
+    H.blk((1.0, 1.0, 0.92), (0, -0.5, 3.6), pal="P", bev=0.12)
+    H.blk((0.4, 0.6, 0.32), (0, -1.25, 3.5), pal="gold", front=(0.4, 0.6, -0.08))                  # beak
+    H.blk((0.18, 0.18, 0.24), (0, -1.52, 3.36), pal="gold", bot=(0.4, 0.4))
+    for s in p.sides():
+        H.blk((0.46, 0.2, 0.16), (0.24, -1.02, 3.88), rot=(0, -22, 0), pal="crim", bev=0.03)
+    p.eyes("Head", 0.27, 3.68, -1.0, w=0.24, h=0.24, top=(0.7, 1), shift=(-0.03, 0), glow=W_)
+    for dx, ln, rx in ((0, 1.6, 138), (0.26, 1.25, 150), (-0.26, 1.25, 150)):
+        blade(p, H, ln, 0.26, 0.14, (dx, -0.55, 3.98), (rx, 0, 0), pal="gold", tpal="S2")          # triple plume crest
+    for s in p.sides():
+        feather_wing(p, "WingL" if s > 0 else "WingR", (0.62, 0.0, 2.9), (0, -50, 22), arm=2.1, cov=0.66,
+                     blades=[(1.3, "m2"), (1.5, "crim"), (1.7, "crim2"), (1.95, "orng"), (2.2, "orng")], bw=0.44,
+                     step=0.38, splay=(4, 7), glow=(255, 200, 60), edge=True, pal_arm="P", pal_cov="P",
+                     studs=(3, 1))
+    T_ = p.part("Tail", motion="stream", pivot=(0, 0.8, 1.45))
+    TG = p.glowp("Tail", W_)
+    for yaw, rx in ((-24, -30), (0, -46), (24, -30)):
+        with p.at((0, 0.8, 1.45), (0, 0, yaw)):
+            with p.at((0, 0, 0), (rx, 0, 0)):
+                T_.blk((0.5, 0.9, 0.2), (0, 0.42, 0), pal="P")
+                with p.at((0, 0.85, 0), (12, 0, 0)):
+                    T_.blk((0.44, 0.85, 0.18), (0, 0.4, 0), pal="crim")
+                    with p.at((0, 0.8, 0), (14, 0, 0)):
+                        T_.blk((0.38, 0.8, 0.16), (0, 0.38, 0), pal="orng")
+                        with p.at((0, 0.75, 0), (10, 0, 0)):
+                            T_.blk((0.3, 0.6, 0.14), (0, 0.28, 0), pal="gold")
+                            TG.spike((0, 0.95, 0), (0, 0.95, 0.32), 0.3, pal="A")                 # diamond star tip
+                            TG.spike((0, 0.95, 0), (0, 0.95, -0.32), 0.3, pal="A")
+    return p
+
+
+@species
+def NebulaDragon():
+    A = SPEC["NebulaDragon"][5]
+    CY = (110, 240, 255)
+    p = new_pet("NebulaDragon", P2=(70, 36, 140), S2=(255, 226, 130), claw=(246, 244, 236), gum=(90, 20, 70))
+    B = p.part("Body", motion="breathe")
+    for s in p.sides():                                                                              # hind legs
+        B.blk((0.76, 1.04, 1.04), (0.84, 0.5, 1.14), rot=(-15, 0, 0), pal="P", bev=0.12)
+        B.blk((0.48, 0.52, 0.82), (0.88, 0.72, 0.48), pal="P2")
+        B.blk((0.66, 0.96, 0.24), (0.88, 0.4, 0.12), pal="S", front=(0.8, 1))
+        for dx in (-0.18, 0.0, 0.18):
+            B.spike((0.88 + dx, -0.04, 0.08), (0.88 + dx, -0.32, 0.04), 0.12, pal="claw")
+        with p.at((0.92, -0.95, 2.3), (40, 0, 0)):                                                  # little arms
+            B.blk((0.38, 0.38, 0.74), (0, 0, -0.3), pal="P2")
+            B.blk((0.42, 0.32, 0.26), (0, -0.05, -0.74), pal="S")
+    B.blk((1.76, 1.6, 1.2), (0, 0.5, 1.5), pal="P", bev=0.16)                                       # hips
+    with p.at((0, -0.35, 2.6), (-14, 0, 0)):
+        B.blk((2.06, 1.6, 1.7), (0, 0, 0), pal="P", bev=0.18)                                       # broad chest
+        for i, (w, z) in enumerate(((1.5, 0.45), (1.3, 0.05), (1.1, -0.35), (0.86, -0.72))):
+            B.blk((w, 0.14, 0.34), (0, -0.84 - 0.01 * i, z), pal="S", bev=0.04)                    # gold belly plates
+        for s in p.sides():
+            pd = B.blk((0.9, 1.1, 0.48), (0.9, 0.0, 0.86), rot=(0, -14, 0), pal="S", bev=0.08)    # gold pauldrons
+            B.blk((0.08, 1.04, 0.1), (1.34, 0.0, 0.66), rot=(0, -14, 0), pal="P2")
+        BG = p.glowp("Body", A)
+        BG.spike((0, -1.0, 0.82), (0, -1.0, 1.2), 0.46, 0.2, pal="A")                               # cosmic heart core
+        BG.spike((0, -1.0, 0.82), (0, -1.0, 0.44), 0.46, 0.2, pal="A")
+    for y, z, h in ((-0.1, 3.4, 0.5), (0.35, 3.14, 0.46), (0.75, 2.2, 0.4), (1.1, 2.12, 0.34)):
+        B.spike((0, y, z - 0.1), (0, y + 0.22, z + h), 0.24, 0.32, pal="S")                         # gold spines
+    H = p.part("Head", motion="nod", pivot=(0, -0.8, 3.4))
+    H.blk((0.96, 0.9, 1.3), (0, -0.95, 3.8), rot=(20, 0, 0), pal="P", bev=0.1)                    # neck
+    H.blk((1.3, 1.36, 0.96), (0, -1.3, 4.5), pal="P", bev=0.14)
+    H.blk((0.96, 1.0, 0.46), (0, -2.24, 4.36), pal="P", bev=0.06, front=(0.85, 0.85))              # upper snout
+    for s in p.sides():
+        H.blk((0.62, 0.3, 0.22), (0.34, -2.02, 4.9), rot=(0, -20, 0), pal="S")          # gold brows
+        H.blk((0.12, 0.08, 0.1), (0.24, -2.74, 4.46), pal="P2")
+    p.eyes("Head", 0.38, 4.7, -1.98, w=0.3, h=0.22, top=(0.7, 1), shift=(-0.04, 0), glow=CY)
+    HG = p.glowp("Head", CY)
+    for s in p.sides():                                                                              # swept horns
+        with p.at((0.44, -1.1, 4.92), (30, 0, -14)):
+            H.blk((0.34, 0.9, 0.34), (0, 0.4, 0), pal="S", bev=0.05)
+            with p.at((0, 0.8, 0), (18, 0, 0)):
+                H.blk((0.26, 0.8, 0.26), (0, 0.36, 0), pal="S")
+                with p.at((0, 0.72, 0), (18, 0, 0)):
+                    H.spike((0, 0, 0), (0, 0.9, 0.1), 0.2, pal="S")
+    Fc = p.face("Head")
+    Fc.blk((0.76, 0.6, 0.2), (0, -2.14, 4.06), pal="gum", flat=True)
+    p.teeth(Fc, -0.4, 0.4, 5, -2.64, 4.14, 0.2)
+    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -1.6, 4.18))
+    with p.at((0, -1.6, 4.18), (14, 0, 0)):
+        J.blk((0.88, 1.1, 0.26), (0, -0.56, -0.1), pal="P", front=(0.85, 1))
+        J.blk((0.72, 0.9, 0.08), (0, -0.52, -0.25), pal="S")
+        p.teeth(p.face("Jaw"), -0.32, 0.32, 4, -1.0, 0.03, 0.16, down=False)
+    Cr = p.part("Crown", parent="Head", motion="float", pivot=(0, -1.3, 5.0))
+    Cr.cyl(0.56, 0.22, (0, -1.3, 5.1), pal="S", sides=8, start=22.5)                                 # stepped gold crown
+    Cr.cyl(0.46, 0.18, (0, -1.3, 5.3), pal="S2", sides=8, start=22.5)
+    for i in range(8):
+        a = math.radians(90 + 45 * i)
+        h = 0.55 if i % 2 == 0 else 0.34
+        Cr.spike((0.44 * math.cos(a), -1.3 + 0.44 * math.sin(a), 5.36),
+                 (0.5 * math.cos(a), -1.3 + 0.5 * math.sin(a), 5.36 + h), 0.16, pal="S")
+    CG = p.glowp("Crown", A)
+    for a in (270, 0, 180):
+        r = math.radians(a)
+        CG.blk((0.16, 0.16, 0.16), (0.57 * math.cos(r), -1.3 + 0.57 * math.sin(r), 5.1), rot=(0, 45, a), pal="A")
+    for s in p.sides():
+        dragon_wing(p, "WingL" if s > 0 else "WingR", (0.86, 0.1, 3.45), (0, -44, 22), arm=1.8,
+                    fingers=((0, 2.1), (22, 2.3), (44, 2.25), (66, 2.0), (86, 1.6)), drop=1.6, mem=("P", "P2"),
+                    bone="S", glow=A, studs=(2, 1), stars=True)
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.2, 1.35))
+    with p.at((0, 1.2, 1.35), (-14, 0, 0)):
+        T_.blk((0.86, 1.2, 0.74), (0, 0.5, 0), pal="P", bev=0.12)
+        T_.spike((0, 0.5, 0.3), (0, 0.72, 0.7), 0.22, 0.3, pal="S")
+        with p.at((0, 1.05, 0), (24, 0, 0)):
+            T_.blk((0.62, 1.1, 0.52), (0, 0.5, 0), pal="P")
+            T_.spike((0, 0.5, 0.22), (0, 0.68, 0.58), 0.2, 0.26, pal="S")
+            with p.at((0, 1.0, 0), (24, 0, 0)):
+                T_.blk((0.44, 0.9, 0.38), (0, 0.4, 0), pal="P2")
+                T_.blk((0.66, 0.66, 0.66), (0, 1.1, 0), pal="S", bev=0.1)                           # spiked mace
+                for v in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0)):
+                    c = (0.3 * v[0], 1.1 + 0.3 * v[1], 0.3 * v[2])
+                    T_.spike(c, (0.66 * v[0], 1.1 + 0.66 * v[1], 0.66 * v[2]), 0.24, pal="S2")
+    return p
+
+
+# ================================================================================================ main
+
+def build(pid, views=True):
+    S.new_scene()
+    p = BUILDERS[pid]()
+    data = p.finish(OUT)
+    print("PET %s tris %d h %.2f len %.2f w %.2f parts %s" % (pid, data["tris"], data["height"], data["length"],
+                                                              data["width"], [e["name"] for e in data["parts"]]))
+    if views:
+        os.makedirs(QA, exist_ok=True)
+        S.views_sheet(OUT, pid, os.path.join(QA, pid + "_views.png"))
+    return data
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ids = [a for a in argv if a in SPEC]
+    if not ids and "lineup" not in argv:
+        ids = [i for i in ORDER if i in BUILDERS]
+    for pid in ids:
+        if pid not in BUILDERS:
+            print("SKIP %s (no builder yet)" % pid)
+            continue
+        build(pid, "noviews" not in argv)
+    if "lineup" in argv:
+        import stud_lineup
+        stud_lineup.run(OUT, QA, ORDER, SPEC)
+
+
+if __name__ == "__main__":
+    main()

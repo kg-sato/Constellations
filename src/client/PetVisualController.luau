@@ -26,7 +26,19 @@ local PetVFX = require(PetsDir:WaitForChild("PetVFX", 10) :: ModuleScript)
 -- moving: index -> hinge (pivot space), the part's offset from that hinge, kind and side (v3 voxel pets carry WingL /
 -- WingR / Tail as their own parts; poseRig flutters the wings in short bursts and sways the tail)
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
-type Rig = { model: Model, parts: { BasePart }, offsets: { CFrame }, moving: { [number]: Moving }, phase: number }
+-- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
+-- (tools/stud_pets_swap.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
+type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number }
+type Rig = {
+	model: Model,
+	parts: { BasePart },
+	offsets: { CFrame },
+	moving: { [number]: Moving },
+	phase: number,
+	joints: { Joint },
+	deltas: { [number]: CFrame },
+	h: number,
+}
 type Follower = {
 	player: Player,
 	rig: Rig?,
@@ -128,7 +140,7 @@ local function prepAsset(src: Instance, grounded: boolean): Model
 			d.CanQuery = false
 			d.CanTouch = false
 			d.Massless = true
-			if d:IsA("MeshPart") and not keepLook then
+			if d:IsA("MeshPart") and not keepLook and d:GetAttribute("Kind") ~= "glow" then
 				d.Color = WHITE
 				d.Material = Enum.Material.SmoothPlastic
 			end
@@ -218,7 +230,8 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 	local tint = if useHighlight and st.tint then st.tint else WHITE:Lerp(def.Color, st.mul)
 	local tinted: { BasePart } = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "Root" then
+		local kind = d:GetAttribute("Kind")
+		if d:IsA("BasePart") and d.Name ~= "Root" and kind ~= "face" and kind ~= "glow" then -- eyes and Neon trims stay legible
 			if isAsset and d:IsA("MeshPart") then
 				d.Color = tint
 				if st.material then
@@ -238,6 +251,16 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 		hl.OutlineColor = st.outline or def.Color
 		hl.OutlineTransparency = 0.3
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		if isAsset and model:FindFirstChild("HeadFace", true) then
+			-- stud pets: the fill covers the body parts only, so the face and glows keep their own colours
+			local group = Instance.new("Model")
+			group.Name = "TintGroup"
+			for _, part in tinted do
+				part.Parent = group
+			end
+			group.Parent = model
+			hl.Adornee = group
+		end
 		hl.Parent = model
 		table.insert(highlights, hl)
 		h = hl
@@ -246,7 +269,7 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 		table.insert(rainbows, { parts = tinted, h = h })
 	end
 	if aura then
-		local body = model:FindFirstChild("Body")
+		local body = model:FindFirstChild("Body", true)
 		local part = if body and body:IsA("BasePart") then body else largestPart(model)
 		if part then
 			PetVFX.Aura(part, mut, def.Color, scale)
@@ -284,13 +307,21 @@ local function makeRig(model: Model): Rig
 	local parts: { BasePart } = {}
 	local offsets: { CFrame } = {}
 	local moving: { [number]: Moving } = {}
+	local byName: { [string]: number } = {}
+	local jointOf: { [number]: Joint } = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			local off = pivot:ToObjectSpace(d.CFrame)
 			table.insert(parts, d)
 			table.insert(offsets, off)
 			local nm = d.Name
-			if nm == "WingL" or nm == "WingR" or nm == "Tail" then
+			byName[nm] = #parts
+			local motion = d:GetAttribute("Motion")
+			if type(motion) == "string" then
+				local att = d:FindFirstChild("Joint")
+				local p = if att and att:IsA("Attachment") then pivot:PointToObjectSpace(att.WorldPosition) else off.Position
+				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts }
+			elseif nm == "WingL" or nm == "WingR" or nm == "Tail" then
 				local p, sz = off.Position, d.Size
 				local side = if p.X >= 0 then 1 else -1
 				-- wings hinge at their inner edge a little above the middle; the tail at its front (bodies face -Z)
@@ -301,7 +332,66 @@ local function makeRig(model: Model): Rig
 			end
 		end
 	end
-	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8 }
+	-- parent-first order: depth along the JointParent chain
+	local joints: { Joint } = {}
+	local depth: { [Joint]: number } = {}
+	for i, j in jointOf do
+		local pn = parts[i]:GetAttribute("JointParent")
+		local pi = if type(pn) == "string" then byName[pn] else nil
+		j.parent = if pi and jointOf[pi] then pi else nil
+		table.insert(joints, j)
+	end
+	for _, j in joints do
+		local n, cur = 0, j
+		while cur.parent and n < 16 do
+			n += 1
+			cur = jointOf[cur.parent]
+		end
+		depth[j] = n
+	end
+	table.sort(joints, function(a, b)
+		return depth[a] < depth[b]
+	end)
+	local _, size = model:GetBoundingBox()
+	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y }
+end
+
+-- one joint's local pose for its Motion (pivot space, about its hinge); t = rig clock, h = model height
+local IDENT = CFrame.new()
+local function motionCF(motion: string, t: number, side: number, k: number, h: number): CFrame
+	if motion == "flap" or motion == "fan" or motion == "hover_fin" or motion == "ruffle" or motion == "tuck" then
+		-- a short flutter burst every 4 s over a slight idle lift
+		local cyc = t % 4
+		local env = 0.1 + (if cyc < 0.9 then math.sin(math.pi * cyc / 0.9) else 0)
+		return CFrame.Angles(0, 0, side * math.rad(30) * env * (0.5 + 0.5 * math.sin(t * 14)))
+	elseif motion == "nod" then
+		return CFrame.Angles(math.rad(5) * math.sin(t * 1.6), math.rad(9) * math.sin(t * 0.7), 0)
+	elseif motion == "breathe" or motion == "squish" or motion == "pulse" or motion == "glow_pulse" then
+		return CFrame.new(0, h * 0.012 * math.sin(t * 2.4), 0)
+	elseif motion == "bob" or motion == "float" or motion == "hover" then
+		return CFrame.new(0, h * 0.025 * math.sin(t * 1.8 + k), 0)
+	elseif motion == "swish" or motion == "sway" or motion == "stream" or motion == "swim" or motion == "flop" then
+		return CFrame.Angles(0, math.rad(14) * math.sin(t * 2.2 + k * 0.3), 0)
+	elseif motion == "wag" then
+		return CFrame.Angles(0, math.rad(18) * math.sin(t * 7), 0)
+	elseif motion == "twitch" then
+		return CFrame.Angles(0, 0, side * math.rad(12) * math.max(0, math.sin(t * 2.6 + k)) ^ 8)
+	elseif motion == "snap" then
+		return CFrame.Angles(-math.rad(16) * math.max(0, math.sin(t * 1.3)) ^ 4, 0, 0) -- jaw drops open, snaps shut
+	elseif motion == "wave" then
+		return CFrame.Angles(math.rad(12) * math.sin(t * 2.5 + k * 0.9), 0, math.rad(8) * math.sin(t * 1.9 + k))
+	elseif motion == "trot" or motion == "pound" then
+		return CFrame.Angles(math.rad(6) * math.sin(t * 3 + side), 0, 0)
+	elseif motion == "hop" then
+		return CFrame.new(0, h * 0.03 * math.abs(math.sin(t * 2.2)), 0)
+	elseif motion == "spin" or motion == "orbit" or motion == "radar" then
+		return CFrame.Angles(0, t * 1.4, 0)
+	elseif motion == "swivel" then
+		return CFrame.Angles(0, math.rad(20) * math.sin(t * 0.9), 0)
+	elseif motion == "thrust" then
+		return CFrame.new(0, h * 0.006 * math.sin(t * 31), 0)
+	end
+	return IDENT -- part follows its parent (face, glow and unknown motions)
 end
 
 local function poseRig(rig: Rig, cf: CFrame)
@@ -313,12 +403,23 @@ local function poseRig(rig: Rig, cf: CFrame)
 	local env = 0.1 + (if cyc < 0.9 then math.sin(math.pi * cyc / 0.9) else 0)
 	local flap = math.rad(30) * env * (0.5 + 0.5 * math.sin(t * 14))
 	local sway = math.rad(14) * math.sin(t * 2.2)
+	local deltas = rig.deltas
+	if not still then
+		for _, j in rig.joints do
+			local base = if j.parent then deltas[j.parent] or IDENT else IDENT
+			local r = motionCF(j.motion, t, j.side, j.k, rig.h)
+			deltas[j.i] = if r == IDENT then base else base * CFrame.new(j.p) * r * CFrame.new(-j.p)
+		end
+	end
 	for i = 1, #parts do
 		local n = #moveParts + 1
 		moveParts[n] = parts[i]
 		local m = mv[i]
+		local d = deltas[i]
 		if m and not still then
 			moveCFs[n] = cf * m.hinge * (if m.tail then CFrame.Angles(0, sway, 0) else CFrame.Angles(0, 0, m.side * flap)) * m.rel
+		elseif d and not still then
+			moveCFs[n] = cf * d * offs[i]
 		else
 			moveCFs[n] = cf * offs[i]
 		end

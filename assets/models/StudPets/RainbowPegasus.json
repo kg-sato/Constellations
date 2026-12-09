@@ -1,0 +1,249 @@
+{
+ "id": "RainbowPegasus",
+ "rarity": "Legendary",
+ "height": 4.798,
+ "length": 5.2,
+ "width": 8.157,
+ "tris": 1484,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.0203,
+ "parts": [
+  {
+   "name": "Legs",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.4147,
+    0.2467
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.8638,
+    0.261
+   ],
+   "bbox_size_roblox": [
+    1.4284,
+    1.7277,
+    3.5121
+   ],
+   "tris": 184,
+   "motion": "tuck"
+  },
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.6702,
+    0.0862
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.6702,
+    0.0862
+   ],
+   "bbox_size_roblox": [
+    1.5305,
+    1.8223,
+    3.0936
+   ],
+   "tris": 300,
+   "motion": "hover"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.6702,
+    0.0862
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.1009,
+    -1.3384
+   ],
+   "bbox_size_roblox": [
+    0.202,
+    0.2146,
+    0.1218
+   ],
+   "tris": 12,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    120,
+    200
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.231,
+    -1.0287
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.4198,
+    -1.3549
+   ],
+   "bbox_size_roblox": [
+    1.0014,
+    2.7565,
+    2.4085
+   ],
+   "tris": 256,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    2.231,
+    -1.0287
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.4553,
+    -2.3092
+   ],
+   "bbox_size_roblox": [
+    0.7448,
+    0.5102,
+    0.5816
+   ],
+   "tris": 96,
+   "motion": "follow"
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6326,
+    2.1799,
+    0.2467
+   ],
+   "bbox_center_roblox": [
+    -2.2924,
+    2.3891,
+    1.086
+   ],
+   "bbox_size_roblox": [
+    3.5718,
+    2.7784,
+    1.9976
+   ],
+   "tris": 256,
+   "motion": "flap"
+  },
+  {
+   "name": "WingLGlow",
+   "parent": "WingL",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.6326,
+    2.1799,
+    0.2467
+   ],
+   "bbox_center_roblox": [
+    -1.1943,
+    3.1126,
+    0.3844
+   ],
+   "bbox_size_roblox": [
+    1.1773,
+    1.3724,
+    0.6581
+   ],
+   "tris": 12,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    120,
+    200
+   ]
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6326,
+    2.1799,
+    0.2467
+   ],
+   "bbox_center_roblox": [
+    2.2924,
+    2.3891,
+    1.086
+   ],
+   "bbox_size_roblox": [
+    3.5718,
+    2.7784,
+    1.9976
+   ],
+   "tris": 256,
+   "motion": "flap"
+  },
+  {
+   "name": "WingRGlow",
+   "parent": "WingR",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.6326,
+    2.1799,
+    0.2467
+   ],
+   "bbox_center_roblox": [
+    1.1943,
+    3.1126,
+    0.3844
+   ],
+   "bbox_size_roblox": [
+    1.1773,
+    1.3724,
+    0.6581
+   ],
+   "tris": 12,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    120,
+    200
+   ]
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.7718,
+    1.522
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.3152,
+    1.9786
+   ],
+   "bbox_size_roblox": [
+    0.5306,
+    1.4543,
+    1.2427
+   ],
+   "tris": 100,
+   "motion": "swish"
+  }
+ ]
+}

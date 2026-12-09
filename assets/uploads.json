@@ -1395,5 +1395,180 @@
   "assetId": "109547168003873",
   "name": "Constellation_VoxelWing_GalaxyWings",
   "time": "2026-12-08 19:42"
+ },
+ {
+  "file": "assets\\models\\StudPets\\StormDragon.glb",
+  "type": "Model",
+  "assetId": "72230420638210",
+  "name": "Constellation_StudPet_StormDragon",
+  "time": "2026-12-08 19:48"
+ },
+ {
+  "file": "assets\\models\\StudPets\\AlienJelly.glb",
+  "type": "Model",
+  "assetId": "105449661793737",
+  "name": "Constellation_StudPet_AlienJelly",
+  "time": "2026-12-08 19:49"
+ },
+ {
+  "file": "assets\\models\\StudPets\\AstroCat.glb",
+  "type": "Model",
+  "assetId": "94320522970568",
+  "name": "Constellation_StudPet_AstroCat",
+  "time": "2026-12-08 19:49"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CloudPuppy.glb",
+  "type": "Model",
+  "assetId": "108920389377401",
+  "name": "Constellation_StudPet_CloudPuppy",
+  "time": "2026-12-08 19:49"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CloudSlime.glb",
+  "type": "Model",
+  "assetId": "117644731704983",
+  "name": "Constellation_StudPet_CloudSlime",
+  "time": "2026-12-08 19:50"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "121201162072556",
+  "name": "Constellation_StudPet_CosmicLion",
+  "time": "2026-12-08 19:50"
+ },
+ {
+  "file": "assets\\models\\StudPets\\CraterGolem.glb",
+  "type": "Model",
+  "assetId": "129708483970222",
+  "name": "Constellation_StudPet_CraterGolem",
+  "time": "2026-12-08 19:50"
+ },
+ {
+  "file": "assets\\models\\StudPets\\GalaxyShark.glb",
+  "type": "Model",
+  "assetId": "135729723465384",
+  "name": "Constellation_StudPet_GalaxyShark",
+  "time": "2026-12-08 19:50"
+ },
+ {
+  "file": "assets\\models\\StudPets\\GoldenRobin.glb",
+  "type": "Model",
+  "assetId": "136408904104677",
+  "name": "Constellation_StudPet_GoldenRobin",
+  "time": "2026-12-08 19:51"
+ },
+ {
+  "file": "assets\\models\\StudPets\\LightningGriffin.glb",
+  "type": "Model",
+  "assetId": "110323864696251",
+  "name": "Constellation_StudPet_LightningGriffin",
+  "time": "2026-12-08 19:51"
+ },
+ {
+  "file": "assets\\models\\StudPets\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "95468473419364",
+  "name": "Constellation_StudPet_LunarWolf",
+  "time": "2026-12-08 19:51"
+ },
+ {
+  "file": "assets\\models\\StudPets\\MechaDog.glb",
+  "type": "Model",
+  "assetId": "131766563178996",
+  "name": "Constellation_StudPet_MechaDog",
+  "time": "2026-12-08 19:51"
+ },
+ {
+  "file": "assets\\models\\StudPets\\MoonRabbit.glb",
+  "type": "Model",
+  "assetId": "79824025161745",
+  "name": "Constellation_StudPet_MoonRabbit",
+  "time": "2026-12-08 19:51"
+ },
+ {
+  "file": "assets\\models\\StudPets\\NebulaDragon.glb",
+  "type": "Model",
+  "assetId": "86600556834531",
+  "name": "Constellation_StudPet_NebulaDragon",
+  "time": "2026-12-08 19:52"
+ },
+ {
+  "file": "assets\\models\\StudPets\\OrbitDrone.glb",
+  "type": "Model",
+  "assetId": "86022559877374",
+  "name": "Constellation_StudPet_OrbitDrone",
+  "time": "2026-12-08 19:52"
+ },
+ {
+  "file": "assets\\models\\StudPets\\PrismFox.glb",
+  "type": "Model",
+  "assetId": "75729499978065",
+  "name": "Constellation_StudPet_PrismFox",
+  "time": "2026-12-08 19:52"
+ },
+ {
+  "file": "assets\\models\\StudPets\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "108523905306355",
+  "name": "Constellation_StudPet_RainbowPegasus",
+  "time": "2026-12-08 19:52"
+ },
+ {
+  "file": "assets\\models\\StudPets\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "117267561969868",
+  "name": "Constellation_StudPet_SkyChick",
+  "time": "2026-12-08 19:53"
+ },
+ {
+  "file": "assets\\models\\StudPets\\SkyUnicorn.glb",
+  "type": "Model",
+  "assetId": "75554867105248",
+  "name": "Constellation_StudPet_SkyUnicorn",
+  "time": "2026-12-08 19:53"
+ },
+ {
+  "file": "assets\\models\\StudPets\\SparkWolf.glb",
+  "type": "Model",
+  "assetId": "101950842768922",
+  "name": "Constellation_StudPet_SparkWolf",
+  "time": "2026-12-08 19:53"
+ },
+ {
+  "file": "assets\\models\\StudPets\\StarHamster.glb",
+  "type": "Model",
+  "assetId": "128030530075315",
+  "name": "Constellation_StudPet_StarHamster",
+  "time": "2026-12-08 19:53"
+ },
+ {
+  "file": "assets\\models\\StudPets\\StarlightPhoenix.glb",
+  "type": "Model",
+  "assetId": "70701950238568",
+  "name": "Constellation_StudPet_StarlightPhoenix",
+  "time": "2026-12-08 19:53"
+ },
+ {
+  "file": "assets\\models\\StudPets\\ThunderOwl.glb",
+  "type": "Model",
+  "assetId": "128612348483965",
+  "name": "Constellation_StudPet_ThunderOwl",
+  "time": "2026-12-08 19:54"
+ },
+ {
+  "file": "assets\\models\\StudPets\\WindBunny.glb",
+  "type": "Model",
+  "assetId": "115671036698996",
+  "name": "Constellation_StudPet_WindBunny",
+  "time": "2026-12-08 19:54"
+ },
+ {
+  "file": "assets\\models\\StudPets\\MoonRabbit.glb",
+  "type": "Model",
+  "assetId": "98985982527100",
+  "name": "Constellation_StudPet_MoonRabbit",
+  "time": "2026-12-08 19:55"
  }
 ]

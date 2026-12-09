@@ -1,0 +1,232 @@
+{
+ "id": "OrbitDrone",
+ "rarity": "Uncommon",
+ "height": 3.4,
+ "length": 3.295,
+ "width": 4.611,
+ "tris": 1128,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.1099,
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.6316,
+    -0.0679
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.6316,
+    -0.0679
+   ],
+   "bbox_size_roblox": [
+    2.1311,
+    2.9969,
+    2.0841
+   ],
+   "tris": 452,
+   "motion": "hover"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.6316,
+    -0.0679
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.7,
+    -0.4131
+   ],
+   "bbox_size_roblox": [
+    1.2875,
+    3.4,
+    1.4825
+   ],
+   "tris": 52,
+   "motion": "glow",
+   "glow_color": [
+    60,
+    230,
+    255
+   ]
+  },
+  {
+   "name": "BodyFace",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.6316,
+    -0.0679
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.5872,
+    -1.1765
+   ],
+   "bbox_size_roblox": [
+    0.7992,
+    0.222,
+    0.0888
+   ],
+   "tris": 48,
+   "motion": "follow"
+  },
+  {
+   "name": "Ring",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.1321,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.1321,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    3.1456,
+    1.0362,
+    3.1016
+   ],
+   "tris": 128,
+   "motion": "spin"
+  },
+  {
+   "name": "RingGlow",
+   "parent": "Ring",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.1321,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.1321,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    3.3534,
+    1.0119,
+    3.2955
+   ],
+   "tris": 128,
+   "motion": "glow",
+   "glow_color": [
+    60,
+    230,
+    255
+   ]
+  },
+  {
+   "name": "ThrusterL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.999,
+    1.7981,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -1.6245,
+    1.6372,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    1.3621,
+    1.0767,
+    0.6153
+   ],
+   "tris": 132,
+   "motion": "swivel"
+  },
+  {
+   "name": "ThrusterLGlow",
+   "parent": "ThrusterL",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.999,
+    1.7981,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -1.9979,
+    1.0545,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    0.3692,
+    0.111,
+    0.3692
+   ],
+   "tris": 28,
+   "motion": "glow",
+   "glow_color": [
+    60,
+    230,
+    255
+   ]
+  },
+  {
+   "name": "ThrusterR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.999,
+    1.7981,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    1.6245,
+    1.6372,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    1.3621,
+    1.0767,
+    0.6153
+   ],
+   "tris": 132,
+   "motion": "swivel"
+  },
+  {
+   "name": "ThrusterRGlow",
+   "parent": "ThrusterR",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.999,
+    1.7981,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    1.9979,
+    1.0545,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    0.3692,
+    0.111,
+    0.3692
+   ],
+   "tris": 28,
+   "motion": "glow",
+   "glow_color": [
+    60,
+    230,
+    255
+   ]
+  }
+ ]
+}

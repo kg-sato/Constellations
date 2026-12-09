@@ -355,8 +355,12 @@ end
 function M.Lanterns(c: Vector3, r: number)
 	for i = 1, 6 do
 		local off = CFrame.Angles(0, (i / 6) * math.pi * 2, 0) * CFrame.new(r, math.sin(i) * 1.5, 0)
-		local lp = part(Vector3.new(0.9, 1.6, 0.9), CFrame.new(c) * off, Color3.fromRGB(200, 180, 255), NEON)
-		lp.Transparency = 0.15
+		local lp = part(Vector3.new(0.7, 1.2, 0.7), CFrame.new(c) * off, Color3.fromRGB(165, 125, 255), NEON)
+		lp.Transparency = 0.3
+		-- the lanterns belong to the catch beat: gone before the hero orbit, where a near one blew out to a white slab
+		task.delay(1.6, function()
+			fadeOut(lp, 0.5)
+		end)
 		local pl = Instance.new("PointLight")
 		pl.Color = Color3.fromRGB(190, 160, 255)
 		pl.Range = 10

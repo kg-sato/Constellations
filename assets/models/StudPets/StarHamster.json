@@ -1,0 +1,205 @@
+{
+ "id": "StarHamster",
+ "rarity": "Rare",
+ "height": 3.5,
+ "length": 3.477,
+ "width": 2.505,
+ "tris": 1324,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.0183,
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.9368,
+    -0.6846
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.9368,
+    -0.6846
+   ],
+   "bbox_size_roblox": [
+    2.505,
+    1.7922,
+    1.5172
+   ],
+   "tris": 452,
+   "motion": "hover"
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.7718,
+    -0.6591
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.6206,
+    -0.8068
+   ],
+   "bbox_size_roblox": [
+    2.3013,
+    1.7587,
+    1.7209
+   ],
+   "tris": 276,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.7718,
+    -0.6591
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.2911,
+    -1.5807
+   ],
+   "bbox_size_roblox": [
+    0.9776,
+    0.8961,
+    0.3157
+   ],
+   "tris": 96,
+   "motion": "follow"
+  },
+  {
+   "name": "Ring",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.7718,
+    -0.6591
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.3828,
+    -1.5858
+   ],
+   "bbox_size_roblox": [
+    2.0321,
+    2.0321,
+    0.1018
+   ],
+   "tris": 64,
+   "motion": "spin"
+  },
+  {
+   "name": "RingGlow",
+   "parent": "Ring",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.7718,
+    -0.6591
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.3828,
+    -1.5858
+   ],
+   "bbox_size_roblox": [
+    2.1638,
+    2.1638,
+    0.0611
+   ],
+   "tris": 64,
+   "motion": "glow",
+   "glow_color": [
+    170,
+    230,
+    255
+   ]
+  },
+  {
+   "name": "Jetpack",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.1608,
+    0.0537
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.0478,
+    0.3082
+   ],
+   "bbox_size_roblox": [
+    1.1812,
+    1.4439,
+    0.6517
+   ],
+   "tris": 208,
+   "motion": "thrust"
+  },
+  {
+   "name": "JetpackGlow",
+   "parent": "Jetpack",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.1608,
+    0.0537
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.1833,
+    0.3591
+   ],
+   "bbox_size_roblox": [
+    0.8556,
+    0.3666,
+    0.2446
+   ],
+   "tris": 56,
+   "motion": "glow",
+   "glow_color": [
+    170,
+    230,
+    255
+   ]
+  },
+  {
+   "name": "JetpackGlow2",
+   "parent": "Jetpack",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.1608,
+    0.0537
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.7082,
+    1.2422
+   ],
+   "bbox_size_roblox": [
+    0.0815,
+    0.7016,
+    0.9926
+   ],
+   "tris": 108,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    220,
+    90
+   ]
+  }
+ ]
+}
