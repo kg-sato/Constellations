@@ -22,6 +22,7 @@ local function tex(name: string): string?
 	return if okIds and type(UIAssetIds) == "table" then UIAssetIds[name] else nil
 end
 local STAR, SPARK, STREAK = tex("vfx_star4"), tex("vfx_spark"), tex("vfx_streak")
+local GLOW = tex("vfx_glow")
 
 local PetVFX = {}
 
@@ -247,6 +248,35 @@ local function rays(plane: Plane, color: Color3, n: number, len: number, width: 
 	end)
 end
 
+-- Day 4: a soft glow disc on the held backdrop plane (behind the pet, so the pet covers its middle). In the darker
+-- sections a dark pet had nothing to stand out from (an Epic Galaxy Shark in Zodiac Nebula was purple on purple).
+local function backGlow(plane: Plane, color: Color3, size: number, dur: number, peak: number)
+	if not GLOW or peak <= 0.02 then
+		return
+	end
+	local p = anchor(planeOf(plane))
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(size, size)
+	bb.LightInfluence = 0
+	bb.Parent = p
+	local img = Instance.new("ImageLabel")
+	img.BackgroundTransparency = 1
+	img.Size = UDim2.fromScale(1, 1)
+	img.Image = GLOW
+	img.ImageColor3 = color
+	img.ImageTransparency = 1
+	img.Parent = bb
+	add(dur, 0, { p }, function(u, t)
+		p.CFrame = planeOf(plane)
+		img.ImageTransparency = 1 - peak * math.min(1, t / 0.3, (1 - u) * dur / 0.5)
+	end)
+end
+
+-- 0 in the bright day sections, 1 in the darkest (ZonesConfig Lighting.Brightness runs 2.8 down to 1.5)
+local function sceneDark(): number
+	return math.clamp((2.6 - game:GetService("Lighting").Brightness) / 1.1, 0, 1)
+end
+
 -- motes orbiting a centre (Mythic)
 local function orbit(centre: Vector3, colors: { Color3 }, n: number, radius: number, size: number, dur: number)
 	-- spark sprites (solid neon balls read as blobs in front of the pet under bloom); balls only without the sprite
@@ -440,6 +470,7 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 		burst(centre, color, WHITE, 24, 0.7 * k, 10 * k, 0.8)
 		ring(floor, color, 0.8 * k, 5.5 * k, 0.5, 0, 0.25 * k)
 		if H then -- the rays hold for the hero moment and grow with the rarity
+			backGlow(plane, color:Lerp(WHITE, 0.7), (9 + R) * k, H, 0.7 * sceneDark())
 			rays(plane, color, 5 + R, (6 + R * 0.9) * k, (1.5 + R * 0.1) * k, H, 0.5, 2.4 * k, 0.42)
 			if R >= 4 then
 				streaks(centre, color, k)

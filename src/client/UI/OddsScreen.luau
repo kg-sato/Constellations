@@ -201,7 +201,8 @@ function OddsScreen.Build(body, args, api)
 			end
 			local p = tonumber(rate.chance) or 0
 			-- phones: 2 decimals (3 significant digits under 1%) so "14.1343%" can't wrap its "%" off the row
-			local chanceText = if stacked then string.format(if p >= 0.01 then "%.2f%%" else "%.3g%%", p * 100) else LuckMath.FormatChance(p)
+			-- stacked (phones): two significant digits under 1 %; three ("0.0647%") ran past the row on a 20:9 phone
+			local chanceText = if stacked then string.format(if p >= 0.01 then "%.2f%%" else "%.2g%%", p * 100) else LuckMath.FormatChance(p)
 			Kit.text(bg, { Name = "Chance", Text = chanceText, Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = if stacked then { 0.845, 0.745, 0.27, 0.47 } else { 0.855, 0.5, 0.25, 0.6 }, Stroke = 0.12 })
 		end
 		if not pets then

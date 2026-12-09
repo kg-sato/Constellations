@@ -13,6 +13,8 @@
 --   ride          tucked back on the mount, so the pet that made the catch is in view   hover  the summary (State.FallHover)
 -- A ring / star pickup kicks every Inner joint (burst). T4 "Thrust" emitters fire while launching / flying (full flame at
 -- the launch). Settings.ReducedMotion keeps every wing still, the ring unturned and the thrusters off.
+-- Day 4: every wing draws a ribbon trail and a few sparkles off each Top Outer tip while launching / flying, in the
+-- tier's own glow colour (client-local instances on the wing parts; off with ReducedMotion).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -33,7 +35,8 @@ local BURST = 420 -- deg/s kick on a pickup
 
 type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number }
 type Spin = { m: Motor6D, speed: number }
-type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number? }
+type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean }
+local TIP_DEFAULT = Color3.fromRGB(255, 226, 150) -- T1 has no glow parts: warm white-gold
 
 local State: any = nil
 local rigs: { [Model]: Rig } = {}
@@ -48,7 +51,63 @@ local function rigOf(wings: Model): Rig
 	if rig then
 		return rig
 	end
-	rig = { joints = {}, spins = {}, thrust = {}, thrustOn = false, thrustRate = 0 }
+	rig = { joints = {}, spins = {}, thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false }
+	-- the tier's glow colour for the tip trails
+	local tipColor = TIP_DEFAULT
+	for _, d in wings:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("Kind") == "glow" then
+			tipColor = d.Color
+			break
+		end
+	end
+	for _, d in wings:GetDescendants() do
+		if d:IsA("Motor6D") and d.Name == "Seg" and d.Part1 and d.Part1:GetAttribute("Seg") == "Outer" and (d.Part1:GetAttribute("Layer") or "Top") == "Top"
+			and not d.Part1:FindFirstChild("TipTrail") then
+			-- the tip sits opposite the wrist joint across the Outer part's centre (C1 = the wrist in the part's space)
+			local part = d.Part1 :: BasePart
+			local tip = -d.C1.Position * 0.9
+			local across = if math.abs(tip.Unit.Y) < 0.9 then tip.Unit:Cross(Vector3.yAxis).Unit else Vector3.xAxis
+			local a0 = Instance.new("Attachment")
+			a0.Name = "TipTrailA"
+			a0.Position = tip + across * 0.45
+			a0.Parent = part
+			local a1 = Instance.new("Attachment")
+			a1.Name = "TipTrailB"
+			a1.Position = tip - across * 0.45
+			a1.Parent = part
+			local tr = Instance.new("Trail")
+			tr.Name = "TipTrail"
+			tr.Attachment0, tr.Attachment1 = a0, a1
+			tr.Color = ColorSequence.new(tipColor:Lerp(Color3.new(1, 1, 1), 0.55), tipColor)
+			tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.6, 0.6), NumberSequenceKeypoint.new(1, 1) })
+			tr.WidthScale = NumberSequence.new(1, 0.15)
+			tr.Lifetime = 0.22 -- 13 studs of ribbon at the slowest flight speed; MaxLength caps the fast ones
+			tr.MinLength = 0.2
+			tr.MaxLength = 16 -- the chase camera sits 21 studs back: a longer ribbon swept across the whole screen at tier 6 speed
+			tr.LightEmission = 0.8
+			tr.LightInfluence = 0
+			tr.FaceCamera = true
+			tr.Enabled = false
+			tr.Parent = part
+			local e = Instance.new("ParticleEmitter")
+			e.Name = "TipSpark"
+			e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			e.Color = ColorSequence.new(Color3.new(1, 1, 1), tipColor)
+			e.LightEmission = 1
+			e.LightInfluence = 0
+			e.Rate = 24
+			e.Lifetime = NumberRange.new(0.4, 0.8)
+			e.Speed = NumberRange.new(0.5, 2)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0) })
+			e.Transparency = NumberSequence.new(0.1, 1)
+			e.Rotation = NumberRange.new(0, 360)
+			e.Enabled = false
+			e.Parent = a0
+			table.insert(rig.tips, tr)
+			table.insert(rig.tips, e)
+		end
+	end
 	for _, d in wings:GetDescendants() do
 		if d:IsA("Motor6D") and (d.Name == "Seg" or d.Name == "Flap") then
 			local p = d.Part1
@@ -227,6 +286,13 @@ local function step(rawDt: number)
 					end
 				else
 					rig.sputter = nil
+				end
+				local tipsOn = mode == "fly" or mode == "launch"
+				if tipsOn ~= rig.tipsOn then
+					rig.tipsOn = tipsOn
+					for _, t in rig.tips do
+						(t :: any).Enabled = tipsOn
+					end
 				end
 				if on ~= rig.thrustOn or (on and rate ~= rig.thrustRate) then
 					rig.thrustOn, rig.thrustRate = on, rate

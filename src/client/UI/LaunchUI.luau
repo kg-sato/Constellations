@@ -459,7 +459,14 @@ local function layout(mt)
 	el.Timing.Size = UDim2.fromScale(tw, th)
 	-- touch: the power card sits top-left; on 16:9 phones its right edge reached past the bar and hid the green band
 	local tx = if mt.Touch then math.max(0.6, UITheme.ux(mt, 0.014 + cw + TIM.BarW * s / 2 + 0.03)) else 0.6
-	el.Timing.Position = UDim2.fromScale(tx, 0.44)
+	-- touch: LAUNCH and the first-run hint above it sit under the bar; lift the bar so its foot and the marker's readout
+	-- stay clear of the hint (on a 20:9 phone the hint covered the "-20%" readout)
+	local tapY = 0.975 - lh - 0.012 - 0.05 * s
+	local ty = 0.44
+	if mt.Touch then
+		ty = math.clamp(tapY - 0.05 * s - 0.04 * s - (TIM.BarTop + TIM.BarH - TIM.H / 2), 0.34, 0.44)
+	end
+	el.Timing.Position = UDim2.fromScale(tx, ty)
 	local barW = TIM.BarW * s
 	local barY = TIM.BarTop + TIM.BarH / 2
 	UITheme.placeU(el.Bar, tw, th, tw / 2, barY, barW, TIM.BarH)
@@ -468,7 +475,7 @@ local function layout(mt)
 	el.Readout.Size = UDim2.fromScale(0.16 * s / tw, 0.07 * s / th)
 	placeMarker()
 	el.Tap.Size = UDim2.fromScale(math.min(0.75 * s, 0.9 * mt.W / mt.H), 0.1 * s)
-	tapAim = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, 0.975 - lh - 0.012 - 0.05 * s)
+	tapAim = UDim2.fromScale(if mt.Touch then 0.6 else 0.5, tapY)
 	el.Tap.Position = if phase == "Aim" and firstRun then tapAim else UDim2.fromScale(0.5, 0.86)
 	el.Result.Size = UDim2.fromScale(0.55 * s, 0.13 * s)
 	-- 0.27: at 0.1 the result sat on the flight section pill (DynamicHUD Arrival, top centre), which pops at the same launch;

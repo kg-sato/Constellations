@@ -189,6 +189,7 @@ local function build()
 	flash.BorderSizePixel = 0
 	flash.ZIndex = 2
 	flash.Active = false
+	flash.Visible = false -- shown only while it flashes (it runs past the screen on purpose)
 	flash.Parent = gui
 	el.Flash = flash
 
@@ -576,7 +577,14 @@ function RevealUI.Flash(color, strength)
 	end
 	f.BackgroundColor3 = color
 	f.BackgroundTransparency = 1 - math.clamp(tonumber(strength) or 0.22, 0, 0.3)
-	TweenService:Create(f, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+	f.Visible = true
+	local tw = TweenService:Create(f, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+	tw.Completed:Once(function()
+		if f.BackgroundTransparency >= 0.99 then -- a newer flash may be running
+			f.Visible = false
+		end
+	end)
+	tw:Play()
 end
 
 -- one-line anticipation tease ("Something stirs..."); nil fades it out

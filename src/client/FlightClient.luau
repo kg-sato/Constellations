@@ -1509,6 +1509,19 @@ function M.Start(_c: any)
 			warn("[FlightClient] WingMotion failed to load: " .. tostring(mod))
 		end
 	end
+	-- Day 4: client-local hub effects (motes, station sparkles, the pad's ring of light)
+	local ha = FlightFolder:FindFirstChild("HubAmbience")
+	if ha and ha:IsA("ModuleScript") then
+		local ok, mod = pcall(require, ha)
+		if ok and type(mod) == "table" and type(mod.Start) == "function" then
+			local okS, err = pcall(mod.Start, State)
+			if not okS then
+				warn("[FlightClient] HubAmbience.Start failed: " .. tostring(err))
+			end
+		else
+			warn("[FlightClient] HubAmbience failed to load: " .. tostring(mod))
+		end
+	end
 end
 
 return M

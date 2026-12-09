@@ -700,6 +700,9 @@ function M.Fit(model: Model, tier: string, camDir: Vector3?)
 	local side = Vector3.yAxis:Cross(toCam).Unit
 	local col = RIG[tier] or RIG.Pop
 	local pw = RIG_POWER[tier] or 1
+	if tier == "Pop" then -- the day tiers keep the section's own light: in the darker sections the low rig left a dark pet dim
+		pw *= 1 + 0.8 * math.clamp((2.6 - game:GetService("Lighting").Brightness) / 1.1, 0, 1)
+	end
 	local aim = c + Vector3.new(0, size.Y * 0.12, 0)
 	local function lamp(pos: Vector3, look: Vector3, color: Color3, brightness: number, range: number, angle: number?)
 		local p = Instance.new("Part")

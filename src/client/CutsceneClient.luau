@@ -636,7 +636,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			-- body and wings may leave the frame). The full stack put a Normal pet at about a sixth of the frame height.
 			h = heroExt.Y + 1.2 -- 0.3 under the mount to 0.9 over its back (the rider's shoes)
 			side = math.max(heroExt.X, heroExt.Z) * 1.05
-			mid = -3 + 0.9 - h * 0.5
+			-- aimed a little above the box's middle: a pet's mass sits at the top of its box (fins, tails and legs make
+			-- the box taller than the body), and a flat pet floated high over an empty lower half
+			mid = -3 + 0.9 - h * 0.42
 		end
 		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(16, 9)
 		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
@@ -769,6 +771,15 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if not wait(LADDER_LOCK) then
 			return false
 		end
+		-- Studio QA only: hold the locked ladder for the UI sweep's probe and capture (0 on live servers)
+		local ladHold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_LadderHold")) or 0 else 0
+		if ladHold > 0 then
+			f.scale = 0
+			if not sleep(token, ladHold) then
+				return false
+			end
+			f.scale = 1
+		end
 		return true -- the eased fall speed stays for the tier's set-piece: the catch follows within 2 s
 	end
 
@@ -783,7 +794,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if not wait(0.3) then
 			return false
 		end
-		heroShot(0.12, nil, bandTop, 2.4, 1, true, true)
+		heroShot(0.12, nil, bandTop, 2.4, 0.85, true, true) -- 0.85: the box may run a touch past the band's foot
 		local h0 = f.hover
 		if h0 and not skipped and not reducedOn then
 			f.hover = h0 + Vector3.new(0, 1.6, 0)
@@ -1235,6 +1246,19 @@ function M.Start(_c: any)
 			local raw = lp:GetAttribute("QAReveal")
 			local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 			if type(raw) ~= "string" or raw == "" or not (hrp and hrp:IsA("BasePart")) then
+				return
+			end
+			if raw == "abort" then -- the UI sweep ends a held reveal (QA_LadderHold) and puts the character back in the plaza
+				M.Abort()
+				cleanup(hrp.CFrame)
+				local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+				if hum then
+					hum.PlatformStand = false
+				end
+				hrp.CFrame = CFrame.new(0, 7, 20)
+				State.FallCaught, State.FallHover = nil, nil
+				State.SetFlightState("Hub")
+				State.Signals.RevealFinished:Fire()
 				return
 			end
 			local ok, payload = pcall(function()

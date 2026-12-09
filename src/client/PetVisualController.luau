@@ -937,6 +937,23 @@ local function refreshPedestal(ped: BasePart)
 	ring.CanTouch = false
 	ring.CastShadow = false
 	ring.Parent = pedFolder
+	local rank = tonumber(PetsConfig.Rarities[rarity].Tier) or 1
+	if rank >= 3 then -- Day 4: Rare and up shed rising sparkles in the rarity colour, more with each rank
+		local sp = Instance.new("ParticleEmitter")
+		sp.Name = "RaritySparkle"
+		sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		sp.Color = ColorSequence.new(Color3.new(1, 1, 1), PetsConfig.Rarities[rarity].Color)
+		sp.LightEmission = 1
+		sp.LightInfluence = 0
+		sp.Rate = (rank - 2) * 2.5
+		sp.Lifetime = NumberRange.new(1.2, 2)
+		sp.Speed = NumberRange.new(1.5, 3)
+		sp.EmissionDirection = Enum.NormalId.Right -- the ring is a cylinder on its side: its +X is world up
+		sp.SpreadAngle = Vector2.new(25, 25)
+		sp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45 * math.sqrt(scale)), NumberSequenceKeypoint.new(1, 0) })
+		sp.Transparency = NumberSequence.new(0.1, 1)
+		sp.Parent = ring
+	end
 	local d: Display = { rig = makeRig(model), base = base, phase = math.random() * 6.28, ring = ring, flying = flying, scale = scale }
 	displays[ped] = d
 	table.insert(displayList, d)

@@ -957,6 +957,23 @@ local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterR
 local WALL_STEP = 205 -- corridor studs between wall centres (a 260-stud wall covers about 277 of them)
 local WALL_OFF = 210 -- a wall centre's distance from the corridor line (its front stands about 170 out)
 local WALL_CLEAR_S = 120 -- no wall before this s: the hub island
+-- Day 4: each section's walls are stretched upward about their centre (top higher, foot lower), so the wedge of sky
+-- left above the valley narrows and the foot meets the valley floor; more on the lower meshes and in the two sections
+-- that measured the least scenery (Thunder Spire, Zodiac Nebula). Parts keep their place across and along the wall.
+local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.35, 1.4 }
+local function stretchUp(a: Model, tall: number)
+	local pivot = a:GetPivot()
+	for _, d in a:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = pivot:ToObjectSpace(d.CFrame)
+			local up = rel:VectorToObjectSpace(Vector3.yAxis) -- the model's up in the part's own axes
+			local s, g = d.Size, tall - 1
+			d.Size = Vector3.new(s.X * (1 + g * math.abs(up.X)), s.Y * (1 + g * math.abs(up.Y)), s.Z * (1 + g * math.abs(up.Z)))
+			d.CFrame = pivot * (rel.Rotation + rel.Position * Vector3.new(1, tall, 1))
+		end
+	end
+end
+
 local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, megaSide: string)
 	local CM = ctx.CorridorMath
 	local name = WALLS[zone.Id]
@@ -985,6 +1002,7 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 				return
 			end
 			a:ScaleTo(k)
+			stretchUp(a, WALL_TALL[zone.Id] or 1)
 			local axis: Vector3 = CM.worldPos(s, 0, 0)
 			local pos: Vector3 = CM.worldPos(s, sign * off, 0) + Vector3.new(0, dy, 0)
 			local toAxis = Vector3.new(axis.X - pos.X, 0, axis.Z - pos.Z).Unit
