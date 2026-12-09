@@ -31,6 +31,7 @@ MAP.update({
     "rv_mythic": "qa/day3_p5/mythic_04.2s.png", "rv_secret_orb": "qa/day3_p5/secret_04.0s.png",
     "rv_secret": "qa/day3_p5/secret_06.0s.png", "rv_multi": "qa/day3_p5/multi_05.0s.png",
     "land_summary": "qa/ui_sweep/aerial_summary/pc_16x9.png", "land_summary_phone": "qa/ui_sweep/aerial_summary/phone_20x9.png",
+    "land_milestone": "qa/ui_sweep/aerial_milestone/pc_16x9.png", "land_milestone_phone": "qa/ui_sweep/aerial_milestone/phone_20x9.png",
     "hub_phone": "qa/ui_sweep/hub/phone_20x9.png", "hub_ultrawide": "qa/ui_sweep/hub/ultrawide_21x9.png",
     "hub_ipad": "qa/ui_sweep/hub/ipad_4x3.png",
     "prop_skytemple": "qa/day3_props/ingame/SkyTemple.png", "prop_citadel": "qa/day3_props/ingame/StormCitadel.png",

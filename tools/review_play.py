@@ -1,7 +1,7 @@
 """Coordinator only: record a guided gameplay tour for outside reviewers (qa/review/clips/<NN>_<name>.mp4, local, not committed).
 Starts Play, then records one clip per beat with Studio MCP video_capture while driving the game through the Studio-only QA
 seams (TestWing, AutoTest, QAOpenScreen) and normal HubAction remotes. Stops Play at the end.
-    python tools/review_play.py [beat ...]      beats: spawn tour menus starter route reveals plot (default: all)"""
+    python tools/review_play.py [beat ...]      beats: spawn tour menus starter route reveals secret plot (default: all)"""
 import ctypes, pathlib, re, shutil, subprocess, sys, time
 from ctypes import wintypes
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -101,9 +101,17 @@ def set_wing(wing):
     time.sleep(4)  # the attach, plus the new mesh and texture loading on the client
 
 
-def flight():
+def start_flight():
     print("start", studio.run(M1_START, "Server").strip()[-80:])
+
+
+def flight_wait():
     return wait_attr("AutoTestState", lambda v: v == "Done" or v.startswith("Failed"), 150)
+
+
+def flight():
+    start_flight()
+    return flight_wait()
 
 
 def plot():
@@ -123,14 +131,22 @@ cam.CameraType = Enum.CameraType.Custom
 return 'orbit done'""")
 
 
-def reveals():  # Legendary, Mythic and Secret staged reveals through the Studio-only QAReveal seam (tools/reveal_check.py)
+LEG_MYTH = (("Legendary", "Normal", 7), ("Mythic", "Giant", 9.5))
+SECRET = (("Secret", "Colossal", 16),)
+
+
+def reveals(cases=LEG_MYTH):  # staged reveals through the Studio-only QAReveal seam (tools/reveal_check.py)
     import json
     from reveal_check import payload
-    for case, size, secs in (("Legendary", "Normal", 7), ("Mythic", "Giant", 9.5), ("Secret", "Colossal", 12)):
-        cli("p:SetAttribute('QAReveal', '') return 1")
+    # one client call schedules all three (an MCP round trip can take 3-5 s, which drifted per-step timing)
+    code, at = "", 0.3
+    for case, size, secs in cases:
         raw = json.dumps(payload(case, size))
-        cli(f"task.delay(0.3, function() p:SetAttribute('QAReveal', '{raw}') end) return 1")
-        time.sleep(secs)
+        code += (f"task.delay({at - 0.2:.1f}, function() p:SetAttribute('QAReveal', '') end) "
+                 f"task.delay({at:.1f}, function() p:SetAttribute('QAReveal', '{raw}') end) ")
+        at += secs
+    cli(code + "return 1")
+    time.sleep(at)
     return "reveals done"
 
 
@@ -139,8 +155,11 @@ BEATS = [  # (name, record seconds, action[, setup run before recording])
     ("tour", 20, tour),
     ("menus", 26, menus),
     ("starter", 26, flight, lambda: set_wing("1:0")),  # Day 3: flights 1.5x longer, plus the Launchpad scene
-    ("route", 36, flight, lambda: set_wing("6:200000")),
-    ("reveals", 30, reveals),
+    # started before the capture (the start call alone can take 4 s): the whole route, stall, catch and summary fit in
+    # the 30 s video_capture limit; the starter beat shows the Launchpad scene
+    ("route", 30, flight_wait, lambda: set_wing("6:200000"), start_flight),
+    ("reveals", 30, reveals, lambda: set_wing("6:200000")),  # own T6 setup, so the beat can be re-recorded alone
+    ("secret", 24, lambda: reveals(SECRET), lambda: set_wing("6:200000")),  # Studio video_capture stops at 30 s
     ("plot", 12, plot),
 ]
 
