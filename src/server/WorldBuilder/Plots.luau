@@ -55,7 +55,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		local ped = Part({ Name = "Pedestal_" .. k, Size = PED_SIZE, CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)), Color = WHITE, Solid = true, Parent = m })
 		-- REF-031: S4 pedestal mesh (4 x 2.5 x 4, white and gold) when inserted; the Part stays as the invisible
 		-- collider that carries the attributes, socket, prompt and sign (its top = the mesh top).
-		local visual = Util.Asset(ctx, "Props", "Pedestal")
+		local visual = Util.Asset(ctx, "Props", "HubPedestal") or Util.Asset(ctx, "Props", "Pedestal") -- Day 5: the stud-brick pedestal first
 		local socketY = PED_SIZE.Y / 2 + 0.15 -- gold cap top
 		if visual then
 			socketY = PED_SIZE.Y / 2 -- mesh top = Part top
@@ -94,33 +94,72 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	local frontX = centre.X + fx * (half.X - inset)
 	local sideOff = half.Z - inset
 	local spacing = (2 * sideOff) / 4
-	local function post(x: number, z: number)
-		Cyl("FencePost", Vector3.new(x, topY - 0.15, z), 3.2, 1.1, WHITE, m, true)
-	end
-	for n = 0, 4 do
-		post(backX, centre.Z - sideOff + n * spacing)
-	end
-	for _, sz in { -1, 1 } do
-		for n = 1, 4 do
-			post(backX + fx * n * spacing, centre.Z + sz * sideOff)
+	-- Day 5: one U-shaped PlotFence mesh per plot (13 stud posts with gold caps on a base strip; its rails and pickets
+	-- are the PlotFenceTint object in the plot colour) and three invisible walls for the collision, instead of 13 post
+	-- and 6 rail parts. The front (-Z of the mesh) faces the hub.
+	local fence = Util.Asset(ctx, "Props", "PlotFence")
+	if fence then
+		local at = Vector3.new(centre.X, topY - 0.05, centre.Z)
+		fence:PivotTo(CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)))
+		for _, d in fence:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("Kind") == "tint" then
+				d.Color = accent
+			end
 		end
-	end
-	for _, y in { 1.15, 2.35 } do
-		Part({ Name = "Rail", Size = Vector3.new(0.5, 0.45, 2 * sideOff), CFrame = CFrame.new(backX, topY + y, centre.Z), Color = accent, Solid = true, Parent = m })
-		local x0, x1 = backX + fx * 0.45, frontX
+		fence.Name = "Fence"
+		fence.Parent = m
+		local wallH = 4
+		Part({ Name = "FenceWall", Size = Vector3.new(1, wallH, 2 * sideOff + 1), CFrame = CFrame.new(backX, topY + wallH / 2, centre.Z), Color = WHITE, Transparency = 1, Solid = true, Shadow = false, Parent = m })
 		for _, sz in { -1, 1 } do
-			Part({ Name = "Rail", Size = Vector3.new(math.abs(x1 - x0), 0.45, 0.5), CFrame = CFrame.new((x0 + x1) / 2, topY + y + 0.08, centre.Z + sz * sideOff), Color = accent, Solid = true, Parent = m })
+			Part({ Name = "FenceWall", Size = Vector3.new(math.abs(frontX - backX) - 1.1, wallH, 1), CFrame = CFrame.new((backX + frontX) / 2 + fx * 0.55, topY + wallH / 2 + 0.02, centre.Z + sz * sideOff), Color = WHITE, Transparency = 1, Solid = true, Shadow = false, Parent = m })
+		end
+	else
+		local function post(x: number, z: number)
+			Cyl("FencePost", Vector3.new(x, topY - 0.15, z), 3.2, 1.1, WHITE, m, true)
+		end
+		for n = 0, 4 do
+			post(backX, centre.Z - sideOff + n * spacing)
+		end
+		for _, sz in { -1, 1 } do
+			for n = 1, 4 do
+				post(backX + fx * n * spacing, centre.Z + sz * sideOff)
+			end
+		end
+		for _, y in { 1.15, 2.35 } do
+			Part({ Name = "Rail", Size = Vector3.new(0.5, 0.45, 2 * sideOff), CFrame = CFrame.new(backX, topY + y, centre.Z), Color = accent, Solid = true, Parent = m })
+			local x0, x1 = backX + fx * 0.45, frontX
+			for _, sz in { -1, 1 } do
+				Part({ Name = "Rail", Size = Vector3.new(math.abs(x1 - x0), 0.45, 0.5), CFrame = CFrame.new((x0 + x1) / 2, topY + y + 0.08, centre.Z + sz * sideOff), Color = accent, Solid = true, Parent = m })
+			end
 		end
 	end
 
 	-- Banner (REF-007): two posts with gold finials, a board in the plot colour with a gold top trim, facing the hub;
 	-- the owner Sign sits above it (S5 WorldBillboards fills it).
 	local bp: Vector3 = WC.BannerPosition(i)
+	local at = Vector3.new(bp.X, topY + 7, bp.Z)
+	-- Day 5: the PlotBanner mesh (two posts with finials, a framed board under a stepped roof; its face panel is the
+	-- PlotBannerTint object in the plot colour). An invisible "Banner" part at the board keeps the owner Sign
+	-- (WorldBillboards finds it by that name); the sign sits over the roof (top 10.4).
+	local sign = Util.Asset(ctx, "Props", "PlotBanner")
+	if sign then
+		local foot = Vector3.new(bp.X, topY - 0.05, bp.Z)
+		sign:PivotTo(CFrame.lookAt(foot, foot + Vector3.new(fx, 0, 0)))
+		for _, d in sign:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("Kind") == "tint" then
+				d.Color = accent
+			end
+		end
+		sign.Name = "BannerVisual"
+		sign.Parent = m
+		local board = Part({ Name = "Banner", Size = Vector3.new(11, 2.8, 0.4), CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)), Color = accent, Transparency = 1, Shadow = false, Parent = m })
+		Util.Sign(board, "EMPTY PLOT", "Plot " .. i, 12, 3, 5.3, { PlotIndex = i })
+		return m
+	end
 	for _, sz in { -1, 1 } do
 		Cyl("BannerPost", Vector3.new(bp.X, topY - 0.15, bp.Z + sz * 6.3), 9.2, 1, WHITE, m, true)
 		Ball("Finial", Vector3.new(bp.X, topY + 9.3, bp.Z + sz * 6.3), 1.6, GOLD, m)
 	end
-	local at = Vector3.new(bp.X, topY + 7, bp.Z)
 	local board = Part({ Name = "Banner", Size = Vector3.new(12.2, 4, 0.6), CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)), Color = accent, Parent = m })
 	Part({ Name = "BannerTrim", Size = Vector3.new(13, 0.7, 0.9), CFrame = CFrame.lookAt(at, at + Vector3.new(fx, 0, 0)) * CFrame.new(0, 2.15, 0), Color = GOLD, Parent = m })
 	-- 4.3 up: the whole 3-stud sign clears the gold trim (top 2.5 above the board centre), which hid the income line

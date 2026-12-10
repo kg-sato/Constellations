@@ -4,6 +4,8 @@
 --   motes     slow star motes drifting over the whole plaza, shifting gold -> pink -> cyan over their life
 --   stations  rising sparkles at the Wing Shop, Training Shrine and Daily Chest in each station's own colour
 --   pad       a ring of light streaks and stars rising round the Launch Pad, so the way to fly reads from the spawn
+--   displays  (Day 5) the next three wing tiers the player can buy stand over the Wing Shop's display plinths: real
+--             wing models at 0.36 size, client-only, rebuilt when the player's wing tier changes
 -- Everything is off while the local player is away on a run. Settings.ReducedMotion keeps the slow motes only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -30,6 +32,9 @@ local STATIONS = {
 	{ Key = "DailyChest", Color = GOLD },
 }
 local PAD_RING, PAD_POSTS = 11, 8
+
+local DISPLAY_X = { -5.5, 0, 5.5 } -- the HubWingShop plinths, in the shop's own frame (plinth tops 2.3 over the floor)
+local DISPLAY_SCALE = 0.36
 
 type Fx = { e: ParticleEmitter, rate: number, motion: boolean }
 local fx: { Fx } = {}
@@ -144,6 +149,62 @@ function M.Start(state: any)
 		})
 	end
 	refresh()
+	-- Day 5: wing tiers on show at the Wing Shop (only when the HubWingShop prop is installed: it has the plinths)
+	local Players = game:GetService("Players")
+	local lp = Players.LocalPlayer
+	local okW, WingsConfig = pcall(function()
+		return require(Config:WaitForChild("WingsConfig", 5) :: ModuleScript) :: any
+	end)
+	local shown = Instance.new("Folder")
+	shown.Name = "WingDisplays"
+	shown.Parent = folder
+	local shownFrom = -1
+	local function displays()
+		local hubModel = workspace:FindFirstChild("HubIsland")
+		local shop = hubModel and hubModel:FindFirstChild("WingShop")
+		local wings = ReplicatedStorage:FindFirstChild("Assets") and (ReplicatedStorage :: any).Assets:FindFirstChild("Wings")
+		if not (shop and shop:GetAttribute("Displays") == true and wings and okW and type(WingsConfig) == "table" and lp) then
+			return
+		end
+		local list = WingsConfig.List
+		local tier = math.clamp(tonumber(lp:GetAttribute("WingTier")) or 1, 1, #list)
+		local from = math.clamp(tier + 1, 2, math.max(2, #list - 2))
+		if from == shownFrom then
+			return
+		end
+		shownFrom = from
+		shown:ClearAllChildren()
+		local at: Vector3 = hub.WingShop
+		local base = Vector3.new(at.X, hub.TopY, at.Z)
+		local cf = CFrame.lookAt(base, base + Vector3.new(if at.X >= 0 then -1 else 1, 0, 0)) -- the shop's frame (Hub.luau)
+		for k, x in DISPLAY_X do
+			local def = list[from + k - 1]
+			local src = def and wings:FindFirstChild(def.Id)
+			if src and src:IsA("Model") then
+				local m = src:Clone()
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.Anchored = true
+						d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = false, false, false, false
+					elseif d:IsA("ParticleEmitter") and d.Name == "Thrust" then
+						d.Enabled = false
+					end
+				end
+				pcall(function()
+					m:ScaleTo(DISPLAY_SCALE)
+				end)
+				-- the wings' back (what a player sees on an avatar) faces the visitor coming from the runway
+				m:PivotTo(cf * CFrame.new(x, 5.4, 5.5) * CFrame.Angles(0, math.pi, 0))
+				m.Name = def.Id
+				m.Parent = shown
+			end
+		end
+	end
+	task.defer(displays)
+	if lp then
+		lp:GetAttributeChangedSignal("WingTier"):Connect(displays)
+	end
+	task.delay(4, displays) -- the hub or the wing templates may still be streaming in at start
 	if state and state.Signals then
 		if state.Signals.FlightStateChanged then
 			state.Signals.FlightStateChanged:Connect(refresh)

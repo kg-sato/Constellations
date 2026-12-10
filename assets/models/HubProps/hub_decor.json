@@ -1,0 +1,408 @@
+{
+ "HubPedestal": {
+  "objects": [
+   "HubPedestal"
+  ],
+  "tris": 174,
+  "tris_per_object": {
+   "HubPedestal": 174
+  },
+  "centres": {
+   "HubPedestal": [
+    -0.0,
+    1.25,
+    0.0
+   ]
+  },
+  "stud": {
+   "HubPedestal": true
+  },
+  "size": [
+   4.0,
+   2.5,
+   4.0
+  ],
+  "bbox_min": [
+   -2.0,
+   0.0,
+   -2.0
+  ],
+  "bbox_max": [
+   2.0,
+   2.5,
+   2.0
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "PlotFence": {
+  "objects": [
+   "PlotFence",
+   "PlotFenceTint"
+  ],
+  "tris": 1580,
+  "tris_per_object": {
+   "PlotFence": 1076,
+   "PlotFenceTint": 504
+  },
+  "centres": {
+   "PlotFence": [
+    -0.0,
+    1.7,
+    0.0
+   ],
+   "PlotFenceTint": [
+    -0.0,
+    1.5,
+    0.0875
+   ]
+  },
+  "stud": {
+   "PlotFence": true,
+   "PlotFenceTint": false
+  },
+  "size": [
+   43.6,
+   3.6,
+   43.6
+  ],
+  "bbox_min": [
+   -21.8,
+   -0.1,
+   -21.8
+  ],
+  "bbox_max": [
+   21.8,
+   3.5,
+   21.8
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "PlotBanner": {
+  "objects": [
+   "PlotBanner",
+   "PlotBannerTint"
+  ],
+  "tris": 376,
+  "tris_per_object": {
+   "PlotBanner": 364,
+   "PlotBannerTint": 12
+  },
+  "centres": {
+   "PlotBanner": [
+    -0.0,
+    5.175,
+    0.0
+   ],
+   "PlotBannerTint": [
+    -0.0,
+    7.0,
+    -0.32
+   ]
+  },
+  "stud": {
+   "PlotBanner": true,
+   "PlotBannerTint": false
+  },
+  "size": [
+   14.0,
+   10.45,
+   1.6
+  ],
+  "bbox_min": [
+   -7.0,
+   -0.05,
+   -0.8
+  ],
+  "bbox_max": [
+   7.0,
+   10.4,
+   0.8
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "LampPost": {
+  "objects": [
+   "LampPost",
+   "LampPostGlow"
+  ],
+  "tris": 234,
+  "tris_per_object": {
+   "LampPost": 222,
+   "LampPostGlow": 12
+  },
+  "centres": {
+   "LampPost": [
+    -0.0,
+    3.2,
+    0.0
+   ],
+   "LampPostGlow": [
+    -0.0,
+    5.63,
+    0.0
+   ]
+  },
+  "stud": {
+   "LampPost": true,
+   "LampPostGlow": false
+  },
+  "size": [
+   2.0,
+   6.6,
+   2.0
+  ],
+  "bbox_min": [
+   -1.0,
+   -0.1,
+   -1.0
+  ],
+  "bbox_max": [
+   1.0,
+   6.5,
+   1.0
+  ],
+  "glow_color": [
+   255,
+   236,
+   150
+  ],
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "RimPost": {
+  "objects": [
+   "RimPost"
+  ],
+  "tris": 146,
+  "tris_per_object": {
+   "RimPost": 146
+  },
+  "centres": {
+   "RimPost": [
+    -0.0,
+    2.29,
+    0.0
+   ]
+  },
+  "stud": {
+   "RimPost": true
+  },
+  "size": [
+   2.4,
+   4.78,
+   2.4
+  ],
+  "bbox_min": [
+   -1.2,
+   -0.1,
+   -1.2
+  ],
+  "bbox_max": [
+   1.2,
+   4.68,
+   1.2
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "Hedge": {
+  "objects": [
+   "Hedge"
+  ],
+  "tris": 232,
+  "tris_per_object": {
+   "Hedge": 232
+  },
+  "centres": {
+   "Hedge": [
+    -0.0,
+    1.25,
+    0.0
+   ]
+  },
+  "stud": {
+   "Hedge": true
+  },
+  "size": [
+   5.9,
+   2.7,
+   2.56
+  ],
+  "bbox_min": [
+   -2.95,
+   -0.1,
+   -1.28
+  ],
+  "bbox_max": [
+   2.95,
+   2.6,
+   1.28
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "Planter": {
+  "objects": [
+   "Planter"
+  ],
+  "tris": 272,
+  "tris_per_object": {
+   "Planter": 272
+  },
+  "centres": {
+   "Planter": [
+    -0.0,
+    1.48,
+    0.0
+   ]
+  },
+  "stud": {
+   "Planter": true
+  },
+  "size": [
+   3.98,
+   3.16,
+   3.98
+  ],
+  "bbox_min": [
+   -1.99,
+   -0.1,
+   -1.99
+  ],
+  "bbox_max": [
+   1.99,
+   3.06,
+   1.99
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "Bench": {
+  "objects": [
+   "Bench"
+  ],
+  "tris": 220,
+  "tris_per_object": {
+   "Bench": 220
+  },
+  "centres": {
+   "Bench": [
+    -0.0,
+    1.25,
+    0.0
+   ]
+  },
+  "stud": {
+   "Bench": true
+  },
+  "size": [
+   5.9,
+   2.6,
+   2.12
+  ],
+  "bbox_min": [
+   -2.95,
+   -0.05,
+   -1.06
+  ],
+  "bbox_max": [
+   2.95,
+   2.55,
+   1.06
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "FlagPole": {
+  "objects": [
+   "FlagPole",
+   "FlagPoleTint"
+  ],
+  "tris": 178,
+  "tris_per_object": {
+   "FlagPole": 162,
+   "FlagPoleTint": 16
+  },
+  "centres": {
+   "FlagPole": [
+    -0.0,
+    6.4,
+    0.0
+   ],
+   "FlagPoleTint": [
+    -1.975,
+    11.1,
+    0.0
+   ]
+  },
+  "stud": {
+   "FlagPole": true,
+   "FlagPoleTint": false
+  },
+  "size": [
+   4.45,
+   13.0,
+   1.2
+  ],
+  "bbox_min": [
+   -3.85,
+   -0.1,
+   -0.6
+  ],
+  "bbox_max": [
+   0.6,
+   12.9,
+   0.6
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
+ "Crates": {
+  "objects": [
+   "Crates"
+  ],
+  "tris": 322,
+  "tris_per_object": {
+   "Crates": 322
+  },
+  "centres": {
+   "Crates": [
+    -0.0,
+    1.98,
+    0.0
+   ]
+  },
+  "stud": {
+   "Crates": true
+  },
+  "size": [
+   4.7219,
+   4.16,
+   3.51
+  ],
+  "bbox_min": [
+   -2.361,
+   -0.1,
+   -1.755
+  ],
+  "bbox_max": [
+   2.361,
+   4.06,
+   1.755
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ }
+}

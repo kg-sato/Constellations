@@ -47,6 +47,32 @@ local C = {
 
 local Hub = {}
 
+-- Day 5 lobby props (tools/art/hub_stations.py, hub_decor.py -> Assets.Props, installed by tools/hub_props_swap.py):
+-- a clone stands with its ground-centre pivot on `cf` (sunk 0.05: the meshes reach 0.1 under their origin, so no face
+-- shares the floor's plane), its front (-Z) along cf.LookVector. tint colours the <Name>Tint object; solid turns on the
+-- collision the swap tool baked into the main mesh (no collider parts: every part counts against the world budget).
+local function prop(ctx: Ctx, name: string, cf: CFrame, parent: Instance, o: { Tint: Color3?, Solid: boolean?, Name: string? }?): Model?
+	local m = Util.Asset(ctx, "Props", name)
+	if not m then
+		return nil
+	end
+	m:PivotTo(cf * CFrame.new(0, -0.05, 0))
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			if o and o.Tint and d:GetAttribute("Kind") == "tint" then
+				d.Color = o.Tint
+			end
+			if o and o.Solid and d:GetAttribute("Collide") == true then
+				d.CanCollide = true
+			end
+		end
+	end
+	m.Name = if o and o.Name then o.Name else name
+	m.Parent = parent
+	return m
+end
+Hub.Prop = prop
+
 -- V-shaped arrow pointing along cf.LookVector (local -Z). The two arms sit `lift` apart in local Y so their top and
 -- bottom faces never share a plane where they cross at the tip.
 local function chevron(parent: Instance, cf: CFrame, len: number, width: number, thick: number, color: Color3, material: Enum.Material?, transparency: number?, lift: number)
@@ -153,6 +179,9 @@ local function buildCore(ctx: Ctx): Model
 		Part({ Name = "Rim", Size = Vector3.new(2 * half, rimH, rimW), CFrame = CFrame.new(centre.X, rimY, centre.Z + sz * (ez - rimW / 2)), Color = C.Rim, Solid = true, Parent = rimFolder })
 	end
 	local function post(x: number, z: number, cap: boolean)
+		if prop(ctx, "RimPost", CFrame.new(x, top, z), rimFolder) then
+			return -- Day 5: a stud-brick post with a faceted gold cap (one mesh instead of a post and a ball)
+		end
 		Cyl("Post", Vector3.new(x, top - 0.1, z), 3.4, 2.2, C.Post, rimFolder, true)
 		if cap then
 			Ball("PostCap", Vector3.new(x, top + 3.6, z), 1.8, C.Gold, rimFolder)
@@ -247,8 +276,11 @@ local function buildCore(ctx: Ctx): Model
 	for k = 0, 3 do
 		local lz = spawnPos.Z - 10 - k * 15
 		for _, sx in { -1, 1 } do
-			Cyl("LampPost", Vector3.new(pad.X + sx * 8, top - 0.1, lz), 4.6, 0.7, C.White, model)
-			Ball("Lamp", Vector3.new(pad.X + sx * 8, top + 4.9, lz), 1.6, C.Lamp, model, Enum.Material.Neon)
+			-- Day 5: a lantern post (LampPost + its Neon LampPostGlow) when the prop is installed
+			if not prop(ctx, "LampPost", CFrame.new(pad.X + sx * 8, top, lz), model) then
+				Cyl("LampPost", Vector3.new(pad.X + sx * 8, top - 0.1, lz), 4.6, 0.7, C.White, model)
+				Ball("Lamp", Vector3.new(pad.X + sx * 8, top + 4.9, lz), 1.6, C.Lamp, model, Enum.Material.Neon)
+			end
 		end
 	end
 
@@ -280,10 +312,32 @@ local function buildCore(ctx: Ctx): Model
 	for _, b in { { 0.3, 0.84 }, { 0.42, 0.1 }, { 0.2, 0.61 } } do
 		for _, sx in { -1, 1 } do
 			local bp = Vector3.new(centre.X + sx * b[1] * hx, top, centre.Z + b[2] * hz)
-			-- blocky bushes (pixel style): two offset cubes, heights 0.07 apart so no faces share a plane
-			Part({ Name = "Bush", Size = Vector3.new(3.6, 3.03, 3.6), CFrame = CFrame.new(bp + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, sx * 0.3, 0), Color = C.Leaf, Parent = model })
-			Part({ Name = "Bush", Size = Vector3.new(2.4, 2.1, 2.4), CFrame = CFrame.new(bp + Vector3.new(sx * 1.9, 0.9, 0.9)) * CFrame.Angles(0, sx * 0.75, 0), Color = C.Leaf2, Parent = model })
+			-- Day 5: a trimmed stud hedge with flowers; the two offset cubes stay as the fallback
+			if not prop(ctx, "Hedge", CFrame.new(bp) * CFrame.Angles(0, sx * 0.3, 0), model, { Solid = true }) then
+				-- blocky bushes (pixel style): two offset cubes, heights 0.07 apart so no faces share a plane
+				Part({ Name = "Bush", Size = Vector3.new(3.6, 3.03, 3.6), CFrame = CFrame.new(bp + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, sx * 0.3, 0), Color = C.Leaf, Parent = model })
+				Part({ Name = "Bush", Size = Vector3.new(2.4, 2.1, 2.4), CFrame = CFrame.new(bp + Vector3.new(sx * 1.9, 0.9, 0.9)) * CFrame.Angles(0, sx * 0.75, 0), Color = C.Leaf2, Parent = model })
+			end
 		end
+	end
+	-- Day 5 lobby dressing (mirrored pairs across X = 0, clear of the walkways): planters between the runway lamps,
+	-- benches beside the plaza and station walkways (facing them), pennants at the pad approach and behind the plaza,
+	-- crates either side of the Daily Chest and two star statues facing the spawn before the pad.
+	local spawnZ: number = hub.Spawn.Position.Z
+	local station: Vector3 = hub.WingShop
+	local chestAt: Vector3 = hub.DailyChest
+	local FLAGS = { RGB(255, 120, 205), RGB(80, 215, 255), RGB(255, 205, 70) }
+	for _, sx in { -1, 1 } do
+		for _, lz in { spawnZ - 17.5, spawnZ - 32.5 } do
+			prop(ctx, "Planter", CFrame.new(pad.X + sx * 10.5, top, lz), model, { Solid = true })
+		end
+		local turn = CFrame.Angles(0, math.pi, 0)
+		prop(ctx, "Bench", CFrame.new(sx * 32, top, spawnZ + 5.6), model, { Solid = true }) -- faces the plaza walkway (-Z)
+		prop(ctx, "Bench", CFrame.new(sx * 24, top, station.Z - 5.6) * turn, model, { Solid = true }) -- faces the station walkway (+Z)
+		prop(ctx, "FlagPole", CFrame.new(pad.X + sx * (padR + 8), top, pad.Z + 14) * (if sx < 0 then turn else CFrame.identity), model, { Tint = FLAGS[if sx < 0 then 1 else 2] })
+		prop(ctx, "FlagPole", CFrame.new(sx * 21, top, spawnZ + 14) * (if sx < 0 then turn else CFrame.identity), model, { Tint = FLAGS[3] })
+		prop(ctx, "Crates", CFrame.new(chestAt.X + sx * 10.5, top, chestAt.Z + 3) * CFrame.Angles(0, sx * 0.5, 0), model, { Solid = true })
+		prop(ctx, "StarStatue", CFrame.new(pad.X + sx * 14.5, top, pad.Z + padR + 11) * turn, model, { Solid = true }) -- front toward the spawn (+Z)
 	end
 	-- Day 2 P6: sculpted cloud meshes (one fused surface, flat base) replace the ball clusters; 3 balls stay as the fallback
 	for i, c in { { 1.22, -16, 0.2, 22 }, { 1.12, -24, -0.55, 30 }, { 0.58, -20, 1.26, 24 }, { 0.92, -29, 0.92, 30 } } do
@@ -391,6 +445,16 @@ local function buildLaunchPad(ctx: Ctx): Model
 	-- wing pylons: gold foot, a white blade and a blue feather leaning out 14 degrees and forward 20 (the climb angle)
 	for _, sx in { -1, 1 } do
 		local foot = CFrame.new(pos.X + sx * (r + 3.5), top, pos.Z - 6)
+		-- Day 5: the PadPylon mesh (a feather blade on a stud foot); its glow strip is a PadGlow part like the old edge
+		local py = prop(ctx, "PadPylon", foot * CFrame.Angles(math.rad(-20), 0, -sx * math.rad(14)), m, { Solid = true })
+		if py then
+			for _, d in py:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("Kind") == "glow" then
+					glow(d :: any)
+				end
+			end
+			continue
+		end
 		Part({ Name = "PylonFoot", Size = Vector3.new(4, 1.6, 4), CFrame = foot * CFrame.new(0, 0.65, 0), Color = C.Gold, Solid = true, Parent = m })
 		local lean = foot * CFrame.new(0, 1.3, 0) * CFrame.Angles(math.rad(-20), 0, -sx * math.rad(14))
 		Util.Wedge({ Name = "PylonBlade", Size = Vector3.new(1.2, 16, 7), CFrame = lean * CFrame.new(0, 8, 0), Color = C.White, Parent = m })
@@ -466,28 +530,33 @@ local function buildShrine(ctx: Ctx): Model
 	local base = Vector3.new(pos.X, top, pos.Z)
 	local face = if pos.X < 0 then 1 else -1
 	local cf = CFrame.lookAt(base, base + Vector3.new(face, 0, 0)) -- local X = width, -Z = toward the runway
-	-- local Y from the floor top: platform -0.12..0.48, step -0.1..0.3, neon pad 0.4..0.62, bases 0.35..1.95,
-	-- pillars 0.4..14.4, capitals 13.6..14.8, trim 14.7..15.1, roof 14.6..15.8 / 15.6..16.6 / 16.5..17.3, spire 17.2..23.2,
-	-- tip to ~25.4; rings at 19.6 and 22.2
-	Part({ Name = "Platform", Size = Vector3.new(26, 0.6, 13), CFrame = cf * CFrame.new(0, 0.18, 3), Color = C.White, Solid = true, Shadow = false, Parent = m })
-	Part({ Name = "Step", Size = Vector3.new(12, 0.4, 2.4), CFrame = cf * CFrame.new(0, 0.1, -4.5), Color = C.Gold, Solid = true, Shadow = false, Parent = m })
-	local padCF = cf * CFrame.new(0, 0, 3.5)
-	Cyl("Pad", padCF.Position + Vector3.new(0, 0.4, 0), 0.22, 7, C.ShrineTeal, m, false, Enum.Material.Neon)
-	for k = 0, 3 do
-		local a = math.rad(45 + 90 * k)
-		Ball("Orb", padCF.Position + Vector3.new(4.6 * math.cos(a), 1.3, 4.6 * math.sin(a)), 1.2, C.Gold, m)
-	end
-	for _, sx in { -1, 1 } do
-		for _, z in { 0, 7 } do
-			Part({ Name = "PillarBase", Size = Vector3.new(3.8, 1.6, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 1.15, z), Color = C.Gold, Solid = true, Parent = m })
-			Part({ Name = "Pillar", Size = Vector3.new(3, 14, 3.2), CFrame = cf * CFrame.new(sx * 9.5, 7.4, z), Color = C.Stone, Solid = true, Parent = m })
-			Part({ Name = "Capital", Size = Vector3.new(3.8, 1.2, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 14.2, z), Color = C.Gold, Parent = m })
+	-- Day 5: the HubShrine mesh is the whole pavilion (stud platform and step, four fluted pillars, the tiered roof with
+	-- a flat socket at 17.2, the training dais with its rune ring, tablets, braziers and banners). The crystal spire and
+	-- the spinning rings below stay parts: the client spins the rings. The primitives are the fallback.
+	if not prop(ctx, "HubShrine", cf, m, { Solid = true, Name = "Visual" }) then
+		-- local Y from the floor top: platform -0.12..0.48, step -0.1..0.3, neon pad 0.4..0.62, bases 0.35..1.95,
+		-- pillars 0.4..14.4, capitals 13.6..14.8, trim 14.7..15.1, roof 14.6..15.8 / 15.6..16.6 / 16.5..17.3, spire 17.2..23.2,
+		-- tip to ~25.4; rings at 19.6 and 22.2
+		Part({ Name = "Platform", Size = Vector3.new(26, 0.6, 13), CFrame = cf * CFrame.new(0, 0.18, 3), Color = C.White, Solid = true, Shadow = false, Parent = m })
+		Part({ Name = "Step", Size = Vector3.new(12, 0.4, 2.4), CFrame = cf * CFrame.new(0, 0.1, -4.5), Color = C.Gold, Solid = true, Shadow = false, Parent = m })
+		local padCF = cf * CFrame.new(0, 0, 3.5)
+		Cyl("Pad", padCF.Position + Vector3.new(0, 0.4, 0), 0.22, 7, C.ShrineTeal, m, false, Enum.Material.Neon)
+		for k = 0, 3 do
+			local a = math.rad(45 + 90 * k)
+			Ball("Orb", padCF.Position + Vector3.new(4.6 * math.cos(a), 1.3, 4.6 * math.sin(a)), 1.2, C.Gold, m)
 		end
+		for _, sx in { -1, 1 } do
+			for _, z in { 0, 7 } do
+				Part({ Name = "PillarBase", Size = Vector3.new(3.8, 1.6, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 1.15, z), Color = C.Gold, Solid = true, Parent = m })
+				Part({ Name = "Pillar", Size = Vector3.new(3, 14, 3.2), CFrame = cf * CFrame.new(sx * 9.5, 7.4, z), Color = C.Stone, Solid = true, Parent = m })
+				Part({ Name = "Capital", Size = Vector3.new(3.8, 1.2, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 14.2, z), Color = C.Gold, Parent = m })
+			end
+		end
+		Part({ Name = "RoofTrim", Size = Vector3.new(24.6, 0.4, 12.6), CFrame = cf * CFrame.new(0, 14.9, 3.5), Color = C.Gold, Parent = m })
+		Part({ Name = "Roof", Size = Vector3.new(24, 1.2, 12), CFrame = cf * CFrame.new(0, 15.2, 3.5), Color = C.ShrineTeal, Parent = m })
+		Part({ Name = "Roof", Size = Vector3.new(18, 1, 9), CFrame = cf * CFrame.new(0, 16.1, 3.5), Color = C.White, Parent = m })
+		Part({ Name = "Roof", Size = Vector3.new(11, 0.8, 6), CFrame = cf * CFrame.new(0, 16.9, 3.5), Color = C.Gold, Parent = m })
 	end
-	Part({ Name = "RoofTrim", Size = Vector3.new(24.6, 0.4, 12.6), CFrame = cf * CFrame.new(0, 14.9, 3.5), Color = C.Gold, Parent = m })
-	Part({ Name = "Roof", Size = Vector3.new(24, 1.2, 12), CFrame = cf * CFrame.new(0, 15.2, 3.5), Color = C.ShrineTeal, Parent = m })
-	Part({ Name = "Roof", Size = Vector3.new(18, 1, 9), CFrame = cf * CFrame.new(0, 16.1, 3.5), Color = C.White, Parent = m })
-	Part({ Name = "Roof", Size = Vector3.new(11, 0.8, 6), CFrame = cf * CFrame.new(0, 16.9, 3.5), Color = C.Gold, Parent = m })
 	local spire = cf * CFrame.new(0, 20.2, 3.5) * CFrame.Angles(0, math.rad(45), 0)
 	Part({ Name = "Spire", Size = Vector3.new(2.4, 6, 2.4), CFrame = spire, Color = C.Holo, Material = Enum.Material.Glass, Transparency = 0.15, Parent = m })
 	Part({ Name = "SpireCore", Size = Vector3.new(1.2, 5.4, 1.2), CFrame = spire, Color = C.Holo, Material = Enum.Material.Neon, Parent = m })
@@ -520,8 +589,12 @@ local function buildWingShop(ctx: Ctx): Model
 	m.PrimaryPart = root
 	local base = Vector3.new(pos.X, top, pos.Z)
 	local cf = CFrame.lookAt(base, base + Vector3.new(face, 0, 0)) -- local X = arch width, -Z = toward the runway
-	local asset = Util.Asset(ctx, "Props", "WingShopArch")
-	if asset then
+	-- Day 5: the HubWingShop mesh is the whole boutique (arch with a winged crest, awning, shelves, three display
+	-- plinths, lanterns, bunting, crates); the client stands real wing tiers over the plinths (Flight/HubAmbience)
+	local asset = if prop(ctx, "HubWingShop", cf, m, { Solid = true, Name = "Visual" }) then nil else Util.Asset(ctx, "Props", "WingShopArch")
+	if m:FindFirstChild("Visual") then
+		m:SetAttribute("Displays", true)
+	elseif asset then
 		Util.FitWidth(asset, 18, 32, 24)
 		-- the S4 arch mesh opens along its local -X: turn it so the opening faces the runway like the shrine's
 		asset:PivotTo(cf * CFrame.Angles(0, -math.pi / 2, 0))
@@ -566,16 +639,27 @@ local function buildDailyChest(ctx: Ctx): Model
 	local base = Vector3.new(pos.X, top, pos.Z)
 	local toward = Vector3.new(spawnPos.X, top, spawnPos.Z)
 	local cf = if (toward - base).Magnitude > 0.1 then CFrame.lookAt(base, toward) else CFrame.new(base)
-	-- plinth: stand top +0.6, gold trim ring +0.0..+0.25 (0.3 wider)
-	Cyl("Stand", base - Vector3.new(0, 0.1, 0), 0.7, 8, C.White, m, true)
-	Cyl("StandTrim", base, 0.25, 8.6, C.Gold, m, false)
-	local asset = Util.Asset(ctx, "Props", "DailyChest")
-	if asset then
+	-- Day 5: the HubChest mesh is the chest on its own two-step dais (lid ajar with a glowing seam, gem lock, coins)
+	local asset = if prop(ctx, "HubChest", cf, m, { Solid = true, Name = "Visual" }) then nil else Util.Asset(ctx, "Props", "DailyChest")
+	if m:FindFirstChild("Visual") then
+		-- measured in Play (tools/hub_probe.py): a player dropped onto the chest stands on its lid, but one walking at it
+		-- reached its centre, so the chest's own collision mesh does not stop a walker. Two invisible blocks do: the
+		-- dais (a low step, walkable) and the chest body.
+		local dais = Cyl("DaisCollide", base - Vector3.new(0, 0.1, 0), 1.05, 9.4, C.White, m, true)
+		dais.Transparency = 1
+		dais.CastShadow = false
+		Part({ Name = "ChestCollide", Size = Vector3.new(6.4, 4.6, 4.4), CFrame = cf * CFrame.new(0, 3.2, 0), Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = m })
+	elseif asset then
+		-- plinth: stand top +0.6, gold trim ring +0.0..+0.25 (0.3 wider)
+		Cyl("Stand", base - Vector3.new(0, 0.1, 0), 0.7, 8, C.White, m, true)
+		Cyl("StandTrim", base, 0.25, 8.6, C.Gold, m, false)
 		Util.Fit(asset, 6)
 		asset:PivotTo(cf * CFrame.new(0, 0.55, 0))
 		asset.Name = "Visual"
 		asset.Parent = m
 	else
+		Cyl("Stand", base - Vector3.new(0, 0.1, 0), 0.7, 8, C.White, m, true)
+		Cyl("StandTrim", base, 0.25, 8.6, C.Gold, m, false)
 		-- local Y from the floor top: body 0.45..2.95, lid 2.8..4.2, bands 0.4..4.3, lock 2.35..3.55
 		Part({ Name = "Body", Size = Vector3.new(5, 2.5, 3.5), CFrame = cf * CFrame.new(0, 1.7, 0), Color = C.ChestBlue, Solid = true, Parent = m })
 		Part({ Name = "Lid", Size = Vector3.new(5.4, 1.4, 3.9), CFrame = cf * CFrame.new(0, 3.5, 0), Color = C.ChestLid, Solid = true, Parent = m })

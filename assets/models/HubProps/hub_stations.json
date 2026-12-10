@@ -1,0 +1,262 @@
+{
+ "HubWingShop": {
+  "tris": 4900,
+  "tris_per_object": {
+   "HubWingShop": 4832,
+   "HubWingShopGlow": 68
+  },
+  "size": [
+   26.0,
+   21.608,
+   14.3
+  ],
+  "objects": [
+   "HubWingShop",
+   "HubWingShopGlow"
+  ],
+  "centres": {
+   "HubWingShop": [
+    -0.0,
+    10.7038,
+    2.65
+   ],
+   "HubWingShopGlow": [
+    -0.0,
+    14.175,
+    4.495
+   ]
+  },
+  "glow_color": [
+   80,
+   235,
+   255
+  ],
+  "bbox_min": [
+   -13.0,
+   -0.1,
+   -4.5
+  ],
+  "bbox_max": [
+   13.0,
+   21.508,
+   9.8
+  ],
+  "stud": {
+   "HubWingShop": true,
+   "HubWingShopGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "HubShrine": {
+  "tris": 3644,
+  "tris_per_object": {
+   "HubShrine": 3216,
+   "HubShrineGlow": 428
+  },
+  "size": [
+   26.0,
+   17.5,
+   14.0
+  ],
+  "objects": [
+   "HubShrine",
+   "HubShrineGlow"
+  ],
+  "centres": {
+   "HubShrine": [
+    -0.0,
+    8.65,
+    2.5
+   ],
+   "HubShrineGlow": [
+    -0.0,
+    2.665,
+    1.4641
+   ]
+  },
+  "glow_color": [
+   80,
+   235,
+   255
+  ],
+  "bbox_min": [
+   -13.0,
+   -0.1,
+   -4.5
+  ],
+  "bbox_max": [
+   13.0,
+   17.4,
+   9.5
+  ],
+  "stud": {
+   "HubShrine": true,
+   "HubShrineGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "HubChest": {
+  "tris": 1760,
+  "tris_per_object": {
+   "HubChest": 1680,
+   "HubChestGlow": 80
+  },
+  "size": [
+   10.0,
+   6.859,
+   10.0
+  ],
+  "objects": [
+   "HubChest",
+   "HubChestGlow"
+  ],
+  "centres": {
+   "HubChest": [
+    -0.0,
+    3.3294,
+    0.0
+   ],
+   "HubChestGlow": [
+    -0.0,
+    3.1735,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   214,
+   110
+  ],
+  "bbox_min": [
+   -5.0,
+   -0.1,
+   -5.0
+  ],
+  "bbox_max": [
+   5.0,
+   6.759,
+   5.0
+  ],
+  "stud": {
+   "HubChest": true,
+   "HubChestGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "PadPylon": {
+  "tris": 332,
+  "tris_per_object": {
+   "PadPylon": 292,
+   "PadPylonGlow": 40
+  },
+  "size": [
+   4.4,
+   16.95,
+   7.1
+  ],
+  "objects": [
+   "PadPylon",
+   "PadPylonGlow"
+  ],
+  "centres": {
+   "PadPylon": [
+    -0.0,
+    8.25,
+    -0.2
+   ],
+   "PadPylonGlow": [
+    -0.0,
+    8.75,
+    0.75
+   ]
+  },
+  "glow_color": [
+   80,
+   235,
+   255
+  ],
+  "bbox_min": [
+   -2.2,
+   0.0,
+   -3.5
+  ],
+  "bbox_max": [
+   2.2,
+   16.95,
+   3.6
+  ],
+  "stud": {
+   "PadPylon": true,
+   "PadPylonGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "StarStatue": {
+  "tris": 680,
+  "tris_per_object": {
+   "StarStatue": 644,
+   "StarStatueGlow": 36
+  },
+  "size": [
+   5.882,
+   9.65,
+   4.42
+  ],
+  "objects": [
+   "StarStatue",
+   "StarStatueGlow"
+  ],
+  "centres": {
+   "StarStatue": [
+    -0.0,
+    4.775,
+    -0.01
+   ],
+   "StarStatueGlow": [
+    -0.0,
+    7.0194,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   220,
+   110
+  ],
+  "bbox_min": [
+   -2.941,
+   -0.05,
+   -2.22
+  ],
+  "bbox_max": [
+   2.941,
+   9.6,
+   2.2
+  ],
+  "stud": {
+   "StarStatue": true,
+   "StarStatueGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ }
+}
