@@ -254,6 +254,8 @@ end
 -- PetsConfig RevealSeconds. FlightServer.revealSeconds keeps the server auto-return in step with these.
 local FALL_V = 30 -- real studs/s the player drops at full fall speed
 local VIRTUAL_V = 85 -- the fall speed the passing clouds and speedlines show
+local HERO_SWOOP = 0.9 -- Day 5: seconds the rarest pet takes to swoop in under the rider before the catch
+local ESCORT_SWOOP = 0.62 -- seconds an escort pet takes to swoop in beside the falling rider
 local HERO_YAW = 0.35 -- the hero shot's camera side (heroShot); the catch light rig is aimed from there
 local HERO_DIR = Vector3.new(math.sin(HERO_YAW), 0, math.cos(HERO_YAW)) -- from the catch toward the hero camera
 -- rider and mount turn 3/4 to the hero camera (toward the summary card): seen head-on, a long low mount (Galaxy Shark)
@@ -263,7 +265,8 @@ local FALL_TEASER = { GoldBeam = "A golden radiance breaks the clouds...", DarkO
 
 type Fall = {
 	pos: Vector3, v: number, target: number, vref: number, scale: number, tumble: number, caught: boolean, hover: Vector3?,
-	pets: { { model: Model, off: Vector3, goal: Vector3?, look: Vector3 } }, upright: number, conn: RBXScriptConnection?,
+	-- sw (Day 5): a pet that is still flying in: t / dur seconds, from p0 over the control point p1 (offsets from pos)
+	pets: { { model: Model, off: Vector3, goal: Vector3?, look: Vector3, sw: { t: number, dur: number, p0: Vector3, p1: Vector3, side: number, even: boolean }? } }, upright: number, conn: RBXScriptConnection?,
 	direct: boolean,
 }
 
@@ -337,12 +340,34 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 		local pvc = if ctx then ctx.Get("PetVisualController") else nil
 		if pvc then
 			for _, p in f.pets do
-				if p.goal then
-					p.off = p.off:Lerp(p.goal, 1 - math.exp(-3.5 * dt))
-				end
-				if p.model.Parent then
-					local at2 = f.pos + p.off
-					pvc.MoveRevealPet(p.model, CFrame.lookAt(at2, at2 + p.look), true)
+				local sw = p.sw
+				if sw then
+					-- Day 5 swoop: the pet dives in along a curve (fast at first, braking into its place), nose along
+					-- the path and banked into the turn; it levels out to its resting look over the last third
+					sw.t += dt
+					local u = math.min(1, sw.t / sw.dur)
+					-- even: a steady pace with soft ends (the hero's long sweep past the lens stays readable all the way)
+					local e = if sw.even then u * u * (3 - 2 * u) else 1 - (1 - u) ^ 3
+					local q = sw.p0:Lerp(sw.p1, e):Lerp(sw.p1:Lerp(p.off, e), e)
+					local tan = (sw.p1 - sw.p0):Lerp(p.off - sw.p1, e)
+					local dir = if tan.Magnitude > 0.01 then tan.Unit else p.look
+					local fwd = dir:Lerp(p.look, math.clamp((u - 0.62) / 0.38, 0, 1))
+					fwd = if fwd.Magnitude > 0.01 then fwd.Unit else p.look
+					if p.model.Parent then
+						local at2 = f.pos + q
+						pvc.MoveRevealPet(p.model, CFrame.lookAt(at2, at2 + fwd) * CFrame.Angles(0, 0, math.rad(40) * math.sin(math.pi * u) * sw.side), true)
+					end
+					if u >= 1 then
+						p.sw = nil
+					end
+				else
+					if p.goal then
+						p.off = p.off:Lerp(p.goal, 1 - math.exp(-3.5 * dt))
+					end
+					if p.model.Parent then
+						local at2 = f.pos + p.off
+						pvc.MoveRevealPet(p.model, CFrame.lookAt(at2, at2 + p.look), true)
+					end
 				end
 			end
 		end
@@ -490,14 +515,37 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		d = Vector3.new(d.X, 0, d.Z)
 		return if d.Magnitude > 0.01 then d.Unit else Vector3.zAxis
 	end
-	local function spawnPet(pet: any, off: Vector3, delay: number, opts: any?): Model?
+	-- Day 5 swoop start (an offset from the fall position): a point just outside a corner of the frame on `side`, so
+	-- the pet enters the picture already flying. depth = studs in front of the camera; up = 1 a top corner, -1 a
+	-- bottom corner. A near bottom corner (depth 8) sends the pet past the lens, big at first; a far top corner
+	-- (depth 46) is a long dive in from the sky.
+	local function swoopStart(side: number, depth: number, up: number): Vector3
+		local c = workspace.CurrentCamera
+		if not c then
+			return Vector3.new(side * 40, 28 * up, 14)
+		end
+		local vp = c.ViewportSize
+		local halfH = depth * math.tan(math.rad(c.FieldOfView) / 2)
+		local halfW = halfH * (if vp.Y > 0 then vp.X / vp.Y else 16 / 9)
+		local cf = c.CFrame
+		return cf.Position + cf.LookVector * depth + cf.RightVector * side * halfW * 1.15 + cf.UpVector * up * halfH * 0.9 - f.pos
+	end
+	-- sw = { Side, Dur, From (offset), Ctrl (control point, from `off`) }: the pet swoops in to `off`
+	-- (PetVisualController opts.Swoop grows it on the way)
+	local function spawnPet(pet: any, off: Vector3, delay: number, opts: any?, sw: any?): Model?
 		if not (pvc and type(pvc.SpawnAerialPet) == "function") then
 			return nil
 		end
-		local at = f.pos + off
+		local p0 = if sw then sw.From else off
+		local at = f.pos + p0
+		if sw then
+			opts = opts or {}
+			opts.Swoop = sw.Dur
+		end
 		local ok, m = pcall(pvc.SpawnAerialPet, pet, CFrame.lookAt(at, at + Vector3.zAxis), delay, opts)
 		if ok and m then
-			table.insert(f.pets, { model = m, off = off, goal = nil, look = Vector3.zAxis })
+			table.insert(f.pets, { model = m, off = off, goal = nil, look = Vector3.zAxis,
+				sw = if sw then { t = 0, dur = sw.Dur, p0 = p0, p1 = off + sw.Ctrl, side = sw.Side, even = sw.Even == true } else nil })
 			return m
 		end
 		return nil
@@ -518,19 +566,27 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		local col = rarityOf(pet).Color
 		-- the fall camera sits on the -Z side (fallShot Yaw = pi): intercepts happen on that side, clear of the wings
 		local preview = Vector3.new(if i % 2 == 1 then 6 else -6, -3, -3)
-		if RevealStage and not skipped then
-			-- Comet blocks for its 0.3 s flight: the pet flares out as it arrives (0.25 + 0.3 = the 0.55 s the server times)
-			RevealStage.Comet(f.pos + Vector3.new(preview.X * 3, -45, 8), f.pos + Vector3.new(preview.X * 2.2, -18, 4), f.pos + preview - Vector3.new(0, f.v * 0.3, 0), col, 0.3)
-			if cutsceneToken ~= token then -- a newer cutscene took over during the comet: no stale pet or card
+		-- Day 5: the pet itself swoops in (ESCORT_SWOOP s) instead of a comet that turned into it: it comes up past
+		-- the lens from a bottom corner, swings out over its place and drops into it. The card and the sound come 0.3 s
+		-- into the flight (0.25 + 0.3 = the 0.55 s the server times); the ring pops where and when the pet arrives.
+		local swoop = RevealStage ~= nil and not skipped and not reducedOn
+		local side = if i % 2 == 1 then 1 else -1
+		local m = spawnPet(pet, preview, 0, nil, if swoop then { Side = side, Dur = ESCORT_SWOOP, From = swoopStart(side, 8, -1), Ctrl = Vector3.new(side * 9, 11, 3) } else nil)
+		if swoop then
+			State.PlaySfx("DiveWhoosh")
+			if not wait(0.3) then
 				return stopFall(f)
 			end
 		end
-		local m = spawnPet(pet, preview, 0)
 		uiCall("ShowPet", pet, i, n)
 		mark("pet" .. i)
 		State.PlaySfx("RevealPop")
 		if RevealStage then
-			RevealStage.Shockwave(f.pos + preview, WHITE_RING, 12, 0.45)
+			task.delay(if swoop then ESCORT_SWOOP - 0.3 else 0, function()
+				if cutsceneToken == token and RevealStage then
+					RevealStage.Shockwave(f.pos + preview, col:Lerp(WHITE_RING, 0.5), 12, 0.45)
+				end
+			end)
 		end
 		f.scale = 0.7
 		task.delay(0.3, function()
@@ -554,18 +610,13 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if not heroPet then
 			return
 		end
-		if RevealStage and not skipped then
-			local hit = Vector3.new(0, -4 - f.v * 0.35 * f.scale, 0)
-			-- the guardian star itself dives in for the catch (Day 4); without it, the Day 3 comet paths
-			local from: Vector3? = if type(RevealStage.StarPos) == "function" then RevealStage.StarPos() else nil
-			if type(RevealStage.StarEnd) == "function" then
-				RevealStage.StarEnd()
-			end
-			if fromAbove then
-				RevealStage.Comet(from or f.pos + Vector3.new(-14, 40, -10), f.pos + Vector3.new(10, -6, 6), f.pos + hit, color, 0.35)
-			else
-				RevealStage.Comet(from or f.pos + Vector3.new(12, -50, -6), f.pos + Vector3.new(-9, -16, 3), f.pos + hit, color, 0.35)
-			end
+		-- Day 5: the hero pet itself swoops in for the catch (HERO_SWOOP seconds): in from far off one edge of the
+		-- frame, a wide sweep past the lens on that side (big for a moment), then under the rider and up under the
+		-- feet. The guardian star goes out as the pet appears. With Reduced Motion or a skipped reveal the pet appears
+		-- under the feet as before.
+		local swoop = RevealStage ~= nil and not skipped and not reducedOn
+		if RevealStage and not skipped and type(RevealStage.StarEnd) == "function" then
+			RevealStage.StarEnd()
 		end
 		-- the escorts rise to flank the rider's shoulders: the hero camera orbits up to 360 degrees, and on the fall
 		-- camera's side they passed between it and the rider (the summary re-seats them in the crescent)
@@ -574,7 +625,20 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			local side = if i % 2 == 1 then 1 else -1
 			p.goal = Vector3.new(side * (3.5 + ext.X * 0.5 + (math.ceil(i / 2) - 1) * 4), 3.5 + ext.Y * 0.5, 0)
 		end
-		hero = spawnPet(heroPet, Vector3.new(0, -6, 0), 0, { Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN })
+		local side = if fromAbove then -1 else 1
+		hero = spawnPet(heroPet, Vector3.new(0, -6, 0), 0, { Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN },
+			if swoop then { Side = side, Dur = HERO_SWOOP, Even = true, From = swoopStart(side, 44, 0.15), Ctrl = Vector3.new(side * 11, -9, -9) } else nil)
+		if swoop then
+			-- the fall slows to a crawl while the pet dives under the rider, so the catch lands where the swoop ends
+			State.PlaySfx("DiveWhoosh")
+			local was = f.scale
+			f.scale = 0.3
+			local alive = wait(HERO_SWOOP - 0.04)
+			f.scale = was
+			if not alive then
+				return
+			end
+		end
 		f.caught = true
 		State.FallCaught = true
 		f.hover = f.pos + Vector3.new(0, 3, 0)

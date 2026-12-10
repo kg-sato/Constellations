@@ -21,13 +21,13 @@ PetsConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "M
 
 -- Chance: base roll chance (sums to 1). IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene tier + seconds.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 4.9, Color = Color3.fromRGB(190, 196, 204) },
-	Uncommon = { Tier = 2, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 5.4, Color = Color3.fromRGB(92, 222, 92) },
-	Rare = { Tier = 3, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 6.2, Color = Color3.fromRGB(64, 156, 255) },
-	Epic = { Tier = 4, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 7.1, Color = Color3.fromRGB(176, 84, 255) },
-	Legendary = { Tier = 5, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 9.8, Color = Color3.fromRGB(255, 196, 40) },
-	Mythic = { Tier = 6, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 12.0, Color = Color3.fromRGB(255, 64, 140) },
-	Secret = { Tier = 7, Chance = 0.0005, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 13.7, Color = Color3.fromRGB(40, 255, 230) },
+	Common = { Tier = 1, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 5.3, Color = Color3.fromRGB(190, 196, 204) },
+	Uncommon = { Tier = 2, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 5.8, Color = Color3.fromRGB(92, 222, 92) },
+	Rare = { Tier = 3, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 6.6, Color = Color3.fromRGB(64, 156, 255) },
+	Epic = { Tier = 4, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 7.5, Color = Color3.fromRGB(176, 84, 255) },
+	Legendary = { Tier = 5, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 10.2, Color = Color3.fromRGB(255, 196, 40) },
+	Mythic = { Tier = 6, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 12.4, Color = Color3.fromRGB(255, 64, 140) },
+	Secret = { Tier = 7, Chance = 0.0005, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 14.1, Color = Color3.fromRGB(40, 255, 230) },
 }
 
 -- Physical size roll (petModel:ScaleTo). Chance sums to 1.

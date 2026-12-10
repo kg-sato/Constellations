@@ -1,0 +1,85 @@
+{
+ "common": {
+  "start": 0.0,
+  "ladder": 0.0,
+  "lock": 1.43,
+  "catch": 2.67,
+  "wide": 4.05,
+  "holdEnd": 4.9,
+  "summary": 4.9,
+  "continue": 7.91
+ },
+ "uncommon": {
+  "start": 0.0,
+  "ladder": 0.0,
+  "lock": 1.87,
+  "catch": 3.1,
+  "wide": 4.55,
+  "holdEnd": 5.43,
+  "summary": 5.43,
+  "continue": 8.45
+ },
+ "rare": {
+  "start": 0.0,
+  "ladder": 0.0,
+  "lock": 2.33,
+  "catch": 3.57,
+  "wide": 5.2,
+  "holdEnd": 6.2,
+  "summary": 6.2,
+  "continue": 9.22
+ },
+ "epic": {
+  "start": 0.0,
+  "ladder": 0.0,
+  "lock": 2.8,
+  "catch": 4.03,
+  "wide": 5.91,
+  "holdEnd": 7.07,
+  "summary": 7.07,
+  "continue": 10.08
+ },
+ "legendary": {
+  "start": 0.0,
+  "ladder": 0.0,
+  "lock": 3.33,
+  "catch": 5.6,
+  "wide": 7.88,
+  "holdEnd": 9.8,
+  "summary": 9.8,
+  "continue": 12.82
+ },
+ "mythic": {
+  "start": 0.0,
+  "ladder": 0.0,
+  "lock": 3.87,
+  "catch": 6.97,
+  "wide": 9.78,
+  "holdEnd": 12.0,
+  "summary": 12.0,
+  "continue": 15.02
+ },
+ "secret": {
+  "start": 0.0,
+  "ladder": 0.0,
+  "lock": 3.9,
+  "catch": 7.6,
+  "wide": 11.15,
+  "holdEnd": 13.75,
+  "summary": 13.75,
+  "continue": 16.76
+ },
+ "multi": {
+  "start": 0.0,
+  "pet1": 0.58,
+  "pet2": 1.17,
+  "ladder": 1.17,
+  "lock": 4.48,
+  "catch": 6.73,
+  "wide": 9.02,
+  "holdEnd": 10.92,
+  "summary": 10.92,
+  "continue": 13.93
+ },
+ "_errors": []
+}

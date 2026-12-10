@@ -59,7 +59,7 @@ type Follower = {
 	conns: { RBXScriptConnection },
 }
 type Display = { rig: Rig, base: CFrame, phase: number, ring: BasePart?, flying: boolean, scale: number }
-type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3? }
+type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> () }
 
 local M = {}
@@ -645,7 +645,43 @@ end
 -- Day 4 opts (the hero mount): Hold = seconds the hero moment lasts (PetVFX keeps its backdrop up that long), View = the
 -- direction from the pet to the hero camera, MinSpan = the least footprint in studs for a Normal-size mount (a small
 -- species is scaled up to it, at most 1.5x, so it does not look tiny under the rider; size tiers keep their ratio).
-function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number? }?): Model?
+-- Day 5 swoop: a ribbon in the rarity colour behind a pet that flies in (CutsceneClient moves it along its path). The
+-- trail and its attachments leave by themselves a moment after the pet has arrived.
+local function swoopTrail(model: Model, color: Color3, seconds: number)
+	local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	if not root then
+		return
+	end
+	local _, ext = model:GetBoundingBox()
+	local half = math.max(ext.X, ext.Y) * 0.2
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Name, a1.Name = "SwoopA", "SwoopB"
+	a0.Position, a1.Position = Vector3.new(0, half, 0), Vector3.new(0, -half, 0)
+	a0.Parent, a1.Parent = root, root
+	local tr = Instance.new("Trail")
+	tr.Name = "SwoopTrail"
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color)
+	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
+	tr.Lifetime = 0.26
+	tr.MinLength = 0.2
+	tr.LightEmission = 0.7
+	tr.FaceCamera = true
+	tr.Parent = root
+	task.delay(seconds + 0.15, function()
+		tr.Enabled = false
+		task.delay(0.5, function()
+			tr:Destroy()
+			a0:Destroy()
+			a1:Destroy()
+		end)
+	end)
+end
+
+-- opts.Swoop (seconds): the pet flies in instead of popping in place: it starts at a third of its size and grows over
+-- the flight, its rarity effect waits for the arrival, and a ribbon trails behind it.
+function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, Swoop: number? }?): Model?
 	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
 		return nil
 	end
@@ -661,13 +697,17 @@ function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: num
 		end
 	end
 	model:SetAttribute("RevealScale", final)
-	scaleModel(model, final * 0.05)
+	local swoop = if opts then opts.Swoop else nil
+	scaleModel(model, final * (if swoop then 0.32 else 0.05))
 	model:PivotTo(cf)
 	model.Parent = revealFolder
 	table.insert(revealModels, model)
 	local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
 	table.insert(pops, { model = model, final = final, t = -(delay or 0), rarity = rarity, vfx = false, rig = nil, base = cf, phase = #pops + 1,
-		hold = if opts then opts.Hold else nil, view = if opts then opts.View else nil })
+		hold = if opts then opts.Hold else nil, view = if opts then opts.View else nil, dur = swoop or 0.42, swoop = swoop ~= nil })
+	if swoop then
+		swoopTrail(model, (PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common).Color, swoop)
+	end
 	return model
 end
 
@@ -692,10 +732,11 @@ local function stepPops(dt: number, now: number)
 				local bob = math.sin(now * 2 + p.phase) * 0.18
 				poseRig(p.rig, p.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(now * 0.8 + p.phase) * 0.12, 0))
 			elseif p.t >= 0 then
-				local u = math.min(1, p.t / 0.42)
-				scaleModel(p.model, p.final * popScale(u, reduced))
+				local u = math.min(1, p.t / p.dur)
+				-- a swooping pet is already a third of its size when it enters and reaches full size as it arrives
+				scaleModel(p.model, p.final * (if p.swoop then 0.32 + 0.68 * popScale(u, reduced) else popScale(u, reduced)))
 				p.model:PivotTo(p.base)
-				if not p.vfx and u >= 0.35 then
+				if not p.vfx and u >= (if p.swoop then 0.9 else 0.35) then
 					p.vfx = true
 					M.PlayRarityVFX(p.model, p.rarity, p.view, p.hold)
 				end
