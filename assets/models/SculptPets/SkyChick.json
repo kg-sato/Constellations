@@ -1,0 +1,147 @@
+{
+ "id": "SkyChick",
+ "rarity": "Common",
+ "height": 3.2,
+ "length": 2.335,
+ "width": 2.422,
+ "tris": 4274,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 0.8649,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.7784,
+    -0.0432
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.7784,
+    -0.0432
+   ],
+   "bbox_size_roblox": [
+    1.9027,
+    1.5568,
+    1.7297
+   ],
+   "tris": 1682,
+   "motion": "breathe"
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.4011,
+    -0.1297
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.2486,
+    -0.2162
+   ],
+   "bbox_size_roblox": [
+    1.9027,
+    1.9027,
+    1.9027
+   ],
+   "tris": 1676,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.4011,
+    -0.1297
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.9892,
+    -0.8216
+   ],
+   "bbox_size_roblox": [
+    1.3838,
+    0.5189,
+    0.3459
+   ],
+   "tris": 116,
+   "motion": "follow"
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.8649,
+    1.2454,
+    -0.0865
+   ],
+   "bbox_center_roblox": [
+    -0.9946,
+    0.8216,
+    -0.0432
+   ],
+   "bbox_size_roblox": [
+    0.4324,
+    0.9514,
+    1.0378
+   ],
+   "tris": 306,
+   "motion": "flap"
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.8649,
+    1.2454,
+    -0.0865
+   ],
+   "bbox_center_roblox": [
+    0.9946,
+    0.8216,
+    -0.0432
+   ],
+   "bbox_size_roblox": [
+    0.4324,
+    0.9514,
+    1.0378
+   ],
+   "tris": 308,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.8649,
+    0.6659
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.0811,
+    0.9514
+   ],
+   "bbox_size_roblox": [
+    0.8649,
+    0.6054,
+    0.4324
+   ],
+   "tris": 186,
+   "motion": "wag"
+  }
+ ]
+}

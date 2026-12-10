@@ -1,0 +1,26 @@
+inbox ok
+insert SkyChick 140500921773778 -> ":"Model","assetId":"140500921773778","assetName":"StudPet_SkyChick","status":"success","isPackage":true,"tag":"Assistant:7294f190-3752-41d2-9963-717da6c8da5b"}
+stage SkyChick -> OK 6 parts, box 2.4x3.7x2.3: Body 1.9x1.6x1.7 | Head 1.9x1.9x1.9 | HeadFace 1.4x0.5x0.3 | WingL 0.4x1.0x1.0 | WingR 0.4x1.0x1.0 | Tail 0.9x0.6x0.4
+insert WindBunny 140041711437331 -> :"Model","assetId":"140041711437331","assetName":"StudPet_WindBunny","status":"success","isPackage":true,"tag":"Assistant:e9f80372-469e-47cb-9ce2-a811b8335e17"}
+stage WindBunny -> OK 7 parts, box 1.5x4.0x1.8: Body 1.5x1.4x1.5 | Feet 1.2x0.2x0.8 | Head 1.5x1.3x1.4 | HeadFace 1.2x0.5x0.3 | EarL 0.6x1.3x0.4 | EarR 0.6x1.3x0.4 | Tail 0.5x0.5x0.4
+insert CloudPuppy 118445441433476 -> "Model","assetId":"118445441433476","assetName":"StudPet_CloudPuppy","status":"success","isPackage":true,"tag":"Assistant:973a5f67-6272-4b95-9790-d37530817dad"}
+stage CloudPuppy -> OK 8 parts, box 2.7x4.3x4.3: Legs 1.7x1.5x2.3 | Body 2.7x1.9x3.4 | BodyGlow 0.3x0.3x0.1 | Head 1.9x1.7x2.0 | HeadFace 1.5x0.6x0.0 | EarL 0.7x1.7x0.7 | EarR 0.7x1.7x0.7 | Tail 0.6x1.4x0.9
+insert GoldenRobin 88779033825404 -> "Model","assetId":"88779033825404","assetName":"StudPet_GoldenRobin","status":"success","isPackage":true,"tag":"Assistant:5fb57e04-0846-421c-86b7-7d1c6e31c09d"}
+stage GoldenRobin -> OK 11 parts, box 4.6x5.4x3.7: Body 1.9x2.6x2.1 | BodyGlow 0.3x0.3x0.1 | Head 1.5x2.5x2.0 | HeadFace 1.1x0.3x0.4 | HeadGlow 0.9x2.0x1.5 | WingL 1.7x2.0x0.6 | WingLGlow 1.4x0.7x0.2 | WingR 1.7x2.0x0.6 | WingRGlow 1.4x0.7x0.2 | Tail 2.5x1.3x1.2 | TailGlow 2.3x0.9x0.9
+insert CloudSlime 93028546662604 -> :"Model","assetId":"93028546662604","assetName":"StudPet_CloudSlime","status":"success","isPackage":true,"tag":"Assistant:dd7408e4-70fb-4df8-8e73-1eed4c24bf72"}
+stage CloudSlime -> OK 5 parts, box 4.5x3.8x2.8: Body 3.0x2.5x2.8 | BodyFace 1.5x0.6x0.1 | Crown 0.8x0.9x0.2 | PuffL 0.8x1.0x0.6 | PuffR 0.8x1.0x0.6
+insert PrismFox 78486404163431 -> e":"Model","assetId":"78486404163431","assetName":"StudPet_PrismFox","status":"success","isPackage":true,"tag":"Assistant:4cfeea99-fa73-40fe-8d73-1d99b1af380c"}
+stage PrismFox -> OK 10 parts, box 1.9x4.1x3.3: Body 1.9x2.0x1.6 | BodyGlow 0.2x0.4x0.4 | Head 1.9x1.1x1.6 | HeadFace 1.0x0.6x0.3 | EarL 0.7x0.9x0.3 | EarLGlow 0.1x0.4x0.2 | EarR 0.7x0.9x0.3 | EarRGlow 0.1x0.4x0.2 | Tail 0.8x2.1x1.3 | TailGlow 0.4x0.6x0.4
+insert SkyUnicorn 132861099630440 -> "Model","assetId":"132861099630440","assetName":"StudPet_SkyUnicorn","status":"success","isPackage":true,"tag":"Assistant:77e01e6a-c890-44c0-9e8f-713f00710c2f"}
+stage SkyUnicorn -> OK 6 parts, box 1.4x4.9x3.8: Legs 1.2x1.6x1.8 | Body 1.2x1.2x2.5 | Head 1.4x2.5x1.6 | HeadFace 1.2x0.6x0.2 | Mane 1.4x1.9x1.4 | Tail 0.6x1.6x0.8
+insert RainbowPegasus 137055827133444 -> el","assetId":"137055827133444","assetName":"StudPet_RainbowPegasus","status":"success","isPackage":true,"tag":"Assistant:42283c74-0b28-4a8c-a01c-8c131b0d4389"}
+stage RainbowPegasus -> OK 11 parts, box 5.7x5.7x4.9: Legs 1.4x1.9x3.0 | Body 1.5x1.6x3.2 | BodyGlow 0.2x0.2x0.1 | Head 1.5x2.8x2.3 | HeadFace 1.1x0.6x0.2 | HeadGlow 0.2x0.2x0.1 | WingL 2.5x2.9x1.6 | WingLGlow 1.0x1.5x0.8 | WingR 2.5x2.9x1.6 | WingRGlow 1.0x1.5x0.8 | Tail 0.8x2.2x1.3
+insert GalaxyShark 113068848037763 -> Model","assetId":"113068848037763","assetName":"StudPet_GalaxyShark","status":"success","isPackage":true,"tag":"Assistant:53aa6a90-96d4-4512-9cc3-b605c5deb252"}
+stage GalaxyShark -> OK 13 parts, box 3.7x3.1x5.0: Body 1.8x2.2x3.2 | BodyGlow 1.8x2.0x1.3 | Head 1.8x1.2x1.6 | HeadFace 1.4x1.1x0.8 | HeadGlow 1.4x0.3x0.5 | Jaw 1.2x0.4x1.4 | JawFace 1.0x0.2x0.3 | FinL 1.2x0.6x1.0 | FinLGlow 0.4x0.3x0.4 | FinR 1.2x0.6x1.0 | FinRGlow 0.4x0.3x0.4 | Tail 0.5x1.2x1.3 | TailGlow 0.2x1.8x0.5
+insert CosmicLion 79302825049267 -> :"Model","assetId":"79302825049267","assetName":"StudPet_CosmicLion","status":"success","isPackage":true,"tag":"Assistant:80091c5c-dbd6-4c2b-913d-5d389140cdeb"}
+stage CosmicLion -> OK 11 parts, box 3.8x5.2x5.4: Body 2.3x2.8x3.5 | BodyGlow 1.5x0.7x2.4 | Head 1.8x1.9x1.4 | HeadFace 1.1x1.1x0.3 | HeadGlow 1.0x0.9x0.3 | Jaw 0.7x0.2x0.7 | JawFace 0.5x0.1x0.1 | Mane 3.1x2.5x0.9 | ManeGlow 3.8x2.9x0.1 | Tail 0.7x1.6x1.3 | TailGlow 0.5x0.7x0.7
+insert StarlightPhoenix 111934236833263 -> ","assetId":"111934236833263","assetName":"StudPet_StarlightPhoenix","status":"success","isPackage":true,"tag":"Assistant:6c4f6eaf-a0ae-4ff2-a6c4-ba4b7483dbc4"}
+stage StarlightPhoenix -> OK 11 parts, box 7.2x6.4x6.0: Body 1.9x3.1x1.8 | BodyGlow 0.5x0.5x0.0 | Head 1.5x3.2x2.7 | HeadGlow 2.0x2.0x1.4 | HeadFace 1.1x0.3x0.3 | WingL 3.4x3.7x1.6 | WingLGlow 0.7x1.2x0.3 | WingR 3.4x3.7x1.6 | WingRGlow 0.7x1.2x0.3 | Tail 4.0x1.5x3.4 | TailGlow 4.6x1.4x1.4
+insert NebulaDragon 113024915097267 -> odel","assetId":"113024915097267","assetName":"StudPet_NebulaDragon","status":"success","isPackage":true,"tag":"Assistant:dad8b8d3-4321-4b70-b9c2-453054c20204"}
+stage NebulaDragon -> OK 14 parts, box 6.5x6.1x6.8: Body 2.5x3.3x3.2 | BodyGlow 2.1x0.7x2.2 | Head 2.3x2.8x2.9 | HeadFace 1.1x1.2x1.1 | HeadGlow 1.1x0.4x0.4 | Jaw 0.8x0.4x1.4 | JawFace 0.5x0.1x0.2 | Crown 0.8x0.7x0.9 | CrownGlow 1.4x1.0x1.4 | WingL 3.1x3.7x1.4 | WingLGlow 1.3x2.3x0.7 | WingR 3.1x3.7x1.4 | WingRGlow 1.3x2.3x0.7 | Tail 1.2x1.9x3.2
+finished

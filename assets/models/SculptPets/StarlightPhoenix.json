@@ -1,0 +1,282 @@
+{
+ "id": "StarlightPhoenix",
+ "rarity": "Mythic",
+ "height": 5.898,
+ "length": 6.0,
+ "width": 7.208,
+ "tris": 9236,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 0.9637,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.5708,
+    -1.1449
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.5708,
+    -1.1449
+   ],
+   "bbox_size_roblox": [
+    1.9081,
+    3.1417,
+    1.8021
+   ],
+   "tris": 1692,
+   "motion": "hover"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.5708,
+    -1.1449
+   ],
+   "bbox_center_roblox": [
+    -0.053,
+    2.0286,
+    -2.0459
+   ],
+   "bbox_size_roblox": [
+    0.53,
+    0.53,
+    0.0
+   ],
+   "tris": 10,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.9875,
+    -1.3521
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.3077,
+    -1.6749
+   ],
+   "bbox_size_roblox": [
+    1.4841,
+    3.1802,
+    2.6502
+   ],
+   "tris": 1414,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadGlow",
+   "parent": "Head",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.9875,
+    -1.3521
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.9994,
+    -1.5448
+   ],
+   "bbox_size_roblox": [
+    1.9852,
+    1.9852,
+    1.4263
+   ],
+   "tris": 172,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    214,
+    96
+   ]
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    2.9875,
+    -1.3521
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.0427,
+    -2.0989
+   ],
+   "bbox_size_roblox": [
+    1.0601,
+    0.318,
+    0.318
+   ],
+   "tris": 40,
+   "motion": "follow"
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6939,
+    2.5056,
+    -1.063
+   ],
+   "bbox_center_roblox": [
+    -1.9081,
+    2.9827,
+    -0.9329
+   ],
+   "bbox_size_roblox": [
+    3.3922,
+    3.7102,
+    1.5901
+   ],
+   "tris": 2178,
+   "motion": "flap"
+  },
+  {
+   "name": "WingLGlow",
+   "parent": "WingL",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.6939,
+    2.5056,
+    -1.063
+   ],
+   "bbox_center_roblox": [
+    -3.1272,
+    4.4668,
+    -0.2968
+   ],
+   "bbox_size_roblox": [
+    0.742,
+    1.1661,
+    0.318
+   ],
+   "tris": 74,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    200,
+    60
+   ]
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6939,
+    2.5056,
+    -1.063
+   ],
+   "bbox_center_roblox": [
+    1.9081,
+    2.9827,
+    -0.9329
+   ],
+   "bbox_size_roblox": [
+    3.3922,
+    3.7102,
+    1.5901
+   ],
+   "tris": 2180,
+   "motion": "flap"
+  },
+  {
+   "name": "WingRGlow",
+   "parent": "WingR",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.6939,
+    2.5056,
+    -1.063
+   ],
+   "bbox_center_roblox": [
+    3.1272,
+    4.4668,
+    -0.2968
+   ],
+   "bbox_size_roblox": [
+    0.742,
+    1.1661,
+    0.318
+   ],
+   "tris": 74,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    200,
+    60
+   ]
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.0601,
+    -0.4366
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.1275,
+    1.0283
+   ],
+   "bbox_size_roblox": [
+    4.0283,
+    1.4841,
+    3.3922
+   ],
+   "tris": 1366,
+   "motion": "stream"
+  },
+  {
+   "name": "TailGlow",
+   "parent": "Tail",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.0601,
+    -0.4366
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.5708,
+    2.2925
+   ],
+   "bbox_size_roblox": [
+    4.6086,
+    1.3685,
+    1.415
+   ],
+   "tris": 36,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    255,
+    255
+   ]
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+ "id": "CloudPuppy",
+ "rarity": "Rare",
+ "height": 3.776,
+ "length": 4.3,
+ "width": 2.727,
+ "tris": 3766,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.1653,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Legs",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.7691,
+    0.3904
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.7341,
+    0.3671
+   ],
+   "bbox_size_roblox": [
+    1.678,
+    1.4683,
+    2.3073
+   ],
+   "tris": 474,
+   "motion": "trot"
+  },
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.5732,
+    0.3671
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.5732,
+    0.3671
+   ],
+   "bbox_size_roblox": [
+    2.7268,
+    1.8878,
+    3.3561
+   ],
+   "tris": 1818,
+   "motion": "breathe"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.5732,
+    0.3671
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.3051,
+    -1.3809
+   ],
+   "bbox_size_roblox": [
+    0.3296,
+    0.3296,
+    0.0932
+   ],
+   "tris": 12,
+   "motion": "glow",
+   "glow_color": [
+    120,
+    200,
+    255
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.0976,
+    -0.6817
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.8317,
+    -1.1537
+   ],
+   "bbox_size_roblox": [
+    1.8878,
+    1.678,
+    1.9927
+   ],
+   "tris": 612,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    2.0976,
+    -0.6817
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.9366,
+    -1.8354
+   ],
+   "bbox_size_roblox": [
+    1.4683,
+    0.6293,
+    0.0
+   ],
+   "tris": 32,
+   "motion": "follow"
+  },
+  {
+   "name": "EarL",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.839,
+    3.4493,
+    -0.9148
+   ],
+   "bbox_center_roblox": [
+    -0.9963,
+    2.9366,
+    -0.9439
+   ],
+   "bbox_size_roblox": [
+    0.7341,
+    1.678,
+    0.7341
+   ],
+   "tris": 222,
+   "motion": "flop"
+  },
+  {
+   "name": "EarR",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    0.839,
+    3.4493,
+    -0.9148
+   ],
+   "bbox_center_roblox": [
+    0.9963,
+    2.9366,
+    -0.9439
+   ],
+   "bbox_size_roblox": [
+    0.7341,
+    1.678,
+    0.7341
+   ],
+   "tris": 222,
+   "motion": "flop"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.748,
+    1.4741
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.4646,
+    1.678
+   ],
+   "bbox_size_roblox": [
+    0.6293,
+    1.3634,
+    0.9439
+   ],
+   "tris": 374,
+   "motion": "wag"
+  }
+ ]
+}

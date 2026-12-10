@@ -1,0 +1,277 @@
+{
+ "id": "LunarWolf",
+ "rarity": "Mythic",
+ "height": 5.126,
+ "length": 5.9,
+ "width": 2.708,
+ "tris": 5854,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 0.9672,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.5475,
+    0.2902
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.5475,
+    0.2902
+   ],
+   "bbox_size_roblox": [
+    2.1279,
+    3.0951,
+    3.7721
+   ],
+   "tris": 3678,
+   "motion": "breathe"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.5475,
+    0.2902
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.2246,
+    -0.2418
+   ],
+   "bbox_size_roblox": [
+    1.9344,
+    0.9672,
+    2.5148
+   ],
+   "tris": 108,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    230,
+    120
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.9984,
+    -1.1607
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.6754,
+    -2.0311
+   ],
+   "bbox_size_roblox": [
+    1.741,
+    1.9344,
+    1.8377
+   ],
+   "tris": 730,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    2.9984,
+    -1.1607
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.3175,
+    -2.5002
+   ],
+   "bbox_size_roblox": [
+    0.7738,
+    0.9092,
+    0.648
+   ],
+   "tris": 48,
+   "motion": "follow"
+  },
+  {
+   "name": "HeadGlow",
+   "parent": "Head",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.9984,
+    -1.1607
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.7721,
+    -2.1279
+   ],
+   "bbox_size_roblox": [
+    1.1607,
+    0.5803,
+    0.2902
+   ],
+   "tris": 32,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    230,
+    120
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.95,
+    -1.7893
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.8533,
+    -2.1762
+   ],
+   "bbox_size_roblox": [
+    0.5803,
+    0.2902,
+    1.1607
+   ],
+   "tris": 64,
+   "motion": "snap"
+  },
+  {
+   "name": "JawFace",
+   "parent": "Jaw",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    2.95,
+    -1.7893
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.0177,
+    -2.6985
+   ],
+   "bbox_size_roblox": [
+    0.4256,
+    0.1548,
+    0.0967
+   ],
+   "tris": 32,
+   "motion": "follow"
+  },
+  {
+   "name": "Crescent",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    4.0623,
+    -1.0156
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.1107,
+    -0.9189
+   ],
+   "bbox_size_roblox": [
+    2.7082,
+    2.0311,
+    0.1934
+   ],
+   "tris": 250,
+   "motion": "glow_pulse"
+  },
+  {
+   "name": "CrescentGlow",
+   "parent": "Crescent",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    4.0623,
+    -1.0156
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.8689,
+    -1.0639
+   ],
+   "bbox_size_roblox": [
+    2.3213,
+    1.3541,
+    0.0967
+   ],
+   "tris": 136,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    230,
+    120
+   ]
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.2246,
+    1.741
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.8533,
+    2.2246
+   ],
+   "bbox_size_roblox": [
+    1.3541,
+    1.2574,
+    1.0639
+   ],
+   "tris": 648,
+   "motion": "swish"
+  },
+  {
+   "name": "TailGlow",
+   "parent": "Tail",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.2246,
+    1.741
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.3852,
+    2.7082
+   ],
+   "bbox_size_roblox": [
+    1.1607,
+    0.5803,
+    0.4836
+   ],
+   "tris": 128,
+   "motion": "glow",
+   "glow_color": [
+    210,
+    200,
+    255
+   ]
+  }
+ ]
+}

@@ -4,6 +4,9 @@ rig for PetVisualController. The Day 2 generate_mesh pets leave Assets.Pets for 
 used again; kept only for rollback).
 
   python tools/stud_pets_swap.py [Id ...]        (no ids = all 24)   add --no-upload to reuse the last logged asset id
+  python tools/stud_pets_swap.py --sculpt [Id ...]   Day 6: the voxel-sculpted pets (tools/art/sculpt_pets.py output in
+                                                     assets/models/SculptPets, same contract). Without --sculpt the Day 4
+                                                     pets go back in (rollback: add --no-upload).
 
 Template: an invisible 1x1x1 Root at the origin (= bottom centre, front -Z) and one MeshPart per JSON part at
 CFrame.new(bbox_center_roblox) (the GLB import centres each MeshPart on its box). Attributes per part: Kind (part / face /
@@ -18,7 +21,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DIR = ROOT / "assets" / "models" / "StudPets"
+SCULPT = "--sculpt" in sys.argv
+DIRNAME = "SculptPets" if SCULPT else "StudPets"
+DIR = ROOT / "assets" / "models" / DIRNAME
 STUD = "rbxassetid://85038186601744"  # assets/textures/StudRelief.png (tools/section_sky_upload.py; assets/uploads.json)
 IDS = sorted(p.stem for p in DIR.glob("*.json"))
 
@@ -104,7 +109,7 @@ return string.format("OK %d parts, box %.1fx%.1fx%.1f: %s", #rep, size.X, size.Y
 
 def last_id(glb):
     log = json.loads((ROOT / "assets" / "uploads.json").read_text(encoding="utf-8"))
-    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and "StudPets" in e.get("file", "")]
+    hits = [e for e in log if pathlib.Path(e.get("file", "")).name == glb.name and DIRNAME in e.get("file", "")]
     return hits[-1]["assetId"] if hits else None
 
 
@@ -119,7 +124,8 @@ def main():
         aid = last_id(glb) if "--no-upload" in args else None
         if not aid:
             res = subprocess.run([sys.executable, str(ROOT / "tools" / "oc_upload.py"), str(glb.relative_to(ROOT)),
-                                  "--name", f"Constellation_StudPet_{tid}", "--desc", "Constellation stud-blocky pet"],
+                                  "--name", f"Constellation_{'SculptPet' if SCULPT else 'StudPet'}_{tid}", "--desc",
+                                  "Constellation stud-blocky pet"],
                                  capture_output=True, text=True, cwd=ROOT)
             line = [s for s in res.stdout.splitlines() if s.startswith("{")]
             if res.returncode or not line:

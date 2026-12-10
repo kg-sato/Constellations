@@ -72,6 +72,8 @@ def all_sheet(out_dir, path, order, spec):
     step = tallest + 2.6  # rows stacked in z, each on its own ground strip
     objs, extra = [], []
     for k, ids in enumerate(rows):
+        if not ids:
+            continue  # a partial set (sculpt_pets.py while species are still being built)
         z = -k * step
         hum = S.humanoid((0, 0.2, z), 0)
         row, x1 = _row(out_dir, ids, 2.4, z)
