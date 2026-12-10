@@ -110,7 +110,7 @@ function IndexScreen.Build(body, args, api)
 	local gridTop = th + (if stepLabel then 0.03 else 0.1)
 	local stackBottom = 1 - 0.02 - (if compact then rewardH + 0.025 else 0)
 	local cellW = 1 / 4 -- main-box width fraction
-	local cellH = math.min(stackBottom - gridTop - 0.025 - barH, cellW * MAIN_W * d.A / 0.8) -- never taller than w / 0.8 (near-square like REF-182)
+	local cellH = math.min(stackBottom - gridTop - 0.025 - barH, cellW * MAIN_W * d.A / 0.64) -- Day 6: portrait cells (w / 0.64, was w / 0.8), so the four pets fill the room under the tabs
 	local cellsTop = gridTop + (stackBottom - gridTop - (cellH + 0.025 + barH)) / 2 -- cells + bar centred in the room left
 	local cellsBox = Kit.box(main, "Cells", { 0.5, cellsTop + cellH / 2, 1, cellH })
 	local barY = cellsTop + cellH + 0.025 + barH / 2
@@ -177,6 +177,7 @@ function IndexScreen.Build(body, args, api)
 			Kit.place(cell, (i - 0.5) * cellW, 0.5, cellW * 0.94, 0.96)
 			Kit.rarityFill(cell, def.Rarity)
 			UITheme.corner(cell, 0.1)
+			Kit.cellArt(cell)
 			UITheme.stroke(cell, 0.03, nil, Enum.ApplyStrokeMode.Border)
 			tiles[def.Id] = { Cell = cell, Def = def, State = nil, Small = compact }
 		end

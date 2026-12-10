@@ -66,6 +66,7 @@ local function makeTile(scroll, e, big, onTap)
 	local inner = UITheme.frame(b, { Name = "Inner", Size = UDim2.fromScale(0.86, 0.86), ZIndex = b.ZIndex + 1 })
 	local innerGrad = UITheme.gradient(inner, { C.CharcoalDeep, C.CharcoalDeep }, 90)
 	UITheme.corner(inner, 0.14)
+	Kit.cellArt(inner)
 	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 0.96, 0.96 }, inner.ZIndex + 1)
 	local z = b.ZIndex + 4
 	local lock = UITheme.icon(b, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
@@ -222,6 +223,9 @@ function PetsScreen.Build(body, args, api)
 	end
 	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
 	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
+	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width: the tilted card cannot clip)
+	UITheme.rays(card, { Alpha = 0.13, Size = 1.02, By = "X", Position = UDim2.fromScale(0.5, 0.36), Spin = 70, ZIndex = card.ZIndex })
+	UITheme.glow(card, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(0.9, 0.9), nil, 0.22, card.ZIndex)
 	local cardHFrac = cardRect[4]
 	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.12 } })
 	UITheme.icon(hint, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.6, 2.8), Position = UDim2.fromScale(0.5, -1.8), ZIndex = hint.ZIndex })
@@ -305,12 +309,14 @@ function PetsScreen.Build(body, args, api)
 		el.VariantBadge = UITheme.pill(content, { Name = "VariantBadge", Color = C.White, Text = "", Size = UDim2.fromScale(el.BadgeW, el.BadgeH), Position = UDim2.fromScale(el.BadgeX[2], el.BadgeY), ZIndex = content.ZIndex + 6 })
 		-- stat rows (label left, value right)
 		el.Stats = {}
-		local statDefs = { { "Stardust", C.Cash }, { "Wing Power", C.Cyan }, { "Speed", C.White }, { "Luck", C.Gold }, { "Pedestal", C.Cash } }
+		local statDefs = { { "Stardust", C.Cash, "icon_stardust" }, { "Wing Power", C.Cyan, "icon_wingpower" }, { "Speed", C.White, "icon_speed" }, { "Luck", C.Gold, "icon_luck" }, { "Pedestal", C.Cash, "icon_pedestal" } }
 		for i, sd in statDefs do
 			local y = (i - 0.5) / #statDefs
 			local rowBg = UITheme.frame(el.StatsBox, { Name = "Row" .. i, Color = C.Black, Transparency = 0.6, Size = UDim2.fromScale(1, 0.9 / #statDefs), Position = UDim2.fromScale(0.5, y), ZIndex = el.StatsBox.ZIndex + 1 })
 			UITheme.corner(rowBg, 0.4)
-			Kit.text(rowBg, { Name = "Label", Text = sd[1], XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.5, 0.58, 0.8 }, Stroke = 0.12 })
+			-- Day 6: each stat carries its icon
+			UITheme.icon(rowBg, sd[3], { Name = "Icon", Size = UDim2.fromScale(0.13, 1.2), Position = UDim2.fromScale(0.075, 0.5), ZIndex = rowBg.ZIndex + 1 })
+			Kit.text(rowBg, { Name = "Label", Text = sd[1], XAlign = Enum.TextXAlignment.Left, Rect = { 0.4, 0.5, 0.5, 0.8 }, Stroke = 0.12 })
 			el.Stats[i] = Kit.text(rowBg, { Name = "Value", Text = "", Color = sd[2], XAlign = Enum.TextXAlignment.Right, Rect = { 0.7, 0.5, 0.54, 0.8 }, Stroke = 0.12 })
 		end
 		-- buttons 2 x 2
@@ -395,7 +401,7 @@ function PetsScreen.Build(body, args, api)
 		el.Stats[5].Text = "+" .. UITheme.fmtShort(income) .. "/s" .. (if e.Slot then " (#" .. e.Slot .. ")" else "")
 		-- buttons
 		if e.Equipped then
-			Kit.setButton(el.Equip, "UNEQUIP", "Slate", false)
+			Kit.setButton(el.Equip, "UNEQUIP", "Orange", false)
 		else
 			Kit.setButton(el.Equip, "EQUIP", "Lime", false)
 		end

@@ -205,6 +205,7 @@ function ScreenManager.Open(name, args)
 	UITheme.aspect(back, PANEL_ASPECT)
 	UITheme.corner(back, 0.045)
 	back.Rotation = -1.6
+	UITheme.shadow(back, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the stack
 	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2, Stroke = 0.008 })
 	UITheme.aspect(panel, PANEL_ASPECT)
 	panel.SelectionGroup = true

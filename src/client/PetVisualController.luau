@@ -517,12 +517,17 @@ local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number): () 
 	cam.FieldOfView = 30
 	cam.Parent = vf
 	vf.CurrentCamera = cam
-	local radius = math.max(0.5, size.Magnitude * 0.5)
+	-- Day 6: fit the turning model as an upright cylinder, not a sphere, and let the box corners (empty air round a
+	-- creature) come to the frame's edge, so the preview is about a quarter bigger than before
+	local t = math.tan(math.rad(cam.FieldOfView * 0.5))
+	local rxz = math.max(size.X, size.Z) * 0.5 * 1.15
+	local abs = vf.AbsoluteSize
+	local aspect = if abs.X > 0 and abs.Y > 0 then math.clamp(abs.X / abs.Y, 0.4, 2.5) else 1
 	local p: Preview = {
 		vf = vf,
 		cam = cam,
 		centre = cf.Position,
-		dist = radius / math.sin(math.rad(cam.FieldOfView * 0.5)) * 1.04,
+		dist = math.max(1.5, (math.max(rxz / (t * aspect), size.Y * 0.5 / t) + rxz) * 1.05),
 		yaw = yaw0,
 		stop = function() end,
 	}

@@ -378,6 +378,10 @@ function UITheme.panel(parent, o)
 	UITheme.corner(p, o.Corner or 0.04)
 	local s = UITheme.stroke(p, math.min(o.Stroke or 0.006, 0.006), UITheme.Colors.Edge, Enum.ApplyStrokeMode.Border)
 	s.Transparency = 0.15
+	-- Day 6: a quiet constellation pattern, so the slab is not one flat navy (nil until the tile is uploaded)
+	if o.Pattern ~= false and UITheme.pattern then
+		UITheme.pattern(p, "ui_stars_tile", o.PatternAlpha or 0.07, o.PatternScale or 0.2, p.ZIndex)
+	end
 	return p
 end
 
@@ -451,8 +455,21 @@ function UITheme.wrap(name, fn)
 end
 
 -- uploaded image id or nil (callers build the procedural fallback when nil)
+-- Day 6: the glyph-only icons of Wave 2 now have drawn icons; a glyph name resolves to its drawn icon once that is
+-- uploaded and keeps its emoji disc until then
+UITheme.IconAlias = {
+	glyph_gear = "icon_settings",
+	glyph_pedestal = "icon_pedestal",
+	glyph_chest = "icon_chest",
+	glyph_star = "icon_star",
+	glyph_check = "icon_check",
+}
+
 function UITheme.asset(name)
 	local v = UITheme.AssetIds[name]
+	if not (type(v) == "string" and v ~= "") and UITheme.IconAlias[name] then
+		v = UITheme.AssetIds[UITheme.IconAlias[name]]
+	end
 	return if type(v) == "string" and v ~= "" then v else nil
 end
 
@@ -707,7 +724,23 @@ UITheme.IconFallback = {
 	icon_close = { Glyph = "X", Kind = "Red" },
 	icon_timer = { Glyph = "⏱", Kind = "Gold" },
 	icon_gift = { Glyph = "🎁", Kind = "Pink" },
-	-- Wave 2 glyph-only icons (no PNG yet)
+	-- Day 6 icons (assets/ui/gen_ui_art.py)
+	icon_chevron = { Glyph = ">", Kind = "Sky" },
+	icon_settings = { Glyph = "⚙", Kind = "Slate" },
+	icon_check = { Glyph = "✓", Kind = "Lime" },
+	icon_plus = { Glyph = "+", Kind = "Lime" },
+	icon_star = { Glyph = "★", Kind = "Gold" },
+	icon_pedestal = { Glyph = "🏛", Kind = "Sky" },
+	icon_crown = { Glyph = "👑", Kind = "Gold" },
+	icon_potion = { Glyph = "🧪", Kind = "Lime" },
+	icon_chest = { Glyph = "🧰", Kind = "Gold" },
+	icon_sound = { Glyph = "🔊", Kind = "Sky" },
+	icon_music = { Glyph = "♪", Kind = "Purple" },
+	icon_info = { Glyph = "i", Kind = "Sky" },
+	icon_skip = { Glyph = "»", Kind = "Slate" },
+	icon_speed = { Glyph = "➤", Kind = "Cyan" },
+	icon_stamina = { Glyph = "♥", Kind = "Gold" },
+	-- Wave 2 glyph-only icons (drawn icons since Day 6 through UITheme.IconAlias)
 	glyph_gear = { Glyph = "⚙", Kind = "Slate" },
 	glyph_pedestal = { Glyph = "🏛", Kind = "Sky" },
 	glyph_chest = { Glyph = "🧰", Kind = "Gold" },
@@ -718,6 +751,41 @@ UITheme.IconFallback = {
 	glyph_salute = { Glyph = "🙌", Kind = "Gold" },
 	glyph_coach = { Glyph = "➜", Kind = "Sky" },
 }
+
+-- one ContentProvider fetch per icon image; every fallback disc waiting on that image hides when it has arrived.
+-- The fetch is asked with the ImageLabel itself: PreloadAsync answers Failure for the same image given as an id string
+-- (measured in Studio).
+local iconFetched, iconWaiters = {}, {}
+local function whenFetched(id, disc, img)
+	if iconFetched[id] then
+		disc.Visible = false
+		return
+	end
+	local w = iconWaiters[id]
+	if w then
+		table.insert(w, disc)
+		return
+	end
+	iconWaiters[id] = { disc }
+	task.spawn(function()
+		local ok = false
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync({ img }, function(_, status)
+				ok = status == Enum.AssetFetchStatus.Success
+			end)
+		end)
+		local list = iconWaiters[id] or {}
+		iconWaiters[id] = nil
+		if ok then
+			iconFetched[id] = true
+			for _, d in list do
+				if d.Parent then
+					d.Visible = false
+				end
+			end
+		end
+	end)
+end
 
 -- Icon: uploaded image when UIAssetIds has it; a gradient disc + stroke + glyph underneath stays visible until the
 -- image reports IsLoaded (missing id, moderation delay or failed fetch all keep the fallback).
@@ -745,11 +813,10 @@ function UITheme.icon(parent, name, o)
 		img.ScaleType = Enum.ScaleType.Fit
 		img.ZIndex = holder.ZIndex + 3
 		img.Parent = holder
-		local function sync()
-			disc.Visible = not img.IsLoaded
-		end
-		img:GetPropertyChangedSignal("IsLoaded"):Connect(sync)
-		sync()
+		-- Day 6: IsLoaded does not always fire its changed signal (measured in Studio: loaded = true with the disc
+		-- still showing behind every icon since Day 2). The asset fetch itself is asked once per image instead.
+		disc.Visible = not img.IsLoaded
+		whenFetched(id, disc, img)
 	end
 	return holder
 end
@@ -1028,6 +1095,146 @@ function UITheme.shine(gui, o)
 		tw:Cancel()
 	end)
 	return s
+end
+
+-- Day 6 depth kit ------------------------------------------------------------------------------------------------
+-- Textures from assets/ui/gen_ui_art.py (white or black art with alpha). Every helper returns nil while its image is
+-- not uploaded, so the UI keeps its Day 5 look until then. All sizes are Scale; a 9-slice border is re-fitted to the
+-- element's pixel size whenever that changes, so it stays the same share of the element on every screen.
+UITheme.Slice = { ui_shadow = Rect.new(96, 96, 160, 160), ui_innershade = Rect.new(64, 64, 192, 192) }
+
+function UITheme.image(name)
+	local v = UITheme.AssetIds[name]
+	return if type(v) == "string" and v ~= "" then v else nil
+end
+
+local function sliced(parent, name, o)
+	local image = UITheme.image(name)
+	local rect = UITheme.Slice[name]
+	if not (image and rect) then
+		return nil
+	end
+	local l = Instance.new("ImageLabel")
+	l.Name = o.Name or name
+	l.AnchorPoint = o.Anchor or CENTER
+	l.BackgroundTransparency = 1
+	l.Image = image
+	l.ImageColor3 = o.Color or Color3.new(0, 0, 0)
+	l.ImageTransparency = 1 - (o.Alpha or 0.5)
+	l.ScaleType = Enum.ScaleType.Slice
+	l.SliceCenter = rect
+	l.Position = o.Position or UDim2.fromScale(0.5, 0.5)
+	l.Size = o.Size or UDim2.fromScale(1, 1)
+	l.ZIndex = o.ZIndex or 1
+	local edge = o.Edge or 0.2
+	local function fit()
+		local a = l.AbsoluteSize
+		if a.X > 0 and a.Y > 0 then
+			l.SliceScale = math.max(0.02, math.min(a.X, a.Y) * edge / rect.Min.X)
+		end
+	end
+	l:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	if o.Round then -- an overlay inside a rounded element takes its corner, so nothing pokes out of it
+		local pc = parent:FindFirstChildOfClass("UICorner")
+		if pc then
+			local c = Instance.new("UICorner")
+			c.CornerRadius = pc.CornerRadius
+			c.Parent = l
+		end
+	end
+	l.Parent = parent
+	fit()
+	return l
+end
+
+-- Soft drop shadow UNDER gui: a sibling one ZIndex below it that copies its place, bigger by the blur and dropped.
+-- o.Edge = the blur band as a share of the shadow's short side (0.3); o.Drop = the drop as a share of gui's height
+-- (0.06); o.Alpha (0.5); o.Color. In the texture the solid core starts 44 px into the 96 px border, so the shadow
+-- reaches past gui by 44 / 96 of its blur band on every side: that keeps the core under gui and only the blur
+-- showing. gui must be Scale-sized and already parented. The shadow hides, turns and resizes with gui.
+function UITheme.shadow(gui, o)
+	o = o or {}
+	local parent = gui.Parent
+	if not parent then
+		return nil
+	end
+	local edge, drop = o.Edge or 0.3, o.Drop or 0.06
+	local sh = sliced(parent, "ui_shadow", { Name = gui.Name .. "Shadow", Alpha = o.Alpha or 0.5, Edge = edge, Color = o.Color, ZIndex = math.max(gui.ZIndex - 1, 0) })
+	if not sh then
+		return nil
+	end
+	local k = edge * 44 / 96 -- reach past gui, as a share of the SHADOW's short side
+	sh.AnchorPoint = CENTER
+	sh:SetAttribute("Bleed", true) -- its blur may fade past the screen edge (tools/gates/ui_probe.luau skips it there)
+	-- placed from gui's measured box (so an aspect constraint or an anchor needs no special case) and written back as
+	-- Scale of the parent
+	local function place()
+		local pa, ps = parent.AbsolutePosition, parent.AbsoluteSize
+		local ga, gs = gui.AbsolutePosition, gui.AbsoluteSize
+		if ps.X <= 0 or ps.Y <= 0 or gs.X <= 0 or gs.Y <= 0 then
+			sh.Visible = false
+			return
+		end
+		local reach = k / (1 - 2 * k) * math.min(gs.X, gs.Y)
+		sh.Size = UDim2.fromScale((gs.X + 2 * reach) / ps.X, (gs.Y + 2 * reach) / ps.Y)
+		sh.Position = UDim2.fromScale((ga.X + gs.X / 2 - pa.X) / ps.X, (ga.Y + gs.Y / 2 - pa.Y + drop * gs.Y) / ps.Y)
+		sh.Visible = gui.Visible
+		sh.Rotation = gui.Rotation
+	end
+	for _, prop in { "Visible", "Rotation", "AbsoluteSize", "AbsolutePosition" } do
+		gui:GetPropertyChangedSignal(prop):Connect(place)
+	end
+	parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	gui.Destroying:Connect(function()
+		sh:Destroy()
+	end)
+	place()
+	return sh
+end
+
+-- Inner shade over gui's face: dark toward the inside of its edge, so a card or a well looks recessed and lit from
+-- above. A child, so it follows gui; put content above it with a higher ZIndex. Call it after gui has its UICorner.
+function UITheme.innerShade(gui, alpha, edge)
+	return sliced(gui, "ui_innershade", { Name = "InnerShade", Alpha = alpha or 0.45, Edge = edge or 0.22, ZIndex = gui.ZIndex, Round = true })
+end
+
+-- Sunburst behind the content of a featured card. o: Color, Alpha (0.16), Size (1.5 = share of gui's height, square;
+-- of its width with By = "X"), Position, Spin (seconds per turn; nil or 0 = still), ZIndex. The turn is one looping
+-- tween, off with Reduced Motion.
+function UITheme.rays(gui, o)
+	o = o or {}
+	local image = UITheme.image("ui_rays")
+	if not image then
+		return nil
+	end
+	local r = Instance.new("ImageLabel")
+	r.Name = "Rays"
+	r.AnchorPoint = CENTER
+	r.BackgroundTransparency = 1
+	r.Image = image
+	r.ImageColor3 = o.Color or UITheme.Colors.White
+	r.ImageTransparency = 1 - (o.Alpha or 0.16)
+	r.Position = o.Position or UDim2.fromScale(0.5, 0.5)
+	local k = o.Size or 1.5
+	r.Size = UDim2.fromScale(k, k)
+	-- o.By = "X": the square follows gui's width (a rotated card cannot clip, so the rays must stay inside it)
+	r.SizeConstraint = if o.By == "X" then Enum.SizeConstraint.RelativeXX else Enum.SizeConstraint.RelativeYY
+	r.ZIndex = o.ZIndex or gui.ZIndex
+	r.Parent = gui
+	local spin = o.Spin or 0
+	if spin > 0 and not (UITheme.Motion and UITheme.Motion.reduced == true) then
+		local tw = game:GetService("TweenService"):Create(r, TweenInfo.new(spin, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 })
+		tw:Play()
+		r.Destroying:Connect(function()
+			tw:Cancel()
+		end)
+	end
+	return r
+end
+
+-- Quiet tiled pattern on a dark surface ("ui_stars_tile" on panels, "ui_dots_tile" on cards)
+function UITheme.pattern(gui, name, alpha, tileScale, zIndex)
+	return UITheme.tile(gui, UITheme.image(name), alpha or 0.06, tileScale or 0.22, zIndex)
 end
 
 UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion calls it with "click")

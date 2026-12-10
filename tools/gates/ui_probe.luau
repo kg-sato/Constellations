@@ -61,6 +61,11 @@ for _, sg in pg:GetChildren() do
 				local slack = 2
 				-- content inside a ScrollingFrame may extend past the screen by design (the scroller itself is checked)
 				local scrolled = g:FindFirstAncestorWhichIsA("ScrollingFrame") ~= nil
+				-- Day 6: a soft shadow's blur may fade past the screen edge (UITheme.shadow marks it Bleed); nothing a
+				-- player reads or taps is lost there
+				if g:GetAttribute("Bleed") == true then
+					scrolled = true
+				end
 				if not scrolled and (p.X < o.X - slack or p.Y < o.Y - slack or p.X + s.X > o.X + os.X + slack or p.Y + s.Y > o.Y + os.Y + slack) then
 					if #res.offscreen < 30 then
 						table.insert(res.offscreen, string.format("%s pos=(%d,%d) size=(%d,%d)", g:GetFullName(), p.X, top, s.X, s.Y))

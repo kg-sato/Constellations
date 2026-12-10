@@ -218,7 +218,23 @@ function Kit.card(parent, o)
 	if o.Stud == true then
 		UITheme.tile(f, UITheme.Images.Stud, 0.06, o.StudScale or 0.12, f.ZIndex)
 	end
+	if o.Shade ~= false then -- Day 6: wells look recessed (nil until the texture is uploaded)
+		UITheme.innerShade(f, o.Shade or 0.3, o.ShadeEdge or 0.12)
+	end
 	return f
+end
+
+-- Day 6: the art behind a picture in a rarity cell: a dot pattern, a soft light behind the model and an inner shade.
+-- Colour-free (white and black at low alpha), so it suits every rarity fill and survives a refill. Once per frame.
+function Kit.cellArt(gui, o)
+	if gui:GetAttribute("CellArt") then
+		return
+	end
+	gui:SetAttribute("CellArt", true)
+	o = o or {}
+	UITheme.pattern(gui, "ui_dots_tile", o.Dots or 0.1, o.DotScale or 0.45, gui.ZIndex)
+	UITheme.glow(gui, UDim2.fromScale(0.5, 0.56), UDim2.fromScale(1.15, 1.15), nil, o.Glow or 0.32, gui.ZIndex)
+	UITheme.innerShade(gui, o.Shade or 0.4, o.ShadeEdge or 0.28)
 end
 
 function Kit.text(parent, o)
@@ -499,8 +515,29 @@ end
 
 local PITCH = math.rad(-12)
 
--- static camera fitted to a model (render-once preview for grids)
-local function frameModel(vf, model, yaw)
+-- Day 6: camera distance that fits a model's BOX into a frame of the given aspect for this yaw and pitch (the eight
+-- corners are projected). The old fit used the bounding sphere, which left a pet at about half the size of its cell.
+local function fitDistance(size, yaw, pitch, aspect, fov)
+	local t = math.tan(math.rad(fov / 2))
+	local inv = (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)):Inverse()
+	local need = 0
+	for sx = -1, 1, 2 do
+		for sy = -1, 1, 2 do
+			for sz = -1, 1, 2 do
+				local c = inv * Vector3.new(sx * size.X / 2, sy * size.Y / 2, sz * size.Z / 2)
+				need = math.max(need, c.Z + math.abs(c.Y) / t, c.Z + math.abs(c.X) / (t * aspect))
+			end
+		end
+	end
+	return math.max(need, 0.5)
+end
+Kit.fitDistance = fitDistance
+
+-- static camera fitted to a model (render-once preview for grids). aspect = viewport w / h (default 1). zoom = share
+-- of the fitting distance (default 1.08 = the whole model with a margin; under 1 = a closer portrait that lets wing
+-- tips and tails run off the frame, as pet cells do in the reference UIs); a portrait also aims a little above centre,
+-- toward the head.
+local function frameModel(vf, model, yaw, aspect, zoom)
 	model:PivotTo(CFrame.new())
 	local cf, size = model:GetBoundingBox()
 	model.Parent = vf
@@ -508,9 +545,10 @@ local function frameModel(vf, model, yaw)
 	cam.FieldOfView = 30
 	cam.Parent = vf
 	vf.CurrentCamera = cam
-	local radius = math.max(0.5, size.Magnitude * 0.5)
-	local dist = radius / math.sin(math.rad(15)) * 1.04
-	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(PITCH, 0, 0) * CFrame.new(0, 0, dist)
+	local z = zoom or 1.08
+	local dist = fitDistance(size, yaw, PITCH, math.max(aspect or 1, 0.2), 30) * z
+	local aim = cf.Position + Vector3.new(0, if z < 1 then size.Y * 0.05 else 0, 0)
+	cam.CFrame = CFrame.new(aim) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(PITCH, 0, 0) * CFrame.new(0, 0, dist)
 end
 
 local function glyphFallback(vf, text)
@@ -523,8 +561,9 @@ local function glyphFallback(vf, text)
 	return l
 end
 
--- static pet picture. silhouette = dark #181A22 shape (locked index entries). Returns true when a model was placed.
-function Kit.petPicture(vf, speciesId, sizeTier, mutMod, silhouette)
+-- static pet picture. silhouette = dark #181A22 shape (locked index entries). zoom: see frameModel (default 0.74, a
+-- portrait: Day 6, pets fill their cells). Returns true when a model was placed.
+function Kit.petPicture(vf, speciesId, sizeTier, mutMod, silhouette, zoom)
 	local m = pv()
 	local def = PetsConfig.Get(tostring(speciesId or ""))
 	if m and type(m.BuildPetModel) == "function" and def then
@@ -535,7 +574,7 @@ function Kit.petPicture(vf, speciesId, sizeTier, mutMod, silhouette)
 				vf.LightColor = Color3.new(0, 0, 0)
 				vf.ImageColor3 = Color3.fromRGB(70, 74, 90)
 			end
-			local ok2 = pcall(frameModel, vf, model, math.pi - 0.45)
+			local ok2 = pcall(frameModel, vf, model, math.pi - 0.45, 1, zoom or 0.74)
 			if ok2 then
 				local old = vf.Parent and vf.Parent:FindFirstChild("Glyph_" .. vf.Name)
 				if old then

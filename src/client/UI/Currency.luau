@@ -97,6 +97,19 @@ function Currency.Mount(parent)
 			Stroke = 0.11,
 			ZIndex = 3,
 		})
+		-- Day 6: a dark glass capsule behind the readout, as wide as its number, so it reads over the bright hub floor
+		-- (the readout stays compact and borderless in size; the capsule only gives it a ground)
+		local cap = UITheme.frame(f, { Name = "Capsule", Color = UITheme.Colors.Ink, Transparency = 0.52, Anchor = Vector2.new(0, 0.5), AnchorReason = "grows right from the icon with the number's width", Size = UDim2.fromScale(0.5, 0.94), Position = UDim2.fromScale(0.07, 0.5), ZIndex = 2 })
+		UITheme.corner(cap, 0.5)
+		local function fitCap()
+			local a = f.AbsoluteSize
+			if a.X > 0 and a.Y > 0 then
+				cap.Size = UDim2.fromScale(math.clamp((a.Y * 1.25 + label.TextBounds.X) / a.X, 0.2, 1.3), 0.94)
+			end
+		end
+		label:GetPropertyChangedSignal("TextBounds"):Connect(fitCap)
+		f:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCap)
+		fitCap()
 		local row = { Def = def, Frame = f, Icon = icon, Label = label, Value = nil, Pending = 0, LastFloat = 0 }
 		rows[i] = row
 	end

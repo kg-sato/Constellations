@@ -118,5 +118,105 @@
   "file": "vfx_ring.png",
   "name": "vfx_ring",
   "use": "Thin soft ring; shockwave particles and gate shatter."
+ },
+ {
+  "file": "icon_chevron.png",
+  "name": "icon_chevron",
+  "use": "Pager arrow: white chevron pointing right, navy outline. Flip it (rotate 180) for left."
+ },
+ {
+  "file": "icon_settings.png",
+  "name": "icon_settings",
+  "use": "Settings button: silver-blue gear."
+ },
+ {
+  "file": "icon_check.png",
+  "name": "icon_check",
+  "use": "Confirm / claimed / owned: white tick on a green disc."
+ },
+ {
+  "file": "icon_plus.png",
+  "name": "icon_plus",
+  "use": "Add / buy more / expand slots: white plus on a green disc."
+ },
+ {
+  "file": "icon_star.png",
+  "name": "icon_star",
+  "use": "Gold five-point star: ratings, rarity stars, favourites."
+ },
+ {
+  "file": "icon_pedestal.png",
+  "name": "icon_pedestal",
+  "use": "Pet pedestals on a player's plot: stone pedestal with a glowing gem."
+ },
+ {
+  "file": "icon_crown.png",
+  "name": "icon_crown",
+  "use": "VIP pass and VIP perks: gold crown with gems."
+ },
+ {
+  "file": "icon_potion.png",
+  "name": "icon_potion",
+  "use": "Boosts / potions: round flask with glowing green liquid and a cork."
+ },
+ {
+  "file": "icon_chest.png",
+  "name": "icon_chest",
+  "use": "Timed chests: wooden chest with gold bands, lid open with glow."
+ },
+ {
+  "file": "icon_sound.png",
+  "name": "icon_sound",
+  "use": "Sound effects toggle: blue speaker with sound waves."
+ },
+ {
+  "file": "icon_music.png",
+  "name": "icon_music",
+  "use": "Music toggle: purple beamed music note."
+ },
+ {
+  "file": "icon_info.png",
+  "name": "icon_info",
+  "use": "Info / help button: white i on a blue disc."
+ },
+ {
+  "file": "icon_skip.png",
+  "name": "icon_skip",
+  "use": "Skip a cutscene: two white right-pointing triangles, navy outline."
+ },
+ {
+  "file": "icon_speed.png",
+  "name": "icon_speed",
+  "use": "Flight speed stat: light-blue feather with three speed lines."
+ },
+ {
+  "file": "icon_stamina.png",
+  "name": "icon_stamina",
+  "use": "Flight stamina stat: glowing gold feather with a green plus."
+ },
+ {
+  "file": "ui_shadow.png",
+  "name": "ui_shadow",
+  "use": "9-slice drop shadow of a rounded rectangle (black, alpha 0.55 core). ScaleType Slice, SliceCenter Rect(96, 96, 160, 160); the card edge sits at 44 px in from the tile edge, so pad the shadow image out by about 44 px (scaled by SliceScale) around the card."
+ },
+ {
+  "file": "ui_innershade.png",
+  "name": "ui_innershade",
+  "use": "9-slice inner shade for recessed cards: white art (set ImageColor3 dark, about 0.3-0.6 transparency), transparent centre, darker toward the edge and more along the bottom; corner radius 28 px. ScaleType Slice, SliceCenter Rect(64, 64, 192, 192)."
+ },
+ {
+  "file": "ui_rays.png",
+  "name": "ui_rays",
+  "use": "512 x 512 sunburst, 16 soft white rays fading to 0 at the circle edge (rotation-safe); behind featured cards, turn slowly; tint with ImageColor3."
+ },
+ {
+  "file": "ui_stars_tile.png",
+  "name": "ui_stars_tile",
+  "use": "Seamless 256 x 256 tile of small white four-point stars, dots and faint links; ScaleType Tile, TileSize about 256 px, shown at about 6 % alpha on dark panels."
+ },
+ {
+  "file": "ui_dots_tile.png",
+  "name": "ui_dots_tile",
+  "use": "Seamless 128 x 128 tile, soft diagonal dot grid (dots every 32 px on a 45-degree lattice); ScaleType Tile, TileSize 64-128 px, low alpha on card backgrounds."
  }
 ]

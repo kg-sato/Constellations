@@ -53,6 +53,7 @@ local opts = {}
 local function makeButton(item, parent)
 	local cell = UITheme.frame(parent, { Name = item.Name .. "Cell", Transparency = 1, ZIndex = 2 })
 	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.06, ZIndex = 3 })
+	UITheme.shadow(b, { Drop = 0.08, Alpha = 0.45, Edge = 0.3 }) -- Day 6: the tile floats over the bright hub
 	-- REF-176 top specular highlight: a soft white band fading down from the top edge
 	local spec = UITheme.frame(b, { Name = "Spec", Color = UITheme.Colors.White, Transparency = 0.45, Size = UDim2.fromScale(0.86, 0.34), Position = UDim2.fromScale(0.5, 0.2), ZIndex = b.ZIndex + 2 })
 	UITheme.corner(spec, 0.5)

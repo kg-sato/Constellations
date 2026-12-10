@@ -27,12 +27,12 @@ local BUNDLE_WING_TIER = 2 -- mirrors MonetizationServer: the Starter Bundle is 
 
 local ICONS = {
 	MultiPet = { "icon_paw", "x3", "Purple" },
-	VIP = { "glyph_star", "VIP", "Gold" },
+	VIP = { "icon_crown", "VIP", "Gold" },
 	DoubleStardust = { "icon_stardust", "x2", "Gold" },
 	DoubleWingPower = { "icon_wingpower", "x2", "Sky" },
 	AutoLaunch = { "icon_wings", ">>", "Lime" },
 	InstantOverdrive = { "icon_overdrive", "⚡", "Gold" },
-	LuckPotion15 = { "icon_luck", "🍀", "Lime" },
+	LuckPotion15 = { "icon_potion", "🍀", "Lime" },
 	StarterBundle = { "icon_gift", "🎁", "Pink" },
 	ServerSkyEvent = { "glyph_star", "★", "Purple" },
 	BagCapacity = { "icon_pets", "🐾", "Orange" },
@@ -159,6 +159,9 @@ function ShopScreen.Build(body, _args, api)
 		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.22, card.ZIndex)
 		UITheme.gloss(card, 0.12)
 		local iz = card.ZIndex + 2
+		-- Day 6: a slow sunburst behind the product and a shaded rim
+		UITheme.rays(card, { Alpha = 0.2, Size = 1.0, By = "X", Position = UDim2.fromScale(0.5, 0.04 + iconH / 2), Spin = 90, ZIndex = iz - 1 })
+		UITheme.innerShade(card, 0.28, 0.1)
 		UITheme.glow(card, UDim2.fromScale(0.5, 0.04 + iconH / 2), UDim2.fromScale(1.2, iconH * 1.35), C.White, 0.55, iz - 1)
 		icon(card, def.Key, { 0.5, 0.04 + iconH / 2, 0.9, iconH }, iz)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { 0.5, nameY, 0.92, 0.15 }, ZIndex = iz })
