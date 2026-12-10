@@ -4,8 +4,10 @@ articulated Inner + Outer segments per wing (docs/DAY3_OVERNIGHT_INSTRUCTIONS.md
 "C:/Users/kgsat/Documents/Scheduler/build/tools/blender-4.3.2-windows-x64/blender.exe" -b --factory-startup -P tools/art/voxel_wings.py -- [Id ...] [norender]
 
 Ids: FeatherStarter PrismFeathers ThunderWings AeroJets LunarShards GalaxyWings (none = all six).
-Writes assets/models/VoxelWings/<Id>.glb, <Id>.json, <Id>.blend and qa/wings_v3/<Id>_views.png, <Id>_flex.png; after a
-run that leaves all six hero shots in qa/wings_v3/_hero, also qa/wings_v3/tiers_back.jpg.
+Writes assets/models/VoxelWings/<Id>.glb, <Id>.json, <Id>.blend and qa/wings_v5/<Id>_views.png, <Id>_flex.png; after a
+run that leaves all six hero shots in qa/wings_v5/_hero, also qa/wings_v5/tiers_back.jpg. Env VW_OUT_ROOT sends the models
+and QA to another root (dry run); VW_ROOT overrides the project root the script reads from. Every build self-checks
+(check()): triangles per wing pair <= PAIR_CAP, outward faces on every piece, no wing vertex inside the proxy torso.
 
 Frame (same as the Day 2 shells, tools/wing_tiers_swap.py + tools/gates/build_wings.luau):
 * Blender +X = character's left, -Y = character front, +Z up; Blender (x, y, z) -> UpperTorso space (-x, z, y).
@@ -23,6 +25,12 @@ Day 4 detail pass (qa/wings_v4): every tier has its own surface language made of
 shafts and filigree bands, T2 facet edges and gem sockets, T3 vein inlays and electric edges, T4 panel seams, rivets and
 vents, T5 crystal facets and rune notches, T6 star nodes, constellation lines and finer nebula pixels.
 
+Day 5 sharpen pass (qa/wings_v5, the owner: "a little more sharpened"): longer tapers on "point" / "point2" (short root,
+long tip), a 4-corner "blade" chisel, steeper "wedge" cuts; primaries narrower (0.72) and longer; smaller feather
+chamfers (0.05) toned with a lighter rim ramp; narrow blades flat (no stud tile). T1 chisel coverts + gold chisel tips,
+T2 needle blades with needle glow tips, T3 chisel coverts, T4 chisel coverts + flat plates, T5 narrower shards over
+pointed cores, T6 longer needle rib tips. The wing scale is pinned to v4 (K_V4), so pivots and the JSON contract hold.
+
 A wing is laid out flat in a canonical plane (u along the leading edge from the shoulder, v up, w thickness toward the
 back camera; nominal leading edge 5 studs, joint at u = 2.25) as a list of pieces: convex outlines extruded to a
 thickness with a chamfered back face. wing_matrix() bends that plane into the rest pose (elevation, sweep back, a
@@ -36,9 +44,15 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(ROOT, "assets", "models", "VoxelWings")
-QA = os.path.join(ROOT, "qa", "wings_v4")
+ROOT = os.environ.get("VW_ROOT") or os.path.dirname(os.path.dirname(HERE))
+OUT_ROOT = os.environ.get("VW_OUT_ROOT") or ROOT                # dry runs write models + QA elsewhere
+OUT = os.path.join(OUT_ROOT, "assets", "models", "VoxelWings")
+QA = os.path.join(OUT_ROOT, "qa", "wings_v5")
+# v5 keeps the v4 wing scale, so every joint pivot and the attach frame stay put; the longer v5 blades only add a little
+# span (fit_k() still fits a tier that has no entry here)
+K_V4 = dict(FeatherStarter=0.9374, PrismFeathers=0.9836, ThunderWings=1.0578, AeroJets=1.1209, LunarShards=1.2855,
+            GalaxyWings=1.2854)
+PAIR_CAP = 2500                                 # triangles per wing pair (L + R, Inner + Outer + glows)
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
 ATTACH = [0.0, 0.45, 0.62]                      # Root in UpperTorso space (build_wings.luau ATTACH)
 UT = Vector((0.0, -0.62, -0.45))               # UpperTorso centre in Blender, relative to the Root origin
@@ -206,19 +220,22 @@ def outline(shape, L, W):
     h = W / 2
     if shape == "block":
         return [(0, -h), (L, -h), (L, h), (0, h)]
-    if shape == "point":
-        p = min(0.9 * W, 0.45 * L)
+    if shape == "point":                       # v5: longer taper, a needle tip instead of a stubby arrow
+        p = min(1.4 * W, 0.55 * L)
         return [(0, -h), (L - p, -h), (L, 0), (L - p, h), (0, h)]
-    if shape == "point2":
-        p = min(0.8 * W, 0.3 * L)
-        return [(0, 0), (p, -h), (L - p, -h), (L, 0), (L - p, h), (p, h)]
+    if shape == "point2":                      # v5: short root taper, long tip taper (was symmetric, read as hex blobs)
+        q, p = min(0.5 * W, 0.2 * L), min(1.3 * W, 0.5 * L)
+        return [(0, 0), (q, -h), (L - p, -h), (L, 0), (L - p, h), (q, h)]
+    if shape == "blade":                       # v5 chisel: straight +y (outer) edge to a sharp corner, slanted cut
+        p = min(1.4 * W, 0.6 * L)
+        return [(0, -h), (L - p, -h), (L, h), (0, h)]
     if shape == "blunt":
         q = 0.32 * W
         return [(0, -h), (L - q, -h), (L, -h + q), (L, h - q), (L - q, h), (0, h)]
     if shape == "hex":
         return [(L / 2 + L / 2 * math.cos(math.radians(a)), W / 2 * math.sin(math.radians(a))) for a in range(180, 540, 60)]
     if shape == "wedge":                       # blade with a slanted end (one long edge)
-        return [(0, -h), (L, -h), (L - 0.55 * W, h), (0, h)]
+        return [(0, -h), (L, -h), (L - min(1.0 * W, 0.5 * L), h), (0, h)]   # v5: steeper chisel (was 0.55 W)
     raise ValueError(shape)
 
 
@@ -411,7 +428,7 @@ COV1 = [(0.25, -0.58, 0.85, .62), (0.8, -0.58, 0.95, .62), (1.35, -0.58, 0.9, .6
 COV2 = [(0.2, -0.95, 1.1, .66), (0.75, -0.95, 1.2, .66), (1.3, -0.95, 1.3, .66), (1.85, -0.95, 1.4, .66),
         (J + 0.25, -0.85, 1.35, .6), (J + 0.8, -0.72, 1.3, .56), (J + 1.35, -0.6, 1.2, .52), (J + 1.9, -0.48, 1.05, .46)]
 SEC = [(0.1, -1.25, 1.0, .78), (0.62, -1.25, 1.3, .78), (1.14, -1.25, 1.65, .78), (1.66, -1.25, 2.0, .78)]
-PRI = [(J + 0.1 + 0.42 * i, -1.1 + 0.15 * i, L, .84) for i, L in enumerate((2.7, 2.95, 3.15, 3.3, 3.35, 3.2))]
+PRI = [(J + 0.1 + 0.42 * i, -1.1 + 0.15 * i, L, .72) for i, L in enumerate((2.85, 3.1, 3.35, 3.5, 3.55, 3.4))]  # v5: narrower, longer
 LITE = dict(cov1=(0, 2, 3, 4, 6, 7), cov2=(0, 2, 3, 4, 5, 7), sec=(0, 2, 3), pri=(0, 2, 4, 5))
 
 
@@ -430,7 +447,7 @@ def feather_rows(o, lay):
             seg = "Inner" if u < J else "Outer"
             pal = o.get("p" + name[-1], name) if seg == "Inner" else o.get("p" + name[-1] + "o", o.get("p" + name[-1], name))
             out.append(P(seg, u, v, fang(lay, u), L * o.get("l" + name[-1], 1), W * o.get("w" + name[-1], 1) * wl, T,
-                         (win if seg == "Inner" else wout) + 0.025 * n[seg], o.get(name, "block"), pal, ch=0.08,
+                         (win if seg == "Inner" else wout) + 0.025 * n[seg], o.get(name, "block"), pal, ch=0.06,
                          grad=grad, uu=u))
             n[seg] += 1
     # an Inner filler feather under the wrist, aimed between the two fans: hidden at rest, it closes the wedge that opens
@@ -442,12 +459,12 @@ def feather_rows(o, lay):
         pf = o.get("pf" if seg == "Inner" else "pfo", o.get("pf", "flight"))
         ang = (fang(lay, J - 0.01) + lay["fan"][0]) / 2 if filler else fang(lay, u)
         f = P(seg, u, v, ang, L * o.get("lf", 1), W * o.get("wf", 1) * wl, 0.30, w, o.get("flight", "blunt"), pf,
-              ch=0.08, grad=0.55, uu=u, role="flight", filler=filler)
+              ch=0.05, grad=0.55, uu=u, role="flight", filler=filler)
         out.append(f)
         if o.get("tips") and not (filler and o.get("filltip") is False):   # the hidden filler can skip its tip
             tp, glow = o["tips"]
-            out.append(tip_of(f, o.get("lt", 0.62), f["W"] * o.get("wt", 0.62), tp, o.get("tipshape"), glow=glow,
-                              ch=0.07, uu=u, role="tip"))
+            out.append(tip_of(f, o.get("lt", 0.62), f["W"] * o.get("wt", 0.62), tp, o.get("tipshape"), o.get("over", 0.12), glow=glow,
+                              ch=0.045, uu=u, role="tip"))
     return out
 
 
@@ -475,7 +492,9 @@ def ridge_best(plan, host, t0, t1, sides, W, H, pal, **kw):
 
 def plan_starter(lay):
     """T1: warm white feathers with gold quill shafts, gold filigree bands on the arm, a pearl on the wrist"""
-    out = arm() + feather_rows(dict(tips=("tip", False), tipshape="blunt", filltip=False), lay)
+    # v5: chisel-cut coverts, square-ended blades capped by a gold chisel tip (was a blunt gold blob)
+    out = arm() + feather_rows(dict(tips=("tip", False), tipshape="blade", flight="block", cov1="blade", cov2="blade",
+                                    lt=0.85, wt=0.92, filltip=False), lay)
     a = out[:6]
     for f in flights_of(out):
         ridge(out, f, 0.04, 0.92, 0.0, 0.12, 0.05, "quill")
@@ -487,8 +506,9 @@ def plan_starter(lay):
 
 def plan_prism(lay):
     """T2: pointed pastel feathers, each with a bright facet edge; rainbow bands on the arm, a glowing gem socket"""
+    # v5: needle blades whose glow tip starts where the taper is as narrow as it (the old stubby tip read as a hex blob)
     o = dict(cov1="point", cov2="point", flight="point", p1="c1", p2="c2", pf="cf", tips=("tipglow", True),
-             tipshape="point", lt=0.7, wt=0.55, filltip=False)
+             tipshape="point", lt=1.05, wt=0.4, over=0.45, filltip=False)
     out = arm() + feather_rows(o, lay)
     a = out[:6]
     for f in flights_of(out):
@@ -506,7 +526,7 @@ def plan_thunder(lay):
     """T3: storm blades with electric bevels, a lightning vein inlaid down every visible blade, a storm core at the
     wrist"""
     out = arm()
-    o = dict(cov1="block", cov2="point", flight="point2", pf="blade", wf=0.85, lf=1.12, l2=1.1)
+    o = dict(cov1="blade", cov2="point", flight="point2", pf="blade", wf=0.95, lf=1.12, l2=1.1)
     rows = feather_rows(o, lay)
     sec = [f for f in rows if f.get("role") == "flight" and f["seg"] == "Inner" and not f["filler"]]
     for f in rows:
@@ -520,7 +540,7 @@ def plan_thunder(lay):
                 bu, bv = along(f, 0.52, -0.22)
                 out.append(P(f["seg"], bu, bv, f["ang"] + 24, f["L"] * 0.42, 0.42, 0.26, f["w"] + 0.02, "point",
                              "barb", ch=0.06, grad=0.3))
-            pts = [along(f, 0.10, 0.10), along(f, 0.42, -0.12), along(f, 0.60, 0.12), along(f, 0.92, -0.06)]
+            pts = [along(f, 0.10, 0.10), along(f, 0.42, -0.12), along(f, 0.60, 0.12), along(f, 0.86, -0.04)]
         elif f in sec:
             pts = [along(f, 0.25, 0.1), along(f, 0.6, -0.1), along(f, 0.9, 0.06)]
         else:
@@ -553,9 +573,9 @@ def plan_aero(lay):
     if lite:
         cov_in, cov_out = cov_in[::2], cov_out[::2]
     for i, (u, v, a, L) in enumerate(cov_in):
-        out.append(P("Inner", u, v, a, L, 0.82, 0.36, 0.62 + 0.03 * i, "blunt", "slate2", ch=0.09, grad=0.3, role="cov"))
+        out.append(P("Inner", u, v, a, L, 0.82, 0.36, 0.62 + 0.03 * i, "wedge", "slate2", ch=0.09, grad=0.3, role="cov"))
     for i, (u, v, a, L, W) in enumerate(cov_out):
-        out.append(P("Outer", u, v, a, L, W, 0.36, 0.55 + 0.03 * i, "blunt", "slate2", ch=0.09, grad=0.3, role="cov"))
+        out.append(P("Outer", u, v, a, L, W, 0.36, 0.55 + 0.03 * i, "wedge", "slate2", ch=0.09, grad=0.3, role="cov"))
     fl_in = [(u, v, fang(lay, u), L) for u, v, L in ((0.2, -1.2, 1.3), (0.95, -1.2, 1.75), (1.7, -1.18, 2.2))]
     fl_out = [(u, v, fang(lay, u), L) for u, v, L in ((J + 0.15, -1.0, 2.9), (J + 0.72, -0.86, 3.2), (J + 1.3, -0.7, 3.4),
                                                        (J + 1.88, -0.55, 3.4), (J + 2.45, -0.4, 3.0))]
@@ -563,11 +583,11 @@ def plan_aero(lay):
         fl_in, fl_out = fl_in[::2], fl_out[::2]
     for seg, rows, w0 in (("Inner", fl_in, 0.2), ("Outer", fl_out, 0.1)):
         for i, (u, v, a, L) in enumerate(rows):
-            f = P(seg, u, v, a, L, 1.0 * (1.15 if lite else 1.0), 0.34, w0 + 0.035 * i, "wedge", "white", ch=0.1,
-                  grad=0.5, role="plate")
+            f = P(seg, u, v, a, L, 1.0 * (1.15 if lite else 1.0), 0.34, w0 + 0.035 * i, "wedge", "white", ch=0.06,
+                  grad=0.5, role="plate", flat=True)
             out.append(f)
-            out.append(bar(seg, along(f, 0.30, 0.34), along(f, 0.80, 0.34), 0.1, 0.05, f["w"] + f["T"] / 2 + 0.01,
-                           "seam", glow=True, ch=0.0))
+            out.append(bar(seg, along(f, 0.30, 0.34), along(f, 0.60, 0.34), 0.1, 0.05, f["w"] + f["T"] / 2 + 0.01,
+                           "seam", glow=True, ch=0.0))              # v5: seam ends before the steeper cut
     # hardware pass: panel seams and rivets on every plate, vents on the shoulder housing, seam lines on the arm
     for f in [p for p in out if p.get("role") == "plate"]:
         band(out, f, 0.5, 0.06, 0.03, "seamd")
@@ -616,14 +636,14 @@ def plan_lunar(lay):
     if lite:
         lines = [lines[i] for i in (0, 2, 3, 5, 6)]
     for i, (seg, u, v, a, L, n) in enumerate(lines):
-        core = P(seg, u, v, a, L, 0.26, 0.14, 0.3, "block", "gap", glow=True, ch=0.0)
+        core = P(seg, u, v, a, L, 0.26, 0.14, 0.3, "point", "gap", glow=True, ch=0.0)
         out.append(core)
         gap = 0.3
         seglen = (L - gap * (n - 1)) / n
         for k in range(n):
             s0 = k * (seglen + gap)
             pu, pv = along(core, s0 / L)
-            W = (0.74 - 0.12 * k) * (1.15 if lite else 1.0)
+            W = (0.64 - 0.1 * k) * (1.15 if lite else 1.0)         # v5: narrower blades (was 0.74 - 0.12 k)
             out.append(P(seg, pu, pv, a, seglen, W, 0.34 - 0.04 * k, 0.36 + 0.02 * k + 0.01 * i, "point2",
                          "shard" if k == 0 else "shard_tip", ch=0.08, grad=0.25, role="facet"))
     # small covert shards under the frame
@@ -664,8 +684,8 @@ def plan_galaxy(lay, seed=0.0):
     ribs = [(J + 0.12 * i, -0.45 + 0.04 * i, a0 + (a1 - a0) * i / (len(Ls) - 1), L) for i, L in enumerate(Ls)]
     for i, (u, v, a, L) in enumerate(ribs):
         r = P("Outer", u, v, a, L * 0.5, 0.46, 0.62, 0.8 + 0.02 * i, "block", "gold", ch=0.1, role="rib")
-        m = tip_of(r, L * 0.34, 0.34, "gold", "block", over=0.1, dw=-0.05, ch=0.08, role="rib")
-        t = tip_of(m, L * 0.26, 0.24, "gold_hi", "point", over=0.08, dw=-0.04, ch=0.06)
+        m = tip_of(r, L * 0.34, 0.34, "gold", "block", over=0.1, dw=-0.05, ch=0.06, role="rib", flat=True)
+        t = tip_of(m, L * 0.32, 0.26, "gold_hi", "point", over=0.08, dw=-0.04, ch=0.045, flat=True)
         out += [r, m, t]
 
     def end(rb, f):
@@ -752,15 +772,15 @@ TIERS = {
         tier=1, span=11.6, plan=plan_starter, tint=(122, 112, 196),
         pal=dict(arm=(255, 247, 230), knuckle=(255, 196, 62), cov1=(255, 251, 241), cov2=(250, 245, 232),
                  flight=(255, 252, 245), tip=(255, 186, 46), quill=(255, 200, 80), pearl=(255, 250, 242),
-                 trim=(255, 222, 150)),
+                 trim=(255, 222, 150), tiprim=(255, 236, 150), cream=(255, 236, 196)),
         hi=dict(tip=(255, 232, 120), knuckle=(255, 236, 140), quill=(255, 226, 128)),
-        rims=dict(cov1="trim")),
+        rims=dict(cov1="trim", cov2="cream", flight="cream", tip="tiprim"), flat=("flight", "tip")),
     "PrismFeathers": dict(
         tier=2, span=12.2, plan=plan_prism, tint=(160, 120, 220),
         pal=dict(arm=(255, 236, 248), knuckle=(214, 190, 255), c1=(255, 196, 228), c2=(218, 196, 255),
                  cf=(176, 220, 255), facet=(255, 250, 255), socket=(176, 140, 236), sheen=(255, 244, 252)),
         hi=dict(facet=(255, 255, 255)),
-        rims=dict(c1="sheen", c2="sheen"),
+        rims=dict(c1="sheen", c2="sheen", cf="sheen", arm="sheen"), flat=("cf",),
         span_pal=dict(c1=((255, 190, 226), (222, 196, 255), (186, 222, 255)),
                       c2=((248, 178, 222), (206, 184, 255), (168, 214, 255)),
                       cf=((255, 205, 234), (214, 198, 255), (160, 216, 255))),
@@ -786,7 +806,7 @@ TIERS = {
         pal=dict(silver=(208, 218, 236), shard=(176, 206, 255), shard_tip=(132, 168, 252), shard_hi=(206, 228, 255),
                  ring=(214, 224, 242), facet=(232, 244, 255), ice=(238, 248, 255)),
         hi=dict(facet=(250, 254, 255)),
-        rims=dict(shard="ice", shard_tip="ice", shard_hi="ice"), flat=("shard", "shard_tip", "shard_hi"),
+        rims=dict(shard="ice", shard_tip="ice", shard_hi="ice", silver="ice"), flat=("shard", "shard_tip", "shard_hi"),
         glow={k: (110, 236, 255) for k in (("Top", "Inner"), ("Top", "Outer"), ("Bottom", "Inner"), ("Bottom", "Outer"))}
         | {("MoonRing", None): (196, 238, 255)}),
     "GalaxyWings": dict(
@@ -794,8 +814,9 @@ TIERS = {
         # three pairs in separate sectors (back view): top ribs -8..+46 deg, middle -26..+8, bottom -26..-52
         layers=dict(Top=dict(fan=(-60, -6)), Mid=dict(theta=14, fan=(-40, -6), root=(0.45, 0.55, -0.2)),
                     Bottom=dict(theta=-60, fan=(-34, -8))),
-        pal=dict(gold=(255, 196, 64), gold_hi=(255, 214, 96), panel=(110, 44, 190), inlay=(132, 54, 214)),
-        hi=dict(gold=(255, 240, 160), gold_hi=(255, 246, 186)),
+        pal=dict(gold=(255, 196, 64), gold_hi=(255, 214, 96), panel=(110, 44, 190), inlay=(132, 54, 214),
+                 gold_rim=(255, 232, 150)),
+        hi=dict(gold=(255, 240, 160), gold_hi=(255, 246, 186)), rims=dict(gold="gold_rim", gold_hi="gold_rim"),
         glow={("Top", "Inner"): (178, 96, 255), ("Top", "Outer"): (255, 92, 226), ("Bottom", "Inner"): (178, 96, 255),
               ("Bottom", "Outer"): (255, 92, 226), ("Mid", "Inner"): (178, 96, 255), ("Mid", "Outer"): (255, 92, 226)}),
 }
@@ -967,11 +988,55 @@ def bbox(obs):
     return mn, mx
 
 
+def check(tid, parts, layers):
+    """self-checks: triangles per pair under PAIR_CAP, every part closed-outward (positive signed volume), no wing
+    vertex inside the proxy UpperTorso / LowerTorso boxes"""
+    bpy.context.view_layer.update()
+    for layer in layers:
+        n = sum(tris(p["ob"]) for p in parts if p["layer"] == layer)
+        assert n <= PAIR_CAP, "%s %s pair has %d tris > %d" % (tid, layer, n, PAIR_CAP)
+    for p in parts:
+        # signed volume of every piece (vertex island) about its own centroid: > 0 means its faces point outward; it
+        # stays > 0 for the overlays that have no front cap (flat islands, the T6 nebula pixel grids, sit at ~0)
+        me = p["ob"].data
+        par = list(range(len(me.vertices)))
+        def root(i):
+            while par[i] != i:
+                par[i] = par[par[i]]
+                i = par[i]
+            return i
+        for f in me.polygons:
+            for i in f.vertices[1:]:
+                par[root(i)] = root(f.vertices[0])
+        isl = {}
+        for f in me.polygons:
+            isl.setdefault(root(f.vertices[0]), []).append(f)
+        for fs in isl.values():
+            ids = {i for f in fs for i in f.vertices}
+            c = sum((me.vertices[i].co for i in ids), Vector()) / len(ids)
+            vol = 0.0
+            for f in fs:
+                vs = [me.vertices[i].co - c for i in f.vertices]
+                for i in range(1, len(vs) - 1):
+                    vol += vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0
+            assert vol > -1e-6, "%s %s has an inward piece (signed volume %.5f)" % (tid, p["name"], vol)
+    boxes = [(UT, Vector((1.0, 0.5, 0.8))), (UT + Vector((0, 0, -1.0)), Vector((1.0, 0.5, 0.2)))]
+    hit = 0
+    for p in parts:
+        if p["kind"] == "segment" or p["kind"] == "glow" and p["layer"]:
+            for v in p["ob"].data.vertices:
+                w = p["ob"].matrix_world @ v.co
+                hit += any(all(abs(w[i] - c[i]) < h[i] - 0.02 for i in range(3)) for c, h in boxes)
+    assert hit == 0, "%s: %d wing vertices inside the torso" % (tid, hit)
+    print("CHECK", tid, "pairs", {l: sum(tris(p["ob"]) for p in parts if p["layer"] == l) for l in layers},
+          "volumes ok, torso clear")
+
+
 def build(tid):
     cfg = TIERS[tid]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rmps = ramps_for(cfg)
-    k = fit_k(cfg)
+    k = K_V4.get(tid) or fit_k(cfg)
     geos, piv = {}, {}
     layers = ["Top", "Bottom"] + (["Mid"] if tid == "GalaxyWings" else [])
     for layer in layers:
@@ -1013,6 +1078,7 @@ def build(tid):
         if name in ext_dirs:
             e["exhaust_dir_torso" if name.startswith("Thruster") else "spin_axis_torso"] = ext_dirs[name]
         parts.append(e)
+    check(tid, parts, layers)
     # export
     os.makedirs(OUT, exist_ok=True)
     glb = os.path.join(OUT, tid + ".glb")
