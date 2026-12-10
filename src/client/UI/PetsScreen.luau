@@ -223,9 +223,12 @@ function PetsScreen.Build(body, args, api)
 	end
 	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
 	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
-	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width: the tilted card cannot clip)
-	UITheme.rays(card, { Alpha = 0.13, Size = 1.02, By = "X", Position = UDim2.fromScale(0.5, 0.36), Spin = 70, ZIndex = card.ZIndex })
-	UITheme.glow(card, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(0.9, 0.9), nil, 0.22, card.ZIndex)
+	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width: the tilted card cannot clip).
+	-- The phone overlay is a wide card with the pet on its left: there the light follows the card's height, or the
+	-- square of rays reached past the top of a 375-point screen
+	local lightAt = if overlayCard then UDim2.fromScale(0.21, 0.5) else UDim2.fromScale(0.5, 0.36)
+	UITheme.rays(card, { Alpha = 0.13, Size = if overlayCard then 0.6 else 1.02, By = if overlayCard then nil else "X", Position = lightAt, Spin = 70, ZIndex = card.ZIndex })
+	UITheme.glow(card, lightAt, if overlayCard then UDim2.fromScale(0.36, 0.8) else UDim2.fromScale(0.9, 0.9), nil, 0.22, card.ZIndex)
 	local cardHFrac = cardRect[4]
 	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.12 } })
 	UITheme.icon(hint, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.6, 2.8), Position = UDim2.fromScale(0.5, -1.8), ZIndex = hint.ZIndex })

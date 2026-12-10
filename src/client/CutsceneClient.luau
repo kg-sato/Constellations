@@ -64,6 +64,10 @@ local LADDER_SETTLE, LADDER_GAP, LADDER_GAP_STEP, LADDER_TRY, LADDER_LOCK = 0.45
 local HERO_HOLD = { 2.2, 2.3, 2.6, 3.0, 3.8, 4.4, 5.2 }
 local HERO_ORBIT = { 0.3, 0.35, 0.6, 0.9, math.pi, 2 * math.pi, 2 * math.pi } -- radians turned during the hold
 local MOUNT_MIN_SPAN = 5 -- studs: a smaller Normal-size mount is scaled up to this under the rider (PetVisualController)
+-- Day 6: the least height of the mount's back over its feet, by rarity rank (studs at Normal size; PetVisualController
+-- scales a lower mount up to it, at most 2x). A real animal is slimmer than the mascot it replaced, and a rider
+-- standing on a pet of their own size covered half of it; the rarer the pet, the mightier its mount.
+local MOUNT_MIN_SEAT = { 3.4, 3.4, 3.8, 3.8, 4.4, 5.0, 5.6 }
 local WHITE_RING = Color3.fromRGB(235, 245, 255)
 local GOLD_RING = Color3.fromRGB(255, 205, 90)
 -- Day 4: the top tiers grade the whole picture when the ladder reaches them (a client ColorCorrectionEffect that only
@@ -633,7 +637,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			p.goal = Vector3.new(side * (3.5 + ext.X * 0.5 + (math.ceil(i / 2) - 1) * 4), 3.5 + ext.Y * 0.5, 0)
 		end
 		local side = if fromAbove then -1 else 1
-		hero = spawnPet(heroPet, Vector3.new(0, -6, 0), 0, { Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN },
+		hero = spawnPet(heroPet, Vector3.new(0, -6, 0), 0,
+			{ Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN, MinSeat = MOUNT_MIN_SEAT[table.find(RANKS, heroPet.Rarity) or 1] },
 			if swoop then { Side = side, Dur = HERO_SWOOP, Even = true, From = swoopStart(side, 44, 0.15), Ctrl = Vector3.new(side * 11, -9, -9) } else nil)
 		if swoop then
 			-- the fall slows to a crawl while the pet dives under the rider, so the catch lands where the swoop ends
@@ -657,6 +662,14 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			heroSeat = petTop(hero)
 			f.pets[#f.pets].off = Vector3.new(0, -3 - petTop(hero) * 0.92, 0) -- the feet sink a little into its back
 			f.pets[#f.pets].look = HERO_LOOK
+			-- the escorts stay over the mount's highest point: a big mount's wings rise past the rider's shoulders
+			local mountHigh = -3 - heroSeat * 0.92 + heroExt.Y
+			for i = 1, #f.pets - 1 do
+				local g = f.pets[i].goal
+				if g and g.Y < mountHigh + 0.5 then
+					f.pets[i].goal = Vector3.new(g.X, mountHigh + 0.5, g.Z)
+				end
+			end
 		end
 		if RevealStage then
 			RevealStage.Shockwave(f.pos - Vector3.new(0, 3, 0), ringColor, 30, 0.6)
@@ -1154,7 +1167,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	local vcam = workspace.CurrentCamera
 	if okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0 then
 		-- the crescent must fit the open space left of the card: on 4:3 the Sky Chick sat half under the rewards card
-		local reach = 4 -- the rider's spread wings
+		local reach = math.max(4, heroHalfX) -- the rider's spread wings, or a mount wider than them (Day 6)
 		for _, p in f.pets do
 			if p.model ~= hero and p.goal then
 				reach = math.max(reach, math.abs(p.goal.X) + petExt(p.model).X * 0.5)

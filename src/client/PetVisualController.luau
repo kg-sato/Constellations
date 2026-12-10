@@ -650,6 +650,8 @@ end
 -- Day 4 opts (the hero mount): Hold = seconds the hero moment lasts (PetVFX keeps its backdrop up that long), View = the
 -- direction from the pet to the hero camera, MinSpan = the least footprint in studs for a Normal-size mount (a small
 -- species is scaled up to it, at most 1.5x, so it does not look tiny under the rider; size tiers keep their ratio).
+-- Day 6: MinSeat = the least height of a Normal-size mount's back (its SeatY) in studs; a lower mount is scaled up to
+-- it, at most 2x, so the rider standing on a slim real animal does not cover it.
 -- Day 5 swoop: a ribbon in the rarity colour behind a pet that flies in (CutsceneClient moves it along its path). The
 -- trail and its attachments leave by themselves a moment after the pet has arrived.
 local function swoopTrail(model: Model, color: Color3, seconds: number)
@@ -686,18 +688,26 @@ end
 
 -- opts.Swoop (seconds): the pet flies in instead of popping in place: it starts at a third of its size and grows over
 -- the flight, its rarity effect waits for the arrival, and a ribbon trails behind it.
-function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, Swoop: number? }?): Model?
+function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, MinSeat: number?, Swoop: number? }?): Model?
 	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
 		return nil
 	end
 	local sizeScale = tonumber(rp.Scale) or 1
 	local model = M.BuildPetModel(rp.SpeciesId, sizeScale, if type(rp.MutMod) == "string" then rp.MutMod else "None")
 	local final = model:GetScale()
-	if opts and opts.MinSpan then
+	if opts and (opts.MinSpan or opts.MinSeat) then
 		local _, ext = model:GetBoundingBox()
 		local span = math.max(ext.X, ext.Z)
-		if span > 0.1 and span < opts.MinSpan * sizeScale then
-			final *= math.min(1.5, opts.MinSpan * sizeScale / span)
+		local k = 1
+		if opts.MinSpan and span > 0.1 and span < opts.MinSpan * sizeScale then
+			k = math.min(1.5, opts.MinSpan * sizeScale / span)
+		end
+		local seat = tonumber(model:GetAttribute("SeatY")) -- studs at Normal size
+		if opts.MinSeat and seat and seat > 0.1 then
+			k = math.max(k, math.min(2, opts.MinSeat / seat))
+		end
+		if k > 1 then
+			final *= k
 			scaleModel(model, final)
 		end
 	end

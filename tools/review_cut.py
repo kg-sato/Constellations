@@ -1,7 +1,7 @@
 """Cut the review kit's stills and gameplay video from the recorded clips (qa/review/clips, tools/review_play.py), so
 the cut is written down and can be repeated. Day 4 cut both by hand and the cut points were lost.
     python tools/review_cut.py sheets            a small timestamped contact sheet per clip -> qa/review/clips/sheets/
-    python tools/review_cut.py stills            STILLS below -> qa/day5_stills/<name>.jpg
+    python tools/review_cut.py stills            STILLS below -> qa/day6_stills/<name>.jpg
     python tools/review_cut.py video             SEGMENTS below -> qa/review/clips/gameplay_1080.mp4 (game sound kept) and
                                                  qa/review/site/gameplay.mp4 (720p); prints the chapter start times
     python tools/review_cut.py site              only the 720p page copy again, from the cut that is already there
@@ -15,7 +15,7 @@ FONT = r"C\:/Windows/Fonts/arialbd.ttf"
 FADE = 0.4  # tools/make_trailer.py crossfade
 SITE_MB = 27  # target for the page's 720p copy; the Day 5 cut came out 11% over its target (30 MB asked, 33.3 MB made)
 
-# name -> (clip, seconds); the Day 5 recording of 2026-12-10
+# name -> (clip, seconds); first set for the Day 5 recording of 2026-12-10, checked again for Day 6
 STILLS = {
     "ftue_spawn": ("01_first30.mp4", 3.0), "ftue_launch": ("01_first30.mp4", 7.0), "ftue_fly": ("01_first30.mp4", 9.0),
     "ftue_pet": ("01_first30.mp4", 23.0), "hub_ambience": ("02_tour.mp4", 13.0),
@@ -59,7 +59,7 @@ def sheets():
 
 
 def stills():
-    out = ROOT / "qa" / "day5_stills"
+    out = ROOT / "qa" / "day6_stills"
     out.mkdir(exist_ok=True)
     for name, (clip, t) in STILLS.items():
         ok = run([FFMPEG, "-y", "-loglevel", "error", "-ss", str(t), "-i", str(CLIPS / clip), "-frames:v", "1", "-q:v", "2", str(out / f"{name}.jpg")])

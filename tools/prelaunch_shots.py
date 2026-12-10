@@ -119,7 +119,9 @@ add("colossal_secret", [-18, 6, 66], [-33, 8, 40], {"avatars": [{"pos": [-28, AV
 add("colossal_secret_low", [-21, 2.6, 58], [-33, 9.5, 39])
 add("giant_pegasus", [12, 7, -6], [0, 6, -26], {"avatars": [{"pos": [8, AV_Y, -20], "yaw": 200, "wing": "PrismFeathers"}],
                                                 "pets": [{"id": "RainbowPegasus", "pos": [-4, HUB_Y, -28], "yaw": 160, "scale": 1.75}]})
-add("mythic_row", [0, 8, 2], [0, 5, -24], {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 12, HUB_Y, -24], "yaw": 180, "scale": 1.3}
+# Day 6: closer together, turned to a three-quarter view and shot from further back: the real animals are slim
+# head-on, and the Storm Dragon and the Phoenix were cut by the frame's edges
+add("mythic_row", [0, 8, 8], [0, 5, -24], {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 10.5, HUB_Y, -24], "yaw": 150, "scale": 1.3}
                                                                      for k, p in enumerate(["StormDragon", "AstroCat", "LunarWolf", "StarlightPhoenix"])]})
 # REF-196 event contrast: the real Major Sky Event look (EventSky.luau: LOOKS grade, SKYBOX faces, ATMO haze, 14:00 clock hold,
 # Zeus Storm bolts) on shots that also exist without the event
