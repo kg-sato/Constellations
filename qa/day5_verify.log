@@ -1,0 +1,214 @@
+compiled 81 scripts, 0 errors, biggest ServerStorage.WorldBuilder.Corridor (69370 chars)
+--- gate0
+GATE0 PASS (0 fails)
+--- summary sweep
+play Game Started
+pc_16x9 1920, 1080 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+mac_16x10 1440, 900 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+ipad_4x3 1180, 820 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_16x9 667, 375 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_19x9 874, 402 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 780, 360 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+ultrawide_21x9 2560, 1080 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 1920, 1080 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+mac_16x10 1440, 900 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+ipad_4x3 1180, 820 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_16x9 667, 375 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_19x9 874, 402 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 780, 360 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+ultrawide_21x9 2560, 1080 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+errors 0 []
+stop Game Stopped
+device 1920, 1080
+--- settings+pets screens
+play Game Started
+pc_16x9 Shop open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Wings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Daily open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Settings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Shop open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Wings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Index open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Daily open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Settings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+device 1920, 1080
+stop Game Stopped
+--- reveal_time
+play Game Started
+common start=0.00 ladder=0.00 lock=1.43 catch=2.67 wide=4.05 holdEnd=4.90 summary=4.90 continue=7.91
+uncommon start=0.00 ladder=0.00 lock=1.87 catch=3.10 wide=4.55 holdEnd=5.43 summary=5.43 continue=8.45
+rare start=0.00 ladder=0.00 lock=2.33 catch=3.57 wide=5.20 holdEnd=6.20 summary=6.20 continue=9.22
+epic start=0.00 ladder=0.00 lock=2.80 catch=4.03 wide=5.91 holdEnd=7.07 summary=7.07 continue=10.08
+legendary start=0.00 ladder=0.00 lock=3.33 catch=5.60 wide=7.88 holdEnd=9.80 summary=9.80 continue=12.82
+mythic start=0.00 ladder=0.00 lock=3.87 catch=6.97 wide=9.78 holdEnd=12.00 summary=12.00 continue=15.02
+secret start=0.00 ladder=0.00 lock=3.90 catch=7.60 wide=11.15 holdEnd=13.75 summary=13.75 continue=16.76
+multi start=0.00 pet1=0.58 pet2=1.17 ladder=1.17 lock=4.48 catch=6.73 wide=9.02 holdEnd=10.92 summary=10.92 continue=13.93
+errors 0 []
+stop Game Stopped
+--- ftue_time
+play Game Started
+run 1: client=-0.71 data=-0.71 char=0.00 aim=0.03 launch=1.24 fly=1.29 stall=13.56 petOwned=13.62 reveal=14.02 petShown=16.67 summary=21.41 hub=22.68 | step=3 pets=1 auto=Done reveal=[start=0.00 ladder=0.00 lock=1.42 catch=2.65 wide=4.03 holdEnd=4.88 summary=7.38 continue=8.60]  errors 0 []
+stop Game Stopped
+play Game Started
+run 2: client=-0.74 data=-0.74 aim=-0.01 char=0.00 launch=1.31 fly=1.36 stall=13.63 petOwned=13.70 reveal=14.10 petShown=16.76 summary=21.51 hub=22.78 | step=3 pets=1 auto=Done reveal=[start=0.00 ladder=0.00 lock=1.43 catch=2.67 wide=4.05 holdEnd=4.90 summary=7.41 continue=8.63]  errors 0 []
+stop Game Stopped
+play Game Started
+run 3: client=-0.00 char=0.00 data=0.00 aim=0.07 launch=1.28 fly=1.33 stall=13.61 petOwned=13.68 reveal=14.08 petShown=17.18 summary=22.03 hub=23.31 | step=3 pets=1 auto=Done reveal=[start=0.00 ladder=0.00 lock=1.87 catch=3.10 wide=4.55 holdEnd=5.43 summary=7.95 continue=9.17]  errors 0 []
+stop Game Stopped
+average {"data": -0.48, "aim": 0.03, "launch": 1.28, "fly": 1.33, "stall": 13.6, "reveal": 14.07, "petOwned": 13.67, "petShown": 16.87, "summary": 21.65, "hub": 22.92}
+--- wings_probe
+play Game Started
+tier=1 parts=9 seg=8 spin=0 farthest=5.7
+tier=2 parts=17 seg=8 spin=0 farthest=7.3
+tier=3 parts=17 seg=8 spin=0 farthest=6.5
+tier=4 parts=21 seg=8 spin=0 farthest=6.0
+tier=5 parts=19 seg=8 spin=1 farthest=7.3
+tier=6 parts=25 seg=12 spin=0 farthest=7.4
+errors 0 []
+stop Game Stopped
+--- screens_mid
+play Game Started
+before 1 0
+wing 1
+pc_16x9 Pets open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Wings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 AutoDelete open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Index open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Wings open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 AutoDelete open true set close closed {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_card {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_delete {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_slots {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_merge {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Shop_Passes {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Shop_Boosts {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Shop_Upgrades {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_1 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_2 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_3 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_4 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_5 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_6 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_World {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Index_Limited {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_All {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_Equipped {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Pets_Pedestals {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_1 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_2 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_3 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_4 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_5 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_6 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_Pets {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+pc_16x9 Odds_Bonus {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_card {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_delete {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_slots {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_merge {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Shop_Passes {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Shop_Boosts {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Shop_Upgrades {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Index_World {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Index_Limited {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_All {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_Equipped {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Pets_Pedestals {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_1 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_2 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_3 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_4 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_5 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_6 {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_Pets {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+phone_20x9 Odds_Bonus {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0}
+stop Game Stopped
+--- flight_probe
+play Game Started
+pc_16x9 start STARTED 1:Perfect state=Hub
+pc_16x9_0.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+pc_16x9 start STARTED 1:Perfect state=Hub
+pc_16x9_3.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+pc_16x9 start STARTED 1:Perfect state=Hub
+pc_16x9_6.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+pc_16x9 start STARTED 1:Perfect state=Hub
+pc_16x9_9.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+phone_20x9 start STARTED 1:Perfect state=Hub
+phone_20x9_0.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+phone_20x9 start STARTED 1:Perfect state=Hub
+phone_20x9_3.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+phone_20x9 start STARTED 1:Perfect state=Hub
+phone_20x9_6.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+phone_20x9 start STARTED 1:Perfect state=Hub
+phone_20x9_9.5s {"overlaps": 0, "smallTargets": 0, "smallText": 0, "clipped": 0, "validate": 0, "offscreen": 0} []
+stop Game Stopped
+--- coverage
+device 1920, 1080
+play Game Started
+tools\coverage_probe.py:107: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  cover = sum(1 for v in mask.getdata() if v) / (mask.width * mask.height)
+gui off
+zone 1 a s=219 scenery 92.1%
+zone 1 b s=358 scenery 88.4%
+zone 2 a s=608 scenery 90.5%
+zone 2 b s=828 scenery 93.5%
+zone 3 a s=1155 scenery 86.4%
+zone 3 b s=1407 scenery 88.9%
+zone 4 a s=1800 scenery 85.4%
+zone 4 b s=2115 scenery 90.8%
+zone 5 a s=2572 scenery 89.8%
+zone 5 b s=2919 scenery 89.3%
+zone 6 a s=3420 scenery 88.5%
+zone 6 b s=3798 scenery 71.1%
+stop Game Stopped
+device 1920, 1080
+summary {"z1": 0.9024, "z2": 0.9201, "z3": 0.8767, "z4": 0.8811, "z5": 0.8955, "z6": 0.7978, "all": 0.879}
+device 780, 360
+play Game Started
+tools\coverage_probe.py:107: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  cover = sum(1 for v in mask.getdata() if v) / (mask.width * mask.height)
+gui off
+zone 1 a s=219 scenery 93.4%
+zone 1 b s=358 scenery 88.6%
+zone 2 a s=608 scenery 90.4%
+zone 2 b s=828 scenery 95.0%
+zone 3 a s=1155 scenery 87.6%
+zone 3 b s=1407 scenery 89.5%
+zone 4 a s=1800 scenery 81.7%
+zone 4 b s=2115 scenery 92.5%
+zone 5 a s=2572 scenery 89.9%
+zone 5 b s=2919 scenery 90.4%
+zone 6 a s=3420 scenery 87.5%
+zone 6 b s=3798 scenery 73.2%
+stop Game Stopped
+device 1920, 1080
+summary {"z1": 0.9099, "z2": 0.9271, "z3": 0.8854, "z4": 0.8709, "z5": 0.9016, "z6": 0.8036, "all": 0.8831}
+--- soak
+run 1: pass=True 106.4 s flights 8/8 errors 0 warnings 0 perf {"P95Ms": 0, "Top": "HubServer=0.001 ProfileManager=0.000 EventServer=0.000", "AvgMs": 0.001, "MaxMs": 0.118} shadow {"Player1": 0, "Player2": 0} failures []
+run 2: pass=True 106.7 s flights 8/8 errors 0 warnings 0 perf {"P95Ms": 0, "Top": "HubServer=0.001 ProfileManager=0.000 EventServer=0.000", "AvgMs": 0.001, "MaxMs": 0.112} shadow {"Player1": 0, "Player2": 0} failures []
+run 3: pass=True 104.3 s flights 8/8 errors 0 warnings 0 perf {"P95Ms": 0, "Top": "HubServer=0.001 ProfileManager=0.000 EventServer=0.000", "AvgMs": 0.001, "MaxMs": 0.099} shadow {"Player1": 0, "Player2": 0} failures []
+--- flight
+play Game Started
+start STARTED 1:Perfect state=Hub
+shot t002.0s Flying nil perf avg 0.302 p95 0.499 max 0.686 FlightClient=0.073 CorridorVFXClient=0.061 Windmills=0.055 WingMotion=0.032 CameraController=0.028
+{
+ "autotest_state": "Done",
+ "seconds": 34.6,
+ "server": "{\"LastRunPickups\":62,\"Stardust\":162033,\"LastRunZone\":6,\"LastRunFinalS\":4050,\"BestZone\":6,\"LastRunStardust\":162033,\"WingPower\":261425,\"LaunchRequests\":1,\"ActiveState\":\"Hub\",\"RunsCompleted\":1,\"LastRunWingPower\":61425}",
+ "perf": {
+  "client": "{\"P95Ms\":0.286,\"Top\":\"Windmills=0.069 WingMotion=0.036 Hazards=0.015 PetVisualController=0.006 FlightClient=0.004\",\"AvgMs\":0.134,\"MaxMs\":0.431}",
+  "server": "{\"P95Ms\":0,\"Top\":\"HubServer=0.001 ProfileManager=0.000 EventServer=0.000\",\"AvgMs\":0.001,\"MaxMs\":0.097}"
+ }
+}
+errors 0 []
+stop Game Stopped
+finished

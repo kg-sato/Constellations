@@ -1,0 +1,4 @@
+{
+ "checks": "WingShop drop_drift=0.0 feet_over_floor=0.49 walk_closest=0.5 | Shrine drop_drift=0.0 feet_over_floor=0.65 walk_closest=0.6 | DailyChest drop_drift=0.0 feet_over_floor=6.44 walk_closest=3.1 | displays=ThunderWings,AeroJets,LunarShards",
+ "errors": []
+}

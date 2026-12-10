@@ -127,9 +127,10 @@ return 'orbit done'""")
 
 
 # seconds per case = the reveal (tools/reveal_time.py) + the 3 s QA summary + the clean-up
-COMMON_LEG = (("Common", "Normal", 9.5), ("Legendary", "Normal", 14.5))
-MYTHIC = (("Mythic", "Giant", 17),)
-SECRET = (("Secret", "Colossal", 19),)
+# Day 5: the rarest pet swoops in for the catch, so every reveal is about 0.6 s longer
+COMMON_LEG = (("Common", "Normal", 10), ("Legendary", "Normal", 15))
+MYTHIC = (("Mythic", "Giant", 17.5),)
+SECRET = (("Secret", "Colossal", 19.5),)
 
 
 def first30():

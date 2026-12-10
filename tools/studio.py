@@ -40,6 +40,14 @@ def run(code, dm="Edit"):
 
 def call(tool, args):
     r = subprocess.run([sys.executable, str(LIVE), tool, json.dumps(args)], capture_output=True, text=True, encoding="utf-8")
+    if tool == "start_stop_play":
+        # Day 5: Studio runs Play at about 15 fps while another window has focus, which doubled every probe's run time
+        # and skewed timings. studio_win lifts the cap with a window message (no focus change) and gives it back after.
+        try:
+            import studio_win
+            studio_win.run("wake" if args.get("is_start") else "rest")
+        except Exception:
+            pass
     return ((r.stdout or "") + (r.stderr or "")).strip()
 
 

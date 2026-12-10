@@ -1,6 +1,7 @@
 """Build qa/review/site/img/<name>.jpg (1600 px wide, JPEG q82) from the QA captures for the review kit.
     python tools/review_site.py            rebuilds every image in MAP; prints missing sources; removes img/*.jpg not in MAP
-MAP is name -> source image relative to the project root (Day 4 kit: stills cut from the review clips are in qa/day4_stills)."""
+MAP is name -> source image relative to the project root. Stills cut from the review clips are in qa/day5_stills
+(tools/review_cut.py); the Day 4 pictures kept for the Day 5 before / after pairs are in qa/day5_before."""
 import pathlib, sys
 from PIL import Image
 
@@ -19,7 +20,7 @@ for t in range(1, 7):
     MAP[f"{39 + t}_hero_fly_z{t}"] = P + f"{39 + t}_hero_fly_z{t}.png"
     MAP[f"wing_charge_t{t}"] = f"qa/day3_wings/t{t}_pad_charge.png"
     MAP[f"pets_s{t}"] = f"qa/day3_pets/lineup_s{t}.png"
-S4 = "qa/day4_stills/"  # frames cut from the recorded clips (tools/review_play.py), JPEG
+S4 = "qa/day5_stills/"  # frames cut from the recorded clips (tools/review_play.py, tools/review_cut.py), JPEG
 for i, n in enumerate(["BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula"], 1):
     MAP[f"fly_z{i}"] = S4 + f"fly_z{i}.jpg"
     MAP[f"sky_z{i}"] = f"qa/day4_sky/{n}_view_pc.png"
@@ -32,8 +33,13 @@ MAP.update({
                                     "rv_secret_orb", "rv_secret", "ftue_spawn", "ftue_launch", "ftue_fly", "ftue_pet", "hub_ambience")},
     "rv_ladder_phone": "qa/ui_sweep/reveal_ladder/phone_20x9.png",
     "pad_first": "qa/ui_sweep/pad_first/pc_16x9.png", "pad_first_phone": "qa/ui_sweep/pad_first/phone_20x9.png",
-    "cov_before": "qa/day4_coverage/before_pc_16x9/z3_a_scene.png", "cov_after": "qa/day4_coverage/after_pc_16x9/z3_a_scene.png",
-    "pets_all": "qa/pets_v4/lineup_all.jpg", "wings_all": "qa/wings_v4/tiers_back.jpg",
+    "pets_all": "qa/pets_v4/lineup_all.jpg", "wings_all": "qa/wings_v5/tiers_back.jpg",
+    # Day 5 before / after pairs
+    "d4_Pets": "qa/day5_before/mid_pc_Pets_card.jpg", "d4_Settings": "qa/day5_before/pc_Settings.jpg", "d4_pad": "qa/day5_before/pad_scene.jpg",
+    "d4_hub_wide": "qa/day5_before/01_hub_wide.jpg", "d4_wingshop": "qa/day5_before/08_wingshop.jpg", "d4_shrine": "qa/day5_before/10_shrine.jpg",
+    "d4_plot": "qa/day5_before/16_plot_close.jpg", "wings_ba": "qa/wings_v5/before_after.jpg",
+    "d4_cov": "qa/day4_coverage/after_pc_16x9/z1_b_scene.png", "d5_cov": "qa/day4_coverage/d5b_pc_16x9/z1_b_scene.png",
+    "swoop_escort": "qa/day5_stills/swoop_escort.jpg", "swoop_hero": "qa/day5_stills/swoop_hero.jpg", "shop_front": "qa/d5_hub/shop_front.png",
     "land_summary": "qa/ui_sweep/aerial_summary/pc_16x9.png", "land_summary_phone": "qa/ui_sweep/aerial_summary/phone_20x9.png",
     "land_milestone": "qa/ui_sweep/aerial_milestone/pc_16x9.png", "land_milestone_phone": "qa/ui_sweep/aerial_milestone/phone_20x9.png",
     "hub_phone": "qa/ui_sweep/hub/phone_20x9.png", "hub_ultrawide": "qa/ui_sweep/hub/ultrawide_21x9.png",

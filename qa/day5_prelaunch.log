@@ -1,0 +1,152 @@
+device 1920, 1080
+hub_wide STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\01_hub_wide.png
+hub_wide_left STAGED avatars=0 pets=0
+   Roblox\Games\Constellation\qa\prelaunch\02_hub_wide_left.png
+hub_wide_right STAGED avatars=0 pets=0
+   oblox\Games\Constellation\qa\prelaunch\03_hub_wide_right.png
+hub_from_runway STAGED avatars=0 pets=0
+   blox\Games\Constellation\qa\prelaunch\04_hub_from_runway.png
+hub_low STAGED avatars=0 pets=0
+   ments\Roblox\Games\Constellation\qa\prelaunch\05_hub_low.png
+pad_close STAGED avatars=0 pets=0
+   nts\Roblox\Games\Constellation\qa\prelaunch\06_pad_close.png
+pad_top STAGED avatars=0 pets=0
+   ments\Roblox\Games\Constellation\qa\prelaunch\07_pad_top.png
+wingshop STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\08_wingshop.png
+wingshop_front STAGED avatars=0 pets=0
+   oblox\Games\Constellation\qa\prelaunch\09_wingshop_front.png
+shrine STAGED avatars=0 pets=0
+   uments\Roblox\Games\Constellation\qa\prelaunch\10_shrine.png
+shrine_front STAGED avatars=0 pets=0
+   \Roblox\Games\Constellation\qa\prelaunch\11_shrine_front.png
+eggs_left STAGED avatars=0 pets=0
+   nts\Roblox\Games\Constellation\qa\prelaunch\12_eggs_left.png
+eggs_right STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\13_eggs_right.png
+plots_left STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\14_plots_left.png
+plots_right STAGED avatars=0 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\15_plots_right.png
+plot_close STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\16_plot_close.png
+zone1_ahead STAGED avatars=0 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\17_zone1_ahead.png
+zone2_ahead STAGED avatars=0 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\18_zone2_ahead.png
+zone2_gate STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\19_zone2_gate.png
+zone3_ahead STAGED avatars=0 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\20_zone3_ahead.png
+zone3_gate STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\21_zone3_gate.png
+zone4_ahead STAGED avatars=0 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\22_zone4_ahead.png
+zone4_gate STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\23_zone4_gate.png
+zone5_ahead STAGED avatars=0 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\24_zone5_ahead.png
+zone5_gate STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\25_zone5_gate.png
+zone6_ahead STAGED avatars=0 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\26_zone6_ahead.png
+zone6_gate STAGED avatars=0 pets=0
+   ts\Roblox\Games\Constellation\qa\prelaunch\27_zone6_gate.png
+sky1 STAGED avatars=0 pets=0
+   ocuments\Roblox\Games\Constellation\qa\prelaunch\28_sky1.png
+sky2 STAGED avatars=0 pets=0
+   ocuments\Roblox\Games\Constellation\qa\prelaunch\29_sky2.png
+sky3 STAGED avatars=0 pets=0
+   ocuments\Roblox\Games\Constellation\qa\prelaunch\30_sky3.png
+sky4 STAGED avatars=0 pets=0
+   ocuments\Roblox\Games\Constellation\qa\prelaunch\31_sky4.png
+sky5 STAGED avatars=0 pets=0
+   ocuments\Roblox\Games\Constellation\qa\prelaunch\32_sky5.png
+sky6 STAGED avatars=0 pets=0
+   ocuments\Roblox\Games\Constellation\qa\prelaunch\33_sky6.png
+hero_hub_t1 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\34_hero_hub_t1.png
+   sharpness 11.52 11.52
+hero_hub_t2 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\35_hero_hub_t2.png
+   sharpness 8.68 10.32
+hero_hub_t3 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\36_hero_hub_t3.png
+   sharpness 12.02 12.02
+hero_hub_t4 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\37_hero_hub_t4.png
+   sharpness 12.88 12.88
+hero_hub_t5 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\38_hero_hub_t5.png
+   sharpness 9.34 9.34
+hero_hub_t6 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\39_hero_hub_t6.png
+   sharpness 11.59 11.59
+hero_fly_z1 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\40_hero_fly_z1.png
+   sharpness 10.37 10.37
+hero_fly_z2 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\41_hero_fly_z2.png
+   sharpness 10.59 10.59
+hero_fly_z3 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\42_hero_fly_z3.png
+   sharpness 11.18 11.16
+hero_fly_z4 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\43_hero_fly_z4.png
+   sharpness 16.02 13.84
+hero_fly_z5 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\44_hero_fly_z5.png
+   sharpness 13.58 13.58
+hero_fly_z6 STAGED avatars=1 pets=0
+   s\Roblox\Games\Constellation\qa\prelaunch\45_hero_fly_z6.png
+   sharpness 9.45 9.45
+pets_zone1 STAGED avatars=0 pets=4
+   ts\Roblox\Games\Constellation\qa\prelaunch\46_pets_zone1.png
+pets_zone2 STAGED avatars=0 pets=4
+   ts\Roblox\Games\Constellation\qa\prelaunch\47_pets_zone2.png
+pets_zone3 STAGED avatars=0 pets=4
+   ts\Roblox\Games\Constellation\qa\prelaunch\48_pets_zone3.png
+pets_zone4 STAGED avatars=0 pets=4
+   ts\Roblox\Games\Constellation\qa\prelaunch\49_pets_zone4.png
+pets_zone5 STAGED avatars=0 pets=4
+   ts\Roblox\Games\Constellation\qa\prelaunch\50_pets_zone5.png
+pets_zone6 STAGED avatars=0 pets=4
+   ts\Roblox\Games\Constellation\qa\prelaunch\51_pets_zone6.png
+colossal_secret STAGED avatars=1 pets=1
+   blox\Games\Constellation\qa\prelaunch\52_colossal_secret.png
+colossal_secret_low STAGED avatars=1 pets=1
+   \Games\Constellation\qa\prelaunch\53_colossal_secret_low.png
+giant_pegasus STAGED avatars=1 pets=1
+   Roblox\Games\Constellation\qa\prelaunch\54_giant_pegasus.png
+mythic_row STAGED avatars=0 pets=4
+   ts\Roblox\Games\Constellation\qa\prelaunch\55_mythic_row.png
+event_storm_gate STAGED avatars=0 pets=0
+   lox\Games\Constellation\qa\prelaunch\56_event_storm_gate.png
+event_storm_fly STAGED avatars=1 pets=0
+   blox\Games\Constellation\qa\prelaunch\57_event_storm_fly.png
+event_eclipse_hub STAGED avatars=0 pets=0
+   ox\Games\Constellation\qa\prelaunch\58_event_eclipse_hub.png
+event_solar_hub STAGED avatars=0 pets=0
+   blox\Games\Constellation\qa\prelaunch\59_event_solar_hub.png
+event_eclipse_ahead STAGED avatars=0 pets=0
+   \Games\Constellation\qa\prelaunch\60_event_eclipse_ahead.png
+event_eclipse_spawn STAGED avatars=0 pets=0
+   \Games\Constellation\qa\prelaunch\61_event_eclipse_spawn.png
+frame_z1 STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\62_frame_z1.png
+frame_z2 STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\63_frame_z2.png
+frame_z3 STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\64_frame_z3.png
+frame_z4 STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\65_frame_z4.png
+frame_z5 STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\66_frame_z5.png
+frame_z6 STAGED avatars=0 pets=0
+   ents\Roblox\Games\Constellation\qa\prelaunch\67_frame_z6.png
+clear cleared
+play Game Started
+WingShop drop_drift=0.0 feet_over_floor=0.49 walk_closest=0.5 | Shrine drop_drift=0.0 feet_over_floor=0.65 walk_closest=0.6 | DailyChest drop_drift=0.0 feet_over_floor=6.44 walk_closest=3.1 | displays=ThunderWings,AeroJets,LunarShards
+errors 0 []
+stop Game Stopped
