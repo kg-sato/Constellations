@@ -8,6 +8,7 @@ local only: *.mp4 is not committed)."""
 import json, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep, review_play  # noqa: E402
+import studio_win  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "day4_reveal"
@@ -41,7 +42,7 @@ want = [a for a in args[1:] if a in CASES] or ["common", "legendary", "secret"]
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    subprocess.run([sys.executable, r"C:\Users\kgsat\Documents\Roblox\tools\studio_window.py", "3"], capture_output=True)  # maximised
+    studio_win.run("big")  # maximised
     label, dev, w, h = [d for d in ui_sweep.DEVICES if d[0] == DEV][0]
     print("device", ui_sweep.set_device(dev, w, h, "Edit").strip()[-14:])
     print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)

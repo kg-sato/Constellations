@@ -5,6 +5,7 @@ then clears the stage (call before save_place; nothing staged is meant to be sav
 import json, math, os, pathlib, re, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
+import studio_win  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = pathlib.Path(os.environ.get("SHOTS_OUT") or ROOT / "qa" / "prelaunch")  # SHOTS_OUT: write a fresh set elsewhere
@@ -159,7 +160,7 @@ for i, beat in enumerate([1, 1, 2, 1, 2, 1], 1):
 def main():
     want = sys.argv[1:]
     OUT.mkdir(parents=True, exist_ok=True)
-    subprocess.run([sys.executable, r"C:\Users\kgsat\Documents\Roblox\tools\studio_window.py", "9"], capture_output=True)
+    studio_win.run("show")
     # 1920x1080 device so every photo is 16:9 whatever the Studio panel layout is
     print("device", studio.run('local s = game:GetService("StudioDeviceSimulatorService") s:SetDeviceAsync("hd_1080") '
                                'task.wait(1.5) return tostring(s:GetResolutionAsync())', "Edit")[-40:])

@@ -3,6 +3,7 @@
 import math, os, pathlib, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
+import studio_win  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "shots"
@@ -31,7 +32,7 @@ for i, s in enumerate(ZONE_MID, 1):  # Day 3: no ground slabs; look down past th
 def main():
     names = sys.argv[1:] or list(SHOTS)
     OUT.mkdir(parents=True, exist_ok=True)
-    subprocess.run([sys.executable, r"C:\Users\kgsat\Documents\Roblox\tools\studio_window.py", "9"], capture_output=True)
+    studio_win.run("show")
     for n in names:
         cam, look = SHOTS[n]
         os.environ["STUDIO_SHOT"] = str(OUT / f"{n}.png")

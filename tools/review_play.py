@@ -8,6 +8,7 @@ import ctypes, os, pathlib, re, shutil, subprocess, sys, time
 from ctypes import wintypes
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
+import studio_win  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "review" / "clips"
@@ -25,25 +26,10 @@ def cli(code):
 
 
 def front():
-    """Bring Studio to the front: in the background it renders (and video_capture records) at about 10 fps."""
-    u = ctypes.windll.user32
-    found = []
-
-    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    def cb(h, _):
-        n = u.GetWindowTextLengthW(h)
-        if n:
-            b = ctypes.create_unicode_buffer(n + 1)
-            u.GetWindowTextW(h, b, n + 1)
-            if "Roblox Studio" in b.value and u.IsWindowVisible(h):
-                found.append(h)
-        return True
-    u.EnumWindows(cb, 0)
-    if found:
-        u.keybd_event(0x12, 0, 0, 0)  # an Alt tap lets a background process take focus
-        u.keybd_event(0x12, 0, 2, 0)
-        u.SetForegroundWindow(found[0])
-        time.sleep(0.5)
+    """Lift Studio's background frame cap for a recording (in the background it renders, and video_capture records, at
+    about 15 fps). It does NOT bring Studio to the front any more: tools/studio_win.py "wake" (owner, 2026-12-10)."""
+    studio_win.run("wake")
+    time.sleep(0.3)
 
 
 def clip(n, name, seconds, action):
@@ -201,7 +187,7 @@ BEATS = [  # (name, record seconds, action[, setup run before recording])
 def main():
     want = sys.argv[1:]
     OUT.mkdir(parents=True, exist_ok=True)
-    subprocess.run([sys.executable, r"C:\Users\kgsat\Documents\Roblox\tools\studio_window.py", "3"], capture_output=True)  # maximised
+    studio_win.run("big")  # maximised
     # the device simulator keeps the last device across Play sessions: after a phone check the clips came out 688 x 304
     print("device", studio.run('local s = game:GetService("StudioDeviceSimulatorService") s:SetDeviceAsync("hd_1080") '
                                'task.wait(1) return tostring(s:GetResolutionAsync())', "Edit").strip()[-12:])
