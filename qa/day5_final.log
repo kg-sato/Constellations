@@ -1,0 +1,6 @@
+--- gate0 on the saved build
+GATE0 PASS (0 fails)
+--- soak on the saved build
+run 1: pass=True 102.8 s flights 8/8 errors 0 warnings 0 perf {"P95Ms": 0, "Top": "HubServer=0.001 ProfileManager=0.000 EventServer=0.000", "AvgMs": 0.001, "MaxMs": 0.102} shadow {"Player1": 0, "Player2": 0} failures []
+running=false res=1920, 1080
+finished

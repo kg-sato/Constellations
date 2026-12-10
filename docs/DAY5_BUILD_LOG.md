@@ -109,7 +109,7 @@ No wing pair is over the 2,500 cap (highest 2,480). The script gained checks it 
 
 ## 7. Checks on the final build
 
-All in Studio, on the build that was saved.
+All in Studio. The sweeps, timings, coverage, script cost, the three soak runs and the full flights ran before the last lobby change (the restage with full-size studs and the shop's back wall, and the chest's two collider blocks). After that change the compile check, the world build, the z-fight scan and both lobby probes ran again, and so did gate0 and one soak on the saved build (`qa/day5_final.log`: PASS, 8 of 8 flights, 0 errors, server max 0.102 ms).
 
 | Check | Result |
 |---|---|
@@ -179,4 +179,4 @@ Zodiac Nebula lost about 4 points: its rings and gate frame open wider than its 
 - **The live private page was not opened.** The browser pane is not signed in to claude.ai, so the checks ran on the same files from a local server.
 - **One still showed a bright band once** (section 7) and it could not be made to happen again.
 - **The shared window helper outside this repository** (`studio_window.py` in the parent workspace's tools folder) still brings Studio to the front. Constellation's own tools no longer use it.
-- **Nothing is pushed.** `main` is 16 commits ahead of `origin/main` with this log, and the game is not published.
+- **Nothing is pushed.** `main` is 17 commits ahead of `origin/main` with this log, and the game is not published.
