@@ -1,188 +1,206 @@
-"""Section 1, Breeze Valley: WindBunny, CloudPuppy, GoldenRobin (Day 6 voxel sculpts). SkyChick is in s1.py."""
+"""Section 1, Breeze Valley: WindBunny, CloudPuppy, GoldenRobin (Day 6 voxel sculpts, second pass: real animals).
+SkyChick is in s1.py."""
 import math
 
 from petkit import *
 
-CUTE_EYE = [".###.",
-            "#WW##",
-            "#WW##",
-            "#####",
-            "###w#",
-            ".###."]
+
+def limb(v, pts, rads, pal, flat=(1, 1, 1)):
+    """helper: a jointed limb as a chain of tapered capsules through the joint points"""
+    for i in range(len(pts) - 1):
+        v.cap(pts[i], pts[i + 1], rads[i], rads[i + 1], pal, flat=flat)
+
+
+def side_eyes(p, parent, rows, y, z, pal=None, glow=None):
+    """helper: a small eye on each side of the head (column 0 toward the front). Cells go to <parent>Face; with glow,
+    'G' cells go to <parent>Glow"""
+    h = sculpt(p, parent)
+    F = sculpt(p, p.face(parent), ao=0.0, studs="")
+    if glow:
+        G = sculpt(p, p.glowp(parent, glow), ao=0.0, studs="")
+        h.stamp_sides([r.replace("G", ".") for r in rows], y, z, pal, F)
+        h.stamp_sides(["".join(c if c == "G" else "." for c in r) for r in rows], y, z, {"G": "eye"}, G)
+    else:
+        h.stamp_sides(rows, y, z, pal, F)
 
 
 @species
 def WindBunny():
-    """References/D_V1_24_Pets/REF-106, REF-107: sitting mint bunny, big head with white muzzle, tall ears with coral
-    inner plates, white belly and paws, cottonball tail, wind-swirl rune on the chest, studded back plate."""
-    p = new_pet("WindBunny", pitch=0.11, P2=(150, 226, 190), rune=(70, 190, 210), cheek=(255, 150, 170), eye=(44, 36, 60),
-                nose=(255, 130, 165))
+    """A young rabbit, crouched (REF-106 / REF-107 for colour only).
+    Proportions: crouched body 1.0 long x 0.6 high, rump higher and rounder than the chest; head 0.45 of body length
+    with a long face and eyes high on the sides; ears about the head's length, upright and a little back; long flat
+    hind feet 0.5 of body length; short front legs; white cotton tail, white chest and belly, coral inner ears, a
+    small wind mark on each flank."""
+    p = new_pet("WindBunny", pitch=0.055, P2=(150, 222, 188), rune=(70, 180, 200), eye=(26, 22, 30),
+                nose=(220, 120, 140), inner=(255, 170, 190))
     B = p.part("Body", motion="breathe")
-    v = sculpt(p, B, studs="ts")
-    v.ell((0, 0.12, 0.92), (0.86, 0.8, 0.86), "P")                                           # pear body
+    v = sculpt(p, B)
+    v.ell((0, 0.4, 0.66), (0.44, 0.5, 0.52), "P")                                            # round rump
+    v.ell((0, -0.25, 0.62), (0.36, 0.48, 0.44), "P")                                         # chest and shoulders
     for s in p.sides():
-        v.ell((0.6, 0.3, 0.56), (0.4, 0.62, 0.5), "P")                                       # haunch
-        v.cap((0.3, -0.5, 1.12), (0.32, -0.66, 0.2), 0.17, 0.15, "P")                        # front leg
-        v.ell((0.32, -0.72, 0.16), (0.18, 0.2, 0.15), "S")                                    # white paw
-        v.cut(s_box((0.32, -0.92, 0.14), (0.025, 0.08, 0.1)))                                # toe notch
-    v.paint(s_ell((0, -0.72, 1.0), (0.5, 0.36, 0.62)), "S")                                  # white belly
-    v.box((0, 0.9, 1.04), (0.5, 0.16, 0.52), "P2", rnd=0.08, stud=True)                         # studded back plate
-    v.stamp(["rrrr...",
-             "....r..",
-             ".rrrr..",
-             ".....r.",
-             "rrr....",
-             "...r..."], 0, 1.06, pal={"r": "rune"})                                         # three wind-gust strokes
+        v.ell((0.26, 0.42, 0.44), (0.2, 0.42, 0.34), "P")                                    # haunch
+        limb(v, [(0.16, -0.42, 0.56), (0.17, -0.5, 0.26), (0.17, -0.58, 0.06)], [0.09, 0.07, 0.06], "P")   # front leg
+        v.ell((0.17, -0.62, 0.05), (0.065, 0.1, 0.05), "S")                                  # white front paw
+    v.paint(s_ell((0, -0.55, 0.5), (0.26, 0.25, 0.34)), "S")                                 # white chest
+    v.paint(s_fn((-1, -1, 0), (1, 1, 0.3), lambda X, Y, Z: (Z < 0.24) & (abs(X) < 0.3)), "S")     # white belly
+    v.stamp_sides(["rrrr..",
+                   "......",
+                   "..rrrr",
+                   "......",
+                   ".rrr.."], 0.4, 0.6, pal={"r": "rune"})                                    # wind streaks on the flank
     F = p.part("Feet", motion="hop", pivot=(0, -0.1, 0.3))
     f = sculpt(p, F)
     for s in p.sides():
-        f.box((0.56, -0.28, 0.13), (0.22, 0.5, 0.13), "P", rnd=0.11)                         # long hind foot
-        f.paint(s_box((0.56, -0.7, 0.13), (0.3, 0.12, 0.3)), "S")                            # white toe cap
-        for dx in (-0.08, 0.08):
-            f.cut(s_box((0.56 + dx, -0.8, 0.2), (0.022, 0.08, 0.1)))                         # toe notches
-    H = p.part("Head", motion="nod", pivot=(0, -0.1, 1.72))
+        f.cap((0.28, 0.72, 0.2), (0.28, 0.68, 0.07), 0.09, 0.08, "P")                         # heel up into the haunch
+        f.cap((0.28, 0.72, 0.07), (0.28, 0.0, 0.05), 0.085, 0.075, "P", flat=(1, 1, 0.7))    # long hind foot
+        f.paint(s_box((0.28, 0.06, 0.05), (0.12, 0.1, 0.1)), "S")                            # white toes
+        f.cut(s_box((0.28, -0.07, 0.07), (0.012, 0.05, 0.06)))                               # toe notch
+    H = p.part("Head", motion="nod", pivot=(0, -0.45, 0.9))
     h = sculpt(p, H)
-    h.ell((0, -0.12, 2.34), (0.98, 0.84, 0.8), "P")                                          # big round head
+    h.ell((0, -0.5, 0.95), (0.24, 0.26, 0.26), "P")                                          # neck
+    h.ell((0, -0.7, 1.2), (0.26, 0.3, 0.26), "P")                                            # skull
+    h.cap((0, -0.74, 1.2), (0, -1.08, 1.04), 0.22, 0.12, "P", flat=(1, 1, 0.95))             # long face
     for s in p.sides():
-        h.ell((0.62, -0.36, 2.02), (0.36, 0.4, 0.34), "P")                                   # fluffy cheek
-    h.ell((0, -0.74, 2.02), (0.44, 0.24, 0.32), "S")                                         # white muzzle
-    h.paint(s_box((0, -1.0, 2.46), (0.06, 0.4, 0.3)), "S")                                   # blaze up the brow
-    h.box((0, -0.98, 2.2), (0.12, 0.06, 0.07), "nose", rnd=0.03)                             # coral nose
-    h.stamp(["m.m", ".m."], 0, 2.02, pal={"m": "mouth"})                                     # little mouth
-    face_on(p, "Head", CUTE_EYE, 0.5, 2.46, pal={"w": "shine"})
-    for mir, cx in ((False, -0.74), (True, 0.74)):
-        h.stamp(["ccc", "ccc"], cx, 2.1, pal={"c": "cheek"}, mirror=mir)                    # blush
-    h.ell((0, -0.3, 3.04), (0.26, 0.24, 0.16), "S")                                          # forehead tuft
+        h.ell((0.15, -0.82, 1.06), (0.12, 0.17, 0.13), "P")                                  # cheek
+    h.paint(s_ell((0, -1.06, 0.98), (0.12, 0.08, 0.08)), "S")                                # pale muzzle
+    h.stamp(["nn"], 0, 1.07, pal={"n": "nose"})                                              # nose
+    h.stamp(["m"], 0, 0.99, pal={"m": "mouth"})                                              # split lip
+    side_eyes(p, "Head", ["#W#", "###"], -0.8, 1.24, pal={"W": "shine"})
     for s in p.sides():
-        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="twitch", pivot=(0.34, 0.0, 2.9))
+        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="twitch", pivot=(0.1, -0.62, 1.4))
         e = sculpt(p, E)
-        e.cap((0.3, 0.0, 2.84), (0.56, 0.18, 3.8), 0.26, 0.32, "P", flat=(1, 0.5, 1))         # tall broad ear
-        e.cap((0.56, 0.18, 3.8), (0.76, 0.34, 4.34), 0.32, 0.16, "P", flat=(1, 0.5, 1))       # rounded tip
-        e.paint(s_cap((0.38, -0.14, 3.04), (0.66, 0.14, 4.1), 0.17, 0.12), "A")              # coral inner plate
-    T_ = p.part("Tail", motion="wag", pivot=(0, 0.8, 0.6))
+        e.cap((0.1, -0.64, 1.36), (0.16, -0.42, 2.1), 0.1, 0.12, "P", flat=(1, 0.5, 1))        # long ear
+        e.cap((0.16, -0.42, 2.1), (0.18, -0.34, 2.28), 0.12, 0.04, "P", flat=(1, 0.5, 1))     # rounded tip
+        rows = []
+        for k in range(12):                                                                  # coral inner ear, stamped
+            z = 2.06 - k * 0.055
+            c = int(round((0.1 + (z - 1.36) * 0.08 - 0.13) / 0.055)) + 1
+            rows.append("." * c + "ii" + "." * (3 - c))
+        e.stamp(rows, s * 0.13, 2.06 - 5.5 * 0.055, pal={"i": "inner"}, mirror=(s < 0))
+    T_ = p.part("Tail", motion="wag", pivot=(0, 0.84, 0.74))
     t = sculpt(p, T_)
-    t.ell((0, 1.0, 0.62), (0.34, 0.3, 0.32), "S")                                            # cottonball tail
-    t.ell((0.12, 1.12, 0.78), (0.2, 0.2, 0.2), "S")
-    t.ell((-0.14, 1.1, 0.5), (0.2, 0.2, 0.18), "S")
+    t.ell((0, 0.92, 0.8), (0.13, 0.11, 0.13), "S")                                           # cotton tail
     return p
 
 
 @species
 def CloudPuppy():
-    """References/D_V1_24_Pets/REF-108, REF-109: white puppy with a big rounded-cube head, floppy sky-blue ears, a
-    puffy cloud ruff (white over teal), cocoa paws, dark nose and open smile, curled cloud tail, studded saddle."""
-    p = new_pet("CloudPuppy", pitch=0.09, ear=(150, 200, 250), S2=(120, 210, 225), tongue=(255, 120, 140),
-                nose=(56, 44, 40), gold=(255, 206, 70), cheek=(255, 160, 180), eye=(40, 34, 56))
+    """A fluffy samoyed / spitz puppy (REF-108 / REF-109 for colour only).
+    Proportions: shoulder height 0.85 of body length; short thick legs (0.45 of shoulder height) with elbow, wrist,
+    stifle and hock; head 0.35 of body length with a short wedge muzzle (0.4 of head length), a stop and a dark nose
+    pad; small triangular ears tipped forward; dense ruff (the sky-blue cloud collar); plume tail curled over the back."""
+    p = new_pet("CloudPuppy", pitch=0.045, S2=(160, 206, 245), nose=(36, 30, 30), gold=(255, 206, 70),
+                eye=(28, 22, 26), inner=(255, 196, 200))
     L = p.part("Legs", motion="trot", pivot=(0, 0.02, 0.66))
     lg = sculpt(p, L)
     for s in p.sides():
-        for y in (-0.62, 0.78):
-            lg.cap((0.44, y, 1.0), (0.44, y - 0.02, 0.24), 0.24, 0.2, "P")                   # leg
-            lg.box((0.44, y - 0.06, 0.13), (0.24, 0.3, 0.13), "A", rnd=0.1)                    # cocoa paw
-            for dx in (-0.08, 0.08):
-                lg.cut(s_box((0.44 + dx, y - 0.36, 0.2), (0.02, 0.06, 0.1)))                   # toe notches
+        limb(lg, [(0.25, -0.5, 0.86), (0.26, -0.48, 0.58), (0.26, -0.52, 0.24), (0.26, -0.55, 0.1)],
+             [0.17, 0.15, 0.13, 0.12], "P")                                                  # front leg
+        limb(lg, [(0.27, 0.48, 0.84), (0.28, 0.36, 0.56), (0.28, 0.58, 0.3), (0.28, 0.54, 0.1)],
+             [0.18, 0.15, 0.12, 0.12], "P")                                                  # hind leg, stifle and hock
+        for y in (-0.6, 0.52):
+            lg.ell((0.26 if y < 0 else 0.28, y, 0.07), (0.13, 0.17, 0.08), "A")              # cocoa paw
+            for dx in (-0.04, 0.04):
+                lg.cut(s_box(((0.26 if y < 0 else 0.28) + dx, y - 0.17, 0.08), (0.012, 0.04, 0.05)))   # toes
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B)
-    v.cap((0, -0.62, 1.24), (0, 0.84, 1.2), 0.66, 0.6, "P")                                  # barrel body
-    v.box((0, 0.16, 1.86), (0.52, 0.6, 0.07), "S", rnd=0.04, stud=True)                       # studded saddle patch
-    v.paint(s_box((0, 0.16, 1.7), (0.6, 0.68, 0.12)), "gold")                                # gold saddle rim
-    for i in range(9):                                                                       # cloud ruff of puffs
-        a = math.radians(-90 + 360.0 * i / 9)
-        x, z = 0.8 * math.cos(a), 1.6 + 0.6 * math.sin(a)
-        v.ell((x, -0.96, z), (0.36, 0.32, 0.32), "P")
-    v.ell((0, -1.14, 1.06), (0.38, 0.3, 0.28), "P")
-    v.paint(s_box((0, -0.96, 1.06), (1.4, 0.6, 0.24)), "S2", only="P")                      # teal lower edge
-    v.paint(s_box((0, -0.96, 1.46), (1.4, 0.6, 0.16)), "S", only="P")                       # sky-blue middle band
-    BG = p.glowp("Body", (120, 200, 255))
-    BG.blk((0.2, 0.08, 0.2), (0, -1.5, 1.12), rot=(0, 45, 0), pal="A")                       # collar tag gem
-    H = p.part("Head", motion="nod", pivot=(0, -0.9, 1.8))
-    h = sculpt(p, H)
-    h.box((0, -1.2, 2.42), (0.84, 0.72, 0.74), "P", rnd=0.36)                                 # big rounded-cube head
-    h.ell((0, -1.86, 2.02), (0.4, 0.24, 0.26), "P")                                          # muzzle
-    h.box((0, -2.06, 2.16), (0.13, 0.08, 0.08), "nose", rnd=0.04)                            # dark nose cube
-    h.stamp(["mmmmm",
-             "mtttm",
-             ".ttt."], 0, 1.9, pal={"m": "mouth", "t": "tongue"})                           # open smile
-    face_on(p, "Head", CUTE_EYE, 0.42, 2.5, pal={"w": "shine"})
-    for mir, cx in ((False, -0.66), (True, 0.66)):
-        h.stamp(["ccc", "ccc"], cx, 2.08, pal={"c": "cheek"}, mirror=mir)                    # blush
-    h.paint(s_ell((0, -1.2, 3.2), (0.4, 0.5, 0.16)), "S")                                    # sky-blue crown tuft
+    v.cap((0, -0.42, 1.02), (0, 0.5, 0.98), 0.4, 0.36, "P", flat=(0.9, 1, 1))                # body
+    v.ell((0, -0.5, 0.96), (0.34, 0.34, 0.4), "P")                                            # deep chest
     for s in p.sides():
-        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="flop", pivot=(0.72, -1.1, 2.96))
+        v.ell((0.24, 0.48, 0.82), (0.15, 0.26, 0.28), "P")                                   # thigh
+    v.box((0, 0.06, 1.38), (0.2, 0.26, 0.03), "S", rnd=0.015, stud=True)                      # studded saddle patch
+    for i in range(12):                                                                      # thick white neck ruff
+        a = math.radians(-90 + 360.0 * i / 12)
+        x, z = 0.3 * math.cos(a), 1.24 + 0.28 * math.sin(a)
+        v.ell((x, -0.68, z), (0.15, 0.13, 0.14), "P")
+    v.paint(s_fn((-1, -1, 0.96), (1, -0.5, 1.16), lambda X, Y, Z: (Z > 1.0) & (Z < 1.09)), "S2")   # sky-blue cloud collar
+    BG = p.glowp("Body", (120, 200, 254.76))
+    BG.blk((0.1, 0.05, 0.1), (0, -0.88, 0.92), rot=(0, 45, 0), pal="A")                       # collar tag gem
+    H = p.part("Head", motion="nod", pivot=(0, -0.72, 1.36))
+    h = sculpt(p, H)
+    h.cap((0, -0.6, 1.26), (0, -0.82, 1.62), 0.24, 0.22, "P")                                 # neck
+    h.ell((0, -0.9, 1.74), (0.27, 0.26, 0.24), "P")                                          # skull
+    for s in p.sides():
+        h.ell((0.17, -0.92, 1.6), (0.13, 0.15, 0.13), "P")                                  # fluffy cheek
+    h.cap((0, -1.04, 1.66), (0, -1.3, 1.6), 0.13, 0.09, "P")                                 # short wedge muzzle
+    h.box((0, -1.38, 1.64), (0.05, 0.03, 0.035), "nose", rnd=0.01)                           # nose pad
+    h.stamp([".m.", "m.m"], 0, 1.54, pal={"m": "mouth"})                                     # mouth line
+    face_on(p, "Head", ["#W", "##"], 0.12, 1.78, pal={"W": "shine"})
+    for s in p.sides():
+        E = p.part("EarL" if s > 0 else "EarR", parent="Head", motion="flop", pivot=(0.15, -0.86, 1.9))
         e = sculpt(p, E)
-        e.cap((0.72, -1.1, 3.0), (0.98, -1.12, 2.1), 0.26, 0.32, "ear", flat=(0.55, 1, 1))  # floppy ear
-    T_ = p.part("Tail", motion="wag", pivot=(0, 0.95, 1.5))
+        e.cap((0.15, -0.86, 1.84), (0.2, -0.9, 2.16), 0.13, 0.02, "P", flat=(1, 0.45, 1))     # small triangle ear
+        e.paint(s_cap((0.15, -0.91, 1.9), (0.19, -0.94, 2.08), 0.07, 0.02), "inner")
+    T_ = p.part("Tail", motion="wag", pivot=(0, 0.52, 1.16))
     t = sculpt(p, T_)
-    t.cap((0, 0.9, 1.5), (0, 1.3, 2.1), 0.24, 0.26, "P")                                     # curled cloud tail
-    t.cap((0, 1.3, 2.1), (0, 1.04, 2.46), 0.26, 0.22, "P")
-    t.ell((0, 0.9, 2.38), (0.22, 0.22, 0.2), "S")
+    limb(t, [(0, 0.5, 1.16), (0, 0.66, 1.48), (0, 0.5, 1.7), (0, 0.24, 1.66)], [0.1, 0.16, 0.16, 0.1], "P")   # plume
+    t.paint(s_ell((0, 0.3, 1.68), (0.2, 0.14, 0.2)), "S2")                                   # sky-blue tip
     return p
 
 
 @species
 def GoldenRobin():
-    """References/D_V1_24_Pets/REF-110, REF-111 + blueprint: fierce chest-forward songbird, glowing ember crest and
-    eyes under an arched brow, gold studded gorget, two-row layered wings with ember tips, spread tail fan."""
+    """A robin-like songbird with a fierce bearing (REF-110 / REF-111 for colour only; blueprint: ember crest, gold
+    gorget, layered wings, tail fan, glowing eyes).
+    Proportions: body 1.0 long, held at 45 degrees, chest round and forward; head 0.45 of body length on a short
+    neck; thin straight beak 0.3 of head length; small eyes on the sides under a brow ridge; tarsus 0.35 of body
+    length with three toes forward and one back and short talons; folded wings with coverts, secondaries and
+    primaries reaching the tail base; tail 0.8 of body length, slightly spread."""
     A = SPEC["GoldenRobin"][5]
-    p = new_pet("GoldenRobin", pitch=0.085, beak=(120, 70, 40), gold=(255, 200, 50), cream=(255, 240, 196), talon=(110, 72, 46),
-                D=(226, 120, 26), eye=(60, 24, 20))
+    p = new_pet("GoldenRobin", pitch=0.04, cream=(255, 236, 188), breast=(255, 112, 36), gold=(255, 204, 60),
+                D=(196, 116, 24), beak=(60, 40, 28), talon=(84, 58, 40), eye=(36, 18, 14))
     B = p.part("Body", motion="hover")
-    v = sculpt(p, B, studs="ts")
-    v.ell((0, 0.1, 1.45), (0.84, 0.84, 0.96), "P")                                          # round body
-    v.ell((0, -0.24, 1.34), (0.7, 0.66, 0.82), "P")                                         # chest pushed forward
-    v.paint(s_ell((0, -0.7, 1.24), (0.56, 0.4, 0.64)), "cream")                              # pale chest
-    v.box((0, -0.72, 1.86), (0.5, 0.14, 0.14), "gold", rnd=0.05, stud=True)                   # studded gold gorget
-    v.box((0, -0.64, 1.68), (0.3, 0.12, 0.08), "gold", rnd=0.03)                             # second gorget step
-    p.glowp("Body", A).blk((0.22, 0.08, 0.22), (0, -0.88, 1.86), rot=(0, 45, 0), pal="A")     # ember gem
-    v.paint(s_ell((0, 0.6, 1.9), (0.6, 0.5, 0.5)), "D")                                     # darker back
+    v = sculpt(p, B)
+    v.ell((0, 0.08, 1.2), (0.38, 0.6, 0.46), "P", rot=(-42, 0, 0))                           # body, chest up
+    v.ell((0, -0.24, 1.42), (0.36, 0.36, 0.42), "P")                                         # round chest
+    v.paint(s_ell((0, -0.5, 1.5), (0.34, 0.3, 0.36)), "breast")                              # orange breast
+    v.paint(s_ell((0, -0.24, 0.92), (0.28, 0.34, 0.28)), "cream")                            # pale belly
+    v.paint(s_ell((0, 0.4, 1.4), (0.3, 0.44, 0.3)), "D")                                     # darker back
+    v.paint(s_fn((-1, -1, 1.7), (1, -0.2, 1.8), lambda X, Y, Z: (Z > 1.7) & (Z < 1.77) & (Y < -0.3)), "gold")  # gorget
+    p.glowp("Body", A).blk((0.1, 0.05, 0.1), (0, -0.58, 1.72), rot=(0, 45, 0), pal="A")       # ember gem
     for s in p.sides():
-        v.cap((0.3, 0.02, 0.7), (0.3, -0.02, 0.16), 0.09, 0.08, "talon")                    # leg
-        B.spike((0.3, -0.04, 0.08), (0.3, -0.36, 0.03), 0.1, 0.08, pal="talon")              # talons
-        B.spike((0.36, -0.02, 0.08), (0.52, -0.28, 0.03), 0.09, 0.07, pal="talon")
-        B.spike((0.24, -0.02, 0.08), (0.1, -0.28, 0.03), 0.09, 0.07, pal="talon")
-        B.spike((0.3, 0.04, 0.08), (0.3, 0.26, 0.03), 0.08, 0.06, pal="talon")
-    H = p.part("Head", motion="nod", pivot=(0, -0.36, 2.2))
+        B.cyl(0.034, 0.3, (0.13, 0.0, 0.42), rot=(-8, 0, 0), pal="talon", sides=6)         # thin tarsus
+        B.cyl(0.07, 0.36, (0.13, 0.02, 0.7), pal="cream", sides=6)                           # feathered tibia
+        B.spike((0.13, -0.02, 0.27), (0.13, -0.3, 0.24), 0.05, 0.035, pal="talon")          # three toes forward
+        B.spike((0.14, -0.02, 0.27), (0.27, -0.22, 0.24), 0.045, 0.03, pal="talon")
+        B.spike((0.12, -0.02, 0.27), (0.0, -0.22, 0.24), 0.045, 0.03, pal="talon")
+        B.spike((0.13, 0.03, 0.27), (0.13, 0.22, 0.24), 0.04, 0.03, pal="talon")             # hind toe
+    H = p.part("Head", motion="nod", pivot=(0, -0.3, 1.78))
     h = sculpt(p, H)
-    h.ell((0, -0.44, 2.76), (0.68, 0.64, 0.62), "P")                                        # head
-    h.paint(s_ell((0, -0.9, 2.5), (0.42, 0.3, 0.24)), "cream")                              # pale throat
-    h.cap((0, -0.98, 2.66), (0, -1.5, 2.56), 0.17, 0.03, "beak")                             # sharp beak
-    h.cap((0, -0.98, 2.52), (0, -1.28, 2.5), 0.1, 0.03, "talon")                             # lower beak
+    h.ell((0, -0.36, 2.02), (0.27, 0.3, 0.27), "P")                                          # head
+    h.paint(s_ell((0, -0.58, 1.9), (0.24, 0.2, 0.18)), "breast")                             # orange face
+    h.cap((0, -0.6, 1.98), (0, -0.86, 1.94), 0.055, 0.012, "beak")                           # thin straight beak
     for s in p.sides():
-        h.box((0.3, -1.0, 3.02), (0.26, 0.1, 0.07), "D", rot=(0, -24, 0))                    # fierce brow
-    face_on(p, "Head", ["#####",
-                        "#GGG#",
-                        "#G#G#",
-                        ".GGG."], 0.3, 2.8, glow=A)
+        h.cap((0.12, -0.58, 2.14), (0.24, -0.36, 2.12), 0.045, 0.035, "D")                   # brow ridge
+    side_eyes(p, "Head", ["##", "GG", "GG"], -0.5, 2.06, glow=A)                             # small ember eyes
     HG = sculpt(p, p.glowp("Head", A), studs="")
-    for dx, ln, ry in ((0.0, 1.0, 0.0), (0.2, 0.8, 0.14), (-0.2, 0.8, 0.14)):              # ember crest
-        a, b = (dx * 0.5, -0.5, 3.3), (dx, 0.1 + ry, 3.3 + ln)
-        h.cap(a, b, 0.17, 0.08, "D")
-        HG.cap((a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5, a[2] + (b[2] - a[2]) * 0.5),
-               (b[0] + dx * 0.1, b[1] + 0.06, b[2] + 0.12), 0.13, 0.05, "A")
+    for dx, ln in ((0.0, 0.2), (0.07, 0.14), (-0.07, 0.14)):                                # ember crest
+        a, b = (dx * 0.5, -0.4, 2.22), (dx, -0.06, 2.22 + ln)
+        h.cap(a, b, 0.07, 0.03, "D")
+        HG.cap(lerp(a, b, 0.55), (b[0], b[1] + 0.04, b[2] + 0.06), 0.05, 0.015, "A")
     for s in p.sides():
-        W = p.part("WingL" if s > 0 else "WingR", motion="flap", pivot=(0.72, 0.12, 1.98))
+        nm = "WingL" if s > 0 else "WingR"
+        W = p.part(nm, motion="flap", pivot=(0.3, -0.16, 1.58))
         w = sculpt(p, W)
-        WG = sculpt(p, p.glowp("WingL" if s > 0 else "WingR", A), studs="")
-        w.ell((1.12, 0.28, 1.78), (0.52, 0.17, 0.5), "P", rot=(0, -18, 0))                 # wing plate
-        w.cap((0.66, 0.14, 2.0), (1.66, 0.34, 2.3), 0.2, 0.15, "P", flat=(1, 0.6, 1))      # leading arm
-        w.paint(s_fn((0, -1, 1.5), (3, 2, 2.1), lambda X, Y, Z: (Z < 2.06 - 0.12 * X) & (Z > 1.62 - 0.1 * X)),
-                "S")                                                                         # sunlit covert band
-        for i in range(4):                                                                   # stepped primaries
-            r = (0.84 + 0.26 * i, 0.3, 1.62 + 0.04 * i)
-            e = (0.9 + 0.36 * i, 0.42, 0.78 + 0.1 * i)
-            w.cap(r, e, 0.19, 0.12, "D" if i % 2 == 0 else "P", flat=(1, 0.5, 1))
-            WG.cap((r[0] + (e[0] - r[0]) * 0.8, r[1] + (e[1] - r[1]) * 0.8, r[2] + (e[2] - r[2]) * 0.8),
-                   (e[0] + 0.02, e[1] + 0.02, e[2] - 0.12), 0.13, 0.06, "A", flat=(1, 0.5, 1))
-    T_ = p.part("Tail", motion="fan", pivot=(0, 0.8, 1.0))
+        WG = sculpt(p, p.glowp(nm, A), studs="")
+        w.ell((0.34, 0.06, 1.38), (0.08, 0.36, 0.26), "P", rot=(-38, 0, 0))                  # coverts
+        w.paint(s_ell((0.4, -0.06, 1.42), (0.1, 0.2, 0.14)), "gold")                         # sunlit lesser coverts
+        for i in range(4):                                                                   # secondaries / primaries
+            r = (0.35, 0.0 + 0.1 * i, 1.36 - 0.05 * i)
+            e = (0.31 - 0.01 * i, 0.5 + 0.12 * i, 0.98 - 0.06 * i)
+            w.cap(r, e, 0.08, 0.05, "D" if i % 2 else "P", flat=(0.5, 1, 1))
+            WG.cap(lerp(r, e, 0.85), (e[0], e[1] + 0.05, e[2] - 0.03), 0.045, 0.02, "A", flat=(0.5, 1, 1))
+    T_ = p.part("Tail", motion="fan", pivot=(0, 0.48, 0.92))
     t_ = sculpt(p, T_)
     TG = sculpt(p, p.glowp("Tail", A), studs="")
-    for a in (-60, -40, -20, 0, 20, 40, 60):                                                # spread tail fan
-        L = 1.5 - abs(a) / 160.0
+    for a in (-24, -12, 0, 12, 24):                                                          # tail, slightly spread
         r = math.radians(a)
-        b0 = (0.0, 0.76, 1.0)
-        e = (L * math.sin(r), 0.76 + L * 0.72 * math.cos(r), 1.0 + L * 0.72 * math.cos(r))
-        t_.cap(b0, e, 0.13, 0.13, "P" if a % 40 == 0 else "D", flat=(1, 0.55, 0.55))
-        TG.cap((b0[0] + e[0] * 0.8, b0[1] + (e[1] - b0[1]) * 0.8, b0[2] + (e[2] - b0[2]) * 0.8),
-               (e[0] * 1.06, b0[1] + (e[1] - b0[1]) * 1.06, b0[2] + (e[2] - b0[2]) * 1.06), 0.12, 0.05, "A",
-               flat=(1, 0.55, 0.55))
+        b0 = (0.0, 0.46, 0.94)
+        e = (0.7 * math.sin(r), 0.46 + 0.7 * math.cos(r), 0.62)
+        t_.cap(b0, e, 0.07, 0.07, "D" if a % 24 == 0 else "P", flat=(1, 1, 0.5))
+        TG.cap(lerp(b0, e, 0.88), (e[0] * 1.08, b0[1] + (e[1] - b0[1]) * 1.08, 0.6), 0.06, 0.03, "A", flat=(1, 1, 0.5))
     return p
+
+
+def lerp(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))

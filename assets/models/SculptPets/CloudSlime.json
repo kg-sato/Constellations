@@ -1,14 +1,14 @@
 {
  "id": "CloudSlime",
  "rarity": "Common",
- "height": 3.3,
- "length": 2.798,
- "width": 4.477,
- "tris": 3334,
+ "height": 3.203,
+ "length": 3.3,
+ "width": 5.824,
+ "tris": 5830,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
- "scale_from_design": 1.0362,
+ "scale_from_design": 1.4706,
  "uv": "StudUV v1",
  "parts": [
   {
@@ -17,20 +17,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.259,
+    1.6015,
     0.0
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.259,
+    1.6015,
     0.0
    ],
    "bbox_size_roblox": [
-    2.9844,
-    2.5181,
-    2.7979
+    3.4941,
+    3.2029,
+    3.3
    ],
-   "tris": 2582,
+   "tris": 4958,
    "motion": "squish"
   },
   {
@@ -39,20 +39,20 @@
    "kind": "face",
    "pivot_roblox": [
     -0.0,
-    1.259,
+    1.6015,
     0.0
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.6787,
-    -0.886
+    1.4559,
+    -1.1162
    ],
    "bbox_size_roblox": [
-    1.4922,
-    0.5596,
-    0.0933
+    0.7765,
+    0.1941,
+    0.0971
    ],
-   "tris": 60,
+   "tris": 20,
    "motion": "follow"
   },
   {
@@ -60,19 +60,19 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.3627,
-    2.487,
+    -0.2941,
+    2.5,
     0.0
    ],
    "bbox_center_roblox": [
-    -0.4001,
-    2.8469,
-    -0.0363
+    -0.4277,
+    2.6769,
+    -0.0846
    ],
    "bbox_size_roblox": [
-    0.7587,
-    0.9063,
-    0.2383
+    0.7377,
+    0.8121,
+    0.2279
    ],
    "tris": 144,
    "motion": "bob"
@@ -82,21 +82,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -1.8134,
-    1.8134,
+    -2.3529,
+    2.2059,
     0.0
    ],
    "bbox_center_roblox": [
-    -1.8186,
-    1.7254,
+    -2.3779,
+    2.1353,
     0.0
    ],
    "bbox_size_roblox": [
-    0.8394,
-    1.0259,
-    0.5596
+    1.0676,
+    1.1647,
+    0.7765
    ],
-   "tris": 274,
+   "tris": 354,
    "motion": "orbit"
   },
   {
@@ -104,22 +104,23 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    1.8134,
-    1.8134,
+    2.3529,
+    2.2059,
     0.0
    ],
    "bbox_center_roblox": [
-    1.8186,
-    1.7254,
+    2.3779,
+    2.1353,
     0.0
    ],
    "bbox_size_roblox": [
-    0.8394,
-    1.0259,
-    0.5596
+    1.0676,
+    1.1647,
+    0.7765
    ],
-   "tris": 274,
+   "tris": 354,
    "motion": "orbit"
   }
- ]
+ ],
+ "seat_y": 2.9
 }

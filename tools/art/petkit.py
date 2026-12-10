@@ -23,6 +23,12 @@ from stud_pets import SPEC, ORDER                                               
 
 BUILDERS = {}
 
+# Day 6, second pass: a real animal is slimmer than the mascot it replaces. The blueprint size sets the pet's larger
+# side (height or length), so the long, low and narrow animals came out small beside the player and with a back too
+# narrow for the rider who lands on the rarest pet. These grow the whole pet so it keeps the presence its rarity had.
+GROW = {"PrismFox": 1.35, "SparkWolf": 1.4, "StormDragon": 1.3, "GalaxyShark": 1.3, "CosmicLion": 1.4, "NebulaDragon": 1.2,
+        "RainbowPegasus": 1.1}
+
 
 def species(fn):
     BUILDERS[fn.__name__] = fn
@@ -37,6 +43,6 @@ def new_pet(pid, pitch=0.125, **extra):
     pal = {"P": P, "S": Sc, "A": A}
     pal.update(extra)
     pal = {k: (v if isinstance(v, list) else rich_ramp(v)) for k, v in pal.items()}   # a list = your own four tones
-    p = S.Pet(pid, rar, size, pal)
+    p = S.Pet(pid, rar, size * GROW.get(pid, 1.0), pal)
     p.pitch = pitch
     return p

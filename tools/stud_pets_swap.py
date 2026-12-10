@@ -100,6 +100,9 @@ for _, p in info.parts do
 	table.insert(rep, string.format("%s %.1fx%.1fx%.1f", p.name, part.Size.X, part.Size.Y, part.Size.Z))
 end
 out:SetAttribute("Rig", "StudBlocky")
+if info.seat_y then -- Day 6: where a rider stands on this pet (tools/art/pet_seats.py), studs over the Root at scale 1
+	out:SetAttribute("SeatY", info.seat_y)
+end
 out:SetAttribute("AssetId", "__AID__")
 out.Parent = pets
 m:Destroy()
@@ -138,7 +141,7 @@ def main():
                                            "parentPath": "game.ServerStorage.AssetInbox"})
         print("insert", tid, aid, "->", str(out)[-160:])
         time.sleep(1)
-        slim = {"parts": info["parts"]}
+        slim = {"parts": info["parts"], "seat_y": info.get("seat_y")}
         code = (STAGE.replace("__NAME__", name).replace("__ID__", tid).replace("__AID__", str(aid)).replace("__STUD__", STUD)
                 .replace("__INFO__", studio.lstr(json.dumps(slim))))
         print("stage", tid, "->", studio.run(code)[-500:])

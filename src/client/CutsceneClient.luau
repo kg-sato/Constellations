@@ -422,10 +422,16 @@ local function petExt(model: Model): Vector3
 	return sz * (if final and cur > 0 then final / cur else 1)
 end
 
--- height of a pet's box top over its pivot at the final reveal scale
+-- height over its pivot at which a rider stands on a pet, at the final reveal scale. Day 6: the pet's measured seat
+-- (SeatY, the top of its back or, for an upright creature, of its head; tools/art/pet_seats.py). A real animal's box
+-- top is its wing tips, halo or crown, and the rider stood in the air there. Pets without a seat keep the box top.
 local function petTop(model: Model): number
-	local cf, sz = model:GetBoundingBox()
 	local final, cur = tonumber(model:GetAttribute("RevealScale")), model:GetScale()
+	local seat = tonumber(model:GetAttribute("SeatY"))
+	if seat then
+		return seat * (if final then final else cur)
+	end
+	local cf, sz = model:GetBoundingBox()
 	local k = if final and cur > 0 then final / cur else 1
 	return (cf.Position.Y + sz.Y / 2 - model:GetPivot().Position.Y) * k
 end
@@ -604,6 +610,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	local hero: Model? = nil
 	local heroPet = if n > 0 then pets[n] else nil
 	local heroExt = Vector3.new(5, 5, 5)
+	local heroSeat = 5 -- Day 6: the height of the hero's back over its feet (petTop); its box may rise well above that
 	-- the rarest pet catches the player on its back: it rides under the feet for the rest of the reveal
 	-- vfxHold: seconds from the catch to the end of the hero moment (PetVFX keeps the hero backdrop up that long)
 	local function catchHero(fromAbove: boolean, color: Color3, ringColor: Color3, vfxHold: number?)
@@ -647,6 +654,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		mark("catch")
 		if hero then
 			heroExt = petExt(hero)
+			heroSeat = petTop(hero)
 			f.pets[#f.pets].off = Vector3.new(0, -3 - petTop(hero) * 0.92, 0) -- the feet sink a little into its back
 			f.pets[#f.pets].look = HERO_LOOK
 		end
@@ -692,17 +700,23 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			local bcf, bsize = ch:GetBoundingBox()
 			up = math.clamp(bcf.Position.Y + bsize.Y * 0.5 - f.pos.Y + 0.5, 3, 12) -- shortcut: axis-aligned top, the rider is upright by now
 		end
-		local h = heroExt.Y + 3 + up
+		-- Day 6: the rider stands on the mount's back (heroSeat), and a real animal's head, wings or halo rise above
+		-- that, so the mount's box runs from petLow to petHigh round the rider's feet (3 under the root)
+		local petLow = -3 - heroSeat * 0.92
+		local petHigh = petLow + heroExt.Y
+		local boxTop = math.max(up, petHigh)
+		local h = boxTop - petLow
 		local side = math.max(heroExt.X, heroExt.Z, 8) -- 8: the folded wings either side of the rider
-		local mid = (up - 3 - heroExt.Y) * 0.5 -- centre of the framed box over the rider's root
+		local mid = (boxTop + petLow) * 0.5 -- centre of the framed box over the rider's root
 		if petOnly then
-			-- Day 4 pet close-up: the mount fills the band, with the rider's legs on its back at the top edge (the rider's
-			-- body and wings may leave the frame). The full stack put a Normal pet at about a sixth of the frame height.
-			h = heroExt.Y + 1.2 -- 0.3 under the mount to 0.9 over its back (the rider's shoes)
+			-- Day 4 pet close-up: the mount fills the band, with the rider's legs on its back (the rider's body and wings
+			-- may leave the frame). The full stack put a Normal pet at about a sixth of the frame height.
+			local closeTop = math.max(petHigh, -3 + 0.9) -- at least 0.9 over its back (the rider's shoes)
+			h = closeTop - (petLow - 0.3) -- from 0.3 under the mount
 			side = math.max(heroExt.X, heroExt.Z) * 1.05
 			-- aimed a little above the box's middle: a pet's mass sits at the top of its box (fins, tails and legs make
 			-- the box taller than the body), and a flat pet floated high over an empty lower half
-			mid = -3 + 0.9 - h * 0.42
+			mid = closeTop - h * 0.42
 		end
 		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(16, 9)
 		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
@@ -1003,7 +1017,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				-- the sanctuary halo sits under the mount's belly once the hover has lifted the rider: at the rider's feet it
 				-- cut through a Giant Storm Dragon's back and neck for the whole orbit
 				local at = f.hover or f.pos
-				local belly = if hero then 3 - petTop(hero) * 0.08 + heroExt.Y + 0.4 else 2.5
+				local belly = if hero then 3 + heroSeat * 0.92 + 0.4 else 2.5
 				RevealStage.RuneRing(at - Vector3.new(0, belly, 0), 11)
 				RevealStage.Lanterns(f.pos + Vector3.new(0, 1, 0), 12)
 			end

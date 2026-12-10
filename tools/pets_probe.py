@@ -15,7 +15,7 @@ SETUP = LP + """
 local f = workspace:FindFirstChild('QA_PetLineup') if f then f:Destroy() end
 f = Instance.new('Folder') f.Name = 'QA_PetLineup' f.Parent = workspace
 local pl = Instance.new('Part') pl.Name = 'Floor' pl.Anchored = true pl.Size = Vector3.new(160, 1, 40)
-pl.CFrame = CFrame.new(0, 299.5, 300) pl.Color = Color3.fromRGB(235, 242, 255) pl.Material = Enum.Material.SmoothPlastic pl.Parent = f
+pl.CFrame = CFrame.new(0, 299.5, 300) pl.Color = Color3.fromRGB(104, 128, 176) pl.Material = Enum.Material.SmoothPlastic pl.Parent = f
 p.Character:PivotTo(CFrame.new(-8, 303, 300))
 local w = p.Character:FindFirstChild('ConstellationWings')
 if w then for _, d in w:GetDescendants() do if d:IsA('BasePart') then d.LocalTransparencyModifier = 1 end end end
@@ -27,7 +27,8 @@ conn = game:GetService('RunService').RenderStepped:Connect(function()
 	if cp then cam.CameraType = Enum.CameraType.Scriptable cam.FieldOfView = 40 cam.CFrame = CFrame.lookAt(cp, lk) end
 end)
 return 1"""
-# lay out `list` = {{id, scale, mut}} right of the avatar; camera on -Z (pets face -Z)
+# lay out `list` = {{id, scale, mut}} right of the avatar; camera on -Z. Day 6: each pet is turned 38 degrees, the 3/4
+# view of the model sheets: a real quadruped seen head-on is a narrow sliver
 LAY = LP + """
 local RS = game:GetService('ReplicatedStorage')
 local PVC = require(p.PlayerScripts:WaitForChild('PetVisualController'))
@@ -37,10 +38,12 @@ local x, top = -5, 6
 for _, e in __LIST__ do
 	local m = PVC.BuildPetModel(e[1], e[2], e[3], e[3] == 'None')
 	local _, size = m:GetBoundingBox()
-	x += size.X / 2
-	m:PivotTo(CFrame.new(x, 300, 300))
+	local yaw = math.rad(38)
+	local span = math.abs(size.X * math.cos(yaw)) + math.abs(size.Z * math.sin(yaw)) -- width of the turned box
+	x += span / 2
+	m:PivotTo(CFrame.new(x, 300, 300) * CFrame.Angles(0, yaw, 0))
 	m.Parent = f
-	x += size.X / 2 + 1.5
+	x += span / 2 + 1.5
 	top = math.max(top, size.Y)
 end
 local cx = (x - 10) / 2

@@ -2,13 +2,13 @@
  "id": "OrbitDrone",
  "rarity": "Uncommon",
  "height": 3.4,
- "length": 3.4,
- "width": 4.8,
- "tris": 3814,
+ "length": 3.313,
+ "width": 4.708,
+ "tris": 4756,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
- "scale_from_design": 1.1111,
+ "scale_from_design": 1.0897,
  "uv": "StudUV v1",
  "parts": [
   {
@@ -17,20 +17,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.5,
-    0.0
+    1.5256,
+    -0.0436
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.5,
-    0.0
+    1.5256,
+    -0.0436
    ],
    "bbox_size_roblox": [
-    2.2,
-    3.0,
-    2.0
+    2.0923,
+    3.0513,
+    2.0051
    ],
-   "tris": 1268,
+   "tris": 1542,
    "motion": "hover"
   },
   {
@@ -39,20 +39,20 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    1.5,
-    0.0
+    1.5256,
+    -0.0436
    ],
    "bbox_center_roblox": [
-    -0.0,
-    1.8,
-    -0.35
+    0.0436,
+    1.7872,
+    -0.3487
    ],
    "bbox_size_roblox": [
-    1.2,
-    3.2,
-    1.3
+    1.3077,
+    3.2256,
+    1.2205
    ],
-   "tris": 108,
+   "tris": 122,
    "motion": "glow",
    "glow_color": [
     60,
@@ -66,20 +66,20 @@
    "kind": "face",
    "pivot_roblox": [
     -0.0,
-    1.5,
-    0.0
+    1.5256,
+    -0.0436
    ],
    "bbox_center_roblox": [
-    -0.5,
-    1.95,
-    -1.0
+    -0.5667,
+    2.0051,
+    -1.0026
    ],
    "bbox_size_roblox": [
-    0.4,
-    0.3,
-    0.0
+    0.2615,
+    0.1744,
+    0.0872
    ],
-   "tris": 4,
+   "tris": 10,
    "motion": "follow"
   },
   {
@@ -88,20 +88,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.2667,
+    1.2859,
     0.0
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.25,
+    1.2641,
     0.0
    ],
    "bbox_size_roblox": [
-    3.2,
-    1.1,
-    3.2
+    3.1385,
+    1.1333,
+    3.1385
    ],
-   "tris": 1014,
+   "tris": 1202,
    "motion": "spin"
   },
   {
@@ -110,20 +110,20 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    1.2667,
+    1.2859,
     0.0
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.25,
+    1.3077,
     0.0
    ],
    "bbox_size_roblox": [
-    3.4,
-    1.1,
-    3.4
+    3.4872,
+    1.0462,
+    3.3128
    ],
-   "tris": 574,
+   "tris": 694,
    "motion": "glow",
    "glow_color": [
     60,
@@ -136,21 +136,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -1.0,
-    1.8778,
+    -0.9808,
+    1.8853,
     0.0
    ],
    "bbox_center_roblox": [
-    -1.65,
-    1.8,
+    -1.6564,
+    1.8308,
     0.0
    ],
    "bbox_size_roblox": [
-    1.3,
-    1.4,
-    0.8
+    1.2205,
+    1.3949,
+    0.6974
    ],
-   "tris": 368,
+   "tris": 488,
    "motion": "swivel"
   },
   {
@@ -158,21 +158,21 @@
    "parent": "ThrusterL",
    "kind": "glow",
    "pivot_roblox": [
-    -1.0,
-    1.8778,
+    -0.9808,
+    1.8853,
     0.0
    ],
    "bbox_center_roblox": [
-    -2.1,
-    1.55,
+    -2.0487,
+    1.5256,
     0.0
    ],
    "bbox_size_roblox": [
-    0.6,
-    1.1,
-    0.4
+    0.6103,
+    1.1333,
+    0.5231
    ],
-   "tris": 60,
+   "tris": 112,
    "motion": "glow",
    "glow_color": [
     60,
@@ -185,21 +185,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    1.0,
-    1.8778,
+    0.9808,
+    1.8853,
     0.0
    ],
    "bbox_center_roblox": [
-    1.65,
-    1.8,
+    1.6564,
+    1.8308,
     0.0
    ],
    "bbox_size_roblox": [
-    1.3,
-    1.4,
-    0.8
+    1.2205,
+    1.3949,
+    0.6974
    ],
-   "tris": 356,
+   "tris": 474,
    "motion": "swivel"
   },
   {
@@ -207,21 +207,21 @@
    "parent": "ThrusterR",
    "kind": "glow",
    "pivot_roblox": [
-    1.0,
-    1.8778,
+    0.9808,
+    1.8853,
     0.0
    ],
    "bbox_center_roblox": [
-    2.1,
-    1.55,
+    2.0487,
+    1.5256,
     0.0
    ],
    "bbox_size_roblox": [
-    0.6,
-    1.1,
-    0.4
+    0.6103,
+    1.1333,
+    0.5231
    ],
-   "tris": 62,
+   "tris": 112,
    "motion": "glow",
    "glow_color": [
     60,
@@ -229,5 +229,6 @@
     255
    ]
   }
- ]
+ ],
+ "seat_y": 2.615
 }

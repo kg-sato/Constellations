@@ -1,106 +1,105 @@
-"""Section 6, Zodiac Nebula: GalaxyShark, CosmicLion, StarlightPhoenix, NebulaDragon (Day 6 voxel sculpts)."""
+"""Section 6, Zodiac Nebula: CosmicLion (Day 6 voxel sculpt, pass 2: a real male lion). GalaxyShark, StarlightPhoenix and
+NebulaDragon are in s6b.py."""
 import math
 
+import numpy as np
+
 from petkit import *
+from s6b import ribbon, s_poly, cut_to, limb
 
 
 @species
 def CosmicLion():
-    """Blueprint row CosmicLion + References/D_V1_24_Pets/REF-146, REF-147: proud heavy lion, gold face and armour,
-    royal purple torso and three-layer mane with glowing magenta tips, jaw with fangs, star-tuft tail."""
+    """Blueprint row CosmicLion + REF-146, REF-147 (colours and features only). Built to a male lion:
+    shoulder height 2.3, nose to rump 5.3 (about 2.3 x the shoulder height), tail 2.1 with a tuft; head about a quarter
+    of the body length (1.25 long, 0.95 wide), broad square muzzle, small forward eyes; deep chest and a tucked waist;
+    front legs with elbow behind the chest and a straight wrist, hind legs with the stifle forward and the hock angled
+    back; the mane wraps the head, neck and chest down to the elbows. Gold body (P), purple mane (S), magenta glow (A)."""
     A = SPEC["CosmicLion"][5]
-    p = new_pet("CosmicLion", pitch=0.1, cream=(255, 232, 160), plum=(64, 28, 104), S2=(160, 92, 232),
-                mag=(226, 96, 214), gum=(120, 36, 86), claw=(250, 248, 240), D=(206, 132, 30), eye=(52, 20, 70))
+    p = new_pet("CosmicLion", pitch=0.085, cream=(255, 230, 170), plum=(64, 28, 104), S2=(150, 84, 222),
+                D=(206, 132, 30), mag=(214, 88, 206), gum=(120, 36, 86), claw=(250, 248, 240), eye=(40, 14, 40),
+                nose=(70, 34, 52))
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B, studs="ts")
+    # torso: deep chest, waist, hips
+    v.ell((0, -1.05, 1.9), (0.82, 0.95, 0.8), "P")                                          # chest
+    v.cap((0, -0.6, 2.05), (0, 1.25, 2.0), 0.7, 0.62, "P", flat=(1.1, 1, 1))                                   # barrel
+    v.ell((0, 1.35, 2.0), (0.72, 0.72, 0.66), "P")                                           # hips
+    v.cut(s_ell((0, 0.45, 1.05), (1.0, 0.9, 0.42)))                                          # tucked waist
+    v.paint(s_fn((-2, -2.2, 0), (2, 2.2, 1.65), lambda X, Y, Z: Z < 1.62), "cream")          # pale belly
     for s in p.sides():
-        v.cap((0.74, -1.02, 1.9), (0.74, -1.08, 0.4), 0.46, 0.38, "S")                     # foreleg
-        v.box((0.74, -1.26, 0.21), (0.5, 0.62, 0.21), "P", rnd=0.12)                         # gold paw
-        v.ell((0.8, 1.2, 1.62), (0.52, 0.8, 0.84), "S")                                      # haunch
-        v.cap((0.82, 1.3, 1.2), (0.82, 1.42, 0.38), 0.36, 0.32, "S")                         # hind shin
-        v.box((0.82, 1.24, 0.2), (0.46, 0.58, 0.2), "P", rnd=0.12)                           # gold hind paw
-        for dx in (-0.17, 0.17):
-            v.cut(s_box((0.74 + dx, -1.84, 0.21), (0.03, 0.1, 0.3)))                         # toe notches
-            v.cut(s_box((0.82 + dx, 0.7, 0.2), (0.03, 0.1, 0.3)))
-        for dx in (-0.33, 0.0, 0.33):
-            B.spike((0.74 + dx, -1.84, 0.14), (0.74 + dx, -2.12, 0.04), 0.15, pal="claw")    # claws
-            B.spike((0.82 + dx, 0.7, 0.14), (0.82 + dx, 0.44, 0.04), 0.13, pal="claw")
-    v.cap((0, -0.9, 2.3), (0, 1.25, 2.1), 1.06, 0.88, "S")                                   # torso, deep chest
-    v.paint(s_fn((-2, -3, 0.74), (2, 0, 1.14), lambda X, Y, Z: (Z > 0.74) & (Z < 1.14)), "P", only="S")   # bracers
-    v.paint(s_ell((0, -1.7, 2.2), (0.84, 0.6, 0.9)), "P")                                    # gold chest
-    v.paint(s_ell((0, 0.2, 1.3), (0.7, 1.4, 0.5)), "plum")                                   # dark belly
-    v.box((0, -1.88, 2.0), (0.6, 0.14, 0.62), "P", rnd=0.08, stud=True)                      # chest plate
-    v.box((0, 0.3, 3.1), (0.72, 0.88, 0.12), "P", rnd=0.06, stud=True)                       # saddle plate
-    v.paint(s_box((0, 0.3, 3.0), (0.86, 1.02, 0.2)), "D", only="S")                          # dark gold saddle rim
-    for s in p.sides():
-        v.box((1.02, -0.86, 3.0), (0.4, 0.6, 0.16), "P", rnd=0.08, rot=(0, -22, 0), stud=True)   # pauldron
+        # foreleg: shoulder blade, upper arm back to the elbow, forearm down to the wrist, paw
+        limb(v, [(0.5, -1.2, 2.15), (0.6, -0.95, 1.3), (0.6, -1.12, 0.5), (0.6, -1.2, 0.2)],
+             [0.36, 0.3, 0.22, 0.2], "P")
+        v.ell((0.6, -1.3, 0.13), (0.24, 0.32, 0.13), "P")                                    # front paw
+        # hind leg: thigh forward to the stifle, shin back to the hock, cannon down, paw
+        v.ell((0.5, 1.3, 1.78), (0.36, 0.6, 0.6), "P")                                        # thigh
+        limb(v, [(0.52, 1.25, 1.6), (0.58, 1.0, 1.15), (0.58, 1.62, 0.66), (0.58, 1.5, 0.2)],
+             [0.3, 0.24, 0.17, 0.16], "P")
+        v.ell((0.58, 1.38, 0.12), (0.22, 0.3, 0.12), "P")                                     # hind paw
+        v.paint(s_fn((0, -2, 0.5), (1, 0, 0.7), lambda X, Y, Z: (Z > 0.5) & (Z < 0.68)), "D", only="P")   # gold bracer
+        for dx in (-0.1, 0.1):
+            v.cut(s_box((0.6 + dx, -1.6, 0.13), (0.02, 0.1, 0.2)))                          # toes
+            v.cut(s_box((0.58 + dx, 1.07, 0.12), (0.02, 0.1, 0.2)))
+        for dx in (-0.16, 0.0, 0.16):
+            B.spike((0.6 + dx, -1.58, 0.08), (0.6 + dx, -1.72, 0.03), 0.07, pal="claw")
+    v.box((0, 0.45, 2.66), (0.36, 0.38, 0.05), "D", rnd=0.03, stud=True)                      # saddle plate (studs)
+    v.paint(s_box((0, 0.45, 2.6), (0.48, 0.5, 0.08)), "plum", only="P")                      # saddle cloth rim
     G = sculpt(p, p.glowp("Body", A), studs="")
-    v.stamp(["...G...",
-             "...G...",
-             "..GGG..",
-             "GGGGGGG",
-             "..GGG..",
-             "...G...",
-             "...G..."], 0, 1.98, pal={"G": "A"}, into=G, skip=-2.05)                      # star core on the chest plate
-    v.stamp_sides(["G.....G",
-                   ".......",
-                   "...G...",
-                   ".......",
-                   ".G....."], 0.55, 2.3, pal={"G": "A"}, into=G)                            # constellation on the flanks
-    # head: big carved gold face
-    H = p.part("Head", motion="nod", pivot=(0, -1.35, 3.0))
+    v.stamp([".G.", "GGG", ".G."], 0, 1.3, pal={"G": "A"}, into=G)                              # chest star
+    v.stamp_sides(["G....G", "......", "...G..", "G....."], 0.3, 2.15, pal={"G": "A"}, into=G)   # flank stars
+    # head: broad skull, square muzzle, nose pad, small glowing eyes under a brow, small ears in the mane
+    H = p.part("Head", motion="nod", pivot=(0, -1.75, 2.55))
     h = sculpt(p, H)
-    h.box((0, -2.0, 3.55), (0.95, 0.78, 0.86), "P", rnd=0.4)                                 # skull
+    h.cap((0, -1.6, 2.35), (0, -2.15, 2.8), 0.5, 0.44, "P")                                  # neck
+    h.ell((0, -2.35, 3.0), (0.5, 0.6, 0.46), "P")                                           # skull
+    h.box((0, -2.88, 2.82), (0.36, 0.32, 0.24), "P", rnd=0.14)                               # broad muzzle
+    h.paint(s_box((0, -3.0, 2.72), (0.4, 0.3, 0.16)), "cream")                               # pale upper lip
+    h.box((0, -3.18, 2.97), (0.14, 0.06, 0.07), "nose", rnd=0.02)                            # nose pad
     for s in p.sides():
-        h.ell((0.72, -2.1, 3.12), (0.36, 0.42, 0.34), "P")                                   # cheek ruff
-        h.ell((0.78, -1.72, 4.42), (0.3, 0.2, 0.32), "P")                                    # ear
-        h.paint(s_ell((0.78, -1.86, 4.4), (0.17, 0.12, 0.2)), "plum")
-    h.box((0, -2.78, 3.2), (0.52, 0.34, 0.36), "cream", rnd=0.16)                            # muzzle
-    h.box((0, -3.1, 3.44), (0.2, 0.1, 0.12), "plum", rnd=0.04)                               # nose
-    h.stamp(["m", "m", "m"], 0, 3.14, pal={"m": "D"})                                        # split of the upper lip
-    for s in p.sides():
-        h.box((0.5, -2.72, 4.14), (0.34, 0.14, 0.1), "D", rot=(0, -22, 0))                   # fierce brow
-    face_on(p, "Head", ["#####",
-                        "#GGG#",
-                        "#G#G#",
-                        ".GGG."], 0.48, 3.84, glow=A)
-    h.box((0, -2.0, 4.48), (0.46, 0.46, 0.1), "P", stud=True)                                # crown band
+        h.box((0.24, -2.78, 3.2), (0.16, 0.1, 0.05), "D", rot=(0, -14, 0))                   # brow ridge
+        h.ell((0.36, -2.2, 3.4), (0.1, 0.07, 0.12), "P")                                     # small round ear
+    face_on(p, "Head", ["##W", "###"], 0.24, 3.08)                                          # small dark eyes
+    h.stamp(["m", "m"], 0, 2.78, pal={"m": "nose"})                                          # lip split
+    p.teeth(p.face("Head"), -0.22, 0.22, 4, -3.14, 2.6, 0.12)                                # upper teeth, fangs
+    h.box((0, -2.3, 3.47), (0.2, 0.2, 0.04), "P", stud=True)                                 # crown base
     for i in range(5):
         a = math.radians(90 + 72 * i)
-        h.cap((0.36 * math.cos(a), -2.0 + 0.36 * math.sin(a), 4.54), (0.46 * math.cos(a), -2.0 + 0.46 * math.sin(a), 4.98),
-              0.12, 0.05, "P")
-    p.glowp("Head", A).blk((0.22, 0.1, 0.22), (0, -2.5, 4.5), rot=(0, 45, 0), pal="A")       # crown gem
-    Fc = p.face("Head")
-    p.teeth(Fc, -0.44, 0.44, 4, -3.04, 2.88, 0.28)                                           # upper fangs
-    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -2.0, 2.78))
+        h.cap((0.16 * math.cos(a), -2.3 + 0.16 * math.sin(a), 3.5), (0.2 * math.cos(a), -2.3 + 0.2 * math.sin(a), 3.72),
+              0.06, 0.04, "P")
+    p.glowp("Head", A).blk((0.1, 0.06, 0.1), (0, -2.52, 3.56), rot=(0, 45, 0), pal="A")     # crown gem
+    J = p.part("Jaw", parent="Head", motion="snap", pivot=(0, -2.4, 2.6))
     j = sculpt(p, J)
-    j.box((0, -2.62, 2.68), (0.44, 0.42, 0.14), "cream", rnd=0.06)
-    j.paint(s_box((0, -2.62, 2.8), (0.34, 0.32, 0.06)), "gum")
-    p.teeth(p.face("Jaw"), -0.32, 0.32, 4, -2.98, 2.8, 0.18, down=False)
-    # mane: a full ruff of three layers of tufts round the face
-    Mn = p.part("Mane", parent="Head", motion="ruffle", pivot=(0, -1.3, 3.5))
+    j.box((0, -2.8, 2.5), (0.28, 0.3, 0.09), "cream", rnd=0.05)
+    j.ell((0, -2.5, 2.55), (0.3, 0.3, 0.12), "cream")
+    j.paint(s_box((0, -2.85, 2.58), (0.2, 0.22, 0.03)), "gum")
+    p.teeth(p.face("Jaw"), -0.18, 0.18, 4, -3.06, 2.56, 0.08, down=False)
+    # mane: wraps the back of the head, the neck and the chest; locks with glowing tips at their outer ends
+    Mn = p.part("Mane", parent="Head", motion="ruffle", pivot=(0, -1.75, 2.6))
     m = sculpt(p, Mn)
     MG = sculpt(p, p.glowp("Mane", A), studs="")
-    m.ell((0, -1.22, 3.5), (1.5, 0.5, 1.46), "S")
-    for n, r0, L, ra, y, pal, a0, tip in ((12, 1.05, 1.05, 0.4, -1.0, "S", 0, True), (10, 1.0, 0.78, 0.36, -1.36, "S2", 18, False),
-                                          (9, 0.95, 0.5, 0.3, -1.66, "mag", 0, False)):
-        for i in range(n):
-            a = math.radians(a0 + 360.0 * i / n)
-            c, sn = math.cos(a), math.sin(a)
-            if sn < (0.05 if pal == "mag" else -0.75):
-                continue                                                                     # hidden in the chest (the inner
-                #                                                                              magenta row only crowns the head)
-            m.cap((r0 * c, y, 3.5 + r0 * sn), ((r0 + L) * c, y + 0.06, 3.5 + (r0 + L) * sn), ra, 0.09, pal,
-                  flat=(1, 0.62, 1))
-            if tip:
-                MG.cap(((r0 + L * 0.8) * c, y + 0.06, 3.5 + (r0 + L * 0.8) * sn),
-                       ((r0 + L + 0.14) * c, y + 0.06, 3.5 + (r0 + L + 0.14) * sn), 0.13, 0.06, "A", flat=(1, 0.6, 1))
-    # tail with a star tuft
-    T_ = p.part("Tail", motion="swish", pivot=(0, 1.7, 2.4))
+    m.ell((0, -2.0, 2.85), (0.74, 0.55, 0.78), "S")                                          # ruff round the face
+    m.ell((0, -1.6, 2.5), (0.72, 0.62, 0.8), "S")                                            # neck
+    m.ell((0, -1.85, 1.85), (0.6, 0.42, 0.62), "S")                                         # chest bib
+    m.cut(s_ell((0, -2.85, 2.95), (0.5, 0.6, 0.56)))                                        # open for the face
+    m.paint(s_ell((0, -1.4, 2.95), (0.8, 0.5, 0.6)), "S2")                                   # lighter crest
+    for i in range(14):
+        a = math.radians(-60 + 300.0 * i / 13)
+        c, sn = math.cos(a), math.sin(a)
+        base = (0.62 * c, -1.95, 2.85 + 0.66 * sn)
+        k = 1.0 - 0.45 * max(sn, 0.0)                                                    # shorter, rounder top
+        r1 = 0.62 + 0.3 * k
+        end = (r1 * c, -1.35 - 0.15 * (1 - k), 2.85 + r1 * sn)
+        m.cap(base, end, 0.17, 0.08, "S" if i % 2 else "S2", flat=(1, 0.7, 1))
+        MG.cap(((r1 - 0.05) * c, end[1] - 0.03, 2.85 + (r1 - 0.05) * sn), ((r1 + 0.04) * c, end[1] + 0.07,
+               2.85 + (r1 + 0.04) * sn), 0.07, 0.05, "A")
+    for s in p.sides():
+        for z in (1.5, 1.85, 2.2):
+            m.cap((0.4, -1.95, z), (0.55, -1.75, z - 0.3), 0.13, 0.07, "mag", flat=(1, 0.8, 1))  # chest locks
+    # tail: long, thin, a dark tuft with a star
+    T_ = p.part("Tail", motion="swish", pivot=(0, 1.95, 2.25))
     t = sculpt(p, T_)
-    t.cap((0, 1.7, 2.4), (0, 2.5, 2.74), 0.22, 0.19, "S")
-    t.cap((0, 2.5, 2.74), (0, 2.92, 3.5), 0.19, 0.17, "S")
-    t.paint(s_fn((-1, 2.1, 2), (1, 3.4, 4), lambda X, Y, Z: (Z > 3.02) & (Z < 3.22)), "P")    # gold ring
-    t.ell((0, 2.96, 3.84), (0.42, 0.42, 0.46), "S2")
-    p.glowp("Tail", A).prism(star_pts(5, 0.46, 0.2), 0.62, (0, 2.96, 3.86), pal="A", axis="x")
+    ribbon(t, [(0, 1.85, 2.3), (0, 2.35, 1.95), (0, 2.6, 1.3), (0, 2.68, 0.85), (0, 2.85, 0.62)], 0.14, 0.09, "P")
+    t.ell((0, 3.0, 0.62), (0.16, 0.24, 0.18), "S")                                           # dark tuft
+    p.glowp("Tail", A).prism(star_pts(5, 0.2, 0.09), 0.26, (0, 3.18, 0.72), pal="A", axis="x")
     return p

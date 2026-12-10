@@ -1,47 +1,33 @@
-PET SkyChick tris 4274 (cap 6000) h 3.20 len 2.33 w 2.42 cube 0.086 studs, 0 studs  CONTRACT OK
-PET WindBunny tris 2972 (cap 6000) h 3.50 len 1.79 w 1.54 cube 0.085 studs, 2 studs  CONTRACT OK
-PET CloudPuppy tris 3766 (cap 8000) h 3.78 len 4.30 w 2.73 cube 0.105 studs, 4 studs  CONTRACT OK
-PET GoldenRobin tris 6182 (cap 8000) h 4.90 len 3.70 w 4.55 cube 0.095 studs, 2 studs  CONTRACT OK
-PET CloudSlime tris 3334 (cap 6000) h 3.30 len 2.80 w 4.48 cube 0.093 studs, 6 studs  CONTRACT OK
-PET PrismFox tris 3242 (cap 6000) h 3.60 len 3.29 w 1.85 cube 0.103 studs, 0 studs  CONTRACT OK
-PET SkyUnicorn tris 2594 (cap 8000) h 4.40 len 3.84 w 1.41 cube 0.101 studs, 6 studs  CONTRACT OK
-PET RainbowPegasus tris 8780 (cap 9500) h 5.20 len 4.91 w 5.66 cube 0.094 studs, 2 studs  CONTRACT OK
-PET line tidy SparkWolf: 0 lone cubes dropped
-PET SparkWolf tris 3680 (cap 6000) h 2.47 len 3.70 w 1.81 cube 0.082 studs, 2 studs  CONTRACT OK
-PET line tidy ThunderOwl: 0 lone cubes dropped
-PET ThunderOwl tris 3672 (cap 8000) h 4.20 len 2.60 w 5.00 cube 0.100 studs, 2 studs  CONTRACT OK
-PET line tidy LightningGriffin: 2 lone cubes dropped
-PET LightningGriffin tris 6086 (cap 8000) h 4.54 len 5.00 w 4.26 cube 0.093 studs, 4 studs  CONTRACT OK
-PET line tidy StormDragon: 2 lone cubes dropped
-PET StormDragon tris 9444 (cap 12000) h 5.12 len 5.80 w 6.10 cube 0.085 studs, 2 studs  CONTRACT OK
-PET line tidy OrbitDrone: 0 lone cubes dropped
-PET OrbitDrone tris 3814 (cap 6000) h 3.40 len 3.40 w 4.80 cube 0.100 studs, 4 studs  CONTRACT OK
-PET line tidy StarHamster: 0 lone cubes dropped
-PET StarHamster tris 4350 (cap 8000) h 4.20 len 3.76 w 3.10 cube 0.111 studs, 2 studs  CONTRACT OK
-PET MechaDog tris 4818 (cap 8000) h 4.00 len 4.90 w 1.96 cube 0.082 studs, 8 studs  CONTRACT OK
-PET AstroCat tris 6122 (cap 12000) h 5.70 len 3.31 w 4.53 cube 0.103 studs, 2 studs  CONTRACT OK
-PET AlienJelly tris 5308 (cap 8000) h 4.30 len 2.87 w 2.87 cube 0.102 studs, 2 studs  CONTRACT OK
-PET MoonRabbit tris 4164 (cap 8000) h 4.80 len 2.06 w 1.96 cube 0.098 studs, 2 studs  CONTRACT OK
-PET CraterGolem tris 6888 (cap 9500) h 5.40 len 2.25 w 4.36 cube 0.095 studs, 2 studs  CONTRACT OK
-PET LunarWolf tris 5854 (cap 12000) h 5.13 len 5.90 w 2.71 cube 0.097 studs, 2 studs  CONTRACT OK
-PET GalaxyShark tris 4614 (cap 8000) h 2.59 len 5.00 w 3.75 cube 0.089 studs, 4 studs  CONTRACT OK
-PET CosmicLion tris 8314 (cap 9500) h 4.75 len 5.40 w 3.76 cube 0.082 studs, 8 studs  CONTRACT OK
-PET StarlightPhoenix tris 9236 (cap 12000) h 5.90 len 6.00 w 7.21 cube 0.106 studs, 4 studs  CONTRACT OK
-PET NebulaDragon tris 10714 (cap 12000) h 5.64 len 6.80 w 6.50 cube 0.096 studs, 2 studs  CONTRACT OK
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\lineup_s1.png.tmp.png'
+PET SkyChick tris 3298 (cap 6000) h 3.20 len 2.81 w 1.82 cube 0.083 studs, 0 studs  CONTRACT OK
+PET WindBunny tris 3428 (cap 6000) h 3.50 len 3.42 w 1.33 cube 0.083 studs, 0 studs  CONTRACT OK
+PET CloudPuppy tris 5816 (cap 8000) h 4.04 len 4.30 w 1.72 cube 0.086 studs, 4 studs  CONTRACT OK
+PET GoldenRobin tris 6056 (cap 8000) h 4.90 len 4.54 w 1.96 cube 0.089 studs, 0 studs  CONTRACT OK
+PET CloudSlime tris 5830 (cap 6000) h 3.20 len 3.30 w 5.82 cube 0.097 studs, 0 studs  CONTRACT OK
+PET PrismFox tris 2514 (cap 6000) h 3.65 len 4.86 w 0.94 cube 0.093 studs, 6 studs  CONTRACT OK
+PET SkyUnicorn tris 3326 (cap 8000) h 4.40 len 3.53 w 0.92 cube 0.077 studs, 4 studs  CONTRACT OK
+PET RainbowPegasus tris 8856 (cap 9500) h 5.33 len 5.72 w 7.89 cube 0.099 studs, 2 studs  CONTRACT OK
+PET SparkWolf tris 2402 (cap 6000) h 3.60 len 5.18 w 1.58 cube 0.113 studs, 0 studs  CONTRACT OK
+PET ThunderOwl tris 4846 (cap 8000) h 4.20 len 1.94 w 1.78 cube 0.081 studs, 0 studs  CONTRACT OK
+PET LightningGriffin tris 6542 (cap 8000) h 4.41 len 5.00 w 4.07 cube 0.085 studs, 2 studs  CONTRACT OK
+PET StormDragon tris 10870 (cap 12000) h 4.38 len 7.54 w 6.74 cube 0.099 studs, 2 studs  CONTRACT OK
+PET OrbitDrone tris 4756 (cap 6000) h 3.40 len 3.31 w 4.71 cube 0.087 studs, 12 studs  CONTRACT OK
+PET StarHamster tris 4910 (cap 8000) h 4.20 len 3.41 w 2.45 cube 0.088 studs, 2 studs  CONTRACT OK
+PET MechaDog tris 3726 (cap 8000) h 4.28 len 4.90 w 1.43 cube 0.089 studs, 2 studs  CONTRACT OK
+PET AstroCat tris 6300 (cap 12000) h 4.42 len 5.70 w 2.73 cube 0.085 studs, 0 studs  CONTRACT OK
+PET AlienJelly tris 7712 (cap 8000) h 4.30 len 2.98 w 2.98 cube 0.088 studs, 0 studs  CONTRACT OK
+PET MoonRabbit tris 3482 (cap 8000) h 4.80 len 2.04 w 1.31 cube 0.073 studs, 0 studs  CONTRACT OK
+PET CraterGolem tris 9420 (cap 9500) h 5.40 len 3.29 w 4.11 cube 0.091 studs, 0 studs  CONTRACT OK
+PET LunarWolf tris 7190 (cap 12000) h 5.15 len 5.90 w 2.33 cube 0.083 studs, 4 studs  CONTRACT OK
+PET GalaxyShark tris 3618 (cap 8000) h 2.73 len 6.50 w 4.33 cube 0.094 studs, 4 studs  CONTRACT OK
+PET CosmicLion tris 7132 (cap 9500) h 4.28 len 7.56 w 2.14 cube 0.097 studs, 4 studs  CONTRACT OK
+PET StarlightPhoenix tris 9298 (cap 12000) h 6.00 len 5.72 w 8.00 cube 0.078 studs, 2 studs  CONTRACT OK
+PET NebulaDragon tris 10606 (cap 12000) h 6.53 len 8.16 w 6.32 cube 0.102 studs, 2 studs  CONTRACT OK
 LINEUP s1 ['SkyChick', 'WindBunny', 'CloudPuppy', 'GoldenRobin']
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\lineup_s2.png.tmp.png'
 LINEUP s2 ['CloudSlime', 'PrismFox', 'SkyUnicorn', 'RainbowPegasus']
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\lineup_s3.png.tmp.png'
 LINEUP s3 ['SparkWolf', 'ThunderOwl', 'LightningGriffin', 'StormDragon']
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\lineup_s4.png.tmp.png'
 LINEUP s4 ['OrbitDrone', 'StarHamster', 'MechaDog', 'AstroCat']
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\lineup_s5.png.tmp.png'
 LINEUP s5 ['AlienJelly', 'MoonRabbit', 'CraterGolem', 'LunarWolf']
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\lineup_s6.png.tmp.png'
 LINEUP s6 ['GalaxyShark', 'CosmicLion', 'StarlightPhoenix', 'NebulaDragon']
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\lineup_all.jpg.tmp.png'
 LINEUP all 24
-Saved: 'C:\Users\kgsat\Documents\Roblox\Games\Constellation\qa\pets_v5\silhouettes.png.tmp.png'
 SILHOUETTES 24
 finished
