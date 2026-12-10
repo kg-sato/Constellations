@@ -193,6 +193,26 @@ function Sidebar.SetHidden(set, pop)
 	hidden = table.clone(set)
 end
 
+-- Day 5: the visible buttons pop one after another (HUDController calls it when the hub HUD comes back after a run)
+function Sidebar.Wave()
+	if not group then
+		return
+	end
+	local i = 0
+	for _, name in ORDER do
+		local c = cells[name]
+		if c and not hidden[name] then
+			local b = c.Button
+			task.delay(i * 0.045, function()
+				if b.Parent and b:GetAttribute("State") ~= "pressed" and b:GetAttribute("State") ~= "hover" then
+					UITheme.pop(b, 0.6, 0.3)
+				end
+			end)
+			i += 1
+		end
+	end
+end
+
 function Sidebar.SetToggle(key, on)
 	local r = toggleRows[key]
 	if r then
@@ -224,6 +244,10 @@ function Sidebar.BuildSettings(body, _args, api)
 		local row, set = toggleRow(body, t, body.ZIndex + 1, sw)
 		row.Size = UDim2.fromScale(rowW, h)
 		row.Position = UDim2.fromScale(0.5, top + h / 2 + (i - 1) * (h + gap))
+		-- Day 5: each switch sits on its own navy card, so the screen is four clear rows and not loose text
+		local card = UITheme.frame(body, { Name = t.Key .. "Card", Size = UDim2.fromScale(rowW + 0.09, h + math.min(gap * 0.6, 0.035)), Position = row.Position, Color = UITheme.Colors.CharcoalLight, ZIndex = body.ZIndex })
+		UITheme.corner(card, 0.28)
+		UITheme.stroke(card, 0.02, UITheme.Colors.Edge, Enum.ApplyStrokeMode.Border).Transparency = 0.55
 		made[t.Key] = set
 		toggleRows["Modal" .. t.Key] = { Row = row, Set = set }
 		local l = row:FindFirstChild("Text")

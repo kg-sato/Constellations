@@ -240,7 +240,7 @@ local function updateOverdrive()
 	if od.State ~= state then
 		od.State = state
 		local pair = if state == "Active" then UITheme.Gradients.Purple elseif state == "Ready" then UITheme.Gradients.Gold else UITheme.Gradients.Slate
-		od.Grad.Color = ColorSequence.new(pair[1], pair[2])
+		od.Grad.Color = UITheme.candySeq(pair)
 		if od.Pulse then
 			od.Pulse:Cancel()
 			od.Pulse = nil
@@ -727,9 +727,13 @@ function HUDController.SetMode(mode)
 	if hudMode == mode then
 		return
 	end
+	local back = hudMode == "Flight" and mode == "Hub"
 	hudMode = mode
 	if lastMt then
 		layout(lastMt)
+	end
+	if back and M.Sidebar and M.Sidebar.Wave then
+		task.delay(0.25, M.Sidebar.Wave) -- Day 5: the menu buttons pop back in after a run
 	end
 end
 

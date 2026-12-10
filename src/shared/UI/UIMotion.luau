@@ -15,7 +15,7 @@ return function(K)
 	local RunService = game:GetService("RunService")
 	local UserInputService = game:GetService("UserInputService")
 
-	local M = { reduced = false, hover = true, press = 0.94, hoverScale = 1.06 }
+	local M = { reduced = false, hover = true, press = 0.94, hoverScale = 1.06, sink = 0.13 }
 	K.Motion = M
 
 	function K.setReducedMotion(on)
@@ -56,6 +56,9 @@ return function(K)
 		local hovered, pressed, focused, disabled = false, false, false, false
 		local current
 		local baseAlpha = btn.BackgroundTransparency
+		-- Day 5: candy buttons carry a lip in their gradient (UITheme.candySeq); a press slides the gradient down so
+		-- the face sinks into the lip
+		local grad = if btn:GetAttribute("Candy") then btn:FindFirstChildOfClass("UIGradient") else nil
 		local function apply()
 			local f = disabled and 1 or (pressed and M.press or ((hovered or focused) and M.hoverScale or 1))
 			local info
@@ -71,6 +74,9 @@ return function(K)
 			end
 			btn:SetAttribute("State", disabled and "disabled" or (pressed and "pressed" or ((hovered or focused) and "hover" or "idle")))
 			current = go(btn, info, { Size = mul(base, f), BackgroundTransparency = disabled and DISABLED_ALPHA or baseAlpha })
+			if grad then
+				go(grad, TweenInfo.new(if pressed then 0.05 else 0.14, QUAD_OUT, OUT), { Offset = Vector2.new(0, if pressed and not disabled then M.sink else 0) })
+			end
 		end
 		local function dimLabel()
 			local lbl = btn:FindFirstChild("Label")
@@ -245,6 +251,28 @@ return function(K)
 		end)
 		return row
 	end
+	-- Day 5: a short rotation wobble that settles (a tag or badge that just arrived). Never use it on anything inside
+	-- a scrolling list: a rotated element is not clipped by the list.
+	function K.wiggle(inst, o)
+		o = o or {}
+		if M.reduced then
+			return
+		end
+		local base = o.base or inst.Rotation
+		local a = o.deg or 8
+		task.spawn(function()
+			for _, d in ipairs({ a, -a * 0.7, a * 0.4, -a * 0.2, 0 }) do
+				if not inst.Parent then
+					return
+				end
+				local t = TweenService:Create(inst, TweenInfo.new(0.075, SINE, INOUT), { Rotation = base + d })
+				t:Play()
+				t.Completed:Wait()
+			end
+			inst.Rotation = base
+		end)
+	end
+
 	-- quick left-right wiggle for "locked" or "not enough" feedback (position stays in Scale)
 	function K.shake(inst)
 		if M.reduced then

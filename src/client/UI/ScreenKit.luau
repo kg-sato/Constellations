@@ -254,11 +254,11 @@ function Kit.buttonIcon(b, iconName, fallback, aspect)
 	end
 	local a = aspect or 3
 	local iw = math.min(0.4, 0.95 / a)
-	UITheme.icon(b, iconName, { Name = "BtnIcon", Size = UDim2.fromScale(iw, 0.95), Position = UDim2.fromScale(0.04 + iw / 2, 0.48), ZIndex = b.ZIndex + 4, Fallback = fallback })
+	UITheme.icon(b, iconName, { Name = "BtnIcon", Size = UDim2.fromScale(iw, 0.86), Position = UDim2.fromScale(0.04 + iw / 2, UITheme.LABEL_Y), ZIndex = b.ZIndex + 4, Fallback = fallback })
 	local l = b:FindFirstChild("Label")
 	if l then
-		l.Size = UDim2.fromScale(0.9 - iw - 0.04, 0.68)
-		l.Position = UDim2.fromScale(0.04 + iw + (0.9 - iw - 0.04) / 2 + 0.02, 0.5)
+		l.Size = UDim2.fromScale(0.9 - iw - 0.04, 0.64)
+		l.Position = UDim2.fromScale(0.04 + iw + (0.9 - iw - 0.04) / 2 + 0.02, UITheme.LABEL_Y)
 	end
 end
 
@@ -268,8 +268,8 @@ function Kit.clearButtonIcon(b)
 		old:Destroy()
 		local l = b:FindFirstChild("Label")
 		if l then
-			l.Size = UDim2.fromScale(0.86, 0.7)
-			l.Position = UDim2.fromScale(0.5, 0.5)
+			l.Size = UDim2.fromScale(0.86, 0.66)
+			l.Position = UDim2.fromScale(0.5, UITheme.LABEL_Y)
 		end
 	end
 end
@@ -287,7 +287,7 @@ function Kit.setButton(b, text, kind, disabled)
 		local g = b:FindFirstChildOfClass("UIGradient")
 		local pair = UITheme.Gradients[kind]
 		if g and pair and b:GetAttribute("Kind") ~= kind then
-			g.Color = ColorSequence.new(pair[1], pair[2])
+			g.Color = UITheme.candySeq(pair)
 			b:SetAttribute("Kind", kind)
 		end
 	end

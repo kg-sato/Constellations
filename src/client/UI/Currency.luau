@@ -63,6 +63,7 @@ local function bind(row)
 		row.Value = v
 		UITheme.countTo(row.Label, old, v, 0.6)
 		if v > old then
+			UITheme.pop(row.Icon, 0.78, 0.3) -- Day 5: the icon bounces with every gain
 			row.Pending += v - old
 			Currency.Gained:Fire(row.Def.Attr, v - old)
 			floatGain(row)

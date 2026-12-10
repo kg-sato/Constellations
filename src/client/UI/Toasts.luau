@@ -154,16 +154,17 @@ function Toasts.Push(kind, data)
 	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(0.985, 0.9), ZIndex = 1 })
 	if kind == "RareDrop" and PetsConfig.Rarities[data.Rarity] then
 		local c = PetsConfig.Rarities[data.Rarity].Color
-		UITheme.gradient(pill, { UITheme.shade(c, 0.25), UITheme.shade(c, -0.25) }, 90)
+		UITheme.gradient(pill, { c, c }, 90).Color = UITheme.candySeq({ UITheme.shade(c, 0.25), UITheme.shade(c, -0.25) })
 	else
-		UITheme.gradient(pill, UITheme.Gradients[style.Kind] or UITheme.Gradients.Sky, 90)
+		local pair = UITheme.Gradients[style.Kind] or UITheme.Gradients.Sky
+		UITheme.gradient(pill, pair, 90).Color = UITheme.candySeq(pair) -- Day 5: toasts are raised pills with a lip, like the buttons
 	end
 	UITheme.corner(pill, 0.5)
 	UITheme.stroke(pill, 0.08, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(pill, 0.18)
 	local iw = TH / TW
 	UITheme.icon(pill, style.Icon, { Name = "Icon", Size = UDim2.fromScale(iw * 0.95, 0.95), Position = UDim2.fromScale(iw * 0.75, 0.5), ZIndex = 4, Fallback = style.Fallback })
-	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - iw * 2.1, 0.68), Position = UDim2.fromScale(0.5 + iw * 0.55, 0.5), ZIndex = 6, Stroke = 0.1, MaxText = 40 })
+	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - iw * 2.1, 0.64), Position = UDim2.fromScale(0.5 + iw * 0.55, UITheme.LABEL_Y), ZIndex = 6, Stroke = 0.1, MaxText = 40 })
 
 	local it = { Group = g, Kind = kind, Data = data }
 	if TAPPABLE[kind] then -- sibling of the CanvasGroup (a CanvasGroup clips children to its own bounds)

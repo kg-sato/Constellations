@@ -114,13 +114,15 @@ local function build()
 	el.Card = card
 	local body = UITheme.frame(card, { Name = "Body", Color = C.Charcoal, ZIndex = 5 })
 	UITheme.corner(body, 0.2)
-	UITheme.stroke(body, 0.025, nil, Enum.ApplyStrokeMode.Border)
+	el.CardStroke = UITheme.stroke(body, 0.035, nil, Enum.ApplyStrokeMode.Border) -- Day 5: the rim takes the rarity colour (ShowPet)
 	UITheme.tile(body, UITheme.Images.Stud, 0.07, 0.2, body.ZIndex)
 	el.CardBody = body
 
 	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(body, { Name = "Rarity", Text = "COMMON", Size = UDim2.fromScale(0.46, 0.34), Position = UDim2.fromScale(0.5, 0.02), ZIndex = 9 })
 	el.Ribbon, el.RibbonLabel, el.RibbonGrad = ribbon, ribbonLabel, ribbonGrad
 	el.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.84, 0.32), Position = UDim2.fromScale(0.5, 0.42), ZIndex = 8, Stroke = 0.1 })
+	el.NameGrad = UITheme.gradient(el.Name, { C.White, C.White }, 90) -- Day 5: white fading into the rarity colour (ShowPet)
+	UITheme.shadowText(el.Name, { Offset = 0.1, Alpha = 0.25 })
 	el.Tags = { tag(body, "SizeTag"), tag(body, "MutTag"), tag(body, "StatusTag") }
 
 	local new = UITheme.pill(body, { Name = "New", Kind = "Red", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.32), Position = UDim2.fromScale(0.93, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
@@ -140,6 +142,13 @@ local function build()
 	local _, _, sd = UITheme.iconLabel(panel, "icon_stardust", { Name = "Stardust", Ratio = 0.62 * SUM_R / 0.14, Size = UDim2.fromScale(0.62, 0.14), Position = UDim2.fromScale(0.5, 0.21), Text = "+0", Color = C.Cash, Stroke = 0.11, ZIndex = 7 })
 	local _, _, wp = UITheme.iconLabel(panel, "icon_wingpower", { Name = "WingPower", Ratio = 0.62 * SUM_R / 0.14, Size = UDim2.fromScale(0.62, 0.14), Position = UDim2.fromScale(0.5, 0.37), Text = "+0", Color = C.Cyan, Stroke = 0.11, ZIndex = 7 })
 	el.StardustText, el.WingText = sd, wp
+	-- Day 5: each reward line sits on its own raised chip, so the card reads as two prizes and not loose text
+	for i, y in { 0.21, 0.37 } do
+		local chip = UITheme.frame(panel, { Name = "RowChip" .. i, Size = UDim2.fromScale(0.84, 0.15), Position = UDim2.fromScale(0.5, y), Color = C.CharcoalLight, ZIndex = 6 })
+		UITheme.gradient(chip, { UITheme.shade(C.CharcoalLight, 0.08), C.CharcoalLight }, 90)
+		UITheme.corner(chip, 0.3)
+		UITheme.stroke(chip, 0.02, C.Edge, Enum.ApplyStrokeMode.Border).Transparency = 0.5
+	end
 
 	local bt, _, btGrad = UITheme.ribbon(panel, { Name = "Breakthrough", Text = "BREAKTHROUGH!", Color = Color3.fromRGB(233, 66, 206), Size = UDim2.fromScale(0.93, 0.13), Position = UDim2.fromScale(0.5, 0.54), ZIndex = 8, Visible = false })
 	el.Break, el.BreakGrad = bt, btGrad
@@ -321,6 +330,8 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	local rar = PetsConfig.Rarities[rarName]
 	el.RibbonLabel.Text = string.upper(rarName)
 	UITheme.setRibbonColor(el.RibbonGrad, rar.Color)
+	el.CardStroke.Color = UITheme.shade(rar.Color, -0.1)
+	el.NameGrad.Color = ColorSequence.new(C.White, rar.Color:Lerp(C.White, 0.45))
 	el.Name.Text = if def then def.Name else tostring(rolledPet.SpeciesId or "???")
 
 	-- tags: size, mutation, status (only the ones that apply, spread evenly under the name)
@@ -368,6 +379,13 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	UITheme.pop(el.CardBody, 0.7, 0.3)
 	if el.New.Visible then
 		UITheme.pop(el.New, 0.3, 0.35)
+		if UITheme.wiggle then
+			task.delay(0.36, function()
+				if el.New.Visible then
+					UITheme.wiggle(el.New, { deg = 12, base = 8 })
+				end
+			end)
+		end
 	end
 end
 

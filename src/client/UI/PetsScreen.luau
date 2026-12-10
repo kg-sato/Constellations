@@ -150,7 +150,9 @@ function PetsScreen.Build(body, args, api)
 	local cellGrid = Kit.cellGrid(scroll, cols, 1, (leftW - 0.005) * 0.97 * d.W, (gridBottom - gridTop + 0.01) * 0.95 * d.H)
 	local tilePx = gridPx / cols
 	local big = tilePx >= 80
-	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets here yet. Fly and land to find some!", Rect = { 0.5, 0.5, 0.8, 0.14 }, Stroke = 0.1 })
+	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets here yet. Fly and land to find some!", Rect = { 0.5, 0.6, 0.8, 0.14 }, Stroke = 0.1 })
+	-- Day 5: a big paw over the empty-state line (a child of the label, so it shows and hides with it)
+	UITheme.icon(empty, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.5, 2.4), Position = UDim2.fromScale(0.5, -1.55), ZIndex = empty.ZIndex })
 	empty.Visible = false
 
 	---------------------------------------------------------------------------------------------- bottom bar
@@ -221,7 +223,8 @@ function PetsScreen.Build(body, args, api)
 	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
 	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
 	local cardHFrac = cardRect[4]
-	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.5, 0.8, 0.12 } })
+	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.12 } })
+	UITheme.icon(hint, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.6, 2.8), Position = UDim2.fromScale(0.5, -1.8), ZIndex = hint.ZIndex })
 	local content = nil
 	local cardUid, cardKey, stopPreview = nil, nil, nil
 

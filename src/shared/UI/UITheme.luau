@@ -29,6 +29,7 @@ UITheme.Colors = {
 	NavyTop = hex("#18223F"),
 	Edge = hex("#6E8CFF"), -- thin crisp glow border on navy containers
 	Black = hex("#000000"),
+	Ink = hex("#0A0F24"), -- Day 5: outlines are deep navy, not flat black (sticker look)
 	White = hex("#FFFFFF"),
 	Cash = hex("#4DFF3B"), -- Stardust / income
 	Cyan = hex("#33C2FF"), -- Wing Power / speed
@@ -41,16 +42,17 @@ UITheme.Colors = {
 
 -- { top, bottom } vertical gradients
 UITheme.Gradients = {
-	Lime = { hex("#6BF536"), hex("#34C718") }, -- Buy / Upgrade / Claim / Shop / Equip Best
-	Gold = { hex("#FFC928"), hex("#FF9500") }, -- Price / Coin / Robux / Featured
-	Sky = { hex("#45C2FF"), hex("#1A86F5") }, -- Index / Details / View Odds / info
-	Red = { hex("#FF3B3B"), hex("#CC1818") }, -- Close / Delete / Cancel / alert dot
+	-- Day 5: lighter, warmer tops so the faces read glossy over their darker lip
+	Lime = { hex("#A6FF3A"), hex("#3FD11C") }, -- Buy / Upgrade / Claim / Shop / Equip Best
+	Gold = { hex("#FFDE3D"), hex("#FF9A0A") }, -- Price / Coin / Robux / Featured
+	Sky = { hex("#5CD2FF"), hex("#1C86F8") }, -- Index / Details / View Odds / info
+	Red = { hex("#FF5D5D"), hex("#DD1F2E") }, -- Close / Delete / Cancel / alert dot
 	Slate = { hex("#5A606E"), hex("#434854") }, -- Equipped / Owned / Max / Disabled
 	Ghost = { hex("#1B2542"), hex("#141C33") }, -- inactive pill tab on the dark tab track
 	Cyan = { hex("#5CE8FF"), hex("#16A8E8") },
-	Purple = { hex("#B66BFF"), hex("#7A2FE0") },
-	Orange = { hex("#FFA53D"), hex("#F06A12") },
-	Pink = { hex("#FF6FB5"), hex("#E0307F") },
+	Purple = { hex("#C685FF"), hex("#7A2FE0") },
+	Orange = { hex("#FFB54A"), hex("#F06A12") },
+	Pink = { hex("#FF86C4"), hex("#E0307F") },
 	HeaderBlue = { hex("#359CFF"), hex("#1E7CF5") },
 	HeaderCyan = { hex("#3CC8FF"), hex("#1796E6") },
 	HeaderMagenta = { hex("#E942CE"), hex("#C624A9") },
@@ -128,7 +130,7 @@ function UITheme.stroke(gui, thickness, color, mode)
 	local s = Instance.new("UIStroke")
 	s.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
 	s.Thickness = math.min(thickness or 0.05, 1)
-	s.Color = color or UITheme.Colors.Black
+	s.Color = color or UITheme.Colors.Ink
 	s.LineJoinMode = Enum.LineJoinMode.Round
 	if mode then
 		s.ApplyStrokeMode = mode
@@ -297,6 +299,29 @@ function UITheme.gloss(gui, alpha)
 	return g
 end
 
+-- Day 5 (toy pass): a candy gradient ends in a hard darker band, so every button is a raised key with a lip. The press
+-- feedback slides the gradient down (UIMotion pressFx), so the face sinks into the lip.
+UITheme.LIP = 0.84 -- the face covers this much of the height, the lip the rest
+UITheme.LABEL_Y = 0.44 -- a centred label's place on the face
+function UITheme.candySeq(pair)
+	local lip = UITheme.shade(pair[2], -0.36)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, pair[1]),
+		ColorSequenceKeypoint.new(UITheme.LIP, pair[2]),
+		ColorSequenceKeypoint.new(UITheme.LIP + 0.005, lip),
+		ColorSequenceKeypoint.new(1, UITheme.shade(lip, -0.15)),
+	})
+end
+
+-- bar fill: a lighter band along the top so a fill reads as a glossy tube
+function UITheme.tubeSeq(pair)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, UITheme.shade(pair[1], 0.4)),
+		ColorSequenceKeypoint.new(0.34, pair[1]),
+		ColorSequenceKeypoint.new(1, pair[2]),
+	})
+end
+
 -- Candy button. o: Name, Text, Kind ("Lime" | "Gold" | "Sky" | "Red" | "Slate" | any UITheme.Gradients key), Size,
 -- Position, ZIndex, LayoutOrder, Stroke, Corner, OnActivated (fn). Returns the TextButton (child "Label").
 function UITheme.candyButton(parent, o)
@@ -315,18 +340,14 @@ function UITheme.candyButton(parent, o)
 	b.ZIndex = o.ZIndex or 3
 	b.LayoutOrder = o.LayoutOrder or 0
 	local pair = UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime
-	UITheme.gradient(b, pair, 90)
+	UITheme.gradient(b, pair, 90).Color = UITheme.candySeq(pair)
+	b:SetAttribute("Candy", true)
 	UITheme.corner(b, o.Corner or 0.22)
-	-- P8: outline in the button's own deep shade (thick flat black read dated) and a dark bottom lip = 3D bevel
-	UITheme.stroke(b, o.Stroke or 0.06, UITheme.shade(pair[2], -0.62), Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(b, 0.26)
-	local lip = UITheme.frame(b, { Name = "Bevel", Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0.5, 0.85), Color = UITheme.Colors.Black, Transparency = 0.78, ZIndex = b.ZIndex + 1 })
-	UITheme.corner(lip, o.Corner or 0.22)
-	local lg = Instance.new("UIGradient")
-	lg.Rotation = 90
-	lg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
-	lg.Parent = lip
-	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.7), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.08 })
+	-- outline in the button's own deep shade; the lip comes from the gradient (Day 5), so no bevel frame
+	UITheme.stroke(b, o.Stroke or 0.06, UITheme.shade(pair[2], -0.7), Enum.ApplyStrokeMode.Border)
+	UITheme.gloss(b, 0.3)
+	-- the label sits in the middle of the face (the top 84 %), not of the whole button
+	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.08 })
 	b.Parent = parent
 	if UITheme.pressFx then
 		UITheme.pressFx(b)
@@ -344,11 +365,19 @@ end
 -- lighter top, framed by a thin crisp glow border (no stud dots, no thick black outline). o: Name, Size, Position, ZIndex
 function UITheme.panel(parent, o)
 	o = o or {}
-	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Transparency = 0.06, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
-	UITheme.gradient(p, { o.Color and UITheme.shade(o.Color, 0.1) or UITheme.Colors.NavyTop, o.Color or UITheme.Colors.Navy }, 90)
+	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Transparency = 0.04, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
+	local top, bottom = o.Color and UITheme.shade(o.Color, 0.1) or UITheme.Colors.NavyTop, o.Color or UITheme.Colors.Navy
+	-- Day 5: a hard darker band along the bottom edge reads as the slab's thickness (o.Lip = its share of the height)
+	local at = 1 - (o.Lip or 0.03)
+	UITheme.gradient(p, { top, bottom }, 90).Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, top),
+		ColorSequenceKeypoint.new(at, bottom),
+		ColorSequenceKeypoint.new(at + 0.004, UITheme.shade(bottom, -0.5)),
+		ColorSequenceKeypoint.new(1, UITheme.shade(bottom, -0.6)),
+	})
 	UITheme.corner(p, o.Corner or 0.04)
 	local s = UITheme.stroke(p, math.min(o.Stroke or 0.006, 0.006), UITheme.Colors.Edge, Enum.ApplyStrokeMode.Border)
-	s.Transparency = 0.35
+	s.Transparency = 0.15
 	return p
 end
 
@@ -805,6 +834,7 @@ function UITheme.progressBar(parent, o)
 		Visible = false,
 	})
 	local grad = UITheme.gradient(fill, UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime, 90)
+	grad.Color = UITheme.tubeSeq(UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime)
 	UITheme.corner(fill, o.Corner or 0.5)
 	squareTile(fill, UITheme.Images.Stud, o.StudAlpha or 0.16, 1, fill.ZIndex, not vertical)
 	local bar = { Frame = track, Fill = fill, Gradient = grad, Value = 0 }
@@ -825,7 +855,7 @@ function UITheme.progressBar(parent, o)
 	function bar.SetKind(kind)
 		local pair = UITheme.Gradients[kind]
 		if pair then
-			grad.Color = ColorSequence.new(pair[1], pair[2])
+			grad.Color = UITheme.tubeSeq(pair)
 		end
 	end
 	return bar
@@ -876,7 +906,9 @@ function UITheme.toggle(parent, o)
 	local function render(anim)
 		local pos = UDim2.fromScale(if state then 0.74 else 0.26, 0.5)
 		local pair = if state then UITheme.Gradients.Lime else UITheme.Gradients.Slate
-		kg.Color = ColorSequence.new(pair[1], pair[2])
+		kg.Color = UITheme.candySeq(pair) -- Day 5: the knob is a raised key like the buttons
+		-- and the track itself shows the state: deep green when on, navy when off
+		b.BackgroundColor3 = if state then Color3.fromRGB(24, 92, 34) else UITheme.Colors.CharcoalLight
 		if anim and not (UITheme.Motion and UITheme.Motion.reduced) then
 			TweenService:Create(knob, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = pos }):Play()
 		else
@@ -930,13 +962,81 @@ function UITheme.floatUp(parent, o)
 	return l
 end
 
+-- Day 5: sticker drop shadow under a big label: a dark copy right behind it, a little lower. It follows the label's
+-- text, place, size and fade by itself. o: Offset (share of the label's height, default 0.09), Color, Alpha
+function UITheme.shadowText(label, o)
+	o = o or {}
+	local sh = label:Clone()
+	for _, c in sh:GetChildren() do
+		if c:IsA("UIGradient") then
+			c:Destroy()
+		end
+	end
+	sh.Name = label.Name .. "Shadow"
+	sh.ZIndex = label.ZIndex - 1
+	sh.TextColor3 = o.Color or UITheme.Colors.Ink
+	local st = sh:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Color = o.Color or UITheme.Colors.Ink
+	end
+	local off, alpha = o.Offset or 0.09, o.Alpha or 0.25
+	local own = label:FindFirstChildOfClass("UIStroke")
+	local function sync()
+		sh.Text = label.Text
+		sh.Size = label.Size
+		sh.Position = label.Position + UDim2.fromScale(0, off * label.Size.Y.Scale)
+		sh.Rotation = label.Rotation
+		sh.Visible = label.Visible
+		sh.TextTransparency = 1 - (1 - label.TextTransparency) * (1 - alpha)
+		if st then
+			st.Transparency = 1 - (1 - (if own then own.Transparency else 0)) * (1 - alpha)
+		end
+	end
+	for _, prop in { "Text", "Size", "Position", "Rotation", "Visible", "TextTransparency" } do
+		label:GetPropertyChangedSignal(prop):Connect(sync)
+	end
+	if own then
+		own:GetPropertyChangedSignal("Transparency"):Connect(sync)
+	end
+	sync()
+	sh.Parent = label.Parent
+	return sh
+end
+
+-- Day 5: a white highlight that sweeps across a button now and then (the main button of a screen only). One looping
+-- tween on a gradient offset, so it costs no script time; off with Reduced Motion. o: Every (seconds between sweeps),
+-- Time, Alpha
+function UITheme.shine(gui, o)
+	o = o or {}
+	if UITheme.Motion and UITheme.Motion.reduced then
+		return nil
+	end
+	local s = UITheme.frame(gui, { Name = "Shine", Color = UITheme.Colors.White, Transparency = 0, ZIndex = gui.ZIndex + 1 })
+	local pc = gui:FindFirstChildOfClass("UICorner")
+	if pc then
+		UITheme.corner(s, pc.CornerRadius.Scale)
+	end
+	local a = 1 - (o.Alpha or 0.42)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 18
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, a), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
+	g.Offset = Vector2.new(-1, 0)
+	g.Parent = s
+	local tw = TweenService:Create(g, TweenInfo.new(o.Time or 0.75, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, o.Every or 2.6), { Offset = Vector2.new(1, 0) })
+	tw:Play()
+	s.Destroying:Connect(function()
+		tw:Cancel()
+	end)
+	return s
+end
+
 UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion calls it with "click")
 
 local ok, err = pcall(function()
 	require(script.Parent:WaitForChild("UIMotion"))(UITheme)
 end)
 if ok and UITheme.Motion then
-	UITheme.Motion.press = 0.92
+	UITheme.Motion.press = 0.94 -- Day 5: a smaller squash, the face also sinks into its lip
 elseif not ok then
 	warn("[UITheme] UIMotion failed: " .. tostring(err))
 end

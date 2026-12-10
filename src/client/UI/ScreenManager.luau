@@ -159,6 +159,10 @@ function ScreenManager.Close(instant)
 		dim:Destroy()
 	else
 		dim.Active = false
+		local backing = dim:FindFirstChild("Backing")
+		if backing then
+			backing.Visible = false
+		end
 		local base = panel.Size
 		TweenService:Create(panel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(base.X.Scale * 0.86, base.Y.Scale * 0.86) }):Play()
 		task.delay(0.13, function()
@@ -194,7 +198,14 @@ function ScreenManager.Open(name, args)
 	dim.Parent = gui
 	setBlur(true)
 
-	local panel = UITheme.panel(dim, { Name = "Panel", Size = if small then UDim2.fromScale(0.95, 0.9) else UDim2.fromScale(0.72, 0.74), ZIndex = 2, Stroke = 0.008 })
+	local panelSize = if small then UDim2.fromScale(0.95, 0.9) else UDim2.fromScale(0.72, 0.74)
+	-- Day 5: a darker slab behind the panel, turned a little and dropped, so the modal reads as a tilted stack with
+	-- depth (the panel itself stays straight: a rotated frame cannot clip its scrolling lists)
+	local back = UITheme.frame(dim, { Name = "Backing", Color = Color3.fromRGB(7, 11, 28), Transparency = 0.1, Size = panelSize, Position = UDim2.fromScale(0.497, 0.512), ZIndex = 1 })
+	UITheme.aspect(back, PANEL_ASPECT)
+	UITheme.corner(back, 0.045)
+	back.Rotation = -1.6
+	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2, Stroke = 0.008 })
 	UITheme.aspect(panel, PANEL_ASPECT)
 	panel.SelectionGroup = true
 	panel.Active = true
@@ -202,19 +213,20 @@ function ScreenManager.Open(name, args)
 	-- REF-185 floating header: a bold white title riding the panel's top edge at the left (inside the band on short
 	-- phones, where the edge sits near the screen top), and a tilted glossy red X on the top-right corner.
 	local edgeY = if small then HEADER_H / 2 else 0.01
-	local title = UITheme.label(panel, { Name = "Title", Text = def.Title or string.upper(name), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, if small then 0.11 else 0.13), Position = UDim2.fromScale(0.035 + 0.31, edgeY), ZIndex = panel.ZIndex + 9, Stroke = 0.1 })
-	UITheme.gradient(title, { UITheme.Colors.White, Color3.fromRGB(190, 236, 255) }, 90)
+	local title = UITheme.label(panel, { Name = "Title", Text = def.Title or string.upper(name), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, if small then 0.115 else 0.15), Position = UDim2.fromScale(0.035 + 0.31, edgeY), ZIndex = panel.ZIndex + 9, Stroke = 0.1 })
+	UITheme.gradient(title, { UITheme.Colors.White, Color3.fromRGB(140, 228, 255) }, 90)
 	local ts = title:FindFirstChildOfClass("UIStroke")
 	if ts then
 		ts.Color = Color3.fromRGB(10, 16, 40)
 	end
+	UITheme.shadowText(title, { Offset = 0.1, Alpha = 0.2 }) -- Day 5: sticker drop shadow
 
 	-- red X: size in panel-height units, >= 48 px on phones
 	local panelHpx = if small then math.min(mt.H * 0.9, mt.W * 0.95 / PANEL_ASPECT) else math.min(mt.H * 0.74, mt.W * 0.72 / PANEL_ASPECT)
 	local s = if mt.Touch then math.max(0.115, 48 / math.max(panelHpx, 1)) else 0.12
 	local xY = if small then HEADER_H / 2 else 0.02
 	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(s / PANEL_ASPECT, s), Position = UDim2.fromScale((PANEL_ASPECT - 0.015 - s / 2) / PANEL_ASPECT, xY) })
-	holder.Rotation = 4
+	holder.Rotation = 7
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -267,6 +279,34 @@ function ScreenManager.Open(name, args)
 	end
 	if UITheme.popIn then
 		UITheme.popIn(panel)
+	end
+	-- Day 5: the stack lands in three beats: the slab swings in behind the panel, then the X wobbles into place
+	if not (UITheme.Motion and UITheme.Motion.reduced) then
+		-- and the screen's own pieces settle one after another: each top-level piece of the body grows from 88 % with a
+		-- small overshoot. A piece the screen re-sizes in the meantime is left alone.
+		local i = 0
+		for _, c in body:GetChildren() do
+			if c:IsA("GuiObject") and c.Visible and not c:IsA("TextLabel") then
+				local base = c.Size
+				local small = UDim2.new(base.X.Scale * 0.88, base.X.Offset, base.Y.Scale * 0.88, base.Y.Offset)
+				c.Size = small
+				task.delay(0.04 + i * 0.03, function()
+					if c.Parent and c.Size == small then
+						TweenService:Create(c, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = base }):Play()
+					end
+				end)
+				i += 1
+			end
+		end
+		back.Rotation = -6
+		TweenService:Create(back, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = -1.6 }):Play()
+		if UITheme.wiggle then
+			task.delay(0.16, function()
+				if current == entry and holder.Parent then
+					UITheme.wiggle(holder, { deg = 9, base = 7 })
+				end
+			end)
+		end
 	end
 	sfx("UIOpen")
 	ScreenManager.Opened:Fire(name, args)

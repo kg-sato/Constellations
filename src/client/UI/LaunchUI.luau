@@ -322,11 +322,12 @@ local function build()
 	el.Launch = launch
 	local inner = UITheme.frame(launch, { Name = "Inner", Transparency = 1, ZIndex = 5 })
 	el.LaunchInner = inner
-	UITheme.candyButton(inner, { Name = "Launch", Text = "LAUNCH!", Kind = "Lime", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.07, TextStroke = 0.11, ZIndex = 6, OnActivated = function()
+	local launchBtn = UITheme.candyButton(inner, { Name = "Launch", Text = "LAUNCH!", Kind = "Lime", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.07, TextStroke = 0.11, ZIndex = 6, OnActivated = function()
 		if phase == "Aim" then
 			LaunchUI.LaunchPressed:Fire()
 		end
 	end })
+	UITheme.shine(launchBtn, { Every = 2.2 }) -- Day 5: the one button that starts a run catches a highlight now and then
 
 	-- Day 3 Launchpad scene: labelled Step Off (X / ButtonB) right of LAUNCH, clear of the thumbstick and jump zones
 	local stepOff = UITheme.cluster(gui, "StepOffHolder", Vector2.new(0, 1), "pinned right of the LAUNCH button", 5)
