@@ -22,8 +22,10 @@ export type Item = {
 
 local SpawnPlan = {}
 
-SpawnPlan.RING_RADIUS = 10
-SpawnPlan.PICKUP_RADIUS = 7
+-- Day 5 wider window: rings and pickups spread over 1.54x the width, the steering speed and the ring walk's steps grew
+-- 1.33x with them, and the hit radii grew 1.2x, so a ring or a pickup is as easy to reach and to hit as before.
+SpawnPlan.RING_RADIUS = 12 -- 10 until Day 5
+SpawnPlan.PICKUP_RADIUS = 8.5 -- 7 until Day 5
 SpawnPlan.CLOUD_RADIUS = 11
 SpawnPlan.RING_SPACING = 55 -- studs between rings (x zone RingGapMult, jittered 0.85..1.25)
 SpawnPlan.FIRST_RING_S = 45
@@ -70,8 +72,8 @@ function SpawnPlan.Build(seed: number): ({ Item }, { [string]: Item })
 		local zoneId = ZonesConfig.ZoneAt(s)
 		local zone = ZonesConfig.List[zoneId]
 		n += 1
-		ox = math.clamp(ox + rng:NextNumber(-18, 18), -SpawnPlan.MAX_OX, SpawnPlan.MAX_OX)
-		oy = math.clamp(oy + rng:NextNumber(-10, 10), -SpawnPlan.MAX_OY, SpawnPlan.MAX_OY)
+		ox = math.clamp(ox + rng:NextNumber(-24, 24), -SpawnPlan.MAX_OX, SpawnPlan.MAX_OX)
+		oy = math.clamp(oy + rng:NextNumber(-12, 12), -SpawnPlan.MAX_OY, SpawnPlan.MAX_OY)
 		table.insert(items, { Id = "R" .. n, Kind = "Ring", S = s, Ox = ox, Oy = oy, Radius = SpawnPlan.RING_RADIUS, ZoneId = zoneId })
 		s += SpawnPlan.RING_SPACING * zone.RingGapMult * rng:NextNumber(0.85, 1.25)
 	end
@@ -83,7 +85,8 @@ function SpawnPlan.Build(seed: number): ({ Item }, { [string]: Item })
 			local frac = 0.3 + ((k - 0.5) / SpawnPlan.PICKUPS_PER_ZONE) * 0.55 + rng:NextNumber(-0.08, 0.08)
 			table.insert(items, {
 				Id = "P" .. p, Kind = "Pickup", S = zone.StartS + (zone.EndS - zone.StartS) * frac,
-				Ox = rng:NextNumber(-SpawnPlan.MAX_OX, SpawnPlan.MAX_OX), Oy = rng:NextNumber(-SpawnPlan.MAX_OY, SpawnPlan.MAX_OY),
+				-- 0.85 of the ring band: the pickups' sideways spread grew 1.31x, in step with the 1.33x steering
+				Ox = rng:NextNumber(-SpawnPlan.MAX_OX, SpawnPlan.MAX_OX) * 0.85, Oy = rng:NextNumber(-SpawnPlan.MAX_OY, SpawnPlan.MAX_OY),
 				Radius = SpawnPlan.PICKUP_RADIUS, ZoneId = zone.Id, Effect = zone.Pickup.Effect, Amount = zone.Pickup.Amount,
 				PickupKey = zone.Pickup.Id,
 			})

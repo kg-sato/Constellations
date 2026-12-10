@@ -955,11 +955,13 @@ local function stepFlight(dt: number, now: number)
 	flightClock += sdt
 	speedNow = r.MaxSpeed * easeOut(flightClock / RAMP_SECONDS)
 
-	local steerX = math.clamp(r.MaxSpeed * 0.45, 35, 110)
+	-- Day 5 wider window (CorridorMath 200 x 84): sideways steering 1.33x faster (0.45 x speed, 35..110 before), the
+	-- climb 1.17x; FlightServer STEER_MAX follows the cap
+	local steerX = math.clamp(r.MaxSpeed * 0.6, 46, 146)
 	local ix, iy = steerInput(steerX)
 	local a = 1 - math.exp(-7 * sdt)
 	vx += (ix * steerX - vx) * a
-	vy += (iy * steerX * 0.8 - vy) * a
+	vy += (iy * steerX * 0.7 - vy) * a
 	ox += vx * sdt
 	oy += vy * sdt
 	ox, oy, vx, vy = CorridorMath.softClampOffsets(ox, oy, vx, vy, sdt)

@@ -164,7 +164,9 @@ local function gate1(ctx: Ctx, g: Model, _frame: CFrame, _zone: any)
 	local hw = ctx.CorridorMath.HALF_WIDTH
 	local floorY: number = ctx.WorldConfig.Hub.TopY
 	local z = gate1Z(ctx)
-	local px = hw + 9
+	-- the launch torii stands on the 220-wide hub floor and every flight leaves through its middle, so it keeps its
+	-- Day 4 width when the flight window grows (Day 5: HALF_WIDTH 65 -> 100)
+	local px = math.min(hw, 65) + 9
 	local function at(x: number, y: number, dz: number?): CFrame
 		return CFrame.new(x, y, z + (dz or 0))
 	end
@@ -361,7 +363,8 @@ local function buildGate(ctx: Ctx, zone: any): Model
 	local asset = if zone.Id ~= 1 then Util.Asset(ctx, "CorridorProps", "ArchGate_" .. zone.Id) else nil
 	if asset then
 		-- S4 builds the gate at stud scale (opening ~144 x 84): keep it unless it cannot frame the 130-wide window
-		Util.FitWidth(asset, 2 * CM.HALF_WIDTH + 20, 320, 2 * CM.HALF_WIDTH + 45)
+		-- Day 5 wider window: the opening is about 0.76 of the mesh's width, so 2 * HALF_WIDTH + 78 clears the window
+		Util.FitWidth(asset, 2 * CM.HALF_WIDTH + 60, 2 * CM.HALF_WIDTH + 140, 2 * CM.HALF_WIDTH + 78)
 		if zone.Id == 1 then
 			-- tilted at s = 0 the ~190-tall gate would cut through the hub island and ground slab 1, so it stands
 			-- upright on the hub floor (CorridorVFXClient hides Gate_1 at launch: ZoneEntered(1) fires then)
@@ -954,13 +957,14 @@ end
 -- with the 20 degree climb, overlap, vary in size and distance, and leave a gap where the section's giant landmark
 -- stands behind them. One Atomic model per section, so a section's walls stream in together.
 local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag" }
-local WALL_STEP = 205 -- corridor studs between wall centres (a 260-stud wall covers about 277 of them)
-local WALL_OFF = 210 -- a wall centre's distance from the corridor line (its front stands about 170 out)
+-- Day 5 wider window: the walls stand 40 further out and are 1.2x bigger, so they fill the same share of the view
+local WALL_STEP = 245 -- corridor studs between wall centres (205 until Day 5; a wall is 260 studs x its scale)
+local WALL_OFF = 250 -- a wall centre's distance from the corridor line (210 until Day 5)
 local WALL_CLEAR_S = 120 -- no wall before this s: the hub island
 -- Day 4: each section's walls are stretched upward about their centre (top higher, foot lower), so the wedge of sky
 -- left above the valley narrows and the foot meets the valley floor; more on the lower meshes and in the two sections
 -- that measured the least scenery (Thunder Spire, Zodiac Nebula). Parts keep their place across and along the wall.
-local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.35, 1.4 }
+local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.4, 1.65 } -- Day 5: sections 5 and 6 taller (1.35 and 1.4 before) for the wider window
 local function stretchUp(a: Model, tall: number)
 	local pivot = a:GetPivot()
 	for _, d in a:GetDescendants() do
@@ -988,7 +992,7 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 	for i = 1, n do
 		local s = s0 + (zone.EndS - s0) * (i - 0.5) / n
 		for _, sign in { -1, 1 } do
-			local k = rng:NextNumber(1.15, 1.5)
+			local k = rng:NextNumber(1.38, 1.8)
 			local off = WALL_OFF + rng:NextNumber(-15, 25) + (k - 1) * 40
 			local dy = rng:NextNumber(-30, 25)
 			local turn = rng:NextNumber(-0.1, 0.1)
@@ -1022,8 +1026,8 @@ end
 -- a pastel cloud floor, a storm sea with lightning veins, a station deck, a cratered moon surface, nebula crags) and
 -- not the flat haze colour the engine draws under the horizon. It replaces the sparse cloud sea, which sat lower and
 -- is hidden by it. The floor's relief tops stay 100+ studs under the flight window.
-local FLOOR_STEP = 390 -- corridor studs between floor pieces (a 1.5x piece covers about 450)
-local FLOOR_DROP = 215 -- studs from the corridor line down to a floor piece's centre plane
+local FLOOR_STEP = 470 -- corridor studs between floor pieces (a 1.8x piece covers about 540; 390 and 1.5x until Day 5)
+local FLOOR_DROP = 240 -- studs from the corridor line down to a floor piece's centre plane (215 until Day 5)
 local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
 	local CM = ctx.CorridorMath
 	local name = WALLS[zone.Id]
@@ -1043,7 +1047,7 @@ local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
 		if not a then
 			return
 		end
-		a:ScaleTo(1.5)
+		a:ScaleTo(1.8)
 		for _, d in a:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.CastShadow = false

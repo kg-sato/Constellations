@@ -12,8 +12,10 @@ CorridorMath.RIGHT = Vector3.new(1, 0, 0)
 CorridorMath.UP = CorridorMath.RIGHT:Cross(CorridorMath.DIR).Unit -- (0, 0.940, 0.342)
 CorridorMath.LENGTH = ZonesConfig.CORRIDOR_LENGTH
 
-CorridorMath.HALF_WIDTH = 65 -- 130-stud playable tunnel width
-CorridorMath.HALF_HEIGHT = 35 -- 70-stud vertical window
+-- Day 5 (owner: "widen the playing part"): the flight window grew from 130 x 70 to 200 x 84 studs. Everything that
+-- frames it (gates, beats, side props, storm clouds, the ring walk in SpawnPlan) is placed from these two numbers.
+CorridorMath.HALF_WIDTH = 100 -- 200-stud playable tunnel width (65 until Day 5)
+CorridorMath.HALF_HEIGHT = 42 -- 84-stud vertical window (35 until Day 5)
 
 
 function CorridorMath.worldPos(s: number, ox: number?, oy: number?): Vector3
@@ -35,11 +37,12 @@ end
 function CorridorMath.softClampOffsets(ox: number, oy: number, vx: number, vy: number, dt: number): (number, number, number, number)
 	local clampedX = math.clamp(ox, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH)
 	local clampedY = math.clamp(oy, -CorridorMath.HALF_HEIGHT, CorridorMath.HALF_HEIGHT)
-	if math.abs(ox) > CorridorMath.HALF_WIDTH - 10 then
-		vx -= math.sign(ox) * 140 * dt
+	-- the push-back zones and strengths grew with the steering speed (FlightClient, Day 5: x 1.33)
+	if math.abs(ox) > CorridorMath.HALF_WIDTH - 14 then
+		vx -= math.sign(ox) * 190 * dt
 	end
-	if math.abs(oy) > CorridorMath.HALF_HEIGHT - 6 then
-		vy -= math.sign(oy) * 110 * dt
+	if math.abs(oy) > CorridorMath.HALF_HEIGHT - 8 then
+		vy -= math.sign(oy) * 135 * dt
 	end
 	return clampedX, clampedY, vx, vy
 end

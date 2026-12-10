@@ -194,6 +194,13 @@ local function buildVisual(key: string, item: any): Model
 				decor(d)
 			end
 		end
+		-- Day 5: the meshes were modelled for a 10-stud ring and a 7-stud pickup; they grow with the hit radii
+		local k = if item.Kind == "Ring" then SpawnPlan.RING_RADIUS / 10 else SpawnPlan.PICKUP_RADIUS / 7
+		if math.abs(k - 1) > 0.01 then
+			pcall(function()
+				m:ScaleTo(m:GetScale() * k)
+			end)
+		end
 	else
 		m = if item.Kind == "Ring" then fallbackRing() else fallbackPickup(item)
 	end
