@@ -77,8 +77,26 @@ Each species function starts with a comment giving the real proportions it is bu
 
 ## 3. Checks
 
-CHECKS_PLACEHOLDER
+All in Studio, on the dev PC.
+
+| Check | Result |
+|---|---|
+| gate0 (pay per run, wing costs, pet odds, pickup counts) | PASS |
+| Compile | 81 scripts, 0 errors |
+| UI sweep, 7 screen shapes | 84 of 84 states clean |
+| Phone menus | 25 of 25 states clean |
+| Soak | 3 of 3 runs pass, 8 of 8 flights, 0 errors; server max 0.157 ms |
+| Script cost in the hub | client scripts average 0.125 ms a frame (p95 0.310; Day 5: 0.134, p95 0.286) |
+
+**Reveal lengths:** Common 4.86 s (Day 5: 4.90), Secret 13.73 s (Day 5: 13.75).
+
+**First run on a fresh profile:** the first pet is shown 17.4 s after the character spawned (Day 5: 16.87).
+
+**Pet cost:** the 24 pets come to 141,934 triangles (Day 4: 32,400). With 80 pets in view the scene holds 653,063 triangles and Studio stays at 60 fps on the dev PC.
 
 ## 4. Known gaps
 
-GAPS_PLACEHOLDER
+- Not tried on a phone. The phone results above come from the device simulator.
+- Nobody has played the Day 6 build by hand yet.
+- In the reveal the mount is shown up to 2 times the size of the pet the player owns afterwards.
+- The review cut (stills and video), the review page pictures and the published review page are not redone for Day 6.
