@@ -1320,24 +1320,30 @@ end
 
 -- a camera-facing spiral that shrinks and spins faster onto `pos` over `seconds` while wisps and embers on a sphere of
 -- radius r are pulled into the middle: the sky draws in before the catch. Epic and up.
-function M.Implode(pos: Vector3, r: number, color: Color3, seconds: number)
+function M.Implode(pos: Vector3, r: number, color: Color3, seconds: number, toCam: Vector3?)
 	local vx = FX8.vortex
 	if not vx or not root then
 		return
 	end
 	local k = if reducedMode then 0.4 else 1
-	emitOnce(CFrame.new(pos), {
+	-- the spiral itself sits behind the catch (away from the camera), so it never washes out the rider or the pet
+	local back = Vector3.zero
+	if toCam then
+		local fwd = Vector3.new(toCam.X, 0, toCam.Z)
+		back = if fwd.Magnitude > 0.01 then -fwd.Unit * r else Vector3.zero
+	end
+	emitOnce(CFrame.new(pos + back), {
 		{
 			n = 1,
 			spec = {
 				tex = vx,
 				life = NumberRange.new(seconds),
 				size = seqOf({ r * 2.6, r * 2, r * 1.1, 0 }),
-				alpha = seqOf({ 1, 0.35, 0.2, 0.6 }),
+				alpha = seqOf({ 1, 0.45, 0.4, 0.7 }),
 				color = ColorSequence.new(color, WHITE:Lerp(color, 0.3)),
 				rot = NumberRange.new(0, 360),
-				spin = NumberRange.new(-420 * k),
-				zoff = -2,
+				spin = NumberRange.new(if reducedMode then 0 else -420),
+				zoff = -6,
 			},
 		},
 	})
@@ -1352,7 +1358,7 @@ function M.Implode(pos: Vector3, r: number, color: Color3, seconds: number)
 				size = seqOf({ 0, 2.4, 0.6 }),
 				alpha = seqOf({ 1, 0.3, 1 }),
 				color = ColorSequence.new(color:Lerp(WHITE, 0.4)),
-				speed = NumberRange.new(r / seconds, r * 1.15 / seconds),
+				speed = NumberRange.new(r * 0.85 / seconds, r * 0.95 / seconds), -- reaches the centre, not past it
 				orient = Enum.ParticleOrientation.VelocityParallel,
 				light = 1,
 			},
@@ -1367,7 +1373,7 @@ function M.Implode(pos: Vector3, r: number, color: Color3, seconds: number)
 				size = seqOf({ 0.2, 0.7, 0.1 }),
 				alpha = seqOf({ 1, 0, 0.4 }),
 				color = ColorSequence.new(WHITE, color),
-				speed = NumberRange.new(r * 0.9 / seconds, r * 1.2 / seconds),
+				speed = NumberRange.new(r * 0.85 / seconds, r * 0.95 / seconds),
 			},
 		})
 	end
@@ -1392,11 +1398,11 @@ function M.GodRays(c: Vector3, away: Vector3, color: Color3, seconds: number)
 		local top = c + fwd * 34 + right * (i * 10) + Vector3.new(0, 70, 0)
 		local bottom = c + fwd * 16 + right * (i * 4) - Vector3.new(0, 14, 0)
 		local a0 = Instance.new("Attachment")
+		a0.Parent = holder -- parented first: an unparented Attachment keeps WorldPosition as its local Position
 		a0.WorldPosition = top
-		a0.Parent = holder
 		local a1 = Instance.new("Attachment")
-		a1.WorldPosition = bottom
 		a1.Parent = holder
+		a1.WorldPosition = bottom
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = a0, a1
 		b.Texture = gr

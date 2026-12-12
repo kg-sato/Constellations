@@ -1126,7 +1126,7 @@ function Handle.Step(self: Handle, now: number, lod: number, idle: boolean, flig
 	local dt = if self.last then math.clamp(now - (self.last :: number), 0, 0.25) else 0
 	self.last = now
 	clear(self)
-	if self.dead or lod >= 2 then
+	if self.dead or lod >= 2 or reduced then -- ReducedMotion: the pet stands still, as before Day 8
 		setAura(self, 0)
 		if self.trickT then
 			endTrick(self, now)

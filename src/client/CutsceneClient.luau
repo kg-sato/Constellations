@@ -1193,7 +1193,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if RevealStage and not skipped then
 			local fn = (RevealStage :: any)[name]
 			if type(fn) == "function" then
-				fn(...)
+				local ok, err = pcall(fn, ...) -- a broken layer never stops the beat
+				if not ok then
+					warn("[CutsceneClient] RevealStage." .. name .. ": " .. tostring(err))
+				end
 			end
 		end
 	end
@@ -1261,7 +1264,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			-- Common..Epic: the ladder locks, the star dives under the player and the pet catches them
 			State.PlaySfx("RevealPop")
 			if rank >= 4 then -- Day 8, Epic: the sky draws in onto the rider while the pet swoops in
-				stage("Implode", f.pos, 9, top.Color, HERO_SWOOP * 0.9)
+				stage("Implode", f.pos, 9, top.Color, HERO_SWOOP * 0.9, toCam())
 			end
 			if not catchHero(false, top.Color, WHITE_RING, HERO_HOLD[rank]) then
 				return stopFall(f)
@@ -1282,7 +1285,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			uiCall("Teaser", FALL_TEASER.GoldBeam)
 			-- Day 8: god rays pour down behind the catch and the gold sky spirals in onto the rider through the slow-mo
 			stage("GodRays", f.pos, -HERO_DIR, GOLD_RING, 2.4)
-			stage("Implode", f.pos, 14, GOLD_RING, 0.95)
+			stage("Implode", f.pos, 14, GOLD_RING, 0.95, toCam())
 			for k = 0, 2 do
 				task.delay(k * 0.25, function()
 					if cutsceneToken == token and RevealStage and not skipped then
@@ -1348,7 +1351,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			setScale(f, 0.15)
-			stage("Implode", f.pos, 16, Color3.fromRGB(170, 110, 255), 0.8) -- Day 8: converges on the triple nova
+			stage("Implode", f.pos, 16, Color3.fromRGB(170, 110, 255), 0.8, toCam()) -- Day 8: converges on the triple nova
 			for k = 1, 3 do
 				task.delay((k - 1) * 0.22, function()
 					if cutsceneToken == token and not skipped then
@@ -1404,6 +1407,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			task.spawn(function()
 				while cutsceneToken == token and os.clock() < zapEnd do
 					task.wait(0.5)
+					if cutsceneToken ~= token then
+						break
+					end
 					stage("Zaps", f.hover or f.pos, 18, { Color3.fromRGB(80, 230, 255), Color3.fromRGB(255, 70, 210) }, 6)
 				end
 			end)
@@ -1435,7 +1441,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			-- time freeze: 0.05x inside a faceted prismatic orb; crack lines race across it
 			setScale(f, 0.05)
 			local orb = if RevealStage and not skipped then RevealStage.Orb(f.pos, 4.5) else nil
-			stage("Implode", f.pos, 12, Color3.fromRGB(200, 240, 255), 0.9) -- Day 8: the sky pulls into the orb
+			stage("Implode", f.pos, 12, Color3.fromRGB(200, 240, 255), 0.9, toCam()) -- Day 8: the sky pulls into the orb
 			for k = 1, 5 do
 				if orb then
 					orb.Crack(k / 5)

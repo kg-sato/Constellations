@@ -1302,7 +1302,7 @@ function M.Init(c: any)
 			book = "random",
 			fps = NumberRange.new(24, 30),
 			life = NumberRange.new(0.2, 0.3),
-			size = FXKit.seq({ 70, 90 }, 0.3),
+			size = FXKit.seq({ 64, 76 }, 0.3), -- with the envelope, under the 100 cap
 			alpha = FXKit.seqT({ 0, 0.1, 0.5, 0.35, 1, 1 }),
 			color = ColorSequence.new(RGB(200, 228, 255)),
 			speed = NumberRange.new(0),
@@ -1501,8 +1501,8 @@ function M.Init(c: any)
 		-- gate shatter (<= 86): two flat rings across the gate's opening, tumbling crystal shards, sparks, twinkles,
 		-- a flare and a few smoke puffs
 		local layers: { any } = {
-			{ n = 1, tint = "hot", spec = { tex = sh, book = "once", life = NumberRange.new(0.75), size = FXKit.seq({ 150, 165 }), alpha = FXKit.seq({ 0, 0.2, 1 }), speed = CREEP, spread = Vector2.zero, orient = VP } },
-			{ n = 1, tint = "soft", spec = { tex = sh, book = "once", life = NumberRange.new(0.5), size = FXKit.seq({ 95, 105 }), alpha = FXKit.seq({ 0.3, 0.5, 1 }), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 1, tint = "hot", spec = { tex = sh, book = "once", life = NumberRange.new(0.75), size = FXKit.seq({ 92, 100 }), alpha = FXKit.seq({ 0, 0.2, 1 }), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 1, tint = "soft", spec = { tex = sh, book = "once", life = NumberRange.new(0.5), size = FXKit.seq({ 76, 84 }), alpha = FXKit.seq({ 0.3, 0.5, 1 }), speed = CREEP, spread = Vector2.zero, orient = VP } },
 			{ n = 26, tint = "soft", spec = { tex = T.shard, life = NumberRange.new(0.8, 1.4), size = FXKit.seq({ 3, 2.4, 0.6 }, 0.35), alpha = FXKit.seq({ 0, 0.1, 1 }), speed = NumberRange.new(40, 90), drag = 1.5, spin = NumberRange.new(-360, 360), accel = Vector3.new(0, -30, 0), light = 0.6 } },
 			{ n = 40, tint = "hot", spec = { tex = em, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1.4, 0.8, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), speed = NumberRange.new(50, 110), drag = 3 } },
 		}

@@ -141,7 +141,7 @@ local function beamBolt(folder: Instance, base: Vector3, tx: string)
 		FXKit.emitter(holder, {
 			tex = fl,
 			life = NumberRange.new(0.25), -- inside the strike's 0.28 s
-			size = FXKit.seq({ 40, 110, 30 }),
+			size = FXKit.seq({ 40, 100, 30 }), -- the 100 cap
 			alpha = FXKit.seq({ 0.35, 0.5, 1 }),
 			color = FXKit.hot(BOLT),
 			rot = NumberRange.new(0),
