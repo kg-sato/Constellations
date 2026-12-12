@@ -30,6 +30,18 @@ GROW = {"PrismFox": 1.35, "SparkWolf": 1.4, "StormDragon": 1.3, "GalaxyShark": 1
         "RainbowPegasus": 1.1}
 
 
+# Day 7 kit pass ("the pet models need work"): every pet is built on a finer lattice than it was authored on. A
+# species file still gives its authored pitch to new_pet; the build pitch is that times PITCH_K (default 1), chosen per
+# pet to use the triangle cap it has (sculpt_pets.CAP) with about a tenth to spare. Authored sizes keep their size:
+# stamps (eyes, marks) are resampled, studs keep their size, and sculpt.FLOOR keeps limbs, fins and wings at least
+# two authored cubes thick. tools/art/pet_tune.py measures these; re-run it after changing a species.
+PITCH_K = {"SkyChick": 0.769, "WindBunny": 0.770, "CloudPuppy": 0.872, "GoldenRobin": 0.894, "CloudSlime": 1.000,
+           "PrismFox": 0.680, "SkyUnicorn": 0.680, "RainbowPegasus": 1.000, "SparkWolf": 0.680, "ThunderOwl": 0.810,
+           "LightningGriffin": 0.941, "StormDragon": 1.000, "OrbitDrone": 0.931, "StarHamster": 0.827, "MechaDog": 0.680,
+           "AstroCat": 0.745, "AlienJelly": 1.000, "MoonRabbit": 0.692, "CraterGolem": 1.000, "LunarWolf": 0.769,
+           "GalaxyShark": 0.680, "CosmicLion": 0.903, "StarlightPhoenix": 0.910, "NebulaDragon": 0.985}
+
+
 def species(fn):
     BUILDERS[fn.__name__] = fn
     return fn
@@ -44,5 +56,6 @@ def new_pet(pid, pitch=0.125, **extra):
     pal.update(extra)
     pal = {k: (v if isinstance(v, list) else rich_ramp(v)) for k, v in pal.items()}   # a list = your own four tones
     p = S.Pet(pid, rar, size * GROW.get(pid, 1.0), pal)
-    p.pitch = pitch
+    p.pitch0 = pitch
+    p.pitch = pitch * PITCH_K.get(pid, 1.0)
     return p

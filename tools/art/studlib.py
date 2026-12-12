@@ -667,8 +667,16 @@ def new_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _mats.clear()
     sc = bpy.context.scene
-    sc.render.engine = "BLENDER_EEVEE_NEXT"
+    try:
+        sc.render.engine = "BLENDER_EEVEE_NEXT"      # Blender 4.2 - 4.x
+    except TypeError:
+        sc.render.engine = "BLENDER_EEVEE"           # Blender 5.x renamed it back
     sc.eevee.taa_render_samples = 32
+    if os.environ.get("PET_RENDER") == "CYCLES":     # no GPU (Linux CI): Cycles on the CPU
+        sc.render.engine = "CYCLES"
+        sc.cycles.device = "CPU"
+        sc.cycles.samples = int(os.environ.get("PET_SAMPLES", "24"))
+        sc.cycles.use_denoising = False
     sc.view_settings.view_transform = "Standard"
     sc.render.film_transparent = True
     sc.render.image_settings.file_format = "PNG"

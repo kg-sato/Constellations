@@ -49,6 +49,13 @@ AXES = [(0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)]          # (axis, sig
 LETTER = {(0, 1): "s", (0, -1): "s", (1, 1): "s", (1, -1): "s", (2, 1): "t", (2, -1): "d"}
 AO_MIX = (0.0, 0.16, 0.3)     # how far a face in a crease moves toward its ramp's dark tone
 AO_T = (0.4, 0.58)            # occlusion fractions where the two steps start
+# Day 7 kit pass (see docs/DAY7 pets notes in tools/art/petkit.py). A pet is authored at pet.pitch0 and built at
+# pet.pitch (finer, petkit.PITCH_K); these keep authored features their size and readable at follow distance.
+FLOOR = 0.8          # an added shape is at least FLOOR authored cubes in radius / half thickness (no 1-cube legs)
+TIP_FLOOR = 0.55     # a capsule's tip radius floor in authored cubes (tips stay pointed)
+EYE_GROW = 1.15      # eyes are drawn this much larger than authored (faces read at follow distance; more
+                     # reads as a cartoon eye or merges close-set eyes into a mask)
+SMOOTH = True        # one smoothing step per part before meshing: lone bumps off, one-cube pits filled
 
 
 def rich_ramp(c):
@@ -194,10 +201,69 @@ def s_all(*shapes):
 
 # ------------------------------------------------------------------------------------------------ the lattice
 
+def _resample(rows, k):
+    """nearest-neighbour rescale of a bitmap by k (1 = unchanged); a drawing keeps its size on a finer lattice"""
+    if abs(k - 1.0) < 1e-6:
+        return list(rows)
+    Hn, Wn = len(rows), max(len(r) for r in rows)
+    rows = [r.ljust(Wn, ".") for r in rows]
+    H2, W2 = max(1, int(round(Hn * k))), max(1, int(round(Wn * k)))
+    ri = [min(Hn - 1, int((i + 0.5) * Hn / H2)) for i in range(H2)]
+    cj = [min(Wn - 1, int((j + 0.5) * Wn / W2)) for j in range(W2)]
+    out = []
+    for i in range(H2):
+        row = ""
+        for j in range(W2):
+            ch = rows[ri[i]][cj[j]]
+            # an eye's shine stays one cell (a bigger highlight reads as a cartoon eye): the rest of its block takes
+            # the eye's dark colour
+            if ch == "W" and ((i and ri[i - 1] == ri[i]) or (j and cj[j - 1] == cj[j])):
+                ch = "#"
+            row += ch
+        out.append(row)
+    return out
+
+
+def _nb6(o):
+    """face-neighbour count of every cell of the bool lattice o"""
+    n = np.zeros(o.shape, np.int8)
+    for ax in range(3):
+        a = np.moveaxis(o, ax, 0)
+        m = np.moveaxis(n, ax, 0)
+        m[1:] += a[:-1]
+        m[:-1] += a[1:]
+    return n
+
+
+def smooth(v):
+    """one smoothing step on a part's lattice: a cube that touches its part on one face only, at a broad surface, is
+    a bump (rasterising noise on a stepped edge) and goes; an empty cell closed in on five or six faces is a pit and
+    takes the colour of a neighbour. Returns (bumps, pits)."""
+    g = v.g
+    occ = g > 0
+    if not occ.any():
+        return 0, 0
+    nb = _nb6(occ)
+    broad = _nb6(occ & (nb >= 4))
+    bump = occ & (nb == 1) & (broad == 1)
+    pit = ~occ & (nb >= 5)
+    if pit.any():
+        fill = np.zeros_like(g)
+        for ax in range(3):
+            for d in (1, -1):
+                sh = np.roll(g, d, axis=ax)
+                fill = np.where((fill == 0) & (sh > 0), sh, fill)
+        g[pit] = fill[pit]
+    g[bump] = 0
+    return int(bump.sum()), int(pit.sum())
+
+
 class Sculpt:
     def __init__(self, pet, part, pitch, studs="t", ao=1.0, flat=False, stud=None):
         self.pet, self.part, self.s = pet, part, float(pitch)
-        self.stud = int(stud or getattr(pet, "stud", 4))     # a stud covers stud x stud cells
+        self.s0 = float(getattr(pet, "pitch0", None) or self.s)   # the authored pitch (petkit.new_pet)
+        # a stud covers stud x stud cells; keep its authored size when the build pitch is finer
+        self.stud = int(stud or max(2, int(round(getattr(pet, "stud", 4) * self.s0 / self.s))))
         self.N = tuple(int(math.ceil(BOUND[i] / self.s)) for i in range(2))       # half cell counts in x, y
         self.Z0 = int(math.ceil(ZLOW / self.s))                                   # cells below z = 0
         self.n = (2 * self.N[0], 2 * self.N[1], self.Z0 + int(math.ceil(BOUND[2] / self.s)))
@@ -265,22 +331,33 @@ class Sculpt:
         self.g[sl][m] = 0
         return self
 
+    def _fl(self, x, k=FLOOR):
+        return max(float(x), k * self.s0)
+
     def ell(self, c, r, pal="P", rot=(0, 0, 0), keep=False, stud=False, **clip):
+        r = tuple(self._fl(x) for x in _v3(r))
         return self.add(s_ell(c, r, rot, **clip), pal, keep, stud)
 
     def box(self, c, half, pal="P", rnd=0.0, rot=(0, 0, 0), taper=(1.0, 1.0), keep=False, stud=False, **clip):
+        half = tuple(self._fl(x) for x in _v3(half))
         return self.add(s_box(c, half, rnd, rot, taper, **clip), pal, keep, stud)
 
     def cap(self, a, b, ra, rb=None, pal="P", flat=(1.0, 1.0, 1.0), keep=False, stud=False, **clip):
+        rb = ra if rb is None else rb
+        ra, rb = self._fl(ra), self._fl(rb, TIP_FLOOR)
+        fk = min(1.0, FLOOR * self.s0 / max(ra, rb))          # a flat fin / wing / feather keeps two cubes of thickness
+        flat = tuple(max(float(f), fk) for f in flat)
         return self.add(s_cap(a, b, ra, rb, flat, **clip), pal, keep, stud)
 
     def cyl(self, c, r, h, pal="P", rot=(0, 0, 0), r2=None, keep=False, stud=False, **clip):
+        r = self._fl(r) if isinstance(r, (int, float)) else tuple(self._fl(x) for x in r)
+        h = max(float(h), 2 * FLOOR * self.s0)
         return self.add(s_cyl(c, r, h, rot, r2, **clip), pal, keep, stud)
 
     def count(self):
         return int((self.g > 0).sum())
 
-    def stamp(self, rows, a, b, pal=None, into=None, mirror=False, skip=None, depth=1, side="front"):
+    def stamp(self, rows, a, b, pal=None, into=None, mirror=False, skip=None, depth=1, side="front", grow=None):
         """paint a bitmap onto the surface: for every character the first cell met coming from outside takes the
         character's colour, so the drawing follows a round or stepped surface. rows: strings, top row first, one
         character = one cell, '.' or ' ' = leave alone. pal maps characters to palette keys (default PIX).
@@ -296,6 +373,10 @@ class Sculpt:
         pm = dict(PIX)
         pm.update(pal or {})
         rows = [r[::-1] for r in rows] if mirror else list(rows)
+        if grow is None:      # eyes (cells moved to a Face piece, or to a head's Glow piece) are drawn EYE_GROW larger
+            grow = EYE_GROW if into is not None and (into.part.kind == "face" or (
+                into.part.kind == "glow" and self.part.name == "Head")) else 1.0
+        rows = _resample(rows, grow * self.s0 / self.s)       # authored cells -> build cells (and eye growth)
         Hn, Wn = len(rows), max(len(r) for r in rows)
         ha, va, da, hs, ds = {"front": (0, 2, 1, 1, 1), "back": (0, 2, 1, -1, -1), "left": (1, 2, 0, 1, -1),
                               "right": (1, 2, 0, -1, 1), "top": (0, 1, 2, 1, -1)}[side]
@@ -332,7 +413,7 @@ class Sculpt:
         return self.stamp(rows, y, z, pal, into, True, None, depth, "right")
 
     # ---------------------------------------------------------------- meshing
-    def _mesh(self, others, mates=None):
+    def _mesh(self, others, mates=None, under=None):
         """others: occupancy (bool array, same lattice) of the pet's other sculpted parts, for creases and for
         dropping faces buried two cells deep inside another part. mates: occupancy of the parts that never move
         against this one (a head and its Face piece): faces between them are dropped."""
@@ -352,6 +433,7 @@ class Sculpt:
         oth = others[sl] if others is not None else np.zeros_like(occ)
         mate = mates[sl] if mates is not None else np.zeros_like(occ)
         solid = occ | oth | mate
+        und = under[sl] if under is not None else None
 
         def sh(a, d):
             out = np.zeros_like(a)
@@ -390,6 +472,8 @@ class Sculpt:
             # faces two cells deep inside another part never show, even when a joint turns
             n2 = [2 * x for x in n]
             exposed &= ~(sh(oth, n) & sh(oth, n2))
+            if und is not None:                      # the parent draws this face in the same place
+                exposed &= ~(und & ~sh(und, n))
             if not exposed.any():
                 continue
             u, v = (axis + 1) % 3, (axis + 2) % 3
@@ -544,8 +628,23 @@ def emit_all(pet):
         par = reg.get(v.part.parent) if v.part.parent else None
         if par is not None and _rigid(v.part, par.part) and v.part.kind in ("face", "glow") and v.n == par.n                 and abs(v.s - par.s) < 1e-9:
             par.g[v.g > 0] = 0
+    if SMOOTH:
+        sm = [0, 0]
+        for v in reg.values():
+            if v.part.kind == "part":
+                b_, p_ = smooth(v)
+                sm[0] += b_
+                sm[1] += p_
+        pet.__dict__["smoothed"] = tuple(sm)
     for name, v in reg.items():
         others, mates = None, None
+        # the parent part (moves against this one): where both fill a cell and both would draw the same face, the
+        # parent draws it and this part does not (two coincident faces z-fight: a wing root on a flank, a head on
+        # its neck)
+        par = reg.get(v.part.parent) if v.part.parent else None
+        under = None
+        if par is not None and not _rigid(v.part, par.part) and par.n == v.n and abs(par.s - v.s) < 1e-9:
+            under = par.g > 0
         for w in reg.values():
             if w is v or abs(w.s - v.s) > 1e-9 or w.n != v.n:
                 continue
@@ -554,7 +653,7 @@ def emit_all(pet):
                 mates = o if mates is None else (mates | o)
             else:
                 others = o if others is None else (others | o)
-        out[name] = v._mesh(others, mates)
+        out[name] = v._mesh(others, mates, under)
     pet.__dict__["_sculpts"] = {}
     pet.__dict__["studs"] = sum(getattr(v, "nstud", 0) for v in reg.values())
     return out
@@ -600,7 +699,7 @@ def pix(pet, part, rows, at, cell=None, pal=None, depth=None, mirror=False, glow
     bitmap's centre (x, y, z): y is the surface the plates sit on, they stand `depth` proud of it. pal maps characters
     to palette keys (default PIX). Characters in `glow` (a dict char -> part) go to that glow part instead.
     Turn the frame with pet.at(rot=...) to draw on another side."""
-    cell = cell or getattr(pet, "pitch", 0.1)
+    cell = cell or getattr(pet, "pitch0", None) or getattr(pet, "pitch", 0.1)
     depth = depth or cell * 0.5
     pm = dict(PIX)
     pm.update(pal or {})
@@ -621,6 +720,7 @@ def eyes(pet, parent, rows, x, y, z, cell=None, pal=None, same=False, depth=None
     the other eye is its mirror image unless same=True. x = distance of each eye's centre from the middle,
     y = the face surface, z = the eyes' centre height. glow = sRGB: 'G' cells become a <parent>Glow piece."""
     F = pet.face(parent)
+    cell = cell or (getattr(pet, "pitch0", None) or getattr(pet, "pitch", 0.1)) * EYE_GROW
     gl = {"G": pet.glowp(parent, glow)} if glow else None
     pm = {"G": "eye"}
     pm.update(pal or {})

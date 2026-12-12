@@ -1,0 +1,1045 @@
+ERROR Draco is not available because library could not be found at /usr/local/lib/python3.13/dist-packages/bpy/lib/libbf_intern_draco_bridge.so
+ERROR MeshOptimizer is not available because library could not be found at /usr/local/lib/python3.13/dist-packages/bpy/lib/libbf_intern_meshopt_bridge.so
+00:43:27 | INFO: Starting glTF 2.0 export
+00:43:27 | INFO: Extracting primitive: Body
+00:43:27 | INFO: Primitives created: 1
+00:43:27 | INFO: Extracting primitive: Head
+00:43:27 | INFO: Primitives created: 1
+00:43:27 | INFO: Extracting primitive: HeadFace
+00:43:27 | INFO: Primitives created: 1
+00:43:27 | INFO: Extracting primitive: Tail
+00:43:27 | INFO: Primitives created: 1
+00:43:27 | INFO: Extracting primitive: WingL
+00:43:27 | INFO: Primitives created: 1
+00:43:27 | INFO: Extracting primitive: WingR
+00:43:27 | INFO: Primitives created: 1
+00:43:27 | INFO: Finished glTF 2.0 export in 0.024288654327392578 s
+
+PET SkyChick tris 5294 (cap 6000) h 3.20 len 2.85 w 1.74 cube 0.062 studs, 0 studs  CONTRACT OK
+   parts Body 3694, Head 1154, HeadFace 50, WingL 124, WingR 124, Tail 148
+00:43:27 | INFO: Data are loaded, start creating Blender stuff
+00:43:27 | INFO: Blender create Mesh node Body
+00:43:27 | INFO: Blender create Mesh node Head
+00:43:27 | INFO: Blender create Mesh node HeadFace
+00:43:27 | INFO: Blender create Mesh node Tail
+00:43:27 | INFO: Blender create Mesh node WingL
+00:43:27 | INFO: Blender create Mesh node WingR
+00:43:27 | INFO: glTF import finished in 0.03s
+00:43:27 | INFO: Data are loaded, start creating Blender stuff
+00:43:27 | INFO: Blender create Mesh node Body
+00:43:27 | INFO: Blender create Mesh node Head
+00:43:27 | INFO: Blender create Mesh node HeadFace
+00:43:27 | INFO: Blender create Mesh node Tail
+00:43:27 | INFO: Blender create Mesh node WingL
+00:43:27 | INFO: Blender create Mesh node WingR
+00:43:27 | INFO: glTF import finished in 0.03s
+00:43:27 | INFO: Data are loaded, start creating Blender stuff
+00:43:27 | INFO: Blender create Mesh node Body
+00:43:27 | INFO: Blender create Mesh node Head
+00:43:27 | INFO: Blender create Mesh node HeadFace
+00:43:27 | INFO: Blender create Mesh node Tail
+00:43:27 | INFO: Blender create Mesh node WingL
+00:43:27 | INFO: Blender create Mesh node WingR
+00:43:27 | INFO: glTF import finished in 0.03s
+00:43:27 | INFO: Data are loaded, start creating Blender stuff
+00:43:27 | INFO: Blender create Mesh node Body
+00:43:27 | INFO: Blender create Mesh node Head
+00:43:27 | INFO: Blender create Mesh node HeadFace
+00:43:27 | INFO: Blender create Mesh node Tail
+00:43:27 | INFO: Blender create Mesh node WingL
+00:43:27 | INFO: Blender create Mesh node WingR
+00:43:27 | INFO: glTF import finished in 0.03s
+00:23.452  render           | Saved: '/home/user/c/qa/pets_v6/SkyChick_views.png.tmp.png'
+00:43:52 | INFO: Starting glTF 2.0 export
+00:43:52 | INFO: Extracting primitive: Body
+00:43:52 | INFO: Primitives created: 1
+00:43:52 | INFO: Extracting primitive: EarL
+00:43:52 | INFO: Primitives created: 1
+00:43:52 | INFO: Extracting primitive: EarR
+00:43:52 | INFO: Primitives created: 1
+00:43:52 | INFO: Extracting primitive: Feet
+00:43:52 | INFO: Primitives created: 1
+00:43:52 | INFO: Extracting primitive: Head
+00:43:52 | INFO: Primitives created: 1
+00:43:52 | INFO: Extracting primitive: HeadFace
+00:43:52 | INFO: Primitives created: 1
+00:43:52 | INFO: Extracting primitive: Tail
+00:43:52 | INFO: Primitives created: 1
+00:43:52 | INFO: Finished glTF 2.0 export in 0.021379947662353516 s
+
+PET WindBunny tris 5528 (cap 6000) h 3.50 len 3.37 w 1.43 cube 0.065 studs, 0 studs  CONTRACT OK
+   parts Body 3372, Feet 332, Head 1056, HeadFace 58, EarL 300, EarR 300, Tail 110
+00:43:52 | INFO: Data are loaded, start creating Blender stuff
+00:43:52 | INFO: Blender create Mesh node Body
+00:43:52 | INFO: Blender create Mesh node EarL
+00:43:52 | INFO: Blender create Mesh node EarR
+00:43:52 | INFO: Blender create Mesh node Feet
+00:43:52 | INFO: Blender create Mesh node Head
+00:43:52 | INFO: Blender create Mesh node HeadFace
+00:43:52 | INFO: Blender create Mesh node Tail
+00:43:52 | INFO: glTF import finished in 0.03s
+00:43:52 | INFO: Data are loaded, start creating Blender stuff
+00:43:52 | INFO: Blender create Mesh node Body
+00:43:52 | INFO: Blender create Mesh node EarL
+00:43:52 | INFO: Blender create Mesh node EarR
+00:43:52 | INFO: Blender create Mesh node Feet
+00:43:52 | INFO: Blender create Mesh node Head
+00:43:52 | INFO: Blender create Mesh node HeadFace
+00:43:52 | INFO: Blender create Mesh node Tail
+00:43:52 | INFO: glTF import finished in 0.03s
+00:43:52 | INFO: Data are loaded, start creating Blender stuff
+00:43:52 | INFO: Blender create Mesh node Body
+00:43:52 | INFO: Blender create Mesh node EarL
+00:43:52 | INFO: Blender create Mesh node EarR
+00:43:52 | INFO: Blender create Mesh node Feet
+00:43:52 | INFO: Blender create Mesh node Head
+00:43:52 | INFO: Blender create Mesh node HeadFace
+00:43:52 | INFO: Blender create Mesh node Tail
+00:43:52 | INFO: glTF import finished in 0.03s
+00:43:52 | INFO: Data are loaded, start creating Blender stuff
+00:43:52 | INFO: Blender create Mesh node Body
+00:43:52 | INFO: Blender create Mesh node EarL
+00:43:52 | INFO: Blender create Mesh node EarR
+00:43:52 | INFO: Blender create Mesh node Feet
+00:43:52 | INFO: Blender create Mesh node Head
+00:43:52 | INFO: Blender create Mesh node HeadFace
+00:43:52 | INFO: Blender create Mesh node Tail
+00:43:52 | INFO: glTF import finished in 0.03s
+00:45.715  render           | Saved: '/home/user/c/qa/pets_v6/WindBunny_views.png.tmp.png'
+00:44:16 | INFO: Starting glTF 2.0 export
+00:44:16 | INFO: Extracting primitive: Body
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Extracting primitive: BodyGlow
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Extracting primitive: EarL
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Extracting primitive: EarR
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Extracting primitive: Head
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Extracting primitive: HeadFace
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Extracting primitive: Legs
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Extracting primitive: Tail
+00:44:16 | INFO: Primitives created: 1
+00:44:16 | INFO: Finished glTF 2.0 export in 0.025662660598754883 s
+
+PET CloudPuppy tris 7130 (cap 8000) h 4.00 len 4.30 w 1.63 cube 0.074 studs, 4 studs  CONTRACT OK
+   parts Legs 2266, Body 2714, BodyGlow 12, Head 1266, HeadFace 52, EarL 80, EarR 80, Tail 660
+00:44:16 | INFO: Data are loaded, start creating Blender stuff
+00:44:16 | INFO: Blender create Mesh node Body
+00:44:16 | INFO: Blender create Mesh node BodyGlow
+00:44:16 | INFO: Blender create Mesh node EarL
+00:44:16 | INFO: Blender create Mesh node EarR
+00:44:16 | INFO: Blender create Mesh node Head
+00:44:16 | INFO: Blender create Mesh node HeadFace
+00:44:16 | INFO: Blender create Mesh node Legs
+00:44:16 | INFO: Blender create Mesh node Tail
+00:44:16 | INFO: glTF import finished in 0.04s
+00:44:16 | INFO: Data are loaded, start creating Blender stuff
+00:44:16 | INFO: Blender create Mesh node Body
+00:44:16 | INFO: Blender create Mesh node BodyGlow
+00:44:16 | INFO: Blender create Mesh node EarL
+00:44:16 | INFO: Blender create Mesh node EarR
+00:44:16 | INFO: Blender create Mesh node Head
+00:44:16 | INFO: Blender create Mesh node HeadFace
+00:44:16 | INFO: Blender create Mesh node Legs
+00:44:16 | INFO: Blender create Mesh node Tail
+00:44:16 | INFO: glTF import finished in 0.04s
+00:44:16 | INFO: Data are loaded, start creating Blender stuff
+00:44:16 | INFO: Blender create Mesh node Body
+00:44:16 | INFO: Blender create Mesh node BodyGlow
+00:44:16 | INFO: Blender create Mesh node EarL
+00:44:16 | INFO: Blender create Mesh node EarR
+00:44:16 | INFO: Blender create Mesh node Head
+00:44:16 | INFO: Blender create Mesh node HeadFace
+00:44:16 | INFO: Blender create Mesh node Legs
+00:44:16 | INFO: Blender create Mesh node Tail
+00:44:16 | INFO: glTF import finished in 0.04s
+00:44:16 | INFO: Data are loaded, start creating Blender stuff
+00:44:16 | INFO: Blender create Mesh node Body
+00:44:16 | INFO: Blender create Mesh node BodyGlow
+00:44:16 | INFO: Blender create Mesh node EarL
+00:44:16 | INFO: Blender create Mesh node EarR
+00:44:16 | INFO: Blender create Mesh node Head
+00:44:16 | INFO: Blender create Mesh node HeadFace
+00:44:16 | INFO: Blender create Mesh node Legs
+00:44:16 | INFO: Blender create Mesh node Tail
+00:44:16 | INFO: glTF import finished in 0.04s
+01:14.851  render           | Saved: '/home/user/c/qa/pets_v6/CloudPuppy_views.png.tmp.png'
+00:44:49 | INFO: Starting glTF 2.0 export
+00:44:49 | INFO: Extracting primitive: Body
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: BodyGlow
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: Head
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: HeadFace
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: HeadGlow
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: Tail
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: TailGlow
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: WingL
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: WingLGlow
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: WingR
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Extracting primitive: WingRGlow
+00:44:49 | INFO: Primitives created: 1
+00:44:49 | INFO: Finished glTF 2.0 export in 0.0751802921295166 s
+
+PET GoldenRobin tris 7136 (cap 8000) h 4.90 len 4.49 w 1.86 cube 0.077 studs, 0 studs  CONTRACT OK
+   parts Body 3626, BodyGlow 12, Head 1062, HeadFace 24, HeadGlow 166, WingL 504, WingLGlow 90, WingR 504, WingRGlow 90, Tail 914, TailGlow 144
+00:44:49 | INFO: Data are loaded, start creating Blender stuff
+00:44:49 | INFO: Blender create Mesh node Body
+00:44:49 | INFO: Blender create Mesh node BodyGlow
+00:44:49 | INFO: Blender create Mesh node Head
+00:44:49 | INFO: Blender create Mesh node HeadFace
+00:44:49 | INFO: Blender create Mesh node HeadGlow
+00:44:49 | INFO: Blender create Mesh node Tail
+00:44:49 | INFO: Blender create Mesh node TailGlow
+00:44:49 | INFO: Blender create Mesh node WingL
+00:44:49 | INFO: Blender create Mesh node WingLGlow
+00:44:49 | INFO: Blender create Mesh node WingR
+00:44:49 | INFO: Blender create Mesh node WingRGlow
+00:44:49 | INFO: glTF import finished in 0.04s
+00:44:49 | INFO: Data are loaded, start creating Blender stuff
+00:44:49 | INFO: Blender create Mesh node Body
+00:44:49 | INFO: Blender create Mesh node BodyGlow
+00:44:49 | INFO: Blender create Mesh node Head
+00:44:49 | INFO: Blender create Mesh node HeadFace
+00:44:49 | INFO: Blender create Mesh node HeadGlow
+00:44:49 | INFO: Blender create Mesh node Tail
+00:44:49 | INFO: Blender create Mesh node TailGlow
+00:44:49 | INFO: Blender create Mesh node WingL
+00:44:49 | INFO: Blender create Mesh node WingLGlow
+00:44:49 | INFO: Blender create Mesh node WingR
+00:44:49 | INFO: Blender create Mesh node WingRGlow
+00:44:49 | INFO: glTF import finished in 0.04s
+00:44:49 | INFO: Data are loaded, start creating Blender stuff
+00:44:49 | INFO: Blender create Mesh node Body
+00:44:49 | INFO: Blender create Mesh node BodyGlow
+00:44:49 | INFO: Blender create Mesh node Head
+00:44:49 | INFO: Blender create Mesh node HeadFace
+00:44:49 | INFO: Blender create Mesh node HeadGlow
+00:44:49 | INFO: Blender create Mesh node Tail
+00:44:49 | INFO: Blender create Mesh node TailGlow
+00:44:49 | INFO: Blender create Mesh node WingL
+00:44:49 | INFO: Blender create Mesh node WingLGlow
+00:44:49 | INFO: Blender create Mesh node WingR
+00:44:49 | INFO: Blender create Mesh node WingRGlow
+00:44:49 | INFO: glTF import finished in 0.04s
+00:44:49 | INFO: Data are loaded, start creating Blender stuff
+00:44:49 | INFO: Blender create Mesh node Body
+00:44:49 | INFO: Blender create Mesh node BodyGlow
+00:44:49 | INFO: Blender create Mesh node Head
+00:44:49 | INFO: Blender create Mesh node HeadFace
+00:44:49 | INFO: Blender create Mesh node HeadGlow
+00:44:49 | INFO: Blender create Mesh node Tail
+00:44:49 | INFO: Blender create Mesh node TailGlow
+00:44:49 | INFO: Blender create Mesh node WingL
+00:44:49 | INFO: Blender create Mesh node WingLGlow
+00:44:49 | INFO: Blender create Mesh node WingR
+00:44:49 | INFO: Blender create Mesh node WingRGlow
+00:44:49 | INFO: glTF import finished in 0.04s
+01:45.453  render           | Saved: '/home/user/c/qa/pets_v6/GoldenRobin_views.png.tmp.png'
+00:45:11 | INFO: Starting glTF 2.0 export
+00:45:11 | INFO: Extracting primitive: Body
+00:45:11 | INFO: Primitives created: 1
+00:45:11 | INFO: Extracting primitive: BodyFace
+00:45:11 | INFO: Primitives created: 1
+00:45:11 | INFO: Extracting primitive: Crown
+00:45:11 | INFO: Primitives created: 1
+00:45:11 | INFO: Extracting primitive: PuffL
+00:45:11 | INFO: Primitives created: 1
+00:45:11 | INFO: Extracting primitive: PuffR
+00:45:11 | INFO: Primitives created: 1
+00:45:11 | INFO: Finished glTF 2.0 export in 0.01580953598022461 s
+
+PET CloudSlime tris 5608 (cap 6000) h 3.20 len 3.30 w 5.82 cube 0.097 studs, 0 studs  CONTRACT OK
+   parts Body 4736, BodyFace 20, Crown 144, PuffL 354, PuffR 354
+00:45:11 | INFO: Data are loaded, start creating Blender stuff
+00:45:11 | INFO: Blender create Mesh node Body
+00:45:11 | INFO: Blender create Mesh node BodyFace
+00:45:11 | INFO: Blender create Mesh node Crown
+00:45:11 | INFO: Blender create Mesh node PuffL
+00:45:11 | INFO: Blender create Mesh node PuffR
+00:45:11 | INFO: glTF import finished in 0.03s
+00:45:11 | INFO: Data are loaded, start creating Blender stuff
+00:45:11 | INFO: Blender create Mesh node Body
+00:45:11 | INFO: Blender create Mesh node BodyFace
+00:45:11 | INFO: Blender create Mesh node Crown
+00:45:11 | INFO: Blender create Mesh node PuffL
+00:45:11 | INFO: Blender create Mesh node PuffR
+00:45:11 | INFO: glTF import finished in 0.03s
+00:45:11 | INFO: Data are loaded, start creating Blender stuff
+00:45:11 | INFO: Blender create Mesh node Body
+00:45:11 | INFO: Blender create Mesh node BodyFace
+00:45:11 | INFO: Blender create Mesh node Crown
+00:45:11 | INFO: Blender create Mesh node PuffL
+00:45:11 | INFO: Blender create Mesh node PuffR
+00:45:11 | INFO: glTF import finished in 0.03s
+00:45:11 | INFO: Data are loaded, start creating Blender stuff
+00:45:11 | INFO: Blender create Mesh node Body
+00:45:11 | INFO: Blender create Mesh node BodyFace
+00:45:11 | INFO: Blender create Mesh node Crown
+00:45:11 | INFO: Blender create Mesh node PuffL
+00:45:11 | INFO: Blender create Mesh node PuffR
+00:45:12 | INFO: glTF import finished in 0.03s
+01:59.935  render           | Saved: '/home/user/c/qa/pets_v6/CloudSlime_views.png.tmp.png'
+00:45:27 | INFO: Starting glTF 2.0 export
+00:45:27 | INFO: Extracting primitive: Body
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: BodyGlow
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: EarL
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: EarLGlow
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: EarR
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: EarRGlow
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: Head
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: HeadFace
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: Tail
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Extracting primitive: TailGlow
+00:45:27 | INFO: Primitives created: 1
+00:45:27 | INFO: Finished glTF 2.0 export in 0.023540258407592773 s
+
+PET PrismFox tris 5124 (cap 6000) h 3.79 len 4.86 w 0.88 cube 0.063 studs, 10 studs  CONTRACT OK
+   parts Body 2554, BodyGlow 12, Head 928, HeadFace 54, EarL 76, EarLGlow 50, EarR 76, EarRGlow 50, Tail 1242, TailGlow 82
+00:45:27 | INFO: Data are loaded, start creating Blender stuff
+00:45:27 | INFO: Blender create Mesh node Body
+00:45:27 | INFO: Blender create Mesh node BodyGlow
+00:45:27 | INFO: Blender create Mesh node EarL
+00:45:27 | INFO: Blender create Mesh node EarLGlow
+00:45:27 | INFO: Blender create Mesh node EarR
+00:45:27 | INFO: Blender create Mesh node EarRGlow
+00:45:27 | INFO: Blender create Mesh node Head
+00:45:27 | INFO: Blender create Mesh node HeadFace
+00:45:27 | INFO: Blender create Mesh node Tail
+00:45:27 | INFO: Blender create Mesh node TailGlow
+00:45:27 | INFO: glTF import finished in 0.03s
+00:45:27 | INFO: Data are loaded, start creating Blender stuff
+00:45:27 | INFO: Blender create Mesh node Body
+00:45:27 | INFO: Blender create Mesh node BodyGlow
+00:45:27 | INFO: Blender create Mesh node EarL
+00:45:27 | INFO: Blender create Mesh node EarLGlow
+00:45:27 | INFO: Blender create Mesh node EarR
+00:45:27 | INFO: Blender create Mesh node EarRGlow
+00:45:27 | INFO: Blender create Mesh node Head
+00:45:27 | INFO: Blender create Mesh node HeadFace
+00:45:27 | INFO: Blender create Mesh node Tail
+00:45:27 | INFO: Blender create Mesh node TailGlow
+00:45:27 | INFO: glTF import finished in 0.03s
+00:45:27 | INFO: Data are loaded, start creating Blender stuff
+00:45:27 | INFO: Blender create Mesh node Body
+00:45:27 | INFO: Blender create Mesh node BodyGlow
+00:45:27 | INFO: Blender create Mesh node EarL
+00:45:27 | INFO: Blender create Mesh node EarLGlow
+00:45:27 | INFO: Blender create Mesh node EarR
+00:45:27 | INFO: Blender create Mesh node EarRGlow
+00:45:27 | INFO: Blender create Mesh node Head
+00:45:27 | INFO: Blender create Mesh node HeadFace
+00:45:27 | INFO: Blender create Mesh node Tail
+00:45:27 | INFO: Blender create Mesh node TailGlow
+00:45:27 | INFO: glTF import finished in 0.03s
+00:45:27 | INFO: Data are loaded, start creating Blender stuff
+00:45:27 | INFO: Blender create Mesh node Body
+00:45:27 | INFO: Blender create Mesh node BodyGlow
+00:45:27 | INFO: Blender create Mesh node EarL
+00:45:27 | INFO: Blender create Mesh node EarLGlow
+00:45:27 | INFO: Blender create Mesh node EarR
+00:45:27 | INFO: Blender create Mesh node EarRGlow
+00:45:27 | INFO: Blender create Mesh node Head
+00:45:27 | INFO: Blender create Mesh node HeadFace
+00:45:27 | INFO: Blender create Mesh node Tail
+00:45:27 | INFO: Blender create Mesh node TailGlow
+00:45:27 | INFO: glTF import finished in 0.03s
+02:18.343  render           | Saved: '/home/user/c/qa/pets_v6/PrismFox_views.png.tmp.png'
+00:45:46 | INFO: Starting glTF 2.0 export
+00:45:46 | INFO: Extracting primitive: Body
+00:45:46 | INFO: Primitives created: 1
+00:45:46 | INFO: Extracting primitive: Head
+00:45:46 | INFO: Primitives created: 1
+00:45:46 | INFO: Extracting primitive: HeadFace
+00:45:46 | INFO: Primitives created: 1
+00:45:46 | INFO: Extracting primitive: Legs
+00:45:46 | INFO: Primitives created: 1
+00:45:46 | INFO: Extracting primitive: Mane
+00:45:46 | INFO: Primitives created: 1
+00:45:46 | INFO: Extracting primitive: Tail
+00:45:46 | INFO: Primitives created: 1
+00:45:46 | INFO: Finished glTF 2.0 export in 0.021117687225341797 s
+
+PET SkyUnicorn tris 6622 (cap 8000) h 4.40 len 3.54 w 0.94 cube 0.052 studs, 2 studs  CONTRACT OK
+   parts Legs 2256, Body 1864, Head 1660, HeadFace 34, Mane 418, Tail 390
+00:45:46 | INFO: Data are loaded, start creating Blender stuff
+00:45:46 | INFO: Blender create Mesh node Body
+00:45:46 | INFO: Blender create Mesh node Head
+00:45:46 | INFO: Blender create Mesh node HeadFace
+00:45:46 | INFO: Blender create Mesh node Legs
+00:45:46 | INFO: Blender create Mesh node Mane
+00:45:46 | INFO: Blender create Mesh node Tail
+00:45:46 | INFO: glTF import finished in 0.03s
+00:45:46 | INFO: Data are loaded, start creating Blender stuff
+00:45:46 | INFO: Blender create Mesh node Body
+00:45:46 | INFO: Blender create Mesh node Head
+00:45:46 | INFO: Blender create Mesh node HeadFace
+00:45:46 | INFO: Blender create Mesh node Legs
+00:45:46 | INFO: Blender create Mesh node Mane
+00:45:46 | INFO: Blender create Mesh node Tail
+00:45:46 | INFO: glTF import finished in 0.03s
+00:45:46 | INFO: Data are loaded, start creating Blender stuff
+00:45:46 | INFO: Blender create Mesh node Body
+00:45:46 | INFO: Blender create Mesh node Head
+00:45:46 | INFO: Blender create Mesh node HeadFace
+00:45:46 | INFO: Blender create Mesh node Legs
+00:45:46 | INFO: Blender create Mesh node Mane
+00:45:46 | INFO: Blender create Mesh node Tail
+00:45:46 | INFO: glTF import finished in 0.03s
+00:45:46 | INFO: Data are loaded, start creating Blender stuff
+00:45:46 | INFO: Blender create Mesh node Body
+00:45:46 | INFO: Blender create Mesh node Head
+00:45:46 | INFO: Blender create Mesh node HeadFace
+00:45:46 | INFO: Blender create Mesh node Legs
+00:45:46 | INFO: Blender create Mesh node Mane
+00:45:46 | INFO: Blender create Mesh node Tail
+00:45:46 | INFO: glTF import finished in 0.03s
+02:37.081  render           | Saved: '/home/user/c/qa/pets_v6/SkyUnicorn_views.png.tmp.png'
+00:46:03 | INFO: Starting glTF 2.0 export
+00:46:03 | INFO: Extracting primitive: Body
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: BodyGlow
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: Head
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: HeadFace
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: HeadGlow
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: Legs
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: Tail
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: WingL
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: WingLGlow
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: WingR
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Extracting primitive: WingRGlow
+00:46:03 | INFO: Primitives created: 1
+00:46:03 | INFO: Finished glTF 2.0 export in 0.029048681259155273 s
+
+PET RainbowPegasus tris 8536 (cap 9500) h 5.24 len 5.72 w 7.56 cube 0.097 studs, 2 studs  CONTRACT OK
+   parts Legs 892, Body 1184, BodyGlow 12, Head 914, HeadFace 56, HeadGlow 12, WingL 2412, WingLGlow 128, WingR 2412, WingRGlow 128, Tail 386
+00:46:03 | INFO: Data are loaded, start creating Blender stuff
+00:46:03 | INFO: Blender create Mesh node Body
+00:46:03 | INFO: Blender create Mesh node BodyGlow
+00:46:03 | INFO: Blender create Mesh node Head
+00:46:03 | INFO: Blender create Mesh node HeadFace
+00:46:03 | INFO: Blender create Mesh node HeadGlow
+00:46:03 | INFO: Blender create Mesh node Legs
+00:46:03 | INFO: Blender create Mesh node Tail
+00:46:03 | INFO: Blender create Mesh node WingL
+00:46:03 | INFO: Blender create Mesh node WingLGlow
+00:46:03 | INFO: Blender create Mesh node WingR
+00:46:03 | INFO: Blender create Mesh node WingRGlow
+00:46:03 | INFO: glTF import finished in 0.04s
+00:46:03 | INFO: Data are loaded, start creating Blender stuff
+00:46:03 | INFO: Blender create Mesh node Body
+00:46:03 | INFO: Blender create Mesh node BodyGlow
+00:46:03 | INFO: Blender create Mesh node Head
+00:46:03 | INFO: Blender create Mesh node HeadFace
+00:46:03 | INFO: Blender create Mesh node HeadGlow
+00:46:03 | INFO: Blender create Mesh node Legs
+00:46:03 | INFO: Blender create Mesh node Tail
+00:46:03 | INFO: Blender create Mesh node WingL
+00:46:03 | INFO: Blender create Mesh node WingLGlow
+00:46:03 | INFO: Blender create Mesh node WingR
+00:46:03 | INFO: Blender create Mesh node WingRGlow
+00:46:03 | INFO: glTF import finished in 0.04s
+00:46:03 | INFO: Data are loaded, start creating Blender stuff
+00:46:03 | INFO: Blender create Mesh node Body
+00:46:03 | INFO: Blender create Mesh node BodyGlow
+00:46:03 | INFO: Blender create Mesh node Head
+00:46:03 | INFO: Blender create Mesh node HeadFace
+00:46:03 | INFO: Blender create Mesh node HeadGlow
+00:46:03 | INFO: Blender create Mesh node Legs
+00:46:03 | INFO: Blender create Mesh node Tail
+00:46:03 | INFO: Blender create Mesh node WingL
+00:46:03 | INFO: Blender create Mesh node WingLGlow
+00:46:03 | INFO: Blender create Mesh node WingR
+00:46:03 | INFO: Blender create Mesh node WingRGlow
+00:46:03 | INFO: glTF import finished in 0.05s
+00:46:03 | INFO: Data are loaded, start creating Blender stuff
+00:46:03 | INFO: Blender create Mesh node Body
+00:46:03 | INFO: Blender create Mesh node BodyGlow
+00:46:03 | INFO: Blender create Mesh node Head
+00:46:03 | INFO: Blender create Mesh node HeadFace
+00:46:03 | INFO: Blender create Mesh node HeadGlow
+00:46:03 | INFO: Blender create Mesh node Legs
+00:46:03 | INFO: Blender create Mesh node Tail
+00:46:03 | INFO: Blender create Mesh node WingL
+00:46:03 | INFO: Blender create Mesh node WingLGlow
+00:46:03 | INFO: Blender create Mesh node WingR
+00:46:03 | INFO: Blender create Mesh node WingRGlow
+00:46:03 | INFO: glTF import finished in 0.05s
+02:53.782  render           | Saved: '/home/user/c/qa/pets_v6/RainbowPegasus_views.png.tmp.png'
+PET line tidy SparkWolf: 0 lone cubes dropped
+00:46:20 | INFO: Starting glTF 2.0 export
+00:46:20 | INFO: Extracting primitive: Body
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: BodyGlow
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: Head
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: HeadFace
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: HeadGlow
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: Jaw
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: JawFace
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: Legs
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: Tail
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Extracting primitive: TailGlow
+00:46:20 | INFO: Primitives created: 1
+00:46:20 | INFO: Finished glTF 2.0 export in 0.02221059799194336 s
+
+PET SparkWolf tris 5170 (cap 6000) h 3.53 len 5.18 w 1.50 cube 0.075 studs, 0 studs  CONTRACT OK
+   parts Legs 2104, Body 1896, BodyGlow 26, Head 580, HeadFace 36, HeadGlow 12, Jaw 44, JawFace 16, Tail 416, TailGlow 40
+00:46:20 | INFO: Data are loaded, start creating Blender stuff
+00:46:20 | INFO: Blender create Mesh node Body
+00:46:20 | INFO: Blender create Mesh node BodyGlow
+00:46:20 | INFO: Blender create Mesh node Head
+00:46:20 | INFO: Blender create Mesh node HeadFace
+00:46:20 | INFO: Blender create Mesh node HeadGlow
+00:46:20 | INFO: Blender create Mesh node Jaw
+00:46:20 | INFO: Blender create Mesh node JawFace
+00:46:20 | INFO: Blender create Mesh node Legs
+00:46:20 | INFO: Blender create Mesh node Tail
+00:46:20 | INFO: Blender create Mesh node TailGlow
+00:46:20 | INFO: glTF import finished in 0.03s
+00:46:20 | INFO: Data are loaded, start creating Blender stuff
+00:46:20 | INFO: Blender create Mesh node Body
+00:46:20 | INFO: Blender create Mesh node BodyGlow
+00:46:20 | INFO: Blender create Mesh node Head
+00:46:20 | INFO: Blender create Mesh node HeadFace
+00:46:20 | INFO: Blender create Mesh node HeadGlow
+00:46:20 | INFO: Blender create Mesh node Jaw
+00:46:20 | INFO: Blender create Mesh node JawFace
+00:46:20 | INFO: Blender create Mesh node Legs
+00:46:20 | INFO: Blender create Mesh node Tail
+00:46:20 | INFO: Blender create Mesh node TailGlow
+00:46:20 | INFO: glTF import finished in 0.03s
+00:46:20 | INFO: Data are loaded, start creating Blender stuff
+00:46:20 | INFO: Blender create Mesh node Body
+00:46:20 | INFO: Blender create Mesh node BodyGlow
+00:46:20 | INFO: Blender create Mesh node Head
+00:46:20 | INFO: Blender create Mesh node HeadFace
+00:46:20 | INFO: Blender create Mesh node HeadGlow
+00:46:20 | INFO: Blender create Mesh node Jaw
+00:46:20 | INFO: Blender create Mesh node JawFace
+00:46:20 | INFO: Blender create Mesh node Legs
+00:46:20 | INFO: Blender create Mesh node Tail
+00:46:20 | INFO: Blender create Mesh node TailGlow
+00:46:20 | INFO: glTF import finished in 0.03s
+00:46:20 | INFO: Data are loaded, start creating Blender stuff
+00:46:20 | INFO: Blender create Mesh node Body
+00:46:20 | INFO: Blender create Mesh node BodyGlow
+00:46:20 | INFO: Blender create Mesh node Head
+00:46:20 | INFO: Blender create Mesh node HeadFace
+00:46:20 | INFO: Blender create Mesh node HeadGlow
+00:46:20 | INFO: Blender create Mesh node Jaw
+00:46:20 | INFO: Blender create Mesh node JawFace
+00:46:20 | INFO: Blender create Mesh node Legs
+00:46:20 | INFO: Blender create Mesh node Tail
+00:46:20 | INFO: Blender create Mesh node TailGlow
+00:46:20 | INFO: glTF import finished in 0.03s
+03:11.084  render           | Saved: '/home/user/c/qa/pets_v6/SparkWolf_views.png.tmp.png'
+PET line tidy ThunderOwl: 0 lone cubes dropped
+00:46:38 | INFO: Starting glTF 2.0 export
+00:46:38 | INFO: Extracting primitive: Body
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: BodyGlow
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: Head
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: HeadFace
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: HeadGlow
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: Tail
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: TailGlow
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: WingL
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: WingLGlow
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: WingR
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Extracting primitive: WingRGlow
+00:46:38 | INFO: Primitives created: 1
+00:46:38 | INFO: Finished glTF 2.0 export in 0.027983427047729492 s
+
+PET ThunderOwl tris 7126 (cap 8000) h 4.20 len 1.98 w 1.68 cube 0.065 studs, 0 studs  CONTRACT OK
+   parts Body 3584, BodyGlow 16, Head 1578, HeadFace 4, HeadGlow 168, WingL 702, WingLGlow 28, WingR 702, WingRGlow 28, Tail 308, TailGlow 8
+00:46:38 | INFO: Data are loaded, start creating Blender stuff
+00:46:38 | INFO: Blender create Mesh node Body
+00:46:38 | INFO: Blender create Mesh node BodyGlow
+00:46:38 | INFO: Blender create Mesh node Head
+00:46:38 | INFO: Blender create Mesh node HeadFace
+00:46:38 | INFO: Blender create Mesh node HeadGlow
+00:46:38 | INFO: Blender create Mesh node Tail
+00:46:38 | INFO: Blender create Mesh node TailGlow
+00:46:38 | INFO: Blender create Mesh node WingL
+00:46:38 | INFO: Blender create Mesh node WingLGlow
+00:46:38 | INFO: Blender create Mesh node WingR
+00:46:38 | INFO: Blender create Mesh node WingRGlow
+00:46:38 | INFO: glTF import finished in 0.04s
+00:46:38 | INFO: Data are loaded, start creating Blender stuff
+00:46:38 | INFO: Blender create Mesh node Body
+00:46:38 | INFO: Blender create Mesh node BodyGlow
+00:46:38 | INFO: Blender create Mesh node Head
+00:46:38 | INFO: Blender create Mesh node HeadFace
+00:46:38 | INFO: Blender create Mesh node HeadGlow
+00:46:38 | INFO: Blender create Mesh node Tail
+00:46:38 | INFO: Blender create Mesh node TailGlow
+00:46:38 | INFO: Blender create Mesh node WingL
+00:46:38 | INFO: Blender create Mesh node WingLGlow
+00:46:38 | INFO: Blender create Mesh node WingR
+00:46:38 | INFO: Blender create Mesh node WingRGlow
+00:46:38 | INFO: glTF import finished in 0.04s
+00:46:38 | INFO: Data are loaded, start creating Blender stuff
+00:46:38 | INFO: Blender create Mesh node Body
+00:46:38 | INFO: Blender create Mesh node BodyGlow
+00:46:38 | INFO: Blender create Mesh node Head
+00:46:38 | INFO: Blender create Mesh node HeadFace
+00:46:38 | INFO: Blender create Mesh node HeadGlow
+00:46:38 | INFO: Blender create Mesh node Tail
+00:46:38 | INFO: Blender create Mesh node TailGlow
+00:46:38 | INFO: Blender create Mesh node WingL
+00:46:38 | INFO: Blender create Mesh node WingLGlow
+00:46:38 | INFO: Blender create Mesh node WingR
+00:46:38 | INFO: Blender create Mesh node WingRGlow
+00:46:38 | INFO: glTF import finished in 0.04s
+00:46:38 | INFO: Data are loaded, start creating Blender stuff
+00:46:38 | INFO: Blender create Mesh node Body
+00:46:38 | INFO: Blender create Mesh node BodyGlow
+00:46:38 | INFO: Blender create Mesh node Head
+00:46:38 | INFO: Blender create Mesh node HeadFace
+00:46:38 | INFO: Blender create Mesh node HeadGlow
+00:46:38 | INFO: Blender create Mesh node Tail
+00:46:38 | INFO: Blender create Mesh node TailGlow
+00:46:38 | INFO: Blender create Mesh node WingL
+00:46:38 | INFO: Blender create Mesh node WingLGlow
+00:46:38 | INFO: Blender create Mesh node WingR
+00:46:38 | INFO: Blender create Mesh node WingRGlow
+00:46:38 | INFO: glTF import finished in 0.04s
+03:42.809  render           | Saved: '/home/user/c/qa/pets_v6/ThunderOwl_views.png.tmp.png'
+PET line tidy LightningGriffin: 0 lone cubes dropped
+00:47:09 | INFO: Starting glTF 2.0 export
+00:47:09 | INFO: Extracting primitive: Body
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: BodyGlow
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: Head
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: HeadFace
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: HeadGlow
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: Legs
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: Tail
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: TailGlow
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: WingL
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: WingLGlow
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: WingR
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Extracting primitive: WingRGlow
+00:47:09 | INFO: Primitives created: 1
+00:47:09 | INFO: Finished glTF 2.0 export in 0.02765965461730957 s
+
+PET LightningGriffin tris 7124 (cap 8000) h 4.37 len 5.00 w 3.97 cube 0.079 studs, 2 studs  CONTRACT OK
+   parts Legs 1580, Body 1174, BodyGlow 22, Head 234, HeadFace 12, HeadGlow 52, WingL 1560, WingLGlow 342, WingR 1564, WingRGlow 338, Tail 196, TailGlow 50
+00:47:09 | INFO: Data are loaded, start creating Blender stuff
+00:47:09 | INFO: Blender create Mesh node Body
+00:47:09 | INFO: Blender create Mesh node BodyGlow
+00:47:09 | INFO: Blender create Mesh node Head
+00:47:09 | INFO: Blender create Mesh node HeadFace
+00:47:09 | INFO: Blender create Mesh node HeadGlow
+00:47:09 | INFO: Blender create Mesh node Legs
+00:47:09 | INFO: Blender create Mesh node Tail
+00:47:09 | INFO: Blender create Mesh node TailGlow
+00:47:09 | INFO: Blender create Mesh node WingL
+00:47:09 | INFO: Blender create Mesh node WingLGlow
+00:47:09 | INFO: Blender create Mesh node WingR
+00:47:09 | INFO: Blender create Mesh node WingRGlow
+00:47:09 | INFO: glTF import finished in 0.04s
+00:47:09 | INFO: Data are loaded, start creating Blender stuff
+00:47:09 | INFO: Blender create Mesh node Body
+00:47:09 | INFO: Blender create Mesh node BodyGlow
+00:47:09 | INFO: Blender create Mesh node Head
+00:47:09 | INFO: Blender create Mesh node HeadFace
+00:47:09 | INFO: Blender create Mesh node HeadGlow
+00:47:09 | INFO: Blender create Mesh node Legs
+00:47:09 | INFO: Blender create Mesh node Tail
+00:47:09 | INFO: Blender create Mesh node TailGlow
+00:47:09 | INFO: Blender create Mesh node WingL
+00:47:09 | INFO: Blender create Mesh node WingLGlow
+00:47:09 | INFO: Blender create Mesh node WingR
+00:47:09 | INFO: Blender create Mesh node WingRGlow
+00:47:09 | INFO: glTF import finished in 0.04s
+00:47:09 | INFO: Data are loaded, start creating Blender stuff
+00:47:09 | INFO: Blender create Mesh node Body
+00:47:09 | INFO: Blender create Mesh node BodyGlow
+00:47:09 | INFO: Blender create Mesh node Head
+00:47:09 | INFO: Blender create Mesh node HeadFace
+00:47:09 | INFO: Blender create Mesh node HeadGlow
+00:47:09 | INFO: Blender create Mesh node Legs
+00:47:09 | INFO: Blender create Mesh node Tail
+00:47:09 | INFO: Blender create Mesh node TailGlow
+00:47:09 | INFO: Blender create Mesh node WingL
+00:47:09 | INFO: Blender create Mesh node WingLGlow
+00:47:09 | INFO: Blender create Mesh node WingR
+00:47:09 | INFO: Blender create Mesh node WingRGlow
+00:47:09 | INFO: glTF import finished in 0.04s
+00:47:09 | INFO: Data are loaded, start creating Blender stuff
+00:47:09 | INFO: Blender create Mesh node Body
+00:47:09 | INFO: Blender create Mesh node BodyGlow
+00:47:09 | INFO: Blender create Mesh node Head
+00:47:09 | INFO: Blender create Mesh node HeadFace
+00:47:09 | INFO: Blender create Mesh node HeadGlow
+00:47:09 | INFO: Blender create Mesh node Legs
+00:47:09 | INFO: Blender create Mesh node Tail
+00:47:09 | INFO: Blender create Mesh node TailGlow
+00:47:09 | INFO: Blender create Mesh node WingL
+00:47:09 | INFO: Blender create Mesh node WingLGlow
+00:47:09 | INFO: Blender create Mesh node WingR
+00:47:09 | INFO: Blender create Mesh node WingRGlow
+00:47:09 | INFO: glTF import finished in 0.04s
+04:11.299  render           | Saved: '/home/user/c/qa/pets_v6/LightningGriffin_views.png.tmp.png'
+PET line tidy StormDragon: 0 lone cubes dropped
+00:47:39 | INFO: Starting glTF 2.0 export
+00:47:39 | INFO: Extracting primitive: Body
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: BodyGlow
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: Head
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: HeadFace
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: HeadGlow
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: Jaw
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: JawFace
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: Tail
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: TailGlow
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: WingL
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: WingLGlow
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: WingR
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Extracting primitive: WingRGlow
+00:47:39 | INFO: Primitives created: 1
+00:47:39 | INFO: Finished glTF 2.0 export in 0.06706786155700684 s
+
+PET StormDragon tris 10690 (cap 12000) h 4.38 len 7.54 w 6.74 cube 0.099 studs, 2 studs  CONTRACT OK
+   parts Body 3004, BodyGlow 36, Head 632, HeadFace 60, HeadGlow 138, Jaw 34, JawFace 24, WingL 2742, WingLGlow 254, WingR 2742, WingRGlow 254, Tail 746, TailGlow 24
+00:47:39 | INFO: Data are loaded, start creating Blender stuff
+00:47:39 | INFO: Blender create Mesh node Body
+00:47:39 | INFO: Blender create Mesh node BodyGlow
+00:47:39 | INFO: Blender create Mesh node Head
+00:47:39 | INFO: Blender create Mesh node HeadFace
+00:47:39 | INFO: Blender create Mesh node HeadGlow
+00:47:39 | INFO: Blender create Mesh node Jaw
+00:47:39 | INFO: Blender create Mesh node JawFace
+00:47:39 | INFO: Blender create Mesh node Tail
+00:47:39 | INFO: Blender create Mesh node TailGlow
+00:47:39 | INFO: Blender create Mesh node WingL
+00:47:39 | INFO: Blender create Mesh node WingLGlow
+00:47:39 | INFO: Blender create Mesh node WingR
+00:47:39 | INFO: Blender create Mesh node WingRGlow
+00:47:39 | INFO: glTF import finished in 0.08s
+00:47:39 | INFO: Data are loaded, start creating Blender stuff
+00:47:39 | INFO: Blender create Mesh node Body
+00:47:39 | INFO: Blender create Mesh node BodyGlow
+00:47:39 | INFO: Blender create Mesh node Head
+00:47:39 | INFO: Blender create Mesh node HeadFace
+00:47:39 | INFO: Blender create Mesh node HeadGlow
+00:47:39 | INFO: Blender create Mesh node Jaw
+00:47:39 | INFO: Blender create Mesh node JawFace
+00:47:39 | INFO: Blender create Mesh node Tail
+00:47:39 | INFO: Blender create Mesh node TailGlow
+00:47:39 | INFO: Blender create Mesh node WingL
+00:47:39 | INFO: Blender create Mesh node WingLGlow
+00:47:39 | INFO: Blender create Mesh node WingR
+00:47:39 | INFO: Blender create Mesh node WingRGlow
+00:47:39 | INFO: glTF import finished in 0.08s
+00:47:39 | INFO: Data are loaded, start creating Blender stuff
+00:47:39 | INFO: Blender create Mesh node Body
+00:47:39 | INFO: Blender create Mesh node BodyGlow
+00:47:39 | INFO: Blender create Mesh node Head
+00:47:39 | INFO: Blender create Mesh node HeadFace
+00:47:39 | INFO: Blender create Mesh node HeadGlow
+00:47:39 | INFO: Blender create Mesh node Jaw
+00:47:39 | INFO: Blender create Mesh node JawFace
+00:47:39 | INFO: Blender create Mesh node Tail
+00:47:39 | INFO: Blender create Mesh node TailGlow
+00:47:39 | INFO: Blender create Mesh node WingL
+00:47:39 | INFO: Blender create Mesh node WingLGlow
+00:47:39 | INFO: Blender create Mesh node WingR
+00:47:39 | INFO: Blender create Mesh node WingRGlow
+00:47:39 | INFO: glTF import finished in 0.08s
+00:47:39 | INFO: Data are loaded, start creating Blender stuff
+00:47:39 | INFO: Blender create Mesh node Body
+00:47:39 | INFO: Blender create Mesh node BodyGlow
+00:47:39 | INFO: Blender create Mesh node Head
+00:47:39 | INFO: Blender create Mesh node HeadFace
+00:47:39 | INFO: Blender create Mesh node HeadGlow
+00:47:39 | INFO: Blender create Mesh node Jaw
+00:47:39 | INFO: Blender create Mesh node JawFace
+00:47:39 | INFO: Blender create Mesh node Tail
+00:47:39 | INFO: Blender create Mesh node TailGlow
+00:47:39 | INFO: Blender create Mesh node WingL
+00:47:39 | INFO: Blender create Mesh node WingLGlow
+00:47:39 | INFO: Blender create Mesh node WingR
+00:47:39 | INFO: Blender create Mesh node WingRGlow
+00:47:39 | INFO: glTF import finished in 0.08s
+04:35.821  render           | Saved: '/home/user/c/qa/pets_v6/StormDragon_views.png.tmp.png'
+PET line tidy OrbitDrone: 0 lone cubes dropped
+00:48:02 | INFO: Starting glTF 2.0 export
+00:48:02 | INFO: Extracting primitive: Body
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: BodyFace
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: BodyGlow
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: Ring
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: RingGlow
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: ThrusterL
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: ThrusterLGlow
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: ThrusterR
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Extracting primitive: ThrusterRGlow
+00:48:02 | INFO: Primitives created: 1
+00:48:02 | INFO: Finished glTF 2.0 export in 0.022719383239746094 s
+
+PET OrbitDrone tris 5582 (cap 6000) h 3.40 len 3.40 w 4.70 cube 0.081 studs, 10 studs  CONTRACT OK
+   parts Body 1740, BodyGlow 142, BodyFace 12, Ring 1408, RingGlow 862, ThrusterL 612, ThrusterLGlow 96, ThrusterR 614, ThrusterRGlow 96
+00:48:02 | INFO: Data are loaded, start creating Blender stuff
+00:48:02 | INFO: Blender create Mesh node Body
+00:48:02 | INFO: Blender create Mesh node BodyFace
+00:48:02 | INFO: Blender create Mesh node BodyGlow
+00:48:02 | INFO: Blender create Mesh node Ring
+00:48:02 | INFO: Blender create Mesh node RingGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterL
+00:48:02 | INFO: Blender create Mesh node ThrusterLGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterR
+00:48:02 | INFO: Blender create Mesh node ThrusterRGlow
+00:48:02 | INFO: glTF import finished in 0.03s
+00:48:02 | INFO: Data are loaded, start creating Blender stuff
+00:48:02 | INFO: Blender create Mesh node Body
+00:48:02 | INFO: Blender create Mesh node BodyFace
+00:48:02 | INFO: Blender create Mesh node BodyGlow
+00:48:02 | INFO: Blender create Mesh node Ring
+00:48:02 | INFO: Blender create Mesh node RingGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterL
+00:48:02 | INFO: Blender create Mesh node ThrusterLGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterR
+00:48:02 | INFO: Blender create Mesh node ThrusterRGlow
+00:48:02 | INFO: glTF import finished in 0.03s
+00:48:02 | INFO: Data are loaded, start creating Blender stuff
+00:48:02 | INFO: Blender create Mesh node Body
+00:48:02 | INFO: Blender create Mesh node BodyFace
+00:48:02 | INFO: Blender create Mesh node BodyGlow
+00:48:02 | INFO: Blender create Mesh node Ring
+00:48:02 | INFO: Blender create Mesh node RingGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterL
+00:48:02 | INFO: Blender create Mesh node ThrusterLGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterR
+00:48:02 | INFO: Blender create Mesh node ThrusterRGlow
+00:48:02 | INFO: glTF import finished in 0.03s
+00:48:02 | INFO: Data are loaded, start creating Blender stuff
+00:48:02 | INFO: Blender create Mesh node Body
+00:48:02 | INFO: Blender create Mesh node BodyFace
+00:48:02 | INFO: Blender create Mesh node BodyGlow
+00:48:02 | INFO: Blender create Mesh node Ring
+00:48:02 | INFO: Blender create Mesh node RingGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterL
+00:48:02 | INFO: Blender create Mesh node ThrusterLGlow
+00:48:02 | INFO: Blender create Mesh node ThrusterR
+00:48:02 | INFO: Blender create Mesh node ThrusterRGlow
+00:48:02 | INFO: glTF import finished in 0.03s
+05:03.155  render           | Saved: '/home/user/c/qa/pets_v6/OrbitDrone_views.png.tmp.png'
+PET line tidy StarHamster: 0 lone cubes dropped
+00:48:30 | INFO: Starting glTF 2.0 export
+00:48:30 | INFO: Extracting primitive: Body
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Extracting primitive: Head
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Extracting primitive: HeadFace
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Extracting primitive: Jetpack
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Extracting primitive: JetpackGlow
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Extracting primitive: JetpackGlow2
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Extracting primitive: Ring
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Extracting primitive: RingGlow
+00:48:30 | INFO: Primitives created: 1
+00:48:30 | INFO: Finished glTF 2.0 export in 0.06772637367248535 s
+
+PET StarHamster tris 7244 (cap 8000) h 4.20 len 3.51 w 2.36 cube 0.074 studs, 2 studs  CONTRACT OK
+   parts Body 3922, Head 1476, HeadFace 40, Ring 916, RingGlow 328, Jetpack 362, JetpackGlow 92, JetpackGlow2 108
+00:48:30 | INFO: Data are loaded, start creating Blender stuff
+00:48:30 | INFO: Blender create Mesh node Body
+00:48:30 | INFO: Blender create Mesh node Head
+00:48:30 | INFO: Blender create Mesh node HeadFace
+00:48:30 | INFO: Blender create Mesh node Jetpack
+00:48:30 | INFO: Blender create Mesh node JetpackGlow
+00:48:30 | INFO: Blender create Mesh node JetpackGlow2
+00:48:30 | INFO: Blender create Mesh node Ring
+00:48:30 | INFO: Blender create Mesh node RingGlow
+00:48:30 | INFO: glTF import finished in 0.03s
+00:48:30 | INFO: Data are loaded, start creating Blender stuff
+00:48:30 | INFO: Blender create Mesh node Body
+00:48:30 | INFO: Blender create Mesh node Head
+00:48:30 | INFO: Blender create Mesh node HeadFace
+00:48:30 | INFO: Blender create Mesh node Jetpack
+00:48:30 | INFO: Blender create Mesh node JetpackGlow
+00:48:30 | INFO: Blender create Mesh node JetpackGlow2
+00:48:30 | INFO: Blender create Mesh node Ring
+00:48:30 | INFO: Blender create Mesh node RingGlow
+00:48:30 | INFO: glTF import finished in 0.03s
+00:48:30 | INFO: Data are loaded, start creating Blender stuff
+00:48:30 | INFO: Blender create Mesh node Body
+00:48:30 | INFO: Blender create Mesh node Head
+00:48:30 | INFO: Blender create Mesh node HeadFace
+00:48:30 | INFO: Blender create Mesh node Jetpack
+00:48:30 | INFO: Blender create Mesh node JetpackGlow
+00:48:30 | INFO: Blender create Mesh node JetpackGlow2
+00:48:30 | INFO: Blender create Mesh node Ring
+00:48:30 | INFO: Blender create Mesh node RingGlow
+00:48:30 | INFO: glTF import finished in 0.03s
+00:48:30 | INFO: Data are loaded, start creating Blender stuff
+00:48:30 | INFO: Blender create Mesh node Body
+00:48:30 | INFO: Blender create Mesh node Head
+00:48:30 | INFO: Blender create Mesh node HeadFace
+00:48:30 | INFO: Blender create Mesh node Jetpack
+00:48:30 | INFO: Blender create Mesh node JetpackGlow
+00:48:30 | INFO: Blender create Mesh node JetpackGlow2
+00:48:30 | INFO: Blender create Mesh node Ring
+00:48:30 | INFO: Blender create Mesh node RingGlow
+00:48:30 | INFO: glTF import finished in 0.03s
+05:32.950  render           | Saved: '/home/user/c/qa/pets_v6/StarHamster_views.png.tmp.png'
+00:49:01 | INFO: Starting glTF 2.0 export
+00:49:01 | INFO: Extracting primitive: Body
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: BodyGlow
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: EarL
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: EarLGlow
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: EarR
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: EarRGlow
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: Head
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: HeadGlow
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: Legs
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: Tail
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Extracting primitive: TailGlow
+00:49:01 | INFO: Primitives created: 1
+00:49:01 | INFO: Finished glTF 2.0 export in 0.02891683578491211 s
+
+PET MechaDog tris 6926 (cap 8000) h 4.19 len 4.90 w 1.42 cube 0.059 studs, 2 studs  CONTRACT OK
+   parts Legs 4106, Body 1876, BodyGlow 32, Head 408, HeadGlow 16, EarL 58, EarLGlow 30, EarR 58, EarRGlow 30, Tail 216, TailGlow 96
+00:49:01 | INFO: Data are loaded, start creating Blender stuff
+00:49:01 | INFO: Blender create Mesh node Body
+00:49:01 | INFO: Blender create Mesh node BodyGlow
+00:49:01 | INFO: Blender create Mesh node EarL
+00:49:01 | INFO: Blender create Mesh node EarLGlow
+00:49:01 | INFO: Blender create Mesh node EarR
+00:49:01 | INFO: Blender create Mesh node EarRGlow
+00:49:01 | INFO: Blender create Mesh node Head
+00:49:01 | INFO: Blender create Mesh node HeadGlow
+00:49:01 | INFO: Blender create Mesh node Legs
+00:49:01 | INFO: Blender create Mesh node Tail
+00:49:01 | INFO: Blender create Mesh node TailGlow
+00:49:01 | INFO: glTF import finished in 0.04s
+00:49:01 | INFO: Data are loaded, start creating Blender stuff
+00:49:01 | INFO: Blender create Mesh node Body
+00:49:01 | INFO: Blender create Mesh node BodyGlow
+00:49:01 | INFO: Blender create Mesh node EarL
+00:49:01 | INFO: Blender create Mesh node EarLGlow
+00:49:01 | INFO: Blender create Mesh node EarR
+00:49:01 | INFO: Blender create Mesh node EarRGlow
+00:49:01 | INFO: Blender create Mesh node Head
+00:49:01 | INFO: Blender create Mesh node HeadGlow
+00:49:01 | INFO: Blender create Mesh node Legs
+00:49:01 | INFO: Blender create Mesh node Tail
+00:49:01 | INFO: Blender create Mesh node TailGlow
+00:49:01 | INFO: glTF import finished in 0.04s
+00:49:01 | INFO: Data are loaded, start creating Blender stuff
+00:49:01 | INFO: Blender create Mesh node Body
+00:49:01 | INFO: Blender create Mesh node BodyGlow
+00:49:01 | INFO: Blender create Mesh node EarL
+00:49:01 | INFO: Blender create Mesh node EarLGlow
+00:49:01 | INFO: Blender create Mesh node EarR
+00:49:01 | INFO: Blender create Mesh node EarRGlow
+00:49:01 | INFO: Blender create Mesh node Head
+00:49:01 | INFO: Blender create Mesh node HeadGlow
+00:49:01 | INFO: Blender create Mesh node Legs
+00:49:01 | INFO: Blender create Mesh node Tail
+00:49:01 | INFO: Blender create Mesh node TailGlow
+00:49:01 | INFO: glTF import finished in 0.04s
+00:49:01 | INFO: Data are loaded, start creating Blender stuff
+00:49:01 | INFO: Blender create Mesh node Body
+00:49:01 | INFO: Blender create Mesh node BodyGlow
+00:49:01 | INFO: Blender create Mesh node EarL
+00:49:01 | INFO: Blender create Mesh node EarLGlow
+00:49:01 | INFO: Blender create Mesh node EarR
+00:49:01 | INFO: Blender create Mesh node EarRGlow
+00:49:01 | INFO: Blender create Mesh node Head
+00:49:01 | INFO: Blender create Mesh node HeadGlow
+00:49:01 | INFO: Blender create Mesh node Legs
+00:49:01 | INFO: Blender create Mesh node Tail
+00:49:01 | INFO: Blender create Mesh node TailGlow
+00:49:01 | INFO: glTF import finished in 0.04s
