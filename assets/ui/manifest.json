@@ -27,27 +27,27 @@
  {
   "file": "icon_shop.png",
   "name": "icon_shop",
-  "use": "Sidebar Shop: green cart with gold crown (REF-193)."
+  "use": "Shop: winged star crate."
  },
  {
   "file": "icon_wings.png",
   "name": "icon_wings",
-  "use": "Sidebar Wings: white feathered wing pair (REF-177)."
+  "use": "Wings: wing pair with a star gem and constellations on the feathers."
  },
  {
   "file": "icon_index.png",
   "name": "icon_index",
-  "use": "Sidebar Index: purple open book with gold star (REF-190)."
+  "use": "Pet Index: open book with a star chart across its pages."
  },
  {
   "file": "icon_pets.png",
   "name": "icon_pets",
-  "use": "Sidebar Pets: orange paw (REF-177)."
+  "use": "Pets: a sky fox face with a star on its brow."
  },
  {
   "file": "icon_daily.png",
   "name": "icon_daily",
-  "use": "Sidebar Daily: blue gift with gold ribbon (REF-192)."
+  "use": "Daily reward: night-blue gift with a moon tag and stars."
  },
  {
   "file": "icon_luck.png",
@@ -77,7 +77,7 @@
  {
   "file": "icon_paw.png",
   "name": "icon_paw",
-  "use": "Equipped badge: green disc with white paw (REF-179)."
+  "use": "Equipped pets counter: green paw on its own."
  },
  {
   "file": "icon_close.png",
@@ -92,7 +92,7 @@
  {
   "file": "icon_gift.png",
   "name": "icon_gift",
-  "use": "Rewards / free gifts: pink gift with gold ribbon."
+  "use": "Gift: pink gift sealed with a gold star."
  },
  {
   "file": "vfx_star4.png",
@@ -132,12 +132,12 @@
  {
   "file": "icon_check.png",
   "name": "icon_check",
-  "use": "Confirm / claimed / owned: white tick on a green disc."
+  "use": "Confirm / claimed / owned: green tick on its own."
  },
  {
   "file": "icon_plus.png",
   "name": "icon_plus",
-  "use": "Add / buy more / expand slots: white plus on a green disc."
+  "use": "Add / buy more / expand slots: green plus on its own."
  },
  {
   "file": "icon_star.png",
@@ -177,7 +177,7 @@
  {
   "file": "icon_info.png",
   "name": "icon_info",
-  "use": "Info / help button: white i on a blue disc."
+  "use": "Info / help button: blue i on its own."
  },
  {
   "file": "icon_skip.png",

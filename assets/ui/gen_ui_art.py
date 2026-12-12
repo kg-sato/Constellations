@@ -242,6 +242,13 @@ def feather_parts(x, y, cx, cy, ang, hl, hw, p, qp=None):
 def disc(x, y, p):
     return P(circle(x, y, 0, 0, 0.86), p)
 
+def constellation(x, y, pts, links, color=(255, 246, 200), r=0.05, w=0.016, alpha=1.0):
+    """Day 7 game motif: star dots joined by thin lines, the Constellation look on an icon's face."""
+    parts = [F(stroke(x, y, [pts[a], pts[b]], w), color, alpha * 0.85) for a, b in links]
+    for i, (px_, py_) in enumerate(pts):
+        parts.append(F(circle(x, y, px_, py_, r * (1.25 if i == 0 else 1.0)), color, alpha))
+    return parts
+
 
 # ---------------------------------------------------------------- icons
 def i_stardust(x, y):
@@ -289,11 +296,9 @@ def i_index(x, y):
     left = bez((-0.8, -0.5), (-0.38, -0.66), (-0.02, -0.38)) + bez((-0.02, 0.54), (-0.4, 0.34), (-0.8, 0.42))
     right = [(-px, py) for px, py in left][::-1]
     tan = (196, 150, 98)
-    lines = []
-    for k in range(3):
-        oy = -0.24 + k * 0.2
-        lines.append(L(stroke(x, y, bez((-0.68, oy), (-0.38, oy - 0.12), (-0.14, oy + 0.06)), 0.018), tan))
-        lines.append(L(stroke(x, y, bez((0.68, oy), (0.38, oy - 0.12), (0.14, oy + 0.06)), 0.018), tan))
+    # Day 7: the pages are a star chart (one constellation across the spread), not ruled lines of text
+    lines = constellation(x, y, [(-0.56, -0.28), (-0.3, -0.1), (-0.48, 0.2), (-0.18, 0.3), (0.2, 0.0), (0.44, -0.24), (0.52, 0.22)],
+                          [(0, 1), (1, 2), (2, 3), (1, 4), (4, 5), (4, 6)], color=(70, 90, 180), r=0.045, w=0.014)
     return [P(poly(x, y, cover, 0.05), PURPLE, gloss=False), P(poly(x, y, left, 0.02), CREAM), P(poly(x, y, right, 0.02), CREAM),
             L(stroke(x, y, [(0, -0.36), (0, 0.55)], 0.03), CREAM["out"])] + lines + \
            [star5(x, y, 0.56, -0.62, 0.32, GOLD, 0.5, facet=0.1), S(x, y, 0.2, -0.76, 0.1)]
@@ -305,26 +310,52 @@ def i_trash(x, y):
             P(poly(x, y, body, 0.07), RED)] + grooves + [P(box(x, y, 0, -0.48, 0.68, 0.11, 0.08), RED)]
 
 def i_daily(x, y):
-    return gift_parts(x, y, BLUE) + [S(x, y, -0.4, 0.1, 0.11)]
+    # Day 7: tonight's gift, a night-blue box with a crescent-moon tag and stars (was a plain blue gift)
+    night = pal((150, 170, 255), (60, 52, 190), (24, 18, 96))
+    moon = sub(circle(x, y, 0.42, 0.44, 0.2), circle(x, y, 0.52, 0.37, 0.16))
+    return gift_parts(x, y, night) + constellation(x, y, [(-0.5, 0.1), (-0.32, 0.42), (-0.52, 0.62)], [(0, 1), (1, 2)], r=0.05) + \
+           [P(moon, GOLD, ow=0.06), S(x, y, -0.42, -0.12, 0.1)]
 
 def i_gift(x, y):
-    return gift_parts(x, y, PINK) + [S(x, y, 0.42, 0.12, 0.11)]
+    # Day 7: a gift sealed with a gold star (was a plain pink gift)
+    return gift_parts(x, y, PINK) + [star5(x, y, 0, 0.36, 0.24, GOLD, 0.48, facet=0.1, ow=0.05), S(x, y, 0.42, 0.12, 0.11)]
 
 def i_shop(x, y):
-    basket = [(-0.56, -0.3), (0.86, -0.3), (0.66, 0.28), (-0.42, 0.28)]
+    # Day 7: the game's own shop, a winged star crate (was a stock shopping cart)
     dk = GREEN["out"] * 0.65 + GREEN["bot"] * 0.35
-    grid = [L(stroke(x, y, [(gx, -0.18), (gx - 0.04 * np.sign(gx - 0.15), 0.18)], 0.03), dk) for gx in (-0.2, 0.15, 0.5)]
-    grid.append(L(stroke(x, y, [(-0.46, 0.0), (0.74, 0.0)], 0.03), dk))
-    return [P(stroke(x, y, [(-0.9, -0.62), (-0.66, -0.62), (-0.44, 0.44), (0.62, 0.44)], 0.065), GREEN, gloss=False)] + \
-           crown_parts(x, y, 0.16, -0.55, 0.42) + \
-           [P(poly(x, y, basket, 0.05), GREEN)] + grid + \
-           [P(circle(x, y, -0.3, 0.7, 0.15), GREEN, gloss=False), P(circle(x, y, 0.46, 0.7, 0.15), GREEN, gloss=False)]
+    wings = wing_parts(x, y, -0.62, -0.14, -1, SKY, 30, False) + wing_parts(x, y, 0.62, -0.14, 1, SKY, 30, False)
+    return [G(x, y, 0, -0.1, 0.6, (190, 255, 150), 0.45)] + wings + \
+           [P(box(x, y, 0, 0.5, 1.0, 0.66, 0.12), GREEN),
+            L(stroke(x, y, [(-0.84, 0.02), (0.84, 0.02)], 0.04), dk),
+            P(box(x, y, 0, -0.22, 1.1, 0.22, 0.1), GREEN),
+            star5(x, y, 0, 0.52, 0.56, GOLD, 0.48, facet=0.12),
+            S(x, y, -0.7, 0.86, 0.14), S(x, y, 0.84, -0.7, 0.16)]
+
 
 def i_pets(x, y):
-    return paw_parts(x, y, 0, 0, 1.0, ORANGE)
+    # Day 7: a pet's face (a sky fox with a star on its brow) instead of a stock paw print
+    head = smin(ellipse(x, y, 0, 0.12, 0.66, 0.54), poly(x, y, [(-0.62, 0.1), (0.62, 0.1), (0.0, 0.78)], 0.1), 0.12)
+    ear = lambda sx: poly(x, y, [(sx * 0.2, -0.3), (sx * 0.74, -0.86), (sx * 0.7, -0.16)], 0.06)
+    inner = lambda sx: poly(x, y, [(sx * 0.34, -0.32), (sx * 0.66, -0.66), (sx * 0.62, -0.26)], 0.03)
+    cheeks = U(ellipse(x, y, -0.3, 0.38, 0.3, 0.2, 20), ellipse(x, y, 0.3, 0.38, 0.3, 0.2, -20), ellipse(x, y, 0, 0.52, 0.18, 0.2))
+    eye = lambda sx: ellipse(x, y, sx * 0.27, 0.06, 0.085, 0.12, sx * -12)
+    return [P(ear(-1), ORANGE, gloss=False), P(ear(1), ORANGE, gloss=False),
+            F(inner(-1), (255, 236, 220)), F(inner(1), (255, 236, 220)),
+            P(head, ORANGE),
+            F(cheeks, (255, 246, 232)),
+            L(U(eye(-1), eye(1)), NAVYLINE),
+            F(U(circle(x, y, -0.29, 0.02, 0.03), circle(x, y, 0.25, 0.02, 0.03)), (255, 255, 255)),
+            L(ellipse(x, y, 0, 0.66, 0.08, 0.06), NAVYLINE),
+            star5(x, y, 0, -0.3, 0.16, CYAN, 0.48, facet=0, ow=0.04),
+            S(x, y, 0.64, 0.42, 0.1)]
 
 def i_wings(x, y):
-    return wing_parts(x, y, -0.1, 0.3, -1, SKY, 18, False) + wing_parts(x, y, 0.1, 0.3, 1, SKY, 18, False)
+    # Day 7: the player's wings with a star gem between them and a constellation on the feathers (was plain wings)
+    return [G(x, y, 0, 0.2, 0.4, (190, 220, 255), 0.5)] + \
+           wing_parts(x, y, -0.1, 0.3, -1, SKY, 18, False) + wing_parts(x, y, 0.1, 0.3, 1, SKY, 18, False) + \
+           constellation(x, y, [(-0.7, -0.3), (-0.46, -0.02), (-0.66, 0.16)], [(0, 1), (1, 2)], color=(60, 110, 200), r=0.04, w=0.014) + \
+           constellation(x, y, [(0.7, -0.3), (0.46, -0.02), (0.66, 0.16)], [(0, 1), (1, 2)], color=(60, 110, 200), r=0.04, w=0.014) + \
+           [P(poly(x, y, xform([(0, -1), (0.7, 0), (0, 1), (-0.7, 0)], 0, 0.3, 0.26), 0.02), GEM, facet=(0, 0.3, 2, 0, 0.2), ow=0.06)]
 
 def i_egg(x, y):
     lx, ly = x, y - 0.1
@@ -348,7 +379,8 @@ def i_lock(x, y):
             P(box(x, y, 0, 0.34, 0.64, 0.48, 0.13), GOLD), L(hole, GOLD["out"] * 0.8)]
 
 def i_paw(x, y):
-    return [disc(x, y, GREEN)] + paw_parts(x, y, 0, 0.02, 0.58, WHITE, ow=0.05, gloss=False)
+    # Day 7: the paw alone in green (the green disc behind it is gone)
+    return paw_parts(x, y, 0, 0.02, 0.95, GREEN)
 
 def i_close(x, y):
     return [P(smin(box(x, y, 0, 0, 0.82, 0.21, 0.2, 45), box(x, y, 0, 0, 0.82, 0.21, 0.2, -45), 0.05), WHITE)]
@@ -376,13 +408,16 @@ def i_settings(x, y):
     return [P(sub(g, circle(x, y, 0, 0, 0.25)), SILVER)]
 
 def i_check(x, y):
-    return [disc(x, y, GREEN), P(stroke(x, y, [(-0.4, 0.02), (-0.1, 0.32), (0.44, -0.3)], 0.15), WHITE, ow=0.06, pal_out=GREEN)]
+    # Day 7: a green tick on its own (no disc behind it)
+    return [P(stroke(x, y, [(-0.62, 0.02), (-0.16, 0.5), (0.68, -0.48)], 0.2), GREEN)]
 
 def i_plus(x, y):
-    return [disc(x, y, GREEN), P(U(box(x, y, 0, 0, 0.48, 0.14, 0.1), box(x, y, 0, 0, 0.14, 0.48, 0.1)), WHITE, ow=0.06, pal_out=GREEN)]
+    # Day 7: a green plus on its own (no disc behind it)
+    return [P(U(box(x, y, 0, 0, 0.78, 0.22, 0.14), box(x, y, 0, 0, 0.22, 0.78, 0.14)), GREEN)]
 
 def i_info(x, y):
-    return [disc(x, y, BLUE), P(U(circle(x, y, 0, -0.4, 0.14), box(x, y, 0, 0.16, 0.13, 0.36, 0.1)), WHITE, ow=0.06, pal_out=BLUE)]
+    # Day 7: a blue "i" on its own (no disc behind it)
+    return [P(U(circle(x, y, 0, -0.56, 0.2), box(x, y, 0, 0.22, 0.2, 0.56, 0.12)), BLUE)]
 
 def i_star(x, y):
     return [star5(x, y, 0, 0.05, 0.92, GOLD, 0.48, facet=0.1), S(x, y, -0.22, -0.18, 0.13)]
@@ -457,14 +492,14 @@ def i_stamina(x, y):
 
 ICONS = [  # name, builder, manifest "use" for new entries (None keeps the existing entry's text)
     ("stardust", i_stardust, None), ("wingpower", i_wingpower, None), ("overdrive", i_overdrive, None),
-    ("luck", i_luck, None), ("index", i_index, None), ("trash", i_trash, None), ("daily", i_daily, None),
-    ("shop", i_shop, None), ("pets", i_pets, None), ("wings", i_wings, None), ("egg", i_egg, None),
-    ("lock", i_lock, None), ("paw", i_paw, None), ("close", i_close, None), ("timer", i_timer, None),
-    ("gift", i_gift, None),
+    ("luck", i_luck, None), ("index", i_index, "Pet Index: open book with a star chart across its pages."), ("trash", i_trash, None), ("daily", i_daily, "Daily reward: night-blue gift with a moon tag and stars."),
+    ("shop", i_shop, "Shop: winged star crate."), ("pets", i_pets, "Pets: a sky fox face with a star on its brow."), ("wings", i_wings, "Wings: wing pair with a star gem and constellations on the feathers."), ("egg", i_egg, None),
+    ("lock", i_lock, None), ("paw", i_paw, "Equipped pets counter: green paw on its own."), ("close", i_close, None), ("timer", i_timer, None),
+    ("gift", i_gift, "Gift: pink gift sealed with a gold star."),
     ("chevron", i_chevron, "Pager arrow: white chevron pointing right, navy outline. Flip it (rotate 180) for left."),
     ("settings", i_settings, "Settings button: silver-blue gear."),
-    ("check", i_check, "Confirm / claimed / owned: white tick on a green disc."),
-    ("plus", i_plus, "Add / buy more / expand slots: white plus on a green disc."),
+    ("check", i_check, "Confirm / claimed / owned: green tick on its own."),
+    ("plus", i_plus, "Add / buy more / expand slots: green plus on its own."),
     ("star", i_star, "Gold five-point star: ratings, rarity stars, favourites."),
     ("pedestal", i_pedestal, "Pet pedestals on a player's plot: stone pedestal with a glowing gem."),
     ("crown", i_crown, "VIP pass and VIP perks: gold crown with gems."),
@@ -472,7 +507,7 @@ ICONS = [  # name, builder, manifest "use" for new entries (None keeps the exist
     ("chest", i_chest, "Timed chests: wooden chest with gold bands, lid open with glow."),
     ("sound", i_sound, "Sound effects toggle: blue speaker with sound waves."),
     ("music", i_music, "Music toggle: purple beamed music note."),
-    ("info", i_info, "Info / help button: white i on a blue disc."),
+    ("info", i_info, "Info / help button: blue i on its own."),
     ("skip", i_skip, "Skip a cutscene: two white right-pointing triangles, navy outline."),
     ("speed", i_speed, "Flight speed stat: light-blue feather with three speed lines."),
     ("stamina", i_stamina, "Flight stamina stat: glowing gold feather with a green plus."),
@@ -726,10 +761,14 @@ def sheets(names):
     cmp_ = Image.new("RGBA", (8 * 260, 3 * 260), (226, 232, 240, 255))
     navy = Image.new("RGBA", (8 * 260, 260), (20, 26, 58, 255)); cmp_.alpha_composite(navy, (0, 520))
     for k, (rn, n) in enumerate(refs):
-        r = Image.open(os.path.join(ROOT, "References", "F_UI_Icons_Thumbs", f"REF-{rn}.png")).convert("RGBA")
+        rp = os.path.join(ROOT, "References", "F_UI_Icons_Thumbs", f"REF-{rn}.png")
+        if not os.path.exists(rp):   # the references live on the dev PC only (not in the repository)
+            continue
+        r = Image.open(rp).convert("RGBA")
         r = r.crop((0, 19, 332, 351)).resize((256, 256), Image.LANCZOS)
         cmp_.alpha_composite(r, (k * 260 + 2, 2)); cmp_.alpha_composite(ims[n], (k * 260 + 2, 262)); cmp_.alpha_composite(ims[n], (k * 260 + 2, 522))
-    cmp_.save(os.path.join(QA, "sheet_vs_refs.png"))
+    if os.path.isdir(os.path.join(ROOT, "References")):
+        cmp_.save(os.path.join(QA, "sheet_vs_refs.png"))
     # texture sheet: each texture on navy, the tiles 2 x 2 to show seams
     tx = Image.new("RGBA", (256 + 256 + 512 + 512 + 256 + 60, 520), (20, 26, 58, 255))
     xx = 10
@@ -770,6 +809,9 @@ def selfcheck():
 
 
 def main(only):
+    if "--manifest" in only:   # only rewrite the manifest "use" texts (textures and icons untouched)
+        merge_manifest([("icon_" + n, u) for n, _, u in ICONS])
+        return
     entries = []
     for name, fn, use in ICONS:
         if only and name not in only:
