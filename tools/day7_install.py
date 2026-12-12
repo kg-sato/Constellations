@@ -59,9 +59,7 @@ def main():
     LOG.parent.mkdir(parents=True, exist_ok=True)
     say(f"=== Day 7 install {datetime.datetime.now():%Y-%m-%d %H:%M}")
     play = "--no-play" not in sys.argv
-    if not os.environ.get("ROBLOX_API_KEY"):
-        say("ROBLOX_API_KEY is not set in this shell: the pet upload (step 5) needs it. Set it and run again.")
-        sys.exit(1)
+    key = bool(os.environ.get("ROBLOX_API_KEY"))
 
     step("Studio reachable", [str(TOOLS / "studio.py"), "eval", 'return "studio ok"'], ok_if=lambda o: "studio ok" in o)
     step("UI icons upload", [str(TOOLS / "ui_upload.py")], ok_if=lambda o: "FAILED" not in o)
@@ -69,8 +67,13 @@ def main():
     # a sync prints one "<FullName> <chars>" line per script; a failed batch prints the Studio error instead
     step("Code sync", [str(TOOLS / "studio.py"), "sync"],
          ok_if=lambda o: "StarterPlayerScripts" in o and "error" not in o.lower().replace("errorhandler", ""))
-    step("Pets upload and install (24)", [str(TOOLS / "stud_pets_swap.py"), "--sculpt"],
-         ok_if=lambda o: "UPLOAD FAILED" not in o, timeout=5400)
+    if key:
+        step("Pets upload and install (24)", [str(TOOLS / "stud_pets_swap.py"), "--sculpt"],
+             ok_if=lambda o: "UPLOAD FAILED" not in o, timeout=5400, fatal=False)
+    else:
+        say("\n== Pets upload: SKIPPED, ROBLOX_API_KEY is not set in this shell. Set it, then run "
+            "python tools/stud_pets_swap.py --sculpt")
+        results.append(("Pets upload and install (24)", "SKIPPED"))
     # the pets' SeatY again from the JSON (stud_pets_swap sets it too; this catches a pet whose stage step failed)
     step("Pet seats", [str(TOOLS / "pet_seats_apply.py")], fatal=False)
     step("gate0", [str(TOOLS / "studio.py"), "luau", "tools/gates/gate0.luau"], ok_if=lambda o: "GATE0 PASS" in o,
