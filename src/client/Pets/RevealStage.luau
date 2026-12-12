@@ -83,7 +83,7 @@ local star: Star? = nil
 -- Day 7 speedlines: four emitter slabs round a square hole under the player (the old 26 neon sticks re-placed every
 -- frame). Particles are locked to the slabs, which follow the player; TimeScale carries the virtual fall speed, so the
 -- slow-mo beats and the catch slow and freeze the lines smoothly instead of teleporting them
-type LineRig = { parts: { BasePart }, offs: { Vector3 }, emit: { ParticleEmitter }, len: number }
+type LineRig = { parts: { BasePart }, offs: { Vector3 }, emit: { ParticleEmitter }, len: number, ts: number? }
 local lineRig: LineRig? = nil
 local LINE_VMAX = 136 -- VIRTUAL_V 85 x the 1.6 clamp in CutsceneClient: the fastest the lines are ever asked to move
 local rng = Random.new()
@@ -217,9 +217,17 @@ end
 local function fadeSeq(obj: Beam | ParticleEmitter, from: number, to: number, seconds: number, destroy: boolean?)
 	local nv = Instance.new("NumberValue")
 	nv.Value = from
+	-- the object's own alpha envelope (fade-in, hold, fade-out over its life or length) is kept and scaled, not
+	-- flattened to one value
+	local base = ((obj :: any).Transparency :: NumberSequence).Keypoints
 	local function apply()
 		if obj.Parent then
-			(obj :: any).Transparency = NumberSequence.new(math.clamp(nv.Value, 0, 1))
+			local k = 1 - math.clamp(nv.Value, 0, 1)
+			local kps = table.create(#base)
+			for i, kp in base do
+				kps[i] = NumberSequenceKeypoint.new(kp.Time, 1 - (1 - kp.Value) * k, kp.Envelope)
+			end
+			(obj :: any).Transparency = NumberSequence.new(kps)
 		end
 	end
 	apply()
@@ -603,8 +611,12 @@ function M.Step(dt: number, centre: Vector3, v: number)
 	local lr = lineRig
 	if lr then
 		local ts = math.clamp(v * k / LINE_VMAX, 0, 1)
+		local tsChanged = math.abs((lr.ts or -1) - ts) > 0.01
+		lr.ts = ts
 		for i, p in lr.parts do
-			lr.emit[i].TimeScale = ts
+			if tsChanged then
+				lr.emit[i].TimeScale = ts
+			end
 			table.insert(moveParts, p)
 			table.insert(moveCFs, CFrame.new(centre + lr.offs[i]))
 		end

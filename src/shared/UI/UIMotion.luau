@@ -85,6 +85,14 @@ return function(K)
 			if lbl then
 				go(lbl, TweenInfo.new(0.15, SINE, OUT), { TextTransparency = disabled and 0.45 or 0 })
 			end
+			if btn:GetAttribute("Bare") then
+				-- with no tile to grey out, a disabled bare button fades its icons instead
+				for _, d in btn:GetDescendants() do
+					if d:IsA("ImageLabel") and d.Name == "Image" then
+						go(d, TweenInfo.new(0.15, SINE, OUT), { ImageTransparency = disabled and 0.45 or 0 })
+					end
+				end
+			end
 		end
 		local function setDisabled()
 			disabled = btn:GetAttribute("Disabled") == true

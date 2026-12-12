@@ -793,6 +793,8 @@ function M.StepReveal(dt: number)
 	table.clear(moveParts)
 	table.clear(moveCFs)
 	stepPops(math.min(dt, 0.1), now)
+	-- the hero backdrop and bursts follow the pets they sit on, so they step in the same frame as those pets
+	PetVFX.Step(dt)
 	if #moveParts > 0 then
 		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
@@ -1169,7 +1171,9 @@ local function onHeartbeat(dt: number)
 		end
 	end
 	stepRainbows(now)
-	PetVFX.Step(dt)
+	if now >= revealDrivenUntil then
+		PetVFX.Step(dt)
+	end
 	if #moveParts > 0 then
 		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
 	end

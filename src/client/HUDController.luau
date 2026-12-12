@@ -241,6 +241,10 @@ local function updateOverdrive()
 		od.State = state
 		local pair = if state == "Active" then UITheme.Gradients.Purple elseif state == "Ready" then UITheme.Gradients.Gold else UITheme.Gradients.Slate
 		od.Grad.Color = UITheme.candySeq(pair)
+		if od.Bolt and od.Bolt:IsA("ImageLabel") then
+			-- bare: no tile carries the state colour, so the bolt does (charging dimmed slate, ready full gold, active purple)
+			od.Bolt.ImageColor3 = if state == "Active" then Color3.fromRGB(205, 150, 255) elseif state == "Ready" then Color3.new(1, 1, 1) else Color3.fromRGB(165, 175, 195)
+		end
 		if od.Pulse then
 			od.Pulse:Cancel()
 			od.Pulse = nil
@@ -346,8 +350,9 @@ local function buildRight(parent)
 	local fill = UITheme.frame(btn, { Name = "Charge", Anchor = Vector2.new(0.5, 1), AnchorReason = "fills upward from the bottom", Position = UDim2.fromScale(0.5, 0.97), Size = UDim2.fromScale(0.9, 0), Color = C.Gold, Transparency = 0.3, ZIndex = btn.ZIndex + 1, Visible = false })
 	UITheme.corner(fill, 0.2)
 	local bareOD = btn:GetAttribute("Bare") == true
-	UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = if bareOD then UDim2.fromScale(0.8, 0.62) else UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, 0.4), ZIndex = btn.ZIndex + 3 })
-	right.OD = { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Grad = btn:FindFirstChildOfClass("UIGradient") }
+	-- bare: the bolt is the button, 0.72 of it (the icon keeps 1:1, so both axes grow); the % label overlaps its foot
+	local bolt = UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = if bareOD then UDim2.fromScale(0.72, 0.72) else UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, if bareOD then 0.37 else 0.4), ZIndex = btn.ZIndex + 3 })
+	right.OD = { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Grad = btn:FindFirstChildOfClass("UIGradient"), Bolt = if bareOD then bolt:FindFirstChild("Image") else nil }
 
 	-- Rested Bonus card
 	local card = UITheme.frame(g, { Name = "Rested", Color = C.Charcoal, ZIndex = 4, Visible = false })

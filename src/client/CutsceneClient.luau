@@ -109,6 +109,7 @@ local State: any = nil
 local revealUI: any = nil
 local hubAction: any = nil
 local cutsceneToken = 0
+local playConns: { [number]: { any } } = {} -- each reveal's Skip/Continue connections, dropped when play returns or fails
 local activeFall: any = nil -- Day 7: the running reveal's fall, so a failed or aborted reveal can unbind its step
 local fallbackGui: ScreenGui? = nil
 local fallbackLabel: TextLabel? = nil
@@ -487,6 +488,11 @@ local function startCatch(f: Fall, lift: number, impact: number)
 	f.catchT = 0
 	f.impact = impact
 	f.lead = 2 * math.max(0, -f.vel.Y) / CATCH_W
+	if impact <= 0 then
+		-- Reduced Motion, skipped and mount-less catches: no dip, the rider eases straight to the hover
+		f.lead = 0
+		f.vel = Vector3.zero
+	end
 	f.upFrom = math.min(1, f.upright)
 	f.hover = f.pos + Vector3.new(0, lift, 0)
 	f.swoopT = nil
@@ -663,9 +669,12 @@ local function stopFall(f: Fall?)
 		RunService:UnbindFromRenderStep(f.bound)
 		f.bound = nil
 	end
-	ridePoseStop()
-	if RevealStage then
-		RevealStage.End()
+	-- a superseded reveal must not clear the stage and pose of the one that replaced it
+	if activeFall == nil or activeFall == f then
+		ridePoseStop()
+		if RevealStage then
+			RevealStage.End()
+		end
 	end
 end
 
@@ -781,6 +790,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	local skipped = false
 	local conns: { any } = {}
+	playConns[token] = conns
 	if revealUI and revealUI.SkipPressed then
 		table.insert(conns, revealUI.SkipPressed:Connect(function()
 			skipped = true
@@ -896,9 +906,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	local mountOff = -STAND_DROP - heroSeat * 0.92
 	-- the rarest pet catches the player on its back: it rides under the feet for the rest of the reveal
 	-- vfxHold: seconds from the catch to the end of the hero moment (PetVFX keeps the hero backdrop up that long)
-	local function catchHero(fromAbove: boolean, color: Color3, ringColor: Color3, vfxHold: number?)
+	local function catchHero(fromAbove: boolean, color: Color3, ringColor: Color3, vfxHold: number?): boolean
 		if not heroPet then
-			return
+			return true
 		end
 		-- Day 5: the hero pet itself swoops in for the catch (HERO_SWOOP seconds). Day 7: one continuous catch in the
 		-- same beat (see CATCH_* at the top): the rider braces as the fall slows, the pet dives in at its full size from
@@ -948,7 +958,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			local alive = wait(CATCH_AT) -- HERO_SWOOP - 0.04, as before
 			setScale(f, was)
 			if not alive then
-				return
+				return false
 			end
 		end
 		-- contact: the mount arrives at the seat this frame (its dive ends here), so nothing snaps
@@ -993,6 +1003,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				end
 			end)
 		end
+		return true
 	end
 	-- rider + mount in frame, tracking the hover, orbiting at `orbit` rad/s from the camera side (+Z): the whole
 	-- stack (rider about 3 studs over the hover point, the mount under the feet) fits the band above the rarity card,
@@ -1213,7 +1224,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if tier == "Pop" then
 			-- Common..Epic: the ladder locks, the star dives under the player and the pet catches them
 			State.PlaySfx("RevealPop")
-			catchHero(false, top.Color, WHITE_RING, HERO_HOLD[rank])
+			if not catchHero(false, top.Color, WHITE_RING, HERO_HOLD[rank]) then
+				return stopFall(f)
+			end
 			if not heroMoment(nil) then
 				return stopFall(f)
 			end
@@ -1241,7 +1254,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			if not wait(0.25) then
 				return stopFall(f)
 			end
-			catchHero(false, top.Color, GOLD_RING, 0.35 + HERO_HOLD[rank])
+			if not catchHero(false, top.Color, GOLD_RING, 0.35 + HERO_HOLD[rank]) then
+				return stopFall(f)
+			end
 			if RevealStage then
 				RevealStage.Nova(f.pos, 10, GOLD_RING)
 			end
@@ -1315,7 +1330,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			setScale(f, 1)
-			catchHero(false, top.Color, Color3.fromRGB(255, 90, 220), 0.58 + HERO_HOLD[rank])
+			if not catchHero(false, top.Color, Color3.fromRGB(255, 90, 220), 0.58 + HERO_HOLD[rank]) then
+				return stopFall(f)
+			end
 			if pvc and type(pvc.PlayRevealBurst) == "function" then
 				pcall(pvc.PlayRevealBurst, f.pos - Vector3.new(0, 3, 0), "Mythic")
 			end
@@ -1379,7 +1396,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			end
 			Signals.CameraShake:Fire(1.0, 0.4)
 			setScale(f, 1)
-			catchHero(true, top.Color, Color3.fromRGB(120, 240, 255), 0.9 + HERO_HOLD[rank])
+			if not catchHero(true, top.Color, Color3.fromRGB(120, 240, 255), 0.9 + HERO_HOLD[rank]) then
+				return stopFall(f)
+			end
 			if not wait(0.9) then
 				return stopFall(f)
 			end
@@ -1568,7 +1587,17 @@ function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
 	local token = cutsceneToken
 	task.spawn(function()
 		local ok, err = pcall(play, token, payload, landingCF, direct)
+		-- early returns (superseded or aborted reveals) and errors skip play's own disconnect: drop them here
+		local conns = playConns[token]
+		playConns[token] = nil
+		if conns then
+			for _, c in conns do
+				c:Disconnect()
+			end
+		end
 		if not ok then
+			-- this reveal's render step, even when a newer reveal has taken over (unbinding an unknown name is a no-op)
+			RunService:UnbindFromRenderStep("ConstellationCutscene" .. token)
 			warn("[CutsceneClient] reveal failed: " .. tostring(err))
 			if cutsceneToken == token then
 				if activeFall then
