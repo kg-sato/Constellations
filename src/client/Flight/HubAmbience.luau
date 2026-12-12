@@ -7,12 +7,19 @@
 --   displays  (Day 5) the next three wing tiers the player can buy stand over the Wing Shop's display plinths: real
 --             wing models at 0.36 size, client-only, rebuilt when the player's wing tier changes
 -- Everything is off while the local player is away on a run. Settings.ReducedMotion keeps the slow motes only.
+-- Day 8 (Flight/FXKit; each layer only once its vfx_* texture is uploaded, so nothing changes before): looping
+-- vfx_twinkle_fb sparkles over the plaza; per station a themed layer (feathers drifting down over the Wing Shop, a
+-- slow-turning vfx_rune_ring circle on the Shrine floor with violet wisps rising through it, gold glitter rising off the
+-- Daily Chest); round the pad a vfx_shock_fb ring pulse lying on the deck and soft wisps rising off the ring's edge.
+-- All of them are "motion" layers (off under ReducedMotion), still emitters only, no per-frame script.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
+local FXKit = require(script.Parent:WaitForChild("FXKit") :: ModuleScript) :: any
+local T = FXKit.T
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
 end)
@@ -98,6 +105,28 @@ function M.Start(state: any)
 		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.3, 1.3), NumberSequenceKeypoint.new(1, 0.3) }),
 		Transparency = fade,
 	})
+	local TW = T.twinkle
+	local BOOK = Enum.ParticleFlipbookLayout.Grid4x4
+	local LOOP = Enum.ParticleFlipbookMode.Loop
+	if TW then -- Day 8: looping four-point sparkles through the same volume, sizes varied
+		emitter(box, 16, true, {
+			Texture = TW,
+			FlipbookLayout = BOOK,
+			FlipbookMode = LOOP,
+			FlipbookFramerate = NumberRange.new(8, 14),
+			FlipbookStartRandom = true,
+			Shape = Enum.ParticleEmitterShape.Box,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, GOLD), ColorSequenceKeypoint.new(1, CYAN) }),
+			Lifetime = NumberRange.new(3, 5),
+			Speed = NumberRange.new(0.2, 0.8),
+			SpreadAngle = Vector2.new(180, 180),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-20, 20),
+			Size = FXKit.seq({ 0, 1.8, 1.4, 0 }, 0.4),
+			Transparency = fade,
+		})
+	end
 	-- station sparkles
 	for _, s in STATIONS do
 		local at = hub[s.Key]
@@ -114,6 +143,74 @@ function M.Start(state: any)
 				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(0.25, 1.6), NumberSequenceKeypoint.new(1, 0) }),
 				Transparency = fade,
 			})
+			-- Day 8: each station's own layer
+			if s.Key == "WingShop" and T.feather then -- feathers drift down over the shop, tumbling
+				local sky = holder("Feathers_" .. s.Key, Vector3.new(14, 1, 14), at + Vector3.new(0, 16, 0), folder)
+				emitter(sky, 3, true, {
+					Texture = T.feather,
+					Shape = Enum.ParticleEmitterShape.Box,
+					ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+					Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 245, 255)),
+					LightEmission = 0.2,
+					LightInfluence = 0.5,
+					Lifetime = NumberRange.new(5, 7),
+					Speed = NumberRange.new(0.5, 1.5),
+					EmissionDirection = Enum.NormalId.Bottom,
+					SpreadAngle = Vector2.new(30, 30),
+					Acceleration = Vector3.new(0.4, -0.9, 0),
+					Drag = 0.6,
+					Rotation = NumberRange.new(0, 360),
+					RotSpeed = NumberRange.new(-70, 70),
+					Size = FXKit.seq({ 1.3, 1.3 }, 0.3),
+					Transparency = fade,
+				})
+			elseif s.Key == "Shrine" and T.rune then -- a summoning circle turning slowly on the floor
+				local centre = Instance.new("Attachment")
+				centre.Position = Vector3.new(0, 0.2, 0)
+				centre.Parent = p
+				emitter(centre, 0.5, true, {
+					Texture = T.rune,
+					Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+					Color = ColorSequence.new(s.Color),
+					LightEmission = 0.8,
+					Lifetime = NumberRange.new(4),
+					Speed = NumberRange.new(0.01),
+					EmissionDirection = Enum.NormalId.Top,
+					SpreadAngle = Vector2.zero,
+					Rotation = NumberRange.new(0, 360),
+					RotSpeed = NumberRange.new(10, 14),
+					Size = NumberSequence.new(13),
+					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.5), NumberSequenceKeypoint.new(0.7, 0.5), NumberSequenceKeypoint.new(1, 1) }),
+				})
+				if T.wisp then
+					emitter(p, 2.5, true, {
+						Texture = T.wisp,
+						Color = ColorSequence.new(Color3.new(1, 1, 1), s.Color),
+						Lifetime = NumberRange.new(1.6, 2.4),
+						Speed = NumberRange.new(3, 5),
+						EmissionDirection = Enum.NormalId.Top,
+						SpreadAngle = Vector2.new(6, 6),
+						Size = FXKit.seq({ 1.6, 3, 1 }, 0.3),
+						Transparency = fade,
+					})
+				end
+			elseif s.Key == "DailyChest" and TW then -- gold glitter rising off the chest
+				emitter(p, 6, true, {
+					Texture = TW,
+					FlipbookLayout = BOOK,
+					FlipbookMode = LOOP,
+					FlipbookFramerate = NumberRange.new(14, 20),
+					FlipbookStartRandom = true,
+					Color = ColorSequence.new(Color3.new(1, 1, 1), GOLD),
+					Lifetime = NumberRange.new(1.4, 2.2),
+					Speed = NumberRange.new(2, 4),
+					EmissionDirection = Enum.NormalId.Top,
+					SpreadAngle = Vector2.new(25, 25),
+					Rotation = NumberRange.new(0, 360),
+					Size = FXKit.seq({ 0, 1.4, 0 }, 0.3),
+					Transparency = fade,
+				})
+			end
 		end
 	end
 	-- launch pad: a ring of rising light
@@ -145,6 +242,43 @@ function M.Start(state: any)
 			Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-90, 90),
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.3, 1.5), NumberSequenceKeypoint.new(1, 0) }),
+			Transparency = fade,
+		})
+	end
+	-- Day 8: a shock-ring pulse lying on the deck every ~1.5 s, and soft wisps rising off the ring's edge (a Disc
+	-- emitter, ShapePartial 1 = the rim only)
+	if T.shock then
+		local deck = Instance.new("Attachment")
+		deck.Position = Vector3.new(0, 1.2, 0) -- the pad deck (LaunchFlash's blast sits at TopY + 1.7)
+		deck.Parent = ring
+		emitter(deck, 0.65, true, {
+			Texture = T.shock,
+			FlipbookLayout = BOOK,
+			FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+			Color = ColorSequence.new(CYAN, GOLD),
+			LightEmission = 0.8,
+			Lifetime = NumberRange.new(1.4),
+			Speed = NumberRange.new(0.01),
+			EmissionDirection = Enum.NormalId.Top,
+			SpreadAngle = Vector2.zero,
+			Size = NumberSequence.new((PAD_RING + 1.5) * 2),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+		})
+	end
+	if T.wisp then
+		local rim = holder("PadRim", Vector3.new(PAD_RING * 2, 1, PAD_RING * 2), Vector3.new(pad.X, top + 1.7, pad.Z), folder)
+		emitter(rim, 7, true, {
+			Texture = T.wisp,
+			Shape = Enum.ParticleEmitterShape.Disc,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+			ShapePartial = 1,
+			Color = ColorSequence.new(GOLD, CYAN),
+			Lifetime = NumberRange.new(1.2, 1.8),
+			Speed = NumberRange.new(6, 10),
+			EmissionDirection = Enum.NormalId.Top,
+			SpreadAngle = Vector2.new(4, 4),
+			Size = FXKit.seq({ 1.5, 3.4, 1 }, 0.3),
 			Transparency = fade,
 		})
 	end

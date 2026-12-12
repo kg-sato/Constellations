@@ -15,8 +15,14 @@
 -- the launch). Settings.ReducedMotion keeps every wing still, the ring unturned and the thrusters off.
 -- Day 4: every wing draws a ribbon trail and a few sparkles off each Top Outer tip while launching / flying, in the
 -- tier's own glow colour (client-local instances on the wing parts; off with ReducedMotion).
+-- Day 8 (Flight/FXKit, each only once its texture is uploaded): the ribbon is a vfx_trail_soft strip (bright at the
+-- tip, soft edges, a bright inner line) instead of a flat untextured trail; the tip sparkles are looping
+-- vfx_twinkle_fb flipbooks; each Top Outer also sheds a few vfx_feather particles in the glow colour that tumble away
+-- behind (3 a second per tip). Toggled with the trails, so nothing runs while walking or under ReducedMotion.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local FXKit = require(script.Parent:WaitForChild("FXKit") :: ModuleScript) :: any
+local T = FXKit.T
 
 local M = {}
 
@@ -87,6 +93,12 @@ local function rigOf(wings: Model): Rig
 			tr.LightEmission = 0.8
 			tr.LightInfluence = 0
 			tr.FaceCamera = true
+			if T.trail then -- Day 8: the soft strip fades along its length itself, so the alpha ramp runs lighter
+				tr.Texture = T.trail
+				tr.TextureMode = Enum.TextureMode.Stretch
+				tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.4), NumberSequenceKeypoint.new(1, 1) })
+				tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.3), NumberSequenceKeypoint.new(1, 0.4) })
+			end
 			tr.Enabled = false
 			tr.Parent = part
 			local e = Instance.new("ParticleEmitter")
@@ -102,10 +114,37 @@ local function rigOf(wings: Model): Rig
 			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0) })
 			e.Transparency = NumberSequence.new(0.1, 1)
 			e.Rotation = NumberRange.new(0, 360)
+			if T.twinkle then -- Day 8: a looping four-point twinkle instead of the default sparkle
+				e.Texture = T.twinkle
+				e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+				e.FlipbookMode = Enum.ParticleFlipbookMode.Loop
+				e.FlipbookFramerate = NumberRange.new(16, 24)
+				e.FlipbookStartRandom = true
+				e.Rate = 18
+				e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.9, 0.3), NumberSequenceKeypoint.new(1, 0) })
+			end
 			e.Enabled = false
 			e.Parent = a0
 			table.insert(rig.tips, tr)
 			table.insert(rig.tips, e)
+			if T.feather then -- Day 8: a few feathers shed off the tip, tumbling away behind the flyer
+				local fe = FXKit.emitter(a1, {
+					tex = T.feather,
+					rate = 3,
+					life = NumberRange.new(0.8, 1.3),
+					size = FXKit.seq({ 0.7, 0.6, 0.3 }, 0.3),
+					alpha = FXKit.seqT({ 0, 1, 0.15, 0.15, 0.7, 0.3, 1, 1 }),
+					color = ColorSequence.new(Color3.new(1, 1, 1), tipColor),
+					speed = NumberRange.new(1, 3),
+					accel = Vector3.new(0, -6, 0),
+					drag = 1.2,
+					spin = NumberRange.new(-180, 180),
+					light = 0.4,
+					influence = 0.4,
+					name = "TipFeather",
+				})
+				table.insert(rig.tips, fe)
+			end
 		end
 	end
 	for _, d in wings:GetDescendants() do

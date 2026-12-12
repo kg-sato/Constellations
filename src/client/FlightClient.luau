@@ -31,6 +31,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleSc
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local FallbackLaunchUI = require(FlightFolder:WaitForChild("FallbackLaunchUI", 10) :: ModuleScript) :: any
+local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any -- Day 8 pad twinkles
 
 local M = {}
 
@@ -211,6 +212,10 @@ end
 -- PadSparks run while the player aims or times; nil = idle cyan, sparks off.
 local PAD_CYAN, PAD_GOLD, PAD_MAG = Color3.fromRGB(80, 235, 255), Color3.fromRGB(255, 205, 70), Color3.fromRGB(255, 70, 220)
 local padParts: { Instance }? = nil
+-- Day 8: a client-local companion to the pad's PadSparks once vfx_twinkle_fb is uploaded: looping four-point
+-- twinkles riding the same updraft in the power colour (a few a second, scaled with power; off under ReducedMotion),
+-- and a dense burst of them at blastoff. Kept out of padParts so the 15-80 / s spark rates never apply to it
+local padTwinkle: ParticleEmitter? = nil
 local function padGlow(frac: number?)
 	if not padParts then
 		local hub = workspace:FindFirstChild("HubIsland")
@@ -219,10 +224,29 @@ local function padGlow(frac: number?)
 			return
 		end
 		padParts = {}
+		local sparkHost: Instance? = nil
 		for _, d in pad:GetDescendants() do
 			if (d:IsA("BasePart") and d:GetAttribute("PadGlow")) or d:IsA("ParticleEmitter") then
 				table.insert(padParts :: { Instance }, d)
+				local par = d.Parent
+				if d:IsA("ParticleEmitter") and par and par:IsA("BasePart") then
+					sparkHost = par
+				end
 			end
+		end
+		local tw = FXKit.T.twinkle
+		if tw and sparkHost then
+			padTwinkle = FXKit.emitter(sparkHost, {
+				tex = tw,
+				book = "loop",
+				life = NumberRange.new(1.2, 2),
+				size = FXKit.seq({ 0, 1.6, 0 }, 0.35),
+				alpha = FXKit.seq({ 0.1, 0, 1 }),
+				speed = NumberRange.new(5, 9),
+				accel = Vector3.new(0, 3, 0),
+				spread = Vector2.new(10, 10),
+				name = "PadTwinkle",
+			})
 		end
 	end
 	local col = PAD_CYAN
@@ -241,6 +265,13 @@ local function padGlow(frac: number?)
 			(d :: BasePart).Color = col
 		end
 	end
+	local tw = padTwinkle
+	if tw then
+		tw.Enabled = frac ~= nil and not reduced()
+		tw.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+		tw.Rate = 3 + 9 * u
+		tw.Speed = NumberRange.new(5 + 4 * u, 9 + 6 * u)
+	end
 end
 
 local function setPhase(p: string)
@@ -252,6 +283,11 @@ local function setPhase(p: string)
 				d.Speed = NumberRange.new(18, 32)
 				d:Emit(40)
 			end
+		end
+		local tw = padTwinkle
+		if tw and not reduced() then
+			tw.Speed = NumberRange.new(16, 28) -- padGlow below sets the idle speed back for the next aim
+			tw:Emit(14)
 		end
 	end
 	padGlow(if p == "Aiming" or p == "Timing" then power else nil)

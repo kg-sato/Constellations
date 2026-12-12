@@ -26,6 +26,11 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 
 local Tutorial = {}
+-- Day 8 (Flight/FXKit): textures for the guide once uploaded (nil = the plain Day 3 beams, as before)
+local okKit, FXKit = pcall(function()
+	return require(script.Parent:WaitForChild("Flight"):WaitForChild("FXKit", 5))
+end)
+local KIT = if okKit and type(FXKit) == "table" then FXKit else nil
 
 local HUB = WorldConfig.Hub
 local LAST_STEP = 6
@@ -43,7 +48,7 @@ local pendingStep, pendingAt = -1, 0
 local chromeHidden = nil -- last value sent to the HUD (nil = nothing sent yet)
 local loadedAt = nil
 local lastStep = nil
-local guide = {} -- Root (anchor part under the camera), PathEnd, ConeBase, ConeTop, Path, Cone, Foot (on the HRP)
+local guide = {} -- Root (anchor part under the camera), PathEnd, ConeBase, ConeTop, Path, Cone, Foot (on the HRP), Spark (Day 8 twinkles)
 local queued = false
 local tickFn = nil -- tick, PerfStats-wrapped in Start
 
@@ -200,6 +205,18 @@ local function beam(name, a0, a1, w0, w1, t0, t1, parent)
 	return b
 end
 
+-- Day 8: the cone becomes soft flowing light rays (vfx_godray scrolling up) and the path a soft strip whose bands flow
+-- from the player's feet toward the target (vfx_beam_soft, wrapped every 6 studs); a few twinkles rise in the cone
+local function dress(b, tx, wrap, speed)
+	if not tx then
+		return
+	end
+	b.Texture = tx
+	b.TextureMode = if wrap then Enum.TextureMode.Wrap else Enum.TextureMode.Stretch
+	b.TextureLength = wrap or 1
+	b.TextureSpeed = speed
+end
+
 local function ensureGuide()
 	if guide.Root and guide.Root.Parent then
 		return true
@@ -220,6 +237,25 @@ local function ensureGuide()
 	guide.ConeTop = attach(p, "ConeTop", Vector3.new(0, 36, 0))
 	guide.Cone = beam("Cone", guide.ConeBase, guide.ConeTop, 7, 0.8, 0.35, 1, p) -- light cone: wide and bright at the base
 	guide.Path = beam("Path", nil, guide.PathEnd, 0.9, 0.9, 0.25, 0.45, p)
+	local T = KIT and KIT.T
+	if T then
+		dress(guide.Cone, T.godray or T.beamSoft, nil, 0.3)
+		dress(guide.Path, T.beamSoft, 6, 1.2)
+		if T.twinkle then
+			guide.Spark = KIT.emitter(guide.ConeBase, {
+				tex = T.twinkle,
+				book = "loop",
+				rate = 5,
+				life = NumberRange.new(1.6, 2.4),
+				size = KIT.seq({ 0, 1.4, 0 }, 0.3),
+				alpha = KIT.seq({ 0.1, 0, 1 }),
+				color = ColorSequence.new(Color3.new(1, 1, 1), GOLD),
+				speed = NumberRange.new(6, 12),
+				spread = Vector2.new(12, 12),
+				name = "GuideTwinkle",
+			})
+		end
+	end
 	return true
 end
 
@@ -244,6 +280,9 @@ local function setGuide(target)
 			guide.Cone.Enabled = false
 			guide.Path.Enabled = false
 		end
+		if guide.Spark then
+			guide.Spark.Enabled = false
+		end
 		return
 	end
 	if not ensureGuide() then
@@ -253,6 +292,9 @@ local function setGuide(target)
 		guide.Root.CFrame = CFrame.new(target)
 	end
 	guide.Cone.Enabled = true
+	if guide.Spark then -- Day 8: off under ReducedMotion
+		guide.Spark.Enabled = not (State and State.Settings and State.Settings.ReducedMotion == true)
+	end
 	local f = foot()
 	local r = root()
 	if guide.Path.Attachment0 ~= f then

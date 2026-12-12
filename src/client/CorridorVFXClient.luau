@@ -10,6 +10,15 @@
 -- box that rides 50 studs ahead of the camera during a run (Z1 petals + sun-dust, Z2 prism sparkles + mist, Z3 rain +
 -- distant sheet lightning, Z4 stardust + aurora ribbons, Z5 ice dust + shooting stars, Z6 nebula motes + cosmic rays).
 -- ReducedMotion keeps only the slow motes (no streaks, rain, flashes or shooting stars).
+-- Day 8 (Flight/FXKit, the Day 7 reveal recipe for the whole corridor): once the vfx_* textures are uploaded, the collect
+-- bursts, gate shatter, storm-cloud shatter, landing shockwave and launch blast are layered bursts (flare + flipbook ring
+-- + sparks / shards + twinkles + dust / smoke) on pooled holders built once in Init and fired with Emit(n) out of a
+-- 900-per-second particle budget; the CylinderHandleAdornment rings became flat vfx_shock_fb flipbooks. Speed lines use
+-- vfx_speedline, wind ribbons vfx_wisp, plus a rush of air specks at high speed; pickups and rings twinkle in place
+-- (an emitter per pooled visual, built once). Ambience gains textured sprites per zone (petals, raindrops, snowflakes,
+-- nebula puffs, twinkle flipbooks), a deep layer 230 studs ahead for parallax, a rainbow arc in Z2 and flipbook sheet
+-- lightning in Z3. Every textured path checks its ids and keeps the Day 3-6 effect while one is nil. Per-frame cost
+-- grows by one CFrame write (the deep box); everything else is emitters configured once.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +32,8 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScri
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
+local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any
+local T = FXKit.T -- Day 8 texture ids (nil until uploaded)
 
 local M = {}
 
@@ -38,7 +49,7 @@ local GOLD = Color3.fromRGB(255, 205, 60)
 local PALE_GOLD = Color3.fromRGB(255, 240, 170)
 local CYAN = Color3.fromRGB(110, 235, 255)
 
-type Visual = { Model: Model, Key: string, Item: any, Base: CFrame, Spin: boolean }
+type Visual = { Model: Model, Key: string, Item: any, Base: CFrame, Spin: boolean, Fx: ParticleEmitter? }
 
 local State: any = nil
 local folder: Folder? = nil
@@ -61,17 +72,30 @@ local burstParts: { [string]: BasePart } = {}
 local shockPart: BasePart? = nil
 local ribbonEmitters: { ParticleEmitter } = {}
 local ribbonRate = 0
-type AmbFx = { e: ParticleEmitter, rate: number, motion: boolean }
+-- rr: the rate under ReducedMotion (Day 8: the textured motes run at about half, motion layers at 0)
+type AmbFx = { e: ParticleEmitter, rate: number, motion: boolean, rr: number }
 local ambFx: { [number]: { AmbFx } } = {}
+local ambBeams: { [number]: { Beam } } = {} -- Day 8: per-zone sky beams (the Z2 rainbow arc)
 local ambHolder: BasePart? = nil
 local farHolder: BasePart? = nil
+local deepHolder: BasePart? = nil -- Day 8: big sparse sprites 230 studs ahead, the far parallax layer
 local starEmitter: ParticleEmitter? = nil
 local flashImg: ImageLabel? = nil
+local sheetEmitter: ParticleEmitter? = nil -- Day 8: flipbook sheet lightning in the far Z3 cloud bank
+local airEmitters: { ParticleEmitter } = {} -- Day 8: air specks rushing past at high speed
+local airRate = 0
+-- Day 8 layered bursts (FXKit.burst, built in Init only when their textures are uploaded; nil = the Day 3 burst runs)
+local rich: { [string]: any } = {}
+local fxBudget: any = nil -- FXKit budget shared by every corridor burst
 local ambKey = -1
 local ambZone = 0
 local nextAmbEvent = 0
 
 -- builders -----------------------------------------------------------------------------------------------------------
+
+local function reduced(): boolean
+	return State.Settings.ReducedMotion == true
+end
 
 local function decor(p: BasePart)
 	p.Anchored = true
@@ -208,6 +232,60 @@ local function buildVisual(key: string, item: any): Model
 	return m
 end
 
+-- Day 8: a pickup twinkles in its zone colour from a point at its centre; a ring sheds gold twinkles round its rim (a
+-- Disc emitter with ShapePartial 1 = the outer edge only, on an invisible part in the ring's plane). Built once per
+-- pooled visual and carried by PivotTo; off under ReducedMotion
+local function idleFx(m: Model, item: any): ParticleEmitter?
+	local tw = T.twinkle
+	if not tw then
+		return nil
+	end
+	if item.Kind == "Ring" then
+		local r = SpawnPlan.RING_RADIUS
+		local rim = Instance.new("Part")
+		rim.Name = "RimFx"
+		rim.Size = Vector3.new(r * 2, r * 2, r * 2) -- the disc takes the part's X / Z extent
+		rim.Transparency = 1
+		decor(rim)
+		rim.CFrame = m:GetPivot() * CFrame.Angles(math.rad(90), 0, 0) -- disc normal (Top) along the ring's axis
+		rim.Parent = m
+		return FXKit.emitter(rim, {
+			tex = tw,
+			book = "loop",
+			rate = 12,
+			life = NumberRange.new(0.6, 1),
+			size = FXKit.seq({ 0, 1.5, 0 }),
+			alpha = FXKit.seq({ 0.1, 0, 0.6 }),
+			color = FXKit.cs(Color3.new(1, 1, 1), GOLD),
+			speed = NumberRange.new(0.5, 1.5),
+			shape = Enum.ParticleEmitterShape.Disc,
+			style = Enum.ParticleEmitterShapeStyle.Volume,
+			partial = 1,
+			name = "RimTwinkle",
+		})
+	end
+	local zone = ZonesConfig.Get(item.ZoneId) or ZonesConfig.List[1]
+	local host = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+	if not host then
+		return nil
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "TwinkleFx"
+	a.Parent = host
+	return FXKit.emitter(a, {
+		tex = tw,
+		book = "loop",
+		rate = 5,
+		life = NumberRange.new(0.7, 1.1),
+		size = FXKit.seq({ 0, 2.2, 0 }),
+		alpha = FXKit.seq({ 0.1, 0, 0.5 }),
+		color = FXKit.cs(Color3.new(1, 1, 1), zone.Colors.Accent),
+		speed = NumberRange.new(3, 6),
+		drag = 2,
+		name = "IdleTwinkle",
+	})
+end
+
 -- pool ---------------------------------------------------------------------------------------------------------------
 
 local function keyFor(item: any): string
@@ -219,13 +297,17 @@ local function acquire(item: any)
 	local pool = pools[key]
 	local v: Visual? = if pool then table.remove(pool) else nil
 	if not v then
-		v = { Model = buildVisual(key, item), Key = key, Item = item, Base = CFrame.identity, Spin = item.Kind ~= "Ring" }
+		local m = buildVisual(key, item)
+		v = { Model = m, Key = key, Item = item, Base = CFrame.identity, Spin = item.Kind ~= "Ring", Fx = idleFx(m, item) }
 	end
 	local vis = v :: Visual
 	vis.Item = item
 	vis.Base = CorridorMath.frameAt(item.S, item.Ox, item.Oy)
 	vis.Model:PivotTo(vis.Base)
 	vis.Model.Parent = folder
+	if vis.Fx then
+		vis.Fx.Enabled = not reduced()
+	end
 	table.insert(active, vis)
 end
 
@@ -279,8 +361,14 @@ end
 
 -- effects ------------------------------------------------------------------------------------------------------------
 
-local function reduced(): boolean
-	return State.Settings.ReducedMotion == true
+-- Day 8: fires a layered burst if its textures were uploaded (false = the caller runs its Day 3 effect)
+local function playRich(name: string, cf: CFrame, color: Color3?, scale: number?): boolean
+	local b = rich[name]
+	if not b then
+		return false
+	end
+	FXKit.play(b, cf, color, scale, reduced(), fxBudget)
+	return true
 end
 
 local function setSpeedRate(rate: number)
@@ -299,9 +387,10 @@ local function stopSputter()
 	local a = sputter
 	if a then
 		sputter = nil
-		local e = a:FindFirstChildOfClass("ParticleEmitter")
-		if e then
-			e.Enabled = false
+		for _, e in a:GetChildren() do -- Day 8: the embers and their smoke
+			if e:IsA("ParticleEmitter") then
+				e.Enabled = false
+			end
 		end
 		task.delay(1, function()
 			a:Destroy()
@@ -319,12 +408,14 @@ local function startSputter()
 	local a = Instance.new("Attachment")
 	a.Name = "ConstellationSputter"
 	a.Position = Vector3.new(0, 0.4, 0.8)
+	-- Day 8: hot vfx_ember sparks (a soft glow round each) instead of the default sparkle, plus grey-orange smoke
+	-- wisps coughing off the wings (not under ReducedMotion)
 	emitter(a, {
 		Enabled = true,
 		Rate = 28,
-		Texture = SPARKLE,
+		Texture = T.ember or SPARKLE,
 		Color = ColorSequence.new(Color3.fromRGB(255, 230, 120), Color3.fromRGB(255, 140, 50)),
-		Size = seq(0.6, 0.1),
+		Size = if T.ember then FXKit.seq({ 0.9, 0.5, 0 }) else seq(0.6, 0.1),
 		Transparency = seq(0.1, 1),
 		Lifetime = NumberRange.new(0.5, 0.9),
 		Speed = NumberRange.new(4, 9),
@@ -335,6 +426,26 @@ local function startSputter()
 		RotSpeed = NumberRange.new(-120, 120),
 		LightEmission = 0.6,
 	})
+	local puff = T.dust
+	if puff and not reduced() then
+		local e = FXKit.emitter(a, {
+			tex = puff,
+			rate = 7,
+			life = NumberRange.new(0.5, 0.8),
+			size = FXKit.seq({ 0.6, 1.8, 2.6 }),
+			alpha = FXKit.seq({ 0.55, 0.7, 1 }),
+			color = FXKit.cs(Color3.fromRGB(255, 190, 120), Color3.fromRGB(150, 140, 150)),
+			speed = NumberRange.new(3, 6),
+			spread = Vector2.new(25, 25),
+			dir = Enum.NormalId.Back,
+			accel = Vector3.new(0, 2, 0),
+			drag = 2,
+			light = 0.2,
+			influence = 0.5,
+			spin = NumberRange.new(-40, 40),
+		})
+		e.Enabled = true
+	end
 	a.Parent = torso
 	sputter = a
 end
@@ -348,7 +459,11 @@ function M.ShatterCloud(item: any, harmless: boolean)
 		hideModel(model, hiddenParts)
 	end
 	local pos = CorridorMath.worldPos(item.S, item.Ox, item.Oy)
-	emitAt("Mist", pos, if harmless then 12 else 10, if harmless then Color3.fromRGB(235, 240, 255) else Color3.fromRGB(150, 130, 175))
+	-- Day 8: billowing flipbook smoke + dust; a hit crackles with lightning and sparks, a clear (harmless) shatter
+	-- sparkles and rings
+	if not playRich(if harmless then "CloudClear" else "CloudHit", CFrame.new(pos)) then
+		emitAt("Mist", pos, if harmless then 12 else 10, if harmless then Color3.fromRGB(235, 240, 255) else Color3.fromRGB(150, 130, 175))
+	end
 	if harmless then
 		State.PlaySfx("CloudShatter")
 	else
@@ -375,7 +490,12 @@ local function gateShatter(zoneId: number)
 		end
 	end
 	gateStart = os.clock()
-	emitAt("Shards", CorridorMath.worldPos(zone.StartS, 0, 0), 20, zone.Colors.Accent)
+	-- Day 8: the holder's Top along the corridor, so the flat shock rings span the opening; the burst sits 45 studs
+	-- past the gate, because at flight speed the chase camera passes the gate plane under 0.1 s after this fires: the
+	-- player bursts through the expanding rings and the shard spray a beat later instead of leaving them behind unseen
+	if not playRich("Gate", CorridorMath.frameAt(zone.StartS + 45, 0, 0) * CFrame.Angles(math.rad(90), 0, 0), zone.Colors.Accent) then
+		emitAt("Shards", CorridorMath.worldPos(zone.StartS, 0, 0), 20, zone.Colors.Accent)
+	end
 	State.PlaySfx("GateShatter")
 	State.Signals.CameraShake:Fire(0.6, 0.3)
 end
@@ -404,7 +524,12 @@ function M.LaunchFlash(hitStop: number)
 		end)
 	end
 	-- Day 3 blastoff: neon sonic shockwave across the pad, radius 6 -> 36 over 0.28 s, transparency 0.2 -> 1
+	-- Day 8: two flat vfx_shock_fb rings, a dust kick off the deck and rising wisps instead of the adornment ring
+	local padAt = WorldConfig.Hub.LaunchPad :: Vector3
 	local holder = shockPart
+	if playRich("Launch", CFrame.new(padAt.X, (WorldConfig.Hub.TopY :: number) + 1.7, padAt.Z)) then
+		holder = nil
+	end
 	if holder then
 		local padPos = WorldConfig.Hub.LaunchPad :: Vector3
 		holder.CFrame = CFrame.new(padPos.X, (WorldConfig.Hub.TopY :: number) + 1.7, padPos.Z)
@@ -466,9 +591,14 @@ function M.LandingShockwave(position: Vector3)
 	if typeof(position) ~= "Vector3" then
 		return
 	end
-	emitAt("Dust", position + Vector3.new(0, 0.5, 0), 18, nil)
 	State.Signals.CameraShake:Fire(1.2, 0.35)
 	State.PlaySfx("LandingBoom")
+	-- Day 8: a flat flipbook shock ring (radius 28 like the old adornment) with a faster inner ring, a dust skirt,
+	-- thrown embers and twinkles
+	if playRich("Landing", CFrame.new(position + Vector3.new(0, 0.5, 0))) then
+		return
+	end
+	emitAt("Dust", position + Vector3.new(0, 0.5, 0), 18, nil)
 	local holder = shockPart
 	if not holder then
 		return
@@ -508,11 +638,18 @@ local function setAmbience(zoneId: number)
 		return
 	end
 	ambKey = key
+	local still = reduced()
 	for z, list in ambFx do
 		for _, a in list do
-			local rate = if z == zoneId and not (a.motion and reduced()) then a.rate else 0
+			local rate = if z ~= zoneId then 0 elseif still then a.rr else a.rate
 			a.e.Rate = rate
 			a.e.Enabled = rate > 0
+		end
+	end
+	for z, list in ambBeams do
+		for _, b in list do
+			b.Enabled = z == zoneId
+			b.TextureSpeed = if still then 0 else 0.04
 		end
 	end
 end
@@ -522,7 +659,19 @@ local function ambienceEvent(now: number)
 	if reduced() then
 		return
 	end
-	if ambZone == 3 and flashImg then -- sheet lightning glowing inside a far cloud bank
+	local sheet = sheetEmitter
+	if ambZone == 3 and sheet then -- Day 8: one or two flipbook bolts flicker inside the far cloud bank
+		sheet:Emit(math.random(1, 2))
+		if flashImg then -- under them, the glow (a half-strength flicker: the bolts carry the flash)
+			local img = flashImg
+			task.spawn(function()
+				for _, a in { 0.55, 0.9, 0.7, 1 } do
+					img.ImageTransparency = a
+					task.wait(0.06)
+				end
+			end)
+		end
+	elseif ambZone == 3 and flashImg then -- sheet lightning glowing inside a far cloud bank
 		local img = flashImg
 		task.spawn(function()
 			for _, a in { 0.25, 0.85, 0.4, 1 } do
@@ -559,7 +708,9 @@ local function onRunEnded(_finalS: number?, reason: string?)
 		local char = Players.LocalPlayer.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
-			emitAt("Collect", hrp.Position, 22, Color3.fromRGB(255, 165, 80))
+			if not playRich("CollectPickup", CFrame.new(hrp.Position), Color3.fromRGB(255, 165, 80), 1.2) then
+				emitAt("Collect", hrp.Position, 22, Color3.fromRGB(255, 165, 80))
+			end
 		end
 	end
 	runOn = false
@@ -582,7 +733,12 @@ local function onPickup(item: any)
 	end
 	local zone = ZonesConfig.Get(item.ZoneId)
 	local color = if item.Kind == "Ring" then GOLD elseif zone then zone.Colors.Accent else PALE_GOLD
-	emitAt("Collect", CorridorMath.worldPos(item.S, item.Ox, item.Oy), if item.Kind == "Ring" then 14 else 18, color)
+	local at = CorridorMath.worldPos(item.S, item.Ox, item.Oy)
+	-- Day 8: layered pop (flare, twinkle bloom, ring, sparks, glitter); rings and pickups have their own pooled holders,
+	-- so a ring's gold never repaints a pickup's colour mid-flight
+	if not playRich(if item.Kind == "Ring" then "CollectRing" else "CollectPickup", CFrame.new(at), color) then
+		emitAt("Collect", at, if item.Kind == "Ring" then 14 else 18, color)
+	end
 end
 
 local eventSkyMod: any = nil -- Flight/EventSky (Start): also owns the six section skies (Day 4)
@@ -665,6 +821,15 @@ local function step(_dt: number)
 				e.Enabled = rib > 0
 			end
 		end
+		-- Day 8: air specks only past ~150 s/s (k 0.45), up to 13 / s per emitter at the cap
+		local air = if flying and k > 0.45 then math.floor(4 + 18 * (k - 0.45)) else 0
+		if air ~= airRate then
+			airRate = air
+			for _, e in airEmitters do
+				e.Rate = air
+				e.Enabled = air > 0
+			end
+		end
 		if cam and ambZone > 0 then
 			local ah, fh = ambHolder, farHolder
 			if ah then
@@ -672,6 +837,10 @@ local function step(_dt: number)
 			end
 			if fh then -- far off to one side and below: shooting stars and sheet lightning read as distant
 				fh.CFrame = CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * 320 + cam.CFrame.RightVector * 160 + Vector3.new(0, 40, 0))
+			end
+			local dh = deepHolder
+			if dh then -- Day 8: the deep layer, world-aligned like the near box
+				dh.CFrame = CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * 230)
 			end
 			if now >= nextAmbEvent then
 				ambienceEvent(now)
@@ -831,6 +1000,9 @@ function M.Init(c: any)
 	hubLighting = LightingFx.Capture()
 
 	-- speed lines: 4 point emitters around the view edge, streaks stretched along their velocity
+	-- Day 8: vfx_speedline (a thin line with a bright head inside a square sprite, so no Squash) instead of the
+	-- squashed fire spark; sizes vary per line
+	local lineTex = T.line
 	local holder = holderPart("SpeedLines")
 	speedHolder = holder
 	for _, off in { Vector3.new(14, 2, 0), Vector3.new(-14, 2, 0), Vector3.new(7, 9, 0), Vector3.new(-7, -8, 0) } do
@@ -838,12 +1010,13 @@ function M.Init(c: any)
 		a.Position = off
 		a.Parent = holder
 		table.insert(speedEmitters, emitter(a, {
-			Texture = SPARK,
+			Texture = lineTex or SPARK,
 			Color = ColorSequence.new(Color3.fromRGB(235, 248, 255)),
 			LightEmission = 1,
-			Size = seq(0.18, 0.05),
-			Transparency = seq(0.25, 1),
-			Squash = NumberSequence.new(3),
+			Size = if lineTex then FXKit.seq({ 2.4, 1.4 }, 0.35) else seq(0.18, 0.05),
+			Transparency = if lineTex then FXKit.seqT({ 0, 1, 0.15, 0.3, 1, 1 }) else seq(0.25, 1),
+			Squash = NumberSequence.new(if lineTex then 0 else 3),
+			Rotation = NumberRange.new(0),
 			Orientation = Enum.ParticleOrientation.VelocityParallel,
 			Lifetime = NumberRange.new(0.25, 0.4),
 			Speed = NumberRange.new(60, 90),
@@ -853,17 +1026,20 @@ function M.Init(c: any)
 	end
 
 	-- wind ribbons: long faint streaks sweeping past the flyer, from 60 s/s up to the 250 cap
+	-- Day 8: vfx_wisp (a soft S-curved core) reads as a ribbon of air instead of a stretched dot
+	local wisp = T.wisp
 	for _, off in { Vector3.new(10, -4, 0), Vector3.new(-10, 5, 0), Vector3.new(0, 11, 0) } do
 		local a = Instance.new("Attachment")
 		a.Position = off
 		a.Parent = holder
 		table.insert(ribbonEmitters, emitter(a, {
-			Texture = SPARK,
+			Texture = wisp or SPARK,
 			Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 235, 255)),
 			LightEmission = 0.6,
-			Size = seq(0.45, 0.2),
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.55), NumberSequenceKeypoint.new(1, 1) }),
-			Squash = NumberSequence.new(9),
+			Size = if wisp then FXKit.seq({ 3.2, 2.2 }, 0.3) else seq(0.45, 0.2),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, if wisp then 0.62 else 0.55), NumberSequenceKeypoint.new(1, 1) }),
+			Squash = NumberSequence.new(if wisp then 1.5 else 9),
+			Rotation = NumberRange.new(0),
 			Orientation = Enum.ParticleOrientation.VelocityParallel,
 			Lifetime = NumberRange.new(0.35, 0.55),
 			Speed = NumberRange.new(110, 150),
@@ -872,18 +1048,90 @@ function M.Init(c: any)
 		}))
 	end
 
+	-- Day 8: air specks, tiny hot dots whipping past close to the lens once the run is past ~150 s/s
+	if T.ember then
+		for _, off in { Vector3.new(12, -6, 8), Vector3.new(-12, 7, 8), Vector3.new(4, -10, 8) } do
+			local a = Instance.new("Attachment")
+			a.Position = off
+			a.Parent = holder
+			table.insert(airEmitters, FXKit.emitter(a, {
+				tex = T.ember,
+				life = NumberRange.new(0.18, 0.3),
+				size = FXKit.seq({ 0.22, 0.12 }, 0.4),
+				alpha = FXKit.seqT({ 0, 1, 0.2, 0.35, 1, 1 }),
+				color = ColorSequence.new(Color3.fromRGB(240, 250, 255)),
+				speed = NumberRange.new(170, 230),
+				spread = Vector2.new(30, 30),
+				dir = Enum.NormalId.Back,
+				orient = Enum.ParticleOrientation.VelocityParallel,
+				squash = NumberSequence.new(2),
+				rot = NumberRange.new(0),
+				light = 1,
+			}))
+		end
+	end
+
 	-- zone ambience: a world-aligned 120 x 70 x 120 box 50 studs ahead of the camera (particles stay in world space, so
 	-- flying through them gives the parallax); one far holder for shooting stars and sheet lightning
+	-- Day 8: a deep 360 x 140 x 360 box 230 studs ahead carries big, sparse, faint sprites (haze, far petals, nebula
+	-- banks): with the near box that gives three depths of parallax at flight speed
 	local box = holderPart("Ambience")
 	box.Size = Vector3.new(120, 70, 120)
 	ambHolder = box
 	local far = holderPart("AmbienceFar")
 	farHolder = far
-	local function amb(zoneId: number, motion: boolean, rate: number, props: { [string]: any })
+	local deepBox = holderPart("AmbienceDeep")
+	deepBox.Size = Vector3.new(360, 140, 360)
+	deepHolder = deepBox
+	local function amb(zoneId: number, motion: boolean, rate: number, props: { [string]: any }, host: BasePart?, rr: number?)
 		props.Shape = Enum.ParticleEmitterShape.Box
 		props.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 		ambFx[zoneId] = ambFx[zoneId] or {}
-		table.insert(ambFx[zoneId], { e = emitter(box, props), rate = rate, motion = motion })
+		-- ReducedMotion: motion layers off; the Day 8 textured layers pass a lower rate (fewer particles), the Day 3
+		-- motes keep theirs
+		local still = if rr then rr elseif motion then 0 else rate
+		table.insert(ambFx[zoneId], { e = emitter(host or box, props), rate = rate, motion = motion, rr = still })
+	end
+	local TW = T.twinkle
+	-- Day 8: four-point vfx_twinkle_fb sparkles that bloom and fade on their own loop, sizes varied
+	local function twinkles(zoneId: number, rate: number, c: ColorSequence, size: number, fall: number)
+		amb(zoneId, false, rate, {
+			Texture = TW,
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+			FlipbookMode = Enum.ParticleFlipbookMode.Loop,
+			FlipbookFramerate = NumberRange.new(10, 18),
+			FlipbookStartRandom = true,
+			Color = c,
+			LightEmission = 1,
+			Size = FXKit.seq({ 0, size, size * 0.8, 0 }, 0.4),
+			Transparency = FXKit.fade(0.05, 0.15, 0.75),
+			Lifetime = NumberRange.new(2.2, 3.6),
+			Speed = NumberRange.new(0.4, 1.6),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -fall, 0),
+			Drag = 0.3,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-30, 30),
+		}, nil, rate * 0.6)
+	end
+	-- Day 8: the deep layer (big, faint, slow-turning sprites far ahead). At flight speed the camera runs through them
+	-- within a second or two, so they stay <= 40 studs and >= 0.8 transparent: a passing haze, not a full-screen wall
+	-- of overdraw on mobile
+	local function deep(zoneId: number, rate: number, tx: string, c: ColorSequence, s0: number, s1: number, alpha: number, spin: number, fall: number, light: number?)
+		amb(zoneId, false, rate, {
+			Texture = tx,
+			Color = c,
+			LightEmission = light or 0.5,
+			LightInfluence = 0,
+			Size = FXKit.seq({ s0, s1 }, 0.3),
+			Transparency = FXKit.fade(alpha, 0.3, 0.7),
+			Lifetime = NumberRange.new(4, 6),
+			Speed = NumberRange.new(0.5, 2),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -fall, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-spin, spin),
+		}, deepBox, rate * 0.5)
 	end
 	local function motes(zoneId: number, rate: number, c1: Color3, c2: Color3, size: number, fall: number)
 		amb(zoneId, false, rate, {
@@ -931,41 +1179,234 @@ function M.Init(c: any)
 	end
 	local RGB = Color3.fromRGB
 	-- Z1 Breeze Valley: warm drifting petals and golden sun-dust
-	motes(1, 18, RGB(255, 185, 215), RGB(255, 235, 200), 0.6, 1.2)
-	motes(1, 30, RGB(255, 225, 120), RGB(255, 245, 190), 0.25, 0)
+	if T.petal then -- Day 8: tumbling vfx_petal blossoms on a light breeze, sizes varied, lit by the sun
+		amb(1, false, 14, {
+			Texture = T.petal,
+			Color = ColorSequence.new(RGB(255, 190, 220), RGB(255, 228, 238)),
+			LightEmission = 0.3,
+			LightInfluence = 0.4,
+			Size = FXKit.seq({ 0.95, 0.95 }, 0.35),
+			Transparency = FXKit.fade(0.05, 0.12, 0.8),
+			Lifetime = NumberRange.new(3.5, 5),
+			Speed = NumberRange.new(0.5, 2),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(1.2, -1.2, 0),
+			Drag = 0.4,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-140, 140),
+		}, nil, 9)
+		deep(1, 4, T.petal, ColorSequence.new(RGB(255, 200, 228)), 2.6, 2.6, 0.25, 90, 1.2, 0.3) -- far petals
+	else
+		motes(1, 18, RGB(255, 185, 215), RGB(255, 235, 200), 0.6, 1.2)
+	end
+	if TW then
+		twinkles(1, 24, ColorSequence.new(RGB(255, 225, 120), RGB(255, 245, 190)), 0.5, 0)
+	else
+		motes(1, 30, RGB(255, 225, 120), RGB(255, 245, 190), 0.25, 0)
+	end
+	if T.dust then -- Day 8: warm pollen haze far ahead
+		deep(1, 2, T.dust, ColorSequence.new(RGB(255, 240, 212)), 22, 34, 0.88, 8, 0)
+	end
 	-- Z2 Rainbow Cloudlands: pastel prism sparkles and soft mist puffs
-	motes(2, 34, RGB(255, 170, 225), RGB(150, 220, 255), 0.45, 0)
-	mist(2, 3, RGB(255, 235, 250), 14, 0.82)
+	if TW then
+		twinkles(2, 30, FXKit.cs(RGB(255, 170, 225), RGB(200, 170, 255), RGB(150, 220, 255)), 0.75, 0)
+	else
+		motes(2, 34, RGB(255, 170, 225), RGB(150, 220, 255), 0.45, 0)
+	end
+	if T.dust then -- Day 8: noisy-edged vfx_dust puffs near, pastel cloud banks far
+		amb(2, false, 3, {
+			Texture = T.dust,
+			Color = ColorSequence.new(RGB(255, 238, 250), RGB(236, 244, 255)),
+			LightEmission = 0.3,
+			Size = FXKit.seq({ 14, 22 }, 0.3),
+			Transparency = FXKit.fade(0.8, 0.4, 0.6),
+			Lifetime = NumberRange.new(3, 4.5),
+			Speed = NumberRange.new(1, 3),
+			SpreadAngle = Vector2.new(180, 180),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-15, 15),
+		}, nil, 2)
+		deep(2, 3, T.dust, FXKit.cs(RGB(255, 225, 245), RGB(225, 235, 255)), 26, 38, 0.85, 6, 0, 0.35)
+	else
+		mist(2, 3, RGB(255, 235, 250), 14, 0.82)
+	end
+	-- Day 8: a faint rainbow arc far off to the right, riding with the far holder like a sky feature (Z2 only; the
+	-- control points sit straight up off both ends: attachment X axis turned to world up)
+	if T.rainbow then
+		local a0 = Instance.new("Attachment")
+		a0.CFrame = CFrame.new(-260, -60, 0) * CFrame.Angles(0, 0, math.rad(90))
+		a0.Parent = far
+		local a1 = Instance.new("Attachment")
+		a1.CFrame = CFrame.new(260, -60, 0) * CFrame.Angles(0, 0, math.rad(90))
+		a1.Parent = far
+		local b = Instance.new("Beam")
+		b.Name = "RainbowArc"
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.Texture = T.rainbow
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureLength = 1
+		b.TextureSpeed = 0.04
+		b.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.62), NumberSequenceKeypoint.new(0.8, 0.62), NumberSequenceKeypoint.new(1, 1) })
+		b.LightEmission = 0.5
+		b.LightInfluence = 0
+		b.Width0, b.Width1 = 26, 26
+		b.CurveSize0, b.CurveSize1 = 230, -230 -- Beam bends to A0 + Axis0 * C0 and A1 - Axis1 * C1: both up
+		b.Segments = 30
+		b.FaceCamera = true
+		b.Enabled = false
+		b.Parent = far
+		ambBeams[2] = { b }
+	end
 	-- Z3 Thunder Spire: diagonal rain (sheet lightning: ambienceEvent)
-	streaks(3, 90, RGB(190, 215, 255), RGB(230, 240, 255), 0.12, 7, 90, 0.45, Vector3.new(35, 0, 15))
+	if T.rain then -- Day 8: vfx_raindrop streaks (a 1:4 sprite on a square quad: Squash narrows it back)
+		amb(3, true, 90, {
+			Texture = T.rain,
+			Color = ColorSequence.new(RGB(190, 215, 255), RGB(230, 240, 255)),
+			LightEmission = 0.7,
+			Size = FXKit.seq({ 1.4, 1.2 }, 0.3),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.4), NumberSequenceKeypoint.new(1, 1) }),
+			Squash = NumberSequence.new(1.6),
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Rotation = NumberRange.new(0),
+			Lifetime = NumberRange.new(1.2, 2),
+			Speed = NumberRange.new(72, 90),
+			SpreadAngle = Vector2.new(10, 10),
+			EmissionDirection = Enum.NormalId.Bottom,
+			Acceleration = Vector3.new(35, 0, 15),
+		})
+	else
+		streaks(3, 90, RGB(190, 215, 255), RGB(230, 240, 255), 0.12, 7, 90, 0.45, Vector3.new(35, 0, 15))
+	end
 	motes(3, 8, RGB(120, 230, 255), RGB(200, 245, 255), 0.25, 0)
+	if T.lightning then -- Day 8: stray electric crackles in the air (a flickering flipbook: off under ReducedMotion)
+		amb(3, true, 3, {
+			Texture = T.lightning,
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+			FlipbookMode = Enum.ParticleFlipbookMode.Random,
+			FlipbookFramerate = NumberRange.new(20, 30),
+			Color = ColorSequence.new(RGB(170, 240, 255)),
+			LightEmission = 1,
+			Size = FXKit.seq({ 1.6, 1.2 }, 0.4),
+			Transparency = FXKit.seqT({ 0, 0.2, 0.6, 0.3, 1, 1 }),
+			Lifetime = NumberRange.new(0.2, 0.35),
+			Rotation = NumberRange.new(0, 360),
+		})
+	end
+	if T.dust then -- Day 8: slate storm-cloud banks far ahead
+		deep(3, 3, T.dust, FXKit.cs(RGB(120, 118, 160), RGB(84, 86, 130)), 30, 40, 0.84, 5, 0, 0.15)
+	end
+	if T.lightning then -- Day 8: sheet lightning as big flipbook bolts in the far cloud bank (ambienceEvent emits)
+		sheetEmitter = FXKit.emitter(far, {
+			tex = T.lightning,
+			book = "random",
+			fps = NumberRange.new(24, 30),
+			life = NumberRange.new(0.2, 0.3),
+			size = FXKit.seq({ 70, 90 }, 0.3),
+			alpha = FXKit.seqT({ 0, 0.1, 0.5, 0.35, 1, 1 }),
+			color = ColorSequence.new(RGB(200, 228, 255)),
+			speed = NumberRange.new(0),
+			rot = NumberRange.new(-25, 25),
+			shape = Enum.ParticleEmitterShape.Box,
+			name = "SheetLightning",
+		})
+		far.Size = Vector3.new(160, 60, 60) -- bolts (and shooting stars) start anywhere across the far bank
+	end
 	-- Z4 Starlight Orbit: drifting orbital stardust and cyan / blue aurora ribbons
-	motes(4, 36, RGB(235, 245, 255), RGB(140, 230, 255), 0.22, 0)
+	if TW then
+		twinkles(4, 30, FXKit.cs(RGB(235, 245, 255), RGB(140, 230, 255)), 0.45, 0)
+	else
+		motes(4, 36, RGB(235, 245, 255), RGB(140, 230, 255), 0.22, 0)
+	end
 	amb(4, true, 2, {
-		Texture = SMOKE,
+		Texture = T.wisp or SMOKE, -- Day 8: the soft S-curved wisp reads as an aurora ribbon
 		Color = ColorSequence.new(RGB(90, 240, 255), RGB(90, 130, 255)),
 		LightEmission = 1,
-		Size = seq(9, 14),
+		Size = if T.wisp then FXKit.seq({ 12, 18 }, 0.25) else seq(9, 14),
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.78), NumberSequenceKeypoint.new(1, 1) }),
-		Squash = NumberSequence.new(5),
+		Squash = NumberSequence.new(if T.wisp then 1.5 else 5),
 		Orientation = Enum.ParticleOrientation.VelocityParallel,
 		Lifetime = NumberRange.new(3.5, 5),
 		Speed = NumberRange.new(5, 8),
 		SpreadAngle = Vector2.new(30, 30),
 		EmissionDirection = Enum.NormalId.Right,
 	})
+	if T.nebula then -- Day 8: blue-cyan nebula banks far ahead
+		deep(4, 2, T.nebula, FXKit.cs(RGB(110, 190, 255), RGB(90, 120, 255)), 30, 40, 0.88, 4, 0, 0.6)
+	end
 	-- Z5 Lunar Crater: cold ice-crystal dust (shooting stars: ambienceEvent)
-	motes(5, 34, RGB(200, 230, 255), RGB(245, 250, 255), 0.3, 0.6)
+	if T.snow then -- Day 8: slowly turning vfx_snowflake crystals and a few bright glints
+		amb(5, false, 24, {
+			Texture = T.snow,
+			Color = ColorSequence.new(RGB(205, 232, 255), RGB(245, 250, 255)),
+			LightEmission = 0.8,
+			Size = FXKit.seq({ 0, 0.7, 0.6, 0 }, 0.4),
+			Transparency = FXKit.fade(0.1, 0.15, 0.75),
+			Lifetime = NumberRange.new(2.8, 4.2),
+			Speed = NumberRange.new(0.4, 1.4),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -0.6, 0),
+			Drag = 0.3,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-60, 60),
+		}, nil, 14)
+		if TW then
+			twinkles(5, 8, ColorSequence.new(RGB(230, 245, 255)), 0.55, 0)
+		end
+	else
+		motes(5, 34, RGB(200, 230, 255), RGB(245, 250, 255), 0.3, 0.6)
+	end
+	if T.dust then -- Day 8: pale lunar haze far ahead
+		deep(5, 2, T.dust, ColorSequence.new(RGB(214, 224, 255)), 28, 38, 0.9, 4, 0, 0.3)
+	end
 	-- Z6 Zodiac Nebula: glowing violet / gold nebula motes and shimmering cosmic rays
-	motes(6, 30, RGB(200, 120, 255), RGB(255, 215, 120), 0.4, 0)
-	streaks(6, 4, RGB(220, 160, 255), RGB(255, 220, 140), 0.6, 14, 12, 0.7, Vector3.zero)
+	if TW then
+		twinkles(6, 24, FXKit.cs(RGB(200, 120, 255), RGB(255, 215, 120)), 0.6, 0)
+	else
+		motes(6, 30, RGB(200, 120, 255), RGB(255, 215, 120), 0.4, 0)
+	end
+	if T.nebula then -- Day 8: nebula puffs drifting near, big violet / magenta / teal banks far
+		amb(6, false, 3, {
+			Texture = T.nebula,
+			Color = FXKit.cs(RGB(190, 120, 255), RGB(255, 120, 210)),
+			LightEmission = 0.8,
+			Size = FXKit.seq({ 10, 16 }, 0.3),
+			Transparency = FXKit.fade(0.8, 0.3, 0.7),
+			Lifetime = NumberRange.new(3.5, 5),
+			Speed = NumberRange.new(0.5, 1.5),
+			SpreadAngle = Vector2.new(180, 180),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-10, 10),
+		}, nil, 2)
+		deep(6, 3, T.nebula, FXKit.cs(RGB(170, 100, 255), RGB(255, 110, 200), RGB(90, 220, 230)), 32, 40, 0.88, 4, 0, 0.7)
+	end
+	if T.wisp then -- Day 8: the cosmic rays as long soft wisps instead of squashed sparks
+		amb(6, true, 4, {
+			Texture = T.wisp,
+			Color = ColorSequence.new(RGB(220, 160, 255), RGB(255, 220, 140)),
+			LightEmission = 1,
+			Size = FXKit.seq({ 4, 2.6 }, 0.3),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+			Squash = NumberSequence.new(2),
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Rotation = NumberRange.new(0),
+			Lifetime = NumberRange.new(1.2, 2),
+			Speed = NumberRange.new(9.6, 12),
+			SpreadAngle = Vector2.new(10, 10),
+			EmissionDirection = Enum.NormalId.Bottom,
+		})
+	else
+		streaks(6, 4, RGB(220, 160, 255), RGB(255, 220, 140), 0.6, 14, 12, 0.7, Vector3.zero)
+	end
+	-- Day 8: the shooting star is a vfx_speedline (bright head, tapering tail: a square sprite, so no Squash)
 	starEmitter = emitter(far, {
-		Texture = SPARK,
+		Texture = lineTex or SPARK,
 		Color = ColorSequence.new(RGB(255, 255, 255), RGB(150, 230, 255)),
 		LightEmission = 1,
-		Size = seq(1.4, 0.4),
+		Size = if lineTex then seq(9, 4) else seq(1.4, 0.4),
 		Transparency = seq(0, 1),
-		Squash = NumberSequence.new(22),
+		Squash = NumberSequence.new(if lineTex then 0 else 22),
+		Rotation = NumberRange.new(0),
 		Orientation = Enum.ParticleOrientation.VelocityParallel,
 		Lifetime = NumberRange.new(0.7, 0.9),
 		Speed = NumberRange.new(240, 300),
@@ -1032,6 +1473,112 @@ function M.Init(c: any)
 	})
 	shockPart = holderPart("ShockwaveHolder")
 
+	-- Day 8 layered bursts: built once here on pooled holders, fired by playRich with Emit(n) out of one budget (900
+	-- particles a second, 300 at once: a ring chain plus a gate plus a cloud never floods the screen). Each needs its
+	-- core textures; while any is missing rich[name] stays nil and the Day 3 emitter / adornment above runs instead.
+	-- Flat rings: VelocityPerpendicular with a tiny speed along the holder's Top lays the flipbook across that axis.
+	fxBudget = FXKit.budget(900, 300)
+	local fxf = folder :: Folder
+	local fl, tw, em, sh, sk, du = T.flare, T.twinkle, T.ember, T.shock, T.smoke, T.dust
+	local VP = Enum.ParticleOrientation.VelocityPerpendicular
+	local CREEP = NumberRange.new(0.01)
+	if tw and em and sh then
+		-- collect pop (<= 28 particles): flare, twinkle bloom, a camera-facing ring, sparks, glitter that drifts down
+		for _, name in { "CollectRing", "CollectPickup" } do
+			local layers: { any } = {
+				{ n = 2, tint = "hot", spec = { tex = tw, book = "once", life = NumberRange.new(0.4, 0.5), size = FXKit.seq({ 5, 8 }, 0.2), alpha = FXKit.seq({ 0, 0.1, 1 }), spin = NumberRange.new(-60, 60), zoff = 1 } },
+				{ n = 1, tint = "soft", spec = { tex = sh, book = "once", life = NumberRange.new(0.35), size = FXKit.seq({ 11, 12 }), alpha = FXKit.seq({ 0.1, 0.35, 1 }) } },
+				{ n = if name == "CollectRing" then 12 else 16, tint = "hot", spec = { tex = em, life = NumberRange.new(0.3, 0.55), size = FXKit.seq({ 0.9, 0.5, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), speed = NumberRange.new(18, 36), drag = 5 } },
+				{ n = 6, tint = "soft", spec = { tex = tw, book = "loop", life = NumberRange.new(0.6, 0.9), size = FXKit.seq({ 0, 1.3, 0 }, 0.3), alpha = FXKit.seq({ 0.1, 0, 1 }), speed = NumberRange.new(4, 10), drag = 2, accel = Vector3.new(0, -4, 0) } },
+			}
+			if fl then
+				table.insert(layers, 1, { n = 1, tint = "hot", flash = true, spec = { tex = fl, life = NumberRange.new(0.18), size = FXKit.seq({ 3, 9, 2 }), alpha = FXKit.seq({ 0.25, 0.5, 1 }), rot = NumberRange.new(0), zoff = 2 } })
+			end
+			rich[name] = FXKit.burst(fxf, name, layers)
+		end
+	end
+	if sh and em and T.shard then
+		-- gate shatter (<= 86): two flat rings across the gate's opening, tumbling crystal shards, sparks, twinkles,
+		-- a flare and a few smoke puffs
+		local layers: { any } = {
+			{ n = 1, tint = "hot", spec = { tex = sh, book = "once", life = NumberRange.new(0.75), size = FXKit.seq({ 150, 165 }), alpha = FXKit.seq({ 0, 0.2, 1 }), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 1, tint = "soft", spec = { tex = sh, book = "once", life = NumberRange.new(0.5), size = FXKit.seq({ 95, 105 }), alpha = FXKit.seq({ 0.3, 0.5, 1 }), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 26, tint = "soft", spec = { tex = T.shard, life = NumberRange.new(0.8, 1.4), size = FXKit.seq({ 3, 2.4, 0.6 }, 0.35), alpha = FXKit.seq({ 0, 0.1, 1 }), speed = NumberRange.new(40, 90), drag = 1.5, spin = NumberRange.new(-360, 360), accel = Vector3.new(0, -30, 0), light = 0.6 } },
+			{ n = 40, tint = "hot", spec = { tex = em, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1.4, 0.8, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), speed = NumberRange.new(50, 110), drag = 3 } },
+		}
+		if tw then
+			table.insert(layers, { n = 12, tint = "soft", spec = { tex = tw, book = "loop", life = NumberRange.new(1, 1.6), size = FXKit.seq({ 0, 2.4, 0 }, 0.3), alpha = FXKit.seq({ 0.1, 0, 1 }), speed = NumberRange.new(6, 20), drag = 1.5 } })
+		end
+		if fl then
+			table.insert(layers, { n = 1, tint = "hot", flash = true, spec = { tex = fl, life = NumberRange.new(0.3), size = FXKit.seq({ 20, 60, 12 }), alpha = FXKit.seq({ 0.3, 0.5, 1 }), rot = NumberRange.new(0), zoff = 2 } })
+		end
+		if sk then
+			table.insert(layers, { n = 5, tint = "soft", spec = { tex = sk, book = "once", life = NumberRange.new(1.2, 1.6), size = FXKit.seq({ 18, 30 }, 0.2), alpha = FXKit.seq({ 0.65, 0.78, 1 }), speed = NumberRange.new(8, 16), drag = 2, spin = NumberRange.new(-20, 20), light = 0.3 } })
+		end
+		rich.Gate = FXKit.burst(fxf, "Gate", layers)
+	end
+	if sk and du then
+		-- storm cloud, hit (<= 36): slate smoke and dust, a lightning crackle and cyan sparks
+		local slate, mid = Color3.fromRGB(150, 130, 175), Color3.fromRGB(110, 100, 140)
+		local hit: { any } = {
+			{ n = 7, spec = { tex = sk, book = "once", life = NumberRange.new(0.9, 1.3), size = FXKit.seq({ 9, 18 }, 0.25), alpha = FXKit.seq({ 0.3, 0.5, 1 }), color = FXKit.cs(slate, mid), speed = NumberRange.new(10, 22), drag = 3, spin = NumberRange.new(-30, 30), light = 0.2 } },
+			{ n = 10, spec = { tex = du, life = NumberRange.new(0.6, 1), size = FXKit.seq({ 4, 9 }, 0.3), alpha = FXKit.seq({ 0.3, 0.6, 1 }), color = ColorSequence.new(slate), speed = NumberRange.new(16, 30), drag = 4, spin = NumberRange.new(-40, 40), light = 0.2 } },
+		}
+		if T.lightning then
+			table.insert(hit, { n = 5, flash = true, spec = { tex = T.lightning, book = "random", fps = NumberRange.new(24, 30), life = NumberRange.new(0.18, 0.3), size = FXKit.seq({ 6, 8 }, 0.3), alpha = FXKit.seq({ 0, 0.3, 1 }), color = ColorSequence.new(Color3.fromRGB(170, 240, 255)), speed = NumberRange.new(2, 6) } })
+		end
+		if em then
+			table.insert(hit, { n = 14, spec = { tex = em, life = NumberRange.new(0.3, 0.6), size = FXKit.seq({ 0.9, 0.5, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), color = FXKit.hot(CYAN), speed = NumberRange.new(24, 44), drag = 4 } })
+		end
+		rich.CloudHit = FXKit.burst(fxf, "CloudHit", hit)
+		-- storm cloud, cleared (<= 27): white smoke and dust, twinkles and a soft ring
+		local snow = Color3.fromRGB(235, 240, 255)
+		local clear: { any } = {
+			{ n = 8, spec = { tex = sk, book = "once", life = NumberRange.new(0.9, 1.3), size = FXKit.seq({ 9, 18 }, 0.25), alpha = FXKit.seq({ 0.3, 0.5, 1 }), color = ColorSequence.new(snow), speed = NumberRange.new(10, 22), drag = 3, spin = NumberRange.new(-30, 30), light = 0.3 } },
+			{ n = 10, spec = { tex = du, life = NumberRange.new(0.6, 1), size = FXKit.seq({ 4, 9 }, 0.3), alpha = FXKit.seq({ 0.3, 0.6, 1 }), color = ColorSequence.new(snow), speed = NumberRange.new(16, 30), drag = 4, spin = NumberRange.new(-40, 40), light = 0.3 } },
+		}
+		if tw then
+			table.insert(clear, { n = 8, spec = { tex = tw, book = "loop", life = NumberRange.new(0.6, 1), size = FXKit.seq({ 0, 1.6, 0 }, 0.3), alpha = FXKit.seq({ 0.1, 0, 1 }), color = FXKit.cs(Color3.new(1, 1, 1), PALE_GOLD), speed = NumberRange.new(8, 18), drag = 3 } })
+		end
+		if sh then
+			table.insert(clear, { n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.45), size = FXKit.seq({ 22, 24 }), alpha = FXKit.seq({ 0.2, 0.45, 1 }), color = ColorSequence.new(snow) } })
+		end
+		rich.CloudClear = FXKit.burst(fxf, "CloudClear", clear)
+	end
+	if sh and du then
+		-- landing (<= 43): a gold flat ring (radius 28, as the Day 3 adornment) and a faster cyan inner ring, a flare,
+		-- a dust skirt that falls back, thrown embers and twinkles
+		local land: { any } = {
+			{ n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.65), size = FXKit.seq({ 56, 60 }), alpha = FXKit.seq({ 0, 0.15, 1 }), color = FXKit.hot(GOLD), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.45), size = FXKit.seq({ 30, 34 }), alpha = FXKit.seq({ 0.2, 0.4, 1 }), color = FXKit.hot(CYAN), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 16, spec = { tex = du, life = NumberRange.new(0.9, 1.4), size = FXKit.seq({ 3, 8 }, 0.3), alpha = FXKit.seq({ 0.3, 0.5, 1 }), color = FXKit.cs(Color3.fromRGB(235, 248, 255), PALE_GOLD), speed = NumberRange.new(20, 38), spread = Vector2.new(85, 85), accel = Vector3.new(0, -25, 0), drag = 3.5, spin = NumberRange.new(-40, 40), light = 0.3, influence = 0.3 } },
+		}
+		if em then
+			table.insert(land, { n = 18, spec = { tex = em, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1, 0.6, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), color = FXKit.hot(GOLD), speed = NumberRange.new(25, 45), spread = Vector2.new(70, 70), accel = Vector3.new(0, -60, 0), drag = 1 } })
+		end
+		if tw then
+			table.insert(land, { n = 6, spec = { tex = tw, book = "loop", life = NumberRange.new(0.7, 1.1), size = FXKit.seq({ 0, 1.8, 0 }, 0.3), alpha = FXKit.seq({ 0.1, 0, 1 }), color = FXKit.cs(Color3.new(1, 1, 1), CYAN), speed = NumberRange.new(6, 14), spread = Vector2.new(60, 60), drag = 2 } })
+		end
+		if fl then
+			table.insert(land, { n = 1, flash = true, spec = { tex = fl, life = NumberRange.new(0.2), size = FXKit.seq({ 6, 16, 4 }), alpha = FXKit.seq({ 0.3, 0.5, 1 }), color = FXKit.hot(GOLD), rot = NumberRange.new(0), zoff = 2 } })
+		end
+		rich.Landing = FXKit.burst(fxf, "Landing", land)
+		-- launch blast (<= 40): a pale-gold flat ring across the pad (radius 36, as the Day 3 adornment) and a slower
+		-- cyan one, a dust kick off the deck, rising wisps and embers
+		local launch: { any } = {
+			{ n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.4), size = FXKit.seq({ 72, 76 }), alpha = FXKit.seq({ 0.1, 0.3, 1 }), color = FXKit.hot(PALE_GOLD), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.6), size = FXKit.seq({ 50, 56 }), alpha = FXKit.seq({ 0.4, 0.6, 1 }), color = ColorSequence.new(CYAN), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			{ n = 14, spec = { tex = du, life = NumberRange.new(0.6, 1), size = FXKit.seq({ 3, 7 }, 0.3), alpha = FXKit.seq({ 0.35, 0.55, 1 }), color = ColorSequence.new(Color3.fromRGB(240, 246, 255)), speed = NumberRange.new(25, 40), spread = Vector2.new(88, 88), accel = Vector3.new(0, -20, 0), drag = 3, spin = NumberRange.new(-40, 40), light = 0.3, influence = 0.3 } },
+		}
+		if T.wisp then
+			table.insert(launch, { n = 8, flash = true, spec = { tex = T.wisp, life = NumberRange.new(0.4, 0.6), size = FXKit.seq({ 2, 4, 1 }, 0.3), alpha = FXKit.seq({ 0.2, 0.4, 1 }), color = FXKit.hot(PALE_GOLD), speed = NumberRange.new(40, 70), spread = Vector2.new(12, 12), orient = Enum.ParticleOrientation.VelocityParallel, squash = NumberSequence.new(1.5), rot = NumberRange.new(0) } })
+		end
+		if em then
+			table.insert(launch, { n = 16, spec = { tex = em, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 0.9, 0.5, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), color = FXKit.hot(PALE_GOLD), speed = NumberRange.new(20, 40), spread = Vector2.new(30, 30), accel = Vector3.new(0, -20, 0), drag = 1.5 } })
+		end
+		rich.Launch = FXKit.burst(fxf, "Launch", launch)
+	end
+
 	local S = State.Signals
 	S.RunStarted:Connect(onRunStarted)
 	S.RunEnded:Connect(onRunEnded)
@@ -1045,6 +1592,11 @@ function M.Init(c: any)
 	S.SettingsChanged:Connect(function()
 		if runOn then
 			setAmbience(ambZone)
+		end
+		for _, v in active do -- Day 8: the idle twinkles follow ReducedMotion at once
+			if v.Fx then
+				v.Fx.Enabled = not reduced()
+			end
 		end
 	end)
 	RunService:BindToRenderStep("ConstellationCorridorVFX", Enum.RenderPriority.Camera.Value + 2, c.PerfStats.Wrap("CorridorVFXClient", step))

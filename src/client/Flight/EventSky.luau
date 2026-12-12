@@ -14,11 +14,15 @@
 -- colour grade and an afternoon clock of its own; the hub wears section 1's. SetSection(zoneId) swaps them behind a
 -- short bright flash at the gate (a dip on the way back to the hub). A running sky event still wins: the section
 -- look waits under it and returns when the event ends. The next section's faces are preloaded on entry.
+-- Day 8 (Flight/FXKit): once vfx_bolt is uploaded the Zeus Storm strike is drawn as crawling bolt-textured Beams on one
+-- anchor (a soft vfx_beam_soft glow sleeve on the trunk, a vfx_flare bloom in the cloud it falls from) instead of
+-- 40-60 Neon parts; same geometry, same double flicker. While the id is nil the Neon bolt runs as before.
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
 local LightingFx = require(script.Parent:WaitForChild("LightingFx"))
+local FXKit = require(script.Parent:WaitForChild("FXKit") :: ModuleScript) :: any
 
 local EventSky = {}
 
@@ -68,6 +72,95 @@ local EVENT_CLOCK = 14 -- the engine darkens a custom skybox at night, so events
 
 -- one thin branched cyan bolt from high above to below the camera, somewhere ahead: a jagged trunk of short segments,
 -- forks that fork again, a faint glow sleeve on the trunk; flickers twice and goes (Day 2 P6: was one thick zig-zag)
+-- Day 8: the same branched strike as bolt-textured Beams: every path (trunk, forks) is a chain of attachments on one
+-- anchor part; each segment's bolt texture crawls at its own speed; the trunk wears a soft glow sleeve; a flare blooms
+-- where it leaves the cloud. Flickers like the Neon bolt (on 0.12 s, off 0.06 s, on 0.1 s) and goes
+local function beamBolt(folder: Instance, base: Vector3, tx: string)
+	local top = base + Vector3.new(0, 260, 0)
+	local holder = Instance.new("Part")
+	holder.Name = "Bolt"
+	holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = true, false, false, false, false
+	holder.Transparency = 1
+	holder.Size = Vector3.new(0.2, 0.2, 0.2)
+	holder.CFrame = CFrame.new(top)
+	local beams: { Beam } = {}
+	local soft = FXKit.T.beamSoft
+	local function point(q: Vector3): Attachment
+		local a = Instance.new("Attachment")
+		a.Position = q - top -- the holder sits at the top, unrotated
+		a.Parent = holder
+		return a
+	end
+	local function seg(a0: Attachment, a1: Attachment, w: number, sleeve: boolean)
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.Texture = tx
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureLength = 1
+		b.TextureSpeed = 1.5 + math.random() * 1.5
+		b.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(BOLT, 0.4), BOLT)
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.FaceCamera = true
+		b.Segments = 1
+		b.Width0, b.Width1 = w * 2.4, w * 2.1 -- the bolt strip carries its own glow, so it runs wider than the Neon core
+		b.Parent = holder
+		table.insert(beams, b)
+		if sleeve and soft then
+			local g = Instance.new("Beam")
+			g.Attachment0, g.Attachment1 = a0, a1
+			g.Texture = soft
+			g.TextureMode = Enum.TextureMode.Stretch
+			g.Color = ColorSequence.new(BOLT)
+			g.Transparency = NumberSequence.new(0.72)
+			g.LightEmission = 1
+			g.LightInfluence = 0
+			g.FaceCamera = true
+			g.Segments = 1
+			g.Width0, g.Width1 = w * 7, w * 6
+			g.Parent = holder
+			table.insert(beams, g)
+		end
+	end
+	local function strike(from: Attachment, at: Vector3, steps: number, len: number, w: number, forks: number, sleeve: boolean)
+		local a, pa = at, from
+		for i = 1, steps do
+			local b = a + Vector3.new((math.random() * 2 - 1) * len * 0.75, -len * (0.6 + 0.5 * math.random()), (math.random() * 2 - 1) * len * 0.75)
+			local pb = point(b)
+			seg(pa, pb, w, sleeve)
+			if forks > 0 and i > 1 and i < steps - 1 and math.random() < 0.35 then
+				strike(pb, b, 4 + math.random(0, 3), len * 0.65, w * 0.6, forks - 2, false)
+			end
+			a, pa = b, pb
+		end
+	end
+	strike(point(top), top, 16, 17, 1.1, 4, true)
+	holder.Parent = folder -- in the world before the flare's Emit (an emitter outside it emits nothing)
+	local fl = FXKit.T.flare
+	if fl then
+		FXKit.emitter(holder, {
+			tex = fl,
+			life = NumberRange.new(0.25), -- inside the strike's 0.28 s
+			size = FXKit.seq({ 40, 110, 30 }),
+			alpha = FXKit.seq({ 0.35, 0.5, 1 }),
+			color = FXKit.hot(BOLT),
+			rot = NumberRange.new(0),
+		}):Emit(1)
+	end
+	task.spawn(function()
+		task.wait(0.12)
+		for _, b in beams do
+			b.Enabled = false
+		end
+		task.wait(0.06)
+		for _, b in beams do
+			b.Enabled = true
+		end
+		task.wait(0.1)
+		holder:Destroy()
+	end)
+end
+
 local function bolt(folder: Instance)
 	local cam = workspace.CurrentCamera
 	if not cam then
@@ -78,6 +171,11 @@ local function bolt(folder: Instance)
 	flat = if flat.Magnitude > 0.1 then flat.Unit else Vector3.new(0, 0, -1)
 	local right = flat:Cross(Vector3.yAxis)
 	local base = cam.CFrame.Position + flat * (260 + math.random() * 180) + right * (math.random() * 2 - 1) * 200
+	local tx = FXKit.T.bolt
+	if tx then
+		beamBolt(folder, base, tx)
+		return
+	end
 	local parts: { BasePart } = {}
 	local keep: { number } = {}
 	local function segment(a: Vector3, b: Vector3, w: number, transparency: number)
