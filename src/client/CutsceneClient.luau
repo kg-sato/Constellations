@@ -109,6 +109,7 @@ local State: any = nil
 local revealUI: any = nil
 local hubAction: any = nil
 local cutsceneToken = 0
+local activeFall: any = nil -- Day 7: the running reveal's fall, so a failed or aborted reveal can unbind its step
 local fallbackGui: ScreenGui? = nil
 local fallbackLabel: TextLabel? = nil
 
@@ -126,6 +127,8 @@ local function rarityOf(pet: any): any
 end
 
 -- waits up to `seconds`; returns false when this reveal was superseded. `stop` ends the wait early.
+-- Day 7: checks every frame (Heartbeat) instead of every 0.05 s, so a Skip or a superseding reveal is seen on the next
+-- frame. A beat still ends on the first frame at or past its deadline, as before, so beat lengths are unchanged.
 local function sleep(token: number, seconds: number, stop: (() -> boolean)?): boolean
 	local deadline = os.clock() + seconds
 	while os.clock() < deadline do
@@ -135,7 +138,7 @@ local function sleep(token: number, seconds: number, stop: (() -> boolean)?): bo
 		if stop and stop() then
 			return true
 		end
-		task.wait(math.min(0.05, deadline - os.clock()))
+		RunService.Heartbeat:Wait()
 	end
 	return cutsceneToken == token
 end
@@ -266,12 +269,54 @@ local HERO_DIR = Vector3.new(math.sin(HERO_YAW), 0, math.cos(HERO_YAW)) -- from 
 -- hid under the rider's feet
 local HERO_LOOK = Vector3.new(math.sin(HERO_YAW + 0.8), 0, math.cos(HERO_YAW + 0.8))
 local FALL_TEASER = { GoldBeam = "A golden radiance breaks the clouds...", DarkOrbit = "Something ancient answers the fall...", Blackout = "The constellations shatter..." }
+-- Day 7 catch: one continuous motion inside the unchanged HERO_SWOOP beat (no beat length or reveal total changes;
+-- tools/catch_day7_model.py models these numbers, qa/catch_day7/timeline.png). Before: the pet grew from a third of its
+-- size on a 0.9 s curve to 6 studs under the rider, snapped up under the feet in one frame at the catch, and the rider
+-- was hoisted 3 studs and stood on its back in the flight pose.
+-- 1 anticipation (CATCH_ANTIC): the fall slows to CATCH_SLOW, the tumble rights itself part way, the rider braces and
+--   reaches; 2 the pet dives in at full size from a top corner, passes the rider and swings up under them, arriving at
+--   the seat with no speed of its own (contact at CATCH_AT, the moment the cutscene's wait ends, as before);
+-- 3 contact: rider and mount ride a critically damped spring (CATCH_W) from the fall's own speed, dip about 1.5 studs
+--   and rise CATCH_LIFT, the mount's nose dips CATCH_PITCH and comes back past level by half; 4 a riding pose blends in.
+local CATCH_AT = HERO_SWOOP - 0.04 -- contact, seconds after the swoop starts (the existing wait)
+local CATCH_ANTIC = 0.25
+local CATCH_SLOW = 0.3 -- the fall's time scale while the pet dives in (Day 5 value)
+local CATCH_RECLINE = 0.5 -- how far the back-first tumble rights itself before contact (0 tumble .. 1 upright)
+local CATCH_UPRIGHT = 0.45 -- seconds after contact to sit fully upright
+local CATCH_W = 10 -- rad/s of the spring that carries rider and mount after contact
+local CATCH_DIP, CATCH_DIP_T = 1.8, 0.2 -- the impact dip in the spring's target: depth (studs) and when it is deepest
+-- the target starts 2 v / w under the contact point and eases back (CATCH_LEAD_T): the spring then takes the fall's
+-- speed on without first braking it (a hitch in the speed at contact)
+local CATCH_LEAD_T = 0.15
+local CATCH_LIFT, CATCH_LIFT_AT, CATCH_LIFT_DUR = 3, 0.25, 0.6 -- the Day 3 hover lift, now after the dip
+local CATCH_PITCH = math.rad(12) -- the mount's nose dip on impact; a damped swing, the overshoot is half of it
+local PITCH_W, PITCH_TAU = 2 * math.pi / 0.6, 0.6 / (2 * math.log(2))
+local PITCH_T1 = math.atan(PITCH_W * PITCH_TAU) / PITCH_W -- first extremum of e^(-t/tau) sin(wt)
+local PITCH_NORM = math.exp(-PITCH_T1 / PITCH_TAU) * math.sin(PITCH_W * PITCH_T1)
+local CATCH_POSE_IN = 0.25 -- seconds for the rider's pose to blend in (from whatever pose the rider had)
+local CATCH_RIDE_IN = 0.35 -- seconds from the brace to the riding pose after contact
+local SCALE_EASE = 0.08 -- seconds a fall time scale change takes (a jump read as a hitch)
+local STAND_DROP = 3 -- studs from the rider's root to the soles (standing on the mount, as on Day 6)
 
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+type Mount = { model: Model, seatH: number }
 type Fall = {
 	pos: Vector3, v: number, target: number, vref: number, scale: number, tumble: number, caught: boolean, hover: Vector3?,
-	-- sw (Day 5): a pet that is still flying in: t / dur seconds, from p0 over the control point p1 (offsets from pos)
-	pets: { { model: Model, off: Vector3, goal: Vector3?, look: Vector3, sw: { t: number, dur: number, p0: Vector3, p1: Vector3, side: number, even: boolean }? } }, upright: number, conn: RBXScriptConnection?,
+	-- sw (Day 5): a pet that is still flying in: t / dur seconds, from p0 over the control point p1 (offsets from pos);
+	-- Day 7: with p2 the path is a cubic (the hero's dive) that eases out to a stop at `off`
+	pets: { { model: Model, off: Vector3, goal: Vector3?, look: Vector3, sw: { t: number, dur: number, p0: Vector3, p1: Vector3, p2: Vector3?, side: number, even: boolean }? } }, upright: number,
 	direct: boolean,
+	-- Day 7: the render step's name (BindToRenderStep), velocity (studs/s, for the spring), eased time scale, the
+	-- anticipation clock (seconds since the hero's swoop started), the catch (contact point, seconds since, dip depth,
+	-- uprightness at contact), the mount, the rider's pose (weight goal, weight, seconds since contact for the ride
+	-- blend, "sit" / "stand"), and the cloud speed at contact (eased to 0, not cut)
+	bound: string?, vel: Vector3, scaleFrom: number, scaleGoal: number, scaleT: number, scaleDur: number, swoopT: number?,
+	catchAt: Vector3?, catchT: number, impact: number, lead: number, upFrom: number, mount: Mount?,
+	poseGoal: number, poseW: number, rideT: number?, kind: string, cloudV: number,
 }
 
 local function rootOf(): BasePart?
@@ -282,6 +327,14 @@ end
 
 local function flightModule(): any
 	return if ctx then ctx.Get("FlightClient") else nil
+end
+
+-- eases the fall's time scale to `s` over `seconds` (default SCALE_EASE; 0 = at once)
+local function setScale(f: Fall, s: number, seconds: number?)
+	f.scaleFrom, f.scaleGoal, f.scaleT, f.scaleDur = f.scale, s, 0, seconds or SCALE_EASE
+	if f.scaleDur <= 0 then
+		f.scale = s
+	end
 end
 
 -- the falling player's pose: back-first tumble (35 degrees back at the stall, then about 110 with a wobble and a slow
@@ -296,8 +349,153 @@ local function fallCF(f: Fall): CFrame
 	return tumbling:Lerp(up, math.min(1, f.upright))
 end
 
+-- Day 7 rider poses: Motor6D.Transform offsets written in the reveal's render step, the last write before the frame
+-- is drawn (FlightClient's flight pose and the Animator write theirs earlier in the frame and take the joints back as
+-- soon as these writes stop; ridePoseStop also resets them). Angles (x, y, z) in the joint's parent part space (X
+-- right, Y up, Z back; +x swings a limb forward), the same convention as FlightClient's flight pose, R15 and R6 names.
+local RIDE_KIND: { [string]: string } = {
+	LeftShoulder = "LArm", ["Left Shoulder"] = "LArm", RightShoulder = "RArm", ["Right Shoulder"] = "RArm",
+	LeftElbow = "Elbow", RightElbow = "Elbow", LeftHip = "LLeg", ["Left Hip"] = "LLeg", RightHip = "RLeg",
+	["Right Hip"] = "RLeg", LeftKnee = "Knee", RightKnee = "Knee", Neck = "Neck", Waist = "Waist",
+}
+local POSES: { [string]: { [string]: Vector3 } } = {
+	-- falling, the pet in sight: arms reach out wide, knees tuck, chin down toward it
+	brace = { LArm = Vector3.new(0.6, 0, -0.9), RArm = Vector3.new(0.6, 0, 0.9), Elbow = Vector3.new(0.3, 0, 0),
+		LLeg = Vector3.new(0.55, 0, -0.25), RLeg = Vector3.new(0.55, 0, 0.25), Knee = Vector3.new(-0.9, 0, 0),
+		Waist = Vector3.new(0.12, 0, 0), Neck = Vector3.new(-0.35, 0, 0) },
+	-- astride a four-legged or long-bodied mount: thighs forward and apart round its back, shins down its flanks,
+	-- leaning in, hands forward on its neck
+	sit = { LArm = Vector3.new(0.95, 0, 0.18), RArm = Vector3.new(0.95, 0, -0.18), Elbow = Vector3.new(0.55, 0, 0),
+		LLeg = Vector3.new(1.05, 0, -0.42), RLeg = Vector3.new(1.05, 0, 0.42), Knee = Vector3.new(-1.35, 0, 0),
+		Waist = Vector3.new(-0.22, 0, 0), Neck = Vector3.new(0.12, 0, 0) },
+	-- standing on an upright creature's head or a slime's top: knees soft, arms out for balance
+	stand = { LArm = Vector3.new(0.25, 0, -0.55), RArm = Vector3.new(0.25, 0, 0.55), Elbow = Vector3.new(0.35, 0, 0),
+		LLeg = Vector3.new(0.25, 0, -0.16), RLeg = Vector3.new(0.25, 0, 0.16), Knee = Vector3.new(-0.5, 0, 0),
+		Waist = Vector3.new(-0.12, 0, 0), Neck = Vector3.new(0.1, 0, 0) },
+}
+-- R6 has no knees: straight legs hang down the flanks instead of reaching forward
+local SIT_NO_KNEE: { [string]: Vector3 } = { LLeg = Vector3.new(0.35, 0, -0.5), RLeg = Vector3.new(0.35, 0, 0.5) }
+local poseMotors: { Motor6D } = {}
+local poseQ: { CFrame } = {}
+local poseQi: { CFrame } = {}
+local poseKinds: { string } = {}
+local poseChar: Model? = nil
+local poseKnees = true
+
+local function ridePoseStop()
+	for _, m in poseMotors do
+		if m.Parent then
+			m.Transform = CFrame.identity -- the Animator / FlightClient take the joint back next frame
+		end
+	end
+	table.clear(poseMotors)
+	table.clear(poseQ)
+	table.clear(poseQi)
+	table.clear(poseKinds)
+	poseChar = nil
+end
+
+local function ridePoseBind(char: Model): boolean
+	if poseChar == char and #poseMotors > 0 then
+		return true
+	end
+	ridePoseStop()
+	poseKnees = false
+	for _, d in char:GetDescendants() do
+		local kind = if d:IsA("Motor6D") then RIDE_KIND[d.Name] else nil
+		if kind then
+			local m = d :: Motor6D
+			local q = m.C0.Rotation
+			table.insert(poseMotors, m)
+			table.insert(poseQ, q)
+			table.insert(poseQi, q:Inverse())
+			table.insert(poseKinds, kind)
+			if kind == "Knee" then
+				poseKnees = true
+			end
+		end
+	end
+	poseChar = char
+	return #poseMotors > 0
+end
+
+local function poseAngles(name: string, kind: string): Vector3
+	if name == "sit" and not poseKnees and SIT_NO_KNEE[kind] then
+		return SIT_NO_KNEE[kind]
+	end
+	return POSES[name][kind] or Vector3.zero
+end
+
+-- blends the rider toward the brace (before contact) and then the riding pose, by f.poseW over whatever pose the
+-- joint already holds this frame
+local function ridePose(f: Fall, dt: number)
+	local goal = f.poseGoal
+	if goal <= 0 and f.poseW <= 0 then
+		return
+	end
+	f.poseW = math.clamp(f.poseW + (if goal > f.poseW then dt else -dt) / CATCH_POSE_IN, 0, 1)
+	local char = localPlayer().Character
+	if not (char and ridePoseBind(char)) then
+		return
+	end
+	local w = smooth(f.poseW)
+	local mix = if f.rideT then smooth(f.rideT / CATCH_RIDE_IN) else 0
+	for i, m in poseMotors do
+		if m.Parent then
+			local kind = poseKinds[i]
+			local a = poseAngles("brace", kind):Lerp(poseAngles(f.kind, kind), mix)
+			local r = CFrame.Angles(a.X, a.Y, a.Z)
+			m.Transform = m.Transform:Lerp(poseQi[i] * r * poseQ[i], w)
+		end
+	end
+end
+
+-- Day 7: how the rider rides a mount. A four-legged or long-bodied pet is sat astride; an upright creature (the seat
+-- is the top of its head: owl, hamster, golem), a slime or a jelly is stood on, as on Day 6. Derived from what the
+-- client already has (SeatY and the pet's box at Normal size; tools/art/pet_seats.py measures SeatY on the back or, for
+-- an upright creature, on the head): a seat near the top of the box, or a body much taller than long, is stood on.
+local function mountKind(model: Model): string
+	local seat = tonumber(model:GetAttribute("SeatY"))
+	local final = tonumber(model:GetAttribute("RevealScale")) or model:GetScale()
+	local _, sz = model:GetBoundingBox()
+	local k = model:GetScale()
+	if not seat or k <= 0 or final <= 0 then
+		return "stand"
+	end
+	local h, len = sz.Y / k, sz.Z / k -- Normal size (the box is in the pet's own axes; pets face -Z)
+	if h <= 0 or seat / h >= 0.8 or len < 0.6 * h then
+		return "stand"
+	end
+	return "sit"
+end
+
+-- studs from the rider's root down to the mount's back: the soles standing, the seat of the hips sitting astride
+local function seatDrop(kind: string): number
+	if kind ~= "sit" then
+		return STAND_DROP
+	end
+	local r = rootOf()
+	local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
+	local half = if h and r and h.RigType == Enum.HumanoidRigType.R15 then r.Size.Y / 2 else 1
+	return half + 0.25 -- R15: the hip joints sit at the root's bottom face; R6: at the torso's
+end
+
+-- the caught rider rides a spring from the contact point: dips (impact > 0) and lifts by `lift`
+local function startCatch(f: Fall, lift: number, impact: number)
+	f.caught = true
+	f.catchAt = f.pos
+	f.catchT = 0
+	f.impact = impact
+	f.lead = 2 * math.max(0, -f.vel.Y) / CATCH_W
+	f.upFrom = math.min(1, f.upright)
+	f.hover = f.pos + Vector3.new(0, lift, 0)
+	f.swoopT = nil
+end
+
 local function startFall(token: number, at: Vector3, tier: string, direct: boolean): Fall
-	local f: Fall = { pos = at, v = 8, target = FALL_V, vref = FALL_V, scale = 1, tumble = 0, caught = false, hover = nil, pets = {}, upright = 0, direct = direct }
+	local f: Fall = { pos = at, v = 8, target = FALL_V, vref = FALL_V, scale = 1, tumble = 0, caught = false, hover = nil, pets = {}, upright = 0, direct = direct,
+		bound = nil, vel = Vector3.zero, scaleFrom = 1, scaleGoal = 1, scaleT = 0, scaleDur = 0, swoopT = nil,
+		catchAt = nil, catchT = 0, impact = 0, lead = 0, upFrom = 0, mount = nil, poseGoal = 0, poseW = 0, rideT = nil, kind = "stand", cloudV = 0 }
 	local reducedOn = State.Settings.ReducedMotion == true
 	if RevealStage then
 		RevealStage.Begin(tier, reducedOn)
@@ -318,20 +516,77 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 	local wrap = if ctx and ctx.PerfStats then ctx.PerfStats.Wrap else function(_: string, fn: any): any
 		return fn
 	end
-	f.conn = RunService.RenderStepped:Connect(wrap("Cutscene", function(dt: number)
+	-- Day 7: a render step bound just before FlightClient's (Camera - 1, which applies SetHold to the character) and the
+	-- camera (Camera + 1), so rider, pets and camera all move in the same frame. A RenderStepped connection had no set
+	-- order against them, and the pets were posed on Heartbeat: the mount juddered a frame against its rider.
+	local name = "ConstellationCutscene" .. token
+	f.bound = name
+	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value - 2, wrap("Cutscene", function(dt0: number)
 		if cutsceneToken ~= token then
 			return
 		end
-		local sdt = math.min(dt, 0.1) * f.scale
+		local dt = math.min(dt0, 0.1)
+		local reduced = State.Settings.ReducedMotion == true
+		if f.scaleT < f.scaleDur then
+			f.scaleT = math.min(f.scaleDur, f.scaleT + dt)
+			f.scale = f.scaleFrom + (f.scaleGoal - f.scaleFrom) * smooth(f.scaleT / f.scaleDur)
+		else
+			f.scale = f.scaleGoal
+		end
+		local sdt = dt * f.scale
 		if not f.caught then
 			f.v += (f.target - f.v) * (1 - math.exp(-4 * sdt))
 			f.pos -= Vector3.yAxis * f.v * sdt
+			f.vel = -Vector3.yAxis * f.v * f.scale
 			f.tumble += sdt
+			f.cloudV = VIRTUAL_V * f.scale * math.clamp(f.v / f.vref, 0, 1.6)
+			local st = f.swoopT
+			if st then
+				-- anticipation: the tumble rights itself part way while the pet dives in
+				f.swoopT = st + dt
+				f.upright = CATCH_RECLINE * smooth((st + dt) / CATCH_ANTIC)
+			end
 		elseif f.hover then
-			f.pos = f.pos:Lerp(f.hover, 1 - math.exp(-5 * dt))
-			f.upright = math.min(1, f.upright + dt * 2.2)
+			-- critically damped spring toward the hover, in sub-steps of at most 1/240 s with the target sampled in each,
+			-- so it moves the same at any frame rate; after a catch the target first dips (impact) and then lifts
+			local hover = f.hover :: Vector3
+			local c0 = f.catchAt
+			local n = math.max(1, math.ceil(dt * 240))
+			local hstep = dt / n
+			for _ = 1, n do
+				f.catchT += hstep
+				local goal = hover
+				if c0 then
+					local x = f.catchT / CATCH_DIP_T
+					goal = c0:Lerp(hover, smooth((f.catchT - CATCH_LIFT_AT) / CATCH_LIFT_DUR))
+						- Vector3.yAxis * (f.impact * x * x * math.exp(2 * (1 - x)) + f.lead * math.exp(-f.catchT / CATCH_LEAD_T))
+				end
+				f.vel += ((goal - f.pos) * (CATCH_W * CATCH_W) - f.vel * (2 * CATCH_W)) * hstep
+				f.pos += f.vel * hstep
+			end
+			if c0 and f.catchT > math.max(12 * CATCH_DIP_T, 20 * CATCH_LEAD_T, CATCH_LIFT_AT + CATCH_LIFT_DUR) then
+				f.catchAt = nil -- the dip is spent (under a micrometre) and the lift done: the spring tracks the hover
+			end
+			f.upright = f.upFrom + (1 - f.upFrom) * smooth(f.catchT / CATCH_UPRIGHT)
+			if f.rideT then
+				f.rideT += dt
+			end
 		end
-		local cf = fallCF(f)
+		-- after contact: the mount's nose dips and swings back past level (a damped swing), rider and mount share a slow
+		-- bob once they have settled; neither with Reduced Motion
+		local mount = f.mount
+		local pitch, bob = 0, 0
+		if f.caught and mount and not reduced then
+			if f.impact > 0 and f.catchT < 3 then
+				pitch = -CATCH_PITCH / PITCH_NORM * math.exp(-f.catchT / PITCH_TAU) * math.sin(PITCH_W * f.catchT)
+			end
+			bob = 0.12 * math.sin(f.catchT * math.pi) * smooth((f.catchT - 1) / 0.6)
+		end
+		local lift = Vector3.yAxis * bob
+		local cf = fallCF(f) + lift
+		if pitch ~= 0 then
+			cf *= CFrame.Angles(pitch * 0.4, 0, 0) -- the rider leans with the mount
+		end
 		if f.direct then
 			local r = rootOf()
 			if r then
@@ -341,6 +596,7 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 		elseif fc and type(fc.SetHold) == "function" then
 			fc.SetHold(cf)
 		end
+		ridePose(f, dt)
 		local pvc = if ctx then ctx.Get("PetVisualController") else nil
 		if pvc then
 			for _, p in f.pets do
@@ -350,10 +606,20 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 					-- the path and banked into the turn; it levels out to its resting look over the last third
 					sw.t += dt
 					local u = math.min(1, sw.t / sw.dur)
-					-- even: a steady pace with soft ends (the hero's long sweep past the lens stays readable all the way)
-					local e = if sw.even then u * u * (3 - 2 * u) else 1 - (1 - u) ^ 3
-					local q = sw.p0:Lerp(sw.p1, e):Lerp(sw.p1:Lerp(p.off, e), e)
-					local tan = (sw.p1 - sw.p0):Lerp(p.off - sw.p1, e)
+					local q, tan = p.off, p.look
+					local p2 = sw.p2
+					if p2 then
+						-- Day 7 hero dive (cubic): enters fast, eases out to a stop at the seat as contact comes
+						local e = 1 - (1 - u) ^ 2
+						local m = 1 - e
+						q = sw.p0 * (m * m * m) + sw.p1 * (3 * m * m * e) + p2 * (3 * m * e * e) + p.off * (e * e * e)
+						tan = (sw.p1 - sw.p0) * (m * m) + (p2 - sw.p1) * (2 * m * e) + (p.off - p2) * (e * e)
+					else
+						-- even: a steady pace with soft ends (the hero's long sweep past the lens stays readable all the way)
+						local e = if sw.even then u * u * (3 - 2 * u) else 1 - (1 - u) ^ 3
+						q = sw.p0:Lerp(sw.p1, e):Lerp(sw.p1:Lerp(p.off, e), e)
+						tan = (sw.p1 - sw.p0):Lerp(p.off - sw.p1, e)
+					end
 					local dir = if tan.Magnitude > 0.01 then tan.Unit else p.look
 					local fwd = dir:Lerp(p.look, math.clamp((u - 0.62) / 0.38, 0, 1))
 					fwd = if fwd.Magnitude > 0.01 then fwd.Unit else p.look
@@ -370,25 +636,34 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 					end
 					if p.model.Parent then
 						local at2 = f.pos + p.off
-						pvc.MoveRevealPet(p.model, CFrame.lookAt(at2, at2 + p.look), true)
+						local pcf = CFrame.lookAt(at2, at2 + p.look)
+						if mount and p.model == mount.model then
+							-- the mount moves with its rider, pitching about the seat so the rider stays on its back
+							pcf = (pcf + lift) * CFrame.new(0, mount.seatH, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, -mount.seatH, 0)
+						end
+						pvc.MoveRevealPet(p.model, pcf, true)
 					end
 				end
+			end
+			if type(pvc.StepReveal) == "function" then
+				pvc.StepReveal(dt)
 			end
 		end
 		if RevealStage then
 			-- the passing clouds and speedlines show the fall at full speed whatever the real drop is (f.vref: the long
-			-- ladder falls slower so the player never reaches the valley floor)
-			RevealStage.Step(dt, f.pos, if f.caught then 0 else VIRTUAL_V * f.scale * math.clamp(f.v / f.vref, 0, 1.6))
+			-- ladder falls slower so the player never reaches the valley floor); after the catch they slow to a stop
+			RevealStage.Step(dt, f.pos, if f.caught then f.cloudV * (1 - smooth(f.catchT / 0.35)) else f.cloudV)
 		end
 	end))
 	return f
 end
 
 local function stopFall(f: Fall?)
-	if f and f.conn then
-		f.conn:Disconnect()
-		f.conn = nil
+	if f and f.bound then
+		RunService:UnbindFromRenderStep(f.bound)
+		f.bound = nil
 	end
+	ridePoseStop()
 	if RevealStage then
 		RevealStage.End()
 	end
@@ -492,6 +767,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end)() else nil
 	-- the fall starts neutral whatever was rolled: the tier's sky and clouds arrive when the ladder reaches it (worldShift)
 	local f = startFall(token, landingCF.Position, "Pop", direct == true)
+	activeFall = f
 	fallShot(f, 15, -8, 74, 4)
 	State.PlaySfx("DiveWhoosh")
 	local snap = LightingFx.Capture()
@@ -555,7 +831,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		local ok, m = pcall(pvc.SpawnAerialPet, pet, CFrame.lookAt(at, at + Vector3.zAxis), delay, opts)
 		if ok and m then
 			table.insert(f.pets, { model = m, off = off, goal = nil, look = Vector3.zAxis,
-				sw = if sw then { t = 0, dur = sw.Dur, p0 = p0, p1 = off + sw.Ctrl, side = sw.Side, even = sw.Even == true } else nil })
+				sw = if sw then { t = 0, dur = sw.Dur, p0 = p0, p1 = off + sw.Ctrl, p2 = nil, side = sw.Side, even = sw.Even == true } else nil })
 			return m
 		end
 		return nil
@@ -598,10 +874,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				end
 			end)
 		end
-		f.scale = 0.7
+		setScale(f, 0.7)
 		task.delay(0.3, function()
-			if cutsceneToken == token and f.scale == 0.7 then
-				f.scale = 1
+			if cutsceneToken == token and f.scaleGoal == 0.7 then
+				setScale(f, 1)
 			end
 		end)
 		if m then
@@ -615,16 +891,20 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	local heroPet = if n > 0 then pets[n] else nil
 	local heroExt = Vector3.new(5, 5, 5)
 	local heroSeat = 5 -- Day 6: the height of the hero's back over its feet (petTop); its box may rise well above that
+	-- Day 7: the mount's pivot (its feet) under the rider's root: the soles (standing) or the seat (astride) rest on
+	-- its back, 0.92 of its seat height (catchHero)
+	local mountOff = -STAND_DROP - heroSeat * 0.92
 	-- the rarest pet catches the player on its back: it rides under the feet for the rest of the reveal
 	-- vfxHold: seconds from the catch to the end of the hero moment (PetVFX keeps the hero backdrop up that long)
 	local function catchHero(fromAbove: boolean, color: Color3, ringColor: Color3, vfxHold: number?)
 		if not heroPet then
 			return
 		end
-		-- Day 5: the hero pet itself swoops in for the catch (HERO_SWOOP seconds): in from far off one edge of the
-		-- frame, a wide sweep past the lens on that side (big for a moment), then under the rider and up under the
-		-- feet. The guardian star goes out as the pet appears. With Reduced Motion or a skipped reveal the pet appears
-		-- under the feet as before.
+		-- Day 5: the hero pet itself swoops in for the catch (HERO_SWOOP seconds). Day 7: one continuous catch in the
+		-- same beat (see CATCH_* at the top): the rider braces as the fall slows, the pet dives in at its full size from
+		-- a top corner, passes the rider and swings up under them, stopping at the seat as contact comes; rider and mount
+		-- then dip and rise together and the rider settles into a riding pose. With Reduced Motion or a skipped reveal
+		-- the pet appears under the rider (no dive, dip or pitch).
 		local swoop = RevealStage ~= nil and not skipped and not reducedOn
 		if RevealStage and not skipped and type(RevealStage.StarEnd) == "function" then
 			RevealStage.StarEnd()
@@ -637,33 +917,54 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			p.goal = Vector3.new(side * (3.5 + ext.X * 0.5 + (math.ceil(i / 2) - 1) * 4), 3.5 + ext.Y * 0.5, 0)
 		end
 		local side = if fromAbove then -1 else 1
-		hero = spawnPet(heroPet, Vector3.new(0, -6, 0), 0,
-			{ Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN, MinSeat = MOUNT_MIN_SEAT[table.find(RANKS, heroPet.Rarity) or 1] },
-			if swoop then { Side = side, Dur = HERO_SWOOP, Even = true, From = swoopStart(side, 44, 0.15), Ctrl = Vector3.new(side * 11, -9, -9) } else nil)
+		local p0 = if swoop then swoopStart(side, 40, 0.85) else Vector3.new(0, -6, 0)
+		hero = spawnPet(heroPet, p0, 0,
+			{ Hold = vfxHold, View = HERO_DIR, MinSpan = MOUNT_MIN_SPAN, MinSeat = MOUNT_MIN_SEAT[table.find(RANKS, heroPet.Rarity) or 1],
+				Swoop = if swoop then CATCH_AT else nil, Grow = false, Ridden = true })
+		local entry = if hero then f.pets[#f.pets] else nil
+		if hero and entry then
+			heroExt = petExt(hero)
+			heroSeat = petTop(hero)
+			f.kind = mountKind(hero)
+			-- the pet's pivot (its feet) under the rider's root: the rider's soles or seat rest just inside its back
+			local seatOff = Vector3.new(0, -seatDrop(f.kind) - heroSeat * 0.92, 0)
+			mountOff = seatOff.Y
+			entry.off = seatOff
+			entry.look = HERO_LOOK
+			f.mount = { model = hero, seatH = heroSeat * 0.92 }
+			if swoop then
+				-- from a top corner far behind the rider (the fall camera looks up from below), down past the rider's
+				-- side clear of the wings, swung under the seat, up to it
+				entry.sw = { t = 0, dur = CATCH_AT, p0 = p0, p1 = Vector3.new(side * 8, 2, 6), p2 = seatOff + Vector3.new(-side * 2.5, -4.5, -1.5), side = side, even = false }
+			end
+		end
 		if swoop then
-			-- the fall slows to a crawl while the pet dives under the rider, so the catch lands where the swoop ends
+			-- anticipation: the fall slows (eased, CATCH_ANTIC) and the rider braces while the pet dives in
 			State.PlaySfx("DiveWhoosh")
-			local was = f.scale
-			f.scale = 0.3
-			local alive = wait(HERO_SWOOP - 0.04)
-			f.scale = was
+			local was = f.scaleGoal
+			setScale(f, CATCH_SLOW, CATCH_ANTIC)
+			f.swoopT = 0
+			f.poseGoal = if hero then 1 else 0
+			local alive = wait(CATCH_AT) -- HERO_SWOOP - 0.04, as before
+			setScale(f, was)
 			if not alive then
 				return
 			end
 		end
-		f.caught = true
+		-- contact: the mount arrives at the seat this frame (its dive ends here), so nothing snaps
+		if entry then
+			entry.sw = nil
+		end
+		startCatch(f, CATCH_LIFT, if swoop then CATCH_DIP else 0)
+		f.poseGoal = if hero then 1 else 0
+		f.rideT = if swoop then 0 else CATCH_RIDE_IN -- no brace without the dive: straight into the riding pose
 		State.FallCaught = true
-		f.hover = f.pos + Vector3.new(0, 3, 0)
 		uiCall("ShowPet", heroPet, n, n)
 		uiCall("Flash", color, 0.12 + 0.025 * (if top then top.Tier else 1))
 		mark("catch")
 		if hero then
-			heroExt = petExt(hero)
-			heroSeat = petTop(hero)
-			f.pets[#f.pets].off = Vector3.new(0, -3 - petTop(hero) * 0.92, 0) -- the feet sink a little into its back
-			f.pets[#f.pets].look = HERO_LOOK
 			-- the escorts stay over the mount's highest point: a big mount's wings rise past the rider's shoulders
-			local mountHigh = -3 - heroSeat * 0.92 + heroExt.Y
+			local mountHigh = mountOff + heroExt.Y
 			for i = 1, #f.pets - 1 do
 				local g = f.pets[i].goal
 				if g and g.Y < mountHigh + 0.5 then
@@ -672,7 +973,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			end
 		end
 		if RevealStage then
-			RevealStage.Shockwave(f.pos - Vector3.new(0, 3, 0), ringColor, 30, 0.6)
+			-- the contact ring at the seat, where rider and mount meet
+			RevealStage.Shockwave(f.pos + Vector3.new(0, mountOff + heroSeat * 0.92, 0), ringColor, 30, 0.6)
 			RevealStage.Calm()
 			if tier == "GoldBeam" and type(RevealStage.FadeBeams) == "function" then
 				task.delay(0.6, function() -- the gold rays and pillar belong to the catch; the pet's backdrop takes over
@@ -714,8 +1016,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			up = math.clamp(bcf.Position.Y + bsize.Y * 0.5 - f.pos.Y + 0.5, 3, 12) -- shortcut: axis-aligned top, the rider is upright by now
 		end
 		-- Day 6: the rider stands on the mount's back (heroSeat), and a real animal's head, wings or halo rise above
-		-- that, so the mount's box runs from petLow to petHigh round the rider's feet (3 under the root)
-		local petLow = -3 - heroSeat * 0.92
+		-- that, so the mount's box runs from petLow (mountOff, Day 7) to petHigh round the rider's feet or seat
+		local petLow = mountOff
 		local petHigh = petLow + heroExt.Y
 		local boxTop = math.max(up, petHigh)
 		local h = boxTop - petLow
@@ -724,7 +1026,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if petOnly then
 			-- Day 4 pet close-up: the mount fills the band, with the rider's legs on its back (the rider's body and wings
 			-- may leave the frame). The full stack put a Normal pet at about a sixth of the frame height.
-			local closeTop = math.max(petHigh, -3 + 0.9) -- at least 0.9 over its back (the rider's shoes)
+			local closeTop = math.max(petHigh, mountOff + heroSeat * 0.92 + 0.9) -- at least 0.9 over its back (the rider's shoes or lap)
 			h = closeTop - (petLow - 0.3) -- from 0.3 under the mount
 			side = math.max(heroExt.X, heroExt.Z) * 1.05
 			-- aimed a little above the box's middle: a pet's mass sits at the top of its box (fins, tails and legs make
@@ -865,17 +1167,17 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		-- Studio QA only: hold the locked ladder for the UI sweep's probe and capture (0 on live servers)
 		local ladHold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_LadderHold")) or 0 else 0
 		if ladHold > 0 then
-			f.scale = 0
+			setScale(f, 0, 0)
 			if not sleep(token, ladHold) then
 				return false
 			end
-			f.scale = 1
+			setScale(f, 1, 0)
 		end
 		return true -- the eased fall speed stays for the tier's set-piece: the catch follows within 2 s
 	end
 
 	-- the held hero moment after the catch, HERO_HOLD[rank] long: (1) wide on the burst, (2) a push-in to a close-up of
-	-- the pet itself with a small hop of rider and mount, (3) a pull-back to the rider on the mount with the tier's orbit.
+	-- the pet itself (Day 7: no hop here, the catch dips and lifts rider and mount), (3) a pull-back to the rider on the mount with the tier's orbit.
 	-- The close-up takes most of the hold for Common..Epic; Legendary and above give the orbit more of it.
 	-- bandTop: frame under a teaser line (Secret).
 	local function heroMoment(bandTop: number?): boolean
@@ -886,15 +1188,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			return false
 		end
 		heroShot(0.12, nil, bandTop, 2.4, 0.85, true, true) -- 0.85: the box may run a touch past the band's foot
-		local h0 = f.hover
-		if h0 and not skipped and not reducedOn then
-			f.hover = h0 + Vector3.new(0, 1.6, 0)
-			task.delay(0.22, function()
-				if cutsceneToken == token and f.hover then
-					f.hover = h0
-				end
-			end)
-		end
+		-- (Day 4's small hop of rider and mount here is gone: Day 7's catch dips and lifts them on contact)
 		if not wait(close - 0.3) then
 			return false
 		end
@@ -908,10 +1202,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if not wait(0.9) then
 			return stopFall(f)
 		end
-		f.caught = true
+		startCatch(f, 2, 0)
 		State.FallCaught = true
 		State.FallHover = true -- no mount: the wings catch the air
-		f.hover = f.pos + Vector3.new(0, 2, 0)
 	else
 		if not ladder() then
 			stopLoops()
@@ -926,7 +1219,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			end
 		elseif tier == "GoldBeam" then
 			-- slow-mo suspense in the gold sky: 0.25x, a low close shot under the player, the teaser, gold rings pulsing up
-			f.scale = 0.25
+			setScale(f, 0.25)
 			fallShot(f, 9, -6, 66, 2, 5)
 			uiCall("Teaser", FALL_TEASER.GoldBeam)
 			for k = 0, 2 do
@@ -940,7 +1233,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			uiCall("Teaser", nil)
-			f.scale = 1
+			setScale(f, 1)
 			if RevealStage then
 				RevealStage.GoldPillar(f.pos, -HERO_DIR) -- behind the pet from the hero camera, not between them
 			end
@@ -960,7 +1253,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			end
 		elseif tier == "DarkOrbit" then
 			-- 2a: time dilates in the storm, a rune ring opens under the feet, heartbeat
-			f.scale = 0.22
+			setScale(f, 0.22)
 			if RevealStage then
 				RevealStage.RuneRing(f.pos - Vector3.new(0, 4, 0), 9)
 			end
@@ -978,7 +1271,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			-- 2b: a surge, then 0.15x through a stack of three spinning rune circles with rising chimes
-			f.scale = 1.4
+			setScale(f, 1.4)
 			if RevealStage then
 				for k = 1, 3 do
 					RevealStage.RuneRing(f.pos - Vector3.new(0, k * 4, 0), 7 + k) -- inside the ~14 studs fallen before the catch
@@ -988,7 +1281,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				stopLoops()
 				return stopFall(f)
 			end
-			f.scale = 0.15
+			setScale(f, 0.15)
 			for k = 1, 3 do
 				task.delay((k - 1) * 0.22, function()
 					if cutsceneToken == token and not skipped then
@@ -1003,7 +1296,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			uiCall("Teaser", nil)
 			stopLoops()
 			-- arcane shockwave catch: triple spheres, a 0.12 s hit-stop, the pet materialises below and hoists the player
-			f.scale = 0
+			setScale(f, 0)
 			if RevealStage then
 				RevealStage.Nova(f.pos, 12, Color3.fromRGB(80, 230, 255))
 				task.delay(0.08, function()
@@ -1021,7 +1314,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			if not wait(0.12) then
 				return stopFall(f)
 			end
-			f.scale = 1
+			setScale(f, 1)
 			catchHero(false, top.Color, Color3.fromRGB(255, 90, 220), 0.58 + HERO_HOLD[rank])
 			if pvc and type(pvc.PlayRevealBurst) == "function" then
 				pcall(pvc.PlayRevealBurst, f.pos - Vector3.new(0, 3, 0), "Mythic")
@@ -1030,7 +1323,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				-- the sanctuary halo sits under the mount's belly once the hover has lifted the rider: at the rider's feet it
 				-- cut through a Giant Storm Dragon's back and neck for the whole orbit
 				local at = f.hover or f.pos
-				local belly = if hero then 3 + heroSeat * 0.92 + 0.4 else 2.5
+				local belly = if hero then -mountOff + 0.4 else 2.5
 				RevealStage.RuneRing(at - Vector3.new(0, belly, 0), 11)
 				RevealStage.Lanterns(f.pos + Vector3.new(0, 1, 0), 12)
 			end
@@ -1057,7 +1350,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			beatHz = 3.5
 			uiCall("Teaser", nil)
 			-- time freeze: 0.05x inside a faceted prismatic orb; crack lines race across it
-			f.scale = 0.05
+			setScale(f, 0.05)
 			local orb = if RevealStage and not skipped then RevealStage.Orb(f.pos, 4.5) else nil
 			for k = 1, 5 do
 				if orb then
@@ -1085,7 +1378,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				RevealStage.BlowClouds(70)
 			end
 			Signals.CameraShake:Fire(1.0, 0.4)
-			f.scale = 1
+			setScale(f, 1)
 			catchHero(true, top.Color, Color3.fromRGB(120, 240, 255), 0.9 + HERO_HOLD[rank])
 			if not wait(0.9) then
 				return stopFall(f)
@@ -1122,11 +1415,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if heroPet and not hero then
 			hero = spawnPet(heroPet, Vector3.new(0, -6, 3), 0)
 		end
-		f.caught = true
+		startCatch(f, 2, 0)
 		State.FallCaught = true
-		f.hover = f.pos + Vector3.new(0, 2, 0)
 	end
-	f.scale = 1
+	setScale(f, 1)
 	LightingFx.TweenTo(snap, 0.8)
 	if type(LightingFx.SuspendClockHold) == "function" then
 		LightingFx.SuspendClockHold(false, 0.8)
@@ -1250,6 +1542,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		return stopFall(f)
 	end
 	stopFall(f)
+	if activeFall == f then
+		activeFall = nil
+	end
 	State.FallCaught = nil
 	State.FallHover = nil
 	if f.direct then
@@ -1276,6 +1571,10 @@ function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
 		if not ok then
 			warn("[CutsceneClient] reveal failed: " .. tostring(err))
 			if cutsceneToken == token then
+				if activeFall then
+					stopFall(activeFall) -- unbind the render step and give the joints back
+					activeFall = nil
+				end
 				-- never strand the player in the cutscene
 				LightingFx.Cancel()
 				if hubAction and localPlayer():GetAttribute("ActiveState") ~= "Hub" then
@@ -1292,6 +1591,10 @@ end
 -- Stops a running reveal without returning (FlightClient abort: death, server forfeit).
 function M.Abort()
 	cutsceneToken += 1
+	if activeFall then
+		stopFall(activeFall)
+		activeFall = nil
+	end
 	LightingFx.Cancel()
 	grade(nil, 0)
 	if type(LightingFx.SuspendClockHold) == "function" then

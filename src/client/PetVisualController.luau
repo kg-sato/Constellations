@@ -12,6 +12,8 @@
 -- flying species hover, ground species hop; the local pet trails the player during flight) and pedestal pets from
 -- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (idle turn + bob within 120 studs, rarity glow ring).
 -- All pet parts are anchored and moved with one workspace:BulkMoveTo per frame inside a PerfStats-wrapped Heartbeat.
+-- Day 7: StepReveal(dt) lets CutsceneClient step the reveal pets from its render step while a reveal plays (same frame
+-- as the rider and the camera); SpawnAerialPet opts Grow = false and Ridden = true serve the hero mount.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -59,7 +61,7 @@ type Follower = {
 	conns: { RBXScriptConnection },
 }
 type Display = { rig: Rig, base: CFrame, phase: number, ring: BasePart?, flying: boolean, scale: number }
-type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean }
+type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> () }
 
 local M = {}
@@ -92,6 +94,9 @@ local pops: { Pop } = {}
 local revealModels: { Model } = {}
 local revealToken = 0
 local revealStarted = 0
+-- Day 7: while a reveal plays, CutsceneClient steps the reveal pets from its own render step (StepReveal), in the same
+-- frame as the rider and the camera; Heartbeat leaves them alone until this time has passed
+local revealDrivenUntil = 0
 local previews: { Preview } = {}
 local rr = 0
 local moveParts: { BasePart } = {}
@@ -639,7 +644,7 @@ function M.SpawnRevealPets(rolledPets: { any }, landingCFrame: CFrame): { Model 
 			table.insert(revealModels, model)
 			table.insert(out, model)
 			local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
-			table.insert(pops, { model = model, final = final, t = -0.15 * (#out - 1), rarity = rarity, vfx = false, rig = nil, base = base, phase = i })
+			table.insert(pops, { model = model, final = final, t = -0.15 * (#out - 1), rarity = rarity, vfx = false, rig = nil, base = base, phase = i, dur = 0.42, swoop = false, grow = true, ridden = false })
 		end
 	end
 	return out
@@ -688,7 +693,10 @@ end
 
 -- opts.Swoop (seconds): the pet flies in instead of popping in place: it starts at a third of its size and grows over
 -- the flight, its rarity effect waits for the arrival, and a ribbon trails behind it.
-function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, MinSeat: number?, Swoop: number? }?): Model?
+-- Day 7 (the hero mount): opts.Grow = false flies it in at its full reveal size (the catch is seen, not a growing blob)
+-- and fires its rarity effect at the arrival itself (the moment of contact); opts.Ridden = true drops the idle bob and
+-- sway, because CutsceneClient moves rider and mount together and a mount bobbing alone slid under the rider's seat.
+function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, MinSeat: number?, Swoop: number?, Grow: boolean?, Ridden: boolean? }?): Model?
 	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
 		return nil
 	end
@@ -713,13 +721,15 @@ function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: num
 	end
 	model:SetAttribute("RevealScale", final)
 	local swoop = if opts then opts.Swoop else nil
-	scaleModel(model, final * (if swoop then 0.32 else 0.05))
+	local grow = not (opts and opts.Grow == false)
+	scaleModel(model, final * (if swoop then (if grow then 0.32 else 1) else 0.05))
 	model:PivotTo(cf)
 	model.Parent = revealFolder
 	table.insert(revealModels, model)
 	local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
 	table.insert(pops, { model = model, final = final, t = -(delay or 0), rarity = rarity, vfx = false, rig = nil, base = cf, phase = #pops + 1,
-		hold = if opts then opts.Hold else nil, view = if opts then opts.View else nil, dur = swoop or 0.42, swoop = swoop ~= nil })
+		hold = if opts then opts.Hold else nil, view = if opts then opts.View else nil, dur = swoop or 0.42, swoop = swoop ~= nil,
+		grow = grow, ridden = opts ~= nil and opts.Ridden == true })
 	if swoop then
 		swoopTrail(model, (PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common).Color, swoop)
 	end
@@ -744,14 +754,21 @@ local function stepPops(dt: number, now: number)
 		if p.model.Parent then
 			p.t += dt
 			if p.rig then
-				local bob = math.sin(now * 2 + p.phase) * 0.18
-				poseRig(p.rig, p.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(now * 0.8 + p.phase) * 0.12, 0))
+				if p.ridden then
+					poseRig(p.rig, p.base) -- CutsceneClient moves the mount with its rider
+				else
+					local bob = math.sin(now * 2 + p.phase) * 0.18
+					poseRig(p.rig, p.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(now * 0.8 + p.phase) * 0.12, 0))
+				end
 			elseif p.t >= 0 then
 				local u = math.min(1, p.t / p.dur)
-				-- a swooping pet is already a third of its size when it enters and reaches full size as it arrives
-				scaleModel(p.model, p.final * (if p.swoop then 0.32 + 0.68 * popScale(u, reduced) else popScale(u, reduced)))
+				-- a swooping pet is already a third of its size when it enters and reaches full size as it arrives (Day 7:
+				-- the hero mount, grow = false, flies at its full size and its effect fires on contact, u = 1)
+				if not (p.swoop and not p.grow) then
+					scaleModel(p.model, p.final * (if p.swoop then 0.32 + 0.68 * popScale(u, reduced) else popScale(u, reduced)))
+				end
 				p.model:PivotTo(p.base)
-				if not p.vfx and u >= (if p.swoop then 0.9 else 0.35) then
+				if not p.vfx and u >= (if p.swoop then (if p.grow then 0.9 else 1) else 0.35) then
 					p.vfx = true
 					M.PlayRarityVFX(p.model, p.rarity, p.view, p.hold)
 				end
@@ -764,6 +781,23 @@ local function stepPops(dt: number, now: number)
 	if #revealModels > 0 and now - revealStarted > 50 then -- Day 4: the longest reveal (Secret + 3 pets + a section card) runs about 20 s before the summary
 		clearReveal()
 	end
+end
+
+-- Day 7: CutsceneClient's render step calls this every frame of a reveal, after it has placed the rider and moved the
+-- reveal pets (MoveRevealPet), so pets, rider and camera are all set in the same step before the frame is drawn. On
+-- Heartbeat the pets were posed after the frame the rider had moved in, and the mount juddered a frame against its
+-- rider. Heartbeat takes the pets back by itself a moment after the calls stop.
+function M.StepReveal(dt: number)
+	local now = os.clock()
+	revealDrivenUntil = now + 0.25
+	table.clear(moveParts)
+	table.clear(moveCFs)
+	stepPops(math.min(dt, 0.1), now)
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	table.clear(moveParts)
+	table.clear(moveCFs)
 end
 
 -- followers -------------------------------------------------------------------------------------------------------
@@ -1125,7 +1159,9 @@ local function onHeartbeat(dt: number)
 		end
 	end
 	stepDisplays(now, camPos)
-	stepPops(dt, now)
+	if now >= revealDrivenUntil then
+		stepPops(dt, now)
+	end
 	for _, p in previews do
 		if onScreen(p.vf) then
 			p.yaw += dt * 0.5

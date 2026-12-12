@@ -1,0 +1,51 @@
+Day 7 catch model, constants read from src/client/CutsceneClient.luau
+case: Legendary Cosmic Lion, Normal size, mount scale 1.46, seat 4.40 studs, fall 12.5 studs/s
+
+continuity near contact (largest change between two frames within 0.25 s of contact)
+ver    fps          rider y        mount y         rider vy              gap
+old    30          0.461 st       0.390 st       17.57 st/s         0.888 st
+old    60          0.240 st       0.651 st       18.14 st/s         0.925 st
+old    144         0.102 st       0.813 st       18.49 st/s         0.939 st
+new    30          0.199 st       0.199 st        1.09 st/s         0.169 st
+new    60          0.100 st       0.100 st        0.51 st/s         0.085 st
+new    144         0.042 st       0.042 st        0.22 st/s         0.035 st
+old: rider dips -0.00 studs below contact, ends 2.76 above it; mount pitch range 0.0 .. 0.0 deg
+new: rider dips 1.43 studs below contact, ends 3.06 above it; mount pitch range -12.0 .. 6.0 deg
+new spring after contact, 30 fps vs 60 fps at the same instants: largest difference 0.000 studs
+
+wait() calls in play(): old 25, new 25; same durations in the same order: True
+
+reveal length to the end of the hero moment, sum of beats (frame overshoot not counted; Day 6 measured
+Common 4.86 s and Secret 13.73 s with tools/reveal_time.py)
+rarity        old s    new s
+Common         4.80     4.80
+Epic           6.95     6.95
+Legendary      9.61     9.61
+Mythic        11.80    11.80
+Secret        13.52    13.52
+
+mount kind per pet (CutsceneClient.mountKind; sit = astride, stand = on its back or head)
+  AlienJelly        seat 4.30 / height 4.30 = 1.00, length/height 0.69 -> stand
+  AstroCat          seat 2.13 / height 4.42 = 0.48, length/height 1.29 -> sit
+  CloudPuppy        seat 2.67 / height 4.04 = 0.66, length/height 1.06 -> sit
+  CloudSlime        seat 2.90 / height 3.20 = 0.91, length/height 1.03 -> stand
+  CosmicLion        seat 3.02 / height 4.28 = 0.70, length/height 1.76 -> sit
+  CraterGolem       seat 4.84 / height 5.40 = 0.90, length/height 0.61 -> stand
+  GalaxyShark       seat 1.88 / height 2.73 = 0.69, length/height 2.38 -> sit
+  GoldenRobin       seat 3.38 / height 4.90 = 0.69, length/height 0.93 -> sit
+  LightningGriffin  seat 2.29 / height 4.41 = 0.52, length/height 1.13 -> sit
+  LunarWolf         seat 2.99 / height 5.15 = 0.58, length/height 1.15 -> sit
+  MechaDog          seat 3.12 / height 4.28 = 0.73, length/height 1.15 -> sit
+  MoonRabbit        seat 2.11 / height 4.80 = 0.44, length/height 0.42 -> stand
+  NebulaDragon      seat 2.96 / height 6.53 = 0.45, length/height 1.25 -> sit
+  OrbitDrone        seat 2.62 / height 3.40 = 0.77, length/height 0.97 -> sit
+  PrismFox          seat 2.52 / height 3.65 = 0.69, length/height 1.33 -> sit
+  RainbowPegasus    seat 2.86 / height 5.33 = 0.54, length/height 1.07 -> sit
+  SkyChick          seat 2.29 / height 3.20 = 0.72, length/height 0.88 -> sit
+  SkyUnicorn        seat 2.84 / height 4.40 = 0.64, length/height 0.80 -> sit
+  SparkWolf         seat 2.25 / height 3.60 = 0.63, length/height 1.44 -> sit
+  StarHamster       seat 3.50 / height 4.20 = 0.83, length/height 0.81 -> stand
+  StarlightPhoenix  seat 3.49 / height 6.00 = 0.58, length/height 0.95 -> sit
+  StormDragon       seat 2.38 / height 4.38 = 0.54, length/height 1.72 -> sit
+  ThunderOwl        seat 3.88 / height 4.20 = 0.92, length/height 0.46 -> stand
+  WindBunny         seat 1.75 / height 3.50 = 0.50, length/height 0.98 -> sit
