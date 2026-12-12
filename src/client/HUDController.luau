@@ -236,7 +236,7 @@ local function updateOverdrive()
 		od.Label.Text = text
 	end
 	od.Fill.Size = UDim2.fromScale(0.9, if state == "Charging" then 0.94 * charge / max else 0)
-	od.Fill.Visible = state == "Charging" and charge > 0
+	od.Fill.Visible = state == "Charging" and charge > 0 and not od.Button:GetAttribute("Bare") -- bare: the % label shows the charge
 	if od.State ~= state then
 		od.State = state
 		local pair = if state == "Active" then UITheme.Gradients.Purple elseif state == "Ready" then UITheme.Gradients.Gold else UITheme.Gradients.Slate
@@ -311,8 +311,12 @@ local function buildRight(parent)
 	right.Group = g
 
 	-- read-only, so a quiet see-through navy chip (Tap Simulator REBORN): the solid magenta plate pulled the eye
-	local pill = UITheme.pill(g, { Name = "Luck", Color = C.Charcoal, Gloss = false, Text = "x1 LUCK", Corner = 0.5, Stroke = 0.04, ZIndex = 4, LabelSize = UDim2.fromScale(0.6, 0.66) })
-	pill.BackgroundTransparency = 0.4
+	local pill = UITheme.pill(g, { Name = "Luck", Color = C.Charcoal, Gloss = false, Text = "x1 LUCK", Corner = 0.5, Stroke = 0.04, ZIndex = 4, LabelSize = UDim2.fromScale(0.6, 0.66), TextStroke = if UITheme.Flags.IconPlates then nil else 0.13 })
+	pill.BackgroundTransparency = if UITheme.Flags.IconPlates then 0.4 else 1 -- Day 7: no pill, the clover and text alone
+	local pst = pill:FindFirstChildOfClass("UIStroke")
+	if pst and not UITheme.Flags.IconPlates then
+		pst.Enabled = false
+	end
 	local ll = pill:FindFirstChild("Label")
 	if ll then
 		ll.Position = UDim2.fromScale(0.655, 0.5)
@@ -332,16 +336,17 @@ local function buildRight(parent)
 
 	-- Overdrive: slate while charging (gold fill rises inside), gold + glow at 100, purple with a timer while active
 	local holder = UITheme.frame(g, { Name = "OverdriveHolder", Transparency = 1, ZIndex = 4 })
-	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = 0.4, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
-	UITheme.corner(glow, 0.3)
-	local btn = UITheme.candyButton(holder, { Name = "Overdrive", Text = "0%", Kind = "Slate", Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.07, TextStroke = 0.12, ZIndex = 5, OnActivated = onOverdrivePressed })
+	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = if UITheme.Flags.IconPlates then 0.4 else 0.6, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
+	UITheme.corner(glow, if UITheme.Flags.IconPlates then 0.3 else 0.5) -- Day 7: with no tile the ready glow is a round halo behind the bolt
+	local btn = UITheme.candyButton(holder, { Name = "Overdrive", Text = "0%", Kind = "Slate", Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.07, TextStroke = 0.12, ZIndex = 5, OnActivated = onOverdrivePressed, Bare = true })
 	local label = btn:FindFirstChild("Label")
 	label.Size = UDim2.fromScale(0.94, 0.3)
 	label.Position = UDim2.fromScale(0.5, 0.8)
 	label.ZIndex = btn.ZIndex + 6
 	local fill = UITheme.frame(btn, { Name = "Charge", Anchor = Vector2.new(0.5, 1), AnchorReason = "fills upward from the bottom", Position = UDim2.fromScale(0.5, 0.97), Size = UDim2.fromScale(0.9, 0), Color = C.Gold, Transparency = 0.3, ZIndex = btn.ZIndex + 1, Visible = false })
 	UITheme.corner(fill, 0.2)
-	UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, 0.4), ZIndex = btn.ZIndex + 3 })
+	local bareOD = btn:GetAttribute("Bare") == true
+	UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = if bareOD then UDim2.fromScale(0.8, 0.62) else UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, 0.4), ZIndex = btn.ZIndex + 3 })
 	right.OD = { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Grad = btn:FindFirstChildOfClass("UIGradient") }
 
 	-- Rested Bonus card

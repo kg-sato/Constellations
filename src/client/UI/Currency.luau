@@ -94,13 +94,14 @@ function Currency.Mount(parent)
 			Position = UDim2.fromScale(0.5, ((i - 1) * (ROW_H + GAP) + ROW_H / 2) / total),
 			Text = "0",
 			Color = def.Color,
-			Stroke = 0.11,
+			Stroke = if UITheme.Flags.IconPlates then 0.11 else 0.14,
 			ZIndex = 3,
 		})
 		-- Day 6: a dark glass capsule behind the readout, as wide as its number, so it reads over the bright hub floor
 		-- (the readout stays compact and borderless in size; the capsule only gives it a ground)
 		local cap = UITheme.frame(f, { Name = "Capsule", Color = UITheme.Colors.Ink, Transparency = 0.52, Anchor = Vector2.new(0, 0.5), AnchorReason = "grows right from the icon with the number's width", Size = UDim2.fromScale(0.5, 0.94), Position = UDim2.fromScale(0.07, 0.5), ZIndex = 2 })
 		UITheme.corner(cap, 0.5)
+		cap.Visible = UITheme.Flags.IconPlates -- Day 7: no capsule; the readout's own outline carries it
 		local function fitCap()
 			local a = f.AbsoluteSize
 			if a.X > 0 and a.Y > 0 then

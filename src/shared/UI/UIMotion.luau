@@ -73,7 +73,9 @@ return function(K)
 				current:Cancel()
 			end
 			btn:SetAttribute("State", disabled and "disabled" or (pressed and "pressed" or ((hovered or focused) and "hover" or "idle")))
-			current = go(btn, info, { Size = mul(base, f), BackgroundTransparency = disabled and DISABLED_ALPHA or baseAlpha })
+			-- a bare icon button (UITheme o.Bare, Day 7) stays see-through when disabled too
+			local alpha = if btn:GetAttribute("Bare") then 1 elseif disabled then DISABLED_ALPHA else baseAlpha
+			current = go(btn, info, { Size = mul(base, f), BackgroundTransparency = alpha })
 			if grad then
 				go(grad, TweenInfo.new(if pressed then 0.05 else 0.14, QUAD_OUT, OUT), { Offset = Vector2.new(0, if pressed and not disabled then M.sink else 0) })
 			end

@@ -255,7 +255,7 @@ function Kit.button(parent, o)
 	if o.Rect then
 		Kit.place(holder, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
-	local b = UITheme.candyButton(holder, { Name = o.Name or "Button", Text = o.Text or "", Kind = o.Kind or "Lime", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Corner = o.Corner or 0.26, Stroke = o.Stroke or 0.07, TextStroke = o.TextStroke or 0.11, OnActivated = o.OnActivated })
+	local b = UITheme.candyButton(holder, { Name = o.Name or "Button", Text = o.Text or "", Kind = o.Kind or "Lime", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Corner = o.Corner or 0.26, Stroke = o.Stroke or 0.07, TextStroke = o.TextStroke or 0.11, Bare = o.Bare, OnActivated = o.OnActivated })
 	if o.Icon then
 		Kit.buttonIcon(b, o.Icon, o.Fallback)
 	end

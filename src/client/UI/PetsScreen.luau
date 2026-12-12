@@ -174,10 +174,10 @@ function PetsScreen.Build(body, args, api)
 		end
 	end })
 	local tX, tW = slot(barH)
-	local trash = Kit.button(body, { Name = "Trash", Text = "", Kind = "Red", Rect = { tX, by, tW, barH }, OnActivated = function()
+	local trash = Kit.button(body, { Name = "Trash", Text = "", Kind = "Red", Bare = true, Rect = { tX, by, tW, barH }, OnActivated = function()
 		S.SetDeleteMode(not S.DeleteMode)
 	end })
-	UITheme.icon(trash, "icon_trash", { Name = "Icon", Size = UDim2.fromScale(0.8, 0.8), ZIndex = trash.ZIndex + 4 })
+	UITheme.icon(trash, "icon_trash", { Name = "Icon", Size = if trash:GetAttribute("Bare") then UDim2.fromScale(1, 1) else UDim2.fromScale(0.8, 0.8), ZIndex = trash.ZIndex + 4 })
 	-- tutorial (GDD 6A): Auto-Delete stays hidden until the first upgrade (FtueStep 5 / TutorialDone); the lock takes its slot
 	local p0 = Kit.Profile()
 	local hideAuto = p0.TutorialDone ~= true and math.max(Kit.Num("FtueStep", 0), tonumber(p0.FtueStep) or 0) < 5
@@ -194,7 +194,7 @@ function PetsScreen.Build(body, args, api)
 	end })
 	autoHolder.Visible = not hideAuto
 	local lX, lW = slot(barH)
-	local lockBtn = Kit.button(body, { Name = "LockToggle", Text = "", Kind = "Gold", Rect = { lX, by, lW, barH }, OnActivated = function()
+	local lockBtn = Kit.button(body, { Name = "LockToggle", Text = "", Kind = "Gold", Bare = true, Rect = { lX, by, lW, barH }, OnActivated = function()
 		local e = S.Entry(S.Selected)
 		if not e then
 			Kit.Toast("Info", { Text = "Tap a pet first, then lock it." })
@@ -202,7 +202,7 @@ function PetsScreen.Build(body, args, api)
 		end
 		Kit.HubAction("LockPet", { Uid = e.Uid, Locked = e.Pet.Locked ~= true })
 	end })
-	UITheme.icon(lockBtn, "icon_lock", { Name = "Icon", Size = UDim2.fromScale(0.78, 0.78), ZIndex = lockBtn.ZIndex + 4 })
+	UITheme.icon(lockBtn, "icon_lock", { Name = "Icon", Size = if lockBtn:GetAttribute("Bare") then UDim2.fromScale(1, 1) else UDim2.fromScale(0.78, 0.78), ZIndex = lockBtn.ZIndex + 4 })
 	local pills = {}
 	local px0 = if narrow then 0 else x
 	local pw = (if narrow then leftW else 1 - px0) / 3 -- the counter row stays left of the inspection card

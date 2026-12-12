@@ -324,8 +324,16 @@ end
 
 -- Candy button. o: Name, Text, Kind ("Lime" | "Gold" | "Sky" | "Red" | "Slate" | any UITheme.Gradients key), Size,
 -- Position, ZIndex, LayoutOrder, Stroke, Corner, OnActivated (fn). Returns the TextButton (child "Label").
+-- Day 7 ("try the icons without their backgrounds"): icon buttons (sidebar, Overdrive, Pets trash and lock) and icon
+-- readouts (luck, currencies) show the drawn icon alone, with no candy tile, pill or capsule behind it. One switch
+-- brings every Day 6 plate back: set IconPlates = true.
+UITheme.Flags = { IconPlates = false }
+
+-- o.Bare: an icon button whose face is the icon itself. With UITheme.Flags.IconPlates off it keeps its size, hit area,
+-- press squash and label, but draws no tile, outline or gloss (attribute "Bare"; UIMotion keeps it see-through).
 function UITheme.candyButton(parent, o)
 	o = o or {}
+	local bare = o.Bare == true and not UITheme.Flags.IconPlates
 	local b = Instance.new("TextButton")
 	b.Name = o.Name or "Button"
 	b.AnchorPoint = o.Anchor or CENTER
@@ -343,9 +351,14 @@ function UITheme.candyButton(parent, o)
 	UITheme.gradient(b, pair, 90).Color = UITheme.candySeq(pair)
 	b:SetAttribute("Candy", true)
 	UITheme.corner(b, o.Corner or 0.22)
-	-- outline in the button's own deep shade; the lip comes from the gradient (Day 5), so no bevel frame
-	UITheme.stroke(b, o.Stroke or 0.06, UITheme.shade(pair[2], -0.7), Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(b, 0.3)
+	if bare then
+		b.BackgroundTransparency = 1
+		b:SetAttribute("Bare", true)
+	else
+		-- outline in the button's own deep shade; the lip comes from the gradient (Day 5), so no bevel frame
+		UITheme.stroke(b, o.Stroke or 0.06, UITheme.shade(pair[2], -0.7), Enum.ApplyStrokeMode.Border)
+		UITheme.gloss(b, 0.3)
+	end
 	-- the label sits in the middle of the face (the top 84 %), not of the whole button
 	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.08 })
 	b.Parent = parent

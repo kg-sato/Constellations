@@ -52,21 +52,31 @@ local opts = {}
 
 local function makeButton(item, parent)
 	local cell = UITheme.frame(parent, { Name = item.Name .. "Cell", Transparency = 1, ZIndex = 2 })
-	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.06, ZIndex = 3 })
-	UITheme.shadow(b, { Drop = 0.08, Alpha = 0.45, Edge = 0.3 }) -- Day 6: the tile floats over the bright hub
-	-- REF-176 top specular highlight: a soft white band fading down from the top edge
-	local spec = UITheme.frame(b, { Name = "Spec", Color = UITheme.Colors.White, Transparency = 0.45, Size = UDim2.fromScale(0.86, 0.34), Position = UDim2.fromScale(0.5, 0.2), ZIndex = b.ZIndex + 2 })
-	UITheme.corner(spec, 0.5)
-	local sg = Instance.new("UIGradient")
-	sg.Rotation = 90
-	sg.Transparency = NumberSequence.new(0, 1)
-	sg.Parent = spec
-	UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.92, 0.66), Position = UDim2.fromScale(0.5, 0.42), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
+	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.06, ZIndex = 3, Bare = true })
+	local bare = b:GetAttribute("Bare") == true
+	if not bare then
+		UITheme.shadow(b, { Drop = 0.08, Alpha = 0.45, Edge = 0.3 }) -- Day 6: the tile floats over the bright hub
+		-- REF-176 top specular highlight: a soft white band fading down from the top edge
+		local spec = UITheme.frame(b, { Name = "Spec", Color = UITheme.Colors.White, Transparency = 0.45, Size = UDim2.fromScale(0.86, 0.34), Position = UDim2.fromScale(0.5, 0.2), ZIndex = b.ZIndex + 2 })
+		UITheme.corner(spec, 0.5)
+		local sg = Instance.new("UIGradient")
+		sg.Rotation = 90
+		sg.Transparency = NumberSequence.new(0, 1)
+		sg.Parent = spec
+	end
+	-- Day 7: without the tile the icon is the button, so it takes the tile's room (the label still rides under it)
+	UITheme.icon(b, item.Icon, { Name = "Icon", Size = if bare then UDim2.fromScale(1, 0.8) else UDim2.fromScale(0.92, 0.66), Position = UDim2.fromScale(0.5, if bare then 0.4 else 0.42), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
 	if label then -- the label rides over the bottom edge
 		label.Size = UDim2.fromScale(1.06, 0.3)
 		label.Position = UDim2.fromScale(0.5, 0.9)
 		label.ZIndex = b.ZIndex + 6
+		if bare then -- no tile behind it: a heavier outline keeps it readable over the bright hub
+			local st = label:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Thickness *= 1.4
+			end
+		end
 	end
 	local badge = UITheme.badge(b, { Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.92, 0.1), ZIndex = b.ZIndex + 4 })
 	b.Activated:Connect(function()
