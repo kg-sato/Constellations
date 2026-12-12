@@ -41,7 +41,8 @@ PURPLE = pal((205, 140, 255), (118, 52, 210), (58, 20, 112))
 RED = pal((255, 120, 105), (215, 30, 48), (110, 14, 28))
 BLUE = pal((150, 222, 255), (36, 128, 240), (18, 56, 135))
 ORANGE = pal((255, 200, 95), (245, 108, 22), (128, 48, 10))
-PINK = pal((255, 170, 215), (232, 62, 150), (118, 18, 78))
+PNOSE = pal((96, 80, 110), (24, 16, 34), (24, 16, 34))
+INK = pal((255, 170, 215), (232, 62, 150), (118, 18, 78))
 CREAM = pal((255, 252, 238), (236, 210, 160), (128, 86, 44))
 WHITE = pal((255, 255, 255), (200, 222, 250), (24, 30, 72))
 SKY = pal((255, 255, 255), (150, 205, 255), (30, 70, 140))
@@ -194,38 +195,6 @@ def gift_parts(x, y, boxp, ribp=GOLD):
         P(box(x, y, 0, -0.55, 0.14, 0.13, 0.07), ribp),
     ]
 
-def paw_parts(x, y, cx, cy, s, p, ow=T_OUT, gloss=True):
-    pad = smin(smin(circle(x, y, cx, cy + 0.26 * s, 0.36 * s), circle(x, y, cx - 0.27 * s, cy + 0.42 * s, 0.27 * s), 0.12 * s),
-               circle(x, y, cx + 0.27 * s, cy + 0.42 * s, 0.27 * s), 0.12 * s)
-    toes = [(-0.64, -0.14, -22), (-0.24, -0.52, -8), (0.24, -0.52, 8), (0.64, -0.14, 22)]
-    return [P(ellipse(x, y, cx + tx * s, cy + ty * s, 0.18 * s, 0.24 * s, a), p, ow=ow, gloss=gloss) for tx, ty, a in toes] + \
-           [P(pad, p, ow=ow, gloss=gloss)]
-
-def wing_parts(x, y, sx, sy, side, p, tilt=0.0, mid=True):
-    """Cartoon wing drawn for the left side (shoulder (sx, sy) lower right, tip upper left): four overlapping primaries
-    hanging down-left from the top edge, then a covert blob over their roots. tilt turns it (degrees, + = tip up);
-    side +1 mirrors it into a right wing."""
-    c, s_ = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
-    def pt(dx, dy):
-        dx, dy = c * dx - s_ * dy, s_ * dx + c * dy
-        return (sx + (-dx if side > 0 else dx), sy + dy)
-    def ang(a):
-        a = a + tilt
-        return 180 - a if side > 0 else a
-    arm = bez((0.05, 0.0), (-0.12, -0.72), (-0.96, -0.72), 21)
-    parts, mids = [], []
-    for t, a, ln in [(0.95, 176, 0.7), (0.75, 160, 0.98), (0.55, 145, 1.08), (0.35, 130, 1.02), (0.15, 115, 0.8)]:
-        rx, ry = arm[int(round(t * 20))]
-        r = math.radians(a)
-        cx, cy = pt(rx + math.cos(r) * ln * 0.45, ry + math.sin(r) * ln * 0.45)
-        parts.append(P(ellipse(x, y, cx, cy, ln * 0.55, 0.14, ang(a)), p, gloss=False))
-        mx, my = pt(rx + math.cos(r) * ln * 0.2, ry + math.sin(r) * ln * 0.2)
-        mids.append(P(ellipse(x, y, mx, my, ln * 0.36, 0.15, ang(a)), p, gloss=False))
-    parts += mids[1:] if mid else []
-    hx, hy = pt(0.0, 0.0)
-    parts.append(P(smin(stroke(x, y, [pt(*q) for q in arm], 0.27, 0.1), circle(x, y, hx, hy, 0.22), 0.08), p))
-    return parts
-
 def feather_parts(x, y, cx, cy, ang, hl, hw, p, qp=None):
     """Lens-shaped feather centred at (cx, cy), long axis at ang degrees, with a quill and two notches."""
     o = (hl * hl - hw * hw) / (2 * hw); R = o + hw
@@ -254,42 +223,6 @@ def constellation(x, y, pts, links, color=(255, 246, 200), r=0.05, w=0.016, alph
 def i_stardust(x, y):
     moon = sub(circle(x, y, -0.16, 0.06, 0.7), circle(x, y, 0.16, -0.14, 0.56))
     return [P(moon, GOLD), star5(x, y, 0.38, -0.06, 0.42, CYAN, 0.5), S(x, y, 0.3, -0.12, 0.1), S(x, y, -0.5, -0.36, 0.11)]
-
-def i_wingpower(x, y):
-    arrow = [(0, -0.44), (0.32, -0.06), (0.14, -0.06), (0.14, 0.36), (-0.14, 0.36), (-0.14, -0.06), (-0.32, -0.06)]
-    return wing_parts(x, y, 0.16, 0.22, -1, GOLD, 10) + [P(poly(x, y, xform(arrow, 0.5, 0.42, 1.05), 0.045), GOLD)]
-
-def i_overdrive(x, y):
-    bolt = [(-0.04, -0.86), (0.4, -0.86), (0.12, -0.22), (0.44, -0.22), (-0.2, 0.88), (-0.03, 0.1), (-0.36, 0.1)]
-    zig1 = [(-0.62, -0.62), (-0.44, -0.46), (-0.62, -0.32), (-0.42, -0.14)]
-    zig2 = [(0.62, 0.0), (0.46, 0.18), (0.64, 0.3), (0.42, 0.52)]
-    shard = lambda cx, cy, s: poly(x, y, xform([(0, -1), (0.45, 0), (0, 1), (-0.45, 0)], cx, cy, s, 20), 0.01)
-    return [G(x, y, 0.05, 0.0, 0.55, (110, 230, 255), 0.55),
-            P(stroke(x, y, zig1, 0.045), CYAN, gloss=False, ow=0.06), P(stroke(x, y, zig2, 0.045), CYAN, gloss=False, ow=0.06),
-            P(poly(x, y, bolt, 0.05), GOLD),
-            P(shard(0.62, -0.62, 0.16), CYAN, ow=0.06, gloss=False), P(shard(-0.6, 0.5, 0.13), CYAN, ow=0.06, gloss=False),
-            S(x, y, -0.05, -0.55, 0.11)]
-
-def i_luck(x, y):
-    t = np.linspace(0, 2 * np.pi, 72, endpoint=False)
-    hx = 16 * np.sin(t) ** 3; hy = -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t))
-    heart = [(px / 34.0, (py + 1.5) / 34.0) for px, py in zip(hx, hy)]  # ~1 wide, point at +y
-    parts = [P(stroke(x, y, bez((0.02, 0.1), (0.16, 0.5), (0.4, 0.86)), 0.075, 0.06), LEAF, gloss=False)]
-    leaves = None
-    for phi in (135, 45, -135, -45):
-        r = math.radians(phi); cx, cy = 0.37 * math.cos(r), 0.37 * math.sin(r)
-        h = poly(x, y, xform(heart, cx, cy, 0.72, phi + 90), 0.0)
-        leaves = h if leaves is None else np.minimum(leaves, h)
-    parts.append(P(leaves, LEAF))
-    seam = LEAF["out"] * 0.7 + LEAF["bot"] * 0.3
-    for a in (0, 90, 180, 270):
-        r = math.radians(a)
-        parts.append(L(stroke(x, y, [(0, 0), (0.42 * math.cos(r), 0.42 * math.sin(r))], 0.03, 0.012), seam))
-    for phi in (135, 45, -135, -45):
-        r = math.radians(phi)
-        parts.append(F(stroke(x, y, [(0.1 * math.cos(r), 0.1 * math.sin(r)), (0.5 * math.cos(r), 0.5 * math.sin(r))], 0.022, 0.008), (205, 255, 160), 0.8))
-    parts += [star5(x, y, 0.56, -0.56, 0.33, GOLD, 0.5, facet=0.1), S(x, y, -0.45, -0.25, 0.11), S(x, y, -0.2, 0.52, 0.08)]
-    return parts
 
 def i_index(x, y):
     cover = [(-0.92, -0.36), (0.0, -0.18), (0.92, -0.36), (0.92, 0.52), (0.0, 0.7), (-0.92, 0.52)]
@@ -320,81 +253,13 @@ def i_gift(x, y):
     # Day 7: a gift sealed with a gold star (was a plain pink gift)
     return gift_parts(x, y, PINK) + [star5(x, y, 0, 0.36, 0.24, GOLD, 0.48, facet=0.1, ow=0.05), S(x, y, 0.42, 0.12, 0.11)]
 
-def i_shop(x, y):
-    # Day 7: the game's own shop, a winged star crate (was a stock shopping cart)
-    dk = GREEN["out"] * 0.65 + GREEN["bot"] * 0.35
-    wings = wing_parts(x, y, -0.62, -0.14, -1, SKY, 30, False) + wing_parts(x, y, 0.62, -0.14, 1, SKY, 30, False)
-    return [G(x, y, 0, -0.1, 0.6, (190, 255, 150), 0.45)] + wings + \
-           [P(box(x, y, 0, 0.5, 1.0, 0.66, 0.12), GREEN),
-            L(stroke(x, y, [(-0.84, 0.02), (0.84, 0.02)], 0.04), dk),
-            P(box(x, y, 0, -0.22, 1.1, 0.22, 0.1), GREEN),
-            star5(x, y, 0, 0.52, 0.56, GOLD, 0.48, facet=0.12),
-            S(x, y, -0.7, 0.86, 0.14), S(x, y, 0.84, -0.7, 0.16)]
-
-
-def i_pets(x, y):
-    # Day 7: a pet's face (a sky fox with a star on its brow) instead of a stock paw print
-    head = smin(ellipse(x, y, 0, 0.12, 0.66, 0.54), poly(x, y, [(-0.62, 0.1), (0.62, 0.1), (0.0, 0.78)], 0.1), 0.12)
-    ear = lambda sx: poly(x, y, [(sx * 0.2, -0.3), (sx * 0.74, -0.86), (sx * 0.7, -0.16)], 0.06)
-    inner = lambda sx: poly(x, y, [(sx * 0.34, -0.32), (sx * 0.66, -0.66), (sx * 0.62, -0.26)], 0.03)
-    cheeks = U(ellipse(x, y, -0.3, 0.38, 0.3, 0.2, 20), ellipse(x, y, 0.3, 0.38, 0.3, 0.2, -20), ellipse(x, y, 0, 0.52, 0.18, 0.2))
-    eye = lambda sx: ellipse(x, y, sx * 0.27, 0.06, 0.085, 0.12, sx * -12)
-    return [P(ear(-1), ORANGE, gloss=False), P(ear(1), ORANGE, gloss=False),
-            F(inner(-1), (255, 236, 220)), F(inner(1), (255, 236, 220)),
-            P(head, ORANGE),
-            F(cheeks, (255, 246, 232)),
-            L(U(eye(-1), eye(1)), NAVYLINE),
-            F(U(circle(x, y, -0.29, 0.02, 0.03), circle(x, y, 0.25, 0.02, 0.03)), (255, 255, 255)),
-            L(ellipse(x, y, 0, 0.66, 0.08, 0.06), NAVYLINE),
-            star5(x, y, 0, -0.3, 0.16, CYAN, 0.48, facet=0, ow=0.04),
-            S(x, y, 0.64, 0.42, 0.1)]
-
-def i_wings(x, y):
-    # Day 7: the player's wings with a star gem between them and a constellation on the feathers (was plain wings)
-    return [G(x, y, 0, 0.2, 0.4, (190, 220, 255), 0.5)] + \
-           wing_parts(x, y, -0.1, 0.3, -1, SKY, 18, False) + wing_parts(x, y, 0.1, 0.3, 1, SKY, 18, False) + \
-           constellation(x, y, [(-0.7, -0.3), (-0.46, -0.02), (-0.66, 0.16)], [(0, 1), (1, 2)], color=(60, 110, 200), r=0.04, w=0.014) + \
-           constellation(x, y, [(0.7, -0.3), (0.46, -0.02), (0.66, 0.16)], [(0, 1), (1, 2)], color=(60, 110, 200), r=0.04, w=0.014) + \
-           [P(poly(x, y, xform([(0, -1), (0.7, 0), (0, 1), (-0.7, 0)], 0, 0.3, 0.26), 0.02), GEM, facet=(0, 0.3, 2, 0, 0.2), ow=0.06)]
-
-def i_egg(x, y):
-    lx, ly = x, y - 0.1
-    b = np.where(ly < 0, 0.88, 0.66)
-    k = length(lx / 0.64, ly / b); g = length(lx / 0.64 ** 2, ly / b ** 2) + 1e-6
-    egg = k * (k - 1) / g
-    pts = [(-0.3, -0.42), (0.08, -0.22), (0.32, 0.16), (-0.06, 0.4), (-0.34, 0.12)]
-    gl = (214, 150, 40)
-    parts = [P(egg, CREAM)]
-    for i in range(len(pts) - 1):
-        parts.append(L(stroke(x, y, [pts[i], pts[i + 1]], 0.022), gl))
-    parts.append(L(stroke(x, y, [pts[1], pts[4]], 0.022), gl))
-    for i, (px_, py_) in enumerate(pts):
-        parts.append(star5(x, y, px_, py_, 0.13 if i % 2 == 0 else 0.1, GOLD, 0.45, facet=0, ow=0.05))
-    parts.append(S(x, y, 0.36, -0.42, 0.1))
-    return parts
-
 def i_lock(x, y):
     hole = U(circle(x, y, 0, 0.22, 0.12), poly(x, y, [(-0.05, 0.24), (0.05, 0.24), (0.09, 0.54), (-0.09, 0.54)], 0.02))
     return [P(stroke(x, y, [(-0.38, 0.0)] + arcpts(0, -0.36, 0.38, 180, 360) + [(0.38, 0.0)], 0.11), SILVER),
             P(box(x, y, 0, 0.34, 0.64, 0.48, 0.13), GOLD), L(hole, GOLD["out"] * 0.8)]
 
-def i_paw(x, y):
-    # Day 7: the paw alone in green (the green disc behind it is gone)
-    return paw_parts(x, y, 0, 0.02, 0.95, GREEN)
-
 def i_close(x, y):
     return [P(smin(box(x, y, 0, 0, 0.82, 0.21, 0.2, 45), box(x, y, 0, 0, 0.82, 0.21, 0.2, -45), 0.05), WHITE)]
-
-def i_timer(x, y):
-    face_ow = 0.045
-    hands = U(stroke(x, y, [(0, 0.14), (0, -0.24)], 0.05), stroke(x, y, [(0, 0.14), (0.22, 0.26)], 0.05))
-    ticks = U(*[stroke(x, y, [(0.4 * math.cos(math.radians(a)), 0.14 + 0.4 * math.sin(math.radians(a))),
-                              (0.48 * math.cos(math.radians(a)), 0.14 + 0.48 * math.sin(math.radians(a)))], 0.03) for a in (0, 90, 180, 270)])
-    return [P(box(x, y, 0, -0.7, 0.1, 0.12, 0.03), GOLD, gloss=False), P(box(x, y, 0, -0.84, 0.24, 0.09, 0.06), GOLD, gloss=False),
-            P(box(x, y, 0.56, -0.5, 0.11, 0.08, 0.03, 45), GOLD, gloss=False),
-            P(circle(x, y, 0, 0.14, 0.74), GOLD),
-            P(circle(x, y, 0, 0.14, 0.53), pal((255, 255, 255), (220, 232, 250), (122, 60, 8)), ow=face_ow, gloss=False),
-            L(ticks, (150, 160, 190)), L(hands, NAVYLINE), L(circle(x, y, 0, 0.14, 0.07), NAVYLINE)]
 
 def i_chevron(x, y):
     return [P(stroke(x, y, [(-0.26, -0.64), (0.32, 0.0), (-0.26, 0.64)], 0.21), WHITE)]
@@ -489,12 +354,191 @@ def i_stamina(x, y):
     return [G(x, y, -0.05, -0.1, 0.45, (255, 220, 110), 0.6)] + \
            feather_parts(x, y, -0.06, -0.12, -55, 0.74, 0.31, GOLD) + [P(plus, GREEN), S(x, y, -0.48, -0.5, 0.11)]
 
+# ---------------------------------------------------------------- Day 8 redraws (luck, pets, paw, wings, egg, timer,
+# wing power, shop, overdrive): one bold silhouette each, the full outline weight, a top-lit body with one gloss, and at
+# most one small accent that sits on the shape (no floating sparks, glows or detached stars).
+FOX = pal((255, 196, 92), (240, 102, 24), (122, 44, 8))
+FOXW = pal((255, 255, 255), (255, 228, 200), (122, 44, 8))
+FOXIN = pal((255, 214, 205), (246, 146, 150), (122, 44, 8))
+NOSE = pal((96, 80, 110), (24, 16, 34), (24, 16, 34))
+INK = pal((92, 104, 170), (18, 20, 52), (18, 20, 52))
+SKYW = pal((255, 255, 255), (178, 222, 255), (26, 62, 132))
+SKYB = pal((222, 242, 255), (96, 168, 245), (26, 62, 132))
+FACE = pal((255, 255, 255), (214, 228, 248), (122, 60, 8))
+AWN = pal((140, 240, 100), (28, 160, 56), (14, 80, 30))
+AWNW = pal((255, 255, 255), (214, 236, 214), (14, 80, 30))
+SHOPW = pal((255, 236, 200), (226, 164, 96), (110, 52, 16))
+WINDOW = pal((200, 244, 255), (52, 150, 235), (18, 56, 135))
+EGG = pal((255, 253, 242), (240, 204, 150), (128, 80, 36))
+
+
+def heart_pts(n=72):
+    """Heart outline about 1 wide with its point at +y (rounded lobes at -y)."""
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    hx = 16 * np.sin(t) ** 3; hy = -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t))
+    return [(px / 34.0, (py + 1.5) / 34.0) for px, py in zip(hx, hy)]
+
+def fan_wing(x, y, px, py, side, back, mid, front, s=1.0, tilt=0.0):
+    """Layered cartoon wing for the left side (shoulder (px, py), tip up and out to the left; side +1 mirrors it): a
+    curved arm carries three rows of fat round-tipped feathers hanging down-left, long primaries at the back, then
+    secondaries, then a covert band along the arm in front. back/mid/front are the row palettes; tilt turns it (+ = tip up)."""
+    c, s_ = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    def pt(dx, dy):
+        dx, dy = (c * dx - s_ * dy) * s, (s_ * dx + c * dy) * s
+        return (px + (-dx if side > 0 else dx), py + dy)
+    arm = bez((0.0, 0.0), (-0.1, -0.78), (-1.0, -0.74), 21)
+    feathers = [(1.0, 178, 0.62), (0.72, 156, 1.0), (0.44, 134, 1.06), (0.16, 112, 0.84)]
+    def ang(a):
+        a = a + tilt
+        return 180 - a if side > 0 else a
+    def row(scale, hw, with_arm):
+        tips = []; d = None
+        for t, a, ln in feathers:
+            rx, ry = arm[int(round(t * 20))]
+            ux, uy = math.cos(math.radians(a)), math.sin(math.radians(a))
+            L_ = ln * scale; hl = max(min(0.44, L_ * 0.5), hw)
+            cx, cy = pt(rx + ux * (L_ - hl), ry + uy * (L_ - hl))
+            tips.append(pt(rx + ux * (L_ - hw), ry + uy * (L_ - hw)))
+            f = ellipse(x, y, cx, cy, hl * s, hw * s, ang(a))
+            d = f if d is None else np.minimum(d, f)
+        d = U(d, poly(x, y, [pt(*q) for q in arm] + tips))
+        if with_arm:
+            d = smin(d, stroke(x, y, [pt(*q) for q in arm], 0.21 * s, 0.13 * s), 0.06 * s)
+        return d, tips
+    rows = [(row(1.0, 0.19, True), back), (row(0.62, 0.18, False), mid),
+            ((stroke(x, y, [pt(*q) for q in arm], 0.25 * s, 0.13 * s), None), front)]
+    parts = []
+    for i, ((d, tips), p) in enumerate(rows):
+        parts.append(P(d, p, gloss=(i == 2), ow=T_OUT if i == 0 else 0.05))
+        if i < 1:   # short grooves between neighbouring feather tips so each feather of the row reads
+            nxt = rows[i + 1][0][0]
+            g = None
+            for (ax, ay), (bx, by) in zip(tips, tips[1:]):
+                mx, my = (ax + bx) / 2, (ay + by) / 2
+                hx, hy = pt(0, 0); vx, vy = hx - mx, hy - my; vl = math.hypot(vx, vy)
+                q = stroke(x, y, [(mx, my), (mx + vx / vl * 0.3 * s, my + vy / vl * 0.3 * s)], 0.022 * s, 0.012 * s)
+                g = q if g is None else np.minimum(g, q)
+            parts.append(L(np.maximum(np.maximum(g, d + 0.035 * s), -(nxt - 0.02)), p["out"] * 0.6 + p["bot"] * 0.4))
+    return parts
+
+def i_overdrive(x, y):
+    # Day 8: one chunky gold bolt with a lit left face (the cyan sparks, shards and glow are gone)
+    bolt = [(-0.02, -0.92), (0.6, -0.92), (0.22, -0.2), (0.62, -0.2), (-0.32, 0.96), (-0.06, 0.1), (-0.5, 0.1)]
+    face = [(-0.02, -0.92), (0.6, -0.92), (0.22, -0.2), (0.62, -0.2), (-0.32, 0.96), (0.1, -0.06), (-0.5, 0.1)]
+    lit = np.maximum(poly(x, y, bolt, 0.06) + 0.1, -poly(x, y, [(-1, -1.2), (0.38, -1.2), (0.02, -0.2), (-0.3, 1.2), (-1, 1.2)]))
+    return [P(poly(x, y, bolt, 0.06), GOLD),
+            F(lit, (255, 250, 200), 0.45),
+            S(x, y, 0.12, -0.6, 0.12)]
+
+def i_luck(x, y):
+    # Day 8: four plump heart leaves, each shaded on its own over a curled stem; no star stuck on, no loose sparkles
+    heart = heart_pts()
+    leaf = lambda phi: poly(x, y, xform(heart, 0.4 * math.cos(math.radians(phi)), 0.4 * math.sin(math.radians(phi)), 0.84, phi + 90), 0.0)
+    vein = lambda phi: stroke(x, y, [(0.12 * math.cos(math.radians(phi)), 0.12 * math.sin(math.radians(phi))),
+                                     (0.5 * math.cos(math.radians(phi)), 0.5 * math.sin(math.radians(phi)))], 0.026, 0.012)
+    vc = LEAF["out"] * 0.5 + LEAF["bot"] * 0.5
+    parts = [P(stroke(x, y, bez((0.04, 0.2), (0.22, 0.6), (0.52, 0.86)), 0.1, 0.075), LEAF, gloss=False)]
+    for phi in (135, 45, -135, -45):   # bottom leaves first, the top pair overlaps them
+        parts += [P(leaf(phi), LEAF), L(np.maximum(vein(phi), leaf(phi) + 0.06), vc)]
+    parts.append(P(circle(x, y, 0, 0, 0.13), LEAF, ow=0.06))
+    return parts
+
+def fox_head(x, y):
+    return smin(ellipse(x, y, 0, -0.02, 0.66, 0.54), poly(x, y, [(-0.94, 0.3), (-0.5, -0.12), (0.5, -0.12), (0.94, 0.3), (0, 0.8)], 0.12), 0.16)
+
+def i_pets(x, y):
+    # Day 8: a bold front-facing sky fox: big ears with pink insides, white cheek fur, glossy eyes and nose, the star on its brow
+    ear = lambda sx: poly(x, y, [(sx * 0.66, -0.06), (sx * 0.8, -0.96), (sx * 0.1, -0.44)], 0.09)
+    inner = lambda sx: poly(x, y, [(sx * 0.58, -0.2), (sx * 0.7, -0.76), (sx * 0.3, -0.44)], 0.04)
+    head = fox_head(x, y)
+    cheeks = U(ellipse(x, y, -0.4, 0.36, 0.48, 0.26, 18), ellipse(x, y, 0.4, 0.36, 0.48, 0.26, -18), ellipse(x, y, 0, 0.54, 0.26, 0.26))
+    cheeks = np.maximum(cheeks, head + 0.0)
+    eye = lambda sx: ellipse(x, y, sx * 0.27, 0.08, 0.1, 0.135)
+    nose = poly(x, y, [(-0.11, 0.54), (0.11, 0.54), (0, 0.66)], 0.07)
+    return [P(ear(-1), FOX, gloss=False), P(ear(1), FOX, gloss=False),
+            P(inner(-1), FOXIN, ow=0.035, gloss=False), P(inner(1), FOXIN, ow=0.035, gloss=False),
+            P(head, FOX),
+            P(cheeks, FOXW, ow=0.03, gloss=False),
+            F(U(ellipse(x, y, -0.5, 0.3, 0.1, 0.06), ellipse(x, y, 0.5, 0.3, 0.1, 0.06)), (255, 150, 160), 0.55),
+            P(U(eye(-1), eye(1)), INK, ow=0.03),
+            F(U(circle(x, y, -0.3, 0.03, 0.042), circle(x, y, 0.24, 0.03, 0.042)), (255, 255, 255)),
+            F(U(circle(x, y, -0.23, 0.14, 0.02), circle(x, y, 0.31, 0.14, 0.02)), (255, 255, 255), 0.85),
+            P(nose, NOSE, ow=0.03),
+            star5(x, y, 0, -0.3, 0.15, CYAN, 0.5, facet=0, ow=0.04)]
+
+def i_paw(x, y):
+    # Day 8: chunkier green paw, plumper toes and a three-lobed pad, each shaded on its own
+    pad = smin(smin(circle(x, y, 0, 0.3, 0.38), circle(x, y, -0.3, 0.5, 0.27), 0.14), circle(x, y, 0.3, 0.5, 0.27), 0.14)
+    toes = [(-0.68, -0.1, -24, 0.21, 0.27), (-0.25, -0.52, -8, 0.22, 0.29), (0.25, -0.52, 8, 0.22, 0.29), (0.68, -0.1, 24, 0.21, 0.27)]
+    return [P(ellipse(x, y, tx, ty, a_, b_, a), GREEN) for tx, ty, a, a_, b_ in toes] + [P(pad, GREEN)]
+
+def i_wings(x, y):
+    # Day 8: a full layered wing pair (primaries, secondaries, coverts) joined by a small gold star
+    return fan_wing(x, y, -0.1, 0.3, -1, SKYB, SKYW, SKYW, 1.0, 22) + fan_wing(x, y, 0.1, 0.3, 1, SKYB, SKYW, SKYW, 1.0, 22) + \
+           [star5(x, y, 0, 0.3, 0.28, GOLD, 0.5, facet=0.1, ow=0.06)]
+
+def i_wingpower(x, y):
+    # Day 8: a full layered gold wing with a green upgrade arrow at its shoulder
+    arrow = [(0, -0.46), (0.36, -0.06), (0.15, -0.06), (0.15, 0.38), (-0.15, 0.38), (-0.15, -0.06), (-0.36, -0.06)]
+    wg = pal((255, 244, 160), (250, 170, 30), (122, 60, 8))
+    return fan_wing(x, y, 0.16, 0.22, -1, GOLD, wg, wg, 1.0, 10) + [P(poly(x, y, xform(arrow, 0.5, 0.42, 1.05), 0.05), GREEN)]
+
+def i_egg(x, y):
+    # Day 8: a fuller cream egg with three gold star spots joined like a constellation; the spots wrap round its edge
+    lx, ly = x, y - 0.08
+    b = np.where(ly < 0, 0.9, 0.7)
+    k = length(lx / 0.68, ly / b); g = length(lx / 0.68 ** 2, ly / b ** 2) + 1e-6
+    egg = k * (k - 1) / g
+    pts = [(-0.3, -0.34), (0.28, 0.0), (-0.16, 0.46)]
+    gl = (226, 160, 50)
+    link = U(stroke(x, y, [pts[0], pts[1]], 0.026), stroke(x, y, [pts[1], pts[2]], 0.026))
+    parts = [P(egg, EGG), F(np.maximum(link, egg + 0.04), gl, 0.9)]
+    for (px_, py_), R in zip(pts, (0.2, 0.24, 0.17)):
+        st = poly(x, y, starpts(px_, py_, R - 0.025, (R - 0.025) * 0.5, 5, -90), 0.025)
+        parts.append(P(np.maximum(st, egg + 0.06), GOLD, ow=0.045, gloss=False, facet=(px_, py_, 5, -90, 0.1)))
+    return parts
+
+def i_timer(x, y):
+    # Day 8: a chunky gold stopwatch: thick bezel, crown and side button, a white face with a blue elapsed wedge
+    cy = 0.14
+    crown = smin(box(x, y, 0, -0.72, 0.11, 0.14, 0.03), box(x, y, 0, -0.88, 0.27, 0.1, 0.08), 0.04)
+    wedge = poly(x, y, [(0, cy)] + arcpts(0, cy, 0.5, -90, 30, 24), 0.0)
+    face = circle(x, y, 0, cy, 0.56)
+    hand = stroke(x, y, [(0, cy), (0.36 * math.cos(math.radians(30)), cy + 0.36 * math.sin(math.radians(30)))], 0.055)
+    hand12 = stroke(x, y, [(0, cy), (0, cy - 0.32)], 0.055)
+    ticks = U(*[stroke(x, y, [(0.44 * math.cos(math.radians(a)), cy + 0.44 * math.sin(math.radians(a))),
+                              (0.5 * math.cos(math.radians(a)), cy + 0.5 * math.sin(math.radians(a)))], 0.032) for a in (0, 90, 180)])
+    return [P(crown, GOLD, gloss=False),
+            P(box(x, y, 0.6, -0.5, 0.12, 0.1, 0.04, 45), GOLD, gloss=False),
+            P(circle(x, y, 0, cy, 0.8), GOLD),
+            P(face, FACE, ow=0.05, gloss=False),
+            F(np.maximum(wedge, face + 0.05), (92, 184, 255), 0.85),
+            L(ticks, (150, 160, 200)), L(U(hand, hand12), NAVYLINE), P(circle(x, y, 0, cy, 0.08), INK, ow=0.0)]
+
+def i_shop(x, y):
+    # Day 8: a bold little storefront: a striped, scalloped green-and-white awning over a warm shopfront with a blue
+    # door and two windows
+    top, bot = -0.66, -0.16
+    t = np.clip((y - top) / (bot - top), 0, 1)
+    hw = 0.74 + 0.22 * t                       # the awning flares out toward its scalloped edge
+    u = x / hw * 0.95                         # stripe coordinate: straight stripes fanning with the flare
+    xs = [-0.76, -0.38, 0.0, 0.38, 0.76]
+    awn = smin(box(x, y, 0, (top + bot) / 2, 1.0, (bot - top) / 2, 0.08), U(*[circle(x, y, cx, bot, 0.19) for cx in xs]), 0.05)
+    awn = np.maximum(awn, np.where(y < bot, np.abs(x) - hw, np.abs(x) - 0.95))
+    stripes = [np.maximum(awn, np.where(y < bot, np.abs(u - cx) - 0.19, np.abs(x - cx) - 0.19)) for cx in xs[1::2]]
+    win = lambda cx: box(x, y, cx, 0.3, 0.17, 0.16, 0.05)
+    return [P(box(x, y, 0, 0.36, 0.84, 0.5, 0.08), SHOPW),
+            P(U(win(-0.56), win(0.56)), WINDOW, ow=0.05),
+            P(box(x, y, 0, 0.5, 0.22, 0.36, 0.07), WINDOW, ow=0.05),
+            P(circle(x, y, 0.12, 0.54, 0.045), GOLD, ow=0.03, gloss=False),
+            P(awn, AWN)] + [P(s_, AWNW, ow=0, gloss=False) for s_ in stripes]
 
 ICONS = [  # name, builder, manifest "use" for new entries (None keeps the existing entry's text)
-    ("stardust", i_stardust, None), ("wingpower", i_wingpower, None), ("overdrive", i_overdrive, None),
-    ("luck", i_luck, None), ("index", i_index, "Pet Index: open book with a star chart across its pages."), ("trash", i_trash, None), ("daily", i_daily, "Daily reward: night-blue gift with a moon tag and stars."),
-    ("shop", i_shop, "Shop: winged star crate."), ("pets", i_pets, "Pets: a sky fox face with a star on its brow."), ("wings", i_wings, "Wings: wing pair with a star gem and constellations on the feathers."), ("egg", i_egg, None),
-    ("lock", i_lock, None), ("paw", i_paw, "Equipped pets counter: green paw on its own."), ("close", i_close, None), ("timer", i_timer, None),
+    ("stardust", i_stardust, None), ("wingpower", i_wingpower, "Wing Power currency / wing upgrade: layered gold wing with a green up arrow."),
+    ("overdrive", i_overdrive, "Overdrive button/bar: chunky gold lightning bolt."),
+    ("luck", i_luck, "Luck pill: green four-leaf clover with heart-shaped leaves."), ("index", i_index, "Pet Index: open book with a star chart across its pages."), ("trash", i_trash, None), ("daily", i_daily, "Daily reward: night-blue gift with a moon tag and stars."),
+    ("shop", i_shop, "Shop: storefront with a green-and-white striped awning, blue door and windows."), ("pets", i_pets, "Pets: front-facing sky fox face, big ears, white cheeks, cyan star on its brow."), ("wings", i_wings, "Wings: layered white-and-sky wing pair joined by a gold star."), ("egg", i_egg, "Egg stands / egg screens: cream egg with three gold constellation-star spots."),
+    ("lock", i_lock, None), ("paw", i_paw, "Equipped pets counter: chunky green paw on its own."), ("close", i_close, None), ("timer", i_timer, "Timers / countdowns: gold stopwatch with a blue elapsed wedge."),
     ("gift", i_gift, "Gift: pink gift sealed with a gold star."),
     ("chevron", i_chevron, "Pager arrow: white chevron pointing right, navy outline. Flip it (rotate 180) for left."),
     ("settings", i_settings, "Settings button: silver-blue gear."),

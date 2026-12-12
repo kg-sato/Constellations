@@ -22,17 +22,17 @@
  {
   "file": "icon_wingpower.png",
   "name": "icon_wingpower",
-  "use": "Wing Power currency icon: gold wing + cyan up arrow (REF-187)."
+  "use": "Wing Power currency / wing upgrade: layered gold wing with a green up arrow."
  },
  {
   "file": "icon_shop.png",
   "name": "icon_shop",
-  "use": "Shop: winged star crate."
+  "use": "Shop: storefront with a green-and-white striped awning, blue door and windows."
  },
  {
   "file": "icon_wings.png",
   "name": "icon_wings",
-  "use": "Wings: wing pair with a star gem and constellations on the feathers."
+  "use": "Wings: layered white-and-sky wing pair joined by a gold star."
  },
  {
   "file": "icon_index.png",
@@ -42,7 +42,7 @@
  {
   "file": "icon_pets.png",
   "name": "icon_pets",
-  "use": "Pets: a sky fox face with a star on its brow."
+  "use": "Pets: front-facing sky fox face, big ears, white cheeks, cyan star on its brow."
  },
  {
   "file": "icon_daily.png",
@@ -52,17 +52,17 @@
  {
   "file": "icon_luck.png",
   "name": "icon_luck",
-  "use": "Luck pill: green four-leaf clover with gold star (REF-189)."
+  "use": "Luck pill: green four-leaf clover with heart-shaped leaves."
  },
  {
   "file": "icon_overdrive.png",
   "name": "icon_overdrive",
-  "use": "Overdrive button/bar: gold bolt with cyan sparks (REF-188)."
+  "use": "Overdrive button/bar: chunky gold lightning bolt."
  },
  {
   "file": "icon_egg.png",
   "name": "icon_egg",
-  "use": "Egg stands / egg screens: cream egg with constellation spots."
+  "use": "Egg stands / egg screens: cream egg with three gold constellation-star spots."
  },
  {
   "file": "icon_lock.png",
@@ -77,7 +77,7 @@
  {
   "file": "icon_paw.png",
   "name": "icon_paw",
-  "use": "Equipped pets counter: green paw on its own."
+  "use": "Equipped pets counter: chunky green paw on its own."
  },
  {
   "file": "icon_close.png",
@@ -87,7 +87,7 @@
  {
   "file": "icon_timer.png",
   "name": "icon_timer",
-  "use": "Timers / countdowns: gold stopwatch."
+  "use": "Timers / countdowns: gold stopwatch with a blue elapsed wedge."
  },
  {
   "file": "icon_gift.png",
