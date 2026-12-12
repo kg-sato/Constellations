@@ -24,13 +24,15 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScri
 local PetsDir = script.Parent:WaitForChild("Pets", 10) :: Instance
 local Fallback = require(PetsDir:WaitForChild("Fallback", 10) :: ModuleScript)
 local PetVFX = require(PetsDir:WaitForChild("PetVFX", 10) :: ModuleScript)
+-- Day 8: per-species personality (idle layer, tricks, aura) for followers and pedestal pets; see Pets/PetStyles
+local PetStyles = require(PetsDir:WaitForChild("PetStyles", 10) :: ModuleScript)
 
 -- moving: index -> hinge (pivot space), the part's offset from that hinge, kind and side (v3 voxel pets carry WingL /
 -- WingR / Tail as their own parts; poseRig flutters the wings in short bursts and sways the tail)
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
 -- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
 -- (tools/stud_pets_swap.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
-type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number }
+type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number, role: number }
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -40,6 +42,7 @@ type Rig = {
 	joints: { Joint },
 	deltas: { [number]: CFrame },
 	h: number,
+	style: any, -- Day 8: a PetStyles handle (nil for viewports; reveal pets only after M.PlayPetTrick); poseRig adds its accents
 }
 type Follower = {
 	player: Player,
@@ -73,6 +76,7 @@ local OTHER_STEP = 1 / 30
 local OTHER_RANGE = 150
 local PEDESTAL_RANGE = 120
 local PEDESTAL_PER_FRAME = 16
+local STYLE_NEAR = 60 -- Day 8: PetStyles LOD: full layer, tricks and aura nearer than this; half layer out to the range
 local MUT_TINT = 0.28
 local RAINBOW_STEP = 1 / 15
 local rainbowNext = 0
@@ -97,6 +101,8 @@ local revealStarted = 0
 -- Day 7: while a reveal plays, CutsceneClient steps the reveal pets from its own render step (StepReveal), in the same
 -- frame as the rider and the camera; Heartbeat leaves them alone until this time has passed
 local revealDrivenUntil = 0
+-- Day 8: a reveal pet gets a PetStyles handle only when something asks it for a trick (M.PlayPetTrick), opt-in
+local popStyles: { [Model]: any } = {}
 local previews: { Preview } = {}
 local rr = 0
 local moveParts: { BasePart } = {}
@@ -328,7 +334,7 @@ local function makeRig(model: Model): Rig
 			if type(motion) == "string" then
 				local att = d:FindFirstChild("Joint")
 				local p = if att and att:IsA("Attachment") then pivot:PointToObjectSpace(att.WorldPosition) else off.Position
-				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts }
+				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts, role = PetStyles.RoleOf(nm, motion) }
 			elseif nm == "WingL" or nm == "WingR" or nm == "Tail" then
 				local p, sz = off.Position, d.Size
 				local side = if p.X >= 0 then 1 else -1
@@ -361,7 +367,7 @@ local function makeRig(model: Model): Rig
 		return depth[a] < depth[b]
 	end)
 	local _, size = model:GetBoundingBox()
-	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y }
+	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil }
 end
 
 -- one joint's local pose for its Motion (pivot space, about its hinge); t = rig clock, h = model height
@@ -412,10 +418,22 @@ local function poseRig(rig: Rig, cf: CFrame)
 	local flap = math.rad(30) * env * (0.5 + 0.5 * math.sin(t * 14))
 	local sway = math.rad(14) * math.sin(t * 2.2)
 	local deltas = rig.deltas
+	local st = rig.style
+	if st then -- Day 8: the species' wing / tail accents also reach the v3 voxel pets' WingL / WingR / Tail parts
+		flap += st.wingR
+		sway += st.tailY
+	end
 	if not still then
 		for _, j in rig.joints do
 			local base = if j.parent then deltas[j.parent] or IDENT else IDENT
 			local r = motionCF(j.motion, t, j.side, j.k, rig.h)
+			if st and j.role ~= 0 then
+				-- Day 8: the species' personality accent, about the same hinge after the Motion
+				local acc = PetStyles.Accent(st, j.role, j.side, j.k)
+				if acc then
+					r = if r == IDENT then acc else r * acc
+				end
+			end
 			deltas[j.i] = if r == IDENT then base else base * CFrame.new(j.p) * r * CFrame.new(-j.p)
 		end
 	end
@@ -571,6 +589,10 @@ end
 
 local function clearReveal()
 	revealToken += 1
+	for _, st in popStyles do
+		st:Destroy()
+	end
+	table.clear(popStyles)
 	for _, m in revealModels do
 		m:Destroy()
 	end
@@ -758,7 +780,9 @@ local function stepPops(dt: number, now: number)
 					poseRig(p.rig, p.base) -- CutsceneClient moves the mount with its rider
 				else
 					local bob = math.sin(now * 2 + p.phase) * 0.18
-					poseRig(p.rig, p.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(now * 0.8 + p.phase) * 0.12, 0))
+					local st = popStyles[p.model]
+					local off = if st then st:Step(now, 0, true, false) else IDENT
+					poseRig(p.rig, p.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(now * 0.8 + p.phase) * 0.12, 0) * off)
 				end
 			elseif p.t >= 0 then
 				local u = math.min(1, p.t / p.dur)
@@ -802,6 +826,42 @@ function M.StepReveal(dt: number)
 	table.clear(moveCFs)
 end
 
+-- Day 8: play a pet's signature trick now (PetStyles): an equipped follower, a pedestal pet, or a reveal pet once it
+-- has popped in (its handle is made here, opt-in: no aura, no automatic tricks). Not a ridden mount (it carries the
+-- rider). Skips the near-camera cap; false under ReducedMotion or while it already plays one.
+function M.PlayPetTrick(model: Model): boolean
+	for _, f in followers do
+		if f.rig and f.rig.model == model then
+			return f.rig.style ~= nil and f.rig.style:Trick(true)
+		end
+	end
+	for _, d in displayList do
+		if d.rig.model == model then
+			return d.rig.style ~= nil and d.rig.style:Trick(true)
+		end
+	end
+	for _, p in pops do
+		if p.model == model then
+			if p.ridden or not p.rig then
+				return false
+			end
+			local st = popStyles[model]
+			if not st then
+				local species = model:GetAttribute("SpeciesId")
+				local scale = tonumber(model:GetAttribute("RevealScale")) or 1
+				st = if type(species) == "string" then PetStyles.Attach(model, species, "Reveal", scale) else nil
+				if not st then
+					return false
+				end
+				popStyles[model] = st
+				p.rig.style = st
+			end
+			return st:Trick(true)
+		end
+	end
+	return false
+end
+
 -- followers -------------------------------------------------------------------------------------------------------
 
 local function feetY(hrp: BasePart, hum: Humanoid?): number
@@ -819,6 +879,9 @@ local function rebuildFollower(f: Follower)
 			return
 		end
 		if f.rig then
+			if f.rig.style then
+				f.rig.style:Destroy()
+			end
 			f.rig.model:Destroy()
 			f.rig = nil
 		end
@@ -837,7 +900,9 @@ local function rebuildFollower(f: Follower)
 		local _, ext = model:GetBoundingBox()
 		f.hx, f.hz = ext.X / 2, ext.Z / 2
 		f.snap = true
-		f.rig = makeRig(model) -- parented on its first pose
+		local rig = makeRig(model) -- parented on its first pose
+		rig.style = PetStyles.Attach(model, species, if f.player == LocalPlayer then "Local" else "Follower", scale)
+		f.rig = rig
 	end)
 end
 
@@ -884,6 +949,9 @@ local function removeFollower(player: Player)
 		c:Disconnect()
 	end
 	if f.rig then
+		if f.rig.style then
+			f.rig.style:Destroy()
+		end
 		f.rig.model:Destroy()
 		f.rig = nil
 	end
@@ -892,6 +960,9 @@ end
 local function hideFollower(f: Follower)
 	if f.rig and f.rig.model.Parent then
 		f.rig.model.Parent = nil
+	end
+	if f.rig and f.rig.style then
+		f.rig.style:Sleep()
 	end
 	f.snap = true
 end
@@ -966,7 +1037,14 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 	if not rig.model.Parent then
 		rig.model.Parent = followFolder
 	end
-	poseRig(rig, CFrame.new(f.pos + Vector3.new(0, bob, 0)) * f.rot)
+	-- Day 8: species personality; tricks only while the pet stands still on foot, a light layer and aura in flight
+	local off = IDENT
+	if rig.style then
+		local dist = if camPos then (hrp.Position - camPos).Magnitude else 0
+		local lod = if dist < STYLE_NEAR then 0 elseif dist <= OTHER_RANGE then 1 else 2
+		off = rig.style:Step(now, lod, not inFlight and speed <= 1.5, inFlight)
+	end
+	poseRig(rig, CFrame.new(f.pos + Vector3.new(0, bob, 0)) * f.rot * off)
 end
 
 -- pedestals -------------------------------------------------------------------------------------------------------
@@ -980,6 +1058,9 @@ local function clearDisplay(ped: BasePart)
 	local i = table.find(displayList, d)
 	if i then
 		table.remove(displayList, i)
+	end
+	if d.rig.style then
+		d.rig.style:Destroy()
 	end
 	d.rig.model:Destroy()
 	if d.ring then
@@ -1046,7 +1127,9 @@ local function refreshPedestal(ped: BasePart)
 		sp.Transparency = NumberSequence.new(0.1, 1)
 		sp.Parent = ring
 	end
-	local d: Display = { rig = makeRig(model), base = base, phase = math.random() * 6.28, ring = ring, flying = flying, scale = scale }
+	local rig = makeRig(model)
+	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
+	local d: Display = { rig = rig, base = base, phase = math.random() * 6.28, ring = ring, flying = flying, scale = scale }
 	displays[ped] = d
 	table.insert(displayList, d)
 end
@@ -1118,11 +1201,16 @@ local function stepDisplays(now: number, camPos: Vector3)
 		end
 		rr = rr % n + 1
 		local d = displayList[rr]
-		if (d.base.Position - camPos).Magnitude <= PEDESTAL_RANGE then
+		local dist = (d.base.Position - camPos).Magnitude
+		local st = d.rig.style
+		if dist <= PEDESTAL_RANGE then
 			budget -= 1
 			local t = now + d.phase
 			local bob = (math.sin(t * 1.6) * 0.5 + 0.5) * (if d.flying then 0.45 else 0.15) * d.scale
-			poseRig(d.rig, d.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(t * 0.45) * math.rad(28), 0))
+			local off = if st then st:Step(now, if dist < STYLE_NEAR then 0 else 1, true, false) else IDENT
+			poseRig(d.rig, d.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(t * 0.45) * math.rad(28), 0) * off)
+		elseif st and st.last ~= nil then
+			st:Sleep() -- Day 8: out of range: aura off and its share of the budget back
 		end
 	end
 end
@@ -1143,6 +1231,7 @@ end
 
 local function onHeartbeat(dt: number)
 	local now = os.clock()
+	PetStyles.Frame(ctx ~= nil and ctx.State.Settings.ReducedMotion == true)
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
 	table.clear(moveParts)
