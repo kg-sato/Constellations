@@ -1,0 +1,47 @@
+[
+ {
+  "file": "vfx_burst_fb.png",
+  "name": "vfx_burst_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): fireball burst that swells, burns out and breaks into wisps. Nova core."
+ },
+ {
+  "file": "vfx_smoke_fb.png",
+  "name": "vfx_smoke_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): soft billowing smoke puff lit from the top left. Nova and catch smoke."
+ },
+ {
+  "file": "vfx_shock_fb.png",
+  "name": "vfx_shock_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): expanding shock ring with a bright leading edge. Shockwaves, floor rings."
+ },
+ {
+  "file": "vfx_bolt.png",
+  "name": "vfx_bolt",
+  "use": "Beam strip 1024x128, tiles in U: electric bolt with a side fork. Mythic lightning, Secret fissures, orb cracks."
+ },
+ {
+  "file": "vfx_beam_soft.png",
+  "name": "vfx_beam_soft",
+  "use": "Beam strip 512x256, tiles in U: soft light shaft with flowing bands. Gold pillar, sun rays, rainbow beams."
+ },
+ {
+  "file": "vfx_shard.png",
+  "name": "vfx_shard",
+  "use": "Sprite 256: crystal shard with lit / shaded facets and a tip glint. Orb shatter, Secret shards."
+ },
+ {
+  "file": "vfx_flare.png",
+  "name": "vfx_flare",
+  "use": "Sprite 512: lens flare (core, anamorphic streak, ring, spokes). Nova core flash."
+ },
+ {
+  "file": "vfx_speedline.png",
+  "name": "vfx_speedline",
+  "use": "Sprite 256: vertical speedline, head on top, tapering tail. Fall speedlines (FacingCameraWorldUp)."
+ },
+ {
+  "file": "vfx_ember.png",
+  "name": "vfx_ember",
+  "use": "Sprite 128: hot ember dot with a soft glow. Embers and sparks after bursts."
+ }
+]

@@ -3,7 +3,8 @@
 -- Tiers (PetsConfig.Rarities[r].Reveal): Pop = sparkle burst + floor ring + short sun rays (REF-156); GoldBeam = gold sky
 -- beam + spinning rays + rising sparkles (REF-157/158); DarkOrbit = orbiting dark-purple motes + beam + triple shockwave
 -- (REF-159/160); Blackout = star burst + rotating halo + prismatic beam (REF-161/162; CutsceneClient darkens Lighting).
--- Client-only, short lifetimes, <= 40 particles per burst, LightEmission for glow, no PointLights. Motion runs through
+-- Client-only, short lifetimes, <= 40 particles per burst (Day 7, once its textures are uploaded: <= 60 for rank 1-4 and
+-- 120 for rank 5+, within a 220 / 420 budget per Play), LightEmission for glow, no PointLights. Motion runs through
 -- PetVFX.Step(dt), called from PetVisualController's PerfStats-wrapped Heartbeat. Delays are effect start offsets (no
 -- task.delay), so Clear() can never be outlived by a stale callback. Pure on require.
 -- Day 2: particles use the vfx_* sprites (UIAssetIds: star, spark, streak) instead of the default blob, the Secret halo
@@ -23,6 +24,20 @@ local function tex(name: string): string?
 end
 local STAR, SPARK, STREAK = tex("vfx_star4"), tex("vfx_spark"), tex("vfx_streak")
 local GLOW = tex("vfx_glow")
+-- Day 7 textures (tools/art/vfx_textures.py --day7, tools/vfx_upload.py). Every path that uses one checks it and keeps
+-- the Day 6 effect while its id is nil, so nothing changes before the upload.
+local FX = {
+	burst = tex("vfx_burst_fb"), -- 4x4 flipbook fireball
+	smoke = tex("vfx_smoke_fb"), -- 4x4 flipbook smoke puff
+	shock = tex("vfx_shock_fb"), -- 4x4 flipbook expanding ring
+	beam = tex("vfx_beam_soft"), -- soft light shaft for Beams, tiles along U
+	ember = tex("vfx_ember"),
+	flare = tex("vfx_flare"),
+}
+-- Day 7 burst caps (the Day 6 cap was 40 for every tier) and a per-Play budget for the layered bursts
+local CAP_LOW, CAP_HIGH = 60, 120 -- rank 1-4, rank 5+ (Legendary, Mythic, Secret)
+local BUDGET_LOW, BUDGET_HIGH = 220, 420
+local budget = BUDGET_LOW
 
 local PetVFX = {}
 
@@ -108,8 +123,82 @@ local function easeOut(u: number): number
 	return 1 - (1 - u) ^ 3
 end
 
--- one-shot sparkle burst at a point
-local function burst(pos: Vector3, c0: Color3, c1: Color3, count: number, size: number, speed: number, life: number)
+local function flip4(e: ParticleEmitter)
+	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+	e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+end
+
+local function take(n: number): number
+	local k = math.max(0, math.min(math.floor(n), budget))
+	budget -= k
+	return k
+end
+
+-- Day 7 layered burst: a flipbook fireball behind, the star sparkles (up to `cap`), embers that drift down, and for the
+-- high tiers a short flare and a wisp of smoke. Needs vfx_burst_fb and vfx_ember; returns false to fall back
+local function richBurst(pos: Vector3, c0: Color3, c1: Color3, count: number, size: number, speed: number, life: number, cap: number): boolean
+	local fb, em = FX.burst, FX.ember
+	if not (fb and em) then
+		return false
+	end
+	local a = anchor(CFrame.new(pos))
+	local fire = emitter(a, WHITE:Lerp(c0, 0.4), c1, speed * 0.5, 0, 0.45, 1)
+	fire.Texture = fb
+	flip4(fire)
+	fire.Size = seq(speed * 0.45, speed * 0.6) -- about the reach of the sparks after drag
+	fire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.6, 0.65), NumberSequenceKeypoint.new(1, 1) })
+	fire.Lifetime = NumberRange.new(life * 0.45, life * 0.55)
+	fire.Speed = NumberRange.new(0)
+	fire.RotSpeed = NumberRange.new(-30, 30)
+	fire:Emit(take(2))
+	local e = emitter(a, c0, c1, size, speed, life, 1)
+	if STAR then
+		e.Texture = STAR
+		e.Size = seq(size * 1.6, 0)
+	end
+	e:Emit(take(math.min(count * (if cap >= CAP_HIGH then 3 else 2), cap)))
+	local ember = emitter(a, WHITE, c0, size * 0.55, speed * 1.3, life * 1.5, 1)
+	ember.Texture = em
+	ember.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.55), NumberSequenceKeypoint.new(0.7, size * 0.35), NumberSequenceKeypoint.new(1, 0) })
+	ember.Transparency = seq(0, 1)
+	ember.Drag = 3.5
+	ember.Acceleration = Vector3.new(0, -4, 0)
+	ember:Emit(take(math.min(count * 1.5, cap)))
+	local longest = life * 1.5
+	if cap >= CAP_HIGH then
+		local fl, sm = FX.flare, FX.smoke
+		if fl then
+			local f = emitter(a, WHITE:Lerp(c0, 0.3), c0, speed * 0.4, 0, 0.3, 1)
+			f.Texture = fl
+			f.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, speed * 0.15), NumberSequenceKeypoint.new(0.3, speed * 0.45), NumberSequenceKeypoint.new(1, 0) })
+			f.Transparency = seq(0.3, 1)
+			f.Lifetime = NumberRange.new(0.3)
+			f.Speed = NumberRange.new(0)
+			f.Rotation = NumberRange.new(0)
+			f.RotSpeed = NumberRange.new(0)
+			f:Emit(take(1))
+		end
+		if sm then
+			local smoke = emitter(a, WHITE:Lerp(c0, 0.3), WHITE:Lerp(c1, 0.5), speed * 0.35, speed * 0.25, 1.4, 0.2)
+			smoke.Texture = sm
+			flip4(smoke)
+			smoke.LightInfluence = 0.4
+			smoke.Size = seq(speed * 0.25, speed * 0.5)
+			smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.5, 0.75), NumberSequenceKeypoint.new(1, 1) })
+			smoke.RotSpeed = NumberRange.new(-20, 20)
+			smoke:Emit(take(5))
+			longest = math.max(longest, 1.4)
+		end
+	end
+	Debris:AddItem(a, longest + 0.5)
+	return true
+end
+
+-- one-shot sparkle burst at a point (cap: Day 7, a layered burst when its textures are uploaded)
+local function burst(pos: Vector3, c0: Color3, c1: Color3, count: number, size: number, speed: number, life: number, cap: number?)
+	if cap and richBurst(pos, c0, c1, count, size, speed, life, cap) then
+		return
+	end
 	local a = anchor(CFrame.new(pos))
 	local e = emitter(a, c0, c1, size, speed, life, 1)
 	if STAR then
@@ -143,6 +232,27 @@ local function ring(cf: CFrame, color: Color3, r0: number, r1: number, dur: numb
 		later(delay, function()
 			ring(cf, color, r0, r1, dur, 0, thick)
 		end)
+		return
+	end
+	local sh = FX.shock
+	if sh then
+		-- Day 7: one flat flipbook ring particle (VelocityPerpendicular, tiny speed along the cf's up axis lays it in the
+		-- cf's XZ plane) instead of 18 neon blocks resized and moved every frame
+		local a = anchor(cf)
+		local e = emitter(a, WHITE:Lerp(color, 0.5), color, r1 * 2.1, 0.01, dur, 1)
+		e.Texture = sh
+		flip4(e)
+		e.Size = seq(r1 * 2.0, r1 * 2.15) -- the texture's ring runs from 0.12 to 0.92 of the half width
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = NumberRange.new(dur)
+		e.Speed = NumberRange.new(0.01)
+		e.SpreadAngle = Vector2.zero
+		e.Drag = 0
+		e.RotSpeed = NumberRange.new(0)
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		e:Emit(1)
+		add(dur + 0.1, 0, { a }, function() end)
 		return
 	end
 	local n = 18
@@ -186,6 +296,12 @@ local function skyBeam(bottom: Vector3, height: number, color: Color3, width: nu
 		b.Segments = 1
 		b.Transparency = seq(1, 1)
 		b.ZOffset = k
+		if FX.beam then -- Day 7: soft edges and slow bands flowing up the column
+			b.Texture = FX.beam :: string
+			b.TextureMode = Enum.TextureMode.Wrap
+			b.TextureLength = 24
+			b.TextureSpeed = 0.35
+		end
 		b.Parent = a
 		table.insert(beams, b)
 	end
@@ -236,6 +352,12 @@ local function rays(plane: Plane, color: Color3, n: number, len: number, width: 
 		b.FaceCamera = true
 		b.Segments = 1
 		b.Transparency = seq(1, 1)
+		if FX.beam then -- Day 7: soft-edged rays with light flowing outward
+			b.Texture = FX.beam :: string
+			b.TextureMode = Enum.TextureMode.Stretch
+			b.TextureLength = 1
+			b.TextureSpeed = 0.5
+		end
 		b.Parent = a
 		table.insert(beams, b)
 	end
@@ -400,6 +522,8 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 	local floor = CFrame.new(bottom + Vector3.new(0, 0.15, 0))
 	local H = hold
 	local R = math.clamp(rank or 1, 1, 7)
+	budget = if R >= 5 then BUDGET_HIGH else BUDGET_LOW
+	local cap = if R >= 5 then CAP_HIGH else CAP_LOW
 	-- a held backdrop follows the pet (the catch lifts the rider 3 studs) and turns to the live camera
 	local plane: Plane = plane0
 	if H then
@@ -422,7 +546,7 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 		streaks(centre, if tier == "GoldBeam" then GOLD elseif tier == "DarkOrbit" then MAGENTA else CYAN, k)
 	end
 	if tier == "GoldBeam" then
-		burst(centre, GOLD, WHITE, 32, 0.9 * k, 14 * k, 1.0)
+		burst(centre, GOLD, WHITE, 32, 0.9 * k, 14 * k, 1.0, cap)
 		ring(floor, GOLD, 1 * k, 9 * k, 0.7, 0, 0.35 * k)
 		ring(floor, WHITE, 1 * k, 6 * k, 0.6, 0.35, 0.25 * k)
 		skyBeam(back, 80, GOLD, 5 * k, H or 3.0)
@@ -438,7 +562,7 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 			end)
 		end
 	elseif tier == "DarkOrbit" then
-		burst(centre, VIOLET, MAGENTA, 30, 0.9 * k, 12 * k, 1.0)
+		burst(centre, VIOLET, MAGENTA, 30, 0.9 * k, 12 * k, 1.0, cap)
 		skyBeam(back, 70, VIOLET, 3.5 * k, H or 5.0)
 		orbit(centre, { VIOLET, MAGENTA, WHITE }, 8, 3.6 * k, 0.55 * k, H or 4.8)
 		if H then
@@ -451,7 +575,7 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 		ring(floor, MAGENTA, 1 * k, 9 * k, 0.8, 0.3, 0.3 * k)
 		ring(floor, VIOLET, 1 * k, 10 * k, 0.8, 0.6, 0.3 * k)
 	elseif tier == "Blackout" then
-		burst(centre, WHITE, GOLD, 40, 1.2 * k, 18 * k, 1.3)
+		burst(centre, WHITE, GOLD, 40, 1.2 * k, 18 * k, 1.3, cap)
 		burst(centre, VIOLET, CYAN, 24, 0.8 * k, 10 * k, 1.1)
 		skyBeam(back, 90, Color3.fromRGB(220, 180, 255), 4 * k, if H then H + 1.5 else 7.0)
 		later(0.03, function() -- two frames on: its 14 star billboards are the next biggest build
@@ -467,7 +591,7 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 		ring(floor, GOLD, 1 * k, 11 * k, 0.8, 0.35, 0.3 * k)
 		ring(floor, VIOLET, 1 * k, 12 * k, 0.8, 0.7, 0.3 * k)
 	else -- Pop (Common..Epic)
-		burst(centre, color, WHITE, 24, 0.7 * k, 10 * k, 0.8)
+		burst(centre, color, WHITE, 24, 0.7 * k, 10 * k, 0.8, cap)
 		ring(floor, color, 0.8 * k, 5.5 * k, 0.5, 0, 0.25 * k)
 		if H then -- the rays hold for the hero moment and grow with the rarity
 			backGlow(plane, color:Lerp(WHITE, 0.7), (9 + R) * k, H, 0.7 * sceneDark())
@@ -503,7 +627,10 @@ end
 -- One-shot burst at a world point (pickups, landings, small reveals). noRing: stars only (the launch pad, where the
 -- low launch camera saw the flat ring edge-on as a white bar)
 function PetVFX.Burst(position: Vector3, color: Color3, big: boolean, noRing: boolean?)
-	burst(position, color, WHITE, if big then 36 else 20, if big then 1.0 else 0.6, if big then 16 else 9, 0.9)
+	if big then -- the Mythic catch burst (PlayRevealBurst): layered once the Day 7 textures are up; pickups stay light
+		budget = BUDGET_HIGH
+	end
+	burst(position, color, WHITE, if big then 36 else 20, if big then 1.0 else 0.6, if big then 16 else 9, 0.9, if big then CAP_HIGH else nil)
 	if not noRing then
 		ring(CFrame.new(position), color, 0.5, if big then 9 else 5, 0.5, 0, if big then 0.35 else 0.22)
 	end

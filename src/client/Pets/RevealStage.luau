@@ -28,6 +28,18 @@ local function tex(name: string): string?
 	return if okIds and type(UIAssetIds) == "table" then UIAssetIds[name] else nil
 end
 local STAR_TEX, SPARK_TEX = tex("vfx_star4"), tex("vfx_spark")
+-- Day 7 textures (tools/art/vfx_textures.py --day7, uploaded by tools/vfx_upload.py). Each set piece below checks its
+-- own texture and keeps its Day 6 Part / adornment version while that id is nil, so before the upload nothing changes.
+local FX = {
+	burst = tex("vfx_burst_fb"), -- 4x4 flipbook fireball
+	smoke = tex("vfx_smoke_fb"), -- 4x4 flipbook smoke puff
+	shock = tex("vfx_shock_fb"), -- 4x4 flipbook expanding ring
+	bolt = tex("vfx_bolt"), -- Beam strip, tiles along U
+	shard = tex("vfx_shard"),
+	flare = tex("vfx_flare"),
+	line = tex("vfx_speedline"),
+	ember = tex("vfx_ember"),
+}
 
 local M = {}
 
@@ -68,6 +80,12 @@ local reducedMode = false
 local tierNow = "Pop"
 type Star = { part: BasePart, emit: ParticleEmitter?, trail: Trail, ang: number, r: number, rate: number, y: number }
 local star: Star? = nil
+-- Day 7 speedlines: four emitter slabs round a square hole under the player (the old 26 neon sticks re-placed every
+-- frame). Particles are locked to the slabs, which follow the player; TimeScale carries the virtual fall speed, so the
+-- slow-mo beats and the catch slow and freeze the lines smoothly instead of teleporting them
+type LineRig = { parts: { BasePart }, offs: { Vector3 }, emit: { ParticleEmitter }, len: number }
+local lineRig: LineRig? = nil
+local LINE_VMAX = 136 -- VIRTUAL_V 85 x the 1.6 clamp in CutsceneClient: the fastest the lines are ever asked to move
 local rng = Random.new()
 local SPAN = 70 -- pool items wrap within +-SPAN studs of the player vertically
 
@@ -104,6 +122,167 @@ local function fadeOut(p: Instance, seconds: number, props: { [string]: any }?)
 	end)
 end
 
+-- Day 7 particle kit -------------------------------------------------------------------------------------------------
+-- Burst counts come out of a per-reveal budget (reset in Begin): the Secret set (nova, shockwave, orb shatter) and the
+-- Mythic triple nova stay well under it, a stray extra call can never flood the screen
+local BUDGET = 700
+local budget = BUDGET
+
+local function take(n: number): number
+	local k = math.max(0, math.min(math.floor(n), budget))
+	budget -= k
+	return k
+end
+
+local function seqOf(points: { number }): NumberSequence
+	-- evenly spaced keypoints over the particle life
+	local kp = {}
+	for i, v in points do
+		table.insert(kp, NumberSequenceKeypoint.new((i - 1) / (#points - 1), v))
+	end
+	return NumberSequence.new(kp)
+end
+
+type EmitSpec = {
+	tex: string,
+	life: NumberRange,
+	size: NumberSequence,
+	alpha: NumberSequence,
+	color: ColorSequence,
+	speed: NumberRange?,
+	drag: number?,
+	light: number?,
+	influence: number?,
+	spread: Vector2?,
+	rot: NumberRange?,
+	spin: NumberRange?,
+	accel: Vector3?,
+	orient: Enum.ParticleOrientation?,
+	book: boolean?, -- a 4x4 flipbook played once over each particle's life
+	dir: Enum.NormalId?,
+	zoff: number?,
+	locked: boolean?,
+}
+
+local function emitterOf(parent: Instance, o: EmitSpec): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Rate = 0
+	e.Texture = o.tex
+	e.Lifetime = o.life
+	e.Size = o.size
+	e.Transparency = o.alpha
+	e.Color = o.color
+	e.Speed = o.speed or NumberRange.new(0)
+	e.Drag = o.drag or 0
+	e.LightEmission = o.light or 1
+	e.LightInfluence = o.influence or 0
+	e.SpreadAngle = o.spread or Vector2.new(180, 180)
+	e.Rotation = o.rot or NumberRange.new(0, 360)
+	e.RotSpeed = o.spin or NumberRange.new(0)
+	e.Acceleration = o.accel or Vector3.zero
+	e.Orientation = o.orient or Enum.ParticleOrientation.FacingCamera
+	e.EmissionDirection = o.dir or Enum.NormalId.Top
+	e.ZOffset = o.zoff or 0
+	e.LockedToPart = o.locked == true
+	if o.book then
+		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	end
+	e.Parent = parent
+	return e
+end
+
+-- an invisible anchor at `cf` that emits `n` particles of each spec once and cleans itself up
+local function emitOnce(cf: CFrame, specs: { { spec: EmitSpec, n: number } })
+	if not root then
+		return
+	end
+	local a = part(Vector3.new(0.2, 0.2, 0.2), cf, WHITE)
+	a.Transparency = 1
+	local longest = 0
+	for _, s in specs do
+		local n = take(s.n)
+		if n > 0 then
+			emitterOf(a, s.spec):Emit(n)
+			longest = math.max(longest, s.spec.life.Max)
+		end
+	end
+	task.delay(longest + 0.3, function()
+		a:Destroy()
+	end)
+end
+
+-- fades a Beam or ParticleEmitter (NumberSequence transparency, not tweenable) through a tweened NumberValue
+local function fadeSeq(obj: Beam | ParticleEmitter, from: number, to: number, seconds: number, destroy: boolean?)
+	local nv = Instance.new("NumberValue")
+	nv.Value = from
+	local function apply()
+		if obj.Parent then
+			(obj :: any).Transparency = NumberSequence.new(math.clamp(nv.Value, 0, 1))
+		end
+	end
+	apply()
+	nv.Changed:Connect(apply)
+	TweenService:Create(nv, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = to }):Play()
+	task.delay(seconds + 0.05, function()
+		nv:Destroy()
+		if destroy then
+			obj:Destroy()
+		end
+	end)
+end
+
+-- a jagged electric line through `pts` drawn as bolt-textured Beams on one holder; the segments light up one after
+-- another over `grow` seconds (the strike travels instead of popping in whole), crawl, then fade over `fade`
+local function boltPath(pts: { Vector3 }, color: Color3, width: number, grow: number, hold: number, fade: number, name: string?)
+	local tx = FX.bolt
+	if not root or not tx or #pts < 2 then
+		return
+	end
+	local holder = part(Vector3.new(0.2, 0.2, 0.2), CFrame.new(pts[1]), WHITE)
+	holder.Transparency = 1
+	holder.Name = name or "Bolt"
+	local atts: { Attachment } = {}
+	for _, q in pts do
+		local at = Instance.new("Attachment")
+		at.Position = q - pts[1] -- the holder sits at pts[1], unrotated
+		at.Parent = holder
+		table.insert(atts, at)
+	end
+	local n = #pts - 1
+	for i = 1, n do
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = atts[i], atts[i + 1]
+		b.Texture = tx
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureLength = 1
+		b.TextureSpeed = rng:NextNumber(1.5, 3) * (if reducedMode then 0.3 else 1) -- the fork crawls along the segment
+		b.Color = ColorSequence.new(WHITE:Lerp(color, 0.35), color)
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.FaceCamera = true
+		b.Segments = 1
+		b.Width0 = width
+		b.Width1 = width * 0.85
+		b.Transparency = NumberSequence.new(1)
+		b.Parent = holder
+		task.delay(grow * (i - 1) / n, function()
+			if b.Parent then
+				b.Transparency = NumberSequence.new(0)
+				task.delay(math.max(0, hold - grow * (i - 1) / n), function()
+					if b.Parent then
+						fadeSeq(b, 0, 1, fade)
+					end
+				end)
+			end
+		end)
+	end
+	task.delay(grow + hold + fade + 0.1, function()
+		holder:Destroy()
+	end)
+end
+
 local function puff(cf: CFrame, size: Vector3, color: Color3): Part
 	local p = part(size, cf, color)
 	local m = Instance.new("SpecialMesh")
@@ -132,7 +311,44 @@ function M.Begin(tier: string, reduced: boolean)
 	;(anchor :: Part).Transparency = 1
 	-- vertical speedlines: thin bright streaks rushing up past the player (the "wind tunnel")
 	local lineColor = if tier == "DarkOrbit" then Color3.fromRGB(200, 210, 255) elseif tier == "Blackout" then Color3.fromRGB(190, 240, 255) else WHITE
-	for _ = 1, 26 do
+	budget = BUDGET
+	local lineTex = FX.line
+	if lineTex then
+		-- slabs cover 4..22 studs out (the Day 6 ring) less the corners' extra reach; ~45 lines in view at full speed
+		-- (Day 6: 26). Life 1.0-1.15 s at 0.85-1 x LINE_VMAX carries a line through the +-SPAN column
+		local rig: LineRig = { parts = {}, offs = {}, emit = {}, len = 12 }
+		-- the fifth slab is the full column: it emits 26 lines once so the fall opens with lines everywhere, as Day 6 did
+		for i, slab in { { Vector3.new(0, 0, 13), Vector3.new(44, 0.2, 18) }, { Vector3.new(0, 0, -13), Vector3.new(44, 0.2, 18) }, { Vector3.new(13, 0, 0), Vector3.new(18, 0.2, 8) }, { Vector3.new(-13, 0, 0), Vector3.new(18, 0.2, 8) }, { Vector3.new(0, SPAN * 0.85, 0), Vector3.new(40, SPAN * 1.7, 40) } } do
+			local off = slab[1] - Vector3.new(0, SPAN, 0)
+			local p = part(slab[2], CFrame.new(off), WHITE)
+			p.Transparency = 1
+			local e = emitterOf(p, {
+				tex = lineTex,
+				life = NumberRange.new(1.0, 1.15),
+				size = NumberSequence.new(12),
+				alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.3), NumberSequenceKeypoint.new(0.8, 0.4), NumberSequenceKeypoint.new(1, 1) }),
+				color = ColorSequence.new(lineColor),
+				speed = NumberRange.new(LINE_VMAX * 0.85, LINE_VMAX),
+				spread = Vector2.zero,
+				rot = NumberRange.new(0),
+				orient = Enum.ParticleOrientation.FacingCameraWorldUp,
+				dir = Enum.NormalId.Top,
+				locked = true,
+			})
+			e.TimeScale = 0
+			if i <= 4 then
+				e.Rate = 40 * (slab[2].X * slab[2].Z) / 1872 -- 40 a second in all, shared by area
+				e.Enabled = true
+			else
+				e:Emit(26)
+			end
+			table.insert(rig.parts, p)
+			table.insert(rig.offs, off)
+			table.insert(rig.emit, e)
+		end
+		lineRig = rig
+	end
+	for _ = 1, (if lineTex then 0 else 26) do
 		local off = ring(4, 22)
 		local p = part(Vector3.new(0.12, 10, 0.12), CFrame.new(off), lineColor, NEON)
 		p.Transparency = 0.45
@@ -215,6 +431,11 @@ function M.Tint(color: Color3)
 	local c = color:Lerp(WHITE, 0.35)
 	for _, m in lines do
 		m.part.Color = c
+	end
+	if lineRig then
+		for _, e in lineRig.emit do
+			e.Color = ColorSequence.new(c)
+		end
 	end
 end
 
@@ -379,6 +600,21 @@ function M.Step(dt: number, centre: Vector3, v: number)
 		table.insert(moveParts, m.part)
 		table.insert(moveCFs, CFrame.new(centre + m.off) * CFrame.Angles(0, os.clock() * m.spin, 0.15))
 	end
+	local lr = lineRig
+	if lr then
+		local ts = math.clamp(v * k / LINE_VMAX, 0, 1)
+		for i, p in lr.parts do
+			lr.emit[i].TimeScale = ts
+			table.insert(moveParts, p)
+			table.insert(moveCFs, CFrame.new(centre + lr.offs[i]))
+		end
+		if math.abs(lr.len - len) > 0.5 then -- the lines shorten in the slow-mo beats, as the Day 6 sticks did
+			lr.len = len
+			for _, e in lr.emit do
+				e.Size = NumberSequence.new(len)
+			end
+		end
+	end
 	local st = star
 	if st and st.part.Parent then
 		st.ang += st.rate * (if reducedMode then 0.5 else 1) * dt
@@ -406,6 +642,18 @@ function M.Calm()
 	M.StarEnd()
 	for _, m in lines do
 		fadeOut(m.part, 0.35)
+	end
+	local lr = lineRig
+	lineRig = nil
+	if lr then
+		for i, e in lr.emit do
+			e.Enabled = false
+			fadeSeq(e, 0.3, 1, 0.35)
+			local p = lr.parts[i]
+			task.delay(0.45, function()
+				p:Destroy()
+			end)
+		end
 	end
 	for _, m in shards do
 		fadeOut(m.part, 0.5)
@@ -436,9 +684,49 @@ end
 -- one-shot effects ------------------------------------------------------------------------------------------------------
 
 -- flat ring expanding outward in the horizontal plane (a cloud / arcane shockwave)
+-- Day 7 (vfx_shock_fb): one flat flipbook particle (VelocityPerpendicular with a tiny upward speed lies it in the ring's
+-- plane) plays the ring swelling to `radius` and thinning out over `seconds`, plus a faint camera-facing halo
+local function shockFX(pos: Vector3, color: Color3, radius: number, seconds: number, tilt: CFrame?)
+	local tx = FX.shock :: string
+	local life = NumberRange.new(seconds)
+	emitOnce(CFrame.new(pos) * (tilt or CFrame.identity), {
+		{
+			n = 1,
+			spec = {
+				tex = tx,
+				life = life,
+				book = true,
+				size = seqOf({ radius * 2.0, radius * 2.15 }), -- the texture's ring ends at 0.92 of the half width
+				alpha = seqOf({ 0, 0.15, 1 }),
+				color = ColorSequence.new(WHITE:Lerp(color, 0.5), color),
+				speed = NumberRange.new(0.01),
+				spread = Vector2.zero,
+				rot = NumberRange.new(0, 360),
+				orient = Enum.ParticleOrientation.VelocityPerpendicular,
+			},
+		},
+		{
+			n = 1,
+			spec = {
+				tex = tx,
+				life = NumberRange.new(seconds * 0.8),
+				book = true,
+				size = seqOf({ radius * 1.6, radius * 1.9 }),
+				alpha = seqOf({ 0.55, 0.75, 1 }),
+				color = ColorSequence.new(color),
+				rot = NumberRange.new(0, 360),
+			},
+		},
+	})
+end
+
 function M.Shockwave(pos: Vector3, color: Color3, radius: number, seconds: number, tilt: CFrame?)
 	local a = anchor
 	if not a then
+		return
+	end
+	if FX.shock then
+		shockFX(pos, color, radius, seconds, tilt)
 		return
 	end
 	local h = Instance.new("CylinderHandleAdornment")
@@ -559,6 +847,42 @@ function M.Lightning(c: Vector3)
 	local r = rng:NextNumber(16, 34)
 	local p = c + Vector3.new(math.cos(a) * r, 40, math.sin(a) * r)
 	local col = if rng:NextNumber() < 0.5 then CYAN else MAG
+	if FX.bolt then
+		-- Day 7: the fork strikes down over 0.06 s as bolt-textured Beams that crawl and flicker, a side branch splits off
+		-- half the time, and a small spark spray lights where the strike ends
+		local pts = { p }
+		for _ = 1, 7 do
+			p = p + Vector3.new(rng:NextNumber(-4, 4), -rng:NextNumber(9, 14), rng:NextNumber(-4, 4))
+			table.insert(pts, p)
+		end
+		boltPath(pts, col, 2.4, 0.06, 0.1, 0.16)
+		if rng:NextNumber() < 0.5 then
+			local q = pts[rng:NextInteger(2, 4)]
+			local br = { q }
+			for _ = 1, 3 do
+				q = q + Vector3.new(rng:NextNumber(-6, 6), -rng:NextNumber(5, 9), rng:NextNumber(-6, 6))
+				table.insert(br, q)
+			end
+			boltPath(br, col:Lerp(WHITE, 0.3), 1.4, 0.05, 0.08, 0.14)
+		end
+		if FX.ember then
+			emitOnce(CFrame.new(p), {
+				{
+					n = 8,
+					spec = {
+						tex = FX.ember :: string,
+						life = NumberRange.new(0.25, 0.5),
+						size = seqOf({ 0.9, 0 }),
+						alpha = NumberSequence.new(0),
+						color = ColorSequence.new(WHITE, col),
+						speed = NumberRange.new(8, 18),
+						drag = 5,
+					},
+				},
+			})
+		end
+		return
+	end
 	for _ = 1, 7 do
 		local q = p + Vector3.new(rng:NextNumber(-4, 4), -rng:NextNumber(9, 14), rng:NextNumber(-4, 4))
 		local seg = part(Vector3.new(0.35, 0.35, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), col:Lerp(WHITE, 0.3), NEON)
@@ -592,6 +916,36 @@ function M.Fissures(c: Vector3, toCam: Vector3, reach: number)
 	fwd = if fwd.Magnitude > 0.01 then fwd.Unit else Vector3.zAxis
 	local right = Vector3.yAxis:Cross(fwd).Unit
 	local plane = c - fwd * 18
+	if FX.bolt then
+		-- Day 7: each crack races outward over 0.25 s as a crawling bolt-textured Beam chain, holds, then fades
+		for k = 1, 6 do
+			local a = (k / 6) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+			local dir = (right * math.cos(a) + Vector3.yAxis * math.sin(a)).Unit
+			local p = plane + dir * 3
+			local pts = { p }
+			for _ = 1, 5 do
+				p = p + dir * (reach / 5) + (right * rng:NextNumber(-2, 2) + Vector3.yAxis * rng:NextNumber(-2, 2))
+				table.insert(pts, p)
+			end
+			boltPath(pts, PRISM[rng:NextInteger(1, #PRISM)]:Lerp(CYAN, 0.4), 1.8, 0.25, 1.6, 0.5)
+		end
+		if FX.flare then -- a cold flash where the cracks meet
+			emitOnce(CFrame.new(plane), {
+				{
+					n = 1,
+					spec = {
+						tex = FX.flare :: string,
+						life = NumberRange.new(0.45),
+						size = seqOf({ 4, 14, 6 }),
+						alpha = seqOf({ 0.2, 0.4, 1 }),
+						color = ColorSequence.new(CYAN:Lerp(WHITE, 0.5)),
+						rot = NumberRange.new(0),
+					},
+				},
+			})
+		end
+		return
+	end
 	for k = 1, 6 do
 		local a = (k / 6) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
 		local dir = (right * math.cos(a) + Vector3.yAxis * math.sin(a)).Unit
@@ -633,6 +987,13 @@ function M.Orb(c: Vector3, r: number): { Crack: (number) -> (), Shatter: () -> (
 				local n = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1))
 				n = if n.Magnitude > 0.01 then n.Unit else Vector3.yAxis
 				local t = n:Cross(Vector3.new(rng:NextNumber(-1, 1), 1, 0)).Unit
+				if FX.bolt then -- Day 7: a crawling bolt line over the shell surface instead of a neon stick
+					local len = r * rng:NextNumber(0.6, 1.2)
+					local a0 = c + n * r * 1.01 - t * len * 0.5
+					local q = { a0, a0 + t * len * 0.33 + n * 0.15, a0 + t * len * 0.66 - n * 0.1, a0 + t * len }
+					boltPath(q, CYAN, 0.7, 0.08, 5, 0.3, "OrbCrack") -- held until the shatter (the orb lasts about 0.9 s)
+					continue
+				end
 				local seg = part(Vector3.new(0.18, 0.18, r * rng:NextNumber(0.6, 1.2)), CFrame.lookAt(c + n * r * 1.01, c + n * r * 1.01 + t), CYAN, NEON)
 				table.insert(cracks, seg)
 			end
@@ -647,12 +1008,125 @@ function M.Orb(c: Vector3, r: number): { Crack: (number) -> (), Shatter: () -> (
 				fadeOut(s, 0.3)
 			end
 			fadeOut(shell, 0.25)
+			if root then
+				for _, d in root:GetChildren() do -- the Day 7 bolt cracks: gone with the shell
+					if d.Name == "OrbCrack" then
+						d:Destroy()
+					end
+				end
+			end
+			local sh, em = FX.shard, FX.ember
+			if sh and em then
+				-- Day 7: the shell bursts into tumbling crystal shards and a spray of hot embers that drift and fall
+				local k = if reducedMode then 0.5 else 1
+				emitOnce(CFrame.new(c), {
+					{
+						n = 36 * k,
+						spec = {
+							tex = sh,
+							life = NumberRange.new(0.7, 1.3),
+							size = seqOf({ r * 0.45, r * 0.4, 0 }),
+							alpha = seqOf({ 0.05, 0.2, 1 }),
+							color = ColorSequence.new({ ColorSequenceKeypoint.new(0, PRISM[1]), ColorSequenceKeypoint.new(0.35, PRISM[2]), ColorSequenceKeypoint.new(0.7, PRISM[3]), ColorSequenceKeypoint.new(1, PRISM[4]) }),
+							speed = NumberRange.new(r * 4, r * 9),
+							drag = 2.2,
+							light = 0.6,
+							influence = 0.2,
+							spin = NumberRange.new(-260, 260),
+							accel = Vector3.new(0, -12, 0),
+						},
+					},
+					{
+						n = 70 * k,
+						spec = {
+							tex = em,
+							life = NumberRange.new(0.6, 1.4),
+							size = seqOf({ 0.7, 0.45, 0 }),
+							alpha = seqOf({ 0, 0.1, 1 }),
+							color = ColorSequence.new(WHITE, CYAN),
+							speed = NumberRange.new(r * 3, r * 11),
+							drag = 3,
+							accel = Vector3.new(0, -6, 0),
+						},
+					},
+				})
+			end
 		end,
 	}
 end
 
 -- explosive nova sphere, opacity capped (never a solid white screen) and radius capped at r
 function M.Nova(c: Vector3, r: number, color: Color3)
+	local fb, sm, em, fl = FX.burst, FX.smoke, FX.ember, FX.flare
+	if fb and sm and em and fl and root then
+		-- Day 7, layered (back to front in time): a flare flash, a flipbook fireball, a flat shock ring, 60-120 sparks
+		-- that fly out and drag to a stop, then soft smoke that lingers. The opacity cap stays: the fireball and smoke
+		-- never go past 0.55 (0.2 under ReducedMotion), so a nova round the camera never whites out the screen
+		local lo = if reducedMode then 0.8 else 0.45
+		local k = if reducedMode then 0.5 else 1
+		local hot = WHITE:Lerp(color, 0.35)
+		emitOnce(CFrame.new(c), {
+			{
+				n = 1,
+				spec = {
+					tex = fl,
+					life = NumberRange.new(0.3),
+					size = seqOf({ r * 0.6, r * 1.8, r * 0.4 }),
+					alpha = seqOf({ lo, lo + 0.15, 1 }),
+					color = ColorSequence.new(hot),
+					rot = NumberRange.new(0),
+					zoff = 2,
+				},
+			},
+			{
+				n = 3,
+				spec = {
+					tex = fb,
+					life = NumberRange.new(0.55, 0.65),
+					book = true,
+					size = seqOf({ r * 2, r * 2.2 }),
+					alpha = seqOf({ lo, lo + 0.1, 1 }),
+					color = ColorSequence.new(hot, color),
+					speed = NumberRange.new(0, r * 0.3),
+					spin = NumberRange.new(-40, 40),
+					zoff = 1,
+				},
+			},
+			{
+				n = (60 + math.min(60, r * 2.4)) * k, -- 84 at r 10, 108 at r 20, 120 at r 26
+				spec = {
+					tex = em,
+					life = NumberRange.new(0.5, 1.1),
+					size = seqOf({ 0.8 + r * 0.02, 0.5, 0 }),
+					alpha = seqOf({ 0, 0.05, 1 }),
+					color = ColorSequence.new(WHITE, color),
+					speed = NumberRange.new(r * 2.5, r * 5.5),
+					drag = 4,
+					accel = Vector3.new(0, -5, 0),
+				},
+			},
+			{
+				n = 6 * k,
+				spec = {
+					tex = sm,
+					life = NumberRange.new(1.1, 1.5),
+					book = true,
+					size = seqOf({ r * 0.8, r * 1.5 }),
+					alpha = seqOf({ math.max(lo, 0.55), 0.7, 1 }),
+					color = ColorSequence.new(WHITE:Lerp(color, 0.3)),
+					speed = NumberRange.new(r * 0.4, r * 0.9),
+					drag = 2,
+					light = 0.25,
+					influence = 0.4,
+					spin = NumberRange.new(-25, 25),
+				},
+			},
+		})
+		if FX.shock then
+			shockFX(c, color, r * 1.3, 0.6, nil)
+		end
+		return
+	end
 	local s = part(Vector3.new(2, 2, 2), CFrame.new(c), color, NEON, BALL)
 	s.Transparency = if reducedMode then 0.85 else 0.6
 	fadeOut(s, 0.6, { Size = Vector3.new(r * 2, r * 2, r * 2), Transparency = 1 })
@@ -862,6 +1336,7 @@ end
 function M.End()
 	stopOccluders()
 	star = nil
+	lineRig = nil
 	table.clear(lines)
 	table.clear(clouds)
 	table.clear(shards)
