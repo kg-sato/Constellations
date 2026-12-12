@@ -43,5 +43,95 @@
   "file": "vfx_ember.png",
   "name": "vfx_ember",
   "use": "Sprite 128: hot ember dot with a soft glow. Embers and sparks after bursts."
+ },
+ {
+  "file": "vfx_twinkle_fb.png",
+  "name": "vfx_twinkle_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop): four-point star sparkle that blooms on, flares with diagonal glints and fades. Pickups, idle sparkles."
+ },
+ {
+  "file": "vfx_flame_fb.png",
+  "name": "vfx_flame_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop): teardrop flame lick with a bright inner core and flickering tongues, loops seamlessly. Fire and blue-flame pets."
+ },
+ {
+  "file": "vfx_lightning_fb.png",
+  "name": "vfx_lightning_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop or Random): branching electric spark, a new jagged bolt every frame with a hot core and glow. Storm / thunder pets."
+ },
+ {
+  "file": "vfx_wisp.png",
+  "name": "vfx_wisp",
+  "use": "Sprite 256x512: soft vertical wisp with a bright S-curved core line fading to both ends. Ribbons, ghost trails."
+ },
+ {
+  "file": "vfx_dust.png",
+  "name": "vfx_dust",
+  "use": "Sprite 256: soft cloudy puff with uneven noisy edges, lit from the top left. Dust, mist, landing puffs."
+ },
+ {
+  "file": "vfx_bubble.png",
+  "name": "vfx_bubble",
+  "use": "Sprite 256: clear bubble with a faint fill, bright rim, highlight arc and glint dot. Jelly, shark, slime pets."
+ },
+ {
+  "file": "vfx_feather.png",
+  "name": "vfx_feather",
+  "use": "Sprite 256: single diagonal feather with quill, split vanes and downy base. Birds, wings, pegasus, griffin."
+ },
+ {
+  "file": "vfx_petal.png",
+  "name": "vfx_petal",
+  "use": "Sprite 256: soft cherry-blossom petal with a notched tip and faint veins. Zone 1 petals, bunny."
+ },
+ {
+  "file": "vfx_snowflake.png",
+  "name": "vfx_snowflake",
+  "use": "Sprite 256: six-arm ice crystal with side branches, hexagon heart and bright centre. Ice dust, moon rabbit, lunar."
+ },
+ {
+  "file": "vfx_heart.png",
+  "name": "vfx_heart",
+  "use": "Sprite 256: chunky rounded heart with top-left highlight and soft glow. Cute pets, affection pops."
+ },
+ {
+  "file": "vfx_gear.png",
+  "name": "vfx_gear",
+  "use": "Sprite 256: nine-tooth cog with a centre hole, hub groove and bevel shading. MechaDog, OrbitDrone."
+ },
+ {
+  "file": "vfx_rune_ring.png",
+  "name": "vfx_rune_ring",
+  "use": "Sprite 1024: summoning circle (double rings, band of invented glyphs, octagram with star points), lies flat. Mythic / Secret reveals."
+ },
+ {
+  "file": "vfx_vortex.png",
+  "name": "vfx_vortex",
+  "use": "Sprite 512: four-arm spiral swirl brightening to the centre, spun with Rotation. Implosions, portals."
+ },
+ {
+  "file": "vfx_nebula.png",
+  "name": "vfx_nebula",
+  "use": "Sprite 512: cloudy cosmic puff with fractal inner brightness, irregular outline and a few star specks. Cosmic motes, Secret reveal."
+ },
+ {
+  "file": "vfx_raindrop.png",
+  "name": "vfx_raindrop",
+  "use": "Sprite 64x256: thin vertical rain streak, bright head at the bottom, tail fading upward. Rain, storm pets."
+ },
+ {
+  "file": "vfx_trail_soft.png",
+  "name": "vfx_trail_soft",
+  "use": "Trail strip 256x64: bright at the left (U 0) fading to nothing at the right, soft in V with an inner bright line. Pet and wing trails."
+ },
+ {
+  "file": "vfx_godray.png",
+  "name": "vfx_godray",
+  "use": "Beam strip 512x256, tiles in U: soft light rays of varied width and brightness, soft top and bottom. Legendary god rays."
+ },
+ {
+  "file": "vfx_rainbow.png",
+  "name": "vfx_rainbow",
+  "use": "Beam strip 512x128, tiles in U, COLOURED (use white Color): red-to-violet band across V with soft edges and faint sparkle. Pegasus rainbow trails."
  }
 ]

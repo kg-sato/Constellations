@@ -8,7 +8,13 @@ not touched): 1024 px 4x4 flipbooks (fireball burst, smoke puff, shock ring), Be
 shaft; U runs along the beam and both tile in U, so TextureSpeed scrolls them without a seam) and sprites (crystal
 shard, lens flare, speedline, ember). RGB carries brightness (hot core 1, cooler rim lower) and alpha the coverage; the
 emitter's Color tints it. Preview sheet + one GIF per flipbook in qa/vfx_day7/. Upload with `python tools/vfx_upload.py`.
-    python tools/art/vfx_textures.py --day7"""
+    python tools/art/vfx_textures.py --day7
+
+Day 8 (`--day8`): 18 more textures in assets/textures/vfx/ (twinkle / flame / lightning flipbooks, sprites, a Trail
+strip and two U-tiling Beam strips, rainbow is the only coloured one), drawn supersampled and box-filtered. Appends to
+the same manifest by name (re-runs never duplicate), writes qa/vfx_day8/ (sheet + flipbook GIFs) and checks that alpha
+is 0 on every border (strips: top/bottom 0 and a seamless left/right wrap).
+    python tools/art/vfx_textures.py --day8"""
 import json, pathlib
 import numpy as np
 from PIL import Image
@@ -325,7 +331,9 @@ def day7():
         "vfx_shock_fb": (flipbook("vfx_shock_fb", lambda t: shock_frame(t, nsh)), (120, 240, 255)),
     }
     bolt_strip(); beam_soft(); shard(); flare(); speedline(); ember()
-    (VFX / "manifest.json").write_text(json.dumps([{"file": f"{n}.png", "name": n, "use": u} for n, u in DAY7], indent=1), encoding="utf-8")
+    later = [e for e in (json.loads((VFX / "manifest.json").read_text(encoding="utf-8")) if (VFX / "manifest.json").exists() else [])
+             if e["name"] not in {n for n, _ in DAY7}]  # keep Day 8+ entries when this is re-run
+    (VFX / "manifest.json").write_text(json.dumps([{"file": f"{n}.png", "name": n, "use": u} for n, u in DAY7] + later, indent=1), encoding="utf-8")
     # GIF per flipbook (additive on the night sky, 16 frames at ~60 ms, about a 1 s particle life)
     for name, (cells, col) in books.items():
         frames = [over_dark(Image.fromarray(c, "RGBA"), col) for c in cells]
@@ -354,9 +362,723 @@ def day7():
     print("day7:", [n for n, _ in DAY7])
 
 
+# Day 8 ----------------------------------------------------------------------------------------------------------------
+QA8 = ROOT / "qa" / "vfx_day8"
+
+
+class Ctx:
+    """supersampled canvas for one texture: X, Y in units of half the WIDTH (x -1..1, y -h/w..h/w, y down), px = one
+    output pixel in those units. Shapes are drawn as soft fields here and box-filtered down (premultiplied) in render8."""
+
+    def __init__(self, w, h, ss):
+        self.w, self.h, self.ss = w, h, ss
+        self.k = w / 2 * ss  # supersampled pixels per unit
+        yy, xx = np.mgrid[0:h * ss, 0:w * ss].astype(np.float32)
+        self.X = (xx + 0.5) / self.k - 1
+        self.Y = (yy + 0.5) / self.k - h / w
+        self.px = 2.0 / w
+        self.R = np.hypot(self.X, self.Y)
+        self.A = np.arctan2(self.Y, self.X)
+
+    def border(self, xs=True, ys=True, fade_px=4.0):
+        """0 on the outer output pixel of each faded side, ramping to 1 over fade_px pixels"""
+        m = np.full(self.X.shape, 1e9, np.float32)
+        if xs:
+            m = np.minimum(m, (1 - np.abs(self.X)) / self.px)
+        if ys:
+            m = np.minimum(m, (self.h / self.w - np.abs(self.Y)) / self.px)
+        return smooth(1.0, 1.0 + fade_px, m)
+
+    def seg_dist(self, segs, reach):
+        """distance to the nearest of many line segments (round caps); only evaluated within `reach` of each one"""
+        D = np.full(self.X.shape, 1e3, np.float32)
+        H, W = D.shape
+        oy = self.h / self.w
+        for ax, ay, bx, by in segs:
+            c0 = max(0, int((min(ax, bx) - reach + 1) * self.k) - 1)
+            c1 = min(W, int((max(ax, bx) + reach + 1) * self.k) + 2)
+            r0 = max(0, int((min(ay, by) - reach + oy) * self.k) - 1)
+            r1 = min(H, int((max(ay, by) + reach + oy) * self.k) + 2)
+            if c0 >= c1 or r0 >= r1:
+                continue
+            Xs, Ys = self.X[r0:r1, c0:c1], self.Y[r0:r1, c0:c1]
+            dx, dy = bx - ax, by - ay
+            t = np.clip(((Xs - ax) * dx + (Ys - ay) * dy) / (dx * dx + dy * dy + 1e-12), 0, 1)
+            d = np.hypot(Xs - ax - t * dx, Ys - ay - t * dy)
+            np.minimum(D[r0:r1, c0:c1], d, out=D[r0:r1, c0:c1])
+        return D
+
+
+def down(a, ss):
+    H, W = a.shape[:2]
+    return a.reshape(H // ss, ss, W // ss, ss, *a.shape[2:]).mean(axis=(1, 3))
+
+
+def render8(fn, w, h, ss=3, xs=True, ys=True):
+    """fn(ctx) -> (lum, alpha) on the supersampled grid; returns the box-filtered RGBA uint8 (lum is averaged with alpha
+    weights so faint edges keep the colour of the shape instead of darkening)"""
+    c = Ctx(w, h, ss)
+    lum, alpha = fn(c)
+    alpha = np.clip(alpha, 0, 1) * c.border(xs, ys)
+    lum = np.clip(np.broadcast_to(lum, alpha.shape), 0, 1)
+    A, P, L0 = down(alpha, ss), down(lum * alpha, ss), down(lum, ss)
+    L = np.where(A > 1e-4, P / np.maximum(A, 1e-6), L0)
+    l8 = np.round(np.clip(L, 0, 1) * 255)  # rounded, not truncated: a flat lum stays one flat value (smaller PNGs)
+    return np.dstack([l8, l8, l8, np.round(A * 255)]).astype(np.uint8)
+
+
+def blur(a, sigma):
+    """gaussian blur through the FFT (wraps; only used on fields that are zero at the border)"""
+    H, W = a.shape
+    fy, fx = np.fft.fftfreq(H)[:, None], np.fft.fftfreq(W)[None, :]
+    g = np.exp(-2 * (np.pi * sigma) ** 2 * (fx ** 2 + fy ** 2))
+    return np.real(np.fft.ifft2(np.fft.fft2(a) * g)).astype(np.float32)
+
+
+def save8(name, arr):
+    Image.fromarray(arr, "RGBA").save(VFX / f"{name}.png", optimize=True)
+
+
+def flipbook8(name, frame_fn, ss=3, frames=16, grid=4):
+    sheet = np.zeros((CELL * grid, CELL * grid, 4), np.uint8)
+    cells = []
+    for i in range(frames):
+        im = render8(lambda c: frame_fn(c, i), CELL, CELL, ss)
+        cells.append(im)
+        r_, c_ = divmod(i, grid)
+        sheet[r_ * CELL:(r_ + 1) * CELL, c_ * CELL:(c_ + 1) * CELL] = im
+    save8(name, sheet)
+    return cells
+
+
+def rot(X, Y, a):
+    ca, sa = np.cos(a), np.sin(a)
+    return X * ca + Y * sa, -X * sa + Y * ca
+
+
+# flipbooks ----------------------------------------------------------------------------------------------------------
+def spike(a, b, L, w, px):
+    """one thin tapered spike along a (both directions), width w at the root, tapering to a point at |a| = L"""
+    f = np.clip(1 - np.abs(a) / L, 0, 1)
+    return np.exp(-(b / (w * f + px * 0.7)) ** 2) * f ** 1.6
+
+
+def twinkle_frame(c, i):
+    p = (i + 0.5) / 16  # frames 1 and 16 sit symmetric round the dim end of the cycle, so Loop runs without a pop
+    env = np.sin(np.pi * p) ** 2
+    pk = env ** 3
+    a, b = rot(c.X, c.Y, 0.22 * np.sin(2 * np.pi * p))
+    L = 0.16 + 0.72 * env
+    w = 0.03 + 0.03 * env
+    main = spike(a, b, L, w, c.px) + spike(b, a, L, w, c.px)
+    da, db = rot(a, b, np.pi / 4)
+    Ld = 0.08 + 0.36 * env ** 1.5
+    diag = 0.65 * (spike(da, db, Ld, w * 0.6, c.px) + spike(db, da, Ld, w * 0.6, c.px))
+    r = c.R
+    core = np.exp(-(r / (0.045 + 0.07 * env)) ** 2)
+    halo = (0.12 + 0.3 * env) * np.exp(-(r / (0.16 + 0.2 * env)) ** 2)
+    ring = 0.22 * pk * np.exp(-((r - (0.2 + 0.32 * env)) / 0.025) ** 2)
+    I = 0.3 + 0.7 * env
+    alpha = (main + diag + core) * I + halo + ring
+    lum = 0.82 + 0.18 * np.clip(core + 0.5 * main, 0, 1)
+    return lum, alpha
+
+
+NZ_FLAME = Noise(31, period=2, octaves=5)
+
+
+def flame_frame(c, i):
+    p = i / 16  # every field below is periodic in p, so frame 16 runs back into frame 1
+    nz = NZ_FLAME
+    cp, sp = np.cos(2 * np.pi * p), np.sin(2 * np.pi * p)
+    g1 = nz.fbm(0.3 + 0.35 * cp, 1.1 + 0.35 * sp, octaves=2)  # slow height / sway wobble, sampled round a circle
+    g2 = nz.fbm(1.2 + 0.35 * cp, 0.4 + 0.35 * sp, octaves=2)
+    X, Y = c.X, c.Y
+    base, top = 0.66, -0.86 + 0.16 * (g1 - 0.5)
+    h = (base - Y) / (base - top)  # 0 at the bottom of the flame .. 1 at its tip
+    hb = 0.28  # round bowl below hb, tapering body above
+    w = 0.42 * np.where(h < hb, np.sqrt(np.clip(1 - ((hb - h) / hb) ** 2, 0, 1)),
+                        np.clip(1 - (h - hb) / (1 - hb), 0, 1) ** 0.6) + 1e-4
+    hc = np.clip(h, 0, 1)
+    n1 = nz.fbm(X * 1.0 + 0.5, Y * 0.8 + 2 * p, octaves=3)
+    sway = 0.28 * (g2 - 0.5)
+    xn = (X - sway * hc ** 1.6 - 0.4 * (n1 - 0.5) * (0.1 + hc) ** 1.3) / w
+    n = nz.fbm(X * 4.0 + 1.3, Y * 1.6 + 2 * p + 0.7, octaves=5)  # rising turbulence: scrolls one noise period (2) per loop
+    field = (1 - xn ** 2) * (1 - 0.35 * hc) - 3.2 * (n - 0.4) * hc ** 1.2 - 0.2 * hc - 0.7 * hc ** 3  # tongues tear off up top
+    field = np.where((h > 0) & (h < 1), field, -1)
+    alpha = smooth(0.0, 0.22, field) * 0.95
+    core = smooth(0.25, 0.75, field - 0.45 * hc)
+    alpha += 0.16 * np.exp(-((X - 0.2 * sway) ** 2 / 0.14 + (Y - 0.3) ** 2 / 0.16)) * (0.8 + 0.4 * g1)  # glow round the base
+    lum = 0.42 + 0.2 * smooth(0.0, 0.5, field) + 0.5 * core
+    return lum, alpha
+
+
+def jag(rs, p0, p1, depth, rough):
+    pts = [p0, p1]
+    for _ in range(depth):
+        new = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            L = np.hypot(b[0] - a[0], b[1] - a[1]) + 1e-9
+            nx, ny = -(b[1] - a[1]) / L, (b[0] - a[0]) / L
+            off = rs.normal() * rough * L
+            new += [(mx + nx * off, my + ny * off), b]
+        pts = new
+    return pts
+
+
+def segs_of(pts):
+    return [(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:])]
+
+
+def lightning_frame(c, i):
+    rs = np.random.default_rng(800 + i * 7)
+    nb = int(rs.integers(2, 4))
+    base = rs.uniform(0, 2 * np.pi)
+    mains, branches = [], []
+    for k in range(nb):
+        a = base + k * 2 * np.pi / nb + rs.uniform(-0.5, 0.5)
+        R = rs.uniform(0.5, 0.8)
+        p0 = (rs.normal() * 0.03, rs.normal() * 0.03)
+        pts = jag(rs, p0, (R * np.cos(a), R * np.sin(a)), 5, 0.2)
+        mains += segs_of(pts)
+        for _ in range(int(rs.integers(1, 3))):
+            j = int(rs.integers(6, 24))
+            q0, q1 = pts[j], pts[j + 2]
+            da = np.arctan2(q1[1] - q0[1], q1[0] - q0[0]) + rs.choice([-1, 1]) * rs.uniform(0.45, 0.9)
+            Lb = rs.uniform(0.14, 0.28)
+            end = (q0[0] + Lb * np.cos(da), q0[1] + Lb * np.sin(da))
+            if np.hypot(*end) > 0.86:
+                end = (end[0] * 0.86 / np.hypot(*end), end[1] * 0.86 / np.hypot(*end))
+            branches += segs_of(jag(rs, q0, end, 4, 0.22))
+    flash = rs.uniform(0.65, 1.0) if i % 5 else 1.0
+    dm = c.seg_dist(mains, 0.2)
+    db = c.seg_dist(branches, 0.2)
+    cm = smooth(0.011 + c.px * 0.6, 0.011 - c.px * 0.6, dm)
+    cb = smooth(0.007 + c.px * 0.6, 0.007 - c.px * 0.6, db)
+    d = np.minimum(dm, db)
+    glow = 0.5 * np.exp(-(d / 0.035) ** 2) + 0.18 * np.exp(-(d / 0.1) ** 2)
+    centre = np.exp(-(c.R / 0.07) ** 2) + 0.3 * np.exp(-(c.R / 0.2) ** 2)
+    alpha = (np.maximum(cm, 0.85 * cb) + glow * (0.7 + 0.3 * flash) + centre) * flash
+    lum = 0.6 + 0.4 * np.clip(np.maximum(cm, cb) + centre, 0, 1)
+    return lum, alpha
+
+
+# sprites ------------------------------------------------------------------------------------------------------------
+def wisp(c):
+    X, Y = c.X, c.Y  # 256x512: Y runs -2..2
+    q = (Y + 2) / 4
+    along = np.clip(np.sin(np.pi * q), 0, 1) ** 1.4
+    xc = 0.3 * np.sin(2 * np.pi * (q * 0.9 + 0.05)) * along ** 0.3
+    dx = np.abs(X - xc) / np.sqrt(1 + (0.3 * 2 * np.pi * 0.9 / 4) ** 2 * np.cos(2 * np.pi * (q * 0.9 + 0.05)) ** 2)
+    nz = Noise(41)
+    wobble = nz.fbm(X * 1.5 + 3, Y * 0.8 + 1, octaves=3)
+    wc = 0.02 + 0.03 * along
+    wg = 0.08 + 0.2 * along
+    core = np.exp(-(dx / wc) ** 2)
+    glow = np.exp(-(dx / wg) ** 2) * (0.35 + 0.25 * wobble)
+    strand = 0.25 * np.exp(-((dx - wg * 0.55) / (wc * 0.8)) ** 2) * smooth(0.3, 0.7, wobble)
+    alpha = (core * 0.95 + glow + strand) * along
+    lum = 0.72 + 0.28 * core
+    return lum, alpha
+
+
+def dust(c):
+    nz = Noise(43)
+    X, Y, r, a = c.X, c.Y, c.R, c.A
+    lobes = nz.fbm(np.cos(a) * 1.4 + 6, np.sin(a) * 1.4 + 6, octaves=3)
+    rad = 0.56 * (0.78 + 0.45 * lobes)
+    wx = nz.fbm(X * 2 + 1, Y * 2 + 4, octaves=4)
+    d = r / rad + 0.4 * (wx - 0.5)
+    dens = smooth(1.05, 0.3, d)
+    rs = np.random.default_rng(44)
+    for _ in range(5):
+        aa, rr_ = rs.uniform(0, 2 * np.pi), rs.uniform(0.45, 0.58)
+        s = rs.uniform(0.09, 0.15)
+        dens = dens + 0.5 * np.exp(-((X - rr_ * np.cos(aa)) ** 2 + (Y - rr_ * np.sin(aa)) ** 2) / s ** 2) * (0.5 + wx)
+    inner = nz.fbm(X * 4 + 9, Y * 4 + 2, octaves=5)
+    alpha = smooth(0.0, 1.0, dens * (0.55 + 0.7 * inner)) * 0.9
+    lit = 0.82 + 0.14 * np.clip(-(X + Y) / 1.2, -1, 1) + 0.08 * (inner - 0.5)
+    return lit, alpha * smooth(0.98, 0.82, r)
+
+
+def bubble(c):
+    r, a = c.R, c.A
+    R = 0.78
+    inside = smooth(R + c.px, R - c.px, r)
+    fill = 0.08 + 0.42 * smooth(0.45 * R, R, r) ** 2.5
+    rim = 0.95 * np.exp(-((r - R + 0.018) / 0.02) ** 2)
+    outer = 0.22 * np.exp(-((r - R) / 0.05) ** 2)
+    def arc(r0, a0, span, w, k=1.0):
+        da = np.angle(np.exp(1j * (a - a0)))
+        taper = np.clip(1 - (da / span) ** 2, 0, 1)
+        return k * np.exp(-((r - r0) / (w * taper + 1e-3)) ** 2) * taper ** 0.7
+    spec = arc(0.6, -2.25, 0.62, 0.05)  # upper-left highlight arc
+    spec2 = arc(0.64, 0.75, 0.4, 0.025, 0.4)  # faint lower-right bounce
+    dpx, dpy = 0.6 * np.cos(-3.25), 0.6 * np.sin(-3.25)
+    dot = np.exp(-(((c.X - dpx) ** 2 + (c.Y - dpy) ** 2) / 0.04 ** 2) ** 1.5)
+    alpha = inside * fill + rim + outer + spec + spec2 + dot
+    lum = 0.72 + 0.28 * np.clip(rim + spec + dot, 0, 1)
+    return lum, alpha
+
+
+def feather(c):
+    s, t = (c.X - c.Y) / np.sqrt(2), (c.X + c.Y) / np.sqrt(2)  # s along the shaft (bottom-left -> top-right)
+    t = t + 0.07 * s ** 2 - 0.03  # gentle bend
+    px = c.px
+    s0, s1 = -0.92, 0.86
+    f = np.clip((s - s0) / (s1 - s0), 0, 1)
+    ws = 0.022 - 0.017 * f
+    shaft = smooth(ws + px * 0.7, ws - px * 0.7, np.abs(t)) * smooth(s0 - 0.01, s0 + 0.03, s) * smooth(s1 + 0.02, s1 - 0.04, s)
+    v0, v1 = -0.52, 0.86
+    q = np.clip((s - v0) / (v1 - v0), 0, 1)
+    side = t > 0
+    W = np.where(side, 0.21, 0.26)
+    w = W * np.sin(np.pi * np.clip(q, 1e-4, 1) ** 0.72) ** 0.65 * (s > v0)
+    b = s - 0.7 * np.abs(t)  # barb coordinate: barbs sweep toward the tip
+    nz = Noise(47)
+    frac = np.abs(t) / np.maximum(w, 1e-4) + 0.08 * (nz.fbm(b * 8 + side * 3.0, 1.5, octaves=3) - 0.5)
+    vane = smooth(1.0, 0.86, frac) * (w > 1e-3)
+    gaps = np.zeros_like(s)
+    for bi in ([0.06, 0.4] if True else []):
+        gaps = np.maximum(gaps, side * np.exp(-((b - bi) / 0.016) ** 2) * smooth(0.2, 0.55, frac))
+    for bi in [-0.14, 0.28, 0.55]:
+        gaps = np.maximum(gaps, (~side) * np.exp(-((b - bi) / 0.016) ** 2) * smooth(0.2, 0.55, frac))
+    vane = vane * (1 - gaps)
+    fluff = smooth(0.0, 0.2, q)  # downy base: thinner, broken up
+    down_ = nz.fbm(b * 20 + 2, t * 20, octaves=3)
+    vane = vane * (fluff + (1 - fluff) * smooth(0.35, 0.75, down_) * 0.8)
+    barbs = 0.94 + 0.06 * np.cos(b * 2 * np.pi / 0.04)
+    alpha = np.maximum(vane * 0.9, shaft)
+    lum = np.where(shaft > vane * 0.9, 1.0, (0.76 + 0.2 * np.clip(1 - frac, 0, 1)) * barbs)
+    return lum, alpha
+
+
+def petal(c):
+    X, Y = rot(c.X, c.Y, np.radians(-22))
+    yu = -Y + 0.02
+    q = (yu + 0.78) / 1.5
+    notch = 0.13 * np.clip(1 - np.abs(X) / 0.13, 0, 1) ** 1.4
+    qn = q + notch
+    w = 0.54 * np.sin(np.pi * np.clip(qn, 0, 1) ** 0.75) ** 0.7 * (qn > 0) * (qn < 1)
+    frac = np.abs(X) / np.maximum(w, 1e-4)
+    body = smooth(1.0, 0.95, frac) * (w > 1e-3)
+    phi = np.arctan2(X, yu + 0.85)
+    veins = 1 - 0.04 * np.cos(phi * 16) ** 8 * smooth(0.15, 0.5, q) * smooth(0.95, 0.75, q) * smooth(0.9, 0.5, frac)
+    lum = (0.8 + 0.2 * smooth(0.0, 0.9, q) - 0.08 * frac ** 3) * veins
+    alpha = body * (0.75 + 0.2 * smooth(0.0, 0.35, q))
+    return lum, alpha
+
+
+def snowflake(c):
+    r = c.R
+    phi = np.mod(c.A + np.pi / 2 + np.pi / 6, np.pi / 3) - np.pi / 6
+    phi = np.abs(phi)
+    a, b = r * np.cos(phi), r * np.sin(phi)
+    def seg(ax, ay, bx, by):
+        dx, dy = bx - ax, by - ay
+        t = np.clip(((a - ax) * dx + (b - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+        return np.hypot(a - ax - t * dx, b - ay - t * dy)
+    arm = seg(0, 0, 0.8, 0)
+    c60, s60 = np.cos(np.pi / 3), np.sin(np.pi / 3)
+    br = np.minimum.reduce([seg(a0, 0, a0 + L * c60, L * s60) for a0, L in [(0.3, 0.2), (0.5, 0.17), (0.66, 0.1)]])
+    hexd = np.abs(r * np.cos(phi - np.pi / 6) - 0.13)
+    tipd = np.abs(a - 0.8) / 0.05 + b / 0.03  # small diamond tip
+    px = c.px
+    w_arm = 0.022 - 0.01 * np.clip(a / 0.8, 0, 1)
+    core = np.maximum.reduce([smooth(w_arm + px, w_arm - px, arm), smooth(0.013 + px, 0.013 - px, br),
+                              smooth(0.009 + px, 0.009 - px, hexd), smooth(1.0 + 0.4, 1.0 - 0.4, tipd)])
+    d = np.minimum.reduce([arm, br, hexd])
+    glow = 0.32 * np.exp(-(d / 0.045) ** 2) + 0.1 * np.exp(-(d / 0.12) ** 2)
+    centre = np.exp(-(r / 0.08) ** 2) + 0.35 * np.exp(-(r / 0.22) ** 2)
+    alpha = core + glow + centre
+    lum = 0.8 + 0.2 * np.clip(centre + 0.4 * core, 0, 1)
+    return lum, alpha
+
+
+def sd_heart(px_, py_):
+    px_ = np.abs(px_)
+    d1 = np.hypot(px_ - 0.25, py_ - 0.75) - np.sqrt(2) / 4
+    m = np.maximum(px_ + py_, 0) * 0.5
+    d2 = np.sqrt(np.minimum((px_) ** 2 + (py_ - 1) ** 2, (px_ - m) ** 2 + (py_ - m) ** 2)) * np.sign(px_ - py_)
+    return np.where(px_ + py_ > 1, d1, d2)
+
+
+def heart(c):
+    s = 1.2
+    sd = sd_heart(c.X / s, -c.Y / s + 0.56) * s - 0.07
+    px = c.px
+    body = smooth(px, -px, sd)
+    glow = 0.18 * np.exp(-(np.maximum(sd, 0) / 0.05) ** 2)
+    shade = 0.9 - 0.22 * smooth(-0.6, 0.7, c.Y) - 0.1 * smooth(-0.12, 0.0, sd)
+    hx, hy = rot(c.X + 0.36, c.Y + 0.3, np.radians(-35))
+    hl = smooth(1.0, 0.6, (hx / 0.13) ** 2 + (hy / 0.065) ** 2)
+    hl2 = smooth(1.0, 0.5, ((c.X + 0.17) / 0.035) ** 2 + ((c.Y + 0.42) / 0.035) ** 2)
+    lum = np.maximum(shade, np.maximum(hl, hl2))
+    alpha = body + glow
+    return lum, alpha
+
+
+def gear(c):
+    r, a = c.R, c.A
+    N = 9
+    f = np.mod(a * N / (2 * np.pi), 1.0)
+    g = np.abs(f - 0.5) * 2  # 0 at a tooth centre .. 1 mid-gap
+    T = smooth(0.62, 0.38, g)
+    Rg = 0.6 + 0.17 * T
+    px = c.px
+    body = smooth(Rg + px, Rg - px, r) * smooth(0.17 - px, 0.17 + px, r)
+    groove = np.exp(-((r - 0.42) / 0.018) ** 2)
+    height = blur(body, 0.025 * c.k)
+    gy, gx = np.gradient(height)
+    shade = np.clip((gx + gy) * c.k * 0.06, -0.35, 0.35)
+    lum = np.clip(0.72 + shade - 0.25 * groove + 0.08 * smooth(0.6, 0.2, r), 0.3, 1)
+    glow = 0.12 * np.exp(-(np.maximum(r - Rg, 0) / 0.04) ** 2) * (r > 0.17)
+    return lum, body + glow
+
+
+def rune_ring(c):
+    rs = np.random.default_rng(61)
+    r, px = c.R, c.px
+    def line(d, w, k=1.0):
+        return k * smooth(w + px * 0.7, w - px * 0.7, d)
+    # rings
+    rings = (line(np.abs(r - 0.93), 0.006) + line(np.abs(r - 0.885), 0.0035) + line(np.abs(r - 0.73), 0.005)
+             + line(np.abs(r - 0.70), 0.0025, 0.8) + line(np.abs(r - 0.3), 0.003, 0.85) + line(np.abs(r - 0.26), 0.0018, 0.6))
+    ringd = np.minimum.reduce([np.abs(r - 0.93), np.abs(r - 0.885), np.abs(r - 0.73), np.abs(r - 0.3)])
+    # glyph band: invented marks built from a few strokes each, upright = pointing outward
+    strokes = [(-1, -1, -1, 1), (1, -1, 1, 1), (0, -1, 0, 1), (-1, -1, 1, -1), (-1, 1, 1, 1), (-1, 0, 1, 0),
+               (-1, -1, 1, 1), (-1, 1, 1, -1), (-1, 1, 0, -1), (0, -1, 1, 1), (-1, 0, 0, -1), (0, 1, 1, 0)]
+    stems = [0, 1, 2, 6, 7]
+    G = 30
+    gsegs, dots, rings_g = [], [], []
+    for k in range(G):
+        th = k * 2 * np.pi / G - np.pi / 2
+        P = np.array([0.808 * np.cos(th), 0.808 * np.sin(th)])
+        T = np.array([-np.sin(th), np.cos(th)])
+        Nn = np.array([np.cos(th), np.sin(th)])
+        pick = {int(rs.choice(stems))} | set(int(v) for v in rs.choice(len(strokes), int(rs.integers(2, 4)), replace=False))
+        for si in pick:
+            x0, y0, x1, y1 = strokes[si]
+            A = P + 0.028 * x0 * T + 0.042 * y0 * Nn
+            B = P + 0.028 * x1 * T + 0.042 * y1 * Nn
+            gsegs.append((A[0], A[1], B[0], B[1]))
+        kind = rs.random()
+        if kind < 0.3:  # a small ring sitting on the mark
+            Q = P + 0.028 * rs.choice([-1, 1]) * T + 0.042 * rs.choice([-1, 0, 1]) * Nn
+            rings_g.append((Q, 0.013))
+        elif kind < 0.6:
+            dots.append((P + 0.028 * rs.choice([-1, 0, 1]) * T + 0.06 * rs.choice([-1, 1]) * Nn, 0.007))
+        ths = th + np.pi / G  # separator diamond between glyphs
+        dots.append((np.array([0.808 * np.cos(ths), 0.808 * np.sin(ths)]), 0.006))
+    dg = c.seg_dist(gsegs, 0.06)
+    # inner star: octagram {8/3} with bright star dots on the points, octagon and a small centre star
+    V = [(0.66 * np.cos(k * np.pi / 4 - np.pi / 2), 0.66 * np.sin(k * np.pi / 4 - np.pi / 2)) for k in range(8)]
+    star = [(V[k][0], V[k][1], V[(k + 3) % 8][0], V[(k + 3) % 8][1]) for k in range(8)]
+    octa = [(V[k][0], V[k][1], V[(k + 1) % 8][0], V[(k + 1) % 8][1]) for k in range(8)]
+    ds = c.seg_dist(star, 0.06)
+    do = c.seg_dist(octa, 0.06)
+    cross = c.seg_dist([(-0.13, 0, 0.13, 0), (0, -0.13, 0, 0.13), (-0.06, -0.06, 0.06, 0.06), (-0.06, 0.06, 0.06, -0.06)], 0.05)
+    spark = np.exp(-(c.R / 0.035) ** 2)
+    marks = line(dg, 0.0055) + line(ds, 0.0042) + line(do, 0.0022, 0.6) + line(cross, 0.003, 0.9)
+    stars_ = np.zeros_like(r)
+    for vx, vy in V:
+        dd = np.hypot(c.X - vx, c.Y - vy)
+        stars_ += line(dd, 0.016) + 0.35 * np.exp(-(dd / 0.04) ** 2)
+    for P, rad in dots:
+        stars_ += line(np.hypot(c.X - P[0], c.Y - P[1]), rad)
+    for P, rad in rings_g:
+        stars_ += line(np.abs(np.hypot(c.X - P[0], c.Y - P[1]) - rad), 0.0045)
+    d = np.minimum.reduce([dg, ds, ringd])
+    glow = 0.28 * np.exp(-(d / 0.014) ** 2) + 0.08 * np.exp(-(d / 0.05) ** 2)
+    band = 0.06 * smooth(0.72, 0.75, r) * smooth(0.9, 0.87, r)  # faint fill behind the glyphs
+    alpha = rings + marks + stars_ + glow + band + spark
+    return 1.0, alpha  # flat white: the line / glow contrast is all in alpha, which also keeps the 1024 PNG small
+
+
+def vortex(c):
+    nz = Noise(67)
+    r, a = c.R, c.A
+    warp = nz.fbm(c.X * 2 + 3, c.Y * 2 + 5, octaves=4)
+    ph = 4 * a + 7.5 * np.log(r + 0.03) + 2.2 * (warp - 0.5)
+    sharp = 1.5 + 3 * r
+    arms = (0.5 + 0.5 * np.cos(ph)) ** sharp
+    arms = 1 + (arms - 1) * smooth(0.04, 0.3, r)  # the log spiral winds without end at the centre: blend it into the core
+    body = (0.2 + 0.8 * smooth(0.95, 0.05, r)) * smooth(0.92, 0.55, r)
+    core = np.exp(-(r / 0.12) ** 2) + 0.4 * np.exp(-(r / 0.3) ** 2)
+    alpha = arms * body * 0.9 + core * 0.9
+    lum = 0.65 + 0.35 * np.clip(core + 0.5 * smooth(0.6, 0.0, r), 0, 1)
+    return lum, alpha
+
+
+def nebula(c):
+    nz = Noise(71)
+    X, Y, r, a = c.X, c.Y, c.R, c.A
+    qx = nz.fbm(X * 1.4 + 1, Y * 1.4 + 2, octaves=4)
+    qy = nz.fbm(X * 1.4 + 5, Y * 1.4 + 7, octaves=4)
+    n = nz.fbm(X * 2.2 + 2.5 * qx, Y * 2.2 + 2.5 * qy, octaves=6)
+    lobes = nz.fbm(np.cos(a) * 1.2 + 3, np.sin(a) * 1.2 + 3, octaves=3)
+    rad = 0.74 * (0.78 + 0.4 * lobes)
+    fall = smooth(1.05, 0.15, r / rad + 0.35 * (qx - 0.5))
+    dens = fall * (0.25 + 1.3 * n)
+    alpha = smooth(0.12, 0.95, dens) * 0.92
+    br = nz.fbm(X * 3 + 8 + qy, Y * 3 + 1 + qx, octaves=5)
+    lum = 0.42 + 0.58 * smooth(0.3, 0.75, br * 0.6 + n * 0.4 + 0.15 * fall)
+    rs = np.random.default_rng(72)
+    specks = np.zeros_like(r)
+    for _ in range(9):
+        sx, sy = rs.uniform(-0.55, 0.55, 2)
+        specks += rs.uniform(0.5, 1) * np.exp(-((X - sx) ** 2 + (Y - sy) ** 2) / 0.012 ** 2)
+    specks *= smooth(0.05, 0.4, fall)
+    return np.maximum(lum, np.clip(specks * 1.5, 0, 1)), alpha + specks * 0.6
+
+
+def raindrop(c):
+    X, Y = c.X, c.Y  # 64x256: Y runs -4..4
+    hy = 3.0
+    q = np.clip((Y + 3.8) / (hy + 3.8), 0, 1)  # 0 at the tail top .. 1 at the head
+    w = 0.05 + 0.08 * q
+    core = np.exp(-(X / w) ** 2) * q ** 1.8 * smooth(hy + 0.4, hy, Y)
+    glow = 0.3 * np.exp(-(X / (w * 3.5)) ** 2) * q ** 2.5 * smooth(hy + 0.5, hy, Y)
+    head = smooth(1.0, 0.45, np.hypot(X / 0.17, (Y - hy) / 0.34))
+    hglow = 0.35 * np.exp(-((X / 0.35) ** 2 + ((Y - hy) / 0.6) ** 2))
+    alpha = core + glow + head + hglow
+    lum = 0.75 + 0.25 * np.clip(head + 0.5 * core, 0, 1)
+    return lum, alpha
+
+
+def trail_soft(c):
+    X, Y = c.X, c.Y  # 256x64: Y runs -0.25..0.25
+    u01 = (X + 1) / 2
+    along = (1 - u01) ** 1.7 * smooth(0.0, 0.03, u01)
+    across = np.exp(-(Y / 0.11) ** 2) * smooth(0.25, 0.17, np.abs(Y))
+    line_ = np.exp(-(Y / 0.016) ** 2) * (1 - u01) ** 1.2 * smooth(0.0, 0.03, u01)
+    alpha = along * across * 0.85 + 0.5 * line_
+    lum = 0.78 + 0.22 * np.clip(line_ * 1.5, 0, 1)
+    return lum, alpha
+
+
+def godray(c):
+    X, Y = c.X, c.Y  # 512x256: Y runs -0.5..0.5; periodic in u01 (period 1)
+    u01 = (X + 1) / 2
+    rs = np.random.default_rng(81)
+    nz = Noise(82, period=8)
+    alpha = np.zeros_like(X)
+    rays = np.zeros_like(X)
+    for _ in range(11):
+        cx, w, b = rs.random(), rs.uniform(0.008, 0.06), rs.uniform(0.3, 1.0)
+        sy, oy = rs.uniform(0.26, 0.42), rs.uniform(-0.05, 0.05)
+        dx = np.mod(u01 - cx + 0.5, 1.0) - 0.5
+        ray = b * np.exp(-(dx / w) ** 2) * np.exp(-np.abs((Y - oy) / sy) ** 2.5)
+        rays = rays + ray
+    haze = (0.12 + 0.18 * nz.fbm(u01 * 8, Y * 1.5 + 4, octaves=3)) * np.exp(-(Y / 0.26) ** 2)
+    alpha = (rays * 0.8 + haze) * smooth(0.5, 0.3, np.abs(Y))
+    lum = 0.8 + 0.2 * np.clip(rays, 0, 1)
+    return lum, alpha
+
+
+RAINBOW = [(255, 70, 80), (255, 150, 50), (255, 228, 70), (90, 222, 110), (70, 170, 255), (100, 105, 245), (175, 90, 245)]
+
+
+def rainbow(w=512, h=128, ss=3):
+    """coloured: RGB is the band colour (kept under the soft edges too so filtering never pulls in black)"""
+    c = Ctx(w, h, ss)
+    X, Y = c.X, c.Y  # Y runs -0.25..0.25
+    u01 = (X + 1) / 2
+    v01 = (Y + 0.25) / 0.5
+    s = (v01 - 0.16) / 0.68
+    stops = np.array(RAINBOW, np.float32) / 255
+    pos = np.clip(s, 0, 1) * (len(stops) - 1)
+    i0 = np.clip(np.floor(pos).astype(int), 0, len(stops) - 2)
+    f = smooth(0, 1, pos - i0)[..., None]
+    col = stops[i0] * (1 - f) + stops[i0 + 1] * f
+    col = col * 0.88 + 0.12  # a touch pastel for the bright sky
+    nz = Noise(91, period=8)
+    shimmer = nz.fbm(u01 * 8, v01 * 3, octaves=4)
+    alpha = smooth(-0.12, 0.1, s) * smooth(1.12, 0.9, s) * (0.78 + 0.22 * shimmer)
+    rs = np.random.default_rng(92)
+    spark = np.zeros_like(X)
+    for _ in range(12):
+        cx, cy = rs.random(), rs.uniform(0.22, 0.78)
+        dx = (np.mod(u01 - cx + 0.5, 1.0) - 0.5) * w  # wrapped, in output pixels
+        dy = (v01 - cy) * h
+        L = rs.uniform(4, 7)
+        cross = np.exp(-(dx / 0.8) ** 2 - (dy / L) ** 2) + np.exp(-(dy / 0.8) ** 2 - (dx / L) ** 2)
+        spark += rs.uniform(0.5, 0.9) * (cross * 0.7 + np.exp(-(dx ** 2 + dy ** 2) / 2.0 ** 2))
+    spark = np.clip(spark, 0, 1)
+    col = col * (1 - spark[..., None] * 0.7) + spark[..., None] * 0.7
+    alpha = np.clip(alpha + spark * 0.3 * alpha, 0, 1) * c.border(False, True)
+    A = down(alpha, ss)
+    P = down(col * alpha[..., None], ss)
+    C0 = down(col, ss)
+    C = np.where(A[..., None] > 1e-4, P / np.maximum(A, 1e-6)[..., None], C0)
+    out = np.dstack([np.clip(C, 0, 1) * 255, A * 255])
+    return np.round(out).astype(np.uint8)
+
+
+DAY8 = [
+    ("vfx_twinkle_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop): four-point star sparkle that blooms on, flares with diagonal glints and fades. Pickups, idle sparkles."),
+    ("vfx_flame_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop): teardrop flame lick with a bright inner core and flickering tongues, loops seamlessly. Fire and blue-flame pets."),
+    ("vfx_lightning_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop or Random): branching electric spark, a new jagged bolt every frame with a hot core and glow. Storm / thunder pets."),
+    ("vfx_wisp", "Sprite 256x512: soft vertical wisp with a bright S-curved core line fading to both ends. Ribbons, ghost trails."),
+    ("vfx_dust", "Sprite 256: soft cloudy puff with uneven noisy edges, lit from the top left. Dust, mist, landing puffs."),
+    ("vfx_bubble", "Sprite 256: clear bubble with a faint fill, bright rim, highlight arc and glint dot. Jelly, shark, slime pets."),
+    ("vfx_feather", "Sprite 256: single diagonal feather with quill, split vanes and downy base. Birds, wings, pegasus, griffin."),
+    ("vfx_petal", "Sprite 256: soft cherry-blossom petal with a notched tip and faint veins. Zone 1 petals, bunny."),
+    ("vfx_snowflake", "Sprite 256: six-arm ice crystal with side branches, hexagon heart and bright centre. Ice dust, moon rabbit, lunar."),
+    ("vfx_heart", "Sprite 256: chunky rounded heart with top-left highlight and soft glow. Cute pets, affection pops."),
+    ("vfx_gear", "Sprite 256: nine-tooth cog with a centre hole, hub groove and bevel shading. MechaDog, OrbitDrone."),
+    ("vfx_rune_ring", "Sprite 1024: summoning circle (double rings, band of invented glyphs, octagram with star points), lies flat. Mythic / Secret reveals."),
+    ("vfx_vortex", "Sprite 512: four-arm spiral swirl brightening to the centre, spun with Rotation. Implosions, portals."),
+    ("vfx_nebula", "Sprite 512: cloudy cosmic puff with fractal inner brightness, irregular outline and a few star specks. Cosmic motes, Secret reveal."),
+    ("vfx_raindrop", "Sprite 64x256: thin vertical rain streak, bright head at the bottom, tail fading upward. Rain, storm pets."),
+    ("vfx_trail_soft", "Trail strip 256x64: bright at the left (U 0) fading to nothing at the right, soft in V with an inner bright line. Pet and wing trails."),
+    ("vfx_godray", "Beam strip 512x256, tiles in U: soft light rays of varied width and brightness, soft top and bottom. Legendary god rays."),
+    ("vfx_rainbow", "Beam strip 512x128, tiles in U, COLOURED (use white Color): red-to-violet band across V with soft edges and faint sparkle. Pegasus rainbow trails."),
+]
+
+SPRITES8 = {  # name: (fn, w, h, ss, fade x, fade y)
+    "vfx_wisp": (wisp, 256, 512, 3, True, True),
+    "vfx_dust": (dust, 256, 256, 3, True, True),
+    "vfx_bubble": (bubble, 256, 256, 3, True, True),
+    "vfx_feather": (feather, 256, 256, 4, True, True),
+    "vfx_petal": (petal, 256, 256, 4, True, True),
+    "vfx_snowflake": (snowflake, 256, 256, 4, True, True),
+    "vfx_heart": (heart, 256, 256, 3, True, True),
+    "vfx_gear": (gear, 256, 256, 4, True, True),
+    "vfx_rune_ring": (rune_ring, 1024, 1024, 2, True, True),
+    "vfx_vortex": (vortex, 512, 512, 3, True, True),
+    "vfx_nebula": (nebula, 512, 512, 2, True, True),
+    "vfx_raindrop": (raindrop, 64, 256, 4, True, True),
+    "vfx_trail_soft": (trail_soft, 256, 64, 4, True, True),
+    "vfx_godray": (godray, 512, 256, 2, False, True),
+}
+STRIPS8 = {"vfx_godray", "vfx_rainbow"}
+
+TINTS8 = {  # (tint on the night sky, tint on the day sky)
+    "vfx_twinkle_fb": ((255, 236, 150), (255, 150, 40)), "vfx_flame_fb": ((255, 150, 50), (60, 120, 255)),
+    "vfx_lightning_fb": ((130, 220, 255), (150, 90, 255)), "vfx_wisp": ((170, 255, 230), (120, 80, 220)),
+    "vfx_dust": ((235, 220, 200), (150, 130, 110)), "vfx_bubble": ((150, 230, 255), (40, 140, 220)),
+    "vfx_feather": ((255, 255, 255), (230, 170, 80)), "vfx_petal": ((255, 190, 215), (255, 120, 170)),
+    "vfx_snowflake": ((190, 235, 255), (60, 150, 230)), "vfx_heart": ((255, 120, 160), (255, 70, 120)),
+    "vfx_gear": ((210, 220, 235), (240, 170, 60)), "vfx_rune_ring": ((180, 140, 255), (255, 200, 80)),
+    "vfx_vortex": ((160, 120, 255), (40, 200, 200)), "vfx_nebula": ((200, 140, 255), (90, 110, 230)),
+    "vfx_raindrop": ((170, 210, 255), (60, 110, 200)), "vfx_trail_soft": ((120, 230, 255), (255, 120, 60)),
+    "vfx_godray": ((255, 225, 140), (255, 190, 60)), "vfx_rainbow": ((255, 255, 255), (255, 255, 255)),
+}
+NAVY, SKY = (14, 20, 36), (150, 205, 245)
+
+
+def over(im, color, bg):
+    """normal alpha blend of the tinted texture over a flat background"""
+    a = np.asarray(im.convert("RGBA")).astype(np.float32) / 255
+    rgb = a[..., :3] * np.array(color, np.float32) / 255
+    out = np.array(bg, np.float32) / 255 * (1 - a[..., 3:4]) + rgb * a[..., 3:4]
+    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), "RGB")
+
+
+def check8(names):
+    """alpha is 0 along every border of every sprite and flipbook cell; beam strips: 0 top/bottom and left col ~ right col"""
+    bad = []
+    for n in names:
+        a = np.asarray(Image.open(VFX / f"{n}.png").convert("RGBA")).astype(np.int16)
+        al = a[..., 3]
+        if n.endswith("_fb"):
+            cells = [al[r * CELL:(r + 1) * CELL, k * CELL:(k + 1) * CELL] for r in range(4) for k in range(4)]
+            m = max(max(c[0].max(), c[-1].max(), c[:, 0].max(), c[:, -1].max()) for c in cells)
+            ok = m == 0
+            msg = f"cell border max alpha {m}"
+        elif n in STRIPS8:
+            tb = max(al[0].max(), al[-1].max())
+            wrap = np.abs(a[:, 0] - a[:, -1]).max()
+            inner = np.abs(np.diff(a, axis=1)).max()
+            ok = tb == 0 and wrap <= max(inner, 2)
+            msg = f"top/bottom max alpha {tb}, wrap step {wrap} (largest inner step {inner})"
+        else:
+            m = max(al[0].max(), al[-1].max(), al[:, 0].max(), al[:, -1].max())
+            ok = m == 0
+            msg = f"border max alpha {m}"
+        kb = (VFX / f"{n}.png").stat().st_size // 1024
+        print(f"  {'ok ' if ok else 'BAD'} {n:18s} {a.shape[1]}x{a.shape[0]} {kb:4d} KB  {msg}")
+        if not ok:
+            bad.append(n)
+    return bad
+
+
+def day8():
+    VFX.mkdir(parents=True, exist_ok=True)
+    QA8.mkdir(parents=True, exist_ok=True)
+    books = {
+        "vfx_twinkle_fb": flipbook8("vfx_twinkle_fb", twinkle_frame, ss=3),
+        "vfx_flame_fb": flipbook8("vfx_flame_fb", flame_frame, ss=3),
+        "vfx_lightning_fb": flipbook8("vfx_lightning_fb", lightning_frame, ss=3),
+    }
+    for name, (fn, w, h, ss, fx, fy) in SPRITES8.items():
+        save8(name, render8(fn, w, h, ss, fx, fy))
+    save8("vfx_rainbow", rainbow())
+    # manifest: keep every other entry as it is, replace / append the Day 8 ones by name (re-running never duplicates)
+    mf = VFX / "manifest.json"
+    man = json.loads(mf.read_text(encoding="utf-8")) if mf.exists() else []
+    new = {n: {"file": f"{n}.png", "name": n, "use": u} for n, u in DAY8}
+    man = [new.pop(e["name"]) if e["name"] in new else e for e in man] + [new[n] for n, _ in DAY8 if n in new]
+    mf.write_text(json.dumps(man, indent=1), encoding="utf-8")
+    # GIFs: each flipbook played twice, tinted, on the night sky (16 frames at ~50 ms)
+    for name, cells in books.items():
+        col = TINTS8[name][0]
+        frames = [over(Image.fromarray(cl, "RGBA"), col, NAVY) for cl in cells] * 2
+        frames[0].save(QA8 / f"{name}.gif", save_all=True, append_images=frames[1:], duration=50, loop=0)
+    sheet8()
+    bad = check8([n for n, _ in DAY8])
+    print("day8:", len(DAY8), "textures", "BORDER PROBLEMS: " + ", ".join(bad) if bad else "all borders clean")
+
+
+def sheet8():
+    """every texture: white on the night sky | tinted on the night sky | second tint on the day sky, labelled"""
+    from PIL import ImageDraw, ImageFont
+    font = ImageFont.load_default(size=22)
+    items = []
+    for name, _ in DAY8:
+        im = Image.open(VFX / f"{name}.png").convert("RGBA")
+        if name.endswith("_fb"):
+            im = im.resize((512, 512), Image.LANCZOS)
+        elif name in STRIPS8:  # two repeats side by side show the seamless wrap
+            two = Image.new("RGBA", (im.width * 2, im.height)); two.paste(im, (0, 0)); two.paste(im, (im.width, 0))
+            im = two.resize((512, 512 * im.height // (im.width * 2)), Image.LANCZOS)
+        elif max(im.size) > 256:
+            k = 256 / max(im.size) if name != "vfx_wisp" else 1
+            im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS) if k != 1 else im
+        items.append((name, im))
+    pad, lab, W = 16, 30, 3300
+    x = y = pad
+    rowh = 0
+    placed = []
+    for name, im in items:
+        bw = max(im.width, 128) + 8
+        bh = im.height + 8
+        tw = bw * 3 + 8 * 2
+        if x + tw > W - pad:
+            x, y, rowh = pad, y + rowh + pad, 0
+        placed.append((name, im, x, y, bw, bh))
+        x += tw + pad * 2
+        rowh = max(rowh, bh + lab)
+    sheet = Image.new("RGB", (W, y + rowh + pad), (40, 44, 56))
+    dr = ImageDraw.Draw(sheet)
+    for name, im, x, y, bw, bh in placed:
+        dr.text((x, y + 2), name, fill=(235, 238, 245), font=font)
+        t1, t2 = TINTS8[name]
+        for j, (col, bg) in enumerate([((255, 255, 255), NAVY), (t1, NAVY), (t2, SKY)]):
+            panel = Image.new("RGB", (bw, bh), bg)
+            ox, oy = (bw - im.width) // 2, (bh - im.height) // 2
+            panel.paste(over(im, col, bg), (ox, oy))
+            sheet.paste(panel, (x + j * (bw + 8), y + lab))
+    sheet.save(QA8 / "vfx_day8_sheet.png", optimize=True)
+
+
 if __name__ == "__main__":
     import sys
     if "--day7" in sys.argv:
         day7()
+    elif "--day8" in sys.argv:
+        day8()
     else:
         main()
