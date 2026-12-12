@@ -40,6 +40,18 @@ local FX = {
 	line = tex("vfx_speedline"),
 	ember = tex("vfx_ember"),
 }
+-- Day 8 textures (tools/art/vfx_textures.py --day8). Each Day 8 layer below checks its own id and adds nothing while
+-- it is nil, so before the upload the reveals look exactly as on Day 7.
+local FX8 = {
+	rune = tex("vfx_rune_ring"), -- flat summoning circle
+	vortex = tex("vfx_vortex"), -- four-arm spiral
+	godray = tex("vfx_godray"), -- Beam strip of soft rays
+	zap = tex("vfx_lightning_fb"), -- 4x4 flipbook electric spark (Random)
+	nebula = tex("vfx_nebula"),
+	twinkle = tex("vfx_twinkle_fb"), -- 4x4 flipbook sparkle (Loop)
+	flame = tex("vfx_flame_fb"), -- 4x4 flipbook flame lick (Loop)
+	wisp = tex("vfx_wisp"),
+}
 
 local M = {}
 
@@ -125,7 +137,7 @@ end
 -- Day 7 particle kit -------------------------------------------------------------------------------------------------
 -- Burst counts come out of a per-reveal budget (reset in Begin): the Secret set (nova, shockwave, orb shatter) and the
 -- Mythic triple nova stay well under it, a stray extra call can never flood the screen
-local BUDGET = 700
+local BUDGET = 950 -- Day 8: 700 + the summon, implosion, zap, nebula and twinkle layers
 local budget = BUDGET
 
 local function take(n: number): number
@@ -159,6 +171,8 @@ type EmitSpec = {
 	accel: Vector3?,
 	orient: Enum.ParticleOrientation?,
 	book: boolean?, -- a 4x4 flipbook played once over each particle's life
+	loop: string?, -- Day 8: a 4x4 flipbook that loops ("loop") or jumps to a random frame ("random")
+	fps: NumberRange?,
 	dir: Enum.NormalId?,
 	zoff: number?,
 	locked: boolean?,
@@ -188,6 +202,11 @@ local function emitterOf(parent: Instance, o: EmitSpec): ParticleEmitter
 	if o.book then
 		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
 		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	elseif o.loop then
+		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+		e.FlipbookMode = if o.loop == "random" then Enum.ParticleFlipbookMode.Random else Enum.ParticleFlipbookMode.Loop
+		e.FlipbookFramerate = o.fps or NumberRange.new(18, 26)
+		e.FlipbookStartRandom = true
 	end
 	e.Parent = parent
 	return e
@@ -893,6 +912,24 @@ function M.Lightning(c: Vector3)
 				},
 			})
 		end
+		local zp = FX8.zap
+		if zp then -- Day 8: a flipbook spark crackles where the strike lands
+			emitOnce(CFrame.new(p), {
+				{
+					n = 2,
+					spec = {
+						tex = zp,
+						loop = "random",
+						fps = NumberRange.new(26, 30),
+						life = NumberRange.new(0.12, 0.22),
+						size = seqOf({ 5, 7, 3 }),
+						alpha = seqOf({ 0, 0.1, 1 }),
+						color = ColorSequence.new(WHITE, col),
+						rot = NumberRange.new(0, 360),
+					},
+				},
+			})
+		end
 		return
 	end
 	for _ = 1, 7 do
@@ -972,6 +1009,31 @@ function M.Fissures(c: Vector3, toCam: Vector3, reach: number)
 			p = q
 		end
 	end
+end
+
+-- Secret shatter: a spray of twinkling stars thrown out of the orb with the shards
+function M.StarBurst(c: Vector3, r: number)
+	local tw = FX8.twinkle
+	if not tw or not root then
+		return
+	end
+	local k = if reducedMode then 0.5 else 1
+	emitOnce(CFrame.new(c), {
+		{
+			n = 60 * k,
+			spec = {
+				tex = tw,
+				loop = "loop",
+				life = NumberRange.new(0.9, 1.8),
+				size = seqOf({ 1.6, 1.1, 0 }),
+				alpha = seqOf({ 0, 0.1, 1 }),
+				color = ColorSequence.new({ ColorSequenceKeypoint.new(0, PRISM[1]), ColorSequenceKeypoint.new(0.5, PRISM[4]), ColorSequenceKeypoint.new(1, PRISM[2]) }),
+				speed = NumberRange.new(r * 3, r * 8),
+				drag = 2.6,
+				accel = Vector3.new(0, -3, 0),
+			},
+		},
+	})
 end
 
 -- Secret: faceted prismatic crystal orb / cocoon around the falling player; returns { Crack, Shatter }
@@ -1063,6 +1125,7 @@ function M.Orb(c: Vector3, r: number): { Crack: (number) -> (), Shatter: () -> (
 					},
 				})
 			end
+			M.StarBurst(c, r) -- Day 8: twinkling stars thrown out with the shards (nothing before the upload)
 		end,
 	}
 end
@@ -1156,6 +1219,316 @@ function M.RainbowBeams(c: Vector3, away: Vector3)
 		p.Name = "Beam"
 		p.Transparency = 1
 		TweenService:Create(p, TweenInfo.new(0.7), { Transparency = 0.6 }):Play()
+	end
+end
+
+-- Day 8 rarer-reveal layers ------------------------------------------------------------------------------------------
+-- Every function here is an extra layer on top of the Day 7 set pieces: it needs its own Day 8 texture and adds nothing
+-- while that id is nil. None of them waits, so no beat or reveal length changes.
+
+-- emits once from the surface (or volume) of an invisible sphere of radius r at `pos`; inward pulls the particles to
+-- the centre, so a cloud of wisps or embers collapses onto the catch point
+local function sphereOnce(pos: Vector3, r: number, volume: boolean, inward: boolean, specs: { { spec: EmitSpec, n: number } })
+	if not root then
+		return
+	end
+	local a = part(Vector3.new(r * 2, r * 2, r * 2), CFrame.new(pos), WHITE)
+	a.Transparency = 1
+	local longest = 0
+	for _, s in specs do
+		local n = take(s.n)
+		if n > 0 then
+			local e = emitterOf(a, s.spec)
+			e.Shape = Enum.ParticleEmitterShape.Sphere
+			e.ShapeStyle = if volume then Enum.ParticleEmitterShapeStyle.Volume else Enum.ParticleEmitterShapeStyle.Surface
+			e.ShapeInOut = if inward then Enum.ParticleEmitterShapeInOut.Inward else Enum.ParticleEmitterShapeInOut.Outward
+			e:Emit(n)
+			longest = math.max(longest, s.spec.life.Max)
+		end
+	end
+	task.delay(longest + 0.3, function()
+		a:Destroy()
+	end)
+end
+
+local FLAT = Enum.ParticleOrientation.VelocityPerpendicular
+
+-- a flat glyph circle at `pos` that opens out, turns and fades over `seconds`, a smaller one inside turning the other
+-- way, and twinkles that rise off its rim. Rare and up: the summoning circle under the catch.
+function M.Summon(pos: Vector3, r: number, color: Color3, seconds: number)
+	local rune = FX8.rune
+	if not rune or not root then
+		return
+	end
+	local spin = if reducedMode then 0 else 1
+	local life = NumberRange.new(math.max(0.6, seconds))
+	emitOnce(CFrame.new(pos), {
+		{
+			n = 1,
+			spec = {
+				tex = rune,
+				life = life,
+				size = seqOf({ r * 1.1, r * 2, r * 2, r * 2.15 }),
+				alpha = seqOf({ 1, 0.05, 0.15, 1 }),
+				color = ColorSequence.new(WHITE:Lerp(color, 0.35), color),
+				speed = NumberRange.new(0.01),
+				spread = Vector2.zero,
+				spin = NumberRange.new(28 * spin),
+				orient = FLAT,
+			},
+		},
+		{
+			n = 1,
+			spec = {
+				tex = rune,
+				life = life,
+				size = seqOf({ r * 0.5, r * 1.25, r * 1.25, r * 1.3 }),
+				alpha = seqOf({ 1, 0.3, 0.35, 1 }),
+				color = ColorSequence.new(color:Lerp(WHITE, 0.55)),
+				speed = NumberRange.new(0.01),
+				spread = Vector2.zero,
+				spin = NumberRange.new(-55 * spin),
+				orient = FLAT,
+				zoff = 0.2,
+			},
+		},
+	})
+	local tw = FX8.twinkle
+	if tw and not reducedMode then
+		for i = 1, 8 do
+			local a = (i / 8) * math.pi * 2
+			emitOnce(CFrame.new(pos + Vector3.new(math.cos(a) * r * 0.9, 0.2, math.sin(a) * r * 0.9)), {
+				{
+					n = 3,
+					spec = {
+						tex = tw,
+						loop = "loop",
+						life = NumberRange.new(0.9, 1.6),
+						size = seqOf({ 0.4, 1.1, 0 }),
+						alpha = seqOf({ 0, 0.1, 1 }),
+						color = ColorSequence.new(WHITE, color),
+						speed = NumberRange.new(2, 6),
+						spread = Vector2.new(15, 15),
+						accel = Vector3.new(0, 3, 0),
+						drag = 1,
+					},
+				},
+			})
+		end
+	end
+end
+
+-- a camera-facing spiral that shrinks and spins faster onto `pos` over `seconds` while wisps and embers on a sphere of
+-- radius r are pulled into the middle: the sky draws in before the catch. Epic and up.
+function M.Implode(pos: Vector3, r: number, color: Color3, seconds: number)
+	local vx = FX8.vortex
+	if not vx or not root then
+		return
+	end
+	local k = if reducedMode then 0.4 else 1
+	emitOnce(CFrame.new(pos), {
+		{
+			n = 1,
+			spec = {
+				tex = vx,
+				life = NumberRange.new(seconds),
+				size = seqOf({ r * 2.6, r * 2, r * 1.1, 0 }),
+				alpha = seqOf({ 1, 0.35, 0.2, 0.6 }),
+				color = ColorSequence.new(color, WHITE:Lerp(color, 0.3)),
+				rot = NumberRange.new(0, 360),
+				spin = NumberRange.new(-420 * k),
+				zoff = -2,
+			},
+		},
+	})
+	local inward: { { spec: EmitSpec, n: number } } = {}
+	local wisp, em = FX8.wisp, FX.ember
+	if wisp then
+		table.insert(inward, {
+			n = 22 * k,
+			spec = {
+				tex = wisp,
+				life = NumberRange.new(seconds * 0.8, seconds),
+				size = seqOf({ 0, 2.4, 0.6 }),
+				alpha = seqOf({ 1, 0.3, 1 }),
+				color = ColorSequence.new(color:Lerp(WHITE, 0.4)),
+				speed = NumberRange.new(r / seconds, r * 1.15 / seconds),
+				orient = Enum.ParticleOrientation.VelocityParallel,
+				light = 1,
+			},
+		})
+	end
+	if em then
+		table.insert(inward, {
+			n = 40 * k,
+			spec = {
+				tex = em,
+				life = NumberRange.new(seconds * 0.7, seconds),
+				size = seqOf({ 0.2, 0.7, 0.1 }),
+				alpha = seqOf({ 1, 0, 0.4 }),
+				color = ColorSequence.new(WHITE, color),
+				speed = NumberRange.new(r * 0.9 / seconds, r * 1.2 / seconds),
+			},
+		})
+	end
+	if #inward > 0 then
+		sphereOnce(pos, r, false, true, inward)
+	end
+end
+
+-- Legendary: broad soft god-ray Beams pouring down from high behind the catch (away from the camera), fading in over
+-- 0.5 s, held for `seconds`, then fading out. They sit behind the pet like the gold pillar, never between it and the lens.
+function M.GodRays(c: Vector3, away: Vector3, color: Color3, seconds: number)
+	local gr = FX8.godray
+	if not gr or not root then
+		return
+	end
+	local fwd = Vector3.new(away.X, 0, away.Z)
+	fwd = if fwd.Magnitude > 0.01 then fwd.Unit else -Vector3.zAxis
+	local right = Vector3.yAxis:Cross(fwd).Unit
+	local holder = part(Vector3.new(0.2, 0.2, 0.2), CFrame.new(c), WHITE)
+	holder.Transparency = 1
+	for i = -2, 2 do
+		local top = c + fwd * 34 + right * (i * 10) + Vector3.new(0, 70, 0)
+		local bottom = c + fwd * 16 + right * (i * 4) - Vector3.new(0, 14, 0)
+		local a0 = Instance.new("Attachment")
+		a0.WorldPosition = top
+		a0.Parent = holder
+		local a1 = Instance.new("Attachment")
+		a1.WorldPosition = bottom
+		a1.Parent = holder
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.Texture = gr
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureLength = 1
+		b.TextureSpeed = if reducedMode then 0 else 0.08 * (if i % 2 == 0 then 1 else -1)
+		b.Width0 = 10 + math.abs(i) * 2
+		b.Width1 = 22 + math.abs(i) * 3
+		b.FaceCamera = true
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.Color = ColorSequence.new(WHITE:Lerp(color, 0.5), color)
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.5), NumberSequenceKeypoint.new(0.8, 0.6), NumberSequenceKeypoint.new(1, 1) })
+		b.Segments = 4
+		b.Parent = holder
+		fadeSeq(b, 1, 0, 0.5)
+		task.delay(0.5 + seconds, function()
+			if b.Parent then
+				fadeSeq(b, 0, 1, 0.8, true)
+			end
+		end)
+	end
+	task.delay(seconds + 1.5, function()
+		holder:Destroy()
+	end)
+end
+
+-- Legendary catch: a ring of flame licks rising round the pet's feet for `seconds`
+function M.FireRing(pos: Vector3, r: number, color: Color3, seconds: number)
+	local fl = FX8.flame
+	if not fl or not root then
+		return
+	end
+	local n = if reducedMode then 6 else 12
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2
+		emitOnce(CFrame.new(pos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)), {
+			{
+				n = 2,
+				spec = {
+					tex = fl,
+					loop = "loop",
+					life = NumberRange.new(seconds * 0.6, seconds),
+					size = seqOf({ 0.5, 2.6, 1.6, 0 }),
+					alpha = seqOf({ 0.6, 0.1, 0.3, 1 }),
+					color = ColorSequence.new(WHITE:Lerp(color, 0.4), color),
+					speed = NumberRange.new(2, 4),
+					spread = Vector2.new(8, 8),
+					rot = NumberRange.new(-10, 10),
+					accel = Vector3.new(0, 2, 0),
+					drag = 1.5,
+					orient = Enum.ParticleOrientation.FacingCameraWorldUp,
+				},
+			},
+		})
+	end
+end
+
+-- Mythic: electric sparks flicker on at random points inside a sphere of radius r round the catch (flipbook frames
+-- jump at random, so each spark is a new jagged fork every frame)
+function M.Zaps(c: Vector3, r: number, colors: { Color3 }, n: number)
+	local zp = FX8.zap
+	if not zp or not root or reducedMode then
+		return
+	end
+	for i, col in colors do
+		sphereOnce(c, r, true, false, {
+			{
+				n = math.ceil(n / #colors),
+				spec = {
+					tex = zp,
+					loop = "random",
+					fps = NumberRange.new(24, 30),
+					life = NumberRange.new(0.15, 0.32),
+					size = seqOf({ 3 + i, 5 + i, 2 }),
+					alpha = seqOf({ 0, 0.1, 1 }),
+					color = ColorSequence.new(WHITE:Lerp(col, 0.5), col),
+					rot = NumberRange.new(0, 360),
+				},
+			},
+		})
+	end
+end
+
+-- Secret: soft cosmic clouds bloom in the void behind the player (away from the camera), with stars twinkling through
+-- them, for `seconds`. Kept at 0.45 or more transparent and behind the catch, so they never cover the pet.
+function M.Nebula(c: Vector3, toCam: Vector3, r: number, seconds: number)
+	local nb = FX8.nebula
+	if not nb or not root then
+		return
+	end
+	local fwd = Vector3.new(toCam.X, 0, toCam.Z)
+	fwd = if fwd.Magnitude > 0.01 then fwd.Unit else Vector3.zAxis
+	local behind = c - fwd * (r + 14)
+	local cols = { Color3.fromRGB(150, 90, 255), Color3.fromRGB(80, 200, 255), Color3.fromRGB(255, 110, 210) }
+	local k = if reducedMode then 0.5 else 1
+	for i, col in cols do
+		sphereOnce(behind + Vector3.new(0, (i - 2) * 4, 0), r * 0.6, true, false, {
+			{
+				n = 4 * k,
+				spec = {
+					tex = nb,
+					life = NumberRange.new(seconds * 0.8, seconds),
+					size = seqOf({ r * 0.6, r * 1.3, r * 1.5 }),
+					alpha = seqOf({ 1, 0.5, 0.6, 1 }),
+					color = ColorSequence.new(col, col:Lerp(WHITE, 0.25)),
+					speed = NumberRange.new(0.3, 1),
+					rot = NumberRange.new(0, 360),
+					spin = NumberRange.new(-8 * k, 8 * k),
+					light = 0.8,
+					zoff = -4,
+				},
+			},
+		})
+	end
+	local tw = FX8.twinkle
+	if tw then
+		sphereOnce(behind, r, true, false, {
+			{
+				n = 36 * k,
+				spec = {
+					tex = tw,
+					loop = "loop",
+					fps = NumberRange.new(10, 18),
+					life = NumberRange.new(seconds * 0.5, seconds),
+					size = seqOf({ 0, 0.9, 0.7, 0 }),
+					alpha = seqOf({ 0, 0, 1 }),
+					color = ColorSequence.new(WHITE, Color3.fromRGB(200, 235, 255)),
+					speed = NumberRange.new(0, 0.5),
+				},
+			},
+		})
 	end
 end
 

@@ -1187,6 +1187,41 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		return true -- the eased fall speed stays for the tier's set-piece: the catch follows within 2 s
 	end
 
+	-- Day 8: the extra reveal layers (RevealStage Summon, Implode, GodRays, FireRing, Zaps, Nebula). Each one is only
+	-- called when the synced RevealStage has it and the reveal is not skipped, and none of them waits, so no beat moves.
+	local function stage(name: string, ...: any)
+		if RevealStage and not skipped then
+			local fn = (RevealStage :: any)[name]
+			if type(fn) == "function" then
+				fn(...)
+			end
+		end
+	end
+	-- the ground under the mount's feet (the sanctuary halo's height), or under the rider with no mount
+	local function feetAt(): Vector3
+		return (f.hover or f.pos) + Vector3.new(0, if hero then mountOff - 0.4 else -2.5, 0)
+	end
+	-- the escorts flanking the rider play their species' signature trick one after another (the hero is ridden, so it
+	-- has none here); PetStyles skips it under ReducedMotion
+	local function escortTricks()
+		local pv = if ctx then ctx.Get("PetVisualController") else nil
+		if skipped or reducedOn or not pv or type(pv.PlayPetTrick) ~= "function" then
+			return
+		end
+		local k = 0
+		for _, p in f.pets do
+			local m = p.model
+			if m ~= hero and m.Parent then
+				k += 1
+				task.delay(k * 0.35, function()
+					if cutsceneToken == token and m.Parent then
+						pcall(pv.PlayPetTrick, m)
+					end
+				end)
+			end
+		end
+	end
+
 	-- the held hero moment after the catch, HERO_HOLD[rank] long: (1) wide on the burst, (2) a push-in to a close-up of
 	-- the pet itself (Day 7: no hop here, the catch dips and lifts rider and mount), (3) a pull-back to the rider on the mount with the tier's orbit.
 	-- The close-up takes most of the hold for Common..Epic; Legendary and above give the orbit more of it.
@@ -1199,6 +1234,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			return false
 		end
 		heroShot(0.12, nil, bandTop, 2.4, 0.85, true, true) -- 0.85: the box may run a touch past the band's foot
+		escortTricks()
 		-- (Day 4's small hop of rider and mount here is gone: Day 7's catch dips and lifts them on contact)
 		if not wait(close - 0.3) then
 			return false
@@ -1224,8 +1260,17 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if tier == "Pop" then
 			-- Common..Epic: the ladder locks, the star dives under the player and the pet catches them
 			State.PlaySfx("RevealPop")
+			if rank >= 4 then -- Day 8, Epic: the sky draws in onto the rider while the pet swoops in
+				stage("Implode", f.pos, 9, top.Color, HERO_SWOOP * 0.9)
+			end
 			if not catchHero(false, top.Color, WHITE_RING, HERO_HOLD[rank]) then
 				return stopFall(f)
+			end
+			if rank >= 3 then -- Day 8, Rare and Epic: a summoning circle opens under the mount for the hold
+				stage("Summon", feetAt(), 3 + rank, top.Color, HERO_HOLD[rank])
+			end
+			if rank >= 4 then
+				stage("Nova", f.pos, 7, top.Color)
 			end
 			if not heroMoment(nil) then
 				return stopFall(f)
@@ -1235,6 +1280,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			setScale(f, 0.25)
 			fallShot(f, 9, -6, 66, 2, 5)
 			uiCall("Teaser", FALL_TEASER.GoldBeam)
+			-- Day 8: god rays pour down behind the catch and the gold sky spirals in onto the rider through the slow-mo
+			stage("GodRays", f.pos, -HERO_DIR, GOLD_RING, 2.4)
+			stage("Implode", f.pos, 14, GOLD_RING, 0.95)
 			for k = 0, 2 do
 				task.delay(k * 0.25, function()
 					if cutsceneToken == token and RevealStage and not skipped then
@@ -1260,6 +1308,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			if RevealStage then
 				RevealStage.Nova(f.pos, 10, GOLD_RING)
 			end
+			stage("Summon", feetAt(), 9, GOLD_RING, HERO_HOLD[rank] + 0.35)
+			stage("FireRing", feetAt(), 6, Color3.fromRGB(255, 170, 60), 1.4)
 			if not wait(0.35) then
 				return stopFall(f)
 			end
@@ -1272,6 +1322,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			if RevealStage then
 				RevealStage.RuneRing(f.pos - Vector3.new(0, 4, 0), 9)
 			end
+			stage("Summon", f.pos - Vector3.new(0, 4.2, 0), 9, Color3.fromRGB(255, 70, 210), 2.2)
 			uiCall("Teaser", FALL_TEASER.DarkOrbit)
 			-- one lub-dub of the 1.2 Hz heartbeat (0.83 s period) fills the 0.75 s beat; ticks 0.42 s apart read as 2.4 Hz
 			for k = 0, 1 do
@@ -1297,6 +1348,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			setScale(f, 0.15)
+			stage("Implode", f.pos, 16, Color3.fromRGB(170, 110, 255), 0.8) -- Day 8: converges on the triple nova
 			for k = 1, 3 do
 				task.delay((k - 1) * 0.22, function()
 					if cutsceneToken == token and not skipped then
@@ -1344,6 +1396,17 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				RevealStage.RuneRing(at - Vector3.new(0, belly, 0), 11)
 				RevealStage.Lanterns(f.pos + Vector3.new(0, 1, 0), 12)
 			end
+			-- Day 8: the textured summoning circle stays under the mount for the hold, and sparks keep crackling round the
+			-- rider through it (a few every 0.5 s, out of the reveal's particle budget)
+			stage("Summon", feetAt(), 11, Color3.fromRGB(255, 70, 210), 0.58 + HERO_HOLD[rank])
+			stage("Zaps", f.pos, 14, { Color3.fromRGB(80, 230, 255), Color3.fromRGB(255, 70, 210) }, 24)
+			local zapEnd = os.clock() + 0.58 + HERO_HOLD[rank] - 0.5
+			task.spawn(function()
+				while cutsceneToken == token and os.clock() < zapEnd do
+					task.wait(0.5)
+					stage("Zaps", f.hover or f.pos, 18, { Color3.fromRGB(80, 230, 255), Color3.fromRGB(255, 70, 210) }, 6)
+				end
+			end)
 			if not wait(0.58) then
 				return stopFall(f)
 			end
@@ -1355,6 +1418,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			uiCall("Teaser", FALL_TEASER.Blackout)
 			for k = 0, 2 do
 				beatHz = 1.6 + 1.9 * math.min(1, (os.clock() - t0) / 1.5)
+				if k == 0 then -- Day 8: the void behind the rider fills with slow cosmic clouds and stars
+					stage("Nebula", f.pos, toCam(), 22, 4.8)
+				end
 				if RevealStage and not skipped then
 					RevealStage.Fissures(f.pos, toCam(), 26 + k * 8)
 				end
@@ -1369,6 +1435,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			-- time freeze: 0.05x inside a faceted prismatic orb; crack lines race across it
 			setScale(f, 0.05)
 			local orb = if RevealStage and not skipped then RevealStage.Orb(f.pos, 4.5) else nil
+			stage("Implode", f.pos, 12, Color3.fromRGB(200, 240, 255), 0.9) -- Day 8: the sky pulls into the orb
 			for k = 1, 5 do
 				if orb then
 					orb.Crack(k / 5)
@@ -1394,11 +1461,13 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				RevealStage.RainbowBeams(f.pos, -HERO_DIR)
 				RevealStage.BlowClouds(70)
 			end
+			stage("GodRays", f.pos, -HERO_DIR, Color3.fromRGB(255, 236, 170), 2.5)
 			Signals.CameraShake:Fire(1.0, 0.4)
 			setScale(f, 1)
 			if not catchHero(true, top.Color, Color3.fromRGB(120, 240, 255), 0.9 + HERO_HOLD[rank]) then
 				return stopFall(f)
 			end
+			stage("Summon", feetAt(), 12, Color3.fromRGB(120, 240, 255), 0.9 + HERO_HOLD[rank])
 			if not wait(0.9) then
 				return stopFall(f)
 			end
