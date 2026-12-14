@@ -12,9 +12,9 @@ Diagonal floating sky-to-space wing flight + pet collection simulator in Roblox 
 - **Live Place vs. Stale Local File:**
   - **TeamCreate Cloud Place ID `85351115603442`** is the live Studio place.
   - Local `Constellation.rbxl` is stale (`2026-12-07`; MCP `save_place` updates the cloud place, not local `.rbxl`).
-- **Pending Studio Install (PC):**
-  - Days 7 and 8 were built in the cloud and have **NOT** yet run in Studio on PC (`DAY7_BUILD_LOG.md`, `DAY8_BUILD_LOG.md`).
-  - With Cloud Place `85351115603442` open in Studio Edit mode and `main` checked out, run `python tools/day7_install.py` (if Day 7 assets/pets have not yet been installed) and `python tools/day8_install.py`.
+- **Days 7 and 8 are installed (2026-12-14):**
+  - Both ran in Studio on the PC: `gate0` PASS, 83 scripts compile with 0 errors, reveal lengths match Day 6, 80 pets hold 60 fps.
+  - For every later change, use `python tools/ship.py` (sync, `gate0`, compile, Play smoke test; flags for uploads, captures and `--save`). Extend it; do not write another per-day install script.
 
 ## 2. Launch Blockers & Guardrails
 - **Review Artifact Guardrail:**
@@ -28,7 +28,7 @@ Diagonal floating sky-to-space wing flight + pet collection simulator in Roblox 
 - **Original Baseline Specs:** `docs/Constellation_GDD.md`, `docs/Constellation_V1_Tech_Spec.md`, `docs/Constellation_215_Reference_Checklist.md`, `docs/Constellation_Claude_Master_Prompt.md` (superseded where noted in Section 1).
 - **Reference Images (`References/`):** `A_Map_Studs`, `B_Hub_Wings_Props`, `C_Sections_1_6`, `D_V1_24_Pets`, `E_Cutscenes_VFX`, `F_UI_Icons_Thumbs`, `G_Future_7_12`.
 - **Vault Hub:** `..\..\Roblox Dev\Projects\Constellation\Hub.md`.
-- **Active Tools (`tools/`):** `luau_blocks.py` (Luau block checker), `studio.py` (sync & checks), `studio_win.py wake|show|big|rest` (background wake/restore without stealing focus), `oc_upload.py` (Open Cloud uploads), `soak_catch.py` (multi-client soak test), `day7_install.py`, `day8_install.py`.
+- **Active Tools (`tools/`):** `luau_blocks.py` (Luau block checker), `studio.py` (sync & checks), `studio_win.py wake|show|big|rest` (background wake/restore without stealing focus), `oc_upload.py` (Open Cloud uploads), `soak_catch.py` (multi-client soak test), `ship.py` (one run for sync, checks, captures and place save).
 
 ## 4. Durable Constellation Rules
 - **No Git Worktrees:** Always work directly in `Games\Constellation` (`main`). Never call `git worktree add` or `isolation: "worktree"`.

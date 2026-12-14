@@ -21,6 +21,9 @@ try:
     studio.run("game:GetService('ServerStorage'):SetAttribute('TestPet', '') return 1", "Server")
     studio.run("game:GetService('ServerStorage'):SetAttribute('TestPet', 'SkyUnicorn:Giant') return 1", "Server")
     time.sleep(4)
+    # a new Studio player starts on the Launch Pad, whose screen replaces the hub HUD: step off to the plaza first
+    studio.run("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, 20)) return 1", "Server")
+    time.sleep(3)
     for label, dev, w, h in ui_sweep.DEVICES:
         if WANT and label not in WANT:
             continue
