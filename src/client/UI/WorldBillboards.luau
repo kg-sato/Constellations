@@ -1,12 +1,12 @@
 --!nocheck
 -- WorldBillboards (S5, Wave 1; CONTRACTS 11b). S3 builds a BillboardGui "Sign" (TextLabels Title / Sub) on every
 -- station and pedestal; this fills them at 2 Hz (only signs within 120 studs of the camera, only when a value
--- changes): pedestal = pet name in rarity colour + green "+N/s" (owned empty "EMPTY", owned locked "LOCKED", other
+-- changes): pedestal = pet name in rarity colour + "GIANT x2.5 - GOLDEN x2" + green "+N/s" (owned empty "EMPTY", owned locked "LOCKED", other
 -- players' empty / locked pedestals hidden), plot banner = owner name + plot income, WingShop = next wing + cost,
 -- Shrine = "TRAIN +N/s", DailyChest = timer or "READY!", Index = found
--- count. ProximityPromptService.PromptTriggered opens the matching screen (placeholders in Wave 1) or toggles Train,
--- and other players' pedestal prompts are disabled locally. Pedestal income is read from the pedestal Part
--- attributes IncomePerSec / Pending (live, ~1/s), never from the PlotSlots snapshot.
+-- count. ProximityPromptService.PromptTriggered opens the matching screen or toggles Train. Pedestals have no prompt: they
+-- fill themselves (Day 9, shared/PedestalPlan). Pedestal income is read from the pedestal Part attribute IncomePerSec
+-- (live, ~1/s), never from the PlotSlots snapshot.
 -- Wave 3: the LAUNCH PAD sign hides while LocalPlayer ActiveState is not "Hub" (or the client is already launching),
 -- so the camera never flies through it at take-off; attribute / signal listeners, no per-frame work.
 local Players = game:GetService("Players")
@@ -30,7 +30,6 @@ local NEAR_HINT = 24 -- studs from the camera within which empty / locked pedest
 local ctxRef = nil
 local opts = {}
 local signs = {} -- BillboardGui -> info { Kind, Plot, Slot, ZoneId, Part, PlotModel } (false = not classified yet)
-local prompts = {} -- ProximityPrompt -> true
 local started = false
 local AWAY = { Aiming = true, Timing = true, Launching = true, Flying = true, Diving = true, Revealing = true } -- power / timing bars up, or off the pad
 
@@ -142,6 +141,49 @@ local function plotIncome(plotModel)
 	return total
 end
 
+local GIANT, COLOSSAL = Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 196, 40) -- the reveal card's size colours
+
+-- Day 9: a third pedestal line, "GIANT x2.5 - GOLDEN x2", made on the client from the baked Sub label
+local function setTags(sign, info, ped)
+	local title, sub = sign:FindFirstChild("Title", true), sign:FindFirstChild("Sub", true)
+	if not (title and sub) then
+		return
+	end
+	local tags = sub.Parent:FindFirstChild("Tags")
+	if not tags then
+		tags = sub:Clone()
+		tags.Name = "Tags"
+		tags.Parent = sub.Parent
+	end
+	local size, mut = ped:GetAttribute("PetSize"), ped:GetAttribute("PetMut")
+	local sdef, mdef = PetsConfig.Sizes[size], PetsConfig.Mutations[mut]
+	local parts, color = {}, C.White
+	if sdef and size ~= "Normal" then
+		table.insert(parts, string.upper(size) .. " x" .. num(sdef.IncomeMult))
+		color = if size == "Colossal" then COLOSSAL else GIANT
+	end
+	if mdef and mut ~= "None" then
+		table.insert(parts, string.upper(mut) .. " x" .. num(mdef.IncomeMult))
+		color = if #parts == 1 then mdef.Color else color
+	end
+	local on = #parts > 0 and ped:GetAttribute("PetSpecies") ~= ""
+	tags.Visible = on
+	setLabel(tags, table.concat(parts, " - "), color)
+	if info.Tagged ~= on then
+		info.Tagged = on
+		for lbl, at in if on then { [title] = { 0.23, 0.46 }, [tags] = { 0.6, 0.26 }, [sub] = { 0.86, 0.26 } } else { [title] = { 0.46, 0.46 }, [sub] = { 0.84, 0.28 } } do
+			lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+			lbl.Position, lbl.Size = UDim2.fromScale(0.5, at[1]), UDim2.fromScale(1, at[2])
+		end
+	end
+	-- over the pet's head (ShownTop is written when its model is built), or low over an empty pedestal
+	local top = if ped:GetAttribute("PetSpecies") ~= "" then tonumber(ped:GetAttribute("ShownTop")) or 4 else 0.6
+	local lift = ped.Size.Y / 2 + top + 1.8
+	if math.abs(sign.StudsOffset.Y - lift) > 0.05 then
+		sign.StudsOffset = Vector3.new(0, lift, 0)
+	end
+end
+
 local function updateSign(sign, info, now)
 	local lp = Players.LocalPlayer
 	local profile = if ctxRef then ctxRef.State.Profile else {}
@@ -159,19 +201,14 @@ local function updateSign(sign, info, now)
 		if ped:GetAttribute("Unlocked") == false then
 			setSign(sign, owned, "LOCKED", GREY, "Unlock more in the Shop", GREY)
 		elseif species == "" then
-			setSign(sign, owned, "EMPTY", GREY, "Place a pet here", C.White)
+			setSign(sign, owned, "EMPTY", GREY, "Fills by itself", C.White)
 		else
 			local def = PetsConfig.Get(species)
 			local rarity = ped:GetAttribute("PetRarity") or (def and def.Rarity)
 			local rc = (PetsConfig.Rarities[rarity] and PetsConfig.Rarities[rarity].Color) or C.White
-			local mut = ped:GetAttribute("PetMut")
-			local name = (def and def.Name) or species
-			if type(mut) == "string" and mut ~= "" and mut ~= "None" then
-				name = mut .. " " .. name
-			end
-			local sub = "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s"
-			setSign(sign, true, name, rc, sub, C.Cash)
+			setSign(sign, true, (def and def.Name) or species, rc, "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s", C.Cash)
 		end
+		setTags(sign, info, ped)
 	elseif kind == "Banner" then
 		local pm = info.PlotModel
 		local ownerId = tonumber(pm:GetAttribute("OwnerUserId")) or 0
@@ -234,37 +271,14 @@ local function refreshPadSigns()
 	end
 end
 
-local function applyPrompt(prompt)
-	if prompt:GetAttribute("Station") ~= "Pedestal" then
-		return
-	end
-	local pi = tonumber(prompt:GetAttribute("PlotIndex"))
-	if not pi then
-		local plot = prompt:FindFirstAncestorWhichIsA("Model")
-		while plot and not string.match(plot.Name, "^Plot_%d+$") do
-			plot = plot.Parent
-		end
-		pi = plot and tonumber(string.match(plot.Name, "%d+"))
-	end
-	local mine = myPlot()
-	local on = pi ~= nil and mine ~= nil and pi == mine
-	if prompt.Enabled ~= on then
-		prompt.Enabled = on
-	end
-end
-
 local function consider(d)
 	if d:IsA("BillboardGui") and d.Name == "Sign" then
 		signs[d] = classify(d) or false
-	elseif d:IsA("ProximityPrompt") and d.Name == "Prompt" then
-		prompts[d] = true
-		applyPrompt(d)
 	end
 end
 
 local function forget(d)
 	signs[d] = nil
-	prompts[d] = nil
 end
 
 local watched = setmetatable({}, { __mode = "k" })
@@ -306,13 +320,6 @@ function WorldBillboards.Tick()
 			end
 		end
 	end
-	for prompt in prompts do
-		if prompt.Parent then
-			applyPrompt(prompt)
-		else
-			prompts[prompt] = nil
-		end
-	end
 end
 
 -- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload) }
@@ -335,11 +342,6 @@ function WorldBillboards.Init(ctx, o)
 	if ctx and ctx.State and ctx.State.Signals then
 		ctx.State.Signals.FlightStateChanged:Connect(refreshPadSigns)
 	end
-	lp:GetAttributeChangedSignal("AssignedPlotIndex"):Connect(function()
-		for prompt in prompts do
-			applyPrompt(prompt)
-		end
-	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		if player ~= lp or prompt.Name ~= "Prompt" then
 			return
@@ -352,8 +354,6 @@ function WorldBillboards.Init(ctx, o)
 			opts.HubAction("Train", { On = lp:GetAttribute("Training") ~= true })
 		elseif station == "DailyChest" and open then
 			open("Daily")
-		elseif station == "Pedestal" and open then
-			open("Pets", { Slot = tonumber(prompt:GetAttribute("Slot")), PlotIndex = tonumber(prompt:GetAttribute("PlotIndex")) })
 		elseif station == "Index" and open then
 			open("Index")
 		end

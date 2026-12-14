@@ -85,8 +85,8 @@ Server -> Client:
 | `BuyWing` | `{ Tier: number }` (must be WingTier + 1, Stardust >= cost) |
 | `EquipWing` | `{ Tier: number }` (<= WingTier) |
 | `EquipPet` / `UnequipPet` | `{ Uid: string }` (V1: 1 Active Equip Slot) |
-| `EquipBest` | nil (best Role-weighted pet into the equip slot, then fill pedestals by income) |
-| `SetPedestals` | `{ Slot: number, Uid: string }` (Uid "" clears) |
+| `EquipBest` | nil (best Role-weighted pet into the equip slot; the pedestals refill by themselves, `Shared/PedestalPlan`) |
+| `SetPedestals` | `{ Slot: number, Uid: string }` (Day 9: checks only, changes nothing; pedestals are automatic) |
 | `CollectSlot` | `{ Slot: number }` ; `CollectAll`: nil |
 | `MergePets` | `{ Uids: { string } }` (3 identical Normal -> 1 Giant; 3 Giant -> 1 Colossal) |
 | `DeletePet` | `{ Uids: { string } }` (locked/equipped/pedestal pets refused) ; `LockPet`: `{ Uid, Locked: boolean }` |
@@ -105,7 +105,7 @@ Server -> Client:
 
 `Player` (all initialised on PlayerAdded): `Stardust`, `WingPower`, `WingTier` (1..6, highest owned), `EquippedWingTier`, `MultiPetTier` (1..4), `BagCapacity`, `MaxPedestals` (4..10), `OverdriveCharge` (0..100), `OverdriveRemaining` (s), `EffectiveLuck` (>= 1), `RandomItemsRestricted` (fail-closed true), `PaidTradingAllowed` (fail-closed false), `AssignedPlotIndex` (1..8), `ActiveState` ("Hub"\|"Flying"\|"Landing"; the server launch check is synchronous, so "Launching" exists only in `ClientState.FlightState`), `PityCounter`, `RestedSeconds`, `BestZone` (0..6), `FtueStep`, `DataLoaded` (bool), `PetCount`, `EquippedPetSpecies` (string, "" none), `EquippedPetScale`, `EquippedPetMut`, `SaluteBuffEndsUnix`, `Training` (bool), `VIP` (bool), `ShadowScore` (rejected-remote counter, flushed ~0.5 s).
 
-`workspace.Plots.Plot_<i>` (Model): `OwnerUserId` (0 = free), `OwnerName`. `Plot_<i>.Pedestal_<k>` (Part): `Unlocked` (bool), `PetSpecies` ("" empty), `PetScale`, `PetMut`, `PetRarity`, `IncomePerSec`, `Pending` (banked Stardust). HubServer writes; PetVisualController and the billboards read.
+`workspace.Plots.Plot_<i>` (Model): `OwnerUserId` (0 = free), `OwnerName`. `Plot_<i>.Pedestal_<k>` (Part): `Unlocked` (bool), `PetSpecies` ("" empty), `PetScale`, `PetSize` (SizeTier), `Bay` (studs of clear floor, baked), `ShownTop` (client-local), `PetMut`, `PetRarity`, `IncomePerSec`, `Pending` (banked Stardust). HubServer writes; PetVisualController and the billboards read.
 
 `workspace` (server): `ServerReady`, `ServerModules`, `PerfServerAvgMs/P95Ms/MaxMs/Top`. LocalPlayer (client-local): `ClientModules`, `PerfClientAvgMs/P95Ms/MaxMs/Top`.
 

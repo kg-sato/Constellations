@@ -20,6 +20,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleSc
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
+local PedestalPlan = require(Shared:WaitForChild("PedestalPlan", 10) :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
 
 type Info = { [string]: any }
@@ -51,7 +52,7 @@ local WING_MODEL = "ConstellationWings" -- unique, so avatar accessories named "
 local DEFAULT_ATTACH = CFrame.new(0, 0.25, 0.7)
 local NEXT_SIZE: { [string]: string } = { Normal = "Giant", Giant = "Colossal" }
 local PEDESTAL_DEFAULTS: { [string]: any } = {
-	Unlocked = false, PetSpecies = "", PetScale = 1, PetMut = "None", PetRarity = "", IncomePerSec = 0, Pending = 0,
+	Unlocked = false, PetSpecies = "", PetScale = 1, PetSize = "Normal", PetMut = "None", PetRarity = "", IncomePerSec = 0, Pending = 0,
 }
 local SETTING_BOOLS = { "ReducedMotion", "AutoSkip", "MusicOn" }
 
@@ -259,6 +260,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 			setIf(ped, "Unlocked", k <= unlocked)
 			setIf(ped, "PetSpecies", if pet then pet.SpeciesId else "")
 			setIf(ped, "PetScale", if pet then scaleOf(pet) else 1)
+			setIf(ped, "PetSize", if pet then pet.SizeTier or "Normal" else "Normal")
 			setIf(ped, "PetMut", if pet then pet.MutMod or "None" else "None")
 			setIf(ped, "PetRarity", if pet then pet.Rarity or "" else "")
 			setIf(ped, "IncomePerSec", math.floor(slotRate(data, k, pct, indexCount, mult) * 100 + 0.5) / 100)
@@ -303,9 +305,36 @@ local function assignPlot(player: Player): number?
 	return nil
 end
 
--- After every successful data change: Player attributes (SyncAttributes also writes PetCount, EquippedPet* and
--- EffectiveLuck), pedestal attributes, then the changed snapshot keys.
+-- Day 9: the pedestals fill themselves (shared/PedestalPlan). Banked Stardust stays with its slot. True when a pet moved.
+local function autoPlace(player: Player, data: any): boolean
+	local want = PedestalPlan.Plan(data.OwnedPets, data.EquippedPets[1], maxPed(player))
+	local changed, placed = false, false
+	for k, uid in want do
+		if data.PlotSlots[k].PetUid ~= uid then
+			data.PlotSlots[k].PetUid = uid
+			changed = true
+			placed = placed or uid ~= ""
+		end
+	end
+	if placed then
+		funnel(player, "FirstPedestalEquip")
+	end
+	return changed
+end
+
+-- After every successful data change: the pedestals when pets, the equip slot or the unlocked count moved, Player
+-- attributes (SyncAttributes also writes PetCount, EquippedPet* and EffectiveLuck), pedestal attributes, then the
+-- changed snapshot keys.
+local PLACE_KEYS = { "OwnedPets", "EquippedPets", "MaxPedestals" }
 local function commit(player: Player, data: any, keys: { string })
+	for _, key in PLACE_KEYS do
+		if table.find(keys, key) then
+			if autoPlace(player, data) and not table.find(keys, "PlotSlots") then
+				table.insert(keys, "PlotSlots")
+			end
+			break
+		end
+	end
 	pm.SyncAttributes(player)
 	local st = state[player]
 	if st then
@@ -665,9 +694,6 @@ actions.EquipPet = function(player: Player, p: any): (boolean, Info?)
 	if data.EquippedPets[1] == uid then
 		return true, { Uid = uid }
 	end
-	if slotOf(data, uid) then
-		return fail("Take that pet off its pedestal first")
-	end
 	if not equipReady(player) then
 		return fail("Slow down a little")
 	end
@@ -693,68 +719,40 @@ actions.UnequipPet = function(player: Player, p: any): (boolean, Info?)
 	return true, { Uid = uid }
 end
 
--- Equip slot: best Role-weighted stats (a tie goes to the lower earner so the bigger pet keeps a pedestal); then the
--- pedestals take the highest LuckMath.PedestalIncome pets. Banked Stardust stays with its slot.
+-- Equip slot: best Role-weighted stats (a tie goes to the lower earner so the bigger pet keeps a pedestal); commit then
+-- refills the pedestals.
 actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
 	if not inHub(player) then
 		return fail("Land first")
 	end
 	local data = pm.GetData(player)
-	local list: { { uid: string, score: number, income: number } } = {}
+	local best: { uid: string, score: number, income: number }? = nil
 	for uid, pet in data.OwnedPets do
 		if ownedPet(data, uid) then
-			table.insert(list, { uid = uid, score = equipScore(pet.SpeciesId), income = LuckMath.PedestalIncome(pet, 0, 0) })
+			local e = { uid = uid, score = equipScore(pet.SpeciesId), income = LuckMath.PedestalIncome(pet, 0, 0) }
+			if not best or e.score > best.score or (e.score == best.score and (e.income < best.income or (e.income == best.income and e.uid < best.uid))) then
+				best = e
+			end
 		end
 	end
-	if #list == 0 then
+	if not best then
 		return fail("You have no pets yet")
 	end
-	table.sort(list, function(a, b)
-		if a.score ~= b.score then
-			return a.score > b.score
+	if data.EquippedPets[1] ~= best.uid then
+		if not equipReady(player) then
+			return fail("Slow down a little")
 		end
-		if a.income ~= b.income then
-			return a.income < b.income
-		end
-		return a.uid < b.uid
-	end)
-	local best = list[1]
-	table.remove(list, 1)
-	table.sort(list, function(a, b)
-		if a.income ~= b.income then
-			return a.income > b.income
-		end
-		return a.uid < b.uid
-	end)
-	local unlocked = maxPed(player)
-	local want: { string } = table.create(PEDESTALS)
+		data.EquippedPets = { best.uid }
+		commit(player, data, { "EquippedPets" })
+	end
 	local placed = 0
-	local same = data.EquippedPets[1] == best.uid
-	for k = 1, PEDESTALS do
-		local e = if k <= unlocked then list[k] else nil
-		want[k] = if e then e.uid else ""
-		if e then
-			placed += 1
-		end
-		same = same and data.PlotSlots[k].PetUid == want[k]
+	for _, rec in data.PlotSlots do
+		placed += if rec.PetUid ~= "" then 1 else 0
 	end
-	if same then
-		return true, { Equipped = best.uid, Placed = placed }
-	end
-	if not equipReady(player) then
-		return fail("Slow down a little")
-	end
-	data.EquippedPets = { best.uid }
-	for k = 1, PEDESTALS do
-		data.PlotSlots[k].PetUid = want[k]
-	end
-	if placed > 0 then
-		funnel(player, "FirstPedestalEquip")
-	end
-	commit(player, data, { "EquippedPets", "PlotSlots" })
 	return true, { Equipped = best.uid, Placed = placed }
 end
 
+-- Kept for old callers and the remote whitelist: pedestals are automatic since Day 9, so this checks and changes nothing.
 actions.SetPedestals = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local uid = p and p.Uid
@@ -765,22 +763,10 @@ actions.SetPedestals = function(player: Player, p: any): (boolean, Info?)
 	if slot > maxPed(player) then
 		return fail("That pedestal is locked")
 	end
-	if uid ~= "" then
-		if not ownedPet(data, uid) then
-			return fail("You don't own that pet")
-		end
-		if data.EquippedPets[1] == uid then
-			return fail("Unequip that pet first")
-		end
-		local from = slotOf(data, uid)
-		if from then
-			data.PlotSlots[from].PetUid = "" -- moving between pedestals; the old slot keeps its banked Stardust
-		end
-		funnel(player, "FirstPedestalEquip")
+	if uid ~= "" and not ownedPet(data, uid) then
+		return fail("You don't own that pet")
 	end
-	data.PlotSlots[slot].PetUid = uid -- a pet already on this slot goes back to the bag
-	commit(player, data, { "PlotSlots" })
-	return true, { Slot = slot, Uid = uid }
+	return true, { Slot = if uid ~= "" then slotOf(data, uid) or 0 else slot, Uid = uid }
 end
 
 local function collect(player: Player, data: any, from: number, to: number): number
@@ -812,7 +798,7 @@ actions.CollectAll = function(player: Player, _p: any): (boolean, Info?)
 	return true, { Collected = n }
 end
 
--- 3 owned, unlocked, unused pets of the same species + SizeTier + MutMod -> 1 pet of the next SizeTier.
+-- 3 owned, unlocked pets (pedestals refill after) of the same species + SizeTier + MutMod -> 1 pet of the next SizeTier.
 actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local uids = p and p.Uids
@@ -833,8 +819,8 @@ actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 		if pet.Locked then
 			return fail("Unlock those pets first")
 		end
-		if inUse(data, uid) then
-			return fail("Take those pets off your pedestals and equip slot first")
+		if data.EquippedPets[1] == uid then
+			return fail("Unequip that pet first")
 		end
 		if first and (pet.SpeciesId ~= first.SpeciesId or pet.SizeTier ~= first.SizeTier or (pet.MutMod or "None") ~= (first.MutMod or "None")) then
 			return fail("Pets must match in species, size and mutation")
@@ -1209,6 +1195,7 @@ local function onLoaded(player: Player, data: any)
 	state[player] = st
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
+	autoPlace(player, data)
 	pm.SyncAttributes(player)
 	syncPlot(player, data, st)
 	table.insert(st.conns, player.CharacterAdded:Connect(function(char)
@@ -1414,15 +1401,22 @@ function HubServer.GetPlotIndex(player: Player): number?
 	return if st then st.plot else nil
 end
 
+-- PetGachaServer calls it after a landing or a granted pet: refill the pedestals from the new bag.
+function HubServer.AutoPlace(player: Player)
+	local data = pm and pm.GetData(player)
+	local st = state[player]
+	if data and st and autoPlace(player, data) then
+		syncPlot(player, data, st)
+		pm.PushSnapshot(player, { "PlotSlots" })
+	end
+end
+
 -- Wave 2 (MonetizationServer calls it once pass ownership is known: join check, purchase, Studio test toggle):
--- pets on pedestals past the unlocked count go back to the bag, then attributes, pedestals and snapshot refresh.
+-- commit refills the pedestals for the new unlocked count, then attributes and snapshot refresh.
 function HubServer.RefreshPedestals(player: Player)
 	local data = pm and pm.GetData(player)
 	if not data or not state[player] then
 		return
-	end
-	for k = maxPed(player) + 1, PEDESTALS do
-		data.PlotSlots[k].PetUid = ""
 	end
 	commit(player, data, { "PlotSlots", "MaxPedestals" })
 end

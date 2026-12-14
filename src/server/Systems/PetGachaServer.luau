@@ -174,6 +174,7 @@ local function finish(player: Player, data: any, b: Batch, keys: { string })
 	player:SetAttribute("PetCount", b.count)
 	player:SetAttribute("PityCounter", data.PityCounter)
 	pm.PushSnapshot(player, keys)
+	callOptional("HubServer", "AutoPlace", player)
 end
 
 local function activeEvent(): string?

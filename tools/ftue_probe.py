@@ -66,15 +66,7 @@ try:
     wait_step(3)
     time.sleep(3)
     shot("3_pedestal")
-    # step 3 -> 4: the first pet onto Pedestal 1 through the Pets screen slot picker
-    cli("p:SetAttribute('QAOpenScreen', 'Pets') return 1")
-    time.sleep(2)
-    cli("p:SetAttribute('QAPetSelect', '*') p:SetAttribute('QAPetAction', 'Pedestal') return 1")
-    time.sleep(1.5)
-    slot = cli("local b = p.PlayerGui:FindFirstChild('Slot1', true) return b and (string.gsub(b:GetFullName(), '^.-PlayerGui%.', '')) or 'none'")
-    cli(f"p:SetAttribute('QAPress', '') p:SetAttribute('QAPress', '{slot}') return 1")
-    time.sleep(1.5)
-    cli("p:SetAttribute('QAPetSelect', '') p:SetAttribute('QAPetAction', '') p:SetAttribute('QAPress', '') p:SetAttribute('QAOpenScreen', '') return 1")
+    # step 3 -> 4: the pedestals fill themselves; the hint passes after 5 s on screen
     wait_step(4)
     time.sleep(2)
     shot("4_upgrade")

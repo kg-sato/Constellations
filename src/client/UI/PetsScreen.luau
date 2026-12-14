@@ -7,9 +7,8 @@
 --   for the selected pet (LockPet), pills Equipped x/1, Pedestals x/MaxPedestals, Bag x/BagCapacity.
 --   Inspection card (right column; on phones it covers the grid with a BACK button): rotating ViewportFrame, star
 --   rank, name, rarity badge, size (1x / 1.75x / 2.5x), mutation, 4 stat rows from PetsConfig.EquipStatsFor and the
---   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Pedestal (slot picker -> SetPedestals),
---   Merge x3 (MergePets) and Delete. Pedestal mode: args { Slot, PlotIndex } from a pedestal prompt pre-selects the
---   slot, the card button becomes "PLACE ON #n".
+--   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Merge x3 (MergePets) and Delete. Pedestals fill
+--   themselves (Day 9, shared/PedestalPlan): the card only says where the pet stands ("ON PEDESTAL #n" or "IN YOUR BAG").
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -119,20 +118,7 @@ function PetsScreen.Build(body, args, api)
 	-- the three counters share what the buttons leave; under 80 px each they move to their own row above the bar
 	local narrow = (1 - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 3 * d.W < 80
 	local pillRowH = if narrow then 0.075 else 0
-	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, PedSlot = nil, Token = 0, Fresh = {} }
-
-	-- pedestal mode (own plot only)
-	if type(args) == "table" and tonumber(args.Slot) then
-		local own = tonumber(Kit.Attr("AssignedPlotIndex"))
-		if args.PlotIndex == nil or tonumber(args.PlotIndex) == own then
-			local slot = math.floor(tonumber(args.Slot))
-			if slot >= 1 and slot <= Kit.Num("MaxPedestals", 4) then
-				S.PedSlot = slot
-			else
-				Kit.Toast("Info", { Text = "That pedestal is locked. Unlock more in the Shop or the Index!" })
-			end
-		end
-	end
+	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {} }
 
 	---------------------------------------------------------------------------------------------- top row
 	local tabs = Kit.tabs(body, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "Pedestals" } }, { leftW * 0.36, tabH / 2 + 0.005, leftW * 0.7, tabH }, function(key)
@@ -330,9 +316,7 @@ function PetsScreen.Build(body, args, api)
 		el.Equip = cbtn("Equip", 1, 1, function()
 			S.CardAction("Equip")
 		end)
-		el.Pedestal = cbtn("Pedestal", 1, 2, function()
-			S.CardAction("Pedestal")
-		end)
+		el.Pedestal = UITheme.pill(content, { Name = "Where", Color = C.CharcoalDeep, Text = "", Size = UDim2.fromScale(el.ColW, bh * 0.8), Position = UDim2.fromScale(el.ColX[2], el.Row1), ZIndex = content.ZIndex + 4 })
 		el.Merge = cbtn("Merge", 2, 1, function()
 			S.CardAction("Merge")
 		end)
@@ -343,14 +327,14 @@ function PetsScreen.Build(body, args, api)
 		S.CardEl = el
 	end
 
-	-- 3 matching, unlocked, unused pets including the selected one (nil when not possible)
+	-- 3 matching, unlocked, unequipped pets including the selected one (nil when not possible)
 	local function mergeSet(e, list)
-		if not e or e.Pet.Locked or e.Equipped or e.Slot or not NEXT_SIZE[e.Pet.SizeTier or "Normal"] then
+		if not e or e.Pet.Locked or e.Equipped or not NEXT_SIZE[e.Pet.SizeTier or "Normal"] then
 			return nil, 0
 		end
 		local uids = { e.Uid }
 		for _, o in list do
-			if o.Uid ~= e.Uid and not o.Pet.Locked and not o.Equipped and not o.Slot and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
+			if o.Uid ~= e.Uid and not o.Pet.Locked and not o.Equipped and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
 				table.insert(uids, o.Uid)
 				if #uids == 3 then
 					break
@@ -408,13 +392,8 @@ function PetsScreen.Build(body, args, api)
 		else
 			Kit.setButton(el.Equip, "EQUIP", "Lime", false)
 		end
-		if S.PedSlot and e.Slot ~= S.PedSlot then
-			Kit.setButton(el.Pedestal, "PLACE ON #" .. S.PedSlot, "Lime", e.Equipped)
-		elseif e.Slot then
-			Kit.setButton(el.Pedestal, "REMOVE #" .. e.Slot, "Sky", false)
-		else
-			Kit.setButton(el.Pedestal, "PEDESTAL", "Sky", e.Equipped)
-		end
+		el.Pedestal.Label.Text = if e.Slot then "ON PEDESTAL #" .. e.Slot elseif e.Equipped then "FLIES WITH YOU" else "IN YOUR BAG"
+		el.Pedestal.Label.TextColor3 = if e.Slot then C.Cash else C.White
 		local set, n = mergeSet(e, list)
 		if not NEXT_SIZE[pet.SizeTier or "Normal"] then
 			Kit.setButton(el.Merge, "MAX SIZE", "Slate", true)
@@ -569,7 +548,7 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		empty.Visible = shown == 0
-		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "No pets on pedestals yet."
+		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "Your best pets stand here by themselves."
 		-- pills
 		local p = Kit.Profile()
 		local eq = if type(p.EquippedPets) == "table" then #p.EquippedPets else 0
@@ -598,7 +577,7 @@ function PetsScreen.Build(body, args, api)
 			modeText.Text = "Pick pets to delete"
 		else
 			Kit.setButton(equipBest, "Equip Best", "Lime", false)
-			modeText.Text = if S.PedSlot then "Pedestal #" .. S.PedSlot else ""
+			modeText.Text = ""
 		end
 		-- card
 		local sel = S.Selected and byUid[S.Selected]
@@ -666,35 +645,6 @@ function PetsScreen.Build(body, args, api)
 		end)
 	end
 
-	local function openSlotPicker(e)
-		local maxPed = Kit.Num("MaxPedestals", 4)
-		local p = Kit.Profile()
-		local slots = if type(p.PlotSlots) == "table" then p.PlotSlots else {}
-		local rows = if maxPed > 5 then 2 else 1
-		local perRow = math.ceil(maxPed / rows)
-		local btnH = math.max(0.12, d.T) -- body fractions
-		local cardH = math.min(0.98, (rows * (btnH + 0.03) + btnH + 0.06) / 0.76)
-		local pc, close = Kit.overlay(body, { Name = "SlotPicker", W = 0.86, H = cardH, Title = "PICK A PEDESTAL", TapOutside = true })
-		local h = btnH / cardH
-		for k = 1, maxPed do
-			local r, c = (k - 1) // perRow, (k - 1) % perRow
-			local s = slots[k]
-			local other = if type(s) == "table" and type(s.PetUid) == "string" and s.PetUid ~= "" then byUid[s.PetUid] else nil
-			local name = if other and other.Def then other.Def.Name else "EMPTY"
-			Kit.button(pc, {
-				Name = "Slot" .. k,
-				Text = string.format("#%d %s", k, name),
-				Kind = if other then "Slate" else "Lime",
-				Rect = { (c + 0.5) / perRow * 0.94 + 0.03, 0.23 + (r * (btnH + 0.03) + btnH / 2) / cardH, 0.94 / perRow - 0.015, h },
-				OnActivated = function()
-					close()
-					Kit.HubAction("SetPedestals", { Slot = k, Uid = e.Uid })
-				end,
-			})
-		end
-		Kit.button(pc, { Name = "Cancel", Text = "CANCEL", Kind = "Slate", Rect = { 0.5, 1 - (0.03 + btnH / 2) / cardH, 0.36, h }, OnActivated = close })
-	end
-
 	function S.CardAction(what)
 		local e = byUid[S.Selected or ""]
 		if not e then
@@ -702,14 +652,6 @@ function PetsScreen.Build(body, args, api)
 		end
 		if what == "Equip" then
 			Kit.HubAction(if e.Equipped then "UnequipPet" else "EquipPet", { Uid = e.Uid })
-		elseif what == "Pedestal" then
-			if S.PedSlot and e.Slot ~= S.PedSlot then
-				Kit.HubAction("SetPedestals", { Slot = S.PedSlot, Uid = e.Uid })
-			elseif e.Slot then
-				Kit.HubAction("SetPedestals", { Slot = e.Slot, Uid = "" })
-			else
-				openSlotPicker(e)
-			end
 		elseif what == "Merge" then
 			local set = mergeSet(e, entries)
 			if set then
@@ -749,7 +691,7 @@ function PetsScreen.Build(body, args, api)
 	end)
 	if game:GetService("RunService"):IsStudio() then -- Studio-only QA seam: LocalPlayer QAPetSelect = species id ("*" = the first pet) selects it
 		local lp = game:GetService("Players").LocalPlayer
-		-- QAPetAction = a card button name ("Pedestal", "Merge", "Delete") presses it for the selected pet (the dialogs
+		-- QAPetAction = a card button name ("Merge", "Delete") presses it for the selected pet (the dialogs
 		-- they open; taps miss under device emulation)
 		bag.add(lp:GetAttributeChangedSignal("QAPetAction"):Connect(function()
 			local a = lp:GetAttribute("QAPetAction")

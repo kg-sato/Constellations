@@ -129,6 +129,8 @@ local function nearPad()
 	return r ~= nil and flat(r.Position, HUB.LaunchPad) <= HUB.LaunchPadRadius
 end
 
+local baseShownAt = nil -- os.clock() when the base hint (step 3) first showed
+
 -- true once the player has done step s + 1 (s = finished steps); later progress also counts
 local function stepDone(s)
 	local fs = State.FlightState
@@ -139,7 +141,8 @@ local function stepDone(s)
 	elseif s == 2 then
 		return petCount() > 0 or petPlaced()
 	elseif s == 3 then
-		return petPlaced() or upgraded()
+		-- the pedestals fill themselves (Day 9), so this hint only has to be read: 5 s on screen
+		return upgraded() or (baseShownAt ~= nil and os.clock() - baseShownAt > 5)
 	elseif s == 4 then
 		return upgraded()
 	elseif s == 5 then
@@ -163,7 +166,7 @@ local function plan(s)
 	elseif s == 3 then
 		local plot = num(lp:GetAttribute("AssignedPlotIndex"))
 		local target = if WorldConfig.Plots[plot] then WorldConfig.PedestalPosition(plot, 1) else nil
-		return "Put your pet on Pedestal 1", "glyph_pedestal", target
+		return "Pets earn Stardust at your base!", "glyph_pedestal", target
 	elseif s == 4 then
 		local def = WingsConfig.List[2]
 		local need = (if def then num(def.Cost) else 0) - num(lp:GetAttribute("Stardust"))
@@ -370,6 +373,9 @@ local function tick()
 	local text, icon, target = nil, nil, nil
 	if not done and State.FlightState == "Hub" then -- hub only; a finished step keeps quiet while the server catches up
 		text, icon, target = plan(s)
+		if s == 3 and text then
+			baseShownAt = baseShownAt or now
+		end
 	end
 	setCoach(text, icon)
 	setGuide(target)

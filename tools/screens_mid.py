@@ -47,10 +47,9 @@ try:
         time.sleep(1.0)
         studio.run(LP + "p:SetAttribute('QAOpenScreen', 'Pets') return 1", "Client")
         time.sleep(2.0)
-        # the card, then the dialogs its buttons open (Rainbow Pegasus: the longest rarity tag; Sky Chick: never on a
-        # pedestal, so Pedestal opens the slot picker; Lightning Griffin x3: the longest merge question)
-        for shot, pet, action in (("Pets_card", "StormDragon", ""), ("Pets_delete", "RainbowPegasus", "Delete"), ("Pets_slots", "SkyChick", "Pedestal"),
-                                   ("Pets_merge", "LightningGriffin", "Merge")):
+        # the card, then the dialogs its buttons open (Rainbow Pegasus: the longest rarity tag; Lightning
+        # Griffin x3: the longest merge question)
+        for shot, pet, action in (("Pets_card", "StormDragon", ""), ("Pets_delete", "RainbowPegasus", "Delete"), ("Pets_merge", "LightningGriffin", "Merge")):
             studio.run(LP + f"p:SetAttribute('QAPetSelect', '{pet}') p:SetAttribute('QAPetAction', '{action}') return 1", "Client")
             time.sleep(1.5)
             probe = studio.run(ui_sweep.PROBE, "Client")

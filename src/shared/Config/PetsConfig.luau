@@ -69,6 +69,15 @@ PetsConfig.RoleBoost = 1.5
 PetsConfig.BaseIncomePerSec = 1 -- Stardust/sec of a Normal, unmutated Common on a pedestal
 PetsConfig.IndexStardustPctPerPet = 1.5 -- Pet Index: +1.5% Stardust per unique pet
 
+-- Floor a Normal-size pet fills (the larger of width and length, studs, from assets/models/SculptPets/*.json): the size
+-- PedestalPlan sorts by and the pedestal display clamps to.
+PetsConfig.Footprint = {
+	SkyChick = 2.85, CloudSlime = 5.82, WindBunny = 3.37, PrismFox = 4.86, SparkWolf = 5.18, OrbitDrone = 4.70,
+	CloudPuppy = 4.30, SkyUnicorn = 3.54, ThunderOwl = 1.98, StarHamster = 3.51, AlienJelly = 2.98, GoldenRobin = 4.49,
+	LightningGriffin = 5.00, MechaDog = 4.90, MoonRabbit = 2.02, GalaxyShark = 6.50, RainbowPegasus = 7.56, CraterGolem = 4.11,
+	CosmicLion = 7.56, StormDragon = 7.54, AstroCat = 5.70, LunarWolf = 5.90, StarlightPhoenix = 7.96, NebulaDragon = 8.16,
+} :: { [string]: number }
+
 local function c(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end

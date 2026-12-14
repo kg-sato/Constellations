@@ -26,6 +26,7 @@ local okAll, err = pcall(function()
 	local CorridorMath = require(tmp.Shared.CorridorMath)
 	local SpawnPlan = require(tmp.Shared.SpawnPlan)
 	local Remotes = require(tmp.Shared.Remotes)
+	local PedestalPlan = require(tmp.Shared.PedestalPlan)
 	require(tmp.Shared.Signal)
 	require(tmp.Shared.PerfStats)
 	require(tmp.Shared.AudioConfig)
@@ -154,6 +155,41 @@ local okAll, err = pcall(function()
 	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
 	check("no shop eggs", ShopConfig.Eggs == nil)
 	check("pity max", EventsConfig.PityMax > 0)
+	-- Day 9: automatic pedestals
+	local bag = {}
+	for i, id in { "SkyChick", "WindBunny", "CloudPuppy", "GoldenRobin", "CloudSlime", "PrismFox", "SkyUnicorn", "RainbowPegasus", "SparkWolf", "ThunderOwl" } do
+		bag["p" .. i] = { SpeciesId = id, SizeTier = "Normal", MutMod = "None" }
+	end
+	bag.big = { SpeciesId = "SkyChick", SizeTier = "Colossal", MutMod = "Cosmic" } -- 36x a Sky Chick
+	bag.nebula = { SpeciesId = "NebulaDragon", SizeTier = "Normal", MutMod = "None" }
+	bag.mystery = { SpeciesId = "NotAPet", SizeTier = "Normal" }
+	local plan = PedestalPlan.Plan(bag, "nebula", 4)
+	local have = table.concat(plan, ",")
+	local top4 = {}
+	for uid, pet in bag do
+		if uid ~= "nebula" and uid ~= "mystery" then
+			table.insert(top4, { uid, LuckMath.PedestalIncome(pet, 0, 0) })
+		end
+	end
+	table.sort(top4, function(a, b)
+		return a[2] > b[2]
+	end)
+	local right = #plan == 10 and plan[5] == "" and plan[10] == ""
+	local widest, widestUid = 0, ""
+	for k = 1, 4 do
+		right = right and bag[plan[k]] ~= nil and LuckMath.PedestalIncome(bag[plan[k]], 0, 0) >= top4[4][2]
+		if right and PedestalPlan.Need(bag[plan[k]]) > widest then
+			widest, widestUid = PedestalPlan.Need(bag[plan[k]]), plan[k]
+		end
+	end
+	check("pedestals: top 4 earners, equipped pet out, widest in the centre", right and plan[1] == widestUid and not table.find(plan, "nebula"), have)
+	check("pedestals: same answer twice, empty bag, all ten", table.concat(PedestalPlan.Plan(bag, "nebula", 4), ",") == have
+		and table.concat(PedestalPlan.Plan({}, nil, 4), "") == "" and not table.find(PedestalPlan.Plan(bag, nil, 10), ""))
+	for _, def in PetsConfig.List do
+		if not PetsConfig.Footprint[def.Id] then
+			check("footprint " .. def.Id, false)
+		end
+	end
 end)
 if not okAll then
 	fails += 1

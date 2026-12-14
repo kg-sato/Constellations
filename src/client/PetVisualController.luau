@@ -1090,11 +1090,18 @@ local function refreshPedestal(ped: BasePart)
 	local socket = ped:FindFirstChild("PetSocket")
 	local pos = if socket and socket:IsA("Attachment") then socket.WorldPosition else (ped.CFrame * CFrame.new(0, ped.Size.Y / 2, 0)).Position
 	local dir = (if socket and socket:IsA("Attachment") then socket.WorldCFrame else ped.CFrame).LookVector -- the plot's open front
+	-- a pet wider than its bay is drawn smaller, but a Giant never under 1.3x and a Colossal never under 1.6x, so the size
+	-- still reads; the sign always shows the true size (Day 9)
+	local bay = tonumber(ped:GetAttribute("Bay")) or 8
+	local fit = bay * 1.25 / (PetsConfig.Footprint[species] or 5)
+	scale = math.min(scale, math.max(fit, if scale >= 2.5 then 1.6 elseif scale >= 1.75 then 1.3 else 1))
 	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
 	local flying = model:GetAttribute("Flying") == true
 	local base = CFrame.lookAt(pos, pos + dir) + Vector3.new(0, if flying then 0.8 * scale else 0.05, 0)
 	model:PivotTo(base)
 	model.Parent = pedFolder
+	local boxCF, boxSize = model:GetBoundingBox()
+	ped:SetAttribute("ShownTop", boxCF.Y + boxSize.Y / 2 - pos.Y) -- client-local: WorldBillboards lifts the sign over it
 	local ringD = math.max(ped.Size.X, ped.Size.Z) * 1.15 + 0.5 -- glow plate hugging the pedestal top
 	local ring = Instance.new("Part")
 	ring.Name = "RarityRing"
