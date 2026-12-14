@@ -70,7 +70,7 @@ for _, d in model:GetDescendants() do
 				d.Color = Color3.new(1, 1, 1) -- S4 meshes carry vertex colours, which multiply with Color
 			end
 			pcall(function()
-				d.RenderFidelity = Enum.RenderFidelity.Performance
+				d.RenderFidelity = Enum.RenderFidelity.Automatic -- Performance melts voxel meshes
 			end)
 		else
 			d.Material = Enum.Material.SmoothPlastic

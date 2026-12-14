@@ -98,5 +98,165 @@
   "assetId": "106330898250770",
   "kind": "Pet",
   "time": "2026-12-07 15:03"
+ },
+ "ArmillaryRing": {
+  "assetId": "100054460379552",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 10:04"
+ },
+ "BasaltSpire": {
+  "assetId": "102735382647822",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:51"
+ },
+ "CryoShard": {
+  "assetId": "83230803456566",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:51"
+ },
+ "CrystalComet": {
+  "assetId": "102998376638847",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:51"
+ },
+ "CrystalPagoda": {
+  "assetId": "74300213916081",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:52"
+ },
+ "FlatCumulus": {
+  "assetId": "140604882614541",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:52"
+ },
+ "LayeredDeck": {
+  "assetId": "103489877575002",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:52"
+ },
+ "LunarAsteroid": {
+  "assetId": "135368275035627",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:52"
+ },
+ "MoonTempleArch": {
+  "assetId": "88940493980948",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:52"
+ },
+ "PlasmaMine": {
+  "assetId": "88826309928753",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:53"
+ },
+ "RainbowArch": {
+  "assetId": "100840330331880",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:53"
+ },
+ "RuinPillar": {
+  "assetId": "75739734855450",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:53"
+ },
+ "StarRing": {
+  "assetId": "125249949867104",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:53"
+ },
+ "StormAnvil": {
+  "assetId": "130469247702967",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:53"
+ },
+ "TieredIsle": {
+  "assetId": "89440124664193",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:54"
+ },
+ "TrussRing": {
+  "assetId": "88318123084871",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:54"
+ },
+ "WispyRibbon": {
+  "assetId": "106283911213366",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:54"
+ },
+ "Pickup_FallenStar": {
+  "assetId": "74392889790745",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:55"
+ },
+ "Pickup_GoldenFeather": {
+  "assetId": "122913005361199",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:55"
+ },
+ "Pickup_Moonstone": {
+  "assetId": "86658662804279",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:55"
+ },
+ "Pickup_PrismStar": {
+  "assetId": "75382462549757",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:55"
+ },
+ "Pickup_SolarCell": {
+  "assetId": "121689481147183",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:55"
+ },
+ "Pickup_SparkOrb": {
+  "assetId": "111864228529891",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:56"
+ },
+ "VoidRift": {
+  "assetId": "84976022029609",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:56"
+ },
+ "VoxBall": {
+  "assetId": "136730625381638",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:56"
+ },
+ "VoxDisc": {
+  "assetId": "118025226888706",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 09:57"
+ },
+ "ArchGate_2": {
+  "assetId": "84607754449030",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 10:03"
+ },
+ "ArchGate_3": {
+  "assetId": "105874031421943",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 10:03"
+ },
+ "ArchGate_4": {
+  "assetId": "107853098988104",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 10:04"
+ },
+ "ArchGate_5": {
+  "assetId": "70811673798038",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 10:04"
+ },
+ "ArchGate_6": {
+  "assetId": "91344942577838",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 10:04"
+ },
+ "TeslaCoil": {
+  "assetId": "109139578083222",
+  "kind": "CorridorProp",
+  "time": "2026-12-14 10:05"
  }
 }

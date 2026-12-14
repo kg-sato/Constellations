@@ -1,0 +1,130 @@
+{
+ "ArmillaryRing": {
+  "sha": "7275cc9cdced89b545beb82ed667a21f406fbed5",
+  "assetId": "100054460379552"
+ },
+ "BasaltSpire": {
+  "sha": "9ae1e6d4cb5e861fd9ad8b87e9c29a90a98b1b4e",
+  "assetId": "102735382647822"
+ },
+ "CryoShard": {
+  "sha": "b28cb22eab53f8cc287a9af35028abb1dd5ea18b",
+  "assetId": "83230803456566"
+ },
+ "CrystalComet": {
+  "sha": "6b827687c859a4a27bd592b26d044d13766c5f90",
+  "assetId": "102998376638847"
+ },
+ "CrystalPagoda": {
+  "sha": "a67ac15e32c4a4837e5f28056f37fdff72dcd0a2",
+  "assetId": "74300213916081"
+ },
+ "FlatCumulus": {
+  "sha": "81f16f42ad3d0c4dfa8d33bdac21cb79547709e7",
+  "assetId": "140604882614541"
+ },
+ "LayeredDeck": {
+  "sha": "eca5d08ec645e5ea716e1563f4d6e91dd89626fa",
+  "assetId": "103489877575002"
+ },
+ "LunarAsteroid": {
+  "sha": "6c28a2d19c3ba560944750fab02989307330c42c",
+  "assetId": "135368275035627"
+ },
+ "MoonTempleArch": {
+  "sha": "a355acfed51482a58eea89fab51db5639abe329c",
+  "assetId": "88940493980948"
+ },
+ "PlasmaMine": {
+  "sha": "86d229a924b9b4af98c186bd8a2399b2b15d2c0a",
+  "assetId": "88826309928753"
+ },
+ "RainbowArch": {
+  "sha": "6b43b16773d0a3c9a96160fb0a5b17937592a49d",
+  "assetId": "100840330331880"
+ },
+ "RuinPillar": {
+  "sha": "495fa61c83a66c55e18634ab4db8317774d84228",
+  "assetId": "75739734855450"
+ },
+ "StarRing": {
+  "sha": "08ec20fb74bbe0530469f2d6fa5a1961d68925f7",
+  "assetId": "125249949867104"
+ },
+ "StormAnvil": {
+  "sha": "896755a066f9434b1b8bb8763d9bd6d31f86eb14",
+  "assetId": "130469247702967"
+ },
+ "TieredIsle": {
+  "sha": "08deef04f0ebda72e853beca675db70882e1eac6",
+  "assetId": "89440124664193"
+ },
+ "TrussRing": {
+  "sha": "db562de5283d43e3e0a9ca200147c659d242b706",
+  "assetId": "88318123084871"
+ },
+ "WispyRibbon": {
+  "sha": "9272673d89ced7cbd6315ba4640990e4d7d7fced",
+  "assetId": "106283911213366"
+ },
+ "Pickup_FallenStar": {
+  "sha": "6693293e6a60ab99701ea311456ff68d4d63529e",
+  "assetId": "74392889790745"
+ },
+ "Pickup_GoldenFeather": {
+  "sha": "d64e267e7d7908c0ce8233744cbe78961b3a578f",
+  "assetId": "122913005361199"
+ },
+ "Pickup_Moonstone": {
+  "sha": "b8e1831b055693a3bea32334e688ee0820b675de",
+  "assetId": "86658662804279"
+ },
+ "Pickup_PrismStar": {
+  "sha": "7395c4e1adb1f46f6818975f6fc10e518780553d",
+  "assetId": "75382462549757"
+ },
+ "Pickup_SolarCell": {
+  "sha": "ac95ef04634a0964eec974bfbc1f5fd07ca66926",
+  "assetId": "121689481147183"
+ },
+ "Pickup_SparkOrb": {
+  "sha": "26f88043087c8ad8c6044585dbe9b8b6ff1b7b2c",
+  "assetId": "111864228529891"
+ },
+ "VoidRift": {
+  "sha": "b9003a396c804c889136883d03e1c1fe15afa821",
+  "assetId": "84976022029609"
+ },
+ "VoxBall": {
+  "sha": "3d9015b8f4b77989d833643eb04f690276c2435c",
+  "assetId": "136730625381638"
+ },
+ "VoxDisc": {
+  "sha": "0579c9f3ba38ebab145f782b3140ce8f8eed148c",
+  "assetId": "118025226888706"
+ },
+ "ArchGate_2": {
+  "sha": "4cc1527c53b2946b3f082e9c67cd968577299b0b",
+  "assetId": "84607754449030"
+ },
+ "ArchGate_3": {
+  "sha": "34815bef9955c3ffb998bbd53075f59d3f5c8f91",
+  "assetId": "105874031421943"
+ },
+ "ArchGate_4": {
+  "sha": "a7b04a4c9bf758d13e15255d852bf70150acc4ce",
+  "assetId": "107853098988104"
+ },
+ "ArchGate_5": {
+  "sha": "b04205edb2cbbdad0adf7c31bb07585752ffd037",
+  "assetId": "70811673798038"
+ },
+ "ArchGate_6": {
+  "sha": "8c3e24b6899537ee8eb7c78f5b61e9646d091af0",
+  "assetId": "91344942577838"
+ },
+ "TeslaCoil": {
+  "sha": "a15636f704afd92f18b83694f648a9b70b7d5deb",
+  "assetId": "109139578083222"
+ }
+}

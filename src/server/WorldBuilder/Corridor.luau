@@ -64,7 +64,7 @@ local GATE1_EDGE_INSET = 9 -- Gate_1 stands this far inside the hub floor's -Z e
 local Corridor = {}
 
 local function dp(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?, transparency: number?): Part
-	return Util.Part({ Name = name, Size = size, CFrame = cf, Color = color, Material = material, Shape = shape, Transparency = transparency, Parent = parent })
+	return Util.Part({ Name = name, Size = size, CFrame = cf, Color = color, Material = material, Shape = shape, Transparency = transparency, Voxel = true, Parent = parent })
 end
 
 local CTX: Ctx? = nil -- set by Corridor.Build (asset lookups from the decor builders)
@@ -900,7 +900,7 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 			local body = ring and ring:FindFirstChildWhichIsA("MeshPart", true)
 			if body then
 				local b = body :: BasePart
-				b.Material, b.Color = NEON, RGB(255, 240, 190) -- vertex-coloured gold went rust-red under the Z6 purple night
+				b.Material, b.Color = NEON, RGB(175, 135, 70) -- vertex-coloured gold went rust-red under the Z6 purple night
 				Util.SpinBlades({ b }, frame.Position, frame.LookVector)
 			end
 			if odd then

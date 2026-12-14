@@ -2989,5 +2989,248 @@
   "assetId": "132449433385095",
   "name": "Constellation_SculptPet_WindBunny",
   "time": "2026-12-14 01:20"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArmillaryRing.glb",
+  "type": "Model",
+  "assetId": "111263192872229",
+  "name": "Constellation ArmillaryRing",
+  "time": "2026-12-14 09:51"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\BasaltSpire.glb",
+  "type": "Model",
+  "assetId": "102735382647822",
+  "name": "Constellation BasaltSpire",
+  "time": "2026-12-14 09:51"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\CryoShard.glb",
+  "type": "Model",
+  "assetId": "83230803456566",
+  "name": "Constellation CryoShard",
+  "time": "2026-12-14 09:51"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\CrystalComet.glb",
+  "type": "Model",
+  "assetId": "102998376638847",
+  "name": "Constellation CrystalComet",
+  "time": "2026-12-14 09:51"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\CrystalPagoda.glb",
+  "type": "Model",
+  "assetId": "74300213916081",
+  "name": "Constellation CrystalPagoda",
+  "time": "2026-12-14 09:52"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\FlatCumulus.glb",
+  "type": "Model",
+  "assetId": "140604882614541",
+  "name": "Constellation FlatCumulus",
+  "time": "2026-12-14 09:52"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\LayeredDeck.glb",
+  "type": "Model",
+  "assetId": "103489877575002",
+  "name": "Constellation LayeredDeck",
+  "time": "2026-12-14 09:52"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\LunarAsteroid.glb",
+  "type": "Model",
+  "assetId": "135368275035627",
+  "name": "Constellation LunarAsteroid",
+  "time": "2026-12-14 09:52"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\MoonTempleArch.glb",
+  "type": "Model",
+  "assetId": "88940493980948",
+  "name": "Constellation MoonTempleArch",
+  "time": "2026-12-14 09:52"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\PlasmaMine.glb",
+  "type": "Model",
+  "assetId": "88826309928753",
+  "name": "Constellation PlasmaMine",
+  "time": "2026-12-14 09:53"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\RainbowArch.glb",
+  "type": "Model",
+  "assetId": "100840330331880",
+  "name": "Constellation RainbowArch",
+  "time": "2026-12-14 09:53"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\RuinPillar.glb",
+  "type": "Model",
+  "assetId": "75739734855450",
+  "name": "Constellation RuinPillar",
+  "time": "2026-12-14 09:53"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\StarRing.glb",
+  "type": "Model",
+  "assetId": "125249949867104",
+  "name": "Constellation StarRing",
+  "time": "2026-12-14 09:53"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\StormAnvil.glb",
+  "type": "Model",
+  "assetId": "130469247702967",
+  "name": "Constellation StormAnvil",
+  "time": "2026-12-14 09:53"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\TieredIsle.glb",
+  "type": "Model",
+  "assetId": "89440124664193",
+  "name": "Constellation TieredIsle",
+  "time": "2026-12-14 09:54"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\TrussRing.glb",
+  "type": "Model",
+  "assetId": "88318123084871",
+  "name": "Constellation TrussRing",
+  "time": "2026-12-14 09:54"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\WispyRibbon.glb",
+  "type": "Model",
+  "assetId": "106283911213366",
+  "name": "Constellation WispyRibbon",
+  "time": "2026-12-14 09:54"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_FallenStar.glb",
+  "type": "Model",
+  "assetId": "74392889790745",
+  "name": "Constellation Pickup_FallenStar",
+  "time": "2026-12-14 09:54"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_GoldenFeather.glb",
+  "type": "Model",
+  "assetId": "122913005361199",
+  "name": "Constellation Pickup_GoldenFeather",
+  "time": "2026-12-14 09:55"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_Moonstone.glb",
+  "type": "Model",
+  "assetId": "86658662804279",
+  "name": "Constellation Pickup_Moonstone",
+  "time": "2026-12-14 09:55"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_PrismStar.glb",
+  "type": "Model",
+  "assetId": "75382462549757",
+  "name": "Constellation Pickup_PrismStar",
+  "time": "2026-12-14 09:55"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_SolarCell.glb",
+  "type": "Model",
+  "assetId": "121689481147183",
+  "name": "Constellation Pickup_SolarCell",
+  "time": "2026-12-14 09:55"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_SparkOrb.glb",
+  "type": "Model",
+  "assetId": "111864228529891",
+  "name": "Constellation Pickup_SparkOrb",
+  "time": "2026-12-14 09:56"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\VoidRift.glb",
+  "type": "Model",
+  "assetId": "84976022029609",
+  "name": "Constellation VoidRift",
+  "time": "2026-12-14 09:56"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\VoxBall.glb",
+  "type": "Model",
+  "assetId": "136730625381638",
+  "name": "Constellation VoxBall",
+  "time": "2026-12-14 09:56"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\VoxDisc.glb",
+  "type": "Model",
+  "assetId": "118025226888706",
+  "name": "Constellation VoxDisc",
+  "time": "2026-12-14 09:57"
+ },
+ {
+  "file": "assets/textures/CheckerStud.png (tools/art/stud_floor.py, Day 9 floor studs)",
+  "type": "Image",
+  "assetId": "112224372741101",
+  "note": "uploaded via Studio upload_image 2026-12-14"
+ },
+ {
+  "file": "assets/textures/StudTile.png (tools/art/stud_floor.py, Day 9 floor studs)",
+  "type": "Image",
+  "assetId": "97279848475391",
+  "note": "uploaded via Studio upload_image 2026-12-14"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_2.glb",
+  "type": "Model",
+  "assetId": "84607754449030",
+  "name": "Constellation ArchGate_2",
+  "time": "2026-12-14 10:03"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_3.glb",
+  "type": "Model",
+  "assetId": "105874031421943",
+  "name": "Constellation ArchGate_3",
+  "time": "2026-12-14 10:03"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_4.glb",
+  "type": "Model",
+  "assetId": "107853098988104",
+  "name": "Constellation ArchGate_4",
+  "time": "2026-12-14 10:04"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_5.glb",
+  "type": "Model",
+  "assetId": "70811673798038",
+  "name": "Constellation ArchGate_5",
+  "time": "2026-12-14 10:04"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_6.glb",
+  "type": "Model",
+  "assetId": "91344942577838",
+  "name": "Constellation ArchGate_6",
+  "time": "2026-12-14 10:04"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArmillaryRing.glb",
+  "type": "Model",
+  "assetId": "100054460379552",
+  "name": "Constellation ArmillaryRing",
+  "time": "2026-12-14 10:04"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\TeslaCoil.glb",
+  "type": "Model",
+  "assetId": "109139578083222",
+  "name": "Constellation TeslaCoil",
+  "time": "2026-12-14 10:05"
  }
 ]

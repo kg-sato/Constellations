@@ -27,6 +27,7 @@ export type PartSpec = {
 	Solid: boolean?, -- true: players collide with it; false/nil: decor
 	Shadow: boolean?, -- default = Solid
 	Transparency: number?,
+	Voxel: boolean?, -- Ball / Cylinder of 3 studs or more: draw the stepped voxel stand-in
 	Parent: Instance?,
 }
 
@@ -68,7 +69,33 @@ local function apply(p: BasePart, spec: PartSpec)
 	p.Parent = spec.Parent
 end
 
+-- Day 9 art pass (spec.Voxel): a decor Ball or Cylinder drawn with its stepped voxel stand-in
+-- (Assets.CorridorProps.VoxBall / VoxDisc, tinted by Color), so no smooth primitive breaks the corridor's block style
+local function voxel(spec: PartSpec): MeshPart?
+	local s = spec.Size
+	if spec.Voxel ~= true or math.max(s.X, s.Y, s.Z) < 3 or (spec.Transparency or 0) >= 1 then
+		return nil
+	end
+	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+	local f = assets and assets:FindFirstChild("CorridorProps")
+	local src = f and f:FindFirstChild(if spec.Shape == Enum.PartType.Ball then "VoxBall" else "VoxDisc")
+	local mesh = src and src:FindFirstChildWhichIsA("MeshPart", true)
+	if not mesh then
+		return nil
+	end
+	local p = mesh:Clone()
+	p:ClearAllChildren()
+	return p
+end
+
 function Util.Part(spec: PartSpec): Part
+	if spec.Shape == Enum.PartType.Ball or spec.Shape == Enum.PartType.Cylinder then
+		local v = voxel(spec)
+		if v then
+			apply(v, spec)
+			return v :: any
+		end
+	end
 	local p = Instance.new("Part")
 	p.Shape = spec.Shape or Enum.PartType.Block -- before Size: Ball forces a uniform size
 	apply(p, spec)
@@ -241,7 +268,7 @@ function Util.Asset(ctx: Ctx, folder: string, name: string): Model?
 			if d:IsA("MeshPart") then
 				local mesh: any = d
 				pcall(function()
-					mesh.RenderFidelity = Enum.RenderFidelity.Performance
+					mesh.RenderFidelity = Enum.RenderFidelity.Automatic -- Performance simplified the voxel walls into melted shapes
 				end)
 			end
 		end

@@ -435,5 +435,261 @@
     2.25
    ]
   }
+ },
+ "FlatCumulus": {
+  "tris": 466,
+  "size": [
+   21.6,
+   8.4,
+   10.8
+  ]
+ },
+ "LayeredDeck": {
+  "tris": 360,
+  "size": [
+   35.2,
+   8.0,
+   16.0
+  ]
+ },
+ "WispyRibbon": {
+  "tris": 250,
+  "size": [
+   33.0,
+   4.4,
+   7.7
+  ]
+ },
+ "StormAnvil": {
+  "tris": 626,
+  "size": [
+   25.6,
+   17.6,
+   16.0
+  ]
+ },
+ "RainbowArch": {
+  "tris": 1258,
+  "size": [
+   256.5,
+   133.0,
+   28.5
+  ]
+ },
+ "StarRing": {
+  "tris": 432,
+  "size": [
+   24.8,
+   24.8,
+   2.48
+  ]
+ },
+ "LunarAsteroid": {
+  "tris": 546,
+  "size": [
+   19.5,
+   15.75,
+   9.0
+  ]
+ },
+ "RuinPillar": {
+  "tris": 442,
+  "size": [
+   12.0,
+   29.25,
+   9.0
+  ]
+ },
+ "MoonTempleArch": {
+  "tris": 332,
+  "size": [
+   24.0,
+   40.0,
+   12.0
+  ]
+ },
+ "CrystalComet": {
+  "tris": 220,
+  "size": [
+   4.4,
+   7.7,
+   29.7
+  ]
+ },
+ "CrystalPagoda": {
+  "tris": 1072,
+  "size": [
+   20.0,
+   39.0,
+   20.0
+  ]
+ },
+ "BasaltSpire": {
+  "tris": 666,
+  "size": [
+   16.0,
+   45.0,
+   12.0
+  ]
+ },
+ "TieredIsle": {
+  "tris": 780,
+  "size": [
+   34.0,
+   27.0,
+   20.0
+  ]
+ },
+ "CryoShard": {
+  "tris": 644,
+  "size": [
+   16.0,
+   16.0,
+   14.0
+  ]
+ },
+ "PlasmaMine": {
+  "tris": 556,
+  "size": [
+   11.2,
+   11.2,
+   11.2
+  ]
+ },
+ "ArmillaryRing": {
+  "tris": 1048,
+  "size": [
+   200.0,
+   200.0,
+   5.0
+  ]
+ },
+ "TrussRing": {
+  "tris": 728,
+  "size": [
+   224.0,
+   168.0,
+   8.0
+  ]
+ },
+ "VoxBall": {
+  "tris": 420,
+  "size": [
+   9.0,
+   9.0,
+   9.0
+  ]
+ },
+ "VoxDisc": {
+  "tris": 84,
+  "size": [
+   1.0,
+   12.0,
+   12.0
+  ]
+ },
+ "Pickup_GoldenFeather": {
+  "tris": 272,
+  "size": [
+   4.431,
+   7.2,
+   1.661
+  ]
+ },
+ "Pickup_PrismStar": {
+  "tris": 156,
+  "size": [
+   7.04,
+   6.4,
+   2.56
+  ]
+ },
+ "Pickup_SparkOrb": {
+  "tris": 322,
+  "size": [
+   6.4,
+   6.4,
+   6.4
+  ]
+ },
+ "Pickup_SolarCell": {
+  "tris": 64,
+  "size": [
+   2.8,
+   5.6,
+   2.24
+  ]
+ },
+ "Pickup_Moonstone": {
+  "tris": 114,
+  "size": [
+   5.156,
+   5.8,
+   1.289
+  ]
+ },
+ "Pickup_FallenStar": {
+  "tris": 182,
+  "size": [
+   6.6,
+   6.6,
+   2.64
+  ]
+ },
+ "VoidRift": {
+  "tris": 604,
+  "size": [
+   18.0,
+   18.0,
+   5.0
+  ]
+ },
+ "ArchGate_2": {
+  "tris": 1852,
+  "size": [
+   200.0,
+   190.0,
+   24.0
+  ]
+ },
+ "ArchGate_3": {
+  "tris": 1368,
+  "size": [
+   208.0,
+   188.0,
+   32.0
+  ]
+ },
+ "ArchGate_4": {
+  "tris": 1352,
+  "size": [
+   192.0,
+   136.0,
+   40.0
+  ]
+ },
+ "ArchGate_5": {
+  "tris": 1344,
+  "size": [
+   184.0,
+   204.0,
+   24.0
+  ]
+ },
+ "ArchGate_6": {
+  "tris": 672,
+  "size": [
+   200.0,
+   196.0,
+   32.0
+  ]
+ },
+ "TeslaCoil": {
+  "tris": 1144,
+  "size": [
+   11.2,
+   36.0,
+   11.2
+  ]
  }
 }

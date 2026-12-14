@@ -1,0 +1,642 @@
+{
+ "FlatCumulus": {
+  "tris": 466,
+  "size": [
+   21.6,
+   8.4,
+   10.8
+  ],
+  "objects": [
+   "FlatCumulus"
+  ],
+  "centres": {
+   "FlatCumulus": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "LayeredDeck": {
+  "tris": 360,
+  "size": [
+   35.2,
+   8.0,
+   16.0
+  ],
+  "objects": [
+   "LayeredDeck"
+  ],
+  "centres": {
+   "LayeredDeck": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "WispyRibbon": {
+  "tris": 250,
+  "size": [
+   33.0,
+   4.4,
+   7.7
+  ],
+  "objects": [
+   "WispyRibbon"
+  ],
+  "centres": {
+   "WispyRibbon": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "StormAnvil": {
+  "tris": 626,
+  "size": [
+   25.6,
+   17.6,
+   16.0
+  ],
+  "objects": [
+   "StormAnvil"
+  ],
+  "centres": {
+   "StormAnvil": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 3
+ },
+ "RainbowArch": {
+  "tris": 1258,
+  "size": [
+   256.5,
+   133.0,
+   28.5
+  ],
+  "objects": [
+   "RainbowArch"
+  ],
+  "centres": {
+   "RainbowArch": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 2
+ },
+ "StarRing": {
+  "tris": 432,
+  "size": [
+   24.8,
+   24.8,
+   2.48
+  ],
+  "objects": [
+   "StarRing"
+  ],
+  "centres": {
+   "StarRing": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "LunarAsteroid": {
+  "tris": 546,
+  "size": [
+   19.5,
+   15.75,
+   9.0
+  ],
+  "objects": [
+   "LunarAsteroid"
+  ],
+  "centres": {
+   "LunarAsteroid": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 5
+ },
+ "RuinPillar": {
+  "tris": 442,
+  "size": [
+   12.0,
+   29.25,
+   9.0
+  ],
+  "objects": [
+   "RuinPillar"
+  ],
+  "centres": {
+   "RuinPillar": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 6
+ },
+ "MoonTempleArch": {
+  "tris": 332,
+  "size": [
+   24.0,
+   40.0,
+   12.0
+  ],
+  "objects": [
+   "MoonTempleArch"
+  ],
+  "centres": {
+   "MoonTempleArch": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 5
+ },
+ "CrystalComet": {
+  "tris": 220,
+  "size": [
+   4.4,
+   7.7,
+   29.7
+  ],
+  "objects": [
+   "CrystalComet"
+  ],
+  "centres": {
+   "CrystalComet": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 6
+ },
+ "CrystalPagoda": {
+  "tris": 1072,
+  "size": [
+   20.0,
+   39.0,
+   20.0
+  ],
+  "objects": [
+   "CrystalPagoda"
+  ],
+  "centres": {
+   "CrystalPagoda": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 2
+ },
+ "BasaltSpire": {
+  "tris": 666,
+  "size": [
+   16.0,
+   45.0,
+   12.0
+  ],
+  "objects": [
+   "BasaltSpire"
+  ],
+  "centres": {
+   "BasaltSpire": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 3
+ },
+ "TieredIsle": {
+  "tris": 780,
+  "size": [
+   34.0,
+   27.0,
+   20.0
+  ],
+  "objects": [
+   "TieredIsle"
+  ],
+  "centres": {
+   "TieredIsle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "CryoShard": {
+  "tris": 644,
+  "size": [
+   16.0,
+   16.0,
+   14.0
+  ],
+  "objects": [
+   "CryoShard"
+  ],
+  "centres": {
+   "CryoShard": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 5
+ },
+ "PlasmaMine": {
+  "tris": 556,
+  "size": [
+   11.2,
+   11.2,
+   11.2
+  ],
+  "objects": [
+   "PlasmaMine"
+  ],
+  "centres": {
+   "PlasmaMine": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 4
+ },
+ "ArmillaryRing": {
+  "tris": 1048,
+  "size": [
+   200.0,
+   200.0,
+   5.0
+  ],
+  "objects": [
+   "ArmillaryRing"
+  ],
+  "centres": {
+   "ArmillaryRing": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 6
+ },
+ "TrussRing": {
+  "tris": 728,
+  "size": [
+   224.0,
+   168.0,
+   8.0
+  ],
+  "objects": [
+   "TrussRing"
+  ],
+  "centres": {
+   "TrussRing": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 4
+ },
+ "Pickup_GoldenFeather": {
+  "tris": 272,
+  "size": [
+   4.431,
+   7.2,
+   1.661
+  ],
+  "objects": [
+   "Pickup_GoldenFeather"
+  ],
+  "centres": {
+   "Pickup_GoldenFeather": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "Pickup_PrismStar": {
+  "tris": 156,
+  "size": [
+   7.04,
+   6.4,
+   2.56
+  ],
+  "objects": [
+   "Pickup_PrismStar"
+  ],
+  "centres": {
+   "Pickup_PrismStar": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 2
+ },
+ "Pickup_SparkOrb": {
+  "tris": 322,
+  "size": [
+   6.4,
+   6.4,
+   6.4
+  ],
+  "objects": [
+   "Pickup_SparkOrb"
+  ],
+  "centres": {
+   "Pickup_SparkOrb": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 3
+ },
+ "Pickup_SolarCell": {
+  "tris": 64,
+  "size": [
+   2.8,
+   5.6,
+   2.24
+  ],
+  "objects": [
+   "Pickup_SolarCell"
+  ],
+  "centres": {
+   "Pickup_SolarCell": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 4
+ },
+ "Pickup_Moonstone": {
+  "tris": 114,
+  "size": [
+   5.156,
+   5.8,
+   1.289
+  ],
+  "objects": [
+   "Pickup_Moonstone"
+  ],
+  "centres": {
+   "Pickup_Moonstone": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 5
+ },
+ "Pickup_FallenStar": {
+  "tris": 182,
+  "size": [
+   6.6,
+   6.6,
+   2.64
+  ],
+  "objects": [
+   "Pickup_FallenStar"
+  ],
+  "centres": {
+   "Pickup_FallenStar": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 6
+ },
+ "VoidRift": {
+  "tris": 604,
+  "size": [
+   18.0,
+   18.0,
+   5.0
+  ],
+  "objects": [
+   "VoidRift"
+  ],
+  "centres": {
+   "VoidRift": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 6
+ },
+ "ArchGate_2": {
+  "tris": 1852,
+  "size": [
+   200.0,
+   190.0,
+   24.0
+  ],
+  "objects": [
+   "ArchGate_2"
+  ],
+  "centres": {
+   "ArchGate_2": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 2
+ },
+ "ArchGate_3": {
+  "tris": 1368,
+  "size": [
+   208.0,
+   188.0,
+   32.0
+  ],
+  "objects": [
+   "ArchGate_3"
+  ],
+  "centres": {
+   "ArchGate_3": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 3
+ },
+ "ArchGate_4": {
+  "tris": 1352,
+  "size": [
+   192.0,
+   136.0,
+   40.0
+  ],
+  "objects": [
+   "ArchGate_4"
+  ],
+  "centres": {
+   "ArchGate_4": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 4
+ },
+ "ArchGate_5": {
+  "tris": 1344,
+  "size": [
+   184.0,
+   204.0,
+   24.0
+  ],
+  "objects": [
+   "ArchGate_5"
+  ],
+  "centres": {
+   "ArchGate_5": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 5
+ },
+ "ArchGate_6": {
+  "tris": 672,
+  "size": [
+   200.0,
+   196.0,
+   32.0
+  ],
+  "objects": [
+   "ArchGate_6"
+  ],
+  "centres": {
+   "ArchGate_6": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 6
+ },
+ "TeslaCoil": {
+  "tris": 1144,
+  "size": [
+   11.2,
+   36.0,
+   11.2
+  ],
+  "objects": [
+   "TeslaCoil"
+  ],
+  "centres": {
+   "TeslaCoil": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 3
+ },
+ "VoxBall": {
+  "tris": 420,
+  "size": [
+   9.0,
+   9.0,
+   9.0
+  ],
+  "objects": [
+   "VoxBall"
+  ],
+  "centres": {
+   "VoxBall": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": "primitive"
+ },
+ "VoxDisc": {
+  "tris": 84,
+  "size": [
+   1.0,
+   12.0,
+   12.0
+  ],
+  "objects": [
+   "VoxDisc"
+  ],
+  "centres": {
+   "VoxDisc": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": "primitive"
+ }
+}

@@ -1,0 +1,595 @@
+"""sky_props2 (Day 9 art pass): stepped voxel versions of the corridor props that were still smooth or faceted, under the
+same asset names, sizes and front, so the builders need no change. Headless Blender 4.3 only.
+
+  "<blender.exe>" -b --factory-startup -P tools/art/sky_props2.py -- [Name ...] [views]
+
+No names = all. Built, checked and exported by sky_props.py (same GLB contract, one mesh each, no Glow mesh: the builders
+tint or light these themselves). Writes assets/models/Vox/corridor/<Name>.glb + .blend (the smooth GLBs stay in
+assets/models/CorridorProps) and the triangle counts into assets/models/Vox/build_info.json for tools/vox_swap.py.
+Blender axes: front -Y, so Roblox (x, y, z) = (-x, z, y)."""
+import json, math, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sky_props as P  # noqa: E402
+from mathutils import Vector  # noqa: E402
+
+box, octa, ring, spire, isle, hsh = P.box, P.octa, P.ring, P.spire, P.isle, P.hsh
+P.OUT = os.path.join(P.ROOT, "assets", "models", "Vox", "corridor")
+P.QA = os.path.join(P.ROOT, "qa", "d9_props")
+P.REG.clear()
+prop = P.prop
+# near-white ramps (dark, underside, sides, top): the builders multiply them with a section tint
+CLOUD = {"Hi": [(170, 182, 222), (206, 214, 240), (240, 245, 254), (255, 255, 255)],
+         "Lo": [(150, 162, 208), (176, 188, 226), (214, 222, 244), (244, 248, 255)]}
+
+
+def cloud(s, puffs, pal=None, low=0.0, top=None):
+    """flat-based cluster of stepped puffs: the bottom layer (below `low`) takes the cooler tone"""
+    p = P.P(pal or CLOUD)
+    g = p.grid(s)
+    for x, y, z, rx, ry, rz in puffs:
+        g.ell("Hi", (x, y, z), (rx, ry, rz), flat=True)
+    g.carve(lambda x, y, z: z < 0 or (top is not None and z > top))
+    g.paint("Lo", lambda x, y, z: z < low)
+    return p
+
+
+@prop(1, None)
+def FlatCumulus():
+    return cloud(1.2, [(-6, 0, 0, 4.6, 4, 4.2), (-2, 1, 3, 4.4, 4, 4.4), (2.4, -0.4, 3, 4.6, 4.4, 5.8), (7, 0.4, 0, 3.6, 3.8, 4.6),
+                       (0, 0, 0, 8.6, 5.2, 2.6), (-3.6, -2.6, 1, 3, 2.8, 3.4), (4.6, -3, 0.6, 3, 2.6, 3.4)], low=1.2)
+
+
+@prop(1, None)
+def LayeredDeck():
+    return cloud(1.6, [(-11, 0, 0, 7.4, 6, 2.6), (3, 1, 0, 15, 8, 2.4), (-4, -3, 0, 8, 6, 2.4), (-8, 0, 2, 4.8, 4.4, 4), (-2, 2, 2, 5, 4.6, 3.4),
+                       (4, 0, 2, 5.6, 5, 6), (11.6, 0.6, 1.6, 4.4, 4.2, 3.6)], low=1.6)
+
+
+@prop(1, None)
+def WispyRibbon():
+    return cloud(1.1, [(-12, 1.6, 0, 5.2, 2, 1.5), (-5, 0.4, 0, 6.2, 3.4, 2.4), (3, -1, 0, 7, 3.8, 2.6), (11, 0.8, 0, 6, 2.6, 1.5),
+                       (-3, 0, 1.2, 3, 2.2, 2.2), (4, -0.8, 1.2, 3.4, 2.4, 2.9)], low=1.1)
+
+
+@prop(3, None)
+def StormAnvil():
+    """dark cumulonimbus: stepped base, a column, a wide flat anvil; a cyan seam of charged cells under the anvil"""
+    p = cloud(1.6, [(-6, 0, 2, 6.4, 5.6, 4.6), (5.4, -1.6, 2, 6.4, 5.6, 5), (0, 3, 2, 5.6, 5, 4.4), (0, 0, 6, 5.6, 4.8, 6), (0, 0, 12.4, 12.8, 8, 2.6),
+                    (-7, 1, 13, 5, 5, 3.2), (0, -1, 13.4, 5.4, 6, 4.2), (7, 0.6, 13, 5, 5.4, 3.4), (-2, 5, 12.6, 4, 3.6, 2.6)], low=4.0,
+              pal={"Hi": [(64, 62, 106), (84, 82, 134), (120, 120, 170), (158, 160, 202)],
+                   "Lo": [(44, 42, 80), (58, 56, 100), (88, 88, 140), (120, 122, 172)],
+                   "Charge": [(60, 200, 250)] + [(110, 230, 255)] * 3})
+    g = p.grids[0]
+    g.paint("Charge", lambda x, y, z: 9.6 < z < 11.2 and hsh(int(x / 1.6 + 60), int(y / 1.6 + 60)) < 0.4)
+    return p
+
+
+@prop(2, None)
+def RainbowArch():
+    """stair-stepped rainbow (inner edge 97.5, outer 126, as the builder expects) with stepped cloud feet"""
+    cols = ((255, 92, 92), (255, 160, 64), (255, 224, 84), (104, 222, 120), (84, 176, 255), (170, 122, 255))
+    p = P.P({**{"B%d" % i: c for i, c in enumerate(cols)}, **CLOUD})
+    s = 4.75
+    g = p.grid(s)
+
+    def band(x, y, z):
+        return min(5, max(0, int((126 - math.hypot(x, z)) / s)))
+    g._fill("B0", (-126, -4, 0), (126, 4, 126), lambda x, y, z: z > 0 and abs(y) < s and 97.5 <= math.hypot(x, z) <= 126, None)
+    for c in list(g.cells):
+        g.cells[c] = "B%d" % band(*[(a + 0.5) * s for a in c])
+    f = p.grid(s)
+    for sx in (-1, 1):
+        for x, y, z, rx, ry, rz in ((111, 0, 0, 16, 14, 9), (104, -4, 3, 10, 9, 10), (119, 3, 0, 9, 9, 8)):
+            f.ell("Hi", (sx * x, y, z), (rx, ry, rz), flat=True)
+    f.carve(lambda x, y, z: z < -7)
+    f.paint("Lo", lambda x, y, z: z < 0)
+    for c in f.cells:
+        g.cells.pop(c, None)
+    return p
+
+
+@prop(1, None)
+def StarRing():
+    """the ring the player flies through: a stepped gold hoop, inner opening 10, six bright star blocks"""
+    p = P.P({"Gold": (250, 200, 70), "Rim": (220, 150, 44), "In": (255, 236, 150), "Star": [(240, 236, 210)] + [(255, 255, 244)] * 3})
+    s = 1.24
+    g = p.grid(s)
+    g._fill("Gold", (-12.4, -s, -12.4), (12.4, s, 12.4), lambda x, y, z: abs(y) < s and 10 <= math.hypot(x, z) <= 12.5, None)
+    g.paint("In", lambda x, y, z: math.hypot(x, z) < 10.9)
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        cx, cz = 11.2 * math.cos(a), 11.2 * math.sin(a)
+        g.paint("Star", lambda x, y, z, cx=cx, cz=cz: abs(x - cx) < s * 0.95 and abs(z - cz) < s * 0.95)
+    return p
+
+
+ICE = {"Ice": (120, 214, 252), "IceD": (84, 164, 236), "Glow": [(150, 224, 255), (190, 240, 255), (226, 250, 255), (255, 255, 255)]}
+
+
+class Px(P.P):
+    """a P whose "Glow" cells stay in the one mesh as their own bright tone (no Neon mesh to wire up)"""
+    def faces(self):
+        for v in self.grids:
+            self.rename(v, {"Glow": "Tip"})
+        self.pal["Tip"] = self.pal.get("Glow") or self.pal["Tip"]
+        return super().faces()
+
+
+@prop(5, None)
+def LunarAsteroid():
+    p = Px({"Rock": (158, 160, 182), "RockD": (118, 120, 146), **ICE})
+    g = p.grid(1.5)
+    g.ell("Rock", (0, 0, 0), (6.2, 4.8, 5.2), flat=True)
+    g.ell("Rock", (7.4, 1, -3), (3.6, 3.2, 3.2), flat=True)
+    g.ell("Rock", (-6.4, -1, 3), (3.4, 3, 2.8), flat=True)
+    g.paint("RockD", lambda x, y, z: hsh(int(x / 3 + 40), int(y / 3 + 40), int(z / 3 + 40)) < 0.28)
+    c = p.grid(0.75)
+    spire(c, "Ice", "IceD", 0.4, -0.8, 4, 4.5, 1.6, (0.3, -0.2), n=3)
+    spire(c, "Ice", "IceD", -3, 0.6, 3, 3, 1.2, (-0.4, 0), n=2)
+    return p
+
+
+@prop(6, None)
+def RuinPillar():
+    """a fluted stud column, snapped at the top, on a stepped violet rock with a fallen drum"""
+    p = P.P({"Marble": (242, 238, 252), "MarbleD": (206, 198, 232), "Gold": (250, 204, 84), "Rock": (124, 96, 174), "RockD": (98, 74, 146)})
+    r = p.grid(1.5)
+    r.ell("Rock", (0, 0, -1), (5.8, 4.8, 3.6), flat=True)
+    r.ell("RockD", (0.6, 0, -3), (3.2, 2.8, 3), flat=True)
+    r.carve(lambda x, y, z: z > 0)
+    c = p.grid(0.75)
+    box(c, "Gold", (-3, -3, 0), (3, 3, 1.5))
+    octa(c, "Marble", (0, 0), 2.25, 1.5, 19.5, edge="MarbleD")
+    for z in (3.75, 15):
+        octa(c, "Gold", (0, 0), 3, z, z + 0.75)
+    octa(c, "Marble", (0, 0), 2.25, 19.5, 24, edge="MarbleD")
+    c.carve(lambda x, y, z: z > 19.5 and x + y * 0.6 < (z - 21) * 1.2)  # the snapped top
+    octa(c, "MarbleD", (4.5, 1.5), 1.5, -1.5, 1.5)
+    octa(c, "MarbleD", (4.5, 1.5), 1.5, 0, 2.25)
+    return p
+
+
+@prop(5, None)
+def MoonTempleArch():
+    p = Px({"Stone": (220, 224, 242), "StoneD": (166, 172, 202), "Rock": (136, 140, 170), "RockD": (112, 116, 146), **ICE})
+    r = p.grid(2.0)
+    r.ell("Rock", (0, 0, -1), (12.4, 7, 4.4), flat=True)
+    r.ell("RockD", (-1, 0, -4), (6, 4, 4), flat=True)
+    r.carve(lambda x, y, z: z > 0)
+    c = p.grid(1.0)
+    for x, h in ((-8, 27), (8, 18)):
+        box(c, "StoneD", (x - 3, -3, 0), (x + 3, 3, 2))
+        octa(c, "Stone", (x, 0), 2, 2, h, edge="StoneD")
+        c.paint("Ice", lambda a, b, z, x=x, h=h: abs(a - x) < 3 and h * 0.5 < z < h * 0.5 + 1, only=["Stone", "StoneD"])
+    box(c, "StoneD", (-11, -3, 27), (-5, 3, 29))
+    box(c, "Stone", (-12, -2, 29), (4, 2, 32))
+    c.carve(lambda x, y, z: z > 28.9 and x > 1 and z - 29 > 4 - x)
+    c.paint("Ice", lambda x, y, z: y < -1 and 30 < z < 31 and -9 < x < 0 and int(x + 20) % 2 == 0, only=["Stone"])
+    return p
+
+
+@prop(6, None)
+def CrystalComet():
+    """head at -Y (Roblox -Z, up the climb), a stepped tail rising behind it"""
+    p = P.P({"Head": [(206, 178, 250), (226, 206, 255), (244, 234, 255), (255, 255, 255)], "T0": (214, 160, 255), "T1": (170, 108, 244),
+             "T2": (124, 70, 212), "T3": (92, 46, 176)})
+    g = p.grid(1.1)
+    g.ell("Head", (0, -1, 0), (2.5, 3.2, 2.5), flat=True)
+    for i in range(10):
+        y, r = 2 + 2.4 * i, 2.3 - 0.15 * i
+        g.ell("T%d" % min(3, i // 2), (0, y, 0.06 * i * i), (r, 2.4, r), flat=True)
+    return p
+
+
+@prop(2, None)
+def CrystalPagoda():
+    p = Px({"W0": (255, 206, 234), "W1": (206, 216, 255), "W2": (206, 252, 230), "R0": (242, 126, 206), "R1": (154, 146, 255),
+            "R2": (112, 212, 204), "Cloud": CLOUD["Hi"], "CloudD": CLOUD["Lo"], **ICE})
+    b = p.grid(2.0)
+    b.ell("Cloud", (0, 0, 0), (11, 11, 4), flat=True)
+    b.ell("CloudD", (0, 0, -3), (6.4, 6.4, 4), flat=True)
+    b.carve(lambda x, y, z: z > 0)
+    g = p.grid(1.0)
+    z = 0
+    for i, (r, h) in enumerate(((7, 6), (5, 6), (3, 5))):
+        octa(g, "W%d" % i, (0, 0), r, z, z + h)
+        g.paint("R%d" % i, lambda x, y, zz, r=r, z=z, h=h: zz > z + 1 and zz < z + h - 1 and max(abs(x), abs(y)) > r - 1
+                and min(abs(x), abs(y)) < 1, only=["W%d" % i])
+        octa(g, "R%d" % i, (0, 0), r + 3, z + h, z + h + 1)
+        octa(g, "R%d" % i, (0, 0), r + 1, z + h + 1, z + h + 2)
+        z += h + 2
+    spire(g, "Ice", "IceD", 0, 0, z, 8, 2, n=3)
+    return p
+
+
+@prop(3, None)
+def BasaltSpire():
+    p = Px({"Basalt": (92, 100, 136), "BasaltD": (66, 72, 106), "Glow": [(70, 200, 240), (96, 224, 255), (120, 236, 255), (190, 250, 255)]})
+    g = p.grid(1.0)
+    for x, y, r, h in ((0, 0, 3, 35), (5, 1, 2, 25), (-5, -1, 2, 28), (2, -4, 2, 18), (-2, 4, 2, 15)):
+        octa(g, "Basalt", (x, y), r, -3, h, edge="BasaltD")
+        octa(g, "BasaltD", (x, y), r - 1, h, h + 2)
+        g.paint("Glow", lambda a, b, z, x=x, y=y, r=r, h=h: abs(a - x) < r and abs(b - y) < r and (
+            h * 0.6 < z < h * 0.6 + 1 or h * 0.72 < z < h * 0.72 + 2))
+    r = p.grid(2.0)
+    r.ell("BasaltD", (0, 0, -3), (8, 6.6, 5), flat=True)
+    r.ell("Basalt", (0, 0, -5), (4.4, 4.4, 4), flat=True)
+    r.carve(lambda x, y, z: z > -2)
+    return p
+
+
+@prop(1, None)
+def TieredIsle():
+    """two grass islands, a waterfall, three stepped trees (the hub's grass and dirt colours)"""
+    p = P.P({**P.GREEN, "Leaf": (84, 188, 78), "LeafL": (118, 214, 92), "Trunk": (150, 98, 60), "Water": (90, 186, 250), "Foam": (222, 240, 255)})
+    a = p.grid(2.0, isle(12, 2.0, 13, seed=21, divots=5, points=3, lobes=1))
+    p.rename(a, {"DirtC": "DirtA"})
+    b = isle(7, 2.0, 8, seed=33, divots=3, points=2, lobes=0)
+    for (i, j, k), key in b.cells.items():
+        a.cells.setdefault((i + 9, j + 1, k - 3), {"DirtC": "DirtA"}.get(key, key))
+    a.carve(lambda x, y, z: x > 24)
+    t = p.grid(1.0)
+    for x, y, z, h in ((-4, 3, 0, 4), (3, 5, 0, 3), (18, 3, -6, 3)):
+        box(t, "Trunk", (x - 1, y - 1, z), (x + 1, y + 1, z + h))
+        box(t, "Leaf", (x - 3, y - 3, z + h), (x + 3, y + 3, z + h + 3))
+        box(t, "LeafL", (x - 2, y - 2, z + h + 3), (x + 2, y + 2, z + h + 5))
+    tops = P.top_cells(a)
+    col = [j for (i, j) in tops if i == 1]
+    y0 = min(col) * 2.0
+    box(t, "Water", (2, y0 - 1, -13), (4, y0, 0))
+    box(t, "Foam", (1, y0 - 2, -15), (5, y0 + 1, -13))
+    return p
+
+
+@prop(5, None)
+def CryoShard():
+    """the section 5 hazard: a dark stepped rock bristling with ice"""
+    p = Px({"Rock": (96, 106, 150), "RockD": (66, 74, 114), **ICE})
+    g = p.grid(1.0)
+    g.ell("Rock", (0, 0, 0), (4.6, 4.2, 4), flat=True)
+    g.paint("RockD", lambda x, y, z: hsh(int(x / 2 + 40), int(y / 2 + 40), int(z / 2 + 40)) < 0.35)
+    for (dx, dy, dz), n in (((0.2, -0.2, 1), 9), ((1, -0.1, 0.4), 8), ((-1, -0.3, 0.5), 8), ((0.6, 0.8, -0.2), 7), ((-0.7, 0.6, -0.3), 7),
+                            ((0.1, -1, -0.1), 7), ((0.3, 0, -1), 7)):
+        d = Vector((dx, dy, dz)).normalized()
+        g.cap("Ice", d * 3, d * n, 1.5, 0.7, flat=True)
+        g.cap("Glow", d * (n - 1), d * n, 0.8, 0.8, flat=True)
+    return p
+
+
+@prop(4, None)
+def PlasmaMine():
+    """the section 4 hazard: a stepped steel core, a magenta belt, six spikes with bright cyan tips"""
+    p = Px({"Core": (74, 84, 142), "CoreD": (48, 54, 100), "Band": [(200, 50, 180), (230, 70, 210), (255, 96, 232), (255, 150, 244)],
+            "Spike": (126, 140, 196), "Glow": [(90, 220, 250), (120, 236, 255), (160, 246, 255), (220, 255, 255)]})
+    g = p.grid(0.7)
+    g.ell("Core", (0, 0, 0), (3.3, 3.3, 3.3), flat=True)
+    g.paint("CoreD", lambda x, y, z: abs(z) > 2)
+    g._fill("Band", (-4, -4, -0.7), (4, 4, 0.7), lambda x, y, z: abs(z) < 0.7 and 2.8 < math.hypot(x, y) < 3.9, None)
+    for a in range(3):
+        for sg in (-1, 1):
+            d = [0, 0, 0]
+            d[a] = sg
+            for lo, hi, w, key in ((3, 4.2, 1.4, "Spike"), (4.2, 5.6, 0.7, "Glow")):
+                o = [d[i] * lo for i in range(3)], [d[i] * hi for i in range(3)]
+                box(g, key, [min(o[0][i], o[1][i]) - (0 if i == a else w) for i in range(3)],
+                    [max(o[0][i], o[1][i]) + (0 if i == a else w) for i in range(3)])
+    return p
+
+
+@prop(6, None)
+def ArmillaryRing():
+    """section 6 astrolabe: a stepped pale gold hoop (Neon in game) round the whole tunnel with twelve studs"""
+    p = P.P({"Gold": (255, 226, 128), "Deep": (244, 194, 88), "Stud": [(240, 236, 214)] + [(255, 250, 232)] * 3})
+    s = 2.5  # a thin hoop: at 8 studs wide the glow of the row of rings hid the section behind it
+    g = p.grid(s)
+    g._fill("Gold", (-101, -s, -101), (101, s, 101), lambda x, y, z: abs(y) < s and 97.6 <= math.hypot(x, z) <= 101, None)
+    for k in range(12):
+        a = math.radians(30 * k + 15)
+        cx, cz = (round(98 * f(a) / s) * s for f in (math.cos, math.sin))
+        box(g, "Stud", (cx - 5, -s, cz - 5), (cx + 5, s, cz + 5))
+    return p
+
+
+@prop(4, None)
+def TrussRing():
+    """section 4 station ring: two stepped hull arcs, open top and bottom, with solar panels and end lamps"""
+    p = P.P({"Hull": P.HULL, "HullD": (150, 160, 190), "Cell": (64, 116, 232), "Lamp": [(90, 210, 240)] + [(130, 244, 255)] * 3})
+    s = 4.0
+    g = p.grid(s)
+
+    def arc(x, z):
+        return abs(math.degrees(math.atan2(z, abs(x))))
+    g._fill("Hull", (-106, -s, -90), (106, s, 90), lambda x, y, z: abs(y) < s and 96 <= math.hypot(x, z) <= 105 and arc(x, z) < 55, None)
+    g.paint("HullD", lambda x, y, z: int(arc(x, z) / 5.5) % 3 == 1)
+    g.paint("Lamp", lambda x, y, z: arc(x, z) > 51.5)
+    for sx in (-1, 1):
+        for z in (-40, -12, 12, 40):
+            x = math.sqrt(104 ** 2 - z * z) - 3
+            x0, x1 = sorted((sx * x, sx * (x + 12)))
+            box(g, "Cell", (x0, -s, z - 4), (x1, 0, z + 4))
+    return p
+
+
+def sprite(rows, pal, size, depth=1, glow=()):
+    """a pixel sprite `size` studs tall, `depth` cells thick: the pickups, readable from both sides"""
+    p = P.P(pal)
+    s = size / len(rows)
+    g = p.grid(s)
+    w = max(len(r) for r in rows)
+    for k, r in enumerate(reversed(rows)):
+        for i, ch in enumerate(r.ljust(w)):
+            if ch != " ":
+                for j in range(-(depth // 2), depth - depth // 2):
+                    g.cells[(i - w // 2, j, k)] = ch
+                if ch in glow:  # raised one cell on both faces
+                    g.cells[(i - w // 2, -(depth // 2) - 1, k)] = ch
+                    g.cells[(i - w // 2, depth - depth // 2, k)] = ch
+    return p
+
+
+@prop(1, None)
+def Pickup_GoldenFeather():
+    return sprite(["       GG ", "     GGGL ", "    GGGLG ", "   GGGLGG ", "   GGLGGD ", "  GGGLGD  ", "  GGLGGG  ", "  GGLGD   ", "  DLGGG   ",
+                   "  DLGD    ", "   LD     ", "  LL      ", " L        "],
+                  {"G": (252, 206, 56), "D": (222, 156, 36), "L": (255, 240, 150)}, 7.2, glow="L")
+
+
+@prop(2, None)
+def Pickup_PrismStar():
+    return sprite(["     R     ", "    RRR    ", "    OOO    ", "OOOOOOOOOOO", " YYYWWWYYY ", "  YYWWWYY  ", "  GGGGGGG  ", "  BBBBBBB  ",
+                   " BBB   BBB ", " PP     PP "],
+                  {"R": (255, 100, 110), "O": (255, 170, 70), "Y": (255, 228, 90), "G": (110, 224, 130), "B": (90, 180, 255), "P": (180, 130, 255),
+                   "W": [(220, 224, 240)] + [(255, 255, 255)] * 3}, 6.4, depth=2, glow="W")
+
+
+@prop(3, None)
+def Pickup_SparkOrb():
+    p = Px({"Core": (70, 150, 250), "CoreD": (44, 92, 210), **ICE})
+    g = p.grid(0.8)
+    g.ell("Core", (0, 0, 0), (3, 3, 3), flat=True)
+    g.paint("CoreD", lambda x, y, z: z < -1.6)
+    bolt = {(0, 2), (1, 2), (0, 1), (-1, 0), (0, 0), (1, 0), (0, -1), (-1, -2), (0, -2)}  # (x, z) cells
+    for front in (True, False):
+        g.front_paint("Glow", lambda x, z: (math.floor(x / 0.8) if front else -1 - math.floor(x / 0.8), math.floor(z / 0.8)) in bolt, from_front=front)
+    return p
+
+
+@prop(4, None)
+def Pickup_SolarCell():
+    return sprite(["  SSS  ", " OOOOO ", " HCCCH ", " HCCCH ", " HLLLH ", " HCCCH ", " HCCCH ", " HLLLH ", " HCCCH ", " OOOOO "],
+                  {"S": (190, 200, 222), "O": (255, 146, 50), "H": P.HULL, "C": (60, 220, 250), "L": (190, 250, 255)}, 5.6, depth=4)
+
+
+@prop(5, None)
+def Pickup_Moonstone():
+    return sprite(["  LLLL   ", " LLMMM   ", "LLMM     ", "LMM      ", "LMM      ", "LMM    L ", "LMMM  LM ", " MMMMMMD ", "  DDDDD  "],
+                  {"L": (244, 248, 255), "M": (206, 214, 246), "D": (160, 172, 222)}, 5.8, depth=2)
+
+
+@prop(6, None)
+def Pickup_FallenStar():
+    return sprite(["         V", "        VP", "   Y   VP ", "   Y  PP  ", "  YYYPP   ", "YYYWYYY   ", " YYWYY    ", "  YYYY    ", " YY  YY   ", " Y    Y   "],
+                  {"Y": (255, 222, 84), "P": (236, 130, 255), "V": (150, 90, 240), "W": [(236, 232, 210)] + [(255, 255, 240)] * 3}, 6.6, depth=2, glow="W")
+
+
+@prop(6, None)
+def VoidRift():
+    """the section 6 hazard: four stepped spiral arms funnelling back (+Y, away from the flyer) into a black core"""
+    p = P.P({"A0": (70, 24, 130), "A1": (120, 40, 190), "A2": (190, 70, 220), "A3": (255, 124, 234), "Core": [(6, 2, 14), (10, 4, 22), (12, 6, 28), (24, 12, 48)]})
+    s = 1.0
+    g = p.grid(s)
+
+    def arm(x, y, z):
+        r = math.hypot(x, z)
+        if not 2 < r < 10.5 or abs(y - 3.4 * max(0, 1 - r / 10.5) ** 1.5) > 1.0:
+            return False
+        t = (math.atan2(z, x) - (r - 1.8) / 8.6 * 0.85 * math.pi) % (math.tau / 4)
+        return min(t, math.tau / 4 - t) * r < 2.1 - 0.09 * r
+    g._fill("A0", (-11, -2, -11), (11, 6, 11), arm, None)
+    for i, r0 in enumerate((4.5, 6.6, 8.6)):
+        g.paint("A%d" % (i + 1), lambda x, y, z, r0=r0: math.hypot(x, z) > r0)
+    g._fill("Core", (-3, 2, -3), (3, 4, 3), lambda x, y, z: 2 < y < 4 and math.hypot(x, z) < 2.8, None)
+    return p
+
+
+def rrect(x, z, hw, hh, r):
+    """signed distance to a rounded rectangle (negative inside)"""
+    qx, qz = abs(x) - hw + r, abs(z) - hh + r
+    return math.hypot(max(qx, 0), max(qz, 0)) + min(max(qx, qz), 0) - r
+
+
+def stamp(g, key, cx, cz, rows, d=1):
+    """pixel art in the x-z plane on grid g, centred on (cx, cz), d cells either side of y = 0"""
+    s, w = g.s, max(len(r) for r in rows)
+    i0, k0 = round(cx / s) - w // 2, round(cz / s) - len(rows) // 2
+    for k, r in enumerate(reversed(rows)):
+        for i, ch in enumerate(r):
+            if ch != " ":
+                for j in range(-d, d):
+                    g.cells[(i0 + i, j, k0 + k)] = key
+
+
+STAR = ["   #   ", "  ###  ", "#######", " ##### ", "  ###  ", " ## ## ", " #   # "]
+STAR_S = ["  #  ", "#####", " ### ", " # # "]
+
+
+@prop(2, None)
+def ArchGate_2():
+    """Rainbow Cloudlands gate (opening 144 x 84): six stepped rainbow bands, a crystal crest, cloud feet"""
+    cols = ((255, 246, 252), (170, 122, 255), (84, 176, 255), (104, 222, 120), (255, 224, 84), (255, 160, 64), (255, 100, 110))
+    p = Px({**{"B%d" % i: c for i, c in enumerate(cols)}, **CLOUD, "C0": (255, 170, 220), "C1": (170, 232, 200), "C2": (190, 180, 255),
+            "Glow": [(226, 224, 250), (244, 240, 255), (255, 252, 255), (255, 255, 255)]})
+    s = 4.0
+    g = p.grid(s)
+    g._fill("B0", (-104, -s, -74), (104, s, 74), lambda x, y, z: abs(y) < s and 0 <= rrect(x, z, 72, 42, 24) < 7 * s, None)
+    for c in list(g.cells):
+        g.cells[c] = "B%d" % min(6, int(rrect((c[0] + 0.5) * s, (c[2] + 0.5) * s, 72, 42, 24) / s))
+    c = p.grid(2.0)
+    for x, h, r, key in ((0, 24, 6, "C2"), (-22, 14, 4, "C0"), (22, 14, 4, "C1"), (-58, 20, 6, "C0"), (58, 20, 6, "C1"), (-42, 10, 4, "C2"), (42, 10, 4, "C2")):
+        spire(c, key, key, x, 0, 70, h, r, n=3)
+    f = p.grid(s)
+    for sx in (-1, 1):
+        for x, y, z, rx, ry, rz in ((64, 0, -80, 34, 14, 13), (50, -2, -72, 16, 12, 12), (78, 2, -74, 15, 11, 10)):
+            f.ell("Hi", (sx * x, y, z), (rx, ry, rz), flat=True)
+    f.paint("Lo", lambda x, y, z: z < -84)
+    for k in f.cells:
+        g.cells.pop(k, None)
+    return p
+
+
+@prop(3, None)
+def ArchGate_3():
+    """Thunder Spire gate: two stepped copper Tesla towers with gold coils, a blocky bolt across the top, a storm rail"""
+    p = Px({"Cop": (214, 112, 58), "CopD": (176, 84, 44), "Gold": (250, 196, 70), "Dark": (70, 78, 112), "DarkD": (50, 56, 88),
+            "Glow": [(60, 200, 240), (84, 220, 255), (110, 232, 255), (190, 250, 255)]})
+    s = 4.0
+    g = p.grid(s)
+    for sx in (-1, 1):
+        x = sx * 88
+        octa(g, "DarkD", (x, 0), 16, -92, -84)
+        octa(g, "Glow", (x, 0), 16, -84, -80)
+        octa(g, "Dark", (x, 0), 16, -80, -72)
+        octa(g, "Gold", (x, 0), 12, -72, -64)
+        octa(g, "Cop", (x, 0), 8, -64, 56, edge="CopD")
+        for z in (24, 32, 40, 48):
+            octa(g, "Gold", (x, 0), 12, z, z + 4)
+        octa(g, "Cop", (x, 0), 12, 56, 64, edge="CopD")
+        octa(g, "Cop", (x, 0), 8, 64, 68)
+    box(g, "Dark", (-80, -s, -56), (80, s, -48))
+    box(g, "Glow", (-76, -2 * s, -52), (76, 2 * s, -48))
+    pts = ((-84, 64), (-60, 84), (-40, 68), (-16, 92), (0, 76), (20, 92), (40, 68), (60, 84), (84, 64))
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        n = int(max(abs(x1 - x0), abs(z1 - z0)) / s)
+        for i in range(n + 1):
+            x, z = x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n
+            i0, k0 = math.floor(x / s), math.floor(z / s)
+            for j in (-1, 0):
+                g.cells[(i0, j, k0)] = g.cells[(i0, j, k0 - 1)] = "Glow"
+    return p
+
+
+@prop(4, None)
+def ArchGate_4():
+    """Starlight Orbit gate: a stepped white hull portal with chamfered corners, a cyan lining, light slits, four thrusters"""
+    p = Px({"Hull": P.HULL, "HullD": (150, 162, 194), "Orange": (255, 146, 50), "Glow": [(50, 200, 240), (70, 226, 255), (96, 238, 255), (190, 250, 255)]})
+    s = 4.0
+    g = p.grid(s)
+
+    def d(x, z):
+        return max(abs(x) - 72, abs(z) - 42, (abs(x) + abs(z) - 92) * 0.75)
+    g._fill("Hull", (-96, -8, -64), (96, 8, 64), lambda x, y, z: abs(y) < 8 and 0 < d(x, z) < 20, None)
+    g.paint("Glow", lambda x, y, z: d(x, z) < 4 or (4 < abs(y) and 10 < d(x, z) < 14 and (abs(x) < 36 or abs(z) < 14)))
+    g.paint("HullD", lambda x, y, z: d(x, z) > 16 and abs(y) < 4, only=["Hull"])
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * 84, sz * 56
+            octa(g, "Hull", (x, z), 12, -16, 16, axis="y")
+            octa(g, "Orange", (x, z), 12, -12, -8, axis="y")
+            octa(g, "Orange", (x, z), 12, 8, 12, axis="y")
+            for y0 in (-20, 16):
+                octa(g, "Glow", (x, z), 8, y0, y0 + 4, axis="y")
+    return p
+
+
+@prop(5, None)
+def ArchGate_5():
+    """Lunar Crater gate: a stepped silver ring with a bright lining, a crescent moon and stars on top, moon rocks below"""
+    p = Px({"Sil": (186, 196, 226), "SilD": (134, 146, 190), "Gold": (255, 212, 92), "Rock": (176, 178, 202), "RockD": (136, 138, 166),
+            "Glow": [(170, 216, 250), (200, 234, 255), (222, 244, 255), (255, 255, 255)]})
+    s = 4.0
+    g = p.grid(s)
+    g._fill("Sil", (-96, -8, -66), (96, 8, 66), lambda x, y, z: abs(y) < 8 and 0 <= rrect(x, z, 72, 42, 36) < 20, None)
+    g.paint("Glow", lambda x, y, z: rrect(x, z, 72, 42, 36) < 4)
+    g.paint("SilD", lambda x, y, z: rrect(x, z, 72, 42, 36) > 13)
+    g._fill("Gold", (-24, -4, 62), (24, 4, 108), lambda x, y, z: abs(y) < 4 and math.hypot(x, z - 82) < 21 and math.hypot(x - 9, z - 88) > 16, None)
+    for sx in (-1, 1):
+        stamp(g, "Gold", sx * 46, 76, STAR)
+        stamp(g, "Gold", sx * 80, 66, STAR_S)
+    r = p.grid(s)
+    for x, z, q in ((0, -86, 15), (-40, -80, 9), (40, -80, 9)):
+        r.ell("Rock", (x, 0, z), (q, q * 0.8, q * 0.9), flat=True)
+    r.paint("RockD", lambda x, y, z: hsh(int(x / 8 + 40), int(y / 8 + 40), int(z / 8 + 40)) < 0.3)
+    r.carve(lambda x, y, z: z < -104)
+    return p
+
+
+@prop(6, None)
+def ArchGate_6():
+    """Zodiac Nebula gate: a gold-edged magenta arch with white star blocks on two white pillars, a big star on top"""
+    p = P.P({"Gold": (255, 206, 84), "Mag": (206, 62, 196), "MagD": (140, 44, 186), "White": (246, 242, 252),
+             "Star": [(240, 236, 250)] + [(255, 255, 255)] * 3})
+    s = 4.0
+    g = p.grid(s)
+
+    def d(x, z):
+        return rrect(x, z, 72, 42, 36 if z > 0 else 12)
+    g._fill("Mag", (-96, -8, -66), (96, 8, 66), lambda x, y, z: abs(y) < 8 and 0 <= d(x, z) < 20, None)
+    g.paint("MagD", lambda x, y, z: d(x, z) > 10)
+    g.paint("Gold", lambda x, y, z: d(x, z) < 4 or d(x, z) >= 16)
+    for k in range(9):
+        a = math.radians(20 + 17.5 * k)
+        cx, cz = 86 * math.cos(a), 14 + 42 * math.sin(a)
+        g.paint("Star", lambda x, y, z, cx=cx, cz=cz: abs(x - cx) < 3 and abs(z - cz) < 3, only=["Mag", "MagD"])
+    for sx in (-1, 1):
+        x = sx * 84
+        box(g, "White", (x - 12, -12, -60), (x + 12, 12, 16))
+        box(g, "MagD", (x - 4, -12, -48), (x + 4, 12, 4))
+        for z0, z1, w in ((-72, -60, 16), (16, 24, 16)):
+            box(g, "Gold", (x - w, -w, z0), (x + w, w, z1))
+    box(g, "Gold", (-8, -4, 62), (8, 4, 70))
+    stamp(g, "Gold", 0, 84, STAR)
+    box(g, "Gold", (-2, -4, -80), (2, 4, -60))
+    stamp(g, "Gold", 0, -88, STAR_S)
+    return p
+
+
+@prop(3, None)
+def TeslaCoil():
+    """floating Tesla coil: a dark stepped rock, a silver column, copper coil plates, a wide silver crown"""
+    p = P.P({"Cop": (236, 140, 70), "CopL": (255, 190, 110), "Dark": (74, 82, 116), "DarkD": (54, 60, 92), "Silver": (206, 214, 232)})
+    g = p.grid(0.8)
+    g.ell("Dark", (0, 0, 0), (5.2, 5.2, 4), flat=True)
+    g.ell("DarkD", (0, 0, -3), (3, 3, 4), flat=True)
+    octa(g, "Silver", (0, 0), 1.6, 2.4, 27.2)
+    for i in range(6):
+        octa(g, "CopL" if i % 2 else "Cop", (0, 0), 3.2, 7.2 + 2.4 * i, 8.8 + 2.4 * i)
+    octa(g, "Silver", (0, 0), 5.6, 26.4, 28.8)
+    return p
+
+
+WHITE4 = [(176, 182, 206), (212, 216, 232), (240, 242, 250), (255, 255, 255)]
+
+
+@prop("primitive", None)
+def VoxBall():
+    """stands in for every decor Ball part (WorldBuilder/Util.Part): a stepped ball, tinted by the part's colour"""
+    p = P.P({"W": WHITE4})
+    p.grid(1.0).ell("W", (0.5, 0.5, 0.5), (4.6, 4.6, 4.6), flat=True)
+    return p
+
+
+@prop("primitive", None)
+def VoxDisc():
+    """stands in for every decor Cylinder part: a stepped disc, axis on local X like the part it replaces"""
+    p = P.P({"W": [WHITE4[1], WHITE4[2], WHITE4[2], WHITE4[3]]})
+    g = p.grid(1.0)
+    g._fill("W", (0, -6, -6), (1, 6, 6), lambda x, y, z: 0 < x < 1 and math.hypot(y, z) <= 5.75, None)
+    return p
+
+
+if __name__ == "__main__":
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    names = [a for a in args if a != "views"] or list(P.REG)
+    os.makedirs(P.OUT, exist_ok=True)
+    info_path = os.path.join(P.ROOT, "assets", "models", "Vox", "build_info.json")
+    ok = {}
+    for n in names:
+        row = P.build(n)
+        ok[n] = P.check(n)
+        info = json.load(open(info_path, encoding="utf-8"))
+        info[n] = {"tris": row["tris"], "size": row["size"]}
+        json.dump(info, open(info_path, "w", encoding="utf-8"), indent=1)
+        if "views" in args:
+            P.views(n, (255, 255, 255))
+    print("ALL PASS" if all(ok.values()) else "FAILED %s" % [n for n in ok if not ok[n]])

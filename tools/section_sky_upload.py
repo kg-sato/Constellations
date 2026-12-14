@@ -57,6 +57,9 @@ def upload(folder, files, log, note):
 def main():
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
     upload(SKY, [f"{s}_{f}.png" for s in SKIES for f in FACES], log, "tools/section_sky.py, Day 4 section skybox face")
+    upload(ROOT / "assets" / "textures", ["CheckerStud.png", "StudTile.png"], log, "tools/art/stud_floor.py, Day 9 floor studs")
+    floor = ROOT / "assets" / "textures" / "uploads.json"  # tools/build_world.py passes these to the WorldBuilder
+    floor.write_text(json.dumps({k: f"rbxassetid://{log[k + '.png']['id']}" for k in ("CheckerStud", "StudTile")}, indent=1), encoding="utf-8")
     upload(ROOT / "assets" / "textures", ["StudRelief.png"], log, "tools/art/stud_texture.py, Day 4 stud tile for pets and wings")
     for s in SKIES:
         ids = [log.get(f"{s}_{f}.png", {}).get("id", "MISSING") for f in FACES]

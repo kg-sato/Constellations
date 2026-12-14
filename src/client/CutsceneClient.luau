@@ -807,9 +807,11 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	if pvc0 and type(pvc0.SpawnRevealPets) == "function" then
 		pcall(pvc0.SpawnRevealPets, {}, landingCF) -- clears the last reveal and restarts its clock
 	end
+	-- the QA seam goes home to where it started, or to the plaza when it cuts off another reveal in mid-air (live reveals
+	-- cannot overlap: one per run, and the next run starts from the hub the server put the player back in)
 	local homeCF = if direct then (function(): CFrame?
 		local r = rootOf()
-		return if r then r.CFrame else nil
+		return if activeFall then WorldConfig.Hub.Spawn + Vector3.new(0, 5, 0) elseif r then r.CFrame else nil
 	end)() else nil
 	-- the fall starts neutral whatever was rolled: the tier's sky and clouds arrive when the ladder reaches it (worldShift)
 	local f = startFall(token, landingCF.Position, "Pop", direct == true)

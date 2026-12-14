@@ -216,6 +216,9 @@ local function buildVisual(key: string, item: any): Model
 		for _, d in m:GetDescendants() do
 			if d:IsA("BasePart") then
 				decor(d)
+				if key == "RingGlow" and d:IsA("MeshPart") then
+					d.Material, d.Color = Enum.Material.Neon, Color3.fromRGB(195, 150, 80) -- full gold blew out to white
+				end
 			end
 		end
 		-- Day 5: the meshes were modelled for a 10-stud ring and a 7-stud pickup; they grow with the hit radii
@@ -289,7 +292,10 @@ end
 -- pool ---------------------------------------------------------------------------------------------------------------
 
 local function keyFor(item: any): string
-	return if item.Kind == "Ring" then "Ring" else "Pickup_" .. tostring(item.PickupKey)
+	if item.Kind == "Ring" then
+		return if item.ZoneId >= 4 then "RingGlow" else "Ring" -- the night sections' blue light turned the gold rings olive
+	end
+	return "Pickup_" .. tostring(item.PickupKey)
 end
 
 local function acquire(item: any)
