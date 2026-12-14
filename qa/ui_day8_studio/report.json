@@ -1,0 +1,62 @@
+{
+ "pc_16x9": {
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "0.7% (Currency 0.7%)"
+ },
+ "phone_20x9": {
+  "touch": true,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 0,
+  "guis": [
+   "Screens",
+   "Toasts",
+   "LaunchUI",
+   "RevealUI",
+   "FlightHUD"
+  ],
+  "counts": {
+   "overlaps": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "offscreen": 0
+  },
+  "validateSample": [],
+  "viewport": [
+   685,
+   338
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "smallTargets": [],
+  "hudArea": "6.5% (Currency 6.5%)"
+ }
+}
