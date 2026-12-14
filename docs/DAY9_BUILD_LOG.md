@@ -27,3 +27,9 @@ Plan: `DAY9_PLAN.md`. Every step is built, committed and in the Studio place. No
 - The fall camera stays behind the player, the close-up is from the side, and the star circles the silhouette.
 - Each landing takes 1.6 s longer. `PetsConfig.RevealPlunge = 0` brings the old reveal back.
 - Sharper walls were worth the extra triangles. If phones struggle, set `RenderFidelity.Performance` again in `WorldBuilder/Util.luau` and rebuild.
+
+## After the review recording (14 December)
+
+- Fixed: fourteen pet effect bursts in `PetStyles.luau` passed a Vector3 where Roblox wants a Vector2, so the frame in which a pet played its signature trick raised an error. `tools/pet_tricks_probe.py` now plays every pet's trick (24 pets, Normal and Rainbow): PASS, 48 runs.
+- Final run after the fix: sync, gate0, compile, smoke, reveal, flight and save all ok (Team Create version 240).
+- Review page: Day 9 is on the private copy of the review artifact, with a new 3:14 video.
