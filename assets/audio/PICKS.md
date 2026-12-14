@@ -21,6 +21,15 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | LaunchWhoosh | 9125805579 | ProSoundEffects | Rising Whoosh Hissing Build Up Ascending Swoosh | 1.1 | 1.2 | Rising = take-off |
 | WindLoop | 9119413023 | ProSoundEffects | Spaceship Hover Hollow Air Rush Drone 2 | 17.8 | 18.5 | Steady air-rush drone, longest = least audible loop seam; volume/pitch follow flight speed. Listen check: description mentions "insect sizzle" |
 | RingChime | 9116394545 | ProSoundEffects | Magic Glows Soft Clusters Of Chiming Hits 1 | 2.1 | 2.2 | Celestial chime (two-element: chime) |
+| WingFlap | 9120778936 | ProSoundEffects | Wing Flap Up Down Movement 4 | 0.6 | 0.7 | Day 10: a real wing flap, one per downstroke; pitch 1.25 / 1.12 / 1.0 for tiers 1 to 3 |
+| WingFlapBig | 9120779671 | ProSoundEffects | Wing Flap Up Down Movement 7 | 0.8 | 0.9 | Day 10: longer flap at Pitch 0.86 for the tier 6 wings |
+| WingJet | 9113069681 | ProSoundEffects | Air Fingers Short Swooshing Bursts Sucking 3 | 0.9 | 1.0 | Day 10: short air burst for the tier 4 thrusters |
+| WingCrystal | 9126073001 | ProSoundEffects | (PickupChime) | 1.2 | 1.3 | Day 10, reused: quiet chime on a pentatonic scale for tier 5 |
+| FallWind | 9119462099 | ProSoundEffects | Spiraling Wind Data Tunnel Travelling 1 | 18.0 | 18.5 | Day 10: rushing air of the fall (loop) |
+| Heartbeat | 9113042060 | ProSoundEffects | Acoustic Whomps 6 | 0.9 | 1.0 | Day 10: soft low thump at Pitch 0.8, played twice as a heartbeat in the dark |
+| BreathIn | 9114554949 | ProSoundEffects | Gasp Deep Inhale And Exhale 4 | 1.8 | 2.0 | Day 10: the breath on waking up |
+| BodyThud | 9114458645 | ProSoundEffects | Fist Hit Sofa 7 | 1.0 | 1.1 | Day 10: soft body thud under black |
+| WakeChime | 9116418035 | ProSoundEffects | (LandingChime) | 3.3 | 3.4 | Day 10, reused: quiet shimmer as the eyes open |
 | RingBody | 9118687058 | ProSoundEffects | Rocks Dirt Impacts In Ground 35 | 0.3 | 0.4 | Reused (LandingBoom candidates): muted thud at Pitch 0.8 (two-element: body) |
 | PickupChime | 9126073001 | ProSoundEffects | Synth Sparkle Tone High Pitch Bell Tone Ding | 1.2 | 1.3 | Bright ding |
 | PickupBody | 9118686853 | ProSoundEffects | Rocks Dirt Impacts In Ground 30 | 0.5 | 0.6 | Reused (LandingBoom candidates): muted thud |

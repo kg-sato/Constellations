@@ -26,6 +26,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
+local BodyPose = require(FlightFolder:WaitForChild("BodyPose", 10) :: ModuleScript) :: any
 local PetsFolder = (script.Parent :: Instance):WaitForChild("Pets", 10)
 local stageMs = if PetsFolder then PetsFolder:FindFirstChild("RevealStage") else nil
 local RevealStage: any = nil
@@ -330,7 +331,7 @@ type Fall = {
 	-- Day 7: the render step's name (BindToRenderStep), velocity (studs/s, for the spring), eased time scale, the
 	-- anticipation clock (seconds since the hero's swoop started), the catch (contact point, seconds since, dip depth,
 	-- uprightness at contact), the mount, the rider's pose (weight goal, weight, seconds since contact for the ride
-	-- blend, "sit" / "stand"), and the cloud speed at contact (eased to 0, not cut)
+	-- blend, "sit" / "ride"), and the cloud speed at contact (eased to 0, not cut)
 	bound: string?, vel: Vector3, scaleFrom: number, scaleGoal: number, scaleT: number, scaleDur: number, swoopT: number?,
 	catchAt: Vector3?, catchT: number, impact: number, lead: number, upFrom: number, mount: Mount?,
 	poseGoal: number, poseW: number, rideT: number?, kind: string, cloudV: number,
@@ -368,87 +369,26 @@ local function fallCF(f: Fall): CFrame
 	return tumbling:Lerp(up, math.min(1, f.upright))
 end
 
--- Day 7 rider poses: Motor6D.Transform offsets written in the reveal's render step, the last write before the frame
--- is drawn (FlightClient's flight pose and the Animator write theirs earlier in the frame and take the joints back as
--- soon as these writes stop; ridePoseStop also resets them). Angles (x, y, z) in the joint's parent part space (X
--- right, Y up, Z back; +x swings a limb forward), the same convention as FlightClient's flight pose, R15 and R6 names.
-local RIDE_KIND: { [string]: string } = {
-	LeftShoulder = "LArm", ["Left Shoulder"] = "LArm", RightShoulder = "RArm", ["Right Shoulder"] = "RArm",
-	LeftElbow = "Elbow", RightElbow = "Elbow", LeftHip = "LLeg", ["Left Hip"] = "LLeg", RightHip = "RLeg",
-	["Right Hip"] = "RLeg", LeftKnee = "Knee", RightKnee = "Knee", Neck = "Neck", Waist = "Waist",
-}
-local POSES: { [string]: { [string]: Vector3 } } = {
-	-- falling, the pet in sight: arms reach out wide, knees tuck, chin down toward it
-	brace = { LArm = Vector3.new(0.6, 0, -0.9), RArm = Vector3.new(0.6, 0, 0.9), Elbow = Vector3.new(0.3, 0, 0),
-		LLeg = Vector3.new(0.55, 0, -0.25), RLeg = Vector3.new(0.55, 0, 0.25), Knee = Vector3.new(-0.9, 0, 0),
-		Waist = Vector3.new(0.12, 0, 0), Neck = Vector3.new(-0.35, 0, 0) },
-	-- astride a four-legged or long-bodied mount: thighs forward and apart round its back, shins down its flanks,
-	-- leaning in, hands forward on its neck
-	sit = { LArm = Vector3.new(0.95, 0, 0.18), RArm = Vector3.new(0.95, 0, -0.18), Elbow = Vector3.new(0.55, 0, 0),
-		LLeg = Vector3.new(1.05, 0, -0.42), RLeg = Vector3.new(1.05, 0, 0.42), Knee = Vector3.new(-1.35, 0, 0),
-		Waist = Vector3.new(-0.22, 0, 0), Neck = Vector3.new(0.12, 0, 0) },
-	-- standing on an upright creature's head or a slime's top: knees soft, arms out for balance
-	stand = { LArm = Vector3.new(0.25, 0, -0.55), RArm = Vector3.new(0.25, 0, 0.55), Elbow = Vector3.new(0.35, 0, 0),
-		LLeg = Vector3.new(0.25, 0, -0.16), RLeg = Vector3.new(0.25, 0, 0.16), Knee = Vector3.new(-0.5, 0, 0),
-		Waist = Vector3.new(-0.12, 0, 0), Neck = Vector3.new(0.1, 0, 0) },
-	-- Day 9, the landing: a deep crouch that takes the drop, then plain standing on the grass
-	crouch = { LArm = Vector3.new(0.5, 0, -0.8), RArm = Vector3.new(0.5, 0, 0.8), Elbow = Vector3.new(0.5, 0, 0),
-		LLeg = Vector3.new(1.1, 0, -0.2), RLeg = Vector3.new(1.1, 0, 0.2), Knee = Vector3.new(-1.7, 0, 0),
-		Waist = Vector3.new(-0.45, 0, 0), Neck = Vector3.new(0.3, 0, 0) },
-	rest = { LArm = Vector3.new(0.06, 0, -0.1), RArm = Vector3.new(0.06, 0, 0.1), Elbow = Vector3.new(0.2, 0, 0),
-		LLeg = Vector3.new(0, 0, -0.05), RLeg = Vector3.new(0, 0, 0.05), Neck = Vector3.new(0.05, 0, 0) },
-}
--- R6 has no knees: straight legs hang down the flanks instead of reaching forward
-local SIT_NO_KNEE: { [string]: Vector3 } = { LLeg = Vector3.new(0.35, 0, -0.5), RLeg = Vector3.new(0.35, 0, 0.5) }
-local poseMotors: { Motor6D } = {}
-local poseQ: { CFrame } = {}
-local poseQi: { CFrame } = {}
-local poseKinds: { string } = {}
-local poseChar: Model? = nil
-local poseKnees = true
+-- Day 7 rider poses (Flight/BodyPose), written in the reveal's render step: the last write before the frame is drawn
+-- (FlightClient's flight pose and the Animator write theirs earlier in the frame and take the joints back as soon as
+-- these writes stop; ridePoseStop also resets them).
+local poseRig: any = nil
+local poseMix: any = {}
 
 local function ridePoseStop()
-	for _, m in poseMotors do
-		if m.Parent then
-			m.Transform = CFrame.identity -- the Animator / FlightClient take the joint back next frame
-		end
+	if poseRig then
+		BodyPose.Release(poseRig)
+		poseRig = nil
 	end
-	table.clear(poseMotors)
-	table.clear(poseQ)
-	table.clear(poseQi)
-	table.clear(poseKinds)
-	poseChar = nil
 end
 
 local function ridePoseBind(char: Model): boolean
-	if poseChar == char and #poseMotors > 0 then
+	if poseRig and poseRig.char == char then
 		return true
 	end
 	ridePoseStop()
-	poseKnees = false
-	for _, d in char:GetDescendants() do
-		local kind = if d:IsA("Motor6D") then RIDE_KIND[d.Name] else nil
-		if kind then
-			local m = d :: Motor6D
-			local q = m.C0.Rotation
-			table.insert(poseMotors, m)
-			table.insert(poseQ, q)
-			table.insert(poseQi, q:Inverse())
-			table.insert(poseKinds, kind)
-			if kind == "Knee" then
-				poseKnees = true
-			end
-		end
-	end
-	poseChar = char
-	return #poseMotors > 0
-end
-
-local function poseAngles(name: string, kind: string): Vector3
-	if name == "sit" and not poseKnees and SIT_NO_KNEE[kind] then
-		return SIT_NO_KNEE[kind]
-	end
-	return POSES[name][kind] or Vector3.zero
+	poseRig = BodyPose.Bind(char)
+	return poseRig ~= nil
 end
 
 -- blends the rider toward the brace (before contact) and then the riding pose, by f.poseW over whatever pose the
@@ -465,14 +405,7 @@ local function ridePose(f: Fall, dt: number)
 	end
 	local w = smooth(f.poseW)
 	local mix = if f.rideT then smooth(f.rideT / CATCH_RIDE_IN) else 0
-	for i, m in poseMotors do
-		if m.Parent then
-			local kind = poseKinds[i]
-			local a = poseAngles(f.poseFrom, kind):Lerp(poseAngles(f.kind, kind), mix)
-			local r = CFrame.Angles(a.X, a.Y, a.Z)
-			m.Transform = m.Transform:Lerp(poseQi[i] * r * poseQ[i], w)
-		end
-	end
+	BodyPose.Apply(poseRig, BodyPose.Mix(BodyPose.Get(f.poseFrom, poseRig), BodyPose.Get(f.kind, poseRig), mix, poseMix), w)
 end
 
 -- Day 7: how the rider rides a mount. A four-legged or long-bodied pet is sat astride; an upright creature (the seat
@@ -485,11 +418,11 @@ local function mountKind(model: Model): string
 	local _, sz = model:GetBoundingBox()
 	local k = model:GetScale()
 	if not seat or k <= 0 or final <= 0 then
-		return "stand"
+		return "ride"
 	end
 	local h, len = sz.Y / k, sz.Z / k -- Normal size (the box is in the pet's own axes; pets face -Z)
 	if h <= 0 or seat / h >= 0.8 or len < 0.6 * h then
-		return "stand"
+		return "ride"
 	end
 	return "sit"
 end
@@ -525,7 +458,7 @@ end
 local function startFall(token: number, at: Vector3, tier: string, direct: boolean): Fall
 	local f: Fall = { pos = at, v = 8, target = FALL_V, vref = FALL_V, scale = 1, tumble = 0, caught = false, hover = nil, pets = {}, upright = 0, direct = direct,
 		bound = nil, vel = Vector3.zero, scaleFrom = 1, scaleGoal = 1, scaleT = 0, scaleDur = 0, swoopT = nil,
-		catchAt = nil, catchT = 0, impact = 0, lead = 0, upFrom = 0, mount = nil, poseGoal = 0, poseW = 0, rideT = nil, kind = "stand", cloudV = 0,
+		catchAt = nil, catchT = 0, impact = 0, lead = 0, upFrom = 0, mount = nil, poseGoal = 0, poseW = 0, rideT = nil, kind = "ride", cloudV = 0,
 		ground = nil, poseFrom = "brace", face = HERO_LOOK, faceNow = HERO_LOOK }
 	local reducedOn = State.Settings.ReducedMotion == true
 	if RevealStage then

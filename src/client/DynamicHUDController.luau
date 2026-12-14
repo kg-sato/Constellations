@@ -7,8 +7,11 @@
 --       Signals.ZoneEntered (pop, gold NEW! sticker on a first visit), then only the current section.
 --     Altitude bar (right edge, REF-177): 0..4050 studs, zone-accent capsule, 6 section ticks (gold once passed), gold
 --       BestDistance line, wing marker at ClientState.Run.S; the part above the marker is dimmed.
---     Stamina bar + Overdrive bar (bottom centre, REF-176): stamina = Run.Stamina / Run.StaminaMax, red with a gentle
---       shake under 20 %; Overdrive shows the charge %, READY! or the active countdown (x4 POWER 1:23).
+--     Stamina bar (Day 10, owner): vertical, beside the character at the right wing tip, following it on screen every
+--       frame. Run.Stamina / Run.StaminaMax: lime, gold under 50 %, red with a gentle shake under 20 %, its outline
+--       pulsing red under 10 %.
+--     Overdrive chip (under the arrival pill): the countdown (x4 POWER 1:23), only while Overdrive runs. The charge
+--       cannot change in flight, so it has no bar here.
 --   Together with the currency numbers the flight HUD stays under 12 % of the screen; the measured share is published
 --   as the LocalPlayer attribute HudFlightAreaPct about 1.2 s after each take-off (warns above 12).
 --   HudMode "Dynamic" (GDD 6C): the hub chrome fades to GroupTransparency 0.75 after 4 s of calm and snaps back to 0
@@ -18,6 +21,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -39,13 +43,15 @@ local AREA_BUDGET = 12 -- % of the screen (master prompt 4.3)
 local FLIGHT = { Flying = true } -- states that show the flight HUD (its gauges fade out at the stamina-0 stall)
 local MODE = { Aiming = "Launch", Timing = "Launch", Launching = "Launch", Flying = "Flight", Diving = "Flight", Revealing = "Flight" }
 
--- bottom bars geometry in layout units (x flight scale): stamina row, gap, Overdrive row
-local BW, SH, BGAP, OH = 0.62, 0.034, 0.01, 0.05
-local BH = SH + BGAP + OH
+-- stamina bar: wing span in studs per tier (assets/models/VoxelWings "span"); a table because the model's own extents
+-- change every frame while the wings beat
+local SPAN = { 12.08, 12.56, 13.18, 13.40, 13.90, 15.16 }
+local STAMINA_W, STAMINA_H = 0.046, 0.205 -- layout units (x flight scale)
+local FOLLOW_RATE = 18 -- 1/s: how quickly the bar catches up with the character on screen
+local STAMINA_STEP = "ConstellationStaminaBar"
 
-local N_ALT, N_FILL, N_OD = 540, 200, 100 -- 5-stud marker steps, 0.5 % stamina steps, 1 % Overdrive steps
-local ALT_POS, ALT_COVER, ST_FILL, OD_FILL, OD_TEXT = {}, {}, {}, {}, {}
-local SEQ = {}
+local N_ALT, N_FILL = 540, 200 -- 5-stud marker steps, 0.5 % stamina steps
+local ALT_POS, ALT_COVER, ST_FILL = {}, {}, {}
 
 local State = nil
 local hud = nil -- HUDController
@@ -60,18 +66,15 @@ local chromeShown, flightShown = true, false
 local dynamic, calm = false, false
 local lastWake = 0
 local acc = 0
-local posIdx, stIdx, odIdx = -1, -1, -1
-local stLow, odState, odSec = nil, nil, -1
+local posIdx, stIdx = -1, -1
+local stKind, stEmpty, odSec = nil, false, -1
+local barX, barY = nil, nil -- smoothed screen place of the stamina bar (nil = snap on the next frame)
 local nextShake = 0
 local shownZone, arrivalToken, arrivalChars = 0, 0, 14
 local flightToken = 0
 
 local function hex(c)
 	return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
-end
-
-local function seq(pair)
-	return ColorSequence.new(pair[1], pair[2])
 end
 
 -- the smallest flight text (Overdrive caption: 0.04 u pill x 0.72) stays >= 12.5 px on phones and small windows
@@ -238,49 +241,71 @@ local function updateBest()
 	end
 end
 
----------------------------------------------------------------------------------------------------------- bottom bars
--- slim REF-176 bar: dark track, candy fill growing from the left (no stud tile at this height)
-local function makeBar(parent, z)
-	local track = UITheme.frame(parent, { Name = "Bar", Color = C.CharcoalDeep, Transparency = 0.12, ZIndex = z })
-	UITheme.corner(track, 0.5)
-	UITheme.stroke(track, 0.14, nil, Enum.ApplyStrokeMode.Border)
-	local fill = UITheme.frame(track, { Name = "Fill", Anchor = Vector2.new(0, 0.5), AnchorReason = "fill grows from the left edge", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(0, 1), ZIndex = z + 1, Visible = false })
-	local grad = UITheme.gradient(fill, UITheme.Gradients.Sky, 90)
-	UITheme.corner(fill, 0.5)
-	UITheme.gloss(fill, 0.25)
-	return track, fill, grad
-end
-
-local function buildBars(parent)
-	local g = UITheme.cluster(parent, "Bars", Vector2.new(0.5, 1), "pinned above the bottom safe edge", 4, true)
-	-- stamina row: wing icon + bar
-	local st = UITheme.frame(g, { Name = "Stamina", Transparency = 1, ZIndex = 4 })
-	UITheme.icon(st, "icon_wings", { Name = "Icon", Size = UDim2.fromScale(0.034 / BW, 1), Position = UDim2.fromScale(0.025 / BW, 0.5), ZIndex = 8 })
-	local stTrack, stFill, stGrad = makeBar(st, 5)
-	stTrack.Size = UDim2.fromScale(0.564 / BW, 0.53)
-	stTrack.Position = UDim2.fromScale(0.338 / BW, 0.5)
-	-- Overdrive row: bolt + segmented bar + centred caption pill
-	local od = UITheme.frame(g, { Name = "Overdrive", Transparency = 1, ZIndex = 4 })
-	UITheme.icon(od, "icon_overdrive", { Name = "Bolt", Size = UDim2.fromScale(0.05 / BW, 1), Position = UDim2.fromScale(0.025 / BW, 0.5), ZIndex = 9 })
-	local odTrack, odFill, odGrad = makeBar(od, 5)
-	odTrack.Size = UDim2.fromScale(0.564 / BW, 0.4)
-	odTrack.Position = UDim2.fromScale(0.338 / BW, 0.5)
-	for i = 1, 9 do
-		UITheme.frame(odTrack, { Name = "Seg" .. i, Color = C.Black, Transparency = 0.55, Size = UDim2.fromScale(0.004, 0.62), Position = UDim2.fromScale(i / 10, 0.5), ZIndex = 8 })
-	end
-	local cap = UITheme.pill(od, { Name = "Caption", Kind = "Slate", Text = "OVERDRIVE 0%", Size = UDim2.fromScale(0.3 / BW, 0.8), Position = UDim2.fromScale(0.338 / BW, 0.5), Corner = 0.5, Stroke = 0.09, ZIndex = 10, LabelSize = UDim2.fromScale(0.9, 0.72) })
-	el.Bars, el.StHolder, el.StFill, el.StGrad = g, st, stFill, stGrad
-	el.OdHolder, el.OdFill, el.OdGrad = od, odFill, odGrad
-	el.CapGrad, el.CapText = cap:FindFirstChildOfClass("UIGradient"), cap:FindFirstChild("Label")
+---------------------------------------------------------------------------------------------------------- stamina bar
+local function buildStamina(parent)
+	local g = UITheme.cluster(parent, "StaminaBar", nil, nil, 4, true)
+	local holder = UITheme.frame(g, { Name = "Holder", Transparency = 1, ZIndex = 4 }) -- the shake moves this, the follow moves the cluster
+	local bar = UITheme.progressBar(holder, { Name = "Track", Vertical = true, Kind = "Lime", Corner = 0.5, Stroke = 0.16, ZIndex = 5 })
+	UITheme.icon(holder, "icon_wings", { Name = "Icon", Size = UDim2.fromScale(0.03 / STAMINA_W, 0.03 / STAMINA_H), Position = UDim2.fromScale(0.5, 0.187 / STAMINA_H), ZIndex = 8 })
+	el.Stamina, el.StHolder, el.StBar = g, holder, bar
+	el.StStroke = bar.Frame:FindFirstChildOfClass("UIStroke")
+	el.StPulse = TweenService:Create(el.StStroke, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Color = C.Red })
 	table.insert(flightGroups, g)
+	-- Overdrive chip
+	local chip = UITheme.cluster(parent, "OdChip", nil, nil, 4)
+	chip.Visible = false
+	local pill = UITheme.pill(chip, { Name = "Caption", Kind = "Gold", Text = "", Size = UDim2.fromScale(1, 1), Stroke = 0.09, ZIndex = 10, LabelSize = UDim2.fromScale(0.9, 0.72) })
+	el.OdChip, el.OdText = chip, pill:FindFirstChild("Label")
 end
 
-local function layoutBars(mt)
-	local k = math.min(fk, 0.9 * mt.W / mt.H / BW)
-	el.Bars.Size = UDim2.fromScale(BW * k, BH * k)
-	el.Bars.Position = UDim2.fromScale(0.5, 0.975)
-	UITheme.placeU(el.StHolder, BW, BH, BW / 2, SH / 2, BW, SH)
-	UITheme.placeU(el.OdHolder, BW, BH, BW / 2, SH + BGAP + OH / 2, BW, OH)
+local function layoutStamina(mt)
+	el.Stamina.Size = UDim2.fromScale(STAMINA_W * fk, STAMINA_H * fk)
+	local w = math.max(0.020 * fk, 9 / mt.H) / fk
+	UITheme.placeU(el.StBar.Frame, STAMINA_W, STAMINA_H, STAMINA_W / 2, 0.085, w, 0.165)
+	el.OdChip.Size = UDim2.fromScale(0.26 * fk, 0.04 * fk)
+	el.OdChip.Position = UDim2.fromScale(0.5, 0.02 + 0.056 * 1.45 * fk + 0.03 * fk)
+	barX = nil
+end
+
+-- render step while the flight HUD shows (bound just after the camera, so the bar reads this frame's view)
+local function followCharacter(dt)
+	local char = Players.LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local cam = workspace.CurrentCamera
+	local mt = lastMt
+	if not hrp or not cam or not mt or gui.AbsoluteSize.X <= 0 then
+		return
+	end
+	local tier = math.clamp(tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1, 1, #SPAN)
+	local reach = 0.45 * SPAN[tier] + 1 -- just past the swept wing tip
+	local world = hrp.Position + cam.CFrame.RightVector * reach + cam.CFrame.UpVector * 0.6
+	local p = cam:WorldToScreenPoint(world)
+	el.StHolder.Visible = p.Z > 0
+	local x = (p.X - gui.AbsolutePosition.X) / gui.AbsoluteSize.X
+	local y = (p.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y
+	if x ~= x or y ~= y then
+		return
+	end
+	-- guards for the launch blend and the dive: inside the screen, left of the altitude bar, off the jump button
+	local half = UITheme.ux(mt, STAMINA_W * fk) / 2
+	x = math.clamp(x, UITheme.ux(mt, 0.03) + half, 1 - UITheme.ux(mt, 0.026 + 0.06 * fk) - half)
+	y = math.clamp(y, 0.16, if mt.Touch then (if x > 0.78 then 0.58 else 0.7) else 0.84)
+	if barX then
+		local a = 1 - math.exp(-FOLLOW_RATE * dt)
+		barX += (x - barX) * a
+		barY += (y - barY) * a
+	else
+		barX, barY = x, y
+	end
+	el.Stamina.Position = UDim2.fromScale(barX, barY)
+end
+
+local function followOn(on)
+	RunService:UnbindFromRenderStep(STAMINA_STEP)
+	barX = nil
+	if on then
+		RunService:BindToRenderStep(STAMINA_STEP, Enum.RenderPriority.Camera.Value + 2, followCharacter)
+	end
 end
 
 local function updateStamina(run)
@@ -293,15 +318,26 @@ local function updateStamina(run)
 	local i = math.floor(f * N_FILL + 0.5)
 	if i ~= stIdx then
 		stIdx = i
-		el.StFill.Size = ST_FILL[i]
-		el.StFill.Visible = i > 0
+		el.StBar.Fill.Size = ST_FILL[i]
+		el.StBar.Fill.Visible = i > 0
 	end
-	local low = f < LOW_STAMINA
-	if low ~= stLow then
-		stLow = low
-		el.StGrad.Color = if low then SEQ.Red else SEQ.Sky
+	local kind = if f < LOW_STAMINA then "Red" elseif f < 0.5 then "Gold" else "Lime"
+	if kind ~= stKind then
+		stKind = kind
+		el.StBar.SetKind(kind)
 	end
-	if low and f > 0 and State.FlightState == "Flying" then
+	local reduced = UITheme.Motion and UITheme.Motion.reduced
+	local empty = f < 0.1 and not reduced
+	if empty ~= stEmpty then
+		stEmpty = empty
+		if empty then
+			el.StPulse:Play()
+		else
+			el.StPulse:Cancel()
+			el.StStroke.Color = C.Black
+		end
+	end
+	if kind == "Red" and f > 0 and State.FlightState == "Flying" then
 		local now = os.clock()
 		if now >= nextShake then
 			nextShake = now + SHAKE_EVERY
@@ -313,53 +349,17 @@ local function updateStamina(run)
 end
 
 local function updateOverdrive()
-	if not el.OdFill or not el.CapText then
+	if not el.OdChip then
 		return
 	end
-	local lp = Players.LocalPlayer
-	local od = EventsConfig.Overdrive
-	local max = math.max(1, tonumber(od.Max) or 100)
-	local charge = tonumber(lp:GetAttribute("OverdriveCharge")) or 0
-	local remaining = tonumber(lp:GetAttribute("OverdriveRemaining")) or 0
-	charge = if charge ~= charge then 0 else math.clamp(charge, 0, max)
-	remaining = if remaining ~= remaining then 0 else math.max(0, remaining)
-	local state, frac
-	if remaining > 0 then
-		state, frac = "Active", math.clamp(remaining / math.max(1, tonumber(od.DurationSeconds) or 120), 0, 1)
-	elseif charge >= max then
-		state, frac = "Ready", 1
-	else
-		state, frac = "Charging", charge / max
+	local remaining = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
+	local on = flightShown and remaining > 0 -- false for NaN too
+	el.OdChip.Visible = on
+	local sec = if on then math.floor(remaining) else -1
+	if on and sec ~= odSec then -- at most once per second
+		el.OdText.Text = string.format("x%d POWER %s", tonumber(EventsConfig.Overdrive.WingPowerMult) or 4, UITheme.fmtClock(sec))
 	end
-	local i = math.floor(frac * N_OD + 0.5)
-	if i ~= odIdx then
-		odIdx = i
-		el.OdFill.Size = OD_FILL[i]
-		el.OdFill.Visible = i > 0
-	end
-	if state ~= odState then
-		odState = state
-		odSec = -1
-		el.OdGrad.Color = SEQ.OdFill[state]
-		if el.CapGrad then
-			el.CapGrad.Color = SEQ.Cap[state]
-		end
-	end
-	local text = nil
-	if state == "Active" then
-		local sec = math.floor(remaining)
-		if sec ~= odSec then -- at most once per second
-			odSec = sec
-			text = string.format("x%d POWER %s", tonumber(od.WingPowerMult) or 4, UITheme.fmtClock(sec))
-		end
-	elseif state == "Ready" then
-		text = "OVERDRIVE READY!"
-	else
-		text = OD_TEXT[math.clamp(math.floor(charge / max * 100), 0, 99)]
-	end
-	if text and el.CapText.Text ~= text then
-		el.CapText.Text = text
-	end
+	odSec = sec
 end
 
 ---------------------------------------------------------------------------------------------------------- area audit
@@ -381,7 +381,7 @@ local function measureArea()
 	if total <= 0 then
 		return
 	end
-	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.StHolder) + absArea(el.OdHolder)
+	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina) + absArea(el.OdChip)
 	if el.NewHolder.Visible then
 		sum += absArea(el.NewHolder)
 	end
@@ -440,7 +440,7 @@ end
 
 -- repaint every flight element from scratch (take-off, or the HUD appearing mid-run)
 local function repaintFlight()
-	posIdx, stIdx, odIdx, stLow, odState = -1, -1, -1, nil, nil
+	posIdx, stIdx, stKind, odSec = -1, -1, nil, -1
 	for _, t in ticks do
 		t.Reached = nil
 	end
@@ -484,6 +484,8 @@ local function onFlightState(new)
 	end
 	if wantFlight ~= flightShown then
 		flightShown = wantFlight
+		updateOverdrive()
+		followOn(wantFlight)
 		for _, g in flightGroups do
 			UITheme.fadeGroup(g, wantFlight, 0.25)
 		end
@@ -495,7 +497,7 @@ local function layout(mt)
 	fk = flightScale(mt)
 	layoutArrival(mt)
 	layoutAltitude(mt)
-	layoutBars(mt)
+	layoutStamina(mt)
 end
 
 -- Heartbeat (PerfStats "DynamicHUD"): <= 30 Hz, table lookups and on-change writes only
@@ -540,23 +542,13 @@ function DynamicHUD.Init(ctx)
 		ALT_COVER[i] = UDim2.fromScale(1, 1 - i / N_ALT)
 	end
 	for i = 0, N_FILL do
-		ST_FILL[i] = UDim2.fromScale(i / N_FILL, 1)
+		ST_FILL[i] = UDim2.fromScale(1, i / N_FILL)
 	end
-	for i = 0, N_OD do
-		OD_FILL[i] = UDim2.fromScale(i / N_OD, 1)
-	end
-	for i = 0, 99 do
-		OD_TEXT[i] = "OVERDRIVE " .. i .. "%"
-	end
-	local G = UITheme.Gradients
-	SEQ.Sky, SEQ.Red = seq(G.Sky), seq(G.Red)
-	SEQ.OdFill = { Charging = seq(G.Gold), Ready = seq(G.Lime), Active = seq(G.Luck) }
-	SEQ.Cap = { Charging = seq(G.Slate), Ready = seq(G.Gold), Active = seq(G.Luck) }
 
 	gui = UITheme.screenGui(playerGui, "FlightHUD", 11)
 	buildArrival(gui)
 	buildAltitude(gui)
-	buildBars(gui)
+	buildStamina(gui)
 	for _, g in flightGroups do
 		UITheme.fadeGroup(g, false)
 	end
@@ -569,6 +561,11 @@ function DynamicHUD.Init(ctx)
 	S.ProfileChanged:Connect(function(keys)
 		if type(keys) ~= "table" or table.find(keys, "BestDistance") then
 			updateBest()
+		end
+	end)
+	S.PickupCollected:Connect(function(_, effect)
+		if type(effect) == "table" and effect.Kind == "Ring" and flightShown then
+			UITheme.pop(el.StHolder, 0.25, 0.3) -- a ring refills stamina
 		end
 	end)
 	S.CloudHit:Connect(wake)
@@ -588,7 +585,6 @@ function DynamicHUD.Init(ctx)
 			wake()
 		end
 	end)
-	lp:GetAttributeChangedSignal("OverdriveCharge"):Connect(updateOverdrive)
 	lp:GetAttributeChangedSignal("OverdriveRemaining"):Connect(updateOverdrive)
 
 	lastWake = os.clock()

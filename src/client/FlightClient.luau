@@ -7,7 +7,9 @@
 -- swept-sphere hits (+-60 studs index window, no per-frame tables) on the SpawnPlan rings/pickups and static clouds,
 -- stamina drains 1/s; at 0, past HardMaxS or at the corridor end -> FlightEnded + a 0.45 s Icarus stall in open sky
 -- (Day 3: no ground slabs, no landing ray): speed bleeds off and the flyer pitches back, then CutsceneClient.PlayReveal
--- plays the freefall and the pet rescue from the stall point with the PetDropReveal payload. Flight pose: Motor6D.Transform in PreSimulation (arms back, legs trailing, bank roll).
+-- plays the freefall and the pet rescue from the stall point with the PetDropReveal payload. Flight pose: Flight/BodyPose in
+-- PreSimulation. Day 10: the body tilts on three springy axes (roll and nose into the turn, nose up in a climb), shared
+-- as State.Tilt with the wings and the pose; position, hits and telemetry never see the tilt.
 -- Timing (CONTRACTS 8): marker t ping-pongs 0 -> 1 in 0.5 s and back; signed offset = cycle time - 0.5 s (< 0 early,
 -- > 0 late); the result is the band under the marker (LaunchUI.BandAt) and the band NAME is sent to the server, so
 -- what the player sees is what the server multiplies. Fallback bands: Perfect within 0.06 s, Good within 0.16 s.
@@ -31,6 +33,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleSc
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local FallbackLaunchUI = require(FlightFolder:WaitForChild("FallbackLaunchUI", 10) :: ModuleScript) :: any
+local BodyPose = require(FlightFolder:WaitForChild("BodyPose", 10) :: ModuleScript) :: any
 local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any -- Day 8 pad twinkles
 
 local M = {}
@@ -46,7 +49,12 @@ local HIT_STOP = 0.06
 local FOV_PUNCH = 0.04 -- GDD 6B: 70 -> 66 in 40 ms during the hit-stop, then CameraController eases out to 80+
 local PITCH = math.rad(55) -- forward lean in flight
 local DIVE_PITCH = math.rad(90) -- head first at touchdown (REF-153)
-local MAX_BANK = math.rad(18)
+-- Day 10 tilt: target at full input, hard cap, spring stiffness and damping per axis (under 1 = a small overshoot)
+local TILT = {
+	Roll = { max = math.rad(16), cap = math.rad(20), w = 9, z = 0.55 },
+	Yaw = { max = math.rad(8), cap = math.rad(10), w = 7, z = 0.6 },
+	Pitch = { max = math.rad(7), cap = math.rad(9), w = 8, z = 0.65 },
+}
 local HIT_WINDOW = 60
 local TELEMETRY_INTERVAL = 0.1 -- 10 Hz
 local LOW_STAMINA = 0.2
@@ -103,7 +111,8 @@ local cloudIdx = 1
 local cloudHit: { [string]: boolean } = {}
 local s, ox, oy, vx, vy = 0, 0, 0, 0, 0
 local speedNow = 0
-local bank = 0
+local tilt = { Roll = 0, Yaw = 0, Pitch = 0 } -- springs; vel below
+local tiltV = { Roll = 0, Yaw = 0, Pitch = 0 }
 local flightClock = 0
 local hitStopUntil = 0
 local slowUntil = 0
@@ -134,20 +143,11 @@ local autoPadFailed = false
 
 local charConns: { RBXScriptConnection } = {}
 
--- flight pose: Motor6D name (R15 and R6) -> limb; Transform = C0rot^-1 * R * C0rot so R is in the parent part's
--- space (X right, Y up, Z back) on both rigs
-local POSE_KIND: { [string]: string } = {
-	LeftShoulder = "LArm", ["Left Shoulder"] = "LArm", RightShoulder = "RArm", ["Right Shoulder"] = "RArm",
-	LeftElbow = "Elbow", RightElbow = "Elbow", LeftHip = "LLeg", ["Left Hip"] = "LLeg", RightHip = "RLeg",
-	["Right Hip"] = "RLeg", LeftKnee = "Knee", RightKnee = "Knee", Neck = "Neck", Waist = "Waist",
-}
-local poseMotors: { Motor6D } = {}
-local poseQ: { CFrame } = {}
-local poseQi: { CFrame } = {}
-local poseKinds: { string } = {}
-local poseOn = false
+local poseRig: any = nil -- Flight/BodyPose rig while FlightClient poses the body
+local poseAdd: any, poseMix: any = {}, {}
 local poseStart = 0
 local poseMode = "flight" -- "flight" | "crouch" (Launchpad scene)
+local poseFall = 0 -- 0 flying .. 1 the gasp at the end of the stall
 
 -- Day 3 Launchpad scene (DAY3_CUTSCENE_SPEC Cutscene 1): glide onto the pad, crouch, low 3/4 rear camera, live power
 -- feedback on the pad (neon, sparks, boost ring spin, FOV), walk and jump locked until Step Off or the launch
@@ -325,39 +325,25 @@ local function byS(a: any, b: any): boolean
 	return a.S < b.S
 end
 
--- flight pose (client-local, procedural): arms swept back, legs trailing, torso rolls a little with the bank ----------
+-- flight pose (client-local, procedural; the poses live in Flight/BodyPose) --------------------------------------------
 
 local function poseStop()
-	poseOn = false
-	for _, m in poseMotors do
-		m.Transform = CFrame.identity -- the Animator takes the joints back next frame
+	if poseRig then
+		BodyPose.Release(poseRig)
+		poseRig = nil
 	end
-	table.clear(poseMotors)
-	table.clear(poseQ)
-	table.clear(poseQi)
-	table.clear(poseKinds)
 end
 
 local function poseBegin(char: Model, at: number)
 	poseStop()
-	for _, d in char:GetDescendants() do
-		local kind = if d:IsA("Motor6D") then POSE_KIND[d.Name] else nil
-		if kind then
-			local m = d :: Motor6D
-			local q = m.C0.Rotation
-			table.insert(poseMotors, m)
-			table.insert(poseQ, q)
-			table.insert(poseQi, q:Inverse())
-			table.insert(poseKinds, kind)
-		end
-	end
-	poseStart = at
-	poseOn = #poseMotors > 0
+	poseRig = BodyPose.Bind(char)
+	poseStart, poseFall = at, 0
 end
 
 -- RunService.PreSimulation: runs after the Animator wrote this frame's Transforms, so the pose wins.
 local function stepPose(_dt: number)
-	if not poseOn then
+	local rig = poseRig
+	if not rig then
 		return
 	end
 	local now = os.clock()
@@ -366,54 +352,55 @@ local function stepPose(_dt: number)
 	end
 	local w = easeOut((now - poseStart) / POSE_BLEND)
 	if poseMode == "crouch" then
-		-- athletic launch crouch: knees ~25 degrees, torso 18 forward, arms swept behind, head up 12 sighting Gate_1
-		for i, m in poseMotors do
-			local kind = poseKinds[i]
-			local r: CFrame
-			if kind == "LArm" then
-				r = CFrame.Angles(-0.5 * w, 0, -0.18 * w)
-			elseif kind == "RArm" then
-				r = CFrame.Angles(-0.5 * w, 0, 0.18 * w)
-			elseif kind == "Elbow" then
-				r = CFrame.Angles(0.2 * w, 0, 0)
-			elseif kind == "LLeg" or kind == "RLeg" then
-				r = CFrame.Angles(0.44 * w, 0, 0)
-			elseif kind == "Knee" then
-				r = CFrame.Angles(-0.75 * w, 0, 0)
-			elseif kind == "Neck" then
-				r = CFrame.Angles(0.52 * w, 0, 0)
-			else
-				r = CFrame.Angles(-0.31 * w, 0, 0) -- Waist: torso pitched forward
-			end
-			m.Transform = poseQi[i] * r * poseQ[i]
-		end
+		BodyPose.Apply(rig, BodyPose.POSES.crouchPad, w)
 		return
 	end
-	local b = bank / MAX_BANK -- -1..1, already 0 with ReducedMotion
-	local fl = if reduced() then 0 else math.sin(now * 9) * 0.06 -- leg flutter in the wind
-	local fa = if reduced() then 0 else math.sin(now * 7 + 1) * 0.03
-	for i, m in poseMotors do
-		local kind = poseKinds[i]
-		local r: CFrame
-		if kind == "LArm" then
-			r = CFrame.Angles((-0.45 + fa) * w, 0, -0.3 * w)
-		elseif kind == "RArm" then
-			r = CFrame.Angles((-0.45 - fa) * w, 0, 0.3 * w)
-		elseif kind == "Elbow" then
-			r = CFrame.Angles(0.25 * w, 0, 0)
-		elseif kind == "LLeg" then
-			r = CFrame.Angles((-0.15 + fl) * w, 0, (-0.08 - b * 0.15) * w)
-		elseif kind == "RLeg" then
-			r = CFrame.Angles((-0.15 - fl) * w, 0, (0.08 - b * 0.15) * w)
-		elseif kind == "Knee" then
-			r = CFrame.Angles(-0.3 * w, 0, 0)
-		elseif kind == "Neck" then
-			r = CFrame.Angles(0.55 * w, 0, 0) -- look up along the flight path
-		else
-			r = CFrame.Angles(0.1 * w, 0, b * 0.12 * w) -- Waist: chest up, extra roll into the turn
-		end
-		m.Transform = poseQi[i] * r * poseQ[i]
+	local pose = BodyPose.POSES.flight
+	if poseFall > 0 then
+		pose = BodyPose.Mix(pose, BodyPose.Get("fallGasp", rig), poseFall, poseMix)
 	end
+	local root = rootPart()
+	local beat, t = State.Beat, State.Tilt
+	local up = if root then root.CFrame:VectorToObjectSpace(CorridorMath.UP) else Vector3.yAxis
+	local on = 1 - poseFall
+	BodyPose.FlightAdd(poseAdd, now, (if t then t.Roll else 0) * on, (if t then t.Pitch else 0) * on, (if t then t.Yaw else 0) * on,
+		if beat then beat.f else 0, (if beat then beat.w else 0) * on, if beat then beat.amp else 0, up, reduced())
+	BodyPose.Apply(rig, pose, w, poseAdd)
+end
+
+-- one frame of the three tilt springs; ux, uy = how hard the flyer is turning right / climbing, -1..1
+local function stepTilt(ux: number, uy: number, dt: number, now: number)
+	local calm = reduced()
+	local goal = { Roll = -ux, Yaw = -ux, Pitch = uy }
+	local n = math.max(1, math.ceil(dt * 60 - 0.01)) -- substeps of 1/60 s or less: stable at low frame rates
+	local h = dt / n
+	local out = { Roll = 0, Yaw = 0, Pitch = 0 }
+	for k, T in TILT do
+		local x, v, g = tilt[k], tiltV[k], if calm then 0 else goal[k] * T.max
+		for _ = 1, n do
+			v += (T.w * T.w * (g - x) - 2 * T.z * T.w * v) * h
+			x += v * h
+		end
+		tilt[k], tiltV[k] = x, v
+		out[k] = x
+	end
+	if not calm then -- a slow wander, so straight flight still floats
+		out.Roll += math.rad(1) * math.sin(now * 1.95)
+		out.Yaw += math.rad(0.6) * math.sin(now * 1.45 + 1.3)
+	end
+	for k, T in TILT do
+		out[k] = math.clamp(out[k], -T.cap, T.cap)
+	end
+	State.Tilt = out
+end
+
+-- the body's turn away from the corridor frame: nose into the turn, roll, then the forward lean
+local function tiltCF(lean: number, k: number): CFrame
+	local t = State.Tilt
+	if not t then
+		return CFrame.Angles(-lean, 0, 0)
+	end
+	return CFrame.Angles(0, t.Yaw * k, 0) * CFrame.Angles(0, 0, t.Roll * k) * CFrame.Angles(-(lean - t.Pitch * k), 0, 0)
 end
 
 -- launch UI / pad ----------------------------------------------------------------------------------------------------
@@ -821,6 +808,9 @@ end
 -- flight -------------------------------------------------------------------------------------------------------------
 
 local function steerInput(steerX: number): (number, number)
+	if RunService:IsStudio() and (attr("QASteerX") or attr("QASteerY")) then -- tools/tilt_probe.py
+		return tonumber(attr("QASteerX")) or 0, tonumber(attr("QASteerY")) or 0
+	end
 	if autoActive then
 		-- AutoTest: aim at the first upcoming ring/pickup we can still reach laterally
 		for j = hitIdx, #items do
@@ -1017,10 +1007,10 @@ local function stepFlight(dt: number, now: number)
 		enterZone(z, r, now)
 	end
 
-	-- pose: corridor frame * bank into the turn * forward lean; blend out of the pad pose at launch
-	local rollTarget = if reduced() then 0 else math.clamp(-vx / steerX, -1, 1) * MAX_BANK
-	bank += (rollTarget - bank) * (1 - math.exp(-8 * dt))
-	local cf = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP) * CFrame.Angles(0, 0, bank) * CFrame.Angles(-PITCH, 0, 0)
+	-- pose: corridor frame * the springy tilt * forward lean; blend out of the pad pose at launch. The input leads and the
+	-- speed follows, so the body leans before it slides
+	stepTilt(0.55 * math.clamp(vx / steerX, -1, 1) + 0.45 * ix, 0.55 * math.clamp(vy / (steerX * 0.7), -1, 1) + 0.45 * iy, math.min(dt, 0.1), now)
+	local cf = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP) * tiltCF(PITCH, 1)
 	if flightClock < LAUNCH_BLEND then
 		cf = startCF:Lerp(cf, easeOut(flightClock / LAUNCH_BLEND))
 	end
@@ -1131,7 +1121,8 @@ local function stepDive(now: number)
 	local e = u * u * (3 - 2 * u)
 	local pos = diveP0 + diveV0 * ((1 - math.exp(-STALL_DRAG * t)) / STALL_DRAG) + Vector3.yAxis * (STALL_LIFT * math.sin(math.pi * 0.5 * u))
 	local pitch = PITCH + (-STALL_BACK - PITCH) * e
-	root.CFrame = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP) * CFrame.Angles(-pitch, 0, 0)
+	root.CFrame = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP) * tiltCF(pitch, 1 - e)
+	poseFall = e
 	root.AssemblyLinearVelocity = diveV0 * math.exp(-STALL_DRAG * t)
 	root.AssemblyAngularVelocity = Vector3.zero
 	if u >= 1 then
@@ -1205,7 +1196,11 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	local now = os.clock()
 	local padX = root.Position.X
 	s, ox, oy, vx, vy = 0, math.clamp(padX, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH), 0, 0, 0
-	speedNow, bank, flightClock, telemetryAcc = 0, 0, 0, 0
+	speedNow, flightClock, telemetryAcc = 0, 0, 0
+	for k in TILT do
+		tilt[k], tiltV[k] = 0, 0
+	end
+	State.Tilt = nil
 	slowUntil, gateGraceUntil = 0, 0
 	lowFired = false
 	runEndedFired = false
@@ -1546,6 +1541,13 @@ function M.Start(_c: any)
 		else
 			warn("[FlightClient] WingMotion failed to load: " .. tostring(mod))
 		end
+	end
+	-- Day 10: other players' bodies in the air (their flight pose does not replicate)
+	local okB, bm = pcall(require, FlightFolder:WaitForChild("BodyMotion", 10))
+	if okB and type(bm) == "table" then
+		bm.Start(State, if _c and _c.PerfStats then _c.PerfStats.Wrap else nil)
+	else
+		warn("[FlightClient] BodyMotion failed to load: " .. tostring(bm))
 	end
 	-- Day 4: client-local hub effects (motes, station sparkles, the pad's ring of light)
 	local ha = FlightFolder:FindFirstChild("HubAmbience")

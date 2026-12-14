@@ -8,11 +8,16 @@
 -- Modes (local player from ClientState.FlightState, others from their root speed):
 --   idle / walk   slow sway, the outer wing drags in a turn   hop    lifted and open on a hub jump
 --   charge        Launchpad scene: spread and lifted, tremble scaled by State.LaunchPower
---   launch        downstroke + whip      fly      cadence by speed, asymmetric bank roll, climb / dive
---   flare         Icarus stall (0.2 s)   freefall uneven tuck + flutter until a pet catches (State.FallCaught)
+--   launch        downstroke + whip      fly      the tier's beat (below) over a posture: bank roll, climb / dive
+--   flare         Icarus stall (0.2 s)   freefall tuck, then a second of trying to flap, then blown up round the body
+--   lie / shake   the wake-up (State.WakePose): limp on the ground, then two quick beats on standing up
 --   ride          tucked back on the mount, so the pet that made the catch is in view   hover  the summary (State.FallHover)
 -- A ring / star pickup kicks every Inner joint (burst). T4 "Thrust" emitters fire while launching / flying (full flame at
 -- the launch). Settings.ReducedMotion keeps every wing still, the ring unturned and the thrusters off.
+-- Day 10, the beat (STYLE, per wing tier): feather wings push down fast, fold on the way up and glide between sets of
+-- beats; jets trim and kick; crystal shards breathe. It is added AFTER the springs, so the downstroke stays sharp, and it
+-- turns round the line of flight (STROKE), so the tips go up and down whatever the body's lean. State.Beat / M.BeatOf
+-- share it with the body pose; each downstroke plays the tier's wing sound (other players': 3D, within 90 studs).
 -- Day 4: every wing draws a ribbon trail and a few sparkles off each Top Outer tip while launching / flying, in the
 -- tier's own glow colour (client-local instances on the wing parts; off with ReducedMotion).
 -- Day 8 (Flight/FXKit, each only once its texture is uploaded): the ribbon is a vfx_trail_soft strip (bright at the
@@ -21,6 +26,7 @@
 -- behind (3 a second per tip). Toggled with the trails, so nothing runs while walking or under ReducedMotion.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Audio = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AudioConfig") :: ModuleScript) :: any
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 local T = FXKit.T
 
@@ -39,9 +45,32 @@ local LAYERS: { [string]: { lag: number, amp: number } } = {
 }
 local BURST = 420 -- deg/s kick on a pickup
 
+type Style = { kind: string, hz: number, half: number, sink: number, bob: number, sfx: string, pitch: number }
+-- per wing tier: beats a second, half the beat's travel and how far the whole beat sits below the model's raised rest pose
+-- (degrees; without the sink the tips clap together over the head), the body's travel in studs, sound and its pitch
+local STYLE: { Style } = {
+	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingFlap", pitch = 1.25 }, -- Starter Feathers
+	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.12 }, -- Prism Feathers
+	{ kind = "feather", hz = 1.70, half = 32, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.00 }, -- Thunderbolt Wings
+	{ kind = "jet", hz = 1.40, half = 14, sink = 18, bob = 0.15, sfx = "WingJet", pitch = 1.00 }, -- Aero Jets
+	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingCrystal", pitch = 1.00 }, -- Lunar Shards
+	{ kind = "feather", hz = 1.25, half = 35, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.86 }, -- Galaxy Wings
+}
+local DOWN = 0.38 -- the downstroke's share of one beat
+-- the line of flight in the wing's frame: the body leans 55 degrees forward (FlightClient PITCH)
+local STROKE = Vector3.new(0, -math.sin(math.rad(55)), math.cos(math.rad(55)))
+local SCALE = { 1, 1.122, 1.26, 1.498, 1.682 } -- crystal chimes step through a pentatonic scale
+local FAR_VOICES = 3
+
 type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number }
 type Spin = { m: Motor6D, speed: number }
 type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean }
+local function newBeat(plr: Player): any
+	return { phase = (plr.UserId % 7) / 7, w = 0, a = 1, low = 0, beats = 0, glide = 0, mode = "", at = 0, ruffleAt = 0, n = 0, f = 0, amp = 0, speed = 0, climb = 0 }
+end
+local beats: { [Player]: any } = setmetatable({}, { __mode = "k" }) :: any -- survives a wing re-equip
+local farAt: { number } = table.create(FAR_VOICES, 0)
+
 local TIP_DEFAULT = Color3.fromRGB(255, 226, 150) -- T1 has no glow parts: warm white-gold
 
 local State: any = nil
@@ -175,7 +204,7 @@ end
 -- targets in degrees: Inner (flap, sweep) and Outer relative to its Inner (flap, sweep); t = this layer's clock,
 -- since = seconds since the local state changed, bank = -1..1 (fly: right side down = +1; walk / idle / hop: the turn
 -- rate, turning left = +1), side = -1 left / +1 right
-local function target(mode: string, t: number, since: number, side: number, bank: number): (number, number, number, number)
+local function target(mode: string, t: number, since: number, side: number, bank: number, style: string, climb: number): (number, number, number, number)
 	if mode == "charge" then
 		local pow = if State then math.clamp(tonumber(State.LaunchPower) or 1, 0.1, 1) else 1
 		local u = (pow - 0.1) / 0.9
@@ -188,15 +217,22 @@ local function target(mode: string, t: number, since: number, side: number, bank
 			return -45, 20, 14, 12 -- the downstroke; the Outer is told to trail, its spring whips it through
 		end
 		return 10, 25, -8, 10
-	elseif mode == "fly" then
-		local k = math.clamp(speed / 250, 0, 1)
-		local period = 1.8 - 1.0 * k
-		local amp = 8 + 6 * k
-		local f = 5 + amp * wave(t, period) - side * bank * 12 + climb * 6
-		local s = 30 + math.max(0, -climb) * 15 - math.max(0, climb) * 8
-		return f, s, 0.5 * amp * wave(t - 0.12, period), 6
+	elseif mode == "fly" then -- only the posture: the beat comes on top (beatOf)
+		local s = 22 + math.max(0, -climb) * 15 - math.max(0, climb) * 8
+		if style == "jet" then -- ailerons: the two tips tilt opposite ways in a turn
+			return 8 - side * bank * 14, 14 + 18 * math.max(0, -climb) - 10 * math.max(0, climb), -10 * side * bank, 4
+		elseif style == "crystal" then
+			return 4 - side * bank * 10, 20, 2, 4
+		end
+		return 8 - side * bank * 12 + climb * 6, s, 4, 6
 	elseif mode == "flare" then
 		return 22, -25, 10, -6 -- the wide-open gasp
+	elseif mode == "freefall" and since > 1.6 then -- on the back: the air blows the wings up round the body
+		return 28 + 6 * wave(t, 0.2), -22 + 6 * side, 20 + 18 * wave(t + 0.05, 0.17), -10
+	elseif mode == "freefall" and since > 0.6 then -- trying to flap (the beat comes on top)
+		return 6, 20 + 25 * (since - 0.6), 35, 10
+	elseif mode == "lie" then
+		return 0, 8, -4, 0
 	elseif mode == "freefall" then
 		-- inner wings fold back unevenly (left and right differ), the outer tips flutter in the buffet
 		return 6 + 5 * wave(t, 0.22), 32 + 8 * side, 14 * wave(t + 0.05, 0.17) + 6 * wave(t, 0.11), 10
@@ -207,11 +243,146 @@ local function target(mode: string, t: number, since: number, side: number, bank
 	elseif mode == "hop" then -- a hub jump: the wings lift and open as if to catch the air
 		return 20 + 4 * wave(t, 0.35), -8 + 10 * bank * side, 10, 4
 	elseif mode == "walk" then -- the wing on the outside of a turn drags back
-		return 6 * wave(t, 1.6), 6 + 14 * bank * side, 3 * wave(t - 0.2, 1.6), 3 + 6 * bank * side
+		return 5 * wave(t, 0.46), 6 + 14 * bank * side, 3 * wave(t - 0.06, 0.46), 3 + 6 * bank * side
 	elseif mode == "idle" then
 		return 4 * wave(t, 2.5), 10 * bank * side, 2 * wave(t - 0.25, 2.5), 4 * bank * side
 	end
 	return 0, 0, 0, 0
+end
+
+local function ease(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
+-- one feather beat over a cycle 0..1: +1 at the top, a fast push down to -1, a slower way back up
+local function beat(ph: number): number
+	if ph < DOWN then
+		return math.cos(math.pi * ph / DOWN)
+	end
+	return -math.cos(math.pi * (ph - DOWN) / (1 - DOWN))
+end
+local function upBump(ph: number): number -- one hump over the way up, 0 on the way down
+	return if ph < DOWN then 0 else math.sin(math.pi * (ph - DOWN) / (1 - DOWN))
+end
+local function lift(ph: number): number -- crystal: a quick lift, a slow settle
+	return if ph < 0.35 then ease(ph / 0.35) else 1 - ease((ph - 0.35) / 0.65)
+end
+
+-- the beat of one joint in degrees: flap round the line of flight, sweep back, twist (+ = leading edge up)
+local function beatOf(st: Style, B: any, lag: number, outer: boolean, now: number): (number, number, number)
+	local w, a = B.w, B.a
+	if B.mode == "freefall" then -- frantic and fading
+		return if outer then 0 else 30 * beat((B.phase - lag) % 1) * w, 0, 0
+	elseif st.kind == "jet" then
+		local kick = math.max(0, 1 - B.phase / 0.12)
+		local buzz = 0.6 * math.sin(now * math.pi * 24)
+		if outer then
+			return 0.4 * st.half * beat((B.phase - 0.1) % 1) * w, 0, 0
+		end
+		return (st.half * beat(B.phase) + buzz) * w - st.sink * B.low, 12 * kick * w, 0
+	elseif st.kind == "crystal" then
+		local ph = (B.phase - lag * 1.7 - (if outer then 0.2 else 0)) % 1
+		local l = lift(ph)
+		local f = st.half * (2 * l - 1) + 1.2 * math.sin(now * math.pi * 6 + lag * 40)
+		return if outer then 0.6 * f * w else f * w - st.sink * B.low, -6 * l * w, 0
+	end
+	local ph = (B.phase - lag * st.hz) % 1
+	local half = st.half
+	local twist = (if ph < DOWN then -8 * math.sin(math.pi * ph / DOWN) else 12 * upBump(ph)) * a * w
+	if outer then
+		local phO = (ph - 0.12) % 1
+		return (0.55 * half * beat(phO) - 22 * upBump(phO)) * a * w, 16 * upBump((ph - 0.08) % 1) * w, twist * 0.5
+	end
+	return half * beat(ph) * a * w - st.sink * B.low, 10 * upBump(ph) * w, twist
+end
+
+-- the wing sound of one beat: 2D for the local player, 3D on another player's wings (3 at once at most)
+local function beatSound(plr: Player, me: boolean, st: Style, B: any, e: number, root: BasePart, camPos: Vector3, now: number)
+	local def = State and State.PlaySfx and Audio.Sounds[st.sfx]
+	if not def then
+		return
+	end
+	local pitch = st.pitch * (0.94 + 0.12 * e) * (0.97 + 0.06 * math.random())
+	if st.kind == "crystal" then
+		B.n += 1
+		pitch = st.pitch * SCALE[B.n % #SCALE + 1]
+	end
+	local vol = def.Volume * (0.75 + 0.35 * math.min(e, 1))
+	if me then
+		State.PlaySfx(st.sfx, { Pitch = pitch, Volume = vol })
+	elseif (root.Position - camPos).Magnitude < 90 then
+		for i, t in farAt do
+			if now - t > 0.45 then
+				farAt[i] = now
+				State.PlaySfx(st.sfx, { Pitch = pitch, Volume = vol * 0.8, At = root })
+				break
+			end
+		end
+	end
+end
+
+-- one frame of a player's beat clock: rate, glides, weight, sound. flySince = seconds in the air
+local function stepBeat(plr: Player, me: boolean, st: Style, B: any, mode: string, dt: number, now: number, root: BasePart, camPos: Vector3)
+	if B.mode ~= mode then
+		B.mode, B.at = mode, now
+		if mode == "fly" then
+			B.beats, B.glide = 0, 0
+		end
+	end
+	local age = now - B.at
+	local want = 0
+	if mode == "fly" then
+		local k = math.clamp(B.speed / 250, 0, 1)
+		local climb = B.climb
+		local e = if age < 1.2 then 1.2 else math.clamp(0.45 + 0.35 * k + 0.5 * math.max(0, climb) - 0.35 * math.max(0, -climb), 0.2, 1.2)
+		B.a = 0.7 + 0.3 * e
+		if B.glide > 0 then
+			B.glide = if climb > 0.2 then 0 else B.glide - dt
+			if B.glide <= 0 then
+				B.phase = 0.62 -- comes back on the way up, so the next thing seen is a full push
+			end
+		else
+			want = 1
+			local ph = B.phase + st.hz * (0.8 + 0.4 * e) * dt
+			if ph >= 1 then
+				B.beats += 1
+				if st.kind == "feather" and B.beats > 4 and climb <= 0.2 and k >= 0.25 and age > 1.2 then
+					B.beats, B.glide, want = 0, 0.7 + 0.9 * k, 0
+				elseif B.w > 0.5 then
+					beatSound(plr, me, st, B, e, root, camPos, now)
+				end
+			end
+			B.phase = ph % 1
+		end
+		B.amp = st.bob * B.a
+	elseif mode == "freefall" and age > 0.6 and age < 1.6 then
+		want = 1 - 0.7 * (age - 0.6)
+		B.phase = (B.phase + 3 * dt) % 1
+	end
+	B.w = if want > B.w then math.min(want, B.w + dt / 0.15) else math.max(want, B.w - dt / 0.18)
+	B.low += ((if mode == "fly" then 1 else 0) - B.low) * (1 - math.exp(-9 * dt)) -- the beat's lower centre, also held in a glide
+	B.f = beat((B.phase - 0.04) % 1)
+	-- a ruffle: on standing up after the fall, and now and then when standing about
+	B.ruffle = 0
+	if mode == "shake" and age < 0.45 then
+		B.ruffle = 18 * math.sin(age * math.pi * 10) * (1 - age / 0.45)
+	elseif mode == "idle" then
+		if now > B.ruffleAt + 0.4 then
+			B.ruffleAt = now + 6 + 4 * math.random()
+		elseif now > B.ruffleAt then
+			B.ruffle = 14 * math.sin((now - B.ruffleAt) * math.pi * 10)
+		end
+	end
+end
+
+-- f (+1 wings up .. -1 down), its weight and the body's travel in studs: for the body pose
+function M.BeatOf(plr: Player): (number, number, number)
+	local B = beats[plr]
+	if not B or B.mode ~= "fly" then
+		return 0, 0, 0
+	end
+	return B.f, B.w, B.amp
 end
 
 local function localMode(char: Model, now: number): string
@@ -219,10 +390,13 @@ local function localMode(char: Model, now: number): string
 	if fs == "Aiming" or fs == "Timing" or fs == "Launching" then
 		return "charge"
 	elseif fs == "Flying" then
-		return if lastState == "Launching" and now - changedAt < 0.6 then "launch" else "fly"
+		return if lastState == "Launching" and now - changedAt < 0.25 then "launch" else "fly"
 	elseif fs == "Diving" then
 		return if now - changedAt < 0.2 then "flare" else "freefall"
 	elseif fs == "Revealing" then
+		if State.WakePose then
+			return State.WakePose
+		end
 		return if State.FallHover == true then "hover" elseif State.FallCaught == true then "ride" else "freefall"
 	end
 	local hum = char:FindFirstChildOfClass("Humanoid")
@@ -257,6 +431,7 @@ local function step(rawDt: number)
 		end
 	end
 	-- the local flight's speed and climb from the run's corridor distance and vertical offset (smoothed)
+	local me = Players.LocalPlayer
 	local run = State and State.Run
 	if run and rawDt > 0 then
 		local sp = math.max(0, ((tonumber(run.S) or 0) - lastS) / rawDt)
@@ -273,7 +448,9 @@ local function step(rawDt: number)
 	local still = State ~= nil and State.Settings.ReducedMotion == true
 	local burst = burstPending and not still
 	burstPending = false
-	local me = Players.LocalPlayer
+	if State then
+		State.Beat = nil
+	end
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local wings = char and char:FindFirstChild(WING_MODEL)
@@ -282,11 +459,28 @@ local function step(rawDt: number)
 			if root and (root.Position - camPos).Magnitude <= RANGE then
 				local rig = rigOf(wings)
 				local mode = if still then "still" elseif plr == me then localMode(char, now) else otherMode(char)
-				local since = now - changedAt
 				local hrp = char:FindFirstChild("HumanoidRootPart")
+				local st = STYLE[math.clamp(tonumber(plr:GetAttribute("EquippedWingTier")) or 1, 1, #STYLE)]
+				local B = beats[plr]
+				if not B then
+					B = newBeat(plr)
+					beats[plr] = B
+				end
+				if plr == me then
+					B.speed, B.climb = speed, climb
+				elseif hrp and hrp:IsA("BasePart") then
+					B.speed, B.climb = hrp.AssemblyLinearVelocity.Magnitude, math.clamp(hrp.AssemblyLinearVelocity.Y / 40, -1, 1)
+				end
+				stepBeat(plr, plr == me, st, B, mode, dt, now, root, camPos)
+				if plr == me and mode == "fly" then
+					State.Beat = B
+				end
+				local since = if mode == "launch" then now - changedAt else now - B.at
 				local bank = 0
 				if hrp and hrp:IsA("BasePart") then
-					if mode == "fly" then
+					if mode == "fly" and plr == me and State.Tilt then -- the yaw leaks into RightVector.Y, the tilt does not
+						bank = math.clamp(-State.Tilt.Roll / math.rad(18), -1, 1)
+					elseif mode == "fly" then
 						bank = math.clamp(-hrp.CFrame.RightVector.Y * 2.5, -1, 1)
 					elseif mode == "walk" or mode == "idle" or mode == "hop" then
 						bank = math.clamp(hrp.AssemblyAngularVelocity.Y / 5, -1, 1)
@@ -295,7 +489,7 @@ local function step(rawDt: number)
 				local t0 = now + plr.UserId % 7
 				for _, j in rig.joints do
 					local L = LAYERS[j.layer]
-					local fi, si, fo, so = target(mode, t0 - L.lag, since - L.lag, j.side, bank)
+					local fi, si, fo, so = target(mode, t0 - L.lag, since - L.lag, j.side, bank, st.kind, B.climb)
 					local gf, gs = if j.seg == "Outer" then fo else fi, if j.seg == "Outer" then so else si
 					gf *= L.amp
 					gs *= L.amp
@@ -309,14 +503,23 @@ local function step(rawDt: number)
 						j.f, j.vf = springStep(j.f, j.vf, gf, sp.w, sp.z, dt)
 						j.s, j.vs = springStep(j.s, j.vs, gs, sp.w, sp.z, dt)
 					end
-					local f, s = math.rad(j.f), math.rad(j.s)
-					j.m.Transform = CFrame.Angles(0, -j.side * s, 0) * CFrame.Angles(0, 0, j.side * f)
+					local fB, sB, twist = 0, 0, 0
+					if (B.w > 0 or B.low > 0.01) and not still then
+						fB, sB, twist = beatOf(st, B, L.lag, j.seg == "Outer", now)
+						fB *= L.amp
+					end
+					local f, s = math.rad(j.f + (if j.seg == "Inner" then B.ruffle else 0)), math.rad(j.s + sB)
+					local cf = CFrame.Angles(0, -j.side * s, 0) * CFrame.Angles(0, 0, j.side * f)
+					if fB ~= 0 or twist ~= 0 then
+						cf = CFrame.fromAxisAngle(STROKE, j.side * math.rad(fB)) * cf * CFrame.Angles(math.rad(twist), 0, 0)
+					end
+					j.m.Transform = cf
 				end
 				for _, spn in rig.spins do
-					spn.m.Transform = if mode == "still" then CFrame.new() else CFrame.Angles(0, 0, now * spn.speed)
+					spn.m.Transform = if mode == "still" then CFrame.new() else CFrame.Angles(0, 0, now * spn.speed) -- the moon ring
 				end
 				local on = mode == "fly" or mode == "launch"
-				local rate = if mode == "launch" then 140 else 60
+				local rate = if mode == "launch" or (mode == "fly" and since < 0.4) then 140 elseif st.kind == "jet" and B.phase < 0.15 then 160 else 60
 				if not on and rig.thrustOn and (mode == "flare" or rig.sputter) then
 					-- stamina 0: the T4 thrusters sputter out over 0.25 s instead of cutting at once ("flare" lasts only 0.2 s)
 					rig.sputter = rig.sputter or now + 0.25

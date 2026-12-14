@@ -1,7 +1,7 @@
 """Coordinator only: search the Creator Store (Studio MCP search_asset) for every AudioConfig key and keep candidates from
 licence-safe creators only (Roblox's own library, Pro Sound Effects, APM and DistroKid partner music). Writes assets/audio/candidates.json.
-    python tools/audio_search.py"""
-import json, pathlib, re, sys
+    python tools/audio_search.py [Key ...]      (with keys: search only those and keep the rest of the file)"""
+import json, math, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 
@@ -46,6 +46,18 @@ WANT = {
     "MusicHub": (240, ["happy upbeat", "cheerful", "adventure"]),
     "MusicFlight": (240, ["energetic", "uplifting", "action upbeat"]),
     "AmbienceHub": (60, ["birds ambience", "meadow ambience", "outdoor ambience"]),
+    # Day 10: wing beats and the fall / wake-up cutscene
+    "WingFlap": (0.9, ["wing flap", "bird wing flap", "feather whoosh", "cloth whoosh short", "flag flap"]),
+    "WingFlapBig": (1.3, ["large wing flap", "dragon wing flap", "heavy whoosh", "cape whoosh"]),
+    "WingJet": (0.9, ["thruster burst", "air burst short", "jet puff", "steam burst short"]),
+    "WingCrystal": (1.3, ["crystal chime", "glass shimmer", "magic twinkle short", "glass ting"]),
+    "FallWind": (25, ["wind rushing loop", "falling wind", "air rush loop", "skydiving wind"]),
+    "Heartbeat": (1.8, ["heartbeat single", "heart beat", "heartbeat slow"]),
+    "BreathIn": (2.0, ["gasp", "breath in", "inhale", "wake up gasp"]),
+    "BodyThud": (1.0, ["body fall soft", "soft thud", "cloth impact", "pillow thud"]),
+    "WakeChime": (2.8, ["soft shimmer", "dream chime", "rising sparkle", "magic wake"]),
+    "PetGreet": (1.2, ["cute chirp", "small animal squeak", "puppy yip", "creature chirp"]),
+    "FootSoft": (0.6, ["footstep grass soft", "paw step", "soft footstep"]),
 }
 
 
@@ -55,20 +67,23 @@ def dur(desc):
 
 
 def main():
-    res = {}
+    only = sys.argv[1:]
+    res = json.loads(OUT.read_text(encoding="utf-8")) if only and OUT.exists() else {}
     for key, (mx, queries) in WANT.items():
+        if only and key not in only:
+            continue
         seen, cands = set(), []
         # partner libraries name files descriptively ("... (SFX)"); APM/DistroKid tracks surface with "music"/"APM"
         extra = [f"APM {q}" for q in queries] if mx > 60 else [f"{q} SFX" for q in queries]
         for q in queries + extra:
-            args = {"query": q, "assetType": "Audio", "audioMaxDuration": mx, "maxResults": 25}
+            args = {"query": q, "assetType": "Audio", "audioMaxDuration": math.ceil(mx), "maxResults": 25}
             try:
                 r = json.loads(studio.call("search_asset", args))
             except Exception as e:
                 print(key, q, "search failed", e)
                 continue
             for x in r.get("results", []):
-                if x.get("creatorName") in TRUSTED and x.get("isFree") and x["assetId"] not in seen:
+                if x.get("creatorName") in TRUSTED and x.get("isFree") and x["assetId"] not in seen and (dur(x.get("description")) or 0) <= mx:
                     seen.add(x["assetId"])
                     cands.append({"id": x["assetId"], "name": x["name"], "creator": x["creatorName"], "duration": dur(x.get("description")),
                                   "desc": (x.get("description") or "")[:160].replace("\n", " "), "query": q})

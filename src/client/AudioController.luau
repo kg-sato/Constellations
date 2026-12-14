@@ -4,6 +4,7 @@
 -- play UIClick. SoundGroups Music / SFX / UI / Ambience under SoundService with AudioConfig.Groups volumes.
 --   opts.Stop = true   stops a key (looped keys fade out: FlightClient stops WindLoop on touchdown / abort)
 --   opts.Volume / opts.Pitch override the configured volume / PlaybackSpeed for that play
+--   opts.At = BasePart plays it in 3D on that part (one reused Sound per key and part: other players' wings)
 -- Per key: pooled Sounds, max 3 at once (the oldest is stolen), Jitter / fixed Pitch / Climb (streak pitch steps),
 -- Pair key played with it (two-element rule). WindLoop volume and pitch follow the flight speed (State.Run.S).
 -- Music: one playlist per state (Flight = Launching/Flying/Diving, else Hub); switching state pauses one state's
@@ -157,6 +158,23 @@ local function play(key: string, opts: any?, isPair: boolean?)
 		play(def.Pair, nil, true)
 	end
 	if def.Id == "" then
+		return
+	end
+	if opts and typeof(opts.At) == "Instance" and not def.Looped then
+		local at = opts.At :: Instance
+		local s = at:FindFirstChild("Sfx_" .. key) :: Sound?
+		if not s then
+			local n = newSound(key, def)
+			n.RollOffMode = Enum.RollOffMode.InverseTapered
+			n.RollOffMinDistance, n.RollOffMaxDistance = 12, 90
+			n.Parent = at
+			s = n
+		end
+		local v = s :: Sound
+		v.Volume = tonumber(opts.Volume) or def.Volume
+		v.PlaybackSpeed = pitchFor(key, def, opts)
+		v.TimePosition = 0
+		v:Play()
 		return
 	end
 	local volume = if opts and type(opts.Volume) == "number" then opts.Volume else def.Volume
