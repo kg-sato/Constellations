@@ -77,6 +77,7 @@ AudioConfig.Sounds = {
 	Heartbeat = { Id = id("9113042060"), Group = "SFX", Volume = 0.6, Pitch = 0.8, MaxSeconds = 1.0 },
 	BreathIn = { Id = id("9114554949"), Group = "SFX", Volume = 0.45, Pitch = 1.1, MaxSeconds = 2.0 },
 	BodyThud = { Id = id("9114458645"), Group = "SFX", Volume = 0.7, Pitch = 0.85, MaxSeconds = 1.1 },
+	PetGreet = { Id = id("9114279576"), Group = "SFX", Volume = 0.35, MaxSeconds = 1.3 },
 	WakeChime = { Id = id("9116418035"), Group = "SFX", Volume = 0.4, MaxSeconds = 3.4 },
 	-- reveal
 	RevealPop = { Id = id("9120442381"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.3 },

@@ -30,6 +30,7 @@ export type Shot = {
 	Pos: Vector3?, -- Day 3 Launchpad scene: absolute camera position and look point (override the orbit framing)
 	Look: Vector3?,
 	KeepYaw: boolean?, -- Day 4: a reframing of the running shot keeps its orbit angle (Yaw is ignored)
+	Drive: (() -> (CFrame, number))?, -- Day 10 wake-up: the caller gives the whole view and its FOV every frame
 }
 
 local BASE_FOV_DEFAULT = 70
@@ -188,6 +189,19 @@ local function cutsceneCFrame(cam: Camera, dt: number): CFrame?
 	if not reduced() and sh.OrbitSpeed then
 		shotYaw += sh.OrbitSpeed * dt
 	end
+	local drive = sh.Drive
+	if drive then
+		local ok, cf, f = pcall(drive)
+		if not ok or typeof(cf) ~= "CFrame" then
+			return nil
+		end
+		shotPos, shotLook = cf.Position, cf.Position + cf.LookVector * 12 -- the next plain shot eases on from here
+		cam.Focus = CFrame.new(cf.Position + cf.LookVector * 12)
+		if not punching then
+			fov = f
+		end
+		return cf
+	end
 	local dist = sh.Distance
 	local focus = sh.Focus
 	if sh.Track then
@@ -260,7 +274,7 @@ local function update(dt: number)
 	elseif not punching then
 		fov = if math.abs(fov - baseFov) > 0.01 then fov + (baseFov - fov) * alpha(FOV_RATE, dt) else baseFov
 	end
-	if reduced() then
+	if reduced() and not (mode == "Cutscene" and shot and shot.Drive) then -- a driven view holds one FOV a shot by itself
 		fov = baseFov
 	end
 
@@ -345,7 +359,7 @@ function M.SetCutsceneShot(newShot: Shot)
 	if not newShot.KeepYaw then
 		shotYaw = newShot.Yaw or 0
 	end
-	if newShot.Snap then
+	if newShot.Snap or newShot.Drive then
 		shotPos, shotLook = nil, nil
 		blendT = 1
 	end

@@ -5,11 +5,13 @@
 -- back. +x swings a hanging limb forward and tips a standing part backward. R15 and R6 names are both covered; a pose may
 -- give "Elbow" / "Knee" for both sides. "Root" turns the whole body about the hips and RootDrop.X (0..1) lowers the hips
 -- toward the ground (1 = lying), without moving the HumanoidRootPart.
--- The write is Motor6D.Transform = C0rot^-1 * R * C0rot, after the Animator (PreSimulation or the render step).
+-- The write is Transform = C0rot^-1 * R * C0rot in PreSimulation, after the Animator (in the render step the Animator's
+-- own write wins). A joint is a Motor6D, or an AnimationConstraint on avatars with Roblox's upgraded joints, where
+-- Attachment0 does the work of Part0 and C0.
 local BodyPose = {}
 
 export type Pose = { [string]: Vector3 }
-export type Rig = { char: Model, motors: { Motor6D }, q: { CFrame }, qi: { CFrame }, kinds: { string }, knees: boolean, drop: number, rootOn: boolean }
+export type Rig = { char: Model, motors: { any }, q: { CFrame }, qi: { CFrame }, kinds: { string }, knees: boolean, drop: number, rootOn: boolean, root: number, legs: { { number } }, c0: { CFrame }, c1: { CFrame }, parts: { BasePart }, floor: number }
 
 local KIND: { [string]: string } = {
 	LeftShoulder = "LArm", ["Left Shoulder"] = "LArm", RightShoulder = "RArm", ["Right Shoulder"] = "RArm",
@@ -90,16 +92,62 @@ function BodyPose.Get(name: string, rig: Rig?): Pose
 	return p
 end
 
+-- the two parts a joint holds and its place on the first one
+local function ends(d: Instance): (Instance?, BasePart?, CFrame, CFrame)
+	if d:IsA("Motor6D") then
+		return d.Part0, d.Part1, d.C0, d.C1
+	elseif d:IsA("AnimationConstraint") then
+		local a, b = d.Attachment0, d.Attachment1
+		if a and b then
+			return a.Parent, b.Parent :: BasePart, a.CFrame, b.CFrame
+		end
+	end
+	return nil, nil, CFrame.identity, CFrame.identity
+end
+
+-- how low the knees and feet come, in HumanoidRootPart space, in the pose the joints hold (rest = standing straight).
+-- The ankle is left out (the poses never turn it), so the foot counts as straight under the shin.
+local function lowest(rig: Rig, rest: boolean?): number
+	local low = math.huge
+	local function turn(i: number): CFrame
+		return if rest then CFrame.identity else rig.motors[i].Transform
+	end
+	local hips = rig.c0[rig.root] * turn(rig.root) * rig.c1[rig.root]
+	for _, leg in rig.legs do
+		local cf, last = hips, rig.parts[leg[1]]
+		for n, i in leg do
+			local joint = cf * rig.c0[i] * turn(i)
+			cf, last = joint * rig.c1[i], rig.parts[i]
+			if n > 1 then
+				low = math.min(low, joint.Y - last.Size.Z / 2)
+			end
+		end
+		local foot = if #leg > 1 then 0.35 * last.Size.X else 0 -- the foot part's height under the shin
+		for _, z in { -0.5, 0.5 } do
+			low = math.min(low, (cf * Vector3.new(0, -last.Size.Y / 2 - foot, z * last.Size.Z)).Y)
+		end
+	end
+	return low
+end
+
 function BodyPose.Bind(char: Model): Rig?
-	local rig: Rig = { char = char, motors = {}, q = {}, qi = {}, kinds = {}, knees = false, drop = 2, rootOn = false }
+	local rig: Rig = { char = char, motors = {}, q = {}, qi = {}, kinds = {}, knees = false, drop = 2, rootOn = false, root = 0, legs = {}, c0 = {}, c1 = {}, parts = {}, floor = -3 }
 	local hrp = char:FindFirstChild("HumanoidRootPart")
 	local hum = char:FindFirstChildOfClass("Humanoid")
+	local at: { [string]: number } = {}
 	for _, d in char:GetDescendants() do
-		local kind = if d:IsA("Motor6D") then KIND[d.Name] else nil
-		if kind and (d :: Motor6D).Part0 and (kind ~= "Root" or (d :: Motor6D).Part0 == hrp) then
-			local m = d :: Motor6D
-			local q = m.C0.Rotation
-			table.insert(rig.motors, m)
+		local kind = KIND[d.Name]
+		local part0, torso, c0, c1 = nil, nil, CFrame.identity, CFrame.identity
+		if kind then
+			part0, torso, c0, c1 = ends(d)
+		end
+		if kind and part0 and torso and (kind ~= "Root" or part0 == hrp) then
+			local q = c0.Rotation
+			table.insert(rig.motors, d)
+			table.insert(rig.c0, c0)
+			table.insert(rig.c1, c1:Inverse())
+			table.insert(rig.parts, torso)
+			at[kind] = #rig.motors
 			table.insert(rig.q, q)
 			table.insert(rig.qi, q:Inverse())
 			table.insert(rig.kinds, kind)
@@ -108,10 +156,18 @@ function BodyPose.Bind(char: Model): Rig?
 			elseif kind == "Root" and hrp and hrp:IsA("BasePart") then
 				-- how far the hips come down until the back lies on the ground
 				local standY = (if hum and hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + hrp.Size.Y / 2
-				local torso = m.Part1
-				rig.drop = standY + m.C0.Position.Y - (if torso then torso.Size.Z / 2 else 0.5) - 0.05
+				rig.drop = standY + c0.Position.Y - torso.Size.Z / 2 - 0.05
 			end
 		end
+	end
+	if at.Root then
+		rig.root = at.Root
+		for _, side in { "L", "R" } do
+			if at[side .. "Leg"] then
+				table.insert(rig.legs, { at[side .. "Leg"], at[side .. "Knee"] })
+			end
+		end
+		rig.floor = lowest(rig, true)
 	end
 	return if #rig.motors > 0 then rig else nil
 end
@@ -138,6 +194,18 @@ function BodyPose.Apply(rig: Rig, pose: Pose, w: number, add: Pose?)
 		end
 	end
 	rig.rootOn = hasRoot
+end
+
+-- keeps a posed body out of the ground: lifts the hips until no knee or foot is lower than the feet stand
+function BodyPose.Ground(rig: Rig)
+	if rig.root == 0 then
+		return
+	end
+	local root = rig.motors[rig.root]
+	local lift = rig.floor - lowest(rig)
+	if lift > 0.02 and lift < 3 then
+		root.Transform = rig.qi[rig.root] * CFrame.new(0, lift, 0) * rig.q[rig.root] * root.Transform
+	end
 end
 
 -- out = a blended to b by t (an angle a pose leaves out counts as 0)

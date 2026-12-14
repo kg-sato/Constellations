@@ -311,6 +311,8 @@ local function clampId(zoneId: number): number
 	return math.clamp(math.floor(zoneId), 1, #DRESS)
 end
 
+local blocks: { { cf: CFrame, half: Vector3, parts: { BasePart }, a: number } } = {}
+
 function M.Prepare(zoneId: number)
 	task.spawn(build, clampId(zoneId), true)
 end
@@ -324,6 +326,27 @@ function M.Show(zoneId: number, cf: CFrame, reduced: boolean): Model
 	set.model:PivotTo(cf)
 	set.model.Parent = workspace
 	shown, shownAt, calm, clock, acc = set, cf, reduced, 0, 0
+	local drifting: { [Instance]: boolean } = {}
+	for _, v in set.moves do
+		drifting[v.m] = true
+	end
+	for _, c in set.model:GetChildren() do
+		local box: CFrame?, size = nil, Vector3.zero
+		if c:IsA("Model") then
+			box, size = c:GetBoundingBox()
+		elseif c:IsA("BasePart") then
+			box, size = c.CFrame, c.Size
+		end
+		if box and not drifting[c] and size.Y > 1.5 then
+			local parts: { BasePart } = if c:IsA("BasePart") then { c } else {}
+			for _, d in c:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(parts, d)
+				end
+			end
+			table.insert(blocks, { cf = box, half = size / 2 + Vector3.one * 0.5, parts = parts, a = 0 })
+		end
+	end
 	return set.model
 end
 
@@ -346,7 +369,50 @@ function M.Step(dt: number)
 	end
 end
 
+-- props in the way: every standing prop whose box a line from `eye` to one of `points` passes through fades out, and back
+-- in when the way is free (dt = 1 does it at once). Flat things on the ground stay.
+function M.Clear(eye: Vector3, points: { Vector3 }, dt: number)
+	for _, b in blocks do
+		local o = b.cf:PointToObjectSpace(eye)
+		local hit = false
+		for _, p in points do
+			local d = b.cf:PointToObjectSpace(p) - o
+			local t0, t1 = 0, 0.94
+			for _, axis in { "X", "Y", "Z" } do
+				local oa, da, h = (o :: any)[axis], (d :: any)[axis], (b.half :: any)[axis]
+				if math.abs(da) < 1e-4 then
+					if math.abs(oa) > h then
+						t1 = -1
+					end
+				else
+					local a1, a2 = (-h - oa) / da, (h - oa) / da
+					t0, t1 = math.max(t0, math.min(a1, a2)), math.min(t1, math.max(a1, a2))
+				end
+			end
+			if t0 <= t1 then
+				hit = true
+				break
+			end
+		end
+		local a = math.clamp(b.a + (if hit then dt else -dt) * 7, 0, 1)
+		if a ~= b.a then
+			b.a = a
+			for _, p in b.parts do
+				p.LocalTransparencyModifier = a
+			end
+		end
+	end
+end
+
 function M.Hide()
+	for _, b in blocks do
+		if b.a > 0 then
+			for _, p in b.parts do
+				p.LocalTransparencyModifier = 0
+			end
+		end
+	end
+	blocks = {}
 	local set = shown
 	if set then
 		set.model.Parent = nil

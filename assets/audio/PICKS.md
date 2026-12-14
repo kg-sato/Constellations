@@ -29,6 +29,7 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | Heartbeat | 9113042060 | ProSoundEffects | Acoustic Whomps 6 | 0.9 | 1.0 | Day 10: soft low thump at Pitch 0.8, played twice as a heartbeat in the dark |
 | BreathIn | 9114554949 | ProSoundEffects | Gasp Deep Inhale And Exhale 4 | 1.8 | 2.0 | Day 10: the breath on waking up |
 | BodyThud | 9114458645 | ProSoundEffects | Fist Hit Sofa 7 | 1.0 | 1.1 | Day 10: soft body thud under black |
+| PetGreet | 9114279576 | ProSoundEffects | Electronic Beeps Alien Birds Chirps 5 | 1.2 | 1.3 | Day 10: a glittery creature chirp for a pet's greeting, pitched by its size |
 | WakeChime | 9116418035 | ProSoundEffects | (LandingChime) | 3.3 | 3.4 | Day 10, reused: quiet shimmer as the eyes open |
 | RingBody | 9118687058 | ProSoundEffects | Rocks Dirt Impacts In Ground 35 | 0.3 | 0.4 | Reused (LandingBoom candidates): muted thud at Pitch 0.8 (two-element: body) |
 | PickupChime | 9126073001 | ProSoundEffects | Synth Sparkle Tone High Pitch Bell Tone Ding | 1.2 | 1.3 | Bright ding |

@@ -133,5 +133,9 @@
   "file": "vfx_rainbow.png",
   "name": "vfx_rainbow",
   "use": "Beam strip 512x128, tiles in U, COLOURED (use white Color): red-to-violet band across V with soft edges and faint sparkle. Pegasus rainbow trails."
+ },
+ {
+  "name": "ui_eyelids",
+  "file": "ui_eyelids.png"
  }
 ]

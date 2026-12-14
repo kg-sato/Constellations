@@ -14,6 +14,8 @@
 -- +Z side, so the pets gather on +Z of the hovering player.
 -- Day 9 (owner): with PetsConfig.RevealPlunge > 0 the player plunges to the ground first and the pets walk up to them
 -- (Pets/GroundReveal: the place, the plunge, the walks and the shots; `gnd` in play below). At 0 the aerial reveal plays.
+-- Day 10 (owner): PetsConfig.RevealStyle = "Wake" plays Pets/WakeReveal instead (playWake below): BeginFall starts the fall
+-- at stamina 0 without waiting for the run's data, PlayReveal hands the data over. Summary and way home are shared (finish).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,6 +55,7 @@ do
 end
 
 local WakeSets = require((PetsFolder :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
+local WakeReveal = require((PetsFolder :: Instance):WaitForChild("WakeReveal", 10) :: ModuleScript) :: any
 
 local M = {}
 
@@ -638,6 +641,10 @@ local function stopFall(f: Fall?)
 		RunService:UnbindFromRenderStep(f.bound)
 		f.bound = nil
 	end
+	if f and (f :: any).wake then
+		(f :: any).posing:Disconnect();
+		(f :: any).wake.Stop()
+	end
 	-- a superseded reveal must not clear the stage and pose of the one that replaced it
 	if activeFall == nil or activeFall == f then
 		ridePoseStop()
@@ -696,17 +703,262 @@ local function petTop(model: Model): number
 	return (cf.Position.Y + sz.Y / 2 - model:GetPivot().Position.Y) * k
 end
 
-local function play(token: number, payload: Payload, landingCF: CFrame, direct: boolean?)
-	local Signals = State.Signals
-	State.SetFlightState("Revealing")
-	-- Studio-only QA seam (tools/reveal_time.py): beat times in seconds since the reveal started, in QARevealMarks
-	local marks, markT0 = {}, os.clock()
-	local function mark(name: string)
+-- how a landing plays: PetsConfig.RevealStyle, or in Studio the QA_RevealStyle attribute
+local function styleOf(): string
+	local qa = if RunService:IsStudio() then localPlayer():GetAttribute("QA_RevealStyle") else nil
+	return if type(qa) == "string" and qa ~= "" then qa else PetsConfig.RevealStyle
+end
+
+-- the summary's camera: everybody within `reach` studs of the middle fits the open space left of the right-aligned card.
+-- Returns the distance (at least `dist`) and how far the picture is moved aside.
+local function beside(dist: number, rise: number, reach: number): (number, number)
+	local okL, cardLeft = pcall(function(): number?
+		return if revealUI and type(revealUI.SummaryLeft) == "function" then revealUI.SummaryLeft() else nil
+	end)
+	local vcam = workspace.CurrentCamera
+	if not (okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0) then
+		return dist, 0
+	end
+	-- on 4:3 the Sky Chick sat half under the rewards card
+	local perStud = 2 * math.tan(math.rad(60) / 2) * vcam.ViewportSize.X / vcam.ViewportSize.Y
+	dist = math.max(dist, 2 * reach / ((cardLeft - 0.03) * 0.85) / perStud)
+	return dist, (0.5 - (0.03 + cardLeft) / 2) * math.sqrt(dist ^ 2 + rise ^ 2) * perStud
+end
+
+-- Studio-only QA seam (tools/reveal_time.py): beat times in seconds since the reveal started, in QARevealMarks
+local function marker(): (string) -> ()
+	local marks, t0 = {}, os.clock()
+	return function(name: string)
 		if RunService:IsStudio() then
-			table.insert(marks, string.format("%s=%.2f", name, os.clock() - markT0))
+			table.insert(marks, string.format("%s=%.2f", name, os.clock() - t0))
 			localPlayer():SetAttribute("QARevealMarks", table.concat(marks, " "))
 		end
 	end
+end
+
+-- the QA seam goes home to where it started, or to the plaza when it cuts off another reveal in mid-air (live reveals
+-- cannot overlap: one per run, and the next run starts from the hub the server put the player back in)
+local function homeOf(direct: boolean?): CFrame?
+	local r = rootOf()
+	return if not direct then nil elseif activeFall then WorldConfig.Hub.Spawn + Vector3.new(0, 5, 0) elseif r then r.CFrame else nil
+end
+
+-- the end every reveal shares: section card, rewards summary, Continue, home. focus / dist / high / look / side = the
+-- summary's camera, burst = where the section card's light bursts, pets = how many were rolled, cover = fades to black
+type Ending = {
+	token: number, payload: Payload, f: any, conns: { any }, mark: (string) -> (), homeCF: CFrame?, landingCF: CFrame,
+	focus: Vector3, dist: number, high: number, look: number, side: number, burst: Vector3, pets: number, cover: ((number, number) -> ())?,
+}
+local function finish(e: Ending)
+	local token, payload, f, conns, mark, homeCF, landingCF = e.token, e.payload, e.f, e.conns, e.mark, e.homeCF, e.landingCF
+	local Signals = State.Signals
+	local pvc = if ctx then ctx.Get("PetVisualController") else nil
+	local newIds = if type(payload.NewIndexIds) == "table" then payload.NewIndexIds else {}
+	-- first-time section milestone (sections 2-6): its own 2.5 s beat during the aerial hover, never skipped
+	local bt = payload.Breakthrough
+	local cut = e.cover ~= nil -- out of the wake-up's driven camera: a cut, the way round would go through the props
+	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
+		-- rate 5: the card opens with the move, and at rate 3 it sat over the rider for about 0.3 s on phone 20:9
+		shot(e.focus, e.dist, e.high, e.look, 60, SUMMARY_ORBIT, 5, cut, e.side)
+		cut = false
+		uiCall("ShowMilestone", bt)
+		State.PlaySfx("RevealLegendary")
+		if pvc and type(pvc.PlayRevealBurst) == "function" then
+			pcall(pvc.PlayRevealBurst, e.burst + Vector3.new(0, 3, 0), "Legendary")
+			task.delay(0.35, function()
+				if cutsceneToken == token then
+					pcall(pvc.PlayRevealBurst, e.burst + Vector3.new(0, 5, 0), "Epic")
+				end
+			end)
+		end
+		Signals.FovPunch:Fire(52, 0.4)
+		-- Studio QA only: hold the card for captures (0 on live servers)
+		local msHold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_MilestoneHold")) or 0 else 0
+		if not sleep(token, MILESTONE_SECONDS + msHold) then
+			return stopFall(f)
+		end
+		uiCall("HideMilestone")
+	end
+
+	-- aerial hover summary
+	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
+	shot(e.focus, e.dist, e.high, e.look, 60, SUMMARY_ORBIT, 5, cut, e.side) -- rate 5, as for the section card
+	local continued = false
+	if revealUI and revealUI.ContinuePressed then
+		table.insert(conns, revealUI.ContinuePressed:Connect(function()
+			continued = true
+		end))
+	end
+	local auto = autoContinue()
+	if e.pets == 0 then
+		State.Toast("Info", { Text = "No pet this time. Fly further to find pets!" })
+	end
+	mark("summary")
+	if revealUI then
+		uiCall("ShowSummary", rewards, payload.Breakthrough, newIds)
+	else
+		fallbackText(string.format("+%d Stardust   +%d Wing Power", tonumber(rewards.Stardust) or 0, tonumber(rewards.WingPower) or 0), nil)
+		auto = true
+	end
+	-- the Studio QA seam (direct) played from the hub would end its summary at once on the hub check, so it holds 3 s;
+	-- the UI sweep sets ActiveState "Landing" first and holds the summary until it sets "Hub" again
+	local qaHub = f.direct and localPlayer():GetAttribute("ActiveState") == "Hub"
+	local waitFor = if qaHub then 3
+		elseif auto then (if revealUI then SUMMARY_AUTO_SECONDS else FALLBACK_AUTO_SECONDS)
+		else CONTINUE_CAP
+	local alive = sleep(token, waitFor, function(): boolean
+		return continued or (not qaHub and localPlayer():GetAttribute("ActiveState") == "Hub")
+	end)
+	for _, c in conns do
+		c:Disconnect()
+	end
+	if not alive then
+		return stopFall(f)
+	end
+	mark("continue")
+	if e.cover then -- the wake-up place fades out before the plaza fades in (RevealUI.Hide lifts it)
+		e.cover(1, 0.25)
+		if not sleep(token, 0.28) then
+			return stopFall(f)
+		end
+	end
+	-- back to the hub (the server may already have returned us: that reply is ok too)
+	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
+		hubAction:FireServer("ReturnToHub", nil)
+	end
+	if not sleep(token, HUB_WAIT, function(): boolean
+		return localPlayer():GetAttribute("ActiveState") == "Hub"
+	end) then
+		return stopFall(f)
+	end
+	stopFall(f)
+	if activeFall == f then
+		activeFall = nil
+	end
+	State.FallCaught = nil
+	State.FallHover = nil
+	if f.direct then
+		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
+		local r = rootOf()
+		if r and homeCF then
+			r.CFrame = homeCF
+		end
+		if h and h.Health > 0 then
+			h.PlatformStand = false
+		end
+	end
+	cleanup(landingCF)
+	State.SetFlightState("Hub")
+	Signals.RevealFinished:Fire()
+end
+
+-- Day 10: the wake-up landing (Pets/WakeReveal has the scene). box.payload may still be nil: the fall starts without it.
+local function playWake(token: number, box: { payload: Payload? }, landingCF: CFrame, direct: boolean?)
+	local Signals = State.Signals
+	State.SetFlightState("Revealing")
+	local mark = marker()
+	mark("start")
+	local cam = camera()
+	if cam and type(cam.SetMode) == "function" then
+		cam.SetMode("Cutscene")
+	end
+	setHud(false)
+	State.FallCaught, State.FallHover = false, false
+	local pvc = if ctx then ctx.Get("PetVisualController") else nil
+	if pvc and type(pvc.SpawnRevealPets) == "function" then
+		pcall(pvc.SpawnRevealPets, {}, landingCF) -- clears the last reveal and restarts its clock
+	end
+	local homeCF = homeOf(direct)
+	local reduced = State.Settings.ReducedMotion == true
+	if RevealStage then
+		RevealStage.Begin("Pop", reduced)
+	end
+	if direct then
+		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.PlatformStand = true
+		end
+	end
+	local snap = LightingFx.Capture()
+	Signals.Duck:Fire(true)
+
+	local skipped = false
+	local conns: { any } = {}
+	playConns[token] = conns
+	if revealUI and revealUI.SkipPressed then
+		table.insert(conns, revealUI.SkipPressed:Connect(function()
+			skipped = true
+		end))
+	end
+	local started = false
+	local W = WakeReveal.New({
+		state = State, pvc = pvc, stage = RevealStage, camera = cam, fc = flightModule(), ui = uiCall, direct = direct == true, reduced = reduced,
+		from = landingCF.Position, spot = WorldConfig.WakeSpot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
+		hold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealHold")) or 0 else 0, -- for captures
+		wait = function(seconds: number, stop: any?): boolean
+			return sleep(token, seconds, stop)
+		end,
+		skipped = function(): boolean
+			return skipped
+		end,
+		clearSkip = function()
+			skipped = false
+		end,
+		-- the rarest pet's rarity lights the place (gold hour, moonlight, void); nil = back to the section's own light
+		light = function(rar: any?, seconds: number)
+			local lit = if rar then lightFor(snap, rar.Reveal) else nil
+			if rar and not lit then
+				return
+			end
+			if type(LightingFx.SuspendClockHold) == "function" then
+				LightingFx.SuspendClockHold(lit ~= nil, if lit then 0 else seconds)
+			end
+			LightingFx.TweenTo(lit or snap, seconds)
+			grade(if rar then GRADE[rar.Reveal] else nil, seconds)
+			if not rar then
+				Signals.Duck:Fire(false)
+			end
+		end,
+	})
+	local f: any = { direct = direct == true, ground = W, wake = W, bound = "ConstellationCutscene" .. token }
+	activeFall = f
+	local wrap = if ctx and ctx.PerfStats then ctx.PerfStats.Wrap else function(_: string, fn: any): any
+		return fn
+	end
+	-- before FlightClient's step (Camera - 1, which applies SetHold) and the camera's (Camera + 1), as in startFall
+	RunService:BindToRenderStep(f.bound, Enum.RenderPriority.Camera.Value - 2, wrap("Cutscene", function(dt: number)
+		if cutsceneToken == token then
+			W.Step(math.min(dt, 0.1))
+		end
+	end))
+	f.posing = RunService.PreSimulation:Connect(W.Pose)
+	local payload: Payload? = W.Run(function(): Payload?
+		local p = box.payload
+		if p and not started then
+			started = true
+			Signals.RevealStarted:Fire({
+				finalS = p.FinalS,
+				zoneId = p.ZoneId,
+				rolledPets = if type(p.RolledPets) == "table" then p.RolledPets else {},
+				newIndexIds = if type(p.NewIndexIds) == "table" then p.NewIndexIds else {},
+				breakthroughReward = p.Breakthrough,
+			})
+		end
+		return p
+	end)
+	if not payload then
+		return stopFall(f)
+	end
+	uiCall("SetSkipVisible", false)
+	local dist, side = beside(math.max(12, 1.5 * W.Tall), 2.5, W.Reach)
+	finish({ token = token, payload = payload, f = f, conns = conns, mark = mark, homeCF = homeCF, landingCF = landingCF,
+		focus = W.Focus, dist = dist, high = 3, look = 0.5, side = side, burst = W.Focus, pets = W.Pets, cover = W.Cover })
+end
+
+local function play(token: number, payload: Payload, landingCF: CFrame, direct: boolean?)
+	local Signals = State.Signals
+	State.SetFlightState("Revealing")
+	local mark = marker()
 	mark("start")
 	local rolled = if type(payload.RolledPets) == "table" then payload.RolledPets else {}
 	local newIds = if type(payload.NewIndexIds) == "table" then payload.NewIndexIds else {}
@@ -742,12 +994,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	if pvc0 and type(pvc0.SpawnRevealPets) == "function" then
 		pcall(pvc0.SpawnRevealPets, {}, landingCF) -- clears the last reveal and restarts its clock
 	end
-	-- the QA seam goes home to where it started, or to the plaza when it cuts off another reveal in mid-air (live reveals
-	-- cannot overlap: one per run, and the next run starts from the hub the server put the player back in)
-	local homeCF = if direct then (function(): CFrame?
-		local r = rootOf()
-		return if activeFall then WorldConfig.Hub.Spawn + Vector3.new(0, 5, 0) elseif r then r.CFrame else nil
-	end)() else nil
+	local homeCF = homeOf(direct)
 	-- the fall starts neutral whatever was rolled: the tier's sky and clouds arrive when the ladder reaches it (worldShift)
 	local f = startFall(token, landingCF.Position, "Pop", direct == true)
 	activeFall = f
@@ -779,7 +1026,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end)
 	end
 	-- Day 9: the ground reveal of this run, or nil for the aerial one (Studio: the QA_RevealPlunge attribute overrides)
-	local plunge = (if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealPlunge")) else nil) or PetsConfig.RevealPlunge or 0
+	local plunge = (if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealPlunge")) else nil) or (if styleOf() == "Aerial" then 0 else PetsConfig.RevealPlunge) or 0
 	local gnd: any = nil
 	if GroundReveal and plunge > 0 then
 		local char = localPlayer().Character
@@ -1700,121 +1947,24 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	-- the aerial hover: the player and the pets in the open space left of the right-aligned card (the section card,
 	-- then the rewards card, sit in the same place, so one framing holds through both beats)
 	local sumDist, sumH, sumLook, side = (15 + n * 1.5) * wk, 4 * wk, 0.5 * wk, 0
-	local okL, cardLeft = pcall(function(): number?
-		return if revealUI and type(revealUI.SummaryLeft) == "function" then revealUI.SummaryLeft() else nil
-	end)
-	local vcam = workspace.CurrentCamera
-	if okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0 then
-		-- the crescent must fit the open space left of the card: on 4:3 the Sky Chick sat half under the rewards card
-		local reach = if gnd then gReach else math.max(4, heroHalfX) -- the rider's spread wings, or a mount wider than them (Day 6)
-		for _, p in f.pets do
-			if p.model ~= hero and p.goal then
-				reach = math.max(reach, math.abs(p.goal.X) + petExt(p.model).X * 0.5)
-			end
+	local reach = if gnd then gReach else math.max(4, heroHalfX) -- the rider's spread wings, or a mount wider than them (Day 6)
+	for _, p in f.pets do
+		if p.model ~= hero and p.goal then
+			reach = math.max(reach, math.abs(p.goal.X) + petExt(p.model).X * 0.5)
 		end
-		local perStud = 2 * math.tan(math.rad(60) / 2) * vcam.ViewportSize.X / vcam.ViewportSize.Y
-		sumDist = math.max(sumDist, 2 * reach / ((cardLeft - 0.03) * 0.85) / perStud)
-		local d = math.sqrt(sumDist ^ 2 + (sumH - sumLook) ^ 2)
-		local width = d * perStud
-		side = (0.5 - (0.03 + cardLeft) / 2) * width
 	end
+	sumDist, side = beside(sumDist, sumH - sumLook, reach)
 
-	-- first-time section milestone (sections 2-6): its own 2.5 s beat during the aerial hover, never skipped
-	local bt = payload.Breakthrough
-	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
-		-- rate 5: the card opens with the move, and at rate 3 it sat over the rider for about 0.3 s on phone 20:9
-		shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 5, false, side)
-		uiCall("ShowMilestone", bt)
-		State.PlaySfx("RevealLegendary")
-		if pvc and type(pvc.PlayRevealBurst) == "function" then
-			pcall(pvc.PlayRevealBurst, landing + Vector3.new(0, 3, 0), "Legendary")
-			task.delay(0.35, function()
-				if cutsceneToken == token then
-					pcall(pvc.PlayRevealBurst, landing + Vector3.new(0, 5, 0), "Epic")
-				end
-			end)
-		end
-		Signals.FovPunch:Fire(52, 0.4)
-		-- Studio QA only: hold the card for captures (0 on live servers)
-		local msHold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_MilestoneHold")) or 0 else 0
-		if not sleep(token, MILESTONE_SECONDS + msHold) then
-			return stopFall(f)
-		end
-		uiCall("HideMilestone")
-	end
-
-	-- aerial hover summary
-	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	shot(wideFocus, sumDist, sumH, sumLook, 60, SUMMARY_ORBIT, 5, false, side) -- rate 5, as for the section card
-	local continued = false
-	if revealUI and revealUI.ContinuePressed then
-		table.insert(conns, revealUI.ContinuePressed:Connect(function()
-			continued = true
-		end))
-	end
-	local auto = autoContinue()
-	if n == 0 then
-		State.Toast("Info", { Text = "No pet this time. Fly further to find pets!" })
-	end
-	mark("summary")
-	if revealUI then
-		uiCall("ShowSummary", rewards, payload.Breakthrough, newIds)
-	else
-		fallbackText(string.format("+%d Stardust   +%d Wing Power", tonumber(rewards.Stardust) or 0, tonumber(rewards.WingPower) or 0), nil)
-		auto = true
-	end
-	-- the Studio QA seam (direct) played from the hub would end its summary at once on the hub check, so it holds 3 s;
-	-- the UI sweep sets ActiveState "Landing" first and holds the summary until it sets "Hub" again
-	local qaHub = f.direct and localPlayer():GetAttribute("ActiveState") == "Hub"
-	local waitFor = if qaHub then 3
-		elseif auto then (if revealUI then SUMMARY_AUTO_SECONDS else FALLBACK_AUTO_SECONDS)
-		else CONTINUE_CAP
-	local alive = sleep(token, waitFor, function(): boolean
-		return continued or (not qaHub and localPlayer():GetAttribute("ActiveState") == "Hub")
-	end)
-	for _, c in conns do
-		c:Disconnect()
-	end
-	if not alive then
-		return stopFall(f)
-	end
-	mark("continue")
-	-- back to the hub (the server may already have returned us: that reply is ok too)
-	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
-		hubAction:FireServer("ReturnToHub", nil)
-	end
-	if not sleep(token, HUB_WAIT, function(): boolean
-		return localPlayer():GetAttribute("ActiveState") == "Hub"
-	end) then
-		return stopFall(f)
-	end
-	stopFall(f)
-	if activeFall == f then
-		activeFall = nil
-	end
-	State.FallCaught = nil
-	State.FallHover = nil
-	if f.direct then
-		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
-		local r = rootOf()
-		if r and homeCF then
-			r.CFrame = homeCF
-		end
-		if h and h.Health > 0 then
-			h.PlatformStand = false
-		end
-	end
-	cleanup(landingCF)
-	State.SetFlightState("Hub")
-	Signals.RevealFinished:Fire()
+	finish({ token = token, payload = payload, f = f, conns = conns, mark = mark, homeCF = homeCF, landingCF = landingCF,
+		focus = wideFocus, dist = sumDist, high = sumH, look = sumLook, side = side, burst = landing, pets = n, cover = nil })
 end
 
--- Starts the reveal; a newer call supersedes an older one.
-function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
+-- runs a reveal; a newer one supersedes an older one
+local function start(landingCF: CFrame, fn: (token: number) -> ()): number
 	cutsceneToken += 1
 	local token = cutsceneToken
 	task.spawn(function()
-		local ok, err = pcall(play, token, payload, landingCF, direct)
+		local ok, err = pcall(fn, token)
 		-- early returns (superseded or aborted reveals) and errors skip play's own disconnect: drop them here
 		local conns = playConns[token]
 		playConns[token] = nil
@@ -1843,6 +1993,47 @@ function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
 			end
 		end
 	end)
+	return token
+end
+
+-- the wake-up that is still falling without its data, and which reveal it is
+local open: { payload: Payload? }? = nil
+local openToken = 0
+
+local function wake(payload: Payload?, landingCF: CFrame, direct: boolean?)
+	local box: { payload: Payload? } = { payload = payload }
+	open = box
+	openToken = start(landingCF, function(token: number)
+		playWake(token, box, landingCF, direct)
+	end)
+end
+
+-- stamina 0: the fall starts at once, whether the run's pets are known yet or not (only the wake-up reveal can do that)
+function M.BeginFall(landingCF: CFrame)
+	if styleOf() == "Wake" then
+		wake(nil, landingCF, false)
+	end
+end
+
+-- The run's pets: handed to the fall that waits for them, or a new reveal.
+function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
+	local box = open
+	if box and not box.payload and openToken == cutsceneToken and not direct then
+		box.payload = payload
+	elseif styleOf() == "Wake" then
+		local late = if direct then tonumber(localPlayer():GetAttribute("QA_RevealDelay")) or 0 else 0
+		wake(if late > 0 then nil else payload, landingCF, direct)
+		if late > 0 then -- Studio QA: the data comes this late, or never above 60
+			local mine = open :: any
+			task.delay(late, function()
+				mine.payload = if late < 60 then payload else nil
+			end)
+		end
+	else
+		start(landingCF, function(token: number)
+			play(token, payload, landingCF, direct)
+		end)
+	end
 end
 
 -- Stops a running reveal without returning (FlightClient abort: death, server forfeit).

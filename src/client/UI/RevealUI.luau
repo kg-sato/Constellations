@@ -14,6 +14,9 @@
 -- dim gems Common..Secret, LadderStep(i) lights gem i and names the rarity above the row, LadderTry(i) makes the next
 -- gem flicker (will it climb?), LadderLock(i) settles on the pet's rarity, LadderHide(). Flash(color) is a short
 -- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduced Motion).
+-- Day 10 wake-up (Pets/WakeReveal sets these every frame): Veil(alpha, color?) a full-screen cover, Lids(open) the eyelids
+-- (0 shut .. 1 gone), ShowOdds(pet, seconds) / HideOdds(seconds) the rarity and "1 in N" fading in at the top,
+-- TapSkips(on) a tap anywhere also skips.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -54,6 +57,7 @@ local bars = {}
 local barsOn = false
 local msToken = 0
 local LADDER = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
+local LIDS = { W = 1.6, H = 2.2, Hole = 0.72 } -- the eyelid picture: widths and heights of the screen, its clear middle's share of its height
 local LAD_R = 5.6 -- ladder width / height
 local ladToken = 0
 
@@ -71,7 +75,12 @@ local function tween(obj, t, props)
 	TweenService:Create(obj, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
 end
 
+local tapSkips = false
 local function fireContinue()
+	if tapSkips and not inSummary then
+		RevealUI.SkipPressed:Fire()
+		return
+	end
 	if not (inSummary and armed) then
 		return
 	end
@@ -176,6 +185,13 @@ local function build()
 	end
 	el.Teaser, el.TeaserStroke = teaser, ts
 
+	------------------------------------------------------------------------------------------------ the odds line
+	local odds = UITheme.cluster(gui, "OddsLine", Vector2.new(0.5, 0), "pinned under the top letterbox bar", 12)
+	odds.Visible = false
+	el.OddsLine = odds
+	el.OddsRarity = UITheme.label(odds, { Name = "Rarity", Text = "", Size = UDim2.fromScale(1, 0.4), Position = UDim2.fromScale(0.5, 0.2), ZIndex = 13, Stroke = 0.1 })
+	el.OddsNumber = UITheme.label(odds, { Name = "Number", Text = "", Size = UDim2.fromScale(1, 0.62), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 13, Stroke = 0.09 })
+
 	------------------------------------------------------------------------------------------------ rarity ladder
 	local lad = UITheme.cluster(gui, "Ladder", Vector2.new(0.5, 1), "pinned to the bottom centre, where the pet card appears next", 6)
 	lad.Visible = false
@@ -265,6 +281,9 @@ local function layout(mt)
 	-- Secret hero shot had to frame the Colossal dragon half as big to keep the rider's wings off the line
 	local inset = game:GetService("GuiService"):GetGuiInset().Y
 	el.Teaser.Position = UDim2.fromScale(0.5, math.max(0, (BAR_H * (mt.H + inset) - inset) / mt.H) + 0.012 + th / 2)
+	local ow = math.min(0.6 * k, 0.9 * mt.W / mt.H)
+	el.OddsLine.Size = UDim2.fromScale(ow, ow * 0.34)
+	el.OddsLine.Position = UDim2.fromScale(0.5, el.Teaser.Position.Y.Scale - th / 2 + 0.01)
 	local m = if mt.Touch then mt.M else 1
 	el.Skip.Size = UDim2.fromScale(0.16 * m, 0.072 * m)
 	el.Skip.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.02), 0.03)
@@ -305,6 +324,31 @@ function RevealUI.Mount(playerGui)
 		f.Parent = barsGui
 		bars[i] = f
 	end
+	local function cover(name, z, at, size)
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.AnchorPoint = at
+		f.Size = size
+		f.BackgroundColor3 = Color3.new(0, 0, 0)
+		f.BorderSizePixel = 0
+		f.ZIndex = z
+		f.Visible = false
+		f.Parent = barsGui
+		return f
+	end
+	el.LidTop = cover("LidTop", 2, Vector2.new(0.5, 1), UDim2.fromScale(1.2, 1.2))
+	el.LidBottom = cover("LidBottom", 2, Vector2.new(0.5, 0), UDim2.fromScale(1.2, 1.2))
+	el.Eye = Instance.new("ImageLabel")
+	el.Eye.Name = "Eye"
+	el.Eye.AnchorPoint = CENTER
+	el.Eye.Position = UDim2.fromScale(0.5, 0.5)
+	el.Eye.BackgroundTransparency = 1
+	el.Eye.Image = UITheme.Images.Eyelids or ""
+	el.Eye.ZIndex = 2
+	el.Eye.Visible = false
+	el.Eye.Parent = barsGui
+	el.Veil = cover("Veil", 3, CENTER, UDim2.fromScale(1.2, 1.2))
+	el.Veil.Position = UDim2.fromScale(0.5, 0.5)
 	UITheme.watchLayout(gui, layout)
 	UserInputService.InputBegan:Connect(function(input)
 		local kc = input.KeyCode
@@ -312,7 +356,7 @@ function RevealUI.Mount(playerGui)
 		if UserInputService:GetFocusedTextBox() then
 			return
 		end
-		if inSummary and armed and (kc == Enum.KeyCode.ButtonA or kc == Enum.KeyCode.Space or kc == Enum.KeyCode.Return) then
+		if (tapSkips or inSummary and armed) and (kc == Enum.KeyCode.ButtonA or kc == Enum.KeyCode.Space or kc == Enum.KeyCode.Return) then
 			fireContinue()
 		end
 	end)
@@ -489,6 +533,13 @@ function RevealUI.SetSkipVisible(visible)
 	refreshSkip()
 end
 
+-- the bars' gui also carries the lids and the veil: on while anything of it shows
+local function barsShown()
+	if barsGui then
+		barsGui.Enabled = barsOn or (el.Veil ~= nil and el.Veil.Visible) or (el.LidTop ~= nil and el.LidTop.Visible)
+	end
+end
+
 -- cinematic letterbox bars slide in from the top / bottom edges (out with on = false)
 function RevealUI.SetBars(on)
 	on = on == true
@@ -502,7 +553,7 @@ function RevealUI.SetBars(on)
 	if not on then -- parked bars sit past the screen edge: switch the gui off once they are out
 		task.delay(0.4, function()
 			if not barsOn then
-				barsGui.Enabled = false
+				barsShown()
 			end
 		end)
 	end
@@ -594,6 +645,111 @@ function RevealUI.LadderHide()
 	ladToken += 1
 	if el.Ladder then
 		el.Ladder.Visible = false
+	end
+end
+
+-- the wake-up -----------------------------------------------------------------------------------------------------------
+
+local veilToken = 0
+function RevealUI.Veil(alpha, color)
+	local v = el.Veil
+	if not v then
+		return
+	end
+	veilToken += 1
+	if color then
+		v.BackgroundColor3 = color
+	end
+	v.BackgroundTransparency = 1 - alpha
+	v.Visible = alpha > 0.001
+	barsShown()
+end
+
+function RevealUI.Lids(open)
+	if not el.LidTop then
+		return
+	end
+	local on = open < 0.999
+	el.LidTop.Visible, el.LidBottom.Visible, el.Eye.Visible = on, on, on and open > 0.002
+	if on then
+		local h = LIDS.H * open
+		el.Eye.Size = UDim2.fromScale(LIDS.W, h)
+		-- the plain covers start a hair inside the picture's own black rim, so no line shows between them
+		el.LidTop.Position = UDim2.fromScale(0.5, 0.5 - h * 0.495)
+		el.LidBottom.Position = UDim2.fromScale(0.5, 0.5 + h * 0.495)
+	end
+	barsShown()
+end
+
+function RevealUI.TapSkips(on)
+	tapSkips = on == true
+	if el.Catcher and not inSummary then
+		el.Catcher.Visible = tapSkips
+	end
+end
+
+local oddsToken = 0
+local function oddsFade(seconds, a0, a1)
+	oddsToken += 1
+	local tok = oddsToken
+	local parts = {}
+	for _, l in { el.OddsRarity, el.OddsNumber } do
+		for _, s in l:GetDescendants() do
+			if s:IsA("UIStroke") then
+				table.insert(parts, s)
+			end
+		end
+		table.insert(parts, l)
+	end
+	local function set(a)
+		for _, p in parts do
+			if p:IsA("UIStroke") then
+				p.Transparency = a
+			else
+				p.TextTransparency = a
+			end
+		end
+	end
+	set(a0)
+	el.OddsLine.Visible = true
+	task.spawn(function()
+		local t0 = os.clock()
+		while oddsToken == tok and os.clock() - t0 < seconds do
+			local u = (os.clock() - t0) / seconds
+			set(a0 + (a1 - a0) * u * u * (3 - 2 * u))
+			task.wait()
+		end
+		if oddsToken == tok then
+			set(a1)
+			el.OddsLine.Visible = a1 < 1
+		end
+	end)
+end
+
+-- the rarity's name and the roll's real odds fade in; the number counts up to its value (not with Reduced Motion)
+function RevealUI.ShowOdds(pet, seconds, count)
+	local rar = PetsConfig.Rarities[if type(pet) == "table" then pet.Rarity else ""]
+	if not rar or not el.OddsLine then
+		return
+	end
+	local loud = rar.Tier >= 5
+	el.OddsRarity.Text = string.upper(pet.Rarity) .. (if loud then "!" else "")
+	el.OddsRarity.TextColor3 = UITheme.shade(rar.Color, 0.2)
+	el.OddsNumber.TextColor3 = if rar.Tier >= 3 then UITheme.shade(rar.Color, 0.35) else C.White
+	local n = tonumber(pet.OneIn)
+	if pet.Guaranteed then
+		el.OddsNumber.Text = "GUARANTEED"
+	elseif n then
+		UITheme.countTo(el.OddsNumber, if count and not reduced() then 1 else n, n, if count then count else 0.01, { Prefix = "1 in ", Format = LuckMath.FormatOneIn })
+	else
+		el.OddsNumber.Text = ""
+	end
+	oddsFade(math.max(seconds, 0.01), 1, 0)
+end
+
+function RevealUI.HideOdds(seconds)
+	if el.OddsLine and el.OddsLine.Visible then
+		oddsFade(math.max(seconds, 0.01), 0, 1)
 	end
 end
 
@@ -692,6 +848,25 @@ function RevealUI.Hide()
 	RevealUI.HideMilestone()
 	RevealUI.Teaser(nil)
 	RevealUI.SetBars(false)
+	RevealUI.TapSkips(false)
+	RevealUI.Lids(1)
+	local v = el.Veil
+	if v and v.Visible then -- whatever is still covered comes back softly
+		veilToken += 1
+		local tok = veilToken
+		local tw = TweenService:Create(v, TweenInfo.new(0.35), { BackgroundTransparency = 1 })
+		tw.Completed:Once(function()
+			if veilToken == tok then
+				v.Visible = false
+				barsShown()
+			end
+		end)
+		tw:Play()
+	end
+	if el.OddsLine then
+		oddsToken += 1
+		el.OddsLine.Visible = false
+	end
 	summaryToken += 1
 	skipWanted = false
 	if not gui then

@@ -316,12 +316,17 @@ end
 -- intercept per extra pet; a run with no pet still falls ~1.4 s before the wings catch air. Day 9: plus the plunge to
 -- the ground (PetsConfig.RevealPlunge; 0 = the aerial reveal)
 local function revealSeconds(rolled: { any }): number
-	local longest = 1.4
+	local style = PetsConfig.RevealStyle
+	local key = if style == "Wake" then "WakeSeconds" else "RevealSeconds"
+	local longest = if style == "Wake" then PetsConfig.Rarities.Common.WakeSeconds else 1.4
 	for _, p in rolled do
 		local r = if type(p) == "table" then PetsConfig.Rarities[p.Rarity] else nil
-		longest = math.max(longest, if r then num(r.RevealSeconds, 2.4) else 2.4)
+		longest = math.max(longest, if r then num(r[key], longest) else longest)
 	end
-	return longest + num(PetsConfig.RevealPlunge, 0) + INTERCEPT_SECONDS * math.max(0, #rolled - 1)
+	if style == "Wake" then
+		return longest + num(PetsConfig.Wake.PerExtraPet, 0.9) * math.max(0, #rolled - 1)
+	end
+	return longest + (if style == "Aerial" then 0 else num(PetsConfig.RevealPlunge, 0)) + INTERCEPT_SECONDS * math.max(0, #rolled - 1)
 end
 
 local function land(player: Player, run: Run, claimedS: number)
@@ -438,6 +443,14 @@ local function land(player: Player, run: Run, claimedS: number)
 	call("AnalyticsManager", "LogCustom", player, "FlightDistance", math.floor(finalS))
 	setState(player, "Landing")
 
+	if PetsConfig.RevealStyle == "Wake" then -- the player wakes up far away: have that place streamed in by then
+		local spot = WorldConfig.WakeSpot(tonumber(player:GetAttribute("AssignedPlotIndex")) or 1).Position
+		task.spawn(function()
+			pcall(function()
+				player:RequestStreamAroundAsync(spot, 3)
+			end)
+		end)
+	end
 	if remoteReveal and player.Parent == Players then
 		remoteReveal:FireClient(player, finalS, zoneId, rolled, newIds, if type(breakthrough) == "table" then breakthrough else nil, {
 			Stardust = totalStardust,

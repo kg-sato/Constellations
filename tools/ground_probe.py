@@ -48,8 +48,8 @@ try:
             break
         time.sleep(2)
     time.sleep(2)
+    client("p:SetAttribute('QA_RevealStyle', 'Ground') return 1")  # Day 10 plays the wake-up by default
     known = payload([pet("SkyChick", "Common", False), pet("CosmicLion", "Legendary", False)])
-    press = "p:SetAttribute('QAPress', 'RevealUI.Skip') "
     skip = client("local g = p.PlayerGui:FindFirstChild('RevealUI', true) local out = {} for _, d in g:GetDescendants() do if d:IsA('GuiButton') then table.insert(out, d:GetFullName()) end end return table.concat(out, ' ')")
     path = next((x.split("PlayerGui.", 1)[1] for x in skip.split() if "kip" in x), "")
     for at in (0.3, 2.6):

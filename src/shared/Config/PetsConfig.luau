@@ -21,13 +21,13 @@ PetsConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "M
 
 -- Chance: base roll chance (sums to 1). IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene tier + seconds.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 5.3, Color = Color3.fromRGB(190, 196, 204) },
-	Uncommon = { Tier = 2, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 5.8, Color = Color3.fromRGB(92, 222, 92) },
-	Rare = { Tier = 3, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 6.6, Color = Color3.fromRGB(64, 156, 255) },
-	Epic = { Tier = 4, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 7.5, Color = Color3.fromRGB(176, 84, 255) },
-	Legendary = { Tier = 5, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 10.2, Color = Color3.fromRGB(255, 196, 40) },
-	Mythic = { Tier = 6, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 12.4, Color = Color3.fromRGB(255, 64, 140) },
-	Secret = { Tier = 7, Chance = 0.0005, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 14.1, Color = Color3.fromRGB(40, 255, 230) },
+	Common = { Tier = 1, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 5.3, WakeSeconds = 9.15, Color = Color3.fromRGB(190, 196, 204) },
+	Uncommon = { Tier = 2, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 5.8, WakeSeconds = 9.45, Color = Color3.fromRGB(92, 222, 92) },
+	Rare = { Tier = 3, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 6.6, WakeSeconds = 9.95, Color = Color3.fromRGB(64, 156, 255) },
+	Epic = { Tier = 4, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 7.5, WakeSeconds = 10.65, Color = Color3.fromRGB(176, 84, 255) },
+	Legendary = { Tier = 5, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 10.2, WakeSeconds = 12.65, Color = Color3.fromRGB(255, 196, 40) },
+	Mythic = { Tier = 6, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 12.4, WakeSeconds = 14.15, Color = Color3.fromRGB(255, 64, 140) },
+	Secret = { Tier = 7, Chance = 0.0005, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 14.1, WakeSeconds = 15.65, Color = Color3.fromRGB(40, 255, 230) },
 }
 
 -- Physical size roll (petModel:ScaleTo). Chance sums to 1.
@@ -74,6 +74,11 @@ PetsConfig.IndexStardustPctPerPet = 1.5 -- Pet Index: +1.5% Stardust per unique 
 -- Day 9: seconds a landing player falls from the stall to the ground before the pets walk up (client GroundReveal; the
 -- server adds it to the reveal's length). 0 brings back the aerial reveal, where the pets catch the player in the sky.
 PetsConfig.RevealPlunge = 1.6
+-- Day 10: how a landing plays. "Wake" = a long fall, black, and waking up among the new pets in a themed place
+-- (client WakeReveal); "Ground" = Day 9; "Aerial" = Day 3. Wake's beats in seconds after the 0.45 s stall; Rarities'
+-- WakeSeconds is their sum from stamina 0 to the summary for one pet (FlightServer's auto-return follows it).
+PetsConfig.RevealStyle = "Wake"
+PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0.9, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.7 }, SecretBlack = 0.8 }
 
 PetsConfig.Footprint = {
 	SkyChick = 2.85, CloudSlime = 5.82, WindBunny = 3.37, PrismFox = 4.86, SparkWolf = 5.18, OrbitDrone = 4.70,

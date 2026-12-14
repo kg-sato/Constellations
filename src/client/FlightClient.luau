@@ -343,7 +343,7 @@ end
 -- RunService.PreSimulation: runs after the Animator wrote this frame's Transforms, so the pose wins.
 local function stepPose(_dt: number)
 	local rig = poseRig
-	if not rig then
+	if not rig or State.BodyPosed then -- the wake-up cutscene has the body
 		return
 	end
 	local now = os.clock()
@@ -1098,10 +1098,17 @@ local function touchdown(at: Vector3)
 		cam.SetMode("Cutscene")
 		cam.SetCutsceneShot({ Focus = at, Yaw = 0, Distance = 18, Height = 4, LookHeight = 0, Fov = 70, Rate = 3 })
 	end
+	local cs = module("CutsceneClient")
+	if cs and type(cs.BeginFall) == "function" then
+		cs.BeginFall(landingCF) -- Day 10: the fall starts at once, whether the pets' data is here or not
+	end
 	tryHandOff()
 	local token = runToken
 	task.delay(REVEAL_WAIT, function()
-		if runToken == token and phase == "Landed" and not handedOff then
+		if runToken == token and (phase == "Landed" or phase == "Revealing") and not handedOff then
+			if phase == "Revealing" and cs then
+				cs.Abort()
+			end
 			setAuto("Failed:NoReveal")
 			remotes.HubAction:FireServer("ReturnToHub", nil)
 			finishToHub()
@@ -1323,7 +1330,7 @@ local function onActiveState()
 	if st ~= "Hub" then
 		return
 	end
-	if phase == "Flying" or phase == "Diving" or (phase == "Landed" and not handedOff) then
+	if phase == "Flying" or phase == "Diving" or ((phase == "Landed" or phase == "Revealing") and not handedOff) then
 		abortRun("ServerReturn")
 	end
 end

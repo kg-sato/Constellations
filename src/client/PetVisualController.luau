@@ -5,7 +5,7 @@
 --   BuildWingModel(tier) -> Model                               clone of Assets.Wings.<WingId> or fallback; attribute
 --       AttachCFrame (relative to UpperTorso/Torso); parts anchored (unanchor before welding to a character)
 --   SpawnRevealPets(rolledPets, landingCFrame) -> {Model}       arc on the camera side, pop-in 0 -> 1.15 -> 1, then each
---       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 50 s.
+--       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 70 s.
 --   PlayRarityVFX(model, rarity, view?), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
@@ -1053,7 +1053,7 @@ local function stepPops(dt: number, now: number)
 			end
 		end
 	end
-	if #revealModels > 0 and now - revealStarted > 50 then -- Day 4: the longest reveal (Secret + 3 pets + a section card) runs about 20 s before the summary
+	if #revealModels > 0 and now - revealStarted > 70 then -- the longest reveal (Secret + 5 pets + a section card) runs about 25 s before the summary, which waits 30 s at most
 		clearReveal()
 	end
 end
@@ -1761,6 +1761,26 @@ local function onHeartbeat(dt: number)
 	end
 	if #moveParts > 0 then
 		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- Studio only (tools/pet_gait_probe.py): a pet walked by hand. Returns its rig and walk(ds, dt, fast), which moves it ds
+-- studs forward from `cf` and poses it.
+function M.QAGait(model: Model, cf: CFrame): (any, ((number, number, boolean) -> CFrame)?)
+	if not RunService:IsStudio() then
+		return nil, nil
+	end
+	local rig, now = makeRig(model), 0
+	return rig, function(ds: number, dt: number, fast: boolean): CFrame
+		now += dt
+		cf *= CFrame.new(0, 0, -ds)
+		local a = rig.gait
+		a.ds, a.dyaw, a.fast = ds, 0, fast
+		table.clear(moveParts)
+		table.clear(moveCFs)
+		poseRig(rig, cf, PetGait.Step(a, dt, now, nil))
+		workspace:BulkMoveTo(moveParts, moveCFs, Enum.BulkMoveMode.FireCFrameChanged)
+		return cf
 	end
 end
 

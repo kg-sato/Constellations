@@ -100,6 +100,7 @@ do
 	UITheme.Images.Stripes = id("stripes_tile")
 	UITheme.Images.Gloss = id("gloss_top")
 	UITheme.Images.Stars = id("vfx_star4") -- REF-185 star overlay on promo banners
+	UITheme.Images.Eyelids = id("ui_eyelids") -- black with a soft almond hole (RevealUI.Lids)
 	UITheme.Images.Glow = id("vfx_glow") -- soft round glow behind icons and 3D previews
 end
 

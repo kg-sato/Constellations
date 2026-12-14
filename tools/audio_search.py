@@ -56,8 +56,8 @@ WANT = {
     "BreathIn": (2.0, ["gasp", "breath in", "inhale", "wake up gasp"]),
     "BodyThud": (1.0, ["body fall soft", "soft thud", "cloth impact", "pillow thud"]),
     "WakeChime": (2.8, ["soft shimmer", "dream chime", "rising sparkle", "magic wake"]),
-    "PetGreet": (1.2, ["cute chirp", "small animal squeak", "puppy yip", "creature chirp"]),
-    "FootSoft": (0.6, ["footstep grass soft", "paw step", "soft footstep"]),
+    "PetGreet": (2, ["bird chirp single", "creature chirp cute", "squeak toy", "puppy whimper", "small animal squeak", "cartoon creature voice"]),
+    "FootSoft": (1, ["footstep", "foot grass", "footsteps dirt single", "paw"]),
 }
 
 

@@ -1,0 +1,1020 @@
+--!strict
+-- WakeReveal (Day 10, owner: "a longer fall, 3 sec, and then the user fades / wakes up and is surrounded by the pets ...
+-- humanized / animated so that it feels natural"): the landing as one scene. The player tumbles out of the sky, it goes
+-- black in the clouds, and they wake up lying in a themed place (Pets/WakeSets) with the new pets leaning over them:
+-- first through their own eyes (lids, blur), then the camera pulls out while the body sits up, looks round, stands and
+-- greets the rarest pet. CutsceneClient owns the token, the summary and the way home; it calls Step(dt) in its render
+-- step and runs Run() for the beats. docs/DAY10_PLAN.md sections G.4 and I have the tables.
+-- Set space: origin = where the player lies, -Z = the head, the pets and the background, +X = camera right.
+-- The clock `t` starts again in each phase: "fall" (from the end of the stall), "black", "wake" (the eyes open), "end".
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = ReplicatedStorage:WaitForChild("Config")
+local PetsConfig = require(Config:WaitForChild("PetsConfig") :: ModuleScript) :: any
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig") :: ModuleScript) :: any
+local Client = (script.Parent :: Instance).Parent :: Instance
+local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
+local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
+
+local M = {}
+
+local rad, sin, cos, exp, clamp, PI = math.rad, math.sin, math.cos, math.exp, math.clamp, math.pi
+local UP, BLACK, WHITE = Vector3.yAxis, Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+local GOLD = Color3.fromRGB(255, 205, 90)
+local SIDE = rad(62) -- the two-shot and the pet shots look from this far round to the side
+-- the eyes: seconds since they open -> lids (0 shut, 1 gone), blur, brightness. Two soft dips, never a flicker.
+local LIDS = { { 0, 0 }, { 0.4, 0.3 }, { 0.65, 0.12 }, { 1.1, 0.62 }, { 1.25, 0.42 }, { 1.7, 1 }, { 1.86, 1 }, { 1.98, 0 }, { 2.04, 0 }, { 2.24, 1 } }
+local BLUR = { { 0, 24 }, { 0.4, 20 }, { 0.65, 22 }, { 1.1, 10 }, { 1.7, 2 }, { 2, 0 } }
+local TINT = { { 0, 0.15 }, { 0.65, 0.12 }, { 1.1, 0.06 }, { 1.7, 0 } }
+local LIDS_CALM = { { 0, 0 }, { 1.2, 1 }, { 1.86, 1 }, { 1.98, 0 }, { 2.04, 0 }, { 2.24, 1 } }
+local BLUR_CALM = { { 0, 16 }, { 1.5, 0 } }
+local CUT = 2 -- the blink: under it the view goes from the player's eyes to the camera
+-- the cloud deck under the fall, per section (the looks of the corridor's own cloud sea): asset, colour, see-through
+local DECK: { { any } } = {
+	{ "LayeredDeck", Color3.fromRGB(252, 253, 255), 0 },
+	{ "FlatCumulus", Color3.fromRGB(255, 228, 245), 0 },
+	{ "LayeredDeck", Color3.fromRGB(150, 165, 205), 0 },
+	{ "LayeredDeck", Color3.fromRGB(80, 110, 235), 0.6 },
+	{ "WispyRibbon", Color3.fromRGB(170, 180, 240), 0.55 },
+	{ "LayeredDeck", Color3.fromRGB(160, 80, 230), 0.6 },
+}
+
+-- spot = where it leans over the lying player, stand = where it greets them (set space); side = left or right of the rarest
+export type Pet = { data: any, model: Model, ext: Vector3, len: number, side: number, spot: Vector3, stand: Vector3, rar: any }
+export type Env = {
+	state: any, pvc: any, stage: any, camera: any, fc: any, ui: (string, ...any) -> (), direct: boolean, reduced: boolean,
+	from: Vector3, spot: CFrame, band: () -> (number, number), mark: (string) -> (),
+	wait: (seconds: number, stop: any?) -> boolean, -- false = another reveal has taken over
+	hold: number, skipped: () -> boolean, clearSkip: () -> (), light: (rarity: any?, seconds: number) -> (),
+}
+
+local function smooth(x: number): number
+	x = clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+local function outCubic(x: number): number
+	return 1 - (1 - clamp(x, 0, 1)) ^ 3
+end
+local function outBack(x: number): number -- a little past the goal and back
+	x = clamp(x, 0, 1) - 1
+	return 1 + 2 * x * x * x + x * x
+end
+local function track(keys: { { number } }, t: number): number
+	local a = keys[1]
+	for _, b in keys do
+		if t < b[1] then
+			return a[2] + (b[2] - a[2]) * smooth((t - a[1]) / (b[1] - a[1]))
+		end
+		a = b
+	end
+	return a[2]
+end
+-- studs fallen after t seconds: toward 60 a second, 128 at 3 s
+local function fallen(t: number): number
+	return 60 * (t - 0.9 * (1 - exp(-t / 0.9)))
+end
+-- the body in the fall: from the stall's 35 degrees back to flat on the back, with a wobble; half a turn, no somersaults
+local function tumble(t: number, calm: boolean): CFrame
+	if calm then
+		return CFrame.Angles(rad(90), 0, rad(5) * sin(t * 1.3))
+	end
+	local back = rad(35 + 55 * smooth((t - 0.35) / 0.95))
+	local roll = rad(15) * sin(t * 2.3) * exp(-t * 0.5) + rad(8) * sin(t * 3.8)
+	return CFrame.Angles(0, rad(20) * t, 0) * CFrame.Angles(back + rad(6) * sin(t * 5.1), 0, roll)
+end
+
+function M.New(env: Env): any
+	local cfg = PetsConfig.Wake
+	local State, calm, set = env.state, env.reduced, env.spot
+	local toWorld = set:VectorToWorldSpace(Vector3.zAxis)
+	local char = Players.LocalPlayer.Character :: Model
+	local root = char:FindFirstChild("HumanoidRootPart") :: BasePart
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local rig = BodyPose.Bind(char)
+	local standY = (if hum and hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + root.Size.Y / 2
+	local W: any = { Yaw = math.atan2(toWorld.X, toWorld.Z), Reach = 4, Tall = 5, Pets = 0, Focus = set * Vector3.new(0, 2.5, 1), Phase = "fall",
+		R0 = root.CFrame.Rotation, Fog = Color3.fromRGB(225, 235, 250) }
+	local pets: { Pet } = {} -- rarest first
+	local t, total = 0, 0
+	local pos = env.from
+	local turn, turnFrom, turnTo, turnT, turnDur = 0, 0, 0, 1, 1 -- radians the body has turned since it lay down
+	local zoneId = 1
+	local dead = false
+
+	local function sfx(key: string, opts: any?)
+		State.PlaySfx(key, opts)
+	end
+	local function at(x: number, y: number, z: number): Vector3
+		return set * Vector3.new(x, y, z)
+	end
+
+	-- cues: things that happen once, when the phase's clock passes their time --------------------------------------------
+	local cues: { { any } } = {}
+	local function run(list: { { any } }, from: number)
+		cues = {}
+		for _, c in list do
+			if c[1] >= from then
+				table.insert(cues, c)
+			end
+		end
+		table.sort(cues, function(a, b)
+			return a[1] < b[1]
+		end)
+	end
+
+	-- the body ------------------------------------------------------------------------------------------------------------
+	local from: any, cur: any, goal: any = {}, table.clone(BodyPose.Get("fallGasp", rig)), BodyPose.Get("fallGasp", rig)
+	local pT, pDur, pEase = 1, 1, smooth
+	local add: any = {}
+	local function pose(name: string, seconds: number, ease: ((number) -> number)?)
+		from, goal = table.clone(cur), BodyPose.Get(name, rig)
+		pT, pDur, pEase = 0, seconds, if calm then smooth else ease or smooth
+	end
+	local function turnTowards(a: number, seconds: number)
+		turnFrom, turnTo, turnT, turnDur = turn, a, 0, seconds
+	end
+	local shakeAt, strokeAt, waveAt = math.huge, math.huge, math.huge
+	-- the small moving layers on top of the pose: flailing, streaming limbs, breath, weight, the groggy head, the hand
+	local function layers()
+		table.clear(add)
+		local R = rad(1)
+		if W.Phase == "fall" then
+			if calm then
+				return
+			end
+			if t < 1.3 then
+				local k = if t < 0.35 then 0.5 * smooth(t / 0.35) else 1 - 0.75 * (t - 0.35) / 0.95
+				local a, l, kn = sin(2 * PI * 2.2 * t), sin(2 * PI * 1.8 * t), sin(2 * PI * 1.8 * t + PI / 2)
+				add.LArm = Vector3.new(55 * a, 0, 15 * sin(2 * PI * 1.4 * t)) * R * k
+				add.RArm = Vector3.new(-55 * a, 0, -15 * sin(2 * PI * 1.4 * t + 1)) * R * k
+				add.LLeg, add.RLeg = Vector3.new(-35 * l * R * k, 0, 0), Vector3.new(35 * l * R * k, 0, 0)
+				add.LKnee, add.RKnee = Vector3.new(-15 * (1 + kn) * R * k, 0, 0), Vector3.new(-15 * (1 - kn) * R * k, 0, 0)
+				add.Neck = Vector3.new(10 * sin(2 * PI * 1.1 * t), 20 * sin(2 * PI * 0.7 * t), 0) * R * k
+				add.Waist = Vector3.new(8 * sin(2 * PI * 1.3 * t) * R * k, 0, 0)
+			else
+				for i, l in { "LArm", "RArm", "LLeg", "RLeg" } do
+					add[l] = Vector3.new(4 * sin(9 * t + i * 1.7), 0, 2 * sin(7 * t + i)) * R
+				end
+			end
+		elseif goal == BodyPose.Get("lie", rig) then
+			add.Waist = Vector3.new(1.5 * R * sin(2 * PI * 0.25 * total), 0, 0)
+		elseif not calm then
+			add.Waist = Vector3.new(1.2 * R * sin(2 * PI * 0.3 * total), 0, 0)
+			add.Root = Vector3.new(0, 0, 1.2 * R * sin(2 * PI * 0.17 * total))
+			local s = total - shakeAt
+			if s >= 0 and s < 0.36 then
+				add.Neck = Vector3.new(0, rad(24) * sin(s / 0.36 * 2 * PI) * (1 - s / 0.5), 0)
+			end
+			if total > strokeAt then
+				add.RElbow = Vector3.new(10 * R * sin(2 * PI * 3 * (total - strokeAt)), 0, 0)
+			elseif total > waveAt then
+				add.RElbow = Vector3.new(18 * R * sin(2 * PI * 3 * (total - waveAt)), 0, 0)
+			end
+		end
+	end
+	local function headPos(): Vector3
+		local h = char:FindFirstChild("Head")
+		return if h and h:IsA("BasePart") then h.Position else at(0, 1, -2)
+	end
+
+	local hidden: { BasePart } = {}
+	local function seen(on: boolean) -- through the player's own eyes the body is not drawn
+		table.clear(hidden)
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") then
+				if on then
+					d.LocalTransparencyModifier = 0
+				else
+					table.insert(hidden, d)
+				end
+			end
+		end
+	end
+
+	-- the camera ----------------------------------------------------------------------------------------------------------
+	-- view() -> (CFrame, fov) is this shot; a new shot eases over from the last picture, carried along with the fall
+	local view: (() -> (CFrame, number))? = nil
+	local vFrom: CFrame?, vFov, vT, vDur = nil, 70, 1, 1
+	local last: CFrame?, lastFov = nil, 70
+	local function anchor(): Vector3
+		return if W.Phase == "fall" then pos else Vector3.zero
+	end
+	local function look(fn: () -> (CFrame, number), seconds: number)
+		view = fn
+		vFrom = if seconds > 0 and last then last - anchor() else nil
+		vFov, vT, vDur = lastFov, 0, math.max(seconds, 0.01)
+	end
+	local function drive(): (CFrame, number)
+		local cf, fov = (view :: any)()
+		if vFrom and vT < vDur then
+			local u = smooth(vT / vDur)
+			cf = (vFrom + anchor()):Lerp(cf, u)
+			fov = vFov + (fov - vFov) * u
+		end
+		last, lastFov = cf, fov
+		return cf, fov
+	end
+	-- a shot that fits a box (its middle c, its width and height, in set space) between the top bar and the pet's card,
+	-- seen from `yaw` round it and `up` radians above
+	local function fit(c: Vector3, w: number, h: number, yaw: number, up: number, fov: number): CFrame
+		local cam = workspace.CurrentCamera
+		local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
+		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
+		local top, bottom = env.band()
+		local tall = 2 * math.tan(rad(fov) / 2)
+		local d = math.max(h / ((bottom - top) * 0.86), w / (0.8 * aspect)) / tall + w * 0.25
+		local dir = Vector3.new(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up))
+		local cf = CFrame.lookAt(c + dir * d, c)
+		cf += cf.UpVector * (((top + bottom) / 2 - 0.5) * tall * d) -- the box sits in the middle of the free band
+		if cf.Position.Y < 0.8 then
+			cf += UP * (0.8 - cf.Position.Y)
+		end
+		return set * cf
+	end
+	local blur: BlurEffect? = nil
+	local tint: ColorCorrectionEffect? = nil
+	local dof: DepthOfFieldEffect? = nil
+	local function effects(on: boolean) -- on the Camera: only this player sees them
+		for _, e in { blur or false, tint or false, dof or false } :: { any } do
+			if e then
+				e:Destroy()
+			end
+		end
+		blur, tint, dof = nil, nil, nil
+		local cam = workspace.CurrentCamera
+		if on and cam then
+			local b, c, d = Instance.new("BlurEffect"), Instance.new("ColorCorrectionEffect"), Instance.new("DepthOfFieldEffect")
+			b.Name, c.Name, d.Name = "WakeBlur", "WakeTint", "WakeDoF"
+			b.Size, d.Enabled = 0, false
+			b.Parent, c.Parent, d.Parent = cam, cam, cam
+			blur, tint, dof = b, c, d
+		end
+	end
+
+	-- the fall ------------------------------------------------------------------------------------------------------------
+	local deck: { { m: Model, off: Vector3 } } = {}
+	local deckFolder: Folder? = nil
+	local function buildDeck()
+		local kind = DECK[zoneId] or DECK[1]
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local src = assets and assets:FindFirstChild(kind[1], true)
+		if not src then
+			return
+		end
+		local folder = Instance.new("Folder")
+		folder.Name = "WakeDeck"
+		local rng = Random.new(11)
+		for i = 0, 11 do
+			local c = src:Clone()
+			local m: Model
+			if c:IsA("Model") then
+				m = c
+			else
+				m = Instance.new("Model")
+				c.Parent = m
+			end
+			local _, size = m:GetBoundingBox()
+			m:ScaleTo(m:GetScale() * rng:NextNumber(45, 70) / math.max(size.X, size.Z, 1))
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+					p.Color = kind[2]
+					if kind[3] > 0 then
+						p.Material, p.Transparency = Enum.Material.Neon, kind[3]
+					end
+				end
+			end
+			local off = Vector3.new((i % 4 - 1.5) * 44 + rng:NextNumber(-8, 8), -140 + rng:NextNumber(-7, 7), (math.floor(i / 4) - 1) * 46 + rng:NextNumber(-8, 8))
+			m:PivotTo(CFrame.new(env.from + off) * CFrame.Angles(0, rng:NextNumber(0, 6), 0))
+			m.Parent = folder
+			table.insert(deck, { m = m, off = off })
+		end
+		folder.Parent = workspace
+		deckFolder = folder
+	end
+
+	local function shotSide(): (CFrame, number) -- beside the stall point: the body drops through the picture
+		return CFrame.lookAt(env.from + Vector3.new(14, 2.5, -4), env.from:Lerp(pos, 0.8)), 66
+	end
+	local function shotOver(): (CFrame, number) -- over the body: the clouds come up behind it
+		return CFrame.lookAt(pos + Vector3.new(2, 9.5, 5.5), pos + Vector3.new(0, -1, -0.5)), 72
+	end
+	local function shotUnder(): (CFrame, number) -- beside and below, looking up at the body against the sky
+		local w = if calm then 0 else sin(t * 2) * 0.6
+		return CFrame.lookAt(pos + Vector3.new(8.5 + w, -5.5, 4), pos + Vector3.new(0, 0.4, 0)), 70 + 10 * smooth((t - 0.6) / 1)
+	end
+	local function shotClose(): (CFrame, number) -- in on the face
+		local h = headPos()
+		local feet = (pos - h) * Vector3.new(1, 0, 1)
+		feet = if feet.Magnitude > 0.1 then feet.Unit else -Vector3.zAxis
+		return CFrame.lookAt(h + UP * 3.4 + feet * 2.6, h + UP * 0.2), 70
+	end
+
+	local FALL: { { any } } = {
+		{ 0, function()
+			sfx("DiveWhoosh")
+		end },
+		{ 0.35, function()
+			pose(if calm then "fallReach" else "fallGasp", 0.4)
+		end },
+		{ 0.7, function()
+			pose("fallReach", 0.7)
+		end },
+		{ 2, function()
+			sfx("Heartbeat", { Volume = 0.3 })
+		end },
+		{ 2.4, function()
+			pose("fallBrace", 0.4, outCubic)
+		end },
+		{ 2.5, function()
+			sfx("Heartbeat", { Volume = 0.35 })
+		end },
+		{ 3.25, function()
+			sfx("BodyThud", { Volume = 0.5 })
+		end },
+	}
+	for _, when in { 0.5, 0.8, 1.1 } do -- the wings try, and fail
+		table.insert(FALL, { when, function()
+			sfx("WingFlap", { Volume = 0.2, Pitch = 1.1 })
+		end })
+	end
+	if calm then -- one steady view beside the falling body
+		table.insert(FALL, { 0.3, function()
+			look(function()
+				return CFrame.lookAt(pos + Vector3.new(11, 3, 2), pos), 70
+			end, 0.7)
+		end })
+	else
+		table.insert(FALL, { 0.6, function()
+			look(shotUnder, 0.7)
+		end })
+		table.insert(FALL, { 1.6, function()
+			look(shotOver, 0) -- a cut: the way round would go through the wings
+		end })
+		table.insert(FALL, { 2.35, function()
+			look(shotClose, 0.7)
+		end })
+	end
+
+	-- the pets ------------------------------------------------------------------------------------------------------------
+	local function feetOf(p: Pet): Vector3
+		return p.model:GetPivot().Position
+	end
+	local function headOf(p: Pet): Vector3
+		return feetOf(p) + UP * (0.8 * p.ext.Y)
+	end
+	-- walks a pet somewhere in at most `most` seconds; face = the point it turns to at the end, back = walking backwards
+	local function go(p: Pet, to: Vector3, most: number, face: Vector3, back: boolean?)
+		local dur = env.pvc.RevealWalkTo(p.model, to, 1, face, back)
+		if dur > most then
+			env.pvc.RevealWalkTo(p.model, to, dur / most, face, back)
+		end
+	end
+	-- places for the pets in an arc round c, the rarest in the middle; gap = studs from c to a pet's front. Leaning in they
+	-- stand left and right of it by turns; standing they all go on the far side, so nobody hides the rarest from the camera
+	local function leanOf(p: Pet): number -- degrees a pet bows over the player: the tall ones bow deeper
+		local h = 0.8 * p.ext.Y
+		return if h < 1.6 then 15 elseif h > 7 then 38 else 28
+	end
+	local function arc(c: Vector3, gap: number, lean: boolean)
+		local edge = { [-1] = 0, [1] = 0 }
+		for i, p in pets do
+			-- a bowing pet stands back by as much as its head comes forward, or the player would look at it from inside
+			local d = gap + 0.5 * p.len + (if lean then 0.8 * p.ext.Y * sin(rad(leanOf(p))) else 0)
+			local half = math.asin(clamp((0.5 * p.ext.X + 0.35) / d, 0, 0.95))
+			local a = 0
+			if i == 1 then
+				edge[-1], edge[1] = half, half
+				if lean and #pets == 1 then
+					a = rad(14) -- a single pet leans in from a little to the side
+				end
+			else
+				local side = if lean then p.side else 1
+				local most = if lean then rad(105) else rad(150)
+				a = edge[side] + half
+				if a > most then -- no room left in the ring: it looks in over the others
+					a, d = most * i / #pets, d + 4
+				else
+					edge[side] = a + half
+				end
+				a *= side
+			end
+			local place = c + Vector3.new(-sin(a), 0, -cos(a)) * d
+			if lean then
+				p.spot = place
+			else
+				p.stand = place
+			end
+		end
+	end
+	local function spawnPets(list: { any })
+		if not (env.pvc and type(env.pvc.SpawnAerialPet) == "function") then
+			return
+		end
+		for i, data in list do
+			local away = at(0, 0, -40 - 12 * i)
+			local ok, m = pcall(env.pvc.SpawnAerialPet, data, CFrame.lookAt(away, at(0, 0, -20)), 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
+			if ok and m then
+				local _, ext = m:GetBoundingBox()
+				table.insert(pets, { data = data, model = m, ext = ext, len = math.max(ext.X, ext.Z), side = if i % 2 == 0 then -1 else 1,
+					spot = Vector3.zero, stand = Vector3.zero, rar = PetsConfig.Rarities[data.Rarity] or PetsConfig.Rarities.Common })
+			else
+				warn("[WakeReveal] pet did not spawn: " .. tostring(m))
+			end
+		end
+	end
+	local function greetSound(p: Pet, volume: number?)
+		sfx("PetGreet", { Volume = volume or 0.35, Pitch = clamp(1.5 - 0.07 * p.ext.Y, 0.75, 1.4) })
+	end
+
+	-- the shots of the wake-up ----------------------------------------------------------------------------------------------
+	local eye = Vector3.new(0, 1.2, -2) -- the lying player's eyes; measured once the body lies there
+	local noticed = 0 -- 0..1: the eyes turn to the rarest pet
+	local eyeFov = 70
+	local function shotEyes(): (CFrame, number)
+		local dir = Vector3.new(0, cos(rad(12)), sin(rad(12)))
+		local p = pets[1]
+		if p then
+			dir = dir:Lerp((set:PointToObjectSpace(headOf(p)) - eye).Unit, 0.5 + 0.22 * smooth(noticed)).Unit
+		end
+		-- +Z is up, though the pets stand behind the lying head: so their faces are upright, below the odds
+		local cf = CFrame.lookAt(eye, eye + dir, Vector3.zAxis)
+		if not calm then
+			cf *= CFrame.Angles(rad(1.4) * sin(t * 1.9), rad(1.1) * sin(t * 1.3 + 1), rad(1.6) * sin(t * 1.1))
+		end
+		return set * cf, eyeFov
+	end
+	local function shotWide(): (CFrame, number) -- the player and everybody round them
+		local w, h, z = 4, 5.5, 0
+		for _, p in pets do
+			w = math.max(w, math.abs(p.spot.X) + 0.5 * p.len)
+			h = math.max(h, p.ext.Y + 0.5)
+			z = math.min(z, p.spot.Z)
+		end
+		return fit(Vector3.new(0, h * 0.45, z * 0.35), 2 * w, h, rad(26), rad(17), 50), 50
+	end
+	-- from a standing pet toward its camera, as radians round it: the rarest from the side, with the player in the picture;
+	-- the others almost from the front, from where the player stands (who is not drawn then)
+	local function yawOf(p: Pet): number
+		return if p == pets[1] then SIDE else math.atan2(-p.stand.X, -p.stand.Z) + rad(18)
+	end
+	local function camDirOf(p: Pet): Vector3
+		return set:VectorToWorldSpace(Vector3.new(sin(yawOf(p)), 0, cos(yawOf(p))))
+	end
+	local function shotTwo(): (CFrame, number) -- the player and the rarest pet, from the side
+		local p = pets[1]
+		if not p then
+			return fit(Vector3.new(0, 3, 0), 8, 7, rad(25), rad(8), 45), 45
+		end
+		local d = p.stand.Magnitude + 0.5 * p.len
+		local h = math.max(6.5, p.ext.Y + 0.5)
+		return fit(Vector3.new(0, h * 0.5, -d * 0.42), d + 3.5, h, SIDE, rad(9), 45), 45
+	end
+	local orbit = 0
+	local function shotPet(p: Pet): () -> (CFrame, number)
+		return function()
+			local c = set:PointToObjectSpace(feetOf(p)) + UP * (0.5 * p.ext.Y)
+			return fit(c, p.len * 1.15, p.ext.Y * 1.15 + 0.6, yawOf(p) + orbit, rad(7), 45), 45
+		end
+	end
+
+	-- what the rarest pet's rarity brings, at the end of the greeting
+	local function setPiece(p: Pet, seconds: number)
+		local feet = feetOf(p)
+		local c = feet + UP * (0.5 * p.ext.Y)
+		local col = p.rar.Color
+		if p.rar.Tier == 1 then
+			pcall(env.pvc.PlayRevealBurst, c + UP, "Common")
+			return
+		end
+		local camDir = camDirOf(p)
+		env.pvc.RevealArrive(p.model, camDir, seconds + 0.6)
+		local st, reveal = env.stage, p.rar.Reveal
+		if not st then
+			return
+		end
+		if p.rar.Tier >= 3 then
+			st.Dust(feet + UP * 0.3, WHITE, 18, 7)
+		end
+		st.Shockwave(feet + UP * 0.35, col, 12 + 2 * p.rar.Tier, 0.6)
+		local behind = c - camDir * (4 + p.len * 0.6)
+		if reveal == "GoldBeam" then
+			st.GoldRays(c, -camDir)
+			st.GoldPillar(c, -camDir)
+			task.delay(math.max(1, seconds - 0.8), function()
+				if not dead then
+					st.FadeBeams(0.6)
+				end
+			end)
+		elseif reveal == "DarkOrbit" then
+			st.RuneRing(feet + UP * 0.3, math.max(5, p.len * 0.8))
+			st.Lanterns(c, math.max(5, p.len * 0.9))
+			st.Nova(behind, 18, col)
+		elseif reveal == "Blackout" then
+			st.StarBurst(c, 10 + p.len)
+			st.Nova(behind, 22, col)
+			st.GodRays(c, -camDir, col, seconds)
+		end
+	end
+
+	local function wakeCues(): { { any } }
+		local p = pets[1]
+		local list: { { any } } = {}
+		local function put(when: number, fn: () -> ())
+			table.insert(list, { when, fn })
+		end
+		put(0, function()
+			sfx("WakeChime")
+			env.mark("open")
+		end)
+		put(CUT, function() -- the blink: out of the player's head
+			seen(true)
+			look(function(): (CFrame, number) -- a few steps closer than the wide shot, drifting out to it
+				local cf, fov = shotWide()
+				return cf + cf.LookVector * (if calm then 0 else 5 * (1 - outCubic((t - CUT) / 1.2))), fov
+			end, 0)
+			env.mark("wide")
+			if dof then
+				dof.Enabled = true
+			end
+			pose("headUp", 0.3, outCubic)
+			for _, q in pets do
+				env.pvc.SetRevealPose(q.model, "perk", 0.3)
+				if calm then
+					go(q, set * q.stand, 0.3, at(0, 0, 0))
+				else
+					local away = (q.spot - eye) * Vector3.new(1, 0, 1)
+					go(q, set * (q.spot + away.Unit * 1.2), 0.5, at(0, 0, 0), true)
+				end
+			end
+		end)
+		put(2.12, function()
+			pose("sitUp", 0.68)
+		end)
+		put(2.8, function()
+			shakeAt = total
+		end)
+		put(3, function()
+			pose("lookBack", 0.22)
+		end)
+		put(3.22, function()
+			pose("kneel", 0.3)
+			turnTowards(PI, 0.75)
+			look(shotTwo, 1.1)
+			for _, q in pets do
+				env.pvc.SetRevealPose(q.model, "stand", 0.3)
+				if not calm then
+					go(q, set * q.stand, 0.8, at(0, 0, 0))
+				end
+			end
+		end)
+		put(3.52, function()
+			pose("stand", 0.4, outBack)
+		end)
+		put(3.72, function() -- the wings shake the dust off
+			State.WakePose = "shake"
+			sfx("WingFlap", { Volume = 0.25 })
+		end)
+		put(3.9, function()
+			env.mark("stand")
+		end)
+		put(4.2, function()
+			State.WakePose = "idle"
+		end)
+		if not p then
+			return list
+		end
+		local reveal, tier = p.rar.Reveal, p.rar.Tier
+		if reveal == "GoldBeam" and env.stage then
+			put(0.3, function()
+				env.stage.GodRays(headOf(p), set:VectorToWorldSpace(-Vector3.zAxis), GOLD, 2)
+			end)
+		end
+		put(0.7, function()
+			env.ui("ShowOdds", p.data, 0.8, if tier >= 7 then 1.6 else 0.9)
+			env.mark("odds")
+		end)
+		put(1.1, function()
+			sfx(if reveal == "GoldBeam" then "RevealLegendary" elseif reveal == "DarkOrbit" then "RevealMythic" elseif reveal == "Blackout" then "RevealSecret" else "RevealPop",
+				if tier == 4 then { Pitch = 0.9 } else nil)
+			env.pvc.SetRevealPose(p.model, "hop")
+		end)
+		put(1.3, function()
+			noticed = 0.01
+		end)
+		put(1.45, function()
+			greetSound(p)
+			for i = 2, #pets do
+				env.pvc.SetRevealPose(pets[i].model, "hop")
+			end
+		end)
+		if tier >= 7 then
+			put(1.7, function()
+				env.pvc.SetRevealSilhouette(p.model, false)
+				env.ui("Flash", p.rar.Color, 0.3)
+			end)
+		end
+		put(2.6, function()
+			env.ui("HideOdds", 0.25)
+		end)
+		put(2.85, function()
+			env.ui("ShowPet", p.data, 1, #pets)
+			sfx("RevealPop", { Volume = 0.4 })
+			env.mark("pet1")
+		end)
+		put(3.95, function()
+			if 0.8 * p.ext.Y > 5.5 then
+				pose("greetHigh", 0.25, outCubic)
+				waveAt = total + 0.2
+			else
+				pose("greetLow", 0.25, outCubic)
+				strokeAt = total + 0.2
+				env.pvc.SetRevealPose(p.model, "nuzzle", 0.25)
+			end
+			greetSound(p)
+		end)
+		for i = 2, #pets do
+			put(4.05 + 0.2 * (i - 2), function()
+				env.pvc.SetRevealPose(pets[i].model, "hop")
+				greetSound(pets[i], 0.2)
+			end)
+		end
+		put(4.7, function()
+			strokeAt, waveAt = math.huge, math.huge
+			pose("stand", 0.25)
+			env.pvc.SetRevealPose(p.model, "stand", 0.3)
+		end)
+		return list
+	end
+
+	-- every frame, before the character and the camera are drawn -----------------------------------------------------------
+	local lidsAt, veil, veilGoal, veilRate = 1, 0, 0, 0
+	-- covers the screen (or uncovers it, a = 0) over `seconds`
+	function W.Cover(a: number, seconds: number)
+		veilGoal, veilRate = a, if seconds > 0 then 1 / seconds else 1e6 -- not math.huge: 0 * huge is not a number
+	end
+
+	function W.Step(dt: number)
+		if dead then
+			return
+		end
+		t += dt
+		total += dt
+		vT += dt
+		while cues[1] and cues[1][1] <= t do
+			local c = table.remove(cues, 1) :: any
+			c[2]()
+		end
+		pT = math.min(pDur, pT + dt)
+		BodyPose.Mix(from, goal, pEase(pT / pDur), cur)
+		layers()
+		local cf: CFrame
+		if W.Phase == "fall" then
+			pos = env.from - UP * fallen(math.min(t, cfg.Fall + 1)) -- late data: hang in the dark, never fall out of the world
+			cf = CFrame.new(pos) * tumble(t, calm)
+			if t < 0.3 then
+				cf = (W.R0 + pos):Lerp(cf, smooth(t / 0.3)) -- on from the stall's own turn
+			end
+			sfx("FallWind", { Volume = 0.5 * smooth(t / 0.4) * (1 - 0.8 * smooth((t - 3) / 0.3)), Pitch = 0.9 + 0.35 * clamp(t / 1.2, 0, 1) })
+			-- into the clouds: the section's haze, then black
+			veil = smooth((t - cfg.Fall + 0.25) / 0.25) * 0.75
+			local u = smooth((t - cfg.Fall) / cfg.Fade)
+			veil += (1 - veil) * u
+			env.ui("Veil", veil, (W.Fog :: Color3):Lerp(BLACK, u))
+			for _, d in deck do
+				d.m:PivotTo(CFrame.new(env.from + d.off + UP * (8 * t)) * d.m:GetPivot().Rotation)
+			end
+		else
+			turnT = math.min(turnDur, turnT + dt)
+			turn = turnFrom + (turnTo - turnFrom) * smooth(turnT / turnDur)
+			pos = at(0, standY, 0)
+			cf = set * CFrame.new(0, standY, 0) * CFrame.Angles(0, PI + turn, 0)
+			if veil ~= veilGoal then
+				veil = if veil < veilGoal then math.min(veilGoal, veil + dt * veilRate) else math.max(veilGoal, veil - dt * veilRate)
+				env.ui("Veil", veil, BLACK)
+			end
+		end
+		if W.Phase == "wake" then
+			if noticed > 0 then
+				noticed = math.min(1, noticed + dt / 0.5)
+			end
+			local lids = track(if calm then LIDS_CALM else LIDS, t)
+			if lids ~= lidsAt then
+				lidsAt = lids
+				env.ui("Lids", lids)
+			end
+			if blur and tint then
+				blur.Size = track(if calm then BLUR_CALM else BLUR, t)
+				tint.Brightness = if calm then 0 else track(TINT, t)
+			end
+		end
+		if env.direct then
+			root.CFrame = cf
+			root.AssemblyLinearVelocity = Vector3.zero
+		else
+			env.fc.SetHold(cf)
+		end
+		for _, d in hidden do
+			d.LocalTransparencyModifier = 1
+		end
+		if #pets > 0 then
+			local h = headPos()
+			for _, p in pets do
+				env.pvc.SetRevealLook(p.model, if W.Phase == "end" then nil else h)
+			end
+			env.pvc.StepReveal(dt)
+		end
+		if dof and dof.Enabled and last then
+			local d = (last.Position - at(0, 2, -1)).Magnitude
+			dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = d, 0.6 * d, 0.35, 0.2
+		end
+		local cam = workspace.CurrentCamera
+		if W.Phase ~= "fall" and cam then -- props between the camera and whoever it looks at step out of the picture
+			local seeing = { at(0, 2.5, 0) }
+			for _, p in pets do
+				table.insert(seeing, feetOf(p) + UP * (0.5 * p.ext.Y))
+			end
+			WakeSets.Clear(if W.Phase ~= "end" and last then last.Position else cam.CFrame.Position, seeing, if vT < 0.1 then 1 else dt)
+		end
+		WakeSets.Step(dt)
+		if env.stage then
+			env.stage.Step(dt, if W.Phase == "fall" then pos else at(0, 3, -4), if W.Phase == "fall" then 85 * clamp(t / 0.8, 0, 1) else 0)
+		end
+	end
+
+	-- the joints: in PreSimulation, after the Animator's own write (in the render step the idle animation wins)
+	function W.Pose()
+		if not dead and rig then
+			BodyPose.Apply(rig, cur, smooth(total / 0.2), add)
+			if W.Phase ~= "fall" then
+				BodyPose.Ground(rig)
+			end
+		end
+	end
+
+	-- the beats ---------------------------------------------------------------------------------------------------------
+	-- payloadOf() = the run's data once it has come. Returns it when the summary may show, nil when another reveal took over.
+	function W.Run(payloadOf: () -> any): any
+		run(FALL, 0)
+		if env.stage then
+			env.stage.ClearBox(CFrame.new(env.from - UP * 70), Vector3.new(44, 150, 44))
+		end
+		if not env.wait(0.15, payloadOf) then -- the clouds below are the section's own; the data is normally here already
+			return nil
+		end
+		local payload = payloadOf()
+		if payload then
+			zoneId = clamp(math.floor(tonumber(payload.ZoneId) or 1), 1, #ZonesConfig.List)
+			W.Fog = ZonesConfig.List[zoneId].Colors.Fog or W.Fog
+			WakeSets.Prepare(zoneId)
+		end
+		buildDeck()
+		if not env.wait(0.45) then
+			return nil
+		end
+		env.ui("TapSkips", true)
+		env.ui("SetSkipVisible", true)
+		if not env.wait(cfg.Fall + cfg.Fade + 1, function()
+			return t >= cfg.Fall + cfg.Fade or env.skipped()
+		end) then
+			return nil
+		end
+		env.ui("TapSkips", false)
+		env.ui("SetSkipVisible", false)
+		local cut = env.skipped()
+		if cut then
+			cues = {}
+			t = math.max(t, cfg.Fall) -- straight to the fade
+			if not env.wait(0.5, function()
+				return veil >= 0.999
+			end) then
+				return nil
+			end
+		end
+
+		-- black: the body is laid in its place and the pets lean in
+		env.mark("black")
+		env.clearSkip()
+		if not cut then
+			sfx("Heartbeat", { Volume = 0.45 })
+		end
+		while not payloadOf() do -- late data: the dark lasts as long as it has to
+			if not env.wait(1.1, payloadOf) then
+				return nil
+			end
+			sfx("Heartbeat", { Volume = 0.45 })
+		end
+		local t0 = os.clock()
+		payload = payloadOf()
+		zoneId = clamp(math.floor(tonumber(payload.ZoneId) or 1), 1, #ZonesConfig.List)
+		local list: { any } = {}
+		for _, p in if type(payload.RolledPets) == "table" then payload.RolledPets else {} do
+			if type(p) == "table" and type(p.SpeciesId) == "string" then
+				table.insert(list, p)
+			end
+		end
+		local function tierOf(p: any): number
+			return (PetsConfig.Rarities[p.Rarity] or PetsConfig.Rarities.Common).Tier
+		end
+		table.sort(list, function(a: any, b: any): boolean -- rarest first; among equals the longest odds first
+			local ta, tb = tierOf(a), tierOf(b)
+			if ta ~= tb then
+				return ta > tb
+			end
+			return (tonumber(a.OneIn) or 0) > (tonumber(b.OneIn) or 0)
+		end)
+		if deckFolder then
+			deckFolder:Destroy()
+			deckFolder = nil
+		end
+		table.clear(deck)
+		if env.stage then
+			env.stage.Ground()
+		end
+		W.Phase, t, cues = "black", 0, {}
+		veil, veilGoal, lidsAt = 1, 1, 0
+		env.ui("Veil", 1, BLACK)
+		env.ui("Lids", 0)
+		State.WakePose, State.FallVel = "lie", nil
+		WakeSets.Show(zoneId, set, calm)
+		pose("lie", 0.01)
+		seen(false)
+		spawnPets(list)
+		W.Pets = #list
+		effects(true)
+		local top = pets[1]
+		local face = Vector3.new(eye.X, 0, eye.Z)
+		arc(face, 1, true)
+		arc(Vector3.zero, 2.6, false)
+		local tallest = 0
+		for _, p in pets do
+			tallest = math.max(tallest, p.ext.Y)
+			env.pvc.SetRevealPose(p.model, "lean", 0.05, leanOf(p))
+			go(p, set * p.spot, 0.25, set * face)
+		end
+		eyeFov = if tallest > 9 then 84 elseif #pets >= 3 then 78 else 70
+		look(shotEyes, 0)
+		local hold = if cut then 0.35 else cfg.Black
+		if top then
+			env.light(top.rar, 0.2)
+			if top.rar.Tier >= 7 then
+				env.pvc.SetRevealSilhouette(top.model, true, top.rar.Color)
+				env.ui("Teaser", "The void trembles...")
+				hold += cfg.SecretBlack
+			end
+		end
+		local function left(): number
+			return math.max(0.3, hold - (os.clock() - t0))
+		end
+		if not env.wait(left() * 0.5) then
+			return nil
+		end
+		if not cut then
+			sfx("BreathIn")
+		end
+		sfx("FallWind", { Stop = true })
+		if zoneId <= 2 then
+			sfx("AmbienceHub", { Volume = 0.16 }) -- birds over the meadow and the cloud garden
+		end
+		if not env.wait(math.max(0.15, hold - (os.clock() - t0))) then
+			return nil
+		end
+		local h = set:PointToObjectSpace(headPos())
+		eye = Vector3.new(h.X, math.max(0.9, h.Y + 0.3), h.Z)
+		env.ui("Teaser", nil)
+
+		-- the eyes open
+		W.Phase, t = "wake", if cut then 1.1 else 0
+		run(wakeCues(), t)
+		if cut then
+			env.mark("open")
+			if top then
+				env.ui("ShowOdds", top.data, 0.25)
+				noticed = 0.01
+			end
+		end
+		W.Cover(0, 0)
+		env.ui("SetSkipVisible", true)
+		local stop = CUT + cfg.Rise + cfg.Greet
+		if not env.wait(stop + 2, function()
+			return t >= stop or env.skipped()
+		end) then
+			return nil
+		end
+
+		-- the rarest pet's moment, then a look at each of the others
+		if top and not env.skipped() then
+			local extra = cfg.Extra[top.rar.Tier] or 0
+			if extra > 0 then
+				look(shotPet(top), 0.6)
+			end
+			setPiece(top, extra)
+			local e0 = t
+			if not env.wait(extra, function()
+				orbit = if calm then 0 else rad(6) * (t - e0) -- a slow walk round it, away from the player's wings
+				return env.skipped()
+			end) then
+				return nil
+			end
+			for i = 2, #pets do
+				if env.skipped() then
+					break
+				end
+				local p = pets[i]
+				orbit = 0
+				seen(false)
+				look(shotPet(p), 0)
+				env.ui("ShowPet", p.data, i, #pets)
+				env.mark("pet" .. i)
+				sfx("RevealPop", { Volume = 0.5 })
+				greetSound(p)
+				env.pvc.SetRevealPose(p.model, "hop")
+				if p.rar.Tier >= 2 then
+					env.pvc.RevealArrive(p.model, camDirOf(p), 1.2)
+				end
+				if not env.wait(cfg.PerExtraPet, env.skipped) then
+					return nil
+				end
+			end
+		end
+		env.mark("holdEnd")
+		if env.hold > 0 and not env.wait(env.hold) then
+			return nil
+		end
+		W.Settle()
+		return payload
+	end
+
+	-- the end state, from wherever the scene was: standing, facing the camera, the rarest pet on one side of the player and
+	-- the others on the other. W.Reach and W.Focus are for the summary's framing.
+	function W.Settle()
+		cues = {}
+		W.Phase = "end"
+		seen(true)
+		effects(false)
+		lidsAt = 1
+		env.ui("Lids", 1)
+		env.ui("HideOdds", 0.1)
+		W.Cover(0, 0.2)
+		State.WakePose = "idle"
+		strokeAt, waveAt = math.huge, math.huge
+		pose("stand", 0.3)
+		turnTowards(2 * PI, 0.5)
+		env.light(nil, 0.6)
+		local reach, x = 4, 3.2
+		for i, p in pets do
+			local to: Vector3
+			if i == 1 then
+				env.pvc.SetRevealSilhouette(p.model, false)
+				to = Vector3.new(-(2.8 + 0.5 * p.ext.X), 0, 0.5)
+				reach = math.max(reach, 2.8 + p.ext.X)
+			else
+				to = Vector3.new(x + 0.5 * p.ext.X, 0, 0.5 - (x - 3.2) * 0.3)
+				x += p.ext.X * 0.85 + 0.8
+				reach = math.max(reach, x)
+			end
+			env.pvc.SetRevealPose(p.model, "stand", 0.2)
+			go(p, set * to, 0.7, set * (to + Vector3.zAxis * 20))
+		end
+		W.Reach = reach
+		for _, p in pets do
+			W.Tall = math.max(W.Tall, p.ext.Y)
+		end
+	end
+
+	function W.Stop()
+		if dead then
+			return
+		end
+		dead = true
+		effects(false)
+		if char.Parent then
+			seen(true)
+		end
+		if deckFolder then
+			deckFolder:Destroy()
+		end
+		WakeSets.Hide()
+		sfx("FallWind", { Stop = true })
+		sfx("AmbienceHub", { Stop = true })
+		State.WakePose, State.FallVel, State.BodyPosed = nil, nil, nil
+		if rig then
+			BodyPose.Release(rig)
+		end
+	end
+
+	State.BodyPosed = true -- FlightClient's own pose lets go
+	State.FallVel = Vector3.new(0, -45, 0) -- what the other players' games see (BodyMotion poses a falling body)
+	local cam = workspace.CurrentCamera
+	if cam then
+		last, lastFov = cam.CFrame, cam.FieldOfView
+	end
+	look(shotSide, 0.5)
+	if env.camera and type(env.camera.SetCutsceneShot) == "function" then
+		env.camera.SetCutsceneShot({ Focus = env.from, Yaw = 0, Distance = 12, Height = 4, Drive = drive })
+	end
+	return W
+end
+
+return M

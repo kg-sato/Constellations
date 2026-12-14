@@ -37,6 +37,7 @@ local UIAssetIds: { [string]: string } = {
 	["stripes_tile"] = "rbxassetid://71818470205125",
 	["stud_tile"] = "rbxassetid://123257997910696",
 	["ui_dots_tile"] = "rbxassetid://96510119430207",
+	["ui_eyelids"] = "rbxassetid://123917954176561",
 	["ui_innershade"] = "rbxassetid://133056352476890",
 	["ui_rays"] = "rbxassetid://125576184350817",
 	["ui_shadow"] = "rbxassetid://99201017864008",
