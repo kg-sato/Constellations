@@ -1,7 +1,7 @@
 """Cut the review kit's stills and gameplay video from the recorded clips (qa/review/clips, tools/review_play.py), so
 the cut is written down and can be repeated. Day 4 cut both by hand and the cut points were lost.
     python tools/review_cut.py sheets            a small timestamped contact sheet per clip -> qa/review/clips/sheets/
-    python tools/review_cut.py stills            STILLS below -> qa/day6_stills/<name>.jpg
+    python tools/review_cut.py stills            STILLS below -> qa/day9_stills/<name>.jpg
     python tools/review_cut.py video             SEGMENTS below -> qa/review/clips/gameplay_1080.mp4 (game sound kept) and
                                                  qa/review/site/gameplay.mp4 (720p); prints the chapter start times
     python tools/review_cut.py site              only the 720p page copy again, from the cut that is already there
@@ -15,29 +15,31 @@ FONT = r"C\:/Windows/Fonts/arialbd.ttf"
 FADE = 0.4  # tools/make_trailer.py crossfade
 SITE_MB = 27  # target for the page's 720p copy; the Day 5 cut came out 11% over its target (30 MB asked, 33.3 MB made)
 
-# name -> (clip, seconds); first set for the Day 5 recording of 2026-12-10, checked again for Day 6
+# name -> (clip, seconds), for the Day 9 recording of 2026-12-14. RV = the staged ground reveals of tools/reveal_clip.py
+RV = "../../day4_reveal/"
+COM, LEG, MYT, SEC, MUL = (RV + f"d9v{n}.mp4" for n in ("1_pc_16x9_common", "4_pc_16x9_legendary", "5_pc_16x9_mythic", "6_pc_16x9_secret", "6m_pc_16x9_multi"))
 STILLS = {
-    "ftue_spawn": ("01_first30.mp4", 3.0), "ftue_launch": ("01_first30.mp4", 7.0), "ftue_fly": ("01_first30.mp4", 9.0),
-    "ftue_pet": ("01_first30.mp4", 23.0), "hub_ambience": ("02_tour.mp4", 13.0),
-    "fly_z1": ("01_first30.mp4", 10.0), "fly_z2": ("01_first30.mp4", 17.0), "fly_z3": ("05_route.mp4", 0.3),
-    "fly_z4": ("05_route.mp4", 4.0), "fly_z5": ("05_route.mp4", 7.0), "fly_z6": ("05_route.mp4", 11.0),
-    "rv_ladder": ("06_reveals.mp4", 17.5), "rv_ladder_gold": ("06_reveals.mp4", 19.5), "rv_common": ("06_reveals.mp4", 9.5),
-    "rv_close": ("06_reveals.mp4", 22.0), "rv_legendary": ("06_reveals.mp4", 24.0),
-    "rv_mythic_shift": ("07_mythic.mp4", 10.0), "rv_mythic": ("07_mythic.mp4", 14.5),
-    "rv_secret_orb": ("08_secret.mp4", 11.0), "rv_secret": ("08_secret.mp4", 15.0),
+    "ftue_spawn": ("01_first30.mp4", 0.5), "ftue_launch": ("01_first30.mp4", 2.0), "ftue_fly": ("01_first30.mp4", 5.0), "ftue_pet": ("01_first30.mp4", 21.5),
+    "hub_play": ("02_tour.mp4", 0.3), "sky_hub": ("02_tour.mp4", 3.2), "ped_plot": ("09_plot.mp4", 4.2), "offer_card": ("10_offer.mp4", 2.5), "offer_shop": ("10_offer.mp4", 12.0),
+    "fly_z1": ("01_first30.mp4", 4.0), "fly_z2": ("01_first30.mp4", 11.0), "fly_z3": ("05_route.mp4", 6.0),
+    "fly_z4": ("05_route.mp4", 9.0), "fly_z5": ("05_route.mp4", 12.0), "fly_z6": ("05_route.mp4", 16.0),
+    "rv_fall": (COM, 1.1), "rv_impact": (COM, 2.0), "rv_shadow": (LEG, 4.0), "rv_gold": (LEG, 6.2), "rv_walk": (LEG, 7.4), "rv_legendary": (LEG, 9.8),
+    "rv_common": (COM, 5.6), "rv_mythic_shadow": (MYT, 7.2), "rv_mythic": (MYT, 11.2), "rv_secret_shadow": (SEC, 7.0), "rv_secret": (SEC, 13.0),
+    "rv_three": (MUL, 10.8), "rv_summary": (LEG, 13.8),
 }
 # (chapter title, clip, start, end); a chapter title of None continues the chapter before it
 SEGMENTS = [
-    ("The first 30 seconds", "01_first30.mp4", 4.0, 30.0),
-    ("Hub tour", "02_tour.mp4", 5.5, 23.5),
-    ("Menus", "03_menus.mp4", 5.5, 29.5),
-    ("Sections 3 to 6 on tier 6 wings", "05_route.mp4", 0.0, 13.6),
-    ("Three pets swoop in", "05_route.mp4", 13.6, 30.0),
-    ("Common reveal", "06_reveals.mp4", 5.6, 13.4),
-    ("Legendary reveal", "06_reveals.mp4", 15.6, 28.8),
-    ("Mythic reveal", "07_mythic.mp4", 5.6, 20.6),
-    ("Secret reveal", "08_secret.mp4", 5.6, 22.8),
-    ("Base plot", "09_plot.mp4", 10.4, 19.0),
+    ("The first 30 seconds", "01_first30.mp4", 0.0, 29.5),
+    ("Hub tour", "02_tour.mp4", 1.0, 19.5),
+    ("Teleport card", "10_offer.mp4", 0.2, 13.5),
+    ("Pedestals fill themselves", "09_plot.mp4", 0.6, 13.4),
+    ("All six sections, tier 6 wings", "05_route.mp4", 0.6, 29.6),
+    ("Three pets at once", MUL, 0.5, 15.0),
+    ("Common reveal", COM, 0.5, 9.0),
+    ("Legendary reveal, Giant", LEG, 0.5, 14.0),
+    ("Mythic reveal", MYT, 0.5, 16.2),
+    ("Secret reveal, Colossal", SEC, 0.5, 18.0),
+    ("Menus", "03_menus.mp4", 0.6, 26.0),
 ]
 
 
@@ -59,7 +61,7 @@ def sheets():
 
 
 def stills():
-    out = ROOT / "qa" / "day6_stills"
+    out = ROOT / "qa" / "day9_stills"
     out.mkdir(exist_ok=True)
     for name, (clip, t) in STILLS.items():
         ok = run([FFMPEG, "-y", "-loglevel", "error", "-ss", str(t), "-i", str(CLIPS / clip), "-frames:v", "1", "-q:v", "2", str(out / f"{name}.jpg")])

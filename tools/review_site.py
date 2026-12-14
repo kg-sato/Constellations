@@ -20,11 +20,11 @@ for n in ["hub_wide", "plot_close", "gate3", "gate6"] + [f"fly_z{i}" for i in ra
     MAP["old_" + n] = f"qa/day9_before/{n}.jpg"  # Day 5 to 8 pictures, for the Day 9 pairs
 S9 = "qa/day9_stills/"  # frames cut from the recorded clips (tools/review_play.py, reveal_clip.py, review_cut.py), JPEG
 for n in ["fly_z1", "fly_z2", "fly_z3", "fly_z4", "fly_z5", "fly_z6", "ftue_spawn", "ftue_launch", "ftue_fly", "ftue_pet", "hub_play", "sky_hub",
-          "offer_card", "offer_shop", "ped_fill", "ped_plot", "rv_fall", "rv_impact", "rv_shadow", "rv_gold", "rv_walk", "rv_legendary", "rv_common",
+          "offer_card", "offer_shop", "rv_fall", "rv_impact", "rv_shadow", "rv_gold", "rv_walk", "rv_legendary", "rv_common",
           "rv_mythic", "rv_mythic_shadow", "rv_secret_shadow", "rv_secret", "rv_three", "rv_summary"]:
     MAP[n] = S9 + n + ".jpg"
 MAP.update({
-    "offer_wing_phone": "qa/offer/phone_20x9_wing.png", "offer_shrine": "qa/offer/pc_16x9_shrine.png", "offer_wings": "qa/offer/pc_16x9_wings.png",
+    "ped_plot": S9 + "ped_plot.jpg", "ped_fill": "qa/pedestals/front.png", "offer_wing_phone": "qa/offer/phone_20x9_wing.png", "offer_shrine": "qa/offer/pc_16x9_shrine.png", "offer_wings": "qa/offer/pc_16x9_wings.png",
     "pad_scene": "qa/ui_sweep/pad/pc_16x9.png",
     "pets_all": "qa/pets_v5/lineup_all.jpg", "wings_all": "qa/wings_v5/tiers_back.jpg",
     "mid_pc_Pets_card": "qa/screens_mid/pc_16x9/Pets_card.png", "mid_pc_Index": "qa/screens_mid/pc_16x9/Index_1.png",

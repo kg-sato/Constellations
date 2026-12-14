@@ -37,6 +37,7 @@ end)
 task.wait(1.2) return 1"""
 
 OUT.mkdir(parents=True, exist_ok=True)
+studio.run('game:GetService("StudioDeviceSimulatorService"):SetDeviceAsync("hd_1080") task.wait(1) return 1')  # a sweep may leave a phone
 studio.call("start_stop_play", {"is_start": True})
 try:
     for _ in range(30):
@@ -49,7 +50,7 @@ try:
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestPet', '{pet}') return 1", "Server")
         time.sleep(0.8)
     time.sleep(2)
-    for name, cam, look in (("front", "0, 16, -40", "0, 5, 2"), ("side", "26, 10, -26", "-2, 5, 4")):
+    for name, cam, look in (("front", "0, 13, -27", "0, 6, 6"), ("side", "20, 9, -14", "-3, 6, 8")):
         studio.run(CAM % (cam, look), "Client")
         os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
         studio.call("screen_capture", {"capture_id": name})
