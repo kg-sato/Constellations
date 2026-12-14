@@ -26,6 +26,7 @@ local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex'))
 p.Character:PivotTo(f * CFrame.new(-34, 6, -30))
 local cam = workspace.CurrentCamera
 cam.CameraType = Enum.CameraType.Scriptable
+task.wait(1.5) cam.CameraType = Enum.CameraType.Scriptable
 cam.CFrame = CFrame.lookAt(f * Vector3.new(%s), f * Vector3.new(%s))
 task.wait(1.2) return 1"""
 

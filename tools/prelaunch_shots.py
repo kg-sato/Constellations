@@ -76,7 +76,7 @@ add("hub_wide", [0, 80, 120], [0, 0, -40], EMPTY)
 add("hub_wide_left", [-110, 60, 70], [0, 0, -30])
 add("hub_wide_right", [110, 60, 70], [0, 0, -30])
 add("hub_from_runway", [0, 45, -150], [0, 0, 0])
-add("hub_low", [0, 12, 95], [0, 10, -60])
+add("hub_low", [0, 11, -5], [0, 14, -60])
 add("pad_close", [22, 14, -45], [0, 2, -80])
 add("pad_top", [0, 40, -55], [0, 0, -80])
 # Wing Shop and Shrine stand at (+-28, 2, -26), either side of the spawn (WorldConfig.Hub, Day 9)
@@ -112,17 +112,17 @@ for t, w in enumerate(WINGS, 1):
 # pets: section lineups on the hub floor, then the REF-197 size shot and the rarity showcase
 for i, pets in enumerate(ZONE_PETS, 1):
     # 6.5 studs apart and a 14-stud camera: at 9 apart from 19 studs the row read small, with half the frame empty floor
-    spec = {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 6.5, HUB_Y, -20], "yaw": 180} for k, p in enumerate(pets)]}
-    add(f"pets_zone{i}", [0, 6.5, -6], [0, 4, -20], spec)
+    spec = {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 6.5, HUB_Y, -25], "yaw": 180} for k, p in enumerate(pets)]}
+    add(f"pets_zone{i}", [0, 7, -5], [0, 4, -25], spec)  # the daily chest stands at z 3 (Day 9)
 # REF-197: the avatar stands beside (not in front of) the pet, camera low and far enough that the 2.5x pet towers
 add("colossal_secret", [12, 6, -4], [-3, 8, -30], {"avatars": [{"pos": [2, AV_Y, -33], "yaw": 110, "wing": "FeatherStarter"}],
                                                    "pets": [{"id": "NebulaDragon", "pos": [-7, HUB_Y, -31], "yaw": 200, "scale": 2.5}]})
 add("colossal_secret_low", [9, 4, -12], [-3, 9.5, -31])
-add("giant_pegasus", [12, 7, -6], [0, 6, -26], {"avatars": [{"pos": [8, AV_Y, -20], "yaw": 200, "wing": "PrismFeathers"}],
+add("giant_pegasus", [12, 7, -6], [0, 6, -26], {"avatars": [{"pos": [7, AV_Y, -33], "yaw": 200, "wing": "PrismFeathers"}],
                                                 "pets": [{"id": "RainbowPegasus", "pos": [-4, HUB_Y, -28], "yaw": 160, "scale": 1.75}]})
 # Day 6: closer together, turned to a three-quarter view and shot from further back: the real animals are slim
 # head-on, and the Storm Dragon and the Phoenix were cut by the frame's edges
-add("mythic_row", [0, 8, 8], [0, 5, -24], {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 10.5, HUB_Y, -24], "yaw": 150, "scale": 1.3}
+add("mythic_row", [0, 9, -6], [0, 5, -38], {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 10.5, HUB_Y, -38], "yaw": 150, "scale": 1.3}
                                                                      for k, p in enumerate(["StormDragon", "AstroCat", "LunarWolf", "StarlightPhoenix"])]})
 # REF-196 event contrast: the real Major Sky Event look (EventSky.luau: LOOKS grade, SKYBOX faces, ATMO haze, 14:00 clock hold,
 # Zeus Storm bolts) on shots that also exist without the event

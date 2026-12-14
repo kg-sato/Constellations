@@ -1,7 +1,7 @@
 """Coordinator only: record a guided gameplay tour for outside reviewers (qa/review/clips/<NN>_<name>.mp4, local, not committed).
 Starts Play, then records one clip per beat with Studio MCP video_capture while driving the game through the Studio-only QA
 seams (TestWing, AutoTest, QAOpenScreen) and normal HubAction remotes. Stops Play at the end.
-    python tools/review_play.py [beat ...]      beats: first30 tour menus starter route reveals mythic secret plot (default: all)
+    python tools/review_play.py [beat ...]      beats: first30 tour menus starter route reveals mythic secret plot offer (default: all)
 Day 4: a fresh profile spawns in the Launchpad scene, so "first30" records the new player's first half minute (spawn,
 launch, first pet) and the hub beats step off the pad first. Reveals run longer, so Mythic has its own clip."""
 import ctypes, os, pathlib, re, shutil, subprocess, sys, time
@@ -64,8 +64,8 @@ def wait_attr(key, done, timeout):
 def tour():  # client camera glides over the hub stations, then hands the camera back
     return cli("""
 local cam, TS = workspace.CurrentCamera, game:GetService('TweenService')
-local shots = { {Vector3.new(0,80,120), Vector3.new(0,0,-40)}, {Vector3.new(8,16,-6), Vector3.new(28,7,-26)},
-  {Vector3.new(0,14,-20), Vector3.new(0,3,-60)}, {Vector3.new(-20,40,0), Vector3.new(-66,2,-35)}, {Vector3.new(0,30,-10), Vector3.new(0,4,-75)} }
+local shots = { {Vector3.new(0,80,120), Vector3.new(0,0,-40)}, {Vector3.new(8,12,-13), Vector3.new(28,9,-26)},
+  {Vector3.new(-8,12,-13), Vector3.new(-28,9,-26)}, {Vector3.new(-5,45,5), Vector3.new(-66,2,-35)}, {Vector3.new(0,24,10), Vector3.new(0,70,-170)} }
 cam.CameraType = Enum.CameraType.Scriptable
 cam.CFrame = CFrame.lookAt(shots[1][1], shots[1][2])
 for i = 2, #shots do
@@ -109,17 +109,35 @@ def flight():
     return flight_wait()
 
 
+def give(*pets):
+    for p in pets:  # Studio seam (HubServer): "Species:Size[:Mutation]"
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestPet', '{p}') return 1", "Server")
+        time.sleep(0.8)
+
+
+def offer():
+    """The teleport card: the next wings become affordable, TELEPORT goes to the shop with its screen open."""
+    studio.run("game:GetService('ServerStorage'):SetAttribute('TestWing', '2:500:99999999') return 1", "Server")
+    time.sleep(4)
+    cli("p:SetAttribute('QAPress', nil) task.wait() p:SetAttribute('QAPress', 'HUD.OfferCard.Body.Teleport') return 1")
+    time.sleep(5)
+    return cli("p:SetAttribute('QAOpenScreen', 'Wings') task.wait() p:SetAttribute('QAOpenScreen', '') return 'closed'")
+
+
 def plot():
-    cli("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('EquipBest', {}) return 'fired'")
-    time.sleep(2)
+    """Nobody places anything: pets granted during the clip walk onto the pedestals by themselves, biggest in the middle."""
+    import threading
+    threading.Timer(0.5, lambda: give("CosmicLion:Giant:Rainbow", "ThunderOwl:Normal", "SkyChick:Colossal:Golden", "PrismFox:Normal")).start()
     return cli("""
 local cam = workspace.CurrentCamera
 local i = p:GetAttribute('AssignedPlotIndex') or 1
 local c = require(game:GetService('ReplicatedStorage').Config.WorldConfig).Plots[i].Center + Vector3.new(0, 3, 0)
 cam.CameraType = Enum.CameraType.Scriptable
 for a = 0, 360, 2 do
-  cam.CFrame = CFrame.lookAt(c + Vector3.new(math.sin(math.rad(a)) * 34, 16, math.cos(math.rad(a)) * 34), c)
-  task.wait(1 / 30)
+  cam.CameraType = Enum.CameraType.Scriptable
+  local b = math.rad(90 + 35 * math.sin(math.rad(a))) -- swings across the plot's open front (plots 1 and 3 face +X)
+  cam.CFrame = CFrame.lookAt(c + Vector3.new(math.sin(b) * 44, 18, math.cos(b) * 44), c + Vector3.new(0, 3, 0))
+  task.wait(1 / 22)
 end
 cam.CameraType = Enum.CameraType.Custom
 return 'orbit done'""")
@@ -180,7 +198,8 @@ BEATS = [  # (name, record seconds, action[, setup run before recording])
     ("reveals", 26, reveals, lambda: set_wing("6:200000", True)),  # own T6 setup, so the beat can be re-recorded alone
     ("mythic", 19, lambda: reveals(MYTHIC), lambda: set_wing("6:200000", True)),
     ("secret", 22, lambda: reveals(SECRET), lambda: set_wing("6:200000", True)),  # Studio video_capture stops at 30 s
-    ("plot", 12, plot, hub),
+    ("plot", 16, plot, hub),
+    ("offer", 14, offer, hub),
 ]
 
 
