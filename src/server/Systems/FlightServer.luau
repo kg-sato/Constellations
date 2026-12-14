@@ -313,14 +313,15 @@ local function forfeit(player: Player)
 end
 
 -- Day 3 aerial reveal: stall + freefall + catch of the rarest pet (PetsConfig RevealSeconds, from stamina 0) plus one
--- intercept per extra pet; a run with no pet still falls ~1.4 s before the wings catch air
+-- intercept per extra pet; a run with no pet still falls ~1.4 s before the wings catch air. Day 9: plus the plunge to
+-- the ground (PetsConfig.RevealPlunge; 0 = the aerial reveal)
 local function revealSeconds(rolled: { any }): number
 	local longest = 1.4
 	for _, p in rolled do
 		local r = if type(p) == "table" then PetsConfig.Rarities[p.Rarity] else nil
 		longest = math.max(longest, if r then num(r.RevealSeconds, 2.4) else 2.4)
 	end
-	return longest + INTERCEPT_SECONDS * math.max(0, #rolled - 1)
+	return longest + num(PetsConfig.RevealPlunge, 0) + INTERCEPT_SECONDS * math.max(0, #rolled - 1)
 end
 
 local function land(player: Player, run: Run, claimedS: number)

@@ -71,6 +71,10 @@ PetsConfig.IndexStardustPctPerPet = 1.5 -- Pet Index: +1.5% Stardust per unique 
 
 -- Floor a Normal-size pet fills (the larger of width and length, studs, from assets/models/SculptPets/*.json): the size
 -- PedestalPlan sorts by and the pedestal display clamps to.
+-- Day 9: seconds a landing player falls from the stall to the ground before the pets walk up (client GroundReveal; the
+-- server adds it to the reveal's length). 0 brings back the aerial reveal, where the pets catch the player in the sky.
+PetsConfig.RevealPlunge = 1.6
+
 PetsConfig.Footprint = {
 	SkyChick = 2.85, CloudSlime = 5.82, WindBunny = 3.37, PrismFox = 4.86, SparkWolf = 5.18, OrbitDrone = 4.70,
 	CloudPuppy = 4.30, SkyUnicorn = 3.54, ThunderOwl = 1.98, StarHamster = 3.51, AlienJelly = 2.98, GoldenRobin = 4.49,

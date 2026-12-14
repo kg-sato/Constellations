@@ -1,6 +1,8 @@
 """Coordinator only (starts and stops Play). Record staged reveals with Studio's video_capture and cut each clip into a
 contact sheet, so the beats can be judged frame by frame (MCP screenshots drift by seconds).
     python tools/reveal_clip.py <tag> [case ...] [dev=<label>] [step=0.4] [size=Normal|Giant|Colossal] [zone=<1-6>]
+at: studs along the corridor (and :height, default 0): the fall starts at that stall point, after the world round it
+    has streamed in, instead of 400 studs over the hub.
 zone: put that section's lighting and sky on first (the Studio-only QASection seam), to judge a reveal in a dark section.
 cases: common uncommon rare epic legendary mythic secret multi (default: common legendary secret)
 dev: a label from tools/ui_sweep.py DEVICES (default pc_16x9). Clips and sheets land in qa/day4_reveal/ (the clips are
@@ -23,8 +25,11 @@ STEP = float(opts.get("step", 0.4))
 SIZE = opts.get("size", "Normal")
 
 
+ODDS = {"Common": 1.8, "Uncommon": 3.8, "Rare": 8.3, "Epic": 20, "Legendary": 62, "Mythic": 286, "Secret": 2000}
+
+
 def pet(sp, rar, size="Normal"):
-    return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": SCALE[size], "MutMod": "None", "IsNew": True}
+    return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": SCALE[size], "MutMod": "None", "IsNew": True, "OneIn": ODDS[rar] * {"Normal": 1, "Giant": 8, "Colossal": 50}[size]}
 
 
 CASES = {
@@ -54,6 +59,12 @@ def main():
         time.sleep(3)
         if "zone" in opts:
             print("zone", studio.run(f"workspace:SetAttribute('QASection', {int(opts['zone'])}) task.wait(1.5) return 'set'", "Client").strip()[-6:])
+        if "at" in opts:
+            s, oy = (opts["at"] + ":0").split(":")[:2]
+            print("at", studio.run("local C = require(game.ReplicatedStorage.Shared.CorridorMath) local lp = game.Players.LocalPlayer "
+                                   f"local w = C.worldPos({float(s)}, 0, {float(oy)}) lp:SetAttribute('QARevealAt', w) "
+                                   "local r = lp.Character.HumanoidRootPart local t = os.clock() while os.clock() - t < 6 do r.CFrame = CFrame.new(w) "
+                                   "r.AssemblyLinearVelocity = Vector3.zero task.wait() end return tostring(w)", "Client").strip()[-40:])
         for case in want:
             pl = {"FinalS": 2000, "ZoneId": int(opts.get("zone", 4)), "RolledPets": CASES[case], "NewIndexIds": [p["SpeciesId"] for p in CASES[case]],
                   "Breakthrough": None, "Rewards": {"Stardust": 1234, "WingPower": 56}}

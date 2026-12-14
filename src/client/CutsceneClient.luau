@@ -12,6 +12,8 @@
 -- ReducedMotion: no camera roll, shake or FOV change (CameraController), no lightning, slower FX (RevealStage).
 -- landingCFrame: position = the stall point in the sky, LookVector = flight direction (-Z); the camera sits on the
 -- +Z side, so the pets gather on +Z of the hovering player.
+-- Day 9 (owner): with PetsConfig.RevealPlunge > 0 the player plunges to the ground first and the pets walk up to them
+-- (Pets/GroundReveal: the place, the plunge, the walks and the shots; `gnd` in play below). At 0 the aerial reveal plays.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +35,19 @@ if stageMs and stageMs:IsA("ModuleScript") then
 		RevealStage = mod
 	else
 		warn("[CutsceneClient] RevealStage failed to load: " .. tostring(mod))
+	end
+end
+
+local GroundReveal: any = nil
+do
+	local ms = if PetsFolder then PetsFolder:FindFirstChild("GroundReveal") else nil
+	if ms and ms:IsA("ModuleScript") then
+		local ok, mod = pcall(require, ms)
+		if ok then
+			GroundReveal = mod
+		else
+			warn("[CutsceneClient] GroundReveal failed to load: " .. tostring(mod))
+		end
 	end
 end
 
@@ -152,7 +167,7 @@ end
 local function shot(focus: Vector3, distance: number, height: number, lookHeight: number, fov: number, orbit: number?, rate: number?, snap: boolean?, side: number?)
 	local cam = camera()
 	if cam and type(cam.SetCutsceneShot) == "function" then
-		cam.SetCutsceneShot({ Focus = focus, Yaw = 0, Distance = distance, Height = height, LookHeight = lookHeight, Fov = fov, OrbitSpeed = orbit, Rate = rate, Snap = snap, Side = side })
+		cam.SetCutsceneShot({ Focus = focus, Yaw = if activeFall and activeFall.ground then activeFall.ground.Yaw else 0, Distance = distance, Height = height, LookHeight = lookHeight, Fov = fov, OrbitSpeed = orbit, Rate = rate, Snap = snap, Side = side })
 	end
 end
 
@@ -319,6 +334,8 @@ type Fall = {
 	bound: string?, vel: Vector3, scaleFrom: number, scaleGoal: number, scaleT: number, scaleDur: number, swoopT: number?,
 	catchAt: Vector3?, catchT: number, impact: number, lead: number, upFrom: number, mount: Mount?,
 	poseGoal: number, poseW: number, rideT: number?, kind: string, cloudV: number,
+	-- Day 9: the ground reveal (GroundReveal.New), the pose before `kind`, and where the upright player turns to
+	ground: any, poseFrom: string, face: Vector3, faceNow: Vector3,
 }
 
 local function rootOf(): BasePart?
@@ -347,7 +364,7 @@ local function fallCF(f: Fall): CFrame
 	if f.upright <= 0 then
 		return tumbling
 	end
-	local up = CFrame.lookAt(f.pos, f.pos + HERO_LOOK)
+	local up = CFrame.lookAt(f.pos, f.pos + f.faceNow)
 	return tumbling:Lerp(up, math.min(1, f.upright))
 end
 
@@ -374,6 +391,12 @@ local POSES: { [string]: { [string]: Vector3 } } = {
 	stand = { LArm = Vector3.new(0.25, 0, -0.55), RArm = Vector3.new(0.25, 0, 0.55), Elbow = Vector3.new(0.35, 0, 0),
 		LLeg = Vector3.new(0.25, 0, -0.16), RLeg = Vector3.new(0.25, 0, 0.16), Knee = Vector3.new(-0.5, 0, 0),
 		Waist = Vector3.new(-0.12, 0, 0), Neck = Vector3.new(0.1, 0, 0) },
+	-- Day 9, the landing: a deep crouch that takes the drop, then plain standing on the grass
+	crouch = { LArm = Vector3.new(0.5, 0, -0.8), RArm = Vector3.new(0.5, 0, 0.8), Elbow = Vector3.new(0.5, 0, 0),
+		LLeg = Vector3.new(1.1, 0, -0.2), RLeg = Vector3.new(1.1, 0, 0.2), Knee = Vector3.new(-1.7, 0, 0),
+		Waist = Vector3.new(-0.45, 0, 0), Neck = Vector3.new(0.3, 0, 0) },
+	rest = { LArm = Vector3.new(0.06, 0, -0.1), RArm = Vector3.new(0.06, 0, 0.1), Elbow = Vector3.new(0.2, 0, 0),
+		LLeg = Vector3.new(0, 0, -0.05), RLeg = Vector3.new(0, 0, 0.05), Neck = Vector3.new(0.05, 0, 0) },
 }
 -- R6 has no knees: straight legs hang down the flanks instead of reaching forward
 local SIT_NO_KNEE: { [string]: Vector3 } = { LLeg = Vector3.new(0.35, 0, -0.5), RLeg = Vector3.new(0.35, 0, 0.5) }
@@ -445,7 +468,7 @@ local function ridePose(f: Fall, dt: number)
 	for i, m in poseMotors do
 		if m.Parent then
 			local kind = poseKinds[i]
-			local a = poseAngles("brace", kind):Lerp(poseAngles(f.kind, kind), mix)
+			local a = poseAngles(f.poseFrom, kind):Lerp(poseAngles(f.kind, kind), mix)
 			local r = CFrame.Angles(a.X, a.Y, a.Z)
 			m.Transform = m.Transform:Lerp(poseQi[i] * r * poseQ[i], w)
 		end
@@ -502,7 +525,8 @@ end
 local function startFall(token: number, at: Vector3, tier: string, direct: boolean): Fall
 	local f: Fall = { pos = at, v = 8, target = FALL_V, vref = FALL_V, scale = 1, tumble = 0, caught = false, hover = nil, pets = {}, upright = 0, direct = direct,
 		bound = nil, vel = Vector3.zero, scaleFrom = 1, scaleGoal = 1, scaleT = 0, scaleDur = 0, swoopT = nil,
-		catchAt = nil, catchT = 0, impact = 0, lead = 0, upFrom = 0, mount = nil, poseGoal = 0, poseW = 0, rideT = nil, kind = "stand", cloudV = 0 }
+		catchAt = nil, catchT = 0, impact = 0, lead = 0, upFrom = 0, mount = nil, poseGoal = 0, poseW = 0, rideT = nil, kind = "stand", cloudV = 0,
+		ground = nil, poseFrom = "brace", face = HERO_LOOK, faceNow = HERO_LOOK }
 	local reducedOn = State.Settings.ReducedMotion == true
 	if RevealStage then
 		RevealStage.Begin(tier, reducedOn)
@@ -541,7 +565,9 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 			f.scale = f.scaleGoal
 		end
 		local sdt = dt * f.scale
-		if not f.caught then
+		if f.ground and not f.caught then
+			f.ground.Fall(dt)
+		elseif not f.caught then
 			f.v += (f.target - f.v) * (1 - math.exp(-4 * sdt))
 			f.pos -= Vector3.yAxis * f.v * sdt
 			f.vel = -Vector3.yAxis * f.v * f.scale
@@ -590,6 +616,10 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 			bob = 0.12 * math.sin(f.catchT * math.pi) * smooth((f.catchT - 1) / 0.6)
 		end
 		local lift = Vector3.yAxis * bob
+		if f.ground then
+			-- (the nudge: a half turn must not stop at a zero vector)
+			f.faceNow = if f.caught then (f.faceNow:Lerp(f.face, 1 - math.exp(-7 * dt)) + Vector3.xAxis * 0.001).Unit else f.face
+		end
 		local cf = fallCF(f) + lift
 		if pitch ~= 0 then
 			cf *= CFrame.Angles(pitch * 0.4, 0, 0) -- the rider leans with the mount
@@ -606,6 +636,9 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 		ridePose(f, dt)
 		local pvc = if ctx then ctx.Get("PetVisualController") else nil
 		if pvc then
+			if f.ground then
+				f.ground.Step(dt)
+			end
 			for _, p in f.pets do
 				local sw = p.sw
 				if sw then
@@ -659,7 +692,7 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 		if RevealStage then
 			-- the passing clouds and speedlines show the fall at full speed whatever the real drop is (f.vref: the long
 			-- ladder falls slower so the player never reaches the valley floor); after the catch they slow to a stop
-			RevealStage.Step(dt, f.pos, if f.caught then f.cloudV * (1 - smooth(f.catchT / 0.35)) else f.cloudV)
+			RevealStage.Step(dt, f.pos, if f.caught then f.cloudV * (1 - smooth(f.catchT / 0.35)) else f.cloudV, if f.ground and f.ground.hero then f.ground.Centre() + Vector3.new(0, 1.5, 0) else nil)
 		end
 	end))
 	return f
@@ -675,6 +708,9 @@ local function stopFall(f: Fall?)
 		ridePoseStop()
 		if RevealStage then
 			RevealStage.End()
+		end
+		if GroundReveal then
+			GroundReveal.Hide()
 		end
 	end
 end
@@ -778,7 +814,6 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	-- the fall starts neutral whatever was rolled: the tier's sky and clouds arrive when the ladder reaches it (worldShift)
 	local f = startFall(token, landingCF.Position, "Pop", direct == true)
 	activeFall = f
-	fallShot(f, 15, -8, 74, 4)
 	State.PlaySfx("DiveWhoosh")
 	local snap = LightingFx.Capture()
 
@@ -806,7 +841,36 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			return skipped
 		end)
 	end
+	-- Day 9: the ground reveal of this run, or nil for the aerial one (Studio: the QA_RevealPlunge attribute overrides)
+	local plunge = (if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealPlunge")) else nil) or PetsConfig.RevealPlunge or 0
+	local gnd: any = nil
+	if GroundReveal and plunge > 0 then
+		local char = localPlayer().Character
+		local hum, r = char and char:FindFirstChildOfClass("Humanoid"), rootOf()
+		gnd = GroundReveal.New({ f = f, pvc = pvc, stage = RevealStage, camera = cam, zoneId = tonumber(payload.ZoneId) or 1, reduced = reducedOn,
+			stand = if hum and r and hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight + r.Size.Y / 2 else STAND_DROP,
+			sfx = State.PlaySfx, skipped = function(): boolean
+				return skipped
+			end, band = cardBand }, plunge)
+		f.ground = gnd
+		f.face, f.faceNow = gnd.back, gnd.back
+		f.poseFrom, f.kind = "crouch", "rest"
+	else
+		fallShot(f, 15, -8, 74, 4)
+	end
+	-- where the set-pieces play: the rarest pet's middle on the ground, the falling player in the aerial reveal
+	local function centre(): Vector3
+		return if gnd then gnd.Centre() else f.pos
+	end
+	local back: Vector3 = if gnd then gnd.back else -HERO_DIR -- away from the hero camera
+	-- on the ground the novas burst behind the pet, clear of it, not over it
+	local function novaAt(): Vector3
+		return if gnd then centre() + back * (4 + gnd.Size() * 0.6) else f.pos
+	end
 	local function toCam(): Vector3
+		if gnd then
+			return gnd.toCam
+		end
 		local c = workspace.CurrentCamera
 		local d = if c then c.CFrame.Position - f.pos else Vector3.zAxis
 		d = Vector3.new(d.X, 0, d.Z)
@@ -854,8 +918,85 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		return Vector3.new(side * (3 + ext.X * 0.5 + (rank - 1) * 4.5), -2.2 - ext.Y * 0.35, 3 + ext.Z * 0.5 - (rank - 1) * 1.5)
 	end
 
+	-- Day 9: the plunge to the ground, the landing, and the lower-rarity pets walking up one by one
+	local function groundOpen(): boolean
+		if reducedOn then
+			gnd.ShotRush()
+		else
+			gnd.ShotFall()
+			if not wait(0.45) then
+				return false
+			end
+			gnd.ShotRush()
+		end
+		if not wait(0.95 - gnd.t) then -- through the cloud bank: the flash hides the clouds going
+			return false
+		end
+		gnd.Prepare(if n > 0 then pets[n] else nil)
+		if not skipped then
+			uiCall("Flash", Color3.new(1, 1, 1), 0.25)
+			State.PlaySfx("DiveWhoosh", { Pitch = 1.25 })
+			Signals.FovPunch:Fire(88, 0.15)
+		end
+		if RevealStage then
+			RevealStage.Ground(true)
+		end
+		if not wait(plunge - gnd.t) then
+			return false
+		end
+		gnd.Land()
+		f.poseGoal, f.poseW = 1, 1
+		startCatch(f, 0, if reducedOn or skipped then 0 else 0.7)
+		State.FallCaught = true -- the wings fold
+		mark("impact")
+		task.delay(0.15, function() -- out of the crouch
+			f.rideT = f.rideT or 0
+		end)
+		if RevealStage then
+			RevealStage.Ground()
+		end
+		if not skipped then
+			gnd.ShotImpact()
+			State.PlaySfx("LandingBoom")
+			Signals.CameraShake:Fire(0.6, 0.3)
+			if RevealStage then
+				RevealStage.Shockwave(gnd.ground + Vector3.new(0, 0.4, 0), WHITE_RING, 18, 0.5)
+				RevealStage.Dust(gnd.ground + Vector3.new(0, 0.3, 0), WHITE_RING, 24, 9)
+			end
+		end
+		for i = 1, n - 1 do
+			local pet = pets[i]
+			if not wait(0.25) then
+				return false
+			end
+			local at = gnd.Escort(i, pet)
+			if not skipped then
+				State.PlaySfx("DiveWhoosh", { Volume = 0.4 })
+				if i == 1 then
+					gnd.ShotLane()
+				end
+			end
+			if not wait(0.3) then
+				return false
+			end
+			uiCall("ShowPet", pet, i, n)
+			mark("pet" .. i)
+			State.PlaySfx("RevealPop")
+			local col = rarityOf(pet).Color
+			task.delay(0.6, function() -- it has arrived
+				if cutsceneToken == token and RevealStage and not skipped then
+					RevealStage.Shockwave(at + Vector3.new(0, 0.4, 0), col:Lerp(WHITE_RING, 0.5), 9, 0.45)
+				end
+			end)
+		end
+		return true
+	end
+	if gnd and not groundOpen() then
+		return stopFall(f)
+	end
+
 	-- lower-rarity intercepts first: a comet from below, the pet flares out beside the player and falls in formation
-	for i = 1, n - 1 do
+	for i = 1, (if gnd then 0 else n - 1) do
 		local pet = pets[i]
 		if not wait(0.25) then
 			return stopFall(f)
@@ -909,6 +1050,42 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	-- vfxHold: seconds from the catch to the end of the hero moment (PetVFX keeps the hero backdrop up that long)
 	local function catchHero(fromAbove: boolean, color: Color3, ringColor: Color3, vfxHold: number?): boolean
 		if not heroPet then
+			return true
+		end
+		if gnd then
+			-- Day 9: the black shape lifts and the pet runs up to the player, in the same beat the aerial dive takes
+			if RevealStage and not skipped then
+				RevealStage.StarEnd()
+			end
+			uiCall("Flash", color, math.min(0.2, 0.12 + 0.025 * (if top then top.Tier else 1)))
+			uiCall("ShowPet", heroPet, n, n)
+			gnd.Run(CATCH_AT)
+			if not skipped then
+				gnd.ShotRun()
+			end
+			if not wait(CATCH_AT) then
+				return false
+			end
+			gnd.Arrive(vfxHold)
+			hero = if gnd.hero then gnd.hero.model else nil
+			mark("catch")
+			if RevealStage then
+				RevealStage.Shockwave(gnd.Feet(), ringColor, 24, 0.6)
+				if tier == "GoldBeam" then
+					task.delay(0.6, function()
+						if cutsceneToken == token and RevealStage then
+							RevealStage.FadeBeams(0.6)
+						end
+					end)
+				end
+			end
+			Signals.FovPunch:Fire(62, 0.3)
+			Signals.CameraShake:Fire(0.4, 0.25)
+			task.delay(0.3, function()
+				if cutsceneToken == token and RevealStage and hero and hero.Parent then
+					RevealStage.Fit(hero, tier, gnd.view)
+				end
+			end)
 			return true
 		end
 		-- Day 5: the hero pet itself swoops in for the catch (HERO_SWOOP seconds). Day 7: one continuous catch in the
@@ -1017,6 +1194,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			return
 		end
 		fov = fov or 58
+		if gnd then
+			gnd.ShotPet(orbit, fov, bandTop, rate or 3, distMul or 1, keepYaw == true, petOnly == true)
+			return
+		end
 		local top, bottom = cardBand()
 		top = bandTop or top
 		-- framed box: 3 studs under the pet to `up` studs over the rider's root. Under a teaser line (bandTop) it reaches
@@ -1081,14 +1262,14 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end
 		if set == "GoldBeam" then
 			if RevealStage and not skipped then
-				RevealStage.GoldRays(f.pos)
+				RevealStage.GoldRays(centre(), if gnd then back else nil)
 			end
 		elseif set == "DarkOrbit" then
 			storm = true
 			task.spawn(function() -- the storm: a lightning fork every 0.3 s until the catch
 				while storm and cutsceneToken == token do
 					if RevealStage and not skipped then
-						RevealStage.Lightning(f.pos)
+						RevealStage.Lightning(centre())
 					end
 					task.wait(0.3)
 				end
@@ -1123,8 +1304,14 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end
 		f.target = math.min(FALL_V * 0.6, 70 / pre)
 		f.vref = f.target
+		if gnd and not skipped then
+			gnd.ShotLane()
+		end
 		if not wait(LADDER_SETTLE) then
 			return false
+		end
+		if gnd then -- the rarest pet comes over the rim as a black shape and reaches the spot as the ladder locks
+			gnd.Enter(pre - 2 - LADDER_SETTLE - (if rank < #RANKS then 0 else LADDER_TRY))
 		end
 		uiCall("LadderShow")
 		if RevealStage and not skipped and type(RevealStage.Star) == "function" then
@@ -1137,9 +1324,16 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				State.PlaySfx("RingChime")
 				if RevealStage and type(RevealStage.StarColor) == "function" then
 					RevealStage.StarColor(rar.Color, r)
-					RevealStage.Pulse(f.pos, rar.Color, r)
+					if gnd then
+						RevealStage.Shockwave(gnd.ground + Vector3.new(0, 0.4, 0), rar.Color, 15 + 2 * r, 0.55)
+					else
+						RevealStage.Pulse(f.pos, rar.Color, r)
+					end
 					RevealStage.Tint(rar.Color)
 				end
+			end
+			if gnd then
+				gnd.Outline(rar.Color)
 			end
 			if r >= 5 then
 				worldShift(rar.Reveal)
@@ -1168,7 +1362,12 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		mark("lock")
 		if not skipped then
 			State.PlaySfx(if rank >= 3 then "TimingPerfect" else "TimingGood")
-			if RevealStage and type(RevealStage.Pulse) == "function" then
+			if RevealStage and gnd then
+				RevealStage.Shockwave(gnd.Feet(), top.Color, 14 + 2 * rank, 0.5)
+				if rank == 4 then -- Epic: the sky draws in onto the shape before it lifts
+					RevealStage.Implode(centre(), 9, top.Color, LADDER_LOCK + 0.1, toCam())
+				end
+			elseif RevealStage and type(RevealStage.Pulse) == "function" then
 				RevealStage.Pulse(f.pos, top.Color, rank + 2)
 			end
 			Signals.CameraShake:Fire(0.15 + rank * 0.05, 0.2)
@@ -1203,7 +1402,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	-- the ground under the mount's feet (the sanctuary halo's height), or under the rider with no mount
 	local function feetAt(): Vector3
-		return (f.hover or f.pos) + Vector3.new(0, if hero then mountOff - 0.4 else -2.5, 0)
+		return if gnd then gnd.Feet() else (f.hover or f.pos) + Vector3.new(0, if hero then mountOff - 0.4 else -2.5, 0)
 	end
 	-- the escorts flanking the rider play their species' signature trick one after another (the hero is ridden, so it
 	-- has none here); PetStyles skips it under ReducedMotion
@@ -1213,7 +1412,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			return
 		end
 		local k = 0
-		for _, p in f.pets do
+		for _, p in (if gnd then gnd.pets else f.pets) do
 			local m = p.model
 			if m ~= hero and m.Parent then
 				k += 1
@@ -1250,12 +1449,14 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 
 	if n == 0 then
 		-- the server rolls no pet for a very short flight (FlightServer MIN_PAID_FRAC): a short fall, the wings catch air
-		if not wait(0.9) then
+		if not wait(if gnd then 0.4 else 0.9) then
 			return stopFall(f)
 		end
-		startCatch(f, 2, 0)
+		if not gnd then
+			startCatch(f, 2, 0)
+		end
 		State.FallCaught = true
-		State.FallHover = true -- no mount: the wings catch the air
+		State.FallHover = not gnd -- no mount: the wings catch the air
 	else
 		if not ladder() then
 			stopLoops()
@@ -1264,7 +1465,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		if tier == "Pop" then
 			-- Common..Epic: the ladder locks, the star dives under the player and the pet catches them
 			State.PlaySfx("RevealPop")
-			if rank >= 4 then -- Day 8, Epic: the sky draws in onto the rider while the pet swoops in
+			if rank >= 4 and not gnd then -- Day 8, Epic: the sky draws in onto the rider while the pet swoops in
 				stage("Implode", f.pos, 9, top.Color, HERO_SWOOP * 0.9, toCam())
 			end
 			if not catchHero(false, top.Color, WHITE_RING, HERO_HOLD[rank]) then
@@ -1274,7 +1475,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				stage("Summon", feetAt(), 3 + rank, top.Color, HERO_HOLD[rank])
 			end
 			if rank >= 4 then
-				stage("Nova", f.pos, 7, top.Color)
+				stage("Nova", novaAt(), 7, top.Color)
 			end
 			if not heroMoment(nil) then
 				return stopFall(f)
@@ -1282,15 +1483,19 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		elseif tier == "GoldBeam" then
 			-- slow-mo suspense in the gold sky: 0.25x, a low close shot under the player, the teaser, gold rings pulsing up
 			setScale(f, 0.25)
-			fallShot(f, 9, -6, 66, 2, 5)
+			if not gnd then
+				fallShot(f, 9, -6, 66, 2, 5)
+			elseif not skipped then
+				gnd.ShotSpot()
+			end
 			uiCall("Teaser", FALL_TEASER.GoldBeam)
 			-- Day 8: god rays pour down behind the catch and the gold sky spirals in onto the rider through the slow-mo
-			stage("GodRays", f.pos, -HERO_DIR, GOLD_RING, 2.4)
-			stage("Implode", f.pos, 14, GOLD_RING, 0.95, toCam())
+			stage("GodRays", centre(), back, GOLD_RING, 2.4)
+			stage("Implode", centre(), 14, GOLD_RING, 0.95, toCam())
 			for k = 0, 2 do
 				task.delay(k * 0.25, function()
 					if cutsceneToken == token and RevealStage and not skipped then
-						RevealStage.Shockwave(f.pos - Vector3.new(0, 12 - k * 3, 0), GOLD_RING, 16 + k * 4, 0.6) -- rising
+						RevealStage.Shockwave(if gnd then gnd.Feet() + Vector3.new(0, k * 3, 0) else f.pos - Vector3.new(0, 12 - k * 3, 0), GOLD_RING, 16 + k * 4, 0.6) -- rising
 					end
 				end)
 			end
@@ -1300,7 +1505,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			uiCall("Teaser", nil)
 			setScale(f, 1)
 			if RevealStage then
-				RevealStage.GoldPillar(f.pos, -HERO_DIR) -- behind the pet from the hero camera, not between them
+				RevealStage.GoldPillar(centre(), back) -- behind the pet from the hero camera, not between them
 			end
 			State.PlaySfx("RevealLegendary")
 			if not wait(0.25) then
@@ -1310,7 +1515,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			if RevealStage then
-				RevealStage.Nova(f.pos, 10, GOLD_RING)
+				RevealStage.Nova(novaAt(), 10, GOLD_RING)
 			end
 			stage("Summon", feetAt(), 9, GOLD_RING, HERO_HOLD[rank] + 0.35)
 			stage("FireRing", feetAt(), 6, Color3.fromRGB(255, 170, 60), 1.4)
@@ -1324,9 +1529,12 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			-- 2a: time dilates in the storm, a rune ring opens under the feet, heartbeat
 			setScale(f, 0.22)
 			if RevealStage then
-				RevealStage.RuneRing(f.pos - Vector3.new(0, 4, 0), 9)
+				RevealStage.RuneRing(if gnd then gnd.Feet() else f.pos - Vector3.new(0, 4, 0), 9)
 			end
-			stage("Summon", f.pos - Vector3.new(0, 4.2, 0), 9, Color3.fromRGB(255, 70, 210), 2.2)
+			if gnd and not skipped then
+				gnd.ShotSpot()
+			end
+			stage("Summon", if gnd then gnd.Feet() else f.pos - Vector3.new(0, 4.2, 0), 9, Color3.fromRGB(255, 70, 210), 2.2)
 			uiCall("Teaser", FALL_TEASER.DarkOrbit)
 			-- one lub-dub of the 1.2 Hz heartbeat (0.83 s period) fills the 0.75 s beat; ticks 0.42 s apart read as 2.4 Hz
 			for k = 0, 1 do
@@ -1344,7 +1552,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			setScale(f, 1.4)
 			if RevealStage then
 				for k = 1, 3 do
-					RevealStage.RuneRing(f.pos - Vector3.new(0, k * 4, 0), 7 + k) -- inside the ~14 studs fallen before the catch
+					RevealStage.RuneRing(if gnd then gnd.Feet() + Vector3.new(0, k * 4, 0) else f.pos - Vector3.new(0, k * 4, 0), 7 + k) -- inside the ~14 studs fallen before the catch
 				end
 			end
 			if not wait(0.25) then
@@ -1352,7 +1560,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			setScale(f, 0.15)
-			stage("Implode", f.pos, 16, Color3.fromRGB(170, 110, 255), 0.8, toCam()) -- Day 8: converges on the triple nova
+			stage("Implode", centre(), 16, Color3.fromRGB(170, 110, 255), 0.8, toCam()) -- Day 8: converges on the triple nova
 			for k = 1, 3 do
 				task.delay((k - 1) * 0.22, function()
 					if cutsceneToken == token and not skipped then
@@ -1369,15 +1577,15 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			-- arcane shockwave catch: triple spheres, a 0.12 s hit-stop, the pet materialises below and hoists the player
 			setScale(f, 0)
 			if RevealStage then
-				RevealStage.Nova(f.pos, 12, Color3.fromRGB(80, 230, 255))
+				RevealStage.Nova(novaAt(), 12, Color3.fromRGB(80, 230, 255))
 				task.delay(0.08, function()
 					if RevealStage then
-						RevealStage.Nova(f.pos, 16, Color3.fromRGB(255, 70, 210))
+						RevealStage.Nova(novaAt(), 16, Color3.fromRGB(255, 70, 210))
 					end
 				end)
 				task.delay(0.16, function()
 					if RevealStage then
-						RevealStage.Nova(f.pos, 20, Color3.fromRGB(170, 110, 255))
+						RevealStage.Nova(novaAt(), 20, Color3.fromRGB(170, 110, 255))
 					end
 				end)
 			end
@@ -1390,20 +1598,20 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 				return stopFall(f)
 			end
 			if pvc and type(pvc.PlayRevealBurst) == "function" then
-				pcall(pvc.PlayRevealBurst, f.pos - Vector3.new(0, 3, 0), "Mythic")
+				pcall(pvc.PlayRevealBurst, if gnd then novaAt() else f.pos - Vector3.new(0, 3, 0), "Mythic")
 			end
 			if RevealStage then
 				-- the sanctuary halo sits under the mount's belly once the hover has lifted the rider: at the rider's feet it
 				-- cut through a Giant Storm Dragon's back and neck for the whole orbit
 				local at = f.hover or f.pos
 				local belly = if hero then -mountOff + 0.4 else 2.5
-				RevealStage.RuneRing(at - Vector3.new(0, belly, 0), 11)
-				RevealStage.Lanterns(f.pos + Vector3.new(0, 1, 0), 12)
+				RevealStage.RuneRing(if gnd then gnd.Feet() else at - Vector3.new(0, belly, 0), 11)
+				RevealStage.Lanterns(centre() + Vector3.new(0, 1, 0), 12)
 			end
 			-- Day 8: the textured summoning circle stays under the mount for the hold, and sparks keep crackling round the
 			-- rider through it (a few every 0.5 s, out of the reveal's particle budget)
 			stage("Summon", feetAt(), 11, Color3.fromRGB(255, 70, 210), 0.58 + HERO_HOLD[rank])
-			stage("Zaps", f.pos, 14, { Color3.fromRGB(80, 230, 255), Color3.fromRGB(255, 70, 210) }, 24)
+			stage("Zaps", centre(), 14, { Color3.fromRGB(80, 230, 255), Color3.fromRGB(255, 70, 210) }, 24)
 			local zapEnd = os.clock() + 0.58 + HERO_HOLD[rank] - 0.5
 			task.spawn(function()
 				while cutsceneToken == token and os.clock() < zapEnd do
@@ -1411,7 +1619,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 					if cutsceneToken ~= token then
 						break
 					end
-					stage("Zaps", f.hover or f.pos, 18, { Color3.fromRGB(80, 230, 255), Color3.fromRGB(255, 70, 210) }, 6)
+					stage("Zaps", if gnd then centre() else f.hover or f.pos, 18, { Color3.fromRGB(80, 230, 255), Color3.fromRGB(255, 70, 210) }, 6)
 				end
 			end)
 			if not wait(0.58) then
@@ -1423,13 +1631,16 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		else -- Blackout (Secret): the void and the heartbeat arrived with the last rung
 			local t0 = os.clock()
 			uiCall("Teaser", FALL_TEASER.Blackout)
+			if gnd and not skipped then
+				gnd.ShotSpot()
+			end
 			for k = 0, 2 do
 				beatHz = 1.6 + 1.9 * math.min(1, (os.clock() - t0) / 1.5)
 				if k == 0 then -- Day 8: the void behind the rider fills with slow cosmic clouds and stars
-					stage("Nebula", f.pos, toCam(), 22, 4.8)
+					stage("Nebula", centre(), toCam(), 22, 4.8)
 				end
 				if RevealStage and not skipped then
-					RevealStage.Fissures(f.pos, toCam(), 26 + k * 8)
+					RevealStage.Fissures(centre(), toCam(), 26 + k * 8)
 				end
 				Signals.CameraShake:Fire(0.2 + k * 0.15, 0.45)
 				if not wait(0.6 - k * 0.1) then -- accelerating: 0.6, 0.5, 0.4 s
@@ -1441,8 +1652,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			uiCall("Teaser", nil)
 			-- time freeze: 0.05x inside a faceted prismatic orb; crack lines race across it
 			setScale(f, 0.05)
-			local orb = if RevealStage and not skipped then RevealStage.Orb(f.pos, 4.5) else nil
-			stage("Implode", f.pos, 12, Color3.fromRGB(200, 240, 255), 0.9, toCam()) -- Day 8: the sky pulls into the orb
+			local orb = if RevealStage and not skipped then RevealStage.Orb(centre(), if gnd then math.max(4.5, 0.6 * gnd.Size()) else 4.5) else nil
+			stage("Implode", centre(), 12, Color3.fromRGB(200, 240, 255), 0.9, toCam()) -- Day 8: the sky pulls into the orb
 			for k = 1, 5 do
 				if orb then
 					orb.Crack(k / 5)
@@ -1463,12 +1674,12 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 			State.PlaySfx("GateShatter", { Volume = 0.6 })
 			State.PlaySfx("RevealSecret")
 			if RevealStage then
-				RevealStage.Nova(f.pos, 26, Color3.fromRGB(255, 236, 170))
-				RevealStage.Shockwave(f.pos, Color3.fromRGB(120, 240, 255), 40, 0.8)
-				RevealStage.RainbowBeams(f.pos, -HERO_DIR)
+				RevealStage.Nova(novaAt(), 26, Color3.fromRGB(255, 236, 170))
+				RevealStage.Shockwave(if gnd then gnd.Feet() else f.pos, Color3.fromRGB(120, 240, 255), 40, 0.8)
+				RevealStage.RainbowBeams(centre(), back)
 				RevealStage.BlowClouds(70)
 			end
-			stage("GodRays", f.pos, -HERO_DIR, Color3.fromRGB(255, 236, 170), 2.5)
+			stage("GodRays", centre(), back, Color3.fromRGB(255, 236, 170), 2.5)
 			Signals.CameraShake:Fire(1.0, 0.4)
 			setScale(f, 1)
 			if not catchHero(true, top.Color, Color3.fromRGB(120, 240, 255), 0.9 + HERO_HOLD[rank]) then
@@ -1523,7 +1734,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	if RevealStage then
 		RevealStage.Unfit(0.8)
 	end
-	State.FallHover = true -- WingMotion: spread from the ride tuck for the summary
+	State.FallHover = not gnd -- WingMotion: spread from the ride tuck for the summary (folded on the ground)
 	Signals.Duck:Fire(false)
 	-- crescent beside the player for the summary: the hero in front, the others either side
 	-- the hero mount is turned 3/4 (HERO_LOOK), so its sideways reach mixes its width and length
@@ -1539,6 +1750,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	end
 	local landing = f.hover or f.pos
 	local wideFocus = landing + Vector3.new(0, -1, 3)
+	local gReach = 0
+	if gnd then
+		gReach, wideFocus = gnd.Settle()
+	end
 	local big = 1
 	for _, p in pets do
 		big = math.max(big, math.clamp(tonumber(p.Scale) or 1, 1, 2.5))
@@ -1554,7 +1769,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	local vcam = workspace.CurrentCamera
 	if okL and type(cardLeft) == "number" and cardLeft > 0.2 and cardLeft < 0.8 and vcam and vcam.ViewportSize.Y > 0 then
 		-- the crescent must fit the open space left of the card: on 4:3 the Sky Chick sat half under the rewards card
-		local reach = math.max(4, heroHalfX) -- the rider's spread wings, or a mount wider than them (Day 6)
+		local reach = if gnd then gReach else math.max(4, heroHalfX) -- the rider's spread wings, or a mount wider than them (Day 6)
 		for _, p in f.pets do
 			if p.model ~= hero and p.goal then
 				reach = math.max(reach, math.abs(p.goal.X) + petExt(p.model).X * 0.5)
@@ -1771,7 +1986,9 @@ function M.Start(_c: any)
 					task.wait(0.4)
 				end
 				-- the fall needs open sky: start 400 studs over the hub, the character goes back home afterwards
-				M.PlayReveal(payload :: any, CFrame.new(hrp.Position + Vector3.new(0, 400, -120)), true)
+				-- QARevealAt = a Vector3 starts it there instead (a stall point in the corridor: tools/reveal_clip.py at=)
+				local from = lp:GetAttribute("QARevealAt")
+				M.PlayReveal(payload :: any, CFrame.new(if typeof(from) == "Vector3" then from else hrp.Position + Vector3.new(0, 400, -120)), true)
 			end
 		end)
 	end

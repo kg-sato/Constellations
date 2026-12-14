@@ -19,6 +19,7 @@
 -- 40-60 Neon parts; same geometry, same double flicker. While the id is nil the Neon bolt runs as before.
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local LightingFx = require(script.Parent:WaitForChild("LightingFx", 10) :: ModuleScript)
@@ -247,6 +248,21 @@ function EventSky.Start(State: any)
 			(sky :: any)["Skybox" .. f] = "rbxassetid://" .. ids[i]
 		end
 		sky.CelestialBodiesShown = false -- every sky has its sun, moon or planets painted in
+	end
+	-- Day 9 (owner: "make the skies animated"): the painted sky drifts. It sways (at most 18 degrees either way, about
+	-- 2 degrees a second) instead of turning right round, so each sky's painted hero stays near the flight axis
+	if sky then
+		local tick = 0
+		RunService.Heartbeat:Connect(function(dt: number)
+			tick += dt
+			if tick < 0.05 then
+				return
+			end
+			tick = 0
+			local t = os.clock() * 2 * math.pi
+			sky.SkyboxOrientation = if State.Settings.ReducedMotion == true then Vector3.zero
+				else Vector3.new(1.5 * math.sin(t / 41), 14 * math.sin(t / 70) + 4 * math.sin(t / 23), 0)
+		end)
 	end
 	local function preload(ids: { string }?)
 		if not ids then

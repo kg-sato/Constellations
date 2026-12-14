@@ -17,6 +17,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript)
@@ -32,7 +33,7 @@ local PetStyles = require(PetsDir:WaitForChild("PetStyles", 10) :: ModuleScript)
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
 -- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
 -- (tools/stud_pets_swap.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
-type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number, role: number }
+type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number, role: number, legs: boolean }
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -42,6 +43,7 @@ type Rig = {
 	joints: { Joint },
 	deltas: { [number]: CFrame },
 	h: number,
+	legSwing: number?, -- Day 9: radians the Legs / Feet part swings while a reveal pet walks in
 	style: any, -- Day 8: a PetStyles handle (nil for viewports; reveal pets only after M.PlayPetTrick); poseRig adds its accents
 }
 type Follower = {
@@ -64,7 +66,11 @@ type Follower = {
 	conns: { RBXScriptConnection },
 }
 type Display = { rig: Rig, base: CFrame, phase: number, ring: BasePart?, flying: boolean, scale: number }
-type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean }
+type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
+	-- Day 9: a pet that walks in over the ground (opts.Walk): its gait, the studs it has walked, how far the gait is blended
+	-- in (0 standing .. 1 walking), whether it walks now, and its shadow blob on the ground
+	walk: Gait?, dist: number, gaitW: number, moving: boolean, blob: BasePart?, groundY: number }
+type Gait = { kind: string, stride: number }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> () }
 
 local M = {}
@@ -334,7 +340,7 @@ local function makeRig(model: Model): Rig
 			if type(motion) == "string" then
 				local att = d:FindFirstChild("Joint")
 				local p = if att and att:IsA("Attachment") then pivot:PointToObjectSpace(att.WorldPosition) else off.Position
-				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts, role = PetStyles.RoleOf(nm, motion) }
+				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts, role = PetStyles.RoleOf(nm, motion), legs = nm == "Legs" or nm == "Feet" }
 			elseif nm == "WingL" or nm == "WingR" or nm == "Tail" then
 				local p, sz = off.Position, d.Size
 				local side = if p.X >= 0 then 1 else -1
@@ -433,6 +439,9 @@ local function poseRig(rig: Rig, cf: CFrame)
 				if acc then
 					r = if r == IDENT then acc else r * acc
 				end
+			end
+			if j.legs and rig.legSwing then
+				r *= CFrame.Angles(rig.legSwing, 0, 0)
 			end
 			deltas[j.i] = if r == IDENT then base else base * CFrame.new(j.p) * r * CFrame.new(-j.p)
 		end
@@ -666,7 +675,8 @@ function M.SpawnRevealPets(rolledPets: { any }, landingCFrame: CFrame): { Model 
 			table.insert(revealModels, model)
 			table.insert(out, model)
 			local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
-			table.insert(pops, { model = model, final = final, t = -0.15 * (#out - 1), rarity = rarity, vfx = false, rig = nil, base = base, phase = i, dur = 0.42, swoop = false, grow = true, ridden = false })
+			table.insert(pops, { model = model, final = final, t = -0.15 * (#out - 1), rarity = rarity, vfx = false, rig = nil, base = base, phase = i, dur = 0.42, swoop = false, grow = true, ridden = false,
+				walk = nil, dist = 0, gaitW = 0, moving = false, blob = nil, groundY = 0 })
 		end
 	end
 	return out
@@ -718,7 +728,23 @@ end
 -- Day 7 (the hero mount): opts.Grow = false flies it in at its full reveal size (the catch is seen, not a growing blob)
 -- and fires its rarity effect at the arrival itself (the moment of contact); opts.Ridden = true drops the idle bob and
 -- sway, because CutsceneClient moves rider and mount together and a mount bobbing alone slid under the rider's seat.
-function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, MinSeat: number?, Swoop: number?, Grow: boolean?, Ridden: boolean? }?): Model?
+-- Day 9 (the ground reveal): opts.Walk = true puts the pet on the ground at `cf` at its full size, ready to walk: no pop, no
+-- ribbon, its rarity effect waits for RevealArrive; opts.GroundY = the ground's height, for its shadow blob.
+local GAITS: { [string]: Gait } = {}
+for kind, g in {
+	trot = { 3.2, "CloudPuppy", "SparkWolf", "MechaDog", "SkyUnicorn" },
+	bound = { 5, "PrismFox", "LunarWolf", "CosmicLion" },
+	hop = { 2.6, "WindBunny", "MoonRabbit", "SkyChick" },
+	stomp = { 3.6, "CraterGolem" },
+	slide = { 2.4, "CloudSlime" },
+} :: { [string]: { any } } do
+	for i = 2, #g do
+		GAITS[g[i]] = { kind = kind, stride = g[1] }
+	end
+end
+local GLIDE: Gait = { kind = "glide", stride = 6 }
+
+function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, MinSeat: number?, Swoop: number?, Grow: boolean?, Ridden: boolean?, Walk: boolean?, GroundY: number? }?): Model?
 	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
 		return nil
 	end
@@ -744,18 +770,144 @@ function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: num
 	model:SetAttribute("RevealScale", final)
 	local swoop = if opts then opts.Swoop else nil
 	local grow = not (opts and opts.Grow == false)
-	scaleModel(model, final * (if swoop then (if grow then 0.32 else 1) else 0.05))
+	local walk: Gait? = nil
+	if opts and opts.Walk then
+		local g = if model:GetAttribute("Flying") == true then GLIDE else GAITS[rp.SpeciesId] or GAITS.CloudPuppy
+		walk = { kind = g.kind, stride = g.stride * math.sqrt(sizeScale) }
+	else
+		scaleModel(model, final * (if swoop then (if grow then 0.32 else 1) else 0.05))
+	end
 	model:PivotTo(cf)
 	model.Parent = revealFolder
 	table.insert(revealModels, model)
 	local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
 	table.insert(pops, { model = model, final = final, t = -(delay or 0), rarity = rarity, vfx = false, rig = nil, base = cf, phase = #pops + 1,
 		hold = if opts then opts.Hold else nil, view = if opts then opts.View else nil, dur = swoop or 0.42, swoop = swoop ~= nil,
-		grow = grow, ridden = opts ~= nil and opts.Ridden == true })
+		grow = grow, ridden = opts ~= nil and opts.Ridden == true,
+		walk = walk, dist = 0, gaitW = 0, moving = false, blob = nil, groundY = cf.Position.Y })
+	if walk then
+		local p = pops[#pops]
+		p.rig = makeRig(model)
+		p.vfx = true -- RevealArrive plays it
+		local _, ext = model:GetBoundingBox()
+		local d = 0.8 * math.max(ext.X, ext.Z)
+		local blob = Instance.new("Part")
+		blob.Name = "Blob"
+		blob.Shape = Enum.PartType.Cylinder
+		blob.Anchored, blob.CanCollide, blob.CanQuery, blob.CanTouch, blob.CastShadow = true, false, false, false, false
+		blob.Material = Enum.Material.SmoothPlastic
+		blob.Color = Color3.new(0, 0, 0)
+		blob.Transparency = 0.6
+		blob.Size = Vector3.new(0.05, d, d)
+		blob.Parent = revealFolder
+		table.insert(revealModels, blob :: any) -- cleared with the pets
+		p.blob = blob
+		p.groundY = if opts and opts.GroundY then opts.GroundY else cf.Position.Y
+	end
 	if swoop then
 		swoopTrail(model, (PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common).Color, swoop)
 	end
 	return model
+end
+
+local function popOf(model: Model): Pop?
+	for _, p in pops do
+		if p.model == model then
+			return p
+		end
+	end
+	return nil
+end
+
+-- Day 9: how far a walking reveal pet has come this frame (studs along its path) and whether it is still on its way.
+-- Returns its stride, and true for a pet that touches the ground (CutsceneClient times the footfalls from them).
+function M.SetRevealGait(model: Model, dist: number, moving: boolean): (number, boolean)
+	local p = popOf(model)
+	if not p or not p.walk then
+		return 4, false
+	end
+	p.dist, p.moving = dist, moving
+	return p.walk.stride, p.walk.kind ~= "glide"
+end
+
+-- its rarity effect, when it has arrived (view, hold: see SpawnAerialPet's View and Hold)
+function M.RevealArrive(model: Model, view: Vector3?, hold: number?)
+	local p = popOf(model)
+	if p and model.Parent then
+		M.PlayRarityVFX(model, p.rarity, view, hold)
+	end
+end
+
+-- Day 9: a black shape with a coloured rim until the reveal. off fades the cover in 0.25 s. On a device that draws no
+-- Highlights the pet is simply visible.
+function M.SetRevealSilhouette(model: Model, on: boolean, outline: Color3?)
+	local h = model:FindFirstChild("Silhouette") :: Highlight?
+	if on then
+		if not h then
+			local n = Instance.new("Highlight")
+			n.Name = "Silhouette"
+			n.FillColor = Color3.fromRGB(8, 8, 14)
+			n.FillTransparency = 0
+			n.OutlineTransparency = 0
+			n.DepthMode = Enum.HighlightDepthMode.Occluded
+			n.Adornee = model
+			n.Parent = model
+			h = n
+			for _, d in model:GetDescendants() do -- the Rainbow mutation's own Highlight, auras and lights wait too
+				if d ~= n and (d:IsA("Highlight") or d:IsA("ParticleEmitter") or d:IsA("Light")) and (d :: any).Enabled then
+					(d :: any).Enabled = false
+					d:SetAttribute("Veiled", true)
+				end
+			end
+		end
+		(h :: Highlight).OutlineColor = outline or Color3.new(1, 1, 1)
+	elseif h then
+		h.Name = "SilhouetteOut"
+		TweenService:Create(h, TweenInfo.new(0.25), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+		task.delay(0.26, function()
+			h:Destroy()
+			for _, d in model:GetDescendants() do
+				if d:GetAttribute("Veiled") then
+					d:SetAttribute("Veiled", nil);
+					(d :: any).Enabled = true
+				end
+			end
+		end)
+	end
+end
+
+-- a walking pet's pose over its place on the ground: ph = 2 pi per stride, w = the gait's blend, H = the model's height
+local function gaitCF(p: Pop, rig: Rig, now: number, dt: number, reduced: boolean): CFrame
+	local g = p.walk :: Gait
+	local k = dt / 0.15
+	p.gaitW = math.clamp(p.gaitW + (if p.moving then k else -k), 0, 1)
+	local w = if reduced then 0 else p.gaitW * p.gaitW * (3 - 2 * p.gaitW)
+	rig.legSwing = nil
+	if g.kind == "glide" then
+		local t = now + p.phase
+		if reduced then
+			return CFrame.new(0, 1.2, 0)
+		end
+		return CFrame.new(0, 1.2 + 0.3 * math.sin(3 * t), 0) * CFrame.Angles(math.rad(-6) * w, 0, math.rad(8) * math.sin(2 * t) * w)
+	end
+	if w <= 0 then
+		return IDENT
+	end
+	local ph, H = 2 * math.pi * p.dist / g.stride, rig.h
+	local s = math.sin(ph)
+	if g.kind == "trot" then
+		rig.legSwing = math.rad(22) * s * w
+		return CFrame.new(0, 0.1 * H * math.abs(s) * w, 0) * CFrame.Angles(math.rad(4) * math.sin(2 * ph) * w, 0, 0)
+	elseif g.kind == "bound" then
+		local air = math.max(0, s)
+		return CFrame.new(0, 0.22 * H * air * w, 0) * CFrame.Angles(if s > 0 then math.rad(10) * math.cos(ph) * w else 0, 0, 0)
+	elseif g.kind == "hop" then
+		rig.legSwing = math.rad(15) * s * w
+		return CFrame.new(0, 0.34 * H * math.abs(math.sin(ph / 2)) * w, 0) * CFrame.Angles(math.rad(6) * s * w, 0, 0)
+	elseif g.kind == "stomp" then
+		return CFrame.new(0, 0.05 * H * math.abs(s) * w, 0) * CFrame.Angles(0, 0, math.rad(5) * s * w)
+	end
+	return CFrame.new(0, 0.08 * H * math.abs(s) * w, 0) * CFrame.Angles(0, 0, math.rad(3) * s * w) -- slide
 end
 
 local function popScale(u: number, reduced: boolean): number
@@ -778,6 +930,15 @@ local function stepPops(dt: number, now: number)
 			if p.rig then
 				if p.ridden then
 					poseRig(p.rig, p.base) -- CutsceneClient moves the mount with its rider
+				elseif p.walk then
+					local st = popStyles[p.model]
+					poseRig(p.rig, p.base * gaitCF(p, p.rig, now, dt, reduced) * (if st then st:Step(now, 0, true, false) else IDENT))
+					local blob = p.blob
+					if blob then
+						local at = p.base.Position
+						table.insert(moveParts, blob)
+						table.insert(moveCFs, CFrame.new(at.X, p.groundY + 0.06 + 0.004 * p.phase, at.Z) * CFrame.Angles(0, 0, math.rad(90)))
+					end
 				else
 					local bob = math.sin(now * 2 + p.phase) * 0.18
 					local st = popStyles[p.model]

@@ -204,3 +204,5 @@ RevealUI.ContinuePressed  -- Signal() (tap/click/ButtonA anywhere once the summa
 ## 12. Luau rules (from the vault gotchas)
 
 `--!strict` where practical; explicit `WaitForChild(name, 10)` timeouts; never `local a, b = cond and f()`; never a trailing `--` comment on a line that is only `end`, `})` or `,`; tag async work with tokens (`runToken`, `cutsceneToken`) so stale `task.delay` callbacks exit; never rely on `GetChildren()` order (use names/tags); `Activated` not `MouseButton1Click`; scripts < 200,000 chars and < 200 locals per function; no `wait()`/`spawn()` (use `task.*`); no `while true` without `task.wait`; no infinite yields.
+
+Day 9, ground reveal: `PetsConfig.RevealPlunge` (seconds, 1.6) is the fall to the landing isle before the reveal; `FlightServer.revealSeconds` adds it to the server's wait, and 0 plays the old mid-air reveal. Client modules: `Pets/LandingGround` (`Show`, `Hide`) and `Pets/GroundReveal` (`New`, `Hide`).

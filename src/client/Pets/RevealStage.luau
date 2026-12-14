@@ -310,12 +310,11 @@ local function boltPath(pts: { Vector3 }, color: Color3, width: number, grow: nu
 	end)
 end
 
+local grounded = false -- Day 9: this reveal plays on the ground (Ground), so nothing rushes past any more
+
+-- Day 9: the passing clouds are blocks, like every cloud of the world (they were smooth spheres)
 local function puff(cf: CFrame, size: Vector3, color: Color3): Part
-	local p = part(size, cf, color)
-	local m = Instance.new("SpecialMesh")
-	m.MeshType = Enum.MeshType.Sphere
-	m.Parent = p
-	return p
+	return part(size, cf, color)
 end
 
 -- pools ---------------------------------------------------------------------------------------------------------------
@@ -330,6 +329,7 @@ function M.Begin(tier: string, reduced: boolean)
 	M.End()
 	tierNow = tier
 	reducedMode = reduced
+	grounded = false
 	local f = Instance.new("Folder")
 	f.Name = "AerialFX"
 	f.Parent = workspace
@@ -405,7 +405,7 @@ function M.Begin(tier: string, reduced: boolean)
 end
 
 function M.Shards()
-	if not root or #shards > 0 then
+	if not root or grounded or #shards > 0 then
 		return
 	end
 	for i = 1, 14 do
@@ -567,7 +567,8 @@ local function lensFade(p: BasePart, at: Vector3, eye: Vector3?)
 	end
 end
 
-function M.Step(dt: number, centre: Vector3, v: number)
+-- starAt: what the guardian star circles (Day 9: the rarest pet's shape on the ground); default the player
+function M.Step(dt: number, centre: Vector3, v: number, starAt: Vector3?)
 	if not root then
 		return
 	end
@@ -649,7 +650,7 @@ function M.Step(dt: number, centre: Vector3, v: number)
 	local st = star
 	if st and st.part.Parent then
 		st.ang += st.rate * (if reducedMode then 0.5 else 1) * dt
-		local at = centre + Vector3.new(math.cos(st.ang) * st.r, st.y + math.sin(st.ang * 0.7) * 1.6, math.sin(st.ang) * st.r)
+		local at = (starAt or centre) + Vector3.new(math.cos(st.ang) * st.r, st.y + math.sin(st.ang * 0.7) * 1.6, math.sin(st.ang) * st.r)
 		table.insert(moveParts, st.part)
 		table.insert(moveCFs, CFrame.new(at))
 	end
@@ -691,6 +692,68 @@ function M.Calm()
 	end
 	table.clear(lines)
 	table.clear(shards)
+end
+
+-- Day 9, the landing: the fall's lines end at once and its cloud chunks fade; the set pieces play on the ground from here
+-- (cloudsOnly: the flash through the cloud bank, still falling: the lines stay)
+function M.Ground(cloudsOnly: boolean?)
+	grounded = true
+	if not cloudsOnly then
+		M.Calm()
+	end
+	for _, c in clouds do
+		for _, p in c.parts do
+			fadeOut(p, 0.3)
+			task.delay(0.35, function()
+				p:Destroy()
+			end)
+		end
+	end
+	table.clear(clouds)
+end
+
+-- dust kicked up at `pos` on the ground: n puffs thrown outward over about r studs
+function M.Dust(pos: Vector3, color: Color3, n: number, r: number)
+	local tx = FX.smoke
+	if not tx then
+		return
+	end
+	emitOnce(CFrame.new(pos), {
+		{
+			n = if reducedMode then math.ceil(n / 3) else n,
+			spec = {
+				tex = tx,
+				life = NumberRange.new(0.4, 0.75),
+				book = true,
+				size = seqOf({ r * 0.2, r * 0.45, r * 0.5 }),
+				alpha = seqOf({ 0.35, 0.55, 1 }),
+				color = ColorSequence.new(color:Lerp(WHITE, 0.55)),
+				light = 0,
+				influence = 1,
+				speed = NumberRange.new(r * 1.2, r * 2.6),
+				drag = 4,
+				spread = Vector2.new(78, 78),
+				accel = Vector3.new(0, 2, 0),
+			},
+		},
+	})
+end
+
+-- corridor decor inside the box goes invisible for this reveal (End brings it back). Landmarks over 150 studs stay.
+local cleared: { BasePart } = {}
+function M.ClearBox(cf: CFrame, size: Vector3)
+	local corridor = workspace:FindFirstChild("SkyCorridor")
+	local h = size * 0.5
+	for _, d in (if corridor then corridor:GetDescendants() else {}) do
+		if d:IsA("BasePart") and d.LocalTransparencyModifier < 0.01 and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 150 then
+			local lp = cf:PointToObjectSpace(d.Position)
+			local out = Vector3.new(math.max(math.abs(lp.X) - h.X, 0), math.max(math.abs(lp.Y) - h.Y, 0), math.max(math.abs(lp.Z) - h.Z, 0))
+			if out.Magnitude < d.Size.Magnitude * 0.5 then
+				d.LocalTransparencyModifier = 1
+				table.insert(cleared, d)
+			end
+		end
+	end
 end
 
 -- Secret catch: the cloud chunks round the player are blasted outward, then drift on
@@ -810,9 +873,13 @@ function M.Comet(p0: Vector3, p1: Vector3, p2: Vector3, color: Color3, seconds: 
 end
 
 -- Legendary: diagonal volumetric gold sunbeam planes stabbing down through the clouds around the player
-function M.GoldRays(c: Vector3)
+-- behind (Day 9): only the rays on that side, so none stands between the camera and the pet
+function M.GoldRays(c: Vector3, behind: Vector3?)
 	for i = 1, 6 do
 		local a = (i / 6) * math.pi * 2 + 0.3
+		if behind and Vector3.new(math.cos(a), 0, math.sin(a)):Dot(behind) < 0.2 then
+			continue
+		end
 		local pos = c + Vector3.new(math.cos(a) * 26, 10, math.sin(a) * 26)
 		local p = part(Vector3.new(3.5, 90, 0.4), CFrame.new(pos) * CFrame.Angles(0, -a, math.rad(22)), GOLD, NEON)
 		p.Name = "Beam"
@@ -1261,6 +1328,7 @@ function M.Summon(pos: Vector3, r: number, color: Color3, seconds: number)
 		return
 	end
 	local spin = if reducedMode then 0 else 1
+	local dim = if grounded then 0.45 else 0 -- over bright grass the glowing circle burnt to white
 	local life = NumberRange.new(math.max(0.6, seconds))
 	emitOnce(CFrame.new(pos), {
 		{
@@ -1269,7 +1337,7 @@ function M.Summon(pos: Vector3, r: number, color: Color3, seconds: number)
 				tex = rune,
 				life = life,
 				size = seqOf({ r * 1.1, r * 2, r * 2, r * 2.15 }),
-				alpha = seqOf({ 1, 0.05, 0.15, 1 }),
+				alpha = seqOf({ 1, 0.05 + dim, 0.15 + dim, 1 }),
 				color = ColorSequence.new(WHITE:Lerp(color, 0.35), color),
 				speed = NumberRange.new(0.01),
 				spread = Vector2.zero,
@@ -1283,7 +1351,7 @@ function M.Summon(pos: Vector3, r: number, color: Color3, seconds: number)
 				tex = rune,
 				life = life,
 				size = seqOf({ r * 0.5, r * 1.25, r * 1.25, r * 1.3 }),
-				alpha = seqOf({ 1, 0.3, 0.35, 1 }),
+				alpha = seqOf({ 1, 0.3 + dim, 0.35 + dim, 1 }),
 				color = ColorSequence.new(color:Lerp(WHITE, 0.55)),
 				speed = NumberRange.new(0.01),
 				spread = Vector2.zero,
@@ -1568,6 +1636,9 @@ function M.Fit(model: Model, tier: string, camDir: Vector3?)
 	if tier == "Pop" then -- the day tiers keep the section's own light: in the darker sections the low rig left a dark pet dim
 		pw *= 1 + 0.8 * math.clamp((2.6 - game:GetService("Lighting").Brightness) / 1.1, 0, 1)
 	end
+	if grounded then -- the grass throws light back, and the day sky lights the pet already
+		pw *= 0.65
+	end
 	local aim = c + Vector3.new(0, size.Y * 0.12, 0)
 	local function lamp(pos: Vector3, look: Vector3, color: Color3, brightness: number, range: number, angle: number?)
 		local p = Instance.new("Part")
@@ -1726,6 +1797,10 @@ end
 
 function M.End()
 	stopOccluders()
+	for _, p in cleared do
+		p.LocalTransparencyModifier = 0
+	end
+	table.clear(cleared)
 	star = nil
 	lineRig = nil
 	table.clear(lines)
