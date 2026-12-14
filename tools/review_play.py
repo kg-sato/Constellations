@@ -128,7 +128,7 @@ def offer():
 
 
 def plot():
-    """Nobody places anything: pets granted during the clip walk onto the pedestals by themselves, biggest in the middle."""
+    """Nobody places anything: pets granted during the clip walk into the pen by themselves."""
     import threading
     threading.Timer(0.5, lambda: give("CosmicLion:Giant:Rainbow", "ThunderOwl:Normal", "SkyChick:Colossal:Golden", "PrismFox:Normal")).start()
     return cli("""

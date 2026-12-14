@@ -1,5 +1,5 @@
 """Coordinator only (starts and stops Play itself). Mid-game save captures for the review kit: grant wings and a pet collection through the Studio-only TestWing /
-TestPet seams, then capture Pets, Index, Wings, Odds, Auto Delete, the Pets stats card and its delete / pedestal / merge dialogs,
+TestPet seams, then capture Pets, Index, Wings, Odds, Auto Delete, the Pets stats card and its delete / pen / merge dialogs,
 and every tab of Shop, Index, Pets and Odds per device into qa/screens_mid (an empty save hid tile badge and
 Index name clipping).
     python tools/screens_mid.py [label ...]"""

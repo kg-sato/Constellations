@@ -1,5 +1,5 @@
 """Coordinator only, Studio in Edit: walk the character from each plot's open front to the launch pad in Play and print the
-seconds (docs/DAY9_PLAN.md section 4), the walk speed, and whether pedestal Stardust is banked while standing at the spawn.
+seconds (docs/DAY9_PLAN.md section 4), the walk speed, and whether pen Stardust is banked while standing at the spawn.
   python tools/walk_check.py"""
 import pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))

@@ -2,6 +2,7 @@
 the stamina bar beside the character, the three-axis tilt, and each wing tier's beat.
     python tools/flight_feel.py beats [tier ...]     wing beat per tier: travel, downstroke share, beats a second
     python tools/flight_feel.py tilt                 hard left / straight / right, then climb / dive (tier 6 wings)
+    python tools/flight_feel.py calm                 Reduced Motion on: no wing beat and no tilt while steering hard
     python tools/flight_feel.py bar [device ...]     bar place on pc_16x9, ipad_4x3 and phone_20x9 at tiers 1 and 6
 Prints one PASS / FAIL line per rule; captures go to qa/d10/feel."""
 import json, os, pathlib, re, sys, time  # noqa: E401
@@ -133,6 +134,22 @@ def tilt():
         rule(f"tilt {axis} cap", max(map(abs, v)) <= cap and max(map(abs, yaw)) <= 10.5, f"max {max(map(abs, v)):.1f} deg, yaw {max(map(abs, yaw)):.1f} deg")
 
 
+def calm():
+    wing(6)
+    setting = "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = %s }) task.wait(1.5) return 1"
+    studio.run(setting % "true", "Client")
+    for axis, col in (("X", 3), ("Y", 1)):
+        steer = f"p:SetAttribute('QASteer{axis}', if t < 0.8 then 0 elseif t < 2.3 then -1 elseif t < 3.8 then 1 else 0)"
+        rows = fly(2.0, 5.0, steer)["rows"]
+        if len(rows) < 60:
+            rule(f"calm {axis}", False, f"only {len(rows)} samples")
+            continue
+        base = -55 if axis == "Y" else 0
+        lean, wings = max(abs(r[col] - base) for r in rows), max(r[4] for r in rows) - min(r[4] for r in rows)
+        rule(f"calm {axis}", lean <= 0.5 and wings <= 0.5, f"lean {lean:.1f} deg, wing travel {wings:.1f} deg, {len(rows)} samples")
+    studio.run(setting % "false", "Client")
+
+
 def bar():
     for label, dev, w, h in ui_sweep.DEVICES:
         if label not in (ARGS or ["pc_16x9", "ipad_4x3", "phone_20x9"]):
@@ -157,7 +174,7 @@ def bar():
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:])
 try:
     ready()
-    {"beats": beats, "tilt": tilt, "bar": bar}[MODE]()
+    {"beats": beats, "tilt": tilt, "bar": bar, "calm": calm}[MODE]()
 finally:
     print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
 print("ALL PASS" if fails == 0 else f"{fails} FAIL")
