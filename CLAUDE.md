@@ -2,21 +2,37 @@
 
 Diagonal floating sky-to-space wing flight + pet collection simulator in Roblox Studio. Loads alongside `..\..\CLAUDE.md`.
 
-## 1. Authoritative Docs & References
-- **Game Design Spec (Locked + Vault Rules):** `docs/Constellation_GDD.md`
-- **Engineering & Studio Spec (Locked + Safety/UI/Perf Gates):** `docs/Constellation_V1_Tech_Spec.md`
-- **Multi-Subagent Build Prompt:** `docs/Constellation_Claude_Master_Prompt.md`
-- **Asset Reference Checklist (`215/215` LOCKED):** `docs/Constellation_215_Reference_Checklist.md`
-- **Reference Images (`215/215` Ready):** `References/` (`A_Map_Studs`, `B_Hub_Wings_Props`, `C_Sections_1_6`, `D_V1_24_Pets`, `E_Cutscenes_VFX`, `F_UI_Icons_Thumbs`, `G_Future_7_12`)
-- **Vault Hub:** `..\..\Roblox Dev\Projects\Constellation\Hub.md`
+## 1. Current Truth & Pending Handoffs
+- **Active Art Direction (supersedes Day 1–3 baseline docs):**
+  - **Map & Flight:** `4,050`-stud 6-section diagonal sky corridor (`Breeze Valley -> Rainbow Cloudlands -> Thunder Spire -> Starlight Orbit -> Lunar Crater -> Zodiac Nebula`), `6` Ground Biomes removed, cloud sea + floating landmarks/props below/along the route, automatic Launchpad camera scene, and Icarus freefall mid-air rescue cutscenes.
+  - **Hub:** Native Studio Classic Studs (`220 x 4 x 220` Hub Floor at `(0, 0, 0)`, `8` edge `44 x 2 x 44` Base Plots).
+  - **Wings:** `6` stepped-voxel wing tiers (`Inner` + `Outer` segments hinged at shoulder and wrist with spring physics, glide/flare/tuck/ride/hover/hop poses, tier sparkles; Cycles feather cards dropped on Day 3).
+  - **Pets:** All `24` V1 pets sculpted in Blender via `tools/art/sculpt.py` (`tools/art/pets5/`) as realistic small-cube animals with true anatomy, jointed limbs, and small eyes (`6,000`–`12,000` tri caps, `tools/art/pet_seats.py` `SeatY` rider mounts, `MOUNT_MIN_SEAT` rarity scaling in reveals, and Day 8 `PetStyles` species idles/tricks/auras). **No Studio AI meshes (`generate_mesh`) for pets.**
+  - **UI & VFX:** Tap Simulator REBORN-inspired raised glossy toy UI (`UITheme`, `UIMotion`, `ScreenManager`) with optional bare HUD toggle (`UITheme.Flags.IconPlates = false`), `31` custom glossy icons (`9` Day 8 redraws), Scale-only layout validated with `src/shared/UI/UIValidate.luau`, Day 7/8 particle/flipbook `FXKit` (`FXKit` + `18` Day 8 textures), and Rare–Secret summoning layers in `RevealStage.luau`. Keep bottom corners clear for mobile thumbstick/jump controls.
+- **Live Place vs. Stale Local File:**
+  - **TeamCreate Cloud Place ID `85351115603442`** is the live Studio place.
+  - Local `Constellation.rbxl` is stale (`2026-12-07`; MCP `save_place` updates the cloud place, not local `.rbxl`).
+- **Pending Studio Install (PC):**
+  - Days 7 and 8 were built in the cloud and have **NOT** yet run in Studio on PC (`DAY7_BUILD_LOG.md`, `DAY8_BUILD_LOG.md`).
+  - With Cloud Place `85351115603442` open in Studio Edit mode and `main` checked out, run `python tools/day7_install.py` (if Day 7 assets/pets have not yet been installed) and `python tools/day8_install.py`.
 
-## 2. Locked Art & Layout Rules (For Claude + Blender MCP)
-- **Visual Style Split (Strict):**
-  - **Native Studio Classic Studs (`Plastic` + Stud Top Surface/Texture):** `220 x 4 x 220` Hub Floor at `(0, 0, 0)`, `8` edge `44 x 2 x 44` Base Plots (`X = ±85`, `Z = -55, -3, +49, +101`), and `6` flat `160`-stud-wide Ground Biome slabs (`Y = -40`, `Z = -90` to `-2,627`).
-  - **Blender MCP Smooth Low-Poly Meshes (`SmoothPlastic`, zero realistic PBR normal/roughness maps):** All `24` V1 Pets (`< 1,500` tris), `6` Buyable Wing tiers (`< 2,000` tris), `6` Arch Gates & `FloatingDecor` clusters (`< 2,500` tris), Star Rings/Pickups/Storm Clouds (`< 500` tris), Launch Pad, Pedestal, Training Shrine, Wing Shop Arch.
-- **Mesh Hygiene:** Face `-Z` forward. Grounded props use bottom-center pivot (`Y = 0`); mid-air props use geometric center. Decorative `FloatingDecor` parts set `CanCollide = false`, `CanTouch = false`, `CanQuery = false`, `CastShadow = false`, `RenderFidelity = Performance`, with `Workspace.StreamingEnabled = true`.
+## 2. Launch Blockers & Guardrails
+- **Review Artifact Guardrail:**
+  - The original `"Constellation V1 Review"` artifact is **public** (frozen at Day 4), while the separate **private copy** (`read: owner`) holds Day 5+. See `..\..\Roblox Dev\Projects\Constellation\Hub.md` or Claude memory `reference-constellation-review-artifact.md` for artifact IDs/links.
+  - Before any republish, call `get_artifact`, check `read`, and ask the user before updating the public artifact.
+- **Creator Hub `0`-ID Checklist:** All GamePass, DevProduct, and Badge IDs remain `0` placeholders; live DataStore saves, real Robux purchases, and real-phone touch verification remain open.
+- **Economy Pacing:** Day 1 flagged a 3–13 minute full wing-ladder clear; pay per run, wing costs, and pet odds (`gate0`) are **intentionally frozen** until Day 7/8 visuals are installed and verified, followed by a pre-launch balance pass.
 
-## 3. Core Gameplay & UI Guardrails
-- **V1 Map Bounds:** `6` Sections (`Breeze Valley -> Rainbow Cloudlands -> Thunder Spire -> Starlight Orbit -> Lunar Crater -> Zodiac Nebula`), `0 – 2,700` studs along `20°` climb (`5–10s` flights, `250 studs/sec` cap). Sections `7–12` (including Mount Olympus `11–12`) are deferred to Updates 1–2.
-- **UI Architecture:** Scale-only positioning/sizing validated with `src/shared/UI/UIValidate.luau` + `src/shared/UI/UIMotion.luau`. No hardcoded dark Gothic/Steampunk themes—match bright colorful Sky/Space simulator style in `References/F_UI_Icons_Thumbs/`. Keep bottom corners clear for mobile thumbstick/jump controls.
-- **Server Authority & Economy:** Server owns `FlightServer` launch budgets, clock-checked `PickupClaim`, tightened Pet RNG drops (`Common 55%` .. `Secret 0.05%`), physical `ScaleTo()` size rolls (`1x / 1.75x / 2.5x`), `Overdrive` pause during cutscenes, `BadgeService` section breakthroughs, and Day-1 `AnalyticsService` funnel/economy logs.
+## 3. Authoritative Docs & Active Tools
+- **Recent Build Logs (Ground Truth):** `docs/DAY4_BUILD_LOG.md` through `docs/DAY8_BUILD_LOG.md` (plus `DAY2_BUILD_LOG.md`, `DAY3_BUILD_LOG.md`, `CONTRACTS.md`).
+- **Original Baseline Specs:** `docs/Constellation_GDD.md`, `docs/Constellation_V1_Tech_Spec.md`, `docs/Constellation_215_Reference_Checklist.md`, `docs/Constellation_Claude_Master_Prompt.md` (superseded where noted in Section 1).
+- **Reference Images (`References/`):** `A_Map_Studs`, `B_Hub_Wings_Props`, `C_Sections_1_6`, `D_V1_24_Pets`, `E_Cutscenes_VFX`, `F_UI_Icons_Thumbs`, `G_Future_7_12`.
+- **Vault Hub:** `..\..\Roblox Dev\Projects\Constellation\Hub.md`.
+- **Active Tools (`tools/`):** `luau_blocks.py` (Luau block checker), `studio.py` (sync & checks), `studio_win.py wake|show|big|rest` (background wake/restore without stealing focus), `oc_upload.py` (Open Cloud uploads), `soak_catch.py` (multi-client soak test), `day7_install.py`, `day8_install.py`.
+
+## 4. Durable Constellation Rules
+- **No Git Worktrees:** Always work directly in `Games\Constellation` (`main`). Never call `git worktree add` or `isolation: "worktree"`.
+- **Never Steal Studio Focus:** Never call `tools/studio_window.py 3|9` or `SetForegroundWindow`. Use `python tools/studio_win.py wake` (`WM_ACTIVATE`, 60 fps in background) and `studio_win.py show` (`SW_SHOWNOACTIVATE`).
+- **No Numerical Self-Grades:** Never assign numerical scores (e.g. X/10) or run blind-grader score loops. Compare captures directly against target references and report concrete visual/UX defects plus factual gate outputs (`PASS`/`FAIL`/`UNVERIFIED`).
+- **Git Identity & Push Policy:** Auto-commit finished work locally as `kg-sato` using explicit `git add <paths>` (never `git add -A`), max 2 plain sentences per commit message, and **NO** Claude/AI co-author trailers. Always ask the user before `git push` or public publish.
+- **Server Authority & UI Validation:** Server owns `FlightServer` launch budgets, clock-checked `PickupClaim`, pet RNG drops + `ScaleTo()`, `Overdrive` cutscene pause, `ProfileStore.luau`, `BadgeService`, and `AnalyticsService`. Keep Scale-only UI validated with `UIValidate.luau` and `0` script errors in Studio console.

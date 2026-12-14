@@ -13,3 +13,31 @@ qa/state_probes/
 
 # Day 4 reveal clips (Studio video_capture, 50 MB each): the contact sheets are kept, the clips are local only
 qa/day4_reveal/*.mp4
+
+# Local Blender sources, wing renders, QA dumps, logs, and clips
+*.blend
+assets/models/WingTiers/*_front.png
+assets/models/WingTiers/*_back.png
+assets/models/WingTiers/*_back34.png
+qa/*.log
+qa/soak/
+qa/trailer/*.mp4
+qa/play/*.mp4
+qa/d6_*/
+qa/d6_*.log
+qa/day3_flight_polish*/
+qa/day3_p5/
+qa/day3_p5_flight/
+qa/day3_pad/
+qa/day6_*.log
+qa/ftue_time/
+qa/reveal_time/
+qa/hub_v2/
+qa/pets_v2/
+qa/pets_v3/
+qa/reveal_v2/
+qa/reveal_v2_*.log
+qa/vfx_sprites.png
+qa/wings_v2/
+qa/wings_v3/
+qa/wingspike/

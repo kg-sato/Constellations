@@ -4,8 +4,7 @@ Built in the cloud on top of main 159aa20 (Day 7). Nothing here has run in Studi
 cloud, so every Luau file was checked with `python3 tools/luau_blocks.py` (75 files, 0 problems) and a read-only code
 review. Pay per run, wing costs and pet odds are untouched (gate0 still covers them).
 
-Install on the PC: `apply_day8.ps1` (brings the commits onto main, pushes, then runs `tools/day8_install.py`:
-icon upload, texture upload, sync, gate0, compile check, HUD shots, reveal lengths, pet cost, then commits the ids).
+Install on the PC (`apply_day8.ps1` does not exist on disk — run manually): ensure the Day 8 commits are on `main`, open Cloud Place `85351115603442` in Studio Edit mode, then run `python tools/day7_install.py` (if Day 7 assets/pets are not yet installed) followed by `python tools/day8_install.py` (icon upload, texture upload, sync, gate0, compile check, HUD shots, reveal lengths, pet cost, and local asset-ID commit). Push only after explicit owner OK.
 
 Every Day 8 effect looks up its texture through UIAssetIds and keeps its Day 7 look while the id is nil, so the game
 is safe to sync before the uploads finish.
