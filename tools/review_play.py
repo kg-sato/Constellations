@@ -66,12 +66,15 @@ def tour():  # client camera glides over the hub stations, then hands the camera
 local cam, TS = workspace.CurrentCamera, game:GetService('TweenService')
 local shots = { {Vector3.new(0,80,120), Vector3.new(0,0,-40)}, {Vector3.new(8,12,-13), Vector3.new(28,9,-26)},
   {Vector3.new(-8,12,-13), Vector3.new(-28,9,-26)}, {Vector3.new(-5,45,5), Vector3.new(-66,2,-35)}, {Vector3.new(0,24,10), Vector3.new(0,70,-170)} }
+local hold = game:GetService('RunService').RenderStepped:Connect(function() cam.CameraType = Enum.CameraType.Scriptable end)
 cam.CameraType = Enum.CameraType.Scriptable
 cam.CFrame = CFrame.lookAt(shots[1][1], shots[1][2])
+task.wait(1)
 for i = 2, #shots do
   local tw = TS:Create(cam, TweenInfo.new(4, Enum.EasingStyle.Sine), {CFrame = CFrame.lookAt(shots[i][1], shots[i][2])})
   tw:Play() tw.Completed:Wait() task.wait(0.6)
 end
+hold:Disconnect()
 cam.CameraType = Enum.CameraType.Custom
 return 'tour done'""")
 
@@ -136,8 +139,8 @@ cam.CameraType = Enum.CameraType.Scriptable
 for a = 0, 360, 2 do
   cam.CameraType = Enum.CameraType.Scriptable
   local b = math.rad(90 + 35 * math.sin(math.rad(a))) -- swings across the plot's open front (plots 1 and 3 face +X)
-  cam.CFrame = CFrame.lookAt(c + Vector3.new(math.sin(b) * 44, 18, math.cos(b) * 44), c + Vector3.new(0, 3, 0))
-  task.wait(1 / 22)
+  cam.CFrame = CFrame.lookAt(c + Vector3.new(math.sin(b) * 36, 15, math.cos(b) * 36), c + Vector3.new(0, 5, 0))
+  task.wait(1 / 15)
 end
 cam.CameraType = Enum.CameraType.Custom
 return 'orbit done'""")
@@ -199,7 +202,7 @@ BEATS = [  # (name, record seconds, action[, setup run before recording])
     ("mythic", 19, lambda: reveals(MYTHIC), lambda: set_wing("6:200000", True)),
     ("secret", 22, lambda: reveals(SECRET), lambda: set_wing("6:200000", True)),  # Studio video_capture stops at 30 s
     ("plot", 16, plot, hub),
-    ("offer", 14, offer, hub),
+    ("offer", 14, offer, hub),  # record it in a run of its own: the card rests for a while after any offer
 ]
 
 

@@ -51,7 +51,7 @@ def run(cmd):
 def sheets():
     out = CLIPS / "sheets"
     out.mkdir(exist_ok=True)
-    for clip in sorted(CLIPS.glob("0*.mp4")):
+    for clip in sorted(CLIPS.glob("[01]*.mp4")):
         vf = (rf"fps=1,scale=320:-2,drawtext=fontfile='{FONT}':text='%{{eif\:t\:d}}':x=6:y=4:fontsize=26:fontcolor=white:"
               "box=1:boxcolor=black@0.6,tile=8x4")
         run([FFMPEG, "-y", "-loglevel", "error", "-i", str(clip), "-vf", vf, "-frames:v", "1", "-q:v", "5", str(out / (clip.stem + ".jpg"))])

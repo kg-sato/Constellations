@@ -25,9 +25,15 @@ local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig)
 local f = W.PlotCFrame(p:GetAttribute('AssignedPlotIndex'))
 p.Character:PivotTo(f * CFrame.new(-34, 6, -30))
 local cam = workspace.CurrentCamera
-cam.CameraType = Enum.CameraType.Scriptable
-task.wait(1.5) cam.CameraType = Enum.CameraType.Scriptable
-cam.CFrame = CFrame.lookAt(f * Vector3.new(%s), f * Vector3.new(%s))
+task.spawn(function() -- held for the capture: the hub camera takes over again after a teleport
+	local t = os.clock()
+	while os.clock() - t < 7 do
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.CFrame = CFrame.lookAt(f * Vector3.new(%s), f * Vector3.new(%s))
+		task.wait()
+	end
+	cam.CameraType = Enum.CameraType.Custom
+end)
 task.wait(1.2) return 1"""
 
 OUT.mkdir(parents=True, exist_ok=True)
