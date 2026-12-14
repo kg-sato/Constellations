@@ -18,10 +18,10 @@ local M = {}
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
-local FXKit = require(script.Parent:WaitForChild("FXKit") :: ModuleScript) :: any
+local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 local T = FXKit.T
 local okIds, UIAssetIds = pcall(function()
-	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
+	return require(ReplicatedStorage:WaitForChild("Shared", 5):WaitForChild("UI", 5):WaitForChild("UIAssetIds", 5) :: ModuleScript)
 end)
 local function sprite(name: string, fallback: string): string
 	local id = if okIds and type(UIAssetIds) == "table" then (UIAssetIds :: any)[name] else nil

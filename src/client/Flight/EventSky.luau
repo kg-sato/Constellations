@@ -21,8 +21,8 @@ local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
-local LightingFx = require(script.Parent:WaitForChild("LightingFx"))
-local FXKit = require(script.Parent:WaitForChild("FXKit") :: ModuleScript) :: any
+local LightingFx = require(script.Parent:WaitForChild("LightingFx", 10) :: ModuleScript)
+local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 
 local EventSky = {}
 

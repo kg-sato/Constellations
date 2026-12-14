@@ -21,7 +21,7 @@
 -- behind (3 a second per tip). Toggled with the trails, so nothing runs while walking or under ReducedMotion.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local FXKit = require(script.Parent:WaitForChild("FXKit") :: ModuleScript) :: any
+local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 local T = FXKit.T
 
 local M = {}
