@@ -116,7 +116,7 @@ function DailyScreen.Build(body, _args, api)
 	for i, key in CHESTS do
 		local def = EventsConfig.Chests[key]
 		local x = (i - 1) * (chw + cgap) + chw / 2
-		local card = Kit.card(body, { Name = "Chest" .. key, Rect = { x, chestY, chw, chestH }, Color = C.CharcoalDeep, Corner = 0.14, Stroke = 0.02 })
+		local card = Kit.card(body, { Name = "Chest" .. key, Rect = { x, chestY, chw, chestH }, Tone = "Silver", Corner = 0.14, Stroke = 0.02 })
 		local textH = 0.12 / chestH
 		local ty = 0.04 + textH / 2
 		local iconW = textH * chestH / (chw * d.A) * 1.1
@@ -131,7 +131,7 @@ function DailyScreen.Build(body, _args, api)
 				Kit.Toast("Info", { Text = "Walk to the Island Chests to claim" })
 			end
 		end })
-		chests[key] = { Title = title, Button = btn, Def = def }
+		chests[key] = { Title = title, Button = btn, Def = def, Grad = card:FindFirstChildOfClass("UIGradient") }
 	end
 
 	local UIText = require(script.Parent:WaitForChild("UIText"))
@@ -167,6 +167,8 @@ function DailyScreen.Build(body, _args, api)
 			c.Title.Text = string.format('%s%s  <font color="%s">+%s</font>', string.upper(key), if d.W < 540 then "" else " CHEST", UIText.hex(C.Cash), UITheme.fmtShort(amount))
 			local last = tonumber(claims[key]) or 0
 			local wait = last + c.Def.CooldownSeconds - now
+			local face = UITheme.Gradients[if wait <= 0 and loaded then "CardGold" else "CardSilver"] -- a chest that is ready turns gold
+			c.Grad.Color = ColorSequence.new(face[1], face[2])
 			if wait <= 0 and loaded then
 				Kit.setButton(c.Button, "CLAIM!", "Lime", false)
 			else

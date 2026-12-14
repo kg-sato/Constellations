@@ -45,7 +45,7 @@ function WingShopScreen.Build(body, _args, api)
 		Kit.place(card, (slot + 0.5) / PER_PAGE, 0.5, 0.94 / PER_PAGE, 0.97)
 		-- REF-185 promo banner: a saturated per-tier gradient with a star overlay and a glow behind the wings
 		local pair = UITheme.Gradients[TIER_KIND[tier] or "Sky"]
-		UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.45) }, 90)
+		UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) }, 90)
 		UITheme.corner(card, 0.07)
 		local stroke = UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
 		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.2, card.ZIndex)
@@ -100,7 +100,10 @@ function WingShopScreen.Build(body, _args, api)
 	end })
 
 	-- Day 9: the Training Shrine from here, under the next-page arrow: teleport, start training, close
-	UITheme.icon(body, "icon_wingpower", { Name = "TrainIcon", Size = UDim2.fromScale(aw, th * 0.8), Position = UDim2.fromScale(1 - aw / 2 - 0.005, 0.95 - th * 1.45), ZIndex = body.ZIndex + 2 })
+	local trainY = 0.95 - th * 1.45
+	if trainY - th * 0.4 > 0.47 + th / 2 then -- a short phone has no room between the two buttons
+		UITheme.icon(body, "icon_wingpower", { Name = "TrainIcon", Size = UDim2.fromScale(aw, th * 0.8), Position = UDim2.fromScale(1 - aw / 2 - 0.005, trainY), ZIndex = body.ZIndex + 2 })
+	end
 	Kit.button(body, { Name = "Train", Text = "TRAIN", Kind = "Cyan", Rect = { 1 - aw / 2 - 0.005, 0.95 - th / 2, aw, th }, OnActivated = function()
 		api.Close()
 		Kit.goTo("Shrine", function()

@@ -130,7 +130,7 @@ function PetsScreen.Build(body, args, api)
 
 	---------------------------------------------------------------------------------------------- grid
 	local gridTop, gridBottom = tabH + 0.02, 1 - barH - 0.025 - (if narrow then pillRowH + 0.012 else 0)
-	local gridBg = Kit.card(body, { Name = "GridBg", Rect = { leftW / 2, (gridTop + gridBottom) / 2, leftW - 0.005, gridBottom - gridTop + 0.01 }, Color = C.CharcoalDeep, Corner = 0.04, Stroke = 0.006 })
+	local gridBg = Kit.card(body, { Name = "GridBg", Rect = { leftW / 2, (gridTop + gridBottom) / 2, leftW - 0.005, gridBottom - gridTop + 0.01 }, Tone = "Well", Corner = 0.04, Stroke = 0.006 })
 	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, 0.5, 0.97, 0.95 } })
 	local gridPx = leftW * d.W * 0.97 - 8
 	local cols = math.clamp(math.floor(gridPx / (if d.Touch then 58 else 96)), 4, 8)
@@ -202,11 +202,8 @@ function PetsScreen.Build(body, args, api)
 
 	---------------------------------------------------------------------------------------------- inspection card
 	local cardRect = if overlayCard then { 0.5, 0.5, 1, 1 } else { leftW + (1 - leftW) / 2 + 0.004, (1 - barH - 0.02) / 2, 1 - leftW - 0.006, 1 - barH - 0.02 }
-	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Color = C.Charcoal, Corner = 0.06, Stroke = if overlayCard then 0.008 else 0.015, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
+	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Tone = "Row", Corner = 0.06, Stroke = if overlayCard then 0.008 else 0.015, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
 	card.Active = overlayCard -- the phone overlay eats taps meant for the grid under it
-	if not overlayCard then
-		card.Rotation = 2 -- REF-179: the inspector floats slightly tilted beside the grid
-	end
 	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
 	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
 	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width: the tilted card cannot clip).
@@ -316,7 +313,7 @@ function PetsScreen.Build(body, args, api)
 		el.Equip = cbtn("Equip", 1, 1, function()
 			S.CardAction("Equip")
 		end)
-		el.Pedestal = UITheme.pill(content, { Name = "Where", Color = C.CharcoalDeep, Text = "", Size = UDim2.fromScale(el.ColW, bh * 0.8), Position = UDim2.fromScale(el.ColX[2], el.Row1), ZIndex = content.ZIndex + 4 })
+		el.Pedestal = UITheme.pill(content, { Name = "Where", Kind = "Slate", Text = "", Size = UDim2.fromScale(el.ColW, bh * 0.8), Position = UDim2.fromScale(el.ColX[2], el.Row1), ZIndex = content.ZIndex + 4 })
 		el.Merge = cbtn("Merge", 2, 1, function()
 			S.CardAction("Merge")
 		end)
@@ -595,7 +592,7 @@ function PetsScreen.Build(body, args, api)
 		else
 			clearCard()
 			S.CardEl = nil
-			cardGrad.Color = ColorSequence.new(C.NavyTop, C.Navy) -- empty card: panel navy, not the Common grey fill
+			cardGrad.Color = ColorSequence.new(C.CharcoalLight, C.Charcoal) -- empty card: plain dark, not the Common grey fill
 			hint.Visible = true
 			card.Visible = not overlayCard
 		end

@@ -1,8 +1,7 @@
 --!nocheck
--- Sidebar (S5, Wave 1; Wave 2 sweep fixes; Day 2 P8 REF-176): left-edge grid of glossy rounded-square icon buttons
--- Wings (purple), Pets (orange), Index (sky), Shop (lime), Daily (pink) and Settings, each with a gradient, a top
--- specular highlight, its label riding over the bottom edge and a steady red "!" badge when something is ready (one
--- pop when it appears, never a loop). Desktop: 2 columns; touch: 3 x 2 (>= 46 px, sized from the short screen side
+-- Sidebar (S5, Wave 1; Day 10 look): left-edge grid of equal dark see-through square tiles for Wings, Pets, Index,
+-- Shop, Daily and Settings, each with its icon, its label inside the tile and a steady red "!" badge when something is
+-- ready (one pop when it appears, never a loop). Desktop: 2 columns; touch: 3 x 2 (>= 46 px, sized from the short screen side
 -- through metrics M). The Dynamic HUD / Auto-Skip switches live in the Settings modal only. HUDController places the
 -- block inside the safe area (touch: above the thumbstick zone). The children are rebuilt whenever the layout pass reports a different touch mode than
 -- the one they were built for (Studio device emulation switches TouchEnabled after Mount). The Settings modal holds
@@ -19,12 +18,12 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Sidebar = {}
 
 local ITEMS = {
-	{ Name = "Wings", Text = "WINGS", Kind = "Purple", Icon = "icon_wings" },
-	{ Name = "Pets", Text = "PETS", Kind = "Orange", Icon = "icon_pets" },
-	{ Name = "Index", Text = "INDEX", Kind = "Sky", Icon = "icon_index" },
-	{ Name = "Shop", Text = "SHOP", Kind = "Lime", Icon = "icon_shop" },
-	{ Name = "Daily", Text = "DAILY", Kind = "Pink", Icon = "icon_daily" },
-	{ Name = "Settings", Text = "MORE", Kind = "Slate", Icon = "glyph_gear", Fallback = { Glyph = "⚙", Kind = "Slate" } },
+	{ Name = "Wings", Text = "WINGS", Icon = "icon_wings" },
+	{ Name = "Pets", Text = "PETS", Icon = "icon_pets" },
+	{ Name = "Index", Text = "INDEX", Icon = "icon_index" },
+	{ Name = "Shop", Text = "SHOP", Icon = "icon_shop" },
+	{ Name = "Daily", Text = "DAILY", Icon = "icon_daily" },
+	{ Name = "Settings", Text = "MORE", Icon = "glyph_gear", Fallback = { Glyph = "⚙", Kind = "Slate" } },
 }
 local ORDER = { "Wings", "Pets", "Index", "Shop", "Daily", "Settings" }
 
@@ -52,31 +51,14 @@ local opts = {}
 
 local function makeButton(item, parent)
 	local cell = UITheme.frame(parent, { Name = item.Name .. "Cell", Transparency = 1, ZIndex = 2 })
-	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.06, ZIndex = 3, Bare = true })
-	local bare = b:GetAttribute("Bare") == true
-	if not bare then
-		UITheme.shadow(b, { Drop = 0.08, Alpha = 0.45, Edge = 0.3 }) -- Day 6: the tile floats over the bright hub
-		-- REF-176 top specular highlight: a soft white band fading down from the top edge
-		local spec = UITheme.frame(b, { Name = "Spec", Color = UITheme.Colors.White, Transparency = 0.45, Size = UDim2.fromScale(0.86, 0.34), Position = UDim2.fromScale(0.5, 0.2), ZIndex = b.ZIndex + 2 })
-		UITheme.corner(spec, 0.5)
-		local sg = Instance.new("UIGradient")
-		sg.Rotation = 90
-		sg.Transparency = NumberSequence.new(0, 1)
-		sg.Parent = spec
-	end
-	-- Day 7: without the tile the icon is the button, so it takes the tile's room (the label still rides under it)
-	UITheme.icon(b, item.Icon, { Name = "Icon", Size = if bare then UDim2.fromScale(1, 0.8) else UDim2.fromScale(0.92, 0.66), Position = UDim2.fromScale(0.5, if bare then 0.4 else 0.42), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
+	-- Day 10 (owner: equal sized buttons): six equal dark tiles; icon and label get the same boxes in each
+	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Size = UDim2.fromScale(1, 1), Corner = 0.2, ZIndex = 3, Tile = true })
+	UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.7, 0.56), Position = UDim2.fromScale(0.5, 0.37), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
-	if label then -- the label rides over the bottom edge
-		label.Size = UDim2.fromScale(1.06, 0.3)
-		label.Position = UDim2.fromScale(0.5, 0.9)
+	if label then
+		label.Size = UDim2.fromScale(0.9, 0.26)
+		label.Position = UDim2.fromScale(0.5, 0.82)
 		label.ZIndex = b.ZIndex + 6
-		if bare then -- no tile behind it: a heavier outline keeps it readable over the bright hub
-			local st = label:FindFirstChildOfClass("UIStroke")
-			if st then
-				st.Thickness *= 1.4
-			end
-		end
 	end
 	local badge = UITheme.badge(b, { Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.92, 0.1), ZIndex = b.ZIndex + 4 })
 	b.Activated:Connect(function()
@@ -255,10 +237,10 @@ function Sidebar.BuildSettings(body, _args, api)
 		local row, set = toggleRow(body, t, body.ZIndex + 1, sw)
 		row.Size = UDim2.fromScale(rowW, h)
 		row.Position = UDim2.fromScale(0.5, top + h / 2 + (i - 1) * (h + gap))
-		-- Day 5: each switch sits on its own navy card, so the screen is four clear rows and not loose text
-		local card = UITheme.frame(body, { Name = t.Key .. "Card", Size = UDim2.fromScale(rowW + 0.09, h + math.min(gap * 0.6, 0.035)), Position = row.Position, Color = UITheme.Colors.CharcoalLight, ZIndex = body.ZIndex })
+		-- Day 5: each switch sits on its own row card, so the screen is four clear rows and not loose text
+		local card = UITheme.frame(body, { Name = t.Key .. "Card", Size = UDim2.fromScale(rowW + 0.09, h + math.min(gap * 0.6, 0.035)), Position = row.Position, Color = UITheme.Colors.CharcoalDeep, ZIndex = body.ZIndex })
 		UITheme.corner(card, 0.28)
-		UITheme.stroke(card, 0.02, UITheme.Colors.Edge, Enum.ApplyStrokeMode.Border).Transparency = 0.55
+		UITheme.stroke(card, 0.02, UITheme.Colors.RowLine, Enum.ApplyStrokeMode.Border)
 		made[t.Key] = set
 		toggleRows["Modal" .. t.Key] = { Row = row, Set = set }
 		local l = row:FindFirstChild("Text")

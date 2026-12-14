@@ -1,7 +1,9 @@
 --!nocheck
 -- ui_probe (coordinator gate, CLIENT datamodel during Play): UIValidate on every enabled ScreenGui in PlayerGui plus
 -- screen-geometry checks for the current viewport (run once per simulated device by tools/ui_sweep.py).
--- Returns "UIPROBE <json>" with: viewport, validate (count + first 25), offscreen, smallTargets, smallText, clipped, overlaps.
+-- Returns "UIPROBE <json>" with: viewport, validate (count + first 25), offscreen, smallTargets, smallText, clipped,
+-- overlaps, lowContrast (Day 10: text under 3:1 on its background with no outline to carry it) and sideTiles (the six
+-- side menu buttons must be one size).
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local TextService = game:GetService("TextService")
@@ -34,8 +36,44 @@ local function shown(g)
 	return true
 end
 
-local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, clipped = {}, overlaps = {} }
+local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, clipped = {}, overlaps = {}, lowContrast = {}, sideTiles = {} }
 local buttons = {}
+
+local function lum(c)
+	local function ch(v)
+		return if v <= 0.03928 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4
+	end
+	return 0.2126 * ch(c.R) + 0.7152 * ch(c.G) + 0.0722 * ch(c.B)
+end
+local function ratio(a, b)
+	local x, y = lum(a), lum(b)
+	return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05)
+end
+-- the colour behind a label: the nearest filled ancestor (a gradient counts as the mean of its ends)
+local function behind(g)
+	local o = g
+	while o and o:IsA("GuiObject") do
+		if o.BackgroundTransparency < 0.6 then
+			local gr = o:FindFirstChildOfClass("UIGradient")
+			local k = gr and gr.Color.Keypoints
+			return if k then k[1].Value:Lerp(k[#k].Value, 0.5) else o.BackgroundColor3
+		end
+		o = o.Parent
+	end
+	return nil -- over the 3D world: the outline rule below still applies
+end
+local function lowContrast(g)
+	local st = g:FindFirstChildOfClass("UIStroke")
+	if st and st.Enabled and st.Transparency < 0.3 and st.Thickness >= 0.07 and ratio(st.Color, g.TextColor3) >= 4.5 then
+		return nil
+	end
+	local bg = behind(g)
+	if bg == nil then
+		return "no outline over the world"
+	end
+	local r = ratio(g.TextColor3, bg)
+	return if r < 3 then string.format("%.1f", r) else nil
+end
 -- Roblox-owned GUIs (legacy chat, touch controls, freecam) are not ours to validate
 -- ProximityPrompts = Roblox's default prompt UI (prompts use Style Default), drawn by the engine, not by our code
 local ENGINE_GUIS = { Chat = true, TouchGui = true, Freecam = true, BubbleChat = true, ProximityPrompts = true }
@@ -70,6 +108,15 @@ for _, sg in pg:GetChildren() do
 					if #res.offscreen < 30 then
 						table.insert(res.offscreen, string.format("%s pos=(%d,%d) size=(%d,%d)", g:GetFullName(), p.X, top, s.X, s.Y))
 					end
+				end
+				if g:IsA("TextLabel") and g.Text ~= "" and g.TextTransparency < 0.3 and #res.lowContrast < 30 then
+					local why = lowContrast(g)
+					if why then
+						table.insert(res.lowContrast, string.format("%s %q %s", g:GetFullName(), string.sub(g.Text, 1, 20), why))
+					end
+				end
+				if g:IsA("GuiButton") and g.Parent and string.match(g.Parent.Name, "^%u%l+Cell$") and g:FindFirstAncestor("Sidebar") then
+					table.insert(res.sideTiles, { s.X, s.Y })
 				end
 				if g:IsA("GuiButton") and g.Active ~= false then
 					-- the part a player can see and tap: clipped by every ClipsDescendants ancestor (a scrolled grid's
@@ -183,5 +230,11 @@ for i = 1, #buttons do
 		end
 	end
 end
-res.counts = { validate = res.validate, offscreen = #res.offscreen, smallTargets = #res.smallTargets, smallText = #res.smallText, clipped = #res.clipped, overlaps = #res.overlaps }
+local uneven = 0
+for _, t in res.sideTiles do
+	if math.abs(t[1] - res.sideTiles[1][1]) > 1 or math.abs(t[2] - t[1]) > 1 then
+		uneven += 1
+	end
+end
+res.counts = { lowContrast = #res.lowContrast, unevenTiles = uneven, validate = res.validate, offscreen = #res.offscreen, smallTargets = #res.smallTargets, smallText = #res.smallText, clipped = #res.clipped, overlaps = #res.overlaps }
 return "UIPROBE " .. HttpService:JSONEncode(res)

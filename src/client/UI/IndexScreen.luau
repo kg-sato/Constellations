@@ -20,7 +20,7 @@ local IndexScreen = {}
 local C = UITheme.Colors
 local MAIN_W = 0.66 -- main column share of the body width
 local INDEX_SPEED_PCT = 10 -- HubServer: every section claimed after the first one
-local REWARD_GREEN = Color3.fromRGB(22, 70, 34)
+local REWARD_GREEN = Color3.fromHex("#22B83C")
 
 local function petsOf(zoneId)
 	local out = {}
@@ -120,7 +120,7 @@ function IndexScreen.Build(body, args, api)
 
 	-- right column: World / Limited, found total
 	local rx, rw = MAIN_W + (1 - MAIN_W) / 2, (1 - MAIN_W) * 0.92
-	local limited = Kit.card(body, { Name = "Limited", Rect = { MAIN_W / 2, 0.5, MAIN_W, 1 }, Color = C.CharcoalDeep, ZIndex = body.ZIndex + 8 })
+	local limited = Kit.card(body, { Name = "Limited", Rect = { MAIN_W / 2, 0.5, MAIN_W, 1 }, Tone = "Row", ZIndex = body.ZIndex + 8 })
 	limited.Visible = false
 	UITheme.icon(limited, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.3), Position = UDim2.fromScale(0.5, 0.32), ZIndex = limited.ZIndex + 1 })
 	Kit.text(limited, { Name = "Soon", Text = "LIMITED PETS", Color = C.Gold, Rect = { 0.5, 0.6, 0.8, 0.14 } })
@@ -138,7 +138,7 @@ function IndexScreen.Build(body, args, api)
 	tabs.Set("World")
 	local totalTop = tabsH + 0.03
 	local totalH = if compact then 1 - totalTop else math.min(0.26, 1 - totalTop - 0.03 - rewardH * 1.9)
-	local total = Kit.card(body, { Name = "Total", Rect = { rx, totalTop + totalH / 2, rw, totalH }, Color = C.CharcoalDeep, Corner = 0.12 })
+	local total = Kit.card(body, { Name = "Total", Rect = { rx, totalTop + totalH / 2, rw, totalH }, Tone = "Row", Corner = 0.12 })
 	Kit.text(total, { Name = "Head", Text = "FOUND", Color = C.Gold, Rect = { 0.5, 0.2, 0.9, 0.26 } })
 	local totalText = Kit.text(total, { Name = "Count", Text = "0/24", Rect = { 0.5, 0.5, 0.9, 0.32 } })
 	local bonusText = Kit.text(total, { Name = "Bonus", Text = "", Color = C.Cash, Rect = { 0.5, 0.8, 0.92, 0.24 } })

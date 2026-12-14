@@ -248,7 +248,7 @@ local function build()
 
 	-- segmented track + knob
 	local trackY, trackH = pad + row + 0.17, 0.15
-	local track = UITheme.frame(body, { Name = "Track", Color = Color3.fromRGB(8, 14, 34), ZIndex = 7 })
+	local track = UITheme.frame(body, { Name = "Track", Color = C.CharcoalDeep, ZIndex = 7 })
 	cplace(track, r, r / 2, trackY, r - 2 * (pad + 0.12), trackH)
 	UITheme.corner(track, 0.5)
 	UITheme.stroke(track, 0.16, nil, Enum.ApplyStrokeMode.Border)
@@ -276,9 +276,9 @@ local function build()
 	UITheme.corner(dot, 0.5)
 	el.Knob = knob
 
-	local minL = UITheme.label(body, { Name = "Min", Text = "MIN", Color = Color3.fromRGB(200, 210, 230), XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.08 })
+	local minL = UITheme.label(body, { Name = "Min", Text = "MIN", Color = C.White, XAlign = Enum.TextXAlignment.Left, ZIndex = 8, Stroke = 0.08 })
 	cplace(minL, r, pad + 0.12 + 0.2, trackY + 0.165, 0.4, 0.09)
-	local maxL = UITheme.label(body, { Name = "MaxText", Text = "MAX", Color = Color3.fromRGB(200, 210, 230), XAlign = Enum.TextXAlignment.Right, ZIndex = 8, Stroke = 0.08 })
+	local maxL = UITheme.label(body, { Name = "MaxText", Text = "MAX", Color = C.White, XAlign = Enum.TextXAlignment.Right, ZIndex = 8, Stroke = 0.08 })
 	cplace(maxL, r, r - pad - 0.12 - 0.2, trackY + 0.165, 0.4, 0.09)
 
 	-- drag area: covers the track row only (starts below the MAX / X row, so the buttons never overlap it)

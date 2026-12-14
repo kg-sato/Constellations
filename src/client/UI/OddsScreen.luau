@@ -94,7 +94,7 @@ function OddsScreen.Build(body, args, api)
 	viewTabs.Buttons.Pets.Parent.Parent.Name = "ViewTabs" -- the section tabs are already "Tabs"
 	-- phones give the footnote's line to the list: the switch row took about a row of rates
 	local lt, lb = top + th + 0.015, if stacked then 0.995 else 0.9
-	local listBg = Kit.card(body, { Name = "Rates", Rect = { LEFT_W / 2, (lt + lb) / 2, LEFT_W - 0.005, lb - lt }, Color = C.CharcoalDeep, Corner = 0.05, Stroke = 0.008 })
+	local listBg = Kit.card(body, { Name = "Rates", Rect = { LEFT_W / 2, (lt + lb) / 2, LEFT_W - 0.005, lb - lt }, Tone = "Well", Corner = 0.05, Stroke = 0.008 })
 	list = Kit.scroll(listBg, { Name = "List", Rect = { 0.5, 0.5, 0.97, 0.94 } })
 	Kit.list(list)
 	local status = Kit.text(listBg, { Name = "Status", Text = "Loading odds...", Rect = { 0.5, 0.5, 0.8, 0.14 } })
@@ -104,7 +104,7 @@ function OddsScreen.Build(body, args, api)
 
 	-- right: luck, pity, history
 	local rx, rw = LEFT_W + (1 - LEFT_W) / 2 + 0.005, 1 - LEFT_W - 0.012
-	local side = Kit.card(body, { Name = "Side", Rect = { rx, (top + 1) / 2, rw, 1 - top }, Color = C.CharcoalDeep, Corner = 0.06, Stroke = 0.01 })
+	local side = Kit.card(body, { Name = "Side", Rect = { rx, (top + 1) / 2, rw, 1 - top }, Tone = "Row", Corner = 0.06, Stroke = 0.01 })
 	Kit.text(side, { Name = "LuckHead", Text = "YOUR LUCK", Rect = { 0.5, 0.06, 0.9, 0.08 } })
 	local luckText = Kit.text(side, { Name = "Luck", Text = "x1", Color = Color3.fromRGB(205, 120, 255), Rect = { 0.5, 0.15, 0.9, 0.11 }, Stroke = 0.12 })
 	Kit.text(side, { Name = "PityHead", Text = "PITY", Rect = { 0.5, 0.26, 0.9, 0.07 } })
@@ -176,7 +176,7 @@ function OddsScreen.Build(body, args, api)
 			local ra = if stacked then 5 else 7.5 -- phones: taller rows, rarity sits under the name
 			local row = Kit.row(list, "Rate" .. i, ra, i)
 			table.insert(rows, row)
-			local bg = Kit.card(row, { Name = "Bg", Rect = { 0.5, 0.5, 0.99, 0.88 }, Color = C.Charcoal, Corner = 0.3, Stroke = 0.02, Stud = false })
+			local bg = Kit.card(row, { Name = "Bg", Rect = { 0.5, 0.5, 0.99, 0.88 }, Tone = "Row", Corner = 0.3, Stroke = 0.02, Stud = false })
 			local pic = UITheme.frame(bg, { Name = "Pic", ZIndex = bg.ZIndex + 1 })
 			local pw = 0.95 / ra * 0.99
 			Kit.place(pic, if stacked then 0.015 + pw / 2 else 0.06, 0.5, pw, 0.95)
@@ -215,7 +215,7 @@ function OddsScreen.Build(body, args, api)
 				if line.Head then
 					Kit.text(row, { Name = "Head", Text = line.Head, Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, 0.55, 0.96, 0.8 }, Stroke = 0.12 })
 				else
-					local bg = Kit.card(row, { Name = "Bg", Rect = { 0.5, 0.5, 0.99, 0.86 }, Color = C.Charcoal, Corner = 0.3, Stroke = 0.02, Stud = false })
+					local bg = Kit.card(row, { Name = "Bg", Rect = { 0.5, 0.5, 0.99, 0.86 }, Tone = "Row", Corner = 0.3, Stroke = 0.02, Stud = false })
 					Kit.text(bg, { Name = "Name", Text = line.Name, Color = line.Color, XAlign = Enum.TextXAlignment.Left, Rect = { 0.3, 0.5, 0.54, 0.62 }, Stroke = 0.12 })
 					Kit.text(bg, { Name = "Note", Text = line.Note, Rect = { 0.66, 0.5, 0.26, 0.55 }, Stroke = 0.12 })
 					Kit.text(bg, { Name = "Chance", Text = string.format("%.1f%%", line.Chance * 100), Color = C.Cash, XAlign = Enum.TextXAlignment.Right, Rect = { 0.885, 0.5, 0.19, 0.6 }, Stroke = 0.12 })

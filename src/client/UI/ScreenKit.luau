@@ -260,24 +260,27 @@ function Kit.box(parent, name, rect, z)
 	return f
 end
 
--- dark navy rounded sub-card (REF-179 / REF-185 interiors): a slightly lighter top and a thin crisp edge glow; stud
--- dots only when asked (Stud = true; Day 2 P8 dropped them as the default). o: Name, Rect, Color, Corner, Stroke, Stud,
--- ZIndex
+-- rounded sub-card. o: Name, Rect, Tone, Color, Corner, Stroke, Stud, ZIndex. Tones (Day 10): a bright face ("Silver",
+-- "Lime", "Sky", "Purple", "Gold", "Pink", "Green"), "Row" (dark with a light outline: list rows) or "Well" (dark, no
+-- outline: the tray behind a grid). An explicit Color wins over the default Silver.
 function Kit.card(parent, o)
 	o = o or {}
-	local col = o.Color or C.CharcoalLight
 	local f = UITheme.frame(parent, { Name = o.Name or "Card", ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
 	if o.Rect then
 		Kit.place(f, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
-	UITheme.gradient(f, { UITheme.shade(col, 0.07), col }, 90)
+	local tone = o.Tone or (if o.Color then nil else "Silver")
+	local dark = tone == "Row" or tone == "Well"
+	local pair = if dark then { C.CharcoalDeep, C.CharcoalDeep } elseif tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }
+	UITheme.gradient(f, pair, 90)
 	UITheme.corner(f, o.Corner or 0.08)
-	local s = UITheme.stroke(f, math.min(o.Stroke or 0.025, 0.02), C.Edge, Enum.ApplyStrokeMode.Border)
-	s.Transparency = 0.55
+	if tone ~= "Well" then
+		UITheme.stroke(f, if tone == "Row" then 0.02 else math.min(o.Stroke or 0.025, 0.03), if tone == "Row" then C.RowLine else C.Black, Enum.ApplyStrokeMode.Border)
+	end
 	if o.Stud == true then
 		UITheme.tile(f, UITheme.Images.Stud, 0.06, o.StudScale or 0.12, f.ZIndex)
 	end
-	if o.Shade ~= false then -- Day 6: wells look recessed (nil until the texture is uploaded)
+	if o.Shade ~= false and (dark or not tone) then -- Day 6: wells look recessed (nil until the texture is uploaded)
 		UITheme.innerShade(f, o.Shade or 0.3, o.ShadeEdge or 0.12)
 	end
 	return f
@@ -379,11 +382,10 @@ end
 -- rect on parent. Returns { Set(key), Buttons }
 function Kit.tabs(parent, names, rect, onSelect, z)
 	local row = Kit.box(parent, "Tabs", rect, z)
-	row.BackgroundTransparency = 0.1
-	row.BackgroundColor3 = C.Navy
+	row.BackgroundTransparency = 0
+	row.BackgroundColor3 = C.Slate
 	UITheme.corner(row, 0.5)
-	local edge = UITheme.stroke(row, 0.02, C.Edge, Enum.ApplyStrokeMode.Border)
-	edge.Transparency = 0.5
+	UITheme.stroke(row, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
 	local n = #names
 	local t = { Buttons = {}, Current = nil }
 	for i, it in names do
@@ -407,10 +409,6 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 		t.Current = key
 		for k, b in t.Buttons do
 			Kit.setButton(b, nil, if k == key then "Lime" else "Ghost")
-			local glow = b:FindFirstChildOfClass("UIStroke")
-			if glow then -- the active pill glows lime, ghost tabs keep a dark edge
-				glow.Color = if k == key then Color3.fromRGB(200, 255, 150) else C.Navy
-			end
 		end
 	end
 	-- one text size for the row: each label scaled on its own, so on phones a short "PETS" came out twice the size of
@@ -524,7 +522,7 @@ end
 -- list row with a fixed aspect (w / h) and full canvas width; horizontal lists use height-dominant cells
 function Kit.row(scroll, name, aspect, order, horizontal)
 	local r = UITheme.frame(scroll, { Name = name, Transparency = 1, ZIndex = scroll.ZIndex + 1, LayoutOrder = order or 0 })
-	r.Size = if horizontal then UDim2.fromScale(0.3, 1) else UDim2.fromScale(1, 0.3)
+	r.Size = if horizontal then UDim2.fromScale(0.3, 1) else UDim2.fromScale(1, 1) -- the aspect sets the height (0.3 squeezed the rows of a short phone list)
 	local a = UITheme.aspect(r, aspect)
 	a.DominantAxis = if horizontal then Enum.DominantAxis.Height else Enum.DominantAxis.Width
 	return r
@@ -549,7 +547,7 @@ end
 -- rarity gradient background on a frame (light top, deep bottom)
 function Kit.rarityFill(gui, rarity, k)
 	local c = Kit.rarityColor(rarity)
-	return UITheme.gradient(gui, { UITheme.shade(c, k or 0.25), UITheme.shade(c, -0.3) }, 90)
+	return UITheme.gradient(gui, { UITheme.shade(c, k or 0.25), UITheme.shade(c, -0.12) }, 90)
 end
 
 function Kit.viewport(parent, name, rect, z)
@@ -801,10 +799,10 @@ function Kit.overlay(body, o)
 	dim:SetAttribute("ModalBackdrop", true) -- tools/gates/ui_probe.luau: buttons under it are covered, not tap conflicts
 	dim.Parent = body
 	UITheme.corner(dim, 0.03)
-	local card = Kit.card(dim, { Name = "Card", Rect = { 0.5, 0.5, o.W or 0.6, o.H or 0.6 }, Color = C.Charcoal, Corner = 0.08, Stroke = 0.02, ZIndex = dim.ZIndex + 1 })
+	local card = Kit.card(dim, { Name = "Card", Rect = { 0.5, 0.5, o.W or 0.6, o.H or 0.6 }, Tone = "Row", Corner = 0.04, ZIndex = dim.ZIndex + 1 })
 	card.Active = true
 	if o.Title then
-		Kit.text(card, { Name = "Title", Text = o.Title, Rect = { 0.5, 0.13, 0.9, 0.18 }, Color = o.TitleColor or C.Gold })
+		UITheme.header(card, o.Title, o.Header or "HeaderBlue", 0.2, 0.04)
 	end
 	local closed = false
 	local function close()

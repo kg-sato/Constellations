@@ -37,11 +37,11 @@ local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): a
 local SCREENS = { -- ScreenManager name -> { module, title, header gradient }
 	{ "Wings", "WingShopScreen", "WINGS", "HeaderMagenta" },
 	{ "Index", "IndexScreen", "PET INDEX", "HeaderCyan" },
-	{ "Pets", "PetsScreen", "PETS", "HeaderCyan" },
-	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderMagenta" },
-	{ "Odds", "OddsScreen", "DROP ODDS", "HeaderBlue" },
+	{ "Pets", "PetsScreen", "PETS", "HeaderMagenta" },
+	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderRed" },
+	{ "Odds", "OddsScreen", "DROP ODDS", "HeaderPurple" },
 	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderBlue" },
-	{ "Shop", "ShopScreen", "SHOP", "HeaderMagenta" },
+	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 }
 
 local ctxRef = nil

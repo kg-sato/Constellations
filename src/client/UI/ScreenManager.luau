@@ -27,17 +27,17 @@ local CENTER = Vector2.new(0.5, 0.5)
 local PANEL_ASPECT = 1.55 -- width / height of every modal panel
 local HEADER_H = 0.12 -- header band, fraction of the panel height
 local BLUR_SIZE = 10 -- REF-185: subtle world blur behind an open modal
-local DIM_COLOR = Color3.fromRGB(4, 8, 20)
+local DIM_COLOR = Color3.fromRGB(0, 0, 0)
 local SINK_ACTION = "S5_ModalSinkSpace"
 
 -- Wave 1 placeholders (Wave 2 registers the real screens under the same names)
 local PLACEHOLDERS = {
-	Shop = { Title = "SHOP", Header = "HeaderMagenta", Icon = "icon_shop", Text = "Passes, potions and bundles land here soon." },
+	Shop = { Title = "SHOP", Header = "HeaderGold", Icon = "icon_shop", Text = "Passes, potions and bundles land here soon." },
 	Wings = { Title = "WING SHOP", Header = "HeaderMagenta", Icon = "icon_wings", Text = "Buy and equip all six wing tiers here." },
 	Index = { Title = "PET INDEX", Header = "HeaderCyan", Icon = "icon_index", Text = "Find every pet of a section to claim its reward." },
-	Pets = { Title = "PETS", Header = "HeaderCyan", Icon = "icon_pets", Text = "Equip, merge and place your pets here." },
+	Pets = { Title = "PETS", Header = "HeaderMagenta", Icon = "icon_pets", Text = "Equip, merge and place your pets here." },
 	Daily = { Title = "DAILY REWARD", Header = "HeaderBlue", Icon = "icon_daily", Text = "Claim a gift every day to grow your streak." },
-	Odds = { Title = "DROP ODDS", Header = "HeaderBlue", Icon = "icon_luck", Text = "Live drop chances, pity and your last 50 rolls." },
+	Odds = { Title = "DROP ODDS", Header = "HeaderPurple", Icon = "icon_luck", Text = "Live drop chances, pity and your last 50 rolls." },
 }
 
 local defs = {}
@@ -63,13 +63,13 @@ local function setBlur(on)
 	if UITheme.Motion and UITheme.Motion.reduced then
 		b.Size = goal
 		if shade then
-			shade.BackgroundTransparency = if on then 0.5 else 1
+			shade.BackgroundTransparency = if on then 0.62 else 1
 		end
 	else
 		local ti = TweenInfo.new(if on then 0.2 else 0.12)
 		TweenService:Create(b, ti, { Size = goal }):Play()
 		if shade then
-			TweenService:Create(shade, ti, { BackgroundTransparency = if on then 0.5 else 1 }):Play()
+			TweenService:Create(shade, ti, { BackgroundTransparency = if on then 0.62 else 1 }):Play()
 		end
 	end
 	if backdrop and not on then
@@ -87,7 +87,7 @@ local function vignette(dim)
 		local v = UITheme.frame(dim, { Name = "Vignette" .. i, Color = DIM_COLOR, Transparency = 0, ZIndex = 1 })
 		local g = Instance.new("UIGradient")
 		g.Rotation = rot
-		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0.25) })
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0.65) })
 		g.Parent = v
 	end
 end
@@ -199,35 +199,23 @@ function ScreenManager.Open(name, args)
 	setBlur(true)
 
 	local panelSize = if small then UDim2.fromScale(0.95, 0.9) else UDim2.fromScale(0.72, 0.74)
-	-- Day 5: a darker slab behind the panel, turned a little and dropped, so the modal reads as a tilted stack with
-	-- depth (the panel itself stays straight: a rotated frame cannot clip its scrolling lists)
-	local back = UITheme.frame(dim, { Name = "Backing", Color = Color3.fromRGB(7, 11, 28), Transparency = 0.1, Size = panelSize, Position = UDim2.fromScale(0.497, 0.512), ZIndex = 1 })
+	local panelHpx = if small then math.min(mt.H * 0.9, mt.W * 0.95 / PANEL_ASPECT) else math.min(mt.H * 0.74, mt.W * 0.72 / PANEL_ASPECT)
+	-- a short phone gets a 52 px header, so a 48 px X fits inside it
+	local hh = if mt.Touch then math.max(HEADER_H, 52 / math.max(panelHpx, 1)) else HEADER_H
+	-- a black slab under the panel reads as its thick lower edge
+	local back = UITheme.frame(dim, { Name = "Backing", Color = UITheme.Colors.Black, Size = panelSize, Position = UDim2.fromScale(0.5, 0.512), ZIndex = 1 })
 	UITheme.aspect(back, PANEL_ASPECT)
-	UITheme.corner(back, 0.045)
-	back.Rotation = -1.6
+	UITheme.corner(back, UITheme.PANEL_CORNER)
 	UITheme.shadow(back, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the stack
-	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2, Stroke = 0.008 })
+	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2 })
 	UITheme.aspect(panel, PANEL_ASPECT)
 	panel.SelectionGroup = true
 	panel.Active = true
+	UITheme.header(panel, def.Title or string.upper(name), def.Header or "HeaderBlue", hh)
 
-	-- REF-185 floating header: a bold white title riding the panel's top edge at the left (inside the band on short
-	-- phones, where the edge sits near the screen top), and a tilted glossy red X on the top-right corner.
-	local edgeY = if small then HEADER_H / 2 else 0.01
-	local title = UITheme.label(panel, { Name = "Title", Text = def.Title or string.upper(name), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, if small then 0.115 else 0.15), Position = UDim2.fromScale(0.035 + 0.31, edgeY), ZIndex = panel.ZIndex + 9, Stroke = 0.1 })
-	UITheme.gradient(title, { UITheme.Colors.White, Color3.fromRGB(140, 228, 255) }, 90)
-	local ts = title:FindFirstChildOfClass("UIStroke")
-	if ts then
-		ts.Color = Color3.fromRGB(10, 16, 40)
-	end
-	UITheme.shadowText(title, { Offset = 0.1, Alpha = 0.2 }) -- Day 5: sticker drop shadow
-
-	-- red X: size in panel-height units, >= 48 px on phones
-	local panelHpx = if small then math.min(mt.H * 0.9, mt.W * 0.95 / PANEL_ASPECT) else math.min(mt.H * 0.74, mt.W * 0.72 / PANEL_ASPECT)
-	local s = if mt.Touch then math.max(0.115, 48 / math.max(panelHpx, 1)) else 0.12
-	local xY = if small then HEADER_H / 2 else 0.02
-	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(s / PANEL_ASPECT, s), Position = UDim2.fromScale((PANEL_ASPECT - 0.015 - s / 2) / PANEL_ASPECT, xY) })
-	holder.Rotation = 7
+	-- red X inside the header, at its right end; >= 48 px on phones
+	local xs = if mt.Touch then math.max(0.78 * hh, 48 / math.max(panelHpx, 1)) else 0.78 * hh
+	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(xs / PANEL_ASPECT, xs), Position = UDim2.fromScale(1 - (xs / 2 + 0.11 * hh) / PANEL_ASPECT, hh / 2) })
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -239,13 +227,13 @@ function ScreenManager.Open(name, args)
 		end,
 	})
 
-	local body = UITheme.frame(panel, { Name = "Body", Transparency = 1, Size = UDim2.fromScale(0.94, 1 - HEADER_H - 0.06), Position = UDim2.fromScale(0.5, HEADER_H + (1 - HEADER_H) / 2), ZIndex = panel.ZIndex + 2 })
+	local body = UITheme.frame(panel, { Name = "Body", Transparency = 1, Size = UDim2.fromScale(0.94, 1 - hh - 0.06), Position = UDim2.fromScale(0.5, hh + (1 - hh) / 2), ZIndex = panel.ZIndex + 2 })
 
 	entry = { Name = name, Dim = dim, Panel = panel, Close = closeBtn, PrevSelected = GuiService.SelectedObject }
 	current = entry
 
 	-- body size in px (panel minus header and margins) so screens can keep touch targets >= 46 px
-	local bodyH = panelHpx * (1 - HEADER_H - 0.06)
+	local bodyH = panelHpx * (1 - hh - 0.06)
 	local bodyW = panelHpx * PANEL_ASPECT * 0.94
 	local api = {
 		Gui = gui,
@@ -281,7 +269,7 @@ function ScreenManager.Open(name, args)
 	if UITheme.popIn then
 		UITheme.popIn(panel)
 	end
-	-- Day 5: the stack lands in three beats: the slab swings in behind the panel, then the X wobbles into place
+	-- Day 5: the window lands in beats: the panel, its pieces, then the X wobbles into place
 	if not (UITheme.Motion and UITheme.Motion.reduced) then
 		-- and the screen's own pieces settle one after another: each top-level piece of the body grows from 88 % with a
 		-- small overshoot. A piece the screen re-sizes in the meantime is left alone.
@@ -299,12 +287,10 @@ function ScreenManager.Open(name, args)
 				i += 1
 			end
 		end
-		back.Rotation = -6
-		TweenService:Create(back, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = -1.6 }):Play()
 		if UITheme.wiggle then
 			task.delay(0.16, function()
 				if current == entry and holder.Parent then
-					UITheme.wiggle(holder, { deg = 9, base = 7 })
+					UITheme.wiggle(holder, { deg = 9, base = 0 })
 				end
 			end)
 		end

@@ -21,41 +21,56 @@ UITheme.FontFallback = Enum.Font.GothamBlack
 
 local hex = Color3.fromHex
 UITheme.Colors = {
-	-- Day 2 P8 (REF-179 / REF-185): the dark chrome is sleek navy, not grey
-	Charcoal = hex("#141B2E"),
-	CharcoalDeep = hex("#0E1424"),
-	CharcoalLight = hex("#1E2843"),
-	Navy = hex("#0E1424"),
-	NavyTop = hex("#18223F"),
-	Edge = hex("#6E8CFF"), -- thin crisp glow border on navy containers
+	-- Day 10 (owner's reference game, References/H_Snipe_UI): neutral near-black bodies, almost covered by bright cards
+	Charcoal = hex("#1B1C22"),
+	CharcoalDeep = hex("#101116"),
+	CharcoalLight = hex("#2B2D36"),
+	Navy = hex("#15161B"), -- panel body bottom
+	NavyTop = hex("#1E1F25"), -- panel body top
+	Edge = hex("#000000"), -- container outline
+	Silver = hex("#C8C8D0"),
+	RowLine = hex("#F2F0F2"), -- the light outline of a list row
+	Slate = hex("#333B52"), -- tab track
 	Black = hex("#000000"),
-	Ink = hex("#0A0F24"), -- Day 5: outlines are deep navy, not flat black (sticker look)
+	Ink = hex("#000000"), -- text and button outlines
 	White = hex("#FFFFFF"),
 	Cash = hex("#4DFF3B"), -- Stardust / income
 	Cyan = hex("#33C2FF"), -- Wing Power / speed
 	Gold = hex("#FFE033"), -- multipliers / tier crests
 	EquippedLime = hex("#5CFF4A"),
 	Plum = hex("#3A1D4A"),
-	Locked = hex("#181A22"),
+	Locked = hex("#3A3B44"),
 	Timing = { hex("#FF4A3D"), hex("#FF9C33"), hex("#FFE438"), hex("#8BF538"), hex("#3CE83C") }, -- bottom -> top
 }
 
 -- { top, bottom } vertical gradients
 UITheme.Gradients = {
 	-- Day 5: lighter, warmer tops so the faces read glossy over their darker lip
-	Lime = { hex("#A6FF3A"), hex("#3FD11C") }, -- Buy / Upgrade / Claim / Shop / Equip Best
-	Gold = { hex("#FFDE3D"), hex("#FF9A0A") }, -- Price / Coin / Robux / Featured
-	Sky = { hex("#5CD2FF"), hex("#1C86F8") }, -- Index / Details / View Odds / info
-	Red = { hex("#FF5D5D"), hex("#DD1F2E") }, -- Close / Delete / Cancel / alert dot
-	Slate = { hex("#5A606E"), hex("#434854") }, -- Equipped / Owned / Max / Disabled
-	Ghost = { hex("#1B2542"), hex("#141C33") }, -- inactive pill tab on the dark tab track
+	Lime = { hex("#9BFE29"), hex("#4FE614") }, -- Buy / Upgrade / Claim / Shop / Equip Best
+	Gold = { hex("#F9BD2E"), hex("#E9A01A") }, -- Price / Coin / Robux / Featured
+	Sky = { hex("#6CC9EB"), hex("#3695E8") }, -- Index / Details / View Odds / info
+	Red = { hex("#EE4A5E"), hex("#C21F3F") }, -- Close / Delete / Cancel / alert dot
+	Slate = { hex("#55545C"), hex("#46444F") }, -- Equipped / Owned / Max / Disabled
+	Ghost = { hex("#3A3D4B"), hex("#2C2E39") }, -- inactive pill tab on the dark tab track
 	Cyan = { hex("#5CE8FF"), hex("#16A8E8") },
-	Purple = { hex("#C685FF"), hex("#7A2FE0") },
+	Purple = { hex("#C682FA"), hex("#9B4FE6") },
 	Orange = { hex("#FFB54A"), hex("#F06A12") },
 	Pink = { hex("#FF86C4"), hex("#E0307F") },
-	HeaderBlue = { hex("#359CFF"), hex("#1E7CF5") },
-	HeaderCyan = { hex("#3CC8FF"), hex("#1796E6") },
-	HeaderMagenta = { hex("#E942CE"), hex("#C624A9") },
+	-- window headers, left to right
+	HeaderBlue = { hex("#3FA2FF"), hex("#1E7CF5") },
+	HeaderCyan = { hex("#56C4F2"), hex("#2F8FE6") },
+	HeaderMagenta = { hex("#C83FD4"), hex("#B800C0") },
+	HeaderGold = { hex("#F3A607"), hex("#F8D020") },
+	HeaderPurple = { hex("#A45CF0"), hex("#7A2FE0") },
+	HeaderRed = { hex("#F0506A"), hex("#C21F3F") },
+	-- card faces (ScreenKit Kit.card o.Tone)
+	CardSilver = { hex("#DAD9E0"), hex("#B1B0B8") },
+	CardLime = { hex("#9AFF7B"), hex("#62DE50") },
+	CardSky = { hex("#7CC4FA"), hex("#3D7BEA") },
+	CardPurple = { hex("#C98BFB"), hex("#9B4FE6") },
+	CardGold = { hex("#FFD23F"), hex("#F39A0A") },
+	CardPink = { hex("#FF8AD0"), hex("#E0389F") },
+	CardGreen = { hex("#43FF50"), hex("#1FC93B") },
 	Card = { hex("#8BE8FF"), hex("#E59CFF") },
 	Luck = { hex("#B455FF"), hex("#E23FD0") },
 }
@@ -220,7 +235,7 @@ function UITheme.label(parent, o)
 	l.LayoutOrder = o.LayoutOrder or 0
 	UITheme.textSize(l, o.MinText or 12, o.MaxText or 100)
 	if o.Stroke ~= false then
-		UITheme.stroke(l, o.Stroke or 0.06)
+		UITheme.stroke(l, o.Stroke or 0.08)
 	end
 	l.Parent = parent
 	return l
@@ -301,7 +316,7 @@ end
 
 -- Day 5 (toy pass): a candy gradient ends in a hard darker band, so every button is a raised key with a lip. The press
 -- feedback slides the gradient down (UIMotion pressFx), so the face sinks into the lip.
-UITheme.LIP = 0.84 -- the face covers this much of the height, the lip the rest
+UITheme.LIP = 0.86 -- the face covers this much of the height, the lip the rest
 UITheme.LABEL_Y = 0.44 -- a centred label's place on the face
 function UITheme.candySeq(pair)
 	local lip = UITheme.shade(pair[2], -0.36)
@@ -333,7 +348,8 @@ UITheme.Flags = { IconPlates = false }
 -- press squash and label, but draws no tile, outline or gloss (attribute "Bare"; UIMotion keeps it see-through).
 function UITheme.candyButton(parent, o)
 	o = o or {}
-	local bare = o.Bare == true and not UITheme.Flags.IconPlates
+	local tile = o.Tile == true -- Day 10: the dark see-through square of the side menu
+	local bare = not tile and o.Bare == true and not UITheme.Flags.IconPlates
 	local b = Instance.new("TextButton")
 	b.Name = o.Name or "Button"
 	b.AnchorPoint = o.Anchor or CENTER
@@ -348,19 +364,25 @@ function UITheme.candyButton(parent, o)
 	b.ZIndex = o.ZIndex or 3
 	b.LayoutOrder = o.LayoutOrder or 0
 	local pair = UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime
-	UITheme.gradient(b, pair, 90).Color = UITheme.candySeq(pair)
-	b:SetAttribute("Candy", true)
+	if not tile then
+		UITheme.gradient(b, pair, 90).Color = UITheme.candySeq(pair)
+		b:SetAttribute("Candy", true)
+	end
 	UITheme.corner(b, o.Corner or 0.22)
-	if bare then
+	if tile then
+		b.BackgroundColor3 = UITheme.Colors.Black
+		b.BackgroundTransparency = 0.45
+		UITheme.stroke(b, o.Stroke or 0.055, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
+	elseif bare then
 		b.BackgroundTransparency = 1
 		b:SetAttribute("Bare", true)
 	else
-		-- outline in the button's own deep shade; the lip comes from the gradient (Day 5), so no bevel frame
-		UITheme.stroke(b, o.Stroke or 0.06, UITheme.shade(pair[2], -0.7), Enum.ApplyStrokeMode.Border)
-		UITheme.gloss(b, 0.3)
+		-- black outline; the lip comes from the gradient (Day 5), so no bevel frame
+		UITheme.stroke(b, o.Stroke or 0.07, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
+		UITheme.gloss(b, 0.22)
 	end
 	-- the label sits in the middle of the face (the top 84 %), not of the whole button
-	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.08 })
+	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
 	b.Parent = parent
 	if UITheme.pressFx then
 		UITheme.pressFx(b)
@@ -374,11 +396,12 @@ function UITheme.candyButton(parent, o)
 	return b
 end
 
--- Modal chassis panel (Day 2 P8, REF-179 / REF-185): sleek navy (#0E1424) rounded container at 94 % opacity with a
--- lighter top, framed by a thin crisp glow border (no stud dots, no thick black outline). o: Name, Size, Position, ZIndex
+-- Modal chassis panel (Day 10, owner's reference): a solid near-black container with small round corners and a thick
+-- black outline; the colour comes from the header and the cards. o: Name, Size, Position, ZIndex
+UITheme.PANEL_CORNER = 0.022
 function UITheme.panel(parent, o)
 	o = o or {}
-	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Transparency = 0.04, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
+	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Transparency = 0, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
 	local top, bottom = o.Color and UITheme.shade(o.Color, 0.1) or UITheme.Colors.NavyTop, o.Color or UITheme.Colors.Navy
 	-- Day 5: a hard darker band along the bottom edge reads as the slab's thickness (o.Lip = its share of the height)
 	local at = 1 - (o.Lip or 0.03)
@@ -388,25 +411,28 @@ function UITheme.panel(parent, o)
 		ColorSequenceKeypoint.new(at + 0.004, UITheme.shade(bottom, -0.5)),
 		ColorSequenceKeypoint.new(1, UITheme.shade(bottom, -0.6)),
 	})
-	UITheme.corner(p, o.Corner or 0.04)
-	local s = UITheme.stroke(p, math.min(o.Stroke or 0.006, 0.006), UITheme.Colors.Edge, Enum.ApplyStrokeMode.Border)
-	s.Transparency = 0.15
+	UITheme.corner(p, o.Corner or UITheme.PANEL_CORNER)
+	UITheme.stroke(p, math.min(o.Stroke or 0.01, 0.012), UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
 	-- Day 6: a quiet constellation pattern, so the slab is not one flat navy (nil until the tile is uploaded)
 	if o.Pattern ~= false and UITheme.pattern then
-		UITheme.pattern(p, "ui_stars_tile", o.PatternAlpha or 0.07, o.PatternScale or 0.2, p.ZIndex)
+		UITheme.pattern(p, "ui_stars_tile", o.PatternAlpha or 0.03, o.PatternScale or 0.2, p.ZIndex)
 	end
 	return p
 end
 
--- Striped saturated header strip across the top of a panel. kind: "HeaderBlue" | "HeaderCyan" | "HeaderMagenta"
-function UITheme.header(panel, text, kind, heightScale)
+-- Full-width saturated header bar of a window (Day 10): the colour runs left to right, the title is white at the left,
+-- a black rule closes it. corner = the panel's own corner, so both curves match. kind: any Header* gradient.
+function UITheme.header(panel, text, kind, heightScale, corner)
 	local h = heightScale or 0.14
+	local pair = UITheme.Gradients[kind or "HeaderCyan"] or UITheme.Gradients.HeaderCyan
 	local bar = UITheme.frame(panel, { Name = "Header", Size = UDim2.fromScale(1, h), Position = UDim2.fromScale(0.5, h / 2), ZIndex = panel.ZIndex + 1 })
-	UITheme.gradient(bar, UITheme.Gradients[kind or "HeaderCyan"] or UITheme.Gradients.HeaderCyan, 90)
-	UITheme.corner(bar, 0.25)
-	UITheme.stroke(bar, 0.03, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.tile(bar, UITheme.Images.Stripes, 0.1, 0.25, bar.ZIndex)
-	UITheme.label(bar, { Name = "Title", Text = text or "", Size = UDim2.fromScale(0.7, 0.78), ZIndex = bar.ZIndex + 2, Stroke = 0.09 })
+	UITheme.gradient(bar, pair, 0)
+	UITheme.corner(bar, (corner or UITheme.PANEL_CORNER) / h)
+	local foot = UITheme.frame(bar, { Name = "Foot", Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0.5, 0.75), ZIndex = bar.ZIndex }) -- squares the lower corners
+	UITheme.gradient(foot, pair, 0)
+	UITheme.tile(bar, UITheme.Images.Stripes, 0.08, 0.25, bar.ZIndex)
+	UITheme.frame(bar, { Name = "Rule", Color = UITheme.Colors.Black, Size = UDim2.fromScale(1, 0.06), Position = UDim2.fromScale(0.5, 1), ZIndex = bar.ZIndex + 1 })
+	UITheme.label(bar, { Name = "Title", Text = text or "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, 0.66), Position = UDim2.fromScale(0.345, 0.49), ZIndex = bar.ZIndex + 2, Stroke = 0.1 })
 	return bar
 end
 
@@ -987,8 +1013,8 @@ function UITheme.toggle(parent, o)
 		local pos = UDim2.fromScale(if state then 0.74 else 0.26, 0.5)
 		local pair = if state then UITheme.Gradients.Lime else UITheme.Gradients.Slate
 		kg.Color = UITheme.candySeq(pair) -- Day 5: the knob is a raised key like the buttons
-		-- and the track itself shows the state: deep green when on, navy when off
-		b.BackgroundColor3 = if state then Color3.fromRGB(24, 92, 34) else UITheme.Colors.CharcoalLight
+		-- and the track itself shows the state: green when on, dark when off
+		b.BackgroundColor3 = if state then hex("#1F8A2E") else UITheme.Colors.CharcoalLight
 		if anim and not (UITheme.Motion and UITheme.Motion.reduced) then
 			TweenService:Create(knob, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = pos }):Play()
 		else
@@ -1015,7 +1041,7 @@ end
 -- chunky red X sized by the caller (v0 closeButton is fixed at 9 % of the panel, too small on phones)
 function UITheme.closeX(parent, o)
 	o = o or {}
-	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = "Red", Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.24, Stroke = 0.08, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
+	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = "Red", Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.2, Stroke = 0.08, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
 	UITheme.aspect(b, 1)
 	return b
 end
