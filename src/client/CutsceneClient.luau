@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
 local PetsFolder = (script.Parent :: Instance):WaitForChild("Pets", 10)
@@ -1753,7 +1754,7 @@ function M.Start(_c: any)
 				if hum then
 					hum.PlatformStand = false
 				end
-				hrp.CFrame = CFrame.new(0, 7, 20)
+				hrp.CFrame = WorldConfig.Hub.Spawn + Vector3.new(0, 5, 0)
 				State.FallCaught, State.FallHover = nil, nil
 				State.SetFlightState("Hub")
 				State.Signals.RevealFinished:Fire()
@@ -1766,7 +1767,7 @@ function M.Start(_c: any)
 				-- Day 4: a profile that has never flown starts in the Launchpad scene, which owns the camera and the launch
 				-- UI: step off the pad first (the plaza spawn), and let FlightClient's pad check close the scene
 				if State.FlightState == "Aiming" or State.FlightState == "Timing" then
-					hrp.CFrame = CFrame.new(0, 7, 20)
+					hrp.CFrame = WorldConfig.Hub.Spawn + Vector3.new(0, 5, 0)
 					task.wait(0.4)
 				end
 				-- the fall needs open sky: start 400 studs over the hub, the character goes back home afterwards

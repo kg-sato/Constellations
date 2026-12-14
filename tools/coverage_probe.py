@@ -25,7 +25,7 @@ local RS = game:GetService('ReplicatedStorage')
 for _, g in p.PlayerGui:GetChildren() do if g:IsA('ScreenGui') then g.Enabled = false end end
 pcall(function() game:GetService('StarterGui'):SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
 pcall(function() game:GetService('GuiService').TouchControlsEnabled = false end)
-if p.Character and p.Character.PrimaryPart then p.Character:PivotTo(CFrame.new(0, 7, 20)) end
+if p.Character and p.Character.PrimaryPart then p.Character:PivotTo(CFrame.new(0, 7, -26)) end
 return 'gui off'"""
 
 VIEW = LP + """

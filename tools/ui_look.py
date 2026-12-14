@@ -23,7 +23,7 @@ try:
         studio.run(f"local s = game:GetService('ServerStorage') s:SetAttribute('TestPet', '') s:SetAttribute('TestPet', '{pet}') return 1", "Server")
         time.sleep(0.6)
     time.sleep(3)
-    studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, 20)) return 1", "Client")
+    studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, -26)) return 1", "Client")
     for label, dev, w, h in ui_sweep.DEVICES:
         if label not in WANT:
             continue

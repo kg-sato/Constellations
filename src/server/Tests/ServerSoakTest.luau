@@ -165,7 +165,7 @@ function SoakTest.Run(ctx: any)
 	local WorldConfig = require(worldMS :: ModuleScript) :: any
 	local hubDef = WorldConfig.Hub
 	local pad: Vector3 = hubDef.LaunchPad
-	local meet = Vector3.new(0, hubDef.TopY + 3, 10)
+	local meet = hubDef.Spawn.Position + Vector3.new(0, 3, 8)
 
 	local function teleport(p: Player, pos: Vector3): boolean
 		local char = p.Character

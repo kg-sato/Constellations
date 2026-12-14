@@ -50,8 +50,8 @@ cam.FieldOfView = 60
 task.wait(0.6)
 return 'cam'
 """
-SHOTS = {"shop_front": ("20, 9, -28", "46, 7, -28"), "shrine_front": ("-20, 9, -28", "-46, 8, -28"),
-         "pad_back": ("0, 12, -38", "0, 8, -80"), "chest": ("0, 8, 30", "0, 4, 46"), "spawn_view": ("0, 9, 34", "0, 9, -60")}
+SHOTS = {"shop_front": ("6, 9, -26", "30, 7, -26"), "shrine_front": ("-6, 9, -26", "-30, 8, -26"),
+         "pad_back": ("0, 12, -38", "0, 8, -80"), "chest": ("0, 8, -10", "0, 4, 4"), "spawn_view": ("0, 9, -12", "0, 9, -100")}
 
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
 try:

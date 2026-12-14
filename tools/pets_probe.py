@@ -111,7 +111,7 @@ try:
     time.sleep(0.8)
     shot("tint_golden_rainbow_cosmic")
     studio.run(LP + "workspace.QA_PetLineup:Destroy() workspace.CurrentCamera.CameraType = Enum.CameraType.Custom "
-               "p.Character:PivotTo(CFrame.new(0, 8, 20)) local w = p.Character:FindFirstChild('ConstellationWings') "
+               "p.Character:PivotTo(CFrame.new(0, 8, -26)) local w = p.Character:FindFirstChild('ConstellationWings') "
                "if w then for _, d in w:GetDescendants() do if d:IsA('BasePart') then d.LocalTransparencyModifier = 0 end end end return 1", "Client")
     pl = {"FinalS": 2000, "ZoneId": 4, "RolledPets": [{"Uid": "", "SpeciesId": "StormDragon", "Rarity": "Mythic", "SizeTier": "Normal",
           "Scale": 1, "MutMod": "None", "IsNew": True}], "NewIndexIds": ["StormDragon"], "Breakthrough": None, "Rewards": {"Stardust": 1, "WingPower": 1}}

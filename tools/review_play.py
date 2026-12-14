@@ -64,8 +64,8 @@ def wait_attr(key, done, timeout):
 def tour():  # client camera glides over the hub stations, then hands the camera back
     return cli("""
 local cam, TS = workspace.CurrentCamera, game:GetService('TweenService')
-local shots = { {Vector3.new(0,80,120), Vector3.new(0,0,-40)}, {Vector3.new(60,22,10), Vector3.new(35,6,-25)},
-  {Vector3.new(0,14,-20), Vector3.new(0,3,-60)}, {Vector3.new(-25,40,70), Vector3.new(-85,2,25)}, {Vector3.new(0,30,-10), Vector3.new(0,4,-75)} }
+local shots = { {Vector3.new(0,80,120), Vector3.new(0,0,-40)}, {Vector3.new(8,16,-6), Vector3.new(28,7,-26)},
+  {Vector3.new(0,14,-20), Vector3.new(0,3,-60)}, {Vector3.new(-20,40,0), Vector3.new(-66,2,-35)}, {Vector3.new(0,30,-10), Vector3.new(0,4,-75)} }
 cam.CameraType = Enum.CameraType.Scriptable
 cam.CFrame = CFrame.lookAt(shots[1][1], shots[1][2])
 for i = 2, #shots do
@@ -115,8 +115,7 @@ def plot():
     return cli("""
 local cam = workspace.CurrentCamera
 local i = p:GetAttribute('AssignedPlotIndex') or 1
-local zs = { -55, -3, 49, 101 }
-local c = Vector3.new(if i <= 4 then -85 else 85, 4, zs[(i - 1) % 4 + 1])  -- WorldConfig plot centres
+local c = require(game:GetService('ReplicatedStorage').Config.WorldConfig).Plots[i].Center + Vector3.new(0, 3, 0)
 cam.CameraType = Enum.CameraType.Scriptable
 for a = 0, 360, 2 do
   cam.CFrame = CFrame.lookAt(c + Vector3.new(math.sin(math.rad(a)) * 34, 16, math.cos(math.rad(a)) * 34), c)
@@ -145,7 +144,7 @@ def first30():
 
 def hub():
     """Hub beats need the hub: step off the Launchpad scene (a fresh profile spawns in it) to the plaza spawn."""
-    cli("if p.Character then p.Character:PivotTo(CFrame.new(0, 7, 20)) end return 'plaza'")
+    cli("if p.Character then p.Character:PivotTo(CFrame.new(0, 7, -26)) end return 'plaza'")
     time.sleep(2.5)
 
 

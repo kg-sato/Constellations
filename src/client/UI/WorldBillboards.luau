@@ -170,10 +170,6 @@ local function updateSign(sign, info, now)
 				name = mut .. " " .. name
 			end
 			local sub = "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s"
-			local pending = tonumber(ped:GetAttribute("Pending")) or 0
-			if owned and pending >= 1 then
-				sub ..= "  •  " .. UITheme.fmtShort(pending)
-			end
 			setSign(sign, true, name, rc, sub, C.Cash)
 		end
 	elseif kind == "Banner" then

@@ -99,7 +99,20 @@ local okAll, err = pcall(function()
 	for i, p in WorldConfig.Plots do
 		xs[i] = string.format("(%d,%d)", p.Center.X, p.Center.Z)
 	end
-	check("plot coords", WorldConfig.Plots[1].Center.X == -85 and WorldConfig.Plots[5].Center.X == 85 and WorldConfig.Plots[4].Center.Z == 101, table.concat(xs, " "))
+	check("plot coords", WorldConfig.Plots[1].Center == Vector3.new(-66, 1, -58) and WorldConfig.Plots[2].Center.X == 66 and WorldConfig.Plots[8].Center == Vector3.new(69, 1, 38), table.concat(xs, " "))
+	local hubC, floorC, floorH, ph = WorldConfig.Hub, WorldConfig.Hub.FloorCenter, WorldConfig.Hub.FloorSize / 2, WorldConfig.PLOT_SIZE.X / 2
+	local fits = #WorldConfig.PedestalLayout == WorldConfig.PEDESTALS_PER_PLOT
+	for i, a in WorldConfig.Plots do
+		local dx, dz = a.Center.X - floorC.X, a.Center.Z - floorC.Z
+		fits = fits and math.abs(dx) + ph <= floorH.X - 2 and math.abs(dz) + ph <= floorH.Z - 2
+		local px, pz = math.max(0, math.abs(hubC.LaunchPad.X - a.Center.X) - ph), math.max(0, math.abs(hubC.LaunchPad.Z - a.Center.Z) - ph)
+		fits = fits and math.sqrt(px * px + pz * pz) >= hubC.LaunchPadRadius + 6
+		for j = i + 1, #WorldConfig.Plots do
+			local b = WorldConfig.Plots[j].Center
+			fits = fits and (math.abs(a.Center.X - b.X) >= 2 * ph or math.abs(a.Center.Z - b.Z) >= 2 * ph)
+		end
+	end
+	check("plots on the floor, apart, clear of the pad", fits)
 	local rs, ss = 0, 0
 	for _, r in PetsConfig.Rarities do
 		rs += r.Chance

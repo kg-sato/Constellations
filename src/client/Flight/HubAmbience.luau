@@ -90,7 +90,7 @@ function M.Start(state: any)
 	folder.Parent = workspace
 	local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.2), NumberSequenceKeypoint.new(0.75, 0.3), NumberSequenceKeypoint.new(1, 1) })
 	-- motes over the plaza
-	local box = holder("Motes", Vector3.new(210, 24, 210), Vector3.new(0, top + 14, 0), folder)
+	local box = holder("Motes", Vector3.new(hub.FloorSize.X - 10, 24, hub.FloorSize.Z - 10), Vector3.new(hub.FloorCenter.X, top + 14, hub.FloorCenter.Z), folder)
 	emitter(box, 48, false, {
 		Texture = STAR,
 		Shape = Enum.ParticleEmitterShape.Box,

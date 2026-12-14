@@ -7,54 +7,76 @@ local WorldConfig = {}
 WorldConfig.MAX_PLAYERS = 8
 
 WorldConfig.Hub = {
-	FloorCenter = Vector3.new(0, 0, 0),
-	FloorSize = Vector3.new(220, 4, 220), -- top at Y = +2
+	FloorCenter = Vector3.new(0, 0, -10), -- x -100..100, z -110..90: the launch edge stays at z -110
+	FloorSize = Vector3.new(200, 4, 200), -- top at Y = +2
 	TopY = 2,
-	Spawn = CFrame.lookAt(Vector3.new(0, 2, 20), Vector3.new(0, 2, -100)), -- faces -Z down the runway
+	Spawn = CFrame.lookAt(Vector3.new(0, 2, -26), Vector3.new(0, 2, -100)), -- 49 studs from the pad, faces it
 	LaunchPad = Vector3.new(0, 2, -75),
 	LaunchPadRadius = 18, -- LaunchRequest valid only within this distance (studs, horizontal)
-	Shrine = Vector3.new(-42, 2, -28), -- Training Shrine; Day 2 P5: mirrored with the Wing Shop across X = 0
-	WingShop = Vector3.new(42, 2, -28),
-	DailyChest = Vector3.new(0, 2, 45),
+	Shrine = Vector3.new(-28, 2, -26), -- Training Shrine, mirrored with the Wing Shop: either side of the spawn
+	WingShop = Vector3.new(28, 2, -26),
+	DailyChest = Vector3.new(0, 2, 3),
+	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction station-proximity checks (BuyWing at WingShop, Train at Shrine, ClaimChest at DailyChest)
 }
 
--- 8 plots: 44 x 2 x 44 Classic Stud slabs, Plot_1..4 at X = -85, Plot_5..8 at X = +85, Z = -55, -3, +49, +101.
--- Slab centre Y = 1 (top at Y = 2, flush with the hub floor top). Each faces inward toward X = 0.
+-- 8 square plots in a U round the pad (Day 9): 1-4 west and east of it, 5-8 in a row to the south, nearest first, so the
+-- first players in a server get the closest plots. Every centre follows PLOT_SIZE: to grow the plots raise PLOT_SIZE
+-- (44 to 46 fits this floor; past that raise FloorSize too, gate0 checks both). Slab centre Y = 1.
 WorldConfig.PLOT_SIZE = Vector3.new(44, 2, 44)
 WorldConfig.PLOT_TOP_Y = 2
 WorldConfig.PEDESTALS_PER_PLOT = 10
-WorldConfig.Plots = {} :: { { Index: number, Center: Vector3, FacingX: number } }
+WorldConfig.Plots = {} :: { { Index: number, Center: Vector3, Facing: Vector3 } }
 do
-	local zs = { -55, -3, 49, 101 }
-	for i = 1, 8 do
-		local left = i <= 4
-		local z = zs[((i - 1) % 4) + 1]
-		WorldConfig.Plots[i] = { Index = i, Center = Vector3.new(if left then -85 else 85, 1, z), FacingX = if left then 1 else -1 }
+	local size, gap = WorldConfig.PLOT_SIZE.X, 2
+	local frontX, northZ = 44, -80 -- front edge of the west / east plots; north edge of plots 1 and 2
+	local colX, z1 = frontX + size / 2, northZ + size / 2
+	local z2 = z1 + size + gap
+	local rowZ = northZ + 2 * size + gap + 6 + size / 2 -- 6: the south lane
+	local inX, outX = 1 + size / 2, 1 + size + gap + size / 2
+	local east, north = Vector3.new(1, 0, 0), Vector3.new(0, 0, -1)
+	for i, p in {
+		{ -colX, z1, east }, { colX, z1, -east }, { -colX, z2, east }, { colX, z2, -east },
+		{ -inX, rowZ, north }, { inX, rowZ, north }, { -outX, rowZ, north }, { outX, rowZ, north },
+	} :: { { any } } do
+		WorldConfig.Plots[i] = { Index = i, Center = Vector3.new(p[1], 1, p[2]), Facing = p[3] }
 	end
 end
 
--- Pedestal sockets: 2 rows of 5 on the plot slab top, local to the plot centre (X toward the hub = +FacingX).
+-- Plot-local frame at Y 0: X = across the front, -Z = toward the open front, +Z = toward the back fence.
+function WorldConfig.PlotCFrame(plotIndex: number): CFrame
+	local plot = WorldConfig.Plots[plotIndex]
+	local c = Vector3.new(plot.Center.X, 0, plot.Center.Z)
+	return CFrame.lookAt(c, c + plot.Facing)
+end
+
+-- Pedestals by slot: U across and V back from the plot centre, Bay = clear floor a pet may fill (studs), K = pedestal
+-- scale. Slots are in unlock order; shared/PedestalPlan gives the biggest pets the biggest bays.
+WorldConfig.PedestalLayout = {
+	{ U = 0, V = 3, Bay = 20, K = 2 }, -- centre stage
+	{ U = -13.5, V = 14.5, Bay = 12, K = 1.5 },
+	{ U = 13.5, V = 14.5, Bay = 12, K = 1.5 },
+	{ U = 0, V = -15, Bay = 9, K = 1.25 },
+	{ U = -14.5, V = -10, Bay = 11, K = 1.25 },
+	{ U = 14.5, V = -10, Bay = 11, K = 1.25 },
+	{ U = -17, V = 2.5, Bay = 6, K = 1 },
+	{ U = 17, V = 2.5, Bay = 6, K = 1 },
+	{ U = -7.5, V = -18.5, Bay = 5, K = 1 },
+	{ U = 7.5, V = -18.5, Bay = 5, K = 1 },
+} :: { { U: number, V: number, Bay: number, K: number } }
+for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
+	local k = WorldConfig.PLOT_SIZE.X / 44
+	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k
+end
+
 function WorldConfig.PedestalPosition(plotIndex: number, slot: number): Vector3
-	local plot = WorldConfig.Plots[plotIndex]
-	local row = if slot <= 5 then 0 else 1 -- row 0 nearer the hub
-	local col = (slot - 1) % 5 -- 0..4 along Z
-	local x = plot.Center.X + plot.FacingX * (8 - row * 14)
-	local z = plot.Center.Z + (col - 2) * 8
-	return Vector3.new(x, WorldConfig.PLOT_TOP_Y, z)
+	local p = WorldConfig.PedestalLayout[slot]
+	return WorldConfig.PlotCFrame(plotIndex) * Vector3.new(p.U, WorldConfig.PLOT_TOP_Y, p.V)
 end
 
--- Owner banner sign position (back edge of the plot, facing the hub).
+-- Owner banner sign position (back edge of the plot, facing the front).
 function WorldConfig.BannerPosition(plotIndex: number): Vector3
-	local plot = WorldConfig.Plots[plotIndex]
-	return Vector3.new(plot.Center.X - plot.FacingX * 18, WorldConfig.PLOT_TOP_Y, plot.Center.Z)
-end
-
--- Where a player stands when teleported home (front edge of the plot).
-function WorldConfig.PlotSpawn(plotIndex: number): CFrame
-	local plot = WorldConfig.Plots[plotIndex]
-	local p = Vector3.new(plot.Center.X + plot.FacingX * 18, WorldConfig.PLOT_TOP_Y + 3, plot.Center.Z)
-	return CFrame.lookAt(p, Vector3.new(plot.Center.X, p.Y, plot.Center.Z))
+	return WorldConfig.PlotCFrame(plotIndex) * Vector3.new(0, WorldConfig.PLOT_TOP_Y, WorldConfig.PLOT_SIZE.X / 2 - 4)
 end
 
 -- Return-to-hub point after a landing (in front of the launch pad, facing it).

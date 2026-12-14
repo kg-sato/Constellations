@@ -1089,7 +1089,7 @@ local function refreshPedestal(ped: BasePart)
 	end
 	local socket = ped:FindFirstChild("PetSocket")
 	local pos = if socket and socket:IsA("Attachment") then socket.WorldPosition else (ped.CFrame * CFrame.new(0, ped.Size.Y / 2, 0)).Position
-	local dir = if math.abs(pos.X) > 1 then Vector3.new(-math.sign(pos.X), 0, 0) else Vector3.new(0, 0, -1) -- face the hub walkway
+	local dir = (if socket and socket:IsA("Attachment") then socket.WorldCFrame else ped.CFrame).LookVector -- the plot's open front
 	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
 	local flying = model:GetAttribute("Flying") == true
 	local base = CFrame.lookAt(pos, pos + dir) + Vector3.new(0, if flying then 0.8 * scale else 0.05, 0)

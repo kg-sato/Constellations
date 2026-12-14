@@ -26,7 +26,7 @@ try:
             break
         time.sleep(2)
     # a fresh profile spawns in the Launchpad scene: step off to the plaza, then let loading work settle
-    print(studio.run(LP + "if p.Character then p.Character:PivotTo(CFrame.new(0, 7, 20)) end return 'plaza'", "Client").strip().splitlines()[-1])
+    print(studio.run(LP + "if p.Character then p.Character:PivotTo(CFrame.new(0, 7, -26)) end return 'plaza'", "Client").strip().splitlines()[-1])
     time.sleep(8)
     rows = {"client": [], "server": []}
     top = ""

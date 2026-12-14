@@ -79,16 +79,17 @@ add("hub_from_runway", [0, 45, -150], [0, 0, 0])
 add("hub_low", [0, 12, 95], [0, 10, -60])
 add("pad_close", [22, 14, -45], [0, 2, -80])
 add("pad_top", [0, 40, -55], [0, 0, -80])
-# Wing Shop and Shrine stand at (+-42, 2, -28) since the Day 2 P5 mirror (WorldConfig.Hub)
-add("wingshop", [66, 16, 4], [42, 10, -28])
-add("wingshop_front", [57, 11, -11], [42, 9, -28])  # close-up on the same diagonal the station faces
-add("shrine", [-66, 16, 4], [-42, 10, -28])
-add("shrine_front", [-21, 12, -14], [-42, 9, -28])  # the shrine opens toward the runway
+# Wing Shop and Shrine stand at (+-28, 2, -26), either side of the spawn (WorldConfig.Hub, Day 9)
+add("wingshop", [0, 16, 2], [28, 10, -26])
+add("wingshop_front", [8, 12, -13], [28, 9, -26])
+add("shrine", [0, 16, 2], [-28, 10, -26])
+add("shrine_front", [-8, 12, -13], [-28, 9, -26])  # the shrine opens toward the runway
 add("eggs_left", [-20, 14, -20], [-30, 3, -70])
 add("eggs_right", [20, 14, -20], [30, 3, -70])
-add("plots_left", [-20, 45, 60], [-85, 2, 20])
-add("plots_right", [20, 45, 60], [85, 2, 20])
-add("plot_close", [-55, 18, 40], [-85, 3, 40])
+add("plots_left", [-5, 45, 5], [-66, 2, -35])
+add("plots_right", [5, 45, 5], [66, 2, -35])
+add("plots_south", [0, 45, -25], [0, 2, 38])
+add("plot_close", [-34, 18, -58], [-66, 3, -58])
 # corridor sections, and mid-air views down past the tunnel (Day 3: no ground slabs)
 GATE_S = [450, 975, 1575, 2325, 3150]  # arch gates at the start of sections 2..6 (path distance)
 for i, s in enumerate(ZONE_MID, 1):
@@ -101,7 +102,7 @@ for i, s in enumerate(ZONE_MID, 1):  # replaces the old ground{i} slab stills: o
 # hero: avatar with each wing tier on the pad, then flying through its section
 for t, w in enumerate(WINGS, 1):  # back 3/4 on the open floor, facing the runway and gate (the pad glow hid the body)
     # 14 studs back and above the shoulders: the baked shells are bigger than the old wings, which a 11-stud camera cropped
-    add(f"hero_hub_t{t}", [-26, AV_Y + 5, 63], [-30, AV_Y + 3, 50], {"avatars": [{"pos": [-30, AV_Y, 50], "yaw": 0, "wing": w}], "pets": []})
+    add(f"hero_hub_t{t}", [4, AV_Y + 5, -22], [0, AV_Y + 3, -35], {"avatars": [{"pos": [0, AV_Y, -35], "yaw": 0, "wing": w}], "pets": []})
 for t, w in enumerate(WINGS, 1):
     s = ZONE_MID[t - 1]
     av = wp(s, 0, 5)
@@ -114,9 +115,9 @@ for i, pets in enumerate(ZONE_PETS, 1):
     spec = {"avatars": [], "pets": [{"id": p, "pos": [(k - 1.5) * 6.5, HUB_Y, -20], "yaw": 180} for k, p in enumerate(pets)]}
     add(f"pets_zone{i}", [0, 6.5, -6], [0, 4, -20], spec)
 # REF-197: the avatar stands beside (not in front of) the pet, camera low and far enough that the 2.5x pet towers
-add("colossal_secret", [-18, 6, 66], [-33, 8, 40], {"avatars": [{"pos": [-28, AV_Y, 37], "yaw": 110, "wing": "FeatherStarter"}],
-                                                   "pets": [{"id": "NebulaDragon", "pos": [-37, HUB_Y, 39], "yaw": 200, "scale": 2.5}]})
-add("colossal_secret_low", [-21, 2.6, 58], [-33, 9.5, 39])
+add("colossal_secret", [12, 6, -4], [-3, 8, -30], {"avatars": [{"pos": [2, AV_Y, -33], "yaw": 110, "wing": "FeatherStarter"}],
+                                                   "pets": [{"id": "NebulaDragon", "pos": [-7, HUB_Y, -31], "yaw": 200, "scale": 2.5}]})
+add("colossal_secret_low", [9, 4, -12], [-3, 9.5, -31])
 add("giant_pegasus", [12, 7, -6], [0, 6, -26], {"avatars": [{"pos": [8, AV_Y, -20], "yaw": 200, "wing": "PrismFeathers"}],
                                                 "pets": [{"id": "RainbowPegasus", "pos": [-4, HUB_Y, -28], "yaw": 160, "scale": 1.75}]})
 # Day 6: closer together, turned to a three-quarter view and shot from further back: the real animals are slim

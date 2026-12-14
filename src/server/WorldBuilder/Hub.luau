@@ -117,6 +117,7 @@ local function buildCore(ctx: Ctx): Model
 	-- owner 2026-12-07 (pixel style, REF-057 divots and points): the voxel underside replaces the layers and hanging rocks
 	local under = Util.Asset(ctx, "Props", "HubUnderside")
 	if under then
+		under:ScaleTo(under:GetScale() * size.X / 220) -- sculpted for a 220-stud floor
 		local _, ext = under:GetBoundingBox()
 		under:PivotTo(CFrame.new(centre.X, y - ext.Y, centre.Z))
 		under.Name = "Underside"
@@ -156,7 +157,7 @@ local function buildCore(ctx: Ctx): Model
 
 	-- Rim: light trim on the floor edges. Outer faces overhang the floor edge by 0.3 (never in the floor's side
 	-- planes); W/E rims run full depth, N/S rims fit between them (edge contact only) and stop 0.4 short of any plot
-	-- slab that overhangs that edge (plots 4 and 8 hang over +Z).
+	-- slab that overhangs that edge (none does since Day 9).
 	local rimFolder = Util.Folder("Rim", model)
 	local rimW, out = 2, 0.3
 	local ex, ez = hx + out, hz + out
@@ -165,7 +166,7 @@ local function buildCore(ctx: Ctx): Model
 	local function freeHalf(sign: number): number
 		local half = ex - rimW
 		for _, p in WC.Plots do
-			if sign * p.Center.Z + plotHalf.Z > hz then
+			if sign * (p.Center.Z - centre.Z) + plotHalf.Z > hz then
 				half = math.min(half, math.abs(p.Center.X) - plotHalf.X - 0.4)
 			end
 		end
@@ -224,7 +225,7 @@ local function buildCore(ctx: Ctx): Model
 		local edgeZ = centre.Z + sz * gz
 		local bumps: { { X0: number, X1: number, Far: number } } = {}
 		for _, p in WC.Plots do
-			if sz * p.Center.Z + plotHalf.Z > hz then
+			if sz * (p.Center.Z - centre.Z) + plotHalf.Z > hz then
 				table.insert(bumps, { X0 = p.Center.X - plotHalf.X, X1 = p.Center.X + plotHalf.X, Far = p.Center.Z + sz * (plotHalf.Z + 0.5) })
 			end
 		end
@@ -267,14 +268,13 @@ local function buildCore(ctx: Ctx): Model
 	local padR: number = hub.LaunchPadRadius
 	local z0, z1 = spawnPos.Z + 4.5, pad.Z + padR - 0.5
 	Part({ Name = "Runway", Size = Vector3.new(12, 0.3, z0 - z1), CFrame = CFrame.new(pad.X, top + 0.07, (z0 + z1) / 2), Color = C.Runway, Solid = true, Shadow = false, Parent = model })
-	local zA, zB = spawnPos.Z - 14, z1 + 8
-	for k = 0, 3 do
-		chevron(model, CFrame.new(pad.X, top + 0.24, zA + (zB - zA) * k / 3), 5, 0.9, 0.22, C.Arrow, nil, nil, 0.05)
+	for _, dz in { 6, 12 } do
+		chevron(model, CFrame.new(pad.X, top + 0.24, z1 + dz), 5, 0.9, 0.22, C.Arrow, nil, nil, 0.05)
 	end
 
 	-- Runway lamps (no lights: neon bulbs only, readable at any graphics quality), 8 studs either side of the centre.
-	for k = 0, 3 do
-		local lz = spawnPos.Z - 10 - k * 15
+	for _, dz in { 5.5, 13.5 } do
+		local lz = z1 + dz
 		for _, sx in { -1, 1 } do
 			-- Day 5: a lantern post (LampPost + its Neon LampPostGlow) when the prop is installed
 			if not prop(ctx, "LampPost", CFrame.new(pad.X + sx * 8, top, lz), model) then
@@ -286,8 +286,8 @@ local function buildCore(ctx: Ctx): Model
 
 	-- Trees (trunks solid), bushes and clouds under the island edges. Day 2 P5: every one is a mirrored pair across
 	-- X = 0 with the same scale and colour; yaws and side offsets mirror too (sx).
-	local function tree(fx: number, fz: number, s: number, pink: boolean, yaw: number)
-		local base = Vector3.new(centre.X + fx * hx, top - 0.1, centre.Z + fz * hz)
+	local function tree(x: number, z: number, s: number, pink: boolean, yaw: number)
+		local base = Vector3.new(x, top - 0.1, z)
 		-- owner 2026-12-07 (pixel style): voxel trees; the trunk stays as an invisible solid collider
 		local v = Util.Asset(ctx, "Props", if pink then "VoxTreePink" else "VoxTree")
 		local trunk = Cyl("Trunk", base, 5 * s, 1.4 * s, C.Trunk, model, true)
@@ -300,18 +300,22 @@ local function buildCore(ctx: Ctx): Model
 			v.Parent = model
 			return
 		end
-		local side = if fx < 0 then -1 else 1
+		local side = if x < 0 then -1 else 1
 		Ball("Leaves", base + Vector3.new(0, 5.6 * s, 0), 6 * s, C.Leaf, model)
 		Ball("Leaves", base + Vector3.new(side * 1.3 * s, 7.6 * s, 0.7 * s), 4 * s, C.Leaf2, model)
 	end
-	for i, t in { { 0.36, 0.84, 1.35, false }, { 0.47, 0.05, 1.22, true }, { 0.19, 0.67, 1.15, false } } do
+	-- Day 9: behind the fences and on the launch edge, clear of the plots, the lane and Gate_1's pillars (+-74, -101)
+	for i, t in {
+		{ 94, -58, 1.05, false }, { 94, -12, 1.15, true }, { 46, 75, 1.35, false },
+		{ 92, 75, 1.22, true }, { 54, -94, 1.15, true }, { 92, -94, 1.2, false },
+	} :: { { any } } do
 		for _, sx in { -1, 1 } do
 			tree(sx * t[1], t[2], t[3], t[4], sx * i * 1.3)
 		end
 	end
-	for _, b in { { 0.3, 0.84 }, { 0.42, 0.1 }, { 0.2, 0.61 } } do
+	for _, b in { { 12, 76 }, { 69, 68 }, { 94, -35 } } do
 		for _, sx in { -1, 1 } do
-			local bp = Vector3.new(centre.X + sx * b[1] * hx, top, centre.Z + b[2] * hz)
+			local bp = Vector3.new(sx * b[1], top, b[2])
 			-- Day 5: a trimmed stud hedge with flowers; the two offset cubes stay as the fallback
 			if not prop(ctx, "Hedge", CFrame.new(bp) * CFrame.Angles(0, sx * 0.3, 0), model, { Solid = true }) then
 				-- blocky bushes (pixel style): two offset cubes, heights 0.07 apart so no faces share a plane
@@ -320,22 +324,19 @@ local function buildCore(ctx: Ctx): Model
 			end
 		end
 	end
-	-- Day 5 lobby dressing (mirrored pairs across X = 0, clear of the walkways): planters between the runway lamps,
-	-- benches beside the plaza and station walkways (facing them), pennants at the pad approach and behind the plaza,
-	-- crates either side of the Daily Chest and two star statues facing the spawn before the pad.
-	local spawnZ: number = hub.Spawn.Position.Z
-	local station: Vector3 = hub.WingShop
+	-- Day 5 lobby dressing (mirrored pairs across X = 0, clear of the walkways): planters at the plaza's corners, benches
+	-- beside the Daily Chest, pennants at the pad approach and behind the plaza, crates either side of the chest and two
+	-- star statues facing the spawn before the pad.
 	local chestAt: Vector3 = hub.DailyChest
 	local FLAGS = { RGB(255, 120, 205), RGB(80, 215, 255), RGB(255, 205, 70) }
 	for _, sx in { -1, 1 } do
-		for _, lz in { spawnZ - 17.5, spawnZ - 32.5 } do
-			prop(ctx, "Planter", CFrame.new(pad.X + sx * 10.5, top, lz), model, { Solid = true })
+		for _, dz in { -10, 10 } do
+			prop(ctx, "Planter", CFrame.new(sx * 18.5, top, spawnPos.Z + dz), model, { Solid = true })
 		end
 		local turn = CFrame.Angles(0, math.pi, 0)
-		prop(ctx, "Bench", CFrame.new(sx * 32, top, spawnZ + 5.6), model, { Solid = true }) -- faces the plaza walkway (-Z)
-		prop(ctx, "Bench", CFrame.new(sx * 24, top, station.Z - 5.6) * turn, model, { Solid = true }) -- faces the station walkway (+Z)
+		prop(ctx, "Bench", CFrame.new(sx * 10, top, chestAt.Z - 9), model, { Solid = true }) -- faces the plaza (-Z)
 		prop(ctx, "FlagPole", CFrame.new(pad.X + sx * (padR + 8), top, pad.Z + 14) * (if sx < 0 then turn else CFrame.identity), model, { Tint = FLAGS[if sx < 0 then 1 else 2] })
-		prop(ctx, "FlagPole", CFrame.new(sx * 21, top, spawnZ + 14) * (if sx < 0 then turn else CFrame.identity), model, { Tint = FLAGS[3] })
+		prop(ctx, "FlagPole", CFrame.new(sx * 20, top, spawnPos.Z + 18) * (if sx < 0 then turn else CFrame.identity), model, { Tint = FLAGS[3] })
 		prop(ctx, "Crates", CFrame.new(chestAt.X + sx * 10.5, top, chestAt.Z + 3) * CFrame.Angles(0, sx * 0.5, 0), model, { Solid = true })
 		prop(ctx, "StarStatue", CFrame.new(pad.X + sx * 14.5, top, pad.Z + padR + 11) * turn, model, { Solid = true }) -- front toward the spawn (+Z)
 	end
@@ -366,7 +367,7 @@ local function buildCore(ctx: Ctx): Model
 	-- around the spawn, a smaller medallion under the Daily Chest, and stone walkways out to the stations and plots.
 	-- Heights over the floor top: plaza discs +0.30 .. +0.62 in 0.08 steps (above the runway's +0.22), compass bars +0.47 .. +0.53, chest
 	-- medallion +0.14 (under the chest trim), walkways +0.16 (under the runway, plaza, station platforms and plot slabs
-	-- they tuck 0.5 into; branches meet the spines edge to edge).
+	-- they tuck 0.5 into; the frontage walks meet the lane edge to edge).
 	local plazaR = 15
 	for i, d in { { 2 * plazaR, C.Stone }, { 2 * plazaR - 5, C.Gold }, { 2 * plazaR - 6.6, C.ArchBlue }, { 12, C.Stone }, { 9, C.Gold } } do
 		local disc = Cyl("Plaza", Vector3.new(spawnPos.X, top - 0.1, spawnPos.Z), 0.32 + 0.08 * i, d[1], d[2], model, true)
@@ -389,22 +390,17 @@ local function buildCore(ctx: Ctx): Model
 		})
 	end
 	walk(chest.X, spawnPos.Z + plazaR - 0.5, chest.X, chest.Z - 6.5, 5) -- plaza -> chest medallion
-	local spineX = hx - 52 -- 58: just inside the plots' inner edge (63)
+	-- Day 9: a frontage walk along the open side of the west and east plots, ending at the south lane before plots 5-8
+	local p1, p5 = WC.Plots[1].Center, WC.Plots[5].Center
+	local frontX = math.abs(p1.X) - plotHalf.X - 3
+	local laneZ = p5.Z - plotHalf.Z - 3
+	local laneEnd = math.abs(WC.Plots[8].Center.X) + plotHalf.X + 1
 	for _, sx in { -1, 1 } do
 		local station: Vector3 = if sx < 0 then hub.Shrine else hub.WingShop
-		walk(sx * 5.5, station.Z, sx * (math.abs(station.X) - 3), station.Z, 5) -- runway -> station platform (inner edge |X| - 3.5)
-		walk(sx * (math.abs(station.X) + 9), station.Z, sx * (spineX - 2.5), station.Z, 5) -- station -> spine
-		walk(sx * (plazaR - 0.5), spawnPos.Z, sx * (spineX - 2.5), spawnPos.Z, 5) -- plaza -> spine
-		local zs = {}
-		for _, p in WC.Plots do
-			if p.Center.X * sx > 0 then
-				table.insert(zs, p.Center.Z)
-				walk(sx * (spineX + 2.5), p.Center.Z, sx * (math.abs(p.Center.X) - plotHalf.X + 0.5), p.Center.Z, 5) -- spine -> plot
-			end
-		end
-		table.sort(zs)
-		walk(sx * spineX, zs[1] - 2.5, sx * spineX, zs[#zs] + 2.5, 5)
+		walk(sx * (plazaR - 0.5), station.Z, sx * (math.abs(station.X) - 4), station.Z, 5) -- plaza -> station front
+		walk(sx * frontX, p1.Z - plotHalf.Z, sx * frontX, laneZ - 2.5, 5)
 	end
+	walk(-laneEnd, laneZ, laneEnd, laneZ, 5)
 	return model
 end
 

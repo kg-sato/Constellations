@@ -9,10 +9,10 @@ import studio  # noqa: E402
 
 LP = "local p = game:GetService('Players').LocalPlayer "
 # name, start (x, z), centre (x, z), keep
-CASES = [("HubChest", (0, 33), (0, 45), 2.0), ("StarStatue", (14.5, -36), (14.5, -46), 1.4), ("ShopPillar", (30, -37.5), (42, -37.5), 1.0),
-         ("ShrinePillar", (-30, -37.5), (-42, -37.5), 1.0), ("Planter", (10.5, 12), (10.5, 2.5), 1.4), ("Hedge", (36.3, 1), (46.2, 11), 1.0),
-         ("PlotFenceBack", (98, -55), (106, -55), 0.4), ("PadPylon", (21.5, -70), (21.5, -81), 1.0), ("Bench", (32, 35), (32, 25.6), 0.8),
-         ("Crates", (10.5, 58), (10.5, 48), 1.4)]
+CASES = [("HubChest", (0, -9), (0, 3), 2.0), ("StarStatue", (14.5, -36), (14.5, -46), 1.4), ("ShopPillar", (16, -35.5), (28, -35.5), 1.0),
+         ("ShrinePillar", (-16, -35.5), (-28, -35.5), 1.0), ("Planter", (18.5, -27), (18.5, -36), 1.4), ("Hedge", (12, 66), (12, 76), 1.0),
+         ("PlotFenceBack", (79, -58), (87, -58), 0.4), ("PadPylon", (21.5, -70), (21.5, -81), 1.0), ("Bench", (10, -14), (10, -6), 0.8),
+         ("Crates", (10.5, 14), (10.5, 6), 1.4)]
 WALK = LP + """
 local hrp = p.Character.HumanoidRootPart
 local hum = p.Character:FindFirstChildOfClass('Humanoid')

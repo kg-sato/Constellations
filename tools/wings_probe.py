@@ -42,7 +42,7 @@ try:
                 break
             time.sleep(0.5)
         time.sleep(1.2)
-        studio.run(LP + "p.Character:PivotTo(CFrame.new(30, 7, 30)) return 1", "Client")
+        studio.run(LP + "p.Character:PivotTo(CFrame.new(16, 7, -10)) return 1", "Client")
         time.sleep(0.8)
         rep[f"t{tier}_rig"] = studio.run(RIG, "Client").splitlines()[-1]
         print(rep[f"t{tier}_rig"])

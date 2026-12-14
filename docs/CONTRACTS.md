@@ -167,7 +167,7 @@ Timing bar bands bottom -> top: Red, Orange, Yellow, Lime, Green (`UITheme.Color
 
 ## 10. Workspace (built in Edit by `ServerStorage.WorldBuilder`, S3)
 
-`workspace.HubIsland` (Floor 220x4x220 at (0,0,0), SpawnLocation (0,2,20) facing -Z, LaunchPad (0,2,-75), Shrine (-35,2,-25), WingShop (35,2,-25), DailyChest (0,2,45)), `workspace.Plots.Plot_<1..8>` (Base 44x2x44, Pedestal_<1..10> with Attachment `PetSocket` on top, Banner), `workspace.SkyCorridor` (SectionGates/Gate_<z>, FloatingDecor/*, StormClouds/<SpawnPlan cloud Id>), `workspace.GroundBiomes.Biome_<z>` (Y = -40, width 160, Attachment `LandingTarget`). Coordinates: `Config/WorldConfig.luau`, `Shared/CorridorMath.luau`, `Config/ZonesConfig.luau`. Entry point: `WorldBuilder/Build.luau` returns `{ Build = function(opts): string }` (idempotent: deletes and rebuilds only the objects it owns, returns a report).
+`workspace.HubIsland` (Day 9 layout: Floor 200x4x200 at (0,0,-10), SpawnLocation (0,2,-26) facing -Z, LaunchPad (0,2,-75), Shrine (-28,2,-26), WingShop (28,2,-26), DailyChest (0,2,3); plots in a U round the pad, nearest first, table in docs/DAY9_PLAN.md section 4), `workspace.Plots.Plot_<1..8>` (Base 44x2x44, Pedestal_<1..10> with Attachment `PetSocket` on top, Banner), `workspace.SkyCorridor` (SectionGates/Gate_<z>, FloatingDecor/*, StormClouds/<SpawnPlan cloud Id>), `workspace.GroundBiomes.Biome_<z>` (Y = -40, width 160, Attachment `LandingTarget`). Coordinates: `Config/WorldConfig.luau`, `Shared/CorridorMath.luau`, `Config/ZonesConfig.luau`. Entry point: `WorldBuilder/Build.luau` returns `{ Build = function(opts): string }` (idempotent: deletes and rebuilds only the objects it owns, returns a report).
 
 ## 11. Flight run lifecycle
 

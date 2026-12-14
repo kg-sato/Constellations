@@ -1,7 +1,7 @@
 --!strict
 -- HubServer (S1b, Wave 1): the HubAction dispatcher (docs/CONTRACTS.md section 4) except
 -- TriggerSalute (SaluteServer), ReturnToHub (FlightServer) and PromptPurchase (MonetizationServer);
--- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income, auto-collect, Overdrive, the
+-- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income (banked every 5 s), Overdrive, the
 -- Training Shrine and the Closest Upgrade toast; character wings; section breakthroughs.
 -- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing; Wave 2: RefreshPedestals.
 -- Equip actions need ActiveState "Hub"; BuyWing / Train / ClaimChest need the station within StationRadius.
@@ -30,13 +30,14 @@ type PlayerState = {
 	training: boolean,
 	trainAcc: number,
 	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
+	collectAcc: number, -- seconds since the last pedestal payout
 	conns: { RBXScriptConnection }, -- character connections, disconnected on leave
 }
 
 local HubServer = {}
 
 local PEDESTALS: number = WorldConfig.PEDESTALS_PER_PLOT -- 10 per plot; MaxPedestals never exceeds it
-local AUTO_COLLECT_RADIUS = 7 -- studs (XZ) between the owner and a pedestal
+local AUTO_COLLECT_SECONDS = 5 -- pedestal Stardust is banked this often while the owner is in the hub (Day 9)
 local MAX_TICK_DT = 3 -- a server hitch never pays more than this many seconds at once
 local CLOSEST_UPGRADE_FRACTION = 0.8
 local INDEX_SPEED_PCT = 10 -- section clears after the first one (GDD 2: "+1 Pedestal or +10% Speed")
@@ -240,14 +241,6 @@ local function plotModel(index: number?): Instance?
 	end
 	local plots = workspace:FindFirstChild("Plots")
 	return if plots then plots:FindFirstChild("Plot_" .. index) else nil
-end
-
-local function pedestalPos(plot: Instance?, plotIndex: number, k: number): Vector3
-	local ped = plot and plot:FindFirstChild("Pedestal_" .. k)
-	if ped and ped:IsA("PVInstance") then
-		return ped:GetPivot().Position
-	end
-	return WorldConfig.PedestalPosition(plotIndex, k)
 end
 
 -- Pedestal attributes of the owner's plot (CONTRACTS 5). setIf skips unchanged values, so the 1 Hz tick only
@@ -1212,7 +1205,7 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, conns = {} }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, collectAcc = 0, conns = {} }
 	state[player] = st
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
@@ -1334,12 +1327,8 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		pm.RecomputeLuck(player)
 		pm.PushSnapshot(player, { "OverdriveCharge", "OverdriveRemaining" })
 	end
-	-- plot income, auto-collected while the owner stands next to a pedestal
+	-- plot income: accrues all the time, banked every AUTO_COLLECT_SECONDS in the hub (so a run pays out on return)
 	local pct, indexCount, mult = incomeContext(player, data)
-	local hrp = rootPart(player)
-	local plotIndex = st.plot
-	local plot = plotModel(plotIndex)
-	local collected = 0
 	for k = 1, maxPed(player) do
 		local rec = data.PlotSlots[k]
 		local rate = slotRate(data, k, pct, indexCount, mult)
@@ -1347,12 +1336,11 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 			rec.PendingStardust += rate * dt
 			rec.LastTickUnix = nowUnix
 		end
-		if hrp and plotIndex and rec.PendingStardust >= 1 and xzDist(hrp.Position, pedestalPos(plot, plotIndex, k)) <= AUTO_COLLECT_RADIUS then
-			collected += takeWhole(rec)
-		end
 	end
-	if collected > 0 then
-		pm.AddStardust(player, collected, "Gameplay", "PedestalIncome")
+	st.collectAcc += dt
+	if st.collectAcc >= AUTO_COLLECT_SECONDS and inHub(player) then
+		st.collectAcc = 0
+		collect(player, data, 1, PEDESTALS)
 	end
 	-- Training Shrine: 1 x wing WingPowerMult x Overdrive x DoubleWingPower per second
 	if st.training then
@@ -1441,6 +1429,14 @@ end
 
 function HubServer.Init(c: any)
 	ctx = c
+	-- new characters are born with this speed, so no later server write can undo FlightClient's launch-pad lock
+	game:GetService("StarterPlayer").CharacterWalkSpeed = WorldConfig.Hub.WalkSpeed
+	for _, player in Players:GetPlayers() do
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.WalkSpeed = WorldConfig.Hub.WalkSpeed
+		end
+	end
 	pm = c.Get("ProfileManager")
 	resultRemote = c.Remotes.Get("HubActionResult")
 	notifyRemote = c.Remotes.Get("Notify")

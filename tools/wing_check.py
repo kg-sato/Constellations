@@ -24,7 +24,7 @@ return string.format('tier %%d parts=%%d visible=%%d flaps=%%d spins=%%d', %d, n
 
 BACK = LP + """
 local RunService = game:GetService('RunService')
-p.Character:PivotTo(CFrame.new(0, 6, 20))
+p.Character:PivotTo(CFrame.new(0, 6, -26))
 pcall(function() RunService:UnbindFromRenderStep('QAWingCam') end)
 RunService:BindToRenderStep('QAWingCam', Enum.RenderPriority.Camera.Value + 1, function()
   local cam, hrp = workspace.CurrentCamera, p.Character and p.Character:FindFirstChild('HumanoidRootPart')

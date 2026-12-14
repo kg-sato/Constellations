@@ -30,14 +30,14 @@ try:
         time.sleep(2)
     time.sleep(3)
     if "hub" in want:
-        studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, 20)) return 1", "Client")
+        studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, -26)) return 1", "Client")
         time.sleep(1.5)
         sweep("hub")
     if "pad" in want:
         # Day 4: a profile that has never flown gets the short first-launch scene (no power card, a tap hint); Play starts
         # on a fresh profile, so that scene is swept first into qa/ui_sweep/pad_first
         # (leave the pad first: a fresh profile spawns in the scene, and a move inside it would skip the glide to the centre)
-        studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, 20)) return 1", "Client")
+        studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, -26)) return 1", "Client")
         time.sleep(2.5)
         studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
         time.sleep(2.5)
@@ -46,7 +46,7 @@ try:
         ui_sweep.main()
         # then the usual scene: a client-only BestZone makes this client a returning player (the server keeps its own)
         studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "X"}]})
-        studio.run(LP + "p:SetAttribute('BestZone', 1) p.Character:PivotTo(CFrame.new(0, 7, 20)) return 1", "Client")
+        studio.run(LP + "p:SetAttribute('BestZone', 1) p.Character:PivotTo(CFrame.new(0, 7, -26)) return 1", "Client")
         time.sleep(2.5)
         studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
         time.sleep(2.5)
@@ -66,7 +66,7 @@ try:
         else:
             sweep("pad")
         studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "X"}]})
-        studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, 20)) return 1", "Client")
+        studio.run(LP + "p.Character:PivotTo(CFrame.new(0, 7, -26)) return 1", "Client")
         time.sleep(2)
     if "summary" in want:
         # the summary camera frames the player left of the card for the viewport it starts on, so replay it per device
