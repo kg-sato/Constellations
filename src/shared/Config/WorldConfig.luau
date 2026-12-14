@@ -77,6 +77,12 @@ function WorldConfig.BannerPosition(plotIndex: number): Vector3
 	return WorldConfig.PlotCFrame(plotIndex) * Vector3.new(0, WorldConfig.PLOT_TOP_Y, WorldConfig.PLOT_SIZE.X / 2 - 4)
 end
 
+-- Day 10: where the player of this plot wakes up after a flight (Pets/WakeSets), far behind the hub and turned away from it
+-- and from the corridor; one spot a plot, so two players never share one.
+function WorldConfig.WakeSpot(plotIndex: number): CFrame
+	return CFrame.new((plotIndex - 4.5) * 400, 700, 2600) * CFrame.Angles(0, math.pi, 0)
+end
+
 -- Return-to-hub point after a landing (in front of the launch pad, facing it).
 WorldConfig.ReturnPoint = CFrame.lookAt(Vector3.new(0, 5, -50), Vector3.new(0, 5, -75))
 

@@ -52,6 +52,8 @@ do
 	end
 end
 
+local WakeSets = require((PetsFolder :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
+
 local M = {}
 
 export type Payload = {
@@ -1877,6 +1879,9 @@ function M.Init(c: any)
 end
 
 function M.Start(_c: any)
+	if RunService:IsStudio() then
+		WakeSets.QA(localPlayer(), WorldConfig.WakeSpot)
+	end
 	-- Beat 0 (stamina 0): the letterbox bars slide in with the stall, before the reveal payload arrives; a run that ends
 	-- without a reveal takes them back out (DynamicHUD fades the flight gauges on the same change)
 	State.Signals.FlightStateChanged:Connect(function(new: string)

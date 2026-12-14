@@ -3232,5 +3232,19 @@
   "assetId": "109139578083222",
   "name": "Constellation TeslaCoil",
   "time": "2026-12-14 10:05"
+ },
+ {
+  "file": "assets\\models\\HubProps\\PlotFence.glb",
+  "type": "Model",
+  "assetId": "110491085401182",
+  "name": "Constellation_HubProp_PlotFence",
+  "time": "2026-12-14 14:39"
+ },
+ {
+  "file": "assets\\models\\HubProps\\PenNest.glb",
+  "type": "Model",
+  "assetId": "98127798680420",
+  "name": "Constellation_HubProp_PenNest",
+  "time": "2026-12-14 14:40"
  }
 ]
