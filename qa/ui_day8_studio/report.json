@@ -9,6 +9,7 @@
    "Toasts",
    "LaunchUI",
    "RevealUI",
+   "HUD",
    "FlightHUD"
   ],
   "counts": {
@@ -27,7 +28,7 @@
   "smallText": [],
   "offscreen": [],
   "smallTargets": [],
-  "hudArea": "0.7% (Currency 0.7%)"
+  "hudArea": "5.3% (Sidebar 2.0%, Right 1.7%, Currency 1.6%)"
  },
  "phone_20x9": {
   "touch": true,
@@ -39,6 +40,7 @@
    "Toasts",
    "LaunchUI",
    "RevealUI",
+   "HUD",
    "FlightHUD"
   ],
   "counts": {
@@ -57,6 +59,6 @@
   "smallText": [],
   "offscreen": [],
   "smallTargets": [],
-  "hudArea": "6.5% (Currency 6.5%)"
+  "hudArea": "19.2% (Sidebar 8.1%, Right 8.6%, Currency 2.5%)"
  }
 }
