@@ -165,8 +165,8 @@ local function plan(s)
 		return "Fly and land to find a pet!", "icon_paw", HUB.LaunchPad
 	elseif s == 3 then
 		local plot = num(lp:GetAttribute("AssignedPlotIndex"))
-		local target = if WorldConfig.Plots[plot] then WorldConfig.PedestalPosition(plot, 1) else nil
-		return "Pets earn Stardust at your base!", "glyph_pedestal", target
+		local target = if WorldConfig.Plots[plot] then WorldConfig.PlotCFrame(plot) * Vector3.new(0, WorldConfig.PLOT_TOP_Y, -6) else nil -- just inside the gate
+		return "Pets earn Stardust in your pen!", "icon_paw", target
 	elseif s == 4 then
 		local def = WingsConfig.List[2]
 		local need = (if def then num(def.Cost) else 0) - num(lp:GetAttribute("Stardust"))

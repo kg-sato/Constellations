@@ -791,7 +791,7 @@ actions.SetPedestals = function(player: Player, p: any): (boolean, Info?)
 		return fail("Bad request")
 	end
 	if slot > maxPed(player) then
-		return fail("That pedestal is locked")
+		return fail("That pen space is locked")
 	end
 	if uid ~= "" and not ownedPet(data, uid) then
 		return fail("You don't own that pet")
@@ -1018,7 +1018,7 @@ actions.ClaimRestedBonus = function(player: Player, _p: any): (boolean, Info?)
 		perSec += slotRate(data, k, pct, indexCount, mult)
 	end
 	if perSec <= 0 then
-		return fail("Place a pet on a pedestal to claim your Rested Bonus")
+		return fail("Find a pet for your pen to claim your Rested Bonus")
 	end
 	local amount = math.floor(perSec * seconds * EventsConfig.Rested.Rate)
 	data.RestedSeconds = 0
@@ -1070,7 +1070,7 @@ actions.BuyUpgrade = function(player: Player, p: any): (boolean, Info?)
 		return fail("Already bought")
 	end
 	if key == "Pedestals" and maxPed(player) >= PEDESTALS then
-		return fail("Every pedestal is already unlocked")
+		return fail("Your pen is already full size")
 	end
 	if pm.SpendStardust(player, def.Cost, "Shop", "Upgrade" .. key) ~= true then
 		return fail("Not enough Stardust", { Cost = def.Cost })

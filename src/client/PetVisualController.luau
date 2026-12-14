@@ -9,8 +9,9 @@
 --   PlayRarityVFX(model, rarity, view?), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
--- flying species hover, ground species hop; the local pet trails the player during flight) and pedestal pets from
--- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (idle turn + bob within 120 studs, rarity glow ring).
+-- flying species hover, ground species walk and run; the local pet trails the player during flight) and the pen pets from
+-- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (Day 10: they walk round the plot, see Pets/PenWalk; rarity glow ring).
+-- Day 10: legs, gaits, sitting, flying and the wake-up poses are Pets/PetGait; every rig has an Actor (rig.gait).
 -- All pet parts are anchored and moved with one workspace:BulkMoveTo per frame inside a PerfStats-wrapped Heartbeat.
 -- Day 7: StepReveal(dt) lets CutsceneClient step the reveal pets from its render step while a reveal plays (same frame
 -- as the rider and the camera); SpawnAerialPet opts Grow = false and Ridden = true serve the hero mount.
@@ -27,13 +28,16 @@ local Fallback = require(PetsDir:WaitForChild("Fallback", 10) :: ModuleScript)
 local PetVFX = require(PetsDir:WaitForChild("PetVFX", 10) :: ModuleScript)
 -- Day 8: per-species personality (idle layer, tricks, aura) for followers and pedestal pets; see Pets/PetStyles
 local PetStyles = require(PetsDir:WaitForChild("PetStyles", 10) :: ModuleScript)
+local PetGait = require(PetsDir:WaitForChild("PetGait", 10) :: ModuleScript)
+local PenWalk = require(PetsDir:WaitForChild("PenWalk", 10) :: ModuleScript)
+local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript)
 
 -- moving: index -> hinge (pivot space), the part's offset from that hinge, kind and side (v3 voxel pets carry WingL /
 -- WingR / Tail as their own parts; poseRig flutters the wings in short bursts and sways the tail)
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
 -- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
 -- (tools/stud_pets_swap.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
-type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number, role: number, legs: boolean }
+type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number, role: number }
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -43,7 +47,9 @@ type Rig = {
 	joints: { Joint },
 	deltas: { [number]: CFrame },
 	h: number,
-	legSwing: number?, -- Day 9: radians the Legs / Feet part swings while a reveal pet walks in
+	gait: PetGait.Actor,
+	root: number, -- index of the Root part: it keeps the pet's place on the ground and takes no body offset
+	sizes: { Vector3 }?, -- a pet without legs: its parts' sizes, for the squash
 	style: any, -- Day 8: a PetStyles handle (nil for viewports; reveal pets only after M.PlayPetTrick); poseRig adds its accents
 }
 type Follower = {
@@ -58,19 +64,27 @@ type Follower = {
 	rel: Vector3,
 	relVel: Vector3,
 	rot: CFrame,
-	phase: number,
+	yaw: number,
 	acc: number,
 	snap: boolean,
 	wasFlight: boolean,
 	token: number,
 	conns: { RBXScriptConnection },
 }
-type Display = { rig: Rig, base: CFrame, phase: number, ring: BasePart?, flying: boolean, scale: number }
+type Display = {
+	rig: Rig, ring: BasePart?, plot: number, walk: PenWalk.Walk,
+	frame: CFrame, -- plot-local to world, on the slab
+	alt: number, -- flying height
+	last: number, n: number, walked: number,
+	x: number, z: number, -- where it is, the push included
+	px: number, pz: number, -- the push that keeps pets apart
+	yaw: number, dist: number, near: boolean, turnBy: number,
+}
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
-	-- Day 9: a pet that walks in over the ground (opts.Walk): its gait, the studs it has walked, how far the gait is blended
-	-- in (0 standing .. 1 walking), whether it walks now, and its shadow blob on the ground
-	walk: Gait?, dist: number, gaitW: number, moving: boolean, blob: BasePart?, groundY: number }
-type Gait = { kind: string, stride: number }
+	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
+	walk: boolean, dist: number, was: number, moving: boolean, blob: BasePart?, groundY: number,
+	-- Day 10: a walk the pet does by itself (RevealWalkTo), the point its head follows
+	go: { from: Vector3, to: Vector3, t: number, dur: number, d: number, face: Vector3?, keep: boolean }?, look: Vector3?, yaw: number }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> () }
 
 local M = {}
@@ -80,8 +94,9 @@ local PET_SIZE = 5 -- expected largest dimension (studs) of a pet mesh at scale 
 local WING_SIZE = 7
 local OTHER_STEP = 1 / 30
 local OTHER_RANGE = 150
-local PEDESTAL_RANGE = 120
-local PEDESTAL_PER_FRAME = 16
+local PEN = WorldConfig.Pen
+local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, 12 -- studs; the nearest pets are posed every frame
+local PEN_PARTS = if game:GetService("UserInputService").TouchEnabled then 110 else 220 -- part writes a frame for the others
 local STYLE_NEAR = 60 -- Day 8: PetStyles LOD: full layer, tricks and aura nearer than this; half layer out to the range
 local MUT_TINT = 0.28
 local RAINBOW_STEP = 1 / 15
@@ -340,7 +355,7 @@ local function makeRig(model: Model): Rig
 			if type(motion) == "string" then
 				local att = d:FindFirstChild("Joint")
 				local p = if att and att:IsA("Attachment") then pivot:PointToObjectSpace(att.WorldPosition) else off.Position
-				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts, role = PetStyles.RoleOf(nm, motion), legs = nm == "Legs" or nm == "Feet" }
+				jointOf[#parts] = { i = #parts, parent = nil, p = p, motion = motion, side = if p.X >= 0 then 1 else -1, k = #parts, role = PetStyles.RoleOf(nm, motion) }
 			elseif nm == "WingL" or nm == "WingR" or nm == "Tail" then
 				local p, sz = off.Position, d.Size
 				local side = if p.X >= 0 then 1 else -1
@@ -373,7 +388,17 @@ local function makeRig(model: Model): Rig
 		return depth[a] < depth[b]
 	end)
 	local _, size = model:GetBoundingBox()
-	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil }
+	local species = model:GetAttribute("SpeciesId")
+	local gait = PetGait.New(if type(species) == "string" then species else "", size.Y, jointOf, parts, offsets)
+	local sizes: { Vector3 }? = nil
+	if gait.legs == 0 and gait.home == "ground" then
+		sizes = {}
+		for i, p in parts do
+			(sizes :: { Vector3 })[i] = p.Size
+		end
+	end
+	return { model = model, parts = parts, offsets = offsets, moving = moving, phase = math.random() * 8, joints = joints, deltas = {}, h = size.Y, style = nil,
+		gait = gait, root = if model.PrimaryPart then table.find(parts, model.PrimaryPart) or 0 else 0, sizes = sizes }
 end
 
 -- one joint's local pose for its Motion (pivot space, about its hinge); t = rig clock, h = model height
@@ -414,8 +439,20 @@ local function motionCF(motion: string, t: number, side: number, k: number, h: n
 	return IDENT -- part follows its parent (face, glow and unknown motions)
 end
 
-local function poseRig(rig: Rig, cf: CFrame)
+-- cf = the pet's place, off = its body over that place (PetGait.Step); rigid = far away: one piece, no joints
+local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?)
 	local parts, offs, mv = rig.parts, rig.offsets, rig.moving
+	local body = off or IDENT
+	local at = cf * body
+	if rigid then
+		for i, p in parts do
+			local n = #moveParts + 1
+			moveParts[n] = p
+			moveCFs[n] = (if i == rig.root then cf else at) * offs[i]
+		end
+		return
+	end
+	local gait = rig.gait
 	local still = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
 	local t = os.clock() + rig.phase
 	-- wings: a short flutter burst every 4 s over a slight idle lift; tail: a slow sway
@@ -440,23 +477,42 @@ local function poseRig(rig: Rig, cf: CFrame)
 					r = if r == IDENT then acc else r * acc
 				end
 			end
-			if j.legs and rig.legSwing then
-				r *= CFrame.Angles(rig.legSwing, 0, 0)
+			if j.role == 4 and gait.air > 0.5 and j.motion == "flap" then
+				r = if st then PetStyles.Accent(st, 4, j.side, j.k) or IDENT else CFrame.Angles(0, 0, j.side * gait.wing) -- the beat alone, no idle flutter
+			end
+			local up = gait.up[j.i]
+			if up then
+				PetGait.Solve(up, body * base)
+				r = if r == IDENT then CFrame.Angles(up.turnUp, 0, 0) else CFrame.Angles(up.turnUp, 0, 0) * r
+			else
+				local lo = gait.lo[j.i]
+				if lo then
+					r = CFrame.Angles(lo.turnLo, 0, 0)
+				end
 			end
 			deltas[j.i] = if r == IDENT then base else base * CFrame.new(j.p) * r * CFrame.new(-j.p)
 		end
 	end
+	local sizes, q = rig.sizes, gait.squash
 	for i = 1, #parts do
 		local n = #moveParts + 1
 		moveParts[n] = parts[i]
 		local m = mv[i]
 		local d = deltas[i]
-		if m and not still then
-			moveCFs[n] = cf * m.hinge * (if m.tail then CFrame.Angles(0, sway, 0) else CFrame.Angles(0, 0, m.side * flap)) * m.rel
-		elseif d and not still then
-			moveCFs[n] = cf * d * offs[i]
-		else
+		if i == rig.root then
 			moveCFs[n] = cf * offs[i]
+		elseif m and not still then
+			moveCFs[n] = at * m.hinge * (if m.tail then CFrame.Angles(0, sway, 0) else CFrame.Angles(0, 0, m.side * flap)) * m.rel
+		elseif d and not still then
+			local o = d * offs[i]
+			if sizes then -- keeps its volume: lower is wider
+				local k = 1 / math.sqrt(q)
+				o = o.Rotation + o.Position * Vector3.new(k, q, k)
+				parts[i].Size = sizes[i] * Vector3.new(k, q, k)
+			end
+			moveCFs[n] = at * o
+		else
+			moveCFs[n] = at * offs[i]
 		end
 	end
 end
@@ -676,7 +732,7 @@ function M.SpawnRevealPets(rolledPets: { any }, landingCFrame: CFrame): { Model 
 			table.insert(out, model)
 			local rarity = if type(rp.Rarity) == "string" then rp.Rarity else "Common"
 			table.insert(pops, { model = model, final = final, t = -0.15 * (#out - 1), rarity = rarity, vfx = false, rig = nil, base = base, phase = i, dur = 0.42, swoop = false, grow = true, ridden = false,
-				walk = nil, dist = 0, gaitW = 0, moving = false, blob = nil, groundY = 0 })
+				walk = false, dist = 0, was = 0, moving = false, blob = nil, groundY = 0, go = nil, look = nil, yaw = 0 })
 		end
 	end
 	return out
@@ -730,20 +786,6 @@ end
 -- sway, because CutsceneClient moves rider and mount together and a mount bobbing alone slid under the rider's seat.
 -- Day 9 (the ground reveal): opts.Walk = true puts the pet on the ground at `cf` at its full size, ready to walk: no pop, no
 -- ribbon, its rarity effect waits for RevealArrive; opts.GroundY = the ground's height, for its shadow blob.
-local GAITS: { [string]: Gait } = {}
-for kind, g in {
-	trot = { 3.2, "CloudPuppy", "SparkWolf", "MechaDog", "SkyUnicorn" },
-	bound = { 5, "PrismFox", "LunarWolf", "CosmicLion" },
-	hop = { 2.6, "WindBunny", "MoonRabbit", "SkyChick" },
-	stomp = { 3.6, "CraterGolem" },
-	slide = { 2.4, "CloudSlime" },
-} :: { [string]: { any } } do
-	for i = 2, #g do
-		GAITS[g[i]] = { kind = kind, stride = g[1] }
-	end
-end
-local GLIDE: Gait = { kind = "glide", stride = 6 }
-
 function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, MinSeat: number?, Swoop: number?, Grow: boolean?, Ridden: boolean?, Walk: boolean?, GroundY: number? }?): Model?
 	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
 		return nil
@@ -770,11 +812,8 @@ function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: num
 	model:SetAttribute("RevealScale", final)
 	local swoop = if opts then opts.Swoop else nil
 	local grow = not (opts and opts.Grow == false)
-	local walk: Gait? = nil
-	if opts and opts.Walk then
-		local g = if model:GetAttribute("Flying") == true then GLIDE else GAITS[rp.SpeciesId] or GAITS.CloudPuppy
-		walk = { kind = g.kind, stride = g.stride * math.sqrt(sizeScale) }
-	else
+	local walk = opts ~= nil and opts.Walk == true
+	if not walk then
 		scaleModel(model, final * (if swoop then (if grow then 0.32 else 1) else 0.05))
 	end
 	model:PivotTo(cf)
@@ -784,11 +823,15 @@ function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: num
 	table.insert(pops, { model = model, final = final, t = -(delay or 0), rarity = rarity, vfx = false, rig = nil, base = cf, phase = #pops + 1,
 		hold = if opts then opts.Hold else nil, view = if opts then opts.View else nil, dur = swoop or 0.42, swoop = swoop ~= nil,
 		grow = grow, ridden = opts ~= nil and opts.Ridden == true,
-		walk = walk, dist = 0, gaitW = 0, moving = false, blob = nil, groundY = cf.Position.Y })
+		walk = walk, dist = 0, was = 0, moving = false, blob = nil, groundY = cf.Position.Y, go = nil, look = nil, yaw = 0 })
 	if walk then
 		local p = pops[#pops]
 		p.rig = makeRig(model)
 		p.vfx = true -- RevealArrive plays it
+		local a = (p.rig :: Rig).gait
+		a.air = if model:GetAttribute("Flying") == true then 1 else 0
+		a.fast = true
+		p.yaw = yawOf(cf.LookVector)
 		local _, ext = model:GetBoundingBox()
 		local d = 0.8 * math.max(ext.X, ext.Z)
 		local blob = Instance.new("Part")
@@ -823,11 +866,11 @@ end
 -- Returns its stride, and true for a pet that touches the ground (CutsceneClient times the footfalls from them).
 function M.SetRevealGait(model: Model, dist: number, moving: boolean): (number, boolean)
 	local p = popOf(model)
-	if not p or not p.walk then
+	if not p or not p.walk or not p.rig then
 		return 4, false
 	end
 	p.dist, p.moving = dist, moving
-	return p.walk.stride, p.walk.kind ~= "glide"
+	return PetGait.Stride(p.rig.gait, true), p.rig.gait.air <= 0
 end
 
 -- its rarity effect, when it has arrived (view, hold: see SpawnAerialPet's View and Hold)
@@ -876,38 +919,85 @@ function M.SetRevealSilhouette(model: Model, on: boolean, outline: Color3?)
 	end
 end
 
--- a walking pet's pose over its place on the ground: ph = 2 pi per stride, w = the gait's blend, H = the model's height
-local function gaitCF(p: Pop, rig: Rig, now: number, dt: number, reduced: boolean): CFrame
-	local g = p.walk :: Gait
-	local k = dt / 0.15
-	p.gaitW = math.clamp(p.gaitW + (if p.moving then k else -k), 0, 1)
-	local w = if reduced then 0 else p.gaitW * p.gaitW * (3 - 2 * p.gaitW)
-	rig.legSwing = nil
-	if g.kind == "glide" then
-		local t = now + p.phase
-		if reduced then
-			return CFrame.new(0, 1.2, 0)
+-- Day 10, the wake-up: a ground pet's pose ("stand", "lean", "perk", "hop", "nuzzle", "sit"; see PetGait), the world point
+-- its head follows (nil = none), and a walk by itself. RevealWalkTo returns the seconds it takes; the pet ends facing
+-- `face`, or keeps its front all the way (keep: a step back).
+function M.SetRevealPose(model: Model, pose: string, seconds: number?, leanDeg: number?)
+	local p = popOf(model)
+	if p and p.rig then
+		if leanDeg then
+			p.rig.gait.leanDeg = leanDeg
 		end
-		return CFrame.new(0, 1.2 + 0.3 * math.sin(3 * t), 0) * CFrame.Angles(math.rad(-6) * w, 0, math.rad(8) * math.sin(2 * t) * w)
+		PetGait.Pose(p.rig.gait, pose, seconds)
 	end
-	if w <= 0 then
-		return IDENT
+end
+
+function M.SetRevealLook(model: Model, target: Vector3?)
+	local p = popOf(model)
+	if p then
+		p.look = target
 	end
-	local ph, H = 2 * math.pi * p.dist / g.stride, rig.h
-	local s = math.sin(ph)
-	if g.kind == "trot" then
-		rig.legSwing = math.rad(22) * s * w
-		return CFrame.new(0, 0.1 * H * math.abs(s) * w, 0) * CFrame.Angles(math.rad(4) * math.sin(2 * ph) * w, 0, 0)
-	elseif g.kind == "bound" then
-		local air = math.max(0, s)
-		return CFrame.new(0, 0.22 * H * air * w, 0) * CFrame.Angles(if s > 0 then math.rad(10) * math.cos(ph) * w else 0, 0, 0)
-	elseif g.kind == "hop" then
-		rig.legSwing = math.rad(15) * s * w
-		return CFrame.new(0, 0.34 * H * math.abs(math.sin(ph / 2)) * w, 0) * CFrame.Angles(math.rad(6) * s * w, 0, 0)
-	elseif g.kind == "stomp" then
-		return CFrame.new(0, 0.05 * H * math.abs(s) * w, 0) * CFrame.Angles(0, 0, math.rad(5) * s * w)
+end
+
+function M.RevealWalkTo(model: Model, to: Vector3, speedMul: number?, face: Vector3?, keep: boolean?): number
+	local p = popOf(model)
+	if not p or not p.rig then
+		return 0
 	end
-	return CFrame.new(0, 0.08 * H * math.abs(s) * w, 0) * CFrame.Angles(0, 0, math.rad(3) * s * w) -- slide
+	local from = p.base.Position
+	local d = ((to - from) * Vector3.new(1, 0, 1)).Magnitude
+	local a = p.rig.gait
+	a.fast = not keep and d > 5
+	local dur = math.max(0.25, d / (PetGait.Speed(a, a.fast) * (speedMul or 1)))
+	p.go = { from = from, to = Vector3.new(to.X, from.Y, to.Z), t = 0, dur = dur, d = d, face = face, keep = keep == true }
+	return dur
+end
+
+-- a reveal pet on the ground: its walk, its turn, its body this frame
+local function stepGround(p: Pop, rig: Rig, dt: number, now: number, reduced: boolean): CFrame
+	local a = rig.gait
+	local go = p.go
+	if go then
+		go.t += dt
+		local u = math.min(1, go.t / go.dur)
+		local s = u * u * (3 - 2 * u)
+		if go.d > 0.05 and not go.keep then
+			p.yaw = yawOf(go.to - go.from)
+		end
+		p.base = CFrame.new(go.from:Lerp(go.to, s)) * p.base.Rotation
+		p.dist, p.moving = go.d * s, u < 1
+		if u >= 1 then
+			p.go, p.dist, p.was = nil, 0, 0
+			if go.face then
+				p.yaw = yawOf(go.face - go.to)
+			end
+		end
+	elseif not p.moving then
+		p.dist, p.was = 0, 0
+	end
+	local yaw0 = yawOf(p.base.LookVector)
+	local dy = 0
+	if p.go or p.look or go then -- it steers itself; CutsceneClient's own moves carry their yaw in the base
+		dy = (p.yaw - yaw0 + math.pi) % (2 * math.pi) - math.pi
+		dy *= 1 - math.exp(-dt * 8)
+		p.base *= CFrame.Angles(0, dy, 0)
+	end
+	a.ds, a.dyaw, a.calm = math.max(0, p.dist - p.was), dy, reduced
+	p.was = p.dist
+	a.look = p.look ~= nil
+	if p.look then
+		local to = p.base:PointToObjectSpace(p.look) - Vector3.new(0, 0.8 * rig.h + (if a.air > 0.5 then 1.2 else 0), 0)
+		a.lookY = math.atan2(-to.X, -to.Z)
+		a.lookP = math.atan2(to.Y, math.sqrt(to.X * to.X + to.Z * to.Z))
+	end
+	local st = popStyles[p.model]
+	local idle = if st then st:Step(now, 0, true, false) else IDENT
+	a.loose = st ~= nil and st.trickT ~= nil
+	local body = PetGait.Step(a, dt, now, st)
+	if a.air > 0.5 then
+		body = CFrame.new(0, 1.2, 0) * body
+	end
+	return body * idle
 end
 
 local function popScale(u: number, reduced: boolean): number
@@ -931,8 +1021,8 @@ local function stepPops(dt: number, now: number)
 				if p.ridden then
 					poseRig(p.rig, p.base) -- CutsceneClient moves the mount with its rider
 				elseif p.walk then
-					local st = popStyles[p.model]
-					poseRig(p.rig, p.base * gaitCF(p, p.rig, now, dt, reduced) * (if st then st:Step(now, 0, true, false) else IDENT))
+					local off = stepGround(p, p.rig, dt, now, reduced)
+					poseRig(p.rig, p.base, off)
 					local blob = p.blob
 					if blob then
 						local at = p.base.Position
@@ -987,7 +1077,7 @@ function M.StepReveal(dt: number)
 	table.clear(moveCFs)
 end
 
--- Day 8: play a pet's signature trick now (PetStyles): an equipped follower, a pedestal pet, or a reveal pet once it
+-- Day 8: play a pet's signature trick now (PetStyles): an equipped follower, a pen pet, or a reveal pet once it
 -- has popped in (its handle is made here, opt-in: no aura, no automatic tricks). Not a ridden mount (it carries the
 -- rider). Skips the near-camera cap; false under ReducedMotion or while it already plays one.
 function M.PlayPetTrick(model: Model): boolean
@@ -1083,7 +1173,7 @@ local function addFollower(player: Player)
 		rel = Vector3.zero,
 		relVel = Vector3.zero,
 		rot = CFrame.identity,
-		phase = math.random() * 6.28,
+		yaw = 0,
 		acc = 0,
 		snap = true,
 		wasFlight = false,
@@ -1185,16 +1275,15 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		f.rot = f.rot:Lerp(CFrame.Angles(0, yaw, 0), 1 - math.exp(-8 * dt))
 	end
 	local speed = Vector3.new(f.vel.X, 0, f.vel.Z).Magnitude
-	local bob: number
-	if inFlight then
-		bob = math.sin(now * 3 + f.phase) * 0.3
-	elseif f.flying then
-		bob = math.sin(now * 2.2 + f.phase) * 0.35 * s
-	elseif speed > 1.5 then
-		bob = math.abs(math.sin(now * 9 + f.phase)) * 0.9 * math.sqrt(s)
-	else
-		bob = (math.sin(now * 2 + f.phase) + 1) * 0.04 * s
-	end
+	-- Day 10: legs and wings. The ground it covers drives its steps; carried along in a flight it gallops on the air
+	local a = rig.gait
+	local yawNow = yawOf(f.rot.LookVector)
+	a.ds = if speed > 0.8 then speed * dt else 0
+	a.dyaw = (yawNow - f.yaw + math.pi) % (2 * math.pi) - math.pi
+	f.yaw = yawNow
+	a.air = if inFlight or f.flying then 1 else math.max(0, a.air - dt * 4)
+	a.fast = speed > (if a.fast then 1.1 else 1.35) * PetGait.Speed(a, false)
+	a.calm = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
 	if not rig.model.Parent then
 		rig.model.Parent = followFolder
 	end
@@ -1204,11 +1293,13 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 		local dist = if camPos then (hrp.Position - camPos).Magnitude else 0
 		local lod = if dist < STYLE_NEAR then 0 elseif dist <= OTHER_RANGE then 1 else 2
 		off = rig.style:Step(now, lod, not inFlight and speed <= 1.5, inFlight)
+		a.loose = rig.style.trickT ~= nil
 	end
-	poseRig(rig, CFrame.new(f.pos + Vector3.new(0, bob, 0)) * f.rot * off)
+	local body = PetGait.Step(a, dt, now, rig.style)
+	poseRig(rig, CFrame.new(f.pos) * f.rot, body * off)
 end
 
--- pedestals -------------------------------------------------------------------------------------------------------
+-- pens -------------------------------------------------------------------------------------------------------
 
 local function clearDisplay(ped: BasePart)
 	local d = displays[ped]
@@ -1226,6 +1317,11 @@ local function clearDisplay(ped: BasePart)
 	d.rig.model:Destroy()
 	if d.ring then
 		d.ring:Destroy()
+	end
+	local sign = ped:FindFirstChild("Sign")
+	if sign and sign:IsA("BillboardGui") then
+		sign.Adornee = nil
+		sign.Size = UDim2.fromScale(7, 3)
 	end
 end
 
@@ -1248,22 +1344,22 @@ local function refreshPedestal(ped: BasePart)
 	if type(rarity) ~= "string" or not PetsConfig.Rarities[rarity] then
 		rarity = if def then def.Rarity else "Common"
 	end
-	local socket = ped:FindFirstChild("PetSocket")
-	local pos = if socket and socket:IsA("Attachment") then socket.WorldPosition else (ped.CFrame * CFrame.new(0, ped.Size.Y / 2, 0)).Position
-	local dir = (if socket and socket:IsA("Attachment") then socket.WorldCFrame else ped.CFrame).LookVector -- the plot's open front
-	-- a pet wider than its bay is drawn smaller, but a Giant never under 1.3x and a Colossal never under 1.6x, so the size
-	-- still reads; the sign always shows the true size (Day 9)
-	local bay = tonumber(ped:GetAttribute("Bay")) or 8
-	local fit = bay * 1.25 / (PetsConfig.Footprint[species] or 5)
+	local plot, slot = tonumber(ped:GetAttribute("PlotIndex")), tonumber(ped:GetAttribute("Slot"))
+	if not (plot and slot and WorldConfig.Plots[plot] and WorldConfig.PedestalLayout[slot]) then
+		return
+	end
+	-- a pet longer than the pen allows is drawn smaller, but a Giant never under 1.3x and a Colossal never under 1.6x, so the
+	-- size still reads; the sign always shows the true size (Day 9)
+	local fit = PEN.Fit / (PetsConfig.Footprint[species] or 5)
 	scale = math.min(scale, math.max(fit, if scale >= 2.5 then 1.6 elseif scale >= 1.75 then 1.3 else 1))
 	local model = M.BuildPetModel(species, scale, if type(mut) == "string" then mut else "None")
-	local flying = model:GetAttribute("Flying") == true
-	local base = CFrame.lookAt(pos, pos + dir) + Vector3.new(0, if flying then 0.8 * scale else 0.05, 0)
-	model:PivotTo(base)
+	local frame = WorldConfig.PlotCFrame(plot) + Vector3.new(0, ped.Position.Y - ped.Size.Y / 2 + 0.05, 0) -- the slab's top
+	local pos = (frame * CFrame.new(WorldConfig.PedestalLayout[slot].U, 0, WorldConfig.PedestalLayout[slot].V)).Position
+	model:PivotTo(CFrame.new(pos))
 	model.Parent = pedFolder
-	local boxCF, boxSize = model:GetBoundingBox()
-	ped:SetAttribute("ShownTop", boxCF.Y + boxSize.Y / 2 - pos.Y) -- client-local: WorldBillboards lifts the sign over it
-	local ringD = math.max(ped.Size.X, ped.Size.Z) * 1.15 + 0.5 -- glow plate hugging the pedestal top
+	local boxCF, ext = model:GetBoundingBox()
+	ped:SetAttribute("ShownTop", boxCF.Y + ext.Y / 2 - pos.Y) -- client-local: WorldBillboards lifts the sign over it
+	local ringD = 0.9 * math.max(ext.X, ext.Z)
 	local ring = Instance.new("Part")
 	ring.Name = "RarityRing"
 	ring.Shape = Enum.PartType.Cylinder
@@ -1271,7 +1367,7 @@ local function refreshPedestal(ped: BasePart)
 	ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.07, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 	ring.Material = Enum.Material.Neon
 	ring.Color = PetsConfig.Rarities[rarity].Color
-	ring.Transparency = 0.45
+	ring.Transparency = 0.6
 	ring.Anchored = true
 	ring.CanCollide = false
 	ring.CanQuery = false
@@ -1297,9 +1393,60 @@ local function refreshPedestal(ped: BasePart)
 	end
 	local rig = makeRig(model)
 	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
-	local d: Display = { rig = rig, base = base, phase = math.random() * 6.28, ring = ring, flying = flying, scale = scale }
+	local a = rig.gait
+	local airborne = a.home == "air" or a.home == "hover"
+	a.air = if airborne then 1 else 0
+	local walk = PenWalk.New(plot, slot, species, math.max(ext.X, ext.Z) / 2, PetGait.Speed(a, false), PetGait.Speed(a, true))
+	PenWalk.At(walk, workspace:GetServerTimeNow())
+	local d: Display = {
+		rig = rig, ring = ring, plot = plot, walk = walk, frame = frame,
+		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
+		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
+		dist = math.huge, near = false, turnBy = 0,
+	}
 	displays[ped] = d
 	table.insert(displayList, d)
+	local sign = ped:FindFirstChild("Sign")
+	if sign and sign:IsA("BillboardGui") then
+		sign.Adornee = model.PrimaryPart -- the label goes where the pet goes
+		sign.Size = UDim2.fromScale(4.8, 2.06) -- ten of them move about: smaller than a nest's own sign
+	end
+end
+
+-- a nest: solid when its space is unlocked, a ghost for the owner while it is not, hidden from everyone else. A space
+-- that opens while somebody is near pops its nest in.
+local function styleNest(ped: BasePart, pop: boolean)
+	local parent, k = ped.Parent, string.match(ped.Name, "%d+$")
+	local nest = if parent and k then parent:FindFirstChild("PedestalVisual_" .. k) else nil
+	if not nest then
+		return
+	end
+	local open = ped:GetAttribute("Unlocked") ~= false
+	local mine = LocalPlayer ~= nil and LocalPlayer:GetAttribute("AssignedPlotIndex") == ped:GetAttribute("PlotIndex")
+	local see = if open then 0 elseif mine then 0.6 else 1
+	for _, d in nest:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = see
+		end
+	end
+	if nest:IsA("BasePart") then
+		nest.LocalTransparencyModifier = see
+	end
+	local cam = workspace.CurrentCamera
+	if pop and open and nest:IsA("Model") and cam and (cam.CFrame.Position - ped.Position).Magnitude < 60 then
+		local full = nest:GetScale()
+		M.PlayRevealBurst(ped.Position + Vector3.new(0, 1, 0), "Common")
+		local t0 = os.clock()
+		while nest.Parent do
+			local u = math.min(1, (os.clock() - t0) / 0.35)
+			local v = u - 1
+			nest:ScaleTo(full * math.max(0.2, 0.2 + 0.8 * (1 + 2.7 * v * v * v + 1.7 * v * v))) -- overshoots a little, settles
+			if u >= 1 then
+				break
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end
 end
 
 local function hookPedestal(ped: BasePart)
@@ -1324,6 +1471,15 @@ local function hookPedestal(ped: BasePart)
 	for _, a in { "PetSpecies", "PetScale", "PetMut", "PetRarity" } do
 		table.insert(conns, ped:GetAttributeChangedSignal(a):Connect(queue))
 	end
+	table.insert(conns, ped:GetAttributeChangedSignal("Unlocked"):Connect(function()
+		styleNest(ped, true)
+	end))
+	if LocalPlayer then
+		table.insert(conns, LocalPlayer:GetAttributeChangedSignal("AssignedPlotIndex"):Connect(function()
+			styleNest(ped, false)
+		end))
+	end
+	task.defer(styleNest, ped, false)
 	queue()
 end
 
@@ -1360,25 +1516,197 @@ local function watchPlots(plots: Instance)
 	end)
 end
 
-local function stepDisplays(now: number, camPos: Vector3)
+local function nearPlayer(at: Vector3, range: number): BasePart?
+	local best, bestD = nil, range
+	for _, p in Players:GetPlayers() do
+		local hrp = if p.Character then p.Character:FindFirstChild("HumanoidRootPart") else nil
+		if hrp and hrp:IsA("BasePart") then
+			local m = (hrp.Position - at).Magnitude
+			if m < bestD then
+				best, bestD = hrp, m
+			end
+		end
+	end
+	return best
+end
+
+-- pets of a pen whose ways cross (and a player among them) push each other aside, at most 2.5 studs. Local and cosmetic:
+-- the schedule itself is the same on every client.
+local function push(d: Display, dt: number)
+	local w = d.walk
+	local x, z = w.x + d.px, w.z + d.pz
+	local wantX, wantZ = 0, 0
+	local up = d.rig.gait.air > 0.5
+	for _, o in displayList do
+		if o ~= d and o.plot == d.plot and (o.rig.gait.air > 0.5) == up then
+			local dx, dz = x - o.x, z - o.z
+			local need, m = 0.9 * (w.half + o.walk.half) * 0.8, math.sqrt(dx * dx + dz * dz)
+			if m < need then
+				if m < 0.05 then
+					dx, dz, m = if w.seed > o.walk.seed then 1 else -1, 0, 1
+				end
+				wantX += dx / m * (need - m) / 2
+				wantZ += dz / m * (need - m) / 2
+			end
+		end
+	end
+	local cam = workspace.CurrentCamera
+	if d.near and not up and cam then
+		local hrp = nearPlayer(d.frame * Vector3.new(x, 2, z), w.half + 3)
+		if hrp then
+			local rel = d.frame:PointToObjectSpace(hrp.Position)
+			local dx, dz = x - rel.X, z - rel.Z
+			local m = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+			wantX += dx / m * math.max(0, w.half + 2 - m)
+			wantZ += dz / m * math.max(0, w.half + 2 - m)
+		end
+	end
+	if wantX ~= 0 or wantZ ~= 0 then
+		local k = math.min(1, dt * 5)
+		d.px += wantX * k
+		d.pz += wantZ * k
+	else
+		local k = 1 - math.min(1, dt * 1.5)
+		d.px *= k
+		d.pz *= k
+	end
+	local m = math.sqrt(d.px * d.px + d.pz * d.pz)
+	if m > 2.5 then
+		d.px, d.pz = d.px / m * 2.5, d.pz / m * 2.5
+	end
+	local lim = math.max(0, w.half - 3)
+	if not w.home then
+		d.px = math.clamp(w.x + d.px, -PEN.HalfX + lim, PEN.HalfX - lim) - w.x
+		d.pz = math.clamp(w.z + d.pz, PEN.FrontZ + lim, PEN.BackZ - lim) - w.z
+	end
+end
+
+-- one pen pet this frame; lod 0 near (legs, personality), 1 middle (legs, half the personality), 2 far (one piece)
+local function posePen(d: Display, now: number, server: number, lod: number, reduced: boolean)
+	local dt = math.clamp(now - d.last, 1 / 240, 0.35)
+	d.last = now
+	local rig, w = d.rig, d.walk
+	local a, st = rig.gait, rig.style
+	local ox, oz = d.x, d.z
+	local act, ds = "sit", 0
+	local face = w.face or 0
+	if reduced then -- no wandering: everybody sits at home
+		w.x, w.z, w.home, d.px, d.pz = w.homeX, w.homeZ, true, 0, 0
+		face = 0
+	else
+		PenWalk.At(w, server)
+		act = w.act
+		face = w.face or 0
+		ds = if w.n == d.n then w.walked - d.walked else 0
+		d.n, d.walked = w.n, w.walked
+		push(d, dt)
+	end
+	d.x, d.z = w.x + d.px, w.z + d.pz
+	if ds <= 0 then -- pushed while it rests: it steps aside
+		local m = math.sqrt((d.x - ox) ^ 2 + (d.z - oz) ^ 2)
+		ds = if m > 0.4 * dt and m < 6 * dt then m else 0
+	end
+	-- in the air or on the ground
+	local want = 0
+	if a.home == "hover" then
+		want = 1
+	elseif a.home == "air" then
+		want = if reduced or (act == "sit" and w.home) then 0 else 1
+	elseif a.home == "both" and not reduced then
+		want = if PenWalk.Rnd(w.seed, math.floor(w.n / 4), 7) < 0.5 then 0 else 1
+	end
+	a.air += math.clamp(want - a.air, -dt / 0.8, dt / 0.8)
+	local sitting = act == "sit" and (reduced or (w.u > 0.4 and w.u < PenWalk.SLOT - 0.7))
+	a.sit = if sitting then (if PenWalk.Rnd(w.seed, w.n, 6) < 0.33 and not w.home then 2 else 1) else 0
+	a.fast, a.calm = w.fast, reduced
+	a.stride = if w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, w.fast) + 0.5)) else nil
+	local air = a.air * a.air * (3 - 2 * a.air)
+	local nest = math.clamp((PEN.Nest / 2 + 0.3 - math.sqrt((d.x - w.homeX) ^ 2 + (d.z - w.homeZ) ^ 2)) / 0.6, 0, 1)
+	local y = (if w.half <= PEN.Nest / 2 + 0.6 then 0.5 * nest else 0) * (1 - air) + d.alt * (if a.home == "hover" and sitting then 0.6 else 1) * air
+	-- it turns at its own pace; a look at whoever is near
+	a.look = false
+	if act == "look" and lod == 0 then
+		local at = d.frame * Vector3.new(d.x, y, d.z)
+		local hrp = nearPlayer(at, 12)
+		if hrp then
+			local rel = d.frame:PointToObjectSpace(hrp.Position)
+			local to = math.atan2(d.x - rel.X, d.z - rel.Z)
+			local off = (to - d.yaw + math.pi) % (2 * math.pi) - math.pi
+			if math.abs(off) > 0.8 then
+				face = to
+			end
+			a.look, a.lookY = true, off
+			a.lookP = math.atan2(rel.Y + 1.5 - y - 0.8 * rig.h, math.max(2, (hrp.Position - at).Magnitude))
+		else
+			a.look, a.lookY, a.lookP = true, 0.6 * math.sin(math.floor(w.u / 1.5) * 2.4 + w.seed), 0.15 * math.sin(math.floor(w.u / 1.5) * 1.7)
+		end
+	end
+	local dy = (face - d.yaw + math.pi) % (2 * math.pi) - math.pi
+	dy = math.clamp(dy * (1 - math.exp(-dt * 7)), -5 * dt, 5 * dt)
+	d.yaw += dy
+	a.ds, a.dyaw = ds, dy
+	local off = IDENT
+	if st and lod < 2 then
+		off = st:Step(now, lod, not w.moving and not sitting and w.u < PenWalk.SLOT - 2, false)
+		if act == "trick" and lod == 0 and w.u > 0.5 and w.u < 1 then
+			st:Trick()
+		end
+		a.loose = st.trickT ~= nil
+	elseif st and st.last ~= nil then
+		st:Sleep()
+	end
+	local cf = d.frame * CFrame.new(d.x, y, d.z) * CFrame.Angles(0, d.yaw, 0)
+	local body = PetGait.Step(a, dt, now, if lod < 2 then st else nil)
+	poseRig(rig, cf, body * off, lod >= 2)
+	if d.ring then
+		local n = #moveParts + 1
+		moveParts[n] = d.ring
+		moveCFs[n] = d.frame * CFrame.new(d.x, (if y < 0.6 then math.min(y, 0.5) else 0) + 0.07, d.z) * CFrame.Angles(0, 0, math.pi / 2)
+	end
+end
+
+local rrFar = 0
+local function stepPens(now: number, camPos: Vector3)
 	local n = #displayList
-	local budget = PEDESTAL_PER_FRAME
+	if n == 0 then
+		return
+	end
+	local server = workspace:GetServerTimeNow()
+	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	local near = 0
+	for _, d in displayList do
+		d.dist = (d.frame * Vector3.new(d.x, 0, d.z) - camPos).Magnitude
+		d.near = d.dist < PEN_NEAR and near < PEN_NEAR_MAX
+		if d.near then
+			near += 1
+			posePen(d, now, server, 0, reduced)
+		elseif d.dist > PEN_RANGE and d.rig.style and d.rig.style.last ~= nil then
+			d.rig.style:Sleep() -- Day 8: out of range: aura off and its share of the budget back
+		end
+	end
+	-- the rest takes turns, each ring of distance with its own share of the part writes
+	local budget = PEN_PARTS * 0.7
 	for _ = 1, n do
 		if budget <= 0 then
 			break
 		end
 		rr = rr % n + 1
 		local d = displayList[rr]
-		local dist = (d.base.Position - camPos).Magnitude
-		local st = d.rig.style
-		if dist <= PEDESTAL_RANGE then
-			budget -= 1
-			local t = now + d.phase
-			local bob = (math.sin(t * 1.6) * 0.5 + 0.5) * (if d.flying then 0.45 else 0.15) * d.scale
-			local off = if st then st:Step(now, if dist < STYLE_NEAR then 0 else 1, true, false) else IDENT
-			poseRig(d.rig, d.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, math.sin(t * 0.45) * math.rad(28), 0) * off)
-		elseif st and st.last ~= nil then
-			st:Sleep() -- Day 8: out of range: aura off and its share of the budget back
+		if not d.near and d.dist <= PEN_MID then
+			budget -= #d.rig.parts
+			posePen(d, now, server, 1, reduced)
+		end
+	end
+	budget = PEN_PARTS * 0.3
+	for _ = 1, n do
+		if budget <= 0 then
+			break
+		end
+		rrFar = rrFar % n + 1
+		local d = displayList[rrFar]
+		if not d.near and d.dist > PEN_MID and d.dist <= PEN_RANGE then
+			budget -= #d.rig.parts
+			posePen(d, now, server, 2, reduced)
 		end
 	end
 end
@@ -1417,7 +1745,7 @@ local function onHeartbeat(dt: number)
 			end
 		end
 	end
-	stepDisplays(now, camPos)
+	stepPens(now, camPos)
 	if now >= revealDrivenUntil then
 		stepPops(dt, now)
 	end

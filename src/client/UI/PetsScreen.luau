@@ -1,14 +1,14 @@
 --!nocheck
 -- PetsScreen (S5, Wave 2; REF-179 / REF-180, master prompt 4.3 "Pet Bag & Stat Inspection Card").
 --   Grid: rounded charcoal grid of rarity-bordered square tiles (static 3D picture, lock icon, GIANT / COLOSSAL
---   ribbon, mutation tag, green paw badge when equipped, "P<n>" badge on a pedestal). Tabs All / Equipped /
---   Pedestals. Bottom bar: lime Equip Best (EquipBest), trash = multi-select delete mode (DeletePet { Uids } in
+--   ribbon, mutation tag, green paw badge when equipped, "PEN" badge when it lives in the pen). Tabs All / Equipped /
+--   In Pen (key Pedestals). Bottom bar: lime Equip Best (EquipBest), trash = multi-select delete mode (DeletePet { Uids } in
 --   chunks of 32 after a confirm), Auto-Delete (opens "AutoDelete"; locked until AutoDeleteUnlocked), lock toggle
 --   for the selected pet (LockPet), pills Equipped x/1, Pedestals x/MaxPedestals, Bag x/BagCapacity.
 --   Inspection card (right column; on phones it covers the grid with a BACK button): rotating ViewportFrame, star
 --   rank, name, rarity badge, size (1x / 1.75x / 2.5x), mutation, 4 stat rows from PetsConfig.EquipStatsFor and the
---   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Merge x3 (MergePets) and Delete. Pedestals fill
---   themselves (Day 9, shared/PedestalPlan): the card only says where the pet stands ("ON PEDESTAL #n" or "IN YOUR BAG").
+--   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Merge x3 (MergePets) and Delete. The pen fills
+--   itself (Day 9, shared/PedestalPlan): the card only says where the pet is ("IN YOUR PEN" or "IN YOUR BAG").
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -77,7 +77,7 @@ local function makeTile(scroll, e, big, onTap)
 	local mult = Kit.text(b, { Name = "Mult", Text = "", XAlign = Enum.TextXAlignment.Left, Rect = { 0.4, 0.86, 0.68, 0.24 }, ZIndex = z, Stroke = 0.16 })
 	local new = UITheme.pill(b, { Name = "New", Kind = "Red", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
 	local paw = UITheme.icon(b, "icon_paw", { Name = "Equipped", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.84, 0.84), ZIndex = z })
-	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "P1", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.22), Position = UDim2.fromScale(0.8, 0.86), ZIndex = z })
+	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.22), Position = UDim2.fromScale(0.8, 0.86), ZIndex = z })
 	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
 	UITheme.corner(mark, 0.16)
 	local markText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
@@ -121,7 +121,7 @@ function PetsScreen.Build(body, args, api)
 	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {} }
 
 	---------------------------------------------------------------------------------------------- top row
-	local tabs = Kit.tabs(body, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "Pedestals" } }, { leftW * 0.36, tabH / 2 + 0.005, leftW * 0.7, tabH }, function(key)
+	local tabs = Kit.tabs(body, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "In Pen" } }, { leftW * 0.36, tabH / 2 + 0.005, leftW * 0.7, tabH }, function(key)
 		S.Tab = key
 		S.RefreshGrid()
 	end)
@@ -193,7 +193,7 @@ function PetsScreen.Build(body, args, api)
 	local px0 = if narrow then 0 else x
 	local pw = (if narrow then leftW else 1 - px0) / 3 -- the counter row stays left of the inspection card
 	local pillY, pillH = if narrow then 1 - barH - 0.012 - pillRowH / 2 else by, if narrow then pillRowH else barH * 0.8
-	for i, p in { { "Equipped", "icon_paw" }, { "Pedestals", "glyph_pedestal" }, { "Bag", "icon_pets" } } do
+	for i, p in { { "Equipped", "icon_check" }, { "Pedestals", "icon_paw" }, { "Bag", "icon_pets" } } do
 		local w = pw * 0.94
 		local row, _, label = UITheme.iconLabel(body, p[2], { Name = p[1] .. "Pill", Ratio = math.min(w * d.A / pillH, 4.5), IconScale = 1, Text = "0/0", Stroke = 0.12, ZIndex = body.ZIndex + 2 })
 		Kit.place(row, px0 + pw * (i - 0.5), pillY, if narrow then math.min(w, 4.5 * pillH / d.A) else w, pillH)
@@ -295,7 +295,7 @@ function PetsScreen.Build(body, args, api)
 		el.VariantBadge = UITheme.pill(content, { Name = "VariantBadge", Color = C.White, Text = "", Size = UDim2.fromScale(el.BadgeW, el.BadgeH), Position = UDim2.fromScale(el.BadgeX[2], el.BadgeY), ZIndex = content.ZIndex + 6 })
 		-- stat rows (label left, value right)
 		el.Stats = {}
-		local statDefs = { { "Stardust", C.Cash, "icon_stardust" }, { "Wing Power", C.Cyan, "icon_wingpower" }, { "Speed", C.White, "icon_speed" }, { "Luck", C.Gold, "icon_luck" }, { "Pedestal", C.Cash, "icon_pedestal" } }
+		local statDefs = { { "Stardust", C.Cash, "icon_stardust" }, { "Wing Power", C.Cyan, "icon_wingpower" }, { "Speed", C.White, "icon_speed" }, { "Luck", C.Gold, "icon_luck" }, { "In Pen", C.Cash, "icon_stardust" } }
 		for i, sd in statDefs do
 			local y = (i - 0.5) / #statDefs
 			local rowBg = UITheme.frame(el.StatsBox, { Name = "Row" .. i, Color = C.Black, Transparency = 0.6, Size = UDim2.fromScale(1, 0.9 / #statDefs), Position = UDim2.fromScale(0.5, y), ZIndex = el.StatsBox.ZIndex + 1 })
@@ -382,14 +382,14 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		local income = LuckMath.PedestalIncome({ SpeciesId = tostring(pet.SpeciesId), SizeTier = pet.SizeTier, MutMod = pet.MutMod }, 0, idx)
-		el.Stats[5].Text = "+" .. UITheme.fmtShort(income) .. "/s" .. (if e.Slot then " (#" .. e.Slot .. ")" else "")
+		el.Stats[5].Text = "+" .. UITheme.fmtShort(income) .. "/s"
 		-- buttons
 		if e.Equipped then
 			Kit.setButton(el.Equip, "UNEQUIP", "Orange", false)
 		else
 			Kit.setButton(el.Equip, "EQUIP", "Lime", false)
 		end
-		el.Pedestal.Label.Text = if e.Slot then "ON PEDESTAL #" .. e.Slot elseif e.Equipped then "FLIES WITH YOU" else "IN YOUR BAG"
+		el.Pedestal.Label.Text = if e.Slot then "IN YOUR PEN" elseif e.Equipped then "FLIES WITH YOU" else "IN YOUR BAG"
 		el.Pedestal.Label.TextColor3 = if e.Slot then C.Cash else C.White
 		local set, n = mergeSet(e, list)
 		if not NEXT_SIZE[pet.SizeTier or "Normal"] then
@@ -545,7 +545,7 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		empty.Visible = shown == 0
-		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "Your best pets stand here by themselves."
+		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "Your best pets move in here by themselves."
 		-- pills
 		local p = Kit.Profile()
 		local eq = if type(p.EquippedPets) == "table" then #p.EquippedPets else 0

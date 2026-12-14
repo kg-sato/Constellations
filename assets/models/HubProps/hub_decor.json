@@ -36,15 +36,60 @@
   "origin": "centre of the footprint on the ground; Roblox front -Z",
   "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
  },
+ "PenNest": {
+  "objects": [
+   "PenNest",
+   "PenNestTint"
+  ],
+  "tris": 72,
+  "tris_per_object": {
+   "PenNest": 50,
+   "PenNestTint": 22
+  },
+  "centres": {
+   "PenNest": [
+    -0.0,
+    0.25,
+    0.0
+   ],
+   "PenNestTint": [
+    -0.0,
+    0.43,
+    0.0
+   ]
+  },
+  "stud": {
+   "PenNest": false,
+   "PenNestTint": false
+  },
+  "size": [
+   3.6,
+   0.56,
+   3.6
+  ],
+  "bbox_min": [
+   -1.8,
+   0.0,
+   -1.8
+  ],
+  "bbox_max": [
+   1.8,
+   0.56,
+   1.8
+  ],
+  "glow_color": null,
+  "origin": "centre of the footprint on the ground; Roblox front -Z",
+  "uv": "StudUV v1 (assets/textures/StudRelief.png) on objects with stud true"
+ },
  "PlotFence": {
   "objects": [
    "PlotFence",
    "PlotFenceTint"
   ],
-  "tris": 1580,
+  "tris": 1884,
   "tris_per_object": {
-   "PlotFence": 1076,
-   "PlotFenceTint": 504
+   "PlotFence": 1260,
+   "PlotFenceTint": 624
   },
   "centres": {
    "PlotFence": [
@@ -55,7 +100,7 @@
    "PlotFenceTint": [
     -0.0,
     1.5,
-    0.0875
+    0.0
    ]
   },
   "stud": {

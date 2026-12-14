@@ -14,7 +14,7 @@ local ShopConfig = {}
 
 ShopConfig.Passes = {
 	{ Key = "MultiPet", Id = 0, Name = "+2 Pet Drops", PriceRobux = 399, Desc = "Roll 3 pets every landing (4 after Section 5).", RandomLuck = true },
-	{ Key = "VIP", Id = 0, Name = "VIP", PriceRobux = 299, Desc = "+25% Luck, +1 Pedestal, gold chat tag.", RandomLuck = true },
+	{ Key = "VIP", Id = 0, Name = "VIP", PriceRobux = 299, Desc = "+25% Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
 	{ Key = "DoubleStardust", Id = 0, Name = "2x Stardust", PriceRobux = 249, Desc = "Doubles all Stardust gains.", RandomLuck = false },
 	{ Key = "DoubleWingPower", Id = 0, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
 	{ Key = "AutoLaunch", Id = 0, Name = "Auto-Launch & Fast Return", PriceRobux = 149, Desc = "Auto re-launch and skip the return delay.", RandomLuck = false },

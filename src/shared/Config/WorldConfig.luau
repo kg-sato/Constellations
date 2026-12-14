@@ -50,20 +50,18 @@ function WorldConfig.PlotCFrame(plotIndex: number): CFrame
 	return CFrame.lookAt(c, c + plot.Facing)
 end
 
--- Pedestals by slot: U across and V back from the plot centre, Bay = clear floor a pet may fill (studs), K = pedestal
--- scale. Slots are in unlock order; shared/PedestalPlan gives the biggest pets the biggest bays.
-WorldConfig.PedestalLayout = {
-	{ U = 0, V = 3, Bay = 20, K = 2 }, -- centre stage
-	{ U = -13.5, V = 14.5, Bay = 12, K = 1.5 },
-	{ U = 13.5, V = 14.5, Bay = 12, K = 1.5 },
-	{ U = 0, V = -15, Bay = 9, K = 1.25 },
-	{ U = -14.5, V = -10, Bay = 11, K = 1.25 },
-	{ U = 14.5, V = -10, Bay = 11, K = 1.25 },
-	{ U = -17, V = 2.5, Bay = 6, K = 1 },
-	{ U = 17, V = 2.5, Bay = 6, K = 1 },
-	{ U = -7.5, V = -18.5, Bay = 5, K = 1 },
-	{ U = 7.5, V = -18.5, Bay = 5, K = 1 },
-} :: { { U: number, V: number, Bay: number, K: number } }
+-- Day 10: the plot is a pen. The pets that used to stand on pedestals walk around in it (PetVisualController), and each
+-- slot is a nest along the side fences: U across and V back from the plot centre, in unlock order, back to front. The
+-- names stay "Pedestal" (saved data, remotes and attributes). Bay = the widest pet a slot is planned for (all equal now).
+WorldConfig.PedestalLayout = {} :: { { U: number, V: number, Bay: number, K: number } }
+for row = 0, 4 do
+	for _, u in { -15.5, 15.5 } do
+		table.insert(WorldConfig.PedestalLayout, { U = u, V = 14.5 - 7.25 * row, Bay = 12, K = 1 })
+	end
+end
+-- the walk zone in plot-local studs (5 studs clear of the banner at the back), the gap in the front fence, a nest's width
+-- and the longest side a pen pet is drawn at
+WorldConfig.Pen = { HalfX = 11.5, FrontZ = -17.5, BackZ = 12, Gate = 14, Nest = 3.6, Fit = 13 }
 for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
 	local k = WorldConfig.PLOT_SIZE.X / 44
 	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k

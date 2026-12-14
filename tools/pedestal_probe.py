@@ -1,5 +1,5 @@
 """Coordinator only, Studio in Edit: grant test pets in Play, then print what each pedestal of the player's plot holds and
-shows, and photograph the plot (qa/pedestals). Expected: the widest pet in the 20-stud bay, no equipped pet placed.
+shows, and photograph the plot (qa/pedestals). Expected: the widest pet in slot 1, no equipped pet placed.
   python tools/pedestal_probe.py [Species:Size[:Mutation] ...]      the last one granted is the equipped pet"""
 import os, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -50,7 +50,7 @@ try:
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestPet', '{pet}') return 1", "Server")
         time.sleep(0.8)
     time.sleep(2)
-    for name, cam, look in (("front", "0, 13, -27", "0, 6, 6"), ("side", "20, 9, -14", "-3, 6, 8")):
+    for name, cam, look in (("front", "0, 13, -27", "0, 3, 4"), ("side", "10, 7, -14", "-3, 3, 4")):
         studio.run(CAM % (cam, look), "Client")
         os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
         studio.call("screen_capture", {"capture_id": name})

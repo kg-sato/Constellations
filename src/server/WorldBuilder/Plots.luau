@@ -1,10 +1,10 @@
 --!strict
 -- Plots (S3): workspace.Plots.Plot_<i> (Model, Persistent; attributes OwnerUserId = 0, OwnerName = "", PlotIndex).
 -- Base: Classic Stud slab raised RAISE above WorldConfig.PLOT_TOP_Y (top 2.4), so it never shares a plane with the hub
--- floor (top 2.0). Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) with
--- Attachment PetSocket (pedestal top, facing the front), the CONTRACTS section 5 attributes and Sign, the S4
--- pedestal mesh (or a gold cap) and a neon glow ring. Banner at WorldConfig.BannerPosition with the owner Sign; a
--- post-and-rail fence in the plot colour (front stays open).
+-- floor (top 2.0). Day 10, a pen: Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) is an invisible data carrier
+-- with Attachment PetSocket, the CONTRACTS section 5 attributes and Sign; PedestalVisual_<k> is the nest over it. The pets
+-- walk round the middle (drawn by each client). Banner at WorldConfig.BannerPosition with the owner Sign; a
+-- post-and-rail fence in the plot colour all round, with a gate gap in the front.
 local Util = require(script.Parent.Util)
 
 type Ctx = Util.Ctx
@@ -22,10 +22,10 @@ local ACCENTS = {
 local BASE = RGB(140, 222, 96)
 local WHITE = RGB(248, 248, 255)
 local GOLD = RGB(255, 205, 70)
-local PED_SIZE = Vector3.new(4, 2.6, 4)
+local NEST = Vector3.new(3.6, 0.5, 3.6)
+local STRAW = RGB(236, 204, 128)
 
--- Heights on the slab (slab top = topY): pedestal topY - 0.15 .. topY + 2.45 (cap 2.3 .. 2.6 or the S4 mesh
--- topY - 0.05 .. topY + 2.45), glow ring topY - 0.08 .. topY + 0.12, fence posts topY - 0.15 .. topY + 3.05, back rails
+-- Heights on the slab (slab top = topY): nest topY - 0.05 .. topY + 0.45, fence posts topY - 0.15 .. topY + 3.05, back rails
 -- centred topY + 1.15 / 2.35, side rails topY + 1.23 / 2.43 (side rails stop 0.45 short of the corner posts' centre
 -- line, so they never touch the back rails), banner board / trim / finials all at their own heights.
 local function buildPlot(ctx: Ctx, i: number): Model
@@ -52,31 +52,28 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	for k = 1, WC.PEDESTALS_PER_PLOT do
 		local p: Vector3 = WC.PedestalPosition(i, k)
 		local slot = WC.PedestalLayout[k]
-		local scale: number = slot.K
-		local bottom = topY - 0.15
-		local at = Vector3.new(p.X, bottom + PED_SIZE.Y * scale / 2, p.Z)
-		local ped = Part({ Name = "Pedestal_" .. k, Size = PED_SIZE * scale, CFrame = CFrame.lookAt(at, at + face), Color = WHITE, Solid = true, Parent = m })
-		-- REF-031: S4 pedestal mesh (4 x 2.5 x 4, white and gold) when inserted; the Part stays as the invisible
-		-- collider that carries the attributes, socket, prompt and sign (its top = the mesh top).
-		local visual = Util.Asset(ctx, "Props", "HubPedestal") or Util.Asset(ctx, "Props", "Pedestal") -- Day 5: the stud-brick pedestal first
-		local socketY = PED_SIZE.Y * scale / 2 + 0.15 -- gold cap top
+		local at = Vector3.new(p.X, topY - 0.05 + NEST.Y / 2, p.Z)
+		local ped = Part({ Name = "Pedestal_" .. k, Size = NEST, CFrame = CFrame.lookAt(at, at + face), Color = WHITE, Transparency = 1, Shadow = false, Parent = m })
+		local visual = Util.Asset(ctx, "Props", "PenNest")
 		if visual then
-			socketY = PED_SIZE.Y * scale / 2 -- mesh top = Part top
-			visual:ScaleTo(visual:GetScale() * scale)
 			local foot = Vector3.new(p.X, topY - 0.05, p.Z)
 			visual:PivotTo(CFrame.lookAt(foot, foot + face))
+			for _, d in visual:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanCollide = false
+					if d:GetAttribute("Kind") == "tint" then
+						d.Color = accent
+					end
+				end
+			end
 			visual.Name = "PedestalVisual_" .. k
 			visual.Parent = m
-			ped.Transparency = 1
-			ped.CastShadow = false
 		else
-			Cyl("Cap_" .. k, Vector3.new(p.X, bottom + PED_SIZE.Y * scale - 0.15, p.Z), 0.3, 4.6 * scale, GOLD, m, false)
+			Cyl("PedestalVisual_" .. k, Vector3.new(p.X, topY - 0.05, p.Z), 0.3, NEST.X, STRAW, m, false)
 		end
-		-- soft glow ring under each pedestal (Neon disc in the plot colour, 1.1 wider than the pedestal each side)
-		Cyl("GlowRing_" .. k, Vector3.new(p.X, topY - 0.08, p.Z), 0.2, 6.2 * scale, accent, m, false, Enum.Material.Neon).Transparency = 0.3
 		local socket = Instance.new("Attachment")
 		socket.Name = "PetSocket"
-		socket.Position = Vector3.new(0, socketY, 0) -- upright, LookVector toward the open front
+		socket.Position = Vector3.new(0, NEST.Y / 2, 0) -- the nest's top, upright, LookVector toward the open front
 		socket.Parent = ped
 		ped:SetAttribute("Unlocked", false)
 		ped:SetAttribute("PetSpecies", "")
@@ -89,11 +86,11 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		ped:SetAttribute("Pending", 0)
 		ped:SetAttribute("Slot", k)
 		ped:SetAttribute("PlotIndex", i)
-		-- off until WorldBillboards fills it: it shows pedestal signs on the local player's own plot only
-		Util.Sign(ped, "LOCKED", "", 7, 3, 6.5, { Station = "Pedestal", PlotIndex = i, Slot = k }).Enabled = false
+		-- off until WorldBillboards fills it: it shows pen signs on the local player's own plot only
+		Util.Sign(ped, "LOCKED", "", 7, 3, 2.2, { Station = "Pedestal", PlotIndex = i, Slot = k }).Enabled = false
 	end
 
-	-- Fence, 1 stud inside the slab edge along the back and both sides; the front stays open. Day 5: one U-shaped
+	-- Fence, 1 stud inside the slab edge, with the gate gap in the front. Day 5: one
 	-- PlotFence mesh per plot, built for 44 studs (its rails and pickets are the PlotFenceTint object in the plot colour).
 	local inset = 1
 	local edge = half.X - inset
@@ -109,7 +106,8 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		fence.Name = "Fence"
 		fence.Parent = m
 	end
-	-- three invisible walls carry the collision: back, then the sides (they stop short of the back wall)
+	-- invisible walls carry the collision: back, the sides (they stop short of the back wall), the front left and right of
+	-- the gate
 	local wallH = 4
 	local function wall(u: number, v: number, wide: number, deep: number, lift: number)
 		Part({ Name = "FenceWall", Size = Vector3.new(wide, wallH, deep), CFrame = pcf * CFrame.new(u, topY + wallH / 2 + lift, v), Color = WHITE, Transparency = 1, Solid = true, Shadow = false, Parent = m })
@@ -117,6 +115,10 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	wall(0, edge, 2 * edge + 1, 1, 0)
 	wall(-edge, -0.55, 1, 2 * edge - 1.1, 0.02)
 	wall(edge, -0.55, 1, 2 * edge - 1.1, 0.02)
+	local run = edge - WC.Pen.Gate / 2 -- one front run, post to post
+	for _, sx in { -1, 1 } do
+		wall(sx * (edge - run / 2 - 0.45), -edge, run - 0.9, 1, 0.04)
+	end
 
 	-- Banner (REF-007): two posts with gold finials, a board in the plot colour with a gold top trim, facing the hub;
 	-- the owner Sign sits above it (S5 WorldBillboards fills it).
@@ -166,7 +168,7 @@ function Plots.Build(ctx: Ctx): (number, number, string)
 		meshes += mp
 		task.wait()
 	end
-	return parts, meshes, string.format("%d plots x %d pedestals, slab top %.1f", count, ctx.WorldConfig.PEDESTALS_PER_PLOT, ctx.WorldConfig.PLOT_TOP_Y + Plots.RAISE)
+	return parts, meshes, string.format("%d plots x %d pen spaces, slab top %.1f", count, ctx.WorldConfig.PEDESTALS_PER_PLOT, ctx.WorldConfig.PLOT_TOP_Y + Plots.RAISE)
 end
 
 return Plots

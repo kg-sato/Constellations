@@ -168,6 +168,14 @@ local okAll, err = pcall(function()
 	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
 	check("no shop eggs", ShopConfig.Eggs == nil)
 	check("pity max", EventsConfig.PityMax > 0)
+	-- Day 10: the pen
+	local pen = WorldConfig.Pen
+	local nests = type(pen) == "table"
+	for _, slot in WorldConfig.PedestalLayout do
+		nests = nests and math.abs(slot.U) <= 17.5 and math.abs(slot.V) <= 17.5 and slot.Bay == WorldConfig.PedestalLayout[1].Bay
+			and math.abs(slot.U) - pen.Nest / 2 > pen.HalfX
+	end
+	check("pen: nests inside the fence, outside the walk zone, equal bays", nests)
 	-- Day 9: automatic pedestals
 	local bag = {}
 	for i, id in { "SkyChick", "WindBunny", "CloudPuppy", "GoldenRobin", "CloudSlime", "PrismFox", "SkyUnicorn", "RainbowPegasus", "SparkWolf", "ThunderOwl" } do
@@ -195,7 +203,7 @@ local okAll, err = pcall(function()
 			widest, widestUid = PedestalPlan.Need(bag[plan[k]]), plan[k]
 		end
 	end
-	check("pedestals: top 4 earners, equipped pet out, widest in the centre", right and plan[1] == widestUid and not table.find(plan, "nebula"), have)
+	check("pedestals: top 4 earners, equipped pet out, widest first", right and plan[1] == widestUid and not table.find(plan, "nebula"), have)
 	check("pedestals: same answer twice, empty bag, all ten", table.concat(PedestalPlan.Plan(bag, "nebula", 4), ",") == have
 		and table.concat(PedestalPlan.Plan({}, nil, 4), "") == "" and not table.find(PedestalPlan.Plan(bag, nil, 10), ""))
 	for _, def in PetsConfig.List do

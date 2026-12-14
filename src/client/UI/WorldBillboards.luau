@@ -1,7 +1,7 @@
 --!nocheck
 -- WorldBillboards (S5, Wave 1; CONTRACTS 11b). S3 builds a BillboardGui "Sign" (TextLabels Title / Sub) on every
 -- station and pedestal; this fills them at 2 Hz (only signs within 120 studs of the camera, only when a value
--- changes): pedestal = pet name in rarity colour + "GIANT x2.5 - GOLDEN x2" + green "+N/s" (owned empty "EMPTY", owned locked "LOCKED", other
+-- changes): pedestal = pet name in rarity colour + "GIANT x2.5 - GOLDEN x2" + green "+N/s" (owned empty "FREE SPACE", owned locked "LOCKED", other
 -- players' empty / locked pedestals hidden), plot banner = owner name + plot income, WingShop = next wing + cost,
 -- Shrine = "TRAIN +N/s", DailyChest = timer or "READY!", Index = found
 -- count. ProximityPromptService.PromptTriggered opens the matching screen or toggles Train. Pedestals have no prompt: they
@@ -141,6 +141,17 @@ local function plotIncome(plotModel)
 	return total
 end
 
+local function penCount(plotModel)
+	local pets, open = 0, 0
+	for _, d in plotModel:GetChildren() do
+		if string.match(d.Name, "^Pedestal_%d+$") and d:GetAttribute("Unlocked") ~= false then
+			open += 1
+			pets += if (d:GetAttribute("PetSpecies") or "") ~= "" then 1 else 0
+		end
+	end
+	return string.format("Pen %d/%d", pets, open)
+end
+
 local GIANT, COLOSSAL = Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 196, 40) -- the reveal card's size colours
 
 -- Day 9: a third pedestal line, "GIANT x2.5 - GOLDEN x2", made on the client from the baked Sub label
@@ -176,9 +187,8 @@ local function setTags(sign, info, ped)
 			lbl.Position, lbl.Size = UDim2.fromScale(0.5, at[1]), UDim2.fromScale(1, at[2])
 		end
 	end
-	-- over the pet's head (ShownTop is written when its model is built), or low over an empty pedestal
-	local top = if ped:GetAttribute("PetSpecies") ~= "" then tonumber(ped:GetAttribute("ShownTop")) or 4 else 0.6
-	local lift = ped.Size.Y / 2 + top + 1.8
+	-- over the pet's head (the sign hangs on the pet itself, ShownTop is its height), or low over an empty nest
+	local lift = if sign.Adornee ~= nil then (tonumber(ped:GetAttribute("ShownTop")) or 4) + 1.2 else 1.9
 	if math.abs(sign.StudsOffset.Y - lift) > 0.05 then
 		sign.StudsOffset = Vector3.new(0, lift, 0)
 	end
@@ -192,16 +202,17 @@ local function updateSign(sign, info, now)
 		local ped = info.Part
 		local owned = info.Plot ~= nil and info.Plot == myPlot()
 		local species = ped:GetAttribute("PetSpecies") or ""
+		local before = info.PlotModel:FindFirstChild("Pedestal_" .. (info.Slot - 1)) -- only the first free and the first locked nest say so
 		-- EMPTY / LOCKED hints show only up close: ten of them at the full sign distance overlapped each other
 		info.Far = info.Far or sign.MaxDistance
-		local far = if species ~= "" and ped:GetAttribute("Unlocked") ~= false then info.Far else NEAR_HINT
+		local far = if species ~= "" and ped:GetAttribute("Unlocked") ~= false then math.min(info.Far, 40) else NEAR_HINT -- ten moving labels at full range crowd the plot
 		if sign.MaxDistance ~= far then
 			sign.MaxDistance = far
 		end
 		if ped:GetAttribute("Unlocked") == false then
-			setSign(sign, owned, "LOCKED", GREY, "Unlock more in the Shop", GREY)
+			setSign(sign, owned and (before == nil or before:GetAttribute("Unlocked") ~= false), "LOCKED", GREY, "Buy pen space in the Shop", GREY)
 		elseif species == "" then
-			setSign(sign, owned, "EMPTY", GREY, "Fills by itself", C.White)
+			setSign(sign, owned and (before == nil or (before:GetAttribute("PetSpecies") or "") ~= ""), "FREE SPACE", GREY, "Your next pet moves in", C.White)
 		else
 			local def = PetsConfig.Get(species)
 			local rarity = ped:GetAttribute("PetRarity") or (def and def.Rarity)
@@ -216,8 +227,8 @@ local function updateSign(sign, info, now)
 			setSign(sign, true, "FREE PLOT", GREY, "", C.White)
 		else
 			local owner = pm:GetAttribute("OwnerName") or "Player"
-			local title = if ownerId == lp.UserId then "YOUR BASE" else tostring(owner)
-			setSign(sign, true, title, if ownerId == lp.UserId then C.Gold else C.White, "+" .. num(plotIncome(pm)) .. "/s", C.Cash)
+			local title = if ownerId == lp.UserId then "YOUR PEN" else tostring(owner)
+			setSign(sign, true, title, if ownerId == lp.UserId then C.Gold else C.White, "+" .. num(plotIncome(pm)) .. "/s  -  " .. penCount(pm), C.Cash)
 		end
 	elseif kind == "WingShop" then
 		local tier = tonumber(lp:GetAttribute("WingTier")) or 1

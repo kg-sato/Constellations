@@ -23,7 +23,7 @@ end
 
 local ORDER = { "Pedestals", "OverdrivePct", "GuaranteedRarityMin", "UnlockAutoDelete", "SpeedPct", "MultiPetTier", "LuckAdd", "Trail" }
 
--- ZonesConfig.Breakthrough-shaped reward table -> "+1 Pedestal, +25% Overdrive" ("" when empty)
+-- ZonesConfig.Breakthrough-shaped reward table -> "+1 Pen Space, +25% Overdrive" ("" when empty)
 function UIText.breakthrough(reward)
 	if type(reward) ~= "table" then
 		return ""
@@ -33,7 +33,7 @@ function UIText.breakthrough(reward)
 		local v = reward[k]
 		if v ~= nil and v ~= false then
 			if k == "Pedestals" then
-				table.insert(parts, string.format("+%d Pedestal%s", v, if v == 1 then "" else "s"))
+				table.insert(parts, string.format("+%d Pen Space%s", v, if v == 1 then "" else "s"))
 			elseif k == "OverdrivePct" then
 				table.insert(parts, string.format("+%d%% Overdrive", v))
 			elseif k == "GuaranteedRarityMin" then

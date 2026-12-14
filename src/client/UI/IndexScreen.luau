@@ -152,7 +152,7 @@ function IndexScreen.Build(body, args, api)
 		local ry = barY + barH / 2 + 0.025 + rewardH / 2
 		rewards = Kit.card(main, { Name = "Rewards", Rect = { 0.5, ry, 0.98, rewardH }, Color = REWARD_GREEN, Corner = 0.14, Stroke = 0.02, Stud = false })
 		Kit.text(rewards, { Name = "Head", Text = "Rewards:", XAlign = Enum.TextXAlignment.Left, Rect = { 0.18, 0.5, 0.28, 0.5 }, Stroke = 0.12 })
-		rewardText = Kit.text(rewards, { Name = "Reward", Text = "", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, 0.5, 0.3, 0.5 }, Stroke = 0.12 }) -- a gap after "Rewards:" (the boxes touched); 0.3 keeps "+1 Pedestal" on one line
+		rewardText = Kit.text(rewards, { Name = "Reward", Text = "", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, 0.5, 0.3, 0.5 }, Stroke = 0.12 }) -- a gap after "Rewards:" (the boxes touched); 0.3 keeps "+1 Pen Space" on one line
 		local bh = (rewardH - 0.05) / rewardH
 		claim = Kit.button(rewards, { Name = "Claim", Text = "CLAIM!", Kind = "Slate", Rect = { 0.82, 0.5, 0.33, bh }, OnActivated = claimFn })
 	else
@@ -224,7 +224,7 @@ function IndexScreen.Build(body, args, api)
 		end
 		bar.Set(if all > 0 then n / all else 0)
 		barText.Text = string.format("%d/%d", n, all)
-		rewardText.Text = if next(claimed) ~= nil then string.format("+%d%% Speed", INDEX_SPEED_PCT) else "+1 Pedestal"
+		rewardText.Text = if next(claimed) ~= nil then string.format("+%d%% Speed", INDEX_SPEED_PCT) else "+1 Pen Space"
 		if claimed[tostring(z.Id)] == true then
 			Kit.setButton(claim, "CLAIMED", "Slate", true)
 			rewardText.Text = "Claimed!"

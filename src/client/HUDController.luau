@@ -533,14 +533,14 @@ local function successText(action, i)
 	elseif action == "ClaimChest" then
 		return string.format("%s chest: +%s Stardust!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0))
 	elseif action == "ClaimIndexReward" then
-		return if i.Reward == "Pedestal" then "Index reward: +1 Pedestal!" else "Index reward: +10% Speed!"
+		return if i.Reward == "Pedestal" then "Index reward: +1 Pen Space!" else "Index reward: +10% Speed!"
 	elseif action == "MergePets" then
 		local pet = PetsConfig.Get(tostring(i.SpeciesId or ""))
 		return string.format("Merged into a %s %s!", string.upper(tostring(i.SizeTier or "bigger")), if pet then pet.Name else "pet")
 	elseif action == "DeletePet" and tonumber(i.Deleted) then
 		return string.format("Deleted %d pet%s", i.Deleted, if i.Deleted == 1 then "" else "s")
 	elseif action == "BuyUpgrade" then
-		return if i.Upgrade == "Pedestals" then "Extra Pedestal bought!" else "Bigger Bag bought!"
+		return if i.Upgrade == "Pedestals" then "Extra Pen Space bought!" else "Bigger Bag bought!"
 	end
 	return nil
 end

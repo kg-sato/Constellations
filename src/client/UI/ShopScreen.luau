@@ -36,16 +36,16 @@ local ICONS = {
 	StarterBundle = { "icon_gift", "🎁", "Pink" },
 	ServerSkyEvent = { "glyph_star", "★", "Purple" },
 	BagCapacity = { "icon_pets", "🐾", "Orange" },
-	Pedestals = { "glyph_pedestal", "🏛", "Sky" },
+	Pedestals = { "icon_paw", "🏛", "Sky" },
 }
 local UPGRADES = {
 	{ Key = "BagCapacity", Name = "Bigger Bag", Desc = "Pet bag holds 100 pets (was 50)." },
-	{ Key = "Pedestals", Name = "Extra Pedestal", Desc = "+1 pedestal on your base plot." },
+	{ Key = "Pedestals", Name = "Extra Pen Space", Desc = "+1 pet in your pen." },
 }
 -- one-line card effects (ShopConfig Desc is a sentence; it stays the fallback)
 local EFFECT = {
 	MultiPet = "Roll 3 pets per landing",
-	VIP = "+25% Luck, +1 Pedestal",
+	VIP = "+25% Luck, +1 Pen Space",
 	DoubleStardust = "x2 Stardust",
 	DoubleWingPower = "x2 Wing Power",
 	AutoLaunch = "Auto re-launch",
@@ -54,7 +54,7 @@ local EFFECT = {
 	StarterBundle = "Tier 2 wings + Rare pet",
 	ServerSkyEvent = "Sky Event for everyone",
 	BagCapacity = "Bag holds 100 pets",
-	Pedestals = "+1 pedestal",
+	Pedestals = "+1 pen space",
 }
 -- hero deal contents: one short line (>= 13 px on a 20:9 phone) + item icons with captions { icon, caption, rarity }
 local DEAL_LINE = "Tier 2 Wings + Rare Pet + Luck"

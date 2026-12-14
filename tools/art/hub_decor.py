@@ -37,7 +37,7 @@ C8 = math.cos(math.pi / 8)
 
 PAL = {"White": (250, 250, 255), "Stone": (232, 234, 242), "Gold": (255, 205, 70), "Blue": (70, 140, 255),
        "Shop": (120, 205, 255), "Teal": (110, 225, 235), "Leaf": (95, 205, 80), "Leaf2": (150, 228, 95),
-       "Pink": (255, 125, 205), "Lamp": (255, 236, 150),
+       "Pink": (255, 125, 205), "Straw": (236, 204, 128), "Lamp": (255, 236, 150),
        "Tint": [(235, 235, 235), (238, 238, 240), (246, 246, 248), (255, 255, 255)]}
 
 
@@ -125,14 +125,26 @@ def HubPedestal():
     return p
 
 
-@prop(1800, (44.0, 3.6, 44.0), centre_xy=False)
+@prop(200, (3.6, 0.6, 3.6))
+def PenNest():
+    """Day 10, a pet's home in the pen: a low octagon straw rim, a pale inner step and a cushion; Tint = the cushion (the
+    plot colour in game)"""
+    p = Prop("PenNest")
+    m, t = p.main(), p.tint()
+    octo(m, 3.6, 0.0, 0.34, "Straw", uvflat=False)
+    octo(m, 3.3, 0.32, 0.5, "Stone", bottom=False)
+    octo(t, 2.7, 0.3, 0.56, "Tint", bottom=False)
+    return p
+
+
+@prop(2200, (44.0, 3.6, 44.0), centre_xy=False)
 def PlotFence():
-    """U fence for a 44 x 44 plot (front -Y open): 13 bevelled white posts on stone plinths with stepped gold caps,
+    """fence for a 44 x 44 plot, a 14 wide gate gap in the middle of the front (-Y): 15 bevelled white posts on stone plinths with stepped gold caps,
     a white base strip; Tint = two rails per run, a diamond ornament and two pickets per bay"""
     p = Prop("PlotFence")
     m, t = p.main(), p.tint()
     posts = [(x, 21.0) for x in (-21.0, -10.5, 0.0, 10.5, 21.0)] + \
-            [(sx, y) for sx in (-21.0, 21.0) for y in (10.5, 0.0, -10.5, -21.0)]
+            [(sx, y) for sx in (-21.0, 21.0) for y in (10.5, 0.0, -10.5, -21.0)] + [(-7.0, -21.0), (7.0, -21.0)]
     for x, y in posts:
         m.blk((1.6, 1.6, 0.5), at=(x, y, 0.25), pal="Stone")
         m.blk((1.2, 1.2, 2.6), at=(x, y, 0.45 + 1.3), pal="White", bev=0.12)
@@ -145,6 +157,13 @@ def PlotFence():
         t.blk((42.0, 0.35, 0.45), at=(0, 21.0, z), pal="Tint")
         for sx in (-21.0, 21.0):
             t.blk((0.35, 41.75, 0.45), at=(sx, (20.75 - 21.0) / 2, z), pal="Tint")
+    for sx in (-1, 1):  # the front, left and right of the gate
+        m.blk((13.0, 0.9, 0.45), at=(sx * 13.9, -21.0, 0.135), pal="White")
+        for z in (1.21, 2.31):
+            t.blk((13.6, 0.35, 0.45), at=(sx * 13.8, -21.0, z), pal="Tint")
+        t.blk((0.62, 0.3, 0.62), at=(sx * 14.0, -21.0, 1.75), rot=(0, 45, 0), pal="Tint", uvflat=True)
+        for q in (-3.5, 3.5):
+            t.blk((0.26, 0.26, 2.4), at=(sx * 14.0 + q, -21.0, 0.3 + 1.2), pal="Tint", uvflat=True)
     for i in range(4):  # bays: back run along X, side runs along Y
         c = -21.0 + 10.5 * (i + 0.5)
         t.blk((0.62, 0.3, 0.62), at=(c, 21.0, 1.75), rot=(0, 45, 0), pal="Tint", uvflat=True)
