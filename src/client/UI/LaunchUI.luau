@@ -344,7 +344,7 @@ local function build()
 	local bar = Instance.new("CanvasGroup") -- clips the bands to the capsule's rounded ends
 	bar.Name = "Bar"
 	bar.AnchorPoint = CENTER
-	bar.BackgroundColor3 = C.Black
+	bar.BackgroundColor3 = C.White
 	bar.BorderSizePixel = 0
 	bar.ZIndex = 4
 	bar.Parent = timing
@@ -356,9 +356,6 @@ local function build()
 		local band = UITheme.frame(bar, { Name = LaunchUI.BandNames[i], Size = UDim2.fromScale(1, hi - lo), Position = UDim2.fromScale(0.5, 1 - (lo + hi) / 2), ZIndex = 4 })
 		local c = C.Timing[i]
 		UITheme.gradient(band, { UITheme.shade(c, 0.22), UITheme.shade(c, -0.08) }, 90)
-		if i < 5 then -- crisp black divider at the band's top edge
-			UITheme.frame(bar, { Name = "Line" .. i, Color = C.Black, Size = UDim2.fromScale(1, 0.012), Position = UDim2.fromScale(0.5, 1 - hi), ZIndex = 6 })
-		end
 	end
 	-- soft vertical sheen down the left side of the capsule (REF-175)
 	local sheen = UITheme.frame(bar, { Name = "Sheen", Color = C.White, Transparency = 0.72, Size = UDim2.fromScale(0.3, 0.97), Position = UDim2.fromScale(0.3, 0.5), ZIndex = 7 })
@@ -366,14 +363,6 @@ local function build()
 	local sg = Instance.new("UIGradient")
 	sg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
 	sg.Parent = sheen
-	local outline = UITheme.frame(timing, { Name = "Outline", Transparency = 1, ZIndex = 7 })
-	UITheme.corner(outline, 0.5)
-	local os = UITheme.stroke(outline, 0.05, C.Navy, Enum.ApplyStrokeMode.Border) -- glossy navy rim
-	local og = Instance.new("UIGradient")
-	og.Color = ColorSequence.new(C.Edge, C.Navy)
-	og.Rotation = 90
-	og.Parent = os
-	el.Outline = outline
 	local marker = UITheme.frame(timing, { Name = "Marker", Color = C.White, ZIndex = 9 })
 	el.MarkerGlow = UITheme.glow(marker, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.4, 4), C.White, 0.7, 8)
 	-- slow breathing glow on the knob and the marker (static under Reduced Motion)
@@ -471,7 +460,6 @@ local function layout(mt)
 	local barW = TIM.BarW * s
 	local barY = TIM.BarTop + TIM.BarH / 2
 	UITheme.placeU(el.Bar, tw, th, tw / 2, barY, barW, TIM.BarH)
-	UITheme.placeU(el.Outline, tw, th, tw / 2, barY, barW, TIM.BarH)
 	el.Marker.Size = UDim2.fromScale(barW * 1.5 / tw, 0.034 * s / th)
 	el.Readout.Size = UDim2.fromScale(0.16 * s / tw, 0.07 * s / th)
 	placeMarker()
