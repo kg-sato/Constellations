@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -97,6 +98,64 @@ function Kit.Remote(name)
 		return ctxRef.Remotes.Get(name)
 	end)
 	return if ok then r else nil
+end
+
+-- Day 9: teleport to a hub station ("WingShop" | "Shrine") behind a short white flash, then run after() once the
+-- character stands there. The server checks and moves; a refusal shows its usual toast.
+local going = false
+function Kit.goTo(station, after)
+	local st, lp = Kit.State(), Players.LocalPlayer
+	local pos = Kit.Hub()[station]
+	if going or not st or typeof(pos) ~= "Vector3" then
+		return
+	end
+	if Kit.near(pos) then
+		if after then
+			after()
+		end
+		return
+	end
+	going = true
+	local calm = st.Settings.ReducedMotion == true
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TeleportFlash"
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.DisplayOrder = 90
+	gui.ResetOnSpawn = false
+	local veil = UITheme.frame(gui, { Name = "Veil", Color = if calm then UITheme.Colors.Black else UITheme.Colors.White, Transparency = 1 })
+	gui.Parent = lp:FindFirstChildOfClass("PlayerGui")
+	TweenService:Create(veil, TweenInfo.new(0.12), { BackgroundTransparency = if calm then 0.6 else 0 }):Play()
+	local reply = nil
+	local conn = st.Signals.HubActionResult:Connect(function(action, ok)
+		if action == "TeleportTo" then
+			reply = ok == true
+		end
+	end)
+	task.spawn(function()
+		task.wait(0.12)
+		Kit.HubAction("TeleportTo", { Station = station })
+		local t0 = os.clock()
+		while os.clock() - t0 < 1.5 and reply ~= false and not (reply and Kit.near(pos)) do
+			task.wait()
+		end
+		conn:Disconnect()
+		local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+		local there = reply == true and Kit.near(pos)
+		if there and root then -- look at the station too: the default camera keeps the turn it is given
+			Kit.Sfx("LaunchWhoosh")
+			local dir = (pos - root.Position) * Vector3.new(1, 0, 1)
+			if dir.Magnitude > 0.1 then
+				workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - dir.Unit * 13 + Vector3.new(0, 6, 0), root.Position + Vector3.new(0, 2, 0))
+			end
+		end
+		TweenService:Create(veil, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+		going = false
+		if there and after then
+			after()
+		end
+		task.wait(0.3)
+		gui:Destroy()
+	end)
 end
 
 local function pv()

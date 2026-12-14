@@ -32,6 +32,7 @@ type PlayerState = {
 	trainAcc: number,
 	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
 	collectAcc: number, -- seconds since the last pedestal payout
+	lastTeleport: number, -- os.clock() of the last TeleportTo
 	conns: { RBXScriptConnection }, -- character connections, disconnected on leave
 }
 
@@ -46,6 +47,7 @@ local FTUE_OVERDRIVE_STEP = 5
 local FTUE_MAX_STEP = 50
 local MAX_BATCH = 200 -- DeletePet uids per call (largest bag)
 local FALLBACK_RATE = 12 -- HubAction calls per second when RemoteValidator is missing
+local TELEPORT_COOLDOWN = 2 -- s between hub teleports per player
 local EQUIP_COOLDOWN = 0.5 -- s between equip changes per player (a wing rebuild replicates to every client)
 local VIP_PEDESTALS: number = ShopConfig.PassPerks.VIP.Pedestals
 local WING_MODEL = "ConstellationWings" -- unique, so avatar accessories named "Wings" are never touched
@@ -659,6 +661,34 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	return true, { Tier = tier, Name = def.Name }
 end
 
+-- Day 9: the offer card's TELEPORT button: to the open side of the Wing Shop or the Training Shrine, facing it. Only from
+-- the hub, and only to these two points, so it moves nobody out of a run.
+actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
+	local key = p and p.Station
+	if key ~= "WingShop" and key ~= "Shrine" then
+		return fail("Bad request")
+	end
+	if not inHub(player) then
+		return fail("Land first")
+	end
+	local st, root = state[player], rootPart(player)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not st or not root or not char or not hum or hum.Health <= 0 then
+		return fail("Not right now")
+	end
+	if os.clock() - st.lastTeleport < TELEPORT_COOLDOWN then
+		return fail("Slow down a little")
+	end
+	st.lastTeleport = os.clock()
+	hum.Sit = false
+	local pos: Vector3 = WorldConfig.Hub[key]
+	local at = pos + Vector3.new(if pos.X >= 0 then -9 else 9, 3, 0)
+	char:PivotTo(CFrame.lookAt(at, Vector3.new(pos.X, at.Y, pos.Z)))
+	root.AssemblyLinearVelocity = Vector3.zero
+	return true, { Station = key }
+end
+
 -- Equip actions (wings and pets) only in the hub: a run reads the pet speed bonus at launch but Wing Power and luck at
 -- landing, so a mid-flight swap would stack two pets. A no-op returns at once; real changes have EQUIP_COOLDOWN.
 actions.EquipWing = function(player: Player, p: any): (boolean, Info?)
@@ -1191,7 +1221,7 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, collectAcc = 0, conns = {} }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {} }
 	state[player] = st
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
@@ -1440,19 +1470,20 @@ function HubServer.Init(c: any)
 		warn("[HubServer] ProfileManager missing: every hub action will answer 'still loading'")
 	end
 	Players.PlayerRemoving:Connect(onLeave)
-	-- Studio-only QA hook (IsStudio is false on live servers): ServerStorage attribute TestWing = "<tier>:<wingPower>"
+	-- Studio-only QA hook (IsStudio is false on live servers): ServerStorage attribute TestWing = "<tier>:<wingPower>[:<stardust>]"
 	-- gives the first player those wings and that Wing Power, so the coordinator can test and film Sections 3-6.
 	if game:GetService("RunService"):IsStudio() and pm then
 		local ServerStorage = game:GetService("ServerStorage")
 		ServerStorage:GetAttributeChangedSignal("TestWing"):Connect(function()
-			local tier, power = string.match(tostring(ServerStorage:GetAttribute("TestWing")), "^(%d+):(%d+)$")
+			local tier, power, dust = string.match(tostring(ServerStorage:GetAttribute("TestWing")), "^(%d+):(%d+):?(%d*)$")
 			local t, player = tonumber(tier), Players:GetPlayers()[1]
 			local data = if player then pm.GetData(player) else nil
 			if not (data and t and WingsConfig.List[t]) then
 				return
 			end
 			data.WingTier, data.EquippedWingTier, data.WingPower = t, t, math.clamp(tonumber(power) or 0, 0, 1e12)
-			commit(player, data, { "WingTier", "EquippedWingTier", "WingPower" })
+			data.Stardust = tonumber(dust) or data.Stardust
+			commit(player, data, { "WingTier", "EquippedWingTier", "WingPower", "Stardust" })
 			HubServer.AttachWing(player)
 		end)
 		-- TestPet = "<SpeciesId>:<SizeTier>[:<MutMod>]" grants that pet to the first player and equips it (pet render and

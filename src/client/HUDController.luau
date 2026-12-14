@@ -15,7 +15,7 @@
 -- Wave 3: tutorial coach pill (SetCoach, top centre, hub only; touch event chips and toasts move down under it),
 -- SetChromeHidden (TutorialClient hides Shop / Index / Daily until the first upgrade), Sky Salute (UI/SaluteUI: button,
 -- [G] / Y, answers; TriggerSalute results go there), a salute buff chip left of the Luck pill (SaluteBuffEndsUnix
--- countdown) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
+-- countdown), the teleport offer card (UI/OfferCard, in the coach pill's place) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -595,6 +595,12 @@ local function layoutCoach(mt)
 	if not g then
 		return
 	end
+	local offerH = if M.OfferCard then M.OfferCard.Layout(mt, coach.MaxW) else 0
+	if offerH > 0 then -- the teleport offer takes the pill's place while it shows
+		g.Visible = false
+		coach.H = offerH
+		return
+	end
 	local on = coach.Text ~= nil and hudMode == "Hub"
 	g.Visible = on
 	if not on then
@@ -800,7 +806,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI", "OfferCard" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -885,6 +891,15 @@ function HUDController.Init(ctx)
 	buildEvents(hud)
 	buildCoach(hud)
 	buildWelcome(hud)
+	if M.OfferCard then
+		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
+			return hudMode ~= "Hub" or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen())
+		end, OnChange = function()
+			if lastMt then
+				layout(lastMt)
+			end
+		end })
+	end
 	if M.SaluteUI then
 		M.SaluteUI.Mount(hud, { HubAction = hubAction, Toast = toast, State = ctx.State, RightRect = function()
 			return right.Rect
@@ -932,6 +947,9 @@ end
 function HUDController.Start(ctx)
 	if M.WorldBillboards then
 		task.spawn(M.WorldBillboards.Run)
+	end
+	if M.OfferCard then
+		task.spawn(M.OfferCard.Run)
 	end
 	if M.SaluteUI then
 		task.spawn(M.SaluteUI.Run, ctx and ctx.PerfStats and ctx.PerfStats.Wrap)

@@ -55,7 +55,7 @@ Remotes.HubActions = {
 	CollectSlot = true, CollectAll = true, ClaimDaily = true, ActivateOverdrive = true, ToggleAutoDelete = true,
 	ClaimRestedBonus = true, TriggerSalute = true, ClaimIndexReward = true, BuyUpgrade = true,
 	ClaimChest = true, DeletePet = true, LockPet = true, EquipBest = true, Train = true, SetFtueStep = true,
-	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true,
+	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true,
 } :: { [string]: boolean }
 
 local FOLDER = "Remotes"

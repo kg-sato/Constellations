@@ -4,7 +4,7 @@
 -- stamina subtitle + Wing Power multiplier, a big static wing picture (Assets.Wings.<Id> framed tight, ~45 % of the
 -- card; rotating PetVisualController preview as fallback), plum "Tier N" pill with green text and a full-width bottom
 -- button: EQUIPPED (slate), EQUIP (lime, HubAction EquipWing), amber stardust cost for the next tier (HubAction
--- BuyWing; a "walk to the shop" toast when away from it), "NEED 1.2K MORE" (slate, disabled) when short, locked cost
+-- BuyWing; away from the shop it teleports there first), "NEED 1.2K MORE" (slate, disabled) when short, locked cost
 -- for later tiers. The equipped card gets the neon-lime border. Results are toasted by HUDController.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -71,7 +71,9 @@ function WingShopScreen.Build(body, _args, api)
 			OnActivated = function()
 				local c = cards[tier]
 				if c.Action == "BuyWing" and not Kit.near(Kit.Hub().WingShop) then
-					Kit.Toast("Info", { Text = "Walk to the Wing Shop to buy wings" })
+					Kit.goTo("WingShop", function()
+						Kit.HubAction("BuyWing", { Tier = tier })
+					end)
 				elseif c.Action then
 					Kit.HubAction(c.Action, { Tier = tier })
 				end
@@ -95,6 +97,15 @@ function WingShopScreen.Build(body, _args, api)
 	end })
 	nextB = Kit.button(body, { Name = "Next", Text = ">", Kind = "Sky", Rect = { 1 - aw / 2 - 0.005, 0.47, aw, th }, OnActivated = function()
 		showPage(page + 1)
+	end })
+
+	-- Day 9: the Training Shrine from here, under the next-page arrow: teleport, start training, close
+	UITheme.icon(body, "icon_wingpower", { Name = "TrainIcon", Size = UDim2.fromScale(aw, th * 0.8), Position = UDim2.fromScale(1 - aw / 2 - 0.005, 0.95 - th * 1.45), ZIndex = body.ZIndex + 2 })
+	Kit.button(body, { Name = "Train", Text = "TRAIN", Kind = "Cyan", Rect = { 1 - aw / 2 - 0.005, 0.95 - th / 2, aw, th }, OnActivated = function()
+		api.Close()
+		Kit.goTo("Shrine", function()
+			Kit.HubAction("Train", { On = true })
+		end)
 	end })
 
 	local function setMode(c, mode, text, kind, disabled, icon)
