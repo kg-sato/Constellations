@@ -10,7 +10,7 @@ OUT = pathlib.Path(__file__).resolve().parents[1] / "qa" / "state_probes" / "rev
 OUT.mkdir(parents=True, exist_ok=True)
 LP = "local p = game:GetService('Players').LocalPlayer "
 def pet(uid, sp, rar, size, scale, mut):
-    return {"Uid": uid, "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": scale, "MutMod": mut, "IsNew": True}
+    return {"Uid": uid, "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": scale, "MutMod": mut, "IsNew": True, "OneIn": 1234567 if rar == "Mythic" else 420.4, "Guaranteed": rar == "Mythic"}
 CASES = {
     "mythic": ({"FinalS": 2650, "ZoneId": 6, "RolledPets": [pet("q1", "StarlightPhoenix", "Mythic", "Colossal", 2.5, "Rainbow")],
                 "NewIndexIds": ["StarlightPhoenix"], "Breakthrough": None, "Rewards": {"Stardust": 123456, "WingPower": 7890}}, [3, 9]),

@@ -13,8 +13,11 @@ OUT.mkdir(parents=True, exist_ok=True)
 LP = "local p = game:GetService('Players').LocalPlayer "
 
 
+ODDS = {"Common": 0.55, "Uncommon": 0.26, "Rare": 0.12, "Epic": 0.05, "Legendary": 0.016, "Mythic": 0.0035, "Secret": 0.0005}
+
+
 def pet(sp, rar):
-    return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": "Normal", "Scale": 1, "MutMod": "None", "IsNew": True}
+    return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": "Normal", "Scale": 1, "MutMod": "None", "IsNew": True, "OneIn": 1 / ODDS[rar]}
 
 
 CASES = {

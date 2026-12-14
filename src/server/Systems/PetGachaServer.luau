@@ -26,6 +26,9 @@ export type RolledPet = {
 	IsNew: boolean,
 	AutoDeleted: boolean,
 	BagFull: boolean, -- S1a addition to the CONTRACTS 4 type: bag was full, paid as Stardust
+	Chance: number?, -- Day 9, landing rolls only: chance of this species, size and mutation together at the roll's luck
+	OneIn: number?, -- 1 / Chance
+	Guaranteed: boolean?, -- pity or a guaranteed drop cut the lower rarities out of this roll
 }
 type Batch = { pets: { RolledPet }, newIds: { string }, count: number, stardust: number }
 type Info = { [string]: any }
@@ -138,10 +141,12 @@ local function rollPets(player: Player, data: any, zone: number, luck: number, c
 	local pityMax: number = EventsConfig.PityMax
 	local pityTier: number = EventsConfig.PityMinRarityTier
 	local now = os.time()
+	local base = LuckMath.GetZoneTable(zone, luck)
 	for i = 1, count do
 		local want = if i == 1 then minTier else 0
 		local pity = if data.PityCounter >= pityMax then pityTier else 0
-		local rate = LuckMath.Roll(pickRates(zone, luck, math.max(want, pity), math.min(want, pity)), rng)
+		local rates = pickRates(zone, luck, math.max(want, pity), math.min(want, pity))
+		local rate = LuckMath.Roll(rates, rng)
 		local tier: number = PetsConfig.Rarities[rate.rarity].Tier
 		if want > 0 and tier >= data.GuaranteedMinTier then
 			data.GuaranteedMinTier = 0
@@ -153,7 +158,9 @@ local function rollPets(player: Player, data: any, zone: number, luck: number, c
 		end
 		local sizeTier = LuckMath.RollSize(rng)
 		local mutMod = LuckMath.RollMutation(rng, event)
-		addPet(data, b, rate.speciesId, rate.rarity, sizeTier, mutMod, true)
+		local pet = addPet(data, b, rate.speciesId, rate.rarity, sizeTier, mutMod, true)
+		local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event)
+		pet.Chance, pet.OneIn, pet.Guaranteed = chance, 1 / math.max(chance, 1e-15), #rates < #base
 		table.insert(data.RollHistory, { ZoneId = zone, SpeciesId = rate.speciesId, Rarity = rate.rarity, Unix = now })
 		while #data.RollHistory > EventsConfig.RollHistoryCap do
 			table.remove(data.RollHistory, 1)

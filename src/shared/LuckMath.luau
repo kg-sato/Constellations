@@ -145,6 +145,64 @@ function LuckMath.RollMutation(rng: Random, activeEvent: string?): string
 	return "None"
 end
 
+-- Day 9: the real chance of one whole roll, for the "1 in N" on the reveal card.
+function LuckMath.SizeChance(tier: string): number
+	local s = PetsConfig.Sizes[tier]
+	return if s then s.Chance else 0
+end
+
+-- The same two steps as RollMutation: the active event's mutation first, then the recolours from what is left.
+function LuckMath.MutationChance(mut: string, activeEvent: string?): number
+	local q = if activeEvent and PetsConfig.Mutations[activeEvent] then EventsConfig.ModifierRollChance else 0
+	if q > 0 and mut == activeEvent then
+		return q
+	end
+	local none = 1
+	for _, v in PetsConfig.Variants do
+		if v.Id == mut then
+			return (1 - q) * v.Chance
+		end
+		none -= v.Chance
+	end
+	return if mut == "None" then (1 - q) * none else 0
+end
+
+-- rates = the zone table the player rolls from. A species outside it (QA lists) uses its rarity's base chance.
+function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: string, mut: string, activeEvent: string?): number
+	local def = PetsConfig.ById[speciesId]
+	local p = if def then PetsConfig.Rarities[def.Rarity].Chance else 0
+	for _, r in rates do
+		if r.speciesId == speciesId then
+			p = r.chance
+			break
+		end
+	end
+	return p * LuckMath.SizeChance(sizeTier) * LuckMath.MutationChance(mut, activeEvent)
+end
+
+-- N of "1 in N": 2.1, 45, 3.21K, 133M
+function LuckMath.FormatOneIn(n: number): string
+	if n ~= n or n < 1 then
+		n = 1
+	end
+	if n < 9.95 then
+		return (string.gsub(string.format("%.1f", n), "%.0$", ""))
+	elseif n < 999.5 then
+		return string.format("%.0f", n)
+	end
+	for i, unit in { "K", "M", "B", "T" } do
+		local v = n / 1000 ^ i
+		if v < 999.5 or i == 4 then
+			local s = string.format(if v < 9.995 then "%.2f" elseif v < 99.95 then "%.1f" else "%.0f", v)
+			if string.find(s, ".", 1, true) then
+				s = string.gsub(string.gsub(s, "0+$", ""), "%.$", "")
+			end
+			return s .. unit
+		end
+	end
+	return tostring(n)
+end
+
 -- Odds display rounding: >= 4 decimals past the first non-zero digit (GDD 6D.2), as a percent string.
 function LuckMath.FormatChance(p: number): string
 	local pct = p * 100

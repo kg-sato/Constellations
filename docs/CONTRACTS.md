@@ -75,7 +75,7 @@ Server -> Client:
 | `Notify` | `(kind: string, data: table)` kinds: `ClosestUpgrade`, `Breakthrough`, `RareDrop` (server-wide broadcast), `Error`, `Info`, `Reward` |
 | `HubActionResult` | `(action, ok, info: table?)` (info.reason on failure) |
 
-`RolledPet = { Uid: string, SpeciesId: string, Rarity: string, SizeTier: "Normal"\|"Giant"\|"Colossal", Scale: number, MutMod: "None"\|"Solar"\|"Storm"\|"Eclipse", IsNew: boolean, AutoDeleted: boolean, BagFull: boolean }` — `Uid == ""` means the pet was not stored (auto-deleted or bag full; bag full pays Stardust instead). `Notify("RareDrop", { Name, UserId, SpeciesId, Rarity })`: the roller's own client holds its toast until its reveal ends. Payload arrays (e.g. `DeletePet.Uids`) are capped at 32 items by RemoteValidator: chunk larger batches. `ProfileManager.Runtime(player)` times (`SaluteBuffUntil`, `PersonalBoostUntil`) are `os.time()` seconds.
+`RolledPet = { Uid: string, SpeciesId: string, Rarity: string, SizeTier: "Normal"\|"Giant"\|"Colossal", Scale: number, MutMod: "None"\|"Solar"\|"Storm"\|"Eclipse", IsNew: boolean, AutoDeleted: boolean, BagFull: boolean, Chance: number?, OneIn: number?, Guaranteed: boolean? }` (the last three since Day 9, landing rolls only: the chance of this species, size and mutation together at the roll's luck, `1 / Chance`, and whether pity or a guaranteed drop restricted the roll) — `Uid == ""` means the pet was not stored (auto-deleted or bag full; bag full pays Stardust instead). `Notify("RareDrop", { Name, UserId, SpeciesId, Rarity })`: the roller's own client holds its toast until its reveal ends. Payload arrays (e.g. `DeletePet.Uids`) are capped at 32 items by RemoteValidator: chunk larger batches. `ProfileManager.Runtime(player)` times (`SaluteBuffUntil`, `PersonalBoostUntil`) are `os.time()` seconds.
 
 ### HubAction payloads (all handled by S1 unless noted; every handler returns via `HubActionResult`)
 
@@ -98,6 +98,7 @@ Server -> Client:
 | `Train` | `{ On: boolean }` (Training Shrine; must be within StationRadius) |
 | `SetFtueStep` | `{ Step: number }` (monotonic, max +1 per call) |
 | `SetSettings` | `{ HudMode?, ReducedMotion?, AutoSkip?, MusicOn? }` |
+| `TeleportTo` | `{ Station: "WingShop" \| "Shrine" }` (hub only, one per 2 s; Day 9) |
 | `ReturnToHub` | nil (FlightServer, S2) |
 | `PromptPurchase` | `{ Kind = "Pass"\|"Product", Key: string }` (MonetizationServer: policy check, then server-side prompt) |
 

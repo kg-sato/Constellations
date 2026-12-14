@@ -138,6 +138,19 @@ local okAll, err = pcall(function()
 	end
 	-- monotonic: more luck never lowers the top-tier chance
 	local lo, hi = LuckMath.GetZoneTable(6, 1), LuckMath.GetZoneTable(6, 10)
+	local none1 = LuckMath.RollChance(LuckMath.GetZoneTable(1, 1), LuckMath.ZonePool(1).Common, "Normal", "None")
+	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / 0.98 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "2.1", LuckMath.FormatOneIn(1 / none1))
+	local best = LuckMath.RollChance(lo, LuckMath.ZonePool(6).Secret, "Colossal", "Cosmic")
+	check("1 in N: Secret Colossal Cosmic", math.abs(best - 0.0005 * 0.015 * 0.001) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "133M", LuckMath.FormatOneIn(1 / best))
+	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
+	for _, ev in { false, "Storm" } do
+		local e = if ev then ev else nil
+		local sum = LuckMath.MutationChance("None", e) + (if ev then LuckMath.MutationChance(ev, e) else 0)
+		for _, v in PetsConfig.Variants do
+			sum += LuckMath.MutationChance(v.Id, e)
+		end
+		check("mutation chances sum 1, event " .. tostring(ev), math.abs(sum - 1) < 1e-9, tostring(sum))
+	end
 	check("luck raises Secret chance", hi[#hi].chance > lo[#lo].chance, string.format("%.6f -> %.6f", lo[#lo].chance, hi[#hi].chance))
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)

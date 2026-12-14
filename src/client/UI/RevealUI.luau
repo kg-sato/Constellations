@@ -2,8 +2,8 @@
 -- RevealUI (S5, Wave 1; CONTRACTS 11b), driven by CutsceneClient (S2) on ScreenGui "RevealUI" (DisplayOrder 50):
 --   Mount(playerGui)  ShowPet(rolledPet, i, n)  ShowSummary(rewards, breakthroughReward, newIndexIds)
 --   SetSkipVisible(visible)  Hide()  Signals: SkipPressed(), ContinuePressed()
--- Pet card (bottom centre): rarity-coloured striped ribbon, pet name, size tag (Giant 1.75x / Colossal 2.5x),
--- mutation tag, AUTO-DELETED tag, NEW! badge, i/n count. Summary (centre): +Stardust (green) and +Wing Power (cyan)
+-- Pet card (bottom centre): rarity-coloured striped ribbon, the roll's real odds counting up ("1 in 420"), pet name,
+-- size and mutation tags with their income multipliers (GIANT x2.5, GOLDEN x2), AUTO-DELETED / GUARANTEED tag, NEW! badge, i/n count. Summary (centre): +Stardust (green) and +Wing Power (cyan)
 -- count-ups, BREAKTHROUGH banner with the reward text, "New in Index: N", "Tap to continue". ContinuePressed fires
 -- once per summary on a tap / click anywhere or ButtonA / Space / Enter, armed 0.5 s after the summary appears.
 -- The SKIP pill is hidden while the summary shows, so it never overlaps the full-screen continue catcher.
@@ -24,6 +24,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
 
 local RevealUI = {}
@@ -41,7 +42,7 @@ local armed = false
 local summaryToken = 0
 local tapPulse = nil
 
-local CARD_R = 3.2 -- pet card width / height
+local CARD_R = 2.6 -- pet card width / height
 local SUM_R = 1.3 -- summary panel width / height
 local TAP_SIZE = UDim2.fromScale(0.6, 0.075)
 local MS_R = 1.25 -- milestone card width / height
@@ -80,7 +81,7 @@ local function fireContinue()
 end
 
 local function tag(parent, name)
-	local p = UITheme.pill(parent, { Name = name, Kind = "Slate", Text = "", Corner = 0.5, Stroke = 0.08, ZIndex = 8, Visible = false })
+	local p = UITheme.pill(parent, { Name = name, Kind = "Slate", Text = "", Corner = 0.5, Stroke = 0.08, ZIndex = 8, Visible = false, LabelSize = UDim2.fromScale(0.95, 0.74) })
 	local grad = p:FindFirstChildOfClass("UIGradient")
 	return { Frame = p, Label = p:FindFirstChild("Label"), Grad = grad }
 end
@@ -118,17 +119,19 @@ local function build()
 	UITheme.tile(body, UITheme.Images.Stud, 0.07, 0.2, body.ZIndex)
 	el.CardBody = body
 
-	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(body, { Name = "Rarity", Text = "COMMON", Size = UDim2.fromScale(0.46, 0.34), Position = UDim2.fromScale(0.5, 0.02), ZIndex = 9 })
+	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(body, { Name = "Rarity", Text = "COMMON", Size = UDim2.fromScale(0.46, 0.28), Position = UDim2.fromScale(0.5, 0.02), ZIndex = 9 })
 	el.Ribbon, el.RibbonLabel, el.RibbonGrad = ribbon, ribbonLabel, ribbonGrad
-	el.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.84, 0.32), Position = UDim2.fromScale(0.5, 0.42), ZIndex = 8, Stroke = 0.1 })
+	-- Day 9: the real odds of this exact roll (species, size and mutation at the player's luck)
+	el.Odds = UITheme.label(body, { Name = "Odds", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.6, 0.2), Position = UDim2.fromScale(0.5, 0.3), ZIndex = 8, Stroke = 0.11 })
+	el.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.84, 0.26), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 8, Stroke = 0.1 })
 	el.NameGrad = UITheme.gradient(el.Name, { C.White, C.White }, 90) -- Day 5: white fading into the rarity colour (ShowPet)
 	UITheme.shadowText(el.Name, { Offset = 0.1, Alpha = 0.25 })
 	el.Tags = { tag(body, "SizeTag"), tag(body, "MutTag"), tag(body, "StatusTag") }
 
-	local new = UITheme.pill(body, { Name = "New", Kind = "Red", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.32), Position = UDim2.fromScale(0.93, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
+	local new = UITheme.pill(body, { Name = "New", Kind = "Red", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.26), Position = UDim2.fromScale(0.93, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
 	new.Rotation = 8
 	el.New = new
-	el.Count = UITheme.pill(body, { Name = "Count", Kind = "Slate", Text = "1/1", Size = UDim2.fromScale(0.13, 0.28), Position = UDim2.fromScale(0.08, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
+	el.Count = UITheme.pill(body, { Name = "Count", Kind = "Slate", Text = "1/1", Size = UDim2.fromScale(0.13, 0.23), Position = UDim2.fromScale(0.08, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
 
 	------------------------------------------------------------------------------------------------ summary
 	local sum = UITheme.cluster(gui, "Summary", nil, nil, 5)
@@ -342,29 +345,35 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	end
 	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"]
 	if rolledPet.SizeTier == "Giant" or rolledPet.SizeTier == "Colossal" then
-		local scale = (size and size.Scale) or tonumber(rolledPet.Scale) or 1
-		local s = string.format("%.2f", scale)
-		s = string.gsub(s, "0+$", "")
-		s = string.gsub(s, "%.$", "")
-		setTag(tSize, string.upper(rolledPet.SizeTier) .. " " .. s .. "x", if rolledPet.SizeTier == "Colossal" then Color3.fromRGB(255, 196, 40) else Color3.fromRGB(176, 84, 255))
+		setTag(tSize, string.format("%s x%g", string.upper(rolledPet.SizeTier), if size then size.IncomeMult else 1), if rolledPet.SizeTier == "Colossal" then Color3.fromRGB(255, 196, 40) else Color3.fromRGB(176, 84, 255))
 		table.insert(shown, tSize)
 	end
 	local mut = rolledPet.MutMod
 	if mut and mut ~= "None" and PetsConfig.Mutations[mut] then
-		setTag(tMut, string.upper(mut), PetsConfig.Mutations[mut].Color)
+		setTag(tMut, string.format("%s x%g", string.upper(mut), PetsConfig.Mutations[mut].IncomeMult), PetsConfig.Mutations[mut].Color)
 		table.insert(shown, tMut)
 	end
 	if rolledPet.AutoDeleted then
 		setTag(tStatus, "AUTO-DELETED", Color3.fromRGB(90, 96, 110))
 		table.insert(shown, tStatus)
+	elseif rolledPet.Guaranteed then
+		setTag(tStatus, "GUARANTEED", Color3.fromRGB(255, 176, 32))
+		table.insert(shown, tStatus)
 	end
 	local count = #shown
 	for j, t in shown do
-		local w = math.min(0.44, 0.92 / count) -- two tags at 0.3 each cut "COLOSSAL 2.5x" to "COLOSSAL" on phones
-		t.Frame.Size = UDim2.fromScale(w, 0.25)
-		t.Frame.Position = UDim2.fromScale(0.5 + (j - (count + 1) / 2) * (w + 0.02), 0.77)
+		local gap = if count > 2 then 0.01 else 0.02
+		local w = math.min(0.44, (0.97 - gap * (count - 1)) / count) -- two tags at 0.3 each cut "COLOSSAL 2.5x" to "COLOSSAL" on phones
+		t.Frame.Size = UDim2.fromScale(w, 0.2)
+		t.Frame.Position = UDim2.fromScale(0.5 + (j - (count + 1) / 2) * (w + gap), 0.82)
 	end
-	el.Name.Position = UDim2.fromScale(0.5, if count > 0 then 0.42 else 0.55)
+	local oneIn = tonumber(rolledPet.OneIn)
+	el.Odds.Visible = oneIn ~= nil
+	el.Odds.Position = UDim2.fromScale(0.5, if count > 0 then 0.3 else 0.36)
+	if oneIn then
+		UITheme.countTo(el.Odds, 1, oneIn, 0.6, { Prefix = "1 in ", Format = LuckMath.FormatOneIn })
+	end
+	el.Name.Position = UDim2.fromScale(0.5, if oneIn then (if count > 0 then 0.555 else 0.66) else (if count > 0 then 0.45 else 0.55))
 
 	el.New.Visible = rolledPet.IsNew == true and not rolledPet.AutoDeleted
 	local total = tonumber(n) or 1
