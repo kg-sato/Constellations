@@ -17,21 +17,65 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.1349,
+    1.4328,
     0.031
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.1349,
+    1.4328,
     0.031
    ],
    "bbox_size_roblox": [
     1.6122,
-    2.2699,
+    1.6742,
     2.2943
    ],
-   "tris": 3694,
+   "tris": 3566,
    "motion": "breathe"
+  },
+  {
+   "name": "LegL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.2492,
+    0.7526,
+    -0.0327
+   ],
+   "bbox_center_roblox": [
+    -0.2639,
+    0.391,
+    -0.1353
+   ],
+   "bbox_size_roblox": [
+    0.4398,
+    0.7819,
+    0.733
+   ],
+   "tris": 64,
+   "motion": "leg"
+  },
+  {
+   "name": "LegR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.2492,
+    0.7526,
+    -0.0327
+   ],
+   "bbox_center_roblox": [
+    0.2639,
+    0.391,
+    -0.1353
+   ],
+   "bbox_size_roblox": [
+    0.4398,
+    0.7819,
+    0.733
+   ],
+   "tris": 64,
+   "motion": "leg"
   },
   {
    "name": "Head",

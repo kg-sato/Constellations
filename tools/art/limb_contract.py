@@ -1,0 +1,58 @@
+"""limb_contract (Day 10): the pets with separate legs against the Day 9 pets. Read-only, plain Python, no Blender.
+
+    python tools/art/limb_contract.py [Id ...]
+
+A pet passes when its size and seat are still those of Day 9, its leg parts are exactly those of docs/DAY10_PLAN.md F.1,
+every hinge lies on its part and the triangle caps hold. Exit code 1 when a pet fails."""
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DIR = "assets/models/SculptPets/"
+BASE = "35ec11d"     # the commit with the Day 9 pets, not HEAD: HEAD holds the new pets once they are committed
+CAP = {"Common": 6000, "Uncommon": 6000, "Rare": 8000, "Epic": 8000, "Legendary": 9500, "Mythic": 12000, "Secret": 12000}
+FOUR = ["LegFL", "LegFR", "LegHL", "LegHR"]
+WALKER = FOUR + ["ShinFL", "ShinFR", "ShinHL", "ShinHR"]
+TWO = ["LegL", "LegR"]
+LIMBS = {"SkyChick": TWO, "WindBunny": FOUR, "CloudPuppy": WALKER, "GoldenRobin": TWO, "CloudSlime": [], "PrismFox": WALKER,
+         "SkyUnicorn": WALKER, "RainbowPegasus": WALKER, "SparkWolf": WALKER, "ThunderOwl": TWO, "LightningGriffin": WALKER,
+         "StormDragon": WALKER, "StarHamster": FOUR, "MechaDog": WALKER, "AstroCat": WALKER, "OrbitDrone": [],
+         "AlienJelly": [], "MoonRabbit": FOUR, "CraterGolem": TWO, "LunarWolf": WALKER, "CosmicLion": WALKER,
+         "GalaxyShark": [], "StarlightPhoenix": TWO, "NebulaDragon": WALKER}
+
+
+def check(pid, folder=os.path.join(ROOT, DIR)):
+    """prints the pet's line; True when it passes"""
+    with open(os.path.join(folder, pid + ".json")) as f:
+        new = json.load(f)
+    old = json.loads(subprocess.run(["git", "show", BASE + ":" + DIR + pid + ".json"], cwd=ROOT, check=True,
+                                    capture_output=True).stdout)
+    bad = []
+    for k, tol in (("height", 0.08), ("length", 0.08), ("width", 0.08), ("seat_y", 0.1)):
+        if new.get(k) is None:
+            bad.append("no " + k)
+        elif abs(new[k] - old[k]) > tol:
+            bad.append("%s %.3f, was %.3f" % (k, new[k], old[k]))
+    limbs = [e for e in new["parts"] if re.match("Leg|Shin|Feet", e["name"])]
+    if sorted(e["name"] for e in limbs) != sorted(LIMBS[pid]):
+        bad.append("limbs " + " ".join(e["name"] for e in limbs))
+    for e in limbs:
+        if any(abs(p - c) > s / 2 + 0.3 for p, c, s in zip(e["pivot_roblox"], e["bbox_center_roblox"], e["bbox_size_roblox"])):
+            bad.append("%s hinge is off its part" % e["name"])
+    if new["tris"] > CAP[new["rarity"]]:
+        bad.append("%d triangles, cap %d" % (new["tris"], CAP[new["rarity"]]))
+    bad += ["%s has %d triangles" % (e["name"], e["tris"]) for e in new["parts"] if e["tris"] >= 20000]
+    print("%-17s %2d limbs  tris %5d (was %5d) / %5d  seat %.3f (was %.3f)  %s" % (
+        pid, len(limbs), new["tris"], old["tris"], CAP[new["rarity"]], new.get("seat_y") or 0, old["seat_y"],
+        "LIMBS OK" if not bad else "FAIL: " + "; ".join(bad)))
+    return not bad
+
+
+if __name__ == "__main__":
+    ids = sys.argv[1:] or list(LIMBS)
+    ok = sum([check(i) for i in ids])
+    print("LIMB CONTRACT %d of %d pets pass" % (ok, len(ids)))
+    sys.exit(ok != len(ids))

@@ -1,17 +1,17 @@
 {
  "count": 80,
  "before": {
-  "draws": 101,
-  "tris": 115584,
-  "mem": 4763,
-  "shadowTris": 97706,
+  "draws": 86,
+  "tris": 194441,
+  "mem": 2971,
+  "shadowTris": 76190,
   "fps": 60.25
  },
  "after": {
-  "draws": 574,
-  "tris": 726992,
-  "mem": 4776,
-  "shadowTris": 903388,
-  "fps": 60.5
+  "draws": 782,
+  "tris": 840583,
+  "mem": 2983,
+  "shadowTris": 765082,
+  "fps": 57.5
  }
 }

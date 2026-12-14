@@ -23,12 +23,13 @@ def SkyChick():
     v.paint(s_ell((0, -0.5, 0.86), (0.42, 0.34, 0.42)), "S")                                 # pale breast and belly
     v.paint(s_ell((0, 0.4, 1.5), (0.4, 0.5, 0.22)), "P2")                                    # deeper yellow back
     for s in p.sides():
-        B.cyl(0.04, 0.46, (0.17, 0.02, 0.3), pal="foot", sides=6)                           # thin leg
-        B.cyl(0.055, 0.1, (0.17, 0.02, 0.5), pal="foot", sides=6)                           # ankle / hock
-        B.spike((0.17, 0.0, 0.05), (0.17, -0.3, 0.03), 0.07, 0.045, pal="foot")             # three toes forward
-        B.spike((0.18, 0.0, 0.05), (0.33, -0.22, 0.03), 0.06, 0.04, pal="foot")
-        B.spike((0.16, 0.0, 0.05), (0.03, -0.22, 0.03), 0.06, 0.04, pal="foot")
-        B.spike((0.17, 0.04, 0.05), (0.17, 0.2, 0.04), 0.05, 0.035, pal="foot")              # hind toe
+        L = p.part("LegL" if s > 0 else "LegR", motion="leg", pivot=(0.17, 0.02, 0.53))
+        L.cyl(0.04, 0.46, (0.17, 0.02, 0.3), pal="foot", sides=6)                           # thin leg
+        L.cyl(0.055, 0.1, (0.17, 0.02, 0.5), pal="foot", sides=6)                           # ankle / hock
+        L.spike((0.17, 0.0, 0.05), (0.17, -0.3, 0.03), 0.07, 0.045, pal="foot")             # three toes forward
+        L.spike((0.18, 0.0, 0.05), (0.33, -0.22, 0.03), 0.06, 0.04, pal="foot")
+        L.spike((0.16, 0.0, 0.05), (0.03, -0.22, 0.03), 0.06, 0.04, pal="foot")
+        L.spike((0.17, 0.04, 0.05), (0.17, 0.2, 0.04), 0.05, 0.035, pal="foot")              # hind toe
     H = p.part("Head", motion="nod", pivot=(0, -0.3, 1.4))
     h = sculpt(p, H)
     h.ell((0, -0.42, 1.72), (0.34, 0.36, 0.34), "P")                                        # head

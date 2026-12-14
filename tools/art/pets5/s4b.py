@@ -46,27 +46,6 @@ def MechaDog():
     A = SPEC["MechaDog"][5]
     p = new_pet("MechaDog", pitch=0.07, titan=(64, 72, 98), chrome=(186, 196, 214), visor=(24, 30, 56),
                 eye=(20, 40, 70), claw=(214, 222, 236))
-    L = p.part("Legs", motion="trot", pivot=(0, 0.1, 1.15))
-    lg = sculpt(p, L)
-    for s in p.sides():
-        # foreleg: scapula -> elbow -> wrist -> paw
-        fl = [(0.3, -0.78, 2.15), (0.33, -0.62, 1.38), (0.32, -0.72, 0.44), (0.32, -0.82, 0.14)]
-        limb(lg, fl, [0.2, 0.12, 0.09, 0.08], ["P", "S", "S"])
-        lg.box((0.31, -0.7, 1.84), (0.08, 0.2, 0.26), "P", rnd=0.07)                                      # shoulder shell
-        # hind leg: hip -> stifle -> hock -> paw
-        hl = [(0.3, 0.92, 2.0), (0.34, 0.6, 1.28), (0.32, 1.08, 0.56), (0.32, 0.98, 0.14)]
-        limb(lg, hl, [0.26, 0.13, 0.08, 0.075], ["P", "S", "S"])
-        lg.box((0.32, 0.8, 1.7), (0.09, 0.24, 0.28), "P", rnd=0.08)                                        # thigh shell
-        for q in (fl[1], fl[2], hl[1], hl[2]):
-            lg.ell(q, 0.13 if q[2] > 1 else 0.1, "titan")                                        # joint balls
-        lg.cap((0.4, -0.6, 1.3), (0.4, -0.7, 0.52), 0.035, 0.035, "chrome")                      # forearm piston
-        lg.cap((0.4, 0.68, 1.22), (0.4, 1.04, 0.62), 0.035, 0.035, "chrome")                      # gaskin piston
-        for y0 in (-0.86, 1.02):
-            lg.ell((0.32, y0 - 0.06, 0.08), (0.12, 0.2, 0.08), "titan", z=(0.0, None))            # paw
-            for dx in (-0.045, 0.045):
-                lg.cut(s_box((0.32 + dx, y0 - 0.2, 0.06), (0.012, 0.06, 0.2)))                   # toes
-            for dx in (-0.08, 0.0, 0.08):
-                L.spike((0.32 + dx, y0 - 0.2, 0.05), (0.32 + dx, y0 - 0.32, 0.02), 0.045, pal="claw")
     # body: deep chest, tucked waist, croup; white shells over a cobalt frame
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B)
@@ -87,6 +66,25 @@ def MechaDog():
         v.box((0.16, -0.32, 2.34), (0.07, 0.16, 0.06), "titan", rnd=0.03)                         # dorsal vent
         BG.box((0.16, -0.14, 2.34), (0.05, 0.02, 0.035), "A")
     v.stamp(["..G..", ".GGG.", "GGGGG", ".GGG.", "..G.."], 0, 1.82, pal={"G": "A"}, into=BG)    # chest core
+    for s in p.sides():
+        # foreleg: scapula -> elbow -> wrist -> paw
+        fp = [(0.3, -0.78, 2.15), (0.33, -0.62, 1.38), (0.32, -0.72, 0.44), (0.32, -0.82, 0.14)]
+        fu, fl = leg2(p, s, "F", fp, [0.2, 0.12, 0.09, 0.08], ["P", "S", "S"])
+        fu.box((0.31, -0.7, 1.84), (0.08, 0.2, 0.26), "P", rnd=0.07)                                      # shoulder shell
+        # hind leg: hip -> stifle -> hock -> paw
+        hp = [(0.3, 0.92, 2.0), (0.34, 0.6, 1.28), (0.32, 1.08, 0.56), (0.32, 0.98, 0.14)]
+        hu, hl = leg2(p, s, "H", hp, [0.26, 0.13, 0.08, 0.075], ["P", "S", "S"])
+        hu.box((0.32, 0.8, 1.7), (0.09, 0.24, 0.28), "P", rnd=0.08)                                        # thigh shell
+        for q, at, r in ((fu, fp[1], 0.13), (fl, fp[2], 0.1), (hu, hp[1], 0.13), (hl, hp[2], 0.1)):
+            q.ell(at, r, "titan")                                                                # joint balls
+        fl.cap((0.4, -0.6, 1.3), (0.4, -0.7, 0.52), 0.035, 0.035, "chrome")                      # forearm piston
+        hl.cap((0.4, 0.68, 1.22), (0.4, 1.04, 0.62), 0.035, 0.035, "chrome")                      # gaskin piston
+        for y0, lo in ((-0.86, fl), (1.02, hl)):
+            lo.ell((0.32, y0 - 0.06, 0.08), (0.12, 0.2, 0.08), "titan", z=(0.0, None))            # paw
+            for dx in (-0.045, 0.045):
+                lo.cut(s_box((0.32 + dx, y0 - 0.2, 0.06), (0.012, 0.06, 0.2)))                   # toes
+            for dx in (-0.08, 0.0, 0.08):
+                lo.part.spike((0.32 + dx, y0 - 0.2, 0.05), (0.32 + dx, y0 - 0.32, 0.02), 0.045, pal="claw")
     # head: wedge skull, long muzzle, dark visor with small eyes, cobalt jaw
     H = p.part("Head", motion="nod", pivot=(0, -1.1, 2.55))
     h = sculpt(p, H)
@@ -132,23 +130,26 @@ def AstroCat():
     B = p.part("Body", motion="hover")
     v = sculpt(p, B)
     BG = sculpt(p, p.glowp("Body", A), studs="")
+    legs = []
     for s in p.sides():
-        fl = [(0.22, -0.55, 0.95), (0.24, -0.42, 0.56), (0.23, -0.53, 0.2), (0.23, -0.58, 0.07)]
-        limb(v, fl, [0.16, 0.1, 0.075, 0.07], "P")
-        v.ell((0.23, -0.64, 0.06), (0.085, 0.12, 0.06), "S", z=(0.0, None))                      # white paw
-        hl = [(0.24, 0.7, 0.98), (0.27, 0.44, 0.6), (0.26, 0.82, 0.3), (0.25, 0.76, 0.07)]
-        limb(v, hl, [0.22, 0.11, 0.07, 0.065], "P")
-        v.ell((0.26, 0.62, 0.8), (0.13, 0.26, 0.28), "P")                                         # thigh
-        v.ell((0.25, 0.68, 0.06), (0.08, 0.13, 0.06), "S", z=(0.0, None))
-        for y0 in (-0.64, 0.68):
-            v.paint(s_box((0.24, y0, 0.12), (0.12, 0.16, 0.1)), "S")                              # white socks
+        fu, fl = leg2(p, s, "F", [(0.22, -0.55, 0.95), (0.24, -0.42, 0.56), (0.23, -0.53, 0.2), (0.23, -0.58, 0.07)],
+                      [0.16, 0.1, 0.075, 0.07], "P")
+        fl.ell((0.23, -0.64, 0.06), (0.085, 0.12, 0.06), "S", z=(0.0, None))                     # white paw
+        hu, hl = leg2(p, s, "H", [(0.24, 0.7, 0.98), (0.27, 0.44, 0.6), (0.26, 0.82, 0.3), (0.25, 0.76, 0.07)],
+                      [0.22, 0.11, 0.07, 0.065], "P")
+        hu.ell((0.26, 0.62, 0.8), (0.13, 0.26, 0.28), "P")                                        # thigh
+        hl.ell((0.25, 0.68, 0.06), (0.08, 0.13, 0.06), "S", z=(0.0, None))
+        for y0, lo in ((-0.64, fl), (0.68, hl)):
+            lo.paint(s_box((0.24, y0, 0.12), (0.12, 0.16, 0.1)), "S")                             # white socks
             for dx in (-0.03, 0.03):
-                v.cut(s_box((0.23 + dx, y0 - 0.12, 0.04), (0.01, 0.04, 0.2)))                    # toes
+                lo.cut(s_box((0.23 + dx, y0 - 0.12, 0.04), (0.01, 0.04, 0.2)))                   # toes
+        legs += [fu, fl, hu, hl]
     v.ell((0, -0.5, 0.88), (0.29, 0.36, 0.31), "P")                                                # chest
     v.cap((0, -0.5, 0.95), (0, 0.7, 0.99), 0.29, 0.27, "P", flat=(0.9, 1, 1))                     # body
     v.ell((0, 0.7, 0.97), (0.27, 0.32, 0.28), "P")                                                 # croup
-    v.paint(s_ell((0, -0.78, 0.84), (0.15, 0.14, 0.24)), "S")                                       # white chest
-    v.paint(s_ell((0, -0.1, 0.66), (0.15, 0.55, 0.08)), "S")                                       # white belly
+    for q in [v] + legs:
+        q.paint(s_ell((0, -0.78, 0.84), (0.15, 0.14, 0.24)), "S")                                   # white chest
+        q.paint(s_ell((0, -0.1, 0.66), (0.15, 0.55, 0.08)), "S")                                   # white belly
     v.paint(s_ell((0, 0.1, 1.27), (0.12, 0.7, 0.06)), "D", only="P")                               # dark dorsal line
     v.stamp_sides(["..g.......", ".ggg...g..", "..g.......", "......g...", ".....ggg..", "g.....g..g"],
                   0.1, 0.98, pal={"g": "gold"})                                                     # star marks

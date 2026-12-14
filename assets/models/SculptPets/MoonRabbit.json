@@ -4,7 +4,7 @@
  "height": 4.8,
  "length": 2.021,
  "width": 1.314,
- "tris": 7006,
+ "tris": 7616,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -17,20 +17,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.2126,
-    0.0758
+    1.2379,
+    0.1263
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.2126,
-    0.0758
+    1.2379,
+    0.1263
    ],
    "bbox_size_roblox": [
     1.3137,
-    2.4253,
-    1.6674
+    2.3747,
+    1.5663
    ],
-   "tris": 5208,
+   "tris": 4616,
    "motion": "breathe"
   },
   {
@@ -39,8 +39,8 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    1.2126,
-    0.0758
+    1.2379,
+    0.1263
    ],
    "bbox_center_roblox": [
     -0.0,
@@ -61,6 +61,94 @@
    ]
   },
   {
+   "name": "LegHL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.3164,
+    0.0974,
+    0.2902
+   ],
+   "bbox_center_roblox": [
+    -0.3284,
+    0.0758,
+    -0.1516
+   ],
+   "bbox_size_roblox": [
+    0.2526,
+    0.1516,
+    1.1116
+   ],
+   "tris": 180,
+   "motion": "leg"
+  },
+  {
+   "name": "LegFL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.1704,
+    1.7645,
+    -0.4156
+   ],
+   "bbox_center_roblox": [
+    -0.1768,
+    0.8842,
+    -0.5053
+   ],
+   "bbox_size_roblox": [
+    0.2526,
+    1.7684,
+    0.5053
+   ],
+   "tris": 418,
+   "motion": "leg"
+  },
+  {
+   "name": "LegHR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.3164,
+    0.0974,
+    0.2902
+   ],
+   "bbox_center_roblox": [
+    0.3284,
+    0.0758,
+    -0.1516
+   ],
+   "bbox_size_roblox": [
+    0.2526,
+    0.1516,
+    1.1116
+   ],
+   "tris": 180,
+   "motion": "leg"
+  },
+  {
+   "name": "LegFR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.1704,
+    1.7645,
+    -0.4156
+   ],
+   "bbox_center_roblox": [
+    0.1768,
+    0.8842,
+    -0.5053
+   ],
+   "bbox_size_roblox": [
+    0.2526,
+    1.7684,
+    0.5053
+   ],
+   "tris": 418,
+   "motion": "leg"
+  },
+  {
    "name": "Head",
    "parent": "Body",
    "kind": "part",
@@ -79,7 +167,7 @@
     0.6568,
     0.9095
    ],
-   "tris": 676,
+   "tris": 678,
    "motion": "nod"
   },
   {
@@ -101,7 +189,7 @@
     0.2021,
     0.2021
    ],
-   "tris": 64,
+   "tris": 72,
    "motion": "follow"
   },
   {
@@ -115,15 +203,15 @@
    ],
    "bbox_center_roblox": [
     -0.0,
-    2.7537,
-    -0.6316
+    2.7789,
+    -0.6063
    ],
    "bbox_size_roblox": [
     0.2021,
-    0.2526,
-    0.2526
+    0.2021,
+    0.2021
    ],
-   "tris": 44,
+   "tris": 40,
    "motion": "glow",
    "glow_color": [
     255,

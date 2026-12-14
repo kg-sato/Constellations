@@ -10,12 +10,14 @@ that exist (a species without a new GLB is left out).
 The export contract is stud_pets.py's (same GLB nodes, JSON fields and StudUV v1), so tools/stud_pets_swap.py installs
 these files unchanged. Each build is checked against the Day 4 pet of the same id (assets/models/StudPets/<Id>.json):
 every old part must still be there with the same parent, kind and motion (new <Parent>Face / <Parent>Glow pieces are
-fine), and the triangle count must be inside the Day 6 cap.
+fine), and the triangle count must be inside the Day 6 cap. Day 10: the old merged Legs / Feet part is replaced by one
+part per leg, Leg<F|H><L|R>, with a lower Shin<F|H><L|R> on the four-legged walkers (petkit.leg1, leg2).
 """
 import glob
 import importlib
 import json
 import os
+import re
 import sys
 import traceback
 
@@ -45,23 +47,32 @@ for f in sorted(glob.glob(os.path.join(HERE, "pets5", "*.py"))):
         BROKEN[name] = traceback.format_exc()
 
 
+LIMB = re.compile(r"^(Leg|Shin)([FH]?[LR])$")
+
+
 def check(pid, data):
     """contract against the Day 4 pet; returns a list of problems"""
     bad = []
+    limbs = {e["name"]: e for e in data["parts"] if e["name"].startswith(("Leg", "Shin"))}
+    for n, e in limbs.items():
+        m = LIMB.match(n)
+        want = m and (("Body", "leg") if m[1] == "Leg" else ("Leg" + m[2], "shin"))
+        if (e["parent"], e["motion"]) != want or (m[1] == "Shin" and "Leg" + m[2] not in limbs):
+            bad.append("limb %s: parent %s, motion %s" % (n, e["parent"], e["motion"]))
     old_f = os.path.join(OLD, pid + ".json")
     if os.path.exists(old_f):
         old = {e["name"]: e for e in json.load(open(old_f))["parts"]}
         new = {e["name"]: e for e in data["parts"]}
         for n, e in old.items():
             if n not in new:
-                if e["kind"] == "part":
+                if e["kind"] == "part" and not (n in ("Legs", "Feet") and limbs):
                     bad.append("part %s is missing" % n)
                 continue
             for k in ("parent", "kind", "motion"):
                 if new[n][k] != e[k]:
                     bad.append("%s.%s is %s, was %s" % (n, k, new[n][k], e[k]))
         for n, e in new.items():
-            if n not in old and e["kind"] == "part":
+            if n not in old and e["kind"] == "part" and not LIMB.match(n):
                 bad.append("new articulated part %s (only Face / Glow pieces may be added)" % n)
     cap = CAP.get(data["rarity"], CAP_DEFAULT)
     if data["tris"] > cap:

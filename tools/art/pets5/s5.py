@@ -108,17 +108,22 @@ def MoonRabbit():
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B)
     BG = sculpt(p, p.glowp("Body", A), studs="")
+    legs = []
     for s in p.sides():
         v.ell((0.28, 0.26, 0.52), (0.27, 0.52, 0.48), "P")                                          # haunch
-        v.ell((0.26, -0.12, 0.07), (0.11, 0.48, 0.07), "P", z=(0.0, None))                         # long hind foot
+        hl = leg1(p, s, "H", (0.26, 0.28, 0.08), 0.05, "P")                                        # hinged at the heel
+        hl.ell((0.26, -0.12, 0.07), (0.11, 0.48, 0.07), "P", z=(0.0, None))                        # long hind foot
         for dx in (-0.04, 0.04):
-            v.cut(s_box((0.26 + dx, -0.58, 0.05), (0.01, 0.04, 0.2)))                              # toes
-        limb(v, [(0.14, -0.3, 1.45), (0.15, -0.24, 1.0), (0.14, -0.38, 0.3), (0.14, -0.46, 0.06)],
+            hl.cut(s_box((0.26 + dx, -0.58, 0.05), (0.01, 0.04, 0.2)))                             # toes
+        fl = leg1(p, s, "F", (0.14, -0.3, 1.45), 0.12, "P")
+        limb(fl, [(0.14, -0.3, 1.45), (0.15, -0.24, 1.0), (0.14, -0.38, 0.3), (0.14, -0.46, 0.06)],
              [0.12, 0.075, 0.06, 0.055], "P")                                                       # front leg
-        v.ell((0.14, -0.5, 0.05), (0.06, 0.1, 0.05), "P", z=(0.0, None))
+        fl.ell((0.14, -0.5, 0.05), (0.06, 0.1, 0.05), "P", z=(0.0, None))
+        legs += [hl, fl]
     v.cap((0, 0.22, 0.64), (0, -0.1, 1.6), 0.42, 0.3, "P", flat=(0.92, 1, 1))                  # body sitting up
     v.ell((0, -0.2, 1.32), (0.29, 0.3, 0.38), "P")                                                 # chest
-    v.paint(s_ell((0, -0.35, 1.1), (0.2, 0.2, 0.6)), "belly")                                       # pale chest / belly
+    for q in [v] + legs:
+        q.paint(s_ell((0, -0.35, 1.1), (0.2, 0.2, 0.6)), "belly")                                   # pale chest / belly
     v.paint(s_ell((0, 0.45, 0.95), (0.4, 0.3, 0.7)), "D", only="P")                                # darker back
     v.cap((0, -0.12, 1.6), (0, -0.26, 1.92), 0.2, 0.16, "P")                                       # neck
     for s in p.sides():
@@ -177,10 +182,11 @@ def CraterGolem():
     BG = sculpt(p, p.glowp("Body", A), studs="")
     BGc = p.glowp("Body", A)
     for s in p.sides():
-        limb(v, [(0.42, 0.72, 1.55), (0.52, 0.42, 0.92), (0.48, 0.66, 0.32)], [0.32, 0.26, 0.22], "P2")  # leg
-        v.ell((0.48, 0.52, 0.12), (0.22, 0.36, 0.12), "dark", z=(0.0, None))                         # foot
+        lg = leg1(p, s, "", (0.42, 0.72, 1.55), 0.32, "P2")
+        limb(lg, [(0.42, 0.72, 1.55), (0.52, 0.42, 0.92), (0.48, 0.66, 0.32)], [0.32, 0.26, 0.22], "P2")  # leg
+        lg.ell((0.48, 0.52, 0.12), (0.22, 0.36, 0.12), "dark", z=(0.0, None))                        # foot
         for dx in (-0.12, 0.0, 0.12):
-            v.cut(s_box((0.48 + dx, 0.18, 0.08), (0.015, 0.08, 0.2)))                               # toes
+            lg.cut(s_box((0.48 + dx, 0.18, 0.08), (0.015, 0.08, 0.2)))                              # toes
     v.ell((0, -0.25, 2.5), (1.0, 0.72, 0.78), "P")                                                  # chest / shoulders
     v.ell((0, 0.65, 1.78), (0.62, 0.5, 0.5), "P2")                                                  # hips
     v.cap((0, -0.1, 2.5), (0, 0.6, 1.9), 0.7, 0.5, "P", flat=(1.25, 1, 1))                         # sloping back
@@ -268,32 +274,35 @@ def LunarWolf():
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B, studs="ts")
     BG = sculpt(p, p.glowp("Body", A), studs="")
+    legs = []
     for s in p.sides():
         # foreleg: scapula -> elbow -> wrist -> paw
-        limb(v, [(0.32, -0.95, 2.35), (0.38, -0.78, 1.45), (0.36, -0.86, 0.46), (0.36, -0.98, 0.16)],
-             [0.28, 0.17, 0.13, 0.11], "P")
-        v.ell((0.36, -1.08, 0.1), (0.15, 0.22, 0.1), "P", z=(0.0, None))                         # fore paw
+        fu, fl = leg2(p, s, "F", [(0.32, -0.95, 2.35), (0.38, -0.78, 1.45), (0.36, -0.86, 0.46), (0.36, -0.98, 0.16)],
+                      [0.28, 0.17, 0.13, 0.11], "P")
+        fl.ell((0.36, -1.08, 0.1), (0.15, 0.22, 0.1), "P", z=(0.0, None))                        # fore paw
         # hind leg: hip -> stifle -> hock -> paw
-        limb(v, [(0.34, 1.05, 2.2), (0.38, 0.72, 1.36), (0.36, 1.26, 0.6), (0.36, 1.14, 0.16)],
-             [0.36, 0.19, 0.12, 0.1], "P")
-        v.ell((0.38, 0.86, 1.62), (0.22, 0.38, 0.44), "P")                                          # thigh muscle
-        v.ell((0.36, 1.04, 0.1), (0.14, 0.2, 0.1), "P", z=(0.0, None))                           # hind paw
-        for y0 in (-1.08, 1.04):
+        hu, hl = leg2(p, s, "H", [(0.34, 1.05, 2.2), (0.38, 0.72, 1.36), (0.36, 1.26, 0.6), (0.36, 1.14, 0.16)],
+                      [0.36, 0.19, 0.12, 0.1], "P")
+        hu.ell((0.38, 0.86, 1.62), (0.22, 0.38, 0.44), "P")                                         # thigh muscle
+        hl.ell((0.36, 1.04, 0.1), (0.14, 0.2, 0.1), "P", z=(0.0, None))                          # hind paw
+        for y0, lo in ((-1.08, fl), (1.04, hl)):
             for dx in (-0.05, 0.05):
-                v.cut(s_box((0.36 + dx, y0 - 0.2, 0.08), (0.012, 0.06, 0.2)))                    # toes
+                lo.cut(s_box((0.36 + dx, y0 - 0.2, 0.08), (0.012, 0.06, 0.2)))                   # toes
             for dx in (-0.08, 0.0, 0.08):
-                B.spike((0.36 + dx, y0 - 0.17, 0.06), (0.36 + dx, y0 - 0.3, 0.02), 0.05, pal="claw")
-        v.paint(s_box((0.36, -0.9, 0.62), (0.2, 0.3, 0.06)), "gold", only="P")                  # gold wrist band
-        v.paint(s_box((0.36, 1.24, 0.68), (0.2, 0.3, 0.06)), "gold", only="P")                  # gold hock band
+                lo.part.spike((0.36 + dx, y0 - 0.17, 0.06), (0.36 + dx, y0 - 0.3, 0.02), 0.05, pal="claw")
+        fl.paint(s_box((0.36, -0.9, 0.62), (0.2, 0.3, 0.06)), "gold", only="P")                 # gold wrist band
+        hl.paint(s_box((0.36, 1.24, 0.68), (0.2, 0.3, 0.06)), "gold", only="P")                 # gold hock band
+        legs += [fu, fl, hu, hl]
     v.ell((0, -0.72, 1.9), (0.5, 0.64, 0.62), "P")                                                 # deep chest
     v.cap((0, -0.75, 2.12), (0, 1.0, 2.1), 0.48, 0.38, "P", flat=(0.92, 1, 1))                   # ribs to loin
     v.ell((0, 1.0, 2.08), (0.38, 0.42, 0.38), "P")                                                 # hips / croup
     v.ell((0, -0.82, 2.38), (0.32, 0.4, 0.3), "P")                                                 # withers
     v.cap((0, -0.95, 2.35), (0, -1.6, 2.98), 0.4, 0.3, "P")                                       # thick neck
     # markings: pale underside and throat, darker saddle
-    v.paint(s_ell((0, -0.2, 1.62), (0.6, 1.5, 0.34)), "pale")
-    v.paint(s_ell((0, -1.2, 2.2), (0.36, 0.4, 0.62)), "pale")
-    v.paint(s_ell((0, 0.1, 2.62), (0.6, 1.3, 0.3)), "D", only="P")
+    for q in [v] + legs:
+        q.paint(s_ell((0, -0.2, 1.62), (0.6, 1.5, 0.34)), "pale")
+        q.paint(s_ell((0, -1.2, 2.2), (0.36, 0.4, 0.62)), "pale")
+        q.paint(s_ell((0, 0.1, 2.62), (0.6, 1.3, 0.3)), "D", only="P")
     # neck ruff: layered tufts round the neck and chest
     for i in range(11):
         a = math.radians(-115 + 25 * i)

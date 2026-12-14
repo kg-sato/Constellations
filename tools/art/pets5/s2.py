@@ -98,19 +98,22 @@ def PrismFox():
     v.cap((0, -0.5, 1.4), (0, 0.6, 1.44), 0.33, 0.29, "P", flat=(0.82, 1, 1))                # body with a waist
     v.ell((0, -0.56, 1.34), (0.27, 0.32, 0.4), "P")                                          # deep chest
     v.ell((0, 0.64, 1.46), (0.27, 0.32, 0.33), "P")                                          # hips
+    legs = []
     for s in p.sides():
-        limb(v, [(0.17, -0.58, 1.26), (0.18, -0.56, 0.88), (0.18, -0.58, 0.3), (0.18, -0.62, 0.07)],
-             [0.12, 0.09, 0.075, 0.07], "P")                                                 # front leg
-        v.ell((0.18, -0.66, 0.06), (0.08, 0.11, 0.06), "sock")                               # paw
+        fu, fl = leg2(p, s, "F", [(0.17, -0.58, 1.26), (0.18, -0.56, 0.88), (0.18, -0.58, 0.3), (0.18, -0.62, 0.07)],
+                      [0.12, 0.09, 0.075, 0.07], "P")                                        # front leg
+        fl.ell((0.18, -0.66, 0.06), (0.08, 0.11, 0.06), "sock")                              # paw
         v.ell((0.18, 0.6, 1.22), (0.14, 0.26, 0.3), "P")                                     # thigh
-        limb(v, [(0.19, 0.55, 1.06), (0.2, 0.42, 0.78), (0.2, 0.84, 0.42), (0.2, 0.78, 0.07)],
-             [0.12, 0.09, 0.07, 0.07], "P")                                                  # hind leg, stifle and hock
-        v.ell((0.2, 0.72, 0.06), (0.08, 0.11, 0.06), "sock")
-        for y in (-0.76, 0.6):
-            v.cut(s_box((0.18 if y < 0 else 0.2, y, 0.08), (0.012, 0.04, 0.05)))             # toe notches
-    v.paint(s_fn((-1, -1.2, 0), (1, 1.2, 0.8), lambda X, Y, Z: Z < 0.72), "sock", only="P")  # dark socks
-    v.paint(s_ell((0, -0.82, 1.32), (0.2, 0.2, 0.34)), "C")                                  # white chest
-    v.paint(s_ell((0, 0.0, 1.1), (0.16, 0.52, 0.08)), "C")                                   # pale belly
+        hu, hl = leg2(p, s, "H", [(0.19, 0.55, 1.06), (0.2, 0.42, 0.78), (0.2, 0.84, 0.42), (0.2, 0.78, 0.07)],
+                      [0.12, 0.09, 0.07, 0.07], "P")                                         # hind leg, stifle and hock
+        hl.ell((0.2, 0.72, 0.06), (0.08, 0.11, 0.06), "sock")
+        fl.cut(s_box((0.18, -0.76, 0.08), (0.012, 0.04, 0.05)))                              # toe notches
+        hl.cut(s_box((0.2, 0.6, 0.08), (0.012, 0.04, 0.05)))
+        legs += [fu, fl, hu, hl]
+    for q in [v] + legs:
+        q.paint(s_fn((-1, -1.2, 0), (1, 1.2, 0.8), lambda X, Y, Z: Z < 0.72), "sock", only="P")  # dark socks
+        q.paint(s_ell((0, -0.82, 1.32), (0.2, 0.2, 0.34)), "C")                              # white chest
+        q.paint(s_ell((0, 0.0, 1.1), (0.16, 0.52, 0.08)), "C")                               # pale belly
     v.box((0, 0.1, 1.74), (0.21, 0.36, 0.03), "D", rnd=0.0, stud=True)                       # studded back strip
     BG = p.glowp("Body", A)
     for y in (-0.16, 0.36):
@@ -153,18 +156,6 @@ def SkyUnicorn():
     the end and the eyes on the sides; short brush mane and fluffy tail; small ears; horn 0.8 of head length."""
     p = new_pet("SkyUnicorn", pitch=0.06, sky=(170, 214, 255), lav=(206, 180, 255), nostril=(150, 110, 130),
                 gold=(255, 206, 60), eye=(34, 26, 40), muzzle=(255, 200, 220))
-    L = p.part("Legs", motion="trot", pivot=(0, 0.1, 1.2))
-    lg = sculpt(p, L)
-    for s in p.sides():
-        limb(lg, [(0.2, -0.66, 1.62), (0.21, -0.7, 1.3), (0.2, -0.66, 0.8), (0.2, -0.68, 0.3), (0.2, -0.72, 0.16)],
-             [0.15, 0.11, 0.075, 0.065, 0.075], "P")                                         # foreleg: elbow, knee, fetlock
-        lg.ell((0.2, -0.66, 0.8), (0.08, 0.085, 0.08), "P")                                  # knee
-        limb(lg, [(0.21, 0.5, 1.5), (0.22, 0.38, 1.24), (0.21, 0.78, 0.8), (0.21, 0.76, 0.3), (0.21, 0.74, 0.16)],
-             [0.15, 0.11, 0.075, 0.065, 0.075], "P")                                         # hind leg: stifle, hock
-        lg.ell((0.21, 0.78, 0.8), (0.07, 0.1, 0.08), "P")                                    # hock point
-        for y in (-0.74, 0.72):
-            lg.cyl((0.2, y, 0.07), 0.08, 0.14, "gold", r2=0.07)                               # gold hoof
-            lg.paint(s_box((0.2, y + 0.02, 0.3), (0.12, 0.12, 0.06)), "sky")                 # pastel fetlock band
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B)
     v.cap((0, -0.52, 1.84), (0, 0.48, 1.88), 0.42, 0.4, "P", flat=(0.82, 1, 1))              # barrel
@@ -176,6 +167,18 @@ def SkyUnicorn():
     v.box((0, 0.0, 2.26), (0.26, 0.3, 0.03), "S", rnd=0.015, stud=True)                       # studded saddle blanket
     v.paint(s_fn((-1, -0.3, 1.9), (1, 0.3, 2.3), lambda X, Y, Z: (abs(Y) < 0.28) & (Z > 1.98)), "S", only="P")
     v.paint(s_fn((-1, -0.3, 1.9), (1, 0.3, 2.0), lambda X, Y, Z: (abs(Y) < 0.3) & (Z > 1.95) & (Z < 1.99)), "gold")
+    for s in p.sides():
+        fu, fl = leg2(p, s, "F", [(0.2, -0.66, 1.62), (0.21, -0.7, 1.3), (0.2, -0.66, 0.8), (0.2, -0.68, 0.3),
+                                  (0.2, -0.72, 0.16)],
+                      [0.15, 0.11, 0.075, 0.065, 0.075], "P", split=2)                       # foreleg: elbow, knee, fetlock
+        fu.ell((0.2, -0.66, 0.8), (0.08, 0.085, 0.08), "P")                                  # knee
+        hu, hl = leg2(p, s, "H", [(0.21, 0.5, 1.5), (0.22, 0.38, 1.24), (0.21, 0.78, 0.8), (0.21, 0.76, 0.3),
+                                  (0.21, 0.74, 0.16)],
+                      [0.15, 0.11, 0.075, 0.065, 0.075], "P", split=2)                       # hind leg: stifle, hock
+        hu.ell((0.21, 0.78, 0.8), (0.07, 0.1, 0.08), "P")                                    # hock point
+        for y, lo in ((-0.74, fl), (0.72, hl)):
+            lo.cyl((0.2, y, 0.07), 0.08, 0.14, "gold", r2=0.07)                               # gold hoof
+            lo.paint(s_box((0.2, y + 0.02, 0.3), (0.12, 0.12, 0.06)), "sky")                 # pastel fetlock band
     H = p.part("Head", motion="nod", pivot=(0, -0.7, 2.1))
     h = sculpt(p, H)
     h.cap((0, -0.56, 2.0), (0, -0.88, 2.6), 0.25, 0.19, "P")                                 # neck
@@ -217,18 +220,6 @@ def RainbowPegasus():
     pal = {"r%d" % i: c for i, c in enumerate(RAINBOW)}
     p = new_pet("RainbowPegasus", pitch=0.085, gold=(255, 200, 50), D=(214, 150, 30), nostril=(120, 96, 110),
                 eye=(40, 26, 50), muzzle=(220, 196, 214), **pal)
-    L = p.part("Legs", motion="tuck", pivot=(0, 0.1, 1.6))
-    lg = sculpt(p, L)
-    for s in p.sides():
-        limb(lg, [(0.3, -0.92, 2.2), (0.32, -0.86, 1.82), (0.32, -1.3, 1.56), (0.32, -1.04, 1.32), (0.32, -0.92, 1.22)],
-             [0.2, 0.14, 0.09, 0.08, 0.09], "P")                                             # foreleg folded
-        lg.ell((0.32, -1.3, 1.56), (0.1, 0.1, 0.1), "P")                                     # knee
-        lg.ell((0.32, -0.88, 1.16), (0.1, 0.12, 0.09), "gold")                               # gold hoof boot
-        limb(lg, [(0.33, 1.0, 2.1), (0.34, 0.8, 1.74), (0.34, 1.32, 1.36), (0.34, 1.66, 0.82), (0.34, 1.76, 0.66)],
-             [0.2, 0.14, 0.09, 0.08, 0.09], "P")                                             # hind leg reaching back
-        lg.ell((0.34, 1.32, 1.36), (0.09, 0.12, 0.1), "P")                                   # hock point
-        lg.ell((0.34, 1.8, 0.6), (0.1, 0.12, 0.09), "gold")                                  # gold hoof boot
-        L.prism([(0, 0), (0.24, 0.08), (0.34, 0.26), (0.08, 0.12)], 0.04, (0.45, 1.7, 0.76), pal="gold", axis="x")
     B = p.part("Body", motion="hover")
     v = sculpt(p, B)
     v.cap((0, -0.82, 2.5), (0, 0.98, 2.56), 0.5, 0.48, "P", flat=(0.82, 1, 1))               # barrel
@@ -243,6 +234,18 @@ def RainbowPegasus():
     B.prism(star_pts(5, 0.16, 0.07), 0.06, (0, -1.47, 2.42), pal="gold", axis="y")            # star medallion
     p.glowp("Body", A).blk((0.08, 0.06, 0.08), (0, -1.51, 2.42), rot=(0, 45, 0), pal="A")
     v.box((0, 0.3, 3.02), (0.3, 0.34, 0.03), "gold", rnd=0.015, stud=True)                    # studded saddle armour
+    for s in p.sides():
+        fu, fl = leg2(p, s, "F", [(0.3, -0.92, 2.2), (0.32, -0.86, 1.82), (0.32, -1.3, 1.56), (0.32, -1.04, 1.32),
+                                  (0.32, -0.92, 1.22)],
+                      [0.2, 0.14, 0.09, 0.08, 0.09], "P", split=2)                           # foreleg folded
+        fu.ell((0.32, -1.3, 1.56), (0.1, 0.1, 0.1), "P")                                     # knee
+        fl.ell((0.32, -0.88, 1.16), (0.1, 0.12, 0.09), "gold")                               # gold hoof boot
+        hu, hl = leg2(p, s, "H", [(0.33, 1.0, 2.1), (0.34, 0.8, 1.74), (0.34, 1.32, 1.36), (0.34, 1.66, 0.82),
+                                  (0.34, 1.76, 0.66)],
+                      [0.2, 0.14, 0.09, 0.08, 0.09], "P", split=2)                           # hind leg reaching back
+        hu.ell((0.34, 1.32, 1.36), (0.09, 0.12, 0.1), "P")                                   # hock point
+        hl.ell((0.34, 1.8, 0.6), (0.1, 0.12, 0.09), "gold")                                  # gold hoof boot
+        hl.part.prism([(0, 0), (0.24, 0.08), (0.34, 0.26), (0.08, 0.12)], 0.04, (0.45, 1.7, 0.76), pal="gold", axis="x")
     H = p.part("Head", motion="nod", pivot=(0, -0.95, 2.7))
     h = sculpt(p, H)
     h.cap((0, -0.82, 2.66), (0, -1.3, 3.4), 0.36, 0.28, "P")                                 # arched neck

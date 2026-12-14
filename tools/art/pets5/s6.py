@@ -5,7 +5,7 @@ import math
 import numpy as np
 
 from petkit import *
-from s6b import ribbon, s_poly, cut_to, limb
+from s6b import ribbon, s_poly, cut_to
 
 
 @species
@@ -29,20 +29,20 @@ def CosmicLion():
     v.paint(s_fn((-2, -2.2, 0), (2, 2.2, 1.65), lambda X, Y, Z: Z < 1.62), "cream")          # pale belly
     for s in p.sides():
         # foreleg: shoulder blade, upper arm back to the elbow, forearm down to the wrist, paw
-        limb(v, [(0.5, -1.2, 2.15), (0.6, -0.95, 1.3), (0.6, -1.12, 0.5), (0.6, -1.2, 0.2)],
-             [0.36, 0.3, 0.22, 0.2], "P")
-        v.ell((0.6, -1.3, 0.13), (0.24, 0.32, 0.13), "P")                                    # front paw
+        fu, fl = leg2(p, s, "F", [(0.5, -1.2, 2.15), (0.6, -0.95, 1.3), (0.6, -1.12, 0.5), (0.6, -1.2, 0.2)],
+                      [0.36, 0.3, 0.22, 0.2], "P")
+        fl.ell((0.6, -1.3, 0.13), (0.24, 0.32, 0.13), "P")                                   # front paw
         # hind leg: thigh forward to the stifle, shin back to the hock, cannon down, paw
         v.ell((0.5, 1.3, 1.78), (0.36, 0.6, 0.6), "P")                                        # thigh
-        limb(v, [(0.52, 1.25, 1.6), (0.58, 1.0, 1.15), (0.58, 1.62, 0.66), (0.58, 1.5, 0.2)],
-             [0.3, 0.24, 0.17, 0.16], "P")
-        v.ell((0.58, 1.38, 0.12), (0.22, 0.3, 0.12), "P")                                     # hind paw
-        v.paint(s_fn((0, -2, 0.5), (1, 0, 0.7), lambda X, Y, Z: (Z > 0.5) & (Z < 0.68)), "D", only="P")   # gold bracer
+        hu, hl = leg2(p, s, "H", [(0.52, 1.25, 1.6), (0.58, 1.0, 1.15), (0.58, 1.62, 0.66), (0.58, 1.5, 0.2)],
+                      [0.3, 0.24, 0.17, 0.16], "P")
+        hl.ell((0.58, 1.38, 0.12), (0.22, 0.3, 0.12), "P")                                    # hind paw
+        fl.paint(s_fn((0, -2, 0.5), (1, 0, 0.7), lambda X, Y, Z: (Z > 0.5) & (Z < 0.68)), "D", only="P")   # gold bracer
         for dx in (-0.1, 0.1):
-            v.cut(s_box((0.6 + dx, -1.6, 0.13), (0.02, 0.1, 0.2)))                          # toes
-            v.cut(s_box((0.58 + dx, 1.07, 0.12), (0.02, 0.1, 0.2)))
+            fl.cut(s_box((0.6 + dx, -1.6, 0.13), (0.02, 0.1, 0.2)))                         # toes
+            hl.cut(s_box((0.58 + dx, 1.07, 0.12), (0.02, 0.1, 0.2)))
         for dx in (-0.16, 0.0, 0.16):
-            B.spike((0.6 + dx, -1.58, 0.08), (0.6 + dx, -1.72, 0.03), 0.07, pal="claw")
+            fl.part.spike((0.6 + dx, -1.58, 0.08), (0.6 + dx, -1.72, 0.03), 0.07, pal="claw")
     v.box((0, 0.45, 2.66), (0.36, 0.38, 0.05), "D", rnd=0.03, stud=True)                      # saddle plate (studs)
     v.paint(s_box((0, 0.45, 2.6), (0.48, 0.5, 0.08)), "plum", only="P")                      # saddle cloth rim
     G = sculpt(p, p.glowp("Body", A), studs="")

@@ -23,25 +23,6 @@ def SparkWolf():
     A = SPEC["SparkWolf"][5]
     p = new_pet("SparkWolf", pitch=0.1, D=(30, 82, 180), S2=(150, 196, 245), nose=(24, 28, 48), gum=(110, 40, 74),
                 claw=(236, 236, 228), eye=(14, 20, 44))
-    # legs: one trotting part. Forelegs: upper arm back to the elbow, straight forearm, short sloped pastern.
-    # Hind legs: heavy thigh forward to the stifle, gaskin back to the hock, near-vertical metatarsus.
-    L = p.part("Legs", motion="trot", pivot=(0, 0.05, 1.5))
-    lg = sculpt(p, L)
-    for s in p.sides():
-        lg.cap((0.34, -0.92, 1.8), (0.34, -0.74, 1.08), 0.2, 0.15, "P")                        # upper arm
-        lg.cap((0.34, -0.74, 1.08), (0.33, -0.8, 0.36), 0.14, 0.1, "P")                        # forearm
-        lg.cap((0.33, -0.8, 0.36), (0.33, -0.92, 0.12), 0.1, 0.09, "S2")                       # pastern
-        lg.ell((0.33, -1.02, 0.08), (0.13, 0.19, 0.08), "S2")                                  # fore paw
-        lg.cap((0.4, 1.05, 1.72), (0.4, 0.74, 1.0), 0.3, 0.17, "P")                            # thigh
-        lg.cap((0.4, 0.74, 1.0), (0.38, 1.18, 0.48), 0.15, 0.1, "P")                           # gaskin
-        lg.cap((0.38, 1.18, 0.48), (0.37, 1.08, 0.12), 0.1, 0.09, "S2")                        # hock to paw
-        lg.ell((0.37, 1.0, 0.08), (0.12, 0.18, 0.08), "S2")                                    # hind paw
-        lg.paint(s_ell((0.2, -0.78, 1.0), (0.2, 0.3, 0.7)), "S", only="P")                    # pale inner legs
-        for y in (-1.2, 0.82):
-            lg.cut(s_box((0.33 + (0.04 if y > 0 else 0), y, 0.09), (0.016, 0.05, 0.12)))        # toe split
-        for dx in (-0.06, 0.06):
-            L.spike((0.33 + dx, -1.18, 0.05), (0.33 + dx, -1.28, 0.02), 0.05, pal="claw")      # claws
-            L.spike((0.37 + dx, 0.84, 0.05), (0.37 + dx, 0.74, 0.02), 0.05, pal="claw")
     # body: deep chest, waist, narrower hips, neck rising to the head, pale underside, darker saddle
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B)
@@ -58,6 +39,24 @@ def SparkWolf():
         v.cap((0.26, -1.3, 2.05), (0.36, -1.15, 1.75), 0.15, 0.06, "S")                         # neck ruff
     BG = sculpt(p, p.glowp("Body", A), studs="")
     v.stamp_sides(["..GG", ".GG.", "GGGG", ".GG.", "GG.."], 1.0, 1.78, pal={"G": "A"}, into=BG)   # hip bolt marks
+    # legs. Forelegs: upper arm back to the elbow, straight forearm, short sloped pastern.
+    # Hind legs: heavy thigh forward to the stifle, gaskin back to the hock, near-vertical metatarsus.
+    for s in p.sides():
+        fu, fl = leg2(p, s, "F", [(0.34, -0.92, 1.8), (0.34, -0.74, 1.08)], [0.2, 0.15], "P")  # upper arm
+        fl.cap((0.34, -0.74, 1.08), (0.33, -0.8, 0.36), 0.14, 0.1, "P")                        # forearm
+        fl.cap((0.33, -0.8, 0.36), (0.33, -0.92, 0.12), 0.1, 0.09, "S2")                       # pastern
+        fl.ell((0.33, -1.02, 0.08), (0.13, 0.19, 0.08), "S2")                                  # fore paw
+        hu, hl = leg2(p, s, "H", [(0.4, 1.05, 1.72), (0.4, 0.74, 1.0)], [0.3, 0.17], "P")      # thigh
+        hl.cap((0.4, 0.74, 1.0), (0.38, 1.18, 0.48), 0.15, 0.1, "P")                           # gaskin
+        hl.cap((0.38, 1.18, 0.48), (0.37, 1.08, 0.12), 0.1, 0.09, "S2")                        # hock to paw
+        hl.ell((0.37, 1.0, 0.08), (0.12, 0.18, 0.08), "S2")                                    # hind paw
+        for q in (fu, fl):
+            q.paint(s_ell((0.2, -0.78, 1.0), (0.2, 0.3, 0.7)), "S", only="P")                 # pale inner legs
+        fl.cut(s_box((0.33, -1.2, 0.09), (0.016, 0.05, 0.12)))                                 # toe split
+        hl.cut(s_box((0.37, 0.82, 0.09), (0.016, 0.05, 0.12)))
+        for dx in (-0.06, 0.06):
+            fl.part.spike((0.33 + dx, -1.18, 0.05), (0.33 + dx, -1.28, 0.02), 0.05, pal="claw")   # claws
+            hl.part.spike((0.37 + dx, 0.84, 0.05), (0.37 + dx, 0.74, 0.02), 0.05, pal="claw")
     # head: skull with a stop, long tapered muzzle, nose pad, brow ridge, cheek ruffs, upright ears
     H = p.part("Head", motion="nod", pivot=(0, -1.45, 2.42))
     h = sculpt(p, H)
@@ -191,12 +190,13 @@ def ThunderOwl():
                  lambda X, Y, Z: (np.mod(Z - 0.12 * np.abs(X) + 0.06, 0.22) < 0.07) & (Y < -0.25)), "D", only="P2")   # bars
     v.paint(s_ell((0, 0.5, 1.7), (0.5, 0.4, 0.9)), "D", only="P")                            # darker back
     for s in p.sides():
-        v.cap((0.28, -0.25, 0.6), (0.3, -0.38, 0.2), 0.18, 0.13, "P2")                        # feathered leg
+        lg = leg1(p, s, "", (0.28, -0.25, 0.6), 0.18, "P2")
+        lg.cap((0.28, -0.25, 0.6), (0.3, -0.38, 0.2), 0.18, 0.13, "P2")                       # feathered leg
         for dx, dy in ((-0.13, -0.3), (0.0, -0.34), (0.13, -0.3)):
-            v.cap((0.3, -0.4, 0.1), (0.3 + dx, -0.4 + dy, 0.07), 0.07, 0.06, "talon")          # toes forward
-            B.spike((0.3 + dx, -0.4 + dy - 0.02, 0.08), (0.3 + dx * 1.1, -0.4 + dy - 0.14, 0.01), 0.06, pal="claw")
-        v.cap((0.3, -0.36, 0.1), (0.3, -0.12, 0.07), 0.07, 0.06, "talon")                     # hind toe
-        B.spike((0.3, -0.1, 0.08), (0.3, 0.02, 0.01), 0.06, pal="claw")
+            lg.cap((0.3, -0.4, 0.1), (0.3 + dx, -0.4 + dy, 0.07), 0.07, 0.06, "talon")         # toes forward
+            lg.part.spike((0.3 + dx, -0.4 + dy - 0.02, 0.08), (0.3 + dx * 1.1, -0.4 + dy - 0.14, 0.01), 0.06, pal="claw")
+        lg.cap((0.3, -0.36, 0.1), (0.3, -0.12, 0.07), 0.07, 0.06, "talon")                    # hind toe
+        lg.part.spike((0.3, -0.1, 0.08), (0.3, 0.02, 0.01), 0.06, pal="claw")
     v.box((0, -0.68, 2.08), (0.14, 0.04, 0.12), "S", rnd=0.03, taper=(1.5, 1))                # small gold gorget
     BG = sculpt(p, p.glowp("Body", A), studs="")
     v.stamp([".G.", "GGG", ".G."], 0, 2.08, pal={"G": "A"}, into=BG)                          # gorget gem
@@ -253,26 +253,6 @@ def LightningGriffin():
     A = (200, 244, 255)                      # crackling white-cyan neon (PetsConfig Accent is white), as Day 4
     p = new_pet("LightningGriffin", pitch=0.09, head=(236, 242, 255), gold=(255, 205, 60), sky=(140, 205, 255),
                 claw=(38, 38, 48), pclaw=(236, 236, 228), D=(30, 80, 190), P2=(96, 172, 255), eye=(16, 22, 50))
-    L = p.part("Legs", motion="trot", pivot=(0, 0.1, 1.5))
-    lg = sculpt(p, L)
-    for s in p.sides():
-        lg.cap((0.36, -0.98, 1.8), (0.37, -0.88, 1.02), 0.22, 0.15, "head")                    # feathered eagle thigh
-        lg.cap((0.37, -0.88, 1.05), (0.37, -0.98, 0.14), 0.09, 0.08, "gold")                   # scaled tarsus
-        for dx, dy in ((-0.13, -0.3), (0.0, -0.36), (0.13, -0.3)):
-            lg.cap((0.37, -0.98, 0.09), (0.37 + dx, -0.98 + dy, 0.07), 0.065, 0.055, "gold")   # toes forward
-            L.spike((0.37 + dx * 1.05, -0.98 + dy - 0.02, 0.08), (0.37 + dx * 1.15, -0.98 + dy - 0.16, 0.0), 0.06,
-                    pal="claw")                                                                # talons
-        lg.cap((0.37, -0.95, 0.09), (0.37, -0.72, 0.07), 0.06, 0.05, "gold")                   # hind toe
-        L.spike((0.37, -0.7, 0.08), (0.37, -0.58, 0.0), 0.06, pal="claw")
-        lg.cap((0.42, 1.05, 1.78), (0.42, 0.76, 1.0), 0.33, 0.18, "P")                         # lion thigh
-        lg.cap((0.42, 0.76, 1.0), (0.4, 1.2, 0.5), 0.16, 0.11, "P")                            # gaskin
-        lg.cap((0.4, 1.2, 0.5), (0.39, 1.1, 0.12), 0.1, 0.09, "P")                             # hock to paw
-        lg.ell((0.39, 1.0, 0.09), (0.15, 0.21, 0.09), "P")                                     # lion paw
-        lg.paint(s_ell((0.39, 1.0, 0.09), (0.2, 0.25, 0.1)), "D")                              # dark paw
-        lg.cut(s_box((0.43, 0.8, 0.09), (0.014, 0.06, 0.12)))
-        lg.cut(s_box((0.35, 0.8, 0.09), (0.014, 0.06, 0.12)))
-        for dx in (-0.07, 0.0, 0.07):
-            L.spike((0.39 + dx, 0.81, 0.06), (0.39 + dx, 0.72, 0.02), 0.045, pal="pclaw")
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B)
     v.ell((0, -0.85, 1.98), (0.5, 0.6, 0.56), "head")                                        # feathered eagle chest
@@ -286,6 +266,24 @@ def LightningGriffin():
     v.box((0, -1.42, 2.05), (0.1, 0.04, 0.11), "gold", rnd=0.03, taper=(1.6, 1))            # gold chest crest
     BG = sculpt(p, p.glowp("Body", A), studs="")
     v.stamp([".G.", "GGG", ".G."], 0, 2.08, pal={"G": "A"}, into=BG)                          # crest gem
+    for s in p.sides():
+        fu, fl = leg2(p, s, "F", [(0.36, -0.98, 1.8), (0.37, -0.88, 1.02)], [0.22, 0.15], "head")   # feathered eagle thigh
+        fl.cap((0.37, -0.88, 1.05), (0.37, -0.98, 0.14), 0.09, 0.08, "gold")                   # scaled tarsus
+        for dx, dy in ((-0.13, -0.3), (0.0, -0.36), (0.13, -0.3)):
+            fl.cap((0.37, -0.98, 0.09), (0.37 + dx, -0.98 + dy, 0.07), 0.065, 0.055, "gold")   # toes forward
+            fl.part.spike((0.37 + dx * 1.05, -0.98 + dy - 0.02, 0.08), (0.37 + dx * 1.15, -0.98 + dy - 0.16, 0.0), 0.06,
+                          pal="claw")                                                          # talons
+        fl.cap((0.37, -0.95, 0.09), (0.37, -0.72, 0.07), 0.06, 0.05, "gold")                   # hind toe
+        fl.part.spike((0.37, -0.7, 0.08), (0.37, -0.58, 0.0), 0.06, pal="claw")
+        hu, hl = leg2(p, s, "H", [(0.42, 1.05, 1.78), (0.42, 0.76, 1.0)], [0.33, 0.18], "P")   # lion thigh
+        hl.cap((0.42, 0.76, 1.0), (0.4, 1.2, 0.5), 0.16, 0.11, "P")                            # gaskin
+        hl.cap((0.4, 1.2, 0.5), (0.39, 1.1, 0.12), 0.1, 0.09, "P")                             # hock to paw
+        hl.ell((0.39, 1.0, 0.09), (0.15, 0.21, 0.09), "P")                                     # lion paw
+        hl.paint(s_ell((0.39, 1.0, 0.09), (0.2, 0.25, 0.1)), "D")                              # dark paw
+        hl.cut(s_box((0.43, 0.8, 0.09), (0.014, 0.06, 0.12)))
+        hl.cut(s_box((0.35, 0.8, 0.09), (0.014, 0.06, 0.12)))
+        for dx in (-0.07, 0.0, 0.07):
+            hl.part.spike((0.39 + dx, 0.81, 0.06), (0.39 + dx, 0.72, 0.02), 0.045, pal="pclaw")
     H = p.part("Head", motion="nod", pivot=(0, -1.5, 2.78))
     h = sculpt(p, H)
     h.ell((0, -1.82, 3.04), (0.27, 0.36, 0.28), "P")                                         # skull
@@ -356,25 +354,30 @@ def StormDragon():
     v.cap((0, -0.6, 2.0), (0, 1.0, 1.95), 0.62, 0.54, "P")                                   # trunk
     v.ell((0, 1.12, 1.98), (0.58, 0.58, 0.54), "P")                                          # hips
     v.cap((0, -0.9, 2.3), (0, -1.48, 3.05), 0.46, 0.36, "P")                                 # lower neck
+    legs = []
     for s in p.sides():
         z0 = 0.32                                                                            # feet level (short, heavy legs)
-        v.cap((0.52, -0.82, 1.95), (0.58, -0.56, 1.2), 0.33, 0.22, "P")                        # upper arm
-        v.cap((0.58, -0.56, 1.2), (0.58, -0.8, z0 + 0.24), 0.21, 0.16, "P2")                   # forearm
-        v.cap((0.58, -0.8, z0 + 0.24), (0.58, -1.0, z0 + 0.12), 0.16, 0.14, "P2")              # wrist to foot
-        v.cap((0.56, 1.12, 2.0), (0.6, 0.8, 1.15), 0.44, 0.26, "P")                            # thigh
-        v.cap((0.6, 0.8, 1.15), (0.6, 1.24, z0 + 0.42), 0.24, 0.17, "P2")                      # shank
-        v.cap((0.6, 1.24, z0 + 0.42), (0.6, 1.1, z0 + 0.12), 0.16, 0.15, "P2")                 # hock to foot
-        for fy, fx in ((-1.02, 0.58), (1.08, 0.6)):
+        fu, fl = leg2(p, s, "F", [(0.52, -0.82, 1.95), (0.58, -0.56, 1.2)], [0.33, 0.22], "P")  # upper arm
+        fu.paint(s_ell((0.58, -0.56, 1.2), 0.21), "P2")                                        # elbow and forearm in teal
+        fl.cap((0.58, -0.56, 1.2), (0.58, -0.8, z0 + 0.24), 0.21, 0.16, "P2")
+        fl.cap((0.58, -0.8, z0 + 0.24), (0.58, -1.0, z0 + 0.12), 0.16, 0.14, "P2")             # wrist to foot
+        hu, hl = leg2(p, s, "H", [(0.56, 1.12, 2.0), (0.6, 0.8, 1.15)], [0.44, 0.26], "P")     # thigh
+        hu.paint(s_ell((0.6, 0.8, 1.15), 0.24), "P2")                                          # stifle and shank
+        hl.cap((0.6, 0.8, 1.15), (0.6, 1.24, z0 + 0.42), 0.24, 0.17, "P2")
+        hl.cap((0.6, 1.24, z0 + 0.42), (0.6, 1.1, z0 + 0.12), 0.16, 0.15, "P2")                # hock to foot
+        legs += [fu, fl, hu, hl]
+        for fy, fx, lo in ((-1.02, 0.58, fl), (1.08, 0.6, hl)):
             for dx in (-0.15, 0.0, 0.15):
-                v.cap((fx, fy + 0.05, z0 + 0.1), (fx + dx, fy - 0.32, z0 + 0.08), 0.1, 0.08, "slate")   # toes
-                B.spike((fx + dx, fy - 0.34, z0 + 0.09), (fx + dx * 1.1, fy - 0.5, z0 + 0.01), 0.08, pal="claw")
+                lo.cap((fx, fy + 0.05, z0 + 0.1), (fx + dx, fy - 0.32, z0 + 0.08), 0.1, 0.08, "slate")   # toes
+                lo.part.spike((fx + dx, fy - 0.34, z0 + 0.09), (fx + dx * 1.1, fy - 0.5, z0 + 0.01), 0.08, pal="claw")
         v.box((0.5, -0.7, 2.5), (0.3, 0.34, 0.08), "slate", rnd=0.05, rot=(0, -28, 0))          # shoulder plate
-    v.paint(s_ell((0, -0.3, 1.45), (0.4, 1.5, 0.3)), "S")                                    # belly scutes
-    v.paint(s_cap((0, -0.9, 2.1), (0, -1.6, 2.9), 0.3), "S", only="P")                       # throat scutes
-    for k in range(14):                                                                      # scute seams
-        y = -1.3 + 0.2 * k
-        v.paint(s_fn((-1, y - 0.03, 0.8), (1, y + 0.03, 3.2), lambda X, Y, Z, y=y: np.abs(Y - y + 0.4 * (Z - 1.5)) < 0.03),
-                "P2", only="S")
+    for q in [v] + legs:
+        q.paint(s_ell((0, -0.3, 1.45), (0.4, 1.5, 0.3)), "S")                                # belly scutes
+        q.paint(s_cap((0, -0.9, 2.1), (0, -1.6, 2.9), 0.3), "S", only="P")                   # throat scutes
+        for k in range(14):                                                                  # scute seams
+            y = -1.3 + 0.2 * k
+            q.paint(s_fn((-1, y - 0.03, 0.8), (1, y + 0.03, 3.2),
+                         lambda X, Y, Z, y=y: np.abs(Y - y + 0.4 * (Z - 1.5)) < 0.03), "P2", only="S")
     v.paint(s_cap((0, -0.8, 2.6), (0, 1.2, 2.45), 0.2), "P2", only="P")                      # darker dorsal stripe
     v.box((0, 0.3, 2.5), (0.4, 0.4, 0.05), "slate", rnd=0.03, stud=True)                     # studded back plate
     BG = p.glowp("Body", A)

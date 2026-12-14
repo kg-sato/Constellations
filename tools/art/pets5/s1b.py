@@ -37,20 +37,23 @@ def WindBunny():
     v = sculpt(p, B)
     v.ell((0, 0.4, 0.66), (0.44, 0.5, 0.52), "P")                                            # round rump
     v.ell((0, -0.25, 0.62), (0.36, 0.48, 0.44), "P")                                         # chest and shoulders
+    fore = []
     for s in p.sides():
         v.ell((0.26, 0.42, 0.44), (0.2, 0.42, 0.34), "P")                                    # haunch
-        limb(v, [(0.16, -0.42, 0.56), (0.17, -0.5, 0.26), (0.17, -0.58, 0.06)], [0.09, 0.07, 0.06], "P")   # front leg
-        v.ell((0.17, -0.62, 0.05), (0.065, 0.1, 0.05), "S")                                  # white front paw
-    v.paint(s_ell((0, -0.55, 0.5), (0.26, 0.25, 0.34)), "S")                                 # white chest
-    v.paint(s_fn((-1, -1, 0), (1, 1, 0.3), lambda X, Y, Z: (Z < 0.24) & (abs(X) < 0.3)), "S")     # white belly
+        f = leg1(p, s, "F", (0.16, -0.42, 0.56), 0.09, "P")                                  # front leg
+        limb(f, [(0.16, -0.42, 0.56), (0.17, -0.5, 0.26), (0.17, -0.58, 0.06)], [0.09, 0.07, 0.06], "P")
+        f.ell((0.17, -0.62, 0.05), (0.065, 0.1, 0.05), "S")                                  # white front paw
+        fore.append(f)
+    for q in [v] + fore:
+        q.paint(s_ell((0, -0.55, 0.5), (0.26, 0.25, 0.34)), "S")                             # white chest
+        q.paint(s_fn((-1, -1, 0), (1, 1, 0.3), lambda X, Y, Z: (Z < 0.24) & (abs(X) < 0.3)), "S")     # white belly
     v.stamp_sides(["rrrr..",
                    "......",
                    "..rrrr",
                    "......",
                    ".rrr.."], 0.4, 0.6, pal={"r": "rune"})                                    # wind streaks on the flank
-    F = p.part("Feet", motion="hop", pivot=(0, -0.1, 0.3))
-    f = sculpt(p, F)
     for s in p.sides():
+        f = leg1(p, s, "H", (0.28, 0.72, 0.2), 0.09, "P")                                    # hinged at the heel
         f.cap((0.28, 0.72, 0.2), (0.28, 0.68, 0.07), 0.09, 0.08, "P")                         # heel up into the haunch
         f.cap((0.28, 0.72, 0.07), (0.28, 0.0, 0.05), 0.085, 0.075, "P", flat=(1, 1, 0.7))    # long hind foot
         f.paint(s_box((0.28, 0.06, 0.05), (0.12, 0.1, 0.1)), "S")                            # white toes
@@ -91,17 +94,6 @@ def CloudPuppy():
     pad; small triangular ears tipped forward; dense ruff (the sky-blue cloud collar); plume tail curled over the back."""
     p = new_pet("CloudPuppy", pitch=0.045, S2=(160, 206, 245), nose=(36, 30, 30), gold=(255, 206, 70),
                 eye=(28, 22, 26), inner=(255, 196, 200))
-    L = p.part("Legs", motion="trot", pivot=(0, 0.02, 0.66))
-    lg = sculpt(p, L)
-    for s in p.sides():
-        limb(lg, [(0.25, -0.5, 0.86), (0.26, -0.48, 0.58), (0.26, -0.52, 0.24), (0.26, -0.55, 0.1)],
-             [0.17, 0.15, 0.13, 0.12], "P")                                                  # front leg
-        limb(lg, [(0.27, 0.48, 0.84), (0.28, 0.36, 0.56), (0.28, 0.58, 0.3), (0.28, 0.54, 0.1)],
-             [0.18, 0.15, 0.12, 0.12], "P")                                                  # hind leg, stifle and hock
-        for y in (-0.6, 0.52):
-            lg.ell((0.26 if y < 0 else 0.28, y, 0.07), (0.13, 0.17, 0.08), "A")              # cocoa paw
-            for dx in (-0.04, 0.04):
-                lg.cut(s_box(((0.26 if y < 0 else 0.28) + dx, y - 0.17, 0.08), (0.012, 0.04, 0.05)))   # toes
     B = p.part("Body", motion="breathe")
     v = sculpt(p, B)
     v.cap((0, -0.42, 1.02), (0, 0.5, 0.98), 0.4, 0.36, "P", flat=(0.9, 1, 1))                # body
@@ -116,6 +108,15 @@ def CloudPuppy():
     v.paint(s_fn((-1, -1, 0.96), (1, -0.5, 1.16), lambda X, Y, Z: (Z > 1.0) & (Z < 1.09)), "S2")   # sky-blue cloud collar
     BG = p.glowp("Body", (120, 200, 254.76))
     BG.blk((0.1, 0.05, 0.1), (0, -0.88, 0.92), rot=(0, 45, 0), pal="A")                       # collar tag gem
+    for s in p.sides():
+        fu, fl = leg2(p, s, "F", [(0.25, -0.5, 0.86), (0.26, -0.48, 0.58), (0.26, -0.52, 0.24), (0.26, -0.55, 0.1)],
+                      [0.17, 0.15, 0.13, 0.12], "P")                                         # front leg
+        hu, hl = leg2(p, s, "H", [(0.27, 0.48, 0.84), (0.28, 0.36, 0.56), (0.28, 0.58, 0.3), (0.28, 0.54, 0.1)],
+                      [0.18, 0.15, 0.12, 0.12], "P")                                         # hind leg, stifle and hock
+        for y, lo in ((-0.6, fl), (0.52, hl)):
+            lo.ell((0.26 if y < 0 else 0.28, y, 0.07), (0.13, 0.17, 0.08), "A")              # cocoa paw
+            for dx in (-0.04, 0.04):
+                lo.cut(s_box(((0.26 if y < 0 else 0.28) + dx, y - 0.17, 0.08), (0.012, 0.04, 0.05)))   # toes
     H = p.part("Head", motion="nod", pivot=(0, -0.72, 1.36))
     h = sculpt(p, H)
     h.cap((0, -0.6, 1.26), (0, -0.82, 1.62), 0.24, 0.22, "P")                                 # neck
@@ -159,12 +160,13 @@ def GoldenRobin():
     v.paint(s_fn((-1, -1, 1.7), (1, -0.2, 1.8), lambda X, Y, Z: (Z > 1.7) & (Z < 1.77) & (Y < -0.3)), "gold")  # gorget
     p.glowp("Body", A).blk((0.1, 0.05, 0.1), (0, -0.58, 1.72), rot=(0, 45, 0), pal="A")       # ember gem
     for s in p.sides():
-        B.cyl(0.034, 0.3, (0.13, 0.0, 0.42), rot=(-8, 0, 0), pal="talon", sides=6)         # thin tarsus
-        B.cyl(0.07, 0.36, (0.13, 0.02, 0.7), pal="cream", sides=6)                           # feathered tibia
-        B.spike((0.13, -0.02, 0.27), (0.13, -0.3, 0.24), 0.05, 0.035, pal="talon")          # three toes forward
-        B.spike((0.14, -0.02, 0.27), (0.27, -0.22, 0.24), 0.045, 0.03, pal="talon")
-        B.spike((0.12, -0.02, 0.27), (0.0, -0.22, 0.24), 0.045, 0.03, pal="talon")
-        B.spike((0.13, 0.03, 0.27), (0.13, 0.22, 0.24), 0.04, 0.03, pal="talon")             # hind toe
+        L = p.part("LegL" if s > 0 else "LegR", motion="leg", pivot=(0.13, 0.02, 0.88))
+        L.cyl(0.034, 0.3, (0.13, 0.0, 0.42), rot=(-8, 0, 0), pal="talon", sides=6)         # thin tarsus
+        L.cyl(0.07, 0.36, (0.13, 0.02, 0.7), pal="cream", sides=6)                           # feathered tibia
+        L.spike((0.13, -0.02, 0.27), (0.13, -0.3, 0.24), 0.05, 0.035, pal="talon")          # three toes forward
+        L.spike((0.14, -0.02, 0.27), (0.27, -0.22, 0.24), 0.045, 0.03, pal="talon")
+        L.spike((0.12, -0.02, 0.27), (0.0, -0.22, 0.24), 0.045, 0.03, pal="talon")
+        L.spike((0.13, 0.03, 0.27), (0.13, 0.22, 0.24), 0.04, 0.03, pal="talon")             # hind toe
     H = p.part("Head", motion="nod", pivot=(0, -0.3, 1.78))
     h = sculpt(p, H)
     h.ell((0, -0.36, 2.02), (0.27, 0.3, 0.27), "P")                                          # head

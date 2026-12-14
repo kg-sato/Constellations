@@ -95,8 +95,9 @@ local WING_SIZE = 7
 local OTHER_STEP = 1 / 30
 local OTHER_RANGE = 150
 local PEN = WorldConfig.Pen
-local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, 12 -- studs; the nearest pets are posed every frame
-local PEN_PARTS = if game:GetService("UserInputService").TouchEnabled then 110 else 220 -- part writes a frame for the others
+local TOUCH = game:GetService("UserInputService").TouchEnabled
+local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, if TOUCH then 6 else 12 -- studs; the nearest pets are posed every frame
+local PEN_PARTS = if TOUCH then 110 else 220 -- part writes a frame for the others
 local STYLE_NEAR = 60 -- Day 8: PetStyles LOD: full layer, tricks and aura nearer than this; half layer out to the range
 local MUT_TINT = 0.28
 local RAINBOW_STEP = 1 / 15
@@ -483,7 +484,8 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?)
 			local up = gait.up[j.i]
 			if up then
 				PetGait.Solve(up, body * base)
-				r = if r == IDENT then CFrame.Angles(up.turnUp, 0, 0) else CFrame.Angles(up.turnUp, 0, 0) * r
+				local turn = CFrame.Angles(up.turnUp, 0, 0) + up.move
+				r = if r == IDENT then turn else turn * r
 			else
 				local lo = gait.lo[j.i]
 				if lo then

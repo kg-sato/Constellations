@@ -4,7 +4,7 @@
  "height": 6.0,
  "length": 5.684,
  "width": 7.957,
- "tris": 11004,
+ "tris": 11808,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -17,20 +17,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.7922,
+    2.4476,
     -1.2789
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.7922,
+    2.4476,
     -1.2789
    ],
    "bbox_size_roblox": [
     1.4209,
-    3.5844,
+    2.2735,
     1.7051
    ],
-   "tris": 3126,
+   "tris": 2438,
    "motion": "hover"
   },
   {
@@ -39,7 +39,7 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    1.7922,
+    2.4476,
     -1.2789
    ],
    "bbox_center_roblox": [
@@ -59,6 +59,50 @@
     255,
     255
    ]
+  },
+  {
+   "name": "LegL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.3123,
+    1.62,
+    -1.0837
+   ],
+   "bbox_center_roblox": [
+    -0.3197,
+    0.9751,
+    -1.2547
+   ],
+   "bbox_size_roblox": [
+    0.4973,
+    1.9503,
+    0.9463
+   ],
+   "tris": 744,
+   "motion": "leg"
+  },
+  {
+   "name": "LegR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.3123,
+    1.62,
+    -1.0837
+   ],
+   "bbox_center_roblox": [
+    0.3197,
+    0.9751,
+    -1.2547
+   ],
+   "bbox_size_roblox": [
+    0.4973,
+    1.9503,
+    0.9463
+   ],
+   "tris": 744,
+   "motion": "leg"
   },
   {
    "name": "Head",
@@ -219,14 +263,14 @@
    "bbox_center_roblox": [
     -0.0,
     1.1688,
-    0.9591
+    0.9236
    ],
    "bbox_size_roblox": [
     2.1314,
     1.2789,
-    3.7655
+    3.8366
    ],
-   "tris": 2038,
+   "tris": 2042,
    "motion": "stream"
   },
   {

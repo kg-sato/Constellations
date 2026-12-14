@@ -131,14 +131,19 @@ def StarHamster():
     v = sculpt(p, B)
     v.ell((0, 0.1, 0.82), (0.84, 0.8, 0.8), "P")                                             # haunches and belly
     v.ell((0, -0.06, 1.5), (0.64, 0.58, 0.58), "P")                                          # chest
+    legs = []
     for s in p.sides():
         v.ell((0.55, 0.02, 0.55), (0.3, 0.46, 0.38), "P")                                     # thigh
-        v.ell((0.4, -0.42, 0.08), (0.15, 0.3, 0.08), "pink")                                  # flat hind foot
+        hl = leg1(p, s, "H", (0.4, -0.2, 0.1), 0.06, "pink")                                  # hinged at the heel
+        hl.ell((0.4, -0.42, 0.08), (0.15, 0.3, 0.08), "pink")                                 # flat hind foot
         for dx in (-0.06, 0.06):
-            v.cut(s_box((0.4 + dx, -0.72, 0.08), (0.012, 0.06, 0.1)))                          # toes
-        v.cap((0.42, -0.38, 1.6), (0.22, -0.66, 1.3), 0.11, 0.08, "S")                         # foreleg to the chest
-        v.ell((0.17, -0.7, 1.28), (0.08, 0.07, 0.07), "pink")                                 # forepaw
-    v.paint(s_ell((0, -0.55, 1.0), (0.6, 0.4, 0.9)), "S")                                    # cream belly and chest
+            hl.cut(s_box((0.4 + dx, -0.72, 0.08), (0.012, 0.06, 0.1)))                         # toes
+        fl = leg1(p, s, "F", (0.42, -0.38, 1.6), 0.11, "S")
+        fl.cap((0.42, -0.38, 1.6), (0.22, -0.66, 1.3), 0.11, 0.08, "S")                        # foreleg to the chest
+        fl.ell((0.17, -0.7, 1.28), (0.08, 0.07, 0.07), "pink")                                # forepaw
+        legs += [hl, fl]
+    for q in [v] + legs:
+        q.paint(s_ell((0, -0.55, 1.0), (0.6, 0.4, 0.9)), "S")                                # cream belly and chest
     v.ell((0, 0.88, 0.42), (0.08, 0.08, 0.07), "P")                                          # stub tail
     v.cyl((0, -0.04, 1.97), 0.6, 0.14, "suit")                                               # stepped suit collar
     v.cyl((0, -0.04, 2.07), 0.52, 0.08, "stripe")

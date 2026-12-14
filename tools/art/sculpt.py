@@ -56,6 +56,8 @@ TIP_FLOOR = 0.55     # a capsule's tip radius floor in authored cubes (tips stay
 EYE_GROW = 1.15      # eyes are drawn this much larger than authored (faces read at follow distance; more
                      # reads as a cartoon eye or merges close-set eyes into a mask)
 SMOOTH = True        # one smoothing step per part before meshing: lone bumps off, one-cube pits filled
+FINE = ("Head", "Jaw", "Ear", "Wing")   # parts that take pet.fine_pitch when the pet has one (petkit.FINE_K)
+SWING = {"leg": 90, "shin": 140}     # motion of a leg part (petkit.leg1, leg2): degrees it may turn either way
 
 
 def rich_ramp(c):
@@ -374,7 +376,7 @@ class Sculpt:
         pm.update(pal or {})
         rows = [r[::-1] for r in rows] if mirror else list(rows)
         if grow is None:      # eyes (cells moved to a Face piece, or to a head's Glow piece) are drawn EYE_GROW larger
-            grow = EYE_GROW if into is not None and (into.part.kind == "face" or (
+            grow = getattr(self.pet, "eye_grow", EYE_GROW) if into is not None and (into.part.kind == "face" or (
                 into.part.kind == "glow" and self.part.name == "Head")) else 1.0
         rows = _resample(rows, grow * self.s0 / self.s)       # authored cells -> build cells (and eye growth)
         Hn, Wn = len(rows), max(len(r) for r in rows)
@@ -413,10 +415,12 @@ class Sculpt:
         return self.stamp(rows, y, z, pal, into, True, None, depth, "right")
 
     # ---------------------------------------------------------------- meshing
-    def _mesh(self, others, mates=None, under=None):
-        """others: occupancy (bool array, same lattice) of the pet's other sculpted parts, for creases and for
-        dropping faces buried two cells deep inside another part. mates: occupancy of the parts that never move
-        against this one (a head and its Face piece): faces between them are dropped."""
+    def _mesh(self, others, mates=None, under=None, hide=None, gone=None):
+        """others: occupancy (bool array, same lattice) of the pet's other sculpted parts, for creases. hide: those of
+        them that may drop faces buried two cells deep (not a limb: it swings away and would leave a hole). mates:
+        occupancy of the parts that never move against this one (a head and its Face piece): faces between them are
+        dropped. under: occupancy of a parent that draws the faces it shares with this part. gone: cells in front of
+        which no face is ever seen (_never_seen)."""
         occ_all = self.g > 0
         if not occ_all.any():
             return 0
@@ -433,6 +437,7 @@ class Sculpt:
         oth = others[sl] if others is not None else np.zeros_like(occ)
         mate = mates[sl] if mates is not None else np.zeros_like(occ)
         solid = occ | oth | mate
+        hid = hide[sl] if hide is not None else np.zeros_like(occ)
         und = under[sl] if under is not None else None
 
         def sh(a, d):
@@ -471,9 +476,11 @@ class Sculpt:
             exposed = occ & ~sh(occ | mate, n)
             # faces two cells deep inside another part never show, even when a joint turns
             n2 = [2 * x for x in n]
-            exposed &= ~(sh(oth, n) & sh(oth, n2))
+            exposed &= ~(sh(hid, n) & sh(hid, n2))
             if und is not None:                      # the parent draws this face in the same place
                 exposed &= ~(und & ~sh(und, n))
+            if gone is not None:
+                exposed &= ~sh(gone[sl], n)
             if not exposed.any():
                 continue
             u, v = (axis + 1) % 3, (axis + 2) % 3
@@ -495,6 +502,8 @@ class Sculpt:
                 acc /= tot
                 lvl[acc >= AO_T[0]] = 1
                 lvl[acc >= AO_T[1]] = 2
+                if gone is not None:                 # under a leg at rest: no crease there once the leg swings away
+                    lvl[sh(oth, n)] = 0
             # colour id of every exposed face
             nv = Vector(n)
             cmap, crgb = {}, [None]
@@ -582,6 +591,8 @@ def sculpt(pet, part, pitch=None, studs="t", ao=1.0, flat=False, stud=None):
     if isinstance(part, str):
         part = pet.parts[part]
     if part.name not in reg:
+        if part.name.startswith(FINE):
+            pitch = pitch or getattr(pet, "fine_pitch", None)
         reg[part.name] = Sculpt(pet, part, pitch or getattr(pet, "pitch", 0.1), studs, ao, flat, stud)
     return reg[part.name]
 
@@ -618,6 +629,51 @@ def _rigid(a, b):
     return fixed(a) and fixed(b) and a.parent == b.parent
 
 
+def _never_seen(v, w):
+    """v and w are a limb and its parent, either way round: the empty cells of v that stay well inside w at every angle
+    the limb can turn. A face of v in front of such a cell is never seen; any other face of v is kept, also where w
+    covers it at rest"""
+    limb, sign = (v.part, 1) if v.part.parent == w.part.name else (w.part, -1)
+    o = w.g > 0
+    deep = o.copy()                                           # a cell and its 8 neighbours in the plane of the turn
+    for ax in (1, 2):
+        deep &= np.roll(deep, 1, ax) & np.roll(deep, -1, ax)
+    c = np.argwhere(deep & (v.g == 0))                        # covered at rest; now at the other angles
+    y, z = ((c[:, i] + 0.5) * v.s + v._lo(i) - limb.pivot[i] for i in (1, 2))
+    ok = np.ones(len(c), bool)
+    for d in range(-SWING[limb.motion], SWING[limb.motion] + 1, 10):
+        a = math.radians(d * sign)
+        j = ((y * math.cos(a) - z * math.sin(a) + limb.pivot[1] - v._lo(1)) // v.s).astype(int)
+        k = ((y * math.sin(a) + z * math.cos(a) + limb.pivot[2] - v._lo(2)) // v.s).astype(int)
+        ok &= deep[c[:, 0], np.clip(j, 0, v.n[1] - 1), np.clip(k, 0, v.n[2] - 1)]
+    out = np.zeros(v.n, bool)
+    out[tuple(c[ok].T)] = True
+    return out
+
+
+def _trim_ball(v):
+    """cut the half of a limb's hinge ball that looks away from the limb. The parent has the same ball (petkit.leg1,
+    leg2) and covers that half at every angle; drawing it twice costs a third of a short leg's triangles"""
+    piv, r = Vector(v.part.pivot), v.part.ball
+    c = np.argwhere(v.g > 0)
+    d = [float(c[:, i].mean() + 0.5) * v.s + v._lo(i) - piv[i] for i in range(3)]
+    v.cut(s_fn(piv - Vector((r, r, r)), piv + Vector((r, r, r)), lambda X, Y, Z: (
+        (X - piv.x) * d[0] + (Y - piv.y) * d[1] + (Z - piv.z) * d[2] < 0)
+        & ((X - piv.x) ** 2 + (Y - piv.y) ** 2 + (Z - piv.z) ** 2 <= r * r)))
+
+
+def _limb_tint(v, par):
+    """limb cells with a face in the same place as one of `par` take that part's colour. Both parts keep the face (the
+    limb swings away from it); at rest two coincident faces in two colours would flicker"""
+    a, b = v.g > 0, par.g > 0
+    both = a & b
+    same = np.zeros(v.n, bool)
+    for axis, sign in AXES:                                   # the lattice border is empty, so np.roll is safe
+        same |= both & ~np.roll(a, -sign, axis) & ~np.roll(b, -sign, axis)
+    if same.any():
+        v.g[same] = np.array([0] + [v._k(k) for k in par.keys[1:]], np.int16)[par.g[same]]
+
+
 def emit_all(pet):
     """mesh every Sculpt of the pet into its part. Call once, after all parts are built and before pet.finish()."""
     reg = pet.__dict__.get("_sculpts", {})
@@ -636,8 +692,14 @@ def emit_all(pet):
                 sm[0] += b_
                 sm[1] += p_
         pet.__dict__["smoothed"] = tuple(sm)
+    for v in [v for v in reg.values() if v.part.motion in SWING]:
+        _trim_ball(v)
+        par = reg.get(v.part.parent)
+        while par is not None:                                # a shin: its upper leg, then the body
+            _limb_tint(v, par)
+            par = reg.get(par.part.parent)
     for name, v in reg.items():
-        others, mates = None, None
+        others, mates, hide = None, None, None
         # the parent part (moves against this one): where both fill a cell and both would draw the same face, the
         # parent draws it and this part does not (two coincident faces z-fight: a wing root on a flank, a head on
         # its neck)
@@ -645,6 +707,10 @@ def emit_all(pet):
         under = None
         if par is not None and not _rigid(v.part, par.part) and par.n == v.n and abs(par.s - v.s) < 1e-9:
             under = par.g > 0
+        limb = v.part.motion in SWING
+        if limb:                                              # it swings off its parent: both draw a shared face
+            under = None
+        gone = None
         for w in reg.values():
             if w is v or abs(w.s - v.s) > 1e-9 or w.n != v.n:
                 continue
@@ -653,7 +719,12 @@ def emit_all(pet):
                 mates = o if mates is None else (mates | o)
             else:
                 others = o if others is None else (others | o)
-        out[name] = v._mesh(others, mates, under)
+                if not limb and w.part.motion not in SWING:
+                    hide = o if hide is None else (hide | o)
+                elif (limb and v.part.parent == w.part.name) or (w.part.motion in SWING and w.part.parent == name):
+                    q = _never_seen(v, w)
+                    gone = q if gone is None else (gone | q)
+        out[name] = v._mesh(others, mates, under, hide, gone)
     pet.__dict__["_sculpts"] = {}
     pet.__dict__["studs"] = sum(getattr(v, "nstud", 0) for v in reg.values())
     return out

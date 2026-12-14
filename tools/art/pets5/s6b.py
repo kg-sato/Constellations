@@ -183,11 +183,12 @@ def StarlightPhoenix():
     v.stamp(["..G..", ".GGG.", "..G.."], 0, 2.95, pal={"G": "A"}, into=BG)                    # star core
     v.box((0, 0.66, 2.45), (0.38, 0.06, 0.38), "S", rnd=0.03, stud=True)                       # back plate (studs)
     for s in p.sides():
-        v.ell((0.32, 0.2, 1.5), (0.27, 0.32, 0.55), "crim")                                   # feathered trousers
-        v.cap((0.32, 0.25, 1.45), (0.34, 0.12, 0.32), 0.09, 0.07, "S")                        # thin tarsus
+        lg = leg1(p, s, "", (0.32, 0.2, 1.7), 0.22, "crim")
+        lg.ell((0.32, 0.2, 1.5), (0.27, 0.32, 0.55), "crim")                                  # feathered trousers (the thigh)
+        lg.cap((0.32, 0.25, 1.45), (0.34, 0.12, 0.32), 0.09, 0.07, "S")                       # thin tarsus
         for dx, dy in ((-0.14, -0.34), (0.0, -0.4), (0.14, -0.34), (0.0, 0.24)):
-            v.cap((0.34, 0.1, 0.26), (0.34 + dx, 0.1 + dy, 0.2), 0.07, 0.05, "S")            # toes
-            B.spike((0.34 + dx, 0.1 + dy * 1.12, 0.22), (0.34 + dx * 1.2, 0.1 + dy * 1.4, 0.04), 0.06, pal="claw")  # talons
+            lg.cap((0.34, 0.1, 0.26), (0.34 + dx, 0.1 + dy, 0.2), 0.07, 0.05, "S")           # toes
+            lg.part.spike((0.34 + dx, 0.1 + dy * 1.12, 0.22), (0.34 + dx * 1.2, 0.1 + dy * 1.4, 0.04), 0.06, pal="claw")  # talons
     # head on a long S neck: small skull, brow ridge, small glowing eyes, long hooked beak, crest, halo
     H = p.part("Head", motion="nod", pivot=(0, -0.35, 3.45))
     h = sculpt(p, H)
@@ -286,21 +287,22 @@ def NebulaDragon():
                  lambda X, Y, Z: (np.mod(Y + 3.0, 0.3) < 0.07) & (Z < 1.86 - 0.2 * np.clip(-Y - 0.8, 0, 1))), "S3", only="S")  # scutes
     v.paint(s_fn((-0.3, -2, 2.9), (0.3, 2.2, 3.4), lambda X, Y, Z: np.abs(X) < 0.22), "P2", only="P")   # dark spine stripe
     for s in p.sides():
-        limb(v, [(0.6, -1.05, 2.35), (0.7, -0.72, 1.35), (0.7, -1.0, 0.55), (0.7, -1.12, 0.2)],
-             [0.42, 0.32, 0.22, 0.22], "P")                                                  # foreleg: elbow, wrist
-        v.ell((0.7, -1.26, 0.13), (0.26, 0.34, 0.13), "P2")                                   # fore foot
+        fu, fl = leg2(p, s, "F", [(0.6, -1.05, 2.35), (0.7, -0.72, 1.35), (0.7, -1.0, 0.55), (0.7, -1.12, 0.2)],
+                      [0.42, 0.32, 0.22, 0.22], "P")                                         # foreleg: elbow, wrist
+        fl.ell((0.7, -1.26, 0.13), (0.26, 0.34, 0.13), "P2")                                  # fore foot
         v.ell((0.62, 1.25, 1.95), (0.42, 0.66, 0.72), "P")                                    # thigh
-        limb(v, [(0.64, 1.2, 1.7), (0.66, 0.92, 1.25), (0.66, 1.62, 0.72), (0.66, 1.48, 0.2)],
-             [0.36, 0.28, 0.2, 0.2], "P")                                                    # hind: stifle, hock
-        v.ell((0.66, 1.34, 0.12), (0.24, 0.32, 0.12), "P2")                                   # hind foot
-        v.paint(s_fn((0.3, -2, 0.55), (1.2, 0, 0.72), lambda X, Y, Z: (Z > 0.55) & (Z < 0.72)), "S", only="P")   # gold bracer
+        hu, hl = leg2(p, s, "H", [(0.64, 1.2, 1.7), (0.66, 0.92, 1.25), (0.66, 1.62, 0.72), (0.66, 1.48, 0.2)],
+                      [0.36, 0.28, 0.2, 0.2], "P")                                           # hind: stifle, hock
+        hl.ell((0.66, 1.34, 0.12), (0.24, 0.32, 0.12), "P2")                                  # hind foot
+        fl.paint(s_fn((0.3, -2, 0.55), (1.2, 0, 0.72), lambda X, Y, Z: (Z > 0.55) & (Z < 0.72)), "S", only="P")   # gold bracer
         for dx in (-0.13, 0.13):
-            v.cut(s_box((0.7 + dx, -1.6, 0.13), (0.025, 0.1, 0.2)))                          # toes
-            v.cut(s_box((0.66 + dx, 1.02, 0.12), (0.025, 0.1, 0.2)))
+            fl.cut(s_box((0.7 + dx, -1.6, 0.13), (0.025, 0.1, 0.2)))                         # toes
+            hl.cut(s_box((0.66 + dx, 1.02, 0.12), (0.025, 0.1, 0.2)))
         for dx in (-0.2, 0.0, 0.2):
-            B.spike((0.7 + dx, -1.58, 0.1), (0.7 + dx, -1.82, 0.02), 0.09, pal="claw")       # claws
-            B.spike((0.66 + dx, 1.04, 0.09), (0.66 + dx, 0.82, 0.02), 0.08, pal="claw")
-        v.paint(s_ell((0.62, -0.95, 2.85), (0.4, 0.5, 0.32)), "S", only="P")                  # gold shoulder guard
+            fl.part.spike((0.7 + dx, -1.58, 0.1), (0.7 + dx, -1.82, 0.02), 0.09, pal="claw")  # claws
+            hl.part.spike((0.66 + dx, 1.04, 0.09), (0.66 + dx, 0.82, 0.02), 0.08, pal="claw")
+        for q in (v, fu):
+            q.paint(s_ell((0.62, -0.95, 2.85), (0.4, 0.5, 0.32)), "S", only="P")              # gold shoulder guard
     v.box((0, 0.65, 3.0), (0.4, 0.42, 0.07), "S", rnd=0.03, stud=True)                      # gold saddle (studs)
     v.paint(s_box((0, 0.65, 2.92), (0.5, 0.52, 0.06)), "S3", only="P")
     v.stamp(["..G..", ".GGG.", "GGGGG", ".GGG.", "..G.."], 0, 2.2, pal={"G": "A"}, into=BG)   # cosmic heart core
