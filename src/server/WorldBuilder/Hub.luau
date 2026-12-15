@@ -340,8 +340,26 @@ local function buildCore(ctx: Ctx): Model
 		prop(ctx, "Crates", CFrame.new(chestAt.X + sx * 10.5, top, chestAt.Z + 3) * CFrame.Angles(0, sx * 0.5, 0), model, { Solid = true })
 		prop(ctx, "StarStatue", CFrame.new(pad.X + sx * 14.5, top, pad.Z + padR + 11) * turn, model, { Solid = true }) -- front toward the spawn (+Z)
 	end
+	-- Day 12 (owner: "Have something covering the starting / main base so that its not just the edge of the world"): the
+	-- hub becomes the raised plaza of a big stepped-voxel island (tools/art/hub_surround.py; terraces, hills, cliffs,
+	-- waterfalls, trees, islets). One decor model, origin = the floor centre at the floor top; not walkable (EdgeGuard keeps
+	-- players on the floor). Its first ring sits 0.5 under the slab's bottom and its land under the launch stays 6 studs
+	-- below the flight window. The under-edge clouds would sit inside its land, so they only build without it.
+	local surround = Util.Asset(ctx, "Props", "HubSurround")
+	if surround then
+		surround:PivotTo(CFrame.new(centre.X, top, centre.Z))
+		surround.Name = "Surround"
+		-- Automatic fidelity picks its level from the distance to each mesh's centre (240+ studs away here), and the
+		-- lower levels cut holes into the terraces beside the floor (seen 2026-12-15): keep the full mesh
+		for _, d in surround:GetDescendants() do
+			if d:IsA("MeshPart") then
+				d.RenderFidelity = Enum.RenderFidelity.Precise
+			end
+		end
+		surround.Parent = model
+	end
 	-- Day 2 P6: sculpted cloud meshes (one fused surface, flat base) replace the ball clusters; 3 balls stay as the fallback
-	for i, c in { { 1.22, -16, 0.2, 22 }, { 1.12, -24, -0.55, 30 }, { 0.58, -20, 1.26, 24 }, { 0.92, -29, 0.92, 30 } } do
+	for i, c in if surround then {} else { { 1.22, -16, 0.2, 22 }, { 1.12, -24, -0.55, 30 }, { 0.58, -20, 1.26, 24 }, { 0.92, -29, 0.92, 30 } } do
 		for _, sx in { -1, 1 } do
 			local p = Vector3.new(centre.X + sx * c[1] * hx, c[2], centre.Z + c[3] * hz)
 			local cl = Util.Asset(ctx, "CorridorProps", if i % 2 == 0 then "LayeredDeck" else "FlatCumulus")

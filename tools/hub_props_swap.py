@@ -18,13 +18,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "HubProps"
 STUD = "rbxassetid://85038186601744"  # assets/textures/StudRelief.png (assets/uploads.json)
 INFO = {}
-for f in ("hub_stations.json", "hub_decor.json"):
+for f in ("hub_stations.json", "hub_decor.json", "hub_surround.json"):
     if (DIR / f).exists():
         INFO.update(json.loads((DIR / f).read_text(encoding="utf-8")))
 IDS = sorted(INFO)
 COLLIDE = {"HubWingShop": "PreciseConvexDecomposition", "HubShrine": "PreciseConvexDecomposition", "HubChest": "PreciseConvexDecomposition",
            "StarStatue": "PreciseConvexDecomposition", "PadPylon": "PreciseConvexDecomposition",
-           "RimPost": "Box", "Hedge": "Box", "Planter": "Box", "Bench": "Box", "Crates": "Box", "LampPost": "Box"}
+           "HubSurround": "Box", "RimPost": "Box", "Hedge": "Box", "Planter": "Box", "Bench": "Box", "Crates": "Box", "LampPost": "Box"}
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")

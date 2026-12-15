@@ -3722,5 +3722,26 @@
   "assetId": "105039187514049",
   "name": "Constellation_SculptPet_WindBunny",
   "time": "2026-12-15 08:19"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubSurround.glb",
+  "type": "Model",
+  "assetId": "105969954927903",
+  "name": "Constellation_HubProp_HubSurround",
+  "time": "2026-12-15 11:06"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubSurround.glb",
+  "type": "Model",
+  "assetId": "87279709048923",
+  "name": "Constellation_HubProp_HubSurround",
+  "time": "2026-12-15 11:12"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubSurround.glb",
+  "type": "Model",
+  "assetId": "108139227612575",
+  "name": "Constellation_HubProp_HubSurround",
+  "time": "2026-12-15 11:13"
  }
 ]

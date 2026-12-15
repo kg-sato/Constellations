@@ -142,6 +142,14 @@ local function walk(to, near, why)
 		local d = root.Position - to
 		return Vector2.new(d.X, d.Z).Magnitude
 	end
+	-- Day 12: a cutscene (a wing purchase, a gift) holds the player still (Cinematics sets WalkSpeed 0 and the CineState
+	-- attribute); wait it out as reveal time instead of reporting the walk as stuck
+	local cineAt = os.clock()
+	while (p:GetAttribute("CineState") or "") ~= "" and os.clock() - cineAt < 15 do
+		mode = "reveal"
+		task.wait(0.2)
+	end
+	mode = "walk"
 	local start, d0, tries = os.clock(), dist(), 0
 	while dist() > near and os.clock() - start < 25 and tries < 4 do
 		tries += 1
@@ -162,7 +170,7 @@ local function walk(to, near, why)
 			hum:MoveTo(w.Position)
 			local at, lastPos, moved = os.clock(), root.Position, os.clock()
 			while (Vector2.new(root.Position.X, root.Position.Z) - Vector2.new(w.Position.X, w.Position.Z)).Magnitude > 3 and os.clock() - at < 6 and dist() > near do
-				if (root.Position - lastPos).Magnitude > 0.7 then
+				if (root.Position - lastPos).Magnitude > 0.7 or (p:GetAttribute("CineState") or "") ~= "" then
 					lastPos, moved = root.Position, os.clock()
 				elseif os.clock() - moved > 1.2 then
 					say("fault", string.format("stuck walking to %s at %d, %d", why, root.Position.X, root.Position.Z))

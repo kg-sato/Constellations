@@ -714,7 +714,11 @@ function PetsScreen.Build(body, args, api)
 	bag.add(function()
 		S.Alive = false
 	end)
-	S.RefreshGrid()
+	if type(args) == "table" and type(args.Select) == "string" then -- Day 12: the merge scene reopens on the merged pet
+		S.Select(args.Select)
+	else
+		S.RefreshGrid()
+	end
 	return bag.clear
 end
 
