@@ -2,8 +2,9 @@
 
     python tools/art/limb_contract.py [Id ...]
 
-A pet passes when its size and seat are still those of Day 9, its leg parts are exactly those of docs/DAY10_PLAN.md F.1,
-every hinge lies on its part and the triangle caps hold. Exit code 1 when a pet fails."""
+A pet passes when its leg parts are exactly those of docs/DAY10_PLAN.md F.1, every hinge lies on its part and the
+triangle caps hold. Exit code 1 when a pet fails. Day 11 made every pet fatter on purpose, so size and seat are printed
+against Day 9 but only checked with --same-size (a rebuild that must keep the shape)."""
 import json
 import os
 import re
@@ -34,7 +35,7 @@ def check(pid, folder=os.path.join(ROOT, DIR)):
     for k, tol in (("height", 0.08), ("length", 0.08), ("width", 0.08), ("seat_y", 0.1)):
         if new.get(k) is None:
             bad.append("no " + k)
-        elif abs(new[k] - old[k]) > tol:
+        elif "--same-size" in sys.argv and abs(new[k] - old[k]) > tol:
             bad.append("%s %.3f, was %.3f" % (k, new[k], old[k]))
     limbs = [e for e in new["parts"] if re.match("Leg|Shin|Feet", e["name"])]
     if sorted(e["name"] for e in limbs) != sorted(LIMBS[pid]):
@@ -52,7 +53,7 @@ def check(pid, folder=os.path.join(ROOT, DIR)):
 
 
 if __name__ == "__main__":
-    ids = sys.argv[1:] or list(LIMBS)
+    ids = [a for a in sys.argv[1:] if not a.startswith("--")] or list(LIMBS)
     ok = sum([check(i) for i in ids])
     print("LIMB CONTRACT %d of %d pets pass" % (ok, len(ids)))
     sys.exit(ok != len(ids))

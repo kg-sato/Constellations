@@ -14,7 +14,7 @@ fine), and the triangle count must be inside the Day 6 cap. Day 10: the old merg
 part per leg, Leg<F|H><L|R>, with a lower Shin<F|H><L|R> on the four-legged walkers (petkit.leg1, leg2).
 """
 import glob
-import importlib
+import importlib.util
 import json
 import os
 import re
@@ -39,12 +39,15 @@ CAP_DEFAULT = 8000
 
 # One broken species file must not stop the others (several files are written at the same time).
 BROKEN = {}
-for f in sorted(glob.glob(os.path.join(HERE, "pets5", "*.py"))):
-    name = os.path.splitext(os.path.basename(f))[0]
-    try:
-        importlib.import_module(name)
-    except Exception:
-        BROKEN[name] = traceback.format_exc()
+for folder in ("pets5", "pets11"):           # Day 11: a fat and cute builder in pets11 replaces the one in pets5
+    for f in sorted(glob.glob(os.path.join(HERE, folder, "*.py"))):
+        name = folder + "_" + os.path.splitext(os.path.basename(f))[0]
+        try:
+            spec = importlib.util.spec_from_file_location(name, f)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception:
+            BROKEN[name] = traceback.format_exc()
 
 
 LIMB = re.compile(r"^(Leg|Shin)([FH]?[LR])$")

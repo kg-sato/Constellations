@@ -30,31 +30,33 @@ PetsConfig.Rarities = {
 	Secret = { Tier = 7, Chance = 0.0005, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 14.1, WakeSeconds = 15.65, Color = Color3.fromRGB(40, 255, 230) },
 }
 
--- Physical size roll (petModel:ScaleTo). Chance sums to 1.
+-- Physical size roll (petModel:ScaleTo). Chance sums to 1. StatMult multiplies the four flying-pet stats (EquipStatsFor).
+-- Day 11 (the owner asked for stronger modifiers): about 1 roll in 4 is now special in some way, and three merged pets are
+-- worth more than the three alone.
 PetsConfig.SizeOrder = { "Normal", "Giant", "Colossal" }
 PetsConfig.Sizes = {
-	Normal = { Chance = 0.88, Scale = 1.0, IncomeMult = 1.0 },
-	Giant = { Chance = 0.105, Scale = 1.75, IncomeMult = 2.5 },
-	Colossal = { Chance = 0.015, Scale = 2.5, IncomeMult = 6.0 },
+	Normal = { Chance = 0.83, Scale = 1.0, IncomeMult = 1, StatMult = 1 },
+	Giant = { Chance = 0.14, Scale = 1.75, IncomeMult = 4, StatMult = 1.25 },
+	Colossal = { Chance = 0.03, Scale = 2.5, IncomeMult = 15, StatMult = 1.6 },
 }
 
 -- Sky Event mutation (rolled with EventsConfig.ModifierRollChance only while that event is active).
 PetsConfig.Mutations = {
-	None = { IncomeMult = 1, Color = Color3.fromRGB(255, 255, 255) },
-	Solar = { IncomeMult = 3, Color = Color3.fromRGB(255, 170, 40) },
-	Storm = { IncomeMult = 5, Color = Color3.fromRGB(60, 220, 255) },
-	Eclipse = { IncomeMult = 8, Color = Color3.fromRGB(140, 60, 220) },
+	None = { IncomeMult = 1, StatMult = 1, Color = Color3.fromRGB(255, 255, 255) },
+	Solar = { IncomeMult = 6, StatMult = 1.4, Color = Color3.fromRGB(255, 170, 40) },
+	Storm = { IncomeMult = 12, StatMult = 1.7, Color = Color3.fromRGB(60, 220, 255) },
+	Eclipse = { IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(140, 60, 220) },
 	-- Variants (added 2026-12-07 on the user's request): recolours of the same model, rolled on every hatch.
-	Golden = { IncomeMult = 2, Color = Color3.fromRGB(255, 196, 50) },
-	Rainbow = { IncomeMult = 4, Color = Color3.fromRGB(255, 90, 200) },
-	Cosmic = { IncomeMult = 6, Color = Color3.fromRGB(40, 36, 110) },
+	Golden = { IncomeMult = 3, StatMult = 1.25, Color = Color3.fromRGB(255, 196, 50) },
+	Rainbow = { IncomeMult = 8, StatMult = 1.5, Color = Color3.fromRGB(255, 90, 200) },
+	Cosmic = { IncomeMult = 25, StatMult = 2, Color = Color3.fromRGB(40, 36, 110) },
 }
 
 -- Variant roll when no event mutation hit; rarest first, chances are independent of luck and rarity.
 PetsConfig.Variants = {
-	{ Id = "Cosmic", Chance = 0.001 },
-	{ Id = "Rainbow", Chance = 0.005 },
-	{ Id = "Golden", Chance = 0.025 },
+	{ Id = "Cosmic", Chance = 0.005 },
+	{ Id = "Rainbow", Chance = 0.025 },
+	{ Id = "Golden", Chance = 0.08 },
 }
 
 -- Active Equip Slot stats by rarity tier (index = Tier). The species Role stat gets RoleBoost x.
@@ -66,7 +68,10 @@ PetsConfig.EquipStats = {
 	Luck = { 0.01, 0.02, 0.05, 0.10, 0.20, 0.35, 0.60 },
 }
 PetsConfig.RoleBoost = 1.5
-PetsConfig.BaseIncomePerSec = 1 -- Stardust/sec of a Normal, unmutated Common on a pedestal
+PetsConfig.BaseIncomePerSec = 1 -- Stardust/sec of a Normal, unmutated Common of section 1 in the pen
+-- Day 11: a pet of a later section earns this many times more than the same rarity of section 1, so every new section is
+-- worth reaching and a lucky early pet does not stay the best one for ever.
+PetsConfig.SectionIncome = { 1, 2, 5, 12, 30, 80 }
 PetsConfig.IndexStardustPctPerPet = 1.5 -- Pet Index: +1.5% Stardust per unique pet
 
 -- Floor a Normal-size pet fills (the larger of width and length, studs, from assets/models/SculptPets/*.json): the size
@@ -81,10 +86,10 @@ PetsConfig.RevealStyle = "Wake"
 PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0.9, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.7 }, SecretBlack = 0.8 }
 
 PetsConfig.Footprint = {
-	SkyChick = 2.85, CloudSlime = 5.82, WindBunny = 3.37, PrismFox = 4.86, SparkWolf = 5.18, OrbitDrone = 4.70,
-	CloudPuppy = 4.30, SkyUnicorn = 3.54, ThunderOwl = 1.98, StarHamster = 3.51, AlienJelly = 2.98, GoldenRobin = 4.49,
-	LightningGriffin = 5.00, MechaDog = 4.90, MoonRabbit = 2.02, GalaxyShark = 6.50, RainbowPegasus = 7.56, CraterGolem = 4.11,
-	CosmicLion = 7.56, StormDragon = 7.54, AstroCat = 5.70, LunarWolf = 5.90, StarlightPhoenix = 7.96, NebulaDragon = 8.16,
+	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,
+	CloudPuppy = 4.30, SkyUnicorn = 4.66, ThunderOwl = 3.29, StarHamster = 3.55, AlienJelly = 3.89, GoldenRobin = 4.17,
+	LightningGriffin = 6.94, MechaDog = 5.07, MoonRabbit = 3.11, GalaxyShark = 5.50, RainbowPegasus = 8.02, CraterGolem = 5.40,
+	CosmicLion = 5.94, StormDragon = 9.45, AstroCat = 5.68, LunarWolf = 6.25, StarlightPhoenix = 9.36, NebulaDragon = 11.04,
 } :: { [string]: number }
 
 local function c(r: number, g: number, b: number): Color3
@@ -133,21 +138,28 @@ function PetsConfig.Get(id: string): PetDef?
 	return PetsConfig.ById[id]
 end
 
--- Equip stats of one owned pet: { StardustPct, WingPowerPct, SpeedPct, Luck }
-function PetsConfig.EquipStatsFor(speciesId: string): { StardustPct: number, WingPowerPct: number, SpeedPct: number, Luck: number }
+-- Equip stats of one owned pet: { StardustPct, WingPowerPct, SpeedPct, Luck }, x the size's and the modifier's StatMult.
+-- sizeTier also takes the pet's scale (the client's EquippedPetScale attribute).
+function PetsConfig.EquipStatsFor(speciesId: string, sizeTier: (string | number)?, mutMod: string?): { StardustPct: number, WingPowerPct: number, SpeedPct: number, Luck: number }
 	local def = PetsConfig.ById[speciesId]
 	if not def then
 		return { StardustPct = 0, WingPowerPct = 0, SpeedPct = 0, Luck = 0 }
 	end
 	local t = PetsConfig.Rarities[def.Rarity].Tier
 	local s = PetsConfig.EquipStats
+	local mult = (PetsConfig.Mutations[mutMod or "None"] or PetsConfig.Mutations.None).StatMult
+	for tier, size in PetsConfig.Sizes do
+		if tier == sizeTier or size.Scale == sizeTier then
+			mult *= size.StatMult
+		end
+	end
 	local function boost(role: Role, v: number): number
-		return if def.Role == role then v * PetsConfig.RoleBoost else v
+		return (if def.Role == role then v * PetsConfig.RoleBoost else v) * mult
 	end
 	return {
 		StardustPct = boost("Stardust", s.StardustPct[t]),
 		WingPowerPct = boost("WingPower", s.WingPowerPct[t]),
-		SpeedPct = boost("Speed", s.SpeedPct[t]),
+		SpeedPct = math.min(25, boost("Speed", s.SpeedPct[t])), -- faster than this the corridor gets too hard to steer
 		Luck = boost("Luck", s.Luck[t]),
 	}
 end

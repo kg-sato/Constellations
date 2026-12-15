@@ -1139,11 +1139,12 @@ local function rebuildFollower(f: Follower)
 			f.rig = nil
 		end
 		local species = f.player:GetAttribute("EquippedPetSpecies")
-		if type(species) ~= "string" or species == "" then
+		local show = if ctx == nil then true elseif f.player == LocalPlayer then ctx.State.Settings.ShowMyPet else ctx.State.Settings.ShowOtherPets
+		if type(species) ~= "string" or species == "" or show == false then
 			return
 		end
 		local scale = tonumber(f.player:GetAttribute("EquippedPetScale")) or 1
-		if scale <= 0 then
+		if scale <= 0 or (ctx and ctx.State.Settings.NormalSizePets) then
 			scale = 1
 		end
 		local mut = f.player:GetAttribute("EquippedPetMut")
@@ -1816,6 +1817,18 @@ function M.Init(c: any)
 
 	local signals = c.State.Signals
 	signals.RevealFinished:Connect(clearReveal)
+	local function petSettings(s: any): string
+		return `{s.ShowMyPet} {s.ShowOtherPets} {s.NormalSizePets}`
+	end
+	local petsNow = petSettings(c.State.Settings)
+	signals.SettingsChanged:Connect(function(s: any)
+		if petSettings(s) ~= petsNow then
+			petsNow = petSettings(s)
+			for _, f in followers do
+				rebuildFollower(f)
+			end
+		end
+	end)
 	signals.FlightStateChanged:Connect(function(newState: string)
 		if newState == "Hub" and #revealModels > 0 then
 			clearReveal()

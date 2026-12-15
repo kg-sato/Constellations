@@ -724,6 +724,8 @@ def emit_all(pet):
                 elif (limb and v.part.parent == w.part.name) or (w.part.motion in SWING and w.part.parent == name):
                     q = _never_seen(v, w)
                     gone = q if gone is None else (gone | q)
+        if pet.__dict__.get("keep_covered"):                  # Day 11 (chunk.py): flat broad blocks; a wing, a head or a jaw
+            hide = None                                       # that moves would uncover the faces left out here
         out[name] = v._mesh(others, mates, under, hide, gone)
     pet.__dict__["_sculpts"] = {}
     pet.__dict__["studs"] = sum(getattr(v, "nstud", 0) for v in reg.values())

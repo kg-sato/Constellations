@@ -1,14 +1,14 @@
 {
  "id": "CloudSlime",
  "rarity": "Common",
- "height": 3.203,
- "length": 3.3,
- "width": 5.824,
- "tris": 5608,
+ "height": 3.3,
+ "length": 3.07,
+ "width": 4.451,
+ "tris": 4144,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
- "scale_from_design": 1.4706,
+ "scale_from_design": 1.3953,
  "uv": "StudUV v1",
  "parts": [
   {
@@ -17,20 +17,20 @@
    "kind": "part",
    "pivot_roblox": [
     -0.0,
-    1.6015,
+    1.65,
     0.0
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.6015,
+    1.65,
     0.0
    ],
    "bbox_size_roblox": [
-    3.4941,
-    3.2029,
-    3.3
+    3.2233,
+    3.3,
+    3.0698
    ],
-   "tris": 4736,
+   "tris": 3276,
    "motion": "squish"
   },
   {
@@ -39,20 +39,20 @@
    "kind": "face",
    "pivot_roblox": [
     -0.0,
-    1.6015,
+    1.65,
     0.0
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.4559,
-    -1.1162
+    1.6884,
+    -1.0744
    ],
    "bbox_size_roblox": [
-    0.7765,
-    0.1941,
-    0.0971
+    1.8419,
+    0.614,
+    0.1535
    ],
-   "tris": 20,
+   "tris": 68,
    "motion": "follow"
   },
   {
@@ -60,21 +60,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.2941,
-    2.5,
-    0.0
+    -0.6698,
+    2.4279,
+    -0.8651
    ],
    "bbox_center_roblox": [
-    -0.4277,
-    2.6769,
-    -0.0846
+    -0.6997,
+    2.4365,
+    -0.8651
    ],
    "bbox_size_roblox": [
-    0.7377,
-    0.8121,
-    0.2279
+    0.8735,
+    0.898,
+    0.3349
    ],
-   "tris": 144,
+   "tris": 116,
    "motion": "bob"
   },
   {
@@ -82,21 +82,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -2.3529,
-    2.2059,
+    -1.814,
+    2.2326,
     0.0
    ],
    "bbox_center_roblox": [
-    -2.3779,
-    2.1353,
+    -1.8035,
+    2.3023,
     0.0
    ],
    "bbox_size_roblox": [
-    1.0676,
-    1.1647,
-    0.7765
+    0.8442,
+    0.7674,
+    0.7674
    ],
-   "tris": 354,
+   "tris": 342,
    "motion": "orbit"
   },
   {
@@ -104,21 +104,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    2.3529,
-    2.2059,
+    1.814,
+    2.2326,
     0.0
    ],
    "bbox_center_roblox": [
-    2.3779,
-    2.1353,
+    1.8035,
+    2.3023,
     0.0
    ],
    "bbox_size_roblox": [
-    1.0676,
-    1.1647,
-    0.7765
+    0.8442,
+    0.7674,
+    0.7674
    ],
-   "tris": 354,
+   "tris": 342,
    "motion": "orbit"
   }
  ],

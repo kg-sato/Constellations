@@ -108,6 +108,7 @@ export type Actor = {
 	frontZ: number, -- where the front feet stand
 	backZ: number,
 	wide: number, -- from the middle to the feet
+	toe: number, -- how far a foot's corner dips when its stiff leg swings 12 degrees
 	belly: number, -- clear height under the body
 	sink: { [Gait]: number }, -- how far the body comes down in a gait, so straight legs reach the ends of their steps
 	home: string,
@@ -207,7 +208,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 	local bodyI = byName.Body
 	local midZ = if bodyI then offsets[bodyI].Position.Z else 0
 	local limbs: { Limb }, up: { [number]: Limb }, lo: { [number]: Limb } = {}, {}, {}
-	local sum, frontZ, backZ, wide, two = 0, 0, 0, 0, false
+	local sum, frontZ, backZ, wide, toe, two = 0, 0, 0, 0, 0, false
 	for name, i in byName do
 		local tag = string.match(name, "^Leg([FH]?[LR])$")
 		local j = if tag then joints[i] else nil
@@ -241,7 +242,10 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 			table.insert(limbs, l)
 			up[i] = l
 			sum += if l.heel then 0.16 * h else l.L1 + l.L2
-			frontZ, backZ, wide = math.min(frontZ, f.Z), math.max(backZ, f.Z), math.max(wide, math.abs(f.X))
+			-- the foot's outer edge, not its middle: a rolled fat foot (Day 11 pets) dips its edge first
+			frontZ, backZ = math.min(frontZ, f.Z), math.max(backZ, f.Z)
+			wide = math.max(wide, math.abs(f.X) + parts[if sj then shin else i].Size.X / 2)
+			toe = math.max(toe, parts[if sj then shin else i].Size.Z / 2 * math.sin(math.rad(12)))
 		end
 	end
 	local s = SPECIES[species] or ANY
@@ -268,7 +272,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 	return {
 		species = species, h = h, limbs = limbs, up = up, lo = lo, L = L, sink = sink,
 		legs = if n == 0 then 0 elseif two then 4 elseif n >= 4 then 3 else 2,
-		frontZ = frontZ, backZ = backZ, wide = wide, belly = if bodyI then math.max(0, offsets[bodyI].Position.Y - parts[bodyI].Size.Y / 2) else 0,
+		frontZ = frontZ, backZ = backZ, wide = wide, toe = toe, belly = if bodyI then math.max(0, offsets[bodyI].Position.Y - parts[bodyI].Size.Y / 2) else 0,
 		home = s[1], walk = walk, run = run, fly = s[4],
 		ds = 0, dyaw = 0, fast = false, stride = nil, air = 0, sit = 0, loose = false, calm = false, look = false, lookY = 0, lookP = 0,
 		g = walk, old = walk, mix = 1, ph = 0, seed = math.random() * 10, w = 0, k = 0, turn = 0, v = 0, sitW = 0, lieW = 0, looseW = 0,
@@ -381,6 +385,7 @@ function M.Step(a: Actor, dt: number, now: number, st: any): CFrame
 	local yaw = rad(0.6) * sin(PI2 * a.ph) * w -- more would drag the planted feet sideways
 
 	if a.legs == 2 or a.legs == 3 and a.g.hop then
+		y += a.toe * w -- Day 11: a chunky foot's toe and heel corners dip as the stiff leg swings
 		y += 0.012 * H * w + math.abs(sin(roll)) * a.wide + math.abs(sin(pitch)) * (0.2 * L + math.max(math.abs(a.frontZ), math.abs(a.backZ))) -- a stiff leg cannot give way: the waddle or the hop goes over the foot, not through the ground
 	end
 

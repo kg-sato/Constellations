@@ -636,7 +636,18 @@ function PetVFX.Burst(position: Vector3, color: Color3, big: boolean, noRing: bo
 	end
 end
 
--- Mutation aura: <= 8 particles/s from the given part's volume. Returns the emitter.
+-- Day 11: how loud each modifier is. rate = sparks a second, star = big slow twinkles a second, light = glow on the
+-- ground and the pets beside it (no shadows; only on the rare ones, so a full pen stays cheap).
+local AURA: { [string]: { rate: number, star: number, light: number } } = {
+	Golden = { rate = 8, star = 1.2, light = 0 },
+	Solar = { rate = 12, star = 1.5, light = 1.2 },
+	Storm = { rate = 14, star = 2, light = 1.4 },
+	Rainbow = { rate = 14, star = 2.2, light = 1.2 },
+	Eclipse = { rate = 16, star = 2, light = 1.2 },
+	Cosmic = { rate = 18, star = 3, light = 1.6 },
+}
+
+-- Mutation aura: sparks and twinkles from the given part's volume. Returns the spark emitter.
 function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number): ParticleEmitter
 	local dark = mut == "Eclipse"
 	local e = emitter(part, color, if dark then Color3.fromRGB(40, 20, 70) else WHITE, 0.35 * scale, 0.8, 1.6, if dark then 0.15 else 1)
@@ -650,11 +661,30 @@ function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number):
 	elseif mut == "Cosmic" then -- white star sparks over the dark navy body
 		e.Color = ColorSequence.new(WHITE, Color3.fromRGB(120, 220, 255))
 	end
-	e.Rate = 6
+	local a = AURA[mut] or AURA.Golden
+	e.Rate = a.rate
 	e.Drag = 0
 	e.Transparency = seq(0.1, 1)
 	e.Acceleration = if mut == "Solar" then Vector3.new(0, 1.5, 0) else Vector3.zero
 	e.Name = "MutationAura"
+	local star = emitter(part, WHITE, color, 0.9 * scale, 0.7, 1.1, 1)
+	star.Name = "MutationStar"
+	star.Color = ColorSequence.new(WHITE, if dark or mut == "Cosmic" then Color3.fromRGB(150, 220, 255) else color)
+	star.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.9 * scale), NumberSequenceKeypoint.new(1, 0) })
+	star.Transparency = seq(0, 0.3)
+	star.Speed = NumberRange.new(0)
+	star.Rate = a.star
+	star.Drag = 0
+	star.ZOffset = 0.6
+	if a.light > 0 then
+		local l = Instance.new("PointLight")
+		l.Name = "MutationLight"
+		l.Color = if mut == "Cosmic" then Color3.fromRGB(120, 130, 255) else color
+		l.Brightness = a.light
+		l.Range = math.min(7 + 3 * scale, 16)
+		l.Shadows = false
+		l.Parent = part
+	end
 	return e
 end
 
