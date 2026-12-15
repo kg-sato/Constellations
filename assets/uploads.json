@@ -3743,5 +3743,47 @@
   "assetId": "108139227612575",
   "name": "Constellation_HubProp_HubSurround",
   "time": "2026-12-15 11:13"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "105123996408866",
+  "name": "Constellation_VoxelWing_FeatherStarter",
+  "time": "2026-12-15 11:33"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "130217126248146",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-15 11:33"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "135141172883643",
+  "name": "Constellation_VoxelWing_ThunderWings",
+  "time": "2026-12-15 11:33"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\AeroJets.glb",
+  "type": "Model",
+  "assetId": "102939778613070",
+  "name": "Constellation_VoxelWing_AeroJets",
+  "time": "2026-12-15 11:33"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "119049245642740",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-15 11:34"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "88578111439646",
+  "name": "Constellation_VoxelWing_GalaxyWings",
+  "time": "2026-12-15 11:34"
  }
 ]

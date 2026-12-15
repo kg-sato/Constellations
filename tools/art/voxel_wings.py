@@ -4,8 +4,8 @@ articulated Inner + Outer segments per wing (docs/DAY3_OVERNIGHT_INSTRUCTIONS.md
 "C:/Users/kgsat/Documents/Scheduler/build/tools/blender-4.3.2-windows-x64/blender.exe" -b --factory-startup -P tools/art/voxel_wings.py -- [Id ...] [norender]
 
 Ids: FeatherStarter PrismFeathers ThunderWings AeroJets LunarShards GalaxyWings (none = all six).
-Writes assets/models/VoxelWings/<Id>.glb, <Id>.json, <Id>.blend and qa/wings_v5/<Id>_views.png, <Id>_flex.png; after a
-run that leaves all six hero shots in qa/wings_v5/_hero, also qa/wings_v5/tiers_back.jpg. Env VW_OUT_ROOT sends the models
+Writes assets/models/VoxelWings/<Id>.glb, <Id>.json, <Id>.blend and qa/wings_v6/<Id>_views.png, <Id>_flex.png; after a
+run that leaves all six hero shots in qa/wings_v6/_hero, also qa/wings_v6/tiers_back.jpg. Env VW_OUT_ROOT sends the models
 and QA to another root (dry run); VW_ROOT overrides the project root the script reads from. Every build self-checks
 (check()): triangles per wing pair <= PAIR_CAP, outward faces on every piece, no wing vertex inside the proxy torso.
 
@@ -31,6 +31,13 @@ chamfers (0.05) toned with a lighter rim ramp; narrow blades flat (no stud tile)
 T2 needle blades with needle glow tips, T3 chisel coverts, T4 chisel coverts + flat plates, T5 narrower shards over
 pointed cores, T6 longer needle rib tips. The wing scale is pinned to v4 (K_V4), so pivots and the JSON contract hold.
 
+Day 9 natural pass (qa/wings_v6, the owner: "too sharp and dont really look natural enough"): every end is rounded
+("round" = elliptic 4-facet end, "round3" = 3-facet, end length `rr` x the width), no needles or chisels. Bird anatomy
+for T1-T3 and T5: rounded covert scales in two shingled rows, secondaries graded toward the wrist, six wide primaries
+that overlap to the tips, every row stacked proximal-on-top like a real wing, the arm's last block rounded into the
+tip. Tip colour is a rounded cap (cap_of) that sleeves the shortened feather body. T4 plates get capsule ends, T6 ribs
+end in a rounded knob just past a membrane whose edge runs through every rib at the same fraction.
+
 A wing is laid out flat in a canonical plane (u along the leading edge from the shoulder, v up, w thickness toward the
 back camera; nominal leading edge 5 studs, joint at u = 2.25) as a list of pieces: convex outlines extruded to a
 thickness with a chamfered back face. wing_matrix() bends that plane into the rest pose (elevation, sweep back, a
@@ -47,7 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("VW_ROOT") or os.path.dirname(os.path.dirname(HERE))
 OUT_ROOT = os.environ.get("VW_OUT_ROOT") or ROOT                # dry runs write models + QA elsewhere
 OUT = os.path.join(OUT_ROOT, "assets", "models", "VoxelWings")
-QA = os.path.join(OUT_ROOT, "qa", "wings_v5")
+QA = os.path.join(OUT_ROOT, "qa", "wings_v6")
 # v5 keeps the v4 wing scale, so every joint pivot and the attach frame stay put; the longer v5 blades only add a little
 # span (fit_k() still fits a tier that has no entry here)
 K_V4 = dict(FeatherStarter=0.9374, PrismFeathers=0.9836, ThunderWings=1.0578, AeroJets=1.1209, LunarShards=1.2855,
@@ -141,7 +148,8 @@ def piece_poly(pc):
         return [tuple(p) for p in pc["quad"]]
     a = math.radians(pc["ang"])
     ca, sa = math.cos(a), math.sin(a)
-    return [(pc["u"] + x * ca - y * sa, pc["v"] + x * sa + y * ca) for x, y in outline(pc["shape"], pc["L"], pc["W"])]
+    return [(pc["u"] + x * ca - y * sa, pc["v"] + x * sa + y * ca)
+            for x, y in outline(pc["shape"], pc["L"], pc["W"], pc.get("rr", 0.62), pc.get("rw", 1.0))]
 
 
 def inside(poly, p):
@@ -202,8 +210,12 @@ def ridge(plan, host, t0, t1, side, W, H, pal, **kw):
 
 
 def band(plan, host, t, W, H, pal, **kw):
-    """overlay straight across the host at t, inside its back chamfer"""
-    h = host["W"] / 2 - min(host.get("ch", 0.08), 0.3 * host["W"]) - 0.01
+    """overlay straight across the host at t, inside its back chamfer (and inside a flared host's width at t)"""
+    hw = host["W"] / 2
+    if host.get("rw", 1.0) < 1.0:
+        r = min(host.get("rr", 0.62) * host["W"], 0.9 * host["L"])
+        hw *= host["rw"] + (1 - host["rw"]) * min(1.0, t * host["L"] / max(host["L"] - r, 1e-6))
+    h = hw - min(host.get("ch", 0.08), 0.3 * host["W"]) - 0.01
     return overlay(plan, host, along(host, t, -h), along(host, t, h), W, H, pal, **kw)
 
 
@@ -216,10 +228,14 @@ def stud(plan, host, t, side, S, H, pal, shape="block", **kw):
                    minlen=0.0, n=4, **kw)
 
 
-def outline(shape, L, W):
+def outline(shape, L, W, rr=0.62, rw=1.0):
     h = W / 2
     if shape == "block":
         return [(0, -h), (L, -h), (L, h), (0, h)]
+    if shape in ("round", "round3"):           # v6: elliptic end rr x W long, 4 (or 3) facets: a soft feather tip
+        r, m = min(rr * W, 0.9 * L), 4 if shape == "round" else 3      # rw < 1 flares it from rw x W at the root
+        return [(0, -h * rw)] + [(L - r + r * math.sin(math.pi * i / m), -h * math.cos(math.pi * i / m))
+                                 for i in range(m + 1)] + [(0, h * rw)]
     if shape == "point":                       # v5: longer taper, a needle tip instead of a stubby arrow
         p = min(1.4 * W, 0.55 * L)
         return [(0, -h), (L - p, -h), (L, 0), (L - p, h), (0, h)]
@@ -296,7 +312,7 @@ def slab(geo, pc, M, flip, rmp, tint, white=False):
     a chamfer `ch` on the back (+w) face and optional `cb` on the front face. `nob` drops the front cap (overlays sunk
     into a host), `_rimr` tones the back chamfer with another ramp, `flat` (or a glow) gives every corner UV (0, 0)."""
     L, W, T = pc["L"], pc["W"], pc["T"]
-    loc = [Vector(p) for p in outline(pc["shape"], L, W)]
+    loc = [Vector(p) for p in outline(pc["shape"], L, W, pc.get("rr", 0.62), pc.get("rw", 1.0))]
     a = math.radians(pc["ang"])
     ca, sa = math.cos(a), math.sin(a)
     c = min(pc.get("ch", 0.08), 0.3 * W, 0.45 * T)
@@ -403,13 +419,16 @@ def scale_plan(plan, k, kt):
 
 # ------------------------------------------------------------------------------------------------ shared rows
 
-def arm(pal="arm", knuckle="knuckle", shape="block", w0=0.0):
+def arm(pal="arm", knuckle="knuckle", shape="block", w0=0.0, end="round"):
+    # v6: the hand ends in a rounded block (`end`) so the leading edge runs softly into the outer primary
+    # and the leading edge arcs: rising a little to the wrist, then the hand sweeps back (-2, -6, -11 deg) into the
+    # outermost primary's edge instead of kinking up (was +3, +5, +7)
     return [P("Inner", -0.05, -0.38, 0, 1.0, 0.86, 0.56, 1.00 + w0, shape, pal, ch=0.11),      # shoulder cap
-            P("Inner", 0.80, -0.33, 0, 1.62, 0.68, 0.50, 0.93 + w0, shape, pal, ch=0.1),
+            P("Inner", 0.80, -0.35, 2, 1.62, 0.68, 0.50, 0.93 + w0, shape, pal, ch=0.1),
             P("Inner", J - 0.43, -0.33, 0, 0.86, 0.86, 0.62, 1.05 + w0, shape, knuckle, ch=0.12),  # wrist knuckle
-            P("Outer", J - 0.05, -0.30, 3, 1.2, 0.62, 0.48, 0.87 + w0, shape, pal, ch=0.09),
-            P("Outer", J + 1.05, -0.24, 5, 1.05, 0.52, 0.44, 0.84 + w0, shape, pal, ch=0.08),
-            P("Outer", J + 2.0, -0.15, 7, 0.95, 0.42, 0.40, 0.81 + w0, shape, pal, ch=0.08)]
+            P("Outer", J - 0.05, -0.30, -2, 1.2, 0.62, 0.48, 0.87 + w0, shape, pal, ch=0.09),
+            P("Outer", J + 1.05, -0.335, -6, 1.05, 0.52, 0.44, 0.84 + w0, shape, pal, ch=0.08),
+            P("Outer", J + 2.0, -0.43, -11, 1.05, 0.42, 0.40, 0.81 + w0, end, pal, ch=0.08, rr=0.9)]
 
 
 def oang(lay, u):
@@ -423,48 +442,74 @@ def fang(lay, u):
 
 
 # nominal rows (u, v, L, W); a feather rooted at u < J belongs to the Inner, the rest to the Outer
-COV1 = [(0.25, -0.58, 0.85, .62), (0.8, -0.58, 0.95, .62), (1.35, -0.58, 0.9, .62), (1.9, -0.58, 1.0, .62),
-        (J + 0.3, -0.52, 0.85, .58), (J + 0.85, -0.46, 0.8, .54), (J + 1.4, -0.40, 0.75, .5), (J + 1.95, -0.34, 0.68, .44)]
-COV2 = [(0.2, -0.95, 1.1, .66), (0.75, -0.95, 1.2, .66), (1.3, -0.95, 1.3, .66), (1.85, -0.95, 1.4, .66),
-        (J + 0.25, -0.85, 1.35, .6), (J + 0.8, -0.72, 1.3, .56), (J + 1.35, -0.6, 1.2, .52), (J + 1.9, -0.48, 1.05, .46)]
-SEC = [(0.1, -1.25, 1.0, .78), (0.62, -1.25, 1.3, .78), (1.14, -1.25, 1.65, .78), (1.66, -1.25, 2.0, .78)]
-PRI = [(J + 0.1 + 0.42 * i, -1.1 + 0.15 * i, L, .72) for i, L in enumerate((2.85, 3.1, 3.35, 3.5, 3.55, 3.4))]  # v5: narrower, longer
-LITE = dict(cov1=(0, 2, 3, 4, 6, 7), cov2=(0, 2, 3, 4, 5, 7), sec=(0, 2, 3), pri=(0, 2, 4, 5))
+# v6: fewer, wider covert scales (lesser row under the arm, greater row over the flight bases), secondaries graded
+# 1.5 -> 2.4 toward the wrist, primaries wide enough (0.98) to overlap to their tips, lengths graded with the outermost
+# a little shorter (a rounded wingtip, like a dove's or an eagle's hand)
+COV1 = [(0.2, -0.55, 0.8, .74), (0.8, -0.55, 0.85, .74), (1.4, -0.55, 0.85, .74), (2.0, -0.55, 0.85, .72),
+        (J + 0.3, -0.5, 0.8, .66), (J + 0.95, -0.48, 0.74, .6), (J + 1.6, -0.52, 0.66, .54)]
+COV2 = [(0.15, -0.9, 1.2, .8), (0.75, -0.9, 1.3, .8), (1.35, -0.9, 1.4, .8), (1.95, -0.9, 1.45, .78),
+        (J + 0.25, -0.82, 1.35, .72), (J + 0.9, -0.76, 1.25, .66), (J + 1.55, -0.74, 1.1, .58)]
+SEC = [(0.1, -1.25, 1.5, .84), (0.62, -1.25, 1.8, .84), (1.14, -1.25, 2.1, .84), (1.66, -1.25, 2.4, .84)]
+PRI = [(J + 0.1 + 0.42 * i, -1.1 + 0.07 * i, L, .98) for i, L in enumerate((3.15, 3.4, 3.6, 3.75, 3.75, 3.55))]
+# the lesser row stays whole on the small wings: it alone closes the strip between the arm and the greater row
+LITE = dict(cov1=(0, 1, 2, 3, 4, 5, 6), cov2=(0, 2, 3, 4, 6), sec=(0, 2, 3), pri=(0, 2, 4, 5))
 
 
 def rows_of(name, tab, lay):
     return [r for i, r in enumerate(tab) if not lay["lite"] or i in LITE[name]]
 
 
+def cap_of(f, pal, collar, glow=False, shape="round", grow=0.04, rr=0.62, ch=0.045):
+    """v6 tip colour: a rounded cap over the end of feather f, `grow` wider and thicker than it, reaching `collar` back
+    from where its round starts. f is cut back to that point (a plain block), so the cap sleeves the body's square end
+    from every side and the outline stays one soft feather"""
+    W = f["W"] + grow
+    r = rr * W
+    L = f["L"]
+    u, v = along(f, (L - r - collar) / L)
+    f["L"], f["shape"] = L - r, "block"
+    return P(f["seg"], u, v, f["ang"], r + collar, W, f["T"] + grow, f["w"], shape, pal, glow=glow,
+             ch=0.0 if glow else ch, rr=rr, uu=f.get("uu"), role="tip")          # Neon shows no bevel: save its tris
+
+
 def feather_rows(o, lay):
-    """the feathered layout shared by T1-T3: two covert rows, secondaries on the Inner, fanned primaries on the Outer.
-    o: shapes / palette keys / length and width multipliers per row, `tips` = (pal, glow) for the stepped tip blocks"""
+    """the feathered layout shared by T1-T3 and T5: two covert rows, secondaries on the Inner, fanned primaries on the
+    Outer. o: shapes / palette keys / length and width multipliers per row, `cap` = (pal, glow, collar) for the rounded
+    tip caps (`capsec` False: primaries only), `rows` the covert rows to build. v6: every row is stacked proximal-on-top
+    (the feather nearer the body lies over its outer neighbour, as on a real wing)"""
     out = []
     wl = 1.15 if lay["lite"] else 1.0           # fewer, wider feathers on the small wings
     for name, tab, T, win, wout, grad in (("cov1", COV1, 0.34, 0.64, 0.56, 0.25), ("cov2", COV2, 0.32, 0.40, 0.32, 0.45)):
+        if name not in o.get("rows", ("cov1", "cov2")):
+            continue
+        rows = rows_of(name, tab, lay)
+        cnt = {"Inner": sum(r[0] < J for r in rows), "Outer": sum(r[0] >= J for r in rows)}
         n = {"Inner": 0, "Outer": 0}
-        for u, v, L, W in rows_of(name, tab, lay):
+        for u, v, L, W in rows:
             seg = "Inner" if u < J else "Outer"
             pal = o.get("p" + name[-1], name) if seg == "Inner" else o.get("p" + name[-1] + "o", o.get("p" + name[-1], name))
             out.append(P(seg, u, v, fang(lay, u), L * o.get("l" + name[-1], 1), W * o.get("w" + name[-1], 1) * wl, T,
-                         (win if seg == "Inner" else wout) + 0.025 * n[seg], o.get(name, "block"), pal, ch=0.06,
-                         grad=grad, uu=u))
+                         (win if seg == "Inner" else wout) + 0.025 * (cnt[seg] - 1 - n[seg]), o.get(name, "round3"), pal,
+                         ch=0.06, grad=grad, uu=u, rr=0.55))
             n[seg] += 1
     # an Inner filler feather under the wrist, aimed between the two fans: hidden at rest, it closes the wedge that opens
     # between the last secondary and the first primary when the Outer flexes up
+    sec, pri = rows_of("sec", SEC, lay), rows_of("pri", PRI, lay)
     fl = [("Inner", (J - 0.15, -1.2, 2.3, .84), -0.04, True)] + \
-         [("Inner", r, 0.15 + 0.025 * i, False) for i, r in enumerate(rows_of("sec", SEC, lay))] + \
-         [("Outer", r, 0.05 + 0.03 * i, False) for i, r in enumerate(rows_of("pri", PRI, lay))]
+         [("Inner", r, 0.24 + 0.025 * (len(sec) - 1 - i), False) for i, r in enumerate(sec)] + \
+         [("Outer", r, 0.05 + 0.03 * (len(pri) - 1 - i), False) for i, r in enumerate(pri)]
     for seg, (u, v, L, W), w, filler in fl:
         pf = o.get("pf" if seg == "Inner" else "pfo", o.get("pf", "flight"))
         ang = (fang(lay, J - 0.01) + lay["fan"][0]) / 2 if filler else fang(lay, u)
-        f = P(seg, u, v, ang, L * o.get("lf", 1), W * o.get("wf", 1) * wl, 0.30, w, o.get("flight", "blunt"), pf,
-              ch=0.05, grad=0.55, uu=u, role="flight", filler=filler)
+        L *= o.get("lf", 1) * (o.get("lp", 1) if seg == "Outer" else 1)     # lp: primaries only (span tuning)
+        f = P(seg, u, v, ang, L, W * o.get("wf", 1) * wl, 0.30, w,
+              "round3" if filler else o.get("flight", "round"), pf, ch=0.0 if filler else 0.05, grad=0.55, uu=u,
+              role="flight", filler=filler)
         out.append(f)
-        if o.get("tips") and not (filler and o.get("filltip") is False):   # the hidden filler can skip its tip
-            tp, glow = o["tips"]
-            out.append(tip_of(f, o.get("lt", 0.62), f["W"] * o.get("wt", 0.62), tp, o.get("tipshape"), o.get("over", 0.12), glow=glow,
-                              ch=0.045, uu=u, role="tip"))
+        if o.get("cap") and (seg == "Outer" or o.get("capsec", True)):
+            tp, glow, collar = o["cap"]          # secondaries (mostly under the coverts) take the 3-facet cap; the
+            out.append(cap_of(f, tp, collar, glow, o.get("capshape", "round") if seg == "Outer" else "round3",
+                              ch=0.0 if filler else 0.045))   # filler's (seen only when the hand flexes up) no bevel
     return out
 
 
@@ -492,12 +537,14 @@ def ridge_best(plan, host, t0, t1, sides, W, H, pal, **kw):
 
 def plan_starter(lay):
     """T1: warm white feathers with gold quill shafts, gold filigree bands on the arm, a pearl on the wrist"""
-    # v5: chisel-cut coverts, square-ended blades capped by a gold chisel tip (was a blunt gold blob)
-    out = arm() + feather_rows(dict(tips=("tip", False), tipshape="blade", flight="block", cov1="blade", cov2="blade",
-                                    lt=0.85, wt=0.92, filltip=False), lay)
+    # v6: rounded covert scales with gold rims, white flight feathers whose rounded end is a gold-dipped cap, the gold
+    # shaft set toward the exposed outer vane
+    # (the hand ends in a 3-facet round here: the filler's gold cap needs those 12 tris under PAIR_CAP)
+    out = arm(end="round3") + feather_rows(dict(cap=("tip", False, 0.1), lp=1.04), lay)
     a = out[:6]
     for f in flights_of(out):
-        ridge(out, f, 0.04, 0.92, 0.0, 0.12, 0.05, "quill")
+        if f["seg"] == "Outer":                 # the secondaries' shafts hide under the coverts
+            ridge(out, f, 0.04, 0.99, 0.14 * f["W"], 0.11, 0.05, "quill")
     band(out, a[0], 0.6, 0.13, 0.05, "quill")
     band(out, a[3], 0.42, 0.13, 0.05, "quill")
     stud(out, a[2], 0.5, 0.0, 0.32, 0.07, "pearl")
@@ -505,15 +552,16 @@ def plan_starter(lay):
 
 
 def plan_prism(lay):
-    """T2: pointed pastel feathers, each with a bright facet edge; rainbow bands on the arm, a glowing gem socket"""
-    # v5: needle blades whose glow tip starts where the taper is as narrow as it (the old stubby tip read as a hex blob)
-    o = dict(cov1="point", cov2="point", flight="point", p1="c1", p2="c2", pf="cf", tips=("tipglow", True),
-             tipshape="point", lt=1.05, wt=0.4, over=0.45, filltip=False)
+    """T2: pastel prism feathers, each with a bright facet edge and a glowing rounded tip; rainbow bands on the arm, a
+    glowing gem socket"""
+    # v6: rounded feathers and covert scales; the glow tip is a rounded cap over the feather's end (was a needle)
+    o = dict(p1="c1", p2="c2", pf="cf", cap=("tipglow", True, 0.06), lp=1.02)
     out = arm() + feather_rows(o, lay)
     a = out[:6]
     for f in flights_of(out):
         s = 0.22 * f["W"]
-        ridge_best(out, f, 0.05, 0.74, (s, -s), 0.1, 0.05, "facet")
+        if f["seg"] == "Outer":
+            ridge_best(out, f, 0.05, 0.98, (s, -s), 0.1, 0.05, "facet")
     band(out, a[1], 0.3, 0.14, 0.05, "c1")
     band(out, a[1], 0.62, 0.14, 0.05, "cf")
     sock = stud(out, a[2], 0.5, 0.0, 0.5, 0.04, "socket")
@@ -523,31 +571,17 @@ def plan_prism(lay):
 
 
 def plan_thunder(lay):
-    """T3: storm blades with electric bevels, a lightning vein inlaid down every visible blade, a storm core at the
-    wrist"""
-    out = arm()
-    o = dict(cov1="blade", cov2="point", flight="point2", pf="blade", wf=0.95, lf=1.12, l2=1.1)
-    rows = feather_rows(o, lay)
-    sec = [f for f in rows if f.get("role") == "flight" and f["seg"] == "Inner" and not f["filler"]]
-    for f in rows:
-        out.append(f)
-        if f.get("role") != "flight":
-            continue
-        top = f["w"] + f["T"] / 2
-        if f["seg"] == "Outer":
-            # jagged barb: a short blade breaking off the blade's outer edge, stepping the silhouette like a bolt
-            if f["u"] > J + 0.3:
-                bu, bv = along(f, 0.52, -0.22)
-                out.append(P(f["seg"], bu, bv, f["ang"] + 24, f["L"] * 0.42, 0.42, 0.26, f["w"] + 0.02, "point",
-                             "barb", ch=0.06, grad=0.3))
-            pts = [along(f, 0.10, 0.10), along(f, 0.42, -0.12), along(f, 0.60, 0.12), along(f, 0.86, -0.04)]
-        elif f in sec:
-            pts = [along(f, 0.25, 0.1), along(f, 0.6, -0.1), along(f, 0.9, 0.06)]
-        else:
-            continue
-        # lightning core: a zigzag of glowing strokes on top of the blade (same top as v3, sunk deeper, no front cap)
+    """T3: storm-blue feathers with electric bevels, a lightning vein zig-zagging down every visible feather, a storm
+    core at the wrist"""
+    # v6: natural rounded feathers and covert scales (no barbs, no point2 blades); the zigzag lives in the veins only,
+    # laid on the exposed outer vane and trimmed where a nearer feather covers it
+    out = arm() + feather_rows(dict(pf="blade", lp=0.97), lay)
+    for f in flights_of(out):
+        zz = ((0.1, 0.26), (0.38, 0.04), (0.6, 0.28), (0.84, 0.1)) if f["seg"] == "Outer" else \
+             ((0.3, 0.24), (0.58, 0.02), (0.86, 0.22))
+        pts = [along(f, t, s * f["W"]) for t, s in zz]
         for p0, p1 in zip(pts, pts[1:]):
-            out.append(bar(f["seg"], p0, p1, 0.11, 0.09, top + 0.02, "core", glow=True, ch=0.0, nob=True))
+            overlay(out, f, p0, p1, 0.11, 0.06, "core", glow=True, minlen=0.12)
     stud(out, out[2], 0.5, 0.0, 0.3, 0.06, "x", glow=True)          # storm core in the wrist knuckle
     return out
 
@@ -560,48 +594,42 @@ def plan_aero(lay):
            P("Inner", 0.05, -0.80, 0, 0.75, 0.75, 0.2, 1.36, "hex", "white", ch=0.08),          # hex core housing
            P("Inner", 0.17, -0.80, 0, 0.51, 0.51, 0.1, 1.48, "hex", "seam", glow=True, ch=0.0),  # hex core light
            P("Outer", J - 0.05, -0.30, 4, 1.3, 0.66, 0.5, 0.88, "block", "slate", ch=0.1),
-           P("Outer", J + 1.15, -0.21, 6, 1.95, 0.56, 0.44, 0.85, "wedge", "slate", ch=0.09)]
-    # top blade plate along the leading edge with its seam light (REF-044's long white plate)
-    tb = P("Outer", J + 0.05, 0.05, 8, 3.4, 0.62, 0.34, 1.18, "wedge", "white", ch=0.1)
+           P("Outer", J + 1.15, -0.21, 6, 1.95, 0.56, 0.44, 0.85, "round", "slate", ch=0.09, rr=0.9)]
+    # top blade plate along the leading edge with its seam light (REF-044's long white plate); v6: capsule ends
+    tb = P("Outer", J + 0.05, 0.05, 8, 3.4, 0.62, 0.34, 1.18, "round", "white", ch=0.1, rr=0.8)
     out.append(tb)
     out.append(bar("Outer", along(tb, 0.08, -0.12), along(tb, 0.72, -0.12), 0.12, 0.06, tb["w"] + tb["T"] / 2 + 0.02,
                    "seam", glow=True, ch=0.0))
     # slate covert plates under the arm, then white flight plates; a cyan seam runs along each flight plate's upper edge
-    cov_in = [(0.25, -0.62, fang(lay, 0.25), 1.0), (0.95, -0.62, fang(lay, 0.95), 1.15), (1.65, -0.62, fang(lay, 1.65), 1.3)]
-    cov_out = [(u, v, fang(lay, u), L, W) for u, v, L, W in ((J + 0.35, -0.52, 1.25, 0.85), (J + 1.15, -0.44, 1.15, 0.8),
-                                                              (J + 1.95, -0.34, 1.0, 0.7))]
-    if lite:
-        cov_in, cov_out = cov_in[::2], cov_out[::2]
-    for i, (u, v, a, L) in enumerate(cov_in):
-        out.append(P("Inner", u, v, a, L, 0.82, 0.36, 0.62 + 0.03 * i, "wedge", "slate2", ch=0.09, grad=0.3, role="cov"))
-    for i, (u, v, a, L, W) in enumerate(cov_out):
-        out.append(P("Outer", u, v, a, L, W, 0.36, 0.55 + 0.03 * i, "wedge", "slate2", ch=0.09, grad=0.3, role="cov"))
+    # v6b: two broad covert plates per segment, plain (was three small ones each with a seam and a rivet), so the
+    # shoulder reads calm; the small wings keep the same set (dropping some left see-through holes under the arm)
+    cov_in = [(0.35, -0.62, fang(lay, 0.35), 1.15, 1.25), (1.55, -0.62, fang(lay, 1.55), 1.35, 1.3)]
+    cov_out = [(J + 0.2, -0.55, fang(lay, J + 0.2), 1.3, 1.05), (J + 1.0, -0.42, fang(lay, J + 1.0), 1.3, 1.0)]
+    for seg, rows, w0 in (("Inner", cov_in, 0.62), ("Outer", cov_out, 0.55)):
+        for i, (u, v, a, L, W) in enumerate(rows):
+            out.append(P(seg, u, v, a, L, W, 0.36, w0 + 0.03 * i, "round3", "slate2", ch=0.09, grad=0.3, role="cov",
+                         rr=0.5))
     fl_in = [(u, v, fang(lay, u), L) for u, v, L in ((0.2, -1.2, 1.3), (0.95, -1.2, 1.75), (1.7, -1.18, 2.2))]
-    fl_out = [(u, v, fang(lay, u), L) for u, v, L in ((J + 0.15, -1.0, 2.9), (J + 0.72, -0.86, 3.2), (J + 1.3, -0.7, 3.4),
-                                                       (J + 1.88, -0.55, 3.4), (J + 2.45, -0.4, 3.0))]
-    if lite:
-        fl_in, fl_out = fl_in[::2], fl_out[::2]
+    fl_out = [(u, v, fang(lay, u), L) for u, v, L in ((J + 0.15, -1.0, 3.1), (J + 0.72, -0.86, 3.45), (J + 1.3, -0.7, 3.65),
+                                                       (J + 1.88, -0.55, 3.65), (J + 2.45, -0.4, 3.25))]
     for seg, rows, w0 in (("Inner", fl_in, 0.2), ("Outer", fl_out, 0.1)):
         for i, (u, v, a, L) in enumerate(rows):
-            f = P(seg, u, v, a, L, 1.0 * (1.15 if lite else 1.0), 0.34, w0 + 0.035 * i, "wedge", "white", ch=0.06,
-                  grad=0.5, role="plate", flat=True)
+            # v6b: every plate flares from 0.62 x its width at the root to a capsule end, so neighbours overlap out to
+            # the tips and the trailing edge is one scalloped curve (the small wings keep all plates for the same reason)
+            f = P(seg, u, v, a, L, 1.45 if seg == "Outer" else 1.25, 0.34, w0 + 0.035 * i, "round", "white", ch=0.06,
+                  grad=0.5, role="plate", flat=True, rr=0.5, rw=0.62)
             out.append(f)
-            out.append(bar(seg, along(f, 0.30, 0.34), along(f, 0.60, 0.34), 0.1, 0.05, f["w"] + f["T"] / 2 + 0.01,
-                           "seam", glow=True, ch=0.0))              # v5: seam ends before the steeper cut
-    # hardware pass: panel seams and rivets on every plate, vents on the shoulder housing, seam lines on the arm
+            out.append(bar(seg, along(f, 0.30, 0.3), along(f, 0.60, 0.3), 0.1, 0.05, f["w"] + f["T"] / 2 + 0.01,
+                           "seam", glow=True, ch=0.0))
+    # hardware pass: a panel seam and one rivet per plate, two vents on the shoulder housing, seam lines on the arm
     for f in [p for p in out if p.get("role") == "plate"]:
         band(out, f, 0.5, 0.06, 0.03, "seamd")
-        for s in (-0.26, 0.04):
-            stud(out, f, 0.12, s * f["W"], 0.13, 0.04, "rivet")
-        stud(out, f, 0.68, -0.24 * f["W"], 0.13, 0.04, "rivet")
-    for f in [p for p in out if p.get("role") == "cov"]:
-        band(out, f, 0.72, 0.06, 0.03, "seamd")
-        stud(out, f, 0.4, 0.0, 0.13, 0.04, "rivet")
-    for t in (0.3, 0.48, 0.66):
+        stud(out, f, 0.14, 0.0, 0.13, 0.04, "rivet")
+    for t in (0.36, 0.6):
         band(out, out[0], t, 0.08, 0.04, "vent")
     ridge(out, out[1], 0.08, 0.92, 0.0, 0.06, 0.03, "seamd")
     stud(out, out[2], 0.5, 0.0, 0.34, 0.06, "slate", shape="hex")
-    for t in (0.2, 0.42, 0.64, 0.86):
+    for t in (0.3, 0.7):
         stud(out, tb, t, 0.13, 0.12, 0.04, "rivet")
     for p in out[5:7]:
         ridge(out, p, 0.1, 0.85, 0.0, 0.06, 0.03, "seamd")
@@ -609,52 +637,30 @@ def plan_aero(lay):
 
 
 def plan_lunar(lay):
+    """T5: crystal feathers on a silver frame: every feather a faceted shard with a rounded-off end under a crystal cap,
+    a glowing core down its middle, big crystal covert scales with pale keels, rune notches glowing in the frame"""
+    # v6: the bird-wing layout of T1-T3 in crystal (one long covert row), so the silhouette is a feathered wing; the
+    # v5 floating shard lines (see-through gaps) and the crescent hook are gone, the MoonRing carries the moon
     lite = lay["lite"]
-    # silver frame along the leading edge (REF-047), stepped down to a blade
     out = [P("Inner", -0.05, -0.36, 0, 1.0, 0.8, 0.5, 1.0, "block", "silver", ch=0.11),
            P("Inner", 0.82, -0.32, 0, 1.6, 0.6, 0.44, 0.93, "block", "silver", ch=0.1),
-           P("Inner", J - 0.42, -0.32, 0, 0.84, 0.8, 0.56, 1.04, "point2", "silver", ch=0.12)]
-    if lite:                                   # small wings: the hand is two floating shards, not a silver bar
-        out += [P("Outer", J + 0.1, -0.3, 5, 1.3, 0.62, 0.4, 0.88, "point2", "shard_hi", ch=0.09),
-                P("Outer", J + 1.6, -0.18, 9, 1.2, 0.5, 0.36, 0.86, "point2", "shard_hi", ch=0.08)]
+           P("Inner", J - 0.42, -0.32, 0, 0.84, 0.8, 0.56, 1.04, "hex", "silver", ch=0.12)]
+    # the hand sweeps back like arm()'s (v5 rose +6 / +10 deg and left holes over the coverts)
+    if lite:                                   # small wings: the hand is two crystal scales, not a silver bar
+        out += [P("Outer", J + 0.1, -0.31, -2, 1.3, 0.62, 0.4, 0.88, "round3", "shard_hi", ch=0.09, role="facet"),
+                P("Outer", J + 1.3, -0.35, -8, 1.3, 0.52, 0.36, 0.86, "round3", "shard_hi", ch=0.08, rr=0.8, role="facet")]
     else:
-        out += [P("Outer", J - 0.05, -0.28, 6, 1.45, 0.56, 0.42, 0.87, "block", "silver", ch=0.09),
-                P("Outer", J + 1.3, -0.12, 10, 1.4, 0.46, 0.38, 0.84, "point", "silver", ch=0.08)]
-    # crescent horn at the tip: three stepped shards curling up and in
-    cr = [(J + 2.55, 0.05, 24, 0.9, 0.5), (J + 3.3, 0.45, 52, 0.85, 0.42), (J + 3.75, 1.1, 84, 0.8, 0.32)]
-    if lite:                                   # no crescent on the small wings (it reads as legs there)
-        cr = []
-    for i, (u, v, a, L, W) in enumerate(cr):
-        out.append(P("Outer", u, v, a, L, W, 0.34, 0.9 + 0.03 * i, "point2", "shard_hi", ch=0.07, role="facet"))
-    if lite:
-        for p in out[3:5]:
-            p["role"] = "facet"
-    # floating shards: every feather is a line of detached crystals over a glowing core bar that shows in the gaps
-    lines = [(seg, u, v, fang(lay, u), L, 1 if seg == "Inner" else 2) for seg, u, v, L in (
-        ("Inner", 0.25, -0.85, 1.5), ("Inner", 0.95, -0.85, 1.9), ("Inner", 1.65, -0.85, 2.3), ("Outer", J + 0.25, -0.75, 3.0),
-        ("Outer", J + 0.95, -0.6, 3.2), ("Outer", J + 1.65, -0.45, 3.2), ("Outer", J + 2.35, -0.3, 2.9))]
-    if lite:
-        lines = [lines[i] for i in (0, 2, 3, 5, 6)]
-    for i, (seg, u, v, a, L, n) in enumerate(lines):
-        core = P(seg, u, v, a, L, 0.26, 0.14, 0.3, "point", "gap", glow=True, ch=0.0)
-        out.append(core)
-        gap = 0.3
-        seglen = (L - gap * (n - 1)) / n
-        for k in range(n):
-            s0 = k * (seglen + gap)
-            pu, pv = along(core, s0 / L)
-            W = (0.64 - 0.1 * k) * (1.15 if lite else 1.0)         # v5: narrower blades (was 0.74 - 0.12 k)
-            out.append(P(seg, pu, pv, a, seglen, W, 0.34 - 0.04 * k, 0.36 + 0.02 * k + 0.01 * i, "point2",
-                         "shard" if k == 0 else "shard_tip", ch=0.08, grad=0.25, role="facet"))
-    # small covert shards under the frame
-    cov = [(seg, u, v, fang(lay, u), L) for seg, u, v, L in (("Inner", 0.6, -0.5, 0.8), ("Inner", 1.6, -0.5, 0.85),
-                                                              ("Outer", J + 0.6, -0.42, 0.85), ("Outer", J + 1.55, -0.3, 0.8))]
-    for i, (seg, u, v, a, L) in enumerate(cov if not lite else cov[::2]):
-        out.append(P(seg, u, v, a, L, 0.5, 0.3, 0.66 + 0.02 * i, "point2", "shard_hi", ch=0.07))
-    # crystal facet: a pale keel down every shard; rune notches glowing in the silver frame
-    for p in [q for q in out if q.get("role") == "facet"]:
-        ridge(out, p, 0.1, 0.9, 0.0, 0.32 * p["W"], 0.05, "facet", shape="point2")
-    for p in [q for q in out[:5] if q["pal"] == "silver"]:
+        out += [P("Outer", J - 0.05, -0.30, -2, 1.45, 0.6, 0.42, 0.87, "block", "silver", ch=0.09),
+                P("Outer", J + 1.3, -0.35, -8, 1.6, 0.5, 0.38, 0.84, "round3", "silver", ch=0.08, rr=0.9)]
+    frame = list(out)
+    # lp: the frame is long at this scale (K_V4), so shorter primaries keep the v5 span (13.9) under GalaxyWings'
+    out += feather_rows(dict(rows=("cov1",), l1=1.5, w1=1.05, p1="shard_hi", pf="shard", flight="round3", lp=0.78,
+                             cap=("shard_tip", False, 0.3), capshape="round3"), lay)
+    for f in flights_of(out):                  # the light inside each crystal feather
+        ridge(out, f, 0.06, 0.99, 0.0, 0.1, 0.05, "gap", glow=True)
+    for p in [q for q in out if q.get("role") == "facet" or q["pal"] == "shard_hi" and q.get("role") is None]:
+        ridge(out, p, 0.1, 0.9, 0.0, 0.3 * p["W"], 0.05, "facet", shape="round3")
+    for p in [q for q in frame if q["pal"] == "silver"]:
         for t in ((0.3, 0.72) if p["L"] > 1.2 else (0.5,)):
             stud(out, p, t, 0.0, 0.15, 0.04, "x", glow=True)
     return out
@@ -677,16 +683,22 @@ def plan_galaxy(lay, seed=0.0):
     them (the Inner panel runs from the shoulder to the lowest rib), glowing core pixels in every panel"""
     lite = lay["lite"]
     out = arm(pal="gold", knuckle="gold_hi", w0=0.08)
-    for i, (u, v, L, W) in enumerate(r for r in rows_of("cov1", COV1, lay) if r[0] < J):    # gold band, inner arm
-        out.append(P("Inner", u, v, fang(lay, u), L * 0.85, W, 0.34, 0.92 + 0.02 * i, "block", "gold", ch=0.08, grad=0.3))
+    inner = [r for r in rows_of("cov1", COV1, lay) if r[0] < J]
+    for i, (u, v, L, W) in enumerate(inner):            # gold scale band, inner arm (v6: rounded, proximal on top)
+        out.append(P("Inner", u, v, fang(lay, u), L * 0.85, W, 0.34, 0.92 + 0.02 * (len(inner) - 1 - i), "round3", "gold",
+                     ch=0.08, grad=0.3, rr=0.55))
     a0, a1 = lay["fan"]
-    Ls = (3.6, 4.2, 4.3) if lite else (3.4, 3.9, 4.3, 4.4, 4.1)
+    Ls = (4.0, 4.7, 4.8) if lite else (3.8, 4.4, 4.85, 4.95, 4.65)     # membrane radius along each rib (v6: +12 %)
     ribs = [(J + 0.12 * i, -0.45 + 0.04 * i, a0 + (a1 - a0) * i / (len(Ls) - 1), L) for i, L in enumerate(Ls)]
+    # v6b: the gold ribs stop inside the membrane (0.9 of its radius, 0.7 on the small pairs) in a round knob, taper
+    # less and are thicker on the small pairs, so the outline is the membrane, not a sunburst of rods
+    rk, (rw0, rw1) = (0.7, (0.58, 0.52)) if lite else (0.9, (0.5, 0.44))
     for i, (u, v, a, L) in enumerate(ribs):
-        r = P("Outer", u, v, a, L * 0.5, 0.46, 0.62, 0.8 + 0.02 * i, "block", "gold", ch=0.1, role="rib")
-        m = tip_of(r, L * 0.34, 0.34, "gold", "block", over=0.1, dw=-0.05, ch=0.06, role="rib", flat=True)
-        t = tip_of(m, L * 0.32, 0.26, "gold_hi", "point", over=0.08, dw=-0.04, ch=0.045, flat=True)
-        out += [r, m, t]
+        R = L * rk
+        r = P("Outer", u, v, a, R * 0.52, rw0, 0.62, 0.8 + 0.02 * i, "block", "gold", ch=0.1, role="rib")
+        m = tip_of(r, R * 0.48 + 0.1, rw1, "gold_hi", "round", over=0.1, dw=-0.03, ch=0.06, role="rib", flat=True,
+                   rr=0.55)                     # both stay above the membrane's front face (no gold on the underside)
+        out += [r, m]
 
     def end(rb, f):
         ra = math.radians(rb[2])
@@ -694,26 +706,40 @@ def plan_galaxy(lay, seed=0.0):
 
     fa = math.radians(fang(lay, 0.25))
     reach = 1.7 if lite else 2.3
-    panels = [("Inner", [(0.25, -0.55), (0.25 + reach * math.cos(fa), -0.55 + reach * math.sin(fa)), end(ribs[0], 0.82),
-                         (J - 0.2, -0.5)])]
-    panels += [("Outer", [end(ribs[i], 0.1), end(ribs[i], 0.9), end(ribs[i + 1], 0.9), end(ribs[i + 1], 0.1)])
-               for i in range(len(ribs) - 1)]
-    pans = []
-    for i, (seg, q) in enumerate(panels):
-        pans.append(quad_panel(seg, q, 0.26, 0.55 + 0.01 * i, nebula(seed + i * 3.7), *((3, 5) if lite else (4, 6))))
-        out.append(pans[-1])
+    inner_q = [(0.25, -0.55), (0.25 + reach * math.cos(fa), -0.55 + reach * math.sin(fa)), end(ribs[0], 1.0),
+               end(ribs[0], 0.1)]               # v6b: shares the first rib's line with the next panel (no sliver)
+    # membrane spokes: every rib plus a mid spoke between neighbours pushed out 3 %, so the trailing edge is an arc;
+    # both halves of a rib pair share its depth and nebula, so they read as one panel
+    sp = []
+    for i, rb in enumerate(ribs):
+        sp.append((rb, i))
+        if i + 1 < len(ribs):
+            nb = ribs[i + 1]
+            mid = tuple((rb[k] + nb[k]) / 2 for k in range(4))
+            sp.append((mid[:3] + (mid[3] * 1.03,), i))
+    panels = [("Inner", inner_q, 0, (3, 5) if lite else (4, 6))]
+    panels += [("Outer", [end(sp[k][0], 0.1), end(sp[k][0], 1.0), end(sp[k + 1][0], 1.0), end(sp[k + 1][0], 0.1)],
+                sp[k][1] + 1, (2, 5) if lite else (2, 6)) for k in range(len(sp) - 1)]
+    pans = {}
+    for seg, q, j, nxy in panels:
+        pn = quad_panel(seg, q, 0.26, 0.55 + 0.01 * j, nebula(seed + j * 3.7), *nxy)
+        out.append(pn)
+        pans.setdefault(j, pn)
+    for j in range(len(ribs)):                 # glowing core pixels, one cluster per rib pair (0 = the Inner panel)
+        q = inner_q if j == 0 else [end(ribs[j - 1], 0.1), end(ribs[j - 1], 1.0), end(ribs[j], 1.0), end(ribs[j], 0.1)]
         cu, cv = sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4
         for du, dv, sz in ((0.0, 0.0, 0.36), (0.3, -0.36, 0.24)):
-            out.append(P(seg, cu + du - sz / 2, cv + dv, 0, sz, sz, 0.12, 0.72, "block", "core", glow=True, ch=0.0))
+            out.append(P("Inner" if j == 0 else "Outer", cu + du - sz / 2, cv + dv, 0, sz, sz, 0.12, 0.72, "block",
+                         "core", glow=True, ch=0.0))
     # constellation pass: star nodes on the rib joints, thin gold star lines across the nebula, violet inlay on the arm
     rib_pcs = [q for q in out if q.get("role") == "rib"]
     for r, m in zip(rib_pcs[0::2], rib_pcs[1::2]):
         stud(out, r, 0.84, 0.0, 0.26, 0.06, "x", shape="hex", glow=True)
         if not lite:
-            stud(out, m, 0.86, 0.0, 0.2, 0.06, "x", shape="hex", glow=True)
-    for i, pn in enumerate(pans[1:]):
-        overlay(out, pn, end(ribs[i], 0.3 if i % 2 else 0.62), end(ribs[i + 1], 0.62 if i % 2 else 0.3), 0.09, 0.05,
-                "gold_hi")
+            stud(out, m, 0.55, 0.0, 0.2, 0.06, "x", shape="hex", glow=True)
+    for i in range(len(ribs) - 1):
+        overlay(out, pans[i + 1], end(ribs[i], 0.3 if i % 2 else 0.62), end(ribs[i + 1], 0.62 if i % 2 else 0.3), 0.09,
+                0.05, "gold_hi")
     if not lite:
         for p in (out[1], out[3], out[4]):
             ridge(out, p, 0.1, 0.9, 0.0, 0.08, 0.04, "inlay")

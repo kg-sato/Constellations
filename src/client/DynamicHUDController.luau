@@ -45,7 +45,7 @@ local MODE = { Aiming = "Launch", Timing = "Launch", Launching = "Launch", Flyin
 
 -- stamina bar: wing span in studs per tier (assets/models/VoxelWings "span"); a table because the model's own extents
 -- change every frame while the wings beat
-local SPAN = { 12.08, 12.56, 13.18, 13.40, 13.90, 15.16 }
+local SPAN = { 12.15, 12.59, 13.13, 13.48, 14.38, 15.32 } -- v6b wings
 local STAMINA_W, STAMINA_H = 0.046, 0.205 -- layout units (x flight scale)
 local FOLLOW_RATE = 18 -- 1/s: how quickly the bar catches up with the character on screen
 local STAMINA_STEP = "ConstellationStaminaBar"
