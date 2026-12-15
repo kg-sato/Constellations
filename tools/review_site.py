@@ -1,39 +1,36 @@
-"""Build qa/review/site/img/<name>.jpg (1600 px wide, JPEG q82) from the QA captures for the review kit.
+"""Build qa/review/site/img/<name>.jpg (1280 px wide, JPEG q80) from the QA captures for the review kit.
     python tools/review_site.py            rebuilds every image in MAP; prints missing sources; removes img/*.jpg not in MAP
-MAP is name -> source image relative to the project root. Stills cut from the review clips are in qa/day9_stills
-(tools/review_cut.py); the older pictures kept for the Day 9 before / after pairs are in qa/day9_before."""
+MAP is name -> source image relative to the project root. Stills cut from the review clips are in qa/day12_stills
+(tools/review_cut.py). Day 12 page: 1280 px keeps the images, the 720p video and the page under the artifact host's 64 MiB per publish."""
 import pathlib, sys
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 IMG = ROOT / "qa" / "review" / "site" / "img"
-MAP = {}
-PRE = ["hub_wide", "hub_wide_left", "hub_low", "hub_from_runway", "pad_close", "wingshop_front", "shrine_front", "plots_left",
-       "plots_south", "plot_close", "colossal_secret", "giant_pegasus", "mythic_row", "event_storm_gate", "event_storm_fly",
-       "event_eclipse_hub", "event_eclipse_spawn"]
-PRE += [f"zone{i}_ahead" for i in (1, 3, 6)] + [f"zone{i}_gate" for i in range(2, 7)]
-PRE += [f"hero_hub_t{t}" for t in range(1, 7)] + [f"hero_fly_z{t}" for t in (1, 3, 6)] + [f"pets_zone{i}" for i in range(1, 7)]
-for n in PRE:  # the photos are numbered in shooting order, so a new camera moves the numbers: match the name only
-    hit = [f for f in (ROOT / "qa" / "prelaunch").glob("*.png") if f.stem.split("_", 1)[1] == n]
-    MAP[n] = str(hit[0].relative_to(ROOT)) if hit else f"qa/prelaunch/{n}.png"
-for n in ["hub_wide", "plot_close", "gate3", "gate6"] + [f"fly_z{i}" for i in range(1, 7)] + ["rv_legendary", "rv_secret"]:
-    MAP["old_" + n] = f"qa/day9_before/{n}.jpg"  # Day 5 to 8 pictures, for the Day 9 pairs
-S9 = "qa/day9_stills/"  # frames cut from the recorded clips (tools/review_play.py, reveal_clip.py, review_cut.py), JPEG
-for n in ["fly_z1", "fly_z2", "fly_z3", "fly_z4", "fly_z5", "fly_z6", "ftue_spawn", "ftue_launch", "ftue_fly", "ftue_pet", "hub_play", "sky_hub",
-          "offer_card", "offer_shop", "rv_fall", "rv_impact", "rv_shadow", "rv_gold", "rv_walk", "rv_legendary", "rv_common",
-          "rv_mythic", "rv_mythic_shadow", "rv_secret_shadow", "rv_secret", "rv_three", "rv_summary"]:
-    MAP[n] = S9 + n + ".jpg"
+WIDTH, QUALITY = 1280, 80
+S12 = "qa/day12_stills/"  # frames cut from the recorded clips (tools/review_play.py, reveal_clip.py, cine_clip.py, review_cut.py)
+MAP = {n: S12 + n + ".jpg" for n in [
+    "ftue_spawn", "ftue_launch", "ftue_wake", "ftue_pet", "hub_play", "hub_pens", "wingshop", "shrine", "pad_power", "pen_walk", "pen_walk2",
+    "fly_z1", "fly_z2", "fly_z3", "fly_z4", "fly_z5", "fly_z6", "rv_fall", "rv_odds", "rv_wide", "rv_legendary", "rv_summary", "rv_mythic",
+    "rv_secret_dark", "rv_secret", "rv_secret_star", "rv_three", "cine_wings", "cine_unbox", "cine_merge", "cine_index", "cine_grand", "cine_pop"]}
 MAP.update({
-    "ped_plot": S9 + "ped_plot.jpg", "ped_fill": "qa/pedestals/front.png", "offer_wing_phone": "qa/offer/phone_20x9_wing.png", "offer_shrine": "qa/offer/pc_16x9_shrine.png", "offer_wings": "qa/offer/pc_16x9_wings.png",
-    "pad_scene": "qa/ui_sweep/pad/pc_16x9.png",
-    "pets_all": "qa/pets_v5/lineup_all.jpg", "wings_all": "qa/wings_v5/tiers_back.jpg",
-    "mid_pc_Pets_card": "qa/screens_mid/pc_16x9/Pets_card.png", "mid_pc_Index": "qa/screens_mid/pc_16x9/Index_1.png",
-    "mid_pc_Wings": "qa/screens_mid/pc_16x9/Wings.png", "phone_mid_Pets_card": "qa/screens_mid/phone_20x9/Pets_card.png",
+    # Day 12: gifts, island, colours and impact (qa/d12_stills = frames cut by hand from the d12d/d12f/d12g films), softer wings
+    "gifts_pc": "qa/d12a/pc_16x9_02_Gifts.png", "gifts_phone": "qa/d12a/phone_20x9_02_Gifts.png",
+    "hud_pc": "qa/d12_ui2/pc_16x9.png", "hud_phone": "qa/d12_ui2/phone_20x9.png",
+    "island_overview": "qa/d12_island/edge_overview.png", "island_south": "qa/d12_island/edge_south.png",
+    "island_launch": "qa/d12_island/edge_launch.png", "island_west": "qa/d12_island/edge_west.png",
+    "card_hit": "qa/d12_stills/card_hit.jpg", "epic_slam": "qa/d12_stills/epic_slam.jpg", "rewards_card": "qa/d12_stills/rewards.jpg",
+    "wings_flare": "qa/d12_stills/wings_flare.jpg", "vfx_sheet": "qa/vfx_day12/sheet.png", "rv_bursts": "qa/day4_reveal/d12_bursts.jpg",
+    "wings_before_after": "qa/wings_v6/before_after.jpg", "wings_all": "qa/wings_v6/tiers_back.jpg",
+    # Day 11: fat pets, banners and cards; Day 10: the six wake-up places
+    "pets_all": "qa/pets_v5/lineup_all.jpg", "banner_found": "qa/d11b/pc_16x9_00_banner.png", "banner_someone": "qa/d11b/pc_16x9_01_banner.png",
+    "card_wings": "qa/d11b/pc_16x9_02_offer.png", "card_level": "qa/d11b/pc_16x9_03_offer.png", "toast": "qa/d11b/pc_16x9_06_hud.png",
+    "wake_sets": "qa/d10/sets.jpg",
 })
+MAP.update({f"pets_zone{i}": f"qa/pets_v5/lineup_s{i}.png" for i in range(1, 7)})
 for s in ["Shop", "Wings", "Pets", "Index", "Daily", "Odds", "Settings"]:
     MAP["pc_" + s] = f"qa/screens/pc_16x9/{s}.png"
     MAP["phone_" + s] = f"qa/screens/phone_20x9/{s}.png"
-
 
 # name -> (left, top, right, bottom) as fractions of the source: the Day 6 lineups are turned to a three-quarter view,
 # which makes the row wider and the pets small in the full frame
@@ -52,9 +49,9 @@ def main():
         if name in CROP:
             a, b, c, d = CROP[name]
             im = im.crop((round(a * im.width), round(b * im.height), round(c * im.width), round(d * im.height)))
-        if im.width > 1600:
-            im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
-        im.save(IMG / f"{name}.jpg", quality=82, optimize=True)
+        if im.width > WIDTH:
+            im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
+        im.save(IMG / f"{name}.jpg", quality=QUALITY, optimize=True)
     stale = [f for f in IMG.glob("*.jpg") if f.stem not in MAP]
     for f in stale:
         f.unlink()
