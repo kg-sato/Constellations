@@ -47,20 +47,23 @@ function AutoDeleteScreen.Build(body, _args, api)
 		local label = b:FindFirstChild("Label")
 		local aspect = 0.44 * d.A / bh
 		local boxW = 0.7 / aspect
+		local lw = 1 - boxW - 0.16 -- a gap after the box: the label's stroke touched it on phones
 		if label then
-			label.Size = UDim2.fromScale(1 - boxW - 0.12, 0.62)
-			label.Position = UDim2.fromScale(boxW + 0.06 + (1 - boxW - 0.12) / 2, 0.42)
+			label.Size = UDim2.fromScale(lw, 0.62)
+			label.Position = UDim2.fromScale(boxW + 0.11 + lw / 2, 0.42)
 		end
-		Kit.text(b, { Name = "Chance", Text = string.format("%g%% base", PetsConfig.Rarities[r].Chance * 100), Rect = { boxW + 0.06 + (1 - boxW - 0.12) / 2, 0.8, 1 - boxW - 0.12, 0.26 }, ZIndex = b.ZIndex + 3, Stroke = 0.12 })
+		Kit.text(b, { Name = "Chance", Text = string.format("%g%% base", PetsConfig.Rarities[r].Chance * 100), Rect = { boxW + 0.11 + lw / 2, 0.8, lw, 0.26 }, ZIndex = b.ZIndex + 3, Stroke = 0.12 })
 		local box = UITheme.frame(b, { Name = "Box", Color = C.White, Size = UDim2.fromScale(boxW, 0.7), Position = UDim2.fromScale(0.06 + boxW / 2, 0.5), ZIndex = b.ZIndex + 3 })
 		UITheme.corner(box, 0.22)
 		UITheme.stroke(box, 0.08, nil, Enum.ApplyStrokeMode.Border)
 		local trash = UITheme.icon(box, "icon_trash", { Name = "Trash", Size = UDim2.fromScale(0.86, 0.86), ZIndex = box.ZIndex + 1 })
 		cells[r] = { Button = b, Box = box, Trash = trash, On = false }
 	end
-	Kit.text(body, { Name = "Note", Text = "Legendary, Mythic and Secret pets are never auto-deleted.", Rect = { 0.5, 0.17 + 2 * bh + 0.04 + 0.08, 0.9, 0.08 }, Stroke = 0.1 })
-	local lockNote = Kit.text(body, { Name = "Locked", Text = "Reach THUNDER SPIRE to unlock Auto-Delete!", Color = C.Gold, Rect = { 0.5, 0.17 + 2 * bh + 0.04 + 0.08, 0.9, 0.09 } })
-	Kit.button(body, { Name = "Done", Text = "DONE", Kind = "Lime", Rect = { 0.5, 1 - bh / 2 - 0.01, 0.3, bh }, OnActivated = function()
+	-- the note shares the bottom row with DONE (left of it): under the grid it fell on DONE when phone buttons grew
+	local ny = 1 - bh / 2 - 0.01
+	Kit.text(body, { Name = "Note", Text = "Legendary, Mythic and Secret pets are never auto-deleted.", Rect = { 0.33, ny, 0.62, math.min(bh, 0.16) }, Stroke = 0.1 })
+	local lockNote = Kit.text(body, { Name = "Locked", Text = "Reach THUNDER SPIRE to unlock Auto-Delete!", Color = C.Gold, Rect = { 0.33, ny, 0.62, math.min(bh, 0.16) } })
+	Kit.button(body, { Name = "Done", Text = "DONE", Kind = "Lime", Rect = { 0.82, ny, 0.3, bh }, OnActivated = function()
 		Kit.Open("Pets")
 	end })
 

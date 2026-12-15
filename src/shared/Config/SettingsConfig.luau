@@ -13,20 +13,20 @@ local SettingsConfig = {}
 SettingsConfig.Sections = { "Sound", "Pets", "Cutscenes", "Flying", "Screen" }
 SettingsConfig.List = {
 	{ Key = "MusicVolume", Section = "Sound", Text = "Music", Hint = "Background music", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
-	{ Key = "SfxVolume", Section = "Sound", Text = "Sound Effects", Hint = "Wings, pets, rewards and buttons", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
-	{ Key = "AmbienceVolume", Section = "Sound", Text = "Ambience", Hint = "Wind and world sounds", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
-	{ Key = "ShowMyPet", Section = "Pets", Text = "Show My Pet", Hint = "The pet that follows you", Type = "Toggle", Default = true },
-	{ Key = "ShowOtherPets", Section = "Pets", Text = "Show Other Players' Pets", Hint = "Off can help a slow device", Type = "Toggle", Default = true },
-	{ Key = "NormalSizePets", Section = "Pets", Text = "Pets Normal Size", Hint = "Giant pets stop blocking the view", Type = "Toggle", Default = false },
-	{ Key = "DropAlerts", Section = "Pets", Text = "Rare Pet Alerts", Hint = "When another player finds a rare pet", Type = "Choice", Default = "All",
+	{ Key = "SfxVolume", Section = "Sound", Text = "Sound Effects", Hint = "Game sounds", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
+	{ Key = "AmbienceVolume", Section = "Sound", Text = "Ambience", Hint = "Wind and world", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
+	{ Key = "ShowMyPet", Section = "Pets", Text = "Show My Pet", Hint = "Your follow pet", Type = "Toggle", Default = true },
+	{ Key = "ShowOtherPets", Section = "Pets", Text = "Show Other Players' Pets", Hint = "Helps slow devices", Type = "Toggle", Default = true },
+	{ Key = "NormalSizePets", Section = "Pets", Text = "Pets Normal Size", Hint = "Giant pets shrink", Type = "Toggle", Default = false },
+	{ Key = "DropAlerts", Section = "Pets", Text = "Rare Pet Alerts", Hint = "Others' rare finds", Type = "Choice", Default = "All",
 		Options = { { Value = "All", Text = "ALL" }, { Value = "Big", Text = "RAREST" }, { Value = "Off", Text = "OFF" } } },
-	{ Key = "AutoSkip", Section = "Cutscenes", Text = "Skip Pet Reveals", Hint = "Go straight to your new pets", Type = "Toggle", Default = false },
-	{ Key = "CameraShake", Section = "Cutscenes", Text = "Camera Shake", Hint = "Shaking on big moments", Type = "Toggle", Default = true },
-	{ Key = "ReducedMotion", Section = "Cutscenes", Text = "Reduced Motion", Hint = "No flashes, spins or zooms", Type = "Toggle", Default = false },
-	{ Key = "SteerSpeed", Section = "Flying", Text = "Steering Speed", Hint = "How fast you move in the sky", Type = "Slider", Default = 1, Min = 0.5, Max = 1, Step = 0.1 },
-	{ Key = "InvertY", Section = "Flying", Text = "Invert Up and Down", Hint = "Up flies down, like a plane", Type = "Toggle", Default = false },
-	{ Key = "HudMode", Section = "Screen", Text = "Hide Buttons When Idle", Hint = "Buttons fade until you move", Type = "Toggle", Default = "Standard" }, -- saved as "Standard" / "Dynamic" since Day 1
-	{ Key = "LowEffects", Section = "Screen", Text = "Fewer Effects", Hint = "Less sparkle, more speed", Type = "Toggle", Default = false },
+	{ Key = "AutoSkip", Section = "Cutscenes", Text = "Skip Pet Reveals", Hint = "Skip to your pets", Type = "Toggle", Default = false },
+	{ Key = "CameraShake", Section = "Cutscenes", Text = "Camera Shake", Hint = "Big moments shake", Type = "Toggle", Default = true },
+	{ Key = "ReducedMotion", Section = "Cutscenes", Text = "Reduced Motion", Hint = "No flashes or spins", Type = "Toggle", Default = false },
+	{ Key = "SteerSpeed", Section = "Flying", Text = "Steering Speed", Hint = "Sky movement speed", Type = "Slider", Default = 1, Min = 0.5, Max = 1, Step = 0.1 },
+	{ Key = "InvertY", Section = "Flying", Text = "Invert Up and Down", Hint = "Up flies down", Type = "Toggle", Default = false },
+	{ Key = "HudMode", Section = "Screen", Text = "Hide Buttons When Idle", Hint = "Fade until you move", Type = "Toggle", Default = "Standard" }, -- saved as "Standard" / "Dynamic" since Day 1
+	{ Key = "LowEffects", Section = "Screen", Text = "Fewer Effects", Hint = "Less sparkle", Type = "Toggle", Default = false },
 } :: { SettingDef }
 
 SettingsConfig.ByKey = {} :: { [string]: SettingDef }

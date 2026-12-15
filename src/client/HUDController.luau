@@ -953,10 +953,16 @@ function HUDController.Init(ctx)
 		M.Sidebar.Mount(hud, { OnOpen = openScreen })
 	end
 	buildRight(hud)
-	-- the luck chip and VIEW ODDS hide under an open window: on phones the Shop's side tabs land on them
+	-- the luck chip and the sidebar hide under an open window, like Snipe for Baddies' menus: on phones the window
+	-- covered the sidebar's right column and cut its labels ("Wing", "Dail")
 	local lpRight = Players.LocalPlayer
 	lpRight:GetAttributeChangedSignal("UIModalOpen"):Connect(function()
-		right.Group.Visible = lpRight:GetAttribute("UIModalOpen") ~= true
+		local open = lpRight:GetAttribute("UIModalOpen") == true
+		right.Group.Visible = not open
+		local sg = M.Sidebar and M.Sidebar.Group()
+		if sg then
+			sg.Visible = not open
+		end
 	end)
 	buildEvents(hud)
 	buildCoach(hud)

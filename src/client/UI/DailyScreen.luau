@@ -88,7 +88,8 @@ function DailyScreen.Build(body, _args, api)
 
 	------------------------------------------------------------------------------------------------ day 7
 	local gw = 0.26
-	local grand, gz = dayCard("Grand", { gw / 2, 0.5, gw, 1 }, { hex("#FFD640"), hex("#F09A12") }, "GRAND REWARD", 0.13, gw * d.W, d.H)
+	-- a phone's narrow card cut "GRAND REWARD" to "GRAND": the short word is the whole title there
+	local grand, gz = dayCard("Grand", { gw / 2, 0.5, gw, 1 }, { hex("#FFD640"), hex("#F09A12") }, if gw * d.W < 150 then "GRAND" else "GRAND REWARD", 0.13, gw * d.W, d.H)
 	local last = rewards[n]
 	local gbh = math.max(0.13, d.T)
 	local petDef = PetsConfig.Get(last.PetSpeciesId)
@@ -126,8 +127,11 @@ function DailyScreen.Build(body, _args, api)
 		local bh = math.clamp(d.T / h, 0.25, 0.34)
 		local mid = (0.21 + 1 - bh - 0.04) / 2
 		local midH = 1 - bh - 0.04 - 0.21
-		local label = dust(card, { 0.5, mid - midH * 0.16, 0.8, midH * 0.52 }, z)
-		Kit.text(card, { Name = "Luck", Text = string.format("+%d%% luck, %d min", math.floor(r.LuckAdd * 100 + 0.5), r.LuckMinutes), Rect = { 0.5, mid + midH * 0.31, 0.92, midH * 0.32 }, ZIndex = z + 1, Stroke = 0.12 })
+		-- a short phone card (two lines under 12 px overlapped): the Stardust line alone, the luck as a short tag after it
+		local short = midH * h * d.H < 40
+		local label = dust(card, if short then { 0.5, mid, 0.9, midH * 0.9 } else { 0.5, mid - midH * 0.16, 0.8, midH * 0.52 }, z)
+		local luck = Kit.text(card, { Name = "Luck", Text = string.format("+%d%% luck, %d min", math.floor(r.LuckAdd * 100 + 0.5), r.LuckMinutes), Rect = { 0.5, mid + midH * 0.31, 0.92, midH * 0.32 }, ZIndex = z + 1, Stroke = 0.12 })
+		luck.Visible = not short
 		local btn = Kit.button(card, { Name = "Claim", Text = "", Kind = "Slate", Corner = 0.14, Rect = { 0.5, 1 - 0.04 - bh / 2, 0.92, bh }, ZIndex = z, OnActivated = claimDay })
 		local hit = Instance.new("TextButton") -- under the button; labels do not take input, so a tap anywhere lands here
 		hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
@@ -155,8 +159,16 @@ function DailyScreen.Build(body, _args, api)
 		local iw = math.min(0.34, 1.15 * top * footH / (w * d.A))
 		UITheme.icon(card, "icon_chest", { Name = "Icon", Size = UDim2.fromScale(iw, top * 1.1), Position = UDim2.fromScale(0.03 + iw / 2, top * 0.52), ZIndex = z, Fallback = { Glyph = "🎁", Kind = "Gold" } })
 		local tx, tw = (0.06 + iw + 0.98) / 2, 0.92 - iw
-		Kit.text(card, { Name = "Title", Text = c.Text, Rect = { tx, top * 0.31, tw, top * 0.46 }, ZIndex = z, Stroke = 0.12 })
+		local title = Kit.text(card, { Name = "Title", Text = c.Text, Rect = { tx, top * 0.31, tw, top * 0.46 }, ZIndex = z, Stroke = 0.12 })
 		local amount = Kit.text(card, { Name = "Amount", Color = C.Gold, Rect = { tx, top * 0.76, tw, top * 0.48 }, ZIndex = z, Stroke = 0.12 })
+		if top * footH * d.H < 36 then -- a phone: no chest picture, title and amount side by side (stacked they overlapped)
+			local ic = card:FindFirstChild("Icon")
+			if ic then
+				ic.Visible = false
+			end
+			Kit.place(title, 0.33, top * 0.52, 0.6, top * 0.9)
+			Kit.place(amount, 0.8, top * 0.52, 0.36, top * 0.9)
+		end
 		local btn = Kit.button(card, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Corner = 0.14, Rect = { 0.5, 1 - 0.05 - bh / 2, 0.92, bh }, ZIndex = z, OnActivated = function()
 			Kit.HubAction("ClaimChest", { Chest = c.Key })
 		end })

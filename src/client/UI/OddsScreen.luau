@@ -105,15 +105,23 @@ function OddsScreen.Build(body, args, api)
 	-- right: luck, pity, history
 	local rx, rw = LEFT_W + (1 - LEFT_W) / 2 + 0.005, 1 - LEFT_W - 0.012
 	local side = Kit.card(body, { Name = "Side", Rect = { rx, (top + 1) / 2, rw, 1 - top }, Tone = "Row", Corner = 0.06, Stroke = 0.01 })
-	Kit.text(side, { Name = "LuckHead", Text = "YOUR LUCK", Rect = { 0.5, 0.06, 0.9, 0.08 } })
+	-- a short phone panel (about 130 px) keeps four lines, not eight: the 0.07 lines fell under 12 px and overlapped
+	local compact = (1 - top) * d.H < 200
+	local luckHead = Kit.text(side, { Name = "LuckHead", Text = "YOUR LUCK", Rect = { 0.5, 0.06, 0.9, 0.08 } })
 	local luckText = Kit.text(side, { Name = "Luck", Text = "x1", Color = Color3.fromRGB(205, 120, 255), Rect = { 0.5, 0.15, 0.9, 0.11 }, Stroke = 0.12 })
-	Kit.text(side, { Name = "PityHead", Text = "PITY", Rect = { 0.5, 0.26, 0.9, 0.07 } })
+	local pityHead = Kit.text(side, { Name = "PityHead", Text = "PITY", Rect = { 0.5, 0.26, 0.9, 0.07 } })
 	local pity = UITheme.progressBar(side, { Name = "Pity", Kind = "Gold", ZIndex = side.ZIndex + 1, Stroke = 0.1 })
 	Kit.place(pity.Frame, 0.5, 0.335, 0.88, 0.075)
 	local pityText = Kit.text(pity.Frame, { Name = "Count", Text = "0 / 400", Rect = { 0.5, 0.5, 0.8, 0.8 }, ZIndex = pity.Frame.ZIndex + 4, Stroke = 0.12 })
 	local pityNote = Kit.text(side, { Name = "PityNote", Text = "", Color = C.Gold, Rect = { 0.5, 0.415, 0.92, 0.07 }, Stroke = 0.1 })
-	Kit.text(side, { Name = "HistHead", Text = "LAST 50 ROLLS", Rect = { 0.5, 0.5, 0.9, 0.07 } })
-	local hist = Kit.box(side, "History", { 0.5, 0.75, 0.9, 0.4 })
+	local histHead = Kit.text(side, { Name = "HistHead", Text = "LAST 50 ROLLS", Rect = { 0.5, 0.5, 0.9, 0.07 } })
+	local hist = Kit.box(side, "History", if compact then { 0.5, 0.71, 0.9, 0.5 } else { 0.5, 0.75, 0.9, 0.4 })
+	if compact then
+		luckHead.Visible, pityHead.Visible, histHead.Visible = false, false, false
+		Kit.place(luckText, 0.5, 0.085, 0.92, 0.14)
+		Kit.place(pity.Frame, 0.5, 0.24, 0.9, 0.13)
+		Kit.place(pityNote, 0.5, 0.375, 0.94, 0.1)
+	end
 	local rowsN = math.ceil(HISTORY / HISTORY_COLS)
 	local dots = {}
 	local accent = UITheme.accentOf(body)
@@ -126,8 +134,9 @@ function OddsScreen.Build(body, args, api)
 		UITheme.stroke(dot, 0.12, nil, Enum.ApplyStrokeMode.Border)
 		dots[i] = dot
 	end
-	local histEmpty = Kit.text(side, { Name = "HistEmpty", Text = "No rolls yet", Rect = { 0.5, 0.75, 0.8, 0.08 }, ZIndex = side.ZIndex + 6 })
+	local histEmpty = Kit.text(side, { Name = "HistEmpty", Text = "No rolls yet", Rect = { 0.5, if compact then 0.71 else 0.75, 0.8, if compact then 0.12 else 0.08 }, ZIndex = side.ZIndex + 6 })
 	local legend = Kit.text(side, { Name = "Legend", Text = "", Rect = { 0.5, 0.965, 0.98, 0.06 }, Stroke = 0.12 })
+	legend.Visible = not compact -- under 12 px and cut on a short phone panel
 	legend.RichText = true
 	do
 		local UIText = require(script.Parent:WaitForChild("UIText"))
@@ -226,13 +235,13 @@ function OddsScreen.Build(body, args, api)
 		end
 		-- luck / pity
 		local luck = if type(res) == "table" then tonumber(res.luck) else nil
-		luckText.Text = string.format("x%s", tostring(math.floor((luck or Kit.Num("EffectiveLuck", 1)) * 100 + 0.5) / 100))
+		luckText.Text = (if compact then "LUCK " else "") .. string.format("x%s", tostring(math.floor((luck or Kit.Num("EffectiveLuck", 1)) * 100 + 0.5) / 100))
 		local pityMax = (type(res) == "table" and tonumber(res.pityMax)) or EventsConfig.PityMax
 		local remaining = if type(res) == "table" then tonumber(res.pityRemaining) else nil
 		local count = if remaining then pityMax - remaining else Kit.Num("PityCounter", 0)
 		count = math.clamp(count, 0, pityMax)
 		pity.Set(count / math.max(pityMax, 1))
-		pityText.Text = string.format("%d / %d", count, pityMax)
+		pityText.Text = (if compact then "PITY " else "") .. string.format("%d / %d", count, pityMax)
 		pityNote.Text = string.format(if stacked then "Legendary+ in %d" else "Guaranteed Legendary+ in %d rolls", math.max(0, pityMax - count))
 		-- history: newest first
 		local h = if type(res) == "table" and type(res.rollHistory) == "table" then res.rollHistory else (Kit.Profile().RollHistory or {})

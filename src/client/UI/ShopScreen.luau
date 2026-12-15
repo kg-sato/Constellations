@@ -157,15 +157,17 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	-- price button along the card's lower edge, with an ODDS button beside it for paid random items
-	local function priceRow(f, e, x0, x1, y, h, z)
+	local function priceRow(f, e, x0, x1, y, h, z, px)
 		local odds = e.Def.RandomLuck
 		local w = x1 - x0
-		local bw = if odds then w * 0.66 else w
+		-- px = the card's width: on a phone's three-a-row boost card a 0.31 ODDS button wrapped to "ODD S"
+		local ow = if px and w * px < 180 then 0.42 else 0.31
+		local bw = if odds then w * (0.97 - ow) else w
 		e.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = "Lime", Corner = 0.12, Rect = { x0 + bw / 2, y, bw, h }, ZIndex = z, OnActivated = function()
 			buy(e)
 		end })
 		if odds then
-			Kit.button(f, { Name = "ViewOdds", Text = "ODDS", Kind = "Purple", Corner = 0.12, Rect = { x1 - w * 0.155, y, w * 0.31, h }, ZIndex = z, OnActivated = function()
+			Kit.button(f, { Name = "ViewOdds", Text = "ODDS", Kind = "Purple", Corner = 0.12, Rect = { x1 - w * ow / 2, y, w * ow, h }, ZIndex = z, OnActivated = function()
 				Kit.Open("Odds", nil)
 			end })
 		end
@@ -266,20 +268,25 @@ function ShopScreen.Build(body, args, api)
 	end
 	pair("Upgrades", ShopConfig.Ladders, function(r, def, rect, w, h)
 		local art = LADDER_ART[def.Key]
-		local iconX = 0.46 * h / w -- the picture is a square at the card's left
+		-- a phone's two-a-row card (under 230 px): the title runs the full width over a smaller picture; beside a
+		-- 0.46 picture "TRAINING SPEED" and "+0% > +10%" fell to the 12 px floor and were cut
+		local narrow = w < 230
+		local iconX = (if narrow then 0.3 else 0.46) * h / w -- the picture is a square at the card's left
 		local f = face(r, rect, art.Face, iconX, w, h)
 		f.Name = def.Key
 		local z = f.ZIndex + 2
 		local bh = math.max(0.28, tapPx / h)
 		local mid = 1 - bh - 0.05
-		UITheme.icon(f, def.Icon, { Name = "Icon", Size = UDim2.fromScale(0.8 * mid * h / w, 0.8 * mid), Position = UDim2.fromScale(iconX, mid * 0.53), ZIndex = z })
-		local tx0 = iconX + 0.4 * h / w
+		local is, iy = (if narrow then 0.56 else 0.8) * mid, (if narrow then 0.64 else 0.53) * mid
+		UITheme.icon(f, def.Icon, { Name = "Icon", Size = UDim2.fromScale(is * h / w, is), Position = UDim2.fromScale(iconX, iy), ZIndex = z })
+		local tx0 = iconX + (if narrow then 0.3 else 0.4) * h / w
 		local tw = 0.97 - tx0
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { tx0 + tw / 2, mid * 0.26, tw, mid * 0.34 }, ZIndex = z, Stroke = 0.12 })
+		local ty = if narrow then mid * 0.66 else mid * 0.71
+		Kit.text(f, { Name = "Title", Text = art.Title, Rect = if narrow then { 0.5, mid * 0.18, 0.94, mid * 0.3 } else { tx0 + tw / 2, mid * 0.26, tw, mid * 0.34 }, ZIndex = z, Stroke = 0.12 })
 		local u = { Key = def.Key }
-		u.Now = Kit.text(f, { Name = "Now", Rect = { tx0 + tw * 0.23, mid * 0.71, tw * 0.44, mid * 0.48 }, ZIndex = z, Stroke = 0.1 })
-		u.Arrow = UITheme.icon(f, "icon_chevron", { Name = "Arrow", Size = UDim2.fromScale(tw * 0.12, mid * 0.34), Position = UDim2.fromScale(tx0 + tw * 0.515, mid * 0.71), ZIndex = z, Fallback = { Glyph = "▶", Kind = "Slate" } })
-		u.Next = Kit.text(f, { Name = "Next", Rect = { tx0 + tw * 0.78, mid * 0.71, tw * 0.42, mid * 0.54 }, ZIndex = z, Stroke = 0.1 })
+		u.Now = Kit.text(f, { Name = "Now", Rect = { tx0 + tw * 0.23, ty, tw * 0.44, mid * 0.48 }, ZIndex = z, Stroke = 0.1 })
+		u.Arrow = UITheme.icon(f, "icon_chevron", { Name = "Arrow", Size = UDim2.fromScale(tw * 0.12, mid * 0.34), Position = UDim2.fromScale(tx0 + tw * 0.515, ty), ZIndex = z, Fallback = { Glyph = "▶", Kind = "Slate" } })
+		u.Next = Kit.text(f, { Name = "Next", Rect = { tx0 + tw * 0.78, ty, tw * 0.42, mid * 0.54 }, ZIndex = z, Stroke = 0.1 })
 		twoTone(u.Next, { hex("#FFF6A0"), hex("#FFC01F") })
 		local bx0, bx1 = 0.03, 0.97
 		u.Aspect = (bx1 - bx0) * w / (bh * h)
@@ -287,7 +294,7 @@ function ShopScreen.Build(body, args, api)
 			Kit.HubAction("BuyLevel", { Key = def.Key })
 		end })
 		Kit.buttonIcon(u.Button, "icon_stardust", nil, u.Aspect)
-		u.Level = Kit.text(f, { Name = "Level", Rect = { iconX, mid * 0.86, 0.9 * h / w, mid * 0.22 }, ZIndex = z + 4, Stroke = 0.14 })
+		u.Level = Kit.text(f, { Name = "Level", Rect = { iconX, if narrow then mid * 0.95 else mid * 0.86, (if narrow then 0.6 else 0.9) * h / w, mid * 0.22 }, ZIndex = z + 4, Stroke = 0.14 })
 		table.insert(ladders, u)
 	end)
 
@@ -295,22 +302,24 @@ function ShopScreen.Build(body, args, api)
 	heading(SECTIONS[3])
 	pair("Passes", ShopConfig.Passes, function(r, def, rect, w, h)
 		local art = ART[def.Key]
-		local iconX = 0.46 * h / w
+		local narrow = w < 230 -- as the ladders: the title over the whole width on a phone ("x2 Wing Power" was cut)
+		local iconX = (if narrow then 0.3 else 0.46) * h / w
 		local f = face(r, rect, art.Face, iconX, w, h)
 		f.Name = def.Key
 		local z = f.ZIndex + 2
 		local bh = math.max(0.28, tapPx / h)
 		local mid = 1 - bh - 0.05
-		local icon = UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(0.94 * mid * h / w, 0.94 * mid), Position = UDim2.fromScale(iconX, mid * 0.53), ZIndex = z })
+		local is = (if narrow then 0.6 else 0.94) * mid
+		local icon = UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(is * h / w, is), Position = UDim2.fromScale(iconX, if narrow then mid * 0.64 else mid * 0.53), ZIndex = z })
 		if art.Mark then
 			twoTone(Kit.text(icon, { Name = "Mark", Text = art.Mark, Rect = { 0.76, 0.8, 0.66, 0.46 }, ZIndex = z + 5, Stroke = 0.13 }), { hex("#FFF6A0"), hex("#FFB41F") })
 		end
-		local tx0 = iconX + 0.42 * h / w
+		local tx0 = iconX + (if narrow then 0.32 else 0.42) * h / w
 		local tw = 0.97 - tx0
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = { tx0 + tw / 2, mid * 0.27, tw, mid * 0.36 }, ZIndex = z, Stroke = 0.12 })
+		Kit.text(f, { Name = "Title", Text = art.Title, Rect = if narrow then { 0.5, mid * 0.18, 0.94, mid * 0.3 } else { tx0 + tw / 2, mid * 0.27, tw, mid * 0.36 }, ZIndex = z, Stroke = 0.12 })
 		local wide = w > 0.6 * W -- a lone card is one line wide: keep its text under the title
-		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { tx0 + tw / 2, mid * 0.72, tw * 0.94, mid * (if wide then 0.28 else 0.5) }, ZIndex = z, Stroke = 0.12 })
-		priceRow(f, { Kind = "Pass", Def = def, Desc = desc, Base = art.Line }, 0.03, 0.97, 0.955 - bh / 2, bh, z)
+		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { tx0 + tw / 2, if narrow then mid * 0.66 else mid * 0.72, tw * 0.94, mid * (if wide then 0.28 else 0.5) }, ZIndex = z, Stroke = 0.12 })
+		priceRow(f, { Kind = "Pass", Def = def, Desc = desc, Base = art.Line }, 0.03, 0.97, 0.955 - bh / 2, bh, z, w)
 	end)
 
 	------------------------------------------------------------------------------------------------ boosts
@@ -333,7 +342,7 @@ function ShopScreen.Build(body, args, api)
 		local mid = 1 - bh - 0.04
 		UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.7 * mid), Position = UDim2.fromScale(0.5, mid * 0.4), ZIndex = z })
 		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.5, mid * 0.86, 0.94, mid * 0.27 }, ZIndex = z + 4, Stroke = 0.13 })
-		priceRow(f, { Kind = "Product", Def = def, Desc = title, Base = art.Title }, 0.04, 0.96, 0.96 - bh / 2, bh, z)
+		priceRow(f, { Kind = "Product", Def = def, Desc = title, Base = art.Title }, 0.04, 0.96, 0.96 - bh / 2, bh, z, w)
 	end
 	row("Foot", 0.04 * H)
 
@@ -428,7 +437,8 @@ function ShopScreen.Build(body, args, api)
 		end })
 		UITheme.icon(b, s.Icon, { Name = "Icon", Size = UDim2.fromScale(0.86, 0.86), Position = UDim2.fromScale(0.5, 0.4), ZIndex = b.ZIndex + 1 })
 		local l = b:FindFirstChild("Label")
-		l.Size, l.Position, l.ZIndex = UDim2.fromScale(1.12, 0.32), UDim2.fromScale(0.5, 0.86), b.ZIndex + 6
+		-- 1.7 wide: at 1.12 "FEATURED" and "UPGRADES" were cut on phones (12 px floor); the tabs have open space round them
+		l.Size, l.Position, l.ZIndex = UDim2.fromScale(1.7, 0.32), UDim2.fromScale(0.5, 0.86), b.ZIndex + 6
 		tabs[s.Key] = l
 	end
 	local function spy() -- the section at the top of the window is the yellow tab

@@ -206,6 +206,11 @@ function IndexScreen.Build(body, args, api)
 	local dRarity = Kit.text(detail, { Name = "Rarity", Rect = { 0.5, 0.715, 0.9, 0.085 }, ZIndex = dz, Stroke = 0.12 })
 	local dOdds = Kit.text(detail, { Name = "Odds", Color = C.Gold, Rect = { 0.5, 0.82, 0.94, 0.115 }, ZIndex = dz, Stroke = 0.11 })
 	local dLine = Kit.text(detail, { Name = "Line", Color = C.Cash, Rect = { 0.5, 0.93, 0.94, 0.085 }, ZIndex = dz, Stroke = 0.12 })
+	if cardH * d.H < 150 then -- a short phone card: four lines fell under 12 px and overlapped, so name and odds only (the fill shows the rarity)
+		dRarity.Visible, dLine.Visible = false, false
+		Kit.place(dName, 0.5, 0.7, 0.94, 0.17)
+		Kit.place(dOdds, 0.5, 0.88, 0.94, 0.15)
+	end
 
 	local rewards = Kit.card(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Color = Color3.fromHex("#1B7A33"), Corner = 0.07, Stroke = 0.02, Stud = true, StudScale = 0.14 })
 	local rz = rewards.ZIndex + 2
