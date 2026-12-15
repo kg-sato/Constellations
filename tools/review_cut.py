@@ -1,7 +1,7 @@
 """Cut the review kit's stills and gameplay video from the recorded clips (qa/review/clips, tools/review_play.py), so
 the cut is written down and can be repeated. Day 4 cut both by hand and the cut points were lost.
     python tools/review_cut.py sheets            a small timestamped contact sheet per clip -> qa/review/clips/sheets/
-    python tools/review_cut.py stills            STILLS below -> qa/day12_stills/<name>.jpg
+    python tools/review_cut.py stills            STILLS below -> qa/day13_stills/<name>.jpg
     python tools/review_cut.py video             SEGMENTS below -> qa/review/clips/gameplay_1080.mp4 (game sound kept) and
                                                  qa/review/site/gameplay.mp4 (720p); prints the chapter start times
     python tools/review_cut.py site              only the 720p page copy again, from the cut that is already there
@@ -15,11 +15,12 @@ FONT = r"C\:/Windows/Fonts/arialbd.ttf"
 FADE = 0.4  # tools/make_trailer.py crossfade
 SITE_MB = 27  # target for the page's 720p copy; the Day 5 cut came out 11% over its target (30 MB asked, 33.3 MB made)
 
-# name -> (clip, seconds), for the Day 12 recording of 2026-12-15. RV = the staged ground reveals of tools/reveal_clip.py,
+# name -> (clip, seconds), for the Day 13 recording of 2026-12-15 (Day 12's mythic reveal and cutscenes kept). RV = the staged ground reveals of tools/reveal_clip.py,
 # CI = the hub cutscenes of tools/cine_clip.py
 RV, CI = "../../day4_reveal/", "../../cine/"
-LEG, MYT, SEC, MUL = (RV + f"d12r_pc_16x9_{n}.mp4" for n in ("legendary", "mythic", "secret", "multi"))
-WINGS, UNBOX, MERGE, INDEX, GRAND, POP = (CI + n + ".mp4" for n in ("d12f_pc_16x9_wings6", "d12h_pc_16x9_unbox", "d12h_pc_16x9_merge",
+LEG, SEC = (RV + f"d13r_pc_16x9_{n}.mp4" for n in ("legendary", "secret"))
+MYT, MUL = RV + "d12r_pc_16x9_mythic.mp4", RV + "d13a_pc_16x9_multi.mp4"
+WINGS, UNBOX, MERGE, INDEX, GRAND, POP = (CI + n + ".mp4" for n in ("d12f_pc_16x9_wings6", "d13h_pc_16x9_unbox", "d12h_pc_16x9_merge",
                                                                        "d12h_pc_16x9_index", "d12h_pc_16x9_grand", "d12e_pc_16x9_pop"))
 F30, TOUR, ROUTE = "01_first30.mp4", "02_tour.mp4", "05_route.mp4"
 STILLS = {
@@ -28,7 +29,8 @@ STILLS = {
     "pen_walk": ("09_plot.mp4", 3.4), "pen_walk2": ("09_plot.mp4", 9.4),
     "fly_z1": (ROUTE, 1.4), "fly_z2": (ROUTE, 3.4), "fly_z3": (ROUTE, 6.4), "fly_z4": (ROUTE, 9.4), "fly_z5": (ROUTE, 12.4), "fly_z6": (ROUTE, 16.4),
     "rv_fall": (LEG, 2.0), "rv_odds": (LEG, 6.0), "rv_wide": (LEG, 7.0), "rv_legendary": (LEG, 10.0), "rv_summary": (LEG, 14.5),
-    "rv_mythic": (MYT, 11.0), "rv_secret_dark": (SEC, 9.2), "rv_secret": (SEC, 12.0), "rv_secret_star": (SEC, 13.1), "rv_three": (MUL, 13.6),
+    "rv_mythic": (MYT, 11.0), "rv_secret_dark": (SEC, 4.6), "rv_secret": (SEC, 11.8), "rv_secret_star": (SEC, 10.7), "rv_three": (MUL, 8.8),
+    "fall_gate": (MUL, 2.8), "odds_secret": (SEC, 7.7),
     "cine_wings": (WINGS, 2.6), "cine_unbox": (UNBOX, 2.6), "cine_merge": (MERGE, 3.0), "cine_index": (INDEX, 3.4), "cine_grand": (GRAND, 2.8),
     "cine_pop": (POP, 1.6),
 }
@@ -38,9 +40,9 @@ SEGMENTS = [
     ("Hub tour", TOUR, 1.0, 19.5),
     ("Pets in your pen", "09_plot.mp4", 0.6, 13.4),
     ("All six sections", ROUTE, 0.6, 29.6),
-    ("Three pets at once", MUL, 0.6, 17.4),
-    ("Mythic reveal", MYT, 0.6, 17.2),
-    ("Secret reveal", SEC, 3.0, 21.0),
+    ("Three pets at once", MUL, 0.6, 16.5),
+    ("Legendary reveal", LEG, 0.6, 16.6),
+    ("Secret reveal", SEC, 0.6, 19.2),
     ("Hub cutscenes", WINGS, 0.8, 5.6),
     (None, UNBOX, 0.8, 5.0),
     (None, MERGE, 0.8, 4.2),
@@ -69,7 +71,7 @@ def sheets():
 
 
 def stills():
-    out = ROOT / "qa" / "day12_stills"
+    out = ROOT / "qa" / "day13_stills"
     out.mkdir(exist_ok=True)
     for name, (clip, t) in STILLS.items():
         ok = run([FFMPEG, "-y", "-loglevel", "error", "-ss", str(t), "-i", str(CLIPS / clip), "-frames:v", "1", "-q:v", "2", str(out / f"{name}.jpg")])

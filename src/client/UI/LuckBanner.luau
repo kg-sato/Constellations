@@ -23,7 +23,10 @@ local LuckBanner = {}
 local C = UITheme.Colors
 local hex = Color3.fromHex
 local CENTER = Vector2.new(0.5, 0.5)
-local W, H = 0.83, 0.205 -- panel size in layout units (shares of the screen height)
+-- panel size in layout units (shares of the screen height): Day 13 the clover and tag stick out, so the slab is a
+-- little wider than UITheme.POPUP and its whole outline matches the offer card (it was 0.83 wide, twice the card)
+local W = UITheme.POPUP.W * 1.15
+local H = W * 0.205 / 0.83
 local QUEUE = 4
 local GAP_SECONDS = 0.35
 

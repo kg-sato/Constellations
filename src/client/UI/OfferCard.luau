@@ -165,8 +165,11 @@ function OfferCard.Layout(mt, maxW)
 	end
 	local touch = mt.Touch
 	local bh = if touch then 0.07 * mt.M else 0.056 -- the button and the X keep their 46 px on touch
-	local h = math.max(0.2, bh * 2.6)
-	local w = math.min(h * 2.1, maxW or 0.8)
+	local P = UITheme.POPUP -- the same box as the launch card and the luck banner
+	-- touch grows like the banner (Soft) but never below the 46 px button floor: TouchH * M made it 0.41 tall on phones
+	-- the 3 x button floor leaves the name line ~20 px under the 46 px header and button; 2.3 wide keeps it the banner's width
+	local h = math.max(P.H * (if touch then mt.Soft else 1), bh * (if touch then 3 else 2.6))
+	local w = math.min(h * (if touch then 2.3 else P.W / P.H), maxW or 0.8)
 	el.Group.Size = UDim2.fromScale(w, h)
 	el.Group.Position = UDim2.fromScale(0.5, 0.025)
 	local pad = h * 0.05

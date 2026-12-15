@@ -176,6 +176,7 @@ local function build()
 	-- the last line shown; the content keeps its full-height frame, so nothing inside moves or squashes
 	local back = UITheme.panel(sum, { Name = "Back", Color = INDIGO, Size = UDim2.fromScale(1, 1), ZIndex = 4, Stroke = 0.012, Corner = 0.06 })
 	back.AnchorPoint = Vector2.new(0.5, 0)
+	back:SetAttribute("AnchorReason", "top edge: ShowSummary cuts the slab off under the last line shown")
 	back.Position = UDim2.fromScale(0.5, 0)
 	el.Back = back
 	local panel = UITheme.frame(sum, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 })

@@ -8,12 +8,15 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 IMG = ROOT / "qa" / "review" / "site" / "img"
 WIDTH, QUALITY = 1280, 80
-S12 = "qa/day12_stills/"  # frames cut from the recorded clips (tools/review_play.py, reveal_clip.py, cine_clip.py, review_cut.py)
+S12 = "qa/day13_stills/"  # frames cut from the recorded clips (tools/review_play.py, reveal_clip.py, cine_clip.py, review_cut.py)
 MAP = {n: S12 + n + ".jpg" for n in [
     "ftue_spawn", "ftue_launch", "ftue_wake", "ftue_pet", "hub_play", "hub_pens", "wingshop", "shrine", "pad_power", "pen_walk", "pen_walk2",
     "fly_z1", "fly_z2", "fly_z3", "fly_z4", "fly_z5", "fly_z6", "rv_fall", "rv_odds", "rv_wide", "rv_legendary", "rv_summary", "rv_mythic",
-    "rv_secret_dark", "rv_secret", "rv_secret_star", "rv_three", "cine_wings", "cine_unbox", "cine_merge", "cine_index", "cine_grand", "cine_pop"]}
+    "rv_secret_dark", "rv_secret", "rv_secret_star", "rv_three", "fall_gate", "odds_secret", "cine_wings", "cine_unbox", "cine_merge", "cine_index", "cine_grand", "cine_pop"]}
 MAP.update({
+    # Day 13: three pets at once on a phone, the six gem modifiers, the Diamond banner and the new wing card
+    "cards_phone": "qa/d13_stills/cards_phone.jpg", "mods_grid": "qa/d13_stills/mods_grid.jpg",
+    "mods_banner": "qa/d13_mods/pc_16x9_02_banner.png", "offer_wings": "qa/d13_ui/pc_16x9_07_offer.png", "offer_level": "qa/d13_ui/pc_16x9_08_offer.png",
     # Day 12: gifts, island, colours and impact (qa/d12_stills = frames cut by hand from the d12d/d12f/d12g films), softer wings
     "gifts_pc": "qa/d12a/pc_16x9_02_Gifts.png", "gifts_phone": "qa/d12a/phone_20x9_02_Gifts.png",
     "hud_pc": "qa/d12_ui2/pc_16x9.png", "hud_phone": "qa/d12_ui2/phone_20x9.png",
@@ -31,6 +34,7 @@ MAP.update({f"pets_zone{i}": f"qa/pets_v5/lineup_s{i}.png" for i in range(1, 7)}
 for s in ["Shop", "Wings", "Pets", "Index", "Daily", "Odds", "Settings"]:
     MAP["pc_" + s] = f"qa/screens/pc_16x9/{s}.png"
     MAP["phone_" + s] = f"qa/screens/phone_20x9/{s}.png"
+MAP["pc_Pets"] = "qa/d13_ui/pc_16x9_00_Pets.png"  # Day 13: the sweep kept the morning's Pets picture on PC
 
 # name -> (left, top, right, bottom) as fractions of the source: the Day 6 lineups are turned to a three-quarter view,
 # which makes the row wider and the pets small in the full frame

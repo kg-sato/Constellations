@@ -165,7 +165,7 @@ local function setFromX(x)
 end
 
 -- card size in layout units (touch multiplies by M): wider on touch so MAX / X reach 46 px and the title still fits
-local CARD = { W = 0.56, H = 0.215, TouchW = 0.62, TouchH = 0.245 }
+local CARD = UITheme.POPUP
 
 local builtTouch = nil -- input mode the elements were built for
 

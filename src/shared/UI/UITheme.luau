@@ -421,6 +421,9 @@ end
 -- Modal chassis panel (Day 10, owner's reference): a solid near-black container with small round corners and a thick
 -- black outline; the colour comes from the header and the cards. o: Name, Size, Position, ZIndex
 UITheme.PANEL_CORNER = 0.022
+-- Day 13: one size for every pop-up card (the launch power card, the offer card, the luck banner), in layout units
+-- (shares of the screen height; touch multiplies by mt.M). The offer card was half the banner's width.
+UITheme.POPUP = { W = 0.56, H = 0.215, TouchW = 0.62, TouchH = 0.245 }
 function UITheme.panel(parent, o)
 	o = o or {}
 	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Transparency = 0, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
