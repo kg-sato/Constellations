@@ -41,22 +41,33 @@ PetsConfig.Sizes = {
 }
 
 -- Sky Event mutation (rolled with EventsConfig.ModifierRollChance only while that event is active).
+-- Name = display name. Tier = place on the variant ladder (1 = commonest; event mutations have none). IncomeMult stays
+-- a whole number: the Odds screen prints it with %d.
 PetsConfig.Mutations = {
-	None = { IncomeMult = 1, StatMult = 1, Color = Color3.fromRGB(255, 255, 255) },
-	Solar = { IncomeMult = 6, StatMult = 1.4, Color = Color3.fromRGB(255, 170, 40) },
-	Storm = { IncomeMult = 12, StatMult = 1.7, Color = Color3.fromRGB(60, 220, 255) },
-	Eclipse = { IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(140, 60, 220) },
+	None = { Name = "None", IncomeMult = 1, StatMult = 1, Color = Color3.fromRGB(255, 255, 255) },
+	Solar = { Name = "Solar", IncomeMult = 6, StatMult = 1.4, Color = Color3.fromRGB(255, 170, 40) },
+	Storm = { Name = "Storm", IncomeMult = 12, StatMult = 1.7, Color = Color3.fromRGB(60, 220, 255) },
+	Eclipse = { Name = "Eclipse", IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(140, 60, 220) },
 	-- Variants (added 2026-12-07 on the user's request): recolours of the same model, rolled on every hatch.
-	Golden = { IncomeMult = 3, StatMult = 1.25, Color = Color3.fromRGB(255, 196, 50) },
-	Rainbow = { IncomeMult = 8, StatMult = 1.5, Color = Color3.fromRGB(255, 90, 200) },
-	Cosmic = { IncomeMult = 25, StatMult = 2, Color = Color3.fromRGB(40, 36, 110) },
+	-- Day 13 (owner: more and stronger modifiers): six steps, each clearly stronger. The saved ids Golden / Rainbow /
+	-- Cosmic stay, and none of them got weaker.
+	Golden = { Name = "Golden", Tier = 1, IncomeMult = 3, StatMult = 1.25, Color = Color3.fromRGB(255, 196, 50) },
+	Emerald = { Name = "Emerald", Tier = 2, IncomeMult = 4, StatMult = 1.35, Color = Color3.fromRGB(30, 215, 110) },
+	Ruby = { Name = "Ruby", Tier = 3, IncomeMult = 6, StatMult = 1.45, Color = Color3.fromRGB(225, 30, 70) },
+	Diamond = { Name = "Diamond", Tier = 4, IncomeMult = 8, StatMult = 1.6, Color = Color3.fromRGB(185, 242, 255) },
+	Rainbow = { Name = "Rainbow", Tier = 5, IncomeMult = 12, StatMult = 1.8, Color = Color3.fromRGB(255, 90, 200) },
+	Cosmic = { Name = "Cosmic", Tier = 6, IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(40, 36, 110) },
 }
 
 -- Variant roll when no event mutation hit; rarest first, chances are independent of luck and rarity.
+-- Day 13: about 1 roll in 3.2 gets one (was 1 in 9); tools/playtest_sim.py keeps every section within 12 % of before.
 PetsConfig.Variants = {
-	{ Id = "Cosmic", Chance = 0.005 },
+	{ Id = "Cosmic", Chance = 0.006 },
 	{ Id = "Rainbow", Chance = 0.025 },
-	{ Id = "Golden", Chance = 0.08 },
+	{ Id = "Diamond", Chance = 0.03 },
+	{ Id = "Ruby", Chance = 0.045 },
+	{ Id = "Emerald", Chance = 0.07 },
+	{ Id = "Golden", Chance = 0.14 },
 }
 
 -- Active Equip Slot stats by rarity tier (index = Tier). The species Role stat gets RoleBoost x.
@@ -83,7 +94,8 @@ PetsConfig.RevealPlunge = 1.6
 -- (client WakeReveal); "Ground" = Day 9; "Aerial" = Day 3. Wake's beats in seconds after the 0.45 s stall; Rarities'
 -- WakeSeconds is their sum from stamina 0 to the summary for one pet (FlightServer's auto-return follows it).
 PetsConfig.RevealStyle = "Wake"
-PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0.9, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.7 }, SecretBlack = 0.8 }
+-- Day 13: PerExtraPet 0, every pet's card shows at once (no look at each extra pet any more)
+PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.7 }, SecretBlack = 0.8 }
 
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,

@@ -230,10 +230,15 @@ end
 -- (checked 2026-12-07), so previews get the multiply only. fill = Highlight FillTransparency, fillColor = Highlight
 -- colour (nil = modifier colour), mul = how far Part.Color moves from white to the modifier colour, tint = Part.Color
 -- used instead of mul when a Highlight is on, outline = Highlight edge (nil = modifier colour).
-type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: boolean? }
+-- rainbow = saturation of a hue that cycles over body and fill (Rainbow; Day 13: Diamond's faint fire).
+type MutStyle = { fill: number, mul: number, fillColor: Color3?, tint: Color3?, outline: Color3?, material: Enum.Material?, rainbow: number? }
 local MUT_STYLE: { [string]: MutStyle } = {
 	Golden = { fill = 0.3, mul = 1, fillColor = Color3.fromRGB(255, 186, 20), tint = Color3.fromRGB(255, 226, 150), outline = Color3.fromRGB(255, 240, 160), material = Enum.Material.Foil },
-	Rainbow = { fill = 0.4, mul = 0.8, outline = WHITE, rainbow = true },
+	-- Day 13 gems: Glass for the shine (the Highlight covers most of it in the world, previews show it)
+	Emerald = { fill = 0.35, mul = 0.85, fillColor = Color3.fromRGB(10, 190, 90), tint = Color3.fromRGB(190, 255, 215), outline = Color3.fromRGB(150, 255, 190), material = Enum.Material.Glass },
+	Ruby = { fill = 0.3, mul = 0.85, fillColor = Color3.fromRGB(190, 10, 45), tint = Color3.fromRGB(255, 185, 195), outline = Color3.fromRGB(255, 110, 130), material = Enum.Material.Glass },
+	Diamond = { fill = 0.35, mul = 0.5, outline = Color3.fromRGB(215, 248, 255), material = Enum.Material.Glass, rainbow = 0.2 },
+	Rainbow = { fill = 0.4, mul = 0.8, outline = WHITE, rainbow = 0.7 },
 	Cosmic = { fill = 0.45, mul = 1, fillColor = Color3.fromRGB(24, 14, 60), tint = Color3.fromRGB(70, 60, 150), outline = Color3.fromRGB(140, 225, 255) },
 }
 local MUT_DEFAULT: MutStyle = { fill = 0.6, mul = MUT_TINT }
@@ -241,7 +246,7 @@ local MUT_DEFAULT: MutStyle = { fill = 0.6, mul = MUT_TINT }
 -- destroyed pet keeps its slot. Upgrade to nearest-first if players see untinted modifier pets in busy servers.
 local HIGHLIGHT_CAP = 24
 local highlights: { Highlight } = {}
-type Rainbow = { parts: { BasePart }, h: Highlight? }
+type Rainbow = { parts: { BasePart }, h: Highlight?, sat: number, mul: number }
 local rainbows: { Rainbow } = {}
 
 local function takeHighlight(): boolean
@@ -302,7 +307,7 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 		h = hl
 	end
 	if st.rainbow and #tinted > 0 then
-		table.insert(rainbows, { parts = tinted, h = h })
+		table.insert(rainbows, { parts = tinted, h = h, sat = st.rainbow, mul = st.mul })
 	end
 	if aura then
 		local body = model:FindFirstChild("Body", true)
@@ -321,13 +326,14 @@ local function stepRainbows(now: number)
 		return
 	end
 	rainbowNext = now + RAINBOW_STEP
-	local c = Color3.fromHSV((now * 0.2) % 1, 0.7, 1)
-	local tint = WHITE:Lerp(c, (MUT_STYLE.Rainbow :: MutStyle).mul)
+	local hue = (now * 0.2) % 1
 	for i = #rainbows, 1, -1 do
 		local r = rainbows[i]
 		if r.parts[1].Parent == nil then
 			table.remove(rainbows, i)
 		else
+			local c = Color3.fromHSV(hue, r.sat, 1)
+			local tint = WHITE:Lerp(c, r.mul)
 			for _, part in r.parts do
 				part.Color = tint
 			end

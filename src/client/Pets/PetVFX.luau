@@ -694,19 +694,25 @@ end
 
 -- Day 11: how loud each modifier is. rate = sparks a second, star = big slow twinkles a second, light = glow on the
 -- ground and the pets beside it (no shadows; only on the rare ones, so a full pen stays cheap).
-local AURA: { [string]: { rate: number, star: number, light: number } } = {
-	Golden = { rate = 8, star = 1.2, light = 0 },
-	Solar = { rate = 12, star = 1.5, light = 1.2 },
-	Storm = { rate = 14, star = 2, light = 1.4 },
-	Rainbow = { rate = 14, star = 2.2, light = 1.2 },
-	Eclipse = { rate = 16, star = 2, light = 1.2 },
-	Cosmic = { rate = 18, star = 3, light = 1.6 },
+-- Day 13: size = spark and twinkle size. The variant ladder (Golden .. Cosmic) grows on every step; about 1 pet in 3
+-- now wears one, so lights stay on the two rarest.
+local AURA: { [string]: { rate: number, star: number, light: number, size: number } } = {
+	Golden = { rate = 8, star = 1.2, light = 0, size = 1 },
+	Emerald = { rate = 9, star = 1.4, light = 0, size = 1.05 },
+	Ruby = { rate = 10, star = 1.6, light = 0, size = 1.1 },
+	Diamond = { rate = 12, star = 2, light = 0, size = 1.15 },
+	Solar = { rate = 12, star = 1.5, light = 1.2, size = 1 },
+	Storm = { rate = 14, star = 2, light = 1.4, size = 1 },
+	Rainbow = { rate = 14, star = 2.2, light = 1.2, size = 1.2 },
+	Eclipse = { rate = 16, star = 2, light = 1.2, size = 1 },
+	Cosmic = { rate = 18, star = 3, light = 1.6, size = 1.3 },
 }
 
 -- Mutation aura: sparks and twinkles from the given part's volume. Returns the spark emitter.
 function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number): ParticleEmitter
 	local dark = mut == "Eclipse"
-	local e = emitter(part, color, if dark then Color3.fromRGB(40, 20, 70) else WHITE, 0.35 * scale, 0.8, 1.6, if dark then 0.15 else 1)
+	local a = AURA[mut] or AURA.Golden
+	local e = emitter(part, color, if dark then Color3.fromRGB(40, 20, 70) else WHITE, 0.35 * scale * a.size, 0.8, 1.6, if dark then 0.15 else 1)
 	if mut == "Rainbow" then
 		e.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
@@ -716,8 +722,13 @@ function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number):
 		})
 	elseif mut == "Cosmic" then -- white star sparks over the dark navy body
 		e.Color = ColorSequence.new(WHITE, Color3.fromRGB(120, 220, 255))
+	elseif mut == "Diamond" then -- white glints with a pale fire
+		e.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, WHITE),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 245, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 215, 245)),
+		})
 	end
-	local a = AURA[mut] or AURA.Golden
 	e.Rate = a.rate
 	e.Drag = 0
 	e.Transparency = seq(0.1, 1)
@@ -726,7 +737,7 @@ function PetVFX.Aura(part: BasePart, mut: string, color: Color3, scale: number):
 	local star = emitter(part, WHITE, color, 0.9 * scale, 0.7, 1.1, 1)
 	star.Name = "MutationStar"
 	star.Color = ColorSequence.new(WHITE, if dark or mut == "Cosmic" then Color3.fromRGB(150, 220, 255) else color)
-	star.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.9 * scale), NumberSequenceKeypoint.new(1, 0) })
+	star.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.9 * scale * a.size), NumberSequenceKeypoint.new(1, 0) })
 	star.Transparency = seq(0, 0.3)
 	star.Speed = NumberRange.new(0)
 	star.Rate = a.star

@@ -4,6 +4,8 @@
 -- Speed x StaminaSeconds ~= the end of the matching section. Day 3: StaminaSeconds x 1.5 with the 1.5x corridor
 -- (60x7.5=450, 100x9.75=975, 140x11.25=1575, 180x12.9=2322, 220x14.25=3135, 250x15=3750); Speed and Cost unchanged.
 -- PERFECT timing (x1.15), Star Rings and Wing Power push past it, so T6 + Perfect reaches 4,050.
+-- Day 13: tiers 5 and 6 cost about 8% more (6M to 6.5M, 80M to 86M): the stronger, commoner pet modifiers brought them
+-- 14-19% closer in the playtest sim.
 
 export type WingDef = {
 	Tier: number,
@@ -30,8 +32,8 @@ WingsConfig.List = {
 	{ Tier = 2, Id = "PrismFeathers", Name = "Prism Feathers", Speed = 100, StaminaSeconds = 9.75, Cost = 800, WingPowerMult = 1.5, Refs = { Front = "REF-037", Back = "REF-038", Trail = "REF-039" }, Colors = { Primary = c(255, 200, 240), Secondary = c(150, 220, 255), Trail = c(255, 170, 230) } },
 	{ Tier = 3, Id = "ThunderWings", Name = "Thunderbolt Wings", Speed = 140, StaminaSeconds = 11.25, Cost = 20000, WingPowerMult = 2.2, Refs = { Front = "REF-040", Back = "REF-041", Trail = "REF-042" }, Colors = { Primary = c(60, 170, 255), Secondary = c(200, 240, 255), Trail = c(60, 230, 255) } },
 	{ Tier = 4, Id = "AeroJets", Name = "Aero Jet Wings", Speed = 180, StaminaSeconds = 12.9, Cost = 350000, WingPowerMult = 3.2, Refs = { Front = "REF-043", Back = "REF-044", Trail = "REF-045" }, Colors = { Primary = c(245, 248, 255), Secondary = c(60, 210, 255), Trail = c(90, 230, 255) } },
-	{ Tier = 5, Id = "LunarShards", Name = "Lunar Crystal Wings", Speed = 220, StaminaSeconds = 14.25, Cost = 6e6, WingPowerMult = 4.5, Refs = { Front = "REF-046", Back = "REF-047", Trail = "REF-048" }, Colors = { Primary = c(190, 215, 255), Secondary = c(120, 160, 255), Trail = c(210, 225, 255) } },
-	{ Tier = 6, Id = "GalaxyWings", Name = "Galaxy Starlight Wings", Speed = 250, StaminaSeconds = 15.0, Cost = 80e6, WingPowerMult = 6.5, Refs = { Front = "REF-049", Back = "REF-050", Trail = "REF-051" }, Colors = { Primary = c(150, 60, 220), Secondary = c(255, 200, 70), Trail = c(220, 120, 255) } },
+	{ Tier = 5, Id = "LunarShards", Name = "Lunar Crystal Wings", Speed = 220, StaminaSeconds = 14.25, Cost = 6.5e6, WingPowerMult = 4.5, Refs = { Front = "REF-046", Back = "REF-047", Trail = "REF-048" }, Colors = { Primary = c(190, 215, 255), Secondary = c(120, 160, 255), Trail = c(210, 225, 255) } },
+	{ Tier = 6, Id = "GalaxyWings", Name = "Galaxy Starlight Wings", Speed = 250, StaminaSeconds = 15.0, Cost = 86e6, WingPowerMult = 6.5, Refs = { Front = "REF-049", Back = "REF-050", Trail = "REF-051" }, Colors = { Primary = c(150, 60, 220), Secondary = c(255, 200, 70), Trail = c(220, 120, 255) } },
 } :: { WingDef }
 
 function WingsConfig.Get(tier: number): WingDef?
