@@ -372,7 +372,7 @@ local function land(player: Player, run: Run, claimedS: number)
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
 	if stardustMult > 1 then
-		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Stardust", Kind = "Lime" })
+		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Stardust", Kind = "Lime", Icon = "icon_stardust" })
 	end
 	if type(data) == "table" then
 		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]
@@ -381,13 +381,13 @@ local function land(player: Player, run: Run, claimedS: number)
 		local pet = 1 + num(equipStats(data).WingPowerPct, 0) / 100
 		wingPower = math.max(0, math.floor(finalS * num(zone.WingPowerPerStud, 0) * num(wing.WingPowerMult, 1) * overdrive * pass * pet))
 		if overdrive > 1 then
-			table.insert(boosts, { Text = "x" .. overdrive .. " Overdrive", Kind = "Purple" })
+			table.insert(boosts, { Text = "x" .. overdrive .. " Overdrive", Kind = "Purple", Icon = "icon_overdrive" })
 		end
 		if pass > 1 then
-			table.insert(boosts, { Text = "x2 Wing Power", Kind = "Gold" })
+			table.insert(boosts, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" })
 		end
 		if pet > 1 then
-			table.insert(boosts, { Text = "+" .. math.floor((pet - 1) * 100 + 0.5) .. "% Pet", Kind = "Sky" })
+			table.insert(boosts, { Text = "+" .. math.floor((pet - 1) * 100 + 0.5) .. "% Pet", Kind = "Sky", Icon = "icon_paw" })
 		end
 		if pm then
 			pm.AddStardust(player, landingStardust, "Gameplay", "FlightLanding")

@@ -38,8 +38,10 @@ RevealUI.ContinuePressed = Signal.new()
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 local INDIGO = Color3.fromRGB(40, 30, 104) -- Day 12: the section card (the near-black slab read as a hole)
-local SUM_NAVY = Color3.fromRGB(30, 38, 66) -- Day 14: the rewards card body under its gold header (Snipe's shop window)
-local SUM_HEAD, SUM_ROW, SUM_GAP = 0.17, 0.115, 0.025 -- rewards card header, row height and row gap (card heights)
+local SUM_INK = Color3.fromRGB(28, 14, 56) -- Day 15: the rewards showcase's outlines, caption tabs and glow (deep plum)
+local SUM_FONT = Enum.Font.LuckiestGuy -- Day 15: the chunky cartoon face for the title and the counts
+local TILE_Y, TILE_H, TILE_R = 0.53, 0.42, 0.9 -- reward tile centre, height (showcase heights) and width / height
+local BOOST_H = 0.09 -- boost chip row height
 
 local gui = nil
 local el = {}
@@ -50,8 +52,8 @@ local summaryToken = 0
 local tapPulse = nil
 
 local CARD_R = 2.6 -- pet card width / height
-local SUM_R = 1.3 -- summary panel width / height
-local TAP_SIZE = UDim2.fromScale(0.6, 0.075)
+local SUM_R = 1.5 -- rewards showcase width / height
+local TAP_SIZE = UDim2.fromScale(0.6, 0.06)
 local MS_R = 1.25 -- milestone card width / height
 local BAR_H = 0.09 -- letterbox bar height (share of the full screen)
 local NUMERALS = { "I", "II", "III", "IV", "V", "VI" }
@@ -174,46 +176,81 @@ local function build()
 	local sum = UITheme.cluster(gui, "Summary", nil, nil, 5)
 	sum.Visible = false
 	el.Summary = sum
-	-- Day 14 (owner: "needs a severe revamp", the colours, the big unfinished icons and the small Best text): Snipe for
-	-- Baddies' window look. A gold header bar over a deep navy slab that ShowSummary cuts off under the last line shown,
-	-- plain rows with a small icon and a big number, a plain "Best 1 in N" line and the run's boosts as tags.
-	local back = UITheme.panel(sum, { Name = "Back", Color = SUM_NAVY, Size = UDim2.fromScale(1, 1), ZIndex = 4, Stroke = 0.012, Corner = 0.06 })
-	back.AnchorPoint = Vector2.new(0.5, 0)
-	back:SetAttribute("AnchorReason", "top edge: ShowSummary cuts the slab off under the last line shown")
-	back.Position = UDim2.fromScale(0.5, 0)
-	el.Back = back
+	-- Day 15 (owner: the Day 14 card was "disgustingly basic", its colours, layout, text, font size and borders all
+	-- wrong; remake it from scratch in another style): no window at all. A loot showcase over a soft dark glow and slow
+	-- gold rays: a tilted LANDED! title in a chunky font, one big glossy tile per reward (dark caption tab on its top
+	-- edge, the icon on its own rays, a huge count-up), then the run's boosts as icon chips.
 	local panel = UITheme.frame(sum, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	el.Panel = panel
-	-- on the full-height panel, not the slab: the slab's height animates and would squash the bar
-	el.Title = UITheme.header(panel, "REWARDS", "HeaderGold", SUM_HEAD, 0.06)
+	UITheme.glow(panel, UDim2.fromScale(0.5, 0.53), UDim2.fromScale(1.15, 1.15), SUM_INK, 0.62, 3)
+	UITheme.rays(panel, { Color = C.Gold, Alpha = 0.32, Size = 1.3, Position = UDim2.fromScale(0.5, TILE_Y), Spin = 24, ZIndex = 4 })
 
-	-- rows: icon a little taller than the text, number and name on one line, left aligned at the same edge
-	local function row(name, icon, y, color)
-		local _, _, l = UITheme.iconLabel(panel, icon, { Name = name, Ratio = 0.84 * SUM_R / SUM_ROW, IconScale = 1.0, Size = UDim2.fromScale(0.84, SUM_ROW), Position = UDim2.fromScale(0.5, y), Text = "", Color = color, Stroke = 0.13, ZIndex = 7 })
-		return l
+	local title = UITheme.label(panel, { Name = "Title", Text = "LANDED!", Font = SUM_FONT, Size = UDim2.fromScale(0.84, 0.2), Position = UDim2.fromScale(0.5, 0.105), ZIndex = 10, Stroke = 0.14 })
+	title.Rotation = -3
+	local tStroke = title:FindFirstChildOfClass("UIStroke")
+	if tStroke then
+		tStroke.Color = SUM_INK
 	end
-	el.StardustText = row("Stardust", "icon_stardust", 0.28, C.Cash)
-	el.WingText = row("WingPower", "icon_wingpower", 0.28 + SUM_ROW + SUM_GAP, C.Cyan)
-	el.BestText = row("Best", "icon_star", 0.28 + 2 * (SUM_ROW + SUM_GAP), C.White)
-	el.BestRow = el.BestText.Parent
-	-- the run's boosts: up to four tags in one row (x4 Overdrive, x2 Wing Power, +20% Pet, x1.25 Luck)
-	el.Boosts = UITheme.frame(panel, { Name = "Boosts", Transparency = 1, Size = UDim2.fromScale(0.9, 0.085), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 7, Visible = false })
+	el.TitleGrad = Instance.new("UIGradient")
+	el.TitleGrad.Rotation = 90
+	el.TitleGrad.Parent = title
+	UITheme.shadowText(title, { Offset = 0.09, Alpha = 0.45, Color = SUM_INK })
+	el.Title = title
+	el.BreakText = UITheme.label(panel, { Name = "BreakReward", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.92, 0.07), Position = UDim2.fromScale(0.5, 0.235), ZIndex = 10, Stroke = 0.12 })
+	el.BreakText.Visible = false
+
+	-- one reward tile: holder (popped) > drop shadow + clipped glossy body (stars, rays, white inner rim, icon, count)
+	-- and the caption tab across its top edge, outside the clip
+	local function tile(name, caption, icon, pair)
+		local h = UITheme.frame(panel, { Name = name, Transparency = 1, Size = UDim2.fromScale(TILE_H * TILE_R / SUM_R, TILE_H), Position = UDim2.fromScale(0.5, TILE_Y), ZIndex = 6 })
+		local drop = UITheme.frame(h, { Name = "Drop", Color = SUM_INK, Transparency = 0.3, Position = UDim2.fromScale(0.5, 0.54), ZIndex = 6 })
+		UITheme.corner(drop, 0.16)
+		local body = UITheme.frame(h, { Name = "Body", ZIndex = 7 })
+		body.ClipsDescendants = true
+		local grad = UITheme.gradient(body, pair, 90)
+		UITheme.corner(body, 0.16)
+		UITheme.stroke(body, 0.035, SUM_INK, Enum.ApplyStrokeMode.Border)
+		UITheme.stars(body, 0.18, 0.3, 7)
+		UITheme.rays(body, { Alpha = 0.34, Size = 0.78, Position = UDim2.fromScale(0.5, 0.42), Spin = 12, ZIndex = 7 })
+		UITheme.gloss(body, 0.26)
+		local rim = UITheme.frame(body, { Name = "Rim", Transparency = 1, Size = UDim2.fromScale(0.9, 0.92), ZIndex = 8 })
+		UITheme.corner(rim, 0.13)
+		local rs = UITheme.stroke(rim, 0.022, C.White, Enum.ApplyStrokeMode.Border)
+		rs.Transparency = 0.2
+		UITheme.icon(body, icon, { Name = "Icon", Size = UDim2.fromScale(0.62, 0.48), Position = UDim2.fromScale(0.5, 0.43), ZIndex = 9 })
+		local amount = UITheme.label(body, { Name = "Amount", Text = "", Font = SUM_FONT, Size = UDim2.fromScale(0.9, 0.24), Position = UDim2.fromScale(0.5, 0.8), ZIndex = 12, Stroke = 0.13 })
+		local as = amount:FindFirstChildOfClass("UIStroke")
+		if as then
+			as.Color = SUM_INK
+		end
+		local tab = UITheme.pill(h, { Name = "Caption", Color = SUM_INK, Text = caption, Size = UDim2.fromScale(0.96, 0.15), Position = UDim2.fromScale(0.5, 0.015), ZIndex = 13, Stroke = 0.05, Gloss = false, TextStroke = 0.05, LabelSize = UDim2.fromScale(0.9, 0.66) })
+		local tabStroke = tab:FindFirstChildOfClass("UIStroke")
+		if tabStroke then
+			tabStroke.Color, tabStroke.Transparency = C.White, 0.15
+		end
+		local tabLabel = tab:FindFirstChild("Label")
+		if tabLabel then -- one line that shrinks to fit: wrapped, "WING POWER" lost "POWER" on phones
+			tabLabel.TextWrapped = false
+			tabLabel.TextScaled = true
+		end
+		return { Holder = h, Amount = amount, Grad = grad, Caption = tabLabel }
+	end
+	el.SumTiles = {
+		Stardust = tile("Stardust", "STARDUST", "icon_stardust", { Color3.fromHex("#8CFF4F"), Color3.fromHex("#1FB83A") }), -- the HUD's Stardust green
+		Wing = tile("WingPower", "WING POWER", "icon_wingpower", { Color3.fromHex("#4FE0FF"), Color3.fromHex("#1F6BFF") }),
+		Best = tile("Best", "BEST PET", "icon_star", { Color3.fromHex("#FFC93C"), Color3.fromHex("#FF7A1A") }),
+	}
+
+	-- the run's boosts: up to four chips in one row (x4 Overdrive, x2 Wing Power, +20% Pet, x1.25 Luck)
+	el.Boosts = UITheme.frame(panel, { Name = "Boosts", Transparency = 1, Size = UDim2.fromScale(0.98, BOOST_H), Position = UDim2.fromScale(0.5, 0.835), ZIndex = 9, Visible = false })
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
-	list.Padding = UDim.new(0.02, 0)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0.015, 0)
 	list.Parent = el.Boosts
-
-	local bt, _, btGrad = UITheme.ribbon(panel, { Name = "Breakthrough", Text = "BREAKTHROUGH!", Color = Color3.fromRGB(233, 66, 206), Size = UDim2.fromScale(0.93, 0.13), Position = UDim2.fromScale(0.5, 0.54), ZIndex = 8, Visible = false })
-	el.Break, el.BreakGrad = bt, btGrad
-	local btLabel = bt:FindFirstChild("Label")
-	if btLabel then
-		btLabel.Size = UDim2.fromScale(0.95, 0.74) -- "BREAKTHROUGH! RAINBOW CLOUDLANDS" wrapped and clipped at 12 px on phones
-	end
-	el.BreakText = UITheme.label(panel, { Name = "BreakReward", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.86, 0.075), Position = UDim2.fromScale(0.5, 0.66), ZIndex = 8, Stroke = 0.1 })
-	el.BreakText.Visible = false
-	el.Tap = UITheme.label(panel, { Name = "TapToContinue", Text = "Tap to continue", Size = TAP_SIZE, Position = UDim2.fromScale(0.5, 0.91), ZIndex = 8, Stroke = 0.1 })
+	el.Tap = UITheme.label(panel, { Name = "TapToContinue", Text = "TAP TO CONTINUE", Size = TAP_SIZE, Position = UDim2.fromScale(0.5, 0.955), ZIndex = 10, Stroke = 0.12 })
 	el.Tap.Visible = false
 
 	------------------------------------------------------------------------------------------------ teaser line
@@ -347,8 +384,11 @@ local function layout(mt)
 	-- frames them there from SummaryLeft); on touch its right edge stays left of the jump button. A narrow screen shrinks
 	-- the card a little to keep 0.38 of the width open.
 	local right = if mt.Touch then 0.84 else 0.97
-	local sw = math.min(0.66 * k, 0.9 * mt.W / mt.H, 0.86 * SUM_R)
+	local sw = math.min(0.72 * k, 0.9 * mt.W / mt.H, 0.8 * SUM_R)
 	sw = math.max(0.78 * sw, math.min(sw, (right - 0.41) * mt.W / mt.H))
+	if mt.Touch then -- a phone's 280 px of height: the showcase takes 0.83 of it, or "WING POWER" and the chips fell under 12 px
+		sw = math.min(1.25, 0.8 * mt.W / mt.H)
+	end
 	el.Summary.Size = UDim2.fromScale(sw, sw / SUM_R)
 	el.Summary.Position = UDim2.fromScale(right - UITheme.ux(mt, sw) / 2, 0.5)
 	-- the section card takes the rewards card's place, so the rider stays in view on the left through both beats
@@ -391,8 +431,8 @@ function RevealUI.Mount(playerGui)
 				RevealUI.Hide()
 				return
 			end
-			RevealUI.ShowSummary({ Stardust = 1100, WingPower = 50, Boosts = if qa == "boosts" then { { Text = "x2 Overdrive", Kind = "Purple" }, { Text = "x2 Wing Power", Kind = "Gold" } } else nil },
-				if qa == "break" then { Name = "Rainbow Cloudlands", ZoneId = 2 } else nil, { "a" }, { { OneIn = 62 } })
+			RevealUI.ShowSummary({ Stardust = 1100, WingPower = 50, Boosts = if qa == "boosts" then { { Text = "x2 Overdrive", Kind = "Purple", Icon = "icon_overdrive" }, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" } } else nil },
+				if qa == "break" then { Name = "Rainbow Cloudlands", ZoneId = 2 } else nil, { "a" }, if qa == "plain" then {} else { { OneIn = 62, Rarity = "Epic" } })
 		end)
 	end
 	-- letterbox bars: their own edge-to-edge gui (the reveal gui keeps the safe insets), under the reveal card
@@ -608,7 +648,8 @@ function RevealUI.ShowPets(list)
 	Impact.Hit(0.15 + 0.85 * (best.Tier - 1) / 6, best.Color)
 end
 
--- rewards = { Stardust, WingPower }; breakthroughReward = HubServer reward table ({ ZoneId, Name, ...fields }) or nil
+-- rewards = { Stardust, WingPower, Boosts = { { Text, Kind, Icon } } }; breakthroughReward = HubServer reward table
+-- ({ ZoneId, Name, ...fields }) or nil; rolled = the run's pets ({ OneIn, Rarity })
 function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	if not gui then
 		return
@@ -619,34 +660,61 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	refreshSkip()
 	hideCards()
 	el.Summary.Visible = true
-	UITheme.countTo(el.StardustText, 0, tonumber(rewards.Stardust) or 0, 1.0, { Prefix = "+" })
-	UITheme.countTo(el.WingText, 0, tonumber(rewards.WingPower) or 0, 1.0, { Prefix = "+" })
+	summaryToken += 1
+	local tok = summaryToken
 
 	local hasBreak = type(breakthroughReward) == "table"
-	el.Break.Visible = hasBreak
+	el.Title.Text = if hasBreak then "NEW SECTION!" else "LANDED!"
+	el.TitleGrad.Color = if hasBreak then ColorSequence.new(Color3.fromHex("#FFE3F6"), Color3.fromHex("#FF4FBF")) else ColorSequence.new(C.White, Color3.fromHex("#FFC21F"))
 	el.BreakText.Visible = hasBreak
 	if hasBreak then
-		local lbl = el.Break:FindFirstChild("Label")
-		if lbl then
-			lbl.Text = "BREAKTHROUGH! " .. string.upper(tostring(breakthroughReward.Name or UIText.zoneName(breakthroughReward.ZoneId)))
-		end
+		local name = tostring(breakthroughReward.Name or UIText.zoneName(breakthroughReward.ZoneId))
 		local reward = UIText.breakthrough(breakthroughReward)
-		el.BreakText.Text = if reward ~= "" then reward else "New section reached!"
+		el.BreakText.Text = string.upper(name) .. (if reward ~= "" then "  " .. reward else "")
 	end
-	-- Day 11: the run's rarest roll stays on the summary; Day 14: a plain row like the others
-	local best = 0
+	UITheme.pop(el.Title, 0.4, 0.38)
+
+	-- tiles: Stardust, Wing Power and, when a pet was rolled, the best 1 in N in that pet's rarity colour
+	local best, bestRarity = 0, nil
 	for _, p in (if type(rolled) == "table" then rolled else {}) do
-		best = math.max(best, if type(p) == "table" then tonumber(p.OneIn) or 0 else 0)
+		local n = if type(p) == "table" then tonumber(p.OneIn) or 0 else 0
+		if n > best then
+			best, bestRarity = n, p.Rarity
+		end
 	end
-	el.BestRow.Visible = best > 0
-	el.BestText.Text = if best > 0 then "Best: 1 in " .. LuckMath.FormatOneIn(best) else ""
-	-- rows top to bottom: Stardust, Wing Power, Best, the breakthrough ribbon + its reward, the boost tags
-	local y = 0.28 + (if best > 0 then 2 else 1) * (SUM_ROW + SUM_GAP) + SUM_ROW / 2
-	if hasBreak then
-		el.Break.Position = UDim2.fromScale(0.5, y + SUM_GAP + 0.065)
-		el.BreakText.Position = UDim2.fromScale(0.5, y + SUM_GAP + 0.17)
-		y += SUM_GAP + 0.21
+	local T = el.SumTiles
+	local shown = { { T.Stardust, tonumber(rewards.Stardust) or 0 }, { T.Wing, tonumber(rewards.WingPower) or 0 } }
+	T.Best.Holder.Visible = false
+	if best > 0 then -- the gold trophy tile; its caption names the rarity in the rarity's colour
+		local r = bestRarity and PetsConfig.Rarities[bestRarity]
+		if T.Best.Caption then
+			T.Best.Caption.Text = if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET"
+			T.Best.Caption.TextColor3 = if r then UITheme.shade(r.Color, 0.35) else C.White
+		end
+		table.insert(shown, { T.Best, nil })
 	end
+	local n = #shown
+	local tw = TILE_H * TILE_R / SUM_R
+	local gap = 0.045
+	local x0 = 0.5 - (n * tw + (n - 1) * gap) / 2 + tw / 2
+	for i, s in shown do
+		local t, value = s[1], s[2]
+		t.Holder.Position = UDim2.fromScale(x0 + (i - 1) * (tw + gap), TILE_Y)
+		t.Holder.Visible = false
+		t.Amount.Text = if value then "+0" else "1 in " .. LuckMath.FormatOneIn(best)
+		task.delay(0.12 + (i - 1) * 0.13, function()
+			if summaryToken ~= tok or not inSummary then
+				return
+			end
+			t.Holder.Visible = true
+			UITheme.pop(t.Holder, 0.35, 0.34)
+			if value then
+				UITheme.countTo(t.Amount, 0, value, 0.9, { Prefix = "+" })
+			end
+		end)
+	end
+
+	-- boost chips: a dark capsule each, its icon and its multiplier in the boost's colour
 	for _, c in el.Boosts:GetChildren() do
 		if c:IsA("GuiObject") then
 			c:Destroy()
@@ -660,45 +728,37 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	end
 	local luck = tonumber(game:GetService("Players").LocalPlayer:GetAttribute("EffectiveLuck")) or 1
 	if luck > 1.001 then
-		table.insert(tags, { Text = (if UIText.mult then UIText.mult(luck) else string.format("x%.2f", luck)) .. " Luck", Kind = "Lime" })
+		table.insert(tags, { Text = (if UIText.mult then UIText.mult(luck) else string.format("x%.2f", luck)) .. " Luck", Kind = "Lime", Icon = "icon_luck" })
 	end
 	el.Boosts.Visible = #tags > 0
-	if #tags > 0 then
-		local n = math.min(#tags, 4)
-		local tw = math.min(0.31, (0.9 - 0.02 * (n - 1)) / n) / 0.9
-		for i = 1, n do
-			local tag = UITheme.pill(el.Boosts, { Name = "Boost" .. i, Kind = tags[i].Kind or "Purple", Text = tags[i].Text, Size = UDim2.fromScale(tw, 1), Corner = 0.5, Stroke = 0.08, TextStroke = 0.12, LayoutOrder = i, ZIndex = 8 })
-			local tl = tag:FindFirstChild("Label")
-			if tl then
-				tl.TextWrapped = false -- one line that shrinks to fit ("x2 Wing Power" wrapped and lost "Power" on phones)
+	local count = math.min(#tags, 4)
+	local cw = math.min(0.32, (0.98 - 0.015 * (count - 1)) / math.max(count, 1)) / 0.98 -- share of the row
+	for i = 1, count do
+		local b = tags[i]
+		local hue = (UITheme.Gradients[b.Kind or "Purple"] or UITheme.Gradients.Purple)[1]
+		local chip = UITheme.frame(el.Boosts, { Name = "Boost" .. i, Color = SUM_INK, Transparency = 0.2, Size = UDim2.fromScale(cw, 1), LayoutOrder = i, ZIndex = 9 })
+		UITheme.corner(chip, 0.5)
+		UITheme.stroke(chip, 0.07, hue, Enum.ApplyStrokeMode.Border)
+		local ratio = 0.9 * cw * 0.98 * SUM_R / (0.8 * BOOST_H) -- the row's width / height in pixels
+		local _, _, l = UITheme.iconLabel(chip, b.Icon or "icon_star", { Name = "Row", Size = UDim2.fromScale(0.9, 0.8), Ratio = ratio, IconScale = 1.15, Text = b.Text, Color = hue, Stroke = 0.12, ZIndex = 10 })
+		l.TextWrapped = false -- one line that shrinks to fit ("x2 Wing Power" wrapped on phones)
+		l.TextScaled = true -- TextWrapped off after TextScaled turns scaling off: the PC chips fell to 8 px
+		chip.Visible = false
+		task.delay(0.45 + 0.06 * i, function()
+			if summaryToken == tok and inSummary then
+				chip.Visible = true
+				UITheme.pop(chip, 0.5, 0.25)
 			end
-		end
-		el.Boosts.Position = UDim2.fromScale(0.5, y + SUM_GAP + 0.0425)
-		y += SUM_GAP + 0.085
+		end)
 	end
-	-- the slab ends under the last line shown and the tap prompt follows it
-	local bottom = y
-	el.Tap.Position = UDim2.fromScale(0.5, bottom + 0.065)
-	local h = bottom + 0.14
-	if UITheme.Motion and UITheme.Motion.reduced then
-		el.Back.Size = UDim2.fromScale(1, h)
-	else
-		el.Back.Size = UDim2.fromScale(0.8, h * 0.8)
-		TweenService:Create(el.Back, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, h) }):Play()
-	end
+
 	el.Tap.Visible = false
 	if tapPulse then
 		tapPulse:Cancel()
 		tapPulse = nil
 		el.Tap.Size = TAP_SIZE
 	end
-	UITheme.pop(el.Panel, 0.8, 0.28)
-	if hasBreak then
-		UITheme.pop(el.Break, 0.5, 0.4)
-	end
-	summaryToken += 1
-	local tok = summaryToken
-	task.delay(0.5, function()
+	task.delay(0.6, function()
 		if summaryToken ~= tok or not inSummary then
 			return
 		end
