@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local Impact = require(script.Parent:WaitForChild("Impact"))
 
 local CineUI = {}
 
@@ -323,6 +324,7 @@ function CineUI.Pop(data, opts)
 	local color = (tiles[1] and tiles[1].Color) or GOLD[2]
 	if not calm then
 		CineUI.Burst(UDim2.fromScale(0.5, 0.47), color, 24)
+		Impact.Hit(0.55, color)
 	end
 	sfx("RevealPop", { Volume = 0.6 })
 	-- the tiles punch in, at most 4 and "+N MORE"

@@ -38,6 +38,7 @@ local QUEUE_MAX, TTL, REPEAT_BRIEF = 3, 20, 25
 
 local ctx, State = nil, nil
 local Cam, PVC, RS, UI, CineUI, SM = nil, nil, nil, nil, nil, nil
+local Impact = nil
 local defs = {}
 local queue = {}
 local run = nil -- the scene playing now
@@ -394,6 +395,9 @@ local function makeStage(item, def, full)
 	function st.shake(m, d)
 		if not st.calm then
 			State.Signals.CameraShake:Fire(m, d)
+			if m >= 0.9 and Impact then -- Day 12: the big beats (the burst, the slam) also rush speed lines in
+				Impact.Lines(math.min(1, m / 1.6))
+			end
 		end
 	end
 	function st.punch(fov, d)
@@ -750,6 +754,7 @@ function Cinematics.Init(c)
 	UI = loadIn("UI", "RevealUI")
 	SM = loadIn("UI", "ScreenManager")
 	CineUI = loadIn("UI", "CineUI")
+	Impact = loadIn("UI", "Impact")
 	local scenes = loadIn("Cine", "Scenes")
 	if scenes and type(scenes.Install) == "function" then
 		scenes.Install(Cinematics)

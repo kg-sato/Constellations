@@ -28,6 +28,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local Impact = require(script.Parent:WaitForChild("UI"):WaitForChild("Impact"))
 
 local HUDController = {}
 
@@ -593,6 +594,12 @@ local function onHubResult(action, ok, info)
 				toast("Reward", { Text = text })
 			end
 		end
+		-- Day 12: the shop's upgrade ladders and the boosts hit the camera too (the scenes bring their own)
+		if action == "BuyLevel" or action == "ClaimRestedBonus" then
+			Impact.Hit(0.5, UITheme.Gradients.Lime[1])
+		elseif action == "ActivateOverdrive" then
+			Impact.Hit(0.8, UITheme.Gradients.Purple[1])
+		end
 		return
 	end
 	if SILENT[action] then
@@ -611,7 +618,9 @@ local function buildCoach(parent)
 	local g = UITheme.cluster(parent, "Coach", Vector2.new(0.5, 0), "pinned under the top edge (tutorial hint)", 6, true)
 	g.Visible = false
 	g.Interactable = false
-	local body = UITheme.frame(g, { Name = "Pill", Color = C.Charcoal, Transparency = 0.3, ZIndex = 7 })
+	-- Day 12 (owner: the grey pill read dull): a solid blue pill, still never red
+	local body = UITheme.frame(g, { Name = "Pill", ZIndex = 7 })
+	UITheme.gradient(body, UITheme.Gradients.HeaderBlue, 90)
 	UITheme.corner(body, 0.5)
 	UITheme.stroke(body, 0.08, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(body, 0.12)

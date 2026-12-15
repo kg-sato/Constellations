@@ -17,13 +17,14 @@ local Sidebar = {}
 
 local ITEMS = {
 	-- Day 12: the playtime gifts tile spans the whole block's width over the square tiles and shows the countdown
-	{ Name = "Gifts", Text = "GIFTS", Icon = "icon_gift", Wide = true },
-	{ Name = "Wings", Text = "WINGS", Icon = "icon_wings" },
-	{ Name = "Pets", Text = "PETS", Icon = "icon_pets" },
-	{ Name = "Index", Text = "INDEX", Icon = "icon_index" },
-	{ Name = "Shop", Text = "SHOP", Icon = "icon_shop" },
-	{ Name = "Daily", Text = "DAILY", Icon = "icon_daily" },
-	{ Name = "Settings", Text = "SETTINGS", Icon = "glyph_gear", Fallback = { Glyph = "⚙", Kind = "Slate" } },
+	-- Day 12 (owner: the dark see-through tiles looked muddy): each tile is its own candy colour, picked to stand off its icon
+	{ Name = "Gifts", Text = "GIFTS", Icon = "icon_gift", Wide = true, Kind = "Purple" },
+	{ Name = "Wings", Text = "WINGS", Icon = "icon_wings", Kind = "Orange" },
+	{ Name = "Pets", Text = "PETS", Icon = "icon_pets", Kind = "Sky" },
+	{ Name = "Index", Text = "INDEX", Icon = "icon_index", Kind = "Lime" },
+	{ Name = "Shop", Text = "SHOP", Icon = "icon_shop", Kind = "Pink" },
+	{ Name = "Daily", Text = "DAILY", Icon = "icon_daily", Kind = "Gold" },
+	{ Name = "Settings", Text = "SETTINGS", Icon = "glyph_gear", Kind = "Slate", Fallback = { Glyph = "⚙", Kind = "Slate" } },
 }
 local ORDER = { "Gifts", "Wings", "Pets", "Index", "Shop", "Daily", "Settings" }
 
@@ -43,14 +44,18 @@ local opts = {}
 local function makeButton(item, parent)
 	local cell = UITheme.frame(parent, { Name = item.Name .. "Cell", Transparency = 1, ZIndex = 2 })
 	-- Day 10 (owner: equal sized buttons): six equal dark tiles; icon and label get the same boxes in each
-	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Size = UDim2.fromScale(1, 1), Corner = 0.2, ZIndex = 3, Tile = true })
+	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = 0.2, Stroke = 0.055, ZIndex = 3 })
 	local wide = item.Wide == true
-	UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(if wide then 0.3 else 0.7, if wide then 0.86 else 0.56), Position = UDim2.fromScale(if wide then 0.18 else 0.5, if wide then 0.5 else 0.37), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
+	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(if wide then 0.3 else 0.7, if wide then 0.86 else 0.56), Position = UDim2.fromScale(if wide then 0.18 else 0.5, if wide then 0.5 else 0.37), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
 	if label then
 		label.Size = UDim2.fromScale(if wide then 0.64 else 0.9, if wide then 0.56 else 0.26)
 		label.Position = UDim2.fromScale(if wide then 0.64 else 0.5, if wide then 0.5 else 0.82)
 		label.ZIndex = b.ZIndex + 6
+		if touch and item.Name == "Settings" then -- "SETTINGS" cannot fit a 43 px phone tile at the 12 px minimum: the gear says it
+			label.Visible = false
+			icon.Size, icon.Position = UDim2.fromScale(0.74, 0.74), UDim2.fromScale(0.5, 0.5)
+		end
 	end
 	local badge = UITheme.badge(b, { Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.92, 0.1), ZIndex = b.ZIndex + 4 })
 	b.Activated:Connect(function()

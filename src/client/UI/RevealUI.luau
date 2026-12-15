@@ -29,6 +29,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
+local Impact = require(script.Parent:WaitForChild("Impact"))
 
 local RevealUI = {}
 RevealUI.SkipPressed = Signal.new()
@@ -36,6 +37,7 @@ RevealUI.ContinuePressed = Signal.new()
 
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
+local INDIGO = Color3.fromRGB(40, 30, 104) -- Day 12: the rewards and section cards (the near-black slab read as a hole)
 
 local gui = nil
 local el = {}
@@ -122,11 +124,20 @@ local function build()
 	local card = UITheme.cluster(gui, "PetCard", Vector2.new(0.5, 1), "pinned to the bottom centre under the revealed pet", 5)
 	card.Visible = false
 	el.Card = card
-	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5 })
-	el.BodyGrad = UITheme.gradient(body, UITheme.Gradients.CardSilver, 90) -- the rarity's colour (ShowPet)
-	UITheme.corner(body, 0.2)
-	el.CardStroke = UITheme.stroke(body, 0.035, nil, Enum.ApplyStrokeMode.Border) 
-	UITheme.tile(body, UITheme.Images.Stud, 0.07, 0.2, body.ZIndex)
+	-- Day 12 (owner: the flat rarity-coloured box at the bottom of the reveal read badly): no box any more, a soft dark
+	-- band of the rarity's deepest shade that fades out at both ends, edged by two thin rarity-coloured lines; the white
+	-- stroked text carries the card (Snipe for Baddies)
+	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 0.2 })
+	el.BodyGrad = UITheme.gradient(body, { C.Black, C.Black }, 0) -- the rarity's deepest shade (ShowPet)
+	el.BodyGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(0.8, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	el.Edges = {}
+	for i, y in { 0, 1 } do
+		local edge = UITheme.frame(body, { Name = "Edge" .. i, Size = UDim2.fromScale(1, 0.035), Position = UDim2.fromScale(0.5, y), ZIndex = 6 })
+		local eg = UITheme.gradient(edge, { C.White, C.White }, 0)
+		eg.Transparency = el.BodyGrad.Transparency
+		el.Edges[i] = eg
+	end
+	UITheme.corner(body, 0.12) 
 	el.CardBody = body
 
 	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(body, { Name = "Rarity", Text = "COMMON", Size = UDim2.fromScale(0.46, 0.28), Position = UDim2.fromScale(0.5, 0.02), ZIndex = 9 })
@@ -147,7 +158,13 @@ local function build()
 	local sum = UITheme.cluster(gui, "Summary", nil, nil, 5)
 	sum.Visible = false
 	el.Summary = sum
-	local panel = UITheme.panel(sum, { Name = "Panel", Size = UDim2.fromScale(1, 1), ZIndex = 5, Stroke = 0.012, Corner = 0.06 })
+	-- Day 12 (owner: a black card with an empty bottom): an indigo slab behind the content that ShowSummary cuts off under
+	-- the last line shown; the content keeps its full-height frame, so nothing inside moves or squashes
+	local back = UITheme.panel(sum, { Name = "Back", Color = INDIGO, Size = UDim2.fromScale(1, 1), ZIndex = 4, Stroke = 0.012, Corner = 0.06 })
+	back.AnchorPoint = Vector2.new(0.5, 0)
+	back.Position = UDim2.fromScale(0.5, 0)
+	el.Back = back
+	local panel = UITheme.frame(sum, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	el.Panel = panel
 	local title = UITheme.ribbon(panel, { Name = "Title", Text = "REWARDS", Color = Color3.fromRGB(53, 156, 255), Size = UDim2.fromScale(0.56, 0.15), Position = UDim2.fromScale(0.5, 0.0), ZIndex = 9 })
 	el.Title = title
@@ -226,7 +243,7 @@ local function build()
 	local ms = UITheme.cluster(gui, "Milestone", nil, nil, 20)
 	ms.Visible = false
 	el.Milestone = ms
-	local mp = UITheme.panel(ms, { Name = "Panel", Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 20, Stroke = 0.012, Corner = 0.06 })
+	local mp = UITheme.panel(ms, { Name = "Panel", Color = INDIGO, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 20, Stroke = 0.012, Corner = 0.06 })
 	el.MsPanel = mp
 	local crest = UITheme.frame(ms, { Name = "Crest", Size = UDim2.fromScale(0.28, 0.28 * MS_R), Position = UDim2.fromScale(0.5, 0.19), ZIndex = 24 }) -- ends at 0.365, above the ribbon
 	UITheme.corner(crest, 0.5)
@@ -257,7 +274,7 @@ local function layout(mt)
 	local k = if mt.Touch then mt.Soft else 1
 	local cw = math.min(0.62 * k, 0.9 * mt.W / mt.H)
 	el.Card.Size = UDim2.fromScale(cw, cw / CARD_R)
-	el.Card.Position = UDim2.fromScale(0.5, 0.965)
+	el.Card.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.012) -- Day 12: clear of the bottom letterbox bar, as the ladder
 	-- above the bottom letterbox bar (BAR_H of the full screen): on the bar the unlit gems were dark on black
 	local lw = math.min(0.95 * k, 0.92 * mt.W / mt.H)
 	el.Ladder.Size = UDim2.fromScale(lw, lw / LAD_R)
@@ -378,7 +395,10 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	local rar = PetsConfig.Rarities[rarName]
 	el.RibbonLabel.Text = string.upper(rarName)
 	UITheme.setRibbonColor(el.RibbonGrad, rar.Color)
-	el.BodyGrad.Color = ColorSequence.new(UITheme.shade(rar.Color, 0.25), UITheme.shade(rar.Color, -0.15))
+	el.BodyGrad.Color = ColorSequence.new(UITheme.shade(rar.Color, -0.72), UITheme.shade(rar.Color, -0.86))
+	for _, eg in el.Edges do
+		eg.Color = ColorSequence.new(UITheme.shade(rar.Color, 0.3), rar.Color)
+	end
 	el.NameGrad.Color = ColorSequence.new(C.White, rar.Color:Lerp(C.White, 0.8)) -- the card face is the rarity's colour
 	el.Name.Text = if def then def.Name else tostring(rolledPet.SpeciesId or "???")
 
@@ -430,7 +450,9 @@ function RevealUI.ShowPet(rolledPet, i, n)
 		end
 	end
 	el.Card.Visible = true
-	UITheme.pop(el.CardBody, 0.7, 0.3)
+	-- Day 12: Epic and up slam in from big; every pet hits the camera (shake, punch-in, speed lines) by its rarity
+	UITheme.pop(el.CardBody, if rar.Tier >= 4 then 1.45 else 0.7, 0.3)
+	Impact.Hit(0.1 + 0.9 * (rar.Tier - 1) / 6, rar.Color)
 	if el.New.Visible then
 		UITheme.pop(el.New, 0.3, 0.35)
 		if UITheme.wiggle then
@@ -480,6 +502,16 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 		elseif nNew > 0 then "New in Index: " .. tostring(nNew)
 		else bestText
 	el.Index.Position = UDim2.fromScale(0.5, if hasBreak then 0.79 else 0.58)
+	-- the slab ends under the last line shown and the tap prompt follows it (rows end at 0.445, the break text at 0.70)
+	local bottom = if el.Index.Visible then el.Index.Position.Y.Scale + 0.043 elseif hasBreak then 0.7 else 0.445
+	el.Tap.Position = UDim2.fromScale(0.5, bottom + 0.065)
+	local h = bottom + 0.14
+	if UITheme.Motion and UITheme.Motion.reduced then
+		el.Back.Size = UDim2.fromScale(1, h)
+	else
+		el.Back.Size = UDim2.fromScale(0.8, h * 0.8)
+		TweenService:Create(el.Back, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, h) }):Play()
+	end
 	el.Tap.Visible = false
 	if tapPulse then
 		tapPulse:Cancel()
@@ -828,6 +860,7 @@ function RevealUI.ShowMilestone(reward)
 	end
 	el.Card.Visible = false
 	el.Milestone.Visible = true
+	Impact.Hit(1, accent)
 	UITheme.pop(el.MsPanel, 0.7, 0.3)
 	UITheme.pop(el.MsCrest, 0.3, 0.45)
 	UITheme.pop(el.MsRibbon, 0.5, 0.35)

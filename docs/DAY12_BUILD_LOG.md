@@ -118,3 +118,37 @@ Checks:
 - Edge photos after the fix: land, terraces and trees past every rim, no sky gaps, the floor meets the ring as a clean
   step; the launch view still looks straight down the corridor.
 - `zfight_scan`: 0 pairs (2,838 faces). World parts 2,177 / 2,500.
+
+## 5. Colours and impact (owner: "The background coloring for the buttons / icons / notifications / HUD isnt the best especially in the bottom part of the reveal. Also add velocity and shake effects for reveals aswell as upgrades and anything substantial so that its more dramatic")
+
+Colours:
+- Side menu: the dark see-through tiles are now candy tiles, one colour each, picked to stand off the icon: Gifts
+  purple, Wings orange, Pets sky, Index lime, Shop pink, Daily gold, Settings slate. On phones the Settings tile shows
+  the gear only ("SETTINGS" could not fit a 43 px tile at the 12 px minimum and was clipped).
+- Reveal pet card (bottom of the reveal): the flat rarity-coloured box is gone. A soft dark band in the rarity's
+  deepest shade fades out at both ends between two thin rarity-coloured lines; the ribbon, the gold "1 in N" and the
+  white stroked name carry it. It now sits above the bottom letterbox bar instead of on it.
+- Rewards card: indigo instead of near-black, and the slab ends under the last line shown with "Tap to continue"
+  right below it (no empty bottom). The section card is indigo too.
+- Tutorial hint pill: solid blue instead of see-through grey.
+
+Impact (new `client/UI/Impact.luau`): a camera shake, a short FOV punch-in and coloured radial speed lines from the
+screen edges, scaled 0..1. Used by every revealed pet (by rarity: Common 0.1 to Secret 1; Epic and up also slam the card
+in from 1.45x), the section card (1), gift / daily / chest pops (0.55), shop upgrade levels and the rested bonus (0.5),
+Overdrive (0.8), and the big beats of the wing, merge, index and unbox scenes (speed lines on their existing shakes).
+Reduced Motion turns it all off.
+
+Wings v6b (the feathers looked too sharp): every feather, plate and rib now ends in a rounded or softly faceted tip,
+feathers overlap like a real wing, GalaxyWings ribs end in knobs inside a smooth membrane, AeroJets plates form one
+scalloped trailing edge. Part names, joints, scale and the JSON contract unchanged; uploaded and staged with
+`tools/voxel_wings_swap.py`; the HUD wing span table follows the new spans.
+
+Checks:
+- `hud_shots` PC 16:9 and phone 20:9: 0 overlaps, 0 clipped (was 1), 0 low contrast; 1 small target (unchanged);
+  "uneven tiles" 7 is the wide Gifts tile measured against the square ones (since the gifts tile was added).
+- Speed lines measured in a frozen capture: white streaks vanished on the pastel floors, so they are coloured and
+  thicker; in the filmed wing scene they were hidden under the scene flash at DisplayOrder 48, so they draw at 51.
+- Filmed: epic, legendary and multi reveals (`qa/day4_reveal/d12d_*`, `d12g_*`), wing scene (`qa/cine/d12f_*`).
+  Card slam, gold streaks and the band read in the frames; the rewards card ends under its last line.
+- `ship.py --ui --reveal --flight` (with smoke): all ok. Console: 0 errors.
+- Not judged by eye in motion: shake strength and how busy the streaks feel on a phone.
