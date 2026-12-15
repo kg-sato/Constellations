@@ -325,7 +325,8 @@ local function ring(r0: number, r1: number): Vector3
 	return Vector3.new(math.cos(a) * r, rng:NextNumber(-SPAN, SPAN), math.sin(a) * r)
 end
 
-function M.Begin(tier: string, reduced: boolean)
+-- Day 12: the stage alone (folder, anchor, budget) for the hub scenes of Cinematics: no speed lines, no clouds
+function M.Open(tier: string, reduced: boolean)
 	M.End()
 	tierNow = tier
 	reducedMode = reduced
@@ -336,6 +337,11 @@ function M.Begin(tier: string, reduced: boolean)
 	root = f
 	anchor = part(Vector3.new(0.2, 0.2, 0.2), CFrame.new(), WHITE)
 	;(anchor :: Part).Transparency = 1
+	budget = BUDGET
+end
+
+function M.Begin(tier: string, reduced: boolean)
+	M.Open(tier, reduced)
 	-- vertical speedlines: thin bright streaks rushing up past the player (the "wind tunnel")
 	local lineColor = if tier == "DarkOrbit" then Color3.fromRGB(200, 210, 255) elseif tier == "Blackout" then Color3.fromRGB(190, 240, 255) else WHITE
 	budget = BUDGET

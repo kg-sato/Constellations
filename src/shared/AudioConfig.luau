@@ -92,6 +92,10 @@ AudioConfig.Sounds = {
 	SaluteClink = { Id = id("9113133466"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 0.7 },
 	OverdriveStart = { Id = id("9116411685"), Group = "SFX", Volume = 0.9, MaxSeconds = 2.5 },
 	EventStart = { Id = id("9040476898"), Group = "SFX", Volume = 0.9, MaxSeconds = 2.7 }, -- measured 2.64 s
+	-- Day 12 cutscenes (Cinematics): licensed ids reused at another pitch (assets/audio/PICKS.md)
+	Fanfare = { Id = id("9040476898"), Group = "SFX", Volume = 0.85, Pitch = 0.94, MaxSeconds = 2.9 }, -- new wings, a section's index complete
+	Charge = { Id = id("9116411685"), Group = "SFX", Volume = 0.6, Pitch = 1.2, MaxSeconds = 2.1 }, -- the wing cocoon
+	Whirl = { Id = id("9113080773"), Group = "SFX", Volume = 0.6, Pitch = 1.3, MaxSeconds = 1.6 }, -- the merge pull
 	-- music / ambience (music keys are played only by AudioController's playlists)
 	MusicHub = { Id = id("104439502290763"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
 	MusicHub2 = { Id = id("99028236719946"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },

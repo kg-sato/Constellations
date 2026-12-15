@@ -11,8 +11,17 @@
 --   burst(...)        a layered burst on one pooled holder part: emitters built once, then play() moves the holder and
 --                     calls Emit(n) per layer (no instances made per burst)
 --   budget / take     a token bucket (particles per second with a cap), so a run of bursts can never flood the screen
+-- Day 12 (docs/DAY12_PLAN.md C.1): Spec.grid (2/4/8) and book "pick" (one still random frame), Spec.inward, one shared
+-- bucket FXKit.Global, FXKit.DeviceScale (0.7 on phones), calm, kick (bloom + colour lift), pulse (pooled light),
+-- pillar (pooled beam), recipe (named layers: impact, ring, cubes, confetti, stars, embers, smoke, twinkles) and, in
+-- Studio, the LocalPlayer attribute QAFxPeak (most particles emitted in one second).
 -- Pure on require (only reads UIAssetIds). Nothing here runs per frame.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local UserInputService = game:GetService("UserInputService")
 
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
@@ -68,6 +77,12 @@ FXKit.T = {
 	trail = tex("vfx_trail_soft"), -- Trail / Beam strip, bright at U 0 fading to U 1
 	godray = tex("vfx_godray"), -- Beam strip: soft rays
 	rainbow = tex("vfx_rainbow"), -- Beam strip, COLOURED (use a white Color)
+	-- Day 12
+	impact = tex("vfx_impact_fb"), -- 4x4 flipbook toon hit star (OneShot)
+	confetti = tex("vfx_confetti_fb"), -- 4x4 flipbook paper strip flipping (Loop), shaded: light 0
+	cubes = tex("vfx_cubes_fb"), -- 2x2 sheet of shaded voxel cubes (book "pick", grid 2), light 0
+	ringHd = tex("vfx_ring_hd"), -- sharp ring sprite, grown by Size
+	star5 = tex("vfx_star5"), -- shaded gold-ready five-point star, light 0
 }
 
 -- sequences ----------------------------------------------------------------------------------------------------------
@@ -150,7 +165,9 @@ export type Spec = {
 	accel: Vector3?,
 	orient: Enum.ParticleOrientation?,
 	squash: NumberSequence?,
-	book: string?, -- "once" | "loop" | "random": a 4x4 flipbook ("once" plays over each particle's life)
+	book: string?, -- "once" | "loop" | "random" | "pick": a flipbook ("once" plays over each particle's life, "pick" = one still frame)
+	grid: number?, -- 2, 4 (default) or 8 frames a side
+	inward: boolean?, -- shape emission pulls in (ShapeInOut Inward)
 	fps: NumberRange?, -- loop / random flipbook frame rate
 	dir: Enum.NormalId?,
 	zoff: number?,
@@ -192,10 +209,19 @@ function FXKit.emitter(parent: Instance, o: Spec): ParticleEmitter
 		if o.partial then
 			e.ShapePartial = o.partial
 		end
+		if o.inward then
+			e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward
+		end
 	end
 	if o.book then
-		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
-		if o.book == "once" then
+		e.FlipbookLayout = if o.grid == 2 then Enum.ParticleFlipbookLayout.Grid2x2
+			elseif o.grid == 8 then Enum.ParticleFlipbookLayout.Grid8x8
+			else Enum.ParticleFlipbookLayout.Grid4x4
+		if o.book == "pick" then
+			e.FlipbookMode = Enum.ParticleFlipbookMode.Loop
+			e.FlipbookFramerate = NumberRange.new(0)
+			e.FlipbookStartRandom = true
+		elseif o.book == "once" then
 			e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
 		else
 			e.FlipbookMode = if o.book == "random" then Enum.ParticleFlipbookMode.Random else Enum.ParticleFlipbookMode.Loop
@@ -218,6 +244,14 @@ function FXKit.budget(perSec: number, cap: number): Budget
 	return { perSec = perSec, cap = cap, left = cap, at = os.clock() }
 end
 
+-- Day 12: one bucket for the corridor, the scenes and the hub
+FXKit.Global = FXKit.budget(900, 300)
+-- phones draw fewer particles (the counts of every play are multiplied by this)
+FXKit.DeviceScale = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 0.7 else 1
+
+local IS_STUDIO = RunService:IsStudio()
+local peakSec, peakN, peakMax = 0, 0, 0
+
 -- up to n particles out of the bucket (refilled at perSec, never above cap)
 function FXKit.take(b: Budget, n: number): number
 	local now = os.clock()
@@ -225,7 +259,246 @@ function FXKit.take(b: Budget, n: number): number
 	b.at = now
 	local k = math.max(0, math.min(math.floor(n), math.floor(b.left)))
 	b.left -= k
+	if IS_STUDIO and k > 0 then -- QAFxPeak: the most particles emitted in any one second
+		local sec = math.floor(now)
+		if sec ~= peakSec then
+			peakSec, peakN = sec, 0
+		end
+		peakN += k
+		if peakN > peakMax then
+			peakMax = peakN
+			local lp = Players.LocalPlayer
+			if lp then
+				lp:SetAttribute("QAFxPeak", peakMax)
+			end
+		end
+	end
 	return k
+end
+
+-- the State that calm / kick / pulse read (ClientState); set once by any controller
+local state: any = nil
+function FXKit.SetState(s: any)
+	state = s
+end
+
+-- Reduced Motion or Fewer Effects
+function FXKit.calm(s: any?): boolean
+	local st = s or state
+	local set = st and st.Settings
+	return set ~= nil and (set.ReducedMotion == true or set.LowEffects == true)
+end
+
+-- a short bloom and colour lift (strength 0..1). Never within 0.5 s of the last one, never when calm.
+local lastKick = 0
+local kickCC: ColorCorrectionEffect? = nil
+local bloomBase: number? = nil
+function FXKit.kick(strength: number, seconds: number?, color: Color3?)
+	local now = os.clock()
+	if now - lastKick < 0.5 or FXKit.calm() then
+		return
+	end
+	lastKick = now
+	local s = math.clamp(strength, 0, 1)
+	local d = math.max(seconds or 0.3, 0.1)
+	if not kickCC or not kickCC.Parent then
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "FxKick"
+		cc.Parent = Lighting
+		kickCC = cc
+	end
+	local cc = kickCC :: ColorCorrectionEffect
+	cc.Brightness, cc.Saturation = 0.06 * s, 0.15 * s
+	cc.TintColor = if color then Color3.new(1, 1, 1):Lerp(color, 0.12 * s) else Color3.new(1, 1, 1)
+	TweenService:Create(cc, TweenInfo.new(d, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+	local bloom = Lighting:FindFirstChild("ConstellationBloom")
+	if bloom and bloom:IsA("BloomEffect") then
+		bloomBase = bloomBase or bloom.Intensity
+		bloom.Intensity = (bloomBase :: number) + 0.5 * s
+		TweenService:Create(bloom, TweenInfo.new(d, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Intensity = bloomBase }):Play()
+	end
+end
+
+-- pooled parts in a client folder (lights and beams)
+local fxFolder: Folder? = nil
+local function folder(): Folder
+	if not fxFolder or not fxFolder.Parent then
+		local f = Instance.new("Folder")
+		f.Name = "FXKitPool"
+		f.Parent = workspace
+		fxFolder = f
+	end
+	return fxFolder :: Folder
+end
+local function holder(name: string): BasePart
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.Transparency = 1
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.Parent = folder()
+	return p
+end
+
+-- one of two pooled PointLights (no shadows), brightness 3 -> 0 over `seconds`
+local lights: { PointLight } = {}
+local nextLight = 0
+function FXKit.pulse(pos: Vector3, color: Color3, range: number, seconds: number)
+	if FXKit.calm() then
+		return
+	end
+	nextLight = nextLight % 2 + 1
+	local l = lights[nextLight]
+	if not l or not l.Parent or not (l.Parent :: Instance).Parent then
+		local n = Instance.new("PointLight")
+		n.Shadows = false
+		n.Parent = holder("FxPulse" .. nextLight)
+		lights[nextLight] = n
+		l = n
+	end
+	local p = l.Parent :: BasePart
+	p.CFrame = CFrame.new(pos)
+	l.Color, l.Range, l.Brightness = color, math.clamp(range, 2, 60), 3
+	TweenService:Create(l, TweenInfo.new(math.max(seconds, 0.05), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+end
+
+-- one pooled Beam (vfx_beam_soft, scrolling) along cf's LookVector: narrows from `width` and fades over `seconds`
+local pillarBeam: Beam? = nil
+local pillarToken = 0
+function FXKit.pillar(cf: CFrame, color: Color3, length: number, width: number, seconds: number)
+	local t = FXKit.T.beamSoft
+	if not t then
+		return
+	end
+	if not pillarBeam or not pillarBeam.Parent or not (pillarBeam.Parent :: Instance).Parent then
+		local p = holder("FxPillar")
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Parent, a1.Parent = p, p
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.Texture = t
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureSpeed = 1.5
+		b.LightEmission, b.LightInfluence = 1, 0
+		b.FaceCamera = true
+		b.Segments = 2
+		b.Enabled = false
+		b.Parent = p
+		pillarBeam = b
+	end
+	local b = pillarBeam :: Beam
+	local p = b.Parent :: BasePart
+	p.CFrame = cf
+	local a0, a1 = b.Attachment0 :: Attachment, b.Attachment1 :: Attachment
+	a0.Position, a1.Position = Vector3.zero, Vector3.new(0, 0, -length)
+	b.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(color, 0.4), color)
+	b.Enabled = true
+	pillarToken += 1
+	local tok = pillarToken
+	local t0 = os.clock()
+	local conn: RBXScriptConnection? = nil
+	conn = RunService.Heartbeat:Connect(function()
+		local u = math.clamp((os.clock() - t0) / math.max(seconds, 0.05), 0, 1)
+		if tok ~= pillarToken or u >= 1 then
+			if tok == pillarToken then
+				b.Enabled = false
+			end
+			if conn then
+				conn:Disconnect()
+			end
+			return
+		end
+		local w = width * (1 - 0.85 * u)
+		b.Width0, b.Width1 = w, w * 0.35
+		b.Transparency = NumberSequence.new(0.15 + 0.85 * u * u, 0.6 + 0.4 * u)
+	end)
+end
+
+-- recipes: named layers, so every module builds bursts from the same parts. Each returns nil while its texture is
+-- missing; FXKit.layers drops the nils. Sizes in studs, speeds in studs a second.
+local VP = Enum.ParticleOrientation.VelocityPerpendicular
+local R = {}
+FXKit.recipe = R
+
+function R.impact(size: number, n: number?): Layer?
+	local t = FXKit.T.impact
+	return if t then { n = n or 1, tint = "hot", spec = { tex = t, book = "once", life = NumberRange.new(0.32), size = FXKit.seqT({ 0, size * 0.55, 0.4, size, 1, size * 1.08 }),
+		alpha = FXKit.seqT({ 0, 0, 0.7, 0.1, 1, 1 }), rot = NumberRange.new(0, 360), zoff = 1 } } else nil
+end
+
+-- a ring grown from `from` to `to` studs over `seconds`; flat = lies across the holder's Top (the floor) instead of
+-- facing the camera
+function R.ring(from: number, to: number, seconds: number, flat: boolean?, alpha: number?): Layer?
+	local t = FXKit.T.ringHd or FXKit.T.ring
+	local a = alpha or 0.05
+	return if t then { n = 1, tint = "soft", spec = { tex = t, life = NumberRange.new(seconds), size = FXKit.seqT({ 0, math.min(from, 100), 1, math.min(to, 100) }),
+		alpha = FXKit.seqT({ 0, a, 0.55, a + (1 - a) * 0.35, 1, 1 }), rot = NumberRange.new(0, 360),
+		orient = if flat then VP else nil, speed = if flat then NumberRange.new(0.01) else nil, spread = if flat then Vector2.zero else nil } } else nil
+end
+
+function R.cubes(n: number, speed: number, size: number?): Layer?
+	local t = FXKit.T.cubes
+	local s = size or 1
+	return if t then { n = n, tint = "flat", spec = { tex = t, book = "pick", grid = 2, light = 0, influence = 0, life = NumberRange.new(0.7, 1.15),
+		size = FXKit.seq({ s, s * 0.9, 0 }, 0.3), alpha = FXKit.seqT({ 0, 0, 0.8, 0, 1, 1 }), speed = NumberRange.new(speed * 0.55, speed),
+		drag = 1.5, accel = Vector3.new(0, -60, 0), spin = NumberRange.new(-260, 260) } } else nil
+end
+
+-- paper in two tones (two layers)
+function R.confetti(n: number, c1: Color3, c2: Color3, speed: number?): { Layer }
+	local t = FXKit.T.confetti
+	if not t then
+		return {}
+	end
+	local function one(c: Color3, k: number): Layer
+		return { n = k, spec = { tex = t, book = "loop", fps = NumberRange.new(14, 24), light = 0, influence = 0, color = ColorSequence.new(c),
+			life = NumberRange.new(1.4, 2.2), size = FXKit.seq({ 0.9 }, 0.3), alpha = FXKit.fade(0, 0.04, 0.8),
+			speed = NumberRange.new((speed or 28) * 0.5, speed or 28), drag = 2.6, accel = Vector3.new(0, -14, 0), spin = NumberRange.new(-200, 200) } }
+	end
+	return { one(c1, math.ceil(n / 2)), one(c2, math.floor(n / 2)) }
+end
+
+function R.stars(n: number, speed: number?): Layer?
+	local t = FXKit.T.star5 or FXKit.T.star4
+	return if t then { n = n, tint = "flat", spec = { tex = t, light = if FXKit.T.star5 then 0 else 1, influence = 0, life = NumberRange.new(0.9, 1.4),
+		size = FXKit.seq({ 1.3, 1, 0 }, 0.3), alpha = FXKit.fade(0, 0.05, 0.75), speed = NumberRange.new((speed or 22) * 0.45, speed or 22),
+		drag = 2, accel = Vector3.new(0, -18, 0), spin = NumberRange.new(-120, 120) } } else nil
+end
+
+function R.embers(n: number, speed: number?): Layer?
+	local t = FXKit.T.ember
+	return if t then { n = n, tint = "hot", spec = { tex = t, life = NumberRange.new(0.5, 1.0), size = FXKit.seq({ 0.45, 0.25, 0 }, 0.3),
+		alpha = FXKit.fade(0, 0.05, 0.6), speed = NumberRange.new((speed or 30) * 0.4, speed or 30), drag = 3, accel = Vector3.new(0, 6, 0) } } else nil
+end
+
+function R.smoke(n: number, size: number): Layer?
+	local t = FXKit.T.smoke
+	return if t then { n = n, tint = "soft", spec = { tex = t, book = "once", light = 0.2, influence = 0.3, life = NumberRange.new(1.1, 1.7),
+		size = FXKit.seq({ size * 0.5, size }, 0.2), alpha = FXKit.fade(0.45, 0.1, 0.5), speed = NumberRange.new(3, 8), drag = 1.2, accel = Vector3.new(0, 2, 0) } } else nil
+end
+
+function R.twinkles(n: number): Layer?
+	local t = FXKit.T.twinkle
+	return if t then { n = n, tint = "soft", spec = { tex = t, book = "loop", life = NumberRange.new(0.8, 1.4), size = FXKit.seq({ 0.6, 1.2, 0.4 }, 0.3),
+		alpha = FXKit.fade(0, 0.15, 0.7), speed = NumberRange.new(2, 7), drag = 1, accel = Vector3.new(0, 4, 0) } } else nil
+end
+
+-- a list of layers and layer lists, nils dropped
+function FXKit.layers(...: any): { Layer }
+	local out = {}
+	for i = 1, select("#", ...) do
+		local v = select(i, ...)
+		if type(v) == "table" then
+			if v.spec then
+				table.insert(out, v)
+			else
+				for _, l in v do
+					table.insert(out, l)
+				end
+			end
+		end
+	end
+	return out
 end
 
 -- layered bursts -------------------------------------------------------------------------------------------------------
@@ -263,7 +536,7 @@ end
 -- counts; `budget` caps the total. Particles live in world space, so the holder can move on at once. Returns the count.
 function FXKit.play(b: Burst, cf: CFrame, color: Color3?, scale: number?, reduced: boolean?, budget: Budget?): number
 	b.part.CFrame = cf
-	local k = (scale or 1) * (if reduced then 0.5 else 1)
+	local k = (scale or 1) * (if reduced then 0.5 else 1) * FXKit.DeviceScale
 	local total = 0
 	for _, l in b.layers do
 		if reduced and l.flash then

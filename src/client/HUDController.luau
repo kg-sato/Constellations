@@ -583,7 +583,13 @@ local function onHubResult(action, ok, info)
 			toast("Reward", { Text = string.format("OVERDRIVE! x%d Wing Power, +%d%% Luck", od.WingPowerMult, math.floor(od.LuckAdd * 100 + 0.5)) })
 		else
 			local okText, text = pcall(successText, action, if type(info) == "table" then info else {})
-			if okText and text then
+			-- Day 12: Cinematics may take the moment (a scene or a pop); then the toast waits for it (shown if dropped)
+			local cine = ctxRef and ctxRef.Get("Cinematics")
+			local okCine, took = false, false
+			if cine and type(cine.Offer) == "function" then
+				okCine, took = pcall(cine.Offer, action, info, if okText then text else nil)
+			end
+			if okText and text and not (okCine and took) then
 				toast("Reward", { Text = text })
 			end
 		end
@@ -900,7 +906,8 @@ function HUDController.Init(ctx)
 	if M.LuckBanner then
 		M.LuckBanner.Mount(playerGui, {
 			CanShow = function()
-				return ctx.State.FlightState == "Hub" and not (M.ScreenManager and M.ScreenManager.IsOpen())
+				local cine = ctx.Get("Cinematics")
+				return ctx.State.FlightState == "Hub" and not (M.ScreenManager and M.ScreenManager.IsOpen()) and not (cine and cine.IsPlaying())
 			end,
 			Sfx = ctx.State.PlaySfx,
 			OnChange = function()
@@ -945,7 +952,8 @@ function HUDController.Init(ctx)
 	buildWelcome(hud)
 	if M.OfferCard then
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
-			return hudMode ~= "Hub" or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp())
+			local cine = ctx.Get("Cinematics")
+			return hudMode ~= "Hub" or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
 		end, OnChange = function()
 			if lastMt then
 				layout(lastMt)

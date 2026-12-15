@@ -55,6 +55,7 @@ local ORDER = {
 	"PetVisualController",
 	"CorridorVFXClient",
 	"CutsceneClient",
+	"Cinematics",
 	"FlightClient",
 	"HUDController",
 	"DynamicHUDController",

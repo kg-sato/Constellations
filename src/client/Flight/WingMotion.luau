@@ -386,6 +386,9 @@ function M.BeatOf(plr: Player): (number, number, number)
 end
 
 local function localMode(char: Model, now: number): string
+	if State and State.CineWings then -- Day 12: a Cinematics scene holds the wings in a mode
+		return State.CineWings
+	end
 	local fs = State and State.FlightState or "Hub"
 	if fs == "Aiming" or fs == "Timing" or fs == "Launching" then
 		return "charge"

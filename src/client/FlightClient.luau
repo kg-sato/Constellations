@@ -775,7 +775,7 @@ local function stepPad(now: number)
 	local ready = attr("ActiveState") == "Hub" and attr("DataLoaded") == true and h ~= nil and h.Health > 0
 	local spec = autoSpec
 	local autoWaiting = spec ~= nil and not autoConsumed
-	local blocked = modalOn and not autoWaiting and not autoActive -- the card returns when the modal closes
+	local blocked = (modalOn or State.CineBusy ~= nil) and not autoWaiting and not autoActive -- the card returns when the modal (or a Day 12 scene) closes
 	if phase == "Hub" then
 		if ready and not blocked and d <= PAD_ENTER and (now >= reenterBlockedUntil or autoWaiting) then
 			enterAim()

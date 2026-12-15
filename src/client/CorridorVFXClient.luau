@@ -1483,7 +1483,7 @@ function M.Init(c: any)
 	-- particles a second, 300 at once: a ring chain plus a gate plus a cloud never floods the screen). Each needs its
 	-- core textures; while any is missing rich[name] stays nil and the Day 3 emitter / adornment above runs instead.
 	-- Flat rings: VelocityPerpendicular with a tiny speed along the holder's Top lays the flipbook across that axis.
-	fxBudget = FXKit.budget(900, 300)
+	fxBudget = FXKit.Global -- Day 12: one bucket shared with the scenes and the hub
 	local fxf = folder :: Folder
 	local fl, tw, em, sh, sk, du = T.flare, T.twinkle, T.ember, T.shock, T.smoke, T.dust
 	local VP = Enum.ParticleOrientation.VelocityPerpendicular

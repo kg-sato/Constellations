@@ -54,6 +54,9 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | MusicFlight | 138889334055886 | DistrokidOfficial | Energy for Speed | ? | 180 | Energetic flight track |
 | MusicFlight2 | 1836137248 | APMOfficial | Energetic FPS | ? | 180 | Second flight track (APM) |
 | AmbienceHub | 9112805592 | ProSoundEffects | Jungle Birds Ambience 1 | 50.5 | 51 | Bird bed marked "Loop" in its description; low volume 0.3. Listen check: has toucan squawks |
+| Fanfare | 9040476898 | (same as EventStart) | reused at pitch 0.94 | 2.64 | 2.9 | Day 12 scenes: new wings, a section's index complete. Not listened to |
+| Charge | 9116411685 | (same as OverdriveStart) | reused at pitch 1.2 | ? | 2.1 | Day 12 wings scene: the cocoon charge. Not listened to |
+| Whirl | 9113080773 | (same as DiveWhoosh) | reused at pitch 1.3 | ? | 1.6 | Day 12 merge scene: the pull. Not listened to |
 
 Rejected on purpose: anything vocal (Good Good Times, How The Story Goes), dark or gritty stings (Do Me A Solid, Intense Darkness), ambiences with dogs and cows (Birds Exterior Ambience 1-6), phone rings for RingChime, and full-length APM tracks with no listed length for the short stings (Winner, Top Prize).
 

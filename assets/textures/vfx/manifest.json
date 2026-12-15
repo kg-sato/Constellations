@@ -122,7 +122,7 @@
  {
   "file": "vfx_trail_soft.png",
   "name": "vfx_trail_soft",
-  "use": "Trail strip 256x64: bright at the left (U 0) fading to nothing at the right, soft in V with an inner bright line. Pet and wing trails."
+  "use": "Trail strip 512x128: bright at the left (U 0) fading to nothing at the right, soft in V with a sharp inner bright line and five specks fading along U. Pet and wing trails."
  },
  {
   "file": "vfx_godray.png",
@@ -137,5 +137,30 @@
  {
   "name": "ui_eyelids",
   "file": "ui_eyelids.png"
+ },
+ {
+  "file": "vfx_impact_fb.png",
+  "name": "vfx_impact_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, OneShot): toon hit star, nine uneven points that burst out, then a hole opens from the middle and the tips fly apart. Every impact."
+ },
+ {
+  "file": "vfx_confetti_fb.png",
+  "name": "vfx_confetti_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop, random start): one rounded paper strip that turns over and tilts, light front, darker back, a light line on one long edge. Shaded: LightEmission 0. Celebrations, 3D and UI."
+ },
+ {
+  "file": "vfx_cubes_fb.png",
+  "name": "vfx_cubes_fb",
+  "use": "Flipbook 2x2 (512 px, 4 frames, one random frame per particle): a voxel cube from four angles, flat faces (top 1.0, left 0.78, right 0.56) with dark edges. Shaded: LightEmission 0. Gift box, gate, merge, Rare and Epic bursts."
+ },
+ {
+  "file": "vfx_ring_hd.png",
+  "name": "vfx_ring_hd",
+  "use": "Sprite 512: sharp bright lead ring at radius 0.86, a lumpy softer body just inside it and a faint inner haze. Rings grown by Size, UI rings."
+ },
+ {
+  "file": "vfx_star5.png",
+  "name": "vfx_star5",
+  "use": "Sprite 256: chunky five-point star with rounded tips, a dark 2 px edge and a top-left highlight arc. Shaded: LightEmission 0. Gold stars on the bright sky."
  }
 ]

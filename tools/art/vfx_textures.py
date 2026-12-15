@@ -14,7 +14,12 @@ Day 8 (`--day8`): 18 more textures in assets/textures/vfx/ (twinkle / flame / li
 strip and two U-tiling Beam strips, rainbow is the only coloured one), drawn supersampled and box-filtered. Appends to
 the same manifest by name (re-runs never duplicate), writes qa/vfx_day8/ (sheet + flipbook GIFs) and checks that alpha
 is 0 on every border (strips: top/bottom 0 and a seamless left/right wrap).
-    python tools/art/vfx_textures.py --day8"""
+    python tools/art/vfx_textures.py --day8
+
+Day 12 (`--day12`): toon hit star, confetti and voxel cube flipbooks, an HD ring and a shaded five-point star, plus
+redraws of vfx_trail_soft (now 512x128) and vfx_flame_fb (firmer core). Confetti, cubes and star5 carry their own
+shading (emit with LightEmission 0). Same manifest merge and border check as Day 8; sheet and GIFs in qa/vfx_day12/.
+    python tools/art/vfx_textures.py --day12"""
 import json, pathlib
 import numpy as np
 from PIL import Image
@@ -507,7 +512,7 @@ def flame_frame(c, i):
     field = (1 - xn ** 2) * (1 - 0.35 * hc) - 3.2 * (n - 0.4) * hc ** 1.2 - 0.2 * hc - 0.7 * hc ** 3  # tongues tear off up top
     field = np.where((h > 0) & (h < 1), field, -1)
     alpha = smooth(0.0, 0.22, field) * 0.95
-    core = smooth(0.25, 0.75, field - 0.45 * hc)
+    core = smooth(0.42, 0.58, field - 0.45 * hc)  # Day 12: firmer than Day 8's 0.25..0.75, which went soft at small sizes
     alpha += 0.16 * np.exp(-((X - 0.2 * sway) ** 2 / 0.14 + (Y - 0.3) ** 2 / 0.16)) * (0.8 + 0.4 * g1)  # glow round the base
     lum = 0.42 + 0.2 * smooth(0.0, 0.5, field) + 0.5 * core
     return lum, alpha
@@ -848,13 +853,19 @@ def raindrop(c):
 
 
 def trail_soft(c):
-    X, Y = c.X, c.Y  # 256x64: Y runs -0.25..0.25
+    X, Y = c.X, c.Y  # 512x128 since Day 12: Y runs -0.25..0.25
     u01 = (X + 1) / 2
     along = (1 - u01) ** 1.7 * smooth(0.0, 0.03, u01)
     across = np.exp(-(Y / 0.11) ** 2) * smooth(0.25, 0.17, np.abs(Y))
-    line_ = np.exp(-(Y / 0.016) ** 2) * (1 - u01) ** 1.2 * smooth(0.0, 0.03, u01)
-    alpha = along * across * 0.85 + 0.5 * line_
-    lum = 0.78 + 0.22 * np.clip(line_ * 1.5, 0, 1)
+    line_ = np.exp(-(Y / 0.008) ** 2) * (1 - u01) ** 1.2 * smooth(0.0, 0.03, u01)
+    rs = np.random.default_rng(85)
+    specks = np.zeros_like(X)
+    for _ in range(5):  # small firm dots that fade along U
+        cx, cy, rad = rs.uniform(0.06, 0.62), rs.uniform(-0.1, 0.1), rs.uniform(1.6, 2.6) * c.px
+        d = np.hypot(X - (2 * cx - 1), Y - cy)
+        specks = np.maximum(specks, smooth(rad + 0.7 * c.px, rad - 0.7 * c.px, d) * (1 - cx) ** 1.3)
+    alpha = along * across * 0.85 + 0.5 * line_ + 0.9 * specks
+    lum = 0.78 + 0.22 * np.clip(line_ * 1.5 + specks, 0, 1)
     return lum, alpha
 
 
@@ -932,7 +943,7 @@ DAY8 = [
     ("vfx_vortex", "Sprite 512: four-arm spiral swirl brightening to the centre, spun with Rotation. Implosions, portals."),
     ("vfx_nebula", "Sprite 512: cloudy cosmic puff with fractal inner brightness, irregular outline and a few star specks. Cosmic motes, Secret reveal."),
     ("vfx_raindrop", "Sprite 64x256: thin vertical rain streak, bright head at the bottom, tail fading upward. Rain, storm pets."),
-    ("vfx_trail_soft", "Trail strip 256x64: bright at the left (U 0) fading to nothing at the right, soft in V with an inner bright line. Pet and wing trails."),
+    ("vfx_trail_soft", "Trail strip 512x128: bright at the left (U 0) fading to nothing at the right, soft in V with a sharp inner bright line and five specks fading along U. Pet and wing trails."),
     ("vfx_godray", "Beam strip 512x256, tiles in U: soft light rays of varied width and brightness, soft top and bottom. Legendary god rays."),
     ("vfx_rainbow", "Beam strip 512x128, tiles in U, COLOURED (use white Color): red-to-violet band across V with soft edges and faint sparkle. Pegasus rainbow trails."),
 ]
@@ -950,7 +961,7 @@ SPRITES8 = {  # name: (fn, w, h, ss, fade x, fade y)
     "vfx_vortex": (vortex, 512, 512, 3, True, True),
     "vfx_nebula": (nebula, 512, 512, 2, True, True),
     "vfx_raindrop": (raindrop, 64, 256, 4, True, True),
-    "vfx_trail_soft": (trail_soft, 256, 64, 4, True, True),
+    "vfx_trail_soft": (trail_soft, 512, 128, 4, True, True),
     "vfx_godray": (godray, 512, 256, 2, False, True),
 }
 STRIPS8 = {"vfx_godray", "vfx_rainbow"}
@@ -984,7 +995,8 @@ def check8(names):
         a = np.asarray(Image.open(VFX / f"{n}.png").convert("RGBA")).astype(np.int16)
         al = a[..., 3]
         if n.endswith("_fb"):
-            cells = [al[r * CELL:(r + 1) * CELL, k * CELL:(k + 1) * CELL] for r in range(4) for k in range(4)]
+            g = al.shape[0] // CELL  # grid per sheet: 4 for the 1024 books, 2 for the 512 cube sheet
+            cells = [al[r * CELL:(r + 1) * CELL, k * CELL:(k + 1) * CELL] for r in range(g) for k in range(g)]
             m = max(max(c[0].max(), c[-1].max(), c[:, 0].max(), c[:, -1].max()) for c in cells)
             ok = m == 0
             msg = f"cell border max alpha {m}"
@@ -1032,12 +1044,13 @@ def day8():
     print("day8:", len(DAY8), "textures", "BORDER PROBLEMS: " + ", ".join(bad) if bad else "all borders clean")
 
 
-def sheet8():
-    """every texture: white on the night sky | tinted on the night sky | second tint on the day sky, labelled"""
+def sheet8(names=tuple(n for n, _ in DAY8), tints=TINTS8, out=QA8 / "vfx_day8_sheet.png", add=()):
+    """every texture: white on the night sky | tinted on the night sky | second tint on the day sky, labelled; names in
+    `add` are blended additively (LightEmission 1), the rest normally"""
     from PIL import ImageDraw, ImageFont
     font = ImageFont.load_default(size=22)
     items = []
-    for name, _ in DAY8:
+    for name in names:
         im = Image.open(VFX / f"{name}.png").convert("RGBA")
         if name.endswith("_fb"):
             im = im.resize((512, 512), Image.LANCZOS)
@@ -1045,7 +1058,7 @@ def sheet8():
             two = Image.new("RGBA", (im.width * 2, im.height)); two.paste(im, (0, 0)); two.paste(im, (im.width, 0))
             im = two.resize((512, 512 * im.height // (im.width * 2)), Image.LANCZOS)
         elif max(im.size) > 256:
-            k = 256 / max(im.size) if name != "vfx_wisp" else 1
+            k = 256 / max(im.size) if name not in ("vfx_wisp", "vfx_trail_soft") else 1
             im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS) if k != 1 else im
         items.append((name, im))
     pad, lab, W = 16, 30, 3300
@@ -1064,19 +1077,201 @@ def sheet8():
     sheet = Image.new("RGB", (W, y + rowh + pad), (40, 44, 56))
     dr = ImageDraw.Draw(sheet)
     for name, im, x, y, bw, bh in placed:
-        dr.text((x, y + 2), name, fill=(235, 238, 245), font=font)
-        t1, t2 = TINTS8[name]
+        dr.text((x, y + 2), name + ("  (additive)" if name in add else ""), fill=(235, 238, 245), font=font)
+        t1, t2 = tints[name]
+        blend = over_dark if name in add else over
         for j, (col, bg) in enumerate([((255, 255, 255), NAVY), (t1, NAVY), (t2, SKY)]):
             panel = Image.new("RGB", (bw, bh), bg)
             ox, oy = (bw - im.width) // 2, (bh - im.height) // 2
-            panel.paste(over(im, col, bg), (ox, oy))
+            panel.paste(blend(im, col, bg), (ox, oy))
             sheet.paste(panel, (x + j * (bw + 8), y + lab))
-    sheet.save(QA8 / "vfx_day8_sheet.png", optimize=True)
+    sheet.save(out, optimize=True)
+
+
+# Day 12 ---------------------------------------------------------------------------------------------------------------
+QA12 = ROOT / "qa" / "vfx_day12"
+
+
+def poly_sd(c, pts):
+    """signed distance to a closed polygon of (x, y) points, negative inside (even-odd fill)"""
+    X, Y = c.X, c.Y
+    D = np.full(X.shape, 1e3, np.float32)
+    inside = np.zeros(X.shape, bool)
+    for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+        dx, dy = bx - ax, by - ay
+        t = np.clip(((X - ax) * dx + (Y - ay) * dy) / (dx * dx + dy * dy + 1e-12), 0, 1)
+        np.minimum(D, np.hypot(X - ax - t * dx, Y - ay - t * dy), out=D)
+        inside ^= ((ay > Y) != (by > Y)) & (X < ax + (Y - ay) * dx / (dy if dy else 1e-12))
+    return np.where(inside, -D, D)
+
+
+IMPACT_K = np.random.default_rng(121).uniform(0.7, 1.0, 9)
+
+
+def impact_frame(c, i):
+    t = i / 16  # never 1, so the last frame still shows the tips
+    R = 0.25 + 0.67 * (1 - (1 - t) ** 3)
+    k = IMPACT_K / IMPACT_K.max()
+    pts = []
+    for j in range(9):
+        a0, a1 = -np.pi / 2 + 2 * np.pi * j / 9, -np.pi / 2 + 2 * np.pi * (j + 0.5) / 9
+        pts += [(R * k[j] * np.cos(a0), R * k[j] * np.sin(a0)), (0.45 * R * np.cos(a1), 0.45 * R * np.sin(a1))]
+    px = c.px
+    alpha = smooth(0.75 * px, -0.75 * px, poly_sd(c, pts))
+    if t > 0.35:  # a hole opens from the middle: the last frames are tips flying out
+        H = 0.9 * R * ((t - 0.35) / 0.65) ** 0.8
+        alpha = alpha * smooth(H - 0.75 * px, H + 0.75 * px, c.R)
+    lum = 1 - 0.3 * np.clip(c.R / R, 0, 1) ** 1.5
+    return lum, alpha * (1 - t) ** 0.6
+
+
+def confetti_frame(c, i):
+    cs = np.cos(np.pi * i / 8)
+    hl, hh = 0.62, 0.26 * max(abs(cs), 0.08)  # half sizes: the strip is 0.62 x 0.26 of the 2-unit cell
+    a, b = rot(c.X, c.Y, np.radians(12 * np.sin(2 * np.pi * i / 16)))
+    rc = min(0.07, hh)
+    qx, qy = np.abs(a) - hl + rc, np.abs(b) - hh + rc
+    sd = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rc
+    px = c.px
+    alpha = smooth(0.6 * px, -0.6 * px, sd)
+    side = 1.0 if cs >= 0 else -1.0  # the lit edge is one physical edge, so it swaps screen side when the back shows
+    line_ = np.exp(-((b * side - (hh - 1.8 * px)) / (0.9 * px)) ** 2)
+    body = 0.92 if cs >= 0 else 0.62  # front a touch under 1 so the light edge line still shows on it
+    return body + (1 - body) * line_, alpha
+
+
+CUBES = [(15, 0), (40, 0), (65, 0), (30, 20)]  # (yaw, roll) in degrees, one per cell
+
+
+def cube_frame(c, i):
+    yaw, roll = np.radians(CUBES[i])
+    el = np.radians(30)  # camera looks down 30 degrees, so the top face shows
+
+    def tf(p):
+        x, y, z = p
+        x, z = x * np.cos(yaw) + z * np.sin(yaw), -x * np.sin(yaw) + z * np.cos(yaw)
+        x, y = x * np.cos(roll) - y * np.sin(roll), x * np.sin(roll) + y * np.cos(roll)
+        return x, y * np.cos(el) - z * np.sin(el), y * np.sin(el) + z * np.cos(el)
+
+    corners = np.array([tf((x, y, z)) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
+    w, h = np.ptp(corners[:, 0]), np.ptp(corners[:, 1])
+    sc = 1.4 / max(w, h)  # the cube fills 70 % of its cell
+    mx, my = (corners[:, 0].max() + corners[:, 0].min()) / 2, (corners[:, 1].max() + corners[:, 1].min()) / 2
+    faces = []
+    for ax in range(3):
+        for sg in (-1, 1):
+            n = [0, 0, 0]; n[ax] = sg
+            nx, ny, nz = tf(n)
+            if nz <= 1e-6:
+                continue
+            b_, c_ = [k for k in range(3) if k != ax]
+            poly = []
+            for p, q in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+                v = [0, 0, 0]; v[ax], v[b_], v[c_] = sg, p, q
+                x, y, _ = tf(v)
+                poly.append(((x - mx) * sc, -(y - my) * sc))  # screen y runs down
+            faces.append((ny, np.mean([p[0] for p in poly]), poly))
+    faces.sort(key=lambda f: -f[0])
+    lums = [1.0] + [0.78, 0.56][:len(faces) - 1]  # top, then left / right by screen position
+    order = [faces[0]] + sorted(faces[1:], key=lambda f: f[1])
+    lumf = np.full(c.X.shape, 0.4, np.float32)
+    sdu = np.full(c.X.shape, 1e3, np.float32)
+    D = np.full(c.X.shape, 1e3, np.float32)
+    for (_, _, poly), L in zip(order, lums):
+        sd = poly_sd(c, poly)
+        lumf = np.where(sd < 0, L, lumf)
+        sdu, D = np.minimum(sdu, sd), np.minimum(D, np.abs(sd))
+    px = c.px
+    alpha = smooth(1.35 * px, 0.15 * px, sdu)  # grown by half the outline so the dark edge is not cut in half
+    e = smooth(1.25 * px, 0.25 * px, D)  # 1.5 px dark edges, outline and creases
+    return lumf * (1 - e) + 0.4 * e, alpha
+
+
+def ring_hd(c):
+    r, px = c.R, c.px
+    nz = Noise(131, period=24, octaves=3)
+    n = nz.fbm(np.mod(c.A / (2 * np.pi), 1.0) * 24, 3.5)  # 24 lumps round the circle, wraps without a seam
+    m = 1 + 0.18 * (2 * (n - n.min()) / (n.max() - n.min()) - 1)
+    lead = smooth(0.009 + 0.6 * px, 0.009 - 0.6 * px, np.abs(r - 0.86))
+    r0 = 0.851 - 0.06 * m
+    body = 0.6 * m * smooth(r0, 0.851, r) ** 1.5 * smooth(0.87, 0.86, r)
+    haze = 0.1 * smooth(0.55, 0.85, r) ** 1.5 * smooth(0.87, 0.85, r)
+    alpha = np.maximum(lead, body) + haze
+    return 0.82 + 0.18 * lead, alpha
+
+
+def star5(c):
+    Ro, rc, oy = 0.78, 0.09, 0.05
+    pts = []
+    for j in range(5):
+        a0, a1 = -np.pi / 2 + 2 * np.pi * j / 5, -np.pi / 2 + 2 * np.pi * (j + 0.5) / 5
+        pts += [(Ro * np.cos(a0), Ro * np.sin(a0) + oy), (0.5 * Ro * np.cos(a1), 0.5 * Ro * np.sin(a1) + oy)]
+    sd = poly_sd(c, pts) - rc  # grown by rc: round tips
+    px = c.px
+    alpha = smooth(0.6 * px, -0.6 * px, sd)
+    shade = 0.97 - 0.17 * smooth(-0.7, 0.8, c.Y)
+    ar, aa = np.hypot(c.X, c.Y - oy), np.arctan2(c.Y - oy, c.X)
+    da = np.angle(np.exp(1j * (aa + 3 * np.pi / 4)))  # 0 toward the top left
+    taper = np.clip(1 - (da / 0.6) ** 2, 0, 1)
+    hw = 0.035 * taper
+    hl = smooth(hw + px, hw - px, np.abs(ar - 0.3)) * (taper > 0)
+    e = smooth(-2.6 * px, -1.4 * px, sd)  # 2 px dark edge
+    lum = (shade + (1 - shade) * hl) * (1 - e) + 0.45 * e
+    return lum, alpha
+
+
+DAY12 = [
+    ("vfx_impact_fb", "Flipbook 4x4 (1024 px, 16 frames, OneShot): toon hit star, nine uneven points that burst out, then a hole opens from the middle and the tips fly apart. Every impact."),
+    ("vfx_confetti_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop, random start): one rounded paper strip that turns over and tilts, light front, darker back, a light line on one long edge. Shaded: LightEmission 0. Celebrations, 3D and UI."),
+    ("vfx_cubes_fb", "Flipbook 2x2 (512 px, 4 frames, one random frame per particle): a voxel cube from four angles, flat faces (top 1.0, left 0.78, right 0.56) with dark edges. Shaded: LightEmission 0. Gift box, gate, merge, Rare and Epic bursts."),
+    ("vfx_ring_hd", "Sprite 512: sharp bright lead ring at radius 0.86, a lumpy softer body just inside it and a faint inner haze. Rings grown by Size, UI rings."),
+    ("vfx_star5", "Sprite 256: chunky five-point star with rounded tips, a dark 2 px edge and a top-left highlight arc. Shaded: LightEmission 0. Gold stars on the bright sky."),
+]
+REDRAW12 = ["vfx_trail_soft", "vfx_flame_fb"]
+TINTS12 = {
+    "vfx_impact_fb": ((255, 230, 140), (255, 140, 40)), "vfx_confetti_fb": ((255, 90, 150), (255, 200, 40)),
+    "vfx_cubes_fb": ((110, 220, 255), (235, 70, 90)), "vfx_ring_hd": ((140, 230, 255), (255, 210, 90)),
+    "vfx_star5": ((255, 215, 70), (255, 200, 40)),
+    "vfx_trail_soft": TINTS8["vfx_trail_soft"], "vfx_flame_fb": TINTS8["vfx_flame_fb"],
+}
+ADD12 = {"vfx_impact_fb", "vfx_ring_hd", "vfx_trail_soft", "vfx_flame_fb"}  # LightEmission 1; the rest are shaded
+
+
+def day12():
+    VFX.mkdir(parents=True, exist_ok=True)
+    QA12.mkdir(parents=True, exist_ok=True)
+    books = {
+        "vfx_impact_fb": flipbook8("vfx_impact_fb", impact_frame, ss=3),
+        "vfx_confetti_fb": flipbook8("vfx_confetti_fb", confetti_frame, ss=3),
+        "vfx_flame_fb": flipbook8("vfx_flame_fb", flame_frame, ss=3),
+    }
+    flipbook8("vfx_cubes_fb", cube_frame, ss=4, frames=4, grid=2)
+    save8("vfx_ring_hd", render8(ring_hd, 512, 512, 3))
+    save8("vfx_star5", render8(star5, 256, 256, 4))
+    save8("vfx_trail_soft", render8(*SPRITES8["vfx_trail_soft"]))
+    # manifest: same merge as Day 8 (new names appended, redraws replaced in place)
+    uses = dict(DAY8) | dict(DAY12)
+    names = [n for n, _ in DAY12] + REDRAW12
+    mf = VFX / "manifest.json"
+    man = json.loads(mf.read_text(encoding="utf-8")) if mf.exists() else []
+    new = {n: {"file": f"{n}.png", "name": n, "use": uses[n]} for n in names}
+    man = [new.pop(e["name"]) if e["name"] in new else e for e in man] + [new[n] for n in names if n in new]
+    mf.write_text(json.dumps(man, indent=1), encoding="utf-8")
+    for name, cells in books.items():
+        col = TINTS12[name][0]
+        frames = [over_dark(Image.fromarray(cl, "RGBA"), col, NAVY) if name in ADD12 else over(Image.fromarray(cl, "RGBA"), col, NAVY)
+                  for cl in cells] * 2
+        frames[0].save(QA12 / f"{name}.gif", save_all=True, append_images=frames[1:], duration=50, loop=0)
+    sheet8(names, TINTS12, QA12 / "sheet.png", ADD12)
+    bad = check8(names)
+    print("day12:", len(names), "textures", "BORDER PROBLEMS: " + ", ".join(bad) if bad else "all borders clean")
 
 
 if __name__ == "__main__":
     import sys
-    if "--day7" in sys.argv:
+    if "--day12" in sys.argv:
+        day12()
+    elif "--day7" in sys.argv:
         day7()
     elif "--day8" in sys.argv:
         day8()

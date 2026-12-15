@@ -54,6 +54,8 @@ for name, p in {
 	stand = { Root = V(0), Neck = V(-4), LArm = V(5, 0, -8), RArm = V(5, 0, 8), LElbow = V(12), RElbow = V(12), LKnee = V(-4), RKnee = V(-4) },
 	greetLow = { Root = V(-14), RootDrop = V(0.18), Waist = V(-12), Neck = V(-16, 0, 6), LArm = V(12, 0, -12), RArm = V(62, 0, 6), LElbow = V(25), RElbow = V(28), LLeg = V(28, 0, -6), RLeg = V(22, 0, 6), LKnee = V(-50), RKnee = V(-42) },
 	greetHigh = { Root = V(4), Waist = V(6), Neck = V(22), LArm = V(8, 0, -10), RArm = V(150, 0, 14), LElbow = V(15), RElbow = V(20), LKnee = V(-4), RKnee = V(-4) },
+	-- Day 12 (Cinematics): both arms up
+	cheer = { Waist = V(8), Neck = V(18), LArm = V(165, 0, -22), RArm = V(165, 0, 22), LElbow = V(12), RElbow = V(12), LKnee = V(-6), RKnee = V(-6) },
 } :: { [string]: Pose } do
 	for k, v in p do
 		if k ~= "RootDrop" then

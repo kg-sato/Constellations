@@ -243,6 +243,7 @@ local function setHud(on: boolean)
 	GuiService.TouchControlsEnabled = on
 	uiCall("SetBars", not on)
 end
+M.SetHud = setHud -- Day 12: Cinematics uses the same HUD / letterbox switch
 
 local function petName(pet: any): string
 	local def = PetsConfig.Get(tostring(pet.SpeciesId))
