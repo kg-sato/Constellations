@@ -339,6 +339,7 @@ end
 function WorldBillboards.Init(ctx, o)
 	ctxRef = ctx
 	opts = o or {}
+	require(script.Parent:WaitForChild("PromptUI")).Init() -- Day 14: the custom press-E look for every station prompt
 	local lp = Players.LocalPlayer
 	for _, name in { "HubIsland", "Plots" } do
 		local root = workspace:FindFirstChild(name)

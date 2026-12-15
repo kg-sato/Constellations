@@ -35,7 +35,7 @@ local KIT = if okKit and type(FXKit) == "table" then FXKit else nil
 local HUB = WorldConfig.Hub
 local LAST_STEP = 6
 local REVEAL_STEP = 5 -- secondary chrome comes back with the first upgrade
-local SECONDARY = { Shop = true, Index = true, Daily = true }
+local SECONDARY = { Shop = true, Daily = true } -- Day 14: the Index button stays (it replaced VIEW ODDS)
 local AWAY = { Launching = true, Flying = true, Diving = true, Revealing = true }
 local RESEND = 3 -- seconds before an unanswered SetFtueStep is sent again
 local ARRIVED = 9 -- studs: the path beam hides once the player stands at the target (the cone stays)

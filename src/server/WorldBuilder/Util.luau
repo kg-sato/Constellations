@@ -239,6 +239,7 @@ function Util.Prompt(parent: Instance, station: string, actionText: string, obje
 	p.HoldDuration = 0
 	p.MaxActivationDistance = Util.PROMPT_DISTANCE
 	p.RequiresLineOfSight = false
+	p.Style = Enum.ProximityPromptStyle.Custom -- Day 14: drawn by the client's PromptUI (the game's own press-E look)
 	p:SetAttribute("Station", station)
 	if attrs then
 		for k, v in attrs do

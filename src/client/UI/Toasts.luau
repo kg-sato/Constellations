@@ -7,6 +7,7 @@
 -- Wave 3: kind Salute (incoming Sky Salute, tappable = answer it) and data.Life (seconds on screen, default LIFE).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -142,7 +143,11 @@ function Toasts.Push(kind, data)
 	g.ZIndex = 5
 	g.Parent = stack
 
-	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(0.985, 0.9), ZIndex = 1 })
+	-- Day 14 (owner: the top pop-ups look bad): the pill hugs its text like Snipe for Baddies' notices instead of a
+	-- fixed 0.6-wide bar ("Hello" sat in a bar wider than the offer card). Text height = 0.66 x 0.9 of the toast.
+	local perH = TextService:GetTextSize(text, 100, UITheme.Font, Vector2.new(1e5, 1e5)).X / 100
+	local pw = math.clamp((perH * 0.594 * TH + 0.9 * TH) / TW, 0.25, 0.985)
+	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(pw, 0.9), ZIndex = 1 })
 	if kind == "RareDrop" and PetsConfig.Rarities[data.Rarity] then
 		local c = PetsConfig.Rarities[data.Rarity].Color
 		UITheme.gradient(pill, { UITheme.shade(c, 0.25), UITheme.shade(c, -0.15) }, 90)
@@ -154,7 +159,7 @@ function Toasts.Push(kind, data)
 	-- Day 13: the wing cards' stars and gloss; the black outline stays (a bright bar over a bright world)
 	UITheme.stars(pill, 0.14, 0.06, 1)
 	UITheme.gloss(pill, 0.12)
-	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(0.95, 0.66), ZIndex = 6, Stroke = 0.12, MaxText = 44 })
+	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - 0.75 * TH / (pw * TW), 0.66), ZIndex = 6, Stroke = 0.12, MaxText = 44 })
 
 	local it = { Group = g, Kind = kind, Data = data }
 	if TAPPABLE[kind] then -- sibling of the CanvasGroup (a CanvasGroup clips children to its own bounds)

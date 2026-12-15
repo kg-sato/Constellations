@@ -3,7 +3,7 @@
 -- LocalPlayer attributes. ScreenGuis (all ResetOnSpawn = false, CoreUISafeInsets): HUD 10, FlightHUD 11
 -- (DynamicHUDController), LaunchUI 20, Toasts 30, Screens 40, RevealUI 50.
 --   HUD: borderless currencies (UI/Currency), left sidebar Shop / Wings / Index / Pets / Daily with red "!" badges
---   (UI/Sidebar), top-right column: Luck pill "x1.25 LUCK" + VIEW ODDS, Overdrive button (fills with OverdriveCharge,
+--   (UI/Sidebar), top-right column: Luck pill "x1.25 LUCK" (tap: Drop Odds; Day 14 dropped VIEW ODDS), Overdrive button (fills with OverdriveCharge,
 --   gentle glow pulse at 100, sends HubAction "ActivateOverdrive"), Rested Bonus card (CLAIM -> "ClaimRestedBonus");
 --   event countdown chips (bottom-right on desktop, top centre on touch) from Signals.WorldEvent.
 --   Toasts for Signals.Toast and HubActionResult failures (and Wave 2 successes); a ClosestUpgrade toast opens the
@@ -140,7 +140,6 @@ local function layoutRight(mt)
 	-- 12-08 Tap Simulator REBORN pass: about a third smaller; touch buttons 0.075 u (0.07 measured 43 px on a 20:9 phone)
 	local pillW, pillH = (if t then 0.2 else 0.15) * k, (if t then 0.05 else 0.046) * k
 	local odS = (if t then 0.075 else 0.062) * k
-	local oddsW, oddsH = (if t then 0.17 else 0.1) * k, (if t then 0.075 else 0.036) * k
 	local restW, restH = (if t then 0.29 else 0.22) * k, (if t then 0.1 else 0.07) * k
 	local gap, edge, top = 0.01 * k, 0.01 * k, 0.03 * k
 	local cs = pillH * 1.35 -- clover breaking out of the Luck chip
@@ -148,7 +147,7 @@ local function layoutRight(mt)
 	local buffW, buffH = 0.13 * k, pillH * 0.9
 	local restedOn = right.Rested.Visible
 	-- the hidden Rested card no longer widens the column (its empty box narrowed the coach pill on phones)
-	local rw = math.max(pillW, odS + gap + oddsW, if restedOn then restW else 0) + 0.03 * k -- room for the clover's overhang on the left
+	local rw = math.max(pillW, odS, if restedOn then restW else 0) + 0.03 * k -- room for the clover's overhang on the left
 	if buffOn then -- salute buff chip sits left of the clover
 		rw = math.max(rw, pillW + cs * 0.2 + gap + buffW + edge + 0.015 * k)
 	end
@@ -164,9 +163,8 @@ local function layoutRight(mt)
 	if buffOn then
 		UITheme.placeU(right.Buff, rw, rh, xr - pillW - cs * 0.2 - gap - buffW / 2, top + pillH / 2, buffW, buffH)
 	end
-	-- row 2: Overdrive button, VIEW ODDS
-	UITheme.placeU(right.OddsHolder, rw, rh, xr - oddsW / 2, y2 + odS / 2, oddsW, oddsH)
-	UITheme.placeU(right.OD.Holder, rw, rh, xr - oddsW - gap - odS / 2, y2 + odS / 2, odS, odS)
+	-- row 2: Overdrive button (Day 14: VIEW ODDS removed; the Luck chip opens the odds)
+	UITheme.placeU(right.OD.Holder, rw, rh, xr - odS / 2, y2 + odS / 2, odS, odS)
 	-- row 3: Rested Bonus card
 	UITheme.placeU(right.Rested, rw, rh, xr - restW / 2, y3 + restH / 2, restW, restH)
 	-- the column's footprint in gui scale (SaluteUI keeps its button clear of it; the coach pill stays left of it)
@@ -331,8 +329,8 @@ local function buildRight(parent)
 	local _, _, bl = UITheme.iconLabel(bp, "glyph_salute", { Name = "Row", Ratio = 2.6, IconScale = 1.15, Text = "15s", Size = UDim2.fromScale(0.86, 0.78), Stroke = 0.12, ZIndex = 7 })
 	right.Buff, right.BuffPill, right.BuffLabel = buff, bp, bl
 
-	right.OddsHolder = UITheme.frame(g, { Name = "OddsHolder", Transparency = 1, ZIndex = 4 })
-	UITheme.candyButton(right.OddsHolder, { Name = "ViewOdds", Text = "VIEW ODDS", Kind = "Sky", Size = UDim2.fromScale(1, 1), Corner = 0.35, Stroke = 0.08, TextStroke = 0.1, ZIndex = 5, OnActivated = function()
+	-- Day 14 (owner: remove the VIEW button, Index goes on the left): tapping the Luck chip still opens the Drop Odds
+	UITheme.candyButton(pill, { Name = "ViewOdds", Text = "", Plain = true, Size = UDim2.fromScale(1.3, 1.4), Position = UDim2.fromScale(0.42, 0.5), ZIndex = 9, OnActivated = function()
 		openScreen("Odds")
 	end })
 
@@ -371,7 +369,8 @@ local function buildRight(parent)
 end
 
 ---------------------------------------------------------------------------------------------------------- events
-local LINE_R = 0.34 / 0.042
+local LINE_H = 0.048 -- Day 14 (owner: active effects too small, awkward place): 0.042 -> 0.048, bottom-left on desktop
+local LINE_R = 0.44 / LINE_H
 
 local function majorById(id)
 	for _, ev in EventsConfig.Major do
@@ -388,13 +387,15 @@ local function layoutEvents(mt)
 		return
 	end
 	local s = if mt.Touch then mt.Soft else 1
-	g.Size = UDim2.fromScale(0.34 * s, (2 * 0.042 + 0.01) * s)
+	g.Size = UDim2.fromScale(0.44 * s, (2 * LINE_H + 0.01) * s)
 	if mt.Touch then
 		g.AnchorPoint = Vector2.new(0.5, 0)
 		g.Position = UDim2.fromScale(0.5, 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0))
-	else
-		g.AnchorPoint = Vector2.new(1, 1)
-		g.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.012), 0.975)
+	else -- stacked on the currency rows like Snipe for Baddies' boosts under its money
+		local cf = M.Currency and M.Currency.Frame()
+		local curH = if cf then cf.Size.Y.Scale else 0.11
+		g.AnchorPoint = Vector2.new(0, 1)
+		g.Position = UDim2.fromScale(UITheme.ux(mt, 0.012), 0.975 - curH - 0.008)
 	end
 end
 
@@ -446,20 +447,20 @@ local function updateEvents()
 			line.Frame.Visible = false
 		end
 	end
-	-- desktop stacks up from the bottom-right corner, touch stacks down from the top centre
-	local total = 2 * 0.042 + 0.01
+	-- desktop stacks up from the currencies, touch stacks down from the top centre
+	local total = 2 * LINE_H + 0.01
 	for j, line in shown do
 		local slot = if touch then j else (2 - #shown + j)
-		line.Frame.Position = UDim2.fromScale(0.5, ((slot - 1) * 0.052 + 0.021) / total)
+		line.Frame.Position = UDim2.fromScale(0.5, ((slot - 1) * (LINE_H + 0.01) + LINE_H / 2) / total)
 	end
 end
 
 local function buildEvents(parent)
-	local g = UITheme.cluster(parent, "Events", Vector2.new(1, 1), "pinned to the bottom-right safe corner (top centre on touch)", 3, true)
+	local g = UITheme.cluster(parent, "Events", Vector2.new(0, 1), "stacked on the bottom-left currencies (top centre on touch)", 3, true)
 	events.Group = g
-	local total = 2 * 0.042 + 0.01
+	local total = 2 * LINE_H + 0.01
 	for i, icon in { "icon_timer", "icon_luck" } do
-		local f, _, label = UITheme.iconLabel(g, icon, { Name = "Line" .. i, Ratio = LINE_R, IconScale = 1.05, Size = UDim2.fromScale(1, 0.042 / total), Text = "", Stroke = 0.12, ZIndex = 4, Visible = false })
+		local f, _, label = UITheme.iconLabel(g, icon, { Name = "Line" .. i, Ratio = LINE_R, IconScale = 1.15, Size = UDim2.fromScale(1, LINE_H / total), Text = "", Stroke = 0.15, ZIndex = 4, Visible = false })
 		events.Lines[i] = { Frame = f, Label = label }
 	end
 end
@@ -522,7 +523,7 @@ local function updateBadges()
 		local ready, wait = pt.Ready()
 		local on = loaded and (tonumber(lp:GetAttribute("GiftStart")) or 0) > 0
 		sb.SetBadge("Gifts", on and ready > 0)
-		sb.SetText("Gifts", if not on then "GIFTS" elseif ready > 0 then "OPEN!" elseif wait then UITheme.fmtClock(wait) else "ALL OPEN")
+		sb.SetText("Gifts", if not on then "Gifts" elseif ready > 0 then "OPEN!" elseif wait then UITheme.fmtClock(wait) else "Gifts")
 	end
 end
 
@@ -647,15 +648,14 @@ local function layoutCoach(mt)
 		return
 	end
 	local h = 0.048 * (if mt.Touch then mt.Soft else 1)
-	local chars = utf8.len(coach.Text) or #coach.Text
 	local cap = math.max(h * 5, coach.MaxW or 0.6 * mt.W / mt.H)
-	local need = h * (0.46 * chars + 2.2)
 	-- too long for the gap between the sidebar and the right cluster (phone 16:9 cut "...Go to the Wing Shop" to
 	-- "...Go to the Wing"): two lines at the same size instead. One line still scales down to fit; up to 1.2x the room
 	-- (text at >= 83% size) stays one line, measured on phone 16:9 where 1.36x was cut at the minimum size
 	local tw = TextService:GetTextSize(coach.Text, math.max(1, h * 0.6 * mt.H), coach.Label.Font, Vector2.new(1e5, 1e5)).X
 	local two = tw > (cap - h * 1.55) * mt.H * 1.2
-	local w = if two then cap else math.clamp(need, h * 5, cap)
+	-- Day 14 (owner: the top pop-ups look bad): the pill hugs its text; the per-character guess left half of it empty
+	local w = if two then cap else math.clamp(tw / mt.H + h * 1.75, h * 5, cap)
 	local ph = if two then h * 1.6 else h
 	g.Size = UDim2.fromScale(w, ph)
 	g.Position = UDim2.fromScale(0.5, 0.025)

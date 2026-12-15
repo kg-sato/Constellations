@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "screens"
 BUTTONS = {"Shop": "HUD.Sidebar.ShopCell.Shop", "Wings": "HUD.Sidebar.WingsCell.Wings", "Index": "HUD.Sidebar.IndexCell.Index",
            "Pets": "HUD.Sidebar.PetsCell.Pets", "Daily": "HUD.Sidebar.DailyCell.Daily",
-           "Settings": "HUD.Sidebar.SettingsCell.Settings", "Odds": "HUD.Right.OddsHolder.ViewOdds"}
+           "Settings": "HUD.Sidebar.SettingsCell.Settings", "Odds": "HUD.Right.Luck.ViewOdds"}
 
 
 def click(rel):

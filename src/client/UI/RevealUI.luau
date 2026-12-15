@@ -37,7 +37,9 @@ RevealUI.ContinuePressed = Signal.new()
 
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
-local INDIGO = Color3.fromRGB(40, 30, 104) -- Day 12: the rewards and section cards (the near-black slab read as a hole)
+local INDIGO = Color3.fromRGB(40, 30, 104) -- Day 12: the section card (the near-black slab read as a hole)
+local SUM_NAVY = Color3.fromRGB(30, 38, 66) -- Day 14: the rewards card body under its gold header (Snipe's shop window)
+local SUM_HEAD, SUM_ROW, SUM_GAP = 0.17, 0.115, 0.025 -- rewards card header, row height and row gap (card heights)
 
 local gui = nil
 local el = {}
@@ -172,28 +174,36 @@ local function build()
 	local sum = UITheme.cluster(gui, "Summary", nil, nil, 5)
 	sum.Visible = false
 	el.Summary = sum
-	-- Day 12 (owner: a black card with an empty bottom): an indigo slab behind the content that ShowSummary cuts off under
-	-- the last line shown; the content keeps its full-height frame, so nothing inside moves or squashes
-	local back = UITheme.panel(sum, { Name = "Back", Color = INDIGO, Size = UDim2.fromScale(1, 1), ZIndex = 4, Stroke = 0.012, Corner = 0.06 })
+	-- Day 14 (owner: "needs a severe revamp", the colours, the big unfinished icons and the small Best text): Snipe for
+	-- Baddies' window look. A gold header bar over a deep navy slab that ShowSummary cuts off under the last line shown,
+	-- plain rows with a small icon and a big number, a plain "Best 1 in N" line and the run's boosts as tags.
+	local back = UITheme.panel(sum, { Name = "Back", Color = SUM_NAVY, Size = UDim2.fromScale(1, 1), ZIndex = 4, Stroke = 0.012, Corner = 0.06 })
 	back.AnchorPoint = Vector2.new(0.5, 0)
 	back:SetAttribute("AnchorReason", "top edge: ShowSummary cuts the slab off under the last line shown")
 	back.Position = UDim2.fromScale(0.5, 0)
 	el.Back = back
 	local panel = UITheme.frame(sum, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	el.Panel = panel
-	local title = UITheme.ribbon(panel, { Name = "Title", Text = "REWARDS", Color = Color3.fromRGB(53, 156, 255), Size = UDim2.fromScale(0.56, 0.15), Position = UDim2.fromScale(0.5, 0.0), ZIndex = 9 })
-	el.Title = title
+	-- on the full-height panel, not the slab: the slab's height animates and would squash the bar
+	el.Title = UITheme.header(panel, "REWARDS", "HeaderGold", SUM_HEAD, 0.06)
 
-	local _, _, sd = UITheme.iconLabel(panel, "icon_stardust", { Name = "Stardust", Ratio = 0.62 * SUM_R / 0.14, Size = UDim2.fromScale(0.62, 0.14), Position = UDim2.fromScale(0.5, 0.21), Text = "+0", Color = C.White, Stroke = 0.11, ZIndex = 7 })
-	local _, _, wp = UITheme.iconLabel(panel, "icon_wingpower", { Name = "WingPower", Ratio = 0.62 * SUM_R / 0.14, Size = UDim2.fromScale(0.62, 0.14), Position = UDim2.fromScale(0.5, 0.37), Text = "+0", Color = C.White, Stroke = 0.11, ZIndex = 7 })
-	el.StardustText, el.WingText = sd, wp
-	-- Day 5: each reward line sits on its own raised chip, so the card reads as two prizes and not loose text
-	for i, y in { 0.21, 0.37 } do
-		local chip = UITheme.frame(panel, { Name = "RowChip" .. i, Size = UDim2.fromScale(0.84, 0.15), Position = UDim2.fromScale(0.5, y), ZIndex = 6 })
-		UITheme.gradient(chip, if i == 1 then UITheme.Gradients.CardGreen else UITheme.Gradients.CardSky, 90)
-		UITheme.corner(chip, 0.3)
-		UITheme.stroke(chip, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
+	-- rows: icon a little taller than the text, number and name on one line, left aligned at the same edge
+	local function row(name, icon, y, color)
+		local _, _, l = UITheme.iconLabel(panel, icon, { Name = name, Ratio = 0.84 * SUM_R / SUM_ROW, IconScale = 1.0, Size = UDim2.fromScale(0.84, SUM_ROW), Position = UDim2.fromScale(0.5, y), Text = "", Color = color, Stroke = 0.13, ZIndex = 7 })
+		return l
 	end
+	el.StardustText = row("Stardust", "icon_stardust", 0.28, C.Cash)
+	el.WingText = row("WingPower", "icon_wingpower", 0.28 + SUM_ROW + SUM_GAP, C.Cyan)
+	el.BestText = row("Best", "icon_star", 0.28 + 2 * (SUM_ROW + SUM_GAP), C.White)
+	el.BestRow = el.BestText.Parent
+	-- the run's boosts: up to four tags in one row (x4 Overdrive, x2 Wing Power, +20% Pet, x1.25 Luck)
+	el.Boosts = UITheme.frame(panel, { Name = "Boosts", Transparency = 1, Size = UDim2.fromScale(0.9, 0.085), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 7, Visible = false })
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0.02, 0)
+	list.Parent = el.Boosts
 
 	local bt, _, btGrad = UITheme.ribbon(panel, { Name = "Breakthrough", Text = "BREAKTHROUGH!", Color = Color3.fromRGB(233, 66, 206), Size = UDim2.fromScale(0.93, 0.13), Position = UDim2.fromScale(0.5, 0.54), ZIndex = 8, Visible = false })
 	el.Break, el.BreakGrad = bt, btGrad
@@ -203,8 +213,6 @@ local function build()
 	end
 	el.BreakText = UITheme.label(panel, { Name = "BreakReward", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.86, 0.075), Position = UDim2.fromScale(0.5, 0.66), ZIndex = 8, Stroke = 0.1 })
 	el.BreakText.Visible = false
-	local idx, _, idxText = UITheme.iconLabel(panel, "icon_index", { Name = "NewIndex", Ratio = 0.5 * SUM_R / 0.085, Size = UDim2.fromScale(0.5, 0.085), Position = UDim2.fromScale(0.5, 0.78), Text = "New in Index: 0", Color = C.Cyan, Stroke = 0.1, ZIndex = 8, Visible = false })
-	el.Index, el.IndexText = idx, idxText
 	el.Tap = UITheme.label(panel, { Name = "TapToContinue", Text = "Tap to continue", Size = TAP_SIZE, Position = UDim2.fromScale(0.5, 0.91), ZIndex = 8, Stroke = 0.1 })
 	el.Tap.Visible = false
 
@@ -375,6 +383,18 @@ function RevealUI.Mount(playerGui)
 	gui = UITheme.screenGui(playerGui, "RevealUI", 50)
 	gui:ClearAllChildren()
 	build()
+	local lp = game:GetService("Players").LocalPlayer
+	if game:GetService("RunService"):IsStudio() then -- QA seam (tools/ui_shots.py summary): QASummary = "boosts|plain|break" shows that rewards card, "" hides it
+		lp:GetAttributeChangedSignal("QASummary"):Connect(function()
+			local qa = tostring(lp:GetAttribute("QASummary") or "")
+			if qa == "" then
+				RevealUI.Hide()
+				return
+			end
+			RevealUI.ShowSummary({ Stardust = 1100, WingPower = 50, Boosts = if qa == "boosts" then { { Text = "x2 Overdrive", Kind = "Purple" }, { Text = "x2 Wing Power", Kind = "Gold" } } else nil },
+				if qa == "break" then { Name = "Rainbow Cloudlands", ZoneId = 2 } else nil, { "a" }, { { OneIn = 62 } })
+		end)
+	end
 	-- letterbox bars: their own edge-to-edge gui (the reveal gui keeps the safe insets), under the reveal card
 	barsGui = playerGui:FindFirstChild("RevealBars") or Instance.new("ScreenGui")
 	barsGui.Name = "RevealBars"
@@ -613,20 +633,51 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 		local reward = UIText.breakthrough(breakthroughReward)
 		el.BreakText.Text = if reward ~= "" then reward else "New section reached!"
 	end
-	local nNew = if type(newIndexIds) == "table" then #newIndexIds else 0
-	-- Day 11: the run's rarest roll stays on the summary ("1 in N" was only on the pet cards before)
+	-- Day 11: the run's rarest roll stays on the summary; Day 14: a plain row like the others
 	local best = 0
 	for _, p in (if type(rolled) == "table" then rolled else {}) do
 		best = math.max(best, if type(p) == "table" then tonumber(p.OneIn) or 0 else 0)
 	end
-	local bestText = if best > 0 then "Best 1 in " .. LuckMath.FormatOneIn(best) else ""
-	el.Index.Visible = nNew > 0 or best > 0
-	el.IndexText.Text = if nNew > 0 and best > 0 then "New in Index: " .. nNew .. "  |  " .. bestText
-		elseif nNew > 0 then "New in Index: " .. tostring(nNew)
-		else bestText
-	el.Index.Position = UDim2.fromScale(0.5, if hasBreak then 0.79 else 0.58)
-	-- the slab ends under the last line shown and the tap prompt follows it (rows end at 0.445, the break text at 0.70)
-	local bottom = if el.Index.Visible then el.Index.Position.Y.Scale + 0.043 elseif hasBreak then 0.7 else 0.445
+	el.BestRow.Visible = best > 0
+	el.BestText.Text = if best > 0 then "Best: 1 in " .. LuckMath.FormatOneIn(best) else ""
+	-- rows top to bottom: Stardust, Wing Power, Best, the breakthrough ribbon + its reward, the boost tags
+	local y = 0.28 + (if best > 0 then 2 else 1) * (SUM_ROW + SUM_GAP) + SUM_ROW / 2
+	if hasBreak then
+		el.Break.Position = UDim2.fromScale(0.5, y + SUM_GAP + 0.065)
+		el.BreakText.Position = UDim2.fromScale(0.5, y + SUM_GAP + 0.17)
+		y += SUM_GAP + 0.21
+	end
+	for _, c in el.Boosts:GetChildren() do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+	local tags = {}
+	for _, b in (if type(rewards.Boosts) == "table" then rewards.Boosts else {}) do
+		if type(b) == "table" and type(b.Text) == "string" then
+			table.insert(tags, b)
+		end
+	end
+	local luck = tonumber(game:GetService("Players").LocalPlayer:GetAttribute("EffectiveLuck")) or 1
+	if luck > 1.001 then
+		table.insert(tags, { Text = (if UIText.mult then UIText.mult(luck) else string.format("x%.2f", luck)) .. " Luck", Kind = "Lime" })
+	end
+	el.Boosts.Visible = #tags > 0
+	if #tags > 0 then
+		local n = math.min(#tags, 4)
+		local tw = math.min(0.31, (0.9 - 0.02 * (n - 1)) / n) / 0.9
+		for i = 1, n do
+			local tag = UITheme.pill(el.Boosts, { Name = "Boost" .. i, Kind = tags[i].Kind or "Purple", Text = tags[i].Text, Size = UDim2.fromScale(tw, 1), Corner = 0.5, Stroke = 0.08, TextStroke = 0.12, LayoutOrder = i, ZIndex = 8 })
+			local tl = tag:FindFirstChild("Label")
+			if tl then
+				tl.TextWrapped = false -- one line that shrinks to fit ("x2 Wing Power" wrapped and lost "Power" on phones)
+			end
+		end
+		el.Boosts.Position = UDim2.fromScale(0.5, y + SUM_GAP + 0.0425)
+		y += SUM_GAP + 0.085
+	end
+	-- the slab ends under the last line shown and the tap prompt follows it
+	local bottom = y
 	el.Tap.Position = UDim2.fromScale(0.5, bottom + 0.065)
 	local h = bottom + 0.14
 	if UITheme.Motion and UITheme.Motion.reduced then

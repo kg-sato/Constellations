@@ -4,6 +4,7 @@ step = <Screen>[@<scroll 0..1>]        open the window (Shop, Wings, Pets, Index
      | banner:<Species>:<Size>:<Mut>:<oneIn>[:own]   send that RareDrop from the server
      | offer:<Wing|Level|Shrine>       hold that offer card up
      | toast:<kind>:<text>             a toast
+     | summary:<boosts|plain|break>    the rewards card with that content (QASummary seam)
      | hud                             nothing open
      | server:<file> / client:<file>   run that luau file there and print what it returns (no picture)
 --wing = TestWing seam, --luau = a file run on the server first (fill a profile)."""
@@ -32,6 +33,9 @@ def do(step):
     elif kind == "offer":
         attr("QAOffer", f"'{rest}'")
         time.sleep(1.6)
+    elif kind == "summary":
+        attr("QASummary", f"'{rest}'")
+        time.sleep(1.4)
     elif kind in ("server", "client"):
         print(step, "->", studio.run(pathlib.Path(rest).read_text(encoding="utf-8"), kind.capitalize())[-400:])
         time.sleep(1.2)
@@ -56,6 +60,8 @@ def do(step):
 def undo(step):
     if step.startswith("offer"):
         attr("QAOffer", "nil")
+    elif step.startswith("summary"):
+        attr("QASummary", "''")
     elif step.startswith("banner"):
         time.sleep(4.5)
     elif not step.startswith(("hud", "server:", "client:")):

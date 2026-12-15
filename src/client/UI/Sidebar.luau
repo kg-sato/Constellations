@@ -16,22 +16,22 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Sidebar = {}
 
 local ITEMS = {
-	-- Day 12: the playtime gifts tile spans the whole block's width over the square tiles and shows the countdown
-	-- Day 12 (owner: the dark see-through tiles looked muddy): each tile is its own candy colour, picked to stand off its icon
-	{ Name = "Gifts", Text = "GIFTS", Icon = "icon_gift", Wide = true, Kind = "Purple" },
-	{ Name = "Wings", Text = "WINGS", Icon = "icon_wings", Kind = "Orange" },
-	{ Name = "Pets", Text = "PETS", Icon = "icon_pets", Kind = "Sky" },
-	{ Name = "Index", Text = "INDEX", Icon = "icon_index", Kind = "Lime" },
-	{ Name = "Shop", Text = "SHOP", Icon = "icon_shop", Kind = "Pink" },
-	{ Name = "Daily", Text = "DAILY", Icon = "icon_daily", Kind = "Gold" },
-	{ Name = "Settings", Text = "SETTINGS", Icon = "glyph_gear", Kind = "Slate", Fallback = { Glyph = "⚙", Kind = "Slate" } },
+	-- Day 14 (owner: "I still hate how the middle left icons look"): no tiles. A big icon with its name across its lower
+	-- edge in white with a thick outline, like Snipe for Baddies' Shop and Index. The gifts button shows its countdown.
+	{ Name = "Gifts", Text = "Gifts", Icon = "icon_gift" },
+	{ Name = "Shop", Text = "Shop", Icon = "icon_shop" },
+	{ Name = "Wings", Text = "Wings", Icon = "icon_wings" },
+	{ Name = "Pets", Text = "Pets", Icon = "icon_pets" },
+	{ Name = "Index", Text = "Index", Icon = "icon_index" },
+	{ Name = "Daily", Text = "Daily", Icon = "icon_daily" },
+	{ Name = "Settings", Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" } },
 }
-local ORDER = { "Gifts", "Wings", "Pets", "Index", "Shop", "Daily", "Settings" }
+local ORDER = { "Gifts", "Shop", "Wings", "Pets", "Index", "Daily", "Settings" }
 
--- tile geometry in layout units (gui height fractions); touch multiplies by M (0.075 u: 0.07 measured 43 px on 20:9).
--- 12-08 Tap Simulator REBORN pass: desktop tiles 0.1 -> 0.066 so the block keeps out of peripheral vision
-local TILE, TILE_GAP = 0.075, 0.012
-local DESK_TILE, DESK_GAP = 0.066, 0.011
+-- cell geometry in layout units (gui height fractions); touch multiplies by M (0.075 u: 0.07 measured 43 px on 20:9).
+-- Day 14: plate-less icons read smaller than tiles, so the desktop cell grows 0.066 -> 0.086 with a tight gap
+local TILE, TILE_GAP = 0.075, 0.008
+local DESK_TILE, DESK_GAP = 0.086, 0.004
 local PAD = 0.01
 
 local group = nil
@@ -43,21 +43,19 @@ local opts = {}
 
 local function makeButton(item, parent)
 	local cell = UITheme.frame(parent, { Name = item.Name .. "Cell", Transparency = 1, ZIndex = 2 })
-	-- Day 10 (owner: equal sized buttons): six equal dark tiles; icon and label get the same boxes in each
-	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Kind = item.Kind, Size = UDim2.fromScale(1, 1), Corner = 0.2, Stroke = 0.055, ZIndex = 3 })
-	local wide = item.Wide == true
-	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(if wide then 0.3 else 0.7, if wide then 0.86 else 0.56), Position = UDim2.fromScale(if wide then 0.18 else 0.5, if wide then 0.5 else 0.37), ZIndex = b.ZIndex + 4, Fallback = item.Fallback })
+	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Plain = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.16, ZIndex = 3 })
+	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.9), Position = UDim2.fromScale(0.5, 0.43), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
 	if label then
-		label.Size = UDim2.fromScale(if wide then 0.64 else 0.9, if wide then 0.56 else 0.26)
-		label.Position = UDim2.fromScale(if wide then 0.64 else 0.5, if wide then 0.5 else 0.82)
+		label.Size = UDim2.fromScale(1, 0.3)
+		label.Position = UDim2.fromScale(0.5, 0.84)
 		label.ZIndex = b.ZIndex + 6
 		if touch and item.Name == "Settings" then -- "SETTINGS" cannot fit a 43 px phone tile at the 12 px minimum: the gear says it
 			label.Visible = false
 			icon.Size, icon.Position = UDim2.fromScale(0.74, 0.74), UDim2.fromScale(0.5, 0.5)
 		end
 	end
-	local badge = UITheme.badge(b, { Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.92, 0.1), ZIndex = b.ZIndex + 4 })
+	local badge = UITheme.badge(b, { Size = UDim2.fromScale(0.3, 0.3), Position = UDim2.fromScale(0.88, 0.12), ZIndex = b.ZIndex + 8 })
 	b.Activated:Connect(function()
 		if opts.OnOpen then
 			opts.OnOpen(item.Name)
@@ -123,20 +121,11 @@ function Sidebar.Layout(mt, x, y)
 	local k = if touch then mt.M else 1
 	local s, g, p = (if touch then TILE else DESK_TILE) * k, (if touch then TILE_GAP else DESK_GAP) * k, PAD * k
 	local names = visibleNames(ORDER)
-	local wideH = 0
-	if names[1] == "Gifts" then -- the wide gifts tile is a row of its own on top
-		table.remove(names, 1)
-		wideH = s * 0.62 + g
-	end
 	local rows = math.max(1, math.ceil(#names / cols))
-	local cw, ch = p * 2.2 + cols * s + (cols - 1) * g, p * 2 + wideH + rows * s + (rows - 1) * g
-	if wideH > 0 then
-		local fw = cols * s + (cols - 1) * g
-		UITheme.placeU(cells.Gifts.Cell, cw, ch, p + fw / 2, p + (wideH - g) / 2, fw, wideH - g)
-	end
+	local cw, ch = p * 2.2 + cols * s + (cols - 1) * g, p * 2 + rows * s + (rows - 1) * g
 	for i, name in names do
 		local col, rowi = (i - 1) % cols, (i - 1) // cols
-		UITheme.placeU(cells[name].Cell, cw, ch, p + s / 2 + col * (s + g), p + wideH + s / 2 + rowi * (s + g), s, s)
+		UITheme.placeU(cells[name].Cell, cw, ch, p + s / 2 + col * (s + g), p + s / 2 + rowi * (s + g), s, s)
 	end
 	group.AnchorPoint = if touch then Vector2.new(0, 0) else Vector2.new(0, 0.5)
 	group.Size = UDim2.fromScale(cw, ch)
@@ -144,7 +133,7 @@ function Sidebar.Layout(mt, x, y)
 	return ch
 end
 
--- a tile's label ("GIFTS 2:31" / "OPEN!")
+-- a button's label ("2:31" / "OPEN!")
 function Sidebar.SetText(name, text)
 	local c = cells[name]
 	local label = c and c.Button:FindFirstChild("Label")

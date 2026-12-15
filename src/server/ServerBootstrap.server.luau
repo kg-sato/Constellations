@@ -106,3 +106,15 @@ if game:GetService("RunService"):IsStudio() then
 		end
 	end)
 end
+
+-- Day 14: every station prompt uses the client's PromptUI look. The world is built in Studio and saved with the place,
+-- so prompts built before Util.Prompt set Style = Custom are switched here (and any added later, e.g. plots).
+local function customPrompt(d: Instance)
+	if d:IsA("ProximityPrompt") and d:GetAttribute("Station") ~= nil then
+		d.Style = Enum.ProximityPromptStyle.Custom
+	end
+end
+for _, d in workspace:GetDescendants() do
+	customPrompt(d)
+end
+workspace.DescendantAdded:Connect(customPrompt)

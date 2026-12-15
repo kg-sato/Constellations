@@ -371,7 +371,8 @@ UITheme.Flags = { IconPlates = false }
 function UITheme.candyButton(parent, o)
 	o = o or {}
 	local tile = o.Tile == true -- Day 10: the dark see-through square of the side menu
-	local bare = not tile and o.Bare == true and not UITheme.Flags.IconPlates
+	-- o.Plain (Day 14): never a plate, only the press motion (the sidebar's big icons, like Snipe for Baddies' Shop / Index)
+	local bare = not tile and (o.Plain == true or (o.Bare == true and not UITheme.Flags.IconPlates))
 	local b = Instance.new("TextButton")
 	b.Name = o.Name or "Button"
 	b.AnchorPoint = o.Anchor or CENTER
