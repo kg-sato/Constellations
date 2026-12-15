@@ -92,6 +92,7 @@ for i = 1, 5 do
 	READOUT_TEXT[i] = (if p >= 0 then "+" else "") .. tostring(p) .. "%"
 	READOUT_COLOR[i] = C.Timing[i]
 end
+local readouts = READOUT_TEXT -- Day 14: the Training Shrine swaps in its own set (SetReadouts)
 
 local gui = nil
 local touch = false
@@ -124,13 +125,14 @@ local function updateVisibility()
 	el.Card.Visible = phase == "Aim" and not firstRun
 	el.Launch.Visible = phase == "Aim"
 	el.StepOff.Visible = phase == "Aim"
-	el.Timing.Visible = phase == "Timing" or phase == "Aim" -- Day 3 Launchpad scene: the bar cycles beside the slider
+	-- Day 3 Launchpad scene: the bar cycles beside the slider; Day 14: and it is the Training Shrine's meter
+	el.Timing.Visible = phase == "Timing" or phase == "Aim" or phase == "Train"
 	el.Tap.Visible = phase == "Timing" or (phase == "Aim" and firstRun)
 	el.Tap.Position = if phase == "Aim" and firstRun and tapAim then tapAim else UDim2.fromScale(0.5, 0.86)
 	if phase == "Aim" and firstRun then -- also after a rebuild (the touch mode flipped): the new label has the default text
 		el.TapLabel.Text = "TAP LAUNCH TO FLY!"
 	end
-	el.Catcher.Visible = phase == "Timing"
+	el.Catcher.Visible = phase == "Timing" or phase == "Train"
 end
 
 local PAD_ACTION = "S5_LaunchPowerPad"
@@ -189,7 +191,7 @@ local function build()
 	catcher.Visible = false
 	catcher.Parent = gui
 	catcher.Activated:Connect(function()
-		if phase == "Timing" then
+		if phase == "Timing" or phase == "Train" then -- Train: TrainingClient takes the tap (FlightClient ignores it in the hub)
 			LaunchUI.LaunchPressed:Fire()
 		end
 	end)
@@ -458,6 +460,9 @@ local function layout(mt)
 	if mt.Touch then
 		ty = math.clamp(tapY - 0.05 * s - 0.04 * s - (TIM.BarTop + TIM.BarH - TIM.H / 2), 0.34, 0.44)
 	end
+	if phase == "Train" then -- Day 14: the shrine's meter sits right of centre, clear of the counter and the LEAVE button
+		tx, ty = if mt.Touch then math.max(0.76, 0.5 + 0.45 * mt.H / mt.W + 0.045) else 0.7, if mt.Touch then 0.44 else 0.47
+	end
 	el.Timing.Position = UDim2.fromScale(tx, ty)
 	local barW = TIM.BarW * s
 	local barY = TIM.BarTop + TIM.BarH / 2
@@ -472,6 +477,10 @@ local function layout(mt)
 	-- 0.27: at 0.1 the result sat on the flight section pill (DynamicHUD Arrival, top centre), which pops at the same launch;
 	-- 0.2 still touched it on phones, where the pop is drawn larger
 	el.Result.Position = UDim2.fromScale(0.6, 0.27)
+	if phase == "Train" then -- under the training counter, off the bar's green band (it would hide the target every beat)
+		el.Result.Size = UDim2.fromScale(0.5 * s, 0.11 * s)
+		el.Result.Position = UDim2.fromScale(0.5, if mt.Touch then 0.31 else 0.215)
+	end
 end
 
 function LaunchUI.Mount(playerGui)
@@ -506,14 +515,20 @@ function LaunchUI.Mount(playerGui)
 end
 
 function LaunchUI.SetPhase(p)
-	if p ~= "Aim" and p ~= "Timing" then
+	if p ~= "Aim" and p ~= "Timing" and p ~= "Train" then
 		p = "Hidden"
 	end
 	local prev = phase
 	phase = p
 	dragging = nil
+	if prev == "Train" and p ~= "Train" then
+		perfectStreak = 0 -- training never lights the launch card's FLAWLESS? sticker
+	end
 	if not gui then
 		return
+	end
+	if (p == "Train") ~= (prev == "Train") then
+		layout(UITheme.metrics(gui)) -- the bar and the result pop move for the shrine
 	end
 	if p == "Aim" then
 		ContextActionService:BindActionAtPriority(PAD_ACTION, padAdjust, false, Enum.ContextActionPriority.High.Value, table.unpack(PAD_KEYS))
@@ -612,7 +627,7 @@ function LaunchUI.SetMarker(t)
 	local band = bandIndex(t)
 	if band ~= lastBand then
 		lastBand = band
-		el.Readout.Text = READOUT_TEXT[band]
+		el.Readout.Text = readouts[band]
 		el.Readout.TextColor3 = READOUT_COLOR[band]
 	end
 end
@@ -651,6 +666,12 @@ function LaunchUI.ShowResult(timing, signedOffset, streak)
 			el.Result.Visible = false
 		end
 	end)
+end
+
+-- Day 14: five texts beside the marker, bottom band to top band (nil = the launch's "+15%" set)
+function LaunchUI.SetReadouts(texts)
+	readouts = if type(texts) == "table" and #texts == 5 then texts else READOUT_TEXT
+	lastBand = 0 -- the next SetMarker rewrites the text
 end
 
 function LaunchUI.GetPower()

@@ -588,7 +588,7 @@ function ProfileManager.SpendStardust(player: Player, n: number, txType: string,
 	return true
 end
 
-function ProfileManager.AddWingPower(player: Player, n: number): number
+function ProfileManager.AddWingPower(player: Player, n: number, sku: string?): number
 	local data = ProfileManager.GetData(player)
 	if not data then
 		return 0
@@ -599,7 +599,7 @@ function ProfileManager.AddWingPower(player: Player, n: number): number
 	data.WingPower += n
 	player:SetAttribute("WingPower", data.WingPower)
 	ProfileManager.PushSnapshot(player, { "WingPower" })
-	logEconomy("LogSource", player, "WingPower", n, data.WingPower, "Gameplay", nil)
+	logEconomy("LogSource", player, "WingPower", n, data.WingPower, "Gameplay", sku) -- Day 14: TrainFlap / TrainAfk
 	return data.WingPower
 end
 

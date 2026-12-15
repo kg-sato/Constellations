@@ -33,7 +33,7 @@ local Impact = require(script.Parent:WaitForChild("UI"):WaitForChild("Impact"))
 local HUDController = {}
 
 local C = UITheme.Colors
-local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true }
+local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true, Flap = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local SCREENS = { -- ScreenManager name -> { module, title, header gradient, studded slab }
@@ -918,6 +918,7 @@ function HUDController.Init(ctx)
 			CanShow = function()
 				local cine = ctx.Get("Cinematics")
 				return ctx.State.FlightState == "Hub" and not (M.ScreenManager and M.ScreenManager.IsOpen()) and not (cine and cine.IsPlaying())
+					and Players.LocalPlayer:GetAttribute("Training") ~= true -- Day 14: not over the training minigame
 			end,
 			Sfx = ctx.State.PlaySfx,
 			OnChange = function()
@@ -964,6 +965,7 @@ function HUDController.Init(ctx)
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
 			local cine = ctx.Get("Cinematics")
 			return hudMode ~= "Hub" or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
+				or Players.LocalPlayer:GetAttribute("Training") == true
 		end, OnChange = function()
 			if lastMt then
 				layout(lastMt)

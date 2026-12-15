@@ -33,7 +33,7 @@ local LAUNCH_DUCK_SECONDS = 0.7
 local MUSIC_FADE = 0.6
 local FLIGHT_STATES = { Launching = true, Flying = true, Diving = true }
 local DUCKED_GROUPS = { "Music", "Ambience" }
-local QUIET_ACTIONS = { RequestSnapshot = true, SetFtueStep = true, SetSettings = true, Train = true, ReturnToHub = true }
+local QUIET_ACTIONS = { RequestSnapshot = true, SetFtueStep = true, SetSettings = true, Train = true, ReturnToHub = true, Flap = true }
 local OK_SOUNDS: { [string]: string } = {
 	BuyWing = "Purchase",
 	BuyLevel = "Purchase",

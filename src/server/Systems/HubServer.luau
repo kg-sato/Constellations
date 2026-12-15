@@ -31,6 +31,10 @@ type PlayerState = {
 	closest: { [number]: boolean },
 	training: boolean,
 	trainAcc: number,
+	trainCycle: number, -- Day 14: the last meter cycle a Flap claimed (never reset: toggling cannot replay a cycle)
+	trainStreak: number,
+	flapAcc: number,
+	trainStats: { [string]: number }, -- this visit to the shrine, for analytics
 	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
 	collectAcc: number, -- seconds since the last pedestal payout
 	lastTeleport: number, -- os.clock() of the last TeleportTo
@@ -98,6 +102,13 @@ local function funnel(player: Player, step: string)
 	local am = ctx and ctx.Get("AnalyticsManager")
 	if am and type(am.LogFunnel) == "function" then
 		am.LogFunnel(player, step)
+	end
+end
+
+local function custom(player: Player, name: string, value: number)
+	local am = ctx and ctx.Get("AnalyticsManager")
+	if am and type(am.LogCustom) == "function" then
+		am.LogCustom(player, name, value)
 	end
 end
 
@@ -1168,14 +1179,53 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	end
 	funnel(player, "FirstUpgrade")
 	commit(player, data, { "Levels", "BagCapacity", "MaxPedestals" })
+	local st = state[player]
+	if key == "Training" and st and st.training then -- Day 14: the minigame's UPGRADE button
+		custom(player, "TrainUpgrade", level + 1)
+		player:SetAttribute("TrainRate", trainRate(player, data))
+	end
 	return true, { Key = key, Level = level + 1, Value = nextValue }
 end
 
-local function setTraining(player: Player, st: PlayerState, on: boolean)
-	st.training = on
-	if not on then
-		st.trainAcc = 0
+-- Wing Power a second at the Training Shrine: the Training ladder x the wings x Overdrive x the 2x pass (tick and Flap)
+local function trainRate(player: Player, data: any): number
+	local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
+	local odMult = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.WingPowerMult else 1
+	local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
+	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult
+end
+
+-- one visit to the shrine, for analytics; under 5 s nothing is logged, so toggling cannot burn the call budget
+local function logTrainEnd(player: Player, st: PlayerState)
+	local s = st.trainStats
+	local seconds = if s and s.Start then os.clock() - s.Start else 0
+	if seconds < 5 then
+		return
 	end
+	local flaps = s.Perfect + s.Good + s.Miss
+	custom(player, "TrainSeconds", math.floor(seconds + 0.5))
+	if flaps > 0 then
+		custom(player, "TrainFlaps", flaps)
+		custom(player, "TrainBestStreak", s.Best)
+	end
+	if flaps >= 5 then
+		custom(player, "TrainPerfectPct", math.floor(100 * s.Perfect / flaps + 0.5))
+	end
+end
+
+-- Day 14: idempotent ("on" while on changes nothing); every real change resets the streak and the visit's stats
+local function setTraining(player: Player, st: PlayerState, on: boolean)
+	if st.training == on then
+		return
+	end
+	if not on then
+		logTrainEnd(player, st)
+	end
+	st.training = on
+	st.trainAcc, st.flapAcc, st.trainStreak = 0, 0, 0
+	st.trainStats = { Start = os.clock(), Perfect = 0, Good = 0, Miss = 0, Rings = 0, Best = 0, Gain = 0, Flagged = 0 }
+	local data = pm.GetData(player)
+	player:SetAttribute("TrainRate", if on and data then trainRate(player, data) else 0)
 	player:SetAttribute("Training", on)
 end
 
@@ -1196,6 +1246,67 @@ actions.Train = function(player: Player, p: any): (boolean, Info?)
 	end
 	setTraining(player, st, on)
 	return true, { On = on }
+end
+
+-- Day 14: one wing beat at the Training Shrine. p.T = the client's workspace:GetServerTimeNow() at the tap. The stamp
+-- only picks the grade inside a bounded window; the meter, the one-beat-a-cycle rule and the pay are the server's.
+actions.Flap = function(player: Player, p: any): (boolean, Info?)
+	local st = state[player]
+	local t = p and p.T
+	if not st or type(t) ~= "number" or t ~= t then
+		return fail("Bad request")
+	end
+	local data = pm.GetData(player)
+	if not data or not st.training or not inHub(player) or not nearStation(player, WorldConfig.Hub.Shrine) then
+		return fail("Not training")
+	end
+	local T = ShopConfig.Training
+	local now = workspace:GetServerTimeNow()
+	if t < now - T.MaxLag or t > now + T.Future then
+		return fail("Late") -- stale or future stamp: not graded, nothing changes
+	end
+	local cycle, offset = ShopConfig.TrainPhase(t)
+	if cycle <= st.trainCycle then
+		return fail("Too fast") -- one beat a meter cycle: spam earns nothing
+	end
+	if cycle - st.trainCycle > T.StreakGap then
+		st.trainStreak = 0
+	end
+	st.trainCycle = cycle
+	local grade = ShopConfig.TrainGrade(offset)
+	local stats = st.trainStats
+	stats[grade] += 1
+	-- suspicion, no punishment: a near-perfect visit of 60+ flaps adds one shadow-score reject (same policy as the launch)
+	local flaps = stats.Perfect + stats.Good + stats.Miss
+	if flaps >= 60 and stats.Flagged == 0 and stats.Perfect / flaps > 0.97 then
+		stats.Flagged = 1
+		local rv = ctx and ctx.Get("RemoteValidator")
+		if rv and type(rv.Reject) == "function" then
+			rv.Reject(player, "HubAction", "TrainPerfectRate")
+		end
+	end
+	local gain, ring = 0, false
+	if grade == "Miss" then
+		st.trainStreak = 0
+	else
+		st.trainStreak += 1
+		stats.Best = math.max(stats.Best, st.trainStreak)
+		local lift = ShopConfig.TrainLift(st.trainStreak)
+		local pay = (if grade == "Perfect" then T.PerfectPay else T.GoodPay) * lift
+		ring = st.trainStreak % T.RingEvery == 0
+		if ring then
+			pay += T.RingPay * lift
+			stats.Rings += 1
+		end
+		st.flapAcc += trainRate(player, data) * pay
+		gain = math.floor(st.flapAcc)
+		if gain >= 1 then
+			st.flapAcc -= gain
+			stats.Gain += gain
+			pm.AddWingPower(player, gain, "TrainFlap")
+		end
+	end
+	return true, { Grade = grade, Gain = gain, Streak = st.trainStreak, Ring = ring }
 end
 
 -- Monotonic, at most +1 per call (repeats are harmless). Reaching step 5 the first time grants the tutorial Overdrive.
@@ -1304,7 +1415,7 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainCycle = 0, trainStreak = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
 	state[player] = st
 	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
 	player:SetAttribute("GiftsClaimed", "")
@@ -1328,6 +1439,9 @@ end
 
 local function onLeave(player: Player)
 	local st = state[player]
+	if st and st.training then
+		setTraining(player, st, false) -- logs the visit
+	end
 	local index = st and st.plot
 	if index and plotOwner[index] == player then
 		plotOwner[index] = nil
@@ -1453,14 +1567,13 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		if not nearStation(player, WorldConfig.Hub.Shrine) or not inHub(player) then
 			setTraining(player, st, false)
 		else
-			local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
-			local odMult = if data.OverdriveRemaining > 0 then od.WingPowerMult else 1
-			local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
-			st.trainAcc += (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult * dt
+			local rate = trainRate(player, data)
+			setIf(player, "TrainRate", rate)
+			st.trainAcc += rate * dt
 			local whole = math.floor(st.trainAcc)
 			if whole >= 1 then
 				st.trainAcc -= whole
-				pm.AddWingPower(player, whole)
+				pm.AddWingPower(player, whole, "TrainAfk")
 			end
 		end
 	end

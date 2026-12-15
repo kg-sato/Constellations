@@ -90,6 +90,45 @@ function ShopConfig.LadderText(key: string, v: number): string
 	return "x" .. string.gsub(string.format("%.1f", v / 1000), "%.0$", "") .. "K"
 end
 
+-- Day 14: the Training Shrine minigame (HubAction "Flap"). The meter is the launch bar: bottom -> top -> bottom in
+-- Period seconds, locked to the server clock; the top is the Perfect point. Pay is in seconds of the shrine's AFK rate.
+-- Most a second: 1 (AFK tick) + PerfectPay x LiftMax + RingPay x LiftMax / RingEvery = 6 x AFK (gate0 checks it).
+ShopConfig.Training = {
+	Period = 1.0,
+	PerfectOffset = 0.06, -- seconds from the top; keep equal to LaunchUI's PERFECT_OFFSET / GOOD_OFFSET
+	GoodOffset = 0.16,
+	PerfectPay = 2,
+	GoodPay = 1,
+	LiftStep = 5,
+	LiftPer = 0.1,
+	LiftMax = 2,
+	RingEvery = 10,
+	RingPay = 5,
+	StreakGap = 3,
+	MaxLag = 0.4,
+	Future = 0.05,
+	Names = { "Still Air", "Breeze", "Gust", "Updraft", "Thermal", "Crosswind", "Gale", "Squall", "Jet Stream", "Cyclone",
+		"Tempest", "Monsoon", "Typhoon", "Hurricane", "Solar Wind", "Star Wind" }, -- Training level 0..15
+}
+
+-- the meter cycle a server time falls in, and its signed distance from that cycle's top (negative = early, rising)
+function ShopConfig.TrainPhase(t: number): (number, number)
+	local period = ShopConfig.Training.Period
+	local x = t / period
+	local cycle = math.floor(x)
+	return cycle, (x - cycle - 0.5) * period
+end
+
+function ShopConfig.TrainGrade(offset: number): string
+	local a = math.abs(offset)
+	return if a <= ShopConfig.Training.PerfectOffset + 1e-9 then "Perfect" elseif a <= ShopConfig.Training.GoodOffset + 1e-9 then "Good" else "Miss"
+end
+
+function ShopConfig.TrainLift(streak: number): number
+	local T = ShopConfig.Training
+	return math.min(T.LiftMax, 1 + T.LiftPer * math.floor(streak / T.LiftStep))
+end
+
 ShopConfig.ById = {} :: { [number]: any }
 for _, p in ShopConfig.Products do
 	if p.Id ~= 0 then

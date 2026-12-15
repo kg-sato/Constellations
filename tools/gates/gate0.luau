@@ -232,6 +232,18 @@ local okAll, err = pcall(function()
 			check("footprint " .. def.Id, false)
 		end
 	end
+	-- Day 14: the Training Shrine minigame
+	local T = ShopConfig.Training
+	check("training: Flap whitelisted", Remotes.HubActions.Flap == true)
+	check("training: Perfect < Good < half a cycle", T.PerfectOffset < T.GoodOffset and T.GoodOffset < T.Period / 2)
+	check("training: ceiling <= 6 x AFK", 1 + T.PerfectPay * T.LiftMax + T.RingPay * T.LiftMax / T.RingEvery <= 6 + 1e-9)
+	check("training: 16 names", #T.Names == 16)
+	local c, o = ShopConfig.TrainPhase(1000.5)
+	check("training: phase", c == 1000 and math.abs(o) < 1e-9, c .. " " .. o)
+	check("training: grades", ShopConfig.TrainGrade(0.06) == "Perfect" and ShopConfig.TrainGrade(-0.16) == "Good" and ShopConfig.TrainGrade(0.17) == "Miss")
+	check("training: lift", ShopConfig.TrainLift(0) == 1 and math.abs(ShopConfig.TrainLift(5) - 1.1) < 1e-9 and ShopConfig.TrainLift(500) == T.LiftMax)
+	local k1, p1, n1, b1 = LuckMath.NextPowerStep(0)
+	check("training: next step", k1 == "Flight" and p1 == 1 and math.abs(n1 - 58.49) < 0.01 and b1 == 0 and LuckMath.NextPowerStep(1e7) == "Luck" and LuckMath.NextPowerStep(1e12) == nil, tostring(n1))
 end)
 if not okAll then
 	fails += 1

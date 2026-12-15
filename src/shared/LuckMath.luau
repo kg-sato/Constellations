@@ -232,6 +232,21 @@ function LuckMath.WingPowerLuck(wingPower: number): number
 	return math.min(1, 0.12 * powerSteps(wingPower))
 end
 
+-- Day 14 (Training "NEXT" bar): the next Wing Power total that adds a whole percent of flight time (to +25 %), then of
+-- luck (to +100 %). Returns the kind, the percent reached there, the total needed and the total of the step before it.
+function LuckMath.NextPowerStep(wingPower: number): (string?, number?, number?, number?)
+	local steps = powerSteps(wingPower)
+	local flight = math.floor(5 * steps + 1e-9)
+	if flight < 25 then
+		return "Flight", flight + 1, 100 * (10 ^ ((flight + 1) / 5) - 1), 100 * (10 ^ (flight / 5) - 1)
+	end
+	local luck = math.floor(12 * steps + 1e-9)
+	if luck < 100 then
+		return "Luck", luck + 1, 100 * (10 ^ ((luck + 1) / 12) - 1), 100 * (10 ^ (luck / 12) - 1)
+	end
+	return nil
+end
+
 LuckMath.TIMING_MULT = { Perfect = 1.15, Good = 1.0, Miss = 0.8 }
 -- Day 11: 1.35 and 0.6 before; with them one pair of wings reached two sections past its own
 LuckMath.HARD_MAX_MULT = 1.2

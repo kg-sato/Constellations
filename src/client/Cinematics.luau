@@ -81,7 +81,7 @@ end
 
 -- a waiting scene can start: hub, on the ground, alive, no landing reveal; a Scene that waited never closes a window
 local function gateOpen(item)
-	if not State or State.FlightState ~= "Hub" or (lp():GetAttribute("ActiveState") or "Hub") ~= "Hub" then
+	if not State or State.FlightState ~= "Hub" or (lp():GetAttribute("ActiveState") or "Hub") ~= "Hub" or lp():GetAttribute("Training") == true then
 		return false
 	end
 	local hum = humanoid()

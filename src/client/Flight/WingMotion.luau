@@ -315,6 +315,14 @@ local function target(mode: string, t: number, since: number, side: number, bank
 		return -6 + 3 * wave(t, 1.6), 58, 6 + 2 * wave(t - 0.2, 1.6), 22
 	elseif mode == "hover" then
 		return 4 + 8 * wave(t, 1.1), 0, 4 * wave(t - 0.15, 1.1), 2
+	elseif mode == "train" then -- Day 14, the Training Shrine: each flap is a hard downstroke, then open for the next
+		local amp = if State then tonumber(State.TrainAmp) or 1 else 1
+		if since < 0.18 then
+			return -45 * amp, 20 * amp, 14 * amp, 12
+		elseif since < 0.4 then
+			return 10, 25 * amp, -8, 10
+		end
+		return 20 + 4 * wave(t, 0.35), -8, 10, 4
 	elseif mode == "hop" then -- a hub jump: the wings lift and open as if to catch the air
 		return 20 + 4 * wave(t, 0.35), -8 + 10 * bank * side, 10, 4
 	elseif mode == "walk" then -- the wing on the outside of a turn drags back
@@ -554,7 +562,9 @@ local function step(rawDt: number)
 				if plr == me and mode == "fly" then
 					State.Beat = B
 				end
-				local since = if mode == "launch" then now - changedAt else now - B.at
+				local since = if mode == "launch" then now - changedAt
+					elseif mode == "train" then now - (tonumber(State and State.TrainFlapAt) or -10)
+					else now - B.at
 				local bank = 0
 				if hrp and hrp:IsA("BasePart") then
 					if mode == "fly" and plr == me and State.Tilt then -- the yaw leaks into RightVector.Y, the tilt does not
