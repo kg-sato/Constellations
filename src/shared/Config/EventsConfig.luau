@@ -57,16 +57,18 @@ EventsConfig.Daily = {
 -- Kind: Stardust (EventsConfig.Gift: BaseStardust or PenMinutes of pen income), Overdrive (+Pct charge), Potion (the
 -- Shop's luck potion for Minutes), Pet (one roll in the best section, MinTier = 3 Rare, 4 Epic, 5 Legendary or better).
 EventsConfig.Playtime = {
-	{ At = 1, Kind = "Stardust", BaseStardust = 150, PenMinutes = 2 },
+	-- PenMinutes kept small (robot day12a: 2 / 3 / 5 minutes of pen paid 7K / 158K / 4.3M and sped up a start the
+	-- Day 11 roadblock report already calls too fast); the row pays about 12 minutes of pen income in an hour
+	{ At = 1, Kind = "Stardust", BaseStardust = 150, PenMinutes = 1 },
 	{ At = 3, Kind = "Overdrive", Pct = 25 },
-	{ At = 5, Kind = "Stardust", BaseStardust = 500, PenMinutes = 3 },
+	{ At = 5, Kind = "Stardust", BaseStardust = 500, PenMinutes = 1.5 },
 	{ At = 8, Kind = "Potion", Minutes = 3 },
-	{ At = 12, Kind = "Stardust", BaseStardust = 2000, PenMinutes = 5 },
+	{ At = 12, Kind = "Stardust", BaseStardust = 2000, PenMinutes = 2 },
 	{ At = 16, Kind = "Pet", MinTier = 3 },
-	{ At = 20, Kind = "Stardust", BaseStardust = 6000, PenMinutes = 8 },
+	{ At = 20, Kind = "Stardust", BaseStardust = 6000, PenMinutes = 3 },
 	{ At = 25, Kind = "Potion", Minutes = 5 },
 	{ At = 30, Kind = "Pet", MinTier = 4 },
-	{ At = 40, Kind = "Stardust", BaseStardust = 25000, PenMinutes = 12 },
+	{ At = 40, Kind = "Stardust", BaseStardust = 25000, PenMinutes = 5 },
 	{ At = 50, Kind = "Overdrive", Pct = 100 },
 	{ At = 60, Kind = "Pet", MinTier = 5 },
 }
