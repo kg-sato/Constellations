@@ -4,7 +4,8 @@
 --   Wing    NEW WINGS!      the next wings are affordable. SHOP takes you to the Wing Shop and opens it
 --   Level   UPGRADE READY!  a Stardust upgrade is affordable. UPGRADE buys it on the spot, no walk and no menu (the
 --           owner's note on the dummy of Snipe for Baddies); at most one a hub return
---   Shrine  TRAIN!          every third return with nothing to buy: takes you to the Training Shrine and starts it
+--   Train   TRAIN!          every third return with nothing to buy: takes you to your own training pad (Day 15: in
+--           front of your pen) and starts it
 -- It takes the tutorial pill's place (HUDController.layoutCoach asks Layout for its height), closes by X or after
 -- SHOW_SECONDS, then sleeps SLEEP_SECONDS or until the next return to the hub.
 local Players = game:GetService("Players")
@@ -26,22 +27,22 @@ local hex = Color3.fromHex
 local SHOW_SECONDS = 7.5
 local SLEEP_SECONDS = 45
 local SETTLE_SECONDS = 1.2 -- after a return to the hub, so the card never lands on the reveal's way out
-local SHRINE_EVERY, SHRINE_SKIP = 3, 6 -- hub returns between shrine offers, and after its X
+local TRAIN_EVERY, TRAIN_SKIP = 3, 6 -- hub returns between train offers, and after its X
 local OFFER_LEVELS = { "Training", "Income", "Luck" } -- upgrades worth a card; the cheapest affordable one is offered
 
 local LOOK = {
 	Wing = { Title = "NEW WINGS!", Head = { hex("#F03BE0"), hex("#B516C9") }, Tile = { hex("#A6F58A"), hex("#3FBF4C") }, Go = "SHOP", Top = "YOU CAN NOW BUY" },
 	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Top = "YOU CAN NOW BUY" },
-	Shrine = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Top = "THE SHRINE GIVES YOU" },
+	Train = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Top = "TRAIN AT YOUR PEN FOR" },
 }
 
 local o = {} -- Mount options: State, OpenScreen, HubAction, Busy, OnChange
 local el = nil
-local shown = nil -- "Wing" | "Level" | "Shrine" | nil
+local shown = nil -- "Wing" | "Level" | "Train" | nil
 local shownId = nil -- wing tier or "<ladder><level>"
 local closesAt = 0
 local sleepUntil = 0
-local returns, shrineFrom, shrineSeen, levelSeen = 0, 2, 0, -1
+local returns, trainFrom, trainSeen, levelSeen = 0, 2, 0, -1
 
 local function num(name)
 	return tonumber(Players.LocalPlayer:GetAttribute(name)) or 0
@@ -85,8 +86,8 @@ local function wanted()
 			return "Level", key
 		end
 	end
-	if returns >= shrineFrom and returns ~= shrineSeen and lp:GetAttribute("Training") ~= true and not Kit.near(hub.Shrine) then
-		return "Shrine", 0
+	if returns >= trainFrom and returns ~= trainSeen and lp:GetAttribute("Training") ~= true and not Kit.near(Kit.trainSpot()) then
+		return "Train", 0
 	end
 	return nil
 end
@@ -107,15 +108,15 @@ local function press()
 			o.OpenScreen("Wings")
 		end)
 	else
-		Kit.goTo("Shrine", function()
+		Kit.goTo("Train", function()
 			o.HubAction("Train", { On = true })
 		end)
 	end
 end
 
 local function dismiss()
-	if shown == "Shrine" then
-		shrineFrom = returns + SHRINE_SKIP
+	if shown == "Train" then
+		trainFrom = returns + TRAIN_SKIP
 	end
 	OfferCard.Hide(SLEEP_SECONDS)
 end
@@ -233,9 +234,9 @@ local function fill(kind, id)
 end
 
 function OfferCard.Hide(sleep)
-	if shown == "Shrine" then
-		shrineSeen = returns
-		shrineFrom = math.max(shrineFrom, returns + SHRINE_EVERY)
+	if shown == "Train" then
+		trainSeen = returns
+		trainFrom = math.max(trainFrom, returns + TRAIN_EVERY)
 	elseif shown == "Level" then
 		levelSeen = returns
 	end

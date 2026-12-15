@@ -92,7 +92,7 @@ for i = 1, 5 do
 	READOUT_TEXT[i] = (if p >= 0 then "+" else "") .. tostring(p) .. "%"
 	READOUT_COLOR[i] = C.Timing[i]
 end
-local readouts = READOUT_TEXT -- Day 14: the Training Shrine swaps in its own set (SetReadouts)
+local readouts = READOUT_TEXT -- Day 14: Flap Training swaps in its own set (SetReadouts)
 
 local gui = nil
 local touch = false
@@ -125,7 +125,7 @@ local function updateVisibility()
 	el.Card.Visible = phase == "Aim" and not firstRun
 	el.Launch.Visible = phase == "Aim"
 	el.StepOff.Visible = phase == "Aim"
-	-- Day 3 Launchpad scene: the bar cycles beside the slider; Day 14: and it is the Training Shrine's meter
+	-- Day 3 Launchpad scene: the bar cycles beside the slider; Day 14: and it is Flap Training's meter
 	el.Timing.Visible = phase == "Timing" or phase == "Aim" or phase == "Train"
 	el.Tap.Visible = phase == "Timing" or (phase == "Aim" and firstRun)
 	el.Tap.Position = if phase == "Aim" and firstRun and tapAim then tapAim else UDim2.fromScale(0.5, 0.86)
@@ -460,7 +460,7 @@ local function layout(mt)
 	if mt.Touch then
 		ty = math.clamp(tapY - 0.05 * s - 0.04 * s - (TIM.BarTop + TIM.BarH - TIM.H / 2), 0.34, 0.44)
 	end
-	if phase == "Train" then -- Day 14: the shrine's meter sits right of centre, clear of the counter and the LEAVE button
+	if phase == "Train" then -- Day 14: the training meter sits right of centre, clear of the counter and the LEAVE button
 		tx, ty = if mt.Touch then math.max(0.76, 0.5 + 0.45 * mt.H / mt.W + 0.045) else 0.7, if mt.Touch then 0.44 else 0.47
 	end
 	el.Timing.Position = UDim2.fromScale(tx, ty)
@@ -528,7 +528,7 @@ function LaunchUI.SetPhase(p)
 		return
 	end
 	if (p == "Train") ~= (prev == "Train") then
-		layout(UITheme.metrics(gui)) -- the bar and the result pop move for the shrine
+		layout(UITheme.metrics(gui)) -- the bar and the result pop move for training
 	end
 	if p == "Aim" then
 		ContextActionService:BindActionAtPriority(PAD_ACTION, padAdjust, false, Enum.ContextActionPriority.High.Value, table.unpack(PAD_KEYS))

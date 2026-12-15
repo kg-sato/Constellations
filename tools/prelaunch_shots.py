@@ -79,11 +79,10 @@ add("hub_from_runway", [0, 45, -150], [0, 0, 0])
 add("hub_low", [0, 11, -5], [0, 14, -60])
 add("pad_close", [22, 14, -45], [0, 2, -80])
 add("pad_top", [0, 40, -55], [0, 0, -80])
-# Wing Shop and Shrine stand at (+-28, 2, -26), either side of the spawn (WorldConfig.Hub, Day 9)
+# Wing Shop at (28, 2, -26) beside the spawn (WorldConfig.Hub, Day 9); the shrine across from it went on Day 15
 add("wingshop", [0, 16, 2], [28, 10, -26])
 add("wingshop_front", [8, 12, -13], [28, 9, -26])
-add("shrine", [0, 16, 2], [-28, 10, -26])
-add("shrine_front", [-8, 12, -13], [-28, 9, -26])  # the shrine opens toward the runway
+add("train_pad", [-30, 12, -64], [-41, 3, -58])  # Day 15: plot 1's training pad and fence board
 add("eggs_left", [-20, 14, -20], [-30, 3, -70])
 add("eggs_right", [20, 14, -20], [30, 3, -70])
 add("plots_left", [-5, 45, 5], [-66, 2, -35])

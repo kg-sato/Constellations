@@ -39,7 +39,7 @@ ShopConfig.LuckPotion = { LuckAdd = 1.0, Seconds = 15 * 60 }
 
 -- Stardust upgrades (Day 11): five ladders bought one level at a time from anywhere with HubAction "BuyLevel", payload
 -- { Key }. Saved in Levels[Key]. Values[1] = level 0 (nothing bought), Values[n + 1] = level n, Costs[n] = price of level n.
---   Training  Wing Power a second at the Training Shrine (x the wings' multiplier)
+--   Training  Wing Power a second while Flap Training (x the wings' multiplier)
 --   Income    multiplies everything the pen earns
 --   Luck      additive luck
 --   Bag       pets the bag holds
@@ -90,8 +90,8 @@ function ShopConfig.LadderText(key: string, v: number): string
 	return "x" .. string.gsub(string.format("%.1f", v / 1000), "%.0$", "") .. "K"
 end
 
--- Day 14: the Training Shrine minigame (HubAction "Flap"). The meter is the launch bar: bottom -> top -> bottom in
--- Period seconds, locked to the server clock; the top is the Perfect point. Pay is in seconds of the shrine's AFK rate.
+-- Day 14: the Flap Training minigame (HubAction "Flap"; Day 15: at the own plot's pad). The meter is the launch bar: bottom -> top -> bottom in
+-- Period seconds, locked to the server clock; the top is the Perfect point. Pay is in seconds of the AFK training rate.
 -- Most a second: 1 (AFK tick) + PerfectPay x LiftMax + RingPay x LiftMax / RingEvery = 6 x AFK (gate0 checks it).
 ShopConfig.Training = {
 	Period = 1.0,

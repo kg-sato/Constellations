@@ -13,11 +13,10 @@ WorldConfig.Hub = {
 	Spawn = CFrame.lookAt(Vector3.new(0, 2, -26), Vector3.new(0, 2, -100)), -- 49 studs from the pad, faces it
 	LaunchPad = Vector3.new(0, 2, -75),
 	LaunchPadRadius = 18, -- LaunchRequest valid only within this distance (studs, horizontal)
-	Shrine = Vector3.new(-28, 2, -26), -- Training Shrine, mirrored with the Wing Shop: either side of the spawn
 	WingShop = Vector3.new(28, 2, -26),
 	DailyChest = Vector3.new(0, 2, 3),
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
-	StationRadius = 14, -- HubAction station-proximity checks (BuyWing at WingShop, Train at Shrine, ClaimChest at DailyChest)
+	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)
 }
 
 -- 8 square plots in a U round the pad (Day 9): 1-4 west and east of it, 5-8 in a row to the south, nearest first, so the
@@ -65,6 +64,17 @@ WorldConfig.Pen = { HalfX = 11.5, FrontZ = -17.5, BackZ = 12, Gate = 14, Nest = 
 for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
 	local k = WorldConfig.PLOT_SIZE.X / 44
 	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k
+end
+
+-- Day 15: Flap Training happens in front of the player's own plot (the hub shrine is gone). Plot-local studs, see
+-- PlotCFrame. Spot = where the trainee stands, the middle of the walk before the gate. Cam = the training camera from
+-- the spot: it rides the walk's outer edge, so it is over open floor at all eight plots (gate0 checks it). Board = foot
+-- of the upgrade board (a small plot banner, BoardWidth wide) just inside the front fence beside the gate, on the slab.
+WorldConfig.Train = { Spot = Vector3.new(0, 0, -25), Cam = Vector3.new(-11.5, 7, -2.5), Board = Vector3.new(-13, 0, -20.2), BoardWidth = 8.4 }
+
+-- where the player of this plot trains: on the hub floor, facing out of the plot
+function WorldConfig.TrainSpot(plotIndex: number): CFrame
+	return WorldConfig.PlotCFrame(plotIndex) * CFrame.new(WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.Hub.TopY, 0))
 end
 
 function WorldConfig.PedestalPosition(plotIndex: number, slot: number): Vector3

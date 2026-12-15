@@ -99,14 +99,14 @@ function WingShopScreen.Build(body, _args, api)
 		showPage(page + 1)
 	end })
 
-	-- Day 9: the Training Shrine from here, under the next-page arrow: teleport, start training, close
+	-- Day 9: training from here, under the next-page arrow: teleport (Day 15: to the own pen's pad), start training, close
 	local trainY = 0.95 - th * 1.45
 	if trainY - th * 0.4 > 0.47 + th / 2 then -- a short phone has no room between the two buttons
 		UITheme.icon(body, "icon_wingpower", { Name = "TrainIcon", Size = UDim2.fromScale(aw, th * 0.8), Position = UDim2.fromScale(1 - aw / 2 - 0.005, trainY), ZIndex = body.ZIndex + 2 })
 	end
 	Kit.button(body, { Name = "Train", Text = "TRAIN", Kind = "Cyan", Rect = { 1 - aw / 2 - 0.005, 0.95 - th / 2, aw, th }, OnActivated = function()
 		api.Close()
-		Kit.goTo("Shrine", function()
+		Kit.goTo("Train", function()
 			Kit.HubAction("Train", { On = true })
 		end)
 	end })

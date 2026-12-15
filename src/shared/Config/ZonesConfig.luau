@@ -2,7 +2,7 @@
 -- ZonesConfig (FROZEN CONTRACT, Wave 0): the 6 V1 sections along the 20-degree corridor (s = 0..4,050 studs).
 -- Day 3 (2026-12-08 brief): every section 1.5x longer (2,700 -> 4,050) and StardustPerStud / WingPowerPerStud /
 -- pickup amounts x 2/3, so a run pays the same as before; the ground slabs under the corridor are gone (open sky).
--- Day 11: landing pay and landing Wing Power follow the new balance (the pen and the Training Shrine matter more);
+-- Day 11: landing pay and landing Wing Power follow the new balance (the pen and Flap Training matter more);
 -- tools/playtest_sim.py shows what a change does.
 -- Corridor ranges, ground Z, rewards: docs/Constellation_V1_Tech_Spec.md section 3 + GDD section 4.
 -- Pet pools are derived in LuckMath.GetZoneTable from PetsConfig (deepest-section pet of each rarity, see docs/CONTRACTS.md).

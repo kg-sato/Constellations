@@ -1,7 +1,9 @@
 --!nonstrict
--- TrainingClient (Day 14): the Training Shrine minigame (docs/DAY14_TRAINING_PLAN.md). It opens when the player's
--- Training attribute turns true (the shrine prompt, the offer card's TRAIN and the Wing Shop all send Train { On = true })
--- and closes when it turns false. The player stands on a slot in front of the shrine, the hub HUD goes away and the
+-- TrainingClient (Day 14): the Flap Training minigame (docs/DAY14_TRAINING_PLAN.md). It opens when the player's
+-- Training attribute turns true (the pad prompt, the offer card's TRAIN and the Wing Shop all send Train { On = true })
+-- and closes when it turns false. Day 15: no shared shrine any more, each player trains on the pad in front of their
+-- own plot (WorldConfig.TrainSpot) and buys the Training upgrades at the board on their fence. The player stands on
+-- the pad, the hub HUD goes away and the
 -- launch timing bar becomes the meter: a tap on green is a PERFECT wing beat. The meter is the server clock (one
 -- cycle a second), so nothing is synced; each tap sends HubAction Flap { T = server time } and the server grades and
 -- pays it. Everything here is cosmetic: the marker, the grade shown at the tap, the wings, the camera and the sounds.
@@ -21,6 +23,7 @@ local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 
 local UI = script.Parent:WaitForChild("UI")
+local Kit = require(UI:WaitForChild("ScreenKit"))
 local LaunchUI = require(UI:WaitForChild("LaunchUI"))
 local TrainingUI = require(UI:WaitForChild("TrainingUI"))
 local Impact = require(UI:WaitForChild("Impact"))
@@ -46,7 +49,6 @@ local missRow = 0
 local goodSeen = false
 local lastStep = nil
 local savedWalk, savedJump = nil, nil
-local shrinePrompt = nil
 local qaCount = { Perfect = 0, Good = 0, Miss = 0, Refused = 0, Gain = 0 }
 
 local function hub(action, payload)
@@ -76,26 +78,30 @@ local function reduced()
 	return State and State.Settings and State.Settings.ReducedMotion == true
 end
 
-local function findPrompt()
-	if shrinePrompt and shrinePrompt.Parent then
-		return shrinePrompt
-	end
-	local hubIsland = workspace:FindFirstChild("HubIsland")
-	for _, d in (if hubIsland then hubIsland:GetDescendants() else {}) do
-		if d:IsA("ProximityPrompt") and d:GetAttribute("Station") == "Shrine" then
-			shrinePrompt = d
-			return d
+-- the Train and Upgrade prompts of the player's own plot are built switched off (WorldBuilder/Plots): only their
+-- owner's client turns them on, and both go off while the minigame runs (the trainee stands on the Train prompt)
+local function syncPrompts(): boolean
+	local plots = workspace:FindFirstChild("Plots")
+	local m = plots and plots:FindFirstChild("Plot_" .. (tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0))
+	local found = false
+	for _, d in (if m then m:GetDescendants() else {}) do
+		if d:IsA("ProximityPrompt") then
+			d.Enabled = not active
+			found = true
 		end
 	end
-	return nil
+	return found
 end
 
--- the player's own spot on the plaza in front of the shrine (one per plot, so trainees never shove)
-local function slot(): (Vector3, number)
-	local s = WorldConfig.Hub.Shrine
-	local face = if s.X < 0 then 1 else -1
-	local plot = tonumber(lp:GetAttribute("AssignedPlotIndex")) or 4.5
-	return s + Vector3.new(face * 7, 0, (plot - 4.5) * 2.8), face
+-- the player's own spot: on the walk before their gate, turned halfway to the camera (WorldConfig.Train)
+local function slot(): (CFrame?, Vector3?)
+	local plot = tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
+	if not WorldConfig.Plots[plot] then
+		return nil, nil
+	end
+	local spot = WorldConfig.TrainSpot(plot)
+	local cam = spot:VectorToWorldSpace(WorldConfig.Train.Cam * Vector3.new(1, 0, 1)) -- flat offset to the camera
+	return CFrame.lookAt(spot.Position, spot.Position + spot.LookVector + cam.Unit), cam
 end
 
 local function rate(): number
@@ -110,18 +116,8 @@ local function refreshLine()
 end
 
 local function refreshUpgrade()
-	local levels = State and State.Profile and State.Profile.Levels
-	local value, n, cost, nextValue = ShopConfig.LadderValue("Training", levels)
-	local name = string.upper(T.Names[n + 1] or "")
-	local text = "LV " .. n .. " " .. name .. "  " .. ShopConfig.LadderText("Training", value) .. (if nextValue then " > " .. ShopConfig.LadderText("Training", nextValue) else "")
-	local stardust = tonumber(lp:GetAttribute("Stardust")) or 0
-	if not cost then
-		TrainingUI.SetUpgrade(text, "MAX", "Slate", true)
-	elseif stardust >= cost then
-		TrainingUI.SetUpgrade(text, "UPGRADE " .. UITheme.fmtShort(cost), "Lime", false)
-	else
-		TrainingUI.SetUpgrade(text, UITheme.fmtShort(stardust) .. " / " .. UITheme.fmtShort(cost), "Slate", true)
-	end
+	local n, name, rate, button, kind, off = Kit.trainUpgrade()
+	TrainingUI.SetUpgrade("LV " .. n .. " " .. name .. "  " .. rate, button, kind, off)
 end
 
 local function refreshPower()
@@ -291,7 +287,8 @@ local function enter()
 	if active then
 		return
 	end
-	if not State or State.FlightState ~= "Hub" then
+	local at, camOff = slot()
+	if not State or State.FlightState ~= "Hub" or not at or not camOff then
 		hub("Train", { On = false })
 		return
 	end
@@ -300,7 +297,7 @@ local function enter()
 	streak, missRow, goodSeen, lastStep = 0, 0, false, nil
 	lastTapCycle, lastTopCycle, ticksLeft = -1e9, -1e9, 8
 	qaCount = { Perfect = 0, Good = 0, Miss = 0, Refused = 0, Gain = 0 }
-	-- hold the avatar on its slot, facing the plaza
+	-- hold the avatar on its pad, facing out of the pen and half toward the camera
 	local h = humanoid()
 	if h then
 		savedWalk = h.WalkSpeed
@@ -308,12 +305,10 @@ local function enter()
 		h.WalkSpeed = 0
 		h.JumpPower, h.JumpHeight = 0, 0
 	end
-	local pos, face = slot()
 	local char = lp.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if char and root then
-		local at = Vector3.new(pos.X, root.Position.Y, pos.Z)
-		char:PivotTo(CFrame.lookAt(at, at + Vector3.new(face, 0, 0)))
+		char:PivotTo(at.Rotation + Vector3.new(at.X, root.Position.Y, at.Z))
 	end
 	-- the hub HUD goes, the meter and the training screen come
 	local hud = ctxRef.Get("HUDController")
@@ -324,14 +319,11 @@ local function enter()
 	pcall(function()
 		GuiService.TouchControlsEnabled = false
 	end)
-	local pr = findPrompt()
-	if pr then
-		pr.Enabled = false
-	end
+	syncPrompts()
 	local cam = ctxRef.Get("CameraController")
 	if cam and not reduced() then
 		cam.SetMode("Cutscene")
-		cam.SetCutsceneShot({ Focus = pos, Yaw = face * math.rad(62), Distance = 19, Height = 5, LookHeight = 3, Fov = 62, Rate = 5 })
+		cam.SetCutsceneShot({ Focus = at.Position, Yaw = math.atan2(camOff.X, camOff.Z), Distance = camOff.Magnitude, Height = WorldConfig.Train.Cam.Y, LookHeight = 3, Fov = 62, Rate = 5 })
 	end
 	State.CineWings = "train"
 	State.TrainFlapAt, State.TrainAmp = os.clock(), 0.35
@@ -416,10 +408,7 @@ leave = function()
 	pcall(function()
 		GuiService.TouchControlsEnabled = true
 	end)
-	local pr = findPrompt()
-	if pr then
-		pr.Enabled = true
-	end
+	syncPrompts()
 end
 
 function TrainingClient.Init(ctx)
@@ -442,6 +431,7 @@ function TrainingClient.Init(ctx)
 		end
 	end)
 	State.Signals.HubActionResult:Connect(onResult)
+	lp:GetAttributeChangedSignal("AssignedPlotIndex"):Connect(syncPrompts)
 	State.Signals.FlightStateChanged:Connect(function(newState)
 		if newState ~= "Hub" then
 			leave()
@@ -461,6 +451,14 @@ function TrainingClient.Start(_ctx)
 	if lp:GetAttribute("Training") == true then
 		enter()
 	end
+	task.spawn(function() -- the own plot's prompts: retry until the plot and its index have arrived
+		for _ = 1, 60 do
+			if syncPrompts() then
+				return
+			end
+			task.wait(1)
+		end
+	end)
 end
 
 return TrainingClient

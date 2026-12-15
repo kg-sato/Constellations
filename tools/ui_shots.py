@@ -2,7 +2,7 @@
   python tools/ui_shots.py <out folder under qa/> [--dev pc_16x9,phone_20x9] [--wing 3:5000:250000] [--luau file.luau] step ...
 step = <Screen>[@<scroll 0..1>]        open the window (Shop, Wings, Pets, Index, Daily, Settings, Odds), scroll its first list
      | banner:<Species>:<Size>:<Mut>:<oneIn>[:own]   send that RareDrop from the server
-     | offer:<Wing|Level|Shrine>       hold that offer card up
+     | offer:<Wing|Level|Train>       hold that offer card up
      | toast:<kind>:<text>             a toast
      | summary:<boosts|plain|break>    the rewards card with that content (QASummary seam)
      | hud                             nothing open

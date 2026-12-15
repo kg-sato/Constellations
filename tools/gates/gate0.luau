@@ -244,6 +244,45 @@ local okAll, err = pcall(function()
 	check("training: lift", ShopConfig.TrainLift(0) == 1 and math.abs(ShopConfig.TrainLift(5) - 1.1) < 1e-9 and ShopConfig.TrainLift(500) == T.LiftMax)
 	local k1, p1, n1, b1 = LuckMath.NextPowerStep(0)
 	check("training: next step", k1 == "Flight" and p1 == 1 and math.abs(n1 - 58.49) < 0.01 and b1 == 0 and LuckMath.NextPowerStep(1e7) == "Luck" and LuckMath.NextPowerStep(1e12) == nil, tostring(n1))
+	-- Day 15: training at the plots (the hub shrine is gone)
+	check("training: no hub shrine point", (WorldConfig.Hub :: any).Shrine == nil)
+	local TR = WorldConfig.Train
+	local function onFloor(p)
+		return math.abs(p.X - floorC.X) <= floorH.X - 2 and math.abs(p.Z - floorC.Z) <= floorH.Z - 2
+	end
+	local function offPlots(p)
+		for _, b in WorldConfig.Plots do
+			if math.abs(p.X - b.Center.X) < ph and math.abs(p.Z - b.Center.Z) < ph then
+				return false
+			end
+		end
+		return true
+	end
+	local spotsOk = true
+	for i in WorldConfig.Plots do
+		local cf = WorldConfig.TrainSpot(i)
+		local s, cam = cf.Position, cf * Vector3.new(TR.Cam.X, 0, TR.Cam.Z)
+		spotsOk = spotsOk and onFloor(s) and offPlots(s) and onFloor(cam) and offPlots(cam)
+			and ((s - hubC.LaunchPad) * Vector3.new(1, 0, 1)).Magnitude >= hubC.LaunchPadRadius + hubC.StationRadius
+		for j = i + 1, #WorldConfig.Plots do
+			spotsOk = spotsOk and (s - WorldConfig.TrainSpot(j).Position).Magnitude > 2 * hubC.StationRadius
+		end
+	end
+	check("training: 8 pads and cameras on the floor, outside every plot, clear of the launch pad, over 2 radii apart", spotsOk)
+	check("training: board inside the front fence beside the gate", math.abs(TR.Board.X) - TR.BoardWidth / 2 >= WorldConfig.Pen.Gate / 2
+		and math.abs(TR.Board.X) + TR.BoardWidth / 2 <= ph - 1 and TR.Board.Z > -(ph - 1) and TR.Board.Z < WorldConfig.Pen.FrontZ - 1)
+	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
+	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
+	local built = plotsFolder ~= nil
+	for i in WorldConfig.Plots do
+		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
+		local root, board = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainBoard")
+		local p1p, p2p = root and root:FindFirstChild("Prompt"), board and board:FindFirstChild("Prompt", true)
+		built = built and p1p ~= nil and p2p ~= nil and p1p.Enabled == false and p2p.Enabled == false
+			and p1p:GetAttribute("Station") == "Train" and p2p:GetAttribute("Station") == "TrainUpgrade"
+			and ((root.Position - WorldConfig.TrainSpot(i).Position) * Vector3.new(1, 0, 1)).Magnitude < 0.1
+	end
+	check("world: every plot has its training pad and fence board, both prompts off", built)
 end)
 if not okAll then
 	fails += 1

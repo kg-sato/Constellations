@@ -95,10 +95,10 @@ Server -> Client:
 | `ActivateOverdrive` | nil (charge must be 100) |
 | `BuyLevel` | `{ Key = "Training"\|"Income"\|"Luck"\|"Bag"\|"Space" }` (one level, `ShopConfig.Ladders`) |
 | `TriggerSalute` | `{ Target: number? }` (UserId; nil = nearest within 25 studs) (SaluteServer) |
-| `Train` | `{ On: boolean }` (Training Shrine; must be within StationRadius) |
+| `Train` | `{ On: boolean }` (Flap Training; Day 15: within StationRadius of the player's own `WorldConfig.TrainSpot(plot)`, the server's plot, never the client's) |
 | `SetFtueStep` | `{ Step: number }` (monotonic, max +1 per call) |
 | `SetSettings` | `{ HudMode?, ReducedMotion?, AutoSkip?, MusicOn? }` |
-| `TeleportTo` | `{ Station: "WingShop" \| "Shrine" }` (hub only, one per 2 s; Day 9) |
+| `TeleportTo` | `{ Station: "WingShop" \| "Train" }` (hub only, one per 2 s; Day 9; Day 15: "Train" = onto the own training pad) |
 | `ReturnToHub` | nil (FlightServer, S2) |
 | `PromptPurchase` | `{ Kind = "Pass"\|"Product", Key: string }` (MonetizationServer: policy check, then server-side prompt) |
 
@@ -174,7 +174,7 @@ Timing bar bands bottom -> top: Red, Orange, Yellow, Lime, Green (`UITheme.Color
 
 ## 10. Workspace (built in Edit by `ServerStorage.WorldBuilder`, S3)
 
-`workspace.HubIsland` (Day 9 layout: Floor 200x4x200 at (0,0,-10), SpawnLocation (0,2,-26) facing -Z, LaunchPad (0,2,-75), Shrine (-28,2,-26), WingShop (28,2,-26), DailyChest (0,2,3); plots in a U round the pad, nearest first, table in docs/DAY9_PLAN.md section 4), `workspace.Plots.Plot_<1..8>` (Base 44x2x44, Pedestal_<1..10> with Attachment `PetSocket` on top, Banner), `workspace.SkyCorridor` (SectionGates/Gate_<z>, FloatingDecor/*, StormClouds/<SpawnPlan cloud Id>), `workspace.GroundBiomes.Biome_<z>` (Y = -40, width 160, Attachment `LandingTarget`). Coordinates: `Config/WorldConfig.luau`, `Shared/CorridorMath.luau`, `Config/ZonesConfig.luau`. Entry point: `WorldBuilder/Build.luau` returns `{ Build = function(opts): string }` (idempotent: deletes and rebuilds only the objects it owns, returns a report).
+`workspace.HubIsland` (Day 9 layout: Floor 200x4x200 at (0,0,-10), SpawnLocation (0,2,-26) facing -Z, LaunchPad (0,2,-75), WingShop (28,2,-26), DailyChest (0,2,3) (Day 15: the Shrine is gone); plots in a U round the pad, nearest first, table in docs/DAY9_PLAN.md section 4), `workspace.Plots.Plot_<1..8>` (Base 44x2x44, Pedestal_<1..10> with Attachment `PetSocket` on top, Banner; Day 15: `TrainPad`, `TrainRoot` (Prompt Station "Train") at `WorldConfig.TrainSpot(i)` (`WorldConfig.Train` = plot-local Spot, Cam, Board) and `TrainBoard` on the front fence (Prompt Station "TrainUpgrade" under Attachment `PromptAt`), both prompts built off and enabled by the owner's TrainingClient only), `workspace.SkyCorridor` (SectionGates/Gate_<z>, FloatingDecor/*, StormClouds/<SpawnPlan cloud Id>), `workspace.GroundBiomes.Biome_<z>` (Y = -40, width 160, Attachment `LandingTarget`). Coordinates: `Config/WorldConfig.luau`, `Shared/CorridorMath.luau`, `Config/ZonesConfig.luau`. Entry point: `WorldBuilder/Build.luau` returns `{ Build = function(opts): string }` (idempotent: deletes and rebuilds only the objects it owns, returns a report).
 
 ## 11. Flight run lifecycle
 
@@ -205,7 +205,7 @@ RevealUI.ContinuePressed  -- Signal() (tap/click/ButtonA anywhere once the summa
 
 **UI image ids:** S5 writes PNGs to `assets/ui/*.png` (+ `assets/ui/manifest.json` = `[{ "file", "name", "use" }]`); the coordinator uploads them with `tools/img_upload.py` and writes `src/shared/UI/UIAssetIds.luau` (coordinator-owned, `return { [name] = "rbxassetid://<id>" }`). UI code reads `UIAssetIds[name]` and MUST fall back to procedural styling (gradient + stroke + corner) when the id is missing or the image has not loaded.
 
-**World interaction (S3 builds, S5/S1 use):** every station has a `ProximityPrompt` named `Prompt` with attributes `Station` (`"WingShop"|"Shrine"|"DailyChest"|"Pedestal"|"LaunchPad"|"Index"`) plus `ZoneId` (eggs) or `PlotIndex`/`Slot` (pedestals), `RequiresLineOfSight = false`, `MaxActivationDistance` 12 (LaunchPad: no prompt, FlightClient uses distance <= 18). Clients open screens on `ProximityPromptService.PromptTriggered`; server actions still go through `HubAction`. Every station and pedestal has a `BillboardGui` named `Sign` (`MaxDistance` 65, `AlwaysOnTop = false`, `LightInfluence = 0`) holding TextLabels `Title` and `Sub` (FredokaOne, black UIStroke) that S3 creates and S5's `client/UI/WorldBillboards.luau` updates at most 2x/s (pedestal: pet name + `+N/s`; chest: timer; egg: price; shrine: Wing Power/s).
+**World interaction (S3 builds, S5/S1 use):** every station has a `ProximityPrompt` named `Prompt` with attributes `Station` (`"WingShop"|"Train"|"TrainUpgrade"|"DailyChest"|"Pedestal"|"LaunchPad"|"Index"`) plus `ZoneId` (eggs) or `PlotIndex`/`Slot` (pedestals), `RequiresLineOfSight = false`, `MaxActivationDistance` 12 (LaunchPad: no prompt, FlightClient uses distance <= 18). Clients open screens on `ProximityPromptService.PromptTriggered`; server actions still go through `HubAction`. Every station and pedestal has a `BillboardGui` named `Sign` (`MaxDistance` 65, `AlwaysOnTop = false`, `LightInfluence = 0`) holding TextLabels `Title` and `Sub` (FredokaOne, black UIStroke) that S3 creates and S5's `client/UI/WorldBillboards.luau` updates at most 2x/s (pedestal: pet name + `+N/s`; chest: timer; egg: price; shrine: Wing Power/s).
 
 ## 12. Luau rules (from the vault gotchas)
 

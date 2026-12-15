@@ -15,7 +15,7 @@ local WC = require(game:GetService('ReplicatedStorage').Config.WorldConfig)
 local hrp = p.Character.HumanoidRootPart
 local hum = p.Character:FindFirstChildOfClass('Humanoid')
 local out = {}
-for _, key in {'WingShop', 'Shrine', 'DailyChest'} do
+for _, key in {'WingShop', 'DailyChest'} do
 	local at = WC.Hub[key]
 	-- drop onto the station point
 	hrp.CFrame = CFrame.new(at.X, WC.Hub.TopY + 9, at.Z)
@@ -50,7 +50,7 @@ cam.FieldOfView = 60
 task.wait(0.6)
 return 'cam'
 """
-SHOTS = {"shop_front": ("6, 9, -26", "30, 7, -26"), "shrine_front": ("-6, 9, -26", "-30, 8, -26"),
+SHOTS = {"shop_front": ("6, 9, -26", "30, 7, -26"), "west_plaza": ("-6, 9, -26", "-30, 8, -26"),
          "pad_back": ("0, 12, -38", "0, 8, -80"), "chest": ("0, 8, -10", "0, 4, 4"), "spawn_view": ("0, 9, -12", "0, 9, -100")}
 
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)

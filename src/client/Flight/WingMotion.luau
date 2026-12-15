@@ -315,7 +315,7 @@ local function target(mode: string, t: number, since: number, side: number, bank
 		return -6 + 3 * wave(t, 1.6), 58, 6 + 2 * wave(t - 0.2, 1.6), 22
 	elseif mode == "hover" then
 		return 4 + 8 * wave(t, 1.1), 0, 4 * wave(t - 0.15, 1.1), 2
-	elseif mode == "train" then -- Day 14, the Training Shrine: each flap is a hard downstroke, then open for the next
+	elseif mode == "train" then -- Day 14, Flap Training: each flap is a hard downstroke, then open for the next
 		local amp = if State then tonumber(State.TrainAmp) or 1 else 1
 		if since < 0.18 then
 			return -45 * amp, 20 * amp, 14 * amp, 12

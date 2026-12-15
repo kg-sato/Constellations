@@ -178,7 +178,7 @@ function Util.Studs(ctx: Ctx, p: BasePart, texName: string, studsPerTile: number
 	end
 end
 
-local function label(gui: BillboardGui, name: string, text: string, centreY: number, height: number, maxSize: number)
+local function label(gui: LayerCollector, name: string, text: string, centreY: number, height: number, maxSize: number)
 	local l = Instance.new("TextLabel")
 	l.Name = name
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -227,6 +227,27 @@ function Util.Sign(parent: Instance, title: string, sub: string, width: number, 
 		end
 	end
 	gui.Parent = parent
+	return gui
+end
+
+-- Day 15: the same Title / Sub sign painted on a part's Front face (SurfaceGui "Sign"): text that sits on a board instead
+-- of floating in front of it (a BillboardGui beside a plank cut into it from the side). pixelsPerStud sets the canvas.
+function Util.SurfaceSign(part: BasePart, title: string, sub: string, pixelsPerStud: number, attrs: { [string]: any }?): SurfaceGui
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Sign"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = pixelsPerStud
+	gui.MaxDistance = Util.SIGN_DISTANCE
+	gui.LightInfluence = 0
+	label(gui, "Title", title, 0.33, 0.5, 90)
+	label(gui, "Sub", sub, 0.77, 0.36, 60)
+	if attrs then
+		for k, v in attrs do
+			gui:SetAttribute(k, v)
+		end
+	end
+	gui.Parent = part
 	return gui
 end
 

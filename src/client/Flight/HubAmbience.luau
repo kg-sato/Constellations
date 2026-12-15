@@ -2,15 +2,15 @@
 -- HubAmbience (client; started by FlightClient.M.Start, Day 4): client-local hub effects, no server parts and no
 -- per-frame script (ParticleEmitters only).
 --   motes     slow star motes drifting over the whole plaza, shifting gold -> pink -> cyan over their life
---   stations  rising sparkles at the Wing Shop, Training Shrine and Daily Chest in each station's own colour
+--   stations  rising sparkles at the Wing Shop and Daily Chest in each station's own colour
 --   pad       a ring of light streaks and stars rising round the Launch Pad, so the way to fly reads from the spawn
 --   displays  (Day 5) the next three wing tiers the player can buy stand over the Wing Shop's display plinths: real
 --             wing models at 0.36 size, client-only, rebuilt when the player's wing tier changes
 -- Everything is off while the local player is away on a run. Settings.ReducedMotion keeps the slow motes only.
 -- Day 8 (Flight/FXKit; each layer only once its vfx_* texture is uploaded, so nothing changes before): looping
--- vfx_twinkle_fb sparkles over the plaza; per station a themed layer (feathers drifting down over the Wing Shop, a
--- slow-turning vfx_rune_ring circle on the Shrine floor with violet wisps rising through it, gold glitter rising off the
--- Daily Chest); round the pad a vfx_shock_fb ring pulse lying on the deck and soft wisps rising off the ring's edge.
+-- vfx_twinkle_fb sparkles over the plaza; per station a themed layer (feathers drifting down over the Wing Shop, gold
+-- glitter rising off the Daily Chest; the Training Shrine's rune circle went with the shrine on Day 15); round the pad
+-- a vfx_shock_fb ring pulse lying on the deck and soft wisps rising off the ring's edge.
 -- All of them are "motion" layers (off under ReducedMotion), still emitters only, no per-frame script.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -35,7 +35,6 @@ local PINK = Color3.fromRGB(255, 110, 205)
 local CYAN = Color3.fromRGB(70, 215, 255)
 local STATIONS = {
 	{ Key = "WingShop", Color = CYAN },
-	{ Key = "Shrine", Color = Color3.fromRGB(190, 120, 255) },
 	{ Key = "DailyChest", Color = GOLD },
 }
 local PAD_RING, PAD_POSTS = 11, 8
@@ -164,36 +163,6 @@ function M.Start(state: any)
 					Size = FXKit.seq({ 1.3, 1.3 }, 0.3),
 					Transparency = fade,
 				})
-			elseif s.Key == "Shrine" and T.rune then -- a summoning circle turning slowly on the floor
-				local centre = Instance.new("Attachment")
-				centre.Position = Vector3.new(0, 0.2, 0)
-				centre.Parent = p
-				emitter(centre, 0.5, true, {
-					Texture = T.rune,
-					Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
-					Color = ColorSequence.new(s.Color),
-					LightEmission = 0.8,
-					Lifetime = NumberRange.new(4),
-					Speed = NumberRange.new(0.01),
-					EmissionDirection = Enum.NormalId.Top,
-					SpreadAngle = Vector2.zero,
-					Rotation = NumberRange.new(0, 360),
-					RotSpeed = NumberRange.new(10, 14),
-					Size = NumberSequence.new(13),
-					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.5), NumberSequenceKeypoint.new(0.7, 0.5), NumberSequenceKeypoint.new(1, 1) }),
-				})
-				if T.wisp then
-					emitter(p, 2.5, true, {
-						Texture = T.wisp,
-						Color = ColorSequence.new(Color3.new(1, 1, 1), s.Color),
-						Lifetime = NumberRange.new(1.6, 2.4),
-						Speed = NumberRange.new(3, 5),
-						EmissionDirection = Enum.NormalId.Top,
-						SpreadAngle = Vector2.new(6, 6),
-						Size = FXKit.seq({ 1.6, 3, 1 }, 0.3),
-						Transparency = fade,
-					})
-				end
 			elseif s.Key == "DailyChest" and TW then -- gold glitter rising off the chest
 				emitter(p, 6, true, {
 					Texture = TW,

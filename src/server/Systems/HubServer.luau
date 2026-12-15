@@ -2,9 +2,9 @@
 -- HubServer (S1b, Wave 1): the HubAction dispatcher (docs/CONTRACTS.md section 4) except
 -- TriggerSalute (SaluteServer), ReturnToHub (FlightServer) and PromptPurchase (MonetizationServer);
 -- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income (banked every 5 s), Overdrive, the
--- Training Shrine and the Closest Upgrade toast; character wings; section breakthroughs.
+-- Flap Training (Day 15: at each plot) and the Closest Upgrade toast; character wings; section breakthroughs.
 -- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing; Wave 2: RefreshPedestals.
--- Equip actions need ActiveState "Hub"; BuyWing / Train need the station within StationRadius.
+-- Equip actions need ActiveState "Hub"; BuyWing needs the station and Train the own TrainSpot within StationRadius.
 -- Every Stardust move goes through ProfileManager.AddStardust/SpendStardust. Handlers never yield between a check and
 -- its mutation: pass lookups run before the checks, badge awards and pet grants after the mutation.
 local Players = game:GetService("Players")
@@ -34,7 +34,7 @@ type PlayerState = {
 	trainCycle: number, -- Day 14: the last meter cycle a Flap claimed (never reset: toggling cannot replay a cycle)
 	trainStreak: number,
 	flapAcc: number,
-	trainStats: { [string]: number }, -- this visit to the shrine, for analytics
+	trainStats: { [string]: number }, -- this training visit, for analytics
 	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
 	collectAcc: number, -- seconds since the last pedestal payout
 	lastTeleport: number, -- os.clock() of the last TeleportTo
@@ -144,6 +144,12 @@ end
 local function nearStation(player: Player, pos: Vector3): boolean
 	local hrp = rootPart(player)
 	return hrp ~= nil and xzDist(hrp.Position, pos) <= WorldConfig.Hub.StationRadius
+end
+
+-- Day 15: Flap Training happens at the player's own plot (WorldConfig.TrainSpot), within the same XZ radius as a hub
+-- station. The plot comes from the server's own table, never from the client, so nobody trains at another plot.
+local function atTrainSpot(player: Player, plot: number?): boolean
+	return plot ~= nil and nearStation(player, WorldConfig.TrainSpot(plot).Position)
 end
 
 -- Server ActiveState is Hub -> Flying -> Landing -> Hub (nil = not set yet = Hub).
@@ -682,11 +688,11 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	return true, { Tier = tier, Name = def.Name }
 end
 
--- Day 9: the offer card's TELEPORT button: to the open side of the Wing Shop or the Training Shrine, facing it. Only from
--- the hub, and only to these two points, so it moves nobody out of a run.
+-- Day 9: the offer card's TELEPORT button: to the open side of the Wing Shop, facing it, or (Day 15) onto the player's own
+-- training pad. Only from the hub, and only to these two points, so it moves nobody out of a run.
 actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	local key = p and p.Station
-	if key ~= "WingShop" and key ~= "Shrine" then
+	if key ~= "WingShop" and key ~= "Train" then
 		return fail("Bad request")
 	end
 	if not inHub(player) then
@@ -701,11 +707,18 @@ actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	if os.clock() - st.lastTeleport < TELEPORT_COOLDOWN then
 		return fail("Slow down a little")
 	end
+	if key == "Train" and not st.plot then
+		return fail("Not right now")
+	end
 	st.lastTeleport = os.clock()
 	hum.Sit = false
-	local pos: Vector3 = WorldConfig.Hub[key]
-	local at = pos + Vector3.new(if pos.X >= 0 then -9 else 9, 3, 0)
-	char:PivotTo(CFrame.lookAt(at, Vector3.new(pos.X, at.Y, pos.Z)))
+	if key == "Train" then
+		char:PivotTo(WorldConfig.TrainSpot(st.plot :: number) + Vector3.new(0, 3, 0))
+	else
+		local pos: Vector3 = WorldConfig.Hub[key]
+		local at = pos + Vector3.new(if pos.X >= 0 then -9 else 9, 3, 0)
+		char:PivotTo(CFrame.lookAt(at, Vector3.new(pos.X, at.Y, pos.Z)))
+	end
 	root.AssemblyLinearVelocity = Vector3.zero
 	return true, { Station = key }
 end
@@ -1153,6 +1166,15 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	return true, { Opened = opened }
 end
 
+-- Wing Power a second while Flap Training: the Training ladder x the wings x Overdrive x the 2x pass (tick and Flap). Day 15: declared
+-- above BuyLevel, which calls it (below it the call hit a nil global and the in-training UPGRADE threw after buying)
+local function trainRate(player: Player, data: any): number
+	local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
+	local odMult = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.WingPowerMult else 1
+	local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
+	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult
+end
+
 -- One level of a ShopConfig.Ladders upgrade, from anywhere (Day 11: no walk to a station for an upgrade).
 actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
@@ -1187,15 +1209,7 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	return true, { Key = key, Level = level + 1, Value = nextValue }
 end
 
--- Wing Power a second at the Training Shrine: the Training ladder x the wings x Overdrive x the 2x pass (tick and Flap)
-local function trainRate(player: Player, data: any): number
-	local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
-	local odMult = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.WingPowerMult else 1
-	local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
-	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult
-end
-
--- one visit to the shrine, for analytics; under 5 s nothing is logged, so toggling cannot burn the call budget
+-- one training visit, for analytics; under 5 s nothing is logged, so toggling cannot burn the call budget
 local function logTrainEnd(player: Player, st: PlayerState)
 	local s = st.trainStats
 	local seconds = if s and s.Start then os.clock() - s.Start else 0
@@ -1229,7 +1243,8 @@ local function setTraining(player: Player, st: PlayerState, on: boolean)
 	player:SetAttribute("Training", on)
 end
 
--- Training Shrine toggle; the tick pays Wing Power every second and switches it off when the player walks away.
+-- Flap Training toggle (Day 15: at the own plot's pad); the tick pays Wing Power every second and switches it off when
+-- the player walks away.
 actions.Train = function(player: Player, p: any): (boolean, Info?)
 	local on = p and p.On
 	local st = state[player]
@@ -1240,15 +1255,15 @@ actions.Train = function(player: Player, p: any): (boolean, Info?)
 		if not inHub(player) then
 			return fail("You can't train right now")
 		end
-		if not nearStation(player, WorldConfig.Hub.Shrine) then
-			return fail("Walk to the Training Shrine first")
+		if not atTrainSpot(player, st.plot) then
+			return fail("Go to the pad in front of your pen to train")
 		end
 	end
 	setTraining(player, st, on)
 	return true, { On = on }
 end
 
--- Day 14: one wing beat at the Training Shrine. p.T = the client's workspace:GetServerTimeNow() at the tap. The stamp
+-- Day 14: one wing beat while Flap Training. p.T = the client's workspace:GetServerTimeNow() at the tap. The stamp
 -- only picks the grade inside a bounded window; the meter, the one-beat-a-cycle rule and the pay are the server's.
 actions.Flap = function(player: Player, p: any): (boolean, Info?)
 	local st = state[player]
@@ -1257,7 +1272,7 @@ actions.Flap = function(player: Player, p: any): (boolean, Info?)
 		return fail("Bad request")
 	end
 	local data = pm.GetData(player)
-	if not data or not st.training or not inHub(player) or not nearStation(player, WorldConfig.Hub.Shrine) then
+	if not data or not st.training or not inHub(player) or not atTrainSpot(player, st.plot) then
 		return fail("Not training")
 	end
 	local T = ShopConfig.Training
@@ -1562,9 +1577,9 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		st.collectAcc = 0
 		collect(player, data, 1, PEDESTALS)
 	end
-	-- Training Shrine: the Training ladder x wing WingPowerMult x Overdrive x DoubleWingPower per second
+	-- Flap Training: the Training ladder x wing WingPowerMult x Overdrive x DoubleWingPower per second
 	if st.training then
-		if not nearStation(player, WorldConfig.Hub.Shrine) or not inHub(player) then
+		if not atTrainSpot(player, st.plot) or not inHub(player) then
 			setTraining(player, st, false)
 		else
 			local rate = trainRate(player, data)

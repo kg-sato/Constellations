@@ -2,7 +2,7 @@
 -- Hub (S3): workspace.HubIsland (Model, Persistent).
 -- Flush 1 (core): Classic Stud Floor, floating-island underside + hanging rocks, rim + posts, invisible EdgeGuard,
 -- SpawnLocation, runway + lamps, trees, bushes, clouds under the edges. Flush 2 (stations): LaunchPad (+ holo chevrons
--- rising to CorridorMath.ORIGIN), Shrine, WingShop, DailyChest (S4 meshes from
+-- rising to CorridorMath.ORIGIN), WingShop, DailyChest (S4 meshes from
 -- ReplicatedStorage.Assets when inserted, primitives otherwise). Every layout coordinate comes from WorldConfig.Hub.
 -- The launch gateway torii over the runway end is SkyCorridor.SectionGates.Gate_1 (Corridor.luau).
 -- Z-fight rule: stacked parts sink 0.08-0.15 into what they stand on, trims overhang edges by 0.3, and any two
@@ -29,7 +29,6 @@ local C = {
 	Holo = RGB(80, 235, 255),
 	White = RGB(250, 250, 255),
 	ShopBlue = RGB(120, 205, 255),
-	ShrineTeal = RGB(110, 225, 235),
 	ChestBlue = RGB(120, 205, 255),
 	ChestLid = RGB(95, 180, 250),
 	Trunk = RGB(150, 100, 62),
@@ -414,8 +413,9 @@ local function buildCore(ctx: Ctx): Model
 	local laneZ = p5.Z - plotHalf.Z - 3
 	local laneEnd = math.abs(WC.Plots[8].Center.X) + plotHalf.X + 1
 	for _, sx in { -1, 1 } do
-		local station: Vector3 = if sx < 0 then hub.Shrine else hub.WingShop
-		walk(sx * (plazaR - 0.5), station.Z, sx * (math.abs(station.X) - 4), station.Z, 5) -- plaza -> station front
+		-- east: plaza -> Wing Shop front; west (Day 15, the shrine is gone): plaza -> the frontage walk of plots 1 and 3
+		local toX = if sx < 0 then frontX - 2.5 else math.abs(hub.WingShop.X) - 4
+		walk(sx * (plazaR - 0.5), hub.WingShop.Z, sx * toX, hub.WingShop.Z, 5)
 		walk(sx * frontX, p1.Z - plotHalf.Z, sx * frontX, laneZ - 2.5, 5)
 	end
 	walk(-laneEnd, laneZ, laneEnd, laneZ, 5)
@@ -514,8 +514,8 @@ local function buildLaunchPad(ctx: Ctx): Model
 	return m
 end
 
--- Day 2 P5: Shrine and Wing Shop stand on their mirrored WorldConfig points (the egg stands are gone, so no shift);
--- the Root (Prompt, server StationRadius 14) sits inside the visual. Their Sign hangs on an invisible SignAnchor over
+-- Day 2 P5: the Wing Shop stands on its WorldConfig point (the Training Shrine across from it went on Day 15: training
+-- moved to the plots); the Root (Prompt, server StationRadius 14) sits inside the visual. Their Sign hangs on an invisible SignAnchor over
 -- the visual (WorldBillboards finds the station by the Model name).
 local function signAbove(m: Model, at: Vector3, title: string, sub: string, width: number, height: number, minTop: number, station: string)
 	local topY = minTop
@@ -528,67 +528,6 @@ local function signAbove(m: Model, at: Vector3, title: string, sub: string, widt
 	end
 	local anchor = Util.Anchor("SignAnchor", Vector3.new(at.X, topY + 1.5, at.Z), m)
 	Util.Sign(anchor, title, sub, width, height, 1.5, { Station = station })
-end
-
--- Training Shrine (Day 2 P5: REF-029 grown to the Wing Shop's weight): a sky-temple pavilion on the shop arch's
--- 26 x 13 platform - four marble pillars with gold bases and capitals, a stepped teal / white / gold roof, a glass
--- crystal spire with a neon core up to the arch's height, and two gold rings counter-spinning around the spire
--- (client side, CorridorVFXClient SpinBlade). The opening faces the runway.
-local function buildShrine(ctx: Ctx): Model
-	local hub = ctx.WorldConfig.Hub
-	local top: number = hub.TopY
-	local pos: Vector3 = hub.Shrine
-	local m = Util.Model("Shrine")
-	local root = Util.Anchor("Root", Vector3.new(pos.X, top + 2.5, pos.Z), m)
-	m.PrimaryPart = root
-	local base = Vector3.new(pos.X, top, pos.Z)
-	local face = if pos.X < 0 then 1 else -1
-	local cf = CFrame.lookAt(base, base + Vector3.new(face, 0, 0)) -- local X = width, -Z = toward the runway
-	-- Day 5: the HubShrine mesh is the whole pavilion (stud platform and step, four fluted pillars, the tiered roof with
-	-- a flat socket at 17.2, the training dais with its rune ring, tablets, braziers and banners). The crystal spire and
-	-- the spinning rings below stay parts: the client spins the rings. The primitives are the fallback.
-	if not prop(ctx, "HubShrine", cf, m, { Solid = true, Name = "Visual" }) then
-		-- local Y from the floor top: platform -0.12..0.48, step -0.1..0.3, neon pad 0.4..0.62, bases 0.35..1.95,
-		-- pillars 0.4..14.4, capitals 13.6..14.8, trim 14.7..15.1, roof 14.6..15.8 / 15.6..16.6 / 16.5..17.3, spire 17.2..23.2,
-		-- tip to ~25.4; rings at 19.6 and 22.2
-		Part({ Name = "Platform", Size = Vector3.new(26, 0.6, 13), CFrame = cf * CFrame.new(0, 0.18, 3), Color = C.White, Solid = true, Shadow = false, Parent = m })
-		Part({ Name = "Step", Size = Vector3.new(12, 0.4, 2.4), CFrame = cf * CFrame.new(0, 0.1, -4.5), Color = C.Gold, Solid = true, Shadow = false, Parent = m })
-		local padCF = cf * CFrame.new(0, 0, 3.5)
-		Cyl("Pad", padCF.Position + Vector3.new(0, 0.4, 0), 0.22, 7, C.ShrineTeal, m, false, Enum.Material.Neon)
-		for k = 0, 3 do
-			local a = math.rad(45 + 90 * k)
-			Ball("Orb", padCF.Position + Vector3.new(4.6 * math.cos(a), 1.3, 4.6 * math.sin(a)), 1.2, C.Gold, m)
-		end
-		for _, sx in { -1, 1 } do
-			for _, z in { 0, 7 } do
-				Part({ Name = "PillarBase", Size = Vector3.new(3.8, 1.6, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 1.15, z), Color = C.Gold, Solid = true, Parent = m })
-				Part({ Name = "Pillar", Size = Vector3.new(3, 14, 3.2), CFrame = cf * CFrame.new(sx * 9.5, 7.4, z), Color = C.Stone, Solid = true, Parent = m })
-				Part({ Name = "Capital", Size = Vector3.new(3.8, 1.2, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 14.2, z), Color = C.Gold, Parent = m })
-			end
-		end
-		Part({ Name = "RoofTrim", Size = Vector3.new(24.6, 0.4, 12.6), CFrame = cf * CFrame.new(0, 14.9, 3.5), Color = C.Gold, Parent = m })
-		Part({ Name = "Roof", Size = Vector3.new(24, 1.2, 12), CFrame = cf * CFrame.new(0, 15.2, 3.5), Color = C.ShrineTeal, Parent = m })
-		Part({ Name = "Roof", Size = Vector3.new(18, 1, 9), CFrame = cf * CFrame.new(0, 16.1, 3.5), Color = C.White, Parent = m })
-		Part({ Name = "Roof", Size = Vector3.new(11, 0.8, 6), CFrame = cf * CFrame.new(0, 16.9, 3.5), Color = C.Gold, Parent = m })
-	end
-	local spire = cf * CFrame.new(0, 20.2, 3.5) * CFrame.Angles(0, math.rad(45), 0)
-	Part({ Name = "Spire", Size = Vector3.new(2.4, 6, 2.4), CFrame = spire, Color = C.Holo, Material = Enum.Material.Glass, Transparency = 0.15, Parent = m })
-	Part({ Name = "SpireCore", Size = Vector3.new(1.2, 5.4, 1.2), CFrame = spire, Color = C.Holo, Material = Enum.Material.Neon, Parent = m })
-	Part({ Name = "SpireTip", Size = Vector3.new(1.7, 1.7, 1.7), CFrame = cf * CFrame.new(0, 24, 3.5) * CFrame.Angles(math.rad(45), 0, math.rad(35.26)), Color = C.Holo, Material = Enum.Material.Neon, Parent = m })
-	local flat = CFrame.Angles(math.pi / 2, 0, 0) -- rings lie flat (frame X/Y plane -> world X/Z)
-	for i, spec in { { 19.6, 3.8, 1 }, { 22.2, 2.9, -1 } } do
-		local ring = Util.Model("SpinRing" .. i, m)
-		local c = (cf * CFrame.new(0, spec[1], 3.5)).Position
-		Util.Arc(ring, CFrame.new(c) * flat, spec[2], spec[2], 0, 2 * math.pi, 12, 0.5, 0.4, C.Gold)
-		local blades: { BasePart } = {}
-		for _, p in ring:GetChildren() do
-			table.insert(blades, p :: BasePart)
-		end
-		Util.SpinBlades(blades, c, Vector3.new(0, spec[3], 0))
-	end
-	Util.Prompt(root, "Shrine", "Train", "Training Shrine")
-	signAbove(m, pos, "TRAINING SHRINE", "TRAIN +1/s", 9, 2.6, top + 11, "Shrine")
-	return m
 end
 
 -- WingShop (REF-030): light-blue arch with gold bases, capitals, inner trim and keystone on a white platform, three
@@ -693,7 +632,7 @@ function Hub.Build(ctx: Ctx): (number, number, string)
 	local model = buildCore(ctx)
 	model.Parent = workspace
 	task.wait()
-	local stations: { Instance } = { buildLaunchPad(ctx), buildShrine(ctx), buildWingShop(ctx), buildDailyChest(ctx) }
+	local stations: { Instance } = { buildLaunchPad(ctx), buildWingShop(ctx), buildDailyChest(ctx) }
 	for _, s in stations do
 		s.Parent = model
 	end

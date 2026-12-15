@@ -3,7 +3,7 @@
 -- station and pedestal; this fills them at 2 Hz (only signs within 120 studs of the camera, only when a value
 -- changes): pedestal = pet name in rarity colour + "GIANT x2.5 - GOLDEN x2" + green "+N/s" (owned empty "FREE SPACE", owned locked "LOCKED", other
 -- players' empty / locked pedestals hidden), plot banner = owner name + plot income, WingShop = next wing + cost,
--- Shrine = "TRAIN +N/s", DailyChest = timer or "READY!", Index = found
+-- own training pad (Day 15) = "TRAIN +N/s", own fence board = level + upgrade cost, DailyChest = timer or "READY!", Index = found
 -- count. ProximityPromptService.PromptTriggered opens the matching screen or toggles Train. Pedestals have no prompt: they
 -- fill themselves (Day 9, shared/PedestalPlan). Pedestal income is read from the pedestal Part attribute IncomePerSec
 -- (live, ~1/s), never from the PlotSlots snapshot.
@@ -71,9 +71,13 @@ local function partOf(sign)
 	return nil
 end
 
-local STATION_NAMES = { WingShop = true, Shrine = true, DailyChest = true, LaunchPad = true, Index = true }
+local STATION_NAMES = { WingShop = true, DailyChest = true, LaunchPad = true, Index = true }
 
 local function classify(sign)
+	local own = sign:GetAttribute("Station")
+	if own == "Train" or own == "TrainBoard" then -- Day 15: built with their kind and plot (WorldBuilder/Plots)
+		return { Kind = own, Plot = tonumber(sign:GetAttribute("PlotIndex")) }
+	end
 	local node = sign.Parent
 	local pedestal, plot, banner, station = nil, nil, false, nil
 	while node and node ~= workspace do
@@ -243,12 +247,14 @@ local function updateSign(sign, info, now)
 		else
 			setSign(sign, true, "WING SHOP", C.White, "ALL WINGS OWNED!", C.Gold)
 		end
-	elseif kind == "Shrine" then
-		local rate = "+" .. num(Kit.trainRate()) .. "/s"
-		if lp:GetAttribute("Training") == true then
-			setSign(sign, true, "TRAINING SHRINE", C.White, "TRAINING " .. rate, C.EquippedLime)
+	elseif kind == "Train" then -- the sign over the owner's training pad: theirs only, and not over the minigame
+		setSign(sign, info.Plot == myPlot() and lp:GetAttribute("Training") ~= true, "FLAP TRAINING", C.White, "TRAIN +" .. num(Kit.trainRate()) .. "/s", C.Cyan)
+	elseif kind == "TrainBoard" then -- the upgrade board on the front fence: filled on its owner's client only
+		if info.Plot ~= myPlot() then
+			setSign(sign, true, "FLAP TRAINING", GREY, "", GREY)
 		else
-			setSign(sign, true, "TRAINING SHRINE", C.White, "TRAIN " .. rate, C.Cyan)
+			local n, name, rate, button, _, off = Kit.trainUpgrade()
+			setSign(sign, true, "LV " .. n .. " " .. name, C.White, rate .. "  -  " .. button, if off then C.Gold else C.Cash)
 		end
 	elseif kind == "DailyChest" then
 		local last = tonumber(profile.LastDailyClaimUnix) or 0
@@ -285,7 +291,7 @@ local function refreshPadSigns()
 end
 
 local function consider(d)
-	if d:IsA("BillboardGui") and d.Name == "Sign" then
+	if (d:IsA("BillboardGui") or d:IsA("SurfaceGui")) and d.Name == "Sign" then -- Day 15: the fence board is a SurfaceGui
 		signs[d] = classify(d) or false
 	end
 end
@@ -364,8 +370,10 @@ function WorldBillboards.Init(ctx, o)
 		local open = opts.OpenScreen
 		if station == "WingShop" and open then
 			open("Wings")
-		elseif station == "Shrine" and opts.HubAction then
-			opts.HubAction("Train", { On = lp:GetAttribute("Training") ~= true })
+		elseif station == "Train" and opts.HubAction then
+			opts.HubAction("Train", { On = true })
+		elseif station == "TrainUpgrade" and opts.HubAction then
+			opts.HubAction("BuyLevel", { Key = "Training" })
 		elseif station == "DailyChest" and open then
 			open("Daily")
 		elseif station == "Index" and open then

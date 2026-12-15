@@ -4,7 +4,8 @@
 -- floor (top 2.0). Day 10, a pen: Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) is an invisible data carrier
 -- with Attachment PetSocket, the CONTRACTS section 5 attributes and Sign; PedestalVisual_<k> is the nest over it. The pets
 -- walk round the middle (drawn by each client). Banner at WorldConfig.BannerPosition with the owner Sign; a
--- post-and-rail fence in the plot colour all round, with a gate gap in the front.
+-- post-and-rail fence in the plot colour all round, with a gate gap in the front. Day 15: TrainPad / TrainRoot on the walk
+-- before the gate and the TrainBoard on the front fence (Flap Training).
 local Util = require(script.Parent.Util)
 
 type Ctx = Util.Ctx
@@ -118,6 +119,47 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	local run = edge - WC.Pen.Gate / 2 -- one front run, post to post
 	for _, sx in { -1, 1 } do
 		wall(sx * (edge - run / 2 - 0.45), -edge, run - 0.9, 1, 0.04)
+	end
+
+	-- Day 15: Flap Training in front of the gate. TrainPad marks the spot on the walk (a neon disc in the plot colour on a
+	-- white rim: tops 2.28 and 2.23, over the walk's 2.16, under the slab's 2.4); TrainRoot holds the Train prompt and the
+	-- owner's sign. The upgrade board is the plot banner at 0.6 scale standing just inside the front fence beside the
+	-- gate (its panel clears the fence top), with the text painted on its panel (TrainBoard, a SurfaceGui) and the Upgrade
+	-- prompt over the fence at its foot. Prompts and the pad sign are built off: only the owner's client turns them on
+	-- (TrainingClient, WorldBillboards), and the server checks the player's own plot again.
+	local spot: CFrame = WC.TrainSpot(i)
+	Cyl("TrainPadRim", spot.Position + Vector3.new(0, 0.05, 0), 0.18, 5.8, WHITE, m, false)
+	Cyl("TrainPad", spot.Position + Vector3.new(0, 0.08, 0), 0.2, 5, accent, m, false, Enum.Material.Neon)
+	local trainRoot = Util.Anchor("TrainRoot", spot.Position + Vector3.new(0, 2.5, 0), m)
+	local padSign = Util.Sign(trainRoot, "FLAP TRAINING", "", 8, 2.4, 4.5, { Station = "Train", PlotIndex = i })
+	padSign.Enabled, padSign.MaxDistance = false, 120 -- the far plots are 93 studs from the return point
+	local b: Vector3 = WC.Train.Board
+	local k = WC.Train.BoardWidth / 14 -- PlotBanner is 14 studs wide; its panel is 11.2 x 3 x 0.2 at (0, 7, -0.32)
+	local boardFoot: CFrame = pcf * CFrame.new(b.X, topY - 0.05 + b.Y, b.Z)
+	local boardVisual = Util.Asset(ctx, "Props", "PlotBanner")
+	if boardVisual then
+		boardVisual:ScaleTo(boardVisual:GetScale() * k)
+		boardVisual:PivotTo(boardFoot)
+		for _, d in boardVisual:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false
+				if d:GetAttribute("Kind") == "tint" then
+					d.Color = accent
+				end
+			end
+		end
+		boardVisual.Name = "TrainBoardVisual"
+		boardVisual.Parent = m
+	end
+	-- the panel face, 0.06 proud of the mesh panel; a plain plank in the plot colour when the banner asset is missing
+	local board = Part({ Name = "TrainBoard", Size = Vector3.new(11.2 * k * 0.96, 3 * k * 0.92, 0.05), CFrame = boardFoot * CFrame.new(0, 7 * k, -0.42 * k - 0.06), Color = accent, Transparency = if boardVisual then 1 else 0, Shadow = false, Parent = m })
+	Util.SurfaceSign(board, "FLAP TRAINING", "", 60, { Station = "TrainBoard", PlotIndex = i })
+	local foot = Instance.new("Attachment")
+	foot.Name = "PromptAt"
+	foot.Position = Vector3.new(0, -3, -1) -- over the fence in front of the board: the press-E pill sits under the panel
+	foot.Parent = board
+	for _, pr in { Util.Prompt(trainRoot, "Train", "Train", "Flap Training", { PlotIndex = i }), Util.Prompt(foot, "TrainUpgrade", "Upgrade", "Flap Training", { PlotIndex = i }) } do
+		pr.Enabled, pr.MaxActivationDistance = false, 10 -- the board's pill: from the walk, 1.5 studs past the fence
 	end
 
 	-- Banner (REF-007): two posts with gold finials, a board in the plot colour with a gold top trim, facing the hub;

@@ -1,5 +1,5 @@
 --!nonstrict
--- TrainingUI (Day 14): the Training Shrine minigame's screen, Snipe for Baddies' training layout. Top centre: the Wing
+-- TrainingUI (Day 14): the Flap Training minigame's screen, Snipe for Baddies' training layout. Top centre: the Wing
 -- Power counter and one line of streak / lift / next ring. Left: the Training level and its UPGRADE button. Bottom: a
 -- pink LEAVE button and the NEXT bar (the next whole percent of flight time, then of luck, that Wing Power buys). The
 -- meter is LaunchUI's timing bar in phase "Train"; TrainingClient drives everything here.

@@ -29,6 +29,7 @@ STEPS = {
     "ui": (["ui_upload.py"], None, "FAILED", True),
     "vfx": (["vfx_upload.py"], None, "FAILED", True),
     "sync": (["studio.py", "sync"], None, "rror", True),
+    "world": (["build_world.py", "Hub", "Plots"], "OK in", "FAILED", True),  # Day 15: rebake the hub and plots in Edit
     "pets": (["stud_pets_swap.py", "--sculpt"], None, "UPLOAD FAILED", True),
     "seats": (["pet_seats_apply.py"], None, None, False),
     "gate0": (["studio.py", "luau", "tools/gates/gate0.luau"], "GATE0 PASS", None, False),
@@ -94,7 +95,7 @@ def smoke(sweep):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("filters", nargs="*")
-    for f in ("ui", "vfx", "pets", "hud", "reveal", "petcost", "flight", "leak", "sweep", "soak", "save", "no-smoke", "selftest"):
+    for f in ("ui", "vfx", "world", "pets", "hud", "reveal", "petcost", "flight", "leak", "sweep", "soak", "save", "no-smoke", "selftest"):
         ap.add_argument(f"--{f}", action="store_true")
     a = ap.parse_args()
     if a.selftest:
@@ -110,6 +111,8 @@ def main():
         if getattr(a, name):
             step(name)
     step("sync", a.filters)
+    if a.world:
+        step("world")
     if a.pets:
         step("pets")
         step("seats")
