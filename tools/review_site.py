@@ -14,6 +14,14 @@ MAP = {n: S12 + n + ".jpg" for n in [
     "fly_z1", "fly_z2", "fly_z3", "fly_z4", "fly_z5", "fly_z6", "rv_fall", "rv_odds", "rv_wide", "rv_legendary", "rv_summary", "rv_mythic",
     "rv_secret_dark", "rv_secret", "rv_secret_star", "rv_three", "fall_gate", "odds_secret", "cine_wings", "cine_unbox", "cine_merge", "cine_index", "cine_grand", "cine_pop"]}
 MAP.update({
+    # Day 14: HUD, rewards card, pop-ups, the press-E prompt, the icons and Flap Training
+    "d14_hud_pc": "qa/d14_ev/pc_16x9_01_hud.png", "d14_hud_phone": "qa/d14_ev/phone_20x9_01_hud.png",
+    "d14_rewards": "qa/d14_sum/pc_16x9_00_summary.png", "d14_rewards_break": "qa/d14_sum/pc_16x9_01_summary.png",
+    "d14_rewards_phone": "qa/d14_sum/phone_20x9_00_summary.png", "d14_toasts": "qa/d14_ui/pc_16x9_07_hud.png",
+    "d14_prompt": "qa/d14_pr/pc_16x9_02_hud.png", "d14_icons": "qa/d14_icons/before_after.png",
+    "d14_train_pc": "qa/d14_train/pc_16x9_03_hud.png", "d14_train_phone": "qa/d14_train/phone_20x9_02_hud.png",
+})
+MAP.update({
     # Day 13: three pets at once on a phone, the six gem modifiers, the Diamond banner and the new wing card
     "cards_phone": "qa/d13_stills/cards_phone.jpg", "mods_grid": "qa/d13_stills/mods_grid.jpg",
     "mods_banner": "qa/d13_mods/pc_16x9_02_banner.png", "offer_wings": "qa/d13_pop/pc_16x9_00_offer.png", "offer_level": "qa/d13_pop/pc_16x9_01_offer.png",
