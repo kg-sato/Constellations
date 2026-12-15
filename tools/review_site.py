@@ -16,7 +16,8 @@ MAP = {n: S12 + n + ".jpg" for n in [
 MAP.update({
     # Day 13: three pets at once on a phone, the six gem modifiers, the Diamond banner and the new wing card
     "cards_phone": "qa/d13_stills/cards_phone.jpg", "mods_grid": "qa/d13_stills/mods_grid.jpg",
-    "mods_banner": "qa/d13_mods/pc_16x9_02_banner.png", "offer_wings": "qa/d13_ui/pc_16x9_07_offer.png", "offer_level": "qa/d13_ui/pc_16x9_08_offer.png",
+    "mods_banner": "qa/d13_mods/pc_16x9_02_banner.png", "offer_wings": "qa/d13_pop/pc_16x9_00_offer.png", "offer_level": "qa/d13_pop/pc_16x9_01_offer.png",
+    "offer_phone": "qa/d13_pop/phone_20x9_01_offer.png", "banner_phone": "qa/d13_pop/phone_20x9_03_banner.png",
     # Day 12: gifts, island, colours and impact (qa/d12_stills = frames cut by hand from the d12d/d12f/d12g films), softer wings
     "gifts_pc": "qa/d12a/pc_16x9_02_Gifts.png", "gifts_phone": "qa/d12a/phone_20x9_02_Gifts.png",
     "hud_pc": "qa/d12_ui2/pc_16x9.png", "hud_phone": "qa/d12_ui2/phone_20x9.png",

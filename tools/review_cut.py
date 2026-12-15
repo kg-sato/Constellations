@@ -28,7 +28,7 @@ STILLS = {
     "hub_play": (TOUR, 0.3), "hub_pens": (TOUR, 1.4), "wingshop": (TOUR, 5.4), "shrine": (TOUR, 11.4), "pad_power": ("04_starter.mp4", 1.3),
     "pen_walk": ("09_plot.mp4", 3.4), "pen_walk2": ("09_plot.mp4", 9.4),
     "fly_z1": (ROUTE, 1.4), "fly_z2": (ROUTE, 3.4), "fly_z3": (ROUTE, 6.4), "fly_z4": (ROUTE, 9.4), "fly_z5": (ROUTE, 12.4), "fly_z6": (ROUTE, 16.4),
-    "rv_fall": (LEG, 2.0), "rv_odds": (LEG, 6.0), "rv_wide": (LEG, 7.0), "rv_legendary": (LEG, 10.0), "rv_summary": (LEG, 14.5),
+    "rv_fall": (LEG, 2.9), "rv_odds": (LEG, 6.8), "rv_wide": (LEG, 7.0), "rv_legendary": (LEG, 10.0), "rv_summary": (LEG, 14.5),
     "rv_mythic": (MYT, 11.0), "rv_secret_dark": (SEC, 4.6), "rv_secret": (SEC, 11.8), "rv_secret_star": (SEC, 10.7), "rv_three": (MUL, 8.8),
     "fall_gate": (MUL, 2.8), "odds_secret": (SEC, 7.7),
     "cine_wings": (WINGS, 2.6), "cine_unbox": (UNBOX, 2.6), "cine_merge": (MERGE, 3.0), "cine_index": (INDEX, 3.4), "cine_grand": (GRAND, 2.8),
