@@ -16,6 +16,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig") :: ModuleScript) 
 local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
+local RevealUI = require(Client:WaitForChild("UI"):WaitForChild("RevealUI") :: ModuleScript) :: any
 
 local M = {}
 
@@ -30,15 +31,12 @@ local TINT = { { 0, 0.15 }, { 0.65, 0.12 }, { 1.1, 0.06 }, { 1.7, 0 } }
 local LIDS_CALM = { { 0, 0 }, { 1.2, 1 }, { 1.86, 1 }, { 1.98, 0 }, { 2.04, 0 }, { 2.24, 1 } }
 local BLUR_CALM = { { 0, 16 }, { 1.5, 0 } }
 local CUT = 2 -- the blink: under it the view goes from the player's eyes to the camera
--- the cloud deck under the fall, per section (the looks of the corridor's own cloud sea): asset, colour, see-through
-local DECK: { { any } } = {
-	{ "LayeredDeck", Color3.fromRGB(252, 253, 255), 0 },
-	{ "FlatCumulus", Color3.fromRGB(255, 228, 245), 0 },
-	{ "LayeredDeck", Color3.fromRGB(150, 165, 205), 0 },
-	{ "LayeredDeck", Color3.fromRGB(80, 110, 235), 0.6 },
-	{ "WispyRibbon", Color3.fromRGB(170, 180, 240), 0.55 },
-	{ "LayeredDeck", Color3.fromRGB(160, 80, 230), 0.6 },
-}
+local okIds, UIAssetIds = pcall(function()
+	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript) :: any
+end)
+local function tex(name: string): string?
+	return if okIds and type(UIAssetIds) == "table" then UIAssetIds[name] else nil
+end
 
 -- spot = where it leans over the lying player, stand = where it greets them (set space); side = left or right of the rarest
 export type Pet = { data: any, model: Model, ext: Vector3, len: number, side: number, spot: Vector3, stand: Vector3, rar: any }
@@ -253,42 +251,51 @@ function M.New(env: Env): any
 	end
 
 	-- the fall ------------------------------------------------------------------------------------------------------------
-	local deck: { { m: Model, off: Vector3 } } = {}
+	-- Day 13 (owner: "can it not spawn in clouds when falling down and have something else instead?"): a star gate in the
+	-- section's colours waits under the fall instead of a cloud deck: a glowing well, three rings turning against each
+	-- other and stars streaming up out of it. The body drops into its light just as the screen goes to black.
+	local deck: { { m: BasePart, off: Vector3, spin: number } } = {}
 	local deckFolder: Folder? = nil
 	local function buildDeck()
-		local kind = DECK[zoneId] or DECK[1]
-		local assets = ReplicatedStorage:FindFirstChild("Assets")
-		local src = assets and assets:FindFirstChild(kind[1], true)
-		if not src then
-			return
-		end
+		local cols = (ZonesConfig.List[zoneId] or ZonesConfig.List[1]).Colors
+		local accent: Color3 = cols.Accent
 		local folder = Instance.new("Folder")
-		folder.Name = "WakeDeck"
-		local rng = Random.new(11)
-		for i = 0, 11 do
-			local c = src:Clone()
-			local m: Model
-			if c:IsA("Model") then
-				m = c
-			else
-				m = Instance.new("Model")
-				c.Parent = m
+		folder.Name = "WakeGate"
+		local function slab(size: Vector3, y: number, spin: number, rot: CFrame?): Part
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Size, p.Material, p.Transparency = size, Enum.Material.Neon, 1
+			local off = Vector3.new(0, y, 0)
+			p.CFrame = CFrame.new(env.from + off) * (rot or CFrame.identity)
+			p.Parent = folder
+			table.insert(deck, { m = p, off = off, spin = if calm then 0 else spin })
+			return p
+		end
+		local function decal(p: Part, image: string?, color: Color3, alpha: number)
+			if image then
+				local d = Instance.new("Decal")
+				d.Face, d.Texture, d.Color3, d.Transparency = Enum.NormalId.Top, image, color, alpha
+				d.Parent = p
 			end
-			local _, size = m:GetBoundingBox()
-			m:ScaleTo(m:GetScale() * rng:NextNumber(45, 70) / math.max(size.X, size.Z, 1))
-			for _, p in m:GetDescendants() do
-				if p:IsA("BasePart") then
-					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-					p.Color = kind[2]
-					if kind[3] > 0 then
-						p.Material, p.Transparency = Enum.Material.Neon, kind[3]
-					end
-				end
-			end
-			local off = Vector3.new((i % 4 - 1.5) * 44 + rng:NextNumber(-8, 8), -140 + rng:NextNumber(-7, 7), (math.floor(i / 4) - 1) * 46 + rng:NextNumber(-8, 8))
-			m:PivotTo(CFrame.new(env.from + off) * CFrame.Angles(0, rng:NextNumber(0, 6), 0))
-			m.Parent = folder
-			table.insert(deck, { m = m, off = off })
+		end
+		-- the well: a deep disc of the section colour (a cylinder lies on its side, so it turns a quarter round Z)
+		local well = slab(Vector3.new(0.4, 170, 170), -141, 0, CFrame.Angles(0, 0, math.rad(90)))
+		well.Shape, well.Color, well.Transparency = Enum.PartType.Cylinder, accent:Lerp(BLACK, 0.55), 0.2
+		for i, r in { { 150, 0.6, 0.25 }, { 104, -0.9, 0.45 }, { 62, 1.5, 0.65 } } do
+			decal(slab(Vector3.new(r[1], 0.2, r[1]), -140 + i, r[2]), tex("vfx_ring_hd"), accent:Lerp(WHITE, r[3]), 0)
+		end
+		decal(slab(Vector3.new(56, 0.2, 56), -136, 0), tex("vfx_glow"), accent:Lerp(WHITE, 0.7), 0.1)
+		local star = tex("vfx_star4")
+		if star then -- stars streaming up out of the well, past the falling body
+			local e = Instance.new("ParticleEmitter")
+			e.Texture, e.LightEmission, e.LightInfluence = star, 1, 0
+			e.Color = ColorSequence.new(WHITE, accent:Lerp(WHITE, 0.4))
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(1, 0.6) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0), NumberSequenceKeypoint.new(1, 0.6) })
+			e.Lifetime, e.Speed = NumberRange.new(1.6, 2.6), NumberRange.new(24, 52)
+			e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-90, 90)
+			e.EmissionDirection, e.Rate = Enum.NormalId.Top, if calm then 20 else 70
+			e.Parent = slab(Vector3.new(120, 0.2, 120), -139, 0)
 		end
 		folder.Parent = workspace
 		deckFolder = folder
@@ -591,10 +598,25 @@ function M.New(env: Env): any
 				env.stage.GodRays(headOf(p), set:VectorToWorldSpace(-Vector3.zAxis), GOLD, 2)
 			end)
 		end
+		-- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): the "1 in N" climbs for
+		-- RevealUI.OddsSeconds (about 1 s for 1 in 2, 3 s for 1 in a million) with a tick on each power of ten, rising in
+		-- pitch; the cards come once it has landed and held
+		local oneIn = tonumber(p.data.OneIn)
+		local climb = if oneIn and not p.data.Guaranteed then RevealUI.OddsSeconds(oneIn) else 0.9
+		local landed = 0.7 + climb
+		local cardsAt = math.max(2.85, landed + 0.8)
 		put(0.7, function()
-			env.ui("ShowOdds", p.data, 0.8, if tier >= 7 then 1.6 else 0.9)
+			env.ui("ShowOdds", p.data, 0.8, climb)
 			env.mark("odds")
 		end)
+		if oneIn and oneIn >= 10 and not p.data.Guaranteed then
+			local digits = math.log10(oneIn)
+			for k = 1, math.floor(digits) do
+				put(0.7 + climb * (k / digits) ^ (1 / RevealUI.OddsCurve), function()
+					sfx("TimingTick", { Pitch = 1.1 + 0.12 * k, Volume = 0.28 })
+				end)
+			end
+		end
 		put(1.1, function()
 			sfx(if reveal == "GoldBeam" then "RevealLegendary" elseif reveal == "DarkOrbit" then "RevealMythic" elseif reveal == "Blackout" then "RevealSecret" else "RevealPop",
 				if tier == 4 then { Pitch = 0.9 } else nil)
@@ -610,16 +632,20 @@ function M.New(env: Env): any
 			end
 		end)
 		if tier >= 7 then
-			put(1.7, function()
+			put(landed, function() -- the Secret steps out of its shadow as its odds land
 				env.pvc.SetRevealSilhouette(p.model, false)
 				env.ui("Flash", p.rar.Color, 0.3)
 			end)
 		end
-		put(2.6, function()
+		put(cardsAt - 0.25, function()
 			env.ui("HideOdds", 0.25)
 		end)
-		put(2.85, function()
-			env.ui("ShowPet", p.data, 1, #pets)
+		put(cardsAt, function() -- Day 13 (owner: "have the pets be revealed in parallel"): every pet's card at once
+			local list = {}
+			for _, q in pets do
+				table.insert(list, q.data)
+			end
+			env.ui("ShowPets", list)
 			sfx("RevealPop", { Volume = 0.4 })
 			env.mark("pet1")
 		end)
@@ -677,13 +703,13 @@ function M.New(env: Env): any
 				cf = (W.R0 + pos):Lerp(cf, smooth(t / 0.3)) -- on from the stall's own turn
 			end
 			sfx("FallWind", { Volume = 0.5 * smooth(t / 0.4) * (1 - 0.8 * smooth((t - 3) / 0.3)), Pitch = 0.9 + 0.35 * clamp(t / 1.2, 0, 1) })
-			-- into the clouds: the section's haze, then black
+			-- into the gate's light: the section's haze, then black
 			veil = smooth((t - cfg.Fall + 0.25) / 0.25) * 0.75
 			local u = smooth((t - cfg.Fall) / cfg.Fade)
 			veil += (1 - veil) * u
 			env.ui("Veil", veil, (W.Fog :: Color3):Lerp(BLACK, u))
 			for _, d in deck do
-				d.m:PivotTo(CFrame.new(env.from + d.off + UP * (8 * t)) * d.m:GetPivot().Rotation)
+				d.m.CFrame = CFrame.new(env.from + d.off + UP * (8 * t)) * CFrame.Angles(0, d.spin * dt, 0) * d.m.CFrame.Rotation
 			end
 		else
 			turnT = math.min(turnDur, turnT + dt)
@@ -760,7 +786,7 @@ function M.New(env: Env): any
 		if env.stage then
 			env.stage.ClearBox(CFrame.new(env.from - UP * 70), Vector3.new(44, 150, 44))
 		end
-		if not env.wait(0.15, payloadOf) then -- the clouds below are the section's own; the data is normally here already
+		if not env.wait(0.15, payloadOf) then -- the gate below is the section's own; the data is normally here already
 			return nil
 		end
 		local payload = payloadOf()
@@ -884,6 +910,7 @@ function M.New(env: Env): any
 		eye = Vector3.new(h.X, math.max(0.9, h.Y + 0.3), h.Z)
 		env.ui("Teaser", nil)
 
+		env.ui("PrepareCards", #pets) -- Day 13: the shots frame the pets above all the cards' rows
 		-- the eyes open
 		W.Phase, t = "wake", if cut then 1.1 else 0
 		run(wakeCues(), t)
@@ -903,7 +930,7 @@ function M.New(env: Env): any
 			return nil
 		end
 
-		-- the rarest pet's moment, then a look at each of the others
+		-- the rarest pet's moment (Day 13: the others no longer get a look each; their cards came with its card)
 		if top and not env.skipped() then
 			local extra = cfg.Extra[top.rar.Tier] or 0
 			if extra > 0 then
@@ -916,26 +943,6 @@ function M.New(env: Env): any
 				return env.skipped()
 			end) then
 				return nil
-			end
-			for i = 2, #pets do
-				if env.skipped() then
-					break
-				end
-				local p = pets[i]
-				orbit = 0
-				seen(false)
-				look(shotPet(p), 0)
-				env.ui("ShowPet", p.data, i, #pets)
-				env.mark("pet" .. i)
-				sfx("RevealPop", { Volume = 0.5 })
-				greetSound(p)
-				env.pvc.SetRevealPose(p.model, "hop")
-				if p.rar.Tier >= 2 then
-					env.pvc.RevealArrive(p.model, camDirOf(p), 1.2)
-				end
-				if not env.wait(cfg.PerExtraPet, env.skipped) then
-					return nil
-				end
 			end
 		end
 		env.mark("holdEnd")

@@ -262,6 +262,7 @@ function Unbox.Beats(st)
 	-- the pets hop out, rarest last
 	local toCam = (st.at(0, 0, 10) - st.origin.Position).Unit
 	local models = {}
+	local climb = 0.6
 	for i, rp in pets do
 		local x = 2.6 + w / 2 + (i - (#pets + 1) / 2) * (w * 0.9)
 		local m = standPet(st, rp, x, 1.5)
@@ -271,19 +272,29 @@ function Unbox.Beats(st)
 			st.pvc.RevealArrive(m, toCam, 2.2)
 			if i == #pets then -- no orbit: it swung the avatar in front of the pet
 				st.shot({ Focus = st.at(x * 0.6, 0, 1.5) + UP * (0.4 * w), Yaw = 12, D = 1.5 * w + 9, H = 3.5, L = 0.4 * w, F = 56, R = 5 })
-				st.ui.ShowOdds(rp, 0.5, 0.6)
+				-- Day 13: the slow exponential climb of the odds (RevealUI.OddsSeconds)
+				climb = if st.ui.OddsSeconds then st.ui.OddsSeconds(rp.OneIn) else 0.6
+				st.ui.ShowOdds(rp, 0.5, climb)
 			end
 		end
-		if i < #pets and not st.wait(0.9) then
+		if i < #pets and not st.wait(0.12) then -- Day 13 (owner: "revealed in parallel"): they all hop out together
 			return
 		end
 	end
-	if not st.wait(0.55) then
+	if not st.wait(climb + 0.45) then
 		return
 	end
 	st.pose("greetHigh", 0.3)
 	st.ui.HideOdds(0.3)
-	st.ui.ShowPet(pets[#pets], 1, 1)
+	local rarestFirst = {}
+	for i = #pets, 1, -1 do
+		table.insert(rarestFirst, pets[i])
+	end
+	if st.ui.ShowPets then
+		st.ui.ShowPets(rarestFirst)
+	else
+		st.ui.ShowPet(pets[#pets], 1, 1)
+	end
 	st.sfx("RevealPop", { Volume = 0.4 })
 	if not st.wait(0.3) then
 		return

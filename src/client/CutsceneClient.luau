@@ -292,7 +292,7 @@ local HERO_DIR = Vector3.new(math.sin(HERO_YAW), 0, math.cos(HERO_YAW)) -- from 
 -- rider and mount turn 3/4 to the hero camera (toward the summary card): seen head-on, a long low mount (Galaxy Shark)
 -- hid under the rider's feet
 local HERO_LOOK = Vector3.new(math.sin(HERO_YAW + 0.8), 0, math.cos(HERO_YAW + 0.8))
-local FALL_TEASER = { GoldBeam = "A golden radiance breaks the clouds...", DarkOrbit = "Something ancient answers the fall...", Blackout = "The constellations shatter..." }
+local FALL_TEASER = { GoldBeam = "A golden radiance splits the stars...", DarkOrbit = "Something ancient answers the fall...", Blackout = "The constellations shatter..." }
 -- Day 7 catch: one continuous motion inside the unchanged HERO_SWOOP beat (no beat length or reveal total changes;
 -- tools/catch_day7_model.py models these numbers, qa/catch_day7/timeline.png). Before: the pet grew from a third of its
 -- size on a 0.9 s curve to 6 studs under the rider, snapped up under the feet in one frame at the catch, and the rider

@@ -3,8 +3,8 @@
 -- (docs/DAY3_CUTSCENE_SPEC.md). Everything plays in open sky around the falling player: no dais, no far set, no teleport
 -- (the Day 2 boxed stages 3,000 studs behind the hub are gone). Client-local parts under workspace.AerialFX, all anchored,
 -- non-colliding, not touchable or queryable, no shadows.
---   Begin(tier, reduced)            pools recycled past the falling player: vertical speedlines, sculpted cloud chunks
---                                   (warm gold for Legendary, storm slate for Mythic) and, for Secret, prismatic shards.
+--   Begin(tier, reduced)            pools recycled past the falling player: vertical speedlines, constellations (Day 13,
+--                                   they were cloud chunks; gold for Legendary, violet for Mythic) and, for Secret, prismatic shards.
 --   Step(dt, centre, v)             moves the pools upward around `centre` at the virtual fall speed v (studs/s).
 --   Shockwave(pos, color, r, secs)  flat ring expanding outward.  Comet(p0, p1, p2, color, secs) glowing streak + trail.
 --   GoldRays(c) GoldPillar(c, away) RuneRing(pos, r) Lightning(c) Fissures(c, toCam) Orb(c, r) Nova(c, r)
@@ -72,11 +72,12 @@ local RIG: { [string]: { Color3 } } = {
 -- Day 4: the hero close-up holds the pet at a third of the screen for seconds; at the Day 3 powers (0.6 to 1) the rig
 -- washed the bright vertex colours to pale glare there, so the day tiers run it low and the night tiers at half
 local RIG_POWER: { [string]: number } = { Blackout = 0.5, Pop = 0.28, DarkOrbit = 0.5, GoldBeam = 0.32 } -- cream armour bloomed to white at full power; the cyan Storm Dragon washed to white-cyan under the Mythic rig
-local CLOUD_TINT: { [string]: { Color3 } } = {
-	Pop = { WHITE, Color3.fromRGB(214, 228, 255) },
-	GoldBeam = { Color3.fromRGB(255, 244, 222), Color3.fromRGB(255, 214, 150) },
-	DarkOrbit = { Color3.fromRGB(96, 98, 140), Color3.fromRGB(62, 64, 104) },
-	Blackout = { Color3.fromRGB(70, 60, 120), Color3.fromRGB(40, 36, 80) },
+-- Day 13: the constellations that pass the falling player in place of the cloud chunks: star colour, line colour
+local STAR_TINT: { [string]: { Color3 } } = {
+	Pop = { WHITE, Color3.fromRGB(120, 215, 255) },
+	GoldBeam = { Color3.fromRGB(255, 240, 190), Color3.fromRGB(255, 190, 70) },
+	DarkOrbit = { Color3.fromRGB(255, 190, 240), Color3.fromRGB(190, 110, 255) },
+	Blackout = { Color3.fromRGB(200, 255, 250), CYAN },
 }
 local PRISM = { Color3.fromRGB(120, 240, 255), Color3.fromRGB(255, 140, 230), Color3.fromRGB(190, 150, 255), Color3.fromRGB(255, 236, 150) }
 
@@ -85,7 +86,7 @@ type Mover = { part: BasePart, off: Vector3, k: number, spin: number }
 local root: Folder? = nil
 local anchor: Part? = nil -- adornee for ring adornments
 local lines: { Mover } = {}
-local clouds: { { parts: { BasePart }, offs: { Vector3 }, centre: Vector3, k: number, out: number? } } = {}
+local clouds: { { parts: { BasePart }, offs: { Vector3 }, rots: { CFrame }?, centre: Vector3, k: number, out: number? } } = {}
 local shards: { Mover } = {}
 local spinners: { { part: BasePart, pivot: CFrame, off: CFrame, rate: number, t: number } } = {} -- orbit pivot * spin * off
 local reducedMode = false
@@ -312,9 +313,24 @@ end
 
 local grounded = false -- Day 9: this reveal plays on the ground (Ground), so nothing rushes past any more
 
--- Day 9: the passing clouds are blocks, like every cloud of the world (they were smooth spheres)
-local function puff(cf: CFrame, size: Vector3, color: Color3): Part
-	return part(size, cf, color)
+-- Day 13: a star's four-point glint (camera-facing, `size` studs), drawn over its neon ball
+local function glint(p: BasePart, size: number, color: Color3)
+	if not STAR_TEX then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Glint"
+	bb.Size = UDim2.fromScale(size, size)
+	bb.LightInfluence = 0
+	bb.Adornee = p
+	local img = Instance.new("ImageLabel")
+	img.BackgroundTransparency = 1
+	img.Size = UDim2.fromScale(1, 1)
+	img.Image = STAR_TEX
+	img.ImageColor3 = color
+	img.Rotation = rng:NextNumber(0, 45)
+	img.Parent = bb
+	bb.Parent = p
 end
 
 -- pools ---------------------------------------------------------------------------------------------------------------
@@ -387,22 +403,34 @@ function M.Begin(tier: string, reduced: boolean)
 		p.Transparency = 0.45
 		table.insert(lines, { part = p, off = off, k = rng:NextNumber(1.0, 1.6), spin = 0 })
 	end
-	-- sculpted cloud chunks passing by (flat base of puffs + a dome or two)
-	local tint = CLOUD_TINT[tier] or CLOUD_TINT.Pop
-	for _ = 1, (if tier == "Blackout" then 3 else 7) do
+	-- Day 13 (owner: "can it not spawn in clouds when falling down and have something else instead?"): constellations
+	-- rush past instead of cloud chunks: four to six neon stars with a glint each, joined by thin lines. A constellation is
+	-- one entry of `clouds`, so Step, Shift, Ground, BlowClouds and ClearClouds drive it as they drove a chunk.
+	local tint = STAR_TINT[tier] or STAR_TINT.Pop
+	for _ = 1, (if tier == "Blackout" then 4 else 7) do
 		local centre = ring(18, 48)
-		local w = rng:NextNumber(12, 22)
-		local parts, offs = {}, {}
-		for i = 1, 5 do
-			local a = (i / 5) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
-			local s = w * rng:NextNumber(0.4, 0.62)
-			local o = Vector3.new(math.cos(a) * w * 0.3, (if i > 3 then s * 0.28 else 0), math.sin(a) * w * 0.22)
-			local p = puff(CFrame.new(centre + o), Vector3.new(s, s * 0.6, s * 0.8), tint[1]:Lerp(tint[2], rng:NextNumber(0, 0.7)))
-			p.Transparency = if tier == "Blackout" then 0.35 else 0.08
+		local parts, offs, rots, pts = {}, {}, {}, {}
+		local n = rng:NextInteger(4, 6)
+		for i = 1, n do
+			local o = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-7, 7), rng:NextNumber(-5, 5))
+			local s = rng:NextNumber(0.7, 1.5)
+			local p = part(Vector3.one * s, CFrame.new(centre + o), tint[1], NEON, Enum.PartType.Ball)
+			glint(p, s * 4, tint[1])
+			pts[i] = o
 			table.insert(parts, p)
 			table.insert(offs, o)
+			table.insert(rots, CFrame.identity)
 		end
-		table.insert(clouds, { parts = parts, offs = offs, centre = centre, k = rng:NextNumber(0.55, 0.85) })
+		for i = 2, n do -- a path through the stars, now and then a branch back to an earlier one
+			local a, b = pts[if i > 2 and rng:NextNumber() < 0.3 then rng:NextInteger(1, i - 2) else i - 1], pts[i]
+			local rot = CFrame.lookAt(Vector3.zero, b - a).Rotation
+			local p = part(Vector3.new(0.14, 0.14, (b - a).Magnitude), CFrame.new(centre + (a + b) / 2) * rot, tint[2], NEON)
+			p.Transparency = 0.4
+			table.insert(parts, p)
+			table.insert(offs, (a + b) / 2)
+			table.insert(rots, rot)
+		end
+		table.insert(clouds, { parts = parts, offs = offs, rots = rots, centre = centre, k = rng:NextNumber(0.55, 0.85) })
 	end
 	-- Secret: giant translucent prismatic crystal shards shooting upward
 	if tier == "Blackout" then
@@ -444,14 +472,21 @@ function M.Shift(tier: string)
 		M.FadeBeams(0.4)
 	end
 	tierNow = tier
-	local tint = CLOUD_TINT[tier] or CLOUD_TINT.Pop
+	local tint = STAR_TINT[tier] or STAR_TINT.Pop
 	for ci, c in clouds do
 		for _, p in c.parts do
-			local goal: { [string]: any } = { Color = tint[1]:Lerp(tint[2], rng:NextNumber(0, 0.7)) }
-			if tier == "Blackout" then
-				goal.Transparency = if ci > 3 then 1 else 0.35
+			local isStar = (p :: Part).Shape == Enum.PartType.Ball
+			local goal: { [string]: any } = { Color = if isStar then tint[1] else tint[2] }
+			local gone = tier == "Blackout" and ci > 3 -- the Secret void thins them
+			if gone then
+				goal.Transparency = 1
 			end
 			TweenService:Create(p, TweenInfo.new(0.5), goal):Play()
+			local bb = p:FindFirstChild("Glint")
+			local img = bb and bb:FindFirstChildOfClass("ImageLabel")
+			if img then
+				TweenService:Create(img, TweenInfo.new(0.5), { ImageColor3 = tint[1], ImageTransparency = if gone then 1 else 0 }):Play()
+			end
 		end
 	end
 	if tier == "Blackout" then
@@ -619,7 +654,7 @@ function M.Step(dt: number, centre: Vector3, v: number, starAt: Vector3?)
 			local at = centre + c.centre + c.offs[i]
 			lensFade(p, at, eye)
 			table.insert(moveParts, p)
-			table.insert(moveCFs, CFrame.new(at))
+			table.insert(moveCFs, if c.rots then CFrame.new(at) * c.rots[i] else CFrame.new(at))
 		end
 	end
 	for _, m in shards do

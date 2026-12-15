@@ -103,6 +103,47 @@ local function setTag(t, text, color)
 	t.Frame.Visible = true
 end
 
+-- Day 13 (owner: "have the pets be revealed in parallel"): one card per pet. makeCard builds one; cards[1] is also el.*
+local cards = {}
+local cardsShown = 1 -- how many of them the last ShowPet / ShowPets laid out (CardTop frames above the highest)
+local lastMt = nil
+local function makeCard(cardName)
+	local c = {}
+	local card = UITheme.cluster(gui, cardName, Vector2.new(0.5, 1), "pinned to the bottom centre under the revealed pet", 5)
+	card.Visible = false
+	c.Card = card
+	-- Day 12 (owner: the flat rarity-coloured box at the bottom of the reveal read badly): no box any more, a soft dark
+	-- band of the rarity's deepest shade that fades out at both ends, edged by two thin rarity-coloured lines; the white
+	-- stroked text carries the card (Snipe for Baddies)
+	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 0.2 })
+	c.BodyGrad = UITheme.gradient(body, { C.Black, C.Black }, 0) -- the rarity's deepest shade (ShowPet)
+	c.BodyGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(0.8, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	c.Edges = {}
+	for i, y in { 0, 1 } do
+		local edge = UITheme.frame(body, { Name = "Edge" .. i, Size = UDim2.fromScale(1, 0.035), Position = UDim2.fromScale(0.5, y), ZIndex = 6 })
+		local eg = UITheme.gradient(edge, { C.White, C.White }, 0)
+		eg.Transparency = c.BodyGrad.Transparency
+		c.Edges[i] = eg
+	end
+	UITheme.corner(body, 0.12) 
+	c.CardBody = body
+
+	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(body, { Name = "Rarity", Text = "COMMON", Size = UDim2.fromScale(0.46, 0.28), Position = UDim2.fromScale(0.5, 0.02), ZIndex = 9 })
+	c.Ribbon, c.RibbonLabel, c.RibbonGrad = ribbon, ribbonLabel, ribbonGrad
+	-- Day 9: the real odds of this exact roll (species, size and mutation at the player's luck)
+	c.Odds = UITheme.label(body, { Name = "Odds", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.6, 0.2), Position = UDim2.fromScale(0.5, 0.3), ZIndex = 8, Stroke = 0.11 })
+	c.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.84, 0.26), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 8, Stroke = 0.1 })
+	c.NameGrad = UITheme.gradient(c.Name, { C.White, C.White }, 90) -- Day 5: white fading into the rarity colour (ShowPet)
+	UITheme.shadowText(c.Name, { Offset = 0.1, Alpha = 0.25 })
+	c.Tags = { tag(body, "SizeTag"), tag(body, "MutTag"), tag(body, "StatusTag") }
+
+	local new = UITheme.pill(body, { Name = "New", Kind = "Red", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.26), Position = UDim2.fromScale(0.93, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
+	new.Rotation = 8
+	c.New = new
+	c.Count = UITheme.pill(body, { Name = "Count", Kind = "Slate", Text = "1/1", Size = UDim2.fromScale(0.13, 0.23), Position = UDim2.fromScale(0.08, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
+	return c
+end
+
 local function build()
 	-- continue catcher (summary only, under everything)
 	local catcher = Instance.new("TextButton")
@@ -121,38 +162,10 @@ local function build()
 	el.Catcher = catcher
 
 	------------------------------------------------------------------------------------------------ pet card
-	local card = UITheme.cluster(gui, "PetCard", Vector2.new(0.5, 1), "pinned to the bottom centre under the revealed pet", 5)
-	card.Visible = false
-	el.Card = card
-	-- Day 12 (owner: the flat rarity-coloured box at the bottom of the reveal read badly): no box any more, a soft dark
-	-- band of the rarity's deepest shade that fades out at both ends, edged by two thin rarity-coloured lines; the white
-	-- stroked text carries the card (Snipe for Baddies)
-	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 0.2 })
-	el.BodyGrad = UITheme.gradient(body, { C.Black, C.Black }, 0) -- the rarity's deepest shade (ShowPet)
-	el.BodyGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(0.8, 0.15), NumberSequenceKeypoint.new(1, 1) })
-	el.Edges = {}
-	for i, y in { 0, 1 } do
-		local edge = UITheme.frame(body, { Name = "Edge" .. i, Size = UDim2.fromScale(1, 0.035), Position = UDim2.fromScale(0.5, y), ZIndex = 6 })
-		local eg = UITheme.gradient(edge, { C.White, C.White }, 0)
-		eg.Transparency = el.BodyGrad.Transparency
-		el.Edges[i] = eg
+	cards[1] = makeCard("PetCard")
+	for k, v in cards[1] do
+		el[k] = v
 	end
-	UITheme.corner(body, 0.12) 
-	el.CardBody = body
-
-	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(body, { Name = "Rarity", Text = "COMMON", Size = UDim2.fromScale(0.46, 0.28), Position = UDim2.fromScale(0.5, 0.02), ZIndex = 9 })
-	el.Ribbon, el.RibbonLabel, el.RibbonGrad = ribbon, ribbonLabel, ribbonGrad
-	-- Day 9: the real odds of this exact roll (species, size and mutation at the player's luck)
-	el.Odds = UITheme.label(body, { Name = "Odds", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.6, 0.2), Position = UDim2.fromScale(0.5, 0.3), ZIndex = 8, Stroke = 0.11 })
-	el.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.84, 0.26), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 8, Stroke = 0.1 })
-	el.NameGrad = UITheme.gradient(el.Name, { C.White, C.White }, 90) -- Day 5: white fading into the rarity colour (ShowPet)
-	UITheme.shadowText(el.Name, { Offset = 0.1, Alpha = 0.25 })
-	el.Tags = { tag(body, "SizeTag"), tag(body, "MutTag"), tag(body, "StatusTag") }
-
-	local new = UITheme.pill(body, { Name = "New", Kind = "Red", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.26), Position = UDim2.fromScale(0.93, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
-	new.Rotation = 8
-	el.New = new
-	el.Count = UITheme.pill(body, { Name = "Count", Kind = "Slate", Text = "1/1", Size = UDim2.fromScale(0.13, 0.23), Position = UDim2.fromScale(0.08, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
 
 	------------------------------------------------------------------------------------------------ summary
 	local sum = UITheme.cluster(gui, "Summary", nil, nil, 5)
@@ -270,11 +283,52 @@ local function build()
 	end })
 end
 
+-- k cards side by side, bottom centre (Day 12: clear of the bottom letterbox bar, as the ladder): up to four in one row,
+-- five and six in two rows of three; the rarest takes the middle of the bottom row. One card keeps its Day 12 size.
+local function placeCards(k)
+	local mt = lastMt
+	if not mt then
+		return
+	end
+	local cw = math.min(0.62 * (if mt.Touch then mt.Soft else 1), 0.9 * mt.W / mt.H)
+	local perRow = if k <= 4 then k else 3
+	local rows = math.ceil(k / perRow)
+	local gap = 0.02
+	local w = math.min(cw, (0.96 * mt.W / mt.H - gap * (perRow - 1)) / perRow)
+	if rows > 1 then
+		w = math.min(w, 0.8 * cw)
+	end
+	local h = w / CARD_R
+	local slots = {}
+	for i = 1, k do
+		local row = math.ceil(i / perRow)
+		local inRow = if row < rows then perRow else k - perRow * (rows - 1)
+		local j = i - perRow * (row - 1)
+		table.insert(slots, { row = row, off = j - (inRow + 1) / 2 })
+	end
+	table.sort(slots, function(a, b) -- bottom row first, then from the middle out
+		if a.row ~= b.row then
+			return a.row < b.row
+		end
+		if math.abs(a.off) ~= math.abs(b.off) then
+			return math.abs(a.off) < math.abs(b.off)
+		end
+		return a.off < b.off
+	end)
+	for i, s in slots do
+		local c = cards[i]
+		if c then
+			c.Card.Size = UDim2.fromScale(w, h)
+			-- 1.3 card heights a row: the upper card clears the lower one's rarity ribbon
+			c.Card.Position = UDim2.fromScale(0.5 + s.off * UITheme.ux(mt, w + gap), 1 - BAR_H - 0.012 - (s.row - 1) * 1.3 * h)
+		end
+	end
+end
+
 local function layout(mt)
+	lastMt = mt
 	local k = if mt.Touch then mt.Soft else 1
-	local cw = math.min(0.62 * k, 0.9 * mt.W / mt.H)
-	el.Card.Size = UDim2.fromScale(cw, cw / CARD_R)
-	el.Card.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.012) -- Day 12: clear of the bottom letterbox bar, as the ladder
+	placeCards(cardsShown)
 	-- above the bottom letterbox bar (BAR_H of the full screen): on the bar the unlit gems were dark on black
 	local lw = math.min(0.95 * k, 0.92 * mt.W / mt.H)
 	el.Ladder.Size = UDim2.fromScale(lw, lw / LAD_R)
@@ -381,31 +435,44 @@ function RevealUI.Mount(playerGui)
 end
 
 -- rolledPet = CONTRACTS RolledPet { Uid, SpeciesId, Rarity, SizeTier, Scale, MutMod, IsNew, AutoDeleted }
-function RevealUI.ShowPet(rolledPet, i, n)
-	if not gui or type(rolledPet) ~= "table" then
-		return
+-- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): how long the "1 in N" climbs.
+-- A long shot climbs longer: 1 in 2 about 1.1 s, 1 in 1K 1.9 s, 1 in 1M 2.8 s.
+function RevealUI.OddsSeconds(n)
+	n = tonumber(n) or 1
+	return math.clamp(1 + 0.3 * math.log10(math.max(n, 1)), 1, 3)
+end
+-- the climb itself: 1 in N^(u^1.6), so it goes through the powers of ten at a steadily quickening rate, creeping at first
+-- and racing at the end. A WakeReveal tick lands on each power of ten (OddsTicks).
+RevealUI.OddsCurve = 1.6
+local function countOneIn(label, n, seconds)
+	UITheme.animate(label, seconds, function(u)
+		label.Text = "1 in " .. LuckMath.FormatOneIn(n ^ (u ^ RevealUI.OddsCurve))
+	end)
+end
+
+local function hideCards(from)
+	for k = from or 1, #cards do
+		cards[k].Card.Visible = false
 	end
-	inSummary, armed = false, false
-	el.Summary.Visible = false
-	el.Catcher.Visible = false
-	RevealUI.LadderHide() -- the card takes the ladder's place
-	refreshSkip()
+end
+
+local function fillCard(c, rolledPet, i, n)
 	local def = PetsConfig.Get(tostring(rolledPet.SpeciesId or ""))
 	local rarName = if PetsConfig.Rarities[rolledPet.Rarity] then rolledPet.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarName]
-	el.RibbonLabel.Text = string.upper(rarName)
-	UITheme.setRibbonColor(el.RibbonGrad, rar.Color)
-	el.BodyGrad.Color = ColorSequence.new(UITheme.shade(rar.Color, -0.72), UITheme.shade(rar.Color, -0.86))
-	for _, eg in el.Edges do
+	c.RibbonLabel.Text = string.upper(rarName)
+	UITheme.setRibbonColor(c.RibbonGrad, rar.Color)
+	c.BodyGrad.Color = ColorSequence.new(UITheme.shade(rar.Color, -0.72), UITheme.shade(rar.Color, -0.86))
+	for _, eg in c.Edges do
 		eg.Color = ColorSequence.new(UITheme.shade(rar.Color, 0.3), rar.Color)
 	end
-	el.NameGrad.Color = ColorSequence.new(C.White, rar.Color:Lerp(C.White, 0.8)) -- the card face is the rarity's colour
-	el.Name.Text = if def then def.Name else tostring(rolledPet.SpeciesId or "???")
+	c.NameGrad.Color = ColorSequence.new(C.White, rar.Color:Lerp(C.White, 0.8)) -- the card face is the rarity's colour
+	c.Name.Text = if def then def.Name else tostring(rolledPet.SpeciesId or "???")
 
 	-- tags: size, mutation, status (only the ones that apply, spread evenly under the name)
 	local shown = {}
-	local tSize, tMut, tStatus = el.Tags[1], el.Tags[2], el.Tags[3]
-	for _, t in el.Tags do
+	local tSize, tMut, tStatus = c.Tags[1], c.Tags[2], c.Tags[3]
+	for _, t in c.Tags do
 		t.Frame.Visible = false
 	end
 	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"]
@@ -433,36 +500,90 @@ function RevealUI.ShowPet(rolledPet, i, n)
 		t.Frame.Position = UDim2.fromScale(0.5 + (j - (count + 1) / 2) * (w + gap), 0.82)
 	end
 	local oneIn = tonumber(rolledPet.OneIn)
-	el.Odds.Visible = oneIn ~= nil
-	el.Odds.Position = UDim2.fromScale(0.5, if count > 0 then 0.3 else 0.36)
+	c.Odds.Visible = oneIn ~= nil
+	c.Odds.Position = UDim2.fromScale(0.5, if count > 0 then 0.3 else 0.36)
 	if oneIn then
-		UITheme.countTo(el.Odds, 1, oneIn, 0.6, { Prefix = "1 in ", Format = LuckMath.FormatOneIn })
+		countOneIn(c.Odds, oneIn, math.max(0.6, 0.5 * RevealUI.OddsSeconds(oneIn)))
 	end
-	el.Name.Position = UDim2.fromScale(0.5, if oneIn then (if count > 0 then 0.555 else 0.66) else (if count > 0 then 0.45 else 0.55))
+	c.Name.Position = UDim2.fromScale(0.5, if oneIn then (if count > 0 then 0.555 else 0.66) else (if count > 0 then 0.45 else 0.55))
 
-	el.New.Visible = rolledPet.IsNew == true and not rolledPet.AutoDeleted
+	c.New.Visible = rolledPet.IsNew == true and not rolledPet.AutoDeleted
 	local total = tonumber(n) or 1
-	el.Count.Visible = total > 1
+	c.Count.Visible = total > 1
 	if total > 1 then
-		local lbl = el.Count:FindFirstChild("Label")
+		local lbl = c.Count:FindFirstChild("Label")
 		if lbl then
 			lbl.Text = string.format("%d/%d", tonumber(i) or 1, total)
 		end
 	end
-	el.Card.Visible = true
-	-- Day 12: Epic and up slam in from big; every pet hits the camera (shake, punch-in, speed lines) by its rarity
-	UITheme.pop(el.CardBody, if rar.Tier >= 4 then 1.45 else 0.7, 0.3)
-	Impact.Hit(0.1 + 0.9 * (rar.Tier - 1) / 6, rar.Color)
-	if el.New.Visible then
-		UITheme.pop(el.New, 0.3, 0.35)
+	c.Card.Visible = true
+	UITheme.pop(c.CardBody, if rar.Tier >= 4 then 1.45 else 0.7, 0.3) -- Day 12: Epic and up slam in from big
+	if c.New.Visible then
+		UITheme.pop(c.New, 0.3, 0.35)
 		if UITheme.wiggle then
 			task.delay(0.36, function()
-				if el.New.Visible then
-					UITheme.wiggle(el.New, { deg = 12, base = 8 })
+				if c.New.Visible then
+					UITheme.wiggle(c.New, { deg = 12, base = 8 })
 				end
 			end)
 		end
 	end
+	return rar
+end
+
+function RevealUI.ShowPet(rolledPet, i, n)
+	if not gui or type(rolledPet) ~= "table" then
+		return
+	end
+	inSummary, armed = false, false
+	el.Summary.Visible = false
+	el.Catcher.Visible = false
+	RevealUI.LadderHide() -- the card takes the ladder's place
+	refreshSkip()
+	hideCards(2)
+	cardsShown = 1
+	placeCards(1)
+	local rar = fillCard(el, rolledPet, i, n)
+	-- Day 12: Epic and up slam in from big; every pet hits the camera (shake, punch-in, speed lines) by its rarity
+	Impact.Hit(0.1 + 0.9 * (rar.Tier - 1) / 6, rar.Color)
+end
+
+-- Day 13: every pet of the roll at once, one card each (list = rolled pets, rarest first: it takes the middle). The
+-- cards land together, a beat apart so the eye catches each; one camera hit for the rarest.
+function RevealUI.ShowPets(list)
+	if not gui or type(list) ~= "table" or #list == 0 then
+		return
+	end
+	if #list == 1 then
+		RevealUI.ShowPet(list[1], 1, 1)
+		return
+	end
+	inSummary, armed = false, false
+	el.Summary.Visible = false
+	el.Catcher.Visible = false
+	RevealUI.LadderHide()
+	refreshSkip()
+	for k = #cards + 1, #list do
+		cards[k] = makeCard("PetCard" .. k)
+	end
+	hideCards(#list + 1)
+	cardsShown = #list
+	placeCards(#list)
+	local best = nil
+	for k, pet in list do
+		cards[k].Card.Visible = false
+		task.delay(0.07 * (k - 1), function()
+			if cardsShown == #list and not inSummary then
+				fillCard(cards[k], pet, k, 1) -- n = 1: no "1/3" pill, they are all here
+			end
+		end)
+		local r = PetsConfig.Rarities[pet.Rarity]
+		if r and (not best or r.Tier > best.Tier) then
+			best = r
+		end
+	end
+	best = best or PetsConfig.Rarities.Common
+	Impact.Hit(0.15 + 0.85 * (best.Tier - 1) / 6, best.Color)
 end
 
 -- rewards = { Stardust, WingPower }; breakthroughReward = HubServer reward table ({ ZoneId, Name, ...fields }) or nil
@@ -474,7 +595,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	inSummary, armed = true, false
 	RevealUI.LadderHide()
 	refreshSkip()
-	el.Card.Visible = false
+	hideCards()
 	el.Summary.Visible = true
 	UITheme.countTo(el.StardustText, 0, tonumber(rewards.Stardust) or 0, 1.0, { Prefix = "+" })
 	UITheme.countTo(el.WingText, 0, tonumber(rewards.WingPower) or 0, 1.0, { Prefix = "+" })
@@ -541,6 +662,11 @@ end
 -- can frame the pet above it: the card takes the bottom third of a phone screen but only the bottom fifth on PC
 function RevealUI.CardTop(): number?
 	local card, cam = el.Card, workspace.CurrentCamera
+	for k = 2, math.min(cardsShown, #cards) do -- Day 13: the highest of the cards in use (two rows for five or six pets)
+		if cards[k].Card.AbsolutePosition.Y < card.AbsolutePosition.Y then
+			card = cards[k].Card
+		end
+	end
 	if not (card and cam and cam.ViewportSize.Y > 0) then
 		return nil
 	end
@@ -623,7 +749,7 @@ function RevealUI.LadderShow()
 		ladGem(i, false)
 	end
 	el.LadName.Text = ""
-	el.Card.Visible = false
+	hideCards()
 	el.Ladder.Visible = true
 	UITheme.pop(el.Ladder, 0.8, 0.25)
 end
@@ -777,14 +903,40 @@ function RevealUI.ShowOdds(pet, seconds, count)
 	el.OddsRarity.TextColor3 = UITheme.shade(rar.Color, 0.2)
 	el.OddsNumber.TextColor3 = if rar.Tier >= 3 then UITheme.shade(rar.Color, 0.35) else C.White
 	local n = tonumber(pet.OneIn)
+	local climb = n ~= nil and not pet.Guaranteed and count ~= nil and count > 0 and not reduced()
 	if pet.Guaranteed then
 		el.OddsNumber.Text = "GUARANTEED"
+	elseif climb then
+		countOneIn(el.OddsNumber, n, count) -- Day 13: the slow exponential climb (OddsSeconds says how long)
 	elseif n then
-		UITheme.countTo(el.OddsNumber, if count and not reduced() then 1 else n, n, if count then count else 0.01, { Prefix = "1 in ", Format = LuckMath.FormatOneIn })
+		UITheme.animate(el.OddsNumber, 0, function() end) -- stop a climb still running
+		el.OddsNumber.Text = "1 in " .. LuckMath.FormatOneIn(n)
 	else
 		el.OddsNumber.Text = ""
 	end
 	oddsFade(math.max(seconds, 0.01), 1, 0)
+	if climb then -- it lands: the number punches and the camera takes a hit by the rarity
+		local tok = oddsToken
+		task.delay(count, function()
+			if oddsToken == tok and el.OddsLine.Visible then
+				UITheme.pop(el.OddsNumber, 1.4, 0.3)
+				Impact.Hit(0.1 + 0.5 * (rar.Tier - 1) / 6, rar.Color)
+			end
+		end)
+	end
+end
+
+-- Day 13: lay out n cards before they show, so the camera frames the pets above the right height (CardTop)
+function RevealUI.PrepareCards(n)
+	n = math.clamp(math.floor(tonumber(n) or 1), 1, 8)
+	if not gui then
+		return
+	end
+	for k = #cards + 1, n do
+		cards[k] = makeCard("PetCard" .. k)
+	end
+	cardsShown = n
+	placeCards(n)
 end
 
 function RevealUI.HideOdds(seconds)
@@ -858,7 +1010,7 @@ function RevealUI.ShowMilestone(reward)
 			lbl.Text = lines[i] or ""
 		end
 	end
-	el.Card.Visible = false
+	hideCards()
 	el.Milestone.Visible = true
 	Impact.Hit(1, accent)
 	UITheme.pop(el.MsPanel, 0.7, 0.3)
@@ -918,7 +1070,7 @@ function RevealUI.Hide()
 		tapPulse = nil
 		el.Tap.Size = TAP_SIZE
 	end
-	el.Card.Visible = false
+	hideCards()
 	el.Summary.Visible = false
 	el.Catcher.Visible = false
 	refreshSkip()
