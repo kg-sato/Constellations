@@ -134,6 +134,61 @@ local function take(n: number): number
 	return k
 end
 
+-- Day 12 (V7): one shaded, chunky layer per rarity on top of the sparkles, so every burst reads on a bright sky:
+-- paper (Common, Uncommon), voxel chunks (Rare, Epic), gold stars (Legendary), lightning (Mythic), prism stars and
+-- paper (Secret). Built per play (sizes follow the pet), counted against the same reveal budget.
+local okKit, FXKit = pcall(function()
+	return require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit", 5) :: ModuleScript) :: any
+end)
+local function scaled(l: any, k: number): any
+	if l and l.spec.size then
+		local kp = {}
+		for _, p in l.spec.size.Keypoints do
+			table.insert(kp, NumberSequenceKeypoint.new(p.Time, p.Value * k, p.Envelope * k))
+		end
+		l.spec.size = NumberSequence.new(kp)
+	end
+	return l
+end
+local function chunky(pos: Vector3, rank: number, color: Color3, k: number)
+	if not okKit or not FXKit then
+		return
+	end
+	local Rc = FXKit.recipe
+	local L
+	if rank <= 2 then
+		L = FXKit.layers(scaled(Rc.impact(5), k), Rc.confetti(8, color, WHITE, 16 * k))
+	elseif rank == 3 then
+		L = FXKit.layers(scaled(Rc.cubes(10, 16 * k, 0.7), k))
+	elseif rank == 4 then
+		L = FXKit.layers(scaled(Rc.cubes(14, 18 * k, 0.75), k), Rc.confetti(12, color, WHITE, 18 * k))
+	elseif rank == 5 then
+		L = FXKit.layers(scaled(Rc.impact(7), k), scaled(Rc.stars(16, 18 * k), k))
+		FXKit.pulse(pos, GOLD, 24 * k, 0.6)
+	elseif rank == 6 then
+		local bolts = if FXKit.T.lightning then { n = 14, tint = "hot", spec = { tex = FXKit.T.lightning, book = "random", fps = NumberRange.new(24, 30), life = NumberRange.new(0.15, 0.3),
+			size = FXKit.seq({ 2.2 * k, 2.8 * k }, 0.3), alpha = FXKit.seq({ 0, 0.3, 1 }), speed = NumberRange.new(3 * k, 9 * k), spread = Vector2.new(180, 180) } } else nil
+		L = FXKit.layers(bolts, scaled(Rc.impact(7), k))
+	else
+		L = FXKit.layers(scaled(Rc.stars(24, 22 * k), k), Rc.confetti(12, VIOLET, CYAN, 22 * k), Rc.confetti(12, GOLD, MAGENTA, 22 * k))
+		FXKit.kick(0.4, 0.5, VIOLET)
+	end
+	if #L == 0 then
+		return
+	end
+	local total = 0
+	for _, l in L do
+		total += l.n
+	end
+	local allow = take(total)
+	if allow <= 0 then
+		return
+	end
+	local b = FXKit.burst(host(), "Chunky", L)
+	FXKit.play(b, CFrame.new(pos), if rank == 5 then GOLD else color, allow / total)
+	Debris:AddItem(b.part, 2.5)
+end
+
 -- Day 7 layered burst: a flipbook fireball behind, the star sparkles (up to `cap`), embers that drift down, and for the
 -- high tiers a short flare and a wisp of smoke. Needs vfx_burst_fb and vfx_ember; returns false to fall back
 local function richBurst(pos: Vector3, c0: Color3, c1: Color3, count: number, size: number, speed: number, life: number, cap: number): boolean
@@ -542,6 +597,7 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 	-- sky columns stand well behind the pet (away from the camera), so their bloom never sits over its face
 	-- (a fixed 2.5x of the half-depth put a Normal pet's column ~6 studs back: its bloom hid the Legendary lion)
 	local back = bottom + (plane0.Position - centre).Unit * (k * 9 + 6)
+	chunky(centre, R, if tier == "GoldBeam" then GOLD else color, k)
 	if tier == "GoldBeam" or tier == "DarkOrbit" or tier == "Blackout" then
 		streaks(centre, if tier == "GoldBeam" then GOLD elseif tier == "DarkOrbit" then MAGENTA else CYAN, k)
 	end

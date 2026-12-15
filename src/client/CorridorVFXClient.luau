@@ -477,7 +477,7 @@ function M.ShatterCloud(item: any, harmless: boolean)
 	end
 end
 
-local function gateShatter(zoneId: number)
+local function gateShatter(zoneId: number, first: boolean?)
 	local zone = ZonesConfig.Get(zoneId)
 	if not zone then
 		return
@@ -502,13 +502,28 @@ local function gateShatter(zoneId: number)
 	if not playRich("Gate", CorridorMath.frameAt(zone.StartS + 45, 0, 0) * CFrame.Angles(math.rad(90), 0, 0), zone.Colors.Accent) then
 		emitAt("Shards", CorridorMath.worldPos(zone.StartS, 0, 0), 20, zone.Colors.Accent)
 	end
+	-- Day 12 (V5): a train of rings ahead for the flyer to thread; a first visit also kicks, lights up and throws paper
+	for i, d in { 75, 105 } do
+		task.delay(0.08 * i, function()
+			playRich("GateRing", CorridorMath.frameAt(zone.StartS + d, 0, 0) * CFrame.Angles(math.rad(90), 0, 0), zone.Colors.Accent:Lerp(Color3.new(1, 1, 1), 0.3 * i))
+		end)
+	end
+	if first then
+		local at = CorridorMath.worldPos(zone.StartS + 60, 0, 0)
+		FXKit.kick(0.15, 0.35, zone.Colors.Accent) -- d12_flight2: the gate's own flash already whites a frame
+		FXKit.pulse(at, zone.Colors.Accent, 30, 0.5)
+		playRich("GateConfetti", CFrame.new(at), zone.Colors.Accent)
+	end
 	State.PlaySfx("GateShatter")
 	State.Signals.CameraShake:Fire(0.6, 0.3)
 end
 
 -- Launch release (GDD 6B): 120 ms Highlight flash on the LaunchPad, destroyed right after; the pad's and the
 -- character's particles freeze (TimeScale 0) for the hit-stop. UI and audio never freeze.
-function M.LaunchFlash(hitStop: number)
+local TIMING_COLOR = { Perfect = Color3.fromRGB(255, 90, 225), Good = GOLD, Miss = CYAN }
+
+function M.LaunchFlash(hitStop: number, timing: string?)
+	local col = TIMING_COLOR[timing or ""] or GOLD
 	local hub = workspace:FindFirstChild("HubIsland")
 	local pad = hub and hub:FindFirstChild("LaunchPad")
 	if pad then
@@ -533,8 +548,22 @@ function M.LaunchFlash(hitStop: number)
 	-- Day 8: two flat vfx_shock_fb rings, a dust kick off the deck and rising wisps instead of the adornment ring
 	local padAt = WorldConfig.Hub.LaunchPad :: Vector3
 	local holder = shockPart
-	if playRich("Launch", CFrame.new(padAt.X, (WorldConfig.Hub.TopY :: number) + 1.7, padAt.Z)) then
+	local deck = CFrame.new(padAt.X, (WorldConfig.Hub.TopY :: number) + 1.7, padAt.Z)
+	if playRich("Launch", deck, col) then
 		holder = nil
+		-- Day 12 (V1): contact light, a screen kick and a shake after the hit-stop; a column of light up the corridor
+		local up = deck.Position + Vector3.new(0, 3, 0)
+		FXKit.pulse(up, col, 34, 0.3)
+		FXKit.kick(0.2, 0.25, col)
+		FXKit.pillar(CFrame.lookAt(up, up + CorridorMath.DIR), col, 46, 4, 0.35)
+		task.delay(math.clamp(hitStop, 0, 0.2), function()
+			State.Signals.CameraShake:Fire(0.9, 0.3)
+		end)
+		if timing == "Perfect" then
+			task.delay(0.12, function()
+				playRich("LaunchPerfect", deck, PALE_GOLD)
+			end)
+		end
 	end
 	if holder then
 		local padPos = WorldConfig.Hub.LaunchPad :: Vector3
@@ -560,16 +589,6 @@ function M.LaunchFlash(hitStop: number)
 			end)
 		end)
 	end
-	-- a star burst off the pad top: the pad's own 0.6-stud sparks read as specks from the launch camera (off under
-	-- ReducedMotion)
-	pcall(function()
-		local pets = script.Parent:FindFirstChild("Pets")
-		local mod = pets and pets:FindFirstChild("PetVFX")
-		if mod and not reduced() then
-			local padPos = WorldConfig.Hub.LaunchPad :: Vector3
-			(require(mod) :: any).Burst(Vector3.new(padPos.X, (WorldConfig.Hub.TopY :: number) + 3, padPos.Z), PALE_GOLD, true, true)
-		end
-	end)
 	local frozen: { [ParticleEmitter]: number } = {}
 	local function freeze(root: Instance?)
 		if not root then
@@ -727,6 +746,9 @@ local function onRunEnded(_finalS: number?, reason: string?)
 	State.PlaySfx("StaminaSputter", { Stop = true })
 end
 
+local ringChain, lastRingAt = 0, -10
+local lastSpeedRing = 0
+local lineTint = Color3.fromRGB(235, 248, 255)
 local function onPickup(item: any)
 	if type(item) ~= "table" then
 		return
@@ -742,19 +764,47 @@ local function onPickup(item: any)
 	local at = CorridorMath.worldPos(item.S, item.Ox, item.Oy)
 	-- Day 8: layered pop (flare, twinkle bloom, ring, sparks, glitter); rings and pickups have their own pooled holders,
 	-- so a ring's gold never repaints a pickup's colour mid-flight
-	if not playRich(if item.Kind == "Ring" then "CollectRing" else "CollectPickup", CFrame.new(at), color) then
+	-- Day 12 (V2): a ring through the ring's own plane, lines shot past, an FOV tick and a 0.6 s boost for the speed
+	-- lines and wing trails (State.Boost). The third ring inside 2.5 s and on burns white-hot and bigger.
+	local scale = 1
+	if item.Kind == "Ring" then
+		local now = os.clock()
+		ringChain = if now - lastRingAt < 2.5 then ringChain + 1 else 1
+		lastRingAt = now
+		if ringChain >= 3 then
+			scale, color = 1.3, PALE_GOLD
+		end
+		State.Boost = now
+		if runOn and not reduced() then
+			for _, e in speedEmitters do -- a burst of lines with the boost
+				e:Emit(3)
+			end
+		end
+		playRich("RingPlane", CorridorMath.frameAt(item.S, item.Ox, item.Oy) * CFrame.Angles(math.rad(90), 0, 0), color, scale)
+		local cam = workspace.CurrentCamera
+		if cam and not reduced() then
+			State.Signals.FovPunch:Fire(cam.FieldOfView + 4, 0.1)
+		end
+	end
+	if not playRich(if item.Kind == "Ring" then "CollectRing" else "CollectPickup", CFrame.new(at), color, scale) then
 		emitAt("Collect", at, if item.Kind == "Ring" then 14 else 18, color)
 	end
 end
 
 local eventSkyMod: any = nil -- Flight/EventSky (Start): also owns the six section skies (Day 4)
 
-local function onZone(zoneId: number)
-	if runOn then
-		gateShatter(zoneId)
-		setAmbience(zoneId)
-	end
+local function onZone(zoneId: number, first: boolean?)
 	local zone = ZonesConfig.Get(zoneId)
+	if runOn then
+		gateShatter(zoneId, first)
+		setAmbience(zoneId)
+		-- Day 12 (V3): the lines take a quarter of the section's accent
+		lineTint = Color3.fromRGB(235, 248, 255):Lerp(if zone then zone.Colors.Accent else CYAN, 0.25)
+		local cs = ColorSequence.new(lineTint)
+		for _, e in speedEmitters do
+			e.Color = cs
+		end
+	end
 	local fs = State.FlightState
 	if zone and fs ~= "Revealing" and fs ~= "Hub" then
 		LightingFx.TweenTo(zone.Lighting, 1.2)
@@ -818,7 +868,13 @@ local function step(_dt: number)
 		end
 		local k = math.clamp((hrpSpeed - 60) / 190, 0, 1)
 		local flying = not reduced() and State.FlightState == "Flying"
-		setSpeedRate(if flying then math.floor(8 + 32 * k) else 0)
+		-- Day 12 (V3): double rate for 0.6 s after a ring (State.Boost); past 85 % of top speed a faint ring ahead to burst through
+		local boosted = now - (tonumber(State.Boost) or -10) < 0.6
+		setSpeedRate(if flying then math.floor((4 + 16 * k) * (if boosted then 2 else 1)) else 0)
+		if flying and k > 0.85 and cam and now - lastSpeedRing > 0.9 then
+			lastSpeedRing = now
+			playRich("SpeedRing", cam.CFrame * CFrame.new(0, 0, -60) * CFrame.Angles(math.rad(90), 0, 0), lineTint)
+		end
 		local rib = if flying and k > 0 then math.floor(2 + 14 * k) else 0
 		if rib ~= ribbonRate then
 			ribbonRate = rib
@@ -994,6 +1050,7 @@ end
 
 function M.Init(c: any)
 	State = c.State
+	FXKit.SetState(State) -- FXKit.calm / kick / pulse read the settings from here on
 	local f = workspace:FindFirstChild("ClientCorridorVFX")
 	if f and f:IsA("Folder") then
 		folder = f
@@ -1011,9 +1068,11 @@ function M.Init(c: any)
 	local lineTex = T.line
 	local holder = holderPart("SpeedLines")
 	speedHolder = holder
-	for _, off in { Vector3.new(14, 2, 0), Vector3.new(-14, 2, 0), Vector3.new(7, 9, 0), Vector3.new(-7, -8, 0) } do
+	-- Day 12 (V3): 8 points on a ring of radius 15 round the view (half the rate each), so lines close in from every side
+	for i = 0, 7 do
+		local ang = math.rad(22.5 + 45 * i)
 		local a = Instance.new("Attachment")
-		a.Position = off
+		a.Position = Vector3.new(15 * math.cos(ang), 11 * math.sin(ang), 0)
 		a.Parent = holder
 		table.insert(speedEmitters, emitter(a, {
 			Texture = lineTex or SPARK,
@@ -1502,6 +1561,18 @@ function M.Init(c: any)
 			end
 			rich[name] = FXKit.burst(fxf, name, layers)
 		end
+		-- Day 12 (V2): the ring's own plane: a ring from 2 to 3.3 ring radii and 10 lines shot back past the flyer
+		local plane = FXKit.layers(FXKit.recipe.ring(26, 42, 0.28, true, 0.05))
+		if T.wisp then
+			table.insert(plane, { n = 10, tint = "hot", flash = true, spec = { tex = T.wisp, life = NumberRange.new(0.25, 0.4), size = FXKit.seq({ 0.6, 1.2, 0.3 }, 0.3), alpha = FXKit.seq({ 0.1, 0.3, 1 }), speed = NumberRange.new(120, 180), spread = Vector2.new(14, 14), orient = Enum.ParticleOrientation.VelocityParallel, squash = NumberSequence.new(2.5), rot = NumberRange.new(0) } })
+		end
+		if #plane > 0 then
+			rich.RingPlane = FXKit.burst(fxf, "RingPlane", plane)
+		end
+		local sr = FXKit.recipe.ring(30, 90, 0.5, true, 0.6)
+		if sr then
+			rich.SpeedRing = FXKit.burst(fxf, "SpeedRing", { sr })
+		end
 	end
 	if sh and em and T.shard then
 		-- gate shatter (<= 86): two flat rings across the gate's opening, tumbling crystal shards, sparks, twinkles,
@@ -1521,7 +1592,20 @@ function M.Init(c: any)
 		if sk then
 			table.insert(layers, { n = 5, tint = "soft", spec = { tex = sk, book = "once", life = NumberRange.new(1.2, 1.6), size = FXKit.seq({ 18, 30 }, 0.2), alpha = FXKit.seq({ 0.65, 0.78, 1 }), speed = NumberRange.new(8, 16), drag = 2, spin = NumberRange.new(-20, 20), light = 0.3 } })
 		end
+		local gc = FXKit.recipe.cubes(14, 70, 2) -- Day 12 (V5): voxel chunks of the gate
+		if gc then
+			table.insert(layers, gc)
+		end
 		rich.Gate = FXKit.burst(fxf, "Gate", layers)
+		local gr = FXKit.recipe.ring(40, 92, 0.55, true, 0.05)
+		if gr then
+			rich.GateRing = FXKit.burst(fxf, "GateRing", { gr })
+		end
+		local paper = FXKit.layers(FXKit.recipe.confetti(20, Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 220, 90), 60))
+		if #paper > 0 then
+			paper[1].tint = "flat" -- one tone takes the section's accent
+			rich.GateConfetti = FXKit.burst(fxf, "GateConfetti", paper)
+		end
 	end
 	if sk and du then
 		-- storm cloud, hit (<= 36): slate smoke and dust, a lightning crackle and cyan sparks
@@ -1571,11 +1655,29 @@ function M.Init(c: any)
 		rich.Landing = FXKit.burst(fxf, "Landing", land)
 		-- launch blast (<= 40): a pale-gold flat ring across the pad (radius 36, as the Day 3 adornment) and a slower
 		-- cyan one, a dust kick off the deck, rising wisps and embers
-		local launch: { any } = {
-			{ n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.4), size = FXKit.seq({ 72, 76 }), alpha = FXKit.seq({ 0.1, 0.3, 1 }), color = FXKit.hot(PALE_GOLD), speed = CREEP, spread = Vector2.zero, orient = VP } },
-			{ n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.6), size = FXKit.seq({ 50, 56 }), alpha = FXKit.seq({ 0.4, 0.6, 1 }), color = ColorSequence.new(CYAN), speed = CREEP, spread = Vector2.zero, orient = VP } },
+		-- Day 12 (V1): the rings grow from the feet in the timing colour; impact star, voxel chunks, smoke, twinkles
+		local KR = FXKit.recipe
+		local ringA, ringB = KR.ring(8, 76, 0.4, true, 0.02), KR.ring(6, 54, 0.6, true, 0.25)
+		if ringA then
+			ringA.tint, ringA.spec.color = nil, FXKit.hot(PALE_GOLD)
+		end
+		local chunks = KR.cubes(8, 30, 1.0)
+		if chunks then
+			chunks.spec.spread = Vector2.new(70, 70) -- up and out, not into the chase camera behind the pad
+		end
+		local launch: { any } = FXKit.layers(
+			ringA or { n = 1, spec = { tex = sh, book = "once", life = NumberRange.new(0.4), size = FXKit.seq({ 72, 76 }), alpha = FXKit.seq({ 0.1, 0.3, 1 }), color = FXKit.hot(PALE_GOLD), speed = CREEP, spread = Vector2.zero, orient = VP } },
+			ringB,
+			KR.impact(12),
+			chunks,
+			KR.smoke(5, 12),
+			KR.twinkles(10)
+		)
+		for _, l in {
 			{ n = 14, spec = { tex = du, life = NumberRange.new(0.6, 1), size = FXKit.seq({ 3, 7 }, 0.3), alpha = FXKit.seq({ 0.35, 0.55, 1 }), color = ColorSequence.new(Color3.fromRGB(240, 246, 255)), speed = NumberRange.new(25, 40), spread = Vector2.new(88, 88), accel = Vector3.new(0, -20, 0), drag = 3, spin = NumberRange.new(-40, 40), light = 0.3, influence = 0.3 } },
-		}
+		} do
+			table.insert(launch, l)
+		end
 		if T.wisp then
 			table.insert(launch, { n = 8, flash = true, spec = { tex = T.wisp, life = NumberRange.new(0.4, 0.6), size = FXKit.seq({ 2, 4, 1 }, 0.3), alpha = FXKit.seq({ 0.2, 0.4, 1 }), color = FXKit.hot(PALE_GOLD), speed = NumberRange.new(40, 70), spread = Vector2.new(12, 12), orient = Enum.ParticleOrientation.VelocityParallel, squash = NumberSequence.new(1.5), rot = NumberRange.new(0) } })
 		end
@@ -1583,6 +1685,11 @@ function M.Init(c: any)
 			table.insert(launch, { n = 16, spec = { tex = em, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 0.9, 0.5, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), color = FXKit.hot(PALE_GOLD), speed = NumberRange.new(20, 40), spread = Vector2.new(30, 30), accel = Vector3.new(0, -20, 0), drag = 1.5 } })
 		end
 		rich.Launch = FXKit.burst(fxf, "Launch", launch)
+		-- a Perfect release: one more white ring a beat later and gold stars
+		local perfect = FXKit.layers(FXKit.recipe.ring(10, 90, 0.45, true, 0.05), FXKit.recipe.stars(12, 34))
+		if #perfect > 0 then
+			rich.LaunchPerfect = FXKit.burst(fxf, "LaunchPerfect", perfect)
+		end
 	end
 
 	local S = State.Signals

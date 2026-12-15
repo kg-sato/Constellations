@@ -1269,7 +1269,7 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	State.Signals.FovPunch:Fire(58, FOV_PUNCH) -- the scene's 64 -> 58 squash, then CameraController opens out to 80+
 	local vfx = module("CorridorVFXClient")
 	if vfx and type(vfx.LaunchFlash) == "function" then
-		vfx.LaunchFlash(HIT_STOP)
+		vfx.LaunchFlash(HIT_STOP, pendingTiming)
 	end
 	if pendingTiming ~= "Perfect" then
 		State.PlaySfx("LaunchThump") -- TimingPerfect already pairs a thump

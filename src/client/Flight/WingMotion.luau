@@ -28,6 +28,44 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Audio = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AudioConfig") :: ModuleScript) :: any
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
+local WingsConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"):WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
+
+-- Day 12 (V4): what each tier sheds off its tips in place of the feather (tier 1 keeps the feather)
+local function tierSpec(tier: number, c: Color3): any?
+	local T = FXKit.T -- the module's own T is declared below this
+	local base = { rate = 4, life = NumberRange.new(0.6, 1.0), speed = NumberRange.new(1, 4), drag = 1.2, spin = NumberRange.new(-180, 180), light = 1, influence = 0, name = "TipTier" }
+	if tier == 2 and T.twinkle then
+		base.tex, base.book = T.twinkle, "loop"
+		base.color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 150, 220)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 220, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 240, 150)) })
+		base.size = FXKit.seq({ 0, 1.1, 0 }, 0.3)
+	elseif tier == 3 and T.lightning then
+		base.tex, base.book, base.fps = T.lightning, "random", NumberRange.new(24, 30)
+		base.life, base.rate = NumberRange.new(0.15, 0.25), 5
+		base.color = FXKit.hot(c)
+		base.size = FXKit.seq({ 1.6, 2 }, 0.3)
+	elseif tier == 4 and T.flame then
+		base.tex, base.book = T.flame, "once"
+		base.life, base.rate = NumberRange.new(0.35, 0.55), 5
+		base.color = FXKit.cs(Color3.fromRGB(255, 240, 180), Color3.fromRGB(255, 120, 40))
+		base.size = FXKit.seq({ 1.4, 0.6 }, 0.3)
+		base.accel = Vector3.new(0, 4, 0)
+	elseif tier == 5 and T.shard then
+		base.tex = T.shard
+		base.color = FXKit.cs(Color3.new(1, 1, 1), c)
+		base.size = FXKit.seq({ 0.7, 0.5, 0 }, 0.3)
+		base.accel = Vector3.new(0, -6, 0)
+		base.light = 0.6
+	elseif tier >= 6 and (T.star5 or T.nebula) then
+		base.tex = T.star5 or T.nebula
+		base.color = ColorSequence.new(Color3.new(1, 1, 1))
+		base.size = FXKit.seq({ 0.8, 0.6, 0 }, 0.3)
+		base.light = 0
+	else
+		return nil
+	end
+	base.alpha = FXKit.fade(0, 0.1, 0.6)
+	return base
+end
 local T = FXKit.T
 
 local M = {}
@@ -64,7 +102,7 @@ local FAR_VOICES = 3
 
 type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number }
 type Spin = { m: Motor6D, speed: number }
-type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean }
+type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean, glows: { Trail }, boosted: boolean }
 local function newBeat(plr: Player): any
 	return { phase = (plr.UserId % 7) / 7, w = 0, a = 1, low = 0, beats = 0, glide = 0, mode = "", at = 0, ruffleAt = 0, n = 0, f = 0, amp = 0, speed = 0, climb = 0 }
 end
@@ -81,12 +119,14 @@ local nextPrune = 0
 local lastS, lastOy, speed, climb = 0, 0, 0, 0
 local burstPending = false
 
-local function rigOf(wings: Model): Rig
+local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 	local rig = rigs[wings]
 	if rig then
 		return rig
 	end
-	rig = { joints = {}, spins = {}, thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false }
+	rig = { joints = {}, spins = {}, thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false, glows = {}, boosted = false }
+	local def = WingsConfig.Get and WingsConfig.Get(tier or 1) or nil
+	local trailColor = if type(def) == "table" and def.Colors then def.Colors.Trail else nil
 	-- the tier's glow colour for the tip trails
 	local tipColor = TIP_DEFAULT
 	for _, d in wings:GetDescendants() do
@@ -156,7 +196,42 @@ local function rigOf(wings: Model): Rig
 			e.Parent = a0
 			table.insert(rig.tips, tr)
 			table.insert(rig.tips, e)
-			if T.feather then -- Day 8: a few feathers shed off the tip, tumbling away behind the flyer
+			-- Day 12 (V4): the own wings also draw a wider, longer afterglow in the tier's trail colour
+			if own and T.trail then
+				local g0 = Instance.new("Attachment")
+				g0.Name = "TipGlowA"
+				g0.Position = tip + across * 0.8
+				g0.Parent = part
+				local g1 = Instance.new("Attachment")
+				g1.Name = "TipGlowB"
+				g1.Position = tip - across * 0.8
+				g1.Parent = part
+				local gl = Instance.new("Trail")
+				gl.Name = "TipGlow"
+				gl.Attachment0, gl.Attachment1 = g0, g1
+				local gc = trailColor or tipColor
+				gl.Color = ColorSequence.new(gc:Lerp(Color3.new(1, 1, 1), 0.35), gc)
+				gl.Texture = T.trail
+				gl.TextureMode = Enum.TextureMode.Stretch
+				gl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.5, 0.7), NumberSequenceKeypoint.new(1, 1) })
+				gl.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.3) })
+				gl.Lifetime = 0.45
+				gl.MinLength = 0.2
+				gl.MaxLength = 30
+				gl.LightEmission = 1
+				gl.LightInfluence = 0
+				gl.FaceCamera = true
+				gl.Enabled = false
+				gl.Parent = part
+				table.insert(rig.tips, gl)
+				table.insert(rig.glows, gl)
+			end
+			local ts = if (tier or 1) >= 2 then tierSpec(tier :: number, trailColor or tipColor) else nil
+			if ts then
+				local te = FXKit.emitter(a1, ts)
+				te.Enabled = false
+				table.insert(rig.tips, te)
+			elseif T.feather then -- Day 8: a few feathers shed off the tip, tumbling away behind the flyer
 				local fe = FXKit.emitter(a1, {
 					tex = T.feather,
 					rate = 3,
@@ -460,10 +535,11 @@ local function step(rawDt: number)
 		if char and wings and wings:IsA("Model") then
 			local root = wings.PrimaryPart
 			if root and (root.Position - camPos).Magnitude <= RANGE then
-				local rig = rigOf(wings)
+				local tierNum = math.clamp(tonumber(plr:GetAttribute("EquippedWingTier")) or 1, 1, #STYLE)
+				local rig = rigOf(wings, tierNum, plr == me)
 				local mode = if still then "still" elseif plr == me then localMode(char, now) else otherMode(char)
 				local hrp = char:FindFirstChild("HumanoidRootPart")
-				local st = STYLE[math.clamp(tonumber(plr:GetAttribute("EquippedWingTier")) or 1, 1, #STYLE)]
+				local st = STYLE[tierNum]
 				local B = beats[plr]
 				if not B then
 					B = newBeat(plr)
@@ -537,6 +613,15 @@ local function step(rawDt: number)
 					rig.tipsOn = tipsOn
 					for _, t in rig.tips do
 						(t :: any).Enabled = tipsOn
+					end
+				end
+				-- Day 12 (V4): for 0.6 s after a ring the afterglow widens by 1.6
+				local boosted = #rig.glows > 0 and State ~= nil and now - (tonumber(State.Boost) or -10) < 0.6
+				if boosted ~= rig.boosted then
+					rig.boosted = boosted
+					local w = if boosted then 1.6 else 1
+					for _, g in rig.glows do
+						g.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, w), NumberSequenceKeypoint.new(1, 0.3 * w) })
 					end
 				end
 				if on ~= rig.thrustOn or (on and rate ~= rig.thrustRate) then
