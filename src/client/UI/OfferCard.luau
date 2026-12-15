@@ -126,11 +126,12 @@ function OfferCard.Mount(parent, opts)
 	g.Visible = false
 	local body = UITheme.frame(g, { Name = "Body", ZIndex = 8, Color = hex("#17181F") })
 	UITheme.corner(body, 0.08)
-	UITheme.stroke(body, 0.025, C.Black, Enum.ApplyStrokeMode.Border)
-	UITheme.tile(body, UITheme.Images.Stud, 0.05, 0.12, 8)
+	-- Day 13: the body is the wing-card recipe in the title bar's hue (deep gradient, lighter rim, stars, gloss), not a
+	-- near-black slab; fill() recolours it per kind
+	local bodyFill, bodyRim = UITheme.tint(body, LOOK.Wing.Head[2], "Body", { Stroke = 0.025, StarScale = 0.12 })
 	local head = UITheme.frame(body, { Name = "Head", ZIndex = 9 })
 	UITheme.corner(head, 0.24)
-	el = { Group = g, Body = body, Head = head }
+	el = { Group = g, Body = body, Head = head, BodyFill = bodyFill, BodyRim = bodyRim }
 	el.HeadFill = UITheme.gradient(head, LOOK.Wing.Head, 90)
 	UITheme.glossBands(head, 0.3, 0.24)
 	el.Title = UITheme.label(body, { Name = "Title", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.11 })
@@ -201,6 +202,8 @@ end
 local function fill(kind, id)
 	local look = LOOK[kind]
 	el.HeadFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
+	el.BodyFill.Color = UITheme.tintSeq(look.Head[2], "Body")
+	el.BodyRim.Color = UITheme.tintRim(look.Head[2], "Body")
 	el.TileFill.Color = ColorSequence.new(look.Tile[1], look.Tile[2])
 	el.Title.Text, el.Top.Text = look.Title, look.Top
 	Kit.setButton(el.Go, look.Go)

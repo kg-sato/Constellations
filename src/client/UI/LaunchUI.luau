@@ -200,17 +200,19 @@ local function build()
 	el.Card = card
 	-- Day 2 P8 (REF-185 chrome): glossy navy card with a thin glowing edge instead of the stud panel
 	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5 })
-	UITheme.gradient(body, { C.NavyTop, C.Navy }, 90)
 	body.BackgroundTransparency = 0.06
 	UITheme.corner(body, 0.14)
-	local edge = UITheme.stroke(body, 0.012, C.Edge, Enum.ApplyStrokeMode.Border)
-	edge.Transparency = 0.3
+	-- Day 13 (owner: the near-black popups looked dull): a purple body in the wing-card recipe with a lighter rim, and a
+	-- saturated purple bar behind the top row (cyan and gold power text and the cyan fill read best on purple)
+	local accent = UITheme.accent("HeaderPurple")
+	UITheme.tint(body, accent, "Body", { Stroke = 0.012, Gloss = false, StarScale = 0.12 })
 	UITheme.gloss(body, 0.08)
 	el.CardBody = body
 
 	-- top row, left to right: [wing icon] LAUNCH POWER  85%  [MAX] [X]  (card-height units; row >= 46 px on touch)
 	local pad, row = 0.07, if touch then 0.305 else 0.24 -- 0.29 gave 43 px on a 780x360 phone
 	local topY = pad + row / 2
+	UITheme.header(body, "", "HeaderPurple", pad * 1.5 + row, 0.14) -- the bar ends above the track
 	local iconS = row * 1.25
 	local icon = UITheme.icon(body, "icon_wingpower", { Name = "Icon", ZIndex = 7 })
 	cplace(icon, r, pad + iconS / 2, topY, iconS, iconS)
@@ -248,7 +250,7 @@ local function build()
 
 	-- segmented track + knob
 	local trackY, trackH = pad + row + 0.17, 0.15
-	local track = UITheme.frame(body, { Name = "Track", Color = C.CharcoalDeep, ZIndex = 7 })
+	local track = UITheme.frame(body, { Name = "Track", Color = UITheme.shade(accent, -0.72), ZIndex = 7 })
 	cplace(track, r, r / 2, trackY, r - 2 * (pad + 0.12), trackH)
 	UITheme.corner(track, 0.5)
 	UITheme.stroke(track, 0.16, nil, Enum.ApplyStrokeMode.Border)

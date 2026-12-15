@@ -38,6 +38,9 @@ local FACE = { hex("#4FE6F2"), hex("#2BFF74") } -- the first tier's still face
 local CREAM = { hex("#FFFEF4"), hex("#FFEFB8") }
 local WORDS = { -- the name line's colours per modifier (top, bottom)
 	Golden = { hex("#FFF08A"), hex("#FFA412") },
+	Emerald = { hex("#C2FFDA"), hex("#17C46A") }, -- Day 13: the new gem modifiers
+	Ruby = { hex("#FFC4CE"), hex("#D9163F") },
+	Diamond = { hex("#FFFFFF"), hex("#8FDFFF") },
 	Cosmic = { hex("#D6DCFF"), hex("#7A63FF") },
 	Solar = { hex("#FFE08A"), hex("#FF7A14") },
 	Storm = { hex("#D4FBFF"), hex("#35B6FF") },
@@ -178,7 +181,8 @@ local function build(b)
 	UITheme.corner(card, 0.1)
 	UITheme.stroke(card, 0.028, C.Black, Enum.ApplyStrokeMode.Border)
 	UITheme.glossBands(card, 0.24, 0.1)
-	UITheme.innerShade(card, 0.2, 0.18)
+	-- Day 13: the wing cards' stars instead of the inner shade, which darkened a pink face into a hard red rim
+	UITheme.stars(card, 0.14, 0.06, card.ZIndex)
 	-- the clover: a sunburst and a glow behind it, taller than the panel
 	local spot = UITheme.frame(root, { Name = "Clover", Transparency = 1, ZIndex = 14, Size = UDim2.fromScale(1.24, 1.24), Position = UDim2.fromScale(0.082, 0.5) })
 	spot.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -236,7 +240,8 @@ local function build(b)
 	if b.Cycle then -- one turn of the colour wheel in 2.4 s, the lower edge 55 degrees ahead
 		UITheme.animate(card, b.Life, function(t)
 			local h0 = (t * b.Life / 2.4) % 1
-			face.Color = ColorSequence.new(Color3.fromHSV(h0, 0.38, 1), Color3.fromHSV((h0 + 55 / 360) % 1, 0.66, 0.97))
+			-- Day 13: saturated like the wing cards (was 0.38 / 0.66: a washed-out pastel)
+			face.Color = ColorSequence.new(Color3.fromHSV(h0, 0.52, 1), Color3.fromHSV((h0 + 55 / 360) % 1, 0.84, 0.93))
 		end)
 	end
 end

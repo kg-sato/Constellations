@@ -91,7 +91,9 @@ function PlaytimeScreen.Build(body, _args, api)
 		UITheme.gradient(card, { UITheme.shade(look[1], -0.05), look[2] }, 90)
 		UITheme.corner(card, 0.08)
 		UITheme.stroke(card, 0.02, C.Black, Enum.ApplyStrokeMode.Border)
-		UITheme.tile(card, UITheme.Images.Stud, 0.09, 0.16 * h * d.H / (w * d.W), card.ZIndex)
+		-- Day 13: the wing cards' stars tile and gloss (was a stud tile at 0.16 * h * d.H / (w * d.W))
+		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.2, card.ZIndex)
+		UITheme.gloss(card, 0.12)
 		UITheme.rays(card, { Alpha = 0.22, Size = 1.6, Position = UDim2.fromScale(0.3, 0.42), Spin = 0, ZIndex = card.ZIndex })
 		local z = card.ZIndex + 2
 		local bh = math.clamp(d.T / h, 0.26, 0.36)
@@ -114,7 +116,7 @@ function PlaytimeScreen.Build(body, _args, api)
 	end
 
 	-- footer: how it works and OPEN ALL
-	local foot = Kit.card(body, { Name = "Foot", Rect = { 0.5, 1 - footH / 2, 1, footH }, Tone = "Silver", Corner = 0.2, Stroke = 0.02 })
+	local foot = Kit.card(body, { Name = "Foot", Rect = { 0.5, 1 - footH / 2, 1, footH }, Tone = "Row", Corner = 0.2, Stroke = 0.02 }) -- Day 13: a deep green row, not light grey
 	local fz = foot.ZIndex + 2
 	Kit.text(foot, { Name = "Info", Text = "A new gift every few minutes you play. The clock starts again when you leave!", Rect = { 0.36, 0.5, 0.68, 0.7 }, ZIndex = fz, Stroke = 0.12 })
 	local all = Kit.button(foot, { Name = "OpenAll", Text = "OPEN ALL", Kind = "Lime", Corner = 0.2, Rect = { 0.85, 0.5, 0.27, 0.82 }, ZIndex = fz, OnActivated = function()

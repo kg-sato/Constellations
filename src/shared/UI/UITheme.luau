@@ -77,6 +77,20 @@ UITheme.Gradients = {
 	Luck = { hex("#B455FF"), hex("#E23FD0") },
 }
 
+-- Day 13 (owner: the popup backgrounds and borders "still dont look that good, I liked the wing shops coloring"): every
+-- inner surface of a window takes the hue of its header. Header kind -> accent; Settings' silver gets a steel blue,
+-- because its grey rows were the dull part.
+UITheme.Accents = {
+	HeaderBlue = hex("#1E7CF5"),
+	HeaderCyan = hex("#2F8FE6"),
+	HeaderMagenta = hex("#B800C0"),
+	HeaderGold = hex("#F3A607"),
+	HeaderPurple = hex("#7A2FE0"),
+	HeaderRed = hex("#C21F3F"),
+	HeaderGreen = hex("#2FB83A"),
+	HeaderSilver = hex("#4F6FB0"),
+}
+
 -- Uploaded via tools/img_upload.py by the coordinator ("" = procedural fallback is used).
 UITheme.Images = {
 	Stud = "", -- white classic stud tile, used at 6-10% alpha inside dark panels and bar fills
@@ -271,7 +285,12 @@ local function squareTile(gui, image, alpha, tileScale, zIndex, byHeight)
 	local function fit()
 		local a = gui.AbsoluteSize
 		if a.X > 0 and a.Y > 0 then
-			t.TileSize = if byHeight then UDim2.fromScale(s * a.Y / a.X, s) else UDim2.fromScale(s, s * a.X / a.Y)
+			if byHeight == "max" then -- side = s x the longer side: rows and their tray (about as wide) get about one star size
+				local px = s * math.max(a.X, a.Y)
+				t.TileSize = UDim2.fromScale(px / a.X, px / a.Y)
+			else
+				t.TileSize = if byHeight then UDim2.fromScale(s * a.Y / a.X, s) else UDim2.fromScale(s, s * a.X / a.Y)
+			end
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -455,6 +474,59 @@ function UITheme.header(panel, text, kind, heightScale, corner)
 	return bar
 end
 
+-- Day 13 tinted surfaces: { top, bottom, rim } shades of an accent. Well = the tray behind a grid or list, Row = a list
+-- row or side card on it, Body = a popup body under its bright header (the wing-card recipe, a little deeper than the
+-- head). Deep surfaces get a lighter same-hue rim instead of the old white or black outline.
+local TINT = { Well = { -0.6, -0.76, -0.12 }, Row = { -0.42, -0.62, 0.3 }, Body = { -0.18, -0.5, 0.4 } }
+
+-- a Header* kind (or a Color3) -> its accent hue
+function UITheme.accent(kind)
+	if typeof(kind) == "Color3" then
+		return kind
+	end
+	return UITheme.Accents[kind or ""] or UITheme.Accents.HeaderBlue
+end
+
+-- the accent gui inherits: the nearest "UIAccent" attribute up its ancestry (ScreenManager sets one per window)
+function UITheme.accentOf(gui)
+	while gui do
+		local a = gui:GetAttribute("UIAccent")
+		if typeof(a) == "Color3" then
+			return a
+		end
+		gui = gui.Parent
+	end
+	return nil
+end
+
+function UITheme.tintSeq(c, depth)
+	local t = TINT[depth] or TINT.Row
+	return ColorSequence.new(UITheme.shade(c, t[1]), UITheme.shade(c, t[2]))
+end
+
+function UITheme.tintRim(c, depth)
+	return UITheme.shade(c, (TINT[depth] or TINT.Row)[3])
+end
+
+-- faint stars tile (the wing cards' vfx_star4); side = k x the surface's longer side. Call after the UICorner.
+function UITheme.stars(gui, alpha, k, zIndex)
+	return squareTile(gui, UITheme.Images.Stars, alpha or 0.07, k or 0.07, zIndex, "max")
+end
+
+-- paint gui as a tinted surface: vertical gradient, same-hue rim (o.Stroke, default 0.02), stars, and on a Body the
+-- wing cards' soft gloss (o.Gloss = false skips it). Call after its UICorner. Returns (gradient, stroke).
+function UITheme.tint(gui, c, depth, o)
+	o = o or {}
+	local g = UITheme.gradient(gui, { c, c }, 90)
+	g.Color = UITheme.tintSeq(c, depth)
+	local s = UITheme.stroke(gui, o.Stroke or 0.02, UITheme.tintRim(c, depth), Enum.ApplyStrokeMode.Border)
+	UITheme.stars(gui, o.Stars or (if depth == "Body" then 0.14 else 0.07), o.StarScale, gui.ZIndex)
+	if depth == "Body" and o.Gloss ~= false then
+		UITheme.gloss(gui, 0.12)
+	end
+	return g, s
+end
+
 -- Chunky cherry-red X pinned to a panel's top-right corner
 function UITheme.closeButton(panel, onClose)
 	local b = UITheme.candyButton(panel, { Name = "Close", Text = "X", Kind = "Red", Size = UDim2.fromScale(0.09, 0.09), Position = UDim2.fromScale(0.97, 0.03), ZIndex = panel.ZIndex + 5, Corner = 0.2, OnActivated = onClose })
@@ -534,6 +606,11 @@ end
 -- k > 0 lightens toward white, k < 0 darkens toward black
 function UITheme.shade(c, k)
 	return if k >= 0 then c:Lerp(Color3.new(1, 1, 1), k) else c:Lerp(Color3.new(0, 0, 0), -k)
+end
+
+-- Day 13: a pale colour (the Diamond modifier's ice white) darkened enough to carry white text with a black outline
+function UITheme.readable(c)
+	return if 0.299 * c.R + 0.587 * c.G + 0.114 * c.B > 0.72 then UITheme.shade(c, -0.38) else c
 end
 
 -- 950 / 1.2K / 3.4M / 5B (one decimal, trailing .0 dropped)
@@ -946,7 +1023,10 @@ end
 function UITheme.progressBar(parent, o)
 	o = o or {}
 	local vertical = o.Vertical == true
-	local track = UITheme.frame(parent, { Name = o.Name or "Bar", Size = o.Size, Position = o.Position, Color = o.TrackColor or UITheme.Colors.CharcoalDeep, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
+	-- Day 13: inside a window the empty track is a deep tint of its header hue, not black
+	local accent = UITheme.accentOf(parent)
+	local trackColor = o.TrackColor or (if accent then UITheme.shade(accent, -0.72) else UITheme.Colors.CharcoalDeep)
+	local track = UITheme.frame(parent, { Name = o.Name or "Bar", Size = o.Size, Position = o.Position, Color = trackColor, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
 	UITheme.corner(track, o.Corner or 0.5)
 	UITheme.stroke(track, o.Stroke or 0.14, nil, Enum.ApplyStrokeMode.Border)
 	local fill = UITheme.frame(track, {

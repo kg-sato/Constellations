@@ -209,6 +209,8 @@ function ScreenManager.Open(name, args)
 	UITheme.corner(back, UITheme.PANEL_CORNER)
 	UITheme.shadow(back, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the stack
 	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2, Stud = def.Stud, Color = if def.Stud then STUD_COLOR else nil })
+	-- Day 13: the window's rows, wells, tabs and bar tracks take this hue (UITheme.accentOf / ScreenKit Kit.card)
+	panel:SetAttribute("UIAccent", UITheme.accent(def.Header or "HeaderBlue"))
 	UITheme.aspect(panel, PANEL_ASPECT)
 	panel.SelectionGroup = true
 	panel.Active = true

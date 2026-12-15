@@ -98,6 +98,7 @@ local function tag(parent, name)
 end
 
 local function setTag(t, text, color)
+	color = UITheme.readable(color)
 	t.Label.Text = text
 	t.Grad.Color = ColorSequence.new(UITheme.shade(color, 0.22), UITheme.shade(color, -0.25))
 	t.Frame.Visible = true

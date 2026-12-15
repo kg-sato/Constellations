@@ -624,6 +624,7 @@ local function buildCoach(parent)
 	UITheme.corner(body, 0.5)
 	UITheme.stroke(body, 0.08, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(body, 0.12)
+	UITheme.stars(body, 0.14, 0.06, 7) -- Day 13: the wing cards' stars tile; the black outline stays (a bright pill)
 	coach.Group, coach.Body = g, body
 	coach.Label = UITheme.label(body, { Name = "Text", Text = "", XAlign = Enum.TextXAlignment.Left, ZIndex = 10, Stroke = 0.12 })
 end

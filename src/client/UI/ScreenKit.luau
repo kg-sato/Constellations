@@ -269,9 +269,10 @@ function Kit.box(parent, name, rect, z)
 	return f
 end
 
--- rounded sub-card. o: Name, Rect, Tone, Color, Corner, Stroke, Stud, ZIndex. Tones (Day 10): a bright face ("Silver",
--- "Lime", "Sky", "Purple", "Gold", "Pink", "Green"), "Row" (dark with a light outline: list rows) or "Well" (dark, no
--- outline: the tray behind a grid). An explicit Color wins over the default Silver.
+-- rounded sub-card. o: Name, Rect, Tone, Color, Corner, Stroke, Stud, ZIndex, Accent. Tones (Day 10): a bright face
+-- ("Silver", "Lime", "Sky", "Purple", "Gold", "Pink", "Green"), "Row" (list rows) or "Well" (the tray behind a grid).
+-- Day 13: inside a window (UIAccent attribute, or o.Accent) Row and Well are deep tints of the header hue with a lighter
+-- same-hue rim and faint stars; elsewhere they stay dark (Row with a light outline). An explicit Color wins over Silver.
 function Kit.card(parent, o)
 	o = o or {}
 	local f = UITheme.frame(parent, { Name = o.Name or "Card", ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
@@ -280,11 +281,17 @@ function Kit.card(parent, o)
 	end
 	local tone = o.Tone or (if o.Color then nil else "Silver")
 	local dark = tone == "Row" or tone == "Well"
-	local pair = if dark then { C.CharcoalDeep, C.CharcoalDeep } elseif tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }
-	UITheme.gradient(f, pair, 90)
-	UITheme.corner(f, o.Corner or 0.08)
-	if tone ~= "Well" then
-		UITheme.stroke(f, if tone == "Row" then 0.02 else math.min(o.Stroke or 0.025, 0.03), if tone == "Row" then C.RowLine else C.Black, Enum.ApplyStrokeMode.Border)
+	local accent = if dark then o.Accent or UITheme.accentOf(parent) else nil
+	if accent then
+		UITheme.corner(f, o.Corner or 0.08)
+		UITheme.tint(f, accent, tone, { Stroke = math.min(o.Stroke or (if tone == "Row" then 0.02 else 0.008), 0.03) })
+	else
+		local pair = if dark then { C.CharcoalDeep, C.CharcoalDeep } elseif tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }
+		UITheme.gradient(f, pair, 90)
+		UITheme.corner(f, o.Corner or 0.08)
+		if tone ~= "Well" then
+			UITheme.stroke(f, if tone == "Row" then 0.02 else math.min(o.Stroke or 0.025, 0.03), if tone == "Row" then C.RowLine else C.Black, Enum.ApplyStrokeMode.Border)
+		end
 	end
 	if o.Stud == true then
 		UITheme.tile(f, UITheme.Images.Stud, 0.06, o.StudScale or 0.12, f.ZIndex)
@@ -394,14 +401,22 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 	row.BackgroundTransparency = 0
 	row.BackgroundColor3 = C.Slate
 	UITheme.corner(row, 0.5)
-	UITheme.stroke(row, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
+	-- Day 13: in a window the track and the idle tabs take its header hue (a deep well, mid-tone pills)
+	local accent = UITheme.accentOf(parent)
+	local ghost = "Ghost"
+	if accent then
+		UITheme.gradient(row, { accent, accent }, 90).Color = UITheme.tintSeq(accent, "Well")
+		ghost = "Ghost" .. accent:ToHex()
+		UITheme.Gradients[ghost] = UITheme.Gradients[ghost] or { UITheme.shade(accent, -0.28), UITheme.shade(accent, -0.48) }
+	end
+	UITheme.stroke(row, 0.04, if accent then UITheme.tintRim(accent, "Well") else C.Black, Enum.ApplyStrokeMode.Border)
 	local n = #names
 	local t = { Buttons = {}, Current = nil }
 	for i, it in names do
 		local b = Kit.button(row, {
 			Name = "Tab_" .. tostring(it.Key),
 			Text = it.Text,
-			Kind = "Ghost",
+			Kind = ghost,
 			Rect = { (i - 0.5) / n, 0.5, 1 / n - 0.02, 1 },
 			Corner = 0.5,
 			Stroke = 0.04,
@@ -417,7 +432,7 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 	function t.Set(key)
 		t.Current = key
 		for k, b in t.Buttons do
-			Kit.setButton(b, nil, if k == key then "Lime" else "Ghost")
+			Kit.setButton(b, nil, if k == key then "Lime" else ghost)
 		end
 	end
 	-- one text size for the row: each label scaled on its own, so on phones a short "PETS" came out twice the size of

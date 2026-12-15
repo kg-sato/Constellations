@@ -61,7 +61,9 @@ function DailyScreen.Build(body, _args, api)
 		UITheme.gradient(card, { UITheme.shade(pair[1], -0.05), pair[2] }, 90)
 		UITheme.corner(card, 0.05)
 		UITheme.stroke(card, 0.02, C.Black, Enum.ApplyStrokeMode.Border)
-		UITheme.tile(card, UITheme.Images.Stud, 0.09, 0.16 * h / w, card.ZIndex)
+		-- Day 13: the wing cards' stars tile and gloss (was a stud tile at 0.16 * h / w)
+		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.2, card.ZIndex)
+		UITheme.gloss(card, 0.12)
 		UITheme.rays(card, { Alpha = 0.24, Size = 1.7, Position = UDim2.fromScale(0.5, 0.48), Spin = 0, ZIndex = card.ZIndex })
 		local head = UITheme.frame(card, { Name = "Head", ZIndex = card.ZIndex + 1 })
 		Kit.place(head, 0.5, headH / 2, 1, headH)
@@ -105,7 +107,7 @@ function DailyScreen.Build(body, _args, api)
 		return Kit.text(box, { Name = "Amount", Rect = { (1 + iw * 1.15) / 2, 0.5, 1 - iw * 1.15, 0.9 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z + 1, Stroke = 0.12 })
 	end
 	local grandDust = dust(grand, { 0.5, 0.665, 0.7, 0.08 }, gz + 3)
-	local bar = UITheme.progressBar(grand, { Name = "Progress", Kind = "Lime", ZIndex = gz + 2, Corner = 0.25, Stroke = 0.08 })
+	local bar = UITheme.progressBar(grand, { Name = "Progress", Kind = "Lime", TrackColor = UITheme.shade(hex("#F09A12"), -0.62), ZIndex = gz + 2, Corner = 0.25, Stroke = 0.08 })
 	Kit.place(bar.Frame, 0.5, 0.765, 0.88, 0.075)
 	local barText = Kit.text(bar.Frame, { Name = "Count", Text = "", Rect = { 0.5, 0.5, 0.9, 0.84 }, ZIndex = gz + 7, Stroke = 0.12 })
 	local grandBtn = Kit.button(grand, { Name = "Claim", Text = "", Kind = "Slate", Corner = 0.14, Rect = { 0.5, 1 - 0.025 - gbh / 2, 0.88, gbh }, ZIndex = gz + 2, OnActivated = claimDay })
@@ -141,9 +143,11 @@ function DailyScreen.Build(body, _args, api)
 
 	------------------------------------------------------------------------------------------------ island chests
 	local chests = {}
+	local accent = UITheme.accentOf(body) or UITheme.accent("HeaderRed")
 	for i, c in CHESTS do
 		local w = cw - gap
-		local card = Kit.card(body, { Name = "Chest" .. c.Key, Rect = { x0 + (i - 1) * cw + w / 2, 1 - footH / 2, w, footH }, Tone = "Silver", Corner = 0.08, Stroke = 0.02, Stud = true, StudScale = 0.16 })
+		local card = Kit.card(body, { Name = "Chest" .. c.Key, Rect = { x0 + (i - 1) * cw + w / 2, 1 - footH / 2, w, footH }, Tone = "Silver", Corner = 0.08, Stroke = 0.02 })
+		UITheme.stars(card, 0.14, 0.2, card.ZIndex) -- Day 13: the wing cards' stars instead of studs
 		table.insert(popped, card)
 		local z = card.ZIndex + 2
 		local bh = math.max(0.4, d.T / footH)
@@ -156,7 +160,7 @@ function DailyScreen.Build(body, _args, api)
 		local btn = Kit.button(card, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Corner = 0.14, Rect = { 0.5, 1 - 0.05 - bh / 2, 0.92, bh }, ZIndex = z, OnActivated = function()
 			Kit.HubAction("ClaimChest", { Chest = c.Key })
 		end })
-		chests[c.Key] = { Button = btn, Amount = amount, Def = EventsConfig.Chests[c.Key], Grad = card:FindFirstChildOfClass("UIGradient") }
+		chests[c.Key] = { Button = btn, Amount = amount, Def = EventsConfig.Chests[c.Key], Grad = card:FindFirstChildOfClass("UIGradient"), Stroke = card:FindFirstChildOfClass("UIStroke") }
 	end
 
 	------------------------------------------------------------------------------------------------ state
@@ -208,8 +212,10 @@ function DailyScreen.Build(body, _args, api)
 			c.Amount.Text = giftText(c.Def, last)
 			local wait = last + c.Def.CooldownSeconds - now
 			local open = wait <= 0 and loaded
-			local face = UITheme.Gradients[if open then "CardGold" else "CardSilver"] -- a chest that is ready turns gold
-			c.Grad.Color = ColorSequence.new(face[1], face[2])
+			local face = UITheme.Gradients.CardGold -- a chest that is ready turns gold
+			-- Day 13: a cooling chest is a deep tint of the window hue instead of grey
+			c.Grad.Color = if open then ColorSequence.new(face[1], face[2]) else UITheme.tintSeq(accent, "Row")
+			c.Stroke.Color = if open then C.Black else UITheme.tintRim(accent, "Row")
 			if open then
 				Kit.setButton(c.Button, "CLAIM!", "Lime", false)
 			else

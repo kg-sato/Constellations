@@ -151,6 +151,9 @@ function Toasts.Push(kind, data)
 	end
 	UITheme.corner(pill, 0.2)
 	UITheme.stroke(pill, 0.07, nil, Enum.ApplyStrokeMode.Border)
+	-- Day 13: the wing cards' stars and gloss; the black outline stays (a bright bar over a bright world)
+	UITheme.stars(pill, 0.14, 0.06, 1)
+	UITheme.gloss(pill, 0.12)
 	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(0.95, 0.66), ZIndex = 6, Stroke = 0.12, MaxText = 44 })
 
 	local it = { Group = g, Kind = kind, Data = data }

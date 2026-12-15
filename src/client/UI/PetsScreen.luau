@@ -21,6 +21,8 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local PetsScreen = {}
 
 local C = UITheme.Colors
+-- Day 13: the small tiles' modifier ribbon shows a short name; first letters clash (Ruby / Rainbow, Solar / Storm)
+local SHORT_MUT = { Ruby = "RU", Rainbow = "RB", Solar = "SO", Storm = "ST" }
 local MAX_BATCH = 32
 local PICTURES_PER_FRAME = 10
 local TILES_PER_FRAME = 8 -- a full 50-pet bag built in one frame was a 60 ms hitch on open (tools/fullbag_probe.py)
@@ -203,10 +205,13 @@ function PetsScreen.Build(body, args, api)
 
 	---------------------------------------------------------------------------------------------- inspection card
 	local cardRect = if overlayCard then { 0.5, 0.5, 1, 1 } else { leftW + (1 - leftW) / 2 + 0.004, (1 - barH - 0.02) / 2, 1 - leftW - 0.006, 1 - barH - 0.02 }
-	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Tone = "Row", Corner = 0.06, Stroke = if overlayCard then 0.008 else 0.015, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
+	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Tone = "Row", Corner = 0.06, Stroke = if overlayCard then 0.008 else 0.01, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
 	card.Active = overlayCard -- the phone overlay eats taps meant for the grid under it
 	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
 	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
+	-- Day 13: the rim follows the card's fill: the window hue while empty, the pet's rarity once one is picked
+	local cardStroke = card:FindFirstChildOfClass("UIStroke")
+	local accent = UITheme.accentOf(body) or UITheme.accent("HeaderMagenta")
 	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width: the tilted card cannot clip).
 	-- The phone overlay is a wide card with the pet on its left: there the light follows the card's height, or the
 	-- square of rays reached past the top of a 375-point screen
@@ -351,6 +356,7 @@ function PetsScreen.Build(body, args, api)
 		local rarity = pet.Rarity or (def and def.Rarity) or "Common"
 		local rc = Kit.rarityColor(rarity)
 		cardGrad.Color = ColorSequence.new(UITheme.shade(rc, -0.35), UITheme.shade(rc, -0.7))
+		cardStroke.Color = UITheme.shade(rc, 0.3)
 		el.Name.Text = (if pet.Locked then "🔒 " else "") .. (if def then def.Name else tostring(pet.SpeciesId))
 		el.Stars.Text = Kit.stars(rarity)
 		local mutName = pet.MutMod or "None"
@@ -369,7 +375,7 @@ function PetsScreen.Build(body, args, api)
 		local mdef = PetsConfig.Mutations[mutName]
 		el.VariantBadge.Visible = mutName ~= "None" and mdef ~= nil
 		if mdef then
-			el.VariantBadge.BackgroundColor3 = mdef.Color
+			el.VariantBadge.BackgroundColor3 = UITheme.readable(mdef.Color)
 			el.VariantBadge.Label.Text = string.upper(mutName) .. (if overlayCard then "" else " " .. tostring(mdef.IncomeMult) .. "x")
 		end
 		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId), pet.SizeTier, pet.MutMod)
@@ -435,8 +441,8 @@ function PetsScreen.Build(body, args, api)
 			local mut = pet.MutMod or "None"
 			local mdef = PetsConfig.Mutations[mut]
 			t.Ribbon.Visible = mut ~= "None"
-			t.RibbonLabel.Text = if big then string.upper(mut) else string.sub(mut, 1, 1)
-			UITheme.setRibbonColor(t.RibbonGrad, if mdef then mdef.Color else C.Gold)
+			t.RibbonLabel.Text = if big then string.upper(mut) else (SHORT_MUT[mut] or string.sub(mut, 1, 1))
+			UITheme.setRibbonColor(t.RibbonGrad, if mdef then UITheme.readable(mdef.Color) else C.Gold)
 			t.MultText.Text = petMult(pet)
 			if t.Pictured then -- species / size / mutation changed: redraw the picture
 				t.View:ClearAllChildren()
@@ -595,7 +601,8 @@ function PetsScreen.Build(body, args, api)
 		else
 			clearCard()
 			S.CardEl = nil
-			cardGrad.Color = ColorSequence.new(C.CharcoalLight, C.Charcoal) -- empty card: plain dark, not the Common grey fill
+			cardGrad.Color = UITheme.tintSeq(accent, "Row") -- empty card: the window's deep hue, not the Common grey fill
+			cardStroke.Color = UITheme.tintRim(accent, "Row")
 			hint.Visible = true
 			card.Visible = not overlayCard
 		end

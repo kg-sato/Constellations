@@ -116,9 +116,11 @@ function OddsScreen.Build(body, args, api)
 	local hist = Kit.box(side, "History", { 0.5, 0.75, 0.9, 0.4 })
 	local rowsN = math.ceil(HISTORY / HISTORY_COLS)
 	local dots = {}
+	local accent = UITheme.accentOf(body)
+	local idleDot = if accent then UITheme.shade(accent, -0.25) else C.CharcoalLight -- Day 13: empty slots in the window hue
 	for i = 1, HISTORY do
 		local c, r = (i - 1) % HISTORY_COLS, (i - 1) // HISTORY_COLS
-		local dot = UITheme.frame(hist, { Name = "Roll" .. i, Color = C.CharcoalLight, ZIndex = hist.ZIndex + 1 })
+		local dot = UITheme.frame(hist, { Name = "Roll" .. i, Color = idleDot, ZIndex = hist.ZIndex + 1 })
 		Kit.place(dot, (c + 0.5) / HISTORY_COLS, (r + 0.5) / rowsN, 0.8 / HISTORY_COLS, 0.8 / rowsN)
 		UITheme.corner(dot, 0.5)
 		UITheme.stroke(dot, 0.12, nil, Enum.ApplyStrokeMode.Border)
@@ -241,7 +243,7 @@ function OddsScreen.Build(body, args, api)
 				dot.BackgroundColor3 = Kit.rarityColor(entry.Rarity)
 				dot.BackgroundTransparency = 0
 			else
-				dot.BackgroundColor3 = C.CharcoalLight
+				dot.BackgroundColor3 = idleDot
 				dot.BackgroundTransparency = 0.5
 			end
 		end
