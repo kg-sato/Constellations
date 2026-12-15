@@ -233,6 +233,25 @@ function PetGachaServer.RollLanding(player: Player, zoneId: number, extraLuck: n
 	return b.pets, b.newIds
 end
 
+-- Day 12 playtime gift: one roll in the player's best section at their luck, the roll at least minTier (Rare 3, Epic 4,
+-- Legendary 5) when the section has such a pet. Same banners, index and bag rules as a landing.
+function PetGachaServer.RollGift(player: Player, minTier: number): ({ RolledPet }, { string })
+	if not pm then
+		return {}, {}
+	end
+	local luck = math.clamp(pm.RecomputeLuck(player), 1, EventsConfig.LuckCap)
+	local event = activeEvent()
+	local data = pm.GetData(player)
+	if not data then
+		return {}, {}
+	end
+	local zone = math.clamp(math.floor(tonumber(data.BestZone) or 1), 1, ZONE_COUNT)
+	local b = newBatch(data)
+	rollPets(player, data, zone, luck, 1, math.clamp(math.floor(minTier), 0, MAX_TIER), event, b)
+	finish(player, data, b, LANDING_KEYS)
+	return b.pets, b.newIds
+end
+
 -- GetDropRates key "Zone<n>" (landing odds, + Surge luck when n is the Surge zone). Same GetZoneTable as
 -- the rolls; base (non-pity) odds plus the pity state. An unknown key returns empty rates.
 function PetGachaServer.GetRates(player: Player, key: string): Info

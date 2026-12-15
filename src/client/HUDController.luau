@@ -42,6 +42,7 @@ local SCREENS = { -- ScreenManager name -> { module, title, header gradient, stu
 	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderRed" },
 	{ "Odds", "OddsScreen", "DROP ODDS", "HeaderPurple" },
 	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderRed", true },
+	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen", true },
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGreen", true },
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver", true },
 }
@@ -514,6 +515,14 @@ local function updateBadges()
 	sb.SetBadge("Wings", loaded and nextWing ~= nil and (tonumber(lp:GetAttribute("Stardust")) or 0) >= nextWing.Cost)
 	local cap = tonumber(lp:GetAttribute("BagCapacity")) or 0
 	sb.SetBadge("Pets", loaded and cap > 0 and (tonumber(lp:GetAttribute("PetCount")) or 0) >= cap)
+	-- Day 12 playtime gifts: the wide tile counts down to the next gift and says OPEN! when one is ready
+	local pt = M.PlaytimeScreen
+	if pt and sb.SetText then
+		local ready, wait = pt.Ready()
+		local on = loaded and (tonumber(lp:GetAttribute("GiftStart")) or 0) > 0
+		sb.SetBadge("Gifts", on and ready > 0)
+		sb.SetText("Gifts", if not on then "GIFTS" elseif ready > 0 then "OPEN!" elseif wait then UITheme.fmtClock(wait) else "ALL OPEN")
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------- results
@@ -526,6 +535,23 @@ local function successText(action, i)
 		local luck = if tonumber(i.LuckAdd) then string.format(", +%d%% Luck", math.floor(i.LuckAdd * 100 + 0.5)) else ""
 		local pet = PetsConfig.Get(tostring(if type(i.Pet) == "table" then i.Pet.SpeciesId else i.Pet or "")) -- GrantPet result or id
 		return string.format("Day %s: +%s Stardust%s%s", tostring(i.Day or "?"), UITheme.fmtShort(tonumber(i.Stardust) or 0), luck, if pet then " + " .. pet.Name else "")
+	elseif action == "ClaimPlaytime" and type(i.Opened) == "table" then
+		local dust, parts = 0, {}
+		for _, g in i.Opened do
+			dust += tonumber(g.Stardust) or 0
+			if g.Kind == "Overdrive" then
+				table.insert(parts, string.format("+%d%% Overdrive", tonumber(g.Pct) or 0))
+			elseif g.Kind == "Potion" then
+				table.insert(parts, string.format("x2 Luck %d min", tonumber(g.Minutes) or 0))
+			elseif g.Kind == "Pet" and type(g.Pet) == "table" then
+				local pet = PetsConfig.Get(tostring(g.Pet.SpeciesId or ""))
+				table.insert(parts, if pet then pet.Name else "a pet")
+			end
+		end
+		if dust > 0 then
+			table.insert(parts, 1, "+" .. UITheme.fmtShort(dust) .. " Stardust")
+		end
+		return "Gift: " .. table.concat(parts, ", ") .. "!"
 	elseif action == "ClaimChest" then
 		return string.format("%s chest: +%s Stardust!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0))
 	elseif action == "ClaimIndexReward" then

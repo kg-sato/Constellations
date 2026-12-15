@@ -52,6 +52,25 @@ EventsConfig.Daily = {
 	},
 }
 
+-- Day 12 playtime gifts (HubAction "ClaimPlaytime", payload { Index = n } or {} for every ready one): a gift opens after
+-- At minutes in this server visit; leaving starts the row again (nothing saved, so nothing to farm by rejoining).
+-- Kind: Stardust (EventsConfig.Gift: BaseStardust or PenMinutes of pen income), Overdrive (+Pct charge), Potion (the
+-- Shop's luck potion for Minutes), Pet (one roll in the best section, MinTier = 3 Rare, 4 Epic, 5 Legendary or better).
+EventsConfig.Playtime = {
+	{ At = 1, Kind = "Stardust", BaseStardust = 150, PenMinutes = 2 },
+	{ At = 3, Kind = "Overdrive", Pct = 25 },
+	{ At = 5, Kind = "Stardust", BaseStardust = 500, PenMinutes = 3 },
+	{ At = 8, Kind = "Potion", Minutes = 3 },
+	{ At = 12, Kind = "Stardust", BaseStardust = 2000, PenMinutes = 5 },
+	{ At = 16, Kind = "Pet", MinTier = 3 },
+	{ At = 20, Kind = "Stardust", BaseStardust = 6000, PenMinutes = 8 },
+	{ At = 25, Kind = "Potion", Minutes = 5 },
+	{ At = 30, Kind = "Pet", MinTier = 4 },
+	{ At = 40, Kind = "Stardust", BaseStardust = 25000, PenMinutes = 12 },
+	{ At = 50, Kind = "Overdrive", Pct = 100 },
+	{ At = 60, Kind = "Pet", MinTier = 5 },
+}
+
 -- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
 EventsConfig.Chests = {
 	["1h"] = { CooldownSeconds = 3600, BaseStardust = 60, PenMinutes = 3, OverdrivePct = 5 },

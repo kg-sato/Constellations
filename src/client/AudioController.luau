@@ -40,6 +40,7 @@ local OK_SOUNDS: { [string]: string } = {
 	ActivateOverdrive = "OverdriveStart",
 	ClaimDaily = "CoinGain",
 	ClaimChest = "CoinGain",
+	ClaimPlaytime = "CoinGain",
 	ClaimRestedBonus = "CoinGain",
 	ClaimIndexReward = "CoinGain",
 }

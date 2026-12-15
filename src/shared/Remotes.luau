@@ -54,7 +54,7 @@ Remotes.HubActions = {
 	BuyWing = true, EquipWing = true, EquipPet = true, UnequipPet = true, MergePets = true, SetPedestals = true,
 	CollectSlot = true, CollectAll = true, ClaimDaily = true, ActivateOverdrive = true, ToggleAutoDelete = true,
 	ClaimRestedBonus = true, TriggerSalute = true, ClaimIndexReward = true, BuyLevel = true,
-	ClaimChest = true, DeletePet = true, LockPet = true, EquipBest = true, Train = true, SetFtueStep = true,
+	ClaimChest = true, ClaimPlaytime = true, DeletePet = true, LockPet = true, EquipBest = true, Train = true, SetFtueStep = true,
 	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true,
 } :: { [string]: boolean }
 

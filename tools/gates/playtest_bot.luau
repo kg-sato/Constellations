@@ -11,6 +11,7 @@ local function cfg(n)
 	return require(RS.Config[n]:Clone())
 end
 local World, Wings, Shop = cfg("WorldConfig"), cfg("WingsConfig"), cfg("ShopConfig")
+local Events = cfg("EventsConfig")
 local rng = Random.new(OPT.seed)
 
 local old = RS:FindFirstChild("BotLog")
@@ -354,6 +355,18 @@ local function hub()
 		for _, c in { "1h", "6h", "24h" } do
 			if act("ClaimChest", { Chest = c }) then
 				say("free", "chest " .. c, last.ClaimChest.info)
+			end
+		end
+	end
+	-- Day 12 playtime gifts: a player opens them as they come (the tile says OPEN!)
+	local giftStart = num("GiftStart")
+	local nextGift = Events.Playtime[(claimed.gifts or 0) + 1]
+	if giftStart > 0 and nextGift and workspace:GetServerTimeNow() - giftStart >= nextGift.At * 60 then
+		claimed.gifts = (claimed.gifts or 0) + 1
+		if act("ClaimPlaytime", {}) then
+			for _, g in (last.ClaimPlaytime.info and last.ClaimPlaytime.info.Opened or {}) do
+				claimed.gifts = math.max(claimed.gifts, g.Index)
+				say("free", "gift " .. g.Index .. " " .. g.Kind, g)
 			end
 		end
 	end

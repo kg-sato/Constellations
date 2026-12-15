@@ -91,7 +91,7 @@ Server -> Client:
 | `MergePets` | `{ Uids: { string } }` (3 identical Normal -> 1 Giant; 3 Giant -> 1 Colossal) |
 | `DeletePet` | `{ Uids: { string } }` (locked/equipped/pedestal pets refused) ; `LockPet`: `{ Uid, Locked: boolean }` |
 | `ToggleAutoDelete` | `{ Rarity: string, On: boolean }` (needs AutoDeleteUnlocked) |
-| `ClaimDaily` | nil ; `ClaimChest` (anywhere in the hub since Day 11): `{ Chest = "1h"\|"6h"\|"24h" }` ; amounts of both = `EventsConfig.Gift(def, BestZone, attribute PenPerSec)` ; `ClaimRestedBonus`: nil ; `ClaimIndexReward`: `{ ZoneId: number }` |
+| `ClaimDaily` | nil ; `ClaimChest` (anywhere in the hub since Day 11): `{ Chest = "1h"\|"6h"\|"24h" }` ; amounts of both = `EventsConfig.Gift(def, BestZone, attribute PenPerSec)` ; `ClaimRestedBonus`: nil ; `ClaimIndexReward`: `{ ZoneId: number }` ; `ClaimPlaytime` (Day 12, anywhere): `{ Index = 1..#EventsConfig.Playtime }` or `{}` for every ready gift, answers `{ Opened = { { Index, Kind, Stardust? / Pct? / Minutes? / Pet? } } }`; clock = player attribute `GiftStart` (server time), opened list = attribute `GiftsClaimed` ("1,2,5"); kept for the visit only, no saved key |
 | `ActivateOverdrive` | nil (charge must be 100) |
 | `BuyLevel` | `{ Key = "Training"\|"Income"\|"Luck"\|"Bag"\|"Space" }` (one level, `ShopConfig.Ladders`) |
 | `TriggerSalute` | `{ Target: number? }` (UserId; nil = nearest within 25 studs) (SaluteServer) |

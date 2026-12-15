@@ -5,6 +5,7 @@ step = <Screen>[@<scroll 0..1>]        open the window (Shop, Wings, Pets, Index
      | offer:<Wing|Level|Shrine>       hold that offer card up
      | toast:<kind>:<text>             a toast
      | hud                             nothing open
+     | server:<file> / client:<file>   run that luau file there and print what it returns (no picture)
 --wing = TestWing seam, --luau = a file run on the server first (fill a profile)."""
 import argparse, os, pathlib, sys, time  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -31,6 +32,10 @@ def do(step):
     elif kind == "offer":
         attr("QAOffer", f"'{rest}'")
         time.sleep(1.6)
+    elif kind in ("server", "client"):
+        print(step, "->", studio.run(pathlib.Path(rest).read_text(encoding="utf-8"), kind.capitalize())[-400:])
+        time.sleep(1.2)
+        return False
     elif kind == "toast":
         k, _, text = rest.partition(":")
         text = text.replace("_", " ")
@@ -53,7 +58,7 @@ def undo(step):
         attr("QAOffer", "nil")
     elif step.startswith("banner"):
         time.sleep(4.5)
-    elif not step.startswith("hud"):
+    elif not step.startswith(("hud", "server:", "client:")):
         attr("QAOpenScreen", "''")
     time.sleep(0.8)
 

@@ -35,6 +35,8 @@ type PlayerState = {
 	collectAcc: number, -- seconds since the last pedestal payout
 	lastTeleport: number, -- os.clock() of the last TeleportTo
 	conns: { RBXScriptConnection }, -- character connections, disconnected on leave
+	giftStart: number, -- server time this visit's playtime gifts count from (GiftStart attribute)
+	gifts: { [number]: boolean }, -- playtime gifts claimed this visit
 }
 
 local HubServer = {}
@@ -134,6 +136,14 @@ local function nearStation(player: Player, pos: Vector3): boolean
 end
 
 -- Server ActiveState is Hub -> Flying -> Landing -> Hub (nil = not set yet = Hub).
+-- Studio only: ServerStorage TestSessionSeconds (EventServer's seam) moves every visit that far forward
+local function studioSessionOffset(): number
+	if game:GetService("RunService"):IsStudio() then
+		return tonumber(game:GetService("ServerStorage"):GetAttribute("TestSessionSeconds")) or 0
+	end
+	return 0
+end
+
 local function inHub(player: Player): boolean
 	return (player:GetAttribute("ActiveState") or "Hub") == "Hub"
 end
@@ -1073,6 +1083,65 @@ actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
 	return true, { ZoneId = zoneId, Reward = reward, Stardust = amount }
 end
 
+-- Day 12 playtime gifts: { Index = n } opens that one, {} every ready one. Opened once a visit, from anywhere.
+actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
+	local data, st = pm.GetData(player), state[player]
+	if not (data and st) then
+		return fail("Still loading")
+	end
+	local list = EventsConfig.Playtime
+	local only = if type(p) == "table" and p.Index ~= nil then int(p.Index, 1, #list) else nil
+	if type(p) == "table" and p.Index ~= nil and not only then
+		return fail("Bad request")
+	end
+	local played = workspace:GetServerTimeNow() - st.giftStart + studioSessionOffset()
+	local opened, keys = {}, {}
+	for i, def in list do
+		if (only == nil or only == i) and not st.gifts[i] and played >= def.At * 60 then
+			st.gifts[i] = true -- marked before anything that could yield
+			local got: Info = { Index = i, Kind = def.Kind }
+			if def.Kind == "Stardust" then
+				got.Stardust = math.floor(gift(player, data, def, 1) * stardustMult(player))
+				pm.AddStardust(player, got.Stardust, "TimedReward", "Playtime" .. i)
+			elseif def.Kind == "Overdrive" then
+				data.OverdriveCharge = math.min(EventsConfig.Overdrive.Max, data.OverdriveCharge + def.Pct)
+				got.Pct = def.Pct
+				table.insert(keys, "OverdriveCharge")
+			elseif def.Kind == "Potion" then
+				data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + def.Minutes * 60
+				got.Minutes = def.Minutes
+				table.insert(keys, "PotionLuckExpiresUnix")
+			elseif def.Kind == "Pet" then
+				local gacha = ctx.Get("PetGachaServer")
+				local ok, pets = pcall(function()
+					return (gacha.RollGift(player, def.MinTier))
+				end)
+				got.Pet = if ok and type(pets) == "table" then pets[1] else nil
+				if not ok then
+					warn("[HubServer] playtime pet failed: " .. tostring(pets))
+				end
+			end
+			table.insert(opened, got)
+		end
+	end
+	if #opened == 0 then
+		return fail(if only and st.gifts[only] then "Already opened" else "Not ready yet")
+	end
+	local claimed = {}
+	for i in st.gifts do
+		table.insert(claimed, i)
+	end
+	table.sort(claimed)
+	player:SetAttribute("GiftsClaimed", table.concat(claimed, ","))
+	if #keys > 0 then
+		commit(player, data, keys)
+		if table.find(keys, "PotionLuckExpiresUnix") then
+			pm.SyncAttributes(player) -- luck with the potion
+		end
+	end
+	return true, { Opened = opened }
+end
+
 -- One level of a ShopConfig.Ladders upgrade, from anywhere (Day 11: no walk to a station for an upgrade).
 actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
@@ -1235,8 +1304,10 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {} }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, lastEquip = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
 	state[player] = st
+	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
+	player:SetAttribute("GiftsClaimed", "")
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
 	autoPlace(player, data)
@@ -1503,6 +1574,12 @@ function HubServer.Init(c: any)
 			data.Stardust = tonumber(dust) or data.Stardust
 			commit(player, data, { "WingTier", "EquippedWingTier", "WingPower", "Stardust" })
 			HubServer.AttachWing(player)
+		end)
+		-- TestSessionSeconds (EventServer's seam) also moves the playtime gift clock the client shows
+		ServerStorage:GetAttributeChangedSignal("TestSessionSeconds"):Connect(function()
+			for p, st in state do
+				p:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
+			end
 		end)
 		-- TestPet = "<SpeciesId>:<SizeTier>[:<MutMod>]" grants that pet to the first player and equips it (pet render and
 		-- Pets screen checks).
