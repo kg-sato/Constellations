@@ -19,6 +19,8 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 
 local WorldBillboards = {}
 
@@ -217,7 +219,9 @@ local function updateSign(sign, info, now)
 			local def = PetsConfig.Get(species)
 			local rarity = ped:GetAttribute("PetRarity") or (def and def.Rarity)
 			local rc = (PetsConfig.Rarities[rarity] and PetsConfig.Rarities[rarity].Color) or C.White
-			setSign(sign, true, (def and def.Name) or species, rc, "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s", C.Cash)
+			local oneIn = tonumber(ped:GetAttribute("PetOneIn")) or 0
+			setSign(sign, true, (def and def.Name) or species, rc, "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s"
+				.. (if oneIn > 0 then "  1 in " .. LuckMath.FormatOneIn(oneIn) else ""), C.Cash)
 		end
 		setTags(sign, info, ped)
 	elseif kind == "Banner" then
@@ -240,9 +244,7 @@ local function updateSign(sign, info, now)
 			setSign(sign, true, "WING SHOP", C.White, "ALL WINGS OWNED!", C.Gold)
 		end
 	elseif kind == "Shrine" then
-		local wing = WingsConfig.List[math.clamp(tonumber(lp:GetAttribute("EquippedWingTier")) or 1, 1, #WingsConfig.List)]
-		local od = if (tonumber(lp:GetAttribute("OverdriveRemaining")) or 0) > 0 then EventsConfig.Overdrive.WingPowerMult else 1
-		local rate = "+" .. num(wing.WingPowerMult * od) .. "/s"
+		local rate = "+" .. num(Kit.trainRate()) .. "/s"
 		if lp:GetAttribute("Training") == true then
 			setSign(sign, true, "TRAINING SHRINE", C.White, "TRAINING " .. rate, C.EquippedLime)
 		else

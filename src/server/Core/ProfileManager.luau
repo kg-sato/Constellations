@@ -21,6 +21,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScri
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
+local SettingsConfig = require(Config:WaitForChild("SettingsConfig", 10) :: ModuleScript) :: any
 local ProfileTemplate = require((script.Parent :: Instance):WaitForChild("ProfileTemplate", 10) :: ModuleScript) :: any
 
 local T: any = ProfileTemplate
@@ -47,8 +48,8 @@ local MSG_NEWER = "A newer version of Constellation saved your progress. Please 
 -- CONTRACTS 6: top-level profile keys the client may see.
 local SNAPSHOT_KEYS = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
-	"OwnedPets", "EquippedPets", "UnlockedIndexIds", "ClaimedIndexRewards", "AutoDeleteRarities", "AutoDeleteUnlocked",
-	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "UpgradesBought",
+	"OwnedPets", "EquippedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "AutoDeleteUnlocked",
+	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
 	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
 }
@@ -75,8 +76,8 @@ local DEFAULT_ATTRIBUTES: { [string]: any } = {
 
 -- Dictionaries whose keys must be strings (number keys would turn them into JSON arrays). PlotSlots stays a 1..10 array.
 local MAP_FIELDS = {
-	"OwnedPets", "UnlockedIndexIds", "ClaimedIndexRewards", "AutoDeleteRarities", "ClaimedMilestones", "Trails",
-	"UpgradesBought", "IslandChestClaims", "FunnelSteps", "Receipts",
+	"OwnedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "ClaimedMilestones", "Trails",
+	"UpgradesBought", "Levels", "IslandChestClaims", "FunnelSteps", "Receipts",
 }
 
 -- Ordered, never edited after release: MIGRATIONS[n](data) upgrades a Schema n save to n + 1.
@@ -229,7 +230,10 @@ local function sanitize(data: any): number
 			data[k] = finiteNonNeg(data[k], def)
 		end
 	end
-	for k, def in T.Settings do
+	if data.Settings.MusicOn == false and data.Settings.MusicVolume == nil then -- the music switch of Day 1 to 10
+		data.Settings.MusicVolume = 0
+	end
+	for k, def in SettingsConfig.Defaults do
 		if type(data.Settings[k]) ~= type(def) then
 			data.Settings[k] = def
 		end
@@ -250,6 +254,19 @@ local function sanitize(data: any): number
 	for _, f in MAP_FIELDS do
 		stringKeys(data[f])
 	end
+	-- Day 11 ladders: whole levels in range; the single Bag and Pen upgrades of older saves count as the level they gave
+	for _, l in ShopConfig.Ladders do
+		local n = math.floor(finiteNonNeg(data.Levels[l.Key], 0))
+		if l.Key == "Bag" then
+			while n < #l.Costs and l.Values[n + 2] <= data.BagCapacity do
+				n += 1
+			end
+		elseif l.Key == "Space" and data.UpgradesBought.Pedestals == true then
+			n = math.max(n, 1)
+		end
+		data.Levels[l.Key] = math.min(n, #l.Costs)
+	end
+	data.BagCapacity = math.max(data.BagCapacity, (ShopConfig.LadderValue("Bag", data.Levels)))
 
 	local unknown = 0
 	for _, pet in data.OwnedPets do
@@ -651,7 +668,7 @@ function ProfileManager.RecomputeLuck(player: Player): number
 	local rt = runtimes[player] or {}
 	local pet = equippedPet(data)
 	local luck = LuckMath.EffectiveLuck({
-		equippedPetLuck = if pet then PetsConfig.EquipStatsFor(pet.SpeciesId).Luck else 0,
+		equippedPetLuck = if pet then PetsConfig.EquipStatsFor(pet.SpeciesId, pet.SizeTier, pet.MutMod).Luck else 0,
 		overdriveLuck = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.LuckAdd else 0,
 		skyEventLuck = tonumber(callOptional("EventServer", "LuckFor", player, 0)),
 		dailyLuck = if data.DailyLuckExpiresUnix > now then data.DailyLuckAdd else 0,
@@ -660,6 +677,8 @@ function ProfileManager.RecomputeLuck(player: Player): number
 		saluteLuck = if (tonumber(rt.SaluteBuffUntil) or 0) > now then EventsConfig.Salute.LuckAdd else 0,
 		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
 		milestoneLuck = data.LuckAddBonus,
+		charmLuck = (ShopConfig.LadderValue("Luck", data.Levels)),
+		wingPowerLuck = LuckMath.WingPowerLuck(data.WingPower),
 	})
 	player:SetAttribute("EffectiveLuck", luck)
 	return luck

@@ -1,6 +1,6 @@
 --!nocheck
 -- RevealUI (S5, Wave 1; CONTRACTS 11b), driven by CutsceneClient (S2) on ScreenGui "RevealUI" (DisplayOrder 50):
---   Mount(playerGui)  ShowPet(rolledPet, i, n)  ShowSummary(rewards, breakthroughReward, newIndexIds)
+--   Mount(playerGui)  ShowPet(rolledPet, i, n)  ShowSummary(rewards, breakthroughReward, newIndexIds, rolledPets)
 --   SetSkipVisible(visible)  Hide()  Signals: SkipPressed(), ContinuePressed()
 -- Pet card (bottom centre): rarity-coloured striped ribbon, the roll's real odds counting up ("1 in 420"), pet name,
 -- size and mutation tags with their income multipliers (GIANT x2.5, GOLDEN x2), AUTO-DELETED / GUARANTEED tag, NEW! badge, i/n count. Summary (centre): +Stardust (green) and +Wing Power (cyan)
@@ -444,7 +444,7 @@ function RevealUI.ShowPet(rolledPet, i, n)
 end
 
 -- rewards = { Stardust, WingPower }; breakthroughReward = HubServer reward table ({ ZoneId, Name, ...fields }) or nil
-function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds)
+function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	if not gui then
 		return
 	end
@@ -469,8 +469,16 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds)
 		el.BreakText.Text = if reward ~= "" then reward else "New section reached!"
 	end
 	local nNew = if type(newIndexIds) == "table" then #newIndexIds else 0
-	el.Index.Visible = nNew > 0
-	el.IndexText.Text = "New in Index: " .. tostring(nNew)
+	-- Day 11: the run's rarest roll stays on the summary ("1 in N" was only on the pet cards before)
+	local best = 0
+	for _, p in (if type(rolled) == "table" then rolled else {}) do
+		best = math.max(best, if type(p) == "table" then tonumber(p.OneIn) or 0 else 0)
+	end
+	local bestText = if best > 0 then "Best 1 in " .. LuckMath.FormatOneIn(best) else ""
+	el.Index.Visible = nNew > 0 or best > 0
+	el.IndexText.Text = if nNew > 0 and best > 0 then "New in Index: " .. nNew .. "  |  " .. bestText
+		elseif nNew > 0 then "New in Index: " .. tostring(nNew)
+		else bestText
 	el.Index.Position = UDim2.fromScale(0.5, if hasBreak then 0.79 else 0.58)
 	el.Tap.Visible = false
 	if tapPulse then

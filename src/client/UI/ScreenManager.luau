@@ -28,6 +28,7 @@ local PANEL_ASPECT = 1.55 -- width / height of every modal panel
 local HEADER_H = 0.12 -- header band, fraction of the panel height
 local BLUR_SIZE = 10 -- REF-185: subtle world blur behind an open modal
 local DIM_COLOR = Color3.fromRGB(0, 0, 0)
+local STUD_COLOR = Color3.fromHex("#2F3040") -- def.Stud windows (Shop, Index, Daily, Settings)
 local SINK_ACTION = "S5_ModalSinkSpace"
 
 -- Wave 1 placeholders (Wave 2 registers the real screens under the same names)
@@ -109,7 +110,7 @@ local function sinkSpace()
 	return Enum.ContextActionResult.Sink
 end
 
--- def: { Title: string, Header: string? (UITheme.Gradients key), Icon: string?, Text: string?,
+-- def: { Title: string, Header: string? (UITheme.Gradients key), Stud: boolean? (studded slab), Icon: string?, Text: string?,
 --        Build: ((body: Frame, args: table?, api: { Close: () -> (), Gui: ScreenGui }) -> (() -> ())?)? }
 function ScreenManager.Register(name, def)
 	defs[name] = def
@@ -207,7 +208,7 @@ function ScreenManager.Open(name, args)
 	UITheme.aspect(back, PANEL_ASPECT)
 	UITheme.corner(back, UITheme.PANEL_CORNER)
 	UITheme.shadow(back, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the stack
-	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2 })
+	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2, Stud = def.Stud, Color = if def.Stud then STUD_COLOR else nil })
 	UITheme.aspect(panel, PANEL_ASPECT)
 	panel.SelectionGroup = true
 	panel.Active = true

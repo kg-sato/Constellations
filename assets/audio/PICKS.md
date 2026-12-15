@@ -31,15 +31,15 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | BodyThud | 9114458645 | ProSoundEffects | Fist Hit Sofa 7 | 1.0 | 1.1 | Day 10: soft body thud under black |
 | PetGreet | 9114279576 | ProSoundEffects | Electronic Beeps Alien Birds Chirps 5 | 1.2 | 1.3 | Day 10: a glittery creature chirp for a pet's greeting, pitched by its size |
 | WakeChime | 9116418035 | ProSoundEffects | (LandingChime) | 3.3 | 3.4 | Day 10, reused: quiet shimmer as the eyes open |
-| RingBody | 9118687058 | ProSoundEffects | Rocks Dirt Impacts In Ground 35 | 0.3 | 0.4 | Reused (LandingBoom candidates): muted thud at Pitch 0.8 (two-element: body) |
+| RingBody | 9113042060 | ProSoundEffects | (Heartbeat) | 0.9 | 0.6 | Day 11, reused: soft whomp at Pitch 1.35. Was a rock impact (9118687058), which sounded like stone |
 | PickupChime | 9126073001 | ProSoundEffects | Synth Sparkle Tone High Pitch Bell Tone Ding | 1.2 | 1.3 | Bright ding |
-| PickupBody | 9118686853 | ProSoundEffects | Rocks Dirt Impacts In Ground 30 | 0.5 | 0.6 | Reused (LandingBoom candidates): muted thud |
+| PickupBody | 9114458645 | ProSoundEffects | (BodyThud) | 1.0 | 0.6 | Day 11, reused: cushion pat at Pitch 1.45. Was a rock impact (9118686853) |
 | CloudHit | 9114277757 | ProSoundEffects | Electric Zaps 12 | 1.1 | 1.2 | Storm cloud = electric zap, shortest of the set |
 | CloudShatter | 9126229255 | ProSoundEffects | Whoosh By Fast Airy Swooshing Whipping Thuds | 1.2 | 1.3 | Reused (LaunchWhoosh candidates): airy puff for a harmless cloud bursting |
 | StaminaSputter | 9120749311 | ProSoundEffects | Wind Burst Alien Vortex Blasts 8 | 2.2 | 2.3 | Reused (DiveWhoosh candidates): short growly wind bursts = wings sputtering |
 | GateShatter | 9119913337 | ProSoundEffects | Taillight Break 1 | 1.4 | 1.5 | Only candidate; glass smash fits the crystal arch gates |
 | DiveWhoosh | 9113080773 | ProSoundEffects | Airy Pass By Fast Breathing Rush Of Air 3 | 1.9 | 2.0 | Closest length to the 1.5 s dive |
-| LandingBoom | 9118688017 | ProSoundEffects | Rocks Dirt Impacts In Ground 46 | 0.6 | 0.7 | Short ground impact at Pitch 0.75 for weight; pairs LandingChime |
+| LandingBoom | 9113042060 | ProSoundEffects | (Heartbeat) | 0.9 | 1.4 | Day 11, reused: deep soft whomp at Pitch 0.65; pairs LandingChime. Was a rock impact (9118688017) |
 | LandingChime | 9116418035 | ProSoundEffects | Magic Tone Falling Shimmer Flanged 3 | 3.3 | 3.4 | Descending twinkles as the player lands |
 | RevealPop | 9120442381 | ProSoundEffects | Vocal Clicks Tongue Throat Suction Pops 9 | 1.2 | 1.3 | Reused (UIClick candidates): cartoon mouth pop for pet pop-in. Listen check: "somewhat resonant" |
 | RevealLegendary | 9045294353 | APMOfficial | Shooting Stars | 4.0 | 4.5 | Star-themed brass sting, known length (3 s cutscene, tail rings out under duck) |

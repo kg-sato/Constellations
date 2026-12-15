@@ -47,6 +47,9 @@ AudioConfig.Sounds = {
 	Purchase = { Id = id("9126073318"), Group = "UI", Volume = 0.7, Pair = "CoinGain", MaxSeconds = 1.7 },
 	CoinGain = { Id = id("9126076030"), Group = "UI", Volume = 0.5, Pitch = 1.25, Climb = true, MaxSeconds = 1.0 },
 	Notify = { Id = id("17208361335"), Group = "UI", Volume = 0.5, MaxSeconds = 2.0 },
+	-- the luck banner (Day 11): a bright drop, then a hit when the tag slams on
+	BannerDrop = { Id = id("9126072453"), Group = "UI", Volume = 0.55, Pitch = 0.9, MaxSeconds = 1.6 },
+	BannerSlam = { Id = id("9040476898"), Group = "UI", Volume = 0.8, Pitch = 1.2, MaxSeconds = 2.2 },
 	-- launch
 	TimingTick = { Id = id("9119717523"), Group = "SFX", Volume = 0.35, Pitch = 1.35, MaxSeconds = 0.45 },
 	TimingPerfect = { Id = id("9126072453"), Group = "SFX", Volume = 0.8, Pair = "LaunchThump", MaxSeconds = 1.5 },
@@ -57,15 +60,15 @@ AudioConfig.Sounds = {
 	-- flight
 	WindLoop = { Id = id("9119413023"), Group = "Ambience", Volume = 0.4, Looped = true, MaxSeconds = 18.5 },
 	RingChime = { Id = id("9116394545"), Group = "SFX", Volume = 0.7, Jitter = J, Climb = true, Pair = "RingBody", MaxSeconds = 2.2 },
-	RingBody = { Id = id("9118687058"), Group = "SFX", Volume = 0.5, Pitch = 0.8, MaxSeconds = 0.4 },
+	RingBody = { Id = id("9113042060"), Group = "SFX", Volume = 0.4, Pitch = 1.35, MaxSeconds = 0.6 },
 	PickupChime = { Id = id("9126073001"), Group = "SFX", Volume = 0.8, Jitter = J, Climb = true, Pair = "PickupBody", MaxSeconds = 1.3 },
-	PickupBody = { Id = id("9118686853"), Group = "SFX", Volume = 0.5, Jitter = J, MaxSeconds = 0.6 },
+	PickupBody = { Id = id("9114458645"), Group = "SFX", Volume = 0.4, Pitch = 1.45, Jitter = J, MaxSeconds = 0.6 },
 	CloudHit = { Id = id("9114277757"), Group = "SFX", Volume = 0.8, Jitter = J, MaxSeconds = 1.2 },
 	CloudShatter = { Id = id("9126229255"), Group = "SFX", Volume = 0.7, Jitter = J, MaxSeconds = 1.3 },
 	StaminaSputter = { Id = id("9120749311"), Group = "SFX", Volume = 0.6, MaxSeconds = 2.3 },
 	GateShatter = { Id = id("9119913337"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.5 },
 	DiveWhoosh = { Id = id("9113080773"), Group = "SFX", Volume = 0.8, MaxSeconds = 2.0 },
-	LandingBoom = { Id = id("9118688017"), Group = "SFX", Volume = 1.0, Pitch = 0.75, Pair = "LandingChime", MaxSeconds = 0.7 },
+	LandingBoom = { Id = id("9113042060"), Group = "SFX", Volume = 1.0, Pitch = 0.65, Pair = "LandingChime", MaxSeconds = 1.4 },
 	LandingChime = { Id = id("9116418035"), Group = "SFX", Volume = 0.6, MaxSeconds = 3.4 },
 	-- Day 10: wing beats (Flight/WingMotion, one per downstroke; the tier sets the pitch)
 	WingFlap = { Id = id("9120778936"), Group = "SFX", Volume = 0.32, MaxSeconds = 0.7 },

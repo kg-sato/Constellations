@@ -3,6 +3,7 @@
 -- cross-controller signals. Only ClientBootstrap writes Profile; FlightClient writes Run. Everyone else reads/subscribes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SettingsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("SettingsConfig"))
 local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 
 export type Run = {
@@ -29,7 +30,7 @@ ClientState.Profile = {} :: { [string]: any } -- keys = ProfileTemplate fields (
 ClientState.Run = nil :: Run?
 -- FlightState: "Hub" | "Aiming" | "Timing" | "Launching" | "Flying" | "Diving" | "Revealing"
 ClientState.FlightState = "Hub"
-ClientState.Settings = { HudMode = "Standard", ReducedMotion = false, AutoSkip = false, MusicOn = true }
+ClientState.Settings = table.clone(SettingsConfig.Defaults) :: { [string]: any } -- SettingsConfig keys
 
 ClientState.Signals = {
 	ProfileChanged = Signal.new(), -- (changedKeys: { string })

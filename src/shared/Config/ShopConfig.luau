@@ -37,11 +37,58 @@ ShopConfig.PassPerks = {
 }
 ShopConfig.LuckPotion = { LuckAdd = 1.0, Seconds = 15 * 60 }
 
--- Stardust upgrades: HubAction "BuyUpgrade", payload { Upgrade = "BagCapacity" | "Pedestals" } (one purchase each in V1).
-ShopConfig.Upgrades = {
-	BagCapacity = { Cost = 5000, Value = 100 }, -- 50 -> 100 bag slots
-	Pedestals = { Cost = 20000, Add = 1 }, -- +1 pedestal (GDD "+2 Stardust/VIP": 1 from Stardust + 1 from VIP)
-}
+-- Stardust upgrades (Day 11): five ladders bought one level at a time from anywhere with HubAction "BuyLevel", payload
+-- { Key }. Saved in Levels[Key]. Values[1] = level 0 (nothing bought), Values[n + 1] = level n, Costs[n] = price of level n.
+--   Training  Wing Power a second at the Training Shrine (x the wings' multiplier)
+--   Income    multiplies everything the pen earns
+--   Luck      additive luck
+--   Bag       pets the bag holds
+--   Space     pen spaces on top of the section rewards
+-- tools/playtest_sim.py plays these numbers; run it after every change.
+export type LadderDef = { Key: string, Name: string, Icon: string, Values: { number }, Costs: { number } }
+ShopConfig.Ladders = {
+	{ Key = "Training", Name = "Training", Icon = "icon_wingpower",
+		Values = { 1, 2, 4, 8, 16, 32, 64, 110, 180, 290, 460, 740, 1200, 1900, 3000, 4800 },
+		Costs = { 150, 600, 2500, 9000, 32000, 110000, 380000, 1.1e6, 2.8e6, 7e6, 17e6, 42e6, 100e6, 240e6, 600e6 } },
+	{ Key = "Income", Name = "Pen Income", Icon = "icon_stardust",
+		Values = { 1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.5, 4.1, 4.8, 5.6, 6.5, 7.5, 8.7, 10, 12 },
+		Costs = { 400, 1600, 6000, 22000, 75000, 260000, 800000, 2e6, 5e6, 12.5e6, 30e6, 75e6, 180e6, 450e6, 1.1e9 } },
+	{ Key = "Luck", Name = "Lucky Charm", Icon = "icon_luck",
+		Values = { 0, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.2, 2.5 },
+		Costs = { 1000, 5000, 25000, 110000, 450000, 1.5e6, 4e6, 10e6, 25e6, 60e6, 150e6, 360e6, 900e6 } },
+	{ Key = "Bag", Name = "Bag Size", Icon = "icon_pets",
+		Values = { 50, 75, 100, 150, 200, 300 },
+		Costs = { 2000, 15000, 150000, 1.5e6, 15e6 } },
+	{ Key = "Space", Name = "Pen Space", Icon = "icon_pedestal",
+		Values = { 0, 1 },
+		Costs = { 20000 } },
+} :: { LadderDef }
+ShopConfig.LadderByKey = {} :: { [string]: LadderDef }
+for _, l in ShopConfig.Ladders do
+	ShopConfig.LadderByKey[l.Key] = l
+end
+
+-- levels = the profile's Levels map. Returns the value now, the level, and the next level's price and value (nil at the top).
+function ShopConfig.LadderValue(key: string, levels: any): (number, number, number?, number?)
+	local l = ShopConfig.LadderByKey[key]
+	local n = if type(levels) == "table" then tonumber(levels[key]) or 0 else 0
+	n = math.clamp(math.floor(n), 0, #l.Costs)
+	return l.Values[n + 1], n, l.Costs[n + 1], l.Values[n + 2]
+end
+
+-- a ladder value as the player reads it: "x8", "x1.45", "+35%", "150", "+1"
+function ShopConfig.LadderText(key: string, v: number): string
+	if key == "Luck" then
+		return string.format("+%d%%", math.floor(v * 100 + 0.5))
+	elseif key == "Bag" then
+		return tostring(v)
+	elseif key == "Space" then
+		return "+" .. v
+	elseif v < 1000 then
+		return "x" .. string.gsub(string.format("%.2f", v), "%.?0+$", "")
+	end
+	return "x" .. string.gsub(string.format("%.1f", v / 1000), "%.0$", "") .. "K"
+end
 
 ShopConfig.ById = {} :: { [number]: any }
 for _, p in ShopConfig.Products do

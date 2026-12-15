@@ -20,11 +20,12 @@ return {
 	BagCapacity = 50, -- 50 -> 100 (Stardust upgrade) -> +100 (pass, future)
 	MaxPedestals = 4, -- 4 -> 10 (milestones S2/S4/S6, first index clear, Stardust upgrade, VIP)
 
-	-- pets: OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked }
+	-- pets: OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked, OneIn (Day 11: the roll's "1 in N"; absent on granted, merged and older pets) }
 	OwnedPets = {},
 	PetUidCounter = 0,
 	EquippedPets = {}, -- { uid } (V1: max 1 Active Equip Slot)
 	UnlockedIndexIds = {}, -- [speciesId] = true
+	IndexBest = {}, -- [speciesId] = { OneIn, SizeTier, MutMod }: the rarest roll of that species (Day 11)
 	ClaimedIndexRewards = {}, -- [zoneId as string] = true (section clear rewards)
 	AutoDeleteRarities = {}, -- [rarity] = true
 	AutoDeleteUnlocked = false, -- unlocked by the Section 3 breakthrough
@@ -48,7 +49,8 @@ return {
 	SpeedPctBonus = 0, -- permanent (Section 4: +10)
 	LuckAddBonus = 0, -- permanent additive luck (Section 6: +0.25)
 	Trails = {}, -- [trailId] = true
-	UpgradesBought = {}, -- [upgradeKey] = true (ShopConfig.Upgrades)
+	UpgradesBought = {}, -- [upgradeKey] = true: the two single upgrades of Day 1 to 10, read once into Levels
+	Levels = {}, -- [ladderKey] = level bought (ShopConfig.Ladders, Day 11)
 	TotalFlights = 0,
 
 	-- overdrive
@@ -70,5 +72,5 @@ return {
 	PotionLuckExpiresUnix = 0, -- 15-min Luck Potion (Developer Product)
 
 	-- settings (client-requested, server-stored)
-	Settings = { HudMode = "Standard", ReducedMotion = false, AutoSkip = false, MusicOn = true },
+	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)
 }

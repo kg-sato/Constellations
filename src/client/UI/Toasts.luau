@@ -1,6 +1,6 @@
 --!nocheck
--- Toasts (S5, Wave 1): short candy pills stacked at the top centre on ScreenGui "Toasts" (DisplayOrder 30). At most 3
--- visible (the oldest leaves when a 4th arrives), ~3.6 s each, the same text is ignored for 2 s (no spam). Kinds:
+-- Toasts (S5, Wave 1; Day 11: the flat coloured bars of the owner's reference game): short bars stacked at the top centre on ScreenGui "Toasts" (DisplayOrder 30). At most 3
+-- visible (the oldest leaves when a 4th arrives; the newest is the lowest), ~3.2 s each, the same text is ignored for 2 s (no spam). Kinds:
 -- ClosestUpgrade, Breakthrough, RareDrop, Error, Info, Reward (server Notify + local ClientState.Toast).
 -- Read-only (Active = false): toasts never block taps, except kinds in TAPPABLE (ClosestUpgrade): a transparent hit
 -- button 1.6x the toast height (>= 44 px on phones) calls Toasts.OnTap(kind, data), set by HUDController.
@@ -18,9 +18,9 @@ local UIText = require(script.Parent:WaitForChild("UIText"))
 local Toasts = {}
 
 local MAX = 3
-local LIFE = 3.6
+local LIFE = 3.2
 local DEDUPE = 2
-local TW, TH, GAP = 0.68, 0.058, 0.012 -- toast size and gap in layout units (x Soft)
+local TW, TH, GAP = 0.6, 0.064, 0.012 -- toast size and gap in layout units (x Soft)
 
 local TAPPABLE = { ClosestUpgrade = true, Salute = true }
 local HIT_H = TH * 1.6 -- tap box height in layout units; place() raises it to >= 46 px on small screens
@@ -33,15 +33,7 @@ local items = {} -- newest first
 local seen = {} -- text -> os.clock()
 local held, pending = false, {} -- SetHeld(true) during the pet reveal: toasts wait in `pending` (oldest first)
 
-local STYLE = {
-	Error = { Kind = "Red", Icon = "glyph_alert", Fallback = { Glyph = "!", Kind = "Red" } },
-	Info = { Kind = "Sky", Icon = "glyph_info", Fallback = { Glyph = "i", Kind = "Sky" } },
-	Reward = { Kind = "Lime", Icon = "icon_gift" },
-	ClosestUpgrade = { Kind = "Gold", Icon = "icon_wings" },
-	Breakthrough = { Kind = "Purple", Icon = "glyph_star", Fallback = { Glyph = "★", Kind = "Purple" } },
-	RareDrop = { Kind = "Purple", Icon = "icon_paw" },
-	Salute = { Kind = "Gold", Icon = "glyph_salute" },
-}
+local STYLE = { Error = "Red", Info = "Sky", Reward = "Lime", ClosestUpgrade = "Gold", Breakthrough = "Purple", RareDrop = "Purple", Salute = "Gold" }
 
 -- shown when a toast arrives without any text (FlightClient sends { Text, Reason? }; server Notify sends typed payloads)
 local DEFAULT_TEXT = {
@@ -81,7 +73,7 @@ local function relayout()
 	local slot = TH + GAP
 	local total = MAX * TH + (MAX - 1) * GAP
 	for i, it in items do
-		local target = UDim2.fromScale(0.5, ((i - 1) * slot + TH / 2) / total)
+		local target = UDim2.fromScale(0.5, ((#items - i) * slot + TH / 2) / total)
 		if it.Placed and not (UITheme.Motion and UITheme.Motion.reduced) then
 			TweenService:Create(it.Group, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = target }):Play()
 		else
@@ -139,7 +131,6 @@ function Toasts.Push(kind, data)
 		end
 	end
 
-	local style = STYLE[kind] or STYLE.Info
 	local total = MAX * TH + (MAX - 1) * GAP
 	local g = Instance.new("CanvasGroup")
 	g.Name = "Toast"
@@ -154,17 +145,13 @@ function Toasts.Push(kind, data)
 	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(0.985, 0.9), ZIndex = 1 })
 	if kind == "RareDrop" and PetsConfig.Rarities[data.Rarity] then
 		local c = PetsConfig.Rarities[data.Rarity].Color
-		UITheme.gradient(pill, { c, c }, 90).Color = UITheme.candySeq({ UITheme.shade(c, 0.25), UITheme.shade(c, -0.25) })
+		UITheme.gradient(pill, { UITheme.shade(c, 0.25), UITheme.shade(c, -0.15) }, 90)
 	else
-		local pair = UITheme.Gradients[style.Kind] or UITheme.Gradients.Sky
-		UITheme.gradient(pill, pair, 90).Color = UITheme.candySeq(pair) -- Day 5: toasts are raised pills with a lip, like the buttons
+		UITheme.gradient(pill, UITheme.Gradients[STYLE[kind] or STYLE.Info], 90)
 	end
-	UITheme.corner(pill, 0.5)
-	UITheme.stroke(pill, 0.08, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(pill, 0.18)
-	local iw = TH / TW
-	UITheme.icon(pill, style.Icon, { Name = "Icon", Size = UDim2.fromScale(iw * 0.95, 0.95), Position = UDim2.fromScale(iw * 0.75, 0.5), ZIndex = 4, Fallback = style.Fallback })
-	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - iw * 2.1, 0.64), Position = UDim2.fromScale(0.5 + iw * 0.55, UITheme.LABEL_Y), ZIndex = 6, Stroke = 0.1, MaxText = 40 })
+	UITheme.corner(pill, 0.2)
+	UITheme.stroke(pill, 0.07, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(0.95, 0.66), ZIndex = 6, Stroke = 0.12, MaxText = 44 })
 
 	local it = { Group = g, Kind = kind, Data = data }
 	if TAPPABLE[kind] then -- sibling of the CanvasGroup (a CanvasGroup clips children to its own bounds)
@@ -191,7 +178,7 @@ function Toasts.Push(kind, data)
 		remove(items[#items])
 	end
 	relayout()
-	UITheme.pop(pill, 0.75, 0.25)
+	UITheme.pop(pill, 0.5, 0.26)
 	task.delay(math.clamp(tonumber(data.Life) or LIFE, 1, 10), function()
 		remove(it)
 	end)

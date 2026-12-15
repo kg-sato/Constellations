@@ -1,7 +1,10 @@
 --!nocheck
--- OfferCard (Day 9, the owner's request after Throw Food For Animals): one card at the top centre of the hub. "YOU CAN NOW
--- BUY <wings>" the moment the next wing is affordable, with a TELEPORT button to the Wing Shop (its screen opens there);
--- every third return to the hub with nothing to buy it offers the Training Shrine instead and starts the training.
+-- OfferCard (Day 9; Day 11 look: References/J_Announcements/snipe_unlock_cards.jpg): one card at the top centre of the
+-- hub with a coloured title bar, a picture tile, the name, the price and a green button.
+--   Wing    NEW WINGS!      the next wings are affordable. SHOP takes you to the Wing Shop and opens it
+--   Level   UPGRADE READY!  a Stardust upgrade is affordable. UPGRADE buys it on the spot, no walk and no menu (the
+--           owner's note on the dummy of Snipe for Baddies); at most one a hub return
+--   Shrine  TRAIN!          every third return with nothing to buy: takes you to the Training Shrine and starts it
 -- It takes the tutorial pill's place (HUDController.layoutCoach asks Layout for its height), closes by X or after
 -- SHOW_SECONDS, then sleeps SLEEP_SECONDS or until the next return to the hub.
 local Players = game:GetService("Players")
@@ -13,35 +16,56 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local OfferCard = {}
 
 local C = UITheme.Colors
+local hex = Color3.fromHex
 local SHOW_SECONDS = 7.5
 local SLEEP_SECONDS = 45
 local SETTLE_SECONDS = 1.2 -- after a return to the hub, so the card never lands on the reveal's way out
 local SHRINE_EVERY, SHRINE_SKIP = 3, 6 -- hub returns between shrine offers, and after its X
+local OFFER_LEVELS = { "Training", "Income", "Luck" } -- upgrades worth a card; the cheapest affordable one is offered
+
+local LOOK = {
+	Wing = { Title = "NEW WINGS!", Head = { hex("#F03BE0"), hex("#B516C9") }, Tile = { hex("#A6F58A"), hex("#3FBF4C") }, Go = "SHOP", Top = "YOU CAN NOW BUY" },
+	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Top = "YOU CAN NOW BUY" },
+	Shrine = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Top = "THE SHRINE GIVES YOU" },
+}
 
 local o = {} -- Mount options: State, OpenScreen, HubAction, Busy, OnChange
 local el = nil
-local shown = nil -- "Wing" | "Shrine" | nil
-local shownTier = 0
+local shown = nil -- "Wing" | "Level" | "Shrine" | nil
+local shownId = nil -- wing tier or "<ladder><level>"
 local closesAt = 0
 local sleepUntil = 0
-local returns, shrineFrom, shrineSeen = 0, 2, 0
+local returns, shrineFrom, shrineSeen, levelSeen = 0, 2, 0, -1
 
 local function num(name)
 	return tonumber(Players.LocalPlayer:GetAttribute(name)) or 0
 end
 
--- what the card should offer right now, with the wing tier for "Wing"
+-- the cheapest affordable upgrade of OFFER_LEVELS
+local function nextLevel()
+	local best, bestCost = nil, math.huge
+	for _, key in OFFER_LEVELS do
+		local _, _, cost = ShopConfig.LadderValue(key, o.State.Profile.Levels)
+		if cost and cost < bestCost then
+			best, bestCost = key, cost
+		end
+	end
+	return best, bestCost
+end
+
+-- what the card should offer right now: kind, id (wing tier or ladder key)
 local function wanted()
 	local lp = Players.LocalPlayer
-	if RunService:IsStudio() then -- QA seam (tools/offer_probe.py): QAOffer = "Wing" | "Shrine" holds that card up
+	if RunService:IsStudio() then -- QA seam (tools/offer_probe.py): QAOffer = a kind holds that card up
 		local qa = lp:GetAttribute("QAOffer")
-		if qa == "Wing" or qa == "Shrine" then
-			return qa, math.min(num("WingTier") + 1, #WingsConfig.List)
+		if LOOK[qa or ""] then
+			return qa, if qa == "Wing" then math.min(num("WingTier") + 1, #WingsConfig.List) else if qa == "Level" then nextLevel() else 0
 		end
 	end
 	if o.Busy() or o.State.FlightState ~= "Hub" or lp:GetAttribute("DataLoaded") ~= true or os.clock() < sleepUntil then
@@ -52,16 +76,29 @@ local function wanted()
 	if nextWing and num("Stardust") >= nextWing.Cost then
 		return if Kit.near(hub.WingShop) then nil else "Wing", nextWing.Tier
 	end
-	if returns >= shrineFrom and returns ~= shrineSeen and o.State.Profile.TutorialDone == true and lp:GetAttribute("Training") ~= true
-		and not Kit.near(hub.Shrine) then
+	if o.State.Profile.TutorialDone ~= true then
+		return nil
+	end
+	if returns ~= levelSeen or shown == "Level" then
+		local key, cost = nextLevel()
+		if key and num("Stardust") >= cost then
+			return "Level", key
+		end
+	end
+	if returns >= shrineFrom and returns ~= shrineSeen and lp:GetAttribute("Training") ~= true and not Kit.near(hub.Shrine) then
 		return "Shrine", 0
 	end
 	return nil
 end
 
 local function press()
-	local kind = shown
+	local kind, id = shown, shownId
 	if not kind then
+		return
+	end
+	if kind == "Level" then
+		o.HubAction("BuyLevel", { Key = id })
+		OfferCard.Hide(SLEEP_SECONDS)
 		return
 	end
 	OfferCard.Hide(0)
@@ -85,20 +122,29 @@ end
 
 function OfferCard.Mount(parent, opts)
 	o = opts
-	local g = UITheme.cluster(parent, "OfferCard", Vector2.new(0.5, 0), "pinned under the top edge (teleport offer)", 8)
+	local g = UITheme.cluster(parent, "OfferCard", Vector2.new(0.5, 0), "pinned under the top edge (offer card)", 8)
 	g.Visible = false
-	local body = UITheme.frame(g, { Name = "Body", ZIndex = 8 })
-	UITheme.gradient(body, { C.NavyTop, C.Navy }, 90)
-	UITheme.corner(body, 0.24)
-	UITheme.stroke(body, 0.05, C.Gold, Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(body, 0.12)
-	el = { Group = g, Body = body }
-	el.Glow = UITheme.glow(body, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5), C.Gold, 0.5, 9)
-	el.Wing = Kit.viewport(body, "Wing", nil, 10)
-	el.Shrine = UITheme.icon(body, "icon_wingpower", { Name = "Shrine", ZIndex = 10 })
-	el.Top = UITheme.label(body, { Name = "Top", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.12 })
+	local body = UITheme.frame(g, { Name = "Body", ZIndex = 8, Color = hex("#17181F") })
+	UITheme.corner(body, 0.08)
+	UITheme.stroke(body, 0.025, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.tile(body, UITheme.Images.Stud, 0.05, 0.12, 8)
+	local head = UITheme.frame(body, { Name = "Head", ZIndex = 9 })
+	UITheme.corner(head, 0.24)
+	el = { Group = g, Body = body, Head = head }
+	el.HeadFill = UITheme.gradient(head, LOOK.Wing.Head, 90)
+	UITheme.glossBands(head, 0.3, 0.24)
+	el.Title = UITheme.label(body, { Name = "Title", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.11 })
+	local tile = UITheme.frame(body, { Name = "Tile", ZIndex = 9 })
+	UITheme.corner(tile, 0.12)
+	UITheme.stroke(tile, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
+	el.Tile = tile
+	el.TileFill = UITheme.gradient(tile, LOOK.Wing.Tile, 90)
+	UITheme.glow(tile, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.2, 1.2), C.White, 0.6, 9)
+	el.Wing = Kit.viewport(tile, "Wing", { 0.5, 0.5, 0.96, 0.96 }, 10)
+	el.Top = UITheme.label(body, { Name = "Top", Color = C.Silver, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
 	el.Name = UITheme.label(body, { Name = "Line", XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
-	el.Go = UITheme.candyButton(body, { Name = "Teleport", Text = "TELEPORT", Kind = "Lime", ZIndex = 11, Corner = 0.28, TextStroke = 0.1, OnActivated = press })
+	el.Price = UITheme.label(body, { Name = "Price", Color = C.Cash, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.11 })
+	el.Go = UITheme.candyButton(body, { Name = "Teleport", Text = "", Kind = "Lime", ZIndex = 11, Corner = 0.2, TextStroke = 0.1, OnActivated = press })
 	el.Time = UITheme.frame(body, { Name = "Time", Color = C.Gold, ZIndex = 10 })
 	UITheme.corner(el.Time, 0.5)
 	el.X = UITheme.closeX(body, { Name = "Close", ZIndex = 14, OnActivated = dismiss })
@@ -117,45 +163,66 @@ function OfferCard.Layout(mt, maxW)
 		return 0
 	end
 	local touch = mt.Touch
-	local bh = if touch then 0.07 * mt.M else 0.062 -- the button keeps its 46 px on touch
-	local h = if touch then bh / 0.74 else 0.1
-	local xs = if touch then bh else 0.05
-	local w = math.clamp((maxW or 0.8) - xs, h * 4, if touch then 1 else 0.74)
+	local bh = if touch then 0.07 * mt.M else 0.056 -- the button and the X keep their 46 px on touch
+	local h = math.max(0.2, bh * 2.6)
+	local w = math.min(h * 2.1, maxW or 0.8)
 	el.Group.Size = UDim2.fromScale(w, h)
 	el.Group.Position = UDim2.fromScale(0.5, 0.025)
-	local tight = w < h * 5.5 -- phones: a narrower button and picture, a short title and two lines of text
-	local goW = math.min(bh * (if tight then 2.05 else 2.7), w * 0.42)
-	local goX = w - h * 0.16 - goW / 2
-	UITheme.placeU(el.Go, w, h, goX, h * 0.47, goW, bh)
-	local px = if tight then h * 0.46 else h * 0.62
-	UITheme.placeU(el.Wing, w, h, px, h * 0.5, h * (if tight then 0.8 else 1.05), h * 0.92)
-	UITheme.placeU(el.Glow, w, h, px, h * 0.5, h * 1.3, h * 1.3)
-	UITheme.placeU(el.Shrine, w, h, px, h * 0.5, h * 0.7, h * 0.7)
-	local x0, x1 = if tight then h * 0.92 else h * 1.2, goX - goW / 2 - h * (if tight then 0.05 else 0.1)
-	el.Top.Text = if tight then el.Short else el.Long
-	UITheme.placeU(el.Top, w, h, (x0 + x1) / 2, h * (if tight then 0.22 else 0.28), x1 - x0, h * 0.28)
-	UITheme.placeU(el.Name, w, h, (x0 + x1) / 2, h * (if tight then 0.61 else 0.6), x1 - x0, h * (if tight then 0.5 else 0.36))
-	UITheme.placeU(el.Time, w, h, w / 2, h * 0.93, w * 0.9, h * 0.05)
-	UITheme.placeU(el.X, w, h, w, if touch then h * 0.5 else h * 0.08, xs, xs) -- on touch beside the card, on PC on its corner
-	if touch then
-		el.X.Position = UDim2.fromScale((w + xs * 0.62) / w, 0.47)
-	end
+	local pad = h * 0.05
+	local hh = math.max(h * 0.27, if touch then bh * 0.9 else 0)
+	UITheme.placeU(el.Head, w, h, w / 2, hh / 2, w, hh)
+	local xs = if touch then bh else hh * 0.82
+	UITheme.placeU(el.X, w, h, w - xs / 2 - pad * 0.4, hh / 2, xs, xs)
+	local tx1 = w - xs - pad * 1.5
+	UITheme.placeU(el.Title, w, h, (pad * 1.4 + tx1) / 2, hh * 0.5, tx1 - pad * 1.4, hh * 0.76)
+	local bodyTop, bodyH = hh + pad, h - hh - pad * 2.4
+	UITheme.placeU(el.Tile, w, h, pad + bodyH / 2, bodyTop + bodyH / 2, bodyH, bodyH)
+	local x0, x1 = pad * 2.4 + bodyH, w - pad * 1.2
+	local textH = bodyH - bh
+	local goW = math.min(bh * 2.7, (x1 - x0) * 0.58)
+	UITheme.placeU(el.Top, w, h, (x0 + x1) / 2, bodyTop + textH * 0.16, x1 - x0, textH * 0.34)
+	UITheme.placeU(el.Name, w, h, (x0 + x1) / 2, bodyTop + textH * 0.64, x1 - x0, textH * 0.6)
+	UITheme.placeU(el.Go, w, h, x1 - goW / 2, bodyTop + bodyH - bh / 2, goW, bh)
+	UITheme.placeU(el.Price, w, h, (x0 + x1 - goW - pad) / 2, bodyTop + bodyH - bh / 2, x1 - goW - pad - x0, bh * 0.72)
+	UITheme.placeU(el.Time, w, h, w / 2, h - pad * 0.62, w * 0.94, pad * 0.6)
 	return h
 end
 
-local function fill(kind, tier)
-	local isWing = kind == "Wing"
-	el.Wing.Visible, el.Shrine.Visible = isWing, not isWing
-	if isWing then
-		local def = WingsConfig.List[tier]
-		el.Long, el.Short = "YOU CAN NOW BUY", "NEW WINGS!"
-		el.Name.Text = string.format("%s - %s", def.Name, UITheme.fmtShort(def.Cost))
-		el.Wing:ClearAllChildren()
-		Kit.wingPicture(el.Wing, tier, 1.14)
+local function setIcon(name)
+	local old = el.Tile:FindFirstChild("Icon")
+	if old then
+		old:Destroy()
+	end
+	if name then
+		UITheme.icon(el.Tile, name, { Name = "Icon", Size = UDim2.fromScale(0.86, 0.86), ZIndex = 10 })
+	end
+end
+
+local function fill(kind, id)
+	local look = LOOK[kind]
+	el.HeadFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
+	el.TileFill.Color = ColorSequence.new(look.Tile[1], look.Tile[2])
+	el.Title.Text, el.Top.Text = look.Title, look.Top
+	Kit.setButton(el.Go, look.Go)
+	el.Name.TextColor3 = UITheme.shade(look.Tile[1], 0.2)
+	el.Wing:ClearAllChildren()
+	el.Wing.Visible = kind == "Wing"
+	if kind == "Wing" then
+		setIcon(nil)
+		local def = WingsConfig.List[id]
+		el.Name.Text = string.upper(def.Name)
+		el.Price.Text = UITheme.fmtShort(def.Cost)
+		Kit.wingPicture(el.Wing, id, 1)
+	elseif kind == "Level" then
+		local l = ShopConfig.LadderByKey[id]
+		local _, _, cost, nextValue = ShopConfig.LadderValue(id, o.State.Profile.Levels)
+		setIcon(l.Icon)
+		el.Name.Text = string.upper(l.Name) .. " " .. ShopConfig.LadderText(id, nextValue or 0)
+		el.Price.Text = UITheme.fmtShort(cost or 0)
 	else
-		local wing = WingsConfig.List[math.clamp(num("EquippedWingTier"), 1, #WingsConfig.List)]
-		el.Long, el.Short = "TRAIN YOUR WINGS", "TRAIN!"
-		el.Name.Text = string.format("+%s Wing Power per second", UITheme.fmtShort(wing.WingPowerMult))
+		setIcon("icon_wingpower")
+		el.Name.Text = "+" .. UITheme.fmtShort(Kit.trainRate()) .. " POWER/S"
+		el.Price.Text = "FREE!"
 	end
 end
 
@@ -163,6 +230,8 @@ function OfferCard.Hide(sleep)
 	if shown == "Shrine" then
 		shrineSeen = returns
 		shrineFrom = math.max(shrineFrom, returns + SHRINE_EVERY)
+	elseif shown == "Level" then
+		levelSeen = returns
 	end
 	sleepUntil = math.max(sleepUntil, os.clock() + (sleep or 0))
 	if not shown then
@@ -173,10 +242,10 @@ function OfferCard.Hide(sleep)
 	o.OnChange()
 end
 
-local function show(kind, tier)
-	shown, shownTier = kind, tier
+local function show(kind, id)
+	shown, shownId = kind, id
 	closesAt = os.clock() + SHOW_SECONDS
-	fill(kind, tier)
+	fill(kind, id)
 	el.Group.Visible = true
 	o.OnChange()
 	local rest = el.Group.Position
@@ -194,13 +263,13 @@ function OfferCard.Tick()
 	if not el then
 		return
 	end
-	local kind, tier = wanted()
-	if shown and (kind ~= shown or tier ~= shownTier) then
+	local kind, id = wanted()
+	if shown and (kind ~= shown or id ~= shownId) then
 		OfferCard.Hide(0)
 	elseif shown and os.clock() >= closesAt and not Players.LocalPlayer:GetAttribute("QAOffer") then
 		OfferCard.Hide(SLEEP_SECONDS)
 	elseif not shown and kind then
-		show(kind, tier)
+		show(kind, id)
 	end
 end
 

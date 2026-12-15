@@ -175,19 +175,19 @@ local function profile(player: Player): any
 	return nil
 end
 
-local function equippedSpecies(data: any): string?
+local function equippedPet(data: any): any
 	if type(data) ~= "table" or type(data.EquippedPets) ~= "table" or type(data.OwnedPets) ~= "table" then
 		return nil
 	end
 	local uid = data.EquippedPets[1]
 	local pet = if uid ~= nil then data.OwnedPets[uid] else nil
-	return if type(pet) == "table" and type(pet.SpeciesId) == "string" then pet.SpeciesId else nil
+	return if type(pet) == "table" and type(pet.SpeciesId) == "string" then pet else nil
 end
 
 local function equipStats(data: any): any
-	local species = equippedSpecies(data)
-	if species then
-		local ok, stats = pcall(PetsConfig.EquipStatsFor, species)
+	local pet = equippedPet(data)
+	if pet then
+		local ok, stats = pcall(PetsConfig.EquipStatsFor, pet.SpeciesId, pet.SizeTier, pet.MutMod)
 		if ok and type(stats) == "table" then
 			return stats
 		end

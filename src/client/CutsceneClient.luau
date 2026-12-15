@@ -795,7 +795,7 @@ local function finish(e: Ending)
 	end
 	mark("summary")
 	if revealUI then
-		uiCall("ShowSummary", rewards, payload.Breakthrough, newIds)
+		uiCall("ShowSummary", rewards, payload.Breakthrough, newIds, payload.RolledPets)
 	else
 		fallbackText(string.format("+%d Stardust   +%d Wing Power", tonumber(rewards.Stardust) or 0, tonumber(rewards.WingPower) or 0), nil)
 		auto = true

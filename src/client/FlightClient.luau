@@ -411,7 +411,7 @@ local function updateDestination()
 	local pct = 0
 	local species = attr("EquippedPetSpecies")
 	if type(species) == "string" and species ~= "" then
-		local ok, st = pcall(PetsConfig.EquipStatsFor, species)
+		local ok, st = pcall(PetsConfig.EquipStatsFor, species, attr("EquippedPetScale"), attr("EquippedPetMut"))
 		if ok and type(st) == "table" then
 			pct += tonumber(st.SpeedPct) or 0
 		end
@@ -849,7 +849,8 @@ local function steerInput(steerX: number): (number, number)
 			ix += 1
 		end
 	end
-	return math.clamp(ix, -1, 1), math.clamp(iy, -1, 1)
+	local k = tonumber(State.Settings.SteerSpeed) or 1
+	return math.clamp(ix, -1, 1) * k, math.clamp(iy, -1, 1) * (if State.Settings.InvertY == true then -k else k)
 end
 
 local function collect(it: any, r: any)

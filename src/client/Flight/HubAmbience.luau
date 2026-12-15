@@ -75,7 +75,7 @@ end
 local function refresh()
 	local fs = State and State.FlightState or "Hub"
 	local inHub = fs == "Hub" or fs == "Aiming" or fs == "Timing"
-	local still = State ~= nil and State.Settings.ReducedMotion == true
+	local still = State ~= nil and (State.Settings.ReducedMotion == true or State.Settings.LowEffects == true)
 	for _, f in fx do
 		f.e.Enabled = inHub and not (f.motion and still)
 	end

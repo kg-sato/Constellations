@@ -23,6 +23,8 @@ export type LuckParts = {
 	saluteLuck: number?,
 	personalBoostLuck: number?,
 	milestoneLuck: number?,
+	charmLuck: number?, -- ShopConfig.Ladders "Luck"
+	wingPowerLuck: number?,
 }
 
 LuckMath.LUCK_CAP = EventsConfig.LuckCap
@@ -218,15 +220,22 @@ function LuckMath.FormatChance(p: number): string
 	return string.format("%." .. digits .. "f%%", pct)
 end
 
--- Wing Power: soft reach bonus up to +25% (half at 5,000 WP).
+-- Wing Power pays for ever, in even steps: every 10 times as much gives about +5% flight time (at most +25%) and +0.12
+-- luck (at most +1). Day 11: the old curve was all but full at 20,000, so training stopped being worth it.
+local function powerSteps(wingPower: number): number
+	return math.log10(1 + math.max(0, wingPower) / 100)
+end
 function LuckMath.WingPowerReachMult(wingPower: number): number
-	local wp = math.max(0, wingPower)
-	return 1 + 0.25 * (wp / (wp + 5000))
+	return 1 + math.min(0.25, 0.05 * powerSteps(wingPower))
+end
+function LuckMath.WingPowerLuck(wingPower: number): number
+	return math.min(1, 0.12 * powerSteps(wingPower))
 end
 
 LuckMath.TIMING_MULT = { Perfect = 1.15, Good = 1.0, Miss = 0.8 }
-LuckMath.HARD_MAX_MULT = 1.35
-LuckMath.STAR_RING_STAMINA_SECONDS = 0.6
+-- Day 11: 1.35 and 0.6 before; with them one pair of wings reached two sections past its own
+LuckMath.HARD_MAX_MULT = 1.2
+LuckMath.STAR_RING_STAMINA_SECONDS = 0.4
 
 -- Server launch budget. speedPct = pet + milestone + salute speed bonuses (percent).
 function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: string, wingPower: number, speedPct: number): (number, number, number)
@@ -239,8 +248,9 @@ function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: strin
 	return maxSpeed, baseMaxS, staminaSeconds
 end
 
--- Pedestal income (Stardust/sec) of one owned pet record { SpeciesId, SizeTier, MutMod }.
-function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, MutMod: string? }, stardustPct: number?, indexCount: number?, trainingMult: number?): number
+-- Pedestal income (Stardust/sec) of one owned pet record { SpeciesId, SizeTier, MutMod }: rarity x section x size x
+-- modifier, then the percent bonuses and incomeMult (the "Income" ladder).
+function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, MutMod: string? }, stardustPct: number?, indexCount: number?, incomeMult: number?): number
 	local def = PetsConfig.ById[pet.SpeciesId]
 	if not def then
 		return 0
@@ -248,8 +258,8 @@ function LuckMath.PedestalIncome(pet: { SpeciesId: string, SizeTier: string?, Mu
 	local size = PetsConfig.Sizes[pet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
 	local mut = PetsConfig.Mutations[pet.MutMod or "None"] or PetsConfig.Mutations.None
 	local pct = (stardustPct or 0) + (indexCount or 0) * PetsConfig.IndexStardustPctPerPet
-	return PetsConfig.BaseIncomePerSec * PetsConfig.Rarities[def.Rarity].IncomeMult * size.IncomeMult * mut.IncomeMult
-		* (1 + pct / 100) * (trainingMult or 1)
+	return PetsConfig.BaseIncomePerSec * PetsConfig.Rarities[def.Rarity].IncomeMult * PetsConfig.SectionIncome[def.Section]
+		* size.IncomeMult * mut.IncomeMult * (1 + pct / 100) * (incomeMult or 1)
 end
 
 return LuckMath

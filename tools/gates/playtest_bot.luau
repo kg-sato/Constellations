@@ -1,0 +1,387 @@
+--!nocheck
+-- playtest_bot (Client datamodel, during Play; started by tools/playtest_bot.py): plays the game like a person who does
+-- not stand still: walks (path finding, real collisions), launches, flies, watches the reveal, goes to the shop when it
+-- can pay, claims the freebies, fills Overdrive. Every event goes to ReplicatedStorage.BotLog as one JSON line.
+local OPT = OPTIONS -- { minutes, seed, perfect, miss, skip }
+local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
+local Http, Path, Log = game:GetService("HttpService"), game:GetService("PathfindingService"), game:GetService("LogService")
+local p = Players.LocalPlayer
+local R = RS:WaitForChild("Remotes")
+local function cfg(n)
+	return require(RS.Config[n]:Clone())
+end
+local World, Wings, Shop = cfg("WorldConfig"), cfg("WingsConfig"), cfg("ShopConfig")
+local rng = Random.new(OPT.seed)
+
+local old = RS:FindFirstChild("BotLog")
+if old then
+	old:Destroy()
+end
+local book = Instance.new("Folder")
+book.Name = "BotLog"
+book.Parent = RS
+local t0, n = os.clock(), 0
+local spent = { walk = 0, aim = 0, fly = 0, reveal = 0, shop = 0, other = 0 }
+local mode = "other"
+local function say(kind, text, data)
+	n += 1
+	local v = Instance.new("StringValue")
+	v.Name = tostring(n)
+	v.Value = Http:JSONEncode({ t = math.floor((os.clock() - t0) * 10) / 10, k = kind, x = text, d = data })
+	v.Parent = book
+end
+local function attr(name)
+	return p:GetAttribute(name)
+end
+local function num(name)
+	return tonumber(attr(name)) or 0
+end
+
+-- what the server tells the player ---------------------------------------------------------------------------------
+local prof = { PlotSlots = {}, Levels = {}, ClaimedIndexRewards = {}, UnlockedIndexIds = {}, OwnedPets = {} }
+local last = {} -- HubActionResult by action
+local conns = {}
+local function on(sig, fn)
+	table.insert(conns, sig:Connect(fn))
+end
+on(R.ProfileSnapshot.OnClientEvent, function(s)
+	for k, v in s do
+		prof[k] = v
+	end
+end)
+on(R.HubActionResult.OnClientEvent, function(a, ok, info)
+	last[a] = { ok = ok, info = info, t = os.clock() }
+	if not ok then
+		say("refused", a .. ": " .. tostring(info and info.reason))
+	end
+end)
+on(R.LaunchRejected.OnClientEvent, function(r)
+	say("refused", "Launch: " .. tostring(r))
+end)
+on(R.Notify.OnClientEvent, function(kind, d)
+	if kind ~= "RareDrop" then
+		say("toast", kind .. ": " .. tostring(type(d) == "table" and (d.Text or d.Name) or ""))
+	end
+end)
+local reveal = nil
+on(R.PetDropReveal.OnClientEvent, function(finalS, zone, rolled, newIds, brk)
+	reveal = { pets = rolled, zone = zone, seen = {}, t = os.clock() }
+	for _, r in rolled do
+		say("pet", r.SpeciesId, { rarity = r.Rarity, size = r.SizeTier, mut = r.MutMod, oneIn = r.OneIn, new = r.IsNew, zone = zone, s = math.floor(finalS), full = r.BagFull })
+	end
+	if type(brk) == "table" and brk.ZoneId then
+		say("section", tostring(brk.ZoneId) .. " " .. tostring(brk.Name))
+	end
+end)
+on(Log.MessageOut, function(m, t)
+	if t == Enum.MessageType.MessageError and not string.find(m, "TeamCreate") then
+		say("error", string.sub(m, 1, 220))
+	end
+end)
+
+-- watches -----------------------------------------------------------------------------------------------------------
+local prev = {}
+local slow, frames, worst = 0, 0, 0
+on(Run.Heartbeat, function(dt)
+	spent[mode] += dt
+	frames += 1
+	if dt > 1 / 25 then
+		slow += 1
+	end
+	worst = math.max(worst, dt)
+end)
+local alive = true
+task.spawn(function() -- the numbers a player watches, and whether the character is somewhere it should not be
+	local nextMinute, best = 60, { income = 0 }
+	while alive do
+		for _, a in { "WingTier", "BestZone", "MaxPedestals" } do
+			local v = attr(a)
+			if prev[a] ~= nil and v ~= prev[a] then
+				say("stat", a .. " " .. tostring(v))
+			end
+			prev[a] = v
+		end
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if root and attr("ActiveState") == "Hub" and mode ~= "reveal" then
+			if root.Position.Y < World.Hub.TopY - 6 and not prev.fell then
+				prev.fell = true
+				say("fault", string.format("fell under the hub floor at %d, %d, %d", root.Position.X, root.Position.Y, root.Position.Z))
+			elseif root.Position.Y > World.Hub.TopY then
+				prev.fell = false
+			end
+		end
+		if os.clock() - t0 >= nextMinute then
+			local income = 0
+			local plots = workspace:FindFirstChild("Plots")
+			local plot = plots and plots:FindFirstChild("Plot_" .. tostring(attr("AssignedPlotIndex")))
+			if plot then
+				for _, d in plot:GetDescendants() do
+					income += tonumber(d:GetAttribute("IncomePerSec")) or 0
+				end
+			end
+			say("minute", tostring(math.floor(nextMinute / 60)), {
+				dust = num("Stardust"), wp = num("WingPower"), wing = num("WingTier"), zone = num("BestZone"), flights = num("RunsCompleted"), pets = num("PetCount"),
+				income = math.floor(income * 10) / 10, luck = num("EffectiveLuck"), mem = math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb()),
+				slow = math.floor(slow / math.max(1, frames) * 1000) / 10, worst = math.floor(worst * 1000), spent = table.clone(spent),
+			})
+			slow, frames, worst = 0, 0, 0
+			nextMinute += 60
+		end
+		task.wait(0.25)
+	end
+end)
+
+-- doing things ------------------------------------------------------------------------------------------------------
+local function walk(to, near, why)
+	local was = mode
+	mode = "walk"
+	local char = p.Character or p.CharacterAdded:Wait()
+	local hum, root = char:WaitForChild("Humanoid"), char:WaitForChild("HumanoidRootPart")
+	local function dist()
+		local d = root.Position - to
+		return Vector2.new(d.X, d.Z).Magnitude
+	end
+	local start, d0, tries = os.clock(), dist(), 0
+	while dist() > near and os.clock() - start < 25 and tries < 4 do
+		tries += 1
+		local path = Path:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true })
+		local ok = pcall(path.ComputeAsync, path, root.Position, Vector3.new(to.X, World.Hub.TopY, to.Z))
+		local pts = if ok and path.Status == Enum.PathStatus.Success then path:GetWaypoints() else nil
+		if not pts then
+			say("fault", string.format("no walking path to %s from %d, %d", why, root.Position.X, root.Position.Z))
+			pts = { { Position = Vector3.new(to.X, World.Hub.TopY, to.Z), Action = Enum.PathWaypointAction.Walk } }
+		end
+		for _, w in pts do
+			if dist() <= near then
+				break
+			end
+			if w.Action == Enum.PathWaypointAction.Jump then
+				hum.Jump = true
+			end
+			hum:MoveTo(w.Position)
+			local at, lastPos, moved = os.clock(), root.Position, os.clock()
+			while (Vector2.new(root.Position.X, root.Position.Z) - Vector2.new(w.Position.X, w.Position.Z)).Magnitude > 3 and os.clock() - at < 6 and dist() > near do
+				if (root.Position - lastPos).Magnitude > 0.7 then
+					lastPos, moved = root.Position, os.clock()
+				elseif os.clock() - moved > 1.2 then
+					say("fault", string.format("stuck walking to %s at %d, %d", why, root.Position.X, root.Position.Z))
+					hum.Jump = true
+					break
+				end
+				task.wait(0.05)
+			end
+		end
+	end
+	hum:MoveTo(root.Position)
+	local took = os.clock() - start
+	task.wait(0.35) -- the server sees the character a moment later
+	if dist() > near then
+		say("fault", string.format("did not reach %s in %.0f s (%.0f studs away)", why, took, dist()))
+	elseif took > 8 then
+		say("note", string.format("long walk to %s: %.0f s, %.0f studs", why, took, d0))
+	end
+	mode = was
+	return dist() <= near
+end
+local function act(action, payload, wait)
+	last[action] = nil
+	R.HubAction:FireServer(action, payload or {})
+	local s = os.clock()
+	while not last[action] and os.clock() - s < (wait or 4) do
+		task.wait(0.05)
+	end
+	if not last[action] then
+		say("fault", action .. ": no answer from the server")
+	end
+	return last[action] and last[action].ok, last[action] and last[action].info
+end
+local function shown(o)
+	while o and not o:IsA("ScreenGui") do
+		if o:IsA("GuiObject") and not o.Visible then
+			return false
+		end
+		o = o.Parent
+	end
+	return o ~= nil and o.Enabled
+end
+local function texts(root)
+	local out = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("TextLabel") and d.Text ~= "" and d.TextTransparency < 0.5 and shown(d) then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+
+local function flight()
+	if not walk(World.Hub.LaunchPad, 14, "the launch pad") then
+		return false
+	end
+	mode = "aim"
+	local s = os.clock()
+	reveal = nil
+	local x = rng:NextNumber()
+	local timing = if x < OPT.perfect then "Perfect" elseif x > 1 - OPT.miss then "Miss" else "Good"
+	local runs = num("RunsCompleted")
+	p:SetAttribute("AutoTest", nil)
+	task.wait(0.1)
+	p:SetAttribute("AutoTest", "1:" .. timing)
+	while attr("ActiveState") ~= "Flying" and os.clock() - s < 15 do
+		task.wait(0.05)
+	end
+	if attr("ActiveState") ~= "Flying" then
+		say("fault", "the launch did not start: " .. tostring(attr("AutoTestState")))
+		p:SetAttribute("AutoTest", nil)
+		return false
+	end
+	local aim = os.clock() - s
+	mode = "fly"
+	s = os.clock()
+	while attr("ActiveState") == "Flying" and os.clock() - s < 60 do
+		task.wait(0.05)
+	end
+	local fly = os.clock() - s
+	mode = "reveal"
+	s = os.clock()
+	local gui = p.PlayerGui:FindFirstChild("RevealUI")
+	local odds, first, cards, under, inside = 0, nil, {}, 0, {}
+	while attr("ActiveState") ~= "Hub" and os.clock() - s < 45 do
+		if gui then
+			local number, name
+			for _, d in texts(gui) do
+				if string.find(d.Text, "1 in ") or string.find(d.Text, "1 IN ") then
+					number = d.Text
+					odds += 1
+					first = first or os.clock() - s
+				end
+				if d.Name == "PetName" then
+					name = d.Text
+				end
+			end
+			if name then
+				cards[name] = cards[name] or { odds = false }
+				cards[name].odds = cards[name].odds or number ~= nil
+			end
+		end
+		local cam = workspace.CurrentCamera.CFrame.Position
+		for _, part in workspace:GetPartBoundsInRadius(cam, 0.2) do
+			local me = game:GetService("Players").LocalPlayer.Character -- waking up starts inside your own head
+			if part.Transparency < 0.5 and part.LocalTransparencyModifier < 0.5 and not (me and part:IsDescendantOf(me)) then
+				under += 1
+				local nm = part.Parent.Name .. "." .. part.Name
+				inside[nm] = (inside[nm] or 0) + 1
+				break
+			end
+		end
+		task.wait(0.1)
+	end
+	local rv = os.clock() - s
+	if attr("ActiveState") ~= "Hub" then
+		say("fault", "the reveal did not end after 45 s")
+	end
+	for name, c in cards do
+		if not c.odds then
+			say("fault", "reveal card without its 1 in N number: " .. name)
+		end
+	end
+	if reveal and #reveal.pets > 0 and odds == 0 then
+		say("fault", "no 1 in N number anywhere in this reveal")
+	elseif not reveal then
+		say("fault", "a flight ended without pets")
+	end
+	if under > 5 then
+		local top, most = "", 0
+		for nm, c in inside do
+			if c > most then
+				top, most = nm, c
+			end
+		end
+		say("fault", string.format("the cutscene camera sat inside %s for about %.1f s", top, under / 10))
+	end
+	p:SetAttribute("AutoTest", nil)
+	local back = os.clock()
+	while (p.Character == nil or (p.Character:GetPivot().Position - World.Hub.LaunchPad).Magnitude > 120) and os.clock() - back < 10 do
+		task.wait(0.05)
+	end
+	say("flight", tostring(num("RunsCompleted")), { timing = timing, aim = aim, fly = fly, reveal = rv, odds = first, s = num("LastRunFinalS"), zone = num("LastRunZone"), dust = num("LastRunStardust"), wp = num("LastRunWingPower"), picks = num("LastRunPickups") })
+	if num("RunsCompleted") == runs then
+		say("fault", "the flight did not count")
+	end
+	mode = "other"
+	return true
+end
+
+local claimed = { chest = {} }
+local function hub()
+	mode = "shop"
+	-- wings
+	while true do
+		local w = Wings.List[num("WingTier") + 1]
+		if not w or num("Stardust") < w.Cost then
+			break
+		end
+		if not walk(World.Hub.WingShop, 9, "the Wing Shop") then
+			break
+		end
+		if act("BuyWing", { Tier = w.Tier }) then
+			say("buy", w.Name, { cost = w.Cost })
+			task.wait(1.5)
+		else
+			break
+		end
+	end
+	for _, l in Shop.Ladders do
+		while true do
+			local w = Wings.List[num("WingTier") + 1]
+			local _, level, cost = Shop.LadderValue(l.Key, prof.Levels)
+			if not cost or num("Stardust") < cost * (if l.Key == "Bag" then 3 else 1) or (w and cost > w.Cost * 0.6) or not act("BuyLevel", { Key = l.Key }) then
+				break
+			end
+			say("buy", l.Name .. " " .. (level + 1), { cost = cost })
+			prof.Levels[l.Key] = level + 1
+			task.wait(0.3)
+		end
+	end
+	if not claimed.daily and num("RunsCompleted") >= 3 then
+		claimed.daily = true
+		if act("ClaimDaily") then
+			say("free", "daily reward", last.ClaimDaily.info)
+		end
+	end
+	if num("RunsCompleted") >= 4 and not claimed.chests then
+		claimed.chests = true
+		for _, c in { "1h", "6h", "24h" } do
+			if act("ClaimChest", { Chest = c }) then
+				say("free", "chest " .. c, last.ClaimChest.info)
+			end
+		end
+	end
+	if num("OverdriveCharge") >= 100 and num("OverdriveRemaining") <= 0 and act("ActivateOverdrive") then
+		say("goal", "Overdrive on")
+	end
+	if num("RunsCompleted") % 3 == 0 and num("PetCount") > 0 then
+		act("EquipBest")
+	end
+	mode = "other"
+end
+
+task.spawn(function()
+	local ok, err = xpcall(function()
+		while os.clock() - t0 < OPT.minutes * 60 do
+			hub()
+			if not flight() then
+				task.wait(2)
+			end
+		end
+	end, debug.traceback)
+	if not ok then
+		say("fault", "bot stopped: " .. tostring(err))
+	end
+	alive = false
+	for _, c in conns do
+		c:Disconnect()
+	end
+	say("end", "done", spent)
+end)
+return "BOT started"

@@ -63,6 +63,8 @@ UITheme.Gradients = {
 	HeaderGold = { hex("#F3A607"), hex("#F8D020") },
 	HeaderPurple = { hex("#A45CF0"), hex("#7A2FE0") },
 	HeaderRed = { hex("#F0506A"), hex("#C21F3F") },
+	HeaderGreen = { hex("#7BE65A"), hex("#2FB83A") },
+	HeaderSilver = { hex("#A9AFBD"), hex("#6B7183") },
 	-- card faces (ScreenKit Kit.card o.Tone)
 	CardSilver = { hex("#DAD9E0"), hex("#B1B0B8") },
 	CardLime = { hex("#9AFF7B"), hex("#62DE50") },
@@ -415,10 +417,25 @@ function UITheme.panel(parent, o)
 	UITheme.corner(p, o.Corner or UITheme.PANEL_CORNER)
 	UITheme.stroke(p, math.min(o.Stroke or 0.01, 0.012), UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
 	-- Day 6: a quiet constellation pattern, so the slab is not one flat navy (nil until the tile is uploaded)
-	if o.Pattern ~= false and UITheme.pattern then
+	if o.Stud then -- Day 11 (Steal an Egg): a lighter studded slab
+		UITheme.tile(p, UITheme.Images.Stud, 0.07, 0.035, p.ZIndex)
+	elseif o.Pattern ~= false and UITheme.pattern then
 		UITheme.pattern(p, "ui_stars_tile", o.PatternAlpha or 0.03, o.PatternScale or 0.2, p.ZIndex)
 	end
 	return p
+end
+
+-- Day 11: slanted white gloss bands over a bright bar (window headers, the luck banner). alpha = the wide band's
+local K = NumberSequenceKeypoint.new
+function UITheme.glossBands(gui, alpha, corner)
+	local f = UITheme.frame(gui, { Name = "Bands", Color = UITheme.Colors.White, ZIndex = gui.ZIndex + 1 })
+	UITheme.corner(f, corner or 0.1)
+	local a, b = 1 - alpha, 1 - alpha * 0.7
+	local g = Instance.new("UIGradient")
+	g.Rotation = 24
+	g.Transparency = NumberSequence.new({ K(0, 1), K(0.555, 1), K(0.56, a), K(0.63, a), K(0.635, 1), K(0.665, 1), K(0.67, b), K(0.7, b), K(0.705, 1), K(1, 1) })
+	g.Parent = f
+	return f
 end
 
 -- Full-width saturated header bar of a window (Day 10): the colour runs left to right, the title is white at the left,
@@ -431,7 +448,8 @@ function UITheme.header(panel, text, kind, heightScale, corner)
 	UITheme.corner(bar, (corner or UITheme.PANEL_CORNER) / h)
 	local foot = UITheme.frame(bar, { Name = "Foot", Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0.5, 0.75), ZIndex = bar.ZIndex }) -- squares the lower corners
 	UITheme.gradient(foot, pair, 0)
-	UITheme.tile(bar, UITheme.Images.Stripes, 0.08, 0.25, bar.ZIndex)
+	UITheme.tile(bar, UITheme.Images.Stud, 0.1, 0.028, bar.ZIndex)
+	UITheme.glossBands(bar, 0.26, (corner or UITheme.PANEL_CORNER) / h)
 	UITheme.frame(bar, { Name = "Rule", Color = UITheme.Colors.Black, Size = UDim2.fromScale(1, 0.06), Position = UDim2.fromScale(0.5, 1), ZIndex = bar.ZIndex + 1 })
 	UITheme.label(bar, { Name = "Title", Text = text or "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, 0.66), Position = UDim2.fromScale(0.345, 0.49), ZIndex = bar.ZIndex + 2, Stroke = 0.1 })
 	return bar

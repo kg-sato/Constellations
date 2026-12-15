@@ -1,26 +1,26 @@
 --!nocheck
--- IndexScreen (S5, Wave 2; REF-182, master prompt 4.3 "Pet Index Screen"): ONE section per page. Top: section tabs
--- 1..6 (accent-tinted; a < N. NAME > stepper when six tabs would be under 48 px). Main: section name, a 4-wide row
--- of big cells (found = static 3D picture + name on the rarity gradient; not found = dark #181A22 silhouette +
--- "???"), thick green stud progress bar "n/4". Rewards card (+1 Pedestal for the first section claimed, +10% Speed
--- after) with lime CLAIM! (HubAction ClaimIndexReward { ZoneId }) / slate CLAIMED: bottom of the right column, or
--- under the progress bar on short (phone) bodies. Right column: World / Limited ("Coming in Update 1") and the found
--- total with the index Stardust bonus. args.ZoneId opens that section.
+-- IndexScreen (Day 11, References/I_Steal_an_Egg/index_1.jpg and J_Announcements/snipe_index.jpg): all six sections in
+-- ONE list instead of a page each. A section = its gate in the section's colours, its four pets (found = picture, name
+-- and the rarest "1 in N" the player rolled of it; not found = a dark shape, "???" and the rarity) and a green bar that
+-- ends in the reward, which turns into CLAIM! when the four are found. Under the list: UNLOCKED n/24. Right: the
+-- tapped pet big, with its best roll and what it earns, and its section's rewards with the claim button.
+-- args.ZoneId opens the list at that section.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local IndexScreen = {}
 
 local C = UITheme.Colors
-local MAIN_W = 0.66 -- main column share of the body width
-local INDEX_SPEED_PCT = 10 -- HubServer: every section claimed after the first one
-local REWARD_GREEN = Color3.fromHex("#22B83C")
+local LEFT_W = 0.69 -- list share of the body width
+local PIC_W = 0.2 -- section picture, share of a section row
 
 local function petsOf(zoneId)
 	local out = {}
@@ -35,207 +35,349 @@ local function petsOf(zoneId)
 	return out
 end
 
-local function paintTile(t, found)
-	local state = if found then "Found" else "Locked"
-	if t.State == state then
-		return
-	end
-	t.State = state
-	for _, ch in t.Cell:GetChildren() do
-		if ch:IsA("ViewportFrame") or ch:IsA("TextLabel") then
-			ch:Destroy()
+-- the reward of a section: the first one claimed gives a pen space, later ones speed; always Stardust as well
+local function rewardsOf(zoneId, claimed)
+	local first = true
+	for id, v in claimed do
+		if v == true and id ~= tostring(zoneId) then
+			first = false
 		end
 	end
-	local vf = Kit.viewport(t.Cell, "View", if t.Small then { 0.5, 0.5, 0.92, 0.92 } else { 0.5, 0.44, 0.9, 0.7 })
-	Kit.petPicture(vf, t.Def.Id, "Normal", "None", not found)
-	if not t.Small then -- phone tiles are too small for a readable name: the picture / silhouette carries it
-		Kit.text(t.Cell, { Name = "Name", Text = if found then t.Def.Name else "???", Rect = { 0.5, 0.86, 0.94, 0.24 }, Stroke = 0.12 })
-	elseif not found then
-		Kit.text(t.Cell, { Name = "Name", Text = "???", Rect = { 0.5, 0.5, 0.8, 0.4 }, Stroke = 0.12 })
+	return {
+		{ Icon = "icon_stardust", Text = "+" .. UITheme.fmtShort(EventsConfig.IndexReward.Stardust[zoneId]) },
+		if first then { Icon = "icon_pedestal", Text = "+1 PEN" } else { Icon = "icon_speed", Text = string.format("+%d%%", EventsConfig.IndexReward.SpeedPct) },
+	}
+end
+
+-- "GIANT GOLDEN", "GIANT", "GOLDEN" or nil for a plain pet
+local function kindOf(best)
+	local parts = {}
+	if best.SizeTier and best.SizeTier ~= "Normal" then
+		table.insert(parts, string.upper(best.SizeTier))
 	end
+	if best.MutMod and best.MutMod ~= "None" then
+		table.insert(parts, string.upper(best.MutMod))
+	end
+	return if #parts > 0 then table.concat(parts, " ") else nil
 end
 
 function IndexScreen.Build(body, args, api)
 	local d = api.Dims
+	local SHORT = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Secret = "???" }
 	local bag = Kit.bag()
-	local compact = d.H < 300 -- phone body: the rewards card stacks under the progress bar
-	local nZones = #ZonesConfig.List
-	local S = { Zone = math.clamp(math.max(1, Kit.Num("BestZone", 1)), 1, nZones) }
-	if type(args) == "table" and tonumber(args.ZoneId) then
-		S.Zone = math.clamp(math.floor(tonumber(args.ZoneId)), 1, nZones)
-	end
-	local refresh -- assigned below
-
-	-- main column: section picker
-	local th = Kit.tap(d, 0.11)
-	local main = Kit.box(body, "Main", { MAIN_W / 2, 0.5, MAIN_W, 1 })
-	local zoneTabs, stepLabel = nil, nil
-	if d.W * MAIN_W / nZones >= 50 then -- a tab is ~0.9 of its slot: 48 px slots gave 43 px tabs on phone 19:9 (< 44 px)
-		local names = {}
-		for _, z in ZonesConfig.List do
-			table.insert(names, { Key = z.Id, Text = tostring(z.Id) })
-		end
-		zoneTabs = Kit.tabs(main, names, { 0.5, th / 2, 1, th }, function(key)
-			S.Zone = key
-			refresh()
-		end)
-		zoneTabs.Set(S.Zone)
-		for id, b in zoneTabs.Buttons do
-			local z = ZonesConfig.Get(id)
-			local l = b:FindFirstChild("Label")
-			if z and l then
-				l.TextColor3 = UITheme.shade(z.Colors.Accent, 0.35)
-			end
-		end
-	else -- narrow phones: < N > stepper keeps both targets >= 46 px
-		local bw = th / (d.A * MAIN_W)
-		local function step(dir)
-			S.Zone = (S.Zone - 1 + dir) % nZones + 1
-			refresh()
-		end
-		Kit.button(main, { Name = "Prev", Text = "<", Kind = "Sky", Rect = { bw / 2, th / 2, bw, th }, OnActivated = function()
-			step(-1)
-		end })
-		Kit.button(main, { Name = "Next", Text = ">", Kind = "Sky", Rect = { 1 - bw / 2, th / 2, bw, th }, OnActivated = function()
-			step(1)
-		end })
-		stepLabel = Kit.text(main, { Name = "Step", Text = "", Rect = { 0.5, th / 2, 1 - 2 * bw - 0.04, th * 0.7 } })
-	end
-
-	-- section title, 4 big cells, progress bar (body-height fractions; the main box spans the full height)
-	local title = Kit.text(main, { Name = "Title", Text = "", XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, th + 0.05, 0.98, 0.07 } })
-	title.Visible = stepLabel == nil -- the < N. NAME > stepper already names the section: phones showed it twice
-	local barH = 0.075
-	local rewardH = Kit.tap(d, 0.12) + 0.05
-	local gridTop = th + (if stepLabel then 0.03 else 0.1)
-	local stackBottom = 1 - 0.02 - (if compact then rewardH + 0.025 else 0)
-	local cellW = 1 / 4 -- main-box width fraction
-	local cellH = math.min(stackBottom - gridTop - 0.025 - barH, cellW * MAIN_W * d.A / 0.64) -- Day 6: portrait cells (w / 0.64, was w / 0.8), so the four pets fill the room under the tabs
-	local cellsTop = gridTop + (stackBottom - gridTop - (cellH + 0.025 + barH)) / 2 -- cells + bar centred in the room left
-	local cellsBox = Kit.box(main, "Cells", { 0.5, cellsTop + cellH / 2, 1, cellH })
-	local barY = cellsTop + cellH + 0.025 + barH / 2
-	local bar = UITheme.progressBar(main, { Name = "Progress", Kind = "Lime", ZIndex = main.ZIndex + 1, Corner = 0.4, Stroke = 0.06 })
-	Kit.place(bar.Frame, 0.5, barY, 0.98, barH)
-	local barText = Kit.text(bar.Frame, { Name = "Count", Text = "0/4", Rect = { 0.5, 0.5, 0.5, 0.8 }, ZIndex = bar.Frame.ZIndex + 4, Stroke = 0.12 })
-
-	-- right column: World / Limited, found total
-	local rx, rw = MAIN_W + (1 - MAIN_W) / 2, (1 - MAIN_W) * 0.92
-	local limited = Kit.card(body, { Name = "Limited", Rect = { MAIN_W / 2, 0.5, MAIN_W, 1 }, Tone = "Row", ZIndex = body.ZIndex + 8 })
-	limited.Visible = false
-	UITheme.icon(limited, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.3), Position = UDim2.fromScale(0.5, 0.32), ZIndex = limited.ZIndex + 1 })
-	Kit.text(limited, { Name = "Soon", Text = "LIMITED PETS", Color = C.Gold, Rect = { 0.5, 0.6, 0.8, 0.14 } })
-	Kit.text(limited, { Name = "Info", Text = "Coming in Update 1!", Rect = { 0.5, 0.76, 0.8, 0.1 } })
-	local tabsH = th * 2 + 0.03
-	local rewards -- created below; hidden with the section page on the Limited tab
-	local tabs = Kit.tabs(body, { { Key = "World", Text = "World" }, { Key = "Limited", Text = "Limited" } }, { rx, tabsH / 2, rw, tabsH }, function(key)
-		limited.Visible = key == "Limited"
-		main.Visible = key ~= "Limited"
-		rewards.Visible = key ~= "Limited"
+	local alive = true
+	bag.add(function()
+		alive = false
 	end)
-	local wb, lb = tabs.Buttons.World.Parent, tabs.Buttons.Limited.Parent -- stack the two tabs vertically
-	Kit.place(wb, 0.5, th / 2 / tabsH, 1, th / tabsH)
-	Kit.place(lb, 0.5, 1 - th / 2 / tabsH, 1, th / tabsH)
-	tabs.Set("World")
-	local totalTop = tabsH + 0.03
-	local totalH = if compact then 1 - totalTop else math.min(0.26, 1 - totalTop - 0.03 - rewardH * 1.9)
-	local total = Kit.card(body, { Name = "Total", Rect = { rx, totalTop + totalH / 2, rw, totalH }, Tone = "Row", Corner = 0.12 })
-	Kit.text(total, { Name = "Head", Text = "FOUND", Color = C.Gold, Rect = { 0.5, 0.2, 0.9, 0.26 } })
-	local totalText = Kit.text(total, { Name = "Count", Text = "0/24", Rect = { 0.5, 0.5, 0.9, 0.32 } })
-	local bonusText = Kit.text(total, { Name = "Bonus", Text = "", Color = C.Cash, Rect = { 0.5, 0.8, 0.92, 0.24 } })
+	local S = { Pet = nil }
+	local tiles, sections = {}, {} -- species id -> tile; zone id -> { Bar, Count, Claim, Icon, N, All }
+	local refresh, select -- assigned below
 
-	-- rewards card: right column bottom (CLAIM under the text), or a wide row under the bar (CLAIM on its right)
-	local rewardText, claim
-	local claimFn = function()
-		Kit.HubAction("ClaimIndexReward", { ZoneId = S.Zone })
-	end
-	if compact then
-		local ry = barY + barH / 2 + 0.025 + rewardH / 2
-		rewards = Kit.card(main, { Name = "Rewards", Rect = { 0.5, ry, 0.98, rewardH }, Color = REWARD_GREEN, Corner = 0.14, Stroke = 0.02, Stud = false })
-		Kit.text(rewards, { Name = "Head", Text = "Rewards:", XAlign = Enum.TextXAlignment.Left, Rect = { 0.18, 0.5, 0.28, 0.5 }, Stroke = 0.12 })
-		rewardText = Kit.text(rewards, { Name = "Reward", Text = "", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Rect = { 0.5, 0.5, 0.3, 0.5 }, Stroke = 0.12 }) -- a gap after "Rewards:" (the boxes touched); 0.3 keeps "+1 Pen Space" on one line
-		local bh = (rewardH - 0.05) / rewardH
-		claim = Kit.button(rewards, { Name = "Claim", Text = "CLAIM!", Kind = "Slate", Rect = { 0.82, 0.5, 0.33, bh }, OnActivated = claimFn })
-	else
-		local rTop = totalTop + totalH + 0.03
-		local rH = 1 - rTop
-		rewards = Kit.card(body, { Name = "Rewards", Rect = { rx, rTop + rH / 2, rw, rH }, Color = REWARD_GREEN, Corner = 0.1, Stroke = 0.015, Stud = false })
-		local bh = Kit.tap(d, 0.12) / rH
-		Kit.text(rewards, { Name = "Head", Text = "Rewards:", Rect = { 0.5, 0.14, 0.9, 0.18 }, Stroke = 0.12 })
-		rewardText = Kit.text(rewards, { Name = "Reward", Text = "", Color = C.Gold, Rect = { 0.5, (0.24 + 1 - 0.06 - bh) / 2, 0.92, math.min(0.26, 1 - 0.06 - bh - 0.26) }, Stroke = 0.12 })
-		claim = Kit.button(rewards, { Name = "Claim", Text = "CLAIM!", Kind = "Slate", Rect = { 0.5, 1 - 0.05 - bh / 2, 0.86, bh }, OnActivated = claimFn })
+	local function claimZone(id)
+		Kit.HubAction("ClaimIndexReward", { ZoneId = id })
 	end
 
-	local shownZone, tiles = nil, {}
-	local function buildCells(z)
-		cellsBox:ClearAllChildren()
-		table.clear(tiles)
+	------------------------------------------------------------------------------------------------ the list
+	local footH = math.max(0.115, 26 / d.H)
+	local listH = 1 - footH - 0.03
+	local listPx = LEFT_W * d.W
+	local tray = Kit.card(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Tone = "Well", Corner = 0.03 })
+	local scroll = Kit.scroll(tray, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.975 } })
+	Kit.list(scroll)
+	local rowPx = math.max(listH * d.H * 0.56, d.T * d.H * 2.6)
+	local rowW = listPx * 0.985 - 6
+	for _, z in ZonesConfig.List do
+		local row = Kit.row(scroll, "Section" .. z.Id, rowW / rowPx, z.Id)
+		local sec = Kit.card(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Tone = "Row", Corner = 0.05 })
+		local zi = sec.ZIndex + 1
+
+		local pic = UITheme.frame(sec, { Name = "Place", ZIndex = zi })
+		Kit.place(pic, 0.012 + PIC_W / 2, 0.5, PIC_W, 0.94)
+		UITheme.gradient(pic, { z.Colors.Sky, UITheme.shade(z.Colors.Accent, -0.1) }, 90)
+		UITheme.corner(pic, 0.07)
+		UITheme.stroke(pic, 0.02, C.Black, Enum.ApplyStrokeMode.Border)
+		UITheme.tile(pic, UITheme.Images.Stars, 0.25, 0.5, zi)
+		UITheme.glow(pic, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(1.5, 1.5), C.White, 0.55, zi)
+		Kit.text(pic, { Name = "Name", Text = string.gsub(z.ShortName, " ", "\n"), Rect = { 0.5, 0.19, 0.94, 0.32 }, ZIndex = zi + 3, Stroke = 0.11 })
+		local pct = Kit.text(pic, { Name = "Percent", Text = "0%", Color = C.Gold, Rect = { 0.5, 0.9, 0.9, 0.15 }, ZIndex = zi + 3, Stroke = 0.12 })
+
+		local x0 = PIC_W + 0.024
+		local cw = (1 - x0 - 0.006) / 4
+		local barH = math.max(0.2, d.T * d.H / rowPx)
+		local cellH = 1 - barH - 0.1
 		for i, def in petsOf(z.Id) do
-			if i > 4 then
-				break
-			end
-			local cell = UITheme.frame(cellsBox, { Name = "Pet_" .. def.Id, ZIndex = cellsBox.ZIndex + 1 })
-			Kit.place(cell, (i - 0.5) * cellW, 0.5, cellW * 0.94, 0.96)
+			local cell = Instance.new("TextButton")
+			cell.Name = "Pet_" .. def.Id
+			cell.AnchorPoint = Kit.CENTER
+			cell.Text = ""
+			cell.AutoButtonColor = false
+			cell.BorderSizePixel = 0
+			cell.ZIndex = zi
+			Kit.place(cell, x0 + (i - 0.5) * cw, 0.03 + cellH / 2, cw * 0.94, cellH)
+			cell.Parent = sec
 			Kit.rarityFill(cell, def.Rarity)
-			UITheme.corner(cell, 0.1)
+			UITheme.corner(cell, 0.08)
 			Kit.cellArt(cell)
-			UITheme.stroke(cell, 0.03, nil, Enum.ApplyStrokeMode.Border)
-			tiles[def.Id] = { Cell = cell, Def = def, State = nil, Small = compact }
+			local stroke = UITheme.stroke(cell, 0.03, nil, Enum.ApplyStrokeMode.Border)
+			tiles[def.Id] = {
+				Cell = cell, Def = def, Stroke = stroke, State = nil,
+				Name = Kit.text(cell, { Name = "Name", Rect = { 0.5, 0.12, 0.96, 0.2 }, ZIndex = zi + 4, Stroke = 0.13 }),
+				Odds = Kit.text(cell, { Name = "Odds", Rect = { 0.5, 0.89, 0.96, 0.18 }, ZIndex = zi + 4, Stroke = 0.13 }),
+			}
+			cell.Activated:Connect(function()
+				Kit.Sfx("UIClick")
+				select(def.Id)
+			end)
 		end
+
+		local barY = 1 - 0.03 - barH / 2
+		local bar = UITheme.progressBar(sec, { Name = "Progress", Kind = "Lime", ZIndex = zi, Corner = 0.18, Stroke = 0.05 })
+		Kit.place(bar.Frame, (x0 + 0.988) / 2, barY, 0.988 - x0, barH)
+		local count = Kit.text(bar.Frame, { Name = "Count", Text = "0/4", Rect = { 0.45, 0.5, 0.5, 0.82 }, ZIndex = zi + 5, Stroke = 0.12 })
+		local icon = UITheme.icon(bar.Frame, "icon_speed", { Name = "Reward", Size = UDim2.fromScale(0.2, 1.1), Position = UDim2.fromScale(0.94, 0.5), ZIndex = zi + 5 })
+		local claim = Kit.button(bar.Frame, { Name = "Claim", Text = "CLAIM!", Kind = "Gold", Corner = 0.18, Rect = { 0.79, 0.5, 0.4, 1 }, ZIndex = zi + 6, OnActivated = function()
+			claimZone(z.Id)
+		end })
+		sections[z.Id] = { Row = row, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, N = 0, All = 4, Order = z.Id }
+	end
+
+	-- the pictures come in a row of four at a time, so the window opens at once
+	local function paint(t, found)
+		if t.State == found then
+			return
+		end
+		t.State = found
+		local old = t.Cell:FindFirstChild("View")
+		if old then
+			old:Destroy()
+		end
+		Kit.petPicture(Kit.viewport(t.Cell, "View", { 0.5, 0.52, 0.94, 0.8 }, t.Cell.ZIndex + 1), t.Def.Id, "Normal", "None", not found)
+	end
+	local function unlockedIds()
+		local p = Kit.Profile()
+		return if type(p.UnlockedIndexIds) == "table" then p.UnlockedIndexIds else {}
+	end
+	local painted = false
+	local function paintAll()
+		local start = if type(args) == "table" then tonumber(args.ZoneId) else nil
+		local order = {}
+		for id in sections do
+			table.insert(order, id)
+		end
+		table.sort(order, function(a, b)
+			if (a == start) ~= (b == start) then
+				return a == start
+			end
+			return a < b
+		end)
+		for _, id in order do
+			if not alive then
+				return
+			end
+			for _, def in petsOf(id) do
+				paint(tiles[def.Id], unlockedIds()[def.Id] == true)
+			end
+			Kit.assetPicture(Kit.viewport(sections[id].Pic, "Gate", { 0.5, 0.58, 1.06, 0.6 }, sections[id].Pic.ZIndex + 1), "CorridorProps", "ArchGate_" .. id, 0.35)
+			task.wait()
+		end
+		painted = true
+	end
+
+	------------------------------------------------------------------------------------------------ under the list
+	local total = UITheme.progressBar(body, { Name = "Unlocked", Kind = "Sky", ZIndex = body.ZIndex + 1, Corner = 0.14, Stroke = 0.05 })
+	Kit.place(total.Frame, LEFT_W / 2 + 0.02, 1 - footH / 2, LEFT_W - 0.04, footH)
+	local totalText = Kit.text(total.Frame, { Name = "Count", Text = "", Rect = { 0.5, 0.5, 0.8, 0.74 }, ZIndex = total.Frame.ZIndex + 4, Stroke = 0.11 })
+	UITheme.icon(body, "icon_index", { Name = "Book", Size = UDim2.fromScale(0.12, footH * 1.3), Position = UDim2.fromScale(0.032, 1 - footH / 2), ZIndex = total.Frame.ZIndex + 6 })
+
+	------------------------------------------------------------------------------------------------ the tapped pet
+	local rw = 1 - LEFT_W - 0.014
+	local rx = 1 - rw / 2
+	local claimPx = math.max(0.13, d.T)
+	local rewardH = claimPx + 0.24
+	local cardH = 1 - rewardH - 0.025
+	local detail = UITheme.frame(body, { Name = "Detail", ZIndex = body.ZIndex + 1 })
+	Kit.place(detail, rx, cardH / 2, rw, cardH)
+	local fill = Kit.rarityFill(detail, "Common", 0.1)
+	UITheme.corner(detail, 0.04)
+	UITheme.stroke(detail, 0.014, C.Black, Enum.ApplyStrokeMode.Border)
+	Kit.cellArt(detail, { Glow = 0.5 })
+	local dz = detail.ZIndex + 3
+	local dName = Kit.text(detail, { Name = "PetName", Rect = { 0.5, 0.62, 0.94, 0.12 }, ZIndex = dz, Stroke = 0.11 })
+	local dRarity = Kit.text(detail, { Name = "Rarity", Rect = { 0.5, 0.715, 0.9, 0.085 }, ZIndex = dz, Stroke = 0.12 })
+	local dOdds = Kit.text(detail, { Name = "Odds", Color = C.Gold, Rect = { 0.5, 0.82, 0.94, 0.115 }, ZIndex = dz, Stroke = 0.11 })
+	local dLine = Kit.text(detail, { Name = "Line", Color = C.Cash, Rect = { 0.5, 0.93, 0.94, 0.085 }, ZIndex = dz, Stroke = 0.12 })
+
+	local rewards = Kit.card(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Color = Color3.fromHex("#1B7A33"), Corner = 0.07, Stroke = 0.02, Stud = true, StudScale = 0.14 })
+	local rz = rewards.ZIndex + 2
+	Kit.text(rewards, { Name = "Head", Text = "REWARDS:", Rect = { 0.5, 0.11, 0.9, 0.16 }, ZIndex = rz, Stroke = 0.12 })
+	local rTop, rBottom = 0.2, 1 - (claimPx + 0.03) / rewardH
+	local rIcons = {}
+	for i = 1, 2 do
+		local box = UITheme.frame(rewards, { Name = "Gift" .. i, Color = C.Black, Transparency = 0.55, ZIndex = rz })
+		Kit.place(box, if i == 1 then 0.28 else 0.72, (rTop + rBottom) / 2, 0.4, (rBottom - rTop) * 0.92)
+		UITheme.corner(box, 0.12)
+		rIcons[i] = { Box = box, Text = Kit.text(box, { Name = "Text", Rect = { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }) }
+	end
+	local claim = Kit.button(rewards, { Name = "Claim", Text = "", Kind = "Slate", Rect = { 0.5, 1 - (claimPx / 2 + 0.018) / rewardH, 0.9, claimPx / rewardH }, ZIndex = rz, OnActivated = function()
+		if S.Pet then
+			claimZone(tiles[S.Pet].Def.Section)
+		end
+	end })
+
+	local stopPreview, shownKey, shownZone = nil, nil, nil
+	bag.add(function()
+		if stopPreview then
+			stopPreview()
+		end
+	end)
+
+	local function showDetail()
+		local t = S.Pet and tiles[S.Pet]
+		if not t then
+			return
+		end
+		local def, z = t.Def, ZonesConfig.Get(t.Def.Section)
+		local p = Kit.Profile()
+		local found = unlockedIds()[def.Id] == true
+		local best = if type(p.IndexBest) == "table" then p.IndexBest[def.Id] else nil
+		local key = def.Id .. tostring(found)
+		if shownKey ~= key then
+			shownKey = key
+			if stopPreview then
+				stopPreview()
+				stopPreview = nil
+			end
+			local old = detail:FindFirstChild("View")
+			if old then
+				old:Destroy()
+			end
+			local rc = Kit.rarityColor(def.Rarity)
+			fill.Color = ColorSequence.new(UITheme.shade(rc, 0.1), UITheme.shade(rc, -0.35))
+			local vf = Kit.viewport(detail, "View", { 0.5, 0.29, 0.96, 0.56 }, dz - 1)
+			if found then
+				stopPreview = Kit.petPreview(vf, def.Id, "Normal", "None")
+			else
+				Kit.petPicture(vf, def.Id, "Normal", "None", true, 1)
+			end
+		end
+		dName.Text = if found then def.Name else "???"
+		dRarity.Text = string.upper(def.Rarity)
+		dRarity.TextColor3 = UITheme.shade(Kit.rarityColor(def.Rarity), 0.35)
+		local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
+		if found then
+			local kind = if type(best) == "table" then kindOf(best) else nil
+			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(oneIn) else "FOUND"
+			dLine.Text = if kind then "BEST: " .. kind else string.format("+%s/s in your pen", UITheme.fmtShort(LuckMath.PedestalIncome({ SpeciesId = def.Id })))
+		else
+			dOdds.Text = "NOT FOUND YET"
+			dLine.Text = "Land in " .. z.Name
+		end
+		local claimed = if type(p.ClaimedIndexRewards) == "table" then p.ClaimedIndexRewards else {}
+		local s = sections[z.Id]
+		local isClaimed = claimed[tostring(z.Id)] == true
+		local zoneKey = z.Id .. tostring(next(claimed) ~= nil)
+		if shownZone ~= zoneKey then
+			shownZone = zoneKey
+			for i, r in rewardsOf(z.Id, claimed) do
+				local g = rIcons[i]
+				local old = g.Box:FindFirstChild("Icon")
+				if old then
+					old:Destroy()
+				end
+				UITheme.icon(g.Box, r.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.78), Position = UDim2.fromScale(0.5, 0.4), ZIndex = rz + 1 })
+				g.Text.Text = r.Text
+			end
+		end
+		if isClaimed then
+			Kit.setButton(claim, "CLAIMED!", "Slate", true)
+		elseif s.N >= s.All then
+			Kit.setButton(claim, "CLAIM!", "Lime", false)
+		else
+			Kit.setButton(claim, string.format("FIND %d MORE", s.All - s.N), "Slate", true)
+		end
+	end
+
+	select = function(id)
+		if S.Pet and tiles[S.Pet] then
+			tiles[S.Pet].Stroke.Color = C.Black
+		end
+		S.Pet = id
+		tiles[id].Stroke.Color = C.White
+		showDetail()
 	end
 
 	refresh = function()
 		local p = Kit.Profile()
-		local unlocked = if type(p.UnlockedIndexIds) == "table" then p.UnlockedIndexIds else {}
+		local unlocked = unlockedIds()
 		local claimed = if type(p.ClaimedIndexRewards) == "table" then p.ClaimedIndexRewards else {}
+		local bests = if type(p.IndexBest) == "table" then p.IndexBest else {}
 		local found = 0
-		for _, def in PetsConfig.List do
-			if unlocked[def.Id] == true then
+		for _, s in sections do
+			s.N, s.All = 0, 0
+		end
+		for id, t in tiles do
+			local s = sections[t.Def.Section]
+			local f = unlocked[id] == true
+			s.All += 1
+			if f then
+				s.N += 1
 				found += 1
 			end
-		end
-		totalText.Text = string.format("%d/%d", found, #PetsConfig.List)
-		bonusText.Text = string.format("+%s%% Stardust", tostring(math.floor(found * PetsConfig.IndexStardustPctPerPet * 10 + 0.5) / 10))
-
-		local z = ZonesConfig.Get(S.Zone)
-		if not z then
-			return
-		end
-		if shownZone ~= z.Id then
-			shownZone = z.Id
-			buildCells(z)
-		end
-		if zoneTabs then
-			zoneTabs.Set(z.Id)
-		end
-		if stepLabel then
-			stepLabel.Text = string.format("%d. %s", z.Id, z.ShortName)
-			stepLabel.TextColor3 = UITheme.shade(z.Colors.Accent, 0.35)
-		end
-		title.Text = string.upper(z.Name)
-		title.TextColor3 = UITheme.shade(z.Colors.Accent, 0.35)
-		local n, all = 0, 0
-		for id, t in tiles do
-			all += 1
-			local f = unlocked[id] == true
-			if f then
-				n += 1
+			if painted then
+				paint(t, f)
 			end
-			paintTile(t, f)
+			local best = bests[id]
+			local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
+			t.Name.Text = if f then t.Def.Name else "???"
+			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(oneIn)
+				elseif d.Touch then SHORT[t.Def.Rarity] or string.upper(t.Def.Rarity) -- phone cells fit about six letters at 12 px
+				else string.upper(t.Def.Rarity)
+			t.Odds.TextColor3 = if f and oneIn then C.Gold else C.White
 		end
-		bar.Set(if all > 0 then n / all else 0)
-		barText.Text = string.format("%d/%d", n, all)
-		rewardText.Text = if next(claimed) ~= nil then string.format("+%d%% Speed", INDEX_SPEED_PCT) else "+1 Pen Space"
-		if claimed[tostring(z.Id)] == true then
-			Kit.setButton(claim, "CLAIMED", "Slate", true)
-			rewardText.Text = "Claimed!"
-		elseif all > 0 and n >= all then
-			Kit.setButton(claim, "CLAIM!", "Lime", false)
-		else
-			Kit.setButton(claim, string.format("%d/%d", n, all), "Slate", true)
+		for id, s in sections do
+			local isClaimed = claimed[tostring(id)] == true
+			local ready = not isClaimed and s.All > 0 and s.N >= s.All
+			s.Bar.Set(s.N / math.max(s.All, 1))
+			s.Count.Text = if isClaimed then "COMPLETE!" else string.format("%d/%d", s.N, s.All)
+			s.Count.Position = UDim2.fromScale(if ready then 0.3 else 0.45, 0.5)
+			s.Percent.Text = string.format("%d%%", math.floor(s.N / math.max(s.All, 1) * 100 + 0.5))
+			s.Claim.Parent.Visible = ready
+			s.Icon.Visible = not ready
+		end
+		total.Set(found / #PetsConfig.List)
+		totalText.Text = string.format("UNLOCKED: %d/%d  (+%s%% Stardust)", found, #PetsConfig.List, tostring(math.floor(found * PetsConfig.IndexStardustPctPerPet * 10 + 0.5) / 10))
+		showDetail()
+	end
+
+	-- where to start: the section asked for, else one that can be claimed, else the furthest one with a pet missing
+	local want = if type(args) == "table" then tonumber(args.ZoneId) else nil
+	refresh()
+	if not (want and sections[want]) then
+		want = nil
+		local claimed = Kit.Profile().ClaimedIndexRewards or {}
+		for id, s in sections do
+			if s.N >= s.All and claimed[tostring(id)] ~= true then
+				want = math.min(want or id, id)
+			end
+		end
+		want = want or math.clamp(Kit.Num("BestZone", 1), 1, #ZonesConfig.List)
+	end
+	local pick = nil
+	for _, def in petsOf(want) do -- the rarest one found there, else the first
+		if not pick or unlockedIds()[def.Id] then
+			pick = def.Id
 		end
 	end
-	Kit.watch(bag, { "UnlockedIndexIds", "ClaimedIndexRewards" }, nil, refresh)
-	refresh()
+	select(pick)
+	task.spawn(paintAll)
+	if want > 1 then
+		task.delay(0.05, function() -- the list needs one layout pass before it has positions
+			if api.IsCurrent() then
+				scroll.CanvasPosition = Vector2.new(0, sections[want].Row.AbsolutePosition.Y - scroll.AbsolutePosition.Y)
+			end
+		end)
+	end
+	Kit.watch(bag, { "UnlockedIndexIds", "ClaimedIndexRewards", "IndexBest" }, nil, refresh)
 	return bag.clear
 end
 

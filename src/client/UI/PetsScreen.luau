@@ -27,12 +27,13 @@ local TILES_PER_FRAME = 8 -- a full 50-pet bag built in one frame was a 60 ms hi
 local NEXT_SIZE = { Normal = "Giant", Giant = "Colossal" }
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
 
--- REF-179 tile number: the pet's Stardust multiplier (rarity x size x variant, the same factors as PedestalIncome)
+-- REF-179 tile number: the pet's Stardust multiplier (rarity x section x size x variant, the same factors as PedestalIncome)
 local function petMult(pet)
 	local r = PetsConfig.Rarities[pet.Rarity or "Common"]
 	local s = PetsConfig.Sizes[pet.SizeTier or "Normal"]
 	local m = PetsConfig.Mutations[pet.MutMod or "None"]
-	local v = (if r then r.IncomeMult else 1) * (if s then s.IncomeMult else 1) * (if m then m.IncomeMult else 1)
+	local d = PetsConfig.ById[tostring(pet.SpeciesId)]
+	local v = (if r then r.IncomeMult else 1) * (if d then PetsConfig.SectionIncome[d.Section] else 1) * (if s then s.IncomeMult else 1) * (if m then m.IncomeMult else 1)
 	return "x" .. (if v < 100 then string.format("%.1f", v) else UITheme.fmtShort(math.floor(v + 0.5)))
 end
 
@@ -354,7 +355,9 @@ function PetsScreen.Build(body, args, api)
 		el.Stars.Text = Kit.stars(rarity)
 		local mutName = pet.MutMod or "None"
 		local size = Kit.sizeScale(pet.SizeTier)
+		local oneIn = tonumber(pet.OneIn)
 		el.Tags.Text = string.upper(rarity) .. "  " .. petMult(pet) -- size and variant ride the badges over the pet
+			.. (if oneIn and oneIn > 0 then "  |  1 in " .. LuckMath.FormatOneIn(oneIn) else "")
 		el.Tags.TextColor3 = rc
 		if el.Aura then
 			el.Aura.ImageColor3 = rc
@@ -369,7 +372,7 @@ function PetsScreen.Build(body, args, api)
 			el.VariantBadge.BackgroundColor3 = mdef.Color
 			el.VariantBadge.Label.Text = string.upper(mutName) .. (if overlayCard then "" else " " .. tostring(mdef.IncomeMult) .. "x")
 		end
-		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId))
+		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId), pet.SizeTier, pet.MutMod)
 		el.Stats[1].Text = pctText(stats.StardustPct)
 		el.Stats[2].Text = pctText(stats.WingPowerPct)
 		el.Stats[3].Text = pctText(stats.SpeedPct)

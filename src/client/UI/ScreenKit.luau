@@ -18,6 +18,8 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 
 local Kit = {}
 
@@ -98,6 +100,13 @@ function Kit.Remote(name)
 		return ctxRef.Remotes.Get(name)
 	end)
 	return if ok then r else nil
+end
+
+-- Wing Power a second at the Training Shrine, as HubServer's tick pays it (without the 2x pass)
+function Kit.trainRate()
+	local wing = WingsConfig.List[math.clamp(Kit.Num("EquippedWingTier", 1), 1, #WingsConfig.List)]
+	local od = if Kit.Num("OverdriveRemaining", 0) > 0 then EventsConfig.Overdrive.WingPowerMult else 1
+	return (ShopConfig.LadderValue("Training", Kit.Profile().Levels)) * wing.WingPowerMult * od
 end
 
 -- Day 9: teleport to a hub station ("WingShop" | "Shrine") behind a short white flash, then run after() once the

@@ -70,9 +70,9 @@ local okAll, err = pcall(function()
 	for i, z in ZonesConfig.List do
 		local o = OLD[i]
 		check("zone " .. i .. " end x1.5", math.abs(z.EndS - o[1] * 1.5) < 1e-6, tostring(z.EndS))
-		check("zone " .. i .. " stardust per run kept", math.abs(z.StardustPerStud * z.EndS - o[2] * o[1]) < 1e-6,
-			string.format("%.4f x %d = %.2f", z.StardustPerStud, z.EndS, z.StardustPerStud * z.EndS))
-		check("zone " .. i .. " wing power per run kept", math.abs(z.WingPowerPerStud * z.EndS - o[3] * o[1]) < 1e-6)
+		-- Day 11: landing pay follows the new balance (tools/playtest_sim.py); a deeper section always pays more
+		local before = ZonesConfig.List[i - 1]
+		check("zone " .. i .. " pays more than the one before", before == nil or z.StardustPerStud > before.StardustPerStud and z.WingPowerPerStud > before.WingPowerPerStud)
 		check("zone " .. i .. " pickups per run kept", math.abs(z.Pickup.Amount * SpawnPlan.PICKUPS_PER_ZONE - o[4] * 2) < 1e-6,
 			string.format("%d x %.4f", SpawnPlan.PICKUPS_PER_ZONE, z.Pickup.Amount))
 		check("zone " .. i .. " RefFlightTime", z.RefFlightTime == refT[i] and z.StormClouds == clouds[i])
@@ -94,6 +94,27 @@ local okAll, err = pcall(function()
 	local speed = { 60, 100, 140, 180, 220, 250 }
 	for i, w in WingsConfig.List do
 		check("wing " .. i .. " stamina x1.5, speed kept", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
+	end
+	-- Day 11 ladders, modifiers and settings
+	local SettingsConfig = require(tmp.Config.SettingsConfig)
+	for _, l in ShopConfig.Ladders do
+		check("ladder " .. l.Key .. " has one value more than prices", #l.Values == #l.Costs + 1)
+		for n = 1, #l.Costs do
+			check("ladder " .. l.Key .. " " .. n .. " goes up", l.Values[n + 1] > l.Values[n] and l.Costs[n] > (l.Costs[n - 1] or 0))
+		end
+		local v, n, cost, nextValue = ShopConfig.LadderValue(l.Key, {})
+		check("ladder " .. l.Key .. " starts at level 0", v == l.Values[1] and n == 0 and cost == l.Costs[1] and nextValue == l.Values[2])
+		local top, m, none = ShopConfig.LadderValue(l.Key, { [l.Key] = 999 })
+		check("ladder " .. l.Key .. " stops at the top", top == l.Values[#l.Values] and m == #l.Costs and none == nil)
+	end
+	check("merging 3 pets never loses income", PetsConfig.Sizes.Giant.IncomeMult >= 3 and PetsConfig.Sizes.Colossal.IncomeMult >= 3 * PetsConfig.Sizes.Giant.IncomeMult)
+	local plain, buffed = PetsConfig.EquipStatsFor("SkyChick"), PetsConfig.EquipStatsFor("SkyChick", "Giant", "Golden")
+	check("size and modifier raise the flying pet's stats", math.abs(buffed.Luck / plain.Luck - PetsConfig.Sizes.Giant.StatMult * PetsConfig.Mutations.Golden.StatMult) < 1e-9)
+	check("the pet's scale works like its size name", PetsConfig.EquipStatsFor("SkyChick", 1.75, "Golden").Luck == buffed.Luck)
+	check("settings refuse wrong values", SettingsConfig.Clean("MusicVolume", 0 / 0) == nil and SettingsConfig.Clean("MusicVolume", 9) == 1
+		and SettingsConfig.Clean("DropAlerts", "x") == nil and SettingsConfig.Clean("ShowMyPet", 1) == nil and SettingsConfig.Clean("Nope", true) == nil)
+	for k, v in SettingsConfig.Defaults do
+		check("setting " .. k .. " accepts its default", k == "MusicOn" or SettingsConfig.Clean(k, v) == v)
 	end
 	check("8 plots", #WorldConfig.Plots == 8)
 	local xs = {}
@@ -139,9 +160,9 @@ local okAll, err = pcall(function()
 	-- monotonic: more luck never lowers the top-tier chance
 	local lo, hi = LuckMath.GetZoneTable(6, 1), LuckMath.GetZoneTable(6, 10)
 	local none1 = LuckMath.RollChance(LuckMath.GetZoneTable(1, 1), LuckMath.ZonePool(1).Common, "Normal", "None")
-	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / 0.98 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "2.1", LuckMath.FormatOneIn(1 / none1))
+	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / 0.98 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "2.4", LuckMath.FormatOneIn(1 / none1))
 	local best = LuckMath.RollChance(lo, LuckMath.ZonePool(6).Secret, "Colossal", "Cosmic")
-	check("1 in N: Secret Colossal Cosmic", math.abs(best - 0.0005 * 0.015 * 0.001) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "133M", LuckMath.FormatOneIn(1 / best))
+	check("1 in N: Secret Colossal Cosmic", math.abs(best - 0.0005 * 0.03 * 0.005) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "13.3M", LuckMath.FormatOneIn(1 / best))
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
 		local e = if ev then ev else nil

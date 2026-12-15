@@ -4,7 +4,7 @@
 -- landings (no eggs, Day 2 P1). Odds come only from LuckMath.GetZoneTable, the same table the modal shows (GDD 6D.2).
 -- Pity (non-expiring PityCounter): after EventsConfig.PityMax rolls without Legendary+, the next roll in a zone that
 -- has Legendary+ pets is restricted to Legendary+; any Legendary+ resets it. A pet that is auto-deleted or does not
--- fit in the bag is not saved (Uid ""); a bag-full pet pays its rarity IncomeMult x 60 Stardust instead.
+-- fit in the bag is not saved (Uid ""); a bag-full pet pays 60 seconds of its pen income instead.
 -- API (CONTRACTS 7): RollLanding, GetRates, GrantPet.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -37,8 +37,8 @@ local ZONE_COUNT: number = #ZonesConfig.List
 local MAX_TIER: number = #PetsConfig.RarityOrder
 local RARE_DROP_TIER: number = PetsConfig.Rarities.Legendary.Tier -- Legendary+ is broadcast and never auto-deleted
 local MAX_MULTI_PET_TIER = 4
-local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays IncomeMult x 60 Stardust
-local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "PityCounter", "RollHistory" }
+local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
+local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory" }
 local GRANT_KEYS = { "OwnedPets", "UnlockedIndexIds" }
 
 local PetGachaServer = {}
@@ -106,7 +106,7 @@ local function addPet(data: any, b: Batch, speciesId: string, rarity: string, si
 		pet.AutoDeleted = true
 	elseif b.count >= data.BagCapacity then
 		pet.BagFull = true
-		b.stardust += math.floor(PetsConfig.Rarities[rarity].IncomeMult * BAG_FULL_SECONDS + 0.5)
+		b.stardust += math.floor(LuckMath.PedestalIncome(pet, 0, 0) * BAG_FULL_SECONDS + 0.5)
 	else
 		local uid = newUid(data)
 		data.OwnedPets[uid] = {
@@ -160,16 +160,32 @@ local function rollPets(player: Player, data: any, zone: number, luck: number, c
 		local mutMod = LuckMath.RollMutation(rng, event)
 		local pet = addPet(data, b, rate.speciesId, rate.rarity, sizeTier, mutMod, true)
 		local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event)
-		pet.Chance, pet.OneIn, pet.Guaranteed = chance, 1 / math.max(chance, 1e-15), #rates < #base
+		local oneIn = 1 / math.max(chance, 1e-15)
+		pet.Chance, pet.OneIn, pet.Guaranteed = chance, oneIn, #rates < #base
+		-- Day 11: the odds stay with the pet (bag, pen) and the index keeps each species' rarest roll
+		local saved = data.OwnedPets[pet.Uid]
+		if saved then
+			saved.OneIn = math.floor(oneIn * 10 + 0.5) / 10
+		end
+		local best = data.IndexBest[rate.speciesId]
+		if type(best) ~= "table" or (tonumber(best.OneIn) or 0) < oneIn then
+			data.IndexBest[rate.speciesId] = { OneIn = math.floor(oneIn * 10 + 0.5) / 10, SizeTier = sizeTier, MutMod = mutMod }
+		end
 		table.insert(data.RollHistory, { ZoneId = zone, SpeciesId = rate.speciesId, Rarity = rate.rarity, Unix = now })
 		while #data.RollHistory > EventsConfig.RollHistoryCap do
 			table.remove(data.RollHistory, 1)
 		end
-		if tier >= RARE_DROP_TIER and notifyRemote then
-			-- UserId lets the roller's client hold its own toast until the reveal ends
-			notifyRemote:FireAllClients("RareDrop", {
+		if notifyRemote and (tier >= RARE_DROP_TIER or oneIn >= EventsConfig.RareDrop.Own) then
+			-- UserId lets the roller's client hold its own banner until the reveal ends
+			local drop = {
 				Name = player.DisplayName, UserId = player.UserId, SpeciesId = rate.speciesId, Rarity = rate.rarity,
-			})
+				SizeTier = sizeTier, MutMod = mutMod, OneIn = oneIn,
+			}
+			if tier >= RARE_DROP_TIER or oneIn >= EventsConfig.RareDrop.Server then
+				notifyRemote:FireAllClients("RareDrop", drop)
+			else
+				notifyRemote:FireClient(player, "RareDrop", drop)
+			end
 		end
 	end
 end

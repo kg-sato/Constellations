@@ -15,9 +15,9 @@ EventsConfig.MajorIntervalMax = 30 * 60
 EventsConfig.MajorDurationSeconds = 180
 EventsConfig.ModifierRollChance = 0.20
 EventsConfig.Major = {
-	{ Id = "Solar", Name = "SOLAR FLARE", Mult = 3, LuckAdd = 0.25, Sky = "REF-022", Shader = "REF-164", Color = Color3.fromRGB(255, 170, 40), Weight = 50 },
-	{ Id = "Storm", Name = "ZEUS STORM", Mult = 5, LuckAdd = 0.40, Sky = "REF-023", Shader = "REF-165", Color = Color3.fromRGB(60, 220, 255), Weight = 35 },
-	{ Id = "Eclipse", Name = "ECLIPSE", Mult = 8, LuckAdd = 0.60, Sky = "REF-024", Shader = "REF-166", Color = Color3.fromRGB(140, 60, 220), Weight = 15 },
+	{ Id = "Solar", Name = "SOLAR FLARE", Mult = 6, LuckAdd = 0.25, Sky = "REF-022", Shader = "REF-164", Color = Color3.fromRGB(255, 170, 40), Weight = 50 },
+	{ Id = "Storm", Name = "ZEUS STORM", Mult = 12, LuckAdd = 0.40, Sky = "REF-023", Shader = "REF-165", Color = Color3.fromRGB(60, 220, 255), Weight = 35 },
+	{ Id = "Eclipse", Name = "ECLIPSE", Mult = 30, LuckAdd = 0.60, Sky = "REF-024", Shader = "REF-166", Color = Color3.fromRGB(140, 60, 220), Weight = 15 },
 }
 
 -- Creator Rewards curve: personal "Lucky Gust" boosts at these session seconds (GDD 6A: minute 7-8 and minute 11).
@@ -42,23 +42,36 @@ EventsConfig.Daily = {
 	GraceHours = 48,
 	CooldownHours = 20,
 	Rewards = {
-		{ Day = 1, Stardust = 100, LuckAdd = 0.10, LuckMinutes = 15 },
-		{ Day = 2, Stardust = 300, LuckAdd = 0.10, LuckMinutes = 15 },
-		{ Day = 3, Stardust = 800, LuckAdd = 0.15, LuckMinutes = 20 },
-		{ Day = 4, Stardust = 2000, LuckAdd = 0.15, LuckMinutes = 20 },
-		{ Day = 5, Stardust = 5000, LuckAdd = 0.20, LuckMinutes = 25 },
-		{ Day = 6, Stardust = 12000, LuckAdd = 0.25, LuckMinutes = 30 },
-		{ Day = 7, Stardust = 30000, LuckAdd = 0.50, LuckMinutes = 30, PetSpeciesId = "GoldenRobin" },
+		{ Day = 1, BaseStardust = 150, PenMinutes = 5, LuckAdd = 0.10, LuckMinutes = 15 },
+		{ Day = 2, BaseStardust = 400, PenMinutes = 8, LuckAdd = 0.10, LuckMinutes = 15 },
+		{ Day = 3, BaseStardust = 1000, PenMinutes = 12, LuckAdd = 0.15, LuckMinutes = 20 },
+		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.15, LuckMinutes = 20 },
+		{ Day = 5, BaseStardust = 3500, PenMinutes = 20, LuckAdd = 0.20, LuckMinutes = 25 },
+		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.25, LuckMinutes = 30 },
+		{ Day = 7, BaseStardust = 15000, PenMinutes = 60, LuckAdd = 0.50, LuckMinutes = 30, PetSpeciesId = "GoldenRobin" },
 	},
 }
 
--- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }): Stardust = BestZone multiplier x Base.
+-- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
 EventsConfig.Chests = {
-	["1h"] = { CooldownSeconds = 3600, BaseStardust = 150, OverdrivePct = 5 },
-	["6h"] = { CooldownSeconds = 6 * 3600, BaseStardust = 900, OverdrivePct = 15 },
-	["24h"] = { CooldownSeconds = 24 * 3600, BaseStardust = 4000, OverdrivePct = 40 },
+	["1h"] = { CooldownSeconds = 3600, BaseStardust = 60, PenMinutes = 3, OverdrivePct = 5 },
+	["6h"] = { CooldownSeconds = 6 * 3600, BaseStardust = 250, PenMinutes = 10, OverdrivePct = 15 },
+	["24h"] = { CooldownSeconds = 24 * 3600, BaseStardust = 800, PenMinutes = 30, OverdrivePct = 40 },
 }
 EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120 }
+
+-- Day 11: what a gift (a Daily.Rewards or Chests entry) pays: its base x the best section's multiplier, or PenMinutes of
+-- what the pen earns if that is more. Before, the three chests paid 5,050 in the first minutes (the second wings cost
+-- 800) and next to nothing an hour later. penPerSec = the player attribute PenPerSec (HubServer tick), 0 for the first
+-- claim ever of a chest or of the daily reward: 30 minutes of pen income in minute 5 would buy the third wings.
+function EventsConfig.Gift(def: any, bestZone: number, penPerSec: number): number
+	local mult = EventsConfig.ChestZoneMult[math.clamp(bestZone, 1, #EventsConfig.ChestZoneMult)]
+	return math.floor(math.max(def.BaseStardust * mult, penPerSec * 60 * def.PenMinutes))
+end
+
+-- Index section cleared (HubAction "ClaimIndexReward"): the first one claimed +1 pen space, later ones +SpeedPct speed;
+-- every one also Stardust[zoneId].
+EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7 } }
 
 -- Rested Bonus: offline time banks RestedSeconds (cap 24 h); ClaimRestedBonus pays pedestal income for
 -- RestedSeconds x RestedRate (positively framed, never a penalty).
@@ -70,6 +83,10 @@ EventsConfig.PlotOfflineCapSeconds = 0 -- offline earnings come only through the
 
 -- Sky Salute / Wing Clink ([G]): reply within WindowSeconds -> both get BuffSeconds of +LuckAdd luck and +SpeedPct speed.
 EventsConfig.Salute = { WindowSeconds = 2.5, BuffSeconds = 15, LuckAdd = 0.10, SpeedPct = 10, CooldownSeconds = 20, RemoteCooldownSeconds = 12 }
+
+-- Day 11, rare rolls (PetGachaServer -> LuckBanner): the roll's odds decide. Own = the roller's own banner from 1 in N,
+-- Server = everyone in the server sees it, Big = the only ones shown with the Rare Pet Alerts setting on "Big".
+EventsConfig.RareDrop = { Own = 200, Server = 1000, Big = 10000 }
 
 -- First-join hazard grace (storm clouds visible but harmless).
 EventsConfig.FirstJoinHazardGraceSeconds = 90

@@ -27,6 +27,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 
 local HUDController = {}
 
@@ -34,14 +35,15 @@ local C = UITheme.Colors
 local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
-local SCREENS = { -- ScreenManager name -> { module, title, header gradient }
+local SCREENS = { -- ScreenManager name -> { module, title, header gradient, studded slab }
 	{ "Wings", "WingShopScreen", "WINGS", "HeaderMagenta" },
-	{ "Index", "IndexScreen", "PET INDEX", "HeaderCyan" },
+	{ "Index", "IndexScreen", "PET INDEX", "HeaderCyan", true },
 	{ "Pets", "PetsScreen", "PETS", "HeaderMagenta" },
 	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderRed" },
 	{ "Odds", "OddsScreen", "DROP ODDS", "HeaderPurple" },
-	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderBlue" },
-	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
+	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderRed", true },
+	{ "Shop", "ShopScreen", "SHOP", "HeaderGreen", true },
+	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver", true },
 }
 
 local ctxRef = nil
@@ -93,6 +95,21 @@ end
 HUDController.OpenScreen = openScreen
 
 local function toast(kind, data)
+	if kind == "RareDrop" and type(data) == "table" and M.LuckBanner then
+		-- Day 11: the odds make it a banner; a Legendary below them stays a small toast. Rare Pet Alerts filters the
+		-- other players' finds only
+		local banner, own, oneIn = M.LuckBanner.Wants(data)
+		local alerts = ctxRef and ctxRef.State.Settings.DropAlerts
+		if not own and (alerts == "Off" or (alerts == "Big" and oneIn < EventsConfig.RareDrop.Big)) then
+			return
+		end
+		if banner then
+			M.LuckBanner.Drop(data)
+			return
+		elseif own then
+			return -- the reveal just showed it
+		end
+	end
 	if M.Toasts then
 		M.Toasts.Push(kind, data)
 	end
@@ -104,30 +121,9 @@ local function settings()
 	return (ctxRef and ctxRef.State.Settings) or {}
 end
 
-local function getToggle(key)
-	local s = settings()
-	if key == "HudMode" then
-		return s.HudMode == "Dynamic"
-	elseif key == "MusicOn" then
-		return s.MusicOn ~= false -- default on
-	end
-	return s[key] == true
-end
-
-local function onToggle(key, on)
-	if key == "HudMode" then
-		hubAction("SetSettings", { HudMode = if on then "Dynamic" else "Standard" })
-	else
-		hubAction("SetSettings", { [key] = on == true })
-	end
-end
-
 local function applySettings()
 	if UITheme.setReducedMotion then
 		UITheme.setReducedMotion(settings().ReducedMotion == true)
-	end
-	if M.Sidebar then
-		M.Sidebar.SyncToggles(getToggle)
 	end
 end
 
@@ -533,14 +529,15 @@ local function successText(action, i)
 	elseif action == "ClaimChest" then
 		return string.format("%s chest: +%s Stardust!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0))
 	elseif action == "ClaimIndexReward" then
-		return if i.Reward == "Pedestal" then "Index reward: +1 Pen Space!" else "Index reward: +10% Speed!"
+		return string.format("Index reward: +%s Stardust, %s!", UITheme.fmtShort(tonumber(i.Stardust) or 0), if i.Reward == "Pedestal" then "+1 Pen Space" else string.format("+%d%% Speed", EventsConfig.IndexReward.SpeedPct))
 	elseif action == "MergePets" then
 		local pet = PetsConfig.Get(tostring(i.SpeciesId or ""))
 		return string.format("Merged into a %s %s!", string.upper(tostring(i.SizeTier or "bigger")), if pet then pet.Name else "pet")
 	elseif action == "DeletePet" and tonumber(i.Deleted) then
 		return string.format("Deleted %d pet%s", i.Deleted, if i.Deleted == 1 then "" else "s")
-	elseif action == "BuyUpgrade" then
-		return if i.Upgrade == "Pedestals" then "Extra Pen Space bought!" else "Bigger Bag bought!"
+	elseif action == "BuyLevel" then
+		local l = ShopConfig.LadderByKey[tostring(i.Key)]
+		return if l then string.format("%s level %d!", l.Name, tonumber(i.Level) or 1) else nil
 	end
 	return nil
 end
@@ -702,14 +699,18 @@ local function layout(mt)
 	layoutCoach(mt)
 	layoutEvents(mt)
 	updateEvents()
+	local pushTop = if coach.H > 0 then coach.H + 0.012 else 0
+	if M.LuckBanner then
+		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop), if mt.Touch then 0.62 else 0.92)
+	end
 	if M.Toasts then
 		local maxW = 0.92
 		if mt.Touch then -- centred stack kept clear of the sidebar block on both sides
 			local edge = if sg and hudMode ~= "Flight" then sideEdge else 0.19
 			maxW = math.clamp(1 - 2 * (edge + 0.01), 0.36, 0.62)
 		end
-		local push = if coach.H > 0 then coach.H + 0.012 else 0
-		M.Toasts.SetFrame(if mt.Touch then 0.2 + push else math.max(0.115, 0.025 + push + 0.015), maxW)
+		local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it
+		M.Toasts.SetFrame(math.max(banner, if mt.Touch then 0.2 + pushTop else math.max(0.115, 0.04 + pushTop)), maxW)
 	end
 	if M.SaluteUI then
 		M.SaluteUI.Layout(mt)
@@ -806,7 +807,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI", "OfferCard" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI", "OfferCard", "LuckBanner" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -823,14 +824,11 @@ function HUDController.Init(ctx)
 
 	if M.ScreenManager then
 		M.ScreenManager.Mount(playerGui, ctx)
-		M.ScreenManager.Register("Settings", { Title = "SETTINGS", Header = "HeaderBlue", Build = function(body, args, api)
-			return if M.Sidebar then M.Sidebar.BuildSettings(body, args, api) else nil
-		end })
 		if M.ScreenKit then -- a screen whose module failed to load keeps its Wave 1 placeholder
 			for _, s in SCREENS do
 				local mod = M[s[2]]
 				if mod and type(mod.Build) == "function" then
-					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build })
+					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Stud = s[5], Build = mod.Build })
 				end
 			end
 		end
@@ -873,6 +871,29 @@ function HUDController.Init(ctx)
 			end
 		end
 	end
+	if M.LuckBanner then
+		M.LuckBanner.Mount(playerGui, {
+			CanShow = function()
+				return ctx.State.FlightState == "Hub" and not (M.ScreenManager and M.ScreenManager.IsOpen())
+			end,
+			Sfx = ctx.State.PlaySfx,
+			OnChange = function()
+				if lastMt then
+					layout(lastMt)
+				end
+			end,
+		})
+		ctx.State.Signals.FlightStateChanged:Connect(function(new)
+			if new == "Hub" then
+				task.delay(0.35, M.LuckBanner.Wake) -- after the reveal's way out
+			end
+		end)
+		if M.ScreenManager then
+			M.ScreenManager.Closed:Connect(function()
+				task.delay(0.2, M.LuckBanner.Wake)
+			end)
+		end
+	end
 	if M.LaunchUI then
 		M.LaunchUI.Mount(playerGui) -- idempotent: FlightClient mounts it too
 	end
@@ -885,15 +906,20 @@ function HUDController.Init(ctx)
 		M.Currency.Mount(hud)
 	end
 	if M.Sidebar then
-		M.Sidebar.Mount(hud, { OnOpen = openScreen, OnToggle = onToggle, GetToggle = getToggle })
+		M.Sidebar.Mount(hud, { OnOpen = openScreen })
 	end
 	buildRight(hud)
+	-- the luck chip and VIEW ODDS hide under an open window: on phones the Shop's side tabs land on them
+	local lpRight = Players.LocalPlayer
+	lpRight:GetAttributeChangedSignal("UIModalOpen"):Connect(function()
+		right.Group.Visible = lpRight:GetAttribute("UIModalOpen") ~= true
+	end)
 	buildEvents(hud)
 	buildCoach(hud)
 	buildWelcome(hud)
 	if M.OfferCard then
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
-			return hudMode ~= "Hub" or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen())
+			return hudMode ~= "Hub" or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp())
 		end, OnChange = function()
 			if lastMt then
 				layout(lastMt)
@@ -915,7 +941,16 @@ function HUDController.Init(ctx)
 		toast(kind, data)
 	end)
 	S.HubActionResult:Connect(onHubResult)
+	local lastMajor = nil
 	S.WorldEvent:Connect(function(state)
+		local id = type(state) == "table" and state.activeEvent or nil
+		if id and id ~= lastMajor and M.LuckBanner then
+			local ev = majorById(id)
+			if ev then
+				M.LuckBanner.Event(ev, (tonumber(state.endsAtUnix) or 0) - workspace:GetServerTimeNow())
+			end
+		end
+		lastMajor = id
 		worldEvent = state
 		updateEvents()
 	end)

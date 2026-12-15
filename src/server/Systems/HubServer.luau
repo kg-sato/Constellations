@@ -4,7 +4,7 @@
 -- plot ownership and pedestal attributes (section 5); a 1 Hz tick for plot income (banked every 5 s), Overdrive, the
 -- Training Shrine and the Closest Upgrade toast; character wings; section breakthroughs.
 -- Frozen API (section 7): RegisterAction, AwardBreakthroughs, GetPlotIndex, AttachWing; Wave 2: RefreshPedestals.
--- Equip actions need ActiveState "Hub"; BuyWing / Train / ClaimChest need the station within StationRadius.
+-- Equip actions need ActiveState "Hub"; BuyWing / Train need the station within StationRadius.
 -- Every Stardust move goes through ProfileManager.AddStardust/SpendStardust. Handlers never yield between a check and
 -- its mutation: pass lookups run before the checks, badge awards and pet grants after the mutation.
 local Players = game:GetService("Players")
@@ -18,6 +18,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScri
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
+local SettingsConfig = require(Config:WaitForChild("SettingsConfig", 10) :: ModuleScript) :: any
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local PedestalPlan = require(Shared:WaitForChild("PedestalPlan", 10) :: ModuleScript) :: any
@@ -42,7 +43,6 @@ local PEDESTALS: number = WorldConfig.PEDESTALS_PER_PLOT -- 10 per plot; MaxPede
 local AUTO_COLLECT_SECONDS = 5 -- pedestal Stardust is banked this often while the owner is in the hub (Day 9)
 local MAX_TICK_DT = 3 -- a server hitch never pays more than this many seconds at once
 local CLOSEST_UPGRADE_FRACTION = 0.8
-local INDEX_SPEED_PCT = 10 -- section clears after the first one (GDD 2: "+1 Pedestal or +10% Speed")
 local FTUE_OVERDRIVE_STEP = 5
 local FTUE_MAX_STEP = 50
 local MAX_BATCH = 200 -- DeletePet uids per call (largest bag)
@@ -54,9 +54,8 @@ local WING_MODEL = "ConstellationWings" -- unique, so avatar accessories named "
 local DEFAULT_ATTACH = CFrame.new(0, 0.25, 0.7)
 local NEXT_SIZE: { [string]: string } = { Normal = "Giant", Giant = "Colossal" }
 local PEDESTAL_DEFAULTS: { [string]: any } = {
-	Unlocked = false, PetSpecies = "", PetScale = 1, PetSize = "Normal", PetMut = "None", PetRarity = "", IncomePerSec = 0, Pending = 0,
+	Unlocked = false, PetSpecies = "", PetScale = 1, PetSize = "Normal", PetMut = "None", PetRarity = "", PetOneIn = 0, IncomePerSec = 0, Pending = 0,
 }
-local SETTING_BOOLS = { "ReducedMotion", "AutoSkip", "MusicOn" }
 
 local ctx: any = nil
 local pm: any = nil -- ProfileManager (loads before HubServer)
@@ -201,8 +200,8 @@ end
 
 -- Active Equip Slot score: the 4 EquipStatsFor stats (Role stat already x RoleBoost), each divided by its top-tier
 -- value so percent stats and additive luck add up on one scale.
-local function equipScore(speciesId: string): number
-	local s = PetsConfig.EquipStatsFor(speciesId)
+local function equipScore(pet: any): number
+	local s = PetsConfig.EquipStatsFor(pet.SpeciesId, pet.SizeTier, pet.MutMod)
 	local top = PetsConfig.EquipStats
 	local n = #PetsConfig.RarityOrder
 	local stats = s.StardustPct / top.StardustPct[n] + s.WingPowerPct / top.WingPowerPct[n]
@@ -210,20 +209,20 @@ local function equipScore(speciesId: string): number
 end
 
 -- LuckMath.PedestalIncome inputs shared by every slot: equipped pet StardustPct, unique pets in the index, and the
--- DoubleStardust pass multiplier.
+-- Income ladder x the DoubleStardust pass.
 local function incomeContext(player: Player, data: any): (number, number, number)
 	local eq = equippedPet(data)
-	local pct = if eq then PetsConfig.EquipStatsFor(eq.SpeciesId).StardustPct else 0
+	local pct = if eq then PetsConfig.EquipStatsFor(eq.SpeciesId, eq.SizeTier, eq.MutMod).StardustPct else 0
 	local indexCount = 0
 	for _ in data.UnlockedIndexIds do
 		indexCount += 1
 	end
-	return pct, indexCount, stardustMult(player)
+	return pct, indexCount, stardustMult(player) * (ShopConfig.LadderValue("Income", data.Levels))
 end
 
 local function slotRate(data: any, k: number, pct: number, indexCount: number, mult: number): number
 	local pet = slotPet(data, k)
-	return if pet then LuckMath.PedestalIncome(pet, pct, indexCount) * mult else 0
+	return if pet then LuckMath.PedestalIncome(pet, pct, indexCount, mult) else 0
 end
 
 -- Moves the whole Stardust out of a slot (the fraction stays banked) and returns it.
@@ -265,6 +264,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 			setIf(ped, "PetSize", if pet then pet.SizeTier or "Normal" else "Normal")
 			setIf(ped, "PetMut", if pet then pet.MutMod or "None" else "None")
 			setIf(ped, "PetRarity", if pet then pet.Rarity or "" else "")
+			setIf(ped, "PetOneIn", if pet then tonumber(pet.OneIn) or 0 else 0)
 			setIf(ped, "IncomePerSec", math.floor(slotRate(data, k, pct, indexCount, mult) * 100 + 0.5) / 100)
 			setIf(ped, "Pending", math.floor(data.PlotSlots[k].PendingStardust))
 		end
@@ -759,7 +759,7 @@ actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
 	local best: { uid: string, score: number, income: number }? = nil
 	for uid, pet in data.OwnedPets do
 		if ownedPet(data, uid) then
-			local e = { uid = uid, score = equipScore(pet.SpeciesId), income = LuckMath.PedestalIncome(pet, 0, 0) }
+			local e = { uid = uid, score = equipScore(pet), income = LuckMath.PedestalIncome(pet, 0, 0) }
 			if not best or e.score > best.score or (e.score == best.score and (e.income < best.income or (e.income == best.income and e.uid < best.uid))) then
 				best = e
 			end
@@ -949,6 +949,19 @@ actions.ActivateOverdrive = function(player: Player, _p: any): (boolean, Info?)
 	return true, { Seconds = od.DurationSeconds }
 end
 
+-- the pen part of a chest or daily gift. The pen rate is computed now (the PenPerSec attribute is up to 1 s old and nil
+-- before the first tick) and without the x2 Stardust pass, which the claim applies once to the whole gift.
+local function gift(player: Player, data: any, def: any, last: number): number
+	local pen = 0
+	if last > 0 then
+		local pct, indexCount, mult = incomeContext(player, data)
+		for k = 1, maxPed(player) do
+			pen += slotRate(data, k, pct, indexCount, mult)
+		end
+	end
+	return EventsConfig.Gift(def, data.BestZone, pen / stardustMult(player))
+end
+
 -- 7-day streak: CooldownHours between claims, back to day 1 after GraceHours, wraps after day 7. Luck starts at CLAIM.
 actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
 	local data = pm.GetData(player)
@@ -965,7 +978,7 @@ actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
 	data.LastDailyClaimUnix = now
 	data.DailyLuckAdd = r.LuckAdd
 	data.DailyLuckExpiresUnix = now + r.LuckMinutes * 60
-	local amount = math.floor(r.Stardust * stardustMult(player))
+	local amount = math.floor(gift(player, data, r, last) * stardustMult(player))
 	pm.AddStardust(player, amount, "TimedReward", "Daily" .. day)
 	local pet = nil
 	local gacha = ctx.Get("PetGachaServer")
@@ -993,12 +1006,11 @@ actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
 	if now - last < def.CooldownSeconds then
 		return fail("Chest not ready yet", { NextUnix = last + def.CooldownSeconds })
 	end
-	if not nearStation(player, WorldConfig.Hub.DailyChest) then
-		return fail("Walk to the chest first")
+	if not inHub(player) then
+		return fail("Land first, then claim")
 	end
 	data.IslandChestClaims[key] = now
-	local zoneMult = EventsConfig.ChestZoneMult[math.clamp(data.BestZone, 1, #EventsConfig.ChestZoneMult)]
-	local amount = math.floor(def.BaseStardust * zoneMult * stardustMult(player))
+	local amount = math.floor(gift(player, data, def, last) * stardustMult(player))
 	pm.AddStardust(player, amount, "TimedReward", "Chest" .. key)
 	data.OverdriveCharge = math.min(EventsConfig.Overdrive.Max, data.OverdriveCharge + def.OverdrivePct)
 	commit(player, data, { "IslandChestClaims", "OverdriveCharge" })
@@ -1045,6 +1057,7 @@ actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
 			return fail("Find every pet of this section first")
 		end
 	end
+	local amount = math.floor((EventsConfig.IndexReward.Stardust[zoneId] or 0) * stardustMult(player)) -- read before any write
 	local first = next(data.ClaimedIndexRewards) == nil
 	data.ClaimedIndexRewards[key] = true
 	local reward
@@ -1052,38 +1065,41 @@ actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
 		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + 1)
 		reward = "Pedestal"
 	else
-		data.SpeedPctBonus += INDEX_SPEED_PCT
+		data.SpeedPctBonus += EventsConfig.IndexReward.SpeedPct
 		reward = "Speed"
 	end
+	pm.AddStardust(player, amount, "TimedReward", "Index" .. zoneId)
 	commit(player, data, { "ClaimedIndexRewards", "MaxPedestals" })
-	return true, { ZoneId = zoneId, Reward = reward }
+	return true, { ZoneId = zoneId, Reward = reward, Stardust = amount }
 end
 
-actions.BuyUpgrade = function(player: Player, p: any): (boolean, Info?)
+-- One level of a ShopConfig.Ladders upgrade, from anywhere (Day 11: no walk to a station for an upgrade).
+actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
-	local key = p and p.Upgrade
-	local def = if type(key) == "string" then ShopConfig.Upgrades[key] else nil
+	local key = p and p.Key
+	local def = if type(key) == "string" then ShopConfig.LadderByKey[key] else nil
 	if not def then
 		return fail("Bad request")
 	end
-	if data.UpgradesBought[key] then
-		return fail("Already bought")
+	local value, level, cost, nextValue = ShopConfig.LadderValue(key, data.Levels)
+	if not cost or not nextValue then
+		return fail("Already at the highest level")
 	end
-	if key == "Pedestals" and maxPed(player) >= PEDESTALS then
+	if key == "Space" and maxPed(player) >= PEDESTALS then
 		return fail("Your pen is already full size")
 	end
-	if pm.SpendStardust(player, def.Cost, "Shop", "Upgrade" .. key) ~= true then
-		return fail("Not enough Stardust", { Cost = def.Cost })
+	if pm.SpendStardust(player, cost, "Shop", key .. (level + 1)) ~= true then
+		return fail("Not enough Stardust", { Cost = cost })
 	end
-	data.UpgradesBought[key] = true
-	if key == "BagCapacity" then
-		data.BagCapacity = math.max(data.BagCapacity, def.Value)
-	elseif key == "Pedestals" then
-		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + def.Add)
+	data.Levels[key] = level + 1
+	if key == "Bag" then
+		data.BagCapacity = math.max(data.BagCapacity, nextValue)
+	elseif key == "Space" then
+		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + nextValue - value)
 	end
 	funnel(player, "FirstUpgrade")
-	commit(player, data, { "UpgradesBought", "BagCapacity", "MaxPedestals" })
-	return true, { Upgrade = key }
+	commit(player, data, { "Levels", "BagCapacity", "MaxPedestals" })
+	return true, { Key = key, Level = level + 1, Value = nextValue }
 end
 
 local function setTraining(player: Player, st: PlayerState, on: boolean)
@@ -1139,7 +1155,7 @@ actions.SetFtueStep = function(player: Player, p: any): (boolean, Info?)
 	return true, { Step = step }
 end
 
--- Whitelisted keys and values only; anything else in the payload is ignored.
+-- Keys and values of SettingsConfig only; anything else in the payload is ignored.
 actions.SetSettings = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	if type(p) ~= "table" then
@@ -1147,16 +1163,14 @@ actions.SetSettings = function(player: Player, p: any): (boolean, Info?)
 	end
 	local settings = data.Settings
 	local n = 0
-	if p.HudMode == "Standard" or p.HudMode == "Dynamic" then
-		settings.HudMode = p.HudMode
-		n += 1
-	end
-	for _, k in SETTING_BOOLS do
-		if type(p[k]) == "boolean" then
-			settings[k] = p[k]
+	for _, d in SettingsConfig.List do
+		local v = SettingsConfig.Clean(d.Key, p[d.Key])
+		if v ~= nil then
+			settings[d.Key] = v
 			n += 1
 		end
 	end
+	settings.MusicOn = settings.MusicVolume > 0
 	if n == 0 then
 		return fail("Bad request")
 	end
@@ -1346,20 +1360,24 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	end
 	-- plot income: accrues all the time, banked every AUTO_COLLECT_SECONDS in the hub (so a run pays out on return)
 	local pct, indexCount, mult = incomeContext(player, data)
+	local penPerSec = 0
 	for k = 1, maxPed(player) do
 		local rec = data.PlotSlots[k]
 		local rate = slotRate(data, k, pct, indexCount, mult)
+		penPerSec += rate
 		if rate > 0 then
 			rec.PendingStardust += rate * dt
 			rec.LastTickUnix = nowUnix
 		end
 	end
+	setIf(player, "PenPerSec", math.floor(penPerSec * 10 + 0.5) / 10)
+	setIf(player, "GiftMult", stardustMult(player)) -- DailyScreen shows the gifts as the claim pays them
 	st.collectAcc += dt
 	if st.collectAcc >= AUTO_COLLECT_SECONDS and inHub(player) then
 		st.collectAcc = 0
 		collect(player, data, 1, PEDESTALS)
 	end
-	-- Training Shrine: 1 x wing WingPowerMult x Overdrive x DoubleWingPower per second
+	-- Training Shrine: the Training ladder x wing WingPowerMult x Overdrive x DoubleWingPower per second
 	if st.training then
 		if not nearStation(player, WorldConfig.Hub.Shrine) or not inHub(player) then
 			setTraining(player, st, false)
@@ -1367,7 +1385,7 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 			local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
 			local odMult = if data.OverdriveRemaining > 0 then od.WingPowerMult else 1
 			local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
-			st.trainAcc += wing.WingPowerMult * odMult * passMult * dt
+			st.trainAcc += (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult * dt
 			local whole = math.floor(st.trainAcc)
 			if whole >= 1 then
 				st.trainAcc -= whole

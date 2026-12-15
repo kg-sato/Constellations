@@ -11,7 +11,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 LP = "local p = game:GetService('Players').LocalPlayer "
 SP = "local p = game:GetService('Players'):GetPlayers()[1] "
 POS = "local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart') return r and string.format('%.0f,%.0f', r.Position.X, r.Position.Z) or '?'"
-CARD = (LP + "local g = p.PlayerGui.HUD:FindFirstChild('OfferCard') return g and g.Visible and (g.Body.Top.Text .. ' | ' .. g.Body.Line.Text) or 'hidden'")
+CARD = (LP + "local g = p.PlayerGui.HUD:FindFirstChild('OfferCard') return g and g.Visible and (g.Body.Title.Text .. ' | ' .. g.Body.Top.Text .. ' | ' .. g.Body.Line.Text) or 'hidden'")
 fails = 0
 
 

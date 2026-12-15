@@ -6,7 +6,7 @@
 --   1 -> 2  first launch             (FlightState Launching / Flying / Diving / Revealing)
 --   2 -> 3  first landing pet        (PetCount > 0)
 --   3 -> 4  pet on a pedestal        (any PlotSlots[i].PetUid; the Pets screen "PLACE ON #1" flow counts)
---   4 -> 5  first upgrade            (WingTier >= 2 or any UpgradesBought; the server then sets TutorialDone and
+--   4 -> 5  first upgrade            (WingTier >= 2 or any Levels; the server then sets TutorialDone and
 --                                     raises Overdrive to EventsConfig.Overdrive.TutorialGrant)
 --   5 -> 6  Overdrive used once      (OverdriveRemaining > 0; "Tap ⚡ to activate Overdrive!" shows once it is full)
 -- Later progress counts for earlier steps, so a returning player skips ahead. One short coach pill at a time
@@ -113,10 +113,10 @@ local function upgraded()
 	if num(lp:GetAttribute("WingTier")) >= 2 then
 		return true
 	end
-	local u = profile().UpgradesBought
+	local u = profile().Levels
 	if type(u) == "table" then
-		for _, v in u do
-			if v then
+		for _, level in u do
+			if num(level) > 0 then
 				return true
 			end
 		end

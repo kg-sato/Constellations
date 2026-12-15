@@ -372,7 +372,11 @@ function M.Init(c: any)
 		baseFov = cam.FieldOfView
 		fov = baseFov
 	end
-	State.Signals.CameraShake:Connect(onShake)
+	State.Signals.CameraShake:Connect(function(magnitude: number, duration: number)
+		if State.Settings.CameraShake ~= false then
+			onShake(magnitude, duration)
+		end
+	end)
 	State.Signals.FovPunch:Connect(onFovPunch)
 	RunService:BindToRenderStep("ConstellationCamera", Enum.RenderPriority.Camera.Value + 1, c.PerfStats.Wrap("CameraController", update))
 end

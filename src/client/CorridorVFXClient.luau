@@ -94,7 +94,7 @@ local nextAmbEvent = 0
 -- builders -----------------------------------------------------------------------------------------------------------
 
 local function reduced(): boolean
-	return State.Settings.ReducedMotion == true
+	return State.Settings.ReducedMotion == true or State.Settings.LowEffects == true
 end
 
 local function decor(p: BasePart)

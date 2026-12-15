@@ -1,0 +1,383 @@
+--!nocheck
+-- LuckBanner (Day 11, the owner's request: rare rolls announced like Throw Food For Animals and Snipe For Baddies, see
+-- References/J_Announcements): one wide bright panel under the top edge with the big lucky clover breaking out of its
+-- left end and a tilted luck tag slammed on its right corner:
+--     YOU FOUND / HUGE WORDS IN THE MODIFIER'S COLOUR / 1 in 10.3K
+-- The odds alone pick the tier (EventsConfig.RareDrop + TIERS): rarer = bigger, longer on screen, and from the second
+-- tier on the panel runs through the rainbow. The same panel announces the Major Sky Events in the event's colour.
+-- One at a time, in the hub only (never over a reveal or an open window); at most QUEUE wait, the rarest are kept.
+-- Read-only: nothing on it takes taps. HUDController gives it its top edge (SetTop) and moves the toasts under it.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = ReplicatedStorage:WaitForChild("Config")
+local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+
+local LuckBanner = {}
+
+local C = UITheme.Colors
+local hex = Color3.fromHex
+local CENTER = Vector2.new(0.5, 0.5)
+local W, H = 0.83, 0.205 -- panel size in layout units (shares of the screen height)
+local QUEUE = 4
+local GAP_SECONDS = 0.35
+
+-- rarest first. K = size, Life = seconds on screen, Rays = the sunburst behind the clover
+local TIERS = {
+	{ Min = 1e5, Tag = "IMPOSSIBLE!!!", K = 1.1, Life = 7.2, Rays = hex("#120A22"), TagPair = { hex("#FF8AF3"), hex("#B23CFF") }, Cycle = true },
+	{ Min = 1e4, Tag = "GODLY LUCK!!!", K = 1.065, Life = 6.5, Rays = hex("#A646FF"), TagPair = { hex("#C9F6FF"), hex("#4FA8FF") }, Cycle = true },
+	{ Min = 1e3, Tag = "LEGENDARY LUCK!!", K = 1.035, Life = 6, Rays = hex("#FF9A1F"), TagPair = { hex("#FFF2A6"), hex("#FFB31F") }, Cycle = true },
+	{ Min = 0, Tag = "INSANE LUCK!", K = 1, Life = 5.5, Rays = hex("#D8FBFF"), TagPair = { hex("#B8FFF0"), hex("#2BE8B4") } },
+}
+local FACE = { hex("#4FE6F2"), hex("#2BFF74") } -- the first tier's still face
+local CREAM = { hex("#FFFEF4"), hex("#FFEFB8") }
+local WORDS = { -- the name line's colours per modifier (top, bottom)
+	Golden = { hex("#FFF08A"), hex("#FFA412") },
+	Cosmic = { hex("#D6DCFF"), hex("#7A63FF") },
+	Solar = { hex("#FFE08A"), hex("#FF7A14") },
+	Storm = { hex("#D4FBFF"), hex("#35B6FF") },
+	Eclipse = { hex("#EBC4FF"), hex("#A03CF5") },
+}
+local SIZE_WORDS = { Giant = { hex("#FFF3A8"), hex("#F4B93F") }, Colossal = { hex("#FFC39A"), hex("#F0622E") } }
+local RAINBOW = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, hex("#FF6B6B")),
+	ColorSequenceKeypoint.new(0.22, hex("#FFC23F")),
+	ColorSequenceKeypoint.new(0.42, hex("#B6FF52")),
+	ColorSequenceKeypoint.new(0.62, hex("#4FE0FF")),
+	ColorSequenceKeypoint.new(0.82, hex("#B58BFF")),
+	ColorSequenceKeypoint.new(1, hex("#FF8AE2")),
+})
+
+local gui, root = nil, nil
+local top, maxW = 0.125, 0.92 -- under the hint pill: the luck tag stuck up into it at 0.1
+local lastMt = nil
+local queue = {}
+local showing = nil -- { K, H, Rest, Token }
+local canShow = nil
+LuckBanner.OnChange = nil -- fn(): the banner appeared or left (HUDController re-places the toasts)
+LuckBanner.Sfx = nil -- fn(key)
+
+local function calm()
+	return UITheme.Motion and UITheme.Motion.reduced
+end
+
+local function tween(inst, time, style, dir, goal)
+	TweenService:Create(inst, TweenInfo.new(time, style, dir), goal):Play()
+end
+
+local function scaleOf(inst, from)
+	local s = Instance.new("UIScale")
+	s.Scale = from
+	s.Parent = inst
+	return s
+end
+
+local function words(parent, name, text, rect, pair, z, stroke)
+	local l = UITheme.label(parent, { Name = name, Text = text, Position = UDim2.fromScale(rect[1], rect[2]), Size = UDim2.fromScale(rect[3], rect[4]), ZIndex = z, Stroke = stroke or 0.13 })
+	local g = Instance.new("UIGradient")
+	local run = typeof(pair) == "ColorSequence" -- across the letters instead of top to bottom
+	g.Rotation = if run then 0 else 90
+	g.Color = if run then pair else ColorSequence.new(pair[1], pair[2])
+	g.Parent = l
+	return l
+end
+
+local function place(mt)
+	lastMt = mt
+	if not root then
+		return
+	end
+	local k = (if mt.Touch then mt.Soft else 1) * (if showing then showing.K else 1)
+	local w = math.min(W * k, maxW * mt.W / mt.H)
+	local h = w * H / W
+	root.Size = UDim2.fromScale(w, h)
+	if showing then
+		showing.H = h
+		showing.Rest = UDim2.fromScale(0.5, top + h / 2)
+		root.Position = showing.Rest
+	end
+end
+
+-- y = the banner's top edge (gui height scale), width = the widest it may get (gui width scale)
+function LuckBanner.SetTop(y, width)
+	if math.abs(y - top) < 0.001 and math.abs((width or maxW) - maxW) < 0.001 then
+		return
+	end
+	top, maxW = y, width or maxW
+	if lastMt then
+		place(lastMt)
+	end
+end
+
+-- the banner's lower edge in gui height scale, 0 while none is up
+function LuckBanner.Bottom()
+	return if showing then top + showing.H + 0.02 else 0
+end
+
+function LuckBanner.IsUp()
+	return showing ~= nil
+end
+
+-- a tint, a ring and falling paper, for the player's own luck only
+local function celebrate(color, many)
+	if calm() then
+		return
+	end
+	local tint = UITheme.frame(gui, { Name = "Tint", Color = color, Transparency = 0.62, ZIndex = 1, Size = UDim2.fromScale(1.2, 1.2) })
+	tween(tint, 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundTransparency = 1 })
+	task.delay(0.55, function()
+		tint:Destroy()
+	end)
+	local ringId = UITheme.image("vfx_ring")
+	if ringId then
+		local r = Instance.new("ImageLabel")
+		r.Name = "Ring"
+		r.AnchorPoint = CENTER
+		r.BackgroundTransparency = 1
+		r.Image = ringId
+		r.ImageColor3 = color
+		r.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		r.Size = UDim2.fromScale(0.2, 0.2)
+		r.Position = root.Position
+		r.ZIndex = 2
+		r.Parent = gui
+		tween(r, 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = UDim2.fromScale(1.7, 1.7), ImageTransparency = 1 })
+		task.delay(0.65, function()
+			r:Destroy()
+		end)
+	end
+	local rng = Random.new()
+	local tones = { hex("#57FF5C"), hex("#FFE033"), hex("#4FE0FF"), hex("#FF6BD6"), C.White }
+	for i = 1, many do
+		local s = rng:NextNumber(0.012, 0.022)
+		local p = UITheme.frame(gui, { Name = "Paper", Color = tones[i % #tones + 1], Size = UDim2.fromScale(s, s * rng:NextNumber(0.5, 1)), Position = UDim2.fromScale(rng:NextNumber(0.22, 0.78), -0.04), ZIndex = 2 })
+		p.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		p.Rotation = rng:NextInteger(0, 180)
+		local dur, wait_ = rng:NextNumber(1.1, 1.9), rng:NextNumber(0, 0.5)
+		TweenService:Create(p, TweenInfo.new(dur, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 0, false, wait_), {
+			Position = UDim2.fromScale(p.Position.X.Scale + rng:NextNumber(-0.06, 0.06), rng:NextNumber(0.6, 0.95)),
+			Rotation = p.Rotation + rng:NextInteger(-360, 360),
+			BackgroundTransparency = 1,
+		}):Play()
+		task.delay(dur + wait_ + 0.05, function()
+			p:Destroy()
+		end)
+	end
+end
+
+-- b: Line1, Line2, Line2Pair, Line3, Tag, TagPair, Face { top, bottom }, Cycle, Rays, K, Life, Icon, Own
+local function build(b)
+	root:ClearAllChildren()
+	local card = UITheme.frame(root, { Name = "Card", ZIndex = 10 })
+	local face = UITheme.gradient(card, b.Face or FACE, 90)
+	UITheme.corner(card, 0.1)
+	UITheme.stroke(card, 0.028, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.glossBands(card, 0.24, 0.1)
+	UITheme.innerShade(card, 0.2, 0.18)
+	-- the clover: a sunburst and a glow behind it, taller than the panel
+	local spot = UITheme.frame(root, { Name = "Clover", Transparency = 1, ZIndex = 14, Size = UDim2.fromScale(1.24, 1.24), Position = UDim2.fromScale(0.082, 0.5) })
+	spot.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	UITheme.rays(spot, { Color = b.Rays or C.White, Alpha = 0.85, Size = 1.5, Spin = 14, ZIndex = 12 })
+	UITheme.glow(spot, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.15, 1.15), b.Rays or C.White, 0.55, 12)
+	local icon = UITheme.icon(spot, b.Icon or "icon_luck", { Name = "Icon", ZIndex = 14 })
+	icon.Rotation = if b.Icon then 0 else -6
+
+	words(card, "Line1", b.Line1, { 0.585, 0.2, 0.6, 0.2 }, CREAM, 16)
+	local name = words(card, "Line2", b.Line2, { 0.585, 0.5, 0.74, 0.34 }, b.Line2Pair or CREAM, 16, 0.12)
+	UITheme.shadowText(name, { Offset = 0.06, Alpha = 0.35 })
+	local odds = words(card, "Line3", b.Line3 or "", { 0.585, 0.81, 0.6, 0.25 }, CREAM, 16)
+
+	local tag = nil
+	if b.Tag then
+		tag = UITheme.frame(root, { Name = "Tag", Transparency = 1, ZIndex = 18, Size = UDim2.fromScale(0.36, 0.25), Position = UDim2.fromScale(0.86, 0.03) })
+		tag.Rotation = 7
+		words(tag, "Label", b.Tag, { 0.5, 0.5, 1, 1 }, b.TagPair or CREAM, 18, 0.15)
+	end
+	if calm() then
+		return
+	end
+
+	local rest = showing.Rest
+	root.Position = UDim2.fromScale(0.5, -showing.H)
+	tween(root, 0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Position = rest })
+	local cloverScale, oddsScale = scaleOf(spot, 0.2), scaleOf(odds, 0.01)
+	task.delay(0.28, function()
+		tween(cloverScale, 0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+	end)
+	task.delay(0.5, function()
+		tween(oddsScale, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+	end)
+	if tag then
+		local tagScale = scaleOf(tag, 1.7)
+		tag.Visible = false
+		task.delay(0.6, function()
+			tag.Visible = true
+			tween(tagScale, 0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Scale = 1 })
+			task.wait(0.13)
+			if showing and showing.Token == b and root.Position == rest then -- the slam nudges the whole panel
+				root.Position = rest + UDim2.fromScale(0, 0.008)
+				tween(root, 0.25, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out, { Position = rest })
+			end
+		end)
+	end
+	task.delay(0.7, function() -- one sheen crosses the panel
+		if card.Parent then
+			local s = UITheme.shine(card, { Every = 60, Time = 0.8, Alpha = 0.55 })
+			if s then
+				s.ZIndex = 12
+			end
+		end
+	end)
+	if b.Cycle then -- one turn of the colour wheel in 2.4 s, the lower edge 55 degrees ahead
+		UITheme.animate(card, b.Life, function(t)
+			local h0 = (t * b.Life / 2.4) % 1
+			face.Color = ColorSequence.new(Color3.fromHSV(h0, 0.38, 1), Color3.fromHSV((h0 + 55 / 360) % 1, 0.66, 0.97))
+		end)
+	end
+end
+
+local pump
+
+local function leave()
+	local cur = showing
+	if not calm() then
+		tween(root, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Position = cur.Rest + UDim2.fromScale(0, 0.02) })
+		task.wait(0.18)
+		tween(root, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Position = UDim2.fromScale(0.5, -cur.H) })
+		task.wait(0.23)
+	end
+	showing = nil
+	root.Visible = false
+	root:ClearAllChildren()
+	if LuckBanner.OnChange then
+		LuckBanner.OnChange()
+	end
+	task.wait(GAP_SECONDS)
+	pump()
+end
+
+pump = function()
+	if showing or #queue == 0 or not root or (canShow and not canShow()) then
+		return
+	end
+	local b = table.remove(queue, 1)
+	showing = { K = b.K or 1, H = 0, Token = b }
+	root.Visible = true
+	place(lastMt or UITheme.metrics(gui))
+	build(b)
+	if LuckBanner.OnChange then
+		LuckBanner.OnChange()
+	end
+	local sfx = LuckBanner.Sfx
+	if sfx then
+		sfx("BannerDrop")
+	end
+	task.delay(0.62, function()
+		if showing and showing.Token == b then
+			if sfx and b.Own then
+				sfx("BannerSlam")
+			end
+			if b.Own then
+				celebrate((b.TagPair or CREAM)[2], if (b.K or 1) > 1.04 then 34 else 20)
+			end
+		end
+	end)
+	task.delay(b.Life or 5, function()
+		if showing and showing.Token == b then
+			leave()
+		end
+	end)
+end
+
+function LuckBanner.Push(b)
+	if not root then
+		return
+	end
+	table.insert(queue, b)
+	table.sort(queue, function(x, y) -- the player's own luck first, then the rarest
+		if (x.Own == true) ~= (y.Own == true) then
+			return x.Own == true
+		end
+		return (x.Rank or 0) > (y.Rank or 0)
+	end)
+	while #queue > QUEUE do
+		table.remove(queue)
+	end
+	pump()
+end
+
+-- HUDController calls this when the hub is free again (reveal over, window closed)
+LuckBanner.Wake = function()
+	pump()
+end
+
+-- is this roll rare enough for the banner? data = the server's RareDrop payload. Returns wants, own, oneIn
+function LuckBanner.Wants(data)
+	local one = tonumber(data.OneIn) or 0
+	local own = data.UserId == Players.LocalPlayer.UserId
+	return one >= (if own then EventsConfig.RareDrop.Own else EventsConfig.RareDrop.Server), own, one
+end
+
+function LuckBanner.Drop(data)
+	local def = PetsConfig.Get(tostring(data.SpeciesId or ""))
+	if not def then
+		return
+	end
+	local _, own, one = LuckBanner.Wants(data)
+	local tier = TIERS[#TIERS]
+	for _, t in TIERS do
+		if one >= t.Min then
+			tier = t
+			break
+		end
+	end
+	local size, mut = data.SizeTier or "Normal", data.MutMod or "None"
+	local parts = {}
+	if size ~= "Normal" then
+		table.insert(parts, size)
+	end
+	if mut ~= "None" then
+		table.insert(parts, mut)
+	end
+	table.insert(parts, def.Name)
+	LuckBanner.Push({
+		Rank = one, Own = own,
+		Line1 = if own then "YOU FOUND" else string.upper(tostring(data.Name or "Someone")) .. " FOUND",
+		Line2 = string.upper(table.concat(parts, " ")),
+		Line2Pair = if mut == "Rainbow" then RAINBOW else WORDS[mut] or SIZE_WORDS[size] or CREAM,
+		Line3 = "1 in " .. LuckMath.FormatOneIn(one),
+		Tag = tier.Tag, TagPair = tier.TagPair, Rays = tier.Rays, K = tier.K, Life = tier.Life, Cycle = tier.Cycle,
+	})
+end
+
+-- a Major Sky Event begins: the same panel in the event's colour. ev = EventsConfig.Major entry
+function LuckBanner.Event(ev, secondsLeft)
+	LuckBanner.Push({
+		Rank = 1e12, Line1 = "SKY EVENT FOR EVERYONE!", Line2 = ev.Name, Line2Pair = WORDS[ev.Id] or CREAM,
+		Line3 = string.format("+%d%% LUCK  |  x%d PETS", math.floor(ev.LuckAdd * 100 + 0.5), ev.Mult),
+		Face = { UITheme.shade(ev.Color, 0.25), UITheme.shade(ev.Color, -0.3) }, Rays = C.White,
+		Icon = if ev.Id == "Storm" then "icon_overdrive" else "icon_star",
+		Tag = UITheme.fmtClock(secondsLeft or EventsConfig.MajorDurationSeconds) .. " LEFT!", TagPair = { hex("#FFF2A6"), hex("#FFB31F") },
+		Life = 5.5,
+	})
+end
+
+-- o: CanShow = fn() -> boolean (in the hub, no window open), Sfx = fn(key), OnChange = fn()
+function LuckBanner.Mount(playerGui, o)
+	if gui and gui.Parent then
+		return gui
+	end
+	canShow, LuckBanner.Sfx, LuckBanner.OnChange = o.CanShow, o.Sfx, o.OnChange
+	gui = UITheme.screenGui(playerGui, "LuckBanner", 32)
+	root = UITheme.frame(gui, { Name = "Banner", Transparency = 1, ZIndex = 9, Visible = false })
+	root.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	UITheme.watchLayout(gui, place)
+	return gui
+end
+
+return LuckBanner

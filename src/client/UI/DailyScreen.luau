@@ -1,22 +1,32 @@
 --!nocheck
--- DailyScreen (S5, Wave 2; Day 2 P8 REF-183 milestone track): a sky / star banner with 7 glowing day nodes on a path
--- (Stardust amount, luck boost + minutes, day 7 hero pet picture); the path fills lime up to the streak, claimed nodes
--- are ticked, the next one glows with a green "Claim!" bubble over it; CLAIM (HubAction ClaimDaily) or a live
--- countdown to the next claim. Below: the 3 Island Chests (1h / 6h / 24h) with their Stardust (base x best-section multiplier)
--- and CLAIM (HubAction ClaimChest { Chest }) or a countdown from IslandChestClaims. Streak rules mirror HubServer:
--- CooldownHours between claims, back to day 1 after GraceHours, wraps after day 7.
+-- DailyScreen (Day 11, References/I_Steal_an_Egg/daily_1.jpg, an advent calendar): left the gold GRAND REWARD card (day
+-- 7: the pet, its Stardust, "n/7 claimed" and the button), right the cards of days 1 to 6, each in its own colour with
+-- what is inside, and a button that reads CLAIM! / CLAIMED / the countdown / LOCKED. Under them the three Island Chests
+-- (1h / 6h / 24h), claimable from here. The cards pop in one after another. Streak rules mirror HubServer: CooldownHours
+-- between claims, back to day 1 after GraceHours, round again after day 7. Amounts grow with the player
+-- (EventsConfig.Gift), so a gift is worth opening on day 1 and on day 60.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local DailyScreen = {}
 
 local C = UITheme.Colors
-local CHESTS = { "1h", "6h", "24h" }
+local hex = Color3.fromHex
+local CHESTS = { { Key = "1h", Text = "HOURLY" }, { Key = "6h", Text = "6 HOURS" }, { Key = "24h", Text = "DAILY" } }
+local COLORS = { -- head and face of a day card
+	{ hex("#C24BFF"), hex("#7A21C9") },
+	{ hex("#3E8BFF"), hex("#1B4FC4") },
+	{ hex("#1FCBB4"), hex("#0C7F78") },
+	{ hex("#FF4F63"), hex("#BE1F3E") },
+	{ hex("#FF9A2E"), hex("#CC5A0C") },
+	{ hex("#46D45A"), hex("#178A3C") },
+}
 
 -- next claimable day, whether it is ready, seconds left, days ticked in the current cycle
 function DailyScreen.State(p, now)
@@ -35,149 +45,191 @@ function DailyScreen.Build(body, _args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local rewards = EventsConfig.Daily.Rewards
-	local claimH = Kit.tap(d, 0.12)
-	local chestBtnH = Kit.tap(d, 0.11)
-	local chestH = chestBtnH + 0.13
-	local headH = 0.07
-	local dayH = 1 - headH - claimH - chestH - 0.1
-	local dayY = headH + 0.02 + dayH / 2
-	local claimY = headH + 0.04 + dayH + claimH / 2
-	local chestY = 1 - chestH / 2
-
-	local streakText = Kit.text(body, { Name = "Streak", Text = "", Color = C.Gold, Rect = { 0.5, headH / 2, 0.8, headH } })
-
-	-- REF-183 scenic banner: sky-to-space gradient with a star overlay, holding the path and the day nodes
-	local banner = UITheme.frame(body, { Name = "Track", ZIndex = body.ZIndex + 1 })
-	Kit.place(banner, 0.5, dayY, 1, dayH)
-	UITheme.gradient(banner, { Color3.fromRGB(86, 170, 255), Color3.fromRGB(70, 48, 160) }, 90)
-	UITheme.corner(banner, 0.08)
-	local bs = UITheme.stroke(banner, 0.012, C.Edge, Enum.ApplyStrokeMode.Border)
-	bs.Transparency = 0.3
-	UITheme.tile(banner, UITheme.Images.Stars, 0.22, 0.16, banner.ZIndex)
-	UITheme.gloss(banner, 0.1)
 	local n = #rewards
-	local cw = 1 / n
-	local nodeY, nodeH = 0.5, 0.4
-	-- the path: a dark track between the first and last node that fills lime up to the streak (the streak bar)
-	local pathL, pathR = cw / 2, 1 - cw / 2
-	local path = UITheme.frame(banner, { Name = "Path", Color = C.Navy, Transparency = 0.15, ZIndex = banner.ZIndex + 2 })
-	Kit.place(path, 0.5, nodeY, pathR - pathL, 0.07)
-	UITheme.corner(path, 0.5)
-	UITheme.stroke(path, 0.1, C.Black, Enum.ApplyStrokeMode.Border)
-	local fill = UITheme.frame(path, { Name = "Fill", Anchor = Vector2.new(0, 0.5), AnchorReason = "streak fill grows from the path start", Size = UDim2.fromScale(0, 1), Position = UDim2.fromScale(0, 0.5), ZIndex = path.ZIndex + 1 })
-	UITheme.gradient(fill, UITheme.Gradients.Lime, 90)
-	UITheme.corner(fill, 0.5)
-	local days = {}
-	for i, r in rewards do
-		local x = (i - 0.5) * cw
-		local hero = i == n
-		local glow = UITheme.glow(banner, UDim2.fromScale(x, nodeY), UDim2.fromScale(cw * 1.6, nodeH * 1.7), C.EquippedLime, 0.9, banner.ZIndex + 3)
-		if glow then
-			glow.Visible = false
-		end
-		local card = UITheme.frame(banner, { Name = "Day" .. i, ZIndex = banner.ZIndex + 4 })
-		Kit.place(card, x, nodeY, cw * 0.86, if hero then nodeH * 1.15 else nodeH)
-		UITheme.aspect(card, 1)
-		UITheme.gradient(card, if hero then UITheme.Gradients.Gold else UITheme.Gradients.Sky, 90)
-		UITheme.corner(card, 0.5)
-		local stroke = UITheme.stroke(card, 0.06, nil, Enum.ApplyStrokeMode.Border)
-		UITheme.gloss(card, 0.2)
-		if r.PetSpeciesId then
-			local pic = Kit.viewport(card, "Pet", { 0.5, 0.5, 0.9, 0.9 })
-			Kit.petPicture(pic, r.PetSpeciesId, "Normal", "None", false)
-		else
-			UITheme.icon(card, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.72, 0.72), ZIndex = card.ZIndex + 2 })
-		end
-		local dayLabel = Kit.text(banner, { Name = "DayLabel" .. i, Text = "DAY " .. i, Rect = { x, 0.13, cw * 0.92, 0.14 }, ZIndex = banner.ZIndex + 5, Stroke = 0.12 })
-		Kit.text(banner, { Name = "Amount" .. i, Text = UITheme.fmtShort(r.Stardust), Color = C.Cash, Rect = { x, 0.8, cw * 0.92, 0.13 }, ZIndex = banner.ZIndex + 5, Stroke = 0.14 })
-		if dayH * d.H >= 150 then -- too small to read on phones: the luck line only shows on taller banners
-			Kit.text(banner, { Name = "Luck" .. i, Text = string.format("+%d%% %dm", math.floor(r.LuckAdd * 100 + 0.5), r.LuckMinutes), Rect = { x, 0.92, cw * 0.92, 0.09 }, ZIndex = banner.ZIndex + 5, Stroke = 0.14 })
-		end
-		local check = UITheme.frame(card, { Name = "Claimed", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = card.ZIndex + 6, Visible = false })
-		UITheme.corner(check, 0.5)
-		Kit.text(check, { Name = "Tick", Text = "✓", Color = C.EquippedLime, Rect = { 0.5, 0.5, 0.7, 0.6 }, ZIndex = check.ZIndex + 1, Stroke = 0.12 })
-		days[i] = { Card = card, Stroke = stroke, Check = check, Glow = glow, Label = dayLabel, X = x }
-	end
-	-- green "Claim!" speech bubble over today's node (shown when the claim is ready)
-	local bubble = UITheme.pill(banner, { Name = "ClaimBubble", Kind = "Lime", Text = "Claim!", Size = UDim2.fromScale(cw * 1.1, 0.16), Position = UDim2.fromScale(0.5, 0.13), ZIndex = banner.ZIndex + 8, Visible = false })
-	local tail = UITheme.frame(bubble, { Name = "Tail", Color = UITheme.Gradients.Lime[2], Size = UDim2.fromScale(0.16, 0.5), Position = UDim2.fromScale(0.5, 0.95), ZIndex = bubble.ZIndex - 1 })
-	UITheme.aspect(tail, 1)
-	tail.Rotation = 45
+	local popped = {} -- cards in the order they pop in
 
-	-- claim button / countdown
-	local claim = Kit.button(body, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Rect = { 0.5, claimY, 0.36, claimH }, OnActivated = function()
+	local function claimDay()
 		Kit.HubAction("ClaimDaily", nil)
-	end })
+	end
+	local readyDay = 0 -- the day card a tap on its face claims (tick sets it)
 
-	-- island chests
-	local cgap = 0.02
-	local chw = (1 - cgap * 2) / 3
-	local chests = {}
-	for i, key in CHESTS do
-		local def = EventsConfig.Chests[key]
-		local x = (i - 1) * (chw + cgap) + chw / 2
-		local card = Kit.card(body, { Name = "Chest" .. key, Rect = { x, chestY, chw, chestH }, Tone = "Silver", Corner = 0.14, Stroke = 0.02 })
-		local textH = 0.12 / chestH
-		local ty = 0.04 + textH / 2
-		local iconW = textH * chestH / (chw * d.A) * 1.1
-		UITheme.icon(card, "glyph_chest", { Name = "Icon", Size = UDim2.fromScale(iconW, textH * 1.1), Position = UDim2.fromScale(0.04 + iconW / 2, ty), ZIndex = card.ZIndex + 2, Fallback = { Glyph = "🎁", Kind = "Gold" } })
-		local title = Kit.text(card, { Name = "Title", Text = "", XAlign = Enum.TextXAlignment.Left, Rect = { 0.08 + iconW + (0.9 - iconW) / 2, ty, 0.88 - iconW, textH * 0.8 }, Stroke = 0.12 })
-		title.RichText = true
-		local bh = chestBtnH / chestH
-		local btn = Kit.button(card, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Rect = { 0.5, 1 - 0.04 - bh / 2, 0.9, bh }, OnActivated = function()
-			if Kit.near(Kit.Hub().DailyChest) then
-				Kit.HubAction("ClaimChest", { Chest = key })
-			else
-				Kit.Toast("Info", { Text = "Walk to the Island Chests to claim" })
-			end
-		end })
-		chests[key] = { Title = title, Button = btn, Def = def, Grad = card:FindFirstChildOfClass("UIGradient") }
+	-- coloured card with a head band. Returns (card, face box, z)
+	local function dayCard(name, rect, pair, title, headH, w, h)
+		local card = UITheme.frame(body, { Name = name, ZIndex = body.ZIndex + 1 })
+		Kit.place(card, rect[1], rect[2], rect[3], rect[4])
+		card.ClipsDescendants = true
+		UITheme.gradient(card, { UITheme.shade(pair[1], -0.05), pair[2] }, 90)
+		UITheme.corner(card, 0.05)
+		UITheme.stroke(card, 0.02, C.Black, Enum.ApplyStrokeMode.Border)
+		UITheme.tile(card, UITheme.Images.Stud, 0.09, 0.16 * h / w, card.ZIndex)
+		UITheme.rays(card, { Alpha = 0.24, Size = 1.7, Position = UDim2.fromScale(0.5, 0.48), Spin = 0, ZIndex = card.ZIndex })
+		local head = UITheme.frame(card, { Name = "Head", ZIndex = card.ZIndex + 1 })
+		Kit.place(head, 0.5, headH / 2, 1, headH)
+		UITheme.gradient(head, { UITheme.shade(pair[1], 0.22), pair[1] }, 90)
+		Kit.text(head, { Name = "Title", Text = title, Rect = { 0.5, 0.52, 0.9, 0.8 }, ZIndex = card.ZIndex + 3, Stroke = 0.11 })
+		table.insert(popped, card)
+		return card, card.ZIndex + 2
 	end
 
-	local UIText = require(script.Parent:WaitForChild("UIText"))
+	-- the dark veil and green tick of a claimed day
+	local function veil(card, z)
+		local v = UITheme.frame(card, { Name = "Claimed", Color = C.Black, Transparency = 0.45, ZIndex = z + 6, Visible = false })
+		Kit.text(v, { Name = "Tick", Text = "✓", Color = C.EquippedLime, Rect = { 0.5, 0.44, 0.7, 0.56 }, ZIndex = z + 7, Stroke = 0.1 })
+		Kit.text(v, { Name = "Word", Text = "CLAIMED", Rect = { 0.5, 0.86, 0.9, 0.2 }, ZIndex = z + 7, Stroke = 0.12 })
+		return v
+	end
+
+	local footH = math.max(0.27, d.T + 0.13)
+	local gap = 0.016
+	local topH = 1 - footH - gap * d.A * 0.6
+	local days = {}
+
+	------------------------------------------------------------------------------------------------ day 7
+	local gw = 0.26
+	local grand, gz = dayCard("Grand", { gw / 2, 0.5, gw, 1 }, { hex("#FFD640"), hex("#F09A12") }, "GRAND REWARD", 0.13, gw * d.W, d.H)
+	local last = rewards[n]
+	local gbh = math.max(0.13, d.T)
+	local petDef = PetsConfig.Get(last.PetSpeciesId)
+	UITheme.glow(grand, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(1.2, 1.2), C.White, 0.55, gz - 1)
+	local grandView = Kit.viewport(grand, "Pet", { 0.5, 0.36, 0.98, 0.42 }, gz)
+	local stopPet = Kit.petPreview(grandView, last.PetSpeciesId, "Normal", "None")
+	bag.add(function()
+		stopPet()
+	end)
+	Kit.text(grand, { Name = "PetName", Text = petDef.Name, Rect = { 0.5, 0.585, 0.94, 0.07 }, ZIndex = gz + 3, Stroke = 0.12 })
+	local function dust(parent, rect, z)
+		local box = Kit.box(parent, "Dust", rect, z)
+		local aspect = rect[3] * parent.Size.X.Scale * d.W / (rect[4] * parent.Size.Y.Scale * d.H)
+		local iw = math.min(0.4, 1 / aspect)
+		UITheme.icon(box, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(iw, 1.05), Position = UDim2.fromScale(iw * 0.6, 0.5), ZIndex = z })
+		return Kit.text(box, { Name = "Amount", Rect = { (1 + iw * 1.15) / 2, 0.5, 1 - iw * 1.15, 0.9 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z + 1, Stroke = 0.12 })
+	end
+	local grandDust = dust(grand, { 0.5, 0.665, 0.7, 0.08 }, gz + 3)
+	local bar = UITheme.progressBar(grand, { Name = "Progress", Kind = "Lime", ZIndex = gz + 2, Corner = 0.25, Stroke = 0.08 })
+	Kit.place(bar.Frame, 0.5, 0.765, 0.88, 0.075)
+	local barText = Kit.text(bar.Frame, { Name = "Count", Text = "", Rect = { 0.5, 0.5, 0.9, 0.84 }, ZIndex = gz + 7, Stroke = 0.12 })
+	local grandBtn = Kit.button(grand, { Name = "Claim", Text = "", Kind = "Slate", Corner = 0.14, Rect = { 0.5, 1 - 0.025 - gbh / 2, 0.88, gbh }, ZIndex = gz + 2, OnActivated = claimDay })
+	days[n] = { Card = grand, Button = grandBtn, Dust = grandDust, Reward = last }
+
+	------------------------------------------------------------------------------------------------ days 1 to 6
+	local x0 = gw + gap
+	local cw = (1 - x0 + gap) / 3
+	local rh = topH / 2
+	for i = 1, n - 1 do
+		local r = rewards[i]
+		local col, line = (i - 1) % 3, (i - 1) // 3
+		local w, h = cw - gap, rh - gap * d.A * 0.6
+		local card, z = dayCard("Day" .. i, { x0 + col * cw + w / 2, line * rh + h / 2, w, h }, COLORS[i], "DAY " .. i, 0.21, w * d.W, h * d.H)
+		-- a full tap height covered the DAY head and the amount on phones: the button stays small, the whole card claims
+		local bh = math.clamp(d.T / h, 0.25, 0.34)
+		local mid = (0.21 + 1 - bh - 0.04) / 2
+		local midH = 1 - bh - 0.04 - 0.21
+		local label = dust(card, { 0.5, mid - midH * 0.16, 0.8, midH * 0.52 }, z)
+		Kit.text(card, { Name = "Luck", Text = string.format("+%d%% luck, %d min", math.floor(r.LuckAdd * 100 + 0.5), r.LuckMinutes), Rect = { 0.5, mid + midH * 0.31, 0.92, midH * 0.32 }, ZIndex = z + 1, Stroke = 0.12 })
+		local btn = Kit.button(card, { Name = "Claim", Text = "", Kind = "Slate", Corner = 0.14, Rect = { 0.5, 1 - 0.04 - bh / 2, 0.92, bh }, ZIndex = z, OnActivated = claimDay })
+		local hit = Instance.new("TextButton") -- under the button; labels do not take input, so a tap anywhere lands here
+		hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
+		hit.Size, hit.ZIndex = UDim2.fromScale(1, 1), z - 1
+		hit.Activated:Connect(function()
+			if readyDay == i then
+				claimDay()
+			end
+		end)
+		hit.Parent = card
+		days[i] = { Card = card, Button = btn, Dust = label, Reward = r, Veil = veil(card, z), Aspect = 0.92 * w * d.W / (bh * h * d.H) }
+	end
+
+	------------------------------------------------------------------------------------------------ island chests
+	local chests = {}
+	for i, c in CHESTS do
+		local w = cw - gap
+		local card = Kit.card(body, { Name = "Chest" .. c.Key, Rect = { x0 + (i - 1) * cw + w / 2, 1 - footH / 2, w, footH }, Tone = "Silver", Corner = 0.08, Stroke = 0.02, Stud = true, StudScale = 0.16 })
+		table.insert(popped, card)
+		local z = card.ZIndex + 2
+		local bh = math.max(0.4, d.T / footH)
+		local top = 1 - bh - 0.07
+		local iw = math.min(0.34, 1.15 * top * footH / (w * d.A))
+		UITheme.icon(card, "icon_chest", { Name = "Icon", Size = UDim2.fromScale(iw, top * 1.1), Position = UDim2.fromScale(0.03 + iw / 2, top * 0.52), ZIndex = z, Fallback = { Glyph = "🎁", Kind = "Gold" } })
+		local tx, tw = (0.06 + iw + 0.98) / 2, 0.92 - iw
+		Kit.text(card, { Name = "Title", Text = c.Text, Rect = { tx, top * 0.31, tw, top * 0.46 }, ZIndex = z, Stroke = 0.12 })
+		local amount = Kit.text(card, { Name = "Amount", Color = C.Gold, Rect = { tx, top * 0.76, tw, top * 0.48 }, ZIndex = z, Stroke = 0.12 })
+		local btn = Kit.button(card, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Corner = 0.14, Rect = { 0.5, 1 - 0.05 - bh / 2, 0.92, bh }, ZIndex = z, OnActivated = function()
+			Kit.HubAction("ClaimChest", { Chest = c.Key })
+		end })
+		chests[c.Key] = { Button = btn, Amount = amount, Def = EventsConfig.Chests[c.Key], Grad = card:FindFirstChildOfClass("UIGradient") }
+	end
+
+	------------------------------------------------------------------------------------------------ state
 	local function tick()
 		local p = Kit.Profile()
 		local now = workspace:GetServerTimeNow()
-		local nextDay, ready, left, ticked = DailyScreen.State(p, now)
-		for i, day in days do
-			day.Check.Visible = i <= ticked
-			local isNext = i == nextDay
-			day.Stroke.Color = if isNext then C.EquippedLime else C.Black
-			day.Stroke.Thickness = if isNext then 0.1 else 0.06
-			if day.Glow then
-				day.Glow.Visible = isNext
-			end
-			day.Label.Visible = not (isNext and ready)
-		end
-		fill.Size = UDim2.fromScale(math.clamp((ticked - 1) / math.max(n - 1, 1), 0, 1), 1)
-		bubble.Visible = ready and Kit.Attr("DataLoaded") == true
-		bubble.Position = UDim2.fromScale(days[nextDay].X, 0.13)
 		local loaded = Kit.Attr("DataLoaded") == true
-		if ready and loaded then
-			Kit.setButton(claim, "CLAIM DAY " .. nextDay .. "!", "Lime", false)
-		else
-			Kit.setButton(claim, if loaded then "NEXT IN " .. UITheme.fmtClock(left) else "LOADING...", "Slate", true)
+		local nextDay, ready, left, ticked = DailyScreen.State(p, now)
+		readyDay = if ready and loaded then nextDay else 0
+		local zone, perSec = Kit.Num("BestZone", 1), Kit.Num("PenPerSec", 0)
+		local m = math.max(1, Kit.Num("GiftMult", 1)) -- the x2 Stardust pass: PenPerSec holds it, the claim applies it once
+		local function giftText(def, last)
+			return "+" .. UITheme.fmtShort(math.floor(EventsConfig.Gift(def, zone, if last > 0 then perSec / m else 0) * m))
 		end
-		streakText.Text = if ticked > 0 then string.format("STREAK: %d DAY%s", ticked, if ticked == 1 then "" else "S") else "CLAIM EVERY DAY FOR BIGGER GIFTS!"
-		local zoneMult = EventsConfig.ChestZoneMult[math.clamp(Kit.Num("BestZone", 1), 1, #EventsConfig.ChestZoneMult)]
+		for i, day in days do
+			day.Dust.Text = giftText(day.Reward, tonumber(p.LastDailyClaimUnix) or 0)
+			local claimed = i <= ticked
+			if day.Veil then
+				day.Veil.Visible = claimed
+				day.Button.Parent.Visible = not claimed
+			end
+			local clock = not claimed and i == nextDay and loaded and not ready
+			local locked = not claimed and i ~= nextDay
+			if day.Aspect and day.Locked ~= locked then -- the padlock sits beside LOCKED
+				day.Locked = locked
+				if locked then
+					Kit.buttonIcon(day.Button, "icon_lock", nil, day.Aspect)
+				else
+					Kit.clearButtonIcon(day.Button)
+				end
+			end
+			if claimed then
+				Kit.setButton(day.Button, "CLAIMED!", "Slate", true)
+			elseif not loaded then
+				Kit.setButton(day.Button, "...", "Slate", true)
+			elseif i == nextDay and ready then
+				Kit.setButton(day.Button, "CLAIM!", "Lime", false)
+			elseif clock then
+				Kit.setButton(day.Button, UITheme.fmtClock(left), "Slate", true)
+			else
+				Kit.setButton(day.Button, "LOCKED", "Slate", true)
+			end
+		end
+		bar.Set(ticked / n)
+		barText.Text = string.format("%d/%d CLAIMED", ticked, n)
 		local claims = if type(p.IslandChestClaims) == "table" then p.IslandChestClaims else {}
 		for key, c in chests do
-			local amount = c.Def.BaseStardust * zoneMult
-			-- phones (body < 540 px wide): the chest icon already says "chest", and the long title wrapped its reward away
-			c.Title.Text = string.format('%s%s  <font color="%s">+%s</font>', string.upper(key), if d.W < 540 then "" else " CHEST", UIText.hex(C.Cash), UITheme.fmtShort(amount))
 			local last = tonumber(claims[key]) or 0
+			c.Amount.Text = giftText(c.Def, last)
 			local wait = last + c.Def.CooldownSeconds - now
-			local face = UITheme.Gradients[if wait <= 0 and loaded then "CardGold" else "CardSilver"] -- a chest that is ready turns gold
+			local open = wait <= 0 and loaded
+			local face = UITheme.Gradients[if open then "CardGold" else "CardSilver"] -- a chest that is ready turns gold
 			c.Grad.Color = ColorSequence.new(face[1], face[2])
-			if wait <= 0 and loaded then
+			if open then
 				Kit.setButton(c.Button, "CLAIM!", "Lime", false)
 			else
 				Kit.setButton(c.Button, if loaded then UITheme.fmtClock(wait) else "...", "Slate", true)
 			end
 		end
 	end
-	Kit.watch(bag, { "DailyStreak", "LastDailyClaimUnix", "IslandChestClaims" }, { "BestZone", "DataLoaded" }, tick)
+	Kit.watch(bag, { "DailyStreak", "LastDailyClaimUnix", "IslandChestClaims" }, { "BestZone", "DataLoaded", "PenPerSec" }, tick)
 	tick()
+	if not UITheme.Motion.reduced then
+		for i, card in popped do
+			card.Visible = false
+			task.delay(0.04 * i, function()
+				if card.Parent then
+					card.Visible = true
+					UITheme.pop(card, 0.6, 0.28)
+				end
+			end)
+		end
+	end
 	local alive = true
 	bag.add(function()
 		alive = false

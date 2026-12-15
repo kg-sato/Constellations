@@ -72,7 +72,7 @@ Server -> Client:
 | `PetDropReveal` | `(finalS, zoneId, rolledPets: { RolledPet }, newIndexIds: { string }, breakthroughReward: table?, rewards: { Stardust, WingPower })` |
 | `WorldEventUpdate` | `({ activeEvent: string?, endsAtUnix, surgeZoneId: number?, surgeEndsAtUnix, personalBoost: { Name, LuckAdd, EndsAtUnix }? })` |
 | `PlayerSaluted` | `(sourcePlayer: Player, boosted: boolean)` |
-| `Notify` | `(kind: string, data: table)` kinds: `ClosestUpgrade`, `Breakthrough`, `RareDrop` (server-wide broadcast), `Error`, `Info`, `Reward` |
+| `Notify` | `(kind: string, data: table)` kinds: `ClosestUpgrade`, `Breakthrough`, `RareDrop` (`{ Name, UserId, SpeciesId, Rarity, SizeTier, MutMod, OneIn }`: to everyone for Legendary+ or 1 in `RareDrop.Server`+, to the roller alone from 1 in `RareDrop.Own`; LuckBanner or a toast), `Error`, `Info`, `Reward` |
 | `HubActionResult` | `(action, ok, info: table?)` (info.reason on failure) |
 
 `RolledPet = { Uid: string, SpeciesId: string, Rarity: string, SizeTier: "Normal"\|"Giant"\|"Colossal", Scale: number, MutMod: "None"\|"Solar"\|"Storm"\|"Eclipse", IsNew: boolean, AutoDeleted: boolean, BagFull: boolean, Chance: number?, OneIn: number?, Guaranteed: boolean? }` (the last three since Day 9, landing rolls only: the chance of this species, size and mutation together at the roll's luck, `1 / Chance`, and whether pity or a guaranteed drop restricted the roll) — `Uid == ""` means the pet was not stored (auto-deleted or bag full; bag full pays Stardust instead). `Notify("RareDrop", { Name, UserId, SpeciesId, Rarity })`: the roller's own client holds its toast until its reveal ends. Payload arrays (e.g. `DeletePet.Uids`) are capped at 32 items by RemoteValidator: chunk larger batches. `ProfileManager.Runtime(player)` times (`SaluteBuffUntil`, `PersonalBoostUntil`) are `os.time()` seconds.
@@ -91,9 +91,9 @@ Server -> Client:
 | `MergePets` | `{ Uids: { string } }` (3 identical Normal -> 1 Giant; 3 Giant -> 1 Colossal) |
 | `DeletePet` | `{ Uids: { string } }` (locked/equipped/pedestal pets refused) ; `LockPet`: `{ Uid, Locked: boolean }` |
 | `ToggleAutoDelete` | `{ Rarity: string, On: boolean }` (needs AutoDeleteUnlocked) |
-| `ClaimDaily` | nil ; `ClaimChest`: `{ Chest = "1h"\|"6h"\|"24h" }` ; `ClaimRestedBonus`: nil ; `ClaimIndexReward`: `{ ZoneId: number }` |
+| `ClaimDaily` | nil ; `ClaimChest` (anywhere in the hub since Day 11): `{ Chest = "1h"\|"6h"\|"24h" }` ; amounts of both = `EventsConfig.Gift(def, BestZone, attribute PenPerSec)` ; `ClaimRestedBonus`: nil ; `ClaimIndexReward`: `{ ZoneId: number }` |
 | `ActivateOverdrive` | nil (charge must be 100) |
-| `BuyUpgrade` | `{ Upgrade = "BagCapacity"\|"Pedestals" }` |
+| `BuyLevel` | `{ Key = "Training"\|"Income"\|"Luck"\|"Bag"\|"Space" }` (one level, `ShopConfig.Ladders`) |
 | `TriggerSalute` | `{ Target: number? }` (UserId; nil = nearest within 25 studs) (SaluteServer) |
 | `Train` | `{ On: boolean }` (Training Shrine; must be within StationRadius) |
 | `SetFtueStep` | `{ Step: number }` (monotonic, max +1 per call) |

@@ -8,11 +8,12 @@
 -- Per key: pooled Sounds, max 3 at once (the oldest is stolen), Jitter / fixed Pitch / Climb (streak pitch steps),
 -- Pair key played with it (two-element rule). WindLoop volume and pitch follow the flight speed (State.Run.S).
 -- Music: one playlist per state (Flight = Launching/Flying/Diving, else Hub); switching state pauses one state's
--- track and resumes the other's; AudioConfig.MusicRestGap seconds of silence between tracks; Settings.MusicOn.
+-- track and resumes the other's; AudioConfig.MusicRestGap seconds of silence between tracks; the Settings sliders set each
+-- group (MusicVolume 0 stops the music).
 -- Duck: Music + Ambience groups drop by DuckDb during cutscenes (Signals.Duck) and for 0.7 s on launch.
 -- Moments no other module plays (other modules must not also PlaySfx these): SaluteClink on Signals.Saluted,
 -- Purchase / OverdriveStart / CoinGain / UIError on Signals.HubActionResult, EventStart when a major world
--- event begins, Notify on ClosestUpgrade / RareDrop toasts.
+-- event begins, Notify on ClosestUpgrade toasts.
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -35,14 +36,14 @@ local DUCKED_GROUPS = { "Music", "Ambience" }
 local QUIET_ACTIONS = { RequestSnapshot = true, SetFtueStep = true, SetSettings = true, Train = true, ReturnToHub = true }
 local OK_SOUNDS: { [string]: string } = {
 	BuyWing = "Purchase",
-	BuyUpgrade = "Purchase",
+	BuyLevel = "Purchase",
 	ActivateOverdrive = "OverdriveStart",
 	ClaimDaily = "CoinGain",
 	ClaimChest = "CoinGain",
 	ClaimRestedBonus = "CoinGain",
 	ClaimIndexReward = "CoinGain",
 }
-local NOTIFY_TOASTS = { ClosestUpgrade = true, RareDrop = true }
+local NOTIFY_TOASTS = { ClosestUpgrade = true } -- rare drops sound through LuckBanner
 
 local Sounds: { [string]: any } = AudioConfig.Sounds
 local DUCK_FACTOR = 10 ^ ((AudioConfig.DuckDb :: number) / 20)
@@ -71,6 +72,7 @@ local restUntil: { [string]: number } = { Hub = 0, Flight = 0 }
 local musicState = "Hub"
 local musicToken = 0
 local musicOn = true
+local userVolume: { [string]: number } = {} -- SoundGroup name -> the Settings slider (0 to 1)
 
 -- duck
 local duckCutscene = false
@@ -238,6 +240,21 @@ local function play(key: string, opts: any?, isPair: boolean?)
 	s:Play()
 end
 
+local function groupVolume(name: string): number
+	local v = (AudioConfig.Groups[name] :: number) * (userVolume[name] or 1)
+	return if ducked and table.find(DUCKED_GROUPS, name) then v * DUCK_FACTOR else v
+end
+
+-- the three Settings sliders: Music, Sound Effects (game sounds and buttons) and Ambience
+local function setVolumes(settings: any)
+	local sfx = tonumber(settings.SfxVolume) or 1
+	userVolume.Music, userVolume.Ambience = tonumber(settings.MusicVolume) or 1, tonumber(settings.AmbienceVolume) or 1
+	userVolume.SFX, userVolume.UI = sfx, sfx
+	for name, g in groups do
+		tween(g, 0.1, { Volume = groupVolume(name) })
+	end
+end
+
 -- duck: Music + Ambience groups drop by DuckDb while a cutscene or the launch burst holds it
 local function applyDuck()
 	local want = duckCutscene or duckLaunch
@@ -249,8 +266,7 @@ local function applyDuck()
 	for _, name in DUCKED_GROUPS do
 		local g = groups[name]
 		if g then
-			local base = AudioConfig.Groups[name] :: number
-			tween(g, seconds, { Volume = if want then base * DUCK_FACTOR else base })
+			tween(g, seconds, { Volume = groupVolume(name) })
 		end
 	end
 end
@@ -461,7 +477,8 @@ function AudioController.Init(c: any)
 	end)
 	S.SettingsChanged:Connect(function(settings: any)
 		if type(settings) == "table" then
-			setMusicOn(settings.MusicOn ~= false)
+			setVolumes(settings)
+			setMusicOn((tonumber(settings.MusicVolume) or 1) > 0)
 		end
 	end)
 	S.Saluted:Connect(function(_source: Player, boosted: boolean)
@@ -510,7 +527,8 @@ function AudioController.Init(c: any)
 		warnOnce("theme", "UITheme not loaded: UI clicks fall back to HUDController's hook")
 	end
 
-	musicOn = State.Settings.MusicOn ~= false
+	setVolumes(State.Settings)
+	musicOn = (tonumber(State.Settings.MusicVolume) or 1) > 0
 	RunService.Heartbeat:Connect(c.PerfStats.Wrap("AudioController", step))
 end
 
