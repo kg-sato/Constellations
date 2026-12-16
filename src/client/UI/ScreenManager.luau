@@ -25,6 +25,10 @@ ScreenManager.Closed = Signal.new() -- (name)
 
 local CENTER = Vector2.new(0.5, 0.5)
 local PANEL_ASPECT = 1.55 -- width / height of every modal panel
+-- Day 16 (owner: make the UI fit phones): a landscape phone is only ~335 px tall under the top bar, so a 1.55 window
+-- left a quarter of the screen empty on each side and squeezed the rows. Phones get the whole safe area instead, up to
+-- this aspect, with the HUD and the thumbstick put away while the window is open (as Pet Simulator-style menus do).
+local PHONE_ASPECT_MAX = 2.2
 local HEADER_H = 0.12 -- header band, fraction of the panel height
 local BLUR_SIZE = 10 -- REF-185: subtle world blur behind an open modal
 local DIM_COLOR = Color3.fromRGB(0, 0, 0)
@@ -147,6 +151,12 @@ function ScreenManager.Close(instant)
 	end
 	ContextActionService:UnbindAction(SINK_ACTION)
 	setModalAttr(false)
+	if cur.TouchWatch then
+		cur.TouchWatch:Disconnect()
+	end
+	if cur.TouchOff then
+		GuiService.TouchControlsEnabled = true
+	end
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(cur.Dim) then
 		local prev = cur.PrevSelected
 		GuiService.SelectedObject = if prev and prev.Parent and prev.Visible then prev else nil
@@ -199,26 +209,27 @@ function ScreenManager.Open(name, args)
 	dim.Parent = gui
 	setBlur(true)
 
-	local panelSize = if small then UDim2.fromScale(0.95, 0.9) else UDim2.fromScale(0.72, 0.74)
-	local panelHpx = if small then math.min(mt.H * 0.9, mt.W * 0.95 / PANEL_ASPECT) else math.min(mt.H * 0.74, mt.W * 0.72 / PANEL_ASPECT)
+	local aspect = if small then math.clamp(mt.W * 0.96 / (mt.H * 0.95), PANEL_ASPECT, PHONE_ASPECT_MAX) else PANEL_ASPECT
+	local panelSize = if small then UDim2.fromScale(0.96, 0.95) else UDim2.fromScale(0.72, 0.74)
+	local panelHpx = if small then math.min(mt.H * 0.95, mt.W * 0.96 / aspect) else math.min(mt.H * 0.74, mt.W * 0.72 / aspect)
 	-- a short phone gets a 52 px header, so a 48 px X fits inside it
 	local hh = if mt.Touch then math.max(HEADER_H, 52 / math.max(panelHpx, 1)) else HEADER_H
 	-- a black slab under the panel reads as its thick lower edge
 	local back = UITheme.frame(dim, { Name = "Backing", Color = UITheme.Colors.Black, Size = panelSize, Position = UDim2.fromScale(0.5, 0.512), ZIndex = 1 })
-	UITheme.aspect(back, PANEL_ASPECT)
+	UITheme.aspect(back, aspect)
 	UITheme.corner(back, UITheme.PANEL_CORNER)
 	UITheme.shadow(back, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the stack
 	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2, Stud = def.Stud, Color = if def.Stud then STUD_COLOR else nil })
 	-- Day 13: the window's rows, wells, tabs and bar tracks take this hue (UITheme.accentOf / ScreenKit Kit.card)
 	panel:SetAttribute("UIAccent", UITheme.accent(def.Header or "HeaderBlue"))
-	UITheme.aspect(panel, PANEL_ASPECT)
+	UITheme.aspect(panel, aspect)
 	panel.SelectionGroup = true
 	panel.Active = true
 	UITheme.header(panel, def.Title or string.upper(name), def.Header or "HeaderBlue", hh)
 
 	-- red X inside the header, at its right end; >= 48 px on phones
 	local xs = if mt.Touch then math.max(0.78 * hh, 48 / math.max(panelHpx, 1)) else 0.78 * hh
-	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(xs / PANEL_ASPECT, xs), Position = UDim2.fromScale(1 - (xs / 2 + 0.11 * hh) / PANEL_ASPECT, hh / 2) })
+	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(xs / aspect, xs), Position = UDim2.fromScale(1 - (xs / 2 + 0.11 * hh) / aspect, hh / 2) })
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -237,11 +248,12 @@ function ScreenManager.Open(name, args)
 
 	-- body size in px (panel minus header and margins) so screens can keep touch targets >= 46 px
 	local bodyH = panelHpx * (1 - hh - 0.06)
-	local bodyW = panelHpx * PANEL_ASPECT * 0.94
+	local bodyW = panelHpx * aspect * 0.94
 	local api = {
 		Gui = gui,
 		Open = ScreenManager.Open,
-		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1) },
+		-- PW / PH: the whole window in px; Phone: the wide phone window (side controls go inside it, not beside it)
+		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1), PW = panelHpx * aspect, PH = panelHpx, Phone = small },
 		IsCurrent = function()
 			return current == entry
 		end,
@@ -265,6 +277,16 @@ function ScreenManager.Open(name, args)
 	end
 
 	setModalAttr(true)
+	if small and GuiService.TouchControlsEnabled then
+		GuiService.TouchControlsEnabled = false
+		entry.TouchOff = true
+		-- other systems turn the controls back on in the hub (leaving training, a run ending); not under a window
+		entry.TouchWatch = GuiService:GetPropertyChangedSignal("TouchControlsEnabled"):Connect(function()
+			if current == entry and GuiService.TouchControlsEnabled then
+				GuiService.TouchControlsEnabled = false
+			end
+		end)
+	end
 	ContextActionService:BindActionAtPriority(SINK_ACTION, sinkSpace, false, Enum.ContextActionPriority.High.Value + 50, Enum.KeyCode.Space)
 	if UserInputService.GamepadEnabled then
 		GuiService.SelectedObject = closeBtn

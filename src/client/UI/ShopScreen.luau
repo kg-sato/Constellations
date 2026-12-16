@@ -130,8 +130,10 @@ function ShopScreen.Build(body, args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local tapPx = if d.Touch then 46 else 32
-	local W, H = d.W - 8, d.H -- list width and window height in px
-	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
+	-- Day 16: the wide phone window has no room beside it, so the jump tabs take a column inside it, right of the list
+	local tabCol = if d.Phone then math.max(tapPx, 0.15 * (d.PH or d.H)) * 1.5 / d.W else 0
+	local W, H = d.W * (1 - tabCol) - 8, d.H -- list width and window height in px
+	local scroll = Kit.scroll(body, { Name = "List", Rect = { (1 - tabCol) / 2, 0.5, 1 - tabCol, 1 } })
 	Kit.list(scroll)
 	local heads = {} -- section key -> heading row
 	local entries = {} -- { Kind, Def, Button, Desc, Base }
@@ -417,7 +419,7 @@ function ShopScreen.Build(body, args, api)
 
 	------------------------------------------------------------------------------------------------ jump tabs
 	local panel = body.Parent
-	local pW, pH = d.W / 0.94, d.W / 0.94 / 1.55 -- the window in px (ScreenManager: body = 94 % of its width)
+	local pW, pH = d.PW or d.W / 0.94, d.PH or d.W / 0.94 / 1.55 -- the window in px (ScreenManager: body = 94 % of its width)
 	local size = math.max(tapPx, 0.15 * pH)
 	local tabs = {}
 	local function jump(key, instant)
@@ -430,8 +432,12 @@ function ShopScreen.Build(body, args, api)
 		end
 	end
 	for i, s in SECTIONS do
-		local holder = UITheme.frame(panel, { Name = "Jump_" .. s.Key, Transparency = 1, ZIndex = panel.ZIndex + 8 })
-		Kit.place(holder, 1 + size * 0.62 / pW, 0.24 + (i - 1) * size * 1.22 / pH, size / pW, size / pH)
+		local holder = UITheme.frame(if d.Phone then body else panel, { Name = "Jump_" .. s.Key, Transparency = 1, ZIndex = panel.ZIndex + 8 })
+		if d.Phone then
+			Kit.place(holder, 1 - tabCol / 2, (i - 0.5) / #SECTIONS - 0.04, size / d.W, size / d.H)
+		else
+			Kit.place(holder, 1 + size * 0.62 / pW, 0.24 + (i - 1) * size * 1.22 / pH, size / pW, size / pH)
+		end
 		local b = UITheme.candyButton(holder, { Name = "Jump", Text = s.Text, Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Bare = true, OnActivated = function()
 			jump(s.Key)
 		end })

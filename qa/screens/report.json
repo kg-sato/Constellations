@@ -3,26 +3,35 @@
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    1919,
@@ -30,32 +39,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "pc_16x9/Wings": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    1919,
@@ -63,32 +83,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "pc_16x9/Index": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    1919,
@@ -96,32 +127,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "pc_16x9/Pets": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    1919,
@@ -129,65 +171,89 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "pc_16x9/Daily": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 1,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    1919,
    1079
   ],
   "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
+  "offscreen": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Grand.Rays pos=(25,74) size=(1053,1053)"
+  ],
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "pc_16x9/Settings": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    1919,
@@ -195,32 +261,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "pc_16x9/Odds": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": false,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    1919,
@@ -228,32 +305,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "phone_20x9/Shop": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": true,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    685,
@@ -261,32 +349,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "phone_20x9/Wings": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": true,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    685,
@@ -294,32 +393,48 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "phone_20x9/Index": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": true,
   "overlaps": [],
-  "clipped": [],
+  "clipped": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section2.Section.Place.Name \"RAINBOW\\\nCLOUDLANDS\"",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section7.Section.Place.Name \"MARS\\\nMAGMA\\\nCORE\"",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section8.Section.Place.Name \"SATURN\\\nICE\\\nRINGS\"",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section9.Section.Place.Name \"CYBER\\\nMOTHERSHIP\""
+  ],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 4,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    685,
@@ -327,32 +442,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "phone_20x9/Pets": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": true,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    685,
@@ -360,65 +486,89 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "phone_20x9/Daily": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": true,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 1,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    685,
    338
   ],
   "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
+  "offscreen": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Grand.Rays pos=(-29,51) size=(336,336)"
+  ],
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "phone_20x9/Settings": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": true,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    685,
@@ -426,32 +576,43 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  },
  "phone_20x9/Odds": {
   "open": "true",
   "click": "set",
   "close": "closed",
+  "touchHits": [],
   "touch": true,
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 0,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "TopbarHUD",
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [],
   "validateSample": [],
   "viewport": [
    685,
@@ -459,6 +620,8 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Step on the pad and \" no outline over the world"
+  ]
  }
 }

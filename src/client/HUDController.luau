@@ -956,6 +956,11 @@ function HUDController.Init(ctx)
 	-- the right column and the sidebar hide under an open window, like Snipe for Baddies' menus: on phones the window
 	-- covered the sidebar's right column and cut its labels ("Wing", "Dail"). Day 16: the top bar minis too.
 	local lpRight = Players.LocalPlayer
+	for _, g in { right.Group, M.Sidebar and M.Sidebar.Group(), M.Sidebar and M.Sidebar.Minis() } do
+		if g then
+			g:SetAttribute("HideUnderModal", true) -- DynamicHUDController's chrome fade keeps these away too
+		end
+	end
 	lpRight:GetAttributeChangedSignal("UIModalOpen"):Connect(function()
 		local open = lpRight:GetAttribute("UIModalOpen") == true
 		right.Group.Visible = not open

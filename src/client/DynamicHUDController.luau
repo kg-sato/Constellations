@@ -277,7 +277,7 @@ local function followCharacter(dt)
 		return
 	end
 	local tier = math.clamp(tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1, 1, #SPAN)
-	local reach = 0.45 * SPAN[tier] + 1 -- just past the swept wing tip
+	local reach = 0.45 * (SPAN[tier] or SPAN[#SPAN]) + 1 -- just past the swept wing tip
 	local world = hrp.Position + cam.CFrame.RightVector * reach + cam.CFrame.UpVector * 0.6
 	local p = cam:WorldToScreenPoint(world)
 	el.StHolder.Visible = p.Z > 0
@@ -409,8 +409,11 @@ local function applyChrome(time)
 		return
 	end
 	local alpha = if calm then CALM_ALPHA else 0
+	-- Day 16: groups HUDController puts away under an open window stay away; a tap in the window woke the chrome and
+	-- brought the sidebar, the Pets plate and the top bar minis back over it
+	local modal = Players.LocalPlayer:GetAttribute("UIModalOpen") == true
 	for _, g in hud.GetChrome() do
-		UITheme.fadeGroup(g, chromeShown, time, alpha)
+		UITheme.fadeGroup(g, chromeShown and not (modal and g:GetAttribute("HideUnderModal") == true), time, alpha)
 	end
 end
 

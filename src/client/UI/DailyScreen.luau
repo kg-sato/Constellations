@@ -133,9 +133,13 @@ function DailyScreen.Build(body, _args, api)
 		local luck = Kit.text(card, { Name = "Luck", Text = string.format("+%d%% luck, %d min", math.floor(r.LuckAdd * 100 + 0.5), r.LuckMinutes), Rect = { 0.5, mid + midH * 0.31, 0.92, midH * 0.32 }, ZIndex = z + 1, Stroke = 0.12 })
 		luck.Visible = not short
 		local btn = Kit.button(card, { Name = "Claim", Text = "", Kind = "Slate", Corner = 0.14, Rect = { 0.5, 1 - 0.04 - bh / 2, 0.92, bh }, ZIndex = z, OnActivated = claimDay })
-		local hit = Instance.new("TextButton") -- under the button; labels do not take input, so a tap anywhere lands here
+		-- Day 16: the whole card is the tap target, laid over the button (a phone button was 18 px tall); the button only shows
+		-- the state, so it takes no input of its own
+		btn.Active = false
+		local hit = Instance.new("TextButton")
 		hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
-		hit.Size, hit.ZIndex = UDim2.fromScale(1, 1), z - 1
+		hit.AnchorPoint, hit.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		hit.Size, hit.ZIndex = UDim2.fromScale(1, 1), z + 30
 		hit.Activated:Connect(function()
 			if readyDay == i then
 				claimDay()

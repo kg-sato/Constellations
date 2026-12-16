@@ -143,7 +143,8 @@ function SettingsScreen.Build(body, _args, api)
 	local state = Kit.State()
 	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
 	Kit.list(scroll)
-	local rowPx = math.max(d.H * 0.155, if d.Touch then 58 else 40)
+	-- Day 16: 76 px phone rows, so the slider and the switch are full 46 px touch targets (they were 43 and 33)
+	local rowPx = math.max(d.H * 0.155, if d.Touch then 76 else 40)
 	local headPx = rowPx * 0.62
 	local setters = {}
 	local order = 0
@@ -190,7 +191,7 @@ function SettingsScreen.Build(body, _args, api)
 					tabs.Set(value)
 					setters[key] = tabs.Set
 				else
-					local h = 0.66
+					local h = if d.Touch then 0.72 else 0.66
 					local w = h * 0.88 * rowPx * 2.15 / (0.97 * d.W)
 					local set = switch(card, { 0.972 - w / 2, 0.5, w, h }, z, isOn(def, value), function(on)
 						save(key, if key == "HudMode" then (if on then "Dynamic" else "Standard") else on)

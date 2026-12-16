@@ -218,5 +218,10 @@
   "file": "ui_dots_tile.png",
   "name": "ui_dots_tile",
   "use": "Seamless 128 x 128 tile, soft diagonal dot grid (dots every 32 px on a 45-degree lattice); ScaleType Tile, TileSize 64-128 px, low alpha on card backgrounds."
+ },
+ {
+  "file": "icon_bag.png",
+  "name": "icon_bag",
+  "use": "Fluent 3D backpack (MIT): the gold Pets plate in the HUD, as Snipe for Baddies."
  }
 ]

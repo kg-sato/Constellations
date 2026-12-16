@@ -22,7 +22,7 @@ local ITEMS = {
 	Gifts = { Text = "Gifts", Icon = "icon_gift" },
 	Shop = { Text = "Shop", Icon = "icon_shop" },
 	Wings = { Text = "Wings", Icon = "icon_wings" },
-	Pets = { Text = "Pets", Icon = "icon_pets" },
+	Pets = { Text = "Pets", Icon = "icon_bag" }, -- Fluent 3D backpack, as Snipe's gold plate
 	Index = { Text = "Index", Icon = "icon_index" },
 	Daily = { Text = "Daily", Icon = "icon_daily" },
 	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" } },
@@ -159,7 +159,8 @@ function Sidebar.Layout(mt, x, y)
 	end
 	touch = mt.Touch
 	local s = if touch then math.max(SIZE, UITheme.TOUCH_PX / mt.H) else SIZE
-	local g = GAP * s / SIZE
+	-- Day 16: on a phone the 46 px plates touched, and Index's book (it pokes over its plate's top) sat on Shop's name
+	local g = if touch then math.max(GAP * s / SIZE, 0.2 * s) else GAP * s / SIZE
 	local names = visibleNames(BIG)
 	local h = #names * s + math.max(0, #names - 1) * g
 	local cw, ch = 2 * RIM + s, RIM_TOP + h + RIM

@@ -854,6 +854,7 @@ UITheme.IconFallback = {
 	icon_wings = { Glyph = "🕊", Kind = "Purple" },
 	icon_index = { Glyph = "📖", Kind = "Sky" },
 	icon_pets = { Glyph = "🐾", Kind = "Orange" },
+	icon_bag = { Glyph = "🎒", Kind = "Gold" },
 	icon_daily = { Glyph = "🎁", Kind = "Pink" },
 	icon_luck = { Glyph = "🍀", Kind = "Lime" },
 	icon_overdrive = { Glyph = "⚡", Kind = "Gold" },

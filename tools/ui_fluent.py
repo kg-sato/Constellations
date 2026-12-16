@@ -1,7 +1,8 @@
 """Build the game's HUD icons from Microsoft Fluent Emoji 3D PNGs (MIT, assets/ui/fluent/LICENSE.txt, downloaded
 2026-12-07 from github.com/microsoft/fluentui-emoji). Each source gets an optional recolour, a thick dark outline and a
 small drop shadow so it matches the outlined simulator UI, then is written over assets/ui/icon_<name>.png.
-icon_close and icon_paw stay hand-made (white X for red buttons, green equipped badge). The old icons are in git.
+Day 16 (owner: "generated ones aren't the best"): every object icon now comes from Fluent 3D, the emoji-style 3D look
+Snipe for Baddies uses; only the plain button glyphs (check, chevron, close, plus) stay hand-drawn. The old icons are in git.
     python tools/ui_fluent.py            then   python tools/ui_upload.py <names>"""
 import colorsys, pathlib
 from PIL import Image, ImageFilter
@@ -11,19 +12,33 @@ SRC = UI / "fluent"
 OUTLINE = (22, 24, 46, 255)
 # name: (source, recolour (hue degrees, lightness lo, lightness hi) or None to keep colours, crop box or None)
 RECIPE = {
+    "bag": ("backpack", None, None),  # the gold Pets plate, as Snipe's backpack
+    "chest": ("package", None, None),
+    "crown": ("crown", None, None),
     "daily": ("calendar", None, None),
     "gift": ("wrapped_gift", None, None),
-    "egg": ("hatching_chick", None, None),
-    "index": ("open_book", None, None),
+    "egg": ("egg", None, None),
+    "index": ("blue_book", None, None),
+    "info": ("information", None, None),
+    "music": ("musical_note", (275, 0.30, 0.80), None),  # the black note vanished on dark panels
+    "paw": ("paw_prints", (125, 0.34, 0.78), (120, 100, 256, 256)),  # green equipped badge
+    "pedestal": ("classical_building", None, None),
+    "potion": ("test_tube", None, None),
+    "settings": ("gear", None, None),
+    "skip": ("fast-forward_button", None, None),
+    "sound": ("speaker_high_volume", None, None),
+    "speed": ("dashing_away", None, None),
+    "stamina": ("battery", None, None),
+    "star": ("star", None, None),
     "lock": ("locked", None, None),
     "luck": ("four_leaf_clover", None, None),
     "overdrive": ("high_voltage", None, None),
     "pets": ("paw_prints", (28, 0.42, 0.80), (120, 100, 256, 256)),  # the big paw only, orange
-    "shop": ("shopping_cart", (135, 0.30, 0.72), None),  # grey cart made green
-    "stardust": ("glowing_star", None, None),
-    "timer": ("hourglass_done", None, None),
-    "trash": ("wastebasket", (2, 0.30, 0.66), None),  # grey basket made red
-    "wings": ("wing", (205, 0.62, 0.97), None),  # pale sky-blue, mirrored into a pair below
+    "shop": ("basket", (356, 0.30, 0.74), None),  # wicker basket made red, as Snipe's
+    "stardust": ("sparkles", None, None),
+    "timer": ("stopwatch", None, None),
+    "trash": ("wastebasket", None, None),  # stays grey: a red one read as the red shop basket
+    "wings": ("wing", (200, 0.48, 0.95), None),  # sky-blue, mirrored into a pair below
     "wingpower": ("wing", (44, 0.45, 0.86), None),  # gold wing plus a blue up arrow below
 }
 
@@ -76,10 +91,11 @@ def build(name):
     if hue is not None:
         im = tint(im, hue)
     if name == "wings":  # pair: left wing mirrored, overlapping in the middle
-        w = fit(im, 132).rotate(-12, Image.BICUBIC, expand=True)
-        pair = Image.new("RGBA", (300, 256))
-        pair.alpha_composite(w.transpose(Image.FLIP_LEFT_RIGHT), (0, 40))
-        pair.alpha_composite(w, (300 - w.width, 40))
+        # Day 16: raised higher and closer, so the pair reads as a tall shape in a 30 px top bar disc (it was a thin bar)
+        w = fit(im, 150).rotate(15, Image.BICUBIC, expand=True)
+        pair = Image.new("RGBA", (270, 256))
+        pair.alpha_composite(w.transpose(Image.FLIP_LEFT_RIGHT), (0, 20))
+        pair.alpha_composite(w, (270 - w.width, 20))
         im = pair
     elif name == "wingpower":
         base = fit(im, 200)
