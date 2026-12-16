@@ -79,6 +79,7 @@ type Display = {
 	x: number, z: number, -- where it is, the push included
 	px: number, pz: number, -- the push that keeps pets apart
 	yaw: number, dist: number, near: boolean, turnBy: number,
+	ped: BasePart, ghost: boolean?, -- Day 16: hidden from its owner between the training camera and the pinwheel
 }
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
@@ -1411,7 +1412,7 @@ local function refreshPedestal(ped: BasePart)
 		rig = rig, ring = ring, plot = plot, walk = walk, frame = frame,
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
 		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
-		dist = math.huge, near = false, turnBy = 0,
+		dist = math.huge, near = false, turnBy = 0, ped = ped,
 	}
 	displays[ped] = d
 	table.insert(displayList, d)
@@ -1674,6 +1675,28 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	end
 end
 
+-- Day 16: while its owner trains, a pen pet standing between the low training camera and the pinwheel (WorldConfig.Train)
+-- turns invisible to them, with its name sign (the attribute Ghost, read by WorldBillboards); it comes back as it walks out
+local trainingPlot: number? = nil
+local function ghostPen(d: Display)
+	local on = false
+	if trainingPlot == d.plot then
+		local T, h = WorldConfig.Train, d.walk.half or 1
+		on = d.x > T.Rig.X - 2.5 - h and d.x < T.Spot.X + T.Cam.X + 2.4 + h and d.z < T.Spot.Z + T.Cam.Z + 2.7 + h
+	end
+	if on ~= (d.ghost == true) then
+		d.ghost = on
+		local alpha = if on then 1 else 0
+		for _, p in d.rig.parts do
+			p.LocalTransparencyModifier = alpha
+		end
+		if d.ring then
+			d.ring.LocalTransparencyModifier = alpha
+		end
+		d.ped:SetAttribute("Ghost", on)
+	end
+end
+
 local rrFar = 0
 local function stepPens(now: number, camPos: Vector3)
 	local n = #displayList
@@ -1682,6 +1705,7 @@ local function stepPens(now: number, camPos: Vector3)
 	end
 	local server = workspace:GetServerTimeNow()
 	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	trainingPlot = if LocalPlayer and LocalPlayer:GetAttribute("Training") == true then tonumber(LocalPlayer:GetAttribute("AssignedPlotIndex")) else nil
 	local near = 0
 	for _, d in displayList do
 		d.dist = (d.frame * Vector3.new(d.x, 0, d.z) - camPos).Magnitude
@@ -1689,6 +1713,7 @@ local function stepPens(now: number, camPos: Vector3)
 		if d.near then
 			near += 1
 			posePen(d, now, server, 0, reduced)
+			ghostPen(d)
 		elseif d.dist > PEN_RANGE and d.rig.style and d.rig.style.last ~= nil then
 			d.rig.style:Sleep() -- Day 8: out of range: aura off and its share of the budget back
 		end

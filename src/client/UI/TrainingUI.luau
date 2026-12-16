@@ -1,12 +1,15 @@
 --!nonstrict
 -- TrainingUI (Day 14): the Flap Training minigame's screen, Snipe for Baddies' training layout. Day 15 (owner, side by
--- side with Snipe: "ours looks really poor"): Snipe shows its zone name over "RANGE: 2,858", a small "x2" chip, "+18"
--- pops at the dummy, LEAVE and the NEXT bar, and nothing else. So: the Training level's name in gold over
--- "POWER: 5,013" with the Wing Power icon hugging the number, a small chip with the lift and the next ring, gains and
--- MISS popping from the pinwheel, and the upgrade as Snipe's "NEW EQUIPMENT!" card that shows only while the next
--- level is affordable. Bottom: a pink LEAVE button and the NEXT bar (the next whole percent of flight time, then of
--- luck, that Wing Power buys). The meter is LaunchUI's timing bar in phase "Train"; TrainingClient drives everything.
---   Mount(playerGui, { Leave = fn, Upgrade = fn })  Show(on)  SetPower(n)  SetLine(text)  SetTitle(text)
+-- side with Snipe: "ours looks really poor"): Snipe shows "RANGE: 2,858", a small "x2" chip, "+18" pops at the dummy,
+-- LEAVE and the NEXT bar, and nothing else. Day 16 (owner: "remake the training setup ... to look like it"): the pieces
+-- sit where Snipe has them and the hub HUD stays on round them. Top centre: "POWER: 5,013" in a blue gradient with the
+-- Wing Power icon hugging the number, under it a dark chip with the lift ("x1.2") and a purple bar filling toward the
+-- next ring bonus. Gains and MISS pop from the pinwheel. Snipe's "NEW EQUIPMENT!" card drops in at the top centre
+-- (over the counter) when the next Training level becomes affordable, and again each time training starts: an icon
+-- tile, "YOU CAN NOW TRAIN IN", the level's name, its Wing Power step, UPGRADE with the price, an X and a gold timer
+-- bar; it leaves after 7.5 s. Bottom centre: a magenta LEAVE over the NEXT bar (the next whole percent of flight time,
+-- then of luck, that Wing Power buys). The meter is LaunchUI's timing bar in phase "Train"; TrainingClient drives it.
+--   Mount(playerGui, { Leave = fn, Upgrade = fn })  Show(on)  SetPower(n)  SetLine(text, progress?)  SetTitle(text)
 --   SetUpgrade(levelText, buttonText, kind, disabled, nextName)  Gain(n, grade, ring, at)  Hint(text?)
 --   SetNext(label, have, need, before)
 
@@ -20,6 +23,9 @@ local C = UITheme.Colors
 local gui = nil
 local el = {}
 local shownPower = nil
+local CARD_SECONDS = 7.5 -- Snipe's unlock card stays about this long
+local cardFor = nil -- the level name the upgrade card last dropped in for (it drops in again only for a new one)
+local cardToken = 0
 
 local function fmt(n)
 	n = math.floor(tonumber(n) or 0)
@@ -35,7 +41,9 @@ local function fmt(n)
 end
 TrainingUI.fmt = fmt
 
-local GOLD_TEXT = { Color3.fromRGB(255, 244, 140), Color3.fromRGB(255, 170, 40) } -- Snipe's gradient zone name
+local POWER_TEXT = { Color3.fromRGB(150, 236, 255), Color3.fromRGB(40, 160, 250) } -- Snipe's RANGE counter, in our blue
+local CHIP = Color3.fromRGB(36, 26, 52)
+local CARD_BODY = Color3.fromRGB(22, 20, 32) -- Snipe's near-black card body
 
 local function powerText(n)
 	return "POWER: " .. fmt(n)
@@ -59,6 +67,13 @@ local function hug(label, icon)
 	place()
 end
 
+local function strokeColor(label, color)
+	local s = label:FindFirstChildOfClass("UIStroke")
+	if s then
+		s.Color = color
+	end
+end
+
 local function layout()
 	if not gui then
 		return
@@ -67,25 +82,53 @@ local function layout()
 	local s = if mt.Touch then mt.Soft else 1
 	local k = if mt.Touch then mt.M else 1
 	local maxW = 0.92 * mt.W / mt.H -- widest a cluster may be, in height units
-	-- counter: top centre; on touch at the buttons' scale (at Soft the streak line fell under 12 px on a 20:9 phone)
-	local cs = if mt.Touch then math.min(k, 1.35) else 1 -- 1.35: a 20:9 phone has 280 px of height for all of it
-	el.Counter.Size = UDim2.fromScale(math.min(0.9 * cs, maxW), 0.2 * cs)
-	el.Counter.Position = UDim2.fromScale(0.5, 0.02)
-	-- upgrade card: left edge, middle (Snipe's NEW EQUIPMENT! card)
-	local uk = math.min(k, 1.45) -- touch: 1.15 put its lines under the 12 px floor on a 20:9 phone (they wrapped and cut)
-	local uw, uh = math.min(0.46 * uk, 0.45 * maxW), 0.19 * uk
+	-- counter: top centre, under the top bar (Snipe's RANGE line sits at 0.2 of the height)
+	local cs = if mt.Touch then math.min(s, 1.35) else 1
+	el.Counter.Size = UDim2.fromScale(math.min(0.9 * cs, maxW), 0.15 * cs)
+	el.Counter.Position = UDim2.fromScale(0.5, 0.095)
+	-- upgrade card: top centre over the counter (Snipe's NEW EQUIPMENT! card)
+	local uh = if mt.Touch then math.max(0.215 * s, 0.21 * k) else 0.215
+	local uw = math.min(if mt.Touch then 2.3 * uh else 0.56, maxW)
 	el.Upgrade.Size = UDim2.fromScale(uw, uh)
-	el.Upgrade.Position = UDim2.fromScale(UITheme.ux(mt, if mt.Touch then 0.012 else 0.016), if mt.Touch then 0.4 else 0.47)
-	-- LEAVE: bottom centre over the NEXT bar
-	local lw, lh = 0.3 * k, 0.08 * k
+	el.Upgrade.Position = UDim2.fromScale(0.5, 0.025)
+	el.UpBtn.Size = if mt.Touch then UDim2.fromScale(0.36, 0.34) else UDim2.fromScale(0.32, 0.3)
+	el.UpBtn.Position = UDim2.fromScale(if mt.Touch then 0.79 else 0.81, 0.66)
+	-- NEXT bar on the bottom edge, LEAVE right over it, the hint over LEAVE
+	local nh = 0.071 * s
+	el.Next.Size = UDim2.fromScale(math.min(0.826 * s, maxW), nh)
+	el.Next.Position = UDim2.fromScale(0.5, 0.967)
+	local lh = if mt.Touch then 0.07 * k else 0.093
+	local lw = if mt.Touch then 2.8 * lh else 0.26
+	local leaveBottom = 0.967 - nh - 0.016
 	el.Leave.Size = UDim2.fromScale(lw, lh)
-	local nh = 0.055 * s
-	el.Next.Size = UDim2.fromScale(math.min(0.95 * s, maxW), nh)
-	el.Next.Position = UDim2.fromScale(0.5, 0.985)
-	el.Leave.Position = UDim2.fromScale(0.5, 0.985 - nh - 0.02)
+	el.Leave.Position = UDim2.fromScale(0.5, leaveBottom)
 	el.Hint.Size = UDim2.fromScale(math.min(0.9 * s, maxW), 0.055 * s)
-	el.Hint.Position = UDim2.fromScale(0.5, 0.985 - nh - 0.02 - lh - 0.02)
+	el.Hint.Position = UDim2.fromScale(0.5, leaveBottom - lh - 0.02)
 	el.FloatSize = UDim2.fromScale(0.22 * s, 0.07 * s)
+end
+
+local function hideCard()
+	cardToken += 1
+	if el.Upgrade then
+		el.Upgrade.Visible = false
+		el.Counter.Visible = true
+	end
+end
+
+-- the card drops in over the counter and leaves by itself after CARD_SECONDS (or on its X)
+local function showCard()
+	cardToken += 1
+	local tok = cardToken
+	el.Upgrade.Visible = true
+	el.Counter.Visible = false
+	UITheme.pop(el.Upgrade.Card, 0.7, 0.3) -- the card, not the cluster: pop restores a gui's first size, and layout resizes the cluster
+	el.Timer.Set(1)
+	el.Timer.Set(0, CARD_SECONDS)
+	task.delay(CARD_SECONDS, function()
+		if cardToken == tok then
+			hideCard()
+		end
+	end)
 end
 
 function TrainingUI.Mount(playerGui, cb)
@@ -97,42 +140,54 @@ function TrainingUI.Mount(playerGui, cb)
 	gui:ClearAllChildren()
 	gui.Enabled = false
 
-	-- counter: the level name in gold, "POWER: 5,013" in cyan with the wing icon, a small lift / ring chip
+	-- counter: "POWER: 5,013" with the wing icon, the lift chip with its ring bar
 	local counter = UITheme.cluster(gui, "Counter", Vector2.new(0.5, 0), "pinned under the top edge (training counter)", 5)
 	el.Counter = counter
 	-- the pop scales this inner frame: UITheme.pop keeps a gui's first size, and the cluster's size changes with layout
 	local inner = UITheme.frame(counter, { Name = "Inner", Transparency = 1, ZIndex = 5 })
 	el.CounterInner = inner
-	el.Title = UITheme.label(inner, { Name = "Title", Text = "", Size = UDim2.fromScale(1, 0.25), Position = UDim2.fromScale(0.5, 0.13), ZIndex = 6, Stroke = 0.14 })
-	UITheme.gradient(el.Title, GOLD_TEXT, 90)
-	el.Power = UITheme.label(inner, { Name = "Power", Text = powerText(0), Color = C.Cyan, Size = UDim2.fromScale(1, 0.44), Position = UDim2.fromScale(0.5, 0.48), ZIndex = 6, Stroke = 0.13 })
+	el.Power = UITheme.label(inner, { Name = "Power", Text = powerText(0), Size = UDim2.fromScale(1, 0.6), Position = UDim2.fromScale(0.5, 0.32), ZIndex = 6, Stroke = 0.13 })
+	UITheme.gradient(el.Power, POWER_TEXT, 90)
+	strokeColor(el.Power, Color3.fromRGB(8, 14, 40))
 	UITheme.shadowText(el.Power)
-	local picon = UITheme.icon(inner, "icon_wingpower", { Name = "PowerIcon", Size = UDim2.fromScale(0.2, 0.5), Position = UDim2.fromScale(0.3, 0.48), ZIndex = 7 })
+	local picon = UITheme.icon(inner, "icon_wingpower", { Name = "PowerIcon", Size = UDim2.fromScale(0.14, 0.52), Position = UDim2.fromScale(0.3, 0.32), ZIndex = 7 })
 	hug(el.Power, picon)
-	el.Chip = UITheme.pill(inner, { Name = "Chip", Kind = "Purple", Size = UDim2.fromScale(0.34, 0.2), Position = UDim2.fromScale(0.5, 0.88), ZIndex = 6, Stroke = 0.1, Text = "", TextStroke = 0.12 })
-	el.Line = el.Chip:FindFirstChild("Label")
-	el.Chip.Visible = false
+	-- Snipe's combo chip: a dark pill with a lilac rim, the lift on the left and a bar on the right
+	local chip = UITheme.pill(inner, { Name = "Chip", Color = CHIP, Size = UDim2.fromScale(0.21, 0.3), Position = UDim2.fromScale(0.5, 0.82), ZIndex = 6, Stroke = 0.1, Gloss = false })
+	strokeColor(chip, Color3.fromRGB(190, 150, 255))
+	el.Chip = chip
+	el.Line = UITheme.label(chip, { Name = "Label", Text = "", Size = UDim2.fromScale(0.32, 0.72), Position = UDim2.fromScale(0.2, 0.5), ZIndex = 9, Stroke = 0.12 })
+	el.ChipBar = UITheme.progressBar(chip, { Name = "Bar", Kind = "Purple", Size = UDim2.fromScale(0.54, 0.42), Position = UDim2.fromScale(0.68, 0.5), ZIndex = 8, TrackColor = Color3.fromRGB(20, 14, 32), Stroke = 0.1 })
+	chip.Visible = false
 
-	-- Snipe's NEW EQUIPMENT! card: magenta bar, "YOU CAN NOW TRAIN IN", the next level's name, its Wing Power step and
-	-- the UPGRADE button with the price. Hidden while the level is not affordable or maxed.
-	local up = UITheme.cluster(gui, "Upgrade", Vector2.new(0, 0.5), "pinned to the left edge (training upgrade)", 5)
+	-- Snipe's NEW EQUIPMENT! card: magenta header with an X, an icon tile, "YOU CAN NOW TRAIN IN", the next level's
+	-- name, its Wing Power step, UPGRADE with the price and a gold bar running out. Shown only while affordable.
+	local up = UITheme.cluster(gui, "Upgrade", Vector2.new(0.5, 0), "pinned under the top edge (training upgrade card)", 6)
 	el.Upgrade = up
 	up.Visible = false
-	local card = UITheme.panel(up, { Name = "Card", Color = Color3.fromRGB(34, 30, 52), Size = UDim2.fromScale(1, 1), ZIndex = 5, Corner = 0.1, Stroke = 0.012, Pattern = false })
-	UITheme.header(card, "UPGRADE READY!", "HeaderMagenta", 0.3, 0.1)
-	UITheme.label(card, { Name = "Top", Text = "YOU CAN NOW TRAIN IN", Color = Color3.fromRGB(205, 200, 225), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.9, 0.13), Position = UDim2.fromScale(0.5, 0.39), ZIndex = 7, Stroke = 0.1 })
-	el.NextName = UITheme.label(card, { Name = "NextName", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.9, 0.24), Position = UDim2.fromScale(0.5, 0.57), ZIndex = 7, Stroke = 0.12 })
-	el.Level = UITheme.label(card, { Name = "Level", Text = "", Color = C.Cyan, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.44, 0.16), Position = UDim2.fromScale(0.27, 0.84), ZIndex = 7, Stroke = 0.12 })
-	el.UpBtn = UITheme.candyButton(card, { Name = "UpgradeButton", Text = "UPGRADE", Kind = "Lime", Size = UDim2.fromScale(0.46, 0.26), Position = UDim2.fromScale(0.735, 0.82), Corner = 0.3, Stroke = 0.07, TextStroke = 0.11, ZIndex = 8, OnActivated = function()
+	local card = UITheme.panel(up, { Name = "Card", Color = CARD_BODY, Size = UDim2.fromScale(1, 1), ZIndex = 6, Corner = 0.08, Stroke = 0.012, Pattern = false })
+	UITheme.header(card, "UPGRADE READY!", "HeaderMagenta", 0.28, 0.08)
+	UITheme.closeX(card, { Name = "Close", Size = UDim2.fromScale(0.12, 0.22), Position = UDim2.fromScale(0.955, 0.14), ZIndex = 10, OnActivated = hideCard })
+	local tile = UITheme.frame(card, { Name = "Tile", Size = UDim2.fromScale(0.17, 0.48), Position = UDim2.fromScale(0.105, 0.6), ZIndex = 7 })
+	UITheme.aspect(tile, 1)
+	UITheme.gradient(tile, UITheme.Gradients.Purple, 90)
+	UITheme.corner(tile, 0.2)
+	UITheme.stroke(tile, 0.06, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.icon(tile, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.82, 0.82), ZIndex = 8 })
+	UITheme.label(card, { Name = "Top", Text = "YOU CAN NOW TRAIN IN", Color = Color3.fromRGB(205, 200, 225), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.42, 0.13), Position = UDim2.fromScale(0.42, 0.41), ZIndex = 7, Stroke = 0.1 })
+	el.NextName = UITheme.label(card, { Name = "NextName", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.42, 0.22), Position = UDim2.fromScale(0.42, 0.59), ZIndex = 7, Stroke = 0.12 })
+	el.Level = UITheme.label(card, { Name = "Level", Text = "", Color = C.Cyan, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.42, 0.14), Position = UDim2.fromScale(0.42, 0.8), ZIndex = 7, Stroke = 0.12 })
+	el.UpBtn = UITheme.candyButton(card, { Name = "UpgradeButton", Text = "UPGRADE", Kind = "Lime", Size = UDim2.fromScale(0.32, 0.3), Position = UDim2.fromScale(0.81, 0.66), Corner = 0.3, Stroke = 0.07, TextStroke = 0.11, ZIndex = 8, OnActivated = function()
 		if cb.Upgrade then
 			cb.Upgrade()
 		end
 	end })
+	el.Timer = UITheme.progressBar(card, { Name = "Timer", Kind = "Gold", Size = UDim2.fromScale(0.94, 0.05), Position = UDim2.fromScale(0.5, 0.95), ZIndex = 8, TrackColor = Color3.fromRGB(40, 36, 52), Stroke = 0.04 })
 
-	-- LEAVE (pink)
+	-- LEAVE (Snipe's magenta)
 	local leave = UITheme.cluster(gui, "Leave", Vector2.new(0.5, 1), "pinned over the NEXT bar (training)", 5)
 	el.Leave = leave
-	el.LeaveBtn = UITheme.candyButton(leave, { Name = "LeaveButton", Text = "LEAVE", Kind = "Pink", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.07, TextStroke = 0.11, ZIndex = 8, OnActivated = function()
+	el.LeaveBtn = UITheme.candyButton(leave, { Name = "LeaveButton", Text = "LEAVE", Kind = if UITheme.Gradients.Magenta then "Magenta" else "Pink", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.07, TextStroke = 0.11, ZIndex = 8, OnActivated = function()
 		if cb.Leave then
 			cb.Leave()
 		end
@@ -141,7 +196,7 @@ function TrainingUI.Mount(playerGui, cb)
 	-- NEXT bar: "NEXT: +6% FLIGHT TIME" left, "1,204 / 1,485" right
 	local nx = UITheme.cluster(gui, "Next", Vector2.new(0.5, 1), "pinned to the bottom edge (training NEXT bar)", 5)
 	el.Next = nx
-	el.Bar = UITheme.progressBar(nx, { Name = "Bar", Kind = "Cyan", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5, TrackColor = Color3.fromRGB(22, 28, 50) })
+	el.Bar = UITheme.progressBar(nx, { Name = "Bar", Kind = "Cyan", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5, TrackColor = Color3.fromRGB(25, 52, 96) })
 	el.NextLabel = UITheme.label(nx, { Name = "Label", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, 0.7), Position = UDim2.fromScale(0.34, 0.5), ZIndex = 9, Stroke = 0.12 })
 	el.NextNum = UITheme.label(nx, { Name = "Num", Text = "", XAlign = Enum.TextXAlignment.Right, Size = UDim2.fromScale(0.34, 0.7), Position = UDim2.fromScale(0.81, 0.5), ZIndex = 9, Stroke = 0.12 })
 
@@ -159,6 +214,8 @@ end
 function TrainingUI.Show(on)
 	if gui then
 		gui.Enabled = on == true
+		hideCard()
+		cardFor = nil -- each session opens with the card when the next level is affordable
 		if on then
 			layout() -- the input mode may have changed since Mount (Studio device emulation flips TouchEnabled late)
 			UITheme.pop(el.CounterInner, 0.7, 0.3)
@@ -179,19 +236,19 @@ function TrainingUI.SetPower(n)
 	shownPower = n
 end
 
-function TrainingUI.SetLine(text)
+-- text = the lift ("x1.2"); progress = share of the way to the next ring bonus (the chip's bar)
+function TrainingUI.SetLine(text, progress)
 	if el.Line then
 		el.Line.Text = text or ""
 		el.Chip.Visible = text ~= nil and text ~= ""
+		if progress then
+			el.ChipBar.Set(math.clamp(progress, 0, 1), 0.15)
+		end
 	end
 end
 
--- the current Training level's name over the counter
-function TrainingUI.SetTitle(text)
-	if el.Title then
-		el.Title.Text = text or ""
-	end
-end
+-- Day 16: the level name left the screen with Snipe's layout (it is on the upgrade card and the fence sign)
+function TrainingUI.SetTitle(_text) end
 
 -- levelText "x8 > x16"; buttonText "UPGRADE 9K" / "3.2K / 9K" / "MAX"; kind "Lime" / "Slate"; nextName "THERMAL".
 -- The card shows only while the button is live (affordable), like Snipe's card.
@@ -201,15 +258,17 @@ function TrainingUI.SetUpgrade(levelText, buttonText, kind, disabled, nextName)
 	end
 	el.Level.Text = levelText or ""
 	el.NextName.Text = nextName or ""
-	local was = el.Upgrade.Visible
-	el.Upgrade.Visible = disabled ~= true
-	if el.Upgrade.Visible and not was and gui.Enabled then
-		UITheme.pop(el.Upgrade.Card, 0.7, 0.3) -- the card, not the cluster: pop restores a gui's first size, and layout resizes the cluster
-	end
 	local wasOff = el.UpBtn:GetAttribute("Disabled") == true
 	Kit.setButton(el.UpBtn, buttonText, kind, disabled == true)
 	el.UpBtn:SetAttribute("Disabled", disabled == true)
-	if wasOff and not disabled then
+	if disabled == true then
+		if el.Upgrade.Visible then
+			hideCard()
+		end
+	elseif cardFor ~= nextName and gui.Enabled then
+		cardFor = nextName
+		showCard()
+	elseif wasOff and el.Upgrade.Visible then
 		UITheme.pop(el.UpBtn, 0.8, 0.3) -- it just became affordable
 	end
 end
@@ -228,7 +287,7 @@ function TrainingUI.Gain(n, grade, ring, at)
 	local x, y = 0.5, 0.52
 	local abs, size0 = gui.AbsolutePosition, gui.AbsoluteSize
 	if typeof(at) == "Vector2" and size0.X > 0 and size0.Y > 0 then
-		-- start under the counter, so the rise never runs into the RING IN chip
+		-- start under the counter, so the rise never runs into the lift chip
 		local floor = el.Counter.Position.Y.Scale + el.Counter.Size.Y.Scale + 0.2 -- 0.16 rise + half a pop
 		x, y = math.clamp((at.X - abs.X) / size0.X, 0.1, 0.9), math.clamp((at.Y - abs.Y) / size0.Y, math.min(floor, 0.6), 0.8)
 	end

@@ -3,7 +3,8 @@
 -- screen-geometry checks for the current viewport (run once per simulated device by tools/ui_sweep.py).
 -- Returns "UIPROBE <json>" with: viewport, validate (count + first 25), offscreen, smallTargets, smallText, clipped,
 -- overlaps, lowContrast (Day 10: text under 3:1 on its background with no outline to carry it) and sideTiles (the six
--- side menu buttons must be one size).
+-- side menu buttons must be one size). Day 16: touchHits (touch only, with the Roblox touch controls on): no hub HUD
+-- tap target (HUD, TopbarHUD) may cross the jump button and no HUD cluster may cross the thumbstick.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local TextService = game:GetService("TextService")
@@ -36,7 +37,7 @@ local function shown(g)
 	return true
 end
 
-local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, clipped = {}, overlaps = {}, lowContrast = {}, sideTiles = {} }
+local res = { viewport = { vp.X, vp.Y }, touch = touch, guis = {}, validate = 0, validateSample = {}, offscreen = {}, smallTargets = {}, smallText = {}, clipped = {}, overlaps = {}, lowContrast = {}, sideTiles = {}, touchHits = {} }
 local buttons = {}
 
 local function lum(c)
@@ -230,11 +231,55 @@ for i = 1, #buttons do
 		end
 	end
 end
+-- Day 16 touchHits (the phone block sits beside the left column, Snipe for Baddies' layout): rects in AbsolutePosition
+-- space, which every ScreenGui shares. Without a TouchGui the phone capture's measured spots stand in (qa/compare/
+-- d15_ui/phone_20x9_hub.png: thumbstick x 0.097..0.193, jump x 0.816..0.911, both y 0.682..0.890 of the screen).
+-- Windows (gui Screens) are left out: an open window covers the jump button by design.
+local function rectOf(g)
+	local p, s = g.AbsolutePosition, g.AbsoluteSize
+	return { p.X, p.Y, p.X + s.X, p.Y + s.Y }
+end
+local function crosses(a, b)
+	return math.min(a[3], b[3]) - math.max(a[1], b[1]) > 2 and math.min(a[4], b[4]) - math.max(a[2], b[2]) > 2
+end
+if touch and GuiService.TouchControlsEnabled then
+	local tg = pg:FindFirstChild("TouchGui")
+	-- a control's rect: nil while the controls are hidden, the measured spot when the TouchGui is not built
+	local function control(names, x0, x1)
+		for _, n in names do
+			local g = tg and tg:FindFirstChild(n, true)
+			if g and g:IsA("GuiObject") and g.AbsoluteSize.X > 0 then
+				return if shown(g) then rectOf(g) else nil
+			end
+		end
+		return { x0 * vp.X, 0.682 * vp.Y - inset.Y, x1 * vp.X, 0.89 * vp.Y - inset.Y }
+	end
+	local jump = control({ "JumpButton" }, 0.816, 0.911)
+	local stick = control({ "ThumbstickStart", "ThumbstickFrame" }, 0.097, 0.193) -- dynamic thumbstick ring, classic stick
+	local HUB = { HUD = true, TopbarHUD = true }
+	if jump then
+		for _, b in buttons do
+			local sg = b.g:FindFirstAncestorOfClass("ScreenGui")
+			if sg and HUB[sg.Name] and crosses(b.r, jump) and #res.touchHits < 20 then
+				table.insert(res.touchHits, b.g:GetFullName() .. " x JumpButton")
+			end
+		end
+	end
+	local hudGui = pg:FindFirstChild("HUD")
+	if stick and hudGui then
+		for _, c in hudGui:GetChildren() do
+			if c:IsA("GuiObject") and shown(c) and c.AbsoluteSize.X > 1 and crosses(rectOf(c), stick) and #res.touchHits < 20 then
+				table.insert(res.touchHits, c:GetFullName() .. " x thumbstick")
+			end
+		end
+	end
+end
+
 local uneven = 0
 for _, t in res.sideTiles do
 	if math.abs(t[1] - res.sideTiles[1][1]) > 1 or math.abs(t[2] - t[1]) > 1 then
 		uneven += 1
 	end
 end
-res.counts = { lowContrast = #res.lowContrast, unevenTiles = uneven, validate = res.validate, offscreen = #res.offscreen, smallTargets = #res.smallTargets, smallText = #res.smallText, clipped = #res.clipped, overlaps = #res.overlaps }
+res.counts = { lowContrast = #res.lowContrast, unevenTiles = uneven, validate = res.validate, offscreen = #res.offscreen, smallTargets = #res.smallTargets, smallText = #res.smallText, clipped = #res.clipped, overlaps = #res.overlaps, touchHits = #res.touchHits }
 return "UIPROBE " .. HttpService:JSONEncode(res)

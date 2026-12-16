@@ -3,6 +3,8 @@
 -- asked for a "press E" like the popular simulators instead of Roblox's grey default: a white key cap with the key,
 -- the action in big outlined text on a navy pill and the station name in gold above it. The key cap dips when pressed
 -- and a fill runs along the pill for hold prompts. The whole pill is a button, so touch and mouse press it too.
+-- Day 16 (owner: copy Snipe for Baddies' look, its bare yellow "CLICK TO HATCH!"): no plate and no station name any
+-- more, only the key cap and the action in big yellow outlined capitals; touch shows "TAP TO <ACTION>!" without a key.
 --   Init()
 
 local Players = game:GetService("Players")
@@ -15,7 +17,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local PromptUI = {}
 
 local C = UITheme.Colors
-local PLATE = { Color3.fromRGB(104, 108, 122), Color3.fromRGB(46, 48, 58) }
+local ACTION = Color3.fromRGB(255, 226, 60) -- Day 16: Snipe's prompt yellow
 local W, H = 230, 66 -- pill size in pixels at full size (k scales both)
 local POP = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local QUICK = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -90,16 +92,10 @@ local function show(prompt, inputType)
 	pill:SetAttribute("AnchorReason", "bottom edge: the pill sits on the station, the name label above it")
 	pill.Size = UDim2.fromScale(1, 0.69)
 	pill.Position = UDim2.fromScale(0.5, 1)
-	pill.BackgroundTransparency = 0
+	pill.BackgroundTransparency = 1 -- Day 16: see-through (Snipe has no plate); it stays the button
 	pill.BorderSizePixel = 0
 	pill.ZIndex = 2
 	pill.Parent = root
-	UITheme.gradient(pill, PLATE, 90) -- Day 15: the sidebar buttons' dark grey plate (Snipe's), not a see-through navy
-	UITheme.corner(pill, 0.5)
-	UITheme.stroke(pill, 0.06, C.Black, Enum.ApplyStrokeMode.Border)
-	if UITheme.gloss then
-		UITheme.gloss(pill, 0.1)
-	end
 
 	-- hold fill (only for HoldDuration > 0): a light band that grows left to right under the text
 	local fill = UITheme.frame(pill, { Name = "Fill", Color = C.Cyan, Transparency = 0.55, Size = UDim2.fromScale(0, 1), Position = UDim2.fromScale(0, 0.5), Anchor = Vector2.new(0, 0.5), AnchorReason = "left edge: the hold fill grows to the right", ZIndex = 3 })
@@ -111,17 +107,17 @@ local function show(prompt, inputType)
 	UITheme.corner(key, 0.22)
 	UITheme.stroke(key, 0.07, C.Black, Enum.ApplyStrokeMode.Border)
 	local kt = keyText(prompt, inputType)
+	local touch = inputType == Enum.ProximityPromptInputType.Touch
+	key.Visible = not touch -- a phone has no key to show: the text says TAP instead
 	local keyLabel = UITheme.label(key, { Name = "Text", Text = kt, Color = Color3.fromRGB(24, 26, 40), Size = UDim2.fromScale(if #kt > 1 then 0.86 else 0.62, 0.62), ZIndex = 6 })
 	local ks = keyLabel:FindFirstChildOfClass("UIStroke")
 	if ks then
 		ks.Enabled = false
 	end
 
-	local textX = 0.075 + 0.74 * H / W + 0.04
-	UITheme.label(pill, { Name = "Action", Text = prompt.ActionText, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.94 - textX, 0.56), Position = UDim2.fromScale(textX + (0.94 - textX) / 2, 0.5), ZIndex = 6, Stroke = 0.12 })
-	if prompt.ObjectText ~= "" then
-		UITheme.label(root, { Name = "Object", Text = prompt.ObjectText, Color = C.Gold, Size = UDim2.fromScale(0.96, 0.29), Position = UDim2.fromScale(0.5, 0.16), ZIndex = 6, Stroke = 0.14 })
-	end
+	local textX = if touch then 0.04 else 0.075 + 0.74 * H / W + 0.04
+	local action = string.upper(prompt.ActionText)
+	UITheme.label(pill, { Name = "Action", Text = if touch then "TAP TO " .. action .. "!" else action, Color = ACTION, XAlign = if touch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.96 - textX, 0.56), Position = UDim2.fromScale(textX + (0.96 - textX) / 2, 0.5), ZIndex = 6, Stroke = 0.14 })
 
 	local it = { Gui = bb, Scale = scale, Conns = {} }
 	shown[prompt] = it

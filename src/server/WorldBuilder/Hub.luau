@@ -511,7 +511,8 @@ local function buildLaunchPad(ctx: Ctx): Model
 	pe.Enabled = false
 	pe.Parent = emitPart
 	-- Day 15: station names as big as Snipe for Baddies' "Gun Shop" (9 x 2.6 studs read small from the spawn)
-	Util.Sign(root, "LAUNCH PAD", "Stand here to fly", 13, 3.8, 6.6, { Station = "LaunchPad" })
+	-- Day 16 (owner: copy Snipe's look): bigger again and seen from across the hub (MaxDistance 140, was 65)
+	Util.Sign(root, "LAUNCH PAD", "Stand here to fly", 16, 4.6, 7.0, { Station = "LaunchPad" }).MaxDistance = 140
 	return m
 end
 
@@ -528,7 +529,7 @@ local function signAbove(m: Model, at: Vector3, title: string, sub: string, widt
 		end
 	end
 	local anchor = Util.Anchor("SignAnchor", Vector3.new(at.X, topY + 1.5, at.Z), m)
-	Util.Sign(anchor, title, sub, width, height, 1.5, { Station = station })
+	Util.Sign(anchor, title, sub, width, height, 1.5, { Station = station }).MaxDistance = 140 -- Day 16: read from across the hub like Snipe's "Gun Shop"
 end
 
 -- WingShop (REF-030): light-blue arch with gold bases, capitals, inner trim and keystone on a white platform, three
@@ -577,7 +578,7 @@ local function buildWingShop(ctx: Ctx): Model
 		end
 	end
 	Util.Prompt(root, "WingShop", "Shop", "Wing Shop")
-	signAbove(m, pos, "WING SHOP", "New wings!", 14, 3.9, top + 20, "WingShop")
+	signAbove(m, pos, "WING SHOP", "New wings!", 17, 4.8, top + 20, "WingShop")
 	return m
 end
 
@@ -623,7 +624,7 @@ local function buildDailyChest(ctx: Ctx): Model
 		Part({ Name = "Lock", Size = Vector3.new(1, 1.2, 0.4), CFrame = cf * CFrame.new(0, 2.95, -2.15), Color = C.Gold, Parent = m })
 	end
 	Util.Prompt(root, "DailyChest", "Claim", "Daily Chest")
-	signAbove(m, pos, "DAILY CHEST", "Free reward!", 12, 3.4, top + 5, "DailyChest")
+	signAbove(m, pos, "DAILY CHEST", "Free reward!", 14, 4.0, top + 5, "DailyChest")
 	return m
 end
 

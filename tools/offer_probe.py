@@ -22,10 +22,10 @@ PROMPTS = ("local f = workspace.Plots local function e(i, n) local m = f:FindFir
 TRAIN_REPLY = ("local r = game:GetService('ReplicatedStorage').Remotes local got = 'none' local c = r.HubActionResult.OnClientEvent:Connect(function(a, ok) "
                "if a == 'Train' then got = tostring(ok) end end) r.HubAction:FireServer('Train', { On = true }) task.wait(1) c:Disconnect() return got")
 BOARD = ("local s = workspace.Plots.Plot_1.TrainSignFace.Sign local pl = s:FindFirstChild('Pill') "
-         "return s.Title.Text .. ' | ' .. s.Sub.Text .. ' | ' .. (pl and pl.Price.Text or '-')")
-# plot 1 (centre -66, -58, facing +X): plot-local (u, v) -> world (-66 - v, -58 + u). The spot (-10, -11.2) = (-54.8, -68),
-# the camera (spot + (5.5, 15, 11)) = (-65.8, 17, -62.5), the sign's foot from inside the pen (-17.9, -18) = (-48, -75.9);
-# plot 2's spot = (54.8, -48)
+         "return s.Title.ContentText .. ' | ' .. s.Sub.ContentText .. ' | ' .. (pl and pl.Price.Text or '-')")
+# plot 1 (centre -66, -58, facing +X): plot-local (u, v) -> world (-66 - v, -58 + u). Day 16: the spot (-10.25, -12) =
+# (-54, -68.25), the camera (spot + (8.5, 6.5, 4.5)) = (-58.5, 8.5, -59.75), the sign's foot from inside the pen
+# (-17.9, -18) = (-48, -75.9); plot 2's spot = (54, -47.75)
 fails = 0
 
 
@@ -80,7 +80,7 @@ try:
             "r.HubAction:FireServer('TeleportTo', { Station = 'Train' }) r.HubAction:FireServer('TeleportTo', { Station = 'WingShop' }) r.HubAction:FireServer('TeleportTo', { Station = 'Moon' }) "
             "task.wait(1) c:Disconnect() return table.concat(got, ' ')")
     check("cooldown and bad station refused", r.count("true:") == 1 and r.count("false:") == 2, r[-120:])
-    check("in the own training ring (plot 1)", out(LP + POS).endswith("-55,-68"), out(LP + POS)[-20:])
+    check("in the own training ring (plot 1)", out(LP + POS).endswith("-54,-68"), out(LP + POS)[-20:])
     park(60, -60)
     time.sleep(2.2)
     attr("QAOffer", "'Train'")
@@ -99,17 +99,17 @@ try:
     t = out(LP + "return tostring(p:GetAttribute('Training'))")
     check("training stops away from the ring", t.endswith("false"), t[-20:])
     check("own sign prompt on, plot 2's off", out(LP + PROMPTS).endswith("true false false"), out(LP + PROMPTS)[-40:])
-    for label, x, z in (("away from every ring", 60, -60), ("in another plot's ring", 54.8, -48)):
+    for label, x, z in (("away from every ring", 60, -60), ("in another plot's ring", 54, -47.75)):
         park(x, z)
         time.sleep(0.5)
         r = out(LP + TRAIN_REPLY)
         check("train refused " + label, r.endswith("false"), r[-60:])
     # the ring path: walk into the own ring (the refusals above left it armed)
-    park(-54.8, -68)
+    park(-54, -68.25)
     time.sleep(2)
-    # the training shot: plot 1's camera (-65.8, 17, -62.5); CameraType reads Custom from this probe's VM even while
+    # the training shot: plot 1's camera (-58.5, 8.5, -59.75); CameraType reads Custom from this probe's VM even while
     # the shot holds, so the camera's place is the check
-    t = out(LP + "return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.1f', (workspace.CurrentCamera.CFrame.Position - Vector3.new(-65.8, 17, -62.5)).Magnitude)")
+    t = out(LP + "return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.1f', (workspace.CurrentCamera.CFrame.Position - Vector3.new(-58.5, 8.5, -59.75)).Magnitude)")
     check("stepping into the ring starts training, camera on its shot", t.startswith("true") and float(t.split()[-1]) < 1.5, t[-30:])
     attr("QAPress", "nil")
     attr("QAPress", "'TrainingUI.Upgrade.Card.UpgradeButton'")

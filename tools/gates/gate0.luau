@@ -270,14 +270,14 @@ local okAll, err = pcall(function()
 	check("training: pinwheel pedestal inside the front fence, clear of the gate path and the nests", rigOk)
 	check("training: sign on the front fence between the gate and the corner post", math.abs(TR.Sign.X) - TR.SignWidth / 2 - 0.15 >= Pen.Gate / 2
 		and math.abs(TR.Sign.X) + TR.SignWidth / 2 + 0.15 <= edge - 0.4 and TR.Sign.Z > -edge and TR.Sign.Z < -(edge - 1))
-	local spotsOk = TR.Cam.Y >= 8
+	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= edge - 1 and math.abs(TR.Spot.Z + TR.Cam.Z) <= edge - 1
 	for i in WorldConfig.Plots do
 		local s = WorldConfig.TrainSpot(i).Position
 		for j = i + 1, #WorldConfig.Plots do
 			spotsOk = spotsOk and (s - WorldConfig.TrainSpot(j).Position).Magnitude > 2 * hubC.StationRadius
 		end
 	end
-	check("training: camera high over the pen, 8 spots over 2 station radii apart", spotsOk)
+	check("training: camera at shoulder height inside the pen, 8 spots over 2 station radii apart", spotsOk)
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	local built = plotsFolder ~= nil

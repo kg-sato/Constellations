@@ -132,21 +132,21 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	local rigFoot: CFrame = WC.TrainRig(i) + Vector3.new(0, topY - WC.PLOT_TOP_Y, 0) -- on the slab top
 	local rig = Util.Model("TrainRig", m)
 	Part({ Name = "TrainRigBase", Size = Vector3.new(3.6, 0.65, 3.6), CFrame = rigFoot * CFrame.new(0, 0.275, 0), Color = WHITE, Solid = true, Parent = rig })
-	Part({ Name = "TrainRigStep", Size = Vector3.new(2.7, 0.5, 2.7), CFrame = rigFoot * CFrame.new(0, 0.8, 0), Color = accent, Solid = true, Parent = rig })
+	Part({ Name = "TrainRigStep", Size = Vector3.new(2.6, 0.5, 2.6), CFrame = rigFoot * CFrame.new(0, 0.8, 0), Color = accent, Solid = true, Parent = rig })
 	local poleTop = TR.Hub + 0.35
 	Part({ Name = "TrainRigPole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(poleTop - 1, 0.85, 0.85), CFrame = rigFoot * CFrame.new(0, 1 + (poleTop - 1) / 2, 0.15) * Util.UPRIGHT, Color = WHITE, Solid = true, Parent = rig })
 	Part({ Name = "TrainRigAxle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 0.45, 0.45), CFrame = rigFoot * CFrame.new(0, TR.Hub, -0.2) * CFrame.Angles(0, math.pi / 2, 0), Color = GOLD, Parent = rig })
 	-- head frame: the hub, the spin axis along its Z (toward the trainee is -Z)
 	local headCF: CFrame = rigFoot * CFrame.new(0, TR.Hub, -0.62)
 	local head = Util.Model("TrainHead", rig)
-	local L = 3
+	local L = 2.3 -- Day 16: a wheel 6.5 studs across, a third of the height of Snipe's shoulder shot like its dummy
 	local bladeAt = CFrame.fromMatrix(Vector3.new(L / 2, L / 2, 0), Vector3.new(0, 0, -1), Vector3.new(0, 1, 0), Vector3.new(1, 0, 0))
 	for k = 0, 3 do -- a paper pinwheel: four right triangles, each with one tip on the hub and its right angle outside
-		local blade = Util.Wedge({ Name = "TrainBlade", Size = Vector3.new(0.3, L, L), CFrame = headCF * CFrame.Angles(0, 0, k * math.pi / 2) * bladeAt, Color = if k % 2 == 0 then accent else WHITE, Shadow = true, Parent = head })
+		local blade = Util.Wedge({ Name = "TrainBlade", Size = Vector3.new(0.25, L, L), CFrame = headCF * CFrame.Angles(0, 0, k * math.pi / 2) * bladeAt, Color = if k % 2 == 0 then accent else WHITE, Shadow = true, Parent = head })
 		blade:SetAttribute("Blade", k % 2 + 1)
 	end
-	Part({ Name = "TrainHub", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 1.2, 1.2), CFrame = headCF * CFrame.Angles(0, math.pi / 2, 0), Color = GOLD, Parent = head })
-	Ball("TrainCap", (headCF * CFrame.new(0, 0, -0.3)).Position, 0.7, WHITE, head)
+	Part({ Name = "TrainHub", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 0.9, 0.9), CFrame = headCF * CFrame.Angles(0, math.pi / 2, 0), Color = GOLD, Parent = head })
+	Ball("TrainCap", (headCF * CFrame.new(0, 0, -0.26)).Position, 0.55, WHITE, head)
 	head.WorldPivot = headCF
 	-- the ring: twelve neon dashes round the spot, lifted clear of the slab
 	local spot: CFrame = WC.TrainSpot(i)
@@ -155,22 +155,21 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	for k = 0, 11 do
 		local a = k * math.pi / 6
 		local at = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * TR.Ring
-		Part({ Name = "TrainRingDash", Size = Vector3.new(0.3, 0.1, 0.95), CFrame = CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), Color = WHITE, Material = Enum.Material.Neon, Shadow = false, Parent = ring })
+		Part({ Name = "TrainRingDash", Size = Vector3.new(0.5, 0.12, 1.05), CFrame = CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), Color = WHITE, Material = Enum.Material.Neon, Shadow = false, Parent = ring })
 	end
 	-- the owner's "+N / FLAP" sign over the pinwheel
-	local trainRoot = Util.Anchor("TrainRoot", (rigFoot * CFrame.new(0, TR.Hub + 5.7, 0)).Position, m) -- the sign clears the top blade
-	local padSign = Util.Sign(trainRoot, "+1 / FLAP", "", 5.5, 1.9, 0, { Station = "Train", PlotIndex = i })
+	local trainRoot = Util.Anchor("TrainRoot", (rigFoot * CFrame.new(0, TR.Hub + L * 1.42 + 1, 0)).Position, m) -- the sign clears the top blade
+	local padSign = Util.Sign(trainRoot, "+1 / FLAP", "", 4.6, 1.3, 0, { Station = "Train", PlotIndex = i })
 	padSign.Enabled, padSign.MaxDistance = false, 120 -- the far plots are 93 studs from the return point
-	-- the upgrade sign: legs, a back plate in the plot colour, a cream face with the text, a gold cap
+	-- the upgrade sign: Day 16, Snipe's fence sign: a thick frame and stubby legs in the plot colour round a pale blue face
 	local sw = TR.SignWidth
 	local signFoot: CFrame = WC.PlotCFrame(i) * CFrame.new(TR.Sign.X, topY, TR.Sign.Z) * CFrame.Angles(0, math.pi, 0) -- faces into the pen
 	for _, sx in { -1, 1 } do
-		Part({ Name = "TrainSignLeg", Size = Vector3.new(0.45, 1.4, 0.45), CFrame = signFoot * CFrame.new(sx * (sw / 2 - 0.55), 0.65, 0), Color = WHITE, Solid = true, Parent = m })
+		Part({ Name = "TrainSignLeg", Size = Vector3.new(0.8, 1.2, 0.5), CFrame = signFoot * CFrame.new(sx * (sw / 2 - 0.4), 0.6, 0), Color = accent, Solid = true, Parent = m })
 	end
-	Part({ Name = "TrainSignBack", Size = Vector3.new(sw, 3.3, 0.3), CFrame = signFoot * CFrame.new(0, 2.95, 0), Color = accent, Solid = true, Parent = m })
-	Part({ Name = "TrainSignCap", Size = Vector3.new(sw + 0.3, 0.35, 0.5), CFrame = signFoot * CFrame.new(0, 4.725, 0), Color = GOLD, Parent = m })
-	-- Day 15: Snipe's dark slate face with white text, readable from across the pen (the cream face read washed out)
-	local signFace = Part({ Name = "TrainSignFace", Size = Vector3.new(sw - 0.45, 2.85, 0.06), CFrame = signFoot * CFrame.new(0, 2.95, -0.19), Color = RGB(50, 56, 76), Shadow = false, Parent = m })
+	Part({ Name = "TrainSignBack", Size = Vector3.new(sw, 3.6, 0.5), CFrame = signFoot * CFrame.new(0, 3, 0), Color = accent, Solid = true, Parent = m })
+	-- Snipe's pale blue face; the text is white with a dark outline (WorldBillboards)
+	local signFace = Part({ Name = "TrainSignFace", Size = Vector3.new(sw - 1, 2.6, 0.06), CFrame = signFoot * CFrame.new(0, 3, -0.29), Color = RGB(196, 214, 240), Shadow = false, Parent = m })
 	Util.SurfaceSign(signFace, "FLAP TRAINING", "", 80, { Station = "TrainBoard", PlotIndex = i })
 	local promptAt = Instance.new("Attachment")
 	promptAt.Name = "PromptAt"

@@ -637,9 +637,11 @@ function M.New(env: Env): any
 				env.ui("Flash", p.rar.Color, 0.3)
 			end)
 		end
-		put(cardsAt - 0.25, function()
-			env.ui("HideOdds", 0.25)
-		end)
+		if #pets > 1 then -- Day 16: one pet keeps its odds over its card, as Snipe's "LUCKY! 1 in 31" does (Settle hides them)
+			put(cardsAt - 0.25, function()
+				env.ui("HideOdds", 0.25)
+			end)
+		end
 		put(cardsAt, function() -- Day 13 (owner: "have the pets be revealed in parallel"): every pet's card at once
 			local list = {}
 			for _, q in pets do

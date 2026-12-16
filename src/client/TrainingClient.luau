@@ -159,10 +159,9 @@ end
 
 local function refreshLine()
 	local lift = ShopConfig.TrainLift(streak)
-	local toRing = T.RingEvery - streak % T.RingEvery
-	-- Day 15: Snipe's small "x2" chip; the "+N / FLAP" rate shows in the pops and on the sign over the pinwheel
-	local liftText = if lift > 1 then "LIFT x" .. string.gsub(string.format("%.1f", lift), "%.0$", "") .. "   " else ""
-	TrainingUI.SetLine(liftText .. "RING IN " .. toRing)
+	-- Day 16: Snipe's combo chip: the lift, and a bar filling toward the next ring bonus; the "+N / FLAP" rate shows in
+	-- the pops and on the sign over the pinwheel
+	TrainingUI.SetLine("x" .. string.gsub(string.format("%.1f", lift), "%.0$", ""), (streak % T.RingEvery) / T.RingEvery)
 end
 
 local function refreshUpgrade()
@@ -252,6 +251,7 @@ local function step()
 	if not active then
 		return
 	end
+	hideNearWing(nil)
 	local now = workspace:GetServerTimeNow()
 	local cycle, offset = ShopConfig.TrainPhase(now)
 	LaunchUI.SetMarker(1 - math.abs(offset) / (T.Period / 2))
@@ -282,6 +282,40 @@ local function step()
 end
 
 local leave -- forward
+
+-- Day 16: Snipe's shot sits low over the trainee's right shoulder, where the right wing would fill the frame; that wing
+-- goes invisible to its owner while training (the left one keeps beating in view). on = nil re-asserts the last state.
+local nearWing = {}
+local function hideNearWing(on: boolean?)
+	if on == false then
+		for p in nearWing do
+			p.LocalTransparencyModifier = 0
+		end
+		table.clear(nearWing)
+		return
+	end
+	local char = lp.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local wings = char and char:FindFirstChild("ConstellationWings")
+	if on == true and root and wings then
+		table.clear(nearWing)
+		for _, d in wings:GetDescendants() do
+			if (d:IsA("BasePart") and root.CFrame:PointToObjectSpace(d.Position).X > 0.3) then
+				nearWing[d] = true
+			end
+		end
+		for _, d in wings:GetDescendants() do -- decals go with their part
+			if d:IsA("Decal") and d.Parent and nearWing[d.Parent] then
+				nearWing[d] = true
+			end
+		end
+	end
+	for p in nearWing do
+		if p.Parent and p.LocalTransparencyModifier ~= 1 then
+			p.LocalTransparencyModifier = 1
+		end
+	end
+end
 
 local function onResult(action, ok, info)
 	if not active then
@@ -364,11 +398,12 @@ local function enter()
 	if char and root then
 		char:PivotTo(at.Rotation + Vector3.new(at.X, root.Position.Y, at.Z))
 	end
-	-- the hub HUD goes, the meter and the training screen come
+	-- Day 16: the hub HUD stays on (Snipe keeps its buttons and money up while training), over LaunchUI's full-screen
+	-- tap catcher (order 20) so its buttons still take clicks
 	local hud = ctxRef.Get("HUDController")
 	local g = hud and hud.Gui and hud.Gui()
 	if g then
-		g.Enabled = false
+		g.DisplayOrder = 22
 	end
 	pcall(function()
 		GuiService.TouchControlsEnabled = false
@@ -377,7 +412,8 @@ local function enter()
 	local cam = ctxRef.Get("CameraController")
 	if cam and not reduced() then
 		cam.SetMode("Cutscene")
-		cam.SetCutsceneShot({ Focus = at.Position, Yaw = 0, Distance = 10, Height = 5, Pos = camPos, Look = look, Fov = 60, Rate = 5 })
+		cam.SetCutsceneShot({ Focus = at.Position, Yaw = 0, Distance = 10, Height = 5, Pos = camPos, Look = look, Fov = 70, Rate = 5 })
+		hideNearWing(true)
 	end
 	State.CineWings = "train"
 	State.TrainFlapAt, State.TrainAmp = os.clock(), 0.35
@@ -455,10 +491,11 @@ leave = function()
 	end
 	savedWalk, savedJump = nil, nil
 	State.CineWings, State.TrainFlapAt, State.TrainAmp = nil, nil, nil
+	hideNearWing(false)
 	local hud = ctxRef.Get("HUDController")
 	local g = hud and hud.Gui and hud.Gui()
 	if g then
-		g.Enabled = true
+		g.DisplayOrder = 10
 	end
 	pcall(function()
 		GuiService.TouchControlsEnabled = true

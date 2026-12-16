@@ -16,6 +16,11 @@
 -- SetChromeHidden (TutorialClient hides Shop / Index / Daily until the first upgrade), Sky Salute (UI/SaluteUI: button,
 -- [G] / Y, answers; TriggerSalute results go there), a salute buff chip left of the Luck pill (SaluteBuffEndsUnix
 -- countdown), the teleport offer card (UI/OfferCard, in the coach pill's place) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
+-- Day 16 (owner: copy Snipe for Baddies' layout): Shop / Index plates at the left middle, the gold Pets plate at the
+-- right middle with Overdrive and the Rested card under it, Wings / Gifts / Daily / Settings as round minis in the
+-- Roblox top bar row (ScreenGui TopbarHUD 12, TopbarSafeInsets), Luck as the money stack's top row (tap: Drop Odds on
+-- desktop) and one boost line under the stack. Touch: the stack sits beside the column at the top of TOUCH_BAND.
+-- While the player trains (attribute Training) the HUD stays on: no coach line, no top bar minis, toasts from y 0.30.
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +41,7 @@ local C = UITheme.Colors
 local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true, Flap = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
+local EDGE = 0.0185 -- Day 16: Snipe's side margin in layout units (A_541)
 local SCREENS = { -- ScreenManager name -> { module, title, header gradient, studded slab }
 	{ "Wings", "WingShopScreen", "WINGS", "HeaderMagenta" },
 	{ "Index", "IndexScreen", "PET INDEX", "HeaderCyan", true },
@@ -140,41 +146,36 @@ local function layoutRight(mt)
 	-- 12-08 Tap Simulator REBORN pass: about a third smaller; touch buttons 0.075 u (0.07 measured 43 px on a 20:9 phone)
 	-- Day 15 (side by side with Snipe for Baddies): its right-hand button is a 0.13-tall plate; our bolt and Luck line
 	-- read tiny, so both grow and the bolt gets a plate again
-	local pillW, pillH = (if t then 0.24 else 0.3) * k, (if t then 0.056 else 0.062) * k
-	local odS = (if t then 0.08 else 0.105) * k
+	-- Day 16 (owner: copy Snipe for Baddies' layout): Snipe's gold backpack plate (our Pets) at the right middle, the
+	-- Overdrive plate and the Rested card under it (the Luck line moved to the money stack). Touch starts at gui y 0.04
+	-- with plates as big as the left column's, so the column ends near y 0.36, well above the jump button.
+	local plate = if t then math.max(0.13, UITheme.TOUCH_PX / mt.H) else 0.13
+	local odS = if t then plate else 0.105
 	local restW, restH = (if t then 0.29 else 0.22) * k, (if t then 0.1 else 0.07) * k
-	local gap, edge, top = 0.01 * k, 0.01 * k, 0.03 * k
-	local cs = pillH * 1.35 -- clover breaking out of the Luck chip
-	local buffOn = right.Buff ~= nil and right.Buff.Visible
-	local buffW, buffH = 0.13 * k, pillH * 0.9
+	local gap = if t then 0.02 else 0.0155
+	local rim = 0.012 -- room inside the CanvasGroup (it clips) for the Pets badge and the Overdrive glow
 	local restedOn = right.Rested.Visible
 	-- the hidden Rested card no longer widens the column (its empty box narrowed the coach pill on phones)
-	local rw = math.max(pillW, odS, if restedOn then restW else 0) + 0.03 * k -- room for the clover's overhang on the left
-	if buffOn then -- salute buff chip sits left of the clover
-		rw = math.max(rw, pillW + cs * 0.2 + gap + buffW + edge + 0.015 * k)
-	end
-	local xr = rw - edge
-	local y2 = top + pillH + gap
-	local y3 = y2 + odS + gap
-	local rh = (if restedOn then y3 + restH else y2 + odS) + 0.02 * k
+	local rw = math.max(plate, odS, if restedOn then restW else 0) + 2 * rim
+	local y2 = rim + plate + gap -- Overdrive top
+	local y3 = y2 + odS + gap -- Rested top
+	local rh = (if restedOn then y3 + restH else y2 + odS) + rim
+	local top = (if t then 0.04 else 0.47 - plate / 2) - rim
+	local x1 = 1 - UITheme.ux(mt, EDGE - rim)
+	local xr = rw - rim
 	g.Size = UDim2.fromScale(rw, rh)
-	g.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.012), 0.025)
-	-- row 1: Luck pill, clover breaking out of its top-left corner (REF-175)
-	UITheme.placeU(right.Luck, rw, rh, xr - pillW / 2, top + pillH / 2, pillW, pillH)
-	UITheme.placeU(right.Clover, rw, rh, xr - pillW + cs * 0.3, top + pillH * 0.3, cs, cs)
-	if buffOn then
-		UITheme.placeU(right.Buff, rw, rh, xr - pillW - cs * 0.2 - gap - buffW / 2, top + pillH / 2, buffW, buffH)
+	g.Position = UDim2.fromScale(x1, top)
+	local pets = M.Sidebar and M.Sidebar.Cell("Pets")
+	if pets then
+		UITheme.placeU(pets, rw, rh, xr - plate / 2, rim + plate / 2, plate, plate)
 	end
-	-- row 2: Overdrive button (Day 14: VIEW ODDS removed; the Luck chip opens the odds)
 	UITheme.placeU(right.OD.Holder, rw, rh, xr - odS / 2, y2 + odS / 2, odS, odS)
-	-- row 3: Rested Bonus card
 	UITheme.placeU(right.Rested, rw, rh, xr - restW / 2, y3 + restH / 2, restW, restH)
 	-- the column's footprint in gui scale (SaluteUI keeps its button clear of it; the coach pill stays left of it)
-	local x1 = 1 - UITheme.ux(mt, 0.012)
 	local x0 = x1 - rw * mt.H / mt.W
-	right.Rect = { x0, 0.025, x1, 0.025 + rh }
-	-- Rested welcome card: under the Rested card (desktop). On phones the Rested card sits mid-screen near the pad's
-	-- spot on screen, so the card goes beside the column's top instead (sky area under the event chips)
+	right.Rect = { x0, top, x1, top + rh }
+	-- Rested welcome card: left of the Rested card (desktop, Day 16). On phones the Rested card sits mid-screen near the
+	-- pad's spot on screen, so the card goes beside the column's top instead (sky area right of the money stack)
 	local wg = welcome.Group
 	if wg then
 		local on = welcome.On == true and restedOn and hudMode == "Hub"
@@ -187,13 +188,15 @@ local function layoutRight(mt)
 			local ww = math.max(0.36 * s, 14 * 0.6 * chars / 0.72 / mt.H) -- the sub line fits at ~14 px
 			if t then
 				local rightX = x0 - UITheme.ux(mt, gap)
-				local topY = 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0) + (2 * 0.042 + 0.01) * mt.Soft + 0.012
-				ww = math.clamp(ww, wh * 2.5, math.max(wh * 2.5, (rightX - 0.26) * mt.W / mt.H)) -- left sidebar band stays free
+				local topY = 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0)
+				local cf = M.Currency and M.Currency.Frame()
+				local leftX = if cf then cf.Position.X.Scale + cf.Size.X.Scale * mt.H / mt.W else 0.26
+				ww = math.clamp(ww, wh * 2.5, math.max(wh * 2.5, (rightX - leftX - 0.01) * mt.W / mt.H)) -- the money stack stays free
 				wg.AnchorPoint = Vector2.new(1, 0)
 				wg.Position = UDim2.fromScale(rightX, topY)
 			else
-				wg.AnchorPoint = Vector2.new(1, 0)
-				wg.Position = UDim2.fromScale(x1 - UITheme.ux(mt, edge), 0.025 + y3 + restH + gap)
+				wg.AnchorPoint = Vector2.new(1, 0.5)
+				wg.Position = UDim2.fromScale(x1 - UITheme.ux(mt, rim + restW + gap), top + y3 + restH / 2)
 			end
 			wg.Size = UDim2.fromScale(ww, wh)
 			if not wg.Visible then
@@ -210,7 +213,7 @@ local function updateLuck()
 	end
 	local v = tonumber(Players.LocalPlayer:GetAttribute("EffectiveLuck")) or 1
 	local txt = if M.UIText then M.UIText.mult(v) else string.format("x%.2f", v)
-	right.LuckLabel.Text = txt .. " LUCK"
+	right.LuckLabel.Text = txt -- Day 16: Snipe's luck row shows the number alone next to its clover
 end
 
 local function updateOverdrive()
@@ -298,10 +301,7 @@ local function updateBuff()
 		end
 	end
 	if chip.Visible ~= show then
-		chip.Visible = show
-		if lastMt then
-			layoutRight(lastMt)
-		end
+		chip.Visible = show -- Day 16: it rides after the luck number (UI/Currency places it), no column to re-pack
 		if show then
 			UITheme.pop(right.BuffPill, 0.5, 0.3)
 		end
@@ -309,32 +309,29 @@ local function updateBuff()
 end
 
 local function buildRight(parent)
-	local g = UITheme.cluster(parent, "Right", Vector2.new(1, 0), "pinned to the top-right safe corner", 3, true)
+	local g = UITheme.cluster(parent, "Right", Vector2.new(1, 0), "pinned to the right safe edge", 3, true)
 	right.Group = g
 
-	-- read-only, so a quiet see-through navy chip (Tap Simulator REBORN): the solid magenta plate pulled the eye
-	local pill = UITheme.pill(g, { Name = "Luck", Color = C.Charcoal, Gloss = false, Text = "x1 LUCK", Corner = 0.5, Stroke = 0.04, ZIndex = 4, LabelSize = UDim2.fromScale(0.6, 0.66), TextStroke = if UITheme.Flags.IconPlates then nil else 0.13 })
-	pill.BackgroundTransparency = if UITheme.Flags.IconPlates then 0.4 else 1 -- Day 7: no pill, the clover and text alone
-	local pst = pill:FindFirstChildOfClass("UIStroke")
-	if pst and not UITheme.Flags.IconPlates then
-		pst.Enabled = false
+	-- Day 16 (owner: copy Snipe for Baddies' layout): the Luck line is the money stack's top row (UI/Currency). The
+	-- salute buff chip rides after its number; on desktop a tap on it opens the Drop Odds (a phone row is under the
+	-- 44 px tap minimum, so the layout pass hides that button on touch).
+	local lf, ll = nil, nil
+	if M.Currency and M.Currency.Luck then
+		lf, ll = M.Currency.Luck()
 	end
-	local ll = pill:FindFirstChild("Label")
-	if ll then -- Day 15: wider, so "x1.2 LUCK" is not squeezed small by its width
-		ll.Position, ll.Size = UDim2.fromScale(0.62, 0.5), UDim2.fromScale(0.7, 0.72)
+	right.LuckLabel = ll
+	if lf then
+		-- salute buff chip (hidden until a Wing Clink): icon + seconds left
+		local buff = UITheme.frame(lf, { Name = "SaluteBuff", Transparency = 1, Size = UDim2.fromScale(0.3, 0.9), ZIndex = 4, Visible = false })
+		buff:SetAttribute("Trail", true)
+		local bp = UITheme.pill(buff, { Name = "Pill", Kind = "Gold", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.08, ZIndex = 5 })
+		local _, _, bl = UITheme.iconLabel(bp, "glyph_salute", { Name = "Row", Ratio = 2.6, IconScale = 1.15, Text = "15s", Size = UDim2.fromScale(0.86, 0.78), Stroke = 0.12, ZIndex = 7 })
+		right.Buff, right.BuffPill, right.BuffLabel = buff, bp, bl
+		-- Day 14 (owner: remove the VIEW button, Index goes on the left): tapping the Luck line still opens the Drop Odds
+		right.ViewOdds = UITheme.candyButton(lf, { Name = "ViewOdds", Text = "", Plain = true, Size = UDim2.fromScale(0.5, 1.2), Position = UDim2.fromScale(0.25, 0.5), ZIndex = 9, OnActivated = function()
+			openScreen("Odds")
+		end })
 	end
-	right.Luck, right.LuckLabel = pill, ll
-	right.Clover = UITheme.icon(g, "icon_luck", { Name = "Clover", ZIndex = 8 })
-	-- salute buff chip (hidden until a Wing Clink): icon + seconds left
-	local buff = UITheme.frame(g, { Name = "SaluteBuff", Transparency = 1, ZIndex = 4, Visible = false })
-	local bp = UITheme.pill(buff, { Name = "Pill", Kind = "Gold", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.08, ZIndex = 5 })
-	local _, _, bl = UITheme.iconLabel(bp, "glyph_salute", { Name = "Row", Ratio = 2.6, IconScale = 1.15, Text = "15s", Size = UDim2.fromScale(0.86, 0.78), Stroke = 0.12, ZIndex = 7 })
-	right.Buff, right.BuffPill, right.BuffLabel = buff, bp, bl
-
-	-- Day 14 (owner: remove the VIEW button, Index goes on the left): tapping the Luck chip still opens the Drop Odds
-	UITheme.candyButton(pill, { Name = "ViewOdds", Text = "", Plain = true, Size = UDim2.fromScale(1.3, 1.4), Position = UDim2.fromScale(0.42, 0.5), ZIndex = 9, OnActivated = function()
-		openScreen("Odds")
-	end })
 
 	-- Overdrive: slate while charging (gold fill rises inside), gold + glow at 100, purple with a timer while active
 	local holder = UITheme.frame(g, { Name = "OverdriveHolder", Transparency = 1, ZIndex = 4 })
@@ -371,9 +368,12 @@ local function buildRight(parent)
 end
 
 ---------------------------------------------------------------------------------------------------------- events
-local LINE_H = 0.048 -- Day 14 (owner: active effects too small, awkward place): 0.042 -> 0.048, bottom-left on desktop
-local LINE_W = 0.62 -- Day 15: 0.44 squeezed "SURGE RAINBOW CLOUDLANDS 0:57" to ~12 px; Snipe's boost line is as big as its money
+-- Day 14 (owner: active effects too small, awkward place): 0.042 -> 0.048, bottom-left on desktop. Day 15: 0.44 wide
+-- squeezed "SURGE RAINBOW CLOUDLANDS 0:57" to ~12 px, so 0.62. Day 16 (owner: copy Snipe for Baddies' layout): one
+-- Snipe boost line, 0.04 x 0.44 under the money stack; zone and boost names shrink to their first word to fit it.
+local LINE_H, LINE_W = 0.04, 0.44
 local LINE_R = LINE_W / LINE_H
+local LINE_TURN = 4 -- seconds each of two active boosts holds the line
 
 local function majorById(id)
 	for _, ev in EventsConfig.Major do
@@ -389,17 +389,13 @@ local function layoutEvents(mt)
 	if not g then
 		return
 	end
-	local s = if mt.Touch then mt.Soft else 1
-	g.Size = UDim2.fromScale(LINE_W * s, (2 * LINE_H + 0.01) * s)
-	if mt.Touch then
-		g.AnchorPoint = Vector2.new(0.5, 0)
-		g.Position = UDim2.fromScale(0.5, 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0))
-	else -- stacked on the currency rows like Snipe for Baddies' boosts under its money
-		local cf = M.Currency and M.Currency.Frame()
-		local curH = if cf then cf.Size.Y.Scale else 0.11
-		g.AnchorPoint = Vector2.new(0, 1)
-		g.Position = UDim2.fromScale(UITheme.ux(mt, 0.012), 0.975 - curH - 0.008)
-	end
+	-- Day 16: under the money stack on every device, like Snipe's Friend Boost line under its money
+	local s = if mt.Touch then math.min(mt.Soft, 1.3) else 1
+	local cf = M.Currency and M.Currency.Frame()
+	local x = if cf then cf.Position.X.Scale else UITheme.ux(mt, EDGE)
+	local bottom = if cf then cf.Position.Y.Scale + (1 - cf.AnchorPoint.Y) * cf.Size.Y.Scale else 0.928
+	g.Size = UDim2.fromScale(LINE_W * s, LINE_H * s)
+	g.Position = UDim2.fromScale(x, bottom + 0.007 * s)
 end
 
 local function updateEvents()
@@ -409,7 +405,6 @@ local function updateEvents()
 	local st = worldEvent
 	local now = workspace:GetServerTimeNow()
 	local a, b = nil, nil -- line 1 (timer icon): sky event; line 2 (luck icon): surge or personal boost
-	local touch = lastMt and lastMt.Touch
 	if type(st) == "table" then
 		local ends = tonumber(st.endsAtUnix) or 0
 		if st.activeEvent then
@@ -425,45 +420,36 @@ local function updateEvents()
 		if st.surgeZoneId and surgeEnds > now then
 			local z = ZonesConfig.Get(tonumber(st.surgeZoneId) or 0)
 			local zn = if z then z.ShortName else ""
-			if touch then -- phone chip fits ~18 characters on one line at the 12 px floor
-				zn = string.match(zn, "^%S+") or zn
-			end
+			zn = string.match(zn, "^%S+") or zn -- Day 16: the one short line fits "SURGE RAINBOW 0:57" (was phones only)
 			b = { "SURGE " .. zn .. "  " .. UITheme.fmtClock(surgeEnds - now), C.Cash }
 		elseif type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
 			local name, add = tostring(pb.Name or "BOOST"), if M.UIText then M.UIText.luckAdd(pb.LuckAdd) else ""
-			if touch then -- the same ~18-character phone chip: "STARFALL BOOST +75% Luck" lost its end, "STARFALL +75%" fits
-				name, add = string.match(name, "^%S+") or name, string.match(add, "^%S+") or add
-			end
+			-- the same ~18-character line: "STARFALL BOOST +75% Luck" lost its end, "STARFALL +75%" fits (Day 16: everywhere)
+			name, add = string.match(name, "^%S+") or name, string.match(add, "^%S+") or add
 			b = { name .. " " .. add .. "  " .. UITheme.fmtClock(pb.EndsAtUnix - now), C.Gold }
 		end
 	end
-	local shown = {}
+	-- Day 16: one line; with both on they take turns every LINE_TURN seconds (the Start loop ticks every second)
+	local pick = if a and b then (if math.floor(os.clock() / LINE_TURN) % 2 == 0 then 1 else 2) elseif a then 1 elseif b then 2 else 0
 	for i = 1, 2 do -- (a table literal { a, b } would skip a nil first line)
 		local data = if i == 1 then a else b
 		local line = events.Lines[i]
-		if data then
+		if data and i == pick then
 			line.Label.Text = data[1]
 			line.Label.TextColor3 = data[2]
 			line.Frame.Visible = true
-			table.insert(shown, line)
 		else
 			line.Frame.Visible = false
 		end
 	end
-	-- desktop stacks up from the currencies, touch stacks down from the top centre
-	local total = 2 * LINE_H + 0.01
-	for j, line in shown do
-		local slot = if touch then j else (2 - #shown + j)
-		line.Frame.Position = UDim2.fromScale(0.5, ((slot - 1) * (LINE_H + 0.01) + LINE_H / 2) / total)
-	end
 end
 
 local function buildEvents(parent)
-	local g = UITheme.cluster(parent, "Events", Vector2.new(0, 1), "stacked on the bottom-left currencies (top centre on touch)", 3, true)
+	local g = UITheme.cluster(parent, "Events", Vector2.new(0, 0), "under the bottom-left money stack", 3, true)
 	events.Group = g
-	local total = 2 * LINE_H + 0.01
 	for i, icon in { "icon_timer", "icon_luck" } do
-		local f, _, label = UITheme.iconLabel(g, icon, { Name = "Line" .. i, Ratio = LINE_R, IconScale = 1.15, Size = UDim2.fromScale(1, LINE_H / total), Text = "", Stroke = 0.15, ZIndex = 4, Visible = false })
+		-- Day 16: both lines fill the one-line group and take turns; icon 1.0 so the CanvasGroup does not clip it
+		local f, _, label = UITheme.iconLabel(g, icon, { Name = "Line" .. i, Ratio = LINE_R, IconScale = 1, Size = UDim2.fromScale(1, 1), Text = "", Stroke = 0.15, ZIndex = 4, Visible = false })
 		events.Lines[i] = { Frame = f, Label = label }
 	end
 end
@@ -520,13 +506,12 @@ local function updateBadges()
 	sb.SetBadge("Wings", loaded and nextWing ~= nil and (tonumber(lp:GetAttribute("Stardust")) or 0) >= nextWing.Cost)
 	local cap = tonumber(lp:GetAttribute("BagCapacity")) or 0
 	sb.SetBadge("Pets", loaded and cap > 0 and (tonumber(lp:GetAttribute("PetCount")) or 0) >= cap)
-	-- Day 12 playtime gifts: the wide tile counts down to the next gift and says OPEN! when one is ready
+	-- Day 12 playtime gifts: a badge when one is ready (Day 16: the Gifts mini has no label, so no countdown)
 	local pt = M.PlaytimeScreen
-	if pt and sb.SetText then
-		local ready, wait = pt.Ready()
+	if pt then
+		local ready = pt.Ready()
 		local on = loaded and (tonumber(lp:GetAttribute("GiftStart")) or 0) > 0
 		sb.SetBadge("Gifts", on and ready > 0)
-		sb.SetText("Gifts", if not on then "Gifts" elseif ready > 0 then "OPEN!" elseif wait then UITheme.fmtClock(wait) else "Gifts")
 	end
 end
 
@@ -641,13 +626,15 @@ local function layoutCoach(mt)
 		coach.H = offerH
 		return
 	end
-	local on = coach.Text ~= nil and hudMode == "Hub"
+	local on = coach.Text ~= nil and hudMode == "Hub" and Players.LocalPlayer:GetAttribute("Training") ~= true -- Day 16: not over training
 	g.Visible = on
 	if not on then
 		coach.H = 0
 		return
 	end
-	local h = 0.052 * (if mt.Touch then mt.Soft else 1) -- Day 15: the text itself, no pill around it (Snipe's tutorial line)
+	-- Day 15: the text itself, no pill around it (Snipe's tutorial line). Day 16: Snipe's line is 0.075 of the screen
+	-- (B_494), so desktop grows 0.052 -> 0.064; phones keep 0.052 x Soft
+	local h = if mt.Touch then 0.052 * mt.Soft else 0.064
 	local cap = math.max(h * 5, coach.MaxW or 0.6 * mt.W / mt.H)
 	-- too long for the gap between the sidebar and the right cluster (phone 16:9 cut "...Go to the Wing Shop" to
 	-- "...Go to the Wing"): two lines at the same size instead. One line still scales down to fit; up to 1.2x the room
@@ -703,38 +690,35 @@ end
 ---------------------------------------------------------------------------------------------------------- layout
 local function layout(mt)
 	lastMt = mt
-	local ml = UITheme.ux(mt, 0.012)
-	if mt.Touch then
-		-- sidebar tiles over the currency rows, the whole block centred in the free band; flight / reveal hide the
-		-- sidebar, so the numbers move up into the empty top-left corner
-		local sideH = if M.Sidebar then M.Sidebar.Layout(mt, ml, 0) else 0
-		local curH = if M.Currency then (M.Currency.Layout(mt, ml, 0, Vector2.new(0, 0)) or 0) else 0
-		local gap = 0.02
-		local total = sideH + gap + curH
-		local top = math.max(TOUCH_BAND[1], (TOUCH_BAND[1] + TOUCH_BAND[2]) / 2 - total / 2)
-		local sg = M.Sidebar and M.Sidebar.Group()
-		if sg then
-			sg.Position = UDim2.fromScale(ml, top)
-		end
-		if M.Currency then
-			M.Currency.Layout(mt, ml, if hudMode == "Flight" then 0.025 else top + sideH + gap, Vector2.new(0, 0))
-		end
-	else
-		if M.Sidebar then
-			M.Sidebar.Layout(mt, 0, 0.47)
-		end
-		if M.Currency then
-			M.Currency.Layout(mt, ml, 0.975, Vector2.new(0, 1))
+	local flight = hudMode == "Flight"
+	local ex = UITheme.ux(mt, EDGE)
+	-- Day 16 (owner: copy Snipe for Baddies' layout): the Shop / Index column at the left edge (desktop: centred on y
+	-- 0.47; touch: from the top of TOUCH_BAND); the money stack bottom-left on desktop and beside the column on touch
+	-- (under it would hit the thumbstick). Flight drops the Luck row; on touch the numbers take the corner the faded
+	-- column leaves.
+	local plate = 0
+	if M.Sidebar then
+		local _, w = M.Sidebar.Layout(mt, ex, if mt.Touch then TOUCH_BAND[1] else 0.47)
+		plate = w
+	end
+	if M.Currency then
+		if mt.Touch then
+			local sx = if flight or plate == 0 then ex else UITheme.ux(mt, EDGE + plate + 0.02)
+			M.Currency.Layout(mt, sx, TOUCH_BAND[1], Vector2.new(0, 0), flight)
+		else
+			M.Currency.Layout(mt, ex, 0.928, Vector2.new(0, 1), flight)
 		end
 	end
 	local cf = M.Currency and M.Currency.Frame()
 	if cf then -- touch launch prep: the power card takes the top-left, the numbers wait until take-off
 		cf.Visible = not (mt.Touch and hudMode == "Launch")
 	end
+	if right.ViewOdds then
+		right.ViewOdds.Visible = not mt.Touch
+	end
 	layoutRight(mt)
-	-- coach pill: centred, kept between the sidebar block (touch) and the right column
-	local sg = M.Sidebar and M.Sidebar.Group()
-	local sideEdge = if mt.Touch and sg then ml + sg.Size.X.Scale * mt.H / mt.W else 0
+	-- coach pill: centred, kept between the left block (touch: the money stack beside the column) and the right column
+	local sideEdge = if mt.Touch and cf then cf.Position.X.Scale + cf.Size.X.Scale * mt.H / mt.W else 0
 	local rightEdge = if right.Rect then right.Rect[1] else 1
 	coach.MaxW = 2 * math.max(0.15, math.min(0.5 - sideEdge, rightEdge - 0.5) - 0.012) * mt.W / mt.H
 	layoutCoach(mt)
@@ -746,12 +730,14 @@ local function layout(mt)
 	end
 	if M.Toasts then
 		local maxW = 0.92
-		if mt.Touch then -- centred stack kept clear of the sidebar block on both sides
-			local edge = if sg and hudMode ~= "Flight" then sideEdge else 0.19
+		if mt.Touch then -- centred stack kept clear of the left block on both sides
+			local edge = if cf and not flight then sideEdge else 0.19
 			maxW = math.clamp(1 - 2 * (edge + 0.01), 0.36, 0.62)
 		end
 		local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it
-		M.Toasts.SetFrame(math.max(banner, if mt.Touch then 0.2 + pushTop else math.max(0.115, 0.04 + pushTop)), maxW)
+		local topY = math.max(banner, if mt.Touch then 0.2 + pushTop else math.max(0.115, 0.04 + pushTop))
+		-- Day 16: while training, its counter and chip own the top (Snipe's RANGE line and combo chip): toasts start under them
+		M.Toasts.SetFrame(if Players.LocalPlayer:GetAttribute("Training") == true then math.max(topY, 0.3) else topY, maxW)
 	end
 	if M.SaluteUI then
 		M.SaluteUI.Layout(mt)
@@ -759,10 +745,10 @@ local function layout(mt)
 end
 
 ---------------------------------------------------------------------------------------------------------- public
--- CanvasGroups that DynamicHUDController fades (sidebar, right column, event chips)
+-- CanvasGroups that DynamicHUDController fades (sidebar, right column, event chips; Day 16: the top bar minis)
 function HUDController.GetChrome()
 	local out = {}
-	for _, g in { M.Sidebar and M.Sidebar.Group(), right.Group, events.Group } do
+	for _, g in { M.Sidebar and M.Sidebar.Group(), right.Group, events.Group, M.Sidebar and M.Sidebar.Minis() } do
 		if g then
 			table.insert(out, g)
 		end
@@ -945,15 +931,30 @@ function HUDController.Init(ctx)
 	end
 
 	hud = UITheme.screenGui(playerGui, "HUD", 10)
+	-- Day 16 (owner: copy Snipe for Baddies' layout): the minis sit in the Roblox top bar row like Snipe's extras, in
+	-- their own gui. It follows the HUD gui (reveal and launch switch that off) and steps aside while training.
+	local top = UITheme.screenGui(playerGui, "TopbarHUD", 12)
+	top.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	if M.Currency then
 		M.Currency.Mount(hud)
 	end
+	buildRight(hud) -- before the sidebar: the Pets plate mounts into the right column, the odds button onto the Luck row
 	if M.Sidebar then
-		M.Sidebar.Mount(hud, { OnOpen = openScreen })
+		M.Sidebar.Mount(hud, { OnOpen = openScreen, Right = right.Group, Top = top })
 	end
-	buildRight(hud)
-	-- the luck chip and the sidebar hide under an open window, like Snipe for Baddies' menus: on phones the window
-	-- covered the sidebar's right column and cut its labels ("Wing", "Dail")
+	local function syncTop()
+		top.Enabled = hud.Enabled and lp:GetAttribute("Training") ~= true
+	end
+	hud:GetPropertyChangedSignal("Enabled"):Connect(syncTop)
+	lp:GetAttributeChangedSignal("Training"):Connect(function()
+		syncTop()
+		if lastMt then
+			layout(lastMt) -- coach line off / back, toasts under the training counter
+		end
+	end)
+	syncTop()
+	-- the right column and the sidebar hide under an open window, like Snipe for Baddies' menus: on phones the window
+	-- covered the sidebar's right column and cut its labels ("Wing", "Dail"). Day 16: the top bar minis too.
 	local lpRight = Players.LocalPlayer
 	lpRight:GetAttributeChangedSignal("UIModalOpen"):Connect(function()
 		local open = lpRight:GetAttribute("UIModalOpen") == true
@@ -961,6 +962,10 @@ function HUDController.Init(ctx)
 		local sg = M.Sidebar and M.Sidebar.Group()
 		if sg then
 			sg.Visible = not open
+		end
+		local mg = M.Sidebar and M.Sidebar.Minis()
+		if mg then
+			mg.Visible = not open
 		end
 	end)
 	buildEvents(hud)

@@ -56,6 +56,7 @@ UITheme.Gradients = {
 	Purple = { hex("#C682FA"), hex("#9B4FE6") },
 	Orange = { hex("#FFB54A"), hex("#F06A12") },
 	Pink = { hex("#FF86C4"), hex("#E0307F") },
+	Magenta = { hex("#FF4FB0"), hex("#E00C86") }, -- Day 16: Snipe for Baddies' LEAVE button
 	-- window headers, left to right
 	HeaderBlue = { hex("#3FA2FF"), hex("#1E7CF5") },
 	HeaderCyan = { hex("#56C4F2"), hex("#2F8FE6") },

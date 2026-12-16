@@ -8,6 +8,9 @@
 -- buys the Training upgrade. Pedestals have no prompt: they
 -- fill themselves (Day 9, shared/PedestalPlan). Pedestal income is read from the pedestal Part attribute IncomePerSec
 -- (live, ~1/s), never from the PlotSlots snapshot.
+-- Day 16 (owner: copy Snipe for Baddies' signs): the fence board reads "STILL AIR > BREEZE" on its pale blue face (yellow
+-- ">", green next name, Snipe's pill colours), station titles get an outline in a deep shade of their own colour, the
+-- plot banner shows its owner's round headshot, and a pen pet's sign hides while it is ghosted for its training owner.
 -- Wave 3: the LAUNCH PAD sign hides while LocalPlayer ActiveState is not "Hub" (or the client is already launching),
 -- so the camera never flies through it at take-off; attribute / signal listeners, no per-frame work.
 local Players = game:GetService("Players")
@@ -141,21 +144,26 @@ end
 
 -- Day 15: the training sign on the pen's front fence, Snipe's "CLAY > SANDSTONE  $240K" sign: white outlined text on
 -- the dark slate face, the next level's name big, the Wing Power step under it and a price pill (green = affordable,
--- red = not yet, gold = maxed). Restyled once from the baked Title / Sub labels.
+-- red = not yet, gold = maxed). Restyled once from the baked Title / Sub labels. Day 16: the face is pale blue now (Plots),
+-- the black outlines carry the white text on it, and a maxed pill is grey as Snipe's.
 local INK = C.White
-local PILL = { Buy = Color3.fromRGB(70, 200, 85), Short = Color3.fromRGB(230, 70, 75), Max = Color3.fromRGB(255, 190, 40) }
+local PILL = { Buy = Color3.fromRGB(120, 240, 40), Short = Color3.fromRGB(215, 20, 45), Max = Color3.fromRGB(130, 132, 148) } -- Day 16: Snipe's
 local function boardPill(sign)
 	local pill = sign:FindFirstChild("Pill")
 	if pill then
 		return pill
 	end
-	for name, at in { Title = { 0.24, 0.34 }, Sub = { 0.52, 0.17 } } do
+	for name, at in { Title = { 0.27, 0.36 }, Sub = { 0.54, 0.15 } } do
 		local lbl = sign:FindFirstChild(name)
 		if lbl then
 			lbl.Position, lbl.Size = UDim2.fromScale(0.5, at[1]), UDim2.fromScale(0.94, at[2])
 		end
 	end
-	pill = UITheme.frame(sign, { Name = "Pill", Size = UDim2.fromScale(0.74, 0.32), Position = UDim2.fromScale(0.5, 0.8), Color = PILL.Buy })
+	local title = sign:FindFirstChild("Title")
+	if title then
+		title.RichText = true -- Day 16: the ">" and the next level take their own colours
+	end
+	pill = UITheme.frame(sign, { Name = "Pill", Size = UDim2.fromScale(0.66, 0.3), Position = UDim2.fromScale(0.5, 0.8), Color = PILL.Buy })
 	UITheme.corner(pill, 0.5)
 	UITheme.stroke(pill, 0.08, C.Black, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(pill, 0.25)
@@ -189,8 +197,9 @@ local function setBoard(sign, owned)
 		setLabel(price, "MAXED", C.White)
 		return
 	end
-	setLabel(title, string.upper((names[n + 1] or "") .. " > " .. (names[n + 2] or "")), INK)
-	setLabel(sub, ShopConfig.LadderText("Training", (ShopConfig.LadderValue("Training", Kit.Profile().Levels))) .. " > " .. ShopConfig.LadderText("Training", nextValue) .. " WING POWER", C.Cyan)
+	-- Day 16: Snipe's "REEF > PEARL": the ">" yellow and the next level green (RichText, so ">" is escaped)
+	setLabel(title, string.upper(names[n + 1] or "") .. ' <font color="#FFE65A">&gt;</font> <font color="#9CFF4A">' .. string.upper(names[n + 2] or "") .. "</font>", INK)
+	setLabel(sub, ShopConfig.LadderText("Training", (ShopConfig.LadderValue("Training", Kit.Profile().Levels))) .. " > " .. ShopConfig.LadderText("Training", nextValue) .. " WING POWER", INK)
 	pill.BackgroundColor3 = if Kit.Num("Stardust", 0) >= cost then PILL.Buy else PILL.Short
 	icon.Visible = true
 	price.Position, price.Size = UDim2.fromScale(0.61, 0.5), UDim2.fromScale(0.64, 0.74)
@@ -276,6 +285,21 @@ local function tintTitle(sign, info)
 		g.Color = ColorSequence.new(pair[1], pair[2])
 		g.Rotation = 90
 		g.Parent = title
+		-- Day 16: Snipe's "Gun Shop" outline is a deep shade of the title's own colour, not black; the bigger Hub signs
+		-- (16-17 studs) let the text grow past the old 60 / 40 px caps
+		local st = title:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = UITheme.shade(pair[2], -0.62)
+		end
+		local lim = title:FindFirstChildOfClass("UITextSizeConstraint")
+		if lim then
+			lim.MaxTextSize = 110
+		end
+		local sub = sign:FindFirstChild("Sub", true)
+		local subLim = sub and sub:FindFirstChildOfClass("UITextSizeConstraint")
+		if subLim then
+			subLim.MaxTextSize = 64
+		end
 	end
 end
 
@@ -301,6 +325,55 @@ local function trainSign(sign, text)
 	end
 end
 
+-- Day 16: Snipe's plot wall shows its owner's round headshot in a gold ring beside the name (B_739). One fetch per user;
+-- the picture fills in on a later tick.
+local thumbs = {} -- userId -> image | false while fetching | "" when it failed
+local function headshot(userId)
+	local t = thumbs[userId]
+	if t == nil then
+		thumbs[userId] = false
+		task.spawn(function()
+			local ok, img = pcall(Players.GetUserThumbnailAsync, Players, userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+			thumbs[userId] = if ok and type(img) == "string" then img else ""
+		end)
+	end
+	return if type(t) == "string" and t ~= "" then t else nil
+end
+
+local function bannerFace(sign, userId)
+	local face = sign:FindFirstChild("Face")
+	if not face then
+		face = Instance.new("ImageLabel")
+		face.Name = "Face"
+		face.AnchorPoint = Vector2.new(0.5, 0.5)
+		face.Position = UDim2.fromScale(0.12, 0.5)
+		face.Size = UDim2.fromScale(0.22, 0.88)
+		face.BackgroundColor3 = C.Charcoal
+		face.BorderSizePixel = 0
+		face.Image = ""
+		UITheme.aspect(face, 1)
+		UITheme.corner(face, 0.5)
+		UITheme.stroke(face, 0.06, C.Gold, Enum.ApplyStrokeMode.Border)
+		face.Parent = sign
+	end
+	local on = userId ~= nil
+	face.Visible = on
+	local img = on and headshot(userId)
+	if img and face.Image ~= img then
+		face.Image = img
+	end
+	local x, w = if on then 0.61 else 0.5, if on then 0.76 else 1 -- the name and income move right of the face
+	for _, name in { "Title", "Sub" } do
+		local l = sign:FindFirstChild(name)
+		if l and l.Position.X.Scale ~= x then
+			l.Position = UDim2.new(x, 0, l.Position.Y.Scale, l.Position.Y.Offset)
+			l.Size = UDim2.new(w, 0, l.Size.Y.Scale, l.Size.Y.Offset)
+		end
+	end
+end
+
+local ghostWatched = setmetatable({}, { __mode = "k" }) -- pedestal signs already listening to their pedestal's Ghost
+
 local function updateSign(sign, info, now)
 	local lp = Players.LocalPlayer
 	local profile = if ctxRef then ctxRef.State.Profile else {}
@@ -311,6 +384,17 @@ local function updateSign(sign, info, now)
 		local owned = info.Plot ~= nil and info.Plot == myPlot()
 		local species = ped:GetAttribute("PetSpecies") or ""
 		local before = info.PlotModel:FindFirstChild("Pedestal_" .. (info.Slot - 1)) -- only the first free and the first locked nest say so
+		-- Day 16: PetVisualController ghosts a pen pet that stands in its training owner's shot; its sign goes with it
+		local shown = ped:GetAttribute("Ghost") ~= true
+		if not ghostWatched[sign] then
+			ghostWatched[sign] = true
+			ped:GetAttributeChangedSignal("Ghost"):Connect(function()
+				local cur = signs[sign]
+				if cur and sign.Parent then
+					pcall(updateSign, sign, cur, workspace:GetServerTimeNow())
+				end
+			end)
+		end
 		-- EMPTY / LOCKED hints show only up close: ten of them at the full sign distance overlapped each other
 		info.Far = info.Far or sign.MaxDistance
 		local far = if species ~= "" and ped:GetAttribute("Unlocked") ~= false then math.min(info.Far, 40) else NEAR_HINT -- ten moving labels at full range crowd the plot
@@ -318,21 +402,22 @@ local function updateSign(sign, info, now)
 			sign.MaxDistance = far
 		end
 		if ped:GetAttribute("Unlocked") == false then
-			setSign(sign, owned and (before == nil or before:GetAttribute("Unlocked") ~= false), "LOCKED", GREY, "Buy pen space in the Shop", GREY)
+			setSign(sign, shown and owned and (before == nil or before:GetAttribute("Unlocked") ~= false), "LOCKED", GREY, "Buy pen space in the Shop", GREY)
 		elseif species == "" then
-			setSign(sign, owned and (before == nil or (before:GetAttribute("PetSpecies") or "") ~= ""), "FREE SPACE", GREY, "Your next pet moves in", C.White)
+			setSign(sign, shown and owned and (before == nil or (before:GetAttribute("PetSpecies") or "") ~= ""), "FREE SPACE", GREY, "Your next pet moves in", C.White)
 		else
 			local def = PetsConfig.Get(species)
 			local rarity = ped:GetAttribute("PetRarity") or (def and def.Rarity)
 			local rc = (PetsConfig.Rarities[rarity] and PetsConfig.Rarities[rarity].Color) or C.White
 			local oneIn = tonumber(ped:GetAttribute("PetOneIn")) or 0
-			setSign(sign, true, (def and def.Name) or species, rc, "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s"
+			setSign(sign, shown, (def and def.Name) or species, rc, "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s"
 				.. (if oneIn > 0 then "  1 in " .. LuckMath.FormatOneIn(oneIn) else ""), C.Cash)
 		end
 		setTags(sign, info, ped)
 	elseif kind == "Banner" then
 		local pm = info.PlotModel
 		local ownerId = tonumber(pm:GetAttribute("OwnerUserId")) or 0
+		bannerFace(sign, if ownerId ~= 0 then ownerId else nil)
 		if ownerId == 0 then
 			setSign(sign, true, "FREE PLOT", GREY, "", C.White)
 		else

@@ -2,9 +2,11 @@
 -- RevealUI (S5, Wave 1; CONTRACTS 11b), driven by CutsceneClient (S2) on ScreenGui "RevealUI" (DisplayOrder 50):
 --   Mount(playerGui)  ShowPet(rolledPet, i, n)  ShowSummary(rewards, breakthroughReward, newIndexIds, rolledPets)
 --   SetSkipVisible(visible)  Hide()  Signals: SkipPressed(), ContinuePressed()
--- Pet card (bottom centre): rarity-coloured striped ribbon, the roll's real odds counting up ("1 in 420"), pet name,
--- size and mutation tags with their income multipliers (GIANT x2.5, GOLDEN x2), AUTO-DELETED / GUARANTEED tag, NEW! badge, i/n count. Summary (centre): +Stardust (green) and +Wing Power (cyan)
--- count-ups, BREAKTHROUGH banner with the reward text, "New in Index: N", "Tap to continue". ContinuePressed fires
+-- Pet card (bottom centre, Day 16: bare text as in Snipe for Baddies): mutation / size / rarity in their colours, the big
+-- pet name in a rarity gradient, the green "+N/s" income with one dark pill (the roll's odds "1 in 420" and the income
+-- multiplier x8, or AUTO-DELETED / GUARANTEED), a tilted NEW! badge, i/n count. Summary (bottom centre, bare text):
+-- +Stardust (green) and +Wing Power (cyan) count-ups, the section reward text, the best pet's odds, the run's boosts,
+-- "tap to continue". ContinuePressed fires
 -- once per summary on a tap / click anywhere or ButtonA / Space / Enter, armed 0.5 s after the summary appears.
 -- The SKIP pill is hidden while the summary shows, so it never overlaps the full-screen continue catcher.
 -- Day 2: SetBars(on) slides cinematic letterbox bars in / out (own edge-to-edge ScreenGui "RevealBars"),
@@ -37,14 +39,19 @@ RevealUI.ContinuePressed = Signal.new()
 
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
-local INDIGO = Color3.fromRGB(40, 30, 104) -- Day 12: the section card (the near-black slab read as a hole)
 local SUM_INK = Color3.fromRGB(28, 14, 56) -- Day 15: the rewards showcase's outlines, caption tabs and glow (deep plum)
 local SUM_FONT = Enum.Font.LuckiestGuy -- Day 15: the chunky cartoon face for the title and the counts
-local TILE_Y, TILE_H, TILE_R = 0.53, 0.42, 0.9 -- reward tile centre, height (showcase heights) and width / height
-local BOOST_H = 0.09 -- boost chip row height
+local BOOST_H = 0.11 -- boost chip row height (Day 16: 0.09 of the lower summary fell under 12 px on phones)
+-- Day 16 (owner: copy Snipe for Baddies' reward look): its income green, its dark pill and its orange tilted NEW!
+local INCOME = { Color3.fromRGB(170, 255, 120), Color3.fromRGB(60, 235, 50) }
+local PILL_INK = Color3.fromRGB(34, 34, 42)
+local NEW_PAIR = { Color3.fromRGB(255, 196, 40), Color3.fromRGB(250, 150, 10) }
+local NEW_TILT = -10
+local SIZE_COLOR = { Giant = Color3.fromRGB(176, 84, 255), Colossal = Color3.fromRGB(255, 196, 40) }
 
 local gui = nil
 local el = {}
+local oddsArt = {} -- Day 16: the glow and rays behind the odds number -> their shown opacity (oddsFade fades them)
 local skipWanted = false
 local inSummary = false
 local armed = false
@@ -52,8 +59,8 @@ local summaryToken = 0
 local tapPulse = nil
 
 local CARD_R = 2.6 -- pet card width / height
-local SUM_R = 1.5 -- rewards showcase width / height
-local TAP_SIZE = UDim2.fromScale(0.6, 0.06)
+local SUM_R = 2.4 -- rewards text block width / height (Day 16: a low strip at the bottom, was a 1.5 showcase)
+local TAP_SIZE = UDim2.fromScale(0.6, 0.075)
 local MS_R = 1.25 -- milestone card width / height
 local BAR_H = 0.09 -- letterbox bar height (share of the full screen)
 local NUMERALS = { "I", "II", "III", "IV", "V", "VI" }
@@ -95,57 +102,78 @@ local function fireContinue()
 	RevealUI.ContinuePressed:Fire()
 end
 
-local function tag(parent, name)
-	local p = UITheme.pill(parent, { Name = name, Kind = "Slate", Text = "", Corner = 0.5, Stroke = 0.08, ZIndex = 8, Visible = false, LabelSize = UDim2.fromScale(0.95, 0.74) })
-	local grad = p:FindFirstChildOfClass("UIGradient")
-	return { Frame = p, Label = p:FindFirstChild("Label"), Grad = grad }
-end
-
-local function setTag(t, text, color)
-	color = UITheme.readable(color)
-	t.Label.Text = text
-	t.Grad.Color = ColorSequence.new(UITheme.shade(color, 0.22), UITheme.shade(color, -0.25))
-	t.Frame.Visible = true
-end
-
 -- Day 13 (owner: "have the pets be revealed in parallel"): one card per pet. makeCard builds one; cards[1] is also el.*
 local cards = {}
 local cardsShown = 1 -- how many of them the last ShowPet / ShowPets laid out (CardTop frames above the highest)
 local lastMt = nil
+
+-- the income and its pill side by side, centred as one group (Snipe's "$5.94K/s (x2)"). The labels keep fixed sizes, so
+-- their TextBounds never depend on this; only positions and the pill's width follow.
+local function placeIncome(c)
+	local bw = c.CardBody.AbsoluteSize.X
+	if bw <= 0 then
+		return
+	end
+	local tw = if c.Income.Text ~= "" then c.Income.TextBounds.X else 0
+	local ph = 0.17 * c.CardBody.AbsoluteSize.Y -- the pill's height (read off the body: a hidden pill may not be measured)
+	local pw = if c.Pill.Visible then c.PillText.TextBounds.X + 0.9 * ph else 0
+	local gap = if pw > 0 and tw > 0 then 0.3 * ph else 0
+	local x0 = (bw - tw - gap - pw) / 2 -- px from the body's left edge
+	c.Income.Position = UDim2.fromScale((x0 + tw / 2) / bw, 0.67)
+	c.Pill.Size = UDim2.fromScale(pw / bw, 0.17)
+	c.Pill.Position = UDim2.fromScale((x0 + tw + gap + pw / 2) / bw, 0.67)
+	c.PillText.Position = c.Pill.Position
+end
+
+-- Day 16 (owner: copy Snipe for Baddies' reward look): no band, ribbon or tag pills any more (the Day 12 band and the
+-- Day 5 ribbon went), only bare outlined text over the scene as Snipe's "DIAMOND / VIVEE / $5.94K/s x2 / NEW!". Body is
+-- a see-through holder, so the card pops without touching the laid-out cluster.
 local function makeCard(cardName)
 	local c = {}
 	local card = UITheme.cluster(gui, cardName, Vector2.new(0.5, 1), "pinned to the bottom centre under the revealed pet", 5)
 	card.Visible = false
 	c.Card = card
-	-- Day 12 (owner: the flat rarity-coloured box at the bottom of the reveal read badly): no box any more, a soft dark
-	-- band of the rarity's deepest shade that fades out at both ends, edged by two thin rarity-coloured lines; the white
-	-- stroked text carries the card (Snipe for Baddies)
-	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 0.2 })
-	c.BodyGrad = UITheme.gradient(body, { C.Black, C.Black }, 0) -- the rarity's deepest shade (ShowPet)
-	c.BodyGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(0.8, 0.15), NumberSequenceKeypoint.new(1, 1) })
-	c.Edges = {}
-	for i, y in { 0, 1 } do
-		local edge = UITheme.frame(body, { Name = "Edge" .. i, Size = UDim2.fromScale(1, 0.035), Position = UDim2.fromScale(0.5, y), ZIndex = 6 })
-		local eg = UITheme.gradient(edge, { C.White, C.White }, 0)
-		eg.Transparency = c.BodyGrad.Transparency
-		c.Edges[i] = eg
-	end
-	UITheme.corner(body, 0.12) 
+	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 1 })
 	c.CardBody = body
 
-	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(body, { Name = "Rarity", Text = "COMMON", Size = UDim2.fromScale(0.46, 0.28), Position = UDim2.fromScale(0.5, 0.02), ZIndex = 9 })
-	c.Ribbon, c.RibbonLabel, c.RibbonGrad = ribbon, ribbonLabel, ribbonGrad
-	-- Day 9: the real odds of this exact roll (species, size and mutation at the player's luck)
-	c.Odds = UITheme.label(body, { Name = "Odds", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.6, 0.2), Position = UDim2.fromScale(0.5, 0.3), ZIndex = 8, Stroke = 0.11 })
-	c.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.84, 0.26), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 8, Stroke = 0.1 })
-	c.NameGrad = UITheme.gradient(c.Name, { C.White, C.White }, 90) -- Day 5: white fading into the rarity colour (ShowPet)
-	UITheme.shadowText(c.Name, { Offset = 0.1, Alpha = 0.25 })
-	c.Tags = { tag(body, "SizeTag"), tag(body, "MutTag"), tag(body, "StatusTag") }
+	-- the small line: mutation, size and rarity, each in its own colour (fillCard)
+	c.Small = UITheme.label(body, { Name = "Small", Text = "", Size = UDim2.fromScale(0.9, 0.17), Position = UDim2.fromScale(0.5, 0.085), ZIndex = 8, Stroke = 0.12 })
+	c.Small.RichText = true
+	c.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.96, 0.33), Position = UDim2.fromScale(0.5, 0.36), ZIndex = 8, Stroke = 0.1 })
+	c.NameGrad = UITheme.gradient(c.Name, { C.White, C.White }, 90) -- light rarity colour into the rarity colour (fillCard)
+	c.NameStroke = c.Name:FindFirstChildOfClass("UIStroke")
+	UITheme.shadowText(c.Name, { Offset = 0.1, Alpha = 0.3 })
+	c.Income = UITheme.label(body, { Name = "Income", Text = "", Size = UDim2.fromScale(0.7, 0.22), Position = UDim2.fromScale(0.5, 0.67), ZIndex = 8, Stroke = 0.12 })
+	UITheme.gradient(c.Income, INCOME, 90)
+	c.Pill = UITheme.frame(body, { Name = "OddsPill", Color = PILL_INK, Size = UDim2.fromScale(0.2, 0.17), Position = UDim2.fromScale(0.8, 0.67), ZIndex = 8, Visible = false })
+	UITheme.corner(c.Pill, 0.5)
+	UITheme.stroke(c.Pill, 0.06, C.Black, Enum.ApplyStrokeMode.Border)
+	c.PillText = UITheme.label(body, { Name = "OddsText", Text = "", Size = UDim2.fromScale(0.6, 0.12), Position = UDim2.fromScale(0.8, 0.67), ZIndex = 9, Stroke = 0.1 })
+	c.PillText.RichText = true
+	c.PillText.Visible = false
+	for _, l in { c.Income, c.PillText } do
+		l:GetPropertyChangedSignal("TextBounds"):Connect(function()
+			placeIncome(c)
+		end)
+	end
+	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		placeIncome(c)
+	end)
 
-	local new = UITheme.pill(body, { Name = "New", Kind = "Red", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.26), Position = UDim2.fromScale(0.93, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
-	new.Rotation = 8
+	-- the badge sits right after the name's last letter (placeNew): over the name it hid the end of it ("COSMIC LIO")
+	local new = UITheme.pill(body, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.18, 0.28), Position = UDim2.fromScale(0.9, 0.33), ZIndex = 10, Visible = false, Corner = 0.3, Stroke = 0.07, Gloss = false, TextStroke = 0.12 })
+	UITheme.gradient(new, NEW_PAIR, 90)
+	new.Rotation = NEW_TILT
 	c.New = new
-	c.Count = UITheme.pill(body, { Name = "Count", Kind = "Slate", Text = "1/1", Size = UDim2.fromScale(0.13, 0.23), Position = UDim2.fromScale(0.08, 0.04), ZIndex = 10, Visible = false, Stroke = 0.08 })
+	local function placeNew()
+		local bw = body.AbsoluteSize.X
+		if bw > 0 then
+			c.New.Position = UDim2.fromScale(math.min(0.5 + c.Name.TextBounds.X / bw / 2 + 0.1, 0.9), 0.33)
+		end
+	end
+	c.Name:GetPropertyChangedSignal("TextBounds"):Connect(placeNew)
+	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNew)
+	c.Count = UITheme.pill(body, { Name = "Count", Color = PILL_INK, Text = "1/1", Size = UDim2.fromScale(0.13, 0.17), Position = UDim2.fromScale(0.07, 0.085), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
 	return c
 end
 
@@ -173,20 +201,16 @@ local function build()
 	end
 
 	------------------------------------------------------------------------------------------------ summary
-	local sum = UITheme.cluster(gui, "Summary", nil, nil, 5)
+	local sum = UITheme.cluster(gui, "Summary", Vector2.new(0.5, 1), "pinned to the bottom centre over the letterbox bar", 5)
 	sum.Visible = false
 	el.Summary = sum
-	-- Day 15 (owner: the Day 14 card was "disgustingly basic", its colours, layout, text, font size and borders all
-	-- wrong; remake it from scratch in another style): no window at all. A loot showcase over a soft dark glow and slow
-	-- gold rays: a tilted LANDED! title in a chunky font, one big glossy tile per reward (dark caption tab on its top
-	-- edge, the icon on its own rays, a huge count-up), then the run's boosts as icon chips.
+	-- Day 16 (owner: copy Snipe for Baddies' look, its bare "RANGE: 11,434" text): the Day 15 showcase's tiles, glow and
+	-- rays went. Bare outlined text in a low strip at the bottom centre: the title in a chunky font, the two amounts with
+	-- their icons counting up, the best pet's odds in its rarity colour, the run's boosts as chips and a grey hint.
 	local panel = UITheme.frame(sum, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	el.Panel = panel
-	UITheme.glow(panel, UDim2.fromScale(0.5, 0.53), UDim2.fromScale(1.15, 1.15), SUM_INK, 0.62, 3)
-	UITheme.rays(panel, { Color = C.Gold, Alpha = 0.32, Size = 1.3, Position = UDim2.fromScale(0.5, TILE_Y), Spin = 24, ZIndex = 4 })
 
-	local title = UITheme.label(panel, { Name = "Title", Text = "LANDED!", Font = SUM_FONT, Size = UDim2.fromScale(0.84, 0.2), Position = UDim2.fromScale(0.5, 0.105), ZIndex = 10, Stroke = 0.14 })
-	title.Rotation = -3
+	local title = UITheme.label(panel, { Name = "Title", Text = "LANDED!", Font = SUM_FONT, Size = UDim2.fromScale(0.7, 0.2), Position = UDim2.fromScale(0.5, 0.1), ZIndex = 10, Stroke = 0.14 })
 	local tStroke = title:FindFirstChildOfClass("UIStroke")
 	if tStroke then
 		tStroke.Color = SUM_INK
@@ -196,53 +220,29 @@ local function build()
 	el.TitleGrad.Parent = title
 	UITheme.shadowText(title, { Offset = 0.09, Alpha = 0.45, Color = SUM_INK })
 	el.Title = title
-	el.BreakText = UITheme.label(panel, { Name = "BreakReward", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.92, 0.07), Position = UDim2.fromScale(0.5, 0.235), ZIndex = 10, Stroke = 0.12 })
+	el.BreakText = UITheme.label(panel, { Name = "BreakReward", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.92, 0.09), Position = UDim2.fromScale(0.5, 0.25), ZIndex = 10, Stroke = 0.12 })
 	el.BreakText.Visible = false
 
-	-- one reward tile: holder (popped) > drop shadow + clipped glossy body (stars, rays, white inner rim, icon, count)
-	-- and the caption tab across its top edge, outside the clip
-	local function tile(name, caption, icon, pair)
-		local h = UITheme.frame(panel, { Name = name, Transparency = 1, Size = UDim2.fromScale(TILE_H * TILE_R / SUM_R, TILE_H), Position = UDim2.fromScale(0.5, TILE_Y), ZIndex = 6 })
-		local drop = UITheme.frame(h, { Name = "Drop", Color = SUM_INK, Transparency = 0.3, Position = UDim2.fromScale(0.5, 0.54), ZIndex = 6 })
-		UITheme.corner(drop, 0.16)
-		local body = UITheme.frame(h, { Name = "Body", ZIndex = 7 })
-		body.ClipsDescendants = true
-		local grad = UITheme.gradient(body, pair, 90)
-		UITheme.corner(body, 0.16)
-		UITheme.stroke(body, 0.035, SUM_INK, Enum.ApplyStrokeMode.Border)
-		UITheme.stars(body, 0.18, 0.3, 7)
-		UITheme.rays(body, { Alpha = 0.34, Size = 0.78, Position = UDim2.fromScale(0.5, 0.42), Spin = 12, ZIndex = 7 })
-		UITheme.gloss(body, 0.26)
-		local rim = UITheme.frame(body, { Name = "Rim", Transparency = 1, Size = UDim2.fromScale(0.9, 0.92), ZIndex = 8 })
-		UITheme.corner(rim, 0.13)
-		local rs = UITheme.stroke(rim, 0.022, C.White, Enum.ApplyStrokeMode.Border)
-		rs.Transparency = 0.2
-		UITheme.icon(body, icon, { Name = "Icon", Size = UDim2.fromScale(0.62, 0.48), Position = UDim2.fromScale(0.5, 0.43), ZIndex = 9 })
-		local amount = UITheme.label(body, { Name = "Amount", Text = "", Font = SUM_FONT, Size = UDim2.fromScale(0.9, 0.24), Position = UDim2.fromScale(0.5, 0.8), ZIndex = 12, Stroke = 0.13 })
-		local as = amount:FindFirstChildOfClass("UIStroke")
-		if as then
-			as.Color = SUM_INK
+	-- one amount: its icon and a big count-up in the HUD's own colours (Stardust green, Wing Power blue)
+	local function amount(name, icon, pair, x)
+		local row, _, l = UITheme.iconLabel(panel, icon, { Name = name, Size = UDim2.fromScale(0.42, 0.26), Position = UDim2.fromScale(x, 0.47), Ratio = 0.42 * SUM_R / 0.26, IconScale = 1, Stroke = 0.12, ZIndex = 9 })
+		l.Font = SUM_FONT
+		local st = l:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = SUM_INK
 		end
-		local tab = UITheme.pill(h, { Name = "Caption", Color = SUM_INK, Text = caption, Size = UDim2.fromScale(0.96, 0.15), Position = UDim2.fromScale(0.5, 0.015), ZIndex = 13, Stroke = 0.05, Gloss = false, TextStroke = 0.05, LabelSize = UDim2.fromScale(0.9, 0.66) })
-		local tabStroke = tab:FindFirstChildOfClass("UIStroke")
-		if tabStroke then
-			tabStroke.Color, tabStroke.Transparency = C.White, 0.15
-		end
-		local tabLabel = tab:FindFirstChild("Label")
-		if tabLabel then -- one line that shrinks to fit: wrapped, "WING POWER" lost "POWER" on phones
-			tabLabel.TextWrapped = false
-			tabLabel.TextScaled = true
-		end
-		return { Holder = h, Amount = amount, Grad = grad, Caption = tabLabel }
+		UITheme.gradient(l, pair, 90)
+		return { Row = row, Amount = l }
 	end
-	el.SumTiles = {
-		Stardust = tile("Stardust", "STARDUST", "icon_stardust", { Color3.fromHex("#8CFF4F"), Color3.fromHex("#1FB83A") }), -- the HUD's Stardust green
-		Wing = tile("WingPower", "WING POWER", "icon_wingpower", { Color3.fromHex("#4FE0FF"), Color3.fromHex("#1F6BFF") }),
-		Best = tile("Best", "BEST PET", "icon_star", { Color3.fromHex("#FFC93C"), Color3.fromHex("#FF7A1A") }),
+	el.SumAmounts = {
+		Stardust = amount("Stardust", "icon_stardust", { Color3.fromHex("#8CFF4F"), Color3.fromHex("#1FB83A") }, 0.27), -- the HUD's Stardust green
+		Wing = amount("WingPower", "icon_wingpower", { Color3.fromHex("#4FE0FF"), Color3.fromHex("#1F6BFF") }, 0.73),
 	}
+	el.SumBest = UITheme.label(panel, { Name = "Best", Text = "", Size = UDim2.fromScale(0.86, 0.12), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 10, Stroke = 0.12 })
+	el.SumBest.Visible = false
 
 	-- the run's boosts: up to four chips in one row (x4 Overdrive, x2 Wing Power, +20% Pet, x1.25 Luck)
-	el.Boosts = UITheme.frame(panel, { Name = "Boosts", Transparency = 1, Size = UDim2.fromScale(0.98, BOOST_H), Position = UDim2.fromScale(0.5, 0.835), ZIndex = 9, Visible = false })
+	el.Boosts = UITheme.frame(panel, { Name = "Boosts", Transparency = 1, Size = UDim2.fromScale(0.98, BOOST_H), Position = UDim2.fromScale(0.5, 0.83), ZIndex = 9, Visible = false })
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -250,7 +250,7 @@ local function build()
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0.015, 0)
 	list.Parent = el.Boosts
-	el.Tap = UITheme.label(panel, { Name = "TapToContinue", Text = "TAP TO CONTINUE", Size = TAP_SIZE, Position = UDim2.fromScale(0.5, 0.955), ZIndex = 10, Stroke = 0.12 })
+	el.Tap = UITheme.label(panel, { Name = "TapToContinue", Text = "tap to continue", Color = Color3.fromRGB(210, 212, 210), Size = TAP_SIZE, Position = UDim2.fromScale(0.5, 0.95), ZIndex = 10, Stroke = 0.1 }) -- Day 16: Snipe's small grey hint
 	el.Tap.Visible = false
 
 	------------------------------------------------------------------------------------------------ teaser line
@@ -266,8 +266,20 @@ local function build()
 	local odds = UITheme.cluster(gui, "OddsLine", Vector2.new(0.5, 0), "pinned under the top letterbox bar", 12)
 	odds.Visible = false
 	el.OddsLine = odds
-	el.OddsRarity = UITheme.label(odds, { Name = "Rarity", Text = "", Size = UDim2.fromScale(1, 0.4), Position = UDim2.fromScale(0.5, 0.2), ZIndex = 13, Stroke = 0.1 })
-	el.OddsNumber = UITheme.label(odds, { Name = "Number", Text = "", Size = UDim2.fromScale(1, 0.62), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 13, Stroke = 0.09 })
+	el.OddsRarity = UITheme.label(odds, { Name = "Rarity", Text = "", Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0.5, 0.16), ZIndex = 13, Stroke = 0.1 })
+	el.OddsNumber = UITheme.label(odds, { Name = "Number", Text = "", Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 13, Stroke = 0.09 })
+	-- Day 16: Snipe's pink burst behind "1 in 31": a soft glow and still rays in the rarity colour (Rare and up, ShowOdds)
+	table.clear(oddsArt)
+	local oddsGlow = UITheme.glow(odds, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.5, 1.5), C.White, 0.7, 11)
+	local oddsRays = UITheme.rays(odds, { Alpha = 0.4, Size = 1.6, Position = UDim2.fromScale(0.5, 0.6), ZIndex = 12 })
+	if oddsGlow then
+		oddsGlow.Visible = false
+		oddsArt[oddsGlow] = 0.7
+	end
+	if oddsRays then
+		oddsRays.Visible = false
+		oddsArt[oddsRays] = 0.4
+	end
 
 	------------------------------------------------------------------------------------------------ rarity ladder
 	local lad = UITheme.cluster(gui, "Ladder", Vector2.new(0.5, 1), "pinned to the bottom centre, where the pet card appears next", 6)
@@ -303,7 +315,8 @@ local function build()
 	local ms = UITheme.cluster(gui, "Milestone", nil, nil, 20)
 	ms.Visible = false
 	el.Milestone = ms
-	local mp = UITheme.panel(ms, { Name = "Panel", Color = INDIGO, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 20, Stroke = 0.012, Corner = 0.06 })
+	-- Day 16: no slab (Snipe shows bare text over the scene); the see-through frame stays for the pop
+	local mp = UITheme.frame(ms, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 20 })
 	el.MsPanel = mp
 	local crest = UITheme.frame(ms, { Name = "Crest", Size = UDim2.fromScale(0.28, 0.28 * MS_R), Position = UDim2.fromScale(0.5, 0.19), ZIndex = 24 }) -- ends at 0.365, above the ribbon
 	UITheme.corner(crest, 0.5)
@@ -337,7 +350,7 @@ local function placeCards(k)
 	if not mt then
 		return
 	end
-	local cw = math.min(0.62 * (if mt.Touch then mt.Soft else 1), 0.9 * mt.W / mt.H)
+	local cw = math.min((if k == 1 then 0.8 else 0.62) * (if mt.Touch then mt.Soft else 1), 0.9 * mt.W / mt.H) -- Day 16: one pet reads as big as Snipe's
 	local perRow = if k <= 4 then k else 3
 	local rows = math.ceil(k / perRow)
 	local gap = 0.02
@@ -366,7 +379,7 @@ local function placeCards(k)
 		local c = cards[i]
 		if c then
 			c.Card.Size = UDim2.fromScale(w, h)
-			-- 1.3 card heights a row: the upper card clears the lower one's rarity ribbon
+			-- 1.3 card heights a row: the upper card clears the lower one's small line (Day 16: the ribbon went)
 			c.Card.Position = UDim2.fromScale(0.5 + s.off * UITheme.ux(mt, w + gap), 1 - BAR_H - 0.012 - (s.row - 1) * 1.3 * h)
 		end
 	end
@@ -380,22 +393,15 @@ local function layout(mt)
 	local lw = math.min(0.95 * k, 0.92 * mt.W / mt.H)
 	el.Ladder.Size = UDim2.fromScale(lw, lw / LAD_R)
 	el.Ladder.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.015)
-	-- the rewards card sits right of centre so the player and the new pets stay in view on its left (CutsceneClient
-	-- frames them there from SummaryLeft); on touch its right edge stays left of the jump button. A narrow screen shrinks
-	-- the card a little to keep 0.38 of the width open.
-	local right = if mt.Touch then 0.84 else 0.97
-	local sw = math.min(0.72 * k, 0.9 * mt.W / mt.H, 0.8 * SUM_R)
-	sw = math.max(0.78 * sw, math.min(sw, (right - 0.41) * mt.W / mt.H))
-	if mt.Touch then -- a phone's 280 px of height: the showcase takes 0.83 of it, or "WING POWER" and the chips fell under 12 px
-		sw = math.min(1.25, 0.8 * mt.W / mt.H)
-	end
+	-- Day 16: the rewards text sits at the bottom centre over the bar like Snipe's RANGE counter, so the camera centres
+	-- the shot (SummaryLeft gives nil); on a 20:9 phone it spans about 0.21..0.79 of the width, clear of both thumb corners
+	local sw = math.min(0.9 * k, 0.92 * mt.W / mt.H)
 	el.Summary.Size = UDim2.fromScale(sw, sw / SUM_R)
-	el.Summary.Position = UDim2.fromScale(right - UITheme.ux(mt, sw) / 2, 0.5)
-	-- the section card takes the rewards card's place, so the rider stays in view on the left through both beats
+	el.Summary.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.012)
+	-- the section card: centred a little above the middle (Day 16: bare text, the shot is centred now)
 	local mw = math.min(0.62 * k, 0.9 * mt.W / mt.H, 0.8 * MS_R)
-	mw = math.max(0.78 * mw, math.min(mw, (right - 0.41) * mt.W / mt.H))
 	el.Milestone.Size = UDim2.fromScale(mw, mw / MS_R)
-	el.Milestone.Position = UDim2.fromScale(right - UITheme.ux(mt, mw) / 2, 0.5)
+	el.Milestone.Position = UDim2.fromScale(0.5, 0.42)
 	local th = if mt.Touch then 0.07 else 0.055
 	el.Teaser.Size = UDim2.fromScale(0.8, th)
 	-- just under the top letterbox bar (BAR_H of the full screen; this gui starts below the top bar inset): at 0.17 the
@@ -427,12 +433,38 @@ function RevealUI.Mount(playerGui)
 	if game:GetService("RunService"):IsStudio() then -- QA seam (tools/ui_shots.py summary): QASummary = "boosts|plain|break" shows that rewards card, "" hides it
 		lp:GetAttributeChangedSignal("QASummary"):Connect(function()
 			local qa = tostring(lp:GetAttribute("QASummary") or "")
+			-- a real summary shows while the cutscene has the HUD and touch controls off (CutsceneClient.setHud)
+			local hudGui = playerGui:FindFirstChild("HUD")
+			if hudGui then
+				hudGui.Enabled = qa == ""
+			end
+			game:GetService("GuiService").TouchControlsEnabled = qa == ""
 			if qa == "" then
 				RevealUI.Hide()
 				return
 			end
 			RevealUI.ShowSummary({ Stardust = 1100, WingPower = 50, Boosts = if qa == "boosts" then { { Text = "x2 Overdrive", Kind = "Purple", Icon = "icon_overdrive" }, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" } } else nil },
 				if qa == "break" then { Name = "Rainbow Cloudlands", ZoneId = 2 } else nil, { "a" }, if qa == "plain" then {} else { { OneIn = 62, Rarity = "Epic" } })
+		end)
+		-- QA seam (reward captures): QAPet = "one" shows the odds and one pet card, "three" three cards, "" hides them
+		lp:GetAttributeChangedSignal("QAPet"):Connect(function()
+			local qa = tostring(lp:GetAttribute("QAPet") or "")
+			local lion = { Uid = "qa1", SpeciesId = "CosmicLion", Rarity = "Legendary", SizeTier = "Giant", MutMod = "Golden", IsNew = true, OneIn = 62 }
+			-- Day 16: a real reveal turns the thumbstick and jump button off (CutsceneClient.setHud); so does the capture
+			game:GetService("GuiService").TouchControlsEnabled = qa ~= "one" and qa ~= "three"
+			local hudGui = playerGui:FindFirstChild("HUD") -- and the HUD (its tutorial line sat over the odds)
+			if hudGui then
+				hudGui.Enabled = qa ~= "one" and qa ~= "three"
+			end
+			if qa == "one" then
+				RevealUI.ShowOdds(lion, 0.01)
+				RevealUI.ShowPet(lion, 1, 1)
+			elseif qa == "three" then
+				RevealUI.ShowPets({ lion, { Uid = "qa2", SpeciesId = "ThunderOwl", Rarity = "Rare", IsNew = true, OneIn = 8.3 }, { Uid = "qa3", SpeciesId = "SkyChick", Rarity = "Common", OneIn = 1.8 } })
+			else
+				RevealUI.HideOdds(0.01)
+				RevealUI.Hide()
+			end
 		end)
 	end
 	-- letterbox bars: their own edge-to-edge gui (the reveal gui keeps the safe insets), under the reveal card
@@ -518,58 +550,58 @@ local function hideCards(from)
 	end
 end
 
+-- a dark colour (the Cosmic mutation's navy) lightened so it reads over the scene with its black outline
+local function tinted(text, color)
+	if 0.299 * color.R + 0.587 * color.G + 0.114 * color.B < 0.35 then
+		color = UITheme.shade(color, 0.45)
+	end
+	return string.format('<font color="#%s">%s</font>', color:ToHex(), text)
+end
+
+-- "+1.5/s", "+40/s", "+1.2K/s"
+local function rate(v)
+	return "+" .. (if v >= 100 then UITheme.fmtShort(v) else (string.gsub(string.format("%.1f", v), "%.0$", ""))) .. "/s"
+end
+
 local function fillCard(c, rolledPet, i, n)
 	local def = PetsConfig.Get(tostring(rolledPet.SpeciesId or ""))
 	local rarName = if PetsConfig.Rarities[rolledPet.Rarity] then rolledPet.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarName]
-	c.RibbonLabel.Text = string.upper(rarName)
-	UITheme.setRibbonColor(c.RibbonGrad, rar.Color)
-	c.BodyGrad.Color = ColorSequence.new(UITheme.shade(rar.Color, -0.72), UITheme.shade(rar.Color, -0.86))
-	for _, eg in c.Edges do
-		eg.Color = ColorSequence.new(UITheme.shade(rar.Color, 0.3), rar.Color)
+	-- Day 16: Snipe's small "DIAMOND" over the name: mutation, size and rarity, each in its own colour
+	local words = {}
+	local mutId = rolledPet.MutMod
+	local mut = if mutId and mutId ~= "None" then PetsConfig.Mutations[mutId] else nil
+	if mut then
+		table.insert(words, tinted(string.upper(mutId), mut.Color))
 	end
-	c.NameGrad.Color = ColorSequence.new(C.White, rar.Color:Lerp(C.White, 0.8)) -- the card face is the rarity's colour
-	c.Name.Text = if def then def.Name else tostring(rolledPet.SpeciesId or "???")
+	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
+	if SIZE_COLOR[rolledPet.SizeTier] then
+		table.insert(words, tinted(string.upper(rolledPet.SizeTier), SIZE_COLOR[rolledPet.SizeTier]))
+	end
+	table.insert(words, tinted(string.upper(rarName), UITheme.shade(rar.Color, 0.2)))
+	c.Small.Text = table.concat(words, " ")
+	c.NameGrad.Color = ColorSequence.new(UITheme.shade(rar.Color, 0.45), rar.Color)
+	if c.NameStroke then
+		c.NameStroke.Color = UITheme.shade(rar.Color, -0.7)
+	end
+	c.Name.Text = string.upper(if def then def.Name else tostring(rolledPet.SpeciesId or "???"))
 
-	-- tags: size, mutation, status (only the ones that apply, spread evenly under the name)
-	local shown = {}
-	local tSize, tMut, tStatus = c.Tags[1], c.Tags[2], c.Tags[3]
-	for _, t in c.Tags do
-		t.Frame.Visible = false
-	end
-	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"]
-	if rolledPet.SizeTier == "Giant" or rolledPet.SizeTier == "Colossal" then
-		setTag(tSize, string.format("%s x%g", string.upper(rolledPet.SizeTier), if size then size.IncomeMult else 1), if rolledPet.SizeTier == "Colossal" then Color3.fromRGB(255, 196, 40) else Color3.fromRGB(176, 84, 255))
-		table.insert(shown, tSize)
-	end
-	local mut = rolledPet.MutMod
-	if mut and mut ~= "None" and PetsConfig.Mutations[mut] then
-		setTag(tMut, string.format("%s x%g", string.upper(mut), PetsConfig.Mutations[mut].IncomeMult), PetsConfig.Mutations[mut].Color)
-		table.insert(shown, tMut)
-	end
-	if rolledPet.AutoDeleted then
-		setTag(tStatus, "AUTO-DELETED", Color3.fromRGB(90, 96, 110))
-		table.insert(shown, tStatus)
-	elseif rolledPet.Guaranteed then
-		setTag(tStatus, "GUARANTEED", Color3.fromRGB(255, 176, 32))
-		table.insert(shown, tStatus)
-	end
-	local count = #shown
-	for j, t in shown do
-		local gap = if count > 2 then 0.01 else 0.02
-		local w = math.min(0.44, (0.97 - gap * (count - 1)) / count) -- two tags at 0.3 each cut "COLOSSAL 2.5x" to "COLOSSAL" on phones
-		t.Frame.Size = UDim2.fromScale(w, 0.2)
-		t.Frame.Position = UDim2.fromScale(0.5 + (j - (count + 1) / 2) * (w + gap), 0.82)
-	end
+	-- the green income, then one dark pill: the roll's odds and the income multiplier (size x mutation)
+	c.Income.Text = if def then rate(LuckMath.PedestalIncome(rolledPet)) else ""
+	local mult = size.IncomeMult * (if mut then mut.IncomeMult else 1)
+	local multText = if mult > 1 then string.format(' <font color="#FFC628">x%g</font>', mult) else ""
 	local oneIn = tonumber(rolledPet.OneIn)
-	c.Odds.Visible = oneIn ~= nil
-	c.Odds.Position = UDim2.fromScale(0.5, if count > 0 then 0.3 else 0.36)
-	if oneIn then
-		countOneIn(c.Odds, oneIn, math.max(0.6, 0.5 * RevealUI.OddsSeconds(oneIn)))
-	end
-	c.Name.Position = UDim2.fromScale(0.5, if oneIn then (if count > 0 then 0.555 else 0.66) else (if count > 0 then 0.45 else 0.55))
+	local pill = if rolledPet.AutoDeleted then "AUTO-DELETED"
+		elseif rolledPet.Guaranteed then "GUARANTEED"
+		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(oneIn) .. multText
+		elseif mult > 1 then string.format("x%g", mult)
+		else nil
+	c.PillText.Text = pill or ""
+	c.Pill.Visible, c.PillText.Visible = pill ~= nil, pill ~= nil
+	placeIncome(c)
 
 	c.New.Visible = rolledPet.IsNew == true and not rolledPet.AutoDeleted
+	c.Name.Size = UDim2.fromScale(if c.New.Visible then 0.6 else 0.96, 0.33) -- a long name shrinks to leave the badge room (0.81+)
 	local total = tonumber(n) or 1
 	c.Count.Visible = total > 1
 	if total > 1 then
@@ -585,7 +617,7 @@ local function fillCard(c, rolledPet, i, n)
 		if UITheme.wiggle then
 			task.delay(0.36, function()
 				if c.New.Visible then
-					UITheme.wiggle(c.New, { deg = 12, base = 8 })
+					UITheme.wiggle(c.New, { deg = 12, base = NEW_TILT })
 				end
 			end)
 		end
@@ -674,7 +706,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	end
 	UITheme.pop(el.Title, 0.4, 0.38)
 
-	-- tiles: Stardust, Wing Power and, when a pet was rolled, the best 1 in N in that pet's rarity colour
+	-- Day 16: the two amounts count up a beat apart, then the best roll's "1 in N" in that pet's rarity colour
 	local best, bestRarity = 0, nil
 	for _, p in (if type(rolled) == "table" then rolled else {}) do
 		local n = if type(p) == "table" then tonumber(p.OneIn) or 0 else 0
@@ -682,34 +714,29 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 			best, bestRarity = n, p.Rarity
 		end
 	end
-	local T = el.SumTiles
-	local shown = { { T.Stardust, tonumber(rewards.Stardust) or 0 }, { T.Wing, tonumber(rewards.WingPower) or 0 } }
-	T.Best.Holder.Visible = false
-	if best > 0 then -- the gold trophy tile; its caption names the rarity in the rarity's colour
-		local r = bestRarity and PetsConfig.Rarities[bestRarity]
-		if T.Best.Caption then
-			T.Best.Caption.Text = if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET"
-			T.Best.Caption.TextColor3 = if r then UITheme.shade(r.Color, 0.35) else C.White
-		end
-		table.insert(shown, { T.Best, nil })
-	end
-	local n = #shown
-	local tw = TILE_H * TILE_R / SUM_R
-	local gap = 0.045
-	local x0 = 0.5 - (n * tw + (n - 1) * gap) / 2 + tw / 2
-	for i, s in shown do
-		local t, value = s[1], s[2]
-		t.Holder.Position = UDim2.fromScale(x0 + (i - 1) * (tw + gap), TILE_Y)
-		t.Holder.Visible = false
-		t.Amount.Text = if value then "+0" else "1 in " .. LuckMath.FormatOneIn(best)
+	local A = el.SumAmounts
+	for i, s in { { A.Stardust, tonumber(rewards.Stardust) or 0 }, { A.Wing, tonumber(rewards.WingPower) or 0 } } do
+		local a, value = s[1], s[2]
+		a.Row.Visible = false
+		a.Amount.Text = "+0"
 		task.delay(0.12 + (i - 1) * 0.13, function()
 			if summaryToken ~= tok or not inSummary then
 				return
 			end
-			t.Holder.Visible = true
-			UITheme.pop(t.Holder, 0.35, 0.34)
-			if value then
-				UITheme.countTo(t.Amount, 0, value, 0.9, { Prefix = "+" })
+			a.Row.Visible = true
+			UITheme.pop(a.Row, 0.35, 0.34)
+			UITheme.countTo(a.Amount, 0, value, 0.9, { Prefix = "+" })
+		end)
+	end
+	el.SumBest.Visible = false
+	if best > 0 then
+		local r = bestRarity and PetsConfig.Rarities[bestRarity]
+		el.SumBest.Text = (if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET") .. "  1 in " .. LuckMath.FormatOneIn(best)
+		el.SumBest.TextColor3 = if r then UITheme.shade(r.Color, 0.2) else C.White
+		task.delay(0.38, function()
+			if summaryToken == tok and inSummary then
+				el.SumBest.Visible = true
+				UITheme.pop(el.SumBest, 0.5, 0.3)
 			end
 		end)
 	end
@@ -771,8 +798,8 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	end)
 end
 
--- top of the pet card (with the rarity ribbon above it) as a fraction of the camera viewport height, so CutsceneClient
--- can frame the pet above it: the card takes the bottom third of a phone screen but only the bottom fifth on PC
+-- top of the pet card as a fraction of the camera viewport height, so CutsceneClient can frame the pet above it: the
+-- card takes the bottom third of a phone screen but only the bottom fifth on PC
 function RevealUI.CardTop(): number?
 	local card, cam = el.Card, workspace.CurrentCamera
 	for k = 2, math.min(cardsShown, #cards) do -- Day 13: the highest of the cards in use (two rows for five or six pets)
@@ -784,7 +811,7 @@ function RevealUI.CardTop(): number?
 		return nil
 	end
 	local inset = game:GetService("GuiService"):GetGuiInset() -- the gui sits under the top bar
-	return (card.AbsolutePosition.Y + inset.Y - card.AbsoluteSize.Y * 0.2) / cam.ViewportSize.Y
+	return (card.AbsolutePosition.Y + inset.Y - card.AbsoluteSize.Y * 0.05) / cam.ViewportSize.Y -- Day 16: no ribbon above it now
 end
 
 -- bottom of the teaser line as a fraction of the camera viewport height (CutsceneClient frames the Secret hero under it)
@@ -797,14 +824,10 @@ function RevealUI.TeaserBottom(): number?
 	return (t.AbsolutePosition.Y + t.AbsoluteSize.Y + inset.Y) / cam.ViewportSize.Y
 end
 
--- left edge of the rewards card as a fraction of the camera viewport width (CutsceneClient frames the scene left of it)
+-- left edge of the rewards card as a fraction of the camera viewport width (CutsceneClient frames the scene left of it).
+-- Day 16: the rewards are a strip at the bottom centre now, so there is no edge to frame beside: nil centres the shot.
 function RevealUI.SummaryLeft(): number?
-	local sum, cam = el.Summary, workspace.CurrentCamera
-	if not (sum and cam and cam.ViewportSize.X > 0) then
-		return nil
-	end
-	local inset = game:GetService("GuiService"):GetGuiInset()
-	return (sum.AbsolutePosition.X + inset.X) / cam.ViewportSize.X
+	return nil
 end
 
 function RevealUI.SetSkipVisible(visible)
@@ -988,6 +1011,9 @@ local function oddsFade(seconds, a0, a1)
 				p.TextTransparency = a
 			end
 		end
+		for img, alpha in oddsArt do
+			img.ImageTransparency = 1 - (1 - a) * alpha
+		end
 	end
 	set(a0)
 	el.OddsLine.Visible = true
@@ -1014,7 +1040,11 @@ function RevealUI.ShowOdds(pet, seconds, count)
 	local loud = rar.Tier >= 5
 	el.OddsRarity.Text = string.upper(pet.Rarity) .. (if loud then "!" else "")
 	el.OddsRarity.TextColor3 = UITheme.shade(rar.Color, 0.2)
-	el.OddsNumber.TextColor3 = if rar.Tier >= 3 then UITheme.shade(rar.Color, 0.35) else C.White
+	el.OddsNumber.TextColor3 = C.White -- Day 16: white as Snipe's "1 in 31"; the burst behind it carries the colour
+	for img in oddsArt do
+		img.ImageColor3 = rar.Color
+		img.Visible = rar.Tier >= 3
+	end
 	local n = tonumber(pet.OneIn)
 	local climb = n ~= nil and not pet.Guaranteed and count ~= nil and count > 0 and not reduced()
 	if pet.Guaranteed then

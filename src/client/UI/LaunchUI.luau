@@ -461,7 +461,8 @@ local function layout(mt)
 		ty = math.clamp(tapY - 0.05 * s - 0.04 * s - (TIM.BarTop + TIM.BarH - TIM.H / 2), 0.34, 0.44)
 	end
 	if phase == "Train" then -- Day 14: the training meter sits right of centre, clear of the counter and the LEAVE button
-		tx, ty = if mt.Touch then math.max(0.76, 0.5 + 0.45 * mt.H / mt.W + 0.045) else 0.7, if mt.Touch then 0.44 else 0.47
+		-- Day 16: right of the pinwheel in Snipe's shoulder shot (its wheel ends at 0.61 of the width) and of the upgrade card
+		tx, ty = if mt.Touch then math.max(0.76, 0.5 + 0.45 * mt.H / mt.W + 0.045) else 0.72, if mt.Touch then 0.44 else 0.47
 	end
 	el.Timing.Position = UDim2.fromScale(tx, ty)
 	local barW = TIM.BarW * s
