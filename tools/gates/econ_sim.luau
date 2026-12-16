@@ -305,7 +305,8 @@ local function play(seed, skill)
 		local longest = 0
 		local base = Luck.GetZoneTable(z, luck)
 		for i = 1, multi do
-			local want = math.max(if i == 1 then minTier else 0, if pity >= Events.PityMax then Events.PityMinRarityTier else 0)
+			local rareTier = Pets.RareTier(z)
+			local want = math.max(if i == 1 then minTier else 0, if pity >= Events.PityMax then rareTier else 0)
 			local rates = if want > 1 then Luck.GetZoneTable(z, luck, want) else base
 			if #rates == 0 then
 				rates = base
@@ -315,7 +316,7 @@ local function play(seed, skill)
 			if tier >= minTier then
 				minTier = 0
 			end
-			pity = if tier >= Events.PityMinRarityTier then 0 else pity + 1
+			pity = if tier >= rareTier then 0 else pity + 1
 			local size = Luck.RollSize(rng)
 			local mut = Luck.RollMutation(rng, event)
 			local n = 1 / math.max(Luck.RollChance(base, r.speciesId, size, mut, event), 1e-15)

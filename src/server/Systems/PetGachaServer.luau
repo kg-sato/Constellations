@@ -35,7 +35,8 @@ type Info = { [string]: any }
 
 local ZONE_COUNT: number = #ZonesConfig.List
 local MAX_TIER: number = #PetsConfig.RarityOrder
-local RARE_DROP_TIER: number = PetsConfig.Rarities.Legendary.Tier -- Legendary+ is broadcast and never auto-deleted
+-- Day 17: the rare rung is per section (PetsConfig.RareTier: Legendary in 1-4 up to Celestial in 13-16): at and above
+-- it a roll is broadcast, never auto-deleted, and what pity guarantees
 local MAX_MULTI_PET_TIER = 4
 local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
 local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory" }
@@ -81,9 +82,9 @@ local function newUid(data: any): string
 	return "p" .. n
 end
 
-local function autoDeletes(data: any, rarity: string): boolean
+local function autoDeletes(data: any, rarity: string, zone: number): boolean
 	return data.AutoDeleteUnlocked == true and data.AutoDeleteRarities[rarity] == true
-		and PetsConfig.Rarities[rarity].Tier < RARE_DROP_TIER
+		and PetsConfig.Rarities[rarity].Tier < PetsConfig.RareTier(zone)
 end
 
 local function newBatch(data: any): Batch
@@ -91,7 +92,7 @@ local function newBatch(data: any): Batch
 end
 
 -- Unlocks the index, then saves the pet unless it is auto-deleted (never a new species) or the bag is full.
-local function addPet(data: any, b: Batch, speciesId: string, rarity: string, sizeTier: string, mutMod: string, canAutoDelete: boolean): RolledPet
+local function addPet(data: any, b: Batch, speciesId: string, rarity: string, sizeTier: string, mutMod: string, canAutoDelete: boolean, zone: number?): RolledPet
 	local isNew = data.UnlockedIndexIds[speciesId] ~= true
 	if isNew then
 		data.UnlockedIndexIds[speciesId] = true
@@ -102,7 +103,7 @@ local function addPet(data: any, b: Batch, speciesId: string, rarity: string, si
 		Uid = "", SpeciesId = speciesId, Rarity = rarity, SizeTier = sizeTier, Scale = scale, MutMod = mutMod,
 		IsNew = isNew, AutoDeleted = false, BagFull = false,
 	}
-	if canAutoDelete and not isNew and autoDeletes(data, rarity) then
+	if canAutoDelete and zone and not isNew and autoDeletes(data, rarity, zone) then
 		pet.AutoDeleted = true
 	elseif b.count >= data.BagCapacity then
 		pet.BagFull = true
@@ -139,7 +140,7 @@ end
 -- Never yields: callers do every lookup that may yield first.
 local function rollPets(player: Player, data: any, zone: number, luck: number, count: number, minTier: number, event: string?, b: Batch)
 	local pityMax: number = EventsConfig.PityMax
-	local pityTier: number = EventsConfig.PityMinRarityTier
+	local pityTier: number = PetsConfig.RareTier(zone) -- Day 17: per section (was EventsConfig.PityMinRarityTier, Legendary)
 	local now = os.time()
 	local base = LuckMath.GetZoneTable(zone, luck)
 	for i = 1, count do
@@ -158,7 +159,7 @@ local function rollPets(player: Player, data: any, zone: number, luck: number, c
 		end
 		local sizeTier = LuckMath.RollSize(rng)
 		local mutMod = LuckMath.RollMutation(rng, event)
-		local pet = addPet(data, b, rate.speciesId, rate.rarity, sizeTier, mutMod, true)
+		local pet = addPet(data, b, rate.speciesId, rate.rarity, sizeTier, mutMod, true, zone)
 		local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event)
 		local oneIn = 1 / math.max(chance, 1e-15)
 		pet.Chance, pet.OneIn, pet.Guaranteed = chance, oneIn, #rates < #base
@@ -175,13 +176,13 @@ local function rollPets(player: Player, data: any, zone: number, luck: number, c
 		while #data.RollHistory > EventsConfig.RollHistoryCap do
 			table.remove(data.RollHistory, 1)
 		end
-		if notifyRemote and (tier >= RARE_DROP_TIER or oneIn >= EventsConfig.RareDrop.Own) then
+		if notifyRemote and (tier >= pityTier or oneIn >= EventsConfig.RareDrop.Own) then
 			-- UserId lets the roller's client hold its own banner until the reveal ends
 			local drop = {
 				Name = player.DisplayName, UserId = player.UserId, SpeciesId = rate.speciesId, Rarity = rate.rarity,
 				SizeTier = sizeTier, MutMod = mutMod, OneIn = oneIn,
 			}
-			if tier >= RARE_DROP_TIER or oneIn >= EventsConfig.RareDrop.Server then
+			if tier >= pityTier or oneIn >= EventsConfig.RareDrop.Server then
 				notifyRemote:FireAllClients("RareDrop", drop)
 			else
 				notifyRemote:FireClient(player, "RareDrop", drop)

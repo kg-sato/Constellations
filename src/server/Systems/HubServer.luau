@@ -961,8 +961,8 @@ actions.ToggleAutoDelete = function(player: Player, p: any): (boolean, Info?)
 	if not def or type(on) ~= "boolean" then
 		return fail("Bad request")
 	end
-	if def.Tier >= PetsConfig.Rarities.Legendary.Tier then
-		return fail("Legendary and rarer pets are never auto-deleted")
+	if def.Tier > PetsConfig.MaxAutoDeleteTier() then -- Day 17: up to Divine; each section still keeps its rare rung and up
+		return fail("These pets are never auto-deleted")
 	end
 	data.AutoDeleteRarities[rarity] = if on then true else nil
 	commit(player, data, { "AutoDeleteRarities" })

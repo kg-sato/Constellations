@@ -70,6 +70,28 @@ PetsConfig.SectionWindows = {
 	{ From = 9, Min = "Epic", Max = "Celestial" },
 	{ From = 13, Min = "Legendary", Max = "Supreme" },
 }
+-- Day 17: the rare rung of a section: at and above it a roll is broadcast to the server, never auto-deleted, and what
+-- pity guarantees. Four rungs above the window's lowest, never below Legendary: Legendary in 1-4 (as before), Mythic
+-- in 5-8, Divine in 9-12, Celestial in 13-16 (a fixed Legendary would broadcast every 1 in 5 rolls in section 9 and
+-- every roll from 13 on, keep the bag full and never fire pity there). Secret is above every one of them.
+function PetsConfig.RareTier(section: number): number
+	local w = PetsConfig.SectionWindows[1]
+	for _, row in PetsConfig.SectionWindows do
+		if section >= row.From then
+			w = row
+		end
+	end
+	return math.max(PetsConfig.Rarities.Legendary.Tier, PetsConfig.Rarities[w.Min].Tier + 4)
+end
+-- the rarest rarity a player may set to auto-delete (it still only deletes where it is under the section's rare rung)
+function PetsConfig.MaxAutoDeleteTier(): number
+	local hi = 0
+	for _, row in PetsConfig.SectionWindows do
+		hi = math.max(hi, PetsConfig.RareTier(row.From) - 1)
+	end
+	return hi
+end
+
 function PetsConfig.InWindow(section: number, rarity: string): boolean
 	local w = PetsConfig.SectionWindows[1]
 	for _, row in PetsConfig.SectionWindows do

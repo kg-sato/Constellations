@@ -115,7 +115,7 @@ EventsConfig.FirstJoinHazardGraceSeconds = 90
 -- Pity: non-expiring. After PityMax rolls without Legendary+, the next roll in a zone that has Legendary+ pets is
 -- restricted to Legendary+ (weights renormalised among those rarities).
 EventsConfig.PityMax = 400
-EventsConfig.PityMinRarityTier = 5 -- Legendary
+EventsConfig.PityMinRarityTier = 5 -- Legendary; Day 17: the rolls use PetsConfig.RareTier(section) (Legendary in 1-4, up to Celestial)
 
 EventsConfig.RollHistoryCap = 50
 EventsConfig.ReceiptOrderCap = 100
