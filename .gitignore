@@ -41,3 +41,7 @@ qa/vfx_sprites.png
 qa/wings_v2/
 qa/wings_v3/
 qa/wingspike/
+
+# Day 16 icon sources (Figma AI / OpenRouter raws, 1024 px, ~1 MB each): local only, the cut 256 px icons are kept
+assets/ui/ai_raw/
+assets/ui/figma_raw/

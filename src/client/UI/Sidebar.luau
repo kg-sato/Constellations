@@ -22,7 +22,7 @@ local ITEMS = {
 	Gifts = { Text = "Gifts", Icon = "icon_gift" },
 	Shop = { Text = "Shop", Icon = "icon_shop" },
 	Wings = { Text = "Wings", Icon = "icon_wings" },
-	Pets = { Text = "Pets", Icon = "icon_bag" }, -- Fluent 3D backpack, as Snipe's gold plate
+	Pets = { Text = "Pets", Icon = "icon_pets" }, -- Fluent 3D backpack, as Snipe's gold plate
 	Index = { Text = "Index", Icon = "icon_index" },
 	Daily = { Text = "Daily", Icon = "icon_daily" },
 	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" } },

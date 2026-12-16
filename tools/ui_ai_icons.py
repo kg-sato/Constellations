@@ -9,7 +9,9 @@ Steps (each rerunnable):
 Raw generations are cached in assets/ui/ai_raw/<name>.png (a forced regeneration keeps the old one as
 <name>.prevN.png) and every API call is logged in assets/ui/ai_raw/gen_log.json, which also enforces the budget.
 The first icon (ANCHOR) is generated from text only; every other icon gets the anchor raw as a style reference so
-the set shares one look. Needs OPENROUTER_API_KEY in the environment (never printed or stored).
+the set shares one look. Day 16: every call also gets the user's reference crops (STYLE_REFS: Steal an Egg's shop side
+buttons and Throw Food for Animals' HUD buttons, local only under References/) as a style guide; the art is drawn new,
+never copied. Needs OPENROUTER_API_KEY in the environment (never printed or stored).
 Old icons are copied once to assets/ui/old_sdf/ before the first overwrite. Fit/shadow match assets/ui/gen_ui_art.py:
 art fits |x|,|y| <= 0.86 of the half-canvas, sits 0.02 high, shadow = alpha blurred 10 px at 1024, moved 17 px down, 42 %.
 """
@@ -27,23 +29,27 @@ QA = os.path.join(ROOT, "qa", "ui_art")
 LOG = os.path.join(RAW, "gen_log.json")
 
 MODEL = "google/gemini-nano-banana-3"
-BUDGET = 70
+BUDGET = 120  # Day 16: second set in the Steal an Egg / Throw Food for Animals look
 ANCHOR = "icon_shop"
 GREEN, MAGENTA = (0, 255, 0), (255, 0, 255)
 
+STYLE_REFS = [os.path.join(ROOT, "References", "I_Steal_an_Egg", "side_buttons.png"),
+              os.path.join(ROOT, "References", "K_Throw_Food", "hud_left.png")]
 STYLE = (
-    "Style: chunky toy-like 3D rendered game icon like the HUD icons of today's most popular Roblox simulator games "
-    "(Pet Simulator 99, Steal an Egg): bulky rounded shapes, very saturated colours, soft studio lighting from the "
-    "upper left, smooth glossy plastic surfaces with bright specular highlights and soft ambient occlusion, and a "
-    "thick, uniform, very dark outline (a near-black shade of the object's own colour) around the whole silhouette. "
-    "Slight three-quarter view from a little above. One single object, centred, filling about 80 % of the frame, "
-    "nothing cut off at the edges. Simple and readable as a tiny 48-pixel icon.")
+    "Style: a Roblox simulator HUD icon in exactly the look of the attached reference icons (Steal an Egg's Featured / "
+    "Stars / Speed / Money buttons and Throw Food for Animals' Index / Shop buttons): a chunky, slightly cartoon 3D "
+    "render with big simple rounded forms, very saturated candy colours with smooth soft gradient shading (light top "
+    "left, darker bottom right), a few crisp white glossy highlights, and a THICK, uniform, pure black outline (about "
+    "4 % of the icon's width) around the whole silhouette, plus thinner black lines between the main parts. Slight "
+    "three-quarter view from a little above, a touch of perspective. One single object, centred, filling about 85 % "
+    "of the frame, nothing cut off. Bold and readable as a tiny 48-pixel icon; no fine texture, no realism.")
 BG = ("Background: perfectly flat solid pure {name} ({hex}) filling the entire image, with no gradient, no floor, "
       "no cast shadow, no reflection, no glow, no sparkles and no vignette. No text, letters or numbers, no border, "
       "no frame, no extra objects.")
-REF = ("The attached image is a STYLE REFERENCE ONLY: match its rendering, outline thickness and colour treatment, "
-       "lighting, gloss and level of detail exactly so both look like the same icon set, but do not copy its object "
-       "or its background colour.")
+REF = ("The attached images are STYLE REFERENCES ONLY: match their rendering, outline thickness, colour treatment, "
+       "lighting, gloss and level of detail exactly so the new icon looks like it belongs to the same icon set. Draw "
+       "the new object described below from scratch: do not trace or copy any reference icon, its labels or its "
+       "background.")
 
 # name: (subject, chroma). Magenta keys anything green so the key never eats the object.
 ICONS = {
@@ -53,6 +59,10 @@ ICONS = {
                    "star emblem on the front cover and cream page edges visible on the side", GREEN),
     "icon_pets": ("a chunky brown leather backpack with a front pocket, buckled straps and an orange paw-print patch "
                   "on the front pocket", GREEN),
+    "icon_bag": ("a chunky pink-red school backpack with a big front pocket, two rounded straps and a top grab "
+                 "loop", GREEN),
+    "icon_paw": ("a single big orange-coral animal paw print: one large rounded pad and four round toe pads above "
+                 "it, each pad a separate glossy blob", GREEN),
     "icon_wings": ("a pair of fluffy white feathered angel wings spread symmetrically left and right, joined in the "
                    "middle, with shiny gold trim along their top edges", GREEN),
     "icon_gift": ("a wrapped gift box: a purple cube box with a shiny gold ribbon crossing it and a big gold bow on "
@@ -65,21 +75,31 @@ ICONS = {
                       "centre, seen almost front-on", GREEN),
     "icon_stardust": ("money: one big thick shiny gold coin, slightly angled, with a raised five-point star embossed "
                       "on its face, and two smaller gold star coins stacked behind it", GREEN),
-    "icon_wingpower": ("a 'power up' stat icon: a single white feathered wing seen from the side, with a big bright "
-                       "green upward-pointing arrow in front of its lower half", MAGENTA),
+    "icon_wingpower": ("a flexed cartoon arm showing its bicep, warm yellow skin, a small white feathered wing on the "
+                       "upper arm", MAGENTA),
     "icon_luck": ("a green four-leaf clover with heart-shaped leaves and a short curved stem", MAGENTA),
     "icon_overdrive": ("a bold yellow lightning bolt with an orange underside", GREEN),
     "icon_potion": ("a round-bottomed potion flask filled to the top with opaque glowing bright green liquid, a brown "
                     "cork stopper and a small four-leaf clover label on the front", MAGENTA),
-    "icon_speed": ("a sky-blue and white running sneaker with a small white feathered wing on its side, seen from the "
-                   "side, pointing right", GREEN),
-    "icon_timer": ("a stopwatch with a red case, a white face with one black hand and a few tick marks, and a "
-                   "push-button crown on top", GREEN),
+    "icon_speed": ("a chunky sky-blue and white running sneaker with white laces and a thick white sole, seen from "
+                   "the side, toe pointing right, a small white feathered wing on its heel", GREEN),
+    "icon_timer": ("a round white stopwatch with a red rim and a red push button on top, a white face with one "
+                   "black hand and a few tick marks", GREEN),
     "icon_egg": ("a pet egg: a smooth cream-white egg standing upright with light blue and gold five-point star "
                  "spots on its shell", GREEN),
     "icon_crown": ("a gold royal crown with five rounded points tipped with little balls, red and blue gems on the "
                    "band", GREEN),
-    "icon_star": ("a chunky puffy gold five-point star with rounded points", GREEN),
+    "icon_star": ("a chunky puffy yellow five-point star with rounded points, small raised round Roblox studs on "
+                  "its face and a tiny cute face (two black oval eyes and a small smile) in the middle", GREEN),
+    "icon_info": ("a round glossy blue button with a bold white lower-case letter i in the middle", GREEN),
+    "icon_music": ("a single purple double musical note (two joined eighth notes) with rounded heads", GREEN),
+    "icon_pedestal": ("a short round white marble display pedestal with a gold rim on top and at the base", GREEN),
+    "icon_skip": ("a rounded blue fast-forward button: two chunky white right-pointing triangles side by side on a "
+                  "blue rounded square", GREEN),
+    "icon_sound": ("a grey loudspeaker cone facing right with three curved blue sound waves in front of it", GREEN),
+    "icon_stamina": ("a chunky upright battery: green body, white top cap, a white lightning bolt on the front", MAGENTA),
+    "icon_trash": ("a grey metal rubbish bin with a domed lid and a handle on top, vertical ribs on the body", GREEN),
+    "icon_lock": ("a chunky gold padlock with a silver shackle and a black keyhole", GREEN),
 }
 
 # fit/shadow constants shared with assets/ui/gen_ui_art.py (work at 1024, downsample 4x)
@@ -121,6 +141,13 @@ def generate(name, log, extra=""):
     keyname = "green" if key == GREEN else "magenta"
     text = "Create %s. %s %s %s" % (subject, STYLE, BG.format(name=keyname, hex="#%02X%02X%02X" % key), extra)
     content = []
+    refs = [p for p in STYLE_REFS if os.path.exists(p)]
+    if refs:
+        content.append({"type": "text", "text": REF})
+    for p in refs:
+        buf = io.BytesIO(); Image.open(p).convert("RGB").save(buf, "PNG")
+        content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," +
+                                                           base64.b64encode(buf.getvalue()).decode()}})
     if name != ANCHOR:
         buf = io.BytesIO(); Image.open(os.path.join(RAW, ANCHOR + ".png")).save(buf, "PNG")
         content.append({"type": "text", "text": REF})

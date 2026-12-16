@@ -1,4 +1,5 @@
-"""Build the game's HUD icons from Microsoft Fluent Emoji 3D PNGs (MIT, assets/ui/fluent/LICENSE.txt, downloaded
+"""Superseded on Day 16 by tools/ui_figma_icons.py (Steal an Egg / Throw Food for Animals look): rerunning this
+overwrites those icons. Build the game's HUD icons from Microsoft Fluent Emoji 3D PNGs (MIT, assets/ui/fluent/LICENSE.txt, downloaded
 2026-12-07 from github.com/microsoft/fluentui-emoji). Each source gets an optional recolour, a thick dark outline and a
 small drop shadow so it matches the outlined simulator UI, then is written over assets/ui/icon_<name>.png.
 Day 16 (owner: "generated ones aren't the best"): every object icon now comes from Fluent 3D, the emoji-style 3D look
