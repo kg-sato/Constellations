@@ -355,7 +355,7 @@ function PetsScreen.Build(body, args, api)
 		local pet, def = e.Pet, e.Def
 		local rarity = pet.Rarity or (def and def.Rarity) or "Common"
 		local rc = Kit.rarityColor(rarity)
-		cardGrad.Color = ColorSequence.new(UITheme.shade(rc, -0.35), UITheme.shade(rc, -0.7))
+		cardGrad.Color = Kit.raritySeq(rarity)
 		cardStroke.Color = UITheme.shade(rc, 0.3)
 		el.Name.Text = (if pet.Locked then "🔒 " else "") .. (if def then def.Name else tostring(pet.SpeciesId))
 		el.Stars.Text = Kit.stars(rarity)
@@ -363,7 +363,7 @@ function PetsScreen.Build(body, args, api)
 		local size = Kit.sizeScale(pet.SizeTier)
 		local oneIn = tonumber(pet.OneIn)
 		el.Tags.Text = string.upper(rarity) .. "  " .. petMult(pet) -- size and variant ride the badges over the pet
-			.. (if oneIn and oneIn > 0 then "  |  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn)) else "")
+			.. (if oneIn and oneIn > 0 then "  |  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) else "")
 		el.Tags.TextColor3 = rc
 		if el.Aura then
 			el.Aura.ImageColor3 = rc
@@ -425,7 +425,7 @@ function PetsScreen.Build(body, args, api)
 		if t.Key ~= key then
 			t.Key = key
 			local rc = Kit.rarityColor(pet.Rarity)
-			t.Grad.Color = ColorSequence.new(UITheme.shade(rc, 0.3), UITheme.shade(rc, -0.3))
+			t.Grad.Color = Kit.raritySeq(pet.Rarity, 0.12)
 			t.InnerGrad.Color = ColorSequence.new(UITheme.shade(rc, -0.42), UITheme.shade(rc, -0.8))
 			local st = pet.SizeTier or "Normal"
 			t.Mut.Visible = st ~= "Normal"

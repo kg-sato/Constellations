@@ -1,9 +1,12 @@
 --!strict
 -- PetsConfig (FROZEN CONTRACT, Wave 0): 24 V1 pets (4 per section x 6), rarity table, size table, mutation table.
 -- Day 16: 36 pets, 4 more in each of sections 7-9 (Epic, Legendary, Mythic and Secret, like section 6).
+-- Day 17 (owner): 13 rarities (Sacred, Divine, Celestial, Eternal, Cosmic, Supreme between Mythic and Secret), each with
+-- a card background, and section rarity windows (SectionWindows): later sections drop the low rarities.
 -- Numbers from docs/Constellation_GDD.md section 2 and docs/Constellation_215_Reference_Checklist.md group D.
 
-export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
+export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Sacred" | "Divine" | "Celestial"
+	| "Eternal" | "Cosmic" | "Supreme" | "Secret"
 export type Role = "Stardust" | "WingPower" | "Speed" | "Luck"
 export type PetDef = {
 	Id: string,
@@ -18,18 +21,55 @@ export type PetDef = {
 
 local PetsConfig = {}
 
-PetsConfig.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" } :: { Rarity }
+PetsConfig.RarityOrder = {
+	"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret",
+} :: { Rarity }
 
--- Chance: base roll chance (sums to 1). IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene tier + seconds.
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+
+-- Chance: base roll weight; a section rolls only its window (SectionWindows) and the weights are renormalised there, so
+-- later sections, which drop the low rarities, roll the high ones far more often. IncomeMult: pedestal Stardust/sec
+-- multiplier (Secret kept at 400; the new rungs sit between Mythic and Secret). Reveal: cutscene set + seconds.
+-- WakeSeconds of the new rungs: the summary time tools/reveal_time.py measured (d17) + 0.42 s, as for the old ones.
+-- Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 5.3, WakeSeconds = 9.15, Color = Color3.fromRGB(190, 196, 204) },
-	Uncommon = { Tier = 2, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 5.8, WakeSeconds = 9.45, Color = Color3.fromRGB(92, 222, 92) },
-	Rare = { Tier = 3, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 6.6, WakeSeconds = 9.95, Color = Color3.fromRGB(64, 156, 255) },
-	Epic = { Tier = 4, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 7.5, WakeSeconds = 10.65, Color = Color3.fromRGB(176, 84, 255) },
-	Legendary = { Tier = 5, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 10.2, WakeSeconds = 12.65, Color = Color3.fromRGB(255, 196, 40) },
-	Mythic = { Tier = 6, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 12.4, WakeSeconds = 14.15, Color = Color3.fromRGB(255, 64, 140) },
-	Secret = { Tier = 7, Chance = 0.0005, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 14.1, WakeSeconds = 15.65, Color = Color3.fromRGB(40, 255, 230) },
+	Common = { Tier = 1, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 5.3, WakeSeconds = 9.15, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
+	Uncommon = { Tier = 2, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 5.8, WakeSeconds = 9.45, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
+	Rare = { Tier = 3, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 6.6, WakeSeconds = 9.95, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
+	Epic = { Tier = 4, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 7.5, WakeSeconds = 10.65, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
+	Legendary = { Tier = 5, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 10.2, WakeSeconds = 12.65, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
+	Mythic = { Tier = 6, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 12.4, WakeSeconds = 14.15, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
+	Sacred = { Tier = 7, Chance = 1 / 500, IncomeMult = 150.0, Reveal = "GoldBeam", RevealSeconds = 12.6, WakeSeconds = 14.3, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
+	Divine = { Tier = 8, Chance = 1 / 900, IncomeMult = 185.0, Reveal = "GoldBeam", RevealSeconds = 12.8, WakeSeconds = 14.4, Color = rgb(255, 140, 40), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
+	Celestial = { Tier = 9, Chance = 1 / 1600, IncomeMult = 225.0, Reveal = "DarkOrbit", RevealSeconds = 13.1, WakeSeconds = 14.45, Color = rgb(124, 128, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
+	Eternal = { Tier = 10, Chance = 1 / 2800, IncomeMult = 270.0, Reveal = "DarkOrbit", RevealSeconds = 13.4, WakeSeconds = 14.55, Color = rgb(255, 52, 68), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
+	Cosmic = { Tier = 11, Chance = 1 / 4500, IncomeMult = 315.0, Reveal = "Blackout", RevealSeconds = 13.7, WakeSeconds = 15.45, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
+	Supreme = { Tier = 12, Chance = 1 / 7000, IncomeMult = 360.0, Reveal = "Blackout", RevealSeconds = 13.9, WakeSeconds = 15.55, Color = rgb(255, 255, 255),
+		Bg = { rgb(255, 70, 70), rgb(255, 200, 40), rgb(80, 230, 90), rgb(40, 200, 255), rgb(150, 90, 255), rgb(255, 80, 220) } },
+	Secret = { Tier = 13, Chance = 1 / 10000, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 14.1, WakeSeconds = 15.65, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
 }
+
+-- Day 17 (owner: "the first 4 areas still have commons but 4+ only have uncommons and up, 8+ only have epics, 12+ only
+-- have legendaries ... Sacred + begin showing up at 8+. Eternal+ begin at 12+"): read as blocks of four sections. A
+-- section rolls the rarities Min..Max of the last row whose From <= its id, plus Secret (every section's chase pet).
+PetsConfig.SectionWindows = {
+	{ From = 1, Min = "Common", Max = "Mythic" },
+	{ From = 5, Min = "Uncommon", Max = "Mythic" },
+	{ From = 9, Min = "Epic", Max = "Celestial" },
+	{ From = 13, Min = "Legendary", Max = "Supreme" },
+}
+function PetsConfig.InWindow(section: number, rarity: string): boolean
+	local w = PetsConfig.SectionWindows[1]
+	for _, row in PetsConfig.SectionWindows do
+		if section >= row.From then
+			w = row
+		end
+	end
+	local t = PetsConfig.Rarities[rarity].Tier
+	return rarity == "Secret" or (t >= PetsConfig.Rarities[w.Min].Tier and t <= PetsConfig.Rarities[w.Max].Tier)
+end
 
 -- Physical size roll (petModel:ScaleTo). Chance sums to 1. StatMult multiplies the four flying-pet stats (EquipStatsFor).
 -- Day 11 (the owner asked for stronger modifiers): about 1 roll in 4 is now special in some way, and three merged pets are
@@ -74,15 +114,17 @@ PetsConfig.Variants = {
 -- Active Equip Slot stats by rarity tier (index = Tier). The species Role stat gets RoleBoost x.
 -- StardustPct / WingPowerPct / SpeedPct are percent bonuses; Luck is ADDITIVE luck (+0.10 = +10%).
 PetsConfig.EquipStats = {
-	StardustPct = { 5, 10, 20, 40, 80, 150, 300 },
-	WingPowerPct = { 5, 10, 20, 40, 80, 150, 300 },
-	SpeedPct = { 1, 2, 3, 5, 7, 9, 12 },
-	Luck = { 0.01, 0.02, 0.05, 0.10, 0.20, 0.35, 0.60 },
+	StardustPct = { 5, 10, 20, 40, 80, 150, 170, 190, 215, 240, 265, 285, 300 },
+	WingPowerPct = { 5, 10, 20, 40, 80, 150, 170, 190, 215, 240, 265, 285, 300 },
+	SpeedPct = { 1, 2, 3, 5, 7, 9, 10, 10, 11, 11, 12, 12, 12 },
+	Luck = { 0.01, 0.02, 0.05, 0.10, 0.20, 0.35, 0.39, 0.43, 0.47, 0.51, 0.55, 0.58, 0.60 },
 }
 PetsConfig.RoleBoost = 1.5
 PetsConfig.BaseIncomePerSec = 1 -- Stardust/sec of a Normal, unmutated Common of section 1 in the pen
 -- Day 11: a pet of a later section earns this many times more than the same rarity of section 1, so every new section is
 -- worth reaching and a lucky early pet does not stay the best one for ever.
+-- Day 17: kept as it was. The rarity windows only drop pets a player would not keep on a pedestal; cutting these by the
+-- higher average roll also cut the kept top pets and slowed wings 9 from 29 to 37 min (tools/playtest_sim.py, 8 players).
 PetsConfig.SectionIncome = { 1, 2, 5, 12, 30, 80, 200, 500, 1250 }
 PetsConfig.IndexStardustPctPerPet = 1.5 -- Pet Index: +1.5% Stardust per unique pet
 
@@ -96,7 +138,7 @@ PetsConfig.RevealPlunge = 1.6
 -- WakeSeconds is their sum from stamina 0 to the summary for one pet (FlightServer's auto-return follows it).
 PetsConfig.RevealStyle = "Wake"
 -- Day 13: PerExtraPet 0, every pet's card shows at once (no look at each extra pet any more)
-PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.7 }, SecretBlack = 0.8 }
+PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7 }, SecretBlack = 0.8 }
 
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,

@@ -505,7 +505,7 @@ function M.New(env: Env): any
 		if p.rar.Tier >= 3 then
 			st.Dust(feet + UP * 0.3, WHITE, 18, 7)
 		end
-		st.Shockwave(feet + UP * 0.35, col, 12 + 2 * p.rar.Tier, 0.6)
+		st.Shockwave(feet + UP * 0.35, col, 12 + 2 * math.min(p.rar.Tier, 7), 0.6) -- Day 17: tiers past 7 keep the old Secret size
 		local behind = c - camDir * (4 + p.len * 0.6)
 		if reveal == "GoldBeam" then
 			st.GoldRays(c, -camDir)
@@ -603,7 +603,7 @@ function M.New(env: Env): any
 		-- RevealUI.OddsSeconds (about 1 s for 1 in 2, 3 s for 1 in a million) with a tick on each power of ten, rising in
 		-- pitch; the cards come once it has landed and held
 		local oneIn = tonumber(p.data.OneIn)
-		local climb = if oneIn and not p.data.Guaranteed then RevealUI.OddsSeconds(oneIn) else 0.9
+		local climb = if oneIn and not p.data.Guaranteed then RevealUI.OddsSeconds(oneIn, p.data) else 0.9
 		local landed = 0.7 + climb
 		local cardsAt = math.max(2.85, landed + 0.8)
 		put(0.7, function()
@@ -611,7 +611,7 @@ function M.New(env: Env): any
 			env.mark("odds")
 		end)
 		if oneIn and oneIn >= 10 and not p.data.Guaranteed then
-			local digits = math.log10(LuckMath.ShownOneIn(oneIn)) -- the climb counts up the shown N
+			local digits = math.log10(LuckMath.ShownOneIn(oneIn, p.data)) -- the climb counts up the shown N
 			for k = 1, math.floor(digits) do
 				put(0.7 + climb * (k / digits) ^ (1 / RevealUI.OddsCurve), function()
 					sfx("TimingTick", { Pitch = 1.1 + 0.12 * k, Volume = 0.28 })
@@ -632,7 +632,7 @@ function M.New(env: Env): any
 				env.pvc.SetRevealPose(pets[i].model, "hop")
 			end
 		end)
-		if tier >= 7 then
+		if p.rar.Reveal == "Blackout" then -- Day 17: Cosmic, Supreme and Secret (was Tier 7, Secret alone)
 			put(landed, function() -- the Secret steps out of its shadow as its odds land
 				env.pvc.SetRevealSilhouette(p.model, false)
 				env.ui("Flash", p.rar.Color, 0.3)
@@ -887,7 +887,7 @@ function M.New(env: Env): any
 		local hold = if cut then 0.35 else cfg.Black
 		if top then
 			env.light(top.rar, 0.2)
-			if top.rar.Tier >= 7 then
+			if top.rar.Reveal == "Blackout" then
 				env.pvc.SetRevealSilhouette(top.model, true, top.rar.Color)
 				env.ui("Teaser", "The void trembles...")
 				hold += cfg.SecretBlack

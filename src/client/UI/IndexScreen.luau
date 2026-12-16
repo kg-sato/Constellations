@@ -63,7 +63,7 @@ end
 
 function IndexScreen.Build(body, args, api)
 	local d = api.Dims
-	local SHORT = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Secret = "???" }
+	local SHORT = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Sacred = "SACR", Divine = "DIV", Celestial = "CEL", Eternal = "ETER", Cosmic = "COSM", Supreme = "SUPR", Secret = "???" }
 	local bag = Kit.bag()
 	local alive = true
 	bag.add(function()
@@ -265,7 +265,7 @@ function IndexScreen.Build(body, args, api)
 				old:Destroy()
 			end
 			local rc = Kit.rarityColor(def.Rarity)
-			fill.Color = ColorSequence.new(UITheme.shade(rc, 0.1), UITheme.shade(rc, -0.35))
+			fill.Color = Kit.raritySeq(def.Rarity)
 			local vf = Kit.viewport(detail, "View", { 0.5, 0.29, 0.96, 0.56 }, dz - 1)
 			if found then
 				stopPreview = Kit.petPreview(vf, def.Id, "Normal", "None")
@@ -279,7 +279,7 @@ function IndexScreen.Build(body, args, api)
 		local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 		if found then
 			local kind = if type(best) == "table" then kindOf(best) else nil
-			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn)) else "FOUND"
+			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = def.Id, SizeTier = best.SizeTier, MutMod = best.MutMod })) else "FOUND"
 			dLine.Text = if kind then "BEST: " .. kind else string.format("+%s/s in your pen", UITheme.fmtShort(LuckMath.PedestalIncome({ SpeciesId = def.Id })))
 		else
 			dOdds.Text = "NOT FOUND YET"
@@ -342,7 +342,7 @@ function IndexScreen.Build(body, args, api)
 			local best = bests[id]
 			local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 			t.Name.Text = if f then t.Def.Name else "???"
-			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn))
+			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = id, SizeTier = best.SizeTier, MutMod = best.MutMod }))
 				elseif d.Touch then SHORT[t.Def.Rarity] or string.upper(t.Def.Rarity) -- phone cells fit about six letters at 12 px
 				else string.upper(t.Def.Rarity)
 			t.Odds.TextColor3 = if f and oneIn then C.Gold else C.White

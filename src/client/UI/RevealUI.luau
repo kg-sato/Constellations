@@ -543,15 +543,15 @@ end
 -- rolledPet = CONTRACTS RolledPet { Uid, SpeciesId, Rarity, SizeTier, Scale, MutMod, IsNew, AutoDeleted }
 -- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): how long the "1 in N" climbs.
 -- A long shot climbs longer: 1 in 2 about 1.1 s, 1 in 1K 1.9 s, 1 in 1M 2.8 s (of the shown N, LuckMath.ShownOneIn).
-function RevealUI.OddsSeconds(n)
-	n = LuckMath.ShownOneIn(tonumber(n) or 1)
+function RevealUI.OddsSeconds(n, pet)
+	n = LuckMath.ShownOneIn(tonumber(n) or 1, pet)
 	return math.clamp(1 + 0.3 * math.log10(math.max(n, 1)), 1, 3)
 end
 -- the climb itself: 1 in N^(u^1.6), so it goes through the powers of ten at a steadily quickening rate, creeping at first
 -- and racing at the end. A WakeReveal tick lands on each power of ten (OddsTicks).
 RevealUI.OddsCurve = 1.6
-local function countOneIn(label, n, seconds)
-	n = LuckMath.ShownOneIn(n)
+local function countOneIn(label, n, seconds, pet)
+	n = LuckMath.ShownOneIn(n, pet)
 	UITheme.animate(label, seconds, function(u)
 		label.Text = "1 in " .. LuckMath.FormatOneIn(n ^ (u ^ RevealUI.OddsCurve))
 	end)
@@ -606,7 +606,7 @@ local function fillCard(c, rolledPet, i, n)
 	local oneIn = tonumber(rolledPet.OneIn)
 	local pill = if rolledPet.AutoDeleted then "AUTO-DELETED"
 		elseif rolledPet.Guaranteed then "GUARANTEED"
-		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn)) .. multText
+		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, rolledPet)) .. multText
 		elseif mult > 1 then string.format("x%g", mult)
 		else nil
 	c.PillText.Text = pill or ""
@@ -720,11 +720,11 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	UITheme.pop(el.Title, 0.4, 0.38)
 
 	-- Day 16: the two amounts count up a beat apart, then the best roll's "1 in N" in that pet's rarity colour
-	local best, bestRarity = 0, nil
+	local best, bestRarity, bestPet = 0, nil, nil
 	for _, p in (if type(rolled) == "table" then rolled else {}) do
 		local n = if type(p) == "table" then tonumber(p.OneIn) or 0 else 0
 		if n > best then
-			best, bestRarity = n, p.Rarity
+			best, bestRarity, bestPet = n, p.Rarity, p
 		end
 	end
 	local A = el.SumAmounts
@@ -744,7 +744,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	el.SumBest.Visible = false
 	if best > 0 then
 		local r = bestRarity and PetsConfig.Rarities[bestRarity]
-		el.SumBest.Text = (if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET") .. "  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(best))
+		el.SumBest.Text = (if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET") .. "  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(best, bestPet))
 		el.SumBest.TextColor3 = if r then UITheme.shade(r.Color, 0.2) else C.White
 		task.delay(0.38, function()
 			if summaryToken == tok and inSummary then
@@ -1061,10 +1061,10 @@ function RevealUI.ShowOdds(pet, seconds, count)
 	if pet.Guaranteed then
 		el.OddsNumber.Text = "GUARANTEED"
 	elseif climb then
-		countOneIn(el.OddsNumber, n, count) -- Day 13: the slow exponential climb (OddsSeconds says how long)
+		countOneIn(el.OddsNumber, n, count, pet) -- Day 13: the slow exponential climb (OddsSeconds says how long)
 	elseif n then
 		UITheme.animate(el.OddsNumber, 0, function() end) -- stop a climb still running
-		el.OddsNumber.Text = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(n))
+		el.OddsNumber.Text = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(n, pet))
 	else
 		el.OddsNumber.Text = ""
 	end

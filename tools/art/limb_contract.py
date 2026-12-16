@@ -14,7 +14,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIR = "assets/models/SculptPets/"
 BASE = "35ec11d"     # the commit with the Day 9 pets, not HEAD: HEAD holds the new pets once they are committed
-CAP = {"Common": 6000, "Uncommon": 6000, "Rare": 8000, "Epic": 8000, "Legendary": 9500, "Mythic": 12000, "Secret": 12000}
+CAP = {"Common": 6000, "Uncommon": 6000, "Rare": 8000, "Epic": 8000, "Legendary": 9500, "Mythic": 12000, "Sacred": 12000, "Divine": 12000,
+       "Celestial": 12000, "Eternal": 12000, "Cosmic": 12000, "Supreme": 12000, "Secret": 12000}  # Day 17: 13 rarities
 FOUR = ["LegFL", "LegFR", "LegHL", "LegHR"]
 WALKER = FOUR + ["ShinFL", "ShinFR", "ShinHL", "ShinHR"]
 TWO = ["LegL", "LegR"]

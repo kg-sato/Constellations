@@ -30,9 +30,9 @@ local PetStyles = {}
 -- tuning -------------------------------------------------------------------------------------------------------------
 
 -- Day 8: aura particles per second for one pet by rarity tier (Common .. Secret); layers split it by `amount`
-local TIER_RATE = { 1.2, 2, 3, 4.2, 5.5, 7.5, 10 }
+local TIER_RATE = { 1.2, 2, 3, 4.2, 5.5, 7.5, 8, 8.4, 8.8, 9.2, 9.5, 9.8, 10 } -- Day 17: 13 rarities, Secret = 13
 -- trick burst count multiplier by tier, so a Secret's move is a show and a Common's a puff
-local TIER_BURST = { 0.6, 0.75, 0.9, 1, 1.25, 1.5, 2 }
+local TIER_BURST = { 0.6, 0.75, 0.9, 1, 1.25, 1.5, 1.6, 1.65, 1.7, 1.8, 1.85, 1.9, 2 }
 local CAP_ALIVE = 450 -- estimated aura particles alive (rate x mean life) over every styled pet
 local CAP_RATE = 240 -- aura particles per second over every styled pet
 local MAX_TRICKS = 3 -- tricks at once near the camera (the own follower and forced tricks do not count)
@@ -1188,7 +1188,7 @@ S.LaserPanther = { -- a low prowl with a swishing S-tail, ear flicks and slow ga
 -- Secret -------------------------------------------------------------------------------------------------------------
 
 S.NebulaDragon = { -- a slow majestic coil: body undulates, tail sweeps against the head; trick: a rising coil and a roar
-	tier = 7,
+	tier = 13,
 	trick = "nebula coil",
 	dur = 2.6,
 	burstAt = 0.76,
@@ -1229,7 +1229,7 @@ S.NebulaDragon = { -- a slow majestic coil: body undulates, tail sweeps against 
 }
 
 S.EmberWyrm = { -- heavy smouldering wing beats, a slow tail sway and smoke puffs from the jaw; trick: rears and breathes fire
-	tier = 7,
+	tier = 13,
 	trick = "fire breath",
 	dur = 2.5,
 	burstAt = 0.55,
@@ -1265,7 +1265,7 @@ S.EmberWyrm = { -- heavy smouldering wing beats, a slow tail sway and smoke puff
 }
 
 S.AuroraStag = { -- proud slow head sweeps, ear flicks and tail flicks under an aurora shimmer; trick: rears up and stamps an aurora wave
-	tier = 7,
+	tier = 13,
 	trick = "aurora stamp",
 	dur = 2.4,
 	burstAt = 0.72,
@@ -1298,7 +1298,7 @@ S.AuroraStag = { -- proud slow head sweeps, ear flicks and tail flicks under an 
 }
 
 S.SaucerSquid = { -- a pulsing float with waving tentacles, fin flaps and the saucer always spinning; trick: a tractor-beam spin up
-	tier = 7,
+	tier = 13,
 	trick = "tractor beam",
 	dur = 2.4,
 	burstAt = 0.35,

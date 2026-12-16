@@ -111,7 +111,8 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 		for _, s in PetsConfig.Sizes do
 			sizes += s.Chance
 		end
-		maxErr = math.max(math.abs(base - 1), math.abs(sizes - 1))
+		-- Day 17: rarity Chance is a base weight renormalised per section window (only zone tables must sum to 1)
+		maxErr = math.abs(sizes - 1)
 		for _, z in zoneList do
 			for _, luck in SUM_LUCKS do
 				for t = 1, maxTier do
@@ -133,7 +134,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 			end
 		end
 		record(maxErr < SUM_EPS and badEntries == 0, string.format(
-			"sums: base rarity + size + %d zone tables sum to 1 (max |err| %.1e, bad entries %d)", tables, maxErr, badEntries))
+			"sums: size + %d zone tables sum to 1 (max |err| %.1e, bad entries %d)", tables, maxErr, badEntries))
 
 		-- 2. luck clamp
 		local clampFails: { string } = {}

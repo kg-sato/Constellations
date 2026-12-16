@@ -1423,7 +1423,8 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end, Yaw = HERO_YAW, Distance = dist, Height = 0.1 * dist, LookHeight = -(0.5 - (top + bottom) / 2) * t * dist, Fov = fov, OrbitSpeed = orbit, Rate = rate or 3, KeepYaw = keepYaw })
 	end
 
-	local rank = if top then math.clamp(top.Tier, 1, #RANKS) else 1
+	-- Day 17: the 13-rarity ladder keeps this (aerial) cutscene's 7 ranks: Sacred..Supreme play as Mythic, Blackout as Secret
+	local rank = if not top then 1 elseif top.Tier <= 6 then top.Tier elseif top.Reveal == "Blackout" then #RANKS else 6
 	-- the sky and the clouds turn to a tier's set when the ladder reaches it (the fall starts neutral)
 	local shifted = "Pop"
 	local storm, heart, beatHz = false, false, 1.0

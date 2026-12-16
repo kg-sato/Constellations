@@ -149,7 +149,18 @@ local okAll, err = pcall(function()
 	for _, s in PetsConfig.Sizes do
 		ss += s.Chance
 	end
-	check("rarity chances sum 1", math.abs(rs - 1) < 1e-9, string.format("%.10f", rs))
+	-- Day 17: Chance is a base weight renormalised per section window, so it need not sum to 1; it must fall with tier
+	local falls = #PetsConfig.RarityOrder == 13
+	for i = 2, #PetsConfig.RarityOrder do
+		local a, b = PetsConfig.Rarities[PetsConfig.RarityOrder[i - 1]], PetsConfig.Rarities[PetsConfig.RarityOrder[i]]
+		falls = falls and b.Tier == i and b.Chance < a.Chance and b.IncomeMult > a.IncomeMult and b.Bg ~= nil
+	end
+	check("13 rarities, chance falls and income rises with tier", falls, string.format("sum %.4f", rs))
+	local win = PetsConfig.InWindow
+	check("windows: 1-4 Common, 5-8 Uncommon+, 9-12 Epic+ Sacred..Celestial, 13+ Legendary+, Secret everywhere",
+		win(4, "Common") and not win(5, "Common") and win(5, "Uncommon") and not win(9, "Rare") and win(9, "Epic") and win(9, "Sacred")
+			and not win(8, "Sacred") and win(12, "Celestial") and not win(12, "Eternal") and win(13, "Supreme") and not win(13, "Epic")
+			and win(1, "Secret") and win(16, "Secret"), "")
 	check("size chances sum 1", math.abs(ss - 1) < 1e-9, string.format("%.10f", ss))
 	for zone = 1, #ZonesConfig.List do
 		for _, L in { 1, 2, 5, 10 } do
@@ -169,9 +180,15 @@ local okAll, err = pcall(function()
 	local none1 = LuckMath.RollChance(LuckMath.GetZoneTable(1, 1), LuckMath.ZonePool(1).Common, "Normal", "None")
 	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / 0.98 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "3.1", LuckMath.FormatOneIn(1 / none1))
 	local best = LuckMath.RollChance(lo, LuckMath.ZonePool(6).Secret, "Colossal", "Cosmic")
-	check("1 in N: Secret Colossal Cosmic", math.abs(best - 0.0005 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "11.1M", LuckMath.FormatOneIn(1 / best))
-	local shownC, shownS = LuckMath.ShownOneIn(1 / 0.55), LuckMath.ShownOneIn(1 / PetsConfig.Rarities.Secret.Chance)
-	check("shown 1 in N: Common >= 100x, Secret ~1M", shownC >= 100 / 0.55 and math.abs(shownS - 1e6) < 1, string.format("%.0f %.0f", shownC, shownS))
+	local w6 = 0
+	for rarity in LuckMath.ZoneSpecies(6) do
+		w6 += PetsConfig.Rarities[rarity].Chance
+	end
+	check("1 in N: Secret Colossal Cosmic (section 6 window)", math.abs(best - PetsConfig.Rarities.Secret.Chance / w6 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "25M", LuckMath.FormatOneIn(1 / best))
+	local shownC, shownS = LuckMath.ShownOneIn(nil, { Rarity = "Common" }), LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Normal", MutMod = "None" })
+	local shownBig = LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Colossal", MutMod = "Cosmic" })
+	check("shown 1 in N: 100x the rarity's base (Common 182, Secret 1M), size and mutation on top", math.abs(shownC - 100 / 0.55) < 1e-6 and math.abs(shownS - 1e6) < 1e-3
+		and math.abs(shownBig - 1e6 * PetsConfig.Sizes.Normal.Chance / PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("None") / LuckMath.MutationChance("Cosmic")) < 1, string.format("%.0f %.0f %s", shownC, shownS, LuckMath.FormatOneIn(shownBig)))
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
 		local e = if ev then ev else nil

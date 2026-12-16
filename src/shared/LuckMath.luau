@@ -42,14 +42,15 @@ function LuckMath.EffectiveLuck(parts: LuckParts): number
 	return math.clamp(total, 1, LuckMath.LUCK_CAP)
 end
 
--- Flattening: w'_r = w_r * (1 + (L - 1) * (tier_r - 1) / (MAX_TIER - 1)), then normalised to sum 1.
+-- Flattening: w'_r = w_r * (1 + (L - 1) * rank_r / (n - 1)), then normalised to sum 1. rank / n: the rarity's place
+-- in the section's window (Day 17; 0 = its lowest, Secret last); without them the global tier ladder.
 -- L = 1 returns the base weights; higher L shifts weight from Common toward Secret; result always sums to 1.
-function LuckMath.FlattenOdds(baseWeights: { [string]: number }, effectiveLuck: number): { [string]: number }
+function LuckMath.FlattenOdds(baseWeights: { [string]: number }, effectiveLuck: number, ranks: { [string]: number }?, n: number?): { [string]: number }
 	local L = math.clamp(if effectiveLuck == effectiveLuck then effectiveLuck else 1, 1, LuckMath.LUCK_CAP)
 	local out, sum = {}, 0
 	for rarity, w in baseWeights do
-		local tier = PetsConfig.Rarities[rarity].Tier
-		local v = w * (1 + (L - 1) * (tier - 1) / (MAX_TIER - 1))
+		local f = if ranks and n and n > 1 and ranks[rarity] then ranks[rarity] / (n - 1) else (PetsConfig.Rarities[rarity].Tier - 1) / (MAX_TIER - 1)
+		local v = w * (1 + (L - 1) * f)
 		out[rarity] = v
 		sum += v
 	end
@@ -59,31 +60,45 @@ function LuckMath.FlattenOdds(baseWeights: { [string]: number }, effectiveLuck: 
 	return out
 end
 
--- Zone pool: for each rarity, the pet of that rarity from the DEEPEST section <= zoneId (one species per rarity).
-local poolCache: { [number]: { [string]: string } } = {}
-function LuckMath.ZonePool(zoneId: number): { [string]: string }
-	local cached = poolCache[zoneId]
+-- Zone species (Day 17): for each rarity in the section's window (PetsConfig.InWindow), every pet of that rarity from
+-- the DEEPEST section <= zoneId that has one; they share the rarity's chance equally.
+local speciesCache: { [number]: { [string]: { string } } } = {}
+function LuckMath.ZoneSpecies(zoneId: number): { [string]: { string } }
+	local cached = speciesCache[zoneId]
 	if cached then
 		return cached
 	end
-	local pool: { [string]: string } = {}
+	local out: { [string]: { string } } = {}
 	local best: { [string]: number } = {}
 	for _, p in PetsConfig.List do
-		if p.Section <= zoneId and p.Section >= (best[p.Rarity] or 0) then
+		if p.Section <= zoneId and PetsConfig.InWindow(zoneId, p.Rarity) and p.Section >= (best[p.Rarity] or 0) then
+			if p.Section > (best[p.Rarity] or 0) then
+				out[p.Rarity] = {}
+			end
 			best[p.Rarity] = p.Section
-			pool[p.Rarity] = p.Id
+			table.insert(out[p.Rarity], p.Id)
 		end
 	end
-	poolCache[zoneId] = pool
+	speciesCache[zoneId] = out
+	return out
+end
+
+-- Zone pool: the first species of each rarity in ZoneSpecies (older callers and QA).
+function LuckMath.ZonePool(zoneId: number): { [string]: string }
+	local pool: { [string]: string } = {}
+	for rarity, list in LuckMath.ZoneSpecies(zoneId) do
+		pool[rarity] = list[1]
+	end
 	return pool
 end
 
 -- Per-species table for a zone at a luck level. minTier (optional) restricts to rarities with Tier >= minTier (pity /
 -- guaranteed drops); returns an empty list if nothing qualifies. Sorted Common -> Secret. Chances sum to 1.
 function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: number?): { Rate }
-	local pool = LuckMath.ZonePool(math.clamp(zoneId, 1, #ZonesConfig.List))
+	local z = math.clamp(zoneId, 1, #ZonesConfig.List)
+	local species = LuckMath.ZoneSpecies(z)
 	local base: { [string]: number } = {}
-	for rarity, _ in pool do
+	for rarity, _ in species do
 		local r = PetsConfig.Rarities[rarity]
 		if r.Tier >= (minTier or 1) then
 			base[rarity] = r.Chance
@@ -92,11 +107,21 @@ function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: n
 	if next(base) == nil then
 		return {}
 	end
-	local flat = LuckMath.FlattenOdds(base, effectiveLuck)
+	local ranks, n = {}, 0
+	for _, rarity in ORDER do
+		if PetsConfig.InWindow(z, rarity) then
+			ranks[rarity] = n
+			n += 1
+		end
+	end
+	local flat = LuckMath.FlattenOdds(base, effectiveLuck, ranks, n)
 	local rates: { Rate } = {}
 	for _, rarity in ORDER do
 		if flat[rarity] then
-			table.insert(rates, { speciesId = pool[rarity], rarity = rarity, chance = flat[rarity] })
+			local list = species[rarity]
+			for _, id in list do
+				table.insert(rates, { speciesId = id, rarity = rarity, chance = flat[rarity] / #list })
+			end
 		end
 	end
 	return rates
@@ -183,13 +208,25 @@ function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: strin
 end
 
 -- Day 16 (owner: "just say the odds are different from what they are. Its for added effect, only paid eggs need
--- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is the true N blown up to Snipe-
--- sized numbers, 100 * N^K, so each rarity reads at least 100x rarer and a plain Secret (true 1 in 2000) reads 1 in 1M.
--- Rolls, saves and the RareDrop thresholds keep the true N. The Odds screen (FormatChance) keeps the true percentages:
--- Robux luck items (VIP, potions) put pet rolls under Roblox's paid random items rule. A paid egg must print true odds.
-LuckMath.SHOWN_K = math.log(1e4) / math.log(1 / PetsConfig.Rarities.Secret.Chance)
-function LuckMath.ShownOneIn(n: number): number
-	return 100 * math.max(if n == n then n else 1, 1) ^ LuckMath.SHOWN_K
+-- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is a shown N, not the true one.
+-- Day 17: shown N = 100 x the rarity's base 1-in (Rarities.Chance, the same in every section, so a Secret always reads
+-- 1 in 1M), times how much rarer the size and mutation are than a Normal, plain pet. pet = { Rarity or SpeciesId,
+-- SizeTier, MutMod }; without a known rarity, 100 x the true n. Rolls, saves and the RareDrop thresholds keep the true
+-- N, and the Odds screen (FormatChance) keeps the true percentages: Robux luck items (VIP, potions) put pet rolls under
+-- Roblox's paid random items rule. A paid egg must print true odds.
+function LuckMath.ShownOneIn(n: number?, pet: any?): number
+	local def = if type(pet) == "table" and pet.SpeciesId then PetsConfig.ById[pet.SpeciesId] else nil
+	local rar = PetsConfig.Rarities[if type(pet) == "table" and pet.Rarity then pet.Rarity elseif def then def.Rarity else ""]
+	if not rar then
+		local v = tonumber(n) or 1
+		return 100 * math.max(if v == v then v else 1, 1)
+	end
+	local size = if type(pet.SizeTier) == "string" and PetsConfig.Sizes[pet.SizeTier] then pet.SizeTier else "Normal"
+	local mut = if type(pet.MutMod) == "string" and PetsConfig.Mutations[pet.MutMod] then pet.MutMod else "None"
+	local event = if mut ~= "None" and not PetsConfig.Mutations[mut].Tier then mut else nil
+	local m = LuckMath.MutationChance(mut, event) / LuckMath.MutationChance("None", nil)
+	local s = LuckMath.SizeChance(size) / LuckMath.SizeChance("Normal")
+	return 100 / (rar.Chance * math.max(s * m, 1e-12))
 end
 
 -- N of "1 in N": 2.1, 45, 3.21K, 133M

@@ -588,10 +588,22 @@ function Kit.sizeScale(sizeTier)
 	return if s then s.Scale else 1
 end
 
+-- Day 17: the rarity's card background (PetsConfig.Rarities[r].Bg, top to bottom, evenly spaced); k lifts it toward white
+function Kit.raritySeq(rarity, k)
+	local def = PetsConfig.Rarities[rarity or ""]
+	local cols = if def and def.Bg then def.Bg else { UITheme.shade(Kit.rarityColor(rarity), 0.25), UITheme.shade(Kit.rarityColor(rarity), -0.12) }
+	local keys = {}
+	for i, c in cols do
+		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#cols - 1), if k and k > 0 then UITheme.shade(c, k) else c))
+	end
+	return ColorSequence.new(keys)
+end
+
 -- rarity gradient background on a frame (light top, deep bottom)
 function Kit.rarityFill(gui, rarity, k)
-	local c = Kit.rarityColor(rarity)
-	return UITheme.gradient(gui, { UITheme.shade(c, k or 0.25), UITheme.shade(c, -0.12) }, 90)
+	local g = UITheme.gradient(gui, { C.White, C.White }, 90)
+	g.Color = Kit.raritySeq(rarity, k and k - 0.25)
+	return g
 end
 
 function Kit.viewport(parent, name, rect, z)
@@ -773,7 +785,7 @@ end
 
 -- "★★★" rank for a rarity tier (1..7)
 function Kit.stars(rarity)
-	return string.rep("★", math.max(1, Kit.rarityTier(rarity)))
+	return string.rep("★", math.clamp(Kit.rarityTier(rarity), 1, 7)) -- Day 17: 13 rarities; the row still fits 7 stars
 end
 
 -- owned pet records sorted best-first: { Uid, Pet, Def, Equipped, Slot }

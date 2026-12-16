@@ -258,7 +258,8 @@ function Unbox.Beats(st)
 	if tier >= 5 then
 		FXKit.kick(0.6, 0.4, tell)
 	end
-	st.sfx(if tier >= 7 then "RevealSecret" elseif tier >= 6 then "RevealMythic" elseif tier >= 5 then "RevealLegendary" else "RevealPop", { Pitch = if tier == 4 then 0.9 else 1 })
+	local set = (PetsConfig.Rarities[pets[#pets].Rarity] or { Reveal = "Pop" }).Reveal -- Day 17: by reveal set, not tier number
+	st.sfx(if set == "Blackout" then "RevealSecret" elseif set == "DarkOrbit" then "RevealMythic" elseif set == "GoldBeam" then "RevealLegendary" else "RevealPop", { Pitch = if tier == 4 then 0.9 else 1 })
 	-- the pets hop out, rarest last
 	local toCam = (st.at(0, 0, 10) - st.origin.Position).Unit
 	local models = {}
@@ -273,7 +274,7 @@ function Unbox.Beats(st)
 			if i == #pets then -- no orbit: it swung the avatar in front of the pet
 				st.shot({ Focus = st.at(x * 0.6, 0, 1.5) + UP * (0.4 * w), Yaw = 12, D = 1.5 * w + 9, H = 3.5, L = 0.4 * w, F = 56, R = 5 })
 				-- Day 13: the slow exponential climb of the odds (RevealUI.OddsSeconds)
-				climb = if st.ui.OddsSeconds then st.ui.OddsSeconds(rp.OneIn) else 0.6
+				climb = if st.ui.OddsSeconds then st.ui.OddsSeconds(rp.OneIn, rp) else 0.6
 				st.ui.ShowOdds(rp, 0.5, climb)
 			end
 		end

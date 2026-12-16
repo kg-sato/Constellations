@@ -34,7 +34,8 @@ QA = os.environ.get("SCULPT_QA") or os.path.join(ROOT, "qa", "pets_v5")
 OLD = os.path.join(ROOT, "assets", "models", "StudPets")
 # Day 6 triangle caps (Day 4: 1,500, and 2,200 for Mythic and Secret). A stepped sculpture needs more faces than a few
 # boxes; the caps keep a full hub (80 pedestal pets) near half a million pet triangles.
-CAP = {"Common": 6000, "Uncommon": 6000, "Rare": 8000, "Epic": 8000, "Legendary": 9500, "Mythic": 12000, "Secret": 12000}
+CAP = {"Common": 6000, "Uncommon": 6000, "Rare": 8000, "Epic": 8000, "Legendary": 9500, "Mythic": 12000, "Sacred": 12000, "Divine": 12000,
+       "Celestial": 12000, "Eternal": 12000, "Cosmic": 12000, "Supreme": 12000, "Secret": 12000}  # Day 17: 13 rarities
 CAP_DEFAULT = 8000
 
 # One broken species file must not stop the others (several files are written at the same time).

@@ -358,7 +358,7 @@ function LuckBanner.Drop(data)
 		Line1 = if own then "YOU FOUND" else string.upper(tostring(data.Name or "Someone")) .. " FOUND",
 		Line2 = string.upper(table.concat(parts, " ")),
 		Line2Pair = if mut == "Rainbow" then RAINBOW else WORDS[mut] or SIZE_WORDS[size] or CREAM,
-		Line3 = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(one)),
+		Line3 = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(one, data)),
 		Tag = tier.Tag, TagPair = tier.TagPair, Rays = tier.Rays, K = tier.K, Life = tier.Life, Cycle = tier.Cycle,
 	})
 end

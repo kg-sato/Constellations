@@ -221,6 +221,23 @@ local function buildVisual(key: string, item: any): Model
 				end
 			end
 		end
+		-- Day 16 (owner: "Make the rings glow"): two faint neon gold shells, a little outside and inside the ring, widen
+		-- its bloom into a glow band (built before ScaleTo, so they scale with it)
+		if item.Kind == "Ring" then
+			for _, d in m:GetDescendants() do
+				if d:IsA("MeshPart") and d.Parent and not string.find(d.Name, "GlowShell", 1, true) then
+					for _, s in { 1.07, 0.93 } do
+						local shell = d:Clone()
+						shell:ClearAllChildren()
+						shell.Name = "GlowShell"
+						shell.Material, shell.Color, shell.Transparency = Enum.Material.Neon, GOLD, 0.72
+						shell.Size = d.Size * s
+						shell.CFrame = d.CFrame
+						shell.Parent = d.Parent
+					end
+				end
+			end
+		end
 		-- Day 5: the meshes were modelled for a 10-stud ring and a 7-stud pickup; they grow with the hit radii
 		local k = if item.Kind == "Ring" then SpawnPlan.RING_RADIUS / 10 else SpawnPlan.PICKUP_RADIUS / 7
 		if math.abs(k - 1) > 0.01 then
@@ -230,6 +247,11 @@ local function buildVisual(key: string, item: any): Model
 		end
 	else
 		m = if item.Kind == "Ring" then fallbackRing() else fallbackPickup(item)
+	end
+	if item.Kind == "Ring" then -- lit from inside: a gold pool of light on the player and the clouds as they pass through
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows = GOLD, SpawnPlan.RING_RADIUS * 2.2, 1.6, false
+		light.Parent = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
 	end
 	m.Name = key
 	return m
@@ -293,7 +315,7 @@ end
 
 local function keyFor(item: any): string
 	if item.Kind == "Ring" then
-		return if item.ZoneId >= 4 then "RingGlow" else "Ring" -- the night sections' blue light turned the gold rings olive
+		return "RingGlow" -- neon gold everywhere (Day 16 glow); before that only sections 4+, where night light turned them olive
 	end
 	return "Pickup_" .. tostring(item.PickupKey)
 end

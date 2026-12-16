@@ -61,7 +61,7 @@ function AutoDeleteScreen.Build(body, _args, api)
 	end
 	-- the note shares the bottom row with DONE (left of it): under the grid it fell on DONE when phone buttons grew
 	local ny = 1 - bh / 2 - 0.01
-	Kit.text(body, { Name = "Note", Text = "Legendary, Mythic and Secret pets are never auto-deleted.", Rect = { 0.33, ny, 0.62, math.min(bh, 0.16) }, Stroke = 0.1 })
+	Kit.text(body, { Name = "Note", Text = "Legendary and rarer pets are never auto-deleted.", Rect = { 0.33, ny, 0.62, math.min(bh, 0.16) }, Stroke = 0.1 })
 	local lockNote = Kit.text(body, { Name = "Locked", Text = "Reach THUNDER SPIRE to unlock Auto-Delete!", Color = C.Gold, Rect = { 0.33, ny, 0.62, math.min(bh, 0.16) } })
 	Kit.button(body, { Name = "Done", Text = "DONE", Kind = "Lime", Rect = { 0.82, ny, 0.3, bh }, OnActivated = function()
 		Kit.Open("Pets")
