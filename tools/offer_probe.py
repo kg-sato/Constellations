@@ -1,9 +1,10 @@
 """Coordinator only (starts and stops Play itself). The teleport offer card (UI/OfferCard) and the TeleportTo action:
   python tools/offer_probe.py            offer shows for an affordable wing, TELEPORT lands at the shop with its screen open,
-                                         the Train teleport lands on the own pad and starts training, bad stations and a
-                                         fast second call fail; Day 15: the own pad and fence-board prompts (owner only,
-                                         off while training), training refused away from the own pad, auto-stop, the
-                                         fence upgrade and the in-training UPGRADE
+                                         the Train teleport lands in the own training ring and starts training, bad stations
+                                         and a fast second call fail; Day 15: the fence sign's prompt (owner only, off while
+                                         training), training refused away from the own ring, auto-stop, stepping into the
+                                         ring starts it with the camera on its shot, the in-training UPGRADE and the fence
+                                         sign's upgrade
   python tools/offer_probe.py shots      plus captures of both cards and the Wings screen per device -> qa/offer/"""
 import os, sys, time, pathlib  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -17,10 +18,14 @@ POS = "local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart') 
 CARD = (LP + "local g = p.PlayerGui.HUD:FindFirstChild('OfferCard') return g and g.Visible and (g.Body.Title.Text .. ' | ' .. g.Body.Top.Text .. ' | ' .. g.Body.Line.Text) or 'hidden'")
 PROMPTS = ("local f = workspace.Plots local function e(i, n) local m = f:FindFirstChild('Plot_' .. i) local x = m and m:FindFirstChild(n) "
            "local pr = x and x:FindFirstChild('Prompt', true) return tostring(pr and pr.Enabled) end "
-           "return e(1, 'TrainRoot') .. ' ' .. e(1, 'TrainBoard') .. ' ' .. e(2, 'TrainRoot') .. ' ' .. e(2, 'TrainBoard')")
+           "return e(1, 'TrainSignFace') .. ' ' .. e(2, 'TrainSignFace') .. ' ' .. tostring(f.Plot_1.TrainRoot:FindFirstChild('Prompt') ~= nil)")
 TRAIN_REPLY = ("local r = game:GetService('ReplicatedStorage').Remotes local got = 'none' local c = r.HubActionResult.OnClientEvent:Connect(function(a, ok) "
                "if a == 'Train' then got = tostring(ok) end end) r.HubAction:FireServer('Train', { On = true }) task.wait(1) c:Disconnect() return got")
-BOARD = "local s = workspace.Plots.Plot_1.TrainBoard.Sign return s.Title.Text .. ' | ' .. s.Sub.Text"
+BOARD = ("local s = workspace.Plots.Plot_1.TrainSignFace.Sign local pl = s:FindFirstChild('Pill') "
+         "return s.Title.Text .. ' | ' .. s.Sub.Text .. ' | ' .. (pl and pl.Price.Text or '-')")
+# plot 1 (centre -66, -58, facing +X): plot-local (u, v) -> world (-66 - v, -58 + u). The spot (-10, -11.2) = (-54.8, -68),
+# the camera (spot + (5.5, 15, 11)) = (-65.8, 17, -62.5), the sign's foot from inside the pen (-17.9, -18) = (-48, -75.9);
+# plot 2's spot = (54.8, -48)
 fails = 0
 
 
@@ -75,7 +80,7 @@ try:
             "r.HubAction:FireServer('TeleportTo', { Station = 'Train' }) r.HubAction:FireServer('TeleportTo', { Station = 'WingShop' }) r.HubAction:FireServer('TeleportTo', { Station = 'Moon' }) "
             "task.wait(1) c:Disconnect() return table.concat(got, ' ')")
     check("cooldown and bad station refused", r.count("true:") == 1 and r.count("false:") == 2, r[-120:])
-    check("on the own training pad (plot 1)", out(LP + POS).endswith("-41,-58"), out(LP + POS)[-20:])
+    check("in the own training ring (plot 1)", out(LP + POS).endswith("-55,-68"), out(LP + POS)[-20:])
     park(60, -60)
     time.sleep(2.2)
     attr("QAOffer", "'Train'")
@@ -86,42 +91,42 @@ try:
     attr("QAOffer", "nil")
     time.sleep(2)
     t = out(LP + "return tostring(p:GetAttribute('Training'))")
-    check("training started at the own pad", t.endswith("true"), t[-20:])
-    check("own prompts off while training", out(LP + PROMPTS).endswith("false false false false"), out(LP + PROMPTS)[-40:])
-    # Day 15: auto-stop 20 studs from the pad, then the own prompts come back (the neighbour's stay off)
-    park(-41, -78)
+    check("training started in the own ring", t.endswith("true"), t[-20:])
+    check("own sign prompt off while training, no Train prompt", out(LP + PROMPTS).endswith("false false false"), out(LP + PROMPTS)[-40:])
+    # Day 15: auto-stop out on the walk before the gate (21 studs from the spot), then the own sign prompt comes back
+    park(-36, -58)
     time.sleep(2.5)
     t = out(LP + "return tostring(p:GetAttribute('Training'))")
-    check("training stops away from the pad", t.endswith("false"), t[-20:])
-    check("own prompts on, plot 2's off", out(LP + PROMPTS).endswith("true true false false"), out(LP + PROMPTS)[-40:])
-    for label, x, z in (("away from every pad", 60, -60), ("at another plot's pad", 41, -58)):
+    check("training stops away from the ring", t.endswith("false"), t[-20:])
+    check("own sign prompt on, plot 2's off", out(LP + PROMPTS).endswith("true false false"), out(LP + PROMPTS)[-40:])
+    for label, x, z in (("away from every ring", 60, -60), ("in another plot's ring", 54.8, -48)):
         park(x, z)
         time.sleep(0.5)
         r = out(LP + TRAIN_REPLY)
         check("train refused " + label, r.endswith("false"), r[-60:])
-    # the prompt path: press E on the own pad
-    park(-41, -58)
-    time.sleep(0.6)
-    out(LP + "local pr = workspace.Plots.Plot_1.TrainRoot.Prompt pr:InputHoldBegin() task.wait(0.1) pr:InputHoldEnd() return 1")
-    time.sleep(1.5)
-    # the training shot: WorldConfig.Train.Cam from plot 1's pad (-41, -58) = (-38.5, 9, -69.5); CameraType reads Custom
-    # from this probe's VM even while the shot holds, so the camera's place is the check
-    t = out(LP + "return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.1f', (workspace.CurrentCamera.CFrame.Position - Vector3.new(-38.5, 9, -69.5)).Magnitude)")
-    check("pad prompt starts training, camera on its shot", t.startswith("true") and float(t.split()[-1]) < 1.5, t[-30:])
+    # the ring path: walk into the own ring (the refusals above left it armed)
+    park(-54.8, -68)
+    time.sleep(2)
+    # the training shot: plot 1's camera (-65.8, 17, -62.5); CameraType reads Custom from this probe's VM even while
+    # the shot holds, so the camera's place is the check
+    t = out(LP + "return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.1f', (workspace.CurrentCamera.CFrame.Position - Vector3.new(-65.8, 17, -62.5)).Magnitude)")
+    check("stepping into the ring starts training, camera on its shot", t.startswith("true") and float(t.split()[-1]) < 1.5, t[-30:])
     attr("QAPress", "nil")
     attr("QAPress", "'TrainingUI.Upgrade.Card.UpgradeButton'")
     time.sleep(1.5)
     b = out(LP + BOARD)
-    check("in-training UPGRADE buys level 1", b.startswith("LV 1") or " LV 1" in b, b[-60:])
+    check("in-training UPGRADE buys level 1 (sign shows the next step)", b.startswith("BREEZE > GUST"), b[-60:])
     out(LP + "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('Train', { On = false }) return 1")
     time.sleep(1)
-    # the fence board: press E at its foot
-    park(-41, -68)
+    # the fence sign: press E at its foot, from inside the pen
+    park(-48, -75.9)
     time.sleep(0.6)
-    out(LP + "local pr = workspace.Plots.Plot_1.TrainBoard.PromptAt.Prompt pr:InputHoldBegin() task.wait(0.1) pr:InputHoldEnd() return 1")
+    out(LP + "local pr = workspace.Plots.Plot_1.TrainSignFace.PromptAt.Prompt pr:InputHoldBegin() task.wait(0.1) pr:InputHoldEnd() return 1")
     time.sleep(1.5)
     b = out(LP + BOARD)
-    check("fence board upgrade buys level 2", "LV 2" in b, b[-60:])
+    check("fence sign upgrade buys level 2", b.startswith("GUST > UPDRAFT"), b[-60:])
+    t = out("return tostring(workspace.Plots.Plot_1:GetAttribute('TrainLevel'))", "Server")
+    check("plot 1's pinwheel level follows (TrainLevel)", t.endswith("2"), t[-20:])
     park(60, -60)
     attr("QAOpenScreen", "'Wings'")
     time.sleep(1.5)

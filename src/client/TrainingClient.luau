@@ -1,10 +1,11 @@
 --!nonstrict
 -- TrainingClient (Day 14): the Flap Training minigame (docs/DAY14_TRAINING_PLAN.md). It opens when the player's
--- Training attribute turns true (the pad prompt, the offer card's TRAIN and the Wing Shop all send Train { On = true })
--- and closes when it turns false. Day 15: no shared shrine any more, each player trains on the pad in front of their
--- own plot (WorldConfig.TrainSpot) and buys the Training upgrades at the board on their fence. The player stands on
--- the pad, the hub HUD goes away and the
--- launch timing bar becomes the meter: a tap on green is a PERFECT wing beat. The meter is the server clock (one
+-- Training attribute turns true and closes when it turns false. Day 15 (second pass): Snipe for Baddies' training dummy
+-- in our theme. Every pen has a training pinwheel by its gate with a dashed white ring in front of it; the owner steps
+-- into the ring (or the offer card's TRAIN / the Wing Shop teleport them there) and this module sends Train { On = true }.
+-- The Training upgrades are on the sign on the pen's front fence. The trainee faces the pinwheel, the camera goes over
+-- the shoulder, the hub HUD goes away and the launch timing bar becomes the meter: a tap on green is a PERFECT wing beat,
+-- a gust that spins the pinwheel. This module also spins and colours every pen's pinwheel (plot attribute TrainLevel). The meter is the server clock (one
 -- cycle a second), so nothing is synced; each tap sends HubAction Flap { T = server time } and the server grades and
 -- pays it. Everything here is cosmetic: the marker, the grade shown at the tap, the wings, the camera and the sounds.
 
@@ -27,6 +28,7 @@ local Kit = require(UI:WaitForChild("ScreenKit"))
 local LaunchUI = require(UI:WaitForChild("LaunchUI"))
 local TrainingUI = require(UI:WaitForChild("TrainingUI"))
 local Impact = require(UI:WaitForChild("Impact"))
+local FXKit = require(script.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 
 local TrainingClient = {}
 
@@ -49,6 +51,10 @@ local missRow = 0
 local goodSeen = false
 local lastStep = nil
 local savedWalk, savedJump = nil, nil
+local armed = true -- the ring starts training once a visit: step out of it to arm it again
+local kick = 0 -- the own pinwheel's extra spin (rad/s) from the flaps, decaying
+local rigs = {} -- [plot Model] = the pinwheel state (stepRigs)
+local gustPart, gustEm = nil, {}
 local qaCount = { Perfect = 0, Good = 0, Miss = 0, Refused = 0, Gain = 0 }
 
 local function hub(action, payload)
@@ -78,8 +84,8 @@ local function reduced()
 	return State and State.Settings and State.Settings.ReducedMotion == true
 end
 
--- the Train and Upgrade prompts of the player's own plot are built switched off (WorldBuilder/Plots): only their
--- owner's client turns them on, and both go off while the minigame runs (the trainee stands on the Train prompt)
+-- the Upgrade prompt on the own pen's training sign is built switched off (WorldBuilder/Plots): only its owner's client
+-- turns it on, and it goes off while the minigame runs (the UPGRADE button is on the training screen then)
 local function syncPrompts(): boolean
 	local plots = workspace:FindFirstChild("Plots")
 	local m = plots and plots:FindFirstChild("Plot_" .. (tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0))
@@ -93,15 +99,62 @@ local function syncPrompts(): boolean
 	return found
 end
 
--- the player's own spot: on the walk before their gate, turned halfway to the camera (WorldConfig.Train)
-local function slot(): (CFrame?, Vector3?)
+-- the player's own spot in the ring, facing the pinwheel, and the over-the-shoulder shot (WorldConfig.Train)
+local function slot(): (CFrame?, Vector3?, Vector3?)
 	local plot = tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
 	if not WorldConfig.Plots[plot] then
-		return nil, nil
+		return nil, nil, nil
 	end
-	local spot = WorldConfig.TrainSpot(plot)
-	local cam = spot:VectorToWorldSpace(WorldConfig.Train.Cam * Vector3.new(1, 0, 1)) -- flat offset to the camera
-	return CFrame.lookAt(spot.Position, spot.Position + spot.LookVector + cam.Unit), cam
+	local cam, look = WorldConfig.TrainShot(plot)
+	return WorldConfig.TrainSpot(plot), cam, look
+end
+
+-- where the own pinwheel's hub is on screen (the "+N" pops rise from there, like Snipe's from the dummy)
+local function hubOnScreen(): Vector2?
+	local plot = tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
+	local cam = workspace.CurrentCamera
+	if not WorldConfig.Plots[plot] or not cam then
+		return nil
+	end
+	local p, on = cam:WorldToScreenPoint(WorldConfig.TrainRig(plot) * Vector3.new(0, WorldConfig.Train.Hub + 1.2, 0))
+	return if on then Vector2.new(p.X, p.Y) else nil
+end
+
+-- a flap's gust: wind streaks and a few feathers blown from the trainee's chest at the pinwheel (cosmetic, own client)
+local function gustFx(grade)
+	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+	local plot = tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
+	if not root or not WorldConfig.Plots[plot] or reduced() then
+		return
+	end
+	local look = WorldConfig.TrainRig(plot) * Vector3.new(0, WorldConfig.Train.Hub, 0) -- the hub
+	if not gustPart then
+		gustPart = Instance.new("Part")
+		gustPart.Name = "TrainGustFX"
+		gustPart.Size = Vector3.new(1.5, 1.5, 0.2)
+		gustPart.Transparency = 1
+		gustPart.Anchored, gustPart.CanCollide, gustPart.CanQuery, gustPart.CanTouch = true, false, false, false
+		gustPart.Parent = workspace
+		local streak, feather = FXKit.tex("vfx_streak"), FXKit.tex("vfx_feather")
+		if streak then
+			gustEm.Streak = FXKit.emitter(gustPart, { tex = streak, life = NumberRange.new(0.28, 0.42), size = FXKit.seq({ 0.35, 0.7, 0.2 }, 0.3), alpha = FXKit.fade(0.15),
+				speed = NumberRange.new(26, 38), spread = Vector2.new(12, 12), dir = Enum.NormalId.Front, orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(0),
+				color = ColorSequence.new(Color3.fromRGB(230, 250, 255)), squash = FXKit.seq({ 1.6 }), shape = Enum.ParticleEmitterShape.Box })
+		end
+		if feather then
+			gustEm.Feather = FXKit.emitter(gustPart, { tex = feather, life = NumberRange.new(0.6, 0.95), size = FXKit.seq({ 0.4, 0.3 }, 0.3), alpha = FXKit.fade(0.05, 0.1, 0.75),
+				speed = NumberRange.new(8, 14), spread = Vector2.new(30, 30), dir = Enum.NormalId.Front, spin = NumberRange.new(-200, 200), accel = Vector3.new(0, -5, 0), drag = 1.5, light = 0, influence = 1 })
+		end
+	end
+	local from = root.Position + Vector3.new(0, 1.2, 0)
+	gustPart.CFrame = CFrame.lookAt(from + (look - from).Unit * 1.5, look)
+	local n = if grade == "Perfect" then 1 elseif grade == "Good" then 0.6 else 0.2
+	if gustEm.Streak then
+		gustEm.Streak:Emit(math.max(1, math.floor(12 * n)))
+	end
+	if gustEm.Feather and grade ~= "Miss" then
+		gustEm.Feather:Emit(math.floor(5 * n + 0.5))
+	end
 end
 
 local function rate(): number
@@ -175,6 +228,8 @@ local function tapAt(now: number, force: boolean?)
 	LaunchUI.ShowResult(grade, offset, streak)
 	State.TrainFlapAt = os.clock()
 	State.TrainAmp = if grade == "Perfect" then 1 elseif grade == "Good" then 0.7 else 0.25
+	kick = math.min(kick + (if grade == "Perfect" then 7 elseif grade == "Good" then 4.5 else 1.2), 22)
+	gustFx(grade)
 	if grade == "Perfect" then
 		sfx("WingFlap")
 		sfx("CoinGain", { Volume = 0.35 })
@@ -208,9 +263,10 @@ local function step()
 			ticksLeft -= 1
 			sfx("TimingTick", { Volume = 0.2 })
 		end
-		if cycle - lastTapCycle >= 2 then -- AFK: a soft beat a second
+		if cycle - lastTapCycle >= 2 then -- AFK: a soft beat a second, a breath on the pinwheel
 			State.TrainFlapAt = os.clock()
 			State.TrainAmp = 0.35
+			kick = math.min(kick + 1, 22)
 		end
 		if cycle - lastTapCycle > T.StreakGap and streak > 0 then
 			streak = 0
@@ -238,7 +294,7 @@ local function onResult(action, ok, info)
 		if ok then
 			streak = tonumber(info.Streak) or streak
 			local gain = tonumber(info.Gain) or 0
-			TrainingUI.Gain(gain, info.Grade, info.Ring == true)
+			TrainingUI.Gain(gain, info.Grade, info.Ring == true, hubOnScreen())
 			if info.Ring then
 				sfx("RingChime")
 				if not reduced() then
@@ -287,8 +343,8 @@ local function enter()
 	if active then
 		return
 	end
-	local at, camOff = slot()
-	if not State or State.FlightState ~= "Hub" or not at or not camOff then
+	local at, camPos, look = slot()
+	if not State or State.FlightState ~= "Hub" or not at or not camPos then
 		hub("Train", { On = false })
 		return
 	end
@@ -297,7 +353,7 @@ local function enter()
 	streak, missRow, goodSeen, lastStep = 0, 0, false, nil
 	lastTapCycle, lastTopCycle, ticksLeft = -1e9, -1e9, 8
 	qaCount = { Perfect = 0, Good = 0, Miss = 0, Refused = 0, Gain = 0 }
-	-- hold the avatar on its pad, facing out of the pen and half toward the camera
+	-- hold the avatar in the middle of its ring, facing the pinwheel
 	local h = humanoid()
 	if h then
 		savedWalk = h.WalkSpeed
@@ -323,7 +379,7 @@ local function enter()
 	local cam = ctxRef.Get("CameraController")
 	if cam and not reduced() then
 		cam.SetMode("Cutscene")
-		cam.SetCutsceneShot({ Focus = at.Position, Yaw = math.atan2(camOff.X, camOff.Z), Distance = camOff.Magnitude, Height = WorldConfig.Train.Cam.Y, LookHeight = 3, Fov = 62, Rate = 5 })
+		cam.SetCutsceneShot({ Focus = at.Position, Yaw = 0, Distance = 10, Height = 5, Pos = camPos, Look = look, Fov = 60, Rate = 5 })
 	end
 	State.CineWings = "train"
 	State.TrainFlapAt, State.TrainAmp = os.clock(), 0.35
@@ -360,6 +416,7 @@ leave = function()
 		return
 	end
 	active = false
+	armed = false -- the trainee still stands in the ring
 	token += 1
 	if lp:GetAttribute("Training") == true then
 		hub("Train", { On = false })
@@ -411,6 +468,104 @@ leave = function()
 	syncPrompts()
 end
 
+-- every pen's pinwheel: coloured from its plot's TrainLevel (level 0 keeps the plot colour), spun all the time, faster
+-- with the level, three times as fast while its owner trains and kicked by the own flaps. The own ring pulses, the
+-- others' rings fade. Only pinwheels near the camera turn.
+local function addRig(m)
+	local rig = m:FindFirstChild("TrainRig")
+	local head = rig and rig:FindFirstChild("TrainHead")
+	if not head or rigs[m] then
+		return
+	end
+	local blades = {}
+	for _, d in head:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("Blade") then
+			table.insert(blades, { Part = d, Color = d.Color })
+		end
+	end
+	local dashes = {}
+	local ring = m:FindFirstChild("TrainRing")
+	for _, d in (if ring then ring:GetChildren() else {}) do
+		if d:IsA("BasePart") then
+			table.insert(dashes, d)
+		end
+	end
+	rigs[m] = { Head = head, Base = head:GetPivot(), Angle = math.random() * math.pi, Level = -1, Blades = blades, Dashes = dashes, Plot = tonumber(m:GetAttribute("PlotIndex")) or 0, Own = nil }
+end
+
+local function paint(r, level)
+	r.Level = level
+	local pal = T.Blades[math.clamp(level, 0, #T.Blades - 1) + 1]
+	for _, b in r.Blades do
+		b.Part.Color = if level <= 0 then b.Color else pal[b.Part:GetAttribute("Blade") or 1]
+		b.Part.Material = if level >= T.NeonFrom then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
+end
+
+local function stepRigs(dt)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local camPos = cam.CFrame.Position
+	local myPlot = tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
+	kick *= math.exp(-dt * 1.5)
+	local pulse = 0.15 + 0.15 * math.sin(os.clock() * 4)
+	for m, r in rigs do
+		if not m.Parent or not r.Head.Parent then
+			rigs[m] = nil
+			continue
+		end
+		local level = tonumber(m:GetAttribute("TrainLevel")) or 0
+		if level ~= r.Level then
+			paint(r, level)
+		end
+		if (r.Base.Position - camPos).Magnitude > 240 then
+			continue
+		end
+		local own = r.Plot == myPlot
+		local speed = 1 + 0.18 * level
+		if own then
+			speed += kick
+		else
+			local owner = Players:GetPlayerByUserId(tonumber(m:GetAttribute("OwnerUserId")) or 0)
+			if owner and owner:GetAttribute("Training") == true then
+				speed *= 3
+			end
+		end
+		r.Angle = (r.Angle + speed * dt) % (2 * math.pi)
+		r.Head:PivotTo(r.Base * CFrame.Angles(0, 0, r.Angle))
+		if r.Own ~= own or own then
+			r.Own = own
+			local a = if own then pulse else 0.7
+			for _, d in r.Dashes do
+				d.Transparency = a
+			end
+		end
+	end
+end
+
+-- the own ring: stepping in starts training (once; step out to arm it again)
+local function ringCheck()
+	if active or not State or State.FlightState ~= "Hub" or lp:GetAttribute("Training") == true then
+		return
+	end
+	local plot = tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
+	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+	local h = humanoid()
+	if not WorldConfig.Plots[plot] or not root or not h or h.Health <= 0 then
+		return
+	end
+	local spot = WorldConfig.TrainSpot(plot).Position
+	local d = ((root.Position - spot) * Vector3.new(1, 0, 1)).Magnitude
+	if d > WorldConfig.Train.Ring + 0.8 then
+		armed = true
+	elseif d <= WorldConfig.Train.Ring and armed and math.abs(root.Position.Y - spot.Y) < 8 and lp:GetAttribute("UIModalOpen") ~= true then
+		armed = false
+		hub("Train", { On = true })
+	end
+end
+
 function TrainingClient.Init(ctx)
 	ctxRef = ctx
 	State = ctx.State
@@ -458,6 +613,28 @@ function TrainingClient.Start(_ctx)
 			end
 			task.wait(1)
 		end
+	end)
+	task.spawn(function() -- the pinwheels: Plots is persistent, but it may arrive after this starts
+		local plots = workspace:WaitForChild("Plots", 60)
+		if not plots then
+			return
+		end
+		for _, m in plots:GetChildren() do
+			addRig(m)
+		end
+		plots.ChildAdded:Connect(function(m)
+			task.wait(1)
+			addRig(m)
+		end)
+		local acc = 0
+		RunService.Heartbeat:Connect(function(dt)
+			stepRigs(dt)
+			acc += dt
+			if acc >= 0.1 then
+				acc = 0
+				ringCheck()
+			end
+		end)
 	end)
 end
 

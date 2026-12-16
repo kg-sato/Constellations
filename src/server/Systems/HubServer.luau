@@ -281,6 +281,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 	end
 	local pct, indexCount, mult = incomeContext(player, data)
 	local unlocked = maxPed(player)
+	setIf(plot, "TrainLevel", select(2, ShopConfig.LadderValue("Training", data.Levels))) -- the pinwheel's look (TrainingClient)
 	for k = 1, PEDESTALS do
 		local ped = plot:FindFirstChild("Pedestal_" .. k)
 		if ped then
@@ -305,6 +306,7 @@ local function clearPlot(index: number)
 	end
 	plot:SetAttribute("OwnerUserId", 0)
 	plot:SetAttribute("OwnerName", "")
+	plot:SetAttribute("TrainLevel", 0)
 	for k = 1, PEDESTALS do
 		local ped = plot:FindFirstChild("Pedestal_" .. k)
 		if ped then
@@ -688,8 +690,8 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	return true, { Tier = tier, Name = def.Name }
 end
 
--- Day 9: the offer card's TELEPORT button: to the open side of the Wing Shop, facing it, or (Day 15) onto the player's own
--- training pad. Only from the hub, and only to these two points, so it moves nobody out of a run.
+-- Day 9: the offer card's TELEPORT button: to the open side of the Wing Shop, facing it, or (Day 15) into the player's own
+-- training ring. Only from the hub, and only to these two points, so it moves nobody out of a run.
 actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	local key = p and p.Station
 	if key ~= "WingShop" and key ~= "Train" then
@@ -713,7 +715,7 @@ actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	st.lastTeleport = os.clock()
 	hum.Sit = false
 	if key == "Train" then
-		char:PivotTo(WorldConfig.TrainSpot(st.plot :: number) + Vector3.new(0, 3, 0))
+		char:PivotTo(WorldConfig.TrainSpot(st.plot :: number) + Vector3.new(0, 3.4, 0)) -- in the ring, facing the pinwheel
 	else
 		local pos: Vector3 = WorldConfig.Hub[key]
 		local at = pos + Vector3.new(if pos.X >= 0 then -9 else 9, 3, 0)
@@ -1243,7 +1245,7 @@ local function setTraining(player: Player, st: PlayerState, on: boolean)
 	player:SetAttribute("Training", on)
 end
 
--- Flap Training toggle (Day 15: at the own plot's pad); the tick pays Wing Power every second and switches it off when
+-- Flap Training toggle (Day 15: at the pinwheel in the own pen, the client sends it when its owner steps into the ring); the tick pays Wing Power every second and switches it off when
 -- the player walks away.
 actions.Train = function(player: Player, p: any): (boolean, Info?)
 	local on = p and p.On
@@ -1256,7 +1258,7 @@ actions.Train = function(player: Player, p: any): (boolean, Info?)
 			return fail("You can't train right now")
 		end
 		if not atTrainSpot(player, st.plot) then
-			return fail("Go to the pad in front of your pen to train")
+			return fail("Go to the training pinwheel in your pen")
 		end
 	end
 	setTraining(player, st, on)

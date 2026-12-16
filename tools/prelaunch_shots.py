@@ -82,7 +82,7 @@ add("pad_top", [0, 40, -55], [0, 0, -80])
 # Wing Shop at (28, 2, -26) beside the spawn (WorldConfig.Hub, Day 9); the shrine across from it went on Day 15
 add("wingshop", [0, 16, 2], [28, 10, -26])
 add("wingshop_front", [8, 12, -13], [28, 9, -26])
-add("train_pad", [-30, 12, -64], [-41, 3, -58])  # Day 15: plot 1's training pad and fence board
+add("train_rig", [-36, 11, -56], [-47.8, 6, -69.5])  # Day 15: plot 1's training pinwheel, ring and fence sign, from the gate
 add("eggs_left", [-20, 14, -20], [-30, 3, -70])
 add("eggs_right", [20, 14, -20], [30, 3, -70])
 add("plots_left", [-5, 45, 5], [-66, 2, -35])

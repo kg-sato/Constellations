@@ -66,15 +66,45 @@ for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
 	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k
 end
 
--- Day 15: Flap Training happens in front of the player's own plot (the hub shrine is gone). Plot-local studs, see
--- PlotCFrame. Spot = where the trainee stands, the middle of the walk before the gate. Cam = the training camera from
--- the spot: it rides the walk's outer edge, so it is over open floor at all eight plots (gate0 checks it). Board = foot
--- of the upgrade board (a small plot banner, BoardWidth wide) just inside the front fence beside the gate, on the slab.
-WorldConfig.Train = { Spot = Vector3.new(0, 0, -25), Cam = Vector3.new(-11.5, 7, -2.5), Board = Vector3.new(-13, 0, -20.2), BoardWidth = 8.4 }
+-- Day 15 (second pass): Flap Training is Snipe for Baddies' training dummy in our theme, inside the player's own pen.
+-- Plot-local studs, see PlotCFrame. Rig = foot of the training pinwheel's pedestal, just inside the front fence left of
+-- the gate. Spot = where the trainee stands, facing the pinwheel; a dashed white ring of radius Ring round it starts
+-- training when its owner steps in (clear of the gate path and the nests, gate0 checks it). Hub = the pinwheel's hub
+-- height over the slab. Cam = the training camera from the spot: high behind the trainee and off to the right, looking
+-- at the pinwheel's hub, so the pinwheel sits mid-screen clear of the HUD and the trainee stands lower left (a low
+-- over-the-shoulder camera like Snipe's sees nothing but wings: avatars here stand 7-8 studs with them). Sign = foot of the upgrade sign on the front fence left of
+-- the pinwheel, facing into the pen, SignWidth wide.
+WorldConfig.Train = {
+	Rig = Vector3.new(-11.5, 0, -18.2),
+	Spot = Vector3.new(-10, 0, -11.2),
+	Ring = 2.9,
+	Hub = 7,
+	Cam = Vector3.new(5.5, 15, 11),
+	Sign = Vector3.new(-17.9, 0, -20.3),
+	SignWidth = 5,
+}
 
--- where the player of this plot trains: on the hub floor, facing out of the plot
+-- where the player of this plot trains: on the pen floor, facing the pinwheel
 function WorldConfig.TrainSpot(plotIndex: number): CFrame
-	return WorldConfig.PlotCFrame(plotIndex) * CFrame.new(WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.Hub.TopY, 0))
+	local pcf = WorldConfig.PlotCFrame(plotIndex)
+	local at = pcf * (WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
+	local rig = pcf * (WorldConfig.Train.Rig + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
+	return CFrame.lookAt(at, Vector3.new(rig.X, at.Y, rig.Z))
+end
+
+-- the foot of this plot's training pinwheel, turned to face its trainee
+function WorldConfig.TrainRig(plotIndex: number): CFrame
+	local pcf = WorldConfig.PlotCFrame(plotIndex)
+	local rig = pcf * (WorldConfig.Train.Rig + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
+	local at = pcf * (WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
+	return CFrame.lookAt(rig, Vector3.new(at.X, rig.Y, at.Z))
+end
+
+-- the training camera of this plot and the point it looks at
+function WorldConfig.TrainShot(plotIndex: number): (Vector3, Vector3)
+	local pcf = WorldConfig.PlotCFrame(plotIndex)
+	local T = WorldConfig.Train
+	return pcf * (T.Spot + T.Cam + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0)), pcf * (T.Rig + Vector3.new(0, WorldConfig.PLOT_TOP_Y + T.Hub, 0))
 end
 
 function WorldConfig.PedestalPosition(plotIndex: number, slot: number): Vector3

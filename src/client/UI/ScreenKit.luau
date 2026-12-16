@@ -109,7 +109,7 @@ function Kit.trainRate()
 	return (ShopConfig.LadderValue("Training", Kit.Profile().Levels)) * wing.WingPowerMult * od
 end
 
--- Day 15: where the local player trains, the pad in front of their own plot (nil before a plot is assigned)
+-- Day 15: where the local player trains, the ring by the pinwheel in their own pen (nil before a plot is assigned)
 function Kit.trainSpot()
 	local plot = Kit.Num("AssignedPlotIndex", 0)
 	return if WorldConfig.Plots[plot] then WorldConfig.TrainSpot(plot).Position else nil
@@ -129,7 +129,7 @@ function Kit.trainUpgrade()
 	return n, name, rate, UITheme.fmtShort(stardust) .. " / " .. UITheme.fmtShort(cost), "Slate", true
 end
 
--- Day 9: teleport to a hub station ("WingShop", or Day 15 "Train" = the own pad) behind a short white flash, then run after() once the
+-- Day 9: teleport to a hub station ("WingShop", or Day 15 "Train" = the own training ring) behind a short white flash, then run after() once the
 -- character stands there. The server checks and moves; a refusal shows its usual toast.
 local going = false
 function Kit.goTo(station, after)

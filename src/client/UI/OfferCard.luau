@@ -4,7 +4,7 @@
 --   Wing    NEW WINGS!      the next wings are affordable. SHOP takes you to the Wing Shop and opens it
 --   Level   UPGRADE READY!  a Stardust upgrade is affordable. UPGRADE buys it on the spot, no walk and no menu (the
 --           owner's note on the dummy of Snipe for Baddies); at most one a hub return
---   Train   TRAIN!          every third return with nothing to buy: takes you to your own training pad (Day 15: in
+--   Train   TRAIN!          every third return with nothing to buy: takes you into your own training ring (Day 15: in
 --           front of your pen) and starts it
 -- It takes the tutorial pill's place (HUDController.layoutCoach asks Layout for its height), closes by X or after
 -- SHOW_SECONDS, then sleeps SLEEP_SECONDS or until the next return to the hub.

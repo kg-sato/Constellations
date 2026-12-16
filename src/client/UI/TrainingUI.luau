@@ -159,8 +159,9 @@ function TrainingUI.SetUpgrade(levelText, buttonText, kind, disabled)
 	end
 end
 
--- a "+29" that rises from under the counter; a ring bonus is gold and larger
-function TrainingUI.Gain(n, grade, ring)
+-- a "+29" that rises from the pinwheel (at = its screen point, Day 15) or from under the counter; a ring bonus is gold
+-- and larger
+function TrainingUI.Gain(n, grade, ring, at)
 	if not gui or not gui.Enabled or (tonumber(n) or 0) <= 0 then
 		return
 	end
@@ -169,7 +170,12 @@ function TrainingUI.Gain(n, grade, ring)
 	if ring then
 		size = UDim2.fromScale(size.X.Scale * 1.3, size.Y.Scale * 1.3)
 	end
-	UITheme.floatUp(gui, { Text = (if ring then "RING! +" else "+") .. fmt(n), Color = color, Size = size, Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.1, 0.52), ZIndex = 20, Stroke = 0.12 })
+	local x, y = 0.5, 0.52
+	local abs, size0 = gui.AbsolutePosition, gui.AbsoluteSize
+	if typeof(at) == "Vector2" and size0.X > 0 and size0.Y > 0 then
+		x, y = math.clamp((at.X - abs.X) / size0.X, 0.1, 0.9), math.clamp((at.Y - abs.Y) / size0.Y, 0.2, 0.8)
+	end
+	UITheme.floatUp(gui, { Text = (if ring then "RING! +" else "+") .. fmt(n), Color = color, Size = size, Position = UDim2.fromScale(x + (math.random() - 0.5) * 0.08, y), Rise = if typeof(at) == "Vector2" then 0.16 else nil, ZIndex = 20, Stroke = 0.12 })
 end
 
 function TrainingUI.Hint(text)

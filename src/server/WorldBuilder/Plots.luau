@@ -4,8 +4,8 @@
 -- floor (top 2.0). Day 10, a pen: Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) is an invisible data carrier
 -- with Attachment PetSocket, the CONTRACTS section 5 attributes and Sign; PedestalVisual_<k> is the nest over it. The pets
 -- walk round the middle (drawn by each client). Banner at WorldConfig.BannerPosition with the owner Sign; a
--- post-and-rail fence in the plot colour all round, with a gate gap in the front. Day 15: TrainPad / TrainRoot on the walk
--- before the gate and the TrainBoard on the front fence (Flap Training).
+-- post-and-rail fence in the plot colour all round, with a gate gap in the front. Day 15: Flap Training inside the pen, by
+-- the gate: the TrainRig pinwheel, the TrainRing dashes round the trainee's spot and the TrainSign on the front fence.
 local Util = require(script.Parent.Util)
 
 type Ctx = Util.Ctx
@@ -121,46 +121,62 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		wall(sx * (edge - run / 2 - 0.45), -edge, run - 0.9, 1, 0.04)
 	end
 
-	-- Day 15: Flap Training in front of the gate. TrainPad marks the spot on the walk (a neon disc in the plot colour on a
-	-- white rim: tops 2.28 and 2.23, over the walk's 2.16, under the slab's 2.4); TrainRoot holds the Train prompt and the
-	-- owner's sign. The upgrade board is the plot banner at 0.6 scale standing just inside the front fence beside the
-	-- gate (its panel clears the fence top), with the text painted on its panel (TrainBoard, a SurfaceGui) and the Upgrade
-	-- prompt over the fence at its foot. Prompts and the pad sign are built off: only the owner's client turns them on
-	-- (TrainingClient, WorldBillboards), and the server checks the player's own plot again.
+	-- Day 15, second pass: Snipe for Baddies' training dummy in our theme. The training pinwheel stands on a stepped
+	-- pedestal just inside the front fence left of the gate, turned to its trainee (WorldConfig.TrainRig); a dashed white
+	-- ring marks the trainee's spot (the owner steps in to train, TrainingClient); the upgrade sign hangs on the front fence
+	-- left of the pinwheel, facing into the pen. TrainHead (hub, four paper-pinwheel blades, cap) is spun and coloured by
+	-- every client from the plot's TrainLevel attribute (HubServer). TrainRoot holds the owner's "+N / FLAP" sign over
+	-- the pinwheel; TrainSignFace carries the sign's SurfaceGui (filled by the owner's client) and the Upgrade prompt,
+	-- built off (only the owner's client turns it on, and the server checks the plot again).
+	local TR = WC.Train
+	local rigFoot: CFrame = WC.TrainRig(i) + Vector3.new(0, topY - WC.PLOT_TOP_Y, 0) -- on the slab top
+	local rig = Util.Model("TrainRig", m)
+	Part({ Name = "TrainRigBase", Size = Vector3.new(3.6, 0.65, 3.6), CFrame = rigFoot * CFrame.new(0, 0.275, 0), Color = WHITE, Solid = true, Parent = rig })
+	Part({ Name = "TrainRigStep", Size = Vector3.new(2.7, 0.5, 2.7), CFrame = rigFoot * CFrame.new(0, 0.8, 0), Color = accent, Solid = true, Parent = rig })
+	local poleTop = TR.Hub + 0.35
+	Part({ Name = "TrainRigPole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(poleTop - 1, 0.85, 0.85), CFrame = rigFoot * CFrame.new(0, 1 + (poleTop - 1) / 2, 0.15) * Util.UPRIGHT, Color = WHITE, Solid = true, Parent = rig })
+	Part({ Name = "TrainRigAxle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 0.45, 0.45), CFrame = rigFoot * CFrame.new(0, TR.Hub, -0.2) * CFrame.Angles(0, math.pi / 2, 0), Color = GOLD, Parent = rig })
+	-- head frame: the hub, the spin axis along its Z (toward the trainee is -Z)
+	local headCF: CFrame = rigFoot * CFrame.new(0, TR.Hub, -0.62)
+	local head = Util.Model("TrainHead", rig)
+	local L = 3
+	local bladeAt = CFrame.fromMatrix(Vector3.new(L / 2, L / 2, 0), Vector3.new(0, 0, -1), Vector3.new(0, 1, 0), Vector3.new(1, 0, 0))
+	for k = 0, 3 do -- a paper pinwheel: four right triangles, each with one tip on the hub and its right angle outside
+		local blade = Util.Wedge({ Name = "TrainBlade", Size = Vector3.new(0.3, L, L), CFrame = headCF * CFrame.Angles(0, 0, k * math.pi / 2) * bladeAt, Color = if k % 2 == 0 then accent else WHITE, Shadow = true, Parent = head })
+		blade:SetAttribute("Blade", k % 2 + 1)
+	end
+	Part({ Name = "TrainHub", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 1.2, 1.2), CFrame = headCF * CFrame.Angles(0, math.pi / 2, 0), Color = GOLD, Parent = head })
+	Ball("TrainCap", (headCF * CFrame.new(0, 0, -0.3)).Position, 0.7, WHITE, head)
+	head.WorldPivot = headCF
+	-- the ring: twelve neon dashes round the spot, lifted clear of the slab
 	local spot: CFrame = WC.TrainSpot(i)
-	Cyl("TrainPadRim", spot.Position + Vector3.new(0, 0.05, 0), 0.18, 5.8, WHITE, m, false)
-	Cyl("TrainPad", spot.Position + Vector3.new(0, 0.08, 0), 0.2, 5, accent, m, false, Enum.Material.Neon)
-	local trainRoot = Util.Anchor("TrainRoot", spot.Position + Vector3.new(0, 2.5, 0), m)
-	local padSign = Util.Sign(trainRoot, "FLAP TRAINING", "", 8, 2.4, 4.5, { Station = "Train", PlotIndex = i })
+	local ring = Util.Model("TrainRing", m)
+	local centre = Vector3.new(spot.X, topY + 0.07, spot.Z)
+	for k = 0, 11 do
+		local a = k * math.pi / 6
+		local at = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * TR.Ring
+		Part({ Name = "TrainRingDash", Size = Vector3.new(0.3, 0.1, 0.95), CFrame = CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), Color = WHITE, Material = Enum.Material.Neon, Shadow = false, Parent = ring })
+	end
+	-- the owner's "+N / FLAP" sign over the pinwheel
+	local trainRoot = Util.Anchor("TrainRoot", (rigFoot * CFrame.new(0, TR.Hub + 5.7, 0)).Position, m) -- the sign clears the top blade
+	local padSign = Util.Sign(trainRoot, "+1 / FLAP", "", 5.5, 1.9, 0, { Station = "Train", PlotIndex = i })
 	padSign.Enabled, padSign.MaxDistance = false, 120 -- the far plots are 93 studs from the return point
-	local b: Vector3 = WC.Train.Board
-	local k = WC.Train.BoardWidth / 14 -- PlotBanner is 14 studs wide; its panel is 11.2 x 3 x 0.2 at (0, 7, -0.32)
-	local boardFoot: CFrame = pcf * CFrame.new(b.X, topY - 0.05 + b.Y, b.Z)
-	local boardVisual = Util.Asset(ctx, "Props", "PlotBanner")
-	if boardVisual then
-		boardVisual:ScaleTo(boardVisual:GetScale() * k)
-		boardVisual:PivotTo(boardFoot)
-		for _, d in boardVisual:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.CanCollide = false
-				if d:GetAttribute("Kind") == "tint" then
-					d.Color = accent
-				end
-			end
-		end
-		boardVisual.Name = "TrainBoardVisual"
-		boardVisual.Parent = m
+	-- the upgrade sign: legs, a back plate in the plot colour, a cream face with the text, a gold cap
+	local sw = TR.SignWidth
+	local signFoot: CFrame = WC.PlotCFrame(i) * CFrame.new(TR.Sign.X, topY, TR.Sign.Z) * CFrame.Angles(0, math.pi, 0) -- faces into the pen
+	for _, sx in { -1, 1 } do
+		Part({ Name = "TrainSignLeg", Size = Vector3.new(0.45, 1.4, 0.45), CFrame = signFoot * CFrame.new(sx * (sw / 2 - 0.55), 0.65, 0), Color = WHITE, Solid = true, Parent = m })
 	end
-	-- the panel face, 0.06 proud of the mesh panel; a plain plank in the plot colour when the banner asset is missing
-	local board = Part({ Name = "TrainBoard", Size = Vector3.new(11.2 * k * 0.96, 3 * k * 0.92, 0.05), CFrame = boardFoot * CFrame.new(0, 7 * k, -0.42 * k - 0.06), Color = accent, Transparency = if boardVisual then 1 else 0, Shadow = false, Parent = m })
-	Util.SurfaceSign(board, "FLAP TRAINING", "", 60, { Station = "TrainBoard", PlotIndex = i })
-	local foot = Instance.new("Attachment")
-	foot.Name = "PromptAt"
-	foot.Position = Vector3.new(0, -3, -1) -- over the fence in front of the board: the press-E pill sits under the panel
-	foot.Parent = board
-	for _, pr in { Util.Prompt(trainRoot, "Train", "Train", "Flap Training", { PlotIndex = i }), Util.Prompt(foot, "TrainUpgrade", "Upgrade", "Flap Training", { PlotIndex = i }) } do
-		pr.Enabled, pr.MaxActivationDistance = false, 10 -- the board's pill: from the walk, 1.5 studs past the fence
-	end
+	Part({ Name = "TrainSignBack", Size = Vector3.new(sw, 3.3, 0.3), CFrame = signFoot * CFrame.new(0, 2.95, 0), Color = accent, Solid = true, Parent = m })
+	Part({ Name = "TrainSignCap", Size = Vector3.new(sw + 0.3, 0.35, 0.5), CFrame = signFoot * CFrame.new(0, 4.725, 0), Color = GOLD, Parent = m })
+	local signFace = Part({ Name = "TrainSignFace", Size = Vector3.new(sw - 0.45, 2.85, 0.06), CFrame = signFoot * CFrame.new(0, 2.95, -0.19), Color = RGB(255, 248, 228), Shadow = false, Parent = m })
+	Util.SurfaceSign(signFace, "FLAP TRAINING", "", 80, { Station = "TrainBoard", PlotIndex = i })
+	local promptAt = Instance.new("Attachment")
+	promptAt.Name = "PromptAt"
+	promptAt.Position = Vector3.new(0, -1.6, 0) -- the press-E pill sits at the sign's foot
+	promptAt.Parent = signFace
+	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Upgrade", "Flap Training", { PlotIndex = i })
+	pr.Enabled, pr.MaxActivationDistance = false, 9
 
 	-- Banner (REF-007): two posts with gold finials, a board in the plot colour with a gold top trim, facing the hub;
 	-- the owner Sign sits above it (S5 WorldBillboards fills it).

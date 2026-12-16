@@ -244,45 +244,58 @@ local okAll, err = pcall(function()
 	check("training: lift", ShopConfig.TrainLift(0) == 1 and math.abs(ShopConfig.TrainLift(5) - 1.1) < 1e-9 and ShopConfig.TrainLift(500) == T.LiftMax)
 	local k1, p1, n1, b1 = LuckMath.NextPowerStep(0)
 	check("training: next step", k1 == "Flight" and p1 == 1 and math.abs(n1 - 58.49) < 0.01 and b1 == 0 and LuckMath.NextPowerStep(1e7) == "Luck" and LuckMath.NextPowerStep(1e12) == nil, tostring(n1))
-	-- Day 15: training at the plots (the hub shrine is gone)
+	-- Day 15 (second pass): training inside the own pen, Snipe's dummy in our theme: the pinwheel by the gate, the ring
+	-- round the trainee's spot, the sign on the front fence (plot-local, WorldConfig.Train)
 	check("training: no hub shrine point", (WorldConfig.Hub :: any).Shrine == nil)
-	local TR = WorldConfig.Train
-	local function onFloor(p)
-		return math.abs(p.X - floorC.X) <= floorH.X - 2 and math.abs(p.Z - floorC.Z) <= floorH.Z - 2
-	end
-	local function offPlots(p)
-		for _, b in WorldConfig.Plots do
-			if math.abs(p.X - b.Center.X) < ph and math.abs(p.Z - b.Center.Z) < ph then
+	local TR, Pen = WorldConfig.Train, WorldConfig.Pen
+	local edge = ph - 1 -- the fence line
+	local function clearOfNests(x, z, r)
+		for _, s in WorldConfig.PedestalLayout do
+			local dx = math.max(math.abs(x - s.U) - Pen.Nest / 2, 0)
+			local dz = math.max(math.abs(z - s.V) - Pen.Nest / 2, 0)
+			if dx * dx + dz * dz < r * r then
 				return false
 			end
 		end
 		return true
 	end
-	local spotsOk = true
+	check("training: ring inside the pen, clear of the gate path and the nests", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
+		and math.abs(TR.Spot.X) + TR.Ring <= edge - 1 and TR.Spot.Z - TR.Ring > -(edge - 1) and clearOfNests(TR.Spot.X, TR.Spot.Z, TR.Ring + 0.2))
+	local rigL = WorldConfig.PlotCFrame(1):ToObjectSpace(WorldConfig.TrainRig(1))
+	local rigOk = clearOfNests(rigL.X, rigL.Z, 1.8)
+	for _, c in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+		local p = rigL * Vector3.new(c[1] * 1.8, 0, c[2] * 1.8)
+		rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z > -(edge - 0.5) and clearOfNests(p.X, p.Z, 0.01)
+	end
+	check("training: pinwheel pedestal inside the front fence, clear of the gate path and the nests", rigOk)
+	check("training: sign on the front fence between the gate and the corner post", math.abs(TR.Sign.X) - TR.SignWidth / 2 - 0.15 >= Pen.Gate / 2
+		and math.abs(TR.Sign.X) + TR.SignWidth / 2 + 0.15 <= edge - 0.4 and TR.Sign.Z > -edge and TR.Sign.Z < -(edge - 1))
+	local spotsOk = TR.Cam.Y >= 8
 	for i in WorldConfig.Plots do
-		local cf = WorldConfig.TrainSpot(i)
-		local s, cam = cf.Position, cf * Vector3.new(TR.Cam.X, 0, TR.Cam.Z)
-		spotsOk = spotsOk and onFloor(s) and offPlots(s) and onFloor(cam) and offPlots(cam)
-			and ((s - hubC.LaunchPad) * Vector3.new(1, 0, 1)).Magnitude >= hubC.LaunchPadRadius + hubC.StationRadius
+		local s = WorldConfig.TrainSpot(i).Position
 		for j = i + 1, #WorldConfig.Plots do
 			spotsOk = spotsOk and (s - WorldConfig.TrainSpot(j).Position).Magnitude > 2 * hubC.StationRadius
 		end
 	end
-	check("training: 8 pads and cameras on the floor, outside every plot, clear of the launch pad, over 2 radii apart", spotsOk)
-	check("training: board inside the front fence beside the gate", math.abs(TR.Board.X) - TR.BoardWidth / 2 >= WorldConfig.Pen.Gate / 2
-		and math.abs(TR.Board.X) + TR.BoardWidth / 2 <= ph - 1 and TR.Board.Z > -(ph - 1) and TR.Board.Z < WorldConfig.Pen.FrontZ - 1)
+	check("training: camera high over the pen, 8 spots over 2 station radii apart", spotsOk)
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	local built = plotsFolder ~= nil
 	for i in WorldConfig.Plots do
 		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
-		local root, board = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainBoard")
-		local p1p, p2p = root and root:FindFirstChild("Prompt"), board and board:FindFirstChild("Prompt", true)
-		built = built and p1p ~= nil and p2p ~= nil and p1p.Enabled == false and p2p.Enabled == false
-			and p1p:GetAttribute("Station") == "Train" and p2p:GetAttribute("Station") == "TrainUpgrade"
-			and ((root.Position - WorldConfig.TrainSpot(i).Position) * Vector3.new(1, 0, 1)).Magnitude < 0.1
+		local head = m and m:FindFirstChild("TrainRig") and m.TrainRig:FindFirstChild("TrainHead")
+		local ring, root, face = m and m:FindFirstChild("TrainRing"), m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainSignFace")
+		local pr = face and face:FindFirstChild("Prompt", true)
+		local blades = 0
+		for _, d in (if head then head:GetChildren() else {}) do
+			blades += if d:GetAttribute("Blade") then 1 else 0
+		end
+		built = built and head ~= nil and blades == 4 and ring ~= nil and #ring:GetChildren() == 12 and root ~= nil and root:FindFirstChild("Prompt") == nil
+			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train" and face ~= nil and face:FindFirstChild("Sign") ~= nil
+			and face.Sign:GetAttribute("Station") == "TrainBoard" and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade"
+			and m:FindFirstChild("TrainPad") == nil and m:FindFirstChild("TrainBoard") == nil
 	end
-	check("world: every plot has its training pad and fence board, both prompts off", built)
+	check("world: every pen has its pinwheel (4 blades), 12-dash ring, +N sign and fence sign with its prompt off", built)
 end)
 if not okAll then
 	fails += 1

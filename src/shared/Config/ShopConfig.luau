@@ -90,7 +90,7 @@ function ShopConfig.LadderText(key: string, v: number): string
 	return "x" .. string.gsub(string.format("%.1f", v / 1000), "%.0$", "") .. "K"
 end
 
--- Day 14: the Flap Training minigame (HubAction "Flap"; Day 15: at the own plot's pad). The meter is the launch bar: bottom -> top -> bottom in
+-- Day 14: the Flap Training minigame (HubAction "Flap"; Day 15: at the pinwheel in the own pen). The meter is the launch bar: bottom -> top -> bottom in
 -- Period seconds, locked to the server clock; the top is the Perfect point. Pay is in seconds of the AFK training rate.
 -- Most a second: 1 (AFK tick) + PerfectPay x LiftMax + RingPay x LiftMax / RingEvery = 6 x AFK (gate0 checks it).
 ShopConfig.Training = {
@@ -109,6 +109,19 @@ ShopConfig.Training = {
 	Future = 0.05,
 	Names = { "Still Air", "Breeze", "Gust", "Updraft", "Thermal", "Crosswind", "Gale", "Squall", "Jet Stream", "Cyclone",
 		"Tempest", "Monsoon", "Typhoon", "Hurricane", "Solar Wind", "Star Wind" }, -- Training level 0..15
+	-- Day 15: the training pinwheel's two blade colours at each level (Snipe's dummy changes with every upgrade); from
+	-- NeonFrom up the blades glow
+	Blades = {
+		{ Color3.fromRGB(245, 245, 250), Color3.fromRGB(185, 195, 215) }, { Color3.fromRGB(140, 235, 190), Color3.fromRGB(250, 255, 252) },
+		{ Color3.fromRGB(110, 195, 255), Color3.fromRGB(250, 252, 255) }, { Color3.fromRGB(60, 205, 195), Color3.fromRGB(225, 255, 250) },
+		{ Color3.fromRGB(255, 155, 60), Color3.fromRGB(255, 220, 90) }, { Color3.fromRGB(150, 225, 60), Color3.fromRGB(60, 185, 105) },
+		{ Color3.fromRGB(70, 125, 255), Color3.fromRGB(150, 200, 255) }, { Color3.fromRGB(150, 100, 255), Color3.fromRGB(215, 185, 255) },
+		{ Color3.fromRGB(50, 225, 255), Color3.fromRGB(25, 115, 215) }, { Color3.fromRGB(25, 165, 155), Color3.fromRGB(250, 250, 255) },
+		{ Color3.fromRGB(170, 70, 230), Color3.fromRGB(255, 120, 215) }, { Color3.fromRGB(40, 60, 150), Color3.fromRGB(90, 200, 255) },
+		{ Color3.fromRGB(255, 90, 170), Color3.fromRGB(255, 205, 90) }, { Color3.fromRGB(235, 50, 60), Color3.fromRGB(255, 170, 60) },
+		{ Color3.fromRGB(255, 200, 40), Color3.fromRGB(255, 120, 30) }, { Color3.fromRGB(255, 255, 255), Color3.fromRGB(125, 95, 255) },
+	},
+	NeonFrom = 13,
 }
 
 -- the meter cycle a server time falls in, and its signed distance from that cycle's top (negative = early, rising)
