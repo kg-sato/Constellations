@@ -1077,7 +1077,8 @@ actions.ClaimRestedBonus = function(player: Player, _p: any): (boolean, Info?)
 	return true, { Stardust = amount, Seconds = seconds }
 end
 
--- All 4 pets of a section in the index: the first section cleared gives +1 pedestal, every later one +10% speed.
+-- Every pet of a section but its Secret (PetsConfig.NeededForIndexClear) in the index: the first section cleared gives
+-- +1 pedestal, every later one +10% speed.
 actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local zoneId = int(p and p.ZoneId, 1, #ZonesConfig.List)
@@ -1089,7 +1090,7 @@ actions.ClaimIndexReward = function(player: Player, p: any): (boolean, Info?)
 		return fail("Already claimed")
 	end
 	for _, def in PetsConfig.List do
-		if def.Section == zoneId and not data.UnlockedIndexIds[def.Id] then
+		if def.Section == zoneId and PetsConfig.NeededForIndexClear(def) and not data.UnlockedIndexIds[def.Id] then
 			return fail("Find every pet of this section first")
 		end
 	end

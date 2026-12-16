@@ -26,7 +26,9 @@ LIMBS = {"SkyChick": TWO, "WindBunny": FOUR, "CloudPuppy": WALKER, "GoldenRobin"
          "GalaxyShark": [], "StarlightPhoenix": TWO, "NebulaDragon": WALKER,
          "MagmaHound": WALKER, "LavaTortoise": FOUR, "PlasmaRex": TWO, "EmberWyrm": WALKER, "SnowPenguin": TWO,
          "FrostYeti": TWO, "CrystalWhale": [], "AuroraStag": WALKER, "HoverBot": [], "CyberAlien": TWO,
-         "LaserPanther": WALKER, "SaucerSquid": []}
+         "LaserPanther": WALKER, "SaucerSquid": [],
+         # Day 17 wave 1
+         "CloverLadybug": [], "BalloonPiglet": FOUR, "ZephyrDragonfly": [], "SunrisePeacock": TWO, "GumdropFrog": FOUR, "SherbetMacaw": TWO, "KaleidoChameleon": FOUR, "SpectrumGlider": WALKER, "StaticHedgehog": FOUR, "CoilSnail": [], "TempestRhino": FOUR, "TeslaEel": [], "RadarBat": TWO, "CometTadpole": [], "PlanetOtter": [], "VoyagerAlbatross": TWO, "DustArmadillo": FOUR, "SlumberKoala": FOUR, "LunaMoth": [], "SeleneSwan": TWO, "TwinkleSeahorse": [], "DipperPelican": TWO, "NovaCaterpillar": [], "MeteorManta": [], "CinderSalamander": FOUR, "AshVulture": TWO, "BlazePanda": WALKER, "DuneCamel": WALKER, "RingletSeal": FOUR, "HollyCardinal": TWO, "GlacierOx": WALKER, "IcefallKoi": [], "NeonAxolotl": FOUR, "CircuitCobra": [], "PhotonMantis": FOUR, "BeamCow": WALKER}
 
 
 def check(pid, folder=os.path.join(ROOT, DIR)):

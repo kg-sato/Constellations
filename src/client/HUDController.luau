@@ -464,7 +464,7 @@ local function indexClaimable(p)
 		if not claimed[tostring(z.Id)] then
 			local all, any = true, false
 			for _, def in PetsConfig.List do
-				if def.Section == z.Id then
+				if def.Section == z.Id and PetsConfig.NeededForIndexClear(def) then
 					any = true
 					if not p.UnlockedIndexIds[def.Id] then
 						all = false

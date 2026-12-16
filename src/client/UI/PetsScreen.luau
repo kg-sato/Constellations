@@ -376,7 +376,7 @@ function PetsScreen.Build(body, args, api)
 		el.VariantBadge.Visible = mutName ~= "None" and mdef ~= nil
 		if mdef then
 			el.VariantBadge.BackgroundColor3 = UITheme.readable(mdef.Color)
-			el.VariantBadge.Label.Text = string.upper(mutName) .. (if overlayCard then "" else " " .. tostring(mdef.IncomeMult) .. "x")
+			el.VariantBadge.Label.Text = string.upper(PetsConfig.MutLabel(mutName)) .. (if overlayCard then "" else " " .. tostring(mdef.IncomeMult) .. "x")
 		end
 		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId), pet.SizeTier, pet.MutMod)
 		el.Stats[1].Text = pctText(stats.StardustPct)
@@ -441,7 +441,7 @@ function PetsScreen.Build(body, args, api)
 			local mut = pet.MutMod or "None"
 			local mdef = PetsConfig.Mutations[mut]
 			t.Ribbon.Visible = mut ~= "None"
-			t.RibbonLabel.Text = if big then string.upper(mut) else (SHORT_MUT[mut] or string.sub(mut, 1, 1))
+			t.RibbonLabel.Text = if big then string.upper(PetsConfig.MutLabel(mut)) else (SHORT_MUT[mut] or string.sub(PetsConfig.MutLabel(mut), 1, 1))
 			UITheme.setRibbonColor(t.RibbonGrad, if mdef then UITheme.readable(mdef.Color) else C.Gold)
 			t.MultText.Text = petMult(pet)
 			if t.Pictured then -- species / size / mutation changed: redraw the picture

@@ -158,7 +158,7 @@ function OddsScreen.Build(body, args, api)
 		for i = #PetsConfig.Variants, 1, -1 do -- commonest first
 			local v = PetsConfig.Variants[i]
 			local m = PetsConfig.Mutations[v.Id]
-			table.insert(out, { Name = string.upper(v.Id), Note = string.format("x%d income", m.IncomeMult), Chance = v.Chance, Color = UITheme.shade(m.Color, 0.25) })
+			table.insert(out, { Name = string.upper(PetsConfig.MutLabel(v.Id)), Note = string.format("x%d income", m.IncomeMult), Chance = v.Chance, Color = UITheme.shade(m.Color, 0.25) })
 		end
 		table.insert(out, { Head = "SKY EVENTS (only while active)" })
 		for _, e in EventsConfig.Major do

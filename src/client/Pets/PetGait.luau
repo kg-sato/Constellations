@@ -77,10 +77,47 @@ local SPECIES: { [string]: { string } } = {
 	CyberAlien = { "ground", "waddle", "waddle", "gallop" },
 	LaserPanther = { "ground", "walk", "bound", "gallop" },
 	SaucerSquid = { "hover", "walk", "walk", "float" },
+	-- Day 17 wave 1 (docs/DAY17_SECTIONS_PETS_DESIGN.md 2.1 body plans)
+	CloverLadybug = { "hover", "walk", "walk", "float" },
+	BalloonPiglet = { "air", "walk", "walk", "float" },
+	ZephyrDragonfly = { "hover", "walk", "walk", "float" },
+	SunrisePeacock = { "ground", "waddle", "waddle", "gallop" },
+	GumdropFrog = { "ground", "hop4", "hop4", "gallop" },
+	SherbetMacaw = { "air", "waddle", "waddle", "fly" },
+	KaleidoChameleon = { "ground", "walk", "walk", "float" },
+	SpectrumGlider = { "both", "walk", "trot", "fly" },
+	StaticHedgehog = { "ground", "walk", "walk", "float" },
+	CoilSnail = { "ground", "walk", "walk", "float" },
+	TempestRhino = { "ground", "walk", "walk", "float" },
+	TeslaEel = { "hover", "walk", "walk", "swim" },
+	RadarBat = { "air", "waddle", "waddle", "fly" },
+	CometTadpole = { "hover", "walk", "walk", "swim" },
+	PlanetOtter = { "hover", "walk", "walk", "float" },
+	VoyagerAlbatross = { "air", "waddle", "waddle", "fly" },
+	DustArmadillo = { "ground", "walk", "walk", "float" },
+	SlumberKoala = { "ground", "walk", "walk", "float" },
+	LunaMoth = { "hover", "walk", "walk", "float" },
+	SeleneSwan = { "air", "waddle", "waddle", "fly" },
+	TwinkleSeahorse = { "hover", "walk", "walk", "float" },
+	DipperPelican = { "air", "waddle", "waddle", "fly" },
+	NovaCaterpillar = { "ground", "walk", "walk", "float" },
+	MeteorManta = { "hover", "walk", "walk", "swim" },
+	CinderSalamander = { "ground", "walk", "walk", "float" },
+	AshVulture = { "air", "waddle", "waddle", "fly" },
+	BlazePanda = { "ground", "walk", "trot", "gallop" },
+	DuneCamel = { "ground", "walk", "trot", "gallop" },
+	RingletSeal = { "ground", "walk", "walk", "float" },
+	HollyCardinal = { "air", "waddle", "waddle", "fly" },
+	GlacierOx = { "ground", "walk", "trot", "gallop" },
+	IcefallKoi = { "hover", "walk", "walk", "swim" },
+	NeonAxolotl = { "ground", "walk", "walk", "float" },
+	CircuitCobra = { "ground", "walk", "walk", "float" },
+	PhotonMantis = { "ground", "walk", "walk", "float" },
+	BeamCow = { "ground", "walk", "trot", "gallop" },
 }
 local ANY = { "ground", "walk", "trot", "gallop" }
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says
-local HORSE = { SkyUnicorn = true, RainbowPegasus = true, AuroraStag = true }
+local HORSE = { SkyUnicorn = true, RainbowPegasus = true, AuroraStag = true, DuneCamel = true, BeamCow = true }
 
 export type Limb = {
 	up: number, -- rig part indexes of the upper and the lower part

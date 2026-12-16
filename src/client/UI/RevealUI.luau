@@ -585,7 +585,7 @@ local function fillCard(c, rolledPet, i, n)
 	local mutId = rolledPet.MutMod
 	local mut = if mutId and mutId ~= "None" then PetsConfig.Mutations[mutId] else nil
 	if mut then
-		table.insert(words, tinted(string.upper(mutId), mut.Color))
+		table.insert(words, tinted(string.upper(PetsConfig.MutLabel(mutId)), mut.Color))
 	end
 	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
 	if SIZE_COLOR[rolledPet.SizeTier] then

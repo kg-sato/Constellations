@@ -350,7 +350,7 @@ function LuckBanner.Drop(data)
 		table.insert(parts, size)
 	end
 	if mut ~= "None" then
-		table.insert(parts, mut)
+		table.insert(parts, PetsConfig.MutLabel(mut))
 	end
 	table.insert(parts, def.Name)
 	LuckBanner.Push({

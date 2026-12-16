@@ -51,6 +51,16 @@ PetsConfig.Rarities = {
 	Secret = { Tier = 13, Chance = 1 / 10000, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 14.1, WakeSeconds = 15.65, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
 }
 
+-- Day 17: the words a mutation is shown with (its Name; Cosmic shows as Midnight), and which pets an index clear needs:
+-- every pet of the section but its Secret, a bonus (a 1 in 10,000 pet held back the first clear and its pen space).
+function PetsConfig.MutLabel(id: string?): string
+	local m = PetsConfig.Mutations[id or ""]
+	return if m and m.Name then m.Name else tostring(id or "")
+end
+function PetsConfig.NeededForIndexClear(def: any): boolean
+	return def.Rarity ~= "Secret"
+end
+
 -- Day 17 (owner: "the first 4 areas still have commons but 4+ only have uncommons and up, 8+ only have epics, 12+ only
 -- have legendaries ... Sacred + begin showing up at 8+. Eternal+ begin at 12+"): read as blocks of four sections. A
 -- section rolls the rarities Min..Max of the last row whose From <= its id, plus Secret (every section's chase pet).
@@ -97,7 +107,7 @@ PetsConfig.Mutations = {
 	Ruby = { Name = "Ruby", Tier = 3, IncomeMult = 6, StatMult = 1.45, Color = Color3.fromRGB(225, 30, 70) },
 	Diamond = { Name = "Diamond", Tier = 4, IncomeMult = 8, StatMult = 1.6, Color = Color3.fromRGB(185, 242, 255) },
 	Rainbow = { Name = "Rainbow", Tier = 5, IncomeMult = 12, StatMult = 1.8, Color = Color3.fromRGB(255, 90, 200) },
-	Cosmic = { Name = "Cosmic", Tier = 6, IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(40, 36, 110) },
+	Cosmic = { Name = "Midnight", Tier = 6, IncomeMult = 30, StatMult = 2.2, Color = Color3.fromRGB(40, 36, 110) }, -- Day 17: shown as Midnight (Cosmic is now a rarity); the Id stays for saves
 }
 
 -- Variant roll when no event mutation hit; rarest first, chances are independent of luck and rarity.

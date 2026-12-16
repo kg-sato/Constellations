@@ -141,7 +141,7 @@ local function play(seed, skill)
 			mark("new " .. Pets.ById[id].Name, "pet")
 			local done = true
 			for _, d in Pets.List do
-				if d.Section == Pets.ById[id].Section and not index[d.Id] then
+				if d.Section == Pets.ById[id].Section and Pets.NeededForIndexClear(d) and not index[d.Id] then
 					done = false
 				end
 			end

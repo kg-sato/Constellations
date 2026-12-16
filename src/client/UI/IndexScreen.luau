@@ -56,7 +56,7 @@ local function kindOf(best)
 		table.insert(parts, string.upper(best.SizeTier))
 	end
 	if best.MutMod and best.MutMod ~= "None" then
-		table.insert(parts, string.upper(best.MutMod))
+		table.insert(parts, string.upper(PetsConfig.MutLabel(best.MutMod)))
 	end
 	return if #parts > 0 then table.concat(parts, " ") else nil
 end
@@ -331,9 +331,10 @@ function IndexScreen.Build(body, args, api)
 		for id, t in tiles do
 			local s = sections[t.Def.Section]
 			local f = unlocked[id] == true
-			s.All += 1
+			local need = PetsConfig.NeededForIndexClear(t.Def) -- the Secret is a bonus: not in the section's count
+			s.All += if need then 1 else 0
 			if f then
-				s.N += 1
+				s.N += if need then 1 else 0
 				found += 1
 			end
 			if painted then

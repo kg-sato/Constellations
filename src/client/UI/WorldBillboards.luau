@@ -249,7 +249,7 @@ local function setTags(sign, info, ped)
 		color = if size == "Colossal" then COLOSSAL else GIANT
 	end
 	if mdef and mut ~= "None" then
-		table.insert(parts, string.upper(mut) .. " x" .. num(mdef.IncomeMult))
+		table.insert(parts, string.upper(PetsConfig.MutLabel(mut)) .. " x" .. num(mdef.IncomeMult))
 		color = if #parts == 1 then mdef.Color else color
 	end
 	local on = #parts > 0 and ped:GetAttribute("PetSpecies") ~= ""
