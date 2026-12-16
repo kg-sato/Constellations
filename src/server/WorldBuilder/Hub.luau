@@ -510,7 +510,8 @@ local function buildLaunchPad(ctx: Ctx): Model
 	pe.Rate = 22
 	pe.Enabled = false
 	pe.Parent = emitPart
-	Util.Sign(root, "LAUNCH PAD", "Stand here to fly", 9, 2.6, 6, { Station = "LaunchPad" })
+	-- Day 15: station names as big as Snipe for Baddies' "Gun Shop" (9 x 2.6 studs read small from the spawn)
+	Util.Sign(root, "LAUNCH PAD", "Stand here to fly", 13, 3.8, 6.6, { Station = "LaunchPad" })
 	return m
 end
 
@@ -576,7 +577,7 @@ local function buildWingShop(ctx: Ctx): Model
 		end
 	end
 	Util.Prompt(root, "WingShop", "Shop", "Wing Shop")
-	signAbove(m, pos, "WING SHOP", "New wings!", 10, 2.8, top + 20, "WingShop")
+	signAbove(m, pos, "WING SHOP", "New wings!", 14, 3.9, top + 20, "WingShop")
 	return m
 end
 
@@ -622,7 +623,7 @@ local function buildDailyChest(ctx: Ctx): Model
 		Part({ Name = "Lock", Size = Vector3.new(1, 1.2, 0.4), CFrame = cf * CFrame.new(0, 2.95, -2.15), Color = C.Gold, Parent = m })
 	end
 	Util.Prompt(root, "DailyChest", "Claim", "Daily Chest")
-	signAbove(m, pos, "DAILY CHEST", "Free reward!", 9, 2.6, top + 5, "DailyChest")
+	signAbove(m, pos, "DAILY CHEST", "Free reward!", 12, 3.4, top + 5, "DailyChest")
 	return m
 end
 

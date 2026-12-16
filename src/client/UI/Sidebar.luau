@@ -29,10 +29,13 @@ local ITEMS = {
 local ORDER = { "Gifts", "Shop", "Wings", "Pets", "Index", "Daily", "Settings" }
 
 -- cell geometry in layout units (gui height fractions); touch multiplies by M (0.075 u: 0.07 measured 43 px on 20:9).
--- Day 14: plate-less icons read smaller than tiles, so the desktop cell grows 0.066 -> 0.086 with a tight gap
-local TILE, TILE_GAP = 0.075, 0.008
-local DESK_TILE, DESK_GAP = 0.086, 0.004
+-- Day 14: plate-less icons read smaller than tiles, so the desktop cell grows 0.066 -> 0.086 with a tight gap.
+-- Day 15 (owner, side by side with Snipe for Baddies: "ours looks really poor"): Snipe's Shop / Index buttons are about
+-- 0.13 of the screen height on a solid dark plate, ours were 0.086 and bare, so the cells grow and get Snipe's plate.
+local TILE, TILE_GAP = 0.08, 0.012
+local DESK_TILE, DESK_GAP = 0.124, 0.014
 local PAD = 0.01
+local PLATE = { Color3.fromRGB(104, 108, 122), Color3.fromRGB(46, 48, 58) } -- Snipe's plate: light grey top, near-black foot
 
 local group = nil
 local touch = false
@@ -43,12 +46,19 @@ local opts = {}
 
 local function makeButton(item, parent)
 	local cell = UITheme.frame(parent, { Name = item.Name .. "Cell", Transparency = 1, ZIndex = 2 })
-	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Plain = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.16, ZIndex = 3 })
-	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.9), Position = UDim2.fromScale(0.5, 0.43), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
+	local b = UITheme.candyButton(cell, { Name = item.Name, Text = item.Text, Plain = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 })
+	-- Day 15: Snipe's plate, a solid dark grey rounded square with a black rim; the icon pokes out over its top edge and
+	-- the name sits across its bottom edge. A child of the button, so it squashes with the press.
+	local plate = UITheme.frame(b, { Name = "Plate", Size = UDim2.fromScale(1, 1), ZIndex = b.ZIndex })
+	UITheme.gradient(plate, PLATE, 90)
+	UITheme.corner(plate, 0.24)
+	UITheme.stroke(plate, 0.05, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.gloss(plate, 0.1)
+	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(1.02, 1.02), Position = UDim2.fromScale(0.5, 0.38), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
 	if label then
-		label.Size = UDim2.fromScale(1, 0.3)
-		label.Position = UDim2.fromScale(0.5, 0.84)
+		label.Size = UDim2.fromScale(1.12, 0.36)
+		label.Position = UDim2.fromScale(0.5, 0.86)
 		label.ZIndex = b.ZIndex + 6
 		if touch and item.Name == "Settings" then -- "SETTINGS" cannot fit a 43 px phone tile at the 12 px minimum: the gear says it
 			label.Visible = false

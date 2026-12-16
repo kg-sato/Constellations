@@ -653,6 +653,10 @@ function LaunchUI.ShowResult(timing, signedOffset, streak)
 		text, color = "MISS!", C.Timing[1]
 		sub, subColor = if off < 0 then "TOO EARLY" else "TOO LATE", C.White
 	end
+	if phase == "Train" then -- Day 15: training says it in the pop at the pinwheel and the meter's own readout (Snipe)
+		el.Result.Visible = false
+		return
+	end
 	el.ResultText.Text = text
 	el.ResultText.TextColor3 = color
 	el.Streak.Text = sub

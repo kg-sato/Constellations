@@ -201,7 +201,7 @@ local function label(gui: LayerCollector, name: string, text: string, centreY: n
 	local loose: any = stroke
 	local ok = pcall(function()
 		loose.StrokeSizingMode = (Enum :: any).StrokeSizingMode.ScaledSize
-		loose.Thickness = 0.08
+		loose.Thickness = 0.12 -- Day 15: Snipe's world text has a thick black outline (0.08 read thin from a few studs)
 	end)
 	if not ok then
 		stroke.Thickness = 2.5

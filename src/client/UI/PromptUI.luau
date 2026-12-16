@@ -15,7 +15,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local PromptUI = {}
 
 local C = UITheme.Colors
-local NAVY = Color3.fromRGB(30, 38, 66)
+local PLATE = { Color3.fromRGB(104, 108, 122), Color3.fromRGB(46, 48, 58) }
 local W, H = 230, 66 -- pill size in pixels at full size (k scales both)
 local POP = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local QUICK = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -90,13 +90,13 @@ local function show(prompt, inputType)
 	pill:SetAttribute("AnchorReason", "bottom edge: the pill sits on the station, the name label above it")
 	pill.Size = UDim2.fromScale(1, 0.69)
 	pill.Position = UDim2.fromScale(0.5, 1)
-	pill.BackgroundColor3 = NAVY
-	pill.BackgroundTransparency = 0.08
+	pill.BackgroundTransparency = 0
 	pill.BorderSizePixel = 0
 	pill.ZIndex = 2
 	pill.Parent = root
+	UITheme.gradient(pill, PLATE, 90) -- Day 15: the sidebar buttons' dark grey plate (Snipe's), not a see-through navy
 	UITheme.corner(pill, 0.5)
-	UITheme.stroke(pill, 0.045, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.stroke(pill, 0.06, C.Black, Enum.ApplyStrokeMode.Border)
 	if UITheme.gloss then
 		UITheme.gloss(pill, 0.1)
 	end

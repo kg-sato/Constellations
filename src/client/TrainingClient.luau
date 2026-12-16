@@ -157,20 +157,18 @@ local function gustFx(grade)
 	end
 end
 
-local function rate(): number
-	return tonumber(lp:GetAttribute("TrainRate")) or 0
-end
-
 local function refreshLine()
 	local lift = ShopConfig.TrainLift(streak)
-	local per = rate() * T.PerfectPay * lift
 	local toRing = T.RingEvery - streak % T.RingEvery
-	TrainingUI.SetLine(string.format("+%s / FLAP   LIFT x%s   RING IN %d", UITheme.fmtShort(math.floor(per + 0.5)), string.gsub(string.format("%.1f", lift), "%.0$", ""), toRing))
+	-- Day 15: Snipe's small "x2" chip; the "+N / FLAP" rate shows in the pops and on the sign over the pinwheel
+	local liftText = if lift > 1 then "LIFT x" .. string.gsub(string.format("%.1f", lift), "%.0$", "") .. "   " else ""
+	TrainingUI.SetLine(liftText .. "RING IN " .. toRing)
 end
 
 local function refreshUpgrade()
 	local n, name, rate, button, kind, off = Kit.trainUpgrade()
-	TrainingUI.SetUpgrade("LV " .. n .. " " .. name .. "  " .. rate, button, kind, off)
+	TrainingUI.SetTitle(name)
+	TrainingUI.SetUpgrade(rate .. " POWER", button, kind, off, string.upper(T.Names[n + 2] or ""))
 end
 
 local function refreshPower()

@@ -13,7 +13,9 @@ local Signal = require(Shared:WaitForChild("Signal"))
 local Currency = {}
 Currency.Gained = Signal.new() -- (attributeName, amount) every positive change (Dynamic HUD wakes the chrome)
 
-local ROW_H, ROW_W, GAP = 0.05, 0.29, 0.008 -- layout units (desktop); touch multiplies by Soft (12-08: 0.062 tall read heavy)
+-- layout units (desktop); touch multiplies by Soft (12-08: 0.062 tall read heavy). Day 15: Snipe's numbers are 0.043 of the
+-- screen height and ours measured 0.028 in the side by side, so the desktop rows grow 0.05 -> 0.064
+local ROW_H, ROW_W, GAP = 0.064, 0.36, 0.01
 local FLOAT_EVERY = 1.5
 
 local ROWS = {
@@ -94,7 +96,7 @@ function Currency.Mount(parent)
 			Position = UDim2.fromScale(0.5, ((i - 1) * (ROW_H + GAP) + ROW_H / 2) / total),
 			Text = "0",
 			Color = def.Color,
-			Stroke = if UITheme.Flags.IconPlates then 0.11 else 0.14,
+			Stroke = if UITheme.Flags.IconPlates then 0.11 else 0.16,
 			ZIndex = 3,
 		})
 		-- Day 6: a dark glass capsule behind the readout, as wide as its number, so it reads over the bright hub floor

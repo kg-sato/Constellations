@@ -169,7 +169,8 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	end
 	Part({ Name = "TrainSignBack", Size = Vector3.new(sw, 3.3, 0.3), CFrame = signFoot * CFrame.new(0, 2.95, 0), Color = accent, Solid = true, Parent = m })
 	Part({ Name = "TrainSignCap", Size = Vector3.new(sw + 0.3, 0.35, 0.5), CFrame = signFoot * CFrame.new(0, 4.725, 0), Color = GOLD, Parent = m })
-	local signFace = Part({ Name = "TrainSignFace", Size = Vector3.new(sw - 0.45, 2.85, 0.06), CFrame = signFoot * CFrame.new(0, 2.95, -0.19), Color = RGB(255, 248, 228), Shadow = false, Parent = m })
+	-- Day 15: Snipe's dark slate face with white text, readable from across the pen (the cream face read washed out)
+	local signFace = Part({ Name = "TrainSignFace", Size = Vector3.new(sw - 0.45, 2.85, 0.06), CFrame = signFoot * CFrame.new(0, 2.95, -0.19), Color = RGB(50, 56, 76), Shadow = false, Parent = m })
 	Util.SurfaceSign(signFace, "FLAP TRAINING", "", 80, { Station = "TrainBoard", PlotIndex = i })
 	local promptAt = Instance.new("Attachment")
 	promptAt.Name = "PromptAt"

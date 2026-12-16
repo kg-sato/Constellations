@@ -139,29 +139,25 @@ local function myPlot()
 	return tonumber(Players.LocalPlayer:GetAttribute("AssignedPlotIndex"))
 end
 
--- Day 15: the training sign on the pen's front fence, Snipe's "CLAY > SANDSTONE  $240K" sign: dark ink on the cream
--- face, the next level's name in Luckiest Guy, the Wing Power step under it and a price pill (green = affordable, red
--- = not yet, gold = maxed). Restyled once from the baked Title / Sub labels.
-local INK = Color3.fromRGB(48, 32, 84)
+-- Day 15: the training sign on the pen's front fence, Snipe's "CLAY > SANDSTONE  $240K" sign: white outlined text on
+-- the dark slate face, the next level's name big, the Wing Power step under it and a price pill (green = affordable,
+-- red = not yet, gold = maxed). Restyled once from the baked Title / Sub labels.
+local INK = C.White
 local PILL = { Buy = Color3.fromRGB(70, 200, 85), Short = Color3.fromRGB(230, 70, 75), Max = Color3.fromRGB(255, 190, 40) }
 local function boardPill(sign)
 	local pill = sign:FindFirstChild("Pill")
 	if pill then
 		return pill
 	end
-	for name, at in { Title = { 0.27, 0.36, Enum.Font.LuckiestGuy }, Sub = { 0.565, 0.17, UITheme.Font } } do
+	for name, at in { Title = { 0.24, 0.34 }, Sub = { 0.52, 0.17 } } do
 		local lbl = sign:FindFirstChild(name)
 		if lbl then
-			lbl.Position, lbl.Size, lbl.Font = UDim2.fromScale(0.5, at[1]), UDim2.fromScale(0.94, at[2]), at[3]
-			local s = lbl:FindFirstChildOfClass("UIStroke")
-			if s then
-				s.Enabled = false
-			end
+			lbl.Position, lbl.Size = UDim2.fromScale(0.5, at[1]), UDim2.fromScale(0.94, at[2])
 		end
 	end
-	pill = UITheme.frame(sign, { Name = "Pill", Size = UDim2.fromScale(0.66, 0.27), Position = UDim2.fromScale(0.5, 0.815), Color = PILL.Buy })
+	pill = UITheme.frame(sign, { Name = "Pill", Size = UDim2.fromScale(0.74, 0.32), Position = UDim2.fromScale(0.5, 0.8), Color = PILL.Buy })
 	UITheme.corner(pill, 0.5)
-	UITheme.stroke(pill, 0.07, INK, Enum.ApplyStrokeMode.Border)
+	UITheme.stroke(pill, 0.08, C.Black, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(pill, 0.25)
 	UITheme.icon(pill, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.26, 0.86), Position = UDim2.fromScale(0.17, 0.5), ZIndex = 3 })
 	UITheme.label(pill, { Name = "Price", Text = "", Size = UDim2.fromScale(0.64, 0.74), Position = UDim2.fromScale(0.61, 0.5), ZIndex = 4, Stroke = 0.12 })
@@ -194,7 +190,7 @@ local function setBoard(sign, owned)
 		return
 	end
 	setLabel(title, string.upper((names[n + 1] or "") .. " > " .. (names[n + 2] or "")), INK)
-	setLabel(sub, ShopConfig.LadderText("Training", (ShopConfig.LadderValue("Training", Kit.Profile().Levels))) .. " > " .. ShopConfig.LadderText("Training", nextValue) .. " WING POWER", INK)
+	setLabel(sub, ShopConfig.LadderText("Training", (ShopConfig.LadderValue("Training", Kit.Profile().Levels))) .. " > " .. ShopConfig.LadderText("Training", nextValue) .. " WING POWER", C.Cyan)
 	pill.BackgroundColor3 = if Kit.Num("Stardust", 0) >= cost then PILL.Buy else PILL.Short
 	icon.Visible = true
 	price.Position, price.Size = UDim2.fromScale(0.61, 0.5), UDim2.fromScale(0.64, 0.74)
@@ -264,10 +260,52 @@ local function setTags(sign, info, ped)
 	end
 end
 
+-- Day 15: station names in Snipe's style ("Gun Shop" in a bright gradient with a dark outline). Once per sign: the
+-- title's colour stays white so the gradient shows true.
+local TITLE_TINT = {
+	WingShop = { Color3.fromRGB(190, 246, 255), Color3.fromRGB(40, 165, 245) },
+	LaunchPad = { Color3.fromRGB(255, 244, 140), Color3.fromRGB(255, 165, 35) },
+	DailyChest = { Color3.fromRGB(255, 214, 240), Color3.fromRGB(255, 70, 165) },
+	Index = { Color3.fromRGB(235, 210, 255), Color3.fromRGB(160, 90, 245) },
+}
+local function tintTitle(sign, info)
+	local pair = TITLE_TINT[info.Kind]
+	local title = pair and sign:FindFirstChild("Title", true)
+	if title and not title:FindFirstChildOfClass("UIGradient") then
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new(pair[1], pair[2])
+		g.Rotation = 90
+		g.Parent = title
+	end
+end
+
+-- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ FLAP" in white, one line
+local function trainSign(sign, text)
+	local title, sub = sign:FindFirstChild("Title"), sign:FindFirstChild("Sub")
+	if not title then
+		return
+	end
+	if not title.RichText then
+		title.RichText = true
+		title.Position, title.Size = UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.86, 0.8)
+		if sub then
+			sub.Visible = false
+		end
+		UITheme.icon(sign, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.62), Position = UDim2.fromScale(0.15, 0.5), ZIndex = 3 })
+	end
+	setLabel(title, text, C.White)
+	local icon, w = sign:FindFirstChild("Icon"), title.AbsoluteSize.X
+	if icon and w > 0 then -- the icon hugs the text's left edge
+		local left = 0.56 - 0.86 * (title.TextBounds.X / w) / 2
+		icon.Position = UDim2.fromScale(left - (icon.AbsoluteSize.X / math.max(sign.AbsoluteSize.X, 1)) * 0.55, 0.5)
+	end
+end
+
 local function updateSign(sign, info, now)
 	local lp = Players.LocalPlayer
 	local profile = if ctxRef then ctxRef.State.Profile else {}
 	local kind = info.Kind
+	tintTitle(sign, info)
 	if kind == "Pedestal" then
 		local ped = info.Part
 		local owned = info.Plot ~= nil and info.Plot == myPlot()
@@ -307,12 +345,19 @@ local function updateSign(sign, info, now)
 		local nextWing = WingsConfig.List[tier + 1]
 		if nextWing then
 			local stardust = tonumber(lp:GetAttribute("Stardust")) or 0
-			setSign(sign, true, string.upper(nextWing.Name), C.White, UITheme.fmtShort(nextWing.Cost) .. " Stardust", if stardust >= nextWing.Cost then C.Cash else C.Gold)
+			-- Day 15: the shop's name stays big like Snipe's "Gun Shop"; the next wings and their price go under it
+			setSign(sign, true, "WING SHOP", C.White, string.upper(nextWing.Name) .. "  " .. UITheme.fmtShort(nextWing.Cost), if stardust >= nextWing.Cost then C.Cash else C.Gold)
 		else
 			setSign(sign, true, "WING SHOP", C.White, "ALL WINGS OWNED!", C.Gold)
 		end
 	elseif kind == "Train" then -- over the owner's training pinwheel, Snipe's "+5 / shot": theirs only, not over the minigame
-		setSign(sign, info.Plot == myPlot() and lp:GetAttribute("Training") ~= true, "+" .. num(Kit.trainRate() * ShopConfig.Training.PerfectPay) .. " / FLAP", C.Cyan, "STEP IN THE RING", C.White)
+		local on = info.Plot == myPlot() and lp:GetAttribute("Training") ~= true
+		if sign.Enabled ~= on then
+			sign.Enabled = on
+		end
+		if on then
+			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / FLAP', num(Kit.trainRate() * ShopConfig.Training.PerfectPay)))
+		end
 	elseif kind == "TrainBoard" then -- the training sign on the front fence: the upgrade on its owner's client only
 		setBoard(sign, info.Plot == myPlot())
 	elseif kind == "DailyChest" then

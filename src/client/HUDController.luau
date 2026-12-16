@@ -138,8 +138,10 @@ local function layoutRight(mt)
 	local t = mt.Touch
 	local k = if t then mt.M else 1
 	-- 12-08 Tap Simulator REBORN pass: about a third smaller; touch buttons 0.075 u (0.07 measured 43 px on a 20:9 phone)
-	local pillW, pillH = (if t then 0.2 else 0.15) * k, (if t then 0.05 else 0.046) * k
-	local odS = (if t then 0.075 else 0.062) * k
+	-- Day 15 (side by side with Snipe for Baddies): its right-hand button is a 0.13-tall plate; our bolt and Luck line
+	-- read tiny, so both grow and the bolt gets a plate again
+	local pillW, pillH = (if t then 0.24 else 0.3) * k, (if t then 0.056 else 0.062) * k
+	local odS = (if t then 0.08 else 0.105) * k
 	local restW, restH = (if t then 0.29 else 0.22) * k, (if t then 0.1 else 0.07) * k
 	local gap, edge, top = 0.01 * k, 0.01 * k, 0.03 * k
 	local cs = pillH * 1.35 -- clover breaking out of the Luck chip
@@ -318,8 +320,8 @@ local function buildRight(parent)
 		pst.Enabled = false
 	end
 	local ll = pill:FindFirstChild("Label")
-	if ll then
-		ll.Position = UDim2.fromScale(0.655, 0.5)
+	if ll then -- Day 15: wider, so "x1.2 LUCK" is not squeezed small by its width
+		ll.Position, ll.Size = UDim2.fromScale(0.62, 0.5), UDim2.fromScale(0.7, 0.72)
 	end
 	right.Luck, right.LuckLabel = pill, ll
 	right.Clover = UITheme.icon(g, "icon_luck", { Name = "Clover", ZIndex = 8 })
@@ -338,7 +340,7 @@ local function buildRight(parent)
 	local holder = UITheme.frame(g, { Name = "OverdriveHolder", Transparency = 1, ZIndex = 4 })
 	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = if UITheme.Flags.IconPlates then 0.4 else 0.6, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
 	UITheme.corner(glow, if UITheme.Flags.IconPlates then 0.3 else 0.5) -- Day 7: with no tile the ready glow is a round halo behind the bolt
-	local btn = UITheme.candyButton(holder, { Name = "Overdrive", Text = "0%", Kind = "Slate", Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.07, TextStroke = 0.12, ZIndex = 5, OnActivated = onOverdrivePressed, Bare = true })
+	local btn = UITheme.candyButton(holder, { Name = "Overdrive", Text = "0%", Kind = "Slate", Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.05, TextStroke = 0.18, ZIndex = 5, OnActivated = onOverdrivePressed })
 	local label = btn:FindFirstChild("Label")
 	label.Size = UDim2.fromScale(0.94, 0.3)
 	label.Position = UDim2.fromScale(0.5, 0.8)
@@ -370,7 +372,8 @@ end
 
 ---------------------------------------------------------------------------------------------------------- events
 local LINE_H = 0.048 -- Day 14 (owner: active effects too small, awkward place): 0.042 -> 0.048, bottom-left on desktop
-local LINE_R = 0.44 / LINE_H
+local LINE_W = 0.62 -- Day 15: 0.44 squeezed "SURGE RAINBOW CLOUDLANDS 0:57" to ~12 px; Snipe's boost line is as big as its money
+local LINE_R = LINE_W / LINE_H
 
 local function majorById(id)
 	for _, ev in EventsConfig.Major do
@@ -387,7 +390,7 @@ local function layoutEvents(mt)
 		return
 	end
 	local s = if mt.Touch then mt.Soft else 1
-	g.Size = UDim2.fromScale(0.44 * s, (2 * LINE_H + 0.01) * s)
+	g.Size = UDim2.fromScale(LINE_W * s, (2 * LINE_H + 0.01) * s)
 	if mt.Touch then
 		g.AnchorPoint = Vector2.new(0.5, 0)
 		g.Position = UDim2.fromScale(0.5, 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0))
@@ -619,15 +622,12 @@ local function buildCoach(parent)
 	local g = UITheme.cluster(parent, "Coach", Vector2.new(0.5, 0), "pinned under the top edge (tutorial hint)", 6, true)
 	g.Visible = false
 	g.Interactable = false
-	-- Day 12 (owner: the grey pill read dull): a solid blue pill, still never red
-	local body = UITheme.frame(g, { Name = "Pill", ZIndex = 7 })
-	UITheme.gradient(body, UITheme.Gradients.HeaderBlue, 90)
-	UITheme.corner(body, 0.5)
-	UITheme.stroke(body, 0.08, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(body, 0.12)
-	UITheme.stars(body, 0.14, 0.06, 7) -- Day 13: the wing cards' stars tile; the black outline stays (a bright pill)
+	-- Day 15 (owner, side by side with Snipe for Baddies): Snipe's "Buy new gun" / "Shoot again" is plain big white
+	-- text with a thick black outline, no pill; the blue pill read small and busy. The frame stays as the pop target.
+	local body = UITheme.frame(g, { Name = "Pill", ZIndex = 7, Transparency = 1 })
 	coach.Group, coach.Body = g, body
-	coach.Label = UITheme.label(body, { Name = "Text", Text = "", XAlign = Enum.TextXAlignment.Left, ZIndex = 10, Stroke = 0.12 })
+	coach.Label = UITheme.label(body, { Name = "Text", Text = "", ZIndex = 10, Stroke = 0.16 })
+	UITheme.shadowText(coach.Label)
 end
 
 local function layoutCoach(mt)
@@ -647,22 +647,21 @@ local function layoutCoach(mt)
 		coach.H = 0
 		return
 	end
-	local h = 0.048 * (if mt.Touch then mt.Soft else 1)
+	local h = 0.052 * (if mt.Touch then mt.Soft else 1) -- Day 15: the text itself, no pill around it (Snipe's tutorial line)
 	local cap = math.max(h * 5, coach.MaxW or 0.6 * mt.W / mt.H)
 	-- too long for the gap between the sidebar and the right cluster (phone 16:9 cut "...Go to the Wing Shop" to
 	-- "...Go to the Wing"): two lines at the same size instead. One line still scales down to fit; up to 1.2x the room
 	-- (text at >= 83% size) stays one line, measured on phone 16:9 where 1.36x was cut at the minimum size
-	local tw = TextService:GetTextSize(coach.Text, math.max(1, h * 0.6 * mt.H), coach.Label.Font, Vector2.new(1e5, 1e5)).X
-	local two = tw > (cap - h * 1.55) * mt.H * 1.2
-	-- Day 14 (owner: the top pop-ups look bad): the pill hugs its text; the per-character guess left half of it empty
-	local w = if two then cap else math.clamp(tw / mt.H + h * 1.75, h * 5, cap)
-	local ph = if two then h * 1.6 else h
+	local tw = TextService:GetTextSize(coach.Text, math.max(1, h * mt.H), coach.Label.Font, Vector2.new(1e5, 1e5)).X
+	local two = tw > cap * mt.H * 1.2
+	local w = if two then cap else math.clamp(tw / mt.H + h * 0.4, h * 5, cap)
+	local ph = if two then h * 1.9 else h
 	g.Size = UDim2.fromScale(w, ph)
 	g.Position = UDim2.fromScale(0.5, 0.025)
 	if coach.Icon then
-		UITheme.placeU(coach.Icon, w, ph, h * 0.62, ph / 2, h * 0.8, h * 0.8)
+		coach.Icon.Visible = false -- Snipe's line is text only
 	end
-	UITheme.placeU(coach.Label, w, ph, (h * 1.15 + w - h * 0.4) / 2, ph / 2, w - h * 1.55, if two then h * 1.25 else h * 0.6)
+	UITheme.placeU(coach.Label, w, ph, w / 2, ph / 2, w, ph)
 	coach.H = ph
 end
 
