@@ -692,6 +692,19 @@ local facetedPlanet = voxProp("FacetedPlanet", planet, 0.3)
 local orbitBeacon = voxProp("OrbitBeacon", beacon, 0.1)
 local skyTemple = voxProp("SkyTemple", bigIsland, 0)
 local galaxyMonolith = voxProp("GalaxyMonolith", ruinTemple, 0.08)
+-- Day 16: sections 7-9 (tools/art/sky_props.py)
+local magmaBoulder = voxProp("MagmaBoulder", asteroid, 0.6)
+local lavaSpire = voxProp("LavaSpire", monolith, 0.08)
+local magmaIsle = voxProp("MagmaIsle", thunderRock, 0.05)
+local volcanoMega = voxProp("VolcanoMega", bigIsland, 0)
+local ringHighway = voxProp("RingHighway", holoRing, 0.3)
+local frozenComet = voxProp("FrozenComet", comet, 0.4)
+local frostIsle = voxProp("FrostIsle", iceCrystal, 0.05)
+local saturnGiant = voxProp("SaturnGiant", ringedPlanet, 0.3)
+local beamRing = voxProp("BeamRing", holoRing, 0.35)
+local ufoSaucer = voxProp("UfoSaucer", satellite, 0.15)
+local techPlate = voxProp("TechPlate", satellite, 0.08)
+local mothership = voxProp("Mothership", planet, 0.05)
 local function rainbowMega(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
 	if not meshProp(m, "RainbowArch", CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), r) then
 		rainbowArc(m, pos, r, rng, zone, rot)
@@ -745,6 +758,18 @@ local K: { [string]: Kind } = {
 	SkyTemple = { Name = "SkyTemple", R = 60, Build = skyTemple },
 	GalaxyMonolith = { Name = "GalaxyMonolith", R = 60, Build = galaxyMonolith },
 	RainbowMega = { Name = "RainbowMega", R = 90, Build = rainbowMega },
+	MagmaBoulder = { Name = "MagmaBoulder", R = 14, Build = magmaBoulder },
+	LavaSpire = { Name = "LavaSpire", R = 15, Build = lavaSpire },
+	MagmaIsle = { Name = "MagmaIsle", R = 20, Build = magmaIsle },
+	VolcanoMega = { Name = "VolcanoMega", R = 60, Build = volcanoMega },
+	RingHighway = { Name = "RingHighway", R = 26, Build = ringHighway },
+	FrozenComet = { Name = "FrozenComet", R = 16, Build = frozenComet },
+	FrostIsle = { Name = "FrostIsle", R = 20, Build = frostIsle },
+	SaturnGiant = { Name = "SaturnGiant", R = 60, Build = saturnGiant },
+	BeamRing = { Name = "BeamRing", R = 22, Build = beamRing },
+	UfoSaucer = { Name = "UfoSaucer", R = 15, Build = ufoSaucer },
+	TechPlate = { Name = "TechPlate", R = 20, Build = techPlate },
+	Mothership = { Name = "Mothership", R = 60, Build = mothership },
 }
 
 -- Per-zone cluster sequence (C_Sections refs); each cluster gets 0-2 small ACCENTS props of its zone round it.
@@ -755,8 +780,11 @@ local THEMES: { { Kind } } = {
 	{ K.FacetedPlanet, K.StationModule, K.OrbitBeacon, K.HoloRing, K.FacetedPlanet, K.StationModule, K.OrbitBeacon, K.FacetedPlanet, K.HoloRing, K.StationModule, K.OrbitBeacon, K.FacetedPlanet },
 	{ K.MoonRock, K.IceCrystal, K.MoonRock, K.MoonArch, K.IceCrystal, K.MoonRock, K.IceCrystal, K.MoonRock, K.MoonArch, K.IceCrystal, K.MoonRock, K.IceCrystal },
 	{ K.RuinPillar, K.CosmicCrystal, K.Nebula, K.Comet, K.Asteroid, K.RuinPillar, K.Comet, K.Nebula, K.CosmicCrystal, K.Asteroid, K.RuinPillar, K.Comet },
+	{ K.MagmaIsle, K.MagmaBoulder, K.LavaSpire, K.MagmaBoulder, K.MagmaIsle, K.LavaSpire, K.MagmaBoulder, K.MagmaIsle, K.LavaSpire, K.MagmaBoulder, K.MagmaIsle, K.LavaSpire },
+	{ K.FrostIsle, K.FrozenComet, K.RingHighway, K.IceCrystal, K.FrostIsle, K.FrozenComet, K.IceCrystal, K.RingHighway, K.FrostIsle, K.FrozenComet, K.IceCrystal, K.FrostIsle },
+	{ K.TechPlate, K.UfoSaucer, K.BeamRing, K.TechPlate, K.UfoSaucer, K.BeamRing, K.TechPlate, K.UfoSaucer, K.TechPlate, K.BeamRing, K.UfoSaucer, K.TechPlate },
 }
-local ACCENTS: { Kind } = { K.Cloud, K.CandyCloud, K.StormPuff, K.MoonRock, K.IceCrystal, K.Comet }
+local ACCENTS: { Kind } = { K.Cloud, K.CandyCloud, K.StormPuff, K.MoonRock, K.IceCrystal, K.Comet, K.MagmaBoulder, K.FrozenComet, K.UfoSaucer }
 -- Two far mega-landmarks per zone (centred 150-300 studs off the corridor line, 2x size): { kind, side }.
 local LANDMARKS: { { { any } } } = {
 	{ { K.BigIsland, "L" }, { K.CloudBank, "R" } },
@@ -765,6 +793,9 @@ local LANDMARKS: { { { any } } } = {
 	{ { K.FacetedPlanet, "L" }, { K.StationModule, "D" } }, -- Day 3: the stepped-voxel station, not the plain-ball Earth
 	{ { K.BigMoon, "R" }, { K.CraterIsle, "L" } },
 	{ { K.RuinTemple, "U" }, { K.Astrolabe, "R" } },
+	{ { K.MagmaIsle, "L" }, { K.LavaSpire, "R" } },
+	{ { K.RingHighway, "U" }, { K.FrostIsle, "R" } },
+	{ { K.TechPlate, "D" }, { K.UfoSaucer, "L" } },
 }
 
 -- Day 3 P6: one distant mega silhouette per zone, 250-450 studs off the corridor line at 3x its kind size, for parallax
@@ -776,6 +807,9 @@ local MEGAS: { { any } } = {
 	{ K.FacetedPlanet, "R" },
 	{ K.BigMoon, "L" },
 	{ K.GalaxyMonolith, "L" },
+	{ K.VolcanoMega, "R" },
+	{ K.SaturnGiant, "L" },
+	{ K.Mothership, "U" },
 }
 
 -- World position of a cluster of radius r at corridor (s, ox, oy), pushed sideways if a big radius brought it into
@@ -926,6 +960,9 @@ local SEA: { { any } } = { -- colour, transparency, Neon, variant
 	{ RGB(80, 110, 235), 0.6, true, "LayeredDeck" },
 	{ RGB(170, 180, 240), 0.55, true, "WispyRibbon" },
 	{ RGB(160, 80, 230), 0.6, true, "LayeredDeck" },
+	{ RGB(255, 110, 40), 0.55, true, "LayeredDeck" }, -- Day 16: lava glow
+	{ RGB(150, 220, 255), 0.6, true, "WispyRibbon" }, -- ice dust
+	{ RGB(90, 255, 150), 0.7, true, "LayeredDeck" }, -- neon haze
 }
 local function cloudSea(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number)
 	local CM = ctx.CorridorMath
@@ -956,7 +993,7 @@ end
 -- and SpawnPlan are frozen): the walls stand about 170 studs out, well past every prop. They stand upright and step up
 -- with the 20 degree climb, overlap, vary in size and distance, and leave a gap where the section's giant landmark
 -- stands behind them. One Atomic model per section, so a section's walls stream in together.
-local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag" }
+local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull" }
 -- Day 5 wider window: the walls stand 40 further out and are 1.2x bigger, so they fill the same share of the view
 local WALL_STEP = 245 -- corridor studs between wall centres (205 until Day 5; a wall is 260 studs x its scale)
 local WALL_OFF = 250 -- a wall centre's distance from the corridor line (210 until Day 5)
@@ -964,7 +1001,7 @@ local WALL_CLEAR_S = 120 -- no wall before this s: the hub island
 -- Day 4: each section's walls are stretched upward about their centre (top higher, foot lower), so the wedge of sky
 -- left above the valley narrows and the foot meets the valley floor; more on the lower meshes and in the two sections
 -- that measured the least scenery (Thunder Spire, Zodiac Nebula). Parts keep their place across and along the wall.
-local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.4, 1.65 } -- Day 5: sections 5 and 6 taller (1.35 and 1.4 before) for the wider window
+local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.4, 1.65, 1.4, 1.5, 1.45 } -- Day 5: sections 5 and 6 taller (1.35 and 1.4 before) for the wider window
 local function stretchUp(a: Model, tall: number)
 	local pivot = a:GetPivot()
 	for _, d in a:GetDescendants() do

@@ -17,7 +17,7 @@ import studlib as S
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "assets", "models", "SculptPets")
-SEAT = {"CloudSlime": 2.9}  # the drop narrows to a tip: stand near the tip, not inside the cone
+SEAT = {"CloudSlime": 2.9, "SaucerSquid": 7.1}  # SaucerSquid: on the glass dome, not inside the saucer disc  # the drop narrows to a tip: stand near the tip, not inside the cone
 
 
 def polys(o):

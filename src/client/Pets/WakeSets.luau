@@ -60,8 +60,23 @@ local DRESS: { { Row } } = {
 		{ "CryoShard", 12, 0, 8, 10, 0.38, "g" }, { "CryoShard", -12.5, 0, 7.5, 130, 0.28, "g" },
 		{ "ArmillaryRing", 0, 80, -290, 0, 1.1, "s" }, { "SkyTemple", -140, 70, -230, 30, 1.5, "s" }, { "VoidRift", 130, 100, -220, -30, 2.4, "s" }, { "CrystalComet", 60, 120, -170, -60, 1.6, "s" },
 	},
+	{ -- 7 Mars Magma Core (Day 16): a basalt shelf over the lava
+		{ "BasaltSpire", -13, 0, -19, 15, 0.6, "g" }, { "BasaltSpire", 16, 0, -22, 200, 0.75, "g" }, { "LunarAsteroid", -21, 0, -12, 30, 0.5, "g" }, { "LunarAsteroid", 20, 0, -10, 160, 0.45, "g" },
+		{ "BasaltSpire", 12.5, 0, 8, 100, 0.26, "g" }, { "LunarAsteroid", -12, 0, 8.5, 70, 0.3, "g" },
+		{ "VolcanoMega", 120, 60, -320, -25, 1.6, "s" }, { "MagmaIsle", -110, 75, -200, 30, 1.4, "s" }, { "LunarAsteroid", -70, 70, -130, 10, 1.6, "s", 0.5 }, { "LunarAsteroid", 60, 95, -160, 50, 2, "s", 0.5 }, { "LunarAsteroid", -120, 120, -200, 80, 2.4, "s", 0.5 },
+	},
+	{ -- 8 Saturnian Ice Rings: an ice floe under the ring
+		{ "CryoShard", -12, 0, -18, 40, 0.6, "g" }, { "CryoShard", 13, 0, -20, 200, 0.7, "g" }, { "CryoShard", 0, 0, -34, 90, 0.9, "g" }, { "CryoShard", -22, 0, -30, 10, 0.8, "g" },
+		{ "CryoShard", 12, 0, 8, 10, 0.38, "g" }, { "CryoShard", -12.5, 0, 7.5, 130, 0.28, "g" },
+		{ "SaturnGiant", -130, 130, -420, 15, 2.4, "s" }, { "RingHighway", 40, 90, -260, 70, 1.4, "s" }, { "CrystalComet", 80, 120, -170, -60, 1.8, "s" }, { "CrystalComet", -70, 110, -150, 40, 1.4, "s" },
+	},
+	{ -- 9 Cyber Mothership: the hangar deck
+		{ "StationModule", -17, 0, -22, 25, 0.6, "g" }, { "OrbitBeacon", 14, 0, -18, 0, 0.55, "g" }, { "OrbitBeacon", -22, 0, -35, 0, 0.65, "g" },
+		{ "LampPost", -8.5, 0, -10, 0, 1.2, "g" }, { "LampPost", 8.5, 0, -10, 0, 1.2, "g" }, { "Crates", -12, 0, -6, 20, 0.9, "g" }, { "Crates", 13, 0, -7, -35, 0.9, "g" },
+		{ "Mothership", 0, 130, -380, 0, 1.8, "s" }, { "UfoSaucer", 110, 90, -200, -20, 1.4, "s" }, { "BeamRing", -90, 70, -230, 20, 1.2, "s" }, { "StarRing", -80, 120, -170, 30, 1.4, "s" }, { "StarRing", 70, 140, -150, -40, 1.1, "s" },
+	},
 }
-local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag" }
+local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull" }
 -- the horizon: x, z, how high its top stands over the grass, its scale
 local HORIZON = { { -215, -190, 44, 1.3 }, { 0, -285, 62, 1.45 }, { 215, -190, 50, 1.3 } }
 
@@ -73,6 +88,9 @@ local AMBIENT: { { any } } = {
 	{ "vfx_star4", 4, Vector3.new(40, 12, 30), Vector3.new(0, 8, -10), RGB(180, 235, 255), 0.35, 5, 0.4, 0, 0.3 },
 	{ "vfx_dust", 3, Vector3.new(34, 1, 28), Vector3.new(0, 0.4, -8), RGB(225, 225, 240), 0.9, 7, 0.7, 0.05, 0.75 },
 	{ "vfx_twinkle_fb", 6, Vector3.new(38, 14, 30), Vector3.new(0, 8, -10), RGB(235, 190, 255), 0.6, 3, 0.4, 0, 0.2 },
+	{ "vfx_spark", 8, Vector3.new(40, 1, 32), Vector3.new(0, 0.5, -8), RGB(255, 140, 50), 0.4, 4, 3, 0.6, 0.1 }, -- 7: embers rising
+	{ "vfx_dust", 6, Vector3.new(44, 1, 34), Vector3.new(0, 18, -8), RGB(235, 248, 255), 0.5, 7, 1.4, -0.4, 0.2 }, -- 8: snow
+	{ "vfx_star4", 5, Vector3.new(38, 14, 30), Vector3.new(0, 8, -10), RGB(110, 255, 170), 0.35, 4, 0.5, 0, 0.25 }, -- 9: neon motes
 }
 
 type Set = { model: Model, moves: { { m: Model, at: CFrame, drift: number, spin: number } }, glows: { BasePart }, rows: number }
@@ -212,6 +230,45 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 			part(m, Vector3.new(0.5, h, 0.5), CFrame.new(x, h * 0.4, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-16)) * CFrame.Angles(0, 0.8, 0), if i % 3 == 0 then RGB(120, 240, 255) else RGB(214, 130, 255), if i % 3 == 0 then NEON else SMOOTH)
 		end)
 		return { glow }
+	end,
+	function(m, _, rng) -- 7 Mars Magma Core: basalt with lava in its cracks
+		disc(m, 0, -0.6, 10, 0.06, RGB(58, 40, 44))
+		disc(m, 0, -0.6, 7.6, 0.11, RGB(80, 52, 50))
+		local glow = {}
+		for i = 1, 6 do
+			local a = i / 6 * 2 * math.pi + 0.3
+			local c = part(m, Vector3.new(0.16, 0.06, rng:NextNumber(2, 3.4)), CFrame.new(math.cos(a) * 4.6, 0.1, math.sin(a) * 4.6) * CFrame.Angles(0, -a + math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0), RGB(255, 120, 40), NEON)
+			table.insert(glow, c)
+		end
+		ring(9, 5.6, rng, function(x, z)
+			local s = rng:NextNumber(0.7, 1.6)
+			part(m, Vector3.new(s, s * 0.8, s), CFrame.new(x, s * 0.25, z) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 3), 0), RGB(66, 44, 46):Lerp(RGB(110, 60, 50), rng:NextNumber()))
+		end)
+		return glow
+	end,
+	function(m, _, rng) -- 8 Saturnian Ice Rings: an ice floe with a gold ring round the bed
+		disc(m, 0, -0.6, 9.6, 0.06, RGB(170, 215, 245))
+		disc(m, 0, -0.6, 7.4, 0.11, RGB(225, 242, 255))
+		local rim = disc(m, 0, -0.6, 8.4, 0.16, RGB(255, 210, 90), NEON)
+		rim.Transparency = 0.35
+		disc(m, 0, -0.6, 8.0, 0.2, RGB(225, 242, 255))
+		ring(12, 5.4, rng, function(x, z, i, a) -- ice shards leaning outward
+			local h = rng:NextNumber(0.8, 2)
+			part(m, Vector3.new(0.5, h, 0.5), CFrame.new(x, h * 0.4, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-14)) * CFrame.Angles(0, 0.8, 0), if i % 4 == 0 then RGB(140, 235, 255) else RGB(205, 238, 255), if i % 4 == 0 then NEON else SMOOTH)
+		end)
+		return { rim }
+	end,
+	function(m) -- 9 Cyber Mothership: a hangar deck with a neon rim
+		local deck = RGB(44, 44, 62)
+		part(m, Vector3.new(13, 0.24, 13), CFrame.new(0, 0, -0.6), deck)
+		part(m, Vector3.new(13, 0.2, 13), CFrame.new(0, 0, -0.6) * CFrame.Angles(0, math.rad(45), 0), deck:Lerp(BLACK, 0.15))
+		local rim = disc(m, 0, -0.6, 9.4, 0.16, RGB(90, 255, 150), NEON)
+		disc(m, 0, -0.6, 8.9, 0.2, deck:Lerp(WHITE, 0.1))
+		local glow = { rim }
+		for _, x in { -3.5, 3.5 } do -- violet light strips either side of the bed
+			table.insert(glow, part(m, Vector3.new(0.3, 0.08, 6), CFrame.new(x, 0.3, -0.6), RGB(170, 90, 255), NEON))
+		end
+		return glow
 	end,
 }
 

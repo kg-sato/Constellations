@@ -238,5 +238,365 @@
    255
   ],
   "section": "mega"
+ },
+ "MagmaBoulder": {
+  "tris": 1546,
+  "size": [
+   20.0,
+   15.0,
+   15.0
+  ],
+  "objects": [
+   "MagmaBoulder",
+   "MagmaBoulderGlow"
+  ],
+  "centres": {
+   "MagmaBoulder": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "MagmaBoulderGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   120,
+   40
+  ],
+  "section": 7
+ },
+ "LavaSpire": {
+  "tris": 2012,
+  "size": [
+   14.0,
+   34.5,
+   14.0
+  ],
+  "objects": [
+   "LavaSpire",
+   "LavaSpireGlow"
+  ],
+  "centres": {
+   "LavaSpire": [
+    0.0,
+    -1.5,
+    0.0
+   ],
+   "LavaSpireGlow": [
+    -0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "glow_color": [
+   255,
+   120,
+   40
+  ],
+  "section": 7
+ },
+ "MagmaIsle": {
+  "tris": 1708,
+  "size": [
+   34.0,
+   29.0,
+   34.0
+  ],
+  "objects": [
+   "MagmaIsle",
+   "MagmaIsleGlow"
+  ],
+  "centres": {
+   "MagmaIsle": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "MagmaIsleGlow": [
+    -1.0,
+    3.0,
+    -1.0
+   ]
+  },
+  "glow_color": [
+   255,
+   120,
+   40
+  ],
+  "section": 7
+ },
+ "VolcanoMega": {
+  "tris": 1912,
+  "size": [
+   56.0,
+   68.0,
+   56.0
+  ],
+  "objects": [
+   "VolcanoMega",
+   "VolcanoMegaGlow"
+  ],
+  "centres": {
+   "VolcanoMega": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "VolcanoMegaGlow": [
+    0.0,
+    6.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   120,
+   40
+  ],
+  "section": "mega"
+ },
+ "RingHighway": {
+  "tris": 2180,
+  "size": [
+   52.0,
+   53.3,
+   7.8
+  ],
+  "objects": [
+   "RingHighway",
+   "RingHighwayGlow"
+  ],
+  "centres": {
+   "RingHighway": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RingHighwayGlow": [
+    0.0,
+    0.65,
+    0.0
+   ]
+  },
+  "glow_color": [
+   120,
+   225,
+   255
+  ],
+  "section": 8
+ },
+ "FrozenComet": {
+  "tris": 724,
+  "size": [
+   10.0,
+   10.0,
+   29.0
+  ],
+  "objects": [
+   "FrozenComet",
+   "FrozenCometGlow"
+  ],
+  "centres": {
+   "FrozenComet": [
+    0.0,
+    0.0,
+    -2.5
+   ],
+   "FrozenCometGlow": [
+    0.0,
+    0.0,
+    3.5
+   ]
+  },
+  "glow_color": [
+   120,
+   225,
+   255
+  ],
+  "section": 8
+ },
+ "FrostIsle": {
+  "tris": 2420,
+  "size": [
+   34.0,
+   38.5,
+   32.0
+  ],
+  "objects": [
+   "FrostIsle",
+   "FrostIsleGlow"
+  ],
+  "centres": {
+   "FrostIsle": [
+    0.0,
+    -3.25,
+    0.0
+   ],
+   "FrostIsleGlow": [
+    -0.5,
+    12.25,
+    1.0
+   ]
+  },
+  "glow_color": [
+   120,
+   225,
+   255
+  ],
+  "section": 8
+ },
+ "SaturnGiant": {
+  "tris": 2246,
+  "size": [
+   52.0,
+   24.0,
+   52.0
+  ],
+  "objects": [
+   "SaturnGiant",
+   "SaturnGiantGlow"
+  ],
+  "centres": {
+   "SaturnGiant": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "SaturnGiantGlow": [
+    -2.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   120,
+   225,
+   255
+  ],
+  "section": "mega"
+ },
+ "BeamRing": {
+  "tris": 2416,
+  "size": [
+   42.5,
+   42.5,
+   10.0
+  ],
+  "objects": [
+   "BeamRing",
+   "BeamRingGlow"
+  ],
+  "centres": {
+   "BeamRing": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "BeamRingGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   90,
+   255,
+   150
+  ],
+  "section": 9
+ },
+ "UfoSaucer": {
+  "tris": 2004,
+  "size": [
+   15.0,
+   16.5,
+   15.0
+  ],
+  "objects": [
+   "UfoSaucer",
+   "UfoSaucerGlow"
+  ],
+  "centres": {
+   "UfoSaucer": [
+    0.0,
+    4.25,
+    0.0
+   ],
+   "UfoSaucerGlow": [
+    0.0,
+    -2.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   90,
+   255,
+   150
+  ],
+  "section": 9
+ },
+ "TechPlate": {
+  "tris": 912,
+  "size": [
+   27.0,
+   16.0,
+   19.0
+  ],
+  "objects": [
+   "TechPlate",
+   "TechPlateGlow"
+  ],
+  "centres": {
+   "TechPlate": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TechPlateGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   90,
+   255,
+   150
+  ],
+  "section": 9
+ },
+ "Mothership": {
+  "tris": 2444,
+  "size": [
+   72.0,
+   54.0,
+   72.0
+  ],
+  "objects": [
+   "Mothership",
+   "MothershipGlow"
+  ],
+  "centres": {
+   "Mothership": [
+    0.0,
+    11.0,
+    0.0
+   ],
+   "MothershipGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   90,
+   255,
+   150
+  ],
+  "section": "mega"
  }
 }

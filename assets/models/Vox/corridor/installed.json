@@ -126,5 +126,29 @@
  "TeslaCoil": {
   "sha": "a15636f704afd92f18b83694f648a9b70b7d5deb",
   "assetId": "109139578083222"
+ },
+ "ArchGate_7": {
+  "sha": "bd5ceb485f262dd2ea580ecd20473f28c09316d3",
+  "assetId": "102018247177180"
+ },
+ "ArchGate_8": {
+  "sha": "ac8e4e424c3e7ceee99c082124e4ef79db9b3120",
+  "assetId": "118349205431468"
+ },
+ "ArchGate_9": {
+  "sha": "22d4cd3c91b87d303901daca634cdd23dcb71f46",
+  "assetId": "103082384997333"
+ },
+ "Pickup_MagmaGem": {
+  "sha": "c515586aef76e17981d70ab6fb11bc0be2f9921b",
+  "assetId": "112262479288906"
+ },
+ "Pickup_IceComet": {
+  "sha": "7ecdf2e13a77f6e7d96c86a9e50fa8f0b0d22768",
+  "assetId": "116036344216143"
+ },
+ "Pickup_PowerCell": {
+  "sha": "98a7549f60ca46064e4b1db8a16198abcfbae606",
+  "assetId": "75901256298279"
  }
 }

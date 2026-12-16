@@ -3785,5 +3785,372 @@
   "assetId": "88578111439646",
   "name": "Constellation_VoxelWing_GalaxyWings",
   "time": "2026-12-15 11:34"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_7.glb",
+  "type": "Model",
+  "assetId": "102018247177180",
+  "name": "Constellation ArchGate_7",
+  "time": "2026-12-16 12:45"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_8.glb",
+  "type": "Model",
+  "assetId": "118349205431468",
+  "name": "Constellation ArchGate_8",
+  "time": "2026-12-16 12:45"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_9.glb",
+  "type": "Model",
+  "assetId": "103082384997333",
+  "name": "Constellation ArchGate_9",
+  "time": "2026-12-16 12:46"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_MagmaGem.glb",
+  "type": "Model",
+  "assetId": "112262479288906",
+  "name": "Constellation Pickup_MagmaGem",
+  "time": "2026-12-16 12:46"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_IceComet.glb",
+  "type": "Model",
+  "assetId": "116036344216143",
+  "name": "Constellation Pickup_IceComet",
+  "time": "2026-12-16 12:47"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_PowerCell.glb",
+  "type": "Model",
+  "assetId": "75901256298279",
+  "name": "Constellation Pickup_PowerCell",
+  "time": "2026-12-16 12:47"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "115931068155478",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "92081203147214",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "95706787508891",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "125263864895099",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "115213637370516",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "113848390862392",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "88769932605697",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "98634996180215",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "82166437091861",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "122459034019729",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "103860469721353",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "107521523330838",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "108705721690431",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "70370412635946",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "118800843132460",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "85599407490440",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "96830419470277",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "109949031601567",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\MagmaWings.glb",
+  "type": "Model",
+  "assetId": "87012891002911",
+  "name": "Constellation_VoxelWing_MagmaWings",
+  "time": "2026-12-16 12:54"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\SaturnWings.glb",
+  "type": "Model",
+  "assetId": "129987260357554",
+  "name": "Constellation_VoxelWing_SaturnWings",
+  "time": "2026-12-16 12:55"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\CyberWings.glb",
+  "type": "Model",
+  "assetId": "114729935150318",
+  "name": "Constellation_VoxelWing_CyberWings",
+  "time": "2026-12-16 12:56"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\MagmaBoulder.glb",
+  "type": "Model",
+  "assetId": "83084595175615",
+  "name": "Constellation_SkyProp_MagmaBoulder",
+  "time": "2026-12-16 13:01"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LavaSpire.glb",
+  "type": "Model",
+  "assetId": "96050954880859",
+  "name": "Constellation_SkyProp_LavaSpire",
+  "time": "2026-12-16 13:02"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\MagmaIsle.glb",
+  "type": "Model",
+  "assetId": "88736715226316",
+  "name": "Constellation_SkyProp_MagmaIsle",
+  "time": "2026-12-16 13:03"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\VolcanoMega.glb",
+  "type": "Model",
+  "assetId": "107379710407755",
+  "name": "Constellation_SkyProp_VolcanoMega",
+  "time": "2026-12-16 13:04"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\RingHighway.glb",
+  "type": "Model",
+  "assetId": "118862462559050",
+  "name": "Constellation_SkyProp_RingHighway",
+  "time": "2026-12-16 13:05"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\FrozenComet.glb",
+  "type": "Model",
+  "assetId": "138629473177006",
+  "name": "Constellation_SkyProp_FrozenComet",
+  "time": "2026-12-16 13:05"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\FrostIsle.glb",
+  "type": "Model",
+  "assetId": "97773051929792",
+  "name": "Constellation_SkyProp_FrostIsle",
+  "time": "2026-12-16 13:06"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\SaturnGiant.glb",
+  "type": "Model",
+  "assetId": "103036418129037",
+  "name": "Constellation_SkyProp_SaturnGiant",
+  "time": "2026-12-16 13:07"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\BeamRing.glb",
+  "type": "Model",
+  "assetId": "75941243761624",
+  "name": "Constellation_SkyProp_BeamRing",
+  "time": "2026-12-16 13:08"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\UfoSaucer.glb",
+  "type": "Model",
+  "assetId": "132945745447316",
+  "name": "Constellation_SkyProp_UfoSaucer",
+  "time": "2026-12-16 13:09"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\TechPlate.glb",
+  "type": "Model",
+  "assetId": "121386848539728",
+  "name": "Constellation_SkyProp_TechPlate",
+  "time": "2026-12-16 13:10"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\MagmaCliff.glb",
+  "type": "Model",
+  "assetId": "124406505809295",
+  "name": "Constellation_SectionWall_MagmaCliff",
+  "time": "2026-12-16 13:11"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\GlacierRing.glb",
+  "type": "Model",
+  "assetId": "110932723479723",
+  "name": "Constellation_SectionWall_GlacierRing",
+  "time": "2026-12-16 13:12"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\MothershipHull.glb",
+  "type": "Model",
+  "assetId": "72562635016404",
+  "name": "Constellation_SectionWall_MothershipHull",
+  "time": "2026-12-16 13:12"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\TechPlate.glb",
+  "type": "Model",
+  "assetId": "135876064084833",
+  "name": "Constellation_SkyProp_TechPlate",
+  "time": "2026-12-16 13:14"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\Mothership.glb",
+  "type": "Model",
+  "assetId": "97152159385846",
+  "name": "Constellation_SkyProp_Mothership",
+  "time": "2026-12-16 13:14"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\MagmaHound.glb",
+  "type": "Model",
+  "assetId": "133409137887462",
+  "name": "Constellation_SculptPet_MagmaHound",
+  "time": "2026-12-16 13:15"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\LavaTortoise.glb",
+  "type": "Model",
+  "assetId": "89893465391469",
+  "name": "Constellation_SculptPet_LavaTortoise",
+  "time": "2026-12-16 13:16"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\PlasmaRex.glb",
+  "type": "Model",
+  "assetId": "119413934328114",
+  "name": "Constellation_SculptPet_PlasmaRex",
+  "time": "2026-12-16 13:17"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\EmberWyrm.glb",
+  "type": "Model",
+  "assetId": "87540490705317",
+  "name": "Constellation_SculptPet_EmberWyrm",
+  "time": "2026-12-16 13:18"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SnowPenguin.glb",
+  "type": "Model",
+  "assetId": "109981985901538",
+  "name": "Constellation_SculptPet_SnowPenguin",
+  "time": "2026-12-16 13:19"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\FrostYeti.glb",
+  "type": "Model",
+  "assetId": "84589159987433",
+  "name": "Constellation_SculptPet_FrostYeti",
+  "time": "2026-12-16 13:19"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CrystalWhale.glb",
+  "type": "Model",
+  "assetId": "110878680978183",
+  "name": "Constellation_SculptPet_CrystalWhale",
+  "time": "2026-12-16 13:20"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\AuroraStag.glb",
+  "type": "Model",
+  "assetId": "117735826926184",
+  "name": "Constellation_SculptPet_AuroraStag",
+  "time": "2026-12-16 13:20"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\HoverBot.glb",
+  "type": "Model",
+  "assetId": "139958600063977",
+  "name": "Constellation_SculptPet_HoverBot",
+  "time": "2026-12-16 13:20"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CyberAlien.glb",
+  "type": "Model",
+  "assetId": "129188648685238",
+  "name": "Constellation_SculptPet_CyberAlien",
+  "time": "2026-12-16 13:21"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\LaserPanther.glb",
+  "type": "Model",
+  "assetId": "127651626471989",
+  "name": "Constellation_SculptPet_LaserPanther",
+  "time": "2026-12-16 13:21"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SaucerSquid.glb",
+  "type": "Model",
+  "assetId": "102742578802680",
+  "name": "Constellation_SculptPet_SaucerSquid",
+  "time": "2026-12-16 13:21"
  }
 ]

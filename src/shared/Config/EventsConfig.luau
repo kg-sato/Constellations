@@ -4,7 +4,7 @@
 
 local EventsConfig = {}
 
--- Reachable Surge: every CycleSeconds the server picks a zone players can reach (1..min(best zone of players)+1, max 6)
+-- Reachable Surge: every CycleSeconds the server picks a zone players can reach (1..min(best zone of players)+1, at most the last zone)
 -- and boosts it for ActiveSeconds: landings in that zone get +LuckAdd additive luck and x StardustMult flight Stardust.
 EventsConfig.Surge = { CycleSeconds = 180, ActiveSeconds = 60, LuckAdd = 0.5, StardustMult = 2, Ref = "REF-171" }
 
@@ -79,7 +79,7 @@ EventsConfig.Chests = {
 	["6h"] = { CooldownSeconds = 6 * 3600, BaseStardust = 250, PenMinutes = 10, OverdrivePct = 15 },
 	["24h"] = { CooldownSeconds = 24 * 3600, BaseStardust = 800, PenMinutes = 30, OverdrivePct = 40 },
 }
-EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120 }
+EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120, 300, 750, 1900 }
 
 -- Day 11: what a gift (a Daily.Rewards or Chests entry) pays: its base x the best section's multiplier, or PenMinutes of
 -- what the pen earns if that is more. Before, the three chests paid 5,050 in the first minutes (the second wings cost
@@ -92,7 +92,7 @@ end
 
 -- Index section cleared (HubAction "ClaimIndexReward"): the first one claimed +1 pen space, later ones +SpeedPct speed;
 -- every one also Stardust[zoneId].
-EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7 } }
+EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7, 5e8, 6e9, 8e10 } }
 
 -- Rested Bonus: offline time banks RestedSeconds (cap 24 h); ClaimRestedBonus pays pedestal income for
 -- RestedSeconds x RestedRate (positively framed, never a penalty).

@@ -411,7 +411,7 @@ local function updateSign(sign, info, now)
 			local rc = (PetsConfig.Rarities[rarity] and PetsConfig.Rarities[rarity].Color) or C.White
 			local oneIn = tonumber(ped:GetAttribute("PetOneIn")) or 0
 			setSign(sign, shown, (def and def.Name) or species, rc, "+" .. num(ped:GetAttribute("IncomePerSec")) .. "/s"
-				.. (if oneIn > 0 then "  1 in " .. LuckMath.FormatOneIn(oneIn) else ""), C.Cash)
+				.. (if oneIn > 0 then "  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn)) else ""), C.Cash)
 		end
 		setTags(sign, info, ped)
 	elseif kind == "Banner" then

@@ -666,6 +666,98 @@ S.MoonRabbit = { -- floaty low-gravity hops, ear twitches, a turning halo; trick
 	},
 }
 
+S.MagmaHound = { -- a panting stand with a flickering flame mane, ear flicks and a wagging ember tail; trick: a fiery shake-off
+	tier = 4,
+	trick = "fire shake",
+	dur = 1.8,
+	burstAt = 0.45,
+	idle = function(h: Data, t: number, a: number): CFrame
+		local pant = math.sin(t * 7)
+		h.jaw += (0.12 + 0.06 * pant) * a
+		h.tailY += 0.35 * math.sin(t * 6) * a
+		h.maneP += 0.06 * math.sin(t * 11) * a
+		h.maneR += 0.05 * math.sin(t * 8.3) * a
+		h.earR += 0.25 * pulse(t + 0.6, 2.7, 0.2) * a
+		h.headY += 0.1 * math.sin(t * 0.7) * a
+		return CFrame.new(0, h.h * 0.008 * pant * a, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local e = bell(u)
+		local shake = math.sin(u * 46) * e
+		h.headR += 0.45 * shake
+		h.maneR += 0.4 * shake
+		h.earR += 0.6 * e
+		h.tailY += 0.6 * shake
+		h.jaw += 0.3 * e
+		return CFrame.new(0, h.h * 0.04 * e, 0) * about(h.h * 0.5, 0, 0, 0, 0.12 * shake)
+	end,
+	aura = {
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.6, life = NR(0.8, 1.3), size = 0.22, speed = NR(0.6, 1.2), spread = Vector2.new(25, 25), accel = V(0, 1.2, 0), color = cs(rgb(255, 230, 120), rgb(255, 90, 30)) },
+		{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 0.4, life = NR(0.5, 0.8), size = 0.5, grow = 0.4, speed = NR(0.6, 1.1), accel = V(0, 1.5, 0), at = "head", color = cs(rgb(255, 220, 80), rgb(255, 90, 30)), alpha = 0.2 },
+	},
+	burst = {
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 18, life = NR(0.5, 0.9), size = 0.3, speed = NR(5, 8), drag = 3, accel = V(0, -4, 0), color = cs(rgb(255, 240, 150), rgb(255, 100, 30)) },
+		{ tex = "vfx_burst_fb", alt = "vfx_glow", book = "once", amount = 1, life = NR(0.5, 0.6), size = 1.6, grow = 1.4, at = "head", color = cs(rgb(255, 220, 80), rgb(255, 90, 30)), alpha = 0.15 },
+	},
+}
+
+S.SnowPenguin = { -- a side-to-side waddle sway, happy flipper flaps and a swinging scarf; trick: a spinning belly slide
+	tier = 4,
+	trick = "belly slide",
+	dur = 2,
+	burstAt = 0.3,
+	idle = function(h: Data, t: number, a: number): CFrame
+		local s = math.sin(t * 3.2)
+		h.wingR += (0.15 + 0.5 * pulse(t, 3.4, 0.5)) * a
+		h.headR += 0.08 * s * a
+		h.tailY += 0.2 * math.sin(t * 6.4) * a
+		return CFrame.new(0, h.h * 0.01 * math.abs(s) * a, 0) * CFrame.Angles(0, 0, 0.08 * s * a)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local down = smooth(seg(u, 0, 0.2)) * (1 - smooth(seg(u, 0.85, 1)))
+		local yaw = smooth(seg(u, 0.2, 0.85)) * PI2
+		h.wingR += 0.9 * down
+		h.headP += 0.4 * down
+		return CFrame.new(0, h.h * 0.15 * down, 0) * about(h.h * 0.35, 0, -1.1 * down, yaw, 0)
+	end,
+	aura = {
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.6, life = NR(1.6, 2.4), size = 0.26, speed = NR(0.1, 0.3), accel = V(0, -0.3, 0), spin = NR(-40, 40), color = cs(rgb(240, 250, 255), rgb(150, 210, 255)) },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_spark", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.22, color = cs(WHITE, rgb(255, 200, 60)) },
+	},
+	burst = {
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 16, life = NR(0.7, 1.2), size = 0.35, speed = NR(3, 6), spread = Vector2.new(70, 70), drag = 3, accel = V(0, -2, 0), spin = NR(-120, 120), at = "feet", color = cs(rgb(240, 250, 255), rgb(150, 210, 255)) },
+		{ tex = "vfx_ring", amount = 1, life = NR(0.5, 0.5), size = 1.2, grow = 3.5, flat = true, at = "feet", color = cs(rgb(170, 225, 255)), alpha = 0.25 },
+	},
+}
+
+S.HoverBot = { -- a hover bob with servo glances and antenna-ear twitches, the hover ring always turning; trick: a happy double spin hop
+	tier = 4,
+	trick = "happy spin",
+	dur = 1.8,
+	burstAt = 0.5,
+	idle = function(h: Data, t: number, a: number): CFrame
+		h.spin += (1.5 * t) % PI2
+		h.earR += 0.3 * pulse(t + 0.4, 2.1, 0.15) * a
+		local look = steps(t, 1.3, MECH_LOOK, 0.15)
+		return CFrame.new(0, h.h * 0.05 * math.sin(t * 1.7) * a, 0)
+			* CFrame.Angles(0.05 * math.sin(t * 1.1) * a, 0.5 * look * a, 0.04 * math.sin(t * 1.3) * a)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local e = bell(u)
+		h.spin += 10 * smooth(u)
+		h.earR += 0.6 * e
+		return CFrame.new(0, h.h * 0.4 * arc(u), 0) * CFrame.Angles(0, smooth(u) * PI2 * 2, 0)
+	end,
+	aura = {
+		{ tex = "vfx_spark", amount = 0.55, life = NR(0.4, 0.7), size = 0.24, speed = NR(0, 0.4), color = cs(WHITE, rgb(60, 255, 140)) },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.26, color = cs(WHITE, rgb(150, 80, 255)) },
+	},
+	burst = {
+		{ tex = "vfx_star4", amount = 14, life = NR(0.5, 0.9), size = 0.4, speed = NR(4, 7), drag = 3, color = cs(WHITE, rgb(60, 255, 140)) },
+		{ tex = "vfx_ring", amount = 1, life = NR(0.45, 0.45), size = 1.2, grow = 3.5, flat = true, at = "feet", color = cs(rgb(150, 80, 255)), alpha = 0.25 },
+	},
+}
+
 -- Legendary ----------------------------------------------------------------------------------------------------------
 
 S.CosmicLion = { -- regal head sweeps, chest-out breaths, a ruffling mane; trick: a mane-flaring roar
@@ -765,6 +857,99 @@ S.CraterGolem = { -- a heavy side-to-side stomp sway with swinging arms; trick: 
 		{ tex = "vfx_dust", alt = "vfx_glow", amount = 14, life = NR(0.8, 1.3), size = 1.2, grow = 2, speed = NR(6, 10), spread = Vector2.new(85, 85), drag = 5, at = "feet", color = cs(rgb(200, 200, 210), rgb(150, 150, 165)), alpha = 0.35, light = 0 },
 		{ tex = "vfx_shard", alt = "vfx_spark", amount = 10, life = NR(0.5, 0.9), size = 0.4, speed = NR(6, 10), spread = Vector2.new(40, 40), drag = 2, accel = V(0, -18, 0), spin = NR(-300, 300), at = "feet", color = cs(rgb(170, 170, 185), rgb(60, 160, 255)), light = 0.3 },
 		{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 2, grow = 4.5, flat = true, at = "feet", color = cs(rgb(140, 230, 255)), alpha = 0.15 },
+	},
+}
+
+S.LavaTortoise = { -- slow head bobs and peeks, lava smoke from the crater; trick: tucks in while the volcano erupts
+	tier = 5,
+	trick = "eruption",
+	dur = 2.4,
+	burstAt = 0.55,
+	idle = function(h: Data, t: number, a: number): CFrame
+		h.headP += 0.08 * math.sin(t * 0.8) * a
+		h.headY += 0.12 * math.sin(t * 0.37) * a
+		h.tailY += 0.15 * math.sin(t * 1.5) * a
+		return CFrame.new(0, h.h * 0.006 * math.sin(t * 1.6) * a, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local rumble = smooth(seg(u, 0, 0.5)) * (1 - smooth(seg(u, 0.6, 1)))
+		local blow = bell(seg(u, 0.5, 0.9))
+		h.headP -= 0.3 * rumble
+		h.legsP += 0.2 * blow
+		local sh = 0.015 * math.sin(u * 90) * rumble
+		return CFrame.new(h.h * sh, h.h * 0.08 * blow, 0) * about(0, 0, -0.06 * blow, 0, 0)
+	end,
+	aura = {
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.6, life = NR(0.9, 1.4), size = 0.22, speed = NR(0.8, 1.5), spread = Vector2.new(20, 20), accel = V(0, 1, 0), color = cs(rgb(255, 230, 120), rgb(255, 100, 30)) },
+		{ tex = "vfx_dust", alt = "vfx_glow", amount = 0.4, life = NR(1.6, 2.4), size = 0.7, grow = 1.8, speed = NR(0.4, 0.8), accel = V(0, 0.8, 0), color = cs(rgb(120, 105, 100), rgb(70, 60, 60)), alpha = 0.5, light = 0 },
+	},
+	burst = {
+		{ tex = "vfx_burst_fb", alt = "vfx_glow", book = "once", amount = 2, life = NR(0.6, 0.8), size = 2, grow = 1.4, speed = NR(1, 2), color = cs(rgb(255, 220, 90), rgb(255, 90, 30)), alpha = 0.1 },
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 22, life = NR(0.7, 1.2), size = 0.32, speed = NR(6, 10), spread = Vector2.new(30, 30), drag = 2, accel = V(0, -12, 0), color = cs(rgb(255, 240, 150), rgb(255, 90, 30)) },
+		{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 1.8, grow = 4, flat = true, at = "feet", color = cs(rgb(255, 140, 50)), alpha = 0.15 },
+	},
+}
+
+S.FrostYeti = { -- a heavy stomp sway with swinging arms and big breaths; trick: a chest-pounding roar with an ice burst
+	tier = 5,
+	trick = "frost roar",
+	dur = 2.2,
+	burstAt = 0.6,
+	idle = function(h: Data, t: number, a: number): CFrame
+		local s = math.sin(t * 1.1)
+		h.armAlt += 0.15 * s * a
+		h.armP += 0.05 * math.sin(t * 2.2) * a
+		h.headP += 0.05 * math.sin(t * 2.2) * a
+		h.tailY += 0.2 * math.sin(t * 3) * a
+		return CFrame.new(h.h * 0.02 * s * a, 0, 0) * CFrame.Angles(0, 0, 0.04 * s * a)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local pound = bell(seg(u, 0, 0.55))
+		local roar = bell(seg(u, 0.55, 1))
+		h.armP += 0.9 * pound + 0.4 * roar
+		h.armAlt += 0.7 * math.sin(u * 34) * pound
+		h.jaw += 0.8 * roar
+		h.headP += 0.35 * roar
+		return CFrame.new(0, h.h * 0.05 * roar, 0) * about(0, 0, 0.1 * roar, 0, 0)
+	end,
+	aura = {
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.6, life = NR(1.8, 2.6), size = 0.28, speed = NR(0.1, 0.3), accel = V(0, -0.35, 0), spin = NR(-40, 40), color = cs(rgb(240, 250, 255), rgb(120, 200, 255)) },
+		{ tex = "vfx_shard", alt = "vfx_spark", amount = 0.3, life = NR(0.8, 1.2), size = 0.24, speed = NR(0.2, 0.5), spin = NR(-60, 60), color = cs(WHITE, rgb(120, 200, 255)) },
+	},
+	burst = {
+		{ tex = "vfx_shard", alt = "vfx_spark", amount = 14, life = NR(0.5, 0.9), size = 0.4, speed = NR(6, 10), spread = Vector2.new(40, 40), drag = 3, accel = V(0, -10, 0), spin = NR(-300, 300), at = "head", color = cs(WHITE, rgb(120, 200, 255)) },
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 16, life = NR(0.8, 1.3), size = 0.4, speed = NR(4, 7), drag = 3, spin = NR(-120, 120), color = cs(rgb(240, 250, 255), rgb(120, 200, 255)) },
+		{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 2, grow = 4.5, flat = true, at = "feet", color = cs(rgb(150, 220, 255)), alpha = 0.15 },
+	},
+}
+
+S.CyberAlien = { -- curious head tilts that hold, wiggling antennae, a little bounce; trick: waves, then beams up in a spin
+	tier = 5,
+	trick = "beam up",
+	dur = 2.2,
+	burstAt = 0.48,
+	idle = function(h: Data, t: number, a: number): CFrame
+		h.earR += 0.25 * math.sin(t * 4) * a
+		h.earP += 0.15 * math.sin(t * 3.1) * a
+		h.headR += 0.12 * steps(t, 1.7, OWL_LOOK, 0.2) * a
+		h.armAlt += 0.12 * math.sin(t * 2) * a
+		return CFrame.new(0, h.h * 0.02 * math.abs(math.sin(t * 2.2)) * a, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local wave = bell(seg(u, 0, 0.45))
+		local beam = smooth(seg(u, 0.45, 0.8)) * (1 - smooth(seg(u, 0.85, 1)))
+		h.armP += 1.4 * wave
+		h.armAlt += 0.5 * math.sin(u * 40) * wave
+		h.earR += 0.5 * beam
+		return CFrame.new(0, h.h * 0.5 * beam, 0) * CFrame.Angles(0, smooth(seg(u, 0.45, 1)) * PI2 * 2, 0)
+	end,
+	aura = {
+		{ tex = "vfx_spark", amount = 0.5, life = NR(0.4, 0.7), size = 0.24, speed = NR(0, 0.4), at = "head", color = cs(WHITE, rgb(60, 255, 200)) },
+		{ tex = "vfx_star4", amount = 0.45, life = NR(0.9, 1.4), size = 0.26, speed = NR(0.1, 0.4), accel = V(0, 0.4, 0), color = cs(WHITE, rgb(150, 110, 255)) },
+	},
+	burst = {
+		{ tex = "vfx_ring", amount = 1, life = NR(0.6, 0.6), size = 1.4, grow = 3, flat = true, at = "feet", color = cs(rgb(60, 255, 200)), alpha = 0.25 },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_spark", book = "loop", amount = 14, life = NR(0.6, 1), size = 0.4, speed = NR(3, 6), drag = 3, color = cs(WHITE, rgb(60, 255, 200)) },
 	},
 }
 
@@ -900,6 +1085,106 @@ S.StarlightPhoenix = { -- a rising glide: lifts on slow strokes, then glides dow
 	},
 }
 
+S.PlasmaRex = { -- a stompy sway with flapping tiny arms and a swinging tail; trick: a stomp and a plasma roar
+	tier = 6,
+	trick = "plasma roar",
+	dur = 2.2,
+	burstAt = 0.42,
+	idle = function(h: Data, t: number, a: number): CFrame
+		local s = math.sin(t * 1.4)
+		h.armAlt += 0.25 * math.sin(t * 5) * a
+		h.tailY += 0.3 * math.sin(t * 1.4 + 1) * a
+		h.headP += 0.06 * math.sin(t * 2.8) * a
+		h.jaw += 0.1 * pulse(t, 4.5, 0.5) * a
+		return CFrame.new(h.h * 0.015 * s * a, 0, 0) * CFrame.Angles(0, 0, 0.04 * s * a)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local stomp = arc(seg(u, 0, 0.3))
+		local roar = bell(seg(u, 0.35, 0.95))
+		h.jaw += 0.9 * roar
+		h.headP += 0.35 * roar
+		h.armP += 0.6 * roar
+		h.armAlt += 0.4 * math.sin(u * 50) * roar
+		h.tailY += 0.3 * math.sin(u * 30) * roar
+		h.legsP += 0.3 * stomp
+		return CFrame.new(0, h.h * 0.12 * stomp, 0) * about(0, 0, 0.12 * roar, 0, 0)
+	end,
+	aura = {
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.55, life = NR(0.8, 1.2), size = 0.22, speed = NR(0.6, 1.2), spread = Vector2.new(25, 25), accel = V(0, 1, 0), color = cs(rgb(255, 240, 120), rgb(255, 120, 40)) },
+		{ tex = "vfx_spark", amount = 0.45, life = NR(0.3, 0.6), size = 0.26, speed = NR(0, 0.3), color = cs(WHITE, rgb(255, 170, 60)) },
+	},
+	burst = {
+		{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 8, life = NR(0.4, 0.7), size = 0.8, grow = 0.6, speed = NR(5, 8), spread = Vector2.new(20, 20), drag = 3, at = "head", color = cs(rgb(255, 240, 120), rgb(255, 90, 40)), alpha = 0.2 },
+		{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.5, 0.5), size = 2, grow = 4.5, flat = true, at = "feet", color = cs(rgb(255, 170, 60)), alpha = 0.15 },
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 16, life = NR(0.5, 0.9), size = 0.3, speed = NR(5, 9), drag = 3, accel = V(0, -6, 0), color = cs(rgb(255, 240, 150), rgb(255, 100, 30)) },
+	},
+}
+
+S.CrystalWhale = { -- a slow swim undulation with flipper strokes and a turning gold ring; trick: a breaching roll with a crystal splash
+	tier = 6,
+	trick = "crystal breach",
+	dur = 2.3,
+	burstAt = 0.5,
+	idle = function(h: Data, t: number, a: number): CFrame
+		local w = t * 1.1
+		h.tailP += 0.35 * math.sin(w) * a
+		h.wingR += 0.3 * math.sin(w + 1) * a
+		h.spin += (0.8 * t) % PI2
+		return CFrame.new(0, h.h * 0.06 * math.sin(w + 0.6) * a, 0)
+			* CFrame.Angles(0.06 * math.sin(w + 0.3) * a, 0, 0.04 * math.sin(w * 0.5) * a)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local e = bell(u)
+		local up = arc(seg(u, 0.05, 0.95))
+		h.tailP += 0.6 * math.sin(u * 20) * e
+		h.wingR += 0.6 * e
+		h.spin += 6 * e
+		return CFrame.new(0, h.h * 0.7 * up, 0) * about(h.h * 0.5, 0, 0.4 * math.cos(u * PI) * e, 0, smooth(seg(u, 0.2, 0.8)) * PI2)
+	end,
+	aura = {
+		{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.5, life = NR(1.4, 2), size = 0.28, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.6, 0), color = cs(rgb(200, 245, 255), rgb(120, 210, 255)), alpha = 0.3 },
+		{ tex = "vfx_shard", alt = "vfx_star4", amount = 0.35, life = NR(0.9, 1.4), size = 0.24, speed = NR(0.1, 0.4), spin = NR(-60, 60), color = cs(WHITE, rgb(255, 215, 90)) },
+	},
+	burst = {
+		{ tex = "vfx_raindrop", alt = "vfx_spark", amount = 18, life = NR(0.6, 1), size = 0.35, speed = NR(5, 9), spread = Vector2.new(50, 50), drag = 2, accel = V(0, -14, 0), color = cs(rgb(230, 250, 255), rgb(120, 210, 255)) },
+		{ tex = "vfx_shard", alt = "vfx_star4", amount = 12, life = NR(0.5, 0.9), size = 0.4, speed = NR(4, 7), drag = 3, spin = NR(-200, 200), color = cs(WHITE, rgb(255, 215, 90)) },
+		{ tex = "vfx_ring", amount = 1, life = NR(0.6, 0.6), size = 1.6, grow = 4, flat = true, at = "feet", color = cs(rgb(150, 230, 255)), alpha = 0.2 },
+	},
+}
+
+S.LaserPanther = { -- a low prowl with a swishing S-tail, ear flicks and slow gaze turns; trick: a crouch and a laser pounce
+	tier = 6,
+	trick = "laser pounce",
+	dur = 1.9,
+	burstAt = 0.4,
+	idle = function(h: Data, t: number, a: number): CFrame
+		h.tailY += 0.35 * math.sin(t * 1.3) * a
+		h.tailP += 0.15 * math.sin(t * 0.9) * a
+		h.earR += 0.3 * pulse(t + 1.1, 2.9, 0.18) * a
+		h.headY += 0.4 * steps(t, 1.6, OWL_LOOK, 0.25) * a
+		return CFrame.new(0, -h.h * 0.015 * (0.5 + 0.5 * math.sin(t * 0.8)) * a, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local crouch = smooth(seg(u, 0, 0.3)) * (1 - smooth(seg(u, 0.3, 0.4)))
+		local leap = arc(seg(u, 0.35, 0.75))
+		local fwd = smooth(seg(u, 0.35, 0.75)) * (1 - smooth(seg(u, 0.75, 1)))
+		h.legsP += 0.5 * leap
+		h.tailP += 0.5 * leap
+		h.headP += 0.2 * leap - 0.2 * crouch
+		h.tailY += 0.4 * math.sin(u * 30) * crouch
+		return CFrame.new(0, h.h * (0.45 * leap - 0.04 * crouch), -h.h * 0.3 * fwd)
+	end,
+	aura = {
+		{ tex = "vfx_spark", amount = 0.55, life = NR(0.3, 0.6), size = 0.24, speed = NR(0, 0.3), color = cs(WHITE, rgb(170, 80, 255)) },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(0.9, 1.4), size = 0.24, color = cs(WHITE, rgb(60, 255, 150)) },
+	},
+	burst = {
+		{ tex = "vfx_wisp", alt = "vfx_streak", amount = 8, life = NR(0.4, 0.7), size = 0.6, grow = 0.5, speed = NR(6, 10), spread = Vector2.new(25, 25), drag = 4, color = cs(rgb(200, 150, 255), rgb(60, 255, 150)), alpha = 0.25 },
+		{ tex = "vfx_spark", amount = 16, life = NR(0.3, 0.6), size = 0.32, speed = NR(6, 9), drag = 5, color = cs(WHITE, rgb(170, 80, 255)) },
+		{ tex = "vfx_ring", amount = 1, life = NR(0.45, 0.45), size = 1.4, grow = 3.5, flat = true, at = "feet", color = cs(rgb(60, 255, 150)), alpha = 0.25 },
+	},
+}
+
 -- Secret -------------------------------------------------------------------------------------------------------------
 
 S.NebulaDragon = { -- a slow majestic coil: body undulates, tail sweeps against the head; trick: a rising coil and a roar
@@ -940,6 +1225,108 @@ S.NebulaDragon = { -- a slow majestic coil: body undulates, tail sweeps against 
 		{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.6, 0.6), size = 2.5, grow = 5, color = cs(rgb(255, 110, 240)), alpha = 0.15 },
 		{ tex = "vfx_nebula", alt = "vfx_glow", amount = 8, life = NR(1, 1.5), size = 1.5, grow = 1.6, speed = NR(1.5, 3), drag = 2, color = cs(rgb(150, 90, 255), rgb(255, 110, 240)), alpha = 0.4 },
 		{ tex = "vfx_star4", amount = 26, life = NR(0.6, 1.1), size = 0.5, speed = NR(6, 11), drag = 4, at = "head", color = cs(WHITE, rgb(255, 200, 70)) },
+	},
+}
+
+S.EmberWyrm = { -- heavy smouldering wing beats, a slow tail sway and smoke puffs from the jaw; trick: rears and breathes fire
+	tier = 7,
+	trick = "fire breath",
+	dur = 2.5,
+	burstAt = 0.55,
+	idle = function(h: Data, t: number, a: number): CFrame
+		h.wingR += 0.35 * math.sin(t * 1.5) * a
+		h.tailY += 0.35 * math.sin(t * 0.6 + 1.4) * a
+		h.headY -= 0.12 * math.sin(t * 0.6) * a
+		h.headP += 0.06 * math.sin(t * 1.1) * a
+		h.jaw += 0.2 * pulse(t, 5.1, 0.5) * a
+		return CFrame.new(0, h.h * 0.04 * math.sin(t * 1.5 - 0.6) * a, 0) * about(h.h * 0.5, 0, 0.04 * math.sin(t * 1.5) * a, 0, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local e = bell(u)
+		local rear = smooth(seg(u, 0, 0.4)) * (1 - smooth(seg(u, 0.85, 1)))
+		local breath = bell(seg(u, 0.45, 0.95))
+		h.wingR += 1.1 * rear
+		h.jaw += 0.9 * breath
+		h.headP += 0.25 * rear - 0.35 * breath
+		h.tailY += 0.5 * math.sin(u * 16) * e
+		return CFrame.new(0, h.h * 0.3 * rear, 0) * about(h.h * 0.5, 0, 0.35 * rear, 0, 0)
+	end,
+	aura = {
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 0.6, life = NR(1, 1.6), size = 0.24, speed = NR(0.6, 1.2), spread = Vector2.new(30, 30), accel = V(0, 1.2, 0), color = cs(rgb(255, 230, 90), rgb(255, 90, 30)) },
+		{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 0.35, life = NR(0.6, 0.9), size = 0.6, grow = 0.4, speed = NR(0.8, 1.4), spread = Vector2.new(15, 15), accel = V(0, 1.5, 0), color = cs(rgb(255, 230, 90), rgb(255, 70, 30)), alpha = 0.2 },
+		{ tex = "vfx_wisp", alt = "vfx_glow", amount = 0.2, life = NR(1.4, 2), size = 0.6, grow = 1.4, speed = NR(0.4, 0.8), accel = V(0, 0.6, 0), at = "head", color = cs(rgb(90, 70, 70), rgb(50, 40, 45)), alpha = 0.5, light = 0 },
+	},
+	burst = {
+		{ tex = "vfx_flame_fb", alt = "vfx_glow", book = "loop", amount = 18, life = NR(0.4, 0.7), size = 0.9, grow = 1.6, speed = NR(8, 12), spread = Vector2.new(12, 12), drag = 2, at = "head", color = cs(rgb(255, 240, 140), rgb(255, 70, 30)), alpha = 0.15 },
+		{ tex = "vfx_burst_fb", alt = "vfx_glow", book = "once", amount = 2, life = NR(0.6, 0.8), size = 2.2, grow = 1.4, speed = NR(0.5, 1.5), color = cs(rgb(255, 230, 90), rgb(255, 90, 30)), alpha = 0.1 },
+		{ tex = "vfx_ember", alt = "vfx_spark", amount = 24, life = NR(0.6, 1.1), size = 0.32, speed = NR(5, 9), drag = 3, accel = V(0, -5, 0), color = cs(rgb(255, 240, 150), rgb(255, 90, 30)) },
+		{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.6, 0.6), size = 2.5, grow = 5, flat = true, at = "feet", color = cs(rgb(255, 120, 40)), alpha = 0.15 },
+	},
+}
+
+S.AuroraStag = { -- proud slow head sweeps, ear flicks and tail flicks under an aurora shimmer; trick: rears up and stamps an aurora wave
+	tier = 7,
+	trick = "aurora stamp",
+	dur = 2.4,
+	burstAt = 0.72,
+	idle = function(h: Data, t: number, a: number): CFrame
+		h.headY += 0.12 * math.sin(t * 0.5) * a
+		h.headP += 0.05 * math.sin(t * 1.1) * a
+		h.earR += 0.35 * pulse(t + 0.8, 2.5, 0.18) * a
+		h.tailP += 0.3 * pulse(t, 1.9, 0.12) * a
+		return CFrame.new(0, h.h * 0.005 * math.sin(t * 1.6) * a, 0)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local rear = smooth(seg(u, 0, 0.35)) * (1 - smooth(seg(u, 0.55, 0.7)))
+		local stamp = bell(seg(u, 0.62, 0.85))
+		h.legsP += 0.6 * rear
+		h.headP += 0.4 * rear - 0.2 * stamp
+		h.tailP += 0.5 * rear
+		return CFrame.new(0, h.h * (0.05 * rear - 0.03 * stamp), 0) * about(0, h.len * 0.3, 0.45 * rear, 0, 0)
+	end,
+	aura = {
+		{ tex = "vfx_wisp", alt = "vfx_glow", amount = 0.3, life = NR(1.6, 2.4), size = 0.8, grow = 1.4, speed = NR(0.2, 0.5), accel = V(0, 0.5, 0), at = "head", color = cs(rgb(90, 255, 220), rgb(200, 120, 255)), alpha = 0.4 },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.3, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(90, 255, 220)) },
+		{ tex = "vfx_snowflake", alt = "vfx_star4", amount = 0.3, life = NR(1.8, 2.6), size = 0.24, speed = NR(0.1, 0.3), accel = V(0, -0.3, 0), spin = NR(-40, 40), color = cs(rgb(240, 250, 255), rgb(200, 230, 255)) },
+	},
+	burst = {
+		{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.9, 0.9), size = 2.5, grow = 3, flat = true, spin = NR(180, 240), at = "feet", color = cs(rgb(90, 255, 220), rgb(200, 120, 255)), alpha = 0.15 },
+		{ tex = "vfx_shock_fb", alt = "vfx_ring", book = "once", amount = 1, life = NR(0.6, 0.6), size = 2.5, grow = 5, flat = true, at = "feet", color = cs(rgb(90, 255, 220)), alpha = 0.15 },
+		{ tex = "vfx_wisp", alt = "vfx_streak", amount = 10, life = NR(0.8, 1.2), size = 0.8, grow = 0.6, speed = NR(4, 7), spread = Vector2.new(60, 60), drag = 3, accel = V(0, 2, 0), color = cs(rgb(90, 255, 220), rgb(200, 120, 255)), alpha = 0.3 },
+		{ tex = "vfx_star4", amount = 22, life = NR(0.6, 1.1), size = 0.45, speed = NR(5, 9), drag = 4, at = "head", color = cs(WHITE, rgb(200, 120, 255)) },
+	},
+}
+
+S.SaucerSquid = { -- a pulsing float with waving tentacles, fin flaps and the saucer always spinning; trick: a tractor-beam spin up
+	tier = 7,
+	trick = "tractor beam",
+	dur = 2.4,
+	burstAt = 0.35,
+	idle = function(h: Data, t: number, a: number): CFrame
+		local c = t % 2.6
+		h.limb += 0.35 * (0.5 + bell(seg(c, 0.2, 0.7))) * a
+		h.spin += (1.2 * t) % PI2
+		h.wingR += 0.25 * math.sin(t * 2.4) * a
+		return CFrame.new(0, h.h * 0.05 * math.sin(t * 1.2) * a, 0) * CFrame.Angles(0, 0, 0.05 * math.sin(t * 0.9) * a)
+	end,
+	play = function(h: Data, u: number): CFrame
+		local e = bell(u)
+		local up = smooth(seg(u, 0, 0.6)) * (1 - smooth(seg(u, 0.8, 1)))
+		h.limb += 0.9 * e
+		h.spin += 14 * e
+		h.wingR += 0.5 * e
+		return CFrame.new(0, h.h * 0.5 * up, 0) * CFrame.Angles(0, smooth(seg(u, 0.1, 0.9)) * PI2, 0)
+	end,
+	aura = {
+		{ tex = "vfx_spark", amount = 0.5, life = NR(0.4, 0.7), size = 0.24, speed = NR(0, 0.4), color = cs(WHITE, rgb(60, 255, 160)) },
+		{ tex = "vfx_bubble", alt = "vfx_glow", amount = 0.4, life = NR(1.2, 1.8), size = 0.26, grow = 1.3, speed = NR(0.3, 0.6), accel = V(0, 0.5, 0), color = cs(rgb(200, 180, 255), rgb(90, 70, 180)), alpha = 0.3 },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.4, life = NR(1, 1.5), size = 0.28, color = cs(WHITE, rgb(60, 255, 160)) },
+	},
+	burst = {
+		{ tex = "vfx_ring", amount = 1, life = NR(0.8, 0.8), size = 2.2, grow = 0.4, flat = true, at = "feet", color = cs(rgb(60, 255, 160)), alpha = 0.2 },
+		{ tex = "vfx_vortex", alt = "vfx_ring", amount = 1, life = NR(0.9, 0.9), size = 2.5, grow = 2.5, flat = true, spin = NR(200, 260), at = "feet", color = cs(rgb(60, 255, 160), rgb(150, 110, 255)), alpha = 0.15 },
+		{ tex = "vfx_twinkle_fb", alt = "vfx_spark", book = "loop", amount = 18, life = NR(0.6, 1), size = 0.4, speed = NR(2, 4), drag = 2, accel = V(0, 4, 0), color = cs(WHITE, rgb(60, 255, 160)) },
+		{ tex = "vfx_star4", amount = 16, life = NR(0.6, 1), size = 0.45, speed = NR(5, 9), drag = 4, color = cs(WHITE, rgb(150, 110, 255)) },
 	},
 }
 

@@ -480,6 +480,161 @@ BUILD.LightningGriffin = function(m, c)
 	ell(m, "TailTuft", 0.7, 0.7, 0.7, 0, 2.55, 3.35, c.Secondary, "Accent")
 end
 
+-- Day 16: sections 7 to 9 ----------------------------------------------------------------------------------------
+
+BUILD.MagmaHound = function(m, c)
+	wolf(m, c, c.Secondary)
+	both(function(s)
+		wedge(m, "Crack", 0.15, 1.0, 0.6, s * 1.27, 1.7, 0.3, c.Secondary, "Accent", 0, 0, -20).Material = Enum.Material.Neon
+	end)
+	ell(m, "TailFlame", 0.8, 1.0, 0.8, 0, 2.75, 3.25, c.Accent, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.LavaTortoise = function(m, c)
+	local skin = c.Primary:Lerp(WHITE, 0.25)
+	ell(m, "Shell", 3.4, 2.0, 3.4, 0, 1.6, 0.2, c.Primary)
+	ell(m, "Volcano", 2.0, 1.6, 2.0, 0, 2.6, 0.2, c.Primary:Lerp(EYE, 0.2))
+	disc(m, "Crater", 0.2, 1.0, 0, 3.4, 0.2, c.Secondary, "Accent").Material = Enum.Material.Neon
+	box(m, "Lava", 0.3, 1.2, 0.15, 0, 2.4, -0.7, c.Secondary, "Accent", -30).Material = Enum.Material.Neon
+	ell(m, "Head", 1.5, 1.4, 1.5, 0, 1.5, -2.0, skin)
+	eyes(m, 1.6, -2.0, 0.75, 0.7, 0.75, 0.35, 0.1, 0.2, nil, true)
+	both(function(s)
+		for _, z in { -0.9, 1.2 } do
+			ell(m, "Leg", 0.8, 1.0, 0.8, s * 1.1, 0.5, z, skin)
+		end
+	end)
+end
+
+BUILD.PlasmaRex = function(m, c)
+	ell(m, "Body", 2.6, 2.4, 3.0, 0, 2.0, 0.4, c.Primary)
+	ell(m, "Belly", 1.8, 1.8, 1.4, 0, 1.8, -0.65, c.Secondary)
+	ell(m, "Head", 2.4, 2.0, 2.4, 0, 3.8, -1.0, c.Primary)
+	eyes(m, 3.9, -1.0, 1.2, 1.0, 1.2, 0.5, 0.2, 0.26, nil, true)
+	box(m, "Teeth", 1.0, 0.14, 0.14, 0, 3.2, -2.15, WHITE)
+	both(function(s)
+		ell(m, "Leg", 1.0, 1.4, 1.1, s * 0.8, 0.7, 0.5, c.Primary)
+		ell(m, "Arm", 0.4, 0.7, 0.4, s * 0.95, 2.2, -0.75, c.Primary)
+	end)
+	for i = 0, 2 do
+		wedge(m, "Plate", 0.3, 0.8 - i * 0.1, 0.8, 0, 3.2 - i * 0.2, 0.4 + i * 0.8, c.Accent, "Accent").Material = Enum.Material.Neon
+	end
+	tailChain(m, 1.8, 1.6, c.Primary, c.Primary, 3)
+end
+
+BUILD.EmberWyrm = function(m, c)
+	dragon(m, c, c.Secondary, 2)
+	ell(m, "Heart", 0.6, 0.6, 0.3, 0, 1.7, -1.5, c.Accent, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.SnowPenguin = function(m, c)
+	local scarf = Color3.fromRGB(84, 196, 255)
+	bird(m, c, c.Primary, false)
+	disc(m, "Scarf", 0.35, 2.95, 0, 1.45, 0, scarf)
+	box(m, "ScarfEnd", 0.4, 1.0, 0.15, 0.55, 0.95, -1.35, scarf)
+end
+
+BUILD.FrostYeti = function(m, c)
+	local ice = c.Secondary:Lerp(WHITE, 0.3)
+	ell(m, "Body", 3.0, 2.8, 2.4, 0, 2.0, 0, c.Primary)
+	ell(m, "Head", 2.4, 2.1, 2.1, 0, 3.9, -0.3, c.Primary)
+	ell(m, "Face", 1.6, 1.3, 0.6, 0, 3.8, -1.2, c.Secondary)
+	eyes(m, 3.8, -1.2, 0.8, 0.65, 0.3, 0.38, 0.05, 0.2, nil, true)
+	both(function(s)
+		ell(m, "Arm", 1.0, 2.4, 1.1, s * 1.75, 1.5, -0.1, c.Primary, nil, 0, 0, s * -8)
+		ell(m, "Hand", 0.9, 0.6, 1.0, s * 1.9, 0.35, -0.2, c.Secondary)
+		ell(m, "Leg", 1.0, 1.0, 1.1, s * 0.7, 0.5, 0.1, c.Primary)
+		ell(m, "Foot", 1.0, 0.4, 1.2, s * 0.7, 0.2, -0.1, c.Secondary)
+		wedge(m, "Horn", 0.3, 0.7, 0.4, s * 0.85, 5.0, -0.3, c.Accent)
+		wedge(m, "Crystal", 0.4, 0.9, 0.5, s * 1.6, 3.3, 0.3, ice, "Accent", 0, 0, s * -20).Material = Enum.Material.Neon
+	end)
+end
+
+BUILD.CrystalWhale = function(m, c)
+	ell(m, "Body", 3.0, 2.4, 4.2, 0, 2.2, 0.2, c.Primary)
+	ell(m, "Belly", 2.4, 1.2, 3.2, 0, 1.5, 0, c.Secondary)
+	eyes(m, 2.2, 0.2, 1.5, 1.2, 2.1, 0.7, 0.2, 0.28, nil, true)
+	ell(m, "Tail", 1.2, 1.1, 1.8, 0, 2.5, 2.0, c.Primary, nil, -20)
+	for i = -1, 1 do
+		wedge(m, "Crystal", 0.4, 1.2 - math.abs(i) * 0.3, 0.6, i * 0.6, 3.7, -0.2 + math.abs(i) * 0.3, c.Secondary, "Accent").Material = Enum.Material.Neon
+	end
+	both(function(s)
+		ell(m, "Fin", 1.2, 0.22, 0.8, s * 1.55, 1.9, -0.6, c.Primary, nil, 0, 0, s * -20)
+		ell(m, "Fluke", 1.5, 0.25, 0.8, s * 0.75, 2.9, 2.6, c.Accent, "Accent", 0, 0, s * -15)
+	end)
+	disc(m, "Ring", 0.2, 4.6, 0, 1.6, 0.2, c.Accent, "Accent")
+end
+
+BUILD.AuroraStag = function(m, c)
+	horse(m, c, WHITE)
+	both(function(s)
+		ell(m, "Antler", 0.3, 1.6, 0.3, s * 0.6, 5.5, -1.3, c.Secondary, "Accent", 0, 0, s * -25).Material = Enum.Material.Neon
+		ell(m, "Tine", 0.25, 0.9, 0.25, s * 1.05, 6.0, -1.4, c.Accent, "Accent", 0, 0, s * -55).Material = Enum.Material.Neon
+		ell(m, "AntlerTip", 0.25, 0.8, 0.25, s * 0.85, 6.5, -1.2, c.Accent, "Accent", 0, 0, s * -10).Material = Enum.Material.Neon
+		ell(m, "Spot", 0.15, 0.4, 0.4, s * 1.25, 2.5, 0.4, c.Secondary, "Accent").Material = Enum.Material.Neon
+	end)
+end
+
+BUILD.HoverBot = function(m, c)
+	ell(m, "Body", 3.0, 3.0, 3.0, 0, 2.3, 0, c.Primary)
+	ell(m, "Visor", 2.4, 1.1, 1.0, 0, 2.5, -1.1, EYE)
+	both(function(s)
+		ell(m, "Eye", 0.5, 0.55, 0.2, s * 0.5, 2.55, -1.62, c.Secondary, "Accent").Material = Enum.Material.Neon
+		add(m, "Ear", "Cyl", Vector3.new(0.35, 1.1, 1.1), CFrame.new(s * 1.55, 2.4, 0), c.Accent)
+	end)
+	disc(m, "HoverRing", 0.25, 3.0, 0, 0.6, 0, Color3.fromRGB(176, 186, 210))
+	disc(m, "Antenna", 0.6, 0.15, 0, 4.0, 0, Color3.fromRGB(176, 186, 210))
+	ell(m, "AntennaTip", 0.45, 0.45, 0.45, 0, 4.35, 0, c.Accent, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.CyberAlien = function(m, c)
+	ell(m, "Body", 1.8, 2.0, 1.6, 0, 1.5, 0, c.Secondary)
+	ell(m, "Badge", 0.5, 0.5, 0.2, 0, 1.6, -0.8, c.Accent, "Accent").Material = Enum.Material.Neon
+	ell(m, "Head", 3.2, 2.6, 2.6, 0, 3.7, -0.2, c.Primary)
+	eyes(m, 3.7, -0.2, 1.6, 1.3, 1.3, 0.65, -0.05, 0.4, nil, true)
+	ell(m, "Band", 3.0, 0.35, 2.4, 0, 4.55, -0.2, c.Secondary)
+	ell(m, "Lens", 0.9, 0.25, 0.2, 0, 4.55, -1.35, c.Accent, "Accent").Material = Enum.Material.Neon
+	both(function(s)
+		ell(m, "Leg", 0.6, 0.9, 0.6, s * 0.4, 0.45, 0, c.Secondary)
+		ell(m, "Arm", 0.4, 1.0, 0.4, s * 1.0, 1.5, -0.1, c.Secondary, nil, 0, 0, s * -25)
+		ell(m, "Hand", 0.45, 0.45, 0.45, s * 1.2, 1.0, -0.2, c.Primary)
+		ell(m, "Antenna", 0.15, 1.2, 0.15, s * 0.7, 5.3, -0.2, c.Secondary, nil, 0, 0, s * -20)
+		ell(m, "AntennaTip", 0.5, 0.5, 0.5, s * 0.95, 5.9, -0.2, c.Accent, "Accent").Material = Enum.Material.Neon
+	end)
+end
+
+BUILD.LaserPanther = function(m, c)
+	local hy = quad(m, c, false, c.Primary)
+	eyes(m, hy, -1.0, 1.25, 1.15, 1.1, 0.55, 0.2, 0.26, c.Accent, false)
+	pointyEars(m, hy, c.Primary, c.Secondary, 1.0)
+	box(m, "Spine", 0.25, 0.12, 2.0, 0, 2.62, 0.3, c.Accent, "Accent").Material = Enum.Material.Neon
+	both(function(s)
+		for i = 0, 2 do
+			wedge(m, "Stripe", 0.12, 0.9, 0.25, s * 1.26, 1.65, -0.3 + i * 0.6, c.Secondary, "Accent", 0, 0, s * 20).Material = Enum.Material.Neon
+		end
+	end)
+	ell(m, "Tail", 0.6, 0.6, 2.4, 0, 2.6, 2.2, c.Primary, nil, -40)
+	ell(m, "TailTip", 0.7, 0.7, 0.7, 0, 3.4, 3.1, c.Accent, "Accent").Material = Enum.Material.Neon
+end
+
+BUILD.SaucerSquid = function(m, c)
+	ell(m, "Body", 2.4, 3.0, 2.4, 0, 2.6, 0, c.Primary)
+	eyes(m, 2.4, 0, 1.2, 1.5, 1.2, 0.5, 0, 0.28, nil, true)
+	disc(m, "Saucer", 0.35, 4.4, 0, 4.0, 0, Color3.fromRGB(204, 212, 232))
+	ell(m, "Dome", 1.4, 1.0, 1.4, 0, 4.4, 0, Color3.fromRGB(176, 255, 226))
+	for i = 0, 7 do
+		local a = (i + 0.5) / 8 * math.pi * 2
+		ell(m, "Light", 0.3, 0.2, 0.3, math.cos(a) * 2.05, 3.9, math.sin(a) * 2.05, c.Secondary, "Accent").Material = Enum.Material.Neon
+	end
+	for i = 0, 5 do
+		local a = (i + 0.5) / 6 * math.pi * 2
+		ell(m, "Tentacle", 0.4, 1.6, 0.4, math.cos(a) * 0.75, 0.9, math.sin(a) * 0.75, c.Primary, nil, 0, 0, math.cos(a) * 15)
+		ell(m, "TentacleTip", 0.45, 0.45, 0.45, math.cos(a) * 0.95, 0.2, math.sin(a) * 0.95, c.Secondary, "Accent").Material = Enum.Material.Neon
+	end
+	both(function(s)
+		ell(m, "Fin", 0.25, 0.9, 1.0, s * 1.3, 3.3, 0, c.Primary, nil, 0, 0, s * -30)
+	end)
+end
+
 local function generic(m: Model, c: Colors)
 	ell(m, "Body", 3.2, 2.6, 3.0, 0, 1.3, 0, c.Primary)
 	eyes(m, 1.3, 0, 1.6, 1.3, 1.5, 0.6, 0.2, 0.3, nil, true)

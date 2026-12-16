@@ -1,8 +1,9 @@
-"""Paint the six section skyboxes (Day 4, DAY4_ISSUES section 5) as seamless cube faces.
+"""Paint the section skyboxes (Day 4, DAY4_ISSUES section 5; sections 7-9 added Day 16) as seamless cube faces.
 
   python tools/section_sky.py [out_dir] [Sky ...] [--size 1024]
 
-Skies: BreezeValley RainbowCloudlands ThunderSpire StarlightOrbit LunarCrater ZodiacNebula (default: all), out_dir
+Skies: BreezeValley RainbowCloudlands ThunderSpire StarlightOrbit LunarCrater ZodiacNebula MarsMagmaCore
+SaturnianIceRings CyberMothership (default: all), out_dir
 default assets/sky_sections. Every pixel is coloured from its 3D view direction (event_sky.face_dirs, the face
 orientations measured in Studio), so the faces meet without seams. Flight direction: azimuth -Z, 20 degrees up; each
 sky's hero sits up the flight path at about 35 degrees elevation. Directions more than 40 degrees below the horizon get
@@ -22,7 +23,8 @@ ROOT = pathlib.Path(os.environ.get("CONSTELLATION_ROOT") or
 sys.path.insert(0, str(ROOT / "tools"))
 from event_sky import FACES, face_dirs, fbm, lattice, smooth, tangent_shift  # noqa: E402
 
-SKIES = ("BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula")
+SKIES = ("BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula",
+         "MarsMagmaCore", "SaturnianIceRings", "CyberMothership")
 UP = np.array([0.0, 1.0, 0.0])
 
 
@@ -507,8 +509,339 @@ def nebula(d, elev, az):
     return col
 
 
+# ------------------------------------------------------------------------------------------------ sections 7-9 (Day 16)
+
+def boulders(col, d, pts, seed, light=(-0.35, 0.94)):
+    """floating basalt boulders (REF-198): convex faceted outline, Voronoi facets in flat shades lit from `light`
+    (2D, in each boulder's own plane), glowing lava cracks between the facets; pts = [(az, el, radius degrees)]"""
+    rng = np.random.default_rng(seed)
+    lx, ly = light
+    for baz, bel, s in pts:
+        g = dirv(baz, bel)
+        m = d @ g > math.cos(math.radians(s * 1.5))
+        k = int(rng.integers(7, 10))
+        th = np.sort(rng.uniform(0, math.tau, k))
+        rad = rng.uniform(0.8, 1.0, k)
+        vx, vy = rad * np.cos(th), rad * np.sin(th)
+        ns = int(rng.integers(5, 9)) if s > 1.6 else 4
+        sa, sr = rng.uniform(0, math.tau, ns), np.sqrt(rng.uniform(0.05, 0.75, ns))
+        sx, sy = sr * np.cos(sa), sr * np.sin(sa)
+        jit = rng.uniform(-0.15, 0.15, ns)
+        if not m.any():
+            continue
+        px, py, ok = local(d[m], g)
+        px, py = np.degrees(px) / s, np.degrees(py) / s
+        edge = np.full(px.shape, 9.0)  # distance inside the polygon (>0 inside); vertices are CCW
+        for i in range(k):
+            ax, ay, bx, by = vx[i], vy[i], vx[(i + 1) % k], vy[(i + 1) % k]
+            ln = math.hypot(bx - ax, by - ay)
+            edge = np.minimum(edge, ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / ln)
+        body = (edge > 0) & ok
+        dist = np.stack([np.hypot(px - x, py - y) for x, y in zip(sx, sy)], -1)
+        cell = dist.argmin(-1)
+        ds = np.sort(dist, -1)
+        gap = ds[..., 1] - ds[..., 0]
+        lit = np.clip(0.5 + 0.7 * (sx * lx + sy * ly) + jit, 0, 1)
+        shade = ramp(post(lit[cell], 3), [(0, (84, 34, 40)), (0.5, (128, 50, 46)), (1, (176, 74, 56))])
+        c = col[m]
+        c = over(c, (255, 120, 40), ((edge > -0.06) & ok) * 0.35)  # thin hot halo just outside the rock
+        c = over(c, shade, body)
+        c = over(c, (60, 24, 30), body & (edge < 0.05))
+        c = over(c, (255, 128, 36), body & (gap < 0.11) & (edge > 0.03))
+        c = over(c, (255, 222, 96), body & (gap < 0.045) & (edge > 0.03))
+        col[m] = c
+    return col
+
+
+def arc_pts(r0, a0, span, h, n=14):
+    """loop polyline in a hero's plane (degrees): leaves the limb (radius r0) at angle a0 - span/2, rises h, lands"""
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        a = math.radians(a0 + (t - 0.5) * span)
+        r = r0 + h * math.sin(math.pi * t)
+        out.append((r * math.cos(a), r * math.sin(a)))
+    return out
+
+
+def worley(x, y, seed):
+    """2D Voronoi distances (nearest, second nearest) to one hashed jittered point per unit cell"""
+    ix, iy = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+    f1 = np.full(x.shape, 9.0)
+    f2 = np.full(x.shape, 9.0)
+    for ox in (-1, 0, 1):
+        for oy in (-1, 0, 1):
+            cx, cy = ix + ox, iy + oy
+            h = (cx * 73856093) ^ (cy * 19349663) ^ seed
+            jx, jy = (h & 0xFFFF) / 65535.0, ((h >> 16) & 0xFFFF) / 65535.0
+            r = np.hypot(cx + 0.12 + 0.76 * jx - x, cy + 0.12 + 0.76 * jy - y)
+            f2 = np.where(r < f1, f1, np.minimum(f2, r))
+            f1 = np.minimum(f1, r)
+    return f1, f2
+
+
+def mars(d, elev, az):
+    col = band_sky(elev, [(-90, (90, 26, 32)), (-6, (170, 60, 44)), (0, (255, 176, 96)), (5, (250, 132, 66)),
+                          (14, (214, 78, 52)), (30, (160, 42, 44)), (55, (108, 24, 38)), (90, (66, 14, 34))], 4)
+    # the sun up the flight path throwing a solar flare: stepped glow, corona spikes, prominence loops, hot disc
+    sun = dirv(0, 36)
+    a = ang(d, sun)
+    px, py, ok = local(d, sun)
+    phi = np.arctan2(py, px)
+    for r, al in ((32, 0.12), (21, 0.22), (14, 0.36), (9.5, 0.55)):
+        col = over(col, (255, 170, 84), (a < r) * al)
+    spikes = (np.cos(phi * 11) > 0.62) * (a > 6) * smooth(26, 8, a) * 0.32
+    col = over(col, (255, 214, 130), spikes)
+    Rs = 6.5
+    loops = [arc_pts(Rs, 118, 74, 4.6), arc_pts(Rs, -28, 40, 2.2)]
+    flare = [(Rs * math.cos(math.radians(70)), Rs * math.sin(math.radians(70)))]
+    for i in range(1, 15):  # one long flare tongue curling out to the upper right
+        t = i / 14
+        a_ = math.radians(70 - 95 * t)
+        r_ = Rs + 17 * t
+        flare.append((r_ * math.cos(a_), r_ * math.sin(a_) + 3 * math.sin(math.pi * t)))
+    for pl, w in [(p, 0.8) for p in loops] + [(flare, 1.3)]:
+        segs = list(zip(pl, pl[1:]))
+        col = lines(col, d, sun, segs, w, (255, 150, 50), glow=1.1, glow_col=(255, 120, 40))
+        col = lines(col, d, sun, segs, w * 0.4, (255, 236, 150))
+    col = over(col, (255, 214, 120), a < Rs)
+    col = over(col, (255, 240, 190), a < Rs * 0.72)
+    col = over(col, (255, 252, 236), a < Rs * 0.42)
+    # ash clouds: a stretched low shelf, dark crimson with sun-lit tops
+    f, fu = clouds(d, 71, 2.4, 70, (1, 3.2, 1))
+    lay = smooth(2, 9, elev) * smooth(30, 16, elev)
+    col = cloud_paint(col, f + 0.22 * lay - 0.18, fu + 0.22 * lay - 0.18, 0.5,
+                      [(110, 30, 42), (150, 44, 46), (206, 84, 56), (255, 150, 82)])
+    # embers rising through the sky
+    emb = stars(d, 72, 0.007) * smooth(60, 5, elev)
+    col = np.maximum(col, emb[..., None] * np.array([255.0, 196, 96]))
+    col = sparkles(col, d, rand_pts(73, 24, el=(10, 75), r=(0.4, 1.0)), (255, 220, 150))
+    # volcano range on the horizon: basalt cones with glowing craters and lava runs
+    rng = np.random.default_rng(74)
+    h = np.zeros(elev.shape)
+    lava = np.zeros(elev.shape, bool)
+    for _ in range(13):
+        c, w_, ht = rng.uniform(-180, 180), rng.uniform(7, 16), rng.uniform(3, 9)
+        dz = (az - c + 180) % 360 - 180
+        cone = np.minimum(ht * (1 - np.abs(dz) / w_), ht * 0.84)
+        h = np.maximum(h, cone)
+        crater = (np.abs(dz) < w_ * 0.16) & (elev < ht * 0.84) & (elev > ht * 0.84 - 0.6)
+        run = np.zeros(elev.shape, bool)
+        for xo in rng.uniform(-0.12, 0.12, 2) * w_:
+            wig = xo + 0.6 * np.sin(elev * 1.3 + xo) + (ht * 0.84 - elev) * np.sign(xo) * 0.5
+            run |= (np.abs(dz - wig) < 0.32) & (elev < ht * 0.84) & (elev > -2)
+        lava |= (crater | run) & (cone > elev)
+    h = np.floor(h * 2) / 2 + 0.5
+    ground = (elev < h) & (elev > -40)
+    col = over(col, (64, 24, 32), ground)
+    col = over(col, (150, 52, 44), (elev < h) & (elev > h - 0.5) & (h > 1.2))
+    col = over(col, (255, 140, 44), lava)
+    # the basalt plain below, in perspective: plates (Voronoi cells on the ground plane) split by glowing lava cracks,
+    # fading out toward the horizon where the plates get too small to draw, under a stepped lava haze
+    gy = np.maximum(-d[..., 1], 1e-3)
+    gx, gz = d[..., 0] / gy, d[..., 2] / gy
+    f1, f2 = worley(gx * 0.9, gz * 0.9, 77)
+    w = 0.05 + 0.004 * np.hypot(gx, gz)
+    near = smooth(-2.5, -8, elev) * smooth(-30, -22, elev)
+    col = over(col, (255, 110, 36), (f2 - f1 < w * 1.8) * near * 0.85)
+    col = over(col, (255, 200, 90), (f2 - f1 < w * 0.7) * near)
+    col = over(col, (236, 96, 52), post(smooth(-12, 0, elev), 3) * 0.5 * (elev < 0.5))
+    # floating volcanic boulders, the big ones near the flight path
+    rocks = [(-26, 24, 4.2), (24, 46, 3.4), (34, 18, 2.6), (-44, 44, 2.2), (-12, 54, 1.6), (14, 22, 1.4),
+             (58, 30, 3.0), (-70, 20, 3.2), (96, 26, 2.4), (-104, 36, 2.8), (136, 22, 3.6), (-144, 28, 2.6),
+             (176, 40, 2.0), (-8, 13, 1.2), (44, 62, 1.6), (-52, 66, 1.3), (80, 50, 1.1), (-86, 54, 1.4)]
+    col = boulders(col, d, rocks, 76)
+    return col
+
+
+def saturn(d, elev, az):
+    col = band_sky(elev, [(-90, (24, 52, 120)), (-8, (60, 132, 206)), (0, (156, 222, 250)), (5, (84, 160, 226)),
+                          (15, (38, 88, 176)), (35, (18, 42, 118)), (90, (6, 14, 54))], 5)
+    sky_up = 0.3 + 0.7 * smooth(-6, 0, elev)
+    col = col + ((stars(d, 81, 0.010) * 225 + stars(d, 82, 0.003, 160) * 200) * sky_up)[..., None]
+    # a deck of ice clouds below the horizon
+    f, fu = clouds(d, 87, 2.6, 60, (1, 1.8, 1))
+    lay = smooth(-30, -12, elev) * smooth(4, -1, elev)
+    col = cloud_paint(col, f + 0.45 * lay - 0.4, fu + 0.45 * lay - 0.4, 0.5,
+                      [(60, 112, 196), (104, 164, 228), (164, 216, 248), (226, 246, 255)])
+    # the ring highway: a far band of ice dust arching over the flight path, edged with gold lines (REF-201)
+    n = np.array([0.1, math.cos(math.radians(58)), math.sin(math.radians(58))])  # arc peaks 58 degrees up ahead
+    n /= np.linalg.norm(n)
+    off = np.degrees(np.arcsin(np.clip(d @ n, -1, 1)))
+    dust = smooth(0.4, 0.7, fbm(qdir(d, 120) * 5 + 4.0, lattice(83), 3))
+    col = over(col, (150, 220, 250), post(smooth(5, 0, np.abs(off)) * (0.4 + 0.6 * dust), 4) * 0.5 * smooth(-2, 6, elev))
+    col = over(col, (255, 214, 110), (np.abs(np.abs(off) - 3.2) < 0.22) * smooth(-2, 6, elev) * 0.85)
+    col = np.maximum(col, (stars(d, 84, 0.06) * (np.abs(off) < 4) * (elev > -1))[..., None] * np.array([235.0, 250, 255]))
+    # the giant icy ringed planet up the flight path, translucent: the sky shows through body and rings
+    g = dirv(4, 34)
+    px, py, ok = local(d, g)
+    px, py = np.degrees(px), np.degrees(py)
+    r = np.hypot(px, py)
+    Rp = 12.0
+    halo = smooth(Rp + 9, Rp, r) * ok
+    col = over(col, (120, 210, 255), post(halo, 3) * 0.4)
+    tilt = math.radians(-20)
+    rx, ry = px * math.cos(tilt) - py * math.sin(tilt), px * math.sin(tilt) + py * math.cos(tilt)
+    re = np.hypot(rx, ry / 0.3) / Rp
+    rings = ((1.24, 1.44, (150, 214, 245), 0.4), (1.5, 2.04, (160, 230, 255), 0.82), (1.6, 1.66, (255, 210, 90), 0.95),
+             (1.86, 1.9, (230, 250, 255), 0.9), (2.13, 2.56, (196, 238, 255), 0.72), (2.3, 2.36, (255, 214, 100), 0.95))
+    streak = post(0.5 + 0.5 * np.sin(re * 60), 3) * 0.16
+
+    def ring_paint(c, front):
+        half = (ry <= 0) if front else (ry > 0)
+        for lo, hi, rc, al in rings:
+            c = over(c, np.asarray(rc, float) * (1 - streak)[..., None], ((re > lo) & (re < hi) & ok & half) * al)
+        return over(c, (236, 252, 255), ok & half & (((re > 2.56) & (re < 2.6)) | ((re > 1.5) & (re < 1.53))))
+
+    col = ring_paint(col, False)
+    body = (r < Rp) & ok
+    nz = np.sqrt(np.clip(1 - (r / Rp) ** 2, 0, 1))
+    lam = np.clip(0.45 * px / Rp + 0.5 * py / Rp + 0.75 * nz, 0, 1)
+    lat = post(0.5 + 0.5 * np.sin(ry / Rp * 8 + 0.6), 4)
+    pc = ramp(lat, [(0, (110, 200, 245)), (0.34, (186, 236, 255)), (0.67, (240, 226, 160)), (1, (150, 220, 250))])
+    pc = pc * (0.72 + 0.28 * post(lam, 4))[..., None]
+    col = over(col, pc, body * 0.9)
+    col = over(col, (220, 248, 255), ok & (r < Rp) & (r > Rp - 0.6) & (px + py > -Rp * 0.4))
+    col = ring_paint(col, True)
+    # icy moons
+    for m_az, m_el, mr, mc in ((-58, 22, 3.6, (214, 236, 255)), (52, 54, 1.8, (255, 226, 160)),
+                               (-30, 58, 1.1, (180, 226, 255))):
+        gm = dirv(m_az, m_el)
+        qx, qy, ok2 = local(d, gm)
+        qq = np.degrees(np.hypot(qx, qy))
+        dark = np.degrees(np.hypot(qx + math.radians(mr * 0.5), qy + math.radians(mr * 0.45))) < mr
+        col = over(col, mc, (qq < mr) & ok2)
+        col = over(col, np.array(mc) * (0.5, 0.66, 0.86), (qq < mr) & ok2 & dark)
+    # frozen comets: bright heads with tapered two-tone tails
+    for c_az, c_el, L, ta in ((-34, 30, 14, 200), (38, 22, 11, -20), (-88, 44, 12, 210), (100, 30, 16, 190),
+                              (150, 48, 10, -30), (-140, 24, 13, 200), (18, 62, 9, 230)):
+        gc = dirv(c_az, c_el)
+        m = d @ gc > math.cos(math.radians(L * 1.2))
+        qx, qy, ok2 = local(d[m], gc)
+        qx, qy = np.degrees(qx), np.degrees(qy)
+        ux, uy = math.cos(math.radians(ta)), math.sin(math.radians(ta))
+        al_, pp = qx * ux + qy * uy, np.abs(-qx * uy + qy * ux)
+        wdt = 0.9 * (1 - al_ / L)
+        c = col[m]
+        c = over(c, (120, 210, 255), ((al_ > 0) & (al_ < L) & (pp < wdt)) * ok2 * 0.7)
+        c = over(c, (220, 246, 255), ((al_ > 0) & (al_ < L * 0.7) & (pp < wdt * 0.4)) * ok2)
+        hd = np.hypot(qx, qy)
+        c = over(c, (170, 230, 255), (hd < 1.3) * ok2 * 0.5)
+        c = over(c, (255, 255, 255), (hd < 0.7) * ok2)
+        col[m] = c
+    # floating ice crystal shards
+    rng = np.random.default_rng(85)
+    for _ in range(16):
+        s_az, s_el, s = rng.uniform(-180, 180), rng.uniform(8, 70), rng.uniform(0.6, 1.5)
+        rot = rng.uniform(-0.6, 0.6)
+        gs = dirv(s_az, s_el)
+        m = d @ gs > math.cos(math.radians(s * 3))
+        qx, qy, ok2 = local(d[m], gs)
+        qx, qy = np.degrees(qx) / s, np.degrees(qy) / s
+        ax_, ay_ = qx * math.cos(rot) - qy * math.sin(rot), qx * math.sin(rot) + qy * math.cos(rot)
+        gem = (np.abs(ax_) / 0.55 + np.abs(ay_) / 1.3 < 1) & ok2
+        c = col[m]
+        c = over(c, (120, 200, 250), gem)
+        c = over(c, (214, 246, 255), gem & (ax_ < 0))
+        col[m] = c
+    col = sparkles(col, d, rand_pts(86, 30, el=(5, 85), r=(0.4, 1.1)), (210, 240, 255))
+    return col
+
+
+def cyber(d, elev, az):
+    col = band_sky(elev, [(-90, (24, 8, 52)), (-10, (60, 22, 112)), (0, (214, 120, 246)), (4, (136, 60, 206)),
+                          (14, (86, 34, 158)), (35, (48, 18, 102)), (90, (14, 5, 40))], 5)
+    sky_up = 0.25 + 0.75 * smooth(-6, 0, elev)
+    col = col + (stars(d, 91, 0.009) * 225 * sky_up)[..., None]
+    col = np.maximum(col, (stars(d, 92, 0.003, 160) * sky_up)[..., None] * np.array([120.0, 255, 180]))
+    # violet nebula wisps up high
+    f, fu = clouds(d, 93, 2.2, 90, (1, 2.6, 1))
+    lay = smooth(12, 22, elev) * smooth(70, 50, elev)
+    col = cloud_paint(col, f + 0.3 * lay - 0.3, fu + 0.3 * lay - 0.3, 0.6, [(62, 24, 120), (84, 36, 150), (112, 52, 182)],
+                      sky_mix=0.4, sky=col.copy())
+    # neon grid floor below the horizon: a square grid on the ground plane y = -1, lines along Z violet (they run to
+    # the vanishing point under the mothership), lines along X green; line width is the angle to each line's plane
+    gy = np.maximum(-d[..., 1], 1e-3)
+    sp = 0.5
+    cx = np.round(d[..., 0] / gy / sp) * sp
+    cz = np.round(d[..., 2] / gy / sp) * sp
+    ax_d = np.degrees(np.abs(d[..., 0] + cx * d[..., 1]) / np.sqrt(1 + cx * cx))
+    az_d = np.degrees(np.abs(d[..., 2] + cz * d[..., 1]) / np.sqrt(1 + cz * cz))
+    fade = smooth(-3, -10, elev) * smooth(-30, -22, elev)
+    col = over(col, (110, 50, 190), (elev < 0) * smooth(-14, 0, elev) * 0.5)
+    col = over(col, (170, 96, 255), (ax_d < 0.13) * fade)
+    col = over(col, (90, 255, 160), (az_d < 0.13) * fade)
+    col = over(col, (130, 255, 190), (elev > -0.25) & (elev < 0.25))  # bright horizon line
+    # the distant mothership up the flight path pouring a green tractor beam down toward the gate
+    g = dirv(0, 31)
+    px, py, ok = local(d, g)
+    px, py = np.degrees(px), np.degrees(py)
+    W, H = 19.0, 3.4
+    e = np.hypot(px / W, py / H)
+    beam_w = 5.5 + (-3.2 - py) * 0.5
+    beam = (py < -3.2) & (np.abs(px) < beam_w) & ok & (elev > -8)
+    stripes = post(0.5 + 0.5 * np.cos((py + 3.2) * 1.4), 3)
+    col = over(col, (100, 255, 160), beam * (0.12 + 0.6 * post(smooth(-30, -3.2, py), 4)) * (0.8 + 0.2 * stripes))
+    col = over(col, (210, 255, 225), beam * (np.abs(np.hypot(px / beam_w, ((py + 3.2) % 4.5 - 2.25) / 0.5) - 1) < 0.12)
+               * smooth(-30, -6, py))
+    col = over(col, (170, 255, 210), beam * (np.abs(px) > beam_w - 0.35) * 0.7)
+    col = over(col, (160, 90, 255), smooth(1.5, 1.0, e) * ok * 0.35)
+    hull = (e < 1) & ok
+    top = post(np.clip(0.4 + py / H * 0.8 - px / W * 0.2, 0, 1), 3)
+    hc = ramp(top, [(0, (52, 42, 96)), (0.5, (96, 86, 150)), (1, (150, 140, 200))])
+    col = over(col, hc, hull)
+    panel = hull & (py > -0.4) & (np.abs(((px + 1.6) % 3.2) - 1.6) < 0.1)
+    col = over(col, (40, 32, 80), panel)
+    dome = (np.hypot(px / 6.5, (py - 1.6) / 4.2) < 1) & (py > 1.6) & ok
+    col = over(col, (126, 92, 220), dome)
+    col = over(col, (196, 170, 255), dome & (np.hypot((px + 2.2) / 1.4, (py - 4.0) / 0.9) < 1))
+    col = over(col, (170, 100, 255), hull & (np.abs(py + 0.3) < 0.35))  # violet rim band
+    lights = hull & (np.abs(py + 1.3) < 0.35) & (np.abs(((px + 1.1) % 2.2) - 1.1) < 0.35)
+    col = over(col, (110, 255, 170), lights)
+    under = np.hypot(px / 8.0, (py + 3.0) / 1.2)
+    col = over(col, (90, 255, 160), ok & (np.abs(under - 1) < 0.14))
+    col = over(col, (220, 255, 230), ok & (np.abs(under - 1) < 0.05))
+    # neon beam rings: green with a violet inner stripe and a soft glow (REF-204)
+    for r_az, r_el, R, tlt, fl in ((-30, 18, 4.5, 10, 0.32), (28, 14, 3.6, -14, 0.3), (-64, 34, 3.2, 20, 0.4),
+                                   (60, 38, 3.8, -8, 0.36), (110, 22, 4.2, 6, 0.3), (-112, 26, 4.0, -12, 0.34),
+                                   (160, 34, 3.6, 16, 0.38), (-160, 18, 3.4, -6, 0.3), (14, 56, 2.6, 4, 0.45),
+                                   (-18, 46, 2.2, -10, 0.4)):
+        gr = dirv(r_az, r_el)
+        m = d @ gr > math.cos(math.radians(R * 1.6))
+        qx, qy, ok2 = local(d[m], gr)
+        qx, qy = np.degrees(qx), np.degrees(qy)
+        t_ = math.radians(tlt)
+        ax_, ay_ = qx * math.cos(t_) - qy * math.sin(t_), qx * math.sin(t_) + qy * math.cos(t_)
+        q = np.abs(np.hypot(ax_, ay_ / fl) - R)
+        c = col[m]
+        c = c + (np.exp(-q / 0.5) * 0.4 * ok2)[..., None] * np.array([60.0, 200, 120])
+        c = over(c, (120, 255, 160), (q < 0.42) * ok2)
+        c = over(c, (170, 90, 255), (q < 0.14) * ok2)
+        col[m] = np.minimum(c, 255)
+    # small UFOs with green beams
+    for u_az, u_el, s in ((-48, 40, 2.4), (44, 28, 2.0), (-92, 16, 2.2), (86, 46, 1.8), (136, 16, 2.6),
+                          (-136, 42, 2.0), (180, 26, 1.6)):
+        gu = dirv(u_az, u_el)
+        m = d @ gu > math.cos(math.radians(s * 4))
+        qx, qy, ok2 = local(d[m], gu)
+        qx, qy = np.degrees(qx) / s, np.degrees(qy) / s
+        c = col[m]
+        bw = 0.4 + (-0.2 - qy) * 0.3
+        ub = ((qy < -0.2) & (qy > -2.6) & (np.abs(qx) < bw)) * ok2
+        c = over(c, (110, 255, 160), ub * (0.1 + 0.6 * post(smooth(-2.6, -0.2, qy), 4)))
+        disc = (np.hypot(qx, qy / 0.28) < 1) & ok2
+        c = over(c, (160, 150, 210), disc)
+        c = over(c, (100, 90, 160), disc & (qy < -0.05))
+        c = over(c, (170, 110, 255), (np.hypot(qx / 0.42, (qy - 0.18) / 0.36) < 1) & (qy > 0.12) & ok2)
+        c = over(c, (120, 255, 170), disc & (np.abs(qy + 0.12) < 0.07) & (np.abs(((qx + 0.2) % 0.4) - 0.2) < 0.08))
+        col[m] = c
+    col = sparkles(col, d, rand_pts(94, 26, el=(8, 85), r=(0.4, 1.1)), (220, 210, 255))
+    return col
+
+
 PAINT = {"BreezeValley": breeze, "RainbowCloudlands": rainbow, "ThunderSpire": thunder, "StarlightOrbit": orbit,
-         "LunarCrater": lunar, "ZodiacNebula": nebula}
+         "LunarCrater": lunar, "ZodiacNebula": nebula, "MarsMagmaCore": mars, "SaturnianIceRings": saturn,
+         "CyberMothership": cyber}
 
 
 def paint(sky, d):
@@ -524,7 +857,9 @@ def paint(sky, d):
 
 FLOOR = {"BreezeValley": ((198, 230, 252), (176, 214, 246)), "RainbowCloudlands": ((255, 212, 222), (236, 196, 236)),
          "ThunderSpire": ((64, 70, 114), (40, 44, 80)), "StarlightOrbit": ((44, 110, 210), (28, 70, 160)),
-         "LunarCrater": ((38, 40, 88), (20, 20, 52)), "ZodiacNebula": ((56, 18, 86), (30, 10, 56))}
+         "LunarCrater": ((38, 40, 88), (20, 20, 52)), "ZodiacNebula": ((56, 18, 86), (30, 10, 56)),
+         "MarsMagmaCore": ((62, 22, 30), (34, 12, 20)), "SaturnianIceRings": ((64, 118, 200), (28, 58, 138)),
+         "CyberMothership": ((40, 16, 80), (16, 6, 38))}
 
 
 # ------------------------------------------------------------------------------------------------ cube sampling, checks

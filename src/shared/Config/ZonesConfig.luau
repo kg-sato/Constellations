@@ -5,6 +5,8 @@
 -- Day 11: landing pay and landing Wing Power follow the new balance (the pen and Flap Training matter more);
 -- tools/playtest_sim.py shows what a change does.
 -- Corridor ranges, ground Z, rewards: docs/Constellation_V1_Tech_Spec.md section 3 + GDD section 4.
+-- Day 16 (owner: add more sections, pets and wings): sections 7-9 (Update 1 of the GDD roadmap: Mars Magma Core, Saturnian
+-- Ice Rings, Cyber Mothership) continue the same diagonal to 7,500 studs, each with 4 pets and its own wing tier.
 -- Pet pools are derived in LuckMath.GetZoneTable from PetsConfig (deepest-section pet of each rarity, see docs/CONTRACTS.md).
 
 export type Breakthrough = {
@@ -43,7 +45,7 @@ export type ZoneDef = {
 
 local ZonesConfig = {}
 
-ZonesConfig.CORRIDOR_LENGTH = 4050
+ZonesConfig.CORRIDOR_LENGTH = 7500
 ZonesConfig.PAYOUT_SCALE = 2 / 3 -- Day 3 stretch: per-stud rates and pickup amounts x 2/3 (1 / 1.5)
 
 local function c(r: number, g: number, b: number): Color3
@@ -105,13 +107,40 @@ ZonesConfig.List = {
 		Lighting = { ClockTime = 0.5, Ambient = c(130, 90, 170), OutdoorAmbient = c(140, 100, 180), FogEnd = 1700, Brightness = 1.5, AtmosphereDensity = 0.24, AtmosphereColor = c(150, 80, 200), AtmosphereDecay = c(80, 30, 140) },
 		Breakthrough = { Pedestals = 1, LuckAdd = 0.25, Trail = "Pioneer" }, BadgeId = 0,
 	},
+	{
+		Id = 7, Name = "Mars Magma Core", ShortName = "MARS MAGMA CORE", StartS = 4050, EndS = 5100,
+		RefSpeed = 290, RefFlightTime = 17.2, StormClouds = 16, RingGapMult = 1.3, StardustPerStud = 110, WingPowerPerStud = 0.45,
+		Pickup = { Id = "MagmaGem", Name = "Magma Gem", Ref = "REF-198", Effect = "Stardust", Amount = 90000 * 2 / 3 },
+		GateRef = "REF-199", ShatterRef = "REF-199", GroundRef = "REF-198",
+		Colors = { Accent = c(255, 110, 40), GroundTop = c(90, 45, 40), GroundTrim = c(255, 140, 50), Sky = c(120, 40, 30), Fog = c(170, 70, 50) },
+		Lighting = { ClockTime = 17.6, Ambient = c(150, 90, 80), OutdoorAmbient = c(170, 100, 85), FogEnd = 1600, Brightness = 2.0, AtmosphereDensity = 0.3, AtmosphereColor = c(255, 140, 100), AtmosphereDecay = c(140, 40, 30) },
+		Breakthrough = { SpeedPct = 5, OverdrivePct = 25 }, BadgeId = 0,
+	},
+	{
+		Id = 8, Name = "Saturnian Ice Rings", ShortName = "SATURN ICE RINGS", StartS = 5100, EndS = 6250,
+		RefSpeed = 330, RefFlightTime = 18.5, StormClouds = 17, RingGapMult = 1.25, StardustPerStud = 300, WingPowerPerStud = 0.65,
+		Pickup = { Id = "IceComet", Name = "Ice Comet", Ref = "REF-202", Effect = "RunLuck", Amount = 0.30 * 2 / 3 },
+		GateRef = "REF-202", ShatterRef = "REF-202", GroundRef = "REF-201",
+		Colors = { Accent = c(120, 225, 255), GroundTop = c(200, 235, 255), GroundTrim = c(255, 210, 90), Sky = c(30, 50, 110), Fog = c(90, 140, 200) },
+		Lighting = { ClockTime = 19.5, Ambient = c(110, 130, 170), OutdoorAmbient = c(130, 150, 190), FogEnd = 1700, Brightness = 1.9, AtmosphereDensity = 0.22, AtmosphereColor = c(140, 200, 255), AtmosphereDecay = c(40, 70, 150) },
+		Breakthrough = { LuckAdd = 0.25 }, BadgeId = 0,
+	},
+	{
+		Id = 9, Name = "Cyber Mothership", ShortName = "CYBER MOTHERSHIP", StartS = 6250, EndS = 7500,
+		RefSpeed = 370, RefFlightTime = 19.8, StormClouds = 18, RingGapMult = 1.2, StardustPerStud = 800, WingPowerPerStud = 0.9,
+		Pickup = { Id = "PowerCell", Name = "Power Cell", Ref = "REF-204", Effect = "Stardust", Amount = 1.2e6 * 2 / 3 },
+		GateRef = "REF-205", ShatterRef = "REF-205", GroundRef = "REF-204",
+		Colors = { Accent = c(90, 255, 150), GroundTop = c(40, 40, 60), GroundTrim = c(160, 90, 255), Sky = c(20, 15, 45), Fog = c(60, 40, 110) },
+		Lighting = { ClockTime = 23.5, Ambient = c(100, 90, 150), OutdoorAmbient = c(110, 100, 170), FogEnd = 1800, Brightness = 1.5, AtmosphereDensity = 0.22, AtmosphereColor = c(120, 90, 220), AtmosphereDecay = c(30, 20, 80) },
+		Breakthrough = { LuckAdd = 0.3, SpeedPct = 5 }, BadgeId = 0,
+	},
 } :: { ZoneDef }
 
 function ZonesConfig.Get(id: number): ZoneDef?
 	return ZonesConfig.List[id]
 end
 
--- Zone at corridor distance s (clamped into 1..6).
+-- Zone at corridor distance s (clamped into 1..#List).
 function ZonesConfig.ZoneAt(s: number): number
 	for _, z in ZonesConfig.List do
 		if s < z.EndS then

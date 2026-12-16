@@ -363,7 +363,7 @@ function PetsScreen.Build(body, args, api)
 		local size = Kit.sizeScale(pet.SizeTier)
 		local oneIn = tonumber(pet.OneIn)
 		el.Tags.Text = string.upper(rarity) .. "  " .. petMult(pet) -- size and variant ride the badges over the pet
-			.. (if oneIn and oneIn > 0 then "  |  1 in " .. LuckMath.FormatOneIn(oneIn) else "")
+			.. (if oneIn and oneIn > 0 then "  |  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn)) else "")
 		el.Tags.TextColor3 = rc
 		if el.Aura then
 			el.Aura.ImageColor3 = rc

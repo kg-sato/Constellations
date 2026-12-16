@@ -3,14 +3,15 @@ assets/models/VoxelWings), insert each into the open place and build ReplicatedS
 Inner / Outer rig that HubServer.AttachWing joins and Flight/WingMotion drives. The Day 2 templates move once to
 ServerStorage.QA_Keep.Day2Wings.
 
-  python tools/voxel_wings_swap.py [Id ...]        (no ids = all six)   add --no-upload to reuse the last logged asset id
+  python tools/voxel_wings_swap.py [Id ...]        (no ids = all nine)   add --no-upload to reuse the last logged asset id
 
 Template: a Root part at the origin (= the wing attach point, AttachCFrame = attach_torso on the template) and one
 MeshPart per JSON part at Root * CFrame.new(bbox_center_torso) (the GLB import centres each MeshPart on its box).
 Attributes per part: Kind (segment / glow / extra), Pivot (Vector3, Root space joint), JointParent (glow -> its segment,
 Outer -> its Inner), Layer (Top / Mid / Bottom), Seg (Inner / Outer), Side (-1 left, +1 right); MoonRing Spin (rad/s);
-thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso; T2 / T3 / T6 outer
-glows get an "Aura" sparkle emitter. Segments and
+thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso, in the thruster
+glow's colour (T4 cyan, T9 green); T2 / T3 / T6-T9 outer glows get an "Aura" sparkle emitter (T7 rising embers, T8 frost
+and gold glitter, T9 quick green / violet sparks). Segments and
 extras keep their vertex colours (Color white); glows are Neon in glow_color. KeepLook keeps PetVisualController off them."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -21,7 +22,8 @@ DIR = ROOT / "assets" / "models" / "VoxelWings"
 # Day 4: segments and extras carry the shared stud tile (assets/textures/StudRelief.png) through the meshes' StudUV v1
 # layer, as the MeshPart's TextureID (the tile multiplies the vertex colours; see tools/stud_pets_swap.py)
 STUD = "rbxassetid://85038186601744"
-IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
+IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
+       "SaturnWings", "CyberWings"]
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")
@@ -103,10 +105,14 @@ for _, p in info.parts do
 	if p.exhaust_dir_torso and p.kind == "extra" then
 		-- nozzle = the thruster's glow centre (falls back to the part's lower end), flame along the exhaust direction
 		local nozzle = Vector3.new(0, -part.Size.Y / 2, 0)
+		local hot = Color3.fromRGB(56, 226, 255)
 		for _, q in info.parts do
 			if q.parent == p.name and q.kind == "glow" then
 				local gc = q.bbox_center_torso
 				nozzle = Vector3.new(gc[1] - c[1], gc[2] - c[2], gc[3] - c[3])
+				if q.glow_color then
+					hot = Color3.fromRGB(q.glow_color[1], q.glow_color[2], q.glow_color[3])
+				end
 			end
 		end
 		local d = p.exhaust_dir_torso
@@ -117,7 +123,7 @@ for _, p in info.parts do
 		local e = Instance.new("ParticleEmitter")
 		e.Name = "Thrust"
 		e.Texture = "rbxasset://textures/particles/fire_main.dds"
-		e.Color = ColorSequence.new(Color3.fromRGB(200, 250, 255), Color3.fromRGB(56, 226, 255))
+		e.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(hot, 0.25), hot)
 		e.LightEmission = 1
 		e.Rate = 60
 		e.Lifetime = NumberRange.new(0.22, 0.35)
@@ -130,11 +136,15 @@ for _, p in info.parts do
 		e.Parent = a
 	end
 	-- the tier's ambient particles off the outer glow blocks (DAY3 P4): T2 prism shimmer, T3 crackle sparks, T6 drifting
-	-- star sparkles; built-in sparkle texture, nothing to upload
+	-- star sparkles, T7 rising embers, T8 falling frost and gold glitter, T9 quick circuit sparks; built-in sparkle
+	-- texture, nothing to upload
 	local aura = ({
 		PrismFeathers = { Color3.fromRGB(255, 170, 230), Color3.fromRGB(150, 220, 255), 6, 0.6, 1.0, 0.4, 1.2, 0.28, 0 },
 		ThunderWings = { Color3.fromRGB(235, 255, 255), Color3.fromRGB(60, 230, 255), 12, 0.08, 0.18, 6, 12, 0.4, 0 },
 		GalaxyWings = { Color3.fromRGB(255, 225, 130), Color3.fromRGB(200, 120, 255), 5, 1.2, 2.0, 0.2, 0.6, 0.32, 0.5 },
+		MagmaWings = { Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 90, 20), 8, 0.6, 1.1, 1, 3, 0.3, 3 },
+		SaturnWings = { Color3.fromRGB(240, 252, 255), Color3.fromRGB(255, 214, 100), 6, 1.0, 1.6, 0.2, 0.8, 0.3, -0.4 },
+		CyberWings = { Color3.fromRGB(150, 255, 190), Color3.fromRGB(170, 100, 255), 7, 0.3, 0.6, 2, 5, 0.25, 0 },
 	})["__ID__"]
 	if aura and p.kind == "glow" and string.find(p.name, "Outer") and not string.find(p.name, "Bottom") then
 		local e = Instance.new("ParticleEmitter")

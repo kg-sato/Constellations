@@ -373,6 +373,61 @@ def Pickup_FallenStar():
                   {"Y": (255, 222, 84), "P": (236, 130, 255), "V": (150, 90, 240), "W": [(236, 232, 210)] + [(255, 255, 240)] * 3}, 6.6, depth=2, glow="W")
 
 
+@prop(7, None)
+def Pickup_MagmaGem():
+    """a cut magma gem: an orange crown with a bright table, a glowing girdle, a long crimson pavilion, darker corner facets"""
+    p = P.P({"R": (214, 48, 36), "RD": (150, 28, 34), "O": (255, 120, 40), "OD": (222, 80, 34), "Top": (255, 160, 60),
+             "Seam": [(246, 150, 44), (255, 188, 62), (255, 208, 84), (255, 226, 116)]})
+    s = 0.5
+    g = p.grid(s)
+    octa(g, "Seam", (0, 0), 3.0, -0.5, 0)
+    for k, r in enumerate((2.75, 2.25, 1.75)):
+        octa(g, "O", (0, 0), r, 0.5 * k, 0.5 * (k + 1), edge="OD")
+    g.paint("Top", lambda x, y, z: z > 1.0 and max(abs(x), abs(y)) < 1.5)
+    for i, r in enumerate((2.75, 2.25, 1.9, 1.5, 1.1, 0.75, 0.5)):
+        octa(g, "R", (0, 0), r, -0.5 * (i + 2), -0.5 * (i + 1), edge="RD")
+    return p
+
+
+@prop(8, None)
+def Pickup_IceComet():
+    """a frozen comet: a stepped ice head with a frosty cap, a three-strand tail streaming up and back, pale cyan to gold
+    tips"""
+    p = P.P({"Ice": (140, 222, 255), "IceD": (86, 166, 238), "Frost": [(220, 240, 255)] + [(255, 255, 255)] * 3,
+             "T0": (206, 242, 255), "T1": (110, 214, 255), "T2": (255, 214, 110)})
+    s = 0.55
+    g = p.grid(s)
+    hx, hz = 1.3, -1.3
+    for (ex, ez, r0) in ((-3.2, 3.2, 1.2), (-1.4, 3.6, 0.8), (-3.6, 1.2, 0.8)):
+        g.cap("T0", (hx, 0, hz), (ex, 0, ez), r0 + 0.6, 0.45, flat=True)
+
+    def along(x, z):
+        return ((hx - x) + (z - hz)) / 6.4
+    g.paint("T1", lambda x, y, z: along(x, z) > 0.4)
+    g.paint("T2", lambda x, y, z: along(x, z) > 0.8)
+    g.ell("Ice", (hx, 0, hz), (2.1, 2.1, 2.1), flat=True)
+    g.paint("IceD", lambda x, y, z: z < hz - 1.0, only=["Ice"])
+    g.paint("Frost", lambda x, y, z: (x - hx) - (z - hz) < -1.6, only=["Ice"])
+    return p
+
+
+@prop(9, None)
+def Pickup_PowerCell():
+    """sci-fi power cell: violet end caps, a neon green core in three charge bars between violet corner posts, a silver
+    terminal"""
+    p = P.P({"Vio": (140, 90, 240), "VioD": (92, 58, 178), "Rib": (36, 100, 74), "Silver": (210, 214, 234),
+             "Cell": [(60, 220, 120), (84, 245, 144), (110, 255, 160), (196, 255, 214)]})
+    s = 0.5
+    g = p.grid(s)
+    octa(g, "VioD", (0, 0), 2.25, -3.0, -2.0)
+    octa(g, "Vio", (0, 0), 2.25, 2.0, 3.0)
+    octa(g, "Cell", (0, 0), 1.75, -2.0, 2.0, edge="Vio")
+    g.carve(lambda x, y, z: abs(abs(z) - 0.75) < 0.1 and max(abs(x), abs(y)) > 1.25 and not (abs(x) > 1 and abs(y) > 1))
+    g.paint("Rib", lambda x, y, z: abs(abs(z) - 0.75) < 0.1, only=["Cell"])
+    octa(g, "Silver", (0, 0), 0.75, 3.0, 3.5)
+    return p
+
+
 @prop(6, None)
 def VoidRift():
     """the section 6 hazard: four stepped spiral arms funnelling back (+Y, away from the flyer) into a black core"""
@@ -541,6 +596,141 @@ def ArchGate_6():
     stamp(g, "Gold", 0, 84, STAR)
     box(g, "Gold", (-2, -4, -80), (2, 4, -60))
     stamp(g, "Gold", 0, -88, STAR_S)
+    return p
+
+
+def stadium_pt(u, d, hw, hh):
+    """point (x, z) on the stadium rrect(x, z, hw, hh, hh) pushed d outward, u in [0, 1) once round the loop"""
+    a, r = hw - hh, hh + d
+    p = (u % 1) * (4 * a + 2 * math.pi * r)
+    for x0, z0, sx, t0 in ((-a, r, 1, None), (a, 0, 0, math.pi / 2), (a, -r, -1, None), (-a, 0, 0, -math.pi / 2)):
+        run = 2 * a if t0 is None else math.pi * r
+        if p < run:
+            return (x0 + sx * p, z0) if t0 is None else (x0 + r * math.cos(t0 - p / r), r * math.sin(t0 - p / r))
+        p -= run
+    return (-a, r)
+
+
+def dspire(v, key, edge, x, y, z0, h, r, lean=(0.0, 0.0), n=3):
+    """sky_props.spire hanging down from z0: n octagon tiers narrowing from r, the last tier and a pointed tip glow"""
+    for i in range(n):
+        octa(v, "Glow" if i == n - 1 else key, (x + lean[0] * i, y + lean[1] * i), r * (1 - 0.62 * i / n), z0 - h * (i + 1) / n,
+             z0 - h * i / n, edge=None if i == n - 1 else edge)
+    octa(v, "Glow", (x + lean[0] * n, y + lean[1] * n), max(v.s, r * 0.2), z0 - h * (1 + 0.6 / n), z0 - h)
+
+
+@prop(7, None)
+def ArchGate_7():
+    """Mars Magma Core gate (REF-199): a stadium ring of chunky basalt plates in two courses split by sunken glowing lava
+    cracks, a lava lining round the opening (144 x 84) and sixteen leaning solar-flare tongues round the rim"""
+    p = P.P({"Rock": (118, 52, 46), "RockD": (80, 38, 42), "Lava": (255, 116, 40),
+             "Core": [(255, 160, 50), (255, 196, 72), (255, 218, 96), (255, 240, 150)],
+             "Flare": (255, 206, 76), "FlareO": (255, 128, 36), "FlareR": (240, 72, 32)})
+    s, hw, hh, t = 4.0, 72, 42, 20
+    g = p.grid(s)
+    seeds = [stadium_pt((k + 0.5 * hsh(k, 7)) / 9, 6 + 3 * hsh(k, 3), hw, hh) for k in range(9)]
+    seeds += [stadium_pt((k + 0.5 + 0.5 * hsh(k, 9)) / 11, 15 + 3 * hsh(k, 4), hw, hh) for k in range(11)]
+
+    def plate(x, z):
+        """(nearest seed, distance gap to the second nearest): a gap under 3.2 is a crack"""
+        (d0, i), (d1, _) = sorted((math.hypot(x - a, z - b), i) for i, (a, b) in enumerate(seeds))[:2]
+        return i, d1 - d0
+
+    def d(x, z):
+        return rrect(x, z, hw, hh, hh)
+
+    def body(x, y, z):
+        e = d(x, z)
+        if not 0 <= e < t:
+            return False
+        if e < 4:
+            return abs(y) < 8
+        i, gap = plate(x, z)
+        return abs(y) < (4 if gap < 3.2 else 12 if hsh(i, 11) < 0.4 else 8)
+    g._fill("Rock", (-hw - t, -12, -hh - t), (hw + t, 12, hh + t), body, None)
+    g.paint("Core", lambda x, y, z: d(x, z) >= 4 and plate(x, z)[1] < 3.2)
+    g.paint("Lava", lambda x, y, z: d(x, z) < 4)
+    g.paint("RockD", lambda x, y, z: hsh(plate(x, z)[0], 5) < 0.45, only=["Rock"])
+    a, r = hw - hh, hh + t
+    w = (a + math.pi * r / 2) / 8  # folded quarter loop: four tongues a quarter, mirrored both ways
+
+    def flame(x, y, z):
+        e = d(x, z) - t
+        if e < 0 or abs(y) >= 4:
+            return False
+        q = (abs(x) if abs(x) <= a else a + r * (math.pi / 2 - math.atan2(abs(z), abs(x) - a))) - 0.6 * e  # leaning tongues
+        return any(e < h * (1 - abs(q - (k + 0.5) * 2 * w) / w) for k, h in enumerate((22, 14, 16, 8)))
+    g._fill("FlareR", (-hw - t - 24, -4, -hh - t - 24), (hw + t + 24, 4, hh + t + 24), flame, None)
+    g.paint("FlareO", lambda x, y, z: d(x, z) < t + 12, only=["FlareR"])
+    g.paint("Flare", lambda x, y, z: d(x, z) < t + 4, only=["FlareO"])
+    return p
+
+
+@prop(8, None)
+def ArchGate_8():
+    """Saturnian Ice Rings gate (REF-201/202): a frosted ice-crystal arch on two pillars (opening 144 wide, open below),
+    a raised gold ring band all round it, a crystal crown on top and crystal clusters on and under the feet"""
+    p = Px({"Ice": (150, 222, 252), "IceD": (98, 176, 238), "Frost": (232, 248, 255), "Gold": (255, 210, 90), "GoldD": (232, 172, 64),
+            "Glow": [(176, 232, 255), (206, 242, 255), (232, 250, 255), (255, 255, 255)]})
+    s, t = 4.0, 20
+    g = p.grid(s)
+
+    def d(x, z):  # distance out from the arch's inner edge: straight pillars below z = 0, a rounded top above
+        return rrect(x, z, 72, 42, 40) if z > 0 else abs(x) - 72
+
+    def band(x, z):
+        return 8 <= d(x, z) < 12
+    g._fill("Ice", (-94, -12, -62), (94, 12, 64), lambda x, y, z: z > -62 and 0 <= d(x, z) < t and (abs(y) < 8 or (abs(y) < 12 and band(x, z))), None)
+    g.paint("IceD", lambda x, y, z: d(x, z) >= 16 or hsh(int(x // 8 + 40), int(z // 8 + 40)) < 0.25)
+    g.paint("Frost", lambda x, y, z: d(x, z) < 4)
+    g.paint("Gold", lambda x, y, z: band(x, z) and abs(y) > 8)
+    g.paint("GoldD", lambda x, y, z: band(x, z) and abs(y) < 8)
+    spire(g, "Ice", "IceD", 0, 0, 56, 36, 14, n=3)
+    for sx in (-1, 1):
+        spire(g, "Ice", "IceD", sx * 26, 0, 54, 24, 9, n=3)
+        spire(g, "Ice", "IceD", sx * 62, 0, 44, 18, 7, lean=(sx * 2, 0), n=2)
+        g.ell("Frost", (sx * 82, 0, -64), (18, 12, 8), flat=True)
+        spire(g, "Ice", "IceD", sx * 92, 0, -62, 16, 6, n=2)
+        dspire(g, "Ice", "IceD", sx * 84, 0, -68, 24, 12, n=3)
+        dspire(g, "Ice", "IceD", sx * 70, 0, -66, 14, 6, lean=(-sx * 2, 0), n=2)
+    return p
+
+
+@prop(9, None)
+def ArchGate_9():
+    """Cyber Mothership gate (REF-204/205): a violet tech portal (opening 144 x 84, chamfered top corners) with a neon
+    tractor-beam lining and circuit groove, neon beam rings round both posts, a UFO docked on the header, flared feet"""
+    p = P.P({"Vio": (132, 84, 230), "VioD": (84, 54, 168), "Plate": (60, 44, 118), "Hull": (200, 192, 238), "Dome": (228, 190, 255),
+             "Neon": [(60, 220, 120), (84, 245, 144), (110, 255, 160), (196, 255, 214)]})
+    s, t = 4.0, 16
+    g = p.grid(s)
+
+    def d(x, z):
+        e = max(abs(x) - 72, abs(z) - 42)
+        return max(e, (abs(x) + z - 92) * 0.7071) if z > 0 else e
+    g._fill("Vio", (-88, -8, -58), (88, 8, 58), lambda x, y, z: abs(y) < 8 and 0 <= d(x, z) < t, None)
+    g.carve(lambda x, y, z: 8 <= d(x, z) < 12 and abs(y) > 4)  # the circuit groove, front and back
+    g.paint("Neon", lambda x, y, z: d(x, z) < 4 or 8 <= d(x, z) < 12)
+    g.paint("VioD", lambda x, y, z: d(x, z) >= 12)
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * 72, sx * 92))
+        for z0 in (-28, 16):  # beam rings: neon, dark plate, neon
+            box(g, "Neon", (x0, -16, z0), (x1, 16, z0 + 12))
+            box(g, "Plate", (x0, -16, z0 + 4), (x1, 16, z0 + 8))
+        x0, x1 = sorted((sx * 60, sx * 96))
+        box(g, "VioD", (x0, -12, -84), (x1, 12, -56))
+        box(g, "Neon", (x0, -12, -76), (x1, 12, -72))
+        x0, x1 = sorted((sx * 68, sx * 88))
+        box(g, "Neon", (x0, -8, -88), (x1, 8, -84))
+    box(g, "Vio", (-28, -12, 52), (28, 12, 68))
+    box(g, "Plate", (-28, -12, 52), (28, 12, 56))
+    stamp(g, "Neon", 0, 62, ["######", " #### ", "  ##  "], d=4)
+    box(g, "Neon", (-8, -8, 68), (8, 8, 72))
+    g.cyl("VioD", (0, 0), 16, 72, 76, flat=True)
+    g.cyl("Hull", (0, 0), 26, 76, 80, flat=True)
+    g.paint("Neon", lambda x, y, z: 76 < z < 80 and math.hypot(x, y) > 21 and int((math.atan2(y, x) + math.pi) / (math.tau / 12)) % 2 == 0)
+    g.cyl("Vio", (0, 0), 16, 80, 84, flat=True)
+    g.cyl("Dome", (0, 0), 9, 84, 92, flat=True)
     return p
 
 

@@ -1,0 +1,629 @@
+{
+  "id": "MagmaWings",
+  "tier": 7,
+  "origin_note": "Blender origin = the wing Root, the Day 2 attach point CFrame.new(0, 0.45, 0.62) in UpperTorso space (tools/gates/build_wings.luau ATTACH, stored as the template's AttachCFrame), i.e. upper back, 0.12 studs behind the torso's back face. Axis map Blender (x, y, z) -> torso (-x, z, y) (tools/wing_tiers_swap.py, measured on the spike 8 avatar). Every *_torso value is Root-relative in UpperTorso axes (+X right, +Y up, +Z back); add attach_torso for UpperTorso-relative. Objects carry no rotation or scale. Roblox's GLB import centres each MeshPart on its bounding box, so place a part at Root * CFrame.new(bbox_center_torso) and put its Motor6D joint at pivot_torso. Joints: Inner pivot = shoulder root, Outer pivot = the wrist on the leading edge, glows share their parent segment's pivot (weld them), extras pivot at their own centre. Colours are vertex colours: set MeshPart.Color white for segments and extras; glows carry white vertex colour, so set Color = glow_color and Material = Neon.",
+  "attach_torso": [
+    0.0,
+    0.45,
+    0.62
+  ],
+  "axes": "Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
+  "tris_total": 5864,
+  "tris_top_pair": 2496,
+  "span": 15.6,
+  "scale_k": 1.2437,
+  "parts": [
+    {
+      "name": "TopInnerL",
+      "parent": null,
+      "kind": "segment",
+      "side": "L",
+      "layer": "Top",
+      "pivot_torso": [
+        -0.432,
+        -0.113,
+        0.83
+      ],
+      "bbox_center_torso": [
+        -2.333,
+        0.548,
+        1.729
+      ],
+      "bbox_size_torso": [
+        5.097,
+        4.826,
+        2.123
+      ],
+      "tris": 280
+    },
+    {
+      "name": "TopInnerLGlow",
+      "parent": "TopInnerL",
+      "kind": "glow",
+      "side": "L",
+      "layer": "Top",
+      "pivot_torso": [
+        -0.432,
+        -0.113,
+        0.83
+      ],
+      "bbox_center_torso": [
+        -3.01,
+        0.172,
+        2.257
+      ],
+      "bbox_size_torso": [
+        4.598,
+        4.549,
+        1.78
+      ],
+      "tris": 156,
+      "glow_color": [
+        255,
+        110,
+        30
+      ]
+    },
+    {
+      "name": "TopOuterL",
+      "parent": "TopInnerL",
+      "kind": "segment",
+      "side": "L",
+      "layer": "Top",
+      "pivot_torso": [
+        -2.039,
+        2.121,
+        1.338
+      ],
+      "bbox_center_torso": [
+        -4.421,
+        3.588,
+        2.338
+      ],
+      "bbox_size_torso": [
+        5.765,
+        5.978,
+        2.374
+      ],
+      "tris": 528
+    },
+    {
+      "name": "TopOuterLGlow",
+      "parent": "TopOuterL",
+      "kind": "glow",
+      "side": "L",
+      "layer": "Top",
+      "pivot_torso": [
+        -2.039,
+        2.121,
+        1.338
+      ],
+      "bbox_center_torso": [
+        -4.995,
+        3.682,
+        2.727
+      ],
+      "bbox_size_torso": [
+        5.61,
+        6.303,
+        2.297
+      ],
+      "tris": 284,
+      "glow_color": [
+        255,
+        150,
+        50
+      ]
+    },
+    {
+      "name": "TopInnerR",
+      "parent": null,
+      "kind": "segment",
+      "side": "R",
+      "layer": "Top",
+      "pivot_torso": [
+        0.432,
+        -0.113,
+        0.83
+      ],
+      "bbox_center_torso": [
+        2.333,
+        0.548,
+        1.729
+      ],
+      "bbox_size_torso": [
+        5.097,
+        4.826,
+        2.123
+      ],
+      "tris": 280
+    },
+    {
+      "name": "TopInnerRGlow",
+      "parent": "TopInnerR",
+      "kind": "glow",
+      "side": "R",
+      "layer": "Top",
+      "pivot_torso": [
+        0.432,
+        -0.113,
+        0.83
+      ],
+      "bbox_center_torso": [
+        3.01,
+        0.172,
+        2.257
+      ],
+      "bbox_size_torso": [
+        4.598,
+        4.549,
+        1.78
+      ],
+      "tris": 156,
+      "glow_color": [
+        255,
+        110,
+        30
+      ]
+    },
+    {
+      "name": "TopOuterR",
+      "parent": "TopInnerR",
+      "kind": "segment",
+      "side": "R",
+      "layer": "Top",
+      "pivot_torso": [
+        2.039,
+        2.121,
+        1.338
+      ],
+      "bbox_center_torso": [
+        4.421,
+        3.588,
+        2.338
+      ],
+      "bbox_size_torso": [
+        5.765,
+        5.978,
+        2.374
+      ],
+      "tris": 528
+    },
+    {
+      "name": "TopOuterRGlow",
+      "parent": "TopOuterR",
+      "kind": "glow",
+      "side": "R",
+      "layer": "Top",
+      "pivot_torso": [
+        2.039,
+        2.121,
+        1.338
+      ],
+      "bbox_center_torso": [
+        4.995,
+        3.682,
+        2.727
+      ],
+      "bbox_size_torso": [
+        5.61,
+        6.303,
+        2.297
+      ],
+      "tris": 284,
+      "glow_color": [
+        255,
+        150,
+        50
+      ]
+    },
+    {
+      "name": "BottomInnerL",
+      "parent": null,
+      "kind": "segment",
+      "side": "L",
+      "layer": "Bottom",
+      "pivot_torso": [
+        -0.471,
+        -0.222,
+        0.702
+      ],
+      "bbox_center_torso": [
+        -1.666,
+        -0.707,
+        1.031
+      ],
+      "bbox_size_torso": [
+        3.225,
+        2.95,
+        1.187
+      ],
+      "tris": 260
+    },
+    {
+      "name": "BottomInnerLGlow",
+      "parent": "BottomInnerL",
+      "kind": "glow",
+      "side": "L",
+      "layer": "Bottom",
+      "pivot_torso": [
+        -0.471,
+        -0.222,
+        0.702
+      ],
+      "bbox_center_torso": [
+        -2.138,
+        -0.479,
+        1.105
+      ],
+      "bbox_size_torso": [
+        3.066,
+        2.737,
+        1.05
+      ],
+      "tris": 116,
+      "glow_color": [
+        255,
+        110,
+        30
+      ]
+    },
+    {
+      "name": "BottomOuterL",
+      "parent": "BottomInnerL",
+      "kind": "segment",
+      "side": "L",
+      "layer": "Bottom",
+      "pivot_torso": [
+        -1.338,
+        -1.71,
+        0.916
+      ],
+      "bbox_center_torso": [
+        -2.839,
+        -2.764,
+        1.084
+      ],
+      "bbox_size_torso": [
+        3.652,
+        3.517,
+        1.033
+      ],
+      "tris": 328
+    },
+    {
+      "name": "BottomOuterLGlow",
+      "parent": "BottomOuterL",
+      "kind": "glow",
+      "side": "L",
+      "layer": "Bottom",
+      "pivot_torso": [
+        -1.338,
+        -1.71,
+        0.916
+      ],
+      "bbox_center_torso": [
+        -3.231,
+        -2.871,
+        1.232
+      ],
+      "bbox_size_torso": [
+        3.577,
+        3.55,
+        0.899
+      ],
+      "tris": 138,
+      "glow_color": [
+        255,
+        150,
+        50
+      ]
+    },
+    {
+      "name": "BottomInnerR",
+      "parent": null,
+      "kind": "segment",
+      "side": "R",
+      "layer": "Bottom",
+      "pivot_torso": [
+        0.471,
+        -0.222,
+        0.702
+      ],
+      "bbox_center_torso": [
+        1.666,
+        -0.707,
+        1.031
+      ],
+      "bbox_size_torso": [
+        3.225,
+        2.95,
+        1.187
+      ],
+      "tris": 260
+    },
+    {
+      "name": "BottomInnerRGlow",
+      "parent": "BottomInnerR",
+      "kind": "glow",
+      "side": "R",
+      "layer": "Bottom",
+      "pivot_torso": [
+        0.471,
+        -0.222,
+        0.702
+      ],
+      "bbox_center_torso": [
+        2.138,
+        -0.479,
+        1.105
+      ],
+      "bbox_size_torso": [
+        3.066,
+        2.737,
+        1.05
+      ],
+      "tris": 116,
+      "glow_color": [
+        255,
+        110,
+        30
+      ]
+    },
+    {
+      "name": "BottomOuterR",
+      "parent": "BottomInnerR",
+      "kind": "segment",
+      "side": "R",
+      "layer": "Bottom",
+      "pivot_torso": [
+        1.338,
+        -1.71,
+        0.916
+      ],
+      "bbox_center_torso": [
+        2.839,
+        -2.764,
+        1.084
+      ],
+      "bbox_size_torso": [
+        3.652,
+        3.517,
+        1.033
+      ],
+      "tris": 328
+    },
+    {
+      "name": "BottomOuterRGlow",
+      "parent": "BottomOuterR",
+      "kind": "glow",
+      "side": "R",
+      "layer": "Bottom",
+      "pivot_torso": [
+        1.338,
+        -1.71,
+        0.916
+      ],
+      "bbox_center_torso": [
+        3.231,
+        -2.871,
+        1.232
+      ],
+      "bbox_size_torso": [
+        3.577,
+        3.55,
+        0.899
+      ],
+      "tris": 138,
+      "glow_color": [
+        255,
+        150,
+        50
+      ]
+    },
+    {
+      "name": "MidInnerL",
+      "parent": null,
+      "kind": "segment",
+      "side": "L",
+      "layer": "Mid",
+      "pivot_torso": [
+        -0.256,
+        -0.333,
+        1.024
+      ],
+      "bbox_center_torso": [
+        -1.228,
+        -0.679,
+        1.501
+      ],
+      "bbox_size_torso": [
+        2.496,
+        2.216,
+        1.515
+      ],
+      "tris": 260
+    },
+    {
+      "name": "MidInnerLGlow",
+      "parent": "MidInnerL",
+      "kind": "glow",
+      "side": "L",
+      "layer": "Mid",
+      "pivot_torso": [
+        -0.256,
+        -0.333,
+        1.024
+      ],
+      "bbox_center_torso": [
+        -1.371,
+        -0.926,
+        1.521
+      ],
+      "bbox_size_torso": [
+        2.39,
+        2.323,
+        1.431
+      ],
+      "tris": 116,
+      "glow_color": [
+        255,
+        110,
+        30
+      ]
+    },
+    {
+      "name": "MidOuterL",
+      "parent": "MidInnerL",
+      "kind": "segment",
+      "side": "L",
+      "layer": "Mid",
+      "pivot_torso": [
+        -1.472,
+        0.029,
+        1.613
+      ],
+      "bbox_center_torso": [
+        -2.892,
+        -0.548,
+        2.069
+      ],
+      "bbox_size_torso": [
+        3.252,
+        2.054,
+        1.542
+      ],
+      "tris": 328
+    },
+    {
+      "name": "MidOuterLGlow",
+      "parent": "MidOuterL",
+      "kind": "glow",
+      "side": "L",
+      "layer": "Mid",
+      "pivot_torso": [
+        -1.472,
+        0.029,
+        1.613
+      ],
+      "bbox_center_torso": [
+        -3.22,
+        -0.612,
+        2.364
+      ],
+      "bbox_size_torso": [
+        3.33,
+        2.104,
+        1.416
+      ],
+      "tris": 138,
+      "glow_color": [
+        255,
+        150,
+        50
+      ]
+    },
+    {
+      "name": "MidInnerR",
+      "parent": null,
+      "kind": "segment",
+      "side": "R",
+      "layer": "Mid",
+      "pivot_torso": [
+        0.256,
+        -0.333,
+        1.024
+      ],
+      "bbox_center_torso": [
+        1.228,
+        -0.679,
+        1.501
+      ],
+      "bbox_size_torso": [
+        2.496,
+        2.216,
+        1.515
+      ],
+      "tris": 260
+    },
+    {
+      "name": "MidInnerRGlow",
+      "parent": "MidInnerR",
+      "kind": "glow",
+      "side": "R",
+      "layer": "Mid",
+      "pivot_torso": [
+        0.256,
+        -0.333,
+        1.024
+      ],
+      "bbox_center_torso": [
+        1.371,
+        -0.926,
+        1.521
+      ],
+      "bbox_size_torso": [
+        2.39,
+        2.323,
+        1.431
+      ],
+      "tris": 116,
+      "glow_color": [
+        255,
+        110,
+        30
+      ]
+    },
+    {
+      "name": "MidOuterR",
+      "parent": "MidInnerR",
+      "kind": "segment",
+      "side": "R",
+      "layer": "Mid",
+      "pivot_torso": [
+        1.472,
+        0.029,
+        1.613
+      ],
+      "bbox_center_torso": [
+        2.892,
+        -0.548,
+        2.069
+      ],
+      "bbox_size_torso": [
+        3.252,
+        2.054,
+        1.542
+      ],
+      "tris": 328
+    },
+    {
+      "name": "MidOuterRGlow",
+      "parent": "MidOuterR",
+      "kind": "glow",
+      "side": "R",
+      "layer": "Mid",
+      "pivot_torso": [
+        1.472,
+        0.029,
+        1.613
+      ],
+      "bbox_center_torso": [
+        3.22,
+        -0.612,
+        2.364
+      ],
+      "bbox_size_torso": [
+        3.33,
+        2.104,
+        1.416
+      ],
+      "tris": 138,
+      "glow_color": [
+        255,
+        150,
+        50
+      ]
+    }
+  ]
+}

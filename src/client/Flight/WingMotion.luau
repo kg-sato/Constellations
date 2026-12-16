@@ -93,6 +93,9 @@ local STYLE: { Style } = {
 	{ kind = "jet", hz = 1.40, half = 14, sink = 18, bob = 0.15, sfx = "WingJet", pitch = 1.00 }, -- Aero Jets
 	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingCrystal", pitch = 1.00 }, -- Lunar Shards
 	{ kind = "feather", hz = 1.25, half = 35, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.86 }, -- Galaxy Wings
+	{ kind = "crystal", hz = 0.95, half = 22, sink = 18, bob = 0.30, sfx = "WingCrystal", pitch = 0.80 }, -- Magma Core Wings (Day 16)
+	{ kind = "crystal", hz = 1.05, half = 24, sink = 20, bob = 0.26, sfx = "WingCrystal", pitch = 1.15 }, -- Saturn Ring Wings
+	{ kind = "jet", hz = 1.30, half = 16, sink = 18, bob = 0.18, sfx = "WingJet", pitch = 0.90 }, -- Cyber Mothership Wings
 }
 local DOWN = 0.38 -- the downstroke's share of one beat
 -- the line of flight in the wing's frame: the body leans 55 degrees forward (FlightClient PITCH)

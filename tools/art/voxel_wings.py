@@ -3,10 +3,12 @@ articulated Inner + Outer segments per wing (docs/DAY3_OVERNIGHT_INSTRUCTIONS.md
 
 "C:/Users/kgsat/Documents/Scheduler/build/tools/blender-4.3.2-windows-x64/blender.exe" -b --factory-startup -P tools/art/voxel_wings.py -- [Id ...] [norender]
 
-Ids: FeatherStarter PrismFeathers ThunderWings AeroJets LunarShards GalaxyWings (none = all six).
+Ids: FeatherStarter PrismFeathers ThunderWings AeroJets LunarShards GalaxyWings MagmaWings SaturnWings CyberWings
+(none = all nine).
 Writes assets/models/VoxelWings/<Id>.glb, <Id>.json, <Id>.blend and qa/wings_v6/<Id>_views.png, <Id>_flex.png; after a
-run that leaves all six hero shots in qa/wings_v6/_hero, also qa/wings_v6/tiers_back.jpg. Env VW_OUT_ROOT sends the models
-and QA to another root (dry run); VW_ROOT overrides the project root the script reads from. Every build self-checks
+run that leaves every tier's hero shot in qa/wings_v6/_hero, also qa/wings_v6/tiers_back.jpg (three tiers a row).
+Env VW_OUT_ROOT sends the models and QA to another root (dry run); VW_ROOT overrides the project root the script reads
+from. Every build self-checks
 (check()): triangles per wing pair <= PAIR_CAP, outward faces on every piece, no wing vertex inside the proxy torso.
 
 Frame (same as the Day 2 shells, tools/wing_tiers_swap.py + tools/gates/build_wings.luau):
@@ -38,6 +40,13 @@ that overlap to the tips, every row stacked proximal-on-top like a real wing, th
 tip. Tip colour is a rounded cap (cap_of) that sleeves the shortened feather body. T4 plates get capsule ends, T6 ribs
 end in a rounded knob just past a membrane whose edge runs through every rib at the same fraction.
 
+Day 16 (sections 7-9): three more tiers, each keeping T6's third (Mid) pair and adding its own build. T7 MagmaWings:
+obsidian basalt plates split into chunks by glowing lava cracks (a Neon bar inside the rock under every crack, seen only
+in the gap), Neon ember tips, lava veins on the arm. T8 SaturnWings: faceted ice-crystal feathers (frost rims, a light
+facet, a glowing core, deep-blue roots for the see-through look), a gold ring band arcing across each wing, and a small
+ice planet with a tilted gold ring on the back. T9 CyberWings: dark hex tech panels with violet rims, green circuit
+traces ending in hex nodes, a violet-glowing Mid pair and one small hex thruster low on the back.
+
 A wing is laid out flat in a canonical plane (u along the leading edge from the shoulder, v up, w thickness toward the
 back camera; nominal leading edge 5 studs, joint at u = 2.25) as a list of pieces: convex outlines extruded to a
 thickness with a chamfered back face. wing_matrix() bends that plane into the rest pose (elevation, sweep back, a
@@ -60,7 +69,8 @@ QA = os.path.join(OUT_ROOT, "qa", "wings_v6")
 K_V4 = dict(FeatherStarter=0.9374, PrismFeathers=0.9836, ThunderWings=1.0578, AeroJets=1.1209, LunarShards=1.2855,
             GalaxyWings=1.2854)
 PAIR_CAP = 2500                                 # triangles per wing pair (L + R, Inner + Outer + glows)
-IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
+IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
+       "SaturnWings", "CyberWings"]
 ATTACH = [0.0, 0.45, 0.62]                      # Root in UpperTorso space (build_wings.luau ATTACH)
 UT = Vector((0.0, -0.62, -0.45))               # UpperTorso centre in Blender, relative to the Root origin
 J = 2.25                                        # nominal Inner -> Outer joint along the 5-stud leading edge
@@ -149,7 +159,7 @@ def piece_poly(pc):
     a = math.radians(pc["ang"])
     ca, sa = math.cos(a), math.sin(a)
     return [(pc["u"] + x * ca - y * sa, pc["v"] + x * sa + y * ca)
-            for x, y in outline(pc["shape"], pc["L"], pc["W"], pc.get("rr", 0.62), pc.get("rw", 1.0))]
+            for x, y in pc.get("pts") or outline(pc["shape"], pc["L"], pc["W"], pc.get("rr", 0.62), pc.get("rw", 1.0))]
 
 
 def inside(poly, p):
@@ -250,6 +260,9 @@ def outline(shape, L, W, rr=0.62, rw=1.0):
         return [(0, -h), (L - q, -h), (L, -h + q), (L, h - q), (L - q, h), (0, h)]
     if shape == "hex":
         return [(L / 2 + L / 2 * math.cos(math.radians(a)), W / 2 * math.sin(math.radians(a))) for a in range(180, 540, 60)]
+    if shape == "hex6":                        # T9 panel: a hexagon stretched along its length, 120 deg ends
+        t = min(0.2887 * W, 0.45 * L)
+        return [(0, 0), (t, -h), (L - t, -h), (L, 0), (L - t, h), (t, h)]
     if shape == "wedge":                       # blade with a slanted end (one long edge)
         return [(0, -h), (L, -h), (L - min(1.0 * W, 0.5 * L), h), (0, h)]   # v5: steeper chisel (was 0.55 W)
     raise ValueError(shape)
@@ -312,7 +325,7 @@ def slab(geo, pc, M, flip, rmp, tint, white=False):
     a chamfer `ch` on the back (+w) face and optional `cb` on the front face. `nob` drops the front cap (overlays sunk
     into a host), `_rimr` tones the back chamfer with another ramp, `flat` (or a glow) gives every corner UV (0, 0)."""
     L, W, T = pc["L"], pc["W"], pc["T"]
-    loc = [Vector(p) for p in outline(pc["shape"], L, W, pc.get("rr", 0.62), pc.get("rw", 1.0))]
+    loc = [Vector(p) for p in pc.get("pts") or outline(pc["shape"], L, W, pc.get("rr", 0.62), pc.get("rw", 1.0))]
     a = math.radians(pc["ang"])
     ca, sa = math.cos(a), math.sin(a)
     c = min(pc.get("ch", 0.08), 0.3 * W, 0.45 * T)
@@ -408,8 +421,9 @@ def scale_plan(plan, k, kt):
         for key in ("u", "v", "L", "W"):
             if key in q:
                 q[key] = pc[key] * k
-        if "quad" in q:
-            q["quad"] = [(x * k, y * k) for x, y in pc["quad"]]
+        for key in ("quad", "pts"):
+            if key in q:
+                q[key] = [(x * k, y * k) for x, y in pc[key]]
         q["T"], q["w"] = pc["T"] * kt, pc["w"] * kt
         if "ch" in q:
             q["ch"] = pc["ch"] * min(1.0, 0.5 + 0.5 * k)
@@ -509,7 +523,8 @@ def feather_rows(o, lay):
         if o.get("cap") and (seg == "Outer" or o.get("capsec", True)):
             tp, glow, collar = o["cap"]          # secondaries (mostly under the coverts) take the 3-facet cap; the
             out.append(cap_of(f, tp, collar, glow, o.get("capshape", "round") if seg == "Outer" else "round3",
-                              ch=0.0 if filler else 0.045))   # filler's (seen only when the hand flexes up) no bevel
+                              ch=0.0 if filler else 0.045, grow=o.get("capgrow", 0.04)))   # filler's (seen only when the
+            # hand flexes up) no bevel; capgrow 0.1 (T7) keeps a cap's faces 0.02+ off the stacked neighbour's
     return out
 
 
@@ -790,6 +805,153 @@ def quad_slab(geo, pc, M, flip, rmp, tint):
             geo.c.append([col] * 4)
 
 
+def cracked(out, f, cuts, gap=0.08, sl=0.2):
+    """T7: swap the plain block f for basalt chunks split at the length fractions `cuts` (each crack slanted sl x W, the
+    slant alternating), with a lava glow bar inside the rock under every crack, so the lava shows only in the gap. The
+    bar fills 0.9 of the thickness: its top sits just under the rock face, above the next feather stacked 0.03 below"""
+    L, W, h = f["L"], f["W"], f["W"] / 2
+    cr = [(c * L, sl * W * (1 if i % 2 else -1)) for i, c in enumerate(cuts)]
+    ends = [(0.0, 0.0, 0.0)] + [(x, d, gap / 2) for x, d in cr] + [(L, 0.0, 0.0)]
+    out.remove(f)
+    for (x0, d0, g0), (x1, d1, g1) in zip(ends, ends[1:]):
+        out.append(dict(f, pts=[(x0 - d0 + g0, -h), (x1 - d1 - g1, -h), (x1 + d1 - g1, h), (x0 + d0 + g0, h)]))
+    for x, d in cr:
+        out.append(bar(f["seg"], along(f, (x - d) / L, -h + 0.03), along(f, (x + d) / L, h - 0.03), gap + 0.12,
+                       0.9 * f["T"], f["w"], "x", glow=True, ch=0.0))
+
+
+def plan_magma(lay):
+    """T7: obsidian basalt: a heavy rock arm and rock covert scales, every flight plate split into basalt chunks by
+    glowing lava cracks and dipped in a glowing ember tip, zig-zag lava veins down the arm and across the coverts, a
+    magma core in the wrist"""
+    lite = lay["lite"]
+    out = arm(pal="rock", knuckle="rock_hi", end="round3") + feather_rows(
+        dict(rows=("cov1",), l1=1.4, w1=1.05, p1="rock2", pf="plate", cap=("x", True, 0.08), capshape="round3",
+             capgrow=0.1), lay)
+    a = out[:6]
+    for f in flights_of(out):
+        if f["seg"] == "Outer":                 # secondaries stay whole: the coverts hide most of them
+            cracked(out, f, (0.5,) if lite else (0.34, 0.66))
+    for p in (a[1], a[3]):
+        pts = [along(p, t, s * p["W"]) for t, s in ((0.08, 0.18), (0.5, -0.16), (0.92, 0.14))]
+        for p0, p1 in zip(pts, pts[1:]):
+            overlay(out, p, p0, p1, 0.09, 0.05, "x", glow=True, minlen=0.1)
+    for c in [] if lite else [q for q in out if q["pal"] == "rock2"][::3]:     # a crack across every third covert
+        overlay(out, c, along(c, 0.2, 0.22 * c["W"]), along(c, 0.8, -0.12 * c["W"]), 0.08, 0.05, "x", glow=True,
+                minlen=0.12)
+    stud(out, a[2], 0.5, 0.0, 0.34, 0.07, "x", shape="hex", glow=True)
+    return out
+
+
+def chain_band(out, fs, t, W, H, pal):
+    """T8 ring band: one strip per feather (fs ordered proximal to distal) along the line through the feathers' points at
+    t, from just proximal of its centre line to the edge of its open vane, so the visible pieces join into one arc"""
+    qs = [along(f, t) for f in fs]
+    for i, f in enumerate(fs):
+        a = math.radians(f["ang"])
+        n = (-math.sin(a), math.cos(a))
+        j0, j1 = (i, i + 1) if i + 1 < len(fs) else (i - 1, i)
+        e = (qs[j1][0] - qs[j0][0], qs[j1][1] - qs[j0][1])
+        en = e[0] * n[0] + e[1] * n[1]
+        if en < 0.05:
+            continue
+        s0, s1 = -0.15 / en, (f["W"] / 2 - 0.04) / en
+        q = qs[i]
+        overlay(out, f, (q[0] + s0 * e[0], q[1] + s0 * e[1]), (q[0] + s1 * e[0], q[1] + s1 * e[1]), W, H, pal, minlen=0.1)
+
+
+def plan_saturn(lay):
+    """T8: faceted ice-crystal feathers (frost rims, cut-corner ends, deep-blue roots so the crystal reads see-through,
+    a glowing core on the open vane), a gold ring band arcing across every wing, gold collars on the arm and a gold-set
+    ice gem at the wrist"""
+    o = dict(cov1="blunt", cov2="blunt", p1="frost", p2="frost2", pf="ice", flight="blunt")
+    if lay["lite"]:
+        o.update(rows=("cov1",), l1=1.4, w1=1.05)
+    out = arm(pal="ice_arm", knuckle="gold", end="blunt") + feather_rows(o, lay)
+    a = out[:6]
+    fs = flights_of(out)
+    for f in fs:
+        s = 0.26 * f["W"]
+        ridge_best(out, f, 0.12, 0.96, (s, -s), 0.09, 0.05, "x", glow=True)
+    chain_band(out, fs, 0.58, 0.24, 0.07, "gold")
+    for p in (a[0], a[3]):
+        band(out, p, 0.5, 0.16, 0.06, "gold")
+    sock = stud(out, a[2], 0.5, 0.0, 0.5, 0.04, "gold_hi")
+    if sock:
+        stud(out, sock, 0.5, 0.0, 0.34, 0.07, "x", shape="hex", glow=True)
+    return out
+
+
+def plan_cyber(lay):
+    """T9: dark hex tech panels with violet rims (hex covert tiles, long hex flight panels), a green circuit trace down the
+    open vane of every panel with a 45 degree jog and a hex node at its end, circuit lines along the spar, a hex reactor in
+    the wrist"""
+    out = arm(pal="hull", knuckle="hull2", end="hex6") + feather_rows(
+        dict(rows=("cov1",), l1=1.4, w1=1.05, cov1="hex6", p1="hull2", pf="hull", flight="hex6"), lay)
+    a = out[:6]
+    for f in flights_of(out):
+        W = f["W"]
+        y0, y1 = 0.3 * W, 0.12 * W
+        if f["seg"] == "Outer":
+            tj = 0.48 + (y0 - y1) / f["L"]
+            pts = [along(f, 0.1, y0), along(f, 0.48, y0), along(f, tj, y1), along(f, 0.84, y1)]
+        else:
+            pts, y1 = [along(f, 0.3, y0), along(f, 0.84, y0)], y0
+        for p0, p1 in zip(pts, pts[1:]):
+            overlay(out, f, p0, p1, 0.07, 0.05, "x", glow=True, minlen=0.08)
+        stud(out, f, 0.88, y1, 0.18, 0.06, "x", glow=True)
+    for p in (a[1], a[3], a[4]):
+        ridge(out, p, 0.06, 0.94, 0.0, 0.06, 0.04, "x", glow=True)
+    sock = stud(out, a[2], 0.5, 0.0, 0.5, 0.04, "trim", shape="hex")
+    if sock:
+        stud(out, sock, 0.5, 0.0, 0.3, 0.07, "x", shape="hex", glow=True)
+    return out
+
+
+def build_saturn(cfg, rmps, geos):
+    """T8: a small voxel ice planet on the back with a tilted ring round it, an ice band outside a gold band, ice crystals
+    glowing on the ring; welded, no Spin (a tilted ring turned about the back axis would wobble)"""
+    c = Vector((0.0, 2.5, 0.0))                  # behind the upper back, clear of every wing at rest (BVH-checked)
+    g, gg = Geo(), Geo()
+    for sz in ((0.61, 0.61, 0.36), (0.56, 0.36, 0.65), (0.36, 0.56, 0.6)):   # three crossed blocks, no shared face plane
+        box_piece(g, c, sz, rmps["orb"], cfg["tint"], ch=0.08)
+    tilt, roll = math.radians(24), math.radians(-16)
+    Rr = Matrix.Rotation(roll, 3, "Y")
+    e1, e2 = Rr @ Vector((1, 0, 0)), Rr @ Vector((0, math.cos(tilt), -math.sin(tilt)))
+    nrm = e1.cross(e2)
+    n = 12
+    for R, Wd, T0, pal, off in ((0.78, 0.2, 0.08, "frost", 0.0), (0.58, 0.17, 0.1, "gold", 0.5)):
+        for i in range(n):
+            a = 2 * math.pi * (i + off) / n
+            rad = e1 * math.cos(a) + e2 * math.sin(a)
+            tan = -e1 * math.sin(a) + e2 * math.cos(a)
+            rot = Matrix((tan, rad, nrm)).transposed().to_4x4()
+            # alternate thickness: neighbours overlap a little, so their faces must not share a plane
+            box_piece(g, c + rad * R, (2 * math.pi * R / n * 1.03, Wd, T0 + 0.035 * (i % 2)), rmps[pal], cfg["tint"], rot,
+                      ch=0.0)
+            if pal == "frost" and i % 3 == 1:
+                box_piece(gg, c + rad * R + nrm * 0.06, (0.22, 0.17, 0.14), None, None, rot, ch=0.0, white=True)
+    geos["SaturnRing"] = (g, c, None, "extra")
+    geos["SaturnRingGlow"] = (gg, c, "SaturnRing", "glow")
+    return {}
+
+
+def build_cyber_thruster(cfg, rmps, geos):
+    """T9: one small hex thruster low on the back between the bottom wings, nozzle down and a little back (the hex axis
+    is the exhaust line); the JSON's exhaust_dir_torso lets the swap tool aim its Thrust emitter"""
+    rot = Matrix.Rotation(math.radians(208), 4, "X")            # local Z (the hex axis) -> down, 28 deg back
+    d = (rot @ Vector((0, 0, 1, 0))).to_3d().normalized()
+    c = Vector((0.0, 0.4, -1.25))                # on the small of the back, between the Mid pair's hanging coverts
+    g, gg = Geo(), Geo()                         # (clear of every wing at rest, BVH-checked)
+    box_piece(g, c, (0.85, 0.85, 0.68), rmps["hull"], cfg["tint"], rot, ch=0.1, shape="hex")          # housing
+    box_piece(g, c + d * 0.32, (0.97, 0.97, 0.14), rmps["trim"], cfg["tint"], rot, ch=0.03, shape="hex")  # violet collar
+    box_piece(g, c + d * 0.48, (0.68, 0.68, 0.27), rmps["hull2"], cfg["tint"], rot, ch=0.05, shape="hex")  # nozzle
+    box_piece(gg, c + d * 0.62, (0.51, 0.51, 0.05), None, None, rot, ch=0.0, white=True, shape="hex")    # exhaust light
+    geos["Thruster1"] = (g, c, None, "extra")
+    geos["Thruster1Glow"] = (gg, c, "Thruster1", "glow")
+    return {"Thruster1": [round(v, 3) for v in to_torso(d)]}
+
+
 # ------------------------------------------------------------------------------------------------ tier table
 # span = top pair tip to tip (studs); pal = base sRGB per palette key; glow = colour per (layer, segment); tint = shadows
 
@@ -845,6 +1007,35 @@ TIERS = {
         hi=dict(gold=(255, 240, 160), gold_hi=(255, 246, 186)), rims=dict(gold="gold_rim", gold_hi="gold_rim"),
         glow={("Top", "Inner"): (178, 96, 255), ("Top", "Outer"): (255, 92, 226), ("Bottom", "Inner"): (178, 96, 255),
               ("Bottom", "Outer"): (255, 92, 226), ("Mid", "Inner"): (178, 96, 255), ("Mid", "Outer"): (255, 92, 226)}),
+    # Day 16: three pairs like T6 (Mid between Top and Bottom in its own sector), span +0.4 a tier past T6's 15.3
+    "MagmaWings": dict(
+        tier=7, span=15.6, plan=plan_magma, tint=(120, 28, 16),
+        layers=dict(Mid=dict(theta=14, fan=(-48, -14), root=(0.45, 0.55, -0.2))),
+        pal=dict(rock=(55, 35, 40), rock2=(70, 44, 48), rock_hi=(96, 58, 54), plate=(55, 35, 40), rock_rim=(170, 74, 44)),
+        hi=dict(rock=(92, 74, 90), rock2=(104, 84, 98), rock_hi=(150, 104, 92), plate=(92, 74, 90),
+                rock_rim=(255, 136, 64)),
+        rims=dict(rock="rock_rim", rock2="rock_rim", rock_hi="rock_rim", plate="rock_rim"), flat=("plate",),
+        glow={(ly, sg): (255, 110, 30) if sg == "Inner" else (255, 150, 50)
+              for ly in ("Top", "Mid", "Bottom") for sg in ("Inner", "Outer")}),
+    "SaturnWings": dict(
+        tier=8, span=16.0, plan=plan_saturn, extra=build_saturn, tint=(30, 80, 176),
+        layers=dict(Mid=dict(theta=14, fan=(-48, -14), root=(0.45, 0.55, -0.2))),
+        pal=dict(ice=(150, 225, 255), ice_arm=(178, 232, 255), frost=(206, 242, 255), frost2=(186, 234, 255),
+                 gold=(255, 210, 90), gold_hi=(255, 224, 128), orb=(104, 184, 240), frost_rim=(240, 252, 255),
+                 gold_rim=(255, 238, 166)),
+        hi=dict(ice=(194, 240, 255), frost=(246, 253, 255), gold=(255, 240, 170), gold_hi=(255, 246, 190)),
+        rims=dict(ice="frost_rim", ice_arm="frost_rim", frost="frost_rim", frost2="frost_rim", orb="frost_rim",
+                  gold="gold_rim", gold_hi="gold_rim"), flat=("ice", "frost", "frost2", "orb"),
+        glow={(ly, sg): (120, 228, 255) for ly in ("Top", "Mid", "Bottom") for sg in ("Inner", "Outer")}
+        | {("SaturnRing", None): (170, 240, 255)}),
+    "CyberWings": dict(
+        tier=9, span=16.4, plan=plan_cyber, extra=build_cyber_thruster, tint=(34, 20, 84),
+        layers=dict(Mid=dict(theta=14, fan=(-48, -14), root=(0.45, 0.55, -0.2))),
+        pal=dict(hull=(40, 40, 60), hull2=(58, 56, 86), trim=(160, 90, 255)),
+        hi=dict(hull=(96, 98, 132), hull2=(116, 114, 156), trim=(206, 160, 255)),
+        rims=dict(hull="trim", hull2="trim"), flat=("hull", "hull2"),
+        glow={(ly, sg): (160, 90, 255) if ly == "Mid" else (90, 255, 150)
+              for ly in ("Top", "Mid", "Bottom") for sg in ("Inner", "Outer")} | {("Thruster", None): (90, 255, 150)}),
 }
 
 
@@ -1064,7 +1255,7 @@ def build(tid):
     rmps = ramps_for(cfg)
     k = K_V4.get(tid) or fit_k(cfg)
     geos, piv = {}, {}
-    layers = ["Top", "Bottom"] + (["Mid"] if tid == "GalaxyWings" else [])
+    layers = ["Top", "Bottom"] + (["Mid"] if "Mid" in cfg.get("layers", {}) else [])
     for layer in layers:
         build_wing(cfg, rmps, layer, "L", k, geos, piv)
     for key in [kk for kk in geos if kk[2] == "L"]:
@@ -1078,6 +1269,8 @@ def build(tid):
         ext_dirs = build_thrusters(cfg, rmps, extras)
     if tid == "LunarShards":
         ext_dirs = build_ring(cfg, rmps, extras)
+    if cfg.get("extra"):
+        ext_dirs = cfg["extra"](cfg, rmps, extras)
     mat = vc_material()
     objs, parts = [], []
     order = [(layer, seg, side) for layer in layers for side in ("L", "R") for seg in ("Inner", "Outer")]
@@ -1345,7 +1538,7 @@ def tiers_sheet():
     hero = os.path.join(QA, "_hero")
     paths = [os.path.join(hero, t + ".png") for t in IDS]
     if all(os.path.exists(p) for p in paths):
-        grid_sheet([paths[:3], paths[3:]], os.path.join(QA, "tiers_back.jpg"), fmt="JPEG")
+        grid_sheet([paths[i:i + 3] for i in range(0, len(paths), 3)], os.path.join(QA, "tiers_back.jpg"), fmt="JPEG")
         print("SHEET", os.path.join(QA, "tiers_back.jpg"))
 
 

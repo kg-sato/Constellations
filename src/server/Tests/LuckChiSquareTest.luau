@@ -66,8 +66,8 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 	local baseSeed = math.floor(o.seed or 20261206)
 	local attempts = math.clamp(math.floor(o.attempts or 3), 1, 10)
 	local zoneList: { number } = {}
-	for _, z in o.Zones or { 1, 2, 3, 4, 5, 6 } do
-		if type(z) == "number" and z % 1 == 0 and z >= 1 and z <= 6 then
+	for _, z in o.Zones or { 1, 2, 3, 4, 5, 6, 7, 8, 9 } do
+		if type(z) == "number" and z % 1 == 0 and z >= 1 and z <= 9 then
 			table.insert(zoneList, z)
 		end
 	end

@@ -234,5 +234,128 @@
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
   "corridor_cover": 0.505
+ },
+ "MagmaCliff": {
+  "name": "MagmaCliff",
+  "section": 7,
+  "zone": "Mars Magma Core",
+  "size": [
+   260.0,
+   305.139,
+   80.0
+  ],
+  "tris": 2806,
+  "tris_main": 1996,
+  "tris_glow": 810,
+  "objects": [
+   "MagmaCliff",
+   "MagmaCliffGlow"
+  ],
+  "glow_color": [
+   255,
+   120,
+   40
+  ],
+  "files": {
+   "glb": "MagmaCliff.glb",
+   "blend": "MagmaCliff.blend"
+  },
+  "centres": {
+   "MagmaCliff": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "MagmaCliffGlow": [
+    -2.5,
+    7.8359,
+    0.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.574
+ },
+ "GlacierRing": {
+  "name": "GlacierRing",
+  "section": 8,
+  "zone": "Saturnian Ice Rings",
+  "size": [
+   261.717,
+   287.64,
+   80.0
+  ],
+  "tris": 2868,
+  "tris_main": 1888,
+  "tris_glow": 980,
+  "objects": [
+   "GlacierRing",
+   "GlacierRingGlow"
+  ],
+  "glow_color": [
+   120,
+   225,
+   255
+  ],
+  "files": {
+   "glb": "GlacierRing.glb",
+   "blend": "GlacierRing.blend"
+  },
+  "centres": {
+   "GlacierRing": [
+    -0.8585,
+    -18.8197,
+    0.0
+   ],
+   "GlacierRingGlow": [
+    1.6585,
+    0.0,
+    -4.1982
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.522
+ },
+ "MothershipHull": {
+  "name": "MothershipHull",
+  "section": 9,
+  "zone": "Cyber Mothership",
+  "size": [
+   260.0,
+   345.358,
+   70.0
+  ],
+  "tris": 2382,
+  "tris_main": 1384,
+  "tris_glow": 998,
+  "objects": [
+   "MothershipHull",
+   "MothershipHullGlow"
+  ],
+  "glow_color": [
+   90,
+   255,
+   150
+  ],
+  "files": {
+   "glb": "MothershipHull.glb",
+   "blend": "MothershipHull.blend"
+  },
+  "centres": {
+   "MothershipHull": [
+    -0.0,
+    -3.0,
+    0.0
+   ],
+   "MothershipHullGlow": [
+    -0.0,
+    10.0,
+    0.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.534
  }
 }

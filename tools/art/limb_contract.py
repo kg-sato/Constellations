@@ -22,15 +22,18 @@ LIMBS = {"SkyChick": TWO, "WindBunny": FOUR, "CloudPuppy": WALKER, "GoldenRobin"
          "SkyUnicorn": WALKER, "RainbowPegasus": WALKER, "SparkWolf": WALKER, "ThunderOwl": TWO, "LightningGriffin": WALKER,
          "StormDragon": WALKER, "StarHamster": FOUR, "MechaDog": WALKER, "AstroCat": WALKER, "OrbitDrone": [],
          "AlienJelly": [], "MoonRabbit": FOUR, "CraterGolem": TWO, "LunarWolf": WALKER, "CosmicLion": WALKER,
-         "GalaxyShark": [], "StarlightPhoenix": TWO, "NebulaDragon": WALKER}
+         "GalaxyShark": [], "StarlightPhoenix": TWO, "NebulaDragon": WALKER,
+         "MagmaHound": WALKER, "LavaTortoise": FOUR, "PlasmaRex": TWO, "EmberWyrm": WALKER, "SnowPenguin": TWO,
+         "FrostYeti": TWO, "CrystalWhale": [], "AuroraStag": WALKER, "HoverBot": [], "CyberAlien": TWO,
+         "LaserPanther": WALKER, "SaucerSquid": []}
 
 
 def check(pid, folder=os.path.join(ROOT, DIR)):
     """prints the pet's line; True when it passes"""
     with open(os.path.join(folder, pid + ".json")) as f:
         new = json.load(f)
-    old = json.loads(subprocess.run(["git", "show", BASE + ":" + DIR + pid + ".json"], cwd=ROOT, check=True,
-                                    capture_output=True).stdout)
+    got = subprocess.run(["git", "show", BASE + ":" + DIR + pid + ".json"], cwd=ROOT, capture_output=True)
+    old = json.loads(got.stdout) if got.returncode == 0 else new     # a pet newer than Day 9 is its own reference
     bad = []
     for k, tol in (("height", 0.08), ("length", 0.08), ("width", 0.08), ("seat_y", 0.1)):
         if new.get(k) is None:

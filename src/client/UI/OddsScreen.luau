@@ -41,7 +41,7 @@ function OddsScreen.Build(body, args, api)
 
 	local th = Kit.tap(d, 0.11)
 	local refresh -- assigned below
-	local narrow = d.W / 6 < 54 -- phones: section stepper instead of 6 tabs
+	local narrow = d.W / #ZonesConfig.List < 54 -- phones: section stepper instead of one tab per section
 	local stacked = narrow or d.W < 600 -- rate rows: rarity under the name (a 12 px "UNCOMMON" did not fit beside it on phones)
 	local zoneTabs = nil
 	local stepLabel = nil

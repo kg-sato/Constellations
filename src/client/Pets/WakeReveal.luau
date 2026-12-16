@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local PetsConfig = require(Config:WaitForChild("PetsConfig") :: ModuleScript) :: any
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig") :: ModuleScript) :: any
+local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath") :: ModuleScript) :: any
 local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
@@ -610,7 +611,7 @@ function M.New(env: Env): any
 			env.mark("odds")
 		end)
 		if oneIn and oneIn >= 10 and not p.data.Guaranteed then
-			local digits = math.log10(oneIn)
+			local digits = math.log10(LuckMath.ShownOneIn(oneIn)) -- the climb counts up the shown N
 			for k = 1, math.floor(digits) do
 				put(0.7 + climb * (k / digits) ^ (1 / RevealUI.OddsCurve), function()
 					sfx("TimingTick", { Pitch = 1.1 + 0.12 * k, Volume = 0.28 })

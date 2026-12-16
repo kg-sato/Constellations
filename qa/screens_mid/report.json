@@ -1,169 +1,4 @@
 {
- "pc_16x9/Pets": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Wings": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/AutoDelete": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
  "phone_20x9/Pets": {
   "open": "true",
   "click": "set",
@@ -172,22 +7,59 @@
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "overlaps": 0,
+   "unevenTiles": 0,
+   "offscreen": 0,
+   "smallTargets": 1,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "lowContrast": 0
+  },
+  "sideTiles": [
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ]
+  ],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [
+   "Players.Satoocry.PlayerGui.HUD.Right.Luck.ViewOdds 160x43"
+  ],
   "validateSample": [],
   "viewport": [
    685,
@@ -195,7 +67,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": []
  },
  "phone_20x9/Index": {
   "open": "true",
@@ -204,25 +76,91 @@
   "touch": true,
   "overlaps": [],
   "clipped": [
-   "Players.Satoocry.PlayerGui.Toasts.Stack.Toast.Pill.Text \"Almost there! Aero Jet Wings cost 25K Stardust\""
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section2.Section.Place.Name \"RAINBOW\\\nCLOUDLANDS\"",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section3.Section.Place.Name \"THUNDER\\\nSPIRE\"",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section4.Section.Place.Name \"STARLIGHT\\\nORBIT\""
   ],
   "validate": 0,
+  "counts": {
+   "overlaps": 0,
+   "unevenTiles": 0,
+   "offscreen": 0,
+   "smallTargets": 28,
+   "smallText": 0,
+   "clipped": 3,
+   "validate": 0,
+   "lowContrast": 0
+  },
+  "sideTiles": [
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ]
+  ],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 1,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section1.Section.Pet_SkyChick 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section1.Section.Pet_WindBunny 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section1.Section.Pet_CloudPuppy 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section1.Section.Pet_GoldenRobin 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section1.Section.Progress.ClaimHolder.Claim 73x43",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section2.Section.Pet_CloudSlime 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section2.Section.Pet_PrismFox 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section2.Section.Pet_SkyUnicorn 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section2.Section.Pet_RainbowPegasus 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section2.Section.Progress.ClaimHolder.Claim 73x43",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section3.Section.Pet_SparkWolf 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section3.Section.Pet_ThunderOwl 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section3.Section.Pet_LightningGriffin 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section3.Section.Pet_StormDragon 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section3.Section.Progress.ClaimHolder.Claim 73x43",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section4.Section.Pet_OrbitDrone 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section4.Section.Pet_StarHamster 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section4.Section.Pet_MechaDog 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section4.Section.Pet_AstroCat 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section5.Section.Pet_AlienJelly 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section5.Section.Pet_MoonRabbit 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section5.Section.Pet_CraterGolem 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section5.Section.Pet_LunarWolf 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section6.Section.Pet_GalaxyShark 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section6.Section.Pet_CosmicLion 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section6.Section.Pet_StarlightPhoenix 43x58",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Tray.List.Section6.Section.Pet_NebulaDragon 43x58",
+   "Players.Satoocry.PlayerGui.HUD.Right.Luck.ViewOdds 160x43"
+  ],
   "validateSample": [],
   "viewport": [
    685,
@@ -230,7 +168,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": []
  },
  "phone_20x9/Wings": {
   "open": "true",
@@ -240,22 +178,59 @@
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "overlaps": 0,
+   "unevenTiles": 0,
+   "offscreen": 0,
+   "smallTargets": 1,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "lowContrast": 0
+  },
+  "sideTiles": [
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ]
+  ],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [
+   "Players.Satoocry.PlayerGui.HUD.Right.Luck.ViewOdds 160x43"
+  ],
   "validateSample": [],
   "viewport": [
    685,
@@ -263,7 +238,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": []
  },
  "phone_20x9/Odds": {
   "open": "true",
@@ -273,22 +248,59 @@
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "overlaps": 0,
+   "unevenTiles": 0,
+   "offscreen": 0,
+   "smallTargets": 1,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "lowContrast": 0
+  },
+  "sideTiles": [
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ]
+  ],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [
+   "Players.Satoocry.PlayerGui.HUD.Right.Luck.ViewOdds 160x43"
+  ],
   "validateSample": [],
   "viewport": [
    685,
@@ -296,7 +308,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
+  "lowContrast": []
  },
  "phone_20x9/AutoDelete": {
   "open": "true",
@@ -306,22 +318,59 @@
   "overlaps": [],
   "clipped": [],
   "validate": 0,
+  "counts": {
+   "overlaps": 0,
+   "unevenTiles": 0,
+   "offscreen": 0,
+   "smallTargets": 1,
+   "smallText": 0,
+   "clipped": 0,
+   "validate": 0,
+   "lowContrast": 0
+  },
+  "sideTiles": [
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ],
+   [
+    46.19999694824219,
+    46.19999694824219
+   ]
+  ],
   "guis": [
    "Screens",
    "ScreensBackdrop",
    "Toasts",
+   "LuckBanner",
    "RevealUI",
    "HUD",
-   "FlightHUD"
+   "FlightHUD",
+   "CineUI"
   ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
+  "smallTargets": [
+   "Players.Satoocry.PlayerGui.HUD.Right.Luck.ViewOdds 160x43"
+  ],
   "validateSample": [],
   "viewport": [
    685,
@@ -329,1326 +378,6 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Pets_card": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Pets_delete": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Pets_merge": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Shop_Passes": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Shop_Boosts": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Shop_Upgrades": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_1": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_2": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_3": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_4": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_5": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_6": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_World": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Index_Limited": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Pets_All": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Pets_Equipped": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Pets_Pedestals": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_1": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_2": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_3": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_4": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_5": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_6": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_Pets": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "pc_16x9/Odds_Bonus": {
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Pets_card": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Pets_delete": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Pets_merge": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Shop_Passes": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Shop_Boosts": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Shop_Upgrades": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Index_World": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Index_Limited": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Pets_All": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Pets_Equipped": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Pets_Pedestals": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_1": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_2": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_3": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_4": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_5": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_6": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_Pets": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
- },
- "phone_20x9/Odds_Bonus": {
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "RevealUI",
-   "HUD",
-   "FlightHUD"
-  ],
-  "counts": {
-   "overlaps": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "clipped": 0,
-   "validate": 0,
-   "offscreen": 0
-  },
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "smallTargets": []
+  "lowContrast": []
  }
 }

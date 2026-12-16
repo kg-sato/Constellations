@@ -1,9 +1,10 @@
-"""sky_props (Day 3): eight stepped stud-voxel corridor props, Thunder Spire (section 3), Starlight Orbit (section 4) and
-two mega distant silhouettes. Headless Blender 4.3 only.
+"""sky_props (Day 3): stepped stud-voxel corridor props, Thunder Spire (section 3), Starlight Orbit (section 4) and two
+mega distant silhouettes; later Mars Magma Core (7), Saturnian Ice Rings (8) and Cyber Mothership (9), three props and a
+mega each. Headless Blender 4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/sky_props.py -- [Name ...] [views]
 
-No names = all 8. Writes assets/models/CorridorProps/<Name>.glb + .blend, merges assets/models/CorridorProps/sky_props.json
+No names = all of them. Writes assets/models/CorridorProps/<Name>.glb + .blend, merges assets/models/CorridorProps/sky_props.json
 and script-checks every GLB it wrote (object names, <= 2 objects, <= 2,500 tris, bbox centre at the origin, outward
 normals). "views" also renders qa/day3_props/<Name>_views.png (front, 3/4, side, top, from the exported GLB) and
 stitches qa/day3_props/sheet.jpg from every views sheet present.
@@ -161,12 +162,23 @@ class P:
                                 m = idx.get((gb, (i, j, k)))
                                 if m is not None:
                                     par[find(idx[(ga, c)])] = find(m)
-        sizes, where = {}, {}
+        sizes, where, members = {}, {}, {}
         for n, (g, c) in enumerate(cells):
             r = find(n)
             sizes[r] = sizes.get(r, 0) + 1
+            members.setdefault(r, []).append((g, c))
             where.setdefault(r, [round((c[a] + 0.5) * self.grids[g].s, 1) for a in range(3)])
+        self.pieces = sorted(members.values(), key=len, reverse=True)  # [(grid index, cell)] per piece, biggest first
         return sorted(((n, where[r]) for r, n in sizes.items()), reverse=True)
+
+    def prune(self, n=6):
+        """drop loose pieces of at most n cells (crumbs a crack or carve cut off the body); duck-typed, so section_walls'
+        Wall can use it too"""
+        P.components(self)
+        for piece in self.pieces[1:]:
+            if len(piece) <= n:
+                for g, c in piece:
+                    del self.grids[g].cells[c]
 
 
 # ------------------------------------------------------------------------------------------------ shape helpers
@@ -551,6 +563,458 @@ def GalaxyMonolith():
         box(g, key, c - h, c + h)
         d = Vector((0.6 * h.x * (hsh(n, 4) - 0.5), 0.6 * h.y * (hsh(n, 5) - 0.5), h.z))
         box(g, key, c + d - h * 0.5, c + d + h * 0.5 + Vector((0, 0, 0.8)))
+    return p
+
+
+# ------------------------------------------------------------------------------------------------ sections 7-9 helpers
+
+N6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+
+
+def worley(p, L, seed):
+    """cellular noise (spacing L): distances from p to the nearest two jittered lattice seeds and the nearest one's 0..1 id"""
+    c = [math.floor(p[a] / L) for a in range(3)]
+    ds = sorted((math.dist(p, ((i + hsh(seed, i, j, k, 1)) * L, (j + hsh(seed, i, j, k, 2)) * L,
+                                (k + hsh(seed, i, j, k, 3)) * L)), hsh(seed, i, j, k, 4))
+                for i in range(c[0] - 1, c[0] + 2) for j in range(c[1] - 1, c[1] + 2) for k in range(c[2] - 1, c[2] + 2))
+    return ds[0][0], ds[1][0], ds[0][1]
+
+
+def plates(v, L, seed, keys, only=None):
+    """tint each Worley plate (spacing L) one of `keys`: faceted rock / ice"""
+    for c, k in v.cells.items():
+        if only is None or k in only:
+            v.cells[c] = keys[int(worley([(c[a] + 0.5) * v.s for a in range(3)], L, seed)[2] * len(keys))]
+
+
+def sphere(c, R):
+    """projection for lava_cracks: onto a sphere round c, so crack borders cut the surface square-on (even width); for an
+    island's underside put c above it, so its flat tier undersides never light up whole"""
+    return lambda p: tuple(c[a] + (p[a] - c[a]) * R / max(1e-6, math.dist(p, c)) for a in range(3))
+
+
+def lava_cracks(v, L, w, seed, keys=None, solid=None, proj=None, recess=True):
+    """REF-198 cracked crust: surface cells (of `keys`) on a Worley border (d2 - d1 < w, at proj(cell centre)) are cut one
+    cell deep and the inner cells that bares turn Glow, so plates stand proud of glowing seams. solid(c): empty cells
+    that count as filled (a wall's back plane / floor, never seen). recess=False paints the crack cells themselves
+    (small 1-stud rocks: there a one-cell recess breaks the lines into dots)"""
+    s, cells = v.s, v.cells
+    full = (lambda c: c in cells or (solid is not None and solid(c)))
+    surf = {c for c in cells if (keys is None or cells[c] in keys)
+            and any(not full((c[0] + d[0], c[1] + d[1], c[2] + d[2])) for d in N6)}
+    allsurf = {c for c in cells if any(not full((c[0] + d[0], c[1] + d[1], c[2] + d[2])) for d in N6)}
+    crack = set()
+    for c in surf:
+        q = [(c[a] + 0.5) * s for a in range(3)]
+        d1, d2, _ = worley(proj(q) if proj else q, L, seed)
+        if d2 - d1 < w:
+            crack.add(c)
+    if not recess:
+        for c in crack:
+            cells[c] = "Glow"
+        return
+    for c in crack:
+        del cells[c]
+        v.nrm.pop(c, None)
+    for c in crack:
+        for d in N6:
+            nb = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+            if nb in cells and nb not in allsurf:
+                cells[nb] = "Glow"
+
+
+def zfight(faces):
+    """same-facing coplanar faces that overlap (z-fighting) among [(corners, colour)]: faces grouped by plane, a pair
+    counts when their bounds overlap with area on two axes (exact for axis-aligned quads, a flag for any other plane)"""
+    groups = {}
+    for f in faces:
+        co = [Vector(p) for p in f[0]]
+        n = Vector()
+        for a, b in zip(co, co[1:] + co[:1]):
+            n += a.cross(b)
+        if n.length < 1e-9:
+            continue
+        n.normalize()
+        key = (round(n.x, 3), round(n.y, 3), round(n.z, 3), round(n.dot(co[0]), 2))
+        groups.setdefault(key, []).append(([min(p[a] for p in co) for a in range(3)], [max(p[a] for p in co) for a in range(3)]))
+    bad = 0
+    for fs in groups.values():
+        for i in range(len(fs)):
+            for j in range(i + 1, len(fs)):
+                ov = [min(fs[i][1][a], fs[j][1][a]) - max(fs[i][0][a], fs[j][0][a]) for a in range(3)]
+                if min(ov) > -1e-4 and sum(o > 1e-3 for o in ov) >= 2:
+                    bad += 1
+    return bad
+
+
+def keep_z(v, z0):
+    """drop the cells under height z0 (an arch or ring standing on a surface)"""
+    v.carve(lambda x, y, z: z < z0)
+
+
+def merge(v, t, keep=True):
+    """copy grid t's cells into v (same cell size); keep = only fill empty cells"""
+    for c, k in t.cells.items():
+        if keep:
+            v.cells.setdefault(c, k)
+        else:
+            v.cells[c] = k
+
+
+def lava_stream(v, c, a0, wd, r0, keys=None, z0=-1e9):
+    """paint Glow on the cells of v (of `keys`) within arc length wd of the ray at angle a0 from centre c (x, y), from
+    radius r0 out and above z0: the top cells make a river, the side and underside cells a lava fall hugging the rock"""
+    def on(x, y, z):
+        r = math.hypot(x - c[0], y - c[1])
+        a = math.atan2(y - c[1], x - c[0])
+        return r >= r0 and z > z0 and abs((a - a0 + math.pi) % math.tau - math.pi) * max(r, 1) < wd
+    v.paint("Glow", on, only=keys)
+
+
+def bottoms(v):
+    """cells with nothing directly under them"""
+    return [c for c in v.cells if (c[0], c[1], c[2] - 1) not in v.cells]
+
+
+# ------------------------------------------------------------------------------------------------ section 7: Mars Magma Core
+
+MAGMA = {"Rock": (122, 50, 44), "RockL": (150, 66, 50), "RockD": (90, 38, 40), "Basalt": (62, 46, 56),
+         "BasaltL": (90, 64, 70), "Ash": (74, 64, 74), "AshL": (100, 86, 94), "Ember": (255, 170, 70)}
+MAGMA_ISLE = {"GrassA": "Ash", "GrassB": "AshL", "DirtA": "Rock", "DirtB": "RockD", "DirtC": "RockL",
+              "RockA": "Basalt", "RockB": "BasaltL"}
+
+
+@prop(7, (255, 120, 40))
+def MagmaBoulder():
+    """REF-198 floating volcanic boulder: a lumpy red-basalt rock with four smaller boulders fused to it, its crust split
+    into plates by glowing lava cracks"""
+    p = P(MAGMA)
+    g = p.grid(1.0)
+    blobs = (((0, 0, 0), (7.5, 7.0, 6.6), "Rock"), ((6.2, -3.2, 3.6), (3.6, 3.4, 3.2), "RockL"),
+             ((-6.6, 2.4, -2.6), (3.4, 3.2, 3.2), "RockD"), ((1.8, 4.6, -5.4), (3.0, 3.0, 2.6), "Rock"),
+             ((-3.0, -5.0, 4.4), (2.6, 2.4, 2.4), "RockL"))
+    for c, r, key in blobs:
+        t = X.Vox(1.0, {})
+        t.ell(key, c, r, flat=True)
+        merge(g, t)
+
+    def proj(q):  # onto a sphere round the blob the cell belongs to (each blob its own plates)
+        c, r, _ = min(blobs, key=lambda b: sum(((q[a] - b[0][a]) / b[1][a]) ** 2 for a in range(3)))
+        return sphere([20 * c[a] for a in range(3)], 8)([q[a] + 19 * c[a] for a in range(3)])
+    lava_cracks(g, 7.0, 0.5, seed=8, proj=proj, recess=False)
+    p.prune()
+    return p
+
+
+@prop(7, (255, 120, 40))
+def LavaSpire():
+    """basalt column cluster on a floating rock foot: five stepped hexagonal columns of mixed height cracked by glowing
+    lava seams, a molten crown on the tallest and lava pooled on two short tops"""
+    p = P(MAGMA)
+    f = p.grid(1.0)
+    for z0, z1, r, cx in ((-2, 0, 6.5, 0), (-3, -2, 5.5, 0.5), (-5, -3, 4.2, 1), (-6, -5, 2.8, 1.5), (-7, -6, 1.4, 2)):
+        octa(f, "RockD", (cx, 0), r, z0, z1, k=0.6)
+    lava_cracks(f, 4.5, 0.6, seed=17, proj=sphere((0.8, 0, 3), 9))
+    g = p.grid(0.5)
+    cols = ((0, 0, 2.4, 26), (3.6, 1.4, 1.9, 18), (-3.2, 1.8, 2.0, 14.5), (1.2, -3.4, 1.8, 11), (-2.6, -2.6, 1.6, 8))
+    for n, (x, y, r, h) in enumerate(cols):
+        octa(g, "Basalt" if n % 2 == 0 else "BasaltL", (x, y), r, 0, h, k=0.55)
+    for n, (x, y, r, h) in enumerate(cols):  # broken glowing joint rings round every column
+        for zj in (round(h * 0.36 * 2) / 2 + 0.25, round(h * 0.72 * 2) / 2 + 0.25):
+            g.paint("Glow", lambda px, py, pz, x=x, y=y, r=r, zj=zj, n=n: abs(pz - zj) < 0.1 and
+                    math.hypot(px - x, py - y) > r - 0.8 and hsh(n, int(zj * 4), math.floor(math.atan2(py - y, px - x) * 1.3) + 9) < 0.7,
+                    only=["Basalt", "BasaltL"])
+    for x, y, r, h in cols[3:]:  # lava pools on the two short tops
+        g.paint("Glow", lambda px, py, pz: pz > h - 0.5 and math.hypot(px - x, py - y) < r - 0.6)
+    g.paint("Glow", lambda x, y, z: z > 24.5)  # molten crown
+    octa(g, "Glow", (0, 0), 1.2, 26, 27.5, k=0.55)
+    p.prune()
+    return p
+
+
+@prop(7, (255, 120, 40))
+def MagmaIsle():
+    """floating volcanic island: ash-crusted rock with a stepped cone volcano (glowing crater), a lava river from its
+    flank across the top and over the rim as a lava fall, cracked glowing underside"""
+    p = P(MAGMA)
+    isl = p.grid(2.0, isle(17, 2.0, 16, seed=21, divots=7, points=5, lobes=3))
+    p.rename(isl, MAGMA_ISLE)
+    plates(isl, 7.0, 22, ("Rock", "RockL", "RockD"), only={"Rock", "RockD", "RockL"})
+    lava_cracks(isl, 9.0, 0.9, seed=23, keys={"Rock", "RockD", "RockL", "Basalt", "BasaltL"}, proj=sphere((0, 0, 8), 20))
+    c = p.grid(1.0)
+    cx, cy = -3.0, 2.0
+    for n, r in enumerate((8.5, 7.5, 6.5, 5.5, 4.5, 4.0)):
+        octa(c, "Basalt" if n % 2 else "BasaltL", (cx, cy), r, 1.5 * n, 1.5 * (n + 1), k=0.5)
+    c.carve(lambda x, y, z: z > 6 and math.hypot(x - cx, y - cy) < 2.4)  # crater
+    c.paint("Glow", lambda x, y, z: 5 < z < 7 and math.hypot(x - cx, y - cy) < 2.9)
+    # one lava stream toward the front-right: down the cone flank, across the top, over the rim and down the side
+    lava_stream(c, (cx, cy), -0.75, 1.3, 2.0)
+    lava_stream(isl, (cx, cy), -0.75, 1.2, 8.0, z0=-9)  # the fall dies out halfway down
+    p.prune()
+    return p
+
+
+@prop("mega", (255, 120, 40))
+def VolcanoMega():
+    """giant floating volcano: a 4-stud-cell rock island under a stepped octagon cone with a glowing crater lake, three
+    lava rivers running down the cone and over the rim as lava falls, lava cracks glowing over the underside"""
+    p = P(MAGMA)
+    isl = p.grid(4.0, isle(30, 4.0, 30, seed=41, divots=8, points=6, lobes=3))
+    p.rename(isl, MAGMA_ISLE)
+    plates(isl, 12.0, 42, ("Rock", "RockL", "RockD"), only={"Rock", "RockD", "RockL"})
+    lava_cracks(isl, 14.0, 2.2, seed=43, keys={"Rock", "RockD", "RockL", "Basalt", "BasaltL"}, proj=sphere((0, 0, 12), 34))
+    c = p.grid(2.0)
+    for n, r in enumerate((21, 18, 15, 12.5, 10.5, 9, 8)):
+        octa(c, ("Basalt", "BasaltL", "Ash")[n % 3], (0, 0), r, 4 * n, 4 * (n + 1), k=0.5)
+    c.carve(lambda x, y, z: z > 22 and math.hypot(x, y) < 5)
+    c.paint("Glow", lambda x, y, z: 20 < z < 24 and math.hypot(x, y) < 6)
+    for a0 in (-1.9, -0.4, 1.3):  # three lava streams, the first toward the front-left
+        lava_stream(c, (0, 0), a0, 2.2, 4.0)
+        lava_stream(isl, (0, 0), a0, 3.0, 19.0)
+    p.prune(12)
+    return p
+
+
+# ------------------------------------------------------------------------------------------------ section 8: Saturnian Ice Rings
+
+ICE = {"Ice": (140, 206, 244), "IceL": (196, 234, 255), "IceD": (92, 150, 220), "Frost": (230, 244, 255),
+       "Snow": (246, 250, 255), "Deep": (70, 108, 196), "Gold": (255, 204, 84), "GoldD": (226, 162, 60)}
+ICE_ISLE = {"GrassA": "Snow", "GrassB": "Frost", "DirtA": "Ice", "DirtB": "IceD", "DirtC": "IceL",
+            "RockA": "Deep", "RockB": "IceD"}
+
+
+@prop(8, (120, 225, 255))
+def RingHighway():
+    """REF-201 icy ring highway: an upright broad ice ring (axis = front / back) with two raised gold rails, a glowing
+    cyan lane between them, a frosted jagged outer edge and icicles hanging off its lowest arc"""
+    p = P(ICE)
+    g = p.grid(1.0)
+    S = 1.3  # stud size of a cell (radii in studs, thickness in cells)
+
+    def outer(x, z):
+        return 24.5 + 1.8 * hsh(int(math.atan2(z, x) * 3.5 + 40), 3)
+
+    def ring_cell(x, y, z):
+        r = math.hypot(x, z)
+        if r < 15.5 or r > outer(x, z):
+            return None
+        if r < 17.5 or 20.5 <= r < 22:
+            return "Gold" if abs(y) <= 2.5 else None
+        return ("Glow" if 18.2 <= r < 20 and abs(y) > 1 else "IceL" if r >= 22 else "Ice") if abs(y) <= 2 else None
+    for i in range(-22, 22):
+        for j in range(-4, 4):
+            for k in range(-22, 22):
+                key = ring_cell((i + 0.5) * S, j + 0.5, (k + 0.5) * S)
+                if key:
+                    g.cells[(i, j, k)] = key
+    for a in (-2.3, -1.75, -1.25, -0.75):  # icicles off the lowest arc (cell units)
+        x, z = 23 / S * math.cos(a), 23 / S * math.sin(a)
+        g.cap("IceL", (x, 0, z), (x * 1.04, 0, z - 3.5 - 2 * hsh(int(a * 10), 5)), 1.2, 0.5, flat=True)
+    g.s = S
+    p.prune()
+    return p
+
+
+@prop(8, (120, 225, 255))
+def FrozenComet():
+    """REF-202 frozen comet: a faceted blue ice head (frost-veined plates, a few jutting shards) trailing a glowing cyan
+    core streak and two frosted streamers behind it (+Y)"""
+    p = P(ICE)
+    g = p.grid(1.0)
+    g.ell("Ice", (0, 0, 0), (4.8, 4.6, 4.4), flat=True)
+    plates(g, 4.0, 52, ("Ice", "IceL", "Ice"))
+    t = X.Vox(1.0, {})  # the glowing tail: a flame cone flaring past the head's back, then tapering to a point
+    t.cap("Glow", (0, 1.5, 0), (0, 5, 0), 4.2, 4.6, flat=True)
+    t.cap("Glow", (0, 5, 0), (0, 25, 0), 4.6, 0.6, flat=True)
+    merge(g, t)
+    for dx, dz, key in ((-4.6, 3.0, "IceL"), (4.4, -2.6, "Frost")):
+        t = X.Vox(1.0, {})
+        t.cap(key, (dx * 0.5, 3.0, dz * 0.5), (dx, 18, dz), 1.6, 0.6, flat=True)
+        merge(g, t)
+    p.prune()
+    return p
+
+
+@prop(8, (120, 225, 255))
+def FrostIsle():
+    """frozen floating island: snow and frost slab over a stepped blue ice body, glowing-tipped ice crystal spires, a
+    gold ring arch half sunk in the snow and icicles under the rim"""
+    p = P(ICE)
+    isl = p.grid(2.0, isle(17, 2.0, 15, seed=33, divots=7, points=5, lobes=3))
+    p.rename(isl, ICE_ISLE)
+    c = p.grid(0.5)
+    for x, y, h, r, lean, key, edge in ((3, 3, 16, 3.0, (0.25, 0.15), "Ice", "IceL"),
+                                        (8, -2, 10, 2.2, (0.6, -0.2), "IceL", "Ice"),
+                                        (-2, 7, 9, 2.0, (-0.5, 0.35), "Ice", "IceL"),
+                                        (-6, -5, 6, 1.6, (-0.3, -0.4), "IceL", "Ice")):
+        spire(c, key, edge, x, y, 0, h, r, lean)
+    ring(c, "Gold", (-6, 1, 0), 5.5, 7.0, 0.75, rot=(90, 0, 25))
+    keep_z(c, 0)
+    ic = p.grid(1.0)
+    for n, (i, j, k) in enumerate(sorted(bottoms(isl))):  # icicles under a few of the lowest-but-one ledges
+        if hsh(i, j, k, 61) < 0.08 and k > -6:
+            x, y, z = (i + 0.5) * 2, (j + 0.5) * 2, k * 2
+            ic.cap("IceL" if n % 2 else "Frost", (x, y, z - 0.5), (x, y, z - 3.5 - 2 * hsh(i, j, 62)), 0.9, 0.3, flat=True)
+    p.prune()
+    return p
+
+
+@prop("mega", (120, 225, 255))
+def SaturnGiant():
+    """ringed ice giant (REF-201): a cream-gold banded planet with frost poles inside a broad tilted ice ring (dim
+    inner band, gold lane, glowing cyan lane, frosted jagged edge) carrying two frozen moonlets"""
+    p = P({**ICE, "PlanetA": (255, 226, 160), "PlanetB": (240, 196, 124), "PlanetC": (255, 242, 208)})
+    g = p.grid(2.0)
+    rot = (20, -12, 0)
+    ring(g, "IceD", (0, 0, 0), 10, 27.5, 1.2, rot)
+    R = Euler(tuple(math.radians(a) for a in rot)).to_matrix()
+    Ri = R.transposed()
+    rl = lambda x, y, z: (Ri @ Vector((x, y, z))).xy.length  # noqa: E731
+    g.paint("Gold", lambda x, y, z: 15 < rl(x, y, z) <= 17.5, only=["IceD"])
+    g.paint("Ice", lambda x, y, z: 17.5 < rl(x, y, z), only=["IceD"])
+    g.paint("Glow", lambda x, y, z: 19.5 < rl(x, y, z) <= 22, only=["Ice"])
+    g.paint("IceL", lambda x, y, z: 24 < rl(x, y, z), only=["Ice"])
+    ang = lambda x, y, z: math.atan2(*reversed((Ri @ Vector((x, y, z))).xy))  # noqa: E731
+    g.carve(lambda x, y, z: rl(x, y, z) > 25 and hsh(math.floor(ang(x, y, z) * 5) + 40, 71) < 0.45)  # notched frost edge
+    t = X.Vox(2.0, {})
+    t.ell("PlanetA", (0, 0, 0), (13, 13, 13), flat=True)
+    t.paint("PlanetB", lambda x, y, z: math.floor((z + 1) / 4) % 2 == 1)
+    t.paint("PlanetC", lambda x, y, z: abs(z) > 7 and abs(z) <= 10)
+    t.paint("Frost", lambda x, y, z: abs(z) > 10)
+    merge(g, t, keep=False)
+    for a, rr in ((-0.9, 3.4), (2.3, 2.8)):
+        mc = R @ Vector((23 * math.cos(a), 23 * math.sin(a), 0.5))
+        t = X.Vox(2.0, {})
+        t.ell("Frost", mc, (rr, rr, rr), flat=True)
+        t.paint("IceL", lambda x, y, z: hsh(int(x * 2), int(y * 2), int(z * 2)) < 0.3)
+        merge(g, t, keep=False)
+    p.prune()
+    return p
+
+
+# ------------------------------------------------------------------------------------------------ section 9: Cyber Mothership
+
+CYBER = {"Plate": (156, 160, 206), "PlateL": (196, 200, 236), "PlateD": (112, 114, 166), "Hull": (78, 76, 124),
+         "HullD": (52, 50, 90), "Violet": (164, 96, 255), "VioletD": (116, 66, 214), "Dome": (200, 168, 255)}
+
+
+def disc(v, key, r, z0, z1, c=(0, 0)):
+    v.cyl(key, (c[0], c[1], 0), r, z0, z1, flat=True)
+
+
+@prop(9, (90, 255, 150))
+def BeamRing():
+    """REF-204 floating UFO beam ring: an upright neon green torus (axis = front / back) with a violet core stripe on
+    both faces and four violet-grey tech clamps"""
+    p = P(CYBER)
+    g = p.grid(1.0)
+    S = 1.25  # stud size of a cell (radii in studs, thickness in cells)
+    for i in range(-18, 18):
+        for j in range(-4, 4):
+            for k in range(-18, 18):
+                x, y, z = i + 0.5, j + 0.5, k + 0.5
+                r = math.hypot(x, z) * S
+                if ((r - 17) / 3.0) ** 2 + (y / 2.6) ** 2 <= 1:
+                    g.cells[(i, j, k)] = "Violet" if abs(r - 17) < 1.0 and abs(y) > 1 else "Glow"
+    for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1)):  # clamps (cell units)
+        cx, cz = 13.6 * sx, 13.6 * sz
+        hx, hz = (3.2, 1.0) if sx else (1.0, 3.2)
+        box(g, "Hull", (cx - hx, -3.5, cz - hz), (cx + hx, 3.5, cz + hz))
+        box(g, "PlateL", (cx - hx + 1, -4.5, cz - hz + 1), (cx + hx - 1, 4.5, cz + hz - 1))
+    g.s = S
+    return p
+
+
+@prop(9, (90, 255, 150))
+def UfoSaucer():
+    """REF-204 UFO: stepped lavender saucer (violet trim, glowing rim lights), a violet glass dome, a green emitter and a
+    short stepped tractor beam cone under it"""
+    p = P(CYBER)
+    g = p.grid(0.5)
+    disc(g, "PlateL", 7.5, -0.5, 0.5)
+    disc(g, "Plate", 6.5, 0.5, 1.5)
+    disc(g, "Hull", 5.0, 1.5, 2.5)
+    g.ell("Dome", (0, 0, 2.5), (3.4, 3.4, 3.2), flat=True)
+    disc(g, "Hull", 6.5, -1.5, -0.5)
+    disc(g, "HullD", 4.5, -2.5, -1.5)
+    disc(g, "Glow", 2.5, -3.0, -2.5)
+    g.paint("Violet", lambda x, y, z: 1.5 < z < 2.5 and math.hypot(x, y) > 4.4, only=["Hull"])
+    g.paint("Glow", lambda x, y, z: abs(z) < 0.5 and math.hypot(x, y) > 6.9 and
+            math.floor((math.atan2(y, x) / math.tau) * 24) % 3 == 0, only=["PlateL"])
+    for n in range(5):  # the beam: a stepped cone of glow layers widening downward
+        disc(g, "Glow", 2.0 + 0.55 * n, -3.0 - 1.6 * (n + 1), -3.0 - 1.6 * n)
+    return p
+
+
+@prop(9, (90, 255, 150))
+def TechPlate():
+    """REF-204 floating tech plate island: a chamfered lavender slab of raised panels (dark seams, green circuit traces,
+    glowing edge dashes) on a stepped hull keel with a thruster, a light tower, a dish mast and a violet vent block"""
+    p = P(CYBER)
+    g = p.grid(0.5)
+    g._fill("Plate", (-13, -9, -1), (13, 9, 1), lambda x, y, z: abs(x) / 13 + abs(y) / 9 <= 1.72 and -1 <= z <= 1, None)
+    for x0, x1 in ((-12, -0.5), (0.5, 12)):
+        for y0, y1 in ((-8, -0.5), (0.5, 8)):
+            g._fill("PlateL", (x0, y0, 1), (x1, y1, 2), lambda x, y, z, x0=x0, x1=x1, y0=y0, y1=y1:
+                    x0 <= x <= x1 and y0 <= y <= y1 and abs(x) / 13 + abs(y) / 9 <= 1.6 and 1 <= z <= 2, None)
+    g.paint("Glow", lambda x, y, z: abs(z) < 0.5 and (abs(x) > 12.5 or abs(y) > 8.5 or abs(x) / 13 + abs(y) / 9 > 1.62)
+            and math.floor((x + y) / 1.5) % 3 == 0, only=["Plate"])
+
+    def trace(x, y):  # Manhattan circuit lines with corner turns on the four panels
+        ax, ay = abs(x), abs(y)
+        return ((abs(ay - 4.5) < 0.5 and 2 < ax < 8) or (abs(ax - 8) < 0.5 and 2 < ay < 4.5) or
+                (abs(ax - 3.5) < 0.5 and 4.5 < ay < 7) or (abs(ay - 2) < 0.5 and 8 < ax < 11))
+    g.paint("Glow", lambda x, y, z: 1.5 < z < 2 and trace(x, y), only=["PlateL"])
+    box(g, "Hull", (-9, -5, -3), (9, 5, -1))
+    box(g, "HullD", (-5, -3, -5), (5, 3, -3))
+    octa(g, "Glow", (0, 0), 1.6, -6, -5)
+    box(g, "Hull", (-9, 2.5, 2), (-6, 5.5, 8))  # light tower
+    box(g, "PlateD", (-9.5, 2, 8), (-5.5, 6, 9))
+    box(g, "Glow", (-8, 3.5, 9), (-7, 4.5, 10))
+    box(g, "PlateD", (6.5, -4.5, 2), (7.5, -3.5, 6))  # dish mast
+    ring(g, "PlateL", (7, -4, 6.75), 0, 2.6, 0.5, rot=(30, 0, 0))
+    box(g, "Glow", (6.5, -4.5, 6.5), (7.5, -3.5, 7.5))
+    box(g, "PlateD", (3, 3, 2), (8, 6.5, 4))  # vent block
+    g.paint("Violet", lambda x, y, z: 3 < z < 3.5, only=["PlateD"])
+    return p
+
+
+@prop("mega", (90, 255, 150))
+def Mothership():
+    """REF-204 mothership: a huge stepped lavender saucer (violet trim ring, glowing rim windows), a violet glass dome
+    with antenna masts, a dark stepped underside with a green emitter ring and a long stepped tractor beam"""
+    p = P(CYBER)
+    g = p.grid(2.0)
+    disc(g, "PlateL", 24, -2, 2)
+    disc(g, "Plate", 21, 2, 4)
+    disc(g, "Hull", 16, 4, 6)
+    disc(g, "Plate", 11, 6, 8)
+    g.ell("Dome", (0, 0, 8), (8, 8, 8), flat=True)
+    disc(g, "Hull", 21, -4, -2)
+    disc(g, "HullD", 16, -6, -4)
+    disc(g, "Hull", 10, -8, -6)
+    g.paint("Violet", lambda x, y, z: 4 < z < 6 and math.hypot(x, y) > 14, only=["Hull"])
+    g.paint("Glow", lambda x, y, z: abs(z) < 2 and math.hypot(x, y) > 22.5 and
+            math.floor((math.atan2(y, x) / math.tau) * 28) % 2 == 0, only=["PlateL"])
+    g.paint("Glow", lambda x, y, z: -6 < z < -4 and math.hypot(x, y) > 14, only=["HullD"])
+    # halo: a neon beam ring round the hull (violet core stripe) on four spokes
+    for i in range(-18, 18):
+        for j in range(-18, 18):
+            for k in range(-2, 2):
+                x, y, z = (i + 0.5) * 2, (j + 0.5) * 2, (k + 0.5) * 2
+                r = math.hypot(x, y)
+                if 30 <= r <= 36 and abs(z) < 2:
+                    g.cells[(i, j, k)] = "Violet" if 32 < r < 34 else "Glow"
+    for a in (0.4, 0.4 + math.pi / 2, 0.4 + math.pi, 0.4 + 3 * math.pi / 2):
+        for t in range(22, 32, 1):
+            x, y = t * math.cos(a), t * math.sin(a)
+            box(g, "PlateD", (x - 1.5, y - 1.5, -1), (x + 1.5, y + 1.5, 1))
+    for a in (0.4 + math.pi / 4, 0.4 + 5 * math.pi / 4):  # two antenna towers
+        x, y = 12 * math.cos(a), 12 * math.sin(a)
+        box(g, "PlateD", (x - 1, y - 1, 6), (x + 1, y + 1, 20))
+        box(g, "Glow", (x - 1, y - 1, 20), (x + 1, y + 1, 22))
+    for n in range(6):
+        disc(g, "Glow", 4 + 1.3 * n, -8 - 4 * (n + 1), -8 - 4 * n)
     return p
 
 

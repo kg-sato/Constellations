@@ -1463,6 +1463,56 @@ function M.Init(c: any)
 	else
 		streaks(6, 4, RGB(220, 160, 255), RGB(255, 220, 140), 0.6, 14, 12, 0.7, Vector3.zero)
 	end
+	-- Day 16, Z7 Mars Magma Core: embers rising out of the lava and a red heat haze far ahead
+	if T.flame then
+		amb(7, false, 14, {
+			Texture = T.flame,
+			Color = FXKit.cs(RGB(255, 225, 120), RGB(255, 110, 30)),
+			LightEmission = 1,
+			Size = FXKit.seq({ 0, 0.7, 0.3 }, 0.3),
+			Transparency = FXKit.fade(0.1, 0.2, 0.8),
+			Lifetime = NumberRange.new(1.6, 2.6),
+			Speed = NumberRange.new(0.6, 2),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, 3, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-90, 90),
+		}, nil, 10)
+	else
+		motes(7, 30, RGB(255, 150, 50), RGB(255, 230, 120), 0.35, -0.8)
+	end
+	if T.dust then
+		deep(7, 2, T.dust, ColorSequence.new(RGB(255, 120, 70)), 28, 38, 0.88, 4, 0, 0.5)
+	end
+	-- Z8 Saturnian Ice Rings: ice crystals and gold glints off the ring
+	if T.snow then
+		amb(8, false, 22, {
+			Texture = T.snow,
+			Color = ColorSequence.new(RGB(170, 230, 255), RGB(240, 250, 255)),
+			LightEmission = 0.9,
+			Size = FXKit.seq({ 0, 0.8, 0.6, 0 }, 0.4),
+			Transparency = FXKit.fade(0.1, 0.15, 0.75),
+			Lifetime = NumberRange.new(2.8, 4.2),
+			Speed = NumberRange.new(0.4, 1.4),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -0.5, 0),
+			Drag = 0.3,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-60, 60),
+		}, nil, 14)
+	else
+		motes(8, 32, RGB(170, 230, 255), RGB(245, 250, 255), 0.3, 0.6)
+	end
+	if TW then
+		twinkles(8, 10, FXKit.cs(RGB(255, 215, 120), RGB(200, 240, 255)), 0.55, 0)
+	end
+	-- Z9 Cyber Mothership: neon data motes and green beam streaks
+	if TW then
+		twinkles(9, 20, FXKit.cs(RGB(110, 255, 170), RGB(180, 120, 255)), 0.55, 0)
+	else
+		motes(9, 30, RGB(110, 255, 170), RGB(180, 120, 255), 0.35, 0)
+	end
+	streaks(9, 5, RGB(110, 255, 170), RGB(170, 110, 255), 0.5, 14, 12, 0.7, Vector3.zero)
 	-- Day 8: the shooting star is a vfx_speedline (bright head, tapering tail: a square sprite, so no Squash)
 	starEmitter = emitter(far, {
 		Texture = lineTex or SPARK,

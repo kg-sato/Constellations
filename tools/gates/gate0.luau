@@ -31,44 +31,51 @@ local okAll, err = pcall(function()
 	require(tmp.Shared.PerfStats)
 	require(tmp.Shared.AudioConfig)
 
-	check("24 V1 pets", #PetsConfig.List == 24, tostring(#PetsConfig.List))
+	-- Day 16: sections 7-9 brought 12 more pets, 3 wing tiers and a 7,500-stud corridor
+	check("36 pets", #PetsConfig.List == 36, tostring(#PetsConfig.List))
 	local perSection, ids, refs = {}, {}, {}
 	for _, p in PetsConfig.List do
 		perSection[p.Section] = (perSection[p.Section] or 0) + 1
 		ids[p.Id] = true
 		for _, r in p.Refs do
 			local num = tonumber(r:match("REF%-(%d+)"))
-			table.insert(refs, num)
+			if p.Section <= 6 then
+				table.insert(refs, num)
+			else
+				check("pet ref in REF-198..215 " .. p.Id, num ~= nil and num >= 198 and num <= 215)
+			end
 		end
 		check("pet rarity known " .. p.Id, PetsConfig.Rarities[p.Rarity] ~= nil)
 	end
 	local s4 = true
-	for sec = 1, 6 do
+	for sec = 1, 9 do
 		s4 = s4 and perSection[sec] == 4
 	end
-	check("4 pets per section x 6", s4)
+	check("4 pets per section x 9", s4)
 	table.sort(refs)
 	check("pet refs REF-104..151 contiguous", #refs == 48 and refs[1] == 104 and refs[48] == 151)
-	check("6 wing tiers", #WingsConfig.List == 6)
+	check("9 wing tiers", #WingsConfig.List == 9)
 	for i, w in WingsConfig.List do
 		check("wing tier index " .. i, w.Tier == i)
 	end
-	check("6 sections", #ZonesConfig.List == 6)
+	check("9 sections", #ZonesConfig.List == 9)
 	local prevEnd = 0
 	for i, z in ZonesConfig.List do
 		check("zone contiguous " .. i, z.StartS == prevEnd and z.EndS > z.StartS)
 		prevEnd = z.EndS
 	end
-	check("corridor ends at 4050", prevEnd == 4050 and ZonesConfig.CORRIDOR_LENGTH == 4050 and CorridorMath.LENGTH == 4050)
+	check("corridor ends at 7500", prevEnd == 7500 and ZonesConfig.CORRIDOR_LENGTH == 7500 and CorridorMath.LENGTH == 7500)
 	-- Day 3 1.5x stretch: same reward per run. Old (Day 2) ends, rates and pickup amounts; new = 1.5x length, 2/3 rates.
 	local OLD = {
 		{ 300, 0.5, 0.05, 25 }, { 650, 1.5, 0.12, 0.10 }, { 1050, 4, 0.3, 400 },
 		{ 1550, 10, 0.7, 0.15 }, { 2100, 25, 1.6, 12000 }, { 2700, 60, 3.5, 0.25 },
 	}
-	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0 }
-	local clouds = { 0, 6, 10, 12, 14, 15 }
+	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8 }
+	local clouds = { 0, 6, 10, 12, 14, 15, 16, 17, 18 }
+	-- sections 7-9 have no Day 2 values: their ends and pickup totals as set on Day 16
+	local NEW = { [7] = { 5100 / 1.5, 0, 0, 90000 }, [8] = { 6250 / 1.5, 0, 0, 0.30 }, [9] = { 7500 / 1.5, 0, 0, 1.2e6 } }
 	for i, z in ZonesConfig.List do
-		local o = OLD[i]
+		local o = OLD[i] or NEW[i]
 		check("zone " .. i .. " end x1.5", math.abs(z.EndS - o[1] * 1.5) < 1e-6, tostring(z.EndS))
 		-- Day 11: landing pay follows the new balance (tools/playtest_sim.py); a deeper section always pays more
 		local before = ZonesConfig.List[i - 1]
@@ -90,8 +97,8 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0 }
-	local speed = { 60, 100, 140, 180, 220, 250 }
+	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8 }
+	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370 }
 	for i, w in WingsConfig.List do
 		check("wing " .. i .. " stamina x1.5, speed kept", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
 	end
@@ -144,7 +151,7 @@ local okAll, err = pcall(function()
 	end
 	check("rarity chances sum 1", math.abs(rs - 1) < 1e-9, string.format("%.10f", rs))
 	check("size chances sum 1", math.abs(ss - 1) < 1e-9, string.format("%.10f", ss))
-	for zone = 1, 6 do
+	for zone = 1, #ZonesConfig.List do
 		for _, L in { 1, 2, 5, 10 } do
 			local t = LuckMath.GetZoneTable(zone, L)
 			local sum = 0
@@ -163,6 +170,8 @@ local okAll, err = pcall(function()
 	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / 0.98 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "3.1", LuckMath.FormatOneIn(1 / none1))
 	local best = LuckMath.RollChance(lo, LuckMath.ZonePool(6).Secret, "Colossal", "Cosmic")
 	check("1 in N: Secret Colossal Cosmic", math.abs(best - 0.0005 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "11.1M", LuckMath.FormatOneIn(1 / best))
+	local shownC, shownS = LuckMath.ShownOneIn(1 / 0.55), LuckMath.ShownOneIn(1 / PetsConfig.Rarities.Secret.Chance)
+	check("shown 1 in N: Common >= 100x, Secret ~1M", shownC >= 100 / 0.55 and math.abs(shownS - 1e6) < 1, string.format("%.0f %.0f", shownC, shownS))
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
 		local e = if ev then ev else nil
@@ -176,7 +185,7 @@ local okAll, err = pcall(function()
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)
 	check("SpawnPlan deterministic", items == items2 and byId.R1 ~= nil and byId.P1 ~= nil, #items .. " items")
-	check("storm clouds", #SpawnPlan.StormClouds() == 57, tostring(#SpawnPlan.StormClouds()))
+	check("storm clouds", #SpawnPlan.StormClouds() == 57 + 16 + 17 + 18, tostring(#SpawnPlan.StormClouds()))
 	check("3 pickups per zone", SpawnPlan.PICKUPS_PER_ZONE == 3)
 	local n = 0
 	for _ in Remotes.Manifest do
@@ -187,6 +196,12 @@ local okAll, err = pcall(function()
 	check("tier1 full power reaches end of S1 (450)", math.abs(baseMaxS - 450) < 1e-6, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
 	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", 1e9, 0)
 	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
+	local _, b9 = LuckMath.FlightBudget(9, 1, "Perfect", 1e9, 0)
+	check("tier9 perfect reaches 7500", b9 >= 7500 - 1e-6, string.format("%.1f", b9))
+	for t = 7, 9 do -- each new tier's own full-power flight ends inside its own section, like tiers 1-6
+		local _, bt = LuckMath.FlightBudget(t, 1, "Good", 0, 0)
+		check("tier" .. t .. " good reaches into section " .. t, ZonesConfig.ZoneAt(bt) == t, string.format("%.1f", bt))
+	end
 	check("no shop eggs", ShopConfig.Eggs == nil)
 	check("pity max", EventsConfig.PityMax > 0)
 	-- Day 10: the pen

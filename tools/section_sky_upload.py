@@ -1,4 +1,4 @@
-"""Coordinator only, Edit mode: upload the six section skyboxes (tools/section_sky.py output in assets/sky_sections) and
+"""Coordinator only, Edit mode: upload the nine section skyboxes (tools/section_sky.py output in assets/sky_sections) and
 the shared stud tile (assets/textures/StudRelief.png) through Studio's upload_image (Image ids). Skips files whose
 size + mtime are unchanged. Writes assets/sky_sections/uploads.json, appends new ids to assets/uploads.json and prints
 the Luau table for src/client/Flight/EventSky.luau.
@@ -11,7 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKY = ROOT / "assets" / "sky_sections"
 LOG = SKY / "uploads.json"
 MAIN = ROOT / "assets" / "uploads.json"
-SKIES = ["BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula"]
+SKIES = ["BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula",
+         "MarsMagmaCore", "SaturnianIceRings", "CyberMothership"]
 FACES = ["Bk", "Dn", "Ft", "Lf", "Rt", "Up"]
 
 

@@ -63,6 +63,13 @@ local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [strin
 		Sky = { "73505426730143", "80059245863640", "99836832656051", "126374430339033", "127205400440481", "85295404018353" } },
 	{ Name = "ZodiacNebula", Clock = 15, Look = { TintColor = Color3.fromRGB(246, 226, 255), Brightness = -0.02, Contrast = 0.1, Saturation = 0.12 },
 		Sky = { "119125641016045", "84284888562595", "126453381746234", "82573347058154", "94646742036501", "138153233740066" } },
+	-- Day 16: sections 7-9 (tools/section_sky.py)
+	{ Name = "MarsMagmaCore", Clock = 16.5, Look = { TintColor = Color3.fromRGB(255, 234, 222), Brightness = 0, Contrast = 0.1, Saturation = 0.08 },
+		Sky = { "115931068155478", "92081203147214", "95706787508891", "125263864895099", "115213637370516", "113848390862392" } },
+	{ Name = "SaturnianIceRings", Clock = 11.5, Look = { TintColor = Color3.fromRGB(228, 240, 255), Brightness = -0.01, Contrast = 0.1, Saturation = 0.04 },
+		Sky = { "88769932605697", "98634996180215", "82166437091861", "122459034019729", "103860469721353", "107521523330838" } },
+	{ Name = "CyberMothership", Clock = 13, Look = { TintColor = Color3.fromRGB(240, 228, 255), Brightness = -0.02, Contrast = 0.12, Saturation = 0.12 },
+		Sky = { "108705721690431", "70370412635946", "118800843132460", "85599407490440", "96830419470277", "109949031601567" } },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)

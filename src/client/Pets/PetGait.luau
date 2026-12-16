@@ -65,10 +65,22 @@ local SPECIES: { [string]: { string } } = {
 	GalaxyShark = { "hover", "walk", "walk", "swim" },
 	StarlightPhoenix = { "air", "waddle", "waddle", "fly" },
 	NebulaDragon = { "both", "walk", "trot", "fly" },
+	MagmaHound = { "ground", "walk", "bound", "gallop" },
+	LavaTortoise = { "ground", "walk", "walk", "float" },
+	PlasmaRex = { "ground", "stomp", "stomp", "gallop" },
+	EmberWyrm = { "both", "walk", "trot", "fly" },
+	SnowPenguin = { "ground", "waddle", "waddle", "float" },
+	FrostYeti = { "ground", "stomp", "stomp", "gallop" },
+	CrystalWhale = { "hover", "walk", "walk", "swim" },
+	AuroraStag = { "ground", "walk", "bound", "gallop" },
+	HoverBot = { "hover", "walk", "walk", "float" },
+	CyberAlien = { "ground", "waddle", "waddle", "gallop" },
+	LaserPanther = { "ground", "walk", "bound", "gallop" },
+	SaucerSquid = { "hover", "walk", "walk", "float" },
 }
 local ANY = { "ground", "walk", "trot", "gallop" }
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says
-local HORSE = { SkyUnicorn = true, RainbowPegasus = true }
+local HORSE = { SkyUnicorn = true, RainbowPegasus = true, AuroraStag = true }
 
 export type Limb = {
 	up: number, -- rig part indexes of the upper and the lower part

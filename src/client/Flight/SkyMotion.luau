@@ -3,8 +3,8 @@
 --   sway      the skybox swings at most 18 degrees either way, about 2 degrees a second, instead of turning right round,
 --             so each sky's painted hero stays near the flight axis
 --   clouds    ten voxel clouds far round the camera (the corridor's own cloud meshes, 1,200 to 1,700 studs out, behind all
---             scenery), drifting slowly one way: the day skies (sections 1 to 3, the hub, Solar and Storm events)
---   twinkles  soft flashing stars on a dome round the camera: the night skies (sections 4 to 6, Eclipse)
+--             scenery), drifting slowly one way: the day skies (sections 1 to 3 and 7, the hub, Solar and Storm events)
+--   twinkles  soft flashing stars on a dome round the camera: the night skies (sections 4 to 6, 8, 9, Eclipse)
 -- EventSky calls SetLook(name) at every sky swap. Reduced Motion: no sway, no drift, a third of the twinkles.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +19,7 @@ local CLOUDS: { [string]: Color3 } = {
 	BreezeValley = Color3.fromRGB(255, 255, 255),
 	RainbowCloudlands = Color3.fromRGB(255, 222, 244),
 	ThunderSpire = Color3.fromRGB(120, 138, 184),
+	MarsMagmaCore = Color3.fromRGB(226, 118, 86), -- Day 16: ash clouds
 	Solar = Color3.fromRGB(255, 232, 196),
 	Storm = Color3.fromRGB(118, 92, 170),
 }

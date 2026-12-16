@@ -1,5 +1,5 @@
 --!nocheck
--- IndexScreen (Day 11, References/I_Steal_an_Egg/index_1.jpg and J_Announcements/snipe_index.jpg): all six sections in
+-- IndexScreen (Day 11, References/I_Steal_an_Egg/index_1.jpg and J_Announcements/snipe_index.jpg): all sections (9 since Day 16) in
 -- ONE list instead of a page each. A section = its gate in the section's colours, its four pets (found = picture, name
 -- and the rarest "1 in N" the player rolled of it; not found = a dark shape, "???" and the rarity) and a green bar that
 -- ends in the reward, which turns into CLAIM! when the four are found. Under the list: UNLOCKED n/24. Right: the
@@ -98,7 +98,15 @@ function IndexScreen.Build(body, args, api)
 		UITheme.stroke(pic, 0.02, C.Black, Enum.ApplyStrokeMode.Border)
 		UITheme.tile(pic, UITheme.Images.Stars, 0.25, 0.5, zi)
 		UITheme.glow(pic, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(1.5, 1.5), C.White, 0.55, zi)
-		Kit.text(pic, { Name = "Name", Text = string.gsub(z.ShortName, " ", "\n"), Rect = { 0.5, 0.19, 0.94, 0.32 }, ZIndex = zi + 3, Stroke = 0.11 })
+		-- two lines at most, broken at the space nearest the middle (Day 16: three-word names clipped on phones)
+		local nm, cut, best = z.ShortName, nil, math.huge
+		for i in string.gmatch(nm, "() ") do
+			if math.abs(i - #nm / 2) < best then
+				cut, best = i, math.abs(i - #nm / 2)
+			end
+		end
+		nm = if cut then string.sub(nm, 1, cut - 1) .. "\n" .. string.sub(nm, cut + 1) else nm
+		Kit.text(pic, { Name = "Name", Text = nm, Rect = { 0.5, 0.19, 0.94, 0.32 }, ZIndex = zi + 3, Stroke = 0.11 })
 		local pct = Kit.text(pic, { Name = "Percent", Text = "0%", Color = C.Gold, Rect = { 0.5, 0.9, 0.9, 0.15 }, ZIndex = zi + 3, Stroke = 0.12 })
 
 		local x0 = PIC_W + 0.024
@@ -271,7 +279,7 @@ function IndexScreen.Build(body, args, api)
 		local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 		if found then
 			local kind = if type(best) == "table" then kindOf(best) else nil
-			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(oneIn) else "FOUND"
+			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn)) else "FOUND"
 			dLine.Text = if kind then "BEST: " .. kind else string.format("+%s/s in your pen", UITheme.fmtShort(LuckMath.PedestalIncome({ SpeciesId = def.Id })))
 		else
 			dOdds.Text = "NOT FOUND YET"
@@ -334,7 +342,7 @@ function IndexScreen.Build(body, args, api)
 			local best = bests[id]
 			local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 			t.Name.Text = if f then t.Def.Name else "???"
-			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(oneIn)
+			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn))
 				elseif d.Touch then SHORT[t.Def.Rarity] or string.upper(t.Def.Rarity) -- phone cells fit about six letters at 12 px
 				else string.upper(t.Def.Rarity)
 			t.Odds.TextColor3 = if f and oneIn then C.Gold else C.White

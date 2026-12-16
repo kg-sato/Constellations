@@ -258,5 +258,35 @@
   "assetId": "109139578083222",
   "kind": "CorridorProp",
   "time": "2026-12-14 10:05"
+ },
+ "ArchGate_7": {
+  "assetId": "102018247177180",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 12:45"
+ },
+ "ArchGate_8": {
+  "assetId": "118349205431468",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 12:46"
+ },
+ "ArchGate_9": {
+  "assetId": "103082384997333",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 12:46"
+ },
+ "Pickup_MagmaGem": {
+  "assetId": "112262479288906",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 12:46"
+ },
+ "Pickup_IceComet": {
+  "assetId": "116036344216143",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 12:47"
+ },
+ "Pickup_PowerCell": {
+  "assetId": "75901256298279",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 12:47"
  }
 }

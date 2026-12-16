@@ -81,7 +81,7 @@ end
 -- Per-species table for a zone at a luck level. minTier (optional) restricts to rarities with Tier >= minTier (pity /
 -- guaranteed drops); returns an empty list if nothing qualifies. Sorted Common -> Secret. Chances sum to 1.
 function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: number?): { Rate }
-	local pool = LuckMath.ZonePool(math.clamp(zoneId, 1, 6))
+	local pool = LuckMath.ZonePool(math.clamp(zoneId, 1, #ZonesConfig.List))
 	local base: { [string]: number } = {}
 	for rarity, _ in pool do
 		local r = PetsConfig.Rarities[rarity]
@@ -180,6 +180,16 @@ function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: strin
 		end
 	end
 	return p * LuckMath.SizeChance(sizeTier) * LuckMath.MutationChance(mut, activeEvent)
+end
+
+-- Day 16 (owner: "just say the odds are different from what they are. Its for added effect, only paid eggs need
+-- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is the true N blown up to Snipe-
+-- sized numbers, 100 * N^K, so each rarity reads at least 100x rarer and a plain Secret (true 1 in 2000) reads 1 in 1M.
+-- Rolls, saves and the RareDrop thresholds keep the true N. The Odds screen (FormatChance) keeps the true percentages:
+-- Robux luck items (VIP, potions) put pet rolls under Roblox's paid random items rule. A paid egg must print true odds.
+LuckMath.SHOWN_K = math.log(1e4) / math.log(1 / PetsConfig.Rarities.Secret.Chance)
+function LuckMath.ShownOneIn(n: number): number
+	return 100 * math.max(if n == n then n else 1, 1) ^ LuckMath.SHOWN_K
 end
 
 -- N of "1 in N": 2.1, 45, 3.21K, 133M

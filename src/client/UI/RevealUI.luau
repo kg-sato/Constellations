@@ -8,7 +8,9 @@
 -- +Stardust (green) and +Wing Power (cyan) count-ups, the section reward text, the best pet's odds, the run's boosts,
 -- "tap to continue". ContinuePressed fires
 -- once per summary on a tap / click anywhere or ButtonA / Space / Enter, armed 0.5 s after the summary appears.
--- The SKIP pill is hidden while the summary shows, so it never overlaps the full-screen continue catcher.
+-- Day 16 (owner: "Remove the skip button and just have it so that clicking skips it, show the sign similar to the other
+-- game too"): no SKIP pill. While a skip is allowed (SetSkipVisible / TapSkips) a tap or click anywhere skips, and a
+-- pulsing "Tap anywhere to skip" sign sits in the bottom letterbox bar, as Steal an Egg's; hidden in the summary.
 -- Day 2: SetBars(on) slides cinematic letterbox bars in / out (own edge-to-edge ScreenGui "RevealBars"),
 -- Teaser(text | nil) fades a one-line anticipation tease in / out, ShowMilestone(breakthroughReward) /
 -- HideMilestone() show the first-time section card (crest, SECTION UNLOCKED, zone name, staggered reward callouts).
@@ -63,7 +65,7 @@ local SUM_R = 2.4 -- rewards text block width / height (Day 16: a low strip at t
 local TAP_SIZE = UDim2.fromScale(0.6, 0.075)
 local MS_R = 1.25 -- milestone card width / height
 local BAR_H = 0.09 -- letterbox bar height (share of the full screen)
-local NUMERALS = { "I", "II", "III", "IV", "V", "VI" }
+local NUMERALS = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX" }
 
 local barsGui = nil
 local bars = {}
@@ -90,7 +92,7 @@ end
 
 local tapSkips = false
 local function fireContinue()
-	if tapSkips and not inSummary then
+	if (tapSkips or skipWanted) and not inSummary then
 		RevealUI.SkipPressed:Fire()
 		return
 	end
@@ -332,15 +334,13 @@ local function build()
 		el.MsRewards[i] = UITheme.pill(ms, { Name = "Reward" .. i, Kind = "Lime", Text = "", Size = UDim2.fromScale(0.74, 0.085), Position = UDim2.fromScale(0.5, 0.57 + i * 0.105), ZIndex = 22, Visible = false, Stroke = 0.08 })
 	end
 
-	------------------------------------------------------------------------------------------------ skip pill
-	local skip = UITheme.cluster(gui, "SkipHolder", Vector2.new(1, 0), "pinned to the top-right safe corner", 6)
-	skip.Visible = false
-	el.Skip = skip
-	UITheme.candyButton(skip, { Name = "Skip", Text = "SKIP »", Kind = "Sky", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.07, TextStroke = 0.1, ZIndex = 7, OnActivated = function()
-		if skip.Visible then
-			RevealUI.SkipPressed:Fire()
-		end
-	end })
+	------------------------------------------------------------------------------------------------ skip sign
+	-- white with a dark outline, breathing 1 -> 1.07; the full-screen catcher under everything takes the tap
+	el.SkipHint = UITheme.label(gui, { Name = "SkipHint", Text = "Tap anywhere to skip", ZIndex = 7, Stroke = 0.12 })
+	el.SkipHint.Visible = false
+	local pulse = Instance.new("UIScale")
+	pulse.Parent = el.SkipHint
+	TweenService:Create(pulse, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 }):Play()
 end
 
 -- k cards side by side, bottom centre (Day 12: clear of the bottom letterbox bar, as the ladder): up to four in one row,
@@ -411,14 +411,26 @@ local function layout(mt)
 	local ow = math.min(0.6 * k, 0.9 * mt.W / mt.H)
 	el.OddsLine.Size = UDim2.fromScale(ow, ow * 0.34)
 	el.OddsLine.Position = UDim2.fromScale(0.5, el.Teaser.Position.Y.Scale - th / 2 + 0.01)
-	local m = if mt.Touch then mt.M else 1
-	el.Skip.Size = UDim2.fromScale(0.16 * m, 0.072 * m)
-	el.Skip.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.02), 0.03)
+	-- the skip sign: centred in the bottom letterbox bar (BAR_H of the full screen), clear of the pet cards
+	local sh = if mt.Touch then 0.06 else 0.042
+	el.SkipHint.Size = UDim2.fromScale(0.6, sh)
+	el.SkipHint.Position = UDim2.fromScale(0.5, math.min(1 - sh / 2, ((1 - BAR_H / 2) * (mt.H + inset) - inset) / mt.H))
 end
 
 local function refreshSkip()
-	if el.Skip then
-		el.Skip.Visible = skipWanted and not inSummary
+	if not el.SkipHint then
+		return
+	end
+	local on = (skipWanted or tapSkips) and not inSummary
+	if on and not el.SkipHint.Visible then
+		local last = UserInputService:GetLastInputType()
+		el.SkipHint.Text = if last == Enum.UserInputType.Touch then "Tap anywhere to skip"
+			elseif string.find(last.Name, "Gamepad") then "Press A to skip"
+			else "Click anywhere to skip"
+	end
+	el.SkipHint.Visible = on
+	if not inSummary and el.Catcher then
+		el.Catcher.Visible = on
 	end
 end
 
@@ -521,7 +533,7 @@ function RevealUI.Mount(playerGui)
 		if UserInputService:GetFocusedTextBox() then
 			return
 		end
-		if (tapSkips or inSummary and armed) and (kc == Enum.KeyCode.ButtonA or kc == Enum.KeyCode.Space or kc == Enum.KeyCode.Return) then
+		if ((tapSkips or skipWanted) and not inSummary or inSummary and armed) and (kc == Enum.KeyCode.ButtonA or kc == Enum.KeyCode.Space or kc == Enum.KeyCode.Return) then
 			fireContinue()
 		end
 	end)
@@ -530,15 +542,16 @@ end
 
 -- rolledPet = CONTRACTS RolledPet { Uid, SpeciesId, Rarity, SizeTier, Scale, MutMod, IsNew, AutoDeleted }
 -- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): how long the "1 in N" climbs.
--- A long shot climbs longer: 1 in 2 about 1.1 s, 1 in 1K 1.9 s, 1 in 1M 2.8 s.
+-- A long shot climbs longer: 1 in 2 about 1.1 s, 1 in 1K 1.9 s, 1 in 1M 2.8 s (of the shown N, LuckMath.ShownOneIn).
 function RevealUI.OddsSeconds(n)
-	n = tonumber(n) or 1
+	n = LuckMath.ShownOneIn(tonumber(n) or 1)
 	return math.clamp(1 + 0.3 * math.log10(math.max(n, 1)), 1, 3)
 end
 -- the climb itself: 1 in N^(u^1.6), so it goes through the powers of ten at a steadily quickening rate, creeping at first
 -- and racing at the end. A WakeReveal tick lands on each power of ten (OddsTicks).
 RevealUI.OddsCurve = 1.6
 local function countOneIn(label, n, seconds)
+	n = LuckMath.ShownOneIn(n)
 	UITheme.animate(label, seconds, function(u)
 		label.Text = "1 in " .. LuckMath.FormatOneIn(n ^ (u ^ RevealUI.OddsCurve))
 	end)
@@ -593,7 +606,7 @@ local function fillCard(c, rolledPet, i, n)
 	local oneIn = tonumber(rolledPet.OneIn)
 	local pill = if rolledPet.AutoDeleted then "AUTO-DELETED"
 		elseif rolledPet.Guaranteed then "GUARANTEED"
-		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(oneIn) .. multText
+		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn)) .. multText
 		elseif mult > 1 then string.format("x%g", mult)
 		else nil
 	c.PillText.Text = pill or ""
@@ -731,7 +744,7 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	el.SumBest.Visible = false
 	if best > 0 then
 		local r = bestRarity and PetsConfig.Rarities[bestRarity]
-		el.SumBest.Text = (if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET") .. "  1 in " .. LuckMath.FormatOneIn(best)
+		el.SumBest.Text = (if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET") .. "  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(best))
 		el.SumBest.TextColor3 = if r then UITheme.shade(r.Color, 0.2) else C.White
 		task.delay(0.38, function()
 			if summaryToken == tok and inSummary then
@@ -985,9 +998,7 @@ end
 
 function RevealUI.TapSkips(on)
 	tapSkips = on == true
-	if el.Catcher and not inSummary then
-		el.Catcher.Visible = tapSkips
-	end
+	refreshSkip()
 end
 
 local oddsToken = 0
@@ -1053,7 +1064,7 @@ function RevealUI.ShowOdds(pet, seconds, count)
 		countOneIn(el.OddsNumber, n, count) -- Day 13: the slow exponential climb (OddsSeconds says how long)
 	elseif n then
 		UITheme.animate(el.OddsNumber, 0, function() end) -- stop a climb still running
-		el.OddsNumber.Text = "1 in " .. LuckMath.FormatOneIn(n)
+		el.OddsNumber.Text = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(n))
 	else
 		el.OddsNumber.Text = ""
 	end
@@ -1113,13 +1124,7 @@ function RevealUI.Teaser(text)
 	end
 	if type(text) == "string" and text ~= "" then
 		el.Teaser.Text = text
-		-- the SKIP pill (repeat reveals) shares the line's height at the top right: keep the line left of it
-		local gw = (el.Teaser.Parent :: any).AbsoluteSize.X
-		local w = 0.8
-		if el.Skip and el.Skip.Visible and gw > 0 then
-			w = math.clamp(2 * (el.Skip.AbsolutePosition.X / gw - 0.5 - 0.01), 0.3, 0.8)
-		end
-		el.Teaser.Size = UDim2.fromScale(w, el.Teaser.Size.Y.Scale)
+		el.Teaser.Size = UDim2.fromScale(0.8, el.Teaser.Size.Y.Scale)
 	end
 	local a = if type(text) == "string" and text ~= "" then 0 else 1
 	local d = if a == 1 then 0.15 else 0.4 -- out fast: a 0.4 s fade still showed over the rewards card sliding in

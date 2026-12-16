@@ -1,6 +1,6 @@
 --!strict
 -- EventServer (S1, Wave 2): server-wide sky events and personal engagement boosts (CONTRACTS 4, 7; GDD 2, 6A).
--- Reachable Surge: every Surge.CycleSeconds one zone in 1 .. min(6, max(1, lowest BestZone of loaded players) + 1) is
+-- Reachable Surge: every Surge.CycleSeconds one zone in 1 .. min(#Zones, max(1, lowest BestZone of loaded players) + 1) is
 -- boosted for Surge.ActiveSeconds: landings there get +Surge.LuckAdd luck and x Surge.StardustMult flight Stardust
 -- (FlightServer asks LuckFor(player, zoneId) at landing).
 -- Major Sky Events: one every MajorIntervalMin..Max seconds after the previous one ends, picked by Weight, lasting
@@ -23,7 +23,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScri
 type Info = { [string]: any }
 
 local IS_STUDIO = RunService:IsStudio()
-local MAX_ZONE: number = math.min(6, #ZonesConfig.List)
+local MAX_ZONE: number = #ZonesConfig.List
 local FIRST_SURGE_DELAY = 30 -- s after server start, then every Surge.CycleSeconds
 local MAX_MAJOR_SECONDS = 2 * 3600 -- stacked Server Sky Event purchases never run an event past this from now
 local SURGE = EventsConfig.Surge

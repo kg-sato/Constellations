@@ -459,6 +459,66 @@
   "glow_color": null,
   "section": 6
  },
+ "Pickup_MagmaGem": {
+  "tris": 644,
+  "size": [
+   6.0,
+   5.5,
+   6.0
+  ],
+  "objects": [
+   "Pickup_MagmaGem"
+  ],
+  "centres": {
+   "Pickup_MagmaGem": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 7
+ },
+ "Pickup_IceComet": {
+  "tris": 422,
+  "size": [
+   7.15,
+   7.15,
+   4.4
+  ],
+  "objects": [
+   "Pickup_IceComet"
+  ],
+  "centres": {
+   "Pickup_IceComet": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 8
+ },
+ "Pickup_PowerCell": {
+  "tris": 364,
+  "size": [
+   5.0,
+   6.5,
+   5.0
+  ],
+  "objects": [
+   "Pickup_PowerCell"
+  ],
+  "centres": {
+   "Pickup_PowerCell": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 9
+ },
  "VoidRift": {
   "tris": 604,
   "size": [
@@ -578,6 +638,66 @@
   },
   "glow_color": null,
   "section": 6
+ },
+ "ArchGate_7": {
+  "tris": 2392,
+  "size": [
+   200.0,
+   160.0,
+   24.0
+  ],
+  "objects": [
+   "ArchGate_7"
+  ],
+  "centres": {
+   "ArchGate_7": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 7
+ },
+ "ArchGate_8": {
+  "tris": 1522,
+  "size": [
+   200.0,
+   196.0,
+   32.0
+  ],
+  "objects": [
+   "ArchGate_8"
+  ],
+  "centres": {
+   "ArchGate_8": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 8
+ },
+ "ArchGate_9": {
+  "tris": 1224,
+  "size": [
+   192.0,
+   180.0,
+   48.0
+  ],
+  "objects": [
+   "ArchGate_9"
+  ],
+  "centres": {
+   "ArchGate_9": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 9
  },
  "TeslaCoil": {
   "tris": 1144,

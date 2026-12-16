@@ -21,7 +21,8 @@ export type WingDef = {
 
 local WingsConfig = {}
 
-WingsConfig.MAX_SPEED = 250 -- hard cap from GDD (studs/sec), before Overdrive/pet speed bonuses are clamped
+-- hard cap (studs/sec), before Overdrive/pet speed bonuses are clamped; Day 16: 370 with the section 7-9 wings (was 250)
+WingsConfig.MAX_SPEED = 370
 
 local function c(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -34,6 +35,12 @@ WingsConfig.List = {
 	{ Tier = 4, Id = "AeroJets", Name = "Aero Jet Wings", Speed = 180, StaminaSeconds = 12.9, Cost = 350000, WingPowerMult = 3.2, Refs = { Front = "REF-043", Back = "REF-044", Trail = "REF-045" }, Colors = { Primary = c(245, 248, 255), Secondary = c(60, 210, 255), Trail = c(90, 230, 255) } },
 	{ Tier = 5, Id = "LunarShards", Name = "Lunar Crystal Wings", Speed = 220, StaminaSeconds = 14.25, Cost = 6.5e6, WingPowerMult = 4.5, Refs = { Front = "REF-046", Back = "REF-047", Trail = "REF-048" }, Colors = { Primary = c(190, 215, 255), Secondary = c(120, 160, 255), Trail = c(210, 225, 255) } },
 	{ Tier = 6, Id = "GalaxyWings", Name = "Galaxy Starlight Wings", Speed = 250, StaminaSeconds = 15.0, Cost = 86e6, WingPowerMult = 6.5, Refs = { Front = "REF-049", Back = "REF-050", Trail = "REF-051" }, Colors = { Primary = c(150, 60, 220), Secondary = c(255, 200, 70), Trail = c(220, 120, 255) } },
+	-- Day 16: one tier per new section (290x17.2=4988, 330x18.5=6105, 370x19.8=7326 against ends 5100 / 6250 / 7500).
+	-- Costs from tools/playtest_sim.py (average players): wings 7 / 8 / 9 at about 36 / 48 / 60 minutes; at 14e9 / 180e9
+	-- the last pair was a 45-minute wall once the shop ladders had run out.
+	{ Tier = 7, Id = "MagmaWings", Name = "Magma Core Wings", Speed = 290, StaminaSeconds = 17.2, Cost = 1.1e9, WingPowerMult = 9, Refs = { Front = "REF-199", Back = "REF-199", Trail = "REF-198" }, Colors = { Primary = c(55, 35, 40), Secondary = c(255, 110, 30), Trail = c(255, 170, 60) } },
+	{ Tier = 8, Id = "SaturnWings", Name = "Saturn Ring Wings", Speed = 330, StaminaSeconds = 18.5, Cost = 9e9, WingPowerMult = 12.5, Refs = { Front = "REF-202", Back = "REF-202", Trail = "REF-201" }, Colors = { Primary = c(150, 225, 255), Secondary = c(255, 210, 90), Trail = c(170, 240, 255) } },
+	{ Tier = 9, Id = "CyberWings", Name = "Cyber Mothership Wings", Speed = 370, StaminaSeconds = 19.8, Cost = 32e9, WingPowerMult = 17, Refs = { Front = "REF-205", Back = "REF-205", Trail = "REF-204" }, Colors = { Primary = c(40, 40, 60), Secondary = c(90, 255, 150), Trail = c(160, 90, 255) } },
 } :: { WingDef }
 
 function WingsConfig.Get(tier: number): WingDef?
