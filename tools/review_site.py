@@ -14,6 +14,21 @@ MAP = {n: S12 + n + ".jpg" for n in [
     "fly_z1", "fly_z2", "fly_z3", "fly_z4", "fly_z5", "fly_z6", "rv_fall", "rv_odds", "rv_wide", "rv_legendary", "rv_summary", "rv_mythic",
     "rv_secret_dark", "rv_secret", "rv_secret_star", "rv_three", "fall_gate", "odds_secret", "cine_wings", "cine_unbox", "cine_merge", "cine_index", "cine_grand", "cine_pop"]}
 MAP.update({
+    # Day 17: the Roman hub, the first minute, the longer reveal, sections 7-12 and the 60 new pets
+    # (qa/d17_site = composites, made by a scratch script from qa/pets_v5 views, assets/sky_sections and qa/compare)
+    "d17_hub_pc": "qa/ship_1216/pc_16x9.png", "d17_hub_phone": "qa/ship_1216/phone_20x9.png",
+    "d17_hub_top": "qa/compare/d17_hub/top.png", "d17_hub_front": "qa/compare/d17_hub/front.png", "d17_train": "qa/compare/d17_hub/plot1.png",
+    "d17_intro": "qa/d17_site/intro_strip.jpg",
+    "d17_rv_climb": "qa/compare/d17_reveal/mythic_004.0.png", "d17_rv_mythic": "qa/compare/d17_reveal/mythic_007.0.png",
+    "d17_rv_summary": "qa/compare/d17_reveal/mythic_009.5.png", "d17_rv_secret": "qa/compare/d17_reveal/secret_cerberus_010.0.png",
+    "d17_rv_secret_sum": "qa/compare/d17_reveal/secret_cerberus_012.0.png",
+    "d17_z7_9": "qa/d17_site/sections_7_9.jpg", "d17_z10": "qa/compare/d17_sections/z10_8500.png", "d17_z11": "qa/compare/d17_sections/z11_9200.png",
+    "d17_z12": "qa/compare/d17_sections/z12_10700.png", "d17_z12b": "qa/compare/d17_sections/z12_11400.png",
+    "d17_skies": "qa/d17_site/skies_10_12.jpg", "d17_pets_a": "qa/d17_site/pets_new_1_9.jpg", "d17_pets_b": "qa/d17_site/pets_new_10_12.jpg",
+    "d17_menu_pets": "qa/screens/pc_16x9/Pets.png", "d17_menu_index": "qa/screens/pc_16x9/Index.png", "d17_menu_odds": "qa/screens/pc_16x9/Odds.png",
+    "d17_menu_pets_phone": "qa/screens/phone_20x9/Pets.png",
+})
+MAP.update({
     # Day 14: HUD, rewards card, pop-ups, the press-E prompt, the icons and Flap Training
     "d14_hud_pc": "qa/d14_ev/pc_16x9_01_hud.png", "d14_hud_phone": "qa/d14_ev/phone_20x9_01_hud.png",
     "d14_rewards": "qa/d14_sum/pc_16x9_00_summary.png", "d14_rewards_break": "qa/d14_sum/pc_16x9_01_summary.png",
