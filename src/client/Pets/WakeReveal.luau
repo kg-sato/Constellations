@@ -18,6 +18,7 @@ local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local RevealUI = require(Client:WaitForChild("UI"):WaitForChild("RevealUI") :: ModuleScript) :: any
+local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
 
 local M = {}
 
@@ -486,6 +487,28 @@ function M.New(env: Env): any
 			return fit(c, p.len * 1.15, p.ext.Y * 1.15 + 0.6, yawOf(p) + orbit, rad(7), 45), 45
 		end
 	end
+	-- Day 17 (owner: "higher rarity pets should have a unique cutscene"): the pet's shot moved by its RevealBeats keys,
+	-- `at` = when its odds land (the keys count from there)
+	local function shotBeat(p: Pet, beat: any, at: number): () -> (CFrame, number)
+		return function()
+			local yaw, up, zoom, fov, roll, lift = RevealBeats.Cam(beat, t - at, calm)
+			local c = set:PointToObjectSpace(feetOf(p)) + UP * ((0.5 + lift) * p.ext.Y)
+			local cf = fit(c, p.len * 1.15 * zoom, (p.ext.Y * 1.15 + 0.6) * zoom, yawOf(p) + rad(yaw), rad(up), fov)
+			return cf * CFrame.Angles(0, 0, rad(roll)), fov
+		end
+	end
+	local function kitOf(p: Pet): any -- what a RevealBeats set piece needs from the scene
+		local def = PetsConfig.ById[p.data.SpeciesId]
+		local cols = if def then def.Colors else nil
+		return { model = p.model, feet = feetOf(p), toCam = camDirOf(p), tall = p.ext.Y, len = p.len, calm = calm,
+			P = if cols then cols.Primary else p.rar.Color, S = if cols then cols.Secondary else WHITE,
+			A = if cols then cols.Accent else p.rar.Color, R = p.rar.Color, stage = env.stage, sfx = sfx, ui = env.ui, pvc = env.pvc }
+	end
+	-- Day 17: the rarest pet's moment starts when its odds land (setAt, the wake phase's clock) and lasts afterSet;
+	-- beat = its RevealBeats set piece (Mythic and up), nil for the setPiece below
+	local greeted = CUT + cfg.Rise + cfg.Greet -- the player stands and has greeted it
+	local setAt, afterSet, landedAt = greeted, 0, 0
+	local beat: any = nil
 
 	-- what the rarest pet's rarity brings, at the end of the greeting
 	local function setPiece(p: Pet, seconds: number)
@@ -600,18 +623,26 @@ function M.New(env: Env): any
 			end)
 		end
 		-- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): the "1 in N" climbs for
-		-- RevealUI.OddsSeconds (about 1 s for 1 in 2, 3 s for 1 in a million) with a tick on each power of ten, rising in
-		-- pitch; the cards come once it has landed and held
+		-- RevealUI.OddsSeconds with a tick on each power of ten, rising in pitch; the cards come once it has landed and held.
+		-- Day 17 (owner: "it should take 5 seconds minimum, modifiers and rarity make it scale up"): the climb is 5 to 11 s
+		-- now, so the rarest pet's moment waits for it to land (setAt) and the cards still hold 1.95 s or more after it;
+		-- from Mythic up its RevealBeats set piece builds over the climb's last seconds and peaks as the number lands
 		local oneIn = tonumber(p.data.OneIn)
 		local climb = if oneIn and not p.data.Guaranteed then RevealUI.OddsSeconds(oneIn, p.data) else 0.9
 		local landed = 0.7 + climb
 		local cardsAt = math.max(2.85, landed + 0.8)
+		beat = RevealBeats.For(p.data)
+		local build = if beat then beat.Build or 0 else 0
+		setAt = math.max(landed, greeted + build)
+		afterSet = math.max(cfg.Extra[tier] or 0, cardsAt + 1.95 - setAt)
+		landedAt = landed
 		put(0.7, function()
 			env.ui("ShowOdds", p.data, 0.8, climb)
 			env.mark("odds")
 		end)
-		if oneIn and oneIn >= 10 and not p.data.Guaranteed then
-			local digits = math.log10(LuckMath.ShownOneIn(oneIn, p.data)) -- the climb counts up the shown N
+		local shown = if oneIn then LuckMath.ShownOneIn(oneIn, p.data) else 1
+		if oneIn and shown >= 10 and not p.data.Guaranteed then
+			local digits = math.log10(shown) -- the climb counts up the shown N
 			for k = 1, math.floor(digits) do
 				put(0.7 + climb * (k / digits) ^ (1 / RevealUI.OddsCurve), function()
 					sfx("TimingTick", { Pitch = 1.1 + 0.12 * k, Volume = 0.28 })
@@ -674,6 +705,24 @@ function M.New(env: Env): any
 			pose("stand", 0.25)
 			env.pvc.SetRevealPose(p.model, "stand", 0.3)
 		end)
+		-- Day 17: while the number climbs on after the greeting the camera closes in on the pet; a beat's own camera takes
+		-- over for its build
+		local pushEnd = setAt - build
+		if pushEnd - greeted > 0.6 then
+			put(greeted, function()
+				look(shotPet(p), pushEnd - greeted)
+			end)
+		end
+		if beat then
+			put(pushEnd, function()
+				look(shotBeat(p, beat, setAt), if calm then 1.2 else 0.8)
+			end)
+			for _, c in RevealBeats.Cues(beat, setAt, function()
+				return kitOf(p)
+			end) do
+				table.insert(list, c)
+			end
+		end
 		return list
 	end
 
@@ -767,6 +816,7 @@ function M.New(env: Env): any
 			WakeSets.Clear(if W.Phase ~= "end" and last then last.Position else cam.CFrame.Position, seeing, if vT < 0.1 then 1 else dt)
 		end
 		WakeSets.Step(dt)
+		RevealBeats.Step(dt)
 		if env.stage then
 			env.stage.Step(dt, if W.Phase == "fall" then pos else at(0, 3, -4), if W.Phase == "fall" then 85 * clamp(t / 0.8, 0, 1) else 0)
 		end
@@ -919,14 +969,14 @@ function M.New(env: Env): any
 		run(wakeCues(), t)
 		if cut then
 			env.mark("open")
-			if top then
-				env.ui("ShowOdds", top.data, 0.25)
+			if top then -- Day 17: the number still climbs to its landing, so the set piece lands with it
+				env.ui("ShowOdds", top.data, 0.25, math.max(0, landedAt - t))
 				noticed = 0.01
 			end
 		end
 		W.Cover(0, 0)
 		env.ui("SetSkipVisible", true)
-		local stop = CUT + cfg.Rise + cfg.Greet
+		local stop = setAt -- Day 17: the odds have landed (was the greeting's end, 4.8 s)
 		if not env.wait(stop + 2, function()
 			return t >= stop or env.skipped()
 		end) then
@@ -936,13 +986,15 @@ function M.New(env: Env): any
 		-- the rarest pet's moment (Day 13: the others no longer get a look each; their cards came with its card)
 		if top and not env.skipped() then
 			local extra = cfg.Extra[top.rar.Tier] or 0
-			if extra > 0 then
-				look(shotPet(top), 0.6)
+			if not beat then -- Day 17: a RevealBeats set piece has played from the cues since its build, on its own camera
+				if extra > 0 then
+					look(shotPet(top), 0.6)
+				end
+				setPiece(top, extra)
 			end
-			setPiece(top, extra)
 			local e0 = t
-			if not env.wait(extra, function()
-				orbit = if calm then 0 else rad(6) * (t - e0) -- a slow walk round it, away from the player's wings
+			if not env.wait(afterSet, function()
+				orbit = if calm or beat then 0 else rad(6) * (t - e0) -- a slow walk round it, away from the player's wings
 				return env.skipped()
 			end) then
 				return nil
@@ -961,6 +1013,7 @@ function M.New(env: Env): any
 	function W.Settle()
 		cues = {}
 		W.Phase = "end"
+		RevealBeats.Stop(0.5)
 		seen(true)
 		effects(false)
 		lidsAt = 1
@@ -999,6 +1052,7 @@ function M.New(env: Env): any
 		end
 		dead = true
 		effects(false)
+		RevealBeats.Stop(0)
 		if char.Parent then
 			seen(true)
 		end

@@ -1,22 +1,27 @@
 --!nocheck
--- TutorialClient (S5, Wave 3): progressive FTUE, GDD 6A (0-180 s). FtueStep (server; replicated attribute + snapshot)
--- counts the finished steps. This module watches real events (attributes, signals, the player's position) and sends
--- HubAction "SetFtueStep" { Step = n + 1 } one step at a time, never on a timer, so a rejoin resumes from FtueStep:
---   0 -> 1  walk to the Launch Pad   (within LaunchPadRadius, or already aiming / flying)
---   1 -> 2  first launch             (FlightState Launching / Flying / Diving / Revealing)
---   2 -> 3  first landing pet        (PetCount > 0)
---   3 -> 4  pet on a pedestal        (any PlotSlots[i].PetUid; the Pets screen "PLACE ON #1" flow counts)
---   4 -> 5  first upgrade            (WingTier >= 2 or any Levels; the server then sets TutorialDone and
---                                     raises Overdrive to EventsConfig.Overdrive.TutorialGrant)
---   5 -> 6  Overdrive used once      (OverdriveRemaining > 0; "Tap ⚡ to activate Overdrive!" shows once it is full)
+-- TutorialClient (S5, Wave 3): progressive FTUE, GDD 6A. FtueStep (server; replicated attribute + snapshot) counts the
+-- finished steps. This module watches real events (attributes, signals, open windows) and sends HubAction "SetFtueStep"
+-- { Step = n + 1 } one step at a time, never on a timer, so a rejoin resumes from FtueStep.
+-- Day 17 (owner: "spawn them mid flight, give them a good pet then a fast tutorial"): a new player opens in the air on
+-- FlightServer's intro flight (a steering hint here until two rings), lands with the starter pet, then:
+--   0 -> 1  first pet          (PetCount > 0: the intro landing; the old pad hints only when the intro never ran)
+--   1 -> 2  see the pet        (the Pets bag opened; a gold ring pulses on the Pets button)
+--   2 -> 3  pet in the pen     (any PlotSlots[i].PetUid: PLACE IN PEN in the bag (ring on it) or ADD A PET at a pen
+--                               space; the guide points at Pedestal 1)
+--   3 -> 4  launch             (FlightState Launching / Flying / ...: the pad's short scene, LAUNCH + the timing bar)
+--   4 -> 5  first wings        (WingTier >= 2 or any Levels; the server then sets TutorialDone and raises Overdrive to
+--                               EventsConfig.Overdrive.TutorialGrant)
 -- Later progress counts for earlier steps, so a returning player skips ahead. One short coach pill at a time
 -- (HUDController.SetCoach: top centre, hub only, <= 34 characters, no red, no modal), plus a gold path beam from the
 -- player's feet and a light cone over the target (client-only parts under the camera: Launch Pad, the player's own
--- Pedestal 1, the Wing Shop). The Shop / Index / Daily sidebar cells (and the Pets screen AUTO button) stay hidden until
--- step 5, then pop back in (HUDController.SetChromeHidden). Nothing shows once TutorialDone and FtueStep >= 6.
+-- Pedestal 1, the Wing Shop). SKIP TUTORIAL (bottom centre, hub only, hidden under windows) sends the remaining steps.
+-- The Shop / Daily sidebar cells (and the Pets screen AUTO button) stay hidden until step 5, then pop back in
+-- (HUDController.SetChromeHidden). Nothing shows once TutorialDone and FtueStep >= 5 (saves from before Day 17 sit at 6).
 -- No per-frame work: a 4 Hz check (PerfStats "TutorialClient") plus deferred kicks from signals and attributes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -33,13 +38,15 @@ end)
 local KIT = if okKit and type(FXKit) == "table" then FXKit else nil
 
 local HUB = WorldConfig.Hub
-local LAST_STEP = 6
+local LAST_STEP = 5 -- Day 17: the Overdrive step (6) is gone; the first wings finish the tutorial
 local REVEAL_STEP = 5 -- secondary chrome comes back with the first upgrade
 local SECONDARY = { Shop = true, Daily = true } -- Day 14: the Index button stays (it replaced VIEW ODDS)
 local AWAY = { Launching = true, Flying = true, Diving = true, Revealing = true }
 local RESEND = 3 -- seconds before an unanswered SetFtueStep is sent again
 local ARRIVED = 9 -- studs: the path beam hides once the player stands at the target (the cone stays)
 local GOLD = Color3.fromRGB(255, 214, 90)
+local HINT_RINGS = 2 -- the intro's steering hint hides after this many rings
+local HINT_SECONDS = 7 -- or after this long in the air
 
 local lp = Players.LocalPlayer
 local State, hud = nil, nil
@@ -129,24 +136,53 @@ local function nearPad()
 	return r ~= nil and flat(r.Position, HUB.LaunchPad) <= HUB.LaunchPadRadius
 end
 
-local baseShownAt = nil -- os.clock() when the base hint (step 3) first showed
+local function ui()
+	return hud and hud.UI
+end
+
+local function petsOpen()
+	local u = ui()
+	local sm = u and u.ScreenManager
+	return sm ~= nil and type(sm.IsOpen) == "function" and sm.IsOpen("Pets") == true
+end
+
+-- pets in the bag (not equipped, not in the pen): the only ones PLACE IN PEN can take
+local function bagPets()
+	local owned = profile().OwnedPets
+	if type(owned) ~= "table" then
+		return 0
+	end
+	local away = {}
+	for _, uid in (profile().EquippedPets or {}) do
+		away[uid] = true
+	end
+	for _, s in (profile().PlotSlots or {}) do
+		if type(s) == "table" and type(s.PetUid) == "string" then
+			away[s.PetUid] = true
+		end
+	end
+	local n = 0
+	for uid in owned do
+		if not away[uid] then
+			n += 1
+		end
+	end
+	return n
+end
 
 -- true once the player has done step s + 1 (s = finished steps); later progress also counts
 local function stepDone(s)
 	local fs = State.FlightState
 	if s == 0 then
-		return fs ~= "Hub" or nearPad() or flewBefore()
+		return flewBefore()
 	elseif s == 1 then
-		return AWAY[fs] == true or flewBefore()
+		return petsOpen() or petPlaced() or upgraded()
 	elseif s == 2 then
-		return petCount() > 0 or petPlaced()
+		return petPlaced() or upgraded() -- Day 17: the pen is filled by hand now
 	elseif s == 3 then
-		-- the pedestals fill themselves (Day 9), so this hint only has to be read: 5 s on screen
-		return upgraded() or (baseShownAt ~= nil and os.clock() - baseShownAt > 5)
+		return AWAY[fs] == true or upgraded()
 	elseif s == 4 then
 		return upgraded()
-	elseif s == 5 then
-		return num(lp:GetAttribute("OverdriveRemaining")) > 0
 	end
 	return false
 end
@@ -154,19 +190,26 @@ end
 -- coach text (<= 34 chars), icon and guide target for step s; nil text = nothing to say right now
 local function plan(s)
 	if s == 0 then
-		-- Day 4: the server puts a player who has never flown on the pad right after the spawn; no walk prompt meanwhile
-		if not flewBefore() and loadedAt and os.clock() - loadedAt < 2 then
+		-- Day 17: the intro flight is coming (or under way): nothing to say. Only a player whose intro never ran (or a save
+		-- from before it that never flew) gets the old pad hints. Day 4: no walk prompt in the first 2 s after the load
+		if lp:GetAttribute("IntroPending") == true or (loadedAt and os.clock() - loadedAt < 2) then
 			return nil
+		end
+		if nearPad() then
+			return "Step on the pad and hit LAUNCH!", "icon_wings", HUB.LaunchPad
 		end
 		return "Walk to the Launch Pad", "icon_wings", HUB.LaunchPad
 	elseif s == 1 then
-		return "Step on the pad and hit LAUNCH!", "icon_wings", HUB.LaunchPad
+		return "Open your Pets bag!", "icon_pets", nil
 	elseif s == 2 then
-		return "Fly and land to find a pet!", "icon_paw", HUB.LaunchPad
-	elseif s == 3 then
+		if bagPets() == 0 and petCount() > 0 then
+			return "Unequip your pet to place it", "icon_paw", nil -- its only pet flies with the player
+		end
 		local plot = num(lp:GetAttribute("AssignedPlotIndex"))
-		local target = if WorldConfig.Plots[plot] then WorldConfig.PlotCFrame(plot) * Vector3.new(0, WorldConfig.PLOT_TOP_Y, -6) else nil -- just inside the gate
-		return "Pets earn Stardust in your pen!", "icon_paw", target
+		local target = if WorldConfig.Plots[plot] then WorldConfig.PedestalPosition(plot, 1) else nil
+		return "Put your pet in your pen!", "icon_paw", target
+	elseif s == 3 then
+		return "Fly again from the Launch Pad!", "icon_wings", HUB.LaunchPad
 	elseif s == 4 then
 		local def = WingsConfig.List[2]
 		local need = (if def then num(def.Cost) else 0) - num(lp:GetAttribute("Stardust"))
@@ -174,11 +217,6 @@ local function plan(s)
 			return "New wings! Go to the Wing Shop", "icon_wings", HUB.WingShop
 		end
 		return "Fly to earn " .. UITheme.fmtShort(need) .. " more Stardust", "icon_stardust", HUB.LaunchPad
-	elseif s == 5 then
-		if num(lp:GetAttribute("OverdriveCharge")) >= num(EventsConfig.Overdrive.Max) then
-			return "Tap ⚡ to activate Overdrive!", "icon_overdrive", nil
-		end
-		return nil -- Overdrive fills while flying; the HUD button shows the %
 	end
 	return nil
 end
@@ -331,6 +369,129 @@ local function setChrome(hide, pop)
 	hud.SetChromeHidden(if hide then SECONDARY else nil, pop)
 end
 
+---------------------------------------------------------------------------------------------------------- own UI
+-- Day 17: ScreenGui "TutorialUI" (DisplayOrder 45: over the windows at 40, under the reveal at 50): the intro's steering
+-- hint, SKIP TUTORIAL, and a pulsing gold ring parented into the one button the current step wants pressed
+local tui = {} -- Gui, Hint, HintTitle, HintSub, Skip, RingTarget, Ring
+local hintRings, hintFrom = 0, nil
+local skipFn = nil -- set below (finish is declared after this section)
+
+local function reducedMotion()
+	return State and State.Settings and State.Settings.ReducedMotion == true
+end
+
+local function buildUI()
+	if tui.Gui and tui.Gui.Parent then
+		return true
+	end
+	local pg = lp:FindFirstChildOfClass("PlayerGui")
+	if not pg then
+		return false
+	end
+	local g = UITheme.screenGui(pg, "TutorialUI", 45)
+	tui.Gui = g
+	local hint = UITheme.frame(g, { Name = "SteerHint", Transparency = 1, Size = UDim2.fromScale(0.8, 0.12), Position = UDim2.fromScale(0.5, 0.24), Visible = false, ZIndex = 5 })
+	hint.Interactable = false
+	tui.Hint = hint
+	tui.HintTitle = UITheme.label(hint, { Name = "Title", Text = "Steer through the rings!", Color = GOLD, Size = UDim2.fromScale(1, 0.6), Position = UDim2.fromScale(0.5, 0.3), ZIndex = 6, Stroke = 0.14, MaxText = 56 })
+	tui.HintSub = UITheme.label(hint, { Name = "Controls", Text = "", Size = UDim2.fromScale(1, 0.36), Position = UDim2.fromScale(0.5, 0.8), ZIndex = 6, Stroke = 0.14, MaxText = 34 })
+	local skip = UITheme.candyButton(g, {
+		Name = "SkipTutorial", Text = "SKIP TUTORIAL", Kind = "Slate", ZIndex = 5,
+		Anchor = Vector2.new(0.5, 1), AnchorReason = "bottom centre: clear of the thumbstick and jump corners",
+		OnActivated = function()
+			if skipFn then
+				skipFn()
+			end
+		end,
+	})
+	skip.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	skip.Visible = false
+	tui.Skip = skip
+	UITheme.watchLayout(g, function(mt)
+		local h = if mt.Touch then 0.07 * mt.M else 0.05 -- touch: >= UITheme.TOUCH_PX (46 px)
+		skip.Size = UDim2.fromScale(h * 3.8, h)
+		skip.Position = UDim2.fromScale(0.5, 0.975)
+	end)
+	return true
+end
+
+local function steerText()
+	local last = UserInputService:GetLastInputType()
+	if string.find(last.Name, "Gamepad", 1, true) then
+		return "Left stick to steer"
+	elseif last == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then
+		return "Move the thumbstick to steer"
+	end
+	return "WASD or arrow keys to steer"
+end
+
+-- the pulsing ring inside target (nil removes it); rebuilt only when the target changes
+local function setRing(target)
+	if tui.RingTarget == target and (target == nil or (tui.Ring and tui.Ring.Parent == target)) then
+		return
+	end
+	if tui.Ring then
+		tui.Ring:Destroy()
+	end
+	tui.RingTarget, tui.Ring = target, nil
+	if not target then
+		return
+	end
+	local f = Instance.new("Frame")
+	f.Name = "TutorialRing"
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(0.5, 0.5)
+	f.Size = UDim2.fromScale(1.14, 1.14)
+	f.BackgroundTransparency = 1
+	f.ZIndex = target.ZIndex + 8
+	f.Interactable = false
+	UITheme.corner(f, 0.3)
+	local st = Instance.new("UIStroke")
+	st.Color = GOLD
+	st.Thickness = 4
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = f
+	f.Parent = target
+	tui.Ring = f
+	if not reducedMotion() then -- destroying the ring ends the tween
+		TweenService:Create(st, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play()
+	end
+end
+
+-- Sidebar's Pets button (the third plate of the left column)
+local function petsButton()
+	local u = ui()
+	local cell = u and u.Sidebar and type(u.Sidebar.Cell) == "function" and u.Sidebar.Cell("Pets")
+	local b = cell and cell:FindFirstChild("Pets")
+	return if b and b:IsA("GuiButton") then b else nil
+end
+
+-- the selected pet card's pen button in the Pets window (PetsScreen "Pen", label PLACE IN PEN / SWAP INTO PEN)
+local function penButton()
+	local pg = lp:FindFirstChildOfClass("PlayerGui")
+	local sg = pg and pg:FindFirstChild("Screens")
+	local b = sg and sg:FindFirstChild("Pen", true)
+	local l = b and b:IsA("GuiButton") and b.Visible and b:FindFirstChild("Label")
+	return if l and l:IsA("TextLabel") and (l.Text == "PLACE IN PEN" or l.Text == "SWAP INTO PEN") then b else nil
+end
+
+-- the steering hint while the intro flight is in the air (until HINT_RINGS rings or HINT_SECONDS)
+local function updateHint()
+	local run = State and State.Run
+	local on = State ~= nil and State.FlightState == "Flying" and type(run) == "table" and run.Intro == true
+		and hintRings < HINT_RINGS and not (hintFrom and os.clock() - hintFrom > HINT_SECONDS)
+	if on and not buildUI() then
+		return
+	end
+	if tui.Hint then
+		if on then
+			hintFrom = hintFrom or os.clock()
+			tui.HintSub.Text = steerText()
+		end
+		tui.Hint.Visible = on
+	end
+end
+
 local function advance(s)
 	local now = os.clock()
 	if pendingStep == s + 1 and now - pendingAt < RESEND then
@@ -347,6 +508,25 @@ local function finish()
 	setChrome(false, loadedAt ~= nil and os.clock() - loadedAt > 1) -- returning players get their menus without a pop
 	setCoach(nil)
 	clearGuide()
+	setRing(nil)
+	if tui.Gui then
+		tui.Gui:Destroy()
+		tui.Gui = nil
+	end
+end
+
+-- Day 17 (owner: "skippable"): the remaining steps go to the server in order (it takes +1 a call), so a rejoin stays done
+-- and step 5 still sets TutorialDone (and its Overdrive gift)
+skipFn = function()
+	if finished then
+		return
+	end
+	for k = step() + 1, LAST_STEP do
+		if hud and type(hud.HubAction) == "function" then
+			hud.HubAction("SetFtueStep", { Step = k })
+		end
+	end
+	finish()
 end
 
 ---------------------------------------------------------------------------------------------------------- tick
@@ -357,6 +537,7 @@ local function tick()
 	if lp:GetAttribute("DataLoaded") ~= true then
 		return -- the chrome stays as Init left it until the save is here
 	end
+	updateHint()
 	local now = os.clock()
 	loadedAt = loadedAt or now
 	local s = step()
@@ -371,14 +552,27 @@ local function tick()
 		advance(s)
 	end
 	local text, icon, target = nil, nil, nil
-	if not done and State.FlightState == "Hub" then -- hub only; a finished step keeps quiet while the server catches up
+	local hub = State.FlightState == "Hub"
+	if not done and hub then -- hub only; a finished step keeps quiet while the server catches up
 		text, icon, target = plan(s)
-		if s == 3 and text then
-			baseShownAt = baseShownAt or now
-		end
 	end
 	setCoach(text, icon)
 	setGuide(target)
+	-- Day 17: the one button this step wants glows (isolation), and SKIP waits in the hub, away from open windows
+	local ring = nil
+	if text and s == 1 and not petsOpen() then
+		ring = petsButton()
+	elseif not done and hub and s == 2 and petsOpen() then
+		ring = penButton()
+	end
+	setRing(ring)
+	local skipOn = hub and lp:GetAttribute("IntroPending") ~= true and lp:GetAttribute("UIModalOpen") ~= true
+	if skipOn then
+		buildUI()
+	end
+	if tui.Skip then
+		tui.Skip.Visible = skipOn
+	end
 end
 
 local function safeTick()
@@ -425,7 +619,8 @@ local function qaTimeline()
 	mark("client")
 	local auto = workspace:GetAttribute("QAFtueAuto") == true
 	local function drive()
-		if not (auto and clock.char and clock.data) or clock.launch then
+		-- Day 17: a new save's first flight is the intro (FlightServer starts it): nothing to drive
+		if not (auto and clock.char and clock.data) or clock.launch or lp:GetAttribute("IntroPending") == true then
 			return
 		end
 		auto = false
@@ -502,14 +697,25 @@ function Tutorial.Init(ctx)
 	S.FlightStateChanged:Connect(kick)
 	S.ProfileChanged:Connect(kick)
 	S.RevealFinished:Connect(kick)
-	for _, a in { "DataLoaded", "PetCount", "WingTier", "Stardust", "OverdriveCharge", "OverdriveRemaining", "AssignedPlotIndex", "TutorialDone" } do
+	for _, a in { "DataLoaded", "PetCount", "WingTier", "Stardust", "AssignedPlotIndex", "TutorialDone", "UIModalOpen", "IntroPending" } do
 		lp:GetAttributeChangedSignal(a):Connect(kick)
 	end
+	-- Day 17: the intro's steering hint counts its rings from a fresh start each run
+	S.RunStarted:Connect(function()
+		hintRings, hintFrom = 0, nil
+		kick()
+	end)
+	S.PickupCollected:Connect(function(item)
+		if type(item) == "table" and item.Kind == "Ring" then
+			hintRings += 1
+			kick()
+		end
+	end)
 	lastStep = step()
 	lp:GetAttributeChangedSignal("FtueStep"):Connect(function()
 		local s = step()
 		-- the first upgrade just finished the core loop: the server raised Overdrive (once per player)
-		if lastStep == REVEAL_STEP - 1 and s == REVEAL_STEP and hud and type(hud.Toast) == "function" then
+		if lastStep == REVEAL_STEP - 1 and s == REVEAL_STEP and not finished and hud and type(hud.Toast) == "function" then
 			hud.Toast("Reward", { Text = string.format("First upgrade! Overdrive is at %d%%", math.floor(num(EventsConfig.Overdrive.TutorialGrant) / math.max(1, num(EventsConfig.Overdrive.Max)) * 100 + 0.5)) })
 		end
 		lastStep = s

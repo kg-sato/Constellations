@@ -5,9 +5,11 @@
 -- players' empty / locked pedestals hidden), plot banner = owner name + plot income, WingShop = next wing + cost,
 -- own training pinwheel (Day 15) = "+N / FLAP", own fence sign = the next level and its price pill (green / red / MAX),
 -- DailyChest = timer or "READY!", Index = found count. ProximityPromptService.PromptTriggered opens the matching screen or
--- buys the Training upgrade. Pedestals have no prompt: they
--- fill themselves (Day 9, shared/PedestalPlan). Pedestal income is read from the pedestal Part attribute IncomePerSec
--- (live, ~1/s), never from the PlotSlots snapshot.
+-- buys the Training upgrade. Pedestal income is read from the pedestal Part attribute IncomePerSec (live, ~1/s), never
+-- from the PlotSlots snapshot.
+-- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): each of the player's
+-- own unlocked pen spaces gets a client-only "PenPrompt": ADD A PET opens the Pets screen to pick a pet for that space
+-- (args.PlaceSlot), REMOVE PET opens it on the pet standing there, whose card has REMOVE FROM PEN. Off while training.
 -- Day 16 (owner: copy Snipe for Baddies' signs): the fence board reads "STILL AIR > BREEZE" on its pale blue face (yellow
 -- ">", green next name, Snipe's pill colours), station titles get an outline in a deep shade of their own colour, the
 -- plot banner shows its owner's round headshot, and a pen pet's sign hides while it is ghosted for its training owner.
@@ -227,7 +229,6 @@ local function penCount(plotModel)
 	return string.format("Pen %d/%d", pets, open)
 end
 
-local GIANT, COLOSSAL = Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 196, 40) -- the reveal card's size colours
 
 -- Day 9: a third pedestal line, "GIANT x2.5 - GOLDEN x2", made on the client from the baked Sub label
 local function setTags(sign, info, ped)
@@ -246,7 +247,7 @@ local function setTags(sign, info, ped)
 	local parts, color = {}, C.White
 	if sdef and size ~= "Normal" then
 		table.insert(parts, string.upper(size) .. " x" .. num(sdef.IncomeMult))
-		color = if size == "Colossal" then COLOSSAL else GIANT
+		color = sdef.Pair[2]
 	end
 	if mdef and mut ~= "None" then
 		table.insert(parts, string.upper(PetsConfig.MutLabel(mut)) .. " x" .. num(mdef.IncomeMult))
@@ -374,6 +375,44 @@ end
 
 local ghostWatched = setmetatable({}, { __mode = "k" }) -- pedestal signs already listening to their pedestal's Ghost
 
+-- Day 17: the local prompt on one own pen space (made, retitled or removed from the 2 Hz sign pass). Short reach so the
+-- nests along the fences do not all call out at once; the closest prompt wins (ProximityPrompt OnePerButton).
+local function penPrompt(ped, on, filled)
+	local pr = ped:FindFirstChild("PenPrompt")
+	if not on then
+		if pr then
+			pr:Destroy()
+		end
+		return
+	end
+	if not pr then
+		pr = Instance.new("ProximityPrompt")
+		pr.Name = "PenPrompt"
+		pr.HoldDuration = 0
+		pr.MaxActivationDistance = 7
+		pr.RequiresLineOfSight = false
+		pr.Style = Enum.ProximityPromptStyle.Custom -- PromptUI draws it (touch: "TAP TO ADD A PET!")
+		pr:SetAttribute("Station", "PenSlot")
+		pr.Parent = ped
+	end
+	local text = if filled then "REMOVE PET" else "ADD A PET"
+	if pr.ActionText ~= text then
+		pr.ActionText = text
+	end
+end
+
+local function openPen(ped)
+	local k = tonumber(ped and ped:GetAttribute("Slot"))
+	local slots = Kit.Profile().PlotSlots
+	local rec = if k and type(slots) == "table" then slots[k] else nil
+	local uid = if type(rec) == "table" and type(rec.PetUid) == "string" then rec.PetUid else ""
+	if uid ~= "" then
+		opts.OpenScreen("Pets", { Select = uid })
+	else
+		opts.OpenScreen("Pets", { PlaceSlot = k })
+	end
+end
+
 local function updateSign(sign, info, now)
 	local lp = Players.LocalPlayer
 	local profile = if ctxRef then ctxRef.State.Profile else {}
@@ -401,10 +440,11 @@ local function updateSign(sign, info, now)
 		if sign.MaxDistance ~= far then
 			sign.MaxDistance = far
 		end
+		penPrompt(ped, owned and ped:GetAttribute("Unlocked") == true and lp:GetAttribute("Training") ~= true, species ~= "")
 		if ped:GetAttribute("Unlocked") == false then
 			setSign(sign, shown and owned and (before == nil or before:GetAttribute("Unlocked") ~= false), "LOCKED", GREY, "Buy pen space in the Shop", GREY)
 		elseif species == "" then
-			setSign(sign, shown and owned and (before == nil or (before:GetAttribute("PetSpecies") or "") ~= ""), "FREE SPACE", GREY, "Your next pet moves in", C.White)
+			setSign(sign, shown and owned and (before == nil or (before:GetAttribute("PetSpecies") or "") ~= ""), "FREE SPACE", GREY, "Walk up to add a pet", C.White)
 		else
 			local def = PetsConfig.Get(species)
 			local rarity = ped:GetAttribute("PetRarity") or (def and def.Rarity)
@@ -552,6 +592,10 @@ function WorldBillboards.Init(ctx, o)
 		ctx.State.Signals.FlightStateChanged:Connect(refreshPadSigns)
 	end
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+		if player == lp and prompt.Name == "PenPrompt" and opts.OpenScreen then
+			openPen(prompt.Parent)
+			return
+		end
 		if player ~= lp or prompt.Name ~= "Prompt" then
 			return
 		end

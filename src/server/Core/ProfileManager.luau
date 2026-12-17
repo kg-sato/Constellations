@@ -230,6 +230,13 @@ local function sanitize(data: any): number
 			data[k] = finiteNonNeg(data[k], def)
 		end
 	end
+	-- Day 17 (owner: "dont automatically spawn the player on the flying section, spawn them mid flight, give them a good
+	-- pet"): IntroDone = this profile's first-session intro flight and its starter pet are behind it (FlightServer saves it
+	-- with the pet). Not in the frozen template: saves from before it count as done once they flew, own a pet or finished
+	-- the tutorial, so returning players never see the intro or get the pet.
+	if type(data.IntroDone) ~= "boolean" then
+		data.IntroDone = data.TutorialDone == true or data.TotalFlights > 0 or next(data.OwnedPets) ~= nil
+	end
 	if data.Settings.MusicOn == false and data.Settings.MusicVolume == nil then -- the music switch of Day 1 to 10
 		data.Settings.MusicVolume = 0
 	end
@@ -275,6 +282,7 @@ local function sanitize(data: any): number
 			unknown += 1
 		else
 			pet.Rarity = def.Rarity
+			pet.SizeTier = PetsConfig.SizeAlias[pet.SizeTier] or pet.SizeTier -- Day 17: Giant became Massive
 			if SIZES[pet.SizeTier] then
 				pet.SizeMult = SIZES[pet.SizeTier].Scale
 			end
@@ -462,6 +470,8 @@ local function loadPlayer(player: Player)
 	profiles[player] = profile
 	lastExtraSave[player] = os.clock()
 	ProfileManager.SyncAttributes(player)
+	-- Day 17: set before DataLoaded, so FlightClient never opens the pad scene for a player whose intro flight is coming
+	player:SetAttribute("IntroPending", data.IntroDone == false)
 	player:SetAttribute("DataLoaded", true)
 	ProfileManager.PushSnapshot(player, nil)
 	ProfileManager.Loaded:Fire(player, data)

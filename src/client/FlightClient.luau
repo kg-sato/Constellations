@@ -16,6 +16,10 @@
 -- Input: WASD / arrows / thumbstick / left stick steer (W = climb); Space or ButtonA = LAUNCH / TAP; ButtonB = cancel
 -- (aim) or dive (flight); Shift = dive now. All input is ignored (keys passed on) while UIModalOpen is true.
 -- AutoTest hook per CONTRACTS 11b.
+-- Day 17 (owner: "dont automatically spawn the player on the flying section, spawn them mid flight"): while the server
+-- says IntroPending, the pad scene stays shut and, once the loading screen is ready (attribute LoadingReady), one
+-- LaunchRequest asks for the intro flight; its LaunchConfirmed carries { Intro = true, StartS } and the flight starts in
+-- open sky at full speed (no pad blend, ramp or launch hit-stop; clouds only burst).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,6 +74,8 @@ local REVEAL_WAIT = 8
 local CONFIRM_TIMEOUT = 4 -- "Waiting for the server..." after this many seconds
 local CONFIRM_GIVEUP = 12 -- back to the pad with "Launch failed" after this many
 local AUTO_NOT_ON_PAD = 10
+local INTRO_RESEND = 3 -- s between intro requests while the server still says IntroPending
+local INTRO_LOAD_WAIT = 30 -- s: ask without the loading screen's LoadingReady after this (no loading screen)
 local AUTO_OFFSET: { [string]: number } = { Perfect = 0, Good = -0.11, Miss = -0.3 }
 local BAND_TIMING: { [string]: string } = { Green = "Perfect", Lime = "Good", Yellow = "Good", Orange = "Miss", Red = "Miss" }
 local REJECT_TEXT: { [string]: string } = {
@@ -101,6 +107,8 @@ local pendingTiming = "Good"
 local modalOn = false -- LocalPlayer UIModalOpen (ScreenManager): player input is ignored while a modal is open
 local runToken = 0
 local sessionStart = 0
+local introAskedAt = -math.huge
+local introRun = false -- Day 17: this run is the intro flight
 
 -- run
 local items: { any } = {}
@@ -614,7 +622,9 @@ end
 local function enterAim()
 	setPhase("Aiming")
 	-- Day 4: no flight yet (BestZone is 0 until the first landing) = the short first-launch scene
-	uiCall("SetFirstRun", (tonumber(attr("BestZone")) or 0) <= 0 and (tonumber(attr("PetCount")) or 0) <= 0)
+	-- Day 17: the intro flight comes first now, so the tutorial's own launch step (FtueStep <= 3) gets the short scene too
+	uiCall("SetFirstRun", ((tonumber(attr("BestZone")) or 0) <= 0 and (tonumber(attr("PetCount")) or 0) <= 0)
+		or (State.Profile.TutorialDone ~= true and (tonumber(attr("FtueStep")) or 0) <= 3))
 	uiCall("SetPhase", "Aim")
 	uiCall("SetPower", power)
 	updateDestination()
@@ -772,12 +782,20 @@ local function stepPad(now: number)
 	nextPadCheck = now + PAD_CHECK_INTERVAL
 	local d = padDistance()
 	local h = humanoid()
-	local ready = attr("ActiveState") == "Hub" and attr("DataLoaded") == true and h ~= nil and h.Health > 0
+	local alive = attr("ActiveState") == "Hub" and attr("DataLoaded") == true and h ~= nil and h.Health > 0
+	local intro = attr("IntroPending") == true
+	local ready = alive and not intro
 	local spec = autoSpec
 	local autoWaiting = spec ~= nil and not autoConsumed
 	local blocked = (modalOn or State.CineBusy ~= nil) and not autoWaiting and not autoActive -- the card returns when the modal (or a Day 12 scene) closes
 	if phase == "Hub" then
-		if ready and not blocked and d <= PAD_ENTER and (now >= reenterBlockedUntil or autoWaiting) then
+		if intro then
+			-- Day 17: the server starts the intro flight on this request (power and timing are ignored for it)
+			if alive and (attr("LoadingReady") == true or now - sessionStart > INTRO_LOAD_WAIT) and now - introAskedAt > INTRO_RESEND then
+				introAskedAt = now
+				remotes.LaunchRequest:FireServer(1, "Good")
+			end
+		elseif ready and not blocked and d <= PAD_ENTER and (now >= reenterBlockedUntil or autoWaiting) then
 			enterAim()
 		elseif autoWaiting and not autoPadFailed and now - autoSince > AUTO_NOT_ON_PAD then
 			autoPadFailed = true
@@ -874,7 +892,7 @@ end
 local function hitCloud(c: any, r: any, now: number)
 	cloudHit[c.Id] = true
 	local tier = math.max(bestZoneAtLaunch, tonumber(attr("EquippedWingTier")) or 1)
-	local grace = now < gateGraceUntil
+	local grace = now < gateGraceUntil or introRun
 		or (now - sessionStart < EventsConfig.FirstJoinHazardGraceSeconds and State.Profile.TutorialDone ~= true)
 	if grace or c.ZoneId < tier then
 		-- frontier only: clouds of sections you have outgrown burst into mist (REF-172)
@@ -1190,7 +1208,7 @@ local function abortRun(why: string)
 	setAuto("Failed:" .. why)
 end
 
-local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS: any, hardMaxS: any, staminaSeconds: any)
+local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS: any, hardMaxS: any, staminaSeconds: any, intro: any)
 	if type(runId) ~= "string" or type(seed) ~= "number" or type(maxSpeed) ~= "number" or type(hardMaxS) ~= "number"
 		or type(staminaSeconds) ~= "number" then
 		return
@@ -1203,8 +1221,11 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	runToken += 1
 	local now = os.clock()
 	local padX = root.Position.X
-	s, ox, oy, vx, vy = 0, math.clamp(padX, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH), 0, 0, 0
-	speedNow, flightClock, telemetryAcc = 0, 0, 0
+	-- Day 17: the intro flight starts at StartS in the middle of the window, already at full speed and past the blend
+	introRun = type(intro) == "table"
+	local startS = if introRun then math.max(0, tonumber(intro.StartS) or 0) else 0
+	s, ox, oy, vx, vy = startS, if introRun then 0 else math.clamp(padX, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH), 0, 0, 0
+	speedNow, flightClock, telemetryAcc = if introRun then maxSpeed else 0, if introRun then LAUNCH_BLEND else 0, 0
 	for k in TILT do
 		tilt[k], tiltV[k] = 0, 0
 	end
@@ -1216,7 +1237,7 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	handedOff = false
 	revealPayload = nil
 	startCF = root.CFrame
-	prevPos = CorridorMath.worldPos(0, ox, oy)
+	prevPos = CorridorMath.worldPos(s, ox, oy)
 	bestZoneAtLaunch = tonumber(attr("BestZone")) or 0
 
 	table.clear(items)
@@ -1236,13 +1257,14 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 		HardMaxS = hardMaxS,
 		StaminaSeconds = staminaSeconds,
 		StartClock = now,
-		S = 0,
+		S = s,
 		Ox = ox,
 		Oy = 0,
 		Stamina = staminaSeconds,
 		StaminaMax = staminaSeconds,
 		ZoneId = 1,
 		Timing = pendingTiming,
+		Intro = introRun, -- Day 17: TutorialClient shows the steering hint on this run
 	}
 	glideFrom, glideTo = nil, nil
 	lockMove(false)
@@ -1251,7 +1273,7 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	local char = player.Character
 	if char then
 		poseMode = "flight"
-		poseBegin(char, now + HIT_STOP)
+		poseBegin(char, if introRun then now else now + HIT_STOP)
 	end
 	uiCall("SetPhase", "Hidden")
 	bindLaunchKeys(false)
@@ -1259,22 +1281,27 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	setPhase("Flying")
 	State.Signals.RunStarted:Fire(State.Run)
 
-	-- launch juice: 60 ms hit-stop, FOV squash 70 -> 66 then out to 80..92 by speed (CameraController), pad flash
-	hitStopUntil = now + HIT_STOP
+	-- launch juice: 60 ms hit-stop, FOV squash 70 -> 66 then out to 80..92 by speed (CameraController), pad flash.
+	-- The intro flight is already under way: no hit-stop, squash, pad flash or thump
+	hitStopUntil = if introRun then 0 else now + HIT_STOP
 	local cam = module("CameraController")
 	if cam then
 		cam.SetMode("Flight")
-		cam.HitStop(HIT_STOP)
+		if not introRun then
+			cam.HitStop(HIT_STOP)
+		end
 	end
-	State.Signals.FovPunch:Fire(58, FOV_PUNCH) -- the scene's 64 -> 58 squash, then CameraController opens out to 80+
-	local vfx = module("CorridorVFXClient")
-	if vfx and type(vfx.LaunchFlash) == "function" then
-		vfx.LaunchFlash(HIT_STOP, pendingTiming)
+	if not introRun then
+		State.Signals.FovPunch:Fire(58, FOV_PUNCH) -- the scene's 64 -> 58 squash, then CameraController opens out to 80+
+		local vfx = module("CorridorVFXClient")
+		if vfx and type(vfx.LaunchFlash) == "function" then
+			vfx.LaunchFlash(HIT_STOP, pendingTiming)
+		end
+		if pendingTiming ~= "Perfect" then
+			State.PlaySfx("LaunchThump") -- TimingPerfect already pairs a thump
+		end
+		State.PlaySfx("LaunchWhoosh")
 	end
-	if pendingTiming ~= "Perfect" then
-		State.PlaySfx("LaunchThump") -- TimingPerfect already pairs a thump
-	end
-	State.PlaySfx("LaunchWhoosh")
 	State.PlaySfx("WindLoop") -- looped; AudioController follows the flight speed, stopped on touchdown / abort
 	State.Signals.ZoneEntered:Fire(1, bestZoneAtLaunch < 1)
 	setAuto("Flying")

@@ -49,7 +49,6 @@ local WORDS = { -- the name line's colours per modifier (top, bottom)
 	Storm = { hex("#D4FBFF"), hex("#35B6FF") },
 	Eclipse = { hex("#EBC4FF"), hex("#A03CF5") },
 }
-local SIZE_WORDS = { Giant = { hex("#FFF3A8"), hex("#F4B93F") }, Colossal = { hex("#FFC39A"), hex("#F0622E") } }
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, hex("#FF6B6B")),
 	ColorSequenceKeypoint.new(0.22, hex("#FFC23F")),
@@ -357,7 +356,7 @@ function LuckBanner.Drop(data)
 		Rank = one, Own = own,
 		Line1 = if own then "YOU FOUND" else string.upper(tostring(data.Name or "Someone")) .. " FOUND",
 		Line2 = string.upper(table.concat(parts, " ")),
-		Line2Pair = if mut == "Rainbow" then RAINBOW else WORDS[mut] or SIZE_WORDS[size] or CREAM,
+		Line2Pair = if mut == "Rainbow" then RAINBOW else WORDS[mut] or (if PetsConfig.Sizes[size] and size ~= "Normal" then PetsConfig.Sizes[size].Pair else nil) or CREAM,
 		Line3 = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(one, data)),
 		Tag = tier.Tag, TagPair = tier.TagPair, Rays = tier.Rays, K = tier.K, Life = tier.Life, Cycle = tier.Cycle,
 	})

@@ -70,6 +70,13 @@ local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [strin
 		Sky = { "88769932605697", "98634996180215", "82166437091861", "122459034019729", "103860469721353", "107521523330838" } },
 	{ Name = "CyberMothership", Clock = 13, Look = { TintColor = Color3.fromRGB(240, 228, 255), Brightness = -0.02, Contrast = 0.12, Saturation = 0.12 },
 		Sky = { "108705721690431", "70370412635946", "118800843132460", "85599407490440", "96830419470277", "109949031601567" } },
+	-- Day 17: sections 10-12 (tools/section_sky.py)
+	{ Name = "EventHorizon", Clock = 14, Look = { TintColor = Color3.fromRGB(236, 226, 255), Brightness = -0.05, Contrast = 0.16, Saturation = 0.06 },
+		Sky = { "85191039779573", "87484055308927", "107798843755256", "134879408160406", "98654847044183", "138172760105341" } },
+	{ Name = "MountOlympus", Clock = 9.5, Look = { TintColor = Color3.fromRGB(255, 250, 236), Brightness = 0.03, Contrast = 0.04, Saturation = 0.08 },
+		Sky = { "83131615220082", "102156262717623", "121862874335704", "136876261987132", "99017958780712", "85018419238424" } },
+	{ Name = "AstralPantheon", Clock = 12.5, Look = { TintColor = Color3.fromRGB(226, 244, 248), Brightness = -0.03, Contrast = 0.12, Saturation = 0.06 },
+		Sky = { "99309508735996", "79006857539203", "99522487155635", "131451134895112", "114650011898051", "85811859153410" } },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)

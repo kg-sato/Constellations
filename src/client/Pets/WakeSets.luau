@@ -75,8 +75,23 @@ local DRESS: { { Row } } = {
 		{ "LampPost", -8.5, 0, -10, 0, 1.2, "g" }, { "LampPost", 8.5, 0, -10, 0, 1.2, "g" }, { "Crates", -12, 0, -6, 20, 0.9, "g" }, { "Crates", 13, 0, -7, -35, 0.9, "g" },
 		{ "Mothership", 0, 130, -380, 0, 1.8, "s" }, { "UfoSaucer", 110, 90, -200, -20, 1.4, "s" }, { "BeamRing", -90, 70, -230, 20, 1.2, "s" }, { "StarRing", -80, 120, -170, 30, 1.4, "s" }, { "StarRing", 70, 140, -150, -40, 1.1, "s" },
 	},
+	{ -- 10 Event Horizon (Day 17): a slab of broken hull drifting at the rim
+		{ "WreckShard", -14, 0, -20, 20, 0.6, "g" }, { "WreckShard", 17, 0, -24, 200, 0.75, "g" }, { "StretchRock", -21, 0, -12, 30, 0.5, "g" }, { "StretchRock", 20, 0, -10, 160, 0.45, "g" },
+		{ "StretchRock", 12.5, 0, 8, 100, 0.26, "g" }, { "PhotonOrb", -12, 0.6, 8.5, 0, 0.3, "g" },
+		{ "BlackHoleMega", 0, 150, -420, 0, 2.2, "s" }, { "LensRing", -110, 90, -230, 25, 1.4, "s" }, { "LensRing", 120, 70, -260, -30, 1.1, "s" }, { "StretchRock", -70, 70, -130, 10, 1.6, "s", 0.6 }, { "StretchRock", 60, 95, -160, 50, 2, "s", 0.6 }, { "WreckShard", -120, 120, -200, 80, 2.2, "s", 0.4 },
+	},
+	{ -- 11 Mount Olympus: a temple terrace
+		{ "ColumnRow", -15, 0, -22, 20, 0.6, "g" }, { "ColumnRow", 16, 0, -24, 200, 0.7, "g" }, { "BoltPillar", -22, 0, -34, 0, 0.6, "g" }, { "BoltPillar", 23, 0, -33, 0, 0.55, "g" },
+		{ "VoxTree", -11, 0, -12, 40, 0.9, "g" }, { "Planter", 11, 0, -9, 15, 1, "g" }, { "ColumnRow", 12.5, 0, 8, 100, 0.26, "g" },
+		{ "OlympusPeak", -130, 60, -340, 25, 1.7, "s" }, { "TempleIsle", 120, 85, -210, -30, 1.5, "s" }, { "TempleIsle", -60, 110, -180, 60, 1.1, "s" }, { "FlatCumulus", -70, 45, -120, 0, 2.2, "s", 1 }, { "FlatCumulus", 60, 70, -150, 0, 2.6, "s", 1 }, { "LayeredDeck", 0, 30, -200, 0, 2.4, "s", 0.8 },
+	},
+	{ -- 12 Astral Pantheon: the star-chart floor
+		{ "GlassObelisk", -13, 0, -19, 15, 0.6, "g" }, { "GlassObelisk", 15, 0, -22, 200, 0.75, "g" }, { "GlassObelisk", 0, 0, -35, 90, 0.9, "g" }, { "StarLantern", -20, 0, -11, 0, 0.5, "g" },
+		{ "StarLantern", 19, 0, -9, 0, 0.45, "g" }, { "StarLantern", 12, 0, 8, 0, 0.3, "g" }, { "GlassObelisk", -12.5, 0, 8, 130, 0.26, "g" },
+		{ "PantheonDome", 0, 90, -340, 0, 1.6, "s" }, { "SignRing", -100, 100, -220, 25, 1.4, "s" }, { "SignRing", 110, 120, -240, -25, 1.2, "s" }, { "StarChartDisc", -50, 60, -160, 15, 1.3, "s" }, { "StarRing", 70, 140, -150, -40, 1.1, "s" },
+	},
 }
-local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull" }
+local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade" }
 -- the horizon: x, z, how high its top stands over the grass, its scale
 local HORIZON = { { -215, -190, 44, 1.3 }, { 0, -285, 62, 1.45 }, { 215, -190, 50, 1.3 } }
 
@@ -91,6 +106,9 @@ local AMBIENT: { { any } } = {
 	{ "vfx_spark", 8, Vector3.new(40, 1, 32), Vector3.new(0, 0.5, -8), RGB(255, 140, 50), 0.4, 4, 3, 0.6, 0.1 }, -- 7: embers rising
 	{ "vfx_dust", 6, Vector3.new(44, 1, 34), Vector3.new(0, 18, -8), RGB(235, 248, 255), 0.5, 7, 1.4, -0.4, 0.2 }, -- 8: snow
 	{ "vfx_star4", 5, Vector3.new(38, 14, 30), Vector3.new(0, 8, -10), RGB(110, 255, 170), 0.35, 4, 0.5, 0, 0.25 }, -- 9: neon motes
+	{ "vfx_spark", 7, Vector3.new(40, 1, 32), Vector3.new(0, 0.5, -8), RGB(255, 190, 80), 0.4, 4, 2.5, 0.5, 0.15 }, -- 10: amber sparks rising
+	{ "vfx_petal", 4, Vector3.new(44, 1, 34), Vector3.new(-6, 15, -8), RGB(200, 220, 120), 0.55, 7, 2, -0.5, 0.1 }, -- 11: laurel leaves falling
+	{ "vfx_star4", 5, Vector3.new(40, 12, 30), Vector3.new(0, 8, -10), RGB(255, 220, 200), 0.35, 5, 0.4, 0, 0.3 }, -- 12: rose star motes
 }
 
 type Set = { model: Model, moves: { { m: Model, at: CFrame, drift: number, spin: number } }, glows: { BasePart }, rows: number }
@@ -267,6 +285,57 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 		local glow = { rim }
 		for _, x in { -3.5, 3.5 } do -- violet light strips either side of the bed
 			table.insert(glow, part(m, Vector3.new(0.3, 0.08, 6), CFrame.new(x, 0.3, -0.6), RGB(170, 90, 255), NEON))
+		end
+		return glow
+	end,
+	function(m, _, rng) -- 10 Event Horizon (Day 17): a hull plate at the rim, amber cracks, weightless rubble
+		disc(m, 0, -0.6, 10, 0.06, RGB(24, 18, 40))
+		disc(m, 0, -0.6, 7.6, 0.11, RGB(40, 32, 62))
+		local rim = disc(m, 0, -0.6, 8.6, 0.16, RGB(255, 184, 64), NEON)
+		rim.Transparency = 0.35
+		disc(m, 0, -0.6, 8.2, 0.2, RGB(40, 32, 62))
+		local glow = { rim }
+		for i = 1, 6 do
+			local a = i / 6 * 2 * math.pi + 0.3
+			table.insert(glow, part(m, Vector3.new(0.16, 0.06, rng:NextNumber(2, 3.4)), CFrame.new(math.cos(a) * 4.6, 0.25, math.sin(a) * 4.6) * CFrame.Angles(0, -a + math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0), RGB(255, 170, 70), NEON))
+		end
+		ring(9, 5.8, rng, function(x, z)
+			local s = rng:NextNumber(0.5, 1.1)
+			part(m, Vector3.one * s, CFrame.new(x, rng:NextNumber(0.3, 0.9) + s / 2, z) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), rng:NextNumber(0, 3)), RGB(46, 36, 70):Lerp(RGB(90, 70, 120), rng:NextNumber()))
+		end)
+		return glow
+	end,
+	function(m, _, rng) -- 11 Mount Olympus: a marble dais with a gold inlay, a laurel wreath and white feathers
+		disc(m, 0, -0.6, 9.6, 0.06, RGB(244, 240, 230))
+		disc(m, 0, -0.6, 7.4, 0.11, RGB(255, 248, 228))
+		local rim = disc(m, 0, -0.6, 8.4, 0.16, RGB(255, 206, 70), NEON)
+		rim.Transparency = 0.35
+		disc(m, 0, -0.6, 8.0, 0.2, RGB(255, 248, 228))
+		ring(14, 5.2, rng, function(x, z, _, a) -- laurel leaves
+			part(m, Vector3.new(0.5, 0.08, 1.1), CFrame.new(x, 0.25, z) * CFrame.Angles(0, -a + 0.6, 0), RGB(150, 190, 80):Lerp(RGB(200, 225, 110), rng:NextNumber()))
+		end)
+		feathers(m, rng, 6, RGB(255, 255, 250))
+		return { rim }
+	end,
+	function(m, _, rng) -- 12 Astral Pantheon: a star-chart plate, one constellation round the body, glass prisms on the rim
+		disc(m, 0, -0.6, 9.6, 0.06, RGB(14, 64, 84))
+		disc(m, 0, -0.6, 7.4, 0.11, RGB(24, 84, 104))
+		local rim = disc(m, 0, -0.6, 8.4, 0.16, RGB(255, 170, 140), NEON)
+		rim.Transparency = 0.35
+		disc(m, 0, -0.6, 8.0, 0.2, RGB(24, 84, 104))
+		local glow = { rim }
+		local stars = { { -3, -3.2 }, { -1.6, -3.8 }, { 0.4, -3.4 }, { 2.4, -3.9 }, { 3.2, -2 }, { 3.4, 0.6 }, { 2.6, 2.6 } }
+		for i, p in stars do
+			table.insert(glow, part(m, Vector3.one * 0.32, CFrame.new(p[1], 0.28, p[2]), WHITE, NEON, Enum.PartType.Ball))
+			local q = stars[i + 1]
+			if q then
+				local a, b = Vector3.new(p[1], 0.25, p[2]), Vector3.new(q[1], 0.25, q[2])
+				part(m, Vector3.new(0.07, 0.05, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), RGB(230, 245, 255), NEON)
+			end
+		end
+		for i = 1, 12 do
+			local a = i / 12 * 2 * math.pi
+			part(m, Vector3.new(0.3, rng:NextNumber(0.6, 1), 0.3), CFrame.new(math.cos(a) * 4.9, 0.4, math.sin(a) * 5.4) * CFrame.Angles(0, a, 0), RGB(200, 236, 236), Enum.Material.Glass).Transparency = 0.3
 		end
 		return glow
 	end,

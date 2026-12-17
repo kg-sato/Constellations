@@ -36,6 +36,7 @@ type PlayerState = {
 	flapAcc: number,
 	trainStats: { [string]: number }, -- this training visit, for analytics
 	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
+	lastPen: number, -- os.clock() of the last pen change (PEN_COOLDOWN, Day 17)
 	collectAcc: number, -- seconds since the last pedestal payout
 	lastTeleport: number, -- os.clock() of the last TeleportTo
 	conns: { RBXScriptConnection }, -- character connections, disconnected on leave
@@ -55,10 +56,10 @@ local MAX_BATCH = 200 -- DeletePet uids per call (largest bag)
 local FALLBACK_RATE = 12 -- HubAction calls per second when RemoteValidator is missing
 local TELEPORT_COOLDOWN = 2 -- s between hub teleports per player
 local EQUIP_COOLDOWN = 0.5 -- s between equip changes per player (a wing rebuild replicates to every client)
+local PEN_COOLDOWN = 0.3 -- s between pen changes per player (each one rebuilds a pen pet on every client nearby)
 local VIP_PEDESTALS: number = ShopConfig.PassPerks.VIP.Pedestals
 local WING_MODEL = "ConstellationWings" -- unique, so avatar accessories named "Wings" are never touched
 local DEFAULT_ATTACH = CFrame.new(0, 0.25, 0.7)
-local NEXT_SIZE: { [string]: string } = { Normal = "Giant", Giant = "Colossal" }
 local PEDESTAL_DEFAULTS: { [string]: any } = {
 	Unlocked = false, PetSpecies = "", PetScale = 1, PetSize = "Normal", PetMut = "None", PetRarity = "", PetOneIn = 0, IncomePerSec = 0, Pending = 0,
 }
@@ -176,6 +177,17 @@ local function equipReady(player: Player): boolean
 	return true
 end
 
+-- Day 17: the same for a pen change (SetPedestals), on its own clock so an equip right before it is not refused.
+local function penReady(player: Player): boolean
+	local st = state[player]
+	local now = os.clock()
+	if not st or now - st.lastPen < PEN_COOLDOWN then
+		return false
+	end
+	st.lastPen = now
+	return true
+end
+
 -- pets ---------------------------------------------------------------------------------------------------------------
 
 -- Unlocked pedestals: saved MaxPedestals + the VIP pedestal (ProfileManager.MaxPedestals), never above the plot's 10.
@@ -285,7 +297,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 	for k = 1, PEDESTALS do
 		local ped = plot:FindFirstChild("Pedestal_" .. k)
 		if ped then
-			local pet = slotPet(data, k)
+			local pet = if k <= unlocked then slotPet(data, k) else nil -- a VIP space shows empty until the pass is known
 			setIf(ped, "Unlocked", k <= unlocked)
 			setIf(ped, "PetSpecies", if pet then pet.SpeciesId else "")
 			setIf(ped, "PetScale", if pet then scaleOf(pet) else 1)
@@ -293,7 +305,7 @@ local function syncPlot(player: Player, data: any, st: PlayerState)
 			setIf(ped, "PetMut", if pet then pet.MutMod or "None" else "None")
 			setIf(ped, "PetRarity", if pet then pet.Rarity or "" else "")
 			setIf(ped, "PetOneIn", if pet then tonumber(pet.OneIn) or 0 else 0)
-			setIf(ped, "IncomePerSec", math.floor(slotRate(data, k, pct, indexCount, mult) * 100 + 0.5) / 100)
+			setIf(ped, "IncomePerSec", math.floor((if pet then slotRate(data, k, pct, indexCount, mult) else 0) * 100 + 0.5) / 100)
 			setIf(ped, "Pending", math.floor(data.PlotSlots[k].PendingStardust))
 		end
 	end
@@ -336,31 +348,25 @@ local function assignPlot(player: Player): number?
 	return nil
 end
 
--- Day 9: the pedestals fill themselves (shared/PedestalPlan). Banked Stardust stays with its slot. True when a pet moved.
-local function autoPlace(player: Player, data: any): boolean
-	local want = PedestalPlan.Plan(data.OwnedPets, data.EquippedPets[1], maxPed(player))
-	local changed, placed = false, false
-	for k, uid in want do
-		if data.PlotSlots[k].PetUid ~= uid then
-			data.PlotSlots[k].PetUid = uid
-			changed = true
-			placed = placed or uid ~= ""
-		end
+-- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): the pen no longer
+-- fills itself (Day 9's PedestalPlan.Plan is gone); players place pets with SetPedestals. After a change, a pen space
+-- whose pet was merged, deleted or equipped goes empty; its banked Stardust stays. True when a space changed.
+local function prune(data: any): boolean
+	local stale = PedestalPlan.Stale(data.PlotSlots, data.OwnedPets, data.EquippedPets[1])
+	for _, k in stale do
+		data.PlotSlots[k].PetUid = ""
 	end
-	if placed then
-		funnel(player, "FirstPedestalEquip")
-	end
-	return changed
+	return #stale > 0
 end
 
--- After every successful data change: the pedestals when pets, the equip slot or the unlocked count moved, Player
--- attributes (SyncAttributes also writes PetCount, EquippedPet* and EffectiveLuck), pedestal attributes, then the
--- changed snapshot keys.
-local PLACE_KEYS = { "OwnedPets", "EquippedPets", "MaxPedestals" }
+-- After every successful data change: the pen spaces when pets or the equip slot moved, Player attributes
+-- (SyncAttributes also writes PetCount, EquippedPet* and EffectiveLuck), pedestal attributes, then the changed
+-- snapshot keys.
+local PLACE_KEYS = { "OwnedPets", "EquippedPets" }
 local function commit(player: Player, data: any, keys: { string })
 	for _, key in PLACE_KEYS do
 		if table.find(keys, key) then
-			if autoPlace(player, data) and not table.find(keys, "PlotSlots") then
+			if prune(data) and not table.find(keys, "PlotSlots") then
 				table.insert(keys, "PlotSlots")
 			end
 			break
@@ -785,8 +791,8 @@ actions.UnequipPet = function(player: Player, p: any): (boolean, Info?)
 	return true, { Uid = uid }
 end
 
--- Equip slot: best Role-weighted stats (a tie goes to the lower earner so the bigger pet keeps a pedestal); commit then
--- refills the pedestals.
+-- Equip slot: best Role-weighted stats (a tie goes to the lower earner). Day 17: a pen pet picked here leaves its pen
+-- space (commit); nothing refills it.
 actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
 	if not inHub(player) then
 		return fail("Land first")
@@ -818,21 +824,33 @@ actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
 	return true, { Equipped = best.uid, Placed = placed }
 end
 
--- Kept for old callers and the remote whitelist: pedestals are automatic since Day 9, so this checks and changes nothing.
+-- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): { Uid, Slot? } puts
+-- an owned, unequipped pet in the pen (on Slot, else the first free space; a pet already on Slot goes back to the bag),
+-- { Slot, Uid = "" } takes one out. Rules in shared/PedestalPlan.Place; banked Stardust stays with its space. Allowed
+-- in flight too (the pen never touches a run); PEN_COOLDOWN between real changes, a no-op answers at once.
 actions.SetPedestals = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local uid = p and p.Uid
-	local slot = int(p and p.Slot, 1, PEDESTALS)
-	if type(uid) ~= "string" or not slot then
-		return fail("Bad request")
+	local slot, why = PedestalPlan.Place(data.PlotSlots, data.OwnedPets, data.EquippedPets[1], maxPed(player), uid, p and p.Slot)
+	if not slot then
+		return fail(why or "Bad request")
 	end
-	if slot > maxPed(player) then
-		return fail("That pen space is locked")
+	if data.PlotSlots[slot].PetUid == uid then
+		return true, { Slot = slot, Uid = uid }
 	end
-	if uid ~= "" and not ownedPet(data, uid) then
-		return fail("You don't own that pet")
+	if not penReady(player) then
+		return fail("Slow down a little")
 	end
-	return true, { Slot = if uid ~= "" then slotOf(data, uid) or 0 else slot, Uid = uid }
+	local from = if uid ~= "" then slotOf(data, uid) else nil
+	if from then
+		data.PlotSlots[from].PetUid = ""
+	end
+	data.PlotSlots[slot].PetUid = uid
+	if uid ~= "" then
+		funnel(player, "FirstPedestalEquip")
+	end
+	commit(player, data, { "PlotSlots" })
+	return true, { Slot = slot, Uid = uid }
 end
 
 local function collect(player: Player, data: any, from: number, to: number): number
@@ -864,7 +882,8 @@ actions.CollectAll = function(player: Player, _p: any): (boolean, Info?)
 	return true, { Collected = n }
 end
 
--- 3 owned, unlocked pets (pedestals refill after) of the same species + SizeTier + MutMod -> 1 pet of the next SizeTier.
+-- 3 owned, unlocked pets (a merged pen pet leaves its space, commit) of the same species + SizeTier + MutMod -> 1 pet of
+-- the next SizeTier, which goes to the bag.
 actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local uids = p and p.Uids
@@ -893,7 +912,7 @@ actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 		end
 		first = first or pet
 	end
-	local nextSize = NEXT_SIZE[first.SizeTier or "Normal"]
+	local nextSize = PetsConfig.MergeSize(first.SizeTier or "Normal")
 	if not nextSize then
 		return fail("Colossal pets can't grow any bigger")
 	end
@@ -912,7 +931,7 @@ actions.MergePets = function(player: Player, p: any): (boolean, Info?)
 		Locked = false,
 	}
 	commit(player, data, { "OwnedPets" })
-	return true, { Uid = uid, SpeciesId = first.SpeciesId, SizeTier = nextSize }
+	return true, { Uid = uid, SpeciesId = first.SpeciesId, SizeTier = nextSize, From = first.SizeTier or "Normal" }
 end
 
 -- Deletes every listed pet that is owned, unlocked and not equipped/placed; the rest are skipped.
@@ -1066,7 +1085,7 @@ actions.ClaimRestedBonus = function(player: Player, _p: any): (boolean, Info?)
 		perSec += slotRate(data, k, pct, indexCount, mult)
 	end
 	if perSec <= 0 then
-		return fail("Find a pet for your pen to claim your Rested Bonus")
+		return fail("Put a pet in your pen to claim your Rested Bonus")
 	end
 	local amount = math.floor(perSec * seconds * EventsConfig.Rested.Rate)
 	data.RestedSeconds = 0
@@ -1433,14 +1452,13 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainCycle = 0, trainStreak = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainCycle = 0, trainStreak = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, lastPen = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
 	state[player] = st
 	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
 	player:SetAttribute("GiftsClaimed", "")
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
-	autoPlace(player, data)
-	pm.SyncAttributes(player)
+	pm.SyncAttributes(player) -- Day 17: the pets stay where the save has them; nothing refills the pen on join
 	syncPlot(player, data, st)
 	table.insert(st.conns, player.CharacterAdded:Connect(function(char)
 		onCharacter(player, char)
@@ -1651,22 +1669,27 @@ function HubServer.GetPlotIndex(player: Player): number?
 	return if st then st.plot else nil
 end
 
--- PetGachaServer calls it after a landing or a granted pet: refill the pedestals from the new bag.
+-- PetGachaServer calls it after a landing or a granted pet. Day 17: new pets go to the bag only; this just empties a
+-- pen space whose pet is gone (the name stays for that caller).
 function HubServer.AutoPlace(player: Player)
 	local data = pm and pm.GetData(player)
 	local st = state[player]
-	if data and st and autoPlace(player, data) then
+	if data and st and prune(data) then
 		syncPlot(player, data, st)
 		pm.PushSnapshot(player, { "PlotSlots" })
 	end
 end
 
 -- Wave 2 (MonetizationServer calls it once pass ownership is known: join check, purchase, Studio test toggle):
--- commit refills the pedestals for the new unlocked count, then attributes and snapshot refresh.
+-- a pet on a pen space the player no longer has (the VIP one) goes back to the bag, its Stardust stays banked there;
+-- then attributes and snapshot refresh.
 function HubServer.RefreshPedestals(player: Player)
 	local data = pm and pm.GetData(player)
 	if not data or not state[player] then
 		return
+	end
+	for k = maxPed(player) + 1, PEDESTALS do
+		data.PlotSlots[k].PetUid = ""
 	end
 	commit(player, data, { "PlotSlots", "MaxPedestals" })
 end

@@ -6,7 +6,8 @@
 -- drag with mouse/touch, gamepad DPad / L1 / R1 while the card shows) + big lime LAUNCH button. Timing: tall 5-band capsule, white marker
 -- pill, "+Power" readout, TAP TO LAUNCH! and a full-screen tap catcher (only in Timing, so it never overlaps the
 -- card or LAUNCH). Hidden while a modal is open (LocalPlayer attribute UIModalOpen). Space / ButtonA belong to
--- FlightClient: this module never binds them.
+-- FlightClient: this module never binds them. Day 17: during Aim a click or tap anywhere off the buttons and the
+-- power card launches too (the same LaunchPressed as the LAUNCH button).
 -- Wave 3 (GDD 6B): 2+ Perfects in a row show a gold "FLAWLESS?" sticker on the power card and "FLAWLESS? TAP!" on
 -- the timing caption; Good and missed stops add the signed direction (TOO EARLY / TOO LATE) under GOOD! or MISS!.
 --
@@ -510,6 +511,23 @@ function LaunchUI.Mount(playerGui)
 		if dragging and (input == dragging or (input.UserInputType == Enum.UserInputType.MouseButton1 and dragging.UserInputType == Enum.UserInputType.MouseButton1)) then
 			dragging = nil
 		end
+	end)
+	-- Day 17 (owner: "if you click space, or leftclick it works aswell without hovering the button"): during Aim a
+	-- click or tap anywhere fires LaunchPressed. Buttons (LAUNCH, STEP OFF, other guis) mark the input processed and
+	-- keep it, so nothing fires twice; the power card's area (slider, MAX, X) never launches. FlightClient debounces.
+	UserInputService.InputBegan:Connect(function(input, processed)
+		local t = input.UserInputType
+		if processed or phase ~= "Aim" or not gui.Enabled or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then
+			return
+		end
+		local c = el.Card -- read here: a touch-mode rebuild replaces it
+		if c and c.Visible then
+			local a, s, p = c.AbsolutePosition, c.AbsoluteSize, input.Position
+			if p.X >= a.X and p.X <= a.X + s.X and p.Y >= a.Y and p.Y <= a.Y + s.Y then
+				return
+			end
+		end
+		LaunchUI.LaunchPressed:Fire()
 	end)
 	updateVisibility()
 	return gui

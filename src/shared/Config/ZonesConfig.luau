@@ -45,7 +45,7 @@ export type ZoneDef = {
 
 local ZonesConfig = {}
 
-ZonesConfig.CORRIDOR_LENGTH = 7500
+ZonesConfig.CORRIDOR_LENGTH = 11850 -- Day 17: sections 10-12 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.11)
 ZonesConfig.PAYOUT_SCALE = 2 / 3 -- Day 3 stretch: per-stud rates and pickup amounts x 2/3 (1 / 1.5)
 
 local function c(r: number, g: number, b: number): Color3
@@ -133,6 +133,34 @@ ZonesConfig.List = {
 		Colors = { Accent = c(90, 255, 150), GroundTop = c(40, 40, 60), GroundTrim = c(160, 90, 255), Sky = c(20, 15, 45), Fog = c(60, 40, 110) },
 		Lighting = { ClockTime = 23.5, Ambient = c(100, 90, 150), OutdoorAmbient = c(110, 100, 170), FogEnd = 1800, Brightness = 1.5, AtmosphereDensity = 0.22, AtmosphereColor = c(120, 90, 220), AtmosphereDecay = c(30, 20, 80) },
 		Breakthrough = { LuckAdd = 0.3, SpeedPct = 5 }, BadgeId = 0,
+	},
+	-- Day 17: sections 10-12 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.3-1.5, rows 1.11; economy values are sim seeds)
+	{
+		Id = 10, Name = "Event Horizon", ShortName = "EVENT HORIZON", StartS = 7500, EndS = 8850,
+		RefSpeed = 410, RefFlightTime = 21.1, StormClouds = 18, RingGapMult = 1.35, StardustPerStud = 2200, WingPowerPerStud = 1.25,
+		Pickup = { Id = "GravitonCore", Name = "Graviton Core", Ref = "REF-208", Effect = "RunLuck", Amount = 0.35 * 2 / 3 },
+		GateRef = "REF-208", ShatterRef = "REF-208", GroundRef = "REF-207",
+		Colors = { Accent = c(150, 90, 255), GroundTop = c(24, 18, 40), GroundTrim = c(255, 184, 64), Sky = c(6, 4, 14), Fog = c(34, 20, 60) },
+		Lighting = { ClockTime = 0, Ambient = c(70, 50, 110), OutdoorAmbient = c(80, 60, 125), FogEnd = 1900, Brightness = 1.3, AtmosphereDensity = 0.2, AtmosphereColor = c(120, 70, 190), AtmosphereDecay = c(20, 10, 50) },
+		Breakthrough = { SpeedPct = 5, OverdrivePct = 25 }, BadgeId = 0,
+	},
+	{
+		Id = 11, Name = "Mount Olympus", ShortName = "MOUNT OLYMPUS", StartS = 8850, EndS = 10300,
+		RefSpeed = 450, RefFlightTime = 22.4, StormClouds = 18, RingGapMult = 1.45, StardustPerStud = 6000, WingPowerPerStud = 1.7,
+		Pickup = { Id = "AmbrosiaCup", Name = "Ambrosia Cup", Ref = "REF-210", Effect = "Stardust", Amount = 1.2e7 * 2 / 3 },
+		GateRef = "REF-211", ShatterRef = "REF-211", GroundRef = "REF-210",
+		Colors = { Accent = c(190, 220, 90), GroundTop = c(244, 240, 230), GroundTrim = c(255, 206, 70), Sky = c(240, 206, 160), Fog = c(255, 236, 200) },
+		Lighting = { ClockTime = 9.5, Ambient = c(170, 160, 140), OutdoorAmbient = c(215, 205, 180), FogEnd = 2000, Brightness = 2.9, AtmosphereDensity = 0.27, AtmosphereColor = c(255, 232, 190), AtmosphereDecay = c(255, 200, 120) },
+		Breakthrough = { LuckAdd = 0.3 }, BadgeId = 0,
+	},
+	{
+		Id = 12, Name = "Astral Pantheon", ShortName = "ASTRAL PANTHEON", StartS = 10300, EndS = 11850,
+		RefSpeed = 490, RefFlightTime = 23.7, StormClouds = 18, RingGapMult = 1.6, StardustPerStud = 16000, WingPowerPerStud = 2.4,
+		Pickup = { Id = "ZodiacSeal", Name = "Zodiac Seal", Ref = "REF-214", Effect = "RunLuck", Amount = 0.40 * 2 / 3 },
+		GateRef = "REF-214", ShatterRef = "REF-214", GroundRef = "REF-213",
+		Colors = { Accent = c(255, 170, 140), GroundTop = c(200, 236, 236), GroundTrim = c(255, 214, 150), Sky = c(8, 40, 60), Fog = c(18, 84, 104) },
+		Lighting = { ClockTime = 21.5, Ambient = c(90, 130, 140), OutdoorAmbient = c(100, 150, 160), FogEnd = 2000, Brightness = 1.6, AtmosphereDensity = 0.2, AtmosphereColor = c(40, 140, 150), AtmosphereDecay = c(8, 40, 60) },
+		Breakthrough = { LuckAdd = 0.35, SpeedPct = 5 }, BadgeId = 0,
 	},
 } :: { ZoneDef }
 

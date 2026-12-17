@@ -1535,6 +1535,50 @@ function M.Init(c: any)
 		motes(9, 30, RGB(110, 255, 170), RGB(180, 120, 255), 0.35, 0)
 	end
 	streaks(9, 5, RGB(110, 255, 170), RGB(170, 110, 255), 0.5, 14, 12, 0.7, Vector3.zero)
+	-- Day 17, Z10 Event Horizon: light pulled sideways toward the black hole, violet twinkles, an amber haze far ahead
+	streaks(10, 40, RGB(255, 220, 140), RGB(255, 150, 60), 0.14, 7, 70, 0.5, Vector3.new(40, 12, 0))
+	if TW then
+		twinkles(10, 14, FXKit.cs(RGB(170, 120, 255), RGB(255, 255, 255)), 0.4, 0)
+	else
+		motes(10, 14, RGB(170, 120, 255), RGB(255, 255, 255), 0.25, 0)
+	end
+	if T.dust then
+		deep(10, 3, T.dust, FXKit.cs(RGB(255, 170, 70), RGB(150, 90, 255)), 28, 40, 0.86, 6, 0)
+	end
+	-- Z11 Mount Olympus: laurel leaves drifting, gold sparkles, a warm haze
+	if T.petal then
+		amb(11, false, 10, {
+			Texture = T.petal,
+			Color = ColorSequence.new(RGB(190, 215, 110), RGB(255, 226, 130)),
+			LightEmission = 0.3,
+			LightInfluence = 0.4,
+			Size = FXKit.seq({ 0.95, 0.95 }, 0.35),
+			Transparency = FXKit.fade(0.05, 0.12, 0.8),
+			Lifetime = NumberRange.new(3.5, 5),
+			Speed = NumberRange.new(0.5, 2),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(1.2, -1.2, 0),
+			Drag = 0.4,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-140, 140),
+		}, nil, 9)
+	end
+	if TW then
+		twinkles(11, 16, ColorSequence.new(RGB(255, 214, 90), RGB(255, 246, 200)), 0.5, 0)
+	else
+		motes(11, 16, RGB(255, 214, 90), RGB(255, 246, 200), 0.3, 0)
+	end
+	if T.dust then
+		deep(11, 2, T.dust, ColorSequence.new(RGB(255, 236, 200)), 22, 34, 0.88, 8, 0)
+	end
+	-- Z12 Astral Pantheon: white to rose to aqua sparkles and motes, a teal haze
+	if TW then
+		twinkles(12, 26, FXKit.cs(RGB(255, 255, 255), RGB(255, 190, 170), RGB(150, 240, 235)), 0.5, 0)
+	end
+	motes(12, 10, RGB(255, 220, 200), RGB(150, 240, 235), 0.2, 0)
+	if T.dust then
+		deep(12, 2, T.dust, ColorSequence.new(RGB(40, 150, 160)), 30, 40, 0.88, 4, 0)
+	end
 	-- Day 8: the shooting star is a vfx_speedline (bright head, tapering tail: a square sprite, so no Squash)
 	starEmitter = emitter(far, {
 		Texture = lineTex or SPARK,

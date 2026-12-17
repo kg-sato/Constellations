@@ -85,8 +85,8 @@ Server -> Client:
 | `BuyWing` | `{ Tier: number }` (must be WingTier + 1, Stardust >= cost) |
 | `EquipWing` | `{ Tier: number }` (<= WingTier) |
 | `EquipPet` / `UnequipPet` | `{ Uid: string }` (V1: 1 Active Equip Slot) |
-| `EquipBest` | nil (best Role-weighted pet into the equip slot; the pedestals refill by themselves, `Shared/PedestalPlan`) |
-| `SetPedestals` | `{ Slot: number, Uid: string }` (Day 9: checks only, changes nothing; pedestals are automatic) |
+| `EquipBest` | nil (best Role-weighted pet into the equip slot; a pen pet it picks leaves its space) |
+| `SetPedestals` | Day 17, manual pen (`Shared/PedestalPlan` rules): `{ Uid }` first free space, `{ Uid, Slot }` that space (its pet goes back to the bag), `{ Slot, Uid = "" }` empties it |
 | `CollectSlot` | `{ Slot: number }` ; `CollectAll`: nil |
 | `MergePets` | `{ Uids: { string } }` (3 identical Normal -> 1 Giant; 3 Giant -> 1 Colossal) |
 | `DeletePet` | `{ Uids: { string } }` (locked/equipped/pedestal pets refused) ; `LockPet`: `{ Uid, Locked: boolean }` |

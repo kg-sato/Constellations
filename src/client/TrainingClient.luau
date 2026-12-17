@@ -1,9 +1,11 @@
 --!nonstrict
 -- TrainingClient (Day 14): the Flap Training minigame (docs/DAY14_TRAINING_PLAN.md). It opens when the player's
 -- Training attribute turns true and closes when it turns false. Day 15 (second pass): Snipe for Baddies' training dummy
--- in our theme. Every pen has a training pinwheel by its gate with a dashed white ring in front of it; the owner steps
--- into the ring (or the offer card's TRAIN / the Wing Shop teleport them there) and this module sends Train { On = true }.
--- The Training upgrades are on the sign on the pen's front fence. The trainee faces the pinwheel, the camera goes over
+-- in our theme. Every pen has a training pinwheel by its gate with a dashed white ring in front of it (Day 17: both stand
+-- on the hub floor in front of the pen, the trainee facing the pinwheel and the pen; every position comes from
+-- WorldConfig.Train, so nothing here changed with the move); the owner steps into the ring (or the offer card's TRAIN /
+-- the Wing Shop teleport them there) and this module sends Train { On = true }.
+-- The Training upgrades are on the sign outside the pen's front fence. The trainee faces the pinwheel, the camera goes over
 -- the shoulder, the hub HUD goes away and the launch timing bar becomes the meter: a tap on green is a PERFECT wing beat,
 -- a gust that spins the pinwheel. This module also spins and colours every pen's pinwheel (plot attribute TrainLevel). The meter is the server clock (one
 -- cycle a second), so nothing is synced; each tap sends HubAction Flap { T = server time } and the server grades and
@@ -247,6 +249,8 @@ local function tap()
 	tapAt(workspace:GetServerTimeNow())
 end
 
+local hideNearWing -- forward (Day 17: step() is above it and called a nil global every frame while training)
+
 local function step()
 	if not active then
 		return
@@ -286,7 +290,7 @@ local leave -- forward
 -- Day 16: Snipe's shot sits low over the trainee's right shoulder, where the right wing would fill the frame; that wing
 -- goes invisible to its owner while training (the left one keeps beating in view). on = nil re-asserts the last state.
 local nearWing = {}
-local function hideNearWing(on: boolean?)
+hideNearWing = function(on: boolean?)
 	if on == false then
 		for p in nearWing do
 			p.LocalTransparencyModifier = 0

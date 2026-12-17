@@ -13,32 +13,34 @@ WorldConfig.Hub = {
 	Spawn = CFrame.lookAt(Vector3.new(0, 2, -26), Vector3.new(0, 2, -100)), -- 49 studs from the pad, faces it
 	LaunchPad = Vector3.new(0, 2, -75),
 	LaunchPadRadius = 18, -- LaunchRequest valid only within this distance (studs, horizontal)
-	WingShop = Vector3.new(28, 2, -26),
-	DailyChest = Vector3.new(0, 2, 3),
+	-- Day 17 (owner: "Move the two plots at the back and put the upgraders there aswell as daily rewards so you dont run
+	-- into it"): both stations stand in small marble temples facing each other across the back court (Hub.luau), the
+	-- Wing Shop east of the spine walk opening west, the Daily Chest west of it opening east, off every walking line
+	WingShop = Vector3.new(16, 2, 50),
+	DailyChest = Vector3.new(-16, 2, 50),
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)
 }
 
--- 8 square plots in a U round the pad (Day 9): 1-4 west and east of it, 5-8 in a row to the south, nearest first, so the
--- first players in a server get the closest plots. Every centre follows PLOT_SIZE: to grow the plots raise PLOT_SIZE
--- (44 to 46 fits this floor; past that raise FloorSize too, gate0 checks both). Slab centre Y = 1.
+-- 8 square plots (Day 17, owner: "Move the two plots at the back"): two columns of four along the west and east edges,
+-- every pen opening onto the plaza, so the middle of the hub stays open from the launch gate to the back court. Odd =
+-- west, even = east, nearest the spawn first (rows z -23, -67.5, 21.5, 66), so the first players in a server get the
+-- closest plots. The front row starts at z -89.5, clear of Gate_1's column feet (they reach z -92.5); the back row ends
+-- at z 88, inside the floor. Every centre follows PLOT_SIZE, but four 44-stud plots already fill a column: to grow them
+-- raise FloorSize too (gate0 checks both). Slab centre Y = 1.
 WorldConfig.PLOT_SIZE = Vector3.new(44, 2, 44)
 WorldConfig.PLOT_TOP_Y = 2
 WorldConfig.PEDESTALS_PER_PLOT = 10
 WorldConfig.Plots = {} :: { { Index: number, Center: Vector3, Facing: Vector3 } }
 do
-	local size, gap = WorldConfig.PLOT_SIZE.X, 2
-	local frontX, northZ = 44, -80 -- front edge of the west / east plots; north edge of plots 1 and 2
-	local colX, z1 = frontX + size / 2, northZ + size / 2
-	local z2 = z1 + size + gap
-	local rowZ = northZ + 2 * size + gap + 6 + size / 2 -- 6: the south lane
-	local inX, outX = 1 + size / 2, 1 + size + gap + size / 2
-	local east, north = Vector3.new(1, 0, 0), Vector3.new(0, 0, -1)
-	for i, p in {
-		{ -colX, z1, east }, { colX, z1, -east }, { -colX, z2, east }, { colX, z2, -east },
-		{ -inX, rowZ, north }, { inX, rowZ, north }, { -outX, rowZ, north }, { outX, rowZ, north },
-	} :: { { any } } do
-		WorldConfig.Plots[i] = { Index = i, Center = Vector3.new(p[1], 1, p[2]), Facing = p[3] }
+	local size, gap = WorldConfig.PLOT_SIZE.X, 0.5
+	local frontX, northZ = 50, -89.5 -- front edge of every plot (the plaza is 100 wide); north edge of the front row
+	local colX = frontX + size / 2
+	local east = Vector3.new(1, 0, 0)
+	for i, row in { 1, 0, 2, 3 } do -- row 0 is the front (north) row
+		local z = northZ + size / 2 + row * (size + gap)
+		WorldConfig.Plots[2 * i - 1] = { Index = 2 * i - 1, Center = Vector3.new(-colX, 1, z), Facing = east }
+		WorldConfig.Plots[2 * i] = { Index = 2 * i, Center = Vector3.new(colX, 1, z), Facing = -east }
 	end
 end
 
@@ -66,29 +68,33 @@ for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
 	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k
 end
 
--- Day 15 (second pass): Flap Training is Snipe for Baddies' training dummy in our theme, inside the player's own pen.
--- Plot-local studs, see PlotCFrame. Rig = foot of the training pinwheel's pedestal, just inside the front fence left of
--- the gate. Spot = where the trainee stands; a dashed white ring of radius Ring round it starts training when its owner
--- steps in (clear of the gate path and the nests, gate0 checks it). Hub = the pinwheel's hub height over the slab.
+-- Day 15 (second pass): Flap Training is Snipe for Baddies' training dummy in our theme.
+-- Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2 = -22). Day 17 (owner: "Training
+-- should be infront of the pen not inside of it"): the station stands on the hub floor in front of the pen, left of
+-- the gate as seen from inside, between the pen and the frontage walk (Hub.luau, 14.5 studs out). Rig = foot of the
+-- training pinwheel's pedestal, just outside the front fence. Spot = where the trainee stands, farther out, facing the
+-- pinwheel and the pen behind it; a dashed white ring of radius Ring round it starts training when its owner steps in
+-- (clear of the gate path, the walk and the neighbour plots). Hub = the pinwheel's hub height over the floor.
 -- Day 16 (owner: "remake the training setup to look like it"): Snipe's shot, low over the right shoulder. Turn = degrees
 -- the trainee stands turned left of the pinwheel, so it sits at their front right like Snipe's dummy before its
 -- shooter. Cam = the camera from the spot (plot axes): behind and right of the trainee at shoulder height; Look = the
 -- plot-local point it looks at. The camera-side wing hides while training (TrainingClient), which is what kept the old
--- low camera from working: avatars here stand 7-8 studs tall with their wings. Sign = foot of the upgrade sign on the
--- front fence left of the pinwheel, facing into the pen, SignWidth wide.
+-- low camera from working: avatars here stand 7-8 studs tall with their wings. Day 17: the Day 16 shot turned round
+-- (the trainee faces +Z now), 0.4 lower with the floor. Sign = foot of the upgrade sign against the outside of the
+-- front fence beyond the pinwheel, facing the plaza, SignWidth wide.
 WorldConfig.Train = {
-	Rig = Vector3.new(-11, 0, -18.35),
-	Spot = Vector3.new(-10.25, 0, -12), -- -12.8 put plots 4 and 8 under two station radii apart (gate0)
+	Rig = Vector3.new(-10.5, 0, -24.8),
+	Spot = Vector3.new(-11.25, 0, -31.2),
 	Turn = 30,
 	Ring = 3.2,
 	Hub = 4.7,
-	Cam = Vector3.new(8.5, 6.5, 4.5),
-	Look = Vector3.new(-11.5, 3.8, -17),
-	Sign = Vector3.new(-17.9, 0, -20.3),
+	Cam = Vector3.new(-8.5, 6.1, -4.5),
+	Look = Vector3.new(-10, 3.4, -26.2),
+	Sign = Vector3.new(-17.9, 0, -22.65),
 	SignWidth = 5,
 }
 
--- where the player of this plot trains: on the pen floor, facing the pinwheel
+-- where the player of this plot trains: on the hub floor in front of the pen, facing the pinwheel
 function WorldConfig.TrainSpot(plotIndex: number): CFrame
 	local pcf = WorldConfig.PlotCFrame(plotIndex)
 	local at = pcf * (WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))

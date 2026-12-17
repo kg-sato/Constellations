@@ -19,6 +19,7 @@ MAP = [  # (src folder relative to ROOT/src, Studio parent path, folder created 
     ("server/WorldBuilder", "ServerStorage", "WorldBuilder"),  # baked in Edit by the coordinator, not run at runtime
     ("server", "ServerScriptService", ""),                    # ServerBootstrap.server.luau, ProfileStore.luau
     ("client", "StarterPlayer.StarterPlayerScripts", ""),
+    ("first", "ReplicatedFirst", ""),                       # Day 17: LoadingScreen.client.luau
 ]
 SKIP = {"shared": {"Config"}, "server": {"Core", "Systems", "Tests", "WorldBuilder"}}
 

@@ -12,6 +12,9 @@
 -- glitter rising off the Daily Chest; the Training Shrine's rune circle went with the shrine on Day 15); round the pad
 -- a vfx_shock_fb ring pulse lying on the deck and soft wisps rising off the ring's edge.
 -- All of them are "motion" layers (off under ReducedMotion), still emitters only, no per-frame script.
+-- Day 17: the stations stand in marble shrines across the back court (Hub.luau): their sparkles rise inside the shrine
+-- (over the plinths / the chest) and the feathers fall in front of the Wing Shop's pediment; flames lick over the
+-- temple's two roof braziers (the BrazierFlame parts).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
@@ -126,11 +129,13 @@ function M.Start(state: any)
 			Transparency = fade,
 		})
 	end
-	-- station sparkles
+	-- station sparkles, inside each shrine (its frame: local -Z toward X 0, as Hub.luau builds it)
 	for _, s in STATIONS do
 		local at = hub[s.Key]
 		if typeof(at) == "Vector3" then
-			local p = holder("Station_" .. s.Key, Vector3.new(11, 0.2, 11), at + Vector3.new(0, 1, 0), folder)
+			local base = Vector3.new(at.X, top, at.Z)
+			local frame = CFrame.lookAt(base, base + Vector3.new(if at.X >= 0 then -1 else 1, 0, 0))
+			local p = holder("Station_" .. s.Key, Vector3.new(11, 0.2, 11), (frame * CFrame.new(0, 1.2, 5)).Position, folder)
 			emitter(p, 11, true, {
 				Texture = SPARK,
 				Color = ColorSequence.new(Color3.new(1, 1, 1), s.Color),
@@ -144,7 +149,7 @@ function M.Start(state: any)
 			})
 			-- Day 8: each station's own layer
 			if s.Key == "WingShop" and T.feather then -- feathers drift down over the shop, tumbling
-				local sky = holder("Feathers_" .. s.Key, Vector3.new(14, 1, 14), at + Vector3.new(0, 16, 0), folder)
+				local sky = holder("Feathers_" .. s.Key, Vector3.new(14, 1, 14), (frame * CFrame.new(0, 18, -7)).Position, folder)
 				emitter(sky, 3, true, {
 					Texture = T.feather,
 					Shape = Enum.ParticleEmitterShape.Box,
@@ -251,6 +256,36 @@ function M.Start(state: any)
 			Transparency = fade,
 		})
 	end
+	-- Day 17: fire in the temple's roof braziers (the hub model is Persistent, so it arrives whole)
+	task.spawn(function()
+		local hubModel = workspace:WaitForChild("HubIsland", 30)
+		if not hubModel then
+			return
+		end
+		for _, d in hubModel:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "BrazierFlame" then
+				local f = holder("BrazierFire", Vector3.new(1.4, 0.2, 1.4), d.Position, folder)
+				emitter(f, 14, true, {
+					Texture = T.flame or SPARK,
+					FlipbookLayout = if T.flame then BOOK else Enum.ParticleFlipbookLayout.None,
+					FlipbookMode = LOOP,
+					FlipbookFramerate = NumberRange.new(14, 20),
+					FlipbookStartRandom = true,
+					Shape = Enum.ParticleEmitterShape.Box,
+					Color = ColorSequence.new(Color3.fromRGB(255, 235, 140), Color3.fromRGB(255, 120, 40)),
+					LightEmission = 0.8,
+					Lifetime = NumberRange.new(0.5, 0.8),
+					Speed = NumberRange.new(2.5, 4),
+					EmissionDirection = Enum.NormalId.Top,
+					SpreadAngle = Vector2.new(10, 10),
+					Rotation = NumberRange.new(-15, 15),
+					Size = FXKit.seq({ 1.6, 2.2, 0.6 }, 0.3),
+					Transparency = FXKit.fade(0.1),
+				})
+			end
+		end
+		refresh()
+	end)
 	refresh()
 	-- Day 5: wing tiers on show at the Wing Shop (only when the HubWingShop prop is installed: it has the plinths)
 	local Players = game:GetService("Players")

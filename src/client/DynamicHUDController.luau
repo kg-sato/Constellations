@@ -10,8 +10,10 @@
 --     Stamina bar (Day 10, owner): vertical, beside the character at the right wing tip, following it on screen every
 --       frame. Run.Stamina / Run.StaminaMax: lime, gold under 50 %, red with a gentle shake under 20 %, its outline
 --       pulsing red under 10 %.
---     Overdrive chip (under the arrival pill): the countdown (x4 POWER 1:23), only while Overdrive runs. The charge
---       cannot change in flight, so it has no bar here.
+--     Overdrive chip (under the arrival pill): the countdown, only while Overdrive runs. Day 17: Tap Simulator
+--       REBORN's look, a dark round capsule with the bolt disc and its time left (HUDController.BoostDisc).
+--     Overdrive button (Day 17, owner: use the thunderbolt mid-flight): the hub button (HUDController.OverdriveButton)
+--       bottom right, left of the jump button on touch; keys E / ButtonY. Same HubAction as the hub.
 --   Together with the currency numbers the flight HUD stays under 12 % of the screen; the measured share is published
 --   as the LocalPlayer attribute HudFlightAreaPct about 1.2 s after each take-off (warns above 12).
 --   HudMode "Dynamic" (GDD 6C): the hub chrome fades to GroupTransparency 0.75 after 4 s of calm and snaps back to 0
@@ -28,7 +30,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
-local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 
 local DynamicHUD = {}
 
@@ -77,7 +78,8 @@ local function hex(c)
 	return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 end
 
--- the smallest flight text (Overdrive caption: 0.04 u pill x 0.72) stays >= 12.5 px on phones and small windows
+-- the smallest flight text (Day 17: the Overdrive chip's time, 0.09 u x 0.76 x 0.44 = 0.030 u) stays >= 12.5 px on
+-- phones and small windows
 local function flightScale(mt)
 	return math.clamp(12.5 / (0.0288 * mt.H), 1, 2)
 end
@@ -246,24 +248,33 @@ local function buildStamina(parent)
 	local g = UITheme.cluster(parent, "StaminaBar", nil, nil, 4, true)
 	local holder = UITheme.frame(g, { Name = "Holder", Transparency = 1, ZIndex = 4 }) -- the shake moves this, the follow moves the cluster
 	local bar = UITheme.progressBar(holder, { Name = "Track", Vertical = true, Kind = "Lime", Corner = 0.5, Stroke = 0.16, ZIndex = 5 })
-	UITheme.icon(holder, "icon_wings", { Name = "Icon", Size = UDim2.fromScale(0.03 / STAMINA_W, 0.03 / STAMINA_H), Position = UDim2.fromScale(0.5, 0.187 / STAMINA_H), ZIndex = 8 })
+	-- Day 17 (owner: "Remove the wing icon next to the flight stamina"): no icon under the bar
 	el.Stamina, el.StHolder, el.StBar = g, holder, bar
 	el.StStroke = bar.Frame:FindFirstChildOfClass("UIStroke")
+	el.StStroke.Transparency = 1 -- Day 17 (owner: "the bar shouldnt have the black border"): outline only as the low pulse
 	el.StPulse = TweenService:Create(el.StStroke, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Color = C.Red })
 	table.insert(flightGroups, g)
-	-- Overdrive chip
+	-- Overdrive chip. Day 17 (owner: events like Tap Simulator REBORN's): a dark round capsule with the bolt disc
 	local chip = UITheme.cluster(parent, "OdChip", nil, nil, 4)
 	chip.Visible = false
-	local pill = UITheme.pill(chip, { Name = "Caption", Kind = "Gold", Text = "", Size = UDim2.fromScale(1, 1), Stroke = 0.09, ZIndex = 10, LabelSize = UDim2.fromScale(0.9, 0.72) })
-	el.OdChip, el.OdText = chip, pill:FindFirstChild("Label")
+	local body = UITheme.frame(chip, { Name = "Capsule", Color = C.CharcoalDeep, Transparency = 0.35, ZIndex = 9 })
+	UITheme.corner(body, 0.5)
+	el.OdChip = chip
+	if hud and type(hud.BoostDisc) == "function" then
+		local disc = hud.BoostDisc(body, "icon_overdrive", 10)
+		disc.Frame.Size = UDim2.fromScale(0.76, 0.76)
+		disc.Rim.Color = UITheme.Gradients.Purple[1]
+		el.OdText = disc.Label
+	end
 end
 
 local function layoutStamina(mt)
 	el.Stamina.Size = UDim2.fromScale(STAMINA_W * fk, STAMINA_H * fk)
 	local w = math.max(0.020 * fk, 9 / mt.H) / fk
 	UITheme.placeU(el.StBar.Frame, STAMINA_W, STAMINA_H, STAMINA_W / 2, 0.085, w, 0.165)
-	el.OdChip.Size = UDim2.fromScale(0.26 * fk, 0.04 * fk)
-	el.OdChip.Position = UDim2.fromScale(0.5, 0.02 + 0.056 * 1.45 * fk + 0.03 * fk)
+	local cs = 0.09 * fk -- Day 17: the round capsule, its top just under the arrival pill
+	el.OdChip.Size = UDim2.fromScale(cs, cs)
+	el.OdChip.Position = UDim2.fromScale(0.5, 0.02 + 0.056 * 1.45 * fk + 0.012 * fk + cs / 2)
 	barX = nil
 end
 
@@ -289,7 +300,12 @@ local function followCharacter(dt)
 	-- guards for the launch blend and the dive: inside the screen, left of the altitude bar, off the jump button
 	local half = UITheme.ux(mt, STAMINA_W * fk) / 2
 	x = math.clamp(x, UITheme.ux(mt, 0.03) + half, 1 - UITheme.ux(mt, 0.026 + 0.06 * fk) - half)
-	y = math.clamp(y, 0.16, if mt.Touch then (if x > 0.78 then 0.58 else 0.7) else 0.84)
+	local yMax = if mt.Touch then (if x > 0.78 then 0.58 else 0.7) else 0.84
+	local od = el.OdRect -- Day 17: and above the flight Overdrive button when the bar reaches over its column
+	if od and x + half > od[1] - 0.01 then
+		yMax = math.min(yMax, od[2] - STAMINA_H * fk / 2 - 0.01)
+	end
+	y = math.clamp(y, 0.16, math.max(0.16, yMax))
 	if barX then
 		local a = 1 - math.exp(-FOLLOW_RATE * dt)
 		barX += (x - barX) * a
@@ -331,10 +347,12 @@ local function updateStamina(run)
 	if empty ~= stEmpty then
 		stEmpty = empty
 		if empty then
+			el.StStroke.Transparency = 0
 			el.StPulse:Play()
 		else
 			el.StPulse:Cancel()
 			el.StStroke.Color = C.Black
+			el.StStroke.Transparency = 1
 		end
 	end
 	if kind == "Red" and f > 0 and State.FlightState == "Flying" then
@@ -349,7 +367,10 @@ local function updateStamina(run)
 end
 
 local function updateOverdrive()
-	if not el.OdChip then
+	if el.Od and hud and type(hud.PaintOverdrive) == "function" then
+		hud.PaintOverdrive(el.Od) -- Day 17: the flight button (charge %, READY!, time left)
+	end
+	if not el.OdText then
 		return
 	end
 	local remaining = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
@@ -357,9 +378,74 @@ local function updateOverdrive()
 	el.OdChip.Visible = on
 	local sec = if on then math.floor(remaining) else -1
 	if on and sec ~= odSec then -- at most once per second
-		el.OdText.Text = string.format("x%d POWER %s", tonumber(EventsConfig.Overdrive.WingPowerMult) or 4, UITheme.fmtClock(sec))
+		el.OdText.Text = hud.ShortTime(sec)
 	end
 	odSec = sec
+end
+
+---------------------------------------------------------------------------------------------------------- overdrive button
+-- Day 17 (owner: "You should be able to use thunderbolt midflight, have it as a button"): the hub's Overdrive button
+-- on the flight HUD with the same press (HubAction "ActivateOverdrive", which HubServer takes mid-flight). Touch: left
+-- of the jump button, under the right thumb and off the thumbstick; desktop: bottom right under the altitude bar.
+-- Keys E / ButtonY with a small key tag (none on touch).
+local OD_KEYS = { [Enum.KeyCode.E] = true, [Enum.KeyCode.ButtonY] = true }
+
+local function buildOdButton(parent)
+	if not (hud and type(hud.OverdriveButton) == "function") then
+		return
+	end
+	local g = UITheme.cluster(parent, "OdButton", nil, nil, 6, true)
+	local od = hud.OverdriveButton(g)
+	od.Holder.Size = UDim2.fromScale(0.84, 0.84) -- room inside the CanvasGroup (it clips) for the READY glow
+	od.Key = UITheme.pill(g, { Name = "Key", Kind = "Slate", Text = "E", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.83, 0.17), Corner = 0.5, Stroke = 0.12, ZIndex = 16, LabelSize = UDim2.fromScale(0.7, 0.72) })
+	od.Group = g
+	el.Od = od
+	table.insert(flightGroups, g)
+end
+
+-- E on a keyboard, Y on a gamepad, no tag on a touch screen
+local function keyHint()
+	local od = el.Od
+	if not od then
+		return
+	end
+	local pad = string.match(UserInputService:GetLastInputType().Name, "^Gamepad") ~= nil
+	od.Key.Visible = pad or not UserInputService.TouchEnabled
+	od.Key:FindFirstChild("Label").Text = if pad then "Y" else "E"
+end
+
+-- Roblox's jump button in absolute px, or its default spot before TouchGui builds it (as SaluteUI)
+local function jumpRect()
+	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local tg = pg and pg:FindFirstChild("TouchGui")
+	local jb = tg and tg:FindFirstChild("JumpButton", true)
+	if jb and jb:IsA("GuiObject") and jb.AbsoluteSize.X > 0 then
+		return jb.AbsolutePosition, jb.AbsoluteSize
+	end
+	local gp, gs = gui.AbsolutePosition, gui.AbsoluteSize
+	local small = math.min(gs.X, gs.Y) <= 500
+	local size = if small then 70 else 120
+	return gp + gs - Vector2.new(if small then 95 else 170, if small then 90 else 210), Vector2.new(size, size)
+end
+
+local function layoutOdButton(mt)
+	local od = el.Od
+	if not od then
+		return
+	end
+	local s = if mt.Touch then 0.085 * mt.M else 0.1 -- touch: >= 46 px through M, the Salute button's size
+	local cx, cy
+	if mt.Touch then
+		local jp, js = jumpRect()
+		local gp = gui.AbsolutePosition
+		cx = (jp.X - 12 - s * mt.H / 2 - gp.X) / mt.W
+		cy = math.min((jp.Y + js.Y / 2 - gp.Y) / mt.H, 0.98 - s / 2)
+	else
+		cx, cy = 1 - UITheme.ux(mt, 0.012 + s / 2), 0.86
+	end
+	od.Group.Size = UDim2.fromScale(s, s)
+	od.Group.Position = UDim2.fromScale(cx, cy)
+	el.OdRect = { cx - UITheme.ux(mt, s / 2), cy - s / 2 } -- left and top edges (gui scale) for the stamina bar's guard
 end
 
 ---------------------------------------------------------------------------------------------------------- area audit
@@ -381,7 +467,7 @@ local function measureArea()
 	if total <= 0 then
 		return
 	end
-	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina) + absArea(el.OdChip)
+	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina) + absArea(el.OdChip) + absArea(el.Od and el.Od.Group)
 	if el.NewHolder.Visible then
 		sum += absArea(el.NewHolder)
 	end
@@ -467,6 +553,9 @@ local function onFlightState(new)
 	end
 	if wantFlight and not flightShown then
 		repaintFlight()
+		if lastMt then
+			layoutOdButton(lastMt) -- Day 17: the jump button may have been built (or moved) since the last layout
+		end
 		local sm = hud and hud.UI and hud.UI.ScreenManager
 		if sm and sm.IsOpen() then
 			sm.Close(true)
@@ -501,6 +590,7 @@ local function layout(mt)
 	layoutArrival(mt)
 	layoutAltitude(mt)
 	layoutStamina(mt)
+	layoutOdButton(mt)
 end
 
 -- Heartbeat (PerfStats "DynamicHUD"): <= 30 Hz, table lookups and on-change writes only
@@ -552,6 +642,7 @@ function DynamicHUD.Init(ctx)
 	buildArrival(gui)
 	buildAltitude(gui)
 	buildStamina(gui)
+	buildOdButton(gui)
 	for _, g in flightGroups do
 		UITheme.fadeGroup(g, false)
 	end
@@ -589,6 +680,15 @@ function DynamicHUD.Init(ctx)
 		end
 	end)
 	lp:GetAttributeChangedSignal("OverdriveRemaining"):Connect(updateOverdrive)
+	lp:GetAttributeChangedSignal("OverdriveCharge"):Connect(updateOverdrive)
+	-- Day 17: E / ButtonY press the flight Overdrive button (SaluteUI's G / Y act in the hub only)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and flightShown and OD_KEYS[input.KeyCode] and hud and type(hud.PressOverdrive) == "function" then
+			hud.PressOverdrive()
+		end
+	end)
+	UserInputService.LastInputTypeChanged:Connect(keyHint)
+	keyHint()
 
 	lastWake = os.clock()
 	onSettings()

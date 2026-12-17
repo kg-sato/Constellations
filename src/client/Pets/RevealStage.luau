@@ -9,6 +9,7 @@
 --   Shockwave(pos, color, r, secs)  flat ring expanding outward.  Comet(p0, p1, p2, color, secs) glowing streak + trail.
 --   GoldRays(c) GoldPillar(c, away) RuneRing(pos, r) Lightning(c) Fissures(c, toCam) Orb(c, r) Nova(c, r)
 --   RainbowBeams(c, away) Lanterns(c, r)  tier set pieces placed around the catch spot.
+--   Bolt(a, b, color, width)        Day 17: one aimed strike from a to b (RevealBeats).
 --   Fit(model, tier)                3-point light rig from the pet's final-size box (key camera side above, coloured
 --                                   rim behind, soft fill from below).
 --   Day 4 rarity ladder: Star(color) a guardian star circling the falling player, StarColor(color, rank) one rung up
@@ -1045,6 +1046,39 @@ function M.Lightning(c: Vector3)
 		local seg = part(Vector3.new(0.35, 0.35, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), col:Lerp(WHITE, 0.3), NEON)
 		fadeOut(seg, 0.22)
 		p = q
+	end
+end
+
+-- Day 17 (owner: "after eternal each pet should have their own unique cutscene"): one aimed strike from `a` down to `b`
+-- for RevealBeats (the Tesla Eel's thunderhead, the Marble Cerberus' three thunders), jagged on the way, sparks where it
+-- lands. Nothing under ReducedMotion, as Lightning.
+function M.Bolt(a: Vector3, b: Vector3, color: Color3, width: number?)
+	if reducedMode or not root then
+		return
+	end
+	local d = b - a
+	local j = d.Magnitude * 0.07
+	local pts = { a }
+	for i = 1, 6 do
+		table.insert(pts, a + d * (i / 7) + Vector3.new(rng:NextNumber(-j, j), rng:NextNumber(-j, j) * 0.3, rng:NextNumber(-j, j)))
+	end
+	table.insert(pts, b)
+	boltPath(pts, color, width or 2.4, 0.06, 0.12, 0.2)
+	if FX.ember then
+		emitOnce(CFrame.new(b), {
+			{
+				n = 10,
+				spec = {
+					tex = FX.ember :: string,
+					life = NumberRange.new(0.25, 0.55),
+					size = seqOf({ 0.9, 0 }),
+					alpha = NumberSequence.new(0),
+					color = ColorSequence.new(WHITE, color),
+					speed = NumberRange.new(8, 18),
+					drag = 5,
+				},
+			},
+		})
 	end
 end
 

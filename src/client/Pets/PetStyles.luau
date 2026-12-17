@@ -1330,6 +1330,9 @@ S.SaucerSquid = { -- a pulsing float with waving tentacles, fin flaps and the sa
 	},
 }
 
+-- Day 17: the newest species live in PetStylesD17 (Source size limit)
+require(script.Parent:WaitForChild("PetStylesD17") :: ModuleScript)({ S = S, MECH_LOOK = MECH_LOOK, NR = NR, OWL_LOOK = OWL_LOOK, PI = PI, PI2 = PI2, RAINBOW = RAINBOW, V = V, WHITE = WHITE, about = about, arc = arc, bell = bell, cs = cs, pulse = pulse, rgb = rgb, seg = seg, smooth = smooth, steps = steps })
+
 -- runtime ------------------------------------------------------------------------------------------------------------
 
 local reduced = false

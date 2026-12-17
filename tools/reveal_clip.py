@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "day4_reveal"
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
-SCALE = {"Normal": 1, "Giant": 1.75, "Colossal": 2.5}
+SCALE = {"Normal": 1, "Massive": 1.75, "Colossal": 2.5}
 args = sys.argv[1:]
 TAG = args[0] if args else "run"
 opts = dict(a.split("=", 1) for a in args[1:] if "=" in a)
@@ -29,7 +29,7 @@ ODDS = {"Common": 1.8, "Uncommon": 3.8, "Rare": 8.3, "Epic": 20, "Legendary": 62
 
 
 def pet(sp, rar, size="Normal"):
-    return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": SCALE[size], "MutMod": "None", "IsNew": True, "OneIn": ODDS[rar] * {"Normal": 1, "Giant": 8, "Colossal": 50}[size]}
+    return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size, "Scale": SCALE[size], "MutMod": "None", "IsNew": True, "OneIn": ODDS[rar] * {"Normal": 1, "Massive": 8, "Colossal": 50}[size]}
 
 
 CASES = {

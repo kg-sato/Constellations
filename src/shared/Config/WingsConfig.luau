@@ -22,7 +22,7 @@ export type WingDef = {
 local WingsConfig = {}
 
 -- hard cap (studs/sec), before Overdrive/pet speed bonuses are clamped; Day 16: 370 with the section 7-9 wings (was 250)
-WingsConfig.MAX_SPEED = 370
+WingsConfig.MAX_SPEED = 490 -- Day 17: tier 12
 
 local function c(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -41,6 +41,10 @@ WingsConfig.List = {
 	{ Tier = 7, Id = "MagmaWings", Name = "Magma Core Wings", Speed = 290, StaminaSeconds = 17.2, Cost = 1.1e9, WingPowerMult = 9, Refs = { Front = "REF-199", Back = "REF-199", Trail = "REF-198" }, Colors = { Primary = c(55, 35, 40), Secondary = c(255, 110, 30), Trail = c(255, 170, 60) } },
 	{ Tier = 8, Id = "SaturnWings", Name = "Saturn Ring Wings", Speed = 330, StaminaSeconds = 18.5, Cost = 9e9, WingPowerMult = 12.5, Refs = { Front = "REF-202", Back = "REF-202", Trail = "REF-201" }, Colors = { Primary = c(150, 225, 255), Secondary = c(255, 210, 90), Trail = c(170, 240, 255) } },
 	{ Tier = 9, Id = "CyberWings", Name = "Cyber Mothership Wings", Speed = 370, StaminaSeconds = 19.8, Cost = 32e9, WingPowerMult = 17, Refs = { Front = "REF-205", Back = "REF-205", Trail = "REF-204" }, Colors = { Primary = c(40, 40, 60), Secondary = c(90, 255, 150), Trail = c(160, 90, 255) } },
+	-- Day 17: tiers 10-12 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.10; costs are sim seeds)
+	{ Tier = 10, Id = "HorizonWings", Name = "Event Horizon Wings", Speed = 410, StaminaSeconds = 21.1, Cost = 1.15e11, WingPowerMult = 23, Refs = { Front = "REF-208", Back = "REF-208", Trail = "REF-207" }, Colors = { Primary = c(16, 12, 28), Secondary = c(255, 184, 64), Trail = c(150, 90, 255) } },
+	{ Tier = 11, Id = "OlympianWings", Name = "Olympian Wings", Speed = 450, StaminaSeconds = 22.4, Cost = 4.1e11, WingPowerMult = 31, Refs = { Front = "REF-211", Back = "REF-211", Trail = "REF-210" }, Colors = { Primary = c(248, 244, 236), Secondary = c(255, 206, 70), Trail = c(255, 236, 150) } },
+	{ Tier = 12, Id = "AstralWings", Name = "Astral Glass Wings", Speed = 490, StaminaSeconds = 23.7, Cost = 1.5e12, WingPowerMult = 42, Refs = { Front = "REF-214", Back = "REF-214", Trail = "REF-213" }, Colors = { Primary = c(190, 236, 236), Secondary = c(255, 170, 140), Trail = c(255, 236, 220) } },
 } :: { WingDef }
 
 function WingsConfig.Get(tier: number): WingDef?

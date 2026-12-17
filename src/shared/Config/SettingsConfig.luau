@@ -17,7 +17,7 @@ SettingsConfig.List = {
 	{ Key = "AmbienceVolume", Section = "Sound", Text = "Ambience", Hint = "Wind and world", Type = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1 },
 	{ Key = "ShowMyPet", Section = "Pets", Text = "Show My Pet", Hint = "Your follow pet", Type = "Toggle", Default = true },
 	{ Key = "ShowOtherPets", Section = "Pets", Text = "Show Other Players' Pets", Hint = "Helps slow devices", Type = "Toggle", Default = true },
-	{ Key = "NormalSizePets", Section = "Pets", Text = "Pets Normal Size", Hint = "Giant pets shrink", Type = "Toggle", Default = false },
+	{ Key = "NormalSizePets", Section = "Pets", Text = "Pets Normal Size", Hint = "Big pets shrink", Type = "Toggle", Default = false },
 	{ Key = "DropAlerts", Section = "Pets", Text = "Rare Pet Alerts", Hint = "Others' rare finds", Type = "Choice", Default = "All",
 		Options = { { Value = "All", Text = "ALL" }, { Value = "Big", Text = "RAREST" }, { Value = "Off", Text = "OFF" } } },
 	{ Key = "AutoSkip", Section = "Cutscenes", Text = "Skip Pet Reveals", Hint = "Skip to your pets", Type = "Toggle", Default = false },

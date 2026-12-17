@@ -32,6 +32,7 @@ STEPS = {
     "world": (["build_world.py", "Hub", "Plots"], "OK in", "FAILED", True),  # Day 15: rebake the hub and plots in Edit
     "pets": (["stud_pets_swap.py", "--sculpt"], None, "UPLOAD FAILED", True),
     "seats": (["pet_seats_apply.py"], None, None, False),
+    "tables": (["gates/section_tables.py"], "SECTION TABLES OK", None, False),  # Day 17: a row per section everywhere
     "gate0": (["studio.py", "luau", "tools/gates/gate0.luau"], "GATE0 PASS", None, False),
     "compile": (["studio.py", "luau", "tools/gates/compile_check.luau"], ", 0 errors", None, False),
     "hud": (["hud_shots.py", TAG, "pc_16x9", "phone_20x9"], None, None, False),
@@ -116,6 +117,7 @@ def main():
     if a.pets:
         step("pets")
         step("seats")
+    step("tables")
     step("gate0")
     step("compile")
     if not a.no_smoke:

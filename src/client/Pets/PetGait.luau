@@ -114,10 +114,35 @@ local SPECIES: { [string]: { string } } = {
 	CircuitCobra = { "ground", "walk", "walk", "float" },
 	PhotonMantis = { "ground", "walk", "walk", "float" },
 	BeamCow = { "ground", "walk", "trot", "gallop" },
+	-- Day 17 wave 2
+	LureAngler = { "hover", "walk", "walk", "swim" },
+	GravitonHippo = { "ground", "walk", "walk", "float" },
+	VortexOctopus = { "hover", "walk", "walk", "float" },
+	SingularitySerpent = { "hover", "walk", "walk", "float" },
+	UmbraRaven = { "air", "waddle", "waddle", "fly" },
+	QuasarPangolin = { "ground", "walk", "walk", "float" },
+	SpiralNautilus = { "hover", "walk", "walk", "swim" },
+	VoidKitsune = { "ground", "walk", "bound", "gallop" },
+	AmbrosiaBee = { "hover", "walk", "walk", "float" },
+	HeraldRooster = { "ground", "waddle", "waddle", "gallop" },
+	HalcyonKingfisher = { "air", "waddle", "waddle", "fly" },
+	HerculesBeetle = { "ground", "walk", "walk", "float" },
+	HopliteBoar = { "ground", "walk", "trot", "gallop" },
+	ZeusEagle = { "air", "waddle", "waddle", "fly" },
+	OracleDolphin = { "hover", "walk", "walk", "swim" },
+	MarbleCerberus = { "ground", "walk", "bound", "gallop" },
+	PiscesTwins = { "hover", "walk", "walk", "swim" },
+	StarclawCrab = { "ground", "walk", "walk", "float" },
+	ScorpioScorpion = { "ground", "walk", "walk", "float" },
+	TaurusBull = { "ground", "walk", "trot", "gallop" },
+	PolarisBear = { "ground", "stomp", "stomp", "gallop" },
+	CapricornSeagoat = { "hover", "walk", "walk", "swim" },
+	AriesRam = { "ground", "walk", "trot", "gallop" },
+	ZenithGiraffe = { "ground", "walk", "trot", "gallop" },
 }
 local ANY = { "ground", "walk", "trot", "gallop" }
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says
-local HORSE = { SkyUnicorn = true, RainbowPegasus = true, AuroraStag = true, DuneCamel = true, BeamCow = true }
+local HORSE = { SkyUnicorn = true, RainbowPegasus = true, AuroraStag = true, DuneCamel = true, BeamCow = true, TaurusBull = true, ZenithGiraffe = true }
 
 export type Limb = {
 	up: number, -- rig part indexes of the upper and the lower part

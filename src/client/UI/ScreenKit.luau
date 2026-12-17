@@ -810,7 +810,10 @@ function Kit.ownedPets()
 			table.insert(list, { Uid = uid, Pet = pet, Def = PetsConfig.Get(tostring(pet.SpeciesId)), Equipped = eqSet[uid] == true, Slot = slotOf[uid] })
 		end
 	end
-	local sizeRank = { Normal = 1, Giant = 2, Colossal = 3 }
+	local function sizeRank(k)
+		local s = PetsConfig.Sizes[k]
+		return if s then s.Rank else 1
+	end
 	table.sort(list, function(a, b)
 		local ua = if a.Equipped then 2 elseif a.Slot then 1 else 0
 		local ub = if b.Equipped then 2 elseif b.Slot then 1 else 0
@@ -821,7 +824,7 @@ function Kit.ownedPets()
 		if ra ~= rb then
 			return ra > rb
 		end
-		local sa, sb = sizeRank[a.Pet.SizeTier] or 1, sizeRank[b.Pet.SizeTier] or 1
+		local sa, sb = sizeRank(a.Pet.SizeTier), sizeRank(b.Pet.SizeTier)
 		if sa ~= sb then
 			return sa > sb
 		end

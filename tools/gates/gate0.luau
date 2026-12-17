@@ -32,7 +32,8 @@ local okAll, err = pcall(function()
 	require(tmp.Shared.AudioConfig)
 
 	-- Day 16: sections 7-9 brought 12 more pets, 3 wing tiers and a 7,500-stud corridor
-	check("36 pets", #PetsConfig.List == 36, tostring(#PetsConfig.List))
+	-- Day 17: wave 1 doubled sections 1-9 to eight pets each; sections 10-12 have none of their own yet (wave 2)
+	check("96 pets", #PetsConfig.List == 96, tostring(#PetsConfig.List))
 	local perSection, ids, refs = {}, {}, {}
 	for _, p in PetsConfig.List do
 		perSection[p.Section] = (perSection[p.Section] or 0) + 1
@@ -47,33 +48,37 @@ local okAll, err = pcall(function()
 		end
 		check("pet rarity known " .. p.Id, PetsConfig.Rarities[p.Rarity] ~= nil)
 	end
-	local s4 = true
-	for sec = 1, 9 do
-		s4 = s4 and perSection[sec] == 4
+	local s8 = true
+	for sec = 1, #ZonesConfig.List do
+		s8 = s8 and perSection[sec] == 8
 	end
-	check("4 pets per section x 9", s4)
+	check("8 pets per section x 12", s8 and #ZonesConfig.List == 12)
 	table.sort(refs)
 	check("pet refs REF-104..151 contiguous", #refs == 48 and refs[1] == 104 and refs[48] == 151)
-	check("9 wing tiers", #WingsConfig.List == 9)
+	check("one wing tier per section", #WingsConfig.List == #ZonesConfig.List)
 	for i, w in WingsConfig.List do
 		check("wing tier index " .. i, w.Tier == i)
 	end
-	check("9 sections", #ZonesConfig.List == 9)
+	check("12 sections", #ZonesConfig.List == 12)
+	-- Day 17 (risk 4 of the design doc): per-section tables wrap or clamp silently, so each must have a row per section
+	check("SectionIncome per section", #PetsConfig.SectionIncome == #ZonesConfig.List)
+	check("IndexReward per section", #EventsConfig.IndexReward.Stardust == #ZonesConfig.List)
 	local prevEnd = 0
 	for i, z in ZonesConfig.List do
 		check("zone contiguous " .. i, z.StartS == prevEnd and z.EndS > z.StartS)
 		prevEnd = z.EndS
 	end
-	check("corridor ends at 7500", prevEnd == 7500 and ZonesConfig.CORRIDOR_LENGTH == 7500 and CorridorMath.LENGTH == 7500)
+	check("corridor ends at 11850", prevEnd == 11850 and ZonesConfig.CORRIDOR_LENGTH == 11850 and CorridorMath.LENGTH == 11850)
 	-- Day 3 1.5x stretch: same reward per run. Old (Day 2) ends, rates and pickup amounts; new = 1.5x length, 2/3 rates.
 	local OLD = {
 		{ 300, 0.5, 0.05, 25 }, { 650, 1.5, 0.12, 0.10 }, { 1050, 4, 0.3, 400 },
 		{ 1550, 10, 0.7, 0.15 }, { 2100, 25, 1.6, 12000 }, { 2700, 60, 3.5, 0.25 },
 	}
-	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8 }
-	local clouds = { 0, 6, 10, 12, 14, 15, 16, 17, 18 }
+	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7 }
+	local clouds = { 0, 6, 10, 12, 14, 15, 16, 17, 18, 18, 18, 18 }
 	-- sections 7-9 have no Day 2 values: their ends and pickup totals as set on Day 16
-	local NEW = { [7] = { 5100 / 1.5, 0, 0, 90000 }, [8] = { 6250 / 1.5, 0, 0, 0.30 }, [9] = { 7500 / 1.5, 0, 0, 1.2e6 } }
+	local NEW = { [7] = { 5100 / 1.5, 0, 0, 90000 }, [8] = { 6250 / 1.5, 0, 0, 0.30 }, [9] = { 7500 / 1.5, 0, 0, 1.2e6 },
+		[10] = { 8850 / 1.5, 0, 0, 0.35 }, [11] = { 10300 / 1.5, 0, 0, 1.2e7 }, [12] = { 11850 / 1.5, 0, 0, 0.40 } }
 	for i, z in ZonesConfig.List do
 		local o = OLD[i] or NEW[i]
 		check("zone " .. i .. " end x1.5", math.abs(z.EndS - o[1] * 1.5) < 1e-6, tostring(z.EndS))
@@ -97,8 +102,8 @@ local okAll, err = pcall(function()
 	end
 	check("no GroundBiomes in workspace", workspace:FindFirstChild("GroundBiomes") == nil)
 	check("no ground slab API", CorridorMath.groundZ == nil and ZonesConfig.GROUND_Y == nil)
-	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8 }
-	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370 }
+	local stam = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7 }
+	local speed = { 60, 100, 140, 180, 220, 250, 290, 330, 370, 410, 450, 490 }
 	for i, w in WingsConfig.List do
 		check("wing " .. i .. " stamina x1.5, speed kept", w.StaminaSeconds == stam[i] and w.Speed == speed[i])
 	end
@@ -114,9 +119,17 @@ local okAll, err = pcall(function()
 		local top, m, none = ShopConfig.LadderValue(l.Key, { [l.Key] = 999 })
 		check("ladder " .. l.Key .. " stops at the top", top == l.Values[#l.Values] and m == #l.Costs and none == nil)
 	end
-	check("merging 3 pets never loses income", PetsConfig.Sizes.Giant.IncomeMult >= 3 and PetsConfig.Sizes.Colossal.IncomeMult >= 3 * PetsConfig.Sizes.Giant.IncomeMult)
-	local plain, buffed = PetsConfig.EquipStatsFor("SkyChick"), PetsConfig.EquipStatsFor("SkyChick", "Giant", "Golden")
-	check("size and modifier raise the flying pet's stats", math.abs(buffed.Luck / plain.Luck - PetsConfig.Sizes.Giant.StatMult * PetsConfig.Mutations.Golden.StatMult) < 1e-9)
+	local mergeOk, chanceSum = PetsConfig.MergeSize("Colossal") == nil, 0
+	for i, k in PetsConfig.SizeOrder do
+		local s, into = PetsConfig.Sizes[k], PetsConfig.MergeSize(k)
+		chanceSum += s.Chance
+		mergeOk = mergeOk and s.Rank == i and (k == "Colossal" or (into ~= nil and PetsConfig.Sizes[into].Rank > s.Rank
+			and (into == "Colossal" or PetsConfig.Sizes[into].IncomeMult >= 3 * s.IncomeMult)))
+	end
+	check("nine sizes; merging 3 pets never loses income below the top", #PetsConfig.SizeOrder == 9 and mergeOk and math.abs(chanceSum - 1) < 1e-9
+		and PetsConfig.MergeSize("Normal") == "Huge" and PetsConfig.SizeAlias.Giant == "Massive")
+	local plain, buffed = PetsConfig.EquipStatsFor("SkyChick"), PetsConfig.EquipStatsFor("SkyChick", "Massive", "Golden")
+	check("size and modifier raise the flying pet's stats", math.abs(buffed.Luck / plain.Luck - PetsConfig.Sizes.Massive.StatMult * PetsConfig.Mutations.Golden.StatMult) < 1e-9)
 	check("the pet's scale works like its size name", PetsConfig.EquipStatsFor("SkyChick", 1.75, "Golden").Luck == buffed.Luck)
 	check("settings refuse wrong values", SettingsConfig.Clean("MusicVolume", 0 / 0) == nil and SettingsConfig.Clean("MusicVolume", 9) == 1
 		and SettingsConfig.Clean("DropAlerts", "x") == nil and SettingsConfig.Clean("ShowMyPet", 1) == nil and SettingsConfig.Clean("Nope", true) == nil)
@@ -128,7 +141,7 @@ local okAll, err = pcall(function()
 	for i, p in WorldConfig.Plots do
 		xs[i] = string.format("(%d,%d)", p.Center.X, p.Center.Z)
 	end
-	check("plot coords", WorldConfig.Plots[1].Center == Vector3.new(-66, 1, -58) and WorldConfig.Plots[2].Center.X == 66 and WorldConfig.Plots[8].Center == Vector3.new(69, 1, 38), table.concat(xs, " "))
+	check("plot coords", WorldConfig.Plots[1].Center == Vector3.new(-72, 1, -23) and WorldConfig.Plots[2].Center.X == 72 and WorldConfig.Plots[8].Center == Vector3.new(72, 1, 66), table.concat(xs, " "))
 	local hubC, floorC, floorH, ph = WorldConfig.Hub, WorldConfig.Hub.FloorCenter, WorldConfig.Hub.FloorSize / 2, WorldConfig.PLOT_SIZE.X / 2
 	local fits = #WorldConfig.PedestalLayout == WorldConfig.PEDESTALS_PER_PLOT
 	for i, a in WorldConfig.Plots do
@@ -178,17 +191,32 @@ local okAll, err = pcall(function()
 	-- monotonic: more luck never lowers the top-tier chance
 	local lo, hi = LuckMath.GetZoneTable(6, 1), LuckMath.GetZoneTable(6, 10)
 	local none1 = LuckMath.RollChance(LuckMath.GetZoneTable(1, 1), LuckMath.ZonePool(1).Common, "Normal", "None")
-	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / 0.98 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "3.1", LuckMath.FormatOneIn(1 / none1))
+	local w1, commons1 = 0, 0
+	for rarity in LuckMath.ZoneSpecies(1) do
+		w1 += PetsConfig.Rarities[rarity].Chance
+	end
+	for _, d in PetsConfig.List do
+		commons1 += if d.Section == 1 and d.Rarity == "Common" then 1 else 0
+	end
+	-- Day 17: two Commons in section 1 share the rarity's chance; Normal is 0.70 of rolls (nine sizes)
+	check("1 in N: common normal in section 1", math.abs(none1 - 0.55 / w1 / commons1 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9 and LuckMath.FormatOneIn(1 / none1) == "7.6", LuckMath.FormatOneIn(1 / none1))
 	local best = LuckMath.RollChance(lo, LuckMath.ZonePool(6).Secret, "Colossal", "Cosmic")
 	local w6 = 0
 	for rarity in LuckMath.ZoneSpecies(6) do
 		w6 += PetsConfig.Rarities[rarity].Chance
 	end
-	check("1 in N: Secret Colossal Cosmic (section 6 window)", math.abs(best - PetsConfig.Rarities.Secret.Chance / w6 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "25M", LuckMath.FormatOneIn(1 / best))
+	check("1 in N: Secret Colossal Cosmic (section 6 window)", math.abs(best - PetsConfig.Rarities.Secret.Chance / w6 * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic")) < 1e-12 and LuckMath.FormatOneIn(1 / best) == "250M", LuckMath.FormatOneIn(1 / best))
 	local shownC, shownS = LuckMath.ShownOneIn(nil, { Rarity = "Common" }), LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Normal", MutMod = "None" })
 	local shownBig = LuckMath.ShownOneIn(nil, { Rarity = "Secret", SizeTier = "Colossal", MutMod = "Cosmic" })
-	check("shown 1 in N: 100x the rarity's base (Common 182, Secret 1M), size and mutation on top", math.abs(shownC - 100 / 0.55) < 1e-6 and math.abs(shownS - 1e6) < 1e-3
-		and math.abs(shownBig - 1e6 * PetsConfig.Sizes.Normal.Chance / PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("None") / LuckMath.MutationChance("Cosmic")) < 1, string.format("%.0f %.0f %s", shownC, shownS, LuckMath.FormatOneIn(shownBig)))
+	local unc = {}
+	for _, d in PetsConfig.List do
+		if d.Rarity == "Uncommon" then
+			unc[d.Section] = d.Id
+		end
+	end
+	local u1, u8 = LuckMath.ShownOneIn(nil, { SpeciesId = unc[1] }), LuckMath.ShownOneIn(nil, { SpeciesId = unc[8] })
+	check("shown 1 in N: the owner's table (Common 5, Uncommon 10-20, Secret 5M), size x20 and Midnight x10 on top", shownC == 5 and shownS == 5e6
+		and u1 == 10 and u8 == 20 and shownBig == 5e6 * 20 * 10, string.format("%.0f %.0f %s u%s-%s", shownC, shownS, LuckMath.FormatOneIn(shownBig), tostring(u1), tostring(u8)))
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
 		local e = if ev then ev else nil
@@ -202,7 +230,7 @@ local okAll, err = pcall(function()
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)
 	check("SpawnPlan deterministic", items == items2 and byId.R1 ~= nil and byId.P1 ~= nil, #items .. " items")
-	check("storm clouds", #SpawnPlan.StormClouds() == 57 + 16 + 17 + 18, tostring(#SpawnPlan.StormClouds()))
+	check("storm clouds", #SpawnPlan.StormClouds() == 57 + 16 + 17 + 18 + 18 * 3, tostring(#SpawnPlan.StormClouds()))
 	check("3 pickups per zone", SpawnPlan.PICKUPS_PER_ZONE == 3)
 	local n = 0
 	for _ in Remotes.Manifest do
@@ -229,36 +257,36 @@ local okAll, err = pcall(function()
 			and math.abs(slot.U) - pen.Nest / 2 > pen.HalfX
 	end
 	check("pen: nests inside the fence, outside the walk zone, equal bays", nests)
-	-- Day 9: automatic pedestals
-	local bag = {}
-	for i, id in { "SkyChick", "WindBunny", "CloudPuppy", "GoldenRobin", "CloudSlime", "PrismFox", "SkyUnicorn", "RainbowPegasus", "SparkWolf", "ThunderOwl" } do
-		bag["p" .. i] = { SpeciesId = id, SizeTier = "Normal", MutMod = "None" }
-	end
-	bag.big = { SpeciesId = "SkyChick", SizeTier = "Colossal", MutMod = "Cosmic" } -- 36x a Sky Chick
-	bag.nebula = { SpeciesId = "NebulaDragon", SizeTier = "Normal", MutMod = "None" }
-	bag.mystery = { SpeciesId = "NotAPet", SizeTier = "Normal" }
-	local plan = PedestalPlan.Plan(bag, "nebula", 4)
-	local have = table.concat(plan, ",")
-	local top4 = {}
-	for uid, pet in bag do
-		if uid ~= "nebula" and uid ~= "mystery" then
-			table.insert(top4, { uid, LuckMath.PedestalIncome(pet, 0, 0) })
+	-- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): the manual pen
+	-- rules HubServer's SetPedestals uses (shared/PedestalPlan.Place / Stale); Day 9's automatic plan is gone
+	local bag = {
+		a = { SpeciesId = "SkyChick", SizeTier = "Normal", MutMod = "None" },
+		b = { SpeciesId = "WindBunny", SizeTier = "Normal", MutMod = "None" },
+		c = { SpeciesId = "CloudPuppy", SizeTier = "Giant", MutMod = "None" },
+		eq = { SpeciesId = "NebulaDragon", SizeTier = "Normal", MutMod = "None" },
+		mystery = { SpeciesId = "NotAPet", SizeTier = "Normal" },
+	}
+	local function spaces(list)
+		local s = {}
+		for k = 1, WorldConfig.PEDESTALS_PER_PLOT do
+			s[k] = { PetUid = list[k] or "", PendingStardust = 0, LastTickUnix = 0 }
 		end
+		return s
 	end
-	table.sort(top4, function(a, b)
-		return a[2] > b[2]
-	end)
-	local right = #plan == 10 and plan[5] == "" and plan[10] == ""
-	local widest, widestUid = 0, ""
-	for k = 1, 4 do
-		right = right and bag[plan[k]] ~= nil and LuckMath.PedestalIncome(bag[plan[k]], 0, 0) >= top4[4][2]
-		if right and PedestalPlan.Need(bag[plan[k]]) > widest then
-			widest, widestUid = PedestalPlan.Need(bag[plan[k]]), plan[k]
-		end
-	end
-	check("pedestals: top 4 earners, equipped pet out, widest first", right and plan[1] == widestUid and not table.find(plan, "nebula"), have)
-	check("pedestals: same answer twice, empty bag, all ten", table.concat(PedestalPlan.Plan(bag, "nebula", 4), ",") == have
-		and table.concat(PedestalPlan.Plan({}, nil, 4), "") == "" and not table.find(PedestalPlan.Plan(bag, nil, 10), ""))
+	local P = PedestalPlan.Place
+	local four = spaces({ "a" }) -- 4 unlocked spaces, "a" on the first, "eq" equipped
+	check("pen: first free space, the space it stands on, a chosen space, emptying one", P(four, bag, "eq", 4, "b") == 2
+		and P(four, bag, "eq", 4, "a") == 1 and P(four, bag, "eq", 4, "b", 4) == 4 and P(four, bag, "eq", 4, "", 1) == 1)
+	check("pen: refuses the equipped pet, a pet not owned, an unknown species", select(2, P(four, bag, "eq", 4, "eq")) == "Unequip that pet first"
+		and select(2, P(four, bag, "eq", 4, "zz")) == "You don't own that pet" and select(2, P(four, bag, "eq", 4, "mystery")) == "You don't own that pet")
+	check("pen: refuses locked and malformed spaces", select(2, P(four, bag, "eq", 4, "b", 5)) == "That pen space is locked"
+		and P(four, bag, "eq", 4, "b", 0) == nil and P(four, bag, "eq", 4, "b", 1.5) == nil and P(four, bag, "eq", 4, "b", 0 / 0) == nil
+		and P(four, bag, "eq", 4, "b", "1") == nil and P(four, bag, "eq", 10, "b", 11) == nil and P(four, bag, "eq", 4, 7) == nil and P(four, bag, "eq", 4, "") == nil)
+	check("pen: a full pen says so, a chosen space still swaps", select(2, P(spaces({ "a", "b" }), bag, "eq", 2, "c")) == "Your pen is full"
+		and P(spaces({ "a", "b" }), bag, "eq", 2, "c", 2) == 2)
+	local stale = PedestalPlan.Stale(spaces({ "a", "gone", "eq", "", "b" }), bag, "eq")
+	check("pen: merged, deleted or equipped pets leave their space", table.concat(stale, ",") == "2,3", table.concat(stale, ","))
+	check("pen: no auto-fill, SetPedestals whitelisted", PedestalPlan.Plan == nil and Remotes.HubActions.SetPedestals == true)
 	for _, def in PetsConfig.List do
 		if not PetsConfig.Footprint[def.Id] then
 			check("footprint " .. def.Id, false)
@@ -291,25 +319,28 @@ local okAll, err = pcall(function()
 		end
 		return true
 	end
-	check("training: ring inside the pen, clear of the gate path and the nests", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
-		and math.abs(TR.Spot.X) + TR.Ring <= edge - 1 and TR.Spot.Z - TR.Ring > -(edge - 1) and clearOfNests(TR.Spot.X, TR.Spot.Z, TR.Ring + 0.2))
+	-- Day 17 (owner: "Training should be infront of the pen not inside of it"): ring, pinwheel and camera in front of the
+	-- front fence, inside the strip before the walk (out), clear of the gate path; the sign on the outside of the fence
+	local out = ph + 14.5
+	check("training: ring in front of the pen, clear of the gate path", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
+		and math.abs(TR.Spot.X) + TR.Ring <= ph and TR.Spot.Z + TR.Ring < -ph and TR.Spot.Z - TR.Ring > -out)
 	local rigL = WorldConfig.PlotCFrame(1):ToObjectSpace(WorldConfig.TrainRig(1))
-	local rigOk = clearOfNests(rigL.X, rigL.Z, 1.8)
+	local rigOk = true
 	for _, c in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
 		local p = rigL * Vector3.new(c[1] * 1.8, 0, c[2] * 1.8)
-		rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z > -(edge - 0.5) and clearOfNests(p.X, p.Z, 0.01)
+		rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z < -ph and p.Z > -out
 	end
-	check("training: pinwheel pedestal inside the front fence, clear of the gate path and the nests", rigOk)
-	check("training: sign on the front fence between the gate and the corner post", math.abs(TR.Sign.X) - TR.SignWidth / 2 - 0.15 >= Pen.Gate / 2
-		and math.abs(TR.Sign.X) + TR.SignWidth / 2 + 0.15 <= edge - 0.4 and TR.Sign.Z > -edge and TR.Sign.Z < -(edge - 1))
-	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= edge - 1 and math.abs(TR.Spot.Z + TR.Cam.Z) <= edge - 1
+	check("training: pinwheel pedestal in front of the fence, clear of the gate path", rigOk)
+	check("training: sign on the outside of the front fence between the gate and the corner post", math.abs(TR.Sign.X) - TR.SignWidth / 2 - 0.15 >= Pen.Gate / 2
+		and math.abs(TR.Sign.X) + TR.SignWidth / 2 + 0.15 <= edge - 0.4 and TR.Sign.Z < -ph and TR.Sign.Z > -ph - 1)
+	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= ph and TR.Spot.Z + TR.Cam.Z < -ph
 	for i in WorldConfig.Plots do
 		local s = WorldConfig.TrainSpot(i).Position
 		for j = i + 1, #WorldConfig.Plots do
 			spotsOk = spotsOk and (s - WorldConfig.TrainSpot(j).Position).Magnitude > 2 * hubC.StationRadius
 		end
 	end
-	check("training: camera at shoulder height inside the pen, 8 spots over 2 station radii apart", spotsOk)
+	check("training: camera at shoulder height in front of the pen, 8 spots over 2 station radii apart", spotsOk)
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	local built = plotsFolder ~= nil

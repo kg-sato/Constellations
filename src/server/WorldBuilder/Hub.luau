@@ -1,9 +1,14 @@
 --!strict
 -- Hub (S3): workspace.HubIsland (Model, Persistent).
 -- Flush 1 (core): Classic Stud Floor, floating-island underside + hanging rocks, rim + posts, invisible EdgeGuard,
--- SpawnLocation, runway + lamps, trees, bushes, clouds under the edges. Flush 2 (stations): LaunchPad (+ holo chevrons
--- rising to CorridorMath.ORIGIN), WingShop, DailyChest (S4 meshes from
--- ReplicatedStorage.Assets when inserted, primitives otherwise). Every layout coordinate comes from WorldConfig.Hub.
+-- SpawnLocation, runway, spawn medallion, marble walks, the back temple, clouds under the edges. Flush 2 (stations):
+-- LaunchPad (+ holo chevrons rising to CorridorMath.ORIGIN), WingShop and DailyChest in their marble shrines (the chest
+-- is the S4 mesh from ReplicatedStorage.Assets when inserted, primitives otherwise). Every layout coordinate comes from
+-- WorldConfig.Hub and WorldConfig.Plots.
+-- Day 17 (owner: "Fully go into the roman temple theme for the hub if you already decided for the front"): Gate_1 at the
+-- launch edge is a Roman temple front (Corridor.luau), so the whole hub follows it: a warm marble floor, marble walks,
+-- the station shrines facing each other across the back court and a temple closing the court, all in Gate_1's white
+-- marble, sky-blue frieze and gold, with braziers and a laurel wreath on the temple.
 -- The launch gateway torii over the runway end is SkyCorridor.SectionGates.Gate_1 (Corridor.luau).
 -- Z-fight rule: stacked parts sink 0.08-0.15 into what they stand on, trims overhang edges by 0.3, and any two
 -- same-facing faces that could overlap get different heights (see the per-part comments).
@@ -42,6 +47,16 @@ local C = {
 	Lamp = RGB(255, 236, 150),
 	Stone = RGB(232, 234, 242),
 	ArchBlue = RGB(160, 210, 245),
+	-- Day 17 Roman palette (Marble and Frieze are Gate_1's, Corridor.luau)
+	Floor = RGB(240, 230, 212),
+	Walk = RGB(252, 250, 246),
+	Marble = RGB(244, 242, 248),
+	Frieze = RGB(120, 186, 255),
+	ShopWall = RGB(176, 222, 255),
+	ChestFrieze = RGB(255, 140, 200),
+	ChestWall = RGB(255, 212, 234),
+	Laurel = RGB(110, 190, 85),
+	Flame = RGB(255, 150, 50),
 }
 
 local Hub = {}
@@ -85,6 +100,84 @@ local function chevron(parent: Instance, cf: CFrame, len: number, width: number,
 	end
 end
 
+-- Day 17 (owner: "Fully go into the roman temple theme for the hub"): the hub's temples speak Gate_1's language
+-- (Corridor.luau): white marble, a sky-blue frieze, gold bands, capitals and acroteria. One column: foot = its foot on
+-- the step it stands on; heights over it: base -0.1..0.8, shaft 0.7..h - 0.9, gold capital h - 1..h (1 wider than the
+-- shaft, so the entablature sits on gold). Base and shaft are solid, the capital is out of reach.
+local function column(parent: Instance, foot: CFrame, h: number, d: number)
+	Part({ Name = "ColumnBase", Size = Vector3.new(d + 0.8, 0.9, d + 0.8), CFrame = foot * CFrame.new(0, 0.35, 0), Color = C.Marble, Solid = true, Parent = parent })
+	Part({ Name = "Column", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h - 1.6, d, d), CFrame = foot * CFrame.new(0, 0.7 + (h - 1.6) / 2, 0) * Util.UPRIGHT, Color = C.Marble, Solid = true, Parent = parent })
+	Part({ Name = "Capital", Size = Vector3.new(d + 1, 1, d + 1), CFrame = foot * CFrame.new(0, h - 0.5, 0), Color = C.Gold, Parent = parent })
+end
+
+-- A temple roof on its columns, in cf's frame (front = local -Z): architrave, frieze, gold band, cornice and a pediment
+-- with a gold acroterion, from y0 (the capitals' top) over a w x d footprint centred on local Z zc. Layer heights scale
+-- with s; each layer is sunk 0.1 into the one under it and has its own width and depth, so no two faces share a plane.
+-- All decor (out of reach). Returns the pediment's bottom height and the Z of its front face.
+local function roof(parent: Instance, cf: CFrame, y0: number, zc: number, w: number, d: number, s: number, pedH: number, frieze: Color3): (number, number)
+	local y = y0 - 0.1
+	for _, l in {
+		{ "Architrave", 1.2, 0, C.Marble }, { "Frieze", 1.4, -0.4, frieze }, { "GoldBand", 0.4, 0.4, C.Gold }, { "Cornice", 0.9, 1.4, C.Marble },
+	} :: { { any } } do
+		local h = l[2] * s
+		Part({ Name = l[1], Size = Vector3.new(w + l[3], h, d + l[3]), CFrame = cf * CFrame.new(0, y + h / 2, zc), Color = l[4], Parent = parent })
+		y += h - 0.1
+	end
+	local half = (w + 1.2) / 2
+	for _, sx in { -1, 1 } do -- two wedges whose tall faces meet in the middle, slopes falling to the sides (as Gate_1)
+		Util.Wedge({ Name = "Pediment", Size = Vector3.new(d + 1.2, pedH, half), CFrame = cf * CFrame.new(sx * half / 2, y + pedH / 2, zc) * CFrame.Angles(0, -sx * math.pi / 2, 0), Color = C.Marble, Parent = parent })
+	end
+	local a = 1.4 * s
+	Part({ Name = "Acroterion", Size = Vector3.new(a, a, a), CFrame = cf * CFrame.new(0, y + pedH + 0.2, zc) * CFrame.Angles(0, 0, math.rad(45)), Color = C.Gold, Parent = parent })
+	return y, zc - (d + 1.2) / 2
+end
+
+-- A station shrine: a small open temple whose front (local -Z) faces the court; cf = the foot of its front centre on
+-- the floor. Heights over the floor: steps -0.1..0.4 and 0.3..0.8 (walkable), four columns on the upper step (capitals
+-- end at 12.8), then the roof (frieze in the station colour) up to about 21. Local X +-12, Z -3.5..12.5: the front
+-- columns stand at Z -0.5, the back ones at Z 10 with the back wall (station tint) between them; the front stays open
+-- between X +-7.9, so the court sees what stands inside. A gold medallion marks the pediment. Returns the step top.
+local function shrine(m: Model, cf: CFrame, frieze: Color3, wall: Color3): number
+	Part({ Name = "Step", Size = Vector3.new(24, 0.5, 16), CFrame = cf * CFrame.new(0, 0.15, 4.5), Color = C.Marble, Solid = true, Parent = m })
+	Part({ Name = "Step", Size = Vector3.new(22, 0.5, 14.5), CFrame = cf * CFrame.new(0, 0.55, 4.85), Color = C.Marble, Solid = true, Parent = m })
+	for _, x in { -9, 9 } do
+		for _, z in { -0.5, 10 } do
+			column(m, cf * CFrame.new(x, 0.8, z), 12, 2.2)
+		end
+	end
+	Part({ Name = "BackWall", Size = Vector3.new(16, 12.1, 1.2), CFrame = cf * CFrame.new(0, 6.75, 10), Color = wall, Solid = true, Parent = m })
+	local pedY, frontZ = roof(m, cf, 12.8, 4.75, 21.8, 13.9, 1, 4, frieze)
+	Part({ Name = "Medallion", Size = Vector3.new(1.5, 1.5, 0.4), CFrame = cf * CFrame.new(0, pedY + 1.5, frontZ - 0.15) * CFrame.Angles(0, 0, math.rad(45)), Color = C.Gold, Parent = m })
+	return 0.8
+end
+
+-- The temple closing the back court (cf = the floor top on its centre line, front = -Z toward the spawn): three steps
+-- (tops +0.7 / 1.4 / 2.1, local Z -10 / -8.6 / -7.2 to 7.5 / 7.3 / 7.1, so no two faces share a plane), six columns 16
+-- tall on the top step at local Z -4.5, a sky-blue cella wall with a gold door behind them, the roof (frieze, gold band,
+-- pediment) and on it two braziers (gold bowls with neon flames, HubAmbience adds the fire) and a laurel wreath round a
+-- gold star in the pediment. Steps, columns and the wall are solid, the rest is out of reach.
+local function buildTemple(parent: Instance, cf: CFrame)
+	local m = Util.Model("Temple", parent)
+	for i, st in { { 48, 0.3, -10, 7.5 }, { 45.2, 1.0, -8.6, 7.3 }, { 42.4, 1.7, -7.2, 7.1 } } do
+		Part({ Name = "Step" .. i, Size = Vector3.new(st[1], 0.8, st[4] - st[3]), CFrame = cf * CFrame.new(0, st[2], (st[3] + st[4]) / 2), Color = C.Marble, Solid = true, Parent = m })
+	end
+	for _, x in { -18, -10.8, -3.6, 3.6, 10.8, 18 } do
+		column(m, cf * CFrame.new(x, 2.1, -4.5), 16, 2.6)
+	end
+	Part({ Name = "Cella", Size = Vector3.new(37.2, 16.2, 1.6), CFrame = cf * CFrame.new(0, 10.1, 3.8), Color = C.ArchBlue, Solid = true, Parent = m })
+	Part({ Name = "Door", Size = Vector3.new(8, 11, 0.4), CFrame = cf * CFrame.new(0, 7.5, 2.85), Color = C.Gold, Parent = m })
+	local pedY, frontZ = roof(m, cf, 18.1, -0.75, 40.8, 11.5, 1.4, 7, C.Frieze)
+	for _, sx in { -1, 1 } do -- braziers on the cornice's front corners
+		local at = cf * CFrame.new(sx * 20.2, pedY, -6.2)
+		Cyl("BrazierBowl", at.Position - Vector3.new(0, 0.1, 0), 1.2, 2.6, C.Gold, m)
+		Ball("BrazierFlame", at.Position + Vector3.new(0, 1.7, 0), 1.9, C.Flame, m, Enum.Material.Neon)
+	end
+	-- the wreath: open at the top like a laurel crown, 0.05 in front of the pediment
+	local wreath = cf * CFrame.new(0, pedY + 2.7, frontZ - 0.3)
+	Util.Arc(m, wreath, 2.1, 2.1, math.rad(115), math.rad(425), 6, 0.6, 0.5, C.Laurel)
+	Part({ Name = "WreathStar", Size = Vector3.new(1.3, 1.3, 0.4), CFrame = wreath * CFrame.Angles(0, 0, math.rad(45)), Color = C.Gold, Parent = m })
+end
+
 local function buildCore(ctx: Ctx): Model
 	local WC = ctx.WorldConfig
 	local hub = WC.Hub
@@ -97,8 +190,9 @@ local function buildCore(ctx: Ctx): Model
 	local model = Util.Model("HubIsland")
 	Util.Stream(model, Enum.ModelStreamingMode.Persistent)
 
-	-- Floor: Classic Studs, top at hub.TopY.
-	local floor = Part({ Name = "Floor", Size = size, CFrame = CFrame.new(centre), Color = ctx.ZonesConfig.List[1].Colors.GroundTop, Solid = true, Shadow = false, Parent = model })
+	-- Floor: Classic Studs, top at hub.TopY. Day 17: warm marble instead of the zone's grass, so the green pens and the
+	-- white temples read apart on a phone
+	local floor = Part({ Name = "Floor", Size = size, CFrame = CFrame.new(centre), Color = C.Floor, Solid = true, Shadow = false, Parent = model })
 	Util.Studs(ctx, floor, "CheckerStud", 16)
 	model.PrimaryPart = floor
 
@@ -271,74 +365,10 @@ local function buildCore(ctx: Ctx): Model
 		chevron(model, CFrame.new(pad.X, top + 0.24, z1 + dz), 5, 0.9, 0.22, C.Arrow, nil, nil, 0.05)
 	end
 
-	-- Runway lamps (no lights: neon bulbs only, readable at any graphics quality), 8 studs either side of the centre.
-	for _, dz in { 5.5, 13.5 } do
-		local lz = z1 + dz
-		for _, sx in { -1, 1 } do
-			-- Day 5: a lantern post (LampPost + its Neon LampPostGlow) when the prop is installed
-			if not prop(ctx, "LampPost", CFrame.new(pad.X + sx * 8, top, lz), model) then
-				Cyl("LampPost", Vector3.new(pad.X + sx * 8, top - 0.1, lz), 4.6, 0.7, C.White, model)
-				Ball("Lamp", Vector3.new(pad.X + sx * 8, top + 4.9, lz), 1.6, C.Lamp, model, Enum.Material.Neon)
-			end
-		end
-	end
+	-- Day 17 (owner: "Too many small objects in the hub that you run into"): the runway lamps, trees and their solid trunks,
+	-- hedges, planters, benches, flag poles, crates and star statues are gone. What stands on the floor now are a few big
+	-- landmarks: the launch pad, the spawn medallion, the two station shrines and the temple at the back.
 
-	-- Trees (trunks solid), bushes and clouds under the island edges. Day 2 P5: every one is a mirrored pair across
-	-- X = 0 with the same scale and colour; yaws and side offsets mirror too (sx).
-	local function tree(x: number, z: number, s: number, pink: boolean, yaw: number)
-		local base = Vector3.new(x, top - 0.1, z)
-		-- owner 2026-12-07 (pixel style): voxel trees; the trunk stays as an invisible solid collider
-		local v = Util.Asset(ctx, "Props", if pink then "VoxTreePink" else "VoxTree")
-		local trunk = Cyl("Trunk", base, 5 * s, 1.4 * s, C.Trunk, model, true)
-		if v then
-			trunk.Transparency = 1
-			local _, ext = v:GetBoundingBox()
-			v:ScaleTo(9.5 * s / ext.Y)
-			v:PivotTo(CFrame.new(base) * CFrame.Angles(0, yaw, 0))
-			v.Name = "Tree"
-			v.Parent = model
-			return
-		end
-		local side = if x < 0 then -1 else 1
-		Ball("Leaves", base + Vector3.new(0, 5.6 * s, 0), 6 * s, C.Leaf, model)
-		Ball("Leaves", base + Vector3.new(side * 1.3 * s, 7.6 * s, 0.7 * s), 4 * s, C.Leaf2, model)
-	end
-	-- Day 9: behind the fences and on the launch edge, clear of the plots, the lane and Gate_1's pillars (+-74, -101)
-	for i, t in {
-		{ 94, -58, 1.05, false }, { 94, -12, 1.15, true }, { 46, 75, 1.35, false },
-		{ 92, 75, 1.22, true }, { 54, -94, 1.15, true }, { 92, -94, 1.2, false },
-	} :: { { any } } do
-		for _, sx in { -1, 1 } do
-			tree(sx * t[1], t[2], t[3], t[4], sx * i * 1.3)
-		end
-	end
-	for _, b in { { 12, 76 }, { 69, 68 }, { 94, -35 } } do
-		for _, sx in { -1, 1 } do
-			local bp = Vector3.new(sx * b[1], top, b[2])
-			-- Day 5: a trimmed stud hedge with flowers; the two offset cubes stay as the fallback
-			if not prop(ctx, "Hedge", CFrame.new(bp) * CFrame.Angles(0, sx * 0.3, 0), model, { Solid = true }) then
-				-- blocky bushes (pixel style): two offset cubes, heights 0.07 apart so no faces share a plane
-				Part({ Name = "Bush", Size = Vector3.new(3.6, 3.03, 3.6), CFrame = CFrame.new(bp + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, sx * 0.3, 0), Color = C.Leaf, Parent = model })
-				Part({ Name = "Bush", Size = Vector3.new(2.4, 2.1, 2.4), CFrame = CFrame.new(bp + Vector3.new(sx * 1.9, 0.9, 0.9)) * CFrame.Angles(0, sx * 0.75, 0), Color = C.Leaf2, Parent = model })
-			end
-		end
-	end
-	-- Day 5 lobby dressing (mirrored pairs across X = 0, clear of the walkways): planters at the plaza's corners, benches
-	-- beside the Daily Chest, pennants at the pad approach and behind the plaza, crates either side of the chest and two
-	-- star statues facing the spawn before the pad.
-	local chestAt: Vector3 = hub.DailyChest
-	local FLAGS = { RGB(255, 120, 205), RGB(80, 215, 255), RGB(255, 205, 70) }
-	for _, sx in { -1, 1 } do
-		for _, dz in { -10, 10 } do
-			prop(ctx, "Planter", CFrame.new(sx * 18.5, top, spawnPos.Z + dz), model, { Solid = true })
-		end
-		local turn = CFrame.Angles(0, math.pi, 0)
-		prop(ctx, "Bench", CFrame.new(sx * 10, top, chestAt.Z - 9), model, { Solid = true }) -- faces the plaza (-Z)
-		prop(ctx, "FlagPole", CFrame.new(pad.X + sx * (padR + 8), top, pad.Z + 14) * (if sx < 0 then turn else CFrame.identity), model, { Tint = FLAGS[if sx < 0 then 1 else 2] })
-		prop(ctx, "FlagPole", CFrame.new(sx * 20, top, spawnPos.Z + 18) * (if sx < 0 then turn else CFrame.identity), model, { Tint = FLAGS[3] })
-		prop(ctx, "Crates", CFrame.new(chestAt.X + sx * 10.5, top, chestAt.Z + 3) * CFrame.Angles(0, sx * 0.5, 0), model, { Solid = true })
-		prop(ctx, "StarStatue", CFrame.new(pad.X + sx * 14.5, top, pad.Z + padR + 11) * turn, model, { Solid = true }) -- front toward the spawn (+Z)
-	end
 	-- Day 12 (owner: "Have something covering the starting / main base so that its not just the edge of the world"): the
 	-- hub becomes the raised plaza of a big stepped-voxel island (tools/art/hub_surround.py; terraces, hills, cliffs,
 	-- waterfalls, trees, islets). One decor model, origin = the floor centre at the floor top; not walkable (EdgeGuard keeps
@@ -381,10 +411,9 @@ local function buildCore(ctx: Ctx): Model
 	end
 
 	-- Spawn Medallion Plaza (Day 2 P5): marble discs stepping up 0.04 at a time into gold / blue rings and a gold star
-	-- around the spawn, a smaller medallion under the Daily Chest, and stone walkways out to the stations and plots.
-	-- Heights over the floor top: plaza discs +0.30 .. +0.62 in 0.08 steps (above the runway's +0.22), compass bars +0.47 .. +0.53, chest
-	-- medallion +0.14 (under the chest trim), walkways +0.16 (under the runway, plaza, station platforms and plot slabs
-	-- they tuck 0.5 into; the frontage walks meet the lane edge to edge).
+	-- around the spawn (a Roman floor mosaic now), and marble walkways out to the court and the plots. Heights over the
+	-- floor top: plaza discs +0.30 .. +0.62 in 0.08 steps (above the runway's +0.22), compass bars +0.47 .. +0.53,
+	-- walkways +0.16 (under the plaza discs and the temple step they tuck 0.5 into).
 	local plazaR = 15
 	for i, d in { { 2 * plazaR, C.Stone }, { 2 * plazaR - 5, C.Gold }, { 2 * plazaR - 6.6, C.ArchBlue }, { 12, C.Stone }, { 9, C.Gold } } do
 		local disc = Cyl("Plaza", Vector3.new(spawnPos.X, top - 0.1, spawnPos.Z), 0.32 + 0.08 * i, d[1], d[2], model, true)
@@ -395,30 +424,30 @@ local function buildCore(ctx: Ctx): Model
 		local h, bottom = 0.57 + 0.04 * k, top - 0.1 - 0.02 * k -- bottoms staggered too
 		Part({ Name = "PlazaRay", Size = Vector3.new(0.7, h, 2 * plazaR - 8), CFrame = CFrame.new(spawnPos.X, bottom + h / 2, spawnPos.Z) * CFrame.Angles(0, k * math.pi / 4, 0), Color = C.Gold, Parent = model })
 	end
-	local chest: Vector3 = hub.DailyChest
-	local chestDisc = Cyl("ChestMedallion", Vector3.new(chest.X, top - 0.1, chest.Z), 0.24, 14, C.Stone, model, true)
-	chestDisc.Material = Enum.Material.Marble
-	local WALK = RGB(214, 220, 236)
+	-- Day 17 marble walks (top +0.16; their ends tuck 0.5 under the plaza discs and the temple's first step, the cross walks
+	-- meet the frontage walks edge to edge): the spine from the plaza south between the station shrines to the temple, a
+	-- cross walk from the plaza to each frontage walk, and a frontage walk along each plot column, 14.5 studs out from the
+	-- pen fronts so the training rings and cameras in front of the pens stay off it (WorldConfig.Train).
 	local function walk(x0: number, z0: number, x1: number, z1: number, w: number)
 		Part({
 			-- along X or along Z: the run length is exact (a max() with the width made short runs overlap the spines)
 			Name = "Walkway", Size = if math.abs(x1 - x0) > math.abs(z1 - z0) then Vector3.new(math.abs(x1 - x0), 0.3, w) else Vector3.new(w, 0.3, math.abs(z1 - z0)),
-			CFrame = CFrame.new((x0 + x1) / 2, top + 0.01, (z0 + z1) / 2), Color = WALK, Solid = true, Shadow = false, Parent = model,
+			CFrame = CFrame.new((x0 + x1) / 2, top + 0.01, (z0 + z1) / 2), Color = C.Walk, Material = Enum.Material.Marble, Solid = true, Shadow = false, Parent = model,
 		})
 	end
-	walk(chest.X, spawnPos.Z + plazaR - 0.5, chest.X, chest.Z - 6.5, 5) -- plaza -> chest medallion
-	-- Day 9: a frontage walk along the open side of the west and east plots, ending at the south lane before plots 5-8
-	local p1, p5 = WC.Plots[1].Center, WC.Plots[5].Center
-	local frontX = math.abs(p1.X) - plotHalf.X - 3
-	local laneZ = p5.Z - plotHalf.Z - 3
-	local laneEnd = math.abs(WC.Plots[8].Center.X) + plotHalf.X + 1
-	for _, sx in { -1, 1 } do
-		-- east: plaza -> Wing Shop front; west (Day 15, the shrine is gone): plaza -> the frontage walk of plots 1 and 3
-		local toX = if sx < 0 then frontX - 2.5 else math.abs(hub.WingShop.X) - 4
-		walk(sx * (plazaR - 0.5), hub.WingShop.Z, sx * toX, hub.WingShop.Z, 5)
-		walk(sx * frontX, p1.Z - plotHalf.Z, sx * frontX, laneZ - 2.5, 5)
+	local templeZ = centre.Z + hz - 10 -- the temple's centre line; its first step runs from templeZ - 10 to the back rim
+	walk(spawnPos.X, spawnPos.Z + plazaR - 0.5, spawnPos.X, templeZ - 9.5, 6)
+	local frontX = math.abs(WC.Plots[1].Center.X) - plotHalf.X -- every pen front faces the plaza from this X
+	local walkX = frontX - 14.5 - 2.5 -- frontage walk centre (5 wide)
+	local zMin, zMax = math.huge, -math.huge
+	for _, p in WC.Plots do
+		zMin, zMax = math.min(zMin, p.Center.Z - plotHalf.Z), math.max(zMax, p.Center.Z + plotHalf.Z)
 	end
-	walk(-laneEnd, laneZ, laneEnd, laneZ, 5)
+	for _, sx in { -1, 1 } do
+		walk(sx * (plazaR - 0.5), spawnPos.Z, sx * (walkX - 2.5), spawnPos.Z, 5)
+		walk(sx * walkX, zMin, sx * walkX, zMax, 5)
+	end
+	buildTemple(model, CFrame.new(centre.X, top, templeZ))
 	return model
 end
 
@@ -532,8 +561,12 @@ local function signAbove(m: Model, at: Vector3, title: string, sub: string, widt
 	Util.Sign(anchor, title, sub, width, height, 1.5, { Station = station }).MaxDistance = 140 -- Day 16: read from across the hub like Snipe's "Gun Shop"
 end
 
--- WingShop (REF-030): light-blue arch with gold bases, capitals, inner trim and keystone on a white platform, three
--- display stands with sample wings behind it; the opening faces the runway.
+-- WingShop. Day 17 (owner: "put the upgraders there aswell as daily rewards so you dont run into it" and "Fully go into
+-- the roman temple theme"): a marble shrine (shrine) on the east side of the back court, opening toward the spine walk
+-- (local -Z = toward X 0, the frame Flight/HubAmbience and HubServer's TeleportTo assume). It replaces the Day 5
+-- HubWingShop boutique mesh. Three display plinths inside (tops 2.3 over the floor at shop-frame X -5.5 / 0 / 5.5, Z 5.5,
+-- decor): HubAmbience stands the next three wing tiers on them (attribute Displays). The Root (Prompt, server
+-- StationRadius 14) sits at the shrine's open front.
 local function buildWingShop(ctx: Ctx): Model
 	local hub = ctx.WorldConfig.Hub
 	local top: number = hub.TopY
@@ -543,57 +576,32 @@ local function buildWingShop(ctx: Ctx): Model
 	local root = Util.Anchor("Root", Vector3.new(pos.X, top + 2.5, pos.Z), m)
 	m.PrimaryPart = root
 	local base = Vector3.new(pos.X, top, pos.Z)
-	local cf = CFrame.lookAt(base, base + Vector3.new(face, 0, 0)) -- local X = arch width, -Z = toward the runway
-	-- Day 5: the HubWingShop mesh is the whole boutique (arch with a winged crest, awning, shelves, three display
-	-- plinths, lanterns, bunting, crates); the client stands real wing tiers over the plinths (Flight/HubAmbience)
-	local asset = if prop(ctx, "HubWingShop", cf, m, { Solid = true, Name = "Visual" }) then nil else Util.Asset(ctx, "Props", "WingShopArch")
-	if m:FindFirstChild("Visual") then
-		m:SetAttribute("Displays", true)
-	elseif asset then
-		Util.FitWidth(asset, 18, 32, 24)
-		-- the S4 arch mesh opens along its local -X: turn it so the opening faces the runway like the shrine's
-		asset:PivotTo(cf * CFrame.Angles(0, -math.pi / 2, 0))
-		asset.Name = "Visual"
-		asset.Parent = m
-	else
-		-- local Y from the floor top: platform -0.12..0.48, bases 0.35..1.95, pillars 0.4..14.4, capitals 13.6..14.8
-		Part({ Name = "Platform", Size = Vector3.new(26, 0.6, 13), CFrame = cf * CFrame.new(0, 0.18, 3), Color = C.White, Solid = true, Shadow = false, Parent = m })
-		for _, sx in { -1, 1 } do
-			Part({ Name = "PillarBase", Size = Vector3.new(3.8, 1.6, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 1.15, 0), Color = C.Gold, Solid = true, Parent = m })
-			-- depth 3.2: front/back faces at +-1.6, never in the blue arc's +-1.5 / +-1.23 planes
-			Part({ Name = "Pillar", Size = Vector3.new(3, 14, 3.2), CFrame = cf * CFrame.new(sx * 9.5, 7.4, 0), Color = C.ArchBlue, Solid = true, Parent = m })
-			Part({ Name = "Capital", Size = Vector3.new(3.8, 1.2, 3.8), CFrame = cf * CFrame.new(sx * 9.5, 14.2, 0), Color = C.Gold, Parent = m })
-		end
-		local archFrame = cf * CFrame.new(0, 14.6, 0)
-		Util.Arc(m, archFrame, 9.5, 6, 0, math.pi, 7, 2.6, 3, C.ArchBlue)
-		Util.Arc(m, archFrame, 7.7, 4.4, 0, math.pi, 7, 0.8, 3.4, C.Gold)
-		Part({ Name = "Keystone", Size = Vector3.new(3.4, 3.6, 3.8), CFrame = archFrame * CFrame.new(0, 6.4, 0), Color = C.Gold, Parent = m })
-		for k, col in { C.WingA, C.WingB, C.WingC } do
-			local d = cf * CFrame.new((k - 2) * 5.5, 0, 5)
-			Cyl("Display", (d * CFrame.new(0, 0.4, 0)).Position, 1.8, 3, C.White, m, true)
-			for _, sz in { -1, 1 } do
-				local rot = if sz < 0 then CFrame.identity else CFrame.Angles(0, math.pi, 0)
-				Util.Wedge({ Name = "SampleWing", Size = Vector3.new(0.25, 1.8, 2.4), CFrame = d * CFrame.new(sz * 1.25, 3.6, 0) * CFrame.Angles(0, math.pi / 2, 0) * rot, Color = col, Parent = m })
-			end
-		end
+	local cf = CFrame.lookAt(base, base + Vector3.new(face, 0, 0))
+	local stepTop = shrine(m, cf, C.Frieze, C.ShopWall)
+	for _, x in { -5.5, 0, 5.5 } do
+		local h = 2.3 - stepTop + 0.1 -- sunk 0.1 into the step
+		Part({ Name = "Display", Size = Vector3.new(2.4, h, 2.4), CFrame = cf * CFrame.new(x, 2.3 - h / 2, 5.5), Color = C.Marble, Parent = m })
 	end
+	m:SetAttribute("Displays", true)
 	Util.Prompt(root, "WingShop", "Shop", "Wing Shop")
 	signAbove(m, pos, "WING SHOP", "New wings!", 17, 4.8, top + 20, "WingShop")
 	return m
 end
 
--- DailyChest (REF-054): white plinth with a gold trim; chest front (-Z local) toward the spawn.
+-- DailyChest (REF-054). Day 17: it stands inside a pink-friezed marble shrine on the west side of the back court, across
+-- from the Wing Shop (same frame rule: local -Z toward X 0), on the shrine's upper step 4.3 in from the open front, its
+-- front toward the court. The Root (Prompt) sits at the shrine's front like the Wing Shop's.
 local function buildDailyChest(ctx: Ctx): Model
 	local hub = ctx.WorldConfig.Hub
 	local top: number = hub.TopY
 	local pos: Vector3 = hub.DailyChest
-	local spawnPos: Vector3 = hub.Spawn.Position
 	local m = Util.Model("DailyChest")
 	local root = Util.Anchor("Root", Vector3.new(pos.X, top + 2.5, pos.Z), m)
 	m.PrimaryPart = root
-	local base = Vector3.new(pos.X, top, pos.Z)
-	local toward = Vector3.new(spawnPos.X, top, spawnPos.Z)
-	local cf = if (toward - base).Magnitude > 0.1 then CFrame.lookAt(base, toward) else CFrame.new(base)
+	local foot = Vector3.new(pos.X, top, pos.Z)
+	local frame = CFrame.lookAt(foot, foot + Vector3.new(if pos.X >= 0 then -1 else 1, 0, 0))
+	local cf = frame * CFrame.new(0, shrine(m, frame, C.ChestFrieze, C.ChestWall), 4.3) -- the chest's foot, front toward the court
+	local base = cf.Position
 	-- Day 5: the HubChest mesh is the chest on its own two-step dais (lid ajar with a glowing seam, gem lock, coins)
 	local asset = if prop(ctx, "HubChest", cf, m, { Solid = true, Name = "Visual" }) then nil else Util.Asset(ctx, "Props", "DailyChest")
 	if m:FindFirstChild("Visual") then

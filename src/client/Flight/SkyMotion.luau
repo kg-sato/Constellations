@@ -20,6 +20,7 @@ local CLOUDS: { [string]: Color3 } = {
 	RainbowCloudlands = Color3.fromRGB(255, 222, 244),
 	ThunderSpire = Color3.fromRGB(120, 138, 184),
 	MarsMagmaCore = Color3.fromRGB(226, 118, 86), -- Day 16: ash clouds
+	MountOlympus = Color3.fromRGB(255, 232, 190), -- Day 17: golden cumulus
 	Solar = Color3.fromRGB(255, 232, 196),
 	Storm = Color3.fromRGB(118, 92, 170),
 }

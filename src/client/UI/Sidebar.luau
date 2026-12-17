@@ -8,6 +8,8 @@
 -- Pets is Snipe's gold backpack plate, mounted into HUDController's right column (o.Right). Wings, Gifts, Daily and
 -- Settings are round minis in the Roblox top bar row like Snipe's top bar extras (CanvasGroup "Minis" in the
 -- TopbarSafeInsets gui o.Top). Built once: the layout pass sizes them, so a touch switch needs no rebuild.
+-- Day 17 (owner: "Move the pets UI to the left with the rest"): Pets left the right column and is the third big
+-- plate under Shop and Index, with its name like theirs.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -22,12 +24,12 @@ local ITEMS = {
 	Gifts = { Text = "Gifts", Icon = "icon_gift" },
 	Shop = { Text = "Shop", Icon = "icon_shop" },
 	Wings = { Text = "Wings", Icon = "icon_wings" },
-	Pets = { Text = "Pets", Icon = "icon_pets" }, -- Fluent 3D backpack, as Snipe's gold plate
+	Pets = { Text = "Pets", Icon = "icon_pets" }, -- Fluent 3D backpack
 	Index = { Text = "Index", Icon = "icon_index" },
 	Daily = { Text = "Daily", Icon = "icon_daily" },
 	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" } },
 }
-local BIG = { "Shop", "Index" } -- the left column, top to bottom
+local BIG = { "Shop", "Index", "Pets" } -- the left column, top to bottom
 local MINI = { "Wings", "Gifts", "Daily", "Settings" } -- the top bar row, left to right
 local ORDER = { "Shop", "Index", "Pets", "Wings", "Gifts", "Daily", "Settings" } -- Wave pops them in this order
 
@@ -39,7 +41,6 @@ local ORDER = { "Shop", "Index", "Pets", "Wings", "Gifts", "Daily", "Settings" }
 local SIZE, GAP = 0.13, 0.0154
 local RIM, RIM_TOP = 0.012, 0.02
 local PLATE = { Color3.fromRGB(104, 108, 122), Color3.fromRGB(46, 48, 58) } -- Snipe's plate: light grey top, near-black foot
-local GOLD = { Color3.fromRGB(250, 222, 96), Color3.fromRGB(247, 174, 36) } -- Day 16: Snipe's backpack plate
 local DISC = Color3.fromRGB(18, 18, 22) -- Day 16: Snipe's black top bar discs
 local MINI_H = 0.8 -- Day 16: a mini is this share of the top bar's height (touch: >= TOUCH_PX while the bar allows it)
 
@@ -51,7 +52,7 @@ local cells = {} -- name -> { Cell, Button, Badge }
 local hidden = {} -- name -> true while the tutorial keeps the cell away
 local opts = {}
 
--- look: "big" (grey plate, icon over its top, name across its foot), "gold" (the Pets plate) or "mini" (a round disc)
+-- look: "big" (grey plate, icon over its top, name across its foot) or "mini" (a round disc)
 local function makeButton(name, parent, look)
 	local item = ITEMS[name]
 	local cell = UITheme.frame(parent, { Name = name .. "Cell", Transparency = 1, ZIndex = 2 })
@@ -72,18 +73,10 @@ local function makeButton(name, parent, look)
 			label.ZIndex = b.ZIndex + 6
 		end
 	else
-		-- Day 16: Snipe's backpack plate and its top bar discs carry the icon alone, no name
-		local gold = look == "gold"
-		if gold then
-			UITheme.gradient(plate, GOLD, 90)
-		end
-		UITheme.corner(plate, if gold then 0.24 else 0.5)
+		-- Day 16: Snipe's top bar discs carry the icon alone, no name
+		UITheme.corner(plate, 0.5)
 		UITheme.stroke(plate, 0.05, nil, Enum.ApplyStrokeMode.Border)
-		if gold then
-			UITheme.gloss(plate, 0.1)
-		end
-		local s = if gold then 0.7 else 0.66
-		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(s, s), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
+		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.66, 0.66), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 		if label then
 			label:Destroy()
 		end
@@ -127,7 +120,7 @@ local function layoutMinis(mt)
 	minis.Position = UDim2.fromScale(0, 0.5)
 end
 
--- o: { OnOpen = fn(name), Right = the right column frame (gets the Pets plate), Top = the top bar ScreenGui (minis) }
+-- o: { OnOpen = fn(name), Top = the top bar ScreenGui (minis) }
 function Sidebar.Mount(parent, o)
 	if group and group.Parent then
 		return group
@@ -136,9 +129,6 @@ function Sidebar.Mount(parent, o)
 	group = UITheme.cluster(parent, "Sidebar", Vector2.new(0, 0), "pinned to the left safe edge", 3, true)
 	for _, name in BIG do
 		makeButton(name, group, "big")
-	end
-	if opts.Right then
-		makeButton("Pets", opts.Right, "gold")
 	end
 	if opts.Top then
 		minis = UITheme.cluster(opts.Top, "Minis", Vector2.new(0, 0.5), "pinned to the left end of the top bar row", 3, true)
@@ -227,7 +217,7 @@ function Sidebar.Group()
 	return group
 end
 
--- Day 16: a button's cell frame (HUDController places the Pets plate in its right column)
+-- a button's cell frame (TutorialClient rings the Pets button)
 function Sidebar.Cell(name)
 	local c = cells[name]
 	return c and c.Cell

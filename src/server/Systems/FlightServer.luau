@@ -59,6 +59,15 @@ local PAID_LANDING_GAP = 8 -- seconds between landings that roll pets and charge
 local MIN_PAID_FRAC = 0.25 -- a landing rolls pets only past this share of the launch's BaseMaxS (each cloud costs 15 %)
 local TIMING_WINDOW = 20 -- launches in the Perfect-rate window
 local PERFECT_SHARE = 0.8 -- more than this share of Perfect launches in a full window is shadow-scored
+-- Day 17 (owner: "dont automatically spawn the player on the flying section, spawn them mid flight, give them a good pet
+-- then a fast tutorial"): a new profile (ProfileManager IntroPending / IntroDone) starts in the air over Breeze Valley on
+-- a short flight the server sets, not on the pad. Its first LaunchRequest (sent by FlightClient once the loading screen
+-- is ready) starts it; power and timing are ignored. Its landing brings STARTER_PET instead of a roll (grantStarter).
+local INTRO_START_S = 60 -- past the hub edge: the first frame is open sky
+local INTRO_END_S = 440 -- stops short of the Rainbow Cloudlands gate (450): section 1 only
+local INTRO_STAMINA = 6 -- seconds before the dive (+0.4 s a ring, never past INTRO_END_S)
+local INTRO_WAIT = 45 -- s after the load: a client that never asks gets the pad, and the pet on its first paid landing
+local STARTER_PET = "BalloonPiglet" -- a Legendary of section 1: strong at the start, far below what section 2 on rolls
 
 type Run = {
 	RunId: string,
@@ -88,6 +97,8 @@ type Run = {
 	CloudTier: number, -- max(BestZone, EquippedWingTier) at launch: clouds of lower sections only burst (FlightClient)
 	HazardGraceUntil: number, -- os.clock() of the first-join cloud grace end (0 once the tutorial is done)
 	LandClock: number,
+	StartS: number, -- corridor distance the flight starts at (INTRO_START_S for the intro, else 0)
+	Intro: boolean, -- Day 17: the first-session intro flight
 }
 
 local ctx: any = nil
@@ -99,6 +110,7 @@ local lastPaid: { [Player]: number } = {}
 local joinClock: { [Player]: number } = {}
 local timingHist: { [Player]: { boolean } } = {}
 local sessionRuns: { [Player]: number } = {}
+local introTried: { [Player]: boolean } = {} -- Day 17: one intro start per session
 local charConns: { [Player]: { RBXScriptConnection } } = {}
 local playerConns: { [Player]: RBXScriptConnection } = {}
 local clouds: { any } = {}
@@ -274,7 +286,7 @@ local function sample(player: Player, run: Run): BasePart?
 	checkClouds(run, run.LastPos, pos)
 	run.LastPos = pos
 	local ps = CorridorMath.toCorridor(pos)
-	local reach = run.MaxSpeed * (os.clock() - run.StartClock) * REACH_MULT + REACH_SLACK
+	local reach = run.StartS + run.MaxSpeed * (os.clock() - run.StartClock) * REACH_MULT + REACH_SLACK
 	if ps > reach + POS_JUMP_SLACK then
 		shadow(player, "UpdateFlightTelemetry", "PositionJump")
 	end
@@ -329,11 +341,33 @@ local function revealSeconds(rolled: { any }): number
 	return longest + (if style == "Aerial" then 0 else num(PetsConfig.RevealPlunge, 0)) + INTERCEPT_SECONDS * math.max(0, #rolled - 1)
 end
 
+-- Day 17 (owner: "give them a good pet"): the first landing of a new profile (the intro flight, or the first paid landing
+-- when the intro never ran) brings STARTER_PET in the bag instead of a roll. IntroDone is saved in the same profile table
+-- as the pet, so a profile gets it once; saves from before Day 17 load with IntroDone = true (ProfileManager).
+local function grantStarter(player: Player, data: any): any
+	if type(data) ~= "table" or data.IntroDone ~= false then
+		return nil
+	end
+	local ok, pet = call("PetGachaServer", "GrantPet", player, STARTER_PET, "Normal", nil)
+	if not ok or type(pet) ~= "table" then
+		return nil
+	end
+	data.IntroDone = true
+	local pm = module("ProfileManager")
+	if pm then
+		pm.PushSnapshot(player, { "IntroDone" }) -- marks the save dirty: the pet and the flag go out in the next save
+	end
+	call("AnalyticsManager", "LogFunnel", player, "FirstLandingPetDrop")
+	local shown = table.clone(pet)
+	shown.Guaranteed = true -- the reveal says GUARANTEED, never a "1 in N" that was not rolled
+	return shown
+end
+
 local function land(player: Player, run: Run, claimedS: number)
 	sample(player, run)
 	local now = os.clock()
 	local elapsed = now - run.StartClock
-	local reach = run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK
+	local reach = run.StartS + run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK
 	local posCap = run.PosS + run.MaxSpeed * POS_LAG + REACH_SLACK
 	local cap = math.min(run.CurrentMaxS, reach, posCap)
 	if claimedS > cap + LANDING_REJECT_SLACK then
@@ -349,7 +383,7 @@ local function land(player: Player, run: Run, claimedS: number)
 	local token = bump(player)
 
 	-- landing farm guard: pet roll + Overdrive charge only for a plausibly long flight, at most one per 8 s
-	local plausible = elapsed >= finalS / math.max(1, run.MaxSpeed) * MIN_TIME_FRAC
+	local plausible = elapsed >= (finalS - run.StartS) / math.max(1, run.MaxSpeed) * MIN_TIME_FRAC
 	if not plausible then
 		shadow(player, "FlightEnded", "TooFast")
 	end
@@ -416,7 +450,10 @@ local function land(player: Player, run: Run, claimedS: number)
 	local rolled: { any } = {}
 	local newIds: { any } = {}
 	local okR: boolean, r: any, n: any = false, nil, nil
-	if paid then
+	local starter = if run.Intro or paid then grantStarter(player, data) else nil
+	if starter then
+		okR, r, n = true, { starter }, if starter.IsNew then { starter.SpeciesId } else {}
+	elseif paid then
 		okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, run.RunLuck + surgeLuck, nil)
 	end
 	if okR then
@@ -494,6 +531,8 @@ local function reject(player: Player, reason: string)
 	end
 end
 
+local beginRun: (Player, any, BasePart, number, number, number, number, string, number, boolean) -> () -- below onLaunch
+
 local function onLaunch(player: Player, powerPct: any, timing: any)
 	player:SetAttribute("LaunchRequests", (tonumber(player:GetAttribute("LaunchRequests")) or 0) + 1)
 	if type(powerPct) ~= "number" or powerPct ~= powerPct then
@@ -523,6 +562,16 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 	local root = rootPart(player)
 	if not root or not alive(player) then
 		reject(player, "NoCharacter")
+		return
+	end
+	-- Day 17: the intro flight, once a session and only while the saved IntroDone is false (no pad check, server budget)
+	if player:GetAttribute("IntroPending") == true and type(data) == "table" and data.IntroDone == false and not introTried[player] then
+		introTried[player] = true
+		player:SetAttribute("IntroPending", false)
+		lastLaunch[player] = now
+		local speed = num(WingsConfig.List[1].Speed, 60)
+		local baseS = math.min(INTRO_START_S + speed * INTRO_STAMINA, INTRO_END_S)
+		beginRun(player, data, root, speed, baseS, INTRO_END_S, INTRO_STAMINA, "Good", 1, true)
 		return
 	end
 	local pad = WorldConfig.Hub.LaunchPad :: Vector3
@@ -557,6 +606,16 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 	local wingPower = num(if type(data) == "table" then data.WingPower else player:GetAttribute("WingPower"), 0)
 	local maxSpeed, baseMaxS, staminaSeconds = LuckMath.FlightBudget(wingTier, power, timingName, wingPower, speedPctFor(player, data))
 	local hardMaxS = math.min(baseMaxS * LuckMath.HARD_MAX_MULT, ZonesConfig.CORRIDOR_LENGTH)
+	beginRun(player, data, root, maxSpeed, baseMaxS, hardMaxS, staminaSeconds, timingName, power, false)
+end
+
+-- The run, ActiveState Flying, LaunchConfirmed and the watchdog. intro = the Day 17 intro flight: it starts at
+-- INTRO_START_S, clouds never cost stamina, and LaunchConfirmed carries a 7th argument { Intro = true, StartS }.
+beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number, baseMaxS: number, hardMaxS: number,
+	staminaSeconds: number, timingName: string, power: number, intro: boolean)
+	local now = os.clock()
+	local startS = if intro then INTRO_START_S else 0
+	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
 	local run: Run = {
 		RunId = HttpService:GenerateGUID(false),
 		Seed = rng:NextInteger(1, 2147483646),
@@ -571,7 +630,7 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 		Pickups = 0,
 		PickupStardust = 0,
 		PickupCarry = 0,
-		LastTelemetryS = 0,
+		LastTelemetryS = startS,
 		LastTelemetryClock = now,
 		LastStamina = staminaSeconds,
 		Timing = timingName,
@@ -583,18 +642,22 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 		LastPos = root.Position,
 		CloudHit = {},
 		CloudTier = math.max(math.floor(num(if type(data) == "table" then data.BestZone else player:GetAttribute("BestZone"), 0)), wingTier),
-		HazardGraceUntil = if type(data) == "table" and data.TutorialDone == true then 0
+		HazardGraceUntil = if intro then math.huge
+			elseif type(data) == "table" and data.TutorialDone == true then 0
 			else (joinClock[player] or now) + num(EventsConfig.FirstJoinHazardGraceSeconds, 0) + JOIN_GRACE_SLACK,
 		LandClock = 0,
+		StartS = startS,
+		Intro = intro,
 	}
 	runs[player] = run
 	local token = bump(player)
 	setState(player, "Flying")
-	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds)
+	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds,
+		if intro then { Intro = true, StartS = startS } else nil)
 	call("AnalyticsManager", "LogFunnel", player, "FirstTimingLaunch")
 
 	-- watchdog: a client that never reports FlightEnded lands at its last plausible telemetry distance
-	task.delay(hardMaxS / math.max(1, maxSpeed) + WATCHDOG_SLACK, function()
+	task.delay((hardMaxS - startS) / math.max(1, maxSpeed) + WATCHDOG_SLACK, function()
 		if tokens[player] == token and runs[player] == run and run.Phase == "Flying" and player.Parent == Players then
 			land(player, run, run.LastTelemetryS)
 		end
@@ -644,7 +707,7 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		return
 	end
 	local elapsed = os.clock() - run.StartClock
-	if item.S > run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK or item.S > run.CurrentMaxS + CLAIM_AHEAD_SLACK then
+	if item.S > run.StartS + run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK or item.S > run.CurrentMaxS + CLAIM_AHEAD_SLACK then
 		shadow(player, "PickupClaim", "BeyondReach")
 		fail()
 		return
@@ -779,6 +842,7 @@ local function onPlayerRemoving(player: Player)
 	joinClock[player] = nil
 	timingHist[player] = nil
 	sessionRuns[player] = nil
+	introTried[player] = nil
 end
 
 -- public API (CONTRACTS 7) ------------------------------------------------------------------------------------------
@@ -856,6 +920,17 @@ function FlightServer.Init(c: any)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, p in Players:GetPlayers() do
 		onPlayerAdded(p)
+	end
+	-- Day 17: a client that never asks for its intro flight (no FlightClient) gets the pad after INTRO_WAIT
+	local pm = module("ProfileManager")
+	if pm and pm.Loaded then
+		pm.Loaded:Connect(function(player: Player, _data: any)
+			task.delay(INTRO_WAIT, function()
+				if player.Parent == Players and player:GetAttribute("IntroPending") == true then
+					player:SetAttribute("IntroPending", false)
+				end
+			end)
+		end)
 	end
 end
 

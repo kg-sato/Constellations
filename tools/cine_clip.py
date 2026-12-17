@@ -20,7 +20,7 @@ opts = dict(a.split("=", 1) for a in args[1:] if "=" in a)
 DEV = opts.get("dev", "pc_16x9")
 STEP = float(opts.get("step", 0.25))
 FILM = opts.get("film", "1") != "0"
-SCALE = {"Normal": 1, "Giant": 1.75, "Colossal": 2.5}
+SCALE = {"Normal": 1, "Massive": 1.75, "Giant": 1.75, "Colossal": 2.5}
 
 
 def pet(sp, rar, size="Normal"):
@@ -35,7 +35,7 @@ CASES = {
     "unbox": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "PLAYTIME GIFT", "Pets": [pet("CloudPuppy", "Rare")], "Tiles": TILES[:1]}},
     "unbox3": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x3 GIFTS", "Pets": [pet("SkyChick", "Common"), pet("ThunderOwl", "Rare"), pet("CosmicLion", "Legendary")]}},
     "grand": {"Kind": "Unbox", "Data": {"Skin": "Grand", "Title": "DAY 7 GRAND REWARD", "Pets": [pet("CosmicLion", "Legendary")], "Tiles": TILES[:1]}},
-    "merge": {"Kind": "Merge", "Data": {"SpeciesId": "SkyChick", "SizeTier": "Giant", "MutMod": "None"}},
+    "merge": {"Kind": "Merge", "Data": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None"}},
     "colossal": {"Kind": "Merge", "Data": {"SpeciesId": "NebulaDragon", "SizeTier": "Colossal", "MutMod": "None"}},
     "index": {"Kind": "Index", "Data": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000}},
     "index6": {"Kind": "Index", "Data": {"ZoneId": 6, "Reward": "Speed", "Stardust": 4e7}},

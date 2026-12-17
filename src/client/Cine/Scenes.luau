@@ -453,13 +453,19 @@ end
 
 local Merge = { Weight = "Scene", SkipAfter = 0.8, Hold = 0.9 }
 
+-- Day 17: nine sizes; the top three get the longer pull, the bigger shake and the light pillar the old Colossal had
+local function bigMerge(data): boolean
+	local s = PetsConfig.Sizes[data.SizeTier or ""]
+	return s ~= nil and s.Rank >= 7
+end
+
 function Merge.Seconds(data, full)
-	return if not full then 2.2 elseif data.SizeTier == "Colossal" then 4.2 else 3.4
+	return if not full then 2.2 elseif bigMerge(data) then 4.2 else 3.4
 end
 
 local function mergeGeom(data)
 	local big = rpOf(data.SpeciesId, data.SizeTier, data.MutMod)
-	local small = rpOf(data.SpeciesId, if data.SizeTier == "Colossal" then "Giant" else "Normal", data.MutMod)
+	local small = rpOf(data.SpeciesId, if PetsConfig.Sizes[data.From or ""] then data.From else "Normal", data.MutMod)
 	local w, ws = petWidth(big), petWidth(small)
 	return big, small, w, ws
 end
@@ -480,8 +486,8 @@ end
 
 local function mergeTitle(st)
 	local def = PetsConfig.Get(st.data.SpeciesId)
-	local size = PetsConfig.Sizes[st.data.SizeTier or "Giant"] or PetsConfig.Sizes.Giant
-	local pair = if st.data.SizeTier == "Colossal" then { hex("#FFC39A"), hex("#F0622E") } else { hex("#FFF3A8"), hex("#F4B93F") }
+	local size = PetsConfig.Sizes[st.data.SizeTier or ""] or PetsConfig.Sizes.Massive
+	local pair = size.Pair
 	st.cine.Title({ Line1 = "MERGED!", Line2 = string.upper((st.data.SizeTier or "") .. " " .. ((def and def.Name) or "")), Chips = { "x" .. size.IncomeMult .. " INCOME" }, Pair = pair })
 end
 
@@ -521,7 +527,7 @@ function Merge.Beats(st)
 	st.sfx("Whirl")
 	pcall(st.rs.Implode, F + UP * (0.5 * w), 1.6 * r, color, 1.0, (st.at(0, 0, 10) - st.origin.Position).Unit)
 	pcall(st.rs.Summon, F + UP * 0.1, r, color, 1.6)
-	local pull = if st.data.SizeTier == "Colossal" then 1.8 else 1.0
+	local pull = if bigMerge(st.data) then 1.8 else 1.0
 	local t0 = os.clock()
 	while os.clock() - t0 < pull do
 		local u = (os.clock() - t0) / pull
@@ -554,10 +560,10 @@ function Merge.Beats(st)
 	st.burst("MergeSlam", slamLayers, CFrame.new(F + UP * 0.3), color, math.clamp(w / 5, 0.8, 2))
 	confetti(st, "Merge", F + UP * w * 0.5, color, WHITE, 12)
 	st.ui.Flash(color, 0.3)
-	st.shake(if st.data.SizeTier == "Colossal" then 1.8 else 1.4, 0.4)
+	st.shake(if bigMerge(st.data) then 1.8 else 1.4, 0.4)
 	FXKit.pulse(F + UP * 3, color, 24, 0.5)
 	FXKit.kick(0.5, 0.35, color)
-	if st.data.SizeTier == "Colossal" then
+	if bigMerge(st.data) then
 		FXKit.pillar(CFrame.lookAt(F - UP, F + UP * 70), color, 60, 12, 1.4)
 	end
 	st.sfx("LandingBoom")

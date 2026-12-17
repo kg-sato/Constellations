@@ -15,7 +15,7 @@ REW = {"Stardust": 1234, "WingPower": 56}
 CASES = {  # payload, capture seconds after the reveal starts
     "common": ([pet("SkyChick", "Common")], [0.6, 1.3, 2.0, 3.2]),
     "legendary": ([pet("CosmicLion", "Legendary")], [1.0, 1.8, 2.4, 3.4, 4.6]),
-    "mythic": ([pet("StormDragon", "Mythic", "Giant", 1.75)], [1.2, 2.2, 3.1, 4.2, 5.6]),
+    "mythic": ([pet("StormDragon", "Mythic", "Massive", 1.75)], [1.2, 2.2, 3.1, 4.2, 5.6]),
     "secret": ([pet("NebulaDragon", "Secret")], [1.5, 3.0, 4.0, 4.6, 6.0, 8.0]),
     "multi": ([pet("SkyChick", "Common"), pet("ThunderOwl", "Rare", mut="Cosmic"), pet("CosmicLion", "Legendary")], [0.5, 1.3, 3.0, 5.0, 6.5]),
 }

@@ -138,13 +138,16 @@ function OddsScreen.Build(body, args, api)
 	local legend = Kit.text(side, { Name = "Legend", Text = "", Rect = { 0.5, 0.965, 0.98, 0.06 }, Stroke = 0.12 })
 	legend.Visible = not compact -- under 12 px and cut on a short phone panel
 	legend.RichText = true
-	do
-		local UIText = require(script.Parent:WaitForChild("UIText"))
+	-- Day 17: the legend follows the section shown: its window's rarities from Rare up, and Secret
+	local UIText = require(script.Parent:WaitForChild("UIText"))
+	local function legendFor(zone: number): string
 		local parts = {}
-		for _, r in { "Rare", "Epic", "Legendary", "Mythic", "Secret" } do
-			table.insert(parts, string.format('<font color="%s">●</font>%s', UIText.hex(PetsConfig.Rarities[r].Color), string.sub(r, 1, if narrow or d.W < 520 then 1 else 3)))
+		for _, r in PetsConfig.RarityOrder do
+			if PetsConfig.Rarities[r].Tier >= PetsConfig.Rarities.Rare.Tier and PetsConfig.InWindow(zone, r) then
+				table.insert(parts, string.format('<font color="%s">●</font>%s', UIText.hex(PetsConfig.Rarities[r].Color), string.sub(r, 1, if narrow or d.W < 520 then 2 else 3)))
+			end
 		end
-		legend.Text = table.concat(parts, " ")
+		return table.concat(parts, " ")
 	end
 
 	-- size, variant and sky-event odds: the same config the server rolls from (PetsConfig / EventsConfig)
@@ -242,7 +245,9 @@ function OddsScreen.Build(body, args, api)
 		count = math.clamp(count, 0, pityMax)
 		pity.Set(count / math.max(pityMax, 1))
 		pityText.Text = (if compact then "PITY " else "") .. string.format("%d / %d", count, pityMax)
-		pityNote.Text = string.format(if stacked then "Legendary+ in %d" else "Guaranteed Legendary+ in %d rolls", math.max(0, pityMax - count))
+		local rung = PetsConfig.RarityOrder[PetsConfig.RareTier(S.Zone)] -- Day 17: pity guarantees the section's rare rung
+		pityNote.Text = string.format(if stacked then "%s+ in %d" else "Guaranteed %s+ in %d rolls", rung, math.max(0, pityMax - count))
+		legend.Text = legendFor(S.Zone)
 		-- history: newest first
 		local h = if type(res) == "table" and type(res.rollHistory) == "table" then res.rollHistory else (Kit.Profile().RollHistory or {})
 		local n = #h

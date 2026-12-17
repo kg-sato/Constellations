@@ -209,9 +209,10 @@ end
 
 -- Day 16 (owner: "just say the odds are different from what they are. Its for added effect, only paid eggs need
 -- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is a shown N, not the true one.
--- Day 17: shown N = 100 x the rarity's base 1-in (Rarities.Chance, the same in every section, so a Secret always reads
--- 1 in 1M), times how much rarer the size and mutation are than a Normal, plain pet. pet = { Rarity or SpeciesId,
--- SizeTier, MutMod }; without a known rarity, 100 x the true n. Rolls, saves and the RareDrop thresholds keep the true
+-- Day 17 (owner: "The default for commons should be 1in5 ... Secret should be 1in 5mil", "It should be exponential"):
+-- shown N = the rarity's Shown N (a range climbs from the first to the last section of the rarity's window, so Uncommon
+-- reads 1 in 10 in section 1 and 1 in 20 in section 8), times the size's and the mutation's Shown multipliers (2x-20x).
+-- pet = { Rarity or SpeciesId, SizeTier, MutMod }; without a known rarity, the true n. Rolls, saves and the RareDrop thresholds keep the true
 -- N, and the Odds screen (FormatChance) keeps the true percentages: Robux luck items (VIP, potions) put pet rolls under
 -- Roblox's paid random items rule. A paid egg must print true odds.
 function LuckMath.ShownOneIn(n: number?, pet: any?): number
@@ -219,14 +220,23 @@ function LuckMath.ShownOneIn(n: number?, pet: any?): number
 	local rar = PetsConfig.Rarities[if type(pet) == "table" and pet.Rarity then pet.Rarity elseif def then def.Rarity else ""]
 	if not rar then
 		local v = tonumber(n) or 1
-		return 100 * math.max(if v == v then v else 1, 1)
+		return math.max(if v == v then v else 1, 1)
 	end
-	local size = if type(pet.SizeTier) == "string" and PetsConfig.Sizes[pet.SizeTier] then pet.SizeTier else "Normal"
-	local mut = if type(pet.MutMod) == "string" and PetsConfig.Mutations[pet.MutMod] then pet.MutMod else "None"
-	local event = if mut ~= "None" and not PetsConfig.Mutations[mut].Tier then mut else nil
-	local m = LuckMath.MutationChance(mut, event) / LuckMath.MutationChance("None", nil)
-	local s = LuckMath.SizeChance(size) / LuckMath.SizeChance("Normal")
-	return 100 / (rar.Chance * math.max(s * m, 1e-12))
+	local size = PetsConfig.Sizes[if type(pet.SizeTier) == "string" then PetsConfig.SizeAlias[pet.SizeTier] or pet.SizeTier else ""]
+	local mut = PetsConfig.Mutations[if type(pet.MutMod) == "string" then pet.MutMod else ""]
+	local lo, hi = rar.Shown[1], rar.Shown[2]
+	local base = lo
+	if hi ~= lo and def then
+		local first, last = nil, nil
+		for s = 1, 16 do
+			if PetsConfig.InWindow(s, def.Rarity) then
+				first, last = first or s, s
+			end
+		end
+		local f = if first and last and last > first then math.clamp((def.Section - first) / (last - first), 0, 1) else 0
+		base = math.floor(lo * (hi / lo) ^ f + 0.5)
+	end
+	return base * (if size then size.Shown else 1) * (if mut then mut.Shown or 1 else 1)
 end
 
 -- N of "1 in N": 2.1, 45, 3.21K, 133M

@@ -14,7 +14,7 @@ def pet(uid, sp, rar, size, scale, mut):
 CASES = {
     "mythic": ({"FinalS": 2650, "ZoneId": 6, "RolledPets": [pet("q1", "StarlightPhoenix", "Mythic", "Colossal", 2.5, "Rainbow")],
                 "NewIndexIds": ["StarlightPhoenix"], "Breakthrough": None, "Rewards": {"Stardust": 123456, "WingPower": 7890}}, [3, 9]),
-    "landing": ({"FinalS": 1500, "ZoneId": 3, "RolledPets": [pet("q2", "LightningGriffin", "Epic", "Giant", 1.75, "Golden"),
+    "landing": ({"FinalS": 1500, "ZoneId": 3, "RolledPets": [pet("q2", "LightningGriffin", "Epic", "Massive", 1.75, "Golden"),
                  pet("q3", "SkyChick", "Common", "Normal", 1, "None"), pet("q4", "ThunderOwl", "Rare", "Normal", 1, "Cosmic")],
                  "NewIndexIds": ["LightningGriffin", "ThunderOwl"],
                  "Breakthrough": {"ZoneId": 3, "Name": "Thunder Spire", "GuaranteedRarityMin": "Rare", "UnlockAutoDelete": True},

@@ -200,7 +200,7 @@ function Cinematics.Offer(action, info, toastText)
 		local owned = State.Profile.OwnedPets
 		local pet = type(owned) == "table" and info.Uid and owned[info.Uid]
 		local mut = if type(pet) == "table" and type(pet.MutMod) == "string" then pet.MutMod else "None"
-		return Cinematics.Request("Merge", { Uid = info.Uid, SpeciesId = info.SpeciesId, SizeTier = info.SizeTier, MutMod = mut }, { Toast = toastText })
+		return Cinematics.Request("Merge", { Uid = info.Uid, SpeciesId = info.SpeciesId, SizeTier = info.SizeTier, From = info.From, MutMod = mut }, { Toast = toastText })
 	elseif action == "ClaimIndexReward" and tonumber(info.ZoneId) then
 		return Cinematics.Request("Index", { ZoneId = tonumber(info.ZoneId), Reward = info.Reward, Stardust = tonumber(info.Stardust) or 0 }, { Toast = toastText })
 	elseif action == "ClaimPlaytime" and type(info.Opened) == "table" then

@@ -12,6 +12,7 @@ local function cfg(n)
 end
 local World, Wings, Shop = cfg("WorldConfig"), cfg("WingsConfig"), cfg("ShopConfig")
 local Events = cfg("EventsConfig")
+local LuckMath = require(RS.Shared.LuckMath:Clone())
 local rng = Random.new(OPT.seed)
 
 local old = RS:FindFirstChild("BotLog")
@@ -383,6 +384,23 @@ local function hub()
 	end
 	if num("RunsCompleted") % 3 == 0 and num("PetCount") > 0 then
 		act("EquipBest")
+		-- Day 17: the pen no longer fills itself; like a player, put the best bag pets on the spaces (best on space 1)
+		local list, eq = {}, prof.EquippedPets and prof.EquippedPets[1]
+		for uid, pet in prof.OwnedPets do
+			if uid ~= eq and type(pet) == "table" then
+				table.insert(list, { uid, LuckMath.PedestalIncome(pet, 0, 0) })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a[2] > b[2]
+		end)
+		for k = 1, math.min(num("MaxPedestals"), #list) do
+			local rec = prof.PlotSlots[k]
+			if not (type(rec) == "table" and rec.PetUid == list[k][1]) then
+				act("SetPedestals", { Uid = list[k][1], Slot = k })
+				task.wait(0.35) -- the pen's own 0.3 s cooldown
+			end
+		end
 	end
 	mode = "other"
 end

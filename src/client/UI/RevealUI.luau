@@ -49,7 +49,6 @@ local INCOME = { Color3.fromRGB(170, 255, 120), Color3.fromRGB(60, 235, 50) }
 local PILL_INK = Color3.fromRGB(34, 34, 42)
 local NEW_PAIR = { Color3.fromRGB(255, 196, 40), Color3.fromRGB(250, 150, 10) }
 local NEW_TILT = -10
-local SIZE_COLOR = { Giant = Color3.fromRGB(176, 84, 255), Colossal = Color3.fromRGB(255, 196, 40) }
 
 local gui = nil
 local el = {}
@@ -461,7 +460,7 @@ function RevealUI.Mount(playerGui)
 		-- QA seam (reward captures): QAPet = "one" shows the odds and one pet card, "three" three cards, "" hides them
 		lp:GetAttributeChangedSignal("QAPet"):Connect(function()
 			local qa = tostring(lp:GetAttribute("QAPet") or "")
-			local lion = { Uid = "qa1", SpeciesId = "CosmicLion", Rarity = "Legendary", SizeTier = "Giant", MutMod = "Golden", IsNew = true, OneIn = 62 }
+			local lion = { Uid = "qa1", SpeciesId = "CosmicLion", Rarity = "Legendary", SizeTier = "Massive", MutMod = "Golden", IsNew = true, OneIn = 62 }
 			-- Day 16: a real reveal turns the thumbstick and jump button off (CutsceneClient.setHud); so does the capture
 			game:GetService("GuiService").TouchControlsEnabled = qa ~= "one" and qa ~= "three"
 			local hudGui = playerGui:FindFirstChild("HUD") -- and the HUD (its tutorial line sat over the odds)
@@ -542,10 +541,15 @@ end
 
 -- rolledPet = CONTRACTS RolledPet { Uid, SpeciesId, Rarity, SizeTier, Scale, MutMod, IsNew, AutoDeleted }
 -- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): how long the "1 in N" climbs.
--- A long shot climbs longer: 1 in 2 about 1.1 s, 1 in 1K 1.9 s, 1 in 1M 2.8 s (of the shown N, LuckMath.ShownOneIn).
+-- Day 17 (owner: "it should take 5 seconds minimum, modifiers and rarity make it scale up"): 5 s at the least, 0.7 s
+-- more for every power of ten of the shown N (LuckMath.ShownOneIn: rarity x size x mutation), 11 s at most: 1 in 5
+-- 5 s, 1 in 1K 6.6 s, 1 in 5M 9.2 s, 1 in 1B 10.8 s. A Guaranteed or auto-deleted pet keeps the old short climb.
 function RevealUI.OddsSeconds(n, pet)
-	n = LuckMath.ShownOneIn(tonumber(n) or 1, pet)
-	return math.clamp(1 + 0.3 * math.log10(math.max(n, 1)), 1, 3)
+	n = math.max(LuckMath.ShownOneIn(tonumber(n) or 1, pet), 1)
+	if type(pet) == "table" and (pet.Guaranteed or pet.AutoDeleted) then
+		return math.clamp(1 + 0.3 * math.log10(n), 1, 3)
+	end
+	return math.clamp(4.5 + 0.7 * math.log10(n), 5, 11)
 end
 -- the climb itself: 1 in N^(u^1.6), so it goes through the powers of ten at a steadily quickening rate, creeping at first
 -- and racing at the end. A WakeReveal tick lands on each power of ten (OddsTicks).
@@ -571,11 +575,6 @@ local function tinted(text, color)
 	return string.format('<font color="#%s">%s</font>', color:ToHex(), text)
 end
 
--- "+1.5/s", "+40/s", "+1.2K/s"
-local function rate(v)
-	return "+" .. (if v >= 100 then UITheme.fmtShort(v) else (string.gsub(string.format("%.1f", v), "%.0$", ""))) .. "/s"
-end
-
 local function fillCard(c, rolledPet, i, n)
 	local def = PetsConfig.Get(tostring(rolledPet.SpeciesId or ""))
 	local rarName = if PetsConfig.Rarities[rolledPet.Rarity] then rolledPet.Rarity else "Common"
@@ -588,8 +587,8 @@ local function fillCard(c, rolledPet, i, n)
 		table.insert(words, tinted(string.upper(PetsConfig.MutLabel(mutId)), mut.Color))
 	end
 	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
-	if SIZE_COLOR[rolledPet.SizeTier] then
-		table.insert(words, tinted(string.upper(rolledPet.SizeTier), SIZE_COLOR[rolledPet.SizeTier]))
+	if size ~= PetsConfig.Sizes.Normal then
+		table.insert(words, tinted(string.upper(rolledPet.SizeTier), size.Pair[2]))
 	end
 	table.insert(words, tinted(string.upper(rarName), UITheme.shade(rar.Color, 0.2)))
 	c.Small.Text = table.concat(words, " ")
@@ -599,15 +598,13 @@ local function fillCard(c, rolledPet, i, n)
 	end
 	c.Name.Text = string.upper(if def then def.Name else tostring(rolledPet.SpeciesId or "???"))
 
-	-- the green income, then one dark pill: the roll's odds and the income multiplier (size x mutation)
-	c.Income.Text = if def then rate(LuckMath.PedestalIncome(rolledPet)) else ""
-	local mult = size.IncomeMult * (if mut then mut.IncomeMult else 1)
-	local multText = if mult > 1 then string.format(' <font color="#FFC628">x%g</font>', mult) else ""
+	-- Day 17 (owner: "Too much bulk ... it should only say the rarity and chances"): no income or multiplier on the card,
+	-- only the rarity line above the name and one dark pill with the roll's odds
+	c.Income.Text = ""
 	local oneIn = tonumber(rolledPet.OneIn)
 	local pill = if rolledPet.AutoDeleted then "AUTO-DELETED"
 		elseif rolledPet.Guaranteed then "GUARANTEED"
-		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, rolledPet)) .. multText
-		elseif mult > 1 then string.format("x%g", mult)
+		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, rolledPet))
 		else nil
 	c.PillText.Text = pill or ""
 	c.Pill.Visible, c.PillText.Visible = pill ~= nil, pill ~= nil
@@ -727,24 +724,17 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 			best, bestRarity, bestPet = n, p.Rarity, p
 		end
 	end
-	local A = el.SumAmounts
-	for i, s in { { A.Stardust, tonumber(rewards.Stardust) or 0 }, { A.Wing, tonumber(rewards.WingPower) or 0 } } do
-		local a, value = s[1], s[2]
+	-- Day 17 (owner: "Remove the Best hatch, Stats, and things under it, it should only say the rarity and chances"): no
+	-- count-ups and no boost chips; one line, the rarest roll's rarity and its "1 in N", where the amounts were
+	for _, a in el.SumAmounts do
 		a.Row.Visible = false
-		a.Amount.Text = "+0"
-		task.delay(0.12 + (i - 1) * 0.13, function()
-			if summaryToken ~= tok or not inSummary then
-				return
-			end
-			a.Row.Visible = true
-			UITheme.pop(a.Row, 0.35, 0.34)
-			UITheme.countTo(a.Amount, 0, value, 0.9, { Prefix = "+" })
-		end)
 	end
 	el.SumBest.Visible = false
+	el.SumBest.Position = UDim2.fromScale(0.5, 0.47)
+	el.SumBest.Size = UDim2.fromScale(0.9, 0.2)
 	if best > 0 then
 		local r = bestRarity and PetsConfig.Rarities[bestRarity]
-		el.SumBest.Text = (if r then "BEST: " .. string.upper(tostring(bestRarity)) else "BEST PET") .. "  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(best, bestPet))
+		el.SumBest.Text = (if r then string.upper(tostring(bestRarity)) .. "  " else "") .. "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(best, bestPet))
 		el.SumBest.TextColor3 = if r then UITheme.shade(r.Color, 0.2) else C.White
 		task.delay(0.38, function()
 			if summaryToken == tok and inSummary then
@@ -770,8 +760,8 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	if luck > 1.001 then
 		table.insert(tags, { Text = (if UIText.mult then UIText.mult(luck) else string.format("x%.2f", luck)) .. " Luck", Kind = "Lime", Icon = "icon_luck" })
 	end
-	el.Boosts.Visible = #tags > 0
-	local count = math.min(#tags, 4)
+	el.Boosts.Visible = false
+	local count = 0
 	local cw = math.min(0.32, (0.98 - 0.015 * (count - 1)) / math.max(count, 1)) / 0.98 -- share of the row
 	for i = 1, count do
 		local b = tags[i]

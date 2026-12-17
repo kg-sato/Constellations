@@ -375,6 +375,15 @@ local function buildGate(ctx: Ctx, zone: any): Model
 		end
 		asset.Name = "Visual"
 		asset.Parent = g
+		if zone.Id == 12 then -- Day 17: the Astral Pantheon crown turns slowly round the flight line (CorridorVFXClient SpinBlade)
+			local blades: { BasePart } = {}
+			for _, d in asset:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					table.insert(blades, d)
+				end
+			end
+			Util.SpinBlades(blades, frame.Position, frame.LookVector)
+		end
 	else
 		GATES[(zone.Id - 1) % #GATES + 1](ctx, g, frame, zone)
 	end
@@ -705,6 +714,22 @@ local beamRing = voxProp("BeamRing", holoRing, 0.35)
 local ufoSaucer = voxProp("UfoSaucer", satellite, 0.15)
 local techPlate = voxProp("TechPlate", satellite, 0.08)
 local mothership = voxProp("Mothership", planet, 0.05)
+-- Day 17: sections 10-12 (tools/art/sky_props.py; docs/DAY17_SECTIONS_PETS_DESIGN.md 1.3-1.5)
+local lensRing = voxProp("LensRing", holoRing, 0.35)
+local stretchRock = voxProp("StretchRock", asteroid, 0.6)
+local wreckShard = voxProp("WreckShard", satellite, 0.35)
+local photonOrb = voxProp("PhotonOrb", comet, 0.4)
+local blackHoleMega = voxProp("BlackHoleMega", ringedPlanet, 0.3)
+local templeIsle = voxProp("TempleIsle", bigIsland, 0)
+local columnRow = voxProp("ColumnRow", ruinPillar, 0.05)
+local boltPillar = voxProp("BoltPillar", lightningRod, 0.05)
+local laurelCloud = voxProp("LaurelCloud", cloud, 0)
+local olympusPeak = voxProp("OlympusPeak", stormPeak, 0)
+local starChartDisc = voxProp("StarChartDisc", holoRing, 0.3)
+local signRing = voxProp("SignRing", holoRing, 0.35)
+local glassObelisk = voxProp("GlassObelisk", monolith, 0.08)
+local starLantern = voxProp("StarLantern", beacon, 0.1)
+local pantheonDome = voxProp("PantheonDome", ruinTemple, 0)
 local function rainbowMega(m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame)
 	if not meshProp(m, "RainbowArch", CFrame.new(pos) * rot * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), r) then
 		rainbowArc(m, pos, r, rng, zone, rot)
@@ -770,6 +795,21 @@ local K: { [string]: Kind } = {
 	UfoSaucer = { Name = "UfoSaucer", R = 15, Build = ufoSaucer },
 	TechPlate = { Name = "TechPlate", R = 20, Build = techPlate },
 	Mothership = { Name = "Mothership", R = 60, Build = mothership },
+	LensRing = { Name = "LensRing", R = 24, Build = lensRing },
+	StretchRock = { Name = "StretchRock", R = 16, Build = stretchRock },
+	WreckShard = { Name = "WreckShard", R = 18, Build = wreckShard },
+	PhotonOrb = { Name = "PhotonOrb", R = 10, Build = photonOrb },
+	BlackHoleMega = { Name = "BlackHoleMega", R = 60, Build = blackHoleMega },
+	TempleIsle = { Name = "TempleIsle", R = 26, Build = templeIsle },
+	ColumnRow = { Name = "ColumnRow", R = 16, Build = columnRow },
+	BoltPillar = { Name = "BoltPillar", R = 15, Build = boltPillar },
+	LaurelCloud = { Name = "LaurelCloud", R = 14, Build = laurelCloud },
+	OlympusPeak = { Name = "OlympusPeak", R = 60, Build = olympusPeak },
+	StarChartDisc = { Name = "StarChartDisc", R = 22, Build = starChartDisc },
+	SignRing = { Name = "SignRing", R = 22, Build = signRing },
+	GlassObelisk = { Name = "GlassObelisk", R = 14, Build = glassObelisk },
+	StarLantern = { Name = "StarLantern", R = 10, Build = starLantern },
+	PantheonDome = { Name = "PantheonDome", R = 60, Build = pantheonDome },
 }
 
 -- Per-zone cluster sequence (C_Sections refs); each cluster gets 0-2 small ACCENTS props of its zone round it.
@@ -783,8 +823,11 @@ local THEMES: { { Kind } } = {
 	{ K.MagmaIsle, K.MagmaBoulder, K.LavaSpire, K.MagmaBoulder, K.MagmaIsle, K.LavaSpire, K.MagmaBoulder, K.MagmaIsle, K.LavaSpire, K.MagmaBoulder, K.MagmaIsle, K.LavaSpire },
 	{ K.FrostIsle, K.FrozenComet, K.RingHighway, K.IceCrystal, K.FrostIsle, K.FrozenComet, K.IceCrystal, K.RingHighway, K.FrostIsle, K.FrozenComet, K.IceCrystal, K.FrostIsle },
 	{ K.TechPlate, K.UfoSaucer, K.BeamRing, K.TechPlate, K.UfoSaucer, K.BeamRing, K.TechPlate, K.UfoSaucer, K.TechPlate, K.BeamRing, K.UfoSaucer, K.TechPlate },
+	{ K.StretchRock, K.LensRing, K.WreckShard, K.StretchRock, K.PhotonOrb, K.WreckShard, K.LensRing, K.StretchRock, K.WreckShard, K.StretchRock, K.LensRing, K.PhotonOrb },
+	{ K.TempleIsle, K.LaurelCloud, K.ColumnRow, K.BoltPillar, K.LaurelCloud, K.TempleIsle, K.ColumnRow, K.LaurelCloud, K.BoltPillar, K.TempleIsle, K.ColumnRow, K.LaurelCloud },
+	{ K.GlassObelisk, K.StarChartDisc, K.SignRing, K.StarLantern, K.GlassObelisk, K.StarChartDisc, K.StarLantern, K.SignRing, K.GlassObelisk, K.StarChartDisc, K.StarLantern, K.GlassObelisk },
 }
-local ACCENTS: { Kind } = { K.Cloud, K.CandyCloud, K.StormPuff, K.MoonRock, K.IceCrystal, K.Comet, K.MagmaBoulder, K.FrozenComet, K.UfoSaucer }
+local ACCENTS: { Kind } = { K.Cloud, K.CandyCloud, K.StormPuff, K.MoonRock, K.IceCrystal, K.Comet, K.MagmaBoulder, K.FrozenComet, K.UfoSaucer, K.PhotonOrb, K.LaurelCloud, K.StarLantern }
 -- Two far mega-landmarks per zone (centred 150-300 studs off the corridor line, 2x size): { kind, side }.
 local LANDMARKS: { { { any } } } = {
 	{ { K.BigIsland, "L" }, { K.CloudBank, "R" } },
@@ -796,6 +839,9 @@ local LANDMARKS: { { { any } } } = {
 	{ { K.MagmaIsle, "L" }, { K.LavaSpire, "R" } },
 	{ { K.RingHighway, "U" }, { K.FrostIsle, "R" } },
 	{ { K.TechPlate, "D" }, { K.UfoSaucer, "L" } },
+	{ { K.LensRing, "U" }, { K.WreckShard, "L" } },
+	{ { K.TempleIsle, "L" }, { K.BoltPillar, "R" } },
+	{ { K.StarChartDisc, "D" }, { K.GlassObelisk, "R" } },
 }
 
 -- Day 3 P6: one distant mega silhouette per zone, 250-450 studs off the corridor line at 3x its kind size, for parallax
@@ -810,6 +856,9 @@ local MEGAS: { { any } } = {
 	{ K.VolcanoMega, "R" },
 	{ K.SaturnGiant, "L" },
 	{ K.Mothership, "U" },
+	{ K.BlackHoleMega, "R" },
+	{ K.OlympusPeak, "L" },
+	{ K.PantheonDome, "U" },
 }
 
 -- World position of a cluster of radius r at corridor (s, ox, oy), pushed sideways if a big radius brought it into
@@ -847,6 +896,11 @@ end
 -- window is |x| <= 65, |y| <= 35, its corners 74 from the axis). Side pairs stand at |x| >= window edge + their depth
 -- toward the axis and face the corridor; rings and arches keep an inner radius of 92+ round the axis; Tesla bolts arc
 -- 50+ above it. Returns the beat s values (side clusters keep off them).
+-- Day 17: the fitted radius (half the largest side) of each tunnel ring, so its inside clears the window corner
+-- (108.5 studs from the axis): the inner radius over the fitted radius, measured on the mesh, sets it
+-- (tools/art/sky_props.py "ring" rows: LensRing inner 0.762 r, SignRing 0.698 r, both 112 studs inside)
+local RING_FIT = { LensRing = 147, SignRing = 161 }
+local SIGNS = { "SignRing", "SignRingBull", "SignRingCrab", "SignRingScorpion" }
 local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number): { number }
 	local CM = ctx.CorridorMath
 	local hw, hh = CM.HALF_WIDTH, CM.HALF_HEIGHT
@@ -860,6 +914,32 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 		local m = Util.Model("Beat", folder)
 		Util.Stream(m, Enum.ModelStreamingMode.Atomic)
 		local odd = i % 2 == 1
+		-- two `coil` meshes either side of the ceiling with an orb on top, and a blinking bolt arcing between them
+		local function teslaPair(coil: string, orb: Color3, bolt: Color3, glow: Color3)
+			for _, sx in { -1, 1 } do
+				local at = frame * CFrame.new(sx * (hw + 14), hh - 4, 0) -- 40 tall: 11..51 above the axis
+				meshProp(m, coil, at, 20)
+				dp(m, "Orb", Vector3.one * 6, at * CFrame.new(0, 22.5, 0), orb, NEON, BALL)
+			end
+			local arc = Util.Model("TeslaArc", m)
+			local pts: { Vector2 } = {}
+			for k, p in { { -76, 54 }, { -54, 63 }, { -33, 51 }, { -10, 65 }, { 12, 52 }, { 34, 64 }, { 55, 51 }, { 76, 54 } } do
+				pts[k] = Vector2.new(p[1], p[2] + (if k > 1 and k < 8 then rng:NextNumber(-2, 2) else 0))
+			end
+			zigzag(arc, frame, pts, 1.1, bolt, NEON)
+			local seed = rng:NextNumber()
+			for k, link in arc:GetChildren() do
+				local b = link :: BasePart
+				b.Transparency, b.CastShadow = 1, false
+				b:SetAttribute("FlashSeed", seed) -- the client blinks every link of this bolt together
+				game:GetService("CollectionService"):AddTag(b, "StormFlash")
+				if k == 4 then
+					local l = Instance.new("PointLight")
+					l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = glow, 5, 70, false, false
+					l.Parent = b
+				end
+			end
+		end
 		-- a world-upright pair of `name` meshes (fitted radius r) at frame (±x, y, z), facing the corridor, leaning in
 		local function pair(name: string, r: number, x: number, y: number, z: number, lean: number)
 			for _, sx in { -1, 1 } do
@@ -885,29 +965,7 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 			if odd then
 				pair("BasaltSpire", 30, hw + 22, -12, 0, 0.3)
 			else
-				for _, sx in { -1, 1 } do
-					local coil = frame * CFrame.new(sx * (hw + 14), hh - 4, 0) -- 40 tall: 11..51 above the axis
-					meshProp(m, "TeslaCoil", coil, 20)
-					dp(m, "Orb", Vector3.one * 6, coil * CFrame.new(0, 22.5, 0), zone.Colors.Accent, NEON, BALL)
-				end
-				local arc = Util.Model("TeslaArc", m)
-				local pts: { Vector2 } = {}
-				for k, p in { { -76, 54 }, { -54, 63 }, { -33, 51 }, { -10, 65 }, { 12, 52 }, { 34, 64 }, { 55, 51 }, { 76, 54 } } do
-					pts[k] = Vector2.new(p[1], p[2] + (if k > 1 and k < 8 then rng:NextNumber(-2, 2) else 0))
-				end
-				zigzag(arc, frame, pts, 1.1, RGB(200, 240, 255), NEON)
-				local seed = rng:NextNumber()
-				for k, link in arc:GetChildren() do
-					local b = link :: BasePart
-					b.Transparency, b.CastShadow = 1, false
-					b:SetAttribute("FlashSeed", seed) -- the client blinks every link of this bolt together
-					game:GetService("CollectionService"):AddTag(b, "StormFlash")
-					if k == 4 then
-						local l = Instance.new("PointLight")
-						l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = RGB(190, 230, 255), 5, 70, false, false
-						l.Parent = b
-					end
-				end
+				teslaPair("TeslaCoil", zone.Colors.Accent, RGB(200, 240, 255), RGB(190, 230, 255))
 			end
 		elseif zone.Id == 4 then -- REF-084/086: an orbital truss ring round the tunnel every beat, satellites ahead of it (odd)
 			meshProp(m, "TrussRing", frame * CFrame.Angles(0, 0, rng:NextNumber(-0.35, 0.35)), 113.5)
@@ -927,6 +985,30 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 				for _, sx in { -1, 1 } do
 					iceCrystal(m, (frame * CFrame.new(sx * 104, -22, 0)).Position, 13, rng, zone, frame.Rotation)
 				end
+			end
+		elseif zone.Id == 10 then -- Day 17, Event Horizon: a lensed gold ring round the tunnel (odd), stretched rocks leaning in (even)
+			if odd then
+				-- fitted so the ring's inside clears the flight window's corner (108.5 from the axis; risk 9 of the Day 17 doc)
+				meshProp(m, "LensRing", frame * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi)), RING_FIT.LensRing)
+			else
+				pair("StretchRock", 22, hw + 22, -6, 0, 0.28)
+			end
+		elseif zone.Id == 11 then -- Day 17, Mount Olympus: bolt pillars arcing white-gold lightning over the tunnel (odd),
+			-- leaning marble colonnades over a gold cloud deck (even)
+			if odd then
+				teslaPair("BoltPillar", RGB(255, 214, 90), RGB(255, 246, 200), RGB(255, 236, 170))
+			else
+				pair("ColumnRow", 22, hw + 22, -8, 0, 0.14)
+				local deck = (frame * CFrame.new(rng:NextNumber(-25, 25), -(hh + 32), 0)).Position
+				puff(m, CFrame.new(deck) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0), 30, RGB(255, 236, 196), RGB(255, 214, 150), nil, "LayeredDeck")
+			end
+		elseif zone.Id == 12 then -- Day 17, Astral Pantheon: a zodiac sign ring round the tunnel (odd), glass obelisks leaning in (even)
+			if odd then
+				-- the next sign each time; the figure on top lifts the box, so the ring's centre is 0.1915 r under the pivot
+				local r = RING_FIT.SignRing
+				meshProp(m, SIGNS[(i // 2) % #SIGNS + 1], frame * CFrame.Angles(0, 0, rng:NextNumber(-0.15, 0.15)) * CFrame.new(0, 0.1915 * r, 0), r)
+			else
+				pair("GlassObelisk", 24, hw + 20, -6, 0, 0.18)
 			end
 		else -- REF-097/099: a golden armillary ring turning round the tunnel every beat up to 2,700, marble ruin pairs
 			-- (odd) and crystal comets (even) just ahead of it
@@ -963,6 +1045,9 @@ local SEA: { { any } } = { -- colour, transparency, Neon, variant
 	{ RGB(255, 110, 40), 0.55, true, "LayeredDeck" }, -- Day 16: lava glow
 	{ RGB(150, 220, 255), 0.6, true, "WispyRibbon" }, -- ice dust
 	{ RGB(90, 255, 150), 0.7, true, "LayeredDeck" }, -- neon haze
+	{ RGB(255, 160, 60), 0.65, true, "WispyRibbon" }, -- Day 17: amber dust lanes
+	{ RGB(255, 232, 190), 0, false, "LayeredDeck" }, -- golden cloud sea
+	{ RGB(40, 170, 170), 0.6, true, "LayeredDeck" }, -- teal mist shelf
 }
 local function cloudSea(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number)
 	local CM = ctx.CorridorMath
@@ -993,7 +1078,7 @@ end
 -- and SpawnPlan are frozen): the walls stand about 170 studs out, well past every prop. They stand upright and step up
 -- with the 20 degree climb, overlap, vary in size and distance, and leave a gap where the section's giant landmark
 -- stands behind them. One Atomic model per section, so a section's walls stream in together.
-local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull" }
+local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade" }
 -- Day 5 wider window: the walls stand 40 further out and are 1.2x bigger, so they fill the same share of the view
 local WALL_STEP = 245 -- corridor studs between wall centres (205 until Day 5; a wall is 260 studs x its scale)
 local WALL_OFF = 250 -- a wall centre's distance from the corridor line (210 until Day 5)
@@ -1001,7 +1086,7 @@ local WALL_CLEAR_S = 120 -- no wall before this s: the hub island
 -- Day 4: each section's walls are stretched upward about their centre (top higher, foot lower), so the wedge of sky
 -- left above the valley narrows and the foot meets the valley floor; more on the lower meshes and in the two sections
 -- that measured the least scenery (Thunder Spire, Zodiac Nebula). Parts keep their place across and along the wall.
-local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.4, 1.65, 1.4, 1.5, 1.45 } -- Day 5: sections 5 and 6 taller (1.35 and 1.4 before) for the wider window
+local WALL_TALL = { 1.25, 1.25, 1.45, 1.35, 1.4, 1.65, 1.4, 1.5, 1.45, 1.5, 1.35, 1.5 } -- Day 5: sections 5 and 6 taller (1.35 and 1.4 before) for the wider window
 local function stretchUp(a: Model, tall: number)
 	local pivot = a:GetPivot()
 	for _, d in a:GetDescendants() do
@@ -1174,7 +1259,8 @@ local function buildCloud(ctx: Ctx, item: any, zone: any): Model
 	-- Z1-3 StormAnvil + blinking branched bolt, Z4 spinning plasma mine + ion debris, Z5 cryo-meteorite with an amber
 	-- warning glow, Z6 spinning void rift facing the flyer. Client: CorridorVFXClient (SpinBlade, StormFlash, HazardPulse).
 	local CS = game:GetService("CollectionService")
-	local kind = if zone.Id >= 6 then "VoidRift" elseif zone.Id == 5 then "CryoShard" elseif zone.Id == 4 then "PlasmaMine" else "StormAnvil"
+	-- Day 17: Mount Olympus (11) gets the small thunderhead back
+	local kind = if zone.Id == 11 then "StormAnvil" elseif zone.Id >= 6 then "VoidRift" elseif zone.Id == 5 then "CryoShard" elseif zone.Id == 4 then "PlasmaMine" else "StormAnvil"
 	local asset = Util.Asset(ctx, "CorridorProps", kind) or Util.Asset(ctx, "CorridorProps", "StormCloud")
 	if asset then
 		-- the mesh, not the asset's invisible Root part: it carries the lights and is what spins

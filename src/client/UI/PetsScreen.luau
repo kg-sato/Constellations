@@ -7,8 +7,12 @@
 --   for the selected pet (LockPet), pills Equipped x/1, Pedestals x/MaxPedestals, Bag x/BagCapacity.
 --   Inspection card (right column; on phones it covers the grid with a BACK button): rotating ViewportFrame, star
 --   rank, name, rarity badge, size (1x / 1.75x / 2.5x), mutation, 4 stat rows from PetsConfig.EquipStatsFor and the
---   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Merge x3 (MergePets) and Delete. The pen fills
---   itself (Day 9, shared/PedestalPlan): the card only says where the pet is ("IN YOUR PEN" or "IN YOUR BAG").
+--   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Merge x3 (MergePets) and Delete.
+--   Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): the card's pen button
+--   is PLACE IN PEN (SetPedestals { Uid }: the first free space) / REMOVE FROM PEN ({ Slot, Uid = "" }) / FLIES WITH YOU
+--   (equipped, off). A full pen makes it SWAP INTO PEN: the grid switches to In Pen and the pen pet tapped next goes back
+--   to the bag for it. args.PlaceSlot (WorldBillboards: an empty pen space was tapped) places on that space instead;
+--   args.Select (a filled one) opens on its pet.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -26,7 +30,6 @@ local SHORT_MUT = { Ruby = "RU", Rainbow = "RB", Solar = "SO", Storm = "ST" }
 local MAX_BATCH = 32
 local PICTURES_PER_FRAME = 10
 local TILES_PER_FRAME = 8 -- a full 50-pet bag built in one frame was a 60 ms hitch on open (tools/fullbag_probe.py)
-local NEXT_SIZE = { Normal = "Giant", Giant = "Colossal" }
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
 
 -- REF-179 tile number: the pet's Stardust multiplier (rarity x section x size x variant, the same factors as PedestalIncome)
@@ -121,11 +124,13 @@ function PetsScreen.Build(body, args, api)
 	-- the three counters share what the buttons leave; under 80 px each they move to their own row above the bar
 	local narrow = (1 - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 3 * d.W < 80
 	local pillRowH = if narrow then 0.075 else 0
-	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {} }
+	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with
+	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
 
 	---------------------------------------------------------------------------------------------- top row
 	local tabs = Kit.tabs(body, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "In Pen" } }, { leftW * 0.36, tabH / 2 + 0.005, leftW * 0.7, tabH }, function(key)
 		S.Tab = key
+		S.SwapUid = nil
 		S.RefreshGrid()
 	end)
 	tabs.Set("All")
@@ -319,7 +324,9 @@ function PetsScreen.Build(body, args, api)
 		el.Equip = cbtn("Equip", 1, 1, function()
 			S.CardAction("Equip")
 		end)
-		el.Pedestal = UITheme.pill(content, { Name = "Where", Kind = "Slate", Text = "", Size = UDim2.fromScale(el.ColW, bh * 0.8), Position = UDim2.fromScale(el.ColX[2], el.Row1), ZIndex = content.ZIndex + 4 })
+		el.Pen = cbtn("Pen", 1, 2, function()
+			S.CardAction("Pen")
+		end)
 		el.Merge = cbtn("Merge", 2, 1, function()
 			S.CardAction("Merge")
 		end)
@@ -332,7 +339,7 @@ function PetsScreen.Build(body, args, api)
 
 	-- 3 matching, unlocked, unequipped pets including the selected one (nil when not possible)
 	local function mergeSet(e, list)
-		if not e or e.Pet.Locked or e.Equipped or not NEXT_SIZE[e.Pet.SizeTier or "Normal"] then
+		if not e or e.Pet.Locked or e.Equipped or not PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") then
 			return nil, 0
 		end
 		local uids = { e.Uid }
@@ -398,10 +405,15 @@ function PetsScreen.Build(body, args, api)
 		else
 			Kit.setButton(el.Equip, "EQUIP", "Lime", false)
 		end
-		el.Pedestal.Label.Text = if e.Slot then "IN YOUR PEN" elseif e.Equipped then "FLIES WITH YOU" else "IN YOUR BAG"
-		el.Pedestal.Label.TextColor3 = if e.Slot then C.Cash else C.White
+		if e.Equipped then
+			Kit.setButton(el.Pen, "FLIES WITH YOU", "Slate", true)
+		elseif e.Slot then
+			Kit.setButton(el.Pen, "REMOVE FROM PEN", "Orange", false)
+		else
+			Kit.setButton(el.Pen, if S.PenFull and not S.Target then "SWAP INTO PEN" else "PLACE IN PEN", "Sky", false)
+		end
 		local set, n = mergeSet(e, list)
-		if not NEXT_SIZE[pet.SizeTier or "Normal"] then
+		if not PetsConfig.MergeSize(pet.SizeTier or "Normal") then
 			Kit.setButton(el.Merge, "MAX SIZE", "Slate", true)
 		else
 			Kit.setButton(el.Merge, string.format("MERGE %d/3", math.min(n, 3)), if set then "Purple" else "Slate", set == nil)
@@ -434,7 +446,7 @@ function PetsScreen.Build(body, args, api)
 				ml.Text = if big then string.upper(st) else string.sub(st, 1, 1)
 			end
 			if big then -- "COLOSSAL" was cut to "COLOS" in the GIANT-sized pill: widen it rightwards, keep the left edge
-				local w = if st == "Colossal" then 0.8 else 0.5
+				local w = math.clamp(0.1 * #st, 0.5, 0.95)
 				t.Mut.Size = UDim2.fromScale(w, 0.17)
 				t.Mut.Position = UDim2.fromScale(0.05 + w / 2, 0.62)
 			end
@@ -504,6 +516,14 @@ function PetsScreen.Build(body, args, api)
 			end
 			return
 		end
+		if S.SwapUid then -- Day 17: the pen is full; the tapped pen pet goes back to the bag and the waiting pet takes its space
+			local e, pick = byUid[uid], S.SwapUid
+			S.SwapUid = nil
+			if e and e.Slot and byUid[pick] then
+				Kit.HubAction("SetPedestals", { Uid = pick, Slot = e.Slot })
+				uid = pick
+			end
+		end
 		S.Select(uid)
 	end
 
@@ -554,7 +574,7 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		empty.Visible = shown == 0
-		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "Your best pets move in here by themselves."
+		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "Tap a pet, then PLACE IN PEN."
 		-- pills
 		local p = Kit.Profile()
 		local eq = if type(p.EquippedPets) == "table" then #p.EquippedPets else 0
@@ -569,6 +589,7 @@ function PetsScreen.Build(body, args, api)
 		end
 		pills.Equipped.Text = string.format("%d/1", eq)
 		pills.Pedestals.Text = string.format("%d/%d", placed, maxPed)
+		S.PenFull = placed >= maxPed
 		pills.Bag.Text = string.format("%d/%d", #list, Kit.Num("BagCapacity", 50))
 		pills.Bag.TextColor3 = if #list >= Kit.Num("BagCapacity", 50) then Color3.fromRGB(255, 90, 90) else C.White
 		-- auto-delete button state
@@ -583,7 +604,7 @@ function PetsScreen.Build(body, args, api)
 			modeText.Text = "Pick pets to delete"
 		else
 			Kit.setButton(equipBest, "Equip Best", "Lime", false)
-			modeText.Text = ""
+			modeText.Text = if S.SwapUid then "Tap a pen pet to swap" elseif S.Target then "Pick a pet for your pen" else ""
 		end
 		-- card
 		local sel = S.Selected and byUid[S.Selected]
@@ -629,6 +650,7 @@ function PetsScreen.Build(body, args, api)
 
 	function S.SetDeleteMode(on)
 		S.DeleteMode = on
+		S.SwapUid = nil
 		table.clear(S.Marked)
 		if on then
 			S.Selected = nil
@@ -663,9 +685,25 @@ function PetsScreen.Build(body, args, api)
 			local set = mergeSet(e, entries)
 			if set then
 				local def = e.Def
-				Kit.confirm(body, d, string.format("Merge 3 %s into one %s?", if def then def.Name else "pets", string.upper(NEXT_SIZE[e.Pet.SizeTier or "Normal"] or "")), "MERGE", function()
+				Kit.confirm(body, d, string.format("Merge 3 %s into one %s?", if def then def.Name else "pets", string.upper(PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") or "")), "MERGE", function()
 					Kit.HubAction("MergePets", { Uids = set })
 				end, "Purple")
+			end
+		elseif what == "Pen" then
+			if e.Equipped then
+				return
+			elseif e.Slot then
+				Kit.HubAction("SetPedestals", { Slot = e.Slot, Uid = "" })
+			elseif S.Target then
+				Kit.HubAction("SetPedestals", { Uid = e.Uid, Slot = S.Target })
+			elseif S.PenFull then
+				S.SwapUid = e.Uid
+				S.Selected = nil -- phones: the card steps aside so the pen pets show
+				S.Tab = "Pedestals"
+				tabs.Set("Pedestals")
+				S.RefreshGrid()
+			else
+				Kit.HubAction("SetPedestals", { Uid = e.Uid })
 			end
 		elseif what == "Delete" then
 			local def = e.Def
@@ -680,6 +718,14 @@ function PetsScreen.Build(body, args, api)
 	local st = Kit.State()
 	if st then
 		bag.add(st.Signals.HubActionResult:Connect(function(action, ok, info)
+			if ok and action == "SetPedestals" and type(info) == "table" then
+				local e = byUid[tostring(info.Uid)]
+				Kit.Toast("Reward", { Text = if info.Uid == "" then "Back in your bag" else ((e and e.Def and e.Def.Name) or "Your pet") .. " is in your pen!" })
+				if S.Target then
+					S.Target = nil
+					S.RefreshGrid()
+				end
+			end
 			if ok and action == "MergePets" and type(info) == "table" and type(info.Uid) == "string" then
 				task.delay(0.1, function()
 					if api.IsCurrent() then
