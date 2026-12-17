@@ -1,0 +1,170 @@
+{
+ "id": "GumdropFrog",
+ "rarity": "Common",
+ "height": 3.3,
+ "length": 2.75,
+ "width": 2.75,
+ "tris": 2592,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.6667,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.9625,
+    0.3667
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.9625,
+    0.3667
+   ],
+   "bbox_size_roblox": [
+    2.5667,
+    1.5583,
+    2.0167
+   ],
+   "tris": 1178,
+   "motion": "breathe"
+  },
+  {
+   "name": "LegFL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.5667,
+    0.6,
+    -0.5333
+   ],
+   "bbox_center_roblox": [
+    -0.55,
+    0.4125,
+    -0.6417
+   ],
+   "bbox_size_roblox": [
+    0.55,
+    0.825,
+    0.7333
+   ],
+   "tris": 130,
+   "motion": "leg"
+  },
+  {
+   "name": "LegHL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.9667,
+    0.3333,
+    0.7333
+   ],
+   "bbox_center_roblox": [
+    -1.0083,
+    0.275,
+    0.1833
+   ],
+   "bbox_size_roblox": [
+    0.7333,
+    0.55,
+    1.65
+   ],
+   "tris": 158,
+   "motion": "leg"
+  },
+  {
+   "name": "LegFR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.5667,
+    0.6,
+    -0.5333
+   ],
+   "bbox_center_roblox": [
+    0.55,
+    0.4125,
+    -0.6417
+   ],
+   "bbox_size_roblox": [
+    0.55,
+    0.825,
+    0.7333
+   ],
+   "tris": 130,
+   "motion": "leg"
+  },
+  {
+   "name": "LegHR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.9667,
+    0.3333,
+    0.7333
+   ],
+   "bbox_center_roblox": [
+    1.0083,
+    0.275,
+    0.1833
+   ],
+   "bbox_size_roblox": [
+    0.7333,
+    0.55,
+    1.65
+   ],
+   "tris": 152,
+   "motion": "leg"
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.4433,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.2458,
+    -0.5042
+   ],
+   "bbox_size_roblox": [
+    2.3833,
+    2.1083,
+    1.7417
+   ],
+   "tris": 790,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.4433,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.025,
+    -1.1917
+   ],
+   "bbox_size_roblox": [
+    1.65,
+    0.55,
+    0.1833
+   ],
+   "tris": 54,
+   "motion": "follow"
+  }
+ ],
+ "seat_y": 1.65
+}

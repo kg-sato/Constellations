@@ -1,0 +1,153 @@
+{
+ "id": "IcefallKoi",
+ "rarity": "Rare",
+ "height": 2.09,
+ "length": 4.3,
+ "width": 2.269,
+ "tris": 3620,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.0859,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.8958,
+    -0.8958
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.8958,
+    -0.8958
+   ],
+   "bbox_size_roblox": [
+    1.1944,
+    1.1944,
+    2.5083
+   ],
+   "tris": 1254,
+   "motion": "swim"
+  },
+  {
+   "name": "BodyFace",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    0.8958,
+    -0.8958
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.0153,
+    -1.8514
+   ],
+   "bbox_size_roblox": [
+    1.075,
+    0.3583,
+    0.1194
+   ],
+   "tris": 60,
+   "motion": "follow"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.8958,
+    -0.8958
+   ],
+   "bbox_center_roblox": [
+    0.0299,
+    1.7319,
+    -0.866
+   ],
+   "bbox_size_roblox": [
+    0.5375,
+    0.7167,
+    1.1347
+   ],
+   "tris": 536,
+   "motion": "glow",
+   "glow_color": [
+    120,
+    214,
+    255
+   ]
+  },
+  {
+   "name": "FinL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6081,
+    0.733,
+    -1.4062
+   ],
+   "bbox_center_roblox": [
+    -0.866,
+    0.7167,
+    -1.075
+   ],
+   "bbox_size_roblox": [
+    0.5375,
+    0.5972,
+    0.8361
+   ],
+   "tris": 228,
+   "motion": "flap"
+  },
+  {
+   "name": "FinR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6081,
+    0.733,
+    -1.4062
+   ],
+   "bbox_center_roblox": [
+    0.866,
+    0.7167,
+    -1.075
+   ],
+   "bbox_size_roblox": [
+    0.5375,
+    0.5972,
+    0.8361
+   ],
+   "tris": 228,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.9718,
+    0.2443
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.9854,
+    1.1646
+   ],
+   "bbox_size_roblox": [
+    0.3583,
+    1.9708,
+    1.9708
+   ],
+   "tris": 1314,
+   "motion": "swish"
+  }
+ ],
+ "seat_y": 1.493
+}

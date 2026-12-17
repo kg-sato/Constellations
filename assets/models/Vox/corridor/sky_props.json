@@ -519,6 +519,66 @@
   "glow_color": null,
   "section": 9
  },
+ "Pickup_GravitonCore": {
+  "tris": 904,
+  "size": [
+   7.0,
+   5.0,
+   7.0
+  ],
+  "objects": [
+   "Pickup_GravitonCore"
+  ],
+  "centres": {
+   "Pickup_GravitonCore": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 10
+ },
+ "Pickup_AmbrosiaCup": {
+  "tris": 598,
+  "size": [
+   7.0,
+   6.5,
+   6.0
+  ],
+  "objects": [
+   "Pickup_AmbrosiaCup"
+  ],
+  "centres": {
+   "Pickup_AmbrosiaCup": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 11
+ },
+ "Pickup_ZodiacSeal": {
+  "tris": 780,
+  "size": [
+   6.4,
+   6.4,
+   1.6
+  ],
+  "objects": [
+   "Pickup_ZodiacSeal"
+  ],
+  "centres": {
+   "Pickup_ZodiacSeal": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 12
+ },
  "VoidRift": {
   "tris": 604,
   "size": [
@@ -698,6 +758,66 @@
   },
   "glow_color": null,
   "section": 9
+ },
+ "ArchGate_10": {
+  "tris": 1968,
+  "size": [
+   200.0,
+   172.0,
+   28.0
+  ],
+  "objects": [
+   "ArchGate_10"
+  ],
+  "centres": {
+   "ArchGate_10": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 10
+ },
+ "ArchGate_11": {
+  "tris": 2282,
+  "size": [
+   208.0,
+   168.0,
+   36.0
+  ],
+  "objects": [
+   "ArchGate_11"
+  ],
+  "centres": {
+   "ArchGate_11": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 11
+ },
+ "ArchGate_12": {
+  "tris": 2356,
+  "size": [
+   328.0,
+   328.0,
+   16.0
+  ],
+  "objects": [
+   "ArchGate_12"
+  ],
+  "centres": {
+   "ArchGate_12": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 12
  },
  "TeslaCoil": {
   "tris": 1144,

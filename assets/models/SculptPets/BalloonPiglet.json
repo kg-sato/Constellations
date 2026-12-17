@@ -1,0 +1,302 @@
+{
+ "id": "BalloonPiglet",
+ "rarity": "Legendary",
+ "height": 5.3,
+ "length": 3.596,
+ "width": 3.407,
+ "tris": 5068,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.7208,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.5616,
+    0.3313
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.5616,
+    0.3313
+   ],
+   "bbox_size_roblox": [
+    2.0821,
+    1.9875,
+    1.9875
+   ],
+   "tris": 916,
+   "motion": "breathe"
+  },
+  {
+   "name": "LegFL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.5506,
+    0.8948,
+    -0.2495
+   ],
+   "bbox_center_roblox": [
+    -0.5679,
+    0.5205,
+    -0.3313
+   ],
+   "bbox_size_roblox": [
+    0.5679,
+    1.0411,
+    0.6625
+   ],
+   "tris": 82,
+   "motion": "leg"
+  },
+  {
+   "name": "LegHL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.5506,
+    0.8948,
+    0.9206
+   ],
+   "bbox_center_roblox": [
+    -0.5679,
+    0.5205,
+    0.8045
+   ],
+   "bbox_size_roblox": [
+    0.5679,
+    1.0411,
+    0.6625
+   ],
+   "tris": 106,
+   "motion": "leg"
+  },
+  {
+   "name": "LegFR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.5506,
+    0.8948,
+    -0.2495
+   ],
+   "bbox_center_roblox": [
+    0.5679,
+    0.5205,
+    -0.3313
+   ],
+   "bbox_size_roblox": [
+    0.5679,
+    1.0411,
+    0.6625
+   ],
+   "tris": 82,
+   "motion": "leg"
+  },
+  {
+   "name": "LegHR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.5506,
+    0.8948,
+    0.9206
+   ],
+   "bbox_center_roblox": [
+    0.5679,
+    0.5205,
+    0.8045
+   ],
+   "bbox_size_roblox": [
+    0.5679,
+    1.0411,
+    0.6625
+   ],
+   "tris": 106,
+   "motion": "leg"
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.9927,
+    -0.2908
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.5554,
+    -0.8991
+   ],
+   "bbox_size_roblox": [
+    2.2714,
+    1.5143,
+    1.7982
+   ],
+   "tris": 718,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.9927,
+    -0.2908
+   ],
+   "bbox_center_roblox": [
+    -0.0473,
+    2.7446,
+    -1.467
+   ],
+   "bbox_size_roblox": [
+    1.6089,
+    0.5679,
+    0.0946
+   ],
+   "tris": 34,
+   "motion": "follow"
+  },
+  {
+   "name": "EarL",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.7227,
+    3.2695,
+    -0.7657
+   ],
+   "bbox_center_roblox": [
+    -0.7571,
+    3.3598,
+    -1.0411
+   ],
+   "bbox_size_roblox": [
+    0.7571,
+    0.6625,
+    0.7571
+   ],
+   "tris": 288,
+   "motion": "flop"
+  },
+  {
+   "name": "EarR",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    0.7227,
+    3.2695,
+    -0.7657
+   ],
+   "bbox_center_roblox": [
+    0.7571,
+    3.3598,
+    -1.0411
+   ],
+   "bbox_size_roblox": [
+    0.7571,
+    0.6625,
+    0.7571
+   ],
+   "tris": 290,
+   "motion": "flop"
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.8604,
+    2.0649,
+    0.0946
+   ],
+   "bbox_center_roblox": [
+    -1.183,
+    2.3661,
+    0.2839
+   ],
+   "bbox_size_roblox": [
+    1.0411,
+    0.9464,
+    0.3786
+   ],
+   "tris": 134,
+   "motion": "flap"
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.8604,
+    2.0649,
+    0.0946
+   ],
+   "bbox_center_roblox": [
+    1.183,
+    2.3661,
+    0.2839
+   ],
+   "bbox_size_roblox": [
+    1.0411,
+    0.9464,
+    0.3786
+   ],
+   "tris": 134,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.7208,
+    1.3336
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.9875,
+    1.5143
+   ],
+   "bbox_size_roblox": [
+    0.1893,
+    0.7571,
+    0.5679
+   ],
+   "tris": 82,
+   "motion": "wag"
+  },
+  {
+   "name": "Balloons",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.3747,
+    0.542
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.833,
+    0.5679
+   ],
+   "bbox_size_roblox": [
+    2.65,
+    2.9339,
+    1.5143
+   ],
+   "tris": 2096,
+   "motion": "sway"
+  }
+ ],
+ "seat_y": 2.366
+}

@@ -1,0 +1,479 @@
+{
+ "id": "VortexOctopus",
+ "rarity": "Legendary",
+ "height": 3.839,
+ "length": 5.7,
+ "width": 5.816,
+ "tris": 8860,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 2.115,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.152,
+    0.0582
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.152,
+    0.0582
+   ],
+   "bbox_size_roblox": [
+    3.0245,
+    3.3735,
+    2.7918
+   ],
+   "tris": 1568,
+   "motion": "hover"
+  },
+  {
+   "name": "BodyFace",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    2.152,
+    0.0582
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.0939,
+    -1.2796
+   ],
+   "bbox_size_roblox": [
+    1.8612,
+    0.698,
+    0.1163
+   ],
+   "tris": 36,
+   "motion": "follow"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.152,
+    0.0582
+   ],
+   "bbox_center_roblox": [
+    0.0582,
+    3.7806,
+    0.349
+   ],
+   "bbox_size_roblox": [
+    1.5122,
+    0.1163,
+    1.0469
+   ],
+   "tris": 26,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle1",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6644,
+    0.3807,
+    0.3016
+   ],
+   "bbox_center_roblox": [
+    0.8143,
+    0.4071,
+    1.1051
+   ],
+   "bbox_size_roblox": [
+    3.9551,
+    0.8143,
+    2.3265
+   ],
+   "tris": 830,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle1Glow",
+   "parent": "Tentacle1",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.6644,
+    0.3807,
+    0.3016
+   ],
+   "bbox_center_roblox": [
+    0.7561,
+    0.4653,
+    1.8031
+   ],
+   "bbox_size_roblox": [
+    2.2102,
+    0.2327,
+    0.4653
+   ],
+   "tris": 32,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle2",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.2752,
+    0.3807,
+    0.6908
+   ],
+   "bbox_center_roblox": [
+    1.1051,
+    0.4653,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    3.6061,
+    0.698,
+    3.3735
+   ],
+   "tris": 944,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle2Glow",
+   "parent": "Tentacle2",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.2752,
+    0.3807,
+    0.6908
+   ],
+   "bbox_center_roblox": [
+    1.8031,
+    0.4653,
+    0.7561
+   ],
+   "bbox_size_roblox": [
+    1.7449,
+    0.2327,
+    1.6286
+   ],
+   "tris": 28,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle3",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.2752,
+    0.3807,
+    0.6908
+   ],
+   "bbox_center_roblox": [
+    1.0469,
+    0.4653,
+    -0.8143
+   ],
+   "bbox_size_roblox": [
+    2.3265,
+    0.698,
+    3.8388
+   ],
+   "tris": 800,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle3Glow",
+   "parent": "Tentacle3",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.2752,
+    0.3807,
+    0.6908
+   ],
+   "bbox_center_roblox": [
+    1.8612,
+    0.4653,
+    -0.698
+   ],
+   "bbox_size_roblox": [
+    0.4653,
+    0.2327,
+    2.2102
+   ],
+   "tris": 32,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle4",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6644,
+    0.3807,
+    0.3016
+   ],
+   "bbox_center_roblox": [
+    -0.0582,
+    0.349,
+    -1.1051
+   ],
+   "bbox_size_roblox": [
+    3.3735,
+    0.698,
+    3.4898
+   ],
+   "tris": 898,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle4Glow",
+   "parent": "Tentacle4",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.6644,
+    0.3807,
+    0.3016
+   ],
+   "bbox_center_roblox": [
+    0.7561,
+    0.4653,
+    -1.8031
+   ],
+   "bbox_size_roblox": [
+    1.5122,
+    0.2327,
+    1.8612
+   ],
+   "tris": 32,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle5",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6644,
+    0.3807,
+    -0.2488
+   ],
+   "bbox_center_roblox": [
+    -0.8143,
+    0.4653,
+    -1.0469
+   ],
+   "bbox_size_roblox": [
+    3.9551,
+    0.698,
+    2.4429
+   ],
+   "tris": 806,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle5Glow",
+   "parent": "Tentacle5",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.6644,
+    0.3807,
+    -0.2488
+   ],
+   "bbox_center_roblox": [
+    -0.7561,
+    0.4653,
+    -1.8031
+   ],
+   "bbox_size_roblox": [
+    2.2102,
+    0.2327,
+    0.4653
+   ],
+   "tris": 28,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle6",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.2752,
+    0.3807,
+    -0.6379
+   ],
+   "bbox_center_roblox": [
+    -1.1051,
+    0.4071,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    3.6061,
+    0.8143,
+    3.3735
+   ],
+   "tris": 966,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle6Glow",
+   "parent": "Tentacle6",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.2752,
+    0.3807,
+    -0.6379
+   ],
+   "bbox_center_roblox": [
+    -1.8031,
+    0.4653,
+    -0.698
+   ],
+   "bbox_size_roblox": [
+    1.7449,
+    0.2327,
+    1.5122
+   ],
+   "tris": 26,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle7",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.2752,
+    0.3807,
+    -0.6379
+   ],
+   "bbox_center_roblox": [
+    -1.0469,
+    0.349,
+    0.8724
+   ],
+   "bbox_size_roblox": [
+    2.3265,
+    0.698,
+    3.9551
+   ],
+   "tris": 808,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle7Glow",
+   "parent": "Tentacle7",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.2752,
+    0.3807,
+    -0.6379
+   ],
+   "bbox_center_roblox": [
+    -1.8612,
+    0.4653,
+    0.8143
+   ],
+   "bbox_size_roblox": [
+    0.4653,
+    0.2327,
+    2.2102
+   ],
+   "tris": 34,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  },
+  {
+   "name": "Tentacle8",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6644,
+    0.3807,
+    -0.2488
+   ],
+   "bbox_center_roblox": [
+    0.0582,
+    0.4071,
+    1.1051
+   ],
+   "bbox_size_roblox": [
+    3.3735,
+    0.8143,
+    3.4898
+   ],
+   "tris": 938,
+   "motion": "wave"
+  },
+  {
+   "name": "Tentacle8Glow",
+   "parent": "Tentacle8",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.6644,
+    0.3807,
+    -0.2488
+   ],
+   "bbox_center_roblox": [
+    -0.7561,
+    0.4653,
+    1.8612
+   ],
+   "bbox_size_roblox": [
+    1.5122,
+    0.2327,
+    1.7449
+   ],
+   "tris": 28,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    150
+   ]
+  }
+ ],
+ "seat_y": 3.722
+}

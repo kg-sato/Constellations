@@ -1,0 +1,170 @@
+{
+ "id": "HerculesBeetle",
+ "rarity": "Mythic",
+ "height": 3.584,
+ "length": 6.3,
+ "width": 3.259,
+ "tris": 4004,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.9749,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.7922,
+    1.4664
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.7922,
+    1.4664
+   ],
+   "bbox_size_roblox": [
+    3.2586,
+    3.5845,
+    3.3672
+   ],
+   "tris": 1840,
+   "motion": "breathe"
+  },
+  {
+   "name": "LegFL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -1.3034,
+    0.9875,
+    -0.1481
+   ],
+   "bbox_center_roblox": [
+    -1.0319,
+    0.5974,
+    -0.2716
+   ],
+   "bbox_size_roblox": [
+    0.9776,
+    1.1948,
+    0.5431
+   ],
+   "tris": 108,
+   "motion": "leg"
+  },
+  {
+   "name": "LegHL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -1.3034,
+    0.9875,
+    2.0243
+   ],
+   "bbox_center_roblox": [
+    -1.0319,
+    0.5974,
+    1.9009
+   ],
+   "bbox_size_roblox": [
+    0.9776,
+    1.1948,
+    0.5431
+   ],
+   "tris": 98,
+   "motion": "leg"
+  },
+  {
+   "name": "LegFR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    1.3034,
+    0.9875,
+    -0.1481
+   ],
+   "bbox_center_roblox": [
+    1.0319,
+    0.5974,
+    -0.2716
+   ],
+   "bbox_size_roblox": [
+    0.9776,
+    1.1948,
+    0.5431
+   ],
+   "tris": 104,
+   "motion": "leg"
+  },
+  {
+   "name": "LegHR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    1.3034,
+    0.9875,
+    2.0243
+   ],
+   "bbox_center_roblox": [
+    1.0319,
+    0.5974,
+    1.9009
+   ],
+   "bbox_size_roblox": [
+    0.9776,
+    1.1948,
+    0.5431
+   ],
+   "tris": 96,
+   "motion": "leg"
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.5799,
+    -0.0691
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.1724,
+    -1.3578
+   ],
+   "bbox_size_roblox": [
+    1.9552,
+    2.8241,
+    3.5845
+   ],
+   "tris": 1724,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.5799,
+    -0.0691
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.8466,
+    -1.2491
+   ],
+   "bbox_size_roblox": [
+    1.5207,
+    0.6517,
+    0.1086
+   ],
+   "tris": 34,
+   "motion": "follow"
+  }
+ ],
+ "seat_y": 2.607
+}

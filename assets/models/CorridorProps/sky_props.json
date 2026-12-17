@@ -598,5 +598,560 @@
    150
   ],
   "section": "mega"
+ },
+ "LensRing": {
+  "tris": 1118,
+  "size": [
+   44.0,
+   42.0,
+   3.0
+  ],
+  "objects": [
+   "LensRing",
+   "LensRingGlow"
+  ],
+  "centres": {
+   "LensRing": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "LensRingGlow": [
+    0.0,
+    0.0,
+    -0.5
+   ]
+  },
+  "glow_color": [
+   255,
+   196,
+   96
+  ],
+  "section": 10,
+  "ring": {
+   "inner_ratio": 0.762,
+   "axis": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "beat_r": 147
+  }
+ },
+ "StretchRock": {
+  "tris": 1048,
+  "size": [
+   31.0,
+   12.0,
+   12.0
+  ],
+  "objects": [
+   "StretchRock",
+   "StretchRockGlow"
+  ],
+  "centres": {
+   "StretchRock": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StretchRockGlow": [
+    1.5,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   170,
+   70
+  ],
+  "section": 10
+ },
+ "WreckShard": {
+  "tris": 1352,
+  "size": [
+   36.0,
+   28.5,
+   6.0
+  ],
+  "objects": [
+   "WreckShard",
+   "WreckShardGlow"
+  ],
+  "centres": {
+   "WreckShard": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "WreckShardGlow": [
+    -8.25,
+    -1.125,
+    -1.125
+   ]
+  },
+  "glow_color": [
+   255,
+   170,
+   70
+  ],
+  "section": 10
+ },
+ "PhotonOrb": {
+  "tris": 1606,
+  "size": [
+   19.0,
+   15.0,
+   7.5
+  ],
+  "objects": [
+   "PhotonOrb",
+   "PhotonOrbGlow"
+  ],
+  "centres": {
+   "PhotonOrb": [
+    1.5,
+    -3.5,
+    -1.75
+   ],
+   "PhotonOrbGlow": [
+    -6.0,
+    3.25,
+    0.25
+   ]
+  },
+  "glow_color": [
+   255,
+   236,
+   180
+  ],
+  "section": 10
+ },
+ "BlackHoleMega": {
+  "tris": 1858,
+  "size": [
+   62.0,
+   31.0,
+   64.0
+  ],
+  "objects": [
+   "BlackHoleMega",
+   "BlackHoleMegaGlow"
+  ],
+  "centres": {
+   "BlackHoleMega": [
+    0.0,
+    -3.5,
+    0.0
+   ],
+   "BlackHoleMegaGlow": [
+    -1.0,
+    4.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   226,
+   160
+  ],
+  "section": "mega"
+ },
+ "TempleIsle": {
+  "tris": 2456,
+  "size": [
+   40.0,
+   42.0,
+   36.0
+  ],
+  "objects": [
+   "TempleIsle"
+  ],
+  "centres": {
+   "TempleIsle": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 11
+ },
+ "ColumnRow": {
+  "tris": 1406,
+  "size": [
+   25.5,
+   29.0,
+   10.0
+  ],
+  "objects": [
+   "ColumnRow"
+  ],
+  "centres": {
+   "ColumnRow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 11
+ },
+ "BoltPillar": {
+  "tris": 962,
+  "size": [
+   12.0,
+   34.0,
+   6.0
+  ],
+  "objects": [
+   "BoltPillar",
+   "BoltPillarGlow"
+  ],
+  "centres": {
+   "BoltPillar": [
+    3.0,
+    3.0,
+    0.0
+   ],
+   "BoltPillarGlow": [
+    -2.25,
+    -0.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   240,
+   190
+  ],
+  "section": 11
+ },
+ "LaurelCloud": {
+  "tris": 1708,
+  "size": [
+   26.0,
+   21.5,
+   12.0
+  ],
+  "objects": [
+   "LaurelCloud"
+  ],
+  "centres": {
+   "LaurelCloud": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 11
+ },
+ "OlympusPeak": {
+  "tris": 1866,
+  "size": [
+   72.0,
+   94.0,
+   72.0
+  ],
+  "objects": [
+   "OlympusPeak",
+   "OlympusPeakGlow"
+  ],
+  "centres": {
+   "OlympusPeak": [
+    0.0,
+    -5.5,
+    0.0
+   ],
+   "OlympusPeakGlow": [
+    0.0,
+    41.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   200,
+   80
+  ],
+  "section": "mega"
+ },
+ "StarChartDisc": {
+  "tris": 2154,
+  "size": [
+   42.0,
+   6.0,
+   42.0
+  ],
+  "objects": [
+   "StarChartDisc",
+   "StarChartDiscGlow"
+  ],
+  "centres": {
+   "StarChartDisc": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StarChartDiscGlow": [
+    0.5,
+    2.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   250,
+   240
+  ],
+  "section": 12
+ },
+ "SignRing": {
+  "tris": 1546,
+  "size": [
+   38.0,
+   47.0,
+   4.0
+  ],
+  "objects": [
+   "SignRing",
+   "SignRingGlow"
+  ],
+  "centres": {
+   "SignRing": [
+    0.0,
+    -4.5,
+    0.0
+   ],
+   "SignRingGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   250,
+   240
+  ],
+  "section": 12,
+  "ring": {
+   "inner_ratio": 0.6979,
+   "axis": [
+    0.0,
+    -0.1915,
+    0.0
+   ],
+   "beat_r": 161
+  }
+ },
+ "SignRingBull": {
+  "tris": 1758,
+  "size": [
+   38.0,
+   47.0,
+   4.0
+  ],
+  "objects": [
+   "SignRingBull",
+   "SignRingBullGlow"
+  ],
+  "centres": {
+   "SignRingBull": [
+    0.0,
+    -4.5,
+    0.0
+   ],
+   "SignRingBullGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   250,
+   240
+  ],
+  "section": 12,
+  "ring": {
+   "inner_ratio": 0.6979,
+   "axis": [
+    0.0,
+    -0.1915,
+    0.0
+   ],
+   "beat_r": 161
+  }
+ },
+ "SignRingCrab": {
+  "tris": 1996,
+  "size": [
+   38.0,
+   47.0,
+   4.0
+  ],
+  "objects": [
+   "SignRingCrab",
+   "SignRingCrabGlow"
+  ],
+  "centres": {
+   "SignRingCrab": [
+    0.0,
+    -4.5,
+    0.0
+   ],
+   "SignRingCrabGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   250,
+   240
+  ],
+  "section": 12,
+  "ring": {
+   "inner_ratio": 0.6979,
+   "axis": [
+    0.0,
+    -0.1915,
+    0.0
+   ],
+   "beat_r": 161
+  }
+ },
+ "SignRingScorpion": {
+  "tris": 1602,
+  "size": [
+   38.0,
+   47.0,
+   4.0
+  ],
+  "objects": [
+   "SignRingScorpion",
+   "SignRingScorpionGlow"
+  ],
+  "centres": {
+   "SignRingScorpion": [
+    0.0,
+    -4.5,
+    0.0
+   ],
+   "SignRingScorpionGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   250,
+   240
+  ],
+  "section": 12,
+  "ring": {
+   "inner_ratio": 0.6979,
+   "axis": [
+    0.0,
+    -0.1915,
+    0.0
+   ],
+   "beat_r": 161
+  }
+ },
+ "GlassObelisk": {
+  "tris": 568,
+  "size": [
+   8.0,
+   28.5,
+   8.0
+  ],
+  "objects": [
+   "GlassObelisk",
+   "GlassObeliskGlow"
+  ],
+  "centres": {
+   "GlassObelisk": [
+    0.0,
+    -0.5,
+    0.0
+   ],
+   "GlassObeliskGlow": [
+    0.0,
+    2.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   250,
+   240
+  ],
+  "section": 12
+ },
+ "StarLantern": {
+  "tris": 924,
+  "size": [
+   9.0,
+   19.5,
+   9.0
+  ],
+  "objects": [
+   "StarLantern",
+   "StarLanternGlow"
+  ],
+  "centres": {
+   "StarLantern": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StarLanternGlow": [
+    0.0,
+    -1.75,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   250,
+   240
+  ],
+  "section": 12
+ },
+ "PantheonDome": {
+  "tris": 2468,
+  "size": [
+   56.0,
+   54.0,
+   56.0
+  ],
+  "objects": [
+   "PantheonDome",
+   "PantheonDomeGlow"
+  ],
+  "centres": {
+   "PantheonDome": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PantheonDomeGlow": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   220,
+   196
+  ],
+  "section": "mega"
  }
 }

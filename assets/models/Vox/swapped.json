@@ -288,5 +288,35 @@
   "assetId": "75901256298279",
   "kind": "CorridorProp",
   "time": "2026-12-16 12:47"
+ },
+ "ArchGate_10": {
+  "assetId": "109472083978032",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 19:16"
+ },
+ "ArchGate_11": {
+  "assetId": "104849980043197",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 19:16"
+ },
+ "ArchGate_12": {
+  "assetId": "107239362223409",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 19:17"
+ },
+ "Pickup_GravitonCore": {
+  "assetId": "105276815990175",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 19:17"
+ },
+ "Pickup_AmbrosiaCup": {
+  "assetId": "98076089629643",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 19:18"
+ },
+ "Pickup_ZodiacSeal": {
+  "assetId": "111868745856156",
+  "kind": "CorridorProp",
+  "time": "2026-12-16 19:18"
  }
 }

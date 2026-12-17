@@ -230,3 +230,181 @@ def EmberWyrm():
     t.paint(s_box((0, 1.2, 0.5), (0.5, 0.6, 0.1)), "S", only="P")
     flame(t, glow(p, "Tail", A), (0, 1.62, 1.22), 0.2, 0.46, tip=0.6)
     return p
+
+
+# ------------------------------------------------------------------------------------------------ Day 17, wave 1
+
+from winged import bird_leg, folded_wing          # noqa: E402
+from round import move          # noqa: E402
+
+BLOTCH = ["SSS.......SSSS.......SS...",
+          "SSSS.....SSSSS......SSSS..",
+          ".SSS......SSS........SSS..",
+          "..............SSS.........",
+          "....SSS......SSSSS.....SSS",
+          "...SSSSS......SSS.....SSSS",
+          "....SSS................SS."]
+BLOTCH_TOP = ["...SSS.......SS...",
+              "..SSSS......SSSS..",
+              "..SSS........SS...",
+              "..................",
+              "SSS.....SSS.......",
+              "SSSS...SSSSS...SSS",
+              ".SS.....SSS...SSSS",
+              "...............SS.",
+              "....SSS...........",
+              "...SSSSS.....SSS..",
+              "....SSS.....SSSSS.",
+              ".............SSS..",
+              "SS................",
+              "SSS.....SSS.......",
+              ".SS....SSSS.......",
+              "........SS........"]
+
+
+def ring_band(a, b, t0, w=0.04, r=0.4):
+    """a thin slice across the segment a-b at t0 (0..1) of its length: a ring round a tail"""
+    d = [b[i] - a[i] for i in range(3)]
+    n = math.sqrt(sum(x * x for x in d))
+    u = [x / n for x in d]
+    m = [a[i] + d[i] * t0 for i in range(3)]
+    return s_fn(tuple(x - r for x in m), tuple(x + r for x in m),
+                lambda X, Y, Z: abs((X - m[0]) * u[0] + (Y - m[1]) * u[1] + (Z - m[2]) * u[2]) <= w)
+
+
+@species
+def CinderSalamander():
+    """An amber salamander with black blotches: a long low body on four short splayed legs, a wide flat head with big
+    eyes and a wide smile, and a long tail that curls up to a little burning flame."""
+    p = chunk_pet("CinderSalamander", grow=1.0, P2=(236, 150, 26), belly=(255, 222, 130), nose=(70, 44, 40))
+    v = torso(p, (0, 0.32, 0.6), (0.54, 0.82, 0.32), belly="belly", rnd=0.26)
+    v.stamp_sides(BLOTCH, 0.36, 0.66, pal={"S": "S"})
+    v.stamp(BLOTCH_TOP, 0, 0.36, pal={"S": "S"}, side="top")
+    for s in p.sides():
+        for tag, y in (("F", -0.24), ("H", 0.86)):
+            post_leg(p, s, tag, 0.62, y, 0.4, 0.17, "P", foot="P2", knee=False, foot_h=0.12)
+    h = head(p, (0, -0.74, 0.98), (0.68, 0.46, 0.38), rnd=0.26)
+    face(p, 0.38, 1.06, EYE, blush="blush")
+    h.stamp(["n....n"], 0, 0.88, pal={"n": "nose"})
+    h.stamp(["m..........m", ".mmmmmmmmmm."], 0, 0.78, pal={"m": "mouth"})
+    h.paint(s_box((0, -1.2, 0.64), (0.5, 0.3, 0.06)), "belly", only="P")                       # pale chin
+    h.stamp(["SSS.........SSS", "SSSS.......SSSS", ".SS....S....SS.", "......SSS......", ".....SSSSS.....",
+             "......SSS......"], 0, -0.6, pal={"S": "S"}, side="top")                       # spots on the crown
+    h.stamp_sides(["..SSS", ".SSSS", "..SS.", "SS...", "SS..."], -0.5, 1.02, pal={"S": "S"})
+    t = sculpt(p, p.part("Tail", motion="swish", pivot=(0, 1.08, 0.6)), studs="ts")
+    blocks(t, "P", [((0, 1.24, 0.56), (0.36, 0.24, 0.24)), ((0, 1.52, 0.52), (0.28, 0.2, 0.19)),
+                    ((0, 1.78, 0.58), (0.21, 0.17, 0.15)), ((0, 1.96, 0.76), (0.16, 0.14, 0.16))])
+    t.paint(s_box((0, 1.6, 0.34), (0.5, 0.6, 0.06)), "belly", only="P")
+    t.stamp(["SSS....", "SSS..SS", "....SSS", ".......", "SS.....", "SS..SS."], 0, 1.54, pal={"S": "S"}, side="top")
+    TG = glow(p, "Tail", (255, 214, 70))
+    flame(t, TG, (0, 1.98, 0.9), 0.2, 0.62, pal="A", tip=0.6)                                   # the little flame
+    for s in p.sides():
+        flame(t, TG, (0.12, 1.98, 0.9), 0.1, 0.34, pal="A", lean=(0, 28), tip=0.7)
+    return p
+
+
+@species
+def AshVulture():
+    """An ash-grey vulture chick hunched in its charcoal wings: a bald ember-red head with big eyes and a hooked bone
+    beak sits in a fluffy white ruff, the shoulders rise beside it and the wing tips glow like embers."""
+    A = SPEC["AshVulture"][5]
+    p = chunk_pet("AshVulture", grow=1.0, ruff=(250, 246, 240), skin=(236, 96, 72), skin2=(204, 70, 56),
+                  beak=(240, 228, 204), tip=(96, 80, 84), leg=(170, 156, 152), talon=(70, 56, 60), P2=(184, 172, 166))
+    v = torso(p, (0, 0.14, 0.88), (0.58, 0.56, 0.46), motion="hover")
+    v.paint(s_box((0, -0.5, 0.82), (0.42, 0.3, 0.4), rnd=0.1), "P2")
+    for s in p.sides():
+        bird_leg(p, s, 0.3, 0.04, 0.54, 0.19, "P", "leg", "talon")
+    for k in range(14):                                                                       # the fluffy ruff
+        a = 2 * math.pi * k / 14
+        v.box((0.56 * math.cos(a), -0.18 + 0.5 * math.sin(a), 1.4), (0.21, 0.21, 0.2), "ruff", rnd=0.1, stud=True)
+    for k in range(10):
+        a = 2 * math.pi * (k + 0.5) / 10
+        v.box((0.46 * math.cos(a), -0.18 + 0.4 * math.sin(a), 1.58), (0.16, 0.16, 0.14), "ruff", rnd=0.08)
+    v.box((0, -0.18, 1.38), (0.5, 0.44, 0.16), "ruff", rnd=0.1)
+    h = head(p, (0, -0.26, 1.82), (0.5, 0.44, 0.4), "skin", rnd=0.26, cheeks=0)
+    h.paint(s_box((0, -0.26, 2.2), (0.6, 0.5, 0.06)), "skin2")                                # darker crown
+    face(p, 0.28, 1.9, EYE, blush="blush")
+    h.box((0, -0.76, 1.72), (0.16, 0.14, 0.13), "beak", rnd=0.05)                             # hooked beak
+    h.box((0, -0.9, 1.64), (0.11, 0.08, 0.14), "beak", rnd=0.04)
+    h.box((0, -0.97, 1.54), (0.08, 0.06, 0.08), "tip", rnd=0.03)
+    h.stamp(["n..n"], 0, 1.78, pal={"n": "tip"})
+    for s in p.sides():
+        nm = side_name(s)
+        w = sculpt(p, p.part(nm, motion="flap", pivot=(0.58, -0.1, 1.3)), studs="ts")
+        G = glow(p, nm, A)
+        w.box((0.74, -0.02, 1.58), (0.18, 0.28, 0.3), "S", rnd=0.12, stud=True)               # hunched shoulder
+        folded_wing(p, w, G, (-0.08, 1.4), 0.58, [(a, L, 0.17, [(1.0, "A"), (0.86, "S")]) for a, L in (
+            (-20, 1.06), (-42, 1.0), (-64, 0.86))], (0.3, 0.24, "S"))
+    t = sculpt(p, p.part("Tail", motion="fan", pivot=(0, 0.62, 0.74)), studs="ts")
+    for a in (-28, 28, 0):
+        with p.at((0, 0.56, 0.74), (-10, 0, a)):
+            t.box((0, 0.22, 0), (0.15, 0.28, 0.09), "S", rnd=0.05)
+    return p
+
+
+@species
+def BlazePanda():
+    """A rust-red panda cub: cream face mask with tear marks, white-rimmed ears, dark legs and belly, and a huge bushy
+    tail as long as its body whose rings glow like embers."""
+    A = SPEC["BlazePanda"][5]
+    p = chunk_pet("BlazePanda", grow=1.1, C=(255, 244, 226), D=(70, 36, 38), D2=(52, 28, 30), tear=(176, 66, 30),
+                  ring=(186, 74, 32), nose=(40, 28, 32), inner=(96, 46, 40))
+    v = torso(p, (0, 0.18, 0.84), (0.55, 0.6, 0.46), belly="D")
+    legs(p, pal="D", foot="D2", foot_h=0.16)
+    h = head(p, (0, -0.56, 1.54), (0.64, 0.46, 0.46))
+    for s in p.sides():
+        h.paint(s_box((0.5, -0.96, 1.3), (0.24, 0.3, 0.16), rnd=0.06), "C", only="P")          # white cheeks
+        h.paint(s_box((0.36, -1.0, 1.9), (0.11, 0.1, 0.06)), "C", only="P")                  # brow spots
+        ear(p, s, (0.48, -0.42, 2.12), (0.25, 0.13, 0.26), "C", "inner", tilt=16, taper=0.45, motion="twitch")
+    face(p, 0.36, 1.64, EYE, blush=None)
+    for s in p.sides():
+        h.paint(s_box((0.36, -1.0, 1.36), (0.06, 0.1, 0.1)), "tear", only="C")                 # tear marks
+    muzzle(h, (0, -1.1, 1.36), (0.26, 0.17, 0.15), "C")
+    t = sculpt(p, p.part("Tail", motion="swish", pivot=(0, 0.76, 1.0)), studs="ts")
+    pts = [(0, 0.74, 0.98), (0, 1.08, 0.98), (0, 1.42, 1.06), (0, 1.7, 1.24), (0, 1.86, 1.5)]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        t.cap(a, b, 0.24 + 0.04 * min(i, 2), 0.28 + 0.04 * min(i, 1), "P")
+    t.ell((0, 1.92, 1.6), (0.3, 0.3, 0.28), "D")                                              # dark tip
+    TG = glow(p, "Tail", A)
+    for a, b in zip(pts, pts[1:]):
+        move(t, TG, ring_band(a, b, 0.62, 0.085), "A")                                        # ember rings
+    return p
+
+
+@species
+def DuneCamel():
+    """A sand camel calf on long knobbly legs: a long curved neck carries a big head with long lashes and a soft split
+    muzzle; its two red-rock humps glow at the top like little volcanoes."""
+    A = SPEC["DuneCamel"][5]
+    p = chunk_pet("DuneCamel", grow=1.0, M=(252, 230, 190), pad=(170, 116, 70), lash=(52, 34, 34), nose=(140, 84, 60),
+                  R2=(120, 62, 46), inner=(214, 140, 100))
+    v = torso(p, (0, 0.24, 1.02), (0.48, 0.62, 0.4), belly="M")
+    legs(p, x=0.3, yf=-0.14, yh=0.62, top=0.74, r=0.17, foot="pad", foot_h=0.14)
+    G = glow(p, "Body", A)
+    for y, w, hh in ((-0.04, 0.36, 0.38), (0.52, 0.34, 0.34)):                               # the two humps
+        v.box((0, y, 1.38 + hh * 0.5), (w, w * 0.82, hh * 0.75), "S", rnd=0.2, stud=True, taper=(0.7, 0.7))
+        v.paint(s_box((0, y, 1.3), (w + 0.1, w, 0.08)), "R2", only="S")                      # darker rock at the foot
+        v.cut(s_cyl((0, y, 1.4 + hh * 1.25), w * 0.52, 0.14))                                # a vent at the top
+        G.cyl((0, y, 1.4 + hh * 1.18), w * 0.54, 0.08, "A")
+        v.stamp_sides([".G.", "GG.", ".GG", "..G", ".GG"], y, 1.38 + hh * 0.9, pal={"G": "A"}, into=G)   # glowing cracks
+    h = sculpt(p, p.part("Head", motion="nod", pivot=(0, -0.44, 1.2)), studs="ts")
+    for a, b, ra, rb in (((0, -0.4, 1.1), (0, -0.72, 1.38), 0.26, 0.24), ((0, -0.72, 1.38), (0, -0.84, 1.78), 0.24, 0.23)):
+        h.cap(a, b, ra, rb, "P")                                                              # the curved neck
+    block(h, (0, -0.98, 2.1), (0.46, 0.42, 0.38), "P", 0.24)
+    h.box((0, -1.04, 1.9), (0.5, 0.36, 0.2), "P", rnd=0.18, stud=True)                       # cheeks
+    face(p, 0.27, 2.18, EYE, blush="blush")
+    for x, mir in ((0.27, False), (-0.27, True)):                                            # long lashes
+        h.stamp(["......l", "....l.l", "..l.l..", "lllll.."], x + (0.06 if x > 0 else -0.06), 2.42,
+                pal={"l": "lash"}, mirror=mir)
+    for s in p.sides():
+        e = sculpt(p, p.part(side_name(s, "Ear"), parent="Head", motion="twitch", pivot=(0.4, -0.8, 2.34)))
+        e.box((0.46, -0.8, 2.42), (0.12, 0.08, 0.13), "P", rnd=0.05, rot=(0, 30, 0))
+        e.paint(s_box((0.46, -0.88, 2.42), (0.06, 0.03, 0.08), rot=(0, 30, 0)), "inner")
+    h.box((0, -1.5, 1.92), (0.3, 0.2, 0.22), "M", rnd=0.1)                                    # soft muzzle
+    h.stamp(["n....n"], 0, 2.04, pal={"n": "nose"})
+    h.stamp(["...m...", "mm.m.mm", "..m.m.."], 0, 1.88, pal={"m": "mouth"})                   # split lip
+    h.box((0, -0.86, 2.5), (0.16, 0.14, 0.06), "S", rnd=0.04)                                 # tuft of red hair
+    t = sculpt(p, p.part("Tail", motion="swish", pivot=(0, 0.84, 1.26)))
+    t.box((0, 0.9, 1.08), (0.07, 0.07, 0.2), "P", rnd=0.03)
+    t.box((0, 0.92, 0.82), (0.1, 0.09, 0.1), "S", rnd=0.04)
+    return p

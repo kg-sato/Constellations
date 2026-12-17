@@ -150,5 +150,29 @@
  "Pickup_PowerCell": {
   "sha": "98a7549f60ca46064e4b1db8a16198abcfbae606",
   "assetId": "75901256298279"
+ },
+ "ArchGate_10": {
+  "sha": "f57ae6b4b462021f14428ce18f708f46dde6f2b6",
+  "assetId": "109472083978032"
+ },
+ "ArchGate_11": {
+  "sha": "a5122fdd927ba6d6ba08bfaea5247918d2cbd383",
+  "assetId": "104849980043197"
+ },
+ "ArchGate_12": {
+  "sha": "d3d5cc6f7c5e382a0d7f2f0e0ee299baed5d757b",
+  "assetId": "107239362223409"
+ },
+ "Pickup_GravitonCore": {
+  "sha": "fc348978b0b08136c8b473aa9753003c4b2eb327",
+  "assetId": "105276815990175"
+ },
+ "Pickup_AmbrosiaCup": {
+  "sha": "32a842440c43a1b51e2031ce898e58580a32f604",
+  "assetId": "98076089629643"
+ },
+ "Pickup_ZodiacSeal": {
+  "sha": "df009346a87406b83641383f778fcff0adc820cd",
+  "assetId": "111868745856156"
  }
 }

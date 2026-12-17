@@ -1,4 +1,4 @@
-"""section_walls (Day 4): big stepped stud-voxel backdrop walls, one per section (1-6, then 7-9), to line both sides of
+"""section_walls (Day 4): big stepped stud-voxel backdrop walls, one per section (1-6, then 7-9, then 10-12), to line both sides of
 the flight corridor (DAY4_ISSUES section 5: scenery should fill about 90% of the screen). Headless Blender 4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/section_walls.py -- [Name ...] [views]
@@ -948,6 +948,229 @@ def MothershipHull():
             top = h + (14 if n % 2 else 0)
             w.add("PlateD", beam((x + dx, -16, top - 2), (x + dx, -16, top + 26 + 8 * hsh(n, dx)), 3))
             w.add("Glow", beam((x + dx, -16, top + 26 + 8 * hsh(n, dx)), (x + dx, -16, top + 32 + 8 * hsh(n, dx)), 5))
+    return w
+
+
+def setcells(v, t):
+    """copy grid t's cells into v (same cell size) where v is still empty"""
+    for c, k in t.cells.items():
+        v.cells.setdefault(c, k)
+
+
+# ------------------------------------------------------------------------------------------------ 10: Event Horizon
+
+@wall(10, "Event Horizon", (255, 170, 70))
+def AccretionWall():
+    """REF-207 accretion disc seen edge-on: eight long level bands of dark rubble and violet dust stacked up the face
+    (orbit lanes), each jutting out or stepping back by its own lumpy depth, amber Neon seams glowing between the bands,
+    and three stretched teardrop boulders with amber cracks streaming along the skyline"""
+    w = Wall({"Rubble": (44, 32, 68), "RubbleD": (30, 22, 50), "Dust": (78, 54, 116), "DustL": (104, 74, 150),
+              "Violet": (118, 74, 196), "Rock": (74, 56, 92), "RockL": (100, 78, 116)})
+    g = w.grid(5.0)
+    cuts = (0, 30, 60, 90, 120, 160, 190, 220)  # band floors; a seam glows along each one above the first
+    keys = ("RubbleD", "Dust", "Rubble", "DustL", "RubbleD", "Violet", "Rubble", "Dust")
+    base = (70, 45, 62, 35, 58, 30, 48, 28)  # each band's mean depth in front of the back plane
+
+    def band(z):
+        return max(i for i, c in enumerate(cuts) if z >= c)
+
+    def top(x):
+        x = q10(x)
+        t = 250 + 20 * (n1(x, 101, 50) - 0.5)
+        e = abs(x) - 106
+        if e > 0:
+            t -= 40 * math.ceil(e / 10)
+        return math.floor(t / 10) * 10
+
+    def depth(x, z):
+        b, i = band(z), math.floor(q10(x) / 10)
+        d = base[b] + 24 * (n1(q10(x), 110 + b, 70) - 0.5)
+        d += 10 if hsh(i, b, 111) < 0.3 else -10 if hsh(i, b, 112) > 0.85 else 0  # rubble lumps along the lane
+        return max(10, min(80, round(d / 10) * 10))
+
+    def key(x, y, z):
+        return keys[band(z)]
+    relief(g, top, depth, key)
+    # amber seams: along each band floor, in whichever of the two rows meeting there stands further forward
+    f = fronts(g)
+    for c in cuts[1:]:
+        ku, kl = c // 5, c // 5 - 1
+        for i in range(-26, 26):
+            if hsh(i, c, 113) < 0.12 or (i, ku) not in f or (i, kl) not in f:
+                continue  # a few breaks, and none past the skyline
+            seam(g, f, i, ku if f[(i, ku)] < f[(i, kl)] else kl)
+    # stretched boulders on the skyline: a round head drawn out into a tail along the orbit (+x), cracked amber
+    heads = []
+    for n, (hx, tx, r) in enumerate(((-108, -56, 18), (-14, 52, 22), (74, 124, 15))):
+        hz = top(hx) + 0.3 * r
+        heads.append((hx, -40.0, hz))
+        t = X.Vox(5.0, {})
+        t.cap("Rock", (hx, -40, hz), (tx, -38, hz + 12), r, 4, flat=True)
+        t.paint("RockL", lambda x, y, z: hsh(math.floor(x / 10), math.floor(z / 10), n, 114) < 0.35)
+        for cc, kk in t.cells.items():
+            g.cells[cc] = kk
+
+    def near_head(q):
+        return sphere(min(heads, key=lambda h: math.dist(q, h)), 24)(q)
+    lava_cracks(g, 22, 2.4, seed=97, keys={"Rock", "RockL"}, solid=BACK, proj=near_head)
+    SkyP.prune(w)
+    return w
+
+
+# ------------------------------------------------------------------------------------------------ 11: Mount Olympus
+
+@wall(11, "Mount Olympus", (255, 206, 70))
+def OlympusCliff():
+    """REF-210 Olympus: a white mountain face stepped back in four terraces under a two-peak skyline with a snow cap,
+    colonnades on three ledges (marble columns, gold capitals, an entablature with a gold frieze, shade behind), thin
+    falls of gold light down the face, dark cypress spires and round olive trees on the ledges and crests"""
+    w = Wall({"Rock": (226, 220, 206), "RockW": (238, 230, 212), "RockD": (198, 186, 168), "Marble": (248, 246, 240),
+              "Shade": (168, 156, 150), "Snow": (250, 252, 255), "Gold": (255, 206, 70),
+              "Cypress": (50, 100, 64), "CypressD": (34, 74, 52), "Olive": (150, 172, 98), "OliveD": (118, 142, 80),
+              "Trunk": (124, 98, 72)})
+    g = w.grid(5.0)
+    peaks = ((-55, 300), (70, 278))
+    ledges = (70, 140, 200)  # terrace floors: the face steps back at each
+    deep = (80, 60, 40, 25)  # terrace depths, foot to crest
+
+    def top(x):
+        x = q10(x)
+        t = max(max(h - 1.25 * abs(x - px) for px, h in peaks) + 12 * (n1(x, 121, 30) - 0.5), 215)
+        e = abs(x) - 108
+        if e > 0:
+            t -= 40 * math.ceil(e / 10)
+        return math.floor(t / 10) * 10
+
+    def tier(z):
+        return sum(z >= L for L in ledges)
+
+    runs = ((70, -115, -25), (140, 25, 115), (200, -95, -30))  # colonnades: (ledge, x range)
+
+    def depth(x, z):
+        t = tier(z)
+        d = deep[t]
+        lip = z >= (ledges + (999,))[t] - 10  # the top 10 studs of each terrace stay whole: ledge edges, column feet
+        under = any(x0 - 5 <= x <= x1 + 5 and L <= z < L + 40 for L, x0, x1 in runs)
+        if not lip and not under and hsh(math.floor((q10(x) + 130) / 10), t, 126) < 0.3:
+            d -= 10  # recessed bays between rock piers
+        return d
+
+    def key(x, y, z):
+        if top(x) >= 250 and z > top(x) - 25:
+            return "Snow"
+        return ("Rock", "RockW", "Rock", "RockD", "RockW")[int((z + 8 * n1(q10(x), 123, 40)) // 28) % 5]
+    relief(g, top, depth, key)
+    for c in tops(g):
+        if (c[2] + 1) * 5 >= 240:
+            g.cells[c] = "Snow"
+    # colonnades: columns on the ledge's front edge, an entablature back to the face, the face behind in shade
+    for L, x0, x1 in runs:
+        yf, yb = -deep[tier(L - 1)], -deep[tier(L)]
+        xs = [x for x in range(x0, x1, 5) if top(x) >= L + 45]
+        if not xs:
+            continue
+        x0, x1 = xs[0], xs[-1] + 5
+        g.paint("Shade", lambda x, y, z: x0 < x < x1 and yb < y < yb + 5 and L < z < L + 25)
+        for x in range(x0, x1 - 4, 15):
+            box(g, "Marble", (x, yf, L), (x + 5, yf + 5, L + 20))
+            box(g, "Gold", (x, yf, L + 20), (x + 5, yf + 5, L + 25))
+        box(g, "Marble", (x0, yf, L + 25), (x1, yb, L + 30))
+        box(g, "Gold", (x0, yf, L + 30), (x1, yf + 5, L + 35))
+    # falls of gold light: recessed glowing lines from under the crest down the terraces
+    f = fronts(g)
+    for x, z0, z1 in ((-2.5, 10, 300), (-112.5, 110, 300), (72.5, 180, 300), (102.5, 10, 135), (-62.5, 240, 300)):
+        i = math.floor(x / 5)  # each clear of the colonnades
+        for k in range(z0 // 5, int((min(z1, top(x) - 15)) // 5)):
+            seam(g, f, i, k)
+    # cypress spires and olive trees on ledges (between the colonnades) and on the crests
+    t = X.Vox(5.0, {})
+    sites = [(x, L, -(deep[tier(L - 1)] + deep[tier(L)]) / 2) for L, xs in ((70, (0, 20, 45, 90, 115)), (140, (-110, -60, -15, 0)),
+                                                                             (200, (0, 15, 60, 100))) for x in xs]
+    sites += [(x,) + column_top(g, x) for x in (-80, -40, -25, 55, 85)]
+    for n, (x, z, y) in enumerate(sites):
+        if top(x) < z + 10:
+            continue
+        x, y = math.floor(x / 5) * 5 + 2.5, min(math.floor(y / 5) * 5 + 2.5, -12.5)  # cell centres: odd-width boxes
+        near = (lambda px, x=x: abs(px - x) < 14)
+        if n % 3 != 1:  # cypress: a 15-wide two-tone dark green column (round plus section) under a 5-wide spire
+            h = 40 + 10 * int(hsh(n, 125) * 3)
+            octa(t, "Cypress", (x, y), 7.5, z, z + h - 20, k=0.8)
+            box(t, "Cypress", (x - 2.5, y - 2.5, z + h - 20), (x + 2.5, y + 2.5, z + h))
+            t.paint("CypressD", lambda px, py, pz, x=x: near(px) and px > x, only=["Cypress"])
+        else:  # olive: a short trunk under a wide grey-green crown
+            box(t, "Trunk", (x - 2.5, y - 2.5, z), (x + 2.5, y + 2.5, z + 10))
+            puff(t, "Olive", (x, y, z + 16), (13, 9, 8))
+            t.paint("OliveD", lambda px, py, pz, n=n: near(px) and hsh(math.floor(px / 5), math.floor(pz / 5), n) < 0.3,
+                    only=["Olive"])
+    setcells(g, t)
+    SkyP.prune(w)
+    return w
+
+
+# ------------------------------------------------------------------------------------------------ 12: Astral Pantheon
+
+@wall(12, "Astral Pantheon", (226, 250, 255))
+def PantheonColonnade():
+    """REF-213/214 star temple: a dark teal glass back wall (lighter pane lines) under a stepped crest, a curved row of
+    seven tall frosted-glass columns (rose-gold plinths and capitals, a white Neon core) on three star-chart floor steps,
+    a rose-gold beam and cornice with star finials on top, and constellation line drawings glowing in the gaps"""
+    w = Wall({"Teal": (16, 66, 86), "TealL": (30, 94, 112), "Step": (20, 78, 98), "StepL": (46, 118, 134),
+              "Glass": (196, 236, 236), "Rose": (255, 170, 140), "RoseD": (214, 124, 108)})
+    g = w.grid(5.0)
+
+    def crest(x):
+        t = 270 + 10 * sum(abs(x) < c for c in (100, 70, 40))
+        e = abs(x) - 110
+        return t - 40 * math.ceil(e / 10) if e > 0 else t
+
+    def yc(x):  # the colonnade's line curves forward at the ends: a shallow exedra facing the corridor
+        return (math.floor((-45 - 15 * (x / 130) ** 2) / 5) + 0.5) * 5
+    for i in range(-26, 26):
+        x = (i + 0.5) * 5
+        for k in range(int(crest(x) // 5)):
+            g.cells[(i, -2, k)] = g.cells[(i, -1, k)] = "Teal"
+        for k in range(9):  # three star-chart steps, 15 tall, each 10 further forward
+            for j in range(math.floor(max(-80, yc(x) - 10 * (3 - k // 3)) / 5), -2):
+                g.cells[(i, j, k)] = "Step"
+    g.paint("TealL", lambda x, y, z: y > -10 and (math.floor(x / 5) % 8 == 0 or math.floor(z / 5) % 10 == 9), only=["Teal"])
+    for c in tops(g):  # the chart: meridian lines and star dots on the step treads, a few stars on the risers
+        if g.cells[c] == "Step":
+            g.cells[c] = "Glow" if hsh(*c, 131) < 0.07 else "StepL" if c[0] % 6 == 0 else "Step"
+    f = fronts(g)
+    for (i, k), j in f.items():
+        if k < 9 and hsh(i, k, 132) < 0.04 and g.cells[(i, j, k)] == "Step":
+            g.cells[(i, j, k)] = "Glow"
+    cols = [-122.5 + 40 * n for n in range(7)]
+    for xn in cols:
+        y0 = yc(xn)
+        octa(g, "RoseD", (xn, y0), 10, 45, 55, k=0.6)
+        octa(g, "Glass", (xn, y0), 7.5, 55, 220, k=0.8)
+        octa(g, "Rose", (xn, y0), 10, 220, 235, k=0.6)
+        g.front_paint("Glow", lambda x, z, xn=xn: abs(x - xn) < 2.5 and 70 < z < 205)
+    for i in range(-26, 26):  # the beam on the capitals, along the curve, and a cornice a cell proud of it
+        j0 = math.floor(yc((i + 0.5) * 5) / 5)
+        for k in range(47, 51):
+            for j in range(j0 - 2, j0 + 3):
+                g.cells[(i, j, k)] = "RoseD" if k == 47 else "Rose"
+        for j in range(j0 - 3, j0 + 3):
+            g.cells[(i, j, 51)] = "Rose"
+    for xn in cols:  # star finials over the columns
+        y0 = yc(xn)
+        box(g, "Rose", (xn - 2.5, y0 - 2.5, 260), (xn + 2.5, y0 + 2.5, 270))
+        w.add("Glow", sparkle((xn, y0, 281), 9))
+    # constellations in the gaps, in front of the back wall: Ram, Bull, Crab, Scorpion, Fish, Sea-goat
+    figures = (((-6, 200), (4, 188), (8, 168), (2, 150), (-8, 134)),
+               ((-8, 206), (0, 186), (6, 170), (-2, 150), (8, 130), (-6, 110)),
+               ((0, 184), (-8, 164), (0, 144), (8, 164), (0, 184), (0, 204)),
+               ((-6, 212), (0, 192), (4, 172), (2, 152), (-2, 132), (4, 112), (9, 104)),
+               ((-8, 200), (2, 178), (8, 152), (0, 128), (-8, 106)),
+               ((6, 206), (-4, 186), (-8, 160), (2, 140), (8, 120)))
+    for xn, pts in zip(cols, figures):
+        p3 = [(xn + 20 + dx, -16, z) for dx, z in pts]
+        w.add("Glow", zig(p3, 1.6, 1.0))
+        for n, p in enumerate(p3):
+            if n == 0 or p3[n] not in p3[:n]:
+                w.add("Glow", sparkle(p, 6 if n % 3 == 0 else 4))
     return w
 
 

@@ -357,5 +357,128 @@
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
   "corridor_cover": 0.534
+ },
+ "AccretionWall": {
+  "name": "AccretionWall",
+  "section": 10,
+  "zone": "Event Horizon",
+  "size": [
+   260.0,
+   280.0,
+   80.0
+  ],
+  "tris": 3910,
+  "tris_main": 2866,
+  "tris_glow": 1044,
+  "objects": [
+   "AccretionWall",
+   "AccretionWallGlow"
+  ],
+  "glow_color": [
+   255,
+   170,
+   70
+  ],
+  "files": {
+   "glb": "AccretionWall.glb",
+   "blend": "AccretionWall.blend"
+  },
+  "centres": {
+   "AccretionWall": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "AccretionWallGlow": [
+    -0.0,
+    10.0,
+    -10.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.566
+ },
+ "OlympusCliff": {
+  "name": "OlympusCliff",
+  "section": 11,
+  "zone": "Mount Olympus",
+  "size": [
+   260.0,
+   290.0,
+   80.0
+  ],
+  "tris": 2244,
+  "tris_main": 2200,
+  "tris_glow": 44,
+  "objects": [
+   "OlympusCliff",
+   "OlympusCliffGlow"
+  ],
+  "glow_color": [
+   255,
+   206,
+   70
+  ],
+  "files": {
+   "glb": "OlympusCliff.glb",
+   "blend": "OlympusCliff.blend"
+  },
+  "centres": {
+   "OlympusCliff": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "OlympusCliffGlow": [
+    5.0,
+    -7.5,
+    -2.5
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.511
+ },
+ "PantheonColonnade": {
+  "name": "PantheonColonnade",
+  "section": 12,
+  "zone": "Astral Pantheon",
+  "size": [
+   261.5,
+   300.0,
+   80.0
+  ],
+  "tris": 3192,
+  "tris_main": 2032,
+  "tris_glow": 1160,
+  "objects": [
+   "PantheonColonnade",
+   "PantheonColonnadeGlow"
+  ],
+  "glow_color": [
+   226,
+   250,
+   255
+  ],
+  "files": {
+   "glb": "PantheonColonnade.glb",
+   "blend": "PantheonColonnade.blend"
+  },
+  "centres": {
+   "PantheonColonnade": [
+    -0.75,
+    0.0,
+    0.0
+   ],
+   "PantheonColonnadeGlow": [
+    -0.0,
+    -5.0,
+    -5.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.585
  }
 }

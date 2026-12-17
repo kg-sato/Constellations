@@ -1,9 +1,9 @@
-"""Paint the section skyboxes (Day 4, DAY4_ISSUES section 5; sections 7-9 added Day 16) as seamless cube faces.
+"""Paint the section skyboxes (Day 4, DAY4_ISSUES section 5; sections 7-9 added Day 16, 10-12 Day 17) as seamless cube faces.
 
   python tools/section_sky.py [out_dir] [Sky ...] [--size 1024]
 
 Skies: BreezeValley RainbowCloudlands ThunderSpire StarlightOrbit LunarCrater ZodiacNebula MarsMagmaCore
-SaturnianIceRings CyberMothership (default: all), out_dir
+SaturnianIceRings CyberMothership EventHorizon MountOlympus AstralPantheon (default: all), out_dir
 default assets/sky_sections. Every pixel is coloured from its 3D view direction (event_sky.face_dirs, the face
 orientations measured in Studio), so the faces meet without seams. Flight direction: azimuth -Z, 20 degrees up; each
 sky's hero sits up the flight path at about 35 degrees elevation. Directions more than 40 degrees below the horizon get
@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from event_sky import FACES, face_dirs, fbm, lattice, smooth, tangent_shift  # noqa: E402
 
 SKIES = ("BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula",
-         "MarsMagmaCore", "SaturnianIceRings", "CyberMothership")
+         "MarsMagmaCore", "SaturnianIceRings", "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon")
 UP = np.array([0.0, 1.0, 0.0])
 
 
@@ -839,9 +839,390 @@ def cyber(d, elev, az):
     return col
 
 
+# ------------------------------------------------------------------------------------------------ sections 10-12 (Day 17)
+
+def plane_deg(d, g):
+    """local() in degrees per axis (atan), the frame lines() draws in; plus the valid mask"""
+    px, py, ok = local(d, g)
+    return np.degrees(np.arctan(px)), np.degrees(np.arctan(py)), ok
+
+
+def plane_azel(g, x, y):
+    """(az, el) of the point (x, y) degrees in the plane around g (inverse of plane_deg), for sparkles()"""
+    e1 = np.cross(g, UP) / np.linalg.norm(np.cross(g, UP))
+    e2 = np.cross(e1, g)
+    v = g + math.tan(math.radians(x)) * e1 + math.tan(math.radians(y)) * e2
+    v /= np.linalg.norm(v)
+    return math.degrees(math.atan2(v[0], -v[2])), math.degrees(math.asin(v[1]))
+
+
+def ground_ring(d, cx, cz, step, alpha):
+    """circles (radius step, 2 step, ...) round (cx, cz) on the ground plane y = -1 as a line mask about `alpha`
+    degrees wide at any depth; also the angle round the centre, the line width on the plane and the radius"""
+    gy = np.maximum(-d[..., 1], 1e-3)
+    gx, gz = d[..., 0] / gy - cx, d[..., 2] / gy - cz
+    r = np.hypot(gx, gz)
+    w = math.radians(alpha) * (1 / gy) ** 1.5  # between a radial (L) and a tangential (L^2) line's foreshortening
+    return np.abs(r - np.round(r / step) * step) < w / 2, np.arctan2(gx, -gz), w, r
+
+
+def horizon(d, elev, az):
+    """section 10 Event Horizon: the darkest sky; the black hole and its gold ring up the flight path, stars bent into
+    short arcs round it, ultraviolet inflow spirals, the accretion disc's dust lanes edge-on below the horizon"""
+    col = band_sky(elev, [(-90, (12, 6, 24)), (-12, (30, 14, 50)), (-2, (50, 22, 82)), (0, (70, 30, 110)),
+                          (3, (40, 18, 72)), (10, (22, 11, 44)), (25, (11, 7, 24)), (50, (6, 4, 14)), (90, (4, 3, 10))], 4)
+    g = dirv(15, 35)
+    a = ang(d, g)
+    px, py, ok = plane_deg(d, g)
+    r = np.hypot(px, py)
+    phi = np.arctan2(py, px)
+    # field stars thin out toward the hole (its own stars are the lensed arcs below)
+    far = smooth(15, 30, a)
+    col = col + (stars(d, 101, 0.008) * 215 * far)[..., None]
+    col = np.maximum(col, (stars(d, 102, 0.003, 160) * far)[..., None] * np.array([190.0, 140, 255]))
+    # ultraviolet inflow: two stepped spiral arms winding into the hole, and a stepped violet-to-amber glow
+    sp = np.sin(2 * phi + 4.2 * np.log(np.maximum(r, 0.5)) - 1.0)
+    arms = post(smooth(0.5, 1.0, sp) * smooth(62, 18, a) * smooth(7, 13, a), 3) * ok
+    col = over(col, (96, 52, 190), arms * 0.26)
+    for rr, al in ((40, 0.06), (28, 0.09), (19, 0.13)):
+        col = over(col, (150, 90, 255), (a < rr) * al)
+    # the accretion disc's dust lanes seen edge-on below the horizon: level bands of rubble and dust, amber seams
+    wob = fbm(qdir(d, 90) * np.array([2.2, 9.0, 2.2]) + 3.0, lattice(103), 3)
+    v = np.log(np.maximum(-elev, 0.0) + 2.0) * 4.2 + 2.2 * wob
+    band = np.floor(v)
+    tone = np.asarray([(26, 12, 44), (46, 22, 74), (34, 16, 58), (58, 28, 86)], float)[band.astype(int) % 4]
+    below = elev < 0
+    col = over(col, tone, below * smooth(-36, -24, elev))
+    seam = (v - band < 0.07 + 0.02 * smooth(-2, -20, elev)) & below
+    col = over(col, (255, 170, 70), seam * (0.25 + 0.6 * post(smooth(-28, -1, elev), 3)) * smooth(-34, -22, elev))
+    col = over(col, (150, 90, 255), post(smooth(-6, 0, elev), 3) * 0.3 * below)
+    # the thin amber rim on the horizon, a stepped amber haze just above it
+    col = over(col, (255, 170, 70), post(smooth(5, 0, elev), 3) * 0.22 * (elev >= 0))
+    col = over(col, (255, 184, 90), (np.abs(elev) < 0.35))
+    # stars near the hole drawn as short arcs round it (lensing); longer the closer they sit
+    Rh = 6.5
+    rng = np.random.default_rng(104)
+    near = (a < 32) & ok
+    rn, pn = r[near], phi[near]
+    cn = col[near]
+    for _ in range(70):
+        r0 = Rh * 2.6 + (28 - Rh * 2.6) * rng.uniform() ** 0.8
+        p0 = rng.uniform(-math.pi, math.pi)
+        span = (2.0 + 70 / r0) / r0
+        tint = (255, 246, 255) if rng.uniform() < 0.6 else (200, 170, 255)
+        dp = np.abs((pn - p0 + math.pi) % math.tau - math.pi)
+        arc = (np.abs(rn - r0) < 0.16) & (dp < span / 2)
+        cn = over(cn, tint, arc * (1 - 0.6 * dp / span))
+    col[near] = cn
+    # the hero: tilted accretion disc (back half, lensed arc over the top, shadow, photon ring, front half)
+    t_ = math.radians(-14)
+    rx, ry = px * math.cos(t_) - py * math.sin(t_), px * math.sin(t_) + py * math.cos(t_)
+    re = np.hypot(rx, ry / 0.17)
+    lo, hi = Rh * 1.45, Rh * 4.0
+    tt = np.clip((re - lo) / (hi - lo), 0, 1)
+    tex = 0.12 * post(0.5 + 0.5 * np.sin(re * 5.0), 3)
+    dop = 0.78 + 0.22 * post(smooth(hi, -hi, rx), 3)  # the side turning toward us is brighter
+    disc_c = ramp(post(tt, 6), [(0, (255, 248, 226)), (0.2, (255, 220, 130)), (0.42, (255, 176, 70)),
+                                (0.66, (236, 104, 74)), (1, (130, 46, 150))]) * ((1 - tex) * dop)[..., None]
+    disc = (re > lo) & (re < hi) & ok
+    col = over(col, disc_c, disc & (ry > 0))
+    pr = np.arctan2(ry, rx)
+    top = smooth(-0.6, 0.9, np.sin(pr))
+    thick = Rh * (0.16 + 0.42 * top)
+    lens = (r > Rh * 1.06) & (r < Rh * 1.06 + thick) & ok
+    lens_t = post(np.clip((r - Rh * 1.06) / np.maximum(thick, 1e-3), 0, 1), 3)
+    col = over(col, ramp(lens_t, [(0, (255, 250, 232)), (0.5, (255, 214, 120)), (1, (255, 160, 64))]) *
+               (0.7 + 0.3 * top)[..., None], lens)
+    col = over(col, (2, 1, 6), (r < Rh) & ok)
+    col = over(col, (255, 238, 196), (r >= Rh) & (r < Rh + 0.4) & ok)
+    col = over(col, disc_c, disc & (ry <= 0))
+    col = over(col, (255, 250, 236), ok & (np.abs(re - lo) < 0.12) & (ry <= 0))
+    # rocks stretched into teardrops pointing at the hole, amber cracks along the stretch
+    for b_az, b_el, s in ((-22, 26, 2.2), (-6, 50, 1.6), (44, 22, 2.0), (52, 50, 1.4), (-40, 44, 1.5), (30, 62, 1.1),
+                          (-56, 18, 1.8), (76, 34, 1.6), (-12, 14, 1.2), (110, 20, 1.8), (-100, 30, 2.0),
+                          (150, 40, 1.6), (-150, 22, 1.7)):
+        gb = dirv(b_az, b_el)
+        m = d @ gb > math.cos(math.radians(s * 4))
+        hx, hy, hok = plane_deg(g[None], gb)
+        th = math.atan2(hy[0], hx[0]) if hok[0] else 0.0
+        qx, qy, ok2 = plane_deg(d[m], gb)
+        qx, qy = np.floor(qx / s * 4) / 4, np.floor(qy / s * 4) / 4  # stepped voxel edges
+        ta = qx * math.cos(th) + qy * math.sin(th)  # along the stretch, + toward the hole
+        pp = -qx * math.sin(th) + qy * math.cos(th)
+        tail = np.clip(ta / 2.6, 0, 1)
+        body = np.where(ta < 0, np.hypot(ta, pp) < 0.9, np.abs(pp) < 0.9 * (1 - tail) ** 1.6) & (ta < 2.6) & ok2
+        rim = np.where(ta < 0, np.hypot(ta, pp) < 1.05, np.abs(pp) < 1.05 * (1 - tail) ** 1.6) & (ta < 2.75) & ok2
+        c = col[m]
+        c = over(c, (255, 150, 60), rim & (ta > 0.4))
+        c = over(c, ramp(post(np.clip(0.5 + 0.55 * pp, 0, 1), 3), [(0, (44, 28, 72)), (1, (104, 70, 150))]), body)
+        c = over(c, (255, 184, 64), body & (np.abs(pp + 0.12 * np.sin(ta * 4)) < 0.1) & (ta > -0.5) & (ta < 2.0))
+        col[m] = c
+    col = sparkles(col, d, [p for p in rand_pts(105, 26, el=(8, 85), r=(0.4, 1.1)) if ang(dirv(p[0], p[1]), g) > 30],
+                   (196, 160, 255))
+    return col
+
+
+def tower_puffs(towers, seed):
+    """round puffs [(az, el, radius, lit side, squash)] stacked in rows narrowing to the top, one stack a tower
+    [(az, half width, height)]; lit on the side toward the sun (az 0)"""
+    rng = np.random.default_rng(seed)
+    puffs = []
+    for t_az, t_w, t_h in towers:
+        rows = max(int(t_h / 5), 2)
+        for k in range(rows + 1):
+            y = k / rows
+            w = t_w * (1 - 0.75 * y ** 1.4)
+            for _ in range(int(3 + 3 * (1 - y))):
+                puffs.append((t_az + rng.uniform(-w, w) * 0.75, t_h * y * 0.92 + rng.uniform(-1.5, 1.5),
+                              max(w * 0.5, 2.8) * rng.uniform(0.8, 1.2), math.copysign(1, -t_az), 1.0))
+    return puffs
+
+
+def sea_puffs(seed):
+    """the cloud sea: rows of flattened puffs all round, small near the horizon, big close below"""
+    rng = np.random.default_rng(seed)
+    puffs = []
+    for el, r in ((-1.5, 2.6), (-3.5, 3.6), (-6.5, 5.0), (-10.5, 7.0), (-16, 9.5), (-23, 12.5), (-31, 16)):
+        n = int(360 * math.cos(math.radians(el)) / (r * 1.3))
+        off = rng.uniform(0, 360)
+        for k in range(n):
+            puffs.append((off + k * 360 / n + rng.uniform(-0.3, 0.3) * r, el + rng.uniform(-0.25, 0.25) * r,
+                          r * rng.uniform(0.85, 1.2), 0.0, 0.62))
+    return puffs
+
+
+def gold_puffs(col, d, puffs, tones):
+    """paint puffs [(az, el, radius, lit side, squash)] high ones first, low ones in front; each an ellipse shaded as
+    a sphere lit from above and its lit side in four flat tones; the union outline is stepped on the quantised grid"""
+    puffs = sorted(puffs, key=lambda t: -t[1])
+    q = qdir(d, 90)
+    qn = q / np.linalg.norm(q, axis=-1, keepdims=True)
+    cover = np.zeros(d.shape[:-1], bool)
+    masks = []
+    for p_az, p_el, r, side, sq in puffs:
+        g = dirv(p_az, p_el)
+        m = d @ g > math.cos(math.radians(r * 1.15))
+        masks.append(m)
+        if m.any():
+            qx, qy, ok = plane_deg(qn[m], g)
+            cover[m] |= (np.hypot(qx / r, qy / (r * sq)) < 1) & ok
+    for (p_az, p_el, r, side, sq), m in zip(puffs, masks):
+        if not m.any():
+            continue
+        px, py, ok = plane_deg(d[m], g := dirv(p_az, p_el))
+        px, py = px / r, py / (r * sq)
+        inside = (np.hypot(px, py) < 1) & ok & cover[m]
+        z = np.sqrt(np.clip(1 - px * px - py * py, 0, 1))
+        lx, ly, lz = 0.3 * side, 0.85, 0.35  # light from above and a little behind: lit tops hug the upper edge
+        lit = 0.22 + 0.85 * (px * lx + py * ly + z * lz) / math.sqrt(lx * lx + ly * ly + lz * lz)
+        col[m] = over(col[m], np.asarray(tones, float)[np.clip((lit * 4).astype(int), 0, 3)], inside)
+    return col
+
+
+def olympus(d, elev, az):
+    """section 11 Mount Olympus: the brightest sky so far; a low gold sun behind a distant terraced marble mountain with
+    a round temple on its top, towers of gold cumulus either side, a golden cloud sea, far marble isles"""
+    col = band_sky(elev, [(-90, (240, 200, 150)), (-4, (255, 226, 186)), (0, (255, 238, 204)), (3, (255, 222, 156)),
+                          (12, (255, 208, 146)), (24, (252, 204, 158)), (38, (236, 200, 182)), (55, (190, 190, 222)),
+                          (72, (144, 168, 232)), (90, (110, 150, 235))], 4)
+    sun = dirv(0, 31)
+    a = ang(d, sun)
+    px, py, ok = plane_deg(d, sun)
+    phi = np.arctan2(py, px)
+    for rr, al in ((40, 0.12), (27, 0.2), (18, 0.3), (12, 0.45), (8.5, 0.6)):
+        col = over(col, (255, 238, 180), (a < rr) * al)
+    col = over(col, (255, 246, 214), (np.cos(phi * 14) > 0.6) * (a > 7) * smooth(42, 10, a) * 0.26 * ok)
+    col = over(col, (255, 248, 226), a < 6.2)
+    col = over(col, (255, 254, 246), a < 4.6)
+    # far floating marble isles with tiny temples, hazed (drawn before the mountain and the clouds)
+    for n, (iaz, iel, s, haze) in enumerate(((-44, 16, 4, 0.5), (-74, 24, 3, 0.58), (40, 20, 4, 0.5), (70, 12, 5, 0.42),
+                                              (110, 18, 4, 0.55), (-112, 14, 4, 0.5), (156, 22, 3, 0.6),
+                                              (-160, 17, 5, 0.48), (24, 40, 2.5, 0.6))):
+        gi = dirv(iaz, iel)
+        m = d @ gi > math.cos(math.radians(s * 3))
+        qx, qy, ok2 = plane_deg(d[m], gi)
+        qx, qy = qx / s, qy / s
+        sx, sy = np.floor(qx * 6) / 6, np.floor(qy * 6) / 6
+        rock = (sy < 0) & (np.abs(sx) < 1.0 + sy * (0.9 + 0.15 * np.sin(sx * 13 + n)))
+        top = (np.abs(sx) < 1.0) & (sy >= 0) & (sy < 0.17)
+        cols_ = (sy >= 0.17) & (sy < 0.62) & (np.abs(qx) < 0.5) & (np.abs((qx + 0.5) % 0.25 - 0.125) < 0.05)
+        roof = (np.hypot(qx / 0.56, (qy - 0.62) / 0.36) < 1) & (qy >= 0.62)
+        tree = np.hypot((qx + 0.78) / 0.12, (qy - 0.5) / 0.42) < 1
+        c = col[m]
+        sky = c.copy()
+        c = over(c, (232, 210, 196), rock * ok2)
+        c = over(c, (204, 178, 170), (rock & (sy < -0.5)) * ok2)
+        c = over(c, (255, 250, 240), top * ok2)
+        c = over(c, (255, 250, 240), cols_ * ok2)
+        c = over(c, (255, 206, 70), roof * ok2)
+        c = over(c, (96, 110, 70), tree * ok2)
+        c = c + (sky - c) * haze
+        col[m] = c
+    # the temple mountain: terraced marble rising out of the cloud sea, backlit (gold rim on every step of the
+    # skyline), two shoulders, ridges and gullies in three flat shades, colonnades and cypresses on some ledges
+    dz = (az + 180) % 360 - 180
+    ad = np.abs(dz)
+    hm = np.maximum.reduce([26.0 * np.clip(1 - (ad - 4.5) / 32, 0, 1) ** 1.7,
+                            16.0 * np.clip(1 - np.abs(dz + 16) / 17, 0, 1) ** 1.3,
+                            13.0 * np.clip(1 - np.abs(dz - 18) / 15, 0, 1) ** 1.3,
+                            6.0 * np.clip(1 - ad / 46, 0, 1)])
+    hm = hm + 1.8 * np.sin(dz * 0.7 + 0.5) * np.sin(dz * 0.31) * (hm > 3)
+    hm = np.where(ad < 4.5, 26.0, np.minimum(hm, 25.0))  # a flat summit for the temple
+    hq = np.floor(hm / 2.4) * 2.4 + 0.6  # stepped terraces
+    mtn = (elev < hq) & (elev > -12) & (ad < 46)
+    rid = np.arctan2(dz, 27.0 - elev)  # direction down from the summit: ridges and gullies fan out from the top
+    shade = post(np.clip(0.5 + 0.38 * np.sin(rid * 11 + 0.8 * np.sin(rid * 5)) - dz / 90, 0, 1), 3)
+    mc = ramp(shade, [(0, (210, 180, 180)), (0.5, (230, 206, 198)), (1, (246, 230, 220))])
+    mc = mc + (np.array([252.0, 248, 242]) - mc) * post(smooth(12, 22, elev), 3)[..., None] * 0.8  # bright top
+    mc = mc + (col - mc) * (0.3 * smooth(14, 2, elev))[..., None]  # lower slopes fade into the haze
+    col = over(col, mc, mtn)
+    lv = np.floor((elev - 0.6) / 2.4)
+    u = elev - 0.6 - lv * 2.4  # height above this terrace's ledge
+    terr = mtn & (elev > 15) & (elev < hq - 0.5)  # temple terraces on the upper slopes
+    col = over(col, (198, 166, 164), terr & (u < 0.3))
+    colon = terr & (u > 0.3) & (u < 1.4) & (np.abs((dz % 1.0) - 0.5) < 0.16) & (np.sin(dz * 0.23 + lv * 1.9) > 0.2)
+    col = over(col, (255, 248, 238), colon)
+    col = over(col, (236, 212, 196), terr & (u > 1.4) & (u < 1.65) & (np.sin(dz * 0.23 + lv * 1.9) > 0.2))
+    cyx = (dz + 3.7 * lv) % 4.3 - 2.15
+    cyp = mtn & (elev < 15) & (np.abs(cyx) < 0.34 * (1 - u / 2.0)) & (u < 2.0) & (elev < hq - 0.3) & \
+        (np.sin(dz * 0.5 + lv * 2.3) > 0.4)
+    col = over(col, (84, 104, 70), cyp)
+    col = over(col, (126, 146, 84), cyp & (cyx < -0.08))
+    col = over(col, (255, 214, 120), (elev < hq) & (elev > hq - 0.5) & (ad < 46) & (hq > 1.5))
+    # the round temple on the summit, dark against the sun: three steps, columns, a gold dome and a brazier flame
+    tx, ty = dz, elev - 26.0
+    steps = (ty >= 0) & (ty < 1.2) & (np.abs(tx) < 4.2 - np.floor(ty / 0.4) * 0.35)
+    colm = (ty >= 1.2) & (ty < 4.4) & (np.abs(tx) < 3.1) & (np.abs((tx + 3.1) % 0.775 - 0.39) < 0.17)
+    beam = (ty >= 4.4) & (ty < 5.1) & (np.abs(tx) < 3.4)
+    dome = (np.hypot(tx / 2.9, (ty - 5.1) / 2.6) < 1) & (ty >= 5.1)
+    col = over(col, (206, 172, 160), steps)
+    col = over(col, (255, 214, 120), steps & ((ty % 0.4) > 0.3))
+    col = over(col, (220, 188, 174), colm)
+    col = over(col, (255, 226, 150), colm & ((tx + 3.1) % 0.775 < 0.3))
+    col = over(col, (214, 180, 166), beam)
+    col = over(col, (255, 206, 70), beam & (ty > 4.85))
+    col = over(col, ramp(post(np.clip(0.4 - tx / 5 + (ty - 5.1) / 6, 0, 1), 3),
+                         [(0, (214, 140, 40)), (0.5, (246, 190, 60)), (1, (255, 230, 140))]), dome)
+    flame = (np.abs(tx) < 0.55 * (1 - (ty - 7.7) / 1.6)) & (ty >= 7.7) & (ty < 9.3)
+    col = over(col, (255, 160, 50), flame)
+    col = over(col, (255, 240, 170), flame & (np.abs(tx) < 0.22))
+    # towers of gold cumulus framing the mountain and a golden cloud sea, puff by puff
+    tones = [(236, 180, 146), (250, 206, 160), (255, 228, 188), (255, 246, 228)]
+    col = gold_puffs(col, d, tower_puffs(((166, 15, 26), (-152, 11, 22), (118, 13, 30), (-110, 12, 28), (-70, 8, 24),
+                                          (74, 8, 28), (-41, 10, 38), (43, 11, 44)), 115) + sea_puffs(116), tones)
+    f2, fu2 = clouds(d, 112, 3.6, 80)
+    thr2 = 0.72 + 0.04 * smooth(30, 70, elev) + 0.2 * smooth(26, 14, a) + 0.4 * smooth(18, 10, elev)
+    col = cloud_paint(col, f2, fu2, thr2, [(250, 214, 176), (255, 244, 226)])  # high puffs only, none over the hero
+    col = sparkles(col, d, [p for p in rand_pts(113, 22, el=(12, 80), r=(0.4, 1.0)) if ang(dirv(p[0], p[1]), sun) > 16],
+                   (255, 236, 160))
+    return col
+
+
+ZODIAC = (  # stick drawings in a unit box, one per sign, Aries first
+    [[(-1, 0.1), (-0.5, 0.6), (0.2, 0.5), (0.9, -0.2)]],
+    [[(-1, 0.9), (-0.4, 0.1), (0, -0.3), (0.4, 0.1), (1, 0.9)], [(0, -0.3), (0, -0.9)]],
+    [[(-0.5, 0.9), (-0.5, -0.9)], [(0.5, 0.9), (0.5, -0.9)], [(-0.5, 0.55), (0.5, 0.55)]],
+    [[(-0.9, 0.5), (-0.2, 0), (0.6, 0.6)], [(-0.2, 0), (0.2, -0.8)]],
+    [[(0.8, -0.6), (0.2, -0.6), (-0.4, -0.2), (-0.5, 0.4), (-0.1, 0.8), (0.3, 0.5)], [(-0.4, -0.2), (-0.9, -0.7)]],
+    [[(-0.9, 0.8), (-0.3, 0.3), (0.1, -0.2), (0.8, -0.5)], [(0.1, -0.2), (-0.2, -0.9)], [(-0.3, 0.3), (0.4, 0.6)]],
+    [[(-0.9, -0.4), (0, 0.6), (0.9, -0.4), (-0.9, -0.4)]],
+    [[(-0.9, 0.7), (-0.5, 0.3), (-0.2, -0.2), (0.2, -0.6), (0.7, -0.5), (0.9, -0.1)], [(-0.9, 0.7), (-0.6, 1.0)]],
+    [[(-0.8, -0.8), (0.8, 0.8)], [(0.8, 0.8), (0.25, 0.8)], [(0.8, 0.8), (0.8, 0.25)], [(-0.6, 0.2), (0.2, -0.6)]],
+    [[(-0.9, 0.6), (0, -0.6), (0.9, 0.4), (-0.9, 0.6)]],
+    [[(-0.9, 0.4), (-0.5, 0.7), (-0.1, 0.3), (0.3, 0.6), (0.8, 0.2)],
+     [(-0.9, -0.4), (-0.5, -0.1), (-0.1, -0.5), (0.3, -0.2), (0.8, -0.6)]],
+    [[(-0.9, 0.8), (-0.6, 0.2), (-0.2, -0.4), (0.4, -0.6), (0.9, -0.2)], [(-0.9, 0.8), (-0.5, 0.95)]],
+)
+
+
+def pantheon(d, elev, az):
+    """section 12 Astral Pantheon: deep teal night; a rose-gold zodiac wheel of twelve constellation drawings round
+    one rose-gold pole star up the flight path, a faint chart grid, a ring of glass columns on a teal mist shelf, a
+    star-chart glass floor below"""
+    col = band_sky(elev, [(-90, (6, 30, 46)), (-10, (14, 64, 84)), (-1, (22, 100, 114)), (0, (24, 120, 130)),
+                          (4, (18, 92, 108)), (12, (12, 62, 82)), (28, (7, 38, 58)), (55, (4, 24, 42)), (90, (3, 18, 34))],
+                   5)
+    up = smooth(-1, 1, elev)
+    col = col + ((stars(d, 121, 0.011) * 225 + stars(d, 122, 0.004, 160) * 200) * up)[..., None]
+    col = np.maximum(col, (stars(d, 123, 0.002, 200) * up)[..., None] * np.array([255.0, 190, 170]))
+    col = np.maximum(col, (stars(d, 124, 0.002, 200) * up)[..., None] * np.array([150.0, 240, 235]))
+    pole = dirv(0, 35)
+    a = ang(d, pole)
+    px, py, ok = plane_deg(d, pole)
+    r = np.hypot(px, py)
+    # faint chart grid round the pole: a circle every 10 degrees, a meridian every 15
+    grid_c = (np.abs(a - np.round(a / 10) * 10) < 0.09) & (a > 5)
+    e1 = np.cross(pole, UP) / np.linalg.norm(np.cross(pole, UP))
+    pa = np.arctan2(d @ np.cross(e1, pole), d @ e1)  # angle round the pole, valid over the whole sphere
+    mer = np.degrees(np.abs((pa + math.pi / 24) % (math.pi / 12) - math.pi / 24) * np.sin(np.radians(a)))
+    grid = (grid_c | ((mer < 0.08) & (a > 8))) & (elev > 0.5)
+    col = over(col, (60, 170, 176), grid * 0.32 * smooth(0.5, 4, elev))
+    # glass colonnade round the whole horizon under a rose-gold beam, feet in the mist shelf
+    hcol = 10.0
+    cx = (az + 180) % 6.0 - 3.0
+    shaft = (np.abs(cx) < 0.75) & (elev > -2) & (elev < hcol)
+    col = over(col, (120, 210, 214), shaft * 0.26)
+    col = over(col, (210, 246, 244), (shaft & (cx < -0.5)) * 0.55)
+    col = over(col, (255, 170, 140), (np.abs(cx) < 1.0) & (elev >= hcol - 0.55) & (elev < hcol))
+    col = over(col, (255, 196, 160), (elev >= hcol) & (elev < hcol + 0.4))
+    # the rose-gold zodiac wheel: inner and outer rims, twelve spokes, the twelve signs, the pole star
+    wheel = (np.abs(r - 7.5) < 0.11) | (np.abs(r - 18.5) < 0.13) | (np.abs(r - 19.4) < 0.08)
+    spk = np.degrees(np.arctan2(py, px)) % 30
+    wheel |= (np.radians(np.minimum(spk, 30 - spk)) * r < 0.1) & (r > 7.5) & (r < 18.5)
+    wheel &= ok
+    glow = np.exp(-np.abs(r - 18.5) / 1.2) + np.exp(-np.abs(r - 7.5) / 1.0)
+    col = np.minimum(col + (glow * 0.22 * ok)[..., None] * np.array([255.0, 150, 120]), 255)
+    col = over(col, (255, 176, 146), wheel)
+    segs, nodes = [], []
+    for k, fig in enumerate(ZODIAC):
+        th = math.radians(75 - 30 * k)
+        fx, fy = 13 * math.cos(th), 13 * math.sin(th)
+        for pl in fig:
+            pts = [(fx + 2.7 * x, fy + 2.7 * y) for x, y in pl]
+            segs += list(zip(pts, pts[1:]))
+            nodes += [plane_azel(pole, x, y) + (1.0,) for x, y in pts]
+    col = lines(col, d, pole, segs, 0.24, (240, 252, 255), glow=0.7, glow_col=(90, 200, 210))
+    col = sparkles(col, d, nodes, (255, 250, 246))
+    for rr, al in ((7, 0.14), (4.6, 0.24), (2.8, 0.4)):
+        col = over(col, (255, 170, 140), (a < rr) * al)
+    col = sparkles(col, d, [(0, 35, 4.2)], (255, 186, 150))
+    col = over(col, (255, 246, 236), a < 0.55)
+    # the mist shelf: stretched Neon teal wisps along the horizon
+    f, fu = clouds(d, 125, 2.4, 70, (1, 3.4, 1))
+    lay = smooth(-8, -1, elev) * smooth(8, 2, elev)
+    col = cloud_paint(col, f + 0.45 * lay - 0.4, fu + 0.45 * lay - 0.4, 0.5,
+                      [(26, 110, 120), (40, 150, 154), (60, 190, 186), (120, 226, 218)], sky_mix=0.35, sky=col.copy())
+    # star-chart glass floor: dim reflected stars, rose-gold circles and white spokes round a point ahead
+    below = elev < 0
+    col = col + ((stars(d * np.array([1.0, -1.0, 1.0]), 121, 0.011) * 80) * below)[..., None]
+    ring, ang_g, w, gr = ground_ring(d, 0.0, -5.0, 1.0, 0.16)
+    spoke = (np.abs((ang_g + math.pi / 12) % (math.pi / 6) - math.pi / 12) * gr < w / 2) & (gr > 0.6)
+    fade = smooth(-5, -11, elev) * smooth(-32, -22, elev)
+    col = over(col, (255, 170, 140), ring * fade * 0.8 * below)
+    col = over(col, (200, 240, 240), spoke * fade * 0.45 * below)
+    col = over(col, (150, 240, 235), (elev > -0.25) & (elev < 0.25))
+    # floating glass prisms with rose-gold caps
+    rng = np.random.default_rng(126)
+    for _ in range(14):
+        s_az, s_el, s = rng.uniform(-180, 180), rng.uniform(12, 70), rng.uniform(0.7, 1.4)
+        gs = dirv(s_az, s_el)
+        if ang(gs, pole) < 27:
+            continue
+        m = d @ gs > math.cos(math.radians(s * 3))
+        qx, qy, ok2 = plane_deg(d[m], gs)
+        qx, qy = qx / s, qy / s
+        gem = (np.abs(qx) / 0.42 + np.abs(qy) / 1.4 < 1) & ok2
+        c = col[m]
+        c = over(c, (90, 190, 196), gem * 0.6)
+        c = over(c, (200, 244, 240), (gem & (qx < 0)) * 0.7)
+        c = over(c, (255, 176, 146), gem & (np.abs(qy) > 1.0))
+        col[m] = c
+    return col
+
+
 PAINT = {"BreezeValley": breeze, "RainbowCloudlands": rainbow, "ThunderSpire": thunder, "StarlightOrbit": orbit,
          "LunarCrater": lunar, "ZodiacNebula": nebula, "MarsMagmaCore": mars, "SaturnianIceRings": saturn,
-         "CyberMothership": cyber}
+         "CyberMothership": cyber, "EventHorizon": horizon, "MountOlympus": olympus, "AstralPantheon": pantheon}
 
 
 def paint(sky, d):
@@ -859,7 +1240,8 @@ FLOOR = {"BreezeValley": ((198, 230, 252), (176, 214, 246)), "RainbowCloudlands"
          "ThunderSpire": ((64, 70, 114), (40, 44, 80)), "StarlightOrbit": ((44, 110, 210), (28, 70, 160)),
          "LunarCrater": ((38, 40, 88), (20, 20, 52)), "ZodiacNebula": ((56, 18, 86), (30, 10, 56)),
          "MarsMagmaCore": ((62, 22, 30), (34, 12, 20)), "SaturnianIceRings": ((64, 118, 200), (28, 58, 138)),
-         "CyberMothership": ((40, 16, 80), (16, 6, 38))}
+         "CyberMothership": ((40, 16, 80), (16, 6, 38)), "EventHorizon": ((30, 14, 50), (8, 4, 16)),
+         "MountOlympus": ((255, 232, 196), (240, 200, 150)), "AstralPantheon": ((14, 64, 84), (4, 24, 40))}
 
 
 # ------------------------------------------------------------------------------------------------ cube sampling, checks

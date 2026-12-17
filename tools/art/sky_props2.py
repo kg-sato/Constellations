@@ -428,6 +428,68 @@ def Pickup_PowerCell():
     return p
 
 
+@prop(10, None)
+def Pickup_GravitonCore():
+    """a small black ball with a faint ultraviolet glint, inside a tilted gold ring (a dim amber inner band joins it to the
+    ball, so the pickup stays one piece)"""
+    p = P.P({"Core": (30, 22, 50), "Glint": (120, 80, 220), "Disc": (214, 124, 52),
+             "Gold": [(236, 162, 52), (255, 196, 80), (255, 214, 110), (255, 238, 160)]})
+    s = 0.5
+    g = p.grid(s)
+    g.ell("Core", (0, 0, 0), (2.3, 2.3, 2.3), flat=True)
+    g.paint("Glint", lambda x, y, z: x - z < -2.4 and y < 0)  # upper-left rim toward the flyer
+    ring(g, "Disc", (0, 0, 0), 2.0, 3.6, 0.45, rot=(22, -28, 0))
+    g.paint("Gold", lambda x, y, z: math.hypot(x, y, z) > 2.55, only=["Disc"])
+    return p
+
+
+@prop(11, None)
+def Pickup_AmbrosiaCup():
+    """a small gold two-handled cup (kantharos) on a stepped foot, a laurel band round the bowl and a brimming surface of
+    glowing nectar"""
+    p = P.P({"Gold": (255, 200, 70), "GoldD": (222, 150, 46), "Laurel": (190, 220, 90),
+             "Nectar": [(255, 196, 70), (255, 220, 100), (255, 232, 130), (255, 246, 176)]})
+    s = 0.5
+    g = p.grid(s)
+    octa(g, "GoldD", (0, 0), 2.0, -3.25, -2.75)
+    octa(g, "Gold", (0, 0), 1.5, -2.75, -2.25)
+    octa(g, "Gold", (0, 0), 0.5, -2.25, -0.75)
+    octa(g, "GoldD", (0, 0), 1.0, -1.75, -1.25)  # knop on the stem
+    for r, z0, z1 in ((1.5, -0.75, -0.25), (2.0, -0.25, 0.25), (2.5, 0.25, 0.75), (2.75, 0.75, 1.75), (3.0, 1.75, 2.25)):
+        octa(g, "Gold", (0, 0), r, z0, z1, edge="GoldD")
+    g.paint("Laurel", lambda x, y, z: 1.0 < z < 1.5 and (math.floor(x / s) + math.floor(y / s)) % 2 == 0, only=["Gold", "GoldD"])
+    g.paint("Nectar", lambda x, y, z: z > 1.75 and max(abs(x), abs(y)) < 2.4)
+    octa(g, "Nectar", (0, 0), 1.5, 2.25, 2.75)  # brimming over the rim
+    for sx in (-1, 1):  # handles: a loop each side from the bowl's belly up to the rim
+        for x0, z0, z1 in ((2.5, 0.0, 0.5), (3.0, 0.0, 2.0), (2.75, 1.5, 2.0)):
+            a, b = sorted((sx * x0, sx * 3.5))
+            box(g, "Gold", (a, -0.25, z0), (b, 0.25, z1))
+    return p
+
+
+SEAL_STAR = ["    #    ", "    #    ", "   ###   ", "  #####  ", "#########", "  #####  ", "   ###   ", "    #    ", "    #    "]
+
+
+@prop(12, None)
+def Pickup_ZodiacSeal():
+    """a rose-gold coin facing the flyer: a raised rim, a darker field, a four-point white star in the middle and the
+    twelve signs as twelve white studs round it, raised on both faces"""
+    p = P.P({"Rose": (255, 176, 146), "Field": (200, 112, 104), "White": [(226, 232, 238)] + [(255, 255, 255)] * 3})
+    s = 0.4
+    g = p.grid(s)
+    R = 3.3
+    g._fill("Field", (-R, -1, -R), (R, 1, R), lambda x, y, z: math.hypot(x, z) <= R and abs(y) < 0.4, None)
+    g._fill("Rose", (-R, -1, -R), (R, 1, R), lambda x, y, z: 2.75 < math.hypot(x, z) <= R and abs(y) < 0.8, None)
+    star = {(i - 4, 4 - k) for k, r in enumerate(SEAL_STAR) for i, ch in enumerate(r) if ch == "#"}
+    for k in range(12):
+        a = math.radians(30 * k)
+        star.add((math.floor(2.3 * math.cos(a) / s), math.floor(2.3 * math.sin(a) / s)))
+    for (i, k) in star:
+        for j in (-2, -1, 0, 1):
+            g.cells[(i, j, k)] = "White"
+    return p
+
+
 @prop(6, None)
 def VoidRift():
     """the section 6 hazard: four stepped spiral arms funnelling back (+Y, away from the flyer) into a black core"""
@@ -734,6 +796,154 @@ def ArchGate_9():
     return p
 
 
+LENS_N = 2.6  # superellipse power: an oval whose flanks hold the window's corners (an ellipse that does is nearly round)
+
+
+def lens_q(x, z, a, b):
+    return (abs(x / a) ** LENS_N + abs(z / b) ** LENS_N) ** (1 / LENS_N)
+
+
+def lens(x, z, a, b, cz=0.0):
+    """distance out from the oval |x/a|^n + |(z - cz)/b|^n = 1, along the ray from its centre (< 0 inside)"""
+    z -= cz
+    q = lens_q(x, z, a, b)
+    return math.hypot(x, z) * (1 - 1 / q) if q > 1e-9 else -1e9
+
+
+@prop(10, None)
+def ArchGate_10():
+    """Event Horizon gate (REF-208 without the clocks, which moved to section 13): one thick gold ring drawn into an oval
+    (opening 172 x 124, a pale lip where the light bends), a thinner ultraviolet lensed copy behind it, lifted so its
+    arc shows over the top, and dark violet rubble with amber sparks caught on its rim, drawn out along it as if
+    orbiting. No pillars"""
+    p = P.P({"Gold": (255, 190, 70), "GoldD": (226, 146, 48), "Lip": [(255, 214, 120), (255, 232, 160), (255, 242, 190), (255, 250, 222)],
+             "Echo": (150, 100, 230), "Rock": (62, 44, 94), "RockD": (40, 28, 64),
+             "Ember": [(236, 140, 50), (255, 172, 70), (255, 192, 92), (255, 214, 130)]})
+    s, a, b, th = 4.0, 86, 62, 14
+    g = p.grid(s)
+    g._fill("Gold", (-a - th, -8, -b - th), (a + th, 8, b + th), lambda x, y, z: abs(y) < 8 and 0 <= lens(x, z, a, b) < th, None)
+    g.paint("Lip", lambda x, y, z: lens(x, z, a, b) < 4)
+    g.paint("GoldD", lambda x, y, z: lens(x, z, a, b) >= 10)
+    g._fill("Echo", (-a - 24, 8, -b - 30), (a + 24, 16, b + 40), lambda x, y, z: 8 < y < 16 and 0 <= lens(x, z, a + 8, b + 10, 10) < 6, None)
+    for n, (deg, r) in enumerate(((28, 9), (52, 7), (78, 11), (104, 8), (134, 10), (152, 6), (206, 10), (232, 7), (258, 11),
+                                  (284, 8), (312, 10), (334, 6))):
+        c, sn = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        rho = 1 / lens_q(c, sn, a, b) + th - 2  # centred just inside the outer edge: caught on the rim
+        t = P.X.Vox(s, {})
+        cx, cz = rho * c, rho * sn
+        t._fill("Rock" if n % 3 else "RockD", (cx - 2 * r, -12, cz - 2 * r), (cx + 2 * r, 4, cz + 2 * r),
+                lambda x, y, z, cx=cx, cz=cz, c=c, sn=sn, r=r: (((x - cx) * c + (z - cz) * sn) / (0.8 * r)) ** 2 +
+                (((z - cz) * c - (x - cx) * sn) / (1.7 * r)) ** 2 + ((y + 4) / 8) ** 2 <= 1, None)
+        P.merge(g, t)
+    g.paint("Ember", lambda x, y, z: hsh(math.floor(x / s) + 99, math.floor(y / s) + 99, math.floor(z / s) + 99) < 0.2, only=["Rock", "RockD"])
+    return p
+
+
+@prop(11, None)
+def ArchGate_11():
+    """Mount Olympus gate (REF-211): a marble temple front, four fluted columns with gold bases and capitals each side of
+    the opening (153 x 72) on three steps, an entablature with a gold triglyph frieze, a low pediment with Zeus's gold
+    thunderbolt in relief across it and gold acroteria on its three corners, the front standing on a golden cumulus bank
+    (it balances the pediment, so the opening sits on the flight line)"""
+    p = P.P({"Marble": (244, 240, 230), "MarbleD": (212, 204, 192), "Tymp": (222, 212, 198), "Gold": (255, 206, 70), "GoldD": (226, 160, 50),
+             "Bolt": [(232, 150, 20), (255, 186, 30), (255, 214, 40), (255, 240, 120)],
+             "Hi": [(220, 176, 112), (240, 200, 140), (255, 228, 170), (255, 248, 224)],
+             "Lo": [(196, 150, 96), (220, 172, 112), (246, 204, 140), (255, 226, 176)]})
+    c0, X0 = 80, 104  # inner column centre; half-width of the steps, entablature and pediment
+    st = p.grid(2.0)
+    for k, (z0, y0, y1) in enumerate(((-48, -14, 12), (-44, -10, 10), (-40, -6, 8))):
+        box(st, "Marble" if k % 2 else "MarbleD", (-X0, y0, z0), (X0, y1, z0 + 4))
+    box(st, "Marble", (-X0, -4, 36), (X0, 4, 42))  # architrave
+    box(st, "Gold", (-X0, -4, 42), (X0, 4, 46))  # frieze
+    st.paint("GoldD", lambda x, y, z: abs(y) > 2 and math.floor((x + X0) / 8) % 2 == 0, only=["Gold"])  # triglyphs
+    box(st, "Marble", (-X0, -6, 46), (X0, 6, 50))  # cornice
+
+    def rake(x):
+        return 50 + 24 * (1 - abs(x) / X0)
+    st._fill("Tymp", (-X0, -4, 50), (X0, 4, 76), lambda x, y, z: abs(y) < 4 and 50 <= z <= rake(x), None)
+    st._fill("Marble", (-X0, -6, 50), (X0, 6, 76), lambda x, y, z: abs(y) < 6 and abs(x) <= X0 and 50 <= z and rake(x) - 5 < z <= rake(x), None)
+    pts = ((-46, 58), (-6, 53), (-10, 61), (46, 54))  # a Z-shaped thunderbolt lying in the tympanum, raised on both faces
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        for i in range(25):
+            x, z = x0 + (x1 - x0) * i / 24, z0 + (z1 - z0) * i / 24
+            box(st, "Bolt", (x - 2, -6, z - 2), (x + 2, 6, z + 2))
+    for lo, hi in (((-6, -4, 74), (6, 4, 78)), ((-4, -4, 78), (4, 4, 82)), ((-2, -2, 82), (2, 2, 84))):  # acroteria
+        box(st, "Gold", lo, hi)
+    for sx in (-1, 1):
+        for lo, hi in (((92, -4, 50), (X0, 4, 54)), ((96, -2, 54), (102, 2, 58))):
+            box(st, "Gold", (min(sx * lo[0], sx * hi[0]), lo[1], lo[2]), (max(sx * lo[0], sx * hi[0]), hi[1], hi[2]))
+    cg = p.grid(1.0)
+    for sx in (-1, 1):
+        for i in range(4):
+            cx = sx * (c0 + 7 * i)
+            octa(cg, "Gold", (cx, 0), 3, -36, -34)
+            octa(cg, "Marble", (cx, 0), 2, -34, 32, edge="MarbleD")
+            octa(cg, "Gold", (cx, 0), 3, 32, 34)
+            octa(cg, "Marble", (cx, 0), 3, 34, 36)
+    cl = p.grid(6.0)  # 4-stud cells cost 1,400 tris here
+    for n, (x, z, rx, rz) in enumerate(((-76, -58, 30, 18), (-30, -62, 30, 22), (18, -60, 30, 20), (68, -58, 34, 18), (-4, -74, 26, 12))):
+        cl.ell("Hi", (x, (hsh(n, 3) - 0.5) * 6, z), (rx, 16, rz), flat=True)
+    cl.carve(lambda x, y, z: z > -46 or z < -84 or abs(x) > X0)
+    cl.paint("Lo", lambda x, y, z: z < -72)
+    return p
+
+
+@prop(12, None)
+def ArchGate_12():
+    """Astral Pantheon gate (REF-214): a rose-gold crown ring round the whole tunnel with twelve frosted-glass points, each
+    tipped by a white star. Built at stud size to spin on the flight line
+    (Util.SpinBlades, as the armillary ring): its inner radius 114 clears the window's corner (108.5 from the axis) at
+    every turn, and at about 326 wide Util.FitWidth keeps it as it is"""
+    p = P.P({"Rose": (255, 170, 140), "Glass": (196, 236, 236), "Star": [(226, 240, 244)] + [(255, 255, 255)] * 3})
+    g = p.grid(4.0)
+    g._fill("Rose", (-134, -8, -134), (134, 8, 134), lambda x, y, z: abs(y) < 8 and 114 <= math.hypot(x, z) <= 130, None)
+    st = p.grid(2.0)
+    for k in range(12):
+        ca, sa = math.cos(math.radians(30 * k)), math.sin(math.radians(30 * k))
+
+        def uv(x, z, ca=ca, sa=sa):
+            return x * ca + z * sa, -x * sa + z * ca
+
+        def point(x, y, z):
+            u, v = uv(x, z)
+            return abs(y) < 4 and 128 <= u <= 152 and abs(v) <= 2 + 18 * (152 - u) / 24
+
+        def star(x, y, z):
+            u, v = uv(x, z)
+            return abs(y) < 4 and abs(u - 156) ** 0.8 + abs(v) ** 0.8 <= 9 ** 0.8
+        lo, hi = (140 * ca - 30, -4, 140 * sa - 30), (140 * ca + 30, 4, 140 * sa + 30)
+        g._fill("Glass", lo, hi, point, None)
+        st._fill("Star", (156 * ca - 10, -4, 156 * sa - 10), (156 * ca + 10, 4, 156 * sa + 10), star, None)
+    return p
+
+
+SPIN_GATES = {"ArchGate_12"}  # turned about the flight line in game
+
+
+def window(name):
+    """the exported ArchGate fitted as Corridor.buildGate fits it (Util.FitWidth: a width outside 260..340 scales to 278)
+    and pivoted on the flight line must leave the flight window open (CorridorMath HALF_WIDTH 100 x HALF_HEIGHT 42); a
+    spinning gate must clear the window's corner circle. Voxel faces are axis-aligned rectangles, so their x-z bounds
+    are exact. Prints the clearance in game studs"""
+    P.A.begin()
+    obs = P._load(name)
+    P.bpy.context.view_layer.update()
+    rects = []
+    for o in obs:
+        for poly in o.data.polygons:
+            vs = [o.matrix_world @ o.data.vertices[i].co for i in poly.vertices]
+            rects.append((min(v.x for v in vs), max(v.x for v in vs), min(v.z for v in vs), max(v.z for v in vs)))
+    W = max(r[1] for r in rects) - min(r[0] for r in rects)
+    f = 1.0 if 260 <= W <= 340 else 278 / W
+    if name in SPIN_GATES:
+        gap = min(math.hypot(max(x0, -x1, 0), max(z0, -z1, 0)) for x0, x1, z0, z1 in rects) * f - math.hypot(100, 42)
+    else:
+        gap = min(max(x0 * f - 100, -100 - x1 * f, z0 * f - 42, -42 - z1 * f) for x0, x1, z0, z1 in rects)
+    print("WINDOW %s %s width %.1f scale %.3f clearance %.2f studs%s" % (name, "PASS" if gap > 0 else "FAIL", W, f, gap,
+                                                                       " (spin)" if name in SPIN_GATES else ""))
+    return gap > 0
+
+
 @prop(3, None)
 def TeslaCoil():
     """floating Tesla coil: a dark stepped rock, a silver column, copper coil plates, a wide silver crown"""
@@ -777,6 +987,8 @@ if __name__ == "__main__":
     for n in names:
         row = P.build(n)
         ok[n] = P.check(n)
+        if n.startswith("ArchGate_"):
+            ok[n] = window(n) and ok[n]
         info = json.load(open(info_path, encoding="utf-8"))
         info[n] = {"tris": row["tris"], "size": row["size"]}
         json.dump(info, open(info_path, "w", encoding="utf-8"), indent=1)

@@ -739,5 +739,53 @@
    6.5,
    5.0
   ]
+ },
+ "Pickup_GravitonCore": {
+  "tris": 904,
+  "size": [
+   7.0,
+   5.0,
+   7.0
+  ]
+ },
+ "Pickup_AmbrosiaCup": {
+  "tris": 598,
+  "size": [
+   7.0,
+   6.5,
+   6.0
+  ]
+ },
+ "Pickup_ZodiacSeal": {
+  "tris": 780,
+  "size": [
+   6.4,
+   6.4,
+   1.6
+  ]
+ },
+ "ArchGate_10": {
+  "tris": 1968,
+  "size": [
+   200.0,
+   172.0,
+   28.0
+  ]
+ },
+ "ArchGate_11": {
+  "tris": 2282,
+  "size": [
+   208.0,
+   168.0,
+   36.0
+  ]
+ },
+ "ArchGate_12": {
+  "tris": 2356,
+  "size": [
+   328.0,
+   328.0,
+   16.0
+  ]
  }
 }

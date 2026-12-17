@@ -4152,5 +4152,743 @@
   "assetId": "102742578802680",
   "name": "Constellation_SculptPet_SaucerSquid",
   "time": "2026-12-16 13:21"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "85191039779573",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "87484055308927",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "107798843755256",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "134879408160406",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "98654847044183",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "138172760105341",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "83131615220082",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "102156262717623",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "121862874335704",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "136876261987132",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "99017958780712",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "85018419238424",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Bk.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "99309508735996",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Dn.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "79006857539203",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Ft.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "99522487155635",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Lf.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "131451134895112",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Rt.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "114650011898051",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Up.png (tools/section_sky.py, Day 4 section skybox face)",
+  "type": "Image",
+  "assetId": "85811859153410",
+  "note": "uploaded via Studio upload_image 2026-12-16"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CloverLadybug.glb",
+  "type": "Model",
+  "assetId": "87144249878707",
+  "name": "Constellation_SculptPet_CloverLadybug",
+  "time": "2026-12-16 16:03"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\BalloonPiglet.glb",
+  "type": "Model",
+  "assetId": "80224193245398",
+  "name": "Constellation_SculptPet_BalloonPiglet",
+  "time": "2026-12-16 16:03"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\ZephyrDragonfly.glb",
+  "type": "Model",
+  "assetId": "101043190089919",
+  "name": "Constellation_SculptPet_ZephyrDragonfly",
+  "time": "2026-12-16 16:03"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SunrisePeacock.glb",
+  "type": "Model",
+  "assetId": "138478125209579",
+  "name": "Constellation_SculptPet_SunrisePeacock",
+  "time": "2026-12-16 16:04"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\GumdropFrog.glb",
+  "type": "Model",
+  "assetId": "130788685417422",
+  "name": "Constellation_SculptPet_GumdropFrog",
+  "time": "2026-12-16 16:04"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SherbetMacaw.glb",
+  "type": "Model",
+  "assetId": "95715578706475",
+  "name": "Constellation_SculptPet_SherbetMacaw",
+  "time": "2026-12-16 16:05"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\KaleidoChameleon.glb",
+  "type": "Model",
+  "assetId": "108307790792377",
+  "name": "Constellation_SculptPet_KaleidoChameleon",
+  "time": "2026-12-16 16:05"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SpectrumGlider.glb",
+  "type": "Model",
+  "assetId": "99727617487821",
+  "name": "Constellation_SculptPet_SpectrumGlider",
+  "time": "2026-12-16 16:06"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\StaticHedgehog.glb",
+  "type": "Model",
+  "assetId": "80839391152596",
+  "name": "Constellation_SculptPet_StaticHedgehog",
+  "time": "2026-12-16 16:06"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CoilSnail.glb",
+  "type": "Model",
+  "assetId": "132870177862349",
+  "name": "Constellation_SculptPet_CoilSnail",
+  "time": "2026-12-16 16:06"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\TempestRhino.glb",
+  "type": "Model",
+  "assetId": "84175001962732",
+  "name": "Constellation_SculptPet_TempestRhino",
+  "time": "2026-12-16 16:07"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\TeslaEel.glb",
+  "type": "Model",
+  "assetId": "78657873610737",
+  "name": "Constellation_SculptPet_TeslaEel",
+  "time": "2026-12-16 16:07"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\RadarBat.glb",
+  "type": "Model",
+  "assetId": "120970013644643",
+  "name": "Constellation_SculptPet_RadarBat",
+  "time": "2026-12-16 16:08"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CometTadpole.glb",
+  "type": "Model",
+  "assetId": "116664819057589",
+  "name": "Constellation_SculptPet_CometTadpole",
+  "time": "2026-12-16 16:08"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\PlanetOtter.glb",
+  "type": "Model",
+  "assetId": "100134192455552",
+  "name": "Constellation_SculptPet_PlanetOtter",
+  "time": "2026-12-16 16:08"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\VoyagerAlbatross.glb",
+  "type": "Model",
+  "assetId": "71657466877129",
+  "name": "Constellation_SculptPet_VoyagerAlbatross",
+  "time": "2026-12-16 16:09"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\DustArmadillo.glb",
+  "type": "Model",
+  "assetId": "118386984245584",
+  "name": "Constellation_SculptPet_DustArmadillo",
+  "time": "2026-12-16 16:09"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SlumberKoala.glb",
+  "type": "Model",
+  "assetId": "74531791255052",
+  "name": "Constellation_SculptPet_SlumberKoala",
+  "time": "2026-12-16 16:10"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\LunaMoth.glb",
+  "type": "Model",
+  "assetId": "106053667955500",
+  "name": "Constellation_SculptPet_LunaMoth",
+  "time": "2026-12-16 16:10"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SeleneSwan.glb",
+  "type": "Model",
+  "assetId": "128667742540634",
+  "name": "Constellation_SculptPet_SeleneSwan",
+  "time": "2026-12-16 16:11"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\TwinkleSeahorse.glb",
+  "type": "Model",
+  "assetId": "108966162643770",
+  "name": "Constellation_SculptPet_TwinkleSeahorse",
+  "time": "2026-12-16 16:11"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\DipperPelican.glb",
+  "type": "Model",
+  "assetId": "73076415009296",
+  "name": "Constellation_SculptPet_DipperPelican",
+  "time": "2026-12-16 16:12"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\NovaCaterpillar.glb",
+  "type": "Model",
+  "assetId": "92506937669857",
+  "name": "Constellation_SculptPet_NovaCaterpillar",
+  "time": "2026-12-16 16:12"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\MeteorManta.glb",
+  "type": "Model",
+  "assetId": "93521497435421",
+  "name": "Constellation_SculptPet_MeteorManta",
+  "time": "2026-12-16 16:12"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CinderSalamander.glb",
+  "type": "Model",
+  "assetId": "75913549437834",
+  "name": "Constellation_SculptPet_CinderSalamander",
+  "time": "2026-12-16 16:13"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\AshVulture.glb",
+  "type": "Model",
+  "assetId": "120382240052642",
+  "name": "Constellation_SculptPet_AshVulture",
+  "time": "2026-12-16 16:13"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\BlazePanda.glb",
+  "type": "Model",
+  "assetId": "115481268590071",
+  "name": "Constellation_SculptPet_BlazePanda",
+  "time": "2026-12-16 16:14"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\DuneCamel.glb",
+  "type": "Model",
+  "assetId": "133507207898998",
+  "name": "Constellation_SculptPet_DuneCamel",
+  "time": "2026-12-16 16:14"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\RingletSeal.glb",
+  "type": "Model",
+  "assetId": "92093590895395",
+  "name": "Constellation_SculptPet_RingletSeal",
+  "time": "2026-12-16 16:14"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\HollyCardinal.glb",
+  "type": "Model",
+  "assetId": "128073800626871",
+  "name": "Constellation_SculptPet_HollyCardinal",
+  "time": "2026-12-16 16:15"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\GlacierOx.glb",
+  "type": "Model",
+  "assetId": "101201803209966",
+  "name": "Constellation_SculptPet_GlacierOx",
+  "time": "2026-12-16 16:15"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\IcefallKoi.glb",
+  "type": "Model",
+  "assetId": "105530333966315",
+  "name": "Constellation_SculptPet_IcefallKoi",
+  "time": "2026-12-16 16:15"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\NeonAxolotl.glb",
+  "type": "Model",
+  "assetId": "116731994745309",
+  "name": "Constellation_SculptPet_NeonAxolotl",
+  "time": "2026-12-16 16:16"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CircuitCobra.glb",
+  "type": "Model",
+  "assetId": "118889253955103",
+  "name": "Constellation_SculptPet_CircuitCobra",
+  "time": "2026-12-16 16:16"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\PhotonMantis.glb",
+  "type": "Model",
+  "assetId": "118505956230465",
+  "name": "Constellation_SculptPet_PhotonMantis",
+  "time": "2026-12-16 16:17"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\BeamCow.glb",
+  "type": "Model",
+  "assetId": "116564511608596",
+  "name": "Constellation_SculptPet_BeamCow",
+  "time": "2026-12-16 16:17"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LensRing.glb",
+  "type": "Model",
+  "assetId": "71122252043619",
+  "name": "Constellation_SkyProp_LensRing",
+  "time": "2026-12-16 19:02"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StretchRock.glb",
+  "type": "Model",
+  "assetId": "77324790002838",
+  "name": "Constellation_SkyProp_StretchRock",
+  "time": "2026-12-16 19:03"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\WreckShard.glb",
+  "type": "Model",
+  "assetId": "117985917482722",
+  "name": "Constellation_SkyProp_WreckShard",
+  "time": "2026-12-16 19:03"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\PhotonOrb.glb",
+  "type": "Model",
+  "assetId": "99219435857814",
+  "name": "Constellation_SkyProp_PhotonOrb",
+  "time": "2026-12-16 19:04"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\BlackHoleMega.glb",
+  "type": "Model",
+  "assetId": "97027132709853",
+  "name": "Constellation_SkyProp_BlackHoleMega",
+  "time": "2026-12-16 19:05"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\TempleIsle.glb",
+  "type": "Model",
+  "assetId": "99180180643574",
+  "name": "Constellation_SkyProp_TempleIsle",
+  "time": "2026-12-16 19:06"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\ColumnRow.glb",
+  "type": "Model",
+  "assetId": "85117989846215",
+  "name": "Constellation_SkyProp_ColumnRow",
+  "time": "2026-12-16 19:06"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\BoltPillar.glb",
+  "type": "Model",
+  "assetId": "72067375677523",
+  "name": "Constellation_SkyProp_BoltPillar",
+  "time": "2026-12-16 19:07"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\LaurelCloud.glb",
+  "type": "Model",
+  "assetId": "107034687070225",
+  "name": "Constellation_SkyProp_LaurelCloud",
+  "time": "2026-12-16 19:08"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\OlympusPeak.glb",
+  "type": "Model",
+  "assetId": "119163546820970",
+  "name": "Constellation_SkyProp_OlympusPeak",
+  "time": "2026-12-16 19:09"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StarChartDisc.glb",
+  "type": "Model",
+  "assetId": "86995957389315",
+  "name": "Constellation_SkyProp_StarChartDisc",
+  "time": "2026-12-16 19:10"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\SignRing.glb",
+  "type": "Model",
+  "assetId": "70497172133495",
+  "name": "Constellation_SkyProp_SignRing",
+  "time": "2026-12-16 19:10"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\SignRingBull.glb",
+  "type": "Model",
+  "assetId": "138505078554637",
+  "name": "Constellation_SkyProp_SignRingBull",
+  "time": "2026-12-16 19:11"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\SignRingCrab.glb",
+  "type": "Model",
+  "assetId": "72206868614346",
+  "name": "Constellation_SkyProp_SignRingCrab",
+  "time": "2026-12-16 19:11"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\SignRingScorpion.glb",
+  "type": "Model",
+  "assetId": "106355635706990",
+  "name": "Constellation_SkyProp_SignRingScorpion",
+  "time": "2026-12-16 19:12"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\GlassObelisk.glb",
+  "type": "Model",
+  "assetId": "120578071392585",
+  "name": "Constellation_SkyProp_GlassObelisk",
+  "time": "2026-12-16 19:13"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\StarLantern.glb",
+  "type": "Model",
+  "assetId": "89461958533054",
+  "name": "Constellation_SkyProp_StarLantern",
+  "time": "2026-12-16 19:13"
+ },
+ {
+  "file": "assets\\models\\CorridorProps\\PantheonDome.glb",
+  "type": "Model",
+  "assetId": "118348334649071",
+  "name": "Constellation_SkyProp_PantheonDome",
+  "time": "2026-12-16 19:13"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\AccretionWall.glb",
+  "type": "Model",
+  "assetId": "109939275542081",
+  "name": "Constellation_SectionWall_AccretionWall",
+  "time": "2026-12-16 19:14"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\OlympusCliff.glb",
+  "type": "Model",
+  "assetId": "77631188314898",
+  "name": "Constellation_SectionWall_OlympusCliff",
+  "time": "2026-12-16 19:14"
+ },
+ {
+  "file": "assets\\models\\SectionWalls\\PantheonColonnade.glb",
+  "type": "Model",
+  "assetId": "122888251853328",
+  "name": "Constellation_SectionWall_PantheonColonnade",
+  "time": "2026-12-16 19:15"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_10.glb",
+  "type": "Model",
+  "assetId": "109472083978032",
+  "name": "Constellation ArchGate_10",
+  "time": "2026-12-16 19:15"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_11.glb",
+  "type": "Model",
+  "assetId": "104849980043197",
+  "name": "Constellation ArchGate_11",
+  "time": "2026-12-16 19:16"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\ArchGate_12.glb",
+  "type": "Model",
+  "assetId": "107239362223409",
+  "name": "Constellation ArchGate_12",
+  "time": "2026-12-16 19:16"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_GravitonCore.glb",
+  "type": "Model",
+  "assetId": "105276815990175",
+  "name": "Constellation Pickup_GravitonCore",
+  "time": "2026-12-16 19:17"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_AmbrosiaCup.glb",
+  "type": "Model",
+  "assetId": "98076089629643",
+  "name": "Constellation Pickup_AmbrosiaCup",
+  "time": "2026-12-16 19:17"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\Pickup_ZodiacSeal.glb",
+  "type": "Model",
+  "assetId": "111868745856156",
+  "name": "Constellation Pickup_ZodiacSeal",
+  "time": "2026-12-16 19:18"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\HorizonWings.glb",
+  "type": "Model",
+  "assetId": "120472505327979",
+  "name": "Constellation_VoxelWing_HorizonWings",
+  "time": "2026-12-16 19:19"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\OlympianWings.glb",
+  "type": "Model",
+  "assetId": "115562827013802",
+  "name": "Constellation_VoxelWing_OlympianWings",
+  "time": "2026-12-16 19:19"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\AstralWings.glb",
+  "type": "Model",
+  "assetId": "129968009680033",
+  "name": "Constellation_VoxelWing_AstralWings",
+  "time": "2026-12-16 19:19"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\LureAngler.glb",
+  "type": "Model",
+  "assetId": "96004337913983",
+  "name": "Constellation_SculptPet_LureAngler",
+  "time": "2026-12-16 19:26"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\GravitonHippo.glb",
+  "type": "Model",
+  "assetId": "96278083930859",
+  "name": "Constellation_SculptPet_GravitonHippo",
+  "time": "2026-12-16 19:27"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\VortexOctopus.glb",
+  "type": "Model",
+  "assetId": "88327036969335",
+  "name": "Constellation_SculptPet_VortexOctopus",
+  "time": "2026-12-16 19:27"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SingularitySerpent.glb",
+  "type": "Model",
+  "assetId": "109679107746981",
+  "name": "Constellation_SculptPet_SingularitySerpent",
+  "time": "2026-12-16 19:28"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\UmbraRaven.glb",
+  "type": "Model",
+  "assetId": "122809710204302",
+  "name": "Constellation_SculptPet_UmbraRaven",
+  "time": "2026-12-16 19:28"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\QuasarPangolin.glb",
+  "type": "Model",
+  "assetId": "71075659829245",
+  "name": "Constellation_SculptPet_QuasarPangolin",
+  "time": "2026-12-16 19:28"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\SpiralNautilus.glb",
+  "type": "Model",
+  "assetId": "125589083439158",
+  "name": "Constellation_SculptPet_SpiralNautilus",
+  "time": "2026-12-16 19:29"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\VoidKitsune.glb",
+  "type": "Model",
+  "assetId": "82647592127643",
+  "name": "Constellation_SculptPet_VoidKitsune",
+  "time": "2026-12-16 19:29"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\AmbrosiaBee.glb",
+  "type": "Model",
+  "assetId": "82397266190087",
+  "name": "Constellation_SculptPet_AmbrosiaBee",
+  "time": "2026-12-16 19:30"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\HeraldRooster.glb",
+  "type": "Model",
+  "assetId": "138833591527635",
+  "name": "Constellation_SculptPet_HeraldRooster",
+  "time": "2026-12-16 19:30"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\HalcyonKingfisher.glb",
+  "type": "Model",
+  "assetId": "113331974929922",
+  "name": "Constellation_SculptPet_HalcyonKingfisher",
+  "time": "2026-12-16 19:31"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\HerculesBeetle.glb",
+  "type": "Model",
+  "assetId": "81722907436650",
+  "name": "Constellation_SculptPet_HerculesBeetle",
+  "time": "2026-12-16 19:31"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\HopliteBoar.glb",
+  "type": "Model",
+  "assetId": "77559430561359",
+  "name": "Constellation_SculptPet_HopliteBoar",
+  "time": "2026-12-16 19:31"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\ZeusEagle.glb",
+  "type": "Model",
+  "assetId": "89189201803004",
+  "name": "Constellation_SculptPet_ZeusEagle",
+  "time": "2026-12-16 19:32"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\OracleDolphin.glb",
+  "type": "Model",
+  "assetId": "80193329407165",
+  "name": "Constellation_SculptPet_OracleDolphin",
+  "time": "2026-12-16 19:32"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\MarbleCerberus.glb",
+  "type": "Model",
+  "assetId": "118608431354630",
+  "name": "Constellation_SculptPet_MarbleCerberus",
+  "time": "2026-12-16 19:33"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\PiscesTwins.glb",
+  "type": "Model",
+  "assetId": "131087669372132",
+  "name": "Constellation_SculptPet_PiscesTwins",
+  "time": "2026-12-16 19:33"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\StarclawCrab.glb",
+  "type": "Model",
+  "assetId": "98039911929298",
+  "name": "Constellation_SculptPet_StarclawCrab",
+  "time": "2026-12-16 19:34"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\ScorpioScorpion.glb",
+  "type": "Model",
+  "assetId": "112199069512843",
+  "name": "Constellation_SculptPet_ScorpioScorpion",
+  "time": "2026-12-16 19:34"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\TaurusBull.glb",
+  "type": "Model",
+  "assetId": "127396229623828",
+  "name": "Constellation_SculptPet_TaurusBull",
+  "time": "2026-12-16 19:35"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\PolarisBear.glb",
+  "type": "Model",
+  "assetId": "126388681264203",
+  "name": "Constellation_SculptPet_PolarisBear",
+  "time": "2026-12-16 19:35"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\CapricornSeagoat.glb",
+  "type": "Model",
+  "assetId": "91869866669740",
+  "name": "Constellation_SculptPet_CapricornSeagoat",
+  "time": "2026-12-16 19:35"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\AriesRam.glb",
+  "type": "Model",
+  "assetId": "93676313485217",
+  "name": "Constellation_SculptPet_AriesRam",
+  "time": "2026-12-16 19:36"
+ },
+ {
+  "file": "assets\\models\\SculptPets\\ZenithGiraffe.glb",
+  "type": "Model",
+  "assetId": "105228145302401",
+  "name": "Constellation_SculptPet_ZenithGiraffe",
+  "time": "2026-12-16 19:36"
  }
 ]

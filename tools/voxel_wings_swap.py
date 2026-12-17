@@ -23,7 +23,7 @@ DIR = ROOT / "assets" / "models" / "VoxelWings"
 # layer, as the MeshPart's TextureID (the tile multiplies the vertex colours; see tools/stud_pets_swap.py)
 STUD = "rbxassetid://85038186601744"
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
-       "SaturnWings", "CyberWings"]
+       "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings"]
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")
@@ -145,6 +145,9 @@ for _, p in info.parts do
 		MagmaWings = { Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 90, 20), 8, 0.6, 1.1, 1, 3, 0.3, 3 },
 		SaturnWings = { Color3.fromRGB(240, 252, 255), Color3.fromRGB(255, 214, 100), 6, 1.0, 1.6, 0.2, 0.8, 0.3, -0.4 },
 		CyberWings = { Color3.fromRGB(150, 255, 190), Color3.fromRGB(170, 100, 255), 7, 0.3, 0.6, 2, 5, 0.25, 0 },
+		HorizonWings = { Color3.fromRGB(255, 200, 100), Color3.fromRGB(150, 90, 255), 6, 0.8, 1.4, 0.3, 1, 0.3, 0 },
+		OlympianWings = { Color3.fromRGB(255, 255, 240), Color3.fromRGB(255, 210, 80), 6, 1.0, 1.6, 0.2, 0.8, 0.3, -0.3 },
+		AstralWings = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 230, 225), 6, 1.0, 1.6, 0.2, 0.6, 0.3, 0 },
 	})["__ID__"]
 	if aura and p.kind == "glow" and string.find(p.name, "Outer") and not string.find(p.name, "Bottom") then
 		local e = Instance.new("ParticleEmitter")

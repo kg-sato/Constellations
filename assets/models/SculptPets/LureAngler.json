@@ -1,0 +1,219 @@
+{
+ "id": "LureAngler",
+ "rarity": "Epic",
+ "height": 3.521,
+ "length": 5.3,
+ "width": 3.717,
+ "tris": 2628,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.7784,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.2716,
+    0.058
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.2716,
+    0.058
+   ],
+   "bbox_size_roblox": [
+    2.5431,
+    2.1519,
+    3.0322
+   ],
+   "tris": 1204,
+   "motion": "swim"
+  },
+  {
+   "name": "BodyFace",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.2716,
+    0.058
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.4183,
+    -1.4581
+   ],
+   "bbox_size_roblox": [
+    1.7606,
+    1.0759,
+    0.3912
+   ],
+   "tris": 128,
+   "motion": "follow"
+  },
+  {
+   "name": "Jaw",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.6047,
+    -0.3911
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    0.4402,
+    -1.1647
+   ],
+   "bbox_size_roblox": [
+    2.5431,
+    0.8803,
+    1.565
+   ],
+   "tris": 320,
+   "motion": "snap"
+  },
+  {
+   "name": "JawFace",
+   "parent": "Jaw",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    0.6047,
+    -0.3911
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.0759,
+    -1.7515
+   ],
+   "bbox_size_roblox": [
+    1.9562,
+    0.3912,
+    0.1956
+   ],
+   "tris": 100,
+   "motion": "follow"
+  },
+  {
+   "name": "Lure",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.2408,
+    -0.4978
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.7876,
+    -1.3603
+   ],
+   "bbox_size_roblox": [
+    0.1956,
+    1.4672,
+    1.9562
+   ],
+   "tris": 160,
+   "motion": "sway"
+  },
+  {
+   "name": "LureGlow",
+   "parent": "Lure",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.2408,
+    -0.4978
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.5949,
+    -2.3117
+   ],
+   "bbox_size_roblox": [
+    0.6765,
+    0.6434,
+    0.6765
+   ],
+   "tris": 72,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    226,
+    110
+   ]
+  },
+  {
+   "name": "FinL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -1.2804,
+    0.9603,
+    -0.0354
+   ],
+   "bbox_center_roblox": [
+    -1.5161,
+    0.9781,
+    0.4492
+   ],
+   "bbox_size_roblox": [
+    0.6847,
+    0.7825,
+    1.0759
+   ],
+   "tris": 184,
+   "motion": "flap"
+  },
+  {
+   "name": "FinR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    1.2804,
+    0.9603,
+    -0.0354
+   ],
+   "bbox_center_roblox": [
+    1.5161,
+    0.9781,
+    0.4492
+   ],
+   "bbox_size_roblox": [
+    0.6847,
+    0.7825,
+    1.0759
+   ],
+   "tris": 184,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.316,
+    1.4229
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.3205,
+    2.0142
+   ],
+   "bbox_size_roblox": [
+    0.7825,
+    2.054,
+    1.2716
+   ],
+   "tris": 276,
+   "motion": "swish"
+  }
+ ],
+ "seat_y": 2.347
+}

@@ -4,7 +4,7 @@ articulated Inner + Outer segments per wing (docs/DAY3_OVERNIGHT_INSTRUCTIONS.md
 "C:/Users/kgsat/Documents/Scheduler/build/tools/blender-4.3.2-windows-x64/blender.exe" -b --factory-startup -P tools/art/voxel_wings.py -- [Id ...] [norender]
 
 Ids: FeatherStarter PrismFeathers ThunderWings AeroJets LunarShards GalaxyWings MagmaWings SaturnWings CyberWings
-(none = all nine).
+HorizonWings OlympianWings AstralWings (none = all twelve).
 Writes assets/models/VoxelWings/<Id>.glb, <Id>.json, <Id>.blend and qa/wings_v6/<Id>_views.png, <Id>_flex.png; after a
 run that leaves every tier's hero shot in qa/wings_v6/_hero, also qa/wings_v6/tiers_back.jpg (three tiers a row).
 Env VW_OUT_ROOT sends the models and QA to another root (dry run); VW_ROOT overrides the project root the script reads
@@ -47,6 +47,17 @@ facet, a glowing core, deep-blue roots for the see-through look), a gold ring ba
 ice planet with a tilted gold ring on the back. T9 CyberWings: dark hex tech panels with violet rims, green circuit
 traces ending in hex nodes, a violet-glowing Mid pair and one small hex thruster low on the back.
 
+Day 17 (sections 10-12, docs/DAY17_SECTIONS_PETS_DESIGN.md 1.3-1.5, 1.10): three more tiers on the T7-T9 build (one long
+covert row, Mid pair, span +0.4 a tier). Details now cross the shingled pieces: paint_band lays a stepped band over
+whatever is highest under a polyline, sit() lays a leaf or star over several scales of one segment. T10 HorizonWings:
+black-glass feathers with gold bevels and a violet sheen, one gold Neon arc per Top / Bottom wing on an ellipse round a
+small black orb with a tilted gold ring (HorizonOrb, 2.7 behind the root), so the pairs read as a broken accretion ring;
+an ultraviolet glass Mid pair with UV light edges. T11 OlympianWings: white eagle wings with slotted gold-tipped
+fingers, a gold laurel branch across the coverts, a gold arm with a white-hot Neon bolt inlaid, an all-gold Mid pair.
+T12 AstralWings: frosted teal glass with rose-gold quills on a rose-gold arm, a deep-teal covert band carrying a white
+Neon constellation (the Plough on the Top pair, Cassiopeia on the small pairs), a clear-glass Mid pair with a rainbow
+line down every flight feather.
+
 A wing is laid out flat in a canonical plane (u along the leading edge from the shoulder, v up, w thickness toward the
 back camera; nominal leading edge 5 studs, joint at u = 2.25) as a list of pieces: convex outlines extruded to a
 thickness with a chamfered back face. wing_matrix() bends that plane into the rest pose (elevation, sweep back, a
@@ -70,7 +81,7 @@ K_V4 = dict(FeatherStarter=0.9374, PrismFeathers=0.9836, ThunderWings=1.0578, Ae
             GalaxyWings=1.2854)
 PAIR_CAP = 2500                                 # triangles per wing pair (L + R, Inner + Outer + glows)
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
-       "SaturnWings", "CyberWings"]
+       "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings"]
 ATTACH = [0.0, 0.45, 0.62]                      # Root in UpperTorso space (build_wings.luau ATTACH)
 UT = Vector((0.0, -0.62, -0.45))               # UpperTorso centre in Blender, relative to the Root origin
 J = 2.25                                        # nominal Inner -> Outer joint along the 5-stud leading edge
@@ -509,16 +520,19 @@ def feather_rows(o, lay):
     # an Inner filler feather under the wrist, aimed between the two fans: hidden at rest, it closes the wedge that opens
     # between the last secondary and the first primary when the Outer flexes up
     sec, pri = rows_of("sec", SEC, lay), rows_of("pri", PRI, lay)
+    pw = o.get("pw", (1.0,) * len(PRI))         # T11: per-primary width (the eagle's slotted fingertips)
     fl = [("Inner", (J - 0.15, -1.2, 2.3, .84), -0.04, True)] + \
          [("Inner", r, 0.24 + 0.025 * (len(sec) - 1 - i), False) for i, r in enumerate(sec)] + \
-         [("Outer", r, 0.05 + 0.03 * (len(pri) - 1 - i), False) for i, r in enumerate(pri)]
+         [("Outer", r[:3] + (r[3] * pw[PRI.index(r)],), 0.05 + 0.03 * (len(pri) - 1 - i), False)
+          for i, r in enumerate(pri)]
     for seg, (u, v, L, W), w, filler in fl:
         pf = o.get("pf" if seg == "Inner" else "pfo", o.get("pf", "flight"))
         ang = (fang(lay, J - 0.01) + lay["fan"][0]) / 2 if filler else fang(lay, u)
         L *= o.get("lf", 1) * (o.get("lp", 1) if seg == "Outer" else 1)     # lp: primaries only (span tuning)
-        f = P(seg, u, v, ang, L, W * o.get("wf", 1) * wl, 0.30, w,
-              "round3" if filler else o.get("flight", "round"), pf, ch=0.0 if filler else 0.05, grad=0.55, uu=u,
-              role="flight", filler=filler)
+        shape = "round3" if filler else o.get("sec", o.get("flight", "round")) if seg == "Inner" else \
+            o.get("flight", "round")             # sec: the secondaries' own end shape (T11 saves tris on them)
+        f = P(seg, u, v, ang, L, W * o.get("wf", 1) * wl, 0.30, w, shape, pf, ch=0.0 if filler else 0.05, grad=0.55,
+              uu=u, role="flight", filler=filler)
         out.append(f)
         if o.get("cap") and (seg == "Outer" or o.get("capsec", True)):
             tp, glow, collar = o["cap"]          # secondaries (mostly under the coverts) take the 3-facet cap; the
@@ -952,6 +966,286 @@ def build_cyber_thruster(cfg, rmps, geos):
     return {"Thruster1": [round(v, 3) for v in to_torso(d)]}
 
 
+# Day 17 (tiers 10-12): lines and studs painted across several pieces (each stretch on the highest piece under it)
+
+def topmost(plan, p):
+    """the highest piece (overlays and nebula quads aside) whose outline holds canonical point p"""
+    best, bt = None, -1e9
+    for q in plan:
+        if q.get("role") != "ov" and "quad" not in q and q["w"] + q["T"] / 2 > bt and inside(piece_poly(q), p):
+            best, bt = q, q["w"] + q["T"] / 2
+    return best
+
+
+def paint_line(plan, pts, W, H, pal, step=0.05, minlen=0.06, **kw):
+    """overlay polyline across whatever pieces it runs over: every stretch goes on the highest piece there, only where
+    the line's whole width lies inside that piece's outline (no strip hangs past an edge), so one line can cross the
+    shingled coverts and stay stepped onto each"""
+    for a, b in zip(pts, pts[1:]):
+        du, dv = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(du, dv)
+        if L < 1e-6:
+            continue
+        nx, ny = -dv / L * W / 2, du / L * W / 2
+        n = max(1, math.ceil(L / step))
+        cs = [(a[0] + du * i / n, a[1] + dv * i / n) for i in range(n + 1)]
+        hs = []
+        for c in cs:
+            h = topmost(plan, c)
+            if h is not None:
+                poly = piece_poly(h)
+                if not (inside(poly, (c[0] + nx, c[1] + ny)) and inside(poly, (c[0] - nx, c[1] - ny))):
+                    h = None
+            hs.append(h)
+        i = 0
+        while i <= n:
+            j = i
+            while j < n and hs[j + 1] is hs[i]:
+                j += 1
+            if hs[i] is not None and (j - i) / n * L >= minlen:
+                overlay(plan, hs[i], cs[i], cs[j], W, H, pal, minlen=minlen, **kw)
+            i = j + 1
+
+
+def paint_stud(plan, c, S, H, pal, ang=0.0, L=None, shape="block", tries=((0, 0), (0.08, 0), (-0.08, 0), (0, 0.08),
+                                                                            (0, -0.08), (0.12, 0.1), (-0.12, -0.1)), **kw):
+    """an S wide (L long) overlay at canonical point c (angle ang) on the highest piece there, wholly on it and
+    uncovered; nudged up to 0.16 if it lands on an edge. Returns the piece or None"""
+    L = L or S
+    a = math.radians(ang)
+    d, s = (L / 2 * math.cos(a), L / 2 * math.sin(a)), (-S / 2 * math.sin(a), S / 2 * math.cos(a))
+    for du, dv in tries:
+        q = (c[0] + du, c[1] + dv)
+        h = topmost(plan, q)
+        if h is None:
+            continue
+        poly = piece_poly(h)
+        p0, p1 = (q[0] - d[0], q[1] - d[1]), (q[0] + d[0], q[1] + d[1])
+        if all(inside(poly, e) for e in (p0, p1, (q[0] + s[0], q[1] + s[1]), (q[0] - s[0], q[1] - s[1]))):
+            r = overlay(plan, h, p0, p1, S, H, pal, shape, whole=True, minlen=0.0, n=4, **kw)
+            if r:
+                return r
+    return None
+
+
+def paint_band(plan, pts, W, H, pal, step=0.05, chunk=10 ** 6, lev=0.06, **kw):
+    """a continuous stepped band along the polyline over every piece it crosses (gaps only where the wing has none):
+    each chunk (up to `chunk` steps: short ones follow a curve; ending at every corner of pts) sits 0.03 into the highest top under its centre line
+    and both edges, so nothing pokes through it; a new chunk starts where the segment (Inner / Outer) under it changes
+    or the surface steps by more than `lev`, so the band hugs the shingles instead of bridging over a lower piece"""
+    cs, brk = [], set()
+    for a, b in zip(pts, pts[1:]):
+        n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / step))
+        brk.add(len(cs))
+        cs += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
+    cs.append(tuple(pts[-1]))
+    info = []
+    for i, c in enumerate(cs):
+        h = topmost(plan, c)
+        if h is None:
+            info.append(None)
+            continue
+        p, q = cs[max(i - 1, 0)], cs[min(i + 1, len(cs) - 1)]
+        d = math.hypot(q[0] - p[0], q[1] - p[1]) or 1.0
+        nx, ny = -(q[1] - p[1]) / d * W / 2, (q[0] - p[0]) / d * W / 2
+        hs = [h, topmost(plan, (c[0] + nx, c[1] + ny)), topmost(plan, (c[0] - nx, c[1] - ny))]
+        info.append((h["seg"], max(x["w"] + x["T"] / 2 for x in hs if x)))
+    i, e = 0, 0.03
+
+    def joins(k, seg, t0):
+        return k < len(cs) and info[k] is not None and info[k][0] == seg and abs(info[k][1] - t0) <= lev
+    while i < len(cs):
+        if info[i] is None:
+            i += 1
+            continue
+        (seg, t0), j = info[i], i
+        while joins(j + 1, seg, t0) and j - i < chunk and (j == i or j not in brk):
+            j += 1
+        if j > i:
+            top = max(info[k][1] for k in range(i, j + 1))
+            plan.append(bar(seg, cs[i], cs[j], W, H + e, top - e + (H + e) / 2, pal, ch=0.0, nob=True, flat=True,
+                            role="ov", **kw))
+        i = j if j > i and joins(j + 1, seg, t0) else j + 1
+
+
+def sit(plan, c, L, W, ang, H, pal, shape="block", hosts=None, **kw):
+    """an L x W overlay at canonical point c (angle ang) laid over the shingled pieces under its footprint, sunk 0.03
+    into the highest of them; placed only if every footprint point lies on a piece (of `hosts`, if given) of one
+    segment, none of them more than 0.06 below the highest (no bridging). Returns the piece or None"""
+    a = math.radians(ang)
+    ex, ey = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    tops, segs = [], set()
+    for x in (-0.5, -0.25, 0.0, 0.25, 0.5):
+        for y in (-0.5, 0.0, 0.5):
+            y *= 1.0 - abs(x) if shape != "block" else 1.0           # pointed shapes narrow toward their ends
+            h = topmost(plan, (c[0] + ex[0] * x * L + ey[0] * y * W, c[1] + ex[1] * x * L + ey[1] * y * W))
+            if h is None or hosts is not None and not any(h is q for q in hosts):
+                return None
+            tops.append(h["w"] + h["T"] / 2)
+            segs.add(h["seg"])
+    if len(segs) > 1 or max(tops) - min(tops) > 0.06:
+        return None
+    t, e = max(tops), 0.03
+    pc = bar(segs.pop(), (c[0] - ex[0] * L / 2, c[1] - ex[1] * L / 2), (c[0] + ex[0] * L / 2, c[1] + ex[1] * L / 2), W,
+             H + e, t - e + (H + e) / 2, pal, shape, ch=0.0, nob=True, flat=True, role="ov", **kw)
+    plan.append(pc)
+    return pc
+
+
+def edge_t(f, back=0.0):
+    """fraction along feather f where its rounded end starts (`back` studs before it)"""
+    r = min(f.get("rr", 0.62) * f["W"], 0.9 * f["L"]) if f["shape"] in ("round", "round3") else 0.0
+    return max(0.1, (f["L"] - r - back) / f["L"])
+
+
+# T10 accretion ring: an ellipse round the black orb in the back view (Blender x, z), radii in studs
+# c: the orb, 2.7 behind the root keeps its ring 0.1+ off every wing at rest (BVH-checked; 2.3 touched the Top Inners)
+HZ_RING = dict(c=(0.0, 2.7, 0.1), a=5.6, b=5.2, b2=4.3)       # b2: the lower half, flatter (as a lensed disc)
+
+
+def plan_horizon(lay):
+    """T10: black-glass feathers (gold bevels = the thin gold light edge, a violet sheen streak on the open vane); each
+    Top and Bottom wing carries one arc of the gold Neon accretion ring (the ellipse HZ_RING round the black orb,
+    solved in this wing's own plane so the four arcs line up in the back view as one broken ring); the Mid pair is
+    ultraviolet glass with an ultraviolet light line down the open edge of every flight feather, and no arc"""
+    mid = lay["layer"] == "Mid"
+    g, g2 = ("uv", "uv2") if mid else ("glass", "glass2")
+    out = arm(pal=g2, knuckle="gold", end="round3") + feather_rows(
+        dict(rows=("cov1",), l1=1.4, w1=1.05, p1=g2, pf=g), lay)
+    a = out[:6]
+    for f in flights_of(out):
+        if mid:
+            ridge(out, f, 0.1, edge_t(f), f["W"] / 2 - 0.08, 0.06, 0.04, "x", glow=True, minlen=0.15)
+        else:
+            ridge(out, f, 0.14, 0.66, 0.16 * f["W"], 0.1, 0.03, "sheen", minlen=0.15)
+    sock = stud(out, a[2], 0.5, 0.0, 0.42, 0.05, g)               # a small black hole set in the gold knuckle
+    if sock:
+        stud(out, sock, 0.5, 0.0, 0.2, 0.08, "x", shape="hex", glow=True)
+    if not mid:
+        ks, tk = lay["ks"], lay["tk"]
+        M = wing_matrix("L", lay["theta"], lay["phi"], lay["tilt"], lay["root"], lay["vflip"])
+
+        def xz(u, v):
+            p = M @ Vector((u * ks, v * ks, 0.6 * tk))
+            return Vector((p.x, p.z))
+        o0 = xz(0, 0)
+        eu, ev = xz(1, 0) - o0, xz(0, 1) - o0
+        det = eu.x * ev.y - eu.y * ev.x
+        pts = []
+        for i in range(91):                    # the outer half of the ellipse (this wing's side), canonical (u, v)
+            ph = math.radians(-90 + 2 * i)
+            b = HZ_RING["b"] if ph > 0 else HZ_RING["b2"]
+            d = Vector((HZ_RING["a"] * math.cos(ph), HZ_RING["c"][2] + b * math.sin(ph))) - o0
+            pts.append(((d.x * ev.y - d.y * ev.x) / det, (eu.x * d.y - eu.y * d.x) / det))
+        paint_band(out, pts, 0.24, 0.08, "x", glow=True, chunk=4)
+    return out
+
+
+def build_horizon(cfg, rmps, geos):
+    """T10: a small black orb at the wing root (the black hole the wings' arcs ring) with a tilted gold Neon ring round
+    it; welded, no Spin (a tilted ring turned about the back axis would wobble)"""
+    c = Vector(HZ_RING["c"])
+    g, gg = Geo(), Geo()
+    for sz in ((0.84, 0.84, 0.5), (0.77, 0.5, 0.88), (0.5, 0.77, 0.84)):     # three crossed blocks, no shared face plane
+        box_piece(g, c, sz, rmps["orb"], cfg["tint"], ch=0.09)
+    tilt, roll = math.radians(20), math.radians(-14)
+    Rr = Matrix.Rotation(roll, 3, "Y")
+    e1, e2 = Rr @ Vector((1, 0, 0)), Rr @ Vector((0, math.cos(tilt), -math.sin(tilt)))
+    nrm = e1.cross(e2)
+    n, R = 16, 0.92
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        rad = e1 * math.cos(a) + e2 * math.sin(a)
+        tan = -e1 * math.sin(a) + e2 * math.cos(a)
+        rot = Matrix((tan, rad, nrm)).transposed().to_4x4()
+        box_piece(gg, c + rad * R, (2 * math.pi * R / n * 1.03, 0.2, 0.07 + 0.02 * (i % 2)), None, None, rot, ch=0.0,
+                  white=True)
+    geos["HorizonOrb"] = (g, c, None, "extra")
+    geos["HorizonOrbGlow"] = (gg, c, "HorizonOrb", "glow")
+    return {}
+
+
+def laurel(out, pts, covs, leaf, H, pal, node=0.4):
+    """T11: a laurel branch across the covert row: a stem band along the canonical polyline pts and, every `node` along
+    it, a pair of pointed leaves springing from the stem 36 deg either side of it toward the wingtip, each laid over the
+    covert scales under it (sit); a leaf that would reach past the coverts (the arm, a gap, the hand joint) is left out"""
+    paint_band(out, pts, 0.08, H * 0.8, pal, lev=0.03)
+    L, W = leaf
+    segs = [(a, b, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(pts, pts[1:])]
+    x = node / 2
+    while x < sum(sg[2] for sg in segs):
+        acc = 0.0
+        for a, b, sl in segs:
+            if acc + sl >= x:
+                t = (x - acc) / sl
+                c = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+                break
+            acc += sl
+        for sd in (1, -1):
+            la = math.radians(ang + 36 * sd)
+            sit(out, (c[0] + (L / 2 + 0.02) * math.cos(la), c[1] + (L / 2 + 0.02) * math.sin(la)), L, W, ang + 36 * sd,
+                H, pal, "point2", hosts=covs)
+        x += node
+
+
+def plan_olympian(lay):
+    """T11: broad white eagle wings: the bird rows of T1-T3 with longer primaries whose outer ones narrow into slotted
+    fingers with gold-dipped ends, a gold laurel branch across the coverts, a gold arm with a white-hot lightning bolt
+    inlaid down it in Neon; the Mid pair all gold"""
+    mid, lite = lay["layer"] == "Mid", lay["lite"]
+    o = dict(p1="gold2", p2="gold2", pf="gold", cap=("gold_hi", False, 0.12)) if mid else \
+        dict(p1="marble", p2="marble2", pf="plume", cap=("gold", False, 0.12))
+    # one long covert row (as T7-T9) leaves the tris for the laurel: a branch of paired leaves needs ~14 leaves to read
+    o.update(capsec=False, lp=1.1, pw=(1.0, 1.0, 0.92, 0.8, 0.7, 0.64), flight="round", sec="round3", capshape="round3",
+             rows=("cov1",), l1=1.4, w1=1.05)
+    # a gold leading edge with the bolt inlaid white-hot sets the pair apart from T1's white arm and gold caps
+    out = arm(pal="gold2" if mid else "gold", knuckle="gold_hi", end="round3") + feather_rows(o, lay)
+    if not mid:
+        laurel(out, ((0.1, -1.12), (1.2, -1.16), (2.0, -1.1), (2.7, -1.0), (3.4, -0.86), (4.15, -0.66)),
+               [q for q in out if q["pal"] == "marble"], (0.5, 0.2), 0.06, "leaf")
+    # a lightning glyph: long forward strokes joined by short back-steps (each Z kink stays inside the arm's width)
+    bolt = [(0.05, -0.2), (1.15, -0.52), (1.0, -0.24), (2.35, -0.5), (2.2, -0.2), (3.55, -0.47), (3.4, -0.25),
+            (4.95, -0.5)]
+    paint_band(out, bolt, 0.13, 0.07, "x", glow=True)
+    return out
+
+
+def plan_astral(lay):
+    """T12: frosted teal glass feathers (white frost bevels, deep-teal roots) with rose-gold quills on a rose-gold arm;
+    one constellation drawn across the coverts of each wing in white Neon (thin lines, star nodes): the Plough on the
+    Top pair, Cassiopeia's W on the small pairs; the Mid pair clear glass with a rainbow line down the open edge of every
+    flight feather (red at the shoulder to violet at the tip)"""
+    mid, lite = lay["layer"] == "Mid", lay["lite"]
+    o = dict(p1="clear2" if mid else "teal2", pf="clear" if mid else "teal", rows=("cov1",), l1=1.4, w1=1.05)
+    out = arm(pal="rose", knuckle="rose_hi", end="round3") + feather_rows(o, lay)
+    a = out[:6]
+    fs = sorted(flights_of(out), key=lambda f: f["uu"])
+    for i, f in enumerate(fs):
+        if mid:
+            ridge(out, f, 0.12, edge_t(f), f["W"] / 2 - 0.09, 0.1, 0.05, "rb%d" % round(5 * i / (len(fs) - 1)),
+                  minlen=0.15)
+        else:
+            ridge(out, f, 0.06, edge_t(f, 0.05), 0.08 * f["W"], 0.09, 0.05, "rose_hi", minlen=0.15)
+    if lite:                                   # Cassiopeia
+        stars = [(0.35, -0.95), (1.0, -1.4), (1.7, -1.0), (2.45, -1.45), (3.2, -0.95)]
+        lines = [(0, 1), (1, 2), (2, 3), (3, 4)]
+    else:                                      # the Plough: handle from the shoulder, bowl toward the wrist
+        stars = [(0.3, -1.0), (0.9, -1.28), (1.5, -1.15), (2.05, -1.3), (2.2, -1.75), (3.0, -1.6), (2.9, -1.1)]
+        lines = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 3)]
+    for i, j in lines:
+        paint_band(out, [stars[i], stars[j]], 0.09, 0.05, "x", glow=True)
+    for k, s in enumerate(stars):
+        S = 0.36 if k in (0, 3) else 0.28
+        for du, dv in ((0, 0), (0.06, 0), (-0.06, 0), (0, 0.06), (0, -0.06)):
+            if sit(out, (s[0] + du, s[1] + dv), S, S, 0.0, 0.09, "x", shape="hex", glow=True):
+                break
+    sock = stud(out, a[2], 0.5, 0.0, 0.46, 0.04, "rose")
+    if sock:
+        stud(out, sock, 0.5, 0.0, 0.26, 0.08, "x", shape="hex", glow=True)
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ tier table
 # span = top pair tip to tip (studs); pal = base sRGB per palette key; glow = colour per (layer, segment); tint = shadows
 
@@ -1036,6 +1330,39 @@ TIERS = {
         rims=dict(hull="trim", hull2="trim"), flat=("hull", "hull2"),
         glow={(ly, sg): (160, 90, 255) if ly == "Mid" else (90, 255, 150)
               for ly in ("Top", "Mid", "Bottom") for sg in ("Inner", "Outer")} | {("Thruster", None): (90, 255, 150)}),
+    # Day 17: tiers 10-12, three pairs as T7-T9, span +0.4 a tier (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.3-1.5, 1.10)
+    "HorizonWings": dict(
+        tier=10, span=16.8, plan=plan_horizon, extra=build_horizon, tint=(70, 30, 110),
+        layers=dict(Mid=dict(theta=14, fan=(-48, -14), root=(0.45, 0.55, -0.2))),
+        pal=dict(glass=(16, 12, 28), glass2=(28, 22, 46), uv=(46, 24, 96), uv2=(58, 34, 116), gold=(255, 184, 64),
+                 orb=(12, 9, 20), gold_rim=(255, 186, 72), uv_rim=(160, 104, 255), sheen=(96, 84, 146)),
+        hi=dict(glass=(78, 66, 120), glass2=(92, 80, 136), uv=(120, 86, 210), uv2=(136, 104, 226), gold=(255, 226, 140),
+                orb=(64, 52, 100), gold_rim=(255, 230, 150), uv_rim=(206, 170, 255)),
+        rims=dict(glass="gold_rim", glass2="gold_rim", uv="uv_rim", uv2="uv_rim"), flat=("glass", "glass2", "uv", "uv2"),
+        glow={(ly, sg): (150, 90, 255) if ly == "Mid" else (255, 184, 64)
+              for ly in ("Top", "Mid", "Bottom") for sg in ("Inner", "Outer")} | {("HorizonOrb", None): (255, 184, 64)}),
+    "OlympianWings": dict(
+        tier=11, span=17.2, plan=plan_olympian, tint=(160, 128, 80),
+        layers=dict(Mid=dict(theta=14, fan=(-48, -14), root=(0.45, 0.55, -0.2))),
+        pal=dict(marble=(250, 246, 238), marble2=(240, 234, 222), marble_arm=(246, 242, 232), plume=(252, 250, 244),
+                 gold=(255, 206, 70), gold2=(240, 184, 58), gold_hi=(255, 228, 120), leaf=(255, 204, 72),
+                 marble_rim=(255, 232, 180), gold_rim=(255, 236, 150)),
+        hi=dict(gold=(255, 240, 160), gold2=(255, 226, 130), gold_hi=(255, 246, 190), leaf=(255, 238, 150)),
+        rims=dict(marble="marble_rim", marble2="marble_rim", marble_arm="marble_rim", plume="marble_rim",
+                  gold="gold_rim", gold2="gold_rim", gold_hi="gold_rim"), flat=("plume", "gold", "gold_hi"),
+        glow={(ly, sg): (255, 250, 222) for ly in ("Top", "Mid", "Bottom") for sg in ("Inner", "Outer")}),
+    "AstralWings": dict(
+        tier=12, span=17.6, plan=plan_astral, tint=(24, 120, 130),
+        layers=dict(Mid=dict(theta=14, fan=(-48, -14), root=(0.45, 0.55, -0.2))),
+        pal=dict(teal=(190, 236, 236), teal2=(88, 178, 186), clear=(228, 246, 248), clear2=(214, 240, 244),
+                 rose=(236, 156, 128), rose_hi=(255, 190, 160), frost=(240, 254, 252), rose_rim=(255, 214, 194),
+                 rb0=(255, 96, 112), rb1=(255, 160, 70), rb2=(255, 226, 80), rb3=(96, 224, 130), rb4=(80, 170, 255),
+                 rb5=(168, 110, 255)),
+        hi=dict(teal=(228, 252, 250), teal2=(150, 224, 228), clear=(250, 255, 255), clear2=(240, 252, 254),
+                rose=(255, 212, 190), rose_hi=(255, 226, 206)),
+        rims=dict(teal="frost", teal2="frost", clear="frost", clear2="frost", rose="rose_rim", rose_hi="rose_rim"),
+        flat=("teal", "teal2", "clear", "clear2"),
+        glow={(ly, sg): (240, 250, 255) for ly in ("Top", "Mid", "Bottom") for sg in ("Inner", "Outer")}),
 }
 
 
@@ -1059,7 +1386,7 @@ def build_wing(cfg, rmps, layer, side, k, geos, pivots):
     """one wing (layer, side) into geos[(layer, seg, side, glow)]; records the Inner / Outer pivots"""
     lp = dict(LAYERS[layer], **cfg.get("layers", {}).get(layer, {}))
     ks = k * lp["size"]
-    plan = scale_plan(cfg["plan"](dict(lp, lite=layer != "Top")), ks, lp["tk"])
+    plan = scale_plan(cfg["plan"](dict(lp, lite=layer != "Top", layer=layer, ks=ks)), ks, lp["tk"])
     M = wing_matrix(side, lp["theta"], lp["phi"], lp["tilt"], lp["root"], lp["vflip"])
     flip = M.to_3x3().determinant() < 0
     for pc in plan:
@@ -1526,7 +1853,8 @@ def render_tier(tid, parts):
             if "Outer" in seg:
                 sx = 1 if seg.endswith("L") else -1
                 o.rotation_euler = (0, -sx * math.radians(ang), 0)
-        cols.append([shoot(os.path.join(tmp, "%s_flex%d_%s.png" % (tid, ang, vw)), vw, obs, size=560, scale=16.0)
+        cols.append([shoot(os.path.join(tmp, "%s_flex%d_%s.png" % (tid, ang, vw)), vw, obs, size=560,
+                           scale=max(16.0, cfg["span"] * 1.2))       # Day 17: wide tiers no longer clip the frame
                      for vw in ("back", "back34")])
     for p in parts:
         p["ob"].rotation_euler = (0, 0, 0)

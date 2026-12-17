@@ -1,6 +1,7 @@
 """sky_props (Day 3): stepped stud-voxel corridor props, Thunder Spire (section 3), Starlight Orbit (section 4) and two
 mega distant silhouettes; later Mars Magma Core (7), Saturnian Ice Rings (8) and Cyber Mothership (9), three props and a
-mega each. Headless Blender 4.3 only.
+mega each; Day 17 Event Horizon (10), Mount Olympus (11) and Astral Pantheon (12), four props and a mega each (SignRing
+in four zodiac variants). Headless Blender 4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/sky_props.py -- [Name ...] [views]
 
@@ -32,9 +33,10 @@ MAX_TRIS = 2500
 REG = {}
 
 
-def prop(section, glow):
+def prop(section, glow, ring=False):
+    """ring = a framing-beat ring round the tunnel: build() also writes its fitted clearance (ring_fit)"""
     def deco(fn):
-        REG[fn.__name__] = dict(section=section, glow=glow, build=fn)
+        REG[fn.__name__] = dict(section=section, glow=glow, ring=ring, build=fn)
         return fn
     return deco
 
@@ -1018,6 +1020,525 @@ def Mothership():
     return p
 
 
+# ------------------------------------------------------------------------------------------------ sections 10-12 helpers
+
+BEAT_CLEAR = 112.0  # doc 1.2 / risk 9: a beat ring's clear radius must pass the window corner (108.5) and 109; 3 of margin
+
+
+def oval(v, key, a, b, w, y0, y1, roll=0.0):
+    """upright elliptic band round the front / back axis (Blender Y): outer semi-axes a (x) by b (z), band w, turned
+    `roll` degrees about Y"""
+    cr, sr = math.cos(math.radians(roll)), math.sin(math.radians(roll))
+
+    def inside(x, y, z):
+        u, t = x * cr + z * sr, z * cr - x * sr
+        return y0 <= y <= y1 and (u / a) ** 2 + (t / b) ** 2 <= 1 < (u / (a - w)) ** 2 + (t / (b - w)) ** 2
+    m = max(a, b)
+    v._fill(key, (-m, y0, -m), (m, y1, m), inside, None)
+
+
+def path(v, keys, pts, r0, r1):
+    """tapered stroke of capsules through pts, radius r0 -> r1; keys = one key or one per segment"""
+    n = len(pts) - 1
+    for i in range(n):
+        v.cap(keys if isinstance(keys, str) else keys[i], pts[i], pts[i + 1], r0 + (r1 - r0) * i / n,
+              r0 + (r1 - r0) * (i + 1) / n, flat=True)
+
+
+def seg_d(x, y, a, b):
+    """distance from (x, y) to the segment a-b in a plane"""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / max(dx * dx + dy * dy, 1e-9)))
+    return math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
+
+
+def clip(v, t):
+    """carve the cells of grid v whose centres fall inside grid t's cells (v's cell size divides t's, same lattice): then
+    no face of v lies on a face of t facing the same way (no z-fighting where the two grids meet)"""
+    S = t.s
+    v.carve(lambda x, y, z: (math.floor(x / S), math.floor(y / S), math.floor(z / S)) in t.cells)
+
+
+def ring_fit(p):
+    """meshProp(m, name, cf, r) scales the largest bbox size to 2r. At that fit the clear radius round the authoring axis
+    (Blender Y through x = z = 0) is inner_ratio * r, the axis sits axis * r from the pivot (Roblox model axes: pivot the
+    model at frame * CFrame.new(-axis * r) to centre the ring on the tunnel), and beat_r is the smallest whole r whose
+    clear radius reaches BEAT_CLEAR"""
+    lo, hi, inner = [1e9] * 3, [-1e9] * 3, 1e9
+    for v in p.grids:
+        s = v.s
+        for c in v.cells:
+            b = [c[a] * s for a in range(3)]
+            for a in range(3):
+                lo[a], hi[a] = min(lo[a], b[a]), max(hi[a], b[a] + s)
+            inner = min(inner, math.hypot(max(b[0], 0, -b[0] - s), max(b[2], 0, -b[2] - s)))
+    half = max(hi[a] - lo[a] for a in range(3)) / 2
+    cx, cz = (lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2
+    return {"inner_ratio": round(inner / half, 4), "axis": [round(cx / half, 4), round(-cz / half, 4), 0.0],
+            "beat_r": math.ceil(BEAT_CLEAR * half / inner)}
+
+
+# ------------------------------------------------------------------------------------------------ section 10: Event Horizon
+
+HORIZON = {"Rock": (78, 60, 100), "RockL": (104, 82, 130), "RockD": (52, 40, 74), "Gold": (255, 184, 64),
+           "GoldD": (196, 132, 56), "White": (255, 236, 200), "Amber": (255, 150, 60), "Red": (214, 70, 74),
+           "Plum": (140, 50, 124), "Void": [(6, 4, 12), (8, 6, 16), (12, 9, 22), (24, 18, 40)], "Hull": (78, 76, 124), "HullD": (52, 50, 90),
+           "HullL": (104, 100, 156), "Tube": (64, 150, 100), "Violet": (150, 90, 255)}
+
+
+@prop(10, (255, 196, 96), ring=True)
+def LensRing():
+    """a thin gold ring of light pulled into an oval (Glow) and, just behind it, a fainter dull-gold lensed echo: the same
+    oval turned 64 degrees, crossing the front ring four times and touching it there; the centre stays open (dark sky)"""
+    p = P(HORIZON)
+    g = p.grid(1.0)
+    oval(g, "Glow", 22, 19, 2, -1, 1)
+    oval(g, "GoldD", 22, 19, 1.6, 1, 2, roll=64)
+    return p
+
+
+@prop(10, (255, 170, 70))
+def StretchRock():
+    """an asteroid drawn out by tidal pull into a long teardrop: a lumpy round head tapering into a tail that bends up and
+    away, its crust split lengthwise into long plates by glowing amber cracks along the stretch"""
+    p = P(HORIZON)
+    g = p.grid(1.0)
+    g.ell("Rock", (-8, 0, 0), (6.2, 5.8, 5.6), flat=True)
+    g.ell("RockL", (-10, -2.2, 2.6), (3.2, 3.0, 2.8), flat=True)
+    g.ell("RockD", (-5.5, 2.6, -2.8), (3.0, 2.8, 2.6), flat=True)
+    path(g, "Rock", ((-8, 0, 0), (-1, 0.5, 0.7), (6, 0.8, 1.8), (12, 1.0, 3.1), (16.5, 1.1, 4.4)), 5.8, 0.8)
+    stretch = lambda q: (q[0] * 0.15, q[1], q[2])  # noqa: E731  long Worley cells: their borders run along the stretch
+    for c in g.cells:  # plate tones on the same stretched cells the cracks outline
+        g.cells[c] = ("Rock", "RockL", "RockD")[int(worley(stretch([c[a] + 0.5 for a in range(3)]), 5.0, 82)[2] * 3)]
+    lava_cracks(g, 5.0, 0.32, seed=82, proj=stretch, recess=False)
+    p.prune()
+    return p
+
+
+@prop(10, (255, 170, 70))
+def WreckShard():
+    """a torn plate of mothership hull in section 9's dark violet metal: a bowed slab with a jagged torn outline, light and
+    dark panels split by seams, two punched holes, three ribs behind it with bent stringers out of the torn edges, a torn
+    conduit, and a light strip whose green tubes have died (dull green) while its last run still burns amber (Glow)"""
+    p = P(HORIZON)
+    g = p.grid(0.75)
+    rim = ((-16, -7), (-11, -10.5), (-6, -9), (-2, -11.5), (3, -9.5), (7, -11), (12, -8), (15.5, -9.5), (14, -4),
+           (16.5, 1), (13.5, 4), (15, 8), (10, 10.5), (6, 9), (1, 11.5), (-3, 9.5), (-8, 11), (-12, 8), (-16.5, 9.5),
+           (-14, 4), (-17, -1), (-14.5, -4))
+    bow = lambda x: 0.012 * x * x - 1.5  # noqa: E731  front face (-Y): the torn edges curl back
+    g._fill("Hull", (-17, -2, -12), (17, 3, 12), lambda x, y, z: pip(x, z, rim) and bow(x) <= y <= bow(x) + 1.5, None)
+    g.paint("HullL", lambda x, y, z: (math.floor((x + 18) / 7) + math.floor((z + 12) / 6.5)) % 2 == 0)
+    g.paint("HullD", lambda x, y, z: (x + 18) % 7 < 0.75 or (z + 12) % 6.5 < 0.75)
+    g.carve(lambda x, y, z: ((x + 6) / 2.4) ** 2 + ((z - 4) / 1.8) ** 2 < 1 or ((x - 8) / 1.6) ** 2 + ((z + 5) / 2) ** 2 < 1)
+    g.paint("HullD", lambda x, y, z: -2.25 < z < 1.5)  # the light strip's dark band
+
+    def tube(x, y, z):
+        return -1.5 < z < 0.75 and (x + 18) % 3 < 2.1 and y < bow(x) + 0.75
+    dead = lambda x: x < -6 or (x < 1 and math.floor((x + 18) / 3) % 2 == 0)  # noqa: E731
+    g.paint("Tube", lambda x, y, z: tube(x, y, z) and dead(x))
+    g.paint("Glow", lambda x, y, z: tube(x, y, z) and not dead(x))
+    for x in (-9, 0, 9):  # ribs behind the plate
+        g._fill("HullD", (x - 1, 0, -12), (x + 1, 5, 12), lambda px, py, pz, x=x: abs(px - x) <= 0.75 and pip(px, pz, rim)
+                and bow(px) + 1.5 < py <= bow(px) + 3, None)
+    path(g, "HullD", ((0, 0.8, 10.5), (0.6, 2.2, 13), (2.2, 3.6, 14.5)), 0.8, 0.6)  # bent stringers out of the tear
+    path(g, "HullD", ((-9, 1.7, -9.5), (-9.8, 2.6, -12), (-11.5, 3.6, -13)), 0.8, 0.6)
+    path(g, "Violet", ((-14.5, 2.1, 2), (-18, 2.6, 2.6), (-19.5, 3.6, 4)), 0.6, 0.45)  # a torn conduit
+    p.prune()
+    return p
+
+
+@prop(10, (255, 236, 180))
+def PhotonOrb():
+    """a small white-gold orb of light (Glow) with a short streak swept round behind it along its orbit, fading from white
+    through gold and amber to ultraviolet at the tip"""
+    p = P(HORIZON)
+    g = p.grid(0.5)
+    g.ell("Glow", (0, 0, 0), (3.6, 3.6, 3.6), flat=True)
+    R = 11.0
+    pts = [(-R + R * math.cos(-0.22 * i), 0.3 * R * math.sin(-0.22 * i), R * math.sin(-0.22 * i)) for i in range(10)]
+    path(g, ("Glow", "Glow", "White", "White", "Gold", "Gold", "Amber", "Amber", "Violet"), pts, 1.9, 0.3)
+    return p
+
+
+@prop("mega", (255, 226, 160))
+def BlackHoleMega():
+    """the black hole: a black ball (main mesh, not Neon) at the heart of a broad flat accretion disc tilted toward the
+    viewer, white-gold Glow at its inner edge cooling through gold, amber and red to red-violet at a ragged rim in
+    swirling bands, and a thin ring of white-gold light (the lensed far side of the disc) arcing over the top of the ball"""
+    p = P(HORIZON)
+    g = p.grid(2.0)
+    rot = (14, 0, 0)
+    ring(g, "Plum", (0, 0, 0), 12.5, 33, 1.3, rot)  # 1.3: at 1.2 a 14-degree tilt leaves 2-stud columns joined by edges only
+    Ri = Euler(tuple(math.radians(a) for a in rot)).to_matrix().transposed()
+    loc = lambda x, y, z: (Ri @ Vector((x, y, z))).xy  # noqa: E731
+
+    def band(x, y, z):  # disc radius pushed in and out along two swirling arms
+        q = loc(x, y, z)
+        return q.length + 2.0 * math.sin(2 * math.atan2(q.y, q.x) + q.length * 0.22)
+    for lim, key in ((15.5, "Glow"), (19, "Gold"), (23, "Amber"), (27.5, "Red")):
+        g.paint(key, lambda x, y, z, lim=lim: band(x, y, z) < lim, only=["Plum"])
+    g.carve(lambda x, y, z: loc(x, y, z).length > 30 and hsh(math.floor(math.atan2(loc(x, y, z).y, loc(x, y, z).x) * 5) + 40, 91) < 0.45)
+    g.ell("Void", (0, 0, 0), (12, 12, 12), flat=True)
+    a = p.grid(1.0)
+    oval(a, "Glow", 19.5, 19.5, 1.8, -1, 1)
+    a.carve(lambda x, y, z: z < -1)
+    p.prune(12)
+    return p
+
+
+# ------------------------------------------------------------------------------------------------ section 11: Mount Olympus
+
+OLYMPUS = {"Marble": (244, 240, 230), "MarbleD": (210, 202, 190), "Stone": (226, 214, 194), "StoneD": (194, 180, 160),
+           "StoneL": (238, 232, 218), "Gold": (255, 206, 70), "GoldD": (226, 162, 52), "Cypress": (46, 96, 60),
+           "CypressD": (32, 72, 46), "Bark": (120, 88, 66), "Laurel": (190, 220, 90), "LaurelD": (120, 164, 62),
+           "Cloud": (255, 232, 190), "CloudD": (246, 206, 150), "Snow": (250, 250, 255)}
+OLYMPUS_ISLE = {"GrassA": "Marble", "GrassB": "StoneL", "DirtA": "Stone", "DirtB": "StoneD", "DirtC": "Stone",
+                "RockA": "StoneD", "RockB": "MarbleD"}
+
+
+@prop(11, None)
+def TempleIsle():
+    """a chunk of pale rock (marble top, warm stone body) carrying a small round temple: a three-step stylobate, ten
+    marble columns round a cella with a gold door, a gold-banded entablature ring and a stepped gold dome with a finial;
+    and one dark cypress"""
+    p = P(OLYMPUS)
+    isl = p.grid(2.0, isle(20, 2.0, 15, seed=51, divots=7, points=5, lobes=3))
+    p.rename(isl, OLYMPUS_ISLE)
+    b = p.grid(1.0)  # the temple body in 1-stud cells (0.5 cost ~2,400 tris), its columns and the cypress in 0.5
+    cx, cy = -3.0, 1.0
+    for r, z0, key in ((9.2, 0, "MarbleD"), (8.2, 1, "Marble"), (7.4, 2, "MarbleD")):
+        disc(b, key, r, z0 + 0.5, z0 + 0.5, (cx, cy))
+    disc(b, "MarbleD", 4.6, 3.5, 8.5, (cx, cy))  # cella
+    b.paint("Gold", lambda x, y, z: y < cy - 3 and abs(x - cx) < 1 and 3 < z < 6, only=["MarbleD"])  # door (not the steps)
+    disc(b, "Marble", 7.4, 9.5, 10.5, (cx, cy))
+    b.paint("Gold", lambda x, y, z: z > 10 and math.hypot(x - cx, y - cy) > 6.3)
+    for r, z0, key in ((6.6, 11, "Gold"), (5.6, 12, "GoldD"), (4.4, 13, "Gold"), (2.9, 14, "GoldD"), (1.5, 15, "Gold")):
+        disc(b, key, r, z0 + 0.5, z0 + 0.5, (cx, cy))
+    box(b, "Gold", (cx - 0.5, cy - 0.5, 16.5), (cx + 0.5, cy + 0.5, 17.5))
+    t = p.grid(0.5)
+    for n in range(10):  # columns every 36 degrees, so the door (-90) sits between two
+        a = math.tau * n / 10
+        octa(t, "Marble", (cx + 6.25 * math.cos(a), cy + 6.25 * math.sin(a)), 0.75, 3.25, 8.75, k=0.5)
+    x, y, z = 9.0, -5.0, 2.0  # the cypress: a trunk stub under a dark stepped flame
+    box(t, "Bark", (x - 0.5, y - 0.5, -0.5), (x + 0.5, y + 0.5, z))
+    for n, (r, h) in enumerate(((2.2, 3), (2.5, 4), (2.1, 3), (1.5, 2.5), (0.9, 2), (0.5, 1.5))):
+        octa(t, "CypressD" if n % 2 else "Cypress", (x, y), r, z, z + h, k=0.5)
+        z += h
+    clip(b, isl)
+    clip(t, isl)
+    p.prune()
+    return p
+
+
+@prop(11, None)
+def ColumnRow():
+    """a temple ruin: two fluted marble columns (two-tone facets) with gold bases and capitals standing on a broken
+    two-step stylobate over a pale rock foot, the third column fallen in two drums along the step and over its jagged
+    broken end"""
+    p = P(OLYMPUS)
+    f = p.grid(1.0)  # the foot ends on the step's base plane (z -1), so no side face of the two grids shares a plane
+    f.ell("Stone", (0, 0, -2.5), (11, 5.5, 4), flat=True)
+    f.ell("StoneD", (-5, 1, -4.5), (5, 4, 3.4), flat=True)
+    f.ell("Stone", (4, -1, -5), (3.6, 3.2, 3.2), flat=True)
+    f.carve(lambda x, y, z: z > -1)
+    t = p.grid(0.5)
+    box(t, "MarbleD", (-14, -5, -1), (13, 5, 0))
+    box(t, "Marble", (-13, -4, 0), (12, 4, 1.5))
+    t.carve(lambda x, y, z: x > 8.5 + 1.2 * math.sin(y * 1.4) - 0.9 * (z + 1.5))  # the snapped end, the top shortest
+    for x in (-9.5, -3):
+        octa(t, "Gold", (x, 0), 2.1, 1.5, 2.5)
+        octa(t, "Marble", (x, 0), 1.6, 2.5, 19, edge="MarbleD")
+        octa(t, "GoldD", (x, 0), 2.1, 19, 20)
+        box(t, "Gold", (x - 2.5, -2.5, 20), (x + 2.5, 2.5, 21))
+    octa(t, "Marble", (0, 3.1), 1.6, 0.5, 5.5, axis="x", edge="MarbleD")  # the fallen column (axis x), two drums
+    octa(t, "Marble", (0.6, 3.1), 1.6, 6, 10.5, axis="x", edge="MarbleD")
+    octa(t, "GoldD", (0.6, 3.1), 2.1, 10.5, 11.5, axis="x")
+    p.prune()
+    return p
+
+
+@prop(11, (255, 240, 190))
+def BoltPillar():
+    """one tall fluted marble column on a stepped plinth, gold capital and gold orb finial; from the orb a stepped
+    white-gold Neon bolt (the Glow mesh: the game can blink it with the StormFlash tag) zigzags out and down past the
+    plinth toward the cloud below"""
+    p = P(OLYMPUS)
+    t = p.grid(0.5)
+    box(t, "MarbleD", (-3, -3, 0), (3, 3, 1.5))
+    box(t, "Marble", (-2.5, -2.5, 1.5), (2.5, 2.5, 2.5))
+    octa(t, "Gold", (0, 0), 2.0, 2.5, 3.5)
+    octa(t, "Marble", (0, 0), 1.6, 3.5, 21, edge="MarbleD")
+    octa(t, "GoldD", (0, 0), 2.0, 21, 22)
+    box(t, "Gold", (-2.5, -2.5, 22), (2.5, 2.5, 23))
+    t.ell("Gold", (0, 0, 25.4), (2.4, 2.4, 2.4), flat=True)
+    path(t, "Glow", ((1.6, 0, 26.2), (5, 0, 24), (3.6, 0, 19), (7, 0, 14.5), (5.4, 0, 9), (8.6, 0, 4), (6.6, 0, -1.5),
+                     (8.2, 0, -5.5)), 0.65, 0.45)
+    p.prune()
+    return p
+
+
+@prop(11, None)
+def LaurelCloud():
+    """a small golden cumulus puff (flat base, warmer underside) with an upright laurel wreath over its crown: two leafy
+    branches curving up from a gold knot at the bottom to an open top, the knot's ribbon tails trailing into the puff"""
+    p = P(OLYMPUS)
+    c = p.grid(1.0)
+    for cc, rr in (((-6.5, 0, 0.5), (5.2, 4.6, 4.4)), ((0, 0.4, 2), (6, 5.2, 5.6)), ((6.5, -0.4, 0.6), (5, 4.4, 4.6)),
+                   ((-2.5, -2.8, 0.4), (3.8, 3.2, 3.6)), ((3, 2.8, 0.8), (3.8, 3.4, 3.8)),
+                   ((-10.5, 0.5, -0.4), (2.8, 2.8, 2.6)), ((10.4, 0, -0.2), (2.8, 2.6, 2.6))):
+        c.ell("Cloud", cc, rr, flat=True)
+    c.carve(lambda x, y, z: z < -1.5)
+    c.paint("CloudD", lambda x, y, z: z < 0)
+    w = p.grid(0.5)
+    oz, R = 13.0, 5.0  # wreath centre height and radius (in the XZ plane, facing front)
+    for side in (-1, 1):
+        th = [math.radians(-75 + 22.5 * i) for i in range(7)]  # from the knot round to 60 degrees: open at the top
+        path(w, "LaurelD", [(side * R * math.cos(a), 0, oz + R * math.sin(a)) for a in [-math.pi / 2] + th], 0.5, 0.4)
+        for i, a in enumerate(th):
+            b = Vector((side * R * math.cos(a), 0, oz + R * math.sin(a)))
+            rad, tan = Vector((side * math.cos(a), 0, math.sin(a))), Vector((-side * math.sin(a), 0, math.cos(a)))
+            w.cap("Laurel" if i % 2 == 0 else "LaurelD", b, b + 2.4 * (0.6 * rad + 0.8 * tan), 0.8, 0.35, flat=True)
+            w.cap("LaurelD" if i % 2 == 0 else "Laurel", b, b + 2.1 * (-0.55 * rad + 0.85 * tan), 0.7, 0.3, flat=True)
+    w.ell("Gold", (0, 0, oz - R), (1.3, 1.0, 1.1), flat=True)
+    path(w, "Gold", ((0, 0, oz - R), (-1.4, -0.4, oz - R - 1.8), (-1.8, -0.4, oz - R - 3.2)), 0.55, 0.4)
+    path(w, "Gold", ((0, 0, oz - R), (1.3, 0.4, oz - R - 2.0), (2.0, 0.4, oz - R - 3.4)), 0.55, 0.4)
+    clip(w, c)
+    p.prune()
+    return p
+
+
+@prop("mega", (255, 200, 80))
+def OlympusPeak():
+    """the gods' mountain rising through the cloud: uneven stepped pale-rock tiers (snow on the upper ledges) standing in
+    a flat-based golden cloud bank, a ring of golden cloud round its middle, and on the flat summit a great marble temple
+    (two rows of columns round a cella, a stepped gold gable roof) with a blazing gold brazier on the roof ridge"""
+    p = P(OLYMPUS)
+    m = p.grid(4.0)
+
+    def rad(x, y, z):  # a stepped cone, widest just under the cloud bank, rough ledges every 8 studs
+        if not -16 <= z <= 44:
+            return -1
+        r = 18 + 8 * (z + 16) / 12 if z < -4 else 26 - 20 * (z + 4) / 48
+        a, t = math.atan2(y, x), math.floor(z / 8)
+        return r * (1 + 0.1 * math.sin(3 * a + 1.3 * t) + 0.06 * math.sin(5 * a + 2.1 * t))
+    m._fill("Stone", (-30, -30, -16), (30, 30, 44), lambda x, y, z: math.hypot(x, y) <= rad(x, y, z), None)
+    m.paint("StoneD", lambda x, y, z: math.floor(z / 8) % 2 == 1)
+    for (i, j), k in top_cells(m).items():
+        if (k + 0.5) * m.s > 16:
+            m.cells[(i, j, k)] = "Snow"
+    c = X.Vox(4.0, {})  # the clouds share the mountain's cells (one lattice: no z-fighting, ~1,000 tris fewer)
+    c.ell("Cloud", (0, 0, -13), (17, 17, 5), flat=True)
+    for n in range(8):  # the bank at the foot
+        a = math.tau * n / 8
+        c.ell("Cloud", (25 * math.cos(a), 25 * math.sin(a), -12), (11, 11, 6.5), flat=True)
+    for n in range(8):  # the ring round the middle
+        a = math.tau * n / 8 + 0.3
+        c.ell("Cloud", (21 * math.cos(a), 21 * math.sin(a), 14), (8, 8, 5), flat=True)
+    c.carve(lambda x, y, z: z < -18)
+    c.paint("CloudD", lambda x, y, z: z < -14 or z < 12 and z > 0)
+    merge(m, c)
+    t = p.grid(1.0)
+    box(t, "MarbleD", (-9, -6, 43), (9, 6, 45))
+    box(t, "Marble", (-8, -5, 45), (8, 5, 46))
+    box(t, "MarbleD", (-4, -2, 46), (4, 2, 53))  # cella
+    for x in (-6, -3, 0, 3, 6):
+        for y in (-4, 4):
+            box(t, "Marble", (x - 1, y - 1, 46), (x + 1, y + 1, 53))
+    box(t, "Marble", (-8, -5, 53), (8, 5, 55))
+    t.paint("GoldD", lambda x, y, z: z < 54, only=["Marble"])
+    t.paint("Marble", lambda x, y, z: z < 46 or z < 53 and abs(y) > 2.5, only=["GoldD"])  # keep the steps and columns marble
+    for j in range(4):
+        box(t, "Gold" if j % 2 == 0 else "GoldD", (-8.5, -(5.5 - 1.4 * j), 55 + j), (8.5, 5.5 - 1.4 * j, 56 + j))
+    t.paint("Marble", lambda x, y, z: z > 55 and abs(x) > 8, only=["Gold", "GoldD"])  # pediment ends
+    box(t, "GoldD", (-1, -1, 59), (1, 1, 61))  # the brazier: a stand, a bowl, a blazing flame
+    disc(t, "Gold", 3.3, 61, 63)
+    disc(t, "Glow", 2.6, 63, 66)
+    disc(t, "Glow", 1.8, 66, 69)
+    disc(t, "Glow", 1.0, 69, 72)
+    box(t, "Glow", (-0.5, -0.5, 72), (0.5, 0.5, 74))
+    t.cap("Glow", (1.5, 0, 64), (2.6, 0.4, 68.5), 0.9, 0.3, flat=True)
+    t.cap("Glow", (-1.4, 0.3, 64), (-2.4, -0.6, 67.5), 0.8, 0.3, flat=True)
+    p.prune(12)
+    return p
+
+
+# ------------------------------------------------------------------------------------------------ section 12: Astral Pantheon
+
+PANTHEON = {"Glass": (200, 236, 236), "GlassD": (150, 210, 214), "Teal": (36, 132, 140), "TealD": (16, 72, 92),
+            "Rose": (255, 170, 140), "RoseD": (212, 124, 104), "RoseL": (255, 214, 150)}
+WHITE = (255, 250, 240)
+CHART = (((-15, 3), (-11, 5), (-7, 4), (-4, 6), (-3, 10), (-7, 12), (-8, 8), (-4, 6)),  # the dipper
+         ((3, 13), (6, 9), (9, 12), (12, 8), (15, 11)),  # the W
+         ((4, -4), (6, -8), (5, -14)), ((12, -3), (10, -9), (13, -13)), ((6, -8), (8, -8.5), (10, -9)),  # the hunter
+         ((-12, -6), (-8, -9), (-13, -11), (-12, -6)), ((-13, -11), (-9, -14.5)))  # the kite
+
+
+@prop(12, WHITE)
+def StarChartDisc():
+    """a round floor plate of frosted teal glass over a stepped teal keel, a rose-gold edge and raised rim, faint chart
+    circles and on top a star map in white Neon: four constellations of lines and star dots round a bigger pole star"""
+    p = P(PANTHEON)
+    g = p.grid(1.0)
+    disc(g, "Glass", 21, 0, 1)
+    disc(g, "Teal", 20, -1, 0)
+    for r, z0, key in ((16.5, -2, "TealD"), (11.5, -3, "Teal"), (6, -4, "TealD")):
+        disc(g, key, r, z0, z0 + 1)
+    g.paint("Rose", lambda x, y, z: math.hypot(x, y) > 19.6)
+    ring(g, "RoseL", (0, 0, 1.5), 19.6, 21.5, 0.5)
+    g.paint("GlassD", lambda x, y, z: z > 0 and min(abs(math.hypot(x, y) - 7.5), abs(math.hypot(x, y) - 14)) < 0.5,
+            only=["Glass"])
+    nodes = {q for line in CHART for q in line} | {(-1, -3), (2, 3), (16, -2), (-17, -3), (1, 17), (-2, -17)}
+
+    def star(x, y, z):
+        return z > 0 and (math.hypot(x, y) < 1.6 or any(math.hypot(x - a, y - b) < 1.0 for a, b in nodes) or
+                          any(seg_d(x, y, ln[i], ln[i + 1]) < 0.55 for ln in CHART for i in range(len(ln) - 1)))
+    g.paint("Glow", star, only=["Glass", "GlassD"])
+    return p
+
+
+SIGN_R = 19.0  # SignRing outer radius (band 2); a sign's feet stand on its top arc
+
+
+def foot(x):
+    return (x, math.sqrt(SIGN_R ** 2 - x * x) - 0.4)
+
+
+# zodiac line drawings standing on the ring top: polylines of (x, z) stars; every sign's highest star is at z 27, so the
+# four rings share one box and one beat fit
+SIGNS = {
+    "Ram": (((-7.5, 24.5), (-6, 24), (3.5, 24.2), (5.5, 26.2), (8, 25.2)), ((5.5, 26.2), (5.2, 27), (3.6, 26.6), (3.9, 25.4)),
+            ((-6, 24), (-5.5, 21.2), (3, 21.2), (3.5, 24.2)),
+            ((-5.5, 21.2), foot(-6.5)), ((-5.5, 21.2), foot(-4.5)), ((3, 21.2), foot(2.5)), ((3, 21.2), foot(4.5))),
+    "Bull": (((-7.4, 21), (-7.6, 23.4), (-6, 25), (2, 26), (6, 24.2), (7.8, 22.6)),
+             ((6, 24.2), (5.2, 26), (6.6, 27)), ((6, 24.2), (7.6, 25.8), (8.6, 26.4)),
+             ((-6, 25), (-5.5, 21.5), (3, 21.2), (2, 26)),
+             ((-5.5, 21.5), foot(-6.4)), ((-5.5, 21.5), foot(-4.4)), ((3, 21.2), foot(2.2)), ((3, 21.2), foot(4.2))),
+    "Crab": (((-3, 22), (-1.6, 23.8), (1.6, 23.8), (3, 22), (1.6, 20.2), (-1.6, 20.2), (-3, 22)),
+             ((1.6, 23.8), (4, 24.8), (5.6, 27)), ((4, 24.8), (6.8, 25.6)),
+             ((-1.6, 23.8), (-4, 24.8), (-5.6, 27)), ((-4, 24.8), (-6.8, 25.6)),
+             ((3, 22), (6, 21.4), foot(7.8)), ((1.6, 20.2), (4.2, 19.6), foot(5.6)),
+             ((-3, 22), (-6, 21.4), foot(-7.8)), ((-1.6, 20.2), (-4.2, 19.6), foot(-5.6))),
+    "Scorpion": (((5, 21.4), (2, 22.2), (-1, 22.4), (-3.6, 23.4), (-5.4, 25.2), (-4.4, 27), (-2.6, 26)),
+                 ((5, 21.4), (7, 22.8), (8.6, 24.2)), ((7, 22.8), (8.8, 22.4)),
+                 ((5, 21.4), foot(5.8)), ((2, 22.2), foot(2.8)), ((-1, 22.4), foot(-1.4)), ((-3.6, 23.4), foot(-4.6))),
+}
+
+
+def sign_ring(sign):
+    """an open rose-gold ring (axis front / back, two-tone band) with twelve white star studs through it at the clock
+    hours and, standing on its top, one zodiac animal as a line drawing: white Neon sticks between star balls"""
+    p = P(PANTHEON)
+    g = p.grid(1.0)
+    oval(g, "Rose", SIGN_R, SIGN_R, 2, -1, 1)
+    g.paint("RoseD", lambda x, y, z: math.hypot(x, z) < SIGN_R - 1)
+    for n in range(12):
+        x, z = (SIGN_R - 1) * math.cos(math.tau * n / 12), (SIGN_R - 1) * math.sin(math.tau * n / 12)
+        box(g, "Glow", (x - 0.5, -2, z - 0.5), (x + 0.5, 2, z + 0.5))
+    f = p.grid(0.5)
+    for ln in SIGNS[sign]:
+        path(f, "Glow", [(x, 0, z) for x, z in ln], 0.5, 0.5)
+        for x, z in ln:
+            if z > SIGN_R:  # a star at every node but the feet
+                f.ell("Glow", (x, 0, z), (0.9, 0.9, 0.9), flat=True)
+    clip(f, g)
+    return p
+
+
+def _sign(sign):
+    def fn():
+        return sign_ring(sign)
+    fn.__name__ = "SignRing" if sign == "Ram" else "SignRing" + sign  # the Ram is the K-table SignRing
+    prop(12, WHITE, ring=True)(fn)
+
+
+for _s in SIGNS:
+    _sign(_s)
+
+
+@prop(12, WHITE)
+def GlassObelisk():
+    """a tall frosted-glass octagon prism (two-tone facets) on a stepped rose-gold base under a rose-gold collar and a
+    stepped pyramidion, its white Neon core showing through a recessed slot down each face and at the tip"""
+    p = P(PANTHEON)
+    o = p.grid(0.5)
+    octa(o, "RoseD", (0, 0), 4.0, -1, 0.5)
+    octa(o, "Rose", (0, 0), 3.5, 0.5, 1.5)
+    octa(o, "Glass", (0, 0), 2.75, 1.5, 22, edge="GlassD")
+    octa(o, "Rose", (0, 0), 3.25, 22, 23)
+    octa(o, "RoseL", (0, 0), 2.5, 23, 24.5)
+    octa(o, "Rose", (0, 0), 1.75, 24.5, 25.5)
+    octa(o, "RoseL", (0, 0), 1.0, 25.5, 26.5)
+    box(o, "Glow", (-0.5, -0.5, 26.5), (0.5, 0.5, 27.5))
+    for ax in (0, 1):  # carve the outer cell down the middle of each flat face and light the cell behind it
+        o.carve(lambda x, y, z, ax=ax: 3 < z < 20.5 and abs((y, x)[ax]) < 0.5 and abs((x, y)[ax]) > 2.5)
+        o.paint("Glow", lambda x, y, z, ax=ax: 3 < z < 20.5 and abs((y, x)[ax]) < 0.5 and 2.0 < abs((x, y)[ax]) <= 2.5)
+    return p
+
+
+@prop(12, WHITE)
+def StarLantern():
+    """an eight-point star of white Neon (crossed with a second one at right angles, so it reads from the side too) in a
+    small rose-gold cage: octagon foot and lid, eight bars and a hanging loop; the star's long points touch the cage"""
+    p = P(PANTHEON)
+    g = p.grid(0.5)
+    octa(g, "Rose", (0, 0), 3.5, -1, 0)
+    octa(g, "RoseD", (0, 0), 4.5, 0, 1)
+    octa(g, "RoseD", (0, 0), 4.5, 13, 14)
+    octa(g, "Rose", (0, 0), 3.0, 14, 15)
+    ring(g, "RoseL", (0, 0, 16.5), 1.0, 2.0, 0.5, rot=(90, 0, 0))
+    for n in range(8):
+        x, y = 4.0 * math.cos(math.tau * n / 8), 4.0 * math.sin(math.tau * n / 8)
+        box(g, "Rose", (x - 0.5, y - 0.5, 1), (x + 0.5, y + 0.5, 13))
+    c = Vector((0, 0, 7))
+    g.ell("Glow", c, (1.6, 1.6, 1.6), flat=True)
+    for d, L in (((1, 0, 0), 4.2), ((-1, 0, 0), 4.2), ((0, 1, 0), 4.2), ((0, -1, 0), 4.2), ((0, 0, 1), 6.2), ((0, 0, -1), 6.2),
+                 ((1, 0, 1), 2.6), ((-1, 0, 1), 2.6), ((1, 0, -1), 2.6), ((-1, 0, -1), 2.6),
+                 ((0, 1, 1), 2.6), ((0, -1, 1), 2.6), ((0, 1, -1), 2.6), ((0, -1, -1), 2.6)):
+        g.cap("Glow", c, c + Vector(d).normalized() * L, 1.2, 0.25, flat=True)
+    p.prune()
+    return p
+
+
+@prop("mega", (255, 220, 196))
+def PantheonDome():
+    """the open-roofed glass temple at the edge of the universe: a frosted-glass floor over a stepped
+    teal keel with rose-gold bands and a pendant (the mega flies over the route, so its underside shows), eight glass
+    columns under a rose-gold ring beam, four rose-gold ribs arching up to an open oculus ring, and inside a light orrery
+    on a rose-gold stand: a sun, two tilted rings and four planets in one Neon mesh (PantheonDomeGlow) whose box centre
+    is the sun, so the game can turn it slowly about the vertical"""
+    p = P(PANTHEON)
+    f = p.grid(2.0)  # floor, keel, ring beam and oculus in 2-stud cells (a mega seen far off; 1-stud cost ~5,200 tris)
+    disc(f, "Glass", 28, -1, -1)
+    for r, z0, z1, key in ((25, -3, -3, "Teal"), (18, -5, -5, "TealD"), (11, -7, -7, "Rose"), (5.2, -11, -9, "Teal"),
+                           (1.5, -15, -13, "RoseL")):
+        disc(f, key, r, z0, z1)
+    ring(f, "RoseL", (0, 0, 23), 20.5, 25.5, 1.0)
+    ring(f, "Rose", (0, 0, 37), 6, 9.5, 1.0)
+    for d in ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0)):  # four ribs on the axes (flat stepped arcs: cheap); radius
+        # 1.8 keeps their diagonal steps face-joined in 2-stud cells
+        path(f, "Rose", [(7.75 + 15.25 * math.cos(t)) * Vector(d) + Vector((0, 0, 24 + 13 * math.sin(t)))
+                         for t in (math.pi / 2 * i / 6 for i in range(7))], 1.8, 1.8)
+    c = p.grid(1.0)
+    for n in range(8):  # glass columns every 45 degrees
+        u, v = round(23 * math.cos(math.tau * n / 8)), round(23 * math.sin(math.tau * n / 8))
+        box(c, "Rose", (u - 2, v - 2, 0), (u + 2, v + 2, 1))
+        box(c, "Glass", (u - 1.5, v - 1.5, 1), (u + 1.5, v + 1.5, 22))
+    disc(c, "Rose", 3, 0.5, 1.5)  # the orrery stand
+    box(c, "RoseD", (-1, -1, 1.5), (1, 1, 9))
+    clip(c, f)
+    o = p.grid(1.5)  # the sun's centre (z 12) sits on a cell boundary, so the Glow box stays centred on it
+    sun = Vector((0, 0, 12))
+    o.ell("Glow", sun, (3.4, 3.4, 3.4), flat=True)
+    for rr, rot, ph in ((9.0, (20, 0, 0), 0.9), (13.5, (-14, 0, 90), 2.2)):
+        ring(o, "Glow", sun, rr - 1.3, rr + 1.3, 1.25, rot)
+        R = Euler(tuple(math.radians(a) for a in rot)).to_matrix()
+        for sgn in (-1, 1):  # spokes and planets in opposite pairs
+            path(o, "Glow", (sun, sun + sgn * (R @ Vector((rr, 0, 0)))), 1.3, 1.3)
+            o.ell("Glow", sun + sgn * (R @ Vector((rr * math.cos(ph), rr * math.sin(ph), 0))), (1.9, 1.9, 1.9), flat=True)
+    p.prune(12)
+    return p
+
+
 # ------------------------------------------------------------------------------------------------ build / check / views
 
 def build(name):
@@ -1036,6 +1557,11 @@ def build(name):
     # centres: each object's own bbox centre from the prop origin, Roblox axes = Blender (-x, z, y) (finish_multi, artlib)
     row = {"tris": info["tris"], "size": [sz[0], sz[2], sz[1]], "objects": list(parts), "centres": {k: [c + 0.0 for c in v] for k, v in info["centres"].items()},
            "glow_color": list(sp["glow"]) if glow else None, "section": sp["section"]}
+    if sp.get("ring"):
+        row["ring"] = ring_fit(p)
+        print("RING %s inner_ratio %.4f axis %s beat_r %d (inner %.1f)" % (name, row["ring"]["inner_ratio"], row["ring"]["axis"],
+              row["ring"]["beat_r"], row["ring"]["inner_ratio"] * row["ring"]["beat_r"]))
+    print("ZFIGHT %s %d" % (name, zfight(main + glow)))
     jp = os.path.join(OUT, "sky_props.json")
     data = json.load(open(jp, encoding="utf-8")) if os.path.exists(jp) else {}
     data[name] = row
