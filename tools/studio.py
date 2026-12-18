@@ -40,6 +40,12 @@ def run(code, dm="Edit"):
 
 
 def call(tool, args):
+    if tool == "start_stop_play" and args.get("is_start") and not os.environ.get("STUDIO_ALLOW_BUSY"):
+        # Day 18: the owner may be playtesting in Studio. A tool that "starts" Play on top of a running session takes
+        # over the camera and the profile and then stops the owner's session, so refuse instead.
+        if "Play mode" in run("return 'edit ok'"):
+            raise SystemExit("Studio is already in Play mode: someone may be playtesting, so this tool will not start "
+                             "(or later stop) Play. Stop that session first, or set STUDIO_ALLOW_BUSY=1.")
     r = subprocess.run([sys.executable, str(LIVE), tool, json.dumps(args)], capture_output=True, text=True, encoding="utf-8")
     if tool == "start_stop_play":
         # Day 5: Studio runs Play at about 15 fps while another window has focus, which doubled every probe's run time

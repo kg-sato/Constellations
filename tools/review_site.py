@@ -25,8 +25,9 @@ MAP.update({
     "d17_z7_9": "qa/d17_site/sections_7_9.jpg", "d17_z10": "qa/compare/d17_sections/z10_8500.png", "d17_z11": "qa/compare/d17_sections/z11_9200.png",
     "d17_z12": "qa/compare/d17_sections/z12_10700.png", "d17_z12b": "qa/compare/d17_sections/z12_11400.png",
     "d17_skies": "qa/d17_site/skies_10_12.jpg", "d17_pets_a": "qa/d17_site/pets_new_1_9.jpg", "d17_pets_b": "qa/d17_site/pets_new_10_12.jpg",
-    "d17_menu_pets": "qa/screens/pc_16x9/Pets.png", "d17_menu_index": "qa/screens/pc_16x9/Index.png", "d17_menu_odds": "qa/screens/pc_16x9/Odds.png",
+    "d17_menu_pets": "qa/screens/pc_16x9/Pets.png", "d17_menu_index": "qa/screens/pc_16x9/Index.png",
     "d17_menu_pets_phone": "qa/screens/phone_20x9/Pets.png",
+    "d17_poster": "qa/d17_site/poster.jpg",  # a frame of the Day 18 video (qa/review/clips_d17, cut with ffmpeg)
 })
 MAP.update({
     # Day 14: HUD, rewards card, pop-ups, the press-E prompt, the icons and Flap Training
@@ -55,7 +56,7 @@ MAP.update({
     "wake_sets": "qa/d10/sets.jpg",
 })
 MAP.update({f"pets_zone{i}": f"qa/pets_v5/lineup_s{i}.png" for i in range(1, 7)})
-for s in ["Shop", "Wings", "Pets", "Index", "Daily", "Odds", "Settings"]:
+for s in ["Shop", "Wings", "Pets", "Index", "Daily", "Settings"]:  # Day 18: the Drop Odds page is gone
     MAP["pc_" + s] = f"qa/screens/pc_16x9/{s}.png"
     MAP["phone_" + s] = f"qa/screens/phone_20x9/{s}.png"
 MAP["pc_Pets"] = "qa/d13_ui/pc_16x9_00_Pets.png"  # Day 13: the sweep kept the morning's Pets picture on PC
