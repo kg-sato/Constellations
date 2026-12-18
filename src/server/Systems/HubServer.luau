@@ -964,21 +964,8 @@ actions.ToggleAutoDelete = function(player: Player, p: any): (boolean, Info?)
 	return true, { Rarity = rarity, On = on }
 end
 
-actions.ActivateOverdrive = function(player: Player, _p: any): (boolean, Info?)
-	local data = pm.GetData(player)
-	local od = EventsConfig.Overdrive
-	if data.OverdriveRemaining > 0 then
-		return fail("Overdrive is already active")
-	end
-	if data.OverdriveCharge < od.Max then
-		return fail("Overdrive is not charged yet")
-	end
-	data.OverdriveCharge = 0
-	data.OverdriveRemaining = od.DurationSeconds
-	funnel(player, "FirstOverdriveActivated")
-	commit(player, data, { "OverdriveCharge", "OverdriveRemaining" })
-	return true, { Seconds = od.DurationSeconds }
-end
+-- Day 21 (owner: "rework the charge ability", picked the in-flight burst): ActivateOverdrive (120 s of x4 Wing Power and
+-- +1 luck from the hub button) is gone. The charge is a flight's own and buys a dash: FlightServer (PickupClaim "Dash").
 
 -- the pen part of a chest or daily gift. The pen rate is computed now (the PenPerSec attribute is up to 1 s old and nil
 -- before the first tick) and without the x2 Stardust pass, which the claim applies once to the whole gift.
@@ -1535,9 +1522,8 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	if not data or not player.Parent then
 		return
 	end
-	local od = EventsConfig.Overdrive
 	-- Overdrive: passive charge; the countdown pauses during the landing reveal only
-	data.OverdriveCharge = math.min(od.Max, data.OverdriveCharge + od.PerSecondOnline * dt)
+	-- Day 21: no passive charge (the charge is a flight's own now); an old save's OverdriveRemaining still counts out
 	local active = data.OverdriveRemaining > 0
 	if active and player:GetAttribute("ActiveState") ~= "Landing" then
 		data.OverdriveRemaining = math.max(0, data.OverdriveRemaining - dt)

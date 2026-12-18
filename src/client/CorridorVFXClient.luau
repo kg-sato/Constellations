@@ -499,6 +499,19 @@ function M.ShatterCloud(item: any, harmless: boolean)
 	end
 end
 
+-- Day 21: the Overdrive dash's take-off (FlightClient.Dash): a rush of speed lines and a burst ring ahead of the view
+-- to fly through; nothing with ReducedMotion
+function M.DashBurst()
+	local cam = workspace.CurrentCamera
+	if reduced() or not cam then
+		return
+	end
+	for _, e in speedEmitters do
+		e:Emit(6)
+	end
+	playRich("SpeedRing", cam.CFrame * CFrame.new(0, 0, -40) * CFrame.Angles(math.rad(90), 0, 0), GOLD, 1.4)
+end
+
 local function gateShatter(zoneId: number, first: boolean?)
 	local zone = ZonesConfig.Get(zoneId)
 	if not zone then
@@ -891,7 +904,8 @@ local function step(_dt: number)
 		local k = math.clamp((hrpSpeed - 60) / 190, 0, 1)
 		local flying = not reduced() and State.FlightState == "Flying"
 		-- Day 12 (V3): double rate for 0.6 s after a ring (State.Boost); past 85 % of top speed a faint ring ahead to burst through
-		local boosted = now - (tonumber(State.Boost) or -10) < 0.6
+		-- Day 21: and for the whole Overdrive dash (State.DashUntil, FlightClient.Dash)
+		local boosted = now - (tonumber(State.Boost) or -10) < 0.6 or now < (tonumber(State.DashUntil) or 0)
 		setSpeedRate(if flying then math.floor((4 + 16 * k) * (if boosted then 2 else 1)) else 0)
 		if flying and k > 0.85 and cam and now - lastSpeedRing > 0.9 then
 			lastSpeedRing = now

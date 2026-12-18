@@ -242,10 +242,10 @@ function ScreenManager.Open(name, args)
 	if tsr then
 		title.Size = UDim2.fromScale(titleW, 1.3)
 		title.Position = UDim2.fromScale(titleW / 2 - 0.005, 0.74)
-		title.Rotation = -5
+		title.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"): was -5
 	end
 	if UITheme.shadowText then
-		UITheme.shadowText(title, { Offset = 0.06, Alpha = 0.55 })
+		UITheme.shadowText(title, { Offset = 0.03, Alpha = 0.2 }) -- Day 21 (owner: shadows on top of UIs overwhelming): was 0.06 / 0.55
 	end
 	if tsr and UITheme.gradText then
 		UITheme.gradText(title, "Cyan")
@@ -253,9 +253,7 @@ function ScreenManager.Open(name, args)
 	local xs = topPx * 0.82 / winW
 	local tabsArea = UITheme.frame(top, { Name = "TabsArea", Transparency = 1, Size = UDim2.fromScale(math.max(0.05, 1 - titleW - xs - 0.04), 0.72), Position = UDim2.fromScale(titleW + 0.015 + (1 - titleW - xs - 0.04) / 2, 0.5), ZIndex = 5 })
 	local holder = UITheme.frame(top, { Name = "CloseHolder", Transparency = 1, ZIndex = 6, Size = UDim2.fromScale(xs, 0.82), Position = UDim2.fromScale(1 - xs / 2, 0.5) })
-	if tsr then
-		holder.Rotation = 8
-	end
+	-- Day 21: the X stands upright too (was Rotation 8 on TSR windows)
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -271,7 +269,7 @@ function ScreenManager.Open(name, args)
 	local panel = if full then UITheme.frame(window, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2 })
 		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2, Corner = 0.04, Alpha = if tsr then 0.03 else nil, Tint = if tsr then Color3.fromRGB(30, 34, 58) else nil })
 	if not full then
-		UITheme.shadow(panel, { Drop = 0.025, Alpha = 0.55, Edge = 0.12 })
+		UITheme.shadow(panel, { Drop = 0.012, Alpha = 0.24, Edge = 0.08 }) -- Day 21 (owner: shadows overwhelming): was 0.025 / 0.55 / 0.12
 	end
 	panel.Active = true
 	local pad = if full then 0 else math.min(winW, contentH) * 0.035

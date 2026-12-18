@@ -31,6 +31,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local TweenService = game:GetService("TweenService")
 
 local PetsScreen = {}
 -- Day 20 (owner: "Yes, follow TSR"): the window is Tap Simulator REBORN's (ScreenManager def.Look)
@@ -161,7 +162,9 @@ function PetsScreen.Build(body, args, api)
 	---------------------------------------------------------------------------------------------- header band
 	-- UI LOCK: the filter pills sit in the header band after the title (Kit.headTabs keeps them under Body.Tabs); the
 	-- mode line takes the rest of the band. The body below is all grid, so a phone shows two rows of pets, not one.
-	local tabs, modeRect = Kit.headTabs(body, d, { { Key = "All", Text = "All" }, { Key = "Pedestals", Text = "In Pen" }, { Key = "Bag", Text = "Bag" } }, function(key)
+	-- Day 21 (owner: "What is the point of the bag feature? just remove it and only have the inventory"): one list, no
+	-- All / In Pen / Bag filters; the pen pets still lead as hero tiles
+	local tabs, modeRect = Kit.headTabs(body, d, { { Key = "All", Text = "Inventory" } }, function(key)
 		S.Tab = key
 		S.SwapUid = nil
 		S.RefreshGrid()
@@ -238,7 +241,7 @@ function PetsScreen.Build(body, args, api)
 			Kit.HubAction("PlaceBest", nil)
 		end
 	end })
-	placeBestHolder.Rotation = -3 -- Day 20 (TSR-05): Equip Best leans out of the panel's corner
+	placeBestHolder.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"); was -3 (TSR-05's lean)
 	local tX, tW = slot(barH)
 	-- UI LOCK: trash and lock are the one icon-button look, the dark glass square (Kit.button Tile); never bare icons
 	local trash = Kit.button(body, { Name = "Trash", Text = "", Tile = true, Rect = { tX, by, tW, barH }, OnActivated = function()
@@ -247,7 +250,8 @@ function PetsScreen.Build(body, args, api)
 	UITheme.icon(trash, "icon_trash", { Name = "Icon", Size = UDim2.fromScale(0.72, 0.72), ZIndex = trash.ZIndex + 4 })
 	-- tutorial (GDD 6A): Auto-Delete stays hidden until the first upgrade (FtueStep 5 / TutorialDone); the lock takes its slot
 	local p0 = Kit.Profile()
-	local hideAuto = p0.TutorialDone ~= true and math.max(Kit.Num("FtueStep", 0), tonumber(p0.FtueStep) or 0) < 5
+	local hideAuto = false -- Day 21: no tutorial any more (owner), so AUTO shows from the start; was gated on FtueStep 5
+	local _ = p0
 	local aX, aW = slot(barH)
 	if hideAuto then
 		x -= aW + fx(d, 0.02)
@@ -291,7 +295,13 @@ function PetsScreen.Build(body, args, api)
 	-- ViewportFrame does not turn, so the pet, stats and buttons stay straight on it
 	card.BackgroundTransparency = 1
 	local plate = UITheme.frame(card, { Name = "Plate", Color = C.White, Transparency = 0, Size = UDim2.fromScale(1, 1), ZIndex = card.ZIndex })
-	plate.Rotation = if overlayCard then -1.2 else -3
+	plate.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"); was -3 / -1.2
+	-- Day 21 (owner: "the stats is like a 3d Menu to its side"): the card is a slab. A darker copy of the plate sits
+	-- behind it, offset right and down as its thickness, and leans against the mouse (parallax); a new pet unfolds the
+	-- card like a card turning (see flipIn)
+	local depth = UITheme.frame(card, { Name = "Depth", Color = Color3.fromRGB(20, 22, 34), Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.52, 0.515), ZIndex = math.max(card.ZIndex - 1, 1) })
+	UITheme.corner(depth, 0.06)
+	depth.Visible = not overlayCard
 	UITheme.corner(plate, 0.06)
 	local oldStroke = card:FindFirstChildOfClass("UIStroke")
 	if oldStroke then
@@ -304,8 +314,17 @@ function PetsScreen.Build(body, args, api)
 	-- The phone overlay is a wide card with the pet on its left: there the light follows the card's height, or the
 	-- square of rays reached past the top of a 375-point screen
 	local lightAt = if overlayCard then UDim2.fromScale(0.21, 0.5) else UDim2.fromScale(0.5, 0.32)
-	UITheme.rays(card, { Alpha = 0.13, Size = if overlayCard then 0.6 else 0.98, By = if overlayCard then nil else "X", Position = lightAt, Spin = 70, ZIndex = card.ZIndex })
-	UITheme.glow(card, lightAt, if overlayCard then UDim2.fromScale(0.36, 0.8) else UDim2.fromScale(0.9, 0.9), nil, 0.22, card.ZIndex)
+	-- Day 21 (owner: "why is there a shadow behind the tap a pet to see its stats"): rays and light only behind a pet
+	local cardRays = UITheme.rays(card, { Alpha = 0.13, Size = if overlayCard then 0.6 else 0.98, By = if overlayCard then nil else "X", Position = lightAt, Spin = 70, ZIndex = card.ZIndex })
+	local cardGlow = UITheme.glow(card, lightAt, if overlayCard then UDim2.fromScale(0.36, 0.8) else UDim2.fromScale(0.9, 0.9), nil, 0.22, card.ZIndex)
+	local cardSize = card.Size
+	local function flipIn()
+		if overlayCard or (UITheme.Motion and UITheme.Motion.reduced) then
+			return
+		end
+		card.Size = UDim2.fromScale(cardSize.X.Scale * 0.06, cardSize.Y.Scale * 0.96)
+		TweenService:Create(card, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = cardSize }):Play()
+	end
 	local cardHFrac = cardRect[4]
 	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.12 } })
 	UITheme.icon(hint, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.6, 2.8), Position = UDim2.fromScale(0.5, -1.8), ZIndex = hint.ZIndex })
@@ -365,8 +384,10 @@ function PetsScreen.Build(body, args, api)
 			el.Stars = Kit.text(content, { Name = "Stars", Color = C.Gold, Rect = { 0.5, 0.125, 0.6, 0.05 } })
 			local tagsY = statsTop - 0.04
 			-- UI LOCK (TSR-05): the rarity is a pill under the preview, the multiplier and the odds beside it
-			el.Rarity = UITheme.pill(content, { Name = "Rarity", Color = C.White, Text = "", Size = UDim2.fromScale(0.38, 0.055), Position = UDim2.fromScale(0.24, tagsY), ZIndex = content.ZIndex + 2 })
+			-- Day 21: the pill alone, centred; the money line beside it repeated the MONEY / S row under it
+			el.Rarity = UITheme.pill(content, { Name = "Rarity", Color = C.White, Text = "", Size = UDim2.fromScale(0.44, 0.055), Position = UDim2.fromScale(0.5, tagsY), ZIndex = content.ZIndex + 2 })
 			el.Tags = Kit.text(content, { Name = "Tags", XAlign = Enum.TextXAlignment.Left, Rect = { 0.71, tagsY, 0.52, 0.055 }, Stroke = 0.12 })
+			el.Tags.Visible = false
 			local vTop, vBottom = 0.16, tagsY - 0.035
 			el.VRect = { 0.5, (vTop + vBottom) / 2, 0.9, math.max(0.1, vBottom - vTop) }
 			el.BadgeY, el.BadgeX, el.BadgeW, el.BadgeH = vTop + 0.035, { 0.27, 0.73 }, 0.42, 0.055
@@ -394,17 +415,32 @@ function PetsScreen.Build(body, args, api)
 		el.VariantBadge = UITheme.pill(content, { Name = "VariantBadge", Color = C.White, Text = "", Size = UDim2.fromScale(el.BadgeW, el.BadgeH), Position = UDim2.fromScale(el.BadgeX[2], el.BadgeY), ZIndex = content.ZIndex + 6 })
 		-- stat rows (label left, value right)
 		el.Stats = {}
-		local statDefs = { { "Money / s", C.Cash, "icon_cash" }, { "Odds", C.Gold, "icon_luck" }, { "Size", C.White, "icon_pets" } }
+		-- Day 21 (owner: "The numbers / stats for the pets page doesnt look good ... find our own style"): each stat is a
+		-- dark glass capsule with the one border, a round gradient chip breaking out of its left end (the icon rocks), a
+		-- small muted label and a big gradient-filled value; the rows slide in one after another and Money / s counts up
+		local statDefs = { { "MONEY / S", C.Cash, "icon_cash", "Lime" }, { "ODDS", C.Gold, "icon_luck", "Gold" }, { "SIZE", C.White, "icon_pets", "Sky" } }
+		el.Chips, el.Rows = {}, {}
 		for i, sd in statDefs do
 			local y = (i - 0.5) / #statDefs
-			-- UI LOCK (TFA-02): crisp charcoal rows on the rarity fill, not see-through black capsules
-			local rowBg = UITheme.frame(el.StatsBox, { Name = "Row" .. i, Color = C.Navy, Transparency = 0.18, Size = UDim2.fromScale(1, 0.88 / #statDefs), Position = UDim2.fromScale(0.5, y), ZIndex = el.StatsBox.ZIndex + 1 })
-			UITheme.corner(rowBg, 0.26)
-			-- Day 6: each stat carries its icon
-			UITheme.icon(rowBg, sd[3], { Name = "Icon", Size = UDim2.fromScale(0.13, 1.2), Position = UDim2.fromScale(0.075, 0.5), ZIndex = rowBg.ZIndex + 1 })
-			Kit.text(rowBg, { Name = "Label", Text = sd[1], XAlign = Enum.TextXAlignment.Left, Rect = { 0.4, 0.5, 0.5, 0.8 }, Stroke = 0.12 })
-			el.Stats[i] = Kit.text(rowBg, { Name = "Value", Text = "", Color = sd[2], XAlign = Enum.TextXAlignment.Right, Rect = { 0.7, 0.5, 0.54, 0.8 }, Stroke = 0.12 })
+			local rowBg = UITheme.frame(el.StatsBox, { Name = "Row" .. i, Color = Color3.fromRGB(12, 13, 21), Transparency = 0.2, Size = UDim2.fromScale(0.9, 0.8 / #statDefs), Position = UDim2.fromScale(0.55, y), ZIndex = el.StatsBox.ZIndex + 1 })
+			UITheme.corner(rowBg, 0.5)
+			UITheme.outline(rowBg, { LightAlpha = 0.16, Share = 0.0022, Min = 1 })
+			local chip = UITheme.frame(rowBg, { Name = "Chip", Color = C.White, Size = UDim2.fromScale(1.25, 1.25), Position = UDim2.fromScale(0, 0.5), ZIndex = rowBg.ZIndex + 2 })
+			chip.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			UITheme.corner(chip, 0.5)
+			UITheme.gradient(chip, UITheme.Gradients[sd[4]] or UITheme.Gradients.Sky, 90)
+			UITheme.outline(chip, { LightAlpha = 0.6, Share = 0.0024, Min = 1.5 })
+			local icon = UITheme.icon(chip, sd[3], { Name = "Icon", Size = UDim2.fromScale(0.78, 0.78), ZIndex = chip.ZIndex + 1 })
+			el.Chips[i] = icon
+			Kit.text(rowBg, { Name = "Label", Text = sd[1], Color = Color3.fromRGB(170, 176, 200), XAlign = Enum.TextXAlignment.Left, Rect = { 0.3, 0.5, 0.3, 0.46 }, Stroke = 0.1 })
+			el.Stats[i] = Kit.text(rowBg, { Name = "Value", Text = "", Color = sd[2], XAlign = Enum.TextXAlignment.Right, Rect = { 0.69, 0.5, 0.56, 0.86 }, Stroke = 0.12 })
+			el.Rows[i] = rowBg
+			if not (UITheme.Motion and UITheme.Motion.reduced) then
+				rowBg.Position = UDim2.fromScale(0.75, y)
+				TweenService:Create(rowBg, TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.08 + (i - 1) * 0.07), { Position = UDim2.fromScale(0.55, y) }):Play()
+			end
 		end
+		el.CountFrom = 0
 		-- buttons 2 x 2. UI LOCK (TSR-05): Lock and Delete are the card's bottom row, Pen and Merge sit over them
 		local function cbtn(name, row, col, onAct)
 			local y = if row == 1 then el.Row1 else el.Row2
@@ -424,10 +460,11 @@ function PetsScreen.Build(body, args, api)
 		end)
 		el.Wide = wide
 		if UITheme.gradText then
-			el.Name.Rotation = if overlayCard then 0 else -3
+			el.Name.Rotation = 0 -- Day 21: upright (was -3)
 			UITheme.gradText(el.Name, "White")
 			UITheme.gradText(el.Stats[1], "Cash")
-			UITheme.gradText(el.Stats[2], "Red")
+			UITheme.gradText(el.Stats[2], "Gold")
+			UITheme.gradText(el.Stats[3], "Cyan")
 		end
 		UITheme.pop(content, 0.9, 0.22)
 		S.CardEl = el
@@ -460,6 +497,7 @@ function PetsScreen.Build(body, args, api)
 		local rc = Kit.rarityColor(rarity)
 		cardGrad.Color = Kit.raritySeq(rarity, 0.6, true) -- a big card: deeper than a tile, so the white text keeps its ground
 		cardStroke.Color = UITheme.shade(rc, 0.3)
+		depth.BackgroundColor3 = UITheme.shade(rc, -0.55)
 		el.Name.Text = (if pet.Locked then "🔒 " else "") .. (if def then def.Name else tostring(pet.SpeciesId))
 		el.Stars.Text = Kit.stars(rarity)
 		local mutName = pet.MutMod or "None"
@@ -489,7 +527,14 @@ function PetsScreen.Build(body, args, api)
 			el.VariantBadge.BackgroundColor3 = UITheme.readable(mdef.Color)
 			el.VariantBadge.Label.Text = string.upper(PetsConfig.MutLabel(mutName)) .. (if overlayCard then "" else " " .. tostring(mdef.IncomeMult) .. "x")
 		end
-		el.Stats[1].Text = moneyText(income)
+		if el.CountFrom then -- Day 21: a freshly built card counts its money up once
+			local from = el.CountFrom
+			el.CountFrom = nil
+			el.CountUntil = os.clock() + 0.75
+			UITheme.countTo(el.Stats[1], from, income, 0.75, { Format = moneyText })
+		elseif not (el.CountUntil and os.clock() < el.CountUntil) then
+			el.Stats[1].Text = moneyText(income)
+		end
 		el.Stats[2].Text = odds or "-"
 		el.Stats[3].Text = string.upper(st) .. " " .. tostring(size) .. "x"
 		-- buttons
@@ -770,7 +815,17 @@ function PetsScreen.Build(body, args, api)
 		if sel then
 			local key = table.concat({ sel.Pet.SpeciesId, sel.Pet.SizeTier or "Normal", sel.Pet.MutMod or "None" }, ":")
 			if cardUid ~= sel.Uid or cardKey ~= key then
+				local newPet = cardUid ~= sel.Uid
 				buildCardSkeleton(sel)
+				if newPet then
+					flipIn()
+				end
+			end
+			if cardRays then
+				cardRays.Visible = true
+			end
+			if cardGlow then
+				cardGlow.Visible = true
 			end
 			updateCard(sel, list)
 			hint.Visible = false
@@ -780,6 +835,13 @@ function PetsScreen.Build(body, args, api)
 			S.CardEl = nil
 			cardGrad.Color = UITheme.tintSeq(nil, "Row") -- empty card: the kit's charcoal row, not the Common fill
 			cardStroke.Color = UITheme.tintRim(nil, "Row")
+			depth.BackgroundColor3 = Color3.fromRGB(20, 22, 34)
+			if cardRays then
+				cardRays.Visible = false
+			end
+			if cardGlow then
+				cardGlow.Visible = false
+			end
 			hint.Visible = true
 			card.Visible = not overlayCard
 		end
@@ -852,9 +914,7 @@ function PetsScreen.Build(body, args, api)
 				Kit.HubAction("SetPedestals", { Uid = e.Uid, Slot = S.Target })
 			elseif S.PenFull then
 				S.SwapUid = e.Uid
-				S.Selected = nil -- phones: the card steps aside so the pen pets show
-				S.Tab = "Pedestals"
-				tabs.Set("Pedestals")
+				S.Selected = nil -- phones: the card steps aside so the pen pets show (Day 21: they lead the one list)
 				S.RefreshGrid()
 			else
 				Kit.HubAction("SetPedestals", { Uid = e.Uid })
@@ -924,7 +984,24 @@ function PetsScreen.Build(body, args, api)
 		end))
 	end
 	-- the Rainbow modifier's border cycles its hue
+	local UIS = game:GetService("UserInputService")
 	bag.add(game:GetService("RunService").RenderStepped:Connect(function()
+		-- Day 21: the slab leans against the mouse (its back plate slides the other way) and the stat chips rock
+		if not overlayCard and depth.Visible then
+			local m = UIS:GetMouseLocation()
+			local ca, cs = card.AbsolutePosition, card.AbsoluteSize
+			if cs.X > 0 then
+				local mx = math.clamp((m.X - (ca.X + cs.X / 2)) / (cs.X * 2), -1, 1)
+				local my = math.clamp((m.Y - 36 - (ca.Y + cs.Y / 2)) / (cs.Y * 1.5), -1, 1)
+				depth.Position = UDim2.fromScale(0.52 - mx * 0.012, 0.515 - my * 0.01)
+			end
+		end
+		local el = S.CardEl
+		if el and el.Chips then
+			for i, ic in el.Chips do
+				ic.Rotation = math.sin(os.clock() * 2.2 + i * 1.3) * 7
+			end
+		end
 		local hue = (os.clock() * 0.35) % 1
 		for _, t in tiles do
 			if t.Rainbow and not t.Selected and t.Cell.Visible then
@@ -941,6 +1018,10 @@ function PetsScreen.Build(body, args, api)
 		S.Select(args.Select)
 	else
 		S.RefreshGrid()
+		-- Day 21 (TSR-05: the stat card always shows a pet): open on the first (best) pet instead of an empty card
+		if not overlayCard and not S.Selected and entries[1] then
+			S.Select(entries[1].Uid)
+		end
 	end
 	return bag.clear
 end

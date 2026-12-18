@@ -779,11 +779,76 @@ function Kit.wingPicture(vf, tier, aspect)
 			model = wrap
 		end
 		if pcall(frameTight, vf, model, 0.3, aspect) then
-			return function() end
+			return Kit.flapWings(vf, model)
 		end
 		model:Destroy()
 	end
 	return Kit.wingPreview(vf, tier)
+end
+
+-- Day 21 (owner: "The wing shop ... its not animated and the wings dont move"): the picture's wings flap. Parts are
+-- named <Top|Mid|Bottom><Inner|Outer><L|R>[Glow] round a Root; every wing part turns about the shoulder (a forward axis
+-- through Root) and the Outer parts bend a little more about their wrist (the outer end of their Inner part), at 30 fps,
+-- only while the viewport is on screen. Reduced Motion: still. Returns the cleanup.
+function Kit.flapWings(vf, model)
+	if UITheme.Motion and UITheme.Motion.reduced then
+		return function() end
+	end
+	local root = model:FindFirstChild("Root", true)
+	local rootPos = if root and root:IsA("BasePart") then root.Position else model:GetPivot().Position
+	local inners, parts = {}, {}
+	for _, d in model:GetDescendants() do
+		local seg, side = string.match(d.Name, "^(%a+)Inner([LR])")
+		if d:IsA("BasePart") and seg and not string.find(d.Name, "Glow") then
+			local sx = if d.Position.X >= rootPos.X then 1 else -1
+			inners[seg .. side] = Vector3.new(d.Position.X + sx * d.Size.X / 2, d.Position.Y, d.Position.Z)
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local seg, side = string.match(d.Name, "^(%a+)Inner([LR])")
+			local outer = false
+			if not seg then
+				seg, side = string.match(d.Name, "^(%a+)Outer([LR])")
+				outer = seg ~= nil
+			end
+			if seg then
+				local sx = if d.Position.X >= rootPos.X then 1 else -1
+				table.insert(parts, { Part = d, Base = d.CFrame, Side = sx, Wrist = if outer then inners[seg .. side] else nil })
+			end
+		end
+	end
+	if #parts == 0 then
+		return function() end
+	end
+	local t0, last = os.clock() + math.random() * 2, 0
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		if not vf.Parent then
+			conn:Disconnect()
+			return
+		end
+		local now = os.clock()
+		if now - last < 1 / 30 or not vf.Visible then
+			return
+		end
+		last = now
+		local w = (now - t0) * math.pi * 2 * 0.8
+		local shoulder = math.rad(13) * math.sin(w) + math.rad(4)
+		local wrist = math.rad(10) * math.sin(w - 0.9)
+		for _, e in parts do
+			local hinge = CFrame.new(rootPos)
+			local cf = e.Base
+			if e.Wrist then
+				local wc = CFrame.new(e.Wrist)
+				cf = wc * CFrame.Angles(0, 0, e.Side * wrist) * wc:Inverse() * cf
+			end
+			e.Part.CFrame = hinge * CFrame.Angles(0, 0, e.Side * shoulder) * hinge:Inverse() * cf
+		end
+	end)
+	return function()
+		conn:Disconnect()
+	end
 end
 
 -- static model clone from ReplicatedStorage.Assets.<folder>.<name> (eggs); false when missing

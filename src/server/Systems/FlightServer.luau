@@ -15,6 +15,11 @@
 -- three, PetDropReveal carries its masked copy as a 7th argument, and the player rescues some with HubAction
 -- "ChooseRescue". The automatic return waits for the offer to be settled (a pick, Save All 3, ReturnToHub or the
 -- timeout here), then gives the reveal its time; every way a run ends settles an open offer first.
+-- Day 21 (owner): each golden ring the server accepts pays Money (SpawnPlan.RING_PAY_STUDS) and adds to this flight's
+-- Overdrive charge (EventsConfig.Overdrive.PerRing, attribute FlightCharge, 0 at every launch). A full charge buys one
+-- dash, claimed through PickupClaim with the reserved id DASH_ID: it raises HardMaxS / CurrentMaxS by the burst's extra
+-- distance plus DashStaminaFrac of the launch stamina and widens the reach checks by the burst (run.BonusS). The watchdog
+-- waits while the client still sends live telemetry with stamina left (obstacle tumbles, dashes, slow frames).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -49,7 +54,9 @@ local INTERCEPT_SECONDS = 0.55 -- each extra pet's mid-air intercept (CutsceneCl
 local REVEAL_TAIL = 4 -- CONTRACTS 11 step 7: auto-return after the longest reveal + 4 s
 local MILESTONE_SECONDS = 2.5 -- CutsceneClient's first-time section card beat before the summary (keep in step)
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
-local MAX_CHARGE = 100
+local TELEMETRY_STALE = 2 -- Day 21: s without a telemetry step forward before the watchdog stops waiting for the client
+local WATCHDOG_CEILING = 2 -- Day 21: x the run's time budget (+ WATCHDOG_SLACK) the watchdog waits at most for a live client
+local DASH_ID = "Dash" -- Day 21: PickupClaim id of the Overdrive dash (SpawnPlan ids are R<n>, P<n>, C<n>)
 local POS_LAG = 0.35 -- seconds the replicated HRP may trail the client's own flight (claims, landing cap)
 local SIDE_SLACK = 8 -- studs on top of the item radius, sideways
 local STEER_MAX = 146 -- FlightClient's sideways speed cap (studs/s; 110 until the Day 5 wider window): bounds the sideways lag allowance
@@ -104,6 +111,11 @@ type Run = {
 	StartS: number, -- corridor distance the flight starts at (INTRO_START_S for the intro, else 0)
 	Intro: boolean, -- Day 17: the first-session intro flight
 	Milestone: number, -- seconds of the landing's first-time section card (0 without one): part of the reveal's time
+	LimitS: number, -- Day 21: where any flight must stop (the corridor end; INTRO_END_S for the intro): HardMaxS never passes it
+	Charge: number, -- Day 21: this flight's Overdrive charge, 0..EventsConfig.Overdrive.Max, from the server's own ring claims
+	BonusS: number, -- Day 21: studs the dash bursts add on top of MaxSpeed x time (the reach formulas allow them)
+	DashUntil: number, -- Day 21: os.clock() the running dash ends (0 = none yet)
+	RingStardust: number, -- Day 21: Money the golden rings paid this flight
 }
 
 local ctx: any = nil
@@ -281,6 +293,11 @@ local function checkClouds(run: Run, prev: Vector3, pos: Vector3)
 	end
 end
 
+-- Day 21: how much faster than MaxSpeed the client may have flown from `since` to now (a dash burst, plus the replication lag)
+local function paceSince(run: Run, since: number): number
+	return if run.DashUntil + POS_LAG > since then num(EventsConfig.Overdrive.DashSpeedMult, 1) else 1
+end
+
 -- Samples the server-side HRP (moved by the owning client, replicated here): clouds on the way, furthest distance.
 local function sample(player: Player, run: Run): BasePart?
 	local root = rootPart(player)
@@ -291,7 +308,7 @@ local function sample(player: Player, run: Run): BasePart?
 	checkClouds(run, run.LastPos, pos)
 	run.LastPos = pos
 	local ps = CorridorMath.toCorridor(pos)
-	local reach = run.StartS + run.MaxSpeed * (os.clock() - run.StartClock) * REACH_MULT + REACH_SLACK
+	local reach = run.StartS + run.MaxSpeed * (os.clock() - run.StartClock) * REACH_MULT + REACH_SLACK + run.BonusS -- Day 21: + dash bursts
 	if ps > reach + POS_JUMP_SLACK then
 		shadow(player, "UpdateFlightTelemetry", "PositionJump")
 	end
@@ -377,8 +394,8 @@ local function land(player: Player, run: Run, claimedS: number)
 	sample(player, run)
 	local now = os.clock()
 	local elapsed = now - run.StartClock
-	local reach = run.StartS + run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK
-	local posCap = run.PosS + run.MaxSpeed * POS_LAG + REACH_SLACK
+	local reach = run.StartS + run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK + run.BonusS -- Day 21: + dash bursts
+	local posCap = run.PosS + run.MaxSpeed * paceSince(run, now) * POS_LAG + REACH_SLACK
 	local cap = math.min(run.CurrentMaxS, reach, posCap)
 	if claimedS > cap + LANDING_REJECT_SLACK then
 		shadow(player, "FlightEnded", "LandingBeyondReach")
@@ -393,7 +410,8 @@ local function land(player: Player, run: Run, claimedS: number)
 	local token = bump(player)
 
 	-- landing farm guard: pet roll + Overdrive charge only for a plausibly long flight, at most one per 8 s
-	local plausible = elapsed >= (finalS - run.StartS) / math.max(1, run.MaxSpeed) * MIN_TIME_FRAC
+	-- Day 21: minus the dash bursts' studs, which a flight covers faster than MaxSpeed
+	local plausible = elapsed >= (finalS - run.StartS - run.BonusS) / math.max(1, run.MaxSpeed) * MIN_TIME_FRAC
 	if not plausible then
 		shadow(player, "FlightEnded", "TooFast")
 	end
@@ -439,12 +457,9 @@ local function land(player: Player, run: Run, claimedS: number)
 		end
 		data.TotalFlights = num(data.TotalFlights, 0) + 1
 		data.BestDistance = math.max(num(data.BestDistance, 0), math.floor(finalS))
-		if paid then
-			data.OverdriveCharge = math.min(num(EventsConfig.Overdrive.Max, MAX_CHARGE), num(data.OverdriveCharge, 0) + num(EventsConfig.Overdrive.PerFlight, 3))
-			player:SetAttribute("OverdriveCharge", data.OverdriveCharge)
-		end
+		-- Day 21: no landing Overdrive charge any more; golden rings fill the flight's own charge (onPickup)
 		if pm then
-			pm.PushSnapshot(player, { "BestDistance", "OverdriveCharge" })
+			pm.PushSnapshot(player, { "BestDistance" })
 		end
 	end
 
@@ -509,7 +524,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		end
 	end
 
-	local totalStardust = landingStardust + run.PickupStardust
+	local totalStardust = landingStardust + run.PickupStardust + run.RingStardust -- Day 21: the rings' Money in the summary
 	local runsDone = (sessionRuns[player] or 0) + 1
 	sessionRuns[player] = runsDone
 	player:SetAttribute("LastRunFinalS", math.floor(finalS * 10 + 0.5) / 10)
@@ -535,6 +550,7 @@ local function land(player: Player, run: Run, claimedS: number)
 			WingPower = wingPower,
 			LandingStardust = landingStardust,
 			PickupStardust = run.PickupStardust,
+			RingStardust = run.RingStardust, -- Day 21: already paid ring by ring, part of Stardust
 			Boosts = boosts,
 		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
@@ -711,20 +727,40 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		StartS = startS,
 		Intro = intro,
 		Milestone = 0,
+		LimitS = if intro then hardMaxS else ZonesConfig.CORRIDOR_LENGTH,
+		Charge = 0,
+		BonusS = 0,
+		DashUntil = 0,
+		RingStardust = 0,
 	}
 	runs[player] = run
 	local token = bump(player)
 	setState(player, "Flying")
+	player:SetAttribute("FlightCharge", 0) -- Day 21: every flight starts its Overdrive charge empty
 	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds,
 		if intro then { Intro = true, StartS = startS } else nil)
 	call("AnalyticsManager", "LogFunnel", player, "FirstTimingLaunch")
 
-	-- watchdog: a client that never reports FlightEnded lands at its last plausible telemetry distance
-	task.delay((hardMaxS - startS) / math.max(1, maxSpeed) + WATCHDOG_SLACK, function()
-		if tokens[player] == token and runs[player] == run and run.Phase == "Flying" and player.Parent == Players then
-			land(player, run, run.LastTelemetryS)
+	-- watchdog: a client that never reports FlightEnded lands at its last plausible telemetry distance.
+	-- Day 21 (owner: "the flying section ends before the stamina is gone"): a fixed delay landed live flights that ran
+	-- long (obstacle tumbles at a quarter speed, dashes raising HardMaxS, frames slower than 10 fps). Now, once the budget
+	-- (HardMaxS at MaxSpeed + WATCHDOG_SLACK) is up, it waits while telemetry still steps forward with stamina left, up to
+	-- WATCHDOG_CEILING x the budget.
+	local function watch()
+		if tokens[player] ~= token or runs[player] ~= run or run.Phase ~= "Flying" or player.Parent ~= Players then
+			return
 		end
-	end)
+		local now = os.clock()
+		local budget = (run.HardMaxS - run.StartS) / math.max(1, run.MaxSpeed)
+		local due = run.StartClock + budget + WATCHDOG_SLACK
+		local live = now - run.LastTelemetryClock < TELEMETRY_STALE and run.LastStamina > 0
+		if now < due or (live and now < run.StartClock + budget * WATCHDOG_CEILING + WATCHDOG_SLACK) then
+			task.delay(math.max(0.5, due - now), watch)
+			return
+		end
+		land(player, run, run.LastTelemetryS)
+	end
+	task.delay((hardMaxS - startS) / math.max(1, maxSpeed) + WATCHDOG_SLACK, watch)
 end
 
 local function onTelemetry(player: Player, runId: any, s: any, stamina: any)
@@ -734,7 +770,8 @@ local function onTelemetry(player: Player, runId: any, s: any, stamina: any)
 	end
 	sample(player, run) -- 10 Hz server-side position sample (clouds, landing cap)
 	local now = os.clock()
-	if s - run.LastTelemetryS > run.MaxSpeed * (now - run.LastTelemetryClock) * REACH_MULT + REACH_SLACK then
+	-- Day 21: a dash in this window flies DashSpeedMult x faster
+	if s - run.LastTelemetryS > run.MaxSpeed * paceSince(run, run.LastTelemetryClock) * (now - run.LastTelemetryClock) * REACH_MULT + REACH_SLACK then
 		shadow(player, "UpdateFlightTelemetry", "DistanceJump")
 		return
 	end
@@ -759,6 +796,30 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		fail() -- stale run (late packet after landing): no score
 		return
 	end
+	if pickupId == DASH_ID then
+		-- Day 21: the Overdrive dash. Only mid-flight (checked above), on a full charge this server counted from its own
+		-- ring claims, never during a running dash. The reach grows by the burst's extra studs (BonusS) plus
+		-- DashStaminaFrac of the launch stamina; FlightClient.Dash grants the same on its side.
+		local od = EventsConfig.Overdrive
+		local now = os.clock()
+		if run.Charge < num(od.Max, 100) or now < run.DashUntil then
+			shadow(player, "PickupClaim", "DashNotReady")
+			fail()
+			return
+		end
+		run.Charge = 0
+		player:SetAttribute("FlightCharge", 0)
+		local burstS = run.MaxSpeed * num(od.DashSeconds, 0) * (num(od.DashSpeedMult, 1) - 1)
+		local grantS = burstS + run.MaxSpeed * run.StaminaSeconds * num(od.DashStaminaFrac, 0)
+		run.BonusS += burstS
+		run.HardMaxS = math.min(run.HardMaxS + grantS, run.LimitS)
+		run.CurrentMaxS = math.min(run.CurrentMaxS + grantS, run.HardMaxS)
+		run.DashUntil = now + num(od.DashSeconds, 0)
+		if remotePickup and player.Parent == Players then
+			remotePickup:FireClient(player, runId, pickupId, true, { Kind = "Dash", NewMaxS = run.CurrentMaxS })
+		end
+		return
+	end
 	local item = SpawnPlan.Find(run.Seed, pickupId)
 	if not item or item.Kind == "Cloud" then
 		shadow(player, "PickupClaim", "UnknownPickup")
@@ -770,7 +831,7 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		return
 	end
 	local elapsed = os.clock() - run.StartClock
-	if item.S > run.StartS + run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK or item.S > run.CurrentMaxS + CLAIM_AHEAD_SLACK then
+	if item.S > run.StartS + run.MaxSpeed * elapsed * REACH_MULT + REACH_SLACK + run.BonusS or item.S > run.CurrentMaxS + CLAIM_AHEAD_SLACK then -- Day 21: + dash bursts
 		shadow(player, "PickupClaim", "BeyondReach")
 		fail()
 		return
@@ -787,7 +848,7 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
 	local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
 	local hitR = SpawnPlan.HitRadius(item) -- Day 18: a ring's rim counts, as on the client
-	if math.abs(ps - item.S) > hitR + run.MaxSpeed * POS_LAG
+	if math.abs(ps - item.S) > hitR + run.MaxSpeed * paceSince(run, os.clock()) * POS_LAG -- Day 21: a dash lags further
 		or Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude > hitR + SIDE_SLACK + sideSpeed * POS_LAG then
 		shadow(player, "PickupClaim", "OffPath")
 		fail()
@@ -798,7 +859,20 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	local effect: any = nil
 	if item.Kind == "Ring" then
 		run.CurrentMaxS = math.min(run.CurrentMaxS + run.MaxSpeed * LuckMath.STAR_RING_STAMINA_SECONDS, run.HardMaxS)
-		effect = { Kind = "Ring", Amount = LuckMath.STAR_RING_STAMINA_SECONDS, NewMaxS = run.CurrentMaxS }
+		-- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): Money worth RING_PAY_STUDS
+		-- of the ring's section (x2 with the DoubleStardust pass, as pickups), and a quarter of the dash charge
+		local zone = zoneDef(item.ZoneId)
+		local money
+		money, run.PickupCarry = SpawnPlan.payPickup(num(SpawnPlan.RING_PAY_STUDS, 0) * num(zone.StardustPerStud, 0) * (if hasPass(player, "DoubleStardust") then 2 else 1), run.PickupCarry)
+		local pm = module("ProfileManager")
+		if pm and money > 0 then
+			pm.AddStardust(player, money, "Gameplay", "GoldenRing")
+		end
+		run.RingStardust += money
+		local od = EventsConfig.Overdrive
+		run.Charge = math.min(num(od.Max, 100), run.Charge + num(od.PerRing, 0))
+		player:SetAttribute("FlightCharge", run.Charge)
+		effect = { Kind = "Ring", Amount = LuckMath.STAR_RING_STAMINA_SECONDS, NewMaxS = run.CurrentMaxS, Money = money, Charge = run.Charge }
 	elseif item.Effect == "RunLuck" then
 		local amount = math.max(0, num(item.Amount, 0))
 		run.RunLuck += amount

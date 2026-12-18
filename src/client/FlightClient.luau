@@ -20,6 +20,10 @@
 -- says IntroPending, the pad scene stays shut and, once the loading screen is ready (attribute LoadingReady), one
 -- LaunchRequest asks for the intro flight; its LaunchConfirmed carries { Intro = true, StartS } and the flight starts in
 -- open sky at full speed (no pad blend, ramp or launch hit-stop; clouds only burst).
+-- Day 21 (owner): the flight ends when the stamina does. The stamina never promises more than the run can fly
+-- (capStamina: HardMaxS, the corridor end), so the bar is empty exactly when the flight ends; Shift / ButtonB no longer
+-- dive early (they ended flights with stamina left). A storm-cloud hit plays a short tumble (startTumble), and the
+-- Overdrive charge buys an in-flight dash (M.Dash, EventsConfig.Overdrive) the server grants through PickupClaim "Dash".
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -76,6 +80,15 @@ local CONFIRM_GIVEUP = 12 -- back to the pad with "Launch failed" after this man
 local AUTO_NOT_ON_PAD = 10
 local INTRO_RESEND = 3 -- s between intro requests while the server still says IntroPending
 local INTRO_LOAD_WAIT = 30 -- s: ask without the loading screen's LoadingReady after this (no loading screen)
+-- Day 21 (owner: "There should be an animation / cutscene whenever the player hits an obstacle", picked the short
+-- tumble): steering locked, forward speed eased to TUMBLE_PACE and back (the stamina drains at the same pace, so a hit
+-- still costs only the cloud's 15 %), one roll spin, the wings blown open then two hard flaps, and the camera swings
+-- TUMBLE_SWING round and back. ReducedMotion: TUMBLE_CALM long and no camera swing.
+local TUMBLE_SECONDS = 1.2
+local TUMBLE_CALM = 0.7
+local TUMBLE_PACE = 0.25
+local TUMBLE_SWING = math.rad(75)
+local DASH_ID = "Dash" -- Day 21: FlightServer's PickupClaim id of the Overdrive dash
 local AUTO_OFFSET: { [string]: number } = { Perfect = 0, Good = -0.11, Miss = -0.3 }
 local BAND_TIMING: { [string]: string } = { Green = "Perfect", Lime = "Good", Yellow = "Good", Orange = "Miss", Red = "Miss" }
 local REJECT_TEXT: { [string]: string } = {
@@ -131,6 +144,11 @@ local telemetryAcc = 0
 local startCF = CFrame.identity
 local prevPos = Vector3.zero
 local runEndedFired = false
+-- Day 21: obstacle tumble and Overdrive dash (os.clock() times; tumbleUntil 0 = none)
+local tumbleStart, tumbleUntil, tumbleSide = 0, 0, 1
+local tumbleCam, tumbleRel, tumbleFov = false, Vector3.zero, 70
+local wingsHeld = false -- the tumble holds State.CineWings
+local dashStart, dashUntil = 0, 0
 
 -- dive / landing
 local diveStart = 0
@@ -456,16 +474,6 @@ local function cancelAction(_name: string, inputState: Enum.UserInputState, _inp
 	return Enum.ContextActionResult.Sink
 end
 
-local function diveAction(_name: string, inputState: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
-	if modalOn then
-		return Enum.ContextActionResult.Pass
-	end
-	if inputState == Enum.UserInputState.Begin and phase == "Flying" and flightClock > RAMP_SECONDS then
-		endFlight("Landed")
-	end
-	return Enum.ContextActionResult.Sink
-end
-
 local function sinkAction(_name: string, _state: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
 	return if modalOn then Enum.ContextActionResult.Pass else Enum.ContextActionResult.Sink -- no jumping / shift-lock toggles mid-flight
 end
@@ -485,10 +493,10 @@ end
 local function bindFlightKeys(on: boolean)
 	if on then
 		local high = Enum.ContextActionPriority.High.Value
-		ContextActionService:BindActionAtPriority("ConstellationDive", diveAction, false, high, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonB)
-		ContextActionService:BindActionAtPriority("ConstellationSink", sinkAction, false, high, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+		-- Day 21: Shift / ButtonB dived at once and ended flights with stamina left; they are only sunk now (no shift-lock toggle)
+		ContextActionService:BindActionAtPriority("ConstellationSink", sinkAction, false, high, Enum.KeyCode.Space, Enum.KeyCode.ButtonA,
+			Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonB)
 	else
-		ContextActionService:UnbindAction("ConstellationDive")
 		ContextActionService:UnbindAction("ConstellationSink")
 	end
 end
@@ -871,11 +879,76 @@ local function steerInput(steerX: number): (number, number)
 	return math.clamp(ix, -1, 1) * k, math.clamp(iy, -1, 1) * (if State.Settings.InvertY == true then -k else k)
 end
 
+-- Day 21 (owner: "the game / flying section ends before the stamina is gone"): the flight stops at HardMaxS (and the
+-- corridor end) whatever the stamina says, so rings past that cap left stamina in the bar. The stamina never promises
+-- more than the studs left to there at MaxSpeed: the bar empties exactly when the flight ends.
+local function capS(r: any): number
+	return math.min(r.HardMaxS, CorridorMath.LENGTH)
+end
+
+local function capStamina(r: any)
+	r.Stamina = math.clamp(r.Stamina, 0, math.max(0, (capS(r) - s) / math.max(1, r.MaxSpeed)))
+end
+
+-- Day 21: the tumble's camera, every frame (CameraController Drive shot): from the chase view round the flyer by up to
+-- TUMBLE_SWING and back, looking at the flyer at the widest point
+local function tumbleView(): (CFrame, number)
+	local root = rootPart()
+	local p = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
+	local u = math.clamp((os.clock() - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart), 0, 1)
+	local w = math.sin(math.pi * u)
+	local eye = p + CFrame.fromAxisAngle(CorridorMath.UP, tumbleSide * TUMBLE_SWING * w):VectorToWorldSpace(tumbleRel)
+	return CFrame.lookAt(eye, p + CorridorMath.DIR * (30 * (1 - w)), CorridorMath.UP), tumbleFov
+end
+
+-- Day 21: the end of a tumble (or the flight it was in): the camera back to the chase cam, the wings and body let go
+local function stopTumble()
+	tumbleUntil = 0
+	poseFall = 0
+	if tumbleCam then
+		tumbleCam = false
+		local cam = module("CameraController")
+		if cam and cam.GetMode() == "Cutscene" then
+			cam.SetMode("Flight")
+		end
+	end
+	if wingsHeld then
+		wingsHeld = false
+		State.CineWings, State.TrainFlapAt, State.TrainAmp = nil, nil, nil
+	end
+end
+
+-- Day 21: a storm cloud hit at `cloud` starts the tumble (a second hit during one only costs its stamina); it spins
+-- away from the cloud
+local function startTumble(now: number, cloud: any)
+	if now < tumbleUntil then
+		return
+	end
+	local calm = reduced()
+	tumbleStart, tumbleUntil = now, now + (if calm then TUMBLE_CALM else TUMBLE_SECONDS)
+	tumbleSide = if ox >= (tonumber(cloud.Ox) or 0) then -1 else 1
+	if State.CineWings == nil or wingsHeld then
+		wingsHeld = true
+		State.CineWings = "flare" -- blown open; stepFlight turns it into the recovery flaps
+	end
+	State.PlaySfx("DiveWhoosh", { Volume = 0.5, Pitch = 1.3 })
+	local cam = module("CameraController")
+	local view = workspace.CurrentCamera
+	local root = rootPart()
+	if not calm and not tumbleCam and cam and view and root and cam.GetMode() == "Flight" then
+		tumbleCam = true
+		tumbleRel, tumbleFov = view.CFrame.Position - root.Position, view.FieldOfView
+		cam.SetMode("Cutscene")
+		cam.SetCutsceneShot({ Focus = root.Position, Yaw = 0, Distance = 0, Height = 0, Drive = tumbleView })
+	end
+end
+
 local function collect(it: any, r: any)
 	collected[it.Id] = true
 	local effect: any
 	if it.Kind == "Ring" then
 		r.Stamina += LuckMath.STAR_RING_STAMINA_SECONDS
+		capStamina(r) -- Day 21
 		if r.Stamina > r.StaminaMax then
 			r.StaminaMax = r.Stamina
 		end
@@ -905,6 +978,7 @@ local function hitCloud(c: any, r: any, now: number)
 	r.Stamina = math.max(0, r.Stamina - SpawnPlan.CLOUD_STAMINA_PENALTY * r.StaminaMax)
 	State.Signals.CloudHit:Fire(c)
 	State.PlaySfx("CloudHit")
+	startTumble(now, c) -- Day 21
 end
 
 local function checkHits(prev: Vector3, pos: Vector3, r: any, now: number)
@@ -963,6 +1037,9 @@ end
 
 local function startDive()
 	bindFlightKeys(false)
+	stopTumble() -- Day 21: the dive camera is the Flight mode's
+	dashUntil = 0
+	State.DashUntil = nil
 	setPhase("Diving")
 	setAuto("Landing")
 	diveStart = os.clock()
@@ -1004,18 +1081,34 @@ local function stepFlight(dt: number, now: number)
 	-- climb 1.17x; FlightServer STEER_MAX follows the cap
 	local steerX = math.clamp(r.MaxSpeed * 0.6, 46, 146)
 	local ix, iy = steerInput(steerX)
+	-- Day 21: the tumble locks the steering and eases the speed to TUMBLE_PACE and back; the dash bursts it to
+	-- DashSpeedMult (0.12 s in, 0.3 s out)
+	local tumbleU = if now < tumbleUntil then (now - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart) else -1
+	local tumbleK = 1
+	if tumbleU >= 0 then
+		ix, iy = 0, 0
+		tumbleK = 1 - (1 - TUMBLE_PACE) * math.sin(math.pi * tumbleU)
+	elseif tumbleUntil > 0 then
+		stopTumble()
+	end
+	local dashK = 1
+	if now < dashUntil then
+		dashK = 1 + (EventsConfig.Overdrive.DashSpeedMult - 1) * math.clamp(math.min((now - dashStart) / 0.12, (dashUntil - now) / 0.3), 0, 1)
+	end
+	local fwd = speedNow * tumbleK * dashK
 	local a = 1 - math.exp(-7 * sdt)
 	vx += (ix * steerX - vx) * a
 	vy += (iy * steerX * 0.7 - vy) * a
 	ox += vx * sdt
 	oy += vy * sdt
 	ox, oy, vx, vy = CorridorMath.softClampOffsets(ox, oy, vx, vy, sdt)
-	s = math.min(s + speedNow * sdt, r.HardMaxS, CorridorMath.LENGTH)
+	s = math.min(s + fwd * sdt, capS(r))
 	local pos = CorridorMath.worldPos(s, ox, oy)
 	checkHits(prevPos, pos, r, now)
 	prevPos = pos
 
-	r.Stamina -= sdt
+	r.Stamina -= sdt * tumbleK -- Day 21: a tumble's slow studs cost no more stamina than flown ones
+	capStamina(r)
 	if not lowFired and r.Stamina < LOW_STAMINA * r.StaminaMax then
 		lowFired = true
 		State.Signals.StaminaLow:Fire()
@@ -1029,24 +1122,36 @@ local function stepFlight(dt: number, now: number)
 	-- pose: corridor frame * the springy tilt * forward lean; blend out of the pad pose at launch. The input leads and the
 	-- speed follows, so the body leans before it slides
 	stepTilt(0.55 * math.clamp(vx / steerX, -1, 1) + 0.45 * ix, 0.55 * math.clamp(vy / (steerX * 0.7), -1, 1) + 0.45 * iy, math.min(dt, 0.1), now)
-	local cf = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP) * tiltCF(PITCH, 1)
+	local cf = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP)
+	if tumbleU >= 0 then
+		-- Day 21 tumble: one roll round the line of flight, arms flung (the stall's gasp pose); the wings blown open for
+		-- the first 40 %, then two hard downstrokes (WingMotion "train", as Flap Training) to recover
+		local e = tumbleU * tumbleU * (3 - 2 * tumbleU)
+		cf *= CFrame.Angles(0, 0, tumbleSide * 2 * math.pi * e)
+		poseFall = 0.6 * math.sin(math.pi * tumbleU)
+		if wingsHeld and tumbleU >= 0.4 then
+			local flapAt = tumbleStart + (if tumbleU < 0.7 then 0.4 else 0.7) * (tumbleUntil - tumbleStart)
+			if State.TrainFlapAt ~= flapAt then
+				State.CineWings, State.TrainFlapAt, State.TrainAmp = "train", flapAt, 1.2
+			end
+		end
+	end
+	cf *= tiltCF(PITCH, 1)
 	if flightClock < LAUNCH_BLEND then
 		cf = startCF:Lerp(cf, easeOut(flightClock / LAUNCH_BLEND))
 	end
 	root.CFrame = cf
-	root.AssemblyLinearVelocity = (CorridorMath.DIR * speedNow + CorridorMath.RIGHT * vx + CorridorMath.UP * vy) * scale
+	root.AssemblyLinearVelocity = (CorridorMath.DIR * fwd + CorridorMath.RIGHT * vx + CorridorMath.UP * vy) * scale
 	root.AssemblyAngularVelocity = Vector3.zero
 
 	r.S, r.Ox, r.Oy = s, ox, oy
-	if r.Stamina < 0 then
-		r.Stamina = 0
-	end
 	telemetryAcc += dt
 	if telemetryAcc >= TELEMETRY_INTERVAL then
 		telemetryAcc = 0
 		remotes.UpdateFlightTelemetry:FireServer(r.RunId, s, r.Stamina)
 	end
-	if r.Stamina <= 0 or s >= r.HardMaxS - 0.01 or s >= CorridorMath.LENGTH - 0.01 then
+	-- Day 21: capStamina makes these one moment: the stamina is 0 when s reaches the cap
+	if r.Stamina <= 0 or s >= capS(r) - 0.01 then
 		endFlight("Landed")
 	end
 end
@@ -1180,6 +1285,9 @@ local function abortRun(why: string)
 	end
 	bindFlightKeys(false)
 	bindLaunchKeys(false)
+	stopTumble() -- Day 21 (before the camera goes Default below)
+	dashUntil = 0
+	State.DashUntil = nil
 	poseStop()
 	glideFrom, glideTo = nil, nil
 	lockMove(false)
@@ -1231,6 +1339,9 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	end
 	State.Tilt = nil
 	slowUntil, gateGraceUntil = 0, 0
+	stopTumble() -- Day 21
+	dashStart, dashUntil = 0, 0
+	State.DashUntil = nil
 	lowFired = false
 	runEndedFired = false
 	landed = false
@@ -1249,6 +1360,8 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	table.clear(cloudHit)
 	hitIdx, cloudIdx = 1, 1
 
+	-- Day 21: never more stamina than the run can fly (a budget past the corridor end filled a bar that never emptied)
+	local stamina0 = math.min(staminaSeconds, math.max(0, (math.min(hardMaxS, CorridorMath.LENGTH) - s) / math.max(1, maxSpeed)))
 	State.Run = {
 		RunId = runId,
 		PickupSeed = seed,
@@ -1260,11 +1373,12 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 		S = s,
 		Ox = ox,
 		Oy = 0,
-		Stamina = staminaSeconds,
-		StaminaMax = staminaSeconds,
+		Stamina = stamina0,
+		StaminaMax = stamina0,
 		ZoneId = 1,
 		Timing = pendingTiming,
 		Intro = introRun, -- Day 17: TutorialClient shows the steering hint on this run
+		LimitS = if introRun then hardMaxS else CorridorMath.LENGTH, -- Day 21: a dash never raises HardMaxS past this (FlightServer LimitS)
 	}
 	glideFrom, glideTo = nil, nil
 	lockMove(false)
@@ -1318,12 +1432,18 @@ local function onLaunchRejected(reason: any)
 	backToPad()
 end
 
-local function onPickupResult(runId: any, _pickupId: any, ok: any, _effect: any)
+local function onPickupResult(runId: any, pickupId: any, ok: any, effect: any)
 	local r = State.Run
-	if ok == true and r and r.RunId == runId then
+	if ok == true and r and r.RunId == runId and pickupId ~= DASH_ID then -- Day 21: the dash's answer is no pickup
 		autoPickups += 1
 		if autoActive then
 			player:SetAttribute("AutoTestPickups", autoPickups)
+		end
+		-- Day 21: the Money FlightServer paid for a golden ring floats up by the stamina bar
+		local money = if type(effect) == "table" and effect.Kind == "Ring" then tonumber(effect.Money) or 0 else 0
+		local hud = if money > 0 then module("DynamicHUDController") else nil
+		if hud and type(hud.RingPay) == "function" then
+			hud.RingPay(money)
 		end
 	end
 end
@@ -1444,6 +1564,47 @@ function M.GetHold(): CFrame
 	return stallCF
 end
 
+-- Day 21 (owner: "rework the charge ability", picked the in-flight burst): DynamicHUD's flight button and its E / ButtonY
+-- call this. Mid-flight, on the full charge the server counted from its ring claims (attribute FlightCharge), outside a
+-- tumble or a running dash: DashSeconds of DashSpeedMult x speed, DashStaminaFrac of the launch stamina, an FOV whoosh
+-- and a rush of speed lines. FlightServer checks the PickupClaim "Dash" and raises its reach by the same.
+-- shortcut: the burst starts before the server answers and a refused dash is not rolled back (the server clamps the
+-- landing to its own reach); add a rollback if the attribute ever lags a real refusal.
+-- Returns false and why: "Charging" (not full) or "Busy".
+function M.Dash(): (boolean, string?)
+	local r = State and State.Run
+	local now = os.clock()
+	if phase ~= "Flying" or not r or now < hitStopUntil or now < tumbleUntil or now < dashUntil then
+		return false, "Busy"
+	end
+	local od = EventsConfig.Overdrive
+	if (tonumber(attr("FlightCharge")) or 0) < od.Max then
+		return false, "Charging"
+	end
+	dashStart, dashUntil = now, now + od.DashSeconds
+	State.DashUntil = dashUntil -- CorridorVFXClient doubles the speed lines, DynamicHUD shows GO!
+	local grant = r.StaminaSeconds * od.DashStaminaFrac
+	r.HardMaxS = math.min(r.HardMaxS + r.MaxSpeed * (grant + od.DashSeconds * (od.DashSpeedMult - 1)), r.LimitS)
+	r.Stamina += grant
+	capStamina(r)
+	if r.Stamina > r.StaminaMax then
+		r.StaminaMax = r.Stamina
+	end
+	remotes.PickupClaim:FireServer(r.RunId, DASH_ID)
+	State.PlaySfx("LaunchWhoosh")
+	State.PlaySfx("OverdriveStart", { Volume = 0.6 })
+	local view = workspace.CurrentCamera
+	if view then
+		State.Signals.FovPunch:Fire(math.min(view.FieldOfView + 16, 108), 0.12) -- CameraController drops it with ReducedMotion
+	end
+	State.Signals.CameraShake:Fire(0.5, 0.3)
+	local vfx = module("CorridorVFXClient")
+	if vfx and type(vfx.DashBurst) == "function" then
+		vfx.DashBurst()
+	end
+	return true
+end
+
 function M.Init(c: any)
 	ctx = c
 	State = c.State
@@ -1470,6 +1631,11 @@ function M.Init(c: any)
 			-- the reveal finished (CutsceneClient) or another system reset the flight
 			bindFlightKeys(false)
 			bindLaunchKeys(false)
+			if tumbleUntil > 0 or wingsHeld then -- Day 21: a tumble cut short lets go of the wings
+				stopTumble()
+			end
+			dashUntil = 0
+			State.DashUntil = nil
 			poseStop()
 			local h = humanoid()
 			if h and h.Health > 0 and h.PlatformStand then

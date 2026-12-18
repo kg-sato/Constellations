@@ -9,12 +9,17 @@
 --   New(set, slots, calm, sfx) -> C;  C.Place[slot] (set space, ground);  C.Step(dt);  C.OnTap = fn(slot)
 --   C.SetPicked(slot, on);  C.Peek(slot);  C.Open(slot, saved, color, oneInText);  C.Destroy()
 --   C.Radius[slot], C.Tall[slot]: the cage's size in studs, for the camera;  M.Commas(n): "12,345"
+--   C.Wake(): the teasers pop in (Day 21: none before the eyes have opened; hover and taps wait for it too)
+-- Day 21 (owner: "I also wanted a silhouette to be there instead of whatever model you made"): a slot that names its
+-- species (slot.SpeciesId) shows that pet's own model as a solid black silhouette with a light rim (pvc, the 5th
+-- argument of New); a slot without one keeps the generic shape below.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
+local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
 
 local M = {}
 
@@ -76,7 +81,7 @@ local SHAPE = {
 }
 local SHAPE_TALL = 4.4 -- studs of SHAPE at s = 1, ears included
 
-function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -> ()): any
+function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -> (), pvc: any?): any
 	local C: any = { Place = {}, Radius = {}, Tall = {}, OnTap = nil }
 	local folder = Instance.new("Folder")
 	folder.Name = "RescueCages"
@@ -88,13 +93,31 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 	tags.ScreenInsets = Enum.ScreenInsets.None -- the whole viewport, as WorldToViewportPoint counts it
 	local hovered: number? = nil
 	local clock = 0
+	local awake = false -- Day 21 (owner: "the 1 in ??? ... only appear after the player wakes up"): C.Wake sets it
 
 	-- places: the three side by side ahead of the lying player, each as wide as its pet; the middle one a step back
 	local radii: { number } = {}
 	local width = 0
+	-- Day 21: the slot's own pet, built first so its cage fits it: as big as the reveal will spawn it (SpawnAerialPet's
+	-- MinSpan 3.6), its feet at the pivot; fix = pivot -> the model's bottom middle
+	local pets: { any } = {}
 	for i, slot in slots do
 		local s = math.clamp(tonumber(slot.Scale) or 1, 0.6, 3)
-		radii[i] = 1.6 + 2.1 * s
+		local id = slot.SpeciesId
+		if pvc and type(id) == "string" and PetsConfig.ById[id] then
+			local ok, m = pcall(pvc.BuildPetModel, id, s, "None", true)
+			if ok and m then
+				local _, ext = m:GetBoundingBox()
+				local span = math.max(ext.X, ext.Z)
+				if span > 0.1 and span < 3.6 * s then
+					m:ScaleTo(m:GetScale() * math.min(1.5, 3.6 * s / span))
+				end
+				local bb, size = m:GetBoundingBox()
+				local rel = m:GetPivot():PointToObjectSpace(bb.Position)
+				pets[i] = { m = m, ext = size, fix = CFrame.new(-rel.X, size.Y / 2 - rel.Y, -rel.Z) }
+			end
+		end
+		radii[i] = if pets[i] then math.max(1.6 + 2.1 * s, 0.5 * math.max(pets[i].ext.X, pets[i].ext.Z) + 1) else 1.6 + 2.1 * s
 		width += 2 * radii[i]
 	end
 	local gap = 2.2
@@ -119,21 +142,33 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		shade.Parent = model
 		local bits: { { p: Part, off: Vector3 } } = {}
 		local lift = 0.9 * s -- it floats, trapped
-		for _, b in SHAPE do
-			local p = part(shade, Enum.PartType.Ball, b[2] * s, SHADE, 0.06)
-			p.Name = b[1]
-			p.CFrame = base * CFrame.new(b[3] * s + Vector3.yAxis * lift)
-			table.insert(bits, { p = p, off = b[3] * s })
+		local pet = pets[i]
+		local face = set * CFrame.lookAt(C.Place[i], Vector3.zero) -- Day 21: the pet faces the player
+		local hl: Highlight
+		if pet then -- Day 21: the species' own model, black (pvc.SetRevealSilhouette's cover) with the light rim
+			pet.m.Parent = shade
+			pet.m:PivotTo(face * CFrame.new(0, lift, 0) * pet.fix)
+			pvc.SetRevealSilhouette(pet.m, true, RIM)
+			hl = pet.m:FindFirstChild("Silhouette") :: Highlight
+			hl.FillColor = FILL
+			hl.OutlineTransparency = 0.2
+		else
+			for _, b in SHAPE do
+				local p = part(shade, Enum.PartType.Ball, b[2] * s, SHADE, 0.06)
+				p.Name = b[1]
+				p.CFrame = base * CFrame.new(b[3] * s + Vector3.yAxis * lift)
+				table.insert(bits, { p = p, off = b[3] * s })
+			end
+			-- a flat fill: the balls merge into one shape, a true silhouette with a light rim
+			hl = Instance.new("Highlight")
+			hl.FillColor, hl.FillTransparency = FILL, 0.04
+			hl.OutlineColor, hl.OutlineTransparency = RIM, 0.2
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
+			hl.Adornee = shade
+			hl.Parent = shade
 		end
-		-- a flat fill: the balls merge into one shape, a true silhouette with a light rim
-		local hl = Instance.new("Highlight")
-		hl.FillColor, hl.FillTransparency = FILL, 0.04
-		hl.OutlineColor, hl.OutlineTransparency = RIM, 0.2
-		hl.DepthMode = Enum.HighlightDepthMode.Occluded
-		hl.Adornee = shade
-		hl.Parent = shade
 		-- the cage: a cloud ring on the ground, glass bars, a cloud cap
-		local tall = SHAPE_TALL * s + lift + 1.2
+		local tall = (if pet then pet.ext.Y else SHAPE_TALL * s) + lift + 1.2
 		C.Radius[i], C.Tall[i] = r, tall
 		local clouds: { Part } = {}
 		for k = 1, 12 do -- overlapping puffs: one soft ring on the ground, a fuller one on top
@@ -157,6 +192,10 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		local core = part(model, Enum.PartType.Block, Vector3.new(1, 1, 1), BAR, 1)
 		core.Name = "Core"
 		core.CFrame = base * CFrame.new(0, tall * 0.45, 0)
+		-- Day 21: what a hover or a tap hits (a pet model's parts take no rays, and the bars leave gaps)
+		local hit = part(model, Enum.PartType.Cylinder, Vector3.new(tall, 2 * r, 2 * r), BAR, 1)
+		hit.Name = "Hit"
+		hit.CFrame = base * CFrame.new(0, tall / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		local mist = Instance.new("ParticleEmitter")
 		mist.Texture = MIST
 		mist.Color = ColorSequence.new(RGB(225, 235, 255), RGB(160, 190, 255))
@@ -196,6 +235,7 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		pop.Parent = label
 		cages[i] = {
 			model = model, shade = shade, bits = bits, hl = hl, clouds = clouds, bars = bars, core = core, mist = mist, glint = glint,
+			pet = if pet then pet.m else nil, fix = if pet then pet.fix else nil, face = face, show = math.huge,
 			label = label, sub = sub, pop = pop, tag = tag, box = bb, base = base, s = s, lift = lift, r = r, tall = tall,
 			teaser = math.max(1, math.floor(tonumber(slot.TeaserOneIn) or 1)), ramp = -1, last = 0, picked = false, open = false,
 			phase = i * 1.7, tint = RGB(235, 240, 255),
@@ -216,6 +256,17 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			inst = inst.Parent
 		end
 		return nil
+	end
+
+	-- Day 21: the eyes are open: the teasers pop in one after another (before this the black and the blink hid nothing)
+	function C.Wake()
+		if awake then
+			return
+		end
+		awake = true
+		for i, c in cages do
+			c.show = clock + 0.12 * (i - 1)
+		end
 	end
 
 	-- starts the climb of a cage's counter (once; later peeks only pulse it)
@@ -251,7 +302,7 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 	end
 
 	local conn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed then
+		if processed or not awake then
 			return
 		end
 		local t = input.UserInputType
@@ -276,7 +327,7 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		-- hover: the mouse's ray each frame (touch has no hover: a tap peeks)
 		local cam = workspace.CurrentCamera
 		local now: number? = nil
-		if cam and UserInputService.MouseEnabled then
+		if cam and awake and UserInputService.MouseEnabled then
 			local m = UserInputService:GetMouseLocation()
 			now = slotAt(cam:ViewportPointToRay(m.X, m.Y))
 		end
@@ -295,7 +346,12 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			local tall = 2 * math.tan(math.rad(cam.FieldOfView) / 2)
 			for _, c in cages do
 				local q, on = cam:WorldToViewportPoint(c.tag.Position)
-				c.box.Visible = on and q.Z > 0.5 and q.Z < 250 and vp.X > 0
+				c.box.Visible = clock >= c.show and on and q.Z > 0.5 and q.Z < 250 and vp.X > 0 -- Day 21: after C.Wake
+				if c.box.Visible and c.show > -math.huge and not c.open then -- Day 21: the pop-in, once
+					c.show = -math.huge
+					c.pop.Scale = 0.2
+					sfx("TimingTick", { Volume = 0.16, Pitch = 1.5 })
+				end
 				if c.box.Visible then
 					local pps = vp.Y / (tall * q.Z) -- pixels per stud there
 					c.box.Position = UDim2.fromScale(q.X / vp.X, q.Y / vp.Y)
@@ -314,6 +370,9 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			local body = c.base * CFrame.new(0, c.lift + bob, 0) * CFrame.Angles(0, yaw, 0)
 			for _, b in c.bits do
 				b.p.CFrame = body * CFrame.new(b.off)
+			end
+			if c.pet then -- Day 21: the species' model bobs and sways the same way, facing the player
+				c.pet:PivotTo(c.face * CFrame.new(0, c.lift + bob, 0) * CFrame.Angles(0, yaw, 0) * c.fix)
 			end
 			-- the counter: climbs as an exponential to the teaser, shivers, settles on "N+"
 			if c.ramp >= 0 and c.ramp < RAMP + STALL then
@@ -365,6 +424,10 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			tween(b.p, 0.18, { Transparency = 1 })
 		end
 		c.hl.Enabled = false
+		if c.pet then -- Day 21: gone at once, under the flash (with its cover off it would show its colours)
+			c.pet:Destroy()
+			c.pet = nil
+		end
 		for _, b in c.bars do
 			if calm then
 				tween(b, 0.4, { Transparency = 1 })

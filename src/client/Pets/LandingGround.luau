@@ -45,7 +45,7 @@ end
 
 local function build(zoneId: number): Model
 	local zone = ZonesConfig.List[zoneId] or ZonesConfig.List[1]
-	local top: Color3, trim: Color3, accent: Color3 = zone.Colors.GroundTop, zone.Colors.GroundTrim, zone.Colors.Accent
+	local top: Color3, trim: Color3 = zone.Colors.GroundTop, zone.Colors.GroundTrim -- Day 21: the accent was the landing ring's
 	-- the reveal's close cameras and bloom lift the ground: at full strength it glowed, the pale ones (4, 5) to white
 	top = top:Lerp(BLACK, 0.16 + 0.3 * (0.21 * top.R + 0.72 * top.G + 0.07 * top.B))
 	local rock = trim:Lerp(BLACK, 0.45)
@@ -91,8 +91,8 @@ local function build(zoneId: number): Model
 		rim(-40 + i * 16, CENTRE_Z + SIZE / 2 - 1, false)
 	end
 	-- the landing ring
-	block(m, "Ring", Vector3.new(0.1, 12, 12), CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)), accent, Enum.Material.Neon).Shape = Enum.PartType.Cylinder
-	block(m, "RingInner", Vector3.new(0.1, 10.4, 10.4), CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)), top:Lerp(Color3.new(1, 1, 1), 0.2)).Shape = Enum.PartType.Cylinder
+	-- Day 21 (owner: "I really dont like the bullseye / thing the player lands on"): no neon ring; the player lands on
+	-- the isle's own grass
 
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	for _, d in DRESS[zoneId] or {} do

@@ -27,11 +27,21 @@ EventsConfig.PersonalBoosts = {
 }
 
 -- Overdrive (0..100 charge). Active: 120 s of x4 Wing Power + +1.0 additive luck. Pauses during reveal cutscenes only.
+-- Day 21 (owner: "rework the charge ability", picked the in-flight burst): the charge belongs to one flight. It starts at
+-- 0 at every launch and each golden ring the server accepts adds PerRing (player attribute FlightCharge); no passive or
+-- landing charge and no hub boost any more. Full, the flight button (E / ButtonY / tap) dashes: DashSeconds at
+-- DashSpeedMult x the flight speed plus DashStaminaFrac of the launch stamina (FlightServer raises the run's reach by the
+-- same). TutorialGrant, DurationSeconds, WingPowerMult and LuckAdd belong to the old 120 s boost: still read by its
+-- leftovers (an old save's OverdriveRemaining counting out, gifts and the InstantOverdrive product filling OverdriveCharge).
 EventsConfig.Overdrive = {
 	Max = 100,
+	PerRing = 25, -- Day 21: four golden rings fill it
+	DashSeconds = 1.5,
+	DashSpeedMult = 1.8,
+	DashStaminaFrac = 0.25,
 	TutorialGrant = 60,
-	PerFlight = 3, -- charge per completed flight
-	PerSecondOnline = 0.06, -- passive charge while in the server (~28 min AFK to full)
+	PerFlight = 0, -- Day 21: 3 before; 0 = no landing charge (kept for tools/gates/econ_sim)
+	PerSecondOnline = 0, -- Day 21: 0.06 before; 0 = no passive charge (kept for tools/gates/econ_sim)
 	DurationSeconds = 120,
 	WingPowerMult = 4,
 	LuckAdd = 1.0,

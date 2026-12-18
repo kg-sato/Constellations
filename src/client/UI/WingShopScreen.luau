@@ -42,6 +42,14 @@ function WingShopScreen.Build(body, _args, api)
 	strip.ScrollBarThickness = 0
 	local layout = Kit.list(strip, true)
 	layout.Padding = UDim.new(0, math.floor(d.W * 0.012))
+	-- Day 21 (owner: "you also cant drag it to see more than 3 to the right, make it so you can view them all"): the
+	-- automatic canvas measured the Scale-sized cards against itself and stopped short; the canvas is now the list's
+	-- measured width, so the drag, the wheel and settle() reach the last wing
+	strip.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local function fitCanvas()
+		strip.CanvasSize = UDim2.new(0, math.ceil(layout.AbsoluteContentSize.X), 0, 0)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas)
 	local cardWpx, cardHpx = d.W / SHOWN - layout.Padding.Offset, 0.97 * d.H
 	local bh = math.max(if compact then 0.22 else 0.12, (if d.Touch then 46 else 30) / cardHpx)
 	local by = 1 - (if compact then 0.06 else 0.035) - bh / 2
@@ -65,7 +73,7 @@ function WingShopScreen.Build(body, _args, api)
 		local pair = UITheme.Gradients[TIER_KIND[tier] or "Sky"]
 		UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) }, 90)
 		UITheme.corner(card, 0.07)
-		local stroke = UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
+		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
 		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
@@ -98,6 +106,7 @@ function WingShopScreen.Build(body, _args, api)
 		cards[tier] = { Card = card, Stroke = stroke, Button = btn, Mode = nil, Action = nil }
 	end
 
+	fitCanvas()
 	-- dragging: touch drags natively; a mouse drags here, keeps its speed for a moment, and the wheel scrolls sideways.
 	-- When the strip comes to rest it settles on the nearest card edge.
 	local step = cardWpx + layout.Padding.Offset
@@ -215,7 +224,7 @@ function WingShopScreen.Build(body, _args, api)
 			end
 			local on = tier == equipped
 			c.Stroke.Color = if on then C.EquippedLime else C.Black
-			c.Stroke.Thickness = if on then 0.035 else 0.02
+			-- Day 21: UITheme.outline keeps the band's pixel width; the equipped card only changes its colour
 		end
 	end
 	Kit.watch(bag, nil, { "Stardust", "WingTier", "EquippedWingTier" }, refresh)

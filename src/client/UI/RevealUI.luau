@@ -4,10 +4,12 @@
 --   SetSkipVisible(visible)  Hide()  Signals: SkipPressed(), ContinuePressed()
 -- Pet card (bottom centre, Day 16: bare text as in Snipe for Baddies): mutation / size / rarity in their colours, the big
 -- pet name in a rarity gradient, the green "+N/s" income with one dark pill (the roll's odds "1 in 420" and the income
--- multiplier x8, or AUTO-DELETED / GUARANTEED), a tilted NEW! badge, i/n count. Summary (bottom centre, bare text):
+-- multiplier x8, or AUTO-DELETED), a tilted NEW! badge, i/n count. Summary (bottom centre, bare text):
 -- +Stardust (green) and +Wing Power (cyan) count-ups, the section reward text, the best pet's odds, the run's boosts,
 -- "tap to continue". ContinuePressed fires
 -- once per summary on a tap / click anywhere or ButtonA / Space / Enter, armed 0.5 s after the summary appears.
+-- Day 21 (owner: "I already told you multiple times to remove the guaranteed text"): no GUARANTEED anywhere; a placed
+-- pet shows its real "1 in N" like any other. SizeSlam(word, top, bottom, k): a big pet's size word (SizeBeat).
 -- Day 16 (owner: "Remove the skip button and just have it so that clicking skips it, show the sign similar to the other
 -- game too"): no SKIP pill. While a skip is allowed (SetSkipVisible / TapSkips) a tap or click anywhere skips, and a
 -- pulsing "Tap anywhere to skip" sign sits in the bottom letterbox bar, as Steal an Egg's; hidden in the summary.
@@ -282,6 +284,16 @@ local function build()
 		oddsArt[oddsRays] = 0.4
 	end
 
+	------------------------------------------------------------------------------------------------ size word
+	-- Day 21: a big pet's size word (SizeSlam): TFA's bold outlined catch text in the size's colours, rays behind it
+	local sw = UITheme.cluster(gui, "SizeWord", nil, nil, 14)
+	sw.Visible = false
+	el.SizeWord = sw
+	el.SizeRays = UITheme.rays(sw, { Alpha = 0.45, Size = 1.5, Position = UDim2.fromScale(0.5, 0.5), ZIndex = 14, Spin = 9 })
+	el.SizeText = UITheme.label(sw, { Name = "Word", Text = "", Font = SUM_FONT, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 15, Stroke = 0.16 })
+	el.SizeScale = Instance.new("UIScale")
+	el.SizeScale.Parent = sw
+
 	------------------------------------------------------------------------------------------------ rarity ladder
 	local lad = UITheme.cluster(gui, "Ladder", Vector2.new(0.5, 1), "pinned to the bottom centre, where the pet card appears next", 6)
 	lad.Visible = false
@@ -410,6 +422,10 @@ local function layout(mt)
 	local ow = math.min(0.6 * k, 0.9 * mt.W / mt.H)
 	el.OddsLine.Size = UDim2.fromScale(ow, ow * 0.34)
 	el.OddsLine.Position = UDim2.fromScale(0.5, el.Teaser.Position.Y.Scale - th / 2 + 0.01)
+	-- Day 21: the size word a little above the middle, under the odds and over the pet's head
+	local zw = math.min(0.75 * k, 0.9 * mt.W / mt.H)
+	el.SizeWord.Size = UDim2.fromScale(zw, zw / 3.6)
+	el.SizeWord.Position = UDim2.fromScale(0.5, 0.36)
 	-- the skip sign: centred in the bottom letterbox bar (BAR_H of the full screen), clear of the pet cards
 	local sh = if mt.Touch then 0.06 else 0.042
 	el.SkipHint.Size = UDim2.fromScale(0.6, sh)
@@ -602,8 +618,8 @@ local function fillCard(c, rolledPet, i, n)
 	-- only the rarity line above the name and one dark pill with the roll's odds
 	c.Income.Text = ""
 	local oneIn = tonumber(rolledPet.OneIn)
+	-- Day 21: a Guaranteed pet shows its real odds too, never the word
 	local pill = if rolledPet.AutoDeleted then "AUTO-DELETED"
-		elseif rolledPet.Guaranteed then "GUARANTEED"
 		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, rolledPet))
 		else nil
 	c.PillText.Text = pill or ""
@@ -1048,9 +1064,7 @@ function RevealUI.ShowOdds(pet, seconds, count)
 	end
 	local n = tonumber(pet.OneIn)
 	local climb = n ~= nil and not pet.Guaranteed and count ~= nil and count > 0 and not reduced()
-	if pet.Guaranteed then
-		el.OddsNumber.Text = "GUARANTEED"
-	elseif climb then
+	if climb then -- Day 21: no GUARANTEED: a placed pet shows its real odds without the climb
 		countOneIn(el.OddsNumber, n, count, pet) -- Day 13: the slow exponential climb (OddsSeconds says how long)
 	elseif n then
 		UITheme.animate(el.OddsNumber, 0, function() end) -- stop a climb still running
@@ -1087,6 +1101,64 @@ function RevealUI.HideOdds(seconds)
 	if el.OddsLine and el.OddsLine.Visible then
 		oddsFade(math.max(seconds, 0.01), 0, 1)
 	end
+end
+
+-- Day 21 (owner: "a reveal animation for larger pets, similar to the throw food for animals"): the size word ("HUGE!")
+-- slams down from twice its size with a twist, the rays in the size's colour burst open behind it, it holds and fades.
+-- top / bottom = the size's gradient (PetsConfig.Sizes[..].Pair); k = 0 (Large) .. 1 (Colossal): bigger, longer.
+local slamToken = 0
+function RevealUI.SizeSlam(word, top, bottom, k)
+	local w, l = el.SizeWord, el.SizeText
+	if not w or type(word) ~= "string" or typeof(top) ~= "Color3" or typeof(bottom) ~= "Color3" then
+		return
+	end
+	k = math.clamp(tonumber(k) or 0, 0, 1)
+	slamToken += 1
+	local tok = slamToken
+	l.Text = word
+	UITheme.gradText(l, { top, bottom })
+	local st = l:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Color = UITheme.shade(bottom, -0.78)
+		st.Transparency = 0
+	end
+	l.TextTransparency = 0
+	local rays = el.SizeRays
+	local still = reduced()
+	local size = 1 + 0.2 * k
+	el.SizeScale.Scale = if still then size else 2.3
+	w.Rotation = if still then 0 else -16
+	w.Visible = true
+	if rays then
+		rays.ImageColor3 = bottom
+		rays.ImageTransparency = 0.35
+		rays.Size = UDim2.fromScale(if still then 1.5 else 0.4, if still then 1.5 else 0.4)
+	end
+	if not still then
+		local slam = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		TweenService:Create(el.SizeScale, slam, { Scale = size }):Play()
+		TweenService:Create(w, slam, { Rotation = -5 }):Play()
+		if rays then
+			TweenService:Create(rays, TweenInfo.new(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1.5 + 0.4 * k, 1.5 + 0.4 * k) }):Play()
+		end
+	end
+	task.delay(1 + 0.6 * k, function()
+		if tok ~= slamToken then
+			return
+		end
+		tween(l, 0.3, { TextTransparency = 1 })
+		if st then
+			tween(st, 0.3, { Transparency = 1 })
+		end
+		if rays then
+			tween(rays, 0.3, { ImageTransparency = 1 })
+		end
+		task.delay(0.32, function()
+			if tok == slamToken then
+				w.Visible = false
+			end
+		end)
+	end)
 end
 
 -- short rarity-coloured tint over the scene (under the cards); capped at 0.3 opacity, none with Reduced Motion
@@ -1197,6 +1269,10 @@ function RevealUI.Hide()
 	if el.OddsLine then
 		oddsToken += 1
 		el.OddsLine.Visible = false
+	end
+	if el.SizeWord then -- Day 21
+		slamToken += 1
+		el.SizeWord.Visible = false
 	end
 	summaryToken += 1
 	skipWanted = false

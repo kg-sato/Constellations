@@ -19,7 +19,7 @@ local M = {}
 
 local RGB = Color3.fromRGB
 local NEON, SMOOTH = Enum.Material.Neon, Enum.Material.SmoothPlastic
-local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local WHITE = Color3.new(1, 1, 1) -- Day 21: BLACK went with the bed discs
 
 -- { asset, x, y, z, yaw, scale, kind, drift }: kind "g" stands on the ground (y = how far up), "s" hangs in the sky (y = its
 -- middle), "w" a section wall that turns its front to the player (y = its top); drift = studs a second along x
@@ -123,7 +123,7 @@ local function clearIsle(hide: boolean)
 		return
 	end
 	for _, d in isle:GetChildren() do
-		if d.Name == "Ring" or d.Name == "RingInner" or d.Name == "Dress" then
+		if d.Name == "Dress" then -- Day 21: the isle has no landing ring any more
 			for _, p in if d:IsA("BasePart") then { d } else d:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.LocalTransparencyModifier = if hide then 1 else 0
@@ -172,11 +172,10 @@ local function feathers(m: Model, rng: Random, n: number, color: Color3)
 end
 
 -- where the player lies, one per section
+-- Day 21 (owner: "I really dont like the bullseye / thing the player lands on"): no round patches, neon rims or deck
+-- plates under the player any more; the player lies on the isle's own ground among the bed's scattered props
 local BED: { (Model, any, Random) -> { BasePart }? } = {
-	function(m, zone, rng)
-		local g: Color3 = zone.Colors.GroundTop
-		disc(m, 0, -0.6, 8.6, 0.06, g:Lerp(WHITE, 0.12))
-		disc(m, 0, -0.6, 6.6, 0.11, g:Lerp(WHITE, 0.24))
+	function(m, _, rng)
 		local petals = { RGB(255, 255, 255), RGB(255, 226, 90), RGB(255, 160, 205) }
 		ring(14, 5, rng, function(x, z, i) -- flowers: a stalk, a head, an eye
 			local h = rng:NextNumber(0.5, 0.9)
@@ -192,7 +191,6 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 	end,
 	function(m, _, rng)
 		local puff = RGB(255, 250, 255)
-		disc(m, 0, -0.6, 9, 0.09, RGB(255, 214, 240))
 		ring(11, 5, rng, function(x, z, i) -- a nest of cloud puffs
 			local s = rng:NextNumber(1.5, 2.6)
 			part(m, Vector3.new(s, s, s), CFrame.new(x, s * 0.12, z), puff:Lerp(if i % 2 == 0 then RGB(255, 200, 235) else RGB(200, 225, 255), 0.35), nil, Enum.PartType.Ball)
@@ -201,8 +199,6 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 		return nil
 	end,
 	function(m, _, rng)
-		disc(m, 0, -0.6, 10, 0.06, RGB(96, 104, 136))
-		disc(m, 0, -0.6, 7.6, 0.11, RGB(112, 150, 122)) -- moss
 		local glow = {}
 		for i = 1, 5 do -- cracks with light in them
 			local a = i / 5 * 2 * math.pi + 0.4
@@ -217,22 +213,14 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 		return glow
 	end,
 	function(m)
-		local deck = RGB(70, 80, 108)
-		part(m, Vector3.new(13, 0.24, 13), CFrame.new(0, 0, -0.6), deck)
-		part(m, Vector3.new(13, 0.2, 13), CFrame.new(0, 0, -0.6) * CFrame.Angles(0, math.rad(45), 0), deck:Lerp(BLACK, 0.12))
-		local rim = disc(m, 0, -0.6, 9.4, 0.16, RGB(90, 230, 255), NEON)
-		disc(m, 0, -0.6, 8.9, 0.2, deck:Lerp(WHITE, 0.12))
-		part(m, Vector3.new(4, 0.1, 5.4), CFrame.new(0.3, 0.22, -0.8) * CFrame.Angles(0, 0.12, 0), RGB(255, 205, 90)) -- the gold foil blanket
+		part(m, Vector3.new(4, 0.1, 5.4), CFrame.new(0.3, 0.06, -0.8) * CFrame.Angles(0, 0.12, 0), RGB(255, 205, 90)) -- the gold foil blanket (Day 21: on the ground, the deck is gone)
 		for _, x in { -6, 0, 6 } do -- a railing behind the camera's feet
 			part(m, Vector3.new(0.35, 2.4, 0.35), CFrame.new(x, 1.2, 10), RGB(210, 220, 240))
 		end
 		part(m, Vector3.new(12.4, 0.3, 0.3), CFrame.new(0, 2.3, 10), RGB(235, 240, 250))
-		return { rim }
+		return nil
 	end,
-	function(m, zone, rng)
-		local g: Color3 = zone.Colors.GroundTop
-		disc(m, 0, -0.6, 9.6, 0.06, g:Lerp(BLACK, 0.18))
-		disc(m, 0, -0.6, 7.2, 0.11, g:Lerp(WHITE, 0.12))
+	function(m, _, rng)
 		ring(13, 5.6, rng, function(x, z) -- the crater's rim
 			local s = rng:NextNumber(1, 2)
 			part(m, Vector3.new(s, s * 0.8, s * 0.9), CFrame.new(x, s * 0.2, z) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), rng:NextNumber(-0.25, 0.25)), RGB(176, 180, 196):Lerp(RGB(128, 132, 152), rng:NextNumber()))
@@ -240,18 +228,13 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 		return nil
 	end,
 	function(m, _, rng)
-		disc(m, 0, -0.6, 9.4, 0.06, RGB(96, 60, 160))
-		local glow = disc(m, 0, -0.6, 7.4, 0.11, RGB(255, 110, 225), NEON)
-		glow.Transparency = 0.55
 		ring(12, 5.4, rng, function(x, z, i, a) -- crystals leaning outward
 			local h = rng:NextNumber(0.9, 2.2)
 			part(m, Vector3.new(0.5, h, 0.5), CFrame.new(x, h * 0.4, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-16)) * CFrame.Angles(0, 0.8, 0), if i % 3 == 0 then RGB(120, 240, 255) else RGB(214, 130, 255), if i % 3 == 0 then NEON else SMOOTH)
 		end)
-		return { glow }
+		return nil
 	end,
 	function(m, _, rng) -- 7 Mars Magma Core: basalt with lava in its cracks
-		disc(m, 0, -0.6, 10, 0.06, RGB(58, 40, 44))
-		disc(m, 0, -0.6, 7.6, 0.11, RGB(80, 52, 50))
 		local glow = {}
 		for i = 1, 6 do
 			local a = i / 6 * 2 * math.pi + 0.3
@@ -265,39 +248,24 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 		return glow
 	end,
 	function(m, _, rng) -- 8 Saturnian Ice Rings: an ice floe with a gold ring round the bed
-		disc(m, 0, -0.6, 9.6, 0.06, RGB(170, 215, 245))
-		disc(m, 0, -0.6, 7.4, 0.11, RGB(225, 242, 255))
-		local rim = disc(m, 0, -0.6, 8.4, 0.16, RGB(255, 210, 90), NEON)
-		rim.Transparency = 0.35
-		disc(m, 0, -0.6, 8.0, 0.2, RGB(225, 242, 255))
 		ring(12, 5.4, rng, function(x, z, i, a) -- ice shards leaning outward
 			local h = rng:NextNumber(0.8, 2)
 			part(m, Vector3.new(0.5, h, 0.5), CFrame.new(x, h * 0.4, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-14)) * CFrame.Angles(0, 0.8, 0), if i % 4 == 0 then RGB(140, 235, 255) else RGB(205, 238, 255), if i % 4 == 0 then NEON else SMOOTH)
 		end)
-		return { rim }
+		return nil
 	end,
 	function(m) -- 9 Cyber Mothership: a hangar deck with a neon rim
-		local deck = RGB(44, 44, 62)
-		part(m, Vector3.new(13, 0.24, 13), CFrame.new(0, 0, -0.6), deck)
-		part(m, Vector3.new(13, 0.2, 13), CFrame.new(0, 0, -0.6) * CFrame.Angles(0, math.rad(45), 0), deck:Lerp(BLACK, 0.15))
-		local rim = disc(m, 0, -0.6, 9.4, 0.16, RGB(90, 255, 150), NEON)
-		disc(m, 0, -0.6, 8.9, 0.2, deck:Lerp(WHITE, 0.1))
-		local glow = { rim }
+		local glow = {}
 		for _, x in { -3.5, 3.5 } do -- violet light strips either side of the bed
-			table.insert(glow, part(m, Vector3.new(0.3, 0.08, 6), CFrame.new(x, 0.3, -0.6), RGB(170, 90, 255), NEON))
+			table.insert(glow, part(m, Vector3.new(0.3, 0.08, 6), CFrame.new(x, 0.05, -0.6), RGB(170, 90, 255), NEON)) -- Day 21: on the ground
 		end
 		return glow
 	end,
 	function(m, _, rng) -- 10 Event Horizon (Day 17): a hull plate at the rim, amber cracks, weightless rubble
-		disc(m, 0, -0.6, 10, 0.06, RGB(24, 18, 40))
-		disc(m, 0, -0.6, 7.6, 0.11, RGB(40, 32, 62))
-		local rim = disc(m, 0, -0.6, 8.6, 0.16, RGB(255, 184, 64), NEON)
-		rim.Transparency = 0.35
-		disc(m, 0, -0.6, 8.2, 0.2, RGB(40, 32, 62))
-		local glow = { rim }
+		local glow = {}
 		for i = 1, 6 do
 			local a = i / 6 * 2 * math.pi + 0.3
-			table.insert(glow, part(m, Vector3.new(0.16, 0.06, rng:NextNumber(2, 3.4)), CFrame.new(math.cos(a) * 4.6, 0.25, math.sin(a) * 4.6) * CFrame.Angles(0, -a + math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0), RGB(255, 170, 70), NEON))
+			table.insert(glow, part(m, Vector3.new(0.16, 0.06, rng:NextNumber(2, 3.4)), CFrame.new(math.cos(a) * 4.6, 0.04, math.sin(a) * 4.6) * CFrame.Angles(0, -a + math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0), RGB(255, 170, 70), NEON)) -- Day 21: 0.04 (was 0.25, on the plate)
 		end
 		ring(9, 5.8, rng, function(x, z)
 			local s = rng:NextNumber(0.5, 1.1)
@@ -306,24 +274,14 @@ local BED: { (Model, any, Random) -> { BasePart }? } = {
 		return glow
 	end,
 	function(m, _, rng) -- 11 Mount Olympus: a marble dais with a gold inlay, a laurel wreath and white feathers
-		disc(m, 0, -0.6, 9.6, 0.06, RGB(244, 240, 230))
-		disc(m, 0, -0.6, 7.4, 0.11, RGB(255, 248, 228))
-		local rim = disc(m, 0, -0.6, 8.4, 0.16, RGB(255, 206, 70), NEON)
-		rim.Transparency = 0.35
-		disc(m, 0, -0.6, 8.0, 0.2, RGB(255, 248, 228))
 		ring(14, 5.2, rng, function(x, z, _, a) -- laurel leaves
 			part(m, Vector3.new(0.5, 0.08, 1.1), CFrame.new(x, 0.25, z) * CFrame.Angles(0, -a + 0.6, 0), RGB(150, 190, 80):Lerp(RGB(200, 225, 110), rng:NextNumber()))
 		end)
 		feathers(m, rng, 6, RGB(255, 255, 250))
-		return { rim }
+		return nil
 	end,
 	function(m, _, rng) -- 12 Astral Pantheon: a star-chart plate, one constellation round the body, glass prisms on the rim
-		disc(m, 0, -0.6, 9.6, 0.06, RGB(14, 64, 84))
-		disc(m, 0, -0.6, 7.4, 0.11, RGB(24, 84, 104))
-		local rim = disc(m, 0, -0.6, 8.4, 0.16, RGB(255, 170, 140), NEON)
-		rim.Transparency = 0.35
-		disc(m, 0, -0.6, 8.0, 0.2, RGB(24, 84, 104))
-		local glow = { rim }
+		local glow = {}
 		local stars = { { -3, -3.2 }, { -1.6, -3.8 }, { 0.4, -3.4 }, { 2.4, -3.9 }, { 3.2, -2 }, { 3.4, 0.6 }, { 2.6, 2.6 } }
 		for i, p in stars do
 			table.insert(glow, part(m, Vector3.one * 0.32, CFrame.new(p[1], 0.28, p[2]), WHITE, NEON, Enum.PartType.Ball))

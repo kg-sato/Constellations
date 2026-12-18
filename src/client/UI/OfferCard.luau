@@ -77,9 +77,7 @@ local function wanted()
 	if nextWing and num("Stardust") >= nextWing.Cost then
 		return if Kit.near(hub.WingShop) then nil else "Wing", nextWing.Tier
 	end
-	if o.State.Profile.TutorialDone ~= true then
-		return nil
-	end
+	-- Day 21: no tutorial any more (owner), so level and training offers no longer wait for TutorialDone
 	if returns ~= levelSeen or shown == "Level" then
 		local key, cost = nextLevel()
 		if key and num("Stardust") >= cost then
@@ -125,23 +123,28 @@ function OfferCard.Mount(parent, opts)
 	o = opts
 	local g = UITheme.cluster(parent, "OfferCard", Vector2.new(0.5, 0), "pinned under the top edge (offer card)", 8)
 	g.Visible = false
-	local body = UITheme.frame(g, { Name = "Body", ZIndex = 8, Color = hex("#17181F") })
-	UITheme.corner(body, 0.08)
-	-- Day 13: the body is the wing-card recipe in the title bar's hue (deep gradient, lighter rim, stars, gloss), not a
-	-- near-black slab; fill() recolours it per kind
-	local bodyFill, bodyRim = UITheme.tint(body, LOOK.Wing.Head[2], "Body", { Stroke = 0.025, StarScale = 0.12 })
-	local head = UITheme.frame(body, { Name = "Head", ZIndex = 9 })
-	UITheme.corner(head, 0.24)
-	el = { Group = g, Body = body, Head = head, BodyFill = bodyFill, BodyRim = bodyRim }
-	el.HeadFill = UITheme.gradient(head, LOOK.Wing.Head, 90)
-	UITheme.glossBands(head, 0.3, 0.24)
+	-- Day 21 (owner: "The Popups are too small for upgrading wings" / "the Look of them doesnt match our UI anymore.
+	-- Remake it so it looks clean"): the dark glass card of the Pets screen with the one border (UITheme.outline), the
+	-- title as gradient-filled text in the offer's colour instead of a striped bar, the picture on a colour tile with
+	-- slow rays, 1.4 x the old size. Head stays as an invisible frame (older code places it).
+	local body = UITheme.frame(g, { Name = "Body", ZIndex = 8, Color = Color3.fromRGB(16, 17, 25), Transparency = 0.03 })
+	UITheme.corner(body, 0.1)
+	UITheme.outline(body, { LightAlpha = 0.16 })
+	local head = UITheme.frame(body, { Name = "Head", ZIndex = 9, Transparency = 1 })
+	el = { Group = g, Body = body, Head = head }
 	el.Title = UITheme.label(body, { Name = "Title", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.11 })
+	el.HeadFill = UITheme.gradient(el.Title, LOOK.Wing.Head, 90)
+	el.Accent = UITheme.frame(body, { Name = "Accent", ZIndex = 9, Color = C.White })
+	UITheme.corner(el.Accent, 0.5)
+	el.AccentFill = UITheme.gradient(el.Accent, LOOK.Wing.Head, 0)
 	local tile = UITheme.frame(body, { Name = "Tile", ZIndex = 9 })
-	UITheme.corner(tile, 0.12)
-	UITheme.stroke(tile, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.corner(tile, 0.16)
+	UITheme.outline(tile, { LightAlpha = 0.6 })
 	el.Tile = tile
 	el.TileFill = UITheme.gradient(tile, LOOK.Wing.Tile, 90)
-	UITheme.glow(tile, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.2, 1.2), C.White, 0.6, 9)
+	if UITheme.rays then
+		UITheme.rays(tile, { Color = C.White, Alpha = 0.18, Size = 0.98, Spin = 24, ZIndex = 9 }) -- inside the tile: a ray past its rounded edge shows a square corner
+	end
 	el.Wing = Kit.viewport(tile, "Wing", { 0.5, 0.5, 0.96, 0.96 }, 10)
 	el.Top = UITheme.label(body, { Name = "Top", Color = C.Silver, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
 	el.Name = UITheme.label(body, { Name = "Line", XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
@@ -165,17 +168,18 @@ function OfferCard.Layout(mt, maxW)
 		return 0
 	end
 	local touch = mt.Touch
-	local bh = if touch then 0.07 * mt.M else 0.056 -- the button and the X keep their 46 px on touch
+	local bh = if touch then 0.075 * mt.M else 0.072 -- the button and the X keep their 46 px on touch
 	local P = UITheme.POPUP -- the same box as the launch card and the luck banner
-	-- touch grows like the banner (Soft) but never below the 46 px button floor: TouchH * M made it 0.41 tall on phones
-	-- the 3 x button floor leaves the name line ~20 px under the 46 px header and button; 2.3 wide keeps it the banner's width
-	local h = math.max(P.H * (if touch then mt.Soft else 1), bh * (if touch then 3 else 2.6))
-	local w = math.min(h * (if touch then 2.3 else P.W / P.H), maxW or 0.8)
+	-- Day 21: BIG = 1.4 x the old card (owner: "The Popups are too small"); touch keeps the 46 px button floor
+	local BIG = 1.4
+	local h = math.max(P.H * BIG * (if touch then mt.Soft else 1), bh * (if touch then 3.2 else 2.8))
+	local w = math.min(h * (if touch then 2.3 else P.W / P.H), maxW or 0.9)
 	el.Group.Size = UDim2.fromScale(w, h)
 	el.Group.Position = UDim2.fromScale(0.5, 0.025)
-	local pad = h * 0.05
-	local hh = math.max(h * 0.27, if touch then bh * 0.9 else 0)
+	local pad = h * 0.06
+	local hh = math.max(h * 0.25, if touch then bh * 0.9 else 0)
 	UITheme.placeU(el.Head, w, h, w / 2, hh / 2, w, hh)
+	UITheme.placeU(el.Accent, w, h, w / 2, h * 0.012 + pad * 0.2, w * 0.5, h * 0.024)
 	local xs = if touch then bh else hh * 0.82
 	UITheme.placeU(el.X, w, h, w - xs / 2 - pad * 0.4, hh / 2, xs, xs)
 	local tx1 = w - xs - pad * 1.5
@@ -205,9 +209,8 @@ end
 
 local function fill(kind, id)
 	local look = LOOK[kind]
-	el.HeadFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
-	el.BodyFill.Color = UITheme.tintSeq(look.Head[2], "Body")
-	el.BodyRim.Color = UITheme.tintRim(look.Head[2], "Body")
+	el.HeadFill.Color = ColorSequence.new(look.Head[1]:Lerp(C.White, 0.35), look.Head[1])
+	el.AccentFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
 	el.TileFill.Color = ColorSequence.new(look.Tile[1], look.Tile[2])
 	el.Title.Text, el.Top.Text = look.Title, look.Top
 	Kit.setButton(el.Go, look.Go)

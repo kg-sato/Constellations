@@ -180,6 +180,7 @@ make("UIGradient", {
 local strokes: { any } = {} -- outlines that follow the screen size (layout)
 local status, statusStroke = text("Status", root, UDim2.fromScale(0.5, 0.725), UDim2.fromScale(0.86, 0.05), 44)
 status.RichText = true
+status.Visible = false -- Day 21 (owner: "Remove the subtext ... Just Fly and Save Pets!"): the title and the flier only
 table.insert(strokes, statusStroke)
 local skip = make("TextButton", centred({
 	Name = "Skip", Position = UDim2.fromScale(0.5, 0.9), Size = UDim2.fromScale(0.2, 0.07), Font = FONT, Text = "SKIP",
@@ -363,7 +364,7 @@ end)
 ---------------------------------------------------------------------------------------------------------- build: the tips
 local tips: { Tip } = {}
 safely("tips", function()
-	for i = 1, 2 do -- two labels, so one tip fades out as the next fades in
+	for i = 1, 0 do -- Day 21: no tips under the title (owner); was 1, 2: two labels, so one tip fades out as the next fades in
 		local l, s = text("Tip" .. i, root, UDim2.fromScale(0.5, 0.805), UDim2.fromScale(0.84, 0.055), 38)
 		l.TextTransparency = 1
 		s.Transparency = 1
@@ -415,6 +416,9 @@ skip.Activated:Connect(function()
 	skipped = true
 end)
 safely("tips", function()
+	if not tips[1] then
+		return
+	end
 	tips[1].Label.Text = TIPS[tipIndex]
 	tween(tips[1].Label, 0.5, { TextTransparency = 0 }, nil, nil, 0.4)
 	tween(tips[1].Stroke, 0.5, { Transparency = 0 }, nil, nil, 0.4)

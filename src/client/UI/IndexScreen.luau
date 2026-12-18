@@ -17,7 +17,10 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local IndexScreen = {}
-IndexScreen.Window = { Size = { 0.72, 0.72 } } -- TSR UI-08: about 70 % x 70 % of the screen
+-- Day 21 (owner: "the pet index is way too short. The width is better but is should stretch way more vertically"):
+-- the panel 0.72 -> 0.8 of the screen tall (with the top bar about 0.9), and a one-line section row is 0.42 of the list (was 0.56), so the next section peeks in under the
+-- one in view and a scroll shows every section's name and pets
+IndexScreen.Window = { Size = { 0.72, 0.8 } } -- TSR UI-08: about 70 % of the screen wide
 
 local C = UITheme.Colors
 local LEFT_W = 0.69 -- list share of the body width
@@ -85,7 +88,7 @@ function IndexScreen.Build(body, args, api)
 	local tray = Kit.card(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Tone = "Well", Corner = 0.03 })
 	local scroll = Kit.scroll(tray, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.975 } })
 	Kit.list(scroll)
-	local rowPx = math.max(listH * d.H * 0.56, d.T * d.H * 2.6)
+	local rowPx = math.max(listH * d.H * 0.42, d.T * d.H * 2.4)
 	local rowW = listPx * 0.985 - 6
 	-- Day 20 (owner: "The index is broken and only the first 4 pets are shown"): a section held four pets when this was
 	-- built and sections hold 7 to 8 now, so every pet past the fourth was placed off the card. Now a section's pets
@@ -159,7 +162,15 @@ function IndexScreen.Build(body, args, api)
 		local claim = Kit.button(bar.Frame, { Name = "Claim", Text = "CLAIM!", Kind = "Gold", Corner = 0.18, Rect = { 0.79, 0.5, 0.4, 1 }, ZIndex = zi + 6, OnActivated = function()
 			claimZone(z.Id)
 		end })
-		sections[z.Id] = { Row = row, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, N = 0, All = #pets, Order = z.Id }
+		-- Day 21 (owner: "see the name of each section and the type of pets there, except theyre just going to be black /
+		-- covered until they get there"): a section the player has not reached yet sits under a dark cover; its name, the
+		-- silhouettes and the rarities still show through
+		local cover = UITheme.frame(sec, { Name = "Cover", Color = Color3.fromRGB(6, 7, 12), Transparency = 0.38, ZIndex = zi + 8, Visible = false })
+		Kit.place(cover, (x0 + 0.988) / 2, 0.5, 0.988 - x0 + 0.004, 0.94)
+		UITheme.corner(cover, 0.05)
+		local coverText = Kit.text(cover, { Name = "Reach", Text = "REACH " .. string.upper(z.Name) .. " TO DISCOVER", Rect = { 0.5, 0.5, 0.86, 0.12 }, ZIndex = zi + 9, Stroke = 0.12 })
+		UITheme.icon(coverText, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.12, 2.2), Position = UDim2.fromScale(0.5, -1.4), ZIndex = zi + 9 })
+		sections[z.Id] = { Row = row, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, Cover = cover, N = 0, All = #pets, Order = z.Id }
 	end
 
 	-- the pictures come in a row of four at a time, so the window opens at once
@@ -361,7 +372,9 @@ function IndexScreen.Build(body, args, api)
 				else string.upper(t.Def.Rarity)
 			t.Odds.TextColor3 = if f and oneIn then C.Gold else C.White
 		end
+		local reached = math.max(1, Kit.Num("BestZone", 0) + 1) -- the next section is the one a player is flying for
 		for id, s in sections do
+			s.Cover.Visible = id > reached and s.N == 0
 			local isClaimed = claimed[tostring(id)] == true
 			local ready = not isClaimed and s.All > 0 and s.N >= s.All
 			s.Bar.Set(s.N / math.max(s.All, 1))
@@ -404,7 +417,7 @@ function IndexScreen.Build(body, args, api)
 			end
 		end)
 	end
-	Kit.watch(bag, { "UnlockedIndexIds", "ClaimedIndexRewards", "IndexBest" }, nil, refresh)
+	Kit.watch(bag, { "UnlockedIndexIds", "ClaimedIndexRewards", "IndexBest" }, { "BestZone" }, refresh)
 	return bag.clear
 end
 

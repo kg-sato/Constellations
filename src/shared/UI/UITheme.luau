@@ -255,6 +255,41 @@ function UITheme.rim(gui, alpha)
 	return r
 end
 
+-- Day 21 (owner: "The black borders on the UI without the white middle just does not look clean"): the one border of
+-- every button, tile and card. Two strokes keep their weight in pixels on every screen: a dark band OUTSIDE the edge
+-- and a thin light line INSIDE it (UIStroke.BorderStrokePosition, sibling order by UIStroke.ZIndex), so the colour
+-- fill meets white before black, as on Tap Simulator REBORN / TFA tiles. o: Dark (Color3), Light (Color3, white),
+-- LightAlpha (opacity of the light line, 0.7), Share (dark band as a share of the screen height, 0.0032), Min (2 px).
+-- Returns dark, light. Replaces any border stroke gui already had.
+function UITheme.outline(gui, o)
+	o = o or {}
+	for _, c in gui:GetChildren() do
+		if c:IsA("UIStroke") and c.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
+			c:Destroy()
+		end
+	end
+	local dark = UITheme.stroke(gui, 0.01, o.Dark or UITheme.Colors.Ink, Enum.ApplyStrokeMode.Border)
+	local light = UITheme.stroke(gui, 0.01, o.Light or Color3.new(1, 1, 1), Enum.ApplyStrokeMode.Border)
+	dark.Name, light.Name = "OutlineDark", "OutlineLight"
+	light.Transparency = 1 - (o.LightAlpha or 0.7)
+	pcall(function()
+		dark.BorderStrokePosition = Enum.BorderStrokePosition.Outer
+		light.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+		dark.ZIndex, light.ZIndex = 1, 2
+	end)
+	local function fit()
+		local m = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+		if m >= 4 then
+			local px = linePx(o.Share or 0.0032, o.Min or 2)
+			dark.Thickness = math.min(px / m, 1)
+			light.Thickness = math.min(math.max(1, px * 0.5) / m, 1)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return dark, light
+end
+
 -- Day 20 (owner: "Think liquid glass ... genuine allure in how the UI looks"): a dark glass panel. A translucent ink fill
 -- that is lighter at the top, a bright 1-2 px rim (brighter along the top edge), a soft inner top highlight and a
 -- sheen band that UITheme.sheen sweeps across it. Where the client has UIBlur (Studio beta since 2026-12-09, not
@@ -529,14 +564,16 @@ function UITheme.candyButton(parent, o)
 	if tile then
 		b.BackgroundColor3 = UITheme.Colors.Navy
 		b.BackgroundTransparency = 0.15
-		UITheme.stroke(b, o.Stroke or 0.03, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
-		-- the ring: a see-through frame 0.86 of the tile whose stroke is the light line (its corner stays concentric)
+		-- Day 21: the dark band outside + light line inside (UITheme.outline) replaces the black stroke and the inset ring;
+		-- the Rim frame stays (code that tints it still finds it) but its line is off
+		UITheme.outline(b, { LightAlpha = 0.5 })
 		local ring = UITheme.frame(b, { Name = "Rim", Transparency = 1, Size = UDim2.fromScale(0.86, 0.86), ZIndex = b.ZIndex })
 		UITheme.corner(ring, math.max(corner - 0.07, 0) / 0.86)
-		UITheme.stroke(ring, 0.025, UITheme.Colors.White, Enum.ApplyStrokeMode.Border).Transparency = 0.55
+		UITheme.stroke(ring, 0.025, UITheme.Colors.White, Enum.ApplyStrokeMode.Border).Transparency = 1
 	else
-		-- a crisp black outline (UI LOCK: 0.05, was 0.07); the lip comes from the gradient (Day 5), so no bevel frame
-		UITheme.stroke(b, o.Stroke or 0.05, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
+		-- Day 21 (owner: "black borders ... without the white middle just does not look clean"): a dark band outside and a
+		-- light line inside the face (UITheme.outline), was a 0.05 black stroke; the lip comes from the gradient (Day 5)
+		UITheme.outline(b, { LightAlpha = 0.55 })
 		UITheme.gloss(b, 0.22)
 	end
 	-- the label sits in the middle of the face (the top 84 %), not of the whole button

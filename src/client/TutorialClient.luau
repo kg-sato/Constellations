@@ -61,6 +61,10 @@ local Banner = piece("ObjectiveBanner") -- nil = HUDController's plain coach lin
 local Cine = piece("TutorialCine") -- nil = no letterbox, chapter card or hub tour
 
 local HUB = WorldConfig.Hub
+-- Day 21 (owner: "No arrows or guide. i just want the first cutscene and for the players to begin from there"): no
+-- steps, banner, beams, hub tour, steering hint or SKIP, and no hidden HUD buttons; only the intro flight's letterbox
+-- and chapter card stay. The step code below is kept but never runs while this is true.
+local NO_GUIDE = true
 local LAST_STEP = 5 -- Day 17: the Overdrive step (6) is gone; the first wings finish the tutorial
 local REVEAL_STEP = 5 -- secondary chrome comes back with the first upgrade
 local SECONDARY = { Shop = true, Daily = true } -- Day 14: the Index button stays (it replaced VIEW ODDS)
@@ -536,6 +540,10 @@ local function beginIntro()
 	end)
 	task.delay(INTRO_HINT_AT, function()
 		if introToken == tok then
+			if NO_GUIDE then
+				endIntro() -- Day 21: the bars leave after the card; no steering hint
+				return
+			end
 			hintOpen = true
 			kick()
 		end
@@ -545,7 +553,7 @@ end
 -- the steering hint while the intro flight is in the air (until HINT_RINGS rings or HINT_SECONDS), after the card
 local function updateHint()
 	local flying = introFlying()
-	local on = flying and hintOpen and hintRings < HINT_RINGS and not (hintFrom and os.clock() - hintFrom > HINT_SECONDS)
+	local on = not NO_GUIDE and flying and hintOpen and hintRings < HINT_RINGS and not (hintFrom and os.clock() - hintFrom > HINT_SECONDS)
 	if on and not buildUI() then
 		return
 	end
@@ -681,6 +689,10 @@ local function tick()
 		return -- the chrome stays as Init left it until the save is here
 	end
 	updateHint()
+	if NO_GUIDE then
+		setChrome(false, false)
+		return
+	end
 	local now = os.clock()
 	loadedAt = loadedAt or now
 	local s = step()
@@ -858,7 +870,7 @@ function Tutorial.Init(ctx)
 	hud = ctx.Get("HUDController")
 	camRef = ctx.Get("CameraController") -- Day 19: the hub tour asks it for the Cutscene mode
 	-- before the save loads, keep the secondary chrome away so a new player never sees it flash in
-	if lp:GetAttribute("DataLoaded") ~= true then
+	if lp:GetAttribute("DataLoaded") ~= true and not NO_GUIDE then
 		setChrome(true, false)
 	end
 	if Banner then

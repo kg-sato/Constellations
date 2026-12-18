@@ -24,6 +24,8 @@
 -- Day 17 (owner): Pets moved into the left column (UI/Sidebar), so Overdrive heads the right column; the event line
 -- became Tap Simulator REBORN's boost capsule at the top centre (round discs with their time left, see events); the
 -- Overdrive button is a builder (OverdriveButton / PaintOverdrive / PressOverdrive) DynamicHUD reuses in flight.
+-- Day 21 (owner picked the in-flight burst): the hub Overdrive button, its builder and ActivateOverdrive are gone; the
+-- charge fills from a flight's golden rings and DynamicHUD's dash button spends it. The right column holds Rested only.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
@@ -157,22 +159,20 @@ local function layoutRight(mt)
 	-- Overdrive plate and the Rested card under it (the Luck line moved to the money stack). Touch starts at gui y 0.04
 	-- with plates as big as the left column's, so the column ends near y 0.36, well above the jump button.
 	-- Day 17 (owner: "Move the pets UI to the left with the rest"): the Pets plate left; Overdrive heads the column
-	local odS = if t then math.max(0.13, UITheme.TOUCH_PX / mt.H) else 0.105
+	-- Day 21: no Overdrive plate any more; the Rested card heads the column where the plate was
 	local restW, restH = (if t then 0.29 else 0.22) * k, (if t then 0.1 else 0.07) * k
 	local gap = if t then 0.02 else 0.0155
 	local rim = 0.012 -- room inside the CanvasGroup (it clips) for the Overdrive glow
 	local restedOn = right.Rested.Visible
 	-- the hidden Rested card no longer widens the column (its empty box narrowed the coach pill on phones)
-	local rw = math.max(odS, if restedOn then restW else 0) + 2 * rim
-	local y2 = rim -- Overdrive top
-	local y3 = y2 + odS + gap -- Rested top
-	local rh = (if restedOn then y3 + restH else y2 + odS) + rim
-	local top = (if t then 0.04 else 0.47 - odS / 2) - rim
+	local rw = (if restedOn then restW else 0) + 2 * rim
+	local y3 = rim -- Rested top
+	local rh = (if restedOn then y3 + restH else 0) + rim
+	local top = (if t then 0.04 else 0.47 - restH / 2) - rim
 	local x1 = 1 - UITheme.ux(mt, EDGE - rim)
 	local xr = rw - rim
 	g.Size = UDim2.fromScale(rw, rh)
 	g.Position = UDim2.fromScale(x1, top)
-	UITheme.placeU(right.OD.Holder, rw, rh, xr - odS / 2, y2 + odS / 2, odS, odS)
 	UITheme.placeU(right.Rested, rw, rh, xr - restW / 2, y3 + restH / 2, restW, restH)
 	-- the column's footprint in gui scale (SaluteUI keeps its button clear of it; the coach pill stays left of it)
 	local x0 = x1 - rw * mt.H / mt.W
@@ -219,88 +219,8 @@ local function updateLuck()
 	right.LuckLabel.Text = txt -- Day 16: Snipe's luck row shows the number alone next to its clover
 end
 
--- paints an Overdrive button (overdriveButton's table): the hub one and, Day 17, DynamicHUD's flight one
-local function paintOverdrive(od)
-	local lp = Players.LocalPlayer
-	local max = EventsConfig.Overdrive.Max
-	local charge = math.clamp(tonumber(lp:GetAttribute("OverdriveCharge")) or 0, 0, max)
-	local remaining = tonumber(lp:GetAttribute("OverdriveRemaining")) or 0
-	local state, text
-	if remaining > 0 then
-		state, text = "Active", UITheme.fmtClock(remaining)
-	elseif charge >= max then
-		state, text = "Ready", "READY!"
-	else
-		state, text = "Charging", string.format("%d%%", math.floor(charge / max * 100))
-	end
-	if od.Label.Text ~= text then
-		od.Label.Text = text
-	end
-	od.Fill.Size = UDim2.fromScale(0.86, if state == "Charging" then 0.9 * charge / max else 0)
-	od.Fill.Visible = state == "Charging" and charge > 0
-	if od.State ~= state then
-		od.State = state
-		-- UI LOCK: the square keeps the one HUD look in every state; its ring, its label and the bolt carry the state
-		-- (charging: dimmed bolt over the rising gold fill; ready: gold; active: purple)
-		local c = if state == "Active" then UITheme.Gradients.Purple[1] elseif state == "Ready" then C.Gold else C.White
-		od.Ring.Color = c
-		od.Ring.Transparency = if state == "Charging" then 0.55 else 0
-		od.Label.TextColor3 = c
-		if od.Bolt and od.Bolt:IsA("ImageLabel") then
-			od.Bolt.ImageColor3 = if state == "Active" then Color3.fromRGB(205, 150, 255) elseif state == "Ready" then Color3.new(1, 1, 1) else Color3.fromRGB(165, 175, 195)
-		end
-		if od.Pulse then
-			od.Pulse:Cancel()
-			od.Pulse = nil
-		end
-		od.Glow.Size = UDim2.fromScale(1.16, 1.16)
-		od.Glow.Visible = state == "Ready"
-		if state == "Ready" and UITheme.pulse then -- gentle glow breathing behind the button (the button keeps its press feel)
-			od.Pulse = UITheme.pulse(od.Glow, { period = 1.2, scale = 1.07 })
-		end
-	end
-end
-HUDController.PaintOverdrive = paintOverdrive
-
-local function updateOverdrive()
-	if right.OD then
-		paintOverdrive(right.OD)
-	end
-end
-
-local function onOverdrivePressed()
-	local lp = Players.LocalPlayer
-	local charge = tonumber(lp:GetAttribute("OverdriveCharge")) or 0
-	local remaining = tonumber(lp:GetAttribute("OverdriveRemaining")) or 0
-	if remaining > 0 then
-		toast("Info", { Text = "Overdrive is on: " .. UITheme.fmtClock(remaining) .. " left" })
-	elseif charge >= EventsConfig.Overdrive.Max then
-		hubAction("ActivateOverdrive", nil)
-	else
-		toast("Info", { Text = string.format("Overdrive charges as you fly (%d%%)", math.floor(charge / EventsConfig.Overdrive.Max * 100)) })
-	end
-end
-HUDController.PressOverdrive = onOverdrivePressed -- Day 17: DynamicHUD's flight button and its E / Y keys
-
--- Overdrive button. UI LOCK: the one HUD look (UITheme.candyButton Tile, as the Shop / Index / Pets squares): a gold
--- fill rises inside the glass while it charges, the ring, the label and a glow turn gold at 100 and purple with a
--- timer while it runs. No bare-bolt variant, no candy tile (see paintOverdrive).
--- Day 17: one builder for the hub button and DynamicHUD's flight button; returns the table paintOverdrive paints.
-local function overdriveButton(parent)
-	local holder = UITheme.frame(parent, { Name = "OverdriveHolder", Transparency = 1, ZIndex = 4 })
-	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = 0.4, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
-	UITheme.corner(glow, 0.3)
-	local btn = UITheme.candyButton(holder, { Name = "Overdrive", Text = "0%", Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.18, ZIndex = 5, OnActivated = onOverdrivePressed })
-	local label = btn:FindFirstChild("Label")
-	label.Size = UDim2.fromScale(1.08, 0.32) -- over the bottom edge, as the left column's names
-	label.Position = UDim2.fromScale(0.5, 0.88)
-	label.ZIndex = btn.ZIndex + 6
-	local fill = UITheme.frame(btn, { Name = "Charge", Anchor = Vector2.new(0.5, 1), AnchorReason = "fills upward from the bottom", Position = UDim2.fromScale(0.5, 0.95), Size = UDim2.fromScale(0.86, 0), Color = C.Gold, Transparency = 0.45, ZIndex = btn.ZIndex + 1, Visible = false })
-	UITheme.corner(fill, 0.16)
-	local bolt = UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = UDim2.fromScale(0.74, 0.74), Position = UDim2.fromScale(0.5, 0.42), ZIndex = btn.ZIndex + 3 })
-	return { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Ring = btn.Rim:FindFirstChildOfClass("UIStroke"), Bolt = bolt:FindFirstChild("Image") }
-end
-HUDController.OverdriveButton = overdriveButton
+-- Day 21: paintOverdrive / updateOverdrive / onOverdrivePressed / overdriveButton (PaintOverdrive, PressOverdrive,
+-- OverdriveButton) are gone with the hub Overdrive button; DynamicHUD builds and paints the flight dash button.
 
 local function updateRested()
 	if not right.Rested then
@@ -360,7 +280,7 @@ local function buildRight(parent)
 		-- Day 18 (owner: "remove the drop odds page"): the Luck line is a plain readout, nothing opens from it
 	end
 
-	right.OD = overdriveButton(g)
+	-- Day 21: no hub Overdrive button (right.OD)
 
 	-- Rested Bonus card
 	local card = UITheme.frame(g, { Name = "Rested", Color = C.Charcoal, ZIndex = 4, Visible = false })
@@ -385,7 +305,10 @@ end
 -- bold white across the icon's foot, no names. Ours: the Sky Event (star rimmed in its colour, or a grey clock counting
 -- to the next one), the Surge (rimmed in its section's colour), the personal boost and Overdrive. It replaces Day 16's
 -- one Snipe line under the money stack; the coach line stays above it, banners and toasts go under it.
-local DISC, DISC_GAP, CAP_PAD = 0.082, 0.012, 0.012 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
+-- Day 21 (owner: "now the dynamic island UI looks way too large" / "make the margin between the top and the island
+-- smaller"): discs 0.082 -> 0.062, the capsule 0.025 -> 0.008 below the top edge, touch text floor 14 -> 12 px.
+local DISC, DISC_GAP, CAP_PAD = 0.062, 0.01, 0.009 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
+local ISLAND_TOP, TOUCH_TEXT_PX = 0.008, 12
 local EVENT_SLOTS = { "icon_star", "icon_timer", "icon_cash", "icon_luck", "icon_overdrive" } -- left to right
 
 -- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
@@ -468,11 +391,11 @@ local function layoutEvents(mt)
 		end
 	end
 	local n = #list
-	local s = if mt.Touch then math.clamp(14 / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays >= 14 px
+	local s = if mt.Touch then math.clamp(TOUCH_TEXT_PX / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays readable
 	local d, gap, pad = DISC * s, DISC_GAP * s, CAP_PAD * s
 	local div = if nTimed > 0 and n > nTimed then gap * 2 else 0
 	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div, d * 1.18 + 2 * pad
-	local top = 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0) -- under the coach line (or the offer card)
+	local top = ISLAND_TOP + (if coach.H > 0 then coach.H + 0.012 else 0) -- under the coach line (or the offer card)
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
 	local target = UDim2.fromScale(math.max(w, 0.01), h)
 	if events.Inner.Visible and g.Size ~= target and not (UITheme.Motion and UITheme.Motion.reduced) and g.Size.X.Scale > 0.02 then
@@ -495,6 +418,69 @@ local function layoutEvents(mt)
 	events.Divider.Visible = div > 0
 	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
 	events.Height = h
+	events.Top = top
+end
+
+-- Day 21 (owner: "There should be a ability to see events / status effects you currently have on when you hover
+-- them"): hovering a disc (mouse) or tapping it (touch, 2.5 s) opens a small dark card under the island with the
+-- effect's name in its colour, what it does and its time left. events.Info[frame] = { Title, Body, Color, Ends? }.
+local function placeTip()
+	local tip, frame = events.Tip, events.TipFor
+	if not tip then
+		return
+	end
+	local info = frame and events.Info[frame]
+	if not info or not frame.Visible or not events.Inner.Visible then
+		tip.Visible = false
+		return
+	end
+	local par = tip.Parent
+	local pa = par.AbsoluteSize
+	if pa.X <= 0 or pa.Y <= 0 then
+		return
+	end
+	local fa, fs = frame.AbsolutePosition, frame.AbsoluteSize
+	local th = math.max(events.Height or 0.08, 0.07) * 1.15
+	local tw = th * 3.3 -- RelativeYY: both are shares of the screen height
+	local half = tw * pa.Y / pa.X / 2
+	local cx = math.clamp((fa.X + fs.X / 2 - par.AbsolutePosition.X) / pa.X, half + 0.01, 1 - half - 0.01)
+	tip.Size = UDim2.fromScale(tw, th)
+	tip.Position = UDim2.fromScale(cx, (events.Top or ISLAND_TOP) + (events.Height or 0.08) + 0.012)
+	events.TipTitle.Text = info.Title
+	events.TipTitle.TextColor3 = info.Color or C.Gold
+	local body = info.Body
+	if info.Ends then
+		body ..= "  ·  " .. shortTime(info.Ends - workspace:GetServerTimeNow()) .. " left"
+	end
+	events.TipBody.Text = body
+	tip.Visible = true
+end
+
+local function hookTip(frame)
+	frame.MouseEnter:Connect(function()
+		events.TipFor = frame
+		placeTip()
+	end)
+	frame.MouseLeave:Connect(function()
+		if events.TipFor == frame then
+			events.TipFor = nil
+			placeTip()
+		end
+	end)
+	frame.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.Touch then
+			events.TipFor = frame
+			placeTip()
+			local token = {}
+			events.TipToken = token
+			task.delay(2.5, function()
+				if events.TipToken == token and events.TipFor == frame then
+					events.TipFor = nil
+					placeTip()
+				end
+			end)
+		end
+	end)
 end
 
 -- inLayout: called from the layout pass (no second pass when the disc set changed)
@@ -510,24 +496,24 @@ local function updateEvents(inLayout)
 		if st.activeEvent then
 			local ev = majorById(st.activeEvent)
 			if ends > now then
-				want[1] = { shortTime(ends - now), if ev then ev.Color else C.Gold, ends - now }
+				want[1] = { shortTime(ends - now), if ev then ev.Color else C.Gold, ends - now, ev and ev.Name or "SKY EVENT", string.format("+%d%% luck for everyone", math.floor((ev and ev.LuckAdd or 0) * 100 + 0.5)), ends }
 			end
 		elseif ends > now then
-			want[2] = { shortTime(ends - now), C.Silver, ends - now } -- the clock to the next Sky Event
+			want[2] = { shortTime(ends - now), C.Silver, ends - now, "NEXT SKY EVENT", "Luck boost for the whole server", ends } -- the clock to the next Sky Event
 		end
 		local surgeEnds = tonumber(st.surgeEndsAtUnix) or 0
 		if st.surgeZoneId and surgeEnds > now then
 			local z = ZonesConfig.Get(tonumber(st.surgeZoneId) or 0)
-			want[3] = { shortTime(surgeEnds - now), if z then z.Colors.Accent else C.Cash, surgeEnds - now }
+			want[3] = { shortTime(surgeEnds - now), if z then z.Colors.Accent else C.Cash, surgeEnds - now, "SURGE", string.format("x%s money, +%d%% luck landing in %s", tostring(EventsConfig.Surge.StardustMult), math.floor(EventsConfig.Surge.LuckAdd * 100 + 0.5), if z then tostring(z.Name) else "its section"), surgeEnds }
 		end
 		local pb = st.personalBoost
 		if type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
-			want[4] = { shortTime(pb.EndsAtUnix - now), C.Gold, pb.EndsAtUnix - now }
+			want[4] = { shortTime(pb.EndsAtUnix - now), C.Gold, pb.EndsAtUnix - now, if pb.Name and pb.Name ~= "" then pb.Name else "LUCKY GUST", string.format("+%d%% luck", math.floor((tonumber(pb.LuckAdd) or 0) * 100 + 0.5)), pb.EndsAtUnix }
 		end
 	end
 	local od = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
 	if od > 0 then
-		want[5] = { shortTime(od), UITheme.Gradients.Purple[1], od }
+		want[5] = { shortTime(od), UITheme.Gradients.Purple[1], od, "OVERDRIVE", "Boost active", now + od }
 	end
 	local shown, key = {}, ""
 	for i, slot in events.Slots do
@@ -540,6 +526,7 @@ local function updateEvents(inLayout)
 				slot.Label.Text = data[1]
 			end
 			slot.Rim.Color = data[2]
+			events.Info[slot.Frame] = { Title = data[4], Body = data[5], Color = data[2], Ends = data[6] }
 			-- the ring runs down from the longest time this boost has shown since it started
 			local left = tonumber(data[3]) or 0
 			events.Max[i] = math.max(events.Max[i] or 0, left)
@@ -558,6 +545,10 @@ local function updateEvents(inLayout)
 		if lm.Frame.Visible and UITheme.pop then
 			UITheme.pop(lm.Frame, 0.8, 0.3)
 		end
+	end
+	events.Info[lm.Frame] = { Title = "LUCK " .. lt, Body = "Rarer pets in your rescues", Color = Color3.fromRGB(110, 230, 120) }
+	if events.TipFor then
+		placeTip()
 	end
 	-- while training, its counter owns the top centre
 	events.Inner.Visible = Players.LocalPlayer:GetAttribute("Training") ~= true
@@ -587,12 +578,23 @@ local function buildEvents(parent)
 	luck.Frame.Icon.Size = UDim2.fromScale(1.08, 1.08) -- the clover fills 74 % of its image: this makes it as wide as a disc
 	events.Mods[1] = luck
 	events.Slots = {}
+	events.Info = {}
 	for i, icon in EVENT_SLOTS do
 		local slot = HUDController.BoostDisc(inner, icon, 4)
 		slot.Frame.Name = "Disc" .. i
 		slot.Frame.Visible = false
 		events.Slots[i] = slot
+		hookTip(slot.Frame)
 	end
+	hookTip(luck.Frame)
+	-- Day 21: the hover card (see placeTip)
+	local tip = UITheme.frame(parent, { Name = "EventTip", Color = Color3.fromRGB(14, 15, 22), Transparency = 0.04, Anchor = Vector2.new(0.5, 0), AnchorReason = "hangs under the boost capsule", ZIndex = 6, Visible = false })
+	tip.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	UITheme.corner(tip, 0.22)
+	UITheme.outline(tip, { LightAlpha = 0.22 })
+	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", Size = UDim2.fromScale(0.9, 0.42), Position = UDim2.fromScale(0.5, 0.31), ZIndex = 7, Stroke = 0.1 })
+	events.TipBody = UITheme.label(tip, { Name = "Body", Text = "", Size = UDim2.fromScale(0.9, 0.3), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 7, Stroke = 0.06, Color = Color3.fromRGB(225, 228, 240) })
+	events.Tip = tip
 end
 
 ---------------------------------------------------------------------------------------------------------- badges
@@ -1181,8 +1183,7 @@ function HUDController.Init(ctx)
 	S.ProfileChanged:Connect(updateBadges)
 
 	lp:GetAttributeChangedSignal("EffectiveLuck"):Connect(updateLuck)
-	lp:GetAttributeChangedSignal("OverdriveCharge"):Connect(updateOverdrive)
-	lp:GetAttributeChangedSignal("OverdriveRemaining"):Connect(updateOverdrive)
+	-- Day 21: no OverdriveCharge / OverdriveRemaining listeners (the hub Overdrive button is gone)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("SaluteBuffEndsUnix"):Connect(updateBuff)
 	for _, attr in { "Stardust", "WingTier", "DataLoaded", "PetCount", "BagCapacity" } do
@@ -1195,8 +1196,7 @@ function HUDController.Init(ctx)
 
 	applySettings()
 	updateLuck()
-	updateOverdrive()
-	updateRested()
+	updateRested() -- Day 21: no updateOverdrive (hub button gone)
 	updateBuff()
 	updateBadges()
 	updateEvents()
@@ -1228,8 +1228,7 @@ function HUDController.Start(ctx)
 		task.wait(1)
 		local ok, err = pcall(function()
 			updateEvents()
-			updateOverdrive()
-			updateBadges()
+			updateBadges() -- Day 21: no updateOverdrive (hub button gone)
 			updateBuff()
 		end)
 		if not ok then

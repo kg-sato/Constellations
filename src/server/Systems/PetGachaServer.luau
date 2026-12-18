@@ -347,7 +347,9 @@ end
 function PetGachaServer.MaskOffer(offer: Offer): Info
 	local slots = {}
 	for i, c in offer.Candidates do
-		slots[i] = { Slot = i, SizeTier = c.SizeTier, Scale = c.Scale, TeaserOneIn = c.Teaser }
+		-- Day 21 (owner: "Trapped pets should be a silhouette"): the species rides along so the cage shows the pet's own
+		-- black silhouette; rarity, variant and odds stay hidden until the reveal
+		slots[i] = { Slot = i, SpeciesId = c.SpeciesId, SizeTier = c.SizeTier, Scale = c.Scale, TeaserOneIn = c.Teaser }
 	end
 	return {
 		Phase = "Offer", RunId = offer.RunId, MaxPicks = offer.MaxPicks, SaveAllOffered = offer.SaveAllOffered,

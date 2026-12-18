@@ -29,6 +29,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local ShopScreen = {}
@@ -72,11 +73,12 @@ local PASS_GROUPS = {
 	{ Title = "Pets", Keys = { "MultiPet", "VIP" } },
 	{ Title = "Money", Keys = { "DoubleStardust" } },
 }
-local BOOSTS = { "LuckPotion15", "InstantOverdrive", "ServerSkyEvent" }
+-- Day 21: InstantOverdrive is off sale: the charge is now the in-flight dash, filled by golden rings each flight
+local BOOSTS = { "LuckPotion15", "ServerSkyEvent" }
 -- the hero carousel's pages, in order (StarterBundle only while it can be bought; a pass once owned drops out)
 local HEROES = { "StarterBundle", "MultiPet", "ServerSkyEvent", "VIP" }
 -- the promo cards beside the carousel: the first two of these that are not owned
-local PROMO = { "LuckPotion15", "DoubleStardust", "AutoLaunch", "InstantOverdrive" }
+local PROMO = { "LuckPotion15", "DoubleStardust", "AutoLaunch" }
 
 local priceCache = {} -- "Pass:<id>" / "Product:<id>" -> live Robux price, kept for the session
 local ownedCache = {} -- pass key -> true (display only: the server re-checks every purchase)
@@ -168,21 +170,108 @@ end
 ------------------------------------------------------------------------------------------------------------ the look
 -- A bright offer card: a face lit from the top that slowly breathes (its gradient turns a few degrees back and forth),
 -- a turning sunburst and a soft light behind its picture (at rx, ry), a crisp thin edge. Clips its effects.
+-- Day 21 (owner: "you can see the borders of rounded items", "the look is just a glow, it should be creative,
+-- abstract and on theme"). The moving art sits in a CanvasGroup with the card's corner: ClipsDescendants cuts square
+-- and ignores UICorner, which showed the square corners of the rays. The art is the game's flight from sky to space:
+-- cloud puffs drifting along the bottom, a turning orbit ring with a planet behind the picture, and a constellation
+-- whose stars twinkle, instead of a sunburst and a glow.
+local function spin(inst, seconds)
+	if reduced() then
+		return
+	end
+	local tw = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = inst.Rotation + 360 })
+	tw:Play()
+	inst.Destroying:Connect(function()
+		tw:Cancel()
+	end)
+end
+local function dot(parent, x, y, size, alpha, z)
+	local d = UITheme.frame(parent, { Name = "Dot", Color = C.White, Transparency = alpha, Size = UDim2.fromScale(size, size), Position = UDim2.fromScale(x, y), ZIndex = z })
+	d.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	UITheme.corner(d, 0.5)
+	return d
+end
+local function artLayer(f)
+	local art = Instance.new("CanvasGroup")
+	art.Name = "Art"
+	art.AnchorPoint = Kit.CENTER
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(1, 1)
+	art.BackgroundTransparency = 1
+	art.ZIndex = f.ZIndex
+	UITheme.corner(art, 0.07)
+	art.Parent = f
+	return art
+end
+local function skyArt(art, rx, ry, seed)
+	local z = art.ZIndex
+	local rng = Random.new(seed)
+	-- the orbit: a thin ring round the picture's spot, a small planet riding it
+	for i, r in { 1.15, 1.7 } do
+		local ring = UITheme.frame(art, { Name = "Orbit" .. i, Transparency = 1, Size = UDim2.fromScale(r, r), Position = UDim2.fromScale(rx, ry), ZIndex = z })
+		ring.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		ring.Rotation = rng:NextNumber(0, 360)
+		UITheme.corner(ring, 0.5)
+		local st = UITheme.stroke(ring, 0.006, C.White, Enum.ApplyStrokeMode.Border)
+		st.Transparency = 0.72 + i * 0.06
+		dot(ring, 0.5, 0, 0.07 / i, 0.15, z)
+		spin(ring, 14 + i * 9)
+	end
+	-- cloud puffs along the bottom, drifting
+	for i = 1, 4 do
+		local sz = rng:NextNumber(0.32, 0.55)
+		local x = (i - 0.5) / 4 + rng:NextNumber(-0.06, 0.06)
+		local puff = dot(art, x, 1.02 - sz * 0.25, sz, 0.8, z)
+		loop(puff, rng:NextNumber(2.6, 4), { Position = UDim2.fromScale(x + 0.035, 1.0 - sz * 0.25) }, rng:NextNumber(0, 1.5))
+	end
+	-- a constellation on the side away from the picture: 5 stars joined by faint lines
+	local side = if rx > 0.5 then 0.22 else 0.78
+	local pts = {}
+	for i = 1, 5 do
+		pts[i] = Vector2.new(side + rng:NextNumber(-0.17, 0.17), 0.12 + (i - 1) * 0.11 + rng:NextNumber(-0.03, 0.03))
+	end
+	local lines = {}
+	for i = 1, 4 do
+		local l = UITheme.frame(art, { Name = "Line" .. i, Color = C.White, Transparency = 0.7, ZIndex = z })
+		lines[i] = l
+	end
+	local function draw()
+		local a = art.AbsoluteSize
+		if a.X <= 0 or a.Y <= 0 then
+			return
+		end
+		for i, l in lines do
+			local p0, p1 = pts[i] * a, pts[i + 1] * a
+			local mid, dv = (p0 + p1) / 2, p1 - p0
+			l.Position = UDim2.fromScale(mid.X / a.X, mid.Y / a.Y)
+			l.Size = UDim2.fromScale(dv.Magnitude / a.X, math.max(1.5, a.Y * 0.006) / a.Y)
+			l.Rotation = math.deg(math.atan2(dv.Y, dv.X))
+		end
+	end
+	draw()
+	art:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
+	for i, pt in pts do
+		local s = dot(art, pt.X, pt.Y, if i == 1 then 0.05 else 0.032, 0.1, z + 1)
+		loop(s, rng:NextNumber(0.8, 1.4), { BackgroundTransparency = 0.6 }, rng:NextNumber(0, 1))
+	end
+end
 local function face(parent, rect, pair, rx, ry, glow)
 	local f = UITheme.frame(parent, { Name = "Face", ZIndex = parent.ZIndex + 1 })
 	Kit.place(f, rect[1], rect[2], rect[3], rect[4])
 	local g = UITheme.gradient(f, { UITheme.shade(pair[1], 0.12), pair[2] }, 80)
 	loop(g, 3.2, { Rotation = 100 })
 	UITheme.corner(f, 0.07)
-	f.ClipsDescendants = true
-	UITheme.edge(f, 0.002, 1.5, C.Black)
-	UITheme.rays(f, { Alpha = 0.22, Size = 2.4, Position = UDim2.fromScale(rx, ry), Spin = 24, ZIndex = f.ZIndex })
-	UITheme.glow(f, UDim2.fromScale(rx, ry), UDim2.fromScale(glow or 1.1, glow or 1.1), C.White, 0.5, f.ZIndex)
+	UITheme.outline(f, { LightAlpha = 0.5 })
+	local art = artLayer(f)
+	skyArt(art, rx, ry, math.floor(rx * 997 + ry * 131 + (glow or 1) * 71))
+	-- a soft light behind the picture only (was a strong glow over a sunburst)
+	UITheme.glow(art, UDim2.fromScale(rx, ry), UDim2.fromScale((glow or 1.1) * 0.75, (glow or 1.1) * 0.75), C.White, 0.28, art.ZIndex)
 	return f
 end
 
 -- moving diagonal stripes over a card (the passes' "moving unique background"): a light band pattern that drifts
 local function stripes(f, alpha)
+	f = f:FindFirstChild("Art") or f
 	local s = UITheme.frame(f, { Name = "Stripes", Color = C.White, Transparency = 0, ZIndex = f.ZIndex })
 	s.Size = UDim2.fromScale(2.2, 2.2)
 	local g = Instance.new("UIGradient")
@@ -206,6 +295,7 @@ end
 
 -- a few twinkling stars on a card
 local function twinkles(f, n, z)
+	f = f:FindFirstChild("Art") or f
 	local rng = Random.new(#f:GetFullName() * 7919)
 	for i = 1, n do
 		local s = UITheme.icon(f, "icon_star", { Name = "Twinkle" .. i, Size = UDim2.fromScale(0.07, 0.07), Position = UDim2.fromScale(rng:NextNumber(0.08, 0.92), rng:NextNumber(0.08, 0.6)), ZIndex = z })
@@ -345,7 +435,25 @@ function ShopScreen.Build(body, args, api)
 			local back = UITheme.frame(cell, { Name = "Back", Color = C.Black, Transparency = 0.7, ZIndex = z })
 			UITheme.corner(back, 0.14)
 			if it.Pet then
-				Kit.petPicture(Kit.viewport(cell, "View", nil, z + 1), it.Pet, "Normal", it.Mut or "None", false)
+				-- Day 21 (owner: "advertised pets need a unique animation or highlight"): the pet turns on its stand
+				-- (a live preview, not a still), bobs, and a ring of light runs round it
+				local halo = UITheme.frame(cell, { Name = "Halo", Transparency = 1, Size = UDim2.fromScale(0.86, 0.86), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z })
+				halo.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				UITheme.corner(halo, 0.5)
+				local hs = UITheme.stroke(halo, 0.03, C.White, Enum.ApplyStrokeMode.Border)
+				local hg = Instance.new("UIGradient")
+				hg.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Kit.rarityColor(PetsConfig.Get(it.Pet) and PetsConfig.Get(it.Pet).Rarity or "Rare")), ColorSequenceKeypoint.new(0.5, C.White), ColorSequenceKeypoint.new(1, Kit.rarityColor(PetsConfig.Get(it.Pet) and PetsConfig.Get(it.Pet).Rarity or "Rare")) })
+				hg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.5, 0.9), NumberSequenceKeypoint.new(1, 0.1) })
+				hg.Parent = hs
+				spin(hg, 2.4 + i * 0.3)
+				local vf = Kit.viewport(cell, "View", nil, z + 1)
+				local stop = Kit.petPreview(vf, it.Pet, "Normal", it.Mut or "None")
+				if stop then
+					bag.add(stop)
+				else
+					Kit.petPicture(vf, it.Pet, "Normal", it.Mut or "None", false)
+				end
+				loop(cell, 1.3 + i * 0.15, { Position = cell.Position - UDim2.fromScale(0, 0.03) }, i * 0.25)
 			elseif it.Wing then
 				Kit.wingPicture(Kit.viewport(cell, "View", nil, z + 1), it.Wing, 1.3)
 			else
@@ -620,10 +728,11 @@ function ShopScreen.Build(body, args, api)
 		Kit.place(f, rect[1], rect[2], rect[3], rect[4])
 		UITheme.gradient(f, { UITheme.shade(art.Face[1], 0.1), art.Face[2] }, 90)
 		UITheme.corner(f, 0.07)
-		f.ClipsDescendants = true
-		UITheme.edge(f, 0.002, 1.5, C.Black)
-		stripes(f, 0.12)
-		UITheme.glow(f, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(1.2, 1.2), C.White, 0.45, f.ZIndex)
+		UITheme.outline(f, { LightAlpha = 0.5 }) -- Day 21: rounded clip via the art layer (see face)
+		local artL = artLayer(f)
+		stripes(f, 0.1)
+		skyArt(artL, 0.5, 0.36, #key * 131)
+		UITheme.glow(artL, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(0.9, 0.9), C.White, 0.3, f.ZIndex)
 		local z = f.ZIndex + 2
 		local w, h = rect[3] * boxW, rect[4] * passPx * 0.86
 		local icon = UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(0.4 * h / w, 0.4), Position = UDim2.fromScale(0.5, 0.36), ZIndex = z })

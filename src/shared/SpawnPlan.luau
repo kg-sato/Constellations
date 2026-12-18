@@ -43,6 +43,10 @@ SpawnPlan.STATIC_CLOUD_SEED = 2700
 SpawnPlan.MAX_OX = CorridorMath.HALF_WIDTH * 0.55
 SpawnPlan.MAX_OY = CorridorMath.HALF_HEIGHT * 0.55
 SpawnPlan.CLOUD_STAMINA_PENALTY = 0.15 -- -15% of the run's stamina (client-side; GDD step 3)
+-- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): FlightServer pays each golden ring
+-- what this many studs of landing distance pay in the ring's section (zone StardustPerStud), about 2-3 % of a section's
+-- landing pay; a first number for the pre-launch balance pass.
+SpawnPlan.RING_PAY_STUDS = 15
 
 -- a Stardust pickup pays its whole part now and carries the fraction to the next one, so a run pays floor(sum) like
 -- Day 2 (the x 2/3 amounts are not whole: three 16.67 feathers pay 16 + 17 + 17 = 50, not 3 x 16 = 48)

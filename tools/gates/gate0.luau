@@ -445,9 +445,9 @@ local okAll, err = pcall(function()
 			end
 			for s, slot in mask.Slots do
 				local c = fake[s]
-				keysOk = keysOk and keysOf(slot) == "Scale,SizeTier,Slot,TeaserOneIn" and slot.Slot == s
-				for _, v in slot do
-					valuesOk = valuesOk and type(v) ~= "table" and v ~= c.SpeciesId and v ~= c.Rarity and v ~= c.MutMod and v ~= c.OneIn and v ~= c.Chance
+				keysOk = keysOk and keysOf(slot) == "Scale,SizeTier,Slot,SpeciesId,TeaserOneIn" and slot.Slot == s and slot.SpeciesId == c.SpeciesId
+				for k, v in slot do -- Day 21: the species is shown as a silhouette; nothing else of the pet is
+					valuesOk = valuesOk and type(v) ~= "table" and (k == "SpeciesId" or v ~= c.SpeciesId) and v ~= c.Rarity and v ~= c.MutMod and v ~= c.OneIn and v ~= c.Chance
 				end
 				sizeOk = sizeOk and slot.SizeTier == c.SizeTier and slot.Scale == PetsConfig.Sizes[c.SizeTier].Scale
 				local shown, teaser = LuckMath.ShownOneIn(c.OneIn, c), slot.TeaserOneIn
@@ -457,8 +457,8 @@ local okAll, err = pcall(function()
 			end
 		end
 	end
-	check("rescue: a masked offer has only Phase, RunId, MaxPicks, SaveAllOffered, Tutorial, Expires and 3 slots of Slot, SizeTier, Scale, TeaserOneIn", keysOk, made .. " pets")
-	check("rescue: a masked offer carries no species, rarity, variant, odds or table of the pets", valuesOk)
+	check("rescue: a masked offer has only Phase, RunId, MaxPicks, SaveAllOffered, Tutorial, Expires and 3 slots of Slot, SpeciesId, SizeTier, Scale, TeaserOneIn", keysOk, made .. " pets")
+	check("rescue: a masked offer carries no rarity, variant, odds or table of the pets (the species only as its own key)", valuesOk)
 	check("rescue: a masked slot shows the pet's real size", sizeOk)
 	check("rescue: a teaser is a whole number, 35-70 % of the shown 1 in N, at least 1", teaserOk and lowest >= 1, "lowest " .. tostring(lowest))
 	local tiny = Gacha.NewOffer("t", 1, { { SpeciesId = "?", Rarity = "?", SizeTier = "Normal", MutMod = "None", OneIn = 1.01, Chance = 0.99 },

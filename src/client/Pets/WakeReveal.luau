@@ -21,6 +21,7 @@ local RevealUI = require(Client:WaitForChild("UI"):WaitForChild("RevealUI") :: M
 local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
 local RescueCages = require((script.Parent :: Instance):WaitForChild("RescueCages", 10) :: ModuleScript) :: any
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
+local SizeBeat = require((script.Parent :: Instance):WaitForChild("SizeBeat", 10) :: ModuleScript) :: any
 
 local M = {}
 
@@ -509,6 +510,15 @@ function M.New(env: Env): any
 		-- the cages fill the picture; the player stands in front of them, nearer the camera
 		return fit(Vector3.new(0, h * 0.5, z), w, h, rad(8), rad(11), 50), 50
 	end
+	-- Day 21: SizeBeat's shot of a big pet growing out of its cage (place, set space): close while it is small, pulled
+	-- back as it grows (SizeBeat.Grown), from the player's side
+	local function shotGrow(p: Pet, place: Vector3): () -> (CFrame, number)
+		local yaw = math.atan2(-place.X, -place.Z) + rad(12)
+		return function()
+			local f = SizeBeat.Grown()
+			return fit(place + UP * (0.5 * p.ext.Y * f), (p.len * 1.15 + 1) * f + 1.5, (p.ext.Y * 1.15 + 0.6) * f + 1, yaw, rad(10), 45), 45
+		end
+	end
 	local orbit = 0
 	local function shotPet(p: Pet): () -> (CFrame, number)
 		return function()
@@ -852,10 +862,15 @@ function M.New(env: Env): any
 			WakeSets.Clear(if W.Phase ~= "end" and last then last.Position else cam.CFrame.Position, seeing, if vT < 0.1 then 1 else dt)
 		end
 		if cages then
+			-- Day 21 (owner: "the 1 in ??? ... only appear after the player wakes up"): the teasers wait for the blink's end
+			if W.Phase == "rescue" or (W.Phase == "wake" and t >= LIDS[#LIDS][1]) then
+				cages.Wake()
+			end
 			cages.Step(dt)
 		end
 		WakeSets.Step(dt)
 		RevealBeats.Step(dt)
+		SizeBeat.Step(dt)
 		if env.stage then
 			env.stage.Step(dt, if W.Phase == "fall" then pos else at(0, 3, -4), if W.Phase == "fall" then 85 * clamp(t / 0.8, 0, 1) else 0)
 		end
@@ -966,7 +981,7 @@ function M.New(env: Env): any
 			offer = nil
 		end
 		if offer then
-			cages = RescueCages.New(set, offer.Slots, calm, sfx)
+			cages = RescueCages.New(set, offer.Slots, calm, sfx, env.pvc) -- Day 21: pvc builds the species' silhouettes
 			cagePlaces = table.clone(cages.Place)
 			local c = Vector3.zero
 			for _, q in cages.Place do
@@ -1197,6 +1212,24 @@ function M.New(env: Env): any
 			table.insert(list2, { 1.8, function()
 				focusAt = nil
 			end })
+			-- Day 21 (owner: "a reveal animation for larger pets, similar to the throw food for animals"): the biggest saved
+			-- pet of Large or more grows out of its broken cage in pumps (SizeBeat); everything after waits for it
+			local big: number, grow: any = 0, nil
+			for k, q in pets do
+				local g = SizeBeat.For(q.data, calm)
+				if g and (not grow or g.Rank > grow.Rank) then
+					big, grow = k, g
+				end
+			end
+			if grow then
+				local q = pets[big]
+				SizeBeat.Play(grow, { data = q.data, model = q.model, pvc = env.pvc, stage = env.stage, sfx = sfx, ui = env.ui, calm = calm })
+				look(shotGrow(q, set:PointToObjectSpace(feetOf(q))), if calm then 0.6 else 0.35) -- where it came out of its cage
+				for _, c in list2 do
+					c[1] += grow.Secs
+				end
+				setAt += grow.Secs
+			end
 			t = 0 -- the reveal's clock starts at the result
 			run(list2, 0)
 			top = pets[1]
@@ -1248,6 +1281,7 @@ function M.New(env: Env): any
 		RescueUI.Hide(true)
 		W.Phase = "end"
 		RevealBeats.Stop(0.5)
+		SizeBeat.Stop() -- Day 21: a skip mid-growth shows the pet at its full size
 		seen(true)
 		effects(false)
 		lidsAt = 1
@@ -1334,6 +1368,7 @@ function M.New(env: Env): any
 		dead = true
 		effects(false)
 		RevealBeats.Stop(0)
+		SizeBeat.Stop()
 		if char.Parent then
 			seen(true)
 		end
