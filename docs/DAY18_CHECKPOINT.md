@@ -55,7 +55,7 @@ clear it, so prefer the handoff copies). Briefs: `qa/tmp/handoff/BRIEF_*.md`.
 | Pets 14, 15, 16 | `tools/art/pets11/s14.py` .. `s16.py`, snippets in `qa/tmp/handoff/wave4/` | done: `reports/pets_14.md`, `pets_15.md`, `pets_16.md` |
 | Section code 13-16 | private copy, saved as `qa/tmp/handoff/code/work/` against `code/base/` | done: `reports/code.md` |
 | Section VFX | private copy `wave4/vfx_work/` against `wave4/vfx_base/`, `tools/art/vfx_textures.py --day18`, report `wave4/VFX_REPORT.md` | running |
-| Cutscenes for the 12 top pets | private copy `wave4/beats_work/` against `wave4/beats_base/` (`RevealBeats.luau`) | running |
+| Cutscenes for the 12 top pets | private copy, saved as `qa/tmp/handoff/beats/work/` against `beats/base/` (`RevealBeats.luau`) | done: `reports/cutscenes.md` |
 
 Two chats must not integrate at the same time. If the next chat takes over, the old chat only records reports.
 
@@ -67,7 +67,7 @@ Two chats must not integrate at the same time. If the next chat takes over, the 
    `C:/Users/kgsat/Documents/Roblox/Vendor/luau/luau-compile.exe --binary <file>` and run
    `python tools/gates/section_tables.py` (wants `17 tables x 16 sections`). It also carries gate0's section checks,
    number suffixes above Qa and the 650 studs/s limits.
-2. **Cutscenes:** merge `beats_work/` against `beats_base/` the same way (`RevealBeats.luau`, maybe `RevealStage.luau`).
+2. **Cutscenes:** merge `qa/tmp/handoff/beats/work/` against `beats/base/` the same way (only `RevealBeats.luau` changed).
 3. **VFX:** merge `vfx_work/` against `vfx_base/` (`CorridorVFXClient.luau`, `FXKit.luau`). For the ambience block of
    `CorridorVFXClient.luau` the VFX worker's version wins over the code worker's plain rows for 13-16. Then make and
    upload its textures: `python tools/art/vfx_textures.py --day18`, `python tools/vfx_upload.py` (Studio, Edit).
