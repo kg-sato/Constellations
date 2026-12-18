@@ -50,7 +50,7 @@ clear it, so prefer the handoff copies). Briefs: `qa/tmp/handoff/BRIEF_*.md`.
 | Props 15-16 | `tools/art/sky_props3.py` (new), `assets/models/CorridorProps/` | done: `reports/props_15_16.md` |
 | Walls | `tools/art/section_walls.py`, `assets/models/SectionWalls/` | done: `reports/walls.md` |
 | Props 13-14 | `tools/art/sky_props.py`, `assets/models/CorridorProps/` | running |
-| Wings 13-16 | `tools/art/voxel_wings.py`, `assets/models/VoxelWings/` | running |
+| Wings 13-16 | `tools/art/voxel_wings.py`, `assets/models/VoxelWings/` | done: `reports/wings.md` |
 | Pets 13 (+ the Eternal / Cosmic / Supreme mark helpers in `tools/art/pets11/marks.py`) | `tools/art/pets11/s13.py`, snippets `wave4/s13_styles.luau`, `s13_fallback.luau` | running |
 | Pets 14, 15, 16 | `tools/art/pets11/s14.py` .. `s16.py`, snippets `wave4/s1N_*.luau` | running |
 | Section code 13-16 | private copy `wave4/work/` against `wave4/base/` | running |
