@@ -90,8 +90,13 @@ Two chats must not integrate at the same time. If the next chat takes over, the 
 
 ## 5. How the owner wants the work done (new on Day 18)
 
-- The owner is on the Ultra plan and said "use Max now": workers run at max effort (art and pets on Opus, design-heavy
-  code on Fable).
+- Worker settings (the owner is on Ultra and left the split to Claude after seeing that workers were 88 % of usage):
+  Fable at max effort only for design-heavy or risky code (new systems, VFX and cutscene design, economy, save data,
+  plans); Opus at extra (xhigh) effort for art, pets and mechanical code (table rows and wiring from a written spec);
+  Opus at high effort for reading and research. Split a job before it passes about 80 steps or one area of the code,
+  give each worker a short reading list (one example file, doc sections by number), and have it build and check in
+  batches. About half of a worker's cost is re-reading its own history, so many small workers beat one long one.
+- Coordinate from a fresh chat when the main one is long: a step in a 600k-token chat costs about eight times as much.
 - Grade less deeply: run the gates, look at each thing once, fix clear breaks, list what was not checked. The owner
   does the final checks.
 - Edit repo files with Python (`qa/tmp/handoff/edlib.py`: `R(path, old, new)` wants exactly one match, `save()`); a
