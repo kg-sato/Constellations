@@ -1,12 +1,20 @@
 --!strict
--- LoadingScreen (Day 17, owner: "Add a loading screen"): a LocalScript in ReplicatedFirst, so it is up before anything
--- else replicates. It replaces Roblox's default screen with the game's look (Breeze Valley sky, "Constellation", a
--- progress bar with a spinning star, rotating tips) and waits until the game is ready: the place loaded, the character,
--- the save (DataLoaded), the client controllers (ClientBootstrap's ClientModules attribute) and the hub's assets
--- (ContentProvider: the HubIsland model and the UI icons). Then it sets the LocalPlayer attribute LoadingReady
--- (FlightClient asks for a new player's intro flight on it), holds until that flight is in the air (IntroPending /
--- ActiveState) and fades out. Never blocks: SKIP shows after SKIP_AFTER seconds and every wait gives up at
--- HARD_TIMEOUT. Scale-only layout (sizes are recomputed as scale on every resize), phone and PC.
+-- LoadingScreen (Day 17, owner: "Add a loading screen"; Day 19, owner: "fancier loading screen"): a LocalScript in
+-- ReplicatedFirst, so it is up before anything else replicates. It replaces Roblox's default screen with the game's
+-- look and waits until the game is ready: the place loaded, the character, the save (DataLoaded), the client
+-- controllers (ClientBootstrap's ClientModules attribute) and the hub's assets (ContentProvider: the HubIsland model
+-- and the UI icons). Then it sets the LocalPlayer attribute LoadingReady (FlightClient asks for a new player's intro
+-- flight on it), holds until that flight is in the air (IntroPending / ActiveState) and leaves. Never blocks: SKIP
+-- shows after SKIP_AFTER seconds and every wait gives up at HARD_TIMEOUT.
+-- The look is frames, gradients, outlines and text only (no image, so nothing pops in late): a dawn sky with
+-- twinkling stars, three layers of drifting clouds and a few falling feathers; the title drops in letter by letter and
+-- a shine runs over it now and then; the progress is a constellation that draws itself, one line and one star for each
+-- of the five loading stages, with the stage and the percent under it; the tips cross-fade. The way out is a cloud:
+-- the screen whites out (COVER_IN, during the intro hold), then the white thins out over the game (FADE), so a new
+-- player comes out of the cloud already flying.
+-- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
+-- screen's waits, LoadingReady or its way out. Scale-only layout (sizes are recomputed as scale on every resize),
+-- phone and PC. Reduced Motion is not loaded yet, so every motion here is slow and small.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +26,8 @@ local HARD_TIMEOUT = 30 -- s: the loading waits give up by then, whatever is sti
 local SKIP_AFTER = 8 -- s before SKIP shows
 local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
 local INTRO_HOLD = 8 -- s to wait for a new player's intro flight to take off
-local FADE = 0.6
+local COVER_IN = 0.45 -- s the cloud takes to white the screen out (0.2 after SKIP); it runs during the intro hold
+local FADE = 0.6 -- s the white then takes to thin out over the game
 local TIP_SECONDS = 3.5
 local FONT = Enum.Font.FredokaOne
 local WHITE = Color3.new(1, 1, 1)
@@ -32,9 +41,32 @@ local TIPS = {
 	"Storm clouds drain your flight. Fly around them!",
 	"Every part of the sky has its own pets to find.",
 }
+-- "CONSTELLATION", one label a letter so each drops in by itself: the letter and its advance in FredokaOne, in line
+-- heights (measured from the font file; this word has no kerning pairs)
+local TITLE: { { any } } = {
+	{ "C", 0.561 }, { "O", 0.64 }, { "N", 0.595 }, { "S", 0.482 }, { "T", 0.604 }, { "E", 0.527 }, { "L", 0.485 },
+	{ "L", 0.485 }, { "A", 0.632 }, { "T", 0.604 }, { "I", 0.212 }, { "O", 0.64 }, { "N", 0.595 },
+}
+local TITLE_H = 0.17 -- the title's line height, share of the screen height (its capitals are 0.62 of that) ...
+local TITLE_PX = 100 -- ... and never more pixels than this: the engine draws no text taller (TextSize stops at 100)
+local TITLE_TRACK = 0.07 -- extra space between two letters, in line heights
+local TITLE_FIT = 0.86 -- the widest the title may be, share of the screen width
+-- the constellation: x, y in its box (width BOX_ASPECT x its height) and the progress that lights the star. The stages
+-- end at 0.3 (place loaded), 0.45 (character), 0.6 (save), 0.7 (controllers) and 1 (assets)
+local BOX_ASPECT = 4
+local NODES: { { number } } = { { 0.03, 0.8, 0 }, { 0.2, 0.36, 0.3 }, { 0.4, 0.66, 0.45 }, { 0.58, 0.24, 0.6 }, { 0.77, 0.56, 0.7 }, { 0.97, 0.12, 1 } }
+
+type Twinkle = { Frame: any, Base: number, Amp: number, Speed: number, Phase: number }
+type Cloud = { Frame: any, X: number, Y: number, W: number, Speed: number, Half: number, Phase: number }
+type Feather = { Frame: any, X: number, Y: number, Fall: number, Sway: number, Freq: number, Phase: number, Rot: number }
+type Letter = { Label: any, Stroke: any, Gradient: any }
+type Edge = { Line: any, Glow: any, Ax: number, Ay: number, Bx: number, By: number, Len: number, From: number, To: number, F: number }
+type Node = { Star: any, Stroke: any, Core: any, Halo: any, At: number, Size: number, Lit: boolean }
+type Tip = { Label: any, Stroke: any }
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+local t0 = os.clock()
 
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
 	local o: any = Instance.new(class)
@@ -61,112 +93,386 @@ local function text(name: string, parent: Instance, pos: UDim2, size: UDim2, max
 	return l, make("UIStroke", { Color = INK, Thickness = 2 }, l)
 end
 
----------------------------------------------------------------------------------------------------------- build
+local function round(f: Instance, scale: number)
+	make("UICorner", { CornerRadius = UDim.new(scale, 0) }, f)
+end
+
+local function tween(o: Instance, seconds: number, props: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?, delay: number?, reverses: boolean?)
+	TweenService:Create(o, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out, 0, reverses == true, delay or 0), props):Play()
+end
+
+-- a decoration may fail, the screen may not: the fault is logged and the script goes on
+local function safely(what: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		warn("[LoadingScreen] " .. what .. " failed: " .. tostring(err))
+	end
+end
+
+---------------------------------------------------------------------------------------------------------- build: the core
 local gui = make("ScreenGui", {
 	Name = "LoadingScreen", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None, DisplayOrder = 1000,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, nil)
-local root = make("CanvasGroup", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Active = true }, gui)
+local root = make("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Active = true }, gui)
 local sky = make("Frame", { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, root)
+-- dawn: night blue at the top, where the stars are, down to a warm horizon
 make("UIGradient", {
 	Rotation = 90,
 	Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(38, 92, 214)),
-		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(110, 182, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 236, 255)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 24, 92)),
+		ColorSequenceKeypoint.new(0.34, Color3.fromRGB(38, 70, 180)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(84, 138, 238)),
+		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(186, 164, 236)),
+		ColorSequenceKeypoint.new(0.92, Color3.fromRGB(255, 184, 172)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 226, 164)),
 	}),
 }, sky)
--- a few stars in the deep blue at the top
-for i, p in { { 0.12, 0.1 }, { 0.27, 0.2 }, { 0.41, 0.07 }, { 0.6, 0.16 }, { 0.74, 0.06 }, { 0.88, 0.22 }, { 0.07, 0.3 }, { 0.93, 0.33 } } do
-	local star = make("Frame", centred({
-		Name = "Star" .. i, Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromScale(0.012 + 0.006 * (i % 3), 0.012 + 0.006 * (i % 3)),
-		BackgroundColor3 = WHITE, BackgroundTransparency = 0.15 + 0.1 * (i % 3), Rotation = 45, ZIndex = 2,
-	}), sky)
-	star.SizeConstraint = Enum.SizeConstraint.RelativeYY
-end
 
-local title, titleStroke = text("Title", root, UDim2.fromScale(0.5, 0.36), UDim2.fromScale(0.9, 0.17), 140)
-title.Text = "Constellation"
-make("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, GOLD) }, title)
-
-local status, statusStroke = text("Status", root, UDim2.fromScale(0.5, 0.575), UDim2.fromScale(0.8, 0.05), 40)
-local bar = make("Frame", centred({ Name = "Bar", Position = UDim2.fromScale(0.5, 0.64), Size = UDim2.fromScale(0.5, 0.04), ZIndex = 3 }), root)
-local track = make("Frame", centred({
-	Name = "Track", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(27, 28, 34),
-	BackgroundTransparency = 0.15, ZIndex = 3,
-}), bar)
-make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, track)
-local trackStroke = make("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, track)
-local fill = make("Frame", {
-	Name = "Fill", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(0.04, 1),
-	BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 4,
-}, track)
-make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
-make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(155, 254, 41), Color3.fromRGB(79, 230, 20)) }, fill) -- UITheme Lime
--- the spinning star: a gold diamond turning at the tip of the fill
-local spinner = make("Frame", centred({
-	Name = "Spinner", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1.7, 1.7), BackgroundColor3 = GOLD,
-	BackgroundTransparency = 0, ZIndex = 6,
-}), bar)
-make("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, spinner)
-make("UICorner", { CornerRadius = UDim.new(0.22, 0) }, spinner)
-local spinStroke = make("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, spinner)
-
-local tip, tipStroke = text("Tip", root, UDim2.fromScale(0.5, 0.75), UDim2.fromScale(0.8, 0.055), 36)
+local strokes: { any } = {} -- outlines that follow the screen size (layout)
+local status, statusStroke = text("Status", root, UDim2.fromScale(0.5, 0.665), UDim2.fromScale(0.86, 0.05), 44)
+status.RichText = true
+table.insert(strokes, statusStroke)
 local skip = make("TextButton", centred({
 	Name = "Skip", Position = UDim2.fromScale(0.5, 0.9), Size = UDim2.fromScale(0.2, 0.07), Font = FONT, Text = "SKIP",
 	TextColor3 = WHITE, TextScaled = true, BackgroundColor3 = Color3.fromRGB(70, 68, 79), BackgroundTransparency = 0,
-	AutoButtonColor = true, Visible = false, ZIndex = 5,
+	AutoButtonColor = true, Visible = false, ZIndex = 8,
 }), root)
 make("UICorner", { CornerRadius = UDim.new(0.3, 0) }, skip)
-local skipStroke = make("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, skip)
+table.insert(strokes, make("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, skip))
 make("UIPadding", { PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0) }, skip)
+-- the way out: a white sheet over everything (see-through until the end)
+local cover = make("Frame", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50 }, gui)
 
--- sizes as scale from the screen's pixels: the bar about 0.9 screen heights wide (never over 80 % of the width), SKIP
--- at least 46 px tall (touch), outlines thicker on big screens
+---------------------------------------------------------------------------------------------------------- build: the sky
+local twinkles: { Twinkle } = {}
+local clouds: { Cloud } = {}
+local feathers: { Feather } = {}
+safely("sky", function()
+	local rng = Random.new()
+	-- the glow of the coming sun along the horizon: two soft bands, clear at their top edge
+	for i, g in { { 1.7, 0.95, 0.72 }, { 1, 0.6, 0.55 } } do
+		local band = make("Frame", centred({ Name = "Dawn" .. i, Position = UDim2.fromScale(0.5, 1.02), Size = UDim2.fromScale(g[1], g[2]), BackgroundColor3 = Color3.fromRGB(255, 240, 200), BackgroundTransparency = 0, ZIndex = 1 }), sky)
+		round(band, 0.5)
+		make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, g[3]), NumberSequenceKeypoint.new(1, g[3]) }) }, band)
+	end
+	-- stars in the dark half: small diamonds that twinkle slowly, each at its own pace
+	for i, p in {
+		{ 0.06, 0.09 }, { 0.14, 0.3 }, { 0.2, 0.17 }, { 0.29, 0.06 }, { 0.36, 0.33 }, { 0.44, 0.12 }, { 0.55, 0.05 }, { 0.63, 0.31 },
+		{ 0.7, 0.14 }, { 0.78, 0.07 }, { 0.84, 0.27 }, { 0.91, 0.13 }, { 0.96, 0.36 }, { 0.09, 0.44 }, { 0.5, 0.41 }, { 0.74, 0.43 },
+	} do
+		local d = 0.008 + 0.004 * (i % 3)
+		local star = make("Frame", centred({
+			Name = "Star" .. i, Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromScale(d, d), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = WHITE, BackgroundTransparency = 0.4, Rotation = 45, ZIndex = 2,
+		}), sky)
+		table.insert(twinkles, { Frame = star, Base = 0.38 + 0.12 * (i % 3), Amp = 0.3, Speed = 0.9 + 0.37 * (i % 5), Phase = i * 1.7 })
+	end
+	-- a cloud: a flat pill with three round puffs on it; w and its height (0.4 w) are shares of the screen height, so it
+	-- keeps its shape on every screen. Far clouds are small, slow and tinted like the sky behind them.
+	local function cloud(x: number, y: number, w: number, speed: number, color: Color3, z: number)
+		local f = make("Frame", centred({ Name = "Cloud", Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(w, w * 0.4), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = z }), sky)
+		local function puff(px: number, py: number, sx: number, sy: number, circle: boolean)
+			local p = make("Frame", centred({ Name = "Puff", Position = UDim2.fromScale(px, py), Size = UDim2.fromScale(sx, sy), BackgroundColor3 = color, BackgroundTransparency = 0, ZIndex = z }), f)
+			if circle then
+				p.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			end
+			round(p, 0.5)
+		end
+		puff(0.5, 0.74, 1, 0.52, false)
+		puff(0.27, 0.6, 0.62, 0.62, true)
+		puff(0.5, 0.44, 0.88, 0.88, true)
+		puff(0.74, 0.62, 0.56, 0.56, true)
+		table.insert(clouds, { Frame = f, X = x, Y = y, W = w, Speed = speed, Half = 0.3, Phase = rng:NextNumber(0, 6) })
+	end
+	for _, c in { { 0.08, 0.63, 0.34 }, { 0.38, 0.69, 0.28 }, { 0.66, 0.62, 0.38 }, { 0.93, 0.68, 0.3 } } do
+		cloud(c[1], c[2], c[3], 0.006, Color3.fromRGB(170, 182, 246), 2)
+	end
+	for _, c in { { 0.2, 0.86, 0.62 }, { 0.58, 0.83, 0.5 }, { 0.92, 0.87, 0.66 } } do
+		cloud(c[1], c[2], c[3], 0.011, Color3.fromRGB(255, 214, 220), 3)
+	end
+	for _, c in { { 0.02, 1.06, 1.1 }, { 0.36, 1.09, 0.95 }, { 0.68, 1.05, 1.2 }, { 1, 1.1, 1 } } do -- the cloud sea along the bottom
+		cloud(c[1], c[2], c[3], 0.018, Color3.fromRGB(255, 250, 244), 4)
+	end
+	-- a few feathers falling: a pale pill with a darker shaft
+	for i = 1, 5 do
+		local f = make("Frame", centred({
+			Name = "Feather" .. i, Position = UDim2.fromScale(-0.2, -0.2), Size = UDim2.fromScale(0.085, 0.024), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = WHITE, BackgroundTransparency = 0.3, ZIndex = 3,
+		}), sky)
+		round(f, 0.5)
+		make("UIGradient", { Color = ColorSequence.new(WHITE, Color3.fromRGB(196, 216, 255)) }, f)
+		round(make("Frame", centred({ Name = "Shaft", Position = UDim2.fromScale(0.56, 0.5), Size = UDim2.fromScale(0.84, 0.16), BackgroundColor3 = Color3.fromRGB(150, 176, 226), BackgroundTransparency = 0.25, ZIndex = 3 }), f), 0.5)
+		table.insert(feathers, {
+			Frame = f, X = rng:NextNumber(0, 1), Y = rng:NextNumber(0, 1.2), Fall = rng:NextNumber(0.035, 0.06), Sway = rng:NextNumber(0.012, 0.022),
+			Freq = rng:NextNumber(0.7, 1.2), Phase = rng:NextNumber(0, 6), Rot = rng:NextNumber(-30, 30),
+		})
+	end
+end)
+
+---------------------------------------------------------------------------------------------------------- build: the title
+local titleBox: any = nil
+local titleWidth = 0 -- line heights
+local titleStrokes: { any } = {}
+local letters: { Letter } = {}
+safely("title", function()
+	local width = TITLE_TRACK * (#TITLE - 1)
+	for _, l in TITLE do
+		width += l[2]
+	end
+	-- the box is exactly one line high and the word wide (layout sizes it), so every letter label, as tall as the box,
+	-- scales its letter to the same size and the advances above place them like one word
+	local box = make("Frame", centred({ Name = "Title", Position = UDim2.fromScale(0.5, 0.205), Size = UDim2.fromScale(0.5, TITLE_H), ZIndex = 5 }), root)
+	local x = 0
+	for i, l in TITLE do
+		-- the label is wider than its letter, so the height alone sets the letter's size (labels may overlap)
+		local at = (x + l[2] / 2) / width
+		local label, stroke = text("Letter" .. i, box, UDim2.fromScale(at, -0.05), UDim2.fromScale(l[2] / width * 1.6, 1), TITLE_PX)
+		label.Text = l[1]
+		label.TextTransparency = 1
+		label.ZIndex = 5
+		stroke.Transparency = 1
+		local grad = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, GOLD) }, label)
+		table.insert(titleStrokes, stroke)
+		table.insert(letters, { Label = label, Stroke = stroke, Gradient = grad })
+		-- the drop: half a line down into place, one letter after the other
+		local after = 0.25 + 0.06 * i
+		tween(label, 0.5, { Position = UDim2.fromScale(at, 0.5) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, after)
+		tween(label, 0.25, { TextTransparency = 0 }, nil, nil, after)
+		tween(stroke, 0.25, { Transparency = 0 }, nil, nil, after)
+		x += l[2] + TITLE_TRACK
+	end
+	-- a gold gem at each end of the word, in after the last letter
+	for _, gx in { -0.045, 1.045 } do
+		local gem = make("Frame", centred({
+			Name = "Gem", Position = UDim2.fromScale(gx, 0.5), Size = UDim2.fromScale(0.26, 0.26), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Rotation = 45, BackgroundColor3 = GOLD, BackgroundTransparency = 1, ZIndex = 5,
+		}), box)
+		round(gem, 0.2)
+		local stroke = make("UIStroke", { Color = INK, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, gem)
+		table.insert(strokes, stroke)
+		tween(gem, 0.4, { BackgroundTransparency = 0 }, nil, nil, 1.5)
+		tween(stroke, 0.4, { Transparency = 0 }, nil, nil, 1.5)
+	end
+	titleBox, titleWidth = box, width
+end)
+
+---------------------------------------------------------------------------------------------------------- build: the progress
+local edges: { Edge } = {}
+local nodes: { Node } = {}
+local comet: any = nil
+safely("constellation", function()
+	local box = make("Frame", centred({ Name = "Constellation", Position = UDim2.fromScale(0.5, 0.465), Size = UDim2.fromScale(0.86, 0.26), ZIndex = 3 }), root)
+	make("UIAspectRatioConstraint", { AspectRatio = BOX_ASPECT }, box)
+	local warm = Color3.fromRGB(255, 244, 204)
+	for i = 1, #NODES - 1 do
+		local a, b = NODES[i], NODES[i + 1]
+		-- the line from star to star: its length (in box widths) and its turn, measured in box heights
+		local dx, dy = (b[1] - a[1]) * BOX_ASPECT, b[2] - a[2]
+		local len, rot = math.sqrt(dx * dx + dy * dy) / BOX_ASPECT, math.deg(math.atan2(dy, dx))
+		local function line(name: string, thick: number, color: Color3, alpha: number, z: number, whole: boolean): any
+			local l = make("Frame", centred({
+				Name = name .. i, Position = UDim2.fromScale((a[1] + b[1]) / 2, (a[2] + b[2]) / 2), Size = UDim2.fromScale(if whole then len else 0, thick),
+				Rotation = rot, BackgroundColor3 = color, BackgroundTransparency = alpha, Visible = whole, ZIndex = z,
+			}), box)
+			round(l, 0.5)
+			return l
+		end
+		line("Track", 0.014, WHITE, 0.8, 3, true) -- the faint path still to draw
+		table.insert(edges, {
+			Glow = line("Glow", 0.08, GOLD, 0.8, 4, false), Line = line("Line", 0.028, warm, 0, 5, false),
+			Ax = a[1], Ay = a[2], Bx = b[1], By = b[2], Len = len, From = a[3], To = b[3], F = 0,
+		})
+	end
+	for i, n in NODES do
+		local d = if i == #NODES then 0.2 else 0.13 -- the last star is the big one
+		local halo = make("Frame", centred({ Name = "Halo" .. i, Position = UDim2.fromScale(n[1], n[2]), Size = UDim2.fromScale(d * 2.6, d * 2.6), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = GOLD, BackgroundTransparency = 1, ZIndex = 4 }), box)
+		round(halo, 0.5)
+		local star = make("Frame", centred({
+			Name = "Star" .. i, Position = UDim2.fromScale(n[1], n[2]), Size = UDim2.fromScale(d * 0.55, d * 0.55), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Rotation = 45, BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, ZIndex = 6,
+		}), box)
+		round(star, 0.2)
+		local stroke = make("UIStroke", { Color = INK, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, star)
+		table.insert(strokes, stroke)
+		local core = make("Frame", centred({ Name = "Core", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.42, 0.42), BackgroundColor3 = WHITE, BackgroundTransparency = 1, ZIndex = 7 }), star)
+		round(core, 0.2)
+		table.insert(nodes, { Star = star, Stroke = stroke, Core = core, Halo = halo, At = n[3], Size = d, Lit = false })
+	end
+	-- the comet at the tip of the line being drawn: the Day 17 spinning star
+	comet = make("Frame", centred({
+		Name = "Comet", Position = UDim2.fromScale(NODES[1][1], NODES[1][2]), Size = UDim2.fromScale(0.13, 0.13), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = GOLD, BackgroundTransparency = 0, ZIndex = 8,
+	}), box)
+	round(comet, 0.22)
+	table.insert(strokes, make("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, comet))
+	round(make("Frame", centred({ Name = "Core", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.4, 0.4), BackgroundColor3 = WHITE, BackgroundTransparency = 0, ZIndex = 9 }), comet), 0.22)
+end)
+
+---------------------------------------------------------------------------------------------------------- build: the tips
+local tips: { Tip } = {}
+safely("tips", function()
+	for i = 1, 2 do -- two labels, so one tip fades out as the next fades in
+		local l, s = text("Tip" .. i, root, UDim2.fromScale(0.5, 0.765), UDim2.fromScale(0.84, 0.055), 38)
+		l.TextTransparency = 1
+		s.Transparency = 1
+		l.ZIndex = 6
+		table.insert(strokes, s)
+		table.insert(tips, { Label = l, Stroke = s })
+	end
+end)
+
+-- sizes as scale from the screen's pixels: the title's line (TITLE_H of the height, at most TITLE_PX pixels and
+-- TITLE_FIT of the width), SKIP at least 46 px tall (touch), outlines thicker on big screens, each cloud's half width
+-- for its wrap round the screen
 local function layout()
 	local a = gui.AbsoluteSize
 	local w, h = math.max(a.X, 1), math.max(a.Y, 1)
-	bar.Size = UDim2.fromScale(math.min(0.9 * h / w, 0.8), 0.04)
 	local skipH = math.max(0.07, 46 / h)
 	skip.Size = UDim2.fromScale(math.min(skipH * 3.2 * h / w, 0.5), skipH)
 	local px = math.clamp(h / 300, 1.5, 4)
-	titleStroke.Thickness = px * 1.6
-	for _, s in { statusStroke, tipStroke, trackStroke, spinStroke, skipStroke } do
+	for _, s in strokes do
 		s.Thickness = px
+	end
+	if titleBox and titleWidth > 0 then
+		local line = math.min(TITLE_H * h, TITLE_PX, TITLE_FIT * w / titleWidth) -- the title's line height in pixels
+		titleBox.Size = UDim2.fromScale(line * titleWidth / w, line / h)
+		for _, s in titleStrokes do
+			s.Thickness = math.clamp(line * 0.055, 2, 6)
+		end
+	end
+	for _, c in clouds do
+		c.Half = c.W * h / w / 2
 	end
 end
 
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-layout()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	safely("layout", layout)
+end)
+safely("layout", layout)
 
 ---------------------------------------------------------------------------------------------------------- progress
-local t0 = os.clock()
 local skipped = false
 local target, shown = 0.05, 0
 local stage = "Loading the sky"
-local tipIndex, tipAt = math.random(1, #TIPS), os.clock()
-tip.Text = TIPS[tipIndex]
+local tipIndex, tipAt, tipSlot = math.random(1, #TIPS), os.clock(), 1
+local nextShine = t0 + 2.4 -- the first shine: after the last letter has landed
+local broken: { [string]: boolean } = {} -- a moving piece that failed once stands still from then on
 skip.Activated:Connect(function()
 	skipped = true
 end)
+safely("tips", function()
+	tips[1].Label.Text = TIPS[tipIndex]
+	tween(tips[1].Label, 0.5, { TextTransparency = 0 }, nil, nil, 0.4)
+	tween(tips[1].Stroke, 0.5, { Transparency = 0 }, nil, nil, 0.4)
+end)
+
+local function light(n: Node)
+	n.Lit = true
+	n.Star.BackgroundColor3 = GOLD
+	n.Star.BackgroundTransparency = 0
+	n.Stroke.Transparency = 0
+	n.Core.BackgroundTransparency = 0
+	n.Star.Size = UDim2.fromScale(n.Size * 1.8, n.Size * 1.8)
+	tween(n.Star, 0.4, { Size = UDim2.fromScale(n.Size, n.Size) }, Enum.EasingStyle.Back)
+	n.Halo.BackgroundTransparency = 0.45
+	tween(n.Halo, 0.7, { BackgroundTransparency = 0.82 })
+end
+
+-- the constellation at progress p (0..1): each line grows from its star toward the next, a star lights as the line
+-- reaches it, the comet rides the tip and goes out in the last star
+local function drawProgress(p: number, dt: number)
+	local tipX, tipY = NODES[1][1], NODES[1][2]
+	for _, e in edges do
+		local f = math.clamp((p - e.From) / (e.To - e.From), 0, 1)
+		local ex, ey = e.Ax + (e.Bx - e.Ax) * f, e.Ay + (e.By - e.Ay) * f
+		if f > 0 then
+			tipX, tipY = ex, ey
+		end
+		if math.abs(f - e.F) > 0.0005 then
+			e.F = f
+			local mid = UDim2.fromScale((e.Ax + ex) / 2, (e.Ay + ey) / 2)
+			e.Line.Position, e.Glow.Position = mid, mid
+			e.Line.Size = UDim2.fromScale(e.Len * f, 0.028)
+			e.Glow.Size = UDim2.fromScale(e.Len * f, 0.08)
+			e.Line.Visible, e.Glow.Visible = f > 0.002, f > 0.002
+		end
+	end
+	for _, n in nodes do
+		if not n.Lit and p >= n.At - 0.004 then
+			light(n)
+		end
+	end
+	if comet then
+		comet.Position = UDim2.fromScale(tipX, tipY)
+		comet.Rotation = (comet.Rotation + dt * 200) % 360
+		comet.Visible = #nodes == 0 or not nodes[#nodes].Lit
+	end
+end
+
+-- the sky's slow life: twinkles, drifting clouds, falling feathers and the title's shine
+local function drift(dt: number, now: number)
+	for _, s in twinkles do
+		s.Frame.BackgroundTransparency = s.Base + s.Amp * math.sin(now * s.Speed + s.Phase)
+	end
+	for _, c in clouds do
+		c.X += c.Speed * dt
+		if c.X > 1 + c.Half then
+			c.X = -c.Half
+		end
+		c.Frame.Position = UDim2.fromScale(c.X, c.Y + 0.004 * math.sin(now * 0.5 + c.Phase))
+	end
+	local t = now - t0
+	for _, f in feathers do
+		local swing = t * f.Freq + f.Phase
+		f.Frame.Position = UDim2.fromScale((f.X + 0.008 * t) % 1.1 - 0.05 + f.Sway * math.sin(swing), (f.Y + f.Fall * t) % 1.2 - 0.1)
+		f.Frame.Rotation = f.Rot + 24 * math.cos(swing)
+	end
+	if now >= nextShine then
+		nextShine = now + 4.5
+		for i, l in letters do -- the gradient's white end slides down each letter and back, one letter after the other
+			tween(l.Gradient, 0.22, { Offset = Vector2.new(0.75, 0.75) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0.045 * i, true)
+		end
+	end
+end
+
+local function turnTips(now: number)
+	if #tips < 2 or now - tipAt <= TIP_SECONDS then
+		return
+	end
+	tipIndex, tipAt = tipIndex % #TIPS + 1, now
+	local old, new = tips[tipSlot], tips[3 - tipSlot]
+	tipSlot = 3 - tipSlot
+	new.Label.Text = TIPS[tipIndex]
+	tween(old.Label, 0.35, { TextTransparency = 1 })
+	tween(old.Stroke, 0.35, { Transparency = 1 })
+	tween(new.Label, 0.45, { TextTransparency = 0 }, nil, nil, 0.15)
+	tween(new.Stroke, 0.45, { Transparency = 0 }, nil, nil, 0.15)
+end
+
+local function moving(name: string, fn: (...any) -> (), ...: any)
+	if broken[name] then
+		return
+	end
+	local ok, err = pcall(fn, ...)
+	if not ok then
+		broken[name] = true
+		warn("[LoadingScreen] " .. name .. " stopped: " .. tostring(err))
+	end
+end
 
 local render = RunService.RenderStepped:Connect(function(dt: number)
 	shown += (target - shown) * math.min(1, dt * 5)
-	fill.Size = UDim2.fromScale(math.clamp(shown, 0.04, 1), 1)
-	spinner.Position = UDim2.fromScale(math.clamp(shown, 0.04, 1), 0.5) -- rides the fill's tip
-	spinner.Rotation = (spinner.Rotation + dt * 200) % 360
-	local line = string.format("%s... %d%%", stage, math.floor(shown * 100 + 0.5))
+	local now = os.clock()
+	local line = string.format('%s...  <font color="#FFE033">%d%%</font>', stage, math.floor(shown * 100 + 0.5))
 	if status.Text ~= line then
 		status.Text = line
 	end
-	local now = os.clock()
-	if now - tipAt > TIP_SECONDS then
-		tipIndex, tipAt = tipIndex % #TIPS + 1, now
-		tip.Text = TIPS[tipIndex]
-	end
+	moving("constellation", drawProgress, shown, dt)
+	moving("sky", drift, dt, now)
+	moving("tips", turnTips, now)
 	if not skip.Visible and now - t0 > SKIP_AFTER then
 		skip.Visible = true
 	end
@@ -233,7 +539,26 @@ waitUntil(function(): boolean
 end, PRELOAD_MAX)
 
 target, stage = 1, "Taking off"
+if RunService:IsStudio() then -- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures)
+	task.wait(tonumber(workspace:GetAttribute("QALoadingHold")) or 0)
+end
 player:SetAttribute("LoadingReady", true)
+-- the way out starts here: the cloud sea rises into a white sheet while a new player's intro flight is being asked for
+local coverBy = os.clock()
+safely("cover", function()
+	local seconds = if skipped then 0.2 else COVER_IN
+	coverBy = os.clock() + seconds
+	tween(cover, seconds, { BackgroundTransparency = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for i = 1, 6 do
+		local d = 0.9 + 0.12 * (i % 3)
+		local puff = make("Frame", centred({
+			Name = "Puff", Position = UDim2.fromScale((i - 0.5) / 6, 1.7), Size = UDim2.fromScale(d, d), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = WHITE, BackgroundTransparency = 0, ZIndex = 51,
+		}), cover)
+		round(puff, 0.5)
+		tween(puff, seconds, { Position = UDim2.fromScale((i - 0.5) / 6, 0.62 + 0.07 * (i % 2)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0.02 * i)
+	end
+end)
 -- a new player's intro flight: hold until it is in the air (the server clears IntroPending as it starts it), so the
 -- first thing they see is the sky, not the pad
 local introStop = os.clock() + INTRO_HOLD
@@ -243,8 +568,17 @@ end
 if player:GetAttribute("ActiveState") ~= "Hub" then
 	task.wait(0.25) -- the first flight frames move the character and the camera into the sky under the cover
 end
+if os.clock() < coverBy then
+	task.wait(coverBy - os.clock()) -- the sheet is white now (at most COVER_IN after LoadingReady)
+end
 
-TweenService:Create(root, TweenInfo.new(FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 1 }):Play()
-task.wait(FADE)
+-- everything under the sheet goes, then the white thins out over the game; clicks pass through it from here on
 render:Disconnect()
+safely("fade", function()
+	root:Destroy()
+	cover:ClearAllChildren()
+	cover.BackgroundTransparency = 0
+	tween(cover, FADE, { BackgroundTransparency = 1 })
+end)
+task.wait(FADE)
 gui:Destroy()

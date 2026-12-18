@@ -11,13 +11,21 @@
 --   3 -> 4  launch             (FlightState Launching / Flying / ...: the pad's short scene, LAUNCH + the timing bar)
 --   4 -> 5  first wings        (WingTier >= 2 or any Levels; the server then sets TutorialDone and raises Overdrive to
 --                               EventsConfig.Overdrive.TutorialGrant)
--- Later progress counts for earlier steps, so a returning player skips ahead. One short coach pill at a time
--- (HUDController.SetCoach: top centre, hub only, <= 34 characters, no red, no modal), plus a gold path beam from the
--- player's feet and a light cone over the target (client-only parts under the camera: Launch Pad, the player's own
--- Pedestal 1, the Wing Shop). SKIP TUTORIAL (bottom centre, hub only, hidden under windows) sends the remaining steps.
+-- Later progress counts for earlier steps, so a returning player skips ahead. One short objective at a time (<= 34
+-- characters, hub only, never over a window), plus a gold path beam from the player's feet and a light cone over the
+-- target (client-only parts under the camera: Launch Pad, the player's own Pedestal 1, the Wing Shop). SKIP TUTORIAL
+-- (bottom centre, hub only, hidden under windows and while training) sends the remaining steps.
 -- The Shop / Daily sidebar cells (and the Pets screen AUTO button) stay hidden until step 5, then pop back in
 -- (HUDController.SetChromeHidden). Nothing shows once TutorialDone and FtueStep >= 5 (saves from before Day 17 sit at 6).
--- No per-frame work: a 4 Hz check (PerfStats "TutorialClient") plus deferred kicks from signals and attributes.
+-- Day 19 (owner: "a more immersive / cinematic first playthrough / tutorial"), with the ModuleScripts in Tutorial/:
+--   the objective is Throw Food For Animals' blue top banner with the step's icon, a "1/4" counter and a check-off
+--   (Tutorial/ObjectiveBanner; HUDController.SetCoach is only the fallback when that module is missing);
+--   the intro flight opens under letterbox bars with a chapter card, then the steering hint, and the bars leave with
+--   the hint or at the stall, before the landing reveal (Tutorial/TutorialCine; an overlay, the flight is untouched);
+--   the first time the new player stands still in the hub at step 1 a skippable camera tour of about 6 s shows the
+--   Launch Pad, the two stations and the own pen (TutorialCine.StartTour: once a session, every gate is listed there).
+-- No per-frame work: a 4 Hz check (PerfStats "TutorialClient") plus deferred kicks from signals and attributes (the
+-- tour runs its own Heartbeat for its 6 s only).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -29,6 +37,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 
 local Tutorial = {}
 -- Day 8 (Flight/FXKit): textures for the guide once uploaded (nil = the plain Day 3 beams, as before)
@@ -36,6 +45,20 @@ local okKit, FXKit = pcall(function()
 	return require(script.Parent:WaitForChild("Flight"):WaitForChild("FXKit", 5))
 end)
 local KIT = if okKit and type(FXKit) == "table" then FXKit else nil
+-- Day 19: this module's own pieces (ModuleScripts in the folder Tutorial; ClientBootstrap has copied every script
+-- before it requires this one, so no wait). A piece that is missing or fails turns into nil and the rest goes on.
+local function piece(name)
+	local ok, mod = pcall(function()
+		return require(script.Parent:FindFirstChild("Tutorial"):FindFirstChild(name))
+	end)
+	if ok and type(mod) == "table" then
+		return mod
+	end
+	warn("[TutorialClient] Tutorial." .. name .. " did not load: " .. tostring(mod))
+	return nil
+end
+local Banner = piece("ObjectiveBanner") -- nil = HUDController's plain coach line
+local Cine = piece("TutorialCine") -- nil = no letterbox, chapter card or hub tour
 
 local HUB = WorldConfig.Hub
 local LAST_STEP = 5 -- Day 17: the Overdrive step (6) is gone; the first wings finish the tutorial
@@ -47,9 +70,15 @@ local ARRIVED = 9 -- studs: the path beam hides once the player stands at the ta
 local GOLD = Color3.fromRGB(255, 214, 90)
 local HINT_RINGS = 2 -- the intro's steering hint hides after this many rings
 local HINT_SECONDS = 7 -- or after this long in the air
+-- Day 19, seconds into the intro flight: the chapter card comes up (the loading screen has thinned out by then), stays,
+-- and the steering hint follows it
+local INTRO_CARD_AT, INTRO_CARD_SECONDS, INTRO_HINT_AT = 0.9, 1.8, 3
+-- Day 19, the hub tour: the banner waits this long for it after the first chance, every gate must stay open this long
+-- before it starts, and it is dropped for the session this long after the first chance (a player who keeps moving)
+local TOUR_GRACE, TOUR_CALM, TOUR_WINDOW = 1, 0.75, 12
 
 local lp = Players.LocalPlayer
-local State, hud = nil, nil
+local State, hud, camRef = nil, nil, nil
 local finished = false
 local pendingStep, pendingAt = -1, 0
 local chromeHidden = nil -- last value sent to the HUD (nil = nothing sent yet)
@@ -370,14 +399,23 @@ local function setChrome(hide, pop)
 end
 
 ---------------------------------------------------------------------------------------------------------- own UI
--- Day 17: ScreenGui "TutorialUI" (DisplayOrder 45: over the windows at 40, under the reveal at 50): the intro's steering
--- hint, SKIP TUTORIAL, and a pulsing gold ring parented into the one button the current step wants pressed
+-- Day 17: ScreenGui "TutorialUI": the intro's steering hint, SKIP TUTORIAL, and a pulsing gold ring parented into the
+-- one button the current step wants pressed. Day 19: DisplayOrder 25 (over the HUD at 10 and the launch and training
+-- guis at 20 to 22; under the toasts at 30 and the windows at 39 / 40, so nothing here can draw over a window), plus
+-- the objective banner, the intro's chapter card and the hub tour's captions.
 local tui = {} -- Gui, Hint, HintTitle, HintSub, Skip, RingTarget, Ring
 local hintRings, hintFrom = 0, nil
 local skipFn = nil -- set below (finish is declared after this section)
+local kick = nil -- set below (the deferred tick)
 
 local function reducedMotion()
 	return State and State.Settings and State.Settings.ReducedMotion == true
+end
+
+-- the HUD's ScreenGui (the banner reads its top-centre pieces; the hub tour switches it off for its 6 s)
+local function hudGui()
+	local g = hud and type(hud.Gui) == "function" and hud.Gui()
+	return if typeof(g) == "Instance" and g:IsA("ScreenGui") then g else nil
 end
 
 local function buildUI()
@@ -388,8 +426,17 @@ local function buildUI()
 	if not pg then
 		return false
 	end
-	local g = UITheme.screenGui(pg, "TutorialUI", 45)
+	local g = UITheme.screenGui(pg, "TutorialUI", 25)
 	tui.Gui = g
+	-- a piece that cannot build is dropped (the coach line and the plain hint take over)
+	if Banner and not pcall(Banner.Mount, g, { State = State, HudGui = hudGui }) then
+		Banner = nil
+	end
+	if Cine and not pcall(Cine.Mount, g, pg, { State = State, Camera = camRef, HudGui = hudGui, OnTourEnd = function()
+		kick() -- the banner comes in as the camera lands
+	end }) then
+		Cine = nil
+	end
 	local hint = UITheme.frame(g, { Name = "SteerHint", Transparency = 1, Size = UDim2.fromScale(0.8, 0.12), Position = UDim2.fromScale(0.5, 0.24), Visible = false, ZIndex = 5 })
 	hint.Interactable = false
 	tui.Hint = hint
@@ -446,11 +493,7 @@ local function setRing(target)
 	f.ZIndex = target.ZIndex + 8
 	f.Interactable = false
 	UITheme.corner(f, 0.3)
-	local st = Instance.new("UIStroke")
-	st.Color = GOLD
-	st.Thickness = 4
-	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	st.Parent = f
+	local st = UITheme.stroke(f, 0.035, GOLD, Enum.ApplyStrokeMode.Border) -- a share of the ring's size (UIValidate: no pixel strokes)
 	f.Parent = target
 	tui.Ring = f
 	if not reducedMotion() then -- destroying the ring ends the tween
@@ -475,20 +518,74 @@ local function penButton()
 	return if l and l:IsA("TextLabel") and (l.Text == "PLACE IN PEN" or l.Text == "SWAP INTO PEN") then b else nil
 end
 
--- the steering hint while the intro flight is in the air (until HINT_RINGS rings or HINT_SECONDS)
-local function updateHint()
+-- Day 19, the intro flight's opening (an overlay: FlightClient flies the flight as before): letterbox bars at take-off,
+-- the chapter card at INTRO_CARD_AT, the steering hint from INTRO_HINT_AT. introToken guards the delayed steps.
+local introToken = 0
+local introOn = false -- the bars are in
+local hintOpen = true -- false while the chapter card still has the screen
+
+local function introFlying()
 	local run = State and State.Run
-	local on = State ~= nil and State.FlightState == "Flying" and type(run) == "table" and run.Intro == true
-		and hintRings < HINT_RINGS and not (hintFrom and os.clock() - hintFrom > HINT_SECONDS)
+	return State ~= nil and State.FlightState == "Flying" and type(run) == "table" and run.Intro == true
+end
+
+-- "FIRST FLIGHT  ·  BREEZE VALLEY" (the first section's name from ZonesConfig)
+local function chapter()
+	local zone = ZonesConfig.Get(1)
+	return "FIRST FLIGHT  ·  " .. string.upper(tostring((zone and zone.Name) or "Breeze Valley"))
+end
+
+-- bars and card away, the hint free again; safe to call at any time
+local function endIntro()
+	introToken += 1
+	hintOpen = true
+	if introOn then
+		introOn = false
+		if Cine then
+			pcall(Cine.Bars, false)
+			pcall(Cine.Title, nil)
+		end
+	end
+end
+
+local function beginIntro()
+	endIntro()
+	if finished or not (Cine and buildUI() and Cine) then
+		return -- no overlay: the hint shows at once, as on Day 17
+	end
+	local tok = introToken
+	introOn, hintOpen = true, false
+	pcall(Cine.Bars, true)
+	task.delay(INTRO_CARD_AT, function()
+		if introToken == tok and introFlying() and Cine then
+			pcall(Cine.Title, "CONSTELLATION", chapter(), INTRO_CARD_SECONDS)
+		end
+	end)
+	task.delay(INTRO_HINT_AT, function()
+		if introToken == tok then
+			hintOpen = true
+			kick()
+		end
+	end)
+end
+
+-- the steering hint while the intro flight is in the air (until HINT_RINGS rings or HINT_SECONDS), after the card
+local function updateHint()
+	local flying = introFlying()
+	local on = flying and hintOpen and hintRings < HINT_RINGS and not (hintFrom and os.clock() - hintFrom > HINT_SECONDS)
 	if on and not buildUI() then
 		return
 	end
-	if tui.Hint then
+	if tui.Hint and tui.Hint.Parent then
 		if on then
 			hintFrom = hintFrom or os.clock()
 			tui.HintSub.Text = steerText()
 		end
 		tui.Hint.Visible = on
+	end
+	-- the bars leave with the hint, or at once when the flight stalls: the landing reveal brings its own
+	if introOn and (not flying or (hintOpen and not on)) then
+		endIntro()
 	end
 end
 
@@ -509,10 +606,83 @@ local function finish()
 	setCoach(nil)
 	clearGuide()
 	setRing(nil)
+	endIntro()
+	if Cine then
+		pcall(Cine.Destroy) -- ends a running hub tour first: camera and HUD back
+	end
+	if Banner then
+		pcall(Banner.Destroy)
+	end
 	if tui.Gui then
 		tui.Gui:Destroy()
 		tui.Gui = nil
 	end
+end
+
+-- Day 19: the objective on the banner (Tutorial/ObjectiveBanner); the HUD's coach line only when that piece is missing.
+-- calm = it may be on screen now. The counter runs over the four hub steps, "1/4" .. "4/4".
+local function setObjective(calm, s, done, text, icon)
+	if Banner and (text or (tui.Gui and tui.Gui.Parent)) and buildUI() and Banner then
+		local count = if s >= 1 and s < LAST_STEP then string.format("%d/%d", s, LAST_STEP - 1) else nil
+		local ok, err = pcall(Banner.Update, calm, s, done, text, icon, count)
+		if ok then
+			return
+		end
+		warn("[TutorialClient] objective banner failed: " .. tostring(err))
+		pcall(Banner.Destroy)
+		Banner = nil
+	end
+	if not Banner then
+		setCoach(if calm then text else nil, icon)
+	end
+end
+
+-- Day 19, the hub tour (Tutorial/TutorialCine): once a session, the first time the player stands still in the hub with
+-- step 1 open. True while it plays or is about to: the banner and SKIP wait for it. open = hub and the step not done.
+local tourDone, tourFrom, tourCalmAt = false, nil, nil
+local function updateTour(s, open, now)
+	if not Cine then
+		return false
+	end
+	local okOn, playing = pcall(Cine.TourActive)
+	if not okOn then
+		Cine = nil
+		return false
+	elseif playing then
+		return true
+	elseif tourDone then
+		return false
+	end
+	if s > 1 then
+		tourDone = true -- past the step it belongs to
+		return false
+	end
+	local pg = lp:FindFirstChildOfClass("PlayerGui")
+	if s ~= 1 or not open or (pg and pg:FindFirstChild("LoadingScreen")) then
+		tourCalmAt = nil
+		return false
+	end
+	tourFrom = tourFrom or now
+	if now - tourFrom > TOUR_WINDOW then
+		tourDone = true
+		return false
+	end
+	local hold = now - tourFrom < TOUR_GRACE -- the landing settles first, so the banner never flashes before the tour
+	if not (buildUI() and Cine) then
+		return false
+	end
+	local okReady, ready = pcall(Cine.TourReady)
+	if not (okReady and ready == true) then
+		tourCalmAt = nil
+		return hold
+	end
+	tourCalmAt = tourCalmAt or now
+	if now - tourCalmAt < TOUR_CALM then
+		return true
+	end
+	tourDone = true
+	local okStart, started = pcall(Cine.StartTour)
+	return okStart and started == true
 end
 
 -- Day 17 (owner: "skippable"): the remaining steps go to the server in order (it takes +1 a call), so a rejoin stays done
@@ -556,7 +726,12 @@ local function tick()
 	if not done and hub then -- hub only; a finished step keeps quiet while the server catches up
 		text, icon, target = plan(s)
 	end
-	setCoach(text, icon)
+	-- Day 19: the hub tour takes the screen once; the banner and SKIP wait for it. calm = the hub with nothing over it:
+	-- no window, no training, no scene that switched the HUD off (the banner stood in the HUD gui until Day 19)
+	local touring = updateTour(s, hub and not done, now)
+	local hg = hudGui()
+	local calm = hub and not touring and lp:GetAttribute("UIModalOpen") ~= true and lp:GetAttribute("Training") ~= true and (hg == nil or hg.Enabled)
+	setObjective(calm, s, done, text, icon)
 	setGuide(target)
 	-- Day 17: the one button this step wants glows (isolation), and SKIP waits in the hub, away from open windows
 	local ring = nil
@@ -566,11 +741,11 @@ local function tick()
 		ring = penButton()
 	end
 	setRing(ring)
-	local skipOn = hub and lp:GetAttribute("IntroPending") ~= true and lp:GetAttribute("UIModalOpen") ~= true
+	local skipOn = calm and lp:GetAttribute("IntroPending") ~= true
 	if skipOn then
 		buildUI()
 	end
-	if tui.Skip then
+	if tui.Skip and tui.Skip.Parent then
 		tui.Skip.Visible = skipOn
 	end
 end
@@ -583,7 +758,7 @@ local function safeTick()
 end
 
 -- coalesce bursts of signals into one deferred check
-local function kick()
+function kick() -- assigns the forward-declared local
 	if queued or finished then
 		return
 	end
@@ -683,26 +858,61 @@ local function qaTimeline()
 			mark("summary")
 		end
 	end)
+	-- Day 19 seam: the LocalPlayer attribute QATutorial = "tour" plays the hub tour now (its gates still apply; the
+	-- result is printed), "card" shows the intro flight's bars and chapter card on the ground
+	lp:GetAttributeChangedSignal("QATutorial"):Connect(function()
+		local v = lp:GetAttribute("QATutorial")
+		if not (Cine and buildUI() and Cine) then
+			return
+		end
+		if v == "tour" then
+			print("[TutorialClient] QATutorial tour:", pcall(Cine.StartTour))
+		elseif v == "card" then
+			pcall(Cine.Bars, true)
+			pcall(Cine.Title, "CONSTELLATION", chapter(), INTRO_CARD_SECONDS)
+			task.delay(INTRO_CARD_SECONDS + 1, function()
+				if not introOn and Cine then
+					pcall(Cine.Bars, false)
+				end
+			end)
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------------------------------------- lifecycle
 function Tutorial.Init(ctx)
 	State = ctx.State
 	hud = ctx.Get("HUDController")
+	camRef = ctx.Get("CameraController") -- Day 19: the hub tour asks it for the Cutscene mode
 	-- before the save loads, keep the secondary chrome away so a new player never sees it flash in
 	if lp:GetAttribute("DataLoaded") ~= true then
 		setChrome(true, false)
+	end
+	if Banner then
+		setCoach(nil) -- Day 19: the objective banner took the coach line's job; cleared once
 	end
 	local S = State.Signals
 	S.FlightStateChanged:Connect(kick)
 	S.ProfileChanged:Connect(kick)
 	S.RevealFinished:Connect(kick)
-	for _, a in { "DataLoaded", "PetCount", "WingTier", "Stardust", "AssignedPlotIndex", "TutorialDone", "UIModalOpen", "IntroPending" } do
+	for _, a in { "DataLoaded", "PetCount", "WingTier", "Stardust", "AssignedPlotIndex", "TutorialDone", "UIModalOpen", "IntroPending", "Training" } do
 		lp:GetAttributeChangedSignal(a):Connect(kick)
 	end
-	-- Day 17: the intro's steering hint counts its rings from a fresh start each run
-	S.RunStarted:Connect(function()
+	local hg = hudGui()
+	if hg then -- a scene that switches the HUD off takes the banner and SKIP with it at once
+		hg:GetPropertyChangedSignal("Enabled"):Connect(kick)
+		local card = hg:FindFirstChild("OfferCard") -- and the banner makes way for the HUD's offer card at once
+		if card and card:IsA("GuiObject") then
+			card:GetPropertyChangedSignal("Visible"):Connect(kick)
+		end
+	end
+	-- Day 17: the intro's steering hint counts its rings from a fresh start each run. Day 19: the intro flight opens
+	-- under the letterbox and the chapter card
+	S.RunStarted:Connect(function(run)
 		hintRings, hintFrom = 0, nil
+		if type(run) == "table" and run.Intro == true then
+			pcall(beginIntro)
+		end
 		kick()
 	end)
 	S.PickupCollected:Connect(function(item)
