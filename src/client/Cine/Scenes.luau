@@ -655,7 +655,7 @@ local function indexTitle(st)
 	local reward = if st.data.Reward == "Pedestal" then "+1 PEN SPACE" else string.format("+%d%% SPEED", EventsConfig.IndexReward.SpeedPct)
 	local chips = { reward }
 	if (st.data.Stardust or 0) > 0 then
-		table.insert(chips, "+" .. UITheme.fmtShort(st.data.Stardust) .. " STARDUST")
+		table.insert(chips, "+$" .. UITheme.fmtShort(st.data.Stardust))
 	end
 	local acc = z and z.Colors.Accent or GOLD
 	st.cine.Title({ Line1 = string.upper((z and z.Name or "SECTION") .. " COMPLETE!"), Line2 = "4 / 4 PETS", Chips = chips, Pair = { UITheme.shade(acc, 0.35), acc }, ChipColor = acc })

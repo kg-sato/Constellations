@@ -36,3 +36,4 @@ ok ui_rays rbxassetid://125576184350817
 ok ui_stars_tile rbxassetid://102411939882890
 ok ui_dots_tile rbxassetid://96510119430207
 wrote src\shared\UI\UIAssetIds.luau 44 ids
+ok icon_cash rbxassetid://106859956545243 (Day 20 money icon, tools/ui_cash_icon.py)

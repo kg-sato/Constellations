@@ -236,7 +236,7 @@ local function build()
 		return { Row = row, Amount = l }
 	end
 	el.SumAmounts = {
-		Stardust = amount("Stardust", "icon_stardust", { Color3.fromHex("#8CFF4F"), Color3.fromHex("#1FB83A") }, 0.27), -- the HUD's Stardust green
+		Stardust = amount("Stardust", "icon_cash", { Color3.fromHex("#8CFF4F"), Color3.fromHex("#1FB83A") }, 0.27), -- the HUD's Stardust green
 		Wing = amount("WingPower", "icon_wingpower", { Color3.fromHex("#4FE0FF"), Color3.fromHex("#1F6BFF") }, 0.73),
 	}
 	el.SumBest = UITheme.label(panel, { Name = "Best", Text = "", Size = UDim2.fromScale(0.86, 0.12), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 10, Stroke = 0.12 })

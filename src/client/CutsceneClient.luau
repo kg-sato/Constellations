@@ -798,7 +798,7 @@ local function finish(e: Ending)
 	if revealUI then
 		uiCall("ShowSummary", rewards, payload.Breakthrough, newIds, payload.RolledPets)
 	else
-		fallbackText(string.format("+%d Stardust   +%d Wing Power", tonumber(rewards.Stardust) or 0, tonumber(rewards.WingPower) or 0), nil)
+		fallbackText(string.format("+$%d   +%d Wing Power", tonumber(rewards.Stardust) or 0, tonumber(rewards.WingPower) or 0), nil)
 		auto = true
 	end
 	-- the Studio QA seam (direct) played from the hub would end its summary at once on the hub check, so it holds 3 s;

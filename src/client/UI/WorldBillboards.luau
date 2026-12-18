@@ -183,7 +183,7 @@ local function boardParts(sign)
 	UITheme.corner(pill, 0.5)
 	UITheme.stroke(pill, 0.05, C.Black, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(pill, 0.25)
-	UITheme.icon(pill, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.26, 0.86), Position = UDim2.fromScale(0.17, 0.5), ZIndex = 3 })
+	UITheme.icon(pill, "icon_cash", { Name = "Icon", Size = UDim2.fromScale(0.26, 0.86), Position = UDim2.fromScale(0.17, 0.5), ZIndex = 3 })
 	UITheme.label(pill, { Name = "Price", Text = "", Size = UDim2.fromScale(0.64, 0.74), Position = UDim2.fromScale(0.61, 0.5), ZIndex = 4, Stroke = 0.12 })
 	return pill, icon
 end
@@ -497,7 +497,7 @@ local function updateSign(sign, info, now)
 		if nextWing then
 			local stardust = tonumber(lp:GetAttribute("Stardust")) or 0
 			-- Day 15: the shop's name stays big like Snipe's "Gun Shop"; the next wings and their price go under it
-			setSign(sign, true, "WING SHOP", C.White, string.upper(nextWing.Name) .. "  " .. UITheme.fmtShort(nextWing.Cost), if stardust >= nextWing.Cost then C.Cash else C.Gold)
+			setSign(sign, true, "WING SHOP", C.White, string.upper(nextWing.Name) .. "  $" .. UITheme.fmtShort(nextWing.Cost), if stardust >= nextWing.Cost then C.Cash else C.Gold)
 		else
 			setSign(sign, true, "WING SHOP", C.White, "ALL WINGS OWNED!", C.Gold)
 		end

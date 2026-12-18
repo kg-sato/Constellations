@@ -45,7 +45,7 @@ local function rewardsOf(zoneId, claimed)
 		end
 	end
 	return {
-		{ Icon = "icon_stardust", Text = "+" .. UITheme.fmtShort(EventsConfig.IndexReward.Stardust[zoneId]) },
+		{ Icon = "icon_cash", Text = "+$" .. UITheme.fmtShort(EventsConfig.IndexReward.Stardust[zoneId]) },
 		if first then { Icon = "icon_pedestal", Text = "+1 PEN" } else { Icon = "icon_speed", Text = string.format("+%d%%", EventsConfig.IndexReward.SpeedPct) },
 	}
 end
@@ -372,7 +372,7 @@ function IndexScreen.Build(body, args, api)
 			s.Icon.Visible = not ready
 		end
 		total.Set(found / #PetsConfig.List)
-		totalText.Text = string.format("UNLOCKED: %d/%d  (+%s%% Stardust)", found, #PetsConfig.List, tostring(math.floor(found * PetsConfig.IndexStardustPctPerPet * 10 + 0.5) / 10))
+		totalText.Text = string.format("UNLOCKED: %d/%d  (+%s%% money)", found, #PetsConfig.List, tostring(math.floor(found * PetsConfig.IndexStardustPctPerPet * 10 + 0.5) / 10))
 		showDetail()
 	end
 

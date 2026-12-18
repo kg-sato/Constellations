@@ -104,7 +104,7 @@ function DailyScreen.Build(body, _args, api)
 		local box = Kit.box(parent, "Dust", rect, z)
 		local aspect = rect[3] * parent.Size.X.Scale * d.W / (rect[4] * parent.Size.Y.Scale * d.H)
 		local iw = math.min(0.4, 1 / aspect)
-		UITheme.icon(box, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(iw, 1.05), Position = UDim2.fromScale(iw * 0.6, 0.5), ZIndex = z })
+		UITheme.icon(box, "icon_cash", { Name = "Icon", Size = UDim2.fromScale(iw, 1.05), Position = UDim2.fromScale(iw * 0.6, 0.5), ZIndex = z })
 		return Kit.text(box, { Name = "Amount", Rect = { (1 + iw * 1.15) / 2, 0.5, 1 - iw * 1.15, 0.9 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z + 1, Stroke = 0.12 })
 	end
 	local grandDust = dust(grand, { 0.5, 0.665, 0.7, 0.08 }, gz + 3)

@@ -7,9 +7,12 @@
 -- flight on it), holds until that flight is in the air (IntroPending / ActiveState) and leaves. Never blocks: SKIP
 -- shows after SKIP_AFTER seconds and every wait gives up at HARD_TIMEOUT.
 -- The look is frames, gradients, outlines and text only (no image, so nothing pops in late): a dawn sky with
--- twinkling stars, three layers of drifting clouds and a few falling feathers; the title drops in letter by letter and
--- a shine runs over it now and then; the progress is a constellation that draws itself, one line and one star for each
--- of the five loading stages, with the stage and the percent under it; the tips cross-fade. The way out is a cloud:
+-- twinkling pixel stars and three layers of drifting blocky clouds; the title drops in letter by letter and a shine
+-- runs over it now and then. Day 20 (owner: "I just want a simple 2d voxel or pixel animation where its a person
+-- flying and it represents the loading but its diagonal, similar to our game"): the progress is a pixel kid with
+-- flapping wings flying up a dotted diagonal, the way a run climbs the sky; where it is on the line is the load, the
+-- dots it passes turn gold, a stage marker pops at each of the five loading stages, a pixel trail streams behind it,
+-- and the stage and percent sit under it; the tips cross-fade. The way out is a cloud:
 -- the screen whites out (COVER_IN, during the intro hold), then the white thins out over the game (FADE), so a new
 -- player comes out of the cloud already flying.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
@@ -34,34 +37,47 @@ local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.new(0, 0, 0)
 local GOLD = Color3.fromRGB(255, 224, 51) -- UITheme.Colors.Gold
 local TIPS = {
+	"Land to find trapped pets, then save them!",
 	"Fly through Star Rings to fly further!",
-	"Pets in your pen earn Stardust for you.",
+	"Pets in your pen earn money for you.",
 	"Stop the timing bar in the green for a Perfect launch!",
 	"New wings take you to new parts of the sky.",
 	"Storm clouds drain your flight. Fly around them!",
 	"Every part of the sky has its own pets to find.",
 }
--- "CONSTELLATION", one label a letter so each drops in by itself: the letter and its advance in FredokaOne, in line
--- heights (measured from the font file; this word has no kerning pairs)
+-- Day 20: the game's name, "FLY & SAVE PETS!", one label a letter so each drops in by itself: the letter and its
+-- advance in FredokaOne, in line heights (measured from the font file; no kerning pairs here). A space is advance only.
 local TITLE: { { any } } = {
-	{ "C", 0.561 }, { "O", 0.64 }, { "N", 0.595 }, { "S", 0.482 }, { "T", 0.604 }, { "E", 0.527 }, { "L", 0.485 },
-	{ "L", 0.485 }, { "A", 0.632 }, { "T", 0.604 }, { "I", 0.212 }, { "O", 0.64 }, { "N", 0.595 },
+	{ "F", 0.526 }, { "L", 0.485 }, { "Y", 0.567 }, { " ", 0.209 }, { "&", 0.618 }, { " ", 0.209 }, { "S", 0.482 },
+	{ "A", 0.632 }, { "V", 0.647 }, { "E", 0.527 }, { " ", 0.209 }, { "P", 0.522 }, { "E", 0.527 }, { "T", 0.604 },
+	{ "S", 0.482 }, { "!", 0.221 },
 }
 local TITLE_H = 0.17 -- the title's line height, share of the screen height (its capitals are 0.62 of that) ...
 local TITLE_PX = 100 -- ... and never more pixels than this: the engine draws no text taller (TextSize stops at 100)
 local TITLE_TRACK = 0.07 -- extra space between two letters, in line heights
 local TITLE_FIT = 0.86 -- the widest the title may be, share of the screen width
--- the constellation: x, y in its box (width BOX_ASPECT x its height) and the progress that lights the star. The stages
--- end at 0.3 (place loaded), 0.45 (character), 0.6 (save), 0.7 (controllers) and 1 (assets)
-local BOX_ASPECT = 4
-local NODES: { { number } } = { { 0.03, 0.8, 0 }, { 0.2, 0.36, 0.3 }, { 0.4, 0.66, 0.45 }, { 0.58, 0.24, 0.6 }, { 0.77, 0.56, 0.7 }, { 0.97, 0.12, 1 } }
+-- the flight: a box BOX_ASPECT wide per unit of height; the dotted line runs from its bottom left (P0) to its top
+-- right (P1), equal shares of the box both ways, so on screen it climbs 1 up for 2 across like the pixel sprite.
+-- STAGES = the progress where each loading stage ends: place loaded, character, save, controllers, assets
+local BOX_ASPECT = 2
+local P0, P1 = Vector2.new(0.1, 0.96), Vector2.new(0.9, 0.16)
+local STAGES = { 0.3, 0.45, 0.6, 0.7, 1 }
+local DOTS = 26 -- dots along the line
+local FLIER_SHARE = 0.56 -- the sprite's height, share of the box height
+local FLIER_W, FLIER_H = 29, 27 -- pixels
+local FLIER_HIP = { 0.3966, 0.6852 } -- the hip, share of the sprite (its anchor on the line)
+local FLIER = { -- frame -> runs of one colour { x, y, length, colour letter } (tools/art/pixel_flier.py)
+	{ {15,0,3,"K"}, {13,1,2,"K"}, {15,1,3,"W"}, {18,1,1,"K"}, {11,2,2,"K"}, {13,2,1,"W"}, {14,2,1,"K"}, {15,2,3,"W"}, {18,2,1,"K"}, {10,3,1,"K"}, {11,3,1,"w"}, {12,3,6,"W"}, {18,3,1,"K"}, {9,4,2,"K"}, {11,4,1,"w"}, {12,4,6,"W"}, {18,4,1,"K"}, {8,5,1,"K"}, {9,5,3,"w"}, {12,5,6,"W"}, {18,5,1,"K"}, {8,6,1,"K"}, {9,6,4,"w"}, {13,6,4,"W"}, {17,6,6,"K"}, {8,7,1,"K"}, {9,7,4,"w"}, {13,7,4,"W"}, {17,7,6,"H"}, {23,7,1,"K"}, {7,8,1,"K"}, {8,8,6,"w"}, {14,8,3,"W"}, {17,8,6,"H"}, {23,8,1,"K"}, {7,9,1,"K"}, {8,9,6,"w"}, {14,9,3,"W"}, {17,9,6,"H"}, {23,9,1,"K"}, {8,10,1,"K"}, {9,10,5,"w"}, {14,10,3,"W"}, {17,10,1,"H"}, {18,10,2,"S"}, {20,10,1,"E"}, {21,10,2,"S"}, {23,10,1,"K"}, {8,11,1,"K"}, {9,11,6,"w"}, {15,11,2,"W"}, {17,11,1,"H"}, {18,11,2,"S"}, {20,11,1,"E"}, {21,11,2,"S"}, {23,11,1,"K"}, {9,12,1,"K"}, {10,12,2,"w"}, {12,12,3,"G"}, {15,12,2,"W"}, {17,12,1,"H"}, {18,12,3,"S"}, {21,12,1,"R"}, {22,12,1,"S"}, {23,12,1,"K"}, {25,12,3,"K"}, {10,13,1,"K"}, {11,13,5,"G"}, {16,13,1,"W"}, {17,13,1,"H"}, {18,13,5,"S"}, {23,13,2,"K"}, {25,13,3,"S"}, {28,13,1,"K"}, {10,14,1,"K"}, {11,14,5,"G"}, {16,14,2,"H"}, {18,14,5,"S"}, {23,14,1,"B"}, {24,14,4,"S"}, {28,14,1,"K"}, {9,15,2,"K"}, {11,15,3,"B"}, {14,15,2,"G"}, {16,15,1,"B"}, {17,15,1,"b"}, {18,15,7,"B"}, {25,15,1,"S"}, {26,15,2,"K"}, {6,16,3,"K"}, {9,16,1,"P"}, {10,16,5,"B"}, {15,16,1,"b"}, {16,16,7,"B"}, {23,16,3,"K"}, {4,17,2,"K"}, {6,17,3,"P"}, {9,17,4,"B"}, {13,17,3,"b"}, {16,17,4,"B"}, {20,17,3,"K"}, {1,18,3,"K"}, {4,18,5,"P"}, {9,18,2,"B"}, {11,18,4,"b"}, {15,18,5,"K"}, {0,19,1,"K"}, {1,19,4,"D"}, {5,19,3,"P"}, {8,19,1,"K"}, {9,19,1,"P"}, {10,19,1,"B"}, {11,19,2,"b"}, {13,19,2,"K"}, {0,20,1,"K"}, {1,20,4,"D"}, {5,20,3,"K"}, {8,20,4,"P"}, {12,20,1,"K"}, {0,21,1,"K"}, {1,21,2,"D"}, {3,21,2,"K"}, {6,21,1,"K"}, {7,21,4,"P"}, {11,21,1,"K"}, {1,22,2,"K"}, {5,22,1,"K"}, {6,22,2,"D"}, {8,22,1,"P"}, {9,22,2,"K"}, {4,23,1,"K"}, {5,23,3,"D"}, {8,23,1,"K"}, {3,24,1,"K"}, {4,24,3,"D"}, {7,24,1,"K"}, {4,25,1,"K"}, {5,25,1,"D"}, {6,25,1,"K"}, {5,26,1,"K"} },
+	{ {6,2,3,"K"}, {5,3,1,"K"}, {6,3,3,"W"}, {9,3,1,"K"}, {5,4,1,"K"}, {6,4,3,"W"}, {9,4,1,"K"}, {5,5,1,"K"}, {6,5,4,"W"}, {10,5,1,"K"}, {4,6,2,"K"}, {6,6,5,"W"}, {11,6,1,"K"}, {15,6,8,"K"}, {3,7,1,"K"}, {4,7,1,"w"}, {5,7,7,"W"}, {12,7,1,"K"}, {14,7,1,"K"}, {15,7,8,"H"}, {23,7,1,"K"}, {2,8,1,"K"}, {3,8,2,"w"}, {5,8,7,"W"}, {12,8,1,"K"}, {14,8,1,"K"}, {15,8,8,"H"}, {23,8,1,"K"}, {3,9,1,"K"}, {4,9,2,"w"}, {6,9,7,"W"}, {13,9,2,"K"}, {15,9,8,"H"}, {23,9,1,"K"}, {3,10,1,"K"}, {4,10,5,"w"}, {9,10,5,"W"}, {14,10,1,"K"}, {15,10,3,"H"}, {18,10,2,"S"}, {20,10,1,"E"}, {21,10,2,"S"}, {23,10,1,"K"}, {3,11,1,"K"}, {4,11,7,"w"}, {11,11,4,"W"}, {15,11,3,"H"}, {18,11,2,"S"}, {20,11,1,"E"}, {21,11,2,"S"}, {23,11,1,"K"}, {3,12,1,"K"}, {4,12,8,"w"}, {12,12,3,"G"}, {15,12,3,"H"}, {18,12,3,"S"}, {21,12,1,"R"}, {22,12,1,"S"}, {23,12,1,"K"}, {25,12,3,"K"}, {4,13,1,"K"}, {5,13,7,"w"}, {12,13,4,"G"}, {16,13,2,"H"}, {18,13,5,"S"}, {23,13,2,"K"}, {25,13,3,"S"}, {28,13,1,"K"}, {4,14,1,"K"}, {5,14,6,"w"}, {11,14,1,"G"}, {12,14,1,"w"}, {13,14,3,"G"}, {16,14,2,"H"}, {18,14,5,"S"}, {23,14,1,"B"}, {24,14,4,"S"}, {28,14,1,"K"}, {5,15,4,"K"}, {9,15,2,"w"}, {11,15,3,"B"}, {14,15,2,"G"}, {16,15,1,"B"}, {17,15,1,"b"}, {18,15,7,"B"}, {25,15,1,"S"}, {26,15,2,"K"}, {6,16,3,"K"}, {9,16,1,"P"}, {10,16,5,"B"}, {15,16,1,"b"}, {16,16,7,"B"}, {23,16,3,"K"}, {4,17,2,"K"}, {6,17,3,"P"}, {9,17,4,"B"}, {13,17,3,"b"}, {16,17,4,"B"}, {20,17,3,"K"}, {1,18,3,"K"}, {4,18,5,"P"}, {9,18,2,"B"}, {11,18,4,"b"}, {15,18,5,"K"}, {0,19,1,"K"}, {1,19,4,"D"}, {5,19,3,"P"}, {8,19,1,"K"}, {9,19,1,"P"}, {10,19,1,"B"}, {11,19,2,"b"}, {13,19,2,"K"}, {0,20,1,"K"}, {1,20,4,"D"}, {5,20,3,"K"}, {8,20,4,"P"}, {12,20,1,"K"}, {0,21,1,"K"}, {1,21,2,"D"}, {3,21,2,"K"}, {6,21,1,"K"}, {7,21,4,"P"}, {11,21,1,"K"}, {1,22,2,"K"}, {5,22,1,"K"}, {6,22,2,"D"}, {8,22,1,"P"}, {9,22,2,"K"}, {4,23,1,"K"}, {5,23,3,"D"}, {8,23,1,"K"}, {3,24,1,"K"}, {4,24,3,"D"}, {7,24,1,"K"}, {4,25,1,"K"}, {5,25,1,"D"}, {6,25,1,"K"}, {5,26,1,"K"} },
+	{ {15,6,8,"K"}, {14,7,1,"K"}, {15,7,8,"H"}, {23,7,1,"K"}, {14,8,1,"K"}, {15,8,8,"H"}, {23,8,1,"K"}, {14,9,1,"K"}, {15,9,8,"H"}, {23,9,1,"K"}, {2,10,4,"K"}, {14,10,1,"K"}, {15,10,3,"H"}, {18,10,2,"S"}, {20,10,1,"E"}, {21,10,2,"S"}, {23,10,1,"K"}, {1,11,1,"K"}, {2,11,4,"W"}, {6,11,9,"K"}, {15,11,3,"H"}, {18,11,2,"S"}, {20,11,1,"E"}, {21,11,2,"S"}, {23,11,1,"K"}, {0,12,1,"K"}, {1,12,11,"W"}, {12,12,3,"G"}, {15,12,3,"H"}, {18,12,3,"S"}, {21,12,1,"R"}, {22,12,1,"S"}, {23,12,1,"K"}, {25,12,3,"K"}, {0,13,1,"K"}, {1,13,11,"W"}, {12,13,4,"G"}, {16,13,2,"H"}, {18,13,5,"S"}, {23,13,2,"K"}, {25,13,3,"S"}, {28,13,1,"K"}, {1,14,2,"K"}, {3,14,8,"W"}, {11,14,2,"w"}, {13,14,3,"G"}, {16,14,2,"H"}, {18,14,5,"S"}, {23,14,1,"B"}, {24,14,4,"S"}, {28,14,1,"K"}, {0,15,1,"K"}, {1,15,2,"w"}, {3,15,6,"W"}, {9,15,5,"w"}, {14,15,2,"G"}, {16,15,1,"B"}, {17,15,1,"b"}, {18,15,7,"B"}, {25,15,1,"S"}, {26,15,2,"K"}, {0,16,1,"K"}, {1,16,2,"w"}, {3,16,3,"W"}, {6,16,7,"w"}, {13,16,2,"B"}, {15,16,1,"b"}, {16,16,7,"B"}, {23,16,3,"K"}, {1,17,1,"K"}, {2,17,8,"w"}, {10,17,3,"B"}, {13,17,3,"b"}, {16,17,4,"B"}, {20,17,3,"K"}, {1,18,3,"K"}, {4,18,2,"P"}, {6,18,2,"w"}, {8,18,1,"P"}, {9,18,2,"B"}, {11,18,4,"b"}, {15,18,5,"K"}, {0,19,1,"K"}, {1,19,4,"D"}, {5,19,3,"P"}, {8,19,1,"w"}, {9,19,1,"P"}, {10,19,1,"B"}, {11,19,2,"b"}, {13,19,2,"K"}, {0,20,1,"K"}, {1,20,4,"D"}, {5,20,3,"K"}, {8,20,4,"P"}, {12,20,1,"K"}, {0,21,1,"K"}, {1,21,2,"D"}, {3,21,2,"K"}, {6,21,1,"K"}, {7,21,4,"P"}, {11,21,1,"K"}, {1,22,2,"K"}, {5,22,1,"K"}, {6,22,2,"D"}, {8,22,1,"P"}, {9,22,2,"K"}, {4,23,1,"K"}, {5,23,3,"D"}, {8,23,1,"K"}, {3,24,1,"K"}, {4,24,3,"D"}, {7,24,1,"K"}, {4,25,1,"K"}, {5,25,1,"D"}, {6,25,1,"K"}, {5,26,1,"K"} },
+}
+local FLIER_PAL = { K = Color3.fromRGB(24, 26, 44), S = Color3.fromRGB(255, 206, 156), H = Color3.fromRGB(120, 72, 40), B = Color3.fromRGB(64, 156, 255), b = Color3.fromRGB(40, 110, 210), P = Color3.fromRGB(92, 104, 178), D = Color3.fromRGB(226, 72, 72), R = Color3.fromRGB(255, 150, 140), W = Color3.fromRGB(255, 255, 255), w = Color3.fromRGB(196, 224, 255), G = Color3.fromRGB(255, 214, 64), E = Color3.fromRGB(24, 26, 44) }
 
 type Twinkle = { Frame: any, Base: number, Amp: number, Speed: number, Phase: number }
 type Cloud = { Frame: any, X: number, Y: number, W: number, Speed: number, Half: number, Phase: number }
-type Feather = { Frame: any, X: number, Y: number, Fall: number, Sway: number, Freq: number, Phase: number, Rot: number }
 type Letter = { Label: any, Stroke: any, Gradient: any }
-type Edge = { Line: any, Glow: any, Ax: number, Ay: number, Bx: number, By: number, Len: number, From: number, To: number, F: number }
-type Node = { Star: any, Stroke: any, Core: any, Halo: any, At: number, Size: number, Lit: boolean }
+type Dot = { Frame: any, At: number, Lit: boolean, Big: boolean }
+type Spark = { Frame: any, Born: number, X: number, Y: number }
 type Tip = { Label: any, Stroke: any }
 
 local player = Players.LocalPlayer
@@ -130,7 +146,7 @@ make("UIGradient", {
 }, sky)
 
 local strokes: { any } = {} -- outlines that follow the screen size (layout)
-local status, statusStroke = text("Status", root, UDim2.fromScale(0.5, 0.665), UDim2.fromScale(0.86, 0.05), 44)
+local status, statusStroke = text("Status", root, UDim2.fromScale(0.5, 0.725), UDim2.fromScale(0.86, 0.05), 44)
 status.RichText = true
 table.insert(strokes, statusStroke)
 local skip = make("TextButton", centred({
@@ -147,7 +163,6 @@ local cover = make("Frame", { Name = "Cover", Size = UDim2.fromScale(1, 1), Back
 ---------------------------------------------------------------------------------------------------------- build: the sky
 local twinkles: { Twinkle } = {}
 local clouds: { Cloud } = {}
-local feathers: { Feather } = {}
 safely("sky", function()
 	local rng = Random.new()
 	-- the glow of the coming sun along the horizon: two soft bands, clear at their top edge
@@ -164,11 +179,11 @@ safely("sky", function()
 		local d = 0.008 + 0.004 * (i % 3)
 		local star = make("Frame", centred({
 			Name = "Star" .. i, Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromScale(d, d), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = WHITE, BackgroundTransparency = 0.4, Rotation = 45, ZIndex = 2,
+			BackgroundColor3 = WHITE, BackgroundTransparency = 0.4, ZIndex = 2, -- square: a pixel star
 		}), sky)
 		table.insert(twinkles, { Frame = star, Base = 0.38 + 0.12 * (i % 3), Amp = 0.3, Speed = 0.9 + 0.37 * (i % 5), Phase = i * 1.7 })
 	end
-	-- a cloud: a flat pill with three round puffs on it; w and its height (0.4 w) are shares of the screen height, so it
+	-- a cloud: a flat block with three square blocks on it (Day 20: pixel clouds); w and its height (0.4 w) are shares of the screen height, so it
 	-- keeps its shape on every screen. Far clouds are small, slow and tinted like the sky behind them.
 	local function cloud(x: number, y: number, w: number, speed: number, color: Color3, z: number)
 		local f = make("Frame", centred({ Name = "Cloud", Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(w, w * 0.4), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = z }), sky)
@@ -177,7 +192,6 @@ safely("sky", function()
 			if circle then
 				p.SizeConstraint = Enum.SizeConstraint.RelativeYY
 			end
-			round(p, 0.5)
 		end
 		puff(0.5, 0.74, 1, 0.52, false)
 		puff(0.27, 0.6, 0.62, 0.62, true)
@@ -193,20 +207,6 @@ safely("sky", function()
 	end
 	for _, c in { { 0.02, 1.06, 1.1 }, { 0.36, 1.09, 0.95 }, { 0.68, 1.05, 1.2 }, { 1, 1.1, 1 } } do -- the cloud sea along the bottom
 		cloud(c[1], c[2], c[3], 0.018, Color3.fromRGB(255, 250, 244), 4)
-	end
-	-- a few feathers falling: a pale pill with a darker shaft
-	for i = 1, 5 do
-		local f = make("Frame", centred({
-			Name = "Feather" .. i, Position = UDim2.fromScale(-0.2, -0.2), Size = UDim2.fromScale(0.085, 0.024), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = WHITE, BackgroundTransparency = 0.3, ZIndex = 3,
-		}), sky)
-		round(f, 0.5)
-		make("UIGradient", { Color = ColorSequence.new(WHITE, Color3.fromRGB(196, 216, 255)) }, f)
-		round(make("Frame", centred({ Name = "Shaft", Position = UDim2.fromScale(0.56, 0.5), Size = UDim2.fromScale(0.84, 0.16), BackgroundColor3 = Color3.fromRGB(150, 176, 226), BackgroundTransparency = 0.25, ZIndex = 3 }), f), 0.5)
-		table.insert(feathers, {
-			Frame = f, X = rng:NextNumber(0, 1), Y = rng:NextNumber(0, 1.2), Fall = rng:NextNumber(0.035, 0.06), Sway = rng:NextNumber(0.012, 0.022),
-			Freq = rng:NextNumber(0.7, 1.2), Phase = rng:NextNumber(0, 6), Rot = rng:NextNumber(-30, 30),
-		})
 	end
 end)
 
@@ -258,62 +258,60 @@ safely("title", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------- build: the progress
-local edges: { Edge } = {}
-local nodes: { Node } = {}
-local comet: any = nil
-safely("constellation", function()
-	local box = make("Frame", centred({ Name = "Constellation", Position = UDim2.fromScale(0.5, 0.465), Size = UDim2.fromScale(0.86, 0.26), ZIndex = 3 }), root)
+local dots: { Dot } = {}
+local sparks: { Spark } = {}
+local flier: any = nil
+local flierFrames: { any } = {}
+local flightBox: any = nil
+safely("flight", function()
+	local box = make("Frame", centred({ Name = "Flight", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.38), ZIndex = 3 }), root)
 	make("UIAspectRatioConstraint", { AspectRatio = BOX_ASPECT }, box)
-	local warm = Color3.fromRGB(255, 244, 204)
-	for i = 1, #NODES - 1 do
-		local a, b = NODES[i], NODES[i + 1]
-		-- the line from star to star: its length (in box widths) and its turn, measured in box heights
-		local dx, dy = (b[1] - a[1]) * BOX_ASPECT, b[2] - a[2]
-		local len, rot = math.sqrt(dx * dx + dy * dy) / BOX_ASPECT, math.deg(math.atan2(dy, dx))
-		local function line(name: string, thick: number, color: Color3, alpha: number, z: number, whole: boolean): any
-			local l = make("Frame", centred({
-				Name = name .. i, Position = UDim2.fromScale((a[1] + b[1]) / 2, (a[2] + b[2]) / 2), Size = UDim2.fromScale(if whole then len else 0, thick),
-				Rotation = rot, BackgroundColor3 = color, BackgroundTransparency = alpha, Visible = whole, ZIndex = z,
-			}), box)
-			round(l, 0.5)
-			return l
-		end
-		line("Track", 0.014, WHITE, 0.8, 3, true) -- the faint path still to draw
-		table.insert(edges, {
-			Glow = line("Glow", 0.08, GOLD, 0.8, 4, false), Line = line("Line", 0.028, warm, 0, 5, false),
-			Ax = a[1], Ay = a[2], Bx = b[1], By = b[2], Len = len, From = a[3], To = b[3], F = 0,
-		})
+	flightBox = box
+	-- the dotted line, a bigger square marker at each stage's end, a pixel star at the top
+	local marks: { [number]: boolean } = {}
+	for _, at in STAGES do
+		marks[math.floor(at * DOTS + 0.5)] = true
 	end
-	for i, n in NODES do
-		local d = if i == #NODES then 0.2 else 0.13 -- the last star is the big one
-		local halo = make("Frame", centred({ Name = "Halo" .. i, Position = UDim2.fromScale(n[1], n[2]), Size = UDim2.fromScale(d * 2.6, d * 2.6), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = GOLD, BackgroundTransparency = 1, ZIndex = 4 }), box)
-		round(halo, 0.5)
-		local star = make("Frame", centred({
-			Name = "Star" .. i, Position = UDim2.fromScale(n[1], n[2]), Size = UDim2.fromScale(d * 0.55, d * 0.55), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Rotation = 45, BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, ZIndex = 6,
+	for i = 0, DOTS do
+		local at = i / DOTS
+		local big = marks[i] == true
+		local p = P0:Lerp(P1, at)
+		local d = if i == DOTS then 0.09 elseif big then 0.05 else 0.022
+		local f = make("Frame", centred({
+			Name = "Dot" .. i, Position = UDim2.fromScale(p.X, p.Y), Size = UDim2.fromScale(d, d), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = WHITE, BackgroundTransparency = if big then 0.35 else 0.55, ZIndex = 4,
 		}), box)
-		round(star, 0.2)
-		local stroke = make("UIStroke", { Color = INK, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, star)
-		table.insert(strokes, stroke)
-		local core = make("Frame", centred({ Name = "Core", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.42, 0.42), BackgroundColor3 = WHITE, BackgroundTransparency = 1, ZIndex = 7 }), star)
-		round(core, 0.2)
-		table.insert(nodes, { Star = star, Stroke = stroke, Core = core, Halo = halo, At = n[3], Size = d, Lit = false })
+		if big or i == DOTS then
+			table.insert(strokes, make("UIStroke", { Color = INK, Thickness = 2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f))
+		end
+		table.insert(dots, { Frame = f, At = at, Lit = false, Big = big or i == DOTS })
 	end
-	-- the comet at the tip of the line being drawn: the Day 17 spinning star
-	comet = make("Frame", centred({
-		Name = "Comet", Position = UDim2.fromScale(NODES[1][1], NODES[1][2]), Size = UDim2.fromScale(0.13, 0.13), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = GOLD, BackgroundTransparency = 0, ZIndex = 8,
-	}), box)
-	round(comet, 0.22)
-	table.insert(strokes, make("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, comet))
-	round(make("Frame", centred({ Name = "Core", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.4, 0.4), BackgroundColor3 = WHITE, BackgroundTransparency = 0, ZIndex = 9 }), comet), 0.22)
+	-- the trail: a small pool of square sparks, reused
+	for i = 1, 18 do
+		local f = make("Frame", centred({ Name = "Spark" .. i, Size = UDim2.fromScale(0.02, 0.02), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = GOLD, BackgroundTransparency = 1, ZIndex = 5 }), box)
+		table.insert(sparks, { Frame = f, Born = -1, X = 0, Y = 0 })
+	end
+	-- the flier: one frame per wing pose, each a stack of one-colour runs (pixel units of the sprite's own grid)
+	local holder = make("Frame", { Name = "Flier", AnchorPoint = Vector2.new(FLIER_HIP[1], FLIER_HIP[2]), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 6 }, box)
+	holder.Size = UDim2.fromScale(FLIER_SHARE * FLIER_W / FLIER_H / BOX_ASPECT, FLIER_SHARE)
+	for fi, runs in FLIER do
+		local fr = make("Frame", { Name = "Pose" .. fi, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = fi == 1, ZIndex = 6 }, holder)
+		for _, r in runs do
+			make("Frame", {
+				Position = UDim2.fromScale(r[1] / FLIER_W, r[2] / FLIER_H), Size = UDim2.fromScale(r[3] / FLIER_W, 1 / FLIER_H),
+				BackgroundColor3 = FLIER_PAL[r[4]], BorderSizePixel = 0, ZIndex = 6,
+			}, fr)
+		end
+		table.insert(flierFrames, fr)
+	end
+	flier = holder
 end)
 
 ---------------------------------------------------------------------------------------------------------- build: the tips
 local tips: { Tip } = {}
 safely("tips", function()
 	for i = 1, 2 do -- two labels, so one tip fades out as the next fades in
-		local l, s = text("Tip" .. i, root, UDim2.fromScale(0.5, 0.765), UDim2.fromScale(0.84, 0.055), 38)
+		local l, s = text("Tip" .. i, root, UDim2.fromScale(0.5, 0.805), UDim2.fromScale(0.84, 0.055), 38)
 		l.TextTransparency = 1
 		s.Transparency = 1
 		l.ZIndex = 6
@@ -369,50 +367,60 @@ safely("tips", function()
 	tween(tips[1].Stroke, 0.5, { Transparency = 0 }, nil, nil, 0.4)
 end)
 
-local function light(n: Node)
-	n.Lit = true
-	n.Star.BackgroundColor3 = GOLD
-	n.Star.BackgroundTransparency = 0
-	n.Stroke.Transparency = 0
-	n.Core.BackgroundTransparency = 0
-	n.Star.Size = UDim2.fromScale(n.Size * 1.8, n.Size * 1.8)
-	tween(n.Star, 0.4, { Size = UDim2.fromScale(n.Size, n.Size) }, Enum.EasingStyle.Back)
-	n.Halo.BackgroundTransparency = 0.45
-	tween(n.Halo, 0.7, { BackgroundTransparency = 0.82 })
+local function pop(f: any, d: number)
+	f.Size = UDim2.fromScale(d * 1.9, d * 1.9)
+	tween(f, 0.35, { Size = UDim2.fromScale(d, d) }, Enum.EasingStyle.Back)
 end
 
--- the constellation at progress p (0..1): each line grows from its star toward the next, a star lights as the line
--- reaches it, the comet rides the tip and goes out in the last star
-local function drawProgress(p: number, dt: number)
-	local tipX, tipY = NODES[1][1], NODES[1][2]
-	for _, e in edges do
-		local f = math.clamp((p - e.From) / (e.To - e.From), 0, 1)
-		local ex, ey = e.Ax + (e.Bx - e.Ax) * f, e.Ay + (e.By - e.Ay) * f
-		if f > 0 then
-			tipX, tipY = ex, ey
-		end
-		if math.abs(f - e.F) > 0.0005 then
-			e.F = f
-			local mid = UDim2.fromScale((e.Ax + ex) / 2, (e.Ay + ey) / 2)
-			e.Line.Position, e.Glow.Position = mid, mid
-			e.Line.Size = UDim2.fromScale(e.Len * f, 0.028)
-			e.Glow.Size = UDim2.fromScale(e.Len * f, 0.08)
-			e.Line.Visible, e.Glow.Visible = f > 0.002, f > 0.002
+-- the flight at progress p (0..1): the flier rides the line with a small bob, flaps (up, mid, down, mid at about
+-- 9 frames a second), drops a spark behind it now and then, and every dot it passes turns gold
+local POSES = { 1, 2, 3, 2 }
+local lastSpark = 0
+local function drawFlight(p: number, dt: number, now: number)
+	local at = P0:Lerp(P1, p)
+	if flier then
+		local bob = 0.012 * math.sin(now * 3.2)
+		flier.Position = UDim2.fromScale(at.X, at.Y + bob)
+		local pose = POSES[math.floor(now * 9) % #POSES + 1]
+		for i, fr in flierFrames do
+			fr.Visible = i == pose
 		end
 	end
-	for _, n in nodes do
-		if not n.Lit and p >= n.At - 0.004 then
-			light(n)
+	if now - lastSpark > 0.07 and #sparks > 0 then
+		lastSpark = now
+		local oldest = sparks[1]
+		for _, s in sparks do
+			if s.Born < oldest.Born then
+				oldest = s
+			end
+		end
+		oldest.Born, oldest.X, oldest.Y = now, at.X - 0.035, at.Y + 0.05 + 0.025 * math.sin(now * 13)
+		oldest.Frame.BackgroundColor3 = if math.floor(now * 14) % 2 == 0 then GOLD else WHITE
+	end
+	for _, s in sparks do
+		local age = now - s.Born
+		if s.Born >= 0 and age < 0.6 then
+			local k = age / 0.6
+			s.Frame.Position = UDim2.fromScale(s.X - 0.05 * k, s.Y + 0.03 * k)
+			s.Frame.Size = UDim2.fromScale(0.026 * (1 - k * 0.7), 0.026 * (1 - k * 0.7))
+			s.Frame.BackgroundTransparency = 0.1 + 0.9 * k
+		elseif s.Frame.BackgroundTransparency < 1 then
+			s.Frame.BackgroundTransparency = 1
 		end
 	end
-	if comet then
-		comet.Position = UDim2.fromScale(tipX, tipY)
-		comet.Rotation = (comet.Rotation + dt * 200) % 360
-		comet.Visible = #nodes == 0 or not nodes[#nodes].Lit
+	for _, d in dots do
+		if not d.Lit and p >= d.At - 0.002 then
+			d.Lit = true
+			d.Frame.BackgroundColor3 = GOLD
+			d.Frame.BackgroundTransparency = 0
+			if d.Big then
+				pop(d.Frame, d.Frame.Size.X.Scale)
+			end
+		end
 	end
 end
 
--- the sky's slow life: twinkles, drifting clouds, falling feathers and the title's shine
+-- the sky's slow life: twinkles, drifting clouds and the title's shine
 local function drift(dt: number, now: number)
 	for _, s in twinkles do
 		s.Frame.BackgroundTransparency = s.Base + s.Amp * math.sin(now * s.Speed + s.Phase)
@@ -423,12 +431,6 @@ local function drift(dt: number, now: number)
 			c.X = -c.Half
 		end
 		c.Frame.Position = UDim2.fromScale(c.X, c.Y + 0.004 * math.sin(now * 0.5 + c.Phase))
-	end
-	local t = now - t0
-	for _, f in feathers do
-		local swing = t * f.Freq + f.Phase
-		f.Frame.Position = UDim2.fromScale((f.X + 0.008 * t) % 1.1 - 0.05 + f.Sway * math.sin(swing), (f.Y + f.Fall * t) % 1.2 - 0.1)
-		f.Frame.Rotation = f.Rot + 24 * math.cos(swing)
 	end
 	if now >= nextShine then
 		nextShine = now + 4.5
@@ -470,7 +472,7 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	if status.Text ~= line then
 		status.Text = line
 	end
-	moving("constellation", drawProgress, shown, dt)
+	moving("flight", drawFlight, shown, dt, now)
 	moving("sky", drift, dt, now)
 	moving("tips", turnTips, now)
 	if not skip.Visible and now - t0 > SKIP_AFTER then
@@ -540,7 +542,9 @@ end, PRELOAD_MAX)
 
 target, stage = 1, "Taking off"
 if RunService:IsStudio() then -- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures)
+	target = tonumber(workspace:GetAttribute("QALoadingAt")) or target -- ... at that progress, when QALoadingAt is set too
 	task.wait(tonumber(workspace:GetAttribute("QALoadingHold")) or 0)
+	target = 1
 end
 player:SetAttribute("LoadingReady", true)
 -- the way out starts here: the cloud sea rises into a white sheet while a new player's intro flight is being asked for

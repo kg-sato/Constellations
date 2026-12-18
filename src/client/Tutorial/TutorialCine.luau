@@ -250,7 +250,7 @@ local function buildKeys(startCF, startFov, plotIndex)
 		local c = Vector3.new(plot.Center.X, spawn.Y, plot.Center.Z)
 		local f = unit(plot.Facing, east)
 		-- 12 studs to the gate's right (plot +X): the training tower stands left of the gate and would fill the foreground
-		add(0, 1.4, c + f * (WorldConfig.PLOT_SIZE.X / 2 + 16) + f:Cross(UP) * 12 + UP * 25, c + UP * 2, FOV_PEN, f * -2.5, "YOUR PEN", "Pets earn Stardust", 0, 1.1)
+		add(0, 1.4, c + f * (WorldConfig.PLOT_SIZE.X / 2 + 16) + f:Cross(UP) * 12 + UP * 25, c + UP * 2, FOV_PEN, f * -2.5, "YOUR PEN", "Pets earn money", 0, 1.1)
 	end
 	return keys, math.max(t, keys[#keys].A1 + 0.9) -- the last shot holds through the dip to black
 end

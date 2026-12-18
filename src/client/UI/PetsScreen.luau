@@ -321,7 +321,7 @@ function PetsScreen.Build(body, args, api)
 		el.VariantBadge = UITheme.pill(content, { Name = "VariantBadge", Color = C.White, Text = "", Size = UDim2.fromScale(el.BadgeW, el.BadgeH), Position = UDim2.fromScale(el.BadgeX[2], el.BadgeY), ZIndex = content.ZIndex + 6 })
 		-- stat rows (label left, value right)
 		el.Stats = {}
-		local statDefs = { { "Stardust", C.Cash, "icon_stardust" }, { "Wing Power", C.Cyan, "icon_wingpower" }, { "Speed", C.White, "icon_speed" }, { "Luck", C.Gold, "icon_luck" }, { "In Pen", C.Cash, "icon_stardust" } }
+		local statDefs = { { "Stardust", C.Cash, "icon_cash" }, { "Wing Power", C.Cyan, "icon_wingpower" }, { "Speed", C.White, "icon_speed" }, { "Luck", C.Gold, "icon_luck" }, { "In Pen", C.Cash, "icon_cash" } }
 		for i, sd in statDefs do
 			local y = (i - 0.5) / #statDefs
 			-- UI LOCK (TFA-02): crisp charcoal rows on the rarity fill, not see-through black capsules

@@ -159,7 +159,7 @@ end
 ------------------------------------------------------------------------------------------------------------ offer
 
 local KIND_LOOK = { -- Pop tile colour and icon by gift kind (PlaytimeScreen's colours)
-	Stardust = { Color3.fromHex("#FFC93A"), "icon_stardust" },
+	Stardust = { Color3.fromHex("#6BEA6B"), "icon_cash" }, -- Day 20: money green
 	Overdrive = { Color3.fromHex("#58D6FF"), "icon_overdrive" },
 	Potion = { Color3.fromHex("#7DF27A"), "icon_potion" },
 	Luck = { Color3.fromHex("#7DF27A"), "icon_luck" },
@@ -185,7 +185,7 @@ local function giftTiles(opened)
 		end
 	end
 	if dust > 0 then
-		table.insert(tiles, 1, tile("Stardust", "+" .. UITheme.fmtShort(dust)))
+		table.insert(tiles, 1, tile("Stardust", "+$" .. UITheme.fmtShort(dust)))
 	end
 	return tiles, pets
 end
@@ -213,7 +213,7 @@ function Cinematics.Offer(action, info, toastText)
 		end
 		return Cinematics.Request("Pop", { Title = title, Icon = "icon_gift", Tiles = tiles }, { Toast = toastText })
 	elseif action == "ClaimDaily" then
-		local tiles = { tile("Stardust", "+" .. UITheme.fmtShort(tonumber(info.Stardust) or 0)) }
+		local tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0)) }
 		if tonumber(info.LuckAdd) then
 			table.insert(tiles, tile("Luck", string.format("+%d%% LUCK", math.floor(info.LuckAdd * 100 + 0.5))))
 		end
@@ -223,7 +223,7 @@ function Cinematics.Offer(action, info, toastText)
 		return Cinematics.Request("Pop", { Title = "DAY " .. tostring(info.Day or "?"), Icon = "icon_daily", Tiles = tiles }, { Toast = toastText })
 	elseif action == "ClaimChest" then
 		local names = { ["1h"] = "HOURLY CHEST", ["6h"] = "6 HOUR CHEST", ["24h"] = "DAILY CHEST" }
-		return Cinematics.Request("Pop", { Title = names[tostring(info.Chest)] or "CHEST", Icon = "icon_chest", Tiles = { tile("Stardust", "+" .. UITheme.fmtShort(tonumber(info.Stardust) or 0)) } }, { Toast = toastText })
+		return Cinematics.Request("Pop", { Title = names[tostring(info.Chest)] or "CHEST", Icon = "icon_chest", Tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0)) } }, { Toast = toastText })
 	end
 	return false
 end

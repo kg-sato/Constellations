@@ -75,6 +75,9 @@ ICONS = {
                       "centre, seen almost front-on", GREEN),
     "icon_stardust": ("money: one big thick shiny gold coin, slightly angled, with a raised five-point star embossed "
                       "on its face, and two smaller gold star coins stacked behind it", GREEN),
+    # Day 20 (owner: "remove the stardust UI to be replaced with money"): the money icon
+    "icon_cash": ("money: a thick neat stack of bright green dollar bills with a paper band round the middle, and one "
+                  "big shiny green coin with a bold white dollar sign leaning against the front of the stack", MAGENTA),
     "icon_wingpower": ("a flexed cartoon arm showing its bicep, warm yellow skin, a small white feathered wing on the "
                        "upper arm", MAGENTA),
     "icon_luck": ("a green four-leaf clover with heart-shaped leaves and a short curved stem", MAGENTA),
@@ -149,7 +152,11 @@ def generate(name, log, extra=""):
         content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," +
                                                            base64.b64encode(buf.getvalue()).decode()}})
     if name != ANCHOR:
-        buf = io.BytesIO(); Image.open(os.path.join(RAW, ANCHOR + ".png")).save(buf, "PNG")
+        anchor = os.path.join(RAW, ANCHOR + ".png")
+        if not os.path.exists(anchor):  # the raws are not kept: the finished icon (on white) shows the same look
+            done = Image.open(os.path.join(UI, ANCHOR + ".png")).convert("RGBA")
+            anchor = Image.new("RGBA", done.size, (255, 255, 255, 255)); anchor.alpha_composite(done)
+        buf = io.BytesIO(); (anchor if isinstance(anchor, Image.Image) else Image.open(anchor)).convert("RGB").save(buf, "PNG")
         content.append({"type": "text", "text": REF})
         content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," +
                                                            base64.b64encode(buf.getvalue()).decode()}})

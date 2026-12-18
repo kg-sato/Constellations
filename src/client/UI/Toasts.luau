@@ -57,7 +57,7 @@ local function describe(kind, data)
 		if data.Affordable then -- one big landing can jump past the 80% mark straight to "can afford"
 			return string.format("%s ready to buy! Tap for Wings", name)
 		end
-		return string.format("Almost there! %s cost %s Stardust", name, cost)
+		return string.format("Almost there! %s costs $%s", name, cost)
 	elseif kind == "Breakthrough" then
 		-- name only: with the reward appended the text scaled down to ~9 px; the reveal milestone / summary cards list it
 		return "BREAKTHROUGH! " .. string.upper(tostring(data.Name or "New section"))

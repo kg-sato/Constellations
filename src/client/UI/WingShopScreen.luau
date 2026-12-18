@@ -194,7 +194,7 @@ function WingShopScreen.Build(body, _args, api)
 			elseif tier == owned + 1 then
 				if dust >= def.Cost then
 					c.Action = "BuyWing"
-					setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Lime", false, "icon_stardust")
+					setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Lime", false, "icon_cash")
 				else
 					setMode(c, "Short", "NEED " .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
 				end

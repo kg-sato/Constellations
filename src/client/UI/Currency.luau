@@ -31,7 +31,7 @@ local ROWS = {
 	{ Attr = "WingPower", Icon = "icon_wingpower", Color = UITheme.Colors.Cyan, Pill = "OverdriveRemaining", Kind = "Purple", PillText = function(v)
 		return if v > 0 then OD_MULT else nil
 	end },
-	{ Attr = "Stardust", Icon = "icon_stardust", Color = UITheme.Colors.Cash, Pill = "GiftMult", Kind = "Gold", PillText = function(v)
+	{ Attr = "Stardust", Prefix = "$", Icon = "icon_cash", Color = UITheme.Colors.Cash, Pill = "GiftMult", Kind = "Gold", PillText = function(v)
 		return if v >= 2 then "x" .. math.floor(v) else nil
 	end },
 }
@@ -80,7 +80,7 @@ local function floatGain(row)
 	local room = if sg then (f.AbsolutePosition.Y - sg.AbsolutePosition.Y) / math.max(f.AbsoluteSize.Y, 1) else 2
 	local y0 = math.max(-0.15, 0.475 - room)
 	local rise = y0 - math.max(y0 - 1.1, 0.475 - room)
-	UITheme.floatUp(f, { Text = "+" .. UITheme.fmtShort(amount), Color = row.Def.Color, Size = UDim2.fromScale(0.5, 0.95), Position = UDim2.fromScale(0.78, y0), Rise = rise, ZIndex = 12, Stroke = 0.1 })
+	UITheme.floatUp(f, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, Size = UDim2.fromScale(0.5, 0.95), Position = UDim2.fromScale(0.78, y0), Rise = rise, ZIndex = 12, Stroke = 0.1 })
 end
 
 local function bind(row)
@@ -94,7 +94,7 @@ local function bind(row)
 		if row.Value == nil or lp:GetAttribute("DataLoaded") ~= true then
 			row.Value = v
 			UITheme.animate(row.Label, 0, function() end)
-			row.Label.Text = UITheme.fmtShort(v)
+			row.Label.Text = (row.Def.Prefix or "") .. UITheme.fmtShort(v)
 			return
 		end
 		local old = row.Value
@@ -102,7 +102,7 @@ local function bind(row)
 			return
 		end
 		row.Value = v
-		UITheme.countTo(row.Label, old, v, 0.6)
+		UITheme.countTo(row.Label, old, v, 0.6, { Prefix = row.Def.Prefix })
 		if v > old then
 			UITheme.pop(row.Icon, 0.78, 0.3) -- Day 5: the icon bounces with every gain
 			row.Pending += v - old

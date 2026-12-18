@@ -245,7 +245,7 @@ local function plan(s)
 		if need <= 0 then
 			return "New wings! Go to the Wing Shop", "icon_wings", HUB.WingShop
 		end
-		return "Fly to earn " .. UITheme.fmtShort(need) .. " more Stardust", "icon_stardust", HUB.LaunchPad
+		return "Fly to earn $" .. UITheme.fmtShort(need) .. " more", "icon_cash", HUB.LaunchPad
 	end
 	return nil
 end
@@ -558,7 +558,7 @@ local function beginIntro()
 	pcall(Cine.Bars, true)
 	task.delay(INTRO_CARD_AT, function()
 		if introToken == tok and introFlying() and Cine then
-			pcall(Cine.Title, "CONSTELLATION", chapter(), INTRO_CARD_SECONDS)
+			pcall(Cine.Title, "FLY & SAVE PETS!", chapter(), INTRO_CARD_SECONDS)
 		end
 	end)
 	task.delay(INTRO_HINT_AT, function()
@@ -869,7 +869,7 @@ local function qaTimeline()
 			print("[TutorialClient] QATutorial tour:", pcall(Cine.StartTour))
 		elseif v == "card" then
 			pcall(Cine.Bars, true)
-			pcall(Cine.Title, "CONSTELLATION", chapter(), INTRO_CARD_SECONDS)
+			pcall(Cine.Title, "FLY & SAVE PETS!", chapter(), INTRO_CARD_SECONDS)
 			task.delay(INTRO_CARD_SECONDS + 1, function()
 				if not introOn and Cine then
 					pcall(Cine.Bars, false)

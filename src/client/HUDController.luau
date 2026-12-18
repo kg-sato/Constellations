@@ -386,7 +386,7 @@ end
 -- to the next one), the Surge (rimmed in its section's colour), the personal boost and Overdrive. It replaces Day 16's
 -- one Snipe line under the money stack; the coach line stays above it, banners and toasts go under it.
 local DISC, DISC_GAP, CAP_PAD = 0.082, 0.012, 0.012 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
-local EVENT_SLOTS = { "icon_star", "icon_timer", "icon_stardust", "icon_luck", "icon_overdrive" } -- left to right
+local EVENT_SLOTS = { "icon_star", "icon_timer", "icon_cash", "icon_luck", "icon_overdrive" } -- left to right
 
 -- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
 local function shortTime(sec)
@@ -662,7 +662,7 @@ local function successText(action, i)
 	elseif action == "ClaimDaily" then
 		local luck = if tonumber(i.LuckAdd) then string.format(", +%d%% Luck", math.floor(i.LuckAdd * 100 + 0.5)) else ""
 		local pet = PetsConfig.Get(tostring(if type(i.Pet) == "table" then i.Pet.SpeciesId else i.Pet or "")) -- GrantPet result or id
-		return string.format("Day %s: +%s Stardust%s%s", tostring(i.Day or "?"), UITheme.fmtShort(tonumber(i.Stardust) or 0), luck, if pet then " + " .. pet.Name else "")
+		return string.format("Day %s: +$%s%s%s", tostring(i.Day or "?"), UITheme.fmtShort(tonumber(i.Stardust) or 0), luck, if pet then " + " .. pet.Name else "")
 	elseif action == "ClaimPlaytime" and type(i.Opened) == "table" then
 		local dust, parts = 0, {}
 		for _, g in i.Opened do
@@ -677,13 +677,13 @@ local function successText(action, i)
 			end
 		end
 		if dust > 0 then
-			table.insert(parts, 1, "+" .. UITheme.fmtShort(dust) .. " Stardust")
+			table.insert(parts, 1, "+$" .. UITheme.fmtShort(dust))
 		end
 		return "Gift: " .. table.concat(parts, ", ") .. "!"
 	elseif action == "ClaimChest" then
-		return string.format("%s chest: +%s Stardust!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0))
+		return string.format("%s chest: +$%s!", string.upper(tostring(i.Chest or "")), UITheme.fmtShort(tonumber(i.Stardust) or 0))
 	elseif action == "ClaimIndexReward" then
-		return string.format("Index reward: +%s Stardust, %s!", UITheme.fmtShort(tonumber(i.Stardust) or 0), if i.Reward == "Pedestal" then "+1 Pen Space" else string.format("+%d%% Speed", EventsConfig.IndexReward.SpeedPct))
+		return string.format("Index reward: +$%s, %s!", UITheme.fmtShort(tonumber(i.Stardust) or 0), if i.Reward == "Pedestal" then "+1 Pen Space" else string.format("+%d%% Speed", EventsConfig.IndexReward.SpeedPct))
 	elseif action == "MergePets" then
 		local pet = PetsConfig.Get(tostring(i.SpeciesId or ""))
 		return string.format("Merged into a %s %s!", string.upper(tostring(i.SizeTier or "bigger")), if pet then pet.Name else "pet")
@@ -705,7 +705,7 @@ local function onHubResult(action, ok, info)
 	end
 	if ok then
 		if action == "ClaimRestedBonus" and type(info) == "table" and tonumber(info.Stardust) then
-			toast("Reward", { Text = "Rested Bonus: +" .. UITheme.fmtShort(info.Stardust) .. " Stardust!" })
+			toast("Reward", { Text = "Rested Bonus: +$" .. UITheme.fmtShort(info.Stardust) .. "!" })
 		elseif action == "ActivateOverdrive" then
 			local od = EventsConfig.Overdrive
 			toast("Reward", { Text = string.format("OVERDRIVE! x%d Wing Power, +%d%% Luck", od.WingPowerMult, math.floor(od.LuckAdd * 100 + 0.5)) })
@@ -801,7 +801,7 @@ local function buildWelcome(parent)
 	UITheme.corner(body, 0.22)
 	UITheme.stroke(body, 0.05, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(body, 0.14)
-	UITheme.icon(body, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.8), Position = UDim2.fromScale(0.12, 0.5), ZIndex = 7 })
+	UITheme.icon(body, "icon_cash", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.8), Position = UDim2.fromScale(0.12, 0.5), ZIndex = 7 })
 	UITheme.label(body, { Name = "Title", Text = "WELCOME BACK!", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.4), Position = UDim2.fromScale(0.6, 0.3), ZIndex = 7, Stroke = 0.1 })
 	welcome.Sub = UITheme.label(body, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.36), Position = UDim2.fromScale(0.6, 0.71), ZIndex = 7, Stroke = 0.1 })
 	welcome.Group, welcome.Body = g, body
@@ -813,7 +813,7 @@ local function showWelcome(secs)
 		return
 	end
 	local rate = math.floor((tonumber(EventsConfig.Rested.Rate) or 0.25) * 100 + 0.5)
-	welcome.Sub.Text = string.format("You rested %s: +%d%% Stardust", UITheme.fmtDuration(secs), rate)
+	welcome.Sub.Text = string.format("You rested %s: +%d%% money", UITheme.fmtDuration(secs), rate)
 	welcome.On = true
 	if lastMt then
 		layoutRight(lastMt)

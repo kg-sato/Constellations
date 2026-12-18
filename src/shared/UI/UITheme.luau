@@ -1003,6 +1003,7 @@ end
 -- fallback glyphs when an icon image is missing or still loading (emoji render in TextLabels on every platform)
 UITheme.IconFallback = {
 	icon_stardust = { Glyph = "🌙", Kind = "Gold" },
+	icon_cash = { Glyph = "$", Kind = "Lime" },
 	icon_wingpower = { Glyph = "🕊", Kind = "Sky" },
 	icon_shop = { Glyph = "🛒", Kind = "Lime" },
 	icon_wings = { Glyph = "🕊", Kind = "Purple" },

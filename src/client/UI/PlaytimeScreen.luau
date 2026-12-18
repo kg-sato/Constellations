@@ -18,7 +18,7 @@ local PlaytimeScreen = {}
 local C = UITheme.Colors
 local hex = Color3.fromHex
 local LOOK = { -- card face and the icon of each kind
-	Stardust = { hex("#FFC93A"), hex("#EE8A12"), "icon_stardust" },
+	Stardust = { hex("#6BEA6B"), hex("#12985A"), "icon_cash" }, -- Day 20: money green
 	Overdrive = { hex("#58D6FF"), hex("#2C78F5"), "icon_overdrive" },
 	Potion = { hex("#7DF27A"), hex("#12A86A"), "icon_potion" },
 	Pet = { hex("#C24BFF"), hex("#7A21C9"), "icon_pets" },
@@ -66,7 +66,7 @@ function PlaytimeScreen.Text(def)
 	return string.upper(r) .. (if def.MinTier < 5 then "+" else "!")
 end
 
-local WORD = { Stardust = "STARDUST", Overdrive = "OVERDRIVE", Potion = "x2 LUCK", Pet = "PET" }
+local WORD = { Stardust = "MONEY", Overdrive = "OVERDRIVE", Potion = "x2 LUCK", Pet = "PET" }
 local SHORT = { Overdrive = "CHARGE" } -- phone cards are too narrow for OVERDRIVE at the smallest text size
 
 function PlaytimeScreen.Build(body, _args, api)

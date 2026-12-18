@@ -4,6 +4,7 @@
 local UIAssetIds: { [string]: string } = {
 	["gloss_top"] = "rbxassetid://78646586231367",
 	["icon_bag"] = "rbxassetid://130373901605492",
+	["icon_cash"] = "rbxassetid://106859956545243",
 	["icon_check"] = "rbxassetid://86182919049044",
 	["icon_chest"] = "rbxassetid://122128091555510",
 	["icon_chevron"] = "rbxassetid://71922121554954",

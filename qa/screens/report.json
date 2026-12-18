@@ -10,13 +10,13 @@
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.List.Featured.Carousel.Page_StarterBundle.Hit x Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.List.Featured.Carousel.Nav.NextHolder.Next"
   ],
   "clipped": [],
-  "validate": 6,
+  "validate": 2,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 2,
    "clipped": 0,
-   "validate": 6,
+   "validate": 2,
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
@@ -38,11 +38,7 @@
   "smallTargets": [],
   "validateSample": [
    "Players.Satoocry.PlayerGui.RevealBars.LidTop AnchorPoint is not centered and has no AnchorReason",
-   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
+   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason"
   ],
   "viewport": [
    1919,
@@ -60,13 +56,13 @@
   "touch": false,
   "overlaps": [],
   "clipped": [],
-  "validate": 5,
+  "validate": 1,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 5,
+   "validate": 1,
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
@@ -86,11 +82,7 @@
   ],
   "smallTargets": [],
   "validateSample": [
-   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Cards.UIListLayout list Padding has an Offset",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Cards.UIListLayout list Padding has an Offset"
   ],
   "viewport": [
    1919,
@@ -108,13 +100,13 @@
   "touch": false,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
@@ -133,12 +125,7 @@
    "ImpactFX"
   ],
   "smallTargets": [],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    1919,
    1079
@@ -155,13 +142,13 @@
   "touch": false,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
@@ -180,12 +167,7 @@
    "ImpactFX"
   ],
   "smallTargets": [],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    1919,
    1079
@@ -202,13 +184,13 @@
   "touch": false,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 1,
@@ -227,12 +209,7 @@
    "ImpactFX"
   ],
   "smallTargets": [],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    1919,
    1079
@@ -251,13 +228,13 @@
   "touch": false,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
@@ -276,12 +253,7 @@
    "ImpactFX"
   ],
   "smallTargets": [],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    1919,
    1079
@@ -303,13 +275,13 @@
   "clipped": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.List.Promos.Promo_DoubleStardust.Line \"Every pet in your pen earns double!\""
   ],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 2,
    "clipped": 1,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 7,
    "smallText": 0,
    "offscreen": 0,
@@ -336,12 +308,7 @@
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_PassesHolder.Tab_Passes 112x37",
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_UpgradesHolder.Tab_Upgrades 112x37"
   ],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    685,
    338
@@ -358,13 +325,13 @@
   "touch": true,
   "overlaps": [],
   "clipped": [],
-  "validate": 5,
+  "validate": 1,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 5,
+   "validate": 1,
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 0,
@@ -386,11 +353,7 @@
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.CloseHolder.Close 42x42"
   ],
   "validateSample": [
-   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Cards.UIListLayout list Padding has an Offset",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Cards.UIListLayout list Padding has an Offset"
   ],
   "viewport": [
    685,
@@ -408,13 +371,13 @@
   "touch": true,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 0,
@@ -435,12 +398,7 @@
   "smallTargets": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.CloseHolder.Close 42x42"
   ],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    685,
    338
@@ -457,13 +415,13 @@
   "touch": true,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 4,
    "smallText": 0,
    "offscreen": 0,
@@ -487,12 +445,7 @@
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_EquippedHolder.Tab_Equipped 107x37",
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_PedestalsHolder.Tab_Pedestals 107x37"
   ],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    685,
    338
@@ -509,13 +462,13 @@
   "touch": true,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 1,
@@ -536,12 +489,7 @@
   "smallTargets": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.CloseHolder.Close 42x42"
   ],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    685,
    338
@@ -560,13 +508,13 @@
   "touch": true,
   "overlaps": [],
   "clipped": [],
-  "validate": 4,
+  "validate": 0,
   "counts": {
    "touchHits": 0,
    "unevenTiles": 0,
    "overlaps": 0,
    "clipped": 0,
-   "validate": 4,
+   "validate": 0,
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 0,
@@ -587,12 +535,7 @@
   "smallTargets": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.CloseHolder.Close 42x42"
   ],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Right.Ring.UIStroke stroke Thickness > 1 (looks like pixels)",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.FlightHUD.OdChip.Capsule.Disc.Ring.Left.Ring.UIStroke stroke Thickness > 1 (looks like pixels)"
-  ],
+  "validateSample": [],
   "viewport": [
    685,
    338

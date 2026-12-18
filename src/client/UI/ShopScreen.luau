@@ -44,7 +44,7 @@ local AUTO_TURN = 5 -- seconds between the hero carousel's pages
 local ART = {
 	MultiPet = { Face = { hex("#FF5FC8"), hex("#7A3BFF") }, Icon = "icon_pets", Mark = "x3", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
 	VIP = { Face = { hex("#FFE14A"), hex("#FF8A1F") }, Icon = "icon_crown", Title = "VIP", Line = "+25% luck and +1 pen space, forever!" },
-	DoubleStardust = { Face = { hex("#6BEA6B"), hex("#12985A") }, Icon = "icon_stardust", Mark = "x2", Title = "x2 Money", Line = "Every pet in your pen earns double!" },
+	DoubleStardust = { Face = { hex("#6BEA6B"), hex("#12985A") }, Icon = "icon_cash", Mark = "x2", Title = "x2 Money", Line = "Every pet in your pen earns double!" },
 	DoubleWingPower = { Face = { hex("#58D6FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "x2", Title = "x2 Wing Power", Line = "Double Wing Power from flying and training!" },
 	AutoLaunch = { Face = { hex("#8DF25A"), hex("#18A85B") }, Icon = "icon_wings", Title = "Auto Launch", Line = "Fly again by yourself, and come back faster!" },
 	InstantOverdrive = { Face = { hex("#FFD84A"), hex("#FF6A1F") }, Icon = "icon_overdrive", Mark = "100%", Title = "Overdrive Now", Line = "Your Overdrive bar is full right away." },
@@ -64,7 +64,7 @@ local SECTIONS = {
 	{ Key = "Featured", Text = "Featured" },
 	{ Key = "Boosts", Text = "Boosts", Icon = "icon_potion", Line = "Short boosts for your next flights" },
 	{ Key = "Passes", Text = "Gamepasses", Icon = "icon_crown", Line = "Pay once, keep forever" },
-	{ Key = "Upgrades", Text = "Upgrades", Icon = "icon_stardust", Line = "Spend your money on lasting upgrades" },
+	{ Key = "Upgrades", Text = "Upgrades", Icon = "icon_cash", Line = "Spend your money on lasting upgrades" },
 }
 -- the passes by kind, in their boxes (a key with no pass in ShopConfig is skipped)
 local PASS_GROUPS = {
@@ -699,7 +699,7 @@ function ShopScreen.Build(body, args, api)
 		u.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = "Lime", Corner = 0.18, Rect = { 0.5, 0.965 - bh / 2, 0.86, bh }, ZIndex = z, OnActivated = function()
 			Kit.HubAction("BuyLevel", { Key = def.Key })
 		end })
-		Kit.buttonIcon(u.Button, "icon_stardust", nil, 0.86 * w / (bh * h))
+		Kit.buttonIcon(u.Button, "icon_cash", nil, 0.86 * w / (bh * h))
 		table.insert(ladders, u)
 		return f
 	end)

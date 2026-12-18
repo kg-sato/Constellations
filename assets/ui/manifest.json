@@ -223,5 +223,10 @@
   "file": "icon_bag.png",
   "name": "icon_bag",
   "use": "Fluent 3D backpack (MIT): the gold Pets plate in the HUD, as Snipe for Baddies."
+ },
+ {
+  "file": "icon_cash.png",
+  "name": "icon_cash",
+  "use": "Money icon (Day 20): green bill stack and a green $ coin; replaces icon_stardust for the money everywhere."
  }
 ]
