@@ -88,8 +88,16 @@ try:
         pr = studio.run(ui_sweep.PROBE, "Client")
         rep[label] = jline(pr, "UIPROBE ").get("counts", pr[-200:])
         print(label, json.dumps(rep[label]), flush=True)
-        studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+        # the grid with nothing picked (on a phone the picked pet's card covers it)
+        studio.run(LP + "p:SetAttribute('QAPetSelect', '') return 1", "Client")
         time.sleep(1)
+        os.environ["STUDIO_SHOT"] = str(OUT / f"{label}_pets_grid.png")
+        studio.call("screen_capture", {"capture_id": f"{label}_pets_grid", "datamodel_type": "Client"})
+        studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+        time.sleep(1.5)
+        # the HUD with the boost pill at the top centre
+        os.environ["STUDIO_SHOT"] = str(OUT / f"{label}_hud.png")
+        studio.call("screen_capture", {"capture_id": f"{label}_hud", "datamodel_type": "Client"})
     # the pen from above: no nests, pets free inside the fence
     studio.run(LP + """local plot = workspace.Plots['Plot_' .. p:GetAttribute('AssignedPlotIndex')]
 local cam = workspace.CurrentCamera cam.CameraType = Enum.CameraType.Scriptable

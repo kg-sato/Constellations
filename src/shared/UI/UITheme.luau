@@ -1531,6 +1531,54 @@ end
 -- UI LOCK: UITheme.pattern (the "ui_stars_tile" on panels and "ui_dots_tile" on cards) is deleted, not switched off:
 -- windows and pet cards carry no tiled pattern. Do not add it back.
 
+-- Day 20 (owner: "Yes, follow TSR"): Tap Simulator REBORN's title and number text, a top-to-bottom gradient inside a
+-- dark outline. The label keeps its stroke and turns ink; a copy on top (child "Fill", same text, no stroke) carries the
+-- gradient, so the outline is never tinted by it. Call it after UITheme.shadowText (the shadow must not copy the fill).
+UITheme.GradText = {
+	Cyan = { Color3.fromRGB(150, 247, 255), Color3.fromRGB(40, 150, 255) },
+	Gold = { Color3.fromRGB(255, 246, 150), Color3.fromRGB(255, 168, 28) },
+	Cash = { Color3.fromRGB(200, 255, 140), Color3.fromRGB(55, 205, 70) },
+	Red = { Color3.fromRGB(255, 170, 120), Color3.fromRGB(240, 50, 60) },
+	White = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 218, 245) },
+}
+function UITheme.gradText(label, pair)
+	pair = if type(pair) == "string" then UITheme.GradText[pair] else pair
+	local fill = label:FindFirstChild("Fill")
+	if not fill then
+		fill = label:Clone()
+		for _, ch in fill:GetChildren() do
+			if not ch:IsA("UITextSizeConstraint") then
+				ch:Destroy()
+			end
+		end
+		fill.Name = "Fill"
+		fill.Visible = true -- the label may be hidden when this runs; the fill shows and hides with it as its child
+		fill.AnchorPoint = Vector2.new(0.5, 0.5)
+		fill.Position = UDim2.fromScale(0.5, 0.5)
+		fill.Size = UDim2.fromScale(1, 1)
+		fill.Rotation = 0
+		fill.BackgroundTransparency = 1
+		fill.ZIndex = label.ZIndex + 1
+		fill.TextColor3 = Color3.new(1, 1, 1)
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Parent = fill
+		fill.Parent = label
+		label:GetPropertyChangedSignal("Text"):Connect(function()
+			fill.Text = label.Text
+		end)
+		label:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+			fill.TextTransparency = label.TextTransparency
+		end)
+		label:GetPropertyChangedSignal("ZIndex"):Connect(function()
+			fill.ZIndex = label.ZIndex + 1
+		end)
+	end
+	fill:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new(pair[1], pair[2])
+	label.TextColor3 = UITheme.Colors.Ink
+	return fill
+end
+
 UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion calls it with "click")
 
 local ok, err = pcall(function()

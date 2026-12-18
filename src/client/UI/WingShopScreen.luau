@@ -30,23 +30,35 @@ function WingShopScreen.Build(body, _args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local nWings = #WingsConfig.List
-	local SHOWN = if d.W / 3.2 >= 200 then 3.2 else 2.2 -- cards across the window; the fraction is the next card peeking in
+	-- cards across the window; the fraction is the next card peeking in. Day 20 canvas (owner: "Mobile UI is way too
+	-- cramped"): a phone (body under 380 px tall) shows 2.1 wide cards with bigger lines, not 3.2 slivers
+	-- cramped"): on a phone (or wherever a 3.2-across card would come out wider than tall) the cards turn sideways: 2.15
+	-- across, the wings on the left half, name, stats, tier and the button stacked on the right, all twice the size
+	local compact = d.Phone == true or 0.97 * d.H / (d.W / 3.2) < 1
+	local SHOWN = if compact then 2.15 elseif d.W / 3.2 >= 200 then 3.2 else 2.2
+	-- text rows { centre y, height } for Title, Sub, Mult, and the text column's centre x and width
+	local T = if compact then { 0.15, 0.2, 0.32, 0.11, 0.43, 0.095, 0, 0.7, 0.56 } else { 0.075, 0.1, 0.16, 0.06, 0.215, 0.05, 0.25, 0.5, 0.92 }
 	local strip = Kit.scroll(body, { Name = "Cards", Horizontal = true, Rect = { 0.5, 0.5, 1, 1 } })
 	strip.ScrollBarThickness = 0
 	local layout = Kit.list(strip, true)
 	layout.Padding = UDim.new(0, math.floor(d.W * 0.012))
 	local cardWpx, cardHpx = d.W / SHOWN - layout.Padding.Offset, 0.97 * d.H
-	local bh = math.max(0.12, (if d.Touch then 46 else 30) / cardHpx)
-	local by = 1 - 0.035 - bh / 2
+	local bh = math.max(if compact then 0.22 else 0.12, (if d.Touch then 46 else 30) / cardHpx)
+	local by = 1 - (if compact then 0.06 else 0.035) - bh / 2
 	local pillY = by - bh / 2 - 0.02 - 0.0425
-	local viewTop, viewBottom = 0.25, pillY - 0.0425 - 0.012
-	local viewAspect = (0.96 * cardWpx) / ((viewBottom - viewTop) * cardHpx)
+	local viewTop, viewBottom = T[7], pillY - 0.0425 - 0.012
+	local viewX, viewW, btnW = 0.5, 0.96, 0.9
+	if compact then -- the wings fill the left half, top to bottom; the pill and button sit under the text column
+		viewTop, viewBottom, viewX, viewW, btnW = 0.06, 0.94, 0.25, 0.48, T[9]
+		pillY = (T[5] + T[6] / 2 + by - bh / 2) / 2
+	end
+	local viewAspect = (viewW * cardWpx) / ((viewBottom - viewTop) * cardHpx)
 
 	local cards = {}
 	local TIER_KIND = { "Sky", "Pink", "Cyan", "Purple", "Slate", "Gold" } -- banner colour per wing tier
 	for tier, def in WingsConfig.List do
 		local holder = Kit.row(strip, "Slot" .. tier, cardWpx / d.H, tier, true)
-		holder.Size = UDim2.fromScale(0.3, 1)
+		holder.Size = UDim2.fromScale(cardWpx / d.W, 1) -- (was 0.3: with 2.15 cards across the aspect then cut the cards to 0.65 tall)
 		local card = UITheme.frame(holder, { Name = "Wing" .. tier, ZIndex = strip.ZIndex + 1 })
 		Kit.place(card, 0.5, 0.5, 1, 0.97)
 		-- REF-185 promo banner: a saturated per-tier gradient with a star overlay and a glow behind the wings
@@ -55,22 +67,22 @@ function WingShopScreen.Build(body, _args, api)
 		UITheme.corner(card, 0.07)
 		local stroke = UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
 		UITheme.gloss(card, 0.12)
-		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { 0.5, 0.075, 0.92, 0.1 }, Stroke = 0.1 })
-		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { 0.5, 0.16, 0.9, 0.06 }, Stroke = 0.12 })
-		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { 0.5, 0.215, 0.8, 0.05 }, Stroke = 0.12 })
+		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
+		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
+		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { T[8], T[5], T[9] * 0.94, T[6] }, Stroke = 0.12 })
 		-- Day 6: a slow sunburst behind the wings and a shaded rim, so the card has depth
-		UITheme.rays(card, { Alpha = 0.2, Size = 1.0, By = "X", Position = UDim2.fromScale(0.5, (viewTop + viewBottom) / 2), Spin = 80, ZIndex = card.ZIndex + 1 })
+		UITheme.rays(card, { Alpha = 0.2, Size = if compact then 0.7 else 1.0, By = "X", Position = UDim2.fromScale(viewX, (viewTop + viewBottom) / 2), Spin = 80, ZIndex = card.ZIndex + 1 })
 		UITheme.innerShade(card, 0.3, 0.1)
-		UITheme.glow(card, UDim2.fromScale(0.5, (viewTop + viewBottom) / 2), UDim2.fromScale(1.1, (viewBottom - viewTop) * 1.1), C.White, 0.6, card.ZIndex + 1)
-		local vf = Kit.viewport(card, "View", { 0.5, (viewTop + viewBottom) / 2, 0.96, viewBottom - viewTop })
+		UITheme.glow(card, UDim2.fromScale(viewX, (viewTop + viewBottom) / 2), UDim2.fromScale(viewW * 1.15, (viewBottom - viewTop) * 1.1), C.White, 0.6, card.ZIndex + 1)
+		local vf = Kit.viewport(card, "View", { viewX, (viewTop + viewBottom) / 2, viewW, viewBottom - viewTop })
 		bag.add(Kit.wingPicture(vf, tier, viewAspect))
 		local pill = UITheme.ribbon(card, { Name = "TierPill", Text = "TIER " .. tier, Color = C.Gold, Corner = 0.3, ZIndex = card.ZIndex + 2 })
-		Kit.place(pill, 0.5, pillY, 0.7, 0.08)
+		Kit.place(pill, T[8], pillY, if compact then T[9] * 0.8 else 0.7, if compact then 0.1 else 0.08)
 		local btn = Kit.button(card, {
 			Name = "Action",
 			Text = "",
 			Kind = "Slate",
-			Rect = { 0.5, by, 0.9, bh },
+			Rect = { T[8], by, btnW, bh },
 			ZIndex = card.ZIndex + 3,
 			OnActivated = function()
 				local c = cards[tier]
@@ -171,7 +183,7 @@ function WingShopScreen.Build(body, _args, api)
 		if c.Mode ~= mode then
 			c.Mode = mode
 			if icon then
-				Kit.buttonIcon(c.Button, icon, nil, 0.9 * cardWpx / (bh * cardHpx))
+				Kit.buttonIcon(c.Button, icon, nil, btnW * cardWpx / (bh * cardHpx))
 			else
 				Kit.clearButtonIcon(c.Button)
 			end

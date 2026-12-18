@@ -232,13 +232,30 @@ function ScreenManager.Open(name, args)
 	end
 	local titleText = titleCase(def.Title or name)
 	local titleW = math.min(0.34, (#titleText * 0.56 * topPx * 0.82 + topPx * 0.2) / winW)
+	-- Day 20 (owner: "Yes, follow TSR"): def.Look = "TSR" gives Tap Simulator REBORN's window: a bigger cyan gradient
+	-- title that leans and hangs over the panel's top edge, the X turned the other way, a solid navy panel
+	local tsr = def.Look == "TSR"
+	if tsr then
+		titleW = math.min(0.42, titleW * 1.35)
+	end
 	local title = UITheme.label(top, { Name = "Title", Text = titleText, Color = def.TitleColor or UITheme.Colors.White, Size = UDim2.fromScale(titleW, 0.92), Position = UDim2.fromScale(titleW / 2, 0.5), XAlign = Enum.TextXAlignment.Left, ZIndex = 5, Stroke = 0.13, MaxText = 140 })
+	if tsr then
+		title.Size = UDim2.fromScale(titleW, 1.3)
+		title.Position = UDim2.fromScale(titleW / 2 - 0.005, 0.74)
+		title.Rotation = -5
+	end
 	if UITheme.shadowText then
 		UITheme.shadowText(title, { Offset = 0.06, Alpha = 0.55 })
+	end
+	if tsr and UITheme.gradText then
+		UITheme.gradText(title, "Cyan")
 	end
 	local xs = topPx * 0.82 / winW
 	local tabsArea = UITheme.frame(top, { Name = "TabsArea", Transparency = 1, Size = UDim2.fromScale(math.max(0.05, 1 - titleW - xs - 0.04), 0.72), Position = UDim2.fromScale(titleW + 0.015 + (1 - titleW - xs - 0.04) / 2, 0.5), ZIndex = 5 })
 	local holder = UITheme.frame(top, { Name = "CloseHolder", Transparency = 1, ZIndex = 6, Size = UDim2.fromScale(xs, 0.82), Position = UDim2.fromScale(1 - xs / 2, 0.5) })
+	if tsr then
+		holder.Rotation = 8
+	end
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -252,7 +269,7 @@ function ScreenManager.Open(name, args)
 
 	local contentY = (topPx + gap + contentH / 2) / winH
 	local panel = if full then UITheme.frame(window, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2 })
-		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2, Corner = 0.04 })
+		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2, Corner = 0.04, Alpha = if tsr then 0.03 else nil, Tint = if tsr then Color3.fromRGB(30, 34, 58) else nil })
 	if not full then
 		UITheme.shadow(panel, { Drop = 0.025, Alpha = 0.55, Edge = 0.12 })
 	end

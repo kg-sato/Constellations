@@ -487,7 +487,9 @@ local function layoutEvents(mt)
 			UITheme.placeU(events.Divider, w, h, x + div / 2 - gap / 2, h / 2, 0.003 * s, d * 0.8)
 			x += div
 		end
-		UITheme.placeU(slot.Frame, w, h, x + d / 2, pad + d / 2, d, d)
+		-- Day 20 canvas (owner: "make sure its centered correctly for the icons"): the disc and the time across its foot
+		-- reach 1.1 d, so the disc sits 0.04 d low and the pair is centred in the capsule, not the disc alone
+		UITheme.placeU(slot.Frame, w, h, x + d / 2, pad + d * 0.54, d, d)
 		x += d + gap
 	end
 	events.Divider.Visible = div > 0
@@ -570,7 +572,8 @@ end
 local function buildEvents(parent)
 	local g = UITheme.cluster(parent, "Events", Vector2.new(0.5, 0), "pinned under the top edge (boost capsule)", 3, true)
 	events.Group = g
-	local inner = UITheme.frame(g, { Name = "Capsule", Color = Color3.fromRGB(12, 14, 22), Transparency = 0.28, ZIndex = 3, Visible = false })
+	-- Day 20 canvas (owner: "Make the background opacity much darker"): near solid, like TSR's
+	local inner = UITheme.frame(g, { Name = "Capsule", Color = Color3.fromRGB(10, 11, 16), Transparency = 0.07, ZIndex = 3, Visible = false })
 	UITheme.corner(inner, 0.5)
 	UITheme.edge(inner, 0.0012, 1, Color3.new(1, 1, 1)).Transparency = 0.82
 	events.Inner = inner
@@ -581,7 +584,7 @@ local function buildEvents(parent)
 	local luck = HUDController.BoostDisc(inner, "icon_luck", 4)
 	luck.Frame.Name = "Luck"
 	luck.Frame.BackgroundTransparency = 1 -- TSR: a modifier is its icon alone, its value under it
-	luck.Frame.Icon.Size = UDim2.fromScale(0.92, 0.92)
+	luck.Frame.Icon.Size = UDim2.fromScale(1.08, 1.08) -- the clover fills 74 % of its image: this makes it as wide as a disc
 	events.Mods[1] = luck
 	events.Slots = {}
 	for i, icon in EVENT_SLOTS do
@@ -993,7 +996,7 @@ function HUDController.Init(ctx)
 			for _, s in SCREENS do
 				local mod = M[s[2]]
 				if mod and type(mod.Build) == "function" then
-					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build, Layout = mod.Window and mod.Window.Layout, Size = mod.Window and mod.Window.Size, TitleColor = mod.Window and mod.Window.TitleColor }) -- Day 20: a screen's own window shape (ScreenManager)
+					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build, Layout = mod.Window and mod.Window.Layout, Size = mod.Window and mod.Window.Size, TitleColor = mod.Window and mod.Window.TitleColor, Look = mod.Window and mod.Window.Look }) -- Day 20: a screen's own window shape (ScreenManager)
 				end
 			end
 		end

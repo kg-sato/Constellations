@@ -600,7 +600,8 @@ end
 -- cards is a bright tint lit from the top. Every Bg colour keeps its hue; a tile runs from saturation x0.42 at full
 -- brightness to x0.6 at 0.93. deep (0 to 1, default 0) keeps more colour and less light for a big card that carries
 -- white text; 1 is the Day 17 card.
-function Kit.raritySeq(rarity, deep)
+-- vivid (Day 20, the Pets screen's TSR look): saturated and top-lit instead of the soft TFA pastel
+function Kit.raritySeq(rarity, deep, vivid)
 	local def = PetsConfig.Rarities[rarity or ""]
 	local cols = if def and def.Bg then def.Bg else { Kit.rarityColor(rarity), Kit.rarityColor(rarity) }
 	deep = math.clamp(deep or 0, 0, 1)
@@ -608,8 +609,8 @@ function Kit.raritySeq(rarity, deep)
 	for i, c in cols do
 		local t = (i - 1) / (#cols - 1)
 		local h, s = c:ToHSV()
-		local sat = s * (0.42 + 0.18 * t + deep * (0.27 - 0.13 * t))
-		local val = 1 - 0.07 * t - deep * (0.36 + 0.29 * t)
+		local sat = if vivid then math.min(1, s * (0.82 + 0.25 * t)) else s * (0.42 + 0.18 * t + deep * (0.27 - 0.13 * t))
+		local val = if vivid then 1 - 0.3 * t - deep * 0.18 else 1 - 0.07 * t - deep * (0.36 + 0.29 * t)
 		table.insert(keys, ColorSequenceKeypoint.new(t, Color3.fromHSV(h, sat, val)))
 	end
 	return ColorSequence.new(keys)

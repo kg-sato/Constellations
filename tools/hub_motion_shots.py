@@ -31,11 +31,21 @@ for _, d in (island and island:GetDescendants() or {}) do
 end
 if not target then return "none" end
 local cam = workspace.CurrentCamera
-cam.CameraType = Enum.CameraType.Scriptable
 local cf, size = target:GetBoundingBox()
 local pv = target:GetPivot()
 local eye = pv.Position + pv.LookVector * (size.Magnitude * 0.95) + Vector3.new(0, size.Y * 0.55, 0)
-cam.CFrame = CFrame.lookAt(eye, cf.Position)
+local shot = CFrame.lookAt(eye, cf.Position)
+local rs = game:GetService("RunService")
+pcall(function() rs:UnbindFromRenderStep("QAMotionShot") end)
+-- the hub's own camera code moves the camera every frame: hold it here after everything else, and hide the player
+rs:BindToRenderStep("QAMotionShot", Enum.RenderPriority.Last.Value + 10, function()
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = shot
+	local c = game.Players.LocalPlayer.Character
+	for _, d in (c and c:GetDescendants() or {}) do
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = 1 end
+	end
+end)
 return "ok"
 """
 PROPS = [("HubLaunchPad", "HubLaunchPadWingL"), ("HubWingStand", "HubWingStandWingL"), ("HubGiftStand", "HubGiftStandLid")]
@@ -78,17 +88,16 @@ def main():
                     moved[k] = max(moved[k], sum((x - y) ** 2 for x, y in zip(a[k], b[k])) ** 0.5)
         for k, v in sorted(moved.items()):
             print("MOTION %s %.3f" % (k.split("@")[0], v), flush=True)
-        # the player stands in front of the pad on spawn: park them by the pens, out of the shots
-        studio.run("local c = game.Players.LocalPlayer.Character if c then c:PivotTo(CFrame.new(0, 6, 30)) end return 1", "Client")
-        time.sleep(1)
         for name, child in PROPS:
-            if studio.run(CAM % ("Visual-none", child), "Client").strip().endswith("none"):
+            if studio.run(CAM % ("Visual-none", child), "Client").strip().endswith("none"):  # (Visual-none: no model is skipped by name)
                 print("CAM none", name)
                 continue
+            time.sleep(0.6)
             for k in range(3):
                 os.environ["STUDIO_SHOT"] = str(OUT / f"motion_{name}_{k}.png")
                 studio.call("screen_capture", {"capture_id": f"motion_{name}_{k}", "datamodel_type": "Client"})
                 time.sleep(0.45)
+        studio.run("game:GetService('RunService'):UnbindFromRenderStep('QAMotionShot') return 1", "Client")
         print("MOTION_FAIL" if not moved or min(moved.values()) < 0.02 else "MOTION_OK", len(moved), "pieces")
     finally:
         print(studio.call("start_stop_play", {"is_start": False})[-30:])

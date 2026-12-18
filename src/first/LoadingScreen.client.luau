@@ -59,11 +59,43 @@ local TITLE_FIT = 0.86 -- the widest the title may be, share of the screen width
 -- the flight: a box BOX_ASPECT wide per unit of height; the dotted line runs from its bottom left (P0) to its top
 -- right (P1), equal shares of the box both ways, so on screen it climbs 1 up for 2 across like the pixel sprite.
 -- STAGES = the progress where each loading stage ends: place loaded, character, save, controllers, assets
-local BOX_ASPECT = 2
-local P0, P1 = Vector2.new(0.1, 0.96), Vector2.new(0.9, 0.16)
+local BOX_ASPECT = 2 -- (the old straight line's box; kept for the sprite's width below)
+-- Day 20 canvas (owner: "Make the animation wider / take the whole page, use the users character, and make it less
+-- linear"): the flight box is the whole screen and the line is a swoop, not a straight climb: a cubic curve that dips
+-- from the bottom left, rises steeply through the middle, between the title and the tips, and levels out at the top
+-- right. The flier moves at an even speed along it (arc length) and banks with the curve.
+local CURVE = { Vector2.new(0.05, 0.66), Vector2.new(0.32, 0.9), Vector2.new(0.55, 0.22), Vector2.new(0.95, 0.38) }
+local SCREEN_ASPECT = 16 / 9 -- for even spacing along the curve; the real screen only stretches it a little
+local function bezier(t: number): Vector2
+	local u = 1 - t
+	return CURVE[1] * (u * u * u) + CURVE[2] * (3 * u * u * t) + CURVE[3] * (3 * u * t * t) + CURVE[4] * (t * t * t)
+end
+local LUT: { number } = { 0 } -- arc length at t = (i - 1) / 120
+do
+	local prev = bezier(0)
+	for i = 1, 120 do
+		local q = bezier(i / 120)
+		local dlt = q - prev
+		LUT[i + 1] = LUT[i] + Vector2.new(dlt.X * SCREEN_ASPECT, dlt.Y).Magnitude
+		prev = q
+	end
+end
+-- the point at share p of the curve's length, and the curve's heading there in degrees (screen space, y down)
+local function pathAt(p: number): (Vector2, number)
+	local want = math.clamp(p, 0, 1) * LUT[#LUT]
+	local i = 1
+	while i < #LUT - 1 and LUT[i + 1] < want do
+		i += 1
+	end
+	local seg = LUT[i + 1] - LUT[i]
+	local t = (i - 1 + (if seg > 0 then (want - LUT[i]) / seg else 0)) / 120
+	local a, b = bezier(math.max(0, t - 0.01)), bezier(math.min(1, t + 0.01))
+	return bezier(t), math.deg(math.atan2(b.Y - a.Y, (b.X - a.X) * SCREEN_ASPECT))
+end
 local STAGES = { 0.3, 0.45, 0.6, 0.7, 1 }
 local DOTS = 26 -- dots along the line
-local FLIER_SHARE = 0.56 -- the sprite's height, share of the box height
+local FLIER_SHARE = 0.2 -- the sprite's height, share of the screen height (the box is the whole screen)
+local DOT_K = 0.42 -- dot and spark sizes were shares of a box 0.38 of the screen tall
 local FLIER_W, FLIER_H = 29, 27 -- pixels
 local FLIER_HIP = { 0.3966, 0.6852 } -- the hip, share of the sprite (its anchor on the line)
 local FLIER = { -- frame -> runs of one colour { x, y, length, colour letter } (tools/art/pixel_flier.py)
@@ -264,8 +296,7 @@ local flier: any = nil
 local flierFrames: { any } = {}
 local flightBox: any = nil
 safely("flight", function()
-	local box = make("Frame", centred({ Name = "Flight", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.38), ZIndex = 3 }), root)
-	make("UIAspectRatioConstraint", { AspectRatio = BOX_ASPECT }, box)
+	local box = make("Frame", centred({ Name = "Flight", Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3 }), root)
 	flightBox = box
 	-- the dotted line, a bigger square marker at each stage's end, a pixel star at the top
 	local marks: { [number]: boolean } = {}
@@ -275,8 +306,8 @@ safely("flight", function()
 	for i = 0, DOTS do
 		local at = i / DOTS
 		local big = marks[i] == true
-		local p = P0:Lerp(P1, at)
-		local d = if i == DOTS then 0.09 elseif big then 0.05 else 0.022
+		local p = pathAt(at)
+		local d = DOT_K * (if i == DOTS then 0.09 elseif big then 0.05 else 0.022)
 		local f = make("Frame", centred({
 			Name = "Dot" .. i, Position = UDim2.fromScale(p.X, p.Y), Size = UDim2.fromScale(d, d), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundColor3 = WHITE, BackgroundTransparency = if big then 0.35 else 0.55, ZIndex = 4,
@@ -288,16 +319,18 @@ safely("flight", function()
 	end
 	-- the trail: a small pool of square sparks, reused
 	for i = 1, 18 do
-		local f = make("Frame", centred({ Name = "Spark" .. i, Size = UDim2.fromScale(0.02, 0.02), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = GOLD, BackgroundTransparency = 1, ZIndex = 5 }), box)
+		local f = make("Frame", centred({ Name = "Spark" .. i, Size = UDim2.fromScale(0.02 * DOT_K, 0.02 * DOT_K), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = GOLD, BackgroundTransparency = 1, ZIndex = 5 }), box)
 		table.insert(sparks, { Frame = f, Born = -1, X = 0, Y = 0 })
 	end
 	-- the flier: one frame per wing pose, each a stack of one-colour runs (pixel units of the sprite's own grid)
 	local holder = make("Frame", { Name = "Flier", AnchorPoint = Vector2.new(FLIER_HIP[1], FLIER_HIP[2]), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 6 }, box)
-	holder.Size = UDim2.fromScale(FLIER_SHARE * FLIER_W / FLIER_H / BOX_ASPECT, FLIER_SHARE)
+	holder.Size = UDim2.fromScale(FLIER_SHARE * FLIER_W / FLIER_H, FLIER_SHARE)
+	holder.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	for fi, runs in FLIER do
 		local fr = make("Frame", { Name = "Pose" .. fi, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = fi == 1, ZIndex = 6 }, holder)
 		for _, r in runs do
 			make("Frame", {
+				Name = r[4], -- the colour letter: W / w / G are the wings, kept when the player's avatar replaces the kid
 				Position = UDim2.fromScale(r[1] / FLIER_W, r[2] / FLIER_H), Size = UDim2.fromScale(r[3] / FLIER_W, 1 / FLIER_H),
 				BackgroundColor3 = FLIER_PAL[r[4]], BorderSizePixel = 0, ZIndex = 6,
 			}, fr)
@@ -305,6 +338,26 @@ safely("flight", function()
 		table.insert(flierFrames, fr)
 	end
 	flier = holder
+	-- the player's own avatar flies (owner: "use the users character"): its picture replaces the pixel kid's body and
+	-- the pixel wings flap behind it. No picture (offline, a test user) keeps the kid.
+	task.spawn(function()
+		local ok, url = pcall(function()
+			return Players:GetUserThumbnailAsync(math.max(player.UserId, 1), Enum.ThumbnailType.AvatarThumbnail, Enum.ThumbnailSize.Size420x420)
+		end)
+		if not ok or type(url) ~= "string" or url == "" or player.UserId <= 0 then
+			return
+		end
+		safely("avatar", function()
+			make("ImageLabel", centred({ Name = "Avatar", Image = url, BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(1.25, 1.25), Rotation = 18, ZIndex = 7 }), holder)
+			for _, fr in flierFrames do
+				for _, run in fr:GetChildren() do
+					if run.Name ~= "W" and run.Name ~= "w" and run.Name ~= "G" then
+						run.Visible = false
+					end
+				end
+			end
+		end)
+	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------- build: the tips
@@ -377,10 +430,12 @@ end
 local POSES = { 1, 2, 3, 2 }
 local lastSpark = 0
 local function drawFlight(p: number, dt: number, now: number)
-	local at = P0:Lerp(P1, p)
+	local at, heading = pathAt(p)
 	if flier then
-		local bob = 0.012 * math.sin(now * 3.2)
+		local bob = 0.008 * math.sin(now * 3.2)
 		flier.Position = UDim2.fromScale(at.X, at.Y + bob)
+		-- bank with the curve: the sprite is drawn climbing about 27 degrees, so it turns by the difference, softened
+		flier.Rotation = (heading + 27) * 0.6 + 3 * math.sin(now * 1.7)
 		local pose = POSES[math.floor(now * 9) % #POSES + 1]
 		for i, fr in flierFrames do
 			fr.Visible = i == pose
@@ -394,15 +449,16 @@ local function drawFlight(p: number, dt: number, now: number)
 				oldest = s
 			end
 		end
-		oldest.Born, oldest.X, oldest.Y = now, at.X - 0.035, at.Y + 0.05 + 0.025 * math.sin(now * 13)
+		local back = math.rad(heading)
+		oldest.Born, oldest.X, oldest.Y = now, at.X - 0.03 * math.cos(back), at.Y - 0.03 * math.sin(back) * SCREEN_ASPECT + 0.012 * math.sin(now * 13)
 		oldest.Frame.BackgroundColor3 = if math.floor(now * 14) % 2 == 0 then GOLD else WHITE
 	end
 	for _, s in sparks do
 		local age = now - s.Born
 		if s.Born >= 0 and age < 0.6 then
 			local k = age / 0.6
-			s.Frame.Position = UDim2.fromScale(s.X - 0.05 * k, s.Y + 0.03 * k)
-			s.Frame.Size = UDim2.fromScale(0.026 * (1 - k * 0.7), 0.026 * (1 - k * 0.7))
+			s.Frame.Position = UDim2.fromScale(s.X - 0.02 * k, s.Y + 0.02 * k)
+			s.Frame.Size = UDim2.fromScale(0.026 * DOT_K * (1 - k * 0.7), 0.026 * DOT_K * (1 - k * 0.7))
 			s.Frame.BackgroundTransparency = 0.1 + 0.9 * k
 		elseif s.Frame.BackgroundTransparency < 1 then
 			s.Frame.BackgroundTransparency = 1

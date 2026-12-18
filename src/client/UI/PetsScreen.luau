@@ -33,6 +33,8 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local PetsScreen = {}
+-- Day 20 (owner: "Yes, follow TSR"): the window is Tap Simulator REBORN's (ScreenManager def.Look)
+PetsScreen.Window = { Look = "TSR" }
 
 local C = UITheme.Colors
 local MAX_BATCH = 32
@@ -73,7 +75,10 @@ local function makeTile(scroll, e, big, onTap)
 	b.ClipsDescendants = true -- the corner ribbon is cut at the tile edge
 	b.Parent = cell
 	local grad = Kit.rarityFill(b, e.Pet.Rarity)
+	grad.Color = Kit.raritySeq(e.Pet.Rarity, 0, true)
 	UITheme.corner(b, 0.14)
+	-- Day 20 (TSR-05): light rays behind the pet; the tile clips them (tiles never rotate)
+	UITheme.rays(b, { Alpha = 0.22, Size = 1.3, By = "X", Position = UDim2.fromScale(0.5, 0.46), ZIndex = b.ZIndex })
 	local stroke = UITheme.stroke(b, 0.03, nil, Enum.ApplyStrokeMode.Border)
 	local inner = UITheme.frame(b, { Name = "Inner", Transparency = 1, Size = UDim2.fromScale(0.94, 0.94), ZIndex = b.ZIndex + 1 })
 	Kit.cellArt(inner)
@@ -83,7 +88,32 @@ local function makeTile(scroll, e, big, onTap)
 	-- Day 20: the size word under the picture and the money line at the foot, both the tile's full width and centred, so
 	-- nothing is cut at the tile's edge; the modifier is the border's colour
 	local mut = Kit.text(b, { Name = "Size", Text = "", Color = C.Gold, Rect = { 0.5, 0.66, 0.9, 0.13 }, ZIndex = z, Stroke = 0.14 })
-	local mult = Kit.text(b, { Name = "Mult", Text = "", Color = C.Cash, Rect = { 0.5, 0.85, 0.9, 0.2 }, ZIndex = z, Stroke = 0.16 })
+	local mult = Kit.text(b, { Name = "Mult", Text = "", Color = C.Cash, Rect = { 0.5, 0.85, 0.94, 0.22 }, ZIndex = z, Stroke = 0.18 })
+	-- Day 20 (TSR-05): a hero tile (a pen pet, two cells wide) also names the pet and its odds at the top
+	local name = Kit.text(b, { Name = "PetName", Text = "", Rect = { 0.5, 0.24, 0.88, 0.1 }, ZIndex = z, Stroke = 0.16 })
+	local odds = Kit.text(b, { Name = "Odds", Text = "", Rect = { 0.5, 0.335, 0.8, 0.085 }, ZIndex = z, Stroke = 0.16 })
+	name.Visible, odds.Visible = false, false
+	if UITheme.gradText then
+		UITheme.gradText(mut, "Gold")
+		UITheme.gradText(mult, "Cash")
+		UITheme.gradText(name, "White")
+		UITheme.gradText(odds, "Red")
+	end
+	-- Day 20 motion: tiles pop in as they are made, and lift a little under the mouse
+	UITheme.pop(b, 0.6, 0.3)
+	local lift = Instance.new("UIScale")
+	lift.Name = "Lift"
+	lift.Parent = cell
+	b.MouseEnter:Connect(function()
+		if UITheme.spring then
+			UITheme.spring.set(lift, 1.07, 3)
+		end
+	end)
+	b.MouseLeave:Connect(function()
+		if UITheme.spring then
+			UITheme.spring.set(lift, 1, 3)
+		end
+	end)
 	local new = UITheme.pill(b, { Name = "New", Kind = "Red", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
 	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.2), Position = UDim2.fromScale(0.8, 0.14), ZIndex = z })
 	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
@@ -103,6 +133,8 @@ local function makeTile(scroll, e, big, onTap)
 		View = view,
 		Lock = lock,
 		Mut = mut,
+		PetName = name,
+		Odds = odds,
 		Ped = ped,
 		Mark = mark,
 		MarkText = markText,
@@ -143,10 +175,8 @@ function PetsScreen.Build(body, args, api)
 			Kit.Sfx("UIClick")
 			S.RefreshGrid()
 		end })
-	local sortLabel = sortBtn:FindFirstChild("Label")
-	if sortLabel and sortLabel:IsA("TextLabel") then
-		sortLabel.TextWrapped = false -- one line that shrinks to fit: wrapped, a phone showed only "SORT:"
-	end
+	-- (Day 20: no TextWrapped = false here any more: set after TextScaled it turns scaling off, which drew the label at
+	-- the default 14 px, tiny on a PC; the short "⇅ MONEY/S" fits on one line as it is)
 	local modeW = math.max(modeRect[3] - sortW - 0.01, 0.01)
 	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = { modeRect[1] - modeRect[3] / 2 + modeW / 2, modeRect[2], modeW, modeRect[4] } })
 
@@ -156,7 +186,34 @@ function PetsScreen.Build(body, args, api)
 	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, 0.5, 0.97, 0.95 } })
 	local gridPx = leftW * d.W * 0.97 - 8
 	local cols = math.clamp(math.floor(gridPx / (if d.Touch then 58 else 96)), 4, 8)
-	local cellGrid = Kit.cellGrid(scroll, cols, 1, (leftW - 0.004) * 0.97 * d.W, gridBottom * 0.95 * d.H)
+	-- Day 20 (TSR-05): the pen pets lead as hero tiles two cells wide (not on the phone overlay layout), the rest follow
+	local heroOK = not overlayCard
+	local cellGrid = (function(vw, vh)
+		scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+		local cellH = math.max(1, vw - 6) / cols -- px (6 = scroll bar inset), square cells
+		local hc = math.max(1, cols // 2)
+		local g = { Hero = 0, CanvasH = vh }
+		function g.Count(n, hero)
+			g.Hero = math.min(hero or 0, n)
+			g.HeroRows = math.ceil(g.Hero / hc)
+			g.CanvasH = math.max(vh, (g.HeroRows * 2 + math.ceil((n - g.Hero) / cols)) * cellH)
+			scroll.CanvasSize = UDim2.new(0, 0, 0, g.CanvasH)
+		end
+		function g.Place(gui, i)
+			if i <= g.Hero then
+				local cx, r = (i - 1) % hc, (i - 1) // hc
+				gui.Position = UDim2.fromScale((2 * cx + 1 + (cols - 2 * hc) / 2) / cols, (r * 2 + 1) * cellH / g.CanvasH)
+				gui.Size = UDim2.fromScale(2 / cols, 2 * cellH / g.CanvasH)
+			else
+				local j = i - g.Hero - 1
+				local cx, r = j % cols, j // cols + g.HeroRows * 2
+				gui.Position = UDim2.fromScale((cx + 0.5) / cols, (r + 0.5) * cellH / g.CanvasH)
+				gui.Size = UDim2.fromScale(1 / cols, cellH / g.CanvasH)
+			end
+		end
+		g.Count(0)
+		return g
+	end)((leftW - 0.004) * 0.97 * d.W, gridBottom * 0.95 * d.H)
 	local tilePx = gridPx / cols
 	local big = tilePx >= 80
 	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets here yet. Fly and land to find some!", Rect = { 0.5, 0.6, 0.8, 0.14 }, Stroke = 0.1 })
@@ -174,13 +231,14 @@ function PetsScreen.Build(body, args, api)
 		return cx, w
 	end
 	local ebX, ebW = slot(ebU)
-	local placeBest = Kit.button(body, { Name = "PlaceBest", Text = "Place Best", Kind = "Lime", Rect = { ebX, by, ebW, barH }, OnActivated = function()
+	local placeBest, placeBestHolder = Kit.button(body, { Name = "PlaceBest", Text = "Place Best", Kind = "Lime", Rect = { ebX, by, ebW, barH }, OnActivated = function()
 		if S.DeleteMode then
 			S.AskDelete()
 		else
 			Kit.HubAction("PlaceBest", nil)
 		end
 	end })
+	placeBestHolder.Rotation = -3 -- Day 20 (TSR-05): Equip Best leans out of the panel's corner
 	local tX, tW = slot(barH)
 	-- UI LOCK: trash and lock are the one icon-button look, the dark glass square (Kit.button Tile); never bare icons
 	local trash = Kit.button(body, { Name = "Trash", Text = "", Tile = true, Rect = { tX, by, tW, barH }, OnActivated = function()
@@ -229,9 +287,19 @@ function PetsScreen.Build(body, args, api)
 	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Tone = "Row", Corner = 0.06, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
 	card.Active = overlayCard -- the phone overlay eats taps meant for the grid under it
 	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
-	local cardGrad = Kit.rarityFill(card, "Common")
+	-- Day 20 (owner: "Yes, follow TSR"): TSR-05's stat card leans. Only its plate turns: a turned frame cannot clip and a
+	-- ViewportFrame does not turn, so the pet, stats and buttons stay straight on it
+	card.BackgroundTransparency = 1
+	local plate = UITheme.frame(card, { Name = "Plate", Color = C.White, Transparency = 0, Size = UDim2.fromScale(1, 1), ZIndex = card.ZIndex })
+	plate.Rotation = if overlayCard then -1.2 else -3
+	UITheme.corner(plate, 0.06)
+	local oldStroke = card:FindFirstChildOfClass("UIStroke")
+	if oldStroke then
+		oldStroke.Parent = plate
+	end
+	local cardGrad = Kit.rarityFill(plate, "Common")
 	-- the rim follows the card's fill: the kit's charcoal row while empty, the pet's rarity once one is picked
-	local cardStroke = card:FindFirstChildOfClass("UIStroke")
+	local cardStroke = plate:FindFirstChildOfClass("UIStroke")
 	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width, so they stay inside it).
 	-- The phone overlay is a wide card with the pet on its left: there the light follows the card's height, or the
 	-- square of rays reached past the top of a 375-point screen
@@ -355,6 +423,13 @@ function PetsScreen.Build(body, args, api)
 			S.CardAction("Delete")
 		end)
 		el.Wide = wide
+		if UITheme.gradText then
+			el.Name.Rotation = if overlayCard then 0 else -3
+			UITheme.gradText(el.Name, "White")
+			UITheme.gradText(el.Stats[1], "Cash")
+			UITheme.gradText(el.Stats[2], "Red")
+		end
+		UITheme.pop(content, 0.9, 0.22)
 		S.CardEl = el
 	end
 
@@ -383,7 +458,7 @@ function PetsScreen.Build(body, args, api)
 		local pet, def = e.Pet, e.Def
 		local rarity = pet.Rarity or (def and def.Rarity) or "Common"
 		local rc = Kit.rarityColor(rarity)
-		cardGrad.Color = Kit.raritySeq(rarity, 0.6) -- a big card: deeper than a tile, so the white text keeps its ground
+		cardGrad.Color = Kit.raritySeq(rarity, 0.6, true) -- a big card: deeper than a tile, so the white text keeps its ground
 		cardStroke.Color = UITheme.shade(rc, 0.3)
 		el.Name.Text = (if pet.Locked then "🔒 " else "") .. (if def then def.Name else tostring(pet.SpeciesId))
 		el.Stars.Text = Kit.stars(rarity)
@@ -448,7 +523,10 @@ function PetsScreen.Build(body, args, api)
 		local key = table.concat({ tostring(pet.SpeciesId), pet.Rarity or "", pet.SizeTier or "Normal", pet.MutMod or "None" }, ":")
 		if t.Key ~= key then
 			t.Key = key
-			t.Grad.Color = Kit.raritySeq(pet.Rarity)
+			t.Grad.Color = Kit.raritySeq(pet.Rarity, 0, true)
+			t.PetName.Text = if e.Def then e.Def.Name else tostring(pet.SpeciesId)
+			local oneIn = tonumber(pet.OneIn)
+			t.Odds.Text = if oneIn and oneIn > 0 then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) else ""
 			t.Edge = UITheme.shade(Kit.rarityColor(pet.Rarity), -0.55)
 			local st = pet.SizeTier or "Normal"
 			t.Mut.Visible = st ~= "Normal"
@@ -580,7 +658,7 @@ function PetsScreen.Build(body, args, api)
 			end
 			return tostring(a.Uid) < tostring(b.Uid)
 		end)
-		Kit.setButton(sortBtn, "SORT: " .. SORTS[S.Sort].Text, nil, false)
+		Kit.setButton(sortBtn, "⇅ " .. SORTS[S.Sort].Text, nil, false) -- "SORT: MONEY/S" drew tiny in the pill
 		entries = list
 		table.clear(byUid)
 		for _, e in list do
@@ -612,7 +690,35 @@ function PetsScreen.Build(body, args, api)
 			end
 			paintTile(t, e)
 		end
-		cellGrid.Count(shown)
+		-- Day 20 (TSR-05): the pen pets lead as hero tiles, in the chosen order; the rest keep theirs after them
+		local hero = 0
+		if heroOK and S.Tab ~= "Bag" then
+			local pen, rest = {}, {}
+			for _, e in list do
+				local t = tiles[e.Uid]
+				if t and t.Cell.Visible then
+					table.insert(if e.Slot then pen else rest, t)
+				end
+			end
+			hero = #pen
+			for i, t in pen do
+				t.Order = i
+			end
+			for i, t in rest do
+				t.Order = hero + i
+			end
+		end
+		for _, t in tiles do
+			local isHero = t.Cell.Visible and t.Order ~= nil and t.Order <= hero
+			t.PetName.Visible = isHero
+			t.Odds.Visible = isHero and t.Odds.Text ~= ""
+			-- a hero tile is twice the size: its corner badges keep a small tile's size, above the name
+			t.Ped.Size = if isHero then UDim2.fromScale(0.2, 0.1) else UDim2.fromScale(0.36, 0.2)
+			t.Ped.Position = if isHero then UDim2.fromScale(0.86, 0.09) else UDim2.fromScale(0.8, 0.14)
+			t.Lock.Size = if isHero then UDim2.fromScale(0.17, 0.17) else UDim2.fromScale(0.34, 0.34)
+			t.Lock.Position = if isHero then UDim2.fromScale(0.1, 0.1) else UDim2.fromScale(0.16, 0.16)
+		end
+		cellGrid.Count(shown, hero)
 		for _, t in tiles do
 			if t.Cell.Visible then
 				cellGrid.Place(t.Cell, t.Order)
@@ -805,6 +911,10 @@ function PetsScreen.Build(body, args, api)
 		end))
 		bag.add(lp:GetAttributeChangedSignal("QAPetSelect"):Connect(function()
 			local sp = lp:GetAttribute("QAPetSelect")
+			if sp == "" then -- "" clears the pick (tools/pen_place_probe.py captures the bare grid)
+				S.Select(nil)
+				return
+			end
 			for _, e in entries do
 				if e.Pet.SpeciesId == sp or sp == "*" then
 					S.Select(e.Uid)
