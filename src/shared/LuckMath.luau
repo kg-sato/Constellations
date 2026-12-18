@@ -1,6 +1,6 @@
 --!strict
 -- LuckMath (FROZEN CONTRACT, Wave 0): single source for odds, additive luck, size/mutation rolls, flight reach and
--- pedestal income. Server rolls and the client "Odds" modal read the SAME tables (GDD 6D.2).
+-- pedestal income. Server rolls and every client readout use the SAME tables (GDD 6D.2; the "Odds" modal was removed on Day 18).
 local Config = script.Parent.Parent:WaitForChild("Config")
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))

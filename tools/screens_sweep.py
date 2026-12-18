@@ -13,7 +13,7 @@ OUT = ROOT / "qa" / "screens"
 # odds button sits on the Luck row of the money stack
 BUTTONS = {"Shop": "HUD.Sidebar.ShopCell.Shop", "Wings": "TopbarHUD.Minis.WingsCell.Wings", "Index": "HUD.Sidebar.IndexCell.Index",
            "Pets": "HUD.Sidebar.PetsCell.Pets", "Daily": "TopbarHUD.Minis.DailyCell.Daily",
-           "Settings": "TopbarHUD.Minis.SettingsCell.Settings", "Odds": "HUD.Currency.Luck.ViewOdds"}
+           "Settings": "TopbarHUD.Minis.SettingsCell.Settings"}  # Day 18: the Drop Odds page is gone
 
 
 def click(rel):

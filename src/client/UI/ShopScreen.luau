@@ -9,7 +9,7 @@
 -- Robux prices are fetched live once per session (ShopConfig PriceRobux until then). Buttons: green price -> HubAction
 -- PromptPurchase { Kind = "Pass" | "Product", Key } (the server prompts); Id == 0 -> "SOON"; owned pass -> "OWNED"; paid
 -- random items (RandomLuck) -> "UNAVAILABLE" while the RandomItemsRestricted attribute is not false (fail-closed like the
--- server), and every RandomLuck item keeps an ODDS button to the Odds screen.
+-- server). Day 18: the ODDS button and the Odds screen are gone (owner's request).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -158,21 +158,14 @@ function ShopScreen.Build(body, args, api)
 		end
 	end
 
-	-- price button along the card's lower edge, with an ODDS button beside it for paid random items
-	local function priceRow(f, e, x0, x1, y, h, z, px)
-		local odds = e.Def.RandomLuck
+	-- price button along the card's lower edge. Day 18 (owner: "remove the drop odds page"): the ODDS button that sat
+	-- beside it on paid random items (RandomLuck) went with the page. Before any of those items gets a real Id, check
+	-- Roblox's paid random items policy: it may want the real odds shown before the purchase.
+	local function priceRow(f, e, x0, x1, y, h, z, _px)
 		local w = x1 - x0
-		-- px = the card's width: on a phone's three-a-row boost card a 0.31 ODDS button wrapped to "ODD S"
-		local ow = if px and w * px < 180 then 0.42 else 0.31
-		local bw = if odds then w * (0.97 - ow) else w
-		e.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = "Lime", Corner = 0.12, Rect = { x0 + bw / 2, y, bw, h }, ZIndex = z, OnActivated = function()
+		e.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = "Lime", Corner = 0.12, Rect = { x0 + w / 2, y, w, h }, ZIndex = z, OnActivated = function()
 			buy(e)
 		end })
-		if odds then
-			Kit.button(f, { Name = "ViewOdds", Text = "ODDS", Kind = "Purple", Corner = 0.12, Rect = { x1 - w * ow / 2, y, w * ow, h }, ZIndex = z, OnActivated = function()
-				Kit.Open("Odds", nil)
-			end })
-		end
 		table.insert(entries, e)
 	end
 

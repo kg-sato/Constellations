@@ -42,7 +42,6 @@ local PLACEHOLDERS = {
 	Index = { Title = "PET INDEX", Header = "HeaderCyan", Icon = "icon_index", Text = "Find every pet of a section to claim its reward." },
 	Pets = { Title = "PETS", Header = "HeaderMagenta", Icon = "icon_pets", Text = "Equip, merge and place your pets here." },
 	Daily = { Title = "DAILY REWARD", Header = "HeaderBlue", Icon = "icon_daily", Text = "Claim a gift every day to grow your streak." },
-	Odds = { Title = "DROP ODDS", Header = "HeaderPurple", Icon = "icon_luck", Text = "Live drop chances, pity and your last 50 rolls." },
 }
 
 local defs = {}

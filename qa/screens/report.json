@@ -17,7 +17,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -26,8 +26,7 @@
    "Toasts",
    "LuckBanner",
    "RevealUI",
-   "HUD",
-   "TopbarHUD",
+   "RevealBars",
    "FlightHUD",
    "CineUI",
    "TutorialUI",
@@ -35,8 +34,8 @@
   ],
   "smallTargets": [],
   "validateSample": [
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.PetsCell.Pets.TutorialRing.UIStroke stroke is not ScaledSize",
-   "Players.Satoocry.PlayerGui.HUD.Sidebar.PetsCell.Pets.TutorialRing.UIStroke stroke Thickness > 1 (looks like pixels)"
+   "Players.Satoocry.PlayerGui.RevealBars.LidTop AnchorPoint is not centered and has no AnchorReason",
+   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason"
   ],
   "viewport": [
    1919,
@@ -44,9 +43,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Open your Pets bag!\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "pc_16x9/Wings": {
   "open": "true",
@@ -241,52 +238,6 @@
   ]
  },
  "pc_16x9/Settings": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touchHits": [],
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "counts": {
-   "touchHits": 0,
-   "unevenTiles": 0,
-   "overlaps": 0,
-   "clipped": 0,
-   "validate": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "offscreen": 0,
-   "lowContrast": 1
-  },
-  "sideTiles": [],
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "LuckBanner",
-   "RevealUI",
-   "HUD",
-   "TopbarHUD",
-   "FlightHUD",
-   "CineUI",
-   "TutorialUI",
-   "ImpactFX"
-  ],
-  "smallTargets": [],
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
- },
- "pc_16x9/Odds": {
   "open": "true",
   "click": "set",
   "close": "closed",
@@ -569,52 +520,6 @@
   ]
  },
  "phone_20x9/Settings": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touchHits": [],
-  "touch": true,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "counts": {
-   "touchHits": 0,
-   "unevenTiles": 0,
-   "overlaps": 0,
-   "clipped": 0,
-   "validate": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "offscreen": 0,
-   "lowContrast": 1
-  },
-  "sideTiles": [],
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "LuckBanner",
-   "RevealUI",
-   "HUD",
-   "TopbarHUD",
-   "FlightHUD",
-   "CineUI",
-   "TutorialUI",
-   "ImpactFX"
-  ],
-  "smallTargets": [],
-  "validateSample": [],
-  "viewport": [
-   685,
-   338
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
- },
- "phone_20x9/Odds": {
   "open": "true",
   "click": "set",
   "close": "closed",

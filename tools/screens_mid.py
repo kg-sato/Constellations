@@ -17,7 +17,7 @@ TABS = ("local out = {} for _, b in p.PlayerGui.Screens.Dim.Panel.Body:GetDescen
         "string.sub(b.Name, 1, 4) == 'Tab_' then table.insert(out, (string.gsub(b:GetFullName(), '^.-PlayerGui%.', ''))) end end "
         "return table.concat(out, ',')")
 WANT = sys.argv[1:]  # device labels from tools/ui_sweep.py DEVICES (default: all)
-screens_sweep.BUTTONS = {k: screens_sweep.BUTTONS.get(k, "") for k in ("Pets", "Index", "Wings", "Odds", "AutoDelete")}
+screens_sweep.BUTTONS = {k: screens_sweep.BUTTONS.get(k, "") for k in ("Pets", "Index", "Wings", "AutoDelete")}
 screens_sweep.OUT = pathlib.Path(__file__).resolve().parents[1] / "qa" / "screens_mid"
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:])
 try:
@@ -66,7 +66,7 @@ try:
         studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
         time.sleep(0.8)
         # every tab of the tabbed screens, pressed through the Studio-only QAPress seam (taps miss under emulation)
-        for scr in ("Shop", "Index", "Pets", "Odds"):
+        for scr in ("Shop", "Index", "Pets"):
             studio.run(LP + f"p:SetAttribute('QAOpenScreen', '{scr}') return 1", "Client")
             time.sleep(2.0)
             tabs = studio.run(LP + TABS, "Client").strip().splitlines()[-1].split(",")

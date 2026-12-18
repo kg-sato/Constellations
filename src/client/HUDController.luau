@@ -3,7 +3,7 @@
 -- LocalPlayer attributes. ScreenGuis (all ResetOnSpawn = false, CoreUISafeInsets): HUD 10, FlightHUD 11
 -- (DynamicHUDController), LaunchUI 20, Toasts 30, Screens 40, RevealUI 50.
 --   HUD: borderless currencies (UI/Currency), left sidebar Shop / Wings / Index / Pets / Daily with red "!" badges
---   (UI/Sidebar), top-right column: Luck pill "x1.25 LUCK" (tap: Drop Odds; Day 14 dropped VIEW ODDS), Overdrive button (fills with OverdriveCharge,
+--   (UI/Sidebar), top-right column: Luck pill "x1.25 LUCK" (a readout; Day 18 removed the Drop Odds page), Overdrive button (fills with OverdriveCharge,
 --   gentle glow pulse at 100, sends HubAction "ActivateOverdrive"), Rested Bonus card (CLAIM -> "ClaimRestedBonus");
 --   event countdown chips (bottom-right on desktop, top centre on touch) from Signals.WorldEvent.
 --   Toasts for Signals.Toast and HubActionResult failures (and Wave 2 successes); a ClosestUpgrade toast opens the
@@ -18,8 +18,8 @@
 -- countdown), the teleport offer card (UI/OfferCard, in the coach pill's place) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
 -- Day 16 (owner: copy Snipe for Baddies' layout): Shop / Index plates at the left middle, the gold Pets plate at the
 -- right middle with Overdrive and the Rested card under it, Wings / Gifts / Daily / Settings as round minis in the
--- Roblox top bar row (ScreenGui TopbarHUD 12, TopbarSafeInsets), Luck as the money stack's top row (tap: Drop Odds on
--- desktop) and one boost line under the stack. Touch: the stack sits beside the column at the top of TOUCH_BAND.
+-- Roblox top bar row (ScreenGui TopbarHUD 12, TopbarSafeInsets), Luck as the money stack's top row
+-- and one boost line under the stack. Touch: the stack sits beside the column at the top of TOUCH_BAND.
 -- While the player trains (attribute Training) the HUD stays on: no coach line, no top bar minis, toasts from y 0.30.
 -- Day 17 (owner): Pets moved into the left column (UI/Sidebar), so Overdrive heads the right column; the event line
 -- became Tap Simulator REBORN's boost capsule at the top centre (round discs with their time left, see events); the
@@ -50,7 +50,6 @@ local SCREENS = { -- ScreenManager name -> { module, title, header gradient, stu
 	{ "Index", "IndexScreen", "PET INDEX", "HeaderCyan", true },
 	{ "Pets", "PetsScreen", "PETS", "HeaderMagenta" },
 	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderRed" },
-	{ "Odds", "OddsScreen", "DROP ODDS", "HeaderPurple" },
 	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderRed", true },
 	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen", true },
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGreen", true },
@@ -338,8 +337,7 @@ local function buildRight(parent)
 	right.Group = g
 
 	-- Day 16 (owner: copy Snipe for Baddies' layout): the Luck line is the money stack's top row (UI/Currency). The
-	-- salute buff chip rides after its number; on desktop a tap on it opens the Drop Odds (a phone row is under the
-	-- 44 px tap minimum, so the layout pass hides that button on touch).
+	-- salute buff chip rides after its number.
 	local lf, ll = nil, nil
 	if M.Currency and M.Currency.Luck then
 		lf, ll = M.Currency.Luck()
@@ -352,10 +350,7 @@ local function buildRight(parent)
 		local bp = UITheme.pill(buff, { Name = "Pill", Kind = "Gold", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.08, ZIndex = 5 })
 		local _, _, bl = UITheme.iconLabel(bp, "glyph_salute", { Name = "Row", Ratio = 2.6, IconScale = 1.15, Text = "15s", Size = UDim2.fromScale(0.86, 0.78), Stroke = 0.12, ZIndex = 7 })
 		right.Buff, right.BuffPill, right.BuffLabel = buff, bp, bl
-		-- Day 14 (owner: remove the VIEW button, Index goes on the left): tapping the Luck line still opens the Drop Odds
-		right.ViewOdds = UITheme.candyButton(lf, { Name = "ViewOdds", Text = "", Plain = true, Size = UDim2.fromScale(0.5, 1.2), Position = UDim2.fromScale(0.25, 0.5), ZIndex = 9, OnActivated = function()
-			openScreen("Odds")
-		end })
+		-- Day 18 (owner: "remove the drop odds page"): the Luck line is a plain readout, nothing opens from it
 	end
 
 	right.OD = overdriveButton(g)
@@ -766,9 +761,6 @@ function layout(mt) -- assigns the forward-declared local
 	local cf = M.Currency and M.Currency.Frame()
 	if cf then -- touch launch prep: the power card takes the top-left, the numbers wait until take-off
 		cf.Visible = not (mt.Touch and hudMode == "Launch")
-	end
-	if right.ViewOdds then
-		right.ViewOdds.Visible = not mt.Touch
 	end
 	layoutRight(mt)
 	-- coach pill: centred, kept between the left block (touch: the money stack beside the column) and the right column

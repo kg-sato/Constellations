@@ -3,8 +3,9 @@
 -- Id = 0 means "not created on the Roblox site yet": MonetizationServer skips it and the UI shows the button disabled
 -- with the fallback price. Real ids are a Morning Human Check (create passes/products in Creator Hub, paste ids here).
 -- Displayed Robux prices are fetched live with MarketplaceService:GetProductInfoAsync; PriceRobux is fallback only.
--- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: needs worded "Odds" button and
--- is blocked server-side while RandomItemsRestricted is true). MultiPet (more random rolls) and InstantOverdrive (Overdrive
+-- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: blocked server-side while
+-- RandomItemsRestricted is true; the worded "Odds" button and the Drop Odds page were removed on Day 18 at the owner's
+-- request, so check the policy's odds-disclosure rule before any of these gets a real Id). MultiPet (more random rolls) and InstantOverdrive (Overdrive
 -- adds luck) count too.
 
 export type PassDef = { Key: string, Id: number, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
