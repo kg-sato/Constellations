@@ -70,11 +70,14 @@ local function describe(kind, data)
 	return UIText.reason(data) or DEFAULT_TEXT[kind] or DEFAULT_TEXT.Info
 end
 
+local flip = false -- Day 20: while a window is open the stack sits over it at the bottom centre and grows upward
+
 local function relayout()
 	local slot = TH + GAP
 	local total = MAX * TH + (MAX - 1) * GAP
 	for i, it in items do
-		local target = UDim2.fromScale(0.5, ((#items - i) * slot + TH / 2) / total)
+		local y = ((#items - i) * slot + TH / 2) / total
+		local target = UDim2.fromScale(0.5, if flip then 1 - y else y)
 		if it.Placed and not (UITheme.Motion and UITheme.Motion.reduced) then
 			TweenService:Create(it.Group, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = target }):Play()
 		else
@@ -137,7 +140,7 @@ function Toasts.Push(kind, data)
 	g.Name = "Toast"
 	g.AnchorPoint = Vector2.new(0.5, 0.5)
 	g.Size = UDim2.fromScale(1, TH / total)
-	g.Position = UDim2.fromScale(0.5, (TH / 2) / total)
+	g.Position = UDim2.fromScale(0.5, if flip then 1 - (TH / 2) / total else (TH / 2) / total)
 	g.BackgroundTransparency = 1
 	g.BorderSizePixel = 0
 	g.ZIndex = 5
@@ -226,7 +229,8 @@ local function place(mt)
 	local k = mt.Soft
 	local w = math.min(TW * k, frameMaxW * mt.W / mt.H)
 	stack.Size = UDim2.fromScale(w, (MAX * TH + (MAX - 1) * GAP) * k)
-	stack.Position = UDim2.fromScale(0.5, frameTop)
+	stack.AnchorPoint = Vector2.new(0.5, if flip then 1 else 0)
+	stack.Position = UDim2.fromScale(0.5, if flip then 0.985 else frameTop)
 	hitH = math.max(HIT_H, 46 / (k * mt.H))
 	local total = MAX * TH + (MAX - 1) * GAP
 	for _, it in items do
@@ -241,6 +245,19 @@ function Toasts.SetFrame(top, maxW)
 	frameTop, frameMaxW = top or frameTop, maxW or frameMaxW
 	if gui and stack then
 		place(UITheme.metrics(gui))
+	end
+end
+
+-- Day 20 (owner: banners drew over open windows, between the title and the X): with a window open the toasts rise
+-- above it (a purchase result still shows) and stack from the bottom edge, clear of the title bar and tabs
+function Toasts.SetModal(on)
+	flip = on == true
+	if gui then
+		gui.DisplayOrder = if flip then 45 else 30
+	end
+	if gui and stack then
+		place(UITheme.metrics(gui))
+		relayout()
 	end
 end
 

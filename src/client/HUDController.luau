@@ -25,6 +25,7 @@
 -- became Tap Simulator REBORN's boost capsule at the top centre (round discs with their time left, see events); the
 -- Overdrive button is a builder (OverdriveButton / PaintOverdrive / PressOverdrive) DynamicHUD reuses in flight.
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -384,7 +385,7 @@ end
 -- bold white across the icon's foot, no names. Ours: the Sky Event (star rimmed in its colour, or a grey clock counting
 -- to the next one), the Surge (rimmed in its section's colour), the personal boost and Overdrive. It replaces Day 16's
 -- one Snipe line under the money stack; the coach line stays above it, banners and toasts go under it.
-local DISC, DISC_GAP, CAP_PAD = 0.062, 0.012, 0.012 -- layout units (touch: x the text-size scale)
+local DISC, DISC_GAP, CAP_PAD = 0.082, 0.012, 0.012 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
 local EVENT_SLOTS = { "icon_star", "icon_timer", "icon_stardust", "icon_luck", "icon_overdrive" } -- left to right
 
 -- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
@@ -399,15 +400,50 @@ local function shortTime(sec)
 end
 HUDController.ShortTime = shortTime
 
--- one boost disc: a dark round face, a rim in the boost's colour, its icon and the time over its foot. Returns
--- { Frame, Rim, Label }; DynamicHUD builds its flight Overdrive disc with it too.
+-- one boost disc. Day 20 (owner: "I have instructed you before to make it like the tapping simulator one ... a simple
+-- dynamic island"): TSR's timer is a round gauge, dark grey above and light below, the light part draining as the
+-- boost runs out, with the boost's icon over it and its time across the foot. Ours tints the light part with the
+-- boost's colour. Returns { Frame, Rim, Gauge, Label }: Rim.Color sets the tint (DynamicHUD builds its flight Overdrive
+-- disc with this too), Gauge(p) sets the share left (0..1).
 function HUDController.BoostDisc(parent, iconName, z)
-	local f = UITheme.frame(parent, { Name = "Disc", Color = C.CharcoalLight, ZIndex = z })
+	local f = UITheme.frame(parent, { Name = "Disc", Color = Color3.new(1, 1, 1), ZIndex = z })
 	UITheme.corner(f, 0.5)
-	local rim = UITheme.stroke(f, 0.08, C.Gold, Enum.ApplyStrokeMode.Border)
-	UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(0.72, 0.72), Position = UDim2.fromScale(0.5, 0.42), ZIndex = z + 1 })
-	local label = UITheme.label(f, { Name = "Time", Text = "", Size = UDim2.fromScale(1.3, 0.44), Position = UDim2.fromScale(0.5, 0.84), ZIndex = z + 5, Stroke = 0.16 })
-	return { Frame = f, Rim = rim, Label = label }
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90 -- keypoint 0 = the top
+	grad.Parent = f
+	local tint, left = C.Gold, 1
+	local EMPTY = Color3.fromRGB(78, 82, 94)
+	local function paint()
+		local full = tint:Lerp(Color3.new(1, 1, 1), 0.55)
+		local cut = math.clamp(1 - left, 0.002, 0.998)
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, EMPTY),
+			ColorSequenceKeypoint.new(cut - 0.001, EMPTY),
+			ColorSequenceKeypoint.new(cut, full),
+			ColorSequenceKeypoint.new(1, full),
+		})
+	end
+	UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(0.74, 0.74), Position = UDim2.fromScale(0.5, 0.44), ZIndex = z + 1 })
+	local label = UITheme.label(f, { Name = "Time", Text = "", Size = UDim2.fromScale(1.3, 0.4), Position = UDim2.fromScale(0.5, 0.9), ZIndex = z + 5, Stroke = 0.12 })
+	local rim = setmetatable({}, { __newindex = function(_, k, v)
+		if k == "Color" and v ~= tint then
+			tint = v
+			paint()
+		end
+	end })
+	paint()
+	return {
+		Frame = f,
+		Rim = rim,
+		Label = label,
+		Gauge = function(p)
+			p = math.clamp(p, 0, 1)
+			if math.abs(p - left) > 0.002 then
+				left = p
+				paint()
+			end
+		end,
+	}
 end
 
 local function majorById(id)
@@ -424,17 +460,39 @@ local function layoutEvents(mt)
 	if not g then
 		return
 	end
-	local n = #events.Shown
-	local s = if mt.Touch then math.clamp(14 / (0.44 * DISC * mt.H), 1, 2) else 1 -- the time text stays >= 14 px
-	local d, gap, pad = DISC * s, DISC_GAP * s, CAP_PAD * s
-	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap, d + 2 * pad
-	local top = 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0) -- under the coach line (or the offer card)
-	g.Size = UDim2.fromScale(math.max(w, 0.01), h)
-	g.Position = UDim2.fromScale(0.5, top)
-	for i, slot in events.Shown do
-		UITheme.placeU(slot.Frame, w, h, pad + d / 2 + (i - 1) * (d + gap), h / 2, d, d)
+	local list = table.clone(events.Shown) -- timed discs, then (after a divider) the modifiers that are always on
+	local nTimed = #list
+	for _, m in events.Mods do
+		if m.Frame.Visible then
+			table.insert(list, m)
+		end
 	end
+	local n = #list
+	local s = if mt.Touch then math.clamp(14 / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays >= 14 px
+	local d, gap, pad = DISC * s, DISC_GAP * s, CAP_PAD * s
+	local div = if nTimed > 0 and n > nTimed then gap * 2 else 0
+	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div, d * 1.18 + 2 * pad
+	local top = 0.025 + (if coach.H > 0 then coach.H + 0.012 else 0) -- under the coach line (or the offer card)
+	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
+	local target = UDim2.fromScale(math.max(w, 0.01), h)
+	if events.Inner.Visible and g.Size ~= target and not (UITheme.Motion and UITheme.Motion.reduced) and g.Size.X.Scale > 0.02 then
+		TweenService:Create(g, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = target }):Play()
+	else
+		g.Size = target
+	end
+	g.Position = UDim2.fromScale(0.5, top)
+	local x = pad
+	for i, slot in list do
+		if i == nTimed + 1 and div > 0 then
+			UITheme.placeU(events.Divider, w, h, x + div / 2 - gap / 2, h / 2, 0.003 * s, d * 0.8)
+			x += div
+		end
+		UITheme.placeU(slot.Frame, w, h, x + d / 2, pad + d / 2, d, d)
+		x += d + gap
+	end
+	events.Divider.Visible = div > 0
 	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
+	events.Height = h
 end
 
 -- inLayout: called from the layout pass (no second pass when the disc set changed)
@@ -450,24 +508,24 @@ local function updateEvents(inLayout)
 		if st.activeEvent then
 			local ev = majorById(st.activeEvent)
 			if ends > now then
-				want[1] = { shortTime(ends - now), if ev then ev.Color else C.Gold }
+				want[1] = { shortTime(ends - now), if ev then ev.Color else C.Gold, ends - now }
 			end
 		elseif ends > now then
-			want[2] = { shortTime(ends - now), C.Silver } -- the clock to the next Sky Event
+			want[2] = { shortTime(ends - now), C.Silver, ends - now } -- the clock to the next Sky Event
 		end
 		local surgeEnds = tonumber(st.surgeEndsAtUnix) or 0
 		if st.surgeZoneId and surgeEnds > now then
 			local z = ZonesConfig.Get(tonumber(st.surgeZoneId) or 0)
-			want[3] = { shortTime(surgeEnds - now), if z then z.Colors.Accent else C.Cash }
+			want[3] = { shortTime(surgeEnds - now), if z then z.Colors.Accent else C.Cash, surgeEnds - now }
 		end
 		local pb = st.personalBoost
 		if type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
-			want[4] = { shortTime(pb.EndsAtUnix - now), C.Gold }
+			want[4] = { shortTime(pb.EndsAtUnix - now), C.Gold, pb.EndsAtUnix - now }
 		end
 	end
 	local od = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
 	if od > 0 then
-		want[5] = { shortTime(od), UITheme.Gradients.Purple[1] }
+		want[5] = { shortTime(od), UITheme.Gradients.Purple[1], od }
 	end
 	local shown, key = {}, ""
 	for i, slot in events.Slots do
@@ -480,11 +538,27 @@ local function updateEvents(inLayout)
 				slot.Label.Text = data[1]
 			end
 			slot.Rim.Color = data[2]
+			-- the ring runs down from the longest time this boost has shown since it started
+			local left = tonumber(data[3]) or 0
+			events.Max[i] = math.max(events.Max[i] or 0, left)
+			slot.Gauge(if events.Max[i] > 0 then left / events.Max[i] else 1)
+		else
+			events.Max[i] = nil
 		end
 	end
 	events.Shown = shown
+	-- the modifiers that are always on: Luck (+n %)
+	local luck = tonumber(Players.LocalPlayer:GetAttribute("EffectiveLuck")) or 1
+	local lm = events.Mods[1]
+	local lt = string.format("+%d%%", math.floor((luck - 1) * 100 + 0.5))
+	if lm.Label.Text ~= lt then
+		lm.Label.Text = lt
+		if lm.Frame.Visible and UITheme.pop then
+			UITheme.pop(lm.Frame, 0.8, 0.3)
+		end
+	end
 	-- while training, its counter owns the top centre
-	events.Inner.Visible = #shown > 0 and Players.LocalPlayer:GetAttribute("Training") ~= true
+	events.Inner.Visible = Players.LocalPlayer:GetAttribute("Training") ~= true
 	if key ~= events.Key then
 		events.Key = key
 		if not inLayout and lastMt then
@@ -496,9 +570,19 @@ end
 local function buildEvents(parent)
 	local g = UITheme.cluster(parent, "Events", Vector2.new(0.5, 0), "pinned under the top edge (boost capsule)", 3, true)
 	events.Group = g
-	local inner = UITheme.frame(g, { Name = "Capsule", Color = C.CharcoalDeep, Transparency = 0.35, ZIndex = 3, Visible = false })
+	local inner = UITheme.frame(g, { Name = "Capsule", Color = Color3.fromRGB(12, 14, 22), Transparency = 0.28, ZIndex = 3, Visible = false })
 	UITheme.corner(inner, 0.5)
+	UITheme.edge(inner, 0.0012, 1, Color3.new(1, 1, 1)).Transparency = 0.82
 	events.Inner = inner
+	events.Max = {}
+	events.Divider = UITheme.frame(inner, { Name = "Divider", Color = Color3.new(1, 1, 1), Transparency = 0.6, ZIndex = 4, Visible = false })
+	-- always-on modifiers after the divider (TSR: +0% / +25% under their icons, no ring)
+	events.Mods = {}
+	local luck = HUDController.BoostDisc(inner, "icon_luck", 4)
+	luck.Frame.Name = "Luck"
+	luck.Frame.BackgroundTransparency = 1 -- TSR: a modifier is its icon alone, its value under it
+	luck.Frame.Icon.Size = UDim2.fromScale(0.92, 0.92)
+	events.Mods[1] = luck
 	events.Slots = {}
 	for i, icon in EVENT_SLOTS do
 		local slot = HUDController.BoostDisc(inner, icon, 4)
@@ -909,7 +993,7 @@ function HUDController.Init(ctx)
 			for _, s in SCREENS do
 				local mod = M[s[2]]
 				if mod and type(mod.Build) == "function" then
-					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build })
+					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build, Layout = mod.Window and mod.Window.Layout, Size = mod.Window and mod.Window.Size, TitleColor = mod.Window and mod.Window.TitleColor }) -- Day 20: a screen's own window shape (ScreenManager)
 				end
 			end
 		end
@@ -1010,6 +1094,13 @@ function HUDController.Init(ctx)
 	-- the right column and the sidebar hide under an open window, like Snipe for Baddies' menus: on phones the window
 	-- covered the sidebar's right column and cut its labels ("Wing", "Dail"). Day 16: the top bar minis too.
 	local lpRight = Players.LocalPlayer
+	local hudHiddenByModal = false
+	-- something that turns the HUD back on while a window is still open (a run ending under it) is undone at once
+	hud:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if hud.Enabled and lpRight:GetAttribute("UIModalOpen") == true then
+			hud.Enabled, hudHiddenByModal = false, true
+		end
+	end)
 	for _, g in { right.Group, M.Sidebar and M.Sidebar.Group(), M.Sidebar and M.Sidebar.Minis() } do
 		if g then
 			g:SetAttribute("HideUnderModal", true) -- DynamicHUDController's chrome fade keeps these away too
@@ -1018,6 +1109,9 @@ function HUDController.Init(ctx)
 	lpRight:GetAttributeChangedSignal("UIModalOpen"):Connect(function()
 		local open = lpRight:GetAttribute("UIModalOpen") == true
 		right.Group.Visible = not open
+		if M.Toasts and M.Toasts.SetModal then
+			M.Toasts.SetModal(open)
+		end
 		local sg = M.Sidebar and M.Sidebar.Group()
 		if sg then
 			sg.Visible = not open
@@ -1025,6 +1119,14 @@ function HUDController.Init(ctx)
 		local mg = M.Sidebar and M.Sidebar.Minis()
 		if mg then
 			mg.Visible = not open
+		end
+		-- Day 20 (TSR: a window owns the screen): the whole HUD and the top bar row go while a window is open, so the
+		-- money stack and the boost pill no longer sit on the window's title
+		-- only undo what this hid (the reveal and the launch switch the HUD off by themselves)
+		if open and hud.Enabled then
+			hud.Enabled, hudHiddenByModal = false, true
+		elseif not open and hudHiddenByModal then
+			hud.Enabled, hudHiddenByModal = true, false
 		end
 		if lastMt then
 			layout(lastMt) -- the coach line goes away under a window and comes back after it (layoutCoach)

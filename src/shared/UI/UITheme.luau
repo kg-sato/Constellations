@@ -168,19 +168,44 @@ function UITheme.fmt(n)
 	return tostring(math.floor(n))
 end
 
--- UIStroke (black, round joins, ScaledSize). Buttons/frames get Border mode; text gets Contextual (glyph outline).
+-- UIStroke (black, round joins). Buttons/frames get Border mode and a ScaledSize share of their size; text gets
+-- Contextual (a glyph outline).
+-- Day 20 (owner: "The black outline for text is so thick its hard to read and loks clunky"): a ScaledSize text outline
+-- is a share of the label's BOX, so a tall box drew a heavy outline round small glyphs. A text outline is now a pixel
+-- width from the glyph height (TextBounds): about 2 px on 20 px text, 3 px on 45 px titles, never over 5 px, as on
+-- Tap Simulator REBORN. `thickness` only weighs it (0.08, the old default, = 1; heavier titles pass more). The stroke
+-- carries the attribute TextOutline, which UIValidate accepts as a pixel stroke.
+local TEXT_OUTLINE_K, TEXT_OUTLINE_MAX = 0.045, 5
+local function textOutline(gui, s, weight)
+	s.StrokeSizingMode = Enum.StrokeSizingMode.FixedSize
+	s:SetAttribute("TextOutline", true)
+	local function fit()
+		local h = gui.TextBounds.Y
+		if h <= 0 then
+			h = gui.AbsoluteSize.Y * 0.8
+		end
+		s.Thickness = math.clamp((1 + h * TEXT_OUTLINE_K) * weight, 1, TEXT_OUTLINE_MAX)
+	end
+	gui:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
 function UITheme.stroke(gui, thickness, color, mode)
 	local s = Instance.new("UIStroke")
 	s.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
 	s.Thickness = math.min(thickness or 0.05, 1)
 	s.Color = color or UITheme.Colors.Ink
 	s.LineJoinMode = Enum.LineJoinMode.Round
+	local isText = gui:IsA("TextLabel") or gui:IsA("TextBox") or gui:IsA("TextButton")
 	if mode then
 		s.ApplyStrokeMode = mode
 	elseif gui:IsA("TextLabel") or gui:IsA("TextBox") then
 		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	else
 		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	end
+	if isText and s.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
+		textOutline(gui, s, math.clamp((thickness or 0.08) / 0.08, 0.5, 1.6))
 	end
 	s.Parent = gui
 	return s
@@ -228,6 +253,61 @@ function UITheme.rim(gui, alpha)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 	return r
+end
+
+-- Day 20 (owner: "Think liquid glass ... genuine allure in how the UI looks"): a dark glass panel. A translucent ink fill
+-- that is lighter at the top, a bright 1-2 px rim (brighter along the top edge), a soft inner top highlight and a
+-- sheen band that UITheme.sheen sweeps across it. Where the client has UIBlur (Studio beta since 2026-12-09, not
+-- released to live clients yet; vault note "Glass UI and Motion Blur on Roblox") the world behind it is blurred too.
+-- The UIBlur is made at run time inside a pcall, so the saved place never holds one (the beta blocks publishing those).
+-- o: Name, Size, Position, ZIndex, Corner (scale), Alpha (fill transparency, default 0.14), Tint (Color3)
+function UITheme.glass(parent, o)
+	o = o or {}
+	local f = UITheme.frame(parent, { Name = o.Name or "Glass", Color = Color3.new(1, 1, 1), Transparency = o.Alpha or 0.14, Size = o.Size, Position = o.Position, ZIndex = o.ZIndex or 2 })
+	local tint = o.Tint or Color3.fromRGB(26, 30, 48)
+	local fill = Instance.new("UIGradient")
+	fill.Rotation = 90
+	fill.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, tint:Lerp(Color3.new(1, 1, 1), 0.16)),
+		ColorSequenceKeypoint.new(0.18, tint),
+		ColorSequenceKeypoint.new(1, tint:Lerp(Color3.new(0, 0, 0), 0.35)),
+	})
+	fill.Parent = f
+	UITheme.corner(f, o.Corner or 0.035)
+	local rim = UITheme.edge(f, 0.0014, 1.5, Color3.new(1, 1, 1))
+	rim.Transparency = 0.55
+	local rg = Instance.new("UIGradient")
+	rg.Rotation = 90
+	rg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 0.35) })
+	rg.Parent = rim
+	-- the sheen: a diagonal light band parked off the panel; UITheme.sheen(panel) sweeps it across
+	local sheen = UITheme.frame(f, { Name = "Sheen", Color = Color3.new(1, 1, 1), Transparency = 0, ZIndex = f.ZIndex })
+	UITheme.corner(sheen, o.Corner or 0.035)
+	local sg = Instance.new("UIGradient")
+	sg.Rotation = 25
+	sg.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.5, 0.86),
+		NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1),
+	})
+	sg.Offset = Vector2.new(-1, 0)
+	sg.Parent = sheen
+	pcall(function()
+		local b = Instance.new("UIBlur" :: any)
+		b.Name = "Backdrop"
+		b.Parent = f
+	end)
+	return f
+end
+
+-- sweep a glass panel's sheen band across it once (open, purchase, reward)
+function UITheme.sheen(glassFrame, seconds)
+	local sheen = glassFrame and glassFrame:FindFirstChild("Sheen")
+	local g = sheen and sheen:FindFirstChildOfClass("UIGradient")
+	if not g or (UITheme.Motion and UITheme.Motion.reduced) then
+		return
+	end
+	g.Offset = Vector2.new(-1, 0)
+	game:GetService("TweenService"):Create(g, TweenInfo.new(seconds or 0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Offset = Vector2.new(1, 0) }):Play()
 end
 
 function UITheme.corner(gui, scale)
@@ -902,16 +982,22 @@ end
 
 -- pop a gui from a smaller size back to its base size (base remembered per gui so repeated pops never drift)
 local popBase = setmetatable({}, { __mode = "k" })
+-- Day 20: a pop scales a UIScale child ("PopScale") and never touches Size. It used to tween Size back to the size the
+-- gui had at its first pop (popBase), so a button that layout code resized later popped back to the old, smaller size
+-- and stayed there (the owner: "The buttons shrink when hovered over? like really shrink in length").
 function UITheme.pop(gui, from, time)
-	local base = popBase[gui] or gui.Size
-	popBase[gui] = base
+	local sc = gui:FindFirstChild("PopScale")
+	if not sc then
+		sc = Instance.new("UIScale")
+		sc.Name = "PopScale"
+		sc.Parent = gui
+	end
 	if UITheme.Motion and UITheme.Motion.reduced then
-		gui.Size = base
+		sc.Scale = 1
 		return
 	end
-	local f = from or 0.7
-	gui.Size = UDim2.fromScale(base.X.Scale * f, base.Y.Scale * f)
-	TweenService:Create(gui, TweenInfo.new(time or 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = base }):Play()
+	sc.Scale = from or 0.7
+	TweenService:Create(sc, TweenInfo.new(time or 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
 -- fallback glyphs when an icon image is missing or still loading (emoji render in TextLabels on every platform)

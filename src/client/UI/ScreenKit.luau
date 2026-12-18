@@ -491,18 +491,16 @@ end
 -- times as wide as tall. share = the part of the free band the row may take (default all). Returns the tabs (Kit.tabs)
 -- and the rect on the body that is left at their right, for a caption.
 function Kit.headTabs(body, d, names, onSelect, share)
-	local th = math.clamp(d.T * d.H / d.HH, 0.7, 0.9) * d.HH -- pill height in px
-	local x0, x1 = 0.215 * d.PW, d.HX * d.PW -- the free band in window px
-	local w = math.min(#names * 3.2 * th, (x1 - x0) * (share or 1))
-	local y, left = -(d.HH / 2 + 0.03 * d.PH) / d.H, 0.03 * d.PW
-	local head = body.Parent and body.Parent:FindFirstChild("Header")
-	local title = head and head:FindFirstChild("Title")
-	if title then -- the title keeps to its own end of the band (TextScaled shrinks it there if it must)
-		title.Size, title.Position = UDim2.fromScale(0.17, 0.66), UDim2.fromScale(0.12, 0.49)
-	end
-	local tabs = Kit.tabs(body, names, { (x0 + w / 2 - left) / d.W, y, w / d.W, th / d.H }, onSelect, body.ZIndex + 6)
-	local c0 = x0 + w + 0.012 * d.PW
-	return tabs, { ((c0 + x1) / 2 - left) / d.W, y, math.max(x1 - c0, 1) / d.W, th * 0.86 / d.H }
+	-- Day 20: the tabs sit in the window's top bar after the title (ScreenManager's Dims.Tabs, in body px). Returns the
+	-- tabs and the free rect after them (body shares) for a screen's own line of text.
+	local t = d.Tabs
+	local th = t.H
+	local w = math.min(#names * 3.4 * th, t.W * (share or 1))
+	local cx, cy = t.X0 + w / 2, t.CY
+	local tabs = Kit.tabs(body, names, { cx / d.W, cy / d.H, w / d.W, th / d.H }, onSelect, body.ZIndex + 6)
+	-- ScreenKit rects are centre positions as shares of the body from its top-left corner (cy < 0: above the body)
+	local c0, c1 = t.X0 + w + 0.012 * d.PW, t.X0 + t.W
+	return tabs, { (c0 + c1) / 2 / d.W, cy / d.H, math.max(c1 - c0, 1) / d.W, th * 0.86 / d.H }
 end
 
 ---------------------------------------------------------------------------------------------------------- scrolling

@@ -17,6 +17,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local IndexScreen = {}
+IndexScreen.Window = { Size = { 0.72, 0.72 } } -- TSR UI-08: about 70 % x 70 % of the screen
 
 local C = UITheme.Colors
 local LEFT_W = 0.69 -- list share of the body width
@@ -86,8 +87,20 @@ function IndexScreen.Build(body, args, api)
 	Kit.list(scroll)
 	local rowPx = math.max(listH * d.H * 0.56, d.T * d.H * 2.6)
 	local rowW = listPx * 0.985 - 6
+	-- Day 20 (owner: "The index is broken and only the first 4 pets are shown"): a section held four pets when this was
+	-- built and sections hold 7 to 8 now, so every pet past the fourth was placed off the card. Now a section's pets
+	-- wrap onto as many lines as they need (cols a line, at least 4, more where a tile keeps 150 px), and the row grows
+	-- with them, as in TSR's index (UI-08).
+	local x0 = PIC_W + 0.024
+	local barShare = math.max(0.2, d.T * d.H / rowPx) -- of a one-line row, as before
+	local linePx = rowPx * (1 - barShare - 0.1)
+	local barPx = rowPx * barShare
+	local cols = math.clamp(math.floor(rowW * (1 - x0 - 0.006) / 150), 4, 6)
 	for _, z in ZonesConfig.List do
-		local row = Kit.row(scroll, "Section" .. z.Id, rowW / rowPx, z.Id)
+		local pets = petsOf(z.Id)
+		local lines = math.max(1, math.ceil(#pets / cols))
+		local secPx = lines * linePx + barPx + rowPx * 0.1
+		local row = Kit.row(scroll, "Section" .. z.Id, rowW / secPx, z.Id)
 		local sec = Kit.card(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Tone = "Row", Corner = 0.05 })
 		local zi = sec.ZIndex + 1
 
@@ -109,11 +122,11 @@ function IndexScreen.Build(body, args, api)
 		Kit.text(pic, { Name = "Name", Text = nm, Rect = { 0.5, 0.19, 0.94, 0.32 }, ZIndex = zi + 3, Stroke = 0.11 })
 		local pct = Kit.text(pic, { Name = "Percent", Text = "0%", Color = C.Gold, Rect = { 0.5, 0.9, 0.9, 0.15 }, ZIndex = zi + 3, Stroke = 0.12 })
 
-		local x0 = PIC_W + 0.024
-		local cw = (1 - x0 - 0.006) / 4
-		local barH = math.max(0.2, d.T * d.H / rowPx)
-		local cellH = 1 - barH - 0.1
-		for i, def in petsOf(z.Id) do
+		local cw = (1 - x0 - 0.006) / cols
+		local barH = barPx / secPx
+		local cellH = linePx / secPx
+		for i, def in pets do
+			local col, line = (i - 1) % cols, (i - 1) // cols
 			local cell = Instance.new("TextButton")
 			cell.Name = "Pet_" .. def.Id
 			cell.AnchorPoint = Kit.CENTER
@@ -121,7 +134,7 @@ function IndexScreen.Build(body, args, api)
 			cell.AutoButtonColor = false
 			cell.BorderSizePixel = 0
 			cell.ZIndex = zi
-			Kit.place(cell, x0 + (i - 0.5) * cw, 0.03 + cellH / 2, cw * 0.94, cellH)
+			Kit.place(cell, x0 + (col + 0.5) * cw, 0.03 + (line + 0.5) * cellH, cw * 0.94, cellH * 0.94)
 			cell.Parent = sec
 			Kit.rarityFill(cell, def.Rarity)
 			UITheme.corner(cell, 0.08)
@@ -141,12 +154,12 @@ function IndexScreen.Build(body, args, api)
 		local barY = 1 - 0.03 - barH / 2
 		local bar = UITheme.progressBar(sec, { Name = "Progress", Kind = "Lime", ZIndex = zi, Corner = 0.18, Stroke = 0.05 })
 		Kit.place(bar.Frame, (x0 + 0.988) / 2, barY, 0.988 - x0, barH)
-		local count = Kit.text(bar.Frame, { Name = "Count", Text = "0/4", Rect = { 0.45, 0.5, 0.5, 0.82 }, ZIndex = zi + 5, Stroke = 0.12 })
+		local count = Kit.text(bar.Frame, { Name = "Count", Text = "0/" .. #pets, Rect = { 0.45, 0.5, 0.5, 0.82 }, ZIndex = zi + 5, Stroke = 0.12 })
 		local icon = UITheme.icon(bar.Frame, "icon_speed", { Name = "Reward", Size = UDim2.fromScale(0.2, 1.1), Position = UDim2.fromScale(0.94, 0.5), ZIndex = zi + 5 })
 		local claim = Kit.button(bar.Frame, { Name = "Claim", Text = "CLAIM!", Kind = "Gold", Corner = 0.18, Rect = { 0.79, 0.5, 0.4, 1 }, ZIndex = zi + 6, OnActivated = function()
 			claimZone(z.Id)
 		end })
-		sections[z.Id] = { Row = row, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, N = 0, All = 4, Order = z.Id }
+		sections[z.Id] = { Row = row, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, N = 0, All = #pets, Order = z.Id }
 	end
 
 	-- the pictures come in a row of four at a time, so the window opens at once

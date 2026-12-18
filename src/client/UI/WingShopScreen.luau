@@ -1,6 +1,9 @@
 --!nocheck
--- WingShopScreen (S5, Wave 2; REF-184, master prompt 4.3 "Deterministic Wing / Upgrade Shop"): tall pastel cards,
--- 3 per page (2 on phones), side < > buttons and a page count, so no card is ever clipped. Each card: bold title + speed /
+-- WingShopScreen (S5, Wave 2; REF-184, master prompt 4.3 "Deterministic Wing / Upgrade Shop"): tall pastel cards in one
+-- horizontal strip. Day 20 (owner: "why is there a train button on the bottom? ... Why is tehre arrow buttons to go to
+-- the next page when all the other games ... use a scroll feature where you can drag"): no pages, no arrows, no TRAIN
+-- button. The strip scrolls by touch drag, mouse drag (with momentum) and the wheel, and settles on a card edge; a
+-- little more than three cards show on a PC (two on a phone), so the next one peeks in. Each card: bold title + speed /
 -- stamina subtitle + Wing Power multiplier, a big static wing picture (Assets.Wings.<Id> framed tight, ~45 % of the
 -- card; rotating PetVisualController preview as fallback), plum "Tier N" pill with green text and a full-width bottom
 -- button: EQUIPPED (slate), EQUIP (lime, HubAction EquipWing), amber stardust cost for the next tier (HubAction
@@ -15,6 +18,11 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local WingShopScreen = {}
+WingShopScreen.Window = { Size = { 0.8, 0.62 } }
+
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local C = UITheme.Colors
 
@@ -22,15 +30,12 @@ function WingShopScreen.Build(body, _args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local nWings = #WingsConfig.List
-	local th = Kit.tap(d, 0.13)
-	local aw = th / d.A -- square side buttons (body-width fraction)
-	local areaW = 1 - 2 * (aw + 0.015)
-	local PER_PAGE = if areaW * d.W / 3 >= 140 then 3 else 2 -- phones: 2 wider cards so names fit
-	local pages = math.ceil(nWings / PER_PAGE)
-	local page = 1
-	local area = Kit.box(body, "Cards", { 0.5, 0.47, areaW, 0.94 })
-	local dots = Kit.text(body, { Name = "Page", Text = "", Rect = { 0.5, 0.97, 0.3, 0.05 }, Stroke = 0.12 })
-	local cardWpx, cardHpx = areaW * d.W / PER_PAGE * 0.94, 0.94 * 0.97 * d.H
+	local SHOWN = if d.W / 3.2 >= 200 then 3.2 else 2.2 -- cards across the window; the fraction is the next card peeking in
+	local strip = Kit.scroll(body, { Name = "Cards", Horizontal = true, Rect = { 0.5, 0.5, 1, 1 } })
+	strip.ScrollBarThickness = 0
+	local layout = Kit.list(strip, true)
+	layout.Padding = UDim.new(0, math.floor(d.W * 0.012))
+	local cardWpx, cardHpx = d.W / SHOWN - layout.Padding.Offset, 0.97 * d.H
 	local bh = math.max(0.12, (if d.Touch then 46 else 30) / cardHpx)
 	local by = 1 - 0.035 - bh / 2
 	local pillY = by - bh / 2 - 0.02 - 0.0425
@@ -40,15 +45,15 @@ function WingShopScreen.Build(body, _args, api)
 	local cards = {}
 	local TIER_KIND = { "Sky", "Pink", "Cyan", "Purple", "Slate", "Gold" } -- banner colour per wing tier
 	for tier, def in WingsConfig.List do
-		local slot = (tier - 1) % PER_PAGE
-		local card = UITheme.frame(area, { Name = "Wing" .. tier, ZIndex = area.ZIndex + 1 })
-		Kit.place(card, (slot + 0.5) / PER_PAGE, 0.5, 0.94 / PER_PAGE, 0.97)
+		local holder = Kit.row(strip, "Slot" .. tier, cardWpx / d.H, tier, true)
+		holder.Size = UDim2.fromScale(0.3, 1)
+		local card = UITheme.frame(holder, { Name = "Wing" .. tier, ZIndex = strip.ZIndex + 1 })
+		Kit.place(card, 0.5, 0.5, 1, 0.97)
 		-- REF-185 promo banner: a saturated per-tier gradient with a star overlay and a glow behind the wings
 		local pair = UITheme.Gradients[TIER_KIND[tier] or "Sky"]
 		UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) }, 90)
 		UITheme.corner(card, 0.07)
 		local stroke = UITheme.stroke(card, 0.02, nil, Enum.ApplyStrokeMode.Border)
-		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.2, card.ZIndex)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { 0.5, 0.075, 0.92, 0.1 }, Stroke = 0.1 })
 		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { 0.5, 0.16, 0.9, 0.06 }, Stroke = 0.12 })
@@ -61,7 +66,6 @@ function WingShopScreen.Build(body, _args, api)
 		bag.add(Kit.wingPicture(vf, tier, viewAspect))
 		local pill = UITheme.ribbon(card, { Name = "TierPill", Text = "TIER " .. tier, Color = C.Gold, Corner = 0.3, ZIndex = card.ZIndex + 2 })
 		Kit.place(pill, 0.5, pillY, 0.7, 0.08)
-		pill.Rotation = -4 -- REF-185 angled tier badge
 		local btn = Kit.button(card, {
 			Name = "Action",
 			Text = "",
@@ -82,34 +86,86 @@ function WingShopScreen.Build(body, _args, api)
 		cards[tier] = { Card = card, Stroke = stroke, Button = btn, Mode = nil, Action = nil }
 	end
 
-	local prev, nextB -- page buttons (created below)
-	local function showPage(n)
-		page = math.clamp(n, 1, pages)
-		for tier, c in cards do
-			c.Card.Visible = (tier - 1) // PER_PAGE + 1 == page
+	-- dragging: touch drags natively; a mouse drags here, keeps its speed for a moment, and the wheel scrolls sideways.
+	-- When the strip comes to rest it settles on the nearest card edge.
+	local step = cardWpx + layout.Padding.Offset
+	local maxX = function()
+		return math.max(0, strip.AbsoluteCanvasSize.X - strip.AbsoluteWindowSize.X)
+	end
+	local settleTween, lastMove = nil, 0
+	local function settle()
+		local target = math.clamp(math.floor(strip.CanvasPosition.X / step + 0.5) * step, 0, maxX())
+		if settleTween then
+			settleTween:Cancel()
 		end
-		dots.Text = string.format("%d / %d", page, pages)
-		Kit.setButton(prev, nil, if page > 1 then "Sky" else "Slate", page <= 1)
-		Kit.setButton(nextB, nil, if page < pages then "Sky" else "Slate", page >= pages)
+		if UITheme.Motion and UITheme.Motion.reduced then
+			strip.CanvasPosition = Vector2.new(target, 0)
+			return
+		end
+		settleTween = TweenService:Create(strip, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { CanvasPosition = Vector2.new(target, 0) })
+		settleTween:Play()
 	end
-	prev = Kit.button(body, { Name = "Prev", Text = "<", Kind = "Sky", Rect = { aw / 2 + 0.005, 0.47, aw, th }, OnActivated = function()
-		showPage(page - 1)
-	end })
-	nextB = Kit.button(body, { Name = "Next", Text = ">", Kind = "Sky", Rect = { 1 - aw / 2 - 0.005, 0.47, aw, th }, OnActivated = function()
-		showPage(page + 1)
-	end })
-
-	-- Day 9: training from here, under the next-page arrow: teleport (Day 15: to the own pen's pad), start training, close
-	local trainY = 0.95 - th * 1.45
-	if trainY - th * 0.4 > 0.47 + th / 2 then -- a short phone has no room between the two buttons
-		UITheme.icon(body, "icon_wingpower", { Name = "TrainIcon", Size = UDim2.fromScale(aw, th * 0.8), Position = UDim2.fromScale(1 - aw / 2 - 0.005, trainY), ZIndex = body.ZIndex + 2 })
-	end
-	Kit.button(body, { Name = "Train", Text = "TRAIN", Kind = "Cyan", Rect = { 1 - aw / 2 - 0.005, 0.95 - th / 2, aw, th }, OnActivated = function()
-		api.Close()
-		Kit.goTo("Train", function()
-			Kit.HubAction("Train", { On = true })
-		end)
-	end })
+	local dragging, lastX, vel = false, 0, 0
+	bag.add(strip.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging, lastX, vel = true, input.Position.X, 0
+			if settleTween then
+				settleTween:Cancel()
+			end
+		end
+	end))
+	bag.add(UserInputService.InputChanged:Connect(function(input)
+		if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+			local dx = input.Position.X - lastX
+			lastX = input.Position.X
+			vel = 0.7 * vel + 0.3 * dx * 60
+			strip.CanvasPosition = Vector2.new(math.clamp(strip.CanvasPosition.X - dx, 0, maxX()), 0)
+		elseif input.UserInputType == Enum.UserInputType.MouseWheel and api.IsCurrent() then
+			local m = UserInputService:GetMouseLocation()
+			local p, sz = strip.AbsolutePosition, strip.AbsoluteSize
+			if m.X >= p.X and m.X <= p.X + sz.X then
+				strip.CanvasPosition = Vector2.new(math.clamp(strip.CanvasPosition.X - input.Position.Z * step * 0.6, 0, maxX()), 0)
+				lastMove = os.clock()
+			end
+		end
+	end))
+	bag.add(UserInputService.InputEnded:Connect(function(input)
+		if dragging and input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = false
+			lastMove = os.clock()
+			-- momentum: glide on with the release speed, then settle
+			local v = vel
+			local conn
+			conn = RunService.RenderStepped:Connect(function(dt)
+				v *= math.exp(-dt * 6)
+				if math.abs(v) < 40 or dragging or not strip.Parent then
+					conn:Disconnect()
+					if not dragging and strip.Parent then
+						settle()
+					end
+					return
+				end
+				strip.CanvasPosition = Vector2.new(math.clamp(strip.CanvasPosition.X - v * dt, 0, maxX()), 0)
+			end)
+			bag.add(conn)
+		end
+	end))
+	-- a touch drag or a wheel turn ends quietly: settle once the strip has been still for a moment
+	bag.add(strip:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		if not dragging then
+			lastMove = os.clock()
+		end
+	end))
+	task.spawn(function()
+		local settledAt = 0
+		while api.IsCurrent() do
+			task.wait(0.1)
+			if not dragging and lastMove > settledAt and os.clock() - lastMove > 0.18 then
+				settledAt = os.clock()
+				settle()
+			end
+		end
+	end)
 
 	local function setMode(c, mode, text, kind, disabled, icon)
 		if c.Mode ~= mode then
@@ -153,8 +209,11 @@ function WingShopScreen.Build(body, _args, api)
 	Kit.watch(bag, nil, { "Stardust", "WingTier", "EquippedWingTier" }, refresh)
 	refresh()
 
-	-- open on the page with the next wing to buy (or the last page when all are owned)
-	showPage((math.clamp(Kit.Num("WingTier", 1) + 1, 1, nWings) - 1) // PER_PAGE + 1)
+	-- open with the next wing to buy in view (the last cards when all are owned)
+	task.defer(function()
+		local first = math.clamp(Kit.Num("WingTier", 1), 1, nWings) - 1
+		strip.CanvasPosition = Vector2.new(math.clamp(first * step, 0, maxX()), 0)
+	end)
 
 	return bag.clear
 end

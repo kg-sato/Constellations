@@ -27,13 +27,7 @@ ScreenManager.Opened = Signal.new() -- (name, args)
 ScreenManager.Closed = Signal.new() -- (name)
 
 local CENTER = Vector2.new(0.5, 0.5)
-local PANEL_ASPECT = 1.55 -- width / height of every modal panel
--- Day 16 (owner: make the UI fit phones): a landscape phone is only ~335 px tall under the top bar, so a 1.55 window
--- left a quarter of the screen empty on each side and squeezed the rows. Phones get the whole safe area instead, up to
--- this aspect, with the HUD and the thumbstick put away while the window is open (as Pet Simulator-style menus do).
-local PHONE_ASPECT_MAX = 2.2
-local HEADER_H = 0.12 -- header band, fraction of the panel height
-local BLUR_SIZE = 10 -- REF-185: subtle world blur behind an open modal
+local BLUR_SIZE = 14 -- REF-185: world blur behind an open modal (Day 20: a little stronger, under the glass panels)
 local DIM_COLOR = Color3.fromRGB(0, 0, 0)
 local SINK_ACTION = "S5_ModalSinkSpace"
 
@@ -171,8 +165,10 @@ function ScreenManager.Close(instant)
 		dim:Destroy()
 	else
 		dim.Active = false
-		local base = panel.Size
-		TweenService:Create(panel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(base.X.Scale * 0.86, base.Y.Scale * 0.86) }):Play()
+		local sc = cur.Window and cur.Window:FindFirstChild("OpenScale")
+		if sc then
+			TweenService:Create(sc, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.88 }):Play()
+		end
 		task.delay(0.13, function()
 			dim:Destroy()
 		end)
@@ -206,21 +202,43 @@ function ScreenManager.Open(name, args)
 	dim.Parent = gui
 	setBlur(true)
 
-	local aspect = if small then math.clamp(mt.W * 0.96 / (mt.H * 0.95), PANEL_ASPECT, PHONE_ASPECT_MAX) else PANEL_ASPECT
-	local panelSize = if small then UDim2.fromScale(0.96, 0.95) else UDim2.fromScale(0.72, 0.74)
-	local panelHpx = if small then math.min(mt.H * 0.95, mt.W * 0.96 / aspect) else math.min(mt.H * 0.74, mt.W * 0.72 / aspect)
-	-- a short phone gets a 52 px header, so a 48 px X fits inside it
-	local hh = if mt.Touch then math.max(HEADER_H, 52 / math.max(panelHpx, 1)) else HEADER_H
-	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2 })
-	UITheme.aspect(panel, aspect)
-	UITheme.shadow(panel, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the window
-	panel.SelectionGroup = true
-	panel.Active = true
-	UITheme.header(panel, def.Title or string.upper(name), def.Header or "HeaderBlue", hh)
+	-- Day 20 (owner: "the clean UI layout of tap simulator reborn", "the UI actually uses the space given", "there isnt a
+	-- useless background color for every single UI"): the TSR window. A top bar floats over the blurred world: the
+	-- title big on the left, the screen's tabs after it (Kit.headTabs), the red X on the right. Under it either nothing
+	-- (def.Layout = "Full": the Shop's cards sit straight on the world) or one dark glass panel (UITheme.glass). Sizes
+	-- are shares of the screen (def.Size = { W, H } of the panel; default 0.76 x 0.66), with no pixel caps, so big
+	-- monitors get big windows; a short touch screen gets the whole safe area.
+	local full = def.Layout == "Full"
+	local share = def.Size or { 0.76, 0.66 }
+	local topPx = if small then math.max(52, mt.H * 0.13) else math.max(56, mt.H * 0.085)
+	local gap = topPx * 0.14
+	local winW = if small then mt.W * 0.97 elseif full then mt.W * 0.88 else mt.W * share[1]
+	local contentH = if small then mt.H * 0.97 - topPx - gap elseif full then mt.H * 0.9 - topPx - gap else mt.H * share[2]
+	local winH = topPx + gap + contentH
+	local window = UITheme.frame(dim, { Name = "Window", Transparency = 1, Size = UDim2.fromScale(winW / mt.W, winH / mt.H), ZIndex = 2 })
+	local openScale = Instance.new("UIScale")
+	openScale.Name = "OpenScale"
+	openScale.Parent = window
+	window.Active = true
+	window.SelectionGroup = true
 
-	-- red X inside the header, at its right end; >= 48 px on phones
-	local xs = if mt.Touch then math.max(0.78 * hh, 48 / math.max(panelHpx, 1)) else 0.78 * hh
-	local holder = UITheme.frame(panel, { Name = "CloseHolder", Transparency = 1, ZIndex = panel.ZIndex + 8, Size = UDim2.fromScale(xs / aspect, xs), Position = UDim2.fromScale(1 - (xs / 2 + 0.11 * hh) / aspect, hh / 2) })
+	-- the top bar: title, tabs area, X (all in window shares)
+	local topH = topPx / winH
+	local top = UITheme.frame(window, { Name = "TopBar", Transparency = 1, Size = UDim2.fromScale(1, topH), Position = UDim2.fromScale(0.5, topH / 2), ZIndex = 4 })
+	local function titleCase(t)
+		return (string.gsub(string.lower(t), "(%a)(%a*)", function(f, r)
+			return string.upper(f) .. r
+		end))
+	end
+	local titleText = titleCase(def.Title or name)
+	local titleW = math.min(0.34, (#titleText * 0.56 * topPx * 0.82 + topPx * 0.2) / winW)
+	local title = UITheme.label(top, { Name = "Title", Text = titleText, Color = def.TitleColor or UITheme.Colors.White, Size = UDim2.fromScale(titleW, 0.92), Position = UDim2.fromScale(titleW / 2, 0.5), XAlign = Enum.TextXAlignment.Left, ZIndex = 5, Stroke = 0.13, MaxText = 140 })
+	if UITheme.shadowText then
+		UITheme.shadowText(title, { Offset = 0.06, Alpha = 0.55 })
+	end
+	local xs = topPx * 0.82 / winW
+	local tabsArea = UITheme.frame(top, { Name = "TabsArea", Transparency = 1, Size = UDim2.fromScale(math.max(0.05, 1 - titleW - xs - 0.04), 0.72), Position = UDim2.fromScale(titleW + 0.015 + (1 - titleW - xs - 0.04) / 2, 0.5), ZIndex = 5 })
+	local holder = UITheme.frame(top, { Name = "CloseHolder", Transparency = 1, ZIndex = 6, Size = UDim2.fromScale(xs, 0.82), Position = UDim2.fromScale(1 - xs / 2, 0.5) })
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -232,20 +250,31 @@ function ScreenManager.Open(name, args)
 		end,
 	})
 
-	local body = UITheme.frame(panel, { Name = "Body", Transparency = 1, Size = UDim2.fromScale(0.94, 1 - hh - 0.06), Position = UDim2.fromScale(0.5, hh + (1 - hh) / 2), ZIndex = panel.ZIndex + 2 })
+	local contentY = (topPx + gap + contentH / 2) / winH
+	local panel = if full then UITheme.frame(window, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2 })
+		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2, Corner = 0.04 })
+	if not full then
+		UITheme.shadow(panel, { Drop = 0.025, Alpha = 0.55, Edge = 0.12 })
+	end
+	panel.Active = true
+	local pad = if full then 0 else math.min(winW, contentH) * 0.035
+	local body = UITheme.frame(panel, { Name = "Body", Transparency = 1, Size = UDim2.fromScale(1 - 2 * pad / winW, 1 - 2 * pad / contentH), ZIndex = panel.ZIndex + 2 })
 
-	entry = { Name = name, Dim = dim, Panel = panel, Close = closeBtn, PrevSelected = GuiService.SelectedObject }
+	entry = { Name = name, Dim = dim, Panel = panel, Window = window, Close = closeBtn, PrevSelected = GuiService.SelectedObject }
 	current = entry
 
-	-- body size in px (panel minus header and margins) so screens can keep touch targets >= 46 px
-	local bodyH = panelHpx * (1 - hh - 0.06)
-	local bodyW = panelHpx * aspect * 0.94
+	local bodyW, bodyH = winW - 2 * pad, contentH - 2 * pad
+	-- where the tabs area sits, measured from the body's top-left corner, in px (Kit.headTabs maps it into the body)
+	local tabsX0 = (titleW + 0.015) * winW - pad
+	local tabsW = math.max(0.05, 1 - titleW - xs - 0.04) * winW
+	local tabsCY = -(gap + pad + topPx / 2)
 	local api = {
 		Gui = gui,
 		Open = ScreenManager.Open,
-		-- PW / PH: the whole window in px; Phone: the wide phone window; HH: the header band's height in px; HX: where
-		-- the band's free room ends before the X, as a share of the window width (Kit.headTabs puts a screen's tabs there)
-		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1), PW = panelHpx * aspect, PH = panelHpx, Phone = small, HH = hh * panelHpx, HX = 1 - (xs + 0.22 * hh) / aspect },
+		-- W / H: the body in px; PW / PH: the panel in px; HH: the top bar's height in px; TabsArea: the frame the
+		-- screen's tabs go in, and Tabs = { X0, W, CY, H } the same area in body px (Kit.headTabs)
+		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1), PW = winW, PH = contentH, Phone = small, HH = topPx,
+			TabsArea = tabsArea, Tabs = { X0 = tabsX0, W = tabsW, CY = tabsCY, H = topPx * 0.72 }, Full = full },
 		IsCurrent = function()
 			return current == entry
 		end,
@@ -283,8 +312,14 @@ function ScreenManager.Open(name, args)
 	if UserInputService.GamepadEnabled then
 		GuiService.SelectedObject = closeBtn
 	end
-	if UITheme.popIn then
-		UITheme.popIn(panel)
+	if not (UITheme.Motion and UITheme.Motion.reduced) and UITheme.spring then
+		openScale.Scale = 0.86
+		UITheme.spring.set(openScale, 1, 2.5)
+		task.delay(0.12, function()
+			if current == entry then
+				UITheme.sheen(panel, 1.1)
+			end
+		end)
 	end
 	-- Day 5: the window lands in beats: the panel, its pieces, then the X wobbles into place
 	if not (UITheme.Motion and UITheme.Motion.reduced) then

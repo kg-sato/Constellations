@@ -3,7 +3,7 @@
 -- adds K.stagger, K.pulse, K.shake, K.countUp, K.setReducedMotion and a K.sfx hook.
 -- Rules (from our Animation and Juice Playbook and the Roblox UI animation docs):
 --   * Tween Size / Position with SCALE values only, on centred anchors, so layouts stay resolution-independent.
---     Size is tweened, never UIScale (UIScale mis-scales ScaledSize strokes).
+--     Day 20: button hover and press scale a UIScale child (PressScale) with a spring and never touch Size.
 --   * Ease out for things responding to input, Back-out for a small overshoot on arrival, Sine for loops.
 --   * Reduced motion: every effect applies its end state instantly and loops are not started.
 --   * Hover only exists where a mouse exists (not on phones or tablets).
@@ -22,8 +22,9 @@ return function(K)
 		M.reduced = on and true or false
 	end
 
+	-- keeps Offset too (Day 20: dropping it is what shrank pixel-wide buttons)
 	local function mul(size, f)
-		return UDim2.fromScale(size.X.Scale * f, size.Y.Scale * f)
+		return UDim2.new(size.X.Scale * f, size.X.Offset * f, size.Y.Scale * f, size.Y.Offset * f)
 	end
 
 	-- play a tween, or apply the end state at once when reduced motion is on
@@ -51,31 +52,78 @@ return function(K)
 	-- disabled dims and ignores input. K.setDisabled(btn, on) flips it; K.setState(btn, name) forces a state (tests).
 	---------------------------------------------------------------------------------------------
 	local DISABLED_ALPHA = 0.55
+
+	-- Day 20 (owner: "The buttons shrink when hovered over? like really shrink in length"): pressFx used to tween the
+	-- button's Size to the size it had when pressFx was attached, times 1.06, rebuilt with UDim2.fromScale. Two faults:
+	-- layout code (Kit.place) resizes buttons after that, so hover snapped them back to a stale size, and fromScale
+	-- dropped any Offset, so a pixel-wide button lost its width. Now the button's Size is never touched: a UIScale child
+	-- ("PressScale") carries hover, press and focus, driven by a spring (it keeps its speed when a hover is interrupted).
+	-- One shared RenderStepped connection steps every moving spring and stops when all are at rest.
+	local springs = {} -- [UIScale] = { x, v, target }
+	local stepConn = nil
+	local function stepSprings(dt)
+		dt = math.min(dt, 1 / 30)
+		local busy = false
+		for sc, st in springs do
+			if not sc.Parent then
+				springs[sc] = nil
+				continue
+			end
+			-- stiffness 520, damping 30: a hover lands in about 0.15 s with a small overshoot
+			local a = 520 * (st.target - st.x) - 30 * st.v
+			st.v += a * dt
+			st.x += st.v * dt
+			if math.abs(st.target - st.x) < 0.0005 and math.abs(st.v) < 0.005 then
+				st.x, st.v = st.target, 0
+				springs[sc] = nil
+			else
+				busy = true
+			end
+			sc.Scale = st.x
+		end
+		if not busy and stepConn then
+			stepConn:Disconnect()
+			stepConn = nil
+		end
+	end
+	local spring = {}
+	function spring.set(sc, target, kick)
+		if M.reduced or not RunService:IsClient() then
+			springs[sc] = nil
+			sc.Scale = target
+			return
+		end
+		local st = springs[sc] or { x = sc.Scale, v = 0, target = target }
+		st.target = target
+		st.v += kick or 0
+		springs[sc] = st
+		if not stepConn then
+			stepConn = RunService.RenderStepped:Connect(stepSprings)
+		end
+	end
+	K.spring = spring
+
 	function K.pressFx(btn)
-		local base = btn.Size
 		local hovered, pressed, focused, disabled = false, false, false, false
-		local current
 		local baseAlpha = btn.BackgroundTransparency
+		local sc = btn:FindFirstChild("PressScale")
+		if not sc then
+			sc = Instance.new("UIScale")
+			sc.Name = "PressScale"
+			sc.Parent = btn
+		end
 		-- Day 5: candy buttons carry a lip in their gradient (UITheme.candySeq); a press slides the gradient down so
 		-- the face sinks into the lip
 		local grad = if btn:GetAttribute("Candy") then btn:FindFirstChildOfClass("UIGradient") else nil
 		local function apply()
 			local f = disabled and 1 or (pressed and M.press or ((hovered or focused) and M.hoverScale or 1))
-			local info
-			if pressed then
-				info = TweenInfo.new(0.06, QUAD_OUT, OUT)
-			elseif hovered or focused then
-				info = TweenInfo.new(0.12, QUAD_OUT, OUT)
-			else
-				info = TweenInfo.new(0.2, BACK, OUT)
-			end
-			if current then
-				current:Cancel()
-			end
 			btn:SetAttribute("State", disabled and "disabled" or (pressed and "pressed" or ((hovered or focused) and "hover" or "idle")))
+			spring.set(sc, f, if pressed then -0.6 else 0)
 			-- a bare icon button (UITheme o.Bare, Day 7) stays see-through when disabled too
 			local alpha = if btn:GetAttribute("Bare") then 1 elseif disabled then DISABLED_ALPHA else baseAlpha
-			current = go(btn, info, { Size = mul(base, f), BackgroundTransparency = alpha })
+			if btn.BackgroundTransparency ~= alpha then
+				go(btn, TweenInfo.new(0.15, QUAD_OUT, OUT), { BackgroundTransparency = alpha })
+			end
 			if grad then
 				go(grad, TweenInfo.new(if pressed then 0.05 else 0.14, QUAD_OUT, OUT), { Offset = Vector2.new(0, if pressed and not disabled then M.sink else 0) })
 			end
@@ -217,9 +265,24 @@ return function(K)
 		if M.reduced then
 			return nil
 		end
-		local t = TweenService:Create(inst, TweenInfo.new(o.period or 0.9, SINE, INOUT, -1, true), { Size = mul(inst.Size, o.scale or 1.06) })
+		-- Day 20: a UIScale child ("PulseScale"), never Size (a looping Size tween fights layout code and hover)
+		local sc = inst:FindFirstChild("PulseScale")
+		if not sc then
+			sc = Instance.new("UIScale")
+			sc.Name = "PulseScale"
+			sc.Parent = inst
+		end
+		sc.Scale = 1
+		local t = TweenService:Create(sc, TweenInfo.new(o.period or 0.9, SINE, INOUT, -1, true), { Scale = o.scale or 1.06 })
 		t:Play()
-		return t
+		-- callers keep the handle and :Cancel() it; cancelling also settles the scale back to 1
+		return {
+			Tween = t,
+			Cancel = function()
+				t:Cancel()
+				sc.Scale = 1
+			end,
+		}
 	end
 
 	-- A row of tutorial chevrons that point at something and ripple in sequence (like the "this way" arrows on a
