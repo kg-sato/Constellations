@@ -25,7 +25,10 @@ local M = {}
 
 local RGB = Color3.fromRGB
 local SHADE, RIM, FILL = RGB(24, 28, 46), RGB(185, 225, 255), RGB(16, 20, 38)
+local WHITE_SHINE = RGB(255, 255, 255)
 local BAR, GOLD, GREY = RGB(196, 232, 255), RGB(255, 205, 90), RGB(150, 155, 170)
+local BUBBLE, INNER = RGB(150, 215, 255), RGB(215, 240, 255)
+local DOUBLE = 0.38 -- seconds between two clicks or taps on one bubble that save it at once (Day 22)
 local RAMP, STALL = 1.3, 0.4 -- seconds the counter climbs, then shivers before it settles on "N+"
 local MIST = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -141,8 +144,13 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		shade.Name = "Silhouette"
 		shade.Parent = model
 		local bits: { { p: Part, off: Vector3 } } = {}
-		local lift = 0.9 * s -- it floats, trapped
 		local pet = pets[i]
+		-- Day 22 (owner: "the model for the thing around it is either removed, or polished"): a floating bubble trap
+		-- replaces the cloud cage. D = its diameter, cy = its middle; the pet floats in the middle of it
+		local petH = if pet then pet.ext.Y else SHAPE_TALL * s
+		local D = math.max(2 * r * 0.92, petH * 1.3 + 1)
+		local cy = D / 2 + 0.45
+		local lift = cy - petH / 2 -- it floats, trapped
 		local face = set * CFrame.lookAt(C.Place[i], Vector3.zero) -- Day 21: the pet faces the player
 		local hl: Highlight
 		if pet then -- Day 21: the species' own model, black (pvc.SetRevealSilhouette's cover) with the light rim
@@ -167,43 +175,49 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			hl.Adornee = shade
 			hl.Parent = shade
 		end
-		-- the cage: a cloud ring on the ground, glass bars, a cloud cap
-		local tall = (if pet then pet.ext.Y else SHAPE_TALL * s) + lift + 1.2
+		local tall = cy + D / 2
 		C.Radius[i], C.Tall[i] = r, tall
 		local clouds: { Part } = {}
-		for k = 1, 12 do -- overlapping puffs: one soft ring on the ground, a fuller one on top
-			local a = k / 12 * 2 * math.pi
-			for _, y in { 0.2, tall } do
-				local puff = (if y > 1 then 1.15 else 0.95) * (0.75 + 0.3 * r) * (0.85 + 0.3 * ((k * 7) % 5) / 4)
-				local c = part(model, Enum.PartType.Ball, Vector3.new(1.6, 0.95, 1.6) * puff, RGB(246, 250, 255), 0.02)
-				c.Name = "Cloud"
-				c.CFrame = base * CFrame.new(math.cos(a) * r, y, math.sin(a) * r)
-				table.insert(clouds, c)
-			end
-		end
 		local bars: { Part } = {}
-		for k = 1, 9 do
-			local a = (k + 0.5) / 9 * 2 * math.pi
-			local b = part(model, Enum.PartType.Cylinder, Vector3.new(tall, 0.32, 0.32), BAR, 0.25, Enum.Material.Glass)
-			b.Name = "Bar"
-			b.CFrame = base * CFrame.new(math.cos(a) * r, tall / 2, math.sin(a) * r) * CFrame.Angles(0, 0, math.pi / 2) -- a cylinder lies along X
-			table.insert(bars, b)
+		local rot = face - face.Position -- the bubble's own turn: its shine faces the player
+		local function sphere(name: string, size: Vector3, color: Color3, alpha: number, mat: Enum.Material?): (Part, SpecialMesh)
+			local b = part(model, Enum.PartType.Block, size, color, alpha, mat)
+			b.Name = name
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = b
+			return b, mesh
 		end
+		-- the skin: a shimmering ForceField sphere (bright at its rim, clear in the middle), a faint inner body for volume
+		local bubble, mesh = sphere("Bubble", Vector3.one * D, BUBBLE, 0)
+		bubble.Material = Enum.Material.ForceField
+		local inner = sphere("Inner", Vector3.one * D * 0.97, INNER, 0.9)
+		inner.CanQuery = false
+		-- the shine: a soft oval highlight up-left on the side facing the player, and a small dot under it
+		local shineDir = Vector3.new(-0.42, 0.5, -0.76).Unit
+		local shine = sphere("Shine", Vector3.new(0.3, 0.15, 0.05) * D, WHITE_SHINE, 0.25, Enum.Material.Neon)
+		shine.CanQuery = false
+		local dot = sphere("ShineDot", Vector3.new(0.07, 0.07, 0.03) * D, WHITE_SHINE, 0.35, Enum.Material.Neon)
+		dot.CanQuery = false
+		local shineOff = CFrame.new(shineDir * D * 0.47) * CFrame.Angles(0, 0, math.rad(32))
+		local dotOff = CFrame.new(Vector3.new(-0.2, 0.22, -0.95).Unit * D * 0.47)
+		-- a soft shadow on the grass under it
+		local shadow = part(model, Enum.PartType.Cylinder, Vector3.new(0.06, D * 0.72, D * 0.72), RGB(18, 40, 28), 0.72)
+		shadow.Name = "Shadow"
+		shadow.CanQuery = false
+		shadow.CFrame = base * CFrame.new(0, 0.08, 0) * CFrame.Angles(0, 0, math.pi / 2) -- a cylinder lies along X
 		local core = part(model, Enum.PartType.Block, Vector3.new(1, 1, 1), BAR, 1)
 		core.Name = "Core"
-		core.CFrame = base * CFrame.new(0, tall * 0.45, 0)
-		-- Day 21: what a hover or a tap hits (a pet model's parts take no rays, and the bars leave gaps)
-		local hit = part(model, Enum.PartType.Cylinder, Vector3.new(tall, 2 * r, 2 * r), BAR, 1)
-		hit.Name = "Hit"
-		hit.CFrame = base * CFrame.new(0, tall / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		core.CanQuery = false
+		core.CFrame = base * CFrame.new(0, cy, 0)
 		local mist = Instance.new("ParticleEmitter")
 		mist.Texture = MIST
 		mist.Color = ColorSequence.new(RGB(225, 235, 255), RGB(160, 190, 255))
 		mist.LightEmission = 0.25
-		mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4 * s), NumberSequenceKeypoint.new(1, 3.4 * s) })
+		mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8 * s), NumberSequenceKeypoint.new(1, 1.8 * s) })
 		mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.72), NumberSequenceKeypoint.new(1, 1) })
 		mist.Lifetime = NumberRange.new(2.2, 3.2)
-		mist.Rate = if calm then 3 else 6
+		mist.Rate = if calm then 1 else 2 -- Day 22: a breath of mist inside the bubble, no fog round it
 		mist.Speed = NumberRange.new(0.4, 1.1)
 		mist.SpreadAngle = Vector2.new(180, 25)
 		mist.Rotation = NumberRange.new(0, 360)
@@ -236,6 +250,8 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		cages[i] = {
 			model = model, shade = shade, bits = bits, hl = hl, clouds = clouds, bars = bars, core = core, mist = mist, glint = glint,
 			pet = if pet then pet.m else nil, fix = if pet then pet.fix else nil, face = face, show = math.huge,
+			bubble = bubble, mesh = mesh, inner = inner, shine = shine, dot = dot, shineOff = shineOff, dotOff = dotOff, shadow = shadow,
+			rot = rot, D = D, cy = cy, poke = 0, tapAt = -1,
 			label = label, sub = sub, pop = pop, tag = tag, box = bb, base = base, s = s, lift = lift, r = r, tall = tall,
 			teaser = math.max(1, math.floor(tonumber(slot.TeaserOneIn) or 1)), ramp = -1, last = 0, picked = false, open = false,
 			phase = i * 1.7, tint = RGB(235, 240, 255),
@@ -290,11 +306,10 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			return
 		end
 		c.picked = on
-		for _, b in c.bars do
-			b.Color = if on then GOLD else BAR
-			b.Material = if on then Enum.Material.Neon else Enum.Material.Glass
-			b.Transparency = if on then 0.15 else 0.3
-		end
+		c.bubble.Color = if on then GOLD else BUBBLE -- Day 22: the picked bubble turns gold
+		c.inner.Color = if on then RGB(255, 236, 170) else INNER
+		c.inner.Transparency = if on then 0.84 else 0.9
+		c.poke = 1
 		c.hl.OutlineColor = if on then GOLD else RIM
 		c.hl.OutlineTransparency = 0
 		c.sub.Text = if on then "SAVING" else ""
@@ -315,7 +330,17 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		end
 		local i = slotAt(cam:ScreenPointToRay(input.Position.X, input.Position.Y))
 		if i and cages[i] and not cages[i].open then
+			local c = cages[i]
+			-- Day 22 (owner: "make it so double clicking also chooses it"): a second click or tap on the same bubble within
+			-- DOUBLE seconds saves it at once (OnDouble); the first one already picked it
+			if os.clock() - c.tapAt < DOUBLE and C.OnDouble then
+				c.tapAt = -1
+				C.OnDouble(i)
+				return
+			end
+			c.tapAt = os.clock()
 			C.Peek(i)
+			c.poke = 1
 			if C.OnTap then
 				C.OnTap(i)
 			end
@@ -374,6 +399,17 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			if c.pet then -- Day 21: the species' model bobs and sways the same way, facing the player
 				c.pet:PivotTo(c.face * CFrame.new(0, c.lift + bob, 0) * CFrame.Angles(0, yaw, 0) * c.fix)
 			end
+			-- Day 22: the bubble rides with it, wobbling like soap film; a tap or pick pokes it (squash and spring back)
+			c.poke = math.max(0, c.poke - dt * 2.2)
+			local wob = if calm then 0 else 0.028 * math.sin(w * 2.3)
+			local pk = 0.12 * c.poke * math.sin((1 - c.poke) * 14)
+			local centre = c.rot + (c.base * Vector3.new(0, c.cy + bob, 0))
+			c.bubble.CFrame = centre
+			c.inner.CFrame = centre
+			c.mesh.Scale = Vector3.new(1 + wob + pk, 1 - wob - pk, 1 + wob + pk)
+			c.shine.CFrame = centre * c.shineOff
+			c.dot.CFrame = centre * c.dotOff
+			c.core.CFrame = centre
 			-- the counter: climbs as an exponential to the teaser, shivers, settles on "N+"
 			if c.ramp >= 0 and c.ramp < RAMP + STALL then
 				c.ramp += dt
@@ -419,7 +455,7 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		end
 		c.open = true
 		c.mist.Enabled, c.glint.Enabled = false, false
-		local centre = (c.base * CFrame.new(0, c.tall * 0.45, 0)).Position
+		local centre = c.bubble.Position
 		for _, b in c.bits do
 			tween(b.p, 0.18, { Transparency = 1 })
 		end
@@ -428,27 +464,51 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			c.pet:Destroy()
 			c.pet = nil
 		end
-		for _, b in c.bars do
-			if calm then
-				tween(b, 0.4, { Transparency = 1 })
-			else
-				local out = (b.Position - centre) * Vector3.new(1, 0, 1)
-				out = if out.Magnitude > 0.01 then out.Unit else Vector3.xAxis
-				b.Color = if saved then color else GREY
-				b.Material = Enum.Material.Glass
-				b.Anchored = false
-				b.AssemblyLinearVelocity = out * (16 + 10 * math.random()) + Vector3.yAxis * (10 + 8 * math.random())
-				b.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 18
-				tween(b, 0.9, { Transparency = 1 })
+		-- Day 22: the bubble pops: a quick swell, gone, droplets thrown out, a ring of light and a puff of small bubbles
+		local tint = if saved then color else GREY
+		TweenService:Create(c.mesh, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = Vector3.one * 1.22 }):Play()
+		task.delay(0.07, function()
+			for _, g in { c.bubble, c.inner, c.shine, c.dot } do
+				g:Destroy()
+			end
+		end)
+		tween(c.shadow, 0.4, { Transparency = 1 })
+		if not calm then
+			for k = 1, 16 do
+				local a = k / 16 * 2 * math.pi
+				local out = Vector3.new(math.cos(a), 0.35 + 0.5 * math.random(), math.sin(a))
+				local drop = part(folder, Enum.PartType.Ball, Vector3.one * (0.18 + 0.2 * math.random()) * math.max(1, c.s), if k % 3 == 0 then WHITE_SHINE else tint, 0.2, Enum.Material.Glass)
+				drop.CFrame = CFrame.new(centre + out.Unit * c.D * 0.45)
+				drop.Anchored = false
+				drop.AssemblyLinearVelocity = out.Unit * (14 + 10 * math.random())
+				tween(drop, 0.7, { Transparency = 1, Size = drop.Size * 0.4 })
+				task.delay(0.75, function()
+					drop:Destroy()
+				end)
 			end
 		end
-		for _, cl in c.clouds do
-			tween(cl, 0.55, { Transparency = 1, Size = cl.Size * 1.7 })
+		local bubbles = UITheme.asset and UITheme.asset("vfx_bubble")
+		if bubbles then
+			local e = Instance.new("ParticleEmitter")
+			e.Texture, e.LightEmission = bubbles, 0.4
+			e.Color = ColorSequence.new(WHITE_SHINE, tint)
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5 * c.s), NumberSequenceKeypoint.new(1, 0.15 * c.s) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+			e.Lifetime, e.Speed = NumberRange.new(0.5, 1.1), NumberRange.new(4, 12)
+			e.SpreadAngle, e.Rate = Vector2.new(180, 180), 0
+			e.Parent = c.core
+			e:Emit(if calm then 6 else 24)
 		end
+		local ring = part(folder, Enum.PartType.Cylinder, Vector3.new(0.08, c.D * 0.9, c.D * 0.9), tint, 0.1, Enum.Material.Neon)
+		ring.CFrame = CFrame.new(centre) * CFrame.Angles(0, 0, math.pi / 2)
+		tween(ring, 0.45, { Size = Vector3.new(0.08, c.D * 2.6, c.D * 2.6), Transparency = 1 })
+		task.delay(0.5, function()
+			ring:Destroy()
+		end)
 		local flash = part(folder, Enum.PartType.Ball, Vector3.one, if saved then color else GREY, 0.15, Enum.Material.Neon)
 		flash.CFrame = CFrame.new(centre)
 		tween(flash, 0.4, { Size = Vector3.one * (2.6 * c.r), Transparency = 1 })
-		sfx(if saved then "CloudShatter" else "CloudHit", { Volume = if saved then 0.6 else 0.4 })
+		sfx("RevealPop", { Volume = if saved then 0.7 else 0.4, Pitch = if saved then 1.3 else 0.85 }) -- Day 22: a bubble's pop
 		local function fade(time: number) -- the text and its outline (a UIStroke keeps its own transparency)
 			for _, g in { c.label, c.sub } do
 				tween(g, time, { TextTransparency = 1 })
@@ -469,17 +529,13 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			c.sub.Text = "RAN AWAY"
 			c.sub.TextColor3 = RGB(255, 120, 120)
 			c.pop.Scale = 1.3
-			task.delay(2.4, function()
+			task.delay(1.4, function() -- Day 22: gone before the saved pet's reveal label comes up (they overlapped)
 				if c.label.Parent then
-					fade(0.4)
+					fade(0.3)
 				end
 			end)
 		end
-		task.delay(1.2, function()
-			for _, b in c.bars do
-				b:Destroy()
-			end
-		end)
+
 	end
 
 	function C.Destroy()

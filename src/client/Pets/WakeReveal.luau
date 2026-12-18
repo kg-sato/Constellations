@@ -140,6 +140,18 @@ function M.New(env: Env): any
 	local function turnTowards(a: number, seconds: number)
 		turnFrom, turnTo, turnT, turnDur = turn, a, 0, seconds
 	end
+	-- Day 22 (owner: "where is the saving aspect?"): the save's leaps. standAt = where the body stands (set space, on the
+	-- grass); hop() throws it there in an arc over `secs` of the phase clock, `h` studs high at the top
+	local standAt = Vector3.zero
+	local hopFrom, hopTo, hopAt, hopDur, hopH = Vector3.zero, Vector3.zero, -1, 1, 0
+	local function hop(to: Vector3, secs: number, h: number)
+		hopFrom, hopTo, hopAt, hopDur, hopH = standAt, to, t, secs, h
+		standAt = to
+	end
+	local function faceDir(dx: number, dz: number, secs: number) -- turn the shortest way to face (dx, dz), set space
+		local want = math.atan2(-dx, -dz) - PI
+		turnTowards(turn + ((want - turn + PI) % (2 * PI) - PI), secs)
+	end
 	local shakeAt, strokeAt, waveAt = math.huge, math.huge, math.huge
 	-- the small moving layers on top of the pose: flailing, streaming limbs, breath, weight, the groggy head, the hand
 	local function layers()
@@ -259,52 +271,64 @@ function M.New(env: Env): any
 	end
 
 	-- the fall ------------------------------------------------------------------------------------------------------------
-	-- Day 13 (owner: "can it not spawn in clouds when falling down and have something else instead?"): a star gate in the
-	-- section's colours waits under the fall instead of a cloud deck: a glowing well, three rings turning against each
-	-- other and stars streaming up out of it. The body drops into its light just as the screen goes to black.
-	local deck: { { m: BasePart, off: Vector3, spin: number } } = {}
+	-- Day 22 (owner: "remove the whole target thing and make it something better"): nothing waits under the fall any
+	-- more (Day 13's star gate read as a bullseye). The body dives through the section's own sky: long speed streaks rush
+	-- up past it, section bits whip by (petals in the sky sections, stars out in space), soft wisps give depth, and just
+	-- before the black a white "whoomp" flash with the thud. The emitters ride under the body (follow), so the rush never
+	-- runs out.
+	local deck: { { m: BasePart, off: Vector3, spin: number, follow: boolean? } } = {}
 	local deckFolder: Folder? = nil
 	local function buildDeck()
 		local cols = (ZonesConfig.List[zoneId] or ZonesConfig.List[1]).Colors
 		local accent: Color3 = cols.Accent
+		local space = zoneId >= 4
 		local folder = Instance.new("Folder")
-		folder.Name = "WakeGate"
-		local function slab(size: Vector3, y: number, spin: number, rot: CFrame?): Part
+		folder.Name = "WakeDive"
+		local function emitterAt(y: number, size: number): Part
 			local p = Instance.new("Part")
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-			p.Size, p.Material, p.Transparency = size, Enum.Material.Neon, 1
+			p.Size, p.Transparency = Vector3.new(size, 0.2, size), 1
 			local off = Vector3.new(0, y, 0)
-			p.CFrame = CFrame.new(env.from + off) * (rot or CFrame.identity)
+			p.CFrame = CFrame.new(env.from + off)
 			p.Parent = folder
-			table.insert(deck, { m = p, off = off, spin = if calm then 0 else spin })
+			table.insert(deck, { m = p, off = off, spin = 0, follow = true })
 			return p
 		end
-		local function decal(p: Part, image: string?, color: Color3, alpha: number)
-			if image then
-				local d = Instance.new("Decal")
-				d.Face, d.Texture, d.Color3, d.Transparency = Enum.NormalId.Top, image, color, alpha
-				d.Parent = p
+		local function emit(host: Part, image: string?, o: any)
+			if not image then
+				return
 			end
-		end
-		-- the well: a deep disc of the section colour (a cylinder lies on its side, so it turns a quarter round Z)
-		local well = slab(Vector3.new(0.4, 170, 170), -141, 0, CFrame.Angles(0, 0, math.rad(90)))
-		well.Shape, well.Color, well.Transparency = Enum.PartType.Cylinder, accent:Lerp(BLACK, 0.55), 0.2
-		for i, r in { { 150, 0.6, 0.25 }, { 104, -0.9, 0.45 }, { 62, 1.5, 0.65 } } do
-			decal(slab(Vector3.new(r[1], 0.2, r[1]), -140 + i, r[2]), tex("vfx_ring_hd"), accent:Lerp(WHITE, r[3]), 0)
-		end
-		decal(slab(Vector3.new(56, 0.2, 56), -136, 0), tex("vfx_glow"), accent:Lerp(WHITE, 0.7), 0.1)
-		local star = tex("vfx_star4")
-		if star then -- stars streaming up out of the well, past the falling body
 			local e = Instance.new("ParticleEmitter")
-			e.Texture, e.LightEmission, e.LightInfluence = star, 1, 0
-			e.Color = ColorSequence.new(WHITE, accent:Lerp(WHITE, 0.4))
-			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(1, 0.6) })
-			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0), NumberSequenceKeypoint.new(1, 0.6) })
-			e.Lifetime, e.Speed = NumberRange.new(1.6, 2.6), NumberRange.new(24, 52)
-			e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-90, 90)
-			e.EmissionDirection, e.Rate = Enum.NormalId.Top, if calm then 20 else 70
-			e.Parent = slab(Vector3.new(120, 0.2, 120), -139, 0)
+			e.Texture, e.LightEmission, e.LightInfluence = image, o.Light or 0.6, 0
+			e.Color = o.Color
+			e.Size = o.Size
+			e.Transparency = o.Alpha
+			e.Lifetime, e.Speed = o.Life, o.Speed
+			e.Rotation, e.RotSpeed = o.Rot or NumberRange.new(0), o.RotSpeed or NumberRange.new(0)
+			e.Orientation = o.Orient or Enum.ParticleOrientation.FacingCamera
+			if o.Squash then
+				e.Squash = o.Squash
+			end
+			e.EmissionDirection, e.Rate = Enum.NormalId.Top, if calm then o.Rate * 0.25 else o.Rate
+			e.Parent = host
 		end
+		local low = emitterAt(-46, 70)
+		-- the rush: thin streaks stretched along their flight
+		emit(low, tex("vfx_speedline") or tex("vfx_streak"), { Color = ColorSequence.new(WHITE, accent:Lerp(WHITE, 0.6)), Light = 0.8,
+			Size = NumberSequence.new(0.9), Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(1, 1) }),
+			Life = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(110, 160), Orient = Enum.ParticleOrientation.VelocityParallel,
+			Squash = NumberSequence.new(-2.2), Rate = 140 })
+		-- the section's bits tumbling by
+		emit(low, if space then tex("vfx_star4") else (tex("vfx_petal") or tex("vfx_feather")), {
+			Color = if space then ColorSequence.new(WHITE, accent:Lerp(WHITE, 0.4)) else ColorSequence.new(cols.Accent:Lerp(WHITE, 0.5), WHITE),
+			Light = if space then 1 else 0.2, Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.5) }),
+			Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0), NumberSequenceKeypoint.new(1, 0.4) }),
+			Life = NumberRange.new(0.9, 1.4), Speed = NumberRange.new(45, 80), Rot = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-260, 260), Rate = 45 })
+		-- soft wisps (sky) or nebula puffs (space) for depth, big and rare
+		emit(emitterAt(-60, 90), if space then tex("vfx_nebula") else tex("vfx_wisp"), { Color = ColorSequence.new(if space then accent:Lerp(BLACK, 0.2) else WHITE), Light = 0.3,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 9), NumberSequenceKeypoint.new(1, 18) }),
+			Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+			Life = NumberRange.new(1, 1.5), Speed = NumberRange.new(70, 100), Rot = NumberRange.new(0, 360), Rate = 5 })
 		folder.Parent = workspace
 		deckFolder = folder
 	end
@@ -344,6 +368,11 @@ function M.New(env: Env): any
 		end },
 		{ 2.5, function()
 			sfx("Heartbeat", { Volume = 0.35 })
+		end },
+		{ 3.18, function() -- Day 22: the "whoomp": a soft white flash under the thud, then the black
+			if not calm then
+				env.ui("Flash", WHITE, 0.3)
+			end
 		end },
 		{ 3.25, function()
 			sfx("BodyThud", { Volume = 0.5 })
@@ -802,13 +831,18 @@ function M.New(env: Env): any
 			veil += (1 - veil) * u
 			env.ui("Veil", veil, (W.Fog :: Color3):Lerp(BLACK, u))
 			for _, d in deck do
-				d.m.CFrame = CFrame.new(env.from + d.off + UP * (8 * t)) * CFrame.Angles(0, d.spin * dt, 0) * d.m.CFrame.Rotation
+				d.m.CFrame = if d.follow then CFrame.new(pos + d.off) else CFrame.new(env.from + d.off + UP * (8 * t)) * CFrame.Angles(0, d.spin * dt, 0) * d.m.CFrame.Rotation
 			end
 		else
 			turnT = math.min(turnDur, turnT + dt)
 			turn = turnFrom + (turnTo - turnFrom) * smooth(turnT / turnDur)
-			pos = at(0, standY, 0)
-			cf = set * CFrame.new(0, standY, 0) * CFrame.Angles(0, PI + turn, 0)
+			local off = standAt
+			if t >= hopAt and t < hopAt + hopDur then
+				local u = (t - hopAt) / hopDur
+				off = hopFrom:Lerp(hopTo, u) + UP * (hopH * 4 * u * (1 - u))
+			end
+			pos = at(off.X, standY + off.Y, off.Z)
+			cf = set * CFrame.new(off.X, standY + off.Y, off.Z) * CFrame.Angles(0, PI + turn, 0)
 			if veil ~= veilGoal then
 				veil = if veil < veilGoal then math.min(veilGoal, veil + dt * veilRate) else math.max(veilGoal, veil - dt * veilRate)
 				env.ui("Veil", veil, BLACK)
@@ -1114,6 +1148,15 @@ function M.New(env: Env): any
 				RescueUI.SetPicked(#picks)
 				sfx("PickupChime", { Volume = 0.3 })
 			end
+			cages.OnDouble = function(i: number) -- Day 22: a double click or tap saves that one at once
+				if sent then
+					return
+				end
+				if not table.find(picks, i) then
+					cages.OnTap(i)
+				end
+				send()
+			end
 			local life = tonumber(offer.Expires) or 30
 			RescueUI.Show({ MaxPicks = maxPicks, SaveAll = offer.SaveAllOffered == true, Tutorial = offer.Tutorial == true,
 				Deadline = (tonumber(payload.OfferAt) or os.clock()) + life, OnSave = send, OnSaveAll = env.buy })
@@ -1133,7 +1176,7 @@ function M.New(env: Env): any
 				return nil
 			end
 			RescueUI.Hide()
-			cages.OnTap = nil
+			cages.OnTap, cages.OnDouble = nil, nil
 
 			-- what they were
 			local saved: { any } = {}
@@ -1157,13 +1200,96 @@ function M.New(env: Env): any
 			local places: { Vector3 } = {}
 			for k, q in saved do
 				savedList[k], places[k] = q.data, cages.Place[q.slot]
-				cages.Open(q.slot, true, rarOf(q.data).Color)
 			end
 			spawnPets(savedList, places)
 			W.Pets = #pets
+			-- Day 22 (owner: "where is the saving aspect? The whole cutscene has not been made"): the save. The camera leaves
+			-- the player's eyes for a side shot; the player crouches, leaps at the rarest saved bubble and pops it with both
+			-- hands (every saved bubble pops with it), the freed pets drop out, the player hops back, and the usual reveal
+			-- follows. The freed pets stay hidden inside their bubbles until the pop. Reduced motion: no leap, just the pop.
+			local hiddenPets: { [Instance]: any } = {}
+			for _, q in pets do
+				for _, d in q.model:GetDescendants() do
+					if d:IsA("BasePart") or d:IsA("Decal") then
+						hiddenPets[d] = d.LocalTransparencyModifier
+						d.LocalTransparencyModifier = 1
+					elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Light") then
+						hiddenPets[d] = d.Enabled
+						d.Enabled = false
+					end
+				end
+			end
+			local POP = if #saved == 0 then 0 elseif calm then 0.25 else 0.58
+			local SAVE = if #saved == 0 then 0 elseif calm then 0.6 else 1.45
+			local list2: { { any } } = {}
+			local target = if saved[1] then cages.Place[saved[1].slot] else Vector3.zero
+			local flat = Vector3.new(target.X, 0, target.Z)
+			local reach = if saved[1] then (cages.Radius[saved[1].slot] or 2) + 1.3 else 2
+			local landAt = if flat.Magnitude > reach then flat - flat.Unit * reach else Vector3.zero
+			local function shotSave(): (CFrame, number) -- side on to the leap: the player and the bubble, both whole
+				local tall = if saved[1] then (cages.Tall[saved[1].slot] or 6) else 6
+				local c = Vector3.new(flat.X * 0.5, math.max(3, tall * 0.5), flat.Z * 0.5)
+				local k = if calm or t < POP then 0 else math.max(0, 1 - (t - POP) / 0.32)
+				local side = if flat.X > 0.5 then -1 else 1
+				local cf = fit(c, flat.Magnitude + 2 * reach + 4, math.max(7, tall + 1.5), side * rad(78), rad(10), 48)
+				return cf * CFrame.new(sin(t * 71) * 0.18 * k, cos(t * 63) * 0.18 * k, 0), 48 - 6 * k * k
+			end
+			if #saved > 0 then
+				seen(true)
+				look(shotSave, if calm then 0.5 else 0.3)
+				if dof then
+					dof.Enabled = false
+				end
+				faceDir(flat.X, flat.Z, 0.2)
+				if not calm then
+					pose("crouch", 0.16)
+					table.insert(list2, { 0.2, function() -- the leap
+						hop(landAt, 0.42, math.max(2.5, (cages and cages.Tall[saved[1].slot] or 6) * 0.35))
+						pose("fallReach", 0.22)
+						sfx("WingFlap", { Volume = 0.45, Pitch = 1.05 })
+						sfx("DiveWhoosh", { Volume = 0.3, Pitch = 1.3 })
+					end })
+					table.insert(list2, { 0.62, function() -- the landing beside it
+						pose("crouch", 0.1)
+					end })
+					table.insert(list2, { 0.8, function()
+						pose("stand", 0.2)
+					end })
+					table.insert(list2, { 0.95, function() -- the hop back to watch them come
+						hop(Vector3.zero, 0.38, 1.6)
+						pose("crouch", 0.12)
+						sfx("WingFlap", { Volume = 0.3 })
+					end })
+					table.insert(list2, { 1.3, function()
+						pose("stand", 0.25)
+						turnTowards(PI, 0.3)
+					end })
+				end
+				table.insert(list2, { POP, function() -- the pop
+					for _, q in saved do
+						if cages then
+							cages.Open(q.slot, true, rarOf(q.data).Color)
+						end
+					end
+					for d, v in hiddenPets do
+						if d.Parent then
+							if d:IsA("BasePart") or d:IsA("Decal") then
+								(d :: any).LocalTransparencyModifier = v
+							else
+								(d :: any).Enabled = v
+							end
+						end
+					end
+					table.clear(hiddenPets)
+					if not calm then
+						env.ui("Flash", rarOf(saved[1].data).Color, 0.22)
+					end
+					sfx("PickupChime", { Volume = 0.35 })
+				end })
+			end
 			for _, g in gone do
 				local d, slot = g.data, g.slot
-				task.delay(0.35, function()
+				task.delay(POP + 0.35, function()
 					if dead or not cages then
 						return
 					end
@@ -1196,8 +1322,8 @@ function M.New(env: Env): any
 				end)
 			end
 			arc(Vector3.zero, 2.6, false)
-			local list2 = if #pets > 0 then wakeCues(true) else {}
-			table.insert(list2, { 0.55, function()
+			local after = if #pets > 0 then wakeCues(true) else {}
+			table.insert(after, { 0.55, function()
 				for _, q in pets do
 					env.pvc.SetRevealPose(q.model, "stand", 0.3)
 					go(q, set * q.stand, 1.4, at(0, 0, 0))
@@ -1206,10 +1332,10 @@ function M.New(env: Env): any
 					look(shotTwo, if calm then 0.8 else 1.3)
 				end
 			end })
-			table.insert(list2, { 0.85, function()
+			table.insert(after, { 0.85, function()
 				seen(true) -- the camera has left the player's back
 			end })
-			table.insert(list2, { 1.8, function()
+			table.insert(after, { 1.8, function()
 				focusAt = nil
 			end })
 			-- Day 21 (owner: "a reveal animation for larger pets, similar to the throw food for animals"): the biggest saved
@@ -1221,15 +1347,20 @@ function M.New(env: Env): any
 					big, grow = k, g
 				end
 			end
+			local wait0 = SAVE -- Day 22: the reveal waits for the save (and a big pet's growth, which starts at the pop)
 			if grow then
 				local q = pets[big]
-				SizeBeat.Play(grow, { data = q.data, model = q.model, pvc = env.pvc, stage = env.stage, sfx = sfx, ui = env.ui, calm = calm })
-				look(shotGrow(q, set:PointToObjectSpace(feetOf(q))), if calm then 0.6 else 0.35) -- where it came out of its cage
-				for _, c in list2 do
-					c[1] += grow.Secs
-				end
-				setAt += grow.Secs
+				table.insert(list2, { POP, function()
+					SizeBeat.Play(grow, { data = q.data, model = q.model, pvc = env.pvc, stage = env.stage, sfx = sfx, ui = env.ui, calm = calm })
+					look(shotGrow(q, set:PointToObjectSpace(feetOf(q))), if calm then 0.6 else 0.35) -- where it came out of its cage
+				end })
+				wait0 = math.max(SAVE, POP + grow.Secs)
 			end
+			for _, c in after do
+				c[1] += wait0
+				table.insert(list2, c)
+			end
+			setAt += wait0
 			t = 0 -- the reveal's clock starts at the result
 			run(list2, 0)
 			top = pets[1]
@@ -1243,6 +1374,7 @@ function M.New(env: Env): any
 			end) then
 				return nil
 			end
+			standAt, hopAt = Vector3.zero, -1 -- a skip mid-leap: the body is back where it stood
 		end
 
 		-- the rarest pet's moment (Day 13: the others no longer get a look each; their cards came with its card)
@@ -1315,12 +1447,16 @@ function M.New(env: Env): any
 	end
 
 	-- Studio QA seam (CutsceneClient QARescueTap, tools/rescue_probe.py): "peek:n" peeks at cage n, "n" taps it, "save"
-	-- presses SAVE
+	-- presses SAVE, "double:n" double-clicks it (tools/save_shots.py)
 	function W.QATap(v: string)
 		local peek = tonumber(string.match(v, "^peek:(%d)$"))
+		local double = tonumber(string.match(v, "^double:(%d)$")) -- Day 22: the double-click save
 		local n = tonumber(v)
 		if cages and peek then
 			cages.Peek(peek)
+		elseif cages and double and cages.OnTap and cages.OnDouble then
+			cages.OnTap(double)
+			cages.OnDouble(double)
 		elseif cages and n and cages.OnTap then
 			cages.Peek(n)
 			cages.OnTap(n)

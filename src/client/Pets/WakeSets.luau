@@ -453,13 +453,19 @@ function M.Step(dt: number)
 	end
 end
 
+local NEAR = 9 -- studs: props closer than this to the camera fade out (Day 22)
 -- props in the way: every standing prop whose box a line from `eye` to one of `points` passes through fades out, and back
 -- in when the way is free (dt = 1 does it at once). Flat things on the ground stay.
 function M.Clear(eye: Vector3, points: { Vector3 }, dt: number)
 	for _, b in blocks do
 		local o = b.cf:PointToObjectSpace(eye)
-		local hit = false
+		-- Day 22: a prop right by the camera fills the edge of the picture even when it hides no one: it steps out too
+		local near = o - Vector3.new(math.clamp(o.X, -b.half.X, b.half.X), math.clamp(o.Y, -b.half.Y, b.half.Y), math.clamp(o.Z, -b.half.Z, b.half.Z))
+		local hit = near.Magnitude < NEAR
 		for _, p in points do
+			if hit then
+				break
+			end
 			local d = b.cf:PointToObjectSpace(p) - o
 			local t0, t1 = 0, 0.94
 			for _, axis in { "X", "Y", "Z" } do

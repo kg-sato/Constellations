@@ -1,0 +1,1635 @@
+{
+ "area": "Flight",
+ "boards": [
+  {
+   "id": "pad-scene",
+   "name": "Launch pad scene (aim)",
+   "bg": "hub",
+   "code": "src/client/FlightClient.luau (Launchpad scene: PAD_GLIDE 0.25, SCENE_CAM, CROUCH_DROP); src/client/UI/LaunchUI.luau (Aim)",
+   "trigger": "Step onto the Launch Pad",
+   "status": "OK",
+   "verdict": "Clear and responsive; the plan makes the body itself the power meter.",
+   "now": "A 0.25 s glide to the pad centre, crouch (the root drops 0.2), and the camera cuts to a low 3/4 rear shot (SCENE_CAM 5.5, 2.2, 11.5; on touch it slides sideways so the power card does not cover the avatar). The power card sits top-left with a draggable track; the pad answers live (neon, sparks, boost ring spin, FOV). Walk and jump are locked until Step Off or the launch.",
+   "plan": "The player hops onto the pad and looks up the corridor; the camera eases (0.35 s) into the low 3/4 rear. While the power is charged the body is the meter: the crouch sinks deeper and the wings spread wider with the %, the pad ring spins faster, and the % number sits on the pad ring next to the feet rather than only in the card.",
+   "beats": [
+    {
+     "n": "Hop on, look up",
+     "d": 0.35,
+     "shot": "Eases into the low 3/4 rear",
+     "act": "Hops onto the pad, looks up the corridor",
+     "ui": "Hub chrome fades",
+     "vfx": "-",
+     "sfx": "Step",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.5,
+       "y": 0.8,
+       "s": 0.55
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.8,
+       "s": 0.38,
+       "wings": "#8fd3ff",
+       "back": true,
+       "up": 1,
+       "open": 0.3,
+       "kf": {
+        "y": [
+         [
+          0,
+          0.74
+         ],
+         [
+          0.6,
+          0.8
+         ],
+         [
+          1,
+          0.8
+         ]
+        ]
+       }
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Crouch",
+     "d": 0.35,
+     "shot": "Low 3/4 rear",
+     "act": "Crouches, wings cock back",
+     "ui": "Power card slides in from the left",
+     "vfx": "Pad ring wakes",
+     "sfx": "Charge hum",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.5,
+       "y": 0.8,
+       "s": 0.55
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.8,
+       "s": 0.4,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "back": true,
+       "open": 0.2
+      },
+      {
+       "t": "ui",
+       "x": -0.2,
+       "y": 0.22,
+       "w": 0.3,
+       "h": 0.22,
+       "v": "LAUNCH POWER",
+       "c": "#3fa9ff",
+       "to": {
+        "x": 0.18
+       },
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Charge: the body is the meter",
+     "d": 1.5,
+     "shot": "Held; FOV breathes with the power",
+     "act": "Sinks deeper and the wings spread wider as the power rises",
+     "ui": "% on the pad ring by the feet; the card's bar fills with it",
+     "vfx": "Ring spins faster, sparks rise",
+     "sfx": "Hum rises",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.5,
+       "y": 0.8,
+       "s": 0.55
+      },
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.8,
+       "r": 0.2,
+       "flat": true,
+       "c": "#5ee6ff",
+       "glow": true
+      },
+      {
+       "t": "bits",
+       "kind": "spark",
+       "dir": "up",
+       "n": 14,
+       "c": "#5ee6ff"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.8,
+       "s": 0.4,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "back": true,
+       "open": 0.2,
+       "to": {
+        "open": 1
+       }
+      },
+      {
+       "t": "text",
+       "x": 0.72,
+       "y": 0.86,
+       "cf": 1,
+       "ct": 100,
+       "suf": "%",
+       "s": 0.06,
+       "c": "#5ee6ff"
+      },
+      {
+       "t": "ui",
+       "x": 0.18,
+       "y": 0.22,
+       "w": 0.3,
+       "h": 0.22,
+       "v": "LAUNCH POWER",
+       "c": "#3fa9ff"
+      },
+      {
+       "t": "bar",
+       "x": 0.18,
+       "y": 0.27,
+       "w": 0.24,
+       "h": 0.04,
+       "f": 0.05,
+       "to": {
+        "f": 1
+       },
+       "c": "#5ee6ff"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "launch",
+   "name": "Timing bar and launch",
+   "bg": "hub",
+   "code": "src/client/UI/LaunchUI.luau (Timing, BandAt); src/client/FlightClient.luau (HIT_STOP 0.06, FOV_PUNCH, LAUNCH_BLEND 0.5); src/client/CorridorVFXClient.luau (LaunchFlash)",
+   "trigger": "LAUNCH pressed, then the timing tap",
+   "status": "OK",
+   "verdict": "The hit-stop, FOV squash, blast and thump already sell the launch; the plan syncs the body to the timing bar.",
+   "now": "The marker ping-pongs 0 to 1 in 0.5 s on a 5-band capsule; the tap grades Perfect / Good / Miss (with TOO EARLY / TOO LATE). Launch: 0.06 s hit-stop, FOV 64 to 58 squash then the camera opens to 80+, the LaunchFlash layered burst, LaunchThump + LaunchWhoosh, the wind loop starts and the pose blends from pad to corridor in 0.5 s.",
+   "plan": "While the marker rides the bands the crouched body bobs with it (knees pump in time), eyes on the sky. On a Perfect the camera snaps to a 2-frame side shot of the grin with a white rim, PERFECT! slams beside the body, then hit-stop and the player rockets off; the camera lags a beat before it catches up.",
+   "beats": [
+    {
+     "n": "Bob with the marker",
+     "d": 1.0,
+     "shot": "Low 3/4 rear",
+     "act": "Knees pump in time with the marker, eyes on the sky",
+     "ui": "Band capsule beside the body, TAP TO LAUNCH!",
+     "vfx": "Pad glow pulses with the marker",
+     "sfx": "TimingTick",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.42,
+       "y": 0.8,
+       "s": 0.5
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.8,
+       "s": 0.4,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "back": true,
+       "open": 0.3,
+       "up": 1,
+       "kf": {
+        "y": [
+         [
+          0,
+          0.8
+         ],
+         [
+          0.25,
+          0.78
+         ],
+         [
+          0.5,
+          0.8
+         ],
+         [
+          0.75,
+          0.78
+         ],
+         [
+          1,
+          0.8
+         ]
+        ]
+       }
+      },
+      {
+       "t": "bands",
+       "x": 0.66,
+       "y": 0.52,
+       "h": 0.5,
+       "ping": true
+      },
+      {
+       "t": "text",
+       "x": 0.42,
+       "y": 0.13,
+       "v": "TAP TO LAUNCH!",
+       "s": 0.07,
+       "pulse": true
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Perfect: the grin",
+     "d": 0.3,
+     "shot": "2-frame side shot of the face",
+     "act": "Grins, white rim on the body",
+     "ui": "PERFECT! slams beside the body",
+     "vfx": "White rim",
+     "sfx": "TimingPerfect",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.82,
+       "s": 0.5,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "face": "smile",
+       "look": 1
+      },
+      {
+       "t": "text",
+       "x": 0.75,
+       "y": 0.3,
+       "v": "PERFECT!",
+       "s": 0.12,
+       "c": "#9dff3c",
+       "sc": 1.7,
+       "to": {
+        "sc": 1
+       },
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Hit-stop",
+     "d": 0.06,
+     "shot": "FOV 64 to 58",
+     "act": "Frozen at full coil",
+     "ui": "-",
+     "vfx": "LaunchFlash starts",
+     "sfx": "LaunchThump",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.42,
+       "y": 0.8,
+       "s": 0.5
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.8,
+       "s": 0.44,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "back": true,
+       "open": 0.3
+      },
+      {
+       "t": "flash",
+       "al": 0.6,
+       "hold": true
+      },
+      {
+       "t": "note",
+       "v": "HITSTOP 0.06 s"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Blast off, camera lags",
+     "d": 0.5,
+     "shot": "Camera holds a beat, then chases",
+     "act": "Rockets up the diagonal, arms forward",
+     "ui": "Flight HUD fades in",
+     "vfx": "Blast ring, smoke, speed lines",
+     "sfx": "LaunchWhoosh",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.42,
+       "y": 0.8,
+       "s": 0.5
+      },
+      {
+       "t": "ring",
+       "x": 0.42,
+       "y": 0.8,
+       "r": 0.06,
+       "flat": true,
+       "to": {
+        "r": 0.5
+       },
+       "fade": true,
+       "e": "out"
+      },
+      {
+       "t": "dust",
+       "x": 0.42,
+       "y": 0.8,
+       "r": 0.2
+      },
+      {
+       "t": "streaks",
+       "dir": "down",
+       "n": 18
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.62,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 20,
+       "open": 1,
+       "back": true,
+       "to": {
+        "x": 0.62,
+        "y": 0.1,
+        "s": 0.18
+       },
+       "e": "in"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "flight-loop",
+   "name": "Glide and flap (the flight)",
+   "bg": "petal",
+   "code": "src/client/FlightClient.luau (stepTilt); src/client/Flight/WingMotion.luau; src/client/CameraController.luau (Flight mode); src/client/CorridorVFXClient.luau (speed lines, ribbons, ambience)",
+   "trigger": "Every frame of a run",
+   "status": "OK",
+   "verdict": "Springy wings and tilt already feel good; the plan adds head-first steering and an effort face on climbs.",
+   "now": "The body tilts on three springy axes (roll and nose into a turn, nose up in a climb). Wing joints are damped springs: the outer segment lags and whips behind the inner. The chase cam pulls back and widens FOV 80 to 92 with speed, max 3 degrees of roll. Speed lines and wind ribbons scale with speed; each section has its own ambience (petals, prism sparkles, rain, stardust, ice dust, nebula motes).",
+   "plan": "The head leads every move: the player looks into a turn before the body rolls, looks up before a climb, and the climb is two hard flaps with a gritted face; at top speed the arms tuck back into a dive shape.",
+   "beats": [
+    {
+     "n": "Cruise",
+     "d": 1.2,
+     "shot": "Chase cam, FOV 80",
+     "act": "Arms wide, looks around at the sky",
+     "ui": "Stamina bar at the wing tip, altitude bar right",
+     "vfx": "Speed lines, petals",
+     "sfx": "Wind loop",
+     "draw": [
+      {
+       "t": "bits",
+       "kind": "petal",
+       "dir": "left",
+       "n": 10
+      },
+      {
+       "t": "streaks",
+       "dir": "left",
+       "n": 12,
+       "al": 0.45
+      },
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 70,
+       "open": 1,
+       "back": true,
+       "kf": {
+        "look": [
+         [
+          0,
+          0
+         ],
+         [
+          0.4,
+          -1
+         ],
+         [
+          0.8,
+          1
+         ],
+         [
+          1,
+          0
+         ]
+        ]
+       }
+      },
+      {
+       "t": "bar",
+       "x": 0.67,
+       "y": 0.46,
+       "w": 0.018,
+       "h": 0.2,
+       "f": 0.8
+      },
+      {
+       "t": "bar",
+       "x": 0.95,
+       "y": 0.5,
+       "w": 0.02,
+       "h": 0.66,
+       "f": 0.35,
+       "c": "#5ee6ff"
+      }
+     ],
+     "bg": "petal"
+    },
+    {
+     "n": "Head leads the turn",
+     "d": 0.8,
+     "shot": "Camera lags sideways, 3 degree roll",
+     "act": "Looks into the turn first, then rolls",
+     "ui": "-",
+     "vfx": "Wind ribbon off the wing tip",
+     "sfx": "Wind pans",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "left",
+       "n": 12,
+       "al": 0.45
+      },
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 70,
+       "open": 1,
+       "back": true,
+       "look": 1,
+       "to": {
+        "rot": 95,
+        "x": 0.6
+       },
+       "a": 0.25
+      }
+     ],
+     "bg": "petal"
+    },
+    {
+     "n": "Climb: two hard flaps",
+     "d": 0.6,
+     "shot": "Camera dips",
+     "act": "Looks up, two hard flaps",
+     "ui": "-",
+     "vfx": "Feather puff per beat",
+     "sfx": "WingFlap x2",
+     "draw": [
+      {
+       "t": "bits",
+       "kind": "feather",
+       "dir": "out",
+       "x": 0.5,
+       "y": 0.6,
+       "r": 0.2,
+       "n": 8
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.62,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 40,
+       "open": 1,
+       "flap": true,
+       "back": true,
+       "up": 1,
+       "to": {
+        "y": 0.42
+       }
+      }
+     ],
+     "bg": "petal"
+    },
+    {
+     "n": "Tuck at top speed",
+     "d": 0.8,
+     "shot": "Pull back, FOV 92",
+     "act": "Arms tuck back into a dive shape",
+     "ui": "-",
+     "vfx": "Speed lines double",
+     "sfx": "Wind louder",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "left",
+       "n": 32,
+       "al": 0.7
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.5,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "rot": 70,
+       "open": 0.8,
+       "back": true,
+       "to": {
+        "s": 0.26
+       }
+      },
+      {
+       "t": "note",
+       "v": "ARMS TUCK AT FULL SPEED"
+      }
+     ],
+     "bg": "petal"
+    }
+   ]
+  },
+  {
+   "id": "ring-pickup",
+   "name": "Star ring pickup",
+   "bg": "sky",
+   "code": "src/client/FlightClient.luau (collect, STAR_RING_STAMINA_SECONDS); src/client/CorridorVFXClient.luau (onPickup); src/client/DynamicHUDController.luau (stamina pop)",
+   "trigger": "Fly through a star ring",
+   "status": "WEAK",
+   "verdict": "A chime and a bar pop; the player never touches the ring and the gain is never shown.",
+   "now": "Crossing a ring adds STAR_RING_STAMINA_SECONDS, plays RingChime, fires the layered collect burst where the ring was and pops the stamina bar (UITheme.pop, 0.25). Nothing says how much was gained, and the ring just vanishes into the burst.",
+   "plan": "The player eyes the ring and reaches a hand out; crossing it, the ring snaps onto the wrist like a bracelet, slides up the arm and melts into the stamina bar at the wing tip, where a '+2s' chip pops and the bar fills with a lime sweep; the player does a quick happy barrel roll. Rings in a row raise the chime pitch.",
+   "beats": [
+    {
+     "n": "Eye it, reach",
+     "d": 0.4,
+     "shot": "Chase cam",
+     "act": "Looks at the ring, reaches a hand out",
+     "ui": "-",
+     "vfx": "Ring twinkles",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.42,
+       "r": 0.12,
+       "c": "#ffd23f",
+       "lw": 4,
+       "glow": true,
+       "to": {
+        "r": 0.22
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.7,
+       "s": 0.28,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "rot": 10,
+       "open": 1,
+       "back": true,
+       "up": 1,
+       "to": {
+        "y": 0.56
+       }
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Snaps onto the wrist",
+     "d": 0.2,
+     "shot": "Tiny FOV punch",
+     "act": "The hand passes through; the ring shrinks onto the wrist",
+     "ui": "-",
+     "vfx": "White flare, collect burst",
+     "sfx": "RingChime",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.56,
+       "y": 0.36,
+       "r": 0.22,
+       "c": "#ffffff",
+       "lw": 5,
+       "to": {
+        "r": 0.03
+       },
+       "e": "in"
+      },
+      {
+       "t": "burst",
+       "x": 0.56,
+       "y": 0.36,
+       "r": 0.2,
+       "c": "#ffd23f"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.56,
+       "s": 0.28,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "rot": 10,
+       "open": 1,
+       "back": true
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Into the wing bar",
+     "d": 0.45,
+     "shot": "Chase cam",
+     "act": "Arm sweeps down; the bracelet light runs up the wing",
+     "ui": "'+2s' pops at the wing-tip bar, the bar fills with a lime sweep",
+     "vfx": "Light trail along the wing",
+     "sfx": "Soft whoosh",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.56,
+       "s": 0.28,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true
+      },
+      {
+       "t": "arrow",
+       "x": 0.55,
+       "y": 0.5,
+       "x2": 0.68,
+       "y2": 0.42,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "bar",
+       "x": 0.7,
+       "y": 0.42,
+       "w": 0.02,
+       "h": 0.22,
+       "f": 0.3,
+       "to": {
+        "f": 0.55
+       },
+       "glow": true
+      },
+      {
+       "t": "text",
+       "x": 0.78,
+       "y": 0.3,
+       "v": "+2s",
+       "s": 0.07,
+       "c": "#9dff3c",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.4,
+       "e": "back"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Happy roll",
+     "d": 0.4,
+     "shot": "Chase cam rolls a little with it",
+     "act": "Quick barrel roll of joy",
+     "ui": "-",
+     "vfx": "Sparkle trail",
+     "sfx": "Whoosh",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.56,
+       "s": 0.28,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "open": 1,
+       "back": true,
+       "rot": 60,
+       "to": {
+        "rot": 420
+       },
+       "e": "io"
+      },
+      {
+       "t": "bits",
+       "kind": "star",
+       "dir": "left",
+       "n": 8,
+       "c": "#ffd23f"
+      }
+     ],
+     "bg": "sky"
+    }
+   ]
+  },
+  {
+   "id": "golden-ring",
+   "name": "Golden ring pays out",
+   "bg": "sky",
+   "code": "src/client/FlightClient.luau (RingPay call); src/client/DynamicHUDController.luau (RingPay, dash button fill); src/server/Systems/FlightServer.luau (pay, FlightCharge)",
+   "trigger": "Fly through a golden ring the server accepts",
+   "status": "WEAK",
+   "verdict": "A '+$N' float is the whole reward; the player never notices the gold ring or the money.",
+   "now": "FlightServer pays Money and adds dash charge (attribute FlightCharge). The client floats '+$N' 0.06 of the screen up from the top of the stamina bar over 0.9 s (fading from 0.4 s) and the dash button's fill rises. No coin effect and no sound of its own.",
+   "plan": "The player's head snaps to the golden ring and they tuck into a dive for it; crossing it, coins burst and swirl round the body while the player spins inside them; the coins stream to the money counter and '+$120' slams by it as the last coin lands; the sparkle left on the wing tips drains into the dash button, which gains a lit segment.",
+   "beats": [
+    {
+     "n": "Spot it",
+     "d": 0.3,
+     "shot": "Camera tilts toward the ring",
+     "act": "Head snaps to the gold ring, eyes wide",
+     "ui": "-",
+     "vfx": "Gold ring glints",
+     "sfx": "Glint",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.78,
+       "y": 0.35,
+       "r": 0.12,
+       "c": "#ffc428",
+       "lw": 5,
+       "glow": true
+      },
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.55,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 70,
+       "open": 1,
+       "look": 1,
+       "face": "o"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Dive for it",
+     "d": 0.35,
+     "shot": "Follows the dive",
+     "act": "Tucks and dives through",
+     "ui": "-",
+     "vfx": "Speed lines",
+     "sfx": "Whoosh",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "left",
+       "n": 20,
+       "al": 0.6
+      },
+      {
+       "t": "ring",
+       "x": 0.6,
+       "y": 0.42,
+       "r": 0.18,
+       "c": "#ffc428",
+       "lw": 5,
+       "glow": true
+      },
+      {
+       "t": "player",
+       "x": 0.4,
+       "y": 0.55,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "rot": 70,
+       "open": 0.8,
+       "back": true,
+       "to": {
+        "x": 0.6,
+        "y": 0.44
+       },
+       "e": "in"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Coin swirl, spin",
+     "d": 0.6,
+     "shot": "Slight orbit",
+     "act": "Spins inside the swirling coins",
+     "ui": "-",
+     "vfx": "Coins swirl round the body",
+     "sfx": "Coin shower",
+     "draw": [
+      {
+       "t": "bits",
+       "kind": "coin",
+       "dir": "swirl",
+       "x": 0.5,
+       "y": 0.5,
+       "r": 0.3,
+       "n": 10,
+       "sz": 0.05
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.5,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 0,
+       "open": 1,
+       "back": true,
+       "to": {
+        "rot": 360
+       },
+       "face": "smile"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Coins to the counter",
+     "d": 0.5,
+     "shot": "Chase cam",
+     "act": "Levels out, grinning",
+     "ui": "Coins stream into the counter; '+$120' slams as the last coin lands; the counter ticks",
+     "vfx": "Coin trail",
+     "sfx": "Rising ching per coin",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.55,
+       "s": 0.28,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true
+      },
+      {
+       "t": "bits",
+       "kind": "coin",
+       "dir": "in",
+       "x": 0.14,
+       "y": 0.1,
+       "r": 0.5,
+       "n": 8,
+       "sz": 0.045
+      },
+      {
+       "t": "text",
+       "x": 0.14,
+       "y": 0.08,
+       "cf": 12480,
+       "ct": 12600,
+       "pre": "$ ",
+       "s": 0.055,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "text",
+       "x": 0.32,
+       "y": 0.18,
+       "v": "+$120",
+       "s": 0.08,
+       "c": "#ffd23f",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.6,
+       "e": "back"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Dash segment",
+     "d": 0.4,
+     "shot": "Chase cam",
+     "act": "Wing tips glow gold, then the glow drains away",
+     "ui": "Dash button gains a lit segment with a spark",
+     "vfx": "Gold drain from the tips",
+     "sfx": "Charge blip",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.55,
+       "s": 0.28,
+       "wings": "#ffd23f",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true
+      },
+      {
+       "t": "ui",
+       "x": 0.86,
+       "y": 0.8,
+       "w": 0.16,
+       "h": 0.2,
+       "v": "DASH",
+       "sub": "60%",
+       "c": "#ffc428"
+      },
+      {
+       "t": "bar",
+       "x": 0.86,
+       "y": 0.94,
+       "w": 0.14,
+       "h": 0.03,
+       "f": 0.4,
+       "to": {
+        "f": 0.6
+       },
+       "c": "#ffc428"
+      },
+      {
+       "t": "burst",
+       "x": 0.86,
+       "y": 0.8,
+       "r": 0.1,
+       "c": "#ffc428",
+       "n": 8,
+       "a": 0.5
+      }
+     ],
+     "bg": "sky"
+    }
+   ]
+  },
+  {
+   "id": "section-arrival",
+   "name": "Section gate and arrival",
+   "bg": "sky",
+   "code": "src/client/CorridorVFXClient.luau (gateShatter, zone Lighting tween 1.2 s); src/client/FlightClient.luau (SLOWMO 0.35x for 0.7 s); src/client/DynamicHUDController.luau (arrival pill 2.6 s)",
+   "trigger": "Cross the start of a new section",
+   "status": "WEAK",
+   "verdict": "Gate shatter and slow-mo are good; the arrival pill is a generic popup.",
+   "now": "The section gate shatters (0.7 s layered burst); a first visit runs 0.7 s at 0.35x; Lighting tweens to the new section in 1.2 s; the arrival pill 'BREEZE VALLEY -> RAINBOW CLOUDLANDS' pops for 2.6 s in the zone accents, with a gold NEW! sticker on a first visit.",
+   "plan": "The player looks up at the gate and reaches for it; in the first-visit slow-mo the camera orbits 90 degrees to the side as they fly through the shards, mouth open; in the new sky they look around and the camera swings with their gaze; the section name forms in the sky out of that section's own material (petals, prisms, raindrops, stars) and then shrinks into the arrival pill, where NEW! stamps.",
+   "beats": [
+    {
+     "n": "Look up at the gate",
+     "d": 0.5,
+     "shot": "Chase cam",
+     "act": "Looks up at the gate, reaches",
+     "ui": "-",
+     "vfx": "Gate glows in the next section's colour",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.42,
+       "r": 0.2,
+       "c": "#ff8fc8",
+       "lw": 6,
+       "glow": true,
+       "to": {
+        "r": 0.4
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.66,
+       "s": 0.26,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "rot": 20,
+       "open": 1,
+       "back": true,
+       "up": 1
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Slow-mo, orbit through",
+     "d": 0.7,
+     "shot": "Orbits 90 degrees to the side, time 0.35x",
+     "act": "Flies through the shards, mouth open",
+     "ui": "-",
+     "vfx": "Shards hang in the air",
+     "sfx": "Shatter + low whomp",
+     "draw": [
+      {
+       "t": "bits",
+       "kind": "shard",
+       "dir": "out",
+       "x": 0.5,
+       "y": 0.45,
+       "r": 0.5,
+       "n": 22,
+       "c": "#ffd6ee",
+       "sz": 0.04
+      },
+      {
+       "t": "orbit",
+       "x": 0.5,
+       "y": 0.5,
+       "r": 0.3,
+       "v": "ORBIT 90"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.5,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 80,
+       "open": 1,
+       "face": "o"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Look around the new sky",
+     "d": 0.8,
+     "shot": "Swings with the gaze",
+     "act": "Looks left, then right, in wonder",
+     "ui": "-",
+     "vfx": "Petals drift in",
+     "sfx": "Section sting",
+     "draw": [
+      {
+       "t": "bits",
+       "kind": "petal",
+       "dir": "left",
+       "n": 12
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.58,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "open": 1,
+       "face": "o",
+       "kf": {
+        "look": [
+         [
+          0,
+          -1
+         ],
+         [
+          0.6,
+          1
+         ],
+         [
+          1,
+          1
+         ]
+        ]
+       }
+      }
+     ],
+     "bg": "petal"
+    },
+    {
+     "n": "Name from petals",
+     "d": 1.0,
+     "shot": "Chase cam",
+     "act": "Flies on, smiling",
+     "ui": "The name forms out of petals in the sky, then shrinks into the arrival pill; NEW! stamps",
+     "vfx": "Petals gather into letters",
+     "sfx": "Swirl, stamp",
+     "draw": [
+      {
+       "t": "bits",
+       "kind": "petal",
+       "dir": "swirl",
+       "x": 0.5,
+       "y": 0.25,
+       "r": 0.4,
+       "n": 24,
+       "conv": true
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.25,
+       "v": "RAINBOW CLOUDLANDS",
+       "s": 0.09,
+       "c": "#ff8fc8",
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "b": 0.5
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.7,
+       "s": 0.26,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true
+      },
+      {
+       "t": "text",
+       "x": 0.84,
+       "y": 0.16,
+       "v": "NEW!",
+       "s": 0.07,
+       "c": "#ffd23f",
+       "rot": -12,
+       "sc": 2,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.7,
+       "e": "back"
+      }
+     ],
+     "bg": "petal"
+    }
+   ]
+  },
+  {
+   "id": "dash",
+   "name": "Overdrive dash",
+   "bg": "sky",
+   "code": "src/client/FlightClient.luau (M.Dash); src/client/CorridorVFXClient.luau (DashBurst, doubled speed lines); src/client/DynamicHUDController.luau (READY! / GO!)",
+   "trigger": "Full charge, then the dash button, E or ButtonY",
+   "status": "OK",
+   "verdict": "FOV punch, shake and GO! already read as speed; the plan adds a grin and a dive shape.",
+   "now": "FOV +16 (max 108) in 0.12 s, a 0.5 camera shake for 0.3 s, LaunchWhoosh + OverdriveStart, doubled speed lines and GO! on the button for DashSeconds; stamina gets DashStaminaFrac of the launch stamina back.",
+   "plan": "When the button lights READY! the player glances toward it with a grin; on the tap they tuck into a dive (arms back, head down) as the FOV punches; during the boost cyan trails stream off the wing tips; on release they throw the arms wide and breathe out as the FOV eases back.",
+   "beats": [
+    {
+     "n": "Ready, a grin",
+     "d": 0.5,
+     "shot": "Chase cam",
+     "act": "Glances toward the glowing button, grins",
+     "ui": "Dash button READY!",
+     "vfx": "Button pulse",
+     "sfx": "Ready blip",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 70,
+       "open": 1,
+       "look": 1,
+       "face": "smile"
+      },
+      {
+       "t": "ui",
+       "x": 0.86,
+       "y": 0.8,
+       "w": 0.18,
+       "h": 0.16,
+       "v": "READY!",
+       "fill": "#ffc428",
+       "sc": 1,
+       "to": {
+        "sc": 1.08
+       }
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Tuck and punch",
+     "d": 0.12,
+     "shot": "FOV +16 in 0.12 s, shake",
+     "act": "Tucks into a dive",
+     "ui": "GO!",
+     "vfx": "Cyan flash",
+     "sfx": "OverdriveStart",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 4
+      },
+      {
+       "t": "flash",
+       "c": "#5ee6ff",
+       "al": 0.35
+      },
+      {
+       "t": "streaks",
+       "dir": "in",
+       "n": 30,
+       "al": 0.8
+      },
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "rot": 70,
+       "open": 0.7,
+       "back": true
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Boost",
+     "d": 1.5,
+     "shot": "Wide FOV, slight shake",
+     "act": "Head down, arms back",
+     "ui": "GO! on the button",
+     "vfx": "Cyan wing-tip trails",
+     "sfx": "Roaring wind",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "left",
+       "n": 34,
+       "al": 0.8
+      },
+      {
+       "t": "bits",
+       "kind": "spark",
+       "dir": "left",
+       "n": 12,
+       "c": "#5ee6ff"
+      },
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.26,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "rot": 75,
+       "open": 0.7,
+       "back": true
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Release, breathe out",
+     "d": 0.4,
+     "shot": "FOV eases back over 0.4 s",
+     "act": "Arms thrown wide, a breath out",
+     "ui": "Button empties",
+     "vfx": "Lines thin out",
+     "sfx": "Wind tail",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "left",
+       "n": 34,
+       "al": 0.8,
+       "to": {
+        "al": 0.3
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.26,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 70,
+       "open": 1,
+       "back": true,
+       "to": {
+        "s": 0.3
+       }
+      }
+     ],
+     "bg": "sky"
+    }
+   ]
+  },
+  {
+   "id": "storm-tumble",
+   "name": "Storm cloud hit (tumble)",
+   "bg": "storm",
+   "code": "src/client/FlightClient.luau (hitCloud, startTumble, TUMBLE_SECONDS 1.2 / TUMBLE_CALM 0.7); src/client/CorridorVFXClient.luau (ShatterCloud)",
+   "trigger": "Hit a storm cloud of the current section",
+   "status": "OK",
+   "verdict": "The tumble reads as a hit; the plan shows the cost on the body and a glare back at the cloud.",
+   "now": "Stamina loses CLOUD_STAMINA_PENALTY of its max; CloudHit + DiveWhoosh (pitch 1.3); the body tumbles 1.2 s (0.7 calm) away from the cloud, the wings blow open then flap to recover; the camera swings round and back (Cutscene drive), off under Reduced Motion. Clouds of sections already outgrown burst harmlessly.",
+   "plan": "At contact the player throws the arms up to shield, mouth open; a red edge flashes and a '-15%' chunk breaks off the wing-tip stamina bar and tumbles away with the body; on recovery they shake the head, glare back at the cloud over the shoulder and flap on.",
+   "beats": [
+    {
+     "n": "Contact",
+     "d": 0.1,
+     "shot": "Chase cam, shake",
+     "act": "Arms up to shield, mouth open",
+     "ui": "-",
+     "vfx": "Lightning crackle, flash",
+     "sfx": "CloudHit",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 5
+      },
+      {
+       "t": "cloud",
+       "x": 0.56,
+       "y": 0.45,
+       "s": 0.5,
+       "c": "#4a4f72"
+      },
+      {
+       "t": "flash",
+       "al": 0.55
+      },
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "gasp",
+       "open": 1,
+       "face": "o"
+      }
+     ],
+     "bg": "storm"
+    },
+    {
+     "n": "Tumble, chunk breaks off",
+     "d": 1.0,
+     "shot": "Camera swings round and back",
+     "act": "Tumbles away, wings blown open",
+     "ui": "'-15%' chunk breaks off the wing-tip bar and tumbles with the body",
+     "vfx": "Red edge flash",
+     "sfx": "DiveWhoosh",
+     "draw": [
+      {
+       "t": "vignette",
+       "c": "#ff2d2d",
+       "al": 0.5,
+       "to": {
+        "al": 0.1
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.5,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fall",
+       "open": 1,
+       "rot": 0,
+       "to": {
+        "rot": 330,
+        "x": 0.38
+       },
+       "e": "out"
+      },
+      {
+       "t": "bar",
+       "x": 0.6,
+       "y": 0.42,
+       "w": 0.02,
+       "h": 0.22,
+       "f": 0.6,
+       "to": {
+        "f": 0.45
+       },
+       "c": "#ff5a5a"
+      },
+      {
+       "t": "text",
+       "x": 0.66,
+       "y": 0.32,
+       "v": "-15%",
+       "s": 0.06,
+       "c": "#ff5a5a",
+       "to": {
+        "y": 0.6,
+        "rot": 90
+       },
+       "a": 0.2
+      }
+     ],
+     "bg": "storm"
+    },
+    {
+     "n": "Glare back",
+     "d": 0.5,
+     "shot": "Back to the chase cam",
+     "act": "Shakes the head, glares back at the cloud, flaps on",
+     "ui": "-",
+     "vfx": "Feather puff",
+     "sfx": "WingFlap, a huff",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.52,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "flap": true,
+       "look": -1,
+       "face": "sad"
+      },
+      {
+       "t": "cloud",
+       "x": 0.12,
+       "y": 0.4,
+       "s": 0.3,
+       "c": "#4a4f72"
+      }
+     ],
+     "bg": "storm"
+    }
+   ]
+  },
+  {
+   "id": "stamina-low",
+   "name": "Stamina low warning",
+   "bg": "sky",
+   "code": "src/client/FlightClient.luau (LOW_STAMINA 0.2, StaminaSputter); src/client/CorridorVFXClient.luau (startSputter); src/client/DynamicHUDController.luau (bar colours, shake, pulse)",
+   "trigger": "Stamina under 50 / 20 / 10 %",
+   "status": "OK",
+   "verdict": "Colour steps, shake and the sputter warn clearly; the plan lets the body tire with the bar.",
+   "now": "The bar goes lime, gold under 50 %, red with a gentle shake under 20 %, and its outline pulses red under 10 %. StaminaSputter plays once at 20 %, and the wings sputter puffs (CorridorVFX).",
+   "plan": "Under 20 % the flaps get heavy and the head drops; under 10 % the player looks at the pulsing wing-tip bar, worried, and a slow heartbeat starts that carries straight into the fall.",
+   "beats": [
+    {
+     "n": "Under 50 %",
+     "d": 0.8,
+     "shot": "Chase cam",
+     "act": "Steady glide",
+     "ui": "Wing-tip bar turns gold",
+     "vfx": "-",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.52,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 70,
+       "open": 1,
+       "back": true
+      },
+      {
+       "t": "bar",
+       "x": 0.66,
+       "y": 0.44,
+       "w": 0.02,
+       "h": 0.22,
+       "f": 0.45,
+       "c": "#ffd23f"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Under 20 %: heavy flaps",
+     "d": 1.0,
+     "shot": "Chase cam",
+     "act": "Heavy, slow flaps, head drops",
+     "ui": "Bar red, gentle shake",
+     "vfx": "Sputter puffs",
+     "sfx": "StaminaSputter",
+     "draw": [
+      {
+       "t": "bits",
+       "kind": "smoke",
+       "dir": "left",
+       "n": 8,
+       "sz": 0.05
+      },
+      {
+       "t": "player",
+       "x": 0.48,
+       "y": 0.55,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 80,
+       "open": 0.8,
+       "flap": true,
+       "back": true
+      },
+      {
+       "t": "bar",
+       "x": 0.66,
+       "y": 0.44,
+       "w": 0.02,
+       "h": 0.22,
+       "f": 0.18,
+       "c": "#ff5a5a"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Under 10 %: worried look",
+     "d": 1.0,
+     "shot": "Cut to 3/4 front",
+     "act": "Looks at the pulsing bar, worried",
+     "ui": "Bar outline pulses red",
+     "vfx": "Edge darkens",
+     "sfx": "Slow heartbeat",
+     "draw": [
+      {
+       "t": "vignette",
+       "al": 0.3
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.52,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "open": 0.7,
+       "look": 1,
+       "face": "sad"
+      },
+      {
+       "t": "bar",
+       "x": 0.66,
+       "y": 0.44,
+       "w": 0.02,
+       "h": 0.22,
+       "f": 0.08,
+       "c": "#ff5a5a"
+      },
+      {
+       "t": "ring",
+       "x": 0.66,
+       "y": 0.44,
+       "r": 0.06,
+       "c": "#ff5a5a",
+       "to": {
+        "r": 0.16
+       },
+       "fade": true
+      }
+     ],
+     "bg": "sky"
+    }
+   ]
+  }
+ ]
+}

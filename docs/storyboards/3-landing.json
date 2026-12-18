@@ -1,0 +1,2916 @@
+{
+ "area": "Landing and rescue",
+ "boards": [
+  {
+   "id": "fall-dive",
+   "name": "Fall after stamina runs out",
+   "bg": "sky",
+   "code": "src/client/FlightClient.luau (stall, STALL_SECONDS 0.45); src/client/Pets/WakeReveal.luau (FALL cues, buildDeck to be removed, shotUnder / shotOver); src/client/Pets/RevealStage.luau (speedlines)",
+   "trigger": "Stamina reaches 0 (or the corridor end)",
+   "status": "REMADE Day 22",
+   "verdict": "Remade: no target under the player; a dive through the section's own sky that the player reacts to all the way down.",
+   "now": "After the 0.45 s stall the body fell for 3 s toward a 'star gate' built under it (buildDeck): a glowing well disc in the section colour, three rings turning against each other and stars streaming up. Seen from the camera above, it read as a target / bullseye waiting under the player. The owner hated it and asked for the whole target thing to go.",
+   "plan": "No object under the player. The player sees the empty wing-tip bar, gasps, looks down and flails three weak flaps; then falls flat on the back reaching for the sky while long streaks and the section's own bits (petals here, stars in space) rush past; the camera circles the tumbling body as they glance down at the ground coming; they shut their eyes and brace as the iris closes; soft white whoomp, muffled thud, black.",
+   "beats": [
+    {
+     "n": "Stall: sees the empty bar",
+     "d": 0.45,
+     "shot": "Chase cam, then a quick cut to 3/4 front",
+     "act": "Looks at the empty wing-tip bar, mouth open",
+     "ui": "Wing-tip bar flashes empty",
+     "vfx": "Speed lines fade",
+     "sfx": "Wind loop stops",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.52,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "open": 0.8,
+       "look": 1,
+       "face": "o"
+      },
+      {
+       "t": "bar",
+       "x": 0.68,
+       "y": 0.44,
+       "w": 0.02,
+       "h": 0.22,
+       "f": 0,
+       "c": "#ff5a5a",
+       "glow": true
+      },
+      {
+       "t": "note",
+       "v": "STALL 0.45 s"
+      }
+     ]
+    },
+    {
+     "n": "Gasp, look down",
+     "d": 0.5,
+     "shot": "Camera rises above, looking down the fall",
+     "act": "Gasps, looks down, three weak flaps",
+     "ui": "Letterbox bars in",
+     "vfx": "First streaks rush up",
+     "sfx": "Gasp, three weak WingFlaps",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "streaks",
+       "dir": "up",
+       "n": 12,
+       "al": 0.35,
+       "len": 0.35
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.45,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "gasp",
+       "open": 0.8,
+       "flap": true,
+       "face": "o",
+       "up": -1
+      }
+     ]
+    },
+    {
+     "n": "Dive: reaching for the sky",
+     "d": 0.9,
+     "shot": "Low 3/4, falling with the body",
+     "act": "Flat on the back, arms reaching up at the sky",
+     "ui": "Bars",
+     "vfx": "Long streaks rush up, petals whip past",
+     "sfx": "Wind roar",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "streaks",
+       "dir": "up",
+       "n": 28,
+       "al": 0.75,
+       "len": 0.55,
+       "sp": 2
+      },
+      {
+       "t": "bits",
+       "kind": "petal",
+       "dir": "up",
+       "n": 14,
+       "sz": 0.035
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.47,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "fall",
+       "open": 0.6,
+       "rot": 25,
+       "face": "o"
+      }
+     ]
+    },
+    {
+     "n": "Circle: glance at the ground",
+     "d": 0.9,
+     "shot": "Orbit half a turn round the body",
+     "act": "Slow tumble; glances down over the shoulder at the ground",
+     "ui": "Bars",
+     "vfx": "Streaks and bits keep rushing",
+     "sfx": "Heartbeat x2",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "streaks",
+       "dir": "up",
+       "n": 28,
+       "al": 0.75,
+       "len": 0.55,
+       "sp": 2
+      },
+      {
+       "t": "bits",
+       "kind": "petal",
+       "dir": "up",
+       "n": 14,
+       "sz": 0.035
+      },
+      {
+       "t": "orbit",
+       "x": 0.5,
+       "y": 0.5,
+       "r": 0.3,
+       "v": "ORBIT 180"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.47,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "fall",
+       "open": 0.5,
+       "rot": 25,
+       "to": {
+        "rot": 200
+       },
+       "e": "lin",
+       "look": -1,
+       "face": "sad"
+      }
+     ]
+    },
+    {
+     "n": "Eyes shut, brace",
+     "d": 0.4,
+     "shot": "Push in, the iris closes",
+     "act": "Shuts the eyes, curls up to brace",
+     "ui": "Bars",
+     "vfx": "Iris vignette",
+     "sfx": "Wind cuts to a hiss",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "up",
+       "n": 28,
+       "al": 0.75,
+       "len": 0.55,
+       "sp": 2
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.62,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "open": 0.2,
+       "rot": 200,
+       "face": "sad",
+       "to": {
+        "s": 0.42
+       }
+      },
+      {
+       "t": "vignette",
+       "al": 0.2,
+       "to": {
+        "al": 1
+       },
+       "e": "in"
+      },
+      {
+       "t": "bars"
+      }
+     ]
+    },
+    {
+     "n": "Whoomp",
+     "d": 0.25,
+     "shot": "Held",
+     "act": "Impact below the frame",
+     "ui": "-",
+     "vfx": "Soft white flash, faint ring",
+     "sfx": "Muffled BodyThud",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.85
+      },
+      {
+       "t": "flash",
+       "al": 0.95
+      },
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.6,
+       "r": 0.1,
+       "to": {
+        "r": 0.6
+       },
+       "fade": true,
+       "e": "out"
+      }
+     ]
+    },
+    {
+     "n": "Black",
+     "d": 0.35,
+     "shot": "Black",
+     "act": "-",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Silence, then a heartbeat",
+     "draw": [
+      {
+       "t": "note",
+       "v": "BLACK, THEN THE WAKE"
+      }
+     ],
+     "bg": "black"
+    }
+   ]
+  },
+  {
+   "id": "wake",
+   "name": "Wake up in the clearing",
+   "bg": "meadow",
+   "code": "src/client/Pets/WakeReveal.luau (black phase, wakeCues, LIDS / BLUR keys, CUT 2.0); src/client/Pets/WakeSets.luau",
+   "trigger": "After the black of the fall",
+   "status": "OK",
+   "verdict": "Soft and natural acting already; the plan adds a head rub and lets the player's gaze lead us to the trapped pets.",
+   "now": "Black for 0.6 s with a heartbeat and a breath in, while the body is laid in its place. The eyes open over 2 s in two soft dips (lids, blur 24 to 0, a warm tint); at 2.0 s a blink cuts from the player's eyes to a wide shot drifting out; head up, sit up (2.12), look back (3.0), kneel and turn to the two-shot (3.22), stand with a small overshoot (3.52), wings shake off the dust (3.72).",
+   "plan": "Keep the eyelids, blur and blink cut. Then the player sits up and rubs the head, stands, pats the dust off the wings and looks at their hands; a muffled whimper makes them freeze and turn the head; the camera follows that gaze in one move onto the floating bubbles, and only then does the rescue bar slide up.",
+   "beats": [
+    {
+     "n": "Black",
+     "d": 0.6,
+     "shot": "Black",
+     "act": "-",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Heartbeat, breath in",
+     "draw": [
+      {
+       "t": "note",
+       "v": "HEARTBEAT, BREATH IN"
+      }
+     ],
+     "bg": "black"
+    },
+    {
+     "n": "Eyes open",
+     "d": 2.0,
+     "shot": "First person on the grass",
+     "act": "The lids part in two soft dips",
+     "ui": "-",
+     "vfx": "Blur 24 to 0, warm tint",
+     "sfx": "WakeChime, birds",
+     "draw": [
+      {
+       "t": "cloud",
+       "x": 0.3,
+       "y": 0.3,
+       "s": 0.4
+      },
+      {
+       "t": "flash",
+       "c": "#ffffff",
+       "hold": true,
+       "kf": {
+        "al": [
+         [
+          0,
+          0.55
+         ],
+         [
+          0.55,
+          0.3
+         ],
+         [
+          1,
+          0
+         ]
+        ]
+       }
+      },
+      {
+       "t": "lids",
+       "kf": {
+        "open": [
+         [
+          0,
+          0
+         ],
+         [
+          0.2,
+          0.3
+         ],
+         [
+          0.32,
+          0.12
+         ],
+         [
+          0.55,
+          0.62
+         ],
+         [
+          0.62,
+          0.42
+         ],
+         [
+          0.85,
+          1
+         ],
+         [
+          1,
+          1
+         ]
+        ]
+       }
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Sit up, rub the head",
+     "d": 0.9,
+     "shot": "Wide, drifting out",
+     "act": "Sits up, rubs the head, winces",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Groan",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "sit",
+       "open": 0.2,
+       "face": "sad",
+       "look": -1
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Stand, pat the wings",
+     "d": 0.9,
+     "shot": "Side two-shot",
+     "act": "Stands, pats the dust off the wings, looks at the hands",
+     "ui": "-",
+     "vfx": "Dust puffs off the wings",
+     "sfx": "Pat pat",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "touch",
+       "open": 0.4,
+       "look": 1
+      },
+      {
+       "t": "dust",
+       "x": 0.52,
+       "y": 0.58,
+       "r": 0.12
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Hears a whimper",
+     "d": 0.6,
+     "shot": "Follows the gaze: a whip to the bubbles",
+     "act": "Freezes, turns the head toward the sound",
+     "ui": "Rescue bar slides up only when the bubbles are in frame",
+     "vfx": "-",
+     "sfx": "Muffled whimper",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.25,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1,
+       "face": "o"
+      },
+      {
+       "t": "arrow",
+       "x": 0.32,
+       "y": 0.55,
+       "x2": 0.62,
+       "y2": 0.5,
+       "cv": -0.2
+      },
+      {
+       "t": "bubble",
+       "x": 0.75,
+       "y": 0.48,
+       "r": 0.12,
+       "a": 0.4
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "rescue-choice",
+   "name": "Rescue choice: bubble traps",
+   "bg": "meadow",
+   "code": "src/client/Pets/RescueCages.luau (cages to bubbles); src/client/Pets/WakeReveal.luau (rescue phase, OnTap, send); src/client/UI/RescueUI.luau",
+   "trigger": "A landing with a rescue offer (3 trapped pets)",
+   "status": "REMADE Day 22",
+   "verdict": "Remade: bubble traps in an over-the-shoulder shot, so the player's reactions sell the choice.",
+   "now": "Three misty cloud cages, each with a pet silhouette. Hover or tap showed a climbing '1 in N+' teaser; a tap picked a cage and a separate SAVE press in the bottom bar sent the pick. The cages read as grey clutter, and the two-step pick felt like a menu, not a rescue.",
+   "plan": "Over-the-shoulder, not first person, so the character acts: the bubbles rise and the player steps back in surprise; hovering a bubble makes the player lean toward it with the head following the cursor, and '1 in ???' fades in above that bubble only; a click and the player points at it (it turns gold); a double-click and the player nods and crouches to leap, which starts the SAVE cutscene.",
+   "beats": [
+    {
+     "n": "Bubbles rise, a step back",
+     "d": 0.8,
+     "shot": "Over the shoulder, the bubbles ahead",
+     "act": "Steps back in surprise",
+     "ui": "Bar slides up: fuse + 'TAP TO PICK - DOUBLE-TAP TO SAVE'",
+     "vfx": "Shimmer, shine, soft shadows, wobble",
+     "sfx": "Three bubble bloops",
+     "draw": [
+      {
+       "t": "bubble",
+       "x": 0.35,
+       "y": 0.5,
+       "r": 0,
+       "to": {
+        "r": 0.11
+       },
+       "b": 0.5,
+       "e": "back"
+      },
+      {
+       "t": "bubble",
+       "x": 0.6,
+       "y": 0.44,
+       "r": 0,
+       "to": {
+        "r": 0.12
+       },
+       "a": 0.15,
+       "b": 0.65,
+       "e": "back"
+      },
+      {
+       "t": "bubble",
+       "x": 0.84,
+       "y": 0.5,
+       "r": 0,
+       "to": {
+        "r": 0.11
+       },
+       "a": 0.3,
+       "b": 0.8,
+       "e": "back"
+      },
+      {
+       "t": "player",
+       "x": 0.12,
+       "y": 0.9,
+       "s": 0.5,
+       "wings": "#8fd3ff",
+       "back": true,
+       "open": 0.4,
+       "to": {
+        "x": 0.08
+       }
+      },
+      {
+       "t": "ui",
+       "x": 0.56,
+       "y": 1.05,
+       "w": 0.6,
+       "h": 0.1,
+       "v": "TAP TO PICK - DOUBLE-TAP TO SAVE",
+       "fs": 0.04,
+       "to": {
+        "y": 0.92
+       },
+       "a": 0.4,
+       "e": "out"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Hover: lean in",
+     "d": 1.0,
+     "shot": "Over the shoulder, a slight push",
+     "act": "Leans toward the hovered bubble; the head follows the cursor",
+     "ui": "'1 in ???' fades in above that bubble only",
+     "vfx": "Rim brightens, the bubble swells a little",
+     "sfx": "Soft shimmer",
+     "draw": [
+      {
+       "t": "bubble",
+       "x": 0.35,
+       "y": 0.5,
+       "r": 0.11
+      },
+      {
+       "t": "bubble",
+       "x": 0.6,
+       "y": 0.44,
+       "r": 0.12,
+       "to": {
+        "r": 0.135
+       },
+       "b": 0.3
+      },
+      {
+       "t": "bubble",
+       "x": 0.84,
+       "y": 0.5,
+       "r": 0.11
+      },
+      {
+       "t": "player",
+       "x": 0.1,
+       "y": 0.9,
+       "s": 0.5,
+       "wings": "#8fd3ff",
+       "back": true,
+       "open": 0.4,
+       "rot": 8,
+       "look": 1
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.18,
+       "v": "1 in ???",
+       "s": 0.075,
+       "pulse": true,
+       "al": 0,
+       "to": {
+        "al": 1,
+        "y": 0.16
+       },
+       "b": 0.3
+      },
+      {
+       "t": "cursor",
+       "x": 0.63,
+       "y": 0.47
+      },
+      {
+       "t": "ui",
+       "x": 0.56,
+       "y": 0.92,
+       "w": 0.6,
+       "h": 0.1,
+       "v": "TAP TO PICK - DOUBLE-TAP TO SAVE",
+       "fs": 0.04
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Click: point at it",
+     "d": 0.6,
+     "shot": "Over the shoulder",
+     "act": "Points at the bubble",
+     "ui": "The bubble turns gold; SAVE key wakes",
+     "vfx": "Gold rim, a ring",
+     "sfx": "PickupChime",
+     "draw": [
+      {
+       "t": "bubble",
+       "x": 0.35,
+       "y": 0.5,
+       "r": 0.11
+      },
+      {
+       "t": "bubble",
+       "x": 0.6,
+       "y": 0.44,
+       "r": 0.135,
+       "state": "gold"
+      },
+      {
+       "t": "bubble",
+       "x": 0.84,
+       "y": 0.5,
+       "r": 0.11
+      },
+      {
+       "t": "ring",
+       "x": 0.6,
+       "y": 0.44,
+       "r": 0.14,
+       "to": {
+        "r": 0.22
+       },
+       "c": "#ffd23f",
+       "fade": true
+      },
+      {
+       "t": "player",
+       "x": 0.1,
+       "y": 0.9,
+       "s": 0.5,
+       "wings": "#8fd3ff",
+       "pose": "point",
+       "open": 0.4,
+       "look": 1
+      },
+      {
+       "t": "cursor",
+       "x": 0.63,
+       "y": 0.47,
+       "clicks": 1,
+       "at": 0.05
+      },
+      {
+       "t": "ui",
+       "x": 0.56,
+       "y": 0.92,
+       "w": 0.6,
+       "h": 0.1,
+       "v": "SAVE 1 OF 3",
+       "fs": 0.04,
+       "fill": "#2f4a1c"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Double-click: nod, crouch",
+     "d": 0.4,
+     "shot": "Over the shoulder, then the cut",
+     "act": "Nods once, crouches to leap",
+     "ui": "The bar slides away",
+     "vfx": "The gold bubble flares",
+     "sfx": "Bright ding",
+     "draw": [
+      {
+       "t": "bubble",
+       "x": 0.35,
+       "y": 0.5,
+       "r": 0.11
+      },
+      {
+       "t": "bubble",
+       "x": 0.6,
+       "y": 0.44,
+       "r": 0.135,
+       "state": "gold"
+      },
+      {
+       "t": "bubble",
+       "x": 0.84,
+       "y": 0.5,
+       "r": 0.11
+      },
+      {
+       "t": "player",
+       "x": 0.1,
+       "y": 0.9,
+       "s": 0.5,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "open": 0.1,
+       "back": true
+      },
+      {
+       "t": "cursor",
+       "x": 0.63,
+       "y": 0.47,
+       "clicks": 2,
+       "at": 0
+      },
+      {
+       "t": "ui",
+       "x": 0.56,
+       "y": 0.92,
+       "w": 0.6,
+       "h": 0.1,
+       "v": "SAVING...",
+       "fs": 0.04,
+       "to": {
+        "y": 1.12
+       },
+       "a": 0.4
+      },
+      {
+       "t": "note",
+       "v": "NEXT: SAVE CUTSCENE"
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "rescue-save",
+   "name": "SAVE cutscene: leap and pop",
+   "bg": "meadow",
+   "code": "src/client/Pets/WakeReveal.luau (rescue result, look / shots); src/client/Pets/RescueCages.luau (Open); src/client/Flight/BodyPose.luau (poses)",
+   "trigger": "Double-click a bubble, or SAVE with a bubble picked",
+   "status": "REMADE Day 22",
+   "verdict": "New: a leap, a pop and a mid-air catch that make the player the one who saves the pet.",
+   "now": "On the server's answer the picked cage simply shattered in its rarity colour where it stood, while the player stood still in first person; then the saved pets walked over. Nothing linked the player to the rescue: there was no save at all (the owner: 'where is the saving aspect? The whole cutscene has not been made').",
+   "plan": "Cut to a 3/4 side: eyes locked on the gold bubble, the player crouches and leaps with a big flap; reach; POP (hitstop, rarity flash, ring, droplets, shake); the pet tumbles out and the player catches it mid-air in a hug, both gliding down; they land, the player sets the pet on the grass, the pet hops and nuzzles, and 'SAVED!' pops over it in the rarity colour, which hands over to the odds reveal.",
+   "beats": [
+    {
+     "n": "Eyes on the bubble",
+     "d": 0.15,
+     "shot": "Cut: 3/4 side",
+     "act": "Eyes locked on the gold bubble, determined",
+     "ui": "Bars in",
+     "vfx": "-",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.22,
+       "y": 0.82,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "open": 0.3,
+       "look": 1
+      },
+      {
+       "t": "bubble",
+       "x": 0.72,
+       "y": 0.44,
+       "r": 0.13,
+       "state": "gold"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Crouch",
+     "d": 0.2,
+     "shot": "3/4 side",
+     "act": "Crouches, wings cock back",
+     "ui": "Bars",
+     "vfx": "-",
+     "sfx": "Wing rustle",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.22,
+       "y": 0.82,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "open": 0.05
+      },
+      {
+       "t": "bubble",
+       "x": 0.72,
+       "y": 0.44,
+       "r": 0.13,
+       "state": "gold"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Leap with a flap",
+     "d": 0.45,
+     "shot": "3/4 side, a slight pan",
+     "act": "Leaps in an arc with one big flap",
+     "ui": "Bars",
+     "vfx": "Dust at take-off, feathers",
+     "sfx": "WingFlapBig",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "dust",
+       "x": 0.22,
+       "y": 0.82,
+       "r": 0.15
+      },
+      {
+       "t": "player",
+       "x": 0.22,
+       "y": 0.82,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "leap",
+       "open": 1,
+       "flap": true,
+       "rot": 0,
+       "to": {
+        "x": 0.58,
+        "y": 0.6,
+        "rot": 25
+       },
+       "e": "out"
+      },
+      {
+       "t": "bubble",
+       "x": 0.72,
+       "y": 0.44,
+       "r": 0.13,
+       "state": "gold"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Reach",
+     "d": 0.15,
+     "shot": "3/4 side",
+     "act": "Reaches; the fingertips dent the bubble",
+     "ui": "Bars",
+     "vfx": "-",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.6,
+       "y": 0.6,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "open": 0.9,
+       "rot": 20
+      },
+      {
+       "t": "bubble",
+       "x": 0.72,
+       "y": 0.44,
+       "r": 0.13,
+       "state": "gold"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "POP",
+     "d": 0.25,
+     "shot": "Camera shake",
+     "act": "The bubble pops at the touch",
+     "ui": "Bars",
+     "vfx": "Hitstop 0.05 s, rarity flash, ring, droplets",
+     "sfx": "POP + rarity sting",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 5
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.6,
+       "y": 0.6,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "open": 0.9,
+       "rot": 20,
+       "face": "o"
+      },
+      {
+       "t": "flash",
+       "c": "#409cff",
+       "al": 0.55
+      },
+      {
+       "t": "ring",
+       "x": 0.72,
+       "y": 0.44,
+       "r": 0.06,
+       "to": {
+        "r": 0.5
+       },
+       "c": "#bfefff",
+       "lw": 4,
+       "fade": true,
+       "e": "out"
+      },
+      {
+       "t": "bits",
+       "kind": "drop",
+       "dir": "out",
+       "x": 0.72,
+       "y": 0.44,
+       "r": 0.35,
+       "n": 16,
+       "sz": 0.03
+      },
+      {
+       "t": "pet",
+       "x": 0.72,
+       "y": 0.54,
+       "s": 0.16,
+       "c": "#409cff"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Catch in a hug",
+     "d": 0.35,
+     "shot": "3/4 side, follows them down",
+     "act": "Catches the tumbling pet in a hug; both glide down",
+     "ui": "Bars",
+     "vfx": "Feathers",
+     "sfx": "Happy yip, WingFlap",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.62,
+       "y": 0.6,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "hug",
+       "open": 1,
+       "flap": true,
+       "face": "smile",
+       "to": {
+        "x": 0.5,
+        "y": 0.8
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.68,
+       "y": 0.5,
+       "s": 0.16,
+       "c": "#409cff",
+       "to": {
+        "x": 0.55,
+        "y": 0.66
+       },
+       "e": "out"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Set down: SAVED!",
+     "d": 0.5,
+     "shot": "Low two-shot",
+     "act": "Sets the pet down; the pet hops and nuzzles",
+     "ui": "'SAVED!' pops over the pet in its rarity colour",
+     "vfx": "Small sparkle",
+     "sfx": "Pet's happy sound",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.4,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "kneel",
+       "open": 0.6,
+       "face": "smile",
+       "look": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.16,
+       "c": "#409cff",
+       "hop": true,
+       "flip": true
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.5,
+       "v": "SAVED!",
+       "s": 0.08,
+       "c": "#409cff",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.3,
+       "e": "back"
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "rescue-runaway",
+   "name": "Unpicked bubbles: ran away",
+   "bg": "meadow",
+   "code": "src/client/Pets/WakeReveal.luau (gone list, RevealWalkTo); src/client/Pets/RescueCages.luau (Open grey); src/client/UI/RescueUI.luau (ShowCallBack)",
+   "trigger": "The server's answer: bubbles that were not saved",
+   "status": "REMADE Day 22",
+   "verdict": "Remade with the bubbles; the player's reach and a look back make losing a pet felt, then the paid call is right by the hand.",
+   "now": "0.35 s after the result the unpicked cage crumbled grey and showed its real '1 in N'; the pet looked at the player once (0.8 s) and ran 40 studs aside and 60 back over 2.4 s; CALL THEM BACK came up 1.4 s in.",
+   "plan": "0.35 s after the save each unpicked bubble deflates and pops grey; its real '1 in N' rises over it with a red RAN AWAY; the player turns and reaches a hand toward it, sad; the pet looks back at the player once, then runs for the treeline; the hand drops, and CALL THEM BACK slides up beside that hand with its timer.",
+   "beats": [
+    {
+     "n": "Grey pop",
+     "d": 0.35,
+     "shot": "Wide, the saved pet's reveal keeps going",
+     "act": "Turns the head at the sound",
+     "ui": "-",
+     "vfx": "Grey ring, grey droplets",
+     "sfx": "Dull 'pff'",
+     "draw": [
+      {
+       "t": "bubble",
+       "x": 0.25,
+       "y": 0.5,
+       "r": 0.12,
+       "state": "grey",
+       "to": {
+        "r": 0.08
+       },
+       "on": [
+        0,
+        0.5
+       ]
+      },
+      {
+       "t": "ring",
+       "x": 0.25,
+       "y": 0.5,
+       "r": 0.05,
+       "to": {
+        "r": 0.28
+       },
+       "c": "#9aa0aa",
+       "fade": true,
+       "a": 0.45
+      },
+      {
+       "t": "player",
+       "x": 0.62,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.3,
+       "look": -1,
+       "face": "o"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Real odds, reach out",
+     "d": 0.7,
+     "shot": "Wide",
+     "act": "Reaches a hand toward the pet, sad",
+     "ui": "'1 in 2,500' rises over the pet, red RAN AWAY under it",
+     "vfx": "-",
+     "sfx": "Low sad note",
+     "draw": [
+      {
+       "t": "pet",
+       "x": 0.25,
+       "y": 0.82,
+       "s": 0.16,
+       "c": "#ff408c"
+      },
+      {
+       "t": "player",
+       "x": 0.62,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "open": 0.3,
+       "flip": true,
+       "face": "sad"
+      },
+      {
+       "t": "text",
+       "x": 0.25,
+       "y": 0.3,
+       "v": "1 in 2,500",
+       "s": 0.07,
+       "al": 0,
+       "to": {
+        "al": 1,
+        "y": 0.26
+       },
+       "b": 0.5
+      },
+      {
+       "t": "text",
+       "x": 0.25,
+       "y": 0.38,
+       "v": "RAN AWAY",
+       "s": 0.065,
+       "c": "#ff5a5a",
+       "sc": 1.5,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.3,
+       "b": 0.7,
+       "e": "back"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "A look back",
+     "d": 0.8,
+     "shot": "Over the player's shoulder at the pet",
+     "act": "Hand still out",
+     "ui": "Odds stay",
+     "vfx": "-",
+     "sfx": "Small whimper",
+     "draw": [
+      {
+       "t": "pet",
+       "x": 0.3,
+       "y": 0.74,
+       "s": 0.16,
+       "c": "#ff408c",
+       "flip": true
+      },
+      {
+       "t": "player",
+       "x": 0.85,
+       "y": 0.92,
+       "s": 0.5,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "open": 0.3,
+       "flip": true,
+       "back": true
+      },
+      {
+       "t": "text",
+       "x": 0.3,
+       "y": 0.4,
+       "v": "RAN AWAY",
+       "s": 0.06,
+       "c": "#ff5a5a"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Runs off; the hand drops",
+     "d": 1.6,
+     "shot": "Wide, held",
+     "act": "The hand drops slowly",
+     "ui": "CALL THEM BACK slides up beside the hand at 1.4 s",
+     "vfx": "Dust kicks",
+     "sfx": "Paw patter fading",
+     "draw": [
+      {
+       "t": "pet",
+       "x": 0.25,
+       "y": 0.82,
+       "s": 0.16,
+       "c": "#ff408c",
+       "hop": true,
+       "flip": true,
+       "to": {
+        "x": -0.08,
+        "y": 0.64,
+        "s": 0.07
+       },
+       "e": "in"
+      },
+      {
+       "t": "player",
+       "x": 0.62,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.3,
+       "pose": "sad",
+       "face": "sad"
+      },
+      {
+       "t": "ui",
+       "x": 0.78,
+       "y": 1.1,
+       "w": 0.36,
+       "h": 0.12,
+       "v": "CALL THEM BACK",
+       "fill": "#d99a12",
+       "to": {
+        "y": 0.62
+       },
+       "a": 0.5,
+       "b": 0.8,
+       "e": "back"
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "saved-walk-in",
+   "name": "Saved pets walk in and greet",
+   "bg": "meadow",
+   "code": "src/client/Pets/WakeReveal.luau (list2 cues: go, shotTwo, greet); src/client/PetVisualController.luau (RevealWalkTo, reveal poses)",
+   "trigger": "After the SAVE cutscene",
+   "status": "OK",
+   "verdict": "The two-shot with a stroke or a wave is warm; the plan meets the pet at eye level and names it.",
+   "now": "0.55 s after the result the saved pets stand and walk to their places by the player in 1.4 s while the camera moves to the side two-shot (1.3 s); the camera leaves the player's back at 0.85 s; the rarest pet hops at 1.1 s and greets at 1.45 s; at 3.95 s the player strokes a small pet or waves at a tall one.",
+   "plan": "The saved pets walk up in the side two-shot; the player kneels to meet them at eye level; the rarest nuzzles the hand and its name tag writes in above it letter by letter; small pets get a stroke, tall ones a wave and a high five.",
+   "beats": [
+    {
+     "n": "Walk up",
+     "d": 1.2,
+     "shot": "Side two-shot",
+     "act": "Turns to watch them come",
+     "ui": "Odds start climbing over the rarest",
+     "vfx": "-",
+     "sfx": "Paw steps",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.32,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.85,
+       "y": 0.84,
+       "s": 0.16,
+       "c": "#409cff",
+       "hop": true,
+       "flip": true,
+       "to": {
+        "x": 0.58
+       }
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Kneel, nuzzle",
+     "d": 0.8,
+     "shot": "Push in to eye level",
+     "act": "Kneels; the pet nuzzles the hand",
+     "ui": "Its name tag writes in above it",
+     "vfx": "Little hearts",
+     "sfx": "Happy sound",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "kneel",
+       "open": 0.4,
+       "look": 1,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.56,
+       "y": 0.84,
+       "s": 0.16,
+       "c": "#409cff",
+       "flip": true
+      },
+      {
+       "t": "pill",
+       "x": 0.56,
+       "y": 0.56,
+       "v": "SKY PUP",
+       "s": 0.045,
+       "c": "#409cff",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "b": 0.4,
+       "e": "back"
+      },
+      {
+       "t": "bits",
+       "kind": "spark",
+       "dir": "float",
+       "x": 0.48,
+       "y": 0.62,
+       "r": 0.08,
+       "n": 4,
+       "c": "#ff8fc8"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Stroke",
+     "d": 0.8,
+     "shot": "Two-shot",
+     "act": "Strokes the pet's head",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Purr",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "kneel",
+       "open": 0.4,
+       "look": 1,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.56,
+       "y": 0.84,
+       "s": 0.16,
+       "c": "#409cff",
+       "flip": true,
+       "hop": true
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "size-beat",
+   "name": "Big pet grows (size beat)",
+   "bg": "meadow",
+   "code": "src/client/Pets/SizeBeat.luau; src/client/UI/RevealUI.luau (SizeSlam)",
+   "trigger": "A saved pet of size Large or bigger (example: Colossal)",
+   "status": "WEAK",
+   "verdict": "The pumps sell the size, but the player stands still; the plan makes them back away and look up.",
+   "now": "The pet comes out small and grows to its full size in pumps (Large 0.6 s up to Colossal 1.5 s): each pump a ground thump with dust, a shockwave and a camera hit; on the last the size word slams in (RevealUI.SizeSlam) with a colour flash. Normal and Big get none; Reduced Motion plays one smooth pump.",
+   "plan": "Each pump pushes the player a step back with a startled look; on the last pump they look way up at the pet, laugh and cheer; the size word slams onto the ground at the pet's feet like a stamp, from a low camera.",
+   "beats": [
+    {
+     "n": "Small",
+     "d": 0.2,
+     "shot": "Low angle, the player beside the pet",
+     "act": "Looks down at the small pet",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.86,
+       "s": 0.1,
+       "c": "#46e0ff"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Pump 1: a step back",
+     "d": 0.35,
+     "shot": "Camera hit",
+     "act": "Steps back, startled",
+     "ui": "-",
+     "vfx": "Dust, flat shockwave",
+     "sfx": "Ground thump",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 2
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1,
+       "face": "o",
+       "to": {
+        "x": 0.24
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.86,
+       "s": 0.1,
+       "c": "#46e0ff",
+       "to": {
+        "s": 0.18
+       },
+       "e": "back",
+       "b": 0.5
+      },
+      {
+       "t": "dust",
+       "x": 0.6,
+       "y": 0.86,
+       "r": 0.15
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Pump 2: another step",
+     "d": 0.35,
+     "shot": "Camera hit, lower",
+     "act": "Another step back, looking up",
+     "ui": "-",
+     "vfx": "Dust, shockwave",
+     "sfx": "Bigger thump",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 3
+      },
+      {
+       "t": "player",
+       "x": 0.24,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1,
+       "up": 1,
+       "face": "o",
+       "to": {
+        "x": 0.18
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.86,
+       "s": 0.18,
+       "c": "#46e0ff",
+       "to": {
+        "s": 0.27
+       },
+       "e": "back",
+       "b": 0.5
+      },
+      {
+       "t": "dust",
+       "x": 0.6,
+       "y": 0.86,
+       "r": 0.2
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Pump 3: look way up, stamp",
+     "d": 0.7,
+     "shot": "Low, hitstop 0.05 s on the pump",
+     "act": "Looks way up, laughs, cheers",
+     "ui": "COLOSSAL slams onto the ground at the pet's feet",
+     "vfx": "Colour flash, big shockwave",
+     "sfx": "Biggest thump, stamp",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 5
+      },
+      {
+       "t": "flash",
+       "c": "#46e0ff",
+       "al": 0.3
+      },
+      {
+       "t": "player",
+       "x": 0.18,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "open": 0.6,
+       "up": 1,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.86,
+       "s": 0.27,
+       "c": "#46e0ff",
+       "to": {
+        "s": 0.4
+       },
+       "e": "back",
+       "b": 0.4
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.95,
+       "v": "COLOSSAL",
+       "s": 0.1,
+       "c": "#46e0ff",
+       "sc": 2,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.35,
+       "b": 0.6,
+       "e": "back"
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "reveal-pop",
+   "name": "Rarity reveal: Common to Epic",
+   "bg": "meadow",
+   "code": "src/client/Pets/WakeReveal.luau (wakeCues: RevealPop, hop, odds ticks); src/client/UI/RevealUI.luau (ShowOdds, ShowPets)",
+   "trigger": "The rarest saved pet is Common, Uncommon, Rare or Epic",
+   "status": "WEAK",
+   "verdict": "All four rarities share one hop; an Epic lands like a Common and the player does nothing.",
+   "now": "The same beat for all four: the '1 in N' climbs (5 to 11 s by odds), at 1.1 s the pet hops with RevealPop (pitch 0.9 for Epic), and the cards come together once the number has landed and held. The only differences are the number and the card colour.",
+   "plan": "The landing escalates by tier and the player's reaction escalates with it. Common: a dust puff and a pat on the head. Uncommon: a green sparkle ring and a clap. Rare: a blue shockwave and the player picks the pet up. Epic: a 0.04 s hitstop, a purple ring and edge tint, and the player lifts the pet overhead. The odds number lands above the pet each time in its colour. Shown one after another for comparison.",
+   "beats": [
+    {
+     "n": "Odds climb",
+     "d": 1.6,
+     "shot": "Slow push on the pet",
+     "act": "Leans in, watching the number",
+     "ui": "'1 in N' above the pet",
+     "vfx": "-",
+     "sfx": "Ticks",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1,
+       "up": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.56,
+       "y": 0.84,
+       "s": 0.18,
+       "c": "#b054ff"
+      },
+      {
+       "t": "text",
+       "x": 0.56,
+       "y": 0.3,
+       "cf": 1,
+       "ct": 75,
+       "pre": "1 in ",
+       "s": 0.08
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Common: a pat",
+     "d": 0.45,
+     "shot": "Held",
+     "act": "Pats the pet's head",
+     "ui": "'1 in 5' lands grey",
+     "vfx": "Dust puff",
+     "sfx": "RevealPop",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "touch",
+       "open": 0.4,
+       "look": 1,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.56,
+       "y": 0.84,
+       "s": 0.18,
+       "c": "#bec4cc",
+       "hop": true
+      },
+      {
+       "t": "dust",
+       "x": 0.56,
+       "y": 0.84,
+       "r": 0.12
+      },
+      {
+       "t": "text",
+       "x": 0.56,
+       "y": 0.3,
+       "v": "1 in 5",
+       "s": 0.08,
+       "c": "#bec4cc"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Uncommon: a clap",
+     "d": 0.45,
+     "shot": "Held",
+     "act": "Claps",
+     "ui": "'1 in 20' lands green",
+     "vfx": "Green sparkle ring",
+     "sfx": "RevealPop, brighter",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "arms",
+       "open": 0.5,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.56,
+       "y": 0.84,
+       "s": 0.18,
+       "c": "#5cde5c",
+       "hop": true
+      },
+      {
+       "t": "ring",
+       "x": 0.56,
+       "y": 0.84,
+       "r": 0.05,
+       "to": {
+        "r": 0.3
+       },
+       "flat": true,
+       "c": "#5cde5c",
+       "fade": true
+      },
+      {
+       "t": "text",
+       "x": 0.56,
+       "y": 0.3,
+       "v": "1 in 20",
+       "s": 0.08,
+       "c": "#5cde5c"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Rare: picks it up",
+     "d": 0.5,
+     "shot": "Small push",
+     "act": "Picks the pet up in a hug",
+     "ui": "'1 in 60' lands blue",
+     "vfx": "Blue shockwave",
+     "sfx": "RevealPop + low hit",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "hug",
+       "open": 0.6,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.5,
+       "y": 0.66,
+       "s": 0.16,
+       "c": "#409cff"
+      },
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.6,
+       "r": 0.05,
+       "to": {
+        "r": 0.5
+       },
+       "c": "#409cff",
+       "lw": 4,
+       "fade": true
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.2,
+       "v": "1 in 60",
+       "s": 0.08,
+       "c": "#409cff"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Epic: lifts it overhead",
+     "d": 0.6,
+     "shot": "Hitstop 0.04 s, push",
+     "act": "Lifts the pet overhead",
+     "ui": "'1 in 99' slams purple",
+     "vfx": "Purple ring, edge tint",
+     "sfx": "Rising Epic sting",
+     "draw": [
+      {
+       "t": "vignette",
+       "c": "#7a2bd6",
+       "al": 0.45
+      },
+      {
+       "t": "flash",
+       "c": "#b054ff",
+       "al": 0.3
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.86,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "open": 0.8,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.5,
+       "y": 0.42,
+       "s": 0.16,
+       "c": "#b054ff"
+      },
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.45,
+       "r": 0.05,
+       "to": {
+        "r": 0.6
+       },
+       "c": "#b054ff",
+       "lw": 5,
+       "fade": true
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.16,
+       "v": "1 in 99",
+       "s": 0.09,
+       "c": "#b054ff",
+       "sc": 1.4,
+       "to": {
+        "sc": 1
+       },
+       "e": "back",
+       "b": 0.4
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "reveal-goldbeam",
+   "name": "Rarity reveal: Legendary gold beam",
+   "bg": "meadow",
+   "code": "src/client/Pets/WakeReveal.luau (GoldBeam: stage.GodRays 2 s); src/client/Pets/RevealStage.luau (GodRays, GoldPillar); src/client/Pets/RevealBeats.luau (Sacred, Divine rows)",
+   "trigger": "The rarest pet is Legendary (Sacred and Divine add their own set piece)",
+   "status": "WEAK",
+   "verdict": "God rays land well, but the player does not react to a Legendary at all.",
+   "now": "At 0.3 s god rays fall on the pet's head in gold for 2 s; RevealLegendary plays with the hop at 1.1 s; the odds land at 1 in 1,000; the cards follow. Sacred ('Consecration') and Divine ('Wings of light') build a 2.2 to 2.6 s RevealBeats set piece that peaks as the number lands.",
+   "plan": "Gold light falls and the player shields the eyes, then kneels in the beam beside the pet; the '1 in N' climbs inside the beam itself as it narrows onto the pet; when it lands the beam blooms out, the pet hops into the player's arms and they hold it up to the light; LEGENDARY rains down as gold letters.",
+   "beats": [
+    {
+     "n": "Shield the eyes",
+     "d": 0.9,
+     "shot": "Low angle",
+     "act": "Shields the eyes from the light, mouth open",
+     "ui": "-",
+     "vfx": "God rays, gold motes",
+     "sfx": "Choir swell",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.25
+      },
+      {
+       "t": "beam",
+       "x": 0.55,
+       "w": 0.22,
+       "c": "#ffc428",
+       "al": 0,
+       "to": {
+        "al": 0.8
+       },
+       "b": 0.5
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "gasp",
+       "open": 0.4,
+       "face": "o"
+      },
+      {
+       "t": "pet",
+       "x": 0.55,
+       "y": 0.84,
+       "s": 0.18,
+       "c": "#ffc428"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Kneel, number in the beam",
+     "d": 1.2,
+     "shot": "Slow push",
+     "act": "Kneels in the light, eyes on the number",
+     "ui": "'1 in N' climbs inside the beam as it narrows",
+     "vfx": "Beam narrows",
+     "sfx": "Ticks",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.3
+      },
+      {
+       "t": "beam",
+       "x": 0.55,
+       "w": 0.22,
+       "c": "#ffc428",
+       "to": {
+        "w": 0.1
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.36,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "kneel",
+       "open": 0.4,
+       "look": 1,
+       "up": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.55,
+       "y": 0.84,
+       "s": 0.18,
+       "c": "#ffc428"
+      },
+      {
+       "t": "text",
+       "x": 0.55,
+       "y": 0.36,
+       "cf": 1,
+       "ct": 1000,
+       "pre": "1 in ",
+       "s": 0.07,
+       "c": "#ffd23f"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Hold it to the light",
+     "d": 0.7,
+     "shot": "Punch in",
+     "act": "The pet hops into the arms; the player holds it up",
+     "ui": "LEGENDARY rains down as gold letters",
+     "vfx": "Beam blooms out, gold burst",
+     "sfx": "RevealLegendary",
+     "draw": [
+      {
+       "t": "flash",
+       "c": "#ffd23f",
+       "al": 0.35
+      },
+      {
+       "t": "beam",
+       "x": 0.5,
+       "w": 0.1,
+       "c": "#ffc428",
+       "to": {
+        "w": 0.4,
+        "al": 0
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.86,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "open": 0.8,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.5,
+       "y": 0.42,
+       "s": 0.16,
+       "c": "#ffc428"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.14,
+       "v": "LEGENDARY",
+       "s": 0.09,
+       "c": "#ffd23f",
+       "to": {
+        "y": 0.18
+       },
+       "e": "out"
+      },
+      {
+       "t": "bits",
+       "kind": "coin",
+       "dir": "down",
+       "n": 10,
+       "sz": 0.03
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "reveal-set-piece",
+   "name": "Rarity reveal: Mythic and up set pieces",
+   "bg": "space",
+   "code": "src/client/Pets/RevealBeats.luau (Rarity rows Mythic..Supreme, Species rows, MAX_BUILD 2.7); src/client/Pets/RevealStage.luau; src/client/Pets/WakeReveal.luau (Blackout: SecretBlack, SetRevealSilhouette)",
+   "trigger": "The rarest pet is Mythic or rarer",
+   "status": "WEAK",
+   "verdict": "The set pieces peak with the number, but the player just stands there.",
+   "now": "From Mythic up a RevealBeats row builds over the climb's last 2.2 to 2.7 s with its own camera keys and peaks as the '1 in N' lands (Mythic 'Crowned in power', Celestial 'Star chart', Eternal 'Time loop', and 12 species pieces such as 'Royal nebula'). Cosmic, Supreme and Secret (Blackout): 'The void trembles...' teaser, 0.8 s more black, and the pet shown as a silhouette that steps out with a flash as the odds land.",
+   "plan": "During the build the player backs away step by step, mouth open, the camera keeping them in frame against the set piece; at the held breath they freeze (all sound drops out); on the land they drop to one knee as the pet steps out of its shadow, then spring up and cheer; the number lands inside the set piece itself.",
+   "beats": [
+    {
+     "n": "Teaser",
+     "d": 0.8,
+     "shot": "Black",
+     "act": "-",
+     "ui": "'The void trembles...'",
+     "vfx": "-",
+     "sfx": "Low rumble",
+     "draw": [
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.5,
+       "v": "The void trembles...",
+       "s": 0.07,
+       "c": "#28ffe6",
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "b": 0.5
+      }
+     ],
+     "bg": "black"
+    },
+    {
+     "n": "Build: backing away",
+     "d": 2.2,
+     "shot": "Orbit, the player kept in frame",
+     "act": "Backs away step by step, mouth open",
+     "ui": "Odds race inside the set piece",
+     "vfx": "Stars swirl in, rays",
+     "sfx": "Rising drone",
+     "draw": [
+      {
+       "t": "rays",
+       "x": 0.6,
+       "y": 0.6,
+       "c": "#28ffe6",
+       "al": 0.12
+      },
+      {
+       "t": "bits",
+       "kind": "star",
+       "dir": "swirl",
+       "x": 0.6,
+       "y": 0.6,
+       "r": 0.4,
+       "n": 20,
+       "conv": true,
+       "c": "#bffcff"
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.82,
+       "s": 0.26,
+       "c": "#409cff",
+       "sil": true
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.86,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1,
+       "face": "o",
+       "to": {
+        "x": 0.18
+       }
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.36,
+       "cf": 1,
+       "ct": 5000000,
+       "pre": "1 in ",
+       "s": 0.065,
+       "c": "#28ffe6"
+      }
+     ],
+     "bg": "space"
+    },
+    {
+     "n": "Held breath",
+     "d": 0.1,
+     "shot": "Held",
+     "act": "Frozen",
+     "ui": "-",
+     "vfx": "Dim",
+     "sfx": "All sound drops out",
+     "draw": [
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.82,
+       "s": 0.26,
+       "c": "#409cff",
+       "sil": true
+      },
+      {
+       "t": "player",
+       "x": 0.18,
+       "y": 0.86,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1,
+       "face": "o"
+      },
+      {
+       "t": "dim",
+       "al": 0.35
+      },
+      {
+       "t": "note",
+       "v": "SILENCE 0.1 s"
+      }
+     ],
+     "bg": "space"
+    },
+    {
+     "n": "Land: knee, then cheer",
+     "d": 0.9,
+     "shot": "Punch in",
+     "act": "Drops to one knee, then springs up and cheers",
+     "ui": "1 in 5,000,000 lands inside the set piece",
+     "vfx": "Flash, ring, burst",
+     "sfx": "RevealSecret",
+     "draw": [
+      {
+       "t": "flash",
+       "c": "#28ffe6",
+       "al": 0.6
+      },
+      {
+       "t": "ring",
+       "x": 0.6,
+       "y": 0.6,
+       "r": 0.05,
+       "to": {
+        "r": 0.7
+       },
+       "c": "#28ffe6",
+       "lw": 5,
+       "fade": true
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.82,
+       "s": 0.26,
+       "c": "#28ffe6",
+       "hop": true
+      },
+      {
+       "t": "player",
+       "x": 0.22,
+       "y": 0.86,
+       "s": 0.32,
+       "pose": "kneel",
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "on": [
+        0,
+        0.45
+       ]
+      },
+      {
+       "t": "player",
+       "x": 0.22,
+       "y": 0.86,
+       "s": 0.32,
+       "pose": "cheer",
+       "wings": "#8fd3ff",
+       "open": 0.8,
+       "face": "smile",
+       "on": [
+        0.45,
+        1
+       ]
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.3,
+       "v": "1 in 5,000,000",
+       "s": 0.075,
+       "c": "#28ffe6",
+       "sc": 1.5,
+       "to": {
+        "sc": 1
+       },
+       "e": "back",
+       "b": 0.4
+      }
+     ],
+     "bg": "space"
+    }
+   ]
+  },
+  {
+   "id": "call-back",
+   "name": "Call them back (paid)",
+   "bg": "meadow",
+   "code": "src/client/Pets/WakeReveal.luau (CallBack: runaways return); src/client/UI/RescueUI.luau (ShowCallBack)",
+   "trigger": "Paid CALL THEM BACK before its timer ends",
+   "status": "WEAK",
+   "verdict": "The runaways just reappear; nothing feels called.",
+   "now": "After the purchase the pets that ran away come back from their cages' places to stand beside the player, with a burst each.",
+   "plan": "The player cups their hands and whistles; at the treeline the pets' ears perk and they turn; they race back in a line; the player kneels with arms wide and each pet leaps into the hug, and as each lands 'SAVED!' pops over it; the cards slide in after the last one.",
+   "beats": [
+    {
+     "n": "Whistle",
+     "d": 0.5,
+     "shot": "Side, the treeline behind",
+     "act": "Cups the hands, whistles",
+     "ui": "CALL THEM BACK presses",
+     "vfx": "Note sparks",
+     "sfx": "Whistle",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.72,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "whistle",
+       "open": 0.4,
+       "flip": true
+      },
+      {
+       "t": "bits",
+       "kind": "star",
+       "dir": "float",
+       "x": 0.6,
+       "y": 0.5,
+       "r": 0.1,
+       "n": 4
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Ears perk, turn",
+     "d": 0.5,
+     "shot": "Push toward the treeline",
+     "act": "Watching",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Happy yip",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.72,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "flip": true
+      },
+      {
+       "t": "pet",
+       "x": 0.1,
+       "y": 0.66,
+       "s": 0.07,
+       "c": "#ff408c",
+       "flip": true,
+       "on": [
+        0,
+        0.5
+       ]
+      },
+      {
+       "t": "pet",
+       "x": 0.1,
+       "y": 0.66,
+       "s": 0.07,
+       "c": "#ff408c",
+       "on": [
+        0.5,
+        1
+       ],
+       "hop": true
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Race back",
+     "d": 1.0,
+     "shot": "Pulls back to the two-shot",
+     "act": "Kneels, arms wide",
+     "ui": "-",
+     "vfx": "Dust kicks",
+     "sfx": "Paw patter closer",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.72,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "hug",
+       "open": 0.4,
+       "flip": true,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.1,
+       "y": 0.66,
+       "s": 0.07,
+       "c": "#ff408c",
+       "hop": true,
+       "to": {
+        "x": 0.55,
+        "y": 0.84,
+        "s": 0.15
+       },
+       "e": "out"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Leap into the hug: SAVED!",
+     "d": 0.6,
+     "shot": "Two-shot",
+     "act": "Catches the pet in the hug",
+     "ui": "'SAVED!' pops over each pet as it lands; cards slide in after the last",
+     "vfx": "Burst",
+     "sfx": "RevealPop",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.68,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "hug",
+       "open": 0.6,
+       "flip": true,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.64,
+       "s": 0.14,
+       "c": "#ff408c"
+      },
+      {
+       "t": "burst",
+       "x": 0.6,
+       "y": 0.6,
+       "r": 0.2,
+       "c": "#ff408c"
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.4,
+       "v": "SAVED!",
+       "s": 0.08,
+       "c": "#9dff3c",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "e": "back",
+       "b": 0.5
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "summary",
+   "name": "Section card and run summary",
+   "bg": "meadow",
+   "code": "src/client/CutsceneClient.luau (finish: milestone, summary, continue); src/client/UI/RevealUI.luau (ShowMilestone, ShowSummary)",
+   "trigger": "The end of every landing",
+   "status": "WEAK",
+   "verdict": "The section card and the count-ups are clear but generic popups with no one in them.",
+   "now": "First time in sections 2 to 6: a SECTION UNLOCKED card (crest, zone name, staggered reward callouts) for 2.5 s, never skipped. Then the bottom summary: +Stardust (green) and +Wing Power (cyan) count up, the section reward text, the best pet's odds, the run's boosts and 'tap to continue' (armed after 0.5 s).",
+   "plan": "First visit: the player looks up as a streak draws the section crest in the sky; they point at it and SECTION UNLOCKED stamps under the crest; the reward chips drop from the crest one by one and the player catches each. Then the saved pets line up beside the player; stardust motes fly from each pet into the player's hands while +Stardust counts up, and +Wing Power fills as the player stretches the wings. For tap to continue the player looks at the camera and waits, tapping a foot.",
+   "beats": [
+    {
+     "n": "Crest drawn in the sky",
+     "d": 1.0,
+     "shot": "Low, looking up past the player",
+     "act": "Looks up as a streak draws the crest",
+     "ui": "-",
+     "vfx": "Light streak draws the crest",
+     "sfx": "Rising shimmer",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "back": true,
+       "up": 1
+      },
+      {
+       "t": "ring",
+       "x": 0.6,
+       "y": 0.32,
+       "r": 0.02,
+       "to": {
+        "r": 0.16
+       },
+       "c": "#ff8fc8",
+       "lw": 4,
+       "glow": true
+      },
+      {
+       "t": "bits",
+       "kind": "star",
+       "dir": "swirl",
+       "x": 0.6,
+       "y": 0.32,
+       "r": 0.2,
+       "n": 10,
+       "conv": true
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Point: UNLOCKED",
+     "d": 0.6,
+     "shot": "Same",
+     "act": "Points at the crest",
+     "ui": "SECTION UNLOCKED stamps under the crest",
+     "vfx": "Rays behind the crest",
+     "sfx": "Stamp",
+     "draw": [
+      {
+       "t": "rays",
+       "x": 0.6,
+       "y": 0.32,
+       "c": "#ff8fc8",
+       "al": 0.2
+      },
+      {
+       "t": "ring",
+       "x": 0.6,
+       "y": 0.32,
+       "r": 0.16,
+       "c": "#ff8fc8",
+       "lw": 4,
+       "glow": true
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "point",
+       "open": 0.4,
+       "look": 1,
+       "up": 1
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.56,
+       "v": "SECTION UNLOCKED!",
+       "s": 0.07,
+       "c": "#ffd23f",
+       "sc": 1.7,
+       "to": {
+        "sc": 1
+       },
+       "e": "back"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Catch the rewards",
+     "d": 1.0,
+     "shot": "Same",
+     "act": "Catches each chip as it drops",
+     "ui": "Reward chips drop from the crest one by one",
+     "vfx": "-",
+     "sfx": "Catch pop per chip",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.6,
+       "y": 0.3,
+       "r": 0.16,
+       "c": "#ff8fc8",
+       "lw": 4,
+       "glow": true
+      },
+      {
+       "t": "player",
+       "x": 0.4,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "open": 0.5,
+       "up": 1,
+       "face": "smile"
+      },
+      {
+       "t": "pill",
+       "x": 0.6,
+       "y": 0.3,
+       "v": "+1 PET SLOT",
+       "s": 0.045,
+       "c": "#9dff3c",
+       "to": {
+        "x": 0.42,
+        "y": 0.5
+       },
+       "e": "in"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Stardust from the pets",
+     "d": 1.2,
+     "shot": "Two-shot, pets lined up",
+     "act": "Holds the hands out; motes fly in",
+     "ui": "+Stardust counts up as the motes land; +Wing Power fills as the wings stretch",
+     "vfx": "Motes from each pet to the hands",
+     "sfx": "Soft coin ticks",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.8,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "arms",
+       "open": 0.5,
+       "to": {
+        "open": 1
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.55,
+       "y": 0.8,
+       "s": 0.14,
+       "c": "#409cff"
+      },
+      {
+       "t": "pet",
+       "x": 0.72,
+       "y": 0.8,
+       "s": 0.14,
+       "c": "#ff408c"
+      },
+      {
+       "t": "bits",
+       "kind": "star",
+       "dir": "in",
+       "x": 0.34,
+       "y": 0.6,
+       "r": 0.35,
+       "n": 10,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.2,
+       "cf": 1,
+       "ct": 12480,
+       "pre": "+",
+       "suf": " STARDUST",
+       "s": 0.065,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "bar",
+       "x": 0.5,
+       "y": 0.3,
+       "w": 0.4,
+       "h": 0.03,
+       "f": 0,
+       "to": {
+        "f": 0.8
+       },
+       "c": "#5ee6ff",
+       "a": 0.3,
+       "v": "+340 WING POWER"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Tap to continue",
+     "d": 1.0,
+     "shot": "Held",
+     "act": "Looks at the camera, taps a foot",
+     "ui": "'tap to continue' pulses",
+     "vfx": "-",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.8,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "open": 0.5,
+       "face": "smile",
+       "kf": {
+        "rot": [
+         [
+          0,
+          0
+         ],
+         [
+          0.25,
+          3
+         ],
+         [
+          0.5,
+          0
+         ],
+         [
+          0.75,
+          3
+         ],
+         [
+          1,
+          0
+         ]
+        ]
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.55,
+       "y": 0.8,
+       "s": 0.14,
+       "c": "#409cff",
+       "hop": true
+      },
+      {
+       "t": "text",
+       "x": 0.75,
+       "y": 0.4,
+       "v": "tap to continue",
+       "s": 0.05,
+       "pulse": true
+      }
+     ],
+     "bg": "meadow"
+    }
+   ]
+  },
+  {
+   "id": "return-home",
+   "name": "Way home to the hub",
+   "bg": "meadow",
+   "code": "src/client/CutsceneClient.luau (finish: cover 0.25 s, ReturnToHub, HUB_WAIT, cleanup); src/client/UI/RevealUI.luau (Hide)",
+   "trigger": "Continue on the summary",
+   "status": "WEAK",
+   "verdict": "A plain 0.25 s dip to black and a teleport.",
+   "now": "On continue the wake-up place fades to black in 0.25 s, ReturnToHub goes to the server, the player is put back at the home spot once the server says Hub, and the plaza fades in when RevealUI.Hide lifts the cover.",
+   "plan": "The player whistles and the saved pets hop into the backpack one by one; the player crouches, flaps and shoots up out of the frame; a cloud bank wipes across (the teleport hides here); the camera comes down through the cloud over the hub and settles behind the player, who lands with a dust ring; the pets hop out of the backpack and run toward the pen, and the run's coins arc from the backpack into the money counter.",
+   "beats": [
+    {
+     "n": "Pets into the backpack",
+     "d": 0.6,
+     "shot": "Two-shot",
+     "act": "Whistles; holds the backpack open",
+     "ui": "-",
+     "vfx": "Poof per pet",
+     "sfx": "Whistle, pops",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.4,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "whistle",
+       "open": 0.4
+      },
+      {
+       "t": "pet",
+       "x": 0.65,
+       "y": 0.84,
+       "s": 0.14,
+       "c": "#409cff",
+       "to": {
+        "x": 0.44,
+        "y": 0.62,
+        "s": 0.02
+       },
+       "e": "in"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Flap up",
+     "d": 0.5,
+     "shot": "Low angle",
+     "act": "Crouch, flap, shoots up out of the frame",
+     "ui": "Summary fades",
+     "vfx": "Dust ring, feathers",
+     "sfx": "WingFlapBig",
+     "draw": [
+      {
+       "t": "dust",
+       "x": 0.5,
+       "y": 0.84,
+       "r": 0.18,
+       "a": 0.25
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "leap",
+       "open": 1,
+       "flap": true,
+       "to": {
+        "y": -0.15
+       },
+       "a": 0.25,
+       "e": "in"
+      }
+     ],
+     "bg": "meadow"
+    },
+    {
+     "n": "Cloud wipe",
+     "d": 0.5,
+     "shot": "Sky",
+     "act": "-",
+     "ui": "-",
+     "vfx": "Cloud bank right to left",
+     "sfx": "Whoosh",
+     "draw": [
+      {
+       "t": "cloud",
+       "x": 1.5,
+       "y": 0.5,
+       "s": 1.6,
+       "to": {
+        "x": 0.5
+       },
+       "e": "out"
+      }
+     ],
+     "bg": "sky"
+    },
+    {
+     "n": "Down through the cloud",
+     "d": 0.6,
+     "shot": "Descends over the hub, settles behind the player",
+     "act": "Glides down, arms wide",
+     "ui": "-",
+     "vfx": "Cloud thins",
+     "sfx": "Hub ambience fades in",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.5,
+       "y": 0.82,
+       "s": 0.4
+      },
+      {
+       "t": "cloud",
+       "x": 0.5,
+       "y": 0.5,
+       "s": 1.6,
+       "al": 1,
+       "to": {
+        "al": 0,
+        "x": -0.2
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.3,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "open": 1,
+       "back": true,
+       "to": {
+        "y": 0.6
+       }
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Land, pets out, coins home",
+     "d": 0.8,
+     "shot": "Behind the player",
+     "act": "Lands; the pets hop out and run for the pen",
+     "ui": "Coins arc from the backpack into the money counter, which ticks up",
+     "vfx": "Dust ring, coin trail",
+     "sfx": "Landing thump, coin ticks",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "back": true
+      },
+      {
+       "t": "dust",
+       "x": 0.5,
+       "y": 0.84,
+       "r": 0.18
+      },
+      {
+       "t": "pet",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.12,
+       "c": "#409cff",
+       "hop": true,
+       "to": {
+        "x": 0.85
+       },
+       "a": 0.2
+      },
+      {
+       "t": "bits",
+       "kind": "coin",
+       "dir": "in",
+       "x": 0.14,
+       "y": 0.1,
+       "r": 0.5,
+       "n": 8,
+       "sz": 0.045
+      },
+      {
+       "t": "text",
+       "x": 0.14,
+       "y": 0.08,
+       "cf": 12480,
+       "ct": 24960,
+       "pre": "$ ",
+       "s": 0.055,
+       "c": "#9dff3c"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  }
+ ]
+}

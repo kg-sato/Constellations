@@ -1,0 +1,2444 @@
+{
+ "area": "Hub",
+ "boards": [
+  {
+   "id": "hub-ambience",
+   "name": "Hub ambience: pad, Wing Shop, Sky Gift",
+   "bg": "hub",
+   "code": "src/client/Flight/HubAmbience.luau",
+   "trigger": "Always in the hub (off on a run; Reduced Motion keeps the slow motes)",
+   "status": "OK",
+   "verdict": "Living props already; the plan makes them answer the player walking past.",
+   "now": "Star motes drift over the plaza (gold to pink to cyan); a ring of light streaks and stars rises round the Launch Pad (glow halved on Day 19); the Wing Shop's mantling wings breathe, the Sky Gift's little wings flutter and its lid floats; feathers drift down at the Wing Shop and gold glitter rises off the gift. Emitters only, no per-frame script.",
+   "plan": "Keep the loops. Props react to the player: the Wing Shop's wings open wider as the player comes near, and when a gift claim is ready the gift's lid hops higher with a sparkle each time the player glances at it while passing.",
+   "beats": [
+    {
+     "n": "Idle loop",
+     "d": 2.0,
+     "shot": "Wide hub",
+     "act": "Walks across the plaza",
+     "ui": "Hub HUD",
+     "vfx": "Pad streaks, feathers, glitter, motes",
+     "sfx": "Hub ambience",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.5,
+       "y": 0.82,
+       "s": 0.4
+      },
+      {
+       "t": "wings",
+       "x": 0.18,
+       "y": 0.52,
+       "s": 0.2,
+       "c": "#bfe8ff",
+       "open": 0.45,
+       "to": {
+        "open": 0.6
+       },
+       "e": "io"
+      },
+      {
+       "t": "ui",
+       "x": 0.18,
+       "y": 0.7,
+       "w": 0.18,
+       "h": 0.14,
+       "v": "WING SHOP",
+       "c": "#5ee6ff"
+      },
+      {
+       "t": "box",
+       "x": 0.82,
+       "y": 0.8,
+       "s": 0.16,
+       "lid": 0.15
+      },
+      {
+       "t": "player",
+       "x": 0.35,
+       "y": 0.86,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "to": {
+        "x": 0.6
+       },
+       "e": "lin"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "A glance at the gift",
+     "d": 1.0,
+     "shot": "Wide hub",
+     "act": "Glances at the gift while passing",
+     "ui": "Red ! on the Daily button pulses once",
+     "vfx": "Lid hops higher, sparkle burst",
+     "sfx": "Sparkle chime",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.5,
+       "y": 0.82,
+       "s": 0.4
+      },
+      {
+       "t": "box",
+       "x": 0.82,
+       "y": 0.8,
+       "s": 0.16,
+       "kf": {
+        "lid": [
+         [
+          0,
+          0.15
+         ],
+         [
+          0.3,
+          0.6
+         ],
+         [
+          0.6,
+          0.15
+         ],
+         [
+          1,
+          0.15
+         ]
+        ]
+       }
+      },
+      {
+       "t": "burst",
+       "x": 0.82,
+       "y": 0.62,
+       "r": 0.12,
+       "c": "#ffd23f",
+       "a": 0.25
+      },
+      {
+       "t": "player",
+       "x": 0.6,
+       "y": 0.86,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1,
+       "face": "smile"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "unbox",
+   "name": "Unbox (gift / daily chest scene)",
+   "bg": "hub",
+   "code": "src/client/Cine/Scenes.luau (Unbox); src/client/Cinematics.luau",
+   "trigger": "Open a gift or the daily chest with pets in it, in the hub",
+   "status": "WEAK",
+   "verdict": "Good box rhythm, but the player only crouches and cheers; the camera never moves with them.",
+   "now": "4.4 s (+0.9 per extra pet; 2.4 s brief): the box drops 14 studs in 0.35 s and lands with a thud, a poof and a shake; three rocks (5, 8, 12 degrees) leak gold, gold, then the rarity colour; 0.06 s hitstop, the lid flies off, unbox burst, confetti, flash, FOV punch; the pets hop out together, the odds climb on the rarest, then cards, tricks and the GIFT! title with chips.",
+   "plan": "The player looks up at the falling whistle and steps back as the box lands; crouches to peek; leans closer on each rock while the camera pushes in, and flinches back on the third; shields the face as it bursts; kneels with arms open as the pets hop out into the hug, each pet's rarity tag popping above it as it lands; stands and holds the rarest up while GIFT! and the reward chips land under it.",
+   "beats": [
+    {
+     "n": "Look up, step back",
+     "d": 0.4,
+     "shot": "3/4, player left, box right",
+     "act": "Looks up at the whistle, steps back",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Falling whistle",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.25,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "up": 1,
+       "face": "o",
+       "to": {
+        "x": 0.2
+       }
+      },
+      {
+       "t": "box",
+       "x": 0.62,
+       "y": 0.05,
+       "s": 0.18,
+       "to": {
+        "y": 0.82
+       },
+       "e": "in"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Crouch, peek",
+     "d": 0.3,
+     "shot": "Shake",
+     "act": "Crouches to peek",
+     "ui": "-",
+     "vfx": "Poof",
+     "sfx": "BodyThud",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 3
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.25,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "open": 0.4,
+       "look": 1
+      },
+      {
+       "t": "box",
+       "x": 0.62,
+       "y": 0.82,
+       "s": 0.18
+      },
+      {
+       "t": "dust",
+       "x": 0.62,
+       "y": 0.82,
+       "r": 0.2
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Three rocks: lean in, flinch",
+     "d": 0.9,
+     "shot": "Push in on each rock",
+     "act": "Leans closer on each rock, flinches back on the third",
+     "ui": "-",
+     "vfx": "Light leaks: gold, gold, rarity colour",
+     "sfx": "RevealPop, rising pitch",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "open": 0.4,
+       "look": 1,
+       "kf": {
+        "x": [
+         [
+          0,
+          0.3
+         ],
+         [
+          0.6,
+          0.36
+         ],
+         [
+          0.8,
+          0.28
+         ],
+         [
+          1,
+          0.28
+         ]
+        ]
+       }
+      },
+      {
+       "t": "box",
+       "x": 0.62,
+       "y": 0.82,
+       "s": 0.2,
+       "glow": "#ffd23f",
+       "kf": {
+        "rot": [
+         [
+          0,
+          0
+         ],
+         [
+          0.12,
+          5
+         ],
+         [
+          0.24,
+          0
+         ],
+         [
+          0.4,
+          -8
+         ],
+         [
+          0.55,
+          0
+         ],
+         [
+          0.75,
+          12
+         ],
+         [
+          0.9,
+          0
+         ]
+        ]
+       }
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Burst: shield the face",
+     "d": 0.4,
+     "shot": "Hitstop 0.06 s, FOV punch",
+     "act": "Shields the face, then peeks",
+     "ui": "-",
+     "vfx": "Lid flies off, confetti, rarity flash",
+     "sfx": "Rarity reveal sound",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 4
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "flash",
+       "c": "#b054ff",
+       "al": 0.35
+      },
+      {
+       "t": "box",
+       "x": 0.62,
+       "y": 0.82,
+       "s": 0.2,
+       "lid": 0,
+       "to": {
+        "lid": 1
+       },
+       "e": "out"
+      },
+      {
+       "t": "bits",
+       "kind": "star",
+       "dir": "out",
+       "x": 0.62,
+       "y": 0.68,
+       "r": 0.4,
+       "n": 18,
+       "c": "#ff9fd0"
+      },
+      {
+       "t": "player",
+       "x": 0.28,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "gasp",
+       "open": 0.4,
+       "face": "o"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Pets hop into the hug",
+     "d": 1.2,
+     "shot": "Reframed on the player and pets",
+     "act": "Kneels, arms open; the pets hop in",
+     "ui": "Each pet's rarity tag pops above it as it lands",
+     "vfx": "Reveal bursts",
+     "sfx": "Happy pet sounds",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "hug",
+       "open": 0.5,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.62,
+       "y": 0.82,
+       "s": 0.14,
+       "c": "#409cff",
+       "hop": true,
+       "to": {
+        "x": 0.45
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.62,
+       "y": 0.82,
+       "s": 0.18,
+       "c": "#b054ff",
+       "hop": true,
+       "to": {
+        "x": 0.55
+       },
+       "a": 0.3
+      },
+      {
+       "t": "pill",
+       "x": 0.45,
+       "y": 0.5,
+       "v": "RARE",
+       "s": 0.04,
+       "c": "#409cff",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.5,
+       "b": 0.65,
+       "e": "back"
+      },
+      {
+       "t": "pill",
+       "x": 0.6,
+       "y": 0.42,
+       "v": "EPIC",
+       "s": 0.04,
+       "c": "#b054ff",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.8,
+       "b": 0.95,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Hold the rarest up",
+     "d": 1.0,
+     "shot": "Low, looking up",
+     "act": "Stands, holds the rarest pet up",
+     "ui": "GIFT! and the reward chips land under it",
+     "vfx": "-",
+     "sfx": "Fanfare",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.45,
+       "y": 0.86,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "open": 0.7,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.45,
+       "y": 0.4,
+       "s": 0.16,
+       "c": "#b054ff"
+      },
+      {
+       "t": "text",
+       "x": 0.45,
+       "y": 0.14,
+       "v": "GIFT!",
+       "s": 0.1,
+       "c": "#ffd23f",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "e": "back"
+      },
+      {
+       "t": "pill",
+       "x": 0.75,
+       "y": 0.5,
+       "v": "+500 STARDUST",
+       "s": 0.045,
+       "c": "#9dff3c",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.4,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "gift-pop",
+   "name": "Daily and gift claims",
+   "bg": "ui",
+   "code": "src/client/Cine/Scenes.luau (Pop); src/client/UI/CineUI.luau (Pop, Burst)",
+   "trigger": "Stardust / Overdrive / potion gifts, daily days, chests without pets, and the brief form of any scene",
+   "status": "WEAK",
+   "verdict": "A tidy 2D pop, but in the hub nobody opens anything; the rewards never go anywhere.",
+   "now": "2.4 s + 0.5 per extra tile (up to 4): the box icon wiggles (8, then -14 degrees, then settles), rays fade in, the tiles pop in one by one, then the card lifts away (Back-in) while the dim and rays fade over 0.3 s. A tap goes straight to the tiles. Burst = a tint, two growing rings and falling paper.",
+   "plan": "In the hub the claim plays at the stand, not as a 2D overlay: the player lifts the gift's lid and light falls on their face; the rewards fly out one at a time and circle the player, who turns to follow each; then each flies to its home in the HUD (stardust into the counter with its count-up, a potion into the boost island, which springs wider). Inside an open window the brief 2D pop stays.",
+   "beats": [
+    {
+     "n": "Lift the lid",
+     "d": 0.6,
+     "shot": "Low 3/4 at the stand",
+     "act": "Lifts the lid; light on the face, mouth open",
+     "ui": "-",
+     "vfx": "Gold light spills out",
+     "sfx": "Lid creak, choir",
+     "draw": [
+      {
+       "t": "box",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.2,
+       "lid": 0,
+       "to": {
+        "lid": 0.7
+       }
+      },
+      {
+       "t": "beam",
+       "x": 0.6,
+       "y": 0.8,
+       "w": 0.14,
+       "c": "#ffd23f",
+       "al": 0,
+       "to": {
+        "al": 0.6
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.86,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "open": 0.4,
+       "look": 1,
+       "face": "o"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Stardust circles, then home",
+     "d": 0.8,
+     "shot": "Slight orbit",
+     "act": "Turns to follow the reward round",
+     "ui": "'+500 STARDUST' circles the player, then flies into the counter, which counts up",
+     "vfx": "Sparkle trail",
+     "sfx": "Whoosh, ticks",
+     "draw": [
+      {
+       "t": "box",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.2,
+       "lid": 0.7
+      },
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.86,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "kf": {
+        "look": [
+         [
+          0,
+          1
+         ],
+         [
+          0.4,
+          -1
+         ],
+         [
+          0.7,
+          1
+         ],
+         [
+          1,
+          0
+         ]
+        ]
+       },
+       "face": "smile"
+      },
+      {
+       "t": "pill",
+       "x": 0.55,
+       "y": 0.4,
+       "v": "+500 STARDUST",
+       "s": 0.045,
+       "c": "#9dff3c",
+       "kf": {
+        "x": [
+         [
+          0,
+          0.55
+         ],
+         [
+          0.4,
+          0.2
+         ],
+         [
+          0.65,
+          0.55
+         ],
+         [
+          1,
+          0.14
+         ]
+        ],
+        "y": [
+         [
+          0,
+          0.4
+         ],
+         [
+          0.4,
+          0.5
+         ],
+         [
+          0.65,
+          0.35
+         ],
+         [
+          1,
+          0.08
+         ]
+        ]
+       }
+      },
+      {
+       "t": "text",
+       "x": 0.14,
+       "y": 0.16,
+       "cf": 1200,
+       "ct": 1700,
+       "pre": "+",
+       "s": 0.04,
+       "c": "#9dff3c",
+       "a": 0.7
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Potion circles, docks",
+     "d": 0.8,
+     "shot": "Same",
+     "act": "Follows the potion, reaches for it",
+     "ui": "'x2 LUCK 15 MIN' circles, then docks into the boost island, which springs wider",
+     "vfx": "Bubble trail",
+     "sfx": "Bloop, island chime",
+     "draw": [
+      {
+       "t": "box",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.2,
+       "lid": 0.7
+      },
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.86,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "open": 0.4,
+       "up": 1
+      },
+      {
+       "t": "pill",
+       "x": 0.55,
+       "y": 0.4,
+       "v": "x2 LUCK",
+       "s": 0.045,
+       "c": "#ffd23f",
+       "to": {
+        "x": 0.5,
+        "y": 0.08
+       },
+       "a": 0.4,
+       "e": "in"
+      },
+      {
+       "t": "ui",
+       "x": 0.5,
+       "y": 0.08,
+       "w": 0.18,
+       "h": 0.08,
+       "v": "",
+       "fill": "rgba(20,22,28,.9)",
+       "to": {
+        "w": 0.28
+       },
+       "a": 0.8,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Cheer",
+     "d": 0.5,
+     "shot": "Pull back",
+     "act": "Cheers; the lid drops shut",
+     "ui": "-",
+     "vfx": "Gift wings flutter",
+     "sfx": "Jingle",
+     "draw": [
+      {
+       "t": "box",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.2,
+       "lid": 0.7,
+       "to": {
+        "lid": 0
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.86,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "open": 0.6,
+       "face": "smile"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "wings-forge",
+   "name": "Wing upgrade: Wing Forge + Admire",
+   "bg": "hub",
+   "code": "src/client/Cine/Scenes.luau (Wings: wingForge, wingBend, turnTo, statDeck); src/client/Flight/BodyPose.luau (poses lookLeftWing, touchWing, hoverLift, lookOverShoulder); src/client/Flight/WingMotion.luau",
+   "trigger": "Buy or equip new wings (QA: LocalPlayer QACine = {\"Kind\":\"Wings\",\"Data\":{\"Tier\":3}}, QACineFresh = true)",
+   "status": "REMADE Day 22",
+   "verdict": "Remade to the owner's exemplar: forge, flare, title, then the player admires the new wings and each stat appears on its own beat.",
+   "now": "Before Day 22: a crouch 'cocoon', an implode, a summon circle and twinkles, then a flare with the title; the new wings were simply there, one 3/4 camera throughout, generic sparkles (the owner: 'really bad'). Built Day 22 by another worker: 9.5 s full, 2.6 s brief. Forge 0-2.4 s (old wings burst into a two-colour cube helix that rebuilds the new wings segment by segment), flare + title, landing, then four admire beats with animated stat cards.",
+   "plan": "Forge, flare, then the title alone; then the player admires the wings and each stat lands on its own beat. (a) Over the shoulder at the left wing: it flexes and Speed counts up beside it with streaks. (b) The right wing: the hand touches the feathers and Flight fills as a bar during a short hover. (c) A 180-degree orbit as they look back over the shoulder; a huge flap and Wing Power slams in. (d) They face the camera, wings wide, and cheer with all three stats lined up. Order as built: forge, flare, title, landing, then the four admire beats. About 7.5 s here (the Day 22 build runs 9.5 s; retime with the sliders); the brief form stops after the title.",
+   "beats": [
+    {
+     "n": "World dims",
+     "d": 0.25,
+     "shot": "3/4 front, letterbox in",
+     "act": "Stands still, curious",
+     "ui": "Bars in",
+     "vfx": "Dim, soft spotlight",
+     "sfx": "Low hum",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.38,
+       "wings": "#c9d2dc",
+       "open": 0.45,
+       "face": "o"
+      },
+      {
+       "t": "dim",
+       "al": 0,
+       "to": {
+        "al": 0.5
+       }
+      },
+      {
+       "t": "bars",
+       "h": 0,
+       "to": {
+        "h": 0.09
+       }
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Old wings fold",
+     "d": 0.3,
+     "shot": "3/4 front",
+     "act": "Looks over the shoulder as the old wings fold",
+     "ui": "Bars",
+     "vfx": "-",
+     "sfx": "Wing rustle",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.5
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.38,
+       "wings": "#c9d2dc",
+       "open": 0.45,
+       "look": -1,
+       "to": {
+        "open": -0.1
+       }
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Burst into cubes",
+     "d": 0.25,
+     "shot": "Tiny shake",
+     "act": "Flinches",
+     "ui": "Bars",
+     "vfx": "Old wings burst into voxel cubes, white flash",
+     "sfx": "Crystal break",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.5
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "shake",
+       "amp": 2
+      },
+      {
+       "t": "flash",
+       "al": 0.35
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.38,
+       "pose": "gasp",
+       "face": "o"
+      },
+      {
+       "t": "bits",
+       "kind": "cube",
+       "dir": "out",
+       "x": 0.5,
+       "y": 0.6,
+       "r": 0.35,
+       "n": 22,
+       "c": "#c9d2dc",
+       "sz": 0.04,
+       "grav": -10
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Vortex, rise, orbit",
+     "d": 0.7,
+     "shot": "Slow orbit",
+     "act": "Arms out, rises a little, eyes closed",
+     "ui": "Bars",
+     "vfx": "Cube vortex",
+     "sfx": "Rising whoosh",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.5
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "orbit",
+       "x": 0.5,
+       "y": 0.62,
+       "r": 0.34,
+       "v": "ORBIT"
+      },
+      {
+       "t": "bits",
+       "kind": "cube",
+       "dir": "swirl",
+       "x": 0.5,
+       "y": 0.62,
+       "r": 0.4,
+       "n": 24,
+       "c": "#c9d2dc",
+       "sz": 0.04,
+       "rise": 0.08
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.38,
+       "pose": "arms",
+       "to": {
+        "y": 0.74
+       },
+       "e": "out"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Build segment by segment",
+     "d": 0.8,
+     "shot": "Closing in on the back",
+     "act": "Holds still as cubes in the new colours snap on",
+     "ui": "Bars",
+     "vfx": "Cubes recolour and converge, a spark per snap",
+     "sfx": "Click per segment",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.5
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "bits",
+       "kind": "cube",
+       "dir": "swirl",
+       "x": 0.5,
+       "y": 0.56,
+       "r": 0.4,
+       "n": 24,
+       "c": "#ffb347",
+       "sz": 0.04,
+       "conv": true
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.74,
+       "s": 0.38,
+       "wings": "#ffb347",
+       "pose": "arms",
+       "open": 0.55,
+       "seg": 0,
+       "to": {
+        "seg": 3
+       },
+       "e": "lin",
+       "back": true
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Hitstop",
+     "d": 0.08,
+     "shot": "Freeze",
+     "act": "-",
+     "ui": "Bars",
+     "vfx": "-",
+     "sfx": "Sound sucks in",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.55
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.74,
+       "s": 0.38,
+       "wings": "#ffb347",
+       "pose": "arms",
+       "open": 0.2,
+       "back": true
+      },
+      {
+       "t": "note",
+       "v": "HITSTOP 0.08 s"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Flare",
+     "d": 0.35,
+     "shot": "Camera punch",
+     "act": "One huge flap opens the wings wide",
+     "ui": "Bars",
+     "vfx": "Shockwave ring, light burst, rays",
+     "sfx": "WingFlapBig + hit",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 4
+      },
+      {
+       "t": "rays",
+       "x": 0.5,
+       "y": 0.56,
+       "c": "#ffb347",
+       "al": 0.3
+      },
+      {
+       "t": "flash",
+       "c": "#ffe2b8",
+       "al": 0.6
+      },
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.56,
+       "r": 0.05,
+       "to": {
+        "r": 0.75
+       },
+       "c": "#ffb347",
+       "lw": 5,
+       "fade": true,
+       "e": "out"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.74,
+       "s": 0.38,
+       "wings": "#ffb347",
+       "pose": "cheer",
+       "open": 0.1,
+       "to": {
+        "open": 1.1
+       },
+       "e": "back",
+       "back": true
+      },
+      {
+       "t": "bars"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Title only",
+     "d": 0.6,
+     "shot": "Front, slight push",
+     "act": "Turns to the camera, astonished",
+     "ui": "'NEW WINGS!' and 'SUNFIRE WINGS' only (no stats yet)",
+     "vfx": "Sparkles fall off the wings",
+     "sfx": "Title slam",
+     "draw": [
+      {
+       "t": "dim",
+       "al": 0.35
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.8,
+       "s": 0.36,
+       "wings": "#ffb347",
+       "open": 1,
+       "face": "o"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.15,
+       "v": "NEW WINGS!",
+       "s": 0.11,
+       "c": "#ffb347",
+       "sc": 1.7,
+       "to": {
+        "sc": 1
+       },
+       "b": 0.4,
+       "e": "back"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.27,
+       "v": "SUNFIRE WINGS",
+       "s": 0.055,
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "a": 0.4
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Land",
+     "d": 0.4,
+     "shot": "Front",
+     "act": "Lands with a dust ring",
+     "ui": "Title fades, bars stay",
+     "vfx": "Dust ring",
+     "sfx": "Landing thump",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.76,
+       "s": 0.4,
+       "wings": "#ffb347",
+       "pose": "cheer",
+       "open": 0.8,
+       "to": {
+        "y": 0.84
+       },
+       "e": "in"
+      },
+      {
+       "t": "dust",
+       "x": 0.5,
+       "y": 0.84,
+       "r": 0.22,
+       "a": 0.4
+      },
+      {
+       "t": "bars"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "(a) Left wing: SPEED",
+     "d": 1.0,
+     "shot": "Over the right shoulder, looking down the left wing",
+     "act": "Turns the head to the left wing, which flexes",
+     "ui": "SPEED counts 40 to 55 beside the left wing, with streaks",
+     "vfx": "Speed streaks off the wing",
+     "sfx": "Wing creak, tick-up",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "streaks",
+       "dir": "left",
+       "n": 10,
+       "al": 0.5,
+       "x": 0.2
+      },
+      {
+       "t": "player",
+       "x": 0.62,
+       "y": 0.98,
+       "s": 0.7,
+       "wings": "#ffb347",
+       "open": 0.8,
+       "flap": true,
+       "back": true,
+       "look": -1
+      },
+      {
+       "t": "text",
+       "x": 0.2,
+       "y": 0.32,
+       "cf": 40,
+       "ct": 55,
+       "pre": "SPEED ",
+       "s": 0.075,
+       "c": "#9dff3c",
+       "a": 0.2
+      },
+      {
+       "t": "text",
+       "x": 0.2,
+       "y": 0.42,
+       "v": "+15",
+       "s": 0.05,
+       "c": "#9dff3c",
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "a": 0.8
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "(b) Right wing: FLIGHT",
+     "d": 1.0,
+     "shot": "Front 3/4 on the right side",
+     "act": "Touches the right wing's feathers; a short hover",
+     "ui": "FLIGHT fills as a bar beside the right wing, 6 s to 8 s",
+     "vfx": "Feathers ruffle",
+     "sfx": "Feather rustle, hum",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.38,
+       "y": 0.84,
+       "s": 0.5,
+       "wings": "#ffb347",
+       "pose": "touch",
+       "open": 0.9,
+       "look": 1,
+       "face": "smile",
+       "kf": {
+        "y": [
+         [
+          0,
+          0.84
+         ],
+         [
+          0.4,
+          0.78
+         ],
+         [
+          0.8,
+          0.78
+         ],
+         [
+          1,
+          0.84
+         ]
+        ]
+       }
+      },
+      {
+       "t": "bar",
+       "x": 0.78,
+       "y": 0.42,
+       "w": 0.3,
+       "h": 0.05,
+       "f": 0.6,
+       "to": {
+        "f": 0.8
+       },
+       "c": "#5ee6ff",
+       "a": 0.2,
+       "v": "FLIGHT 6 s > 8 s"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "(c) Orbit, look back: WING POWER",
+     "d": 0.9,
+     "shot": "Orbit 180 degrees round the player",
+     "act": "Looks back over the shoulder, then one huge flap",
+     "ui": "WING POWER x2.5 slams in under the wings with a shockwave",
+     "vfx": "Shockwave ring",
+     "sfx": "Flap, slam",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "orbit",
+       "x": 0.5,
+       "y": 0.6,
+       "r": 0.34,
+       "v": "ORBIT 180"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.42,
+       "wings": "#ffb347",
+       "open": 0.6,
+       "back": true,
+       "look": -1,
+       "kf": {
+        "open": [
+         [
+          0,
+          0.6
+         ],
+         [
+          0.6,
+          0.6
+         ],
+         [
+          0.75,
+          1.1
+         ],
+         [
+          1,
+          1
+         ]
+        ]
+       }
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.3,
+       "v": "WING POWER x2.5",
+       "s": 0.08,
+       "c": "#ffd23f",
+       "sc": 1.8,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.65,
+       "e": "back"
+      },
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.6,
+       "r": 0.05,
+       "to": {
+        "r": 0.6
+       },
+       "c": "#ffd23f",
+       "fade": true,
+       "a": 0.65
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "(d) Face camera, all three",
+     "d": 0.9,
+     "shot": "Front, wide",
+     "act": "Faces the camera, wings wide, cheers",
+     "ui": "SPEED, FLIGHT and WING POWER line up across the bottom one after another; bars slide out at the end",
+     "vfx": "Sparkle fall",
+     "sfx": "Fanfare tail",
+     "draw": [
+      {
+       "t": "bars",
+       "h": 0.09,
+       "to": {
+        "h": 0
+       },
+       "a": 0.7
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.76,
+       "s": 0.4,
+       "wings": "#ffb347",
+       "pose": "cheer",
+       "open": 1,
+       "flap": true,
+       "face": "smile"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.14,
+       "v": "SUNFIRE WINGS",
+       "s": 0.07,
+       "c": "#ffb347"
+      },
+      {
+       "t": "pill",
+       "x": 0.2,
+       "y": 0.84,
+       "v": "SPEED 55",
+       "s": 0.04,
+       "c": "#9dff3c",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "b": 0.3,
+       "e": "back"
+      },
+      {
+       "t": "pill",
+       "x": 0.5,
+       "y": 0.9,
+       "v": "FLIGHT 8 s",
+       "s": 0.04,
+       "c": "#5ee6ff",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.2,
+       "b": 0.5,
+       "e": "back"
+      },
+      {
+       "t": "pill",
+       "x": 0.8,
+       "y": 0.84,
+       "v": "POWER x2.5",
+       "s": 0.04,
+       "c": "#ffd23f",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.4,
+       "b": 0.7,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "merge",
+   "name": "Merge (three into one bigger)",
+   "bg": "hub",
+   "code": "src/client/Cine/Scenes.luau (Merge)",
+   "trigger": "Merge three pets of the same species and size",
+   "status": "WEAK",
+   "verdict": "Good pull and slam, but the player is a bystander.",
+   "now": "3.4 s (4.2 for the top three sizes, 2.2 brief): three small copies pop in on a ring with rising pitch; they hop, the camera tightens, a whirl implodes and they spiral inward and up (1.0 s, 1.8 s for big merges); the slam: 0.07 s hitstop, the bigger pet arrives, FOV punch, burst, confetti, flash, shake (and a pillar for big merges); MERGED! title with the x-income chip; a trick and a cheer.",
+   "plan": "The player kneels and gathers the three pets together with the hands, steps back as the ring lights, shields the eyes against the swirl wind, and is knocked onto their bottom by the slam; the bigger pet leans down and nuzzles them; laughing, they stroke it while the income chip above it counts x1 to x4 and MERGED! stamps.",
+   "beats": [
+    {
+     "n": "Gather them",
+     "d": 0.6,
+     "shot": "3/4 low",
+     "act": "Kneels, gathers the three pets together",
+     "ui": "-",
+     "vfx": "Three poofs",
+     "sfx": "RevealPop x3",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "kneel",
+       "open": 0.4,
+       "look": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.12,
+       "c": "#ffb347"
+      },
+      {
+       "t": "pet",
+       "x": 0.62,
+       "y": 0.84,
+       "s": 0.12,
+       "c": "#ffb347"
+      },
+      {
+       "t": "pet",
+       "x": 0.74,
+       "y": 0.84,
+       "s": 0.12,
+       "c": "#ffb347"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Shield from the swirl",
+     "d": 1.0,
+     "shot": "Tighter, the whirl",
+     "act": "Steps back, shields the eyes against the wind",
+     "ui": "-",
+     "vfx": "Implode, summon ring",
+     "sfx": "Whirl",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "ring",
+       "x": 0.62,
+       "y": 0.84,
+       "r": 0.22,
+       "flat": true,
+       "c": "#ffb347",
+       "glow": true
+      },
+      {
+       "t": "bits",
+       "kind": "spark",
+       "dir": "swirl",
+       "x": 0.62,
+       "y": 0.72,
+       "r": 0.25,
+       "n": 14,
+       "conv": true,
+       "c": "#ffb347"
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "gasp",
+       "open": 0.4,
+       "face": "o",
+       "to": {
+        "x": 0.22
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.12,
+       "c": "#ffb347",
+       "to": {
+        "x": 0.62,
+        "y": 0.68,
+        "s": 0.04
+       },
+       "e": "in"
+      },
+      {
+       "t": "pet",
+       "x": 0.74,
+       "y": 0.84,
+       "s": 0.12,
+       "c": "#ffb347",
+       "to": {
+        "x": 0.62,
+        "y": 0.68,
+        "s": 0.04
+       },
+       "e": "in"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Slam: knocked down",
+     "d": 0.35,
+     "shot": "Hitstop 0.07 s, FOV punch",
+     "act": "Knocked onto the bottom",
+     "ui": "-",
+     "vfx": "Burst, flash, shake",
+     "sfx": "LandingBoom",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 5
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "flash",
+       "c": "#ffb347",
+       "al": 0.4
+      },
+      {
+       "t": "pet",
+       "x": 0.62,
+       "y": 0.84,
+       "s": 0.1,
+       "c": "#ffb347",
+       "to": {
+        "s": 0.3
+       },
+       "e": "back"
+      },
+      {
+       "t": "player",
+       "x": 0.22,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "sit",
+       "open": 0.4,
+       "face": "o"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Nuzzle: x1 to x4",
+     "d": 1.2,
+     "shot": "Two-shot",
+     "act": "Laughs, strokes the big pet as it nuzzles",
+     "ui": "Income chip above the pet counts x1 to x4; MERGED! stamps",
+     "vfx": "Hearts",
+     "sfx": "Purr, stamp",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.3,
+       "y": 0.86,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "sit",
+       "open": 0.5,
+       "face": "smile",
+       "look": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.55,
+       "y": 0.86,
+       "s": 0.3,
+       "c": "#ffb347",
+       "flip": true
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.3,
+       "cf": 1,
+       "ct": 4,
+       "pre": "x",
+       "suf": " INCOME",
+       "s": 0.06,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.14,
+       "v": "MERGED!",
+       "s": 0.1,
+       "c": "#ffd23f",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.6,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "pet-place-pen",
+   "name": "Place a pet in the pen",
+   "bg": "hub",
+   "code": "src/client/UI/PetsScreen.luau (PLACE IN PEN / SWAP INTO PEN); src/client/PetVisualController.luau (pen pets from Plot attributes, Pets/PenWalk)",
+   "trigger": "PLACE IN PEN (or SWAP INTO PEN) in the Pets window",
+   "now": "The pet simply appears on its pedestal in the pen and starts its PenWalk loop. There is no move into the pen and no sign of the income it adds.",
+   "status": "WEAK",
+   "verdict": "The pet just appears in the pen; placing it is not a moment.",
+   "plan": "The window closes and the camera cuts to the pen: the player walks the pet over with a hand on its back, opens the gate, the pet hops in, sniffs round and settles on its pedestal; the player leans on the fence smiling; '+$12/s' floats up from the pet and counts into the pen's sign.",
+   "beats": [
+    {
+     "n": "Walk it over",
+     "d": 0.9,
+     "shot": "Side two-shot, tracking",
+     "act": "Walks beside the pet, hand on its back",
+     "ui": "Window closes into the Pets button",
+     "vfx": "-",
+     "sfx": "Steps, paws",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.2,
+       "y": 0.86,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "touch",
+       "open": 0.4,
+       "look": 1,
+       "to": {
+        "x": 0.42
+       },
+       "e": "lin"
+      },
+      {
+       "t": "pet",
+       "x": 0.3,
+       "y": 0.86,
+       "s": 0.14,
+       "c": "#409cff",
+       "hop": true,
+       "flip": true,
+       "to": {
+        "x": 0.52
+       },
+       "e": "lin"
+      },
+      {
+       "t": "ring",
+       "x": 0.78,
+       "y": 0.86,
+       "r": 0.16,
+       "flat": true,
+       "c": "#9dff3c"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Open the gate",
+     "d": 0.4,
+     "shot": "Same",
+     "act": "Opens the gate; the pet hops in",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Gate creak, hop",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.86,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "reach",
+       "open": 0.4,
+       "look": 1
+      },
+      {
+       "t": "pet",
+       "x": 0.52,
+       "y": 0.86,
+       "s": 0.14,
+       "c": "#409cff",
+       "flip": true,
+       "to": {
+        "x": 0.76
+       }
+      },
+      {
+       "t": "ring",
+       "x": 0.78,
+       "y": 0.86,
+       "r": 0.16,
+       "flat": true,
+       "c": "#9dff3c"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Sniff, settle",
+     "d": 0.8,
+     "shot": "Push in on the pen",
+     "act": "Leans on the fence, smiling",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Sniffs, a content sigh",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.72,
+       "y": 0.86,
+       "r": 0.16,
+       "flat": true,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "pet",
+       "x": 0.76,
+       "y": 0.86,
+       "s": 0.14,
+       "c": "#409cff",
+       "kf": {
+        "x": [
+         [
+          0,
+          0.76
+         ],
+         [
+          0.4,
+          0.68
+         ],
+         [
+          0.7,
+          0.72
+         ],
+         [
+          1,
+          0.72
+         ]
+        ]
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.86,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "hips",
+       "open": 0.4,
+       "look": 1,
+       "face": "smile",
+       "rot": 8
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Income to the sign",
+     "d": 0.8,
+     "shot": "Same",
+     "act": "Watches the number go",
+     "ui": "'+$12/s' floats up from the pet into the pen sign, which counts $36/s to $48/s",
+     "vfx": "Coin sparkle trail",
+     "sfx": "Coin tick",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.72,
+       "y": 0.86,
+       "r": 0.16,
+       "flat": true,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "pet",
+       "x": 0.72,
+       "y": 0.86,
+       "s": 0.14,
+       "c": "#409cff"
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.86,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "hips",
+       "open": 0.4,
+       "look": 1,
+       "up": 1,
+       "face": "smile",
+       "rot": 8
+      },
+      {
+       "t": "text",
+       "x": 0.72,
+       "y": 0.62,
+       "v": "+$12/s",
+       "s": 0.06,
+       "c": "#9dff3c",
+       "to": {
+        "y": 0.28
+       },
+       "b": 0.6
+      },
+      {
+       "t": "ui",
+       "x": 0.72,
+       "y": 0.2,
+       "w": 0.26,
+       "h": 0.12,
+       "v": "",
+       "c": "#9dff3c"
+      },
+      {
+       "t": "text",
+       "x": 0.72,
+       "y": 0.2,
+       "cf": 36,
+       "ct": 48,
+       "pre": "$",
+       "suf": "/s",
+       "s": 0.05,
+       "c": "#9dff3c",
+       "a": 0.55
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "index-complete",
+   "name": "Section complete (index)",
+   "bg": "hub",
+   "code": "src/client/Cine/Scenes.luau (Index)",
+   "trigger": "Claim a section whose four pets are all found",
+   "status": "WEAK",
+   "verdict": "Proud moment, but the player only cheers at the end.",
+   "now": "4.6 s: a summon circle and WakeChime, the four pets pop onto an arc one by one (0.3 s apart, rising pitch, reveal bursts), then the stamp: cheer, FOV punch, stamp burst, confetti, god rays, flash, shake, Fanfare and '<SECTION> COMPLETE! 4 / 4 PETS' with reward chips; each pet does its trick.",
+   "plan": "The player opens the Index book; they point at each spot of the arc and a pet pops in there, its tile stamping next to it; they slam the book shut and SECTION COMPLETE stamps; the reward chips fly out of the book into their hands while the pets do their tricks round them.",
+   "beats": [
+    {
+     "n": "Open the book",
+     "d": 0.5,
+     "shot": "Front, wide",
+     "act": "Opens the Index book",
+     "ui": "-",
+     "vfx": "Summon circle, the pages glow",
+     "sfx": "Book thump, WakeChime",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "ring",
+       "x": 0.5,
+       "y": 0.88,
+       "r": 0.05,
+       "to": {
+        "r": 0.3
+       },
+       "flat": true,
+       "c": "#ff8fc8",
+       "glow": true
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.88,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "arms",
+       "open": 0.4
+      },
+      {
+       "t": "ui",
+       "x": 0.5,
+       "y": 0.66,
+       "w": 0.12,
+       "h": 0.08,
+       "v": "INDEX",
+       "c": "#ff8fc8"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Point: a pet per spot",
+     "d": 1.4,
+     "shot": "Pans with the pointing hand",
+     "act": "Points at each spot in turn",
+     "ui": "Each pet's tile stamps next to it as it pops in",
+     "vfx": "Poof per pet",
+     "sfx": "RevealPop rising",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.88,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "point",
+       "open": 0.4,
+       "kf": {
+        "look": [
+         [
+          0,
+          -1
+         ],
+         [
+          0.5,
+          0
+         ],
+         [
+          1,
+          1
+         ]
+        ]
+       }
+      },
+      {
+       "t": "pet",
+       "x": 0.18,
+       "y": 0.7,
+       "s": 0.12,
+       "c": "#bec4cc",
+       "on": [
+        0.05,
+        1
+       ]
+      },
+      {
+       "t": "pet",
+       "x": 0.38,
+       "y": 0.62,
+       "s": 0.12,
+       "c": "#5ee65e",
+       "on": [
+        0.3,
+        1
+       ]
+      },
+      {
+       "t": "pet",
+       "x": 0.62,
+       "y": 0.62,
+       "s": 0.12,
+       "c": "#409cff",
+       "on": [
+        0.55,
+        1
+       ]
+      },
+      {
+       "t": "pet",
+       "x": 0.82,
+       "y": 0.7,
+       "s": 0.12,
+       "c": "#ffc428",
+       "on": [
+        0.8,
+        1
+       ]
+      },
+      {
+       "t": "pill",
+       "x": 0.82,
+       "y": 0.52,
+       "v": "4/4",
+       "s": 0.04,
+       "c": "#9dff3c",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.8,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Slam shut: COMPLETE",
+     "d": 0.5,
+     "shot": "FOV punch",
+     "act": "Slams the book shut",
+     "ui": "'BREEZE VALLEY COMPLETE!' stamps",
+     "vfx": "Flash, god rays",
+     "sfx": "Fanfare",
+     "draw": [
+      {
+       "t": "shake",
+       "amp": 3
+      },
+      {
+       "t": "bars"
+      },
+      {
+       "t": "rays",
+       "x": 0.5,
+       "y": 0.55,
+       "c": "#ff8fc8",
+       "al": 0.25
+      },
+      {
+       "t": "flash",
+       "c": "#ff8fc8",
+       "al": 0.35
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.88,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "arms",
+       "open": 0.6,
+       "face": "smile"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.18,
+       "v": "BREEZE VALLEY COMPLETE!",
+       "s": 0.075,
+       "c": "#ff8fc8",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Rewards from the book",
+     "d": 1.2,
+     "shot": "Held",
+     "act": "Catches the chips; the pets do tricks round them",
+     "ui": "Reward chips fly out of the book into the hands",
+     "vfx": "Trick bursts",
+     "sfx": "Pet sounds",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.88,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "open": 0.6,
+       "face": "smile"
+      },
+      {
+       "t": "pet",
+       "x": 0.18,
+       "y": 0.7,
+       "s": 0.12,
+       "c": "#bec4cc",
+       "hop": true
+      },
+      {
+       "t": "pet",
+       "x": 0.82,
+       "y": 0.7,
+       "s": 0.12,
+       "c": "#ffc428",
+       "hop": true
+      },
+      {
+       "t": "pill",
+       "x": 0.5,
+       "y": 0.66,
+       "v": "+1 PEN SPACE",
+       "s": 0.045,
+       "c": "#9dff3c",
+       "to": {
+        "y": 0.45
+       },
+       "e": "out"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "pet-idles",
+   "name": "Pet idles and tricks",
+   "bg": "hub",
+   "code": "src/client/Pets/PetStyles.luau (idles, Trick, TRICK_GAP 8-18 s, MAX_TRICKS 3); src/client/Pets/PetGait.luau; src/client/PetVisualController.luau",
+   "trigger": "Always: followers, pens, pedestals",
+   "status": "OK",
+   "verdict": "Species idles and tricks keep the pets alive; the plan makes them notice the player.",
+   "now": "Each species has an idle personality and a signature trick every 8 to 18 s (at most 3 near the camera at once); the trick burst scales by tier (a Secret's move is a show, a Common's a puff). PetGait plants each foot with the ground covered, so walks never skate.",
+   "plan": "When the player stops near a pet it turns the head to look at them, then plays its trick for them; the player claps.",
+   "beats": [
+    {
+     "n": "Idle",
+     "d": 1.2,
+     "shot": "Pen, eye level",
+     "act": "Walks up and stops",
+     "ui": "-",
+     "vfx": "Rarity aura (high tiers)",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.2,
+       "c": "#ffb347"
+      },
+      {
+       "t": "player",
+       "x": 0.15,
+       "y": 0.86,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "to": {
+        "x": 0.32
+       }
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Notices you",
+     "d": 0.6,
+     "shot": "Same",
+     "act": "Looks at the pet",
+     "ui": "-",
+     "vfx": "-",
+     "sfx": "Curious chirp",
+     "draw": [
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.2,
+       "c": "#ffb347",
+       "flip": true
+      },
+      {
+       "t": "player",
+       "x": 0.32,
+       "y": 0.86,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "open": 0.4,
+       "look": 1
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "A trick for you",
+     "d": 1.0,
+     "shot": "Same",
+     "act": "Claps",
+     "ui": "-",
+     "vfx": "Trick burst, scaled by tier",
+     "sfx": "Species sound",
+     "draw": [
+      {
+       "t": "pet",
+       "x": 0.6,
+       "y": 0.84,
+       "s": 0.2,
+       "c": "#ffb347",
+       "hop": true,
+       "flip": true
+      },
+      {
+       "t": "burst",
+       "x": 0.6,
+       "y": 0.7,
+       "r": 0.2,
+       "c": "#ffb347"
+      },
+      {
+       "t": "player",
+       "x": 0.32,
+       "y": 0.86,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "arms",
+       "open": 0.4,
+       "look": 1,
+       "face": "smile"
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  },
+  {
+   "id": "star-climb",
+   "name": "Star Climb training",
+   "bg": "hub",
+   "code": "src/client/TrainingClient.luau (rig: flap, gauge, mega, jackpot); src/client/UI/TrainingUI.luau",
+   "trigger": "Step into the training ring in front of your pen",
+   "status": "OK",
+   "verdict": "Flaps lift the player and the gusts pay off; the plan shows the effort and a grab for the star.",
+   "now": "Over-the-shoulder camera; FLAP, a tap, Space or ButtonA (holding repeats at FlapRate). A flap beats the wings with a whoosh and lifts the trainee up the vent's updraft (Humanoid HipHeight); the GUST gauge is that height. At a full gauge the wings reach the prize star: a Mega Gust lights one of the five crest stars; the fifth is the Jackpot. '+N' pops rise from the station.",
+   "plan": "Each flap is an effort (puffed cheeks) and '+12' pops at the wing tip; the gauge fills up the mast itself; at a full gauge the player grabs the prize star and holds it up, a crest star lights and MEGA GUST! bursts out of the star in their hand.",
+   "beats": [
+    {
+     "n": "Effort flap",
+     "d": 0.4,
+     "shot": "Over the shoulder",
+     "act": "Flaps with puffed cheeks",
+     "ui": "'+12' pops at the wing tip",
+     "vfx": "Gust puff",
+     "sfx": "Wing whoosh",
+     "draw": [
+      {
+       "t": "mast",
+       "x": 0.66,
+       "y": 0.86,
+       "s": 0.66,
+       "lit": 1
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.84,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "open": 0.8,
+       "flap": true,
+       "face": "o",
+       "to": {
+        "y": 0.8
+       }
+      },
+      {
+       "t": "text",
+       "x": 0.3,
+       "y": 0.5,
+       "v": "+12",
+       "s": 0.07,
+       "c": "#9dff3c",
+       "to": {
+        "y": 0.4,
+        "al": 0
+       },
+       "al": 1
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Climb, gauge on the mast",
+     "d": 1.2,
+     "shot": "Tilts up with the climb",
+     "act": "Keeps flapping, eyes on the star",
+     "ui": "The gauge fills up the mast itself",
+     "vfx": "Updraft streaks",
+     "sfx": "Whooshes",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "up",
+       "n": 12,
+       "al": 0.3
+      },
+      {
+       "t": "mast",
+       "x": 0.66,
+       "y": 0.86,
+       "s": 0.66,
+       "lit": 1
+      },
+      {
+       "t": "bar",
+       "x": 0.7,
+       "y": 0.6,
+       "w": 0.02,
+       "h": 0.5,
+       "f": 0.2,
+       "to": {
+        "f": 0.95
+       },
+       "c": "#5ee6ff"
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.8,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "open": 0.8,
+       "flap": true,
+       "up": 1,
+       "look": 1,
+       "to": {
+        "y": 0.48
+       }
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Grab the star: MEGA GUST",
+     "d": 0.7,
+     "shot": "Small punch",
+     "act": "Grabs the prize star and holds it up",
+     "ui": "MEGA GUST! bursts out of the star in the hand; a crest star lights",
+     "vfx": "Flash on the star",
+     "sfx": "Mega chime",
+     "draw": [
+      {
+       "t": "flash",
+       "c": "#ffd23f",
+       "al": 0.35
+      },
+      {
+       "t": "mast",
+       "x": 0.66,
+       "y": 0.86,
+       "s": 0.66,
+       "lit": 2
+      },
+      {
+       "t": "player",
+       "x": 0.55,
+       "y": 0.5,
+       "s": 0.32,
+       "wings": "#8fd3ff",
+       "pose": "show",
+       "open": 1,
+       "face": "smile"
+      },
+      {
+       "t": "burst",
+       "x": 0.6,
+       "y": 0.3,
+       "r": 0.2,
+       "c": "#ffd23f"
+      },
+      {
+       "t": "text",
+       "x": 0.4,
+       "y": 0.16,
+       "v": "MEGA GUST!",
+       "s": 0.1,
+       "c": "#ffd23f",
+       "sc": 1.6,
+       "to": {
+        "sc": 1
+       },
+       "e": "back",
+       "b": 0.4
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  }
+ ]
+}

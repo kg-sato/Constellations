@@ -1,0 +1,737 @@
+{
+ "area": "First run",
+ "boards": [
+  {
+   "id": "loading-screen",
+   "name": "Loading screen and cloud exit",
+   "bg": "dusk",
+   "code": "src/first/LoadingScreen.client.luau",
+   "trigger": "Join, until the save, controllers and hub assets are ready",
+   "status": "OK",
+   "verdict": "The pixel flier climbing the load is ours; the plan lets the kid act and hand you into the flight.",
+   "now": "Dawn sky with twinkling pixel stars and three drifting cloud layers; the title drops in letter by letter with a shine now and then; a pixel kid with flapping wings flies up a dotted diagonal (the load), dots it passes turn gold, a stage marker pops at each of the five stages, tips cross-fade. Exit: the whole screen whites out (COVER_IN), then the white thins out over the game. Motion is slow on purpose (Reduced Motion is not loaded yet).",
+   "plan": "The pixel kid is the loader's actor. It knocks each title letter into place, fist-pumps at every stage marker while the stage chip pops beside it, then turns to the camera, grins, points ahead and dives at the lens; cloud puffs swell to white and part onto the intro flight.",
+   "beats": [
+    {
+     "n": "Kid knocks the title in",
+     "d": 1.2,
+     "shot": "2D screen",
+     "act": "The kid flies along the title and bumps each letter, which drops into place",
+     "ui": "Title letters land one by one on each bump",
+     "vfx": "Shine on each landed letter",
+     "sfx": "Soft tick per letter",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.12,
+       "y": 0.3,
+       "s": 0.14,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 80,
+       "to": {
+        "x": 0.86
+       },
+       "e": "lin"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.3,
+       "v": "FLY & SAVE PETS!",
+       "s": 0.1,
+       "c": "#ffd23f",
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "b": 0.9
+      }
+     ],
+     "bg": "dusk"
+    },
+    {
+     "n": "Flying the load",
+     "d": 2.5,
+     "shot": "2D screen",
+     "act": "The kid flaps up the dotted diagonal; at each stage marker it fist-pumps (cheer)",
+     "ui": "Stage chip pops beside the kid at each marker; the % rides on its trail",
+     "vfx": "Dots behind it turn gold",
+     "sfx": "Marker blip",
+     "draw": [
+      {
+       "t": "arrow",
+       "x": 0.12,
+       "y": 0.86,
+       "x2": 0.86,
+       "y2": 0.26,
+       "cv": 0,
+       "al": 0.4
+      },
+      {
+       "t": "player",
+       "x": 0.14,
+       "y": 0.82,
+       "s": 0.14,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 50,
+       "flap": true,
+       "to": {
+        "x": 0.78,
+        "y": 0.34
+       },
+       "e": "lin"
+      },
+      {
+       "t": "pill",
+       "x": 0.36,
+       "y": 0.56,
+       "v": "LOADING PETS",
+       "s": 0.04,
+       "c": "#9dff3c",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.35,
+       "b": 0.5,
+       "e": "back"
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.48,
+       "cf": 1,
+       "ct": 100,
+       "suf": "%",
+       "s": 0.05
+      }
+     ],
+     "bg": "dusk"
+    },
+    {
+     "n": "Looks at you",
+     "d": 0.5,
+     "shot": "2D, the kid near the top",
+     "act": "The kid stops, turns to the camera, grins and points ahead",
+     "ui": "READY! is written by its trail",
+     "vfx": "-",
+     "sfx": "Kid giggle",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.78,
+       "y": 0.36,
+       "s": 0.2,
+       "wings": "#8fd3ff",
+       "pose": "point",
+       "face": "smile"
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.6,
+       "v": "READY!",
+       "s": 0.09,
+       "c": "#9dff3c",
+       "sc": 0.6,
+       "to": {
+        "sc": 1
+       },
+       "e": "back"
+      }
+     ],
+     "bg": "dusk"
+    },
+    {
+     "n": "Dive at the lens",
+     "d": 0.6,
+     "shot": "2D, the kid grows toward the lens",
+     "act": "Arms forward, it dives straight at the camera",
+     "ui": "Stage text fades",
+     "vfx": "Speed lines from the centre",
+     "sfx": "Whoosh",
+     "draw": [
+      {
+       "t": "streaks",
+       "dir": "in",
+       "n": 24,
+       "al": 0.6
+      },
+      {
+       "t": "player",
+       "x": 0.6,
+       "y": 0.4,
+       "s": 0.2,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "to": {
+        "s": 0.9,
+        "x": 0.5,
+        "y": 0.6
+       },
+       "e": "in"
+      }
+     ],
+     "bg": "dusk"
+    },
+    {
+     "n": "Cloud swells",
+     "d": 0.6,
+     "shot": "2D",
+     "act": "-",
+     "ui": "-",
+     "vfx": "Cloud puffs swell in from the edges to white",
+     "sfx": "Cloud rush",
+     "draw": [
+      {
+       "t": "cloud",
+       "x": 0.1,
+       "y": 0.5,
+       "s": 0.6,
+       "to": {
+        "s": 1.6,
+        "x": 0.4
+       }
+      },
+      {
+       "t": "cloud",
+       "x": 0.9,
+       "y": 0.5,
+       "s": 0.6,
+       "to": {
+        "s": 1.6,
+        "x": 0.6
+       }
+      },
+      {
+       "t": "flash",
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "hold": true
+      }
+     ],
+     "bg": "dusk"
+    },
+    {
+     "n": "Part onto the flight",
+     "d": 0.8,
+     "shot": "Intro flight chase cam",
+     "act": "The player is already gliding, arms wide",
+     "ui": "Letterbox bars slide in",
+     "vfx": "White parts from the centre out",
+     "sfx": "Wind",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.55,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true
+      },
+      {
+       "t": "flash",
+       "al": 1,
+       "to": {
+        "al": 0
+       },
+       "hold": true
+      },
+      {
+       "t": "bars",
+       "h": 0,
+       "to": {
+        "h": 0.09
+       }
+      }
+     ],
+     "bg": "sky"
+    }
+   ]
+  },
+  {
+   "id": "intro-flight",
+   "name": "Intro flight chapter card",
+   "bg": "sky",
+   "code": "src/client/Tutorial/TutorialCine.luau (Title, Bars); src/client/FlightClient.luau (IntroPending intro flight)",
+   "trigger": "A new player, right after the loading screen",
+   "status": "OK",
+   "verdict": "Starting mid-air at full speed is strong; the plan gives the player a first look of wonder before control.",
+   "now": "The first flight starts in open sky at full speed (no pad, no launch hit-stop, clouds only burst); letterbox bars slide in under every other gui; a chapter card (two lines) fades in over the flight and out again; the flight HUD and thumbstick stay readable over the bars.",
+   "plan": "The player bursts out of the cloud and shakes their head clear; the camera swings to a 3/4 front so we see them look down at the world in awe; the chapter title is written as a cloud trail off their wing tips (in the world, not a card); they nod to the camera, the bars slide out with the title and the steer hint pops by the thumbstick.",
+   "beats": [
+    {
+     "n": "Out of the cloud",
+     "d": 0.8,
+     "shot": "Chase cam behind, wide FOV",
+     "act": "Bursts out of the cloud, shakes the head clear",
+     "ui": "Letterbox bars in",
+     "vfx": "Cloud puffs tear off the body",
+     "sfx": "Whoosh",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "cloud",
+       "x": 0.5,
+       "y": 0.5,
+       "s": 1.2,
+       "al": 1,
+       "to": {
+        "al": 0,
+        "s": 1.6
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.55,
+       "s": 0.3,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true,
+       "kf": {
+        "rot": [
+         [
+          0,
+          50
+         ],
+         [
+          0.5,
+          70
+         ],
+         [
+          1,
+          60
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "n": "Look of wonder",
+     "d": 1.0,
+     "shot": "Cut to 3/4 front, the world below in frame",
+     "act": "Looks down and around (head turns), mouth open",
+     "ui": "-",
+     "vfx": "Far landmarks below",
+     "sfx": "Wind, a soft music swell",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.45,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "glide",
+       "open": 1,
+       "face": "o",
+       "kf": {
+        "look": [
+         [
+          0,
+          -1
+         ],
+         [
+          0.5,
+          1
+         ],
+         [
+          1,
+          0
+         ]
+        ]
+       }
+      },
+      {
+       "t": "cam",
+       "x": 0.85,
+       "y": 0.25,
+       "ang": 200,
+       "v": "3/4 FRONT"
+      }
+     ]
+    },
+    {
+     "n": "Title from the wing tips",
+     "d": 1.6,
+     "shot": "Back behind, slow pull out",
+     "act": "Looks ahead, determined; a steady glide",
+     "ui": "Chapter line 1 is drawn as a white cloud trail off both wing tips, line 2 fades under it",
+     "vfx": "Cloud-trail letters",
+     "sfx": "Chime",
+     "draw": [
+      {
+       "t": "bars"
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.6,
+       "s": 0.28,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.22,
+       "v": "CHAPTER 1: FIRST FLIGHT",
+       "s": 0.075,
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "b": 0.6
+      },
+      {
+       "t": "text",
+       "x": 0.5,
+       "y": 0.32,
+       "v": "Save the lost pets",
+       "s": 0.05,
+       "c": "#ffd23f",
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "a": 0.5,
+       "b": 0.9
+      }
+     ]
+    },
+    {
+     "n": "Hand over control",
+     "d": 0.6,
+     "shot": "Swing back to the chase cam",
+     "act": "Nods to the camera, banks into a turn",
+     "ui": "Bars and title slide out together; steer hint pops by the thumbstick",
+     "vfx": "-",
+     "sfx": "Whoosh",
+     "draw": [
+      {
+       "t": "bars",
+       "h": 0.09,
+       "to": {
+        "h": 0
+       }
+      },
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.6,
+       "s": 0.28,
+       "wings": "#8fd3ff",
+       "pose": "fly",
+       "rot": 60,
+       "open": 1,
+       "back": true,
+       "to": {
+        "rot": 85
+       }
+      },
+      {
+       "t": "pill",
+       "x": 0.18,
+       "y": 0.8,
+       "v": "DRAG TO STEER",
+       "s": 0.045,
+       "c": "#9dff3c",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.4,
+       "e": "back"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hub-tour",
+   "name": "Hub tour fly-through",
+   "bg": "hub",
+   "code": "src/client/Tutorial/TutorialCine.luau (StartTour, shots from WorldConfig)",
+   "trigger": "First arrival in the hub during the tutorial",
+   "status": "OK",
+   "verdict": "Short and skippable; the plan lets the player point the way so the camera follows a person, not a rail.",
+   "now": "One camera fly-through: over the plaza toward the Launch Pad and its gate, a glide past the Wing Shop and Daily Gift, a cut to the player's own pen, then a short dip to black under which the camera goes back to the player. A caption chip names each stop. Any key, click, tap, walking, a window or Reduced Motion ends it at once.",
+   "plan": "The player lands on the plaza and looks around. They point at the Launch Pad and the camera whips from the hand to the pad, where its name chip pops on the pad itself. They glance left and right and the camera pans with each glance onto the Wing Shop and the Daily Gift, each chip popping on the stand as it is looked at. They jog to their empty pen and pat the pedestal ('save pets to fill it'), then turn to the camera with a thumbs up as control returns.",
+   "beats": [
+    {
+     "n": "Land and look round",
+     "d": 0.8,
+     "shot": "Low behind the player",
+     "act": "Lands on the plaza, looks left and right",
+     "ui": "-",
+     "vfx": "Dust ring",
+     "sfx": "Landing thump",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "back": true,
+       "kf": {
+        "look": [
+         [
+          0,
+          -1
+         ],
+         [
+          0.6,
+          1
+         ],
+         [
+          1,
+          0
+         ]
+        ]
+       }
+      },
+      {
+       "t": "dust",
+       "x": 0.5,
+       "y": 0.84,
+       "r": 0.15
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Point at the pad",
+     "d": 1.4,
+     "shot": "Whip from the hand to the pad, then hold",
+     "act": "Points at the Launch Pad",
+     "ui": "LAUNCH PAD chip pops on the pad itself",
+     "vfx": "Pad glow pulses",
+     "sfx": "Whip whoosh, chip pop",
+     "draw": [
+      {
+       "t": "pad",
+       "x": 0.6,
+       "y": 0.78,
+       "s": 0.5
+      },
+      {
+       "t": "player",
+       "x": 0.2,
+       "y": 0.84,
+       "s": 0.34,
+       "wings": "#8fd3ff",
+       "pose": "point",
+       "look": 1
+      },
+      {
+       "t": "arrow",
+       "x": 0.3,
+       "y": 0.6,
+       "x2": 0.55,
+       "y2": 0.7,
+       "cv": -0.2
+      },
+      {
+       "t": "pill",
+       "x": 0.6,
+       "y": 0.6,
+       "v": "LAUNCH PAD",
+       "s": 0.045,
+       "c": "#5ee6ff",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.4,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Glance at the stands",
+     "d": 1.4,
+     "shot": "Pans with each glance",
+     "act": "Glances left, then right",
+     "ui": "WING SHOP pops on the left stand as it is looked at, DAILY GIFT on the right",
+     "vfx": "-",
+     "sfx": "Chip pops",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "kf": {
+        "look": [
+         [
+          0,
+          0
+         ],
+         [
+          0.2,
+          -1
+         ],
+         [
+          0.55,
+          -1
+         ],
+         [
+          0.7,
+          1
+         ],
+         [
+          1,
+          1
+         ]
+        ]
+       }
+      },
+      {
+       "t": "ui",
+       "x": 0.15,
+       "y": 0.62,
+       "w": 0.18,
+       "h": 0.16,
+       "v": "WING SHOP",
+       "c": "#5ee6ff",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.15,
+       "b": 0.35,
+       "e": "back"
+      },
+      {
+       "t": "box",
+       "x": 0.85,
+       "y": 0.7,
+       "s": 0.14
+      },
+      {
+       "t": "pill",
+       "x": 0.85,
+       "y": 0.5,
+       "v": "DAILY GIFT",
+       "s": 0.04,
+       "c": "#ffd23f",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "a": 0.7,
+       "b": 0.9,
+       "e": "back"
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Your pen",
+     "d": 1.4,
+     "shot": "Whip-pan to the pen, slow push in",
+     "act": "Jogs to the empty pen, crouches and pats the pedestal",
+     "ui": "YOUR PEN chip, then 'save pets to fill it' under it",
+     "vfx": "-",
+     "sfx": "Pat, soft chime",
+     "draw": [
+      {
+       "t": "ring",
+       "x": 0.6,
+       "y": 0.84,
+       "r": 0.18,
+       "flat": true,
+       "c": "#9dff3c"
+      },
+      {
+       "t": "player",
+       "x": 0.42,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "crouch",
+       "look": 1
+      },
+      {
+       "t": "pill",
+       "x": 0.6,
+       "y": 0.5,
+       "v": "YOUR PEN",
+       "s": 0.045,
+       "c": "#9dff3c",
+       "sc": 0,
+       "to": {
+        "sc": 1
+       },
+       "b": 0.3,
+       "e": "back"
+      },
+      {
+       "t": "text",
+       "x": 0.6,
+       "y": 0.62,
+       "v": "save pets to fill it",
+       "s": 0.04,
+       "al": 0,
+       "to": {
+        "al": 1
+       },
+       "a": 0.4,
+       "b": 0.7
+      }
+     ],
+     "bg": "hub"
+    },
+    {
+     "n": "Thumbs up",
+     "d": 0.6,
+     "shot": "Settles behind the player",
+     "act": "Turns to the camera, thumbs up",
+     "ui": "Bars out, hub HUD back",
+     "vfx": "-",
+     "sfx": "-",
+     "draw": [
+      {
+       "t": "player",
+       "x": 0.5,
+       "y": 0.84,
+       "s": 0.36,
+       "wings": "#8fd3ff",
+       "pose": "cheer",
+       "face": "smile"
+      },
+      {
+       "t": "bars",
+       "h": 0.09,
+       "to": {
+        "h": 0
+       }
+      }
+     ],
+     "bg": "hub"
+    }
+   ]
+  }
+ ]
+}

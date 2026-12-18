@@ -59,6 +59,13 @@ def main():
             if studio.run(LP + "return tostring(p:GetAttribute('DataLoaded'))", "Client").strip().endswith("true"):
                 break
             time.sleep(2)
+        # Day 22: Play starts a new save, whose first run (intro flight, fall, rescue) refuses QACine: wait for the hub
+        for _ in range(60):
+            st = studio.run(LP + "return tostring(p:GetAttribute('ActiveState')) .. '|' .. tostring(p:GetAttribute('IntroPending')) "
+                            ".. '|' .. tostring(p:GetAttribute('CineState'))", "Client").strip().splitlines()[-1:]
+            if st and st[0].startswith("Hub|") and "|true" not in st[0]:
+                break
+            time.sleep(3)
         time.sleep(3)
         # off the launch pad, into the open plaza (ui_shots does the same)
         studio.run("local p = game:GetService('Players'):GetPlayers()[1] p.Character:PivotTo(CFrame.new(60, 6, -60)) return 1", "Server")
