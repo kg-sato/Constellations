@@ -42,7 +42,7 @@ local Impact = require(script.Parent:WaitForChild("UI"):WaitForChild("Impact"))
 local HUDController = {}
 
 local C = UITheme.Colors
-local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true, Flap = true }
+local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true, ReturnToHub = true, TriggerSalute = true, Flap = true, ChooseRescue = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local EDGE = 0.0185 -- Day 16: Snipe's side margin in layout units (A_541)

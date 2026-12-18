@@ -56,6 +56,9 @@ end
 
 local WakeSets = require((PetsFolder :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local WakeReveal = require((PetsFolder :: Instance):WaitForChild("WakeReveal", 10) :: ModuleScript) :: any
+local RescueUI = require((script.Parent :: Instance):WaitForChild("UI"):WaitForChild("RescueUI", 10) :: ModuleScript) :: any
+-- Day 20 (Fly & Save Pets): the rescue offers' results by run id (PetDropReveal { Phase = "Result" }), for WakeReveal
+local rescueResults: { [string]: any } = {}
 
 local M = {}
 
@@ -252,6 +255,8 @@ end
 
 local function cleanup(landingCF: CFrame)
 	grade(nil, 0)
+	RescueUI.Hide(true)
+	RescueUI.HideCallBack(true)
 	if type(LightingFx.SuspendClockHold) == "function" then
 		LightingFx.SuspendClockHold(false, 0)
 	end
@@ -791,7 +796,7 @@ local function finish(e: Ending)
 		end))
 	end
 	local auto = autoContinue()
-	if e.pets == 0 then
+	if e.pets == 0 and type(payload.Rescue) ~= "table" then
 		State.Toast("Info", { Text = "No pet this time. Fly further to find pets!" })
 	end
 	mark("summary")
@@ -892,6 +897,7 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 		end))
 	end
 	local started = false
+	table.clear(rescueResults) -- this run's result comes after its offer, which comes after this
 	local W = WakeReveal.New({
 		state = State, pvc = pvc, stage = RevealStage, camera = cam, fc = flightModule(), ui = uiCall, direct = direct == true, reduced = reduced,
 		from = landingCF.Position, spot = WorldConfig.WakeSpot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
@@ -904,6 +910,24 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 		end,
 		clearSkip = function()
 			skipped = false
+		end,
+		result = function(runId: string): any?
+			return rescueResults[runId]
+		end,
+		choose = function(runId: string, slots: { string })
+			if hubAction then
+				hubAction:FireServer("ChooseRescue", { RunId = runId, Slots = slots })
+			end
+		end,
+		buy = function()
+			if hubAction then
+				hubAction:FireServer("PromptPurchase", { Kind = "Product", Key = "SaveAllThree" })
+			end
+		end,
+		-- the AutoTest flight picks by itself; the AutoSkip setting does not: the choice is the game, not a cutscene
+		auto = function(): boolean
+			local at = localPlayer():GetAttribute("AutoTest")
+			return type(at) == "string" and at ~= ""
 		end,
 		-- the rarest pet's rarity lights the place (gold hour, moonlight, void); nil = back to the section's own light
 		light = function(rar: any?, seconds: number)
@@ -2038,9 +2062,32 @@ function M.PlayReveal(payload: Payload, landingCF: CFrame, direct: boolean?)
 	end
 end
 
+-- Day 20 (Fly & Save Pets): PetDropReveal { Phase = "Result" } from FlightClient. A pick's (or the timeout's) result
+-- waits here for the running wake-up; a call-back's brings the runaways back to the scene, or says so in the hub.
+function M.RescueResult(msg: any)
+	if type(msg) ~= "table" or type(msg.RunId) ~= "string" then
+		return
+	end
+	if msg.How ~= "CallBack" then
+		rescueResults[msg.RunId] = msg
+		return
+	end
+	RescueUI.HideCallBack()
+	local n = if type(msg.Saved) == "table" then #msg.Saved else 0
+	if State then
+		State.Toast("Info", { Text = string.format("Called back! +%d pet%s saved", n, if n == 1 then "" else "s") })
+	end
+	local f = activeFall :: any
+	if f and f.wake and type(f.wake.CallBack) == "function" then
+		f.wake.CallBack(msg)
+	end
+end
+
 -- Stops a running reveal without returning (FlightClient abort: death, server forfeit).
 function M.Abort()
 	cutsceneToken += 1
+	RescueUI.Hide(true)
+	RescueUI.HideCallBack(true)
 	if activeFall then
 		stopFall(activeFall)
 		activeFall = nil
@@ -2089,6 +2136,26 @@ function M.Start(_c: any)
 	-- the player's feet without a flight (IsStudio is false on live servers)
 	if RunService:IsStudio() then
 		local lp = localPlayer()
+		-- Day 20 (tools/rescue_probe.py): QARescueResult = JSON of a PetDropReveal Result, as if the server sent it;
+		-- QARescueTap = "peek:n", "n" or "save" for the running choice (WakeReveal.QATap)
+		lp:GetAttributeChangedSignal("QARescueResult"):Connect(function()
+			local raw = lp:GetAttribute("QARescueResult")
+			if type(raw) == "string" and raw ~= "" then
+				local ok, msg = pcall(function()
+					return game:GetService("HttpService"):JSONDecode(raw)
+				end)
+				if ok then
+					M.RescueResult(msg)
+				end
+			end
+		end)
+		lp:GetAttributeChangedSignal("QARescueTap"):Connect(function()
+			local v = lp:GetAttribute("QARescueTap")
+			local f = activeFall :: any
+			if type(v) == "string" and v ~= "" and f and f.wake and type(f.wake.QATap) == "function" then
+				f.wake.QATap(v)
+			end
+		end)
 		lp:GetAttributeChangedSignal("QAReveal"):Connect(function()
 			local raw = lp:GetAttribute("QAReveal")
 			local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")

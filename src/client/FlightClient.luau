@@ -1328,11 +1328,21 @@ local function onPickupResult(runId: any, _pickupId: any, ok: any, _effect: any)
 	end
 end
 
-local function onReveal(finalS: any, zoneId: any, rolled: any, newIds: any, breakthrough: any, rewards: any)
+local function onReveal(finalS: any, zoneId: any, rolled: any, newIds: any, breakthrough: any, rewards: any, offer: any)
+	if type(finalS) == "table" then -- Day 20 (Fly & Save Pets): a rescue offer's result (CONTRACTS 13), whatever the phase
+		local cs = module("CutsceneClient")
+		if cs and type(cs.RescueResult) == "function" then
+			cs.RescueResult(finalS)
+		end
+		return
+	end
 	if phase ~= "Flying" and phase ~= "Diving" and phase ~= "Landed" then
 		return
 	end
 	revealPayload = {
+		-- the masked rescue offer (sizes and teasers only) and when it came: its Expires counts from then
+		Offer = if type(offer) == "table" and offer.Phase == "Offer" then offer else nil,
+		OfferAt = os.clock(),
 		FinalS = tonumber(finalS) or 0,
 		ZoneId = tonumber(zoneId) or 1,
 		RolledPets = if type(rolled) == "table" then rolled else {},

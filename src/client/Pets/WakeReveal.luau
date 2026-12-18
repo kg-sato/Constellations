@@ -19,6 +19,8 @@ local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") 
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local RevealUI = require(Client:WaitForChild("UI"):WaitForChild("RevealUI") :: ModuleScript) :: any
 local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
+local RescueCages = require((script.Parent :: Instance):WaitForChild("RescueCages", 10) :: ModuleScript) :: any
+local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
 
 local M = {}
 
@@ -47,6 +49,9 @@ export type Env = {
 	from: Vector3, spot: CFrame, band: () -> (number, number), mark: (string) -> (),
 	wait: (seconds: number, stop: any?) -> boolean, -- false = another reveal has taken over
 	hold: number, skipped: () -> boolean, clearSkip: () -> (), light: (rarity: any?, seconds: number) -> (),
+	-- Day 20 (Fly & Save Pets): result = the rescue offer's result once the server has sent it (nil until then); choose
+	-- sends the pick (slots as strings); buy opens the Save All 3 purchase; auto = QA / AutoSkip picks by itself
+	result: (runId: string) -> any?, choose: (runId: string, slots: { string }) -> (), buy: () -> (), auto: () -> boolean,
 }
 
 local function smooth(x: number): number
@@ -417,13 +422,15 @@ function M.New(env: Env): any
 			end
 		end
 	end
-	local function spawnPets(list: { any })
+	-- places: set-space spots to start from (the rescue's cages), facing the player; without them they walk in from far ahead
+	local function spawnPets(list: { any }, places: { Vector3 }?)
 		if not (env.pvc and type(env.pvc.SpawnAerialPet) == "function") then
 			return
 		end
 		for i, data in list do
 			local away = at(0, 0, -40 - 12 * i)
-			local ok, m = pcall(env.pvc.SpawnAerialPet, data, CFrame.lookAt(away, at(0, 0, -20)), 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
+			local from = if places and places[i] then CFrame.lookAt(set * places[i], at(0, 0, 0)) else CFrame.lookAt(away, at(0, 0, -20))
+			local ok, m = pcall(env.pvc.SpawnAerialPet, data, from, 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
 			if ok and m then
 				local _, ext = m:GetBoundingBox()
 				table.insert(pets, { data = data, model = m, ext = ext, len = math.max(ext.X, ext.Z), side = if i % 2 == 0 then -1 else 1,
@@ -439,6 +446,13 @@ function M.New(env: Env): any
 
 	-- the shots of the wake-up ----------------------------------------------------------------------------------------------
 	local eye = Vector3.new(0, 1.2, -2) -- the lying player's eyes; measured once the body lies there
+	-- Day 20 (Fly & Save Pets): the rescue offer's cages (RescueCages), what the waking eyes turn to (set space) and the
+	-- depth of field's focus while the player chooses
+	local cages: any = nil
+	local cageAim: Vector3? = nil
+	local focusAt: Vector3? = nil
+	local cagePlaces: { Vector3 } = {} -- kept past the cages, for a call-back
+	local qaSend: (() -> ())? = nil -- the choice's SAVE, for the Studio QA seam (W.QATap)
 	local noticed = 0 -- 0..1: the eyes turn to the rarest pet
 	local eyeFov = 70
 	local function shotEyes(): (CFrame, number)
@@ -446,6 +460,8 @@ function M.New(env: Env): any
 		local p = pets[1]
 		if p then
 			dir = dir:Lerp((set:PointToObjectSpace(headOf(p)) - eye).Unit, 0.5 + 0.22 * smooth(noticed)).Unit
+		elseif cageAim then -- the cages beyond the head
+			dir = dir:Lerp((cageAim - eye).Unit, 0.55).Unit
 		end
 		-- +Z is up, though the pets stand behind the lying head: so their faces are upright, below the odds
 		local cf = CFrame.lookAt(eye, eye + dir, Vector3.zAxis)
@@ -479,6 +495,19 @@ function M.New(env: Env): any
 		local d = p.stand.Magnitude + 0.5 * p.len
 		local h = math.max(6.5, p.ext.Y + 0.5)
 		return fit(Vector3.new(0, h * 0.5, -d * 0.42), d + 3.5, h, SIDE, rad(9), 45), 45
+	end
+	-- Day 20: the choice, from behind the standing player: them in front, the three cages beyond
+	local function shotChoice(): (CFrame, number)
+		local w, h, z = 8, 6, 0
+		if cages then
+			for i, q in cages.Place do
+				w = math.max(w, 2 * (math.abs(q.X) + cages.Radius[i]) + 1)
+				h = math.max(h, cages.Tall[i] + 2.6) -- the teaser over the cage
+				z += q.Z / #cages.Place
+			end
+		end
+		-- the cages fill the picture; the player stands in front of them, nearer the camera
+		return fit(Vector3.new(0, h * 0.5, z), w, h, rad(8), rad(11), 50), 50
 	end
 	local orbit = 0
 	local function shotPet(p: Pet): () -> (CFrame, number)
@@ -549,70 +578,72 @@ function M.New(env: Env): any
 		end
 	end
 
-	local function wakeCues(): { { any } }
+	local function wakeCues(petsOnly: boolean?): { { any } }
 		local p = pets[1]
 		local list: { { any } } = {}
 		local function put(when: number, fn: () -> ())
 			table.insert(list, { when, fn })
 		end
-		put(0, function()
-			sfx("WakeChime")
-			env.mark("open")
-		end)
-		put(CUT, function() -- the blink: out of the player's head
-			seen(true)
-			look(function(): (CFrame, number) -- a few steps closer than the wide shot, drifting out to it
-				local cf, fov = shotWide()
-				return cf + cf.LookVector * (if calm then 0 else 5 * (1 - outCubic((t - CUT) / 1.2))), fov
-			end, 0)
-			env.mark("wide")
-			if dof then
-				dof.Enabled = true
-			end
-			pose("headUp", 0.3, outCubic)
-			for _, q in pets do
-				env.pvc.SetRevealPose(q.model, "perk", 0.3)
-				if calm then
-					go(q, set * q.stand, 0.3, at(0, 0, 0))
-				else
-					local away = (q.spot - eye) * Vector3.new(1, 0, 1)
-					go(q, set * (q.spot + away.Unit * 1.2), 0.5, at(0, 0, 0), true)
+		if not petsOnly then -- Day 20: the rescue's reveal comes to a player who already stands
+			put(0, function()
+				sfx("WakeChime")
+				env.mark("open")
+			end)
+			put(CUT, function() -- the blink: out of the player's head
+				seen(true)
+				look(function(): (CFrame, number) -- a few steps closer than the wide shot, drifting out to it
+					local cf, fov = shotWide()
+					return cf + cf.LookVector * (if calm then 0 else 5 * (1 - outCubic((t - CUT) / 1.2))), fov
+				end, 0)
+				env.mark("wide")
+				if dof then
+					dof.Enabled = true
 				end
-			end
-		end)
-		put(2.12, function()
-			pose("sitUp", 0.68)
-		end)
-		put(2.8, function()
-			shakeAt = total
-		end)
-		put(3, function()
-			pose("lookBack", 0.22)
-		end)
-		put(3.22, function()
-			pose("kneel", 0.3)
-			turnTowards(PI, 0.75)
-			look(shotTwo, 1.1)
-			for _, q in pets do
-				env.pvc.SetRevealPose(q.model, "stand", 0.3)
-				if not calm then
-					go(q, set * q.stand, 0.8, at(0, 0, 0))
+				pose("headUp", 0.3, outCubic)
+				for _, q in pets do
+					env.pvc.SetRevealPose(q.model, "perk", 0.3)
+					if calm then
+						go(q, set * q.stand, 0.3, at(0, 0, 0))
+					else
+						local away = (q.spot - eye) * Vector3.new(1, 0, 1)
+						go(q, set * (q.spot + away.Unit * 1.2), 0.5, at(0, 0, 0), true)
+					end
 				end
-			end
-		end)
-		put(3.52, function()
-			pose("stand", 0.4, outBack)
-		end)
-		put(3.72, function() -- the wings shake the dust off
-			State.WakePose = "shake"
-			sfx("WingFlap", { Volume = 0.25 })
-		end)
-		put(3.9, function()
-			env.mark("stand")
-		end)
-		put(4.2, function()
-			State.WakePose = "idle"
-		end)
+			end)
+			put(2.12, function()
+				pose("sitUp", 0.68)
+			end)
+			put(2.8, function()
+				shakeAt = total
+			end)
+			put(3, function()
+				pose("lookBack", 0.22)
+			end)
+			put(3.22, function()
+				pose("kneel", 0.3)
+				turnTowards(PI, 0.75)
+				look(shotTwo, 1.1)
+				for _, q in pets do
+					env.pvc.SetRevealPose(q.model, "stand", 0.3)
+					if not calm then
+						go(q, set * q.stand, 0.8, at(0, 0, 0))
+					end
+				end
+			end)
+			put(3.52, function()
+				pose("stand", 0.4, outBack)
+			end)
+			put(3.72, function() -- the wings shake the dust off
+				State.WakePose = "shake"
+				sfx("WingFlap", { Volume = 0.25 })
+			end)
+			put(3.9, function()
+				env.mark("stand")
+			end)
+			put(4.2, function()
+				State.WakePose = "idle"
+			end)
+		end
 		if not p then
 			return list
 		end
@@ -804,7 +835,7 @@ function M.New(env: Env): any
 			env.pvc.StepReveal(dt)
 		end
 		if dof and dof.Enabled and last then
-			local d = (last.Position - at(0, 2, -1)).Magnitude
+			local d = (last.Position - (if focusAt then set * focusAt else at(0, 2, -1))).Magnitude
 			dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = d, 0.6 * d, 0.35, 0.2
 		end
 		local cam = workspace.CurrentCamera
@@ -813,7 +844,15 @@ function M.New(env: Env): any
 			for _, p in pets do
 				table.insert(seeing, feetOf(p) + UP * (0.5 * p.ext.Y))
 			end
+			if cages then
+				for i, q in cages.Place do
+					table.insert(seeing, set * (q + UP * (0.5 * cages.Tall[i])))
+				end
+			end
 			WakeSets.Clear(if W.Phase ~= "end" and last then last.Position else cam.CFrame.Position, seeing, if vT < 0.1 then 1 else dt)
+		end
+		if cages then
+			cages.Step(dt)
 		end
 		WakeSets.Step(dt)
 		RevealBeats.Step(dt)
@@ -921,6 +960,20 @@ function M.New(env: Env): any
 		seen(false)
 		spawnPets(list)
 		W.Pets = #list
+		-- Day 20 (owner: "Fly & Save Pets"): a rescue offer wakes the player to three trapped silhouettes instead
+		local offer: any = payload.Offer
+		if type(offer) ~= "table" or type(offer.Slots) ~= "table" or #offer.Slots == 0 or type(offer.RunId) ~= "string" then
+			offer = nil
+		end
+		if offer then
+			cages = RescueCages.New(set, offer.Slots, calm, sfx)
+			cagePlaces = table.clone(cages.Place)
+			local c = Vector3.zero
+			for _, q in cages.Place do
+				c += q
+			end
+			cageAim = c / #cages.Place + UP * 3
+		end
 		effects(true)
 		local top = pets[1]
 		local face = Vector3.new(eye.X, 0, eye.Z)
@@ -932,7 +985,7 @@ function M.New(env: Env): any
 			env.pvc.SetRevealPose(p.model, "lean", 0.05, leanOf(p))
 			go(p, set * p.spot, 0.25, set * face)
 		end
-		eyeFov = if tallest > 9 then 84 elseif #pets >= 3 then 78 else 70
+		eyeFov = if offer then 74 elseif tallest > 9 then 84 elseif #pets >= 3 then 78 else 70
 		look(shotEyes, 0)
 		local hold = if cut then 0.35 else cfg.Black
 		if top then
@@ -983,6 +1036,182 @@ function M.New(env: Env): any
 			return nil
 		end
 
+		-- Day 20 (owner: "Fly & Save Pets"): the choice. The player stands (whatever a skip left) facing the three cages;
+		-- hovering or tapping one peeks at its teaser, tapping picks it, SAVE sends the pick. The server answers with
+		-- what all three were (its timeout answers if nobody picks): the saved cages shatter and their pets come to the
+		-- player with the usual reveal, the others crumble and their pets run off.
+		if offer then
+			env.ui("SetSkipVisible", false)
+			env.clearSkip()
+			cues = {}
+			W.Phase, t = "rescue", 0
+			seen(false) -- the choice is through the player's eyes: their own wings would hide the cages
+			lidsAt = 1
+			env.ui("Lids", 1)
+			if blur then
+				blur.Size = 0
+			end
+			if tint then
+				tint.Brightness = 0
+			end
+			State.WakePose = "idle"
+			strokeAt, waveAt = math.huge, math.huge
+			pose("stand", 0.3)
+			turnTowards(PI, 0.3)
+			focusAt = cageAim
+			if dof then
+				dof.Enabled = true
+			end
+			look(shotChoice, if calm then 0.8 else 1.1)
+			env.mark("choice")
+			local maxPicks = math.clamp(math.floor(tonumber(offer.MaxPicks) or 1), 1, #cages.Place)
+			local picks: { number } = {}
+			local sent = false
+			local function send()
+				if sent or #picks == 0 then
+					return
+				end
+				sent = true
+				local slots: { string } = {}
+				for _, i in picks do
+					table.insert(slots, tostring(i))
+				end
+				env.choose(offer.RunId, slots)
+				RescueUI.Hide()
+				sfx("RevealPop", { Volume = 0.45 })
+			end
+			qaSend = send
+			cages.OnTap = function(i: number)
+				if sent then
+					return
+				end
+				local k = table.find(picks, i)
+				if k then
+					table.remove(picks, k)
+					cages.SetPicked(i, false)
+				else
+					if #picks >= maxPicks then
+						cages.SetPicked(table.remove(picks, 1) :: number, false)
+					end
+					table.insert(picks, i)
+					cages.SetPicked(i, true)
+				end
+				RescueUI.SetPicked(#picks)
+				sfx("PickupChime", { Volume = 0.3 })
+			end
+			local life = tonumber(offer.Expires) or 30
+			RescueUI.Show({ MaxPicks = maxPicks, SaveAll = offer.SaveAllOffered == true, Tutorial = offer.Tutorial == true,
+				Deadline = (tonumber(payload.OfferAt) or os.clock()) + life, OnSave = send, OnSaveAll = env.buy })
+			if env.auto() then -- QA: the first cage, after a look (captures, and time for a test receipt)
+				task.delay(8, function()
+					if not sent and not dead and cages and cages.OnTap then -- not once a Save All 3 has answered
+						cages.OnTap(1)
+						send()
+					end
+				end)
+			end
+			local result: any = nil
+			if not env.wait(life + 10, function()
+				result = env.result(offer.RunId)
+				return result ~= nil
+			end) then
+				return nil
+			end
+			RescueUI.Hide()
+			cages.OnTap = nil
+
+			-- what they were
+			local saved: { any } = {}
+			local gone: { any } = {}
+			for i, d in (if type(result) == "table" and type(result.Pets) == "table" then result.Pets else {}) :: { any } do
+				if type(d) == "table" and type(d.SpeciesId) == "string" and cages.Place[i] then
+					table.insert(if d.Saved then saved else gone, { slot = i, data = d })
+				end
+			end
+			local function rarOf(d: any): any
+				return PetsConfig.Rarities[d.Rarity] or PetsConfig.Rarities.Common
+			end
+			table.sort(saved, function(a: any, b: any): boolean -- rarest first, as a landing's pets
+				local ta, tb = rarOf(a.data).Tier, rarOf(b.data).Tier
+				if ta ~= tb then
+					return ta > tb
+				end
+				return (tonumber(a.data.OneIn) or 0) > (tonumber(b.data.OneIn) or 0)
+			end)
+			local savedList: { any } = {}
+			local places: { Vector3 } = {}
+			for k, q in saved do
+				savedList[k], places[k] = q.data, cages.Place[q.slot]
+				cages.Open(q.slot, true, rarOf(q.data).Color)
+			end
+			spawnPets(savedList, places)
+			W.Pets = #pets
+			for _, g in gone do
+				local d, slot = g.data, g.slot
+				task.delay(0.35, function()
+					if dead or not cages then
+						return
+					end
+					local shown = LuckMath.ShownOneIn(tonumber(d.OneIn) or 1, d)
+					cages.Open(slot, false, rarOf(d).Color, "1 in " .. RescueCages.Commas(shown))
+					local p0 = cages.Place[slot]
+					local from = set * p0
+					local ok, m = pcall(env.pvc.SpawnAerialPet, d, CFrame.lookAt(from, at(0, 0, 0)), 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
+					if ok and m then
+						task.delay(0.8, function() -- it looks at the player once, then runs for it
+							if dead then
+								return
+							end
+							local side = if p0.X < -0.5 then -1 elseif p0.X > 0.5 then 1 else (if math.random() < 0.5 then -1 else 1)
+							local to = at(p0.X + side * 40, 0, p0.Z - 60)
+							env.pvc.RevealWalkTo(m, to, 2.4, to + (to - from).Unit * 10)
+						end)
+					end
+				end)
+			end
+			sfx(if #gone > 0 and #saved == 0 then "UIError" else "RevealPop", { Volume = 0.3 })
+			payload.RolledPets = savedList
+			payload.NewIndexIds = if type(result) == "table" and type(result.NewIds) == "table" then result.NewIds else {}
+			payload.Rescue = { RunId = offer.RunId, Gone = #gone, CallBack = offer.SaveAllOffered == true and offer.Tutorial ~= true and #gone > 0 }
+			if payload.Rescue.CallBack then -- as they run: "CALL THEM BACK", through the reveal into the summary
+				task.delay(1.4, function()
+					if not dead then
+						RescueUI.ShowCallBack(math.max(3, (tonumber(PetsConfig.Rescue.CallBack) or 8) - 2.5), env.buy)
+					end
+				end)
+			end
+			arc(Vector3.zero, 2.6, false)
+			local list2 = if #pets > 0 then wakeCues(true) else {}
+			table.insert(list2, { 0.55, function()
+				for _, q in pets do
+					env.pvc.SetRevealPose(q.model, "stand", 0.3)
+					go(q, set * q.stand, 1.4, at(0, 0, 0))
+				end
+				if #pets > 0 then -- the saved pets walk to the player: the side shot of the two, as after a wake
+					look(shotTwo, if calm then 0.8 else 1.3)
+				end
+			end })
+			table.insert(list2, { 0.85, function()
+				seen(true) -- the camera has left the player's back
+			end })
+			table.insert(list2, { 1.8, function()
+				focusAt = nil
+			end })
+			t = 0 -- the reveal's clock starts at the result
+			run(list2, 0)
+			top = pets[1]
+			if not top then -- nothing saved (no answer, or the session lost its data): a short look at the empty cages
+				setAt, afterSet = 2.2, 0
+			end
+			stop = setAt
+			env.ui("SetSkipVisible", true)
+			if not env.wait(stop + 2, function()
+				return t >= stop or env.skipped()
+			end) then
+				return nil
+			end
+		end
+
 		-- the rarest pet's moment (Day 13: the others no longer get a look each; their cards came with its card)
 		if top and not env.skipped() then
 			local extra = cfg.Extra[top.rar.Tier] or 0
@@ -1012,6 +1241,11 @@ function M.New(env: Env): any
 	-- the others on the other. W.Reach and W.Focus are for the summary's framing.
 	function W.Settle()
 		cues = {}
+		if cages then
+			cages.Destroy()
+			cages, cageAim, focusAt = nil, nil, nil
+		end
+		RescueUI.Hide(true)
 		W.Phase = "end"
 		RevealBeats.Stop(0.5)
 		seen(true)
@@ -1046,6 +1280,53 @@ function M.New(env: Env): any
 		end
 	end
 
+	-- Studio QA seam (CutsceneClient QARescueTap, tools/rescue_probe.py): "peek:n" peeks at cage n, "n" taps it, "save"
+	-- presses SAVE
+	function W.QATap(v: string)
+		local peek = tonumber(string.match(v, "^peek:(%d)$"))
+		local n = tonumber(v)
+		if cages and peek then
+			cages.Peek(peek)
+		elseif cages and n and cages.OnTap then
+			cages.Peek(n)
+			cages.OnTap(n)
+		elseif v == "save" and qaSend then
+			qaSend()
+		end
+	end
+
+	-- Day 20: a paid call-back saved the pets that ran away (msg = PetDropReveal Result, How "CallBack"): they come back
+	-- from their cages' places to stand beside the player, with a burst each
+	function W.CallBack(msg: any)
+		if dead or type(msg) ~= "table" or type(msg.Pets) ~= "table" or type(msg.Saved) ~= "table" then
+			return
+		end
+		local back: { any } = {}
+		local from: { Vector3 } = {}
+		for _, slot in msg.Saved do
+			local d = msg.Pets[slot]
+			if type(d) == "table" and type(d.SpeciesId) == "string" and cagePlaces[slot] then
+				table.insert(back, d)
+				table.insert(from, cagePlaces[slot])
+			end
+		end
+		local n0 = #pets
+		spawnPets(back, from)
+		W.Pets = #pets
+		for k = n0 + 1, #pets do
+			local q = pets[k]
+			local side = if (k - n0) % 2 == 1 then 1 else -1
+			local to = Vector3.new(side * (W.Reach + 1.5 + 0.5 * q.ext.X), 0, 1.5)
+			W.Reach = math.max(W.Reach, math.abs(to.X) + 0.5 * q.ext.X)
+			W.Tall = math.max(W.Tall, q.ext.Y)
+			pcall(env.pvc.PlayRevealBurst, set * (from[k - n0] + UP), q.data.Rarity)
+			env.pvc.SetRevealPose(q.model, "stand", 0.2)
+			go(q, set * to, 1.6, set * (to + Vector3.zAxis * 20))
+		end
+		env.ui("Flash", GOLD, 0.25)
+		sfx("RevealLegendary", { Volume = 0.5 })
+	end
+
 	function W.Stop()
 		if dead then
 			return
@@ -1060,6 +1341,11 @@ function M.New(env: Env): any
 			deckFolder:Destroy()
 		end
 		WakeSets.Hide()
+		if cages then
+			cages.Destroy()
+			cages = nil
+		end
+		RescueUI.Hide(true)
 		sfx("FallWind", { Stop = true })
 		sfx("AmbienceHub", { Stop = true })
 		State.WakePose, State.FallVel, State.BodyPosed = nil, nil, nil
