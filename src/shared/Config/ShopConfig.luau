@@ -6,7 +6,7 @@
 -- RandomLuck = true marks items that change random pet odds (Paid Random Items policy: blocked server-side while
 -- RandomItemsRestricted is true; the worded "Odds" button and the Drop Odds page were removed on Day 18 at the owner's
 -- request, so check the policy's odds-disclosure rule before any of these gets a real Id). MultiPet (more random rolls) and InstantOverdrive (Overdrive
--- adds luck) count too.
+-- adds luck) count too. So does SaveAllThree: it sells pets of a rescue offer that the player sees only as silhouettes.
 
 export type PassDef = { Key: string, Id: number, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
 export type ProductDef = { Key: string, Id: number, Name: string, PriceRobux: number, Desc: string, RandomLuck: boolean }
@@ -14,7 +14,9 @@ export type ProductDef = { Key: string, Id: number, Name: string, PriceRobux: nu
 local ShopConfig = {}
 
 ShopConfig.Passes = {
-	{ Key = "MultiPet", Id = 0, Name = "+2 Pet Drops", PriceRobux = 399, Desc = "Roll 3 pets every landing (4 after Section 5).", RandomLuck = true },
+	-- Fly & Save Pets: the pass saves all 3 pets of every landing's rescue offer (PassPerks.MultiPet.MaxPicks). While
+	-- PetsConfig.RescueOffer is false it still adds its old 2 rolls a landing (PassPerks.MultiPet.ExtraPets).
+	{ Key = "MultiPet", Id = 0, Name = "Always Save All 3", PriceRobux = 399, Desc = "Rescue all 3 pets on every landing.", RandomLuck = true },
 	{ Key = "VIP", Id = 0, Name = "VIP", PriceRobux = 299, Desc = "+25% Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
 	{ Key = "DoubleStardust", Id = 0, Name = "2x Stardust", PriceRobux = 249, Desc = "Doubles all Stardust gains.", RandomLuck = false },
 	{ Key = "DoubleWingPower", Id = 0, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
@@ -26,11 +28,16 @@ ShopConfig.Products = {
 	{ Key = "LuckPotion15", Id = 0, Name = "15-Min +100% Luck Potion", PriceRobux = 49, Desc = "+100% Luck for 15 minutes.", RandomLuck = true },
 	{ Key = "StarterBundle", Id = 0, Name = "Starter Bundle", PriceRobux = 79, Desc = "Wing Tier 2 + a Rare pet + 15 min Luck Potion.", RandomLuck = true },
 	{ Key = "ServerSkyEvent", Id = 0, Name = "Server Sky Event (15m)", PriceRobux = 99, Desc = "Starts a random Major Sky Event for everyone in this server.", RandomLuck = true },
+	-- Fly & Save Pets: bought on the landing's choice bar (or just after, to call back the pets that ran away). A
+	-- receipt that finds no rescue to apply to is kept as a credit (profile SaveAllCredits) for the next landing.
+	{ Key = "SaveAllThree", Id = 0, Name = "Save All 3", PriceRobux = 19, Desc = "Rescue all 3 pets on this landing", RandomLuck = true },
 } :: { ProductDef }
 
 -- Pass perks (read by LuckMath / HubServer / PetGachaServer)
 ShopConfig.PassPerks = {
-	MultiPet = { ExtraPets = 2 },
+	-- MaxPicks: pets saved from a rescue offer. ExtraPets: the old +2 rolls, read only while PetsConfig.RescueOffer is
+	-- false; delete it with that flag.
+	MultiPet = { MaxPicks = 3, ExtraPets = 2 },
 	VIP = { LuckAdd = 0.25, Pedestals = 1 },
 	DoubleStardust = { StardustMult = 2 },
 	DoubleWingPower = { WingPowerMult = 2 },

@@ -16,7 +16,7 @@ return {
 	EquippedWingTier = 1,
 
 	-- capacities
-	MultiPetTier = 1, -- pets per landing: 1 base -> 2 (Section 5 milestone) -> +2 MultiPet pass
+	MultiPetTier = 1, -- pets per landing: 1 base -> 2 (Section 5 milestone) -> +2 MultiPet pass; with PetsConfig.RescueOffer: pets saved from a landing's 3 (the pass saves all 3)
 	BagCapacity = 50, -- 50 -> 100 (Stardust upgrade) -> +100 (pass, future)
 	MaxPedestals = 4, -- 4 -> 10 (milestones S2/S4/S6, first index clear, Stardust upgrade, VIP)
 
@@ -41,6 +41,7 @@ return {
 	-- purchases (idempotent ProcessReceipt): Receipts[purchaseId] = { ProductId, Unix }; ReceiptOrder FIFO cap 100
 	Receipts = {},
 	ReceiptOrder = {},
+	SaveAllCredits = 0, -- paid "Save All 3" (ShopConfig SaveAllThree) not used yet: each makes one landing save all 3 pets
 
 	-- progression
 	ClaimedMilestones = {}, -- [zoneId as string] = true (first-time breakthroughs)

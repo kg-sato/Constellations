@@ -52,6 +52,7 @@ local SNAPSHOT_KEYS = {
 	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
 	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
+	"SaveAllCredits",
 }
 local IS_SNAPSHOT_KEY: { [string]: boolean } = {}
 for _, k in SNAPSHOT_KEYS do
@@ -257,6 +258,7 @@ local function sanitize(data: any): number
 	data.GuaranteedMinTier = math.min(math.floor(data.GuaranteedMinTier), #PetsConfig.RarityOrder)
 	data.RestedSeconds = math.min(data.RestedSeconds, EventsConfig.Rested.CapSeconds)
 	data.PetUidCounter = math.floor(data.PetUidCounter)
+	data.SaveAllCredits = math.floor(data.SaveAllCredits) -- the loop above already made it finite and not negative
 
 	for _, f in MAP_FIELDS do
 		stringKeys(data[f])

@@ -75,12 +75,26 @@ end
 local actions = { "Flap", "BuyWing", "EquipWing", "EquipPet", "UnequipPet", "MergePets", "SetPedestals", "CollectSlot",
 	"CollectAll", "ClaimDaily", "ActivateOverdrive", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute",
 	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "EquipBest", "Train", "SetFtueStep",
-	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo" }
+	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue" }
 for _, act in actions do
 	for _, b in BAD do
 		fire(hub, act, b)
 	end
 	task.wait()
+end
+-- Fly & Save Pets: ChooseRescue with payloads shaped like a real pick. No rescue is open in the hub and none of these
+-- names a run of this player, so none may save a pet: a made-up or oversized run id, every slot, duplicates, slots out
+-- of range, number slots (RemoteValidator lets only strings through), a Save All claim and pets named outright.
+local RESCUE_BAD = { { RunId = "run", Slots = { "1" } }, { RunId = "run", Slots = { "1", "2", "3" } }, { RunId = "run", Slots = { "1", "1" } },
+	{ RunId = "run", Slots = { "0", "4", "-1" } }, { RunId = "run", Slots = { "1", "2", "3", "1", "2", "3" } }, { RunId = "run", Slots = { 1, 2, 3 } },
+	{ RunId = "run", Slots = "123" }, { RunId = "run", Slots = 7 }, { RunId = "run" }, { Slots = { "1" } }, { RunId = big, Slots = { "1" } },
+	{ RunId = nan, Slots = { nan } }, { RunId = "run", Slots = { "1" }, SaveAll = true, MaxPicks = 3, Credit = true },
+	{ RunId = "run", Slots = { "NebulaDragon" }, SpeciesId = "NebulaDragon", Rarity = "Secret" }, { RunId = "", Slots = {} } }
+for _ = 1, 3 do
+	for _, b in RESCUE_BAD do
+		fire(hub, "ChooseRescue", b)
+	end
+	task.wait(0.3)
 end
 -- spam burst: 300 calls as fast as possible
 for i = 1, 300 do

@@ -200,6 +200,17 @@ PetsConfig.RevealStyle = "Wake"
 -- Day 13: PerExtraPet 0, every pet's card shows at once (no look at each extra pet any more)
 PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7 }, SecretBlack = 0.8 }
 
+-- Fly & Save Pets (owner, 2026-12-18): a landing no longer hands its pets out. The server rolls three, shows them as
+-- masked silhouettes (a size and a teaser "1 in N", nothing that names the pet) and saves only the ones the player
+-- rescues: PetGachaServer.OfferLanding, HubAction "ChooseRescue", docs/CONTRACTS.md section 13. false = a landing rolls
+-- and saves its pets as before.
+PetsConfig.RescueOffer = false
+-- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing (the fall and the wake-up
+-- play inside it). TeaserMin..TeaserMax: the share of the shown "1 in N" (LuckMath.ShownOneIn) a silhouette's teaser
+-- stops at. CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets
+-- that ran away.
+PetsConfig.Rescue = { Slots = 3, Seconds = 30, TeaserMin = 0.35, TeaserMax = 0.70, CallBack = 8 }
+
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,
 	CloudPuppy = 4.30, SkyUnicorn = 4.66, ThunderOwl = 3.29, StarHamster = 3.55, AlienJelly = 3.89, GoldenRobin = 4.17,

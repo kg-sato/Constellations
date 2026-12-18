@@ -69,7 +69,7 @@ Server -> Client:
 | `LaunchConfirmed` | `(runId, pickupSeed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds)` |
 | `LaunchRejected` | `(reason: string)` |
 | `PickupResult` | `(runId, pickupId, ok: boolean, effect: { Kind = "Ring"\|"Stardust"\|"RunLuck", Amount, NewMaxS }?)` |
-| `PetDropReveal` | `(finalS, zoneId, rolledPets: { RolledPet }, newIndexIds: { string }, breakthroughReward: table?, rewards: { Stardust, WingPower })` |
+| `PetDropReveal` | `(finalS, zoneId, rolledPets: { RolledPet }, newIndexIds: { string }, breakthroughReward: table?, rewards: { Stardust, WingPower })`. With `PetsConfig.RescueOffer` (section 13): the landing sends empty `rolledPets` / `newIndexIds` and a 7th argument `offer` (`Phase = "Offer"`), and later messages are one table, `({ Phase = "Result", ... })` |
 | `WorldEventUpdate` | `({ activeEvent: string?, endsAtUnix, surgeZoneId: number?, surgeEndsAtUnix, personalBoost: { Name, LuckAdd, EndsAtUnix }? })` |
 | `PlayerSaluted` | `(sourcePlayer: Player, boosted: boolean)` |
 | `Notify` | `(kind: string, data: table)` kinds: `ClosestUpgrade`, `Breakthrough`, `RareDrop` (`{ Name, UserId, SpeciesId, Rarity, SizeTier, MutMod, OneIn }`: to everyone for Legendary+ or 1 in `RareDrop.Server`+, to the roller alone from 1 in `RareDrop.Own`; LuckBanner or a toast), `Error`, `Info`, `Reward` |
@@ -100,8 +100,9 @@ Server -> Client:
 | `SetFtueStep` | `{ Step: number }` (monotonic, max +1 per call) |
 | `SetSettings` | `{ HudMode?, ReducedMotion?, AutoSkip?, MusicOn? }` |
 | `TeleportTo` | `{ Station: "WingShop" \| "Train" }` (hub only, one per 2 s; Day 9; Day 15: "Train" = onto the own training vent; Day 19: "WingShop" = 9 studs in front of `WorldConfig.StationCFrame`) |
-| `ReturnToHub` | nil (FlightServer, S2) |
-| `PromptPurchase` | `{ Kind = "Pass"\|"Product", Key: string }` (MonetizationServer: policy check, then server-side prompt) |
+| `ReturnToHub` | nil (FlightServer, S2). While a rescue offer is open it is the offer's "Skip": the fallback's pets are saved first (section 13) |
+| `ChooseRescue` | `{ RunId: string, Slots: { "1"\|"2"\|"3" } }` (FlightServer; section 13): the pets to save from this landing's rescue offer, 1..`MaxPicks` different slots. Slots travel as strings because RemoteValidator's payload arrays carry strings only; answers `{ RunId }`, or `reason` `"Bad request"` / `"Too late"` |
+| `PromptPurchase` | `{ Kind = "Pass"\|"Product", Key: string }` (MonetizationServer: policy check, then server-side prompt). `Key = "SaveAllThree"` is the rescue offer's Save All 3 (section 13) |
 
 ## 5. Replicated attributes (server-written only; clients read)
 
@@ -115,7 +116,9 @@ Server -> Client:
 
 See the file (it is the schema). Key rules: `OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked }`; `PlotSlots` = dense array 1..10 of `{ PetUid ("" empty), PendingStardust, LastTickUnix }` (ProfileManager enforces it on load); `RollHistory` ring buffer cap 50 (`EventsConfig.RollHistoryCap`); `Receipts` + `ReceiptOrder` FIFO cap 100; map keys that are numbers are stored as strings (`ClaimedMilestones["3"]`) so DataStore JSON never turns them into arrays. Load outcomes Ready / Locked / Failed are distinct; a Failed load never writes defaults over saved data; Studio uses an isolated store/mock (`ProfileStore.Mock` or a `_Studio` store name).
 
-Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTier, MultiPetTier, BagCapacity, MaxPedestals, OwnedPets, EquippedPets, UnlockedIndexIds, ClaimedIndexRewards, AutoDeleteRarities, AutoDeleteUnlocked, PlotSlots, PityCounter, RollHistory, ClaimedMilestones, BestZone, BestDistance, UpgradesBought, OverdriveCharge, OverdriveRemaining, FtueStep, TutorialDone, DailyStreak, LastDailyClaimUnix, DailyLuckExpiresUnix, IslandChestClaims, PotionLuckExpiresUnix, RestedSeconds, Settings, Trails`.
+Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTier, MultiPetTier, BagCapacity, MaxPedestals, OwnedPets, EquippedPets, UnlockedIndexIds, ClaimedIndexRewards, AutoDeleteRarities, AutoDeleteUnlocked, PlotSlots, PityCounter, RollHistory, ClaimedMilestones, BestZone, BestDistance, UpgradesBought, OverdriveCharge, OverdriveRemaining, FtueStep, TutorialDone, DailyStreak, LastDailyClaimUnix, DailyLuckExpiresUnix, IslandChestClaims, PotionLuckExpiresUnix, RestedSeconds, Settings, Trails, SaveAllCredits`.
+
+`SaveAllCredits` (whole number, 0 by default, never negative after a load): Save All 3 purchases that found no rescue to apply to. Each one makes one later landing save all three pets (section 13).
 
 ## 7. Server-internal APIs (frozen names; implement exactly)
 
@@ -125,7 +128,7 @@ Snapshot keys sent to the client: `Stardust, WingPower, WingTier, EquippedWingTi
 
 **HubServer (S1):** `RefreshPedestals(player)` (re-sync plot pedestal unlocks after VIP changes), `RegisterAction(name, handler(player, payload) -> (ok: boolean, info: table?))` (S2 registers `ReturnToHub`; S1 the rest), `AwardBreakthroughs(player, reachedZoneId): table?` (claims every unclaimed `ClaimedMilestones` <= reachedZoneId, applies `ZonesConfig.Breakthrough`, awards badges with BadgeId ~= 0, returns the highest new reward table or nil), `GetPlotIndex(player): number?`, `AttachWing(player)`.
 
-**PetGachaServer (S1):** `RollLanding(player, zoneId, extraLuck: number, guaranteedMinTier: number?): ({RolledPet}, {string})` (MultiPetTier pets, pity, size, mutation, auto-delete, bag cap, RollHistory, index), `GetRates(player, key): table` (key `Zone<n>`; no eggs since Day 2), `GrantPet(player, speciesId, sizeTier?, mutMod?): RolledPet?` (daily day-7 pet, Starter Bundle; respects bag cap, unlocks index).
+**PetGachaServer (S1):** `RollLanding(player, zoneId, extraLuck: number, guaranteedMinTier: number?): ({RolledPet}, {string})` (MultiPetTier pets, pity, size, mutation, auto-delete, bag cap, RollHistory, index), `GetRates(player, key): table` (key `Zone<n>`; no eggs since Day 2), `GrantPet(player, speciesId, sizeTier?, mutMod?): RolledPet?` (daily day-7 pet, Starter Bundle; respects bag cap, unlocks index). Rescue offers (section 13): `OfferLanding(player, zoneId, extraLuck, runId, starterId?, forced?): maskedOffer?`, `Choose(player, payload): (boolean, table?)`, `ResolveOffer(player, how?)` (the fallback), `SaveAll(player): "Saved" \| "CalledBack" \| nil`, `SaveAllPrompted(player)`, `Resolved: Signal(player, resultMessage)`, and the pure rules `MaxPicks`, `NewOffer`, `MaskOffer`, `CleanPicks`, `TopPicks` that gate0 runs.
 
 **FlightServer (S2):** `GetRun(player): table?`, `IsFlying(player): boolean`, `EndRun(player, reason)`. Owns ActiveState transitions Hub -> Flying -> Landing -> Hub (no server-side "Launching").
 
@@ -187,6 +190,8 @@ Timing bar bands bottom -> top: Red, Orange, Yellow, Lime, Green (`UITheme.Color
 6. Stamina 0 -> `FlightEnded(runId, s, "Landed")` -> 1.5 s dive to `CorridorMath.landingPoint(s, ox)`. Server: `finalS = clamp(claimedS, 0, min(CurrentMaxS, maxSpeed * elapsed * 1.15 + 35))`, zone, Stardust/WingPower rewards, `PetGachaServer.RollLanding` (if loaded), `HubServer.AwardBreakthroughs`, Overdrive charge, `PetDropReveal`; ActiveState "Landing" (Overdrive countdown paused).
 7. Client reveal (0.8 / 3 / 5 / 7.5 s by top rarity; SKIP only if species already in index) -> `HubAction("ReturnToHub")` -> server teleports to `WorldConfig.ReturnPoint`, ActiveState "Hub". Server auto-returns after the longest reveal + 4 s if the client never asks.
 
+With `PetsConfig.RescueOffer` on, steps 6 and 7 change as section 13 says: the landing rolls an offer instead of saving pets, the player rescues some (`HubAction("ChooseRescue")`), and the auto-return counts from the result.
+
 ## 11b. Wave 1 additions (frozen 2026-12-06 23:30)
 
 **Flight rewards (FlightServer, S2), computed once at landing:** `zone = ZonesConfig.Get(ZonesConfig.ZoneAt(finalS))`; `Stardust = floor(finalS * zone.StardustPerStud * stardustMult)` where `stardustMult` = `EventServer.LuckFor(player, zoneId)` 2nd return (nil-safe 1) x 2 with the `DoubleStardust` pass; `WingPower = floor(finalS * zone.WingPowerPerStud * WingsConfig.List[EquippedWingTier].WingPowerMult * (EventsConfig.Overdrive.WingPowerMult if OverdriveRemaining > 0) * (2 with DoubleWingPower) * (1 + equipped pet WingPowerPct/100))`. Pickup Stardust is paid at once on a valid `PickupClaim` (`AddStardust(player, Amount, "Gameplay", "Pickup_<Id>")`); pickup `RunLuck` adds to the run's extra luck passed to `RollLanding`. Overdrive charge `+EventsConfig.Overdrive.PerFlight` per landing (cap 100). `TotalFlights += 1`, `BestDistance = max`. Funnel `FirstTimingLaunch` on the first confirmed launch. Server-written Player attributes for tests and HUD: `LastRunFinalS`, `LastRunZone`, `LastRunPickups`, `LastRunStardust`, `LastRunWingPower`, `RunsCompleted` (session count).
@@ -221,3 +226,66 @@ Day 9, skies and voxel props: `Flight/SkyMotion.luau` owns everything that moves
 Day 10, motion: `Flight/BodyPose` is the only module that poses a character (`Get`, `Bind`, `Mix`, `Apply`, `Ground`, `Release`); it writes `Transform` in PreSimulation on `Motor6D` joints and on the `AnimationConstraint` joints of upgraded avatars. FlightClient, CutsceneClient and `Flight/BodyMotion` (other players in the air) call it. Client state: `State.Tilt = { Roll, Yaw, Pitch }` in radians, `State.Beat = { f, w, amp }` from WingMotion (`WingMotion.BeatOf(player)` for anybody) and `State.BodyPosed` while the wake-up has the body.
 
 Day 10, pets: legs are `LegFL/FR/HL/HR` with `ShinFL/FR/HL/HR` below, or `LegL` and `LegR`; `tools/art/limb_contract.py` checks the models. `Pets/PetGait` turns the ground a pet covers into steps (`New`, `Stride`, `Speed`, `Pose`, `Step`, `Solve`), `Pets/PenWalk` is the pen schedule every client computes alone, and `WorldConfig.Pen` holds the pen's size. Reveal pets are driven by `PetVisualController.SetRevealPose`, `SetRevealLook`, `RevealWalkTo`, `RevealArrive` and `StepReveal`. Studio-only: `QASteerX`, `QASteerY`, and `PetVisualController.QAGait` for `tools/pet_gait_probe.py`.
+
+## 13. Fly & Save Pets: the rescue offer (2026-12-18, server side; behind `PetsConfig.RescueOffer`)
+
+`PetsConfig.RescueOffer = false`: everything above is unchanged (a paid landing rolls and saves its pets, `PetGachaServer.RollLanding`). `true`: a paid landing saves nothing. The server rolls an offer of three pets, shows the client a masked copy, and saves only the pets the player rescues. Constants: `PetsConfig.Rescue = { Slots = 3, Seconds = 30, TeaserMin = 0.35, TeaserMax = 0.70, CallBack = 8 }`.
+
+**The offer (server only).** `PetGachaServer.OfferLanding` rolls three candidates with a landing's odds (zone table, luck, event mutation, the profile's `GuaranteedMinTier` and pity) and changes nothing in the save. Pity is read as three rolls of one landing would see it, so a counter at `PityMax` forces one candidate, not all three. The three are shuffled, so the guaranteed or pity pet is not always slot 1. `MaxPicks = clamp(MultiPetTier, 1, 3)`, 3 with the MultiPet pass ("Always Save All 3"), and 3 when `SaveAllCredits > 0` and it would be less (the credit is taken when the offer is settled, in the step that saves the pets). The offer is kept per player with the run's id until the next landing.
+
+**Landing message.** `PetDropReveal(finalS, zoneId, {}, {}, breakthroughReward, rewards, offer)`. The pet lists are empty. `offer` is the masked offer, or absent when the landing has no pets (not a paid landing):
+
+```lua
+offer = {
+	Phase = "Offer", RunId = "<the run's id>", MaxPicks = 1, -- 1..3
+	SaveAllOffered = true, -- false when MaxPicks is 3, in the tutorial, or where paid random items are restricted
+	Tutorial = false, Expires = 30, -- seconds left; the clock starts at the landing, before the fall and the wake-up
+	Slots = { { Slot = 1, SizeTier = "Normal", Scale = 1, TeaserOneIn = 4 }, { Slot = 2, ... }, { Slot = 3, ... } },
+}
+```
+
+Nothing else is in it, and nothing that names a pet reaches the client before the result: no species, rarity, variant, odds, banner or snapshot (gate0 checks the keys and the values). `TeaserOneIn` is a whole number, `max(1, floor(shown * U))` with `U` uniform in `[TeaserMin, TeaserMax]`, where `shown = LuckMath.ShownOneIn(OneIn, pet)`, the "1 in N" every screen prints. It is a share of the shown N and not of the true `OneIn`, because the reveal prints the shown N: in section 1 a share of the true odds is above the printed number for over a third of the rolls (a Golden Sky Chick is truly 1 in 37 and prints as 1 in 10).
+
+**Pick.** `HubAction("ChooseRescue", { RunId = offer.RunId, Slots = { "2" } })`: 1..`MaxPicks` different slots, as the strings `"1"`, `"2"`, `"3"` (RemoteValidator drops a payload array of numbers before any handler sees it; the handler itself also takes whole numbers, for `HubServer.RunAction`). Accepted only while the run is in its landing and its offer is open. `HubActionResult("ChooseRescue", true, { RunId })`; `false` with `reason = "Bad request"` (anything else in the payload; the offer stays open) or `"Too late"` (no open offer: answered, skipped or timed out already). On an offer that a credit made a Save All, any valid pick saves all three.
+
+**Result.** Sent every time pets of an offer are saved, whatever saved them:
+
+```lua
+PetDropReveal({
+	Phase = "Result", RunId = "<run id>",
+	Saved = { 2 }, -- the slots THIS message saved, ascending
+	How = "Pick", -- "Pick" | "Timeout" | "Skip" | "SaveAll" | "CallBack"
+	CalledBack = nil, -- true on the second result of a landing (How = "CallBack")
+	NewIds = { "CloudPuppy" }, -- species this message added to the index
+	Pets = { -- all three, in slot order, now in full
+		{ Saved = false, Uid = "", SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "Normal", Scale = 1, MutMod = "None",
+			IsNew = false, AutoDeleted = false, BagFull = false, OneIn = 7.6, Chance = 0.131, Guaranteed = false },
+		{ Saved = true, Uid = "p12", ... }, { Saved = false, ... },
+	},
+})
+```
+
+`Pets[i].Saved` is true for every pet saved so far. A saved pet has the fields of a `RolledPet` (`Uid == ""` when it was auto-deleted or the bag was full). A pet that ran away has `Uid = ""`, and its `IsNew` says whether the index still lacks it. Only saved pets go through the save rules: pity (per saved pet in slot order: the section's rare rung or better resets it, anything else adds 1, so a pity pet that runs away leaves the counter at `PityMax`), `GuaranteedMinTier` (cleared once a saved pet meets it), the index, `IndexBest`, auto-delete, the bag and its Stardust, `RollHistory`, and the `RareDrop` banner. A saved pet goes to the first free pen space (`PlotSlots`, as `SetPedestals { Uid }` picks it) and stays in the bag when the pen is full; HubServer's tick shows it on the plot within a second.
+
+**Fallbacks: an offer is always settled.** The fallback saves the best `MaxPicks` candidates, by rarity, then by `OneIn`, then the lower slot (`PetGachaServer.TopPicks`):
+
+| Trigger | `How` | What happens next |
+|---|---|---|
+| 30 s (`Rescue.Seconds`) after the landing with no pick | `"Timeout"` | the reveal's time, then the automatic return |
+| `HubAction("ReturnToHub")` while the offer is open (refused in the first 1.5 s, as before) | `"Skip"` | the result first, then the return at once |
+| The character dies or respawns in the landing, or `FlightServer.EndRun` | `"Skip"` | state `Hub` |
+| The player leaves (`ProfileManager.Releasing`, before the final save) | none (no message) | the pets are in the final save |
+
+The automatic return no longer starts at the landing. It starts at each result: `1 + revealSeconds(the pets that result saved) + the section card's 2.5 s + 4` seconds, so a call-back gets the same time for its second reveal. A client that never picks and never asks to return is back in the hub at most `30 + that` seconds after the landing.
+
+**Tutorial.** The first landing of a new profile (the intro flight, or the first paid landing when the intro never ran: `IntroDone == false`) gets `Tutorial = true`, `MaxPicks = 1`, `SaveAllOffered = false` and three staged pets of section 1, all Normal with no variant and `Guaranteed = true`: FlightServer's `STARTER_PET` (Balloon Piglet, a Legendary) and two different Common or Uncommon pets. The pick is saved like a granted pet (no pity, roll history or banner) and `IntroDone` is set in the same step, so the player owns a pet after the pick or after the fallback (which takes the starter). A Save All 3 receipt never applies to a tutorial offer.
+
+**Save All 3.** Developer product `ShopConfig.Products` `SaveAllThree` ("Save All 3", 19 Robux, `Id = 0` until it exists on Creator Hub, `RandomLuck = true`). The client prompts it with `HubAction("PromptPurchase", { Kind = "Product", Key = "SaveAllThree" })`. Its receipt (`MonetizationServer` `GRANTS.SaveAllThree`, once per `PurchaseId`, `PurchaseGranted` only after a confirmed save) does the first of these that applies:
+
+1. The player's offer is open and saves fewer than three: it is settled with all three (`How = "SaveAll"`).
+2. The player's last offer is settled, pets ran away, and the purchase was asked for in time: they are saved and a second result is sent (`How = "CallBack"`, `CalledBack = true`, `Saved` = the slots called back). In time means the receipt arrives within `Rescue.CallBack` (8) seconds of the result, or the `PromptPurchase` for it was accepted while the offer was open or within those 8 seconds; then the receipt may come as late as Roblox's purchase window takes, even after the return to the hub (the client shows that result as a toast). The newest prompt decides, so a later one from the shop is not a call-back.
+3. Otherwise `SaveAllCredits += 1`, so a paid receipt always ends in three pets.
+
+**Analytics** (`AnalyticsManager.LogCustom`): `RescueOfferShown`, `RescuePicked` (value = pets picked), `RescueTimeout`, `SaveAllBought` (next to the usual `Purchase_SaveAllThree`), `RescueCalledBack` (value = pets called back). Funnel steps `FirstLandingPetDrop` (the first result) and `FirstPedestalEquip` (the first pet the server puts in the pen).
+
+**Studio seams.** `ServerStorage` attribute `TestRoll = "SpeciesId[:SizeTier[:MutMod]],..."`: with the flag on, the listed pets are the offer's first candidates in that order (no shuffle) and a rescued one is saved for real. `TestReceipt = "SaveAllThree:<id>"` runs the receipt for the first player. `TestGrantAllPasses = true` makes `MaxPicks` 3.

@@ -11,6 +11,8 @@
 -- only after ProfileManager.SaveNow confirms; a failed save returns NotProcessedYet and the in-memory record makes the
 -- retry idempotent. PromptPurchase refuses Id == 0 ("Coming soon") and paid random items (RandomLuck) while the
 -- player's RandomItemsRestricted attribute is not false (PolicyService, fail-closed in ProfileManager).
+-- Fly & Save Pets: the SaveAllThree product (GRANTS, CONTRACTS 13) saves all three pets of a landing's rescue offer;
+-- Studio: TestReceipt = "SaveAllThree:<id>" runs it against the first player's offer.
 -- API (CONTRACTS 7): HasPass, PassPerk.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -210,6 +212,17 @@ local GRANTS: { [string]: Grant } = {
 		events.StartMajor(nil, SERVER_EVENT_SECONDS) -- stacks onto a running event; recomputes everyone's luck
 		return {}
 	end,
+	-- Fly & Save Pets: all three pets of a landing. PetGachaServer.SaveAll gives them at once when a rescue offer is
+	-- open, or brings back the pets that just ran away from the last one; with neither, the purchase is banked for the
+	-- next landing (SaveAllCredits), so a paid receipt always ends in its three pets.
+	SaveAllThree = function(player: Player, data: any): { string }
+		local gacha = ctx.Get("PetGachaServer")
+		assert(gacha and type(gacha.SaveAll) == "function", "PetGachaServer missing")
+		if not gacha.SaveAll(player) then
+			data.SaveAllCredits += 1
+		end
+		return { "SaveAllCredits" }
+	end,
 }
 
 -- Presentation after a recorded grant; errors here never block the save.
@@ -220,6 +233,9 @@ local function afterGrant(player: Player, def: any, keys: { string }, robux: any
 		callOptional("HubServer", "AttachWing", player)
 	end
 	callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key, tonumber(robux))
+	if def.Key == "SaveAllThree" then
+		callOptional("AnalyticsManager", "LogCustom", player, "SaveAllBought") -- the rescue funnel's name for it
+	end
 	notify(player, "Reward", { Text = def.Name .. "!", Key = def.Key })
 	if def.Key == "ServerSkyEvent" and notifyRemote then
 		notifyRemote:FireAllClients("Info", { Text = player.DisplayName .. " started a Sky Event for this server!" })
@@ -333,6 +349,10 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	if not okPrompt then
 		warn("[MonetizationServer] prompt failed: " .. tostring(err))
 		return false, { reason = "The store is not available right now" }
+	end
+	if key == "SaveAllThree" then
+		-- the purchase window can stay open longer than the rescue lasts: PetGachaServer notes when it was asked for
+		callOptional("PetGachaServer", "SaveAllPrompted", player)
 	end
 	return true, { Kind = kind, Key = key }
 end

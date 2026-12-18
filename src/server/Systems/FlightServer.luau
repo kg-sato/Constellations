@@ -11,6 +11,10 @@
 -- replication moves the HRP on the server too. Claims, clouds and the landing distance are checked against that
 -- server-side position (sampled at each 10 Hz telemetry packet, each claim and the landing). Paid landings (pet roll +
 -- Overdrive charge) need a plausible flight time and >= 8 s since the last one; ReturnToHub waits out the dive.
+-- Fly & Save Pets (PetsConfig.RescueOffer, CONTRACTS 13): a paid landing saves no pet. PetGachaServer rolls an offer of
+-- three, PetDropReveal carries its masked copy as a 7th argument, and the player rescues some with HubAction
+-- "ChooseRescue". The automatic return waits for the offer to be settled (a pick, Save All 3, ReturnToHub or the
+-- timeout here), then gives the reveal its time; every way a run ends settles an open offer first.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -99,6 +103,7 @@ type Run = {
 	LandClock: number,
 	StartS: number, -- corridor distance the flight starts at (INTRO_START_S for the intro, else 0)
 	Intro: boolean, -- Day 17: the first-session intro flight
+	Milestone: number, -- seconds of the landing's first-time section card (0 without one): part of the reveal's time
 }
 
 local ctx: any = nil
@@ -296,9 +301,12 @@ end
 
 -- run lifecycle ----------------------------------------------------------------------------------------------------
 
--- Drops the run and moves the character to WorldConfig.ReturnPoint; ActiveState "Hub" once it is there.
+-- Drops the run and moves the character to WorldConfig.ReturnPoint; ActiveState "Hub" once it is there. A rescue offer
+-- still open is settled first with the fallback's pets (ReturnToHub during the offer is its "Skip"); the run is gone
+-- by then, so onRescued does not arm another return.
 local function returnToHub(player: Player)
 	runs[player] = nil
+	call("PetGachaServer", "ResolveOffer", player, "Skip")
 	local token = bump(player)
 	task.spawn(function()
 		local target = WorldConfig.ReturnPoint :: CFrame
@@ -316,11 +324,13 @@ local function returnToHub(player: Player)
 	end)
 end
 
--- Ends a run without rewards (death, leave, manual return). Keeps the character where it is.
+-- Ends a run without rewards (death, leave, manual return). Keeps the character where it is. A landing that was
+-- already paid keeps its pets: a rescue offer still open is settled with the fallback's.
 local function forfeit(player: Player)
 	if runs[player] then
 		runs[player] = nil
 		bump(player)
+		call("PetGachaServer", "ResolveOffer", player, "Skip")
 	end
 end
 
@@ -447,39 +457,56 @@ local function land(player: Player, run: Run, claimedS: number)
 			pm.PushSnapshot(player, { "BestZone" })
 		end
 	end
-	local rolled: { any } = {}
-	local newIds: { any } = {}
-	local okR: boolean, r: any, n: any = false, nil, nil
-	local starter = if run.Intro or paid then grantStarter(player, data) else nil
-	if starter then
-		okR, r, n = true, { starter }, if starter.IsNew then { starter.SpeciesId } else {}
-	elseif paid then
-		okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, run.RunLuck + surgeLuck, nil)
-	end
-	if okR then
-		rolled = if type(r) == "table" then r else {}
-		newIds = if type(n) == "table" then n else {}
-	end
 	-- Studio-only QA seam (tools/flight_full.py TEST_ROLL; IsStudio is false on live servers): ServerStorage attribute
 	-- TestRoll = "SpeciesId[:SizeTier[:MutMod]],..." replaces the reveal list for this landing. Display only: the real
-	-- roll above is what was saved.
+	-- roll below is what was saved. With PetsConfig.RescueOffer the listed pets are the offer's first candidates
+	-- instead, and a rescued one is saved for real.
+	local forced: { any }? = nil
 	local testRoll = if RunService:IsStudio() then ServerStorage:GetAttribute("TestRoll") else nil
 	if type(testRoll) == "string" and testRoll ~= "" then
-		local forced: { any } = {}
+		local list: { any } = {}
 		for item in string.gmatch(testRoll, "[^,]+") do
 			local id, size, mut = string.match(item, "^%s*([%w_]+):?([%w_]*):?([%w_]*)%s*$")
 			local def = if id then PetsConfig.Get(id) else nil
 			if def then
 				local tier = if size and PetsConfig.Sizes[size] then size else "Normal"
 				local chance: number = LuckMath.RollChance(LuckMath.GetZoneTable(zoneId, 1), id, tier, if mut and mut ~= "" then mut else "None")
-				table.insert(forced, {
+				table.insert(list, {
 					Chance = chance, OneIn = 1 / math.max(chance, 1e-15),
 					Uid = "", SpeciesId = id, Rarity = def.Rarity, SizeTier = tier, Scale = PetsConfig.Sizes[tier].Scale,
 					MutMod = if mut and mut ~= "" then mut else "None", IsNew = true, AutoDeleted = false, BagFull = false,
 				})
 			end
 		end
-		rolled = forced
+		forced = list
+	end
+	local rolled: { any } = {}
+	local newIds: { any } = {}
+	local okR: boolean, r: any, n: any = false, nil, nil
+	local offer: any = nil -- Fly & Save Pets: the masked rescue offer of this landing; nil = no pets to choose from
+	if PetsConfig.RescueOffer then
+		-- nothing is saved here: the pets are rolled into an offer and the player's pick (or the fallback) saves them.
+		-- The first landing of a new profile (grantStarter's rule) gets the tutorial's offer around STARTER_PET.
+		local first = (run.Intro or paid) and type(data) == "table" and data.IntroDone == false
+		if first or paid then
+			local okO, masked = call("PetGachaServer", "OfferLanding", player, zoneId, run.RunLuck + surgeLuck, run.RunId,
+				if first then STARTER_PET else nil, forced)
+			offer = if okO and type(masked) == "table" then masked else nil
+		end
+	else
+		local starter = if run.Intro or paid then grantStarter(player, data) else nil
+		if starter then
+			okR, r, n = true, { starter }, if starter.IsNew then { starter.SpeciesId } else {}
+		elseif paid then
+			okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, run.RunLuck + surgeLuck, nil)
+		end
+		if okR then
+			rolled = if type(r) == "table" then r else {}
+			newIds = if type(n) == "table" then n else {}
+		end
+		if forced then
+			rolled = forced
+		end
 	end
 
 	local totalStardust = landingStardust + run.PickupStardust
@@ -509,13 +536,48 @@ local function land(player: Player, run: Run, claimedS: number)
 			LandingStardust = landingStardust,
 			PickupStardust = run.PickupStardust,
 			Boosts = boosts,
-		})
+		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
 
 	-- the first-time section card plays before the summary; without its 2.5 s here the rewards card of a
 	-- breakthrough landing showed for only about 1 s before the auto-return
 	local milestone = if type(breakthrough) == "table" and num(breakthrough.ZoneId, 0) >= 2 then MILESTONE_SECONDS else 0
+	run.Milestone = milestone
+	if offer then
+		-- the return waits for the choice. The offer is settled by a pick, Save All 3, ReturnToHub or this timeout; each
+		-- fires PetGachaServer.Resolved, and onRescued then arms the return after the reveal's time (a new token).
+		task.delay(num(PetsConfig.Rescue.Seconds, 30), function()
+			if tokens[player] == token and runs[player] == run and player.Parent == Players then
+				call("PetGachaServer", "ResolveOffer", player, "Timeout")
+				if tokens[player] == token then
+					returnToHub(player) -- nothing was settled (no save data): do not keep the player in the landing
+				end
+			end
+		end)
+		return
+	end
 	task.delay(STREAM_SLACK + revealSeconds(rolled) + milestone + REVEAL_TAIL, function()
+		if tokens[player] == token and runs[player] == run and player.Parent == Players then
+			returnToHub(player)
+		end
+	end)
+end
+
+-- PetGachaServer.Resolved: pets of a rescue offer were saved (msg = the PetDropReveal Result). While that run is still
+-- in its landing, the automatic return is armed anew, after the reveal of the pets this message saved: the first
+-- result starts the clock the landing held back, a call-back gives its second reveal the same time. A result of a
+-- run that is over (skip, respawn, leaving, a call-back paid from the hub) has nothing to wait for.
+local function onRescued(player: Player, msg: any)
+	local run = runs[player]
+	if not run or run.Phase ~= "Landing" or type(msg) ~= "table" or msg.RunId ~= run.RunId then
+		return
+	end
+	local shown: { any } = {}
+	for _, slot in msg.Saved do
+		table.insert(shown, msg.Pets[slot])
+	end
+	local token = bump(player)
+	task.delay(STREAM_SLACK + revealSeconds(shown) + run.Milestone + REVEAL_TAIL, function()
 		if tokens[player] == token and runs[player] == run and player.Parent == Players then
 			returnToHub(player)
 		end
@@ -648,6 +710,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		LandClock = 0,
 		StartS = startS,
 		Intro = intro,
+		Milestone = 0,
 	}
 	runs[player] = run
 	local token = bump(player)
@@ -782,6 +845,21 @@ local function onReturnToHub(player: Player, _payload: any): (boolean, any)
 	return true, nil
 end
 
+-- HubAction "ChooseRescue" { RunId, Slots }: the pets the player saves from this landing's rescue offer. Only a run in
+-- its landing has one; PetGachaServer.Choose checks the payload against it (the run id, 1..MaxPicks different slots)
+-- and saves them, which answers through PetDropReveal as well (Phase "Result").
+local function onChooseRescue(player: Player, payload: any): (boolean, any)
+	local run = runs[player]
+	if not run or run.Phase ~= "Landing" then
+		return false, { reason = "Too late" } -- no landing, so no offer: it timed out or was answered already
+	end
+	local ok, picked, info = call("PetGachaServer", "Choose", player, payload)
+	if not ok then
+		return false, { reason = "Something went wrong, try again" }
+	end
+	return picked == true, info
+end
+
 -- character / player lifecycle -------------------------------------------------------------------------------------
 
 local function dropConns(player: Player)
@@ -903,18 +981,26 @@ function FlightServer.Init(c: any)
 	bindRemote("PickupClaim", onPickup)
 	bindRemote("FlightEnded", onEnded)
 
+	local own: { [string]: (Player, any) -> (boolean, any) } = { ReturnToHub = onReturnToHub, ChooseRescue = onChooseRescue }
 	local hub = module("HubServer")
 	if hub and type(hub.RegisterAction) == "function" then
-		hub.RegisterAction("ReturnToHub", onReturnToHub)
+		for name, handler in own do
+			hub.RegisterAction(name, handler)
+		end
 	else
-		-- no HubServer: answer ReturnToHub only (other actions belong to HubServer)
+		-- no HubServer: answer FlightServer's own actions only (the others belong to HubServer)
 		local result = Remotes.Get("HubActionResult")
 		Remotes.Get("HubAction").OnServerEvent:Connect(function(player: Player, action: any, payload: any)
-			if action == "ReturnToHub" then
-				local ok, info = onReturnToHub(player, payload)
+			local handler = if type(action) == "string" then own[action] else nil
+			if handler then
+				local ok, info = handler(player, payload)
 				result:FireClient(player, action, ok, info)
 			end
 		end)
+	end
+	local gacha = module("PetGachaServer")
+	if gacha and gacha.Resolved then
+		gacha.Resolved:Connect(onRescued)
 	end
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
