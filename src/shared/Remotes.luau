@@ -51,10 +51,10 @@ Remotes.Manifest = {
 
 -- HubAction whitelist (action -> payload shape documented in docs/CONTRACTS.md).
 Remotes.HubActions = {
-	BuyWing = true, EquipWing = true, EquipPet = true, UnequipPet = true, MergePets = true, SetPedestals = true,
+	BuyWing = true, EquipWing = true, MergePets = true, SetPedestals = true,
 	CollectSlot = true, CollectAll = true, ClaimDaily = true, ActivateOverdrive = true, ToggleAutoDelete = true,
 	ClaimRestedBonus = true, TriggerSalute = true, ClaimIndexReward = true, BuyLevel = true,
-	ClaimChest = true, ClaimPlaytime = true, DeletePet = true, LockPet = true, EquipBest = true, Train = true, SetFtueStep = true,
+	ClaimChest = true, ClaimPlaytime = true, DeletePet = true, LockPet = true, PlaceBest = true, Train = true, SetFtueStep = true,
 	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true, Flap = true,
 	ChooseRescue = true,
 } :: { [string]: boolean }

@@ -240,16 +240,6 @@ local function newUid(data: any): string
 	return "p" .. n
 end
 
--- Active Equip Slot score: the 4 EquipStatsFor stats (Role stat already x RoleBoost), each divided by its top-tier
--- value so percent stats and additive luck add up on one scale.
-local function equipScore(pet: any): number
-	local s = PetsConfig.EquipStatsFor(pet.SpeciesId, pet.SizeTier, pet.MutMod)
-	local top = PetsConfig.EquipStats
-	local n = #PetsConfig.RarityOrder
-	local stats = s.StardustPct / top.StardustPct[n] + s.WingPowerPct / top.WingPowerPct[n]
-	return stats + s.SpeedPct / top.SpeedPct[n] + s.Luck / top.Luck[n]
-end
-
 -- LuckMath.PedestalIncome inputs shared by every slot: equipped pet StardustPct, unique pets in the index, and the
 -- Income ladder x the DoubleStardust pass.
 local function incomeContext(player: Player, data: any): (number, number, number)
@@ -403,12 +393,10 @@ local function normalize(data: any)
 		slots[k] = { PetUid = if type(r.PetUid) == "string" then r.PetUid else "", PendingStardust = pending, LastTickUnix = now }
 	end
 	data.PlotSlots = slots
+	-- Day 20 (owner: "remove pet equipping entirely, pets are placed in the pen"): the slot is read once more and emptied
 	local eq = if type(data.EquippedPets) == "table" then data.EquippedPets[1] else nil
-	data.EquippedPets = if type(eq) == "string" and data.OwnedPets[eq] then { eq } else {}
+	data.EquippedPets = {}
 	local seen: { [string]: boolean } = {}
-	if data.EquippedPets[1] then
-		seen[data.EquippedPets[1]] = true
-	end
 	local unlocked = math.min(data.MaxPedestals + VIP_PEDESTALS, PEDESTALS)
 	for k, rec in slots do
 		local uid = rec.PetUid
@@ -416,6 +404,16 @@ local function normalize(data: any)
 			rec.PetUid = ""
 		elseif uid ~= "" then
 			seen[uid] = true
+		end
+	end
+	-- the pet that flew with the player takes the first free space of the saved ones (no VIP space: its pass check may
+	-- still be running), else it stays in the bag; no pet is lost
+	if type(eq) == "string" and data.OwnedPets[eq] and not seen[eq] then
+		for k = 1, math.min(data.MaxPedestals, PEDESTALS) do
+			if slots[k].PetUid == "" then
+				slots[k].PetUid = eq
+				break
+			end
 		end
 	end
 end
@@ -757,74 +755,49 @@ actions.EquipWing = function(player: Player, p: any): (boolean, Info?)
 	return true, { Tier = tier }
 end
 
-actions.EquipPet = function(player: Player, p: any): (boolean, Info?)
-	if not inHub(player) then
-		return fail("Land first")
-	end
+-- Day 20 (owner: "Replace Equip Best with Place Best in Pen"; equipping is gone): the unlocked pen spaces hold the best
+-- earners (LuckMath.PedestalIncome, a tie to the lower uid). A best pet already in the pen keeps its space; spaces with
+-- other pets or none take the rest, best first. Banked money stays with its space, as with SetPedestals.
+actions.PlaceBest = function(player: Player, _p: any): (boolean, Info?)
 	local data = pm.GetData(player)
-	local uid = p and p.Uid
-	if not ownedPet(data, uid) then
-		return fail("You don't own that pet")
-	end
-	if data.EquippedPets[1] == uid then
-		return true, { Uid = uid }
-	end
-	if not equipReady(player) then
-		return fail("Slow down a little")
-	end
-	data.EquippedPets = { uid } -- V1: one Active Equip Slot, the previous pet goes back to the bag
-	commit(player, data, { "EquippedPets" })
-	return true, { Uid = uid }
-end
-
-actions.UnequipPet = function(player: Player, p: any): (boolean, Info?)
-	if not inHub(player) then
-		return fail("Land first")
-	end
-	local data = pm.GetData(player)
-	local uid = p and p.Uid
-	if type(uid) ~= "string" or data.EquippedPets[1] ~= uid then
-		return fail("That pet is not equipped")
-	end
-	if not equipReady(player) then
-		return fail("Slow down a little")
-	end
-	data.EquippedPets = {}
-	commit(player, data, { "EquippedPets" })
-	return true, { Uid = uid }
-end
-
--- Equip slot: best Role-weighted stats (a tie goes to the lower earner). Day 17: a pen pet picked here leaves its pen
--- space (commit); nothing refills it.
-actions.EquipBest = function(player: Player, _p: any): (boolean, Info?)
-	if not inHub(player) then
-		return fail("Land first")
-	end
-	local data = pm.GetData(player)
-	local best: { uid: string, score: number, income: number }? = nil
+	local n = maxPed(player)
+	local list: { { uid: string, income: number } } = {}
 	for uid, pet in data.OwnedPets do
 		if ownedPet(data, uid) then
-			local e = { uid = uid, score = equipScore(pet), income = LuckMath.PedestalIncome(pet, 0, 0) }
-			if not best or e.score > best.score or (e.score == best.score and (e.income < best.income or (e.income == best.income and e.uid < best.uid))) then
-				best = e
-			end
+			table.insert(list, { uid = uid, income = LuckMath.PedestalIncome(pet, 0, 0) })
 		end
 	end
-	if not best then
+	if #list == 0 then
 		return fail("You have no pets yet")
 	end
-	if data.EquippedPets[1] ~= best.uid then
-		if not equipReady(player) then
+	table.sort(list, function(x, y)
+		if x.income ~= y.income then
+			return x.income > y.income
+		end
+		return x.uid < y.uid
+	end)
+	local best: { [string]: boolean } = {}
+	local todo: { string } = {}
+	for k = 1, math.min(n, #list) do
+		best[list[k].uid] = true
+		if not slotOf(data, list[k].uid) then
+			table.insert(todo, list[k].uid)
+		end
+	end
+	if #todo > 0 then
+		if not penReady(player) then
 			return fail("Slow down a little")
 		end
-		data.EquippedPets = { best.uid }
-		commit(player, data, { "EquippedPets" })
+		for k = 1, n do
+			local rec = data.PlotSlots[k]
+			if #todo > 0 and (rec.PetUid == "" or not best[rec.PetUid]) then
+				rec.PetUid = table.remove(todo, 1) :: string
+			end
+		end
+		funnel(player, "FirstPedestalEquip")
+		commit(player, data, { "PlotSlots" })
 	end
-	local placed = 0
-	for _, rec in data.PlotSlots do
-		placed += if rec.PetUid ~= "" then 1 else 0
-	end
-	return true, { Equipped = best.uid, Placed = placed }
+	return true, { Placed = math.min(n, #list) }
 end
 
 -- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): { Uid, Slot? } puts
@@ -1731,16 +1704,19 @@ function HubServer.Init(c: any)
 				p:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
 			end
 		end)
-		-- TestPet = "<SpeciesId>:<SizeTier>[:<MutMod>]" grants that pet to the first player and equips it (pet render and
-		-- Pets screen checks).
+		-- TestPet = "<SpeciesId>:<SizeTier>[:<MutMod>]" grants that pet to the first player and puts it in the first free
+		-- pen space (pet render and Pets screen checks).
 		ServerStorage:GetAttributeChangedSignal("TestPet"):Connect(function()
 			local id, size, mut = string.match(tostring(ServerStorage:GetAttribute("TestPet")), "^(%w+):(%w+):?(%w*)$")
 			local player, gacha = Players:GetPlayers()[1], c.Get("PetGachaServer")
 			local data = if player then pm.GetData(player) else nil
 			local pet = if data and gacha and id then gacha.GrantPet(player, id, size, if mut ~= "" then mut else nil) else nil
 			if pet and pet.Uid ~= "" then
-				data.EquippedPets = { pet.Uid }
-				commit(player, data, { "OwnedPets", "EquippedPets" })
+				local k = PedestalPlan.Place(data.PlotSlots, data.OwnedPets, nil, maxPed(player), pet.Uid)
+				if k then
+					data.PlotSlots[k].PetUid = pet.Uid
+				end
+				commit(player, data, { "OwnedPets", "PlotSlots" })
 			end
 		end)
 	end

@@ -18,6 +18,11 @@
 --   lock, the counters) inside it, the selected pet's stat card on the right 30 % at full height with Equip and Delete
 --   along its foot. The SKIN is Throw Food For Animals': charcoal well, clean top-lit rarity tiles with a thin edge.
 --   No purple interior, no dot pattern, no thick black rings. Do not change it without the owner.
+-- Day 20 (owner: "remove pet equipping entirely", "add sorting", "Place Best in Pen", "border = modifier, background =
+--   rarity, size as subtext", "no x40, pets only earn money"): tabs All / In Pen / Bag and a SORT pill (Money/s, Rarity,
+--   Newest, Size, Name) in the header; a tile is its rarity fill with a modifier-coloured border (Rainbow cycles), the
+--   size word under the picture and the pet's money a second at the foot; the bar's lime button is PLACE BEST (HubAction
+--   PlaceBest); the card shows money / s, odds and size, with Place / Take Out, Merge, Lock and Delete.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -30,30 +35,24 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local PetsScreen = {}
 
 local C = UITheme.Colors
--- Day 13: the small tiles' modifier ribbon shows a short name; first letters clash (Ruby / Rainbow, Solar / Storm)
-local SHORT_MUT = { Ruby = "RU", Rainbow = "RB", Solar = "SO", Storm = "ST" }
 local MAX_BATCH = 32
 local PICTURES_PER_FRAME = 10
 local TILES_PER_FRAME = 8 -- a full 50-pet bag built in one frame was a 60 ms hitch on open (tools/fullbag_probe.py)
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
 
--- REF-179 tile number: the pet's Stardust multiplier (rarity x section x size x variant, the same factors as PedestalIncome)
-local function petMult(pet)
-	local r = PetsConfig.Rarities[pet.Rarity or "Common"]
-	local s = PetsConfig.Sizes[pet.SizeTier or "Normal"]
-	local m = PetsConfig.Mutations[pet.MutMod or "None"]
-	local d = PetsConfig.ById[tostring(pet.SpeciesId)]
-	local v = (if r then r.IncomeMult else 1) * (if d then PetsConfig.SectionIncome[d.Section] else 1) * (if s then s.IncomeMult else 1) * (if m then m.IncomeMult else 1)
-	return "x" .. (if v < 100 then string.format("%.1f", v) else UITheme.fmtShort(math.floor(v + 0.5)))
+-- Day 20: a pet's number is the money it earns a second in the pen (the index bonus in; the Income ladder and the 2x
+-- pass are the player's, not the pet's)
+local function petIncome(pet, idx)
+	return LuckMath.PedestalIncome({ SpeciesId = tostring(pet.SpeciesId), SizeTier = pet.SizeTier, MutMod = pet.MutMod }, 0, idx)
 end
+local function moneyText(v)
+	return "$" .. UITheme.fmtShort(v) .. "/s"
+end
+local SORTS = { { Key = "Money", Text = "MONEY/S" }, { Key = "Rarity", Text = "RARITY" }, { Key = "Newest", Text = "NEWEST" },
+	{ Key = "Size", Text = "SIZE" }, { Key = "Name", Text = "NAME" } }
 
 local function fx(d, u) -- height units -> width fraction of the body
 	return u / d.A
-end
-
-local function pctText(v)
-	local r = math.floor(v * 10 + 0.5) / 10
-	return "+" .. tostring(r) .. "%"
 end
 
 -- one grid tile: Cell (grid child) > Tile (TextButton, the rarity fill) > Inner (see-through; tools/fullbag_probe.py
@@ -81,15 +80,12 @@ local function makeTile(scroll, e, big, onTap)
 	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 1, 1 }, inner.ZIndex + 1)
 	local z = b.ZIndex + 4
 	local lock = UITheme.icon(b, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
-	-- diagonal corner ribbon = variant (GOLDEN / RAINBOW / COSMIC / weather mutations)
-	local ribbon, ribbonLabel, ribbonGrad = UITheme.ribbon(b, { Name = "VariantRibbon", Text = "", Color = C.Gold, Size = UDim2.fromScale(1, 0.2), Position = UDim2.fromScale(0.75, 0.25), ZIndex = z, Corner = 0 })
-	ribbon.Rotation = 45
-	ribbonLabel.Size = UDim2.fromScale(0.56, 0.8) -- only the middle of the ribbon shows inside the tile
-	local mut = UITheme.pill(b, { Name = "Size", Kind = "Gold", Stroke = 0.1, Text = "", Size = UDim2.fromScale(if big then 0.5 else 0.3, if big then 0.17 else 0.22), Position = UDim2.fromScale(if big then 0.3 else 0.2, 0.62), ZIndex = z })
-	local mult = Kit.text(b, { Name = "Mult", Text = "", XAlign = Enum.TextXAlignment.Left, Rect = { 0.4, 0.86, 0.68, 0.24 }, ZIndex = z, Stroke = 0.16 })
+	-- Day 20: the size word under the picture and the money line at the foot, both the tile's full width and centred, so
+	-- nothing is cut at the tile's edge; the modifier is the border's colour
+	local mut = Kit.text(b, { Name = "Size", Text = "", Color = C.Gold, Rect = { 0.5, 0.66, 0.9, 0.13 }, ZIndex = z, Stroke = 0.14 })
+	local mult = Kit.text(b, { Name = "Mult", Text = "", Color = C.Cash, Rect = { 0.5, 0.85, 0.9, 0.2 }, ZIndex = z, Stroke = 0.16 })
 	local new = UITheme.pill(b, { Name = "New", Kind = "Red", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
-	local paw = UITheme.icon(b, "icon_paw", { Name = "Equipped", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.84, 0.84), ZIndex = z })
-	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.22), Position = UDim2.fromScale(0.8, 0.86), ZIndex = z })
+	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.2), Position = UDim2.fromScale(0.8, 0.14), ZIndex = z })
 	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
 	UITheme.corner(mark, 0.14)
 	local markText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
@@ -100,17 +96,13 @@ local function makeTile(scroll, e, big, onTap)
 		Cell = cell,
 		Button = b,
 		Grad = grad,
-		Edge = C.Black, -- the border's colour while not selected (paintTile: the rarity's deep shade)
-		RibbonGrad = ribbonGrad,
+		Edge = C.Black, -- the border's colour while not selected (paintTile: the modifier's, else the rarity's deep shade)
 		MultText = mult,
 		New = new,
 		Stroke = stroke,
 		View = view,
 		Lock = lock,
-		Ribbon = ribbon,
-		RibbonLabel = ribbonLabel,
 		Mut = mut,
-		Paw = paw,
 		Ped = ped,
 		Mark = mark,
 		MarkText = markText,
@@ -126,24 +118,37 @@ function PetsScreen.Build(body, args, api)
 	-- UI LOCK (TSR-05): the grid panel is the left 68 % of the body, the stat card the right 30 % at full height
 	local leftW = if overlayCard then 1 else 0.68
 	local barH = Kit.tap(d, 0.115)
-	local ebU = if d.Touch then 0.38 else 0.34 -- Equip Best width (height units)
+	local ebU = if d.Touch then 0.38 else 0.34 -- Place Best width (height units)
 	-- the three counters share what the buttons leave of the grid panel's width; under 80 px each they move to their
 	-- own row above the bar
-	local narrow = (leftW - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 3 * d.W < 80
+	local narrow = (leftW - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 2 * d.W < 80
 	local pillRowH = if narrow then 0.075 else 0
 	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with
-	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
+	local S = { Tab = "All", Sort = 1, Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
 
 	---------------------------------------------------------------------------------------------- header band
 	-- UI LOCK: the filter pills sit in the header band after the title (Kit.headTabs keeps them under Body.Tabs); the
 	-- mode line takes the rest of the band. The body below is all grid, so a phone shows two rows of pets, not one.
-	local tabs, modeRect = Kit.headTabs(body, d, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "In Pen" } }, function(key)
+	local tabs, modeRect = Kit.headTabs(body, d, { { Key = "All", Text = "All" }, { Key = "Pedestals", Text = "In Pen" }, { Key = "Bag", Text = "Bag" } }, function(key)
 		S.Tab = key
 		S.SwapUid = nil
 		S.RefreshGrid()
-	end, 0.7)
+	end, 0.62)
 	tabs.Set("All")
-	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = modeRect })
+	-- Day 20: the SORT pill at the right end of the band, the mode line between it and the tabs
+	local sortW = math.min(modeRect[3] * 0.46, fx(d, modeRect[4] * 4.2))
+	local sortBtn = Kit.button(body, { Name = "Sort", Text = "", Kind = "Slate", ZIndex = body.ZIndex + 6,
+		Rect = { modeRect[1] + modeRect[3] / 2 - sortW / 2, modeRect[2], sortW, modeRect[4] }, OnActivated = function()
+			S.Sort = S.Sort % #SORTS + 1
+			Kit.Sfx("UIClick")
+			S.RefreshGrid()
+		end })
+	local sortLabel = sortBtn:FindFirstChild("Label")
+	if sortLabel and sortLabel:IsA("TextLabel") then
+		sortLabel.TextWrapped = false -- one line that shrinks to fit: wrapped, a phone showed only "SORT:"
+	end
+	local modeW = math.max(modeRect[3] - sortW - 0.01, 0.01)
+	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = { modeRect[1] - modeRect[3] / 2 + modeW / 2, modeRect[2], modeW, modeRect[4] } })
 
 	---------------------------------------------------------------------------------------------- grid
 	local gridBottom = 1 - barH - 0.025 - (if narrow then pillRowH + 0.012 else 0)
@@ -169,11 +174,11 @@ function PetsScreen.Build(body, args, api)
 		return cx, w
 	end
 	local ebX, ebW = slot(ebU)
-	local equipBest = Kit.button(body, { Name = "EquipBest", Text = "Equip Best", Kind = "Lime", Rect = { ebX, by, ebW, barH }, OnActivated = function()
+	local placeBest = Kit.button(body, { Name = "PlaceBest", Text = "Place Best", Kind = "Lime", Rect = { ebX, by, ebW, barH }, OnActivated = function()
 		if S.DeleteMode then
 			S.AskDelete()
 		else
-			Kit.HubAction("EquipBest", nil)
+			Kit.HubAction("PlaceBest", nil)
 		end
 	end })
 	local tX, tW = slot(barH)
@@ -209,11 +214,11 @@ function PetsScreen.Build(body, args, api)
 	UITheme.icon(lockBtn, "icon_lock", { Name = "Icon", Size = UDim2.fromScale(0.72, 0.72), ZIndex = lockBtn.ZIndex + 4 })
 	local pills = {}
 	local px0 = if narrow then 0 else x
-	local pw = (leftW - px0) / 3 -- the counters stay inside the grid panel: the stat card beside it is full height
+	local pw = (leftW - px0) / 2 -- the counters stay inside the grid panel: the stat card beside it is full height
 	local pillW = pw * 0.94
 	-- in the bar a counter is at most 0.8 of it and at least 2.6 times as wide as tall, so the number has room beside its icon
 	local pillY, pillH = if narrow then 1 - barH - 0.012 - pillRowH / 2 else by, if narrow then pillRowH else math.min(barH * 0.8, pillW * d.A / 2.6)
-	for i, p in { { "Equipped", "icon_check" }, { "Pedestals", "icon_paw" }, { "Bag", "icon_pets" } } do
+	for i, p in { { "Pedestals", "icon_paw" }, { "Bag", "icon_pets" } } do
 		local row, _, label = UITheme.iconLabel(body, p[2], { Name = p[1] .. "Pill", Ratio = math.min(pillW * d.A / pillH, 4.5), IconScale = 1, Text = "0/0", Stroke = 0.12, ZIndex = body.ZIndex + 2 })
 		Kit.place(row, px0 + pw * (i - 0.5), pillY, math.min(pillW, 4.5 * pillH / d.A), pillH)
 		pills[p[1]] = label
@@ -321,7 +326,7 @@ function PetsScreen.Build(body, args, api)
 		el.VariantBadge = UITheme.pill(content, { Name = "VariantBadge", Color = C.White, Text = "", Size = UDim2.fromScale(el.BadgeW, el.BadgeH), Position = UDim2.fromScale(el.BadgeX[2], el.BadgeY), ZIndex = content.ZIndex + 6 })
 		-- stat rows (label left, value right)
 		el.Stats = {}
-		local statDefs = { { "Stardust", C.Cash, "icon_cash" }, { "Wing Power", C.Cyan, "icon_wingpower" }, { "Speed", C.White, "icon_speed" }, { "Luck", C.Gold, "icon_luck" }, { "In Pen", C.Cash, "icon_cash" } }
+		local statDefs = { { "Money / s", C.Cash, "icon_cash" }, { "Odds", C.Gold, "icon_luck" }, { "Size", C.White, "icon_pets" } }
 		for i, sd in statDefs do
 			local y = (i - 0.5) / #statDefs
 			-- UI LOCK (TFA-02): crisp charcoal rows on the rarity fill, not see-through black capsules
@@ -332,7 +337,7 @@ function PetsScreen.Build(body, args, api)
 			Kit.text(rowBg, { Name = "Label", Text = sd[1], XAlign = Enum.TextXAlignment.Left, Rect = { 0.4, 0.5, 0.5, 0.8 }, Stroke = 0.12 })
 			el.Stats[i] = Kit.text(rowBg, { Name = "Value", Text = "", Color = sd[2], XAlign = Enum.TextXAlignment.Right, Rect = { 0.7, 0.5, 0.54, 0.8 }, Stroke = 0.12 })
 		end
-		-- buttons 2 x 2. UI LOCK (TSR-05): Equip and Delete are the card's bottom row, Pen and Merge sit over them
+		-- buttons 2 x 2. UI LOCK (TSR-05): Lock and Delete are the card's bottom row, Pen and Merge sit over them
 		local function cbtn(name, row, col, onAct)
 			local y = if row == 1 then el.Row1 else el.Row2
 			return (Kit.button(content, { Name = name, Text = "", Kind = "Lime", Rect = { el.ColX[col], y, el.ColW, bh }, OnActivated = onAct }))
@@ -343,8 +348,8 @@ function PetsScreen.Build(body, args, api)
 		el.Merge = cbtn("Merge", 1, 2, function()
 			S.CardAction("Merge")
 		end)
-		el.Equip = cbtn("Equip", 2, 1, function()
-			S.CardAction("Equip")
+		el.Lock = cbtn("Lock", 2, 1, function()
+			S.CardAction("Lock")
 		end)
 		el.Delete = cbtn("Delete", 2, 2, function()
 			S.CardAction("Delete")
@@ -355,12 +360,12 @@ function PetsScreen.Build(body, args, api)
 
 	-- 3 matching, unlocked, unequipped pets including the selected one (nil when not possible)
 	local function mergeSet(e, list)
-		if not e or e.Pet.Locked or e.Equipped or not PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") then
+		if not e or e.Pet.Locked or not PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") then
 			return nil, 0
 		end
 		local uids = { e.Uid }
 		for _, o in list do
-			if o.Uid ~= e.Uid and not o.Pet.Locked and not o.Equipped and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
+			if o.Uid ~= e.Uid and not o.Pet.Locked and o.Pet.SpeciesId == e.Pet.SpeciesId and (o.Pet.SizeTier or "Normal") == (e.Pet.SizeTier or "Normal") and (o.Pet.MutMod or "None") == (e.Pet.MutMod or "None") then
 				table.insert(uids, o.Uid)
 				if #uids == 3 then
 					break
@@ -386,12 +391,14 @@ function PetsScreen.Build(body, args, api)
 		local size = Kit.sizeScale(pet.SizeTier)
 		local oneIn = tonumber(pet.OneIn)
 		local odds = if oneIn and oneIn > 0 then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) else nil
+		local income = petIncome(pet, S.IndexCount or 0)
 		if el.Rarity then -- the rarity pill carries the word; size and variant ride the badges over the pet
 			el.Rarity.BackgroundColor3 = UITheme.readable(rc)
 			el.Rarity.Label.Text = string.upper(rarity)
-			el.Tags.Text = petMult(pet) .. (if odds then "  " .. odds else "")
+			el.Tags.Text = moneyText(income)
+			el.Tags.TextColor3 = C.Cash
 		else
-			el.Tags.Text = string.upper(rarity) .. "  " .. petMult(pet) .. (if odds then "  |  " .. odds else "")
+			el.Tags.Text = string.upper(rarity) .. "  " .. moneyText(income)
 			el.Tags.TextColor3 = rc
 		end
 		if el.Aura then
@@ -407,30 +414,13 @@ function PetsScreen.Build(body, args, api)
 			el.VariantBadge.BackgroundColor3 = UITheme.readable(mdef.Color)
 			el.VariantBadge.Label.Text = string.upper(PetsConfig.MutLabel(mutName)) .. (if overlayCard then "" else " " .. tostring(mdef.IncomeMult) .. "x")
 		end
-		local stats = PetsConfig.EquipStatsFor(tostring(pet.SpeciesId), pet.SizeTier, pet.MutMod)
-		el.Stats[1].Text = pctText(stats.StardustPct)
-		el.Stats[2].Text = pctText(stats.WingPowerPct)
-		el.Stats[3].Text = pctText(stats.SpeedPct)
-		el.Stats[4].Text = pctText(stats.Luck * 100)
-		local idx = 0
-		local unlocked = Kit.Profile().UnlockedIndexIds
-		if type(unlocked) == "table" then
-			for _ in unlocked do
-				idx += 1
-			end
-		end
-		local income = LuckMath.PedestalIncome({ SpeciesId = tostring(pet.SpeciesId), SizeTier = pet.SizeTier, MutMod = pet.MutMod }, 0, idx)
-		el.Stats[5].Text = "+" .. UITheme.fmtShort(income) .. "/s"
+		el.Stats[1].Text = moneyText(income)
+		el.Stats[2].Text = odds or "-"
+		el.Stats[3].Text = string.upper(st) .. " " .. tostring(size) .. "x"
 		-- buttons
-		if e.Equipped then
-			Kit.setButton(el.Equip, "UNEQUIP", "Orange", false)
-		else
-			Kit.setButton(el.Equip, "EQUIP", "Lime", false)
-		end
-		if e.Equipped then
-			Kit.setButton(el.Pen, "FLIES WITH YOU", "Slate", true)
-		elseif e.Slot then
-			Kit.setButton(el.Pen, "REMOVE FROM PEN", "Orange", false)
+		Kit.setButton(el.Lock, if pet.Locked then "UNLOCK" else "LOCK", if pet.Locked then "Gold" else "Slate", false)
+		if e.Slot then
+			Kit.setButton(el.Pen, "TAKE OUT", "Orange", false)
 		else
 			Kit.setButton(el.Pen, if S.PenFull and not S.Target then "SWAP INTO PEN" else "PLACE IN PEN", "Sky", false)
 		end
@@ -440,7 +430,7 @@ function PetsScreen.Build(body, args, api)
 		else
 			Kit.setButton(el.Merge, string.format("MERGE %d/3", math.min(n, 3)), if set then "Purple" else "Slate", set == nil)
 		end
-		local deletable = not pet.Locked and not e.Equipped and not e.Slot
+		local deletable = not pet.Locked and not e.Slot
 		Kit.setButton(el.Delete, "DELETE", if deletable then "Red" else "Slate", not deletable)
 	end
 
@@ -462,21 +452,14 @@ function PetsScreen.Build(body, args, api)
 			t.Edge = UITheme.shade(Kit.rarityColor(pet.Rarity), -0.55)
 			local st = pet.SizeTier or "Normal"
 			t.Mut.Visible = st ~= "Normal"
-			local ml = t.Mut:FindFirstChild("Label")
-			if ml then
-				ml.Text = if big then string.upper(st) else string.sub(st, 1, 1)
-			end
-			if big then -- "COLOSSAL" was cut to "COLOS" in the GIANT-sized pill: widen it rightwards, keep the left edge
-				local w = math.clamp(0.1 * #st, 0.5, 0.95)
-				t.Mut.Size = UDim2.fromScale(w, 0.17)
-				t.Mut.Position = UDim2.fromScale(0.05 + w / 2, 0.62)
-			end
+			t.Mut.Text = string.upper(st)
 			local mut = pet.MutMod or "None"
 			local mdef = PetsConfig.Mutations[mut]
-			t.Ribbon.Visible = mut ~= "None"
-			t.RibbonLabel.Text = if big then string.upper(PetsConfig.MutLabel(mut)) else (SHORT_MUT[mut] or string.sub(PetsConfig.MutLabel(mut), 1, 1))
-			UITheme.setRibbonColor(t.RibbonGrad, if mdef then UITheme.readable(mdef.Color) else C.Gold)
-			t.MultText.Text = petMult(pet)
+			t.Moded = mut ~= "None" and mdef ~= nil -- the border is the modifier: Golden gold, Diamond ice, Rainbow cycles
+			t.Rainbow = mut == "Rainbow"
+			if t.Moded then -- a dark modifier (Midnight) is lifted so its border still reads on a dark fill
+				t.Edge = if mdef.Color.R + mdef.Color.G + mdef.Color.B < 0.9 then mdef.Color:Lerp(C.White, 0.3) else mdef.Color
+			end
 			if t.Pictured then -- species / size / mutation changed: redraw the picture
 				t.View:ClearAllChildren()
 				t.Pictured = false
@@ -485,10 +468,10 @@ function PetsScreen.Build(body, args, api)
 				table.insert(pictureQueue, t)
 			end
 		end
+		t.MultText.Text = moneyText(e.Income or 0)
 		t.Lock.Visible = pet.Locked == true
 		t.New.Visible = S.Fresh[e.Uid] == true and not t.Lock.Visible
-		t.Paw.Visible = e.Equipped
-		t.Ped.Visible = e.Slot ~= nil and not e.Equipped
+		t.Ped.Visible = e.Slot ~= nil
 		if e.Slot then
 			local pl = t.Ped:FindFirstChild("Label")
 			if pl then
@@ -496,9 +479,10 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		local selected = S.Selected == e.Uid
+		t.Selected = selected
 		t.Stroke.Color = if selected then C.White else t.Edge
-		t.Stroke.Thickness = if selected then 0.055 else 0.03
-		local deletable = not pet.Locked and not e.Equipped and not e.Slot
+		t.Stroke.Thickness = if selected then 0.055 elseif t.Moded then 0.05 else 0.03
+		local deletable = not pet.Locked and not e.Slot
 		if S.DeleteMode then
 			t.Mark.Visible = S.Marked[e.Uid] == true or not deletable
 			t.MarkText.Visible = S.Marked[e.Uid] == true
@@ -530,7 +514,7 @@ function PetsScreen.Build(body, args, api)
 	local function onTap(uid)
 		if S.DeleteMode then
 			local e = byUid[uid]
-			if e and not e.Pet.Locked and not e.Equipped and not e.Slot then
+			if e and not e.Pet.Locked and not e.Slot then
 				S.Marked[uid] = if S.Marked[uid] then nil else true
 				Kit.Sfx("UIClick")
 				S.RefreshGrid()
@@ -548,8 +532,55 @@ function PetsScreen.Build(body, args, api)
 		S.Select(uid)
 	end
 
+	local function sizeRank(k)
+		local z = PetsConfig.Sizes[k or "Normal"]
+		return if z then z.Rank else 1
+	end
 	function S.RefreshGrid()
 		local list = Kit.ownedPets()
+		local idx = 0
+		local unlocked = Kit.Profile().UnlockedIndexIds
+		if type(unlocked) == "table" then
+			for _ in unlocked do
+				idx += 1
+			end
+		end
+		S.IndexCount = idx
+		for _, e in list do
+			e.Income = petIncome(e.Pet, idx)
+		end
+		-- Day 20: the chosen order; ties go to the rarer, then the newer pet
+		local key = SORTS[S.Sort].Key
+		table.sort(list, function(a, b)
+			local va, vb
+			if key == "Money" then
+				va, vb = a.Income, b.Income
+			elseif key == "Rarity" then
+				va, vb = Kit.rarityTier(a.Pet.Rarity), Kit.rarityTier(b.Pet.Rarity)
+			elseif key == "Size" then
+				va, vb = sizeRank(a.Pet.SizeTier), sizeRank(b.Pet.SizeTier)
+			elseif key == "Newest" then
+				va, vb = tonumber(a.Pet.AcquiredUnix) or 0, tonumber(b.Pet.AcquiredUnix) or 0
+			else
+				va, vb = (a.Def and a.Def.Name) or "", (b.Def and b.Def.Name) or ""
+				if va ~= vb then
+					return va < vb
+				end
+			end
+			if va ~= vb then
+				return va > vb
+			end
+			local ra, rb = Kit.rarityTier(a.Pet.Rarity), Kit.rarityTier(b.Pet.Rarity)
+			if ra ~= rb then
+				return ra > rb
+			end
+			local na, nb = tonumber(a.Pet.AcquiredUnix) or 0, tonumber(b.Pet.AcquiredUnix) or 0
+			if na ~= nb then
+				return na > nb
+			end
+			return tostring(a.Uid) < tostring(b.Uid)
+		end)
+		Kit.setButton(sortBtn, "SORT: " .. SORTS[S.Sort].Text, nil, false)
 		entries = list
 		table.clear(byUid)
 		for _, e in list do
@@ -573,7 +604,7 @@ function PetsScreen.Build(body, args, api)
 				t = makeTile(scroll, e, big, onTap)
 				tiles[e.Uid] = t
 			end
-			local show = S.Tab == "All" or (S.Tab == "Equipped" and e.Equipped) or (S.Tab == "Pedestals" and e.Slot ~= nil)
+			local show = S.Tab == "All" or (S.Tab == "Bag" and e.Slot == nil) or (S.Tab == "Pedestals" and e.Slot ~= nil)
 			t.Cell.Visible = show
 			if show then
 				shown += 1
@@ -595,10 +626,9 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		empty.Visible = shown == 0
-		empty.Text = if S.Tab == "All" then "No pets yet. Fly and land to find some!" elseif S.Tab == "Equipped" then "Nothing equipped. Tap a pet, then EQUIP." else "Tap a pet, then PLACE IN PEN."
+		empty.Text = if S.Tab == "All" then "No pets yet. Fly and save some!" elseif S.Tab == "Bag" then "Every pet is in your pen!" else "Tap a pet, then PLACE IN PEN."
 		-- pills
 		local p = Kit.Profile()
-		local eq = if type(p.EquippedPets) == "table" then #p.EquippedPets else 0
 		local maxPed = Kit.Num("MaxPedestals", 4)
 		local placed = 0
 		if type(p.PlotSlots) == "table" then
@@ -608,7 +638,6 @@ function PetsScreen.Build(body, args, api)
 				end
 			end
 		end
-		pills.Equipped.Text = string.format("%d/1", eq)
 		pills.Pedestals.Text = string.format("%d/%d", placed, maxPed)
 		S.PenFull = placed >= maxPed
 		pills.Bag.Text = string.format("%d/%d", #list, Kit.Num("BagCapacity", 50))
@@ -621,10 +650,10 @@ function PetsScreen.Build(body, args, api)
 			for _ in S.Marked do
 				n += 1
 			end
-			Kit.setButton(equipBest, string.format("DELETE (%d)", n), "Red", n == 0)
+			Kit.setButton(placeBest, string.format("DELETE (%d)", n), "Red", n == 0)
 			modeText.Text = "Pick pets to delete"
 		else
-			Kit.setButton(equipBest, "Equip Best", "Lime", false)
+			Kit.setButton(placeBest, "Place Best", "Lime", false)
 			modeText.Text = if S.SwapUid then "Tap a pen pet to swap" elseif S.Target then "Pick a pet for your pen" else ""
 		end
 		-- card
@@ -700,8 +729,8 @@ function PetsScreen.Build(body, args, api)
 		if not e then
 			return
 		end
-		if what == "Equip" then
-			Kit.HubAction(if e.Equipped then "UnequipPet" else "EquipPet", { Uid = e.Uid })
+		if what == "Lock" then
+			Kit.HubAction("LockPet", { Uid = e.Uid, Locked = e.Pet.Locked ~= true })
 		elseif what == "Merge" then
 			local set = mergeSet(e, entries)
 			if set then
@@ -711,9 +740,7 @@ function PetsScreen.Build(body, args, api)
 				end, "Purple")
 			end
 		elseif what == "Pen" then
-			if e.Equipped then
-				return
-			elseif e.Slot then
+			if e.Slot then
 				Kit.HubAction("SetPedestals", { Slot = e.Slot, Uid = "" })
 			elseif S.Target then
 				Kit.HubAction("SetPedestals", { Uid = e.Uid, Slot = S.Target })
@@ -746,6 +773,9 @@ function PetsScreen.Build(body, args, api)
 					S.Target = nil
 					S.RefreshGrid()
 				end
+			end
+			if ok and action == "PlaceBest" then
+				Kit.Toast("Reward", { Text = "Your best pets are in your pen!" })
 			end
 			if ok and action == "MergePets" and type(info) == "table" and type(info.Uid) == "string" then
 				task.delay(0.1, function()
@@ -783,7 +813,16 @@ function PetsScreen.Build(body, args, api)
 			end
 		end))
 	end
-	Kit.watch(bag, { "OwnedPets", "EquippedPets", "PlotSlots", "AutoDeleteUnlocked", "UnlockedIndexIds" }, { "MaxPedestals", "BagCapacity" }, S.RefreshGrid)
+	-- the Rainbow modifier's border cycles its hue
+	bag.add(game:GetService("RunService").RenderStepped:Connect(function()
+		local hue = (os.clock() * 0.35) % 1
+		for _, t in tiles do
+			if t.Rainbow and not t.Selected and t.Cell.Visible then
+				t.Stroke.Color = Color3.fromHSV(hue, 0.7, 1)
+			end
+		end
+	end))
+	Kit.watch(bag, { "OwnedPets", "PlotSlots", "AutoDeleteUnlocked", "UnlockedIndexIds" }, { "MaxPedestals", "BagCapacity" }, S.RefreshGrid)
 	S.Alive = true
 	bag.add(function()
 		S.Alive = false

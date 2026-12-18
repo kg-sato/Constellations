@@ -383,24 +383,7 @@ local function hub()
 		say("goal", "Overdrive on")
 	end
 	if num("RunsCompleted") % 3 == 0 and num("PetCount") > 0 then
-		act("EquipBest")
-		-- Day 17: the pen no longer fills itself; like a player, put the best bag pets on the spaces (best on space 1)
-		local list, eq = {}, prof.EquippedPets and prof.EquippedPets[1]
-		for uid, pet in prof.OwnedPets do
-			if uid ~= eq and type(pet) == "table" then
-				table.insert(list, { uid, LuckMath.PedestalIncome(pet, 0, 0) })
-			end
-		end
-		table.sort(list, function(a, b)
-			return a[2] > b[2]
-		end)
-		for k = 1, math.min(num("MaxPedestals"), #list) do
-			local rec = prof.PlotSlots[k]
-			if not (type(rec) == "table" and rec.PetUid == list[k][1]) then
-				act("SetPedestals", { Uid = list[k][1], Slot = k })
-				task.wait(0.35) -- the pen's own 0.3 s cooldown
-			end
-		end
+		act("PlaceBest") -- Day 20: no equipping; the best pets fill the pen
 	end
 	mode = "other"
 end

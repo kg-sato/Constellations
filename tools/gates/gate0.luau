@@ -293,6 +293,9 @@ local okAll, err = pcall(function()
 	local stale = PedestalPlan.Stale(spaces({ "a", "gone", "eq", "", "b" }), bag, "eq")
 	check("pen: merged, deleted or equipped pets leave their space", table.concat(stale, ",") == "2,3", table.concat(stale, ","))
 	check("pen: no auto-fill, SetPedestals whitelisted", PedestalPlan.Plan == nil and Remotes.HubActions.SetPedestals == true)
+	-- Day 20: no pet equipping; Place Best in Pen instead
+	check("pets: no equip actions, PlaceBest whitelisted", Remotes.HubActions.PlaceBest == true and Remotes.HubActions.EquipPet == nil
+		and Remotes.HubActions.UnequipPet == nil and Remotes.HubActions.EquipBest == nil)
 	for _, def in PetsConfig.List do
 		if not PetsConfig.Footprint[def.Id] then
 			check("footprint " .. def.Id, false)

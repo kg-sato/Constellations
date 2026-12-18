@@ -28,7 +28,6 @@ local GOLD = RGB(255, 205, 70)
 local MARBLE = RGB(244, 242, 248) -- Hub.luau's Marble and Canvas: the training station belongs to the pavilions' family
 local CANVAS = RGB(240, 240, 246)
 local NEST = Vector3.new(3.6, 0.5, 3.6)
-local STRAW = RGB(236, 204, 128)
 local STAR_OFF = RGB(52, 60, 96) -- a constellation star on the training mast before its Mega Gust (TrainingClient lights it)
 
 -- Heights on the slab (slab top = topY): nest topY - 0.05 .. topY + 0.45, fence posts topY - 0.15 .. topY + 3.05, back rails
@@ -59,23 +58,8 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		local slot = WC.PedestalLayout[k]
 		local at = Vector3.new(p.X, topY - 0.05 + NEST.Y / 2, p.Z)
 		local ped = Part({ Name = "Pedestal_" .. k, Size = NEST, CFrame = CFrame.lookAt(at, at + face), Color = WHITE, Transparency = 1, Shadow = false, Parent = m })
-		local visual = Util.Asset(ctx, "Props", "PenNest")
-		if visual then
-			local foot = Vector3.new(p.X, topY - 0.05, p.Z)
-			visual:PivotTo(CFrame.lookAt(foot, foot + face))
-			for _, d in visual:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.CanCollide = false
-					if d:GetAttribute("Kind") == "tint" then
-						d.Color = accent
-					end
-				end
-			end
-			visual.Name = "PedestalVisual_" .. k
-			visual.Parent = m
-		else
-			Cyl("PedestalVisual_" .. k, Vector3.new(p.X, topY - 0.05, p.Z), 0.3, NEST.X, STRAW, m, false)
-		end
+		-- Day 20 (owner: "Remove the pads under pets, pets roam freely inside the pen"): no nest prop; the invisible part
+		-- keeps the space's attributes, socket and sign
 		local socket = Instance.new("Attachment")
 		socket.Name = "PetSocket"
 		socket.Position = Vector3.new(0, NEST.Y / 2, 0) -- the nest's top, upright, LookVector toward the open front

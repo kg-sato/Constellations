@@ -72,9 +72,9 @@ for _, a in BAD do
 	fire(hub, "NotAnAction", a)
 	task.wait()
 end
-local actions = { "Flap", "BuyWing", "EquipWing", "EquipPet", "UnequipPet", "MergePets", "SetPedestals", "CollectSlot",
+local actions = { "Flap", "BuyWing", "EquipWing", "MergePets", "SetPedestals", "CollectSlot",
 	"CollectAll", "ClaimDaily", "ActivateOverdrive", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute",
-	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "EquipBest", "Train", "SetFtueStep",
+	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "PlaceBest", "Train", "SetFtueStep",
 	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue" }
 for _, act in actions do
 	for _, b in BAD do

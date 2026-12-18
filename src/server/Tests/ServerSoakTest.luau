@@ -4,7 +4,7 @@
 --   StudioTestService:ExecuteMultiplayerTestAsync(2, "Soak")   -- yields until EndTest, returns the JSON report
 -- Steps: wait for 2 players with DataLoaded; flight 1 for both (on the LaunchPad, AutoTest "1:Perfect", wait for
 -- RunsCompleted + 1 and ActiveState "Hub", rewards > 0); hub actions through HubServer.RunAction (ClaimDaily,
--- EquipBest, SetPedestals slot 1, CollectAll after 5 s); a salute exchange both ways inside the
+-- PlaceBest, SetPedestals slot 1, CollectAll after 5 s); a salute exchange both ways inside the
 -- window (both buffed); 3 more flights each, both players in parallel; then ShadowScore, ScriptContext errors,
 -- PerfServer* attributes and AnalyticsManager.Stats. Ends with StudioTestService:EndTest(json) (also printed with the
 -- prefix "[SoakTest] "). Every wait has a timeout and a watchdog ends the test before 4 minutes.
@@ -341,7 +341,7 @@ function SoakTest.Run(ctx: any)
 			break
 		end
 		act(p, "ClaimDaily", nil, true)
-		act(p, "EquipBest", nil, true)
+		act(p, "PlaceBest", nil, true)
 		local data = if pm and type(pm.GetData) == "function" then pm.GetData(p) else nil
 		local uid = ""
 		if data and type(data.OwnedPets) == "table" then

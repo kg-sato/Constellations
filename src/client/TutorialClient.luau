@@ -175,30 +175,6 @@ local function petsOpen()
 	return sm ~= nil and type(sm.IsOpen) == "function" and sm.IsOpen("Pets") == true
 end
 
--- pets in the bag (not equipped, not in the pen): the only ones PLACE IN PEN can take
-local function bagPets()
-	local owned = profile().OwnedPets
-	if type(owned) ~= "table" then
-		return 0
-	end
-	local away = {}
-	for _, uid in (profile().EquippedPets or {}) do
-		away[uid] = true
-	end
-	for _, s in (profile().PlotSlots or {}) do
-		if type(s) == "table" and type(s.PetUid) == "string" then
-			away[s.PetUid] = true
-		end
-	end
-	local n = 0
-	for uid in owned do
-		if not away[uid] then
-			n += 1
-		end
-	end
-	return n
-end
-
 -- true once the player has done step s + 1 (s = finished steps); later progress also counts
 local function stepDone(s)
 	local fs = State.FlightState
@@ -231,9 +207,6 @@ local function plan(s)
 	elseif s == 1 then
 		return "Open your Pets bag!", "icon_pets", nil
 	elseif s == 2 then
-		if bagPets() == 0 and petCount() > 0 then
-			return "Unequip your pet to place it", "icon_paw", nil -- its only pet flies with the player
-		end
 		local plot = num(lp:GetAttribute("AssignedPlotIndex"))
 		local target = if WorldConfig.Plots[plot] then WorldConfig.PedestalPosition(plot, 1) else nil
 		return "Put your pet in your pen!", "icon_paw", target
