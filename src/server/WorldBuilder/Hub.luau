@@ -1,7 +1,7 @@
 --!strict
 -- Hub (S3): workspace.HubIsland (Model, Persistent).
 -- Flush 1 (core): Classic Stud Floor, floating-island underside + hanging rocks, rim + posts, invisible EdgeGuard,
--- SpawnLocation, runway, spawn medallion, marble walks, clouds under the edges. Flush 2 (stations):
+-- SpawnLocation, runway, clouds under the edges. Flush 2 (stations):
 -- LaunchPad (+ holo chevrons rising to CorridorMath.ORIGIN), WingShop and DailyChest, all three sculpted props from
 -- ReplicatedStorage.Assets.Props. Every layout coordinate comes from WorldConfig.Hub and WorldConfig.Plots.
 -- Day 17 (owner: "Fully go into the roman temple theme for the hub if you already decided for the front"): Gate_1 at the
@@ -20,6 +20,8 @@
 -- on a half ring south of it, each facing it (WorldConfig.PenRing), a marble spoke runs from the pad to every gate, the
 -- two stations stand east and west of the pad turned toward the pens, and the floor grew to hold the ring. The temple
 -- and its back court are gone: the island's hills close the ring from behind (tools/art/hub_surround.py).
+-- Day 20 (owner: remove the middle circle and the spokes to the plots): the spawn medallion, the runway's arrows, the
+-- spokes to the pens and the walks to the stations are gone; the runway from the spawn to the pad stays.
 -- The launch gateway torii over the runway end is SkyCorridor.SectionGates.Gate_1 (Corridor.luau).
 -- Z-fight rule: stacked parts sink 0.08-0.15 into what they stand on, trims overhang edges by 0.3, and any two
 -- same-facing faces that could overlap get different heights (see the per-part comments).
@@ -275,16 +277,12 @@ local function buildCore(ctx: Ctx): Model
 	spawn.Enabled = true
 	spawn.Parent = model
 
-	-- Runway from the spawn to the launch pad (top +0.22, sunk 0.08; its far end tucks 0.5 under the pad rim) with
-	-- arrows pointing -Z toward the pad and the corridor.
+	-- Runway from the spawn to the launch pad (top +0.22, sunk 0.08; its far end tucks 0.5 under the pad rim).
 	local spawnPos: Vector3 = hub.Spawn.Position
 	local pad: Vector3 = hub.LaunchPad
 	local padR: number = hub.LaunchPadRadius
 	local z0, z1 = spawnPos.Z + 4.5, pad.Z + padR - 0.5
 	Part({ Name = "Runway", Size = Vector3.new(12, 0.3, z0 - z1), CFrame = CFrame.new(pad.X, top + 0.07, (z0 + z1) / 2), Color = C.Runway, Material = Enum.Material.Marble, Solid = true, Shadow = false, Parent = model })
-	for _, dz in { 6, 12 } do
-		chevron(model, CFrame.new(pad.X, top + 0.24, z1 + dz), 5, 0.9, 0.22, C.Arrow, nil, nil, 0.05)
-	end
 
 	-- Day 17 (owner: "Too many small objects in the hub that you run into"): the runway lamps, trees and their solid trunks,
 	-- hedges, planters, benches, flag poles, crates and star statues are gone. What stands on the floor now are a few big
@@ -331,40 +329,6 @@ local function buildCore(ctx: Ctx): Model
 		end
 	end
 
-	-- Spawn Medallion Plaza (Day 2 P5): marble discs stepping up 0.04 at a time into gold / blue rings and a gold star
-	-- around the spawn (a Roman floor mosaic now), and marble walkways out to the court and the plots. Heights over the
-	-- floor top: plaza discs +0.30 .. +0.62 in 0.08 steps (above the runway's +0.22), compass bars +0.47 .. +0.53,
-	-- walkways +0.16 (under the plaza discs and the temple step they tuck 0.5 into).
-	local plazaR = 15
-	for i, d in { { 2 * plazaR, C.Stone }, { 2 * plazaR - 5, C.Gold }, { 2 * plazaR - 6.6, C.ArchBlue }, { 12, C.Stone }, { 9, C.Gold } } do
-		local disc = Cyl("Plaza", Vector3.new(spawnPos.X, top - 0.1, spawnPos.Z), 0.32 + 0.08 * i, d[1], d[2], model, true)
-		disc.Material = Enum.Material.Marble
-	end
-	for k = 0, 3 do
-		-- tops +0.47 / 0.49 / 0.51 / 0.53: over the blue ring (+0.46), under the centre discs (+0.54), each its own height
-		local h, bottom = 0.57 + 0.04 * k, top - 0.1 - 0.02 * k -- bottoms staggered too
-		Part({ Name = "PlazaRay", Size = Vector3.new(0.7, h, 2 * plazaR - 8), CFrame = CFrame.new(spawnPos.X, bottom + h / 2, spawnPos.Z) * CFrame.Angles(0, k * math.pi / 4, 0), Color = C.Gold, Parent = model })
-	end
-	-- Day 19 (second pass) marble walks (tops from +0.17, each 0.008 higher than the one before so no two share a plane;
-	-- their ends tuck 0.5 under the pad's rim): a spoke 5 wide from the launch pad to every pen's gate along the pen's
-	-- own centre line (WorldConfig.Train keeps the training ring 5.5 clear of it), and a walk 8 wide from the pad to the
-	-- front edge of each station's stand. The spokes of the two back pens run under the runway and the spawn plaza.
-	local walks = 0
-	local padFlat = Vector3.new(pad.X, 0, pad.Z)
-	local function walk(to: Vector3, w: number)
-		walks += 1
-		local y = top - 0.04 + 0.008 * walks -- 0.4 thick: bottoms -0.23 .. -0.16, under the plaza rays' (-0.16 .. -0.1)
-		local flat = Vector3.new(to.X, 0, to.Z)
-		local a = padFlat + (flat - padFlat).Unit * (padR - 0.5) + Vector3.new(0, y, 0)
-		local b = flat + Vector3.new(0, y, 0)
-		Part({ Name = "Walkway", Size = Vector3.new(w, 0.4, (b - a).Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b), Color = C.Walk, Material = Enum.Material.Marble, Solid = true, Shadow = false, Parent = model })
-	end
-	for _, key in { "WingShop", "DailyChest" } do -- first: each overlaps an end pen's spoke at the pad, and those come last
-		walk(WC.StationCFrame(key) * Vector3.new(0, 0, STAND.Front), 8)
-	end
-	for _, p in WC.Plots do
-		walk(p.Center + p.Facing * plotHalf.Z, 5) -- to the middle of the pen's front edge
-	end
 	return model
 end
 

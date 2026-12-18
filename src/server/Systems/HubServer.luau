@@ -689,7 +689,7 @@ actions.BuyWing = function(player: Player, p: any): (boolean, Info?)
 	end
 	local def = WingsConfig.List[tier]
 	if pm.SpendStardust(player, def.Cost, "Shop", "Wing" .. tier) ~= true then
-		return fail("Not enough Stardust", { Cost = def.Cost })
+		return fail("Not enough money", { Cost = def.Cost })
 	end
 	data.WingTier = tier
 	data.EquippedWingTier = tier
@@ -1216,7 +1216,7 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 		return fail("Your pen is already full size")
 	end
 	if pm.SpendStardust(player, cost, "Shop", key .. (level + 1)) ~= true then
-		return fail("Not enough Stardust", { Cost = cost })
+		return fail("Not enough money", { Cost = cost })
 	end
 	data.Levels[key] = level + 1
 	if key == "Bag" then

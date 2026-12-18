@@ -416,7 +416,7 @@ local function land(player: Player, run: Run, claimedS: number)
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
 	if stardustMult > 1 then
-		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Stardust", Kind = "Lime", Icon = "icon_stardust" })
+		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Money", Kind = "Lime", Icon = "icon_cash" })
 	end
 	if type(data) == "table" then
 		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]

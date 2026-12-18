@@ -18,7 +18,7 @@ ShopConfig.Passes = {
 	-- PetsConfig.RescueOffer is false it still adds its old 2 rolls a landing (PassPerks.MultiPet.ExtraPets).
 	{ Key = "MultiPet", Id = 0, Name = "Always Save All 3", PriceRobux = 399, Desc = "Rescue all 3 pets on every landing.", RandomLuck = true },
 	{ Key = "VIP", Id = 0, Name = "VIP", PriceRobux = 299, Desc = "+25% Luck, +1 Pen Space, gold chat tag.", RandomLuck = true },
-	{ Key = "DoubleStardust", Id = 0, Name = "2x Stardust", PriceRobux = 249, Desc = "Doubles all Stardust gains.", RandomLuck = false },
+	{ Key = "DoubleStardust", Id = 0, Name = "2x Money", PriceRobux = 249, Desc = "Doubles all the money you earn.", RandomLuck = false },
 	{ Key = "DoubleWingPower", Id = 0, Name = "2x Wing Power", PriceRobux = 199, Desc = "Doubles Wing Power from flying and training.", RandomLuck = false },
 	{ Key = "AutoLaunch", Id = 0, Name = "Auto-Launch & Fast Return", PriceRobux = 149, Desc = "Auto re-launch and skip the return delay.", RandomLuck = false },
 } :: { PassDef }
@@ -58,7 +58,7 @@ ShopConfig.Ladders = {
 	{ Key = "Training", Name = "Training", Icon = "icon_wingpower",
 		Values = { 1, 2, 4, 8, 16, 32, 64, 110, 180, 290, 460, 740, 1200, 1900, 3000, 4800 },
 		Costs = { 150, 600, 2500, 9000, 32000, 110000, 380000, 1.1e6, 2.8e6, 7e6, 17e6, 42e6, 100e6, 240e6, 600e6 } },
-	{ Key = "Income", Name = "Pen Income", Icon = "icon_stardust",
+	{ Key = "Income", Name = "Pen Income", Icon = "icon_cash",
 		Values = { 1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.5, 4.1, 4.8, 5.6, 6.5, 7.5, 8.7, 10, 12 },
 		Costs = { 400, 1600, 6000, 22000, 75000, 260000, 800000, 2e6, 5e6, 12.5e6, 30e6, 75e6, 180e6, 450e6, 1.1e9 } },
 	{ Key = "Luck", Name = "Lucky Charm", Icon = "icon_luck",
