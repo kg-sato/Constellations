@@ -1278,7 +1278,7 @@ actions.Train = function(player: Player, p: any): (boolean, Info?)
 			return fail("You can't train right now")
 		end
 		if not atTrainSpot(player, st.plot) then
-			return fail("Go to the training pinwheel in your pen")
+			return fail("Go to the training pinwheel in front of your pen")
 		end
 	end
 	setTraining(player, st, on)

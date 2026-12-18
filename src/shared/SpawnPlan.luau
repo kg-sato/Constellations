@@ -22,9 +22,18 @@ export type Item = {
 
 local SpawnPlan = {}
 
+-- the radius a touch is tested against: a ring's rim counts (RING_EDGE), every other item is its own radius
+function SpawnPlan.HitRadius(item: { Kind: string, Radius: number }): number
+	return if item.Kind == "Ring" then item.Radius + SpawnPlan.RING_EDGE else item.Radius
+end
+
 -- Day 5 wider window: rings and pickups spread over 1.54x the width, the steering speed and the ring walk's steps grew
 -- 1.33x with them, and the hit radii grew 1.2x, so a ring or a pickup is as easy to reach and to hit as before.
 SpawnPlan.RING_RADIUS = 12 -- 10 until Day 5
+-- Day 18 (owner: "even if the players only touch the edge of the ring for the boost, it registers"): a ring counts when
+-- the body or the root of a wing touches its rim, not only when the middle of the body passes through the hole. The
+-- hit sphere is the drawn ring (RING_RADIUS) plus this; the server allows the same on top of its own slack.
+SpawnPlan.RING_EDGE = 6
 SpawnPlan.PICKUP_RADIUS = 8.5 -- 7 until Day 5
 SpawnPlan.CLOUD_RADIUS = 11
 SpawnPlan.RING_SPACING = 55 -- studs between rings (x zone RingGapMult, jittered 0.85..1.25)

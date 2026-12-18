@@ -723,8 +723,9 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	local v = root.AssemblyLinearVelocity
 	-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
 	local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
-	if math.abs(ps - item.S) > item.Radius + run.MaxSpeed * POS_LAG
-		or Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude > item.Radius + SIDE_SLACK + sideSpeed * POS_LAG then
+	local hitR = SpawnPlan.HitRadius(item) -- Day 18: a ring's rim counts, as on the client
+	if math.abs(ps - item.S) > hitR + run.MaxSpeed * POS_LAG
+		or Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude > hitR + SIDE_SLACK + sideSpeed * POS_LAG then
 		shadow(player, "PickupClaim", "OffPath")
 		fail()
 		return
