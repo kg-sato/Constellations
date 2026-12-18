@@ -71,6 +71,8 @@ return {
 	DailyLuckAdd = 0,
 	IslandChestClaims = {}, -- ["1h" | "6h" | "24h"] = last claim unix
 	PotionLuckExpiresUnix = 0, -- 15-min Luck Potion (Developer Product)
+	TrainBoostExpiresUnix = 0, -- 15-min 2x Training (Developer Product TrainBoost15, ShopConfig.TrainBoost)
+	MoneyBoostExpiresUnix = 0, -- 15-min 2x Money (Developer Product MoneyBoost15, ShopConfig.MoneyBoost)
 
 	-- settings (client-requested, server-stored)
 	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)

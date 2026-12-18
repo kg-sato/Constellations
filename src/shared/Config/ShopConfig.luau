@@ -31,6 +31,12 @@ ShopConfig.Products = {
 	-- Fly & Save Pets: bought on the landing's choice bar (or just after, to call back the pets that ran away). A
 	-- receipt that finds no rescue to apply to is kept as a credit (profile SaveAllCredits) for the next landing.
 	{ Key = "SaveAllThree", Id = 0, Name = "Save All 3", PriceRobux = 19, Desc = "Rescue all 3 pets on this landing", RandomLuck = true },
+	-- Day 22 (owner: "more gamepasses that are one time things such as 20k cash, 2x training, 2x Luck"): one-time boosts,
+	-- bought again any time. 2x Luck is LuckPotion15 above. What each pays: CashPacks, TrainBoost and MoneyBoost below.
+	{ Key = "CashPack", Id = 0, Name = "Cash Pack", PriceRobux = 29, Desc = "Money right now: 20K in the first section, more the further you have flown.", RandomLuck = false },
+	{ Key = "CashPackBig", Id = 0, Name = "Big Cash Pack", PriceRobux = 99, Desc = "Five Cash Packs in one.", RandomLuck = false },
+	{ Key = "TrainBoost15", Id = 0, Name = "15-Min 2x Training", PriceRobux = 49, Desc = "Double Wing Power from Flap Training for 15 minutes.", RandomLuck = false },
+	{ Key = "MoneyBoost15", Id = 0, Name = "15-Min 2x Money", PriceRobux = 49, Desc = "Double money for 15 minutes.", RandomLuck = false },
 } :: { ProductDef }
 
 -- Pass perks (read by LuckMath / HubServer / PetGachaServer)
@@ -44,6 +50,19 @@ ShopConfig.PassPerks = {
 	AutoLaunch = {},
 }
 ShopConfig.LuckPotion = { LuckAdd = 1.0, Seconds = 15 * 60 }
+-- Day 22 one-time boosts (MonetizationServer GRANTS; the Shop shows the same numbers).
+-- CashPacks: a gift def for EventsConfig.Gift(def, BestZone, 0): BaseStardust x the best section's gift multiplier, so a
+-- pack is 20K for a new player and stays worth buying later. The 2x Money pass does not double it (bought, not earned).
+ShopConfig.CashPacks = {
+	CashPack = { BaseStardust = 20000, PenMinutes = 0 },
+	CashPackBig = { BaseStardust = 100000, PenMinutes = 0 },
+}
+-- TrainBoost: x Mult on Flap Training's Wing Power (HubServer trainRate: the tick and every flap) until the saved
+-- TrainBoostExpiresUnix; it multiplies with the 2x Wing Power pass.
+ShopConfig.TrainBoost = { Mult = 2, Seconds = 15 * 60 }
+-- MoneyBoost: the Pass, owned until the saved MoneyBoostExpiresUnix (MonetizationServer.HasPass), so every place that
+-- doubles money for the pass doubles it for the boost. It never stacks with the pass; pass owners are not sold it.
+ShopConfig.MoneyBoost = { Pass = "DoubleStardust", Seconds = 15 * 60 }
 
 -- Stardust upgrades (Day 11): five ladders bought one level at a time from anywhere with HubAction "BuyLevel", payload
 -- { Key }. Saved in Levels[Key]. Values[1] = level 0 (nothing bought), Values[n + 1] = level n, Costs[n] = price of level n.

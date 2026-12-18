@@ -39,6 +39,13 @@ local function screen(): ScreenGui
 	end
 	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "RescueUI", 52)
 	gui = g
+	-- Day 22: an open menu (Shop, Pets...) covers the choice bar instead of the bar drawing over it
+	local lp = Players.LocalPlayer
+	local function modal()
+		g.Enabled = lp:GetAttribute("UIModalOpen") ~= true
+	end
+	lp:GetAttributeChangedSignal("UIModalOpen"):Connect(modal)
+	modal()
 	return g
 end
 

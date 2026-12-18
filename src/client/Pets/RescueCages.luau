@@ -349,6 +349,7 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 
 	function C.Step(dt: number)
 		clock += dt
+		tags.Enabled = Players.LocalPlayer:GetAttribute("UIModalOpen") ~= true -- Day 22: open menus hide the "1 in ???" tags
 		-- hover: the mouse's ray each frame (touch has no hover: a tap peeks)
 		local cam = workspace.CurrentCamera
 		local now: number? = nil

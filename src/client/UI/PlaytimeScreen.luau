@@ -1,10 +1,14 @@
 --!nocheck
--- PlaytimeScreen (Day 12): the playtime gifts of this visit (EventsConfig.Playtime, HubAction "ClaimPlaytime"). Twelve
--- coloured gift cards in a 4 x 3 grid, each with its minute mark, what is inside (Stardust that grows with the pen,
--- Overdrive, the luck potion, a pet of the best section at a guaranteed rarity) and a button: the countdown, OPEN! or
--- the green tick. OPEN ALL in the footer. The clock counts from the server's GiftStart attribute and restarts when the
--- player leaves, which the footer says. The cards pop in one after another (not under Reduced Motion).
+-- PlaytimeScreen: the playtime gifts of this visit (EventsConfig.Playtime, HubAction "ClaimPlaytime").
+-- Day 22 rebuild (owner's north star, docs/NORTH_STAR.md: Tap Simulator REBORN's UI, layout and look; TSR-03's pass
+-- cards). A navy bar on top: the countdown to the next gift, how many are open on a lime bar, and OPEN ALL. Under it
+-- the twelve gifts as slabs in the colour of what is inside, six a row, each with its minute mark on a tilted tag over
+-- its corner, a picture and the amount. A gift is ready (lit by turning rays, the picture bobs, a lime OPEN! key),
+-- next (its countdown on a dark pill), later (dimmed, a padlock) or opened (navy, a green tick). Opening one pops it,
+-- flashes, puffs feathers and stamps the tick. The clock counts from the server's GiftStart attribute and restarts
+-- when the player leaves, which the bar says. The slabs land one after another (not under Reduced Motion).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -14,14 +18,15 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local PlaytimeScreen = {}
+PlaytimeScreen.Window = { Look = "TSR", Size = { 0.78, 0.7 } }
 
 local C = UITheme.Colors
 local hex = Color3.fromHex
-local LOOK = { -- card face and the icon of each kind
-	Stardust = { hex("#6BEA6B"), hex("#12985A"), "icon_cash" }, -- Day 20: money green
-	Overdrive = { hex("#58D6FF"), hex("#2C78F5"), "icon_overdrive" },
-	Potion = { hex("#7DF27A"), hex("#12A86A"), "icon_potion" },
-	Pet = { hex("#C24BFF"), hex("#7A21C9"), "icon_pets" },
+local LOOK = { -- slab face (top, bottom) and the icon of each kind
+	Stardust = { hex("#8CF56B"), hex("#17A44F"), "icon_cash" },
+	Overdrive = { hex("#6FDCFF"), hex("#2A6CF0"), "icon_overdrive" },
+	Potion = { hex("#FF8FCB"), hex("#E0307F"), "icon_potion" },
+	Pet = { hex("#DD7BFF"), hex("#7A2BD6"), "icon_pets" },
 }
 
 -- seconds played this visit (server clock), and the set of opened gifts
@@ -52,11 +57,11 @@ function PlaytimeScreen.Ready()
 	return ready, wait
 end
 
--- what a gift holds, as the card's line ("+1.2K", "x2 LUCK 3 MIN", "+25%", "EPIC+ PET")
+-- what a gift holds, as the card's line ("+$1.2K", "3 MIN", "+25%", "EPIC+")
 function PlaytimeScreen.Text(def)
 	if def.Kind == "Stardust" then
 		local m = math.max(1, Kit.Num("GiftMult", 1))
-		return "+" .. UITheme.fmtShort(math.floor(EventsConfig.Gift(def, Kit.Num("BestZone", 1), Kit.Num("PenPerSec", 0) / m) * m))
+		return "+$" .. UITheme.fmtShort(math.floor(EventsConfig.Gift(def, Kit.Num("BestZone", 1), Kit.Num("PenPerSec", 0) / m) * m))
 	elseif def.Kind == "Overdrive" then
 		return if def.Pct >= EventsConfig.Overdrive.Max then "FULL!" else "+" .. def.Pct .. "%"
 	elseif def.Kind == "Potion" then
@@ -67,93 +72,220 @@ function PlaytimeScreen.Text(def)
 end
 
 local WORD = { Stardust = "MONEY", Overdrive = "OVERDRIVE", Potion = "x2 LUCK", Pet = "PET" }
-local SHORT = { Overdrive = "CHARGE" } -- phone cards are too narrow for OVERDRIVE at the smallest text size
+
+-- a money gift's amount as a number (the count-up when it opens); nil for the other kinds
+local function money(def)
+	if def.Kind ~= "Stardust" then
+		return nil
+	end
+	local m = math.max(1, Kit.Num("GiftMult", 1))
+	return math.floor(EventsConfig.Gift(def, Kit.Num("BestZone", 1), Kit.Num("PenPerSec", 0) / m) * m)
+end
+
+local function reduced()
+	return UITheme.Motion and UITheme.Motion.reduced
+end
 
 function PlaytimeScreen.Build(body, _args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local list = EventsConfig.Playtime
-	local cols = 4
+	local phone = d.Phone == true
+	local cols = 6
 	local rows = math.ceil(#list / cols)
-	local footH = math.max(0.13, d.T + 0.03)
-	local gap = 0.014
-	local gridH = 1 - footH - gap * 2
-	local cw, rh = 1 / cols, gridH / rows
-	local cards, popped = {}, {}
+	local heroH = math.max(0.2, d.T + 0.045)
+	local gap = 0.02
+	local gapX = gap * d.H / d.W
+	local cw, rh = (1 + gapX) / cols, (1 - heroH) / rows
+	local cards = {}
 
-	for i, def in list do
-		local col, line = (i - 1) % cols, (i - 1) // cols
-		local w, h = cw - gap, rh - gap * d.A * 0.6
-		local look = LOOK[def.Kind] or LOOK.Stardust
-		local card = UITheme.frame(body, { Name = "Gift" .. i, ZIndex = body.ZIndex + 1 })
-		Kit.place(card, col * cw + cw / 2, line * rh + rh / 2, w, h)
-		card.ClipsDescendants = true
-		UITheme.gradient(card, { UITheme.shade(look[1], -0.05), look[2] }, 90)
-		UITheme.corner(card, 0.08)
-		UITheme.stroke(card, 0.02, C.Black, Enum.ApplyStrokeMode.Border)
-		-- Day 13: the wing cards' stars tile and gloss (was a stud tile at 0.16 * h * d.H / (w * d.W))
-		UITheme.tile(card, UITheme.Images.Stars, 0.14, 0.2, card.ZIndex)
-		UITheme.gloss(card, 0.12)
-		UITheme.rays(card, { Alpha = 0.22, Size = 1.6, Position = UDim2.fromScale(0.3, 0.42), Spin = 0, ZIndex = card.ZIndex })
-		local z = card.ZIndex + 2
-		local bh = math.clamp(d.T / h, 0.26, 0.36)
-		local top = 1 - bh - 0.06
-		-- left: the gift's picture; right: minute mark over the word and the amount
-		local iw = math.min(0.42, 0.95 * top * h * d.H / (w * d.W))
-		UITheme.icon(card, look[3], { Name = "Icon", Size = UDim2.fromScale(iw, top * 0.95), Position = UDim2.fromScale(0.04 + iw / 2, top * 0.52), ZIndex = z, Fallback = { Glyph = "🎁", Kind = "Gold" } })
-		local tx, tw = (0.08 + iw + 0.97) / 2, 0.93 - iw
-		Kit.text(card, { Name = "Mark", Text = def.At .. " MIN", Color = C.Gold, Rect = { tx, top * 0.2, tw, top * 0.3 }, ZIndex = z, Stroke = 0.12 })
-		Kit.text(card, { Name = "Word", Text = (d.Touch and SHORT[def.Kind]) or WORD[def.Kind] or "", Rect = { tx, top * 0.5, tw, top * 0.26 }, ZIndex = z, Stroke = 0.12 })
-		local amount = Kit.text(card, { Name = "Amount", Rect = { tx, top * 0.79, tw, top * 0.34 }, ZIndex = z, Stroke = 0.12 })
-		local btn = Kit.button(card, { Name = "Open", Text = "", Kind = "Slate", Corner = 0.16, Rect = { 0.5, 1 - 0.04 - bh / 2, 0.92, bh }, ZIndex = z, OnActivated = function()
-			Kit.HubAction("ClaimPlaytime", { Index = i })
-		end })
-		local v = UITheme.frame(card, { Name = "Opened", Color = C.Black, Transparency = 0.45, ZIndex = z + 6, Visible = false })
-		Kit.text(v, { Name = "Tick", Text = "✓", Color = C.EquippedLime, Rect = { 0.5, 0.44, 0.7, 0.56 }, ZIndex = z + 7, Stroke = 0.1 })
-		Kit.text(v, { Name = "Word", Text = "OPENED", Rect = { 0.5, 0.86, 0.9, 0.2 }, ZIndex = z + 7, Stroke = 0.12 })
-		cards[i] = { Def = def, Button = btn, Amount = amount, Veil = v }
-		table.insert(popped, card)
+	------------------------------------------------------------------------------------------------ the bar
+	local hero = Kit.slab(body, { Name = "Bar", Rect = { 0.5, heroH / 2, 1, heroH }, Corner = 0.24 })
+	local hz = hero.ZIndex + 2
+	local hk = heroH * d.H / d.W -- the bar's height as a share of its width
+	local gift = UITheme.icon(hero, "icon_gift", { Name = "Icon", Size = UDim2.fromScale(hk * 0.86, 0.86), Position = UDim2.fromScale(hk * 0.62, 0.5), ZIndex = hz })
+	if gift then
+		Kit.loop(gift, 1.2, { Rotation = 7 })
 	end
-
-	-- footer: how it works and OPEN ALL
-	local foot = Kit.card(body, { Name = "Foot", Rect = { 0.5, 1 - footH / 2, 1, footH }, Tone = "Row", Corner = 0.2, Stroke = 0.02 }) -- Day 13: a deep green row, not light grey
-	local fz = foot.ZIndex + 2
-	Kit.text(foot, { Name = "Info", Text = "A new gift every few minutes you play. The clock starts again when you leave!", Rect = { 0.36, 0.5, 0.68, 0.7 }, ZIndex = fz, Stroke = 0.12 })
-	local all = Kit.button(foot, { Name = "OpenAll", Text = "OPEN ALL", Kind = "Lime", Corner = 0.2, Rect = { 0.85, 0.5, 0.27, 0.82 }, ZIndex = fz, OnActivated = function()
+	local x0 = hk * 1.2
+	local allW = if phone then 0.26 else 0.22
+	local textW = (1 - allW - 0.03 - x0) * 0.46
+	local head = Kit.text(hero, { Name = "Next", Rect = { x0 + textW / 2, 0.5, textW, 0.5 }, ZIndex = hz, Stroke = 0.13 })
+	local barX0 = x0 + textW + 0.015
+	local barW = 1 - allW - 0.03 - barX0
+	local bar = UITheme.progressBar(hero, { Name = "Opened", Kind = "Lime", TrackColor = Kit.TSR.Track, ZIndex = hz, Corner = 0.5, Stroke = 0.07 })
+	Kit.place(bar.Frame, barX0 + barW / 2, 0.36, barW, 0.36)
+	local barText = Kit.text(bar.Frame, { Name = "Count", Rect = { 0.5, 0.5, 0.9, 0.86 }, ZIndex = hz + 4, Stroke = 0.13 })
+	Kit.text(hero, { Name = "Info", Text = if phone then "Restarts when you leave!" else "The clock starts again when you leave!", Rect = { barX0 + barW / 2, 0.78, barW, 0.3 }, ZIndex = hz, Stroke = 0.12 })
+	local all = Kit.button(hero, { Name = "OpenAll", Text = "OPEN ALL", Kind = "Lime", Corner = 0.3, Rect = { 1 - 0.012 - allW / 2, 0.5, allW, math.max(0.74, d.T / heroH) }, ZIndex = hz, OnActivated = function()
 		Kit.HubAction("ClaimPlaytime", {})
 	end })
+	UITheme.shine(all, { Alpha = 0.4, Every = 3 })
 
+	------------------------------------------------------------------------------------------------ the gifts
+	-- a slab's pieces as { x, y, w, h } shares of it: a phone's slab is wide and short, a PC's about square
+	local L = if phone then { Tag = { 0.31, 0.15, 0.58, 0.26 }, Icon = { 0.76, 0.3, 0.52 }, Amount = { 0.5, 0.59, 0.94, 0.23 }, State = { 0.5, 0.85, 0.9, 0.27 } }
+		else { Tag = { 0.25, 0.05, 0.5, 0.135 }, Icon = { 0.5, 0.38, 0.46 }, Word = { 0.5, 0.645, 0.9, 0.09 }, Amount = { 0.5, 0.76, 0.92, 0.14 }, State = { 0.5, 0.905, 0.88, 0.145 } }
+	for i, def in list do
+		local col, line = (i - 1) % cols, (i - 1) // cols
+		local w, h = cw - gapX, rh - gap
+		local wpx, hpx = w * d.W, h * d.H
+		local look = LOOK[def.Kind] or LOOK.Stardust
+		local x, y = col * cw + w / 2, heroH + gap + line * rh + h / 2
+		local slab, rays = Kit.slab(body, { Name = "Gift" .. i, Rect = { x, y, w, h }, Pair = look, Corner = 0.12, Rays = 0.4, RaysAt = { L.Icon[1], L.Icon[2] }, RaysSize = if phone then 0.8 else 0.9, RaysSpin = 12 })
+		local z = slab.ZIndex + 2
+		local ik = L.Icon[3] * hpx / wpx
+		local icon = UITheme.icon(slab, look[3], { Name = "Icon", Size = UDim2.fromScale(ik, L.Icon[3]), Position = UDim2.fromScale(L.Icon[1], L.Icon[2]), ZIndex = z, Fallback = { Glyph = "🎁", Kind = "Gold" } })
+		-- later gifts sit under a dim veil; the minute tag, the amount and the lock stay bright over it
+		local veil = UITheme.frame(slab, { Name = "Veil", Color = Kit.TSR.Well[2], Transparency = 0.42, ZIndex = z + 1, Visible = false })
+		UITheme.corner(veil, 0.12)
+		local tag = UITheme.pill(slab, { Name = "Mark", Color = Kit.TSR.Well[2], Text = def.At .. " MIN", Size = UDim2.fromScale(L.Tag[3], L.Tag[4]), Position = UDim2.fromScale(L.Tag[1], L.Tag[2]), ZIndex = z + 2, Gloss = false, TextStroke = 0.12 })
+		tag.Rotation = -4
+		UITheme.gradText(tag.Label, "Gold")
+		if L.Word then
+			Kit.text(slab, { Name = "Word", Text = WORD[def.Kind] or "", Rect = L.Word, ZIndex = z + 2, Stroke = 0.13 })
+		end
+		local amount = Kit.text(slab, { Name = "Amount", Rect = L.Amount, ZIndex = z + 2, Stroke = 0.14 })
+		UITheme.gradText(amount, if def.Kind == "Stardust" then "Gold" else "White")
+		local btn, holder = Kit.button(slab, { Name = "Open", Text = "OPEN!", Kind = "Lime", Corner = 0.3, Rect = L.State, ZIndex = z + 2, OnActivated = function()
+			Kit.HubAction("ClaimPlaytime", { Index = i })
+		end })
+		btn.Active = false -- the slab is the tap target; this shows the state (and answers the Studio QAPress seam)
+		UITheme.shine(btn, { Alpha = 0.4, Every = 2.6 + (i % 3) * 0.6 })
+		local wait = Kit.slab(slab, { Name = "Wait", Rect = L.State, Pair = Kit.TSR.Well, Foot = false, Light = 0.14, Corner = 0.5, ZIndex = z + 2 })
+		local wk = L.State[4] * hpx / (L.State[3] * wpx)
+		UITheme.icon(wait, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(wk * 0.9, 0.9), Position = UDim2.fromScale(wk * 0.7, 0.5), ZIndex = wait.ZIndex + 1 })
+		local time = Kit.text(wait, { Name = "Time", Rect = { (1 + wk) / 2, 0.5, 0.9 - wk, 0.72 }, ZIndex = wait.ZIndex + 1, Stroke = 0.12 })
+		local lock = UITheme.icon(slab, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(L.State[4] * 1.15 * hpx / wpx, L.State[4] * 1.15), Position = UDim2.fromScale(L.State[1], L.State[2]), ZIndex = z + 2 })
+		local done = Kit.box(slab, "Opened", L.State, z + 2)
+		local dk = L.State[4] * hpx / (L.State[3] * wpx)
+		local tick = UITheme.icon(done, "icon_check", { Name = "Tick", Size = UDim2.fromScale(dk * 1.2, 1.2), Position = UDim2.fromScale(dk * 0.8, 0.5), ZIndex = z + 3 })
+		local word = Kit.text(done, { Name = "Word", Text = "OPENED", Rect = { (1 + dk * 1.3) / 2, 0.5, 0.94 - dk * 1.3, 0.72 }, ZIndex = z + 3, Stroke = 0.12 })
+		UITheme.gradText(word, "Cash")
+		local bob = if icon then Kit.loop(icon, 0.6, { Position = UDim2.fromScale(L.Icon[1], L.Icon[2] - 0.05) }) else nil
+		if bob then
+			bob:Pause()
+		end
+		local c = { Def = def, Slab = slab, Amount = amount, Time = time, Tick = tick, State = nil, Hold = 0, At = UDim2.fromScale(x, y) }
+		function c.Set(state)
+			if c.State == state then
+				return
+			end
+			c.State = state
+			slab:FindFirstChildOfClass("UIGradient").Color = Kit.slabSeq(if state == "done" then Kit.TSR.Box else look, state ~= "done")
+			slab.OutlineLight.Transparency = if state == "ready" then 0.1 elseif state == "done" then 0.86 else 0.45
+			veil.Visible = state == "later"
+			holder.Visible, wait.Visible, lock.Visible, done.Visible = state == "ready", state == "next", state == "later", state == "done"
+			if rays then
+				rays.Visible = state == "ready"
+			end
+			if icon then
+				icon.Position = UDim2.fromScale(L.Icon[1], L.Icon[2])
+			end
+			if bob then
+				if state == "ready" then
+					bob:Play()
+				else
+					bob:Pause()
+				end
+			end
+		end
+		-- the whole slab is the tap target: it lifts under the mouse and squashes on a press
+		local lift = Instance.new("UIScale")
+		lift.Name = "PopScale" -- shared with UITheme.pop: one UIScale on a piece
+		lift.Parent = slab
+		local hit = Instance.new("TextButton")
+		hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
+		hit.AnchorPoint, hit.Position, hit.Size, hit.ZIndex = Kit.CENTER, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), z + 30
+		hit.Parent = slab
+		hit.MouseEnter:Connect(function()
+			UITheme.spring.set(lift, 1.05, 2)
+		end)
+		hit.MouseLeave:Connect(function()
+			UITheme.spring.set(lift, 1)
+		end)
+		hit.MouseButton1Down:Connect(function()
+			UITheme.spring.set(lift, 0.95, -0.5)
+		end)
+		hit.MouseButton1Up:Connect(function()
+			UITheme.spring.set(lift, 1)
+		end)
+		hit.Activated:Connect(function()
+			if c.State == "ready" then
+				Kit.HubAction("ClaimPlaytime", { Index = i })
+			elseif c.State ~= "done" and UITheme.shake then
+				UITheme.shake(slab) -- not yet
+			end
+		end)
+		cards[i] = c
+	end
+
+	------------------------------------------------------------------------------------------------ state
+	local headPaint = nil
 	local function tick()
 		local played, opened = PlaytimeScreen.State()
 		local loaded = Kit.Attr("DataLoaded") == true and Kit.Num("GiftStart", 0) > 0
-		local ready = 0
-		for i, c in cards do
-			c.Amount.Text = PlaytimeScreen.Text(c.Def)
+		local ready, out, nextAt, wait = 0, 0, nil, nil
+		for i, c in cards do -- the next gift = the first one still closed and not ready
 			local left = c.Def.At * 60 - played
-			c.Veil.Visible = opened[i] == true
-			c.Button.Parent.Visible = not opened[i]
-			if not loaded then
-				Kit.setButton(c.Button, "...", "Slate", true)
-			elseif opened[i] then
-				Kit.setButton(c.Button, "OPENED", "Slate", true)
-			elseif left <= 0 then
-				ready += 1
-				Kit.setButton(c.Button, "OPEN!", "Lime", false)
-			else
-				Kit.setButton(c.Button, UITheme.fmtClock(left), "Slate", true)
+			if not opened[i] and left > 0 and (not wait or left < wait) then
+				nextAt, wait = i, left
 			end
+		end
+		for i, c in cards do
+			if os.clock() >= c.Hold then
+				c.Amount.Text = PlaytimeScreen.Text(c.Def)
+			end
+			local left = c.Def.At * 60 - played
+			local was = c.State
+			local state = if opened[i] then "done" elseif not loaded then "later" elseif left <= 0 then "ready" elseif i == nextAt then "next" else "later"
+			c.Set(state)
+			if state == "next" then
+				c.Time.Text = UITheme.fmtClock(left)
+			elseif state == "ready" then
+				ready += 1
+			elseif state == "done" then
+				out += 1
+			end
+			if was == "ready" and state == "done" then -- opened with the window open: the payoff
+				UITheme.pop(c.Slab, 1.18, 0.4)
+				UITheme.pop(c.Tick, 0.2, 0.45)
+				if not reduced() then
+					local f = UITheme.frame(c.Slab, { Name = "Flash", Color = C.White, Transparency = 0.2, ZIndex = c.Slab.ZIndex + 40 })
+					UITheme.corner(f, 0.12)
+					TweenService:Create(f, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+					task.delay(0.45, function()
+						f:Destroy()
+					end)
+				end
+				Kit.feathers(body, c.At, c.Def.Kind == "Pet" and hex("#E9A6FF") or hex("#FFE45B"), 9)
+				local v = money(c.Def)
+				if v then -- the money counts up into place
+					c.Hold = os.clock() + 1.2
+					UITheme.countTo(c.Amount, 0, v, 0.7, { Prefix = "+$" })
+					UITheme.pop(c.Amount, 1.4, 0.4)
+				end
+			end
+		end
+		bar.Set(out / #list, 0.4)
+		barText.Text = string.format("%d/%d OPENED", out, #list)
+		head.Text = if not loaded then "..." elseif ready > 0 then (if ready > 1 then ready .. " GIFTS READY!" else "GIFT READY!") elseif wait then "NEXT GIFT " .. UITheme.fmtClock(wait) else "ALL OPENED!"
+		local want = if ready > 0 and loaded then "Cash" elseif wait then "Gold" else "White"
+		if headPaint ~= want then
+			headPaint = want
+			UITheme.gradText(head, want)
 		end
 		Kit.setButton(all, if ready > 1 then "OPEN ALL (" .. ready .. ")" else "OPEN ALL", if ready > 0 then "Lime" else "Slate", ready == 0)
 	end
 	Kit.watch(bag, {}, { "GiftStart", "GiftsClaimed", "BestZone", "DataLoaded", "PenPerSec" }, tick)
 	tick()
-	if not UITheme.Motion.reduced then
-		for i, card in popped do
-			card.Visible = false
+	if not reduced() then
+		for i, c in cards do
+			c.Slab.Visible = false
 			task.delay(0.035 * i, function()
-				if card.Parent then
-					card.Visible = true
-					UITheme.pop(card, 0.6, 0.28)
+				if c.Slab.Parent then
+					c.Slab.Visible = true
+					UITheme.pop(c.Slab, 0.6, 0.28)
 				end
 			end)
 		end

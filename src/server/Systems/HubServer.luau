@@ -1153,11 +1153,13 @@ end
 
 -- Wing Power a second while Flap Training: the Training ladder x the wings x Overdrive x the 2x pass (tick and Flap). Day 15: declared
 -- above BuyLevel, which calls it (below it the call hit a nil global and the in-training UPGRADE threw after buying)
+-- Day 22: x the timed 2x Training boost (ShopConfig.TrainBoost, product TrainBoost15) while it runs
 local function trainRate(player: Player, data: any): number
 	local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
 	local odMult = if data.OverdriveRemaining > 0 then EventsConfig.Overdrive.WingPowerMult else 1
 	local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
-	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult
+	local boostMult = if data.TrainBoostExpiresUnix > os.time() then ShopConfig.TrainBoost.Mult else 1
+	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * odMult * passMult * boostMult
 end
 
 -- One level of a ShopConfig.Ladders upgrade, from anywhere (Day 11: no walk to a station for an upgrade).

@@ -981,4 +981,195 @@ function Kit.confirm(body, d, text, yesText, onYes, yesKind)
 	return close
 end
 
+---------------------------------------------------------------------------------------------------------- TSR look
+-- Day 22 (owner's north star, docs/NORTH_STAR.md: the UI is Tap Simulator REBORN's, layout and look). Measured on
+-- References/H_Lobby_UI_Lock TSR-03 / 04 / 05: a box is navy #1C212F on a near-black edge, pills and wells #131827, a
+-- bar's track deep blue #09345C. A card (a "slab") is a saturated top-lit fill with a light line inside a dark edge and
+-- a darker foot, so it reads as a thick tile; rays sit behind what it shows.
+Kit.TSR = {
+	Box = { Color3.fromHex("#252C40"), Color3.fromHex("#1C212F") },
+	Well = { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") },
+	Track = Color3.fromHex("#09345C"),
+}
+
+-- a slab's face, top to bottom, ending in a darker foot (foot = false: none)
+function Kit.slabSeq(pair, foot)
+	if foot == false then
+		return ColorSequence.new(pair[1], pair[2])
+	end
+	local lip = UITheme.shade(pair[2], -0.32)
+	return ColorSequence.new({ ColorSequenceKeypoint.new(0, pair[1]), ColorSequenceKeypoint.new(0.95, pair[2]), ColorSequenceKeypoint.new(0.955, lip), ColorSequenceKeypoint.new(1, lip) })
+end
+
+-- o: Name, Rect, Pair ({ top, bottom }; default the navy box), Corner (0.1), ZIndex, Foot (false = no foot), Light (the
+-- inside line's opacity, 0.55), Rays (opacity of a sunburst at RaysAt { x, y }; RaysSize as a share of the side RaysBy
+-- "X" | "Y" names, kept under 1 so it never crosses the rounded edge; RaysSpin seconds a turn).
+-- Returns (frame, rays): the frame's UIGradient is the face (repaint it with Kit.slabSeq).
+function Kit.slab(parent, o)
+	o = o or {}
+	local f = UITheme.frame(parent, { Name = o.Name or "Slab", ZIndex = o.ZIndex or (parent.ZIndex + 1) })
+	if o.Rect then
+		Kit.place(f, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
+	end
+	UITheme.gradient(f, { C.White, C.White }, 90).Color = Kit.slabSeq(o.Pair or Kit.TSR.Box, if o.Pair then o.Foot else false)
+	UITheme.corner(f, o.Corner or 0.1)
+	UITheme.outline(f, { LightAlpha = o.Light or (if o.Pair then 0.55 else 0.14) })
+	local rays = nil
+	if o.Rays then
+		local at = o.RaysAt or { 0.5, 0.46 }
+		rays = UITheme.rays(f, { Alpha = o.Rays, Size = o.RaysSize or 0.96, By = if o.RaysBy == "X" then "X" else nil, Position = UDim2.fromScale(at[1], at[2]), Spin = o.RaysSpin, ZIndex = f.ZIndex })
+	end
+	return f, rays
+end
+
+-- a looping there-and-back tween (a bob, a pulse); stops with the instance; none under Reduced Motion
+function Kit.loop(inst, seconds, props, delay)
+	if UITheme.Motion and UITheme.Motion.reduced then
+		return nil
+	end
+	local tw = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, delay or 0), props)
+	tw:Play()
+	inst.Destroying:Connect(function()
+		tw:Cancel()
+	end)
+	return tw
+end
+
+-- a claim's burst, on theme: n feathers puff out of `at` (a UDim2 on layer), turn and drift down as they fade. layer
+-- must not clip. None under Reduced Motion.
+function Kit.feathers(layer, at, color, n, z)
+	if UITheme.Motion and UITheme.Motion.reduced then
+		return
+	end
+	local image = UITheme.image("vfx_feather")
+	local rng = Random.new()
+	for i = 1, n or 10 do
+		local s = rng:NextNumber(0.07, 0.12)
+		local p = Instance.new(if image then "ImageLabel" else "Frame")
+		p.Name = "Feather"
+		p.AnchorPoint = CENTER
+		p.BackgroundTransparency = if image then 1 else 0
+		p.BorderSizePixel = 0
+		p.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		p.Size = UDim2.fromScale(s, if image then s else s * 0.3)
+		p.Position = at
+		p.Rotation = rng:NextInteger(0, 359)
+		p.ZIndex = z or (layer.ZIndex + 60)
+		local tone = if i % 3 == 0 then C.White else color or C.Gold
+		if image then
+			p.Image, p.ImageColor3 = image, tone
+		else
+			p.BackgroundColor3 = tone
+		end
+		p.Parent = layer
+		local a = (i + rng:NextNumber(-0.4, 0.4)) / (n or 10) * math.pi * 2
+		local r = rng:NextNumber(0.1, 0.2)
+		local mid = at + UDim2.fromScale(math.cos(a) * r / math.max(layer.AbsoluteSize.X / math.max(layer.AbsoluteSize.Y, 1), 0.1), math.sin(a) * r - 0.05)
+		local fall = rng:NextNumber(0.7, 1.1)
+		TweenService:Create(p, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = mid }):Play()
+		TweenService:Create(p, TweenInfo.new(fall, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 0, false, 0.28), {
+			Position = mid + UDim2.fromScale(rng:NextNumber(-0.03, 0.03), rng:NextNumber(0.12, 0.24)),
+			Rotation = p.Rotation + rng:NextInteger(-160, 160),
+			[if image then "ImageTransparency" else "BackgroundTransparency"] = 1,
+		}):Play()
+		task.delay(fall + 0.35, function()
+			p:Destroy()
+		end)
+	end
+end
+
+---------------------------------------------------------------------------------------------------------- 3D side card
+-- Day 22 (owner: "Where is the tilted / 3d Pets look?", "the stats is like a 3d Menu to its side"; measured on TSR-05,
+-- docs/PETS_SCREEN_PLAN.md section 3). TSR's stat card is a card turned about its upright axis: a trapezoid with upright
+-- sides whose rows turn along its edges. Roblox UI cannot skew, so the card is three pictures (assets/ui/gen_card3d.py:
+-- Back = the dark edge and the slab's side walls, Fill = the face, Detail = lights and shades) and rows that each turn
+-- by the angle of the card's perspective line at their height. These numbers are that script's print-out (the face's
+-- box on the picture, the edge angles); rerun it to change the tilt or the thickness.
+Kit.CARD3D = { Aspect = 0.6000, X = 0.4793, Y = 0.4890, W = 0.9304, H = 0.9003, Top = -6.20, Bottom = 7.04, Side = 0.1439 }
+
+-- o: Name, Rect (a box on parent; the card keeps the picture's aspect inside it), ZIndex. Returns c:
+--   c.Frame    the whole card: move, turn or squash it (it fills c.Holder, which keeps the aspect)
+--   c.Face     the face's box along its middle; rows go in it
+--   c.Row(name, v, h, w, x, into)  a see-through row at height v (0 top .. 1 foot) of the face, h tall, w wide (1),
+--              centred on x (0.5), turned along the card; `into` = another parent with the face's box
+--   c.Angle(v) the turn at height v, in degrees
+--   c.Paint(seq, wall)  the face's ColorSequence and the side walls' colour
+--   c.Sheen()  one sweep of light across the face
+-- Without the pictures (not uploaded yet) it is a flat round card with the same rows.
+function Kit.card3D(parent, o)
+	o = o or {}
+	local S = Kit.CARD3D
+	local z = o.ZIndex or (parent.ZIndex + 1)
+	local holder = UITheme.frame(parent, { Name = o.Name or "Card3D", Transparency = 1, ZIndex = z })
+	if o.Rect then
+		Kit.place(holder, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
+	end
+	UITheme.aspect(holder, S.Aspect)
+	local f = UITheme.frame(holder, { Name = "Card", Transparency = 1, ZIndex = z })
+	local c = { Holder = holder, Frame = f }
+	local function layer(name, key, zi)
+		local id = UITheme.image(key)
+		if not id then
+			return nil
+		end
+		local l = Instance.new("ImageLabel")
+		l.Name = name
+		l.AnchorPoint = CENTER
+		l.Position = UDim2.fromScale(0.5, 0.5)
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Image = id
+		l.ZIndex = zi
+		l.Parent = f
+		return l
+	end
+	c.Back = layer("Back", "ui_card3d_back", 1)
+	local fill = layer("Fill", "ui_card3d_face", 2)
+	c.Face = UITheme.frame(f, { Name = "Face", Transparency = 1, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y), ZIndex = 4 })
+	if not fill then
+		fill = UITheme.frame(f, { Name = "Fill", Color = C.White, Size = c.Face.Size, Position = c.Face.Position, ZIndex = 2 })
+		UITheme.corner(fill, 0.07)
+		UITheme.outline(fill, { LightAlpha = 0.5 })
+	end
+	c.Fill = fill
+	c.Grad = Instance.new("UIGradient")
+	c.Grad.Rotation = 90
+	c.Grad.Parent = fill
+	c.Detail = layer("Detail", "ui_card3d_detail", 3)
+	local sheen = layer("Sheen", "ui_card3d_face", 3)
+	local sg = nil
+	if sheen then
+		sg = Instance.new("UIGradient")
+		sg.Rotation = 20
+		sg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
+		sg.Offset = Vector2.new(-1, 0)
+		sg.Parent = sheen
+	end
+	local ar = S.W * S.Aspect / S.H -- the face's width / height
+	function c.Angle(v)
+		return S.Top + (S.Bottom - S.Top) * v
+	end
+	function c.Row(name, v, h, w, x, into)
+		x = x or 0.5
+		local a = c.Angle(v)
+		-- off the middle a row slides along its own line, so it stays on the card's perspective
+		local r = UITheme.frame(into or c.Face, { Name = name, Transparency = 1, Size = UDim2.fromScale(w or 1, h), Position = UDim2.fromScale(x, v + (x - 0.5) * ar * math.tan(math.rad(a))), ZIndex = 2 })
+		r.Rotation = a
+		return r
+	end
+	function c.Paint(seq, wall)
+		c.Grad.Color = seq
+		if c.Back then
+			c.Back.ImageColor3 = wall
+		end
+	end
+	function c.Sheen()
+		if sg and not (UITheme.Motion and UITheme.Motion.reduced) then
+			sg.Offset = Vector2.new(-1, 0)
+			TweenService:Create(sg, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Offset = Vector2.new(1, 0) }):Play()
+		end
+	end
+	return c
+end
+
 return Kit

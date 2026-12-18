@@ -13,6 +13,9 @@
 -- player's RandomItemsRestricted attribute is not false (PolicyService, fail-closed in ProfileManager).
 -- Fly & Save Pets: the SaveAllThree product (GRANTS, CONTRACTS 13) saves all three pets of a landing's rescue offer;
 -- Studio: TestReceipt = "SaveAllThree:<id>" runs it against the first player's offer.
+-- Day 22 one-time boosts (ShopConfig.CashPacks / TrainBoost / MoneyBoost): CashPack and CashPackBig pay money at once,
+-- TrainBoost15 and MoneyBoost15 push a saved expiry time 15 minutes on (a second one adds its time, as the luck potion).
+-- HubServer's trainRate reads the first; the second answers here: HasPass("DoubleStardust") is true while it runs.
 -- API (CONTRACTS 7): HasPass, PassPerk.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -77,7 +80,8 @@ end
 
 -- passes -------------------------------------------------------------------------------------------------------------
 
-function MonetizationServer.HasPass(player: Player, key: string): boolean
+-- the pass itself: bought, or every pass under the Studio test attribute
+local function ownsPass(player: Player, key: string): boolean
 	if not PASS_BY_KEY[key] then
 		return false
 	end
@@ -86,6 +90,19 @@ function MonetizationServer.HasPass(player: Player, key: string): boolean
 	end
 	local cache = owned[player]
 	return cache ~= nil and cache[key] == true
+end
+
+-- Owned, or lent by the timed 2x Money boost (ShopConfig.MoneyBoost): every money rule asks here, so none of them
+-- needs to know about the boost. Never yields.
+function MonetizationServer.HasPass(player: Player, key: string): boolean
+	if ownsPass(player, key) then
+		return true
+	end
+	if key == ShopConfig.MoneyBoost.Pass then
+		local data = if pm then pm.GetData(player) else nil
+		return data ~= nil and data.MoneyBoostExpiresUnix > os.time()
+	end
+	return false
 end
 
 -- ShopConfig.PassPerks[key][field] when the pass is owned, else nil.
@@ -181,8 +198,23 @@ end
 
 -- products -----------------------------------------------------------------------------------------------------------
 
+-- a timed boost runs from now, or from the end of the one still running
+local function addTime(data: any, field: string, seconds: number)
+	data[field] = math.max(os.time(), data[field]) + seconds
+end
+
 local function addPotion(data: any)
-	data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + ShopConfig.LuckPotion.Seconds
+	addTime(data, "PotionLuckExpiresUnix", ShopConfig.LuckPotion.Seconds)
+end
+
+-- Cash Pack / Big Cash Pack: the pack's base x the best section's gift multiplier (the Shop prints the same number)
+local function cashPack(key: string): Grant
+	return function(player: Player, data: any): { string }
+		local amount = EventsConfig.Gift(ShopConfig.CashPacks[key], data.BestZone, 0)
+		assert(amount > 0, "cash pack pays nothing")
+		pm.AddStardust(player, amount, "IAP", key)
+		return { "Stardust" }
+	end
 end
 
 -- Each grant runs with loaded data, never yields, and errors (if it must) before it mutates, so a failure leaves the
@@ -222,6 +254,16 @@ local GRANTS: { [string]: Grant } = {
 			data.SaveAllCredits += 1
 		end
 		return { "SaveAllCredits" }
+	end,
+	CashPack = cashPack("CashPack"),
+	CashPackBig = cashPack("CashPackBig"),
+	TrainBoost15 = function(_player: Player, data: any): { string }
+		addTime(data, "TrainBoostExpiresUnix", ShopConfig.TrainBoost.Seconds)
+		return { "TrainBoostExpiresUnix" }
+	end,
+	MoneyBoost15 = function(_player: Player, data: any): { string }
+		addTime(data, "MoneyBoostExpiresUnix", ShopConfig.MoneyBoost.Seconds)
+		return { "MoneyBoostExpiresUnix" }
 	end,
 }
 
@@ -331,8 +373,12 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	if def.RandomLuck and player:GetAttribute("RandomItemsRestricted") ~= false then
 		return false, { reason = "Not available in your region" }
 	end
-	if kind == "Pass" and MonetizationServer.HasPass(player, key) then
+	if kind == "Pass" and ownsPass(player, key) then
 		return false, { reason = "You already own this pass" }
+	end
+	-- never sell a part the player already has: the boost is the pass for 15 minutes, the token is what the pass does
+	if (key == "MoneyBoost15" and ownsPass(player, ShopConfig.MoneyBoost.Pass)) or (key == "SaveAllThree" and ownsPass(player, "MultiPet")) then
+		return false, { reason = "Your pass already does this" }
 	end
 	local data = pm and pm.GetData(player)
 	if key == "StarterBundle" and data and data.WingTier >= BUNDLE_WING_TIER then

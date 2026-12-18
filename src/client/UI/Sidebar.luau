@@ -14,7 +14,13 @@
 -- look, UITheme.candyButton's Tile: a dark glass square (a round one in the top bar row) with a thin black edge and a
 -- light ring, the icon centred in it and, on the big ones, the name in white with a thick outline over the bottom
 -- edge. Never bare icons, never a grey or gradient plate: do not change it without the owner.
+-- Day 22 (owner: "The top buttons and the left ones dont match thematically"; north star: Tap Simulator REBORN's HUD,
+-- UI-01): the column and the top bar row are ONE button now, UITheme.hudTile: the same slate square with the same
+-- edge and corner, the picture filling it and poking over its top, the name in white over its foot, the same lift on
+-- hover and squash on press, and the picture leans and grows under the mouse. The top bar's are that button at the
+-- bar's size (they were round bare discs). A button with its red "!" up wiggles its picture every few seconds.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
@@ -44,44 +50,54 @@ local ORDER = { "Shop", "Index", "Pets", "Wings", "Gifts", "Daily", "Settings" }
 -- CanvasGroup (it clips) for the label, the badge and the icon poking over the top edge.
 local SIZE, GAP = 0.13, 0.0154
 local RIM, RIM_TOP = 0.012, 0.02
-local MINI_H = 0.8 -- Day 16: a mini is this share of the top bar's height (touch: >= TOUCH_PX while the bar allows it)
+local MINI_H = 0.86 -- a top bar button is this share of the bar's height (touch: >= TOUCH_PX while the bar allows it)
+local MINI_PAD = 0.16 -- room at each end of the row for a name wider than its button (shares of a button)
 
 local group = nil -- CanvasGroup "Sidebar": the Shop / Index column
 local minis = nil -- CanvasGroup "Minis" in the top bar gui
 local minisMt = nil -- last metrics of the top bar gui
 local touch = false
-local cells = {} -- name -> { Cell, Button, Badge }
+local cells = {} -- name -> { Cell, Button, Badge, Icon }
 local hidden = {} -- name -> true while the tutorial keeps the cell away
 local opts = {}
 
--- look: "big" (the glass square, its name over the bottom edge) or "mini" (a round glass disc, the icon alone)
+-- look: "big" (the column) or "mini" (the top bar row): the same button, a mini's name a little smaller in its foot
 local function makeButton(name, parent, look)
 	local item = ITEMS[name]
+	local mini = look == "mini"
 	local cell = UITheme.frame(parent, { Name = name .. "Cell", Transparency = 1, ZIndex = 2 })
-	local b = UITheme.candyButton(cell, { Name = name, Text = item.Text, Tile = true, Corner = if look == "mini" then 0.5 else nil, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 })
+	local b = UITheme.hudTile(UITheme.candyButton(cell, { Name = name, Text = item.Text, Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 }))
+	-- UI-01: the picture fills the square and pokes a little over its top; the name is centred on the bottom edge
+	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.84, 0.84), Position = UDim2.fromScale(0.5, if mini then 0.4 else 0.42), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
-	if look == "big" then
-		-- TFA-19: the icon sits inside the square, a little above its middle; the name is centred on the bottom edge
-		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.5, 0.42), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
-		if label then
-			label.Size = UDim2.fromScale(1.12, 0.34)
-			label.Position = UDim2.fromScale(0.5, 0.88)
-			label.ZIndex = b.ZIndex + 6
-		end
-	else
-		-- Day 16: the top bar discs carry the icon alone, no name
-		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.66, 0.66), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
-		if label then
-			label:Destroy()
+	if label then
+		label.Size = if mini then UDim2.fromScale(1 + 2 * MINI_PAD, 0.36) else UDim2.fromScale(1.12, 0.34)
+		label.Position = UDim2.fromScale(0.5, if mini then 0.86 else 0.88)
+		label.ZIndex = b.ZIndex + 6
+	end
+	-- under the mouse the picture grows and leans (the button itself lifts and squashes through UITheme.pressFx)
+	local grow = Instance.new("UIScale")
+	grow.Name = "HoverScale"
+	grow.Parent = icon
+	local function lean(on)
+		UITheme.spring.set(grow, if on then 1.12 else 1, if on then 2 else 0)
+		if not (UITheme.Motion and UITheme.Motion.reduced) then
+			TweenService:Create(icon, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = if on then -7 else 0 }):Play()
 		end
 	end
+	b.MouseEnter:Connect(function()
+		lean(true)
+	end)
+	b.MouseLeave:Connect(function()
+		lean(false)
+	end)
 	local badge = UITheme.badge(b, { Size = UDim2.fromScale(0.3, 0.3), Position = UDim2.fromScale(0.88, 0.12), ZIndex = b.ZIndex + 8 })
 	b.Activated:Connect(function()
 		if opts.OnOpen then
 			opts.OnOpen(name)
 		end
 	end)
-	cells[name] = { Cell = cell, Button = b, Badge = badge }
+	cells[name] = { Cell = cell, Button = b, Badge = badge, Icon = icon }
 	return cell
 end
 
@@ -104,11 +120,16 @@ local function layoutMinis(mt)
 		return
 	end
 	local s = if minisMt.Touch then math.min(1, math.max(MINI_H, UITheme.TOUCH_PX / minisMt.H)) else MINI_H
-	local g, m = s * 0.2, (1 - s) / 2
+	local g, m = s * 0.24, (1 - s) / 2 + s * MINI_PAD
 	local names = visibleNames(MINI)
 	local cw = math.max(0.01, 2 * m + #names * s + math.max(0, #names - 1) * g)
 	for i, name in names do
 		UITheme.placeU(cells[name].Cell, cw, 1, m + s / 2 + (i - 1) * (s + g), 0.5, s, s)
+		-- a name needs 12 px text: on a bar too low for it the button keeps its picture alone
+		local label = cells[name].Button:FindFirstChild("Label")
+		if label then
+			label.Visible = s * minisMt.H * 0.36 >= 15
+		end
 	end
 	minis.Size = UDim2.fromScale(cw, 1)
 	minis.Position = UDim2.fromScale(0, 0.5)
@@ -131,6 +152,18 @@ function Sidebar.Mount(parent, o)
 		end
 		UITheme.watchLayout(opts.Top, layoutMinis)
 	end
+	-- a button with something to claim asks for the eye: its picture wiggles every few seconds while its "!" is up
+	task.spawn(function()
+		while group and group.Parent do
+			task.wait(4.5)
+			for _, name in ORDER do
+				local c = cells[name]
+				if c and c.Badge.Visible and c.Cell.Visible and c.Button:GetAttribute("State") ~= "hover" and UITheme.wiggle then
+					UITheme.wiggle(c.Icon, { deg = 10, base = 0 })
+				end
+			end
+		end
+	end)
 	return group
 end
 

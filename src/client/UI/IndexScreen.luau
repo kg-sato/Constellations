@@ -5,6 +5,9 @@
 -- ends in the reward, which turns into CLAIM! when the four are found. Under the list: UNLOCKED n/24. Right: the
 -- tapped pet big, with its best roll and what it earns, and its section's rewards with the claim button.
 -- args.ZoneId opens the list at that section.
+-- Day 22 (owner: "I also still cant scroll through the index"; north star: Tap Simulator REBORN's look, UI-08 / TSR-05):
+-- the list's canvas is set in pixels (see the note at the rows), and the screen wears TSR's look: the TSR window, navy
+-- boxes, saturated rarity tiles with rays, gradient outlined text, a deep blue bar track.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -20,7 +23,7 @@ local IndexScreen = {}
 -- Day 21 (owner: "the pet index is way too short. The width is better but is should stretch way more vertically"):
 -- the panel 0.72 -> 0.8 of the screen tall (with the top bar about 0.9), and a one-line section row is 0.42 of the list (was 0.56), so the next section peeks in under the
 -- one in view and a scroll shows every section's name and pets
-IndexScreen.Window = { Size = { 0.72, 0.8 } } -- TSR UI-08: about 70 % of the screen wide
+IndexScreen.Window = { Size = { 0.72, 0.8 }, Look = "TSR" } -- TSR UI-08: about 70 % of the screen wide
 
 local C = UITheme.Colors
 local LEFT_W = 0.69 -- list share of the body width
@@ -65,6 +68,14 @@ local function kindOf(best)
 	return if #parts > 0 then table.concat(parts, " ") else nil
 end
 
+-- gradient text whose colours follow the state (repaints only on a change)
+local function tint(label, pair)
+	if label:GetAttribute("Paint") ~= pair then
+		label:SetAttribute("Paint", pair)
+		UITheme.gradText(label, pair)
+	end
+end
+
 function IndexScreen.Build(body, args, api)
 	local d = api.Dims
 	local SHORT = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Sacred = "SACR", Divine = "DIV", Celestial = "CEL", Eternal = "ETER", Cosmic = "COSM", Supreme = "SUPR", Secret = "???" }
@@ -85,7 +96,7 @@ function IndexScreen.Build(body, args, api)
 	local footH = math.max(0.115, 26 / d.H)
 	local listH = 1 - footH - 0.03
 	local listPx = LEFT_W * d.W
-	local tray = Kit.card(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Tone = "Well", Corner = 0.03 })
+	local tray = Kit.slab(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Pair = Kit.TSR.Well, Foot = false, Light = 0.1, Corner = 0.03 })
 	local scroll = Kit.scroll(tray, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.975 } })
 	Kit.list(scroll)
 	local rowPx = math.max(listH * d.H * 0.42, d.T * d.H * 2.4)
@@ -99,20 +110,35 @@ function IndexScreen.Build(body, args, api)
 	local linePx = rowPx * (1 - barShare - 0.1)
 	local barPx = rowPx * barShare
 	local cols = math.clamp(math.floor(rowW * (1 - x0 - 0.006) / 150), 4, 6)
+	-- Day 22 (owner: "I also still cant scroll through the index"): measured in Play, the list's automatic canvas stayed
+	-- the window's 633 px over 5,602 px of rows, so the wheel, a drag and CanvasPosition all had nowhere to go. The rows
+	-- took their height from Scale 1 and an aspect constraint (Kit.row); with what is in them the automatic canvas did
+	-- not count them (emptied rows, or pixel-high ones, made the same list's canvas grow and scroll). The canvas is now
+	-- set in pixels from the rows' own heights and every row is a share of it, as Kit.cellGrid does for the Pets grid.
+	local heights, canvasPx = {}, 0
+	for _, z in ZonesConfig.List do
+		local lines = math.max(1, math.ceil(#petsOf(z.Id) / cols))
+		heights[z.Id] = lines * linePx + barPx + rowPx * 0.1
+		canvasPx += heights[z.Id]
+	end
+	canvasPx = math.max(canvasPx, listH * d.H) -- never under the window: a row's share is of the larger of the two
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+	scroll.CanvasSize = UDim2.new(0, 0, 0, canvasPx)
+	local topPx = 0
 	for _, z in ZonesConfig.List do
 		local pets = petsOf(z.Id)
-		local lines = math.max(1, math.ceil(#pets / cols))
-		local secPx = lines * linePx + barPx + rowPx * 0.1
-		local row = Kit.row(scroll, "Section" .. z.Id, rowW / secPx, z.Id)
-		local sec = Kit.card(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Tone = "Row", Corner = 0.05 })
+		local secPx = heights[z.Id]
+		local row = UITheme.frame(scroll, { Name = "Section" .. z.Id, Transparency = 1, Size = UDim2.fromScale(1, secPx / canvasPx), ZIndex = scroll.ZIndex + 1, LayoutOrder = z.Id })
+		local rowTop = topPx
+		topPx += secPx
+		local sec = Kit.slab(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Corner = 0.05 })
 		local zi = sec.ZIndex + 1
 
 		local pic = UITheme.frame(sec, { Name = "Place", ZIndex = zi })
 		Kit.place(pic, 0.012 + PIC_W / 2, 0.5, PIC_W, 0.94)
 		UITheme.gradient(pic, { z.Colors.Sky, UITheme.shade(z.Colors.Accent, -0.1) }, 90)
 		UITheme.corner(pic, 0.07)
-		UITheme.stroke(pic, 0.02, C.Black, Enum.ApplyStrokeMode.Border)
-		UITheme.tile(pic, UITheme.Images.Stars, 0.25, 0.5, zi)
+		UITheme.outline(pic, { LightAlpha = 0.5 })
 		UITheme.glow(pic, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(1.5, 1.5), C.White, 0.55, zi)
 		-- two lines at most, broken at the space nearest the middle (Day 16: three-word names clipped on phones)
 		local nm, cut, best = z.ShortName, nil, math.huge
@@ -139,10 +165,12 @@ function IndexScreen.Build(body, args, api)
 			cell.ZIndex = zi
 			Kit.place(cell, x0 + (col + 0.5) * cw, 0.03 + (line + 0.5) * cellH, cw * 0.94, cellH * 0.94)
 			cell.Parent = sec
-			Kit.rarityFill(cell, def.Rarity)
-			UITheme.corner(cell, 0.08)
+			Kit.rarityFill(cell, def.Rarity).Color = Kit.raritySeq(def.Rarity, 0, true) -- TSR-05: the saturated fill
+			UITheme.corner(cell, 0.1)
+			-- rays behind the pet, inside the tile's shorter side so they never cross its round corners (a list cannot clip them)
+			UITheme.rays(cell, { Alpha = 0.22, Size = 0.96, By = if cw * rowW < cellH * secPx then "X" else nil, Position = UDim2.fromScale(0.5, 0.5), ZIndex = zi })
 			Kit.cellArt(cell)
-			local stroke = UITheme.stroke(cell, 0.03, nil, Enum.ApplyStrokeMode.Border)
+			local stroke = UITheme.outline(cell, { LightAlpha = 0.5 })
 			tiles[def.Id] = {
 				Cell = cell, Def = def, Stroke = stroke, State = nil,
 				Name = Kit.text(cell, { Name = "Name", Rect = { 0.5, 0.12, 0.96, 0.2 }, ZIndex = zi + 4, Stroke = 0.13 }),
@@ -155,7 +183,7 @@ function IndexScreen.Build(body, args, api)
 		end
 
 		local barY = 1 - 0.03 - barH / 2
-		local bar = UITheme.progressBar(sec, { Name = "Progress", Kind = "Lime", ZIndex = zi, Corner = 0.18, Stroke = 0.05 })
+		local bar = UITheme.progressBar(sec, { Name = "Progress", Kind = "Lime", TrackColor = Kit.TSR.Track, ZIndex = zi, Corner = 0.3, Stroke = 0.05 })
 		Kit.place(bar.Frame, (x0 + 0.988) / 2, barY, 0.988 - x0, barH)
 		local count = Kit.text(bar.Frame, { Name = "Count", Text = "0/" .. #pets, Rect = { 0.45, 0.5, 0.5, 0.82 }, ZIndex = zi + 5, Stroke = 0.12 })
 		local icon = UITheme.icon(bar.Frame, "icon_speed", { Name = "Reward", Size = UDim2.fromScale(0.2, 1.1), Position = UDim2.fromScale(0.94, 0.5), ZIndex = zi + 5 })
@@ -170,7 +198,7 @@ function IndexScreen.Build(body, args, api)
 		UITheme.corner(cover, 0.05)
 		local coverText = Kit.text(cover, { Name = "Reach", Text = "REACH " .. string.upper(z.Name) .. " TO DISCOVER", Rect = { 0.5, 0.5, 0.86, 0.12 }, ZIndex = zi + 9, Stroke = 0.12 })
 		UITheme.icon(coverText, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.12, 2.2), Position = UDim2.fromScale(0.5, -1.4), ZIndex = zi + 9 })
-		sections[z.Id] = { Row = row, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, Cover = cover, N = 0, All = #pets, Order = z.Id }
+		sections[z.Id] = { Row = row, Top = rowTop, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, Cover = cover, N = 0, All = #pets, Order = z.Id }
 	end
 
 	-- the pictures come in a row of four at a time, so the window opens at once
@@ -216,7 +244,7 @@ function IndexScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ under the list
-	local total = UITheme.progressBar(body, { Name = "Unlocked", Kind = "Sky", ZIndex = body.ZIndex + 1, Corner = 0.14, Stroke = 0.05 })
+	local total = UITheme.progressBar(body, { Name = "Unlocked", Kind = "Sky", TrackColor = Kit.TSR.Track, ZIndex = body.ZIndex + 1, Corner = 0.3, Stroke = 0.05 })
 	Kit.place(total.Frame, LEFT_W / 2 + 0.02, 1 - footH / 2, LEFT_W - 0.04, footH)
 	local totalText = Kit.text(total.Frame, { Name = "Count", Text = "", Rect = { 0.5, 0.5, 0.8, 0.74 }, ZIndex = total.Frame.ZIndex + 4, Stroke = 0.11 })
 	UITheme.icon(body, "icon_index", { Name = "Book", Size = UDim2.fromScale(0.12, footH * 1.3), Position = UDim2.fromScale(0.032, 1 - footH / 2), ZIndex = total.Frame.ZIndex + 6 })
@@ -230,8 +258,10 @@ function IndexScreen.Build(body, args, api)
 	local detail = UITheme.frame(body, { Name = "Detail", ZIndex = body.ZIndex + 1 })
 	Kit.place(detail, rx, cardH / 2, rw, cardH)
 	local fill = Kit.rarityFill(detail, "Common", 0.1)
-	UITheme.corner(detail, 0.04)
-	UITheme.stroke(detail, 0.014, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.corner(detail, 0.05)
+	UITheme.outline(detail, { LightAlpha = 0.6 })
+	-- TSR-05's stat card: slow rays behind the pet, inside the card's width
+	UITheme.rays(detail, { Alpha = 0.3, Size = 0.98, By = "X", Position = UDim2.fromScale(0.5, 0.3), Spin = 28, ZIndex = detail.ZIndex })
 	Kit.cellArt(detail, { Glow = 0.5 })
 	local dz = detail.ZIndex + 3
 	local dName = Kit.text(detail, { Name = "PetName", Rect = { 0.5, 0.62, 0.94, 0.12 }, ZIndex = dz, Stroke = 0.11 })
@@ -244,15 +274,13 @@ function IndexScreen.Build(body, args, api)
 		Kit.place(dOdds, 0.5, 0.88, 0.94, 0.15)
 	end
 
-	local rewards = Kit.card(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Color = Color3.fromHex("#1B7A33"), Corner = 0.07, Stroke = 0.02, Stud = true, StudScale = 0.14 })
+	local rewards = Kit.slab(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Corner = 0.07 })
 	local rz = rewards.ZIndex + 2
-	Kit.text(rewards, { Name = "Head", Text = "REWARDS:", Rect = { 0.5, 0.11, 0.9, 0.16 }, ZIndex = rz, Stroke = 0.12 })
+	UITheme.gradText(Kit.text(rewards, { Name = "Head", Text = "REWARDS", Rect = { 0.5, 0.11, 0.9, 0.16 }, ZIndex = rz, Stroke = 0.12 }), "Gold")
 	local rTop, rBottom = 0.2, 1 - (claimPx + 0.03) / rewardH
 	local rIcons = {}
 	for i = 1, 2 do
-		local box = UITheme.frame(rewards, { Name = "Gift" .. i, Color = C.Black, Transparency = 0.55, ZIndex = rz })
-		Kit.place(box, if i == 1 then 0.28 else 0.72, (rTop + rBottom) / 2, 0.4, (rBottom - rTop) * 0.92)
-		UITheme.corner(box, 0.12)
+		local box = Kit.slab(rewards, { Name = "Gift" .. i, Rect = { if i == 1 then 0.28 else 0.72, (rTop + rBottom) / 2, 0.4, (rBottom - rTop) * 0.92 }, Pair = Kit.TSR.Well, Foot = false, Light = 0.12, Corner = 0.14, ZIndex = rz })
 		rIcons[i] = { Box = box, Text = Kit.text(box, { Name = "Text", Rect = { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }) }
 	end
 	local claim = Kit.button(rewards, { Name = "Claim", Text = "", Kind = "Slate", Rect = { 0.5, 1 - (claimPx / 2 + 0.018) / rewardH, 0.9, claimPx / rewardH }, ZIndex = rz, OnActivated = function()
@@ -289,7 +317,7 @@ function IndexScreen.Build(body, args, api)
 				old:Destroy()
 			end
 			local rc = Kit.rarityColor(def.Rarity)
-			fill.Color = Kit.raritySeq(def.Rarity)
+			fill.Color = Kit.raritySeq(def.Rarity, 0.12, true)
 			local vf = Kit.viewport(detail, "View", { 0.5, 0.29, 0.96, 0.56 }, dz - 1)
 			if found then
 				stopPreview = Kit.petPreview(vf, def.Id, "Normal", "None")
@@ -299,7 +327,6 @@ function IndexScreen.Build(body, args, api)
 		end
 		dName.Text = if found then def.Name else "???"
 		dRarity.Text = string.upper(def.Rarity)
-		dRarity.TextColor3 = UITheme.shade(Kit.rarityColor(def.Rarity), 0.35)
 		local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 		if found then
 			local kind = if type(best) == "table" then kindOf(best) else nil
@@ -343,6 +370,11 @@ function IndexScreen.Build(body, args, api)
 		showDetail()
 	end
 
+	tint(dName, "White")
+	tint(dRarity, "White")
+	tint(dOdds, "Gold")
+	tint(dLine, "Cash")
+
 	refresh = function()
 		local p = Kit.Profile()
 		local unlocked = unlockedIds()
@@ -370,7 +402,8 @@ function IndexScreen.Build(body, args, api)
 			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = id, SizeTier = best.SizeTier, MutMod = best.MutMod }))
 				elseif d.Touch then SHORT[t.Def.Rarity] or string.upper(t.Def.Rarity) -- phone cells fit about six letters at 12 px
 				else string.upper(t.Def.Rarity)
-			t.Odds.TextColor3 = if f and oneIn then C.Gold else C.White
+			tint(t.Name, "White")
+			tint(t.Odds, if f and oneIn then "Gold" else "White")
 		end
 		local reached = math.max(1, Kit.Num("BestZone", 0) + 1) -- the next section is the one a player is flying for
 		for id, s in sections do
@@ -413,7 +446,7 @@ function IndexScreen.Build(body, args, api)
 	if want > 1 then
 		task.delay(0.05, function() -- the list needs one layout pass before it has positions
 			if api.IsCurrent() then
-				scroll.CanvasPosition = Vector2.new(0, sections[want].Row.AbsolutePosition.Y - scroll.AbsolutePosition.Y)
+				scroll.CanvasPosition = Vector2.new(0, sections[want].Top)
 			end
 		end)
 	end

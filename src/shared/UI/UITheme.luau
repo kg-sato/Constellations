@@ -52,11 +52,13 @@ UITheme.Colors = {
 UITheme.Gradients = {
 	-- Day 5: lighter, warmer tops so the faces read glossy over their darker lip
 	Lime = { hex("#4CE02E"), hex("#22B81E") }, -- Buy / Upgrade / Claim / Shop / Equip Best (UI LOCK: the guide's lime)
+	LimeTSR = { hex("#D8FF24"), hex("#6CEB10") }, -- Day 22: Tap Simulator REBORN's price button (TSR-02 measured #DCFF00 over #63FF00)
 	Gold = { hex("#F9BD2E"), hex("#E9A01A") }, -- Price / Coin / Robux / Featured
 	Sky = { hex("#6CC9EB"), hex("#3695E8") }, -- Index / Details / View Odds / info
 	Red = { hex("#EE4A5E"), hex("#C21F3F") }, -- Close / Delete / Cancel / alert dot
 	Slate = { hex("#55545C"), hex("#46444F") }, -- Equipped / Owned / Max / Disabled
 	Ghost = { hex("#3A3D4B"), hex("#2C2E39") }, -- inactive pill tab on the dark tab track
+	Navy = { hex("#2B334A"), hex("#1A2031") }, -- Day 22: Tap Simulator REBORN's dark header pill, as a button (the Pets sort pill)
 	Cyan = { hex("#5CE8FF"), hex("#16A8E8") },
 	Purple = { hex("#C682FA"), hex("#9B4FE6") },
 	Orange = { hex("#FFB54A"), hex("#F06A12") },
@@ -588,6 +590,18 @@ function UITheme.candyButton(parent, o)
 			UITheme.QAActions[b] = o.OnActivated
 		end
 	end
+	return b
+end
+
+-- Day 22 (owner's north star, docs/NORTH_STAR.md: Tap Simulator REBORN's UI; its HUD is References/H_Lobby_UI_Lock
+-- UI-01): the one HUD button look, on a candyButton made with o.Tile. A slate square, lighter at the top, on a dark
+-- navy edge with a faint light line inside it; the picture fills it and the name sits over its foot. The column at the
+-- left, the top bar row and the flight dash button all call this, so they stay one family. (o.Tile alone keeps the
+-- Day 21 dark glass for the callers that have not moved.)
+UITheme.HUD_TILE = { hex("#55607F"), hex("#363E58") }
+function UITheme.hudTile(b)
+	UITheme.gradient(b, UITheme.HUD_TILE, 90)
+	UITheme.outline(b, { Dark = hex("#12151F"), LightAlpha = 0.32 })
 	return b
 end
 

@@ -130,15 +130,19 @@ local function buildArrival(parent)
 	local g = UITheme.cluster(parent, "Arrival", Vector2.new(0.5, 0), "pinned under the top edge", 5, true)
 	-- the holder is resized with the text; the body inside keeps Size (1, 1) so pops never drift
 	local holder = UITheme.frame(g, { Name = "PillHolder", Transparency = 1, ZIndex = 5 })
-	local body = UITheme.frame(holder, { Name = "Pill", Color = C.Charcoal, Transparency = 0.1, ZIndex = 6 })
+	-- Day 22 (owner: the section unlocked UI's "outline looks ugly"; north star: Tap Simulator REBORN's look): TSR's dark
+	-- pill with the one border (dark outside, a faint light line inside) and its pink NEW! tag, as RevealUI's section card
+	local body = UITheme.frame(holder, { Name = "Pill", Color = C.White, ZIndex = 6 })
+	UITheme.gradient(body, { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") }, 90)
 	UITheme.corner(body, 0.5)
-	UITheme.stroke(body, 0.08, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(body, 0.12)
+	UITheme.outline(body, { LightAlpha = 0.16 })
 	local label = UITheme.label(body, { Name = "Text", Text = "", Size = UDim2.fromScale(0.92, 0.66), ZIndex = 9, Stroke = 0.12 })
 	label.RichText = true
 	local tagHolder = UITheme.frame(g, { Name = "NewHolder", Transparency = 1, ZIndex = 10, Visible = false })
 	tagHolder.Rotation = 8
-	local tag = UITheme.pill(tagHolder, { Name = "New", Kind = "Gold", Text = "NEW!", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.1, ZIndex = 11, LabelSize = UDim2.fromScale(0.8, 0.7) })
+	local tag = UITheme.pill(tagHolder, { Name = "New", Color = C.White, Text = "NEW!", Size = UDim2.fromScale(1, 1), Corner = 0.4, Gloss = false, ZIndex = 11, LabelSize = UDim2.fromScale(0.8, 0.7) })
+	UITheme.gradient(tag, { Color3.fromRGB(255, 122, 162), Color3.fromRGB(240, 34, 79) }, 90)
+	UITheme.outline(tag, { LightAlpha = 0.55 })
 	el.Arrival, el.ArrivalHolder, el.ArrivalBody, el.ArrivalText = g, holder, body, label
 	el.NewHolder, el.NewPill = tagHolder, tag
 	table.insert(flightGroups, g)
@@ -455,6 +459,7 @@ local function buildOdButton(parent)
 	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = 0.4, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
 	UITheme.corner(glow, 0.3)
 	local btn = UITheme.candyButton(holder, { Name = "Dash", Text = "0%", Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.18, ZIndex = 5, OnActivated = pressOd })
+	UITheme.hudTile(btn) -- Day 22: the hub buttons' slate square (UI/Sidebar), so the flight button is the same family
 	local label = btn:FindFirstChild("Label")
 	label.Size = UDim2.fromScale(1.08, 0.32) -- over the bottom edge, as the hub column's names
 	label.Position = UDim2.fromScale(0.5, 0.88)

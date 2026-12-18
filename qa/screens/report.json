@@ -20,7 +20,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 0
+   "lowContrast": 2
   },
   "sideTiles": [],
   "guis": [
@@ -33,6 +33,273 @@
    "FlightHUD",
    "CineUI",
    "TutorialUI",
+   "RescueTags",
+   "RescueUI"
+  ],
+  "smallTargets": [],
+  "validateSample": [
+   "Players.Satoocry.PlayerGui.RevealBars.LidTop AnchorPoint is not centered and has no AnchorReason",
+   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason"
+  ],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Shop\" no outline over the world",
+   "Players.Satoocry.PlayerGui.RescueUI.Bar.Plate.Title \"SAVE 1 OF 3\" 1.2"
+  ]
+ },
+ "pc_16x9/Wings": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touchHits": [],
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 3,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 3,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 2
+  },
+  "sideTiles": [],
+  "guis": [
+   "Screens",
+   "ScreensBackdrop",
+   "Toasts",
+   "LuckBanner",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD",
+   "CineUI",
+   "TutorialUI",
+   "RescueTags",
+   "RescueUI"
+  ],
+  "smallTargets": [],
+  "validateSample": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Cards.UIListLayout list Padding has an Offset",
+   "Players.Satoocry.PlayerGui.RevealBars.LidTop AnchorPoint is not centered and has no AnchorReason",
+   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason"
+  ],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Wings\" no outline over the world",
+   "Players.Satoocry.PlayerGui.RescueUI.Bar.Plate.Title \"SAVE 1 OF 3\" 1.2"
+  ]
+ },
+ "pc_16x9/Index": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touchHits": [],
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 2,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 2,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 2
+  },
+  "sideTiles": [],
+  "guis": [
+   "Screens",
+   "ScreensBackdrop",
+   "Toasts",
+   "LuckBanner",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD",
+   "CineUI",
+   "TutorialUI",
+   "RescueTags",
+   "RescueUI"
+  ],
+  "smallTargets": [],
+  "validateSample": [
+   "Players.Satoocry.PlayerGui.RevealBars.LidTop AnchorPoint is not centered and has no AnchorReason",
+   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason"
+  ],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [],
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Pet Index\" no outline over the world",
+   "Players.Satoocry.PlayerGui.RescueUI.Bar.Plate.Title \"SAVE 1 OF 3\" 1.2"
+  ]
+ },
+ "pc_16x9/Pets": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touchHits": [],
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 2,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 2,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 5,
+   "lowContrast": 9
+  },
+  "sideTiles": [],
+  "guis": [
+   "Screens",
+   "ScreensBackdrop",
+   "Toasts",
+   "LuckBanner",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD",
+   "CineUI",
+   "TutorialUI",
+   "RescueTags",
+   "RescueUI",
+   "ImpactFX"
+  ],
+  "smallTargets": [],
+  "validateSample": [
+   "Players.Satoocry.PlayerGui.RevealBars.LidTop AnchorPoint is not centered and has no AnchorReason",
+   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason"
+  ],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [
+   "Players.Satoocry.PlayerGui.RescueTags.Teaser2 pos=(1240,-10) size=(356,113)",
+   "Players.Satoocry.PlayerGui.RescueTags.Teaser2.OneIn pos=(1240,-4) size=(356,70)",
+   "Players.Satoocry.PlayerGui.RescueTags.Teaser3 pos=(1570,218) size=(513,164)",
+   "Players.Satoocry.PlayerGui.RescueTags.Teaser3.OneIn pos=(1492,211) size=(667,132)",
+   "Players.Satoocry.PlayerGui.RescueTags.Teaser3.Sub pos=(1621,332) size=(410,49)"
+  ],
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.Title \"Pets\" no outline over the world",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.Title.Fill \"Pets\" no outline over the world",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Pets\" no outline over the world",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.GridBg.Grid.p0.Tile.Mult.Fill \"$41/s\" 2.8",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.GridBg.Grid.p0.Tile.PetName.Fill \"Balloon Piglet\" 2.8",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Inspect.Content.Name \"Balloon Piglet\" 1.6",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Inspect.Content.Stats.Row1.Value \"$41/s\" 1.1",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Inspect.Content.Stats.Row2.Value \"-\" 1.1",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Inspect.Content.Stats.Row3.Value \"NORMAL 1x\" 1.1"
+  ]
+ },
+ "pc_16x9/Daily": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touchHits": [],
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 2,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 2,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 1,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
+  "guis": [
+   "Screens",
+   "ScreensBackdrop",
+   "Toasts",
+   "LuckBanner",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD",
+   "CineUI",
+   "TutorialUI",
+   "RescueUI",
+   "ImpactFX"
+  ],
+  "smallTargets": [],
+  "validateSample": [
+   "Players.Satoocry.PlayerGui.RevealBars.LidTop AnchorPoint is not centered and has no AnchorReason",
+   "Players.Satoocry.PlayerGui.RevealBars.LidBottom AnchorPoint is not centered and has no AnchorReason"
+  ],
+  "viewport": [
+   1919,
+   1079
+  ],
+  "smallText": [],
+  "offscreen": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Grand.Rays pos=(-95,72) size=(1065,1065)"
+  ],
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Daily Rewards\" no outline over the world"
+  ]
+ },
+ "pc_16x9/Settings": {
+  "open": "true",
+  "click": "set",
+  "close": "closed",
+  "touchHits": [],
+  "touch": false,
+  "overlaps": [],
+  "clipped": [],
+  "validate": 2,
+  "counts": {
+   "touchHits": 0,
+   "unevenTiles": 0,
+   "overlaps": 0,
+   "clipped": 0,
+   "validate": 2,
+   "smallTargets": 0,
+   "smallText": 0,
+   "offscreen": 0,
+   "lowContrast": 1
+  },
+  "sideTiles": [],
+  "guis": [
+   "Screens",
+   "ScreensBackdrop",
+   "Toasts",
+   "LuckBanner",
+   "RevealUI",
+   "RevealBars",
+   "FlightHUD",
+   "CineUI",
+   "TutorialUI",
+   "RescueUI",
    "ImpactFX"
   ],
   "smallTargets": [],
@@ -46,221 +313,9 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": []
- },
- "pc_16x9/Wings": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touchHits": [],
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 1,
-  "counts": {
-   "touchHits": 0,
-   "unevenTiles": 0,
-   "overlaps": 0,
-   "clipped": 0,
-   "validate": 1,
-   "smallTargets": 0,
-   "smallText": 0,
-   "offscreen": 0,
-   "lowContrast": 0
-  },
-  "sideTiles": [],
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "LuckBanner",
-   "RevealUI",
-   "FlightHUD",
-   "CineUI",
-   "TutorialUI",
-   "ImpactFX"
-  ],
-  "smallTargets": [],
-  "validateSample": [
-   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Cards.UIListLayout list Padding has an Offset"
-  ],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "lowContrast": []
- },
- "pc_16x9/Index": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touchHits": [],
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "counts": {
-   "touchHits": 0,
-   "unevenTiles": 0,
-   "overlaps": 0,
-   "clipped": 0,
-   "validate": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "offscreen": 0,
-   "lowContrast": 0
-  },
-  "sideTiles": [],
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "LuckBanner",
-   "RevealUI",
-   "FlightHUD",
-   "CineUI",
-   "TutorialUI",
-   "ImpactFX"
-  ],
-  "smallTargets": [],
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "lowContrast": []
- },
- "pc_16x9/Pets": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touchHits": [],
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "counts": {
-   "touchHits": 0,
-   "unevenTiles": 0,
-   "overlaps": 0,
-   "clipped": 0,
-   "validate": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "offscreen": 0,
-   "lowContrast": 0
-  },
-  "sideTiles": [],
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "LuckBanner",
-   "RevealUI",
-   "FlightHUD",
-   "CineUI",
-   "TutorialUI",
-   "ImpactFX"
-  ],
-  "smallTargets": [],
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "lowContrast": []
- },
- "pc_16x9/Daily": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touchHits": [],
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "counts": {
-   "touchHits": 0,
-   "unevenTiles": 0,
-   "overlaps": 0,
-   "clipped": 0,
-   "validate": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "offscreen": 1,
-   "lowContrast": 0
-  },
-  "sideTiles": [],
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "LuckBanner",
-   "RevealUI",
-   "FlightHUD",
-   "CineUI",
-   "TutorialUI",
-   "ImpactFX"
-  ],
-  "smallTargets": [],
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [
-   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Grand.Rays pos=(-95,72) size=(1065,1065)"
-  ],
-  "lowContrast": []
- },
- "pc_16x9/Settings": {
-  "open": "true",
-  "click": "set",
-  "close": "closed",
-  "touchHits": [],
-  "touch": false,
-  "overlaps": [],
-  "clipped": [],
-  "validate": 0,
-  "counts": {
-   "touchHits": 0,
-   "unevenTiles": 0,
-   "overlaps": 0,
-   "clipped": 0,
-   "validate": 0,
-   "smallTargets": 0,
-   "smallText": 0,
-   "offscreen": 0,
-   "lowContrast": 0
-  },
-  "sideTiles": [],
-  "guis": [
-   "Screens",
-   "ScreensBackdrop",
-   "Toasts",
-   "LuckBanner",
-   "RevealUI",
-   "FlightHUD",
-   "CineUI",
-   "TutorialUI",
-   "ImpactFX"
-  ],
-  "smallTargets": [],
-  "validateSample": [],
-  "viewport": [
-   1919,
-   1079
-  ],
-  "smallText": [],
-  "offscreen": [],
-  "lowContrast": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Settings\" no outline over the world"
+  ]
  },
  "phone_20x9/Shop": {
   "open": "true",
@@ -285,7 +340,7 @@
    "smallTargets": 7,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 0
+   "lowContrast": 1
   },
   "sideTiles": [],
   "guis": [
@@ -297,6 +352,7 @@
    "FlightHUD",
    "CineUI",
    "TutorialUI",
+   "RescueUI",
    "ImpactFX"
   ],
   "smallTargets": [
@@ -315,7 +371,9 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Shop\" no outline over the world"
+  ]
  },
  "phone_20x9/Wings": {
   "open": "true",
@@ -335,7 +393,7 @@
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 0
+   "lowContrast": 1
   },
   "sideTiles": [],
   "guis": [
@@ -347,6 +405,7 @@
    "FlightHUD",
    "CineUI",
    "TutorialUI",
+   "RescueUI",
    "ImpactFX"
   ],
   "smallTargets": [
@@ -361,7 +420,9 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Wings\" no outline over the world"
+  ]
  },
  "phone_20x9/Index": {
   "open": "true",
@@ -381,7 +442,7 @@
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 0
+   "lowContrast": 1
   },
   "sideTiles": [],
   "guis": [
@@ -393,6 +454,7 @@
    "FlightHUD",
    "CineUI",
    "TutorialUI",
+   "RescueUI",
    "ImpactFX"
   ],
   "smallTargets": [
@@ -405,7 +467,9 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Pet Index\" no outline over the world"
+  ]
  },
  "phone_20x9/Pets": {
   "open": "true",
@@ -422,10 +486,10 @@
    "overlaps": 0,
    "clipped": 0,
    "validate": 0,
-   "smallTargets": 4,
+   "smallTargets": 3,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 0
+   "lowContrast": 4
   },
   "sideTiles": [],
   "guis": [
@@ -437,13 +501,13 @@
    "FlightHUD",
    "CineUI",
    "TutorialUI",
+   "RescueUI",
    "ImpactFX"
   ],
   "smallTargets": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.CloseHolder.Close 42x42",
-   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_AllHolder.Tab_All 107x37",
-   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_EquippedHolder.Tab_Equipped 107x37",
-   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_PedestalsHolder.Tab_Pedestals 107x37"
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Tabs.Tab_AllHolder.Tab_All 124x37",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.SortHolder.Sort 135x32"
   ],
   "validateSample": [],
   "viewport": [
@@ -452,7 +516,12 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.Title \"Pets\" no outline over the world",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.Title.Fill \"Pets\" no outline over the world",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Pets\" no outline over the world",
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.GridBg.Grid.p0.Tile.Mult.Fill \"$41/s\" 2.8"
+  ]
  },
  "phone_20x9/Daily": {
   "open": "true",
@@ -472,7 +541,7 @@
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 1,
-   "lowContrast": 0
+   "lowContrast": 1
   },
   "sideTiles": [],
   "guis": [
@@ -484,6 +553,7 @@
    "FlightHUD",
    "CineUI",
    "TutorialUI",
+   "RescueUI",
    "ImpactFX"
   ],
   "smallTargets": [
@@ -498,7 +568,9 @@
   "offscreen": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Window.Panel.Body.Grand.Rays pos=(-65,55) size=(335,335)"
   ],
-  "lowContrast": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Daily Rewards\" no outline over the world"
+  ]
  },
  "phone_20x9/Settings": {
   "open": "true",
@@ -518,7 +590,7 @@
    "smallTargets": 1,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 0
+   "lowContrast": 1
   },
   "sideTiles": [],
   "guis": [
@@ -530,6 +602,7 @@
    "FlightHUD",
    "CineUI",
    "TutorialUI",
+   "RescueUI",
    "ImpactFX"
   ],
   "smallTargets": [
@@ -542,6 +615,8 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": []
+  "lowContrast": [
+   "Players.Satoocry.PlayerGui.Screens.Dim.Window.TopBar.TitleShadow \"Settings\" no outline over the world"
+  ]
  }
 }
