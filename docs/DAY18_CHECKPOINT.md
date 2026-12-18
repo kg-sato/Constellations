@@ -49,11 +49,11 @@ clear it, so prefer the handoff copies). Briefs: `qa/tmp/handoff/BRIEF_*.md`.
 | Gates and pickups | `tools/art/sky_props2.py`, `assets/models/Vox/corridor/` | done: `reports/gates_pickups.md` |
 | Props 15-16 | `tools/art/sky_props3.py` (new), `assets/models/CorridorProps/` | done: `reports/props_15_16.md` |
 | Walls | `tools/art/section_walls.py`, `assets/models/SectionWalls/` | done: `reports/walls.md` |
-| Props 13-14 | `tools/art/sky_props.py`, `assets/models/CorridorProps/` | running |
+| Props 13-14 | `tools/art/sky_props.py`, `assets/models/CorridorProps/` | done: `reports/props_13_14.md` |
 | Wings 13-16 | `tools/art/voxel_wings.py`, `assets/models/VoxelWings/` | done: `reports/wings.md` |
-| Pets 13 (+ the Eternal / Cosmic / Supreme mark helpers in `tools/art/pets11/marks.py`) | `tools/art/pets11/s13.py`, snippets `wave4/s13_styles.luau`, `s13_fallback.luau` | running |
-| Pets 14, 15, 16 | `tools/art/pets11/s14.py` .. `s16.py`, snippets `wave4/s1N_*.luau` | running |
-| Section code 13-16 | private copy `wave4/work/` against `wave4/base/` | running |
+| Pets 13 (+ the Eternal / Cosmic / Supreme mark helpers in `tools/art/pets11/marks.py`) | `tools/art/pets11/s13.py`, snippets in `qa/tmp/handoff/wave4/` | done: `reports/pets_13_marks.md` |
+| Pets 14, 15, 16 | `tools/art/pets11/s14.py` .. `s16.py`, snippets in `qa/tmp/handoff/wave4/` | done: `reports/pets_14.md`, `pets_15.md`, `pets_16.md` |
+| Section code 13-16 | private copy, saved as `qa/tmp/handoff/code/work/` against `code/base/` | done: `reports/code.md` |
 | Section VFX | private copy `wave4/vfx_work/` against `wave4/vfx_base/`, `tools/art/vfx_textures.py --day18`, report `wave4/VFX_REPORT.md` | running |
 | Cutscenes for the 12 top pets | private copy `wave4/beats_work/` against `wave4/beats_base/` (`RevealBeats.luau`) | running |
 
@@ -61,10 +61,11 @@ Two chats must not integrate at the same time. If the next chat takes over, the 
 
 ## 4. Putting sections 13-16 into the game (in this order)
 
-1. **Code:** 3-way merge every file that differs between `work/` and `base/` into the repo:
+1. **Code:** 3-way merge every file that differs between `qa/tmp/handoff/code/work/` and `code/base/` into the repo
+   (`RemoteValidator.luau` is already merged, commit `576717c`: it fixed flights past 10,000 studs never landing):
    `git merge-file <repo file> <base file> <work file>`, then compile each with
    `C:/Users/kgsat/Documents/Roblox/Vendor/luau/luau-compile.exe --binary <file>` and run
-   `python tools/gates/section_tables.py` (wants `13 tables x 16 sections`). It also carries gate0's section checks,
+   `python tools/gates/section_tables.py` (wants `17 tables x 16 sections`). It also carries gate0's section checks,
    number suffixes above Qa and the 650 studs/s limits.
 2. **Cutscenes:** merge `beats_work/` against `beats_base/` the same way (`RevealBeats.luau`, maybe `RevealStage.luau`).
 3. **VFX:** merge `vfx_work/` against `vfx_base/` (`CorridorVFXClient.luau`, `FXKit.luau`). For the ambience block of
@@ -81,7 +82,7 @@ Two chats must not integrate at the same time. If the next chat takes over, the 
      again with `--no-upload`)
    - pets: `python -u tools/stud_pets_swap.py --sculpt <the 36 ids>` (about a minute a pet; run it in the background)
    - `python tools/studio.py sync`, then `python tools/build_world.py Corridor`. The world is at 4461 of
-     `PART_BUDGET = 5000` (`Build.luau`) with 12 sections: raise the budget for 16.
+     `PART_BUDGET = 5000` (`Build.luau`) with 12 sections; the code worker expects 6,100 to 6,300 with 16: raise it.
 6. **Checks, kept light** (the owner does the final look): `python tools/ship.py --sweep`; one flight shot per new
    section (`qa/tmp/handoff/sec1012_shots.py`, change the zones to 13-16); one reveal of an Eternal, a Cosmic and a
    Supreme pet (`qa/tmp/handoff/wake_shots.py`); `python tools/playtest_sim.py 240 8 --skill average`.
