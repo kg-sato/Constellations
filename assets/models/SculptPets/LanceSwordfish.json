@@ -1,0 +1,278 @@
+{
+ "id": "LanceSwordfish",
+ "rarity": "Divine",
+ "height": 3.529,
+ "length": 6.5,
+ "width": 3.714,
+ "tris": 3346,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.6883,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.95,
+    1.1143
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.95,
+    1.1143
+   ],
+   "bbox_size_roblox": [
+    1.4857,
+    3.1571,
+    2.7857
+   ],
+   "tris": 1068,
+   "motion": "swim"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    1.95,
+    1.1143
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.7857,
+    0.975
+   ],
+   "bbox_size_roblox": [
+    0.1857,
+    1.4857,
+    1.2071
+   ],
+   "tris": 64,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    240,
+    150
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.0383,
+    -0.0253
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.1607,
+    -1.625
+   ],
+   "bbox_size_roblox": [
+    1.6714,
+    1.3929,
+    3.25
+   ],
+   "tris": 780,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    1.0383,
+    -0.0253
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.3,
+    -0.975
+   ],
+   "bbox_size_roblox": [
+    1.3,
+    0.5571,
+    0.2786
+   ],
+   "tris": 76,
+   "motion": "follow"
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.6753,
+    0.937,
+    0.4474
+   ],
+   "bbox_center_roblox": [
+    -1.1143,
+    0.7893,
+    0.6964
+   ],
+   "bbox_size_roblox": [
+    1.1143,
+    0.65,
+    0.8357
+   ],
+   "tris": 48,
+   "motion": "flap"
+  },
+  {
+   "name": "WingLGlow",
+   "parent": "WingL",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.6753,
+    0.937,
+    0.4474
+   ],
+   "bbox_center_roblox": [
+    -1.1607,
+    0.5571,
+    0.9286
+   ],
+   "bbox_size_roblox": [
+    1.3929,
+    0.9286,
+    1.3
+   ],
+   "tris": 418,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    246,
+    206
+   ]
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.6753,
+    0.937,
+    0.4474
+   ],
+   "bbox_center_roblox": [
+    1.1143,
+    0.7893,
+    0.6964
+   ],
+   "bbox_size_roblox": [
+    1.1143,
+    0.65,
+    0.8357
+   ],
+   "tris": 48,
+   "motion": "flap"
+  },
+  {
+   "name": "WingRGlow",
+   "parent": "WingR",
+   "kind": "glow",
+   "pivot_roblox": [
+    0.6753,
+    0.937,
+    0.4474
+   ],
+   "bbox_center_roblox": [
+    1.1607,
+    0.5571,
+    0.9286
+   ],
+   "bbox_size_roblox": [
+    1.3929,
+    0.9286,
+    1.3
+   ],
+   "tris": 418,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    246,
+    206
+   ]
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.1734,
+    2.4058
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.2071,
+    2.7857
+   ],
+   "bbox_size_roblox": [
+    0.3714,
+    2.4143,
+    0.9286
+   ],
+   "tris": 242,
+   "motion": "swish"
+  },
+  {
+   "name": "Halo",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.4903,
+    -0.5656
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.5536,
+    -0.5571
+   ],
+   "bbox_size_roblox": [
+    1.1143,
+    0.1857,
+    1.1143
+   ],
+   "tris": 112,
+   "motion": "spin"
+  },
+  {
+   "name": "HaloGlow",
+   "parent": "Halo",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.4903,
+    -0.5656
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.5536,
+    -0.5571
+   ],
+   "bbox_size_roblox": [
+    0.7429,
+    0.1857,
+    0.7429
+   ],
+   "tris": 72,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    238,
+    160
+   ]
+  }
+ ],
+ "seat_y": 1.95
+}

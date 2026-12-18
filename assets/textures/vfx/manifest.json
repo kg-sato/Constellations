@@ -162,5 +162,40 @@
   "file": "vfx_star5.png",
   "name": "vfx_star5",
   "use": "Sprite 256: chunky five-point star with rounded tips, a dark 2 px edge and a top-left highlight arc. Shaded: LightEmission 0. Gold stars on the bright sky."
+ },
+ {
+  "file": "vfx_petal_fb.png",
+  "name": "vfx_petal_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop, random start): the Day 8 blossom petal turning over about its long axis while it sways, the back a shade darker. Section 1 petals, leaves."
+ },
+ {
+  "file": "vfx_feather_fb.png",
+  "name": "vfx_feather_fb",
+  "use": "Flipbook 4x4 (1024 px, 16 frames, Loop, random start), COLOURED (use white Color): a white feather with a gold tip lying flat and rocking like a boat as it falls. Section 11."
+ },
+ {
+  "file": "vfx_constellation_fb.png",
+  "name": "vfx_constellation_fb",
+  "use": "Flipbook 4x4 (1024 px, one random frame per particle): sixteen constellation line figures, thin lines that stop short of round stars, a four-point glint on the brightest. Section 12."
+ },
+ {
+  "file": "vfx_grains.png",
+  "name": "vfx_grains",
+  "use": "Sprite 256: a loose clump of 30 firm grains, denser toward the middle, with a faint glow. Rising sand, ice dust."
+ },
+ {
+  "file": "vfx_grid.png",
+  "name": "vfx_grid",
+  "use": "Beam strip 256x256, tiles in U: glowing square grid, four cells across V and four along one tile, bright nodes on the crossings, soft outer edges. Section 9 floor."
+ },
+ {
+  "file": "vfx_ring_bands.png",
+  "name": "vfx_ring_bands",
+  "use": "Beam strip 512x128, tiles in U: planetary ring bands across V (fine lanes, dark gaps, a thin outer ringlet) with ice glints. Section 8 ring arc."
+ },
+ {
+  "file": "vfx_caustic.png",
+  "name": "vfx_caustic",
+  "use": "Beam strip 512x512, tiles in U: water caustic light net, a coarse net with a finer one inside it, soft top and bottom. Section 15 ceiling."
  }
 ]

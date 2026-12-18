@@ -490,6 +490,113 @@ def Pickup_ZodiacSeal():
     return p
 
 
+@prop(13, None)
+def Pickup_SandOfTime():
+    """a tiny brass hourglass: two stepped brass plates with a verdigris inlay band, four corner posts and pale glass
+    bulbs that show the glowing gold sand (a heap in the lower bulb, a little left in the upper, a stream in the neck)"""
+    p = P.P({"Brass": (206, 146, 60), "BrassD": (136, 88, 40), "Verd": (64, 224, 200), "Glass": (206, 236, 236),
+             "Sand": [(240, 170, 50), (255, 200, 72), (255, 222, 110), (255, 240, 170)]})
+    s = 0.4
+    g = p.grid(s)
+    for sz in (-1, 1):
+        g.ell("Glass", (0, 0, sz * 1.35), (1.75, 1.75, 1.2), flat=True)
+    box(g, "Sand", (-0.4, -0.4, -0.4), (0.4, 0.4, 0.4))  # the neck: the falling stream
+    g.paint("Sand", lambda x, y, z: z < -1.1 + 0.5 * (1 - math.hypot(x, y) / 1.75) or 0.2 < z < 0.9)
+    for z0 in (-3.6, 2.4):
+        octa(g, "Brass", (0, 0), 2.4, z0, z0 + 1.2, edge="BrassD")
+    g.paint("Verd", lambda x, y, z: abs(abs(z) - 3.0) < 0.1 and max(abs(x), abs(y)) > 1.9, only=["Brass", "BrassD"])
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(g, "BrassD", (sx * 1.8 - 0.15, sy * 1.8 - 0.15, -2.4), (sx * 1.8 + 0.15, sy * 1.8 + 0.15, 2.4))
+    return p
+
+
+@prop(14, None)
+def Pickup_WorldSeed():
+    """a glowing gold-green acorn under a banded bark cap, a short stem and one oak leaf with a pale vein"""
+    p = P.P({"Nut": [(150, 196, 60), (186, 224, 78), (212, 240, 108), (240, 255, 160)], "Cap": (122, 80, 46), "CapL": (170, 118, 62),
+             "Leaf": (62, 156, 66), "Vein": (150, 230, 110), "Stem": (96, 62, 36)})
+    s = 0.4
+    g = p.grid(s)
+    g.ell("Nut", (0, 0, -0.8), (1.8, 1.8, 2.0), flat=True)
+    g.cap("Nut", (0, 0, -2.2), (0, 0, -3.1), 0.8, 0.3, flat=True)  # the point
+    cup = P.X.Vox(s, {})
+    cup.ell("Cap", (0, 0, 0.7), (2.2, 2.2, 1.3), flat=True)
+    cup.carve(lambda x, y, z: z < 0.2)
+    P.merge(g, cup, keep=False)
+    g.paint("CapL", lambda x, y, z: math.floor(z / s) % 2 == 0, only=["Cap"])  # rings of scales
+    g.cap("Stem", (0, 0, 1.8), (0.4, 0, 2.8), 0.35, 0.3, flat=True)
+    d = (math.cos(math.radians(28)), math.sin(math.radians(28)))
+    c = (0.4 + 1.3 * d[0], 2.4 + 1.3 * d[1])
+
+    def leaf(x, y, z):
+        u, v = (x - c[0]) * d[0] + (z - c[1]) * d[1], -(x - c[0]) * d[1] + (z - c[1]) * d[0]
+        return abs(y) < 0.25 and (u / 1.4) ** 2 + (v / (0.7 + 0.2 * math.cos(u * 5))) ** 2 <= 1  # lobed edge
+    g._fill("Leaf", (c[0] - 2, -0.5, c[1] - 2), (c[0] + 2, 0.5, c[1] + 2), leaf, None)
+    g.paint("Vein", lambda x, y, z: abs(-(x - c[0]) * d[1] + (z - c[1]) * d[0]) < 0.22, only=["Leaf"])
+    return p
+
+
+@prop(15, None)
+def Pickup_StarPearl():
+    """a glowing pearl in an open scallop: a ribbed coral-pink lower valve cupping it, the upper valve standing open behind
+    it as a fan, both with a gold rim"""
+    p = P.P({"Shell": (250, 150, 150), "ShellD": (214, 104, 118), "In": (255, 214, 214), "Gold": (255, 206, 80),
+             "Pearl": [(226, 214, 236), (242, 236, 250), (252, 250, 255), (255, 255, 255)]})
+    s = 0.4
+    g = p.grid(s)
+    hy = 2.2  # hinge line at the back
+
+    def q(x, y, z):
+        return (x / 3.0) ** 2 + ((y - 0.2) / 2.4) ** 2 + ((z + 0.6) / 1.5) ** 2
+    g._fill("Shell", (-3.2, -2.4, -2.2), (3.2, 2.8, 0), lambda x, y, z: z < -0.4 and q(x, y, z) <= 1 and not (q(x, y, z) < 0.55 and z > -1.1), None)
+    g.paint("In", lambda x, y, z: q(x, y, z) < 0.8 and z > -1.4)
+
+    def fan(x, y, z):
+        r = math.hypot(x, z + 0.6)
+        return hy - 0.6 <= y <= hy + 0.2 and z >= -0.6 and r <= 3.1 + 0.18 * math.cos(9 * math.atan2(z + 0.6, x))
+    g._fill("Shell", (-3.4, hy - 0.8, -0.8), (3.4, hy + 0.4, 2.8), fan, None)
+
+    def rib(x, y, z):  # nine ribs fanning from the hinge, on both valves
+        a = math.atan2(z + 0.6, x) if y > hy - 0.8 else math.atan2(hy - y, x)
+        return math.floor(a / (math.pi / 9)) % 2 == 0
+    g.paint("ShellD", rib, only=["Shell"])
+    g.paint("Gold", lambda x, y, z: (y <= hy - 0.8 and q(x, y, z) > 0.72 and z > -0.8) or (y > hy - 0.8 and math.hypot(x, z + 0.6) > 2.7),
+            only=["Shell", "ShellD"])
+    box(g, "ShellD", (-1.2, hy - 0.6, -1.4), (1.2, hy + 0.2, -0.6))  # the hinge ears
+    g.ell("Pearl", (0, -0.1, 0.35), (1.45, 1.45, 1.45), flat=True)
+    return p
+
+
+SPECTRUM = ((255, 76, 90), (255, 150, 50), (255, 220, 60), (90, 210, 110), (70, 150, 255), (160, 100, 240))
+
+
+@prop(16, None)
+def Pickup_FirstSpark():
+    """a white-gold four-point star, thick at the heart and stepped thin toward its points, with a deep-gold outline (it
+    sits in a white sky), joined at its four tips to a thin ring in six spectrum colours"""
+    p = P.P({"Core": [(236, 232, 214), (250, 248, 236), (255, 255, 248), (255, 255, 255)], "Gold": (255, 204, 70), "GoldD": (214, 140, 36),
+             **{"S%d" % i: c for i, c in enumerate(SPECTRUM)}})
+    s = 0.4
+    g = p.grid(s)
+    R = 3.2
+
+    def q(x, z):  # 0 at the heart, 1 on the star's edge (concave sides, sharp points)
+        return (abs(x) ** 0.55 + abs(z) ** 0.55) / R ** 0.55
+    g._fill("Core", (-R, -1.2, -R), (R, 1.2, R), lambda x, y, z: q(x, z) <= 1 and abs(y) < 0.25 + 0.8 * max(0, 1 - q(x, z) * 1.15), None)
+    g.paint("Gold", lambda x, y, z: q(x, z) > 0.8)
+    g.paint("GoldD", lambda x, y, z: q(x, z) > 0.93)
+    f = p.grid(s / 2)  # the four tips run on to the ring as thin half-cell rays, so the star is not a loose piece
+    f._fill("GoldD", (-3.0, -0.5, -3.0), (3.0, 0.5, 3.0), lambda x, y, z: abs(y) < 0.2 and min(abs(x), abs(z)) < 0.2 and 2.0 < max(abs(x), abs(z)) < 2.8,
+            None)
+    g._fill("S0", (-3.6, -0.5, -3.6), (3.6, 0.5, 3.6), lambda x, y, z: abs(y) < 0.25 and 2.8 <= math.hypot(x, z) <= 3.45, None)
+    for c in list(g.cells):
+        if g.cells[c] == "S0":
+            a = math.atan2((c[2] + 0.5) * s, (c[0] + 0.5) * s)
+            g.cells[c] = "S%d" % (int(((math.pi / 2 - a) % math.tau) / (math.tau / 6)))  # red at the top, clockwise
+    return p
+
+
 @prop(6, None)
 def VoidRift():
     """the section 6 hazard: four stepped spiral arms funnelling back (+Y, away from the flyer) into a black core"""
@@ -914,6 +1021,226 @@ def ArchGate_12():
         lo, hi = (140 * ca - 30, -4, 140 * sa - 30), (140 * ca + 30, 4, 140 * sa + 30)
         g._fill("Glass", lo, hi, point, None)
         st._fill("Star", (156 * ca - 10, -4, 156 * sa - 10), (156 * ca + 10, 4, 156 * sa + 10), star, None)
+    return p
+
+
+def tusk_line(sx):
+    """ArchGate_13 tusk centreline, root to tip as (x, z) points (sx = 1 the right tusk): the heading turns 110 degrees,
+    faster toward the tip, so the tusk bows out round the flight window and crosses its twin over the middle"""
+    x, z, out = 108.0, -140.0, [(108.0, -140.0)]
+    for i in range(40):
+        th = math.radians(70 + 110 * ((i + 0.5) / 40) ** 1.4)
+        x, z = x + math.cos(th) * 9.5, z + math.sin(th) * 9.5
+        out.append((x, z))
+    return [(sx * a, b) for a, b in out]
+
+
+def near(pts, x, z):
+    """(u 0..1 along the polyline, distance, nearest point) for the point (x, z)"""
+    best, n = (1e9, 0.0, pts[0]), len(pts) - 1
+    for i in range(n):
+        (ax, az), (bx, bz) = pts[i], pts[i + 1]
+        dx, dz = bx - ax, bz - az
+        t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+        d = math.hypot(x - ax - t * dx, z - az - t * dz)
+        if d < best[0]:
+            best = (d, (i + t) / n, (ax + t * dx, az + t * dz))
+    return best[1], best[0], best[2]
+
+
+def watch(v, key, dial, cx, y0, cz, R, gap, hands=True):
+    """a broken pocket-watch face (REF-208) on grid v, facing the flyer: a gold rim, a cream dial with two dark hands and
+    a wedge of the face knocked out (gap = (from, to) degrees clockwise from 12)"""
+    def inside(x, y, z):
+        a = math.degrees(math.atan2(x - cx, z - cz)) % 360
+        return abs(y - y0) < 2.5 and math.hypot(x - cx, z - cz) <= R and not gap[0] <= a <= gap[1]
+    v._fill(key, (cx - R, y0 - 3, cz - R), (cx + R, y0 + 3, cz + R), inside, None)
+    v.paint(dial, lambda x, y, z: math.hypot(x - cx, z - cz) < R - 2.5, only=[key])
+    if hands:
+        v.paint("Ink", lambda x, y, z: (abs(x - cx) < 1.2 and 0 <= z - cz < R * 0.6) or (abs(z - cz) < 1.2 and 0 <= x - cx < R * 0.45), only=[dial])
+
+
+@prop(13, None)
+def ArchGate_13():
+    """Chrono Sanctum gate (REF-208's clocks): two giant ivory tusks bowing out round the opening (a gently pointed arch)
+    and crossing at the apex in a brass binding, a brass collar and two brass bands on each and a shaded outer side; a brass clock face hung from the crossing (bronze chapter ring, ivory hour marks, verdigris hands
+    at ten past ten); broken pocket-watch faces and gold shards floating round the two feet. Flat 2.5D slabs on
+    5-stud cells, like ArchGate_10, to stay in the triangle budget"""
+    p = P.P({"Ivory": (242, 230, 200), "IvoryD": (184, 160, 126), "Brass": (206, 146, 60),
+             "BrassD": (130, 84, 40), "Face": (236, 190, 100), "Chapter": (120, 76, 40), "Mark": (250, 240, 214),
+             "Hand": [(30, 170, 150), (50, 206, 184), (64, 224, 200), (150, 250, 232)], "Dial": (250, 242, 220), "Ink": (70, 50, 46),
+             "Gold": (255, 200, 80)})
+    s = 5.0
+    g = p.grid(s)
+    lines = [tusk_line(sx) for sx in (1, -1)]
+    n = len(lines[0]) - 1
+
+    def band(u):  # root collar and two bands
+        return u < 0.06 or 0.3 < u < 0.34 or 0.56 < u < 0.6
+
+    def r(u):
+        return 17 - 14 * u ** 0.9 + (3 if band(u) else 0)
+    for i in range(-36, 36):
+        for k in range(-36, 36):
+            x, z = (i + 0.5) * s, (k + 0.5) * s
+            hit = [t for t in (near(pts, x, z) for pts in lines) if t[1] <= r(t[0])]
+            if not hit:
+                continue
+            u, d, q = min(hit, key=lambda t: t[1])
+            key = "Brass" if band(u) else "IvoryD" if math.hypot(x, z) > math.hypot(*q) + 5 else "Ivory"
+            for j in range(-2, 2):
+                g.cells[(i, j, k)] = key
+    za = next(z for (x0, z), (x1, _) in zip(lines[0], lines[0][1:]) if x0 > 0 >= x1)  # the crossing
+    box(g, "Brass", (-10, -15, za - 10), (10, 15, za + 10))
+    c = p.grid(3.0)
+    R, cy = 30, za - 46
+    box(c, "BrassD", (-1.5, -1.5, cy + R - 3), (1.5, 1.5, za - 9))  # the hanger
+    c._fill("Brass", (-R, -6, cy - R), (R, 6, cy + R),
+            lambda x, y, z: math.hypot(x, z - cy) <= R and abs(y) < (6 if math.hypot(x, z - cy) > R - 4 else 3), None)
+    c.paint("Face", lambda x, y, z: math.hypot(x, z - cy) <= R - 13)
+    c.paint("Chapter", lambda x, y, z: R - 13 < math.hypot(x, z - cy) <= R - 4)
+    for h in range(12):
+        a = math.radians(30 * h)
+        mx, mz = (R - 8.5) * math.sin(a), cy + (R - 8.5) * math.cos(a)
+        c._fill("Mark", (mx - 4, -6, mz - 4), (mx + 4, 6, mz + 4), lambda x, y, z, mx=mx, mz=mz: abs(y) < 6 and math.hypot(x - mx, z - mz) < 2.6, None)
+    for deg, L in ((-60, 13), (60, 21)):  # hour hand on ten, minute hand on two
+        a = math.radians(deg)
+        c._fill("Hand", (-R, -6, cy - R), (R, 6, cy + R), lambda x, y, z, a=a, L=L: abs(y) < 6 and P.seg_d(x, z - cy, (0, 0),
+                (L * math.sin(a), L * math.cos(a))) < 2.2, None)
+    box(c, "BrassD", (-3, -7, cy - 3), (3, 7, cy + 3))  # the hub
+    f = p.grid(2.5)
+    for sx in (1, -1):
+        for cx, y0, cz, R2, gap in ((146, -5, -112, 12, (100, 150)), (76, 5, -148, 7, (200, 260))):
+            watch(f, "Gold", "Dial", sx * cx, y0, cz, R2, gap if sx > 0 else (360 - gap[1], 360 - gap[0]))
+        box(f, "Gold", (sx * 160 - 2.5, -2.5, -136), (sx * 160 + 2.5, 2.5, -131))
+    return p
+
+
+@prop(14, None)
+def ArchGate_14():
+    """World Tree gate: two bark branches grow in from the sides and braid round the tunnel into a round wreath (inner
+    radius 116): two strands in two barks swapping between its inner and outer edge, the one on top changing at each of
+    sixteen crossings; leaves with glowing lime tips round its rim, pink and white flowers, and three large lantern-fruits
+    (gold glow, bark cap and leaves, a short line of white stars) hanging from its top above the window. Flat 2.5D on
+    5-stud cells, like ArchGate_12"""
+    p = P.P({"Bark": (112, 72, 44), "BarkL": (170, 116, 70), "Leaf": (50, 134, 64),
+             "LeafL": [(110, 200, 80), (140, 228, 96), (170, 255, 120), (210, 255, 170)], "Pink": (255, 136, 186), "White": (255, 246, 226),
+             "Vine": (44, 104, 54), "Cap": (104, 66, 38), "Lamp": [(240, 166, 48), (255, 196, 76), (255, 220, 118), (255, 242, 176)],
+             "Dot": [(240, 240, 230)] + [(255, 255, 250)] * 3})
+    s, Rc, W, k = 5.0, 129, 13, 8
+    g = p.grid(s)
+
+    def strand(x, z):
+        a = math.atan2(z, x) * k
+        rho, ra = (math.hypot(x, z) - Rc) / W, 0.5 * math.sin(a)
+        ina, inb = abs(rho - ra) < 0.55, abs(rho + ra) < 0.55
+        return "Bark" if ina and (math.cos(a) > 0 or not inb) else "BarkL"
+    g._fill("Bark", (-150, -8, -150), (150, 8, 150), lambda x, y, z: abs(y) < 8 and abs(math.hypot(x, z) - Rc) <= W, None)
+    for c in g.cells:
+        g.cells[c] = strand((c[0] + 0.5) * s, (c[2] + 0.5) * s)
+    for sx, key in ((1, "BarkL"), (-1, "Bark")):  # the branches coming in from the sides
+        g._fill(key, (sx * 146 - 30, -8, -50), (sx * 146 + 30, 8, 0),
+                lambda x, y, z, sx=sx: abs(y) < 8 and P.seg_d(x, z, (sx * 136, -12), (sx * 152, -26)) <= 10, None)
+    for i in range(12):
+        a = math.radians(15 + 30 * i)
+        ca, sa = math.cos(a), math.sin(a)
+        cx, cz = (Rc + W - 1) * ca, (Rc + W - 1) * sa
+
+        def leaf(x, y, z, cx=cx, cz=cz, ca=ca, sa=sa):
+            t, rr = (x - cx) * -sa + (z - cz) * ca, (x - cx) * ca + (z - cz) * sa  # along the rim, outward
+            return abs(y) < 13 and (t / 10) ** 2 + (rr / 6) ** 2 <= 1
+        g._fill("Leaf", (cx - 12, -13, cz - 12), (cx + 12, 13, cz + 12), leaf, None)
+        g.paint("LeafL", lambda x, y, z, cx=cx, cz=cz, ca=ca, sa=sa: (x - cx) * -sa + (z - cz) * ca > 3, only=["Leaf"])
+        if i % 2 == 0:
+            fx, fz = cx - 6 * sa - 4 * ca, cz + 6 * ca - 4 * sa
+            box(g, "Pink" if i % 4 == 0 else "White", (fx - 2.5, -17.5, fz - 2.5), (fx + 2.5, 17.5, fz + 2.5))
+    lg = p.grid(4.0)
+    for x, R, zc in ((-46, 10, 76), (0, 13, 74), (46, 10, 76)):
+        top = math.sqrt((Rc - W) ** 2 - x * x)
+        box(lg, "Vine", (x - 2, -2, zc + R), (x + 1.9, 1.9, top + 4))
+        lg.ell("Lamp", (x, 0, zc), (R, R, R * 1.15), flat=True)
+        box(lg, "Cap", (x - R * 0.5, -R * 0.5, zc + R * 0.85), (x + R * 0.5, R * 0.5, zc + R * 1.25))
+        for sx in (-1, 1):
+            box(lg, "Leaf", (x + sx * R * 0.5 - 3, -2, zc + R * 0.95), (x + sx * R * 0.5 + 3, 1.9, zc + R * 1.3))
+        ic, kc = math.floor(x / 4), math.floor(zc / 4)
+        for front in (True, False):
+            lg.front_paint("Dot", lambda px, pz, ic=ic, kc=kc: (math.floor(px / 4) - ic, math.floor(pz / 4) - kc) in {(0, 0), (1, 1), (-1, -1)},
+                           from_front=front)
+    return p
+
+
+@prop(15, None)
+def ArchGate_15():
+    """Starsea Lagoon gate: a ring of deep lagoon water round the tunnel (inner radius 116) with a pale inner lip and a
+    white foam crest on top, four pearls raised on both faces, branching coral (coral-pink, lilac, yellow) over its top,
+    and two giant ribbed clam shells, gold-rimmed, hinged at its lower corners with the ring's rim held between their
+    valves. Flat 2.5D on 5-stud cells"""
+    p = P.P({"Water": (36, 140, 200), "WaterL": [(90, 196, 218), (120, 222, 228), (150, 238, 234), (196, 252, 246)],
+             "Foam": [(214, 236, 240), (236, 248, 250), (248, 255, 255), (255, 255, 255)],
+             "Pearl": [(214, 200, 222), (236, 226, 242), (248, 244, 252), (255, 255, 255)], "Shell": (252, 218, 206), "ShellD": (222, 144, 146),
+             "Rim": (255, 206, 90), "C0": (255, 118, 108), "C1": (186, 134, 230), "C2": (255, 206, 84)})
+    s = 5.0
+    g = p.grid(s)
+    g._fill("Water", (-145, -8, -145), (145, 8, 145), lambda x, y, z: abs(y) < 8 and 116 <= math.hypot(x, z) <= 140, None)
+    g.paint("WaterL", lambda x, y, z: math.hypot(x, z) < 122)
+    g.paint("Foam", lambda x, y, z: math.hypot(x, z) > 134 and z > 90)
+    for sx in (1, -1):  # the clams: two flat ribbed valves either side of the ring, hinged at the lower corner
+        hx, hz = sx * 130, -150
+        da = math.atan2(-hz, -hx)
+
+        def fan(x, z, hx=hx, hz=hz, da=da):
+            return math.hypot(x - hx, z - hz) <= 70 and abs((math.atan2(z - hz, x - hx) - da + math.pi) % math.tau - math.pi) <= math.radians(50)
+        g._fill("Shell", (hx - 72, -18, hz - 72), (hx + 72, 18, hz + 72), lambda x, y, z, fan=fan: 8 < abs(y) < 18 and fan(x, z), None)
+        g.paint("ShellD", lambda x, y, z, hx=hx, hz=hz, sx=sx: sx * x > 0 and math.floor(math.atan2(z - hz, x - hx) / (math.pi / 10)) % 2 == 0,
+                only=["Shell"])
+        g.paint("Rim", lambda x, y, z, hx=hx, hz=hz, sx=sx: sx * x > 0 and math.hypot(x - hx, z - hz) > 62, only=["Shell", "ShellD"])
+        box(g, "ShellD", (hx - 10, -18, hz - 12), (hx + 10, 18, hz + 6))  # the hinge
+    for i, a in enumerate((58, 74, 90, 106, 122)):  # coral over the top
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        segs = [((136 * ca, 136 * sa), (156 * ca, 156 * sa), 4)]
+        for t in (-1, 1):
+            e = math.radians(a + 13 * t)
+            segs.append(((146 * ca, 146 * sa), (158 * math.cos(e), 158 * math.sin(e)), 3))
+        g._fill("C%d" % (i % 3), (-170, -5, 120), (170, 5, 170),
+                lambda x, y, z, segs=segs: abs(y) < 5 and any(P.seg_d(x, z, a0, b0) <= w for a0, b0, w in segs), None)
+    for a in (0, 180, 255, 285):  # pearls along it, raised on both faces
+        cx, cz = 128 * math.cos(math.radians(a)), 128 * math.sin(math.radians(a))
+        g._fill("Pearl", (cx - 8, -13, cz - 8), (cx + 8, 13, cz + 8), lambda x, y, z, cx=cx, cz=cz: abs(y) < 13 and math.hypot(x - cx, z - cz) < 6.5, None)
+    return p
+
+
+SECTION_ACCENTS = ((120, 230, 70), (255, 120, 210), (60, 220, 255), (70, 200, 255), (170, 210, 255), (255, 90, 220), (255, 110, 40),
+                   (120, 225, 255), (90, 255, 150), (150, 90, 255), (190, 220, 90), (255, 170, 140), (64, 224, 200), (255, 214, 110),
+                   (255, 120, 110), (255, 255, 250))  # ZonesConfig accents of sections 1-16 (13-16: the Day 17 design)
+
+
+@prop(16, None)
+def ArchGate_16():
+    """First Light gate: a sunburst, a gold ring round the tunnel (inner radius 116, a deep-gold inner lip) with sixteen
+    pearl-crystal rays, long and short in turn, each a two-tone blade with a gold collar and a tip in one section's accent:
+    section 1's green just right of the top running clockwise to section 16's white on top. Lilac shadow halves and
+    deep gold keep it readable on the white sky (risk 10). Flat 2.5D on 5-stud cells"""
+    p = P.P({"Gold": (255, 204, 84), "GoldD": (204, 136, 44), "Pearl": [(206, 196, 228), (226, 220, 240), (242, 238, 250), (252, 250, 255)],
+             "PearlD": (176, 160, 214), **{"T%d" % i: c for i, c in enumerate(SECTION_ACCENTS)}})
+    s = 5.0
+    g = p.grid(s)
+    g._fill("Gold", (-135, -8, -135), (135, 8, 135), lambda x, y, z: abs(y) < 8 and 116 <= math.hypot(x, z) <= 128, None)
+    g.paint("GoldD", lambda x, y, z: math.hypot(x, z) < 121)
+    for k in range(16):
+        a = math.radians(90 - 22.5 * (k + 1))
+        ca, sa = math.cos(a), math.sin(a)
+        L = 164 if k % 2 else 150  # even sections long
+
+        def uv(x, z, ca=ca, sa=sa):
+            return x * ca + z * sa, -x * sa + z * ca
+
+        def ray(x, y, z, L=L, uv=uv):
+            u, v = uv(x, z)
+            return abs(y) < 5 and 129 <= u <= L and abs(v) <= 1.5 + 8.5 * min(1, (L - u) / (L - 136)) * min(1, (u - 126) / 8)
+        g._fill("Pearl", (146 * ca - 40, -5, 146 * sa - 40), (146 * ca + 40, 5, 146 * sa + 40), ray, None)
+        g.paint("PearlD", lambda x, y, z, uv=uv: uv(x, z)[1] > 0, only=["Pearl"])
+        g.paint("Gold", lambda x, y, z, uv=uv, L=L: L - 17 <= uv(x, z)[0] < L - 12, only=["Pearl", "PearlD"])
+        g.paint("T%d" % k, lambda x, y, z, uv=uv, L=L: uv(x, z)[0] >= L - 12, only=["Pearl", "PearlD"])
     return p
 
 

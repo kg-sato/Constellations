@@ -1,4 +1,4 @@
-"""section_walls (Day 4): big stepped stud-voxel backdrop walls, one per section (1-6, then 7-9, then 10-12), to line both sides of
+"""section_walls (Day 4): big stepped stud-voxel backdrop walls, one per section (1-6, then 7-9, then 10-12, then 13-16), to line both sides of
 the flight corridor (DAY4_ISSUES section 5: scenery should fill about 90% of the screen). Headless Blender 4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/section_walls.py -- [Name ...] [views]
@@ -1171,6 +1171,439 @@ def PantheonColonnade():
         for n, p in enumerate(p3):
             if n == 0 or p3[n] not in p3[:n]:
                 w.add("Glow", sparkle(p, 6 if n % 3 == 0 else 4))
+    return w
+
+
+# ------------------------------------------------------------------------------------------------ 13: Chrono Sanctum
+
+@wall(13, "Chrono Sanctum", (255, 224, 150))
+def DuneCanyon():
+    """REF-208 canyon of time at dusk: a sandstone wall in eleven warm level bands (layers of time, each jutting out or
+    stepping back by its own lumpy depth; the dark bands keep the pale wall readable) under a sandy mesa rim with two
+    capped hoodoos; a giant ammonite with its spiral groove in the face and a buried beast on the rim (rib arches, spine,
+    horned skull); two brass gears half sunk in the rock (one face-on, one edge-on sticking out at the corridor;
+    verdigris patches, turquoise hub jewels); two sand-falls glowing down dark gullies onto sand fans; one clock face
+    carved high up (dark surround, copper bezel, turquoise hour marks, blued-steel hands at ten past ten), drawn 1/1.4
+    as tall so WALL_TALL 1.4 stretches it round"""
+    w = Wall({"Cream": (240, 214, 164), "Sand": (226, 186, 120), "Ochre": (212, 150, 84), "Rust": (190, 112, 70),
+              "Brown": (146, 86, 62), "Plum": (112, 70, 76), "Bone": (244, 232, 206), "BoneD": (188, 160, 122),
+              "Brass": (222, 170, 76), "Copper": (190, 120, 60), "Verd": (64, 224, 200), "Face": (244, 230, 196),
+              "Steel": (52, 62, 92)})
+    g = w.grid(5.0)
+    bands = ((0, "Rust", 72), (30, "Brown", 58), (45, "Sand", 66), (85, "Plum", 46), (100, "Cream", 58),
+             (140, "Rust", 44), (155, "Ochre", 52), (195, "Brown", 34), (210, "Sand", 44), (250, "Rust", 30),
+             (262, "Cream", 36))  # (floor z, key, mean depth)
+    falls = (-25.0, 100.0)  # sand-fall gullies, 20 wide
+    cx, cz, R, SQ = -70.0, 227.5, 27.0, 1 / 1.4  # the clock
+    ax, az, AR = 52.5, 107.5, 32.0  # the ammonite
+    rim = (-15, 92)  # the flat stretch of rim the beast lies on
+
+    def band(z):
+        return max(i for i, b in enumerate(bands) if z >= b[0])
+
+    def gully(x, z):
+        return z >= 30 and any(abs(x - fx) < 10 for fx in falls)
+
+    def clock(x, z):
+        return ((x - cx) / R) ** 2 + ((z - cz) / (R * SQ)) ** 2
+
+    def shell(x, z):
+        """distance from the ammonite's centre and whether (x, z) lies on its spiral groove (r = 3.5 * 2.4 ** turns)"""
+        r = math.hypot(x - ax, z - az)
+        t = math.atan2(z - az, x - ax) % math.tau / math.tau
+        return r, r < 4 or any(abs(r - 3.5 * 2.4 ** (n + t)) < 3.2 for n in range(4))
+
+    def top(x):
+        if rim[0] <= x <= rim[1]:
+            return 270
+        t = math.floor((266 + 12 * (n1(q10(x), 131, 40) - 0.5)) / 10) * 10 - (15 if gully(x, 99) else 0)
+        e = abs(x) - 106
+        return t - 40 * math.ceil(e / 10) if e > 0 else t
+
+    def depth(x, z):
+        if gully(x, z):
+            return 20
+        e = clock(x, z)
+        if e <= 1.45:
+            return 40 if e <= 0.64 else 55 if e <= 1 else 46  # face, bezel, dark surround
+        r, groove = shell(x, z)
+        if r <= AR + 5:
+            return 50 if r > AR else 60 + 10 * (1 - (r / AR) ** 2) - (5 if groove else 0)  # domed; groove a cell deep
+        if z >= 250 and rim[0] <= x <= rim[1]:
+            return 50
+        b = band(z)
+        return max(15, min(75, bands[b][2] + 24 * (n1(q10(x), 132 + b, 60) - 0.5)))
+
+    def key(x, y, z):
+        if gully(x, z):
+            return "Plum"
+        e = clock(x, z)
+        if e <= 1.45:
+            return "Face" if e <= 0.64 else "Copper" if e <= 1 else "Brown"
+        r, groove = shell(x, z)
+        if r <= AR + 5:
+            return "Plum" if r > AR else "BoneD" if groove else "Bone"
+        return bands[band(z)][1]
+    relief(g, top, depth, key)
+    for c in tops(g):
+        if (c[2] >= 50 or c[2] == 5) and g.cells[c] != "Plum":
+            g.cells[c] = "Sand"  # sand on the mesa rim and the foot ledge
+    # sand-falls: a glowing strip a cell proud of each dark gully, a glowing lip at the rim notch, a sand fan at the foot
+    for fx in falls:
+        T = top(fx + 2.5)
+        box(g, "Glow", (fx - 5, -25, 30), (fx + 5, -20, T))
+        g.paint("Glow", lambda x, y, z, fx=fx, T=T: abs(x - fx) < 5 and z > T - 5 and y < -5, only=["Plum"])
+        puff(g, "Sand", (fx, -42, 30), (17, 24, 12), keep=True)
+
+    def gear(cu, cw, R, teeth, cells, n, skip=lambda i, k: False):
+        """solid gear in its own plane (u, w) round (cu, cw): square teeth 6 deep on a brass rim, a copper disc with a dark
+        groove ring and verdigris patches, a brass hub round a turquoise jewel (cut holes break up at 5-stud cells);
+        cells(i, k) -> the grid cells of plane cell (i, k)"""
+        for i in range(math.floor((cu - R) / 5), math.ceil((cu + R) / 5)):
+            for k in range(math.floor((cw - R) / 5), math.ceil((cw + R) / 5)):
+                u, v = (i + 0.5) * 5 - cu, (k + 0.5) * 5 - cw
+                r, a = math.hypot(u, v), math.atan2(v, u) % math.tau
+                if r > R or (r > R - 6 and a * teeth / math.tau % 1 > 0.5) or skip(i, k):
+                    continue
+                kk = ("Verd" if r < 5 else "Brass" if r < 10 or r > R - 11 else "Brown" if abs(r - 0.55 * R) < 3 else
+                      "Verd" if hsh(math.floor(u / 10), math.floor(v / 10), n, 133) < 0.15 else "Copper")
+                for c in cells(i, k):
+                    g.cells[c] = kk
+    gear(-75, 42.5, 36, 14, lambda i, k: [(i, -15, k), (i, -14, k)], 1, lambda i, k: k < 6)  # face-on, sunk in the foot ledge
+    gear(-42.5, 167.5, 36, 12, lambda j, k: [(0, j, k), (1, j, k)], 2)  # edge-on in (y, z): sticks out at the corridor
+    # the clock: turquoise hour marks and blued-steel hands a little in front of the carved face, a copper centre pin
+    fy = -40.0
+
+    def cp(a, r, y):
+        return (cx + r * math.sin(a), y, cz + r * math.cos(a) * SQ)
+    for m in range(12):
+        a = math.tau * m / 12
+        w.add("Verd", beam(cp(a, 15, fy - 1.2), cp(a, 21, fy - 1.2), 4.5 if m % 3 == 0 else 2.8, 2))
+    w.add("Steel", beam(cp(0, 0, fy - 1.5), cp(-math.tau / 6, 12, fy - 1.5), 4, 2))  # hour hand at ten
+    w.add("Steel", beam(cp(0, 0, fy - 3.5), cp(math.tau / 6, 18, fy - 3.5), 3, 2))  # minute hand at two
+    w.add("Copper", beam((cx, fy - 0.5, cz), (cx, fy - 5.5, cz), 5))
+    # two capped hoodoos on the rim
+    for hx, ht in ((-97.5, 300), (-47.5, 292)):
+        T = column_top(g, hx)[0]
+        box(g, "Ochre", (hx - 5, -30, T), (hx + 5, -15, ht - 10))
+        box(g, "Brown", (hx - 10, -35, ht - 10), (hx + 10, -10, ht))
+    # the buried beast: rib arches across the rim, a spine of vertebrae along their crowns, a horned skull at the head
+    za_prev = None
+    for n, xr in enumerate((17.5, 32.5, 47.5, 62.5, 77.5)):
+        rz = 30 - 3 * abs(n - 1.5)
+        i = math.floor(xr / 5)
+        for j in range(-10, 0):
+            for k in range(54, 54 + int(rz // 5) + 2):
+                y, z = (j + 0.5) * 5, (k + 0.5) * 5
+                if abs(math.hypot((y + 27.5) / 17.5, (z - 270) / rz) - 1) * 17.5 < 3:
+                    g.cells[(i, j, k)] = "Bone"
+        za = math.floor((270 + rz) / 5) * 5 + 2.5
+        box(g, "Bone", (xr - 5, -32.5, za - 2.5), (xr + 5, -22.5, za + 2.5))
+        if za_prev is not None:
+            box(g, "BoneD", (xr - 10, -27.5, min(za, za_prev)), (xr - 5, -27.5, min(za, za_prev)))
+        za_prev = za
+    box(g, "Bone", (-2.5, -42.5, 270), (12.5, -17.5, 285))  # cranium
+    box(g, "Bone", (-12.5, -37.5, 270), (-2.5, -22.5, 280))  # snout
+    g.cells[(1, -9, 55)] = "Plum"  # eye socket
+    w.add("Bone", crystal((5, -35, 284), (-0.45, -0.3, 1), 3.5, 24, sides=5))
+    w.add("Bone", crystal((5, -22, 284), (-0.45, 0.2, 1), 3.5, 20, sides=5))
+    SkyP.prune(w)
+    return w
+
+
+# ------------------------------------------------------------------------------------------------ 14: World Tree
+
+@wall(14, "World Tree", (214, 245, 120))
+def TrunkWall():
+    """the World Tree's trunk: tall ridged bark plates between deep 5-stud furrows, each split into staggered segments
+    by dark cracks with moss on every step and on the crest; glowing gold-green sap veins wandering up the plate fronts;
+    staircases of cream shelf fungus with orange-brown rims; two moss ledges trailing hanging roots and leafy vines;
+    two knot-holes with raised burl lips and lantern light glowing inside"""
+    w = Wall({"Bark": (120, 80, 50), "BarkD": (78, 50, 38), "BarkL": (150, 102, 66), "BarkG": (108, 90, 74),
+              "Moss": (70, 150, 80), "MossL": (112, 186, 86), "Fungus": (236, 208, 150), "FungusR": (204, 124, 62),
+              "Root": (92, 62, 44), "Vine": (56, 128, 66), "Leaf": (98, 184, 82), "Knot": (56, 36, 28)})
+    g = w.grid(5.0)
+    plates, x0, n = [], -130.0, 0
+    while x0 < 130:  # (x0, x1, id, depth, top, segment floors): tall plates between 5-stud furrows
+        x1 = min(130.0, x0 + (10, 15, 20, 15, 20)[int(hsh(n, 141) * 5)])
+        cuts = [0.0]
+        while cuts[-1] < 300:
+            cuts.append(cuts[-1] + 35 + 10 * int(hsh(n, len(cuts), 142) * 5))
+        plates.append((x0, x1, n, 40 + 5 * int(hsh(n, 143) * 6), 250 + 10 * int(hsh(n, 144) * 4), cuts))
+        x0, n = x1 + 5, n + 1
+    knots = ((-62.5, 157.5, 12.0, 16.0), (77.5, 232.5, 11.0, 15.0))
+
+    def plate(x):
+        return next((p for p in plates if p[0] <= x < p[1]), None)
+
+    def knot(x, z):
+        return min(((x - kx) / rx) ** 2 + ((z - kz) / rz) ** 2 for kx, kz, rx, rz in knots)
+
+    def seg(p, z):
+        s = max(i for i, c in enumerate(p[5]) if z >= c)
+        return s, s > 0 and z < p[5][s] + 5  # segment, crack row
+
+    def top(x):
+        p = plate(x)
+        t = p[4] if p else 240
+        e = abs(x) - 106
+        return t - 40 * math.ceil(e / 10) if e > 0 else t
+
+    def depth(x, z):
+        e = knot(x, z)
+        if e <= 1.9:
+            return 10 if e <= 1 else 70  # the hole (lantern at its back), the burl lip
+        p = plate(x)
+        if p is None:
+            return 15  # furrow
+        s, crack = seg(p, z)
+        return p[3] - 15 if crack else p[3] + 5 * round(2 * (hsh(p[2], s, 145) - 0.5))
+
+    def key(x, y, z):
+        e = knot(x, z)
+        if e <= 1.9:
+            return "Knot" if e <= 1.3 else "BarkL"
+        p = plate(x)
+        if p is None:
+            return "BarkD"
+        s, crack = seg(p, z)
+        return "BarkD" if crack else ("Bark", "Bark", "BarkL", "BarkG")[int(hsh(p[2], s, 146) * 4)]
+    relief(g, top, depth, key)
+    for c in list(g.cells):
+        if c[1] == -2 and knot((c[0] + 0.5) * 5, (c[2] + 0.5) * 5) <= 0.6:
+            g.cells[c] = "Glow"  # lantern light at the back of each knot-hole
+    # sap veins: up the middle of some plates, stepping a column aside now and then, one short branch each
+    f = fronts(g)
+    for p in plates:
+        if p[1] - p[0] < 15 or hsh(p[2], 147) > 0.55:
+            continue
+        ia, ib = math.floor(p[0] / 5), math.floor(p[1] / 5)
+        i = (ia + ib) // 2
+        k0 = int((10 + 60 * hsh(p[2], 148)) // 5)
+        k1 = int(min(k0 * 5 + 100 + 90 * hsh(p[2], 149), top(p[0] + 2.5) - 20) // 5)
+        lit, kb = [], (k0 + k1) // 2
+        for k in range(k0, k1):
+            if k % 4 == 0 and hsh(p[2], k, 150) < 0.5:
+                lit.append((i, k))
+                i = min(ib - 1, max(ia, i + (1 if hsh(p[2], k, 151) < 0.5 else -1)))
+            lit.append((i, k))
+            if k == kb:
+                side = 1 if i - ia < ib - 1 - i else -1
+                lit += [(i + side * s, k + s) for s in range(1, 3) if ia <= i + side * s < ib]
+        for ii, kk in lit:
+            j = f.get((ii, kk))
+            if j is not None and j < -1 and knot((ii + 0.5) * 5, (kk + 0.5) * 5) > 2.2:
+                g.cells[(ii, j, kk)] = "Glow"
+
+    def shelf(cx, z, rx, ry):
+        """one shelf fungus at height z: a cream half-disc out of the bark with an orange-brown rim, thicker at the root"""
+        k = int(z // 5)
+        xs = [(i, (i + 0.5) * 5) for i in range(math.floor((cx - rx) / 5), math.ceil((cx + rx) / 5))
+              if abs((i + 0.5) * 5 - cx) <= rx]
+        fy = min(front_y(g, x, z + 2.5) for _, x in xs)
+        ry = min(ry, 78 + fy)
+        for i, x in xs:
+            ex = ((x - cx) / rx) ** 2
+            for j in range(-16, 0):
+                e = ex + (max(0.0, fy - (j + 0.5) * 5) / ry) ** 2
+                if e <= 1:
+                    g.cells.setdefault((i, j, k), "FungusR" if e > 0.55 else "Fungus")
+                if e <= 0.3:
+                    g.cells.setdefault((i, j, k - 1), "FungusR")
+    for x, z, m, dx, dz in ((-102.5, 40, 3, 11, 17), (32.5, 115, 3, -11, 16), (102.5, 140, 2, -10, 16),
+                            (-17.5, 205, 3, 10, 15)):
+        for s in range(m):
+            shelf(x + dx * s, z + dz * s, 14 - 2 * s, 16 - 2 * s)
+    # moss ledges (two cells proud of the bark) trailing roots and leafy vines
+    f = fronts(g)
+    hangs = []
+    for xa, xb, z in ((-125, -25, 100), (10, 125, 185)):
+        k = int(z // 5)
+        for i in range(math.floor(xa / 5), math.floor(xb / 5)):
+            jf = min(f.get((i, k), 0), f.get((i, k + 1), 0))
+            for j in range(max(-16, jf - 2), jf):
+                g.cells.setdefault((i, j, k), "Moss")
+                g.cells.setdefault((i, j, k + 1), "MossL")
+            if i % 5 == 2:
+                hangs.append(((i + 0.5) * 5, (max(-16, jf - 2) + 0.5) * 5, z, len(hangs)))
+    for x, y, z, n in hangs:
+        L = 28 + 30 * hsh(n, 153)
+        s = 3 if n % 2 else -3
+        pts = [(x, y, z + 1), (x + s, y - 1.5, z - L * 0.5), (x - s * 0.6, y - 0.5, z - L)]
+        if n % 3 == 1:
+            w.add("Vine", zig(pts, 2.5, 2.5))
+            for t in (0.3, 0.65, 1.0):
+                px, pz = x + s * (1.6 * t if t <= 0.5 else 1.6 * (1 - t) - 0.6 * (2 * t - 1)), z - L * t
+                w.add("Leaf", beam((px, y - 1, pz), (px + 3, y - 3, pz + 2), 4, 2))
+        else:
+            w.add("Root", zig(pts, 3, 3))
+    # moss on every step and the crest, leaf clumps on a few plate tops
+    for c in tops(g):
+        if g.cells[c] in ("Bark", "BarkL", "BarkG", "BarkD"):
+            g.cells[c] = "MossL" if hsh(*c, 152) < 0.3 else "Moss"
+    for n, x in enumerate((-112.5, -67.5, -2.5, 52.5, 97.5)):
+        T, yc = column_top(g, x)
+        puff(g, "Leaf", (x, min(yc, -12.5), T + 3), (10, 8, 6), keep=True)
+    SkyP.prune(w)
+    return w
+
+
+# ------------------------------------------------------------------------------------------------ 15: Starsea Lagoon
+
+@wall(15, "Starsea Lagoon", (184, 255, 240))
+def ReefWall():
+    """a reef cliff in the sky lagoon: pale reef rock in rose and mauve strata stepping back in four terraces with
+    pearl-sand ledges, pocked with dark holes; table corals (coral pink, lilac, yellow plates on stalks) standing on the
+    ledges, tube sponge clusters, two giant clams (fluted cream shells with a zigzag rim, blue mantles) holding glowing
+    pearls, kelp ribbons swaying up the face, and two waterfalls running upward (aqua-white Neon channels from glowing
+    pools on the first ledge to foam crowns over the crest); round coral heads on the skyline"""
+    w = Wall({"Rock": (216, 194, 170), "RockR": (206, 156, 150), "RockD": (150, 116, 140), "Sand": (250, 236, 200),
+              "Coral": (255, 120, 110), "Lilac": (188, 148, 232), "Yellow": (255, 208, 86), "Sponge": (160, 84, 196),
+              "SpongeO": (255, 146, 64), "Shell": (242, 230, 210), "ShellD": (204, 184, 166), "Mantle": (60, 92, 204),
+              "Kelp": (112, 158, 62), "Foam": (248, 252, 255)})
+    g = w.grid(5.0)
+    floors, deep = (60, 130, 200), (80, 56, 36, 22)
+    falls = (-40.0, 70.0)  # upward falls, 10 wide
+
+    def tier(z):
+        return sum(z >= fl for fl in floors)
+
+    def top(x):
+        t = math.floor((248 + 24 * n1(q10(x), 151, 36)) / 10) * 10
+        e = abs(x) - 106
+        return t - 40 * math.ceil(e / 10) if e > 0 else t
+
+    def depth(x, z):
+        t = tier(z)
+        d = deep[t]
+        if z < (floors + (999,))[t] - 10:  # lumpy terrace faces; their top 10 studs stay whole (ledge edges)
+            d += 10 * round(2 * (n1(q10(x), 152 + t, 34) - 0.5))
+        return max(10, min(80, d))
+
+    def key(x, y, z):
+        return ("Rock", "RockR", "Rock", "RockR", "RockD")[int((z + 6 * n1(q10(x), 153, 50)) // 24) % 5]
+    relief(g, top, depth, key)
+    for c in tops(g):
+        g.cells[c] = "Sand"
+    f = fronts(g)
+    for (i, k), j in list(f.items()):  # pock holes in patches
+        if (hsh(i // 2, k // 2, 154) < 0.25 and hsh(i, k, 155) < 0.35 and j + 1 < -1 and (i, j, k + 1) in g.cells
+                and (i, j, k - 1) in g.cells and g.cells[(i, j, k)] != "Sand"):
+            del g.cells[(i, j, k)]
+            g.cells[(i, j + 1, k)] = "RockD"
+    # upward falls: every exposed cell of two columns from the first ledge up glows, a glowing pool round the foot
+    for fx in falls:
+        cols = (math.floor(fx / 5) - 1, math.floor(fx / 5))
+        for c in list(g.cells):
+            if (c[0] in cols and c[2] >= 12 and c[1] < -1
+                    and ((c[0], c[1] - 1, c[2]) not in g.cells or (c[0], c[1], c[2] + 1) not in g.cells)):
+                g.cells[c] = "Glow"
+        for c in tops(g):
+            if c[2] == 11 and abs((c[0] + 0.5) * 5 - fx) < 12 and c[1] < -1:
+                g.cells[c] = "Glow"
+
+    def table(x, z, rx, ry, h, kk, yc):
+        """a table coral standing on a ledge: a one-cell stalk under a flat oval plate"""
+        box(g, kk, (x - 2.5, yc - 2.5, z), (x + 2.5, yc + 2.5, z + h))
+        for i in range(math.floor((x - rx) / 5), math.ceil((x + rx) / 5)):
+            for j in range(max(-16, math.floor((yc - ry) / 5)), 0):
+                if (((i + 0.5) * 5 - x) / rx) ** 2 + (((j + 0.5) * 5 - yc) / ry) ** 2 <= 1:
+                    g.cells.setdefault((i, j, int((z + h) // 5)), kk)
+    for x, z, rx, ry, h, kk, yc in ((-102.5, 60, 16, 12, 14, "Coral", -67.5), (-72.5, 60, 14, 12, 28, "Yellow", -67.5),
+                                    (97.5, 60, 16, 12, 12, "Lilac", -67.5), (-17.5, 130, 14, 14, 12, "Coral", -47.5),
+                                    (42.5, 130, 16, 14, 18, "Yellow", -47.5), (-102.5, 200, 12, 11, 10, "Lilac", -27.5),
+                                    (2.5, 200, 12, 11, 12, "Coral", -27.5), (102.5, 200, 10, 10, 8, "Yellow", -27.5)):
+        table(x, z, rx, ry, h, kk, yc)
+    for x, yc, z, hs, kk in ((42.5, -67.5, 60, (30, 18), "Sponge"), (-62.5, -47.5, 130, (22,), "SpongeO"),
+                             (92.5, -47.5, 130, (26, 14), "Sponge"), (-67.5, -27.5, 200, (18,), "Sponge"),
+                             (37.5, -27.5, 200, (14,), "SpongeO")):
+        for q, h in enumerate(hs):
+            octa(g, kk, (x + 15 * q, yc), 7, z, z + h, k=0.6, hole=3)  # tube sponges, open at the top
+
+    def clam(x, y, z, rx, ry, rz):
+        """giant clam: a fluted lower valve with a zigzag rim, the upper valve opened 70 degrees back about the hinge,
+        blue mantle lining both, a glowing pearl"""
+        A, hy = math.radians(70), y + ry
+        for i in range(math.floor((x - rx) / 5), math.ceil((x + rx) / 5)):
+            for j in range(max(-16, math.floor((y - ry) / 5)), 0):
+                for k in range(math.floor((z - rz) / 5), math.ceil((z + 2 * ry) / 5)):
+                    px, py, pz = (i + 0.5) * 5, (j + 0.5) * 5, (k + 0.5) * 5
+                    fl = "ShellD" if i % 2 else "Shell"
+                    if ((px - x) / rx) ** 2 + ((py - y) / ry) ** 2 + ((pz - z) / rz) ** 2 <= 1 and pz <= z + (5 if i % 2 == 0 else 0):
+                        g.cells[(i, j, k)] = fl
+                    qy = hy + (py - hy) * math.cos(A) - (pz - z) * math.sin(A)
+                    qz = z + (py - hy) * math.sin(A) + (pz - z) * math.cos(A)
+                    if ((px - x) / rx) ** 2 + ((qy - y) / ry) ** 2 + ((qz - z) / rz) ** 2 <= 1 and qz >= z:
+                        g.cells[(i, j, k)] = "Mantle" if qz < z + 4 else fl
+        for c in tops(g):
+            px, py = (c[0] + 0.5) * 5, (c[1] + 0.5) * 5
+            if g.cells[c] in ("Shell", "ShellD") and ((px - x) / (rx - 5)) ** 2 + ((py - y) / (ry - 4)) ** 2 <= 1 and abs((c[2] + 0.5) * 5 - z) < 8:
+                g.cells[c] = "Mantle"
+        puff(g, "Glow", (x, y - 2.5, z + 7.5), (7.6, 7.6, 7.6))
+    clam(12.5, -66.0, 62.5, 22, 13, 10)
+    clam(-92.5, -47.5, 132.5, 18, 10, 8)
+    for n, (x, z0, y0, h) in enumerate(((-117.5, 60, -66, 90), (-57.5, 60, -64, 110), (117.5, 60, -64, 80),
+                                         (22.5, 130, -44, 70), (-27.5, 130, -42, 60))):
+        pts = [(x + 5 * math.sin(n * 1.7 + q * 1.1) * (q > 0), y0 - 2 * math.sin(n + q), z0 - 2 + h * q / 5) for q in range(6)]
+        w.add("Kelp", zig(pts, 4.5, 1.5))
+    for fx in falls:  # foam crowns where the falls spill over the crest
+        T, yc = column_top(g, fx)
+        puff(g, "Foam", (fx, yc, T + 4), (13, 10, 9), keep=True)
+        puff(g, "Foam", (fx + 5, yc - 2, T + 13), (8, 7, 6), keep=True)
+    for n, x in enumerate((-112.5, -82.5, -7.5, 22.5, 107.5)):  # coral heads on the skyline
+        T, yc = column_top(g, x)
+        puff(g, ("Yellow", "Coral", "Lilac")[n % 3], (x, yc - 2, T + 2), (11, 9, 8), keep=True)
+    SkyP.prune(w)
+    return w
+
+
+# ------------------------------------------------------------------------------------------------ 16: First Light
+
+@wall(16, "First Light", (255, 232, 160))
+def RadiantWall():
+    """First Light: immense pearl crystal columns of different heights packed like basalt (a tall back row of octagonal
+    pearl and half-clear lavender columns, a middle and a front row stepping down toward the corridor like a
+    causeway), gold seams round every column, gold caps on the skyline and crystal tips on the tallest three; three wide
+    shafts of white-gold Neon rising out of dark lavender recesses between the columns; four-colour spectrum lines up
+    five column fronts. Risk 10 (white on white): the half-clear columns are mid lavender, pearl keeps deep lavender
+    shadow tones, the back-row columns stand a cell apart on a dark lavender back wall (dark joints) and every column is
+    gold-capped, so the wall reads against a pale sky"""
+    w = Wall({"Pearl": [(110, 100, 160), (164, 154, 206), (246, 242, 236), (255, 253, 248)],
+              "Clear": [(92, 84, 156), (128, 122, 192), (176, 174, 228), (214, 214, 248)],
+              "Shade": (124, 108, 166), "Gold": (236, 170, 56),
+              "SpecP": [(255, 110, 200)] * 4, "SpecY": [(255, 215, 80)] * 4, "SpecG": [(110, 230, 160)] * 4,
+              "SpecB": [(100, 190, 255)] * 4})
+    g = w.grid(5.0)
+    cols = ((-130, 5, 185, "Clear", 0), (-105, 6, 250, "Pearl", 0), (-75, 5, 222, "Clear", 0), (-35, 7, 296, "Pearl", 0),
+            (0, 5, 262, "Clear", 0), (45, 6, 280, "Pearl", 0), (90, 4, 232, "Clear", 0), (110, 4, 172, "Pearl", 0),
+            (-125, 5, 120, "Pearl", -25), (-100, 5, 160, "Clear", -30), (-30, 5, 190, "Clear", -35),
+            (5, 4, 130, "Pearl", -25), (50, 5, 170, "Clear", -30), (95, 4, 125, "Pearl", -20),
+            (-120, 4, 50, "Clear", -50), (-95, 4, 85, "Pearl", -55), (-25, 4, 105, "Pearl", -60),
+            (55, 4, 95, "Pearl", -55), (100, 3, 60, "Clear", -40))  # (x0, cells wide and deep, top, key, back y)
+    cols = [(x0, m - 1, top, kk, 0) if y0 == 0 else (x0, m, top, kk, y0 + 5) for x0, m, top, kk, y0 in cols]
+    back = [c for c in cols if c[4] == 0]  # back row one cell narrower: a dark joint on its right
+    for (x0, m, top, kk, y0), nxt in zip(back, back[1:] + [(130, 0, 9999, "", 0)]):
+        box(g, "Shade", (x0 + 5 * m, -15, 0), (x0 + 5 * m + 5, 0, min(top, nxt[2]) - 15))
+    for n, (x0, m, top, kk, y0) in enumerate(cols):
+        c, r = (x0 + 2.5 * m, y0 - 2.5 * m), 2.5 * m - 0.5
+        octa(g, kk, c, r, 0, top, k=0.5)
+        for q in range(1 + (top > 150)):  # gold seams round the column
+            zs = 5 * round(top * (0.22 + 0.25 * q + 0.2 * hsh(n, q, 161)) / 5)
+            octa(g, "Gold", c, r, zs, zs + 4, k=0.5)
+        octa(g, "Gold", c, r, top - 4, top, k=0.5)  # gold cap
+    for xa, xb, zt in ((-50, -35, 205), (25, 45, 245), (75, 90, 210)):  # light shafts on dark lavender recesses
+        box(g, "Shade", (xa, -15, 0), (xb, 0, zt + 15))
+        box(g, "Glow", (xa, -30, 0), (xb, -15, zt - 10))
+        box(g, "Glow", (xa + 5, -30, zt - 10), (xb - 5, -15, zt))
+    for x0, m, top, kk, y0 in (cols[1], cols[3], cols[5], cols[10], cols[12]):  # spectrum lines up the column fronts
+        cx, fy = x0 + 2.5 * m, y0 - 5 * m
+        xl = cx - {4: 5, 5: 7.5, 6: 10, 7: 12.5}[m] + 1.2
+        for q, kk2 in enumerate(("SpecP", "SpecY", "SpecG", "SpecB")):
+            x = xl + 1.6 * q + 0.7
+            w.add(kk2, beam((x, fy - 0.7, 12), (x, fy - 0.7, top - 12), 1.4, 1.2))
+    for x0, m, top, kk, y0 in (cols[1], cols[3], cols[5]):  # crystal tips on the tallest
+        w.add("Clear", crystal((x0 + 2.5 * m, y0 - 2.5 * m, top - 3), (0, -0.12, 1), 2.5 * m * 0.55, 28, sides=6, roll=0.3))
+    SkyP.prune(w)
     return w
 
 

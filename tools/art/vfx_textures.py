@@ -19,7 +19,13 @@ is 0 on every border (strips: top/bottom 0 and a seamless left/right wrap).
 Day 12 (`--day12`): toon hit star, confetti and voxel cube flipbooks, an HD ring and a shaded five-point star, plus
 redraws of vfx_trail_soft (now 512x128) and vfx_flame_fb (firmer core). Confetti, cubes and star5 carry their own
 shading (emit with LightEmission 0). Same manifest merge and border check as Day 8; sheet and GIFs in qa/vfx_day12/.
-    python tools/art/vfx_textures.py --day12"""
+    python tools/art/vfx_textures.py --day12
+
+Day 18 (`--day18`): seven textures for the per-section flight ambience (CorridorVFXClient): a petal that turns over, a
+rocking feather (COLOURED) and sixteen constellation figures as 4x4 flipbooks, a clump of grains, and three Beam
+strips that tile in U (square grid, planetary ring bands, water caustics). Writes only its own files, same manifest
+merge and border check; sheet and GIFs in qa/vfx_day18/.
+    python tools/art/vfx_textures.py --day18"""
 import json, pathlib
 import numpy as np
 from PIL import Image
@@ -1267,9 +1273,290 @@ def day12():
     print("day12:", len(names), "textures", "BORDER PROBLEMS: " + ", ".join(bad) if bad else "all borders clean")
 
 
+# Day 18 ---------------------------------------------------------------------------------------------------------------
+QA18 = ROOT / "qa" / "vfx_day18"
+STRIPS8.update({"vfx_grid", "vfx_ring_bands", "vfx_caustic"})  # tile in U like the Day 8 strips (sheet8 / check8)
+
+
+def render_rgb(fn, w, h, ss=3):
+    """render8 for a COLOURED texture: fn(ctx) -> (rgb H x W x 3 in 0..1, alpha). The colour is averaged with alpha
+    weights, so soft edges keep the colour of the shape."""
+    c = Ctx(w, h, ss)
+    col, alpha = fn(c)
+    alpha = np.clip(alpha, 0, 1) * c.border()
+    A, P, C0 = down(alpha, ss), down(col * alpha[..., None], ss), down(col, ss)
+    C = np.where(A[..., None] > 1e-4, P / np.maximum(A, 1e-6)[..., None], C0)
+    return np.round(np.dstack([np.clip(C, 0, 1) * 255, A * 255])).astype(np.uint8)
+
+
+def petal_frame(c, i):
+    """the Day 8 petal turning over about its long axis once a loop (full width, edge-on, back, edge-on) while it sways"""
+    th = 2 * np.pi * i / 16
+    k = np.cos(th)
+    ak = max(abs(k), 0.1)  # never thinner than a tenth: edge-on is a sliver, not nothing
+    X, Y = rot(c.X, c.Y, np.radians(-22 + 16 * np.sin(th + 0.7)))
+    X = X / ak
+    yu = -Y + 0.02
+    q = (yu + 0.78) / 1.5
+    notch = 0.13 * np.clip(1 - np.abs(X) / 0.13, 0, 1) ** 1.4
+    qn = q + notch
+    w = 0.54 * np.sin(np.pi * np.clip(qn, 0, 1) ** 0.75) ** 0.7 * (qn > 0) * (qn < 1)
+    frac = np.abs(X) / np.maximum(w, 1e-4)
+    body = smooth(1.0, 0.95, frac) * (w > 1e-3)
+    phi = np.arctan2(X, yu + 0.85)
+    veins = 1 - 0.05 * np.cos(phi * 16) ** 8 * smooth(0.15, 0.5, q) * smooth(0.95, 0.75, q) * smooth(0.9, 0.5, frac)
+    cup = 0.1 * np.sin(th) * np.clip(X / np.maximum(w, 1e-4), -1, 1)  # the cupped petal lights one half as it turns
+    face = 1.0 if k >= 0 else 0.8  # the back is in its own shade
+    lum = (0.8 + 0.2 * smooth(0.0, 0.9, q) - 0.08 * frac ** 3 + cup) * veins * face
+    return lum, body * (0.78 + 0.2 * smooth(0.0, 0.35, q))
+
+
+def feather_frame(c, i):
+    """COLOURED: a white feather with a gold tip lying flat and rocking like a boat as it falls: it slides to one side,
+    that end tips up, and it swings back (one swing each way per loop)"""
+    th = 2 * np.pi * i / 16
+    sw = np.sin(th)
+    X, Y = c.X - 0.17 * sw, c.Y - 0.04 + 0.09 * sw * sw
+    s, t = rot(X, Y, -np.radians(27) * sw)  # s along the quill (root left, tip right), t across (down)
+    tt = (t + 0.14 * s * s - 0.03) / (0.86 + 0.14 * np.cos(th))  # the quill bows up at both ends; the vane tilts a little
+    px = c.px
+    s0, s1, v0, v1 = -0.74, 0.7, -0.46, 0.7
+    f = np.clip((s - s0) / (s1 - s0), 0, 1)
+    ws = 0.016 - 0.011 * f
+    shaft = smooth(ws + px * 0.7, ws - px * 0.7, np.abs(tt)) * smooth(s0 - 0.01, s0 + 0.03, s) * smooth(s1 + 0.02, s1 - 0.04, s)
+    q = np.clip((s - v0) / (v1 - v0), 0, 1)
+    under = tt > 0
+    w = np.where(under, 0.25, 0.17) * np.sin(np.pi * np.clip(q, 1e-4, 1) ** 0.72) ** 0.65 * (s > v0)
+    b = s - 0.6 * np.abs(tt)  # barbs sweep toward the tip
+    nz = Noise(187)
+    frac = np.abs(tt) / np.maximum(w, 1e-4) + 0.07 * (nz.fbm(b * 8 + under * 3.0, 1.5, octaves=3) - 0.5)
+    vane = smooth(1.0, 0.88, frac) * (w > 1e-3)
+    gaps = np.zeros_like(s)
+    for bi in (-0.1, 0.27):
+        gaps = np.maximum(gaps, (~under) * np.exp(-((b - bi) / 0.014) ** 2) * smooth(0.25, 0.6, frac))
+    for bi in (0.06, 0.42):
+        gaps = np.maximum(gaps, under * np.exp(-((b - bi) / 0.014) ** 2) * smooth(0.25, 0.6, frac))
+    vane = vane * (1 - gaps)
+    alpha = np.maximum(vane * 0.95, shaft)
+
+    def mix(a, bcol, k):
+        return a * (1 - k[..., None]) + np.array(bcol, np.float32) * k[..., None]
+
+    col = np.broadcast_to(np.array((1.0, 0.985, 0.95), np.float32), s.shape + (3,))
+    col = mix(col, (0.93, 0.86, 0.72), 0.5 * smooth(0.3, 1.0, frac) * under)  # shade under the quill
+    col = mix(col, (1.0, 0.76, 0.26), smooth(0.5, 0.84, q))  # gold tip
+    col = mix(col, (0.93, 0.6, 0.16), smooth(0.84, 1.0, q))
+    col = col * (1 - 0.16 * smooth(0.78, 1.0, frac))[..., None] * (0.95 + 0.05 * np.cos(b * 2 * np.pi / 0.035))[..., None]
+    col = mix(col, (0.86, 0.7, 0.44), (shaft > vane * 0.95).astype(np.float32))
+    return col, alpha
+
+
+# sixteen line figures (x right, y down, about -0.75..0.75): the twelve signs, then the Plough, Orion, Cassiopeia and the
+# Swan. Rough shapes from memory, drawn to read as constellations, not to chart the sky. (points, edges, bright stars)
+CONSTELLATIONS = [
+    ([(-0.62, 0.22), (-0.05, -0.12), (0.42, -0.2), (0.6, -0.02)], [(0, 1), (1, 2), (2, 3)], [1]),  # Ram
+    ([(0.25, 0.12), (0.02, -0.1), (-0.02, 0.2), (-0.66, -0.6), (-0.74, -0.2), (0.55, 0.3), (0.72, 0.56)],
+     [(0, 1), (0, 2), (1, 3), (2, 4), (0, 5), (5, 6)], [2, 3]),  # Bull
+    ([(-0.38, -0.62), (0.02, -0.66), (-0.42, -0.2), (0.08, -0.22), (-0.48, 0.28), (0.2, 0.2), (-0.56, 0.66), (0.3, 0.62)],
+     [(0, 2), (2, 4), (4, 6), (1, 3), (3, 5), (5, 7), (2, 3), (0, 1)], [0, 1]),  # Twins
+    ([(0.0, 0.02), (0.04, -0.6), (-0.5, 0.5), (0.46, 0.54), (0.02, -0.28)], [(0, 4), (4, 1), (0, 2), (0, 3)], [0]),  # Crab
+    ([(0.42, 0.34), (0.36, 0.02), (0.2, -0.18), (0.3, -0.45), (0.52, -0.62), (0.66, -0.48), (-0.42, -0.1), (-0.72, 0.2), (-0.4, 0.28)],
+     [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6), (6, 7), (7, 8), (8, 0), (6, 8)], [0, 7]),  # Lion
+    ([(-0.1, 0.6), (-0.02, 0.2), (0.1, -0.1), (0.42, -0.22), (-0.05, -0.58), (-0.38, 0.0), (-0.64, 0.24), (0.68, -0.44), (0.3, 0.42)],
+     [(0, 1), (1, 2), (2, 3), (3, 7), (2, 4), (1, 5), (5, 6), (1, 8)], [0]),  # Maiden
+    ([(-0.05, 0.12), (0.1, -0.55), (0.52, -0.05), (-0.5, 0.6), (0.56, 0.56)], [(0, 1), (1, 2), (2, 0), (0, 3), (2, 4)], [1]),  # Scales
+    ([(-0.66, -0.58), (-0.7, -0.34), (-0.68, -0.1), (-0.4, -0.24), (-0.24, -0.04), (-0.1, 0.2), (-0.02, 0.44), (0.14, 0.62), (0.38, 0.66),
+      (0.57, 0.52), (0.62, 0.3), (0.5, 0.2)],
+     [(0, 1), (1, 2), (1, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 9), (9, 10), (10, 11)], [3]),  # Scorpion
+    ([(-0.3, 0.32), (0.25, 0.36), (0.45, 0.05), (0.12, -0.3), (-0.2, -0.04), (-0.5, -0.12), (-0.62, 0.2), (0.72, -0.08)],
+     [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (4, 5), (5, 6), (6, 0), (2, 7), (1, 7), (4, 2)], [1]),  # Archer (the teapot)
+    ([(-0.72, -0.36), (-0.56, -0.1), (-0.1, 0.46), (0.3, 0.42), (0.72, -0.06), (0.5, -0.22), (0.0, -0.2)],
+     [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 0)], [4]),  # Sea-goat
+    ([(-0.7, -0.3), (-0.36, -0.44), (-0.06, -0.3), (0.1, -0.54), (0.28, -0.32), (0.52, -0.46), (-0.12, 0.06), (0.14, 0.3), (-0.06, 0.54), (0.3, 0.7)],
+     [(0, 1), (1, 2), (2, 3), (2, 4), (4, 5), (2, 6), (6, 7), (7, 8), (8, 9)], [1]),  # Water-bearer
+    ([(0.5, -0.62), (0.64, -0.5), (0.6, -0.33), (0.42, -0.3), (0.36, -0.48), (0.1, -0.05), (-0.28, 0.34), (-0.58, 0.62), (-0.54, 0.16),
+      (-0.5, -0.26), (-0.42, -0.56), (-0.62, -0.52)],
+     [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (3, 5), (5, 6), (6, 7), (7, 8), (8, 9), (9, 10), (10, 11), (11, 9)], [7]),  # Fishes
+    ([(-0.72, -0.2), (-0.42, -0.32), (-0.16, -0.22), (0.1, -0.08), (0.18, 0.26), (0.6, 0.3), (0.62, -0.06)],
+     [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 3)], [0, 5, 6]),  # the Plough
+    ([(-0.36, -0.52), (0.3, -0.48), (-0.17, 0.0), (0.0, 0.03), (0.17, 0.06), (-0.3, 0.62), (0.36, 0.58), (-0.02, -0.72)],
+     [(0, 2), (1, 4), (2, 3), (3, 4), (2, 5), (4, 6), (0, 7), (1, 7), (0, 1)], [0, 6]),  # Orion
+    ([(-0.7, -0.2), (-0.36, 0.22), (-0.02, -0.1), (0.34, 0.28), (0.7, -0.24)], [(0, 1), (1, 2), (2, 3), (3, 4)], [1, 3]),  # Cassiopeia
+    ([(0.0, -0.64), (0.0, -0.18), (0.04, 0.66), (-0.64, -0.32), (-0.32, -0.27), (0.34, -0.08), (0.66, 0.1), (0.02, 0.24)],
+     [(0, 1), (1, 7), (7, 2), (3, 4), (4, 1), (1, 5), (5, 6)], [0, 2]),  # the Swan
+]
+
+
+def constellation_frame(c, i):
+    pts, edges, bright = CONSTELLATIONS[i]
+    gap = 0.07  # a line stops short of its stars
+    segs = []
+    for a, b in edges:
+        (ax, ay), (bx, by) = pts[a], pts[b]
+        L = np.hypot(bx - ax, by - ay)
+        if L > 2.4 * gap:
+            ux, uy = (bx - ax) / L, (by - ay) / L
+            segs.append((ax + ux * gap, ay + uy * gap, bx - ux * gap, by - uy * gap))
+    d = c.seg_dist(segs, 0.1)
+    lines = 0.62 * smooth(0.012 + c.px * 0.7, 0.012 - c.px * 0.7, d) + 0.16 * np.exp(-(d / 0.035) ** 2)
+    stars = np.zeros_like(c.X)
+    for j, (sx, sy) in enumerate(pts):
+        dx, dy = c.X - sx, c.Y - sy
+        r = np.hypot(dx, dy)
+        big = j in bright
+        rc = 0.05 if big else 0.032
+        stars = stars + smooth(rc + c.px, rc - c.px, r) + (0.5 if big else 0.3) * np.exp(-(r / (rc * 2.6)) ** 2)
+        if big:  # a four-point glint on the brightest stars
+            stars = stars + 0.9 * (spike(dx, dy, 0.2, 0.014, c.px) + spike(dy, dx, 0.2, 0.014, c.px))
+    return 0.72 + 0.28 * np.clip(stars, 0, 1), lines + stars
+
+
+def grains(c):
+    """a loose clump of fine grains, denser toward the middle: sand, ice dust (firm dots big enough to survive being
+    drawn 40-60 px wide)"""
+    rs = np.random.default_rng(183)
+    X, Y, px = c.X, c.Y, c.px
+    a, glow = np.zeros_like(X), np.zeros_like(X)
+    for _ in range(30):
+        ang, rad = rs.uniform(0, 2 * np.pi), 0.7 * rs.uniform(0, 1) ** 0.8
+        r, b = rs.uniform(4.0, 7.5) * px, rs.uniform(0.5, 1.0)
+        d = np.hypot(X - rad * np.cos(ang), Y - rad * np.sin(ang) * 0.9)
+        a = np.maximum(a, b * smooth(r + 0.7 * px, r - 0.7 * px, d))
+        glow = glow + 0.22 * b * np.exp(-(d / (2.4 * r)) ** 2)
+    return 0.8 + 0.2 * np.clip(a, 0, 1), a + glow + 0.04 * np.exp(-(c.R / 0.5) ** 2)
+
+
+def grid(c):
+    """Beam strip 256x256, tiles in U: a glowing square grid, four cells across V (rails at 1/8, 3/8, 5/8, 7/8) and four
+    cells per tile along U, brighter nodes where the lines cross"""
+    u, v = (c.X + 1) / 2, (c.Y + 1) / 2
+    n = 256.0  # distances below are in output pixels
+    dv = np.abs(np.mod(v - 0.125 + 0.125, 0.25) - 0.125) * n
+    du = np.abs(np.mod(u - 0.125 + 0.125, 0.25) - 0.125) * n
+    inside = smooth(0.125 - 0.012, 0.125 + 0.004, v) * smooth(0.875 + 0.012, 0.875 - 0.004, v)  # cross lines end on the outer rails
+    rails = smooth(0.06, 0.1, v) * smooth(0.94, 0.9, v)
+
+    def line(d):
+        return smooth(2.3, 1.2, d), 0.42 * np.exp(-(d / 7.0) ** 2)
+
+    c1, g1 = line(dv)
+    c2, g2 = line(du)
+    node = 0.7 * np.exp(-(du * du + dv * dv) / 5.5 ** 2)
+    core = np.maximum(c1 * rails, c2 * inside)
+    alpha = core + g1 * rails + g2 * inside + node * inside
+    return 0.72 + 0.28 * np.clip(core + node, 0, 1), alpha
+
+
+def ring_bands(c):
+    """Beam strip 512x128, tiles in U: a planet's rings seen along their length: broad bands of fine lanes across V
+    with dark gaps between them, a little clumpy along U, a few ice glints"""
+    u, v = (c.X + 1) / 2, (c.Y + 0.25) / 0.5
+
+    def band(a, b, k, soft=0.012):
+        return k * smooth(a - soft, a + soft, v) * smooth(b + soft, b - soft, v)
+
+    prof = band(0.1, 0.24, 0.32) + band(0.265, 0.52, 1.0) + band(0.57, 0.725, 0.72) + band(0.75, 0.82, 0.6) + band(0.885, 0.9, 0.5, 0.006)
+    rs = np.random.default_rng(181)
+    lanes = np.interp(v, np.linspace(0, 1, 81), rs.uniform(0.5, 1.0, 81))  # the same lanes all along the strip
+    nz = Noise(182, period=8)
+    clump = nz.fbm(u * 8, v * 3 + 2, octaves=3)
+    alpha = prof * lanes * (0.78 + 0.34 * clump)
+    glint = np.zeros_like(u)
+    for _ in range(14):
+        cx, cy = rs.random(), rs.uniform(0.14, 0.8)
+        dx = (np.mod(u - cx + 0.5, 1.0) - 0.5) * 512  # wrapped, in output pixels
+        dy = (v - cy) * 128
+        glint = glint + rs.uniform(0.4, 0.9) * (np.exp(-(dx / 0.9) ** 2 - (dy / 5.0) ** 2) + np.exp(-(dy / 0.9) ** 2 - (dx / 5.0) ** 2)
+                                               + np.exp(-(dx * dx + dy * dy) / 2.2 ** 2))
+    glint = np.clip(glint, 0, 1) * (prof > 0.05)
+    return 0.7 + 0.3 * np.clip(lanes * 0.6 + glint, 0, 1), alpha * 0.9 + 0.6 * glint
+
+
+def caustic(c):
+    """Beam strip 512x512, tiles in U: the net of light under a rippled water surface. Bright ridges where two cells of
+    jittered points meet (second-nearest minus nearest distance), a coarse net with a fine one inside it, both bent by a
+    periodic noise so no ridge runs straight"""
+    u, v = (c.X + 1) / 2, (c.Y + 1) / 2
+    nz = Noise(188, period=8)
+    u = u + 0.03 * (nz.fbm(u * 8, v * 8 + 3, octaves=3) - 0.5)
+    v = v + 0.03 * (nz.fbm(u * 8 + 4, v * 8, octaves=3) - 0.5)
+
+    def net(n, seed, wd):
+        rs = np.random.default_rng(seed)
+        gy, gx = np.mgrid[0:n, 0:n]
+        xs = ((gx + 0.5 + rs.uniform(-0.4, 0.4, gx.shape)) / n).ravel()
+        ys = ((gy + 0.5 + rs.uniform(-0.4, 0.4, gy.shape)) / n).ravel()
+        f1 = np.full(u.shape, 9.0, np.float32)
+        f2 = f1.copy()
+        for x0, y0 in zip(xs, ys):
+            dx = np.abs(np.mod(u - x0 + 0.5, 1.0) - 0.5)  # wraps in U
+            d = np.hypot(dx, v - y0).astype(np.float32)
+            f2 = np.where(d < f1, f1, np.minimum(f2, d))
+            f1 = np.minimum(f1, d)
+        e = (f2 - f1) * n  # distance to the nearest ridge, in cells
+        return np.exp(-(e / wd) ** 2) + 0.28 * np.exp(-(e / (wd * 3.5)) ** 2)
+
+    coarse, fine = net(6, 189, 0.07), net(13, 190, 0.09)
+    alpha = (coarse + 0.42 * fine * (0.5 + 0.5 * coarse)) * smooth(0.02, 0.2, v) * smooth(0.98, 0.8, v)
+    return 0.78 + 0.22 * np.clip(coarse, 0, 1), alpha * 0.9
+
+
+DAY18 = [
+    ("vfx_petal_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop, random start): the Day 8 blossom petal turning over about its long axis while it sways, the back a shade darker. Section 1 petals, leaves."),
+    ("vfx_feather_fb", "Flipbook 4x4 (1024 px, 16 frames, Loop, random start), COLOURED (use white Color): a white feather with a gold tip lying flat and rocking like a boat as it falls. Section 11."),
+    ("vfx_constellation_fb", "Flipbook 4x4 (1024 px, one random frame per particle): sixteen constellation line figures, thin lines that stop short of round stars, a four-point glint on the brightest. Section 12."),
+    ("vfx_grains", "Sprite 256: a loose clump of 30 firm grains, denser toward the middle, with a faint glow. Rising sand, ice dust."),
+    ("vfx_grid", "Beam strip 256x256, tiles in U: glowing square grid, four cells across V and four along one tile, bright nodes on the crossings, soft outer edges. Section 9 floor."),
+    ("vfx_ring_bands", "Beam strip 512x128, tiles in U: planetary ring bands across V (fine lanes, dark gaps, a thin outer ringlet) with ice glints. Section 8 ring arc."),
+    ("vfx_caustic", "Beam strip 512x512, tiles in U: water caustic light net, a coarse net with a finer one inside it, soft top and bottom. Section 15 ceiling."),
+]
+TINTS18 = {
+    "vfx_petal_fb": ((255, 190, 215), (255, 120, 170)), "vfx_feather_fb": ((255, 255, 255), (255, 255, 255)),
+    "vfx_constellation_fb": ((230, 248, 255), (40, 70, 140)), "vfx_grains": ((255, 226, 150), (190, 120, 40)),
+    "vfx_grid": ((90, 255, 150), (60, 40, 160)), "vfx_ring_bands": ((200, 232, 255), (90, 120, 170)),
+    "vfx_caustic": ((200, 255, 245), (255, 255, 255)),
+}
+ADD18 = {"vfx_constellation_fb", "vfx_grid", "vfx_ring_bands", "vfx_caustic"}  # LightEmission 1; the rest blend normally
+
+
+def day18():
+    VFX.mkdir(parents=True, exist_ok=True)
+    QA18.mkdir(parents=True, exist_ok=True)
+    books = {"vfx_petal_fb": flipbook8("vfx_petal_fb", petal_frame, ss=3)}
+    flipbook8("vfx_constellation_fb", constellation_frame, ss=3)
+    sheet = np.zeros((CELL * 4, CELL * 4, 4), np.uint8)
+    cells = []
+    for i in range(16):
+        im = render_rgb(lambda c: feather_frame(c, i), CELL, CELL, 3)
+        cells.append(im)
+        r_, c_ = divmod(i, 4)
+        sheet[r_ * CELL:(r_ + 1) * CELL, c_ * CELL:(c_ + 1) * CELL] = im
+    save8("vfx_feather_fb", sheet)
+    books["vfx_feather_fb"] = cells
+    save8("vfx_grains", render8(grains, 256, 256, 4))
+    save8("vfx_grid", render8(grid, 256, 256, 3, False, True))
+    save8("vfx_ring_bands", render8(ring_bands, 512, 128, 3, False, True))
+    save8("vfx_caustic", render8(caustic, 512, 512, 2, False, True))
+    # manifest: same merge as Day 8 and Day 12 (new names appended, a re-run replaces them in place)
+    names = [n for n, _ in DAY18]
+    mf = VFX / "manifest.json"
+    man = json.loads(mf.read_text(encoding="utf-8")) if mf.exists() else []
+    new = {n: {"file": f"{n}.png", "name": n, "use": u} for n, u in DAY18}
+    man = [new.pop(e["name"]) if e["name"] in new else e for e in man] + [new[n] for n in names if n in new]
+    mf.write_text(json.dumps(man, indent=1), encoding="utf-8")
+    for name, cl in books.items():  # the two looping books, played twice on the day sky (they are drawn for bright skies)
+        frames = [over(Image.fromarray(x, "RGBA"), TINTS18[name][1], SKY) for x in cl] * 2
+        frames[0].save(QA18 / f"{name}.gif", save_all=True, append_images=frames[1:], duration=62, loop=0)
+    sheet8(names, TINTS18, QA18 / "sheet.png", ADD18)
+    bad = check8(names)
+    print("day18:", len(names), "textures", "BORDER PROBLEMS: " + ", ".join(bad) if bad else "all borders clean")
+
+
 if __name__ == "__main__":
     import sys
-    if "--day12" in sys.argv:
+    if "--day18" in sys.argv:
+        day18()
+    elif "--day12" in sys.argv:
         day12()
     elif "--day7" in sys.argv:
         day7()

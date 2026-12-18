@@ -1,0 +1,153 @@
+{
+ "id": "DaybreakSunfish",
+ "rarity": "Legendary",
+ "height": 5.8,
+ "length": 3.936,
+ "width": 3.314,
+ "tris": 4364,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 1.8831,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.9,
+    -0.1036
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.9,
+    -0.1036
+   ],
+   "bbox_size_roblox": [
+    2.0714,
+    3.7286,
+    3.7286
+   ],
+   "tris": 2432,
+   "motion": "swim"
+  },
+  {
+   "name": "BodyFace",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    2.9,
+    -0.1036
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.1071,
+    -1.9161
+   ],
+   "bbox_size_roblox": [
+    1.45,
+    0.4143,
+    0.1036
+   ],
+   "tris": 46,
+   "motion": "follow"
+  },
+  {
+   "name": "FinL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.9416,
+    2.6175,
+    -0.8097
+   ],
+   "bbox_center_roblox": [
+    -1.0875,
+    2.4857,
+    -0.5696
+   ],
+   "bbox_size_roblox": [
+    1.1393,
+    0.6214,
+    0.9321
+   ],
+   "tris": 224,
+   "motion": "flap"
+  },
+  {
+   "name": "FinR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.9416,
+    2.6175,
+    -0.8097
+   ],
+   "bbox_center_roblox": [
+    1.0875,
+    2.4857,
+    -0.5696
+   ],
+   "bbox_size_roblox": [
+    1.1393,
+    0.6214,
+    0.9321
+   ],
+   "tris": 224,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.8812,
+    0.5838
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.9,
+    0.9839
+   ],
+   "bbox_size_roblox": [
+    0.6214,
+    5.8,
+    1.9679
+   ],
+   "tris": 1152,
+   "motion": "swish"
+  },
+  {
+   "name": "BodyGlow",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    2.9,
+    -0.1036
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.8482,
+    -0.8286
+   ],
+   "bbox_size_roblox": [
+    0.8286,
+    4.4536,
+    1.8643
+   ],
+   "tris": 286,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    186
+   ]
+  }
+ ],
+ "seat_y": 4.764
+}

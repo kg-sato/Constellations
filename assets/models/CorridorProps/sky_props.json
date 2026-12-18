@@ -1153,5 +1153,641 @@
    196
   ],
   "section": "mega"
+ },
+ "HourglassIsle": {
+  "tris": 2450,
+  "size": [
+   26.0,
+   46.0,
+   24.0
+  ],
+  "objects": [
+   "HourglassIsle",
+   "HourglassIsleGlow"
+  ],
+  "centres": {
+   "HourglassIsle": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "HourglassIsleGlow": [
+    2.0,
+    10.0,
+    1.0
+   ]
+  },
+  "glow_color": [
+   255,
+   206,
+   110
+  ],
+  "section": 13
+ },
+ "CogRing": {
+  "tris": 1506,
+  "size": [
+   40.0,
+   40.0,
+   4.0
+  ],
+  "objects": [
+   "CogRing",
+   "CogRingGlow"
+  ],
+  "centres": {
+   "CogRing": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "CogRingGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   64,
+   224,
+   200
+  ],
+  "section": 13,
+  "ring": {
+   "inner_ratio": 0.6946,
+   "axis": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "beat_r": 162
+  }
+ },
+ "FossilRib": {
+  "tris": 2446,
+  "size": [
+   31.0,
+   29.0,
+   24.0
+  ],
+  "objects": [
+   "FossilRib",
+   "FossilRibGlow"
+  ],
+  "centres": {
+   "FossilRib": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "FossilRibGlow": [
+    -9.0,
+    2.5,
+    -2.0
+   ]
+  },
+  "glow_color": [
+   64,
+   224,
+   200
+  ],
+  "section": 13
+ },
+ "SundialStone": {
+  "tris": 1810,
+  "size": [
+   20.0,
+   15.5,
+   20.0
+  ],
+  "objects": [
+   "SundialStone",
+   "SundialStoneGlow"
+  ],
+  "centres": {
+   "SundialStone": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "SundialStoneGlow": [
+    0.0,
+    0.25,
+    0.0
+   ]
+  },
+  "glow_color": [
+   64,
+   224,
+   200
+  ],
+  "section": 13
+ },
+ "GrandHourglass": {
+  "tris": 2464,
+  "size": [
+   60.0,
+   84.0,
+   60.0
+  ],
+  "objects": [
+   "GrandHourglass",
+   "GrandHourglassGlow"
+  ],
+  "centres": {
+   "GrandHourglass": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "GrandHourglassGlow": [
+    -1.5,
+    7.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   206,
+   110
+  ],
+  "section": "mega"
+ },
+ "BranchBridge": {
+  "tris": 2432,
+  "size": [
+   54.0,
+   20.0,
+   10.0
+  ],
+  "objects": [
+   "BranchBridge",
+   "BranchBridgeGlow"
+  ],
+  "centres": {
+   "BranchBridge": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "BranchBridgeGlow": [
+    2.0,
+    -5.5,
+    0.5
+   ]
+  },
+  "glow_color": [
+   255,
+   214,
+   110
+  ],
+  "section": 14
+ },
+ "VineHoop": {
+  "tris": 2416,
+  "size": [
+   38.0,
+   45.0,
+   6.0
+  ],
+  "objects": [
+   "VineHoop",
+   "VineHoopGlow"
+  ],
+  "centres": {
+   "VineHoop": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "VineHoopGlow": [
+    0.0,
+    -16.0,
+    0.5
+   ]
+  },
+  "glow_color": [
+   255,
+   214,
+   110
+  ],
+  "section": 14,
+  "ring": {
+   "inner_ratio": 0.6174,
+   "axis": [
+    0.0,
+    0.1556,
+    0.0
+   ],
+   "beat_r": 182
+  }
+ },
+ "LeafIsle": {
+  "tris": 2166,
+  "size": [
+   44.0,
+   14.0,
+   22.0
+  ],
+  "objects": [
+   "LeafIsle",
+   "LeafIsleGlow"
+  ],
+  "centres": {
+   "LeafIsle": [
+    0.0,
+    -0.5,
+    0.0
+   ],
+   "LeafIsleGlow": [
+    -1.5,
+    5.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   170,
+   255,
+   130
+  ],
+  "section": 14
+ },
+ "LanternFruit": {
+  "tris": 1770,
+  "size": [
+   12.0,
+   19.5,
+   12.0
+  ],
+  "objects": [
+   "LanternFruit",
+   "LanternFruitGlow"
+  ],
+  "centres": {
+   "LanternFruit": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "LanternFruitGlow": [
+    0.0,
+    -1.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   214,
+   110
+  ],
+  "section": 14
+ },
+ "WorldTreeCrown": {
+  "tris": 2292,
+  "size": [
+   108.0,
+   92.0,
+   108.0
+  ],
+  "objects": [
+   "WorldTreeCrown",
+   "WorldTreeCrownGlow"
+  ],
+  "centres": {
+   "WorldTreeCrown": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "WorldTreeCrownGlow": [
+    -6.0,
+    7.0,
+    -2.0
+   ]
+  },
+  "glow_color": [
+   255,
+   214,
+   110
+  ],
+  "section": "mega"
+ },
+ "ReefIsle": {
+  "tris": 1632,
+  "size": [
+   34.0,
+   31.0,
+   34.0
+  ],
+  "objects": [
+   "ReefIsle",
+   "ReefIsleGlow"
+  ],
+  "centres": {
+   "ReefIsle": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ReefIsleGlow": [
+    -1.0,
+    4.5,
+    -10.5
+   ]
+  },
+  "glow_color": [
+   255,
+   240,
+   220
+  ],
+  "section": 15
+ },
+ "TideRing": {
+  "tris": 1850,
+  "size": [
+   44.0,
+   44.0,
+   8.0
+  ],
+  "objects": [
+   "TideRing",
+   "TideRingGlow"
+  ],
+  "centres": {
+   "TideRing": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TideRingGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   244,
+   224
+  ],
+  "section": 15,
+  "ring": {
+   "inner_ratio": 0.7714,
+   "axis": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "beat_r": 146
+  }
+ },
+ "ShellSpire": {
+  "tris": 1646,
+  "size": [
+   16.0,
+   35.0,
+   15.0
+  ],
+  "objects": [
+   "ShellSpire",
+   "ShellSpireGlow"
+  ],
+  "centres": {
+   "ShellSpire": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ShellSpireGlow": [
+    0.0,
+    -8.5,
+    -6.0
+   ]
+  },
+  "glow_color": [
+   255,
+   240,
+   220
+  ],
+  "section": 15
+ },
+ "PearlStar": {
+  "tris": 1336,
+  "size": [
+   17.0,
+   17.0,
+   4.0
+  ],
+  "objects": [
+   "PearlStar",
+   "PearlStarGlow"
+  ],
+  "centres": {
+   "PearlStar": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PearlStarGlow": [
+    0.0,
+    0.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   206,
+   90
+  ],
+  "section": 15
+ },
+ "GreatPearl": {
+  "tris": 2250,
+  "size": [
+   56.0,
+   52.0,
+   46.0
+  ],
+  "objects": [
+   "GreatPearl",
+   "GreatPearlGlow"
+  ],
+  "centres": {
+   "GreatPearl": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "GreatPearlGlow": [
+    0.0,
+    -5.0,
+    -2.0
+   ]
+  },
+  "glow_color": [
+   255,
+   240,
+   220
+  ],
+  "section": "mega"
+ },
+ "DawnShard": {
+  "tris": 1068,
+  "size": [
+   13.5,
+   36.0,
+   10.0
+  ],
+  "objects": [
+   "DawnShard",
+   "DawnShardGlow"
+  ],
+  "centres": {
+   "DawnShard": [
+    -0.25,
+    -0.75,
+    0.0
+   ],
+   "DawnShardGlow": [
+    0.0,
+    3.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   204,
+   80
+  ],
+  "section": 16
+ },
+ "HaloRing": {
+  "tris": 1926,
+  "size": [
+   46.0,
+   46.0,
+   22.0
+  ],
+  "objects": [
+   "HaloRing",
+   "HaloRingGlow"
+  ],
+  "centres": {
+   "HaloRing": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "HaloRingGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   248,
+   228
+  ],
+  "section": 16,
+  "ring": {
+   "inner_ratio": 0.8122,
+   "axis": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "beat_r": 138
+  }
+ },
+ "FirstIsle": {
+  "tris": 1060,
+  "size": [
+   36.0,
+   31.0,
+   28.0
+  ],
+  "objects": [
+   "FirstIsle",
+   "FirstIsleGlow"
+  ],
+  "centres": {
+   "FirstIsle": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "FirstIsleGlow": [
+    5.0,
+    5.0,
+    -2.0
+   ]
+  },
+  "glow_color": [
+   255,
+   242,
+   196
+  ],
+  "section": 16
+ },
+ "LightSeed": {
+  "tris": 1694,
+  "size": [
+   15.0,
+   13.5,
+   8.0
+  ],
+  "objects": [
+   "LightSeed",
+   "LightSeedGlow"
+  ],
+  "centres": {
+   "LightSeed": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "LightSeedGlow": [
+    0.0,
+    -2.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   236,
+   170
+  ],
+  "section": 16
+ },
+ "NewbornSun": {
+  "tris": 2328,
+  "size": [
+   58.0,
+   58.0,
+   58.0
+  ],
+  "objects": [
+   "NewbornSun",
+   "NewbornSunGlow"
+  ],
+  "centres": {
+   "NewbornSun": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "NewbornSunGlow": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   238,
+   176
+  ],
+  "section": "mega"
  }
 }

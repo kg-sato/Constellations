@@ -480,5 +480,169 @@
   "bad_normals": 0,
   "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
   "corridor_cover": 0.585
+ },
+ "DuneCanyon": {
+  "name": "DuneCanyon",
+  "section": 13,
+  "zone": "Chrono Sanctum",
+  "size": [
+   260.0,
+   305.11,
+   80.0
+  ],
+  "tris": 2294,
+  "tris_main": 2276,
+  "tris_glow": 18,
+  "objects": [
+   "DuneCanyon",
+   "DuneCanyonGlow"
+  ],
+  "glow_color": [
+   255,
+   224,
+   150
+  ],
+  "files": {
+   "glb": "DuneCanyon.glb",
+   "blend": "DuneCanyon.blend"
+  },
+  "centres": {
+   "DuneCanyon": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "DuneCanyonGlow": [
+    -37.5,
+    -12.5552,
+    25.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.581
+ },
+ "TrunkWall": {
+  "name": "TrunkWall",
+  "section": 14,
+  "zone": "World Tree",
+  "size": [
+   260.0,
+   290.0,
+   80.0
+  ],
+  "tris": 5142,
+  "tris_main": 5018,
+  "tris_glow": 124,
+  "objects": [
+   "TrunkWall",
+   "TrunkWallGlow"
+  ],
+  "glow_color": [
+   214,
+   245,
+   120
+  ],
+  "files": {
+   "glb": "TrunkWall.glb",
+   "blend": "TrunkWall.blend"
+  },
+  "centres": {
+   "TrunkWall": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "TrunkWallGlow": [
+    20.0,
+    -12.5,
+    7.5
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.602
+ },
+ "ReefWall": {
+  "name": "ReefWall",
+  "section": 15,
+  "zone": "Starsea Lagoon",
+  "size": [
+   260.0,
+   290.0,
+   80.0
+  ],
+  "tris": 3530,
+  "tris_main": 3332,
+  "tris_glow": 198,
+  "objects": [
+   "ReefWall",
+   "ReefWallGlow"
+  ],
+  "glow_color": [
+   184,
+   255,
+   240
+  ],
+  "files": {
+   "glb": "ReefWall.glb",
+   "blend": "ReefWall.blend"
+  },
+  "centres": {
+   "ReefWall": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "ReefWallGlow": [
+    10.0,
+    17.5,
+    -5.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.527
+ },
+ "RadiantWall": {
+  "name": "RadiantWall",
+  "section": 16,
+  "zone": "First Light",
+  "size": [
+   260.0,
+   320.801,
+   75.0
+  ],
+  "tris": 2382,
+  "tris_main": 2320,
+  "tris_glow": 62,
+  "objects": [
+   "RadiantWall",
+   "RadiantWallGlow"
+  ],
+  "glow_color": [
+   255,
+   232,
+   160
+  ],
+  "files": {
+   "glb": "RadiantWall.glb",
+   "blend": "RadiantWall.blend"
+  },
+  "centres": {
+   "RadiantWall": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "RadiantWallGlow": [
+    -20.0,
+    -37.9003,
+    15.0
+   ]
+  },
+  "bad_normals": 0,
+  "note": "size / centres in Roblox axes (x, y, z) = Blender (-x, z, y); detailed front = the Roblox -Z side",
+  "corridor_cover": 0.507
  }
 }

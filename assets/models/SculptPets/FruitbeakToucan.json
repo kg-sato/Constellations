@@ -1,0 +1,241 @@
+{
+ "id": "FruitbeakToucan",
+ "rarity": "Sacred",
+ "height": 5.314,
+ "length": 6.4,
+ "width": 3.886,
+ "tris": 2970,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 2.0779,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    2.0,
+    0.9143
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    2.0,
+    0.9143
+   ],
+   "bbox_size_roblox": [
+    2.5143,
+    1.9429,
+    2.2857
+   ],
+   "tris": 604,
+   "motion": "hover"
+  },
+  {
+   "name": "LegL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.5818,
+    1.1636,
+    0.8519
+   ],
+   "bbox_center_roblox": [
+    -0.6286,
+    0.6857,
+    0.5714
+   ],
+   "bbox_size_roblox": [
+    0.8,
+    1.3714,
+    1.3714
+   ],
+   "tris": 94,
+   "motion": "leg"
+  },
+  {
+   "name": "LegR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    0.5818,
+    1.1636,
+    0.8519
+   ],
+   "bbox_center_roblox": [
+    0.6286,
+    0.6857,
+    0.5714
+   ],
+   "bbox_size_roblox": [
+    0.8,
+    1.3714,
+    1.3714
+   ],
+   "tris": 94,
+   "motion": "leg"
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    3.0587,
+    0.8935
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.6571,
+    -0.9714
+   ],
+   "bbox_size_roblox": [
+    2.5143,
+    1.8286,
+    4.4571
+   ],
+   "tris": 706,
+   "motion": "nod"
+  },
+  {
+   "name": "HeadFace",
+   "parent": "Head",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    3.0587,
+    0.8935
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.0,
+    -0.6857
+   ],
+   "bbox_size_roblox": [
+    1.8286,
+    0.6857,
+    0.2286
+   ],
+   "tris": 56,
+   "motion": "follow"
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -1.1636,
+    2.4519,
+    0.3532
+   ],
+   "bbox_center_roblox": [
+    -1.4857,
+    1.8286,
+    1.2571
+   ],
+   "bbox_size_roblox": [
+    0.9143,
+    1.8286,
+    2.5143
+   ],
+   "tris": 420,
+   "motion": "flap"
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    1.1636,
+    2.4519,
+    0.3532
+   ],
+   "bbox_center_roblox": [
+    1.4857,
+    1.8286,
+    1.2571
+   ],
+   "bbox_size_roblox": [
+    0.9143,
+    1.8286,
+    2.5143
+   ],
+   "tris": 420,
+   "motion": "flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    1.787,
+    1.974
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    1.6,
+    2.4571
+   ],
+   "bbox_size_roblox": [
+    1.6,
+    0.6857,
+    1.4857
+   ],
+   "tris": 324,
+   "motion": "fan"
+  },
+  {
+   "name": "Halo",
+   "parent": "Head",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    5.1532,
+    0.2286
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    5.2,
+    0.2286
+   ],
+   "bbox_size_roblox": [
+    1.8286,
+    0.2286,
+    1.8286
+   ],
+   "tris": 176,
+   "motion": "spin"
+  },
+  {
+   "name": "HaloGlow",
+   "parent": "Halo",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    5.1532,
+    0.2286
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    5.2,
+    0.2286
+   ],
+   "bbox_size_roblox": [
+    1.3714,
+    0.2286,
+    1.3714
+   ],
+   "tris": 76,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    238,
+    160
+   ]
+  }
+ ],
+ "seat_y": 2.971
+}

@@ -1,7 +1,8 @@
 """sky_props (Day 3): stepped stud-voxel corridor props, Thunder Spire (section 3), Starlight Orbit (section 4) and two
 mega distant silhouettes; later Mars Magma Core (7), Saturnian Ice Rings (8) and Cyber Mothership (9), three props and a
 mega each; Day 17 Event Horizon (10), Mount Olympus (11) and Astral Pantheon (12), four props and a mega each (SignRing
-in four zodiac variants). Headless Blender 4.3 only.
+in four zodiac variants); Day 18 Chrono Sanctum (13) and World Tree (14), four props and a mega each. Headless Blender
+4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/sky_props.py -- [Name ...] [views]
 
@@ -1535,6 +1536,485 @@ def PantheonDome():
         for sgn in (-1, 1):  # spokes and planets in opposite pairs
             path(o, "Glow", (sun, sun + sgn * (R @ Vector((rr, 0, 0)))), 1.3, 1.3)
             o.ell("Glow", sun + sgn * (R @ Vector((rr * math.cos(ph), rr * math.sin(ph), 0))), (1.9, 1.9, 1.9), flat=True)
+    p.prune(12)
+    return p
+
+
+# ------------------------------------------------------------------------------------------------ sections 13-14 helpers
+
+def lean_keys(v, rot, c, rad, kind, at=None):
+    """one pass over the cells of v within rad of world point `at` (default c) on every axis: kind(q), q the cell centre
+    in the local frame turned by Euler degrees `rot` about c, gives the key to set there or None (shapes built upright,
+    then leaned as one)"""
+    M, c = Euler(tuple(math.radians(a) for a in rot)).to_matrix(), Vector(c)
+    Mi, at, s = M.transposed(), (Vector(at) if at is not None else c), v.s
+    rng = [range(math.floor((at[a] - rad) / s), math.ceil((at[a] + rad) / s)) for a in range(3)]
+    for i in rng[0]:
+        for j in rng[1]:
+            for k in rng[2]:
+                key = kind(Mi @ (Vector(((i + 0.5) * s, (j + 0.5) * s, (k + 0.5) * s)) - c))
+                if key:
+                    v.cells[(i, j, k)] = key
+                    v.nrm[(i, j, k)] = None
+
+
+def strata(v, top, bands, keys):
+    """repaint the cells of v of `keys` in level bands down from height top (layers of time): bands = ((depth, key), ...),
+    the last key for everything deeper"""
+    for c, k in v.cells.items():
+        if k in keys:
+            d = top - (c[2] + 0.5) * v.s
+            v.cells[c] = next((b for dd, b in bands if d < dd), bands[-1][1])
+
+
+def gear(v, key, c, r0, r1, rt, n, h, rot=(0, 0, 0), wb=0.25, wt=0.17):
+    """flat gear on local axis Z turned by `rot` about c: a band r0..r1 and n teeth out to rt, half thickness h; tooth
+    half widths wb at the root and wt at the tip as fractions of the pitch at r1, tooth centres at local angle 0, 360 / n.."""
+    pitch = math.tau * r1 / n
+
+    def test(q):
+        r = math.hypot(q.x, q.y)
+        if r <= r1:
+            return True
+        f = (math.atan2(q.y, q.x) * n / math.tau + 0.5) % 1 - 0.5
+        return abs(f) * math.tau * r / n <= pitch * (wb + (wt - wb) * (r - r1) / (rt - r1))
+    ring(v, key, c, r0, rt, h, rot, test=test)
+
+
+def hourglass(R, H, neck, rp, pw, plate, nh, line, s_top=0.62, s_bot=0.3, collar=0.62):
+    """kind(q) for lean_keys: an upright hourglass, waist at the origin. Two glass bulbs (radius R, a highlight on the
+    front-left) joined by a Glow neck (radius `neck`, half length nh), half height H to brass end plates (thickness plate,
+    two tiers out to rp + 2 pw) with copper knobs and a turquoise finial; three brass pillars (half width pw, dark collars)
+    at radius rp, one behind and two at the front corners so the front shows the glass; the dark collars sit at the waist
+    and at `collar` H (None: waist only). The sand runs UP: it lies in the
+    top of each bulb (above s_top H in the upper one, from -s_bot H to the neck in the lower one) and a Glow line (half
+    width `line`) climbs the front and back of the upper bulb from the neck to its sand"""
+    pil = [(rp * math.cos(a), rp * math.sin(a)) for a in (math.pi / 2, math.radians(210), math.radians(330))]
+    top = H + plate
+
+    def kind(q):
+        az, rr = abs(q.z), math.hypot(q.x, q.y)
+        if az > top:  # copper knobs over the pillars, a finial with a turquoise jewel at the centre
+            if az <= top + pw * 1.5 and any(math.hypot(q.x - x, q.y - y) <= pw * 0.9 for x, y in pil):
+                return "Copper"
+            if rr <= pw * 0.9 and az <= top + pw * 2:
+                return "Turq" if az > top + pw else "Copper"
+            return None
+        if az > H:
+            r = rp + pw * (1 if az <= H + plate / 2 else 2)
+            if abs(q.x) <= r and abs(q.y) <= r and abs(q.x) + abs(q.y) <= r * 1.55:
+                return "Brass" if az <= H + plate / 2 else "BrassD"
+            return None
+        for x, y in pil:
+            if abs(q.x - x) <= pw and abs(q.y - y) <= pw:
+                return "BrassD" if az <= pw or (collar and abs(az - collar * H) <= pw * 0.5) else "Brass"
+        if az < nh:
+            return "Glow" if rr <= neck else None  # the waist: the sand streams up through the neck
+        t = (az - nh) / (H - nh)
+        if rr > neck + (R - neck) * math.sin(0.82 * math.pi * t) ** 0.55:
+            return None
+        if q.z > s_top * H or -s_bot * H < q.z < 0:
+            return "Grain"
+        if q.z > 0 and abs(q.x) <= line:
+            return "Glow"
+        if -2.6 < math.atan2(q.y, q.x) < -1.9 and 0.25 < t < 0.85:
+            return "GlassL"
+        return "Glass"
+    return kind
+
+
+def blade(v, key, a, b, w, t, mid=None):
+    """flat pointed leaf from a to b: half width w (widest near the middle), half thickness t, its flat side up (the plane
+    through a-b holding a-b's horizontal normal); mid = key of a one-cell midrib"""
+    a, b = Vector(a), Vector(b)
+    L = (b - a).length
+    u = (b - a) / L
+    side = u.cross(Vector((0, 0, 1)))
+    side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
+    nrm = side.cross(u)
+
+    def inside(x, y, z):
+        q = Vector((x, y, z)) - a
+        f = q.dot(u) / L
+        return 0 <= f <= 1 and abs(q.dot(nrm)) <= t and abs(q.dot(side)) <= w * math.sin(math.pi * min(1.0, f * 1.15)) ** 0.7
+    m = Vector((w + t + v.s,) * 3)
+    v._fill(key, Vector([min(a[i], b[i]) for i in range(3)]) - m, Vector([max(a[i], b[i]) for i in range(3)]) + m, inside,
+            None)
+    if mid:
+        v.paint(mid, lambda x, y, z: abs((Vector((x, y, z)) - a).dot(side)) < v.s * 0.5 and
+                0 <= (Vector((x, y, z)) - a).dot(u) <= L * 0.85, only=[key])
+
+
+# ------------------------------------------------------------------------------------------------ section 13: Chrono Sanctum
+
+CHRONO = {"Sand": (226, 186, 120), "SandL": (240, 208, 150), "SandD": (200, 156, 100), "Ochre": (204, 134, 70),
+          "Terra": (166, 96, 62), "Umber": (116, 72, 60), "Plum": (84, 56, 74), "Brass": (222, 168, 74),
+          "BrassD": (150, 100, 48), "Copper": (190, 114, 60), "CopperD": (124, 70, 46), "Verd": (80, 172, 142),
+          "Turq": (64, 224, 200), "Ivory": (242, 230, 204), "IvoryD": (204, 184, 148), "Socket": (64, 40, 48),
+          "Glass": (190, 230, 236), "GlassL": (236, 250, 250), "Grain": (246, 196, 96), "Stone": (218, 190, 146),
+          "StoneD": (170, 136, 100)}
+CHRONO_ISLE = {"GrassA": "Sand", "GrassB": "SandL", "DirtA": "Ochre", "DirtB": "Terra", "DirtC": "Ochre",
+               "RockA": "Umber", "RockB": "Plum"}
+LAYERS = ((4, "Ochre"), (8, "Terra"), (12, "Umber"), (99, "Plum"))  # sandstone bands under the sand top, top down
+ROCKS = {"Ochre", "Terra", "Umber", "Plum"}
+
+
+@prop(13, (255, 206, 110))
+def HourglassIsle():
+    """a chunk of sand rock (sand top over ochre, terracotta, umber and plum layers of time) carrying a brass-framed
+    hourglass whose sand runs up (see hourglass: the stream is the Glow neck and line)"""
+    p = P(CHRONO)
+    isl = p.grid(2.0, isle(14, 2.0, 12, seed=137, divots=6, points=4, lobes=2))
+    p.rename(isl, CHRONO_ISLE)
+    strata(isl, 0, LAYERS, ROCKS)
+    h = p.grid(1.0)
+    lean_keys(h, (0, 0, 0), (-1, 1, 14), 16, hourglass(6, 12, 0.9, 7.5, 1.0, 2.0, nh=1.0, line=0.5))
+    clip(h, isl)
+    p.prune()
+    return p
+
+
+@prop(13, (64, 224, 200), ring=True)
+def CogRing():
+    """an open brass gear standing round the front / back axis: a band with a raised dark inner lip, twelve teeth out to
+    the rim (no spokes), turquoise Glow jewels on both faces under every tooth and verdigris patches on the brass"""
+    p = P(CHRONO)
+    g = p.grid(1.0)
+    gear(g, "Brass", (0, 0, 0), 14.5, 17, 20, 12, 1.25, rot=(90, 0, 0))
+    ring(g, "BrassD", (0, 0, 0), 14.5, 15.75, 2.0, rot=(90, 0, 0))
+    plates(g, 5.0, 133, ("Brass", "Brass", "Verd", "Brass", "Brass"), only={"Brass"})
+    for k in range(12):
+        a = math.tau * k / 12
+        x, z = 16.4 * math.cos(a), 16.4 * math.sin(a)
+        for y0 in (-2.25, 1.25):
+            box(g, "Glow", (x - 0.9, y0, z - 0.9), (x + 0.9, y0 + 1, z + 0.9))
+    return p
+
+
+@prop(13, (64, 224, 200))
+def FossilRib():
+    """a floating dune chunk (sand over the layers of time) with a low dune, a curved row of giant ivory ribs rising
+    from a half-buried spine at the back and arching forward over the sand (so a pair arches in toward the route), and a
+    horned skull half buried at the right end, turquoise Glow eyes in its dark sockets"""
+    p = P(CHRONO)
+    isl = p.grid(2.0, isle(12, 2.0, 10, seed=131, divots=5, points=4, lobes=2))
+    p.rename(isl, CHRONO_ISLE)
+    strata(isl, 0, LAYERS, ROCKS)
+    d = p.grid(1.0)
+    d._fill("Sand", (-14, -10, 0), (12, 8, 5), lambda x, y, z: z >= 0 and
+            ((x + 1) / 12) ** 2 + ((y + 1.5) / 7.5) ** 2 + (z / 3.6) ** 2 <= 1, None)
+    xs = (-10.5, -6.5, -2.5, 1.5, 5.5)
+    for n, x in enumerate(xs):
+        k = 1 - 0.09 * abs(n - 2) ** 1.6  # the middle ribs stand tallest: a curved row
+        y0 = 5.2 - 0.015 * x * x
+        path(d, "Ivory", [(x, y0, 0.2), (x, y0 + 0.6, 7 * k), (x, y0 - 2.2, 12.5 * k), (x, y0 - 7, 14 * k),
+                          (x, y0 - 11, 10.5 * k), (x, y0 - 12.6, 5.5 * k), (x, y0 - 12.8, 1.5)], 1.3, 0.75)
+    path(d, "IvoryD", [(-12.5, 5.2 - 0.015 * 156, 0.6), (-4, 5.0, 0.8), (4, 4.9, 0.8), (8.5, 4.2, 0.6)], 1.2, 1.2)
+    sk = (10.5, -0.5, 1.6)  # the skull, facing front, half sunk
+    d.ell("Ivory", (sk[0], sk[1] + 1, sk[2] + 0.6), (3.2, 3.2, 2.8), flat=True)
+    d.ell("Ivory", (sk[0], sk[1] - 2.8, sk[2]), (2.2, 3.0, 1.8), flat=True)
+    for sx in (-1, 1):
+        e = Vector((round(sk[0] + 1.4 * sx), round(sk[1] - 1.6), round(sk[2] + 1.5)))  # a cell corner: 2 x 2 glowing cells
+        d.paint("Socket", lambda x, y, z, e=e: (Vector((x, y, z)) - e).length < 1.6, only=["Ivory"])
+        d.paint("Glow", lambda x, y, z, e=e: (Vector((x, y, z)) - e).length < 0.9, only=["Socket"])
+        path(d, "Ivory", [(sk[0] + 2.6 * sx, sk[1] + 1, sk[2] + 2), (sk[0] + 5 * sx, sk[1] + 0.6, sk[2] + 3.4),
+                          (sk[0] + 6.2 * sx, sk[1] - 0.8, sk[2] + 6), (sk[0] + 5.4 * sx, sk[1] - 2.4, sk[2] + 8)], 1.1, 0.45)
+    d._fill("Sand", (sk[0] - 6, sk[1] - 6, 0), (sk[0] + 6, sk[1] + 6, 3), lambda x, y, z: z >= 0 and
+            ((x - sk[0]) / 5) ** 2 + ((y - sk[1]) / 5.5) ** 2 + (z / 2.0) ** 2 <= 1, None)  # the drift burying it
+    clip(d, isl)
+    p.prune()
+    return p
+
+
+@prop(13, (64, 224, 200))
+def SundialStone():
+    """a small round stone dial on a rock foot: a dark stepped rim, a copper rim band, twelve turquoise Glow hour marks
+    (the four quarters longer), a copper gnomon blade and a turquoise centre stud"""
+    p = P(CHRONO)
+    f = p.grid(1.0, isle(7, 1.0, 5, seed=139, divots=3, points=2, lobes=1, tier=1))
+    p.rename(f, CHRONO_ISLE)
+    strata(f, 0, ((2, "Ochre"), (4, "Terra"), (99, "Umber")), ROCKS)
+    g = p.grid(0.5)
+    disc(g, "StoneD", 10, 0, 1)
+    disc(g, "Stone", 9.5, 1, 2)
+    ring(g, "Copper", (0, 0, 2.25), 8.5, 9.5, 0.25)
+    for n in range(12):
+        a, q = math.tau * n / 12, n % 3 == 0
+        g.paint("Glow", lambda x, y, z, a=a, q=q: z > 1.5 and (5.5 if q else 6.5) < math.hypot(x, y) < 8.2 and
+                abs(-x * math.sin(a) + y * math.cos(a)) < (0.75 if q else 0.5) and x * math.cos(a) + y * math.sin(a) > 0,
+                only=["Stone"])
+    tri = ((-2.5, 2), (6.5, 2), (6.5, 9.5))
+    g._fill("Copper", (-0.5, -3, 2), (0.5, 7, 10), lambda x, y, z: abs(x) <= 0.5 and pip(y, z, tri), None)
+    g.paint("CopperD", lambda x, y, z: y > 5.5 or z < 2.5, only=["Copper"])
+    octa(g, "Turq", (0, 0), 1.0, 2, 2.5)
+    clip(g, f)
+    p.prune()
+    return p
+
+
+@prop("mega", (255, 206, 110))
+def GrandHourglass():
+    """a colossal hourglass leaning 15 degrees whose sand flows up (see hourglass), and round its waist a tilted orbit:
+    a dark brass ring held out from the three pillars on struts, carrying twelve sandstone numeral stones, each with a
+    turquoise mark. One 3-stud grid (a mega seen far off: 2-stud cells and a 1-stud orbit cost ~6,800 tris)"""
+    p = P(CHRONO)
+    lean = (0, 15, 0)
+    g = p.grid(3.0)
+    lean_keys(g, lean, (0, 0, 0), 48, hourglass(13, 30, 3.0, 16.5, 2.5, 6.0, nh=3.0, line=1.5, collar=None))
+    T = Euler((math.radians(24), 0, 0)).to_matrix()  # the orbit plane, tipped toward the front
+    Ti, ro = T.transposed(), 27.0
+    pil = (math.pi / 2, math.radians(210), math.radians(330))
+
+    def orbit(q):  # band 1.9 thick: thinner leaves leaned 3-stud cells joined by edges only
+        u = Ti @ q
+        r = math.hypot(u.x, u.y)
+        if abs(u.z) > 1.9:
+            return None
+        if abs(r - ro) <= 1.9:
+            return "BrassD"
+        a = math.atan2(u.y, u.x)
+        if 15.5 <= r <= ro and any(abs(math.sin(a - b)) * r <= 1.9 and math.cos(a - b) > 0 for b in pil):
+            return "BrassD"  # struts out from the pillars
+        return None
+    lean_keys(g, lean, (0, 0, 0), 32, orbit)
+    M = Euler(tuple(math.radians(a) for a in lean)).to_matrix()
+    for k in range(12):
+        a = math.tau * k / 12
+        rd, td = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+
+        def stone(q, rd=rd, td=td):
+            u = Ti @ q - ro * rd
+            t, w, h = u.dot(td), u.dot(rd), u.z
+            if abs(t) > 4.5 or abs(w) > 3.0 or abs(h) > 4.5:
+                return None
+            return "Turq" if abs(h) <= 3.0 and abs(t) <= 1.5 else "Stone"
+        lean_keys(g, lean, (0, 0, 0), 8, stone, at=M @ (T @ (ro * rd)))
+    p.prune(12)
+    return p
+
+
+# ------------------------------------------------------------------------------------------------ section 14: World Tree
+
+TREE = {"Bark": (120, 80, 50), "BarkD": (82, 52, 36), "BarkL": (156, 108, 68), "Wood": (222, 180, 120),
+        "WoodD": (176, 128, 78), "Moss": (70, 150, 80), "MossL": (120, 194, 88), "Leaf": (50, 146, 72),
+        "LeafL": (120, 200, 80), "LeafD": (26, 92, 56), "Lime": (186, 232, 96), "Rib": (168, 214, 110),
+        "Vine": (92, 132, 58), "VineD": (62, 96, 46), "Fern": (74, 168, 84), "Petal": (252, 242, 230),
+        "Gold": (255, 204, 92), "GoldD": (206, 144, 56), "Skin": (236, 160, 60), "Star": (255, 252, 244),
+        "Stalk": (232, 222, 196), "Mist": (130, 206, 170), "MistD": (86, 164, 136)}
+
+
+def lantern(v, top, r=1.8, stem=2.0):
+    """a hanging lantern-fruit under point `top`: a vine stem, a gold cap, a Glow fruit and a gold drip tip"""
+    x, y, z = top
+    v.cap("Vine", (x, y, z), (x, y, z - stem), 0.45, 0.45, flat=True)
+    v.cyl("Gold", (x, y, 0), r * 0.75, z - stem - 0.6, z - stem, flat=True)
+    v.ell("Glow", (x, y, z - stem - 0.4 - r * 1.2), (r, r, r * 1.2), flat=True)
+    v.cap("GoldD", (x, y, z - stem - 0.4 - r * 2.2), (x, y, z - stem - 0.6 - r * 2.6), 0.5, 0.3, flat=True)
+
+
+@prop(14, (255, 214, 110))
+def BranchBridge():
+    """a curved length of giant branch arching like a bridge, its thick end broken off (pale wood rings) at the left and
+    its thin end forking into twigs at the right: ridged bark plates along the grain, a moss top, three leaf clusters with
+    lime tips and three gold lantern-fruits hanging under the arch on vine stems"""
+    p = P(TREE)
+    g = p.grid(1.0)
+    pts = [(-25, 0, -3), (-16, 0.6, 2), (-6, 0, 5), (4, -0.6, 5.5), (13, 0, 3.5), (21, 0.4, 0)]
+    path(g, "Bark", pts, 5.0, 2.4)
+    g.carve(lambda x, y, z: x < -24)
+    grain = lambda q: (q[0] * 0.18, q[1], q[2])  # noqa: E731  long bark plates along the branch
+    for c in list(g.cells):
+        g.cells[c] = ("Bark", "BarkD", "Bark")[int(worley(grain([(c[a] + 0.5) for a in range(3)]), 9.0, 141)[2] * 3)]
+    for (i, j), k in top_cells(g).items():
+        if i > -24:
+            g.cells[(i, j, k)] = "Moss"
+    g.paint("Wood", lambda x, y, z: x < -23 and math.floor(math.hypot(y, z + 2.4) / 1.3) % 2 == 0)
+    g.paint("WoodD", lambda x, y, z: x < -23 and math.floor(math.hypot(y, z + 2.4) / 1.3) % 2 == 1)
+    for a, b in (((18, 0.3, 0.8), (24.5, -2, 3.5)), ((18.5, 0.2, 0), (25, 2.2, -2.2))):
+        g.cap("Bark", a, b, 1.0, 0.5, flat=True)
+    for cc, rr in (((-13, 0, 8.6), (5, 4, 2.4)), ((-9.5, 1.5, 8.2), (3, 3, 2.2)), ((3, 0.4, 9.6), (4.6, 3.8, 2.4)),
+                   ((26, 0, 2), (4.2, 4.4, 3.4)), ((24.5, -1.5, 4.8), (3.4, 3.2, 2.6))):
+        t = X.Vox(1.0, {})
+        t.ell("Leaf", cc, rr, flat=True)
+        for c in t.cells:
+            z = (c[2] + 0.5)
+            t.cells[c] = "LeafD" if z < cc[2] - rr[2] * 0.3 else ("LeafL" if hsh(c[0] // 2, c[1] // 2, c[2] // 2, 9) < 0.3 else "Leaf")
+        for (i, j), k in top_cells(t).items():
+            if hsh(i // 2, j // 2, 11) < 0.3:
+                t.cells[(i, j, k)] = "Lime"
+        merge(g, t, keep=False)
+    for x in (-11, 2, 12):
+        zb = min(k for (i, j, k) in g.cells if i == x and j == 0)
+        lantern(g, (x + 0.5, 0.5, zb + 1.0), r=1.9, stem=2.6)
+    p.prune()
+    return p
+
+
+@prop(14, (255, 214, 110), ring=True)
+def VineHoop():
+    """an open wreath standing round the front / back axis: two vines (bark brown and green) braided round the
+    ring, leaf sprays and white flowers on its front, back and outer edge, and three gold lantern-fruits hanging from its
+    lower outer edge (outside the ring, so the clear radius is the braid's inner edge)"""
+    p = P(TREE)
+    g = p.grid(1.0)
+    Rc, wrap, tube, tw, ny = 16.5, 1.0, 1.3, 6, 0.75  # ny: the braid is flattened front to back. The game scales the
+    # ring to its fitted size, so a smaller ring only means chunkier cells (a 20-stud one cost ~1,900 tris in braid alone)
+    keys = ("Bark", "Vine")
+    for i in range(-24, 24):
+        for j in range(-4, 4):
+            for k in range(-24, 24):
+                x, y, z = i + 0.5, j + 0.5, k + 0.5
+                th, dr = math.atan2(z, x), math.hypot(x, z) - Rc
+                best = None
+                for s in range(2):
+                    ph = tw * th + math.pi * s
+                    d = math.hypot(dr - wrap * math.cos(ph), y / ny - wrap * math.sin(ph))
+                    if d <= tube and (best is None or d < best[0]):
+                        best = (d, keys[s])
+                if best:
+                    g.cells[(i, j, k)] = best[1]
+    for n in range(6):  # leaf sprays round the ring: front, back and outer edge in turn
+        th = math.tau * (n + 0.3) / 6
+        u, w = Vector((math.cos(th), 0, math.sin(th))), Vector((-math.sin(th), 0, math.cos(th)))
+        base = Rc * u
+        side = (Vector((0, -1, 0)), Vector((0, 1, 0)), u)[n % 3]
+        for m, (tt, key) in enumerate(((1, "Leaf"), (-1, "LeafL"))):
+            tip = base + side * 2.0 + u * 1.2 + w * (3.4 * tt)
+            g.cap(key, base + side * 1.0 + u * 0.4, tip, 1.1, 0.35, flat=True)
+    for n in range(4):  # white flowers with gold hearts on the front and back faces
+        th = math.tau * (n + 0.6) / 4
+        x, z = Rc * math.cos(th), Rc * math.sin(th)
+        y = -2.0 if n % 2 == 0 else 1.0
+        box(g, "Petal", (x - 1.5, y, z - 0.5), (x + 1.5, y + 1, z + 0.5))
+        box(g, "Petal", (x - 0.5, y, z - 1.5), (x + 0.5, y + 1, z + 1.5))
+        box(g, "Gold", (x - 0.5, y + (-0.5 if y < 0 else 0.5), z - 0.5), (x + 0.5, y + (0.5 if y < 0 else 1.5), z + 0.5))
+    for th in (-30, -90, -150):  # each stem starts on a cell centre inside the braid and drops 1 stud clear of its outside
+        x = math.floor(Rc * math.cos(math.radians(th))) + 0.5
+        z = math.floor(Rc * math.sin(math.radians(th))) + 0.5
+        lantern(g, (x, 0.5, z), r=1.9, stem=math.ceil(z + math.sqrt((Rc + wrap + tube) ** 2 - x * x) + 1.0))
+    p.prune()
+    return p
+
+
+@prop(14, (170, 255, 130))
+def LeafIsle():
+    """a giant curled leaf floating as an island: a pointed blade (green top with a pale raised midrib and dark side
+    veins, a paler underside) cupped up at its edges, its tip curling up and its stalk curling down behind; on it a moss
+    garden of two mounds, two fern sprays and five mushrooms with glowing caps"""
+    p = P(TREE)
+    g = p.grid(1.0)
+    L = 19.0
+
+    def hw(x):
+        t = (x + L) / (2 * L)
+        return 0 if not 0 <= t <= 1 else 12.5 * math.sin(math.pi * t) ** 0.85 * (1 - 0.25 * t)
+
+    def zs(x, y):
+        t = (x + L) / (2 * L)
+        return 0.06 * y * y + 7 * max(0.0, (t - 0.7) / 0.3) ** 2 + 2.5 * max(0.0, (0.12 - t) / 0.12) ** 2
+
+    g._fill("Leaf", (-L, -13, -1), (L, 13, 18), lambda x, y, z: abs(y) <= hw(x) and
+            zs(x, y) - 0.7 - 0.13 * abs(y) - (3 if x > 7 else 0) * 0.5 <= z <= zs(x, y) + 0.8, None)
+    g.paint("Rib", lambda x, y, z: abs(y) < 0.8)
+    g._fill("Rib", (-L, -1, -1), (L * 0.8, 1, 14), lambda x, y, z: abs(y) < 0.8 and zs(x, y) + 0.8 < z <= zs(x, y) + 1.8,
+            None)
+    g.paint("LeafD", lambda x, y, z: abs(y) > 1.5 and abs((x - 1.1 * abs(y)) % 6.5 - 3.25) < 0.55, only=["Leaf"])
+    for (i, j, k) in bottoms(g):
+        if g.cells[(i, j, k)] == "Leaf":
+            g.cells[(i, j, k)] = "LeafL"
+    path(g, "Vine", ((-18, 0, 1.2), (-21.5, 0, 0.6), (-24, 0, -1.4), (-24.6, 0, -4), (-23, 0, -5.6)), 1.2, 0.7)
+    for cc, rr, key in (((-4, 0.5, 0), (8, 5.5, 3.0), "Moss"), ((4.5, -1, 0), (4.5, 4, 2.4), "MossL")):
+        g._fill(key, Vector(cc) - Vector(rr), Vector(cc) + Vector(rr), lambda x, y, z, cc=cc, rr=rr:
+                sum(((p_ - c_) / r_) ** 2 for p_, c_, r_ in zip((x, y, z), cc, rr)) <= 1 and z > zs(x, y) + 0.8, None)
+    f = g
+    for x, y, h, r in ((-7, 2.6, 4.5, 1.7), (-2.5, -3.2, 3.2, 1.3), (2.2, 2.8, 5.5, 2.0), (6.5, -1.2, 3.6, 1.4),
+                       (-10.5, -1.4, 2.6, 1.1)):
+        f.cap("Stalk", (x, y, 0.5), (x, y, 1.5 + h), 0.55, 0.45, flat=True)
+        f._fill("Glow", (x - r, y - r, 1 + h), (x + r, y + r, 2.6 + h), lambda px, py, pz, x=x, y=y, h=h, r=r:
+                pz >= 1.3 + h and ((px - x) / r) ** 2 + ((py - y) / r) ** 2 + ((pz - 1.3 - h) / (r * 0.7)) ** 2 <= 1, None)
+    for x, y in ((-10, -4.5), (8.5, 3)):
+        for m in range(4):
+            a = math.tau * m / 4 + x
+            dx, dy = math.cos(a), math.sin(a)
+            path(f, "Fern" if m % 2 else "LeafL", [(x, y, 1.2), (x + 1.4 * dx, y + 1.4 * dy, 3.8),
+                                                    (x + 3 * dx, y + 3 * dy, 4.6), (x + 4.2 * dx, y + 4.2 * dy, 3.6)], 0.75, 0.6)
+    p.prune()
+    return p
+
+
+@prop(14, (255, 214, 110))
+def LanternFruit():
+    """a glowing gold lantern-fruit: a Glow core showing between eight raised amber skin ribs (the glass skin's frame),
+    a tiny two-armed pinwheel galaxy of white star dots on its front and back, a dark green calyx, a curled stem with two
+    leaves on top and a gold drip tip below"""
+    p = P(TREE)
+    g = p.grid(0.75)
+    rx, rz = 6.0, 7.0
+    g.ell("Glow", (0, 0, 0), (rx, rx, rz), flat=True)
+
+    def galaxy(x, z):
+        r, a = math.hypot(x, z), math.atan2(z, x)
+        if r < 1.0:
+            return True
+        arm = min(abs((a - 0.7 * r - math.pi * s + math.pi) % math.tau - math.pi) for s in (0, 1)) * r
+        return 1.2 < r < 5.2 and arm < 0.5 and math.floor(r / 0.75) % 2 == 0
+    g.paint("Star", lambda x, y, z: abs(y) > 3.5 and galaxy(x if y < 0 else -x, z), only=["Glow"])
+    g._fill("Skin", (-rx - 1, -rx - 1, -rz - 1), (rx + 1, rx + 1, rz + 1), lambda x, y, z:
+            (x / (rx + 0.6)) ** 2 + (y / (rx + 0.6)) ** 2 + (z / (rz + 0.6)) ** 2 <= 1 and
+            (abs((math.atan2(y, x) * 8 / math.tau) % 1 - 0.5) < 0.17 or abs(z) > rz * 0.86) and
+            (x / (rx - 0.8)) ** 2 + (y / (rx - 0.8)) ** 2 + (z / (rz - 0.8)) ** 2 > 1, None)
+    for m in range(5):
+        a = math.tau * m / 5
+        g.cap("LeafD", (0, 0, rz - 0.2), (2.8 * math.cos(a), 2.8 * math.sin(a), rz - 1.6), 1.0, 0.4, flat=True)
+    path(g, "Bark", ((0, 0, rz), (0.3, 0, rz + 2.6), (1.4, 0, rz + 4.3), (3.2, 0, rz + 4.8)), 0.75, 0.45)
+    blade(g, "Leaf", (0.4, 0, rz + 2.4), (-5.2, -1.2, rz + 4.2), 2.0, 0.45, mid="LeafL")
+    blade(g, "Leaf", (0.6, 0, rz + 2.8), (5.0, 1.6, rz + 2.4), 1.8, 0.45, mid="LeafL")
+    g.cap("GoldD", (0, 0, -rz + 0.3), (0, 0, -rz - 1.8), 0.9, 0.35, flat=True)
+    p.prune()
+    return p
+
+
+@prop("mega", (255, 214, 110))
+def WorldTreeCrown():
+    """the World Tree rising out of the mist: a flat-based bank of pale green mist round its foot, a tall ridged bark
+    trunk with two gold sap veins rising into a broad stepped crown disc (deep green under, green on top) dotted with gold
+    lantern lights over its top and lanterns hanging under its rim. No roots or branches: the mist and the crown hid
+    them"""
+    p = P(TREE)
+    m = p.grid(4.0)
+    m.ell("Leaf", (0, 0, 36), (44, 44, 11), flat=True)
+    for n in range(8):
+        a = math.tau * n / 8 + 0.2
+        m.ell("Leaf", (40 * math.cos(a), 40 * math.sin(a), 33 + 3 * hsh(n, 5)), (15, 15, 8), flat=True)
+    for n in range(4):
+        a = math.tau * n / 4 + 0.9
+        m.ell("Leaf", (22 * math.cos(a), 22 * math.sin(a), 44), (12, 12, 6), flat=True)
+    m.paint("LeafD", lambda x, y, z: z < 32)
+    for (i, j), k in top_cells(m).items():
+        h = hsh(i, j, 23)
+        m.cells[(i, j, k)] = "Glow" if h < 0.08 else m.cells[(i, j, k)]
+    for (i, j, k) in bottoms(m):
+        if math.hypot(i + 0.5, j + 0.5) * 4 > 26 and hsh(i, j, k, 25) < 0.06:
+            m.cells[(i, j, k - 1)] = "Glow"
+    c = X.Vox(4.0, {})
+    c.ell("Mist", (0, 0, -40), (26, 26, 8), flat=True)
+    for n in range(5):
+        a = math.tau * n / 5 + 0.4
+        c.ell("Mist", (25 * math.cos(a), 25 * math.sin(a), -40 + 2 * hsh(n, 3)), (12, 12, 7), flat=True)
+    c.carve(lambda x, y, z: z < -44)
+    c.paint("MistD", lambda x, y, z: z < -40)
+    merge(m, c)
+    t = p.grid(2.0)  # 2 divides the crown's 4, so clip leaves no coplanar faces (a 3-stud trunk z-fought the crown)
+
+    def trunk(x, y, z):
+        r = 11 - 5 * (z + 44) / 74
+        return -44 <= z <= 30 and abs(x) <= r and abs(y) <= r and abs(x) + abs(y) <= r * 1.5
+    t._fill("Bark", (-12, -12, -44), (12, 12, 30), trunk, None)
+    t.paint("BarkD", lambda x, y, z: (math.atan2(y, x) * 10 / math.tau) % 1 < 0.28)
+    for a0 in (-2.0, -1.0):
+        t.paint("Glow", lambda x, y, z, a0=a0: abs(math.atan2(y, x) - a0 - 0.12 * math.sin(z / 5)) < 0.09 and
+                -30 < z < 22, only=["Bark"])
+    clip(t, m)
     p.prune(12)
     return p
 

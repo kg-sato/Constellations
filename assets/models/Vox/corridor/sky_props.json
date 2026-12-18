@@ -579,6 +579,86 @@
   "glow_color": null,
   "section": 12
  },
+ "Pickup_SandOfTime": {
+  "tris": 828,
+  "size": [
+   4.8,
+   7.2,
+   4.8
+  ],
+  "objects": [
+   "Pickup_SandOfTime"
+  ],
+  "centres": {
+   "Pickup_SandOfTime": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 13
+ },
+ "Pickup_WorldSeed": {
+  "tris": 618,
+  "size": [
+   4.8,
+   7.2,
+   4.0
+  ],
+  "objects": [
+   "Pickup_WorldSeed"
+  ],
+  "centres": {
+   "Pickup_WorldSeed": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 14
+ },
+ "Pickup_StarPearl": {
+  "tris": 960,
+  "size": [
+   6.4,
+   4.8,
+   4.4
+  ],
+  "objects": [
+   "Pickup_StarPearl"
+  ],
+  "centres": {
+   "Pickup_StarPearl": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 15
+ },
+ "Pickup_FirstSpark": {
+  "tris": 512,
+  "size": [
+   7.2,
+   7.2,
+   1.6
+  ],
+  "objects": [
+   "Pickup_FirstSpark"
+  ],
+  "centres": {
+   "Pickup_FirstSpark": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 16
+ },
  "VoidRift": {
   "tris": 604,
   "size": [
@@ -818,6 +898,86 @@
   },
   "glow_color": null,
   "section": 12
+ },
+ "ArchGate_13": {
+  "tris": 2400,
+  "size": [
+   325.0,
+   315.0,
+   30.0
+  ],
+  "objects": [
+   "ArchGate_13"
+  ],
+  "centres": {
+   "ArchGate_13": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 13
+ },
+ "ArchGate_14": {
+  "tris": 2422,
+  "size": [
+   320.0,
+   280.0,
+   40.0
+  ],
+  "objects": [
+   "ArchGate_14"
+  ],
+  "centres": {
+   "ArchGate_14": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 14
+ },
+ "ArchGate_15": {
+  "tris": 2484,
+  "size": [
+   280.0,
+   320.0,
+   40.0
+  ],
+  "objects": [
+   "ArchGate_15"
+  ],
+  "centres": {
+   "ArchGate_15": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 15
+ },
+ "ArchGate_16": {
+  "tris": 1734,
+  "size": [
+   320.0,
+   320.0,
+   20.0
+  ],
+  "objects": [
+   "ArchGate_16"
+  ],
+  "centres": {
+   "ArchGate_16": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 16
  },
  "TeslaCoil": {
   "tris": 1144,

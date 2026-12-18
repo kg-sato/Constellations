@@ -5,18 +5,28 @@ docs/DAY17_SECTIONS_PETS_DESIGN.md 2.1: a rarity is read from the model by one f
     Sacred     halo()                          one thin gold halo over the head (section 9: style="holo", a hologram ring)
     Divine     halo() + light_wings()          the halo, and wings of light (fins or a collar: other tips, same call)
     Celestial  constellation() + orbit_star()  star dots joined by lines on the body, and one star orbiting the pet
+    Eternal    eternal_loop()                  one endless ribbon round the pet that never stops turning (sand, light, water)
+    Cosmic     space_window() + planets()      a dark window full of star dots in a wing, a leaf or the back; 1-2 planets orbiting
+    Supreme    supreme_regalia() + rainbow_edges()   a gold crown and two halos; thin rainbow lines on the edges of a
+                                               pearl-white or obsidian body
 
     from marks import halo, light_wings, constellation, orbit_star
+    from marks import eternal_loop, space_window, planets, supreme_regalia, rainbow_edges          # Day 18, wave 3
 
 Each helper builds whole parts under the names and motions the game already animates: PetVisualController turns a
 `spin` or `orbit` part about its pivot's vertical axis (1.4 rad/s) and flutters a `flap` part; PetStyles' ROLE gives a
 part named Halo the style's spin accent (h.spin) and WingL / WingR its wing accent (h.wingR). Colours are sRGB triples;
 a palette key the pet lacks is added to it. Units and axes are chunk.py's: design units, front = -Y, up = +Z, +X = the
 pet's left. First used by section 9 (CircuitCobra, PhotonMantis, BeamCow); waves 2 and 3 reuse them for 21 more pets.
+The Eternal, Cosmic and Supreme helpers (Day 18) were first used by section 13 (MillenniumCrane, ParadoxPtero,
+EpochMammoth); sections 14-16 call them unchanged, so their signatures only grow by optional keyword arguments.
 """
 import math
 import os
+import random
 import sys
+
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # sculpt_pets.py loads this file on its own too
 from chunk import *          # noqa: F401,F403,E402
@@ -163,3 +173,257 @@ def orbit_star(p, c, R, rgb, r=0.22, ang=0.0, name="Star", parent="Body", gem=ST
         G.prism(star_pts(n, r, 0.46 * r), 0.5 * r, sc, pal="A", axis=ax)
     P.blk((0.5 * r, 0.8 * r, 0.5 * r), sc, rot=(0, 45, 0), pal=_key(p, "star_gem", gem))   # pokes out of both plates
     return sc
+
+
+# ------------------------------------------------------------------------------------------------ Eternal, Cosmic, Supreme
+
+RAINBOW6 = [(255, 70, 70), (255, 200, 40), (80, 230, 90), (40, 200, 255), (150, 90, 255), (255, 80, 220)]   # Supreme's card
+SPACE = (14, 12, 40)             # the dark of a space window
+SPACE2 = (62, 32, 118)           # its violet nebula patches
+STARLIGHT = (255, 250, 224)      # its star dots
+LOOP = {"sand": (0.5, 3, 24), "light": (0.0, 1, 6), "water": (0.35, 8, 8)}   # kind: (swell, swells a turn, solid bits)
+
+
+def _cells(v, shape=None, only=None):
+    """bool lattice of the sculpt v: its cells inside shape (None = all) that have one of the palette keys `only`
+    (a key or a list; None = any)"""
+    m = v.g > 0
+    if shape is not None:
+        sl, inside = v._raster(shape)
+        k = np.zeros(v.n, bool)
+        k[sl] = inside
+        m &= k
+    if only is not None:
+        m &= np.isin(v.g, [v.keys.index(x) for x in ([only] if isinstance(only, str) else only) if x in v.keys])
+    return m
+
+
+def _bare(occ):
+    """per axis: the cells of the bool lattice with an empty neighbour along that axis (the lattice border is empty)"""
+    return [occ & ~(np.roll(occ, 1, a) & np.roll(occ, -1, a)) for a in range(3)]
+
+
+def _lone(m):
+    """the cells of m without a face neighbour in m. Moved to a Glow piece alone, such a cell leaves a one-cube pit
+    that sculpt.smooth fills again, and the part and its glow would then draw the same face (flicker)"""
+    nb = np.zeros(m.shape, bool)
+    for a in range(3):
+        nb |= np.roll(m, 1, a) | np.roll(m, -1, a)
+    return m & ~nb
+
+
+def eternal_loop(p, c, R, rgb, kind="light", bits=None, rise=None, waves=2, w=0.05, h=0.09, n=None, name="Ring",
+                 parent="Body", motion="spin"):
+    """The Eternal mark: one endless ribbon round the pet that never stops turning.
+
+        eternal_loop(p, (0, 0.1, 0.62), 1.0, (255, 214, 110), kind="sand")
+
+    c = the loop's centre (the part's pivot: it turns about the vertical axis through c), R = its radius, rgb = its
+    glow colour. The ribbon is the glow piece <name>Glow: a band w half thick and h half high that rises and falls
+    `rise` (default 0.16 R) `waves` times a turn, so its turning shows (rise=0: a level ring; waves=1: a tilted hoop).
+    kind = what it is made of; only the texture differs, the mark is the same:
+        "sand"   the band swells and thins three times a turn, n = 24 grains stand off its edges
+        "light"  an even band, n = 6 beads threaded on it
+        "water"  the band's height rolls in n = 8 waves, a round drop over each crest
+    The grains / beads / drops are the solid part <name> in the colour `bits` (default: rgb, half way to white).
+    Between the heights c[2] - rise - h - 0.1 and c[2] + rise + h + 0.15 nothing of the pet may lie R - 0.15 to
+    R + 0.15 from the axis, all the way round (the loop turns); nearer the axis is fine (the crane's legs stand inside
+    it). The loop is meshed at once (round.turns): add nothing to <name> or <name>Glow afterwards. The default name
+    Ring takes the style's spin accent (h.spin), like Halo. A loop adds 2 R to the pet's width and length. Returns
+    nothing."""
+    swell, lobes, n0 = LOOP[kind]
+    n = n0 if n is None else n
+    rise = 0.16 * R if rise is None else rise
+    q = p.pitch
+    v = sculpt(p, p.part(name, parent=parent, motion=motion, pivot=c))
+    g = glow(p, name, rgb)
+    lobes = n if kind == "water" else lobes
+
+    def mid(th):                                                  # the ribbon's middle height at the angle th
+        return c[2] + rise * np.sin(waves * th)
+
+    def half(th):                                                 # and its half height there
+        return h * (1 - swell * (0.5 + 0.5 * np.cos(lobes * th)))
+
+    def band(X, Y, Z):
+        th = np.arctan2(Y - c[1], X - c[0])
+        return (np.abs(np.hypot(X - c[0], Y - c[1]) - R) <= w) & (np.abs(Z - mid(th)) <= half(th))
+    g.add(s_fn((c[0] - R - w, c[1] - R - w, c[2] - rise - h), (c[0] + R + w, c[1] + R + w, c[2] + rise + h), band), "A")
+    key = _key(p, name.lower() + "_bit", bits or tuple((x + 255) // 2 for x in rgb))
+    for i in range(n):
+        th = 2 * math.pi * (i + 0.5) / n
+        x, y, z, hh = c[0] + R * math.cos(th), c[1] + R * math.sin(th), float(mid(th)), float(half(th))
+        if kind == "sand":                                        # grains off the edges, above and below in turn
+            v.box((x, y, z + (1 if i % 2 else -1) * (hh + 0.8 * q)), 0.8 * q, key)
+        elif kind == "water":                                     # a round drop over each crest
+            v.ell((x, y, z + hh + 1.4 * w), 1.4 * w, key)
+        else:                                                     # a bead threaded on the ring
+            v.ell((x, y, z), (w + 1.2 * q, w + 1.2 * q, hh + 1.2 * q), key)
+    turns(p, name)
+
+
+def _star_field(Wn, Hn, cell, fill, rng):
+    """rows for Sculpt.stamp: in every cell x cell block of a Wn x Hn bitmap, with the chance `fill`, one star at a
+    random place: a 2 x 2 dot or (one in four) the 3 x 3 plus DOT. A block's last row and column stay empty, so stars
+    never touch"""
+    grid = [["."] * Wn for _ in range(Hn)]
+    for r0 in range(0, Hn, cell):
+        for c0 in range(0, Wn, cell):
+            pat = DOT if rng.random() < 0.25 else ["GG", "GG"]
+            dr, dc, lit = rng.randrange(cell - len(pat)), rng.randrange(cell - len(pat)), rng.random() < fill
+            for i, row in enumerate(pat):
+                for j, ch in enumerate(row):
+                    if lit and ch == "G" and r0 + dr + i < Hn and c0 + dc + j < Wn:
+                        grid[r0 + dr + i][c0 + dc + j] = "G"
+    return ["".join(r) for r in grid]
+
+
+def space_window(p, part, shape=None, only=None, side=("front", "back"), rim=None, cell=5, fill=0.85, seed=7):
+    """The Cosmic mark, first half: a window to space set into a part that is already sculpted (a wing skin, a leaf,
+    a patch of the back).
+
+        space_window(p, "WingL", only="mem", rim=(160, 255, 110))                    # a whole wing skin
+        space_window(p, "Body", s_ell((0, 0.3, 1.5), (0.4, 0.5, 0.3)), side="top", rim=(255, 246, 190))    # a back patch
+
+    part = the part's name (or its sculpt). The window is every cell of it inside `shape` (a sculpt shape in the
+    current frame: s_box, s_ell, s_fn...; None = the whole part) that has one of the palette keys `only` (a key or a
+    list; None = any): give at least one of the two. Those cells turn flat dark space (no shading, no studs) with
+    violet nebula patches, and star dots (2 x 2 cubes, a few larger) are moved from its surface to the glow piece
+    <part>GlowSky: about one star in every `cell` x `cell` cubes (cell >= 4), `fill` of them lit.
+    side = where the window is seen from, as in Sculpt.stamp: "front", "back", "left", "right", "top" or a tuple of
+    them (a wing plate: ("front", "back"); an upright leaf along the body: ("left", "right"); the back: "top").
+    rim = sRGB: the window's cubes that touch the rest of the part glow in that colour (<part>GlowRim), a thin frame
+    that makes the patch read as a window; None = no frame. seed changes the star pattern; a window on the -X side
+    gets the mirror image of the same window on the +X side. Returns the number of star cubes."""
+    v = part if hasattr(part, "g") else sculpt(p, part)
+    nm = v.part.name
+    W = _cells(v, shape, only)
+    idx = np.argwhere(W)
+    if not len(idx):
+        raise ValueError("space_window: no cells of %s in the window" % nm)
+    occ = v.g > 0
+    for k, rgb in (("space", SPACE), ("space2", SPACE2)):         # four equal tones: a flat hole, not a shaded patch
+        p.pal.setdefault(k, [rgb] * 4)
+    X, Y, Z = ((idx[:, a] + 0.5) * v.s + v._lo(a) for a in range(3))
+    v.g[W] = v._k("space")
+    v.g[tuple(idx[np.sin(4.3 * np.abs(X) + 3.1 * Z + seed) + np.sin(5.2 * Y - 2.3 * Z) > 0.9].T)] = v._k("space2")
+    v.st[W] = False
+    G = glow(p, nm, STARLIGHT, "Sky")
+    had, g0 = G.g > 0, v.g.copy()
+    lo, hi = idx.min(0), idx.max(0) + 1
+    for k, sd in enumerate([side] if isinstance(side, str) else side):
+        ha, va = {"front": (0, 2), "back": (0, 2), "left": (1, 2), "right": (1, 2), "top": (0, 1)}[sd]
+        a, b = ((lo[x] + hi[x]) / 2 * v.s + v._lo(x) for x in (ha, va))
+        rows = _star_field(int(hi[ha] - lo[ha]), int(hi[va] - lo[va]), cell, fill, random.Random(seed + k))
+        v.stamp(rows, a, b, {"G": "A"}, G, mirror=(a < 0) if ha == 0 else (sd == "right"), side=sd, grow=1.0)
+    new = (G.g > 0) & ~had
+    bad = new & ~W                                                # a star that fell on the frame goes back
+    bad |= _lone(new & ~bad)
+    v.g[bad] = g0[bad]
+    G.g[bad] = 0
+    if rim:
+        other, near = occ & ~W, np.zeros(v.n, bool)
+        for a in range(3):
+            near |= np.roll(other, 1, a) | np.roll(other, -1, a)
+        bare = _bare(occ)
+        edge = W & (v.g > 0) & near & (bare[0] | bare[1] | bare[2])
+        edge &= ~_lone(edge)
+        Rm = glow(p, nm, rim, "Rim")
+        Rm.g[edge] = Rm._k("A")
+        v.g[edge] = 0
+    return int((new & ~bad).sum())
+
+
+def planets(p, c, R, bodies, r=0.22, ang=0.0, name="Planet", parent="Body", motion="orbit"):
+    """The Cosmic mark, second half: one or two small planets circling the pet.
+
+        planets(p, (0, 0.1, 0.6), 1.05, [((160, 255, 110), (255, 240, 190)), ((255, 130, 170), None)], r=(0.26, 0.19))
+
+    The part <name> (motion `orbit`) has its pivot at c, the point the planets circle (about the vertical axis). bodies
+    = [(rgb, ring)]: one planet each, a ball in rgb with two darker belts; ring = sRGB of a thin tilted glowing ring
+    round it (glow piece <name>Glow, <name>Glow2 for the second planet) or None. Planet k sits R from c at ang + 360 k /
+    len(bodies) degrees (0 = +X, the pet's left; 90 = -Y, its front), at c's height; R and r (the ball's radius) are a
+    number or one per planet. All planets are one part, so they keep their places on the circle. The whole circle,
+    R + 1.9 r wide, must clear every other part; at ang 0 two planets add width, not length. Returns their centres."""
+    v = sculpt(p, p.part(name, parent=parent, motion=motion, pivot=c))
+    q, out = p.pitch, []
+    for k, (rgb, ring) in enumerate(bodies):
+        a = math.radians(ang + 360.0 * k / len(bodies))
+        Rk, rk = (x[k] if isinstance(x, (list, tuple)) else x for x in (R, r))
+        pc = (c[0] + Rk * math.cos(a), c[1] - Rk * math.sin(a), c[2])
+        key = "%s%d" % (name.lower(), k)
+        v.ell(pc, rk, _key(p, key, rgb))
+        for dz, t in ((0.12, 0.2), (-0.5, 0.14)):                  # the belts
+            v.paint(s_box((pc[0], pc[1], pc[2] + dz * rk), (2 * rk, 2 * rk, max(0.55 * q, t * rk))),
+                    _key(p, key + "b", tuple(int(0.7 * x) for x in rgb)))
+        if ring:
+            g = glow(p, name, ring, "" if k == 0 else str(k + 1))
+            with p.at(pc, (20, 0, 15)):
+                g.add(s_torus((0, 0, 0), 1.65 * rk, max(0.25 * rk, 0.7 * q), 0.6 * q), "A")
+            g.cut(s_ell(pc, 1.12 * rk))
+        out.append(pc)
+    return out
+
+
+def supreme_regalia(p, c, r=0.3, gem=(255, 255, 255), parent="Head", points=5):
+    """The Supreme mark, first half: a gold crown and two gold halos over it.
+
+        top = supreme_regalia(p, (0, -0.7, 2.06), r=0.3)
+
+    c = the middle of the crown's base: put it one cube (p.pitch) over the top of the head, on the head's middle. The
+    crown is the part Crown (on `parent`, motion `float`: it bobs by about that cube): a gold band of radius r with
+    `points` spikes, the first at the front, and glowing jewels in `gem` (CrownGlow). Over it two thin gold halos, the
+    parts Halo (radius 1.3 r) and Halo2 (0.85 r, higher), both motion `spin` and made by halo(): add nothing to them
+    afterwards. Keep ears, horns and crests out of the column of radius 1.4 r over c. Supreme bodies are pearl white or
+    obsidian only (doc 2.1). Returns the height of the top of the regalia (about c[2] + r + 0.44)."""
+    q = p.pitch
+    hb, ph = max(2 * q, 0.42 * r), 0.55 * r
+    gold = _key(p, "halo_gold", GOLD)
+    C = sculpt(p, p.part("Crown", parent=parent, motion="float", pivot=c), studs="")
+    G = glow(p, "Crown", gem)
+    C.cyl((c[0], c[1], c[2] + hb / 2), r, hb, gold)
+    for k in range(points):
+        a = math.radians(90 + 360.0 * k / points)
+        dx, dy = math.cos(a), -math.sin(a)
+        C.box((c[0] + 0.76 * r * dx, c[1] + 0.76 * r * dy, c[2] + hb + ph / 2), (0.24 * r, 0.24 * r, ph / 2), gold,
+              taper=(0.4, 0.4))
+        G.ell((c[0] + 0.76 * r * dx, c[1] + 0.76 * r * dy, c[2] + hb + ph + 0.5 * q), 0.8 * q, "A")    # a jewel on the spike
+        G.box((c[0] + r * dx, c[1] + r * dy, c[2] + hb / 2), (0.8 * q, 0.8 * q, 0.3 * hb), "A")        # and one in the band
+    top = c[2] + hb + ph
+    halo(p, (c[0], c[1], top + 0.18), r=1.3 * r, parent=parent, name="Halo", w=0.04, h=0.035)
+    halo(p, (c[0], c[1], top + 0.4), r=0.85 * r, parent=parent, name="Halo2", w=0.04, h=0.035)
+    return top + 0.44
+
+
+def rainbow_edges(p, part, shape=None, only=None, edges=True, step=None, along=(1.0, 1.0, 1.0), n="R"):
+    """The Supreme mark, second half: thin rainbow lines on the pet's edges, in the six colours of the Supreme card.
+
+        rainbow_edges(p, "EarL")                                                    # the rim of a flat ear, fin or feather
+        rainbow_edges(p, "Body", s_box((0, 0.4, 2.0), (0.3, 0.3, 0.5)))             # the corners of a sharp box on the back
+        rainbow_edges(p, "Body", s_box((0, 0.2, 1.0), (2, 0.03, 1.2)), edges=False)   # a hoop line round the body
+
+    part = the name of a part that is already sculpted (or its sculpt). Of its cells inside `shape` (a sculpt shape in
+    the current frame; None = the whole part) with a palette key in `only` (None = any), the EDGE cubes move to six
+    glow pieces <part>GlowR1 .. R6, one per colour (RAINBOW6): the cubes bare on two or more axes, which is the
+    one-cube rim of a plate (ear, fin, feather, sail) and the corners of a block with rnd = 0. On a rounded block that
+    rule takes the whole rounded corner, a wide band: there pass edges=False and draw the line yourself with a shape
+    one cube thick (every surface cube inside it moves). The colour changes every `step` (default 3 cubes) along the
+    direction `along`, measured with |x| so the two sides mirror; the default diagonal makes a line of any direction
+    run through all six. The pet keeps its shape (the cubes only change piece). Each call adds up to six glow pieces to
+    the part: use it on one to three parts. Returns the number of cubes moved."""
+    v = part if hasattr(part, "g") else sculpt(p, part)
+    bare = _bare(v.g > 0)
+    sel = _cells(v, shape, only) & ((bare[0].astype(np.int8) + bare[1] + bare[2] >= 2) if edges else
+                                    (bare[0] | bare[1] | bare[2]))
+    sel &= ~_lone(sel)
+    idx = np.argwhere(sel)
+    if not len(idx):
+        raise ValueError("rainbow_edges: no edge cells of %s in the shape" % v.part.name)
+    X, Y, Z = ((idx[:, a] + 0.5) * v.s + v._lo(a) for a in range(3))
+    band = np.floor((along[0] * np.abs(X) + along[1] * Y + along[2] * Z) / (step or 3 * v.s)).astype(int) % 6
+    for k, rgb in enumerate(RAINBOW6):
+        if (band == k).any():
+            G = glow(p, v.part.name, rgb, "%s%d" % (n, k + 1))
+            G.g[tuple(idx[band == k].T)] = G._k("A")
+    v.g[sel] = 0
+    return len(idx)

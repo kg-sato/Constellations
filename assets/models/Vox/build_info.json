@@ -787,5 +787,69 @@
    328.0,
    16.0
   ]
+ },
+ "Pickup_SandOfTime": {
+  "tris": 828,
+  "size": [
+   4.8,
+   7.2,
+   4.8
+  ]
+ },
+ "Pickup_WorldSeed": {
+  "tris": 618,
+  "size": [
+   4.8,
+   7.2,
+   4.0
+  ]
+ },
+ "Pickup_StarPearl": {
+  "tris": 960,
+  "size": [
+   6.4,
+   4.8,
+   4.4
+  ]
+ },
+ "Pickup_FirstSpark": {
+  "tris": 512,
+  "size": [
+   7.2,
+   7.2,
+   1.6
+  ]
+ },
+ "ArchGate_13": {
+  "tris": 2400,
+  "size": [
+   325.0,
+   315.0,
+   30.0
+  ]
+ },
+ "ArchGate_14": {
+  "tris": 2422,
+  "size": [
+   320.0,
+   280.0,
+   40.0
+  ]
+ },
+ "ArchGate_15": {
+  "tris": 2484,
+  "size": [
+   280.0,
+   320.0,
+   40.0
+  ]
+ },
+ "ArchGate_16": {
+  "tris": 1734,
+  "size": [
+   320.0,
+   320.0,
+   20.0
+  ]
  }
 }
