@@ -46,11 +46,12 @@ local C = UITheme.Colors
 local SUM_INK = Color3.fromRGB(28, 14, 56) -- Day 15: the rewards showcase's outlines, caption tabs and glow (deep plum)
 local SUM_FONT = Enum.Font.LuckiestGuy -- Day 15: the chunky cartoon face for the title and the counts
 local BOOST_H = 0.11 -- boost chip row height (Day 16: 0.09 of the lower summary fell under 12 px on phones)
--- Day 16 (owner: copy Snipe for Baddies' reward look): its income green, its dark pill and its orange tilted NEW!
-local INCOME = { Color3.fromRGB(170, 255, 120), Color3.fromRGB(60, 235, 50) }
-local PILL_INK = Color3.fromRGB(34, 34, 42)
-local NEW_PAIR = { Color3.fromRGB(255, 196, 40), Color3.fromRGB(250, 150, 10) }
-local NEW_TILT = -10
+-- Day 22 (owner's north star: the UI is Tap Simulator REBORN's): its dark pill, its navy box and its turned pink NEW tag
+local WELL = { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") }
+local BOX = { Color3.fromHex("#252C40"), Color3.fromHex("#1C212F") }
+local NEW_PAIR = { Color3.fromRGB(255, 122, 162), Color3.fromRGB(240, 34, 79) }
+local NEW_TILT = 8
+local BACK_TILT = -2.5 -- the darker plate behind a pet's name plate
 
 local gui = nil
 local el = {}
@@ -110,27 +111,52 @@ local cards = {}
 local cardsShown = 1 -- how many of them the last ShowPet / ShowPets laid out (CardTop frames above the highest)
 local lastMt = nil
 
--- the income and its pill side by side, centred as one group (Snipe's "$5.94K/s (x2)"). The labels keep fixed sizes, so
--- their TextBounds never depend on this; only positions and the pill's width follow.
-local function placeIncome(c)
-	local bw = c.CardBody.AbsoluteSize.X
-	if bw <= 0 then
-		return
-	end
-	local tw = if c.Income.Text ~= "" then c.Income.TextBounds.X else 0
-	local ph = 0.17 * c.CardBody.AbsoluteSize.Y -- the pill's height (read off the body: a hidden pill may not be measured)
-	local pw = if c.Pill.Visible then c.PillText.TextBounds.X + 0.9 * ph else 0
-	local gap = if pw > 0 and tw > 0 then 0.3 * ph else 0
-	local x0 = (bw - tw - gap - pw) / 2 -- px from the body's left edge
-	c.Income.Position = UDim2.fromScale((x0 + tw / 2) / bw, 0.67)
-	c.Pill.Size = UDim2.fromScale(pw / bw, 0.17)
-	c.Pill.Position = UDim2.fromScale((x0 + tw + gap + pw / 2) / bw, 0.67)
-	c.PillText.Position = c.Pill.Position
+-- ScreenKit (the Pets screen's rarity fill, the feather burst), asked for at use: this module never waits on the kit
+local function kit()
+	local m = script.Parent:FindFirstChild("ScreenKit")
+	local ok, k = pcall(require, m)
+	return if m and ok and type(k) == "table" then k else nil
 end
 
--- Day 16 (owner: copy Snipe for Baddies' reward look): no band, ribbon or tag pills any more (the Day 12 band and the
--- Day 5 ribbon went), only bare outlined text over the scene as Snipe's "DIAMOND / VIVEE / $5.94K/s x2 / NEW!". Body is
--- a see-through holder, so the card pops without touching the laid-out cluster.
+-- a dark pill that hugs its text. The label keeps a fixed box on `holder`, so its text size never depends on the pill;
+-- the pill's width follows the text. Returns (holder, label): pop or turn the holder.
+local function tag(parent, name, pos, size, z)
+	local holder = UITheme.frame(parent, { Name = name, Transparency = 1, Size = size, Position = pos, ZIndex = z })
+	local pill = UITheme.frame(holder, { Name = "Pill", Color = C.White, ZIndex = 1 })
+	UITheme.gradient(pill, WELL, 90)
+	UITheme.corner(pill, 0.4)
+	UITheme.outline(pill, { LightAlpha = 0.16 })
+	local label = UITheme.label(holder, { Name = "Text", Text = "", Size = UDim2.fromScale(1, 0.66), ZIndex = 2, Stroke = 0.1 })
+	local function fit()
+		local hw, hh = holder.AbsoluteSize.X, holder.AbsoluteSize.Y
+		if hw > 0 then
+			pill.Size = UDim2.fromScale(math.clamp((label.TextBounds.X + 0.9 * hh) / hw, 0.2, 1), 1)
+		end
+	end
+	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	return holder, label
+end
+
+-- one sweep of light across a rounded frame (a white child with its corner and a moving see-through band)
+local function sheenOn(frame, corner)
+	local sh = UITheme.frame(frame, { Name = "Sheen", Color = C.White, ZIndex = 3 })
+	UITheme.corner(sh, corner)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 20
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
+	g.Offset = Vector2.new(-1, 0)
+	g.Parent = sh
+	return g
+end
+
+-- Day 22 (owner: "The section unlocked and pets unlocked UI looks terrible ... the outline looks ugly, the text dont match
+-- the colors"; docs/PETS_SCREEN_PLAN.md section 6): the revealed pet's name plate, in Tap Simulator REBORN's look. A
+-- plate in the pet's rarity fill (a round burst of rays behind the name; the one border, dark outside and light
+-- inside, in the rarity's own deep shade) over a darker plate turned a little. The name is white with that deep shade
+-- as its outline; the mutation / size / rarity words sit in a dark pill on the plate's top edge, the odds in one on
+-- its bottom edge, NEW! is a turned tag on its top right corner. What it says is still Day 17's (owner: "it should only
+-- say the rarity and chances"). Body is a see-through holder, so the card pops without touching the laid-out cluster.
 local function makeCard(cardName)
 	local c = {}
 	local card = UITheme.cluster(gui, cardName, Vector2.new(0.5, 1), "pinned to the bottom centre under the revealed pet", 5)
@@ -138,45 +164,28 @@ local function makeCard(cardName)
 	c.Card = card
 	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 1 })
 	c.CardBody = body
-
-	-- the small line: mutation, size and rarity, each in its own colour (fillCard)
-	c.Small = UITheme.label(body, { Name = "Small", Text = "", Size = UDim2.fromScale(0.9, 0.17), Position = UDim2.fromScale(0.5, 0.085), ZIndex = 8, Stroke = 0.12 })
-	c.Small.RichText = true
-	c.Name = UITheme.label(body, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.96, 0.33), Position = UDim2.fromScale(0.5, 0.36), ZIndex = 8, Stroke = 0.1 })
-	c.NameGrad = UITheme.gradient(c.Name, { C.White, C.White }, 90) -- light rarity colour into the rarity colour (fillCard)
+	c.Back = UITheme.frame(body, { Name = "Back", Color = C.Black, Size = UDim2.fromScale(0.95, 0.66), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 1 })
+	UITheme.corner(c.Back, 0.3)
+	local plate = UITheme.frame(body, { Name = "Plate", Color = C.White, Size = UDim2.fromScale(0.93, 0.62), Position = UDim2.fromScale(0.5, 0.52), ZIndex = 2 })
+	c.PlateGrad = UITheme.gradient(plate, { C.White, C.White }, 90)
+	UITheme.corner(plate, 0.3)
+	c.Edge = UITheme.outline(plate, { LightAlpha = 0.6 })
+	UITheme.rays(plate, { Alpha = 0.28, Size = 0.96, ZIndex = 1 }) -- as tall as the plate, in its middle: nothing to clip
+	UITheme.gloss(plate, 0.16)
+	c.Sheen = sheenOn(plate, 0.3)
+	c.Name = UITheme.label(plate, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.9, 0.62), ZIndex = 4, Stroke = 0.13 })
 	c.NameStroke = c.Name:FindFirstChildOfClass("UIStroke")
-	UITheme.shadowText(c.Name, { Offset = 0.1, Alpha = 0.3 })
-	c.Income = UITheme.label(body, { Name = "Income", Text = "", Size = UDim2.fromScale(0.7, 0.22), Position = UDim2.fromScale(0.5, 0.67), ZIndex = 8, Stroke = 0.12 })
-	UITheme.gradient(c.Income, INCOME, 90)
-	c.Pill = UITheme.frame(body, { Name = "OddsPill", Color = PILL_INK, Size = UDim2.fromScale(0.2, 0.17), Position = UDim2.fromScale(0.8, 0.67), ZIndex = 8, Visible = false })
-	UITheme.corner(c.Pill, 0.5)
-	UITheme.stroke(c.Pill, 0.06, C.Black, Enum.ApplyStrokeMode.Border)
-	c.PillText = UITheme.label(body, { Name = "OddsText", Text = "", Size = UDim2.fromScale(0.6, 0.12), Position = UDim2.fromScale(0.8, 0.67), ZIndex = 9, Stroke = 0.1 })
-	c.PillText.RichText = true
-	c.PillText.Visible = false
-	for _, l in { c.Income, c.PillText } do
-		l:GetPropertyChangedSignal("TextBounds"):Connect(function()
-			placeIncome(c)
-		end)
-	end
-	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		placeIncome(c)
-	end)
-
-	-- the badge sits right after the name's last letter (placeNew): over the name it hid the end of it ("COSMIC LIO")
-	local new = UITheme.pill(body, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.18, 0.28), Position = UDim2.fromScale(0.9, 0.33), ZIndex = 10, Visible = false, Corner = 0.3, Stroke = 0.07, Gloss = false, TextStroke = 0.12 })
+	c.Tag, c.Small = tag(body, "Rarity", UDim2.fromScale(0.3, 0.2), UDim2.fromScale(0.52, 0.21), 6)
+	c.Small.RichText = true
+	c.Tag.Rotation = -4
+	c.Odds, c.PillText = tag(body, "Odds", UDim2.fromScale(0.5, 0.85), UDim2.fromScale(0.5, 0.21), 6)
+	UITheme.gradText(c.PillText, "Gold")
+	local new = UITheme.pill(body, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.17, 0.25), Position = UDim2.fromScale(0.9, 0.2), ZIndex = 10, Visible = false, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
 	UITheme.gradient(new, NEW_PAIR, 90)
+	UITheme.outline(new, { LightAlpha = 0.55 })
 	new.Rotation = NEW_TILT
 	c.New = new
-	local function placeNew()
-		local bw = body.AbsoluteSize.X
-		if bw > 0 then
-			c.New.Position = UDim2.fromScale(math.min(0.5 + c.Name.TextBounds.X / bw / 2 + 0.1, 0.9), 0.33)
-		end
-	end
-	c.Name:GetPropertyChangedSignal("TextBounds"):Connect(placeNew)
-	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNew)
-	c.Count = UITheme.pill(body, { Name = "Count", Color = PILL_INK, Text = "1/1", Size = UDim2.fromScale(0.13, 0.17), Position = UDim2.fromScale(0.07, 0.085), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
+	c.Count = UITheme.pill(body, { Name = "Count", Color = WELL[2], Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
 	return c
 end
 
@@ -325,24 +334,84 @@ local function build()
 	el.Flash = flash
 
 	------------------------------------------------------------------------------------------------ section milestone
+	-- Day 22 (owner: remake it fully; docs/PETS_SCREEN_PLAN.md section 6): the first-time section card in Tap Simulator
+	-- REBORN's look and our own theme. A navy box over a darker plate turned a little; a banner in the section's colours
+	-- with turning rays and a winged crest (our wings behind a round medal with the section's numeral); the title in a
+	-- gold gradient, turned and breaking the box's top left corner; a turned NEW! tag; the section's name in a gradient
+	-- of its own colour with its deep shade as outline; the rewards as dark chips with a dot in that colour.
 	local ms = UITheme.cluster(gui, "Milestone", nil, nil, 20)
 	ms.Visible = false
 	el.Milestone = ms
-	-- Day 16: no slab (Snipe shows bare text over the scene); the see-through frame stays for the pop
-	local mp = UITheme.frame(ms, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 20 })
+	local mp = UITheme.frame(ms, { Name = "Panel", Transparency = 1, ZIndex = 20 }) -- everything is in here: the exit shrinks it
 	el.MsPanel = mp
-	local crest = UITheme.frame(ms, { Name = "Crest", Size = UDim2.fromScale(0.28, 0.28 * MS_R), Position = UDim2.fromScale(0.5, 0.19), ZIndex = 24 }) -- ends at 0.365, above the ribbon
-	UITheme.corner(crest, 0.5)
-	el.MsCrestGrad = UITheme.gradient(crest, { C.Gold, C.Gold }, 90)
-	UITheme.stroke(crest, 0.07, C.Gold, Enum.ApplyStrokeMode.Border)
+	el.MsScale = Instance.new("UIScale")
+	el.MsScale.Parent = mp
+	el.MsBack = UITheme.frame(mp, { Name = "Back", Color = C.Black, ZIndex = 1 })
+	UITheme.corner(el.MsBack, 0.09)
+	local box = UITheme.frame(mp, { Name = "Box", Color = C.White, ZIndex = 2 })
+	el.MsBox = box
+	UITheme.gradient(box, BOX, 90)
+	UITheme.corner(box, 0.08)
+	UITheme.outline(box, { LightAlpha = 0.14 })
+	local banner = UITheme.frame(mp, { Name = "Banner", Color = C.White, Size = UDim2.fromScale(0.93, 0.4), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 3 })
+	el.MsBanner = banner
+	el.MsBannerGrad = UITheme.gradient(banner, { C.White, C.White }, 90)
+	UITheme.corner(banner, 0.14)
+	UITheme.outline(banner, { LightAlpha = 0.6 })
+	UITheme.rays(banner, { Alpha = 0.34, Size = 0.98, Spin = 26, ZIndex = 1 }) -- as tall as the banner: inside its round corners
+	UITheme.gloss(banner, 0.14)
+	-- the winged crest: its own holder (it drops in), the wings behind the medal (they unfold)
+	local crest = UITheme.frame(mp, { Name = "Crest", Transparency = 1, Size = UDim2.fromScale(0.5, 0.36), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 4 })
 	el.MsCrest = crest
-	el.MsNumeral = UITheme.label(crest, { Name = "Numeral", Text = "II", Size = UDim2.fromScale(0.62, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 25, Stroke = 0.1 })
-	local unlocked = UITheme.ribbon(ms, { Name = "Unlocked", Text = "SECTION UNLOCKED!", Color = C.Gold, Size = UDim2.fromScale(0.86, 0.11), Position = UDim2.fromScale(0.5, 0.44), ZIndex = 23 })
-	el.MsRibbon = unlocked
-	el.MsName = UITheme.label(ms, { Name = "ZoneName", Text = "", Size = UDim2.fromScale(0.86, 0.1), Position = UDim2.fromScale(0.5, 0.565), ZIndex = 22, Stroke = 0.1 })
+	-- our wings icon, one half each side of the medal, so the crest is three medals wide (they spread out from behind it)
+	el.MsWings = {}
+	local wingId = UITheme.asset("icon_wings")
+	for _, side in if wingId then { -1, 1 } else {} do
+		local w = Instance.new("ImageLabel")
+		w.Name = if side < 0 then "WingL" else "WingR"
+		w.AnchorPoint = CENTER
+		w.BackgroundTransparency = 1
+		w.Image = wingId
+		w.ImageRectOffset = Vector2.new(if side < 0 then 0 else 128, 0)
+		w.ImageRectSize = Vector2.new(128, 256)
+		w.ZIndex = 1
+		local rest = { Label = w, Size = UDim2.fromScale(0.3, 1.05), Position = UDim2.fromScale(0.5 + side * 0.27, 0.48), Turn = side * 10 }
+		w.Size, w.Position, w.Rotation = rest.Size, rest.Position, rest.Turn
+		w.Parent = crest
+		table.insert(el.MsWings, rest)
+	end
+	local medal = UITheme.frame(crest, { Name = "Medal", Color = C.White, Size = UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, 0.52), ZIndex = 2 })
+	medal.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	UITheme.gradient(medal, { Color3.fromRGB(255, 247, 176), Color3.fromRGB(255, 181, 46) }, 90)
+	UITheme.corner(medal, 0.5)
+	UITheme.outline(medal, { Dark = Color3.fromRGB(92, 46, 8), LightAlpha = 0.85 })
+	el.MsNumeral = UITheme.label(medal, { Name = "Numeral", Text = "II", Size = UDim2.fromScale(0.66, 0.56), ZIndex = 3, Stroke = 0.12 })
+	el.MsNumeral:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(122, 60, 8)
+	UITheme.gradText(el.MsNumeral, { C.White, Color3.fromRGB(255, 233, 168) })
+	el.MsTitle = UITheme.label(mp, { Name = "Title", Text = "Section Unlocked!", Size = UDim2.fromScale(0.74, 0.13), Position = UDim2.fromScale(0.34, 0.012), ZIndex = 6, Stroke = 0.15 })
+	el.MsTitle.Rotation = -3
+	el.MsTitle:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(58, 28, 5)
+	UITheme.gradText(el.MsTitle, "Gold")
+	local msNew = UITheme.pill(mp, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.2, 0.1), Position = UDim2.fromScale(0.94, 0.03), ZIndex = 7, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
+	UITheme.gradient(msNew, NEW_PAIR, 90)
+	UITheme.outline(msNew, { LightAlpha = 0.55 })
+	msNew.Rotation = NEW_TILT
+	el.MsNew = msNew
+	el.MsName = UITheme.label(mp, { Name = "ZoneName", Text = "", Size = UDim2.fromScale(0.9, 0.125), Position = UDim2.fromScale(0.5, 0.53), ZIndex = 5, Stroke = 0.13 })
+	el.MsNameStroke = el.MsName:FindFirstChildOfClass("UIStroke")
+	UITheme.gradText(el.MsName, { C.White, C.White })
 	el.MsRewards = {}
 	for i = 1, 3 do
-		el.MsRewards[i] = UITheme.pill(ms, { Name = "Reward" .. i, Kind = "Lime", Text = "", Size = UDim2.fromScale(0.74, 0.085), Position = UDim2.fromScale(0.5, 0.57 + i * 0.105), ZIndex = 22, Visible = false, Stroke = 0.08 })
+		local chip = UITheme.frame(mp, { Name = "Reward" .. i, Color = C.White, Size = UDim2.fromScale(0.76, 0.092), Position = UDim2.fromScale(0.5, 0.56 + i * 0.106), ZIndex = 5, Visible = false })
+		UITheme.gradient(chip, WELL, 90)
+		UITheme.corner(chip, 0.34)
+		UITheme.outline(chip, { LightAlpha = 0.13 })
+		local dot = UITheme.frame(chip, { Name = "Dot", Color = C.White, Size = UDim2.fromScale(0.42, 0.42), Position = UDim2.fromScale(0.07, 0.5), ZIndex = 2 })
+		dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		UITheme.corner(dot, 0.5)
+		UITheme.gradient(dot, { C.White, C.White }, 90)
+		UITheme.label(chip, { Name = "Label", Text = "", Size = UDim2.fromScale(0.8, 0.64), Position = UDim2.fromScale(0.54, 0.5), ZIndex = 2, Stroke = 0.1 })
+		el.MsRewards[i] = chip
 	end
 
 	------------------------------------------------------------------------------------------------ skip sign
@@ -472,6 +541,18 @@ function RevealUI.Mount(playerGui)
 			end
 			RevealUI.ShowSummary({ Stardust = 1100, WingPower = 50, Boosts = if qa == "boosts" then { { Text = "x2 Overdrive", Kind = "Purple", Icon = "icon_overdrive" }, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" } } else nil },
 				if qa == "break" then { Name = "Rainbow Cloudlands", ZoneId = 2 } else nil, { "a" }, if qa == "plain" then {} else { { OneIn = 62, Rarity = "Epic" } })
+		end)
+		-- QA seam (unlock captures): QAMilestone = a section number shows its first-time card, 0 hides it
+		lp:GetAttributeChangedSignal("QAMilestone"):Connect(function()
+			local z = tonumber(lp:GetAttribute("QAMilestone")) or 0
+			if z < 1 then
+				RevealUI.HideMilestone()
+				return
+			end
+			local zone = ZonesConfig.Get(z)
+			local bt = if zone and type(zone.Breakthrough) == "table" then table.clone(zone.Breakthrough) else {}
+			bt.ZoneId, bt.Name = z, if zone then zone.Name else nil
+			RevealUI.ShowMilestone(bt)
 		end)
 		-- QA seam (reward captures): QAPet = "one" shows the odds and one pet card, "three" three cards, "" hides them
 		lp:GetAttributeChangedSignal("QAPet"):Connect(function()
@@ -608,26 +689,30 @@ local function fillCard(c, rolledPet, i, n)
 	end
 	table.insert(words, tinted(string.upper(rarName), UITheme.shade(rar.Color, 0.2)))
 	c.Small.Text = table.concat(words, " ")
-	c.NameGrad.Color = ColorSequence.new(UITheme.shade(rar.Color, 0.45), rar.Color)
+	-- everything on the plate is the rarity's own colour family; the name's deep outline carries it on a pale fill
+	local base = rar.Color
+	local deep = UITheme.shade(base, -0.74)
+	local Kit = kit()
+	c.PlateGrad.Color = if Kit then Kit.raritySeq(rarName, 0.2, true) else ColorSequence.new(UITheme.shade(base, 0.36), base) -- the Pets tiles' fill
+	c.Back.BackgroundColor3 = UITheme.shade(base, -0.66)
+	c.Edge.Color = UITheme.shade(base, -0.86)
 	if c.NameStroke then
-		c.NameStroke.Color = UITheme.shade(rar.Color, -0.7)
+		c.NameStroke.Color = deep
 	end
+	UITheme.gradText(c.Name, { C.White, UITheme.shade(base, 0.8) })
 	c.Name.Text = string.upper(if def then def.Name else tostring(rolledPet.SpeciesId or "???"))
 
 	-- Day 17 (owner: "Too much bulk ... it should only say the rarity and chances"): no income or multiplier on the card,
-	-- only the rarity line above the name and one dark pill with the roll's odds
-	c.Income.Text = ""
+	-- only the rarity words above the name and one dark pill with the roll's odds
 	local oneIn = tonumber(rolledPet.OneIn)
 	-- Day 21: a Guaranteed pet shows its real odds too, never the word
 	local pill = if rolledPet.AutoDeleted then "AUTO-DELETED"
 		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, rolledPet))
 		else nil
 	c.PillText.Text = pill or ""
-	c.Pill.Visible, c.PillText.Visible = pill ~= nil, pill ~= nil
-	placeIncome(c)
+	c.Odds.Visible = pill ~= nil
 
 	c.New.Visible = rolledPet.IsNew == true and not rolledPet.AutoDeleted
-	c.Name.Size = UDim2.fromScale(if c.New.Visible then 0.6 else 0.96, 0.33) -- a long name shrinks to leave the badge room (0.81+)
 	local total = tonumber(n) or 1
 	c.Count.Visible = total > 1
 	if total > 1 then
@@ -638,17 +723,34 @@ local function fillCard(c, rolledPet, i, n)
 	end
 	c.Card.Visible = true
 	UITheme.pop(c.CardBody, if rar.Tier >= 4 then 1.45 else 0.7, 0.3) -- Day 12: Epic and up slam in from big
+	-- the tags settle one after another, the back plate swings to its turn and a light sweeps the plate
+	UITheme.pop(c.Tag, 0.3, 0.38)
+	UITheme.pop(c.Odds, 0.3, 0.44)
+	if reduced() then
+		c.Back.Rotation = BACK_TILT
+	else
+		c.Back.Rotation = 0
+		TweenService:Create(c.Back, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.06), { Rotation = BACK_TILT }):Play()
+		c.Sheen.Offset = Vector2.new(-1, 0)
+		TweenService:Create(c.Sheen, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.22), { Offset = Vector2.new(1, 0) }):Play()
+	end
 	if c.New.Visible then
-		UITheme.pop(c.New, 0.3, 0.35)
+		UITheme.pop(c.New, 0.3, 0.5)
 		if UITheme.wiggle then
-			task.delay(0.36, function()
+			task.delay(0.5, function()
 				if c.New.Visible then
 					UITheme.wiggle(c.New, { deg = 12, base = NEW_TILT })
 				end
 			end)
 		end
+		if Kit and type(Kit.feathers) == "function" then -- a new pet: feathers puff off the tag
+			Kit.feathers(c.CardBody, UDim2.fromScale(0.9, 0.2), UITheme.shade(base, 0.4), 8, 12)
+		end
 	end
 	return rar
+end
+
+function RevealUI.ShowPet(rolledPet, i, n)	return rar
 end
 
 function RevealUI.ShowPet(rolledPet, i, n)
@@ -1196,8 +1298,9 @@ function RevealUI.Teaser(text)
 	end
 end
 
--- first-time section card: crest in the section colours, SECTION UNLOCKED, the zone name, reward callouts popping in
--- one by one. reward = HubServer.AwardBreakthroughs table ({ ZoneId, Name, ...ZonesConfig.Breakthrough fields }).
+-- first-time section card (build: "section milestone"). reward = HubServer.AwardBreakthroughs table ({ ZoneId, Name,
+-- ...ZonesConfig.Breakthrough fields }). In: the back plate swings in, the box follows, the crest drops and its wings
+-- unfold, the title stamps, then the name, the NEW! tag and the reward chips one by one. Out: it shrinks and rises.
 function RevealUI.ShowMilestone(reward)
 	if not gui or type(reward) ~= "table" then
 		return
@@ -1205,44 +1308,115 @@ function RevealUI.ShowMilestone(reward)
 	local z = tonumber(reward.ZoneId) or 1
 	local zone = ZonesConfig.Get(z)
 	local accent = if zone and zone.Colors and zone.Colors.Accent then zone.Colors.Accent else C.Gold
-	el.MsCrestGrad.Color = ColorSequence.new(UITheme.shade(accent, 0.35), UITheme.shade(accent, -0.3))
+	local light, deep = UITheme.shade(accent, 0.6), UITheme.shade(accent, -0.74)
+	el.MsBannerGrad.Color = ColorSequence.new(light, accent)
+	el.MsBack.BackgroundColor3 = deep
 	el.MsNumeral.Text = NUMERALS[z] or tostring(z)
 	el.MsName.Text = string.upper(tostring(reward.Name or UIText.zoneName(z)))
-	el.MsName.TextColor3 = UITheme.shade(accent, 0.45)
+	UITheme.gradText(el.MsName, { C.White, UITheme.shade(accent, 0.7) })
+	if el.MsNameStroke then
+		el.MsNameStroke.Color = deep
+	end
 	local lines = {}
 	for part in string.gmatch(UIText.breakthrough(reward), "[^,]+") do
 		table.insert(lines, (string.gsub(part, "^%s+", "")))
 	end
-	for i, pill in el.MsRewards do
-		pill.Visible = false
-		local lbl = pill:FindFirstChild("Label")
-		if lbl then
-			lbl.Text = lines[i] or ""
-		end
+	local n = math.min(#lines, #el.MsRewards)
+	for i, chip in el.MsRewards do
+		chip.Visible = false
+		chip.Label.Text = lines[i] or ""
+		chip.Dot.UIGradient.Color = ColorSequence.new(light, accent)
 	end
+	-- the box ends under its last chip
+	local h = if n == 0 then 0.64 else 0.62 + n * 0.106
+	el.MsBox.Size, el.MsBox.Position = UDim2.fromScale(1, h), UDim2.fromScale(0.5, h / 2)
+	el.MsBack.Size, el.MsBack.Position = UDim2.fromScale(1.025, h * 1.04), UDim2.fromScale(0.5, h / 2 + 0.012)
 	hideCards()
-	el.Milestone.Visible = true
-	Impact.Hit(1, accent)
-	UITheme.pop(el.MsPanel, 0.7, 0.3)
-	UITheme.pop(el.MsCrest, 0.3, 0.45)
-	UITheme.pop(el.MsRibbon, 0.5, 0.35)
 	msToken += 1
 	local tok = msToken
-	for i = 1, math.min(#lines, #el.MsRewards) do
-		task.delay(0.45 + 0.3 * i, function()
+	local calm = reduced()
+	el.MsScale.Scale = 1
+	el.MsPanel.Position = UDim2.fromScale(0.5, 0.5)
+	el.Milestone.Visible = true
+	Impact.Hit(1, accent)
+	local rest = { el.MsCrest, el.MsTitle, el.MsNew, el.MsName }
+	for _, g in rest do
+		g.Visible = calm
+	end
+	el.MsBack.Rotation = -3
+	for _, w in el.MsWings do
+		w.Label.Size, w.Label.Position, w.Label.Rotation = w.Size, w.Position, w.Turn
+	end
+	if calm then
+		for i = 1, n do
+			el.MsRewards[i].Visible = true
+		end
+		return
+	end
+	local function at(t, fn)
+		task.delay(t, function()
 			if msToken == tok and el.Milestone.Visible then
-				el.MsRewards[i].Visible = true
-				UITheme.pop(el.MsRewards[i], 0.5, 0.3)
+				fn()
 			end
+		end)
+	end
+	UITheme.pop(el.MsBack, 0.6, 0.3)
+	el.MsBack.Rotation = -12
+	TweenService:Create(el.MsBack, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = -3 }):Play()
+	UITheme.pop(el.MsBox, 0.6, 0.34)
+	UITheme.pop(el.MsBanner, 0.6, 0.36)
+	at(0.12, function()
+		local home = UDim2.fromScale(0.5, 0.245)
+		el.MsCrest.Visible = true
+		el.MsCrest.Position = home - UDim2.fromScale(0, 0.4)
+		TweenService:Create(el.MsCrest, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = home }):Play()
+		for _, w in el.MsWings do
+			w.Label.Size, w.Label.Position, w.Label.Rotation = UDim2.fromScale(0.08, 0.3), UDim2.fromScale(0.5, 0.5), 0
+			TweenService:Create(w.Label, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.18), { Size = w.Size, Position = w.Position, Rotation = w.Turn }):Play()
+		end
+	end)
+	at(0.26, function()
+		el.MsTitle.Visible = true
+		UITheme.pop(el.MsTitle, 1.6, 0.22)
+	end)
+	at(0.38, function()
+		el.MsName.Visible = true
+		UITheme.pop(el.MsName, 0.5, 0.28)
+	end)
+	at(0.42, function()
+		el.MsNew.Visible = true
+		UITheme.pop(el.MsNew, 0.3, 0.3)
+		if UITheme.wiggle then
+			UITheme.wiggle(el.MsNew, { deg = 12, base = NEW_TILT })
+		end
+	end)
+	for i = 1, n do
+		at(0.45 + 0.3 * i, function()
+			el.MsRewards[i].Visible = true
+			UITheme.pop(el.MsRewards[i], 0.5, 0.3)
 		end)
 	end
 end
 
 function RevealUI.HideMilestone()
 	msToken += 1
-	if el.Milestone then
-		el.Milestone.Visible = false
+	local tok = msToken
+	local ms = el.Milestone
+	if not ms or not ms.Visible then
+		return
 	end
+	if reduced() then
+		ms.Visible = false
+		return
+	end
+	local info = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(el.MsScale, info, { Scale = 0.85 }):Play()
+	TweenService:Create(el.MsPanel, info, { Position = UDim2.fromScale(0.5, 0.42) }):Play()
+	task.delay(0.16, function()
+		if msToken == tok then
+			ms.Visible = false
+		end
+	end)
 end
 
 function RevealUI.Hide()

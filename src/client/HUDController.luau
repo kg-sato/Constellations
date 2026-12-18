@@ -998,7 +998,7 @@ function HUDController.Init(ctx)
 			for _, s in SCREENS do
 				local mod = M[s[2]]
 				if mod and type(mod.Build) == "function" then
-					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build, Layout = mod.Window and mod.Window.Layout, Size = mod.Window and mod.Window.Size, TitleColor = mod.Window and mod.Window.TitleColor, Look = mod.Window and mod.Window.Look }) -- Day 20: a screen's own window shape (ScreenManager)
+					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build, Layout = mod.Window and mod.Window.Layout, Size = mod.Window and mod.Window.Size, TitleColor = mod.Window and mod.Window.TitleColor, Look = mod.Window and mod.Window.Look, Side = mod.Window and mod.Window.Side }) -- Day 20: a screen's own window shape (ScreenManager)
 				end
 			end
 		end

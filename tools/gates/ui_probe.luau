@@ -64,7 +64,12 @@ local function behind(g)
 	return nil -- over the 3D world: the outline rule below still applies
 end
 local function lowContrast(g)
-	local st = g:FindFirstChildOfClass("UIStroke")
+	-- gradient text (UITheme.gradText): an ink label carries the outline and its child "Fill" the colour, so the fill is
+	-- judged against its parent's outline and the ink label not at all
+	if g:FindFirstChild("Fill") then
+		return nil
+	end
+	local st = (if g.Name == "Fill" and g.Parent:IsA("TextLabel") then g.Parent else g):FindFirstChildOfClass("UIStroke")
 	if st and st.Enabled and st.Transparency < 0.3 and st.Thickness >= 0.07 and ratio(st.Color, g.TextColor3) >= 4.5 then
 		return nil
 	end

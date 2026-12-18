@@ -1,0 +1,151 @@
+<!--CONTROLS
+{
+  "inMs":      { "type": "range", "label": "Plate in", "min": 120, "max": 800, "step": 10, "value": 300, "unit": "ms" },
+  "stampMs":   { "type": "range", "label": "Title stamp", "min": 80, "max": 600, "step": 10, "value": 220, "unit": "ms" },
+  "crestMs":   { "type": "range", "label": "Crest drop", "min": 150, "max": 900, "step": 10, "value": 450, "unit": "ms" },
+  "chipGapMs": { "type": "range", "label": "Reward chips apart", "min": 60, "max": 600, "step": 10, "value": 300, "unit": "ms" },
+  "tagGapMs":  { "type": "range", "label": "Pet tags apart", "min": 20, "max": 300, "step": 10, "value": 60, "unit": "ms" },
+  "outMs":     { "type": "range", "label": "Out", "min": 60, "max": 500, "step": 10, "value": 160, "unit": "ms" },
+  "plateTilt": { "type": "range", "label": "Back plate turn", "min": 0, "max": 8, "step": 0.1, "value": 3, "unit": "deg" },
+  "tagTilt":   { "type": "range", "label": "NEW! tag turn", "min": 0, "max": 20, "step": 0.5, "value": 8, "unit": "deg" },
+  "slam":      { "type": "range", "label": "Epic+ slam from", "min": 1, "max": 2, "step": 0.05, "value": 1.45 }
+}
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unlock popups plan (TSR look)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb6e8; font-family: "Fredoka One", "Fredoka", "Baloo 2", "Arial Rounded MT Bold", "Segoe UI Black", "Arial Black", sans-serif; font-weight: 900; user-select: none; }
+  #fit { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 0 0; background: linear-gradient(#5aa6ea, #bfe6ff 58%, #74c862 58%, #4fae4c); }
+  .bars::before, .bars::after { content: ""; position: absolute; left: 0; right: 0; height: 9%; background: #000; }
+  .bars::after { bottom: 0; }
+  .gt { position: relative; display: inline-block; color: transparent; white-space: nowrap; }
+  .gt::before, .gt::after { content: attr(data-t); position: absolute; left: 0; top: 0; }
+  .gt::before { color: var(--o, #070912); -webkit-text-stroke: var(--s, 6px) var(--o, #070912); }
+  .gt::after { background: linear-gradient(var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cap { position: absolute; top: 76px; font-size: 17px; color: #fff; text-shadow: 0 2px 0 #123; opacity: .85; }
+  /* ---- section unlocked ---- */
+  #sec { position: absolute; left: 110px; top: 150px; width: 480px; height: 384px; --ac: #3cdcff; --acl: #b8f4ff; --acd: #0b3f58; }
+  #sec .back { position: absolute; inset: -6px -8px -10px -8px; border-radius: 34px; background: var(--acd); box-shadow: 0 0 0 3px #05070c; }
+  #sec .box { position: absolute; inset: 0; border-radius: 30px; background: linear-gradient(#252c40, #1c212f); box-shadow: 0 0 0 3px #080a10, inset 0 0 0 1.5px rgba(255,255,255,.14); }
+  #sec .banner { position: absolute; left: 16px; right: 16px; top: 16px; height: 176px; border-radius: 22px; overflow: hidden; background: linear-gradient(var(--acl), var(--ac)); box-shadow: 0 0 0 3px #080a10, inset 0 0 0 2px rgba(255,255,255,.6); }
+  .rays { position: absolute; left: 50%; top: 50%; width: 160%; aspect-ratio: 1; background: repeating-conic-gradient(rgba(255,255,255,.34) 0 9deg, transparent 9deg 22.5deg); border-radius: 50%; -webkit-mask: radial-gradient(#000 15%, transparent 66%); mask: radial-gradient(#000 15%, transparent 66%); animation: spin 26s linear infinite; }
+  @keyframes spin { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+  #crest { position: absolute; left: 50%; top: 104px; width: 0; height: 0; }
+  .wing { position: absolute; top: -66px; width: 150px; height: 120px; transform-origin: 0 70%; }
+  .wing i { position: absolute; left: 0; top: 60%; width: 100%; height: 22px; border-radius: 50% 100% 100% 50% / 60% 100% 100% 60%; background: linear-gradient(#fff, #dff2ff); box-shadow: 0 0 0 2.5px #08324a; transform-origin: 0 50%; }
+  .medal { position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; background: linear-gradient(#fff7b0, #ffb52e); box-shadow: 0 0 0 4px #080a10, inset 0 0 0 4px rgba(255,255,255,.75), inset 0 -10px 0 rgba(190,90,0,.35); display: flex; align-items: center; justify-content: center; font-size: 56px; }
+  .medal .gt { --a: #fff; --b: #ffe9a8; --o: #7a3c08; --s: 8px; }
+  #stitle { position: absolute; left: -20px; top: -34px; font-size: 44px; --a: #fff27a; --b: #ffa81c; --o: #3a1c05; --s: 8px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+  .newtag { position: absolute; padding: 3px 16px 5px; border-radius: 12px; background: linear-gradient(#ff7aa2, #f0224f 84%, #8f0f2c 85%); box-shadow: 0 0 0 3px #080a10, inset 0 0 0 1.5px rgba(255,255,255,.55); color: #fff; font-size: 24px; text-shadow: 0 2px 0 #7a0d22; }
+  #sname { position: absolute; left: 0; right: 0; top: 204px; text-align: center; font-size: 46px; }
+  #sname .gt { --a: #fff; --b: var(--acl); --o: var(--acd); --s: 8px; }
+  .chip { position: absolute; left: 60px; right: 60px; height: 42px; border-radius: 14px; background: linear-gradient(#171c2c, #131827); box-shadow: 0 0 0 2.5px #080a10, inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; font-size: 21px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .chip b { width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(var(--acl), var(--ac)); box-shadow: 0 0 0 2px #080a10; }
+  /* ---- pet unlocked ---- */
+  #petzone { position: absolute; left: 690px; top: 150px; width: 500px; height: 430px; }
+  #petzone .pet { position: absolute; left: 0; right: 0; top: 60px; text-align: center; font-size: 170px; filter: drop-shadow(0 10px 0 rgba(0,0,0,.2)); }
+  #pp { position: absolute; left: 20px; top: 290px; width: 460px; height: 124px; --c: #ffc428; --cl: #ffe89a; --cd: #5a2e06; }
+  #pp .back { position: absolute; inset: -4px -7px -9px -7px; border-radius: 34px; background: var(--cd); box-shadow: 0 0 0 3px #05070c; }
+  #pp .plate { position: absolute; inset: 0; border-radius: 30px; overflow: hidden; background: linear-gradient(var(--cl), var(--c)); box-shadow: 0 0 0 3.5px #080a10, inset 0 0 0 2px rgba(255,255,255,.65); }
+  #pp .sheen { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); background-size: 300% 100%; background-position: 150% 0; }
+  #pname { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-size: 50px; }
+  #pname .gt { --a: #fff; --b: #fff3cf; --o: var(--cd); --s: 9px; }
+  .tag { position: absolute; height: 36px; padding: 0 16px; border-radius: 13px; background: linear-gradient(#171c2c, #131827); box-shadow: 0 0 0 2.5px #080a10, inset 0 0 0 1px rgba(255,255,255,.14); display: flex; align-items: center; font-size: 21px; gap: 8px; }
+  #odds .gt { --a: #fff696; --b: #ffa81c; --s: 5px; }
+  .feather { position: absolute; width: 22px; height: 9px; border-radius: 50% 100% 100% 50%; background: #fff; }
+</style>
+</head>
+<body>
+<div id="fit" class="bars">
+  <div class="cap" style="left:110px">SECTION UNLOCKED · the reveal's first-time section card</div>
+  <div class="cap" style="left:690px">PET UNLOCKED · the name plate under a revealed pet</div>
+  <div id="sec">
+    <div class="back"></div>
+    <div class="box"></div>
+    <div class="banner"><div class="rays"></div></div>
+    <div id="crest">
+      <div class="wing" id="wl" style="left:-36px"></div><div class="wing" id="wr" style="left:36px"></div>
+      <div class="medal"><span class="gt" data-t="III">III</span></div>
+    </div>
+    <div id="stitle" class="gt" data-t="Section Unlocked!">Section Unlocked!</div>
+    <div class="newtag" id="snew" style="right:-22px;top:2px">NEW!</div>
+    <div id="sname"><span class="gt" data-t="THUNDER SPIRE">THUNDER SPIRE</span></div>
+    <div class="chip" style="top:268px"><b></b>Next drop Rare+</div>
+    <div class="chip" style="top:320px"><b></b>Auto-Delete unlocked</div>
+  </div>
+  <div id="petzone">
+    <div class="pet">🐷</div>
+    <div id="pp">
+      <div class="back"></div>
+      <div class="plate"><div class="rays" style="width:120%"></div><div class="sheen"></div></div>
+      <div id="pname"><span class="gt" data-t="BALLOON PIGLET">BALLOON PIGLET</span></div>
+      <div class="tag" id="rar" style="left:18px;top:-20px"><span style="color:#ffd76a">GIANT</span><span style="color:#ffc428">LEGENDARY</span></div>
+      <div class="tag" id="odds" style="left:166px;top:104px"><span class="gt" data-t="1 in 1K">1 in 1K</span></div>
+      <div class="newtag" id="pnew" style="right:-18px;top:-22px">NEW!</div>
+    </div>
+  </div>
+</div>
+<script>
+// Target for RevealUI's two unlock popups (docs/PETS_SCREEN_PLAN.md section 6). window.P is read live.
+const DEF = { inMs: 300, stampMs: 220, crestMs: 450, chipGapMs: 300, tagGapMs: 60, outMs: 160, plateTilt: 3, tagTilt: 8, slam: 1.45 };
+const P = (k) => (window.P && window.P[k] !== undefined ? Number(window.P[k]) : DEF[k]);
+const $ = (id) => document.getElementById(id), Q = (s) => [...document.querySelectorAll(s)];
+const cl = (x) => Math.min(1, Math.max(0, x));
+const back = (x, c = 1.9) => { x = cl(x); const y = x - 1; return 1 + (c + 1) * y * y * y + c * y * y; };
+const ease = (x) => 1 - Math.pow(1 - cl(x), 3);
+for (const [id, side] of [['wl', -1], ['wr', 1]]) for (let i = 0; i < 6; i++) {
+  const f = document.createElement('i'), k = i / 5;
+  f.style.width = 100 - 44 * k + '%';
+  f.style.transform = `rotate(${-70 + 96 * k}deg)`;
+  $(id).appendChild(f);
+  $(id).style.transform = `scaleX(${side})`;
+}
+const feathers = [];
+for (let i = 0; i < 10; i++) { const f = document.createElement('div'); f.className = 'feather'; $('pp').appendChild(f); feathers.push(f); }
+const CYCLE = 7600, SEC_HOLD = 3300, PET_AT = 3700, PET_HOLD = 3300;
+function frame(now) {
+  const s = Math.min(innerWidth / 1280, innerHeight / 720);
+  $('fit').style.transform = `scale(${s}) translate(-50%, -50%)`;
+  const t = now % CYCLE;
+  // ---- section: back plate swings in, the box follows, the crest drops and its wings unfold, the title stamps
+  const out = cl((t - SEC_HOLD) / P('outMs')), vis = t < SEC_HOLD + P('outMs');
+  const sec = $('sec'); sec.style.visibility = vis ? 'visible' : 'hidden';
+  sec.style.transform = `translateY(${-30 * out}px) scale(${1 - 0.15 * out})`; sec.style.opacity = 1 - out;
+  const a = t / P('inMs');
+  sec.querySelector('.back').style.transform = `rotate(${-12 + (12 - P('plateTilt')) * ease(a)}deg) scale(${0.6 + 0.4 * back(a)})`;
+  for (const q of ['.box', '.banner']) sec.querySelector(q).style.transform = `scale(${0.6 + 0.4 * back(a - 0.17)})`;
+  sec.querySelector('.box').style.opacity = sec.querySelector('.banner').style.opacity = cl((a - 0.17) * 4);
+  const c = (t - 120) / P('crestMs');
+  $('crest').style.transform = `translateY(${-160 * (1 - back(c, 2.6))}px)`; $('crest').style.opacity = cl(c * 4);
+  for (const [id, side] of [['wl', -1], ['wr', 1]]) $(id).style.transform = `scaleX(${side * (0.15 + 0.85 * back((t - 300) / 380, 2.2))}) rotate(${Math.sin(now / 520) * 3}deg)`;
+  const st = (t - 260) / P('stampMs');
+  $('stitle').style.transform = `rotate(-3deg) scale(${1.6 - 0.6 * ease(st)})`; $('stitle').style.opacity = cl(st * 3);
+  $('snew').style.transform = `rotate(${P('tagTilt') + 12 * Math.sin(cl((t - 560) / 500) * Math.PI * 3) * (1 - cl((t - 560) / 500))}deg) scale(${back((t - 420) / 260)})`;
+  $('sname').style.transform = `scale(${back((t - 380) / 280)})`;
+  Q('#sec .chip').forEach((ch, i) => { const k = (t - 750 - i * P('chipGapMs')) / 260; ch.style.transform = `scale(${0.5 + 0.5 * back(k)})`; ch.style.opacity = cl(k * 4); });
+  // ---- pet: the plate slams, its back plate lags, tags pop, sheen, feathers for a NEW pet
+  const u = t - PET_AT, pout = cl((u - PET_HOLD) / 120), pp = $('pp');
+  pp.style.visibility = u > 0 && pout < 1 ? 'visible' : 'hidden';
+  const pin = u / P('inMs');
+  pp.style.transform = `scale(${(P('slam') - (P('slam') - 1) * ease(pin * 1.4)) * (1 - 0.3 * pout)})`; pp.style.opacity = cl(pin * 5) * (1 - pout);
+  pp.querySelector('.back').style.transform = `rotate(${-P('plateTilt') * back((u - 60) / 320, 3)}deg)`;
+  const g = P('tagGapMs');
+  $('rar').style.transform = `rotate(-4deg) scale(${back((u - 80) / 240)})`;
+  $('odds').style.transform = `scale(${back((u - 80 - g) / 240)})`;
+  $('pnew').style.transform = `rotate(${P('tagTilt') + 12 * Math.sin(cl((u - 80 - 2 * g - 240) / 500) * Math.PI * 3) * (1 - cl((u - 80 - 2 * g - 240) / 500))}deg) scale(${back((u - 80 - 2 * g) / 260)})`;
+  pp.querySelector('.sheen').style.backgroundPosition = `${150 - 200 * cl((u - 250) / 700)}% 0`;
+  feathers.forEach((f, i) => {
+    const k = cl((u - 80 - 2 * g) / 1100), ang = i / feathers.length * 6.283 + 0.4, r = 70 * ease(k * 3);
+    f.style.left = 430 + Math.cos(ang) * r * 1.4 + 'px'; f.style.top = -12 + Math.sin(ang) * r + 90 * k * k + 'px';
+    f.style.transform = `rotate(${ang * 57 + k * 260}deg)`; f.style.opacity = k > 0 ? 1 - k : 0;
+    f.style.background = i % 3 ? '#ffe89a' : '#fff';
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

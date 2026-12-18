@@ -209,13 +209,25 @@ function ScreenManager.Open(name, args)
 	-- are shares of the screen (def.Size = { W, H } of the panel; default 0.76 x 0.66), with no pixel caps, so big
 	-- monitors get big windows; a short touch screen gets the whole safe area.
 	local full = def.Layout == "Full"
+	local tsr = def.Look == "TSR"
 	local share = def.Size or { 0.76, 0.66 }
 	local topPx = if small then math.max(52, mt.H * 0.13) else math.max(56, mt.H * 0.085)
 	local gap = topPx * 0.14
 	local winW = if small then mt.W * 0.97 elseif full then mt.W * 0.88 else mt.W * share[1]
 	local contentH = if small then mt.H * 0.97 - topPx - gap elseif full then mt.H * 0.9 - topPx - gap else mt.H * share[2]
 	local winH = topPx + gap + contentH
-	local window = UITheme.frame(dim, { Name = "Window", Transparency = 1, Size = UDim2.fromScale(winW / mt.W, winH / mt.H), ZIndex = 2 })
+	-- Day 22 (owner: the Pets menu "so squished vertically"): def.Side = a tall card beside the panel, outside it, as
+	-- TSR-05's stat card (api.Side, its px in Dims.SW / Dims.SH). { Aspect = w / h } makes it as tall as the window on
+	-- every screen, phones too (the panel gives it the room); a number is a share of the screen's width, not on phones.
+	local sideAspect = if type(def.Side) == "table" then tonumber(def.Side.Aspect) else nil
+	local sideW = if full then 0 elseif sideAspect then winH * sideAspect elseif small then 0 else mt.W * (tonumber(def.Side) or 0)
+	local sideGap = if sideW > 0 then mt.W * 0.022 else 0 -- clear of the X hanging over the panel's corner
+	if sideAspect and sideW > 0 then
+		winW = math.min(winW, mt.W * 0.97 - sideGap - sideW)
+	end
+	local totalW = winW + sideGap + sideW
+	local mainX = winW / totalW
+	local window = UITheme.frame(dim, { Name = "Window", Transparency = 1, Size = UDim2.fromScale(totalW / mt.W, winH / mt.H), ZIndex = 2 })
 	local openScale = Instance.new("UIScale")
 	openScale.Name = "OpenScale"
 	openScale.Parent = window
@@ -224,7 +236,7 @@ function ScreenManager.Open(name, args)
 
 	-- the top bar: title, tabs area, X (all in window shares)
 	local topH = topPx / winH
-	local top = UITheme.frame(window, { Name = "TopBar", Transparency = 1, Size = UDim2.fromScale(1, topH), Position = UDim2.fromScale(0.5, topH / 2), ZIndex = 4 })
+	local top = UITheme.frame(window, { Name = "TopBar", Transparency = 1, Size = UDim2.fromScale(mainX, topH), Position = UDim2.fromScale(mainX / 2, topH / 2), ZIndex = 4 })
 	local function titleCase(t)
 		return (string.gsub(string.lower(t), "(%a)(%a*)", function(f, r)
 			return string.upper(f) .. r
@@ -233,16 +245,17 @@ function ScreenManager.Open(name, args)
 	local titleText = titleCase(def.Title or name)
 	local titleW = math.min(0.34, (#titleText * 0.56 * topPx * 0.82 + topPx * 0.2) / winW)
 	-- Day 20 (owner: "Yes, follow TSR"): def.Look = "TSR" gives Tap Simulator REBORN's window: a bigger cyan gradient
-	-- title that leans and hangs over the panel's top edge, the X turned the other way, a solid navy panel
-	local tsr = def.Look == "TSR"
+	-- title that hangs over the panel's top edge, the X turned on its corner, a solid navy panel on a darker turned plate.
+	-- Measured on TSR-05 (docs/PETS_SCREEN_PLAN.md): the title stands upright, half of it above the panel; the X is
+	-- turned 8.4 degrees with its centre near the panel's corner; the panel starts under the middle of the title bar.
 	if tsr then
 		titleW = math.min(0.42, titleW * 1.35)
 	end
 	local title = UITheme.label(top, { Name = "Title", Text = titleText, Color = def.TitleColor or UITheme.Colors.White, Size = UDim2.fromScale(titleW, 0.92), Position = UDim2.fromScale(titleW / 2, 0.5), XAlign = Enum.TextXAlignment.Left, ZIndex = 5, Stroke = 0.13, MaxText = 140 })
 	if tsr then
 		title.Size = UDim2.fromScale(titleW, 1.3)
-		title.Position = UDim2.fromScale(titleW / 2 - 0.005, 0.74)
-		title.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"): was -5
+		title.Position = UDim2.fromScale(titleW / 2 - 0.005, 0.56)
+		title.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"): was -5; TSR-05's stands upright too
 	end
 	if UITheme.shadowText then
 		UITheme.shadowText(title, { Offset = 0.03, Alpha = 0.2 }) -- Day 21 (owner: shadows on top of UIs overwhelming): was 0.06 / 0.55
@@ -250,10 +263,15 @@ function ScreenManager.Open(name, args)
 	if tsr and UITheme.gradText then
 		UITheme.gradText(title, "Cyan")
 	end
-	local xs = topPx * 0.82 / winW
+	local xk = if small then math.clamp(UITheme.TOUCH_PX / topPx, 0.82, 0.96) else 0.82 -- a full 46 px tap on a phone's 52 px bar
+	local xs = topPx * xk / winW
+	-- TSR-05: the X hangs 30 % over the panel's corner, into the gap before the side card or the free edge of the screen,
+	-- never past it (a phone's full-width window leaves about 13 px)
+	local xOver = if tsr then math.max(0, math.min(topPx * xk * 0.3, (if sideW > 0 then sideGap else (mt.W - totalW) / 2) - 3 - topPx * xk * 0.07)) else 0 -- 0.07: its turned corner
 	local tabsArea = UITheme.frame(top, { Name = "TabsArea", Transparency = 1, Size = UDim2.fromScale(math.max(0.05, 1 - titleW - xs - 0.04), 0.72), Position = UDim2.fromScale(titleW + 0.015 + (1 - titleW - xs - 0.04) / 2, 0.5), ZIndex = 5 })
-	local holder = UITheme.frame(top, { Name = "CloseHolder", Transparency = 1, ZIndex = 6, Size = UDim2.fromScale(xs, 0.82), Position = UDim2.fromScale(1 - xs / 2, 0.5) })
-	-- Day 21: the X stands upright too (was Rotation 8 on TSR windows)
+	local holder = UITheme.frame(top, { Name = "CloseHolder", Transparency = 1, ZIndex = 6, Size = UDim2.fromScale(xs, xk), Position = UDim2.fromScale(1 - xs / 2 + xOver / winW, 0.5) })
+	local xTurn = if tsr then 8.4 else 0 -- Day 22: TSR's X is the one turned piece of the bar (Day 21 had stood it upright)
+	holder.Rotation = xTurn
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
 		Size = UDim2.fromScale(1, 1),
@@ -265,16 +283,28 @@ function ScreenManager.Open(name, args)
 		end,
 	})
 
-	local contentY = (topPx + gap + contentH / 2) / winH
-	local panel = if full then UITheme.frame(window, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2 })
-		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(1, contentH / winH), Position = UDim2.fromScale(0.5, contentY), ZIndex = 2, Corner = 0.04, Alpha = if tsr then 0.03 else nil, Tint = if tsr then Color3.fromRGB(30, 34, 58) else nil })
-	if not full then
+	local raise = if tsr and not full then gap + topPx * 0.5 else 0 -- the body keeps its place; only the panel grows up
+	local panelH = contentH + raise
+	local panelY = (topPx + gap - raise + panelH / 2) / winH
+	local panel = if full then UITheme.frame(window, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(mainX, panelH / winH), Position = UDim2.fromScale(mainX / 2, panelY), ZIndex = 2 })
+		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(mainX, panelH / winH), Position = UDim2.fromScale(mainX / 2, panelY), ZIndex = 2, Corner = 0.04, Alpha = if tsr then 0 else nil, Tint = if tsr then Color3.fromHex("#252C40") else nil })
+	local plate = nil
+	if tsr and not full then
+		-- TSR-05 / TSR-01: a near-black edge with a faint light line inside it, and a darker plate behind the box, turned a
+		-- little, in place of a soft shadow
+		UITheme.outline(panel, { LightAlpha = 0.14 })
+		plate = UITheme.frame(window, { Name = "PanelBack", Color = Color3.fromHex("#0E111B"), Size = UDim2.fromScale(mainX * 1.012, panelH / winH * 1.03), Position = UDim2.fromScale(mainX / 2 - mainX * 0.004, panelY + 0.012), ZIndex = 1 })
+		UITheme.corner(plate, 0.045)
+		plate.Rotation = -1.4
+		plate:SetAttribute("Bleed", true) -- a turned back plate: on a phone its corner may pass the safe area (ui_probe skips it)
+	elseif not full then
 		UITheme.shadow(panel, { Drop = 0.012, Alpha = 0.24, Edge = 0.08 }) -- Day 21 (owner: shadows overwhelming): was 0.025 / 0.55 / 0.12
 	end
 	panel.Active = true
 	local pad = if full then 0 else math.min(winW, contentH) * 0.035
-	local body = UITheme.frame(panel, { Name = "Body", Transparency = 1, Size = UDim2.fromScale(1 - 2 * pad / winW, 1 - 2 * pad / contentH), ZIndex = panel.ZIndex + 2 })
+	local body = UITheme.frame(panel, { Name = "Body", Transparency = 1, Size = UDim2.fromScale(1 - 2 * pad / winW, (contentH - 2 * pad) / panelH), Position = UDim2.fromScale(0.5, (raise + contentH / 2) / panelH), ZIndex = panel.ZIndex + 2 })
 
+	local side = if sideW > 0 then UITheme.frame(window, { Name = "Side", Transparency = 1, Size = UDim2.fromScale(sideW / totalW, 1), Position = UDim2.fromScale((winW + sideGap + sideW / 2) / totalW, 0.5), ZIndex = 3 }) else nil
 	entry = { Name = name, Dim = dim, Panel = panel, Window = window, Close = closeBtn, PrevSelected = GuiService.SelectedObject }
 	current = entry
 
@@ -289,7 +319,8 @@ function ScreenManager.Open(name, args)
 		-- W / H: the body in px; PW / PH: the panel in px; HH: the top bar's height in px; TabsArea: the frame the
 		-- screen's tabs go in, and Tabs = { X0, W, CY, H } the same area in body px (Kit.headTabs)
 		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1), PW = winW, PH = contentH, Phone = small, HH = topPx,
-			TabsArea = tabsArea, Tabs = { X0 = tabsX0, W = tabsW, CY = tabsCY, H = topPx * 0.72 }, Full = full },
+			TabsArea = tabsArea, Tabs = { X0 = tabsX0, W = tabsW, CY = tabsCY, H = topPx * 0.72 }, Full = full, SW = sideW, SH = winH },
+		Side = side,
 		IsCurrent = function()
 			return current == entry
 		end,
@@ -330,6 +361,10 @@ function ScreenManager.Open(name, args)
 	if not (UITheme.Motion and UITheme.Motion.reduced) and UITheme.spring then
 		openScale.Scale = 0.86
 		UITheme.spring.set(openScale, 1, 2.5)
+		if plate then
+			plate.Rotation = -7
+			TweenService:Create(plate, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = -1.4 }):Play()
+		end
 		task.delay(0.12, function()
 			if current == entry then
 				UITheme.sheen(panel, 1.1)
@@ -357,7 +392,7 @@ function ScreenManager.Open(name, args)
 		if UITheme.wiggle then
 			task.delay(0.16, function()
 				if current == entry and holder.Parent then
-					UITheme.wiggle(holder, { deg = 9, base = 0 })
+					UITheme.wiggle(holder, { deg = 9, base = xTurn })
 				end
 			end)
 		end

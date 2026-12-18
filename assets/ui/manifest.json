@@ -228,5 +228,20 @@
   "file": "icon_cash.png",
   "name": "icon_cash",
   "use": "Money icon (Day 20): green bill stack and a green $ coin; replaces icon_stardust for the money everywhere."
+ },
+ {
+  "file": "ui_card3d_back.png",
+  "name": "ui_card3d_back",
+  "use": "Tilted 3D side card (Kit.card3D): the dark edge and the slab's side walls, light grey; tint with ImageColor3."
+ },
+ {
+  "file": "ui_card3d_face.png",
+  "name": "ui_card3d_face",
+  "use": "Tilted 3D side card: the face, flat white; a UIGradient on the ImageLabel is the fill; also the sheen's mask."
+ },
+ {
+  "file": "ui_card3d_detail.png",
+  "name": "ui_card3d_detail",
+  "use": "Tilted 3D side card: inside line, top gloss, corner shade and a faint wing pair over the face; never tinted."
  }
 ]

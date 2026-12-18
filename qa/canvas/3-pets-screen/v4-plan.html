@@ -1,0 +1,241 @@
+<!--CONTROLS
+{
+  "tilt":    { "type": "range", "label": "Card tilt (top edge)", "min": 0, "max": 12, "step": 0.1, "value": 6.2, "unit": "deg" },
+  "thick":   { "type": "range", "label": "Card thickness", "min": 0, "max": 0.08, "step": 0.002, "value": 0.032 },
+  "lean":    { "type": "range", "label": "Lean to the mouse", "min": 0, "max": 3, "step": 0.1, "value": 0.8, "unit": "deg" },
+  "openMs":  { "type": "range", "label": "Open", "min": 120, "max": 800, "step": 10, "value": 300, "unit": "ms" },
+  "flipMs":  { "type": "range", "label": "Card flip-in", "min": 150, "max": 900, "step": 10, "value": 300, "unit": "ms" },
+  "fillMs":  { "type": "range", "label": "Stat meter fill", "min": 150, "max": 1500, "step": 10, "value": 500, "unit": "ms" },
+  "countMs": { "type": "range", "label": "Money count-up", "min": 150, "max": 2000, "step": 10, "value": 750, "unit": "ms" },
+  "hover":   { "type": "range", "label": "Tile hover scale", "min": 1, "max": 1.2, "step": 0.01, "value": 1.07 },
+  "bobMs":   { "type": "range", "label": "Idle bob period", "min": 1200, "max": 7000, "step": 100, "value": 3200, "unit": "ms" },
+  "sheenMs": { "type": "range", "label": "Sheen every", "min": 1500, "max": 10000, "step": 100, "value": 4500, "unit": "ms" }
+}
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pets screen plan (TSR look)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb6e8; font-family: "Fredoka One", "Fredoka", "Baloo 2", "Arial Rounded MT Bold", "Segoe UI Black", "Arial Black", sans-serif; font-weight: 900; user-select: none; }
+  #fit { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 0 0; }
+  #world { position: absolute; inset: 0; background: linear-gradient(#7cc4f2, #bfe6ff 55%, #7ed06a 55%, #4fae4c); filter: blur(7px) brightness(.62); }
+  .gt { position: relative; display: inline-block; color: transparent; white-space: nowrap; }
+  .gt::before, .gt::after { content: attr(data-t); position: absolute; left: 0; top: 0; }
+  .gt::before { color: var(--o, #070912); -webkit-text-stroke: var(--s, 6px) var(--o, #070912); }
+  .gt::after { background: linear-gradient(var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #win { position: absolute; left: 86px; top: 92px; width: 1108px; height: 560px; transform-origin: 50% 55%; }
+  #plate { position: absolute; left: -8px; top: 28px; width: 706px; height: 540px; border-radius: 26px; background: #0d101a; transform: rotate(-1.4deg); transform-origin: 30% 60%; }
+  #panel { position: absolute; left: 0; top: 30px; width: 691px; height: 526px; border-radius: 24px; background: linear-gradient(#252c40, #1c212f); box-shadow: 0 0 0 3px #080a10, inset 0 0 0 1.5px rgba(255,255,255,.13); }
+  #title { position: absolute; left: 26px; top: -14px; font-size: 70px; line-height: 1; --a: #9bf7ff; --b: #2896ff; --o: #0a1b3d; --s: 9px; filter: drop-shadow(0 0 10px rgba(40,170,255,.55)); }
+  .well { background: linear-gradient(#171c2c, #131827); box-shadow: 0 0 0 2.5px #080a10, inset 0 0 0 1px rgba(255,255,255,.12); border-radius: 14px; color: #fff; display: flex; align-items: center; justify-content: center; }
+  #sort { position: absolute; left: 212px; top: 8px; height: 44px; padding: 0 16px; font-size: 19px; gap: 8px; }
+  #x { position: absolute; left: 652px; top: -6px; width: 62px; height: 62px; border-radius: 16px; background: linear-gradient(#ff7a80, #e12a44 80%, #8f1028 81%); box-shadow: 0 0 0 3.5px #080a10, inset 0 0 0 2px rgba(255,255,255,.5); color: #fff; font-size: 38px; display: flex; align-items: center; justify-content: center; transform: rotate(8.4deg); text-shadow: 0 2px 0 #7a0d22; }
+  #grid { position: absolute; left: 18px; top: 66px; width: 655px; height: 444px; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 93.5px; grid-auto-flow: dense; overflow: hidden; border-radius: 16px; }
+  .cell { display: flex; align-items: center; justify-content: center; }
+  .hero { grid-column: span 2; grid-row: span 2; }
+  .tile { position: relative; width: 92%; height: 92%; border-radius: 15%; overflow: hidden; box-shadow: 0 0 0 3px var(--e), inset 0 0 0 1.5px rgba(255,255,255,.6); background: linear-gradient(var(--t), var(--c)); cursor: pointer; transition: transform .16s cubic-bezier(.3,1.6,.5,1); }
+  .tile.sel { box-shadow: 0 0 0 4px #fff, 0 0 14px 4px rgba(255,255,255,.55); }
+  .rays { position: absolute; left: 50%; top: 46%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%); background: repeating-conic-gradient(rgba(255,255,255,.26) 0 9deg, transparent 9deg 22.5deg); border-radius: 50%; -webkit-mask: radial-gradient(#000 20%, transparent 68%); mask: radial-gradient(#000 20%, transparent 68%); animation: spin 70s linear infinite; }
+  @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  .pet { position: absolute; left: 0; right: 0; top: 8%; text-align: center; font-size: 46px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.25)); }
+  .hero .pet { font-size: 104px; top: 20%; }
+  .money { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font-size: 19px; }
+  .hero .money { font-size: 32px; }
+  .money .gt { --a: #c8ff8c; --b: #37cd46; --s: 5px; }
+  .pname { position: absolute; left: 0; right: 0; top: 13%; text-align: center; font-size: 15px; }
+  .pname .gt { --a: #fff; --b: #c8daf5; --s: 4px; }
+  .pen { position: absolute; right: 6%; top: 6%; font-size: 12px; padding: 2px 8px; border-radius: 9px; background: linear-gradient(#6cc9eb, #3695e8); box-shadow: 0 0 0 2px #080a10; color: #fff; }
+  #bar { position: absolute; left: 0; top: 520px; width: 691px; height: 58px; }
+  #best { position: absolute; left: -14px; top: 0; width: 196px; height: 62px; border-radius: 18px; background: linear-gradient(#b6ff3a, #4cd61e 84%, #1c7a12 85%); box-shadow: 0 0 0 3.5px #080a10, inset 0 0 0 2px rgba(255,255,255,.55); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  #best .gt { --a: #fff; --b: #e6ffd0; --s: 6px; }
+  #tools { position: absolute; left: 196px; top: 8px; width: 150px; height: 46px; gap: 14px; font-size: 24px; }
+  #count { position: absolute; left: 392px; top: 8px; width: 286px; height: 46px; gap: 10px; font-size: 22px; }
+  #cardWrap { position: absolute; left: 724px; top: -26px; width: 372px; height: 620px; transform-origin: 50% 50%; }
+  .layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 26px; }
+  #face { overflow: visible; }
+  #fill { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; background: linear-gradient(var(--t), var(--c)); }
+  #fill::after { content: ""; position: absolute; inset: 9px; border-radius: 19px; box-shadow: inset 0 0 0 2.5px rgba(255,255,255,.5); }
+  #vig { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 34%, transparent 45%, rgba(0,0,0,.42)), linear-gradient(rgba(255,255,255,.2), transparent 24%); }
+  #sheen { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.4) 50%, transparent 60%); background-size: 300% 100%; background-position: 150% 0; }
+  #cname { position: absolute; left: 0; right: 0; top: 2.5%; text-align: center; font-size: 30px; }
+  #cname .gt { --a: #fff; --b: #d2e0f8; --s: 6px; }
+  #stars { position: absolute; left: 25%; width: 50%; top: 9.6%; height: 4.4%; border-radius: 20px; background: rgba(8,10,16,.45); color: #ffe033; font-size: 17px; display: flex; align-items: center; justify-content: center; letter-spacing: 3px; }
+  #cpet { position: absolute; left: -6%; width: 112%; top: 15%; height: 32%; display: flex; align-items: center; justify-content: center; font-size: 150px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)); }
+  #crar { position: absolute; left: 28%; width: 44%; top: 48%; height: 5%; border-radius: 20px; box-shadow: 0 0 0 2.5px #080a10, inset 0 0 0 1.5px rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+  #stats { position: absolute; left: 6%; width: 88%; top: 54.5%; height: 23.5%; border-radius: 18px; background: rgba(8,10,18,.52); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); }
+  .row { position: absolute; left: 4%; width: 92%; height: 33.3%; }
+  .row .ic { position: absolute; left: 0; top: 8%; font-size: 21px; }
+  .row .lb { position: absolute; left: 12%; top: 10%; font-size: 13px; color: #c3cbe6; }
+  .row .val { position: absolute; right: 0; top: 0; font-size: 23px; }
+  .meter { position: absolute; left: 12%; right: 0; bottom: 12%; height: 9px; border-radius: 6px; background: #09345c; box-shadow: 0 0 0 1.5px #080a10; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(var(--a), var(--b)); }
+  .pips { position: absolute; left: 12%; bottom: 12%; width: 46%; height: 11px; display: flex; gap: 5px; }
+  .pips b { flex: 1; border-radius: 5px; background: #09345c; box-shadow: 0 0 0 1.5px #080a10; transition: background .2s; }
+  .pips b.on { background: linear-gradient(#9bf7ff, #2896ff); }
+  .btn { position: absolute; height: 7.6%; border-radius: 15px; box-shadow: 0 0 0 3px #080a10, inset 0 0 0 1.5px rgba(255,255,255,.5); display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  #hint { position: absolute; right: 14px; bottom: 8px; color: #fff; font-size: 14px; opacity: .8; text-shadow: 0 1px 0 #000; }
+</style>
+</head>
+<body>
+<div id="fit">
+  <div id="world"></div>
+  <div id="win">
+    <div id="plate"></div>
+    <div id="panel"></div>
+    <div id="title" class="gt" data-t="Pets">Pets</div>
+    <div id="sort" class="well">⇅ MONEY/S</div>
+    <div id="x">X</div>
+    <div id="grid"></div>
+    <div id="bar">
+      <div id="best"><span class="gt" data-t="Place Best">Place Best</span></div>
+      <div id="tools" class="well">🗑️ <span style="font-size:15px;color:#6cc9eb">AUTO</span> 🔒</div>
+      <div id="count" class="well">🐾 4/4 <span style="opacity:.3">|</span> 🎒 11/50</div>
+    </div>
+    <div id="cardWrap">
+      <div id="slab"></div>
+      <div id="face" class="layer">
+        <div id="fill"><div class="rays" style="width:150%;top:31%"></div><div id="vig"></div><div id="sheen"></div></div>
+        <div id="cname"><span class="gt" id="cnameT" data-t=""></span></div>
+        <div id="stars"></div>
+        <div id="cpet"></div>
+        <div id="crar"></div>
+        <div id="stats">
+          <div class="row" style="top:2%"><span class="ic">💵</span><span class="lb">MONEY / S</span><span class="val"><span class="gt" id="vMoney" style="--a:#c8ff8c;--b:#37cd46;--s:5px" data-t=""></span></span><div class="meter"><i id="mMoney" style="--a:#b6ff3a;--b:#3ccf2a"></i></div></div>
+          <div class="row" style="top:34%"><span class="ic">🍀</span><span class="lb">ODDS</span><span class="val"><span class="gt" id="vOdds" style="--a:#fff696;--b:#ffa81c;--s:5px" data-t=""></span></span><div class="meter"><i id="mOdds" style="--a:#fff27a;--b:#ffa81c"></i></div></div>
+          <div class="row" style="top:66%"><span class="ic">🐾</span><span class="lb">SIZE</span><span class="val"><span class="gt" id="vSize" style="--a:#9bf7ff;--b:#2896ff;--s:5px" data-t=""></span></span><div class="pips"><b></b><b></b><b></b></div></div>
+        </div>
+        <div class="btn" style="left:6%;width:42.5%;top:79.8%;background:linear-gradient(#6cc9eb,#3695e8 84%,#1a4f8a 85%)">PLACE IN PEN</div>
+        <div class="btn" style="left:51.5%;width:42.5%;top:79.8%;background:linear-gradient(#c682fa,#9b4fe6 84%,#55208c 85%)">MERGE 2/3</div>
+        <div class="btn" style="left:6%;width:42.5%;top:88.8%;background:linear-gradient(#55545c,#46444f 84%,#26252c 85%)">LOCK</div>
+        <div class="btn" style="left:51.5%;width:42.5%;top:88.8%;background:linear-gradient(#ee4a5e,#c21f3f 84%,#6e1024 85%)">DELETE</div>
+      </div>
+    </div>
+  </div>
+  <div id="hint">click a pet · sliders retune it · loops by itself</div>
+</div>
+<script>
+// Target for the Pets screen (docs/PETS_SCREEN_PLAN.md). The host supplies window.P; read live so sliders retune at once.
+const DEF = { tilt: 6.2, thick: 0.032, lean: 0.8, openMs: 300, flipMs: 300, fillMs: 500, countMs: 750, hover: 1.07, bobMs: 3200, sheenMs: 4500 };
+const P = (k) => (window.P && window.P[k] !== undefined ? Number(window.P[k]) : DEF[k]);
+const $ = (id) => document.getElementById(id);
+const RAR = { Mythic: ['#ff9ccb', '#e4307f', '#5c0d34', 6], Legendary: ['#ffd76a', '#f08a12', '#5e3206', 5], Epic: ['#d9a2ff', '#9347e0', '#3a1466', 4], Rare: ['#8fd2ff', '#2f7fe8', '#0f3270', 3], Uncommon: ['#a8f58a', '#35b84a', '#0f4d1c', 2], Common: ['#eef0f6', '#aeb4c4', '#3d4252', 1] };
+const PETS = [
+  ['Storm Dragon', '🐉', 'Mythic', 8400, 12000, 1, 1], ['Lightning Griffin', '🦅', 'Epic', 3500, 900, 2, 1], ['Rainbow Pegasus', '🦄', 'Legendary', 2700, 2400, 0, 1], ['Thunder Owl', '🦉', 'Rare', 420, 60, 2, 1],
+  ['Balloon Piglet', '🐷', 'Legendary', 269, 1000, 0, 0], ['Prism Fox', '🦊', 'Uncommon', 45, 12, 1, 0], ['Spark Wolf', '🐺', 'Rare', 12, 40, 0, 0], ['Sky Chick', '🐥', 'Common', 9, 2, 1, 0],
+  ['Wind Bunny', '🐰', 'Uncommon', 5, 8, 0, 0], ['Cloud Puppy', '🐶', 'Common', 3, 2, 0, 0], ['Sky Chick', '🐤', 'Common', 1, 2, 0, 0], ['Star Hamster', '🐹', 'Rare', 30, 50, 0, 0], ['Moon Rabbit', '🐇', 'Epic', 160, 400, 0, 0],
+];
+const SIZES = [['NORMAL', 1], ['GIANT', 1.75], ['COLOSSAL', 2.5]];
+const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(Math.round(n)));
+const gt = (el, t) => { el.textContent = t; el.dataset.t = t; };
+const grid = $('grid');
+PETS.forEach((p, i) => {
+  const r = RAR[p[2]], cell = document.createElement('div');
+  cell.className = 'cell' + (p[6] ? ' hero' : '');
+  cell.innerHTML = `<div class="tile" style="--t:${r[0]};--c:${r[1]};--e:${r[2]}"><div class="rays"></div>${p[6] ? `<div class="pname"><span class="gt" data-t="${p[0]}">${p[0]}</span></div><div class="pen">P${i + 1}</div>` : ''}<div class="pet">${p[1]}</div><div class="money"><span class="gt" data-t="$${fmt(p[3])}/s">$${fmt(p[3])}/s</span></div></div>`;
+  const tile = cell.firstChild;
+  tile.onmouseenter = () => (tile.style.transform = `scale(${P('hover')})`);
+  tile.onmouseleave = () => (tile.style.transform = '');
+  tile.onmousedown = () => (tile.style.transform = 'scale(.94)');
+  tile.onclick = () => { user = performance.now(); select(i); };
+  grid.appendChild(cell);
+  p.tile = tile;
+});
+
+// the card: one perspective map from its flat box to a trapezoid with upright sides (as assets/ui/gen_card3d.py)
+const CW = 372, CHc = 600;
+function homography(dst) {
+  const src = [[0, 0], [CW, 0], [CW, CHc], [0, CHc]], A = [], b = [];
+  src.forEach(([x, y], i) => { const [u, v] = dst[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); });
+  for (let c = 0; c < 8; c++) {              // Gauss-Jordan
+    let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+    [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  const h = b.map((v, i) => v / A[i][i]);
+  return `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;
+}
+let shape = '';
+function reshape() {
+  const tilt = P('tilt'), thick = P('thick'), key = tilt + ':' + thick;
+  if (key === shape) return;
+  shape = key;
+  const dh = CW * Math.tan(tilt * Math.PI / 180) / 0.468, hl = CHc - dh / 2;
+  const ytl = dh * 0.468, m = homography([[0, ytl], [CW, 0], [CW, CHc + dh / 2], [0, ytl + hl]]);
+  $('face').style.cssText += `;width:${CW}px;height:${CHc}px;transform:${m}`;
+  const slab = $('slab'); slab.innerHTML = '';
+  const ex = thick * CW * 0.8, ey = thick * CW, n = Math.max(1, Math.ceil(ey / 2));
+  for (let i = n; i >= 0; i--) {             // the swept slab: copies of the face stepping right and down
+    const d = document.createElement('div');
+    d.className = 'layer';
+    d.style.cssText = `width:${CW}px;height:${CHc}px;transform:translate(${ex * i / n}px,${ey * i / n}px) ${m};background:${i ? 'var(--w)' : '#000'};box-shadow:0 0 0 6px #05060a;filter:brightness(${1 - 0.45 * i / n})`;
+    slab.appendChild(d);
+  }
+}
+
+let sel = -1, flipAt = -1e9, pending = -1, shown = -1, openAt = performance.now(), user = -1e9, sheenAt = 0, fillAt = -1e9, mouse = [0, 0];
+function select(i) {
+  if (i === sel) return;
+  if (sel >= 0) PETS[sel].tile.classList.remove('sel');
+  sel = i; PETS[i].tile.classList.add('sel');
+  PETS[i].tile.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(.3,1.7,.5,1)' });
+  pending = i; flipAt = performance.now();
+}
+function paint(i) {
+  const p = PETS[i], r = RAR[p[2]], f = $('face');
+  f.style.setProperty('--t', r[0]); f.style.setProperty('--c', r[1]);
+  $('cardWrap').style.setProperty('--w', r[2]);
+  gt($('cnameT'), p[0]); $('cpet').textContent = p[1];
+  $('stars').textContent = '★'.repeat(r[3]);
+  $('crar').textContent = p[2].toUpperCase(); $('crar').style.background = `linear-gradient(${r[0]}, ${r[1]})`;
+  gt($('vOdds'), '1 in ' + fmt(p[4])); gt($('vSize'), SIZES[p[5]][0] + ' ' + SIZES[p[5]][1] + 'x');
+  document.querySelectorAll('.pips b').forEach((b, k) => b.classList.toggle('on', false));
+  shown = i; fillAt = performance.now(); sheenAt = fillAt;
+}
+const back = (x) => { const c = 1.9, y = x - 1; return 1 + (c + 1) * y * y * y + c * y * y; };
+const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+addEventListener('mousemove', (e) => { mouse = [e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5]; });
+function frame(now) {
+  const fit = $('fit'), s = Math.min(innerWidth / 1280, innerHeight / 720);
+  fit.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  reshape();
+  // open: the window springs in, the back plate swings, the card slides in late
+  const o = (now - openAt) / P('openMs'), k = o >= 1 ? 1 : back(Math.max(0, o));
+  $('win').style.transform = `scale(${0.86 + 0.14 * k})`; $('win').style.opacity = Math.min(1, o * 3);
+  $('plate').style.transform = `rotate(${-7 + 5.6 * ease(o)}deg)`;
+  $('x').style.transform = `rotate(${8.4 + 14 * Math.sin(Math.min(1, Math.max(0, o - 0.5)) * Math.PI * 3) * (1 - Math.min(1, Math.max(0, o - 0.5)))}deg)`;
+  const co = ease((now - openAt - 80) / 360);
+  // flip: squash to 6 %, swap, open with overshoot
+  const fl = (now - flipAt) / P('flipMs');
+  let sx = 1;
+  if (pending >= 0) { paint(pending); pending = -1; }   // the new pet shows at once, the card springs open from 6 %
+  if (fl < 1) sx = 0.06 + 0.94 * back(Math.max(0, fl));
+  const bob = Math.sin(now / P('bobMs') * Math.PI * 2);
+  $('cardWrap').style.transform = `translate(${(1 - co) * 90 - mouse[0] * 6}px, ${bob * 2.6 - mouse[1] * 4}px) rotate(${(1 - co) * 6 + mouse[0] * P('lean')}deg) scaleX(${sx})`;
+  $('cardWrap').style.opacity = co;
+  // stats: meters fill one after another, the money counts up, the pips light
+  if (shown >= 0) {
+    const p = PETS[shown], t = now - fillAt, best = Math.max(...PETS.map((q) => q[3]));
+    gt($('vMoney'), '$' + fmt(p[3] * ease(t / P('countMs'))) + '/s');
+    $('mMoney').style.width = 100 * (p[3] / best) ** 0.35 * ease(t / P('fillMs')) + '%';
+    $('mOdds').style.width = 100 * Math.min(1, Math.log10(p[4]) / 6 + 0.04) * ease((t - 70) / P('fillMs')) + '%';
+    document.querySelectorAll('.pips b').forEach((b, k) => b.classList.toggle('on', k <= p[5] && t > 140 + k * 90));
+    document.querySelectorAll('.row').forEach((r, k) => { const e = ease((t - 60 - k * 70) / 380); r.style.transform = `translateX(${(1 - e) * 40}px)`; r.style.opacity = e; r.querySelector('.ic').style.transform = `rotate(${Math.sin(now / 450 + k * 1.3) * 7}deg)`; });
+  }
+  // sheen
+  if (now - sheenAt > P('sheenMs')) sheenAt = now;
+  $('sheen').style.backgroundPosition = `${150 - 200 * Math.min(1, (now - sheenAt) / 800)}% 0`;
+  // the demo loop: open, then pick pets, unless someone is clicking
+  if (now - user > 6000) {
+    const t = (now - openAt) / 1000;
+    if (t > 15) { openAt = now; }
+    else { const want = [0, 2, 5, 1][Math.min(3, Math.floor(t / 3.6))]; if (t > 0.5 && want !== sel) select(want); }
+  }
+  requestAnimationFrame(frame);
+}
+paint(0); sel = 0; PETS[0].tile.classList.add('sel');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
