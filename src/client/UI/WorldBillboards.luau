@@ -3,7 +3,8 @@
 -- station and pedestal; this fills them at 2 Hz (only signs within 120 studs of the camera, only when a value
 -- changes): pedestal = pet name in rarity colour + "GIANT x2.5 - GOLDEN x2" + green "+N/s" (owned empty "FREE SPACE", owned locked "LOCKED", other
 -- players' empty / locked pedestals hidden), plot banner = owner name + plot income, WingShop = next wing + cost,
--- own training pinwheel (Day 15) = "+N / FLAP", own fence sign = the next level and its price pill (green / red / MAX),
+-- own training pinwheel (Day 15) = "+N / FLAP", training sign board (Day 19) = "FLAP TRAINING" and, on its owner's
+-- client, the wind level, the pay of a flap and the upgrade's price pill (lime / red / MAXED),
 -- DailyChest = timer or "READY!", Index = found count. ProximityPromptService.PromptTriggered opens the matching screen or
 -- buys the Training upgrade. Pedestal income is read from the pedestal Part attribute IncomePerSec (live, ~1/s), never
 -- from the PlotSlots snapshot.
@@ -144,68 +145,88 @@ local function myPlot()
 	return tonumber(Players.LocalPlayer:GetAttribute("AssignedPlotIndex"))
 end
 
--- Day 15: the training sign on the pen's front fence, Snipe's "CLAY > SANDSTONE  $240K" sign: white outlined text on
--- the dark slate face, the next level's name big, the Wing Power step under it and a price pill (green = affordable,
--- red = not yet, gold = maxed). Restyled once from the baked Title / Sub labels. Day 16: the face is pale blue now (Plots),
--- the black outlines carry the white text on it, and a maxed pill is grey as Snipe's.
+-- an icon that hugs the left edge of a centred label's text (cx, w = the label's centre and width in the sign's scale).
+-- TextBounds follows a text change a frame late; the next 2 Hz pass settles it.
+local function hugIcon(sign, icon, label, cx, w, y)
+	local px = label.AbsoluteSize.X
+	if icon and px > 0 then
+		local left = cx - w * (label.TextBounds.X / px) / 2
+		icon.Position = UDim2.fromScale(left - (icon.AbsoluteSize.X / math.max(sign.AbsoluteSize.X, 1)) * 0.55, y)
+	end
+end
+
+-- Day 15: the training sign in front of the pen. Day 19 (owner: "Make the sign for the training look better"): a station
+-- sign in the hub pavilions' language (WorldBuilder/Plots: a board in the plot colour in a gold frame under a striped
+-- awning). The board reads "FLAP TRAINING"; on its owner's client, under it, the wind level and the next one ("BREEZE >
+-- GUST": yellow ">", green next name), what one flap pays now and after the upgrade beside the Wing Power icon, and the
+-- upgrade's price as a pill (lime = affordable, red = not yet, grey = maxed). Everybody else sees the heading, the
+-- owner's wind level and the big icon. The baked Title / Sub labels are re-laid once: Title stays the level line
+-- (tools/offer_probe.py reads it), the heading is a label of its own.
 local INK = C.White
-local PILL = { Buy = Color3.fromRGB(120, 240, 40), Short = Color3.fromRGB(215, 20, 45), Max = Color3.fromRGB(130, 132, 148) } -- Day 16: Snipe's
-local function boardPill(sign)
+local PILL = { Buy = Color3.fromRGB(76, 224, 46), Short = Color3.fromRGB(215, 20, 45), Max = Color3.fromRGB(130, 132, 148) } -- LOCK_GUIDE's lime
+local BOARD_PAY = { 0.57, 0.78, 0.585 } -- the pay line: centre x, width, centre y
+local function boardParts(sign)
 	local pill = sign:FindFirstChild("Pill")
 	if pill then
-		return pill
+		return pill, sign:FindFirstChild("Icon")
 	end
-	for name, at in { Title = { 0.27, 0.36 }, Sub = { 0.54, 0.15 } } do
+	for name, at in { Title = { 0.5, 0.37, 0.94, 0.19 }, Sub = { BOARD_PAY[1], BOARD_PAY[3], BOARD_PAY[2], 0.15 } } do
 		local lbl = sign:FindFirstChild(name)
 		if lbl then
-			lbl.Position, lbl.Size = UDim2.fromScale(0.5, at[1]), UDim2.fromScale(0.94, at[2])
+			lbl.Position, lbl.Size = UDim2.fromScale(at[1], at[2]), UDim2.fromScale(at[3], at[4])
+			lbl.RichText = true -- the ">" and what comes after it take their own colours
 		end
 	end
-	local title = sign:FindFirstChild("Title")
-	if title then
-		title.RichText = true -- Day 16: the ">" and the next level take their own colours
-	end
-	pill = UITheme.frame(sign, { Name = "Pill", Size = UDim2.fromScale(0.66, 0.3), Position = UDim2.fromScale(0.5, 0.8), Color = PILL.Buy })
+	UITheme.label(sign, { Name = "Head", Text = "FLAP TRAINING", Size = UDim2.fromScale(0.94, 0.21), Position = UDim2.fromScale(0.5, 0.145), Stroke = 0.12 })
+	local icon = UITheme.icon(sign, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.4, 0.4), Position = UDim2.fromScale(0.5, 0.74), ZIndex = 3 })
+	pill = UITheme.frame(sign, { Name = "Pill", Size = UDim2.fromScale(0.7, 0.24), Position = UDim2.fromScale(0.5, 0.835), Color = PILL.Buy, Visible = false })
 	UITheme.corner(pill, 0.5)
-	UITheme.stroke(pill, 0.08, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.stroke(pill, 0.05, C.Black, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(pill, 0.25)
 	UITheme.icon(pill, "icon_stardust", { Name = "Icon", Size = UDim2.fromScale(0.26, 0.86), Position = UDim2.fromScale(0.17, 0.5), ZIndex = 3 })
 	UITheme.label(pill, { Name = "Price", Text = "", Size = UDim2.fromScale(0.64, 0.74), Position = UDim2.fromScale(0.61, 0.5), ZIndex = 4, Stroke = 0.12 })
-	return pill
+	return pill, icon
 end
 
 local function setBoard(sign, owned)
 	if not sign.Enabled then
 		sign.Enabled = true
 	end
-	local pill = boardPill(sign)
+	local pill, wing = boardParts(sign)
 	local title, sub = sign:FindFirstChild("Title"), sign:FindFirstChild("Sub")
+	local names = ShopConfig.Training.Names
+	if pill.Visible ~= owned then -- the icon: small beside the pay line for the owner, big under the level for everybody else
+		pill.Visible = owned
+		wing.Size = if owned then UDim2.fromScale(0.16, 0.16) else UDim2.fromScale(0.4, 0.4)
+		wing.Position = UDim2.fromScale(0.5, 0.74)
+	end
 	if not owned then
-		setLabel(title, "FLAP TRAINING", INK)
+		local plot = sign:FindFirstAncestorOfClass("Model")
+		local taken = plot ~= nil and (tonumber(plot:GetAttribute("OwnerUserId")) or 0) ~= 0
+		setLabel(title, if taken then string.upper(names[(tonumber(plot:GetAttribute("TrainLevel")) or 0) + 1] or "") else "", INK)
 		setLabel(sub, "", INK)
-		pill.Visible = false
 		return
 	end
-	local _, n, cost, nextValue = ShopConfig.LadderValue("Training", Kit.Profile().Levels)
-	local names = ShopConfig.Training.Names
-	pill.Visible = true
+	local value, n, cost, nextValue = ShopConfig.LadderValue("Training", Kit.Profile().Levels)
+	local flap = Kit.trainRate() * ShopConfig.Training.FlapPay -- Wing Power a flap at Lift x1
 	local icon, price = pill:FindFirstChild("Icon"), pill:FindFirstChild("Price")
 	if not cost or not nextValue then
 		setLabel(title, string.upper(names[n + 1] or ""), INK)
-		setLabel(sub, "MAX LEVEL", INK)
+		setLabel(sub, string.format('<font color="#33C2FF">+%s</font> / FLAP', num(flap)), INK)
 		pill.BackgroundColor3 = PILL.Max
 		icon.Visible = false
 		price.Position, price.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.74)
 		setLabel(price, "MAXED", C.White)
-		return
+	else
+		-- Day 16: Snipe's "REEF > PEARL": the ">" yellow and the next level green (RichText, so ">" is escaped)
+		setLabel(title, string.upper(names[n + 1] or "") .. ' <font color="#FFE65A">&gt;</font> <font color="#9CFF4A">' .. string.upper(names[n + 2] or "") .. "</font>", INK)
+		setLabel(sub, string.format('<font color="#33C2FF">+%s</font> <font color="#FFE65A">&gt;</font> <font color="#9CFF4A">+%s</font> / FLAP', num(flap), num(flap * nextValue / value)), INK)
+		pill.BackgroundColor3 = if Kit.Num("Stardust", 0) >= cost then PILL.Buy else PILL.Short
+		icon.Visible = true
+		price.Position, price.Size = UDim2.fromScale(0.61, 0.5), UDim2.fromScale(0.64, 0.74)
+		setLabel(price, UITheme.fmtShort(cost), C.White)
 	end
-	-- Day 16: Snipe's "REEF > PEARL": the ">" yellow and the next level green (RichText, so ">" is escaped)
-	setLabel(title, string.upper(names[n + 1] or "") .. ' <font color="#FFE65A">&gt;</font> <font color="#9CFF4A">' .. string.upper(names[n + 2] or "") .. "</font>", INK)
-	setLabel(sub, ShopConfig.LadderText("Training", (ShopConfig.LadderValue("Training", Kit.Profile().Levels))) .. " > " .. ShopConfig.LadderText("Training", nextValue) .. " WING POWER", INK)
-	pill.BackgroundColor3 = if Kit.Num("Stardust", 0) >= cost then PILL.Buy else PILL.Short
-	icon.Visible = true
-	price.Position, price.Size = UDim2.fromScale(0.61, 0.5), UDim2.fromScale(0.64, 0.74)
-	setLabel(price, UITheme.fmtShort(cost), C.White)
+	hugIcon(sign, wing, sub, BOARD_PAY[1], BOARD_PAY[2], BOARD_PAY[3])
 end
 
 local function plotIncome(plotModel)
@@ -304,7 +325,9 @@ local function tintTitle(sign, info)
 	end
 end
 
--- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ FLAP" in white, one line
+-- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ FLAP" in white, one line.
+-- Day 19: TFA-19's "+137M XP / rep": the sign is twice as big (Plots), the outline is the POWER counter's deep blue
+-- and the text may grow to 110 px up close (the baked cap was 60)
 local function trainSign(sign, text)
 	local title, sub = sign:FindFirstChild("Title"), sign:FindFirstChild("Sub")
 	if not title then
@@ -312,18 +335,21 @@ local function trainSign(sign, text)
 	end
 	if not title.RichText then
 		title.RichText = true
-		title.Position, title.Size = UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.86, 0.8)
+		title.Position, title.Size = UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.86, 0.92)
 		if sub then
 			sub.Visible = false
 		end
-		UITheme.icon(sign, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.62), Position = UDim2.fromScale(0.15, 0.5), ZIndex = 3 })
+		local st, lim = title:FindFirstChildOfClass("UIStroke"), title:FindFirstChildOfClass("UITextSizeConstraint")
+		if st then
+			st.Color = Color3.fromRGB(8, 14, 40)
+		end
+		if lim then
+			lim.MaxTextSize = 110
+		end
+		UITheme.icon(sign, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.72), Position = UDim2.fromScale(0.15, 0.5), ZIndex = 3 })
 	end
 	setLabel(title, text, C.White)
-	local icon, w = sign:FindFirstChild("Icon"), title.AbsoluteSize.X
-	if icon and w > 0 then -- the icon hugs the text's left edge
-		local left = 0.56 - 0.86 * (title.TextBounds.X / w) / 2
-		icon.Position = UDim2.fromScale(left - (icon.AbsoluteSize.X / math.max(sign.AbsoluteSize.X, 1)) * 0.55, 0.5)
-	end
+	hugIcon(sign, sign:FindFirstChild("Icon"), title, 0.56, 0.86, 0.5)
 end
 
 -- Day 16: Snipe's plot wall shows its owner's round headshot in a gold ring beside the name (B_739). One fetch per user;
@@ -481,9 +507,9 @@ local function updateSign(sign, info, now)
 			sign.Enabled = on
 		end
 		if on then
-			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / FLAP', num(Kit.trainRate() * ShopConfig.Training.PerfectPay)))
+			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / FLAP', num(Kit.trainRate() * ShopConfig.Training.FlapPay)))
 		end
-	elseif kind == "TrainBoard" then -- the training sign on the front fence: the upgrade on its owner's client only
+	elseif kind == "TrainBoard" then -- the training station's sign board: the upgrade on its owner's client only
 		setBoard(sign, info.Plot == myPlot())
 	elseif kind == "DailyChest" then
 		local last = tonumber(profile.LastDailyClaimUnix) or 0

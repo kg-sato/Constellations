@@ -7,33 +7,33 @@
    "HubSurroundW",
    "HubSurroundFar"
   ],
-  "tris": 43400,
+  "tris": 57088,
   "tris_per_object": {
-   "HubSurroundN": 5604,
-   "HubSurroundE": 8138,
-   "HubSurroundS": 7292,
-   "HubSurroundW": 8232,
-   "HubSurroundFar": 14134
+   "HubSurroundN": 3940,
+   "HubSurroundE": 13908,
+   "HubSurroundS": 10970,
+   "HubSurroundW": 14166,
+   "HubSurroundFar": 14104
   },
   "centres": {
    "HubSurroundN": [
-    0.0,
-    -43.4825,
-    -181.595
+    -3.9345,
+    -46.699,
+    -170.3885
    ],
    "HubSurroundE": [
-    180.2,
-    -33.7335,
-    -10.0
+    195.872,
+    -30.0815,
+    0.0
    ],
    "HubSurroundS": [
     5.0,
-    -36.215,
-    180.6435
+    -22.2575,
+    165.0905
    ],
    "HubSurroundW": [
-    -181.034,
-    -40.628,
+    -193.95,
+    -29.542,
     0.0
    ],
    "HubSurroundFar": [
@@ -50,22 +50,22 @@
    "HubSurroundFar": false
   },
   "glow_color": null,
-  "origin": "the hub floor centre at the floor top: Roblox (0, 2, -10); front -Z",
+  "origin": "the hub floor centre at the floor top: Roblox (0, 2, -15.85); front -Z",
   "uv": "none (vertex colours)",
   "size": [
-   698.68,
-   178.53,
-   817.48
+   798.68,
+   192.92,
+   797.48
   ],
   "bbox_min": [
-   -373.89,
+   -423.89,
    -126.0,
-   -438.69
+   -428.69
   ],
   "bbox_max": [
-   324.79,
-   52.53,
-   378.79
+   374.79,
+   66.92,
+   368.79
   ]
  }
 }

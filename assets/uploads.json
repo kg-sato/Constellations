@@ -4890,5 +4890,40 @@
   "assetId": "105228145302401",
   "name": "Constellation_SculptPet_ZenithGiraffe",
   "time": "2026-12-16 19:36"
+ },
+ {
+  "file": "assets\\models\\HubProps\\TrainTower.glb",
+  "type": "Model",
+  "assetId": "82860848480816",
+  "name": "Constellation_HubProp_TrainTower",
+  "time": "2026-12-17 22:12"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubLaunchPad.glb",
+  "type": "Model",
+  "assetId": "140266565571963",
+  "name": "Constellation_HubProp_HubLaunchPad",
+  "time": "2026-12-17 22:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubWingStand.glb",
+  "type": "Model",
+  "assetId": "138034939924439",
+  "name": "Constellation_HubProp_HubWingStand",
+  "time": "2026-12-17 22:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubGiftStand.glb",
+  "type": "Model",
+  "assetId": "129322520200737",
+  "name": "Constellation_HubProp_HubGiftStand",
+  "time": "2026-12-17 22:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubSurround.glb",
+  "type": "Model",
+  "assetId": "119735146078963",
+  "name": "Constellation_HubProp_HubSurround",
+  "time": "2026-12-17 22:17"
  }
 ]

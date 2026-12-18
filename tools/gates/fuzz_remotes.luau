@@ -29,7 +29,9 @@ for _ = 1, 60 do
 end
 local BAD = { nan, math.huge, -math.huge, -1e18, 1e18, 0, -1, "", big, "Perfect\0", deep, { 1, 2, 3 }, workspace,
 	Vector3.new(nan, 0, 0), CFrame.new(), true, false, { Step = nan }, { Step = 1e9 }, { Uid = big }, { Tier = -5 },
-	{ Tier = 7 }, { Slot = nan, Uid = "p0" }, { Uids = { "p0", "p0", "p0" } }, { Target = p.UserId }, { Key = "VIP" } }
+	{ Tier = 7 }, { Slot = nan, Uid = "p0" }, { Uids = { "p0", "p0", "p0" } }, { Target = p.UserId }, { Key = "VIP" },
+	-- Day 19: Flap takes no payload; one that passes the validator and claims a stamp, a count and both Gusts must buy nothing
+	{ T = 1e15, Count = 999, Streak = 999, Gauge = 14, Mega = true, Jackpot = true } }
 
 -- take the legitimate free rewards first so the before/after diff only shows exploit gains
 for _, act in { "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward" } do

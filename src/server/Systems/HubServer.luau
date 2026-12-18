@@ -31,8 +31,11 @@ type PlayerState = {
 	closest: { [number]: boolean },
 	training: boolean,
 	trainAcc: number,
-	trainCycle: number, -- Day 14: the last meter cycle a Flap claimed (never reset: toggling cannot replay a cycle)
-	trainStreak: number,
+	trainStreak: number, -- flaps in a row (the Lift); 0 again after ShopConfig.Training.ComboGap seconds without one
+	trainGust: number, -- flaps in the GUST gauge (0 .. GaugeFlaps - 1)
+	trainMegas: number, -- Mega Gusts this visit (every JackpotEvery-th is a Jackpot Gust)
+	flapNext: number, -- os.clock() the next paid flap is due (never reset: toggling Train cannot buy a flap)
+	flapAt: number, -- os.clock() of the last paid flap
 	flapAcc: number,
 	trainStats: { [string]: number }, -- this training visit, for analytics
 	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
@@ -723,9 +726,9 @@ actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	if key == "Train" then
 		char:PivotTo(WorldConfig.TrainSpot(st.plot :: number) + Vector3.new(0, 3.4, 0)) -- in the ring, facing the pinwheel
 	else
-		local pos: Vector3 = WorldConfig.Hub[key]
-		local at = pos + Vector3.new(if pos.X >= 0 then -9 else 9, 3, 0)
-		char:PivotTo(CFrame.lookAt(at, Vector3.new(pos.X, at.Y, pos.Z)))
+		local cf = WorldConfig.StationCFrame(key)
+		local at = cf * Vector3.new(0, 3, -9) -- 9 studs in front of the stand, facing it
+		char:PivotTo(CFrame.lookAt(at, Vector3.new(cf.X, at.Y, cf.Z)))
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
 	return true, { Station = key }
@@ -1238,18 +1241,16 @@ local function logTrainEnd(player: Player, st: PlayerState)
 	if seconds < 5 then
 		return
 	end
-	local flaps = s.Perfect + s.Good + s.Miss
 	custom(player, "TrainSeconds", math.floor(seconds + 0.5))
-	if flaps > 0 then
-		custom(player, "TrainFlaps", flaps)
+	if s.Flaps > 0 then
+		custom(player, "TrainFlaps", s.Flaps)
 		custom(player, "TrainBestStreak", s.Best)
-	end
-	if flaps >= 5 then
-		custom(player, "TrainPerfectPct", math.floor(100 * s.Perfect / flaps + 0.5))
+		custom(player, "TrainMegas", s.Megas)
 	end
 end
 
--- Day 14: idempotent ("on" while on changes nothing); every real change resets the streak and the visit's stats
+-- Day 14: idempotent ("on" while on changes nothing); every real change resets the row, the GUST gauge, the Mega Gust
+-- count and the visit's stats (never flapNext: the flap rate holds across visits)
 local function setTraining(player: Player, st: PlayerState, on: boolean)
 	if st.training == on then
 		return
@@ -1258,8 +1259,8 @@ local function setTraining(player: Player, st: PlayerState, on: boolean)
 		logTrainEnd(player, st)
 	end
 	st.training = on
-	st.trainAcc, st.flapAcc, st.trainStreak = 0, 0, 0
-	st.trainStats = { Start = os.clock(), Perfect = 0, Good = 0, Miss = 0, Rings = 0, Best = 0, Gain = 0, Flagged = 0 }
+	st.trainAcc, st.flapAcc, st.trainStreak, st.trainGust, st.trainMegas = 0, 0, 0, 0, 0
+	st.trainStats = { Start = os.clock(), Flaps = 0, Megas = 0, Best = 0, Gain = 0 }
 	local data = pm.GetData(player)
 	player:SetAttribute("TrainRate", if on and data then trainRate(player, data) else 0)
 	player:SetAttribute("Training", on)
@@ -1285,12 +1286,16 @@ actions.Train = function(player: Player, p: any): (boolean, Info?)
 	return true, { On = on }
 end
 
--- Day 14: one wing beat while Flap Training. p.T = the client's workspace:GetServerTimeNow() at the tap. The stamp
--- only picks the grade inside a bounded window; the meter, the one-beat-a-cycle rule and the pay are the server's.
-actions.Flap = function(player: Player, p: any): (boolean, Info?)
+-- Day 19 ("Gust Rush", owner: "more rewarding instead of a skill bar"): one wing beat while Flap Training. Nothing the
+-- client sends counts (the payload is not read): the server's own clock spaces the paid flaps (ShopConfig.Training:
+-- FlapRate a second; flapNext is when the next one is due, FlapSlack forgives network jitter, and flapNext is never
+-- reset, so neither a burst nor toggling Train buys a flap) and its own counters hold the row (Lift), the GUST gauge
+-- and the Mega and Jackpot Gusts. Pay is in seconds of trainRate; the ceiling is proved beside ShopConfig.Training.
+-- Answer: Gain = whole Wing Power banked now, Pay = this flap's exact worth (fractions carry over in flapAcc), Streak,
+-- Lift, Gauge (flaps in the gauge after this one), Mega, Jackpot, Stars (Mega Gusts toward the next Jackpot).
+actions.Flap = function(player: Player, _p: any): (boolean, Info?)
 	local st = state[player]
-	local t = p and p.T
-	if not st or type(t) ~= "number" or t ~= t then
+	if not st then
 		return fail("Bad request")
 	end
 	local data = pm.GetData(player)
@@ -1298,52 +1303,43 @@ actions.Flap = function(player: Player, p: any): (boolean, Info?)
 		return fail("Not training")
 	end
 	local T = ShopConfig.Training
-	local now = workspace:GetServerTimeNow()
-	if t < now - T.MaxLag or t > now + T.Future then
-		return fail("Late") -- stale or future stamp: not graded, nothing changes
+	local now = os.clock()
+	if now < st.flapNext - T.FlapSlack then
+		return fail("Too fast") -- over the rate: nothing is paid, nothing changes
 	end
-	local cycle, offset = ShopConfig.TrainPhase(t)
-	if cycle <= st.trainCycle then
-		return fail("Too fast") -- one beat a meter cycle: spam earns nothing
+	st.flapNext = math.max(st.flapNext, now) + 1 / T.FlapRate
+	if now - st.flapAt > T.ComboGap then
+		st.trainStreak = 0 -- the row ended quietly
 	end
-	if cycle - st.trainCycle > T.StreakGap then
-		st.trainStreak = 0
-	end
-	st.trainCycle = cycle
-	local grade = ShopConfig.TrainGrade(offset)
+	st.flapAt = now
+	st.trainStreak += 1
 	local stats = st.trainStats
-	stats[grade] += 1
-	-- suspicion, no punishment: a near-perfect visit of 60+ flaps adds one shadow-score reject (same policy as the launch)
-	local flaps = stats.Perfect + stats.Good + stats.Miss
-	if flaps >= 60 and stats.Flagged == 0 and stats.Perfect / flaps > 0.97 then
-		stats.Flagged = 1
-		local rv = ctx and ctx.Get("RemoteValidator")
-		if rv and type(rv.Reject) == "function" then
-			rv.Reject(player, "HubAction", "TrainPerfectRate")
+	stats.Flaps += 1
+	stats.Best = math.max(stats.Best, st.trainStreak)
+	local lift = ShopConfig.TrainLift(st.trainStreak)
+	local pay = T.FlapPay
+	local mega, jackpot = false, false
+	st.trainGust += 1
+	if st.trainGust >= T.GaugeFlaps then
+		st.trainGust = 0
+		st.trainMegas += 1
+		stats.Megas += 1
+		mega = true
+		pay += T.MegaPay
+		if st.trainMegas % T.JackpotEvery == 0 then
+			jackpot = true
+			pay += T.JackpotPay
 		end
 	end
-	local gain, ring = 0, false
-	if grade == "Miss" then
-		st.trainStreak = 0
-	else
-		st.trainStreak += 1
-		stats.Best = math.max(stats.Best, st.trainStreak)
-		local lift = ShopConfig.TrainLift(st.trainStreak)
-		local pay = (if grade == "Perfect" then T.PerfectPay else T.GoodPay) * lift
-		ring = st.trainStreak % T.RingEvery == 0
-		if ring then
-			pay += T.RingPay * lift
-			stats.Rings += 1
-		end
-		st.flapAcc += trainRate(player, data) * pay
-		gain = math.floor(st.flapAcc)
-		if gain >= 1 then
-			st.flapAcc -= gain
-			stats.Gain += gain
-			pm.AddWingPower(player, gain, "TrainFlap")
-		end
+	local worth = trainRate(player, data) * pay * lift
+	st.flapAcc += worth
+	local gain = math.floor(st.flapAcc)
+	if gain >= 1 then
+		st.flapAcc -= gain
+		stats.Gain += gain
+		pm.AddWingPower(player, gain, "TrainFlap")
 	end
-	return true, { Grade = grade, Gain = gain, Streak = st.trainStreak, Ring = ring }
+	return true, { Gain = gain, Pay = worth, Streak = st.trainStreak, Lift = lift, Gauge = st.trainGust, Mega = mega, Jackpot = jackpot, Stars = st.trainMegas % T.JackpotEvery }
 end
 
 -- Monotonic, at most +1 per call (repeats are harmless). Reaching step 5 the first time grants the tutorial Overdrive.
@@ -1452,7 +1448,7 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainCycle = 0, trainStreak = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, lastPen = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainStreak = 0, trainGust = 0, trainMegas = 0, flapNext = 0, flapAt = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, lastPen = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
 	state[player] = st
 	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
 	player:SetAttribute("GiftsClaimed", "")

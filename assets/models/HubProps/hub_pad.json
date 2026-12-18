@@ -1,0 +1,62 @@
+{
+ "HubLaunchPad": {
+  "tris": 14852,
+  "tris_per_object": {
+   "HubLaunchPad": 14120,
+   "HubLaunchPadCoreGlow": 60,
+   "HubLaunchPadTrimGlow": 672
+  },
+  "size": [
+   40.421,
+   15.165,
+   40.409
+  ],
+  "objects": [
+   "HubLaunchPad",
+   "HubLaunchPadCoreGlow",
+   "HubLaunchPadTrimGlow"
+  ],
+  "centres": {
+   "HubLaunchPad": [
+    -0.0,
+    7.5827,
+    -1.2957
+   ],
+   "HubLaunchPadCoreGlow": [
+    -0.0,
+    1.415,
+    0.0
+   ],
+   "HubLaunchPadTrimGlow": [
+    -0.0,
+    6.6094,
+    0.0
+   ]
+  },
+  "glow_color": [
+   80,
+   235,
+   255
+  ],
+  "bbox_min": [
+   -20.211,
+   0.0,
+   -21.5
+  ],
+  "bbox_max": [
+   20.211,
+   15.165,
+   18.909
+  ],
+  "stud": {
+   "HubLaunchPad": true,
+   "HubLaunchPadCoreGlow": false,
+   "HubLaunchPadTrimGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ }
+}

@@ -97,6 +97,16 @@ Option B, on the existing `200`-stud floor (no plot moved), because the owner as
 
 The checker is stricter than on Day 17: the launch lane is `X -20..20` (Zone A), pinch gaps are measured against every walkway and every pen, and `CHECK 4` fails a station more than `3 s` of walking from Spawn or the landing point and warns when it is more than `50` degrees off the spawn's facing. Sections 3 and 4 above describe the Day 17 state and are kept as the record of why.
 
+## 4c. Second pass (Day 19, 2026-12-17): the ring
+
+The owner reviewed 4b on the canvas: "Make the layout so the pens are all facing the launch pad and the shop and gift are on the side of the launch facing them". Built:
+
+- **Pens:** on a half ring round the launch pad, south of it, each turned to face it (`WorldConfig.PenRing = { Radius = 128, Pitch = 23.6 }`). Neighbours' front corners stand 0.3 apart, so the ring is closed; every gate is 88 studs (3.1 s) from the pad's rim; a marble spoke runs from the pad to every gate.
+- **Stations:** Wing Shop `(42, -84.5)` and Daily Gift `(-42, -84.5)`, beside the pad, turned 10 degrees from due south toward the middle (`WorldConfig.StationCFrame`). 2.5 s from the spawn, 1.9 s from the landing point. Each is one sculpted stand (22 x 11 footprint, `STAND` in `Hub.luau`); its name floats over it, no sign board.
+- **Floor:** `307.2 x 188.3` at `(0, 0, -15.85)`; the north edge and Gate_1 did not move. The island's hills cover the two south corners behind the ring (`tools/art/hub_surround.py`); an invisible guard runs round the back of the ring.
+- **Gone:** the temple, the back court, the frontage and cross walks, the pad's separate pylons.
+- **Checker:** `tools/hub_layout_check.py` works on turned rectangles now: 7 checks (launch lane, pinch gaps and walk crowding, pen facing and walk to the pad, station reach and facing, bounds and overlaps, training decor, training spots) and `--selftest` (six bad layouts must fail).
+
 ## 5. Mandatory Hub Spatial Verification Gate
 
 Before and after **any** edit to `WorldConfig.luau`, `Hub.luau`, or `Plots.luau`:

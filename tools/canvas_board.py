@@ -1,6 +1,9 @@
 """Coordinator: keep this pass's review cards on the Canvas Studio board (Documents/Roblox/tools/canvas-studio, running at
 127.0.0.1:4177) through its API. Replaces tools/canvas_drop.py's drop folder when the cards should also be arranged.
     python tools/canvas_board.py [folder under qa]      (default: d19_canvas)
+    python tools/canvas_board.py --drop [folder]        only copy new or changed card files into the studio's drop folder
+                                                        (data/inbox): an OPEN canvas page adds them itself, in a row under
+                                                        the board, and nothing the owner is doing there is overwritten
 What one run does: removes the studio's starter demo cards (a copy of the board is kept first), makes or updates one
 card per card file (name.html = live sandbox with a CONTROLS header, name.md = note, name.json = {"kind": "reference" |
 "capture", "path": "<file inside Games/Constellation>", "title": "..."}), lays the cards out in rows by the number in the
@@ -12,7 +15,8 @@ import json, pathlib, re, shutil, sys, time, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STUDIO = ROOT.parents[1] / "tools" / "canvas-studio"
 API = "http://127.0.0.1:" + str(json.loads((STUDIO / "config.json").read_text(encoding="utf-8"))["port"])
-SRC = ROOT / "qa" / (sys.argv[1] if len(sys.argv) > 1 else "d19_canvas")
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+SRC = ROOT / "qa" / (ARGS[0] if ARGS else "d19_canvas")
 DEMO = {"ref-lobby-01", "ref-lobby-07", "ref-ui-01", "ref-ui-05", "ref-ui-06", "note-pet", "note-shop", "sb-pet", "sb-shop",
         "cap-reveal", "cap-shop", "note-export", "lane-1", "lane-2", "lane-3", "lane-4", "lane-5"}
 ROWS = [(0, "START HERE"), (1, "HUB"), (30, "UI LOCK"), (50, "TRAINING"), (70, "FIRST RUN")]  # first file number, lane title
@@ -41,12 +45,28 @@ def card(f):
     return spec["kind"], {"title": spec["title"], "path": spec["path"]}
 
 
+def drop():
+    """Copy card files the board does not have yet (by title), or whose text changed, into the studio's inbox."""
+    have = {n["data"].get("title"): n["data"].get("code") for n in http("GET", "/api/board")["nodes"]}
+    inbox = STUDIO / "data" / "inbox"
+    for f in sorted(SRC.iterdir()):
+        if f.suffix in (".html", ".md", ".json") and not f.name.startswith("."):
+            kind, data = card(f)
+            if data["title"] not in have or (data.get("code") is not None and have[data["title"]] != data["code"]):
+                shutil.copyfile(f, inbox / f.name)
+                print("dropped", f.name)
+
+
 def main():
+    if "--drop" in sys.argv:
+        return drop()
     board = http("GET", "/api/board")
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    shutil.copyfile(STUDIO / "data" / "board.json", STUDIO / "data" / f"board.before-canvas_board-{stamp}.json")
     old = {n["id"]: n for n in board["nodes"]}
     gone = {i for i, n in old.items() if i in DEMO or n["data"].get("lineage") in DEMO}
+    backup = ""
+    if gone:  # cards are about to be removed: keep the board as it was
+        backup = f"; backup board.before-canvas_board-{time.strftime('%Y%m%d-%H%M%S')}.json"
+        shutil.copyfile(STUDIO / "data" / "board.json", STUDIO / "data" / backup[9:])
     by_title = {n["data"].get("title"): n for i, n in old.items() if i not in gone}  # cards an earlier drop made, found by title
     files = sorted(f for f in SRC.iterdir() if f.suffix in (".html", ".md", ".json") and not f.name.startswith("."))
     nodes, ours, taken = [], [], set()
@@ -94,7 +114,7 @@ def main():
     ids = {n["id"] for n in kept + nodes + ours}
     kept_edges = [e for e in board["edges"] if e["source"] in ids and e["target"] in ids and not e["id"].startswith("e-d19-")]
     http("PUT", "/api/board", {"version": 1, "nodes": kept + nodes + ours, "edges": kept_edges + edges})
-    print(f"removed {len(gone)} demo cards, {len(ours)} Day 19 cards in {sum(1 for n in nodes if n['type'] == 'lane')} rows, {len(edges)} wires, {len(kept)} other cards kept; backup board.before-canvas_board-{stamp}.json")
+    print(f"removed {len(gone)} demo cards, {len(ours)} Day 19 cards in {sum(1 for n in nodes if n['type'] == 'lane')} rows, {len(edges)} wires, {len(kept)} other cards kept{backup}")
 
 
 if __name__ == "__main__":

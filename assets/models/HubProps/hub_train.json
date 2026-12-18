@@ -1,0 +1,118 @@
+{
+ "TrainTower": {
+  "tris": 3980,
+  "tris_per_object": {
+   "TrainTower": 2368,
+   "TrainTowerGlow": 708,
+   "TrainTowerFan": 252,
+   "TrainTowerPrize": 320,
+   "TrainTowerTint": 152,
+   "TrainTowerStar1Glow": 36,
+   "TrainTowerStar2Glow": 36,
+   "TrainTowerStar3Glow": 36,
+   "TrainTowerStar4Glow": 36,
+   "TrainTowerStar5Glow": 36
+  },
+  "size": [
+   8.227,
+   17.75,
+   12.09
+  ],
+  "objects": [
+   "TrainTower",
+   "TrainTowerGlow",
+   "TrainTowerFan",
+   "TrainTowerPrize",
+   "TrainTowerTint",
+   "TrainTowerStar1Glow",
+   "TrainTowerStar2Glow",
+   "TrainTowerStar3Glow",
+   "TrainTowerStar4Glow",
+   "TrainTowerStar5Glow"
+  ],
+  "centres": {
+   "TrainTower": [
+    -0.0,
+    8.66,
+    2.2448
+   ],
+   "TrainTowerGlow": [
+    -0.0,
+    6.6483,
+    2.3035
+   ],
+   "TrainTowerFan": [
+    -0.0,
+    0.22,
+    0.0
+   ],
+   "TrainTowerPrize": [
+    -0.0,
+    13.9915,
+    0.0
+   ],
+   "TrainTowerTint": [
+    -0.0,
+    5.3815,
+    1.8463
+   ],
+   "TrainTowerStar1Glow": [
+    3.4,
+    13.4716,
+    5.6
+   ],
+   "TrainTowerStar2Glow": [
+    1.8,
+    15.6716,
+    6.4
+   ],
+   "TrainTowerStar3Glow": [
+    -0.0,
+    16.9716,
+    6.9
+   ],
+   "TrainTowerStar4Glow": [
+    -1.8,
+    15.6716,
+    6.4
+   ],
+   "TrainTowerStar5Glow": [
+    -3.4,
+    13.4716,
+    5.6
+   ]
+  },
+  "glow_color": [
+   255,
+   222,
+   90
+  ],
+  "bbox_min": [
+   -4.113,
+   -0.1,
+   -3.8
+  ],
+  "bbox_max": [
+   4.113,
+   17.65,
+   8.29
+  ],
+  "stud": {
+   "TrainTower": true,
+   "TrainTowerGlow": false,
+   "TrainTowerFan": true,
+   "TrainTowerPrize": true,
+   "TrainTowerTint": true,
+   "TrainTowerStar1Glow": false,
+   "TrainTowerStar2Glow": false,
+   "TrainTowerStar3Glow": false,
+   "TrainTowerStar4Glow": false,
+   "TrainTowerStar5Glow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ }
+}

@@ -1,0 +1,174 @@
+<!--FROM d19-60-training-gust-rush-->
+<!--CONTROLS
+{
+  "concept":        { "type": "select", "label": "Concept", "options": ["Star Climb (built)", "Star Lift", "Gust Balloon", "Cloud Bounce"], "value": "Star Climb (built)" },
+  "megaEvery":      { "type": "range", "label": "Flaps to the top (one full run)", "min": 6, "max": 30, "step": 1, "value": 15 },
+  "flapsPerSecond": { "type": "range", "label": "Paid flaps per second (server cap)", "min": 1, "max": 6, "step": 0.5, "value": 3 },
+  "afkRate":        { "type": "range", "label": "AFK Wing Power per second (player's level)", "min": 1, "max": 1000, "step": 1, "value": 18 },
+  "autoHold":       { "type": "toggle", "label": "Hold the flap button for me", "value": true }
+}
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TRAIN v2 · Star Climb as built, and three other flying concepts (playable)</title>
+<style>
+  /* Answer to the review note on Gust Rush ("not unique enough, has to be related to flying, creative and intuitive").
+     Four fictions for the same loop (tap, click, Space or hold: every flap pays, a full run is a bonus, every fifth run
+     a jackpot, no timing bar). The first is what is built in the game now; to switch, pick another with the Concept
+     control and mark the card Needs edit.
+       Star Climb    BUILT. You stand on a wind vent; every flap lifts YOU higher in its updraft, past the six sky bands
+                     on the crescent mast, until your wings reach the prize star. Each star lights one of the five stars
+                     of the constellation on the mast; the fifth is the jackpot
+       Star Lift     your wing gusts lift a winged star up a small tower of the sky's six parts; ring the crown at the top
+       Gust Balloon  your gusts fill a hot-air balloon until it lifts off with its gift basket and bursts into feathers
+       Cloud Bounce  you bounce on a cloud over a wind vent, higher with every flap, past the marks on the height pole
+     Art here is a sketch. In the game each is a sculpted stud model by every pen (the Blender pipeline). */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e16; font: 800 13px "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ol { -webkit-text-stroke: 4px #05060a; paint-order: stroke fill; }
+  #name { position: absolute; left: 12px; top: 10px; font-size: clamp(14px, 4.4vh, 30px); color: #ffd84a; }
+  #pitch { position: absolute; left: 12px; top: calc(10px + clamp(18px, 5.6vh, 38px)); max-width: 46%; font-size: clamp(10px, 2.3vh, 14px); font-weight: 700; -webkit-text-stroke: 3px #05060a; paint-order: stroke fill; }
+  #power { position: absolute; top: 4%; right: 3%; font-size: clamp(16px, 5vh, 36px); color: #8fe6ff; }
+  #lift { position: absolute; top: 13%; right: 3%; padding: 3px 12px; border-radius: 99px; background: #14161d; border: 2px solid #05060a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); font-size: clamp(10px, 2.4vh, 16px); }
+  #stars { position: absolute; right: 3%; top: 21%; font-size: clamp(13px, 3.6vh, 24px); letter-spacing: 2px; }
+  #flap { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); width: clamp(150px, 34vw, 280px); height: clamp(34px, 9.5vh, 60px); border-radius: 14px; border: 3px solid #05060a; cursor: pointer;
+          background: linear-gradient(#93ff52, #36cf2a); box-shadow: inset 0 3px 0 rgba(255,255,255,.45), 0 5px 0 #17691a; font: inherit; font-size: clamp(14px, 4vh, 26px); color: #fff; }
+  #flap.down { transform: translateX(-50%) translateY(4px); box-shadow: inset 0 3px 0 rgba(255,255,255,.45), 0 1px 0 #17691a; }
+  #banner { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(20px, 7.5vh, 56px); opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="name" class="ol"></div><div id="pitch"></div>
+<div id="power" class="ol">POWER: 0</div><div id="lift" class="ol">LIFT x1</div><div id="stars" class="ol"></div>
+<div id="banner" class="ol"></div>
+<button id="flap" class="ol">FLAP! (hold)</button>
+<script>
+const P = window.P || { concept: 'Star Climb (built)', megaEvery: 15, flapsPerSecond: 3, afkRate: 18, autoHold: true };
+const TEXT = {
+  'Star Climb (built)': ['STAR CLIMB', 'Flap to rise in the vent\'s updraft, past the six parts of the sky, and reach the star. Five stars light the constellation: jackpot.', 'STAR REACHED!'],
+  'Star Lift': ['STAR LIFT', 'Your wing gusts lift a winged star through the six parts of the sky. Ring the crown at the top.', 'CROWN RUNG!'],
+  'Gust Balloon': ['GUST BALLOON', 'Your gusts fill the balloon. Full: it lifts off with its gift basket and bursts into feathers.', 'LIFT OFF!'],
+  'Cloud Bounce': ['CLOUD BOUNCE', 'Bounce on the cloud over the wind vent. Every flap sends you higher, past the marks on the pole.', 'SKY HIGH!'],
+};
+const BANDS = ['#78e646', '#ff78d2', '#3cdcff', '#4a63e0', '#cfd4e6', '#a05af5']; // the six parts of the sky, bottom to top
+const MARKS = ['TREES', 'BIRDS', 'CLOUDS', 'STORM', 'STARS', 'MOON'];
+const $ = (id) => document.getElementById(id), cv = $('c'), g = cv.getContext('2d');
+const S = { power: 0, shown: 0, streak: 0, gauge: 0, level: 0, megas: 0, lastFlap: -9, lastAfk: 0, held: false, wing: 0, flash: 0, pops: [], bits: [], away: null, bell: 0 };
+const fmt = (n) => Math.floor(n).toLocaleString('en-US');
+const lift = () => Math.min(2, 1 + 0.1 * Math.floor(S.streak / 5));
+function pop(text, color, big) { S.pops.push({ text, color, big, t: performance.now(), x: 0.6 + (Math.random() - 0.5) * 0.08 }); }
+function burst(x, y, n, color, speed) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = speed * (0.4 + Math.random()); S.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.3, t: performance.now(), color }); } }
+function banner(text, color) { const b = $('banner'); b.textContent = text; b.style.color = color; b.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.2 }, { opacity: 1, transform: 'scale(1)', offset: 0.7 }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 1100, easing: 'ease-out' }); }
+
+function flap(now) { // the same rules for every concept (the server's): a paid flap, a bonus at the top, a jackpot every fifth
+  if (now - S.lastFlap < 1000 / P.flapsPerSecond) return;
+  S.lastFlap = now; S.streak++; S.gauge++; S.wing = 1;
+  const base = P.afkRate * lift(); let n = base * 0.5;
+  if (S.gauge >= P.megaEvery) {
+    S.gauge = 0; S.megas++;
+    const jack = S.megas % 5 === 0; n += base * 4 + (jack ? base * 5 : 0);
+    S.flash = jack ? 1 : 0.6; S.bell = 1; S.away = { t: now, jack };
+    burst(0.72, 0.2, jack ? 70 : 30, jack ? '#ffd84a' : '#ffffff', jack ? 0.9 : 0.6);
+    banner(jack ? 'JACKPOT!' : TEXT[P.concept][2], jack ? '#ffd84a' : '#7fe7ff'); pop('+' + fmt(n), jack ? '#ffd84a' : '#7fe7ff', true);
+  } else pop('+' + fmt(n), '#ffffff', false);
+  S.power += n;
+}
+
+function avatar(x, y, u, wingA) {
+  g.save(); g.translate(x, y);
+  for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.rotate(wingA); g.fillStyle = s < 0 ? '#bfe9ff' : '#8fd0ff'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-17 * u, -8 * u); g.lineTo(-20 * u, 1 * u); g.lineTo(-10 * u, 4.5 * u); g.closePath(); g.fill(); g.strokeStyle = '#05060a'; g.lineWidth = 0.6 * u; g.stroke(); g.restore(); }
+  g.fillStyle = '#2b2f3d'; g.strokeStyle = '#05060a'; g.lineWidth = 0.6 * u; g.fillRect(-3.6 * u, -5.4 * u, 7.2 * u, 10.8 * u); g.strokeRect(-3.6 * u, -5.4 * u, 7.2 * u, 10.8 * u);
+  g.fillStyle = '#ffd9b0'; g.fillRect(-2.9 * u, -11.2 * u, 5.8 * u, 5.8 * u); g.strokeRect(-2.9 * u, -11.2 * u, 5.8 * u, 5.8 * u); g.restore();
+}
+function star(x, y, r, color) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = color; g.fill(); g.strokeStyle = '#05060a'; g.lineWidth = r * 0.14; g.stroke(); }
+
+function frame(now) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const dt = Math.min(0.05, (now - (S.prev || now)) / 1000); S.prev = now;
+  if (S.held || P.autoHold) flap(now);
+  if (now - S.lastAfk >= 1000) { S.lastAfk = now; S.power += P.afkRate; if (now - S.lastFlap > 1500) S.wing = 0.35; }
+  if (now - S.lastFlap > 3000 && S.streak) { S.streak = 0; S.gauge = 0; }
+  S.wing *= Math.exp(-dt * 7); S.flash *= Math.exp(-dt * 3.5); S.bell *= Math.exp(-dt * 2.5);
+  const target = S.gauge / P.megaEvery; S.level += (target - S.level) * Math.min(1, dt * (target < S.level ? 3 : 10));
+  S.shown += (S.power - S.shown) * Math.min(1, dt * 9);
+
+  const sh = S.flash * 8;
+  g.setTransform(dpr, 0, 0, dpr, (Math.random() - 0.5) * sh * dpr, (Math.random() - 0.5) * sh * dpr);
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#3f8ef0'); sky.addColorStop(0.68, '#a9d8ff'); g.fillStyle = sky; g.fillRect(-20, -20, w + 40, h + 40);
+  const u = Math.min(w, h) / 100, gy = h * 0.7, ax = w * 0.34, tx = w * 0.72;
+  g.fillStyle = '#589c3e'; g.fillRect(-20, gy, w + 40, h); g.fillStyle = 'rgba(255,255,255,.07)'; for (let x = 0; x < w; x += 46) g.fillRect(x, gy, 22, h);
+  const wingA = -0.5 + 1.25 * S.wing, top = gy - 58 * u, span = gy - 6 * u - top;
+  const away = S.away && now - S.away.t < 1100 ? (now - S.away.t) / 1100 : null;
+
+  if (P.concept === 'Star Climb (built)') {
+    const vx = w * 0.5, fx = vx + 21 * u, starY = gy - 50 * u, lit = away !== null && S.away.jack ? 5 : S.megas % 5;
+    const curve = (t) => ({ x: (1 - t) * (1 - t) * fx + 2 * (1 - t) * t * (fx + 9 * u) + t * t * (vx + 4 * u), y: (1 - t) * (1 - t) * (gy - 3 * u) + 2 * (1 - t) * t * (gy - 42 * u) + t * t * (starY - 6 * u) });
+    g.lineCap = 'butt';
+    for (let i = 0; i < 6; i++) { // the crescent mast: six bands, the six parts of the sky
+      for (const [wd, col] of [[5.4 * u, '#05060a'], [4.2 * u, BANDS[i]]]) { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); for (let k = 0; k <= 8; k++) { const q = curve((i + k / 8) / 6); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); } g.stroke(); }
+    }
+    g.lineWidth = 0.6 * u; g.strokeStyle = '#05060a';
+    g.fillStyle = '#ffd84a'; g.fillRect(fx - 5 * u, gy - 4 * u, 10 * u, 4 * u); g.strokeRect(fx - 5 * u, gy - 4 * u, 10 * u, 4 * u); // the mast's foot
+    const crest = curve(0.86);
+    for (let k = 0; k < 5; k++) { // the constellation: five stars on rods over the mast's back
+      const a = -Math.PI / 2 + (k - 2) * 0.42, sx = crest.x + 6 * u + Math.cos(a) * 13 * u, sy = crest.y - 2 * u + Math.sin(a) * 13 * u;
+      g.strokeStyle = '#ffd84a'; g.lineWidth = 0.5 * u; g.beginPath(); g.moveTo(crest.x + 6 * u, crest.y - 2 * u); g.lineTo(sx, sy); g.stroke();
+      star(sx, sy, 2.3 * u, k < lit ? '#ffe98a' : '#343c60');
+    }
+    g.fillStyle = '#39404f'; g.strokeStyle = '#05060a'; g.lineWidth = 0.6 * u; g.fillRect(vx - 11 * u, gy - 2 * u, 22 * u, 2 * u); g.strokeRect(vx - 11 * u, gy - 2 * u, 22 * u, 2 * u); // the vent
+    g.fillStyle = '#ffd84a'; g.fillRect(vx - 12 * u, gy - 2.6 * u, 3 * u, 2.6 * u); g.fillRect(vx + 9 * u, gy - 2.6 * u, 3 * u, 2.6 * u);
+    g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 0.45 * u; for (let i = -2; i <= 2; i++) { const yy = (now / 5 + i * 41) % (40 * u); g.beginPath(); g.moveTo(vx + i * 4 * u, gy - 4 * u - yy); g.lineTo(vx + i * 4 * u, gy - 9 * u - yy); g.stroke(); }
+    star(vx, starY, (4.2 + 2.2 * S.bell) * u, S.bell > 0.3 ? '#ffffff' : '#ffd84a'); // the prize star over the vent
+    avatar(vx, gy - 13 * u - S.level * 22 * u - Math.sin(now / 240) * 0.6 * u, u, wingA); // the gauge is your height
+  } else if (P.concept === 'Star Lift') {
+    g.fillStyle = '#f4f2f8'; g.strokeStyle = '#05060a'; g.lineWidth = 0.6 * u; g.fillRect(tx - 9 * u, gy - 6 * u, 18 * u, 6 * u); g.strokeRect(tx - 9 * u, gy - 6 * u, 18 * u, 6 * u);
+    for (let i = 0; i < 6; i++) { const y1 = gy - 6 * u - span * i / 6, on = S.level * 6 > i; g.fillStyle = BANDS[i]; g.globalAlpha = on ? 1 : 0.38; g.fillRect(tx - 5 * u, y1 - span / 6, 10 * u, span / 6); g.globalAlpha = 1; g.strokeRect(tx - 5 * u, y1 - span / 6, 10 * u, span / 6); }
+    g.fillStyle = '#05060a'; g.fillRect(tx - 0.6 * u, top, 1.2 * u, span); // the rail the star rides
+    const ring = S.bell * Math.sin(now / 28) * 0.25; g.save(); g.translate(tx, top - 3 * u); g.rotate(ring); star(0, -4 * u, (6 + 3 * S.bell) * u, S.away && S.away.jack && away !== null ? '#ffd84a' : '#ffe98a'); g.restore();
+    const sy = gy - 6 * u - span * S.level; star(tx, sy, 3.6 * u, '#ffffff');
+    for (const s of [-1, 1]) { g.fillStyle = '#bfe9ff'; g.beginPath(); g.moveTo(tx + s * 2.5 * u, sy); g.lineTo(tx + s * 8 * u, sy - (2 + 3 * S.wing) * u); g.lineTo(tx + s * 7 * u, sy + 1.5 * u); g.closePath(); g.fill(); g.strokeStyle = '#05060a'; g.lineWidth = 0.4 * u; g.stroke(); }
+    avatar(ax, gy - 11 * u - Math.sin(now / 300) * u, u, wingA);
+  } else if (P.concept === 'Gust Balloon') {
+    const r = (7 + 13 * S.level) * u, lifted = away !== null ? away * 70 * u : 0, by = gy - 16 * u - r - 6 * u * S.level - lifted;
+    g.strokeStyle = '#05060a'; g.lineWidth = 0.5 * u; g.beginPath(); g.moveTo(tx - 3 * u, gy - 4 * u - lifted); g.lineTo(tx - r * 0.5, by + r * 0.8); g.moveTo(tx + 3 * u, gy - 4 * u - lifted); g.lineTo(tx + r * 0.5, by + r * 0.8); g.stroke();
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(tx, by, r * Math.abs(Math.cos((i + 0.5) * Math.PI / 6)) + 0.01, r * 1.08, 0, 0, 7); g.fillStyle = i % 2 ? '#ffffff' : '#ff60aa'; if (i === 0 || i === 5) { g.fill(); g.stroke(); } }
+    g.beginPath(); g.ellipse(tx, by, r, r * 1.08, 0, 0, 7); g.fillStyle = '#ff60aa'; g.fill(); g.lineWidth = 0.6 * u; g.stroke();
+    for (const k of [-0.5, 0, 0.5]) { g.beginPath(); g.ellipse(tx + k * r, by, r * 0.22, r * 1.05, 0, 0, 7); g.fillStyle = '#ffffff'; g.fill(); }
+    g.fillStyle = '#c98a4a'; g.fillRect(tx - 4 * u, gy - 8 * u - lifted, 8 * u, 5 * u); g.strokeRect(tx - 4 * u, gy - 8 * u - lifted, 8 * u, 5 * u);
+    g.fillStyle = '#ffd84a'; g.fillRect(tx - 2.2 * u, gy - 11.5 * u - lifted, 4.4 * u, 3.6 * u); g.strokeRect(tx - 2.2 * u, gy - 11.5 * u - lifted, 4.4 * u, 3.6 * u);
+    g.fillStyle = '#f4f2f8'; g.fillRect(tx - 7 * u, gy - 3 * u, 14 * u, 3 * u); g.strokeRect(tx - 7 * u, gy - 3 * u, 14 * u, 3 * u);
+    avatar(ax, gy - 11 * u - Math.sin(now / 300) * u, u, wingA);
+  } else {
+    const px = tx + 8 * u; g.fillStyle = '#f4f2f8'; g.strokeStyle = '#05060a'; g.lineWidth = 0.6 * u; g.fillRect(px - 1.5 * u, top, 3 * u, span + 6 * u); g.strokeRect(px - 1.5 * u, top, 3 * u, span + 6 * u);
+    g.font = '900 ' + 2.6 * u + 'px "Segoe UI", sans-serif'; g.textAlign = 'left';
+    for (let i = 0; i < 6; i++) { const y = gy - 6 * u - span * (i + 1) / 6, on = S.level * 6 >= i + 1; g.fillStyle = BANDS[i]; g.globalAlpha = on ? 1 : 0.45; g.fillRect(px + 1.5 * u, y - 1.6 * u, 12 * u, 3.2 * u); g.strokeRect(px + 1.5 * u, y - 1.6 * u, 12 * u, 3.2 * u); g.fillStyle = '#05060a'; g.fillText(MARKS[i], px + 2.6 * u, y + 0.9 * u); g.globalAlpha = 1; }
+    const cx = w * 0.5; g.fillStyle = '#39404f'; g.fillRect(cx - 9 * u, gy - 2 * u, 18 * u, 2 * u); g.strokeRect(cx - 9 * u, gy - 2 * u, 18 * u, 2 * u);
+    const phase = Math.abs(Math.sin(now / 260)), hgt = (6 + span * 0.92 * S.level) * phase, squash = 1 - 0.35 * (1 - phase);
+    g.fillStyle = '#ffffff'; for (const [dx, rr] of [[-6, 4], [0, 5.4], [6, 4]]) { g.beginPath(); g.ellipse(cx + dx * u, gy - 4 * u, rr * u / squash, rr * u * squash * 0.8, 0, 0, 7); g.fill(); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 0.4 * u; for (let i = -2; i <= 2; i++) { const yy = (now / 6 + i * 37) % (30 * u); g.beginPath(); g.moveTo(cx + i * 3.5 * u, gy - 8 * u - yy); g.lineTo(cx + i * 3.5 * u, gy - 12 * u - yy); g.stroke(); }
+    avatar(cx, gy - 16 * u - hgt, u, wingA);
+  }
+  S.bits = S.bits.filter((b) => now - b.t < 1100);
+  for (const b of S.bits) { const a = (now - b.t) / 1000; g.globalAlpha = Math.max(0, 1 - a / 1.1); g.fillStyle = b.color; g.beginPath(); g.arc((b.x + b.vx * a * 0.5) * w, (b.y + b.vy * a * 0.5 + 0.5 * a * a) * h, 0.9 * u, 0, 7); g.fill(); }
+  g.globalAlpha = 1; S.pops = S.pops.filter((p) => now - p.t < 900);
+  for (const p of S.pops) { const a = (now - p.t) / 900; g.globalAlpha = 1 - a * a; g.font = '900 ' + (p.big ? 7 : 4.2) * u + 'px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.lineWidth = 1 * u; g.strokeStyle = '#05060a'; g.strokeText(p.text, p.x * w, h * 0.5 - a * 14 * u); g.fillStyle = p.color; g.fillText(p.text, p.x * w, h * 0.5 - a * 14 * u); }
+  g.globalAlpha = S.flash * 0.35; g.fillStyle = '#ffffff'; g.fillRect(-20, -20, w + 40, h + 40); g.globalAlpha = 1;
+
+  $('name').textContent = TEXT[P.concept][0]; $('pitch').textContent = TEXT[P.concept][1];
+  $('power').textContent = 'POWER: ' + fmt(S.shown); $('lift').textContent = 'LIFT x' + lift().toFixed(1);
+  const left = 5 - (S.megas % 5); $('stars').textContent = '★'.repeat(5 - left) + '☆'.repeat(left);
+  requestAnimationFrame(frame);
+}
+const btn = $('flap');
+const down = () => { S.held = true; btn.classList.add('down'); flap(performance.now()); }, up = () => { S.held = false; btn.classList.remove('down'); };
+btn.addEventListener('pointerdown', down); window.addEventListener('pointerup', up); cv.addEventListener('pointerdown', down);
+window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); down(); } });
+window.addEventListener('keyup', (e) => { if (e.code === 'Space') up(); });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

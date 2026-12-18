@@ -132,13 +132,12 @@ function M.Start(state: any)
 			Transparency = fade,
 		})
 	end
-	-- station sparkles, inside each shrine (its frame: local -Z toward X 0, as Hub.luau builds it)
+	-- station sparkles over each stand (its frame: WorldConfig.StationCFrame, as Hub.luau builds it)
 	for _, s in STATIONS do
 		local at = hub[s.Key]
 		if typeof(at) == "Vector3" then
-			local base = Vector3.new(at.X, top, at.Z)
-			local frame = CFrame.lookAt(base, base + Vector3.new(if at.X >= 0 then -1 else 1, 0, 0))
-			local p = holder("Station_" .. s.Key, Vector3.new(7, 0.2, 14), (frame * CFrame.new(0, 1.2, 3.5)).Position, folder) -- world axes: 7 deep, 14 along the stall
+			local frame = WorldConfig.StationCFrame(s.Key)
+			local p = holder("Station_" .. s.Key, Vector3.new(14, 0.2, 7), (frame * CFrame.new(0, 1.2, 3.5)).Position, folder) -- world axes: 14 along the stand, 7 deep (the stands face south, give or take StationTurn)
 			emitter(p, 11, true, {
 				Texture = SPARK,
 				Color = ColorSequence.new(Color3.new(1, 1, 1), s.Color),
@@ -152,7 +151,7 @@ function M.Start(state: any)
 			})
 			-- Day 8: each station's own layer
 			if s.Key == "WingShop" and T.feather then -- feathers drift down over the shop, tumbling
-				local sky = holder("Feathers_" .. s.Key, Vector3.new(9, 1, 18), (frame * CFrame.new(0, 19, 3)).Position, folder) -- over the awning, clear of the launch lane
+				local sky = holder("Feathers_" .. s.Key, Vector3.new(18, 1, 9), (frame * CFrame.new(0, 19, 3)).Position, folder) -- over the awning, clear of the launch lane
 				emitter(sky, 3, true, {
 					Texture = T.feather,
 					Shape = Enum.ParticleEmitterShape.Box,
@@ -315,9 +314,7 @@ function M.Start(state: any)
 		end
 		shownFrom = from
 		shown:ClearAllChildren()
-		local at: Vector3 = hub.WingShop
-		local base = Vector3.new(at.X, hub.TopY, at.Z)
-		local cf = CFrame.lookAt(base, base + Vector3.new(if at.X >= 0 then -1 else 1, 0, 0)) -- the shop's frame (Hub.luau)
+		local cf = WorldConfig.StationCFrame("WingShop") -- the shop's frame (Hub.luau)
 		for k, x in DISPLAY_X do
 			local def = list[from + k - 1]
 			local src = def and wings:FindFirstChild(def.Id)

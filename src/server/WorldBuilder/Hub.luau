@@ -1,10 +1,9 @@
 --!strict
 -- Hub (S3): workspace.HubIsland (Model, Persistent).
 -- Flush 1 (core): Classic Stud Floor, floating-island underside + hanging rocks, rim + posts, invisible EdgeGuard,
--- SpawnLocation, runway, spawn medallion, marble walks, the back temple, clouds under the edges. Flush 2 (stations):
--- LaunchPad (+ holo chevrons rising to CorridorMath.ORIGIN), WingShop and DailyChest in their marble shrines (the chest
--- is the S4 mesh from ReplicatedStorage.Assets when inserted, primitives otherwise). Every layout coordinate comes from
--- WorldConfig.Hub and WorldConfig.Plots.
+-- SpawnLocation, runway, spawn medallion, marble walks, clouds under the edges. Flush 2 (stations):
+-- LaunchPad (+ holo chevrons rising to CorridorMath.ORIGIN), WingShop and DailyChest, all three sculpted props from
+-- ReplicatedStorage.Assets.Props. Every layout coordinate comes from WorldConfig.Hub and WorldConfig.Plots.
 -- Day 17 (owner: "Fully go into the roman temple theme for the hub if you already decided for the front"): Gate_1 at the
 -- launch edge is a Roman temple front (Corridor.luau), so the whole hub follows it: a warm marble floor, marble walks,
 -- the station shrines facing each other across the back court and a temple closing the court, all in Gate_1's white
@@ -16,6 +15,11 @@
 -- stations left the back court for open striped-awning pavilions beside the runway, each under a big two-sided sign
 -- board. The temple stays as the back court's landmark on a terrace flush with the rim and the frontage walks. Run
 -- python tools/hub_layout_check.py after any change to the layout here.
+-- Day 19, second pass (owner on the review canvas: "Make the layout so the pens are all facing the launch pad and the
+-- shop and gift are on the side of the launch facing them"): the hub is a theatre round the launch pad. The pens stand
+-- on a half ring south of it, each facing it (WorldConfig.PenRing), a marble spoke runs from the pad to every gate, the
+-- two stations stand east and west of the pad turned toward the pens, and the floor grew to hold the ring. The temple
+-- and its back court are gone: the island's hills close the ring from behind (tools/art/hub_surround.py).
 -- The launch gateway torii over the runway end is SkyCorridor.SectionGates.Gate_1 (Corridor.luau).
 -- Z-fight rule: stacked parts sink 0.08-0.15 into what they stand on, trims overhang edges by 0.3, and any two
 -- same-facing faces that could overlap get different heights (see the per-part comments).
@@ -37,7 +41,6 @@ local C = {
 	Arrow = RGB(70, 200, 255),
 	PadRim = RGB(60, 140, 255),
 	PadDisc = RGB(255, 125, 205),
-	PadCentre = RGB(255, 222, 70),
 	Holo = RGB(80, 235, 255),
 	White = RGB(250, 250, 255),
 	ShopBlue = RGB(120, 205, 255),
@@ -54,23 +57,12 @@ local C = {
 	Lamp = RGB(255, 236, 150),
 	Stone = RGB(232, 234, 242),
 	ArchBlue = RGB(160, 210, 245),
-	-- Day 17 Roman palette (Marble and Frieze are Gate_1's, Corridor.luau)
-	Marble = RGB(244, 242, 248),
-	Frieze = RGB(120, 186, 255),
-	Laurel = RGB(110, 190, 85),
-	Flame = RGB(255, 150, 50),
 	-- Day 19: toned stud grass and warm stone paths (nothing on the ground is near white: at Brightness 2.6 a white
 	-- floor passes the bloom threshold and washes out), the pad's own stone, and each station's awning and board colours
 	-- (the boards are dark so the client's pale title gradients read on them)
 	Floor = RGB(88, 156, 62), -- renders about (112, 196, 92) in the hub's light: a warm mid green, measured on captures
 	Walk = RGB(226, 218, 200),
 	PadStone = RGB(206, 208, 220),
-	PadBlue = RGB(36, 96, 220), -- deeper than PadRim: in this light PadRim's blue reads as the trims' cyan
-	Canvas = RGB(240, 240, 246),
-	ShopStripe = RGB(64, 150, 255),
-	ShopBoard = RGB(22, 64, 150),
-	ChestStripe = RGB(255, 96, 170),
-	ChestBoard = RGB(150, 24, 98),
 }
 
 local Hub = {}
@@ -114,118 +106,9 @@ local function chevron(parent: Instance, cf: CFrame, len: number, width: number,
 	end
 end
 
--- Day 17 (owner: "Fully go into the roman temple theme for the hub"): the hub's temples speak Gate_1's language
--- (Corridor.luau): white marble, a sky-blue frieze, gold bands, capitals and acroteria. One column: foot = its foot on
--- the step it stands on; heights over it: base -0.1..0.8, shaft 0.7..h - 0.9, gold capital h - 1..h (1 wider than the
--- shaft, so the entablature sits on gold). Base and shaft are solid, the capital is out of reach.
-local function column(parent: Instance, foot: CFrame, h: number, d: number)
-	Part({ Name = "ColumnBase", Size = Vector3.new(d + 0.8, 0.9, d + 0.8), CFrame = foot * CFrame.new(0, 0.35, 0), Color = C.Marble, Solid = true, Parent = parent })
-	Part({ Name = "Column", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h - 1.6, d, d), CFrame = foot * CFrame.new(0, 0.7 + (h - 1.6) / 2, 0) * Util.UPRIGHT, Color = C.Marble, Solid = true, Parent = parent })
-	Part({ Name = "Capital", Size = Vector3.new(d + 1, 1, d + 1), CFrame = foot * CFrame.new(0, h - 0.5, 0), Color = C.Gold, Parent = parent })
-end
-
--- A temple roof on its columns, in cf's frame (front = local -Z): architrave, frieze, gold band, cornice and a pediment
--- with a gold acroterion, from y0 (the capitals' top) over a w x d footprint centred on local Z zc. Layer heights scale
--- with s; each layer is sunk 0.1 into the one under it and has its own width and depth, so no two faces share a plane.
--- All decor (out of reach). Returns the pediment's bottom height and the Z of its front face.
-local function roof(parent: Instance, cf: CFrame, y0: number, zc: number, w: number, d: number, s: number, pedH: number, frieze: Color3): (number, number)
-	local y = y0 - 0.1
-	for _, l in {
-		{ "Architrave", 1.2, 0, C.Marble }, { "Frieze", 1.4, -0.4, frieze }, { "GoldBand", 0.4, 0.4, C.Gold }, { "Cornice", 0.9, 1.4, C.Marble },
-	} :: { { any } } do
-		local h = l[2] * s
-		Part({ Name = l[1], Size = Vector3.new(w + l[3], h, d + l[3]), CFrame = cf * CFrame.new(0, y + h / 2, zc), Color = l[4], Parent = parent })
-		y += h - 0.1
-	end
-	local half = (w + 1.2) / 2
-	for _, sx in { -1, 1 } do -- two wedges whose tall faces meet in the middle, slopes falling to the sides (as Gate_1)
-		Util.Wedge({ Name = "Pediment", Size = Vector3.new(d + 1.2, pedH, half), CFrame = cf * CFrame.new(sx * half / 2, y + pedH / 2, zc) * CFrame.Angles(0, -sx * math.pi / 2, 0), Color = C.Marble, Parent = parent })
-	end
-	local a = 1.4 * s
-	Part({ Name = "Acroterion", Size = Vector3.new(a, a, a), CFrame = cf * CFrame.new(0, y + pedH + 0.2, zc) * CFrame.Angles(0, 0, math.rad(45)), Color = C.Gold, Parent = parent })
-	return y, zc - (d + 1.2) / 2
-end
-
--- Day 19: a station pavilion, the hub's market stall in Gate_1's marble (LOCK_GUIDE section 2: striped booth awnings
--- and bold overhead signs; HUB_SPATIAL_BLUEPRINT option B: open on every side, no back wall). cf = the foot of its
--- front centre on the floor, front (local -Z) toward the runway. PAV is its footprint in that frame (the layout checker
--- reads this line). Heights over the floor: a dais -0.1..0.4 (walkable), four columns 9 tall on it (capitals end at
--- 9.4), a marble beam and a gold band on the capitals (9.3..10.55), side gables and a canvas awning of nine stripes
--- (station colour and white) falling 14 degrees to the front, each stripe carried down a front valance, and over the front
--- columns a sign board in a gold frame (11.3..16.3) on two gold posts, plus a smaller board on each end of the roof.
--- Every board face carries a SurfaceGui "Sign" that the client's WorldBillboards fills like every station sign, so the
--- name reads from the runway, the pens, the spawn and the gate. Only the dais and the columns collide. Nothing reaches closer to the runway than local Z -2.35, which keeps
--- the launch lane (|X| < 20) clear when the station point is 22.5 out. Returns the dais top.
-local PAV = { HalfW = 10.5, Front = -1.5, Back = 8 }
-local function pavilion(m: Model, cf: CFrame, stripe: Color3, board: Color3, title: string, sub: string, station: string): number
-	local w, zc = 2 * PAV.HalfW, (PAV.Front + PAV.Back) / 2
-	Part({ Name = "Dais", Size = Vector3.new(w, 0.5, PAV.Back - PAV.Front), CFrame = cf * CFrame.new(0, 0.15, zc), Color = C.Marble, Material = Enum.Material.Marble, Solid = true, Parent = m })
-	for _, x in { -9.2, 9.2 } do
-		for _, z in { 0, 6.5 } do
-			column(m, cf * CFrame.new(x, 0.4, z), 9, 1.6)
-		end
-	end
-	Part({ Name = "Beam", Size = Vector3.new(w + 0.4, 1, 9.6), CFrame = cf * CFrame.new(0, 9.8, zc), Color = C.Marble, Parent = m })
-	Part({ Name = "GoldBand", Size = Vector3.new(w + 0.8, 0.35, 10), CFrame = cf * CFrame.new(0, 10.375, zc), Color = C.Gold, Parent = m })
-	-- the awning: centre 12 up at local Z 2.95, 10.6 long, so its front edge hangs at Z -2.19 (10.7 up) and its back at
-	-- Z 8.09 (13.3 up); stripes meet edge to edge, the gables under its ends stand on the gold band
-	local slope, n, sw = math.rad(-14), 9, 2.42
-	for i = 1, n do
-		local x, colour = (i - (n + 1) / 2) * sw, if i % 2 == 1 then stripe else C.Canvas
-		Part({ Name = "Awning", Size = Vector3.new(sw, 0.3, 10.6), CFrame = cf * CFrame.new(x, 12, 2.95) * CFrame.Angles(slope, 0, 0), Color = colour, Shadow = true, Parent = m })
-		-- the valance: each stripe hangs 1.5 down the front (9.3..10.8), which is what a player on the ground sees
-		Part({ Name = "Valance", Size = Vector3.new(sw, 1.5, 0.3), CFrame = cf * CFrame.new(x, 10.05, -2.2), Color = colour, Parent = m })
-	end
-	for _, sx in { -1, 1 } do
-		Util.Wedge({ Name = "Gable", Size = Vector3.new(0.4, 2.56, 10.3), CFrame = cf * CFrame.new(sx * (n * sw / 2 - 0.2), 11.78, 2.95), Color = stripe, Parent = m })
-		Part({ Name = "SignPost", Size = Vector3.new(0.5, 1.4, 0.5), CFrame = cf * CFrame.new(sx * 6, 11, 0), Color = C.Gold, Parent = m }) -- 10.3..11.7: from the beam's top into the frame
-	end
-	-- the board: a gold slab between two coloured faces, each face 0.1 proud of it
-	Part({ Name = "SignFrame", Size = Vector3.new(16.6, 5, 0.3), CFrame = cf * CFrame.new(0, 13.8, 0), Color = C.Gold, Parent = m })
-	for _, turn in { 0, math.pi } do
-		local face = Part({ Name = "SignFace", Size = Vector3.new(15.8, 4.2, 0.2), CFrame = cf * CFrame.new(0, 13.8, 0) * CFrame.Angles(0, turn, 0) * CFrame.new(0, 0, -0.15), Color = board, Parent = m })
-		Util.SurfaceSign(face, title, sub, 50, { Station = station }).MaxDistance = 400 -- read from across the hub
-	end
-	-- a smaller board on each end of the roof, facing along the runway: from the spawn (and from the gate) the long
-	-- board is seen almost edge on, these are seen nearly square on. 0.15 off the gable, same top as the long board.
-	for _, sx in { -1, 1 } do
-		local out = cf * CFrame.new(sx * 11.2, 13.9, zc) * CFrame.Angles(0, -sx * math.pi / 2, 0) -- front = outward
-		Part({ Name = "SignFrame", Size = Vector3.new(9.4, 4.8, 0.3), CFrame = out, Color = C.Gold, Parent = m })
-		local face = Part({ Name = "SignFace", Size = Vector3.new(8.6, 4, 0.2), CFrame = out * CFrame.new(0, 0, -0.15), Color = board, Parent = m })
-		Util.SurfaceSign(face, title, sub, 50, { Station = station }).MaxDistance = 400
-	end
-	return 0.4
-end
-
--- The temple closing the back court (cf = the floor top on its centre line, front = -Z toward the spawn): three steps
--- (tops +0.7 / 1.4 / 2.1, so no two faces share a plane). Day 19: the lowest is a terrace as wide as the gap between
--- the frontage walks (terraceW), from local Z -9.2 to 7.8, where it meets the back rim: flush on three sides, and its
--- front 0.3 behind the last pens' straight walk to the middle (the layout checker reads these numbers). Six columns 16
--- tall on the top step at local Z -4.5, a sky-blue cella wall with a gold door behind them, the roof (frieze, gold band,
--- pediment) and on it two braziers (gold bowls with neon flames, HubAmbience adds the fire) and a laurel wreath round a
--- gold star in the pediment. Steps, columns and the wall are solid, the rest is out of reach.
-local TEMPLE = { Front = -9.2, Back = 7.8 }
-local function buildTemple(parent: Instance, cf: CFrame, terraceW: number)
-	local m = Util.Model("Temple", parent)
-	for i, st in { { terraceW, 0.3, TEMPLE.Front, TEMPLE.Back }, { 45.2, 1.0, -8.0, 7.3 }, { 42.4, 1.7, -6.8, 7.1 } } do
-		Part({ Name = "Step" .. i, Size = Vector3.new(st[1], 0.8, st[4] - st[3]), CFrame = cf * CFrame.new(0, st[2], (st[3] + st[4]) / 2), Color = C.Marble, Material = Enum.Material.Marble, Solid = true, Parent = m }) -- veined marble: a plain white slab this wide glares in the sun
-	end
-	for _, x in { -18, -10.8, -3.6, 3.6, 10.8, 18 } do
-		column(m, cf * CFrame.new(x, 2.1, -4.5), 16, 2.6)
-	end
-	Part({ Name = "Cella", Size = Vector3.new(37.2, 16.2, 1.6), CFrame = cf * CFrame.new(0, 10.1, 3.8), Color = C.ArchBlue, Solid = true, Parent = m })
-	Part({ Name = "Door", Size = Vector3.new(8, 10.9, 0.4), CFrame = cf * CFrame.new(0, 7.55, 2.85), Color = C.Gold, Parent = m }) -- 2.1..13: its foot on the top step, not level with the cella's
-	local pedY, frontZ = roof(m, cf, 18.1, -0.75, 40.8, 11.5, 1.4, 7, C.Frieze)
-	for _, sx in { -1, 1 } do -- braziers on the cornice's front corners
-		local at = cf * CFrame.new(sx * 20.2, pedY, -6.2)
-		Cyl("BrazierBowl", at.Position - Vector3.new(0, 0.1, 0), 1.2, 2.6, C.Gold, m)
-		Ball("BrazierFlame", at.Position + Vector3.new(0, 1.7, 0), 1.9, C.Flame, m, Enum.Material.Neon)
-	end
-	-- the wreath: open at the top like a laurel crown, 0.05 in front of the pediment
-	local wreath = cf * CFrame.new(0, pedY + 2.7, frontZ - 0.3)
-	Util.Arc(m, wreath, 2.1, 2.1, math.rad(115), math.rad(425), 6, 0.6, 0.5, C.Laurel)
-	Part({ Name = "WreathStar", Size = Vector3.new(1.3, 1.3, 0.4), CFrame = wreath * CFrame.Angles(0, 0, math.rad(45)), Color = C.Gold, Parent = m })
-end
+-- Day 19 (second pass): the footprint every station's stand keeps to, in its WorldConfig.StationCFrame frame (the layout
+-- checker reads this line): 11 to each side of the station point, 1.5 in front of it, 9.5 behind
+local STAND = { HalfW = 11, Front = -1.5, Back = 9.5 }
 
 local function buildCore(ctx: Ctx): Model
 	local WC = ctx.WorldConfig
@@ -259,7 +142,7 @@ local function buildCore(ctx: Ctx): Model
 	-- owner 2026-12-07 (pixel style, REF-057 divots and points): the voxel underside replaces the layers and hanging rocks
 	local under = Util.Asset(ctx, "Props", "HubUnderside")
 	if under then
-		under:ScaleTo(under:GetScale() * size.X / 220) -- sculpted for a 220-stud floor
+		under:ScaleTo(under:GetScale() * math.min(size.X, size.Z) / 220) -- sculpted for a square 220-stud floor: it follows the floor's short side
 		local _, ext = under:GetBoundingBox()
 		under:PivotTo(CFrame.new(centre.X, y - ext.Y, centre.Z))
 		under.Name = "Underside"
@@ -297,30 +180,26 @@ local function buildCore(ctx: Ctx): Model
 		end
 	end
 
-	-- Rim: light trim on the floor edges. Outer faces overhang the floor edge by 0.3 (never in the floor's side
-	-- planes); W/E rims run full depth, N/S rims fit between them (edge contact only) and stop 0.4 short of any plot
-	-- slab that overhangs that edge (none does since Day 9).
+	-- Rim: light trim on the floor edges. Outer faces overhang the floor edge by 0.3 (never in the floor's side planes).
+	-- Day 19 (second pass): the island's hills cover the floor's two south corners behind the pen ring
+	-- (tools/art/hub_surround.py: land from `seal` studs off the pad), so the rim runs along the north edge, down the
+	-- west and east edges to 3 studs inside those hills and along the middle of the south edge behind the two back pens.
 	local rimFolder = Util.Folder("Rim", model)
 	local rimW, out = 2, 0.3
 	local ex, ez = hx + out, hz + out
 	local rimBottom, rimTop = top - 0.15, top + 1.1
 	local rimY, rimH = (rimBottom + rimTop) / 2, rimTop - rimBottom
-	local function freeHalf(sign: number): number
-		local half = ex - rimW
-		for _, p in WC.Plots do
-			if sign * (p.Center.Z - centre.Z) + plotHalf.Z > hz then
-				half = math.min(half, math.abs(p.Center.X) - plotHalf.X - 0.4)
-			end
-		end
-		return half
-	end
+	local padPos: Vector3 = hub.LaunchPad
+	local seal: number = WC.PenRing.Radius + plotHalf.X + 6
+	local northZ = centre.Z - ez
+	local sideEnd = padPos.Z + math.sqrt(seal ^ 2 - hx ^ 2) + 3 -- where the hills meet the west and east edges
+	local southHalf = math.sqrt(seal ^ 2 - (centre.Z + hz - padPos.Z) ^ 2) + 3 -- and the south edge
 	for _, sx in { -1, 1 } do
-		Part({ Name = "Rim", Size = Vector3.new(rimW, rimH, 2 * ez), CFrame = CFrame.new(centre.X + sx * (ex - rimW / 2), rimY, centre.Z), Color = C.Rim, Solid = true, Parent = rimFolder })
+		Part({ Name = "Rim", Size = Vector3.new(rimW, rimH, sideEnd - northZ), CFrame = CFrame.new(centre.X + sx * (ex - rimW / 2), rimY, (northZ + sideEnd) / 2), Color = C.Rim, Solid = true, Parent = rimFolder })
 	end
-	for _, sz in { -1, 1 } do
-		local half = freeHalf(sz)
-		Part({ Name = "Rim", Size = Vector3.new(2 * half, rimH, rimW), CFrame = CFrame.new(centre.X, rimY, centre.Z + sz * (ez - rimW / 2)), Color = C.Rim, Solid = true, Parent = rimFolder })
-	end
+	-- the north rim fits between the side rims (edge contact only); the south one stands alone
+	Part({ Name = "Rim", Size = Vector3.new(2 * (ex - rimW), rimH, rimW), CFrame = CFrame.new(centre.X, rimY, northZ + rimW / 2), Color = C.Rim, Solid = true, Parent = rimFolder })
+	Part({ Name = "Rim", Size = Vector3.new(2 * southHalf, rimH, rimW), CFrame = CFrame.new(centre.X, rimY, centre.Z + ez - rimW / 2), Color = C.Rim, Solid = true, Parent = rimFolder })
 	local function post(x: number, z: number, cap: boolean)
 		if prop(ctx, "RimPost", CFrame.new(x, top, z), rimFolder) then
 			return -- Day 5: a stud-brick post with a faceted gold cap (one mesh instead of a post and a ball)
@@ -332,24 +211,16 @@ local function buildCore(ctx: Ctx): Model
 	end
 	local px, pz = ex - rimW / 2, ez - rimW / 2
 	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			post(centre.X + sx * px, centre.Z + sz * pz, true)
-		end
-		for _, f in { -0.5, 0, 0.5 } do
-			post(centre.X + sx * px, centre.Z + f * hz, false)
-		end
+		post(centre.X + sx * px, centre.Z - pz, true)
+		post(centre.X + sx * px, (northZ + sideEnd) / 2, false)
 	end
 	for _, f in { -0.67, -0.33, 0.33, 0.67 } do
 		post(centre.X + f * hx, centre.Z - pz, false)
 	end
-	local nHalf = freeHalf(1)
-	for _, sx in { -1, 1 } do
-		post(centre.X + sx * (nHalf - 1.2), centre.Z + pz, true)
-	end
 
-	-- EdgeGuard: invisible walls so players cannot walk or jump off the island (jump apex ~7.2 studs). They follow
-	-- the outline of the floor plus the overhanging plots. The -Z side, which flights leave over, is only 8 tall so a
-	-- launch that dips early never clips it (corridor line crosses it about 17 studs up).
+	-- EdgeGuard: invisible walls so players cannot walk or jump off the island (jump apex ~7.2 studs). The -Z side,
+	-- which flights leave over, is only 8 tall so a launch that dips early never clips it (corridor line crosses it about
+	-- 17 studs up).
 	local guard = Util.Folder("EdgeGuard", model)
 	local function wall(x0: number, z0: number, x1: number, z1: number, height: number)
 		Part({
@@ -360,29 +231,30 @@ local function buildCore(ctx: Ctx): Model
 	end
 	local GUARD_H, GUARD_H_LAUNCH = 12, 8
 	local gx, gz = hx + 0.5, hz + 0.5
-	wall(centre.X - gx, centre.Z - gz - 0.5, centre.X - gx, centre.Z + gz + 0.5, GUARD_H)
-	wall(centre.X + gx, centre.Z - gz - 0.5, centre.X + gx, centre.Z + gz + 0.5, GUARD_H)
-	for _, sz in { -1, 1 } do
-		local h = if sz < 0 then GUARD_H_LAUNCH else GUARD_H
-		local edgeZ = centre.Z + sz * gz
-		local bumps: { { X0: number, X1: number, Far: number } } = {}
-		for _, p in WC.Plots do
-			if sz * (p.Center.Z - centre.Z) + plotHalf.Z > hz then
-				table.insert(bumps, { X0 = p.Center.X - plotHalf.X, X1 = p.Center.X + plotHalf.X, Far = p.Center.Z + sz * (plotHalf.Z + 0.5) })
+	for _, sx in { -1, 1 } do
+		wall(centre.X + sx * gx, centre.Z - gz - 0.5, centre.X + sx * gx, centre.Z + gz + 0.5, GUARD_H)
+	end
+	wall(centre.X - gx - 0.5, centre.Z - gz, centre.X + gx + 0.5, centre.Z - gz, GUARD_H_LAUNCH)
+	wall(centre.X - gx - 0.5, centre.Z + gz, centre.X + gx + 0.5, centre.Z + gz, GUARD_H)
+	-- Day 19 (second pass): the ground behind the pen ring belongs to the island's hills, which do not collide. A guard
+	-- runs round the back of the ring, along every pen's back edge and across the wedge between each pair of neighbours,
+	-- and from the two end pens' outer corners to the side edges (those corners stand 0.3 inside the side rims), so a
+	-- player who jumps a pen's fence (4 studs tall) or walks the rim's top never gets in there.
+	local last: Vector3? = nil
+	for _, i in { 7, 5, 3, 1, 2, 4, 6, 8 } do -- west to east round the ring; a pen's local -X corner comes first
+		local pcf: CFrame = WC.PlotCFrame(i)
+		for _, u in { -plotHalf.X, plotHalf.X } do
+			local corner: Vector3 = pcf * Vector3.new(u, top + GUARD_H / 2, plotHalf.Z)
+			if last then
+				Part({ Name = "Guard", Size = Vector3.new(1, GUARD_H, (corner - last).Magnitude + 1), CFrame = CFrame.lookAt((corner + last) / 2, corner), Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = guard })
+			else
+				wall(centre.X - gx, corner.Z, corner.X + 1, corner.Z, GUARD_H)
 			end
+			last = corner
 		end
-		table.sort(bumps, function(a, b)
-			return a.X0 < b.X0
-		end)
-		local x = centre.X - gx - 0.5
-		for _, b in bumps do
-			wall(x, edgeZ, b.X0 - 0.5, edgeZ, h)
-			wall(b.X0 - 0.5, centre.Z + sz * hz, b.X0 - 0.5, b.Far, h)
-			wall(b.X0 - 1, b.Far, b.X1 + 1, b.Far, h)
-			wall(b.X1 + 0.5, centre.Z + sz * hz, b.X1 + 0.5, b.Far, h)
-			x = b.X1 + 0.5
-		end
-		wall(x, edgeZ, centre.X + gx + 0.5, edgeZ, h)
+	end
+	if last then
+		wall(last.X - 1, last.Z, centre.X + gx, last.Z, GUARD_H)
 	end
 
 	-- SpawnLocation at hub.Spawn: neutral, no forcefield, invisible and decal-less; top 0.1 above the floor.
@@ -473,45 +345,33 @@ local function buildCore(ctx: Ctx): Model
 		local h, bottom = 0.57 + 0.04 * k, top - 0.1 - 0.02 * k -- bottoms staggered too
 		Part({ Name = "PlazaRay", Size = Vector3.new(0.7, h, 2 * plazaR - 8), CFrame = CFrame.new(spawnPos.X, bottom + h / 2, spawnPos.Z) * CFrame.Angles(0, k * math.pi / 4, 0), Color = C.Gold, Parent = model })
 	end
-	-- Day 17 marble walks (top +0.16; their ends tuck 0.5 under the plaza discs and the temple's terrace, the cross walks
-	-- meet the frontage walks edge to edge): the spine from the plaza south across the back court to the temple, a
-	-- cross walk from the plaza to each frontage walk, and a frontage walk along each plot column, 14.5 studs out from the
-	-- pen fronts so the training rings and cameras in front of the pens stay off it (WorldConfig.Train). Day 19: a shop
-	-- street 8 wide from each side of the runway to its station's dais (the pavilion's back stands flush on the frontage
-	-- walk), so the crossing in front of the pad is where a flight lands, between the two shops.
-	local function walk(x0: number, z0: number, x1: number, z1: number, w: number)
-		Part({
-			-- along X or along Z: the run length is exact (a max() with the width made short runs overlap the spines)
-			Name = "Walkway", Size = if math.abs(x1 - x0) > math.abs(z1 - z0) then Vector3.new(math.abs(x1 - x0), 0.3, w) else Vector3.new(w, 0.3, math.abs(z1 - z0)),
-			CFrame = CFrame.new((x0 + x1) / 2, top + 0.01, (z0 + z1) / 2), Color = C.Walk, Material = Enum.Material.Marble, Solid = true, Shadow = false, Parent = model,
-		})
+	-- Day 19 (second pass) marble walks (tops from +0.17, each 0.008 higher than the one before so no two share a plane;
+	-- their ends tuck 0.5 under the pad's rim): a spoke 5 wide from the launch pad to every pen's gate along the pen's
+	-- own centre line (WorldConfig.Train keeps the training ring 5.5 clear of it), and a walk 8 wide from the pad to the
+	-- front edge of each station's stand. The spokes of the two back pens run under the runway and the spawn plaza.
+	local walks = 0
+	local padFlat = Vector3.new(pad.X, 0, pad.Z)
+	local function walk(to: Vector3, w: number)
+		walks += 1
+		local y = top - 0.04 + 0.008 * walks -- 0.4 thick: bottoms -0.23 .. -0.16, under the plaza rays' (-0.16 .. -0.1)
+		local flat = Vector3.new(to.X, 0, to.Z)
+		local a = padFlat + (flat - padFlat).Unit * (padR - 0.5) + Vector3.new(0, y, 0)
+		local b = flat + Vector3.new(0, y, 0)
+		Part({ Name = "Walkway", Size = Vector3.new(w, 0.4, (b - a).Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b), Color = C.Walk, Material = Enum.Material.Marble, Solid = true, Shadow = false, Parent = model })
 	end
-	-- the temple's centre line: its terrace ends on the back rim's inner face (the rim is 2 wide and overhangs by 0.3)
-	local templeZ = centre.Z + hz + 0.3 - 2 - TEMPLE.Back
-	walk(spawnPos.X, spawnPos.Z + plazaR - 0.5, spawnPos.X, templeZ + TEMPLE.Front + 0.5, 6)
-	local frontX = math.abs(WC.Plots[1].Center.X) - plotHalf.X -- every pen front faces the plaza from this X
-	local walkX = frontX - 14.5 - 2.5 -- frontage walk centre (5 wide)
-	local zMin, zMax = math.huge, -math.huge
+	for _, key in { "WingShop", "DailyChest" } do -- first: each overlaps an end pen's spoke at the pad, and those come last
+		walk(WC.StationCFrame(key) * Vector3.new(0, 0, STAND.Front), 8)
+	end
 	for _, p in WC.Plots do
-		zMin, zMax = math.min(zMin, p.Center.Z - plotHalf.Z), math.max(zMax, p.Center.Z + plotHalf.Z)
+		walk(p.Center + p.Facing * plotHalf.Z, 5) -- to the middle of the pen's front edge
 	end
-	for _, sx in { -1, 1 } do
-		walk(sx * (plazaR - 0.5), spawnPos.Z, sx * (walkX - 2.5), spawnPos.Z, 5)
-		walk(sx * walkX, zMin, sx * walkX, zMax, 5)
-	end
-	for _, s in { hub.WingShop, hub.DailyChest } :: { Vector3 } do
-		local sx = if s.X >= 0 then 1 else -1
-		walk(pad.X + sx * 6, s.Z, s.X + sx * PAV.Front, s.Z, 8) -- from the runway's edge to the dais' front edge
-	end
-	buildTemple(model, CFrame.new(centre.X, top, templeZ), 2 * (walkX - 2.5))
 	return model
 end
 
--- LaunchPad (Day 2 P5 hero pad): three bevelled tiers with neon trim rings and a gold medallion, floor chevrons
--- pointing -Z, two angled wing pylons framing the launch line (outside the pad and ahead of it, clear of the chase
--- camera), holo chevrons, rails and boost rings rising along the corridor line, and a spark emitter. Parts with the
--- PadGlow attribute and the PadSparks emitter belong to FlightClient: it tints them with the power slider (cyan ->
--- gold -> magenta) and runs the sparks while the player aims. No prompt: FlightClient uses the distance (CONTRACTS 11b).
+-- LaunchPad: the sculpted pad (see below), holo chevrons, rails and boost rings rising along the corridor line, and a
+-- spark emitter. Parts with the PadGlow attribute and the PadSparks emitter belong to FlightClient: it tints them with
+-- the power slider (cyan -> gold -> magenta) and runs the sparks while the player aims. No prompt: FlightClient uses
+-- the distance (CONTRACTS 11b).
 local function buildLaunchPad(ctx: Ctx): Model
 	local hub = ctx.WorldConfig.Hub
 	local CM = ctx.CorridorMath
@@ -524,46 +384,28 @@ local function buildLaunchPad(ctx: Ctx): Model
 	local root = Util.Anchor("Root", Vector3.new(pos.X, top + 3, pos.Z), m)
 	m.PrimaryPart = root
 	local b = Vector3.new(pos.X, top, pos.Z)
-	local function glow(p: Part): Part
+	local function glow(p: BasePart)
 		p:SetAttribute("PadGlow", true)
-		return p
 	end
-	-- heights over the floor top: tier 1 -0.2..0.7 (trim ring 0.1..0.5, 0.4 wider), tier 2 0.52..1.1 (trim 0.75..1.0),
-	-- tier 3 0.9..1.4 (trim 1.15..1.3), medallion 1.2..1.5, core 1.3..1.56, chevrons sunk 0.03 into the tier they sit on
-	-- Day 19 (LOCK_GUIDE section 2: the cyan bloom washed the pad and its sign out): the tiers are toned stone, not
-	-- white, and only the core in the middle is still neon. The three trim rings and the deck chevrons are plain plastic
-	-- now: the rings still take the power colour (PadGlow, FlightClient recolours them) but no longer feed the bloom,
-	-- and the chevrons are a deep blue that reads on the pale deck.
-	Cyl("Tier1", b - Vector3.new(0, 0.2, 0), 0.9, 2 * r, C.PadStone, m, true, Enum.Material.Marble)
-	glow(Cyl("Trim1", b + Vector3.new(0, 0.1, 0), 0.4, 2 * r + 0.8, C.Holo, m, false))
-	Cyl("Tier2", b + Vector3.new(0, 0.52, 0), 0.58, 2 * r - 8, C.PadBlue, m, true)
-	glow(Cyl("Trim2", b + Vector3.new(0, 0.75, 0), 0.25, 2 * r - 7.2, C.Holo, m, false))
-	Cyl("Tier3", b + Vector3.new(0, 0.9, 0), 0.5, 2 * r - 16, C.PadStone, m, true, Enum.Material.Marble)
-	glow(Cyl("Trim3", b + Vector3.new(0, 1.15, 0), 0.15, 2 * r - 15.2, C.Holo, m, false))
-	Cyl("Medallion", b + Vector3.new(0, 1.2, 0), 0.3, 10, C.PadCentre, m, true)
-	glow(Cyl("Core", b + Vector3.new(0, 1.3, 0), 0.26, 5, C.Holo, m, false, Enum.Material.Neon))
-	chevron(m, CFrame.new(pos.X, top + 1.47, pos.Z - 6.2), 3.4, 0.7, 0.2, C.PadBlue, nil, nil, 0.05)
-	chevron(m, CFrame.new(pos.X, top + 1.47, pos.Z - 8.2), 3.4, 0.7, 0.2, C.PadBlue, nil, nil, 0.05)
-	chevron(m, CFrame.new(pos.X, top + 1.17, pos.Z - 11.8), 3.4, 0.7, 0.2, C.Gold, nil, nil, 0.05)
-	-- wing pylons: gold foot, a white blade and a blue feather leaning out 14 degrees and forward 20 (the climb angle)
-	for _, sx in { -1, 1 } do
-		local foot = CFrame.new(pos.X + sx * (r + 3.5), top, pos.Z - 6)
-		-- Day 5: the PadPylon mesh (a feather blade on a stud foot); its glow strip is a PadGlow part like the old edge
-		local py = prop(ctx, "PadPylon", foot * CFrame.Angles(math.rad(-20), 0, -sx * math.rad(14)), m, { Solid = true })
-		if py then
-			for _, d in py:GetDescendants() do
-				if d:IsA("BasePart") and d:GetAttribute("Kind") == "glow" then
-					glow(d :: any)
-				end
+	-- Day 19 (owner on the review canvas: "Make the model for this better"): the pad is one sculpted prop
+	-- (tools/art/hub_pad.py -> Props.HubLaunchPad): a stud-brick dais with a compass deck, an approach tongue and two
+	-- feather wings on the launch side. Its front (-Z) is the approach side, so it faces the spawn. Three invisible discs
+	-- carry the players on its three walkable levels (tops +0.7 / 1.1 / 1.4 over the floor, the sculpt's own numbers).
+	-- Its two glow objects are PadGlow parts: the core gem stays neon, the light dashes and the wings' edge strips are
+	-- plain plastic, so they take the power colour without feeding the bloom (LOCK_GUIDE section 2).
+	local sculpt = prop(ctx, "HubLaunchPad", CFrame.lookAt(b, b + Vector3.zAxis), m, { Name = "Visual" })
+	for _, t in { { "Tier1", -0.2, 0.9, 2 * r }, { "Tier2", 0.52, 0.58, 2 * r - 8 }, { "Tier3", 0.9, 0.5, 2 * r - 16 } } :: { { any } } do
+		local disc = Cyl(t[1], b + Vector3.new(0, t[2], 0), t[3], t[4], C.PadStone, m, true)
+		disc.Transparency, disc.CastShadow = if sculpt then 1 else 0, false
+	end
+	for _, d in (if sculpt then sculpt:GetChildren() else {}) do
+		if d:IsA("BasePart") and d:GetAttribute("Kind") == "glow" then
+			glow(d)
+			d.Color = C.Holo
+			if not string.find(d.Name, "Core") then
+				d.Material = Enum.Material.SmoothPlastic
 			end
-			continue
 		end
-		Part({ Name = "PylonFoot", Size = Vector3.new(4, 1.6, 4), CFrame = foot * CFrame.new(0, 0.65, 0), Color = C.Gold, Solid = true, Parent = m })
-		local lean = foot * CFrame.new(0, 1.3, 0) * CFrame.Angles(math.rad(-20), 0, -sx * math.rad(14))
-		Util.Wedge({ Name = "PylonBlade", Size = Vector3.new(1.2, 16, 7), CFrame = lean * CFrame.new(0, 8, 0), Color = C.White, Parent = m })
-		Util.Wedge({ Name = "PylonFeather", Size = Vector3.new(1, 11, 5), CFrame = lean * CFrame.new(sx * 1.3, 5.5, 1.2), Color = C.PadRim, Parent = m })
-		-- neon strip on the blade's upright back edge (a wedge's slope faces -Z, its upright face +Z)
-		glow(Part({ Name = "PylonEdge", Size = Vector3.new(1.4, 15.4, 0.5), CFrame = lean * CFrame.new(0, 8, 3.3), Color = C.Holo, Material = Enum.Material.Neon, Parent = m }))
 	end
 	for _, s in { -10, -4, 2 } do
 		chevron(m, CM.frameAt(s, 0, -3), 6, 0.7, 0.25, C.Holo, Enum.Material.Neon, 0.65, 0.06) -- Day 19: 0.35 -> 0.65, half the glow
@@ -605,75 +447,48 @@ local function buildLaunchPad(ctx: Ctx): Model
 	return m
 end
 
--- The stations (Day 19): each stands on its WorldConfig point in an open pavilion (pavilion) facing the runway (local -Z
--- = toward X 0, the frame Flight/HubAmbience and HubServer's TeleportTo assume). The Root (Prompt, server
--- StationRadius 14) sits at the pavilion's open front; the sign is the pavilion's board (WorldBillboards finds the
--- station by the Model name and writes the board's two lines).
-
--- WingShop: three display plinths under the awning (tops 2.3 over the floor at shop-frame X -5.5 / 0 / 5.5, Z 5.5,
--- decor): HubAmbience stands the next three wing tiers on them (attribute Displays).
-local function buildWingShop(ctx: Ctx): Model
-	local hub = ctx.WorldConfig.Hub
-	local top: number = hub.TopY
-	local pos: Vector3 = hub.WingShop
-	local m = Util.Model("WingShop")
-	local root = Util.Anchor("Root", Vector3.new(pos.X, top + 2.5, pos.Z), m)
+-- The stations (Day 19, second pass; owner on the review canvas: "Make the shop more unique and less top heavy"): each
+-- is one sculpted stand shaped like what it is (tools/art/hub_shops.py), on its WorldConfig point in its own frame
+-- (WorldConfig.StationCFrame: beside the launch pad, its front toward the pens and the spawn; Flight/HubAmbience and
+-- HubServer's TeleportTo use the same frame). The stand's origin is the station point: its deck runs 1.5 studs in front
+-- of it and 9.5 behind (STAND). No sign board: the name floats over the stand like the pad's (a BillboardGui "Sign" on
+-- SignAt; WorldBillboards finds the station by the Model name and writes its two lines). The Root (Prompt, server
+-- StationRadius 14) sits on the station point. The meshes do not stop a walker (measured on the Day 5 chest), so
+-- invisible blocks do: the deck (a low step, top 0.7, walkable) and whatever stands on it, each { x, y, z, sx, sy, sz }
+-- in the stand's frame.
+local function stand(ctx: Ctx, name: string, asset: string, title: string, sub: string, halfW: number, blocks: { { number } }): Model
+	local cf: CFrame = ctx.WorldConfig.StationCFrame(name)
+	local m = Util.Model(name)
+	local root = Util.Anchor("Root", (cf * CFrame.new(0, 2.5, 0)).Position, m)
 	m.PrimaryPart = root
-	local base = Vector3.new(pos.X, top, pos.Z)
-	local cf = CFrame.lookAt(base, base + Vector3.new(if pos.X >= 0 then -1 else 1, 0, 0))
-	local daisTop = pavilion(m, cf, C.ShopStripe, C.ShopBoard, "WING SHOP", "New wings!", "WingShop")
-	for _, x in { -5.5, 0, 5.5 } do
-		local h = 2.3 - daisTop + 0.1 -- sunk 0.1 into the dais
-		Part({ Name = "Display", Size = Vector3.new(2.4, h, 2.4), CFrame = cf * CFrame.new(x, 2.3 - h / 2, 5.5), Color = C.Marble, Parent = m })
+	prop(ctx, asset, cf, m, { Name = "Visual" })
+	local zc = (STAND.Front + STAND.Back) / 2
+	table.insert(blocks, 1, { 0, 0.3, zc, 2 * halfW - 0.4, 0.8, STAND.Back - STAND.Front - 0.4 })
+	for i, b in blocks do
+		Part({ Name = if i == 1 then "DeckCollide" else "Collide", Size = Vector3.new(b[4], b[5], b[6]), CFrame = cf * CFrame.new(b[1], b[2], b[3]), Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = m })
 	end
-	m:SetAttribute("Displays", true)
-	Util.Prompt(root, "WingShop", "Shop", "Wing Shop")
+	local signAt = Util.Anchor("SignAt", (cf * CFrame.new(0, 12.4, zc)).Position, m)
+	Util.Sign(signAt, title, sub, 14, 4, 0, { Station = name }).MaxDistance = 300 -- read from every pen
 	return m
 end
 
--- DailyChest (REF-054): the chest stands on the dais under the pink awning, 3.3 in from the open front (its own round
--- dais, 9.4 across, just fits between the dais' front and back edges), its front toward the runway.
+-- WingShop "Wing Roost": a giant pair of wings mantling over three display plinths (tops 2.3 over the floor at stand-
+-- frame X -5.5 / 0 / 5.5, Z 5.5): HubAmbience floats the next three wing tiers over them (attribute Displays). Blocks:
+-- the wings and the back counter, the row of plinths, the two end counters.
+local function buildWingShop(ctx: Ctx): Model
+	local m = stand(ctx, "WingShop", "HubWingStand", "WING SHOP", "New wings!", 11, {
+		{ 0, 4.2, 8.6, 20, 7, 1.6 }, { 0, 1.5, 5.5, 13.6, 1.7, 2.6 }, { -9.5, 1.4, 2.5, 2.8, 1.5, 3.6 }, { 9.5, 1.4, 2.5, 2.8, 1.5, 3.6 },
+	})
+	m:SetAttribute("Displays", true)
+	Util.Prompt(m.PrimaryPart :: BasePart, "WingShop", "Shop", "Wing Shop")
+	return m
+end
+
+-- DailyChest "Sky Gift": a giant winged present on a cloud cushion, its lid (the object HubGiftStandLid) floating open
+-- over a glow. One block: the present.
 local function buildDailyChest(ctx: Ctx): Model
-	local hub = ctx.WorldConfig.Hub
-	local top: number = hub.TopY
-	local pos: Vector3 = hub.DailyChest
-	local m = Util.Model("DailyChest")
-	local root = Util.Anchor("Root", Vector3.new(pos.X, top + 2.5, pos.Z), m)
-	m.PrimaryPart = root
-	local foot = Vector3.new(pos.X, top, pos.Z)
-	local frame = CFrame.lookAt(foot, foot + Vector3.new(if pos.X >= 0 then -1 else 1, 0, 0))
-	local cf = frame * CFrame.new(0, pavilion(m, frame, C.ChestStripe, C.ChestBoard, "DAILY GIFT", "Free reward!", "DailyChest"), 3.3) -- the chest's foot
-	local base = cf.Position
-	-- Day 5: the HubChest mesh is the chest on its own two-step dais (lid ajar with a glowing seam, gem lock, coins)
-	local asset = if prop(ctx, "HubChest", cf, m, { Solid = true, Name = "Visual" }) then nil else Util.Asset(ctx, "Props", "DailyChest")
-	if m:FindFirstChild("Visual") then
-		-- measured in Play (tools/hub_probe.py): a player dropped onto the chest stands on its lid, but one walking at it
-		-- reached its centre, so the chest's own collision mesh does not stop a walker. Two invisible blocks do: the
-		-- dais (a low step, walkable) and the chest body.
-		local dais = Cyl("DaisCollide", base - Vector3.new(0, 0.1, 0), 1.05, 9.4, C.White, m, true)
-		dais.Transparency = 1
-		dais.CastShadow = false
-		Part({ Name = "ChestCollide", Size = Vector3.new(6.4, 4.6, 4.4), CFrame = cf * CFrame.new(0, 3.2, 0), Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = m })
-	elseif asset then
-		-- plinth: stand top +0.6, gold trim ring +0.0..+0.25 (0.3 wider)
-		Cyl("Stand", base - Vector3.new(0, 0.1, 0), 0.7, 8, C.White, m, true)
-		Cyl("StandTrim", base, 0.25, 8.6, C.Gold, m, false)
-		Util.Fit(asset, 6)
-		asset:PivotTo(cf * CFrame.new(0, 0.55, 0))
-		asset.Name = "Visual"
-		asset.Parent = m
-	else
-		Cyl("Stand", base - Vector3.new(0, 0.1, 0), 0.7, 8, C.White, m, true)
-		Cyl("StandTrim", base, 0.25, 8.6, C.Gold, m, false)
-		-- local Y from the floor top: body 0.45..2.95, lid 2.8..4.2, bands 0.4..4.3, lock 2.35..3.55
-		Part({ Name = "Body", Size = Vector3.new(5, 2.5, 3.5), CFrame = cf * CFrame.new(0, 1.7, 0), Color = C.ChestBlue, Solid = true, Parent = m })
-		Part({ Name = "Lid", Size = Vector3.new(5.4, 1.4, 3.9), CFrame = cf * CFrame.new(0, 3.5, 0), Color = C.ChestLid, Solid = true, Parent = m })
-		for _, sx in { -1, 1 } do
-			Part({ Name = "Band", Size = Vector3.new(0.6, 3.9, 4.1), CFrame = cf * CFrame.new(sx * 1.6, 2.35, 0), Color = C.Gold, Parent = m })
-		end
-		Part({ Name = "Lock", Size = Vector3.new(1, 1.2, 0.4), CFrame = cf * CFrame.new(0, 2.95, -2.15), Color = C.Gold, Parent = m })
-	end
-	Util.Prompt(root, "DailyChest", "Claim", "Daily Chest")
+	local m = stand(ctx, "DailyChest", "HubGiftStand", "DAILY GIFT", "Free reward!", 9.5, { { 0, 4.1, 4.8, 7.6, 6, 6.4 } })
+	Util.Prompt(m.PrimaryPart :: BasePart, "DailyChest", "Claim", "Daily Chest")
 	return m
 end
 

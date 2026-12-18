@@ -1,0 +1,114 @@
+{
+ "HubWingStand": {
+  "tris": 7540,
+  "tris_per_object": {
+   "HubWingStand": 7364,
+   "HubWingStandGlow": 176
+  },
+  "size": [
+   22.0,
+   10.5,
+   11.0
+  ],
+  "objects": [
+   "HubWingStand",
+   "HubWingStandGlow"
+  ],
+  "centres": {
+   "HubWingStand": [
+    -0.0,
+    5.15,
+    4.0
+   ],
+   "HubWingStandGlow": [
+    -0.0,
+    5.875,
+    5.605
+   ]
+  },
+  "glow_color": [
+   80,
+   235,
+   255
+  ],
+  "bbox_min": [
+   -11.0,
+   -0.1,
+   -1.5
+  ],
+  "bbox_max": [
+   11.0,
+   10.4,
+   9.5
+  ],
+  "stud": {
+   "HubWingStand": true,
+   "HubWingStandGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "HubGiftStand": {
+  "tris": 6704,
+  "tris_per_object": {
+   "HubGiftStand": 5220,
+   "HubGiftStandGlow": 156,
+   "HubGiftStandLid": 1328
+  },
+  "size": [
+   19.0,
+   10.41,
+   11.0
+  ],
+  "objects": [
+   "HubGiftStand",
+   "HubGiftStandGlow",
+   "HubGiftStandLid"
+  ],
+  "centres": {
+   "HubGiftStand": [
+    -0.0,
+    3.8095,
+    4.0
+   ],
+   "HubGiftStandGlow": [
+    -0.0,
+    5.6525,
+    4.8
+   ],
+   "HubGiftStandLid": [
+    -0.0,
+    8.5954,
+    5.0325
+   ]
+  },
+  "glow_color": [
+   255,
+   214,
+   110
+  ],
+  "bbox_min": [
+   -9.5,
+   -0.1,
+   -1.5
+  ],
+  "bbox_max": [
+   9.5,
+   10.31,
+   9.5
+  ],
+  "stud": {
+   "HubGiftStand": true,
+   "HubGiftStandGlow": false,
+   "HubGiftStandLid": true
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ }
+}

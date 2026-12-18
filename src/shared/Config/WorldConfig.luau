@@ -7,45 +7,64 @@ local WorldConfig = {}
 WorldConfig.MAX_PLAYERS = 8
 
 WorldConfig.Hub = {
-	FloorCenter = Vector3.new(0, 0, -10), -- x -100..100, z -110..90: the launch edge stays at z -110
-	FloorSize = Vector3.new(200, 4, 200), -- top at Y = +2
+	-- Day 19 (second pass): x -153.6..153.6, z -110..78.3. The launch edge stays at z -110; the rest follows the pen ring
+	-- (PenRing below): the outer corners of the two end pens and of the two back pens stand 0.3 inside the rim, so no
+	-- player gets behind the ring. gate0 checks that every pen is on the floor.
+	FloorCenter = Vector3.new(0, 0, -15.85),
+	FloorSize = Vector3.new(307.2, 4, 188.3), -- top at Y = +2
 	TopY = 2,
 	Spawn = CFrame.lookAt(Vector3.new(0, 2, -26), Vector3.new(0, 2, -100)), -- 49 studs from the pad, faces it
 	LaunchPad = Vector3.new(0, 2, -75),
 	LaunchPadRadius = 18, -- LaunchRequest valid only within this distance (studs, horizontal)
 	-- Day 19 (owner: "remake the original island layout so it matches more with throw food for animals, where there isnt
 	-- anything blocking you from instantly playing the game and the shop and wing are accessible in 3 seconds near the
-	-- playing section"): both stations are open market pavilions (Hub.luau) flanking the runway between the spawn and the
-	-- pad, the Wing Shop east and the Daily Chest west, each facing the runway. A station point is the foot of its
-	-- pavilion's front centre; the pavilion runs 1.5 studs toward the runway and 8 away from it (its back flush on the
-	-- frontage walk) and 10.5 to each side along Z. They stay out of the launch lane (|X| < 20), out of every pen's straight
-	-- walk to the middle (Z -72.5..-62.5 and -28..-18) and 10 studs or more from every other walk
-	-- (docs/HUB_SPATIAL_BLUEPRINT.md; tools/hub_layout_check.py checks all of it). A flight lands between them (ReturnPoint).
-	WingShop = Vector3.new(22.5, 2, -50),
-	DailyChest = Vector3.new(-22.5, 2, -50),
+	-- playing section"; second pass, owner on the review canvas: "Make the layout so the pens are all facing the launch
+	-- pad and the shop and gift are on the side of the launch facing them"): the hub is a theatre. The launch pad is the
+	-- stage under Gate_1, the eight pens are the audience on a half ring round it (PenRing), and the two stations are the
+	-- stage's wings: the Wing Shop east of the pad and the Daily Chest west of it, level with it, turned StationTurn
+	-- degrees from due south toward the middle so they face the pens and the spawn. A station point is on its stand's
+	-- centre line, 1.5 studs behind the stand's front edge (the stand is 22 wide and runs 9.5 back from the point,
+	-- Hub.luau). They stay out of the launch lane (|X| < 20) and 10 studs or more from the end pens' walks to the pad, the
+	-- pad's wings and the north rim (docs/HUB_SPATIAL_BLUEPRINT.md; tools/hub_layout_check.py checks all of it).
+	WingShop = Vector3.new(42, 2, -84.5),
+	DailyChest = Vector3.new(-42, 2, -84.5),
+	StationTurn = 10,
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)
 }
 
--- 8 square plots (Day 17, owner: "Move the two plots at the back"): two columns of four along the west and east edges,
--- every pen opening onto the plaza, so the middle of the hub stays open from the launch gate to the back court. Odd =
--- west, even = east, nearest the spawn first (rows z -23, -67.5, 21.5, 66), so the first players in a server get the
--- closest plots. The front row starts at z -89.5, clear of Gate_1's column feet (they reach z -92.5); the back row ends
--- at z 88, inside the floor. Every centre follows PLOT_SIZE, but four 44-stud plots already fill a column: to grow them
--- raise FloorSize too (gate0 checks both). Slab centre Y = 1.
+-- A station's frame on the floor: the origin is its point at the floor top, its front (LookVector, local -Z) points at
+-- the players. Hub.luau builds the stand in it, Flight/HubAmbience hangs its effects and the wings for sale in it and
+-- HubServer's TeleportTo drops the player in front of it.
+function WorldConfig.StationCFrame(name: string): CFrame
+	local hub = WorldConfig.Hub
+	local p: Vector3 = (hub :: any)[name]
+	local base = Vector3.new(p.X, hub.TopY, p.Z)
+	local a = math.rad(hub.StationTurn)
+	return CFrame.lookAt(base, base + Vector3.new(-math.sign(p.X) * math.sin(a), 0, math.cos(a)))
+end
+
+-- 8 square plots (Day 19, second pass, owner: "Make the layout so the pens are all facing the launch pad"): the pens
+-- stand on a half ring round the launch pad, south of it, each turned to face the pad: centres PenRing.Radius from the
+-- pad's centre, one every PenRing.Pitch degrees, four on each side of the line from the pad through the spawn. Odd =
+-- west, even = east, nearest that line first, so the first players in a server get the pens nearest the spawn. At this
+-- pitch the front corners of neighbouring pens stand 0.3 apart: the ring is closed, the only way into a pen is its
+-- gate. Every pen's gate is 88 studs from the pad's rim (3.1 s at WalkSpeed). Every centre follows PLOT_SIZE: to grow
+-- the pens raise Radius or Pitch and Hub.FloorSize with them (gate0 checks all three). Slab centre Y = 1.
 WorldConfig.PLOT_SIZE = Vector3.new(44, 2, 44)
 WorldConfig.PLOT_TOP_Y = 2
 WorldConfig.PEDESTALS_PER_PLOT = 10
+WorldConfig.PenRing = { Radius = 128, Pitch = 23.6 }
 WorldConfig.Plots = {} :: { { Index: number, Center: Vector3, Facing: Vector3 } }
 do
-	local size, gap = WorldConfig.PLOT_SIZE.X, 0.5
-	local frontX, northZ = 50, -89.5 -- front edge of every plot (the plaza is 100 wide); north edge of the front row
-	local colX = frontX + size / 2
-	local east = Vector3.new(1, 0, 0)
-	for i, row in { 1, 0, 2, 3 } do -- row 0 is the front (north) row
-		local z = northZ + size / 2 + row * (size + gap)
-		WorldConfig.Plots[2 * i - 1] = { Index = 2 * i - 1, Center = Vector3.new(-colX, 1, z), Facing = east }
-		WorldConfig.Plots[2 * i] = { Index = 2 * i, Center = Vector3.new(colX, 1, z), Facing = -east }
+	local pad, ring = WorldConfig.Hub.LaunchPad, WorldConfig.PenRing
+	for k = 0, 3 do
+		for j, side in { -1, 1 } do
+			local a = math.rad(side * (k + 0.5) * ring.Pitch) -- from due south of the pad, east positive
+			local out = Vector3.new(math.sin(a), 0, math.cos(a))
+			local c = pad + out * ring.Radius
+			WorldConfig.Plots[2 * k + j] = { Index = 2 * k + j, Center = Vector3.new(c.X, 1, c.Z), Facing = -out }
+		end
 	end
 end
 
@@ -73,33 +92,31 @@ for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
 	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k
 end
 
--- Day 15 (second pass): Flap Training is Snipe for Baddies' training dummy in our theme.
--- Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2 = -22). Day 17 (owner: "Training
--- should be infront of the pen not inside of it"): the station stands on the hub floor in front of the pen, left of
--- the gate as seen from inside, between the pen and the frontage walk (Hub.luau, 14.5 studs out). Rig = foot of the
--- training pinwheel's pedestal, just outside the front fence. Spot = where the trainee stands, farther out, facing the
--- pinwheel and the pen behind it; a dashed white ring of radius Ring round it starts training when its owner steps in
--- (clear of the gate path, the walk and the neighbour plots). Hub = the pinwheel's hub height over the floor.
--- Day 16 (owner: "remake the training setup to look like it"): Snipe's shot, low over the right shoulder. Turn = degrees
--- the trainee stands turned left of the pinwheel, so it sits at their front right like Snipe's dummy before its
--- shooter. Cam = the camera from the spot (plot axes): behind and right of the trainee at shoulder height; Look = the
--- plot-local point it looks at. The camera-side wing hides while training (TrainingClient), which is what kept the old
--- low camera from working: avatars here stand 7-8 studs tall with their wings. Day 17: the Day 16 shot turned round
--- (the trainee faces +Z now), 0.4 lower with the floor. Sign = foot of the upgrade sign against the outside of the
--- front fence beyond the pinwheel, facing the plaza, SignWidth wide.
+-- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
+-- Training is the Star Climb. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2 = -22).
+-- The station (Props.TrainTower, WorldBuilder/Plots) stands on the hub floor in front of the pen, left of the gate as
+-- seen from inside: a wind vent the trainee stands on (Spot; its rim, radius Ring, starts training when the pen's owner
+-- steps in) and, 6.4 studs behind it toward the pen, a crescent mast (Rig = its foot) that curls over the vent and holds
+-- a prize star 14 studs up. Every flap lifts the trainee in the vent's updraft, Climb studs at a full gauge, where
+-- their wings reach the star (a Mega Gust). Turn = degrees the trainee stands turned from facing the mast: 150, their
+-- back to the pen and a little toward the camera, so it sees their face and both wings. Cam = the camera from the spot
+-- (plot axes): 20 studs out in the plaza on the gate's side, where the mast's crescent, its six bands and the crest all
+-- show beside the trainee; Look = the plot-local point it looks at: to the right of the vent, so the trainee and the
+-- star over them stand in the left third of the screen, clear of the training screen's counter in the top middle.
+-- Sign = foot of the upgrade sign against the outside of the front fence beyond the mast, facing the plaza, SignWidth wide.
 WorldConfig.Train = {
-	Rig = Vector3.new(-10.5, 0, -24.8),
+	Rig = Vector3.new(-11.25, 0, -24.8),
 	Spot = Vector3.new(-11.25, 0, -31.2),
-	Turn = 30,
+	Turn = 150,
 	Ring = 3.2,
-	Hub = 4.7,
-	Cam = Vector3.new(-8.5, 6.1, -4.5),
-	Look = Vector3.new(-10, 3.4, -26.2),
+	Climb = 5.5,
+	Cam = Vector3.new(13, 6, -15),
+	Look = Vector3.new(-16.65, 8.4, -35.9),
 	Sign = Vector3.new(-17.9, 0, -22.65),
 	SignWidth = 5,
 }
 
--- where the player of this plot trains: on the hub floor in front of the pen, facing the pinwheel
+-- where the player of this plot trains: on the vent in front of the pen, their back to the mast (Train.Turn)
 function WorldConfig.TrainSpot(plotIndex: number): CFrame
 	local pcf = WorldConfig.PlotCFrame(plotIndex)
 	local at = pcf * (WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
@@ -107,7 +124,7 @@ function WorldConfig.TrainSpot(plotIndex: number): CFrame
 	return CFrame.lookAt(at, Vector3.new(rig.X, at.Y, rig.Z)) * CFrame.Angles(0, math.rad(WorldConfig.Train.Turn), 0)
 end
 
--- the foot of this plot's training pinwheel, turned to face its trainee
+-- the foot of this plot's training mast, turned to face its trainee
 function WorldConfig.TrainRig(plotIndex: number): CFrame
 	local pcf = WorldConfig.PlotCFrame(plotIndex)
 	local rig = pcf * (WorldConfig.Train.Rig + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))

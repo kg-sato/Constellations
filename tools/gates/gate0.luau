@@ -141,19 +141,25 @@ local okAll, err = pcall(function()
 	for i, p in WorldConfig.Plots do
 		xs[i] = string.format("(%d,%d)", p.Center.X, p.Center.Z)
 	end
-	check("plot coords", WorldConfig.Plots[1].Center == Vector3.new(-72, 1, -23) and WorldConfig.Plots[2].Center.X == 72 and WorldConfig.Plots[8].Center == Vector3.new(72, 1, 66), table.concat(xs, " "))
+	-- Day 19 (second pass): the pens stand on a half ring round the launch pad, south of it, each facing it; odd = west
 	local hubC, floorC, floorH, ph = WorldConfig.Hub, WorldConfig.Hub.FloorCenter, WorldConfig.Hub.FloorSize / 2, WorldConfig.PLOT_SIZE.X / 2
+	local ring, ringOk = WorldConfig.PenRing, true
+	for i, p in WorldConfig.Plots do
+		local toPad = Vector3.new(hubC.LaunchPad.X - p.Center.X, 0, hubC.LaunchPad.Z - p.Center.Z)
+		ringOk = ringOk and math.abs(toPad.Magnitude - ring.Radius) < 1e-3 and p.Facing:Dot(toPad.Unit) > 0.9999
+			and (p.Center.X < 0) == (i % 2 == 1) and p.Center.Z > hubC.LaunchPad.Z
+	end
+	check("plot coords: on the ring, facing the pad, odd pens west", ringOk and (WorldConfig.Plots[1].Center - Vector3.new(-26.18, 1, 50.3)).Magnitude < 0.05, table.concat(xs, " "))
+	-- on the floor: every corner inside the rim (its inner face is 1.7 in from the floor's edge); apart: neighbours' front
+	-- corners do not cross; clear of the pad: the pen fronts stand 6 studs or more off its rim
 	local fits = #WorldConfig.PedestalLayout == WorldConfig.PEDESTALS_PER_PLOT
-	for i, a in WorldConfig.Plots do
-		local dx, dz = a.Center.X - floorC.X, a.Center.Z - floorC.Z
-		fits = fits and math.abs(dx) + ph <= floorH.X - 2 and math.abs(dz) + ph <= floorH.Z - 2
-		local px, pz = math.max(0, math.abs(hubC.LaunchPad.X - a.Center.X) - ph), math.max(0, math.abs(hubC.LaunchPad.Z - a.Center.Z) - ph)
-		fits = fits and math.sqrt(px * px + pz * pz) >= hubC.LaunchPadRadius + 6
-		for j = i + 1, #WorldConfig.Plots do
-			local b = WorldConfig.Plots[j].Center
-			fits = fits and (math.abs(a.Center.X - b.X) >= 2 * ph or math.abs(a.Center.Z - b.Z) >= 2 * ph)
+	for i in WorldConfig.Plots do
+		local cf = WorldConfig.PlotCFrame(i)
+		for _, c in { cf * Vector3.new(-ph, 0, -ph), cf * Vector3.new(ph, 0, -ph), cf * Vector3.new(ph, 0, ph), cf * Vector3.new(-ph, 0, ph) } do
+			fits = fits and math.abs(c.X - floorC.X) <= floorH.X - 1.75 and math.abs(c.Z - floorC.Z) <= floorH.Z - 1.75
 		end
 	end
+	fits = fits and (ring.Radius - ph) * math.tan(math.rad(ring.Pitch / 2)) >= ph and ring.Radius - ph >= hubC.LaunchPadRadius + 6
 	check("plots on the floor, apart, clear of the pad", fits)
 	local rs, ss = 0, 0
 	for _, r in PetsConfig.Rarities do
@@ -292,15 +298,26 @@ local okAll, err = pcall(function()
 			check("footprint " .. def.Id, false)
 		end
 	end
-	-- Day 14: the Training Shrine minigame
+	-- Day 14: the Flap Training minigame. Day 19 ("Gust Rush"): no meter and no grades; the server's clock spaces the
+	-- paid flaps, a full GUST gauge is a Mega Gust and every JackpotEvery-th one a Jackpot Gust
 	local T = ShopConfig.Training
 	check("training: Flap whitelisted", Remotes.HubActions.Flap == true)
-	check("training: Perfect < Good < half a cycle", T.PerfectOffset < T.GoodOffset and T.GoodOffset < T.Period / 2)
-	check("training: ceiling <= 6 x AFK", 1 + T.PerfectPay * T.LiftMax + T.RingPay * T.LiftMax / T.RingEvery <= 6 + 1e-9)
+	check("training: no timing bar left (Period, grades, stamps)", (T :: any).Period == nil and (T :: any).PerfectPay == nil and (T :: any).MaxLag == nil
+		and (ShopConfig :: any).TrainGrade == nil and (ShopConfig :: any).TrainPhase == nil)
+	check("training: rules are whole and positive", T.FlapRate >= 1 and T.FlapRate <= 5 and T.FlapSlack >= 0 and T.FlapSlack <= 1 / T.FlapRate and T.FlapPay > 0
+		and T.GaugeFlaps >= 2 and T.GaugeFlaps % 1 == 0 and T.JackpotEvery >= 2 and T.JackpotEvery % 1 == 0 and T.MegaPay > 0 and T.JackpotPay > 0 and T.ComboGap > 1 / T.FlapRate)
+	-- the frozen ceiling: the tick's 1 + flaps + Mega Gusts + Jackpot Gusts, all at full Lift, a second. Counted here from
+	-- the table itself (not from TrainCeiling) by playing the server's rule for an hour at the top rate.
+	local flaps, paid, megas = T.FlapRate * 3600, 0, 0
+	for flap = 1, flaps do
+		paid += T.FlapPay * T.LiftMax
+		if flap % T.GaugeFlaps == 0 then
+			megas += 1
+			paid += (T.MegaPay + (if megas % T.JackpotEvery == 0 then T.JackpotPay else 0)) * T.LiftMax
+		end
+	end
+	check("training: ceiling <= 6 x AFK", 1 + paid / 3600 <= 6 + 1e-9 and math.abs(1 + paid / 3600 - ShopConfig.TrainCeiling()) < 1e-6, string.format("%.4f / %.4f", 1 + paid / 3600, ShopConfig.TrainCeiling()))
 	check("training: 16 names", #T.Names == 16)
-	local c, o = ShopConfig.TrainPhase(1000.5)
-	check("training: phase", c == 1000 and math.abs(o) < 1e-9, c .. " " .. o)
-	check("training: grades", ShopConfig.TrainGrade(0.06) == "Perfect" and ShopConfig.TrainGrade(-0.16) == "Good" and ShopConfig.TrainGrade(0.17) == "Miss")
 	check("training: lift", ShopConfig.TrainLift(0) == 1 and math.abs(ShopConfig.TrainLift(5) - 1.1) < 1e-9 and ShopConfig.TrainLift(500) == T.LiftMax)
 	local k1, p1, n1, b1 = LuckMath.NextPowerStep(0)
 	check("training: next step", k1 == "Flight" and p1 == 1 and math.abs(n1 - 58.49) < 0.01 and b1 == 0 and LuckMath.NextPowerStep(1e7) == "Luck" and LuckMath.NextPowerStep(1e12) == nil, tostring(n1))
@@ -330,7 +347,7 @@ local okAll, err = pcall(function()
 		local p = rigL * Vector3.new(c[1] * 1.8, 0, c[2] * 1.8)
 		rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z < -ph and p.Z > -out
 	end
-	check("training: pinwheel pedestal in front of the fence, clear of the gate path", rigOk)
+	check("training: the mast's foot in front of the fence, clear of the gate path", rigOk)
 	check("training: sign on the outside of the front fence between the gate and the corner post", math.abs(TR.Sign.X) - TR.SignWidth / 2 - 0.15 >= Pen.Gate / 2
 		and math.abs(TR.Sign.X) + TR.SignWidth / 2 + 0.15 <= edge - 0.4 and TR.Sign.Z < -ph and TR.Sign.Z > -ph - 1)
 	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= ph and TR.Spot.Z + TR.Cam.Z < -ph
@@ -343,22 +360,35 @@ local okAll, err = pcall(function()
 	check("training: camera at shoulder height in front of the pen, 8 spots over 2 station radii apart", spotsOk)
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
-	local built = plotsFolder ~= nil
+	-- Day 19: Flap Training is the Star Climb. This holds what the code holds on to: TrainingClient's rig table (the
+	-- tower's fan, prize star and five constellation stars), WorldBillboards' two Signs, the Upgrade prompt at PromptAt;
+	-- and that the station is decor within the part budget (the tower is 10 parts, the sign 12, TrainRoot 1)
+	local built, decor, most = plotsFolder ~= nil, true, 0
 	for i in WorldConfig.Plots do
 		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
-		local head = m and m:FindFirstChild("TrainRig") and m.TrainRig:FindFirstChild("TrainHead")
-		local ring, root, face = m and m:FindFirstChild("TrainRing"), m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainSignFace")
+		local rig = m and m:FindFirstChild("TrainRig")
+		local root, face = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainSignFace")
 		local pr = face and face:FindFirstChild("Prompt", true)
-		local blades = 0
-		for _, d in (if head then head:GetChildren() else {}) do
-			blades += if d:GetAttribute("Blade") then 1 else 0
+		local stars = 0
+		for k = 1, 5 do
+			stars += if rig and rig:FindFirstChild("TrainTowerStar" .. k .. "Glow") then 1 else 0
 		end
-		built = built and head ~= nil and blades == 4 and ring ~= nil and #ring:GetChildren() == 12 and root ~= nil and root:FindFirstChild("Prompt") == nil
+		local total = 0
+		for _, d in (if m then m:GetDescendants() else {}) do
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Train" then
+				total += 1
+				decor = decor and not d.CanCollide
+			end
+		end
+		most = math.max(most, total)
+		built = built and rig ~= nil and rig:FindFirstChild("TrainTowerFan") ~= nil and rig:FindFirstChild("TrainTowerPrize") ~= nil and stars == 5
+			and root ~= nil and root:FindFirstChild("Prompt") == nil
 			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train" and face ~= nil and face:FindFirstChild("Sign") ~= nil
 			and face.Sign:GetAttribute("Station") == "TrainBoard" and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade"
-			and m:FindFirstChild("TrainPad") == nil and m:FindFirstChild("TrainBoard") == nil
+			and face:FindFirstChild("PromptAt") ~= nil and m:FindFirstChild("TrainPad") == nil and m:FindFirstChild("TrainBoard") == nil
 	end
-	check("world: every pen has its pinwheel (4 blades), 12-dash ring, +N sign and fence sign with its prompt off", built)
+	check("world: every pen has its Star Climb tower (fan, prize star, 5 stars), +N sign and station sign with its prompt off", built)
+	check("world: the training station is decor (nothing collides), at most 26 parts a pen", decor and most <= 26, tostring(most))
 end)
 if not okAll then
 	fails += 1

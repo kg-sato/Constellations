@@ -1,0 +1,149 @@
+<!--FROM d19-12-cap-blueprint, d19-13-cap-built-topdown-->
+<!--CONTROLS
+{
+  "ringRadius": { "type": "range", "label": "Pens: distance of their centres from the pad", "min": 100, "max": 170, "step": 1, "value": 128 },
+  "pitch":      { "type": "range", "label": "Pens: degrees between neighbours", "min": 20, "max": 30, "step": 0.1, "value": 23.6 },
+  "shopX":      { "type": "range", "label": "Shops: how far east and west of the pad", "min": 25, "max": 70, "step": 0.5, "value": 42 },
+  "shopZ":      { "type": "range", "label": "Shops: north (-) or south (+) of the pad's centre", "min": -30, "max": 15, "step": 0.5, "value": -9.5 },
+  "shopTurn":   { "type": "range", "label": "Shops: turn toward the middle (0 = facing due south)", "min": -30, "max": 60, "step": 1, "value": 10 },
+  "showSight":  { "type": "toggle", "label": "Show each pen's line of sight to the pad", "value": true },
+  "walker":     { "type": "toggle", "label": "Walk a player from the landing point to the Wing Shop", "value": true }
+}
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUB v2 · layout planner: this is what is built now</title>
+<style>
+  /* Answer to the review note "pens all facing the launch pad, shop and gift on the side of the launch facing them".
+     The defaults are the layout that is built in the game now (WorldConfig.PenRing, WingShop, DailyChest, StationTurn).
+     The pad cannot move (the flight starts over it), so the eight pens stand on a half ring south of it, each turned
+     to the pad, and the two shops stand beside the pad turned to the pens. Sliders re-run the game's layout rules
+     (tools/hub_layout_check.py) live; mark the card Needs edit with the values you want and I rebuild to them. */
+  html, body { margin: 0; height: 100%; background: #0b0e16; color: #e8edf7; font: 600 12px/1.35 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #wrap { display: grid; grid-template-columns: 1fr 268px; height: 100%; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #side { padding: 10px 12px; background: #121622; border-left: 1px solid #262c3d; overflow: auto; }
+  h1 { font-size: 13px; margin: 0 0 6px; letter-spacing: .04em; }
+  .row { display: flex; gap: 6px; align-items: baseline; margin: 3px 0; }
+  .tag { flex: none; width: 38px; text-align: center; border-radius: 4px; padding: 1px 0; font-size: 10px; font-weight: 800; color: #06100a; }
+  .pass { background: #5fe08a; } .fail { background: #ff6b6b; } .info { background: #8fb8ff; }
+  .dim { color: #9aa6bf; font-weight: 500; }
+  pre { margin: 8px 0 0; padding: 7px 8px; background: #0b0e16; border: 1px solid #262c3d; border-radius: 6px; font: 500 11px/1.4 Consolas, monospace; white-space: pre-wrap; color: #cfe3ff; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas><div id="side"><h1>HUB v2 · PENS FACE THE PAD</h1><div id="checks"></div><pre id="out"></pre><div class="dim" style="margin-top:8px">North (the flight gate) is up. Dark green = the island's hills over the floor's back corners. The defaults are what is built.</div></div></div>
+<script>
+const P = window.P || { ringRadius: 128, pitch: 23.6, shopX: 42, shopZ: -9.5, shopTurn: 10, showSight: true, walker: true };
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const PAD = { x: 0, z: -75, r: 18 }, SPAWN = { x: 0, z: -26 }, LAND = { x: 0, z: -50 }, NORTH = -110, H = 22, WALK = 28, RAD = Math.PI / 180;
+const STAND = { halfW: 11, front: -1.5, back: 9.5 }, WING_FOOT = [14.5, 20.5, 4.5, 11.5];
+const ACCENT = ['#ff5f5f', '#ffa53c', '#ffd73c', '#78dc5a', '#46beff', '#7d7dff', '#c86eff', '#ff78c8'];
+const sub = (a, b) => ({ x: a.x - b.x, z: a.z - b.z }), len = (v) => Math.hypot(v.x, v.z), cross = (o, a, b) => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+// a rectangle in a look-at frame: front and back are local Z (negative = toward `look`)
+function rect(o, look, halfW, front, back) { const r = { x: -look.z, z: look.x }; return [[-halfW, front], [halfW, front], [halfW, back], [-halfW, back]].map(([u, v]) => ({ x: o.x + r.x * u - look.x * v, z: o.z + r.z * u - look.z * v })); }
+function segPoint(p, a, b) { const d = sub(b, a), L = d.x * d.x + d.z * d.z, t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / L)) : 0; return Math.hypot(p.x - a.x - t * d.x, p.z - a.z - t * d.z); }
+function inside(p, poly) { const s = poly.map((v, i) => cross(v, poly[(i + 1) % poly.length], p)); return s.every((v) => v >= 0) || s.every((v) => v <= 0); }
+function segPoly(a, b, poly) { // distance from a segment to a convex polygon, 0 when they touch
+  let best = Infinity;
+  if (inside(a, poly) || inside(b, poly)) return 0;
+  for (let i = 0; i < poly.length; i++) { const c = poly[i], d = poly[(i + 1) % poly.length]; if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return 0; best = Math.min(best, segPoint(a, c, d), segPoint(b, c, d), segPoint(c, a, b), segPoint(d, a, b)); }
+  return best;
+}
+const polyGap = (a, b) => Math.min(...a.map((v, i) => segPoly(v, a[(i + 1) % a.length], b)));
+const box = (x0, z0, x1, z1) => [{ x: Math.min(x0, x1), z: z0 }, { x: Math.max(x0, x1), z: z0 }, { x: Math.max(x0, x1), z: z1 }, { x: Math.min(x0, x1), z: z1 }];
+
+function world() {
+  const R = P.ringRadius, pens = [];
+  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
+    const a = s * (k + 0.5) * P.pitch * RAD, out = { x: Math.sin(a), z: Math.cos(a) }, c = { x: PAD.x + out.x * R, z: PAD.z + out.z * R }, f = { x: -out.x, z: -out.z };
+    pens.push({ n: 2 * k + (s > 0 ? 2 : 1), a, c, f, poly: rect(c, f, H, -H, H), gate: { x: c.x + f.x * H, z: c.z + f.z * H }, rim: { x: PAD.x + out.x * (PAD.r - 0.5), z: PAD.z + out.z * (PAD.r - 0.5) } });
+  }
+  pens.sort((p, q) => p.a - q.a); // west to east round the ring: neighbours are next to each other
+  const shops = [1, -1].map((s) => {
+    const p = { x: s * P.shopX, z: PAD.z + P.shopZ }, t = P.shopTurn * RAD, look = { x: -s * Math.sin(t), z: Math.cos(t) };
+    return { name: s > 0 ? 'Wing Shop' : 'Daily Gift', s, p, look, poly: rect(p, look, STAND.halfW, STAND.front, STAND.back), front: { x: p.x - look.x * STAND.front, z: p.z - look.z * STAND.front } };
+  });
+  const feet = [1, -1].map((s) => box(s * WING_FOOT[0], PAD.z - WING_FOOT[3], s * WING_FOOT[1], PAD.z - WING_FOOT[2]));
+  const all = pens.flatMap((p) => p.poly);
+  const halfX = Math.max(...all.map((v) => Math.abs(v.x))) + 2.02, south = Math.max(...all.map((v) => v.z)) + 1.98;
+  return { pens, shops, feet, seal: R + H + 6, floor: { x0: -halfX, x1: halfX, z0: NORTH, z1: south } };
+}
+
+function checks(w) {
+  const out = [], lane = box(-20, NORTH + 2, 20, SPAWN.z + 1), solids = [...w.pens.map((p) => ['pen ' + p.n, p.poly]), ...w.shops.map((s) => [s.name, s.poly])];
+  const inLane = solids.filter(([, poly]) => polyGap(poly, lane) === 0).map(([n]) => n);
+  out.push([inLane.length ? 'fail' : 'pass', 'Launch lane clear', inLane.length ? inLane.join(', ') + ' inside it' : 'nothing between the spawn, the pad and the gate']);
+  const bad = [];
+  for (let i = 0; i < w.pens.length - 1; i++) { const d = polyGap(w.pens[i].poly, w.pens[i + 1].poly), n = 'pens ' + w.pens[i].n + ' and ' + w.pens[i + 1].n; if (d === 0) bad.push(n + ' overlap'); else if (d > 0.5 && d < 10) bad.push(n + ' leave a ' + d.toFixed(1) + ' stud gap'); }
+  for (const s of w.shops) {
+    for (const p of w.pens) if (polyGap(s.poly, p.poly) < 10) bad.push(s.name + ' crowds pen ' + p.n);
+    if (w.feet.some((f) => polyGap(s.poly, f) < 10) || s.poly.some((v) => len(sub(v, PAD)) < PAD.r + 10)) bad.push(s.name + ' is under 10 studs from the pad');
+    const north = Math.min(...s.poly.map((v) => v.z)) - (NORTH + 1.7); if (north > 0.5 && north < 10) bad.push(s.name + ' pinches the north rim (' + north.toFixed(1) + ')');
+  }
+  out.push([bad.length ? 'fail' : 'pass', 'No overlaps, no 0.5-10 stud gaps', bad.length ? bad.slice(0, 3).join('; ') : 'the pens close the ring corner to corner; the shops stand clear']);
+  const blind = [], crowd = [];
+  for (const p of w.pens) for (const [n, poly] of solids) if (n !== 'pen ' + p.n && segPoly(p.gate, p.rim, poly) < 2.5) blind.push('pen ' + p.n + ' by ' + n);
+  for (const s of w.shops) for (const p of w.pens) { const d = segPoly(p.gate, p.rim, s.poly) - 2.5; if (d > 0.5 && d < 10) crowd.push(s.name + ' ' + d.toFixed(1) + ' off pen ' + p.n + '\'s walk'); }
+  out.push([blind.length || crowd.length ? 'fail' : 'pass', 'Every pen sees and reaches the pad', blind.length ? blind.slice(0, 3).join(', ') + ' blocked' : crowd.length ? crowd.join('; ') : 'all 8 face it; gate to pad ' + ((P.ringRadius - H - PAD.r) / WALK).toFixed(1) + ' s']);
+  const times = [], slow = [];
+  for (const s of w.shops) { const a = len(sub(s.front, LAND)) / WALK, b = len(sub(s.front, SPAWN)) / WALK; times.push(s.name + ' ' + a.toFixed(1) + ' s landing, ' + b.toFixed(1) + ' s spawn'); if (a > 3 || b > 3) slow.push(s.name); }
+  out.push([slow.length ? 'fail' : 'pass', 'Shops within 3 seconds', times.join('; ')]);
+  const f = w.floor;
+  out.push(['info', 'Floor', (f.x1 - f.x0).toFixed(1) + ' x ' + (f.z1 - f.z0).toFixed(1) + ' studs: it follows the ring']);
+  return out;
+}
+
+let fit = 1, ox = 0, oz = 0, W = null, res = [], lastPanel = -1e9;
+const X = (x) => ox + (x - W.floor.x0) * fit, Z = (z) => oz + (z - W.floor.z0) * fit;
+function poly(pts, fill, stroke, lw) { g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(X(v.x), Z(v.z)) : g.moveTo(X(v.x), Z(v.z)))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1.5; g.stroke(); } }
+function disc(x, z, r, fill, stroke, dash) { g.beginPath(); g.arc(X(x), Z(z), r * fit, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.setLineDash(dash || []); g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); } }
+function line(a, b, color, w) { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(X(a.x), Z(a.z)); g.lineTo(X(b.x), Z(b.z)); g.stroke(); }
+function label(t, x, z, size, color) { g.fillStyle = color || '#10151f'; g.font = '800 ' + Math.max(8, size * fit) + 'px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, X(x), Z(z)); }
+
+function draw(now) {
+  const dpr = window.devicePixelRatio || 1, cw = cv.clientWidth, ch = cv.clientHeight;
+  if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+  W = world(); res = checks(W);
+  const f = W.floor; fit = Math.min((cw - 24) / (f.x1 - f.x0), (ch - 24) / (f.z1 - f.z0)); ox = (cw - (f.x1 - f.x0) * fit) / 2; oz = (ch - (f.z1 - f.z0) * fit) / 2;
+  g.save(); g.beginPath(); g.rect(X(f.x0), Z(f.z0), (f.x1 - f.x0) * fit, (f.z1 - f.z0) * fit); g.clip();
+  poly(box(f.x0, f.z0, f.x1, f.z1), '#34682e'); poly(box(f.x0, f.z0, f.x1, PAD.z + 24), '#589c3e'); disc(PAD.x, PAD.z, W.seal, '#589c3e');
+  g.restore(); poly(box(f.x0, f.z0, f.x1, f.z1), null, '#eef1f8', 3);
+  line({ x: 0, z: SPAWN.z + 4.5 }, { x: 0, z: PAD.z + PAD.r }, '#e2dac8', 12 * fit);
+  for (const p of W.pens) line(p.rim, p.gate, '#e2dac8', 5 * fit);
+  for (const s of W.shops) { const d = len(sub(s.front, PAD)); line({ x: PAD.x + (s.front.x - PAD.x) / d * PAD.r, z: PAD.z + (s.front.z - PAD.z) / d * PAD.r }, s.front, '#e2dac8', 8 * fit); }
+  disc(SPAWN.x, SPAWN.z, 15, '#f3e3ae', '#d1a93c');
+  disc(PAD.x, PAD.z, PAD.r, '#ced0dc', '#2460dc'); disc(PAD.x, PAD.z, 14, '#2460dc'); disc(PAD.x, PAD.z, 10, '#ced0dc'); disc(PAD.x, PAD.z, 2.6, '#ffde46');
+  for (const ft of W.feet) poly(ft, '#ffcd46', '#10151f', 1.5);
+  for (const s of [1, -1]) poly(box(s * 69.5, -105.5, s * 78.5, -96.5), '#f4f2f8', '#78baff', 1.5);
+  label('FLIGHT GATE', 0, -104, 5, '#ffffff');
+  if (P.showSight) for (const p of W.pens) { g.setLineDash([4, 5]); line(p.gate, PAD, 'rgba(255,255,255,.55)', 1); g.setLineDash([]); }
+  for (const p of W.pens) {
+    poly(p.poly, '#8cde60', ACCENT[p.n - 1], 3);
+    const r = { x: -p.f.z, z: p.f.x }; line({ x: p.gate.x - r.x * 7, z: p.gate.z - r.z * 7 }, { x: p.gate.x + r.x * 7, z: p.gate.z + r.z * 7 }, '#fff27a', 4);
+    label('PEN ' + p.n, p.c.x, p.c.z, 6, '#1d4a1a');
+    disc(p.c.x - r.x * 11.25 + p.f.x * 31.2, p.c.z - r.z * 11.25 + p.f.z * 31.2, 3.2, null, '#ffffff', [3, 3]); // the Star Climb vent
+  }
+  for (const s of W.shops) {
+    poly(s.poly, s.s > 0 ? '#4096ff' : '#ff60aa', '#10151f', 2);
+    line(s.front, { x: s.front.x + s.look.x * 10, z: s.front.z + s.look.z * 10 }, '#ff5a23', 2.5);
+    label(s.name.toUpperCase(), s.p.x + s.s * 30, s.p.z - 2, 6, '#ffffff');
+  }
+  disc(SPAWN.x, SPAWN.z, 2, '#2a82ff', '#ffffff'); label('SPAWN', 0, -17, 5, '#274a8a'); disc(LAND.x, LAND.z, 1.6, '#ffffff', '#10151f');
+  if (P.walker) { const to = W.shops[0].front, d = len(sub(to, LAND)), t = (now / 1000) % (d / WALK + 1.2), k = Math.min(1, t * WALK / d); disc(LAND.x + (to.x - LAND.x) * k, LAND.z + (to.z - LAND.z) * k, 2.6, '#ffcf3d', '#10151f'); label(Math.min(t, d / WALK).toFixed(1) + ' s', LAND.x + (to.x - LAND.x) * k + 9, LAND.z + (to.z - LAND.z) * k - 5, 5.5, '#ffffff'); }
+  if (now - lastPanel > 250) { lastPanel = now; panel(); }
+  requestAnimationFrame(draw);
+}
+function panel() {
+  document.getElementById('checks').innerHTML = res.map((r) => '<div class="row"><span class="tag ' + r[0] + '">' + (r[0] === 'info' ? 'NOTE' : r[0].toUpperCase()) + '</span><span>' + r[1] + '<br><span class="dim">' + r[2] + '</span></span></div>').join('');
+  const n = (v) => String(Math.round(v * 10) / 10), f = W.floor;
+  document.getElementById('out').textContent = '-- WorldConfig.luau\nPenRing = { Radius = ' + n(P.ringRadius) + ', Pitch = ' + n(P.pitch) + ' }\nWingShop = Vector3.new(' + n(P.shopX) + ', 2, ' + n(PAD.z + P.shopZ) + ')\nDailyChest = Vector3.new(' + n(-P.shopX) + ', 2, ' + n(PAD.z + P.shopZ) + ')\nStationTurn = ' + n(P.shopTurn) +
+    '\nFloorSize = Vector3.new(' + n(f.x1 - f.x0) + ', 4, ' + n(f.z1 - f.z0) + ')';
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

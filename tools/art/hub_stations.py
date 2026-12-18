@@ -38,24 +38,31 @@ PAL = {"white": (250, 250, 255), "stone": (232, 234, 242), "gold": (255, 205, 70
 
 # name: build fn, tri cap, envelope (x width, z height, y depth), declared bbox y-centre, glow colour, clear zones
 REG = {}
+# Day 19: other prop scripts reuse this file as a library (import hub_stations as H, register props with H.prop, call
+# H.main(only=[...])); each sets H.JSON_NAME to its own file in assets/models/HubProps so two scripts never write one JSON
+JSON_NAME = "hub_stations.json"
 
 
-def prop(cap, env, ymid, glow, zones=(), sym=False, yfront=None, back=False):
+def prop(cap, env, ymid, glow, zones=(), sym=False, yfront=None, back=False, extra=(), human=None):
     """yfront: the origin is the station point, checked as the bbox front edge (y) instead of the bbox y-centre;
-    back: the views sheet adds a back three-quarter view"""
+    back: the views sheet adds a back three-quarter view; extra: suffixes of more objects than <Name> and <Name>Glow
+    (each its own MeshPart in game, so the client can move or recolour it: M(name, extra) makes them, p.x[suffix]);
+    human: where the 5-stud avatar stands in the views (prop space)"""
     def deco(fn):
         REG[fn.__name__] = dict(build=fn, cap=cap, env=env, ymid=ymid, glow=glow, zones=zones, sym=sym,
-                                yfront=yfront, back=back)
+                                yfront=yfront, back=back, extra=tuple(extra), human=human)
         return fn
     return deco
 
 
 class M:
     """one prop: a studlib Pet used only as a primitive builder (no scaling); main + glow parts"""
-    def __init__(self, name):
+    def __init__(self, name, extra=()):
         self.pet = S.Pet(name, "prop", 1.0, PAL)
         self.m = self.pet.part(name)
         self.g = self.pet.part(name + "Glow", kind="glow")
+        # more objects, by suffix: one that ends in Glow is a glow piece (white, flat UV, Neon in game)
+        self.x = {s: self.pet.part(name + s, kind="glow" if s.endswith("Glow") else "part") for s in extra}
 
     def B(self, lo, hi, pal, bev=0.1, part=None, **kw):
         """bevelled box from two corners"""
@@ -414,7 +421,7 @@ def build(name):
     p = sp["build"]()
     mat = material()
     obs, centres, stud = [], {}, {}
-    for part in (p.m, p.g):
+    for part in [p.m, p.g] + list(p.x.values()):
         if not part.faces:
             continue
         me = bpy.data.meshes.new(part.name)
@@ -460,12 +467,12 @@ def build(name):
     row = {"tris": sum(tris.values()), "tris_per_object": tris,
            "size": [round(mx[0] - mn[0], 3), round(mx[2] - mn[2], 3), round(mx[1] - mn[1], 3)],
            "objects": [o.name for o in obs], "centres": centres,
-           "glow_color": list(sp["glow"]) if p.g.faces else None,
+           "glow_color": list(sp["glow"]) if any(q.faces for q in [p.g] + [v for k, v in p.x.items() if k.endswith("Glow")]) else None,
            "bbox_min": [round(-mx[0], 3), round(mn[2], 3), round(mn[1], 3)],
            "bbox_max": [round(-mn[0], 3), round(mx[2], 3), round(mx[1], 3)],
            "stud": stud, "stud_pitch": PITCH, "uv": "StudUV v1", "origin": "station point on the ground",
            "front": "-Z (Roblox LookVector)", "color0": "sRGB numbers (pre-encoded like voxlib); glow white"}
-    jp = os.path.join(OUT, "hub_stations.json")
+    jp = os.path.join(OUT, JSON_NAME)
     data = json.load(open(jp, encoding="utf-8")) if os.path.exists(jp) else {}
     data[name] = row
     data = {k: data[k] for k in [n for n in REG if n in data] + [n for n in data if n not in REG]}
@@ -566,7 +573,8 @@ def check(name):
     bpy.context.view_layer.update()
     res = {}
     names = sorted(o.name for o in obs)
-    res["names"] = name in names and set(names) <= {name, name + "Glow", name + "Tint"} and len(obs) <= 3
+    allowed = {name, name + "Glow", name + "Tint"} | {name + s for s in sp.get("extra", ())}
+    res["names"] = name in names and set(names) <= allowed and len(obs) <= len(allowed)
     tris = _tris(obs)
     res["tri_cap"] = len(tris) <= sp["cap"]
     pts = [o.matrix_world @ v.co for o in obs for v in o.data.vertices]
@@ -681,10 +689,10 @@ def _layout(copies, labels, title):
 def views(name):
     S.new_scene()
     S.lights()
-    hp = HUMAN[name]
+    hp = REG[name].get("human") or HUMAN.get(name, (0, 0, 0))
     rots = [(0, 0, 0), (20, 0, -38), (0, 0, -90), (90, 0, 0)] + ([(20, 0, 142)] if REG[name]["back"] else [])
     copies = [_copy(name, rot, hp if i < 2 else None) for i, rot in enumerate(rots)]
-    with open(os.path.join(OUT, "hub_stations.json"), encoding="utf-8") as f:
+    with open(os.path.join(OUT, JSON_NAME), encoding="utf-8") as f:
         row = json.load(f)[name]
     title = "%s   %d tris   %s studs (Roblox x, y, z)   avatar 5 studs" % (name, row["tris"], " x ".join(
         "%g" % v for v in row["size"]))
@@ -697,18 +705,21 @@ def sheet():
     S.new_scene()
     S.lights()
     names = [n for n in REG if os.path.exists(os.path.join(OUT, n + ".glb"))]
-    copies = [_copy(n, (20, 0, -38), HUMAN[n]) for n in names]
+    copies = [_copy(n, (20, 0, -38), REG[n].get("human") or HUMAN.get(n, (0, 0, 0))) for n in names]
     _layout(copies, names, "Hub stations, 3/4 views at true scale (avatar 5 studs)")
     os.makedirs(QA, exist_ok=True)
-    S.render_to(os.path.join(QA, "sheet_stations.jpg"), fmt="JPEG")
+    S.render_to(os.path.join(QA, "sheet_%s.jpg" % JSON_NAME[4:-5]), fmt="JPEG")
 
 
-if __name__ == "__main__":
+def main(only=None):
+    """only: the props of the calling script (another script that registered its own props here); with it the shared
+    sheet is drawn on "sheet" alone, not on "views" """
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    unknown = [a for a in args if a not in REG and a not in ("views", "sheet")]
+    known = list(only) if only else list(REG)
+    unknown = [a for a in args if a not in known and a not in ("views", "sheet")]
     if unknown:
-        raise SystemExit("unknown prop(s) %s; known: %s" % (unknown, list(REG)))
-    names = [a for a in args if a in REG] or list(REG)
+        raise SystemExit("unknown prop(s) %s; known: %s" % (unknown, known))
+    names = [a for a in args if a in known] or known
     os.makedirs(OUT, exist_ok=True)
     for n in names:
         build(n)
@@ -716,6 +727,10 @@ if __name__ == "__main__":
     if "views" in args:
         for n in names:
             views(n)
-    if "views" in args or "sheet" in args:
+    if "sheet" in args or ("views" in args and not only):
         sheet()
     print("SUMMARY", {n: "PASS" if ok else "FAIL" for n, ok in results.items()})
+
+
+if __name__ == "__main__":
+    main()

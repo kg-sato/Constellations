@@ -91,23 +91,30 @@ function ShopConfig.LadderText(key: string, v: number): string
 	return "x" .. string.gsub(string.format("%.1f", v / 1000), "%.0$", "") .. "K"
 end
 
--- Day 14: the Flap Training minigame (HubAction "Flap"; Day 15: at the pinwheel in the own pen). The meter is the launch bar: bottom -> top -> bottom in
--- Period seconds, locked to the server clock; the top is the Perfect point. Pay is in seconds of the AFK training rate.
--- Most a second: 1 (AFK tick) + PerfectPay x LiftMax + RingPay x LiftMax / RingEvery = 6 x AFK (gate0 checks it).
+-- Flap Training (HubAction "Flap", at the pinwheel in front of the own pen). Day 19, "Gust Rush" (owner: "more rewarding
+-- instead of a skill bar"): no meter, no timing and no grades. Every flap the server accepts pays FlapPay; FlapRate a
+-- second is the most it accepts, on its own clock (HubServer actions.Flap), so holding the button is as good as
+-- mashing it. GaugeFlaps flaps fill the GUST gauge: a Mega Gust, MegaPay on top; every JackpotEvery-th Mega Gust of a
+-- visit is a Jackpot Gust, JackpotPay more. All pay is in seconds of the AFK training rate, times the Lift: +LiftPer
+-- for every LiftStep flaps in a row, up to LiftMax; ComboGap seconds without a flap end the row.
+-- The ceiling (frozen at 6 x AFK; ShopConfig.TrainCeiling, gate0 checks it). In any T seconds the server accepts at most
+-- FlapRate x (T + FlapSlack) + 1 flaps, whatever the client sends. A visit of n flaps holds floor(n / GaugeFlaps) Mega
+-- Gusts, so its flaps pay at most n x LiftMax x (FlapPay + MegaPay / GaugeFlaps + JackpotPay / (GaugeFlaps x
+-- JackpotEvery)) seconds. With the tick's 1 a second, a visit pays at most
+--   1 + 3 x 2 x (0.5 + 4 / 15 + 5 / 75)  =  1 + 3 + 1.6 + 0.4  =  6 x AFK a second,
+-- plus once the 1 + FlapRate x FlapSlack = 1.9 flaps of slack: 3.2 seconds of AFK pay, however long the visit.
 ShopConfig.Training = {
-	Period = 1.0,
-	PerfectOffset = 0.06, -- seconds from the top; keep equal to LaunchUI's PERFECT_OFFSET / GOOD_OFFSET
-	GoodOffset = 0.16,
-	PerfectPay = 2,
-	GoodPay = 1,
+	FlapRate = 3, -- paid flaps a second
+	FlapSlack = 0.3, -- seconds a flap may come early (network jitter, a lag spike); it shifts flaps, it never adds a rate
+	FlapPay = 0.5,
+	GaugeFlaps = 15,
+	MegaPay = 4,
+	JackpotEvery = 5,
+	JackpotPay = 5,
 	LiftStep = 5,
 	LiftPer = 0.1,
 	LiftMax = 2,
-	RingEvery = 10,
-	RingPay = 5,
-	StreakGap = 3,
-	MaxLag = 0.4,
-	Future = 0.05,
+	ComboGap = 3,
 	Names = { "Still Air", "Breeze", "Gust", "Updraft", "Thermal", "Crosswind", "Gale", "Squall", "Jet Stream", "Cyclone",
 		"Tempest", "Monsoon", "Typhoon", "Hurricane", "Solar Wind", "Star Wind" }, -- Training level 0..15
 	-- Day 15: the training pinwheel's two blade colours at each level (Snipe's dummy changes with every upgrade); from
@@ -125,22 +132,15 @@ ShopConfig.Training = {
 	NeonFrom = 13,
 }
 
--- the meter cycle a server time falls in, and its signed distance from that cycle's top (negative = early, rising)
-function ShopConfig.TrainPhase(t: number): (number, number)
-	local period = ShopConfig.Training.Period
-	local x = t / period
-	local cycle = math.floor(x)
-	return cycle, (x - cycle - 0.5) * period
-end
-
-function ShopConfig.TrainGrade(offset: number): string
-	local a = math.abs(offset)
-	return if a <= ShopConfig.Training.PerfectOffset + 1e-9 then "Perfect" elseif a <= ShopConfig.Training.GoodOffset + 1e-9 then "Good" else "Miss"
-end
-
 function ShopConfig.TrainLift(streak: number): number
 	local T = ShopConfig.Training
 	return math.min(T.LiftMax, 1 + T.LiftPer * math.floor(streak / T.LiftStep))
+end
+
+-- the most Flap Training pays a second at full Lift, in AFK rates: the tick, the flaps, the Mega and the Jackpot Gusts
+function ShopConfig.TrainCeiling(): number
+	local T = ShopConfig.Training
+	return 1 + T.FlapRate * T.LiftMax * (T.FlapPay + T.MegaPay / T.GaugeFlaps + T.JackpotPay / (T.GaugeFlaps * T.JackpotEvery))
 end
 
 ShopConfig.ById = {} :: { [number]: any }

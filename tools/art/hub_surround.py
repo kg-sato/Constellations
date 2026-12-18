@@ -4,14 +4,18 @@ the sky). Headless Blender 4.3 only:
 
   "<blender.exe>" -b --factory-startup -P tools/art/hub_surround.py -- [views]
 
-The hub floor (200 x 200, WorldConfig.Hub) becomes a raised plateau in the middle of a big stepped-voxel island: a
-meadow shelf 12 studs below the floor, terraced hills that rise to mountains on the west, south and east, cliffs at the
-outer edge with waterfalls, blocky trees, and small floating islets further out. The north side, where flights leave,
-stays low (a short shelf and the islets beside the corridor), so the launch view stays open.
+The hub floor (307.2 x 188.3 since Day 19, WorldConfig.Hub) becomes a raised plateau in the middle of a big
+stepped-voxel island: a meadow shelf 12 studs below the floor, terraced hills that rise to mountains on the west, south
+and east, cliffs at the outer edge with waterfalls, blocky trees, and small floating islets further out. The north side,
+where flights leave, stays low (a short shelf and the islets beside the corridor), so the launch view stays open.
+Day 19: the pens stand in a half ring round the launch pad, so the two south corners of the floor beyond RING are dead
+ground. Land covers them (the "bowl"): 4 over the floor at RING, then terraces climbing away from the pad that run on
+into the hills outside the south, south-east and south-west edges. The script asserts that nothing rises above the
+floor top on the reachable floor (the rectangle minus the dead corners).
 
 Writes assets/models/HubProps/HubSurround.glb + .blend and assets/models/HubProps/hub_surround.json (the hub_props_swap
-row format: objects, centres, tris, stud flags), and with "views" qa/hub_surround/views.png.
-Frame: origin = the hub floor centre at the floor top (Roblox (0, 2, -10)); Roblox +X east, +Y up, +Z south; Blender
+row format: objects, centres, tris, stud flags), and with "views" qa/hub_surround/*.png plus the sheet views.png.
+Frame: origin = the hub floor centre at the floor top (Roblox (0, 2, -15.85)); Roblox +X east, +Y up, +Z south; Blender
 (x, y, z) = Roblox (-x, z, y) (front = Blender -Y = Roblox -Z), 1 m = 1 stud. Colours: face-corner "Col" -> COLOR_0,
 sRGB / 255 like hub_decor. Objects: HubSurroundN / E / S / W (the island by quadrant, each under the triangle cap) and
 HubSurroundFar (the islets). Every column is a closed box (top, exposed sides, bottom), faces outward.
@@ -28,10 +32,16 @@ JSON = os.path.join(OUT, "hub_surround.json")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 CELL = 10.0                 # column size in studs
-HX, HZ = 100.0, 100.0       # hub floor half extents round the origin
+HX, HZ = 153.6, 94.15       # hub floor half extents round the origin (WorldConfig.Hub.FloorSize / 2)
+FLOOR_WZ = -15.85           # world z of the floor centre (WorldConfig.Hub.FloorCenter): local z + FLOOR_WZ = world z
 SHELF = -12.0               # meadow shelf top (the floor top is 0)
 STEP = 4.0                  # terrace height step
 TRI_CAP = 18000             # per object (Roblox meshes stay under 20k)
+EXT = 320.0                 # build grid half size (the island is cropped 160 past the floor edges)
+PAD = (0.0, -59.15)         # launch pad centre (local x, z)
+RING = 156.0                # floor farther than this from the pad and south of DEAD_Z is dead ground (behind the pens)
+DEAD_Z = -31.0
+BOTTOM_IN = -2.0            # bottom of the land columns on the floor (inside the 4-stud slab, which hides the rest)
 
 # palette (Roblox RGB): the hub's own colours (Hub.luau C, ZonesConfig section 1)
 GRASS = [(110, 210, 70), (122, 218, 78), (98, 198, 66), (132, 224, 90)]
@@ -90,22 +100,67 @@ def north_open(x, z):
     """0 in the launch channel north of the hub (flights leave over it), 1 elsewhere"""
     if z >= -HZ:
         return 1.0
-    return smooth(100.0, 160.0, abs(x))
+    return smooth(HX, HX + 60.0, abs(x))
 
 
 def channel_cap(x, z):
     """highest allowed top (local) under the flight window, or None outside it. CorridorMath: ORIGIN (0, 12, -90), 20
     degree climb toward -Z, HALF_WIDTH 100, HALF_HEIGHT 42, so the window's floor is world y = -27.5 + 0.364 * (-104 - zw)
-    (zw = world z = local z - 10); land stays 6 studs under it, 15 studs past the window's sides"""
+    (zw = world z = local z + FLOOR_WZ); land stays 6 studs under it, 15 studs past the window's sides"""
     if z >= -HZ or abs(x) > 115.0:
         return None
-    zw = z - 10.0
+    zw = z + FLOOR_WZ
     return (-27.5 + 0.364 * max(0.0, -104.0 - zw)) - 2.0 - 6.0
 
 
+def pad_r(x, z):
+    return math.hypot(x - PAD[0], z - PAD[1])
+
+
+def reachable(x, z):
+    """a floor point a player can reach: inside the rectangle and not in a dead corner behind the pen ring"""
+    return abs(x) < HX and abs(z) < HZ and not (pad_r(x, z) > RING and z > DEAD_Z)
+
+
+def box_dead(x, z, hx, hz):
+    """True if the box round (x, z) with half sizes hx, hz holds no reachable floor"""
+    xa, xb, za, zb = max(x - hx, -HX), min(x + hx, HX), max(z - hz, -HZ), min(z + hz, HZ)
+    if xa >= xb or za >= zb:
+        return True
+    return za > DEAD_Z and pad_r(min(max(PAD[0], xa), xb), min(max(PAD[1], za), zb)) > RING
+
+
+def bowl(x, z):
+    """the dead-corner hills: 4 over the floor at RING, then a terrace step about every 10 studs away from the pad,
+    levelling off at 24..52 (cell distance = the cell's nearest point to the pad)"""
+    h = CELL / 2
+    u = max(0.0, pad_r(min(max(PAD[0], x - h), x + h), min(max(PAD[1], z - h), z + h)) - RING)
+    n1 = fbm(x / 110.0 + 3, z / 110.0 + 9, 11)
+    n2 = fbm(x / 38.0 + 1, z / 38.0 + 4, 23)
+    climb = min(u * 0.4 * (0.8 + 0.4 * n2), 20.0 + 28.0 * n1)
+    return STEP + math.floor(climb / STEP) * STEP
+
+
+FILL = 2.5                  # cell of the ring fill
+
+
+def fill(x, z):
+    """FILL-stud columns at the bowl's first step (+4) where a 10-stud cell touching the floor is only partly dead
+    ground, so the land starts at the ring instead of up to a cell behind it. Off the floor they stand on that cell's
+    -3.5 ledge; north of DEAD_Z there is none (the shelf stays)"""
+    if box_dead((math.floor(x / CELL) + 0.5) * CELL, (math.floor(z / CELL) + 0.5) * CELL, CELL / 2, CELL / 2):
+        return None  # the 10-stud cell carries land already, or lies off the floor
+    if z < DEAD_Z or not box_dead(x, z, FILL / 2, FILL / 2):
+        return None
+    return (BOTTOM_IN if abs(x) < HX and abs(z) < HZ else SHELF + 8.5, STEP)
+
+
 def column(x, z):
-    """(bottom, top) of the column at cell centre (x, z), or None for open sky / the hub itself"""
+    """(bottom, top) of the column at cell centre (x, z), or None for open sky / the reachable hub floor"""
     if abs(x) < HX and abs(z) < HZ:
+        # on the floor: only the dead corners carry land, shallow closed boxes the slab hides from below
+        return (BOTTOM_IN, bowl(x, z)) if box_dead(x, z, CELL / 2, CELL / 2) else None
+    if abs(x) > HX + 160.0 or abs(z) > HZ + 160.0:
         return None
     d = hub_dist(x, z)
     ang = math.atan2(z, x)
@@ -116,11 +171,16 @@ def column(x, z):
         return None
     n1 = fbm(x / 110.0 + 3, z / 110.0 + 9, 11)
     n2 = fbm(x / 38.0 + 1, z / 38.0 + 4, 23)
-    rise = smooth(22.0, 95.0, d) * (1.0 - 0.55 * smooth(rim - 45.0, rim, d))   # hills, then a lower lip at the edge
+    lip = 1.0 - 0.55 * smooth(rim - 45.0, rim, d)
+    rise = smooth(22.0, 95.0, d) * lip   # hills, then a lower lip at the edge
     amp = (14.0 + 52.0 * n1 * n1) * k
     top = SHELF + rise * amp * (0.5 + 0.5 * n2)
     top = q(top, STEP, SHELF)
-    if d < CELL:
+    # behind the dead corners the bowl climbs on from the floor (no drop at the old edge); north of DEAD_Z it falls
+    # away to the shelf, so the east and west edges by the pad and the whole north side stay low
+    b = SHELF + (bowl(x, z) - SHELF) * lip - 1.5 * max(0.0, DEAD_Z - z)
+    top = max(top, q(b, STEP, SHELF))
+    if d < CELL and not box_dead(x, z, CELL / 2, CELL / 2):
         top = SHELF + 8.5  # the first ring meets the hub 0.5 over the floor slab's bottom (-4): no slot under the slab
     cap = channel_cap(x, z)
     if cap is not None and top > cap:
@@ -267,6 +327,32 @@ def build_field(cell, extent, colfn, mesh_for, grass_for):
     return grid
 
 
+def reach_check(fields, x0, trees):
+    """assert: no column top above the floor top (0) on the reachable floor, sampled every 0.5 stud (offset so no sample
+    sits on a cell edge) in every (grid, cell) field, and no tree canopy over it"""
+    n, worst = 0, -999.0
+    for a in range(int(HX * 4) + 1):
+        x = -HX + 0.25 + 0.5 * a
+        if x >= HX:
+            break
+        for c in range(int(HZ * 4) + 1):
+            z = -HZ + 0.25 + 0.5 * c
+            if z >= HZ:
+                break
+            if not reachable(x, z):
+                continue
+            n += 1
+            for grid, cell in fields:
+                col = grid.get((int(math.floor((x - x0) / cell)), int(math.floor((z - x0) / cell))))
+                if col:
+                    worst = max(worst, col[1])
+    bad = [t for t in trees if not box_dead(t[0], t[1], t[2], t[2])]
+    ok = n > 0 and worst <= 0.0 and not bad
+    print("SURROUND reach check %s: %d reachable floor samples, highest land top there %s, %d trees over it"
+          % ("PASS" if ok else "FAIL", n, "none" if worst == -999.0 else "%.1f" % worst, len(bad)))
+    assert ok, "island rises over the reachable floor"
+
+
 def wall(m, a, bb, y0, y1, col, di, dj):
     """side quad between the corners a and bb (x, z) facing (di, dj); checks its winding (Roblox culls back faces)"""
     p = [(bb[0], y0, bb[1]), (a[0], y0, a[1]), (a[0], y1, a[1]), (bb[0], y1, bb[1])]
@@ -330,22 +416,32 @@ def main():
         g = GRASS[k]
         return tone(g, 1.0 + 0.012 * min(lvl, 10))
 
-    grid = build_field(CELL, 260.0, column, quad_of, grass_for)
-    x0 = -260.0
-    # trees on the terraces: spaced by noise, never at the very edge or in the launch channel
-    count = 0
+    grid = build_field(CELL, EXT, column, quad_of, grass_for)
+    ring_fill = build_field(FILL, EXT, fill, quad_of, grass_for)
+    x0 = -EXT
+    # trees on the terraces: spaced by noise, never at the very edge or in the launch channel; in the bowl (south of
+    # DEAD_Z) the canopy may overhang a neighbour one step up (canopy bottom 4.4 * s >= 4.4 over the cell), and every
+    # canopy stays 8 studs clear of the reachable floor
+    count, trees = 0, []
     for (i, j), (b, t) in sorted(grid.items()):
         x, z = x0 + (i + 0.5) * CELL, x0 + (j + 0.5) * CELL
         d = hub_dist(x, z)
-        if d < 14 or north_open(x, z) < 0.6 or channel_cap(x, z) is not None:
+        south = z > DEAD_Z
+        if (d < 14 and not (south and t >= STEP)) or north_open(x, z) < 0.6 or channel_cap(x, z) is not None:
             continue
         r = _h(i, j, 91)
         dens = fbm(x / 60.0 + 8, z / 60.0 + 2, 57)
-        if r < 0.10 + 0.32 * dens and all(grid.get((i + a, j + c), (0, -999))[1] <= t for a, c in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+        nbs = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)) if south else ((1, 0), (-1, 0), (0, 1), (0, -1))
+        if r < 0.10 + 0.32 * dens and all(grid.get((i + a, j + c), (0, -999))[1] <= t + (STEP if south else 0.0) for a, c in nbs):
             s = 0.9 + 0.9 * _h(i, j, 92) + 0.4 * smooth(40, 140, d)
+            s = max(s, 1.0) if south else s
             jx, jz = (_h(i, j, 93) - 0.5) * 4.0, (_h(i, j, 94) - 0.5) * 4.0
+            if not box_dead(x + jx, z + jz, 3.1 * s + 8.0, 3.1 * s + 8.0):
+                continue
             tree(quad_of(x, z), x + jx, t, z + jz, s, _h(i, j, 95) < 0.18, _h(i, j, 96) - 0.5)
+            trees.append((x + jx, z + jz, 3.1 * s))
             count += 1
+    reach_check(((grid, CELL), (ring_fill, FILL)), x0, trees)
     # waterfalls: on outer cliff faces at chosen headings (south, south-west, south-east, east, west)
     falls = 0
     for deg in (78, 112, 140, 40, 8, 172, -22, -158):
@@ -371,6 +467,8 @@ def main():
               (300, 235, 16, 28), (390, 255, -30, 36), (420, 285, -40, 30), (300, 300, 6, 26)]
     for k, (dist, deg, y, rad) in enumerate(islets):
         cx, cz = dist * math.cos(math.radians(deg)), dist * math.sin(math.radians(deg))
+        # the list was laid out round the old 260 crop: move each islet with the new crop edges (x 310, z 250)
+        cx, cz = cx + math.copysign(50.0, cx), cz - math.copysign(10.0, cz)
 
         def islet(x, z, cx=cx, cz=cz, y=y, rad=rad, k=k):
             r = math.hypot(x - cx, z - cz)
@@ -441,7 +539,7 @@ def _mat():
 def write(ms):
     mat = _mat()
     row = {"objects": [], "tris": 0, "tris_per_object": {}, "centres": {}, "stud": {}, "glow_color": None,
-           "origin": "the hub floor centre at the floor top: Roblox (0, 2, -10); front -Z", "uv": "none (vertex colours)"}
+           "origin": "the hub floor centre at the floor top: Roblox (0, 2, -15.85); front -Z", "uv": "none (vertex colours)"}
     obs, lines, allv = [], [], []
     for M in ms:
         if not M.faces:
@@ -517,6 +615,7 @@ def views():
             for e in ob.data.color_attributes["Col"].data:
                 c = e.color
                 e.color = (c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2, 1.0)
+    bpy.data.materials["vc"].use_backface_culling = True  # as Roblox draws it: a hole or a flipped side shows as sky
     world = bpy.data.worlds.new("w")
     sc.world = world
     world.use_nodes = True
@@ -526,29 +625,56 @@ def views():
     sun.data.energy = 3.0
     sun.rotation_euler = (math.radians(50), 0, math.radians(30))
     sc.collection.objects.link(sun)
-    # the hub floor as a stand-in slab so the renders show the plateau
+    # the hub floor as a stand-in slab so the renders show the plateau, and a red ring at RING round the pad
     bpy.ops.mesh.primitive_cube_add(size=1)
     floor = bpy.context.active_object
-    floor.scale = (200, 200, 4)
+    floor.scale = (HX * 2, HZ * 2, 4)
     floor.location = (0, 0, -2)
+    bpy.ops.mesh.primitive_torus_add(major_radius=RING, minor_radius=0.7, major_segments=128, minor_segments=6,
+                                     location=to_bl((PAD[0], 0.3, PAD[1])))
+    red = bpy.data.materials.new("ring")
+    red.use_nodes = True
+    red.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1.0, 0.05, 0.05, 1)
+    bpy.context.active_object.data.materials.append(red)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-    cam.data.lens = 18
     cam.data.clip_end = 3000
     sc.collection.objects.link(cam)
     sc.camera = cam
-    # (eye, look) in Roblox local coordinates (x, y up, z south)
-    shots = [("south", (0, 8, 60), (0, -8, 300)), ("west", (-80, 8, -40), (-300, -12, -30)),
-             ("pad_ne", (0, 8, -75), (220, -24, -260)), ("east", (80, 8, 20), (300, -4, 40)),
-             ("high", (0, 380, 560), (0, -20, -20))]
+    # (eye, look) in Roblox local coordinates (x, y up, z south); "top" is orthographic, north up
+    shots = [("top", None, None), ("high", (0, 380, 560), (0, -20, -20)),
+             ("pad_s", (0, 8, PAD[1]), (0, -4, 300)), ("mid_se", (0, 8, 0), (220, 0, 160)),
+             ("west", (-80, 8, -40), (-300, -12, -30)), ("east", (80, 8, 20), (300, -4, 40)),
+             ("pad_ne", (0, 8, PAD[1]), (220, -24, -260)), ("north", (0, 8, 60), (0, -10, -300)),
+             ("ring_e", (105, 6, -75), (165, -2, -10))]
     files = []
     for name, eye, look in shots:
-        e, l = Vector(to_bl(eye)), Vector(to_bl(look))
-        cam.location = e
-        cam.rotation_euler = (l - e).to_track_quat("-Z", "Y").to_euler()
+        if eye is None:
+            cam.data.type, cam.data.ortho_scale = "ORTHO", 900.0
+            cam.location, cam.rotation_euler = (0, 0, 900), (0, 0, math.pi)
+        else:
+            cam.data.type, cam.data.lens = "PERSP", 18
+            e, l = Vector(to_bl(eye)), Vector(to_bl(look))
+            cam.location = e
+            cam.rotation_euler = (l - e).to_track_quat("-Z", "Y").to_euler()
         sc.render.filepath = os.path.join(QA, name + ".png")
         bpy.ops.render.render(write_still=True)
         files.append(sc.render.filepath)
-    print("VIEWS", files)
+    # one sheet (2 columns, half size tiles) for a quick look: views.png
+    import numpy as np
+    w, h = sc.render.resolution_x // 2, sc.render.resolution_y // 2
+    rows = (len(files) + 1) // 2
+    sheet = np.ones((rows * h, 2 * w, 4), np.float32)
+    for k, f in enumerate(files):
+        im = bpy.data.images.load(f)
+        px = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)[::2, ::2]
+        r, c = divmod(k, 2)
+        y0 = (rows - 1 - r) * h  # Blender image rows run bottom-up
+        sheet[y0:y0 + h, c * w:(c + 1) * w] = px[:h, :w]
+    out = bpy.data.images.new("views", 2 * w, rows * h, alpha=True)
+    out.pixels.foreach_set(sheet.ravel())
+    out.filepath_raw, out.file_format = os.path.join(QA, "views.png"), "PNG"
+    out.save()
+    print("VIEWS", files + [out.filepath_raw])
 
 
 main()
