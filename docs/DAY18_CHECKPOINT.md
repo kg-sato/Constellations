@@ -38,8 +38,8 @@ workers, and how to put sections 13-16 into the game.
 
 ## 3. Workers (started in the old chat on 2026-12-17)
 
-They report to the OLD chat. That chat writes each finished report to `qa/tmp/handoff/reports/` (git-ignored) and
-copies private work copies there. If a report is missing, that worker has not finished. The workers' own folder is
+ALL OF THEM HAVE FINISHED (2026-12-17, late evening). Each report is in `qa/tmp/handoff/reports/` (git-ignored), and
+the private work copies are in `qa/tmp/handoff/code/`, `vfx/` and `beats/`. Nothing is running. The workers' own folder is
 the old chat's scratchpad, `C:\Users\kgsat\AppData\Local\Temp\claude\s\756668846217\scratchpad\wave4\` (a reboot can
 clear it, so prefer the handoff copies). Briefs: `qa/tmp/handoff/BRIEF_*.md`.
 
@@ -54,10 +54,11 @@ clear it, so prefer the handoff copies). Briefs: `qa/tmp/handoff/BRIEF_*.md`.
 | Pets 13 (+ the Eternal / Cosmic / Supreme mark helpers in `tools/art/pets11/marks.py`) | `tools/art/pets11/s13.py`, snippets in `qa/tmp/handoff/wave4/` | done: `reports/pets_13_marks.md` |
 | Pets 14, 15, 16 | `tools/art/pets11/s14.py` .. `s16.py`, snippets in `qa/tmp/handoff/wave4/` | done: `reports/pets_14.md`, `pets_15.md`, `pets_16.md` |
 | Section code 13-16 | private copy, saved as `qa/tmp/handoff/code/work/` against `code/base/` | done: `reports/code.md` |
-| Section VFX | private copy `wave4/vfx_work/` against `wave4/vfx_base/`, `tools/art/vfx_textures.py --day18`, report `wave4/VFX_REPORT.md` | running |
+| Section VFX | private copy, saved as `qa/tmp/handoff/vfx/work/` against `vfx/base/`; `tools/art/vfx_textures.py --day18` | done: `reports/vfx.md`, `vfx_report_full.md` |
 | Cutscenes for the 12 top pets | private copy, saved as `qa/tmp/handoff/beats/work/` against `beats/base/` (`RevealBeats.luau`) | done: `reports/cutscenes.md` |
 
-Two chats must not integrate at the same time. If the next chat takes over, the old chat only records reports.
+Two chats must not integrate at the same time. The old chat has installed nothing from sections 13-16 except the
+`RemoteValidator` fix; the next chat does the install in section 4.
 
 ## 4. Putting sections 13-16 into the game (in this order)
 
@@ -68,7 +69,7 @@ Two chats must not integrate at the same time. If the next chat takes over, the 
    `python tools/gates/section_tables.py` (wants `17 tables x 16 sections`). It also carries gate0's section checks,
    number suffixes above Qa and the 650 studs/s limits.
 2. **Cutscenes:** merge `qa/tmp/handoff/beats/work/` against `beats/base/` the same way (only `RevealBeats.luau` changed).
-3. **VFX:** merge `vfx_work/` against `vfx_base/` (`CorridorVFXClient.luau`, `FXKit.luau`). For the ambience block of
+3. **VFX:** merge `qa/tmp/handoff/vfx/work/` against `vfx/base/` (`CorridorVFXClient.luau`, `FXKit.luau`). For the ambience block of
    `CorridorVFXClient.luau` the VFX worker's version wins over the code worker's plain rows for 13-16. Then make and
    upload its textures: `python tools/art/vfx_textures.py --day18`, `python tools/vfx_upload.py` (Studio, Edit).
 4. **Pets:** `python qa/tmp/handoff/install_w3.py <folder with s13..s16 snippets>` (PetsConfig rows and Footprint, a
