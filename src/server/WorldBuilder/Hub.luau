@@ -62,9 +62,10 @@ local C = {
 	-- Day 19: toned stud grass and warm stone paths (nothing on the ground is near white: at Brightness 2.6 a white
 	-- floor passes the bloom threshold and washes out), the pad's own stone, and each station's awning and board colours
 	-- (the boards are dark so the client's pale title gradients read on them)
-	Floor = RGB(100, 176, 88),
+	Floor = RGB(88, 156, 62), -- renders about (112, 196, 92) in the hub's light: a warm mid green, measured on captures
 	Walk = RGB(226, 218, 200),
 	PadStone = RGB(206, 208, 220),
+	PadBlue = RGB(36, 96, 220), -- deeper than PadRim: in this light PadRim's blue reads as the trims' cyan
 	Canvas = RGB(240, 240, 246),
 	ShopStripe = RGB(64, 150, 255),
 	ShopBoard = RGB(22, 64, 150),
@@ -150,7 +151,7 @@ end
 -- front centre on the floor, front (local -Z) toward the runway. PAV is its footprint in that frame (the layout checker
 -- reads this line). Heights over the floor: a dais -0.1..0.4 (walkable), four columns 9 tall on it (capitals end at
 -- 9.4), a marble beam and a gold band on the capitals (9.3..10.55), side gables and a canvas awning of nine stripes
--- (station colour and white) falling 14 degrees to the front with a valance on its front edge, and over the front
+-- (station colour and white) falling 14 degrees to the front, each stripe carried down a front valance, and over the front
 -- columns a sign board in a gold frame (11.3..16.3) on two gold posts, plus a smaller board on each end of the roof.
 -- Every board face carries a SurfaceGui "Sign" that the client's WorldBillboards fills like every station sign, so the
 -- name reads from the runway, the pens, the spawn and the gate. Only the dais and the columns collide. Nothing reaches closer to the runway than local Z -2.35, which keeps
@@ -170,13 +171,15 @@ local function pavilion(m: Model, cf: CFrame, stripe: Color3, board: Color3, tit
 	-- Z 8.09 (13.3 up); stripes meet edge to edge, the gables under its ends stand on the gold band
 	local slope, n, sw = math.rad(-14), 9, 2.42
 	for i = 1, n do
-		Part({ Name = "Awning", Size = Vector3.new(sw, 0.3, 10.6), CFrame = cf * CFrame.new((i - (n + 1) / 2) * sw, 12, 2.95) * CFrame.Angles(slope, 0, 0), Color = if i % 2 == 1 then stripe else C.Canvas, Material = Enum.Material.Fabric, Shadow = true, Parent = m })
+		local x, colour = (i - (n + 1) / 2) * sw, if i % 2 == 1 then stripe else C.Canvas
+		Part({ Name = "Awning", Size = Vector3.new(sw, 0.3, 10.6), CFrame = cf * CFrame.new(x, 12, 2.95) * CFrame.Angles(slope, 0, 0), Color = colour, Shadow = true, Parent = m })
+		-- the valance: each stripe hangs 1.5 down the front (9.3..10.8), which is what a player on the ground sees
+		Part({ Name = "Valance", Size = Vector3.new(sw, 1.5, 0.3), CFrame = cf * CFrame.new(x, 10.05, -2.2), Color = colour, Parent = m })
 	end
 	for _, sx in { -1, 1 } do
-		Util.Wedge({ Name = "Gable", Size = Vector3.new(0.4, 2.56, 10.3), CFrame = cf * CFrame.new(sx * (n * sw / 2 - 0.2), 11.78, 2.95), Color = stripe, Material = Enum.Material.Fabric, Parent = m })
+		Util.Wedge({ Name = "Gable", Size = Vector3.new(0.4, 2.56, 10.3), CFrame = cf * CFrame.new(sx * (n * sw / 2 - 0.2), 11.78, 2.95), Color = stripe, Parent = m })
 		Part({ Name = "SignPost", Size = Vector3.new(0.5, 1.4, 0.5), CFrame = cf * CFrame.new(sx * 6, 11, 0), Color = C.Gold, Parent = m }) -- 10.3..11.7: from the beam's top into the frame
 	end
-	Part({ Name = "Valance", Size = Vector3.new(n * sw, 1, 0.3), CFrame = cf * CFrame.new(0, 10.3, -2.2), Color = stripe, Material = Enum.Material.Fabric, Parent = m })
 	-- the board: a gold slab between two coloured faces, each face 0.1 proud of it
 	Part({ Name = "SignFrame", Size = Vector3.new(16.6, 5, 0.3), CFrame = cf * CFrame.new(0, 13.8, 0), Color = C.Gold, Parent = m })
 	for _, turn in { 0, math.pi } do
@@ -533,14 +536,14 @@ local function buildLaunchPad(ctx: Ctx): Model
 	-- and the chevrons are a deep blue that reads on the pale deck.
 	Cyl("Tier1", b - Vector3.new(0, 0.2, 0), 0.9, 2 * r, C.PadStone, m, true, Enum.Material.Marble)
 	glow(Cyl("Trim1", b + Vector3.new(0, 0.1, 0), 0.4, 2 * r + 0.8, C.Holo, m, false))
-	Cyl("Tier2", b + Vector3.new(0, 0.52, 0), 0.58, 2 * r - 8, C.PadRim, m, true)
+	Cyl("Tier2", b + Vector3.new(0, 0.52, 0), 0.58, 2 * r - 8, C.PadBlue, m, true)
 	glow(Cyl("Trim2", b + Vector3.new(0, 0.75, 0), 0.25, 2 * r - 7.2, C.Holo, m, false))
 	Cyl("Tier3", b + Vector3.new(0, 0.9, 0), 0.5, 2 * r - 16, C.PadStone, m, true, Enum.Material.Marble)
 	glow(Cyl("Trim3", b + Vector3.new(0, 1.15, 0), 0.15, 2 * r - 15.2, C.Holo, m, false))
 	Cyl("Medallion", b + Vector3.new(0, 1.2, 0), 0.3, 10, C.PadCentre, m, true)
 	glow(Cyl("Core", b + Vector3.new(0, 1.3, 0), 0.26, 5, C.Holo, m, false, Enum.Material.Neon))
-	chevron(m, CFrame.new(pos.X, top + 1.47, pos.Z - 6.2), 3.4, 0.7, 0.2, C.PadRim, nil, nil, 0.05)
-	chevron(m, CFrame.new(pos.X, top + 1.47, pos.Z - 8.2), 3.4, 0.7, 0.2, C.PadRim, nil, nil, 0.05)
+	chevron(m, CFrame.new(pos.X, top + 1.47, pos.Z - 6.2), 3.4, 0.7, 0.2, C.PadBlue, nil, nil, 0.05)
+	chevron(m, CFrame.new(pos.X, top + 1.47, pos.Z - 8.2), 3.4, 0.7, 0.2, C.PadBlue, nil, nil, 0.05)
 	chevron(m, CFrame.new(pos.X, top + 1.17, pos.Z - 11.8), 3.4, 0.7, 0.2, C.Gold, nil, nil, 0.05)
 	-- wing pylons: gold foot, a white blade and a blue feather leaning out 14 degrees and forward 20 (the climb angle)
 	for _, sx in { -1, 1 } do

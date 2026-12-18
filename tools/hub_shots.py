@@ -28,7 +28,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for name, (eye, look) in VIEWS.items():
         os.environ["STUDIO_SHOT"] = str(out / f"{PREFIX}{name}.png")
-        r = studio.call("screen_capture", {"capture_id": name, "camera_position": list(eye), "look_at_position": list(look), "datamodel_type": "Edit"})
+        for _ in range(2):  # twice: sign boards (SurfaceGuis) draw one frame after the camera first sees them
+            r = studio.call("screen_capture", {"capture_id": name, "camera_position": list(eye), "look_at_position": list(look), "datamodel_type": "Edit"})
         print(name, str(r)[-70:], flush=True)
 
 
