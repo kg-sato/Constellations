@@ -1,0 +1,6 @@
+# Wings: next steps
+
+One line per ask: `- [ ] ask — status — next step`. Status is asked, in progress, review (done, waiting for the owner) or done (tick the box too). Canvas Studio shows this list in the feature's section and adds a "Needs edit" line when the owner marks a card.
+
+- [ ] Wing upgrade cutscene "really bad": remade as Wing Forge — review — Owner: watch v4-wing-forge
+- [ ] Needs edit: v2 · Drag strip (v2-wings-strip.json): Mobile UI is way too cramped and doesnt look nice — review — Owner: check v3-wings-phone-sideways

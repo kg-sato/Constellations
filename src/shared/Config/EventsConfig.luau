@@ -70,7 +70,7 @@ EventsConfig.Playtime = {
 	-- PenMinutes kept small (robot day12a: 2 / 3 / 5 minutes of pen paid 7K / 158K / 4.3M and sped up a start the
 	-- Day 11 roadblock report already calls too fast); the row pays about 12 minutes of pen income in an hour
 	{ At = 1, Kind = "Stardust", BaseStardust = 150, PenMinutes = 1 },
-	{ At = 3, Kind = "Overdrive", Pct = 25 },
+	{ At = 3, Kind = "Potion", Minutes = 2 }, -- Day 22 owner: Overdrive is gone, 2x Luck instead
 	{ At = 5, Kind = "Stardust", BaseStardust = 500, PenMinutes = 1.5 },
 	{ At = 8, Kind = "Potion", Minutes = 3 },
 	{ At = 12, Kind = "Stardust", BaseStardust = 2000, PenMinutes = 2 },
@@ -79,7 +79,7 @@ EventsConfig.Playtime = {
 	{ At = 25, Kind = "Potion", Minutes = 5 },
 	{ At = 30, Kind = "Pet", MinTier = 4 },
 	{ At = 40, Kind = "Stardust", BaseStardust = 25000, PenMinutes = 5 },
-	{ At = 50, Kind = "Overdrive", Pct = 100 },
+	{ At = 50, Kind = "Potion", Minutes = 10 }, -- Day 22 owner: was Overdrive
 	{ At = 60, Kind = "Pet", MinTier = 5 },
 }
 
