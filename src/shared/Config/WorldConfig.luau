@@ -13,11 +13,16 @@ WorldConfig.Hub = {
 	Spawn = CFrame.lookAt(Vector3.new(0, 2, -26), Vector3.new(0, 2, -100)), -- 49 studs from the pad, faces it
 	LaunchPad = Vector3.new(0, 2, -75),
 	LaunchPadRadius = 18, -- LaunchRequest valid only within this distance (studs, horizontal)
-	-- Day 17 (owner: "Move the two plots at the back and put the upgraders there aswell as daily rewards so you dont run
-	-- into it"): both stations stand in small marble temples facing each other across the back court (Hub.luau), the
-	-- Wing Shop east of the spine walk opening west, the Daily Chest west of it opening east, off every walking line
-	WingShop = Vector3.new(16, 2, 50),
-	DailyChest = Vector3.new(-16, 2, 50),
+	-- Day 19 (owner: "remake the original island layout so it matches more with throw food for animals, where there isnt
+	-- anything blocking you from instantly playing the game and the shop and wing are accessible in 3 seconds near the
+	-- playing section"): both stations are open market pavilions (Hub.luau) flanking the runway between the spawn and the
+	-- pad, the Wing Shop east and the Daily Chest west, each facing the runway. A station point is the foot of its
+	-- pavilion's front centre; the pavilion runs 1.5 studs toward the runway and 8 away from it (its back flush on the
+	-- frontage walk) and 10.5 to each side along Z. They stay out of the launch lane (|X| < 20), out of every pen's straight
+	-- walk to the middle (Z -72.5..-62.5 and -28..-18) and 10 studs or more from every other walk
+	-- (docs/HUB_SPATIAL_BLUEPRINT.md; tools/hub_layout_check.py checks all of it). A flight lands between them (ReturnPoint).
+	WingShop = Vector3.new(22.5, 2, -50),
+	DailyChest = Vector3.new(-22.5, 2, -50),
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)
 }

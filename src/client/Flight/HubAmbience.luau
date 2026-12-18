@@ -15,6 +15,9 @@
 -- Day 17: the stations stand in marble shrines across the back court (Hub.luau): their sparkles rise inside the shrine
 -- (over the plinths / the chest) and the feathers fall in front of the Wing Shop's pediment; flames lick over the
 -- temple's two roof braziers (the BrazierFlame parts).
+-- Day 19 (LOCK_GUIDE section 2: halve the cyan glow round the Launch Pad so the pad, its chevrons and its sign read):
+-- the pad's streaks, deck pulse and wisps emit about half as much light as before. The stations are open pavilions
+-- beside the runway now (Hub.luau): their sparkles rise under the awning and the feathers fall onto it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
@@ -135,7 +138,7 @@ function M.Start(state: any)
 		if typeof(at) == "Vector3" then
 			local base = Vector3.new(at.X, top, at.Z)
 			local frame = CFrame.lookAt(base, base + Vector3.new(if at.X >= 0 then -1 else 1, 0, 0))
-			local p = holder("Station_" .. s.Key, Vector3.new(11, 0.2, 11), (frame * CFrame.new(0, 1.2, 5)).Position, folder)
+			local p = holder("Station_" .. s.Key, Vector3.new(7, 0.2, 14), (frame * CFrame.new(0, 1.2, 3.5)).Position, folder) -- world axes: 7 deep, 14 along the stall
 			emitter(p, 11, true, {
 				Texture = SPARK,
 				Color = ColorSequence.new(Color3.new(1, 1, 1), s.Color),
@@ -149,7 +152,7 @@ function M.Start(state: any)
 			})
 			-- Day 8: each station's own layer
 			if s.Key == "WingShop" and T.feather then -- feathers drift down over the shop, tumbling
-				local sky = holder("Feathers_" .. s.Key, Vector3.new(14, 1, 14), (frame * CFrame.new(0, 18, -7)).Position, folder)
+				local sky = holder("Feathers_" .. s.Key, Vector3.new(9, 1, 18), (frame * CFrame.new(0, 19, 3)).Position, folder) -- over the awning, clear of the launch lane
 				emitter(sky, 3, true, {
 					Texture = T.feather,
 					Shape = Enum.ParticleEmitterShape.Box,
@@ -195,7 +198,7 @@ function M.Start(state: any)
 		local at = Instance.new("Attachment")
 		at.Position = Vector3.new(math.cos(a) * PAD_RING, 0, math.sin(a) * PAD_RING)
 		at.Parent = ring
-		emitter(at, 2.2, true, {
+		emitter(at, 1.1, true, { -- Day 19: 2.2 -> 1.1
 			Texture = STREAK,
 			Orientation = Enum.ParticleOrientation.VelocityParallel,
 			Color = ColorSequence.new(GOLD, CYAN),
@@ -231,18 +234,18 @@ function M.Start(state: any)
 			FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 			Color = ColorSequence.new(CYAN, GOLD),
-			LightEmission = 0.8,
+			LightEmission = 0.4, -- Day 19: 0.8 -> 0.4, and fainter below: this 25-stud pulse was most of the wash over the deck
 			Lifetime = NumberRange.new(1.4),
 			Speed = NumberRange.new(0.01),
 			EmissionDirection = Enum.NormalId.Top,
 			SpreadAngle = Vector2.zero,
 			Size = NumberSequence.new((PAD_RING + 1.5) * 2),
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.6, 0.75), NumberSequenceKeypoint.new(1, 1) }),
 		})
 	end
 	if T.wisp then
 		local rim = holder("PadRim", Vector3.new(PAD_RING * 2, 1, PAD_RING * 2), Vector3.new(pad.X, top + 1.7, pad.Z), folder)
-		emitter(rim, 7, true, {
+		emitter(rim, 3.5, true, { -- Day 19: 7 -> 3.5
 			Texture = T.wisp,
 			Shape = Enum.ParticleEmitterShape.Disc,
 			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,

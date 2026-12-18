@@ -1,0 +1,105 @@
+# Constellation — Hub Spatial Placement Blueprint & Clearance Rules
+
+Created `2026-12-17` after auditing `src/shared/Config/WorldConfig.luau`, `src/server/WorldBuilder/Hub.luau`, `src/server/WorldBuilder/Plots.luau`, and live hub captures (`qa/d9_hub/*.png`).
+
+Use this document alongside `References/H_Lobby_UI_Lock/LOCK_GUIDE.md` (`LOBBY-01`..`LOBBY-08`) before placing or moving **any** structure, walkway, shrine, kiosk, or plot in the Hub.
+
+---
+
+## 1. The 3-Zone Hub Architecture (Accessible Yet Never In The Way)
+
+```text
+                -Z  (Flight Corridor / Gate_1 at Z = -101)
+                 ▲
+     ┌───────────┼───────────────────────────────────────────┐
+     │  Plot 3   │       Zone A: Sacred Launch Corridor       │  Plot 4
+     │  (West)   │   [LaunchPad]  ▲   (X = -20..+20,          │  (East)
+     ├───────────┼────   ▲        │    Z = -101..-26)         ├──────────┤
+     │  Plot 1   │   [Spawn]      │   ZERO obstacles/props    │  Plot 2
+     │  (West)   │                │                           │  (East)
+     ├───────────┼────────────────┼───────────────────────────┼──────────┤
+     │  Plot 5   │   Frontage     │      Open Back Court      │  Plot 6
+     │  (West)   │   Walk (>=6w)  │      Spine (>=6w)         │  (East)
+     ├───────────┤                │                           ├──────────┤
+     │  Plot 7   │  Zone C: Plots │  Zone B: Perimeter-Backed │  Plot 8
+     │  (West)   │  & Training    │  Stations (Flush Back)    │  (East)
+     └───────────┴────────────────┴───────────────────────────┴──────────┘
+                +Z  (Back Rim / Roman Arcade Wall at Z = +90)
+```
+
+1. **Zone A — Sacred Spawn-to-Launch Corridor (`X = -20 .. +20`, `Z = -101 .. -26`):**
+   - Contains only flush floor elements (`Runway`, `Plaza` discs `<= 0.62` high, `LaunchPad`) and `Gate_1` pillars outside the opening.
+   - **Strictly ZERO** props, columns, arches, statues, chests, or shop booths inside this lane.
+2. **Zone B — Perimeter-Backed or Open-Flank Stations (Never Island-Stranded Back Walls):**
+   - Interactive stations (`WingShop`, `DailyChest`, future Upgrader/Event booths) must either:
+     - **Stand flush against an outer rim / temple perimeter wall** (so players only approach from the open plaza side and never walk behind a dead solid wall), **OR**
+     - Keep `>= 10` studs of open clearance on **every** walkable flank and never turn a solid wall toward a Plot gate.
+3. **Zone C — Symmetrical Plot Wings + Frontage Promenade:**
+   - West/East plot columns (`X = ±50 .. ±94`) face the central plaza through `14`-stud open gates.
+   - Frontage Promenade between plot fences and any plaza structure must remain completely unobstructed (`Walkway` + `TrainSpot` clearance, zero solid obstacles in the straight walk line from each plot gate to `X = 0`).
+
+---
+
+## 2. Hard Quantitative Clearance Rules (Studs)
+
+| Rule | Threshold | Why |
+| :--- | :--- | :--- |
+| **Walkway Widths** | Main Spine/Runway `>= 12` studs (min `6` studs secondary) | Comfortably fits wide winged avatars (`7–8` studs tall/wide) without clipping neighbors. |
+| **Pinch-Gap Ban** | Gap `d` between any two solid structures (or structure and walkway edge) must be `0` studs (flush) OR `>= 10.0` studs. **NEVER `0.5 < d < 10.0`.** | A `1–9` stud gap reads visually like a narrow alley players get caught in or try to squeeze behind (`WingShop`/`DailyChest` had a `2`-stud pinch against the frontage walk). |
+| **No Back-Wall Blocking** | Straight line from each Plot's gate (`X = ±50`, `Z = plot.Z`) to the center spine (`X = 0`, `Z = plot.Z`) must cross **0** solid walls/pillars. | Players walking out of their pen must see and walk straight to the center plaza without detouring around the back of a shrine. |
+| **Accessibility & Sightline** | Station front (`-Z` local) must open onto the walkway/plaza (`dot >= 0.5`), and `StationRadius` (`14`) must cover the adjacent walkway edge. Avoid hiding core first-run stations `> 40` studs straight behind Spawn. | Every interactive station must be obvious on spawn or along the natural spawn-to-plot loop. |
+| **Collision Hygiene** | Decorative props (`TrainRig`, `TrainSign`, lamp posts, banners, planters, holo rings) keep `CanCollide = false`. Only floors, steps, fences, perimeter walls, and load-bearing columns collide. | Prevents bumping into waist-high scenery while steering wide wing rigs. |
+
+---
+
+## 3. Exact Diagnosis of Day 17 Layout (`WorldConfig.luau` + `Hub.luau`)
+
+Running `python tools/hub_layout_check.py` against the Day 17 coordinates pinpoints four concrete layout defects:
+
+1. **2-Stud Pinch Trap Against Frontage Walkways (`CHECK 2 FAIL`):**
+   - `WingShop` (`X = +16, Z = +50`) and `DailyChest` (`X = -16, Z = +50`) use `shrine()` steps extending to local `Z = +12.5` → world `X = ±28.5` (cornice overhang `±29.5`).
+   - Frontage walkways run at `X = ±30.5 .. ±35.5`. That leaves only a **`2.0`-stud crack** (`X = 28.5 .. 30.5`) between the back wall of each shrine and the walkway!
+2. **Solid Back Walls Blocking Plots 5–8 (`CHECK 3 FAIL`):**
+   - Both `16`-stud-wide solid `BackWall`s sit at `Z = +38 .. +62`, directly straddling the `Z = +21.5` (Plots 5/6) and `Z = +66` (Plots 7/8) cross-axis and sealing off the central plaza corridor behind the shrines.
+3. **Blind 180° Approach Behind Spawn (`CHECK 4 WARN`):**
+   - `Spawn` is at `Z = -26` facing `-Z` (`LaunchPad`), while both `WingShop` and `DailyChest` sit at `Z = +50` (`76` studs directly behind the player's back).
+4. **Wasted `Temple` Dead Space (`Z = +70 .. +87.5`):**
+   - The `48 x 18` purely decorative `Temple` occupies the entire back rim while leaving an awkward `7.5`-stud gap behind the two side shrines (`Z = +62 .. +70`).
+
+---
+
+## 4. Recommended Fix Options (Zero Plot Moves Needed)
+
+### Option A — 3-Bay Roman Temple Arcade at the Back Rim *(Recommended)*
+Merge `Temple`, `DailyChest`, and `WingShop` into **one unified back-rim colonnade (`Z = +66 .. +88`)** facing `-Z` (looking straight down the central spine toward Spawn and `Gate_1`):
+- **West Bay (`X = -18, Z = +73`, facing `-Z`):** `DailyChest` shrine opening straight toward Spawn.
+- **Center Bay (`X = 0, Z = +73`, facing `-Z`):** Grand Temple Portal / future Event Pedestal (`Steps` flush to back rim).
+- **East Bay (`X = +18, Z = +73`, facing `-Z`):** `WingShop` shrine opening straight toward Spawn.
+- **Why it wins:**
+  - `DailyChest` & `WingShop` are **clearly visible when panning** or glancing back, facing the spine directly (`0` awkward side walls).
+  - **Zero back-wall alleys** (`+Z` back wall sits right against the hub rim `Z = +88`).
+  - **Huge open central court (`60` studs wide)** between `X = -30 .. +30` from `Spawn` all the way to `Z = +65` — Plots 1–8 all have straight, unobstructed views and walks into the plaza!
+
+### Option B — Open-Flank Flanking Pavilions (If Nearer Spawn)
+If stations must sit forward (`Z = -35` or `Z = +10`) on an expanded floor (`FloorSize.X >= 230`), build open 4-pillar **peristyle canopies** (`NO solid BackWall` blocking plots), centered `>= 14` studs clear of every frontage walkway and runway edge.
+
+---
+
+## 4b. What was built (Day 19, 2026-12-17)
+
+Option B, on the existing `200`-stud floor (no plot moved), because the owner asked for the shop and the wings within 3 seconds of the playing section:
+
+- `WingShop = (22.5, 2, -50)` and `DailyChest = (-22.5, 2, -50)`: open striped-awning pavilions (`Hub.luau` `pavilion`, footprint `PAV`) beside the runway between Spawn and the Launch Pad, each facing the runway, with no back wall and a two-sided sign board on the roof.
+- Each pavilion's back stands flush on its frontage walk; an `8`-stud shop street joins its front to the runway. Every other walk and every pen is `10` studs or more away.
+- The temple stays at the back on a terrace flush with the rim and both frontage walks (`TEMPLE`), `0.3` studs behind the last pens' straight walk to the middle.
+- The floor is toned stud grass; marble is for the paths. Only the Launch Pad's core is still neon.
+- Result: `CHECK 1`..`CHECK 6` all `PASS`, no `WARN`. Walk time to either shop: `1.1 s` from Spawn, `0.8 s` from the landing point.
+
+The checker is stricter than on Day 17: the launch lane is `X -20..20` (Zone A), pinch gaps are measured against every walkway and every pen, and `CHECK 4` fails a station more than `3 s` of walking from Spawn or the landing point and warns when it is more than `50` degrees off the spawn's facing. Sections 3 and 4 above describe the Day 17 state and are kept as the record of why.
+
+## 5. Mandatory Hub Spatial Verification Gate
+
+Before and after **any** edit to `WorldConfig.luau`, `Hub.luau`, or `Plots.luau`:
+1. Run `python tools/hub_layout_check.py` from `Games\Constellation`.
+2. Inspect `qa/hub_blueprint.png` visually to verify zero red pinch gaps, zero blocked plot sightlines, and clean station facing arrows.
+3. Do not treat a Hub layout PR/commit as complete while `CHECK 1`, `CHECK 2`, `CHECK 3`, or `CHECK 5` fails.
