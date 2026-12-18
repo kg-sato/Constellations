@@ -2,8 +2,10 @@
  "HubWingStand": {
   "tris": 7540,
   "tris_per_object": {
-   "HubWingStand": 7364,
-   "HubWingStandGlow": 176
+   "HubWingStand": 2948,
+   "HubWingStandGlow": 176,
+   "HubWingStandWingL": 2208,
+   "HubWingStandWingR": 2208
   },
   "size": [
    22.0,
@@ -12,7 +14,9 @@
   ],
   "objects": [
    "HubWingStand",
-   "HubWingStandGlow"
+   "HubWingStandGlow",
+   "HubWingStandWingL",
+   "HubWingStandWingR"
   ],
   "centres": {
    "HubWingStand": [
@@ -24,6 +28,16 @@
     -0.0,
     5.875,
     5.605
+   ],
+   "HubWingStandWingL": [
+    5.5617,
+    4.8567,
+    7.9116
+   ],
+   "HubWingStandWingR": [
+    -5.5617,
+    4.8567,
+    7.9116
    ]
   },
   "glow_color": [
@@ -43,7 +57,9 @@
   ],
   "stud": {
    "HubWingStand": true,
-   "HubWingStandGlow": false
+   "HubWingStandGlow": false,
+   "HubWingStandWingL": true,
+   "HubWingStandWingR": true
   },
   "stud_pitch": 1.0,
   "uv": "StudUV v1",
@@ -54,9 +70,11 @@
  "HubGiftStand": {
   "tris": 6704,
   "tris_per_object": {
-   "HubGiftStand": 5220,
+   "HubGiftStand": 4772,
    "HubGiftStandGlow": 156,
-   "HubGiftStandLid": 1328
+   "HubGiftStandLid": 1328,
+   "HubGiftStandWingL": 224,
+   "HubGiftStandWingR": 224
   },
   "size": [
    19.0,
@@ -66,12 +84,14 @@
   "objects": [
    "HubGiftStand",
    "HubGiftStandGlow",
-   "HubGiftStandLid"
+   "HubGiftStandLid",
+   "HubGiftStandWingL",
+   "HubGiftStandWingR"
   ],
   "centres": {
    "HubGiftStand": [
     -0.0,
-    3.8095,
+    3.25,
     4.0
    ],
    "HubGiftStandGlow": [
@@ -83,6 +103,16 @@
     -0.0,
     8.5954,
     5.0325
+   ],
+   "HubGiftStandWingL": [
+    4.6814,
+    6.0764,
+    6.3551
+   ],
+   "HubGiftStandWingR": [
+    -4.6814,
+    6.0764,
+    6.3551
    ]
   },
   "glow_color": [
@@ -103,7 +133,9 @@
   "stud": {
    "HubGiftStand": true,
    "HubGiftStandGlow": false,
-   "HubGiftStandLid": true
+   "HubGiftStandLid": true,
+   "HubGiftStandWingL": false,
+   "HubGiftStandWingR": false
   },
   "stud_pitch": 1.0,
   "uv": "StudUV v1",

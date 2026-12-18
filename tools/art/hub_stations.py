@@ -610,16 +610,17 @@ def check(name):
         flat = lambda d: abs(d.uv[0]) < 1e-6 and (abs(d.uv[1]) < 1e-6 or abs(d.uv[1] - 1) < 1e-6)  # noqa: E731
         if o.name.endswith("Glow"):
             uvok &= all(flat(d) for d in uv)
-        else:
+        elif not o.name.endswith(("WingL", "WingR")):  # Day 20: a split-off wing may be all flat-UV feathers
             uvok &= any(not flat(d) for d in uv)
     res["stud_uv"] = uvok
     res["one_material_no_images"] = len({m.name for o in obs for m in o.data.materials if m}) <= 1 and not bpy.data.images
     if sp["sym"]:
         ok = True
-        for o in obs:
-            vs = {(round(p.x, 3) + 0.0, round(p.y, 3), round(p.z, 3)) for p in
-                  (o.matrix_world @ v.co for v in o.data.vertices)}
-            ok &= all((round(-x, 3) + 0.0, y, z) in vs for x, y, z in vs)
+        sets = {o.name: {(round(p.x, 3) + 0.0, round(p.y, 3), round(p.z, 3)) for p in
+                         (o.matrix_world @ v.co for v in o.data.vertices)} for o in obs}
+        for nm, vs in sets.items():  # Day 20: a ...WingL object mirrors its ...WingR twin (each wing moves on its own)
+            twin = sets.get(nm.replace("WingL", "Wing#").replace("WingR", "WingL").replace("Wing#", "WingR"), vs)
+            ok &= all((round(-x, 3) + 0.0, y, z) in twin for x, y, z in vs)
         res["mirror_x"] = ok
     allok = all(res.values())
     print("CHECK %s %s objects %s tris %d bbox %s..%s volumes %s %s" % (

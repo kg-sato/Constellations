@@ -277,12 +277,7 @@ local function buildCore(ctx: Ctx): Model
 	spawn.Enabled = true
 	spawn.Parent = model
 
-	-- Runway from the spawn to the launch pad (top +0.22, sunk 0.08; its far end tucks 0.5 under the pad rim).
-	local spawnPos: Vector3 = hub.Spawn.Position
-	local pad: Vector3 = hub.LaunchPad
-	local padR: number = hub.LaunchPadRadius
-	local z0, z1 = spawnPos.Z + 4.5, pad.Z + padR - 0.5
-	Part({ Name = "Runway", Size = Vector3.new(12, 0.3, z0 - z1), CFrame = CFrame.new(pad.X, top + 0.07, (z0 + z1) / 2), Color = C.Runway, Material = Enum.Material.Marble, Solid = true, Shadow = false, Parent = model })
+	-- Day 20 (owner on the canvas: "Remove the small grey path to the launch"): no runway; the floor runs on to the pad.
 
 	-- Day 17 (owner: "Too many small objects in the hub that you run into"): the runway lamps, trees and their solid trunks,
 	-- hedges, planters, benches, flag poles, crates and star statues are gone. What stands on the floor now are a few big

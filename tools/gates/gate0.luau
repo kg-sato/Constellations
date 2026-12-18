@@ -149,7 +149,7 @@ local okAll, err = pcall(function()
 		ringOk = ringOk and math.abs(toPad.Magnitude - ring.Radius) < 1e-3 and p.Facing:Dot(toPad.Unit) > 0.9999
 			and (p.Center.X < 0) == (i % 2 == 1) and p.Center.Z > hubC.LaunchPad.Z
 	end
-	check("plot coords: on the ring, facing the pad, odd pens west", ringOk and (WorldConfig.Plots[1].Center - Vector3.new(-26.18, 1, 50.3)).Magnitude < 0.05, table.concat(xs, " "))
+	check("plot coords: on the ring, facing the pad, odd pens west", ringOk and (WorldConfig.Plots[1].Center - Vector3.new(-21.52, 1, 25.38)).Magnitude < 0.05, table.concat(xs, " "))
 	-- on the floor: every corner inside the rim (its inner face is 1.7 in from the floor's edge); apart: neighbours' front
 	-- corners do not cross; clear of the pad: the pen fronts stand 6 studs or more off its rim
 	local fits = #WorldConfig.PedestalLayout == WorldConfig.PEDESTALS_PER_PLOT

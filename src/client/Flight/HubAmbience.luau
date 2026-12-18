@@ -343,6 +343,86 @@ function M.Start(state: any)
 		lp:GetAttributeChangedSignal("WingTier"):Connect(displays)
 	end
 	task.delay(4, displays) -- the hub or the wing templates may still be streaming in at start
+
+	-- Day 20 (owner on the canvas, about the pad and the two stands: "Add animations for each of theses, the models
+	-- themselves should have a animation"): the launch pad's wings beat slowly (harder while a launch is being aimed),
+	-- the Wing Shop's mantling wings breathe, the Sky Gift's little wings flutter and its lid floats. The pieces are the
+	-- props' own objects (tools/art/hub_pad.py, hub_shops.py: <Prop>WingL / WingR, + Glow on the pad, HubGiftStandLid),
+	-- moved client-side only; still under ReducedMotion / LowEffects and while away on a run.
+	-- Radial: the pad's wing turns about a line square to the pad's radius through the wing's inner foot; otherwise
+	-- about the fore-aft line through its inner edge. HingeY = the hinge height, share of the wing's height from its
+	-- middle. Bias / Amp in degrees (+ lifts the tip), Hz the beat.
+	local RIGS: { [string]: { Radial: boolean, HingeY: number, Amp: number, Bias: number, Hz: number } } = {
+		HubLaunchPad = { Radial = true, HingeY = -0.5, Amp = 6, Bias = 3, Hz = 0.35 },
+		HubWingStand = { Radial = false, HingeY = 0.45, Amp = 2.5, Bias = 0, Hz = 0.22 },
+		HubGiftStand = { Radial = false, HingeY = 0, Amp = 14, Bias = 6, Hz = 1.6 },
+	}
+	local moving: { { Part: BasePart, Rest: CFrame, Hinge: Vector3, Axis: Vector3, Rig: any, Lid: boolean, Phase: number } } = {}
+	local seen: { [BasePart]: boolean } = {}
+	local function track(part: Instance)
+		if not part:IsA("BasePart") or seen[part] then
+			return
+		end
+		local prop, side, glow = string.match(part.Name, "^(Hub%a-)(Wing[LR])(G?l?o?w?)$")
+		local lid = part.Name == "HubGiftStandLid"
+		local rig = prop and RIGS[prop]
+		local model = part.Parent
+		if not ((rig or lid) and model and model:IsA("Model")) then
+			return
+		end
+		local wing = if glow ~= "" and prop then model:FindFirstChild(prop .. side) else part -- a glow strip turns with its wing
+		if not (wing and wing:IsA("BasePart")) then
+			return
+		end
+		seen[part] = true
+		local pivot = model:GetPivot()
+		local c, sz = pivot:PointToObjectSpace(wing.Position), wing.Size
+		local r = if rig and rig.Radial then Vector3.new(c.X, 0, c.Z).Unit else Vector3.new(math.sign(c.X), 0, 0)
+		local reach = math.abs(r.X) * sz.X / 2 + math.abs(r.Z) * sz.Z / 2
+		local hinge = c - r * reach + Vector3.new(0, (if rig then rig.HingeY else 0) * sz.Y, 0)
+		table.insert(moving, {
+			Part = part, Rest = part.CFrame, Hinge = pivot * hinge, Axis = pivot:VectorToWorldSpace(r:Cross(Vector3.yAxis)),
+			Rig = rig, Lid = lid, Phase = if c.X < 0 then 0.15 else 0,
+		})
+	end
+	task.spawn(function()
+		local island = workspace:WaitForChild("HubIsland", 60)
+		if not island then
+			return
+		end
+		for _, d in island:GetDescendants() do
+			track(d)
+		end
+		island.DescendantAdded:Connect(function(d)
+			task.defer(track, d) -- its siblings (the wing a glow strip follows) may land in the same frame
+		end)
+	end)
+	local resting = true
+	game:GetService("RunService").RenderStepped:Connect(function()
+		local fs = State and State.FlightState or "Hub"
+		local aiming = fs == "Aiming" or fs == "Timing"
+		local live = (fs == "Hub" or aiming) and not (State ~= nil and (State.Settings.ReducedMotion == true or State.Settings.LowEffects == true))
+		if #moving == 0 or (not live and resting) then
+			return
+		end
+		local parts, cfs = table.create(#moving), table.create(#moving)
+		local t = os.clock()
+		for _, m in moving do
+			local cf = m.Rest
+			if live and m.Lid then
+				cf = m.Rest * CFrame.new(0, 0.28 * math.sin(t * 2.4), 0) * CFrame.Angles(math.rad(2.5 * math.sin(t * 1.9 + 0.6)), 0, 0)
+			elseif live and m.Rig then
+				local rig = m.Rig
+				local amp = if aiming and rig.Radial then rig.Amp * 2.2 else rig.Amp
+				local deg = rig.Bias + amp * math.sin((t * rig.Hz + m.Phase) * 2 * math.pi)
+				cf = CFrame.new(m.Hinge) * CFrame.fromAxisAngle(m.Axis, math.rad(deg)) * CFrame.new(-m.Hinge) * m.Rest
+			end
+			table.insert(parts, m.Part)
+			table.insert(cfs, cf)
+		end
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		resting = not live
+	end)
 	if state and state.Signals then
 		if state.Signals.FlightStateChanged then
 			state.Signals.FlightStateChanged:Connect(refresh)

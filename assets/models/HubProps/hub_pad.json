@@ -2,9 +2,13 @@
  "HubLaunchPad": {
   "tris": 14852,
   "tris_per_object": {
-   "HubLaunchPad": 14120,
+   "HubLaunchPad": 10588,
    "HubLaunchPadCoreGlow": 60,
-   "HubLaunchPadTrimGlow": 672
+   "HubLaunchPadTrimGlow": 576,
+   "HubLaunchPadWingL": 1766,
+   "HubLaunchPadWingR": 1766,
+   "HubLaunchPadWingLGlow": 48,
+   "HubLaunchPadWingRGlow": 48
   },
   "size": [
    40.421,
@@ -14,12 +18,16 @@
   "objects": [
    "HubLaunchPad",
    "HubLaunchPadCoreGlow",
-   "HubLaunchPadTrimGlow"
+   "HubLaunchPadTrimGlow",
+   "HubLaunchPadWingL",
+   "HubLaunchPadWingR",
+   "HubLaunchPadWingLGlow",
+   "HubLaunchPadWingRGlow"
   ],
   "centres": {
    "HubLaunchPad": [
     -0.0,
-    7.5827,
+    0.81,
     -1.2957
    ],
    "HubLaunchPadCoreGlow": [
@@ -29,8 +37,28 @@
    ],
    "HubLaunchPadTrimGlow": [
     -0.0,
-    6.6094,
+    1.025,
     0.0
+   ],
+   "HubLaunchPadWingL": [
+    17.5942,
+    7.8855,
+    10.3048
+   ],
+   "HubLaunchPadWingR": [
+    -17.5942,
+    7.8855,
+    10.3048
+   ],
+   "HubLaunchPadWingLGlow": [
+    18.9081,
+    6.7224,
+    8.6066
+   ],
+   "HubLaunchPadWingRGlow": [
+    -18.9081,
+    6.7224,
+    8.6066
    ]
   },
   "glow_color": [
@@ -51,7 +79,11 @@
   "stud": {
    "HubLaunchPad": true,
    "HubLaunchPadCoreGlow": false,
-   "HubLaunchPadTrimGlow": false
+   "HubLaunchPadTrimGlow": false,
+   "HubLaunchPadWingL": true,
+   "HubLaunchPadWingR": true,
+   "HubLaunchPadWingLGlow": false,
+   "HubLaunchPadWingRGlow": false
   },
   "stud_pitch": 1.0,
   "uv": "StudUV v1",

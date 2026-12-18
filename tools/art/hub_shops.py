@@ -180,9 +180,9 @@ def end_counter(p):
 
 @H.prop(12000, (22, 10.6, 11), 0.0, (80, 235, 255),
         zones=[((-7.6, 3.9, 2.35), (7.6, 7.1, 8.4)), ((-7.5, -1.5, 0.8), (7.5, 3.6, 9.0))],
-        yfront=-1.5, back=True, human=(0, 0.5, 0.7))
+        yfront=-1.5, back=True, extra=("WingL", "WingR"), human=(0, 0.5, 0.7))
 def HubWingStand():
-    p = M("HubWingStand")
+    p = M("HubWingStand", extra=("WingL", "WingR"))
     deck(p, 11.0, "deep", 4.0)
     # three display plinths
     plinth(p, 0.0, 5.5)
@@ -200,8 +200,10 @@ def HubWingStand():
     p.m.cyl(0.34, 0.2, at=(0, 8.1, 7.12), pal="gold", sides=8)  # lantern hanging from the pendant
     p.g.cyl(0.3, 0.6, at=(0, 8.1, 6.75), pal="white", sides=8)
     p.m.cyl(0.32, 0.12, at=(0, 8.1, 6.44), pal="gold", sides=8)
-    for s in p.sides():
+    for s in p.sides():  # Day 20: each mantling wing its own object, so it breathes in game (HubAmbience)
+        m0, p.m = p.m, p.x["WingR" if s > 0 else "WingL"]
         wing(p)
+        p.m = m0
     # floor inlays: a white feather on the rug, sky feathers pointing at the side plinths
     p.m.prism(feather_pts(2.4, 1.0), 0.07, at=(0, -0.3, 0.755), rot=(0, 0, 90), pal="white", axis="z")
     for s in p.sides():
@@ -219,7 +221,7 @@ def HubWingStand():
         crate(p, 4.5, 7.9, 2.88, k=0.7, pal="deep", band="white", yaw=20)
         H.bundle(p, 2.1, 7.8, 2.0, cols=("white", "sky", "deep"))
         end_counter(p)
-    hi = max((abs(v.x) for v in verts(p.m, p.g) if v.z > 8.0), default=0)
+    hi = max((abs(v.x) for v in verts(p.m, p.g, p.x["WingL"], p.x["WingR"]) if v.z > 8.0), default=0)
     print("SHAPE HubWingStand max |x| above z 8 = %.2f (rule <= 4)" % hi)
     assert hi <= 4.0, hi
     return p
@@ -252,9 +254,9 @@ def lid(p):
 
 
 @H.prop(12000, (19, 10.6, 11), 0.0, (255, 214, 110), zones=[((-7.5, -1.5, 0.8), (7.5, 1.0, 9.0))],
-        yfront=-1.5, back=True, extra=("Lid",), human=(0, -0.3, 0.7))
+        yfront=-1.5, back=True, extra=("Lid", "WingL", "WingR"), human=(0, -0.3, 0.7))
 def HubGiftStand():
-    p = M("HubGiftStand", extra=("Lid",))
+    p = M("HubGiftStand", extra=("Lid", "WingL", "WingR"))
     deck(p, 9.5, "rug", 1.6)
     # cloud cushion, wider than the box
     for x, y, r, top, bot in ((-3.3, 3.75, 2.55, 1.76, 0.615), (3.4, 3.8, 2.6, 1.88, 0.625),
@@ -282,10 +284,11 @@ def HubGiftStand():
             p.B((3.5, y - 0.3, 1.55), (4.1, y + 0.3, 6.5), "pinkD", bev=0.08)
             p.m.cyl(0.2, 0.14, at=(3.8, y, 6.53), pal="gold", sides=8)
         p.g.prism(S.star_pts(5, 0.42, 0.18), 0.16, at=(3.8, 1.6, 6.95), axis="y", pal="white")  # star gems on the front posts
-        # stubby side wing: shoulder puff and three white feathers swept back
-        p.m.cyl(0.6, 0.6, at=(3.95, 6.2, 5.0), rot=(0, 90, 0), pal="pinkD", sides=8, bev=0.1)
+        # stubby side wing: shoulder puff and three white feathers swept back (Day 20: its own object, it flutters)
+        w = p.x["WingR" if s > 0 else "WingL"]
+        w.cyl(0.6, 0.6, at=(3.95, 6.2, 5.0), rot=(0, 90, 0), pal="pinkD", sides=8, bev=0.1)
         for k, (ang, L) in enumerate(((62, 3.0), (36, 2.55), (10, 2.0))):
-            feather(p.m, (3.9, 5.0), ang, L, 1.15, 0.5, "white", 6.05 + 0.08 * k, yaw=18)
+            feather(w, (3.9, 5.0), ang, L, 1.15, 0.5, "white", 6.05 + 0.08 * k, yaw=18)
     # light spilling from the gap under the lid
     p.g.prism([(2.0, 6.4), (7.6, 6.4), (7.6, 6.8), (2.0, 7.75)], 6.6, axis="x", pal="white")
     lid(p)

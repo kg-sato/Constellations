@@ -113,3 +113,15 @@ Before and after **any** edit to `WorldConfig.luau`, `Hub.luau`, or `Plots.luau`
 1. Run `python tools/hub_layout_check.py` from `Games\Constellation`.
 2. Inspect `qa/hub_blueprint.png` visually to verify zero red pinch gaps, zero blocked plot sightlines, and clean station facing arrows.
 3. Do not treat a Hub layout PR/commit as complete while `CHECK 1`, `CHECK 2`, `CHECK 3`, or `CHECK 5` fails.
+
+## 4d. Day 20 (2026-12-18): closer, no runway
+
+Owner on the canvas (hub v4 overview): "Remove the small grey path to the launch and move everything closer together".
+- The runway from the spawn to the pad is gone (`Hub.luau`); the layout check still models the walk there.
+- Eight 44-stud pens cannot close in on a half ring (their fronts already touched), so the pens are 36 studs now and the
+  ring is radius `102.66`, pitch `24.2` (was 128 / 23.6): gate to pad rim 2.4 s at WalkSpeed. Walk zone and gate scale
+  with the pen (`WorldConfig.Pen`); the training pieces keep their distance in front of the fence and the sign moves to
+  the other side of the gate.
+- Floor `247.2 x 158.52` at `(0, 0, -30.74)`: the north edge stays at `z -110`; the island (`tools/art/hub_surround.py`)
+  was rebuilt for it. Spawn at `z -35`; both stations 2.5 studs north (`z -87`) to stay 10 clear of the end pens' walks.
+- `tools/hub_layout_check.py`: all 7 checks pass. gate0 checks the new ring and floor.

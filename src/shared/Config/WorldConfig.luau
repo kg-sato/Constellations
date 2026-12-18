@@ -10,10 +10,12 @@ WorldConfig.Hub = {
 	-- Day 19 (second pass): x -153.6..153.6, z -110..78.3. The launch edge stays at z -110; the rest follows the pen ring
 	-- (PenRing below): the outer corners of the two end pens and of the two back pens stand 0.3 inside the rim, so no
 	-- player gets behind the ring. gate0 checks that every pen is on the floor.
-	FloorCenter = Vector3.new(0, 0, -15.85),
-	FloorSize = Vector3.new(307.2, 4, 188.3), -- top at Y = +2
+	-- Day 20 (owner on the canvas: "move everything closer together"): 36-stud pens on a tighter ring, so the floor
+	-- shrinks to x -123.6..123.6, z -110..48.5 and the spawn comes 9 studs nearer the pad.
+	FloorCenter = Vector3.new(0, 0, -30.74),
+	FloorSize = Vector3.new(247.2, 4, 158.52), -- top at Y = +2
 	TopY = 2,
-	Spawn = CFrame.lookAt(Vector3.new(0, 2, -26), Vector3.new(0, 2, -100)), -- 49 studs from the pad, faces it
+	Spawn = CFrame.lookAt(Vector3.new(0, 2, -35), Vector3.new(0, 2, -100)), -- 40 studs from the pad, faces it
 	LaunchPad = Vector3.new(0, 2, -75),
 	LaunchPadRadius = 18, -- LaunchRequest valid only within this distance (studs, horizontal)
 	-- Day 19 (owner: "remake the original island layout so it matches more with throw food for animals, where there isnt
@@ -26,8 +28,8 @@ WorldConfig.Hub = {
 	-- centre line, 1.5 studs behind the stand's front edge (the stand is 22 wide and runs 9.5 back from the point,
 	-- Hub.luau). They stay out of the launch lane (|X| < 20) and 10 studs or more from the end pens' walks to the pad, the
 	-- pad's wings and the north rim (docs/HUB_SPATIAL_BLUEPRINT.md; tools/hub_layout_check.py checks all of it).
-	WingShop = Vector3.new(42, 2, -84.5),
-	DailyChest = Vector3.new(-42, 2, -84.5),
+	WingShop = Vector3.new(42, 2, -87), -- Day 20: 2.5 north, 10 clear of the end pens' walks on the tighter ring
+	DailyChest = Vector3.new(-42, 2, -87),
 	StationTurn = 10,
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)
@@ -51,10 +53,10 @@ end
 -- pitch the front corners of neighbouring pens stand 0.3 apart: the ring is closed, the only way into a pen is its
 -- gate. Every pen's gate is 88 studs from the pad's rim (3.1 s at WalkSpeed). Every centre follows PLOT_SIZE: to grow
 -- the pens raise Radius or Pitch and Hub.FloorSize with them (gate0 checks all three). Slab centre Y = 1.
-WorldConfig.PLOT_SIZE = Vector3.new(44, 2, 44)
+WorldConfig.PLOT_SIZE = Vector3.new(36, 2, 36) -- Day 20: 44 -> 36, so the ring could close in from 128 to 102.66
 WorldConfig.PLOT_TOP_Y = 2
 WorldConfig.PEDESTALS_PER_PLOT = 10
-WorldConfig.PenRing = { Radius = 128, Pitch = 23.6 }
+WorldConfig.PenRing = { Radius = 102.66, Pitch = 24.2 }
 WorldConfig.Plots = {} :: { { Index: number, Center: Vector3, Facing: Vector3 } }
 do
 	local pad, ring = WorldConfig.Hub.LaunchPad, WorldConfig.PenRing
@@ -91,6 +93,10 @@ for _, slot in WorldConfig.PedestalLayout do -- authored for 44-stud plots
 	local k = WorldConfig.PLOT_SIZE.X / 44
 	slot.U, slot.V, slot.Bay = slot.U * k, slot.V * k, slot.Bay * k
 end
+do -- the walk zone and the gate follow the pen's size too (Nest and Fit are pet sizes and stay)
+	local k, pen = WorldConfig.PLOT_SIZE.X / 44, WorldConfig.Pen
+	pen.HalfX, pen.FrontZ, pen.BackZ, pen.Gate = pen.HalfX * k, pen.FrontZ * k, pen.BackZ * k, pen.Gate * k
+end
 
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
 -- Training is the Star Climb. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2 = -22).
@@ -115,6 +121,14 @@ WorldConfig.Train = {
 	Sign = Vector3.new(-17.9, 0, -22.65),
 	SignWidth = 5,
 }
+
+do -- authored against a 44-stud pen's front edge (z -22): keep every piece the same distance in front of the fence
+	local dz, tr = 22 - WorldConfig.PLOT_SIZE.X / 2, WorldConfig.Train
+	tr.Rig, tr.Spot, tr.Look, tr.Sign = tr.Rig + Vector3.new(0, 0, dz), tr.Spot + Vector3.new(0, 0, dz), tr.Look + Vector3.new(0, 0, dz), tr.Sign + Vector3.new(0, 0, dz)
+	if dz > 0 then -- a smaller pen has no room for the sign beside the mast: it moves across the gate, midway to the post
+		tr.Sign = Vector3.new((WorldConfig.Pen.Gate / 2 + WorldConfig.PLOT_SIZE.X / 2 - 1.4) / 2, tr.Sign.Y, tr.Sign.Z)
+	end
+end
 
 -- where the player of this plot trains: on the vent in front of the pen, their back to the mast (Train.Turn)
 function WorldConfig.TrainSpot(plotIndex: number): CFrame

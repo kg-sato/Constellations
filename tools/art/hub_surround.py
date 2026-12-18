@@ -32,15 +32,15 @@ JSON = os.path.join(OUT, "hub_surround.json")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 CELL = 10.0                 # column size in studs
-HX, HZ = 153.6, 94.15       # hub floor half extents round the origin (WorldConfig.Hub.FloorSize / 2)
-FLOOR_WZ = -15.85           # world z of the floor centre (WorldConfig.Hub.FloorCenter): local z + FLOOR_WZ = world z
+HX, HZ = 123.6, 79.26       # hub floor half extents round the origin (WorldConfig.Hub.FloorSize / 2; Day 20: 247.2 x 158.52)
+FLOOR_WZ = -30.74           # world z of the floor centre (WorldConfig.Hub.FloorCenter): local z + FLOOR_WZ = world z
 SHELF = -12.0               # meadow shelf top (the floor top is 0)
 STEP = 4.0                  # terrace height step
 TRI_CAP = 18000             # per object (Roblox meshes stay under 20k)
 EXT = 320.0                 # build grid half size (the island is cropped 160 past the floor edges)
-PAD = (0.0, -59.15)         # launch pad centre (local x, z)
-RING = 156.0                # floor farther than this from the pad and south of DEAD_Z is dead ground (behind the pens)
-DEAD_Z = -31.0
+PAD = (0.0, -44.26)         # launch pad centre (local x, z)
+RING = 126.5                # floor farther than this from the pad and south of DEAD_Z is dead ground (behind the pens)
+DEAD_Z = -21.7
 BOTTOM_IN = -2.0            # bottom of the land columns on the floor (inside the 4-stud slab, which hides the rest)
 
 # palette (Roblox RGB): the hub's own colours (Hub.luau C, ZonesConfig section 1)

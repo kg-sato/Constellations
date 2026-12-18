@@ -7,33 +7,33 @@
    "HubSurroundW",
    "HubSurroundFar"
   ],
-  "tris": 57088,
+  "tris": 52162,
   "tris_per_object": {
-   "HubSurroundN": 3940,
-   "HubSurroundE": 13908,
-   "HubSurroundS": 10970,
-   "HubSurroundW": 14166,
+   "HubSurroundN": 4270,
+   "HubSurroundE": 11766,
+   "HubSurroundS": 9838,
+   "HubSurroundW": 12184,
    "HubSurroundFar": 14104
   },
   "centres": {
    "HubSurroundN": [
-    -3.9345,
-    -46.699,
-    -170.3885
+    -5.0,
+    -46.7995,
+    -160.0
    ],
    "HubSurroundE": [
-    195.872,
-    -30.0815,
-    0.0
+    173.95,
+    -26.6915,
+    -5.3005
    ],
    "HubSurroundS": [
-    5.0,
-    -22.2575,
-    165.0905
+    5.2,
+    -23.382,
+    153.9105
    ],
    "HubSurroundW": [
-    -193.95,
-    -29.542,
+    -172.8695,
+    -28.354,
     0.0
    ],
    "HubSurroundFar": [
@@ -54,7 +54,7 @@
   "uv": "none (vertex colours)",
   "size": [
    798.68,
-   192.92,
+   192.62,
    797.48
   ],
   "bbox_min": [
@@ -64,7 +64,7 @@
   ],
   "bbox_max": [
    374.79,
-   66.92,
+   66.62,
    368.79
   ]
  }

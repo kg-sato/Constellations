@@ -20,7 +20,7 @@ from hub_stations import M, S  # noqa: E402
 
 H.JSON_NAME = "hub_pad.json"
 H.PAL.update({"grout": (112, 124, 170), "deep": (40, 78, 196), "sky": (150, 215, 255)})
-EXTRA = ("CoreGlow", "TrimGlow")
+EXTRA = ("CoreGlow", "TrimGlow", "WingL", "WingR", "WingLGlow", "WingRGlow")  # Day 20: each wing its own object, so it flaps in game
 YMID = -1.295  # bbox y-centre: tongue front -21.5, kick band 32-gon top vertex 19 * sin(84.375) = 18.91
 SEG = 11.25    # one side of the 32-gon
 FOOT_A = 22.5  # wing foot angle (a tile centre; the gold strip and middle-ring star line up with it)
@@ -269,7 +269,12 @@ def HubLaunchPad():
         with radial(p, FOOT_A):
             p.B((14.12, -0.28, 0.62), (18.0, 0.28, 0.77), "gold", bev=0.0, uvflat=True)
             foot(p)
+            # Day 20 (owner on the canvas: "the models themselves should have a animation"): the wing and its glow strip
+            # go to their own objects; HubAmbience flaps them about the foot
+            m0, tg0, side = p.m, p.x["TrimGlow"], "WingR" if _s > 0 else "WingL"
+            p.m, p.x["TrimGlow"] = p.x[side], p.x[side + "Glow"]
             wing(p)
+            p.m, p.x["TrimGlow"] = m0, tg0
     return p
 
 
