@@ -37,7 +37,9 @@ local MAX_STRING = 48
 local MAX_PAYLOAD_NUMBER = 1e15 -- UserIds (TriggerSalute Target) exceed 1e9
 local MAX_TIMING_OFFSET = 1 -- seconds; the timing bar cycle is 1.0 s
 local EPS = 1e-6
-local S_MAX = 10000 -- corridor is 0..4050 studs; generous so float noise never drops a FlightEnded
+-- Day 18: follows the corridor (2.5 x its length, as 10000 was to 4,050). The literal 10000 dropped every telemetry
+-- packet and every FlightEnded past 10,000 studs, so no flight could land from the end of section 11 on
+local S_MAX = 2.5 * ZonesConfig.CORRIDOR_LENGTH -- generous so float noise never drops a FlightEnded
 
 local TIMINGS = { Perfect = true, Good = true, Miss = true }
 
