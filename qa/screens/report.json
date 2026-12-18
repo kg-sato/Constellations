@@ -63,7 +63,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -90,9 +90,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Open your Pets bag!\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "pc_16x9/Index": {
   "open": "true",
@@ -112,7 +110,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -139,9 +137,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Open your Pets bag!\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "pc_16x9/Pets": {
   "open": "true",
@@ -161,7 +157,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -185,9 +181,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "pc_16x9/Daily": {
   "open": "true",
@@ -207,7 +201,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 1,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -233,9 +227,7 @@
   "offscreen": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Grand.Rays pos=(25,74) size=(1053,1053)"
   ],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "pc_16x9/Settings": {
   "open": "true",
@@ -255,7 +247,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -279,9 +271,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "phone_20x9/Shop": {
   "open": "true",
@@ -301,7 +291,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -325,9 +315,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "phone_20x9/Wings": {
   "open": "true",
@@ -347,7 +335,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -371,9 +359,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "phone_20x9/Index": {
   "open": "true",
@@ -397,7 +383,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -421,9 +407,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "phone_20x9/Pets": {
   "open": "true",
@@ -443,7 +427,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -467,9 +451,7 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "phone_20x9/Daily": {
   "open": "true",
@@ -489,7 +471,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 1,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -515,9 +497,7 @@
   "offscreen": [
    "Players.Satoocry.PlayerGui.Screens.Dim.Panel.Body.Grand.Rays pos=(-29,51) size=(336,336)"
   ],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  },
  "phone_20x9/Settings": {
   "open": "true",
@@ -537,7 +517,7 @@
    "smallTargets": 0,
    "smallText": 0,
    "offscreen": 0,
-   "lowContrast": 1
+   "lowContrast": 0
   },
   "sideTiles": [],
   "guis": [
@@ -561,8 +541,6 @@
   ],
   "smallText": [],
   "offscreen": [],
-  "lowContrast": [
-   "Players.Satoocry.PlayerGui.HUD.Coach.Pill.TextShadow \"Put your pet in your\" no outline over the world"
-  ]
+  "lowContrast": []
  }
 }

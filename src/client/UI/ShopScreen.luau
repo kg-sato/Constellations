@@ -1,11 +1,17 @@
 --!nocheck
--- ShopScreen (Day 11, the owner's request: "the shop should look like Steal an Egg", References/I_Steal_an_Egg): ONE long
--- list under "-- SECTION --" headings instead of tabs:
---   FEATURED  one wide banner: the Starter Bundle while it can still be bought, then +2 Pet Drops, then the Sky Event
---   UPGRADES  the Stardust ladders (ShopConfig.Ladders, HubAction BuyLevel { Key }): "x8 > x16" and the price
---   PASSES    Game Passes, two per row      BOOSTS  Developer Products, three per row
--- The jump tabs stand outside the window's right edge (the section on screen is yellow). Open("Shop", { Section =
--- "Upgrades" }) starts at that section.
+-- ShopScreen. UI LOCK (2026-12-17, References/H_Lobby_UI_Lock/LOCK_GUIDE.md): do not change this without the owner.
+--   LAYOUT = Tap Simulator REBORN (TSR-02 / TSR-03). The four sections are pills INSIDE the gold header band (Shop
+--   title, Featured / Upgrades / Passes / Boosts, X: Kit.headTabs); they jump the one long list below and the section
+--   on screen is the lit pill. Never tabs beside the window.
+--     FEATURED  a hero deal over the left two thirds (the Starter Bundle while it can still be bought, then +2 Pet
+--               Drops, then the Sky Event) and two promo cards stacked in the right third
+--     UPGRADES  the Stardust ladders (ShopConfig.Ladders, HubAction BuyLevel { Key }): "x8 > x16" and the price
+--     PASSES    Game Passes      BOOSTS  Developer Products
+--     The three lower sections are vertical cards, 3 to 5 in a row: title, picture, value, price.
+--   SKIN = Throw Food For Animals (TFA-15 / TFA-16 / TFA-18): bright faces lit from the top with a soft sunburst and a
+--   thin edge, dark pill tags, lime price buttons, a dark pill heading between two rules over each section. No stud
+--   dots, no tilted tags.
+-- Open("Shop", { Section = "Upgrades" }) starts at that section.
 -- Robux prices are fetched live once per session (ShopConfig PriceRobux until then). Buttons: green price -> HubAction
 -- PromptPurchase { Kind = "Pass" | "Product", Key } (the server prompts); Id == 0 -> "SOON"; owned pass -> "OWNED"; paid
 -- random items (RandomLuck) -> "UNAVAILABLE" while the RandomItemsRestricted attribute is not false (fail-closed like the
@@ -28,7 +34,7 @@ local hex = Color3.fromHex
 local BUNDLE_WING_TIER = 2 -- mirrors MonetizationServer: the Starter Bundle is refused once the player owns tier 2
 local ROBUX = utf8.char(0xE002)
 
--- face colours (left to right), icon, the big word on the icon, title, effect line
+-- face colours (top to bottom), icon, the value on the icon's pill tag, title, effect line
 local ART = {
 	MultiPet = { Face = { hex("#FF5FC8"), hex("#8E4BFF") }, Icon = "icon_pets", Mark = "x3", Title = "+2 Pets", Line = "Get 3 pets every landing!" },
 	VIP = { Face = { hex("#FFE14A"), hex("#FF9A1F") }, Icon = "icon_crown", Title = "VIP", Line = "+25% luck, +1 pen space!" },
@@ -47,12 +53,9 @@ local LADDER_ART = {
 	Bag = { Face = { hex("#FF8C5A"), hex("#E0417A") }, Title = "BAG SIZE" },
 	Space = { Face = { hex("#B98BFF"), hex("#6B45EA") }, Title = "PEN SPACE" },
 }
-local SECTIONS = {
-	{ Key = "Featured", Text = "FEATURED", Icon = "icon_gift", Color = { hex("#FFF27A"), hex("#FFC21F") } },
-	{ Key = "Upgrades", Text = "UPGRADES", Icon = "icon_wingpower", Color = { hex("#8FE9FF"), hex("#2FB2FF") } },
-	{ Key = "Passes", Text = "PASSES", Icon = "icon_crown", Color = { hex("#FFF27A"), hex("#FFC21F") } },
-	{ Key = "Boosts", Text = "BOOSTS", Icon = "icon_potion", Color = { hex("#A7FF8A"), hex("#36D85A") } },
-}
+local SECTIONS = { { Key = "Featured", Text = "Featured" }, { Key = "Upgrades", Text = "Upgrades" }, { Key = "Passes", Text = "Passes" }, { Key = "Boosts", Text = "Boosts" } }
+-- the promo cards beside the hero deal: the first two of these that are not the hero and not an owned pass
+local PROMO = { "MultiPet", "VIP", "ServerSkyEvent", "LuckPotion15", "InstantOverdrive" }
 
 local priceCache = {} -- "Pass:<id>" / "Product:<id>" -> live Robux price, kept for the session
 local ownedCache = {} -- pass key -> true (display only: the server re-checks every purchase)
@@ -104,18 +107,26 @@ local function owned(key)
 	return ownedCache[key] or (key == "VIP" and Kit.Attr("VIP") == true)
 end
 
--- bright studded card: gradient face, a sunburst behind the picture, black outline. px = size in pixels
-local function face(parent, rect, pair, raysAt, w, h)
+-- UI LOCK (TFA-16 / TFA-18): an offer card is a bright face lit from the top, a soft sunburst and light behind its
+-- picture (at rx, ry of the face; glow = the light's size) and a crisp thin edge. No stud dots.
+local function face(parent, rect, pair, rx, ry, glow)
 	local f = UITheme.frame(parent, { Name = "Face", ZIndex = parent.ZIndex + 1 })
 	Kit.place(f, rect[1], rect[2], rect[3], rect[4])
-	UITheme.gradient(f, pair, 12)
-	UITheme.corner(f, 0.05)
+	UITheme.gradient(f, { UITheme.shade(pair[1], 0.1), pair[2] }, 90)
+	UITheme.corner(f, 0.06)
 	f.ClipsDescendants = true -- the sunburst ends at the card
-	UITheme.stroke(f, 0.016, C.Black, Enum.ApplyStrokeMode.Border)
-	UITheme.tile(f, UITheme.Images.Stud, 0.1, 0.16 * h / w, f.ZIndex)
-	UITheme.rays(f, { Alpha = 0.3, Size = 2.2, Position = UDim2.fromScale(raysAt, 0.42), Spin = 60, ZIndex = f.ZIndex })
-	UITheme.glow(f, UDim2.fromScale(raysAt, 0.42), UDim2.fromScale(1.1, 1.1), C.White, 0.5, f.ZIndex)
+	UITheme.edge(f, 0.002, 1.5, C.Black)
+	UITheme.rays(f, { Alpha = 0.24, Size = 2.2, Position = UDim2.fromScale(rx, ry), Spin = 60, ZIndex = f.ZIndex })
+	UITheme.glow(f, UDim2.fromScale(rx, ry), UDim2.fromScale(glow or 1.1, glow or 1.1), C.White, 0.45, f.ZIndex)
 	return f
+end
+
+-- TFA-16 / TFA-18: a dark pill tag that carries a card's value
+local function tag(parent, rect, z)
+	local p = UITheme.frame(parent, { Name = "Tag", Color = C.Navy, Transparency = 0.25, ZIndex = z })
+	Kit.place(p, rect[1], rect[2], rect[3], rect[4])
+	UITheme.corner(p, 0.5)
+	return p
 end
 
 local function twoTone(label, pair)
@@ -130,13 +141,11 @@ function ShopScreen.Build(body, args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local tapPx = if d.Touch then 46 else 32
-	-- Day 16: the wide phone window has no room beside it, so the jump tabs take a column inside it, right of the list
-	local tabCol = if d.Phone then math.max(tapPx, 0.15 * (d.PH or d.H)) * 1.5 / d.W else 0
-	local W, H = d.W * (1 - tabCol) - 8, d.H -- list width and window height in px
-	local scroll = Kit.scroll(body, { Name = "List", Rect = { (1 - tabCol) / 2, 0.5, 1 - tabCol, 1 } })
+	local W, H = d.W - 8, d.H -- list width and window height in px
+	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
 	Kit.list(scroll)
 	local heads = {} -- section key -> heading row
-	local entries = {} -- { Kind, Def, Button, Desc, Base }
+	local entries = {} -- { Kind, Def, Button, Desc, Base, Banner, Narrow }
 	local ladders = {} -- { Key, Button, Now, Next, Level, Arrow, Shown }
 	local order, promptLock = 0, 0
 
@@ -145,10 +154,15 @@ function ShopScreen.Build(body, args, api)
 		return Kit.row(scroll, name, W / px, order)
 	end
 
+	-- TFA-15: a section opens with its name in a dark pill between two thin rules
 	local function heading(s)
-		local r = row("Head_" .. s.Key, math.max(0.13 * H, 26))
+		local px = math.max(0.09 * H, 24)
+		local r = row("Head_" .. s.Key, px)
 		heads[s.Key] = r
-		twoTone(Kit.text(r, { Name = "Title", Text = "-- " .. s.Text .. " --", Rect = { 0.5, 0.54, 0.8, 0.82 }, Stroke = 0.1 }), s.Color)
+		for _, x in { 0.2, 0.8 } do
+			UITheme.frame(r, { Name = "Rule", Color = C.White, Transparency = 0.82, Size = UDim2.fromScale(0.32, math.max(0.04, 1.2 / px)), Position = UDim2.fromScale(x, 0.5), ZIndex = r.ZIndex + 1 })
+		end
+		UITheme.pill(r, { Name = "Title", Color = UITheme.Surface.Row[1], Text = s.Text, Size = UDim2.fromScale(0.26, 0.78), Stroke = 0.05, Gloss = false, ZIndex = r.ZIndex + 1 })
 	end
 
 	local function buy(e)
@@ -158,10 +172,10 @@ function ShopScreen.Build(body, args, api)
 		end
 	end
 
-	-- price button along the card's lower edge. Day 18 (owner: "remove the drop odds page"): the ODDS button that sat
-	-- beside it on paid random items (RandomLuck) went with the page. Before any of those items gets a real Id, check
-	-- Roblox's paid random items policy: it may want the real odds shown before the purchase.
-	local function priceRow(f, e, x0, x1, y, h, z, _px)
+	-- the price button of a card. Day 18 (owner: "remove the drop odds page"): the ODDS button that sat beside it on paid
+	-- random items (RandomLuck) went with the page. Before any of those items gets a real Id, check Roblox's paid random
+	-- items policy: it may want the real odds shown before the purchase.
+	local function priceRow(f, e, x0, x1, y, h, z)
 		local w = x1 - x0
 		e.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = "Lime", Corner = 0.12, Rect = { x0 + w / 2, y, w, h }, ZIndex = z, OnActivated = function()
 			buy(e)
@@ -170,10 +184,12 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ featured
+	-- UI LOCK (TSR-02): the hero deal over the left two thirds of the row, two promo cards stacked in the right third
 	heading(SECTIONS[1])
 	local bannerPx = math.max(0.46 * H, tapPx * 2.7)
 	local bannerRow = row("Featured", bannerPx)
-	local bannerKey = nil
+	local HERO_W, SIDE_W, SIDE_H = 0.64, 0.315, 0.455 -- shares of the row (0.015 margins, 0.03 between the promo cards)
+	local featKey = nil
 	local function defOf(list, key)
 		for _, def in list do
 			if def.Key == key then
@@ -202,26 +218,16 @@ function ShopScreen.Build(body, args, api)
 			end
 		end
 	end
-	local function banner()
-		local key = if Kit.Num("WingTier", 1) < BUNDLE_WING_TIER then "StarterBundle" elseif not owned("MultiPet") then "MultiPet" else "ServerSkyEvent"
-		if key == bannerKey then
-			return
-		end
-		bannerKey = key
-		bannerRow:ClearAllChildren()
-		UITheme.aspect(bannerRow, W / bannerPx).DominantAxis = Enum.DominantAxis.Width
-		for i = #entries, 1, -1 do
-			if entries[i].Banner then
-				table.remove(entries, i)
-			end
-		end
-		local f = face(bannerRow, { 0.5, 0.5, 0.97, 0.94 }, ART[key].Face, 0.72, W * 0.97, bannerPx * 0.94)
+	local function hero(key)
+		local hw, hh = HERO_W * W, 0.94 * bannerPx
+		local f = face(bannerRow, { 0.015 + HERO_W / 2, 0.5, HERO_W, 0.94 }, ART[key].Face, 0.72, 0.42)
 		local z = f.ZIndex + 2
-		local bh = math.max(0.25, tapPx / (bannerPx * 0.94))
+		local small = hw < 380 -- a phone's hero: short captions, a two-line title and no description line
+		local bh = math.max(0.25, tapPx / hh)
 		local title, line
 		if key == "StarterBundle" then
 			title, line = "STARTER BUNDLE", "Everything to fly far on day one!"
-			pictures(f, { { Wing = 2, Text = "TIER 2" }, { Pet = "StarHamster", Text = "RARE PET", Color = Kit.rarityColor("Rare") }, { Icon = "icon_potion", Text = "LUCK" } }, 0.47, 0.98, z)
+			pictures(f, { { Wing = 2, Text = "TIER 2" }, { Pet = "StarHamster", Text = if small then "RARE" else "RARE PET", Color = Kit.rarityColor("Rare") }, { Icon = "icon_potion", Text = "LUCK" } }, 0.47, 0.98, z)
 		elseif key == "MultiPet" then
 			title, line = "+2 PET DROPS", "Get 3 pets every landing, forever!"
 			pictures(f, { { Pet = "PrismFox", Text = "x1" }, { Pet = "StormDragon", Mut = "Golden", Text = "x2" }, { Pet = "AstroCat", Text = "x3" } }, 0.47, 0.98, z)
@@ -229,127 +235,157 @@ function ShopScreen.Build(body, args, api)
 			title, line = "SKY EVENT", "Event pets and luck for the whole server!"
 			pictures(f, { { Icon = "icon_star", Text = "x6" }, { Icon = "icon_overdrive", Text = "x12" }, { Icon = "icon_luck", Text = "x30" } }, 0.47, 0.98, z)
 		end
-		twoTone(Kit.text(f, { Name = "Title", Text = title, Rect = { 0.235, 0.3, 0.44, 0.3 }, ZIndex = z + 2, Stroke = 0.12 }), { hex("#FFFBD0"), hex("#FFD93B") })
+		twoTone(Kit.text(f, { Name = "Title", Text = title, Rect = if small then { 0.235, 0.31, 0.44, 0.32 } else { 0.235, 0.3, 0.44, 0.3 }, ZIndex = z + 2, Stroke = 0.12 }), { hex("#FFFBD0"), hex("#FFD93B") })
 		local descBot = 0.95 - bh - 0.02 -- above the price row, which is a full tap tall on phones
-		local desc = Kit.text(f, { Name = "Desc", Text = line, Rect = { 0.235, (0.45 + descBot) / 2, 0.43, math.min(0.2, descBot - 0.45) }, ZIndex = z + 2, Stroke = 0.12 })
+		local desc = Kit.text(f, { Name = "Desc", Text = line, Rect = { 0.235, (0.45 + descBot) / 2, 0.43, math.clamp(descBot - 0.45, 0.02, 0.2) }, ZIndex = z + 2, Stroke = 0.12 })
+		desc.Visible = not small -- two thirds of a phone's row has no room for the line under the title
 		local isPass = defOf(ShopConfig.Passes, key)
-		local e = { Banner = true, Kind = if isPass then "Pass" else "Product", Def = isPass or defOf(ShopConfig.Products, key), Desc = desc, Base = line }
-		priceRow(f, e, 0.025, 0.45, 0.95 - bh / 2, bh, z + 2)
-		-- the tilted yellow tag on the corner
-		local tag = UITheme.frame(bannerRow, { Name = "Tag", Size = UDim2.fromScale(if d.Touch then 0.27 else 0.2, 0.19), Position = UDim2.fromScale(if d.Touch then 0.15 else 0.115, 0.09), ZIndex = f.ZIndex + 8 })
-		tag.Rotation = -7
-		UITheme.gradient(tag, { hex("#FFF27A"), hex("#FFC21F") }, 90)
-		UITheme.corner(tag, 0.2)
-		UITheme.stroke(tag, 0.09, C.Black, Enum.ApplyStrokeMode.Border)
-		Kit.text(tag, { Name = "Label", Text = "BEST VALUE!", Rect = { 0.5, 0.5, 0.9, 0.78 }, ZIndex = tag.ZIndex + 1, Stroke = 0.12 })
+		priceRow(f, { Banner = true, Kind = if isPass then "Pass" else "Product", Def = isPass or defOf(ShopConfig.Products, key), Desc = desc, Base = line }, 0.025, 0.45, 0.95 - bh / 2, bh, z + 2)
+		-- TFA-16: the value pill sits straight on the card's top edge (UI LOCK: no tilted tags)
+		UITheme.pill(bannerRow, { Name = "Tag", Kind = "Gold", Text = "BEST VALUE!", Size = UDim2.fromScale(if d.Touch then 0.27 else 0.2, 0.17), Position = UDim2.fromScale(if d.Touch then 0.16 else 0.125, 0.085), Stroke = 0.06, ZIndex = f.ZIndex + 8 })
 	end
-	banner()
+	-- a promo card: picture at the left, its title over its price. The whole card is the tap target (a full tap even on
+	-- a phone, where the card is under 60 px tall); the price button only shows the state, as DailyScreen's day cards do.
+	local function promo(key, i)
+		local art = ART[key]
+		local pass = defOf(ShopConfig.Passes, key)
+		local w, h = SIDE_W * W, SIDE_H * bannerPx
+		local k = h / w -- the picture is a square at the card's left: k of the card's width
+		local f = face(bannerRow, { 1 - 0.015 - SIDE_W / 2, if i == 1 then 0.03 + SIDE_H / 2 else 0.97 - SIDE_H / 2, SIDE_W, SIDE_H }, art.Face, 0.02 + 0.45 * k, 0.5)
+		f.Name = "Promo" .. i
+		local z = f.ZIndex + 2
+		UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(0.86 * k, 0.86), Position = UDim2.fromScale(0.02 + 0.45 * k, 0.5), ZIndex = z })
+		local x0 = 0.04 + 0.9 * k
+		local tw = 0.97 - x0
+		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { x0 + tw / 2, 0.28, tw, 0.46 }, ZIndex = z, Stroke = 0.12 })
+		local e = { Banner = true, Narrow = tw * w < 110, Kind = if pass then "Pass" else "Product", Def = pass or defOf(ShopConfig.Products, key), Desc = title, Base = art.Title }
+		priceRow(f, e, x0, 0.97, 0.75, 0.4, z)
+		e.Button.Active = false
+		local hit = Instance.new("TextButton")
+		hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
+		hit.AnchorPoint, hit.Position = Kit.CENTER, UDim2.fromScale(0.5, 0.5)
+		hit.Size, hit.ZIndex = UDim2.fromScale(1, 1), z + 30
+		hit.Activated:Connect(function()
+			if e.Button:GetAttribute("Disabled") ~= true then
+				Kit.Sfx("UIClick")
+				buy(e)
+			end
+		end)
+		hit.Parent = f
+	end
+	local function featured()
+		local heroKey = if Kit.Num("WingTier", 1) < BUNDLE_WING_TIER then "StarterBundle" elseif not owned("MultiPet") then "MultiPet" else "ServerSkyEvent"
+		local sides = {}
+		for _, key in PROMO do
+			if #sides < 2 and key ~= heroKey and not owned(key) then
+				table.insert(sides, key)
+			end
+		end
+		local sig = heroKey .. "|" .. table.concat(sides, "|")
+		if sig == featKey then
+			return
+		end
+		featKey = sig
+		bannerRow:ClearAllChildren()
+		UITheme.aspect(bannerRow, W / bannerPx).DominantAxis = Enum.DominantAxis.Width
+		for i = #entries, 1, -1 do
+			if entries[i].Banner then
+				table.remove(entries, i)
+			end
+		end
+		hero(heroKey)
+		for i, key in sides do
+			promo(key, i)
+		end
+	end
+	featured()
 
-	------------------------------------------------------------------------------------------------ upgrades
-	heading(SECTIONS[2])
-	local cardPx = math.max(0.36 * H, tapPx * 2.75)
-	local function pair(name, list, build)
-		for i = 1, #list, 2 do
-			local r = row(name .. i, cardPx)
-			for j = 0, 1 do
-				local it = list[i + j]
-				if it then
-					local alone = list[i + 1] == nil -- the last odd card takes the whole row
-					local w = if alone then 0.97 else 0.475
-					build(r, it, { if alone then 0.5 elseif j == 0 then 0.2525 else 0.7475, 0.5, w, 0.93 }, w * W, cardPx * 0.93)
-				end
+	------------------------------------------------------------------------------------------------ cards
+	-- UI LOCK (TSR-03 / TFA-16 / TFA-18): the lower sections are vertical cards, 3 to 5 in a row (a card is at least
+	-- 150 px wide on touch, 190 px with a mouse, and never taller than the window); a short last row is centred.
+	-- build(f, item, z, w, h, bh, mid): w, h = the card in px, bh = the price button's share of its height, mid = the
+	-- share above the button.
+	local cols = math.clamp(math.floor(W / (if d.Touch then 150 else 190)), 2, 5)
+	local cw = 0.97 / cols -- one column, as a share of the row
+	local cardW = cw * 0.94 * W
+	local cardPx = math.clamp(cardW * 1.3, tapPx * 3.2, 0.9 * H)
+	local bh = math.max(0.2, tapPx / cardPx)
+	local mid = 1 - bh - 0.05
+	local function cards(name, list, build)
+		for i0 = 1, #list, cols do
+			local r = row(name .. i0, cardPx / 0.95)
+			local n = math.min(cols, #list - i0 + 1)
+			for j = 1, n do
+				local it = list[i0 + j - 1]
+				local f = face(r, { 0.5 + (j - 0.5 - n / 2) * cw, 0.5, cw * 0.94, 0.95 }, (LADDER_ART[it.Key] or ART[it.Key]).Face, 0.5, mid * 0.5, 0.85)
+				f.Name = it.Key
+				build(f, it, f.ZIndex + 2)
 			end
 		end
 	end
-	pair("Upgrades", ShopConfig.Ladders, function(r, def, rect, w, h)
-		local art = LADDER_ART[def.Key]
-		-- a phone's two-a-row card (under 230 px): the title runs the full width over a smaller picture; beside a
-		-- 0.46 picture "TRAINING SPEED" and "+0% > +10%" fell to the 12 px floor and were cut
-		local narrow = w < 230
-		local iconX = (if narrow then 0.3 else 0.46) * h / w -- the picture is a square at the card's left
-		local f = face(r, rect, art.Face, iconX, w, h)
-		f.Name = def.Key
-		local z = f.ZIndex + 2
-		local bh = math.max(0.28, tapPx / h)
-		local mid = 1 - bh - 0.05
-		local is, iy = (if narrow then 0.56 else 0.8) * mid, (if narrow then 0.64 else 0.53) * mid
-		UITheme.icon(f, def.Icon, { Name = "Icon", Size = UDim2.fromScale(is * h / w, is), Position = UDim2.fromScale(iconX, iy), ZIndex = z })
-		local tx0 = iconX + (if narrow then 0.3 else 0.4) * h / w
-		local tw = 0.97 - tx0
-		local ty = if narrow then mid * 0.66 else mid * 0.71
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = if narrow then { 0.5, mid * 0.18, 0.94, mid * 0.3 } else { tx0 + tw / 2, mid * 0.26, tw, mid * 0.34 }, ZIndex = z, Stroke = 0.12 })
+
+	------------------------------------------------------------------------------------------------ upgrades
+	heading(SECTIONS[2])
+	cards("Upgrades", ShopConfig.Ladders, function(f, def, z)
+		Kit.text(f, { Name = "Title", Text = LADDER_ART[def.Key].Title, Rect = { 0.5, mid * 0.11, 0.92, mid * 0.2 }, ZIndex = z, Stroke = 0.12 })
+		local is = mid * 0.46
+		UITheme.icon(f, def.Icon, { Name = "Icon", Size = UDim2.fromScale(is * cardPx / cardW, is), Position = UDim2.fromScale(0.5, mid * 0.47), ZIndex = z })
 		local u = { Key = def.Key }
-		u.Now = Kit.text(f, { Name = "Now", Rect = { tx0 + tw * 0.23, ty, tw * 0.44, mid * 0.48 }, ZIndex = z, Stroke = 0.1 })
-		u.Arrow = UITheme.icon(f, "icon_chevron", { Name = "Arrow", Size = UDim2.fromScale(tw * 0.12, mid * 0.34), Position = UDim2.fromScale(tx0 + tw * 0.515, ty), ZIndex = z, Fallback = { Glyph = "▶", Kind = "Slate" } })
-		u.Next = Kit.text(f, { Name = "Next", Rect = { tx0 + tw * 0.78, ty, tw * 0.42, mid * 0.54 }, ZIndex = z, Stroke = 0.1 })
+		u.Level = Kit.text(f, { Name = "Level", Rect = { 0.5, mid * 0.69, 0.6, mid * 0.15 }, ZIndex = z + 4, Stroke = 0.14 })
+		-- the value pill: what the ladder gives now > what the next level gives
+		local pill = tag(f, { 0.5, mid * 0.88, 0.86, mid * 0.2 }, z)
+		u.Now = Kit.text(pill, { Name = "Now", Rect = { 0.24, 0.5, 0.42, 0.8 }, ZIndex = z + 1, Stroke = 0.1 })
+		u.Arrow = UITheme.icon(pill, "icon_chevron", { Name = "Arrow", Size = UDim2.fromScale(0.12, 0.62), ZIndex = z + 1, Fallback = { Glyph = "▶", Kind = "Slate" } })
+		u.Next = Kit.text(pill, { Name = "Next", Rect = { 0.76, 0.5, 0.42, 0.8 }, ZIndex = z + 1, Stroke = 0.1 })
 		twoTone(u.Next, { hex("#FFF6A0"), hex("#FFC01F") })
-		local bx0, bx1 = 0.03, 0.97
-		u.Aspect = (bx1 - bx0) * w / (bh * h)
-		u.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = "Lime", Corner = 0.12, Rect = { (bx0 + bx1) / 2, 0.955 - bh / 2, bx1 - bx0, bh }, ZIndex = z, OnActivated = function()
+		u.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = "Lime", Corner = 0.12, Rect = { 0.5, 0.965 - bh / 2, 0.9, bh }, ZIndex = z, OnActivated = function()
 			Kit.HubAction("BuyLevel", { Key = def.Key })
 		end })
-		Kit.buttonIcon(u.Button, "icon_stardust", nil, u.Aspect)
-		u.Level = Kit.text(f, { Name = "Level", Rect = { iconX, if narrow then mid * 0.95 else mid * 0.86, (if narrow then 0.6 else 0.9) * h / w, mid * 0.22 }, ZIndex = z + 4, Stroke = 0.14 })
+		Kit.buttonIcon(u.Button, "icon_stardust", nil, 0.9 * cardW / (bh * cardPx))
 		table.insert(ladders, u)
 	end)
 
-	------------------------------------------------------------------------------------------------ passes
-	heading(SECTIONS[3])
-	pair("Passes", ShopConfig.Passes, function(r, def, rect, w, h)
+	------------------------------------------------------------------------------------------------ passes and boosts
+	-- title, picture (its "x2" in a dark pill tag at the corner, TFA-18), the line of what it does when it has one, price
+	local function offer(f, def, z, kind)
 		local art = ART[def.Key]
-		local narrow = w < 230 -- as the ladders: the title over the whole width on a phone ("x2 Wing Power" was cut)
-		local iconX = (if narrow then 0.3 else 0.46) * h / w
-		local f = face(r, rect, art.Face, iconX, w, h)
-		f.Name = def.Key
-		local z = f.ZIndex + 2
-		local bh = math.max(0.28, tapPx / h)
-		local mid = 1 - bh - 0.05
-		local is = (if narrow then 0.6 else 0.94) * mid
-		local icon = UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(is * h / w, is), Position = UDim2.fromScale(iconX, if narrow then mid * 0.64 else mid * 0.53), ZIndex = z })
+		local line = art.Line
+		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = if line then { 0.5, mid * 0.1, 0.94, mid * 0.18 } else { 0.5, mid * 0.14, 0.94, mid * 0.27 }, ZIndex = z, Stroke = 0.12 })
+		local is = mid * (if line then 0.42 else 0.56)
+		local icon = UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(is * cardPx / cardW, is), Position = UDim2.fromScale(0.5, mid * (if line then 0.43 else 0.64)), ZIndex = z })
 		if art.Mark then
-			twoTone(Kit.text(icon, { Name = "Mark", Text = art.Mark, Rect = { 0.76, 0.8, 0.66, 0.46 }, ZIndex = z + 5, Stroke = 0.13 }), { hex("#FFF6A0"), hex("#FFB41F") })
+			local m = tag(icon, { 0.86, 0.82, 0.62, 0.4 }, z + 4)
+			twoTone(Kit.text(m, { Name = "Mark", Text = art.Mark, Rect = { 0.5, 0.5, 0.8, 0.86 }, ZIndex = z + 5, Stroke = 0.13 }), { hex("#FFF6A0"), hex("#FFB41F") })
 		end
-		local tx0 = iconX + (if narrow then 0.32 else 0.42) * h / w
-		local tw = 0.97 - tx0
-		Kit.text(f, { Name = "Title", Text = art.Title, Rect = if narrow then { 0.5, mid * 0.18, 0.94, mid * 0.3 } else { tx0 + tw / 2, mid * 0.27, tw, mid * 0.36 }, ZIndex = z, Stroke = 0.12 })
-		local wide = w > 0.6 * W -- a lone card is one line wide: keep its text under the title
-		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { tx0 + tw / 2, if narrow then mid * 0.66 else mid * 0.72, tw * 0.94, mid * (if wide then 0.28 else 0.5) }, ZIndex = z, Stroke = 0.12 })
-		priceRow(f, { Kind = "Pass", Def = def, Desc = desc, Base = art.Line }, 0.03, 0.97, 0.955 - bh / 2, bh, z, w)
+		local desc = if line then Kit.text(f, { Name = "Desc", Text = line, Rect = { 0.5, mid * 0.83, 0.92, mid * 0.3 }, ZIndex = z, Stroke = 0.12 }) else title
+		priceRow(f, { Kind = kind, Def = def, Desc = desc, Base = line or art.Title }, 0.05, 0.95, 0.965 - bh / 2, bh, z)
+	end
+	heading(SECTIONS[3])
+	cards("Passes", ShopConfig.Passes, function(f, def, z)
+		offer(f, def, z, "Pass")
 	end)
-
-	------------------------------------------------------------------------------------------------ boosts
 	heading(SECTIONS[4])
 	local boosts = {}
 	for _, def in ShopConfig.Products do
-		if def.Key ~= "StarterBundle" then -- the banner sells it
+		if def.Key ~= "StarterBundle" then -- the featured hero sells it
 			table.insert(boosts, def)
 		end
 	end
-	local boostPx = math.max(0.46 * H, tapPx * 3)
-	local boostRow = row("Boosts", boostPx)
-	for i, def in boosts do
-		local art = ART[def.Key]
-		local w, h = 0.97 / #boosts * W, boostPx * 0.93
-		local f = face(boostRow, { 0.015 + (i - 0.5) * 0.97 / #boosts, 0.5, 0.95 / #boosts, 0.93 }, art.Face, 0.5, w, h)
-		f.Name = def.Key
-		local z = f.ZIndex + 2
-		local bh = math.max(0.23, tapPx / h)
-		local mid = 1 - bh - 0.04
-		UITheme.icon(f, art.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.7 * mid), Position = UDim2.fromScale(0.5, mid * 0.4), ZIndex = z })
-		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.5, mid * 0.86, 0.94, mid * 0.27 }, ZIndex = z + 4, Stroke = 0.13 })
-		priceRow(f, { Kind = "Product", Def = def, Desc = title, Base = art.Title }, 0.04, 0.96, 0.96 - bh / 2, bh, z, w)
-	end
+	cards("Boosts", boosts, function(f, def, z)
+		offer(f, def, z, "Product")
+	end)
 	row("Foot", 0.04 * H)
 
 	------------------------------------------------------------------------------------------------ state
 	local function refresh()
-		banner()
+		featured()
 		local restricted = Kit.Attr("RandomItemsRestricted") ~= false
 		local dust = Kit.Num("Stardust", 0)
 		local levels = Kit.Profile().Levels
 		for _, u in ladders do
 			local now, level, cost, nextValue = ShopConfig.LadderValue(u.Key, levels)
 			u.Now.Text = ShopConfig.LadderText(u.Key, now)
+			u.Now.Position = UDim2.fromScale(if nextValue then 0.24 else 0.5, 0.5) -- a full ladder: its value alone, centred
 			u.Arrow.Visible, u.Next.Visible = nextValue ~= nil, nextValue ~= nil
 			u.Level.Text = "LV " .. level
 			if u.Shown and u.Shown < level then
@@ -373,6 +409,9 @@ function ShopScreen.Build(body, args, api)
 				text, kind, off = "SOON", "Slate", true
 			elseif def.RandomLuck and restricted then
 				text, kind, off, note = "UNAVAILABLE", "Slate", true, "Not available in your region"
+				if e.Narrow then -- a phone's promo card has no room for the long word or the note
+					text, note = "N/A", nil
+				end
 			else
 				text = ROBUX .. " " .. UITheme.fmt(priceCache[e.Kind .. ":" .. def.Id] or def.PriceRobux)
 			end
@@ -410,11 +449,7 @@ function ShopScreen.Build(body, args, api)
 		later()
 	end))
 
-	------------------------------------------------------------------------------------------------ jump tabs
-	local panel = body.Parent
-	local pW, pH = d.PW or d.W / 0.94, d.PH or d.W / 0.94 / 1.55 -- the window in px (ScreenManager: body = 94 % of its width)
-	local size = math.max(tapPx, 0.15 * pH)
-	local tabs = {}
+	------------------------------------------------------------------------------------------------ header tabs
 	local function jump(key, instant)
 		local y = scroll.CanvasPosition.Y + heads[key].AbsolutePosition.Y - scroll.AbsolutePosition.Y
 		y = math.clamp(y, 0, math.max(0, scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteWindowSize.Y))
@@ -424,23 +459,17 @@ function ShopScreen.Build(body, args, api)
 			TweenService:Create(scroll, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CanvasPosition = Vector2.new(0, y) }):Play()
 		end
 	end
-	for i, s in SECTIONS do
-		local holder = UITheme.frame(if d.Phone then body else panel, { Name = "Jump_" .. s.Key, Transparency = 1, ZIndex = panel.ZIndex + 8 })
-		if d.Phone then
-			Kit.place(holder, 1 - tabCol / 2, (i - 0.5) / #SECTIONS - 0.04, size / d.W, size / d.H)
-		else
-			Kit.place(holder, 1 + size * 0.62 / pW, 0.24 + (i - 1) * size * 1.22 / pH, size / pW, size / pH)
-		end
-		local b = UITheme.candyButton(holder, { Name = "Jump", Text = s.Text, Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Bare = true, OnActivated = function()
-			jump(s.Key)
-		end })
-		UITheme.icon(b, s.Icon, { Name = "Icon", Size = UDim2.fromScale(0.86, 0.86), Position = UDim2.fromScale(0.5, 0.4), ZIndex = b.ZIndex + 1 })
-		local l = b:FindFirstChild("Label")
-		-- 1.7 wide: at 1.12 "FEATURED" and "UPGRADES" were cut on phones (12 px floor); the tabs have open space round them
-		l.Size, l.Position, l.ZIndex = UDim2.fromScale(1.7, 0.32), UDim2.fromScale(0.5, 0.86), b.ZIndex + 6
-		tabs[s.Key] = l
+	-- UI LOCK: the section tabs are pills in the header band (Kit.headTabs), never beside the window. A tap jumps the
+	-- list to that heading; the section at the top of the window is the lit pill. Current stays nil, so a tap on the
+	-- lit pill still jumps (Kit.tabs skips the current key).
+	local tabs = Kit.headTabs(body, d, SECTIONS, function(key)
+		jump(key)
+	end)
+	local function light(key)
+		tabs.Set(key)
+		tabs.Current = nil
 	end
-	local function spy() -- the section at the top of the window is the yellow tab
+	local function spy()
 		local at = SECTIONS[1].Key
 		local atEnd = scroll.CanvasPosition.Y >= scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteWindowSize.Y - 4 and scroll.CanvasPosition.Y > 4
 		for _, s in SECTIONS do
@@ -448,14 +477,12 @@ function ShopScreen.Build(body, args, api)
 				at = s.Key
 			end
 		end
-		for key, l in tabs do
-			l.TextColor3 = if key == at then C.Gold else C.White
-		end
+		light(at)
 	end
 	bag.add(scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(spy))
-	tabs.Featured.TextColor3 = C.Gold
+	light(SECTIONS[1].Key)
 
-	Kit.watch(bag, { "Levels", "MaxPedestals" }, { "Stardust", "VIP", "RandomItemsRestricted", "WingTier" }, refresh)
+	Kit.watch(bag, { "Levels", "MaxPedestals" }, { "Stardust", "VIP", "RandomItemsRestricted", "WingTier" }, later) -- later: not after the window closed
 	refresh()
 	if type(args) == "table" and heads[args.Section or ""] then
 		task.delay(0.05, function() -- the list needs one layout pass before it has positions

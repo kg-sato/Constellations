@@ -1,4 +1,9 @@
 --!nocheck
+-- UI LOCK (2026-12-17, References/H_Lobby_UI_Lock/LOCK_GUIDE.md section 1). Do not change this look without the owner.
+--   Layout of Pets and Shop = Tap Simulator REBORN; the skin of everything = Throw Food For Animals: straight charcoal
+--   panels (#1B1E28 over #14161D), a thin black edge and a 1 px light rim inside it, a striped colour header with the
+--   red X in it, bright top-lit cards, lime / gold / red buttons, and ONE HUD button look: the dark glass square
+--   (candyButton Tile). No dot or star patterns in windows, no header-hued interiors, no bare-icon switch, no tilt.
 -- UITheme v0 (Wave 0 contract; Subagent 5 owns and extends it). "Throw Food For Animals x Steal an Egg" chassis
 -- (master prompt Section 4). NEVER rename or change the signature of a v0 function below: only add new ones.
 -- Every builder is Scale-only with AnchorPoint (0.5, 0.5) and ScaledSize strokes, so screens pass UIValidate.
@@ -25,8 +30,8 @@ UITheme.Colors = {
 	Charcoal = hex("#1B1C22"),
 	CharcoalDeep = hex("#101116"),
 	CharcoalLight = hex("#2B2D36"),
-	Navy = hex("#15161B"), -- panel body bottom
-	NavyTop = hex("#1E1F25"), -- panel body top
+	Navy = hex("#14161D"), -- panel body bottom (UI LOCK)
+	NavyTop = hex("#1B1E28"), -- panel body top (UI LOCK)
 	Edge = hex("#000000"), -- container outline
 	Silver = hex("#C8C8D0"),
 	RowLine = hex("#F2F0F2"), -- the light outline of a list row
@@ -46,7 +51,7 @@ UITheme.Colors = {
 -- { top, bottom } vertical gradients
 UITheme.Gradients = {
 	-- Day 5: lighter, warmer tops so the faces read glossy over their darker lip
-	Lime = { hex("#9BFE29"), hex("#4FE614") }, -- Buy / Upgrade / Claim / Shop / Equip Best
+	Lime = { hex("#4CE02E"), hex("#22B81E") }, -- Buy / Upgrade / Claim / Shop / Equip Best (UI LOCK: the guide's lime)
 	Gold = { hex("#F9BD2E"), hex("#E9A01A") }, -- Price / Coin / Robux / Featured
 	Sky = { hex("#6CC9EB"), hex("#3695E8") }, -- Index / Details / View Odds / info
 	Red = { hex("#EE4A5E"), hex("#C21F3F") }, -- Close / Delete / Cancel / alert dot
@@ -60,12 +65,12 @@ UITheme.Gradients = {
 	-- window headers, left to right
 	HeaderBlue = { hex("#3FA2FF"), hex("#1E7CF5") },
 	HeaderCyan = { hex("#56C4F2"), hex("#2F8FE6") },
-	HeaderMagenta = { hex("#C83FD4"), hex("#B800C0") },
+	HeaderMagenta = { hex("#EE2BD4"), hex("#C52BD0") }, -- UI LOCK: Pets / Index (TFA-01 measured #F021D2 to #CB33D0)
 	HeaderGold = { hex("#F3A607"), hex("#F8D020") },
 	HeaderPurple = { hex("#A45CF0"), hex("#7A2FE0") },
 	HeaderRed = { hex("#F0506A"), hex("#C21F3F") },
 	HeaderGreen = { hex("#7BE65A"), hex("#2FB83A") },
-	HeaderSilver = { hex("#A9AFBD"), hex("#6B7183") },
+	HeaderSilver = { hex("#6A6F7C"), hex("#484C58") }, -- UI LOCK: Settings' slate (TFA-10 measured #585C66 over #464A55)
 	-- card faces (ScreenKit Kit.card o.Tone)
 	CardSilver = { hex("#DAD9E0"), hex("#B1B0B8") },
 	CardLime = { hex("#9AFF7B"), hex("#62DE50") },
@@ -78,9 +83,12 @@ UITheme.Gradients = {
 	Luck = { hex("#B455FF"), hex("#E23FD0") },
 }
 
--- Day 13 (owner: the popup backgrounds and borders "still dont look that good, I liked the wing shops coloring"): every
--- inner surface of a window takes the hue of its header. Header kind -> accent; Settings' silver gets a steel blue,
--- because its grey rows were the dull part.
+-- Header kind -> accent hue. UI LOCK: only a popup body under its own bright header still takes it (UITheme.tint
+-- "Body"); the rows and wells inside a window are charcoal on every screen (UITheme.Surface), whatever its header.
+UITheme.Surface = { -- { top, bottom, rim }: Well = the tray behind a grid or list, Row = a list row or side card on it
+	Well = { hex("#12141A"), hex("#0D0F14"), hex("#2B2E39") },
+	Row = { hex("#272B38"), hex("#1E212C"), hex("#3D4150") },
+}
 UITheme.Accents = {
 	HeaderBlue = hex("#1E7CF5"),
 	HeaderCyan = hex("#2F8FE6"),
@@ -116,7 +124,9 @@ do
 	UITheme.Images.Stud = id("stud_tile")
 	UITheme.Images.Stripes = id("stripes_tile")
 	UITheme.Images.Gloss = id("gloss_top")
-	UITheme.Images.Stars = id("vfx_star4") -- REF-185 star overlay on promo banners
+	-- UI LOCK: no star tile. Every star overlay (UITheme.stars, a Body tint, the screens' own UITheme.tile(..., Images.Stars))
+	-- is skipped while this stays empty: cards, wells and popup bodies are clean gradients. It was id("vfx_star4").
+	UITheme.Images.Stars = ""
 	UITheme.Images.Eyelids = id("ui_eyelids") -- black with a soft almond hole (RevealUI.Lids)
 	UITheme.Images.Glow = id("vfx_glow") -- soft round glow behind icons and 3D previews
 end
@@ -174,6 +184,50 @@ function UITheme.stroke(gui, thickness, color, mode)
 	end
 	s.Parent = gui
 	return s
+end
+
+-- UI LOCK: an edge that keeps its weight in pixels on every screen. A ScaledSize stroke is a share of its element's
+-- SHORT side (measured in qa/screens: 0.01 on a 432 x 535 card drew 4.3 px), so one share is a hairline on a phone row
+-- and a heavy black band on a big panel. px = share of the viewport height, at least minPx.
+local function linePx(share, minPx)
+	local cam = workspace.CurrentCamera
+	return math.max(minPx, share * (if cam then cam.ViewportSize.Y else 720))
+end
+
+function UITheme.edge(gui, share, minPx, color)
+	local s = UITheme.stroke(gui, 0.01, color, Enum.ApplyStrokeMode.Border)
+	local function fit()
+		local m = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+		if m >= 2 then
+			s.Thickness = math.min(linePx(share, minPx) / m, 1)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return s
+end
+
+-- UI LOCK: the thin light line just inside a panel's black edge (white at about 12 %, about 1 px). A stroke draws
+-- outside its frame, so the line is the stroke of a see-through frame that much smaller than gui. Call after the UICorner.
+function UITheme.rim(gui, alpha)
+	local r = UITheme.frame(gui, { Name = "Rim", Transparency = 1, ZIndex = gui.ZIndex })
+	local pc = gui:FindFirstChildOfClass("UICorner")
+	if pc then
+		UITheme.corner(r, pc.CornerRadius.Scale)
+	end
+	local s = UITheme.stroke(r, 0.002, Color3.new(1, 1, 1), Enum.ApplyStrokeMode.Border)
+	s.Transparency = 1 - (alpha or 0.12)
+	local function fit()
+		local a = gui.AbsoluteSize
+		if a.X > 8 and a.Y > 8 then
+			local px = linePx(0.0011, 1)
+			r.Size = UDim2.fromScale(1 - 2 * px / a.X, 1 - 2 * px / a.Y)
+			s.Thickness = px / (math.min(a.X, a.Y) - 2 * px)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return r
 end
 
 function UITheme.corner(gui, scale)
@@ -361,19 +415,17 @@ function UITheme.tubeSeq(pair)
 end
 
 -- Candy button. o: Name, Text, Kind ("Lime" | "Gold" | "Sky" | "Red" | "Slate" | any UITheme.Gradients key), Size,
--- Position, ZIndex, LayoutOrder, Stroke, Corner, OnActivated (fn). Returns the TextButton (child "Label").
--- Day 7 ("try the icons without their backgrounds"): icon buttons (sidebar, Overdrive, Pets trash and lock) and icon
--- readouts (luck, currencies) show the drawn icon alone, with no candy tile, pill or capsule behind it. One switch
--- brings every Day 6 plate back: set IconPlates = true.
-UITheme.Flags = { IconPlates = false }
+-- Position, ZIndex, LayoutOrder, Stroke, Corner, Tile, OnActivated (fn). Returns the TextButton (child "Label").
+-- UI LOCK: an icon button has ONE look, o.Tile: the dark glass square of the HUD (TFA-01 / TFA-19, measured on a
+-- 143 px button: a 4 px near-black edge, 85 % dark fill, a 3 px light ring 6 px inside it). The caller puts the icon on
+-- it and moves the label onto its bottom edge. The Day 7 bare-icon switch (Flags.IconPlates, o.Bare, o.Plain) is gone:
+-- do not bring it back. Flags stays, frozen, only because UI/Currency.luau still reads Flags.IconPlates (false = the
+-- locked bare icon + number stack; it assigns it to Visible, so it must stay a boolean until those reads are deleted).
+UITheme.Flags = table.freeze({ IconPlates = false })
 
--- o.Bare: an icon button whose face is the icon itself. With UITheme.Flags.IconPlates off it keeps its size, hit area,
--- press squash and label, but draws no tile, outline or gloss (attribute "Bare"; UIMotion keeps it see-through).
 function UITheme.candyButton(parent, o)
 	o = o or {}
-	local tile = o.Tile == true -- Day 10: the dark see-through square of the side menu
-	-- o.Plain (Day 14): never a plate, only the press motion (the sidebar's big icons, like Snipe for Baddies' Shop / Index)
-	local bare = not tile and (o.Plain == true or (o.Bare == true and not UITheme.Flags.IconPlates))
+	local tile = o.Tile == true
 	local b = Instance.new("TextButton")
 	b.Name = o.Name or "Button"
 	b.AnchorPoint = o.Anchor or CENTER
@@ -392,17 +444,19 @@ function UITheme.candyButton(parent, o)
 		UITheme.gradient(b, pair, 90).Color = UITheme.candySeq(pair)
 		b:SetAttribute("Candy", true)
 	end
-	UITheme.corner(b, o.Corner or 0.22)
+	local corner = o.Corner or 0.22
+	UITheme.corner(b, corner)
 	if tile then
-		b.BackgroundColor3 = UITheme.Colors.Black
-		b.BackgroundTransparency = 0.45
-		UITheme.stroke(b, o.Stroke or 0.055, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
-	elseif bare then
-		b.BackgroundTransparency = 1
-		b:SetAttribute("Bare", true)
+		b.BackgroundColor3 = UITheme.Colors.Navy
+		b.BackgroundTransparency = 0.15
+		UITheme.stroke(b, o.Stroke or 0.03, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
+		-- the ring: a see-through frame 0.86 of the tile whose stroke is the light line (its corner stays concentric)
+		local ring = UITheme.frame(b, { Name = "Rim", Transparency = 1, Size = UDim2.fromScale(0.86, 0.86), ZIndex = b.ZIndex })
+		UITheme.corner(ring, math.max(corner - 0.07, 0) / 0.86)
+		UITheme.stroke(ring, 0.025, UITheme.Colors.White, Enum.ApplyStrokeMode.Border).Transparency = 0.55
 	else
-		-- black outline; the lip comes from the gradient (Day 5), so no bevel frame
-		UITheme.stroke(b, o.Stroke or 0.07, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
+		-- a crisp black outline (UI LOCK: 0.05, was 0.07); the lip comes from the gradient (Day 5), so no bevel frame
+		UITheme.stroke(b, o.Stroke or 0.05, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
 		UITheme.gloss(b, 0.22)
 	end
 	-- the label sits in the middle of the face (the top 84 %), not of the whole button
@@ -420,8 +474,10 @@ function UITheme.candyButton(parent, o)
 	return b
 end
 
--- Modal chassis panel (Day 10, owner's reference): a solid near-black container with small round corners and a thick
--- black outline; the colour comes from the header and the cards. o: Name, Size, Position, ZIndex
+-- Modal chassis panel. UI LOCK (TFA-01 / TFA-02): a straight charcoal slab (#1B1E28 over #14161D), small round corners,
+-- a thin black edge (2 to 3 px on every screen) and a 1 px light rim inside it; the colour comes from the header and
+-- the cards. No pattern, no studs, no thick lower lip. o: Name, Size, Position, ZIndex, Color, Corner, Stroke (a fixed
+-- share instead of the pixel edge); o.Stud / o.Pattern* are accepted and do nothing.
 UITheme.PANEL_CORNER = 0.022
 -- Day 13: one size for every pop-up card (the launch power card, the offer card, the luck banner), in layout units
 -- (shares of the screen height; touch multiplies by mt.M). The offer card was half the banner's width.
@@ -430,22 +486,14 @@ function UITheme.panel(parent, o)
 	o = o or {}
 	local p = UITheme.frame(parent, { Name = o.Name or "Panel", Size = o.Size or UDim2.fromScale(0.6, 0.7), Position = o.Position, Transparency = 0, ZIndex = o.ZIndex or 1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
 	local top, bottom = o.Color and UITheme.shade(o.Color, 0.1) or UITheme.Colors.NavyTop, o.Color or UITheme.Colors.Navy
-	-- Day 5: a hard darker band along the bottom edge reads as the slab's thickness (o.Lip = its share of the height)
-	local at = 1 - (o.Lip or 0.03)
-	UITheme.gradient(p, { top, bottom }, 90).Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, top),
-		ColorSequenceKeypoint.new(at, bottom),
-		ColorSequenceKeypoint.new(at + 0.004, UITheme.shade(bottom, -0.5)),
-		ColorSequenceKeypoint.new(1, UITheme.shade(bottom, -0.6)),
-	})
+	UITheme.gradient(p, { top, bottom }, 90)
 	UITheme.corner(p, o.Corner or UITheme.PANEL_CORNER)
-	UITheme.stroke(p, math.min(o.Stroke or 0.01, 0.012), UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
-	-- Day 6: a quiet constellation pattern, so the slab is not one flat navy (nil until the tile is uploaded)
-	if o.Stud then -- Day 11 (Steal an Egg): a lighter studded slab
-		UITheme.tile(p, UITheme.Images.Stud, 0.07, 0.035, p.ZIndex)
-	elseif o.Pattern ~= false and UITheme.pattern then
-		UITheme.pattern(p, "ui_stars_tile", o.PatternAlpha or 0.03, o.PatternScale or 0.2, p.ZIndex)
+	if o.Stroke then
+		UITheme.stroke(p, math.min(o.Stroke, 0.012), UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
+	else
+		UITheme.edge(p, 0.0026, 2, UITheme.Colors.Black)
 	end
+	UITheme.rim(p)
 	return p
 end
 
@@ -464,6 +512,8 @@ end
 
 -- Full-width saturated header bar of a window (Day 10): the colour runs left to right, the title is white at the left,
 -- a black rule closes it. corner = the panel's own corner, so both curves match. kind: any Header* gradient.
+-- UI LOCK (TFA-02 / TFA-12 / TFA-15, measured): four slanted lighter stripes cross the middle of the band (about 30 px
+-- wide at 1080p, 12 to 16 % lighter); no stud dots. The window's tabs go inside this band (ScreenKit Kit.headTabs).
 function UITheme.header(panel, text, kind, heightScale, corner)
 	local h = heightScale or 0.14
 	local pair = UITheme.Gradients[kind or "HeaderCyan"] or UITheme.Gradients.HeaderCyan
@@ -472,17 +522,32 @@ function UITheme.header(panel, text, kind, heightScale, corner)
 	UITheme.corner(bar, (corner or UITheme.PANEL_CORNER) / h)
 	local foot = UITheme.frame(bar, { Name = "Foot", Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0.5, 0.75), ZIndex = bar.ZIndex }) -- squares the lower corners
 	UITheme.gradient(foot, pair, 0)
-	UITheme.tile(bar, UITheme.Images.Stud, 0.1, 0.028, bar.ZIndex)
-	UITheme.glossBands(bar, 0.26, (corner or UITheme.PANEL_CORNER) / h)
-	UITheme.frame(bar, { Name = "Rule", Color = UITheme.Colors.Black, Size = UDim2.fromScale(1, 0.06), Position = UDim2.fromScale(0.5, 1), ZIndex = bar.ZIndex + 1 })
+	local stripes = UITheme.frame(bar, { Name = "Stripes", Color = UITheme.Colors.White, ZIndex = bar.ZIndex + 1 })
+	UITheme.corner(stripes, (corner or UITheme.PANEL_CORNER) / h)
+	local sg, keys = Instance.new("UIGradient"), { K(0, 1) }
+	for i = 0, 3 do -- each stripe: clear, 16 % white over 0.03 of the band, clear again
+		local a = 0.42 + i * 0.08
+		table.insert(keys, K(a, 1))
+		table.insert(keys, K(a + 0.005, 0.84))
+		table.insert(keys, K(a + 0.035, 0.84))
+		table.insert(keys, K(a + 0.04, 1))
+	end
+	table.insert(keys, K(1, 1))
+	sg.Rotation = 20
+	sg.Transparency = NumberSequence.new(keys)
+	sg.Parent = stripes
+	UITheme.frame(bar, { Name = "Rule", Color = UITheme.Colors.Black, Size = UDim2.fromScale(1, 0.04), Position = UDim2.fromScale(0.5, 1), ZIndex = bar.ZIndex + 1 })
 	UITheme.label(bar, { Name = "Title", Text = text or "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, 0.66), Position = UDim2.fromScale(0.345, 0.49), ZIndex = bar.ZIndex + 2, Stroke = 0.1 })
 	return bar
 end
 
--- Day 13 tinted surfaces: { top, bottom, rim } shades of an accent. Well = the tray behind a grid or list, Row = a list
--- row or side card on it, Body = a popup body under its bright header (the wing-card recipe, a little deeper than the
--- head). Deep surfaces get a lighter same-hue rim instead of the old white or black outline.
-local TINT = { Well = { -0.6, -0.76, -0.12 }, Row = { -0.42, -0.62, 0.3 }, Body = { -0.18, -0.5, 0.4 } }
+-- Surfaces by depth. "Body" = a popup body under its bright header: { top, bottom, rim } shades of its accent (the
+-- wing-card recipe, a little deeper than the head). UI LOCK: "Well" and "Row" are UITheme.Surface's charcoal whatever
+-- accent is passed (Day 13 made them deep tints of the header hue with a star tile: the dark purple polka-dot windows).
+local BODY = { -0.18, -0.5, 0.4 }
+local function surface(depth)
+	return if depth == "Body" then nil else UITheme.Surface[depth] or UITheme.Surface.Row
+end
 
 -- a Header* kind (or a Color3) -> its accent hue
 function UITheme.accent(kind)
@@ -492,7 +557,7 @@ function UITheme.accent(kind)
 	return UITheme.Accents[kind or ""] or UITheme.Accents.HeaderBlue
 end
 
--- the accent gui inherits: the nearest "UIAccent" attribute up its ancestry (ScreenManager sets one per window)
+-- the accent gui inherits: the nearest "UIAccent" attribute up its ancestry (UI LOCK: windows no longer set one)
 function UITheme.accentOf(gui)
 	while gui do
 		local a = gui:GetAttribute("UIAccent")
@@ -505,12 +570,13 @@ function UITheme.accentOf(gui)
 end
 
 function UITheme.tintSeq(c, depth)
-	local t = TINT[depth] or TINT.Row
-	return ColorSequence.new(UITheme.shade(c, t[1]), UITheme.shade(c, t[2]))
+	local s = surface(depth)
+	return if s then ColorSequence.new(s[1], s[2]) else ColorSequence.new(UITheme.shade(c, BODY[1]), UITheme.shade(c, BODY[2]))
 end
 
 function UITheme.tintRim(c, depth)
-	return UITheme.shade(c, (TINT[depth] or TINT.Row)[3])
+	local s = surface(depth)
+	return if s then s[3] else UITheme.shade(c, BODY[3])
 end
 
 -- faint stars tile (the wing cards' vfx_star4); side = k x the surface's longer side. Call after the UICorner.
@@ -518,16 +584,18 @@ function UITheme.stars(gui, alpha, k, zIndex)
 	return squareTile(gui, UITheme.Images.Stars, alpha or 0.07, k or 0.07, zIndex, "max")
 end
 
--- paint gui as a tinted surface: vertical gradient, same-hue rim (o.Stroke, default 0.02), stars, and on a Body the
--- wing cards' soft gloss (o.Gloss = false skips it). Call after its UICorner. Returns (gradient, stroke).
+-- paint gui as a surface: vertical gradient and rim (o.Stroke, default 0.02); a Body also gets its stars and the wing
+-- cards' soft gloss (o.Gloss = false skips it). Call after its UICorner. Returns (gradient, stroke).
 function UITheme.tint(gui, c, depth, o)
 	o = o or {}
-	local g = UITheme.gradient(gui, { c, c }, 90)
+	local g = UITheme.gradient(gui, { UITheme.Colors.White, UITheme.Colors.White }, 90)
 	g.Color = UITheme.tintSeq(c, depth)
 	local s = UITheme.stroke(gui, o.Stroke or 0.02, UITheme.tintRim(c, depth), Enum.ApplyStrokeMode.Border)
-	UITheme.stars(gui, o.Stars or (if depth == "Body" then 0.14 else 0.07), o.StarScale, gui.ZIndex)
-	if depth == "Body" and o.Gloss ~= false then
-		UITheme.gloss(gui, 0.12)
+	if depth == "Body" then
+		UITheme.stars(gui, o.Stars or 0.14, o.StarScale, gui.ZIndex)
+		if o.Gloss ~= false then
+			UITheme.gloss(gui, 0.12)
+		end
 	end
 	return g, s
 end
@@ -1029,9 +1097,7 @@ end
 function UITheme.progressBar(parent, o)
 	o = o or {}
 	local vertical = o.Vertical == true
-	-- Day 13: inside a window the empty track is a deep tint of its header hue, not black
-	local accent = UITheme.accentOf(parent)
-	local trackColor = o.TrackColor or (if accent then UITheme.shade(accent, -0.72) else UITheme.Colors.CharcoalDeep)
+	local trackColor = o.TrackColor or UITheme.Colors.CharcoalDeep -- UI LOCK: never a tint of the window's header hue
 	local track = UITheme.frame(parent, { Name = o.Name or "Bar", Size = o.Size, Position = o.Position, Color = trackColor, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible })
 	UITheme.corner(track, o.Corner or 0.5)
 	UITheme.stroke(track, o.Stroke or 0.14, nil, Enum.ApplyStrokeMode.Border)
@@ -1046,8 +1112,7 @@ function UITheme.progressBar(parent, o)
 	})
 	local grad = UITheme.gradient(fill, UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime, 90)
 	grad.Color = UITheme.tubeSeq(UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime)
-	UITheme.corner(fill, o.Corner or 0.5)
-	squareTile(fill, UITheme.Images.Stud, o.StudAlpha or 0.16, 1, fill.ZIndex, not vertical)
+	UITheme.corner(fill, o.Corner or 0.5) -- UI LOCK: a plain glossy tube, no stud dots on the fill (o.StudAlpha does nothing)
 	local bar = { Frame = track, Fill = fill, Gradient = grad, Value = 0 }
 	function bar.Set(pct, time)
 		pct = math.clamp(tonumber(pct) or 0, 0, 1)
@@ -1146,7 +1211,7 @@ end
 -- chunky red X sized by the caller (v0 closeButton is fixed at 9 % of the panel, too small on phones)
 function UITheme.closeX(parent, o)
 	o = o or {}
-	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = "Red", Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.2, Stroke = 0.08, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
+	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = "Red", Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.2, Stroke = 0.055, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
 	UITheme.aspect(b, 1)
 	return b
 end
@@ -1376,10 +1441,8 @@ function UITheme.rays(gui, o)
 	return r
 end
 
--- Quiet tiled pattern on a dark surface ("ui_stars_tile" on panels, "ui_dots_tile" on cards)
-function UITheme.pattern(gui, name, alpha, tileScale, zIndex)
-	return UITheme.tile(gui, UITheme.image(name), alpha or 0.06, tileScale or 0.22, zIndex)
-end
+-- UI LOCK: UITheme.pattern (the "ui_stars_tile" on panels and "ui_dots_tile" on cards) is deleted, not switched off:
+-- windows and pet cards carry no tiled pattern. Do not add it back.
 
 UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion calls it with "click")
 

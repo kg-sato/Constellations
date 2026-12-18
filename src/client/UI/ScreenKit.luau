@@ -1,4 +1,8 @@
 --!nocheck
+-- UI LOCK (2026-12-17, References/H_Lobby_UI_Lock/LOCK_GUIDE.md section 1). Do not change this look without the owner.
+--   Every window: charcoal rows and wells with a thin light rim (Kit.card), bright top-lit rarity and offer cards with a
+--   crisp thin outline, tabs as pills INSIDE the header band (Kit.headTabs), lime / gold / red candy buttons.
+--   Gone for good: header-hued interiors, dot / star / stud tiles, inner shades, tabs beside the window, bare icon buttons.
 -- ScreenKit (S5, Wave 2): shared builders for the ScreenManager modals (Wing Shop, Index, Pets, Auto-Delete, Odds,
 -- Daily, Shop, Settings). Everything is Scale-only with centred anchors (UIValidate-clean by construction).
 -- Layout rule: screens place children in fractions of the modal body; every tap target is at least d.T of the body
@@ -289,10 +293,12 @@ function Kit.box(parent, name, rect, z)
 	return f
 end
 
--- rounded sub-card. o: Name, Rect, Tone, Color, Corner, Stroke, Stud, ZIndex, Accent. Tones (Day 10): a bright face
--- ("Silver", "Lime", "Sky", "Purple", "Gold", "Pink", "Green"), "Row" (list rows) or "Well" (the tray behind a grid).
--- Day 13: inside a window (UIAccent attribute, or o.Accent) Row and Well are deep tints of the header hue with a lighter
--- same-hue rim and faint stars; elsewhere they stay dark (Row with a light outline). An explicit Color wins over Silver.
+-- rounded sub-card. o: Name, Rect, Tone, Color, Corner, ZIndex, LayoutOrder. Tones: a bright face ("Silver", "Lime",
+-- "Sky", "Purple", "Gold", "Pink", "Green"), "Row" (list rows, side cards) or "Well" (the tray behind a grid). An
+-- explicit Color wins over Silver. It always has one UIGradient and one UIStroke (screens repaint both).
+-- UI LOCK (TFA-02 / TFA-10): Row and Well are charcoal with a thin light rim on every screen (UITheme.Surface); a bright
+-- face has a crisp thin black outline; both edges keep their pixel weight (UITheme.edge). The header-hued tints, the
+-- star and stud tiles and the inner shade are gone: o.Accent, o.Stroke, o.Stud and o.Shade are accepted and do nothing.
 function Kit.card(parent, o)
 	o = o or {}
 	local f = UITheme.frame(parent, { Name = o.Name or "Card", ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
@@ -300,39 +306,27 @@ function Kit.card(parent, o)
 		Kit.place(f, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
 	local tone = o.Tone or (if o.Color then nil else "Silver")
-	local dark = tone == "Row" or tone == "Well"
-	local accent = if dark then o.Accent or UITheme.accentOf(parent) else nil
-	if accent then
-		UITheme.corner(f, o.Corner or 0.08)
-		UITheme.tint(f, accent, tone, { Stroke = math.min(o.Stroke or (if tone == "Row" then 0.02 else 0.008), 0.03) })
+	local dark = if tone == "Row" or tone == "Well" then UITheme.Surface[tone] else nil
+	UITheme.gradient(f, dark or (if tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }), 90)
+	UITheme.corner(f, o.Corner or 0.08)
+	if dark then
+		UITheme.edge(f, 0.0011, 1, dark[3])
 	else
-		local pair = if dark then { C.CharcoalDeep, C.CharcoalDeep } elseif tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }
-		UITheme.gradient(f, pair, 90)
-		UITheme.corner(f, o.Corner or 0.08)
-		if tone ~= "Well" then
-			UITheme.stroke(f, if tone == "Row" then 0.02 else math.min(o.Stroke or 0.025, 0.03), if tone == "Row" then C.RowLine else C.Black, Enum.ApplyStrokeMode.Border)
-		end
-	end
-	if o.Stud == true then
-		UITheme.tile(f, UITheme.Images.Stud, 0.06, o.StudScale or 0.12, f.ZIndex)
-	end
-	if o.Shade ~= false and (dark or not tone) then -- Day 6: wells look recessed (nil until the texture is uploaded)
-		UITheme.innerShade(f, o.Shade or 0.3, o.ShadeEdge or 0.12)
+		UITheme.edge(f, 0.002, 1.5, C.Black)
 	end
 	return f
 end
 
--- Day 6: the art behind a picture in a rarity cell: a dot pattern, a soft light behind the model and an inner shade.
--- Colour-free (white and black at low alpha), so it suits every rarity fill and survives a refill. Once per frame.
+-- The art behind a picture in a rarity cell. UI LOCK (TFA-12 / TFA-13): a soft light behind the model and a top sheen
+-- on the clean rarity fill; the dot pattern and the dark inner shade are gone. Colour-free, so it suits every rarity
+-- fill and survives a refill. Once per frame. o: Glow
 function Kit.cellArt(gui, o)
 	if gui:GetAttribute("CellArt") then
 		return
 	end
 	gui:SetAttribute("CellArt", true)
-	o = o or {}
-	UITheme.pattern(gui, "ui_dots_tile", o.Dots or 0.1, o.DotScale or 0.45, gui.ZIndex)
-	UITheme.glow(gui, UDim2.fromScale(0.5, 0.56), UDim2.fromScale(1.15, 1.15), nil, o.Glow or 0.32, gui.ZIndex)
-	UITheme.innerShade(gui, o.Shade or 0.4, o.ShadeEdge or 0.28)
+	UITheme.glow(gui, UDim2.fromScale(0.5, 0.56), UDim2.fromScale(1.15, 1.15), nil, (o and o.Glow) or 0.32, gui.ZIndex)
+	UITheme.gloss(gui, 0.14)
 end
 
 function Kit.text(parent, o)
@@ -346,14 +340,14 @@ end
 
 ---------------------------------------------------------------------------------------------------------- buttons
 -- candy button inside a holder. o: Name, Text, Kind, Rect, OnActivated, Icon (UIAssetIds name), Fallback, ZIndex,
--- Corner, LayoutOrder. Returns (button, holder).
+-- Corner, LayoutOrder, Tile (an icon button: the one dark glass square, see UITheme.candyButton). Returns (button, holder).
 function Kit.button(parent, o)
 	o = o or {}
 	local holder = UITheme.frame(parent, { Name = (o.Name or "Button") .. "Holder", Transparency = 1, ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
 	if o.Rect then
 		Kit.place(holder, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
-	local b = UITheme.candyButton(holder, { Name = o.Name or "Button", Text = o.Text or "", Kind = o.Kind or "Lime", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Corner = o.Corner or 0.26, Stroke = o.Stroke or 0.07, TextStroke = o.TextStroke or 0.11, Bare = o.Bare, OnActivated = o.OnActivated })
+	local b = UITheme.candyButton(holder, { Name = o.Name or "Button", Text = o.Text or "", Kind = o.Kind or "Lime", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Corner = if o.Tile then nil else o.Corner or 0.26, Stroke = o.Stroke, TextStroke = o.TextStroke or 0.11, Tile = o.Tile, OnActivated = o.OnActivated })
 	if o.Icon then
 		Kit.buttonIcon(b, o.Icon, o.Fallback)
 	end
@@ -415,21 +409,15 @@ function Kit.setButton(b, text, kind, disabled)
 end
 
 -- REF-185 tab switcher: a dark pill track with ghost tabs and one glowing lime active pill. names = { { Key, Text } },
--- rect on parent. Returns { Set(key), Buttons }
+-- rect on parent. Returns { Set(key), Buttons }. UI LOCK: the track is near-black and the idle tabs slate on every
+-- screen (Day 13's header-hued track is gone). A window's own tabs go through Kit.headTabs.
 function Kit.tabs(parent, names, rect, onSelect, z)
 	local row = Kit.box(parent, "Tabs", rect, z)
 	row.BackgroundTransparency = 0
-	row.BackgroundColor3 = C.Slate
+	row.BackgroundColor3 = C.CharcoalDeep
 	UITheme.corner(row, 0.5)
-	-- Day 13: in a window the track and the idle tabs take its header hue (a deep well, mid-tone pills)
-	local accent = UITheme.accentOf(parent)
 	local ghost = "Ghost"
-	if accent then
-		UITheme.gradient(row, { accent, accent }, 90).Color = UITheme.tintSeq(accent, "Well")
-		ghost = "Ghost" .. accent:ToHex()
-		UITheme.Gradients[ghost] = UITheme.Gradients[ghost] or { UITheme.shade(accent, -0.28), UITheme.shade(accent, -0.48) }
-	end
-	UITheme.stroke(row, 0.04, if accent then UITheme.tintRim(accent, "Well") else C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.stroke(row, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
 	local n = #names
 	local t = { Buttons = {}, Current = nil }
 	for i, it in names do
@@ -494,6 +482,27 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 	end)
 	task.defer(evenText)
 	return t
+end
+
+-- UI LOCK (TSR-02 / TSR-05): a window's tabs are pills INSIDE its header band, after the title and before the X; never
+-- beside the window, never a row of the body. d = api.Dims. The row is still a child of the body, placed up over the
+-- band (ScreenManager: the body starts 3 % of the window under the header and 3 % in from its left), so tools keep
+-- finding Body.Tabs.Tab_<Key> (tools/screens_mid.py). A pill is 0.7 of the band, a full tap on touch, at most 3.2
+-- times as wide as tall. share = the part of the free band the row may take (default all). Returns the tabs (Kit.tabs)
+-- and the rect on the body that is left at their right, for a caption.
+function Kit.headTabs(body, d, names, onSelect, share)
+	local th = math.clamp(d.T * d.H / d.HH, 0.7, 0.9) * d.HH -- pill height in px
+	local x0, x1 = 0.215 * d.PW, d.HX * d.PW -- the free band in window px
+	local w = math.min(#names * 3.2 * th, (x1 - x0) * (share or 1))
+	local y, left = -(d.HH / 2 + 0.03 * d.PH) / d.H, 0.03 * d.PW
+	local head = body.Parent and body.Parent:FindFirstChild("Header")
+	local title = head and head:FindFirstChild("Title")
+	if title then -- the title keeps to its own end of the band (TextScaled shrinks it there if it must)
+		title.Size, title.Position = UDim2.fromScale(0.17, 0.66), UDim2.fromScale(0.12, 0.49)
+	end
+	local tabs = Kit.tabs(body, names, { (x0 + w / 2 - left) / d.W, y, w / d.W, th / d.H }, onSelect, body.ZIndex + 6)
+	local c0 = x0 + w + 0.012 * d.PW
+	return tabs, { ((c0 + x1) / 2 - left) / d.W, y, math.max(x1 - c0, 1) / d.W, th * 0.86 / d.H }
 end
 
 ---------------------------------------------------------------------------------------------------------- scrolling
@@ -588,21 +597,30 @@ function Kit.sizeScale(sizeTier)
 	return if s then s.Scale else 1
 end
 
--- Day 17: the rarity's card background (PetsConfig.Rarities[r].Bg, top to bottom, evenly spaced); k lifts it toward white
-function Kit.raritySeq(rarity, k)
+-- Day 17: the rarity's card background (PetsConfig.Rarities[r].Bg, top to bottom, evenly spaced).
+-- UI LOCK (TFA-12 / TFA-13, measured on the Uncommon, Rare and Epic tiles): the one rarity fill of tiles, cells and
+-- cards is a bright tint lit from the top. Every Bg colour keeps its hue; a tile runs from saturation x0.42 at full
+-- brightness to x0.6 at 0.93. deep (0 to 1, default 0) keeps more colour and less light for a big card that carries
+-- white text; 1 is the Day 17 card.
+function Kit.raritySeq(rarity, deep)
 	local def = PetsConfig.Rarities[rarity or ""]
-	local cols = if def and def.Bg then def.Bg else { UITheme.shade(Kit.rarityColor(rarity), 0.25), UITheme.shade(Kit.rarityColor(rarity), -0.12) }
+	local cols = if def and def.Bg then def.Bg else { Kit.rarityColor(rarity), Kit.rarityColor(rarity) }
+	deep = math.clamp(deep or 0, 0, 1)
 	local keys = {}
 	for i, c in cols do
-		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#cols - 1), if k and k > 0 then UITheme.shade(c, k) else c))
+		local t = (i - 1) / (#cols - 1)
+		local h, s = c:ToHSV()
+		local sat = s * (0.42 + 0.18 * t + deep * (0.27 - 0.13 * t))
+		local val = 1 - 0.07 * t - deep * (0.36 + 0.29 * t)
+		table.insert(keys, ColorSequenceKeypoint.new(t, Color3.fromHSV(h, sat, val)))
 	end
 	return ColorSequence.new(keys)
 end
 
--- rarity gradient background on a frame (light top, deep bottom)
-function Kit.rarityFill(gui, rarity, k)
+-- the rarity fill on a frame (Kit.raritySeq as a tile; the old third argument does nothing)
+function Kit.rarityFill(gui, rarity)
 	local g = UITheme.gradient(gui, { C.White, C.White }, 90)
-	g.Color = Kit.raritySeq(rarity, k and k - 0.25)
+	g.Color = Kit.raritySeq(rarity)
 	return g
 end
 

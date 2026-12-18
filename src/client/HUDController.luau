@@ -45,15 +45,18 @@ local SILENT = { RequestSnapshot = true, SetSettings = true, SetFtueStep = true,
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local EDGE = 0.0185 -- Day 16: Snipe's side margin in layout units (A_541)
-local SCREENS = { -- ScreenManager name -> { module, title, header gradient, studded slab }
+-- ScreenManager name -> { module, title, header gradient }. UI LOCK (References/H_Lobby_UI_Lock/LOCK_GUIDE.md): the
+-- header colour is fixed per screen (magenta Pets / Index / Wings, gold Shop, red delete and Daily, slate Settings);
+-- every window body is the same charcoal panel (the studded-slab column is gone).
+local SCREENS = {
 	{ "Wings", "WingShopScreen", "WINGS", "HeaderMagenta" },
-	{ "Index", "IndexScreen", "PET INDEX", "HeaderCyan", true },
+	{ "Index", "IndexScreen", "PET INDEX", "HeaderMagenta" },
 	{ "Pets", "PetsScreen", "PETS", "HeaderMagenta" },
 	{ "AutoDelete", "AutoDeleteScreen", "AUTO DELETE", "HeaderRed" },
-	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderRed", true },
-	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen", true },
-	{ "Shop", "ShopScreen", "SHOP", "HeaderGreen", true },
-	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver", true },
+	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderRed" },
+	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen" },
+	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
+	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
 
 local ctxRef = nil
@@ -232,14 +235,17 @@ local function paintOverdrive(od)
 	if od.Label.Text ~= text then
 		od.Label.Text = text
 	end
-	od.Fill.Size = UDim2.fromScale(0.9, if state == "Charging" then 0.94 * charge / max else 0)
-	od.Fill.Visible = state == "Charging" and charge > 0 and not od.Button:GetAttribute("Bare") -- bare: the % label shows the charge
+	od.Fill.Size = UDim2.fromScale(0.86, if state == "Charging" then 0.9 * charge / max else 0)
+	od.Fill.Visible = state == "Charging" and charge > 0
 	if od.State ~= state then
 		od.State = state
-		local pair = if state == "Active" then UITheme.Gradients.Purple elseif state == "Ready" then UITheme.Gradients.Gold else UITheme.Gradients.Slate
-		od.Grad.Color = UITheme.candySeq(pair)
+		-- UI LOCK: the square keeps the one HUD look in every state; its ring, its label and the bolt carry the state
+		-- (charging: dimmed bolt over the rising gold fill; ready: gold; active: purple)
+		local c = if state == "Active" then UITheme.Gradients.Purple[1] elseif state == "Ready" then C.Gold else C.White
+		od.Ring.Color = c
+		od.Ring.Transparency = if state == "Charging" then 0.55 else 0
+		od.Label.TextColor3 = c
 		if od.Bolt and od.Bolt:IsA("ImageLabel") then
-			-- bare: no tile carries the state colour, so the bolt does (charging dimmed slate, ready full gold, active purple)
 			od.Bolt.ImageColor3 = if state == "Active" then Color3.fromRGB(205, 150, 255) elseif state == "Ready" then Color3.new(1, 1, 1) else Color3.fromRGB(165, 175, 195)
 		end
 		if od.Pulse then
@@ -275,23 +281,23 @@ local function onOverdrivePressed()
 end
 HUDController.PressOverdrive = onOverdrivePressed -- Day 17: DynamicHUD's flight button and its E / Y keys
 
--- Overdrive button: slate while charging (gold fill rises inside), gold + glow at 100, purple with a timer while active.
+-- Overdrive button. UI LOCK: the one HUD look (UITheme.candyButton Tile, as the Shop / Index / Pets squares): a gold
+-- fill rises inside the glass while it charges, the ring, the label and a glow turn gold at 100 and purple with a
+-- timer while it runs. No bare-bolt variant, no candy tile (see paintOverdrive).
 -- Day 17: one builder for the hub button and DynamicHUD's flight button; returns the table paintOverdrive paints.
 local function overdriveButton(parent)
 	local holder = UITheme.frame(parent, { Name = "OverdriveHolder", Transparency = 1, ZIndex = 4 })
-	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = if UITheme.Flags.IconPlates then 0.4 else 0.6, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
-	UITheme.corner(glow, if UITheme.Flags.IconPlates then 0.3 else 0.5) -- Day 7: with no tile the ready glow is a round halo behind the bolt
-	local btn = UITheme.candyButton(holder, { Name = "Overdrive", Text = "0%", Kind = "Slate", Size = UDim2.fromScale(1, 1), Corner = 0.24, Stroke = 0.05, TextStroke = 0.18, ZIndex = 5, OnActivated = onOverdrivePressed })
+	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = 0.4, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
+	UITheme.corner(glow, 0.3)
+	local btn = UITheme.candyButton(holder, { Name = "Overdrive", Text = "0%", Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.18, ZIndex = 5, OnActivated = onOverdrivePressed })
 	local label = btn:FindFirstChild("Label")
-	label.Size = UDim2.fromScale(0.94, 0.3)
-	label.Position = UDim2.fromScale(0.5, 0.8)
+	label.Size = UDim2.fromScale(1.08, 0.32) -- over the bottom edge, as the left column's names
+	label.Position = UDim2.fromScale(0.5, 0.88)
 	label.ZIndex = btn.ZIndex + 6
-	local fill = UITheme.frame(btn, { Name = "Charge", Anchor = Vector2.new(0.5, 1), AnchorReason = "fills upward from the bottom", Position = UDim2.fromScale(0.5, 0.97), Size = UDim2.fromScale(0.9, 0), Color = C.Gold, Transparency = 0.3, ZIndex = btn.ZIndex + 1, Visible = false })
-	UITheme.corner(fill, 0.2)
-	local bareOD = btn:GetAttribute("Bare") == true
-	-- bare: the bolt is the button, 0.72 of it (the icon keeps 1:1, so both axes grow); the % label overlaps its foot
-	local bolt = UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = if bareOD then UDim2.fromScale(0.72, 0.72) else UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, if bareOD then 0.37 else 0.4), ZIndex = btn.ZIndex + 3 })
-	return { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Grad = btn:FindFirstChildOfClass("UIGradient"), Bolt = if bareOD then bolt:FindFirstChild("Image") else nil }
+	local fill = UITheme.frame(btn, { Name = "Charge", Anchor = Vector2.new(0.5, 1), AnchorReason = "fills upward from the bottom", Position = UDim2.fromScale(0.5, 0.95), Size = UDim2.fromScale(0.86, 0), Color = C.Gold, Transparency = 0.45, ZIndex = btn.ZIndex + 1, Visible = false })
+	UITheme.corner(fill, 0.16)
+	local bolt = UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = UDim2.fromScale(0.74, 0.74), Position = UDim2.fromScale(0.5, 0.42), ZIndex = btn.ZIndex + 3 })
+	return { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Ring = btn.Rim:FindFirstChildOfClass("UIStroke"), Bolt = bolt:FindFirstChild("Image") }
 end
 HUDController.OverdriveButton = overdriveButton
 
@@ -359,7 +365,6 @@ local function buildRight(parent)
 	local card = UITheme.frame(g, { Name = "Rested", Color = C.Charcoal, ZIndex = 4, Visible = false })
 	UITheme.corner(card, 0.2)
 	UITheme.stroke(card, 0.04, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.tile(card, UITheme.Images.Stud, 0.07, 0.3, card.ZIndex)
 	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.56, 0.34), Position = UDim2.fromScale(0.34, 0.3), ZIndex = 6, Stroke = 0.1 })
 	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.56, 0.28), Position = UDim2.fromScale(0.34, 0.7), ZIndex = 6, Stroke = 0.1 })
 	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.32, 0.7), Position = UDim2.fromScale(0.8, 0.5), ZIndex = 6 })
@@ -675,7 +680,9 @@ local function layoutCoach(mt)
 		coach.H = offerH
 		return
 	end
-	local on = coach.Text ~= nil and hudMode == "Hub" and Players.LocalPlayer:GetAttribute("Training") ~= true -- Day 16: not over training
+	-- Day 16: not over training. UI LOCK: never while a window is open (UIModalOpen); it comes back when the window closes
+	local lp = Players.LocalPlayer
+	local on = coach.Text ~= nil and hudMode == "Hub" and lp:GetAttribute("Training") ~= true and lp:GetAttribute("UIModalOpen") ~= true
 	g.Visible = on
 	if not on then
 		coach.H = 0
@@ -902,7 +909,7 @@ function HUDController.Init(ctx)
 			for _, s in SCREENS do
 				local mod = M[s[2]]
 				if mod and type(mod.Build) == "function" then
-					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Stud = s[5], Build = mod.Build })
+					M.ScreenManager.Register(s[1], { Title = s[3], Header = s[4], Build = mod.Build })
 				end
 			end
 		end
@@ -1018,6 +1025,9 @@ function HUDController.Init(ctx)
 		local mg = M.Sidebar and M.Sidebar.Minis()
 		if mg then
 			mg.Visible = not open
+		end
+		if lastMt then
+			layout(lastMt) -- the coach line goes away under a window and comes back after it (layoutCoach)
 		end
 	end)
 	buildEvents(hud)

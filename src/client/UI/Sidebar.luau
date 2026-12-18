@@ -10,6 +10,10 @@
 -- TopbarSafeInsets gui o.Top). Built once: the layout pass sizes them, so a touch switch needs no rebuild.
 -- Day 17 (owner: "Move the pets UI to the left with the rest"): Pets left the right column and is the third big
 -- plate under Shop and Index, with its name like theirs.
+-- UI LOCK (2026-12-17, References/H_Lobby_UI_Lock/LOCK_GUIDE.md, TFA-01 / TFA-19): every button here is the ONE HUD
+-- look, UITheme.candyButton's Tile: a dark glass square (a round one in the top bar row) with a thin black edge and a
+-- light ring, the icon centred in it and, on the big ones, the name in white with a thick outline over the bottom
+-- edge. Never bare icons, never a grey or gradient plate: do not change it without the owner.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -40,8 +44,6 @@ local ORDER = { "Shop", "Index", "Pets", "Wings", "Gifts", "Daily", "Settings" }
 -- CanvasGroup (it clips) for the label, the badge and the icon poking over the top edge.
 local SIZE, GAP = 0.13, 0.0154
 local RIM, RIM_TOP = 0.012, 0.02
-local PLATE = { Color3.fromRGB(104, 108, 122), Color3.fromRGB(46, 48, 58) } -- Snipe's plate: light grey top, near-black foot
-local DISC = Color3.fromRGB(18, 18, 22) -- Day 16: Snipe's black top bar discs
 local MINI_H = 0.8 -- Day 16: a mini is this share of the top bar's height (touch: >= TOUCH_PX while the bar allows it)
 
 local group = nil -- CanvasGroup "Sidebar": the Shop / Index column
@@ -52,30 +54,22 @@ local cells = {} -- name -> { Cell, Button, Badge }
 local hidden = {} -- name -> true while the tutorial keeps the cell away
 local opts = {}
 
--- look: "big" (grey plate, icon over its top, name across its foot) or "mini" (a round disc)
+-- look: "big" (the glass square, its name over the bottom edge) or "mini" (a round glass disc, the icon alone)
 local function makeButton(name, parent, look)
 	local item = ITEMS[name]
 	local cell = UITheme.frame(parent, { Name = name .. "Cell", Transparency = 1, ZIndex = 2 })
-	local b = UITheme.candyButton(cell, { Name = name, Text = item.Text, Plain = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 })
-	-- Day 15: Snipe's plate, a solid dark grey rounded square with a black rim; the icon pokes out over its top edge and
-	-- the name sits across its bottom edge. A child of the button, so it squashes with the press.
-	local plate = UITheme.frame(b, { Name = "Plate", Size = UDim2.fromScale(1, 1), ZIndex = b.ZIndex, Color = if look == "mini" then DISC else nil })
+	local b = UITheme.candyButton(cell, { Name = name, Text = item.Text, Tile = true, Corner = if look == "mini" then 0.5 else nil, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 })
 	local label = b:FindFirstChild("Label")
 	if look == "big" then
-		UITheme.gradient(plate, PLATE, 90)
-		UITheme.corner(plate, 0.24)
-		UITheme.stroke(plate, 0.05, nil, Enum.ApplyStrokeMode.Border)
-		UITheme.gloss(plate, 0.1)
-		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(1.02, 1.02), Position = UDim2.fromScale(0.5, 0.38), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
+		-- TFA-19: the icon sits inside the square, a little above its middle; the name is centred on the bottom edge
+		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.5, 0.42), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 		if label then
-			label.Size = UDim2.fromScale(1.12, 0.36)
-			label.Position = UDim2.fromScale(0.5, 0.86)
+			label.Size = UDim2.fromScale(1.12, 0.34)
+			label.Position = UDim2.fromScale(0.5, 0.88)
 			label.ZIndex = b.ZIndex + 6
 		end
 	else
-		-- Day 16: Snipe's top bar discs carry the icon alone, no name
-		UITheme.corner(plate, 0.5)
-		UITheme.stroke(plate, 0.05, nil, Enum.ApplyStrokeMode.Border)
+		-- Day 16: the top bar discs carry the icon alone, no name
 		UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.66, 0.66), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 		if label then
 			label:Destroy()

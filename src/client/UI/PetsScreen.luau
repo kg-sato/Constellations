@@ -13,6 +13,11 @@
 --   (equipped, off). A full pen makes it SWAP INTO PEN: the grid switches to In Pen and the pen pet tapped next goes back
 --   to the bag for it. args.PlaceSlot (WorldBillboards: an empty pen space was tapped) places on that space instead;
 --   args.Select (a filled one) opens on its pet.
+-- UI LOCK (2026-12-17, References/H_Lobby_UI_Lock/LOCK_GUIDE.md): the LAYOUT is Tap Simulator REBORN's (TSR-05): the
+--   filter pills in the header band, the grid panel on the left 68 % with its bottom row (Equip Best, trash / auto /
+--   lock, the counters) inside it, the selected pet's stat card on the right 30 % at full height with Equip and Delete
+--   along its foot. The SKIN is Throw Food For Animals': charcoal well, clean top-lit rarity tiles with a thin edge.
+--   No purple interior, no dot pattern, no thick black rings. Do not change it without the owner.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -51,7 +56,10 @@ local function pctText(v)
 	return "+" .. tostring(r) .. "%"
 end
 
--- one grid tile: Cell (grid child) > Tile (TextButton, rarity ring) > Inner (dark) > View + badges
+-- one grid tile: Cell (grid child) > Tile (TextButton, the rarity fill) > Inner (see-through; tools/fullbag_probe.py
+-- counts the View frames under an Inner) > View, and the badges on the tile.
+-- UI LOCK (TFA-12 measured: a bright fill and a border of about 3 % of the tile in the fill's deep shade, white on the
+-- picked one): no dark inner plate, no dot pattern, no thick black ring.
 local function makeTile(scroll, e, big, onTap)
 	local cell = UITheme.frame(scroll, { Name = e.Uid, Transparency = 1, ZIndex = scroll.ZIndex + 1 })
 	local b = Instance.new("TextButton")
@@ -65,14 +73,12 @@ local function makeTile(scroll, e, big, onTap)
 	b.ZIndex = cell.ZIndex + 1
 	b.ClipsDescendants = true -- the corner ribbon is cut at the tile edge
 	b.Parent = cell
-	local grad = Kit.rarityFill(b, e.Pet.Rarity, 0.3)
-	UITheme.corner(b, 0.16)
-	local stroke = UITheme.stroke(b, 0.05, nil, Enum.ApplyStrokeMode.Border)
-	local inner = UITheme.frame(b, { Name = "Inner", Size = UDim2.fromScale(0.86, 0.86), ZIndex = b.ZIndex + 1 })
-	local innerGrad = UITheme.gradient(inner, { C.CharcoalDeep, C.CharcoalDeep }, 90)
-	UITheme.corner(inner, 0.14)
+	local grad = Kit.rarityFill(b, e.Pet.Rarity)
+	UITheme.corner(b, 0.14)
+	local stroke = UITheme.stroke(b, 0.03, nil, Enum.ApplyStrokeMode.Border)
+	local inner = UITheme.frame(b, { Name = "Inner", Transparency = 1, Size = UDim2.fromScale(0.94, 0.94), ZIndex = b.ZIndex + 1 })
 	Kit.cellArt(inner)
-	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 0.96, 0.96 }, inner.ZIndex + 1)
+	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 1, 1 }, inner.ZIndex + 1)
 	local z = b.ZIndex + 4
 	local lock = UITheme.icon(b, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
 	-- diagonal corner ribbon = variant (GOLDEN / RAINBOW / COSMIC / weather mutations)
@@ -85,7 +91,7 @@ local function makeTile(scroll, e, big, onTap)
 	local paw = UITheme.icon(b, "icon_paw", { Name = "Equipped", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.84, 0.84), ZIndex = z })
 	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.22), Position = UDim2.fromScale(0.8, 0.86), ZIndex = z })
 	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
-	UITheme.corner(mark, 0.16)
+	UITheme.corner(mark, 0.14)
 	local markText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
 	b.Activated:Connect(function()
 		onTap(e.Uid)
@@ -94,7 +100,7 @@ local function makeTile(scroll, e, big, onTap)
 		Cell = cell,
 		Button = b,
 		Grad = grad,
-		InnerGrad = innerGrad,
+		Edge = C.Black, -- the border's colour while not selected (paintTile: the rarity's deep shade)
 		RibbonGrad = ribbonGrad,
 		MultText = mult,
 		New = new,
@@ -117,32 +123,35 @@ function PetsScreen.Build(body, args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
 	local overlayCard = d.H < 380 -- phones: the inspection card covers the grid
-	local leftW = if overlayCard then 1 else 0.6
-	local tabH = Kit.tap(d, 0.1)
+	-- UI LOCK (TSR-05): the grid panel is the left 68 % of the body, the stat card the right 30 % at full height
+	local leftW = if overlayCard then 1 else 0.68
 	local barH = Kit.tap(d, 0.115)
 	local ebU = if d.Touch then 0.38 else 0.34 -- Equip Best width (height units)
-	-- the three counters share what the buttons leave; under 80 px each they move to their own row above the bar
-	local narrow = (1 - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 3 * d.W < 80
+	-- the three counters share what the buttons leave of the grid panel's width; under 80 px each they move to their
+	-- own row above the bar
+	local narrow = (leftW - fx(d, ebU) - 3 * fx(d, barH) - 4 * fx(d, 0.02)) / 3 * d.W < 80
 	local pillRowH = if narrow then 0.075 else 0
 	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with
 	local S = { Tab = "All", Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
 
-	---------------------------------------------------------------------------------------------- top row
-	local tabs = Kit.tabs(body, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "In Pen" } }, { leftW * 0.36, tabH / 2 + 0.005, leftW * 0.7, tabH }, function(key)
+	---------------------------------------------------------------------------------------------- header band
+	-- UI LOCK: the filter pills sit in the header band after the title (Kit.headTabs keeps them under Body.Tabs); the
+	-- mode line takes the rest of the band. The body below is all grid, so a phone shows two rows of pets, not one.
+	local tabs, modeRect = Kit.headTabs(body, d, { { Key = "All", Text = "All" }, { Key = "Equipped", Text = "Equipped" }, { Key = "Pedestals", Text = "In Pen" } }, function(key)
 		S.Tab = key
 		S.SwapUid = nil
 		S.RefreshGrid()
-	end)
+	end, 0.7)
 	tabs.Set("All")
-	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = { leftW * 0.855, tabH / 2 + 0.005, leftW * 0.27, tabH * 0.8 } })
+	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = modeRect })
 
 	---------------------------------------------------------------------------------------------- grid
-	local gridTop, gridBottom = tabH + 0.02, 1 - barH - 0.025 - (if narrow then pillRowH + 0.012 else 0)
-	local gridBg = Kit.card(body, { Name = "GridBg", Rect = { leftW / 2, (gridTop + gridBottom) / 2, leftW - 0.005, gridBottom - gridTop + 0.01 }, Tone = "Well", Corner = 0.04, Stroke = 0.006 })
+	local gridBottom = 1 - barH - 0.025 - (if narrow then pillRowH + 0.012 else 0)
+	local gridBg = Kit.card(body, { Name = "GridBg", Rect = { leftW / 2, gridBottom / 2, leftW - 0.004, gridBottom }, Tone = "Well", Corner = 0.04 })
 	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, 0.5, 0.97, 0.95 } })
 	local gridPx = leftW * d.W * 0.97 - 8
 	local cols = math.clamp(math.floor(gridPx / (if d.Touch then 58 else 96)), 4, 8)
-	local cellGrid = Kit.cellGrid(scroll, cols, 1, (leftW - 0.005) * 0.97 * d.W, (gridBottom - gridTop + 0.01) * 0.95 * d.H)
+	local cellGrid = Kit.cellGrid(scroll, cols, 1, (leftW - 0.004) * 0.97 * d.W, gridBottom * 0.95 * d.H)
 	local tilePx = gridPx / cols
 	local big = tilePx >= 80
 	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets here yet. Fly and land to find some!", Rect = { 0.5, 0.6, 0.8, 0.14 }, Stroke = 0.1 })
@@ -168,10 +177,11 @@ function PetsScreen.Build(body, args, api)
 		end
 	end })
 	local tX, tW = slot(barH)
-	local trash = Kit.button(body, { Name = "Trash", Text = "", Kind = "Red", Bare = true, Rect = { tX, by, tW, barH }, OnActivated = function()
+	-- UI LOCK: trash and lock are the one icon-button look, the dark glass square (Kit.button Tile); never bare icons
+	local trash = Kit.button(body, { Name = "Trash", Text = "", Tile = true, Rect = { tX, by, tW, barH }, OnActivated = function()
 		S.SetDeleteMode(not S.DeleteMode)
 	end })
-	UITheme.icon(trash, "icon_trash", { Name = "Icon", Size = if trash:GetAttribute("Bare") then UDim2.fromScale(1, 1) else UDim2.fromScale(0.8, 0.8), ZIndex = trash.ZIndex + 4 })
+	UITheme.icon(trash, "icon_trash", { Name = "Icon", Size = UDim2.fromScale(0.72, 0.72), ZIndex = trash.ZIndex + 4 })
 	-- tutorial (GDD 6A): Auto-Delete stays hidden until the first upgrade (FtueStep 5 / TutorialDone); the lock takes its slot
 	local p0 = Kit.Profile()
 	local hideAuto = p0.TutorialDone ~= true and math.max(Kit.Num("FtueStep", 0), tonumber(p0.FtueStep) or 0) < 5
@@ -188,7 +198,7 @@ function PetsScreen.Build(body, args, api)
 	end })
 	autoHolder.Visible = not hideAuto
 	local lX, lW = slot(barH)
-	local lockBtn = Kit.button(body, { Name = "LockToggle", Text = "", Kind = "Gold", Bare = true, Rect = { lX, by, lW, barH }, OnActivated = function()
+	local lockBtn = Kit.button(body, { Name = "LockToggle", Text = "", Tile = true, Rect = { lX, by, lW, barH }, OnActivated = function()
 		local e = S.Entry(S.Selected)
 		if not e then
 			Kit.Toast("Info", { Text = "Tap a pet first, then lock it." })
@@ -196,32 +206,32 @@ function PetsScreen.Build(body, args, api)
 		end
 		Kit.HubAction("LockPet", { Uid = e.Uid, Locked = e.Pet.Locked ~= true })
 	end })
-	UITheme.icon(lockBtn, "icon_lock", { Name = "Icon", Size = if lockBtn:GetAttribute("Bare") then UDim2.fromScale(1, 1) else UDim2.fromScale(0.78, 0.78), ZIndex = lockBtn.ZIndex + 4 })
+	UITheme.icon(lockBtn, "icon_lock", { Name = "Icon", Size = UDim2.fromScale(0.72, 0.72), ZIndex = lockBtn.ZIndex + 4 })
 	local pills = {}
 	local px0 = if narrow then 0 else x
-	local pw = (if narrow then leftW else 1 - px0) / 3 -- the counter row stays left of the inspection card
-	local pillY, pillH = if narrow then 1 - barH - 0.012 - pillRowH / 2 else by, if narrow then pillRowH else barH * 0.8
+	local pw = (leftW - px0) / 3 -- the counters stay inside the grid panel: the stat card beside it is full height
+	local pillW = pw * 0.94
+	-- in the bar a counter is at most 0.8 of it and at least 2.6 times as wide as tall, so the number has room beside its icon
+	local pillY, pillH = if narrow then 1 - barH - 0.012 - pillRowH / 2 else by, if narrow then pillRowH else math.min(barH * 0.8, pillW * d.A / 2.6)
 	for i, p in { { "Equipped", "icon_check" }, { "Pedestals", "icon_paw" }, { "Bag", "icon_pets" } } do
-		local w = pw * 0.94
-		local row, _, label = UITheme.iconLabel(body, p[2], { Name = p[1] .. "Pill", Ratio = math.min(w * d.A / pillH, 4.5), IconScale = 1, Text = "0/0", Stroke = 0.12, ZIndex = body.ZIndex + 2 })
-		Kit.place(row, px0 + pw * (i - 0.5), pillY, if narrow then math.min(w, 4.5 * pillH / d.A) else w, pillH)
+		local row, _, label = UITheme.iconLabel(body, p[2], { Name = p[1] .. "Pill", Ratio = math.min(pillW * d.A / pillH, 4.5), IconScale = 1, Text = "0/0", Stroke = 0.12, ZIndex = body.ZIndex + 2 })
+		Kit.place(row, px0 + pw * (i - 0.5), pillY, math.min(pillW, 4.5 * pillH / d.A), pillH)
 		pills[p[1]] = label
 	end
 
 	---------------------------------------------------------------------------------------------- inspection card
-	local cardRect = if overlayCard then { 0.5, 0.5, 1, 1 } else { leftW + (1 - leftW) / 2 + 0.004, (1 - barH - 0.02) / 2, 1 - leftW - 0.006, 1 - barH - 0.02 }
-	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Tone = "Row", Corner = 0.06, Stroke = if overlayCard then 0.008 else 0.01, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
+	local cardRect = if overlayCard then { 0.5, 0.5, 1, 1 } else { 0.85, 0.5, 0.3, 1 }
+	local card = Kit.card(body, { Name = "Inspect", Rect = cardRect, Tone = "Row", Corner = 0.06, ZIndex = body.ZIndex + (if overlayCard then 30 else 3) })
 	card.Active = overlayCard -- the phone overlay eats taps meant for the grid under it
 	card:FindFirstChildOfClass("UIGradient"):Destroy() -- one UIGradient per frame: the rarity fill replaces the card's
-	local cardGrad = Kit.rarityFill(card, "Common", 0.05)
-	-- Day 13: the rim follows the card's fill: the window hue while empty, the pet's rarity once one is picked
+	local cardGrad = Kit.rarityFill(card, "Common")
+	-- the rim follows the card's fill: the kit's charcoal row while empty, the pet's rarity once one is picked
 	local cardStroke = card:FindFirstChildOfClass("UIStroke")
-	local accent = UITheme.accentOf(body) or UITheme.accent("HeaderMagenta")
-	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width: the tilted card cannot clip).
+	-- Day 6: a slow sunburst and a soft light behind the pet (sized by the card's width, so they stay inside it).
 	-- The phone overlay is a wide card with the pet on its left: there the light follows the card's height, or the
 	-- square of rays reached past the top of a 375-point screen
-	local lightAt = if overlayCard then UDim2.fromScale(0.21, 0.5) else UDim2.fromScale(0.5, 0.36)
-	UITheme.rays(card, { Alpha = 0.13, Size = if overlayCard then 0.6 else 1.02, By = if overlayCard then nil else "X", Position = lightAt, Spin = 70, ZIndex = card.ZIndex })
+	local lightAt = if overlayCard then UDim2.fromScale(0.21, 0.5) else UDim2.fromScale(0.5, 0.32)
+	UITheme.rays(card, { Alpha = 0.13, Size = if overlayCard then 0.6 else 0.98, By = if overlayCard then nil else "X", Position = lightAt, Spin = 70, ZIndex = card.ZIndex })
 	UITheme.glow(card, lightAt, if overlayCard then UDim2.fromScale(0.36, 0.8) else UDim2.fromScale(0.9, 0.9), nil, 0.22, card.ZIndex)
 	local cardHFrac = cardRect[4]
 	local hint = Kit.text(card, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.12 } })
@@ -265,8 +275,11 @@ function PetsScreen.Build(body, args, api)
 			Kit.button(content, { Name = "Back", Text = "BACK", Kind = "Sky", Rect = { 0.21, 1 - 0.03 - bh / 2, 0.3, bh }, OnActivated = function()
 				S.Select(nil)
 			end })
-			el.StatsBox = Kit.box(content, "Stats", { 0.715, 0.27, 0.53, 0.44 })
 			el.Row1, el.Row2 = 1 - 0.03 - bh * 1.5 - 0.02, 1 - 0.03 - bh / 2
+			-- the stats end above the buttons: on a 173 px phone body two full-tap rows reach up to 0.42 of the card and
+			-- the fixed 0.05 to 0.49 box put the last stat row under them
+			local statsBottom = el.Row1 - bh / 2 - 0.012
+			el.StatsBox = Kit.box(content, "Stats", { 0.715, (0.02 + statsBottom) / 2, 0.53, statsBottom - 0.02 })
 			el.ColX, el.ColW = { 0.575, 0.855 }, 0.265
 		else
 			wide = false
@@ -278,7 +291,9 @@ function PetsScreen.Build(body, args, api)
 			el.Name = Kit.text(content, { Name = "Name", Rect = { 0.5, 0.06, 0.88, 0.085 } })
 			el.Stars = Kit.text(content, { Name = "Stars", Color = C.Gold, Rect = { 0.5, 0.125, 0.6, 0.05 } })
 			local tagsY = statsTop - 0.04
-			el.Tags = Kit.text(content, { Name = "Tags", Rect = { 0.5, tagsY, 0.9, 0.055 }, Stroke = 0.12 })
+			-- UI LOCK (TSR-05): the rarity is a pill under the preview, the multiplier and the odds beside it
+			el.Rarity = UITheme.pill(content, { Name = "Rarity", Color = C.White, Text = "", Size = UDim2.fromScale(0.38, 0.055), Position = UDim2.fromScale(0.24, tagsY), ZIndex = content.ZIndex + 2 })
+			el.Tags = Kit.text(content, { Name = "Tags", XAlign = Enum.TextXAlignment.Left, Rect = { 0.71, tagsY, 0.52, 0.055 }, Stroke = 0.12 })
 			local vTop, vBottom = 0.16, tagsY - 0.035
 			el.VRect = { 0.5, (vTop + vBottom) / 2, 0.9, math.max(0.1, vBottom - vTop) }
 			el.BadgeY, el.BadgeX, el.BadgeW, el.BadgeH = vTop + 0.035, { 0.27, 0.73 }, 0.42, 0.055
@@ -309,26 +324,27 @@ function PetsScreen.Build(body, args, api)
 		local statDefs = { { "Stardust", C.Cash, "icon_stardust" }, { "Wing Power", C.Cyan, "icon_wingpower" }, { "Speed", C.White, "icon_speed" }, { "Luck", C.Gold, "icon_luck" }, { "In Pen", C.Cash, "icon_stardust" } }
 		for i, sd in statDefs do
 			local y = (i - 0.5) / #statDefs
-			local rowBg = UITheme.frame(el.StatsBox, { Name = "Row" .. i, Color = C.Black, Transparency = 0.6, Size = UDim2.fromScale(1, 0.9 / #statDefs), Position = UDim2.fromScale(0.5, y), ZIndex = el.StatsBox.ZIndex + 1 })
-			UITheme.corner(rowBg, 0.4)
+			-- UI LOCK (TFA-02): crisp charcoal rows on the rarity fill, not see-through black capsules
+			local rowBg = UITheme.frame(el.StatsBox, { Name = "Row" .. i, Color = C.Navy, Transparency = 0.18, Size = UDim2.fromScale(1, 0.88 / #statDefs), Position = UDim2.fromScale(0.5, y), ZIndex = el.StatsBox.ZIndex + 1 })
+			UITheme.corner(rowBg, 0.26)
 			-- Day 6: each stat carries its icon
 			UITheme.icon(rowBg, sd[3], { Name = "Icon", Size = UDim2.fromScale(0.13, 1.2), Position = UDim2.fromScale(0.075, 0.5), ZIndex = rowBg.ZIndex + 1 })
 			Kit.text(rowBg, { Name = "Label", Text = sd[1], XAlign = Enum.TextXAlignment.Left, Rect = { 0.4, 0.5, 0.5, 0.8 }, Stroke = 0.12 })
 			el.Stats[i] = Kit.text(rowBg, { Name = "Value", Text = "", Color = sd[2], XAlign = Enum.TextXAlignment.Right, Rect = { 0.7, 0.5, 0.54, 0.8 }, Stroke = 0.12 })
 		end
-		-- buttons 2 x 2
+		-- buttons 2 x 2. UI LOCK (TSR-05): Equip and Delete are the card's bottom row, Pen and Merge sit over them
 		local function cbtn(name, row, col, onAct)
 			local y = if row == 1 then el.Row1 else el.Row2
 			return (Kit.button(content, { Name = name, Text = "", Kind = "Lime", Rect = { el.ColX[col], y, el.ColW, bh }, OnActivated = onAct }))
 		end
-		el.Equip = cbtn("Equip", 1, 1, function()
-			S.CardAction("Equip")
-		end)
-		el.Pen = cbtn("Pen", 1, 2, function()
+		el.Pen = cbtn("Pen", 1, 1, function()
 			S.CardAction("Pen")
 		end)
-		el.Merge = cbtn("Merge", 2, 1, function()
+		el.Merge = cbtn("Merge", 1, 2, function()
 			S.CardAction("Merge")
+		end)
+		el.Equip = cbtn("Equip", 2, 1, function()
+			S.CardAction("Equip")
 		end)
 		el.Delete = cbtn("Delete", 2, 2, function()
 			S.CardAction("Delete")
@@ -362,16 +378,22 @@ function PetsScreen.Build(body, args, api)
 		local pet, def = e.Pet, e.Def
 		local rarity = pet.Rarity or (def and def.Rarity) or "Common"
 		local rc = Kit.rarityColor(rarity)
-		cardGrad.Color = Kit.raritySeq(rarity)
+		cardGrad.Color = Kit.raritySeq(rarity, 0.6) -- a big card: deeper than a tile, so the white text keeps its ground
 		cardStroke.Color = UITheme.shade(rc, 0.3)
 		el.Name.Text = (if pet.Locked then "🔒 " else "") .. (if def then def.Name else tostring(pet.SpeciesId))
 		el.Stars.Text = Kit.stars(rarity)
 		local mutName = pet.MutMod or "None"
 		local size = Kit.sizeScale(pet.SizeTier)
 		local oneIn = tonumber(pet.OneIn)
-		el.Tags.Text = string.upper(rarity) .. "  " .. petMult(pet) -- size and variant ride the badges over the pet
-			.. (if oneIn and oneIn > 0 then "  |  1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) else "")
-		el.Tags.TextColor3 = rc
+		local odds = if oneIn and oneIn > 0 then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) else nil
+		if el.Rarity then -- the rarity pill carries the word; size and variant ride the badges over the pet
+			el.Rarity.BackgroundColor3 = UITheme.readable(rc)
+			el.Rarity.Label.Text = string.upper(rarity)
+			el.Tags.Text = petMult(pet) .. (if odds then "  " .. odds else "")
+		else
+			el.Tags.Text = string.upper(rarity) .. "  " .. petMult(pet) .. (if odds then "  |  " .. odds else "")
+			el.Tags.TextColor3 = rc
+		end
 		if el.Aura then
 			el.Aura.ImageColor3 = rc
 		end
@@ -436,9 +458,8 @@ function PetsScreen.Build(body, args, api)
 		local key = table.concat({ tostring(pet.SpeciesId), pet.Rarity or "", pet.SizeTier or "Normal", pet.MutMod or "None" }, ":")
 		if t.Key ~= key then
 			t.Key = key
-			local rc = Kit.rarityColor(pet.Rarity)
-			t.Grad.Color = Kit.raritySeq(pet.Rarity, 0.12)
-			t.InnerGrad.Color = ColorSequence.new(UITheme.shade(rc, -0.42), UITheme.shade(rc, -0.8))
+			t.Grad.Color = Kit.raritySeq(pet.Rarity)
+			t.Edge = UITheme.shade(Kit.rarityColor(pet.Rarity), -0.55)
 			local st = pet.SizeTier or "Normal"
 			t.Mut.Visible = st ~= "Normal"
 			local ml = t.Mut:FindFirstChild("Label")
@@ -475,8 +496,8 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		local selected = S.Selected == e.Uid
-		t.Stroke.Color = if selected then C.White else C.Black
-		t.Stroke.Thickness = if selected then 0.09 else 0.05
+		t.Stroke.Color = if selected then C.White else t.Edge
+		t.Stroke.Thickness = if selected then 0.055 else 0.03
 		local deletable = not pet.Locked and not e.Equipped and not e.Slot
 		if S.DeleteMode then
 			t.Mark.Visible = S.Marked[e.Uid] == true or not deletable
@@ -622,8 +643,8 @@ function PetsScreen.Build(body, args, api)
 		else
 			clearCard()
 			S.CardEl = nil
-			cardGrad.Color = UITheme.tintSeq(accent, "Row") -- empty card: the window's deep hue, not the Common grey fill
-			cardStroke.Color = UITheme.tintRim(accent, "Row")
+			cardGrad.Color = UITheme.tintSeq(nil, "Row") -- empty card: the kit's charcoal row, not the Common fill
+			cardStroke.Color = UITheme.tintRim(nil, "Row")
 			hint.Visible = true
 			card.Visible = not overlayCard
 		end

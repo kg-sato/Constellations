@@ -7,6 +7,9 @@
 -- ScreenManager.IsOpen(): boolean is true while any modal is open (FlightClient hides the aim prompt behind it).
 -- Wave 2: Build gets api = { Gui, Close, Open, IsCurrent, Dims = { W, H (body px), A (W / H), Touch, T (smallest
 -- touch target as a fraction of the body height) } }. Opening the open screen again with args rebuilds it.
+-- UI LOCK (References/H_Lobby_UI_Lock/LOCK_GUIDE.md): every window is the same straight charcoal panel (UITheme.panel)
+-- under a striped colour header with the X inside it; no studded or header-hued variant, no black slab under it. A
+-- screen's tabs go in the header band (ScreenKit Kit.headTabs reads Dims.HH / HX / PW / PH), never beside the window.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -32,14 +35,13 @@ local PHONE_ASPECT_MAX = 2.2
 local HEADER_H = 0.12 -- header band, fraction of the panel height
 local BLUR_SIZE = 10 -- REF-185: subtle world blur behind an open modal
 local DIM_COLOR = Color3.fromRGB(0, 0, 0)
-local STUD_COLOR = Color3.fromHex("#2F3040") -- def.Stud windows (Shop, Index, Daily, Settings)
 local SINK_ACTION = "S5_ModalSinkSpace"
 
 -- Wave 1 placeholders (Wave 2 registers the real screens under the same names)
 local PLACEHOLDERS = {
 	Shop = { Title = "SHOP", Header = "HeaderGold", Icon = "icon_shop", Text = "Passes, potions and bundles land here soon." },
 	Wings = { Title = "WING SHOP", Header = "HeaderMagenta", Icon = "icon_wings", Text = "Buy and equip all six wing tiers here." },
-	Index = { Title = "PET INDEX", Header = "HeaderCyan", Icon = "icon_index", Text = "Find every pet of a section to claim its reward." },
+	Index = { Title = "PET INDEX", Header = "HeaderMagenta", Icon = "icon_index", Text = "Find every pet of a section to claim its reward." },
 	Pets = { Title = "PETS", Header = "HeaderMagenta", Icon = "icon_pets", Text = "Equip, merge and place your pets here." },
 	Daily = { Title = "DAILY REWARD", Header = "HeaderBlue", Icon = "icon_daily", Text = "Claim a gift every day to grow your streak." },
 }
@@ -113,7 +115,7 @@ local function sinkSpace()
 	return Enum.ContextActionResult.Sink
 end
 
--- def: { Title: string, Header: string? (UITheme.Gradients key), Stud: boolean? (studded slab), Icon: string?, Text: string?,
+-- def: { Title: string, Header: string? (UITheme.Gradients key), Icon: string?, Text: string?,
 --        Build: ((body: Frame, args: table?, api: { Close: () -> (), Gui: ScreenGui }) -> (() -> ())?)? }
 function ScreenManager.Register(name, def)
 	defs[name] = def
@@ -169,10 +171,6 @@ function ScreenManager.Close(instant)
 		dim:Destroy()
 	else
 		dim.Active = false
-		local backing = dim:FindFirstChild("Backing")
-		if backing then
-			backing.Visible = false
-		end
 		local base = panel.Size
 		TweenService:Create(panel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(base.X.Scale * 0.86, base.Y.Scale * 0.86) }):Play()
 		task.delay(0.13, function()
@@ -213,15 +211,9 @@ function ScreenManager.Open(name, args)
 	local panelHpx = if small then math.min(mt.H * 0.95, mt.W * 0.96 / aspect) else math.min(mt.H * 0.74, mt.W * 0.72 / aspect)
 	-- a short phone gets a 52 px header, so a 48 px X fits inside it
 	local hh = if mt.Touch then math.max(HEADER_H, 52 / math.max(panelHpx, 1)) else HEADER_H
-	-- a black slab under the panel reads as its thick lower edge
-	local back = UITheme.frame(dim, { Name = "Backing", Color = UITheme.Colors.Black, Size = panelSize, Position = UDim2.fromScale(0.5, 0.512), ZIndex = 1 })
-	UITheme.aspect(back, aspect)
-	UITheme.corner(back, UITheme.PANEL_CORNER)
-	UITheme.shadow(back, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the stack
-	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2, Stud = def.Stud, Color = if def.Stud then STUD_COLOR else nil })
-	-- Day 13: the window's rows, wells, tabs and bar tracks take this hue (UITheme.accentOf / ScreenKit Kit.card)
-	panel:SetAttribute("UIAccent", UITheme.accent(def.Header or "HeaderBlue"))
+	local panel = UITheme.panel(dim, { Name = "Panel", Size = panelSize, ZIndex = 2 })
 	UITheme.aspect(panel, aspect)
+	UITheme.shadow(panel, { Drop = 0.03, Alpha = 0.6, Edge = 0.16 }) -- Day 6: a soft shadow under the window
 	panel.SelectionGroup = true
 	panel.Active = true
 	UITheme.header(panel, def.Title or string.upper(name), def.Header or "HeaderBlue", hh)
@@ -251,8 +243,9 @@ function ScreenManager.Open(name, args)
 	local api = {
 		Gui = gui,
 		Open = ScreenManager.Open,
-		-- PW / PH: the whole window in px; Phone: the wide phone window (side controls go inside it, not beside it)
-		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1), PW = panelHpx * aspect, PH = panelHpx, Phone = small },
+		-- PW / PH: the whole window in px; Phone: the wide phone window; HH: the header band's height in px; HX: where
+		-- the band's free room ends before the X, as a share of the window width (Kit.headTabs puts a screen's tabs there)
+		Dims = { W = bodyW, H = bodyH, A = bodyW / math.max(bodyH, 1), Touch = mt.Touch, T = (if mt.Touch then 46 else 30) / math.max(bodyH, 1), PW = panelHpx * aspect, PH = panelHpx, Phone = small, HH = hh * panelHpx, HX = 1 - (xs + 0.22 * hh) / aspect },
 		IsCurrent = function()
 			return current == entry
 		end,
