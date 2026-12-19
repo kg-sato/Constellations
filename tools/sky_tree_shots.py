@@ -8,14 +8,17 @@ same wings and Wing Power) and a few levels (HubAction BuyLevel straight through
              a buy with the world beat (Part E: the window slides aside, the bough flashes on the hut, held so the capture
              lands on it; the window comes back with the bloom), a buy inside the window (under 25 s after the beat: no
              second beat) and the Pen Space crown
-  phone 20:9 the tree screen and a buy with the world beat
+  phone 20:9 the tree screen, v3b: a node tapped (QASkyTreeFocus) so the card drawer slides in, and a buy with the
+             world beat
+v3b also reads where the PETS (violet) branches are drawn on PC and measures them in the PC capture against the panel
+beside them (WCAG contrast of the limb's fill and its rim; --canvas prints it).
 UIValidate and the UI probe run on the open tree on both, the HUD toasts are counted round each buy (a Sky Tree buy
 shows none), and the session's script errors are listed. Studio's capture tool lands about 3 s after it is called while
 other workers share Studio, so the moments worth a picture are held (QASkyTreeBeatHold) and every capture's own time
 is in the report.
     python tools/sky_tree_shots.py [--wait]   (writes qa/sky_tree/*.png and qa/sky_tree/report.json)
-    python tools/sky_tree_shots.py --canvas   (no Play: copies them to qa/canvas/13-upgrade-hut as v3-* cards with
-                                               their json)"""
+    python tools/sky_tree_shots.py --canvas   (no Play: copies them to qa/canvas/13-upgrade-hut as v3b-* cards with
+                                               their json, and prints the PETS branch contrast)"""
 import json, os, pathlib, re, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
@@ -210,6 +213,31 @@ def probe():
     return {"counts": full.get("counts", full.get("raw")), **{k: full.get(k) for k in ("offscreen", "clipped", "lowContrast", "overlaps", "smallTargets", "smallText")}}
 
 
+# v3b: how far a node sits from the middle of the tree's viewport (px): a far node glided to must be centred
+CENTRED = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
+local tree = g and g:FindFirstChild('Tree', true)
+local n = tree and tree:FindFirstChild('%s', true)
+if not n then return 'centred ?' end
+local d = (n.AbsolutePosition + n.AbsoluteSize / 2) - (tree.AbsolutePosition + tree.AbsoluteSize / 2)
+return string.format('%%s %%d,%%d px off the middle', n.Name, math.floor(d.X + 0.5), math.floor(d.Y + 0.5))"""
+# v3b: the PETS branches as drawn (screen px of the capture's viewport): centre, turn, thickness, rim and fill alpha
+LIMBS = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
+local canvas = g and g:FindFirstChild('Canvas', true)
+local off = if g and not g.IgnoreGuiInset then game:GetService('GuiService'):GetGuiInset() else Vector2.zero
+local out = { tostring(workspace.CurrentCamera.ViewportSize.Y) }
+if canvas then
+	for _, n in { 'BoughPets', 'TwigLuck', 'LuckLimb5', 'LuckLimb10', 'TwigBag', 'BagLimb5' } do
+		local f = canvas:FindFirstChild(n, true)
+		local r = f and f.Parent:FindFirstChild(n .. 'Rim')
+		if f and r and f.Visible then
+			local c = f.AbsolutePosition + f.AbsoluteSize / 2 + off
+			table.insert(out, string.format('%s %.1f %.1f %.2f %.2f %.2f %.2f', n, c.X, c.Y, f.Rotation, f.AbsoluteSize.Y, (r.AbsoluteSize.Y - f.AbsoluteSize.Y) / 2, f.BackgroundTransparency))
+		end
+	end
+end
+return table.concat(out, ';')"""
+
+
 def press(key, wait):
     attr("QASkyTreeBuy", "")
     attr("QASkyTreeBuy", key)
@@ -290,6 +318,7 @@ def main(wait):
         print("arrive", rep["arrive marks"], flush=True)
         shot("tree_pc")
         rep["tree pc"] = last(STATE)
+        rep["limbs pc"] = last(LIMBS)
         print("tree pc", rep["tree pc"], flush=True)
         checks(rep, "pc_16x9")
         # v3: the whole tree zoomed out, then a far branch (Income's top level) glided into view
@@ -302,7 +331,7 @@ def main(wait):
         attr("QASkyTreeFocus", "Income:15")
         time.sleep(0.8)
         shot("panned_pc")
-        rep["panned pc"] = last(STATE)
+        rep["panned pc"] = last(STATE) + " | " + last(CENTRED % "IncomeNode15")
         print("panned pc", rep["panned pc"], flush=True)
         attr("QASkyTreeFocus", "")
 
@@ -352,6 +381,15 @@ def main(wait):
         rep["tree phone"] = last(STATE)
         print("tree phone", rep["tree phone"], flush=True)
         checks(rep, "phone_20x9")
+        # v3b: a tap on a node (Pen Income's next level) slides the card drawer in beside the narrowed tree
+        attr("QASkyTreeFocus", "")
+        attr("QASkyTreeFocus", "Income:4")
+        time.sleep(1.0)
+        shot("node_phone")
+        rep["node phone"] = last(STATE)
+        print("node phone", rep["node phone"], flush=True)
+        checks(rep, "phone_card")
+        attr("QASkyTreeFocus", "")
         attr("QACineFresh", True)
         attr("QASkyTreeBeatHold", 5)
         press("Luck", 1.2)
@@ -382,12 +420,9 @@ def main(wait):
 
 
 CARDS = [
-    ("tree_pc", "v3-tree-pc", "v3 \u00b7 the Sky Tree on PC 16:9 as it opens: all 49 levels are their own nodes on a big tree that pans, opened on the levels you can buy next (owned, next with its price, locked, far levels fogged), and the tilted 3D card for the selected level"),
-    ("overview_pc", "v3-overview-pc", "v3 \u00b7 the whole tree zoomed out (Ctrl + wheel or pinch): the hub, three boughs, five upgrade tiles and their limbs, a milestone every 5th level with the levels between on side twigs (PC)"),
-    ("panned_pc", "v3-panned-pc", "v3 \u00b7 panned to a far branch: Pen Income's level 15 selected, locked (the card says which level to buy first) (PC)"),
-    ("buy_a_pc", "v3-buy-pc", "v3 \u00b7 just after a buy inside the window (no second world beat): Training 4 lit and the card already on level 5 with its price (PC)"),
-    ("tree_phone", "v3-tree-phone", "v3 \u00b7 the Sky Tree on a 20:9 phone: 44 px nodes in a panel that pans by drag and pinch, the 3D card beside it"),
-    ("buy_phone", "v3-buy-phone", "v3 \u00b7 a buy on a 20:9 phone, back in the window after the world beat: Lucky Charm 2 lit, the card on level 3 with its price"),
+    ("tree_pc", "v3b-tree-pc", "v3b \u00b7 the Sky Tree on PC 16:9 as it opens: the tree fills the whole panel and fades softly into it at the edges, PETS branches lilac with a dark rim, the 3D card beside the panel"),
+    ("tree_phone", "v3b-tree-phone", "v3b \u00b7 the Sky Tree on a 20:9 phone as it opens: no card beside the panel, the tree fills the window (44 px taps), opened where it shows the most levels round the next one"),
+    ("node_phone", "v3b-node-phone", "v3b \u00b7 a node tapped on a 20:9 phone: the card drawer slides in beside the tree (Pen Income level 4 with its price); a tap on the bare tree slides it away"),
 ]
 
 
@@ -403,12 +438,52 @@ def canvas():
 
     report = json.loads((OUT / "report.json").read_text(encoding="utf-8")) if (OUT / "report.json").exists() else {}
     for src, stem, title in CARDS:
-        if src == "buy_a_pc" and "new scene False" not in str(report.get("in-window", "")):
+        if src == "buy_a_pc" and "new scene False" not in str(report.get("in-window", "")):  # (v3: not a v3b card)
             print("skipped", stem, "- that run's second buy did not stay in the window:", report.get("in-window"))
             continue
         if (OUT / f"{src}.png").exists():
             card(OUT / f"{src}.png", stem, title)
     print("canvas cards in", CANVAS)
+    if report.get("limbs pc") and (OUT / "tree_pc.png").exists():
+        limb_contrast(OUT / "tree_pc.png", report["limbs pc"])
+
+
+def _lum(c):
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
+
+
+def _ratio(a, b):
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def limb_contrast(png, limbs):
+    """WCAG contrast of each PETS branch against the panel beside it, read off the capture: the fill at the branch's
+    centre line, the rim as the darkest pixel across its edge, the panel a few px past the rim (both sides; the lower
+    ratio of the two is printed, a node or a pill beside the branch only raises it)."""
+    import math
+    from PIL import Image
+    im = Image.open(png).convert("RGB")
+    rows = limbs.split(";")
+    k = im.height / float(rows[0])
+    px = lambda x, y: im.getpixel((min(max(int(round(x)), 0), im.width - 1), min(max(int(round(y)), 0), im.height - 1)))
+    for row in rows[1:]:
+        name, cx, cy, rot, th, rim, alpha = row.split()
+        cx, cy, th, rim = float(cx) * k, float(cy) * k, float(th) * k, float(rim) * k
+        a = math.radians(float(rot) + 90)
+        ux, uy = math.cos(a), math.sin(a)
+        fill = px(cx, cy)
+        out = []
+        for sgn in (1, -1):
+            edge = [px(cx + sgn * ux * t, cy + sgn * uy * t) for t in [th / 2 + i * 0.5 for i in range(int(2 * rim) + 4)]]
+            dark = min(edge, key=_lum)
+            panel = px(cx + sgn * ux * (th / 2 + rim + 5), cy + sgn * uy * (th / 2 + rim + 5))
+            out.append((_ratio(fill, panel), _ratio(dark, panel), panel))
+        f, _, panel = min(out, key=lambda o: o[0])
+        print(f"{name:12s} fill vs panel {f:.2f}, rim vs panel {min(o[1] for o in out):.2f} (fill {fill}, panel {panel}, fill alpha {alpha})")
 
 
 if __name__ == "__main__":

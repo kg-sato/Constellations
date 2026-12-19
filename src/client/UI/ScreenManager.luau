@@ -227,7 +227,8 @@ function ScreenManager.Open(name, args)
 	-- Day 22 (owner: the Pets menu "so squished vertically"): def.Side = a tall card beside the panel, outside it, as
 	-- TSR-05's stat card (api.Side, its px in Dims.SW / Dims.SH). { Aspect = w / h } makes it as tall as the window on
 	-- every screen, phones too (the panel gives it the room); a number is a share of the screen's width, not on phones.
-	local sideAspect = if type(def.Side) == "table" then tonumber(def.Side.Aspect) else nil
+	-- { Phone = false } leaves it off phones (the Sky Tree keeps its card in a drawer there).
+	local sideAspect = if type(def.Side) == "table" and not (small and def.Side.Phone == false) then tonumber(def.Side.Aspect) else nil
 	local sideW = if full then 0 elseif sideAspect then winH * sideAspect elseif small then 0 else mt.W * (tonumber(def.Side) or 0)
 	local sideGap = if sideW > 0 then mt.W * 0.022 else 0 -- clear of the X hanging over the panel's corner
 	if sideAspect and sideW > 0 then

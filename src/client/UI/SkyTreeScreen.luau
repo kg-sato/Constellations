@@ -39,6 +39,12 @@
 --   the screen opens. Its brief form (Reduced Motion, a repeat within 25 s, no room for the camera) opens it at once.
 --   SkyTreeScreen.Quiet(): true for a few seconds after a Sky Tree buy; HUDController then shows no toast and no
 --   screen flash for it (the tree shows the buy itself).
+-- v3b (phone first, "it looks too small"): the viewport is the whole panel (it ran inside the padded body) and fades
+--   softly into the panel at its edges. On touch a unit is the smallest size from 36 px at which no two 44 px taps
+--   overlap. A phone has no card beside the panel: the card is a drawer that slides in when a node or tile is tapped
+--   (the viewport narrows beside it) and away on a tap on the bare tree, and the view opens where it shows the most
+--   levels around the selected one. The view may run past the tree's edge so a far node can be centred; the card's
+--   level row is the upgrade's progress (levels owned) for any node; PETS is a lighter lilac with a near-black rim.
 -- Studio QA seams (tools/sky_tree_shots.py), LocalPlayer attributes: QASkyTreeBuy = a ladder key presses BUY on its next
 -- level; QASkyTreeFocus = "<Key>:<level>" selects that node and glides the view to it; QASkyTreeBeatHold = seconds the
 -- world beat holds on its flash (so a capture lands on it). Read only: QASkyTreeBeatEnd = os.clock() when the last world
@@ -60,7 +66,9 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local SkyTreeScreen = {}
 -- the Pets screen's chassis: a TSR panel (the tree) and the tilted 3D card beside it, as tall as the window. v3: the
 -- whole width (ScreenManager fits the panel beside the card) and 0.8 of the height under the title bar
-SkyTreeScreen.Window = { Look = "TSR", Size = { 0.97, 0.8 }, Side = { Aspect = Kit.CARD3D.Aspect } }
+-- v3b: no card beside the panel on a phone (Side.Phone = false): the tree takes the whole window there and the card
+-- is a drawer inside the panel that slides in when a node is tapped
+SkyTreeScreen.Window = { Look = "TSR", Size = { 0.97, 0.8 }, Side = { Aspect = Kit.CARD3D.Aspect, Phone = false } }
 
 local C = UITheme.Colors
 local rgb = Color3.fromRGB
@@ -77,7 +85,8 @@ local LIGHT = rgb(255, 214, 90) -- the rune's light on the hut (Parts A and E)
 local GROUPS = {
 	Pens = { Name = "PENS", Fork = { 150, 3.6 }, Pair = { rgb(165, 255, 150), rgb(36, 184, 70) }, Deep = rgb(12, 88, 34), Tone = "Uncommon" },
 	Wings = { Name = "WINGS", Fork = { 90, 3.3 }, Pair = { rgb(150, 240, 255), rgb(24, 146, 238) }, Deep = rgb(6, 60, 146), Tone = "Rare" },
-	Pets = { Name = "PETS", Fork = { 30, 3.6 }, Pair = { rgb(226, 182, 255), rgb(142, 72, 230) }, Deep = rgb(66, 22, 136), Tone = "Epic" },
+	-- v3b: lighter lilac with a near-black violet rim, so PETS stands out on the purple slab panel (it was violet on violet)
+	Pets = { Name = "PETS", Fork = { 30, 3.6 }, Pair = { rgb(246, 226, 255), rgb(178, 112, 250) }, Deep = rgb(38, 6, 88), Tone = "Epic" },
 }
 -- the upgrades. Tile = the tile's place (units, y down, the hub at 0, 0), Limb = the limb's direction out of it
 -- (degrees), Bend = how far it turns at each milestone, Side = the side of the limb the first twig curls to (+1 = left
@@ -366,12 +375,32 @@ function SkyTreeScreen.Build(body, args, api)
 	------------------------------------------------------------------------------------- the viewport and the canvas
 	-- the panel is a window onto the tree. A ScrollingFrame clips it (and tells the UI probe that its content runs past
 	-- the screen by design); the scrolling is ours (drag, wheel, pinch), so the canvas inside is moved and sized by hand.
-	local Vw, Vh = math.max(d.W, 1), math.max(d.H, 1)
+	-- v3b (owner: "it looks too small"): the viewport is the whole panel, not only ScreenManager's padded body. Its
+	-- sides and foot run to the panel's rim, its top to just under the X that hangs over the panel's corner (the title's
+	-- lower half lies over the tree there). Px of the body (Dims), so the window's opening pop does not matter.
+	local bw, bh0 = math.max(d.W, 1), math.max(d.H, 1)
+	local pad = math.max(0, ((d.PW or bw) - bw) / 2) -- ScreenManager's padding round the body
+	local tsrBar = d.HH ~= nil and not d.Full
+	local raise = if tsrBar then 0.64 * d.HH else 0 -- how far the TSR panel grows up under the title bar
+	-- clear of the panel's inner bevel line and of its rounded corners (UICorner 0.04 of the panel's shorter side)
+	local RIM_PX = math.max(5, 0.3 * 0.04 * math.min(d.PW or bw, (d.PH or bh0) + raise) + 1)
+	local topIn = if tsrBar then math.max(RIM_PX, 0.48 * d.HH + 5) else RIM_PX -- the X's foot (<= 0.96 of the bar, turned) + 2 px
+	local treeX0, treeY0 = RIM_PX - pad, topIn - raise - pad -- the viewport's top left corner on the body (px)
+	local fullW = math.max(bw + 2 * (pad - RIM_PX), 1)
+	local Vw, Vh = fullW, math.max(bh0 + 2 * pad + raise - topIn - RIM_PX, 1)
 	local tree = Instance.new("ScrollingFrame")
+	local treeAt, placeFades
+	local function placeTree() -- the viewport on the body: its left, top and foot stay, its width is Vw
+		tree.Size = UDim2.fromScale(Vw / bw, Vh / bh0)
+		tree.Position = UDim2.fromScale((treeX0 + Vw / 2) / bw, (treeY0 + Vh / 2) / bh0)
+		treeAt = tree.Position
+		if placeFades then
+			placeFades()
+		end
+	end
 	tree.Name = "Tree"
 	tree.AnchorPoint = Vector2.new(0.5, 0.5)
-	tree.Position = UDim2.fromScale(0.5, 0.5)
-	tree.Size = UDim2.fromScale(1, 1)
+	placeTree()
 	tree.BackgroundTransparency = 1
 	tree.BorderSizePixel = 0
 	tree.ScrollingEnabled = false
@@ -382,7 +411,6 @@ function SkyTreeScreen.Build(body, args, api)
 	tree.Active = true -- a drag on the tree pans it, never the camera behind the window
 	tree.ZIndex = z0 + 1
 	tree.Parent = body
-	local treeAt = tree.Position
 	local canvas = UITheme.frame(tree, { Name = "Canvas", Transparency = 1, ZIndex = tree.ZIndex + 1 })
 	local zt = canvas.ZIndex
 	local Bx = LAYOUT.Box
@@ -394,16 +422,49 @@ function SkyTreeScreen.Build(body, args, api)
 	local function sz(w, h)
 		return UDim2.fromScale(w / CW, (h or w) / CH)
 	end
-	-- px a unit at zoom 1: about 18 units down the panel; on touch a small node is a whole 44 px tap at least
-	local u = if d.Touch then math.max(44, Vh / 18) else math.clamp(Vh / 18, 30, 64)
-	local hitU = if d.Touch then 44 / u else 0
+	-- px a unit at zoom 1: about 18 units down the panel. On touch every tap is 44 px at least; v3b packs the tree as
+	-- tight as that allows, so a phone sees more of it: the smallest unit from 36 px at which no two taps overlap by more
+	-- than 4 px both ways (the UI probe's tap-conflict rule)
+	local TAP = 44.5 -- a whole 44 px after the canvas's scale chain rounds it
+	local function tapsClear(px)
+		local taps = {}
+		for key, lay in LAYOUT.Nodes do
+			table.insert(taps, { LAYOUT.Tiles[key], math.max(U.Tile * px, TAP) })
+			for _, nd in lay do
+				table.insert(taps, { nd.P, math.max(nd.S * px, TAP) })
+			end
+		end
+		for i = 1, #taps do
+			for j = i + 1, #taps do
+				local a, b = taps[i], taps[j]
+				local reach = (a[2] + b[2]) / 2 - 4
+				if math.abs(a[1].X - b[1].X) * px < reach and math.abs(a[1].Y - b[1].Y) * px < reach then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local u = math.clamp(Vh / 18, 30, 64)
+	if d.Touch then
+		local tight = 44
+		for px = 36, 43 do
+			if tapsClear(px) then
+				tight = px
+				break
+			end
+		end
+		u = math.max(tight, Vh / 18)
+	end
+	local hitU = if d.Touch then TAP / u else 0
 	local view = { X = Vw / 2, Y = Vh / 2, Z = 1 } -- the canvas's centre in the viewport (px) and the zoom
 	local zMin = math.clamp(math.min(Vw / (CW * u), Vh / (CH * u)), 0.45, 1) -- zoomed out: the whole tree, or 0.45
 	local Z_MAX = 1.6
 	local function applyView()
 		local w, h = CW * u * view.Z, CH * u * view.Z
-		view.X = if w <= Vw then Vw / 2 else math.clamp(view.X, Vw - w / 2, w / 2)
-		view.Y = if h <= Vh then Vh / 2 else math.clamp(view.Y, Vh - h / 2, h / 2)
+		-- v3b: the canvas may run in until its edge reaches the middle of the viewport, so a far node can be centred
+		view.X = if w <= Vw then Vw / 2 else math.clamp(view.X, (Vw - w) / 2, (Vw + w) / 2)
+		view.Y = if h <= Vh then Vh / 2 else math.clamp(view.Y, (Vh - h) / 2, (Vh + h) / 2)
 		canvas.Position = UDim2.fromScale(view.X / Vw, view.Y / Vh)
 		canvas.Size = UDim2.fromScale(w / Vw, h / Vh)
 		tree:SetAttribute("View", string.format("%d,%d zoom %.2f", math.floor(view.X), math.floor(view.Y), view.Z))
@@ -451,6 +512,59 @@ function SkyTreeScreen.Build(body, args, api)
 	tree:SetAttribute("Layout", string.format("view %dx%d px, unit %d px, tree %dx%d units (%dx%d px), zoom %.2f-%.2f, nodes %d, faults %d %s",
 		math.floor(Vw), math.floor(Vh), math.floor(u), math.floor(CW), math.floor(CH), math.floor(CW * u), math.floor(CH * u), zMin, Z_MAX,
 		nodeCount, #LAYOUT.Faults, table.concat(LAYOUT.Faults, ",", 1, math.min(#LAYOUT.Faults, 4))))
+
+	-- v3b: a soft fade at the viewport's edges instead of a hard cut. Strips in the panel's own colour (its gradient at
+	-- that height) lie over the canvas, as opaque as the panel at the edge and clear a little way in; they take no input.
+	local panel = body.Parent
+	local panelGrad = panel and panel:FindFirstChildOfClass("UIGradient")
+	local panelH = (d.PH or bh0) + raise
+	local function panelAt(y) -- the panel's colour y px below its top edge
+		if not (panelGrad and panelGrad.Rotation == 90) then
+			return UITheme.Look.Panel
+		end
+		local t = math.clamp(y / panelH, 0, 1)
+		local kp = panelGrad.Color.Keypoints
+		for i = 1, #kp - 1 do
+			if t <= kp[i + 1].Time then
+				return kp[i].Value:Lerp(kp[i + 1].Value, (t - kp[i].Time) / math.max(kp[i + 1].Time - kp[i].Time, 1e-3))
+			end
+		end
+		return kp[#kp].Value
+	end
+	local fadePx = u * (if d.Phone then 0.45 else 0.75)
+	local fadeIn = NumberSequence.new(if panel and panel:IsA("GuiObject") then panel.BackgroundTransparency else 0, 1)
+	local fades = UITheme.frame(tree, { Name = "Fades", Transparency = 1, ZIndex = zt + 1 })
+	local function strip(name, color, rot)
+		local f = UITheme.frame(fades, { Name = name, Color = C.White, Transparency = 0, ZIndex = fades.ZIndex })
+		local g = Instance.new("UIGradient")
+		g.Rotation, g.Color, g.Transparency = rot, color, fadeIn
+		g.Parent = f
+		return f
+	end
+	local fy = fadePx / Vh
+	local fadeTop = strip("FadeTop", ColorSequence.new(panelAt(topIn), panelAt(topIn + fadePx)), 90)
+	fadeTop.Size, fadeTop.Position = UDim2.fromScale(1, fy), UDim2.fromScale(0.5, fy / 2)
+	local fadeFoot = strip("FadeFoot", ColorSequence.new(panelAt(topIn + Vh), panelAt(topIn + Vh - fadePx)), 270)
+	fadeFoot.Size, fadeFoot.Position = UDim2.fromScale(1, fy), UDim2.fromScale(0.5, 1 - fy / 2)
+	-- the sides: slices down the edge, each in the panel's colour at its height (one gradient cannot both shade down
+	-- and fade across), edge to edge
+	local SLICES = 12
+	local sideStrips = {}
+	for i = 1, SLICES do
+		local c = panelAt(topIn + Vh * (i - 0.5) / SLICES)
+		for _, right in { false, true } do
+			local f = strip((if right then "FadeR" else "FadeL") .. i, ColorSequence.new(c), if right then 180 else 0)
+			table.insert(sideStrips, { F = f, Right = right, Y = (i - 0.5) / SLICES })
+		end
+	end
+	placeFades = function() -- the sides keep fadePx as the viewport's width changes
+		local fx = fadePx / Vw
+		for _, s in sideStrips do
+			s.F.Size = UDim2.fromScale(fx, 1 / SLICES)
+			s.F.Position = UDim2.fromScale(if s.Right then 1 - fx / 2 else fx / 2, s.Y)
+		end
+	end
+	placeFades()
 
 	-- layers: the Screens gui orders siblings only (ZIndexBehavior Sibling), so every layer is a child of the canvas
 	local Z = { Back = zt + 1, Limb = zt + 2, Links = zt + 3, Gems = zt + 4, Hub = zt + 5, SelRing = zt + 6, Head = zt + 7, Plate = zt + 8, Halo = zt + 9, Node = zt + 10, Badge = zt + 11, Fx = zt + 12, Count = zt + 13, Hit = zt + 14, Slam = zt + 15 }
@@ -568,7 +682,8 @@ function SkyTreeScreen.Build(body, args, api)
 	local introDone = calm() or ret ~= nil
 	local moved, tapQuietUntil = false, 0 -- a drag is under way / just ended: its release is no tap
 	local hitAt = {} -- tap area -> its tree point (a gamepad's selection pulls it into view)
-	local select -- forward
+	local select, showCard -- forward
+	local picks = 0 -- taps on nodes and tiles (a tap on the bare tree puts the phone's card drawer away)
 
 	local function tapOk()
 		return not moved and os.clock() >= tapQuietUntil
@@ -653,7 +768,9 @@ function SkyTreeScreen.Build(body, args, api)
 		hitAt[pick] = tile
 		pick.Activated:Connect(function()
 			if tapOk() then
+				picks += 1
 				select(key)
+				showCard(true)
 			end
 		end)
 		for lvl, nd in lay do
@@ -661,7 +778,9 @@ function SkyTreeScreen.Build(body, args, api)
 			hitAt[h] = nd.P
 			h.Activated:Connect(function()
 				if tapOk() then
+					picks += 1
 					select(key, lvl)
+					showCard(true)
 				end
 			end)
 		end
@@ -689,9 +808,50 @@ function SkyTreeScreen.Build(body, args, api)
 
 	------------------------------------------------------------------------------------------------- the card
 	-- the Pets screen's tilted 3D stat card (Kit.card3D): every row turns along the card's perspective (card.Row)
-	local side = api.Side or body
+	-- v3b: with no card beside the panel (a phone) the card is a drawer at the viewport's right: it slides in when a
+	-- node or tile is tapped and the viewport narrows beside it; a tap on the bare tree slides it away again
+	local drawer, drawerW, drawerK, drawerOpen = nil, 0, 0, false
+	if not api.Side then
+		drawerW = math.floor(Vh * Kit.CARD3D.Aspect) + 6
+		drawer = UITheme.frame(body, { Name = "CardDrawer", Transparency = 1, Size = UDim2.fromScale(drawerW / bw, Vh / bh0), ZIndex = z0 + 3 })
+	end
+	local side = drawer or api.Side or body
 	local card = Kit.card3D(side, { Name = "Card", Rect = { 0.5, 0.5, 1, 1 }, ZIndex = side.ZIndex + 3 })
-	local hcPx = math.max(card.Holder.AbsoluteSize.Y, if api.Side then d.SH else d.H * 0.9) * Kit.CARD3D.H -- the face's height in px
+	local hcPx = math.max(card.Holder.AbsoluteSize.Y, if api.Side then d.SH elseif drawer then Vh else d.H * 0.9) * Kit.CARD3D.H -- the face's height in px
+	-- k: 0 = shut (just past the viewport's right edge, hidden), 1 = open (its right edge on the viewport's)
+	local function setDrawerK(k)
+		drawerK = k
+		drawer.Position = UDim2.fromScale((treeX0 + fullW + drawerW * (0.5 - k) + 4 * (1 - k)) / bw, (treeY0 + Vh / 2) / bh0)
+		drawer.Visible = k > 0.001
+		Vw = fullW - (drawerW + 4) * k
+		placeTree()
+		applyView()
+	end
+	if drawer then
+		setDrawerK(0)
+	end
+	showCard = function(open, now)
+		if not drawer or drawerOpen == open then
+			return
+		end
+		drawerOpen = open
+		card.Holder.Visible = true
+		local k0, k1 = drawerK, if open then 1 else 0
+		if now or calm() then
+			setDrawerK(k1)
+			return
+		end
+		UITheme.animate(drawer, 0.22, function(k)
+			setDrawerK(k0 + (k1 - k0) * ease(k))
+		end)
+		if open then -- the picked node may now sit under the drawer
+			task.delay(0.24, function()
+				if alive and drawerOpen and sel then
+					keepInView(twig[sel.Key].L[sel.Level].P)
+				end
+			end)
+		end
+	end
 	local compact = hcPx < 480 -- a phone's card: bigger lines, no label words
 	card.Paint(Kit.slabSeq(Kit.TSR.Box, false), UITheme.Look.Wall)
 	local ar = Kit.CARD3D.W * Kit.CARD3D.Aspect / Kit.CARD3D.H -- the face's width / height
@@ -813,7 +973,10 @@ function SkyTreeScreen.Build(body, args, api)
 		if state == "owned" or state == "crown" then
 			s.paint(g.Pair, 0, g.Deep, 0)
 		elseif limb then
-			s.paint({ g.Pair[2]:Lerp(g.Deep, 0.35), g.Deep }, if state == "fog" then 0.75 else 0.45, g.Deep, if state == "fog" then 0.85 else 0.6)
+			-- v3b: a light limb with a firm dark rim (the dark one vanished on the purple panel). The fill is opaque and
+			-- mixed toward the panel instead of see-through: a see-through fill shows the dark rim under it
+			local k, bg = if state == "fog" then 0.65 else 0.4, UITheme.Look.Panel
+			s.paint({ g.Pair[1]:Lerp(g.Pair[2], 0.5):Lerp(bg, k), g.Pair[2]:Lerp(bg, k) }, 0, g.Deep, if state == "fog" then 0.45 else 0.12)
 		elseif state == "next" then
 			s.paint(FROST, 0.05, FROST_EDGE, 0.15)
 		elseif state == "fog" then
@@ -929,8 +1092,9 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		local l = w.Ladder
 		local n = owned(key, lv)
-		levelText.Text = string.format("%d / %d", lvl, w.Max)
-		meter.Set(lvl / w.Max)
+		-- v3b: the level row is the upgrade's progress (levels owned), whichever node is on the card
+		levelText.Text = string.format("%d / %d", math.min(n, w.Max), w.Max)
+		meter.Set(math.min(n, w.Max) / w.Max)
 		changeText.Text = valueText(key, l.Values[lvl]) .. "  >  " .. valueText(key, l.Values[lvl + 1])
 		if lvl <= n then
 			Kit.setButton(btn, if lvl == w.Max then "MAXED" else "OWNED", if lvl == w.Max then "Gold" else "Slate", true)
@@ -1412,6 +1576,13 @@ function SkyTreeScreen.Build(body, args, api)
 			drag = nil
 			if moved then
 				tapQuietUntil = os.clock() + 0.15 -- the button under the finger may report its tap after this
+			elseif drawerOpen then -- a tap: on the bare tree it puts the card drawer away (a node's tap counts a pick)
+				local n0 = picks
+				task.delay(0.1, function()
+					if alive and picks == n0 then
+						showCard(false)
+					end
+				end)
 			end
 			moved = false
 		end
@@ -1429,6 +1600,7 @@ function SkyTreeScreen.Build(body, args, api)
 			local key = lp:GetAttribute("QASkyTreeBuy")
 			if type(key) == "string" and twig[key] then
 				select(key)
+				showCard(true, true)
 				buy()
 			end
 		end))
@@ -1444,8 +1616,10 @@ function SkyTreeScreen.Build(body, args, api)
 			if v == "all" then
 				focus(mid)
 			elseif w then
+				picks += 1
 				select(key, tonumber(lvl))
 				focus(w.L[sel.Level].P, 0.3)
+				showCard(true) -- as a tap does (the phone's drawer)
 			end
 		end))
 	end
@@ -1489,7 +1663,51 @@ function SkyTreeScreen.Build(body, args, api)
 			return here
 		end
 		local span = (hi - lo + Vector2.new(3, 3)) * u
-		return if span.X <= Vw and span.Y <= Vh then lo:Lerp(hi, 0.5) else here
+		if span.X <= Vw and span.Y <= Vh then
+			return lo:Lerp(hi, 0.5)
+		end
+		-- v3b: else the spot that shows the most levels with the selected one well inside (a phone sees a strip of it)
+		local hw, hh = Vw / (2 * u), Vh / (2 * u)
+		local function count(c)
+			local n = 0
+			for _, nodes in LAYOUT.Nodes do
+				for _, nd in nodes do
+					if math.abs(nd.P.X - c.X) <= hw - 0.5 and math.abs(nd.P.Y - c.Y) <= hh - 0.5 then
+						n += 1
+					end
+				end
+			end
+			return n
+		end
+		-- the selected level and its price bubble stay clear of the edges' fade
+		local pill = twig[sel.Key].L[sel.Level].Pill or here
+		local function clear(c)
+			return math.abs(here.X - c.X) <= hw - 1.2 and math.abs(here.Y - c.Y) <= hh - 1
+				and math.abs(pill.X - c.X) <= hw - U.PillW / 2 - 0.5 and math.abs(pill.Y - c.Y) <= hh - U.PillH / 2 - 0.5
+		end
+		local best, bestN = here, count(here)
+		local function try(c)
+			if clear(c) then
+				local n = count(c)
+				if n > bestN then
+					best, bestN = c, n
+				end
+			end
+		end
+		for _, nodes in LAYOUT.Nodes do
+			for _, nd in nodes do
+				try(nd.P)
+			end
+		end
+		for _, t in LAYOUT.Tiles do
+			try(t)
+		end
+		for fx = -1, 1, 0.5 do
+			for fy = -1, 1, 0.5 do
+				try(here + Vector2.new(fx * (hw - 1), fy * (hh - 1)))
+			end
+		end
+		return best
 	end
 	if ret then -- back from the world beat: the tree shows the level before that buy until its bloom
 		shown[ret.Key] = tonumber(ret.Level) - 1
@@ -1497,6 +1715,9 @@ function SkyTreeScreen.Build(body, args, api)
 	end
 	select(if twig[args.Key] then args.Key else cheapest(levels(), Kit.Num("Stardust", 0)))
 	refresh()
+	if ret then
+		showCard(true, true) -- the phone's drawer was open on the BUY that sent the window to the world beat
+	end
 	focus(openingSpot())
 
 	if ret then
