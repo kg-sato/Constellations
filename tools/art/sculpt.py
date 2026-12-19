@@ -39,7 +39,7 @@ import colorsys
 import math
 
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import studlib as S
 
@@ -58,6 +58,11 @@ EYE_GROW = 1.15      # eyes are drawn this much larger than authored (faces read
 SMOOTH = True        # one smoothing step per part before meshing: lone bumps off, one-cube pits filled
 FINE = ("Head", "Jaw", "Ear", "Wing")   # parts that take pet.fine_pitch when the pet has one (petkit.FINE_K)
 SWING = {"leg": 90, "shin": 140}     # motion of a leg part (petkit.leg1, leg2): degrees it may turn either way
+# Day 21 eyelids (owner, 2026-12-19: "Yes, add eyelids"): every eye stamped onto a Face / Glow piece gets a lid part
+# (_lids). These bitmap characters are the eye a lid covers: dark eye, shine, rim, glow ring, painted lid, iris; a
+# brow drawn in the same bitmap ('B') stays uncovered.
+LID_CHARS = "#WwGLi"
+LID_SKIP = ("blush", "cheek", "mouth", "nose", "tooth", "gum")   # marks near an eye that are not its skin
 
 
 def rich_ramp(c):
@@ -386,6 +391,11 @@ class Sculpt:
         h0 = int(round((a - hs * Wn * self.s / 2 - self._lo(ha)) / self.s)) - (0 if hs > 0 else 1)
         vt = int(round((b + Hn * self.s / 2 - self._lo(va)) / self.s)) - 1
         ks = None if skip is None else int(math.floor((skip - self._lo(da)) / self.s))
+        rec = None      # an eye moved onto a Face / Glow piece: its cells, for the eyelids (_lids); one key per eye
+        if into is not None and into.part.kind in ("face", "glow") and any(
+                ch in "#W" or pm.get(ch) == "eye" for row in rows for ch in row):
+            rec = self.pet.__dict__.setdefault("_eyes", {}).setdefault(
+                (self.part.name, side, round(a, 4), round(b, 4)), [])
         for r, row in enumerate(rows):
             for c, ch in enumerate(row):
                 if ch in ". ":
@@ -404,9 +414,12 @@ class Sculpt:
                     if into is None:
                         col[i] = self._k(pm.get(ch, ch))
                     else:
+                        was = self.keys[col[i]]
                         col[i] = 0
                         idx[da] = int(i)
                         into.g[tuple(idx)] = into._k(pm.get(ch, ch))
+                        if rec is not None and ch in LID_CHARS:
+                            rec.append((into, tuple(idx), was))
         return self
 
     def stamp_sides(self, rows, y, z, pal=None, into=None, depth=1):
@@ -674,6 +687,166 @@ def _limb_tint(v, par):
         v.g[same] = np.array([0] + [v._k(k) for k in par.keys[1:]], np.int16)[par.g[same]]
 
 
+def _vote(keys):
+    """the most common of `keys` that can be an eyelid's skin (not an eye, brow, blush, mouth ... key), or None"""
+    ks = [k for k in keys if k not in LID_SKIP + ("eye", "shine", "w", "iris", "white", "lid", "brow")]
+    return sorted(set(ks), key=lambda k: (-ks.count(k), str(k)))[0] if ks else None
+
+
+def _seen(par, cells, solid, group, reach):
+    """the keys of the outer cubes within `reach` cubes of the eye cells `cells`, on the part `par` or its face piece
+    (`group`: every Sculpt on par's lattice, `solid` all their cubes): the skin you see round the eye"""
+    E = np.zeros(par.n, bool)
+    E[tuple(np.array(cells).T)] = True
+    inner = solid.copy()                                     # cubes covered on all six sides: never seen
+    for ax in range(3):
+        inner &= np.roll(solid, 1, ax) & np.roll(solid, -1, ax)
+    near = E.copy()
+    for _ in range(reach):
+        for ax in range(3):
+            near = near | np.roll(near, 1, ax) | np.roll(near, -1, ax)
+    seen = near & ~E & solid & ~inner
+    return [w.keys[k] for w in group if w.part.kind in ("part", "face") for k in w.g[seen & (w.g > 0)].tolist()]
+
+
+def _lid(pet, name, par, cells, solid, skin):
+    """one eyelid: the exposed cube faces of the eye cells `cells` (lattice of the Sculpt `par`), each vertex flagged to
+    move out along the faces it touches (studlib.Pet.finish pushes it LID_PROUD studs, once the pet's scale is known),
+    and a strip from its rim back to the skin where the skin goes on flat beside the eye, so a closed lid has no gap.
+    Coloured with the palette key `skin` (_lids picks it per pair), its ramp toned by face direction as _mesh does."""
+    v = par
+    E = np.zeros(v.n, bool)
+    E[tuple(np.array(cells).T)] = True
+    r = pet.ramp(skin)
+    saved, pet.M = pet.M, Matrix.Identity(4)
+    try:
+        part = pet.part(name, parent=par.part.name, kind="lid")
+    finally:
+        pet.M = saved
+    part.offs = []
+
+    def solid_at(c):
+        return all(0 <= c[i] < v.n[i] for i in range(3)) and bool(solid[c])
+
+    acc, quads = {}, []
+    for axis, sign in AXES:
+        u, w = (axis + 1) % 3, (axis + 2) % 3
+        for c in np.argwhere(E & ~np.roll(solid, -sign, axis)).tolist():
+            plane = c[axis] + (1 if sign > 0 else 0)
+            q = [(c[u], c[w]), (c[u] + 1, c[w]), (c[u] + 1, c[w] + 1), (c[u], c[w] + 1)]
+            if sign < 0:
+                q.reverse()
+            vs = []
+            for cu, cw in q:
+                p3 = [0, 0, 0]
+                p3[axis], p3[u], p3[w] = plane, cu, cw
+                p3 = tuple(p3)
+                acc.setdefault(p3, [0, 0, 0])[axis] += sign
+                vs.append(p3)
+            quads.append((vs, axis, sign, tuple(c)))
+    vid = {}
+
+    def vert(p3, base=False):
+        k = (p3, base)
+        if k not in vid:
+            vid[k] = len(part.verts)
+            part.verts.append(Vector(tuple(p3[i] * v.s + v._lo(i) for i in range(3))))
+            part.offs.append((0, 0, 0) if base else tuple(int(np.sign(x)) for x in acc[p3]))
+        return vid[k]
+
+    def col(nv):
+        return r[2] if v.flat else S.tone(r, Vector(nv))
+
+    for vs, axis, sign, c in quads:
+        nv = [0, 0, 0]
+        nv[axis] = sign
+        part.faces.append([vert(p) for p in vs])
+        part.uvs.append([S.ZERO] * 4)
+        part.cols.append(col(nv))
+        mid = [sum(p[i] for p in vs) / 4.0 for i in range(3)]
+        for k in range(4):
+            a, b = vs[k], vs[(k + 1) % 4]
+            o = [0, 0, 0]                                     # the edge's outward direction in the face's plane
+            for i in range(3):
+                if i != axis and a[i] == b[i]:
+                    o[i] = 1 if a[i] > mid[i] else -1
+            side = tuple(c[i] + o[i] for i in range(3))
+            front = tuple(side[i] + nv[i] for i in range(3))
+            if solid_at(front) or not solid_at(side) or E[side]:
+                continue                                      # a fold, another lid face or the lid's own side
+            part.faces.append([vert(a), vert(a, True), vert(b, True), vert(b)])
+            part.uvs.append([S.ZERO] * 4)
+            part.cols.append(col(o))
+    return part, skin
+
+
+def _lids(pet, reg):
+    """Day 21: the eyelids. One lid part per eye that Sculpt.stamp moved onto a Face / Glow piece (_lid builds it).
+    Eyes pair up left and right on one part, else across two parts (eyes on two stalks); the pair on the head, else on
+    the body, else the biggest, is LidL (the pet's left, +X) and LidR, any other pair LidL2 / LidR2 and so on, and an eye
+    left without a partner is skipped (printed). Kind "lid", parent = the part the eye sits on: the game hides them
+    (open eyes) and shows them to blink."""
+    log = pet.__dict__.pop("_eyes", {})
+    eyes = []                                 # (parent sculpt, cells, cube count, centre x, keys the eye covered)
+    for key in sorted(log, key=str):
+        par = reg.get(key[0])
+        if par is None:
+            continue
+        rows = [(c, was) for w, c, was in log[key] if w.g[c] > 0 and w.n == par.n and abs(w.s - par.s) < 1e-9]
+        cells = sorted({c for c, _ in rows})
+        if cells:
+            cx = sum((c[0] + 0.5) * par.s + par._lo(0) for c in cells) / len(cells)
+            eyes.append((par, cells, len(cells), cx, [was for _, was in rows]))
+    pairs, single = [], []
+
+    def take(es, out, mid):
+        """pair the biggest eye with the biggest one on the other side of x = mid"""
+        es = sorted(es, key=lambda e: -e[2])
+        while len(es) >= 2:
+            a = es.pop(0)
+            j = next((k for k, e in enumerate(es) if (e[3] > mid) != (a[3] > mid)), None)
+            if j is None:
+                out.append(a)
+                continue
+            pairs.append((a, es.pop(j)))
+        out.extend(es)
+    for name in sorted({e[0].part.name for e in eyes}):      # a head off the middle (Cerberus) pairs about itself
+        es = [e for e in eyes if e[0].part.name == name]
+        take(es, single, sum(e[3] for e in es) / len(es))
+    rest = []
+    take(single, rest, 0.0)
+
+    def rank(pr):
+        names = {pr[0][0].part.name, pr[1][0].part.name}
+        return (0 if "Head" in names else 1 if "Body" in names else 2, -(pr[0][2] + pr[1][2]), str(sorted(names)))
+    pairs.sort(key=rank)
+
+    def lattice(par):                                         # every Sculpt of the pet on this part's lattice
+        return [w for w in reg.values() if w.n == par.n and abs(w.s - par.s) < 1e-9]
+
+    def solid(ws):                                            # and every cube of them
+        out = np.zeros(ws[0].n, bool)
+        for w in ws:
+            out |= w.g > 0
+        return out
+    made = []
+    for i, (a, b) in enumerate(pairs):
+        if a[3] < b[3]:
+            a, b = b, a
+        # the skin the eyes were drawn over (a mask or patch painted under them) where it also shows round them, else
+        # the skin that shows round them; one key for both lids of the pair
+        seen = {r: [k for e in (a, b) for k in _seen(e[0], e[1], solid(lattice(e[0])), lattice(e[0]), r)] for r in (1, 2)}
+        skin = (_vote([k for k in a[4] + b[4] if k in seen[1]]) or _vote(seen[1]) or _vote(seen[2])
+                or _vote([e[0].keys[k] for e in (a, b) for k in e[0].g[e[0].g > 0].tolist()]) or a[0].keys[1])
+        for side, e in (("L", a), ("R", b)):
+            part, skin = _lid(pet, "Lid%s%s" % (side, "" if i == 0 else i + 1), e[0], e[1], solid(lattice(e[0])), skin)
+            made.append("%s on %s (%d cubes, skin %s)" % (part.name, e[0].part.name, e[2], skin))
+    for e in rest:
+        made.append("SKIPPED an unpaired eye on %s (%d cubes)" % (e[0].part.name, e[2]))
+    pet.__dict__["lids"] = made
+    return made
+
+
 def emit_all(pet):
     """mesh every Sculpt of the pet into its part. Call once, after all parts are built and before pet.finish()."""
     reg = pet.__dict__.get("_sculpts", {})
@@ -727,6 +900,7 @@ def emit_all(pet):
         if pet.__dict__.get("keep_covered"):                  # Day 11 (chunk.py): flat broad blocks; a wing, a head or a jaw
             hide = None                                       # that moves would uncover the faces left out here
         out[name] = v._mesh(others, mates, under, hide, gone)
+    _lids(pet, reg)
     pet.__dict__["_sculpts"] = {}
     pet.__dict__["studs"] = sum(getattr(v, "nstud", 0) for v in reg.values())
     return out

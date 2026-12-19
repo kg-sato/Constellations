@@ -4,7 +4,7 @@
  "height": 6.125,
  "length": 7.0,
  "width": 3.967,
- "tris": 5076,
+ "tris": 5328,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -706,6 +706,50 @@
     238,
     160
    ]
+  },
+  {
+   "name": "LidL",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    -0.7125,
+    3.6167,
+    -1.4125
+   ],
+   "bbox_center_roblox": [
+    -0.7125,
+    3.2667,
+    -1.4125
+   ],
+   "bbox_size_roblox": [
+    0.725,
+    0.7,
+    0.2583
+   ],
+   "tris": 126,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    0.7125,
+    3.6167,
+    -1.4125
+   ],
+   "bbox_center_roblox": [
+    0.7125,
+    3.2667,
+    -1.4125
+   ],
+   "bbox_size_roblox": [
+    0.725,
+    0.7,
+    0.2583
+   ],
+   "tris": 126,
+   "motion": "follow"
   }
  ],
  "seat_y": 5.133

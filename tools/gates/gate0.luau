@@ -314,6 +314,35 @@ local okAll, err = pcall(function()
 			check("footprint " .. def.Id, false)
 		end
 	end
+	-- Day 21 eyelids (tools/art/sculpt.py _lids): every sculpted pet has LidL and LidR (more heads: LidL2, LidR2, ...),
+	-- hidden at rest (open eyes), Motion follow on the jointed part its eye sits on (the one with that eye's Face or Glow
+	-- piece), and a Joint attachment on the lid's top edge for the blink. NO_LIDS: pets without a two-eye face (none)
+	local NO_LIDS: { [string]: boolean } = {}
+	local lidBad, lidPets, lidParts = {}, 0, 0
+	for _, m in game:GetService("ReplicatedStorage").Assets.Pets:GetChildren() do
+		if m:GetAttribute("Rig") == "StudBlocky" and not NO_LIDS[m.Name] then
+			lidPets += 1
+			if not (m:FindFirstChild("LidL") and m:FindFirstChild("LidR")) then
+				table.insert(lidBad, m.Name .. " has no LidL/LidR")
+			end
+			for _, l in m:GetChildren() do
+				if l:GetAttribute("Kind") == "lid" or string.match(l.Name, "^Lid[LR]%d*$") then
+					lidParts += 1
+					local par = m:FindFirstChild(tostring(l:GetAttribute("JointParent")))
+					local j = l:FindFirstChild("Joint")
+					local ok = l:IsA("MeshPart") and l.Transparency == 1 and l:GetAttribute("Kind") == "lid" and l:GetAttribute("Motion") == "follow"
+						and par ~= nil and par:IsA("BasePart") and type(par:GetAttribute("Motion")) == "string"
+						and (m:FindFirstChild(par.Name .. "Face") ~= nil or m:FindFirstChild(par.Name .. "Glow") ~= nil)
+						and j ~= nil and j:IsA("Attachment") and math.abs(j.WorldPosition.Y - (l.Position.Y + l.Size.Y / 2)) < 0.02
+					if not ok then
+						table.insert(lidBad, m.Name .. "." .. l.Name)
+					end
+				end
+			end
+		end
+	end
+	check("pets: eyelids on every sculpted pet, hidden at rest, on the part their eye sits on", #lidBad == 0 and lidPets > 0,
+		string.format("%d pets, %d lids%s", lidPets, lidParts, if #lidBad > 0 then ", bad: " .. table.concat(lidBad, ", ") else ""))
 	-- Day 14: the Flap Training minigame. Day 19 ("Gust Rush"): no meter and no grades; the server's clock spaces the
 	-- paid flaps, a full GUST gauge is a Mega Gust and every JackpotEvery-th one a Jackpot Gust
 	local T = ShopConfig.Training

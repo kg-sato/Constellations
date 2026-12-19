@@ -4,7 +4,7 @@
  "height": 6.434,
  "length": 7.2,
  "width": 8.885,
- "tris": 6588,
+ "tris": 7324,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -470,6 +470,138 @@
     170,
     255
    ]
+  },
+  {
+   "name": "LidL",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    -0.5487,
+    5.0553,
+    -3.2295
+   ],
+   "bbox_center_roblox": [
+    -0.5487,
+    4.5957,
+    -3.2295
+   ],
+   "bbox_size_roblox": [
+    0.791,
+    0.9191,
+    0.791
+   ],
+   "tris": 114,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    0.5487,
+    5.0553,
+    -3.2295
+   ],
+   "bbox_center_roblox": [
+    0.5487,
+    4.5957,
+    -3.2295
+   ],
+   "bbox_size_roblox": [
+    0.791,
+    0.9191,
+    0.791
+   ],
+   "tris": 114,
+   "motion": "follow"
+  },
+  {
+   "name": "LidL2",
+   "parent": "HeadL",
+   "kind": "lid",
+   "pivot_roblox": [
+    -3.1529,
+    4.7739,
+    -2.5402
+   ],
+   "bbox_center_roblox": [
+    -3.1529,
+    4.3019,
+    -2.5402
+   ],
+   "bbox_size_roblox": [
+    0.791,
+    0.9441,
+    0.9441
+   ],
+   "tris": 136,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR2",
+   "parent": "HeadL",
+   "kind": "lid",
+   "pivot_roblox": [
+    -2.0556,
+    4.7739,
+    -2.3104
+   ],
+   "bbox_center_roblox": [
+    -2.0556,
+    4.2894,
+    -2.3104
+   ],
+   "bbox_size_roblox": [
+    0.791,
+    0.9691,
+    0.4846
+   ],
+   "tris": 118,
+   "motion": "follow"
+  },
+  {
+   "name": "LidL3",
+   "parent": "HeadR",
+   "kind": "lid",
+   "pivot_roblox": [
+    2.0556,
+    4.7739,
+    -2.3104
+   ],
+   "bbox_center_roblox": [
+    2.0556,
+    4.2894,
+    -2.3104
+   ],
+   "bbox_size_roblox": [
+    0.791,
+    0.9691,
+    0.4846
+   ],
+   "tris": 118,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR3",
+   "parent": "HeadR",
+   "kind": "lid",
+   "pivot_roblox": [
+    3.1529,
+    4.7739,
+    -2.5402
+   ],
+   "bbox_center_roblox": [
+    3.1529,
+    4.3019,
+    -2.5402
+   ],
+   "bbox_size_roblox": [
+    0.791,
+    0.9441,
+    0.9441
+   ],
+   "tris": 136,
+   "motion": "follow"
   }
  ],
  "seat_y": 3.523

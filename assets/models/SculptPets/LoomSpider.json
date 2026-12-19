@@ -4,7 +4,7 @@
  "height": 4.8,
  "length": 6.4,
  "width": 6.122,
- "tris": 6100,
+ "tris": 6452,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -240,6 +240,94 @@
     238,
     160
    ]
+  },
+  {
+   "name": "LidL",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    -0.6261,
+    3.3391,
+    -2.5864
+   ],
+   "bbox_center_roblox": [
+    -0.6261,
+    2.9217,
+    -2.5864
+   ],
+   "bbox_size_roblox": [
+    0.6957,
+    0.8348,
+    0.1641
+   ],
+   "tris": 108,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    0.4995,
+    3.3391,
+    -2.5864
+   ],
+   "bbox_center_roblox": [
+    0.4995,
+    2.9217,
+    -2.5864
+   ],
+   "bbox_size_roblox": [
+    0.7207,
+    0.8348,
+    0.1641
+   ],
+   "tris": 100,
+   "motion": "follow"
+  },
+  {
+   "name": "LidL2",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    -0.2087,
+    3.9207,
+    -2.4473
+   ],
+   "bbox_center_roblox": [
+    -0.2087,
+    3.6995,
+    -2.4473
+   ],
+   "bbox_size_roblox": [
+    0.4174,
+    0.4424,
+    0.4424
+   ],
+   "tris": 72,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR2",
+   "parent": "Head",
+   "kind": "lid",
+   "pivot_roblox": [
+    0.2087,
+    3.9207,
+    -2.4473
+   ],
+   "bbox_center_roblox": [
+    0.2087,
+    3.6995,
+    -2.4473
+   ],
+   "bbox_size_roblox": [
+    0.4174,
+    0.4424,
+    0.4424
+   ],
+   "tris": 72,
+   "motion": "follow"
   }
  ],
  "seat_y": 4.174

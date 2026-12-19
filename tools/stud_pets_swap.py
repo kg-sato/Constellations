@@ -12,6 +12,8 @@ Template: an invisible 1x1x1 Root at the origin (= bottom centre, front -Z) and 
 CFrame.new(bbox_center_roblox) (the GLB import centres each MeshPart on its box). Attributes per part: Kind (part / face /
 glow), Motion (breathe, nod, flap, swish, ... see PetVisualController.motionCF), JointParent; a "Joint" Attachment marks
 pivot_roblox so the hinge follows Model:ScaleTo. Glows are Neon in glow_color; parts and faces keep their vertex colours.
+Day 21: eyelids are Kind lid (LidL / LidR, more pairs LidL2 / LidR2 on a pet with more heads), Motion follow,
+JointParent the part their eye sits on, the Joint at the middle of their top edge; Transparency 1 at rest (open eyes).
 Day 4: body parts (Kind part) also carry the shared stud tile (assets/textures/StudRelief.png, STUD below) through the
 meshes' StudUV v1 layer, as the MeshPart's TextureID: the tile multiplies the vertex colours. (Measured in Studio: a
 SurfaceAppearance drops the vertex colours, so it is not used. A TextureID hides Part.Color, which the mutation tints
@@ -81,7 +83,10 @@ for _, p in info.parts do
 			c:Destroy()
 		end
 	end
-	part.TextureID = if p.kind == "part" then "__STUD__" else ""
+	-- Day 21 eyelids (kind "lid", LidL / LidR): skin with the head's stud tile, so a closed lid matches the head; hidden at
+	-- rest (open eyes). Only the game's blink shows them.
+	part.TextureID = if p.kind == "part" or p.kind == "lid" then "__STUD__" else ""
+	part.Transparency = if p.kind == "lid" then 1 else 0
 	part:SetAttribute("Kind", p.kind)
 	part:SetAttribute("Motion", p.motion)
 	if p.parent then

@@ -4,7 +4,7 @@
  "height": 5.3,
  "length": 5.129,
  "width": 7.181,
- "tris": 3450,
+ "tris": 3730,
  "front": "-Z (Roblox LookVector)",
  "origin": "bottom centre",
  "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
@@ -332,6 +332,50 @@
     0.3419
    ],
    "tris": 46,
+   "motion": "follow"
+  },
+  {
+   "name": "LidL",
+   "parent": "EarL",
+   "kind": "lid",
+   "pivot_roblox": [
+    -0.9403,
+    4.4702,
+    -1.7222
+   ],
+   "bbox_center_roblox": [
+    -0.9403,
+    3.9323,
+    -1.7222
+   ],
+   "bbox_size_roblox": [
+    0.9048,
+    1.0758,
+    0.3669
+   ],
+   "tris": 140,
+   "motion": "follow"
+  },
+  {
+   "name": "LidR",
+   "parent": "EarR",
+   "kind": "lid",
+   "pivot_roblox": [
+    0.9403,
+    4.4702,
+    -1.7222
+   ],
+   "bbox_center_roblox": [
+    0.9403,
+    3.9323,
+    -1.7222
+   ],
+   "bbox_size_roblox": [
+    0.9048,
+    1.0758,
+    0.3669
+   ],
+   "tris": 140,
    "motion": "follow"
   }
  ],

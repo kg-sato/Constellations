@@ -298,7 +298,11 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 			local group = Instance.new("Model")
 			group.Name = "TintGroup"
 			for _, part in tinted do
-				part.Parent = group
+				-- Day 21: the hidden eyelids stay out of the group. Studio skips Transparency 1 parts in a Highlight, but
+				-- DevForum reports the client filling them, which would paint the fill over the open eyes; lids keep the tint
+				if part:GetAttribute("Kind") ~= "lid" then
+					part.Parent = group
+				end
 			end
 			group.Parent = model
 			hl.Adornee = group

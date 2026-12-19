@@ -98,6 +98,7 @@ def build(pid, views=True):
         getattr(p, "pitch", 0.1) * data["scale_from_design"], p.__dict__.get("studs", 0),
         "CONTRACT OK" if not bad else "CONTRACT FAIL: " + "; ".join(bad)))
     print("   parts " + ", ".join("%s %d" % (e["name"], e["tris"]) for e in data["parts"]))
+    print("   lids " + ("; ".join(p.__dict__.get("lids", [])) or "none (no eye stamped onto a Face / Glow piece)"))
     if views:
         os.makedirs(QA, exist_ok=True)
         S.views_sheet(OUT, pid, os.path.join(QA, pid + "_views.png"))

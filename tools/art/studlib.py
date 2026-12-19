@@ -24,6 +24,7 @@ from mathutils import Vector, Matrix, Euler
 PITCH = 0.42      # StudUV pitch in design units (same as the geometric studs)
 ZERO = (0.0, 0.0)
 PRE_ENCODE = True  # COLOR_0 = sRGB numbers (voxlib.build); False would write linear per the glTF spec
+LID_PROUD = 0.025  # Day 21: studs a closed eyelid (kind "lid", sculpt._lid) stands in front of the eye
 
 
 def clampc(c, lo=12, hi=250):
@@ -496,7 +497,7 @@ class Pet:
     # ---------------------------------------------------------------- finish / export
     def finish(self, out_dir):
         parts = [self.parts[n] for n in self.order if self.parts[n].faces]
-        allv = [v for p in parts for v in p.verts]
+        allv = [v for p in parts if p.kind != "lid" for v in p.verts]   # a lid stands proud of an eye: not the pet's size
         mn = Vector((min(v.x for v in allv), min(v.y for v in allv), min(v.z for v in allv)))
         mx = Vector((max(v.x for v in allv), max(v.y for v in allv), max(v.z for v in allv)))
         off = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
@@ -509,6 +510,8 @@ class Pet:
         geo = {}
         for p in parts:
             vs = [xf(v) for v in p.verts]
+            if p.kind == "lid":                      # out along the eye's faces (sculpt._lid), in studs
+                vs = [w + Vector(o) * LID_PROUD for w, o in zip(vs, p.offs)]
             pmn = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
             pmx = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
             geo[p.name] = (vs, pmn, pmx)
@@ -517,6 +520,9 @@ class Pet:
             p = self.parts[name]
             if p.pivot is not None:
                 return xf(p.pivot)
+            if p.kind == "lid":                      # the middle of its top edge: a blink scales it down from there
+                _, a, b = geo[name]
+                return Vector(((a.x + b.x) / 2, (a.y + b.y) / 2, b.z))
             if p.kind in ("face", "glow") and p.parent in geo:
                 return pivot(p.parent)
             _, a, b = geo[name]
@@ -553,7 +559,7 @@ class Pet:
             e = {"name": p.name, "parent": p.parent, "kind": p.kind, "pivot_roblox": to_rbx(piv),
                  "bbox_center_roblox": to_rbx((pmn + pmx) / 2),
                  "bbox_size_roblox": [round(pmx.x - pmn.x, 4), round(pmx.z - pmn.z, 4), round(pmx.y - pmn.y, 4)],
-                 "tris": tris, "motion": p.motion or ("glow" if p.kind == "glow" else "follow" if p.kind == "face"
+                 "tris": tris, "motion": p.motion or ("glow" if p.kind == "glow" else "follow" if p.kind in ("face", "lid")
                                                      else "none")}
             if p.kind == "glow":
                 e["glow_color"] = list(p.glow)
@@ -761,6 +767,7 @@ def import_pet(out_dir, pid, sil=False):
     with open(os.path.join(out_dir, pid + ".json")) as f:
         data = json.load(f)
     glow = {p["name"]: p.get("glow_color") for p in data["parts"]}
+    lids = {p["name"] for p in data["parts"] if p.get("kind") == "lid"}   # eyelids: hidden, as in game (open eyes)
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(out_dir, pid + ".glb"))
     obs = [o for o in bpy.data.objects if o not in before]
@@ -772,6 +779,9 @@ def import_pet(out_dir, pid, sil=False):
         if o.type != "MESH":
             continue
         nm = o.name.split(".")[0]
+        if nm in lids:
+            o.hide_render = o.hide_viewport = True
+            continue
         o.data.materials.clear()
         if sil:
             o.data.materials.append(flat_mat((0, 0, 0), 0.0, "sil"))
@@ -780,7 +790,7 @@ def import_pet(out_dir, pid, sil=False):
         else:
             attr = o.data.color_attributes[0].name if len(o.data.color_attributes) else "Col"
             o.data.materials.append(vc_mat(attr))
-    return root, [o for o in obs if o.type == "MESH"], data
+    return root, [o for o in obs if o.type == "MESH" and o.name.split(".")[0] not in lids], data
 
 
 def humanoid(loc=(0, 0, 0), rot=0.0):
