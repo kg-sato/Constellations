@@ -142,5 +142,89 @@
   "origin": "station point on the ground",
   "front": "-Z (Roblox LookVector)",
   "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "HubSkyTree": {
+  "tris": 10668,
+  "tris_per_object": {
+   "HubSkyTree": 3944,
+   "HubSkyTreeGlow": 372,
+   "HubSkyTreeWingL": 3120,
+   "HubSkyTreeWingR": 3120,
+   "HubSkyTreeWingLGlow": 56,
+   "HubSkyTreeWingRGlow": 56
+  },
+  "size": [
+   18.0,
+   13.8,
+   10.5
+  ],
+  "objects": [
+   "HubSkyTree",
+   "HubSkyTreeGlow",
+   "HubSkyTreeWingL",
+   "HubSkyTreeWingR",
+   "HubSkyTreeWingLGlow",
+   "HubSkyTreeWingRGlow"
+  ],
+  "centres": {
+   "HubSkyTree": [
+    -0.0,
+    6.7998,
+    3.75
+   ],
+   "HubSkyTreeGlow": [
+    -0.2372,
+    6.1121,
+    5.5554
+   ],
+   "HubSkyTreeWingL": [
+    3.9441,
+    8.7659,
+    5.8293
+   ],
+   "HubSkyTreeWingR": [
+    -3.9441,
+    8.7659,
+    5.8293
+   ],
+   "HubSkyTreeWingLGlow": [
+    4.325,
+    7.255,
+    4.8
+   ],
+   "HubSkyTreeWingRGlow": [
+    -4.325,
+    7.255,
+    4.8
+   ]
+  },
+  "glow_color": [
+   255,
+   226,
+   140
+  ],
+  "bbox_min": [
+   -9.0,
+   -0.1,
+   -1.5
+  ],
+  "bbox_max": [
+   9.0,
+   13.7,
+   9.0
+  ],
+  "stud": {
+   "HubSkyTree": true,
+   "HubSkyTreeGlow": false,
+   "HubSkyTreeWingL": false,
+   "HubSkyTreeWingR": false,
+   "HubSkyTreeWingLGlow": false,
+   "HubSkyTreeWingRGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
  }
 }

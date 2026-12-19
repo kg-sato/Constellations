@@ -334,7 +334,10 @@ def HubGiftStand():
 # canopy narrows upward (self-check). The side boughs are the objects WingL / WingR, so HubAmbience sways them.
 
 H.PAL.update({"bark": (214, 150, 98), "barkD": (168, 108, 72), "pen": (92, 222, 112), "wingC": (88, 210, 255),
-              "pet": (190, 120, 255)})
+              "pet": (190, 120, 255),
+              # v2 leaf canopies: a deep shade for the foot and a bright one for the dome of each group colour
+              "penD": (46, 162, 82), "penL": (168, 250, 150), "wingCD": (38, 150, 232), "wingCL": (176, 238, 255),
+              "petD": (134, 76, 216), "petL": (224, 182, 255)})
 TY = 5.6  # the trunk's centre line (y); the deck runs y -1.5..9.0
 TRUNK = ((0.62, 1.8, 0.0), (2.2, 1.48, 0.1), (4.0, 1.3, 0.18), (5.8, 1.14, 0.1), (7.6, 1.0, -0.04), (9.6, 0.82, -0.1))
 # right-hand (+x) boughs, mirrored for the left: (start, mid, end) in x-z at the trunk's depth, fan angles round the
@@ -372,6 +375,19 @@ def fruit(part, glow, at, pal):
     part.cyl(0.46, 0.24, at=(x, y, z + 0.1), pal=pal, sides=8, r2=0.3, bev=0.05)
     glow.cyl(0.38, 0.62, at=(x, y, z - 0.32), pal="white", sides=8)
     part.cyl(0.3, 0.2, at=(x, y, z - 0.72), pal=pal, sides=8, r2=0.42, bev=0.04)
+
+
+def canopy(part, x, y, z, r, pals):
+    """v2 (coordinator, from the owner's look at v1: the branches read bare from the plaza): a leaf canopy over a
+    bough tip, three domed octagonal blobs (a big one over the tip, two smaller ones low on either side, each at its
+    own depth so no faces meet), the deep shade on the foot, the group colour on the drum, the bright one on the dome"""
+    dark, main, light = pals
+    for dx, dz, rr, dy in ((0.0, 0.0, r, 0.0), (-0.78 * r, -0.36 * r, 0.66 * r, 0.14), (0.8 * r, -0.3 * r, 0.6 * r, -0.12)):
+        h = 1.45 * rr
+        bot = z + dz - 0.55 * rr
+        part.cyl(rr * 0.78, 0.3 * h, at=(x + dx, y + dy, bot + 0.15 * h), pal=dark, sides=8, r2=rr, bev=0.1)
+        part.cyl(rr, 0.45 * h, at=(x + dx, y + dy, bot + 0.475 * h), pal=main, sides=8, bev=0.12, start=22.5)
+        part.cyl(rr, 0.36 * h, at=(x + dx, y + dy, bot + 0.82 * h), pal=light, sides=8, r2=rr * 0.6, bev=0.12)
 
 
 def sapling(p, x, y, pal):
@@ -414,6 +430,7 @@ def HubSkyTree():
     # the crown (Training): straight up out of the trunk top, cyan feathers, the biggest fruit lamp
     seg(p.m, CROWN[0], CROWN[1], 0.84, 0.6, 0.85, "bark", TY)
     fan(p, p.m, CROWN[1], 90, (-75, -50, -25, 0, 25, 50, 75), 2.7, ("wingC", "sky"), TY + 0.032)
+    canopy(p.m, CROWN[1][0], TY + 0.05, CROWN[1][1] + 0.5, 1.45, ("wingCD", "wingC", "wingCL"))
     fruit(p.m, p.g, (0.0, TY - 0.75, 9.9), "wingC")
     # the four side boughs: Luck and Bag (violet) on the right, Income and Space (green) on the left
     for s in p.sides():
@@ -424,6 +441,8 @@ def HubSkyTree():
             seg(part, b, c, 0.75, 0.55, 0.75, "bark", TY - 0.02)
             out = math.degrees(math.atan2(c[1] - b[1], c[0] - b[0]))
             fan(p, part, c, out, angs, L, pals, TY + 0.064 * i)  # the two fans of a side overlap: own depths
+            canopy(part, c[0], TY + 0.1 + 0.07 * i, c[1] + 0.45, (1.35, 1.2)[i],
+                   ("petD", "pet", "petL") if s > 0 else ("penD", "pen", "penL"))
             fruit(part, glow, (c[0] + 0.15, TY - 0.8, c[1] - 1.15), pals[0])
         sapling(p, 7.35, 0.9, "lilac" if s > 0 else "mint")
         puff(p, 7.25, 7.55, 1.3, 1.3, 0.612)  # cloud lumps in the back corners: the tree grows on a cloud island

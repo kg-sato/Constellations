@@ -709,7 +709,13 @@ local function onHubResult(action, ok, info)
 		end
 		return
 	end
+	-- Day 24: a Sky Tree buy shows itself (its bloom, count-up and world beat), so no toast or screen flash on top of it;
+	-- a level bought anywhere else keeps both
+	local quiet = action == "BuyLevel" and M.SkyTreeScreen ~= nil and type(M.SkyTreeScreen.Quiet) == "function" and M.SkyTreeScreen.Quiet()
 	if ok then
+		if quiet then
+			return
+		end
 		if action == "ClaimRestedBonus" and type(info) == "table" and tonumber(info.Stardust) then
 			toast("Reward", { Text = "Rested Bonus: +$" .. UITheme.fmtShort(info.Stardust) .. "!" })
 		elseif action == "ActivateOverdrive" then
