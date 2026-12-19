@@ -132,17 +132,28 @@ local function buildArrival(parent)
 	local holder = UITheme.frame(g, { Name = "PillHolder", Transparency = 1, ZIndex = 5 })
 	-- Day 22 (owner: the section unlocked UI's "outline looks ugly"; north star: Tap Simulator REBORN's look): TSR's dark
 	-- pill with the one border (dark outside, a faint light line inside) and its pink NEW! tag, as RevealUI's section card
+	-- Day 24 (owner: the unlock look should be "more clean like tap simulator reborn"): the glass look's well (the
+	-- windows' own blue, a little see-through) on the look's edge alone, white words in TSR's one teal ink, and TSR-01's
+	-- NEW tag (UITheme.TSRButton.Pink: no gloss, no light line, its own deep edge)
+	local L = UITheme.Look
 	local body = UITheme.frame(holder, { Name = "Pill", Color = C.White, ZIndex = 6 })
-	UITheme.gradient(body, { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") }, 90)
+	UITheme.gradient(body, L.Well or { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") }, 90)
+	body.BackgroundTransparency = math.min(L.WellAlpha or 0, 0.2) -- over the world: the words need their ground
 	UITheme.corner(body, 0.5)
-	UITheme.outline(body, { LightAlpha = 0.16 })
+	UITheme.outline(body, { Dark = L.Edge, LightAlpha = 0 })
 	local label = UITheme.label(body, { Name = "Text", Text = "", Size = UDim2.fromScale(0.92, 0.66), ZIndex = 9, Stroke = 0.12 })
+	label:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(0, 53, 70)
 	label.RichText = true
 	local tagHolder = UITheme.frame(g, { Name = "NewHolder", Transparency = 1, ZIndex = 10, Visible = false })
 	tagHolder.Rotation = 8
+	local pink = UITheme.tsrButtonPal("Pink")
 	local tag = UITheme.pill(tagHolder, { Name = "New", Color = C.White, Text = "NEW!", Size = UDim2.fromScale(1, 1), Corner = 0.4, Gloss = false, ZIndex = 11, LabelSize = UDim2.fromScale(0.8, 0.7) })
-	UITheme.gradient(tag, { Color3.fromRGB(255, 122, 162), Color3.fromRGB(240, 34, 79) }, 90)
-	UITheme.outline(tag, { LightAlpha = 0.55 })
+	UITheme.gradient(tag, { pink[1], pink[2] }, 90)
+	UITheme.outline(tag, { Dark = pink[3], LightAlpha = 0 })
+	local tl = tag:FindFirstChild("Label")
+	if tl then
+		tl:FindFirstChildOfClass("UIStroke").Color = pink[3]
+	end
 	el.Arrival, el.ArrivalHolder, el.ArrivalBody, el.ArrivalText = g, holder, body, label
 	el.NewHolder, el.NewPill = tagHolder, tag
 	table.insert(flightGroups, g)

@@ -472,7 +472,7 @@ function ShopScreen.Build(body, args, api)
 	-- the price button of a card (shows the state; the card is the tap target) with a shine that passes now and then
 	local function priceButton(f, e, rect, z)
 		e.Card = f
-		e.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = BUY, Corner = 0.3, Rect = rect, ZIndex = z })
+		e.Button = Kit.button(f, { Name = "Buy", Text = "", Kind = BUY, TSR = true, Corner = 0.3, Rect = rect, ZIndex = z })
 		e.Button.Active = false
 		e.Button.Selectable = false -- a gamepad selects the card (its Hit), not the price inside it
 		UITheme.shine(e.Button, { Alpha = 0.4, Every = 3.2 + (#entries % 3) * 0.7 })
@@ -655,7 +655,7 @@ function ShopScreen.Build(body, args, api)
 		end
 		if arrows then
 			for _, side in { -1, 1 } do
-				local b = Kit.button(nav, { Name = if side < 0 then "Prev" else "Next", Text = if side < 0 then "<" else ">", Kind = "Ghost", Corner = 0.5, Rect = { 0.5 + side * 0.4, 0.5, 0.16, 0.86 }, ZIndex = nav.ZIndex + 2, OnActivated = function()
+				local b = Kit.button(nav, { Name = if side < 0 then "Prev" else "Next", Text = if side < 0 then "<" else ">", Kind = "Ghost", TSR = true, Corner = 0.5, Rect = { 0.5 + side * 0.4, 0.5, 0.16, 0.86 }, ZIndex = nav.ZIndex + 2, OnActivated = function()
 					show(page + side, side)
 				end })
 				UITheme.aspect(b, 1)

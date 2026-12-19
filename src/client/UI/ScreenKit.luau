@@ -340,14 +340,15 @@ end
 
 ---------------------------------------------------------------------------------------------------------- buttons
 -- candy button inside a holder. o: Name, Text, Kind, Rect, OnActivated, Icon (UIAssetIds name), Fallback, ZIndex,
--- Corner, LayoutOrder, Tile (an icon button: the one dark glass square, see UITheme.candyButton). Returns (button, holder).
+-- Corner, LayoutOrder, Tile (an icon button: the one dark glass square, see UITheme.candyButton), TSR (Day 24: Tap
+-- Simulator REBORN's clean button, UITheme.TSRButton; Kit.setButton keeps it one). Returns (button, holder).
 function Kit.button(parent, o)
 	o = o or {}
 	local holder = UITheme.frame(parent, { Name = (o.Name or "Button") .. "Holder", Transparency = 1, ZIndex = o.ZIndex or (parent.ZIndex + 1), LayoutOrder = o.LayoutOrder })
 	if o.Rect then
 		Kit.place(holder, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
-	local b = UITheme.candyButton(holder, { Name = o.Name or "Button", Text = o.Text or "", Kind = o.Kind or "Lime", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Corner = if o.Tile then nil else o.Corner or 0.26, Stroke = o.Stroke, TextStroke = o.TextStroke or 0.11, Tile = o.Tile, OnActivated = o.OnActivated })
+	local b = UITheme.candyButton(holder, { Name = o.Name or "Button", Text = o.Text or "", Kind = o.Kind or "Lime", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex + 1, Corner = if o.Tile then nil else o.Corner or 0.26, Stroke = o.Stroke, TextStroke = o.TextStroke or 0.11, Tile = o.Tile, TSR = o.TSR, OnActivated = o.OnActivated })
 	if o.Icon then
 		Kit.buttonIcon(b, o.Icon, o.Fallback)
 	end
@@ -391,7 +392,11 @@ function Kit.setButton(b, text, kind, disabled)
 	if l and text ~= nil and l.Text ~= text then
 		l.Text = text
 	end
-	if kind then
+	if kind and b:GetAttribute("TSR") then
+		if b:GetAttribute("Kind") ~= kind then
+			UITheme.tsrPaint(b, kind)
+		end
+	elseif kind then
 		local g = b:FindFirstChildOfClass("UIGradient")
 		local pair = UITheme.Gradients[kind]
 		if g and pair and b:GetAttribute("Kind") ~= kind then
@@ -1020,6 +1025,195 @@ function Kit.slab(parent, o)
 		rays = UITheme.rays(f, { Alpha = o.Rays, Size = o.RaysSize or 0.96, By = if o.RaysBy == "X" then "X" else nil, Position = UDim2.fromScale(at[1], at[2]), Spin = o.RaysSpin, ZIndex = f.ZIndex })
 	end
 	return f, rays
+end
+
+------------------------------------------------------------------------------------------------------ Day 24 TSR kit
+-- Day 24 (owner, 2026-12-18: "I just dont really like the colors coloring of the pet baackgrounds and some of the text
+-- ... Look at how TSR does it"). Measured on TSR-05 / TSR-02 / TSR-04 / UI-08 / TSR-01; the numbers and the ours-vs-
+-- TSR list are in qa/canvas/3-pets-screen/STATUS.md. Buttons: UITheme.TSRButton (Kit.button o.TSR).
+
+-- Text. TSR fills its words FLAT, white or one saturated colour, and outlines them in one dark teal ink (#003546 on
+-- names and values; button words in the button's edge colour); a small label on a box is near-white with no outline;
+-- on UI-08's light boxes the words are dark navy. Ours were pastel gradients (UITheme.gradText) over pure black.
+Kit.INK = Color3.fromRGB(0, 53, 70)
+Kit.TEXT = { -- style -> { fill, outline (nil = none) }
+	Name = { C.White, Kit.INK }, -- names, counts, values: white
+	Cash = { Color3.fromRGB(97, 255, 0), Kit.INK }, -- money: TSR-05's small-tile lime #61FF00
+	Gold = { Color3.fromRGB(252, 228, 84), Kit.INK }, -- odds, stars, best: the stat card's #FCE454
+	Odds = { Color3.fromRGB(255, 57, 45), Color3.fromRGB(0, 12, 12) }, -- "1 in ..." on a tile: #FF392D on black
+	Cyan = { Color3.fromRGB(0, 220, 254), Kit.INK }, -- TSR-05's "Other Pets" #00DCFE
+	Tag = { Color3.fromRGB(228, 252, 252), nil }, -- a label on a box: "Power", "Lv. 14" #E4FCFC
+	Dark = { Color3.fromRGB(12, 36, 60), nil }, -- UI-08: a name on a white box #0C243C
+	Sub = { Color3.fromRGB(108, 132, 156), nil }, -- UI-08: the grey-blue line under it #6C849C
+}
+-- restyle a label (a Kit.text / UITheme.label); drops a gradText fill it had
+function Kit.textStyle(label, style)
+	local s = Kit.TEXT[style] or Kit.TEXT.Name
+	local fill = label:FindFirstChild("Fill")
+	if fill and fill:IsA("TextLabel") then
+		fill:Destroy()
+	end
+	label:SetAttribute("Paint", nil) -- IndexScreen's tint() repaints on a change of this
+	label.TextColor3 = s[1]
+	local st = label:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Enabled = s[2] ~= nil
+		st.Color = s[2] or st.Color
+	elseif s[2] then
+		UITheme.stroke(label, 0.1, s[2])
+	end
+	label:SetAttribute("TextStyle", style)
+	return label
+end
+
+-- Rarity colours. Measured on TSR-05's hero tile (the red Secret): a 2 px edge in the hue's deepest shade, a saturated
+-- bezel (#DA1C1C, about 6 % of the tile), a white line at about 45 % inside it, and a face dark at its top and foot
+-- (#881010 / #801010) and bright in the middle (#D82F2F) with a light behind the pet (#EB8484). UI-08's tiles are the
+-- same hues at full saturation (#01A8FD, #0ED306, #B801E1). Every Bg colour keeps its hue at TSR's saturation (a grey
+-- stays grey); a dark rarity (Secret) keeps a dark face round a bright bezel in its own colour.
+local function boost(s)
+	return s + (1 - s) * math.clamp((s - 0.25) / 0.5, 0, 1) * 0.7
+end
+local function along(cols, t)
+	local n = #cols
+	if n == 1 then
+		return cols[1]
+	end
+	local x = t * (n - 1)
+	local i = math.clamp(math.floor(x) + 1, 1, n - 1)
+	return cols[i]:Lerp(cols[i + 1], x - (i - 1))
+end
+local FACE_V = { { 0, 0.5 }, { 0.3, 0.8 }, { 0.5, 0.9 }, { 0.7, 0.8 }, { 1, 0.45 } }
+-- the stat card (TSR-05's red card: #4B0B0C at the top, #DD2626 behind the pet, #3B0608 at the foot)
+local CARD_V = { { 0, 0.34 }, { 0.3, 0.84 }, { 0.5, 0.88 }, { 0.75, 0.6 }, { 1, 0.27 } }
+local tones = {}
+-- { Face, Card, Rim (ColorSequences, top to bottom), Edge, Deep (a dark shade: rows and wells on a card), Hue (one flat
+-- bright colour: a pill) }
+function Kit.tsrTone(rarity)
+	local key = rarity or ""
+	if tones[key] then
+		return tones[key]
+	end
+	local def = PetsConfig.Rarities[key]
+	local cols = if def and def.Bg then def.Bg else { Kit.rarityColor(rarity) }
+	local _, _, v1 = cols[1]:ToHSV()
+	local dark = v1 < 0.25
+	if dark then
+		cols = { cols[#cols] }
+	end
+	local vk = if dark then 0.42 else 1
+	local function at(t, v, sk)
+		local h, s = along(cols, t):ToHSV()
+		return Color3.fromHSV(h, math.min(1, boost(s) * (sk or 1)), math.clamp(v, 0, 1))
+	end
+	local face, rim, card = {}, {}, {}
+	for _, kv in FACE_V do
+		table.insert(face, ColorSequenceKeypoint.new(kv[1], at(kv[1], kv[2] * vk, if kv[2] > 0.85 then 0.9 else 1)))
+	end
+	for _, kv in CARD_V do
+		table.insert(card, ColorSequenceKeypoint.new(kv[1], at(kv[1], kv[2] * vk, if kv[2] > 0.85 then 0.9 else 1)))
+	end
+	local n = math.max(#cols, 2)
+	local own = if dark and def then def.Color else nil
+	for i = 1, n do
+		local t = (i - 1) / (n - 1)
+		local c = if own then own:Lerp(Color3.new(0, 0, 0), 0.12 + 0.12 * t) else at(t, 0.97 - 0.12 * t)
+		table.insert(rim, ColorSequenceKeypoint.new(t, c))
+	end
+	local tone = {
+		Face = ColorSequence.new(face),
+		Card = ColorSequence.new(card),
+		Rim = ColorSequence.new(rim),
+		Edge = if dark then Color3.fromRGB(2, 12, 14) else at(0.5, 0.22),
+		Deep = at(0.5, if dark then 0.2 else 0.34),
+		Hue = if own then own:Lerp(Color3.new(0, 0, 0), 0.2) else at(0, 0.9),
+	}
+	tones[key] = tone
+	return tone
+end
+
+-- TSR-05's tile on gui (a TextButton or a Frame): gui's own gradient is the bezel, a thin dark edge round it, and the
+-- face (o.FaceName, "Inner") sits inside a bezel of o.Bezel (0.055) of the short side with the white line round it,
+-- faint rays and a light behind the pet. o: Corner (0.16), Bezel, Rays (0.14), RaysBy ("X"), Spin, Glow (0.42),
+-- EdgeShare (0.0024). Returns { Rim, Face, FaceGrad, Edge, Light (the outline's inner line, off), Line, Rays, Glow }.
+function Kit.tsrTile(gui, rarity, o)
+	o = o or {}
+	local tone = Kit.tsrTone(rarity)
+	local corner = o.Corner or 0.16
+	local rim = UITheme.gradient(gui, { C.White, C.White }, 90)
+	rim.Color = tone.Rim
+	UITheme.corner(gui, corner)
+	local edge, light = UITheme.outline(gui, { Dark = tone.Edge, LightAlpha = 0, Share = o.EdgeShare or 0.0024, Min = 1.5 })
+	local face = UITheme.frame(gui, { Name = o.FaceName or "Inner", Color = C.White, ZIndex = gui.ZIndex + 1 })
+	local fg = Instance.new("UIGradient")
+	fg.Rotation = 90
+	fg.Color = tone.Face
+	fg.Parent = face
+	local fc = UITheme.corner(face, corner)
+	local line = UITheme.stroke(face, 0.01, C.White, Enum.ApplyStrokeMode.Border)
+	line.Name = "Line"
+	line.Transparency = 0.55
+	local bezel = o.Bezel or 0.055
+	local function fit()
+		local a = gui.AbsoluteSize
+		local m = math.min(a.X, a.Y)
+		if m < 8 then
+			return
+		end
+		local px = math.max(2, m * bezel)
+		face.Size = UDim2.fromScale(1 - 2 * px / a.X, 1 - 2 * px / a.Y)
+		local fm = m - 2 * px
+		fc.CornerRadius = UDim.new(math.max(0, (corner * m - px) / fm), 0)
+		line.Thickness = math.min(math.max(1, px * 0.42) / fm, 1)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	local rays = UITheme.rays(face, { Alpha = o.Rays or 0.14, Size = 0.98, By = o.RaysBy, Position = UDim2.fromScale(0.5, 0.5), Spin = o.Spin, ZIndex = face.ZIndex })
+	local glow = UITheme.glow(face, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(1.1, 1.1), nil, o.Glow or 0.42, face.ZIndex)
+	return { Rim = rim, Face = face, FaceGrad = fg, Edge = edge, Light = light, Line = line, Rays = rays, Glow = glow, Tone = tone }
+end
+function Kit.tsrTilePaint(t, rarity)
+	local tone = Kit.tsrTone(rarity)
+	t.Rim.Color, t.FaceGrad.Color, t.Edge.Color, t.Tone = tone.Rim, tone.Face, tone.Edge, tone
+	return tone
+end
+
+-- TSR's tag (TSR-01's NEW, TSR-05's rarity and +241 % pills): one bright colour a little lighter at the top, a dark
+-- edge in its own deep hue, no gloss, white words outlined in that edge colour. o: Name, Kind (a UITheme.TSRButton
+-- key) or Color, Text, Size, Position, ZIndex, Visible, Anchor, AnchorReason, LayoutOrder, Corner, LabelSize.
+local function pillPal(kind, color)
+	if color then
+		return { UITheme.shade(color, 0.14), color, UITheme.shade(color, -0.7) }
+	end
+	return UITheme.tsrButtonPal(kind or "Sky")
+end
+function Kit.tsrPillPaint(p, kind, color)
+	local pal = pillPal(kind, color)
+	local g = p:FindFirstChildOfClass("UIGradient")
+	if g then
+		g.Color = ColorSequence.new(pal[1], pal[2])
+	end
+	local edge = p:FindFirstChild("OutlineDark")
+	if edge then
+		edge.Color = pal[3]
+	end
+	local l = p:FindFirstChild("Label")
+	local s = l and l:FindFirstChildOfClass("UIStroke")
+	if s then
+		s.Color = pal[3]
+	end
+end
+function Kit.tsrPill(parent, o)
+	o = o or {}
+	local p = UITheme.frame(parent, { Name = o.Name or "Pill", Size = o.Size, Position = o.Position, ZIndex = o.ZIndex or (parent.ZIndex + 1), Anchor = o.Anchor, AnchorReason = o.AnchorReason, Visible = o.Visible, LayoutOrder = o.LayoutOrder })
+	UITheme.gradient(p, { C.White, C.White }, 90)
+	UITheme.corner(p, o.Corner or 0.5)
+	UITheme.outline(p, { LightAlpha = 0, Share = 0.0026, Min = 1.5 })
+	if o.Text then
+		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.84, 0.72), ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.1 })
+	end
+	Kit.tsrPillPaint(p, o.Kind, o.Color)
+	return p
 end
 
 -- a looping there-and-back tween (a bob, a pulse); stops with the instance; none under Reduced Motion

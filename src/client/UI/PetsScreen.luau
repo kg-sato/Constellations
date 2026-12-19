@@ -83,13 +83,11 @@ local function makeTile(scroll, e, onTap)
 	b.ZIndex = cell.ZIndex + 1
 	b.ClipsDescendants = true -- the rays are cut at the tile's edge (tiles never turn)
 	b.Parent = cell
-	local grad = Kit.rarityFill(b, e.Pet.Rarity)
-	grad.Color = Kit.raritySeq(e.Pet.Rarity, 0, true)
-	UITheme.corner(b, 0.16)
-	UITheme.rays(b, { Alpha = 0.22, Size = 1.3, By = "X", Position = UDim2.fromScale(0.5, 0.46), ZIndex = b.ZIndex })
-	local stroke, light = UITheme.outline(b, { LightAlpha = 0.5, Share = 0.0038 })
-	local inner = UITheme.frame(b, { Name = "Inner", Transparency = 1, Size = UDim2.fromScale(0.94, 0.94), ZIndex = b.ZIndex + 1 })
-	Kit.cellArt(inner)
+	-- Day 24 (owner: the pet backgrounds' colours "dont match"): TSR-05's tile, Kit.tsrTile. A bright bezel in the
+	-- rarity's hue on a thin deep edge, a white line inside it and a face dark at its top and foot, lit behind the pet;
+	-- Inner is that face
+	local tt = Kit.tsrTile(b, e.Pet.Rarity, { Corner = 0.16 })
+	local inner = tt.Face
 	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 1, 1 }, inner.ZIndex + 1)
 	local z = b.ZIndex + 4
 	local lock = UITheme.icon(b, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
@@ -101,10 +99,11 @@ local function makeTile(scroll, e, onTap)
 	local name = Kit.text(b, { Name = "PetName", Text = "", Rect = { 0.5, 0.24, 0.88, 0.1 }, ZIndex = z, Stroke = 0.16 })
 	local odds = Kit.text(b, { Name = "Odds", Text = "", Rect = { 0.5, 0.335, 0.8, 0.085 }, ZIndex = z, Stroke = 0.16 })
 	name.Visible, odds.Visible = false, false
-	UITheme.gradText(mut, "Gold")
-	UITheme.gradText(mult, "Cash")
-	UITheme.gradText(name, "White")
-	UITheme.gradText(odds, "Red")
+	-- Day 24: TSR's words are flat colours in one dark teal outline (Kit.TEXT), not pastel gradients on black
+	Kit.textStyle(mut, "Gold")
+	Kit.textStyle(mult, "Cash")
+	Kit.textStyle(name, "Name")
+	Kit.textStyle(odds, "Odds")
 	-- motion: a tile pops in as it is made, lifts under the mouse and sinks under a press
 	UITheme.pop(b, 0.6, 0.3)
 	local lift = Instance.new("UIScale")
@@ -130,8 +129,8 @@ local function makeTile(scroll, e, onTap)
 	b.MouseButton1Up:Connect(function()
 		spring(if over then 1.07 else 1, 3)
 	end)
-	local new = UITheme.pill(b, { Name = "New", Kind = "Red", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
-	local ped = UITheme.pill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Stroke = 0.1, Size = UDim2.fromScale(0.36, 0.2), Position = UDim2.fromScale(0.8, 0.14), ZIndex = z })
+	local new = Kit.tsrPill(b, { Name = "New", Kind = "Pink", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
+	local ped = Kit.tsrPill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Size = UDim2.fromScale(0.36, 0.2), Position = UDim2.fromScale(0.8, 0.14), ZIndex = z })
 	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
 	UITheme.corner(mark, 0.16)
 	local markText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
@@ -141,12 +140,13 @@ local function makeTile(scroll, e, onTap)
 	return {
 		Cell = cell,
 		Button = b,
-		Grad = grad,
+		Tile = tt,
 		Edge = C.Black, -- the border's colour while not selected (paintTile: the modifier's, else the rarity's deep shade)
 		MultText = mult,
 		New = new,
-		Stroke = stroke,
-		Light = light,
+		Stroke = tt.Edge,
+		Light = tt.Light,
+		Line = tt.Line,
 		View = view,
 		Lock = lock,
 		Mut = mut,
@@ -182,7 +182,7 @@ function PetsScreen.Build(body, args, api)
 	local t = d.Tabs
 	local sortW = math.min(t.H * 4.4, t.W * 0.5)
 	local sortH = if d.Touch then math.max(t.H, math.min(d.HH * 0.9, 46)) else t.H -- a full tap on touch
-	local sortBtn = Kit.button(body, { Name = "Sort", Text = "", Kind = "Navy", ZIndex = body.ZIndex + 6,
+	local sortBtn = Kit.button(body, { Name = "Sort", Text = "", Kind = "Navy", TSR = true, ZIndex = body.ZIndex + 6,
 		Rect = { (t.X0 + sortW / 2) / d.W, t.CY / d.H, sortW / d.W, sortH / d.H }, OnActivated = function()
 			S.Sort = S.Sort % #SORTS + 1
 			Kit.Sfx("UIClick")
@@ -191,7 +191,7 @@ function PetsScreen.Build(body, args, api)
 	local modeX0 = t.X0 + sortW + 0.012 * d.PW
 	local modeW = math.max(t.X0 + t.W - modeX0, 1)
 	local modeText = Kit.text(body, { Name = "Mode", Text = "", Color = C.Gold, Rect = { (modeX0 + modeW / 2) / d.W, t.CY / d.H, modeW / d.W, t.H * 0.8 / d.H } })
-	UITheme.gradText(modeText, "Gold")
+	Kit.textStyle(modeText, "Gold")
 
 	---------------------------------------------------------------------------------------------- grid
 	local gridBottom = if d.Phone then 1 - barH - 0.025 else 1
@@ -256,7 +256,7 @@ function PetsScreen.Build(body, args, api)
 		return cx, w
 	end
 	local ebX, ebW = slot(if d.Touch then 0.38 else 0.36)
-	local placeBest = Kit.button(body, { Name = "PlaceBest", Text = "Place Best", Kind = "Lime", ZIndex = zb, Rect = { ebX, by, ebW, barH }, OnActivated = function()
+	local placeBest = Kit.button(body, { Name = "PlaceBest", Text = "Place Best", Kind = "Lime", TSR = true, ZIndex = zb, Rect = { ebX, by, ebW, barH }, OnActivated = function()
 		if S.DeleteMode then
 			S.AskDelete()
 		else
@@ -388,12 +388,13 @@ function PetsScreen.Build(body, args, api)
 		local petTop = if compact then 0.03 + nameH else 0.15
 		local petBottom = tagsY - tagsH / 2 - 0.012
 		el.Name = Kit.text(card.Row("NameRow", 0.02 + nameH / 2, nameH, 0.86, nil, content), { Name = "Name", Rect = { 0.5, 0.5, 1, 1 }, Stroke = 0.14 })
-		UITheme.gradText(el.Name, "White")
+		Kit.textStyle(el.Name, "Name")
 		if not compact then
 			local starRow = card.Row("Stars", 0.122, 0.044, 0.52, nil, content)
-			starRow.BackgroundColor3, starRow.BackgroundTransparency = Color3.fromRGB(8, 10, 16), 0.55
+			starRow.BackgroundColor3, starRow.BackgroundTransparency = Color3.fromRGB(8, 10, 16), 0.3
 			UITheme.corner(starRow, 0.5)
-			el.Stars = Kit.text(starRow, { Name = "Text", Color = C.Gold, Rect = { 0.5, 0.5, 0.9, 0.84 }, Stroke = 0.1 })
+			el.StarRow = starRow -- updateCard tints it the rarity's deep shade (TSR's rows)
+			el.Stars = Kit.textStyle(Kit.text(starRow, { Name = "Text", Rect = { 0.5, 0.5, 0.9, 0.84 }, Stroke = 0.1 }), "Gold")
 		end
 		-- the preview fits the pet to the viewport's height, so the viewport is taller than the pet's band (TSR-05's pet
 		-- fills the card's width); its see-through rest lies under the rows round it
@@ -404,27 +405,27 @@ function PetsScreen.Build(body, args, api)
 			local r = card.Row(name .. "Row", petTop + 0.035, tagsH, 0.44, bx, content)
 			r.Rotation += tilt
 			r.ZIndex = 5
-			return UITheme.pill(r, { Name = name, Kind = kind, Color = if kind then nil else C.White, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
+			return Kit.tsrPill(r, { Name = name, Kind = kind or "Slate", Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 		end
 		el.SizeBadge = if compact then nil else badge("SizeBadge", 0.25, -5, "Gold") -- a phone's card is 190 px wide: the Size line says it
 		el.VariantBadge = badge("VariantBadge", 0.75, 5, nil)
-		el.Rarity = UITheme.pill(card.Row("Tags", tagsY, tagsH, if compact then 0.74 else 0.5, nil, content), { Name = "Rarity", Color = C.White, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
-		UITheme.outline(el.Rarity, { LightAlpha = 0.55 })
+		el.Rarity = Kit.tsrPill(card.Row("Tags", tagsY, tagsH, if compact then 0.74 else 0.5, nil, content), { Name = "Rarity", Kind = "Slate", Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 		-- the stats: one dark glass box, three lines, each with a rocking icon, a small label, a gradient value and a meter
 		local box = card.Row("Stats", (statsTop + statsBottom) / 2, statsH, 0.9, nil, content)
-		box.BackgroundColor3, box.BackgroundTransparency = Color3.fromRGB(8, 10, 18), 0.5
+		box.BackgroundColor3, box.BackgroundTransparency = Color3.fromRGB(8, 10, 18), 0.3
+		el.Box = box -- updateCard tints it the rarity's deep shade: TSR-05's stat rows are the card's hue, darker
 		UITheme.corner(box, 0.1)
-		local statDefs = { { "Money / s", "icon_cash", "Cash", "Lime" }, { "Odds", "icon_luck", "Gold", "Gold" }, { "Size", "icon_pets", "Cyan" } }
+		local statDefs = { { "Money / s", "icon_cash", "Cash", "LimeTSR" }, { "Odds", "icon_luck", "Gold", "Gold" }, { "Size", "icon_pets", "Cyan" } }
 		el.Stats, el.Chips, el.Bars, el.Labels, el.Pips = {}, {}, {}, {}, {}
 		for i, sd in statDefs do
 			local y = (i - 0.5) / #statDefs
 			local row = Kit.box(box, "Row" .. i, { 0.5, y, 0.94, 0.3 }, 1)
 			el.Chips[i] = UITheme.icon(row, sd[2], { Name = "Icon", Size = UDim2.fromScale(0.16, 0.78), Position = UDim2.fromScale(0.07, 0.42), ZIndex = 2 })
 			if not compact then -- a phone's line is the icon and the value: a label would not fit at 12 px
-				el.Labels[i] = Kit.text(row, { Name = "Label", Text = sd[1], Color = Color3.fromRGB(205, 212, 236), XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.3, 0.36, 0.4 }, Stroke = 0.1, ZIndex = 2 })
+				el.Labels[i] = Kit.textStyle(Kit.text(row, { Name = "Label", Text = sd[1], XAlign = Enum.TextXAlignment.Left, Rect = { 0.33, 0.3, 0.36, 0.4 }, Stroke = 0.1, ZIndex = 2 }), "Tag")
 			end
 			el.Stats[i] = Kit.text(row, { Name = "Value", Text = "", XAlign = Enum.TextXAlignment.Right, Rect = if compact then { 0.6, 0.38, 0.78, 0.7 } else { 0.73, 0.36, 0.52, 0.64 }, Stroke = 0.13, ZIndex = 2 })
-			UITheme.gradText(el.Stats[i], sd[3])
+			Kit.textStyle(el.Stats[i], sd[3])
 			if sd[4] then
 				el.Bars[i] = UITheme.progressBar(row, { Name = "Meter", Kind = sd[4], TrackColor = Kit.TSR.Track, Size = UDim2.fromScale(0.84, 0.15), Position = UDim2.fromScale(0.58, 0.87), Stroke = 0.2, ZIndex = 2 })
 			else -- the size ladder: one pip a size, lit up to the pet's
@@ -446,7 +447,7 @@ function PetsScreen.Build(body, args, api)
 		local rowA = card.Row("ButtonsA", row1, bh, 0.9, nil, content)
 		local rowB = card.Row("ButtonsB", row2, bh, 0.9, nil, content)
 		local function cbtn(name, row, col)
-			return (Kit.button(row, { Name = name, Text = "", Kind = "Lime", Rect = { if col == 1 then 0.245 else 0.755, 0.5, 0.48, 1 }, OnActivated = function()
+			return (Kit.button(row, { Name = name, Text = "", Kind = "Lime", TSR = true, Rect = { if col == 1 then 0.245 else 0.755, 0.5, 0.48, 1 }, OnActivated = function()
 				S.CardAction(name)
 			end }))
 		end
@@ -479,9 +480,14 @@ function PetsScreen.Build(body, args, api)
 		end
 		local pet, def = e.Pet, e.Def
 		local rarity = pet.Rarity or (def and def.Rarity) or "Common"
-		local rc = Kit.rarityColor(rarity)
 		-- the card is the pet's rarity: a deeper fill than a tile, so the white text keeps its ground; walls in its deep shade
-		card.Paint(Kit.raritySeq(rarity, 0.35, true), UITheme.shade(rc, -0.62))
+		-- Day 24: TSR-05's card, dark at the top and foot and bright behind the pet, its rows the hue's deep shade
+		local tone = Kit.tsrTone(rarity)
+		card.Paint(tone.Card, tone.Edge)
+		el.Box.BackgroundColor3 = tone.Deep
+		if el.StarRow then
+			el.StarRow.BackgroundColor3 = tone.Deep
+		end
 		el.Name.Text = (if pet.Locked then "🔒 " else "") .. (if def then def.Name else tostring(pet.SpeciesId))
 		if el.Stars then
 			el.Stars.Text = Kit.stars(rarity)
@@ -491,7 +497,7 @@ function PetsScreen.Build(body, args, api)
 		local oneIn = tonumber(pet.OneIn)
 		local shownIn = if oneIn and oneIn > 0 then LuckMath.ShownOneIn(oneIn, pet) else nil
 		local income = petIncome(pet, S.IndexCount or 0)
-		el.Rarity.BackgroundColor3 = UITheme.readable(rc)
+		Kit.tsrPillPaint(el.Rarity, nil, UITheme.readable(tone.Hue))
 		el.Rarity.Label.Text = string.upper(rarity)
 		local st = pet.SizeTier or "Normal"
 		if el.SizeBadge then
@@ -501,7 +507,7 @@ function PetsScreen.Build(body, args, api)
 		local mdef = PetsConfig.Mutations[mutName]
 		el.VariantBadge.Visible = mutName ~= "None" and mdef ~= nil
 		if mdef then
-			el.VariantBadge.BackgroundColor3 = UITheme.readable(mdef.Color)
+			Kit.tsrPillPaint(el.VariantBadge, nil, UITheme.readable(mdef.Color))
 			el.VariantBadge.Label.Text = string.upper(PetsConfig.MutLabel(mutName)) .. " " .. tostring(mdef.IncomeMult) .. "x"
 		end
 		-- the meters: this pet's share of your best earner (root scale, so a small earner still shows), and its odds on
@@ -516,7 +522,7 @@ function PetsScreen.Build(body, args, api)
 		local isBest = best > 0 and income >= best
 		if el.Labels[1] then
 			el.Labels[1].Text = if isBest then "Best earner" else "Money / s"
-			el.Labels[1].TextColor3 = if isBest then C.Gold else Color3.fromRGB(205, 212, 236)
+			el.Labels[1].TextColor3 = if isBest then Kit.TEXT.Gold[1] else Kit.TEXT.Tag[1]
 		end
 		local function pip(k)
 			local z = PetsConfig.Sizes[PetsConfig.SizeOrder[k]]
@@ -585,11 +591,11 @@ function PetsScreen.Build(body, args, api)
 		local key = table.concat({ tostring(pet.SpeciesId), pet.Rarity or "", pet.SizeTier or "Normal", pet.MutMod or "None" }, ":")
 		if t.Key ~= key then
 			t.Key = key
-			t.Grad.Color = Kit.raritySeq(pet.Rarity, 0, true)
+			local tone = Kit.tsrTilePaint(t.Tile, pet.Rarity)
 			t.PetName.Text = if e.Def then e.Def.Name else tostring(pet.SpeciesId)
 			local oneIn = tonumber(pet.OneIn)
 			t.Odds.Text = if oneIn and oneIn > 0 then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) else ""
-			t.Edge = UITheme.shade(Kit.rarityColor(pet.Rarity), -0.55)
+			t.Edge = tone.Edge
 			local st = pet.SizeTier or "Normal"
 			t.Mut.Visible = st ~= "Normal" and sizeWord
 			t.Mut.Text = string.upper(st)
@@ -600,6 +606,9 @@ function PetsScreen.Build(body, args, api)
 			if t.Moded then -- a dark modifier (Midnight) is lifted so its border still reads on a dark fill
 				t.Edge = if mdef.Color.R + mdef.Color.G + mdef.Color.B < 0.9 then mdef.Color:Lerp(C.White, 0.3) else mdef.Color
 			end
+			-- Day 24: the edge is TSR's thin one, so a modifier also colours the line inside the bezel
+			t.Line.Color = if t.Moded then t.Edge else C.White
+			t.Line.Transparency = if t.Moded then 0 else 0.55
 			if t.Pictured then -- species / size / mutation changed: redraw the picture
 				t.View:ClearAllChildren()
 				t.Pictured = false
@@ -621,7 +630,7 @@ function PetsScreen.Build(body, args, api)
 		local selected = S.Selected == e.Uid
 		t.Selected = selected
 		t.Stroke.Color = if selected then C.White else t.Edge
-		t.Light.Transparency = if selected then 0 else 0.5
+		t.Light.Transparency = if selected then 0 else 1
 		local deletable = not pet.Locked and not e.Slot
 		if S.DeleteMode then
 			t.Mark.Visible = S.Marked[e.Uid] == true or not deletable
@@ -1018,6 +1027,7 @@ function PetsScreen.Build(body, args, api)
 		for _, t in tiles do
 			if t.Rainbow and not t.Selected then
 				t.Stroke.Color = Color3.fromHSV(hue, 0.7, 1)
+				t.Line.Color = t.Stroke.Color
 			end
 		end
 	end))

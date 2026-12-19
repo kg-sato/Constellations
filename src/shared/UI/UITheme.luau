@@ -532,8 +532,64 @@ function UITheme.tubeSeq(pair)
 	})
 end
 
+-- Day 24 (owner, 2026-12-18: "Their buttons are especially clean"): Tap Simulator REBORN's button, measured on TSR-05
+-- (Equip Best, Equip, Delete, X), TSR-02 (price, +) and TSR-04 (day pills): a bright face lit from the top (lime
+-- #D3FF00 over #6DFF00), NO gloss band and NO white line inside, a dark edge in the face's own deep hue (#0C5800 on lime,
+-- #780000 on the pink-red Delete) 4-5 px round it and 7-10 px under it (the lip), and white text outlined in that edge
+-- colour. kind -> { top, bottom, edge, lip (default the edge) }; a kind not listed takes its UITheme.Gradients pair on
+-- the look's edge (Navy, Ghost: the glass chrome).
+UITheme.TSRButton = {
+	Lime = { hex("#D3FF00"), hex("#6DFF00"), hex("#0C5800") },
+	Red = { hex("#FF0C4D"), hex("#FE0476"), hex("#780000") },
+	Close = { hex("#FD6A5F"), hex("#F13432"), hex("#70000A"), hex("#BC121A") },
+	Gold = { hex("#FFD600"), hex("#FFA700"), hex("#7A3D00") },
+	Sky = { hex("#0AB4FF"), hex("#1892FF"), hex("#06307A") },
+	Orange = { hex("#FF9300"), hex("#FF7C00"), hex("#7A2A00") },
+	Purple = { hex("#CF5CFF"), hex("#9B2BFF"), hex("#3E0B78") },
+	Pink = { hex("#FF3844"), hex("#FF1077"), hex("#78001E") },
+	Slate = { hex("#BAC8CD"), hex("#8B9298"), hex("#3D4957") }, -- UI-08's CLAIMED grey
+}
+UITheme.TSRButton.LimeTSR = UITheme.TSRButton.Lime
+function UITheme.tsrButtonPal(kind)
+	local p = UITheme.TSRButton[kind or "Lime"]
+	if p then
+		return p
+	end
+	local g = UITheme.Gradients[kind or ""] or UITheme.Gradients.Lime
+	return { g[1], g[2], UITheme.Look.Edge or hex("#0B2A6B") }
+end
+-- the face top to bottom, then the lip in the edge's colour (the press slides it as candySeq's)
+function UITheme.tsrSeq(p)
+	local lip = p[4] or p[3]
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, p[1]),
+		ColorSequenceKeypoint.new(UITheme.LIP, p[2]),
+		ColorSequenceKeypoint.new(UITheme.LIP + 0.005, lip),
+		ColorSequenceKeypoint.new(1, lip),
+	})
+end
+-- repaint a TSR button (candyButton o.TSR) to a kind: face, edge and the label's outline
+function UITheme.tsrPaint(b, kind)
+	local p = UITheme.tsrButtonPal(kind)
+	local g = b:FindFirstChildOfClass("UIGradient")
+	if g then
+		g.Color = UITheme.tsrSeq(p)
+	end
+	local edge = b:FindFirstChild("OutlineDark")
+	if edge then
+		edge.Color = p[3]
+	end
+	local l = b:FindFirstChild("Label")
+	local s = l and l:FindFirstChildOfClass("UIStroke")
+	if s then
+		s.Color = p[3]
+	end
+	b:SetAttribute("Kind", kind)
+end
+
 -- Candy button. o: Name, Text, Kind ("Lime" | "Gold" | "Sky" | "Red" | "Slate" | any UITheme.Gradients key), Size,
--- Position, ZIndex, LayoutOrder, Stroke, Corner, Tile, OnActivated (fn). Returns the TextButton (child "Label").
+-- Position, ZIndex, LayoutOrder, Stroke, Corner, Tile, OnActivated (fn), TSR (true: the Day 24 TSR button above, a
+-- Kind from UITheme.TSRButton). Returns the TextButton (child "Label").
 -- UI LOCK: an icon button has ONE look, o.Tile: the dark glass square of the HUD (TFA-01 / TFA-19, measured on a
 -- 143 px button: a 4 px near-black edge, 85 % dark fill, a 3 px light ring 6 px inside it). The caller puts the icon on
 -- it and moves the label onto its bottom edge. The Day 7 bare-icon switch (Flags.IconPlates, o.Bare, o.Plain) is gone:
@@ -558,6 +614,7 @@ function UITheme.candyButton(parent, o)
 	b.ZIndex = o.ZIndex or 3
 	b.LayoutOrder = o.LayoutOrder or 0
 	local pair = UITheme.Gradients[o.Kind or "Lime"] or UITheme.Gradients.Lime
+	local tsr = o.TSR == true and not tile
 	if not tile then
 		UITheme.gradient(b, pair, 90).Color = UITheme.candySeq(pair)
 		b:SetAttribute("Candy", true)
@@ -573,6 +630,10 @@ function UITheme.candyButton(parent, o)
 		local ring = UITheme.frame(b, { Name = "Rim", Transparency = 1, Size = UDim2.fromScale(0.86, 0.86), ZIndex = b.ZIndex })
 		UITheme.corner(ring, math.max(corner - 0.07, 0) / 0.86)
 		UITheme.stroke(ring, 0.025, UITheme.Colors.White, Enum.ApplyStrokeMode.Border).Transparency = 1
+	elseif tsr then
+		-- Day 24: TSR's edge is the face's deep hue, about 4 px at 1080p, with no light line or gloss inside it
+		UITheme.outline(b, { LightAlpha = 0, Share = 0.0042 })
+		b:SetAttribute("TSR", true)
 	else
 		-- Day 21 (owner: "black borders ... without the white middle just does not look clean"): a dark band outside and a
 		-- light line inside the face (UITheme.outline), was a 0.05 black stroke; the lip comes from the gradient (Day 5)
@@ -581,6 +642,9 @@ function UITheme.candyButton(parent, o)
 	end
 	-- the label sits in the middle of the face (the top 84 %), not of the whole button
 	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
+	if tsr then
+		UITheme.tsrPaint(b, o.Kind or "Lime")
+	end
 	b.Parent = parent
 	if UITheme.pressFx then
 		UITheme.pressFx(b)
@@ -1350,7 +1414,8 @@ end
 -- chunky red X sized by the caller (v0 closeButton is fixed at 9 % of the panel, too small on phones)
 function UITheme.closeX(parent, o)
 	o = o or {}
-	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = "Red", Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.2, Stroke = 0.055, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
+	-- o.TSR (Day 24): TSR-05's X, coral over a red lip on a deep red edge (UITheme.TSRButton.Close)
+	local b = UITheme.candyButton(parent, { Name = o.Name or "Close", Text = "X", Kind = if o.TSR then "Close" else "Red", TSR = o.TSR, Size = o.Size or UDim2.fromScale(0.1, 0.1), Position = o.Position, ZIndex = o.ZIndex, Corner = 0.2, Stroke = 0.055, TextStroke = 0.1, Anchor = o.Anchor, AnchorReason = o.AnchorReason, OnActivated = o.OnActivated })
 	UITheme.aspect(b, 1)
 	return b
 end
@@ -1592,6 +1657,9 @@ UITheme.GradText = {
 	Cash = { Color3.fromRGB(200, 255, 140), Color3.fromRGB(55, 205, 70) },
 	Red = { Color3.fromRGB(255, 170, 120), Color3.fromRGB(240, 50, 60) },
 	White = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 218, 245) },
+	-- Day 24: TSR-05's "Pets" title, #0EE2F1 over #15C2F6 across the glyphs (the box is taller than they are, so the ends
+	-- are pushed out to land those colours on the letters)
+	Title = { Color3.fromRGB(12, 237, 239), Color3.fromRGB(23, 183, 248) },
 }
 function UITheme.gradText(label, pair)
 	pair = if type(pair) == "string" then UITheme.GradText[pair] else pair

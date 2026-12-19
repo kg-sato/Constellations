@@ -3,3 +3,4 @@
 One line per ask: `- [ ] ask — status — next step`. Status is asked, in progress, review (done, waiting for the owner) or done (tick the box too). Canvas Studio shows this list in the feature's section and adds a "Needs edit" line when the owner marks a card.
 
 - [ ] "I also still cant scroll through the index" — review — Owner: check v3-index-scrolled-pc, and scroll it in Play
+- [ ] Day 24: "I also want that sort of thing to be done on the index. It looks too generic" — review — UI-08's light boxes (pale well, white section cards and detail box with dark words, blue rewards box with white tiles) and the Pets screen's TSR tiles; unreached sections stay under the dark cover; built and captured in Play (ui_probe 0 on PC and phone). Owner: check v4-index-pc, v4-index-phone and v4-vs-ui08 (ours left, UI-08 right)

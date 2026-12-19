@@ -266,10 +266,11 @@ function ScreenManager.Open(name, args)
 		title.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"): was -5; TSR-05's stands upright too
 	end
 	if UITheme.shadowText then
-		UITheme.shadowText(title, { Offset = 0.03, Alpha = 0.2 }) -- Day 21 (owner: shadows on top of UIs overwhelming): was 0.06 / 0.55
+		-- Day 24: TSR's title shadow is a dark blue copy just under it (TSR-05 #153F6D), not a black one
+		UITheme.shadowText(title, { Offset = 0.03, Alpha = if tsr then 0.3 else 0.2, Color = if tsr then Color3.fromRGB(21, 63, 109) else nil }) -- Day 21 (owner: shadows on top of UIs overwhelming): was 0.06 / 0.55
 	end
 	if tsr and UITheme.gradText then
-		UITheme.gradText(title, "Cyan")
+		UITheme.gradText(title, "Title")
 	end
 	local xk = if small then math.clamp(UITheme.TOUCH_PX / topPx, 0.82, 0.96) else 0.82 -- a full 46 px tap on a phone's 52 px bar
 	local xs = topPx * xk / winW
@@ -282,6 +283,7 @@ function ScreenManager.Open(name, args)
 	holder.Rotation = xTurn
 	local entry
 	local closeBtn = UITheme.closeX(holder, {
+		TSR = tsr, -- Day 24: TSR-05's X (coral on a red lip, deep red edge, no gloss)
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = holder.ZIndex + 1,
 		OnActivated = function()

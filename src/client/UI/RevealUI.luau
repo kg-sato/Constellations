@@ -50,7 +50,14 @@ local BOOST_H = 0.11 -- boost chip row height (Day 16: 0.09 of the lower summary
 -- Day 23: the popups' navy boxes and pills are the window chrome's (UITheme.Look, read when each is built)
 local NEW_PAIR = { Color3.fromRGB(255, 122, 162), Color3.fromRGB(240, 34, 79) }
 local NEW_TILT = 8
-local BACK_TILT = -2.5 -- the darker plate behind a pet's name plate
+-- Day 24 (owner, 2026-12-18: "The unlock look ... doesnt really fit ... make it more clean like tap simulator
+-- reborn"): the plate behind a name plate is its foot now, straight under it in the plate's deep hue (TSR's buttons
+-- and cards stand on a darker lip); it was a black plate turned -2.5 degrees, one more edge beside the plate's own
+local BACK_TILT = 0
+-- the one ink of every name and value (ScreenKit Kit.INK: TSR-05's #003546)
+local INK = Color3.fromRGB(0, 53, 70)
+-- TSR-01's popup title "Updates": gold #FFC900 over #FFB500 on a near-black outline
+local TITLE_GOLD = { Color3.fromRGB(255, 214, 0), Color3.fromRGB(255, 174, 0) }
 
 local gui = nil
 local el = {}
@@ -119,12 +126,13 @@ end
 
 -- a dark pill that hugs its text. The label keeps a fixed box on `holder`, so its text size never depends on the pill;
 -- the pill's width follows the text. Returns (holder, label): pop or turn the holder.
+-- Day 24: TSR-01's "Dec 13" pill, one dark colour (fillCard gives it the card's deep hue) inside a white edge, white
+-- words outlined in the pill's own colour
 local function tag(parent, name, pos, size, z)
 	local holder = UITheme.frame(parent, { Name = name, Transparency = 1, Size = size, Position = pos, ZIndex = z })
-	local pill = UITheme.frame(holder, { Name = "Pill", Color = C.White, ZIndex = 1 })
-	UITheme.gradient(pill, UITheme.Look.Well, 90)
-	UITheme.corner(pill, 0.4)
-	UITheme.outline(pill, { Dark = UITheme.Look.Edge, LightAlpha = 0.16 })
+	local pill = UITheme.frame(holder, { Name = "Pill", Color = UITheme.Look.Edge, ZIndex = 1 })
+	UITheme.corner(pill, 0.5)
+	UITheme.outline(pill, { Dark = C.White, LightAlpha = 0, Share = 0.0026 })
 	local label = UITheme.label(holder, { Name = "Text", Text = "", Size = UDim2.fromScale(1, 0.66), ZIndex = 2, Stroke = 0.1 })
 	local function fit()
 		local hw, hh = holder.AbsoluteSize.X, holder.AbsoluteSize.Y
@@ -163,28 +171,30 @@ local function makeCard(cardName)
 	c.Card = card
 	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 1 })
 	c.CardBody = body
-	c.Back = UITheme.frame(body, { Name = "Back", Color = C.Black, Size = UDim2.fromScale(0.95, 0.66), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 1 })
+	-- Day 24: the foot (Back) is the plate's own shape a little lower, in its deep hue: one solid tile with a lip
+	c.Back = UITheme.frame(body, { Name = "Back", Color = C.Black, Size = UDim2.fromScale(0.93, 0.62), Position = UDim2.fromScale(0.5, 0.555), ZIndex = 1 })
 	UITheme.corner(c.Back, 0.3)
 	local plate = UITheme.frame(body, { Name = "Plate", Color = C.White, Size = UDim2.fromScale(0.93, 0.62), Position = UDim2.fromScale(0.5, 0.52), ZIndex = 2 })
 	c.PlateGrad = UITheme.gradient(plate, { C.White, C.White }, 90)
 	UITheme.corner(plate, 0.3)
-	c.Edge = UITheme.outline(plate, { LightAlpha = 0.6 })
-	UITheme.rays(plate, { Alpha = 0.28, Size = 0.96, ZIndex = 1 }) -- as tall as the plate, in its middle: nothing to clip
-	UITheme.gloss(plate, 0.16)
+	-- the one edge, the deep hue, no light line and no gloss band (TSR's tiles and buttons)
+	c.Edge = UITheme.outline(plate, { LightAlpha = 0, Share = 0.0036 })
+	UITheme.rays(plate, { Alpha = 0.2, Size = 0.96, ZIndex = 1 }) -- as tall as the plate, in its middle: nothing to clip
 	c.Sheen = sheenOn(plate, 0.3)
 	c.Name = UITheme.label(plate, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.9, 0.62), ZIndex = 4, Stroke = 0.13 })
 	c.NameStroke = c.Name:FindFirstChildOfClass("UIStroke")
 	c.Tag, c.Small = tag(body, "Rarity", UDim2.fromScale(0.3, 0.2), UDim2.fromScale(0.52, 0.21), 6)
 	c.Small.RichText = true
-	c.Tag.Rotation = -4
 	c.Odds, c.PillText = tag(body, "Odds", UDim2.fromScale(0.5, 0.85), UDim2.fromScale(0.5, 0.21), 6)
-	UITheme.gradText(c.PillText, "Gold")
-	local new = UITheme.pill(body, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.17, 0.25), Position = UDim2.fromScale(0.9, 0.2), ZIndex = 10, Visible = false, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
-	UITheme.gradient(new, NEW_PAIR, 90)
-	UITheme.outline(new, { LightAlpha = 0.55 })
+	c.PillText.TextColor3 = Color3.fromRGB(252, 228, 84) -- the stat card's gold (Kit.TEXT.Gold)
+	local K = kit()
+	-- TSR-01's NEW: hot pink-red on a deep edge, turned
+	local new = if K then K.tsrPill(body, { Name = "New", Kind = "Pink", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.25), Position = UDim2.fromScale(0.9, 0.2), ZIndex = 10, Visible = false, Corner = 0.3, TextStroke = 0.12 })
+		else UITheme.pill(body, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.17, 0.25), Position = UDim2.fromScale(0.9, 0.2), ZIndex = 10, Visible = false, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
 	new.Rotation = NEW_TILT
 	c.New = new
-	c.Count = UITheme.pill(body, { Name = "Count", Color = UITheme.Look.Well[2], Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
+	c.Count = if K then K.tsrPill(body, { Name = "Count", Kind = "Navy", Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false })
+		else UITheme.pill(body, { Name = "Count", Color = UITheme.Look.Well[2], Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
 	return c
 end
 
@@ -345,20 +355,21 @@ local function build()
 	el.MsPanel = mp
 	el.MsScale = Instance.new("UIScale")
 	el.MsScale.Parent = mp
-	el.MsBack = UITheme.frame(mp, { Name = "Back", Color = C.Black, ZIndex = 1 })
-	UITheme.corner(el.MsBack, 0.09)
-	local box = UITheme.frame(mp, { Name = "Box", Color = C.White, ZIndex = 2 })
+	-- Day 24 (owner: the unlock look "doesnt really fit ... make it more clean"): the box is the windows' own glass
+	-- panel (UITheme.Look) with their edge and a soft shadow; the black plate turned behind it is gone (MsBack stays
+	-- as an empty frame for the code that still moves it)
+	el.MsBack = UITheme.frame(mp, { Name = "Back", Color = C.Black, Transparency = 1, ZIndex = 1 })
+	local L = UITheme.Look
+	local box = UITheme.glass(mp, { Name = "Box", ZIndex = 2, Corner = 0.08, Alpha = L.Alpha, Tint = L.Panel, Lift = L.Lift, Sink = L.Sink })
 	el.MsBox = box
-	UITheme.gradient(box, UITheme.Look.Box, 90)
-	UITheme.corner(box, 0.08)
-	UITheme.outline(box, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
+	UITheme.outline(box, { Dark = L.Edge, LightAlpha = L.Light })
+	UITheme.shadow(box, { Alpha = 0.32 })
 	local banner = UITheme.frame(mp, { Name = "Banner", Color = C.White, Size = UDim2.fromScale(0.93, 0.4), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 3 })
 	el.MsBanner = banner
 	el.MsBannerGrad = UITheme.gradient(banner, { C.White, C.White }, 90)
 	UITheme.corner(banner, 0.14)
-	UITheme.outline(banner, { LightAlpha = 0.6 })
-	UITheme.rays(banner, { Alpha = 0.34, Size = 0.98, Spin = 26, ZIndex = 1 }) -- as tall as the banner: inside its round corners
-	UITheme.gloss(banner, 0.14)
+	el.MsBannerEdge = UITheme.outline(banner, { LightAlpha = 0, Share = 0.003 }) -- ShowMilestone: the section's deep hue
+	UITheme.rays(banner, { Alpha = 0.3, Size = 0.98, Spin = 26, ZIndex = 1 }) -- as tall as the banner: inside its round corners
 	-- the winged crest: its own holder (it drops in), the wings behind the medal (they unfold)
 	local crest = UITheme.frame(mp, { Name = "Crest", Transparency = 1, Size = UDim2.fromScale(0.5, 0.36), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 4 })
 	el.MsCrest = crest
@@ -387,29 +398,35 @@ local function build()
 	el.MsNumeral = UITheme.label(medal, { Name = "Numeral", Text = "II", Size = UDim2.fromScale(0.66, 0.56), ZIndex = 3, Stroke = 0.12 })
 	el.MsNumeral:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(122, 60, 8)
 	UITheme.gradText(el.MsNumeral, { C.White, Color3.fromRGB(255, 233, 168) })
+	-- TSR-01's title: upright, saturated gold on a near-black outline, over the box's top left corner
 	el.MsTitle = UITheme.label(mp, { Name = "Title", Text = "Section Unlocked!", Size = UDim2.fromScale(0.74, 0.13), Position = UDim2.fromScale(0.34, 0.012), ZIndex = 6, Stroke = 0.15 })
-	el.MsTitle.Rotation = -3
-	el.MsTitle:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(58, 28, 5)
-	UITheme.gradText(el.MsTitle, "Gold")
-	local msNew = UITheme.pill(mp, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.2, 0.1), Position = UDim2.fromScale(0.94, 0.03), ZIndex = 7, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
-	UITheme.gradient(msNew, NEW_PAIR, 90)
-	UITheme.outline(msNew, { LightAlpha = 0.55 })
+	el.MsTitle:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(9, 11, 19)
+	UITheme.gradText(el.MsTitle, TITLE_GOLD)
+	local K = kit()
+	local msNew = if K then K.tsrPill(mp, { Name = "New", Kind = "Pink", Text = "NEW!", Size = UDim2.fromScale(0.2, 0.1), Position = UDim2.fromScale(0.94, 0.03), ZIndex = 7, Corner = 0.3, TextStroke = 0.12 })
+		else UITheme.pill(mp, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.2, 0.1), Position = UDim2.fromScale(0.94, 0.03), ZIndex = 7, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
 	msNew.Rotation = NEW_TILT
 	el.MsNew = msNew
+	-- the section's name: white in the one ink (TSR-01's "Christmas World" is white on a dark outline)
 	el.MsName = UITheme.label(mp, { Name = "ZoneName", Text = "", Size = UDim2.fromScale(0.9, 0.125), Position = UDim2.fromScale(0.5, 0.53), ZIndex = 5, Stroke = 0.13 })
 	el.MsNameStroke = el.MsName:FindFirstChildOfClass("UIStroke")
-	UITheme.gradText(el.MsName, { C.White, C.White })
+	if el.MsNameStroke then
+		el.MsNameStroke.Color = INK
+	end
 	el.MsRewards = {}
 	for i = 1, 3 do
 		local chip = UITheme.frame(mp, { Name = "Reward" .. i, Color = C.White, Size = UDim2.fromScale(0.76, 0.092), Position = UDim2.fromScale(0.5, 0.56 + i * 0.106), ZIndex = 5, Visible = false })
 		UITheme.gradient(chip, UITheme.Look.Well, 90)
+		chip.BackgroundTransparency = UITheme.Look.WellAlpha or 0 -- the glass's own well (TSR-01's lower cards: no strokes)
 		UITheme.corner(chip, 0.34)
-		UITheme.outline(chip, { Dark = UITheme.Look.Edge, LightAlpha = 0.13 })
+		UITheme.outline(chip, { Dark = UITheme.Look.Edge, LightAlpha = 0, Share = 0.002 })
 		local dot = UITheme.frame(chip, { Name = "Dot", Color = C.White, Size = UDim2.fromScale(0.42, 0.42), Position = UDim2.fromScale(0.07, 0.5), ZIndex = 2 })
 		dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		UITheme.corner(dot, 0.5)
 		UITheme.gradient(dot, { C.White, C.White }, 90)
-		UITheme.label(chip, { Name = "Label", Text = "", Size = UDim2.fromScale(0.8, 0.64), Position = UDim2.fromScale(0.54, 0.5), ZIndex = 2, Stroke = 0.1 })
+		local cl = UITheme.label(chip, { Name = "Label", Text = "", Size = UDim2.fromScale(0.8, 0.64), Position = UDim2.fromScale(0.54, 0.5), ZIndex = 2, Stroke = 0.1 })
+		cl.TextColor3 = Color3.fromRGB(228, 252, 252) -- TSR's label white (Kit.TEXT.Tag), in the one ink
+		cl:FindFirstChildOfClass("UIStroke").Color = INK
 		el.MsRewards[i] = chip
 	end
 
@@ -689,16 +706,27 @@ local function fillCard(c, rolledPet, i, n)
 	table.insert(words, tinted(string.upper(rarName), UITheme.shade(rar.Color, 0.2)))
 	c.Small.Text = table.concat(words, " ")
 	-- everything on the plate is the rarity's own colour family; the name's deep outline carries it on a pale fill
+	-- Day 24: the Pets tiles' TSR colours (Kit.tsrTone): the bright bezel colour as the plate, its deep hue as the edge,
+	-- the foot and the tags; the name white in the one ink
 	local base = rar.Color
-	local deep = UITheme.shade(base, -0.74)
 	local Kit = kit()
-	c.PlateGrad.Color = if Kit then Kit.raritySeq(rarName, 0.2, true) else ColorSequence.new(UITheme.shade(base, 0.36), base) -- the Pets tiles' fill
-	c.Back.BackgroundColor3 = UITheme.shade(base, -0.66)
-	c.Edge.Color = UITheme.shade(base, -0.86)
-	if c.NameStroke then
-		c.NameStroke.Color = deep
+	local tone = if Kit then Kit.tsrTone(rarName) else nil
+	local deep = if tone then tone.Edge else UITheme.shade(base, -0.74)
+	c.PlateGrad.Color = if tone then tone.Rim else ColorSequence.new(UITheme.shade(base, 0.36), base)
+	c.Back.BackgroundColor3 = deep
+	c.Edge.Color = deep
+	c.Tag.Pill.BackgroundColor3 = deep
+	c.Odds.Pill.BackgroundColor3 = deep
+	for _, l in { c.Small, c.PillText } do
+		local st = l:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = deep
+		end
 	end
-	UITheme.gradText(c.Name, { C.White, UITheme.shade(base, 0.8) })
+	if c.NameStroke then
+		c.NameStroke.Color = INK
+	end
+	c.Name.TextColor3 = C.White
 	c.Name.Text = string.upper(if def then def.Name else tostring(rolledPet.SpeciesId or "???"))
 
 	-- Day 17 (owner: "Too much bulk ... it should only say the rarity and chances"): no income or multiplier on the card,
@@ -1309,13 +1337,9 @@ function RevealUI.ShowMilestone(reward)
 	local accent = if zone and zone.Colors and zone.Colors.Accent then zone.Colors.Accent else C.Gold
 	local light, deep = UITheme.shade(accent, 0.6), UITheme.shade(accent, -0.74)
 	el.MsBannerGrad.Color = ColorSequence.new(light, accent)
-	el.MsBack.BackgroundColor3 = deep
+	el.MsBannerEdge.Color = deep
 	el.MsNumeral.Text = NUMERALS[z] or tostring(z)
 	el.MsName.Text = string.upper(tostring(reward.Name or UIText.zoneName(z)))
-	UITheme.gradText(el.MsName, { C.White, UITheme.shade(accent, 0.7) })
-	if el.MsNameStroke then
-		el.MsNameStroke.Color = deep
-	end
 	local lines = {}
 	for part in string.gmatch(UIText.breakthrough(reward), "[^,]+") do
 		table.insert(lines, (string.gsub(part, "^%s+", "")))
@@ -1342,7 +1366,6 @@ function RevealUI.ShowMilestone(reward)
 	for _, g in rest do
 		g.Visible = calm
 	end
-	el.MsBack.Rotation = -3
 	for _, w in el.MsWings do
 		w.Label.Size, w.Label.Position, w.Label.Rotation = w.Size, w.Position, w.Turn
 	end
@@ -1359,9 +1382,6 @@ function RevealUI.ShowMilestone(reward)
 			end
 		end)
 	end
-	UITheme.pop(el.MsBack, 0.6, 0.3)
-	el.MsBack.Rotation = -12
-	TweenService:Create(el.MsBack, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = -3 }):Play()
 	UITheme.pop(el.MsBox, 0.6, 0.34)
 	UITheme.pop(el.MsBanner, 0.6, 0.36)
 	at(0.12, function()

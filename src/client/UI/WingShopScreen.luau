@@ -90,6 +90,7 @@ function WingShopScreen.Build(body, _args, api)
 			Name = "Action",
 			Text = "",
 			Kind = "Slate",
+			TSR = true, -- Day 24: Tap Simulator REBORN's clean button (UITheme.TSRButton)
 			Rect = { T[8], by, btnW, bh },
 			ZIndex = card.ZIndex + 3,
 			OnActivated = function()
