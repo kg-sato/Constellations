@@ -283,5 +283,55 @@
   "file": "ui_cloud_bank.png",
   "name": "ui_cloud_bank",
   "use": "Daily sky's cloud sea, 1024 x 256, wraps left to right for ScaleType Tile (tools/ui_daily_clouds.py)."
+ },
+ {
+  "file": "ui_daily_sky.png",
+  "name": "ui_daily_sky",
+  "use": "Daily sky: painted scene, floating temple islands over a cloud sea, sunbeams, feathers; 1024 x 316 for the PC panel, phones crop (tools/ui_daily_art.py, Figma AI raw in figma_raw/daily3)."
+ },
+ {
+  "file": "icon_cash_fan.png",
+  "name": "icon_cash_fan",
+  "use": "Daily reward day 1: a fan of three green bills (tools/ui_daily_art.py, one six-step cash sheet)."
+ },
+ {
+  "file": "icon_cash_stack.png",
+  "name": "icon_cash_stack",
+  "use": "Daily reward day 2: a banded stack of green bills with a coin."
+ },
+ {
+  "file": "icon_cash_stacks.png",
+  "name": "icon_cash_stacks",
+  "use": "Daily reward day 3: three stacks of green bills with two coins."
+ },
+ {
+  "file": "icon_cash_heap.png",
+  "name": "icon_cash_heap",
+  "use": "Daily reward day 4: a pyramid of bill stacks with gold coins."
+ },
+ {
+  "file": "icon_cash_sack.png",
+  "name": "icon_cash_sack",
+  "use": "Daily reward day 5: a green money sack tied with gold rope."
+ },
+ {
+  "file": "icon_cash_hoard.png",
+  "name": "icon_cash_hoard",
+  "use": "Daily reward day 6: an overflowing money sack spilling bills and gold coins."
+ },
+ {
+  "file": "art_chest_wood.png",
+  "name": "art_chest_wood",
+  "use": "Daily Island Chest card, hourly: wooden chest at 512 px, no baked shadow, width/height 1.028 (tools/ui_daily_art.py)."
+ },
+ {
+  "file": "art_chest_silver.png",
+  "name": "art_chest_silver",
+  "use": "Daily Island Chest card, 6 hours: winged silver chest at 512 px, no baked shadow, width/height 1.380."
+ },
+ {
+  "file": "art_chest_gold.png",
+  "name": "art_chest_gold",
+  "use": "Daily Island Chest card, daily: winged gold chest at 512 px, no baked shadow, width/height 1.202."
  }
 ]
