@@ -1,0 +1,1634 @@
+<!--CONTROLS
+{
+ "b1": {
+  "type": "range",
+  "label": "Beat 1: At the spawn, facing the pad",
+  "min": 0.6,
+  "max": 6.0,
+  "step": 0.05,
+  "value": 2.0,
+  "unit": "s"
+ },
+ "b2": {
+  "type": "range",
+  "label": "Beat 2: Turns toward pen 1",
+  "min": 0.48,
+  "max": 4.8,
+  "step": 0.05,
+  "value": 1.6,
+  "unit": "s"
+ },
+ "b3": {
+  "type": "range",
+  "label": "Beat 3: Walks to pen 1's gate",
+  "min": 0.72,
+  "max": 7.2,
+  "step": 0.05,
+  "value": 2.4,
+  "unit": "s"
+ },
+ "b4": {
+  "type": "range",
+  "label": "Beat 4: Opens the Pets menu",
+  "min": 0.48,
+  "max": 4.8,
+  "step": 0.05,
+  "value": 1.6,
+  "unit": "s"
+ },
+ "b5": {
+  "type": "range",
+  "label": "Beat 5: Reduced Motion on",
+  "min": 0.42,
+  "max": 4.2,
+  "step": 0.05,
+  "value": 1.4,
+  "unit": "s"
+ },
+ "b6": {
+  "type": "range",
+  "label": "Beat 6: Looks around at the gate",
+  "min": 0.6,
+  "max": 6.0,
+  "step": 0.05,
+  "value": 2.0,
+  "unit": "s"
+ },
+ "speed": {
+  "type": "range",
+  "label": "Playback speed",
+  "min": 0.25,
+  "max": 2,
+  "step": 0.05,
+  "value": 1,
+  "unit": "x"
+ },
+ "amp": {
+  "type": "range",
+  "label": "Motion amount",
+  "min": 0.3,
+  "max": 1.6,
+  "step": 0.05,
+  "value": 1,
+  "unit": "x"
+ },
+ "loose": {
+  "type": "range",
+  "label": "Spring looseness (ears, tail, accessory)",
+  "min": 0.5,
+  "max": 2.5,
+  "step": 0.05,
+  "value": 1,
+  "unit": "x"
+ },
+ "vfx": {
+  "type": "range",
+  "label": "Effect strength",
+  "min": 0,
+  "max": 2,
+  "step": 0.05,
+  "value": 1,
+  "unit": "x"
+ },
+ "layers": {
+  "type": "toggle",
+  "label": "Show where each effect renders (UI / 3D / WORLD tags)",
+  "value": true
+ },
+ "labels": {
+  "type": "toggle",
+  "label": "Show joint callouts",
+  "value": true
+ },
+ "today": {
+  "type": "toggle",
+  "label": "Dots show today's LOD (off: the plan)",
+  "value": false
+ }
+}
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Performance: LOD near, far, off-screen and menus; the cost per tier - pet animation storyboard</title>
+<style>
+:root { --bg:#14161c; --panel:#1e2129; --panel2:#272b35; --line:rgba(255,255,255,.09); --text:#e9edf5; --mute:#98a1b3;
+        --lime:#9dff3c; --gold:#ffd23f; --red:#ff5a5a; --cyan:#5ee6ff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 12px/1.38 "Segoe UI", system-ui, sans-serif; }
+.wrap { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.panel { background: var(--panel); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 rgba(0,0,0,.45); }
+header { padding: 8px 11px; }
+h1 { margin: 0; font-size: 15px; font-weight: 800; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.st { font-size: 10px; font-weight: 900; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; color: #101216; background: var(--cyan); }
+.tier { font-size: 10px; font-weight: 900; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; color: #101216; }
+.meta { color: var(--mute); margin-top: 3px; font-size: 11px; } .meta b { color: var(--text); }
+.code { font-family: Consolas, monospace; font-size: 10px; }
+.verdict { margin-top: 5px; font-weight: 600; } .verdict b { color: var(--lime); }
+.rig { margin-top: 3px; } .rig b { color: var(--gold); }
+.notes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.notes .panel { padding: 7px 11px; } .notes p { margin: 0; color: #d3d9e6; }
+.notes h3 { margin: 0 0 3px; font-size: 10px; letter-spacing: .07em; color: var(--gold); }
+.notes .plan h3 { color: var(--lime); }
+main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(180px, 1fr); gap: 8px; }
+@media (max-width: 560px) { main, .notes { grid-template-columns: 1fr; } }
+.stagebox { padding: 6px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#stage { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 7px; background: #0b0d12; }
+.transport { display: flex; align-items: center; gap: 7px; }
+button { background: var(--panel2); color: var(--text); border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--line);
+         padding: 3px 10px; font: 800 11px "Segoe UI", system-ui, sans-serif; cursor: pointer; min-width: 52px; }
+button:hover { box-shadow: inset 0 0 0 1px var(--lime); }
+input[type=range] { flex: 1; accent-color: var(--lime); min-width: 0; }
+#clock { font-variant-numeric: tabular-nums; color: var(--mute); min-width: 92px; text-align: right; font-size: 11px; }
+#strip { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 3px; }
+.th { flex: 0 0 auto; width: 104px; cursor: pointer; border-radius: 7px; padding: 3px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line); }
+.th.on { box-shadow: inset 0 0 0 2px var(--lime); }
+.th canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 4px; background: #0b0d12; }
+.th div { font-size: 10px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+aside { padding: 8px 11px; overflow: auto; min-width: 0; max-height: 520px; }
+aside h2 { margin: 0 0 6px; font-size: 13px; } aside h2 .tm { color: var(--mute); font-weight: 600; font-size: 11px; }
+aside dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 9px; }
+aside dt { color: var(--lime); font-weight: 800; font-size: 10px; letter-spacing: .05em; padding-top: 1px; }
+aside dd { margin: 0; }
+.tbl { padding: 4px 6px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 11px; }
+th, td { text-align: left; vertical-align: top; padding: 4px 5px; border-bottom: 1px solid var(--line); }
+th { color: var(--mute); font-size: 10px; letter-spacing: .05em; font-weight: 700; }
+#rows tr { cursor: pointer; } tr.on td { background: rgba(157,255,60,.08); }
+td.n { color: var(--lime); font-weight: 800; white-space: nowrap; } td.tm { white-space: nowrap; color: var(--mute); }
+.extra { padding: 8px 11px; } .extra h3 { margin: 0 0 5px; font-size: 11px; letter-spacing: .06em; color: var(--gold); }
+.extra p { margin: 4px 0; color: #d3d9e6; } .extra table { margin-top: 4px; }
+.legend { padding: 6px 11px; color: var(--mute); font-size: 10.5px; }
+.legend b { padding: 0 5px; border-radius: 4px; color: #101216; font-weight: 900; }
+.k-ui { background: #9dff3c; } .k-3d { background: #ffffff; } .k-w { background: #5ee6ff; } .k-rig { background: #ffd23f; } .k-lod { background: #ff9a5a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="panel">
+    <h1><span class="st">V1 STORYBOARD</span>Performance: LOD near, far, off-screen and menus; the cost per tier</h1>
+    <div class="meta">Where: <b>Hub from above: 8 pens full (80 pets); the player walks from the spawn to pen 1</b> &middot; Loop: <b id="tot">-</b> &middot; Subject: the client's script time for pen pets. Today = Day 10's measurement; the plan = a model scaled to it, to be measured.</div>
+    <div class="meta code">Today (PetVisualController.stepPens): PEN_NEAR 45 studs, the nearest PEN_NEAR_MAX 12 (6 on touch) posed every frame; the rest share PEN_PARTS 220 part writes a frame (110 on touch), 70 % to pets inside PEN_MID 90 and 30 % to those inside PEN_RANGE 160; beyond 160 the style sleeps. Distance only, no view check. Plan: the same rings plus a view check, a cap on full life, a cheap layer and a menu pause.</div>
+    <div class="verdict"><b>Fixes "too rigid and not alive":</b> Life costs math, so it goes where the player is looking: the nearest pets in view get the full life layer, the next few a cheap layer, pets behind the camera freeze, and an open menu pauses the pens so its live viewports get that time.</div>
+    <div class="rig"><b>Rig:</b> No rig change. Lids add two part writes per pet with the full life layer; they are hidden at rest, so mid and far pets never write them.</div>
+  </header>
+  <section class="notes">
+    <div class="panel now"><h3>NOW (FROM THE CODE)</h3><p>Day 10: with all 8 pens full the pets take 1.3 ms of a 1.5 ms client frame on the Studio PC (the plan was 0.6 ms), against a 2.0 ms budget. The life layer adds math per pet, so it only fits if pets that cannot be seen stop costing anything.</p></div>
+    <div class="panel plan"><h3>THIS BOARD</h3><p>Near pets in view: full life, capped at 8 (4 on a phone); the next 4 (2): breath, blinks and a head look. Mid and far: as today, in view only. Out of view: frozen. Menu open: pens pause, 4 (2) live viewports. Reduced Motion: breath and blinks only. Tier effects run near and in view only, with the caps in the table.</p></div>
+  </section>
+  <main>
+    <section class="panel stagebox">
+      <canvas id="stage"></canvas>
+      <div class="transport"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0"><span id="clock">0.00 s</span></div>
+      <div id="strip"></div>
+    </section>
+    <aside class="panel" id="beat"></aside>
+  </main>
+  <section class="panel tbl">
+    <table>
+      <thead><tr><th>#</th><th>TIME</th><th>BEAT</th><th>FRAME</th><th>JOINTS (WHAT MOVES, HOW FAR, HOW FAST)</th><th>VFX (WHERE IT RENDERS)</th><th>SFX</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <section class="panel extra"><h3>LEVEL OF DETAIL: TODAY AND THE PLAN (PC / PHONE)</h3>
+<table><thead><tr><th>Where the pet is</th><th>Today (PetVisualController.stepPens)</th><th>Plan</th></tr></thead><tbody>
+<tr><td class="n">Near: inside 45 studs</td><td>The nearest 12 / 6 posed every frame, seen or not.</td><td>The nearest 8 / 4 <b>in view</b> get the full life layer at 60 Hz (springs, lids, eye darts, tricks); the next 4 / 2 get a cheap layer (breath, blinks, head look; no springs).</td></tr>
+<tr><td class="n">Mid: 45 to 90</td><td>Share 154 / 77 part writes a frame, in turn.</td><td>Same share, in view only: breath and walk, no lids, no springs.</td></tr>
+<tr><td class="n">Far: 90 to 160</td><td>Share 66 / 33 part writes a frame, in turn.</td><td>Body and legs only, in view only.</td></tr>
+<tr><td class="n">Out of view</td><td>No view check: posed like the rest.</td><td>Frozen in its last pose; its walk still follows the server clock, so it is in the right place when it comes back into view.</td></tr>
+<tr><td class="n">Beyond 160</td><td>Style asleep (aura off).</td><td>Same.</td></tr>
+<tr><td class="n">Pets menu open</td><td>Pens keep posing behind the menu; the card spins.</td><td>Pens pause. Live viewports: 4 on PC (the card, the hovered tile, 2 tiles in turn for 3 s each), 2 on a phone (the card, the hovered tile); other tiles stay still pictures.</td></tr>
+<tr><td class="n">Reduced Motion</td><td>No wandering: pets sit at home, calm motion.</td><td>Same, plus breath and blinks only: no tricks, no card shake, effects at 30 %.</td></tr>
+</tbody></table>
+<h3 style="margin-top:10px">COST BUDGET PER TIER (NEAR AND IN VIEW ONLY; EVERY NUMBER TO BE MEASURED)</h3>
+<table><thead><tr><th>Tier</th><th>Extra math a frame</th><th>Effects</th><th>Caps</th></tr></thead><tbody>
+<tr><td class="n">T1 Pals</td><td>Life layer: 4 springs (head, ears, tail), lids, eye darts.</td><td>Uncommon: one burst of 7 sparkles on a greeting.</td><td>Most pets are T1, so this layer sets the floor: the cheap layer beyond the nearest 8 / 4.</td></tr>
+<tr><td class="n">T2 Show-offs</td><td>+ the trick's curves while it plays.</td><td>Motes: 1 emitter, rate 2 (near only); a ring part on landing; Epic: 1 Trail during the trick.</td><td>One trick per pet every 8-18 s (TRICK_GAP).</td></tr>
+<tr><td class="n">T3 Legends</td><td>+ signature trick; the neighbours' flinch (a look only).</td><td>2 wing-tip Trails during the leap; up to 16 sparks; 1 landing ring.</td><td>At most 2 signature tricks across the hub at once; only in view.</td></tr>
+<tr><td class="n">T4 Ascended</td><td>+ accessory spring, hover.</td><td>Motif emitter at rate 4 or less (near only); light shaft = 1 part; blessing = 1 Beam while the player is inside 45 studs.</td><td>1 blessing per pen at a time.</td></tr>
+<tr><td class="n">T5 Secret</td><td>+ keep-away steering, afterimages (2 pooled ghost copies).</td><td>Dome set piece: local only, up to 20 particles.</td><td>1 dome across the hub at a time; once per visit.</td></tr>
+</tbody></table>
+<p>Global caps from the tech spec: 25 particles a burst, under 400 alive; client scripts at or under 2.0 ms a frame. Measure with <code>python tools/hub_cost.py 30</code> after <code>tools/pen_probe.py</code> fills the plots, PerfStats, and <code>tools/pets_perf.py</code>. The bars on the board are a model scaled to Day 10's measurement (1.3 ms for the pets, 1.5 ms client in all), not a measurement.</p></section>
+  <div class="panel legend"><b class="k-ui">UI</b> ScreenGui layer, drawn over or under the pet's ViewportFrame &nbsp; <b class="k-3d">3D</b> inside the ViewportFrame: parts and colours only, no particles, beams, trails or bloom render there &nbsp; <b class="k-w">WORLD</b> workspace: particles, beams and lights allowed &nbsp; <b class="k-rig">RIG</b> needs a change to the sculpted model &nbsp; <b class="k-lod">LOD</b> level of detail. Sliders: beat lengths b1..bN, speed, motion amount, spring looseness, effect strength; toggles show these tags and the joint callouts.</div>
+</div>
+<script>
+const DEF = {"b1": 2.0, "b2": 1.6, "b3": 2.4, "b4": 1.6, "b5": 1.4, "b6": 2.0, "speed": 1, "amp": 1, "loose": 1, "vfx": 1, "layers": true, "labels": true, "today": false};
+const META = {"beats": [{"k": "spawn", "n": "At the spawn, facing the pad", "d": 2.0, "frame": "Top-down hub; the camera is 12 studs behind the player.", "joints": ["Every pen is behind the camera. Today: the pens inside 160 studs are still posed. Plan: all frozen (out of view)."], "vfx": "none", "sfx": "none"}, {"k": "turn", "n": "Turns toward pen 1", "d": 1.6, "frame": "Top-down.", "joints": ["The view sweeps across the pens; pets wake as the view reaches them (plan) and freeze as it leaves."], "vfx": "none", "sfx": "none"}, {"k": "walk", "n": "Walks to pen 1's gate", "d": 2.4, "frame": "Top-down.", "joints": ["Inside 45 studs and in view: the nearest 8 get the full life layer, the next 4 the cheap layer; mid and far pets in view share the rest."], "vfx": "WORLD: near T3 and up pets may play their tricks (ringed dots).", "sfx": "none"}, {"k": "menu", "n": "Opens the Pets menu", "d": 1.6, "frame": "Top-down, dimmed.", "joints": ["Pens pause. The menu's live viewports get the time: 4 on PC (card, hovered tile, 2 tiles in turn), 2 on a phone."], "vfx": "UI only (see v1-02 and v1-03).", "sfx": "none"}, {"k": "reduced", "n": "Reduced Motion on", "d": 1.4, "frame": "Top-down.", "joints": ["Pets sit at home (as built); near pets keep breath and blinks only: no tricks, no springs, no card shake."], "vfx": "Effects at 30 %.", "sfx": "none"}, {"k": "budget", "n": "Looks around at the gate", "d": 2.0, "frame": "Top-down.", "joints": ["The camera turns 14 deg each way: pets wake as they enter the view and freeze as they leave; the full-life cap holds at 8."], "vfx": "none", "sfx": "none"}], "name": "Performance: LOD near, far, off-screen and menus; the cost per tier"};
+'use strict';
+// tools/pet_anim/lib.js: runtime of the pet animation storyboards (qa/canvas/15-pet-animations, built by build.py).
+// A small 3D box renderer for the small-cube pets, a spring-driven pet actor that only moves the joints the built rig
+// has (Body, Head, Ear, Tail, Leg/Shin, Wing, Fin, Jaw, Arm, accessory) plus the proposed Lid parts, 2D VFX, the TSR
+// menu and the pen, and the board page (play, scrub, beats, table). The page supplies DEF, META, and SCENE.
+
+// ---------------------------------------------------------------------------------------------- params, helpers
+const P = window.P || (window.P = {});
+for (const k in DEF) if (P[k] === undefined) P[k] = DEF[k];
+const W = 640, H = 360, PI = Math.PI, TAU = PI * 2, DEG = PI / 180;
+const FONT = '"Segoe UI Black", "Arial Black", "Segoe UI", system-ui, sans-serif';
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const sm = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const bump = (u) => (u <= 0 || u >= 1 ? 0 : Math.sin(PI * u));
+const wrapA = (a) => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
+const EZ = {
+  out: (u) => 1 - Math.pow(1 - clamp(u), 3),
+  in: (u) => Math.pow(clamp(u), 3),
+  io: (u) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; },
+  back: (u) => { u = clamp(u); const c = 2.2, y = u - 1; return 1 + (c + 1) * y * y * y + c * y * y; },
+  sine: (u) => 0.5 - 0.5 * Math.cos(PI * clamp(u)),
+};
+function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+const num = (k, d) => (typeof P[k] === 'number' && isFinite(P[k]) ? P[k] : d);
+const on = (k) => P[k] === true || P[k] === 'true';
+// beat-local progress windows: a key held from a to b with an ease in and out
+const hold = (u, a, b, e = 0.12) => Math.min(sm(span(u, a, a + e)), 1 - sm(span(u, b - e, b)));
+
+function C(h) { if (Array.isArray(h)) return h; const n = parseInt(String(h).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+const css = (c, a) => 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (a === undefined ? 1 : +a.toFixed(3)) + ')';
+const mulC = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
+const mixC = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+function hue(h, s = 0.85, l = 0.6) {
+  const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+  return [f(0), f(8), f(4)];
+}
+
+// rarity colours and card fills (src/shared/Config/PetsConfig.luau Rarities: Color, Bg)
+const RAR = {
+  Common: { c: [190, 196, 204], bg: [[150, 156, 168], [70, 74, 84]] },
+  Uncommon: { c: [92, 222, 92], bg: [[80, 200, 90], [24, 96, 34]] },
+  Rare: { c: [64, 156, 255], bg: [[60, 150, 250], [20, 50, 140]] },
+  Epic: { c: [176, 84, 255], bg: [[150, 80, 240], [56, 20, 120]] },
+  Legendary: { c: [255, 196, 40], bg: [[250, 170, 40], [150, 70, 10]] },
+  Mythic: { c: [255, 64, 140], bg: [[236, 60, 140], [110, 14, 60]] },
+  Sacred: { c: [255, 244, 214], bg: [[250, 232, 180], [170, 124, 52]] },
+  Divine: { c: [255, 196, 100], bg: [[255, 150, 50], [140, 40, 10]] },
+  Celestial: { c: [160, 168, 255], bg: [[90, 84, 230], [20, 16, 80]] },
+  Eternal: { c: [255, 120, 130], bg: [[226, 40, 64], [90, 0, 20]] },
+  Cosmic: { c: [240, 90, 255], bg: [[200, 60, 240], [40, 110, 220]] },
+  Supreme: { c: [255, 255, 255], bg: [[255, 90, 90], [70, 120, 255]], rainbow: true },
+  Secret: { c: [40, 255, 230], bg: [[20, 60, 66], [6, 8, 16]] },
+};
+const TIER = [null,
+  { n: 1, name: 'T1 Pals', rars: 'Common, Uncommon', col: [150, 225, 130] },
+  { n: 2, name: 'T2 Show-offs', rars: 'Rare, Epic', col: [120, 150, 255] },
+  { n: 3, name: 'T3 Legends', rars: 'Legendary, Mythic', col: [255, 170, 70] },
+  { n: 4, name: 'T4 Ascended', rars: 'Sacred to Supreme', col: [255, 226, 140] },
+  { n: 5, name: 'T5 Secret', rars: 'Secret', col: [40, 255, 230] },
+];
+
+// ---------------------------------------------------------------------------------------------- 3 x 4 matrices
+const mT = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z];
+const mRx = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]; };
+const mRy = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]; };
+const mRz = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]; };
+const mS = (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0];
+function mMul(A, B) {
+  return [
+    A[0] * B[0] + A[1] * B[4] + A[2] * B[8], A[0] * B[1] + A[1] * B[5] + A[2] * B[9], A[0] * B[2] + A[1] * B[6] + A[2] * B[10], A[0] * B[3] + A[1] * B[7] + A[2] * B[11] + A[3],
+    A[4] * B[0] + A[5] * B[4] + A[6] * B[8], A[4] * B[1] + A[5] * B[5] + A[6] * B[9], A[4] * B[2] + A[5] * B[6] + A[6] * B[10], A[4] * B[3] + A[5] * B[7] + A[6] * B[11] + A[7],
+    A[8] * B[0] + A[9] * B[4] + A[10] * B[8], A[8] * B[1] + A[9] * B[5] + A[10] * B[9], A[8] * B[2] + A[9] * B[6] + A[10] * B[10], A[8] * B[3] + A[9] * B[7] + A[10] * B[11] + A[11],
+  ];
+}
+const mPt = (m, x, y, z) => [m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11]];
+// rotation in the order the actor uses: yaw, then pitch, then roll (degrees in, radians out)
+const mRot = (rx, ry, rz) => mMul(mMul(mRy(ry), mRx(rx)), mRz(rz));
+
+// camera: orbit round a target; pitch > 0 = above. f = focal length in design pixels.
+function cam(o) {
+  const cp = Math.cos(o.pitch * DEG), sp = Math.sin(o.pitch * DEG), cy = Math.cos(o.yaw * DEG), sy = Math.sin(o.yaw * DEG);
+  const dir = [sy * cp, sp, cy * cp];
+  const pos = [o.x + dir[0] * o.dist, o.y + dir[1] * o.dist, o.z + dir[2] * o.dist];
+  const fwd = [-dir[0], -dir[1], -dir[2]];
+  let rx = -fwd[2], rz = fwd[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const right = [rx, 0, rz];
+  const up = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
+  return { pos, fwd, right, up, f: o.f, cx: o.cx, cy: o.cy, o };
+}
+function proj(c, p) {
+  const dx = p[0] - c.pos[0], dy = p[1] - c.pos[1], dz = p[2] - c.pos[2];
+  const x = dx * c.right[0] + dy * c.right[1] + dz * c.right[2];
+  const y = dx * c.up[0] + dy * c.up[1] + dz * c.up[2];
+  const z = dx * c.fwd[0] + dy * c.fwd[1] + dz * c.fwd[2];
+  const zz = Math.max(0.1, z);
+  return [c.cx + c.f * x / zz, c.cy - c.f * y / zz, z];
+}
+// a camera that frames a box of height h (and width w) round (x, y, z) into a rect of the given pixel height
+function fitCam(o) {
+  const dist = o.dist || 16;
+  return cam({ x: o.x || 0, y: o.y, z: o.z || 0, yaw: o.yaw, pitch: o.pitch, dist, f: o.px * dist / o.h, cx: o.cx, cy: o.cy });
+}
+
+// ---------------------------------------------------------------------------------------------- rigs
+// A part is one box. h = hinge in the parent's frame, o = box centre from the hinge, s = size (studs), role = which
+// actor channel turns it (the built rig's Motion), rest = rest turn in degrees [rx, ry, rz].
+// Axes: +Y up, the pet faces +Z, +X = its left. Rx(+) lowers a +Z part and raises a -Z part (tails); a leg's foot goes
+// back with Rx(+); Rz(+) raises a +X wing; Ry(+) turns the face toward +X.
+class Rig {
+  constructor(o) { this.o = o; this.parts = []; this.by = {}; this.fam = o.fam || 'four'; this.hover = o.hover || 0; this.LH = o.legH || 0; this.stride = o.stride || 1.6; this.legs = []; }
+  box(id, parent, h, o, s, col, x) {
+    const p = Object.assign({ id, parent, h, o: o || [0, 0, 0], s, c: C(col || '#ff00ff'), bias: 0 }, x || {});
+    this.parts.push(p); this.by[id] = p; return p;
+  }
+}
+const SIDES = [[1, 'L'], [-1, 'R']];
+const INK = '#141320';
+
+function faceOn(r, head, fy, fz, hw, hh, o) {
+  const ew = hw * (o.eyeW || 0.19), eh = hh * (o.eyeH || 0.3), ex = hw * (o.eyeX || 0.24), ey = fy + hh * (o.eyeY || 0.06);
+  for (const [s, k] of SIDES) {
+    r.box('Eye' + k, head, [s * ex, ey, fz], [0, 0, 0.02], [ew, eh, 0.05], o.eyeC || INK, { decal: 1, glow: !!o.eyeGlow });
+    r.box('Shine' + k, 'Eye' + k, [-ew * 0.17, eh * 0.18, 0.05], [0, 0, 0], [ew * 0.36, eh * 0.3, 0.02], '#ffffff', { decal: 1 });
+    // proposed rig change: Lid<L|R>, the eye's footprint in the head's skin colour, hidden at rest
+    r.box('Lid' + k, head, [s * ex, ey + eh / 2 + 0.015, fz], [0, -eh / 2 - 0.015, 0.06], [ew * 1.18, eh + 0.06, 0.05], o.lidC || o.hc || o.c1, { role: 'lid' + k, decal: 2 });
+    if (o.blush !== false) r.box('Blush' + k, head, [s * (ex + ew * 0.5), ey - eh * 0.66, fz], [0, 0, 0.012], [ew * 0.72, hh * 0.08, 0.03], '#ff8fae', { decal: 1 });
+  }
+  if (o.snout) {
+    const sw = hw * (o.snoutW || 0.42), sh = hh * 0.3, sd = o.snoutD || 0.34;
+    r.box('Snout', head, [0, fy - hh * 0.2, fz], [0, 0, sd / 2 - 0.02], [sw, sh, sd], o.snout);
+    r.box('Nose', 'Snout', [0, sh * 0.22, sd - 0.02], [0, 0, 0.02], [sw * (o.noseW || 0.34), sh * 0.36, 0.06], o.nose || INK, { decal: 1 });
+    if (o.nostrils) for (const [s] of SIDES) r.box('Nostril' + s, 'Snout', [s * sw * 0.18, 0, sd - 0.01], [0, 0, 0.02], [sw * 0.14, sh * 0.26, 0.04], '#5a2a36', { decal: 2 });
+    if (o.tusks) for (const [s] of SIDES) r.box('Tusk' + s, 'Snout', [s * sw * 0.55, -sh * 0.1, sd * 0.8], [0, sh * 0.2, 0], [0.12, sh * 0.6, 0.12], '#fff6e6');
+  }
+  if (o.beak) r.box('Beak', head, [0, fy - hh * 0.14, fz], [0, 0, 0.16], [hw * 0.32, hh * 0.2, 0.34], o.beak);
+  if (o.mouth) r.box('Mouth', head, [0, fy - hh * 0.3, fz], [0, 0, 0.01], [hw * 0.16, hh * 0.05, 0.03], '#3a1626', { decal: 1 });
+}
+
+function earsOn(r, head, fy, hz, hw, hh, hd, o) {
+  const t = o.ears;
+  if (!t) return;
+  for (const [s, k] of SIDES) {
+    if (t === 'point') {
+      const eh2 = hh * (o.earH || 0.4);
+      r.box('Ear' + k, head, [s * hw * 0.3, fy + hh / 2 - 0.06, hz - hd * 0.12], [0, eh2 / 2, 0], [hw * 0.28, eh2, hd * 0.22], o.earC || o.hc || o.c1, { role: 'ear' + k, rest: [0, 0, -s * 8] });
+      r.box('EarIn' + k, 'Ear' + k, [0, eh2 * 0.42, hd * 0.11 + 0.005], [0, 0, 0], [hw * 0.14, eh2 * 0.6, 0.04], o.earIn || '#ffb3c4', { decal: 1 });
+      if (o.earTip) r.box('EarTip' + k, 'Ear' + k, [0, eh2 + 0.06, 0], [0, 0, 0], [hw * 0.18, 0.22, hd * 0.2], o.earTip, { glow: !!o.tipGlow });
+    } else if (t === 'flop') {
+      r.box('Ear' + k, head, [s * hw * 0.47, fy + hh * 0.32, hz], [s * 0.05, -hh * 0.3, 0], [hw * 0.17, hh * 0.66, hd * 0.4], o.earC || o.c2, { role: 'ear' + k, rest: [0, 0, s * 12], flop: 1 });
+    } else if (t === 'nub') {
+      r.box('Ear' + k, head, [s * hw * 0.42, fy + hh / 2 - 0.05, hz - hd * 0.15], [0, hh * 0.1, 0], [hw * 0.2, hh * 0.22, hd * 0.14], o.earC || o.hc || o.c1, { role: 'ear' + k, rest: [0, 0, -s * 25] });
+    } else if (t === 'horn') {
+      r.box('Ear' + k, head, [s * hw * 0.3, fy + hh / 2 - 0.08, hz - hd * 0.2], [0, hh * 0.24, 0], [hw * 0.12, hh * 0.5, hd * 0.12], o.earC || '#b8bcc8', { role: 'ear' + k, rest: [-25, 0, -s * 12] });
+    }
+  }
+}
+
+function tailOn(r, o, bh, bd) {
+  const t = o.tail, base = [0, bh * 0.16, -bd / 2 + 0.06], L = o.tailL || 1.2, w = o.tailW || 0.6;
+  if (!t) return;
+  if (t === 'bushy') {
+    r.box('Tail', 'Body', base, [0, 0, -L / 2], [w, w * 0.9, L], o.tailC || o.c1, { role: 'tail', rest: [38, 0, 0] });
+    r.box('TailTip', 'Tail', [0, 0, -L], [0, 0, 0.06], [w * 0.88, w * 0.82, L * 0.34], o.tipC || '#ffffff', { glow: !!o.tipGlow });
+  } else if (t === 'stub') {
+    r.box('Tail', 'Body', base, [0, 0, -L / 2], [w, w, L], o.tailC || o.c1, { role: 'tail', rest: [62, 0, 0] });
+  } else if (t === 'thin') {
+    r.box('Tail', 'Body', base, [0, 0, -L / 2], [w, w, L], o.tailC || o.c1, { role: 'tail', rest: [20, 0, 0] });
+    r.box('Tuft', 'Tail', [0, 0, -L], [0, 0, 0], [w * 2.1, w * 2.1, w * 2.2], o.tipC || o.c2);
+  } else if (t === 'dragon') {
+    r.box('Tail', 'Body', [0, bh * 0.0, -bd / 2 + 0.1], [0, 0, -L / 2], [w, w * 0.85, L], o.tailC || o.c1, { role: 'tail', rest: [14, 0, 0] });
+    r.box('TailSpade', 'Tail', [0, 0, -L], [0, 0.1, -0.15], [w * 0.4, w * 1.3, 0.5], o.c2);
+    r.box('TailSpike', 'Tail', [0, w * 0.45, -L * 0.45], [0, 0.12, 0], [0.16, 0.3, 0.3], '#ffe64a');
+  } else if (t === 'fan3') {
+    for (const [id, yaw] of [['TailL', 34], ['Tail', 0], ['TailR', -34]]) {
+      const role = id === 'Tail' ? 'tail' : id === 'TailL' ? 'tailL' : 'tailR';
+      r.box(id, 'Body', [0, bh * 0.22, -bd / 2 + 0.1], [0, 0, -L / 2], [w, w * 0.8, L], o.tailC || o.c1, { role, rest: [58, yaw, 0] });
+      r.box(id + 'Tip', id, [0, 0, -L], [0, 0, 0.12], [w * 0.92, w * 0.74, L * 0.32], o.tipC || '#ff9bd6', { glow: !!o.tipGlow });
+      r.box(id + 'Dot', id + 'Tip', [0, w * 0.37, 0.05], [0, 0, 0], [w * 0.4, 0.06, w * 0.34], '#ffe66a', { decal: 1 });
+    }
+  }
+}
+
+function wingsOn(r, o, bw, bh) {
+  const wl = o.wingL || 2.0, wd = o.wingD || 1.3;
+  for (const [s, k] of SIDES) {
+    r.box('Wing' + k, 'Body', [s * (bw / 2 - 0.05), bh * 0.4, 0.1], [s * wl / 2, 0.04, -0.2], [wl, 0.12, wd], o.wingC || '#3d6be0', { role: 'wing' + k, rest: [0, s * 12, s * 52] });
+    r.box('WingBone' + k, 'Wing' + k, [s * wl / 2, 0.07, wd * 0.32 - 0.2], [0, 0, 0], [wl * 1.04, 0.14, 0.2], o.boneC || '#b9bdc9');
+    for (let i = 0; i < 3; i++) r.box('WingSpike' + k + i, 'Wing' + k, [s * wl * (0.35 + i * 0.27), 0.05, -wd * 0.5 - 0.05], [0, 0, 0], [0.16, 0.16, 0.42], o.spikeC || '#ffe64a');
+  }
+}
+
+function accOn(r, o, head, hc, hh) {
+  const k = o.acc, top = hc[1] + hh / 2;
+  if (!k) return;
+  const ring = (id, parent, at, n, rad, col, glow, cube, rest) => {
+    r.box(id, parent, at, [0, 0, 0], [0.01, 0.01, 0.01], '#000', { role: 'acc', hidden: true, rest: rest || [0, 0, 0] });
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU;
+      r.box(id + 'B' + i, id, [Math.cos(a) * rad, 0, Math.sin(a) * rad], [0, 0, 0], [cube, cube * 0.42, cube], col, { glow, rest: [0, -a / DEG, 0] });
+    }
+  };
+  const gold = o.accC || '#ffd45a';
+  if (k === 'halo') ring('Acc', head, [0, top + (o.accH || 0.8), hc[2] - 0.1], 14, o.accR || 0.62, gold, true, 0.3);
+  if (k === 'halo2') { ring('Acc', head, [0, top + 0.8, hc[2] - 0.1], 14, 0.62, gold, true, 0.3); }
+  if (k === 'core') {
+    ring('Acc', head, [0, top + 0.95, hc[2] - 0.2], 12, 0.5, '#ffe14d', true, 0.24);
+    r.box('AccCore', 'Acc', [0, 0.04, 0], [0, 0, 0], [0.5, 0.18, 0.5], '#16141c');
+  }
+  if (k === 'star') {
+    r.box('Acc', head, [0, top + 0.95, hc[2] - 0.1], [0, 0, 0], [0.34, 0.34, 0.16], '#bff6ff', { role: 'acc', glow: true });
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; r.box('AccP' + i, 'Acc', [Math.sin(a) * 0.3, Math.cos(a) * 0.3, 0], [0, 0.12, 0], [0.18, 0.3, 0.12], '#bff6ff', { glow: true, rest: [0, 0, -a / DEG] }); }
+  }
+  if (k === 'ring') ring('Acc', 'Body', [0, 0.2, 0], 20, 1.55, '#ff8a96', true, 0.32, [22, 0, 0]);
+  if (k === 'planet') {
+    r.box('Acc', 'Body', [0, 0.3, 0], [0, 0, 0], [0.01, 0.01, 0.01], '#000', { role: 'orb', hidden: true });
+    r.box('Planet', 'Acc', [1.7, 0.7, 0], [0, 0, 0], [0.7, 0.7, 0.7], '#7c4dff', { glow: false });
+    r.box('PlanetBand', 'Planet', [0, 0, 0], [0, 0, 0], [1.25, 0.08, 1.25], '#ff8af0', { glow: true, rest: [18, 0, 12] });
+  }
+  if (k === 'crown') {
+    ring('Acc', head, [0, top + 0.9, hc[2] - 0.1], 14, 0.62, '#ffffff', true, 0.3);
+    r.box('Crown', head, [0, top, hc[2] - 0.05], [0, 0.12, 0], [0.9, 0.24, 0.7], '#ffd23f');
+    for (let i = 0; i < 3; i++) r.box('CrownP' + i, 'Crown', [(i - 1) * 0.32, 0.3, 0], [0, 0, 0], [0.16, 0.28, 0.16], i === 1 ? '#ff5ad2' : '#5ad2ff', { glow: true });
+  }
+}
+
+function legsOn(r, o, bw, bh, bd) {
+  const LH = o.legH, lw = o.legW || 0.46, ld = o.legD || 0.5;
+  const lx = bw / 2 - lw * 0.58, lz = bd / 2 - ld * 0.62;
+  for (const [id, x, z] of [['FL', lx, lz], ['FR', -lx, lz], ['HL', lx, -lz], ['HR', -lx, -lz]]) {
+    const top = -bh / 2 + 0.2, len = LH + 0.2, a = len * 0.55, b = len - a;
+    r.box('Leg' + id, 'Body', [x, top, z], [0, -a / 2, 0], [lw, a, ld], o.legC || o.c1, { role: 'leg', leg: id });
+    r.box('Shin' + id, 'Leg' + id, [0, -a, 0], [0, -b / 2, 0.03], [lw * 0.95, b, ld * 1.08], o.legC || o.c1, { role: 'shin', leg: id });
+    if (o.sock) r.box('Sock' + id, 'Shin' + id, [0, -b + 0.1, 0.03], [0, 0, 0], [lw * 1.0, 0.2, ld * 1.12], o.sock, { decal: 1 });
+    r.legs.push(id);
+  }
+}
+
+function quad(o) {
+  const r = new Rig(o);
+  const [bw, bh, bd] = o.body, LH = o.legH;
+  r.box('Body', null, [0, LH + bh / 2, 0], [0, 0, 0], o.body, o.c1, { role: 'body' });
+  if (o.belly) r.box('Belly', 'Body', [0, -bh * 0.1, bd / 2], [0, 0, 0.02], [bw * 0.64, bh * 0.62, 0.12], o.belly, { decal: 1 });
+  if (o.band) { r.box('Band', 'Body', [0, -bh * 0.05, 0], [0, 0, 0], [bw * 1.02, bh * 0.3, bd * 1.02], o.band, { decal: 1 }); }
+  if (o.patch) r.box('Patch', 'Body', [bw * 0.2, bh * 0.2, -bd * 0.12], [0, 0, 0], [bw * 0.66, bh * 0.66, bd * 0.4], o.patch, { decal: 1 });
+  const [hw, hh, hd] = o.head;
+  const hc = [0, hh * 0.42, hd * 0.34];
+  r.box('Head', 'Body', [0, bh * 0.34, bd / 2 - 0.12], hc, o.head, o.hc || o.c1, { role: 'head' });
+  const fz = hc[2] + hd / 2, fy = hc[1];
+  faceOn(r, 'Head', fy, fz, hw, hh, o);
+  earsOn(r, 'Head', fy, hc[2], hw, hh, hd, o);
+  if (o.mane) r.box('Mane', 'Head', [0, fy + 0.05, hc[2] - hd * 0.32], [0, 0, 0], [hw * 1.32, hh * 1.36, hd * 0.55], o.mane);
+  if (o.helmet) {
+    r.box('Helmet', 'Head', [0, fy + hh / 2 + 0.02, hc[2]], [0, 0.12, 0], [hw * 1.1, 0.34, hd * 1.08], '#e5b13a');
+    r.box('Crest', 'Helmet', [0, 0.3, -0.05], [0, 0.38, 0], [0.32, 0.8, hd * 0.92], '#3c74e6');
+  }
+  if (o.horns) for (const [s, k] of SIDES) r.box('Horn' + k, 'Head', [s * hw * 0.24, fy + hh / 2 - 0.05, hc[2] - hd * 0.25], [0, 0.26, 0], [0.2, 0.56, 0.2], '#c2c6d2', { rest: [-28, 0, -s * 10] });
+  if (o.spikes) for (let i = 0; i < 3; i++) r.box('Spike' + i, 'Head', [(i - 1) * 0.26, fy + hh / 2, hc[2] + 0.1 - i * 0.05], [0, 0.16, 0], [0.14, 0.34 - Math.abs(i - 1) * 0.08, 0.14], '#ffe64a');
+  if (o.jaw) {
+    r.box('Jaw', 'Head', [0, fy - hh * 0.36, fz - 0.25], [0, -0.07, 0.3], [hw * 0.46, hh * 0.16, 0.62], o.snout || o.c1, { role: 'jaw' });
+    for (const [s] of SIDES) r.box('Tooth' + s, 'Jaw', [s * hw * 0.12, 0.05, 0.55], [0, 0.06, 0], [0.12, 0.13, 0.08], '#ffffff');
+  }
+  legsOn(r, o, bw, bh, bd);
+  tailOn(r, o, bh, bd);
+  if (o.wings) wingsOn(r, o, bw, bh);
+  accOn(r, o, 'Head', hc, hh);
+  r.stride = o.stride || (LH * 1.5 + 0.4);
+  return r;
+}
+
+function bird(o) {
+  const r = new Rig(Object.assign({ fam: 'bird' }, o));
+  const [bw, bh, bd] = o.body, LH = o.legH;
+  r.box('Body', null, [0, LH + bh / 2, 0], [0, 0, 0], o.body, o.c1, { role: 'body' });
+  r.box('Belly', 'Body', [0, -bh * 0.12, bd / 2], [0, 0, 0.01], [bw * 0.66, bh * 0.6, 0.1], o.belly, { decal: 1 });
+  const [hw, hh, hd] = o.head, hc = [0, hh * 0.44, hd * 0.16];
+  r.box('Head', 'Body', [0, bh * 0.36, bd * 0.08], hc, o.head, o.hc || o.c1, { role: 'head' });
+  const fy = hc[1], fz = hc[2] + hd / 2;
+  faceOn(r, 'Head', fy, fz, hw, hh, o);
+  for (let i = 0; i < 3; i++) r.box('Tuft' + i, 'Head', [(i - 1) * 0.16, fy + hh / 2, hc[2] + 0.1 - Math.abs(i - 1) * 0.1], [0, 0.1, 0], [0.13, 0.22 + (i === 1 ? 0.1 : 0), 0.13], o.c3 || o.c1);
+  for (const [s, k] of SIDES) {
+    r.box('Wing' + k, 'Body', [s * bw / 2, bh * 0.3, 0], [s * 0.07, -bh * 0.3, -0.05], [0.14, bh * 0.62, bd * 0.66], o.wingC || o.c1, { role: 'wing' + k });
+    r.box('Leg' + k, 'Body', [s * bw * 0.22, -bh / 2 + 0.05, 0.05], [0, -(LH + 0.05) / 2, 0], [0.16, LH + 0.05, 0.16], o.legC, { role: 'leg', leg: k });
+    r.box('Foot' + k, 'Leg' + k, [0, -LH - 0.02, 0.08], [0, 0, 0], [0.36, 0.08, 0.44], o.legC);
+    r.legs.push(k);
+  }
+  r.box('Tail', 'Body', [0, bh * 0.05, -bd / 2], [0, 0, -0.17], [bw * 0.42, bh * 0.2, 0.36], o.c3 || o.c1, { role: 'tail', rest: [40, 0, 0] });
+  r.stride = 0.9;
+  return r;
+}
+
+const SPECIES = {
+  fox: (o) => quad(Object.assign({ name: 'Prism Fox', rar: 'Uncommon', c1: '#ef8370', hc: '#ef8370', belly: '#fff4ee', body: [1.7, 1.3, 1.95], head: [2.0, 1.4, 1.6], legH: 1.0, snout: '#fff4ee', nose: '#3a2430', ears: 'point', earTip: '#5ee6f0', earIn: '#ffd0d6', tail: 'bushy', tailL: 1.25, tailW: 0.66, tipC: '#5ee6f0', tipGlow: true, sock: '#fff4ee' }, o)),
+  puppy: (o) => quad(Object.assign({ name: 'Cloud Puppy', rar: 'Rare', c1: '#f6f7fc', hc: '#f6f7fc', c2: '#a9d3ff', belly: '#ffffff', patch: '#bfe0ff', body: [1.8, 1.4, 2.0], head: [2.1, 1.55, 1.65], legH: 1.0, snout: '#ffffff', nose: '#5a463c', ears: 'flop', earC: '#a9d3ff', tail: 'stub', tailL: 0.7, tailW: 0.42, sock: '#cfe6ff' }, o)),
+  lion: (o) => quad(Object.assign({ name: 'Cosmic Lion', rar: 'Legendary', fam: 'four', c1: '#ffc54a', hc: '#ffc54a', c2: '#7a3cd0', belly: '#fff0c8', body: [1.9, 1.45, 2.2], head: [2.0, 1.5, 1.55], legH: 1.05, snout: '#fff0c8', nose: '#7a3cd0', ears: 'nub', mane: '#7a3cd0', jaw: true, tail: 'thin', tailL: 1.5, tailW: 0.22, tipC: '#7a3cd0', sock: '#fff0c8' }, o)),
+  dragon: (o) => quad(Object.assign({ name: 'Storm Dragon', rar: 'Mythic', fam: 'flyer', c1: '#3cc8e6', hc: '#3cc8e6', belly: '#c9ced8', body: [1.9, 1.6, 2.2], head: [2.0, 1.55, 1.6], legH: 1.1, snout: '#7fe0f0', nose: '#2a6a80', noseW: 0.5, ears: 'horn', jaw: true, spikes: true, wings: true, wingL: 2.2, wingD: 1.4, tail: 'dragon', tailL: 1.7, tailW: 0.75, sock: '#2aa6c4' }, o)),
+  boar: (o) => quad(Object.assign({ name: 'Hoplite Boar', rar: 'Sacred', c1: '#3a2f36', hc: '#3a2f36', band: '#d6703e', body: [1.9, 1.5, 2.1], head: [2.0, 1.6, 1.6], legH: 1.05, snout: '#d99a9e', snoutW: 0.5, noseW: 0.001, nostrils: true, tusks: true, ears: 'nub', helmet: true, tail: 'thin', tailL: 0.7, tailW: 0.18, tipC: '#d6703e', sock: '#d6703e', acc: 'halo', accH: 1.5 }, o)),
+  kitsune: (o) => quad(Object.assign({ name: 'Void Kitsune', rar: 'Secret', c1: '#f2eff8', hc: '#f4f1fa', belly: '#d8cdf0', body: [1.7, 1.35, 1.95], head: [2.0, 1.6, 1.65], legH: 1.1, snout: '#e2daf2', nose: '#6a48b8', ears: 'point', earTip: '#9a5cff', earIn: '#d7c4ff', tail: 'fan3', tailL: 2.0, tailW: 0.62, tipC: '#ff9bd6', tipGlow: true, sock: '#8f5cf0', acc: 'core' }, o)),
+  chick: (o) => bird(Object.assign({ name: 'Sky Chick', rar: 'Common', c1: '#ffe05c', hc: '#ffe05c', c3: '#ffb02e', belly: '#fff7dc', body: [1.7, 1.4, 1.5], head: [1.5, 1.3, 1.3], legH: 0.45, legC: '#ff9a2e', beak: '#ff9a2e', eyeX: 0.22 }, o)),
+  shark: (o) => {
+    o = Object.assign({ name: 'Galaxy Shark', rar: 'Epic', fam: 'swim', hover: 1.0, c1: '#5b3bc4', c2: '#ff5ac8', belly: '#d9c8ff' }, o);
+    const r = new Rig(o);
+    r.box('Body', null, [0, 0.65, -0.3], [0, 0, 0], [1.5, 1.25, 2.1], o.c1, { role: 'body' });
+    r.box('BellyS', 'Body', [0, -0.62, 0.1], [0, 0, 0], [1.2, 0.08, 1.9], o.belly, { decal: 1 });
+    r.box('Head', 'Body', [0, 0, 1.0], [0, 0, 0.62], [1.55, 1.25, 1.25], o.c1, { role: 'head' });
+    faceOn(r, 'Head', 0.1, 1.25, 1.55, 1.25, Object.assign({}, o, { eyeX: 0.3, eyeW: 0.17, hc: o.c1 }));
+    r.box('Jaw', 'Head', [0, -0.42, 0.05], [0, -0.1, 0.55], [1.32, 0.26, 1.08], o.belly, { role: 'jaw' });
+    for (const [s] of SIDES) r.box('ToothS' + s, 'Jaw', [s * 0.3, 0.06, 1.0], [0, 0.07, 0], [0.13, 0.15, 0.08], '#ffffff');
+    r.box('Dorsal', 'Body', [0, 0.62, -0.1], [0, 0.36, 0], [0.18, 0.8, 0.78], o.c2, { rest: [-24, 0, 0] });
+    for (const [s, k] of SIDES) r.box('Fin' + k, 'Body', [s * 0.74, -0.3, 0.45], [s * 0.48, 0, -0.12], [0.95, 0.12, 0.62], o.c2, { role: 'fin' + k, rest: [0, 0, -s * 14] });
+    r.box('Tail', 'Body', [0, 0.05, -1.05], [0, 0, -0.6], [0.95, 0.8, 1.2], o.c1, { role: 'tail' });
+    r.box('Caudal', 'Tail', [0, 0, -1.2], [0, 0.12, -0.12], [0.16, 1.55, 0.55], o.c2, { rest: [-18, 0, 0] });
+    for (let i = 0; i < 6; i++) r.box('StarS' + i, i < 3 ? 'Body' : 'Head', [((i * 37) % 9 - 4) * 0.12, 0.62, ((i * 53) % 7 - 3) * 0.2], [0, 0, 0], [0.12, 0.04, 0.12], '#ffffff', { glow: true, decal: 1 });
+    r.stride = 2;
+    return r;
+  },
+  eel: (o) => {
+    o = Object.assign({ name: 'Tesla Eel', rar: 'Secret', fam: 'serpent', hover: 1.1, c1: '#ffe446', c2: '#2c3478', belly: '#fff3a8' }, o);
+    const r = new Rig(o);
+    r.box('Body', null, [0, 0.5, 0], [0, 0, 0], [0.9, 0.85, 1.15], o.c1, { role: 'body' });
+    r.box('Head', 'Body', [0, 0.04, 0.56], [0, 0.08, 0.5], [1.15, 1.0, 1.0], o.c1, { role: 'head' });
+    faceOn(r, 'Head', 0.16, 1.0, 1.15, 1.0, Object.assign({}, o, { eyeX: 0.26, hc: o.c1 }));
+    let parent = 'Body', len = 1.15, w = 0.85;
+    for (const id of ['Tail', 'Tail2', 'Tail3']) {
+      const L = len * 0.92, ww = w * 0.9;
+      r.box(id, parent, [0, 0, -len / 2 + (parent === 'Body' ? 0 : -len / 2)], [0, 0, -L / 2], [ww, ww * 0.95, L], o.c1, { role: id === 'Tail' ? 'tail' : id.toLowerCase() });
+      r.box(id + 'Stripe', id, [0, ww * 0.48, -L / 2], [0, 0, 0], [ww * 0.7, 0.06, L * 0.3], o.c2, { decal: 1 });
+      parent = id; len = L; w = ww;
+    }
+    r.box('EelFin', 'Tail3', [0, 0, -len], [0, 0, -0.2], [0.12, 0.9, 0.5], '#5ae6ff', { glow: true });
+    for (const [s, k] of SIDES) r.box('Fin' + k, 'Body', [s * 0.45, -0.1, 0.2], [s * 0.25, 0, 0], [0.5, 0.08, 0.36], '#5ae6ff', { role: 'fin' + k, glow: true });
+    r.box('Stripe0', 'Body', [0, 0.44, 0], [0, 0, 0], [0.62, 0.06, 0.4], o.c2, { decal: 1 });
+    r.stride = 2;
+    return r;
+  },
+  spider: (o) => {
+    o = Object.assign({ name: 'Loom Spider', rar: 'Sacred', fam: 'bug', c1: '#35335e', c2: '#f6f1cf' }, o);
+    const r = new Rig(o);
+    r.box('Body', null, [0, 1.45, -0.55], [0, 0, 0], [2.0, 1.5, 1.9], o.c1, { role: 'body' });
+    r.box('Mark', 'Body', [0, 0.76, -0.1], [0, 0, 0], [1.0, 0.06, 1.1], o.c2, { decal: 1 });
+    r.box('Head', 'Body', [0, -0.18, 0.92], [0, 0, 0.52], [1.4, 1.05, 1.05], '#45427a', { role: 'head' });
+    faceOn(r, 'Head', 0.12, 1.05, 1.4, 1.05, Object.assign({}, o, { hc: '#45427a', eyeX: 0.2, eyeW: 0.17 }));
+    for (const [s] of SIDES) r.box('EyeSmall' + s, 'Head', [s * 0.18, 0.43, 1.04], [0, 0, 0.02], [0.12, 0.12, 0.04], INK, { decal: 1 });
+    const legs = [['FL', 0.62, 0.62, -38], ['FR', -0.62, 0.62, 38], ['HL', 0.62, -0.25, 24], ['HR', -0.62, -0.25, -24]];
+    for (const [id, x, z, yaw] of legs) {
+      const s = Math.sign(x);
+      r.box('Leg' + id, 'Body', [x, -0.25, z], [s * 0.8, 0.0, 0], [1.6, 0.2, 0.2], '#2a2850', { role: 'sleg', leg: id, rest: [0, yaw, s * 28] });
+      r.box('Foot' + id, 'Leg' + id, [s * 1.6, 0, 0], [0, -0.62, 0], [0.18, 1.3, 0.18], '#2a2850', { rest: [0, 0, -s * 28] });
+      r.legs.push(id);
+    }
+    for (const [x, z, yaw] of [[0.62, 0.3, -8], [-0.62, 0.3, 8], [0.62, 0.05, 8], [-0.62, 0.05, -8]]) {
+      const s = Math.sign(x);
+      r.box('Mid' + x + z, 'Body', [x, -0.3, z], [s * 0.7, 0, 0], [1.4, 0.18, 0.18], '#2a2850', { rest: [0, yaw, s * 26] });
+    }
+    accOn(r, Object.assign({ acc: 'halo', accH: 0.7 }, o), 'Head', [0, 0, 0.52], 1.05);
+    r.stride = 1.2;
+    return r;
+  },
+  slime: (o) => {
+    o = Object.assign({ name: 'Cloud Slime', rar: 'Common', fam: 'round', c1: '#f6a6d8', c2: '#bfe4ff' }, o);
+    const r = new Rig(o);
+    r.box('Body', null, [0, 0.86, 0], [0, 0, 0], [2.3, 1.72, 2.0], o.c1, { role: 'body' });
+    for (let i = 0; i < 3; i++) r.box('Puff' + i, 'Body', [(i - 1) * 0.62, 0.86, (i % 2) * 0.2 - 0.1], [0, 0.1, 0], [0.8, 0.28, 0.9], '#ffd2ee', { decal: 1 });
+    faceOn(r, 'Body', 0.1, 1.0, 2.3, 1.72, Object.assign({}, o, { hc: o.c1, eyeW: 0.17, eyeH: 0.3, eyeX: 0.2, mouth: true }));
+    r.box('CrownS', 'Body', [0, 1.0, -0.1], [0, 0.1, 0], [0.5, 0.22, 0.4], '#ffe05c');
+    r.box('Orb', 'Body', [0, 0.1, 0], [0, 0, 0], [0.01, 0.01, 0.01], '#000', { role: 'orb', hidden: true });
+    for (const [s, k] of SIDES) r.box('Puff' + k, 'Orb', [s * 1.55, 0.3, 0], [0, 0, 0], [0.5, 0.34, 0.46], o.c2);
+    r.stride = 1.4;
+    return r;
+  },
+  golem: (o) => {
+    o = Object.assign({ name: 'Crater Golem', rar: 'Legendary', fam: 'biped', c1: '#8e93a6', c2: '#5aa6ff' }, o);
+    const r = new Rig(o);
+    r.box('Body', null, [0, 1.85, 0], [0, 0, 0], [2.0, 1.9, 1.45], o.c1, { role: 'body' });
+    r.box('Core', 'Body', [0, 0.1, 0.73], [0, 0, 0.02], [0.62, 0.62, 0.08], '#8fe6ff', { glow: true, decal: 1 });
+    r.box('Crack', 'Body', [0.55, 0.55, 0.73], [0, 0, 0.01], [0.5, 0.07, 0.03], '#5b6072', { decal: 1 });
+    r.box('Head', 'Body', [0, 0.95, 0.18], [0, 0.5, 0.1], [1.3, 1.05, 1.05], '#a3a8ba', { role: 'head' });
+    faceOn(r, 'Head', 0.55, 0.63, 1.3, 1.05, Object.assign({}, o, { hc: '#a3a8ba', eyeC: '#8fe6ff', eyeGlow: true, blush: false }));
+    r.box('CrownG', 'Head', [0, 1.05, 0.1], [0, 0.1, 0], [0.7, 0.18, 0.6], '#ffd23f');
+    for (const [s, k] of SIDES) {
+      r.box('Arm' + k, 'Body', [s * 1.12, 0.62, 0], [s * 0.1, -0.68, 0], [0.62, 1.45, 0.62], o.c1, { role: 'arm' + k });
+      r.box('Fist' + k, 'Arm' + k, [s * 0.1, -1.4, 0], [0, 0, 0], [0.76, 0.48, 0.76], '#7a7f92');
+      r.box('Leg' + k, 'Body', [s * 0.5, -0.85, 0], [0, -0.5, 0], [0.74, 1.0, 0.74], '#7a7f92', { role: 'leg', leg: k });
+      r.legs.push(k);
+    }
+    r.stride = 1.3;
+    return r;
+  },
+  player: (o) => {
+    o = Object.assign({ name: 'Player', fam: 'player', c1: '#3b82e0' }, o);
+    const r = new Rig(o);
+    r.box('Body', null, [0, 2.95, 0], [0, 0, 0], [1.9, 1.9, 0.95], o.c1, { role: 'body' });
+    r.box('Head', 'Body', [0, 0.95, 0], [0, 0.6, 0], [1.15, 1.15, 1.15], '#ffd28a', { role: 'head' });
+    for (const [s] of SIDES) r.box('PEye' + s, 'Head', [s * 0.22, 0.7, 0.58], [0, 0, 0.01], [0.14, 0.2, 0.03], INK, { decal: 1 });
+    r.box('Smile', 'Head', [0, 0.4, 0.58], [0, 0, 0.01], [0.34, 0.07, 0.03], INK, { decal: 1 });
+    for (const [s, k] of SIDES) {
+      r.box('Arm' + k, 'Body', [s * 1.42, 0.85, 0], [0, -0.85, 0], [0.92, 1.9, 0.92], '#ffd28a', { role: 'arm' + k });
+      r.box('Leg' + k, 'Body', [s * 0.48, -0.95, 0], [0, -0.98, 0], [0.92, 1.95, 0.95], '#2f3b55', { role: 'leg', leg: k });
+      r.box('PWing' + k, 'Body', [s * 0.4, 0.5, -0.5], [s * 0.7, 0.2, -0.05], [1.4, 1.0, 0.1], '#8fe8ff', { rest: [0, s * 20, s * 10], glow: true });
+      r.legs.push(k);
+    }
+    r.stride = 2.6;
+    return r;
+  },
+};
+
+// ---------------------------------------------------------------------------------------------- the pet actor
+// Springs: [frequency Hz, damping ratio]. The looseness slider divides the damping of the secondary ones.
+const SPR = { hy: [3.2, 0.62], hp: [3.2, 0.62], hr: [2.6, 0.5], face: [0.9, 0.92], bp: [2.4, 0.6], br: [2.4, 0.55], sq: [4.6, 0.34],
+  earL: [4.2, 0.3], earR: [4.2, 0.3], flick: [3.5, 0.35], ty: [2.4, 0.34], tp: [2.4, 0.42], wing: [3, 0.42], aX: [1.7, 0.26], aZ: [1.7, 0.26], aY: [1.8, 0.3],
+  lidL: [9, 1], lidR: [9, 1], sit: [2.2, 0.9], lie: [1.4, 0.95], bow: [3, 0.75], rear: [2.6, 0.62], lev: [1.4, 0.85], jaw: [6, 0.55],
+  tails: [2, 0.45], perk: [4.5, 0.34], grow: [3, 0.7], wl: [3, 0.45], wr: [3, 0.45] };
+const LOOSE = { earL: 1, earR: 1, flick: 1, ty: 1, tp: 1, wing: 1, wl: 1, wr: 1, aX: 1, aZ: 1, aY: 1, sq: 1, perk: 1, hr: 1, tails: 1 };
+const DRIVE = { hy: 0, hp: 0, hr: 0, look: 1, bp: 0, br: 0, sq: 1, perk: 0, back: 0, ty: 0, tp: 0, wag: 0, wagHz: 3, wing: 0, fold: 0, flap: 0, flapHz: 6,
+  wl: 0, wr: 0, aX: 0, aZ: 0, aY: 0, aSpin: 25, aFlip: 0, lid: 0, lidL: -1, lidR: -1, sit: 0, lie: 0, bow: 0, rear: 0, lev: 0, jaw: 0, tails: 0,
+  y: 0, rx: 0, ry: 0, rz: 0, alpha: 1, sx: 1, grow: 1, breath: 1, breathT: 3.2, blink: 1, micro: 1, tilt: 0, hyAdd: 0, hpAdd: 0, hrAdd: 0, orbit: 30, gait: null, swim: 0, auto: 1 };
+const blinkC = (u) => (u < 0.07 ? u / 0.07 : u < 0.11 ? 1 : u < 0.23 ? 1 - (u - 0.11) / 0.12 : 0);
+
+class Pet {
+  constructor(kind, o = {}) {
+    this.kind = kind; this.o = o;
+    this.rig = SPECIES[kind](o); this.fam = this.rig.fam;
+    this.x = o.x || 0; this.z = o.z || 0; this.px = this.x; this.pz = this.z;
+    this.faceT = (o.yaw || 0) * DEG; this.home = this.faceT; this.prz = 0; this.vrz = 0; this.scale = o.scale || 1; this.rar = o.rar || this.rig.o.rar || 'Common';
+    this.R = rng((o.seed || 1) * 7919 + 17);
+    this.sp = {};
+    for (const k in SPR) this.sp[k] = { x: 0, v: 0, t: 0, f: SPR[k][0], z: SPR[k][1], m: 1 };
+    this.sp.face.x = this.faceT; this.sp.sq.x = 1; this.sp.grow.x = 1;
+    this.t = 0; this.bph = this.R() * TAU; this.wph = 0; this.fph = 0; this.gph = this.R(); this.speed = 0; this.accA = 0; this.orbA = 0; this.vy = 0; this.ly = 0; this.y = 0; this.br = 0; this.H = 3;
+    this.sac = [0, 0]; this.nSac = 1 + this.R() * 2; this.shift = 0; this.nShift = 2 + this.R() * 3;
+    this.blinks = []; let bt = 0.5 + this.R() * 1.5;
+    for (let i = 0; i < 90; i++) { this.blinks.push(bt); if (this.R() < 0.2) this.blinks.push(bt + 0.32); bt += 2.1 + this.R() * 3.3; }
+    this.forced = []; this.M = {}; this.B = {}; this.trails = {}; this.treq = {}; this.hist = []; this.echo = 0; this.plants = []; this.lid = [0, 0];
+    this.begin();
+    this.pose();
+    let top = 0; for (const p of this.rig.parts) if (!p.hidden && !/^Lid/.test(p.id)) { const m = this.B[p.id]; if (!m) continue; for (const sy of [-1, 1]) top = Math.max(top, mPt(m, 0, sy * p.s[1] / 2, 0)[1]); }
+    this.H = top || 3;
+  }
+  begin() { this.d = Object.assign({}, DRIVE, { leg: {} }); this.treq = {}; }
+  // ---- what the script asks for this step
+  look(yaw, pitch = 0, mode = 1) { this.d.hy = yaw; this.d.hp = pitch; this.d.look = mode; return this; }
+  // head yaw / pitch (degrees, against its body) that point the face at a world point
+  aim(pt) {
+    const hx = this.x + Math.sin(this.sp.face.x) * 0.8, hz = this.z + Math.cos(this.sp.face.x) * 0.8, hy = this.H * 0.72 + this.y;
+    const yaw = wrapA(Math.atan2(pt[0] - hx, pt[2] - hz) - this.sp.face.x) / DEG;
+    const pitch = Math.atan2(pt[1] - hy, Math.hypot(pt[0] - hx, pt[2] - hz)) / DEG;
+    return [clamp(yaw, -80, 80), clamp(pitch, -40, 45)];
+  }
+  lookAt(pt, mode = 1) { const a = this.aim(pt); return this.look(a[0], a[1], mode); }
+  faceTo(x, z) { this.faceT = Math.atan2(x - this.x, z - this.z); }
+  face(deg) { this.faceT = deg * DEG; }
+  moveTo(x, z, face = true) { if (face && Math.hypot(x - this.x, z - this.z) > 1e-4) this.faceT = Math.atan2(x - this.x, z - this.z); this.x = x; this.z = z; }
+  blink() { this.forced.push(this.t); }
+  trail(key, part, pt, col, life = 0.45, w = 3) { this.treq[key] = { part, pt, col: C(col), life, w }; }
+  // ---- integrate one step
+  update(S, dt) {
+    const d = this.d, sp = this.sp, amp = num('amp', 1), loose = Math.max(0.3, num('loose', 1));
+    this.t += dt;
+    this.bph += dt * TAU / d.breathT;
+    const br = Math.sin(this.bph) * d.breath; this.br = br;
+    if (this.t > this.nSac) { this.sac = [(this.R() - 0.5) * 16, (this.R() - 0.5) * 7]; this.nSac = this.t + 1.3 + this.R() * 2.6; }
+    if (this.t > this.nShift) { this.shift = (this.R() < 0.5 ? -1 : 1) * (1.2 + this.R() * 1.6); this.nShift = this.t + 3 + this.R() * 3.5; }
+    const mic = d.micro;
+    sp.hy.t = (d.hy + d.hyAdd + this.sac[0] * mic * 0.45) * DEG * amp;
+    sp.hp.t = (d.hp + d.hpAdd + this.sac[1] * mic * 0.45 + br * 1.8 * mic) * DEG * amp;
+    sp.hr.t = (d.hr + d.tilt + d.hrAdd) * DEG * amp;
+    sp.hy.m = sp.hp.m = d.look;
+    sp.bp.t = d.bp * DEG * amp; sp.br.t = (d.br + this.shift * mic) * DEG * amp;
+    sp.sq.t = 1 + (d.sq - 1) * amp;
+    sp.perk.t = d.perk - d.back;
+    this.vrz = (d.rz - this.prz) * DEG / dt; this.prz = d.rz;
+    sp.flick.t = clamp(-sp.hy.v * 0.07 - this.vrz * 0.05, -0.8, 0.8);
+    sp.earL.t = sp.earR.t = sp.perk.x * 0.28 + Math.min(0, sp.perk.x) * 0.7 + br * 0.04 * mic - clamp(this.vy * 0.035, -0.5, 0.5);
+    sp.ty.t = (d.ty + d.wag * Math.sin(this.wph)) * DEG * amp - wrapA(sp.face.v * 0.12);
+    sp.ty.m = Math.max(1, d.wag ? d.wagHz * 0.75 : 1);
+    sp.tp.t = d.tp * DEG * amp - this.vy * 0.05;
+    sp.wing.t = d.wing * DEG * amp; sp.wl.t = d.wl * DEG * amp; sp.wr.t = d.wr * DEG * amp;
+    // the accessory keeps 60 % level against the head and lags its turns
+    sp.aX.t = sp.hp.x * 0.6 + sp.hp.v * 0.08 + d.aX * DEG; sp.aZ.t = -sp.hr.x * 0.6 - sp.hr.v * 0.08 + d.aZ * DEG; sp.aY.t = d.aY - this.vy * 0.07;
+    sp.lidL.t = d.lidL >= 0 ? d.lidL : d.lid; sp.lidR.t = d.lidR >= 0 ? d.lidR : d.lid;
+    sp.sit.t = d.sit; sp.lie.t = d.lie; sp.bow.t = d.bow; sp.rear.t = d.rear; sp.lev.t = d.lev; sp.jaw.t = d.jaw * DEG; sp.tails.t = d.tails; sp.grow.t = d.grow;
+    sp.face.t = sp.face.x + wrapA(this.faceT - sp.face.x);
+    const N = 4, h = dt / N;
+    for (const k in sp) {
+      const s = sp[k], w = TAU * s.f * s.m, z = LOOSE[k] ? s.z / loose : s.z;
+      for (let i = 0; i < N; i++) { s.v += (w * w * (s.t - s.x) - 2 * z * w * s.v) * h; s.x += s.v * h; }
+    }
+    // blinks: the life clock plus any the script forces
+    let bl = 0;
+    if (d.blink) for (const b of this.blinks) { if (b > this.t) break; const u = this.t - b; if (u < 0.3) bl = Math.max(bl, blinkC(u)); }
+    for (const b of this.forced) { const u = this.t - b; if (u >= 0 && u < 0.3) bl = Math.max(bl, blinkC(u)); }
+    this.lid = [clamp(Math.max(sp.lidL.x, bl)), clamp(Math.max(sp.lidR.x, bl))];
+    this.wph += dt * d.wagHz * TAU; this.fph += dt * d.flapHz * TAU;
+    this.accA += dt * d.aSpin * DEG; this.orbA += dt * d.orbit * DEG;
+    // gait: the phase moves with the ground covered, so feet keep pace with the body
+    const dx = this.x - this.px, dz = this.z - this.pz, dist = Math.hypot(dx, dz);
+    this.px = this.x; this.pz = this.z;
+    this.speed += (dist / dt - this.speed) * (1 - Math.exp(-dt * 10));
+    const before = this.gph; this.gph += dist / this.rig.stride;
+    if (Math.floor(before * 2) !== Math.floor(this.gph * 2) && this.rig.legs.length) this.plants.push(this.footAt(Math.floor(this.gph * 2) % 2));
+    const y = d.y + sp.lev.x * this.H; this.vy = (y - this.ly) / dt; this.ly = y; this.y = y;
+    // trails and echoes need this step's pose
+    const tk = Object.keys(this.treq);
+    this.pose(); // every step: scenes read world positions (beams, aims, foot plants) between draws, e.g. when seeking
+    for (const k of tk) {
+      const q = this.treq[k], m = this.B[q.part];
+      if (!m) continue;
+      const tr = this.trails[k] || (this.trails[k] = { pts: [], col: q.col, life: q.life, w: q.w });
+      tr.pts.push({ p: mPt(m, q.pt[0], q.pt[1], q.pt[2]), t: this.t }); tr.col = q.col; tr.life = q.life;
+    }
+    for (const k in this.trails) { const tr = this.trails[k]; while (tr.pts.length && this.t - tr.pts[0].t > tr.life) tr.pts.shift(); }
+    if (this.echo) { this.hist.unshift(this.rig.parts.map((p) => this.B[p.id])); if (this.hist.length > 24) this.hist.pop(); } else this.hist.length = 0;
+  }
+  footAt(pair) { // a foot's ground spot (for prints): pair 0 = left legs, 1 = right legs
+    const s = pair ? -1 : 1, f = this.sp.face.x, lx = s * 0.55, lz = 0.6 * (pair ? -1 : 1);
+    return [this.x + Math.cos(f) * lx + Math.sin(f) * lz, 0.02, this.z - Math.sin(f) * lx + Math.cos(f) * lz];
+  }
+  // ---- this frame's pose: a world matrix per part
+  pose() {
+    const r = this.rig, sp = this.sp, d = this.d, amp = num('amp', 1);
+    const sq = sp.sq.x, s = this.scale * sp.grow.x, sx = 1 / Math.sqrt(Math.max(0.2, sq));
+    const hov = r.hover ? r.hover + Math.sin(this.t * 1.7 + this.bph) * 0.07 * this.H * (d.micro || 0.3) : 0;
+    const sit = sp.sit.x, lie = sp.lie.x, bow = sp.bow.x, rear = sp.rear.x;
+    const moving = clamp(this.speed / (r.stride * 1.6)), g = this.gph * TAU;
+    let W0 = mT(this.x, this.y + hov, this.z);
+    W0 = mMul(W0, mRy(sp.face.x + d.ry * DEG));
+    W0 = mMul(W0, mS(s * sx * d.sx, s * sq, s * sx));
+    const fam = this.fam, M = this.M;
+    const legSwing = {};
+    // body: breath, poses, the gait's bob and roll, the script's turns
+    let bodyY = this.br * 0.022 * (this.H || 3) * d.breath, bodyP = sp.bp.x, bodyR = sp.br.x;
+    if (fam === 'four' || fam === 'flyer') {
+      bodyY += -sit * r.LH * 0.3 - lie * r.LH * 0.8 - bow * r.LH * 0.12 + moving * 0.05 * Math.abs(Math.sin(g * 2));
+      bodyP += (-26 * sit + 16 * bow - 40 * rear) * DEG + moving * 2 * DEG * Math.sin(g * 2);
+    } else if (fam === 'bird') {
+      bodyY += -lie * 0.38 - sit * 0.3; bodyR += moving * 7 * DEG * Math.sin(g);
+    } else if (fam === 'biped' || fam === 'player') {
+      bodyY += -sit * 0.7 + moving * 0.06 * Math.abs(Math.sin(g)); bodyR += moving * (fam === 'biped' ? 5 : 1.5) * DEG * Math.sin(g);
+    } else if (fam === 'bug') {
+      bodyY += -lie * 0.6 + moving * 0.03 * Math.sin(g * 4);
+    } else if (fam === 'swim' || fam === 'serpent') {
+      bodyR += -sp.face.v * 0.25 + (d.swim * 6 * DEG) * Math.sin(this.t * 3);
+      bodyY += -lie * 0.6;
+    }
+    for (const p of r.parts) {
+      const par = p.parent ? M[p.parent] : W0;
+      let L = mT(p.h[0], p.h[1], p.h[2]);
+      if (p.rest) L = mMul(L, mRot(p.rest[0] * DEG, p.rest[1] * DEG, p.rest[2] * DEG));
+      const role = p.role;
+      if (role === 'body') {
+        const pz = -p.s[2] * 0.38 * clamp(sit + rear + bow);
+        L = mMul(L, mT(0, bodyY, pz));
+        L = mMul(L, mRot(bodyP + d.rx * DEG, (fam === 'swim' || fam === 'serpent' ? -sp.ty.x * 0.25 : 0), bodyR + d.rz * DEG));
+        L = mMul(L, mT(0, 0, -pz));
+      } else if (role === 'head') {
+        const lieH = (fam === 'four' || fam === 'flyer') ? lie * 12 * DEG : 0;
+        L = mMul(L, mRot(-sp.hp.x + lieH - bodyP * 0.6, sp.hy.x, sp.hr.x));
+      } else if (role === 'lidL' || role === 'lidR') {
+        const v = this.lid[role === 'lidL' ? 0 : 1];
+        if (v < 0.03) { M[p.id] = null; this.B[p.id] = null; continue; }
+        L = mMul(L, mS(1, v, 1));
+      } else if (role === 'earL' || role === 'earR') {
+        const k = role === 'earL' ? 1 : -1, v = role === 'earL' ? sp.earL.x : sp.earR.x;
+        if (p.flop) L = mMul(L, mRot(-v * 0.25, 0, k * (v * 0.9 + Math.abs(sp.hr.v) * 0.05) + sp.flick.x * 0.7));
+        else L = mMul(L, mRot(v, 0, -k * sp.flick.x * 0.5));
+      } else if (role === 'tail' || role === 'tail2' || role === 'tail3' || role === 'tailL' || role === 'tailR') {
+        if (fam === 'serpent') {
+          const i = role === 'tail' ? 1 : role === 'tail2' ? 2 : 3;
+          const w = Math.sin(this.t * (2 + d.swim * 2) - i * 0.9) * (0.25 + 0.35 * moving + 0.2 * d.swim) * amp;
+          L = mMul(L, mRot(0, w + (i === 1 ? sp.ty.x * 0.5 : sp.ty.x * 0.25), 0));
+        } else {
+          const fan = role === 'tailL' ? 1 : role === 'tailR' ? -1 : 0;
+          const lag = role === 'tailL' ? 0.6 : role === 'tailR' ? -0.6 : 0;
+          const wave = fan ? Math.sin(this.t * 1.6 + lag) * 0.12 * amp : 0;
+          const swish = fam === 'swim' ? Math.sin(this.t * (2 + this.speed)) * (0.15 + d.swim * 0.25) : 0;
+          L = mMul(L, mRot(sp.tp.x - sit * 0.4 * (fam === 'four' ? 1 : 0), sp.ty.x + fan * sp.tails.x * 0.6 + wave + swish, 0));
+        }
+      } else if (role === 'wingL' || role === 'wingR') {
+        const k = role === 'wingL' ? 1 : -1, f = d.fold;
+        const flap = d.flap * Math.sin(this.fph) * DEG * amp;
+        // fold: sweep the wing back along the body (yaw about the body's vertical) and lower it onto the back
+        if (f > 0 && p.rest) L = mMul(mT(p.h[0], p.h[1], p.h[2]), mRot(p.rest[0] * DEG, (p.rest[1] + k * 68 * f) * DEG, (p.rest[2] - k * 36 * f) * DEG));
+        L = mMul(L, mRot(0, 0, k * (sp.wing.x + (k > 0 ? sp.wl.x : sp.wr.x) + flap)));
+      } else if (role === 'finL' || role === 'finR') {
+        const k = role === 'finL' ? 1 : -1;
+        L = mMul(L, mRot(0, 0, k * (Math.sin(this.t * 2.6 + k) * 0.18 + sp.wing.x + d.flap * Math.sin(this.fph) * DEG)));
+      } else if (role === 'jaw') {
+        L = mMul(L, mRot(sp.jaw.x, 0, 0));
+      } else if (role === 'armL' || role === 'armR') {
+        const k = role === 'armL' ? 1 : -1, sw = (d.leg['Arm' + (k > 0 ? 'L' : 'R')] || 0);
+        const walk = (fam === 'player' ? 30 : 16) * moving * Math.sin(g + (k > 0 ? PI : 0));
+        L = mMul(L, mRot(-(walk + sw) * DEG, 0, k * (d.leg['ArmOut' + (k > 0 ? 'L' : 'R')] || 4) * DEG));
+      } else if (role === 'leg' || role === 'shin') {
+        const id = p.leg, front = id[0] === 'F', left = id.indexOf('L') >= 0;
+        let swing = 0, bend = 0;
+        if (fam === 'four' || fam === 'flyer') {
+          const off = { FL: 0, HR: 0, FR: 0.5, HL: 0.5 }[id] * TAU;
+          const A = 28 * moving * amp;
+          swing = A * Math.sin(g + off); bend = Math.max(0, Math.cos(g + off)) * 38 * moving;
+          if (front) { swing += -26 * sit + 75 * lie + 42 * bow + 40 * rear; bend += -20 * bow; }
+          else { swing += 62 * sit + 70 * lie - 16 * bow - 40 * rear; bend += -112 * sit - 120 * lie; }
+          if (rear > 0.05 && front) swing += Math.sin(this.t * 18) * 30 * rear;
+          swing += (d.leg[id] || 0); bend += (d.leg['k' + id] || 0);
+        } else if (fam === 'bird') {
+          swing = 30 * moving * Math.sin(g + (left ? 0 : PI)) + (d.leg[id] || 0) - lie * 80;
+        } else if (fam === 'biped' || fam === 'player') {
+          swing = (fam === 'player' ? 34 : 22) * moving * Math.sin(g + (left ? 0 : PI)) + 70 * sit + (d.leg[id] || 0);
+        }
+        L = mMul(L, mRot(role === 'leg' ? -swing * DEG : bend * DEG, 0, 0));
+      } else if (role === 'sleg') {
+        const off = ({ FL: 0, HR: 0, FR: 0.5, HL: 0.5 })[p.leg] * TAU, k = Math.sign(p.h[0]);
+        const swing = 20 * moving * Math.sin(g * 1.5 + off) + (d.leg[p.leg] || 0), lift = Math.max(0, Math.cos(g * 1.5 + off)) * 18 * moving + (d.leg['k' + p.leg] || 0) - lie * 18;
+        L = mMul(L, mRot(0, swing * DEG, k * lift * DEG));
+      } else if (role === 'acc') {
+        L = mMul(L, mT(0, sp.aY.x, 0));
+        L = mMul(L, mRot(sp.aX.x + d.aFlip * DEG, this.accA, sp.aZ.x));
+      } else if (role === 'orb') {
+        L = mMul(L, mRot(0, this.orbA, 0));
+      }
+      // children hang off the joint frame; the box sits at its offset from the joint
+      const J = par ? mMul(par, L) : null;
+      M[p.id] = J; this.B[p.id] = J ? mMul(J, mT(p.o[0], p.o[1], p.o[2])) : null;
+    }
+    return M;
+  }
+  // a part's centre on screen (for callouts and effects)
+  at(c, id, local) { const m = this.B[id]; if (!m) return null; const q = local || [0, 0, 0]; return proj(c, mPt(m, q[0], q[1], q[2])); }
+  world(id, local) { const m = this.B[id]; if (!m) return null; const q = local || [0, 0, 0]; return mPt(m, q[0], q[1], q[2]); }
+}
+
+// a still, boxy prop (fence, nest, plinths): parts with world hinges
+class Props {
+  constructor() { this.rig = { parts: [] }; this.M = {}; this.B = this.M; this.d = { alpha: 1 }; this.fam = 'prop'; this.static = true; }
+  box(id, at, s, col, x) { const p = Object.assign({ id, h: at, o: [0, 0, 0], s, c: C(col), bias: 0 }, x || {}); this.rig.parts.push(p); this.M[id] = mMul(mT(at[0], at[1], at[2]), p.rot ? mRot(p.rot[0] * DEG, p.rot[1] * DEG, p.rot[2] * DEG) : mT(0, 0, 0)); return p; }
+  pose() { return this.M; }
+}
+
+// ---------------------------------------------------------------------------------------------- renderer
+const LIGHT = (() => { const l = [0.42, 0.82, 0.55], n = Math.hypot(...l); return l.map((v) => v / n); })();
+const FACES = [[1, 3, 7, 5, 0, 1], [0, 4, 6, 2, 0, -1], [2, 6, 7, 3, 1, 1], [0, 1, 5, 4, 1, -1], [4, 5, 7, 6, 2, 1], [0, 2, 3, 1, 2, -1]];
+function collect(out, a, c, o) {
+  a.pose(); const M = a.B, alpha = (a.d && a.d.alpha !== undefined ? a.d.alpha : 1) * (o.alpha === undefined ? 1 : o.alpha);
+  if (alpha <= 0.01) return;
+  const mats = o.mats || null, parts = a.rig.parts, keys = {};
+  for (let pi = 0; pi < parts.length; pi++) {
+    const p = parts[pi];
+    if (p.hidden) continue;
+    const m = mats ? mats[pi] : M[p.id];
+    if (!m) continue;
+    const hx = p.s[0] / 2, hy = p.s[1] / 2, hz = p.s[2] / 2;
+    let key;
+    if (p.decal && keys[p.parent] !== undefined) key = keys[p.parent] - 0.0004 * p.decal;
+    else key = proj(c, mPt(m, 0, 0, 0))[2] + (p.bias || 0) + (o.zoff || 0);
+    keys[p.id] = key;
+    const cw = [], cs = [];
+    for (let i = 0; i < 8; i++) { const w = mPt(m, i & 1 ? hx : -hx, i & 2 ? hy : -hy, i & 4 ? hz : -hz); cw.push(w); cs.push(proj(c, w)); }
+    if (cs.some((q) => q[2] < 0.2)) continue;
+    for (const f of FACES) {
+      const ax = f[4], sg = f[5];
+      let nx = m[ax] * sg, ny = m[4 + ax] * sg, nz = m[8 + ax] * sg;
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const fc = [(cw[f[0]][0] + cw[f[2]][0]) / 2, (cw[f[0]][1] + cw[f[2]][1]) / 2, (cw[f[0]][2] + cw[f[2]][2]) / 2];
+      if (nx * (c.pos[0] - fc[0]) + ny * (c.pos[1] - fc[1]) + nz * (c.pos[2] - fc[2]) <= 0) continue;
+      let k;
+      if (p.glow) k = 1.12 + (o.glowBoost || 0);
+      else { const dl = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]; k = 0.6 + 0.44 * Math.max(0, dl) + (ny > 0.7 ? 0.06 : 0) - (ny < -0.7 ? 0.1 : 0); }
+      let col = mulC(p.c, k);
+      if (o.tint) col = mixC(col, o.tint, o.tintK || 0.6);
+      out.push({ q: [cs[f[0]], cs[f[1]], cs[f[2]], cs[f[3]]], z: key, col, a: alpha * (p.alpha || 1), glow: p.glow, ink: o.ink, actor: a });
+    }
+  }
+}
+function paint(g, faces, o = {}) {
+  faces.sort((a, b) => b.z - a.z);
+  const path = (f) => { g.beginPath(); g.moveTo(f.q[0][0], f.q[0][1]); for (let i = 1; i < 4; i++) g.lineTo(f.q[i][0], f.q[i][1]); g.closePath(); };
+  if (o.ink) { // TSR pop-out outline: every face fattened in ink first
+    g.lineJoin = 'round';
+    if (o.rim) { g.strokeStyle = css(o.rim, o.rimA || 0.9); g.lineWidth = o.ink * 2 + (o.rimW || 5); for (const f of faces) { path(f); g.stroke(); } }
+    g.strokeStyle = g.fillStyle = css(C(INK), 0.95); g.lineWidth = o.ink * 2;
+    for (const f of faces) { if (f.a < 0.5) continue; path(f); g.fill(); g.stroke(); }
+  }
+  g.lineJoin = 'round'; g.lineWidth = o.seam || 0.7;
+  for (const f of faces) {
+    path(f);
+    g.fillStyle = css(f.col, f.a); g.fill();
+    g.strokeStyle = css(mulC(f.col, 0.78), f.a * 0.9); g.stroke();
+  }
+}
+function render(g, c, actors, o = {}) {
+  const faces = [];
+  for (const a of actors) if (a) collect(faces, a, c, o);
+  paint(g, faces, o);
+  return faces;
+}
+// a ghost copy of a pet from its history (Eternal echoes): mats = poses some steps ago
+function renderEcho(g, c, a, back, alpha, tint) {
+  const mats = a.hist[back];
+  if (!mats) return;
+  const faces = []; collect(faces, a, c, { mats, alpha, tint, tintK: 0.65 });
+  g.save(); g.globalCompositeOperation = 'lighter'; paint(g, faces, {}); g.restore();
+}
+// contact shadow on the ground (world y = 0) under an actor
+function shadow(g, c, a, k = 1) {
+  const r = 0.5 * Math.max(1.4, (a.rig.parts[0].s[0] + a.rig.parts[0].s[2]) / 2) * a.scale * (a.sp ? a.sp.grow.x : 1);
+  const lift = Math.max(0, a.y + (a.rig.hover || 0));
+  const f = 1 / (1 + lift * 0.35), pts = [];
+  for (let i = 0; i < 16; i++) { const t = i / 16 * TAU; pts.push(proj(c, [a.x + Math.cos(t) * r * 1.1, 0.02, a.z + Math.sin(t) * r * 1.25])); }
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
+  g.fillStyle = 'rgba(20,30,40,' + (0.28 * f * k * (a.d ? a.d.alpha : 1)).toFixed(3) + ')'; g.fill();
+}
+// a flat ring or disc on the ground
+function groundRing(g, c, x, z, r, col, a, w, fill) {
+  g.beginPath();
+  for (let i = 0; i <= 24; i++) { const t = i / 24 * TAU, p = proj(c, [x + Math.cos(t) * r, 0.04, z + Math.sin(t) * r]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+  if (fill) { g.fillStyle = css(col, a); g.fill(); } else { g.strokeStyle = css(col, a); g.lineWidth = w || 2; g.stroke(); }
+}
+function glowDot(g, x, y, r, col, a) {
+  if (r <= 0.5 || a <= 0.01) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, css(col, a)); gr.addColorStop(0.4, css(col, a * 0.45)); gr.addColorStop(1, css(col, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+// world glow round glowing parts (in the world only: ViewportFrames have no bloom)
+function partGlows(g, c, a, k = 1) {
+  if (!a.B) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const p of a.rig.parts) {
+    if (!p.glow || p.hidden || !a.B[p.id]) continue;
+    const q = proj(c, mPt(a.B[p.id], 0, 0, 0)), r = c.f * Math.max(p.s[0], p.s[1]) / Math.max(1, q[2]) * 1.6;
+    glowDot(g, q[0], q[1], r, p.c, 0.22 * k * (a.d ? a.d.alpha : 1));
+  }
+  g.restore();
+}
+function drawTrails(g, c, a, k = 1) {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const key in a.trails) {
+    const tr = a.trails[key], pts = tr.pts;
+    for (let i = 1; i < pts.length; i++) {
+      const u = 1 - (a.t - pts[i].t) / tr.life, p0 = proj(c, pts[i - 1].p), p1 = proj(c, pts[i].p);
+      g.strokeStyle = css(tr.col, 0.75 * u * k); g.lineWidth = tr.w * (0.3 + u) * c.f / Math.max(4, p1[2]) / 30;
+      g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+    }
+  }
+  g.restore();
+}
+
+// ---------------------------------------------------------------------------------------------- 2D effects
+const star4 = (g, x, y, r, rot) => {
+  g.save(); g.translate(x, y); g.rotate(rot || 0); g.beginPath();
+  for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.3 : r, a = i * PI / 4; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  g.closePath(); g.fill(); g.restore();
+};
+// particles: sp 'w' = world (projected with the stage camera), 'ui' = screen. kinds: spark mote dust feather z ring
+// print bolt shard ripple
+class FX {
+  constructor() { this.p = []; this.R = rng(99); }
+  add(o) { this.p.push(Object.assign({ sp: 'ui', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0, age: 0, life: 1, size: 4, grow: 0, col: [255, 255, 255], a: 1, rot: 0, vr: 0, drag: 0, layer: 'front' }, o)); }
+  burst(n, o, spread = 1) {
+    for (let i = 0; i < n; i++) {
+      const R = this.R, a = R() * TAU, s = (0.4 + R() * 0.6) * spread;
+      const e = Object.assign({}, o, { vx: (o.vx || 0) + Math.cos(a) * s * (o.sp === 'w' ? 2.2 : 70), vy: (o.vy || 0) + (o.sp === 'w' ? (R() * 2.2 + 0.6) * spread : Math.sin(a) * s * 70), vz: (o.vz || 0) + (o.sp === 'w' ? Math.sin(a) * s * 2.2 : 0), rot: R() * TAU, vr: (R() - 0.5) * 6, life: (o.life || 0.8) * (0.7 + R() * 0.6) });
+      this.add(e);
+    }
+  }
+  step(dt) {
+    for (const p of this.p) {
+      p.age += dt; p.vx += p.ax * dt; p.vy += p.ay * dt; p.vz += p.az * dt;
+      const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.vr * dt;
+      if (p.sp === 'w' && p.k !== 'ring' && p.k !== 'print' && p.y < 0.05) { p.y = 0.05; p.vy *= -0.3; }
+    }
+    this.p = this.p.filter((p) => p.age < p.life);
+  }
+  draw(g, c, layer = 'front', sp = null, k = 1) {
+    for (const p of this.p) {
+      if (p.layer !== layer || (sp && p.sp !== sp)) continue;
+      const u = p.age / p.life, fade = (1 - u) * Math.min(1, p.age / 0.06), a = p.a * fade * k;
+      if (a <= 0.01) continue;
+      let x = p.x, y = p.y, size = p.size * (1 + p.grow * u), d = 1;
+      if (p.sp === 'w') { if (!c) continue; const q = proj(c, [p.x, p.y, p.z]); if (q[2] < 0.3) continue; x = q[0]; y = q[1]; d = c.f / q[2] / 30; size *= d; }
+      g.save();
+      if (p.k === 'spark') { g.globalCompositeOperation = 'lighter'; glowDot(g, x, y, size * 2.2, p.col, a * 0.5); g.fillStyle = css(mixC(p.col, [255, 255, 255], 0.6), a); star4(g, x, y, size, p.rot); }
+      else if (p.k === 'mote') { g.globalCompositeOperation = 'lighter'; glowDot(g, x, y, size * 2, p.col, a * 0.8); }
+      else if (p.k === 'dust') { g.fillStyle = css(p.col, a * 0.55); g.beginPath(); g.arc(x, y, size, 0, TAU); g.fill(); }
+      else if (p.k === 'feather') { g.translate(x, y); g.rotate(p.rot); g.fillStyle = css(p.col, a); g.beginPath(); g.ellipse(0, 0, size, size * 0.34, 0, 0, TAU); g.fill(); g.strokeStyle = css([255, 255, 255], a * 0.7); g.lineWidth = 0.8; g.beginPath(); g.moveTo(-size, 0); g.lineTo(size, 0); g.stroke(); }
+      else if (p.k === 'z') { g.font = '900 ' + Math.max(6, size * 2.4).toFixed(1) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = css([30, 40, 80], a); g.strokeText('z', x, y); g.fillStyle = css(p.col, a); g.fillText('z', x, y); }
+      else if (p.k === 'shard') { g.translate(x, y); g.rotate(p.rot); g.fillStyle = css(p.col, a); g.fillRect(-size / 2, -size / 2, size, size); }
+      else if (p.k === 'bolt') { g.globalCompositeOperation = 'lighter'; g.strokeStyle = css(p.col, a); g.lineWidth = 1.6; g.beginPath(); let bx = x, by = y; g.moveTo(bx, by); for (let i = 0; i < 4; i++) { bx += Math.cos(p.rot + (i % 2 ? 0.8 : -0.8)) * size; by += Math.sin(p.rot + (i % 2 ? 0.8 : -0.8)) * size; g.lineTo(bx, by); } g.stroke(); }
+      else if (p.k === 'ripple') { g.globalCompositeOperation = 'lighter'; g.strokeStyle = css(p.col, a); g.lineWidth = 2.2 * (1 - u) + 0.6; g.beginPath(); g.ellipse(x, y, size, size * (p.flat || 1), 0, 0, TAU); g.stroke(); }
+      else if ((p.k === 'ring' || p.k === 'print') && p.sp === 'w') { g.globalCompositeOperation = p.k === 'ring' ? 'lighter' : 'source-over'; groundRing(g, c, p.x, p.z, p.size * (1 + p.grow * u), p.col, a, p.k === 'ring' ? 2.6 * (1 - u) + 0.8 : 0, p.k === 'print'); }
+      else if (p.k === 'ring') { g.globalCompositeOperation = 'lighter'; g.strokeStyle = css(p.col, a); g.lineWidth = 3 * (1 - u) + 0.6; g.beginPath(); g.ellipse(x, y, size, size * (p.flat || 1), 0, 0, TAU); g.stroke(); }
+      g.restore();
+    }
+  }
+}
+// ray fan behind a pet (UI layer: an ImageLabel of rays turned by a tween)
+function rays(g, x, y, r, n, rot, col, a) {
+  if (a <= 0.01) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const t = rot + i / n * TAU, w = PI / n * 0.55;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, css(col, a)); gr.addColorStop(1, css(col, 0));
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, t - w, t + w); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+function sheen(g, rect, u, a = 0.5) { // a light band across a rect (UIGradient offset tween)
+  if (u <= 0 || u >= 1) return;
+  g.save(); g.beginPath(); g.rect(rect[0], rect[1], rect[2], rect[3]); g.clip();
+  const x = rect[0] - rect[2] * 0.4 + u * rect[2] * 1.8;
+  const gr = g.createLinearGradient(x - 30, rect[1], x + 30, rect[1] + rect[3]);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(rect[0], rect[1], rect[2], rect[3]); g.restore();
+}
+function vignette(g, rect, a, col = [0, 0, 0]) {
+  if (a <= 0.01) return;
+  const cx = rect[0] + rect[2] / 2, cy = rect[1] + rect[3] / 2, r = Math.hypot(rect[2], rect[3]) / 2;
+  const gr = g.createRadialGradient(cx, cy, r * 0.25, cx, cy, r);
+  gr.addColorStop(0, css(col, 0)); gr.addColorStop(1, css(col, a));
+  g.save(); g.beginPath(); g.rect(rect[0], rect[1], rect[2], rect[3]); g.clip(); g.fillStyle = gr; g.fillRect(rect[0], rect[1], rect[2], rect[3]); g.restore();
+}
+
+// ---------------------------------------------------------------------------------------------- text, tags, UI kit
+function txt(g, s, x, y, size, fill, o = {}) {
+  g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot);
+  g.font = (o.w || 900) + ' ' + size + 'px ' + (o.font || FONT); g.textAlign = o.align || 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if (o.stroke !== false) { g.lineWidth = Math.max(2, size * (o.sw || 0.24)); g.strokeStyle = o.stroke || '#10243a'; g.strokeText(s, 0, 0); }
+  if (Array.isArray(fill)) { const gr = g.createLinearGradient(0, -size / 2, 0, size / 2); gr.addColorStop(0, fill[0]); gr.addColorStop(1, fill[1]); g.fillStyle = gr; } else g.fillStyle = fill;
+  g.fillText(s, 0, 0); g.restore();
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else g.rect(x, y, w, h); }
+// a tag that says where an effect renders: UI (ScreenGui), 3D (inside the ViewportFrame), WORLD (workspace)
+const TAGC = { UI: '#9dff3c', '3D': '#ffffff', WORLD: '#5ee6ff', RIG: '#ffd23f', LOD: '#ff9a5a' };
+function tag(g, kind, text, x, y, tx, ty) {
+  if (!on('layers')) return;
+  const col = TAGC[kind] || '#fff';
+  g.save(); g.font = '800 8.5px "Segoe UI", system-ui, sans-serif';
+  const s = kind + '  ' + text, w = g.measureText(s).width + 10;
+  if (tx !== undefined) { g.strokeStyle = col; g.globalAlpha = 0.75; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = col; g.beginPath(); g.arc(tx, ty, 2, 0, TAU); g.fill(); }
+  rr(g, x - w / 2, y - 7, w, 14, 7); g.fillStyle = 'rgba(10,14,22,.82)'; g.fill(); g.strokeStyle = col; g.lineWidth = 1; g.stroke();
+  g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y + 0.5); g.restore();
+}
+function dashRect(g, r, col, label) {
+  if (!on('layers')) return;
+  g.save(); g.setLineDash([4, 3]); g.strokeStyle = col || 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.strokeRect(r[0], r[1], r[2], r[3]); g.setLineDash([]);
+  if (label) { g.font = '700 8px "Segoe UI", system-ui, sans-serif'; g.fillStyle = col || 'rgba(255,255,255,.75)'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(label, r[0] + 3, r[1] + 2); }
+  g.restore();
+}
+function rarFill(rar, t) {
+  const R = RAR[rar] || RAR.Common;
+  if (R.rainbow) return [hue((t * 0.1) % 1, 0.85, 0.62), hue((t * 0.1 + 0.3) % 1, 0.8, 0.42)];
+  return R.bg;
+}
+// a TSR pet tile: rarity fill, turning rays, a white line inside, the name and the money
+function tile(g, r, rar, o = {}) {
+  const [x, y, w, h] = r, [c0, c1] = rarFill(rar, o.t || 0), rad = w * 0.14;
+  g.save();
+  rr(g, x - 2, y - 2, w + 4, h + 4, rad + 2); g.fillStyle = css(mulC(RAR[rar].c, 0.55)); g.fill();
+  rr(g, x, y, w, h, rad); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, css(mixC(c0, [255, 255, 255], 0.18))); gr.addColorStop(1, css(c1)); g.fillStyle = gr; g.fill();
+  g.save(); rr(g, x, y, w, h, rad); g.clip(); rays(g, x + w / 2, y + h * 0.46, w * 0.9, 10, o.rays || 0, [255, 255, 255], 0.09 * (o.rayK === undefined ? 1 : o.rayK)); g.restore();
+  rr(g, x + 3, y + 3, w - 6, h - 6, rad - 2); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.6; g.stroke();
+  g.restore();
+}
+function tileText(g, r, name, money) {
+  const [x, y, w, h] = r;
+  if (name) txt(g, name, x + w / 2, y + h * 0.12, Math.max(7, w * 0.085), '#ffffff', { sw: 0.3 });
+  if (money) txt(g, money, x + w / 2, y + h * 0.88, Math.max(8, w * 0.13), ['#c6ff6a', '#5fdc22'], { sw: 0.3 });
+}
+// the tilted 3D stat card (Kit.card3D): returns its face corners and the rects inside
+function card3D(g, r, rar, o = {}) {
+  const [x, y, w, h] = r, tilt = o.tilt === undefined ? -0.06 : o.tilt, shrink = 0.94;
+  const cx = x + w / 2, cy = y + h / 2;
+  const rot = (px, py) => { const dx = px - cx, dy = py - cy, c = Math.cos(tilt), s = Math.sin(tilt); return [cx + dx * c - dy * s, cy + dx * s + dy * c]; };
+  const TL = rot(x, y), TR = rot(x + w, y + h * (1 - shrink) / 2), BR = rot(x + w, y + h - h * (1 - shrink) / 2), BL = rot(x, y + h);
+  const poly = (pts, fill) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = fill; g.fill(); };
+  const [c0, c1] = rarFill(rar, o.t || 0);
+  poly([TR, [TR[0] + 9, TR[1] + 7], [BR[0] + 9, BR[1] + 7], BR], css(mulC(c1, 0.55)));
+  poly([BL, BR, [BR[0] + 9, BR[1] + 7], [BL[0] + 7, BL[1] + 7]], css(mulC(c1, 0.45)));
+  g.save(); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#0d1a2a';
+  g.beginPath(); [TL, TR, BR, BL].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke();
+  const gr = g.createLinearGradient(TL[0], TL[1], BL[0], BL[1]); gr.addColorStop(0, css(mixC(c0, [255, 255, 255], 0.12))); gr.addColorStop(1, css(c1));
+  g.fillStyle = gr; g.fill(); g.clip();
+  rays(g, cx, y + h * 0.36, w * 0.85, 12, o.rays || 0, [255, 255, 255], 0.08 * (o.rayK === undefined ? 1 : o.rayK));
+  g.restore();
+  g.save(); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.7)';
+  const ins = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+  const a = ins(TL, BR, 0.02), b = ins(TR, BL, 0.02), cc = ins(BR, TL, 0.02), d = ins(BL, TR, 0.02);
+  g.beginPath(); [a, b, cc, d].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke(); g.restore();
+  const at = (u, v) => { const top = ins(TL, TR, u), bot = ins(BL, BR, u); return ins(top, bot, v); };
+  if (o.name) txt(g, o.name, ...at(0.5, 0.09), Math.max(10, w * 0.1), '#ffffff', { rot: tilt + 0.02, sw: 0.28 });
+  if (o.stars) { g.fillStyle = '#ffe14d'; for (let i = 0; i < o.stars; i++) { const p = at(0.5 + (i - (o.stars - 1) / 2) * 0.08, 0.17); star4(g, p[0], p[1], w * 0.03, 0); } }
+  const pill = at(0.5, 0.66);
+  g.save(); g.translate(pill[0], pill[1]); g.rotate(tilt); rr(g, -w * 0.3, -9, w * 0.6, 18, 9); g.fillStyle = css(mulC(c1, 0.6)); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.stroke(); g.restore();
+  txt(g, rar.toUpperCase(), pill[0], pill[1], 9, '#ffffff', { rot: tilt, sw: 0.3 });
+  for (let i = 0; i < 2; i++) {
+    const p = at(0.5, 0.72 + i * 0.055);
+    g.save(); g.translate(p[0], p[1]); g.rotate(tilt); rr(g, -w * 0.36, -3, w * 0.72, 6, 3); g.fillStyle = 'rgba(10,20,40,.55)'; g.fill();
+    rr(g, -w * 0.36, -3, w * 0.72 * (i ? 0.35 : 0.62), 6, 3); g.fillStyle = i ? '#5ee6ff' : '#9dff3c'; g.fill(); g.restore();
+  }
+  // the card's 2 x 2 buttons as built (PetsScreen): Pen and Merge, under them Lock and Delete
+  const btn = (u, v, label, col, k, dx) => { const p = at(u, v); p[0] += dx || 0; g.save(); g.translate(p[0], p[1]); g.rotate(tilt); g.scale(k || 1, k || 1); rr(g, -w * 0.21, -9, w * 0.42, 18, 6); g.fillStyle = col; g.fill(); g.strokeStyle = '#0d1a2a'; g.lineWidth = 2; g.stroke(); g.restore(); txt(g, label, p[0], p[1], 7, '#ffffff', { rot: tilt, sw: 0.3 }); return p; };
+  const place = btn(0.27, 0.865, o.btn1 || 'PLACE IN PEN', o.btn1Col || '#2f86ff', o.btnK1), merge = btn(0.73, 0.865, 'MERGE 1/3', '#7d8696');
+  const lock = btn(0.27, 0.94, o.locked ? 'UNLOCK' : 'LOCK', o.locked ? '#e8a414' : '#7d8696', o.btnK3), del = btn(0.73, 0.94, 'DELETE', o.delOff ? '#7d8696' : '#ff3d5a', o.btnK2, o.delDx);
+  // the picture area: the ViewportFrame sits over the face, a little larger than it, on a layer that does not clip
+  const v0 = at(0.5, 0.4);
+  return { at, view: [v0[0] - w * 0.55, y + h * 0.13, w * 1.1, h * 0.52], center: v0, place, merge, lock, del, tilt };
+}
+function menuBack(g, t) {
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#7cc4ff'); gr.addColorStop(0.55, '#a9dcff'); gr.addColorStop(0.56, '#8fd36a'); gr.addColorStop(1, '#5fae48');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i++) glowDot(g, (i * 113 + t * 3) % 700 - 30, 60 + (i * 37) % 80, 60, [255, 255, 255], 0.35);
+  g.fillStyle = 'rgba(10,20,40,.28)'; g.fillRect(0, 0, W, H);
+}
+function panel(g, r) {
+  rr(g, r[0], r[1], r[2], r[3], 14); const gr = g.createLinearGradient(0, r[1], 0, r[1] + r[3]); gr.addColorStop(0, 'rgba(60,140,240,.92)'); gr.addColorStop(1, 'rgba(36,96,200,.92)');
+  g.fillStyle = gr; g.fill(); g.strokeStyle = '#0d2244'; g.lineWidth = 3; g.stroke(); rr(g, r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8, 11); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.stroke();
+}
+function cursor(g, x, y, press) {
+  g.save(); g.translate(x, y); if (press) g.scale(0.88, 0.88);
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 15); g.lineTo(4, 11.5); g.lineTo(7, 17.5); g.lineTo(9.5, 16.5); g.lineTo(6.5, 10.5); g.lineTo(11, 10.5); g.closePath();
+  g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1.3; g.stroke(); g.restore();
+}
+
+// ---------------------------------------------------------------------------------------------- the pen (world)
+const PEN = { x0: -13, x1: 13, z0: -12, z1: 5 }; // the fence's inside; the player walks outside the front fence (z > 5)
+function penProps(extra) {
+  const pr = new Props();
+  const post = '#f4f1e8', rail = '#f2c23a';
+  for (let x = PEN.x0; x <= PEN.x1 + 0.01; x += 3.25) pr.box('PF' + x, [x, 0.8, PEN.z1], [0.45, 1.6, 0.45], post);
+  for (let x = PEN.x0; x < PEN.x1 - 0.01; x += 3.25) pr.box('RF' + x, [x + 1.625, 1.15, PEN.z1], [3.25, 0.26, 0.2], rail);
+  for (let z = PEN.z0; z < PEN.z1 - 0.01; z += 3.4) { for (const x of [PEN.x0, PEN.x1]) { pr.box('PS' + x + z, [x, 0.8, z], [0.45, 1.6, 0.45], post); pr.box('RS' + x + z, [x, 1.15, z + 1.7], [0.2, 0.26, 3.4], rail); } }
+  for (let x = PEN.x0; x < PEN.x1 - 0.01; x += 3.25) { pr.box('PB' + x, [x, 0.8, PEN.z0], [0.45, 1.6, 0.45], post); pr.box('RB' + x, [x + 1.625, 1.15, PEN.z0], [3.25, 0.26, 0.2], rail); }
+  if (extra) extra(pr);
+  return pr;
+}
+function nest(pr, x, z, col) {
+  const n = 10;
+  for (let i = 0; i < n; i++) { const a = i / n * TAU; pr.box('N' + x + z + i, [x + Math.cos(a) * 1.5, 0.16, z + Math.sin(a) * 1.5], [1.05, 0.32, 1.05], i % 2 ? '#e9d7a8' : '#f4e6bd', { rot: [0, -a / DEG, 0] }); }
+  pr.box('NC' + x + z, [x, 0.08, z], [2.4, 0.16, 2.4], col || '#ffe58a');
+}
+function penBack(g, c) {
+  const hz = proj(c, [c.pos[0] + c.fwd[0] * 400, 0, c.pos[2] + c.fwd[2] * 400])[1];
+  const gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#5fb6ff'); gr.addColorStop(1, '#cdeeff');
+  g.fillStyle = gr; g.fillRect(0, 0, W, Math.max(0, hz) + 1);
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < 5; i++) { const x = (i * 150 + 40) % 700, y = hz - 60 - (i % 3) * 22; g.beginPath(); g.ellipse(x, y, 46, 14, 0, 0, TAU); g.ellipse(x + 30, y + 4, 30, 10, 0, 0, TAU); g.fill(); }
+  g.fillStyle = '#86d36a'; g.beginPath(); g.ellipse(120, hz + 6, 240, 26, 0, PI, TAU); g.ellipse(520, hz + 8, 260, 30, 0, PI, TAU); g.fill();
+  g.fillStyle = '#9be37b'; g.fillRect(0, hz, W, H - hz);
+  // toned stud grass: studs on a 2-stud grid near the camera's target, in perspective
+  const tx = Math.round(c.o.x / 2) * 2, tz = Math.round(c.o.z / 2) * 2;
+  g.fillStyle = 'rgba(255,255,255,.16)';
+  for (let x = tx - 26; x <= tx + 26; x += 2) for (let z = tz - 22; z <= tz + 22; z += 2) {
+    const q = proj(c, [x, 0, z]); if (q[2] < 1 || q[1] < hz) continue;
+    const r = c.f / q[2] * 0.42; if (r < 0.6) continue;
+    g.beginPath(); g.ellipse(q[0], q[1], r, r * 0.42, 0, 0, TAU); g.fill();
+  }
+  // the pen's floor tone
+  const pts = [[PEN.x0, PEN.z0], [PEN.x1, PEN.z0], [PEN.x1, PEN.z1], [PEN.x0, PEN.z1]].map((p) => proj(c, [p[0], 0.01, p[1]]));
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = 'rgba(70,150,60,.16)'; g.fill();
+}
+
+// ---------------------------------------------------------------------------------------------- stage state, timeline
+const BEATS = META.beats;
+let D = [], ST = [], TOTAL = 0;
+function retime() { D = BEATS.map((b, i) => Math.max(0.05, num('b' + (i + 1), b.d))); ST = []; let t = 0; for (const d of D) { ST.push(t); t += d; } TOTAL = t; }
+retime();
+const HOLD = 0.8, DT = 1 / 60;
+const MOUSE = { x: 320, y: 180, on: false };
+function beatAt(t) { let b = 0; while (b < D.length - 1 && t >= ST[b + 1] - 1e-9) b++; return b; }
+function newState() {
+  const S = { t: 0, b: -1, k: '', u: 0, pu: -1, bt: 0, bd: 1, dt: DT, enter: true, actors: [], named: {}, fx: new FX(), R: rng(1234), mouse: MOUSE, cams: {}, v: {} };
+  S.add = (name, a) => { S.actors.push(a); if (name) S.named[name] = a; a.name = name; return a; };
+  S.cross = (u0) => S.pu < u0 && S.u >= u0;
+  S.beat = (k) => S.k === k;
+  S.since = (k) => { const i = BEATS.findIndex((b) => b.k === k); return i < 0 ? -1 : S.t - ST[i]; };
+  SCENE.init(S);
+  return S;
+}
+function stepState(S, dt) {
+  const b = beatAt(S.t);
+  S.enter = b !== S.b; S.pu = S.enter ? -1 : S.u;
+  S.b = b; S.k = BEATS[b].k; S.bt = S.t - ST[b]; S.bd = D[b]; S.u = clamp(S.bt / D[b]); S.dt = dt;
+  for (const a of S.actors) if (a.begin) a.begin(S);
+  SCENE.step(S);
+  for (const a of S.actors) if (a.update) a.update(S, dt);
+  S.fx.step(dt);
+  S.t += dt;
+}
+function simTo(sim, t) {
+  if (!sim.S || t < sim.S.t - 1e-6) sim.S = newState();
+  let n = 0;
+  if (sim.S.b < 0) stepState(sim.S, DT);
+  while (sim.S.t + DT <= t + 1e-9 && n++ < 6000) stepState(sim.S, DT);
+}
+// joint callouts for this beat: META.beats[i].jl = [[actor, part, text], ...]
+function callouts(g, S) {
+  const jl = BEATS[S.b] && BEATS[S.b].jl; if (!jl || !on('labels')) return;
+  let li = 0, ri = 0;
+  const co = S.co || {};
+  for (const [an, part, text, fam] of jl) {
+    const a = S.named[an], c = a && (a.cam || S.cams.main); if (!a || !c) continue;
+    if (fam && fam.split('|').indexOf(a.fam) < 0) continue;
+    const q = a.at(c, part); if (!q) continue;
+    const right = co.side ? co.side === 'right' : q[0] > W * 0.5 ? (ri < 5) : !(li < 5);
+    const y = (co.y0 || 52) + (right ? ri++ : li++) * 21, x = right ? W - 6 : 6;
+    g.save(); g.font = '700 9px "Segoe UI", system-ui, sans-serif';
+    const w = g.measureText(text).width + 12, bx = right ? x - w : x;
+    g.strokeStyle = 'rgba(255,210,63,.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(right ? bx : bx + w, y); g.lineTo(q[0], q[1]); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, TAU); g.fill();
+    rr(g, bx, y - 8, w, 16, 5); g.fillStyle = 'rgba(12,14,22,.86)'; g.fill(); g.strokeStyle = 'rgba(255,210,63,.9)'; g.stroke();
+    g.fillStyle = '#ffe9a6'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, bx + 6, y + 0.5); g.restore();
+  }
+}
+function caption(g, S) {
+  const b = BEATS[S.b]; if (!b) return;
+  const s = (S.b + 1) + '. ' + b.n;
+  g.save(); g.font = '800 11px "Segoe UI", system-ui, sans-serif';
+  const w = g.measureText(s).width + 16;
+  rr(g, 6, H - 24, w, 18, 6); g.fillStyle = 'rgba(12,14,22,.8)'; g.fill();
+  g.fillStyle = '#9dff3c'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(s, 14, H - 15); g.restore();
+}
+
+// ---------------------------------------------------------------------------------------------- the board page
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), playBtn = $('play'), scrub = $('scrub'), clock = $('clock'), strip = $('strip'), aside = $('beat'), rows = $('rows'), totEl = $('tot');
+let sim = { S: null }, tl = 0, playing = true, last = performance.now(), dirty = true, shownBeat = -1, thumbs = [];
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const lines = (v) => (Array.isArray(v) ? v : [v]).filter(Boolean).map(esc).join('<br>');
+function buildRows() {
+  let h = '';
+  BEATS.forEach((b, i) => {
+    h += '<tr data-i="' + i + '"><td class="n">' + (i + 1) + '</td><td class="tm">' + ST[i].toFixed(2) + ' s<br>' + D[i].toFixed(2) + ' s</td><td><b>' + esc(b.n) + '</b></td><td>' + lines(b.frame) + '</td><td>' + lines(b.joints) + '</td><td>' + lines(b.vfx) + '</td><td>' + lines(b.sfx) + '</td></tr>';
+  });
+  rows.innerHTML = h;
+  if (totEl) totEl.textContent = TOTAL.toFixed(2) + ' s';
+}
+function buildStrip() {
+  strip.innerHTML = '';
+  thumbs = BEATS.map((b, i) => {
+    const d = document.createElement('div'); d.className = 'th'; d.dataset.i = i;
+    const c = document.createElement('canvas'); c.width = 192; c.height = 108; d.appendChild(c);
+    const l = document.createElement('div'); l.textContent = (i + 1) + '. ' + b.n; d.appendChild(l);
+    d.onclick = () => { tl = ST[i] + 0.0001; };
+    strip.appendChild(d); return c;
+  });
+}
+function drawThumbs() {
+  const s = { S: null };
+  BEATS.forEach((b, i) => {
+    simTo(s, ST[i] + D[i] * 0.6);
+    const c = thumbs[i]; if (!c || !c.getContext) return;
+    const g = c.getContext('2d'); g.setTransform(c.width / W, 0, 0, c.width / W, 0, 0); g.clearRect(0, 0, W, H);
+    SCENE.draw(g, s.S, true);
+  });
+}
+function showBeat(i) {
+  if (i === shownBeat) return; shownBeat = i;
+  const b = BEATS[i];
+  aside.innerHTML = '<h2>' + (i + 1) + '. ' + esc(b.n) + ' <span class="tm">' + D[i].toFixed(2) + ' s</span></h2><dl>' +
+    '<dt>FRAME</dt><dd>' + lines(b.frame) + '</dd><dt>JOINTS</dt><dd>' + lines(b.joints) + '</dd><dt>VFX</dt><dd>' + lines(b.vfx) + '</dd><dt>SFX</dt><dd>' + lines(b.sfx) + '</dd>' +
+    (b.note ? '<dt>NOTE</dt><dd>' + lines(b.note) + '</dd>' : '') + '</dl>';
+  const tr = rows.children; for (let k = 0; k < tr.length; k++) tr[k].className = k === i ? 'on' : '';
+  const th = strip.children; for (let k = 0; k < th.length; k++) th[k].className = k === i ? 'th on' : 'th';
+}
+function drawStage(S) {
+  const w = stage.clientWidth || 640, dpr = window.devicePixelRatio || 1, cw = Math.round(w * dpr);
+  if (stage.width !== cw) { stage.width = cw; stage.height = Math.round(cw * 9 / 16); }
+  const g = stage.getContext('2d'); g.setTransform(stage.width / W, 0, 0, stage.width / W, 0, 0); g.clearRect(0, 0, W, H);
+  SCENE.draw(g, S, false);
+  callouts(g, S); caption(g, S);
+}
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (playing) { tl += dt * num('speed', 1); if (tl > TOTAL + HOLD) tl = 0; }
+  if (dirty) { sim = { S: null }; dirty = false; }
+  simTo(sim, Math.min(tl, TOTAL - 1e-4));
+  drawStage(sim.S);
+  showBeat(sim.S.b);
+  if (scrub && !scrub.dragging) scrub.value = Math.round(Math.min(1, tl / TOTAL) * 1000);
+  if (clock) clock.textContent = Math.min(tl, TOTAL).toFixed(2) + ' / ' + TOTAL.toFixed(2) + ' s';
+  requestAnimationFrame(frame);
+}
+function start() {
+  buildRows(); buildStrip();
+  if (playBtn) playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; };
+  if (scrub) { scrub.oninput = () => { scrub.dragging = true; tl = scrub.value / 1000 * TOTAL; }; scrub.onchange = () => { scrub.dragging = false; }; }
+  if (rows) rows.onclick = (e) => { const tr = e.target && e.target.closest ? e.target.closest('tr') : null; if (tr) tl = ST[+tr.dataset.i] + 0.0001; };
+  if (stage) {
+    stage.onmousemove = (e) => { const r = stage.getBoundingClientRect(); MOUSE.x = (e.clientX - r.left) / r.width * W; MOUSE.y = (e.clientY - r.top) / r.height * H; MOUSE.on = true; };
+    stage.onmouseleave = () => { MOUSE.on = false; };
+  }
+  let tmr = null;
+  window.addEventListener('params', () => { retime(); dirty = true; shownBeat = -1; buildRows(); clearTimeout(tmr); tmr = setTimeout(drawThumbs, 250); });
+  setTimeout(drawThumbs, 30);
+  requestAnimationFrame(frame);
+}
+window.__pa = { total: () => TOTAL, beats: BEATS.length, state: () => sim.S, renderAll(g) { const s = { S: null }; BEATS.forEach((b, i) => { for (const k of [0.05, 0.5, 0.95]) { simTo(s, ST[i] + D[i] * k); SCENE.draw(g, s.S, false); callouts(g, s.S); } }); return s.S; } };
+
+// ---------------------------------------------------------------------------------------------- verbs
+// tools/pet_anim/verbs.js: the motion vocabulary every board shares. A verb sets one step's drives on a pet over a
+// window of the current beat. W = win(S, a, b): u = progress 0..1, s = window seconds, t = seconds in, x(k) = true on
+// the step that crosses progress k (effects land on these). Families: four, flyer, bird, swim, serpent, bug, round, biped.
+function win(S, a, b) {
+  return { u: clamp((S.u - a) / (b - a)), s: Math.max(0.01, (b - a) * S.bd), t: (S.u - a) * S.bd, on: S.u >= a && S.u < b, x: (k) => S.cross(a + (b - a) * k) };
+}
+// smoothed scene values (camera moves): exponential approach, deterministic at the fixed step
+function ease(S, key, target, rate = 6) { const v = S.v[key]; S.v[key] = v === undefined ? target : v + (target - v) * (1 - Math.exp(-rate * S.dt)); return S.v[key]; }
+const VX = () => num('vfx', 1);
+const legged = (p) => p.fam === 'four' || p.fam === 'flyer';
+function pathAt(pts, u) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const d = clamp(u) * L[L.length - 1];
+  for (let i = 1; i < pts.length; i++) if (d <= L[i] || i === pts.length - 1) { const k = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); return [lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]; }
+  return pts[0];
+}
+const pathLen = (pts) => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return l; };
+
+const V = {
+  // eyes lead, the body follows a share of the way (body 0..1 of the turn from its home facing)
+  look(p, pt, o = {}) {
+    const a = p.aim(pt);
+    p.d.hy = a[0]; p.d.hp = a[1] + (o.dp || 0); p.d.look = o.speed || 1;
+    if (o.body) { const wy = Math.atan2(pt[0] - p.x, pt[2] - p.z); p.faceT = p.home + o.body * wrapA(wy - p.home); }
+    return p;
+  },
+  wag(p, amp = 22, hz = 3.5) { p.d.wag = amp; p.d.wagHz = hz; },
+  // crouch (anticipation), stretch, air with tucked legs, squash on landing; returns true while airborne
+  hop(p, W, h = 0.6, o = {}) {
+    const u = W.u, c1 = o.c1 || 0.22, a1 = o.a1 || 0.8, f = p.fam;
+    if (u < c1) { const k = EZ.out(u / c1); p.d.sq = lerp(1, o.crouch || 0.82, k); p.d.back = 0.5 * k; p.d.tp = -12 * k; if (legged(p)) p.d.bp = 5 * k; }
+    const air = u >= c1 && u < a1;
+    if (air) {
+      const x = (u - c1) / (a1 - c1);
+      p.d.y = h * 4 * x * (1 - x); p.d.sq = x < 0.2 ? 1.18 : 1.05; p.d.tp = 20;
+      if (legged(p)) { p.d.leg.FL = p.d.leg.FR = 32; p.d.leg.kFL = p.d.leg.kFR = 60; p.d.leg.HL = p.d.leg.HR = -34; }
+      if (f === 'bird') { p.d.flap = 38; p.d.flapHz = 11; p.d.leg.L = p.d.leg.R = -30; }
+      if (f === 'biped' || f === 'player') { p.d.leg.L = 35; p.d.leg.R = 12; p.d.leg.ArmL = p.d.leg.ArmR = 70; }
+      if (f === 'bug') { for (const k of ['FL', 'FR', 'HL', 'HR']) p.d.leg['k' + k] = 18; }
+    }
+    if (u >= a1 && u < a1 + 0.1) p.d.sq = o.land || 0.82;
+    return air;
+  },
+  spinHop(p, W, h = 0.9) { const air = V.hop(p, W, h, { c1: 0.24, a1: 0.8 }); p.d.ry = 360 * EZ.io(span(W.u, 0.26, 0.78)); p.d.back = air ? 0.8 : p.d.back; return air; },
+  // wet-dog shake: a direct roll at hz, decaying; ears and tail lag through their springs
+  shake(p, W, amp = 12, hz = 8) {
+    const e = Math.sin(W.t * hz * TAU) * amp * Math.pow(1 - W.u, 1.3) * sm(W.u / 0.08);
+    p.d.rz += e; p.d.hrAdd += -e * 0.6; p.d.micro = 0;
+    return e;
+  },
+  notice(p, W, pt, o = {}) { // ears first, then the head snaps, the breath holds for a beat
+    p.d.perk = 1;
+    if (W.u > 0.14) V.look(p, pt, { speed: 2.3, body: o.body || 0, dp: o.dp || 4 });
+    p.d.micro = 0; p.d.breath = 0.2; p.d.sq = 1 + 0.05 * sm((W.u - 0.12) / 0.2); p.d.tp = 10; p.d.wag = 0;
+  },
+  happy(p, W, h = 0.55) {
+    const f = p.fam;
+    p.d.perk = 0.8;
+    if (f === 'round') { const k = W.u < 0.5 ? 0 : 1; V.hop(p, { u: (W.u * 2) % 1, s: W.s / 2, t: W.t, on: W.on }, h * (k ? 0.5 : 0.8)); return; }
+    if (f === 'swim') { p.d.rz = 360 * EZ.io(span(W.u, 0.15, 0.75)); p.d.y = 0.5 * bump(span(W.u, 0.1, 0.85)); p.d.flap = 30; p.d.flapHz = 8; return; }
+    if (f === 'serpent') { p.d.sq = W.u < 0.25 ? 0.72 : 1.08; p.d.y = 0.6 * bump(span(W.u, 0.25, 0.85)); p.d.swim = 1; return; }
+    V.hop(p, W, h);
+    if (legged(p)) V.wag(p, 26, 4.5);
+    if (f === 'biped') { p.d.leg.ArmL = p.d.leg.ArmR = 150 * hold(W.u, 0.1, 0.9); }
+    if (f === 'bird') { p.d.flap = 40; p.d.flapHz = 10; }
+  },
+  sit(p, v = 1) { if (legged(p) || p.fam === 'biped' || p.fam === 'bird') p.d.sit = v; else if (p.fam === 'round') p.d.sq = 1 - 0.08 * v; else p.d.lie = 0.4 * v; },
+  sleep(p, W, o = {}) {
+    const k = sm(W.u / 0.3), f = p.fam;
+    if (legged(p) || f === 'bird' || f === 'bug' || f === 'swim' || f === 'serpent') p.d.lie = k;
+    if (f === 'round') p.d.sq = 1 - 0.14 * k;
+    if (f === 'biped') p.d.sit = k;
+    p.d.lid = sm((W.u - 0.2) / 0.3); p.d.blink = 0;
+    p.d.breathT = 5.2; p.d.breath = 1 + 0.9 * k; p.d.micro = 0.04;
+    p.d.hp = -16 * k; p.d.hy = (o.side === undefined ? 24 : o.side) * k; p.d.hr = 10 * k;
+    p.d.ty = 60 * k; p.d.tp = -24 * k; p.d.back = 0.35 * k; p.d.wing = -18 * k; p.d.swim = 0;
+    if (o.oneEye) { p.d.lidL = Math.min(1, p.d.lid); p.d.lidR = 0.45 * k; }
+  },
+  scratch(p, W) { // sit, hind leg scratches behind the ear, bliss squint, then a shake
+    const u = W.u, s = hold(u, 0.05, 0.78, 0.12);
+    p.d.sit = hold(u, 0, 0.92, 0.1);
+    p.d.leg.HL = 70 * s + 14 * Math.sin(W.t * 7 * TAU) * hold(u, 0.18, 0.72, 0.05);
+    p.d.leg.kHL = -50 * s;
+    p.d.hr = -20 * s; p.d.hy = 28 * s; p.d.hp = -6 * s; p.d.lid = 0.6 * hold(u, 0.2, 0.74); p.d.micro = 0;
+    p.d.wag = 10 * s; p.d.wagHz = 2;
+    if (u > 0.76) V.shake(p, { u: (u - 0.76) / 0.24, t: (u - 0.76) * W.s }, 11, 8);
+  },
+  preen(p, W) { // bird: head to its own wing, wing lifts, three nibbles
+    const u = W.u, s = hold(u, 0.05, 0.85, 0.14);
+    p.d.hy = 72 * s; p.d.hp = -24 * s; p.d.hr = 12 * s; p.d.wl = 34 * s; p.d.micro = 0;
+    p.d.hpAdd = 9 * Math.sin(W.t * 6 * TAU) * hold(u, 0.25, 0.7, 0.04);
+    if (u > 0.86) V.shake(p, { u: (u - 0.86) / 0.14, t: (u - 0.86) * W.s }, 9, 9);
+  },
+  squish(p, W) { // round: squash (eyes shut), spring up, land, jiggle
+    const u = W.u;
+    if (u < 0.32) { p.d.sq = lerp(1, 0.66, EZ.out(u / 0.32)); p.d.lid = sm((u - 0.08) / 0.12); }
+    else if (u < 0.7) { const x = (u - 0.32) / 0.38; p.d.sq = x < 0.3 ? 1.32 : 1.08; p.d.y = 0.9 * 4 * x * (1 - x); }
+    else if (u < 0.8) p.d.sq = 0.8;
+    p.d.micro = 0;
+  },
+  stretch(p, W) { // play-bow stretch, then a yawn with eyes shut, then a shiver
+    const u = W.u, b = hold(u, 0.04, 0.58, 0.16), y = hold(u, 0.6, 0.86, 0.08), f = p.fam;
+    if (legged(p)) { p.d.bow = b; p.d.tp = 26 * b; V.wag(p, 8 * b, 1.6); }
+    if (f === 'bird') { p.d.wing = 42 * b; p.d.wl = 10 * b; p.d.wr = 10 * b; }
+    if (f === 'swim') { p.d.bp = -12 * b; p.d.flap = 0; p.d.wing = 30 * b; }
+    if (f === 'round') p.d.sq = 1 + 0.25 * b;
+    if (f === 'biped') { p.d.leg.ArmL = p.d.leg.ArmR = 170 * b; }
+    p.d.back = 0.6 * b; p.d.lid = Math.max(0.85 * b, y); p.d.hp = -8 * b + 30 * y; p.d.jaw = 28 * y; p.d.micro = 0;
+    if (u > 0.86) V.shake(p, { u: (u - 0.86) / 0.14, t: (u - 0.86) * W.s }, 6, 10);
+  },
+  roar(p, W) { // rear (or rise), jaw open, wings flare, head up; a tremble while it holds
+    const u = W.u, r = hold(u, 0.06, 0.74, 0.16), j = hold(u, 0.2, 0.8, 0.08), f = p.fam;
+    if (legged(p)) p.d.rear = r;
+    if (f === 'biped') { p.d.leg.ArmL = p.d.leg.ArmR = 125 * r; p.d.leg.ArmOutL = p.d.leg.ArmOutR = 40 * r; p.d.bp = -10 * r; }
+    if (f === 'swim' || f === 'serpent') { p.d.bp = -24 * r; p.d.y = 0.4 * r; }
+    p.d.jaw = 32 * j; p.d.hp = 26 * r; p.d.back = 0.75 * r; p.d.micro = 0;
+    p.d.wing = 24 * r; p.d.flap = 22 * r; p.d.flapHz = 3;
+    p.d.tp = 32 * r; V.wag(p, 14 * r, 5);
+    p.d.hrAdd += Math.sin(W.t * 44) * 3.5 * j; p.d.hpAdd += Math.sin(W.t * 37) * 2 * j;
+  },
+  proud(p, k = 1, side = 30) { p.d.bp = -8 * k; p.d.hp = 10 * k; p.d.hy = side * k; p.d.tp = 22 * k; p.d.wing = 14 * k; p.d.lid = 0.28 * k; p.d.perk = 0.6 * k; p.d.micro = 0.4; },
+  levitate(p, h) { // h in pet heights; legs dangle, ears float, tail droops
+    p.d.lev = h;
+    const k = clamp(h * 4);
+    if (legged(p)) { p.d.leg.FL = p.d.leg.FR = -8 * k; p.d.leg.HL = p.d.leg.HR = -16 * k; p.d.leg.kFL = p.d.leg.kFR = 22 * k; p.d.leg.kHL = p.d.leg.kHR = 18 * k; }
+    if (p.fam === 'bug') for (const id of ['FL', 'FR', 'HL', 'HR']) p.d.leg['k' + id] = -14 * k;
+    p.d.perk = Math.max(p.d.perk, 0.35 * k); p.d.tp = -14 * k;
+  },
+  slowBlink(p, W) { // the trust blink: lids close slowly, hold, open; head dips with them
+    const u = W.u, l = u < 0.36 ? EZ.io(u / 0.36) : u < 0.62 ? 1 : 1 - EZ.io((u - 0.62) / 0.38);
+    p.d.lid = l; p.d.blink = 0; p.d.hpAdd += -5 * l; p.d.back = Math.max(p.d.back, 0.2 * l); p.d.micro = 0;
+    return l;
+  },
+  tap(p, W) { // a front paw rises toward the viewer and taps twice; head tilts between taps
+    const u = W.u, up = hold(u, 0.05, 0.9, 0.12), t1 = bump(span(u, 0.28, 0.42)), t2 = bump(span(u, 0.58, 0.72));
+    if (legged(p)) { p.d.leg.FL = 82 * up + 16 * (t1 + t2); p.d.leg.kFL = -30 * up; p.d.br = -5 * up; p.d.bp = -6 * up; }
+    else { p.d.ty = 40 * up; p.d.tp = 30 * up + 20 * (t1 + t2); }
+    p.d.hrAdd += 15 * hold(u, 0.44, 0.58, 0.05); p.d.micro = 0;
+  },
+  sniff(p, W) { // head down, nose bobs at 4 Hz, a paw scrapes once
+    const s = hold(W.u, 0.03, 0.95, 0.12);
+    p.d.hp = -38 * s; p.d.hpAdd += 4 * Math.sin(W.t * 4 * TAU) * s; p.d.hy = 12 * Math.sin(W.t * 1.3) * s; p.d.micro = 0;
+    p.d.tp = 18 * s; V.wag(p, 9 * s, 2);
+    if (legged(p)) { const sc = bump(span(W.u, 0.55, 0.75)); p.d.leg.FL = 22 * sc; p.d.leg.kFL = 30 * sc; }
+  },
+  playBow(p, W) { const b = hold(W.u, 0.05, 0.95, 0.12); if (legged(p)) p.d.bow = b; p.d.perk = 1; p.d.tp = 30 * b; V.wag(p, 30 * b, 5); p.d.sq = 1 + 0.04 * Math.sin(W.t * 9); },
+  tumble(p, W) { // roll over on the ground: body roll 360, legs up mid-roll
+    const k = EZ.io(span(W.u, 0.1, 0.8)); p.d.rz = 360 * k; p.d.y = 0.25 * bump(span(W.u, 0.1, 0.8)); p.d.micro = 0;
+    if (legged(p)) { const up = bump(span(W.u, 0.2, 0.7)); for (const id of ['FL', 'FR', 'HL', 'HR']) p.d.leg['k' + id] = 50 * up; }
+  },
+  // walk a polyline (x, z points); u is the window's progress, eased at both ends; returns the pet's speed share
+  walk(p, pts, u, o = {}) {
+    const e = o.linear ? u : EZ.io(u), q = pathAt(pts, e), q2 = pathAt(pts, Math.min(1, e + 0.02));
+    p.moveTo(q[0], q[1], false);
+    if (Math.hypot(q2[0] - q[0], q2[1] - q[1]) > 1e-4) p.faceT = Math.atan2(q2[0] - q[0], q2[1] - q[1]);
+    if (!o.keepHead) { p.d.hy = 0; p.d.hp = -4; }
+  },
+};
+
+// ---------------------------------------------------------------------------------------------- shared effects
+// UI particles (2D, ScreenGui): sp 'ui'; world particles (workspace): sp 'w' with x, y, z in studs.
+const FXK = {
+  sparkles(S, x, y, n, col, o = {}) { S.fx.burst(Math.round(n * VX()), Object.assign({ k: 'spark', sp: 'ui', x, y, size: 4, col: C(col), life: 0.7, ay: 40, drag: 2.5, layer: 'front' }, o), o.spread || 1.2); },
+  dust(S, x, y, n, o = {}) { for (let i = 0; i < Math.round(n * VX()); i++) S.fx.add(Object.assign({ k: 'dust', sp: 'ui', x: x + (S.R() - 0.5) * 30, y, vx: (S.R() - 0.5) * 70, vy: -12 - S.R() * 16, size: 4 + S.R() * 4, grow: 1.2, col: [255, 255, 255], a: 0.8, life: 0.55, drag: 3, layer: 'front' }, o)); },
+  wDust(S, x, z, n, o = {}) { for (let i = 0; i < Math.round(n * VX()); i++) S.fx.add(Object.assign({ k: 'dust', sp: 'w', x: x + (S.R() - 0.5) * 0.8, y: 0.15, z: z + (S.R() - 0.5) * 0.8, vx: (S.R() - 0.5) * 1.6, vy: 0.6 + S.R() * 0.6, vz: (S.R() - 0.5) * 1.6, size: 5, grow: 1.4, col: [235, 230, 210], a: 0.7, life: 0.6, drag: 3 }, o)); },
+  ring(S, x, y, col, o = {}) { S.fx.add(Object.assign({ k: 'ring', sp: 'ui', x, y, size: 10, grow: 5, col: C(col), a: 0.9 * Math.min(1, VX()), life: 0.5, layer: 'front' }, o)); },
+  wRing(S, x, z, col, o = {}) { S.fx.add(Object.assign({ k: 'ring', sp: 'w', x, y: 0.05, z, size: 0.6, grow: 9, col: C(col), a: 0.9 * Math.min(1, VX()), life: 0.6 }, o)); },
+  motes(S, x, y, w, h, col, o = {}) { if (S.R() < 0.08 * VX()) S.fx.add(Object.assign({ k: 'mote', sp: 'ui', x: x + S.R() * w, y: y + h, vy: -14 - S.R() * 10, vx: (S.R() - 0.5) * 6, size: 2.5 + S.R() * 2, col: C(col), a: 0.8, life: 2.2, layer: 'back' }, o)); },
+  zz(S, x, y, o = {}) { S.fx.add(Object.assign({ k: 'z', sp: 'ui', x, y, vx: 6, vy: -16, size: 4, grow: 1.4, col: [235, 245, 255], a: 0.95, life: 1.8, layer: 'front' }, o)); },
+};
+function bang(g, x, y, s, a) { // the "!" pop above a head (BillboardGui in the world)
+  if (a <= 0.01) return;
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s);
+  rr(g, -9, -16, 18, 22, 6); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = '#10243a'; g.lineWidth = 2.5; g.stroke();
+  txt(g, '!', 0, -5, 16, ['#ffd23f', '#ff8a1e'], { sw: 0.2 });
+  g.restore();
+}
+function heart(g, x, y, s, col, a) {
+  if (a <= 0.01) return;
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s); g.beginPath();
+  g.moveTo(0, 4); g.bezierCurveTo(-8, -2, -5, -9, 0, -4); g.bezierCurveTo(5, -9, 8, -2, 0, 4); g.closePath();
+  g.fillStyle = col; g.fill(); g.strokeStyle = '#3a0d1c'; g.lineWidth = 1.2; g.stroke(); g.restore();
+}
+
+const CFG = {"budget": 2.0, "today": 1.5, "base": 0.2, "cp": 0.002826086956521739, "menuW": 104};
+// ---------------------------------------------------------------------------------------------- scene: performance
+// scenes/perf.js: the hub from above with all 8 pens full (80 pets). Every pet dot is coloured by how it would be posed
+// this frame, today (distance only) and in the plan (distance + in view + a full-life cap), and a model of the script
+// cost sits beside the map. CFG: { budget, today, cp } (cp: ms per part write, calibrated so today's worst case = 1.3 ms)
+const MS = 1.9, MX = 252, MY = 32; // map scale (px per stud) and origin
+const mx = (X) => MX + X * MS, my = (Z) => MY + (Z + 110) * MS;
+const PAD = [0, -75], RING = 102.66, PITCH = 24.2, SPAWN = [0, -35];
+const NEAR = 45, MID = 90, RANGE = 160, HFOV = 102; // horizontal FOV of the default 70 deg camera on 16:9
+const LODC = { full: '#9dff3c', cheap: '#5ee6ff', mid: '#ffd23f', far: '#ff8a1e', frozen: '#8b95a6', asleep: '#3a4456', paused: '#8b95a6' };
+// the pens as WorldConfig builds them: a half ring south of the pad, odd = west, even = east, nearest the spawn line first
+function plots() {
+  const out = [];
+  for (let k = 0; k < 4; k++) for (const [j, side] of [[1, -1], [2, 1]]) {
+    const a = side * (k + 0.5) * PITCH * PI / 180, o = [Math.sin(a), Math.cos(a)];
+    out[2 * k + j - 1] = { i: 2 * k + j, c: [PAD[0] + o[0] * RING, PAD[1] + o[1] * RING], out: o };
+  }
+  return out;
+}
+const PLOTS = plots();
+const GATE1 = [PLOTS[0].c[0] - PLOTS[0].out[0] * 21, PLOTS[0].c[1] - PLOTS[0].out[1] * 21];
+
+const SCENE = {
+  init(S) {
+    S.R2 = rng(77);
+    S.pets = [];
+    for (const pl of PLOTS) {
+      const back = pl.out, right = [back[1], -back[0]];
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) {
+        const lx = (c - 2) * 6, lz = 2 + r * 8, roll = S.R2();
+        const tier = roll < 0.5 ? 1 : roll < 0.78 ? 2 : roll < 0.92 ? 3 : roll < 0.985 ? 4 : 5;
+        S.pets.push({ x: pl.c[0] + right[0] * lx + back[0] * lz, z: pl.c[1] + right[1] * lx + back[1] * lz, tier, plot: pl.i });
+      }
+    }
+    S.v.px = SPAWN[0]; S.v.pz = SPAWN[1]; S.v.yaw = PI; // heading angle: 0 = +Z (south), PI = -Z (toward the pad)
+  },
+  step(S) {
+    const k = S.k, u = S.u, toGate = Math.atan2(GATE1[0] - SPAWN[0], GATE1[1] - SPAWN[1]);
+    if (k === 'spawn') { S.v.px = SPAWN[0]; S.v.pz = SPAWN[1]; S.v.yaw = PI; }
+    if (k === 'turn') { S.v.yaw = lerp(PI, toGate + TAU * (toGate < 0 ? 1 : 0), EZ.io(u)); }
+    if (k === 'walk') { const e = EZ.io(u); S.v.px = lerp(SPAWN[0], GATE1[0], e); S.v.pz = lerp(SPAWN[1], GATE1[1], e); S.v.yaw = toGate; }
+    if (k === 'menu' || k === 'reduced' || k === 'budget') { S.v.px = GATE1[0]; S.v.pz = GATE1[1]; S.v.yaw = toGate + 0.25 * Math.sin(S.t * 0.6) * (k === 'budget' ? 1 : 0); }
+    const hx = Math.sin(S.v.yaw), hz = Math.cos(S.v.yaw);
+    S.cam = [S.v.px - hx * 12, S.v.pz - hz * 12];
+    // classify every pet, today and in the plan
+    const nearT = [], nearP = [], tally = { today: { full: 0, mid: 0, far: 0, asleep: 0 }, plan: { full: 0, cheap: 0, mid: 0, far: 0, frozen: 0, asleep: 0, paused: 0 } };
+    for (const p of S.pets) {
+      const dx = p.x - S.cam[0], dz = p.z - S.cam[1], d = Math.hypot(dx, dz);
+      const ang = Math.acos(clamp((dx * hx + dz * hz) / Math.max(1e-6, d), -1, 1)) * 180 / PI;
+      p.d = d; p.vis = ang < HFOV / 2 + 6 || d < 10; // a margin so a pet at the screen edge is already posed
+      p.today = d < NEAR ? 'near' : d <= MID ? 'mid' : d <= RANGE ? 'far' : 'asleep';
+      if (p.today === 'near') nearT.push(p);
+    }
+    nearT.sort((a, b) => a.d - b.d);
+    nearT.forEach((p, i) => { if (i >= 12) p.today = 'mid'; });
+    const menu = k === 'menu', reduced = k === 'reduced';
+    const vis = S.pets.filter((p) => p.vis && p.d < NEAR).sort((a, b) => a.d - b.d);
+    for (const p of S.pets) {
+      if (menu) { p.plan = 'paused'; continue; }
+      if (p.d > RANGE) { p.plan = 'asleep'; continue; }
+      if (!p.vis) { p.plan = 'frozen'; continue; }
+      const i = vis.indexOf(p);
+      p.plan = i >= 0 && i < 8 ? 'full' : i >= 8 && i < 12 ? 'cheap' : p.d <= MID ? 'mid' : 'far';
+    }
+    for (const p of S.pets) { tally.today[p.today === 'near' ? 'full' : p.today]++; tally.plan[p.plan]++; }
+    S.tally = tally;
+    // the script-cost model: part writes a frame x CFG.cp; today = 12 near every frame + a 220-part round robin
+    const parts = 20, cp = CFG.cp;
+    const todayW = tally.today.full * parts + Math.min(220, (tally.today.mid + tally.today.far) * parts);
+    const fullK = reduced ? 0.45 : 1.3; // the life layer's springs and lids cost ~30 % more math per posed pet; Reduced Motion keeps breath + blinks
+    const planW = menu ? CFG.menuW : tally.plan.full * parts * fullK + tally.plan.cheap * 8 * 0.5 + Math.min(160, tally.plan.mid * parts * 0.5 + tally.plan.far * 2 / 6);
+    S.costT = CFG.base + todayW * cp; S.costP = CFG.base + planW * cp;
+    S.v.dim = ease(S, 'dimE', menu ? 1 : 0, 6);
+  },
+  draw(g, S, thumb) {
+    const k = S.k;
+    g.fillStyle = '#0f1828'; g.fillRect(0, 0, W, H);
+    // the floor, the pad and the two stations
+    rr(g, mx(-123.6), my(-110), 247.2 * MS, 158.52 * MS, 6); g.fillStyle = '#4f9a3e'; g.fill(); g.strokeStyle = '#2d5a24'; g.lineWidth = 2; g.stroke();
+    g.beginPath(); g.arc(mx(PAD[0]), my(PAD[1]), 18 * MS, 0, TAU); g.fillStyle = '#7fd8ff'; g.fill(); g.strokeStyle = '#2b6c8c'; g.stroke();
+    txt(g, 'LAUNCH PAD', mx(PAD[0]), my(PAD[1]), 8, '#0d2a3a', {});
+    for (const [x, z, s] of [[42, -87, 'WING SHOP'], [-42, -87, 'DAILY GIFT']]) { rr(g, mx(x) - 11 * MS, my(z) - 5 * MS, 22 * MS, 10 * MS, 3); g.fillStyle = '#c7b27a'; g.fill(); txt(g, s, mx(x), my(z), 6.5, '#2a2010', {}); }
+    // the LOD rings round the camera and its view
+    const cx = mx(S.cam[0]), cy = my(S.cam[1]), hx = Math.sin(S.v.yaw), hz = Math.cos(S.v.yaw);
+    for (const [r, c] of [[RANGE, 'rgba(255,138,30,.35)'], [MID, 'rgba(255,210,63,.45)'], [NEAR, 'rgba(157,255,60,.6)']]) { g.beginPath(); g.arc(cx, cy, r * MS, 0, TAU); g.strokeStyle = c; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]); }
+    const a0 = Math.atan2(hz, hx), half = HFOV / 2 * PI / 180;
+    g.save(); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, RANGE * MS, a0 - half, a0 + half); g.closePath(); g.fillStyle = 'rgba(255,255,255,.1)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.stroke(); g.restore();
+    // the pens and their pets
+    for (const pl of PLOTS) {
+      const b = pl.out, r = [b[1], -b[0]], h = 18;
+      const corner = (sx, sz) => [mx(pl.c[0] + r[0] * h * sx + b[0] * h * sz), my(pl.c[1] + r[1] * h * sx + b[1] * h * sz)];
+      g.beginPath(); [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)].forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fillStyle = pl.i === 1 ? '#5fb04a' : '#57a344'; g.fill(); g.strokeStyle = '#e8c27a'; g.lineWidth = 1.5; g.stroke();
+      const q = corner(0, 1.25); txt(g, 'Pen ' + pl.i + (pl.i === 1 ? ' (yours)' : ''), q[0], q[1], 7, '#ffffff', { sw: 0.3 });
+    }
+    for (const p of S.pets) {
+      const col = on('today') ? ({ near: LODC.full, mid: LODC.mid, far: LODC.far, asleep: LODC.asleep })[p.today] : LODC[p.plan];
+      g.beginPath(); g.arc(mx(p.x), my(p.z), 3.4, 0, TAU); g.fillStyle = col; g.fill();
+      if (p.tier >= 3 && (on('today') ? p.today === 'near' : p.plan === 'full') && k !== 'reduced') { g.strokeStyle = css(TIER[p.tier].col); g.lineWidth = 1.4; g.beginPath(); g.arc(mx(p.x), my(p.z), 5.6, 0, TAU); g.stroke(); }
+    }
+    // the player and the camera
+    g.save(); g.translate(mx(S.v.px), my(S.v.pz)); g.rotate(Math.atan2(hz, hx)); g.beginPath(); g.moveTo(8, 0); g.lineTo(-5, -5); g.lineTo(-5, 5); g.closePath(); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = '#0d1a2a'; g.lineWidth = 1.5; g.stroke(); g.restore();
+    g.beginPath(); g.arc(cx, cy, 3, 0, TAU); g.fillStyle = '#ffffff'; g.fill();
+    if (S.v.dim > 0.02) { g.fillStyle = css([10, 16, 30], 0.55 * S.v.dim); g.fillRect(mx(-123.6), my(-110), 247.2 * MS, 158.52 * MS); txt(g, 'PETS MENU OPEN: the world behind it pauses', mx(0), my(-20), 10, '#ffffff', { sw: 0.3 }); }
+    // the side panel: the cost model
+    const X = 496, Wd = 136;
+    rr(g, X, 8, Wd, 344, 8); g.fillStyle = 'rgba(20,30,52,.95)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.stroke();
+    txt(g, 'CLIENT SCRIPT, MS A FRAME', X + Wd / 2, 22, 7.6, '#ffe9a6', { sw: 0.2 });
+    const bx = X + 10, bw = Wd - 20, sc = bw / 2.4;
+    const bar = (y, label, v, col) => { txt(g, label, bx + bw / 2, y - 9, 7.2, '#e8f1ff', {}); rr(g, bx, y - 4, bw, 12, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); rr(g, bx, y - 4, Math.min(bw, v * sc), 12, 3); g.fillStyle = col; g.fill(); txt(g, v.toFixed(2) + ' ms', bx + Math.min(bw - 18, v * sc + 18), y + 2, 7, '#ffffff', { sw: 0.3 }); };
+    bar(48, 'TODAY (pens, by distance)', S.costT, v2(S.costT > CFG.budget));
+    bar(80, 'PLAN (in view + life cap)', S.costP, v2(S.costP > CFG.budget));
+    const bl = bx + CFG.budget * sc; g.strokeStyle = '#ff5a5a'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(bl, 42); g.lineTo(bl, 58); g.moveTo(bl, 74); g.lineTo(bl, 92); g.stroke(); g.setLineDash([]); txt(g, CFG.budget.toFixed(1) + ' budget', bl - 4, 100, 6.5, '#ff9a9a', {});
+    const tl = bx + CFG.today * sc; g.strokeStyle = '#ffffff'; g.beginPath(); g.moveTo(tl, 42); g.lineTo(tl, 58); g.stroke(); txt(g, 'Day 10 measured: ' + CFG.today.toFixed(1) + ' (pets 1.3)', bx + bw / 2, 112, 6.5, '#ffffff', {});
+    const T = S.tally.plan, O = S.tally.today, rows = on('today')
+      ? [['near: every frame (cap 12)', O.full, LODC.full], ['mid: 154 parts shared', O.mid, LODC.mid], ['far: 66 parts shared', O.far, LODC.far], ['beyond 160: asleep', O.asleep, LODC.asleep], ['no view check today', '', '#0f1828']]
+      : [['full life (cap 8)', T.full, LODC.full], ['cheap layer (next 4)', T.cheap, LODC.cheap], ['mid, 30 Hz', T.mid, LODC.mid], ['far, body only', T.far, LODC.far], ['out of view: frozen', T.frozen, LODC.frozen], ['beyond 160: asleep', T.asleep, LODC.asleep], ['menu open: paused', T.paused, LODC.paused]];
+    txt(g, on('today') ? 'DOTS SHOW: TODAY' : 'DOTS SHOW: PLAN', X + Wd / 2, 128, 7.4, on('today') ? '#ffffff' : '#9dff3c', {});
+    rows.forEach(([s, n, c], i) => { const y = 144 + i * 15; g.beginPath(); g.arc(bx + 4, y, 3.4, 0, TAU); g.fillStyle = c; g.fill(); txt(g, s, bx + 12, y, 6.8, '#e8f1ff', { align: 'left' }); txt(g, String(n), bx + bw - 6, y, 7, '#ffffff', { align: 'right' }); });
+    const mv = k === 'menu' ? 'PC 4 live, phone 2' : '0 (menu closed)';
+    txt(g, 'MENU VIEWPORTS', X + Wd / 2, 260, 7.4, '#ffe9a6', {}); txt(g, mv, X + Wd / 2, 274, 7.2, '#ffffff', {});
+    txt(g, k === 'reduced' ? 'REDUCED MOTION: ON' : 'Reduced Motion: off', X + Wd / 2, 296, 7.2, k === 'reduced' ? '#5ee6ff' : '#8b95a6', {});
+    txt(g, 'model: UNVERIFIED', X + Wd / 2, 320, 6.8, '#ff9a9a', {});
+    txt(g, 'measure: tools/hub_cost.py', X + Wd / 2, 334, 6.4, '#c9d3e0', {});
+    if (!thumb && on('layers')) tag(g, 'LOD', 'rings: 45 near / 90 mid / 160 range (camera distance)', 252, 18);
+  },
+};
+function v2(over) { return over ? '#ff5a5a' : '#9dff3c'; }
+
+start();
+</script>
+</body>
+</html>
