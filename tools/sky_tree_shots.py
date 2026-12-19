@@ -4,17 +4,18 @@ stops Play itself (refuses if Studio is already playing or qa/.play_lock is held
 A new save first flies the intro; once it is back in the hub the first player gets money (ServerStorage TestWing, the
 same wings and Wing Power) and a few levels (HubAction BuyLevel straight through the remote), then:
   PC 16:9    the hut in the hub (its sign, its leaf canopies and the Upgrade prompt), the tree screen (opened by the hut's
-             own prompt, so the arrival scene plays first), a node's tip, a buy with the world beat (Part E: the window
-             slides aside, the bough flashes on the hut, held so the capture lands on it; the window comes back with the
-             bloom), a buy inside the window (under 25 s after the beat: no second beat) and the Pen Space crown
+             own prompt, so the arrival scene plays first), v3: the whole tree zoomed out and a far branch (QASkyTreeFocus),
+             a buy with the world beat (Part E: the window slides aside, the bough flashes on the hut, held so the capture
+             lands on it; the window comes back with the bloom), a buy inside the window (under 25 s after the beat: no
+             second beat) and the Pen Space crown
   phone 20:9 the tree screen and a buy with the world beat
 UIValidate and the UI probe run on the open tree on both, the HUD toasts are counted round each buy (a Sky Tree buy
 shows none), and the session's script errors are listed. Studio's capture tool lands about 3 s after it is called while
 other workers share Studio, so the moments worth a picture are held (QASkyTreeBeatHold) and every capture's own time
 is in the report.
     python tools/sky_tree_shots.py [--wait]   (writes qa/sky_tree/*.png and qa/sky_tree/report.json)
-    python tools/sky_tree_shots.py --canvas   (no Play: copies them to qa/canvas/13-upgrade-hut as v2-* cards with
-                                               their json, plus the prop's views)"""
+    python tools/sky_tree_shots.py --canvas   (no Play: copies them to qa/canvas/13-upgrade-hut as v3-* cards with
+                                               their json)"""
 import json, os, pathlib, re, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
@@ -95,25 +96,38 @@ for _, n in { 'Screens', 'HUD' } do
   if g then local bad = V(g) table.insert(out, n .. ' ' .. #bad .. (bad[1] and (' first: ' .. bad[1]) or '')) end
 end
 return 'VALIDATE ' .. table.concat(out, ' | ')"""
-# what the tree shows (this runs in its own Lua state: the client's modules are not shared, its GUI is): each twig's
-# price, cap and visible node count, and the card
+# what the tree shows (this runs in its own Lua state: the client's modules are not shared, its GUI is): v3, per upgrade
+# its price, its level nodes drawn (by state) and how many of them sit inside the panel's view; the layout, the view and
+# the card
 STATE = LP + """local out = { 'money ' .. tostring(p:GetAttribute('Stardust')), 'pens ' .. tostring(p:GetAttribute('MaxPedestals')) }
 local g = p.PlayerGui:FindFirstChild('Screens')
 local tree = g and g:FindFirstChild('Tree', true)
-if tree then
+local canvas = tree and tree:FindFirstChild('Canvas')
+if canvas then
+	local a, s = tree.AbsolutePosition, tree.AbsoluteSize
+	local all, seen = 0, 0
 	for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do
-		local function txt(name)
-			local b = tree:FindFirstChild(name .. k)
-			local l = b and b:FindFirstChild('Label')
-			return if b and b.Visible and l then l.Text else '-'
+		local b = canvas:FindFirstChild('Price' .. k)
+		local l = b and b:FindFirstChild('Label')
+		local states, nodes = {}, 0
+		for _, c in canvas:GetChildren() do
+			if c.Visible and string.match(c.Name, '^' .. k .. 'Node%d+$') then
+				nodes += 1
+				local st = tostring(c:GetAttribute('State'))
+				states[st] = (states[st] or 0) + 1
+				local m = c.AbsolutePosition + c.AbsoluteSize / 2
+				if m.X >= a.X and m.Y >= a.Y and m.X <= a.X + s.X and m.Y <= a.Y + s.Y then seen += 1 end
+			end
 		end
-		local nodes = 0
-		for _, c in tree:GetChildren() do
-			if c.Visible and string.match(c.Name, '^' .. k .. 'Node%d$') then nodes += 1 end
-		end
-		table.insert(out, k .. ' ' .. txt('Price') .. ' ' .. txt('Cap') .. ' n' .. nodes)
+		all += nodes
+		local list = {}
+		for st, n in states do table.insert(list, st .. ' ' .. n) end
+		table.sort(list)
+		table.insert(out, k .. ' ' .. (if b and b.Visible and l then l.Text else '-') .. ' n' .. nodes .. ' (' .. table.concat(list, ', ') .. ')')
 	end
+	table.insert(out, 'nodes ' .. all .. ', in view ' .. seen)
 	table.insert(out, 'layout ' .. tostring(tree:GetAttribute('Layout')))
+	table.insert(out, string.format('view %s, panel drawn %dx%d px', tostring(tree:GetAttribute('View')), math.floor(s.X), math.floor(s.Y)))
 	for _, n in { 'LadderName', 'Level', 'Change', 'Buy' } do
 		local t = g:FindFirstChild(n, true)
 		t = t and (t:IsA('TextLabel') and t or t:FindFirstChild('Label'))
@@ -121,13 +135,13 @@ if tree then
 	end
 end
 return table.concat(out, ' | ')"""
-# the twigs' plates, prices and caps as drawn: any two of different twigs that overlap on screen
+# the upgrades' plates and prices as drawn: any two of different upgrades that overlap on screen
 OVERLAP = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
 local tree = g and g:FindFirstChild('Tree', true)
 local boxes, hits = {}, {}
 for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do
-	for _, n in { 'Plate', 'Price', 'Cap' } do
-		local b = tree and tree:FindFirstChild(n .. k)
+	for _, n in { 'Plate', 'Price' } do
+		local b = tree and tree:FindFirstChild(n .. k, true)
 		if b and b.Visible then table.insert(boxes, { k, n .. k, b.AbsolutePosition, b.AbsoluteSize }) end
 	end
 end
@@ -278,10 +292,19 @@ def main(wait):
         rep["tree pc"] = last(STATE)
         print("tree pc", rep["tree pc"], flush=True)
         checks(rep, "pc_16x9")
-        attr("QASkyTreeTip", "")
-        attr("QASkyTreeTip", "Training:5")
-        time.sleep(0.4)
-        shot("tip_pc")
+        # v3: the whole tree zoomed out, then a far branch (Income's top level) glided into view
+        attr("QASkyTreeFocus", "")
+        attr("QASkyTreeFocus", "all")
+        time.sleep(0.6)
+        shot("overview_pc")
+        rep["overview pc"] = last(STATE)
+        print("overview pc", rep["overview pc"], flush=True)
+        attr("QASkyTreeFocus", "Income:15")
+        time.sleep(0.8)
+        shot("panned_pc")
+        rep["panned pc"] = last(STATE)
+        print("panned pc", rep["panned pc"], flush=True)
+        attr("QASkyTreeFocus", "")
 
         # Part E: a buy with the world beat (QACineFresh: the full form; the flash held 6 s so the capture lands on it)
         attr("QASkyTreeBeatHold", 6)
@@ -359,17 +382,12 @@ def main(wait):
 
 
 CARDS = [
-    ("hut_pc", "v2-hut-hub-pc", "v2 \u00b7 the Sky Tree in the hub with leaf canopies on its boughs (PC)"),
-    ("tree_pc", "v2-tree-pc", "v2 \u00b7 the radial Sky Tree on PC 16:9: a hub, three boughs that fork into five upgrade tiles, each with a short chain of levels (owned, next with its price, locked, +N), and the tilted 3D stat card"),
-    ("tip_pc", "v2-tip-pc", "v2 \u00b7 a node's tip: that level's price and change (PC)"),
-    ("beat_pc", "v2-beat-pc", "v2 \u00b7 Part E: the world beat, the window aside and the bought bough flashing on the hut (PC, held)"),
-    ("return_pc", "v2-return-pc", "v2 \u00b7 Part E: the window back after the beat, the bought upgrade selected at its new level (PC)"),
-    ("buy_a_pc", "v2-buy-a-pc", "v2 \u00b7 a quick second buy inside the window (no second beat): Training steps on (PC)"),
-    ("crown_pc", "v2-crown-pc", "v2 \u00b7 Part D: Pen Space bought, its twig crowned (PC)"),
-    ("after_pc", "v2-after-pc", "v2 \u00b7 the tree after the buys (PC)"),
-    ("tree_phone", "v2-tree-phone", "v2 \u00b7 the Sky Tree screen on a 20:9 phone"),
-    ("beat_phone", "v2-beat-phone", "v2 \u00b7 Part E on a 20:9 phone: the bough flash (held)"),
-    ("buy_phone", "v2-buy-phone", "v2 \u00b7 Part E on a 20:9 phone: back in the window after the beat, at the new level"),
+    ("tree_pc", "v3-tree-pc", "v3 \u00b7 the Sky Tree on PC 16:9 as it opens: all 49 levels are their own nodes on a big tree that pans, opened on the levels you can buy next (owned, next with its price, locked, far levels fogged), and the tilted 3D card for the selected level"),
+    ("overview_pc", "v3-overview-pc", "v3 \u00b7 the whole tree zoomed out (Ctrl + wheel or pinch): the hub, three boughs, five upgrade tiles and their limbs, a milestone every 5th level with the levels between on side twigs (PC)"),
+    ("panned_pc", "v3-panned-pc", "v3 \u00b7 panned to a far branch: Pen Income's level 15 selected, locked (the card says which level to buy first) (PC)"),
+    ("buy_a_pc", "v3-buy-pc", "v3 \u00b7 just after a buy inside the window (no second world beat): Training 4 lit and the card already on level 5 with its price (PC)"),
+    ("tree_phone", "v3-tree-phone", "v3 \u00b7 the Sky Tree on a 20:9 phone: 44 px nodes in a panel that pans by drag and pinch, the 3D card beside it"),
+    ("buy_phone", "v3-buy-phone", "v3 \u00b7 a buy on a 20:9 phone, back in the window after the world beat: Lucky Charm 2 lit, the card on level 3 with its price"),
 ]
 
 
@@ -390,9 +408,6 @@ def canvas():
             continue
         if (OUT / f"{src}.png").exists():
             card(OUT / f"{src}.png", stem, title)
-    views = ROOT / "qa" / "hub_props" / "HubSkyTree_views.png"
-    if views.exists():
-        card(views, "v2-prop-views", "v2 \u00b7 the HubSkyTree prop with leaf canopies (Blender views: front, side, back, top)")
     print("canvas cards in", CANVAS)
 
 
