@@ -27,7 +27,7 @@ ScreenManager.Opened = Signal.new() -- (name, args)
 ScreenManager.Closed = Signal.new() -- (name)
 
 local CENTER = Vector2.new(0.5, 0.5)
-local BLUR_SIZE = 14 -- REF-185: world blur behind an open modal (Day 20: a little stronger, under the glass panels)
+-- REF-185: world blur, shade and vignette behind an open modal come from UITheme.Look (Day 23: Blur, Shade, ShadeColor, Vignette)
 local DIM_COLOR = Color3.fromRGB(0, 0, 0)
 local SINK_ACTION = "S5_ModalSinkSpace"
 
@@ -55,21 +55,29 @@ local function setBlur(on)
 		b.Size = 0
 		b.Parent = Lighting
 	end
-	local goal = if on then BLUR_SIZE else 0
+	local L = UITheme.Look
+	local goal = if on then L.Blur else 0
 	local shade = backdrop and backdrop:FindFirstChild("Backdrop")
 	if backdrop and on then
 		backdrop.Enabled = true
+		if shade then
+			shade.BackgroundColor3 = L.ShadeColor -- Day 23: a navy tint keeps the green hub from turning olive grey
+		end
+		for _, v in (if shade then shade:GetChildren() else {}) do
+			v.BackgroundTransparency = L.Vignette -- scales the vignette's edge darkening (0 = full, 1 = none)
+			v.BackgroundColor3 = L.ShadeColor
+		end
 	end
 	if UITheme.Motion and UITheme.Motion.reduced then
 		b.Size = goal
 		if shade then
-			shade.BackgroundTransparency = if on then 0.62 else 1
+			shade.BackgroundTransparency = if on then L.Shade else 1
 		end
 	else
 		local ti = TweenInfo.new(if on then 0.2 else 0.12)
 		TweenService:Create(b, ti, { Size = goal }):Play()
 		if shade then
-			TweenService:Create(shade, ti, { BackgroundTransparency = if on then 0.62 else 1 }):Play()
+			TweenService:Create(shade, ti, { BackgroundTransparency = if on then L.Shade else 1 }):Play()
 		end
 	end
 	if backdrop and not on then
@@ -287,16 +295,21 @@ function ScreenManager.Open(name, args)
 	local panelH = contentH + raise
 	local panelY = (topPx + gap - raise + panelH / 2) / winH
 	local panel = if full then UITheme.frame(window, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(mainX, panelH / winH), Position = UDim2.fromScale(mainX / 2, panelY), ZIndex = 2 })
-		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(mainX, panelH / winH), Position = UDim2.fromScale(mainX / 2, panelY), ZIndex = 2, Corner = 0.04, Alpha = if tsr then 0 else nil, Tint = if tsr then Color3.fromHex("#252C40") else nil })
+		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(mainX, panelH / winH), Position = UDim2.fromScale(mainX / 2, panelY), ZIndex = 2, Corner = 0.04, Alpha = UITheme.Look.Alpha, Tint = UITheme.Look.Panel, Lift = UITheme.Look.Lift, Sink = UITheme.Look.Sink }) -- Day 23: every window body is the look's
 	local plate = nil
 	if tsr and not full then
-		-- TSR-05 / TSR-01: a near-black edge with a faint light line inside it, and a darker plate behind the box, turned a
-		-- little, in place of a soft shadow
-		UITheme.outline(panel, { LightAlpha = 0.14 })
-		plate = UITheme.frame(window, { Name = "PanelBack", Color = Color3.fromHex("#0E111B"), Size = UDim2.fromScale(mainX * 1.012, panelH / winH * 1.03), Position = UDim2.fromScale(mainX / 2 - mainX * 0.004, panelY + 0.012), ZIndex = 1 })
-		UITheme.corner(plate, 0.045)
-		plate.Rotation = -1.4
-		plate:SetAttribute("Bleed", true) -- a turned back plate: on a phone its corner may pass the safe area (ui_probe skips it)
+		-- TSR-05 / TSR-01: a dark edge with a light line inside it, and a darker plate behind the box, turned a little, in
+		-- place of a soft shadow. Day 23: colours from UITheme.Look; a see-through look (PlateAlpha 1) has no plate, whose
+		-- turned edge would show through the panel, and takes the soft shadow instead.
+		UITheme.outline(panel, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
+		if UITheme.Look.PlateAlpha < 1 then
+			plate = UITheme.frame(window, { Name = "PanelBack", Color = UITheme.Look.Plate, Transparency = UITheme.Look.PlateAlpha, Size = UDim2.fromScale(mainX * 1.012, panelH / winH * 1.03), Position = UDim2.fromScale(mainX / 2 - mainX * 0.004, panelY + 0.012), ZIndex = 1 })
+			UITheme.corner(plate, 0.045)
+			plate.Rotation = -1.4
+			plate:SetAttribute("Bleed", true) -- a turned back plate: on a phone its corner may pass the safe area (ui_probe skips it)
+		else
+			UITheme.shadow(panel, { Drop = 0.012, Alpha = 0.3, Edge = 0.08 })
+		end
 	elseif not full then
 		UITheme.shadow(panel, { Drop = 0.012, Alpha = 0.24, Edge = 0.08 }) -- Day 21 (owner: shadows overwhelming): was 0.025 / 0.55 / 0.12
 	end

@@ -297,7 +297,8 @@ end
 -- sheen band that UITheme.sheen sweeps across it. Where the client has UIBlur (Studio beta since 2026-12-09, not
 -- released to live clients yet; vault note "Glass UI and Motion Blur on Roblox") the world behind it is blurred too.
 -- The UIBlur is made at run time inside a pcall, so the saved place never holds one (the beta blocks publishing those).
--- o: Name, Size, Position, ZIndex, Corner (scale), Alpha (fill transparency, default 0.14), Tint (Color3)
+-- o: Name, Size, Position, ZIndex, Corner (scale), Alpha (fill transparency, default 0.14), Tint (Color3), Lift (how
+-- much lighter the top is, 0.16), Sink (how much darker the foot is, 0.35)
 function UITheme.glass(parent, o)
 	o = o or {}
 	local f = UITheme.frame(parent, { Name = o.Name or "Glass", Color = Color3.new(1, 1, 1), Transparency = o.Alpha or 0.14, Size = o.Size, Position = o.Position, ZIndex = o.ZIndex or 2 })
@@ -305,9 +306,9 @@ function UITheme.glass(parent, o)
 	local fill = Instance.new("UIGradient")
 	fill.Rotation = 90
 	fill.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, tint:Lerp(Color3.new(1, 1, 1), 0.16)),
+		ColorSequenceKeypoint.new(0, tint:Lerp(Color3.new(1, 1, 1), o.Lift or 0.16)),
 		ColorSequenceKeypoint.new(0.18, tint),
-		ColorSequenceKeypoint.new(1, tint:Lerp(Color3.new(0, 0, 0), 0.35)),
+		ColorSequenceKeypoint.new(1, tint:Lerp(Color3.new(0, 0, 0), o.Sink or 0.35)),
 	})
 	fill.Parent = f
 	UITheme.corner(f, o.Corner or 0.035)
@@ -601,7 +602,7 @@ end
 UITheme.HUD_TILE = { hex("#55607F"), hex("#363E58") }
 function UITheme.hudTile(b)
 	UITheme.gradient(b, UITheme.HUD_TILE, 90)
-	UITheme.outline(b, { Dark = hex("#12151F"), LightAlpha = 0.32 })
+	UITheme.outline(b, { Dark = UITheme.Look.Edge, LightAlpha = 0.32 }) -- Day 23: the look's edge (was #12151F)
 	return b
 end
 
@@ -1631,6 +1632,94 @@ function UITheme.gradText(label, pair)
 end
 
 UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion calls it with "click")
+
+-- Day 23 (owner: "I dont like how much dark / 100% opacity backgrounds were using ... it makes it look unpolished").
+-- Measured (qa/canvas/14-panel-look/STATUS.md): our window body already was TSR's navy (#1A2030 vs TSR-04/05 #1C242C,
+-- L 14-15 %, opaque); what made ours heavy was everything around it. The 38 % black shade and the vignette took the
+-- hub from L 64 % S 55 % to an olive grey L 27 % S 31 %, where TSR's popups leave their world bright (TSR-04 L 60 %,
+-- TSR-01 L 57 %, UI-08 L 56 %) and its full-screen shop tints it navy, not grey (H 230). So a dark box sat on a dark
+-- world. Our edges were pure black (L 2 %) where TSR's are navy-black #090B13, and TSR's own Pet Index (UI-08) is a
+-- bright blue frame (#13A3FF) round light boxes. One switch now paints the window chrome: the panel, its back plate and
+-- edge, the navy boxes and wells (ScreenKit Kit.TSR is this table), bar tracks, pills, idle tabs, disabled buttons,
+-- list rows, the HUD squares, the offer card and the backdrop over the world.
+--   "tsr"   Day 22's near-black navy over a black-shaded world (the before)
+--   "glass" frosted sky glass: a bright blue panel 30 % see-through over the blurred world, a white top light and rim
+--   "sky"   bright sky-blue windows as TSR's Pet Index, mid-blue wells, the world left as it is
+--   "dusk"  saturated royal blue, a little see-through, lighter top, soft light edge, a light navy tint on the world
+-- Every screen reads UITheme.Look when it builds, so a window opened after setLook takes the new look; in Studio the
+-- client's LocalPlayer attribute QAPanelLook switches it live (tools/panel_look_shots.py).
+UITheme.PANEL_LOOK = "glass"
+UITheme.Looks = {
+	tsr = {
+		Panel = hex("#252C40"), Alpha = 0, Lift = 0.16, Sink = 0.35, Edge = hex("#000000"), Light = 0.14,
+		Plate = hex("#0E111B"), PlateAlpha = 0, Wall = hex("#0E111B"),
+		Box = { hex("#252C40"), hex("#1C212F") }, BoxAlpha = 0,
+		Well = { hex("#171C2C"), hex("#131827") }, WellAlpha = 0,
+		Track = hex("#09345C"), TabTrack = hex("#101116"), Veil = 0.42,
+		Navy = { hex("#2B334A"), hex("#1A2031") }, Ghost = { hex("#3A3D4B"), hex("#2C2E39") }, Slate = { hex("#55545C"), hex("#46444F") },
+		Row = { hex("#272B38"), hex("#1E212C"), hex("#3D4150") }, Tray = { hex("#12141A"), hex("#0D0F14"), hex("#2B2E39") },
+		Chassis = { hex("#1B1E28"), hex("#14161D") }, Hud = { hex("#55607F"), hex("#363E58") },
+		Shade = 0.62, ShadeColor = hex("#000000"), Vignette = 0, Blur = 14,
+	},
+	glass = {
+		Panel = hex("#3389F0"), Alpha = 0.3, Lift = 0.4, Sink = 0.1, Edge = hex("#0B2A6B"), Light = 0.6,
+		Plate = hex("#0B2A6B"), PlateAlpha = 1, Wall = hex("#0B2A6B"),
+		Box = { hex("#6BBBFF"), hex("#3A8EEA") }, BoxAlpha = 0.25,
+		Well = { hex("#1D5BC0"), hex("#184DA6") }, WellAlpha = 0.35,
+		Track = hex("#0D3A80"), TabTrack = hex("#184DA6"), Veil = 0.55,
+		Navy = { hex("#3F8EEA"), hex("#2366CC") }, Ghost = { hex("#4F97EC"), hex("#3274CF") }, Slate = { hex("#86A3CF"), hex("#6683B3") },
+		Row = { hex("#4A9AF0"), hex("#2F7EDC"), hex("#A6D8FF") }, Tray = { hex("#1D5BC0"), hex("#184DA6"), hex("#7FC2FF") },
+		Chassis = { hex("#4BA6F5"), hex("#2F86E6") }, Hud = { hex("#5BB4FF"), hex("#2C79DE") },
+		Shade = 0.9, ShadeColor = hex("#0A2266"), Vignette = 0.75, Blur = 28,
+	},
+	sky = {
+		Panel = hex("#3C9BF0"), Alpha = 0, Lift = 0.22, Sink = 0.3, Edge = hex("#0B3277"), Light = 0.55,
+		Plate = hex("#0F3F96"), PlateAlpha = 0, Wall = hex("#0B3277"),
+		Box = { hex("#57B2FF"), hex("#2F86E6") }, BoxAlpha = 0,
+		Well = { hex("#2167CF"), hex("#1A58B8") }, WellAlpha = 0,
+		Track = hex("#0D3C85"), TabTrack = hex("#1A58B8"), Veil = 0.55,
+		Navy = { hex("#2F7FE6"), hex("#1C5EC4") }, Ghost = { hex("#4A97EE"), hex("#2F75D4") }, Slate = { hex("#7E9CC8"), hex("#5E7BAA") },
+		Row = { hex("#3C93EE"), hex("#2A74D8"), hex("#9AD3FF") }, Tray = { hex("#2167CF"), hex("#1A58B8"), hex("#8CCBFF") },
+		Chassis = { hex("#4BA6F5"), hex("#2F86E6") }, Hud = { hex("#5BB4FF"), hex("#2C79DE") },
+		Shade = 1, ShadeColor = hex("#0A2266"), Vignette = 1, Blur = 16,
+	},
+	dusk = {
+		Panel = hex("#2A4590"), Alpha = 0.1, Lift = 0.22, Sink = 0.3, Edge = hex("#0B1638"), Light = 0.4,
+		Plate = hex("#101C46"), PlateAlpha = 0.1, Wall = hex("#0B1638"),
+		Box = { hex("#3858AE"), hex("#28428C") }, BoxAlpha = 0.1,
+		Well = { hex("#18295E"), hex("#142252") }, WellAlpha = 0.15,
+		Track = hex("#0C2A63"), TabTrack = hex("#142252"), Veil = 0.55,
+		Navy = { hex("#3A5CB4"), hex("#26408A") }, Ghost = { hex("#4766B8"), hex("#30498E") }, Slate = { hex("#6F80B4"), hex("#52628F") },
+		Row = { hex("#3858AE"), hex("#28428C"), hex("#6884D0") }, Tray = { hex("#18295E"), hex("#142252"), hex("#4C67B5") },
+		Chassis = { hex("#3858AE"), hex("#2A4590") }, Hud = { hex("#5D79C4"), hex("#364F96") },
+		Shade = 0.88, ShadeColor = hex("#0A1A4A"), Vignette = 0.6, Blur = 18,
+	},
+}
+UITheme.Look = {}
+function UITheme.setLook(name)
+	local L = UITheme.Looks[name] or UITheme.Looks[UITheme.PANEL_LOOK]
+	for k, v in L do
+		UITheme.Look[k] = v
+	end
+	UITheme.Look.Name = if UITheme.Looks[name] then name else UITheme.PANEL_LOOK
+	UITheme.Gradients.Navy, UITheme.Gradients.Ghost, UITheme.Gradients.Slate = L.Navy, L.Ghost, L.Slate
+	UITheme.Surface.Row, UITheme.Surface.Well = L.Row, L.Tray
+	UITheme.Colors.NavyTop, UITheme.Colors.Navy = L.Chassis[1], L.Chassis[2]
+	UITheme.HUD_TILE = L.Hud
+end
+UITheme.setLook(UITheme.PANEL_LOOK)
+do
+	local RunService = game:GetService("RunService")
+	local lp = RunService:IsStudio() and RunService:IsClient() and game:GetService("Players").LocalPlayer
+	if lp then
+		if lp:GetAttribute("QAPanelLook") then
+			UITheme.setLook(lp:GetAttribute("QAPanelLook"))
+		end
+		lp:GetAttributeChangedSignal("QAPanelLook"):Connect(function()
+			UITheme.setLook(lp:GetAttribute("QAPanelLook"))
+		end)
+	end
+end
 
 local ok, err = pcall(function()
 	require(script.Parent:WaitForChild("UIMotion"))(UITheme)

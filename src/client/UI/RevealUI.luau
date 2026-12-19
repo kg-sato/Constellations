@@ -47,8 +47,7 @@ local SUM_INK = Color3.fromRGB(28, 14, 56) -- Day 15: the rewards showcase's out
 local SUM_FONT = Enum.Font.LuckiestGuy -- Day 15: the chunky cartoon face for the title and the counts
 local BOOST_H = 0.11 -- boost chip row height (Day 16: 0.09 of the lower summary fell under 12 px on phones)
 -- Day 22 (owner's north star: the UI is Tap Simulator REBORN's): its dark pill, its navy box and its turned pink NEW tag
-local WELL = { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") }
-local BOX = { Color3.fromHex("#252C40"), Color3.fromHex("#1C212F") }
+-- Day 23: the popups' navy boxes and pills are the window chrome's (UITheme.Look, read when each is built)
 local NEW_PAIR = { Color3.fromRGB(255, 122, 162), Color3.fromRGB(240, 34, 79) }
 local NEW_TILT = 8
 local BACK_TILT = -2.5 -- the darker plate behind a pet's name plate
@@ -123,9 +122,9 @@ end
 local function tag(parent, name, pos, size, z)
 	local holder = UITheme.frame(parent, { Name = name, Transparency = 1, Size = size, Position = pos, ZIndex = z })
 	local pill = UITheme.frame(holder, { Name = "Pill", Color = C.White, ZIndex = 1 })
-	UITheme.gradient(pill, WELL, 90)
+	UITheme.gradient(pill, UITheme.Look.Well, 90)
 	UITheme.corner(pill, 0.4)
-	UITheme.outline(pill, { LightAlpha = 0.16 })
+	UITheme.outline(pill, { Dark = UITheme.Look.Edge, LightAlpha = 0.16 })
 	local label = UITheme.label(holder, { Name = "Text", Text = "", Size = UDim2.fromScale(1, 0.66), ZIndex = 2, Stroke = 0.1 })
 	local function fit()
 		local hw, hh = holder.AbsoluteSize.X, holder.AbsoluteSize.Y
@@ -185,7 +184,7 @@ local function makeCard(cardName)
 	UITheme.outline(new, { LightAlpha = 0.55 })
 	new.Rotation = NEW_TILT
 	c.New = new
-	c.Count = UITheme.pill(body, { Name = "Count", Color = WELL[2], Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
+	c.Count = UITheme.pill(body, { Name = "Count", Color = UITheme.Look.Well[2], Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
 	return c
 end
 
@@ -350,9 +349,9 @@ local function build()
 	UITheme.corner(el.MsBack, 0.09)
 	local box = UITheme.frame(mp, { Name = "Box", Color = C.White, ZIndex = 2 })
 	el.MsBox = box
-	UITheme.gradient(box, BOX, 90)
+	UITheme.gradient(box, UITheme.Look.Box, 90)
 	UITheme.corner(box, 0.08)
-	UITheme.outline(box, { LightAlpha = 0.14 })
+	UITheme.outline(box, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
 	local banner = UITheme.frame(mp, { Name = "Banner", Color = C.White, Size = UDim2.fromScale(0.93, 0.4), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 3 })
 	el.MsBanner = banner
 	el.MsBannerGrad = UITheme.gradient(banner, { C.White, C.White }, 90)
@@ -403,9 +402,9 @@ local function build()
 	el.MsRewards = {}
 	for i = 1, 3 do
 		local chip = UITheme.frame(mp, { Name = "Reward" .. i, Color = C.White, Size = UDim2.fromScale(0.76, 0.092), Position = UDim2.fromScale(0.5, 0.56 + i * 0.106), ZIndex = 5, Visible = false })
-		UITheme.gradient(chip, WELL, 90)
+		UITheme.gradient(chip, UITheme.Look.Well, 90)
 		UITheme.corner(chip, 0.34)
-		UITheme.outline(chip, { LightAlpha = 0.13 })
+		UITheme.outline(chip, { Dark = UITheme.Look.Edge, LightAlpha = 0.13 })
 		local dot = UITheme.frame(chip, { Name = "Dot", Color = C.White, Size = UDim2.fromScale(0.42, 0.42), Position = UDim2.fromScale(0.07, 0.5), ZIndex = 2 })
 		dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		UITheme.corner(dot, 0.5)

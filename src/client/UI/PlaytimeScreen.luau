@@ -137,7 +137,7 @@ function PlaytimeScreen.Build(body, _args, api)
 		local ik = L.Icon[3] * hpx / wpx
 		local icon = UITheme.icon(slab, look[3], { Name = "Icon", Size = UDim2.fromScale(ik, L.Icon[3]), Position = UDim2.fromScale(L.Icon[1], L.Icon[2]), ZIndex = z, Fallback = { Glyph = "🎁", Kind = "Gold" } })
 		-- later gifts sit under a dim veil; the minute tag, the amount and the lock stay bright over it
-		local veil = UITheme.frame(slab, { Name = "Veil", Color = Kit.TSR.Well[2], Transparency = 0.42, ZIndex = z + 1, Visible = false })
+		local veil = UITheme.frame(slab, { Name = "Veil", Color = Kit.TSR.Well[2], Transparency = Kit.TSR.Veil, ZIndex = z + 1, Visible = false })
 		UITheme.corner(veil, 0.12)
 		local tag = UITheme.pill(slab, { Name = "Mark", Color = Kit.TSR.Well[2], Text = def.At .. " MIN", Size = UDim2.fromScale(L.Tag[3], L.Tag[4]), Position = UDim2.fromScale(L.Tag[1], L.Tag[2]), ZIndex = z + 2, Gloss = false, TextStroke = 0.12 })
 		tag.Rotation = -4

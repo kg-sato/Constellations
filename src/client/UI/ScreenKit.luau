@@ -414,7 +414,7 @@ end
 function Kit.tabs(parent, names, rect, onSelect, z)
 	local row = Kit.box(parent, "Tabs", rect, z)
 	row.BackgroundTransparency = 0
-	row.BackgroundColor3 = C.CharcoalDeep
+	row.BackgroundColor3 = UITheme.Look.TabTrack
 	UITheme.corner(row, 0.5)
 	local ghost = "Ghost"
 	UITheme.stroke(row, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
@@ -986,11 +986,8 @@ end
 -- References/H_Lobby_UI_Lock TSR-03 / 04 / 05: a box is navy #1C212F on a near-black edge, pills and wells #131827, a
 -- bar's track deep blue #09345C. A card (a "slab") is a saturated top-lit fill with a light line inside a dark edge and
 -- a darker foot, so it reads as a thick tile; rays sit behind what it shows.
-Kit.TSR = {
-	Box = { Color3.fromHex("#252C40"), Color3.fromHex("#1C212F") },
-	Well = { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") },
-	Track = Color3.fromHex("#09345C"),
-}
+-- Day 23: these are UITheme.Look's Box / Well / Track (one switch, UITheme.PANEL_LOOK; Day 22's values are its "tsr").
+Kit.TSR = UITheme.Look
 
 -- a slab's face, top to bottom, ending in a darker foot (foot = false: none)
 function Kit.slabSeq(pair, foot)
@@ -1013,7 +1010,10 @@ function Kit.slab(parent, o)
 	end
 	UITheme.gradient(f, { C.White, C.White }, 90).Color = Kit.slabSeq(o.Pair or Kit.TSR.Box, if o.Pair then o.Foot else false)
 	UITheme.corner(f, o.Corner or 0.1)
-	UITheme.outline(f, { LightAlpha = o.Light or (if o.Pair then 0.55 else 0.14) })
+	-- Day 23: the chrome's own boxes and wells take the look's edge and see-through; a coloured slab keeps its black edge
+	local well = o.Pair == Kit.TSR.Well
+	f.BackgroundTransparency = if not o.Pair then Kit.TSR.BoxAlpha elseif well then Kit.TSR.WellAlpha else 0
+	UITheme.outline(f, { Dark = if well or not o.Pair then Kit.TSR.Edge else nil, LightAlpha = o.Light or (if o.Pair then 0.55 else Kit.TSR.Light) })
 	local rays = nil
 	if o.Rays then
 		local at = o.RaysAt or { 0.5, 0.46 }

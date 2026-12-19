@@ -79,7 +79,7 @@ local function slider(parent, rect, z, def, value, scroll, bag, onInput, onDone)
 	b.ZIndex = z
 	Kit.place(b, rect[1], rect[2], rect[3], rect[4])
 	b.Parent = parent
-	local track = UITheme.frame(b, { Name = "Track", Color = C.Black, Size = UDim2.fromScale(1, 0.34), ZIndex = z })
+	local track = UITheme.frame(b, { Name = "Track", Color = Kit.TSR.Track, Size = UDim2.fromScale(1, 0.34), ZIndex = z }) -- Day 23: the look's bar track, was black
 	UITheme.corner(track, 0.5)
 	local fill = UITheme.frame(track, { Name = "Fill", Anchor = Vector2.new(0, 0.5), AnchorReason = "fill grows from its start edge", Position = UDim2.fromScale(0, 0.5), ZIndex = z + 1 })
 	UITheme.gradient(fill, { Color3.fromHex("#5CC8FF"), Color3.fromHex("#0A8AF0") }, 90)

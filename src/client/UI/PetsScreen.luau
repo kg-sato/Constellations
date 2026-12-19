@@ -50,7 +50,6 @@ local MAX_BATCH = 32
 local PICTURES_PER_FRAME = 10
 local TILES_PER_FRAME = 8 -- a full 50-pet bag built in one frame was a 60 ms hitch on open (tools/fullbag_probe.py)
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
-local NAVY_WALL = Color3.fromHex("#0E111B")
 
 -- Day 20: a pet's number is the money it earns a second in the pen (the index bonus in; the Income ladder and the 2x
 -- pass are the player's, not the pet's)
@@ -337,7 +336,7 @@ function PetsScreen.Build(body, args, api)
 	local hcPx = math.max(card.Holder.AbsoluteSize.Y, if api.Side then d.SH else d.H * 0.9) * Kit.CARD3D.H -- the face's height in px
 	local compact = hcPx < 480 -- a phone's card: no star row, taller lines, buttons a full tap high
 	local NAVY = Kit.slabSeq(Kit.TSR.Box, false)
-	card.Paint(NAVY, NAVY_WALL)
+	card.Paint(NAVY, UITheme.Look.Wall)
 	-- Day 21 (owner: "why is there a shadow behind the tap a pet to see its stats"): rays and light only behind a pet
 	local lightAt = UDim2.fromScale(0.5, 0.31)
 	local cardRays = UITheme.rays(face, { Alpha = 0.2, Size = 0.92, By = "X", Position = lightAt, Spin = 70, ZIndex = 1 })
@@ -844,7 +843,7 @@ function PetsScreen.Build(body, args, api)
 		else
 			clearCard()
 			S.CardEl = nil
-			card.Paint(NAVY, NAVY_WALL) -- empty card: the panel's navy, no rarity
+			card.Paint(NAVY, UITheme.Look.Wall) -- empty card: the panel's navy, no rarity
 		end
 		if #pictureQueue > 0 then
 			S.Token += 1

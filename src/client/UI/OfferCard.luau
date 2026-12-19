@@ -127,9 +127,11 @@ function OfferCard.Mount(parent, opts)
 	-- Remake it so it looks clean"): the dark glass card of the Pets screen with the one border (UITheme.outline), the
 	-- title as gradient-filled text in the offer's colour instead of a striped bar, the picture on a colour tile with
 	-- slow rays, 1.4 x the old size. Head stays as an invisible frame (older code places it).
-	local body = UITheme.frame(g, { Name = "Body", ZIndex = 8, Color = Color3.fromRGB(16, 17, 25), Transparency = 0.03 })
+	-- Day 23 (owner: too much dark, opaque background): the window chrome's look (UITheme.Look), was #101119 at 0.03
+	local body = UITheme.frame(g, { Name = "Body", ZIndex = 8, Transparency = UITheme.Look.Alpha })
+	UITheme.gradient(body, UITheme.Look.Chassis, 90)
 	UITheme.corner(body, 0.1)
-	UITheme.outline(body, { LightAlpha = 0.16 })
+	UITheme.outline(body, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
 	local head = UITheme.frame(body, { Name = "Head", ZIndex = 9, Transparency = 1 })
 	el = { Group = g, Body = body, Head = head }
 	el.Title = UITheme.label(body, { Name = "Title", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.11 })
