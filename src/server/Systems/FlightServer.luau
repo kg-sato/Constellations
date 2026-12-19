@@ -78,7 +78,7 @@ local INTRO_START_S = 60 -- past the hub edge: the first frame is open sky
 local INTRO_END_S = 440 -- stops short of the Rainbow Cloudlands gate (450): section 1 only
 local INTRO_STAMINA = 6 -- seconds before the dive (+0.4 s a ring, never past INTRO_END_S)
 local INTRO_WAIT = 45 -- s after the load: a client that never asks gets the pad, and the pet on its first paid landing
-local STARTER_PET = "BalloonPiglet" -- a Legendary of section 1: strong at the start, far below what section 2 on rolls
+local STARTER_PET = PetsConfig.StarterPet -- a Legendary of section 1: strong at the start, far below what section 2 on rolls
 
 type Run = {
 	RunId: string,

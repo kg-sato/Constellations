@@ -204,6 +204,7 @@ PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9,
 -- masked silhouettes (a size and a teaser "1 in N", nothing that names the pet) and saves only the ones the player
 -- rescues: PetGachaServer.OfferLanding, HubAction "ChooseRescue", docs/CONTRACTS.md section 13. false = a landing rolls
 -- and saves its pets as before.
+PetsConfig.StarterPet = "BalloonPiglet" -- every new profile's first landing gives it (FlightServer); gifts skip it
 PetsConfig.RescueOffer = true
 -- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing (the fall and the wake-up
 -- play inside it). TeaserMin..TeaserMax: the share of the shown "1 in N" (LuckMath.ShownOneIn) a silhouette's teaser

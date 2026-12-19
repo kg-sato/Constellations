@@ -69,7 +69,7 @@ local okAll, err = pcall(function()
 		if def.Kind == "Pet" then
 			for zone = 1, #ZonesConfig.List do
 				local pet = PetsConfig.Get(EventsConfig.GiftPet(def, zone) or "")
-				if not (pet and PetsConfig.Rarities[pet.Rarity].Tier >= PetsConfig.Rarities[def.Rarity].Tier) then
+				if not (pet and PetsConfig.Rarities[pet.Rarity].Tier >= PetsConfig.Rarities[def.Rarity].Tier and pet.Id ~= PetsConfig.StarterPet and (pet.Rarity ~= "Secret" or def.Rarity == "Secret")) then
 					giftOk, giftBad = false, def.Rarity .. " in section " .. zone
 				end
 			end

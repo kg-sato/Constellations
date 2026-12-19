@@ -76,34 +76,50 @@ EventsConfig.Playtime = {
 	-- Day 11 roadblock report already calls too fast); the row pays about 13 minutes of pen income in an hour
 	{ At = 1, Kind = "Stardust", BaseStardust = 250, PenMinutes = 1 },
 	{ At = 3, Kind = "Potion", Minutes = 2 }, -- Day 22 owner: Overdrive is gone, 2x Luck instead
-	{ At = 5, Kind = "Pet", Rarity = "Uncommon" },
+	{ At = 5, Kind = "Pet", Rarity = "Legendary" }, -- owner 2026-12-19: Legendary at 5, Mythic at 16, then up a rung each
 	{ At = 8, Kind = "Money", Minutes = 5, BaseStardust = 1000, PenMinutes = 5 },
 	{ At = 12, Kind = "Stardust", BaseStardust = 3000, PenMinutes = 2.5 },
-	{ At = 16, Kind = "Pet", Rarity = "Rare" },
+	{ At = 16, Kind = "Pet", Rarity = "Mythic" },
 	{ At = 20, Kind = "Train", Minutes = 10 },
 	{ At = 25, Kind = "Stardust", BaseStardust = 9000, PenMinutes = 3.5 },
-	{ At = 30, Kind = "Pet", Rarity = "Epic" },
+	{ At = 30, Kind = "Pet", Rarity = "Sacred" },
 	{ At = 40, Kind = "Stardust", BaseStardust = 30000, PenMinutes = 6 },
 	{ At = 50, Kind = "Potion", Minutes = 10 }, -- Day 22 owner: was Overdrive
-	{ At = 60, Kind = "Pet", Rarity = "Mythic" },
+	{ At = 60, Kind = "Pet", Rarity = "Divine" },
 }
 
--- The pet a Pet gift gives: the best section's first species of the gift's Rarity, or of the next rarer one when the
--- section has none that common (later sections start at Uncommon), so the reward grows with the player like the money
--- does. The card shows this pet turning and HubServer grants the same one. nil only if no section has such a pet.
+-- The pet a Pet gift gives: a species of the gift's Rarity from the best section, else the nearest section below it,
+-- else the nearest above it; a rarer one only when no section has that rarity. Never Secret unless asked, never the
+-- starter pet everyone already has. Sacred and Divine live only in sections 9-12, so an early player's 30 and 60
+-- minute gifts come from there. The card shows this pet turning and HubServer grants the same one. nil only if no
+-- section has such a pet.
 function EventsConfig.GiftPet(def: any, bestZone: number): string?
 	local Pets = require(script.Parent:WaitForChild("PetsConfig")) :: any
 	local want = Pets.Rarities[def.Rarity].Tier
-	for zone = math.max(1, math.floor(tonumber(bestZone) or 1)), 1, -1 do
-		local pick, tier = nil, math.huge
-		for _, p in Pets.List do
-			local t = Pets.Rarities[p.Rarity].Tier
-			if p.Section == zone and t >= want and t < tier then
-				pick, tier = p.Id, t
+	local best, top = math.max(1, math.floor(tonumber(bestZone) or 1)), 0
+	for _, p in Pets.List do
+		top = math.max(top, p.Section)
+	end
+	local order = {}
+	for zone = best, 1, -1 do
+		table.insert(order, zone)
+	end
+	for zone = best + 1, top do
+		table.insert(order, zone)
+	end
+	for _, exact in { true, false } do -- the gift's own rarity from the nearest section first, a rarer one only if none
+		for _, zone in order do
+			local pick, tier = nil, math.huge
+			for _, p in Pets.List do
+				local t = Pets.Rarities[p.Rarity].Tier
+				if p.Section == zone and (if exact then t == want else t > want) and t < tier and p.Id ~= Pets.StarterPet
+					and (p.Rarity ~= "Secret" or def.Rarity == "Secret") then
+					pick, tier = p.Id, t
+				end
 			end
-		end
-		if pick then
-			return pick
+			if pick then
+				return pick
+			end
 		end
 	end
 	return nil
