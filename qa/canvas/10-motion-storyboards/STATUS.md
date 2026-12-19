@@ -3,3 +3,4 @@
 One line per ask: `- [ ] ask — status — next step`. Status is asked, in progress, review (done, waiting for the owner) or done (tick the box too). Canvas Studio shows this list in the feature's section and adds a "Needs edit" line when the owner marks a card.
 
 - [ ] "a storyboard for every single transition, cutscene, animation": one animatic card each, retimable by sliders — review — Owner: review the 49 cards, each reworked to the wing cutscene exemplar; retime with the sliders or mark Needs edit
+- [ ] "Do the first batch. The storyboards looked good": fall-dive, rescue-choice, rescue-save and rescue-runaway now play in the game to their storyboards, each fact on its own beat — review — Owner: watch v4-fall-dive, v4-rescue-choice, v4-rescue-save and v4-rescue-runaway in 1-rescue-loop, or play a landing; mark Needs edit on any beat

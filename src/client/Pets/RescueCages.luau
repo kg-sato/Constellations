@@ -7,12 +7,19 @@
 -- a runaway's crumbles grey and shows what it really was.
 -- Set space as WakeSets: origin = where the player lies, -Z = ahead, +X = camera right.
 --   New(set, slots, calm, sfx) -> C;  C.Place[slot] (set space, ground);  C.Step(dt);  C.OnTap = fn(slot)
---   C.SetPicked(slot, on);  C.Peek(slot);  C.Open(slot, saved, color, oneInText);  C.Destroy()
+--   C.SetPicked(slot, on);  C.Peek(slot);  C.Open(slot, saved, color, oneInText, labelDelay, hold);  C.Destroy()
 --   C.Radius[slot], C.Tall[slot]: the cage's size in studs, for the camera;  M.Commas(n): "12,345"
---   C.Wake(): the teasers pop in (Day 21: none before the eyes have opened; hover and taps wait for it too)
 -- Day 21 (owner: "I also wanted a silhouette to be there instead of whatever model you made"): a slot that names its
 -- species (slot.SpeciesId) shows that pet's own model as a solid black silhouette with a light rim (pvc, the 5th
 -- argument of New); a slot without one keeps the generic shape below.
+-- Day 23 (owner's storyboards v1-15 rescue-choice, v1-16 rescue-save, v1-17 rescue-runaway): nothing shows until
+-- C.Rise(), when the bubbles grow out of the air one after another with a bloop (the wake-up looks at an empty clearing).
+-- A bubble's "1 in ???" fades in only once it is hovered or tapped; the hovered bubble swells and its rim brightens
+-- (C.OnHover(slot or nil) tells the scene, which turns the player's head to it). A pick throws a gold ring off it,
+-- C.Flare(slot) flares it on the save, C.Dent(slot) dents it under the fingertips. A runaway's real "1 in N" and RAN
+-- AWAY come up after a delay and follow its pet (C.Follow); C.Saved(model, color, height) pops "SAVED!" over a freed pet.
+--   C.Mid[slot] = the bubble's middle above the grass (studs);  C.ForceHover(slot or nil) = the Studio QA hover
+--   C.Clear(eye, points, dt) = bubbles between the camera and those points fade out of the way (each frame, like WakeSets)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -85,7 +92,7 @@ local SHAPE = {
 local SHAPE_TALL = 4.4 -- studs of SHAPE at s = 1, ears included
 
 function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -> (), pvc: any?): any
-	local C: any = { Place = {}, Radius = {}, Tall = {}, OnTap = nil }
+	local C: any = { Place = {}, Radius = {}, Tall = {}, Mid = {}, OnTap = nil, OnDouble = nil, OnHover = nil }
 	local folder = Instance.new("Folder")
 	folder.Name = "RescueCages"
 	folder.Parent = workspace
@@ -95,8 +102,11 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 	local tags = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "RescueTags", 51)
 	tags.ScreenInsets = Enum.ScreenInsets.None -- the whole viewport, as WorldToViewportPoint counts it
 	local hovered: number? = nil
+	local forced: number? = nil -- Day 23: the Studio QA hover (C.ForceHover)
 	local clock = 0
-	local awake = false -- Day 21 (owner: "the 1 in ??? ... only appear after the player wakes up"): C.Wake sets it
+	local awake, awakeAt = false, math.huge -- Day 23: hover and taps wait until the bubbles have risen (C.Rise)
+	local floats: { any } = {} -- Day 23: "SAVED!" labels over freed pets (C.Saved)
+	local ringTex = UITheme.asset and UITheme.asset("vfx_ring")
 
 	-- places: the three side by side ahead of the lying player, each as wide as its pet; the middle one a step back
 	local radii: { number } = {}
@@ -135,14 +145,12 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 
 		local s = math.clamp(tonumber(slot.Scale) or 1, 0.6, 3)
 		local base = set * CFrame.new(C.Place[i])
-		local model = Instance.new("Model")
+		local model = Instance.new("Model") -- Day 23: out of the world until C.Rise
 		model.Name = "Cage" .. i
 		model:SetAttribute("Slot", i)
-		model.Parent = folder
-		-- the silhouette: dark, a light rim (Highlight) and mist
+		-- the silhouette: dark, a light rim (Highlight) and mist; Day 23: it comes in once its bubble has half grown
 		local shade = Instance.new("Model")
 		shade.Name = "Silhouette"
-		shade.Parent = model
 		local bits: { { p: Part, off: Vector3 } } = {}
 		local pet = pets[i]
 		-- Day 22 (owner: "the model for the thing around it is either removed, or polished"): a floating bubble trap
@@ -176,7 +184,7 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			hl.Parent = shade
 		end
 		local tall = cy + D / 2
-		C.Radius[i], C.Tall[i] = r, tall
+		C.Radius[i], C.Tall[i], C.Mid[i] = r, tall, cy
 		local clouds: { Part } = {}
 		local bars: { Part } = {}
 		local rot = face - face.Position -- the bubble's own turn: its shine faces the player
@@ -191,18 +199,19 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		-- the skin: a shimmering ForceField sphere (bright at its rim, clear in the middle), a faint inner body for volume
 		local bubble, mesh = sphere("Bubble", Vector3.one * D, BUBBLE, 0)
 		bubble.Material = Enum.Material.ForceField
-		local inner = sphere("Inner", Vector3.one * D * 0.97, INNER, 0.9)
+		local inner, innerMesh = sphere("Inner", Vector3.one * D * 0.97, INNER, 0.9)
 		inner.CanQuery = false
-		-- the shine: a soft oval highlight up-left on the side facing the player, and a small dot under it
+		-- the shine: a soft oval highlight up-left on the side facing the player, and a small dot under it (Day 23: both
+		-- come once the bubble has grown)
 		local shineDir = Vector3.new(-0.42, 0.5, -0.76).Unit
-		local shine = sphere("Shine", Vector3.new(0.3, 0.15, 0.05) * D, WHITE_SHINE, 0.25, Enum.Material.Neon)
+		local shine = sphere("Shine", Vector3.new(0.3, 0.15, 0.05) * D, WHITE_SHINE, 1, Enum.Material.Neon)
 		shine.CanQuery = false
-		local dot = sphere("ShineDot", Vector3.new(0.07, 0.07, 0.03) * D, WHITE_SHINE, 0.35, Enum.Material.Neon)
+		local dot = sphere("ShineDot", Vector3.new(0.07, 0.07, 0.03) * D, WHITE_SHINE, 1, Enum.Material.Neon)
 		dot.CanQuery = false
 		local shineOff = CFrame.new(shineDir * D * 0.47) * CFrame.Angles(0, 0, math.rad(32))
 		local dotOff = CFrame.new(Vector3.new(-0.2, 0.22, -0.95).Unit * D * 0.47)
 		-- a soft shadow on the grass under it
-		local shadow = part(model, Enum.PartType.Cylinder, Vector3.new(0.06, D * 0.72, D * 0.72), RGB(18, 40, 28), 0.72)
+		local shadow = part(model, Enum.PartType.Cylinder, Vector3.new(0.06, D * 0.72, D * 0.72), RGB(18, 40, 28), 1)
 		shadow.Name = "Shadow"
 		shadow.CanQuery = false
 		shadow.CFrame = base * CFrame.new(0, 0.08, 0) * CFrame.Angles(0, 0, math.pi / 2) -- a cylinder lies along X
@@ -222,6 +231,7 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		mist.SpreadAngle = Vector2.new(180, 25)
 		mist.Rotation = NumberRange.new(0, 360)
 		mist.RotSpeed = NumberRange.new(-20, 20)
+		mist.Enabled = false
 		mist.Parent = core
 		local glint = Instance.new("ParticleEmitter")
 		glint.Texture = SPARK
@@ -232,7 +242,20 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		glint.Rate = if calm then 2 else 5
 		glint.Speed = NumberRange.new(0.6, 1.6)
 		glint.SpreadAngle = Vector2.new(180, 180)
+		glint.Enabled = false
 		glint.Parent = core
+		-- Day 23: a ring of light thrown off the bubble (a pick, the save's flare), always facing the camera
+		local ringFx: ParticleEmitter? = nil
+		if ringTex then
+			local e = Instance.new("ParticleEmitter")
+			e.Texture, e.LightEmission, e.LightInfluence = ringTex, 1, 0
+			e.Color = ColorSequence.new(GOLD)
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, D * 0.55), NumberSequenceKeypoint.new(1, D * 0.95) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+			e.Lifetime, e.Speed, e.Rate = NumberRange.new(0.4), NumberRange.new(0), 0
+			e.Parent = core
+			ringFx = e
+		end
 		-- the "1 in ?" over the cage: a screen label sized as 7.5 x 2.4 studs at the tag (Step places it)
 		local tag = part(model, Enum.PartType.Block, Vector3.new(0.2, 0.2, 0.2), BAR, 1)
 		tag.Name = "Tag"
@@ -247,14 +270,22 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		local sub = UITheme.label(bb, { Name = "Sub", Text = "", Size = UDim2.fromScale(0.8, 0.3), Position = UDim2.fromScale(0.5, 0.84), Color = GOLD })
 		local pop = Instance.new("UIScale")
 		pop.Parent = label
+		local subPop = Instance.new("UIScale")
+		subPop.Parent = sub
 		cages[i] = {
-			model = model, shade = shade, bits = bits, hl = hl, clouds = clouds, bars = bars, core = core, mist = mist, glint = glint,
-			pet = if pet then pet.m else nil, fix = if pet then pet.fix else nil, face = face, show = math.huge,
-			bubble = bubble, mesh = mesh, inner = inner, shine = shine, dot = dot, shineOff = shineOff, dotOff = dotOff, shadow = shadow,
-			rot = rot, D = D, cy = cy, poke = 0, tapAt = -1,
-			label = label, sub = sub, pop = pop, tag = tag, box = bb, base = base, s = s, lift = lift, r = r, tall = tall,
+			i = i, model = model, shade = shade, bits = bits, hl = hl, clouds = clouds, bars = bars, core = core, mist = mist, glint = glint,
+			pet = if pet then pet.m else nil, fix = if pet then pet.fix else nil, face = face,
+			bubble = bubble, mesh = mesh, inner = inner, innerMesh = innerMesh, shine = shine, dot = dot, shineOff = shineOff, dotOff = dotOff,
+			shadow = shadow, rot = rot, D = D, cy = cy, poke = 0, tapAt = -1, ringFx = ringFx,
+			label = label, sub = sub, pop = pop, subPop = subPop, tag = tag, box = bb, base = base, s = s, lift = lift, r = r, tall = tall,
+			strokes = { label:FindFirstChildOfClass("UIStroke"), sub:FindFirstChildOfClass("UIStroke") },
 			teaser = math.max(1, math.floor(tonumber(slot.TeaserOneIn) or 1)), ramp = -1, last = 0, picked = false, open = false,
 			phase = i * 1.7, tint = RGB(235, 240, 255),
+			-- Day 23: grow = when its rise starts (-1 = not yet), g = its size 0..1 (past 1 in the overshoot); hov, dent,
+			-- flare = 0..1 envelopes; tagOn / tagA = its label wanted / shown (alpha); labelAt, tagOff = a runaway's label
+			-- times; follow = the model its label rides over
+			grow = -1, g = 0, hov = 0, dent = 0, flare = 0, tagOn = false, tagA = 0, labelAt = -math.huge, tagOff = math.huge, follow = nil, followH = 0,
+			clear = 0, -- Day 23: how far it has faded out of the camera's way (C.Clear)
 		}
 	end
 
@@ -274,29 +305,48 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		return nil
 	end
 
-	-- Day 21: the eyes are open: the teasers pop in one after another (before this the black and the blink hid nothing)
-	function C.Wake()
-		if awake then
-			return
-		end
-		awake = true
+	-- Day 23 (v1-15 beat 1, "Bubbles rise"): the bubbles grow out of the air one after another, each with a bloop. Day
+	-- 21's C.Wake (all teasers popping in as the eyes opened) is gone: a teaser now waits for its bubble's hover or tap.
+	function C.Rise()
 		for i, c in cages do
-			c.show = clock + 0.12 * (i - 1)
+			if c.grow < 0 then
+				c.grow = clock + 0.12 * (i - 1)
+			end
 		end
+		awakeAt = math.min(awakeAt, clock + 0.3)
 	end
 
-	-- starts the climb of a cage's counter (once; later peeks only pulse it)
+	function C.ForceHover(i: number?)
+		forced = i
+	end
+
+	-- Day 23: the choice is over: no more hover or taps while the save plays over the bubbles
+	function C.EndChoice()
+		awakeAt, forced = math.huge, nil
+	end
+
+	-- starts the climb of a cage's counter (once; later peeks only pulse it); its label shows from now on
 	function C.Peek(i: number)
 		local c = cages[i]
 		if not c or c.open then
 			return
 		end
+		c.tagOn = true
 		if c.ramp < 0 then
 			c.ramp = 0
 			c.last = 0
-			sfx("DiveWhoosh", { Volume = 0.22, Pitch = 1.5 })
+			sfx("DiveWhoosh", { Volume = 0.16, Pitch = 1.5 })
 		else
 			c.pop.Scale = 1.12
+		end
+	end
+
+	local function ring(c: any, color: Color3, size: number)
+		local e = c.ringFx
+		if e then
+			e.Color = ColorSequence.new(color)
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, c.D * 0.55 * size), NumberSequenceKeypoint.new(1, c.D * 0.95 * size) })
+			e:Emit(1)
 		end
 	end
 
@@ -314,6 +364,49 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		c.hl.OutlineTransparency = 0
 		c.sub.Text = if on then "SAVING" else ""
 		c.pop.Scale = 1.15
+		if on then -- Day 23 (v1-15 beat 3): a gold ring off it
+			ring(c, GOLD, 1)
+		end
+	end
+
+	-- Day 23 (v1-15 beat 4): the chosen bubble flares as the player commits to the save
+	function C.Flare(i: number)
+		local c = cages[i]
+		if c and not c.open then
+			c.flare = 1
+			ring(c, GOLD, 1.35)
+			c.glint:Emit(if calm then 4 else 14)
+		end
+	end
+
+	-- Day 23 (v1-16 beat 4): the fingertips dent it
+	function C.Dent(i: number)
+		local c = cages[i]
+		if c and not c.open then
+			c.dent = 1
+		end
+	end
+
+	-- Day 23 (v1-17): a runaway's label rides over its pet as it runs (height = the pet's height in studs)
+	function C.Follow(i: number, model: Model, height: number)
+		local c = cages[i]
+		if c then
+			c.follow, c.followH = model, height
+		end
+	end
+
+	-- Day 23 (v1-16 last beat): "SAVED!" pops over a freed pet in its rarity colour, then fades
+	function C.Saved(model: Model, color: Color3, height: number)
+		local bb = Instance.new("Frame")
+		bb.Name = "Saved"
+		bb.BackgroundTransparency = 1
+		bb.AnchorPoint = Vector2.new(0.5, 0.5)
+		bb.Visible = false
+		bb.Parent = tags
+		local l = UITheme.label(bb, { Name = "Text", Text = "SAVED!", Color = color, Stroke = 0.12 })
+		UITheme.pop(l, 1.6, 0.35)
+		table.insert(floats, { box = bb, label = l, stroke = l:FindFirstChildOfClass("UIStroke"), model = model, h = height, t0 = clock })
+		sfx("RingChime", { Volume = 0.3, Pitch = 1.6 })
 	end
 
 	local conn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
@@ -349,45 +442,114 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 
 	function C.Step(dt: number)
 		clock += dt
+		awake = clock >= awakeAt
 		tags.Enabled = Players.LocalPlayer:GetAttribute("UIModalOpen") ~= true -- Day 22: open menus hide the "1 in ???" tags
-		-- hover: the mouse's ray each frame (touch has no hover: a tap peeks)
+		-- hover: the mouse's ray each frame (touch has no hover: a tap peeks); Day 23: or the QA seam's
 		local cam = workspace.CurrentCamera
-		local now: number? = nil
-		if cam and awake and UserInputService.MouseEnabled then
+		local now: number? = if awake then forced else nil
+		if not now and cam and awake and UserInputService.MouseEnabled then
 			local m = UserInputService:GetMouseLocation()
 			now = slotAt(cam:ViewportPointToRay(m.X, m.Y))
+		end
+		if now and cages[now] and cages[now].open then
+			now = nil
 		end
 		if now ~= hovered then
 			if hovered and cages[hovered] and not cages[hovered].open then
 				cages[hovered].hl.OutlineTransparency = if cages[hovered].picked then 0 else 0.2
 			end
 			hovered = now
-			if now and cages[now] and not cages[now].open then
+			if now and cages[now] then
 				cages[now].hl.OutlineTransparency = 0
 				C.Peek(now)
+				sfx("RingChime", { Volume = 0.1, Pitch = 1.9 }) -- Day 23: the soft shimmer
+			end
+			if C.OnHover then
+				C.OnHover(now)
 			end
 		end
 		if cam then -- the labels follow their cages on screen
 			local vp = cam.ViewportSize
 			local tall = 2 * math.tan(math.rad(cam.FieldOfView) / 2)
-			for _, c in cages do
-				local q, on = cam:WorldToViewportPoint(c.tag.Position)
-				c.box.Visible = clock >= c.show and on and q.Z > 0.5 and q.Z < 250 and vp.X > 0 -- Day 21: after C.Wake
-				if c.box.Visible and c.show > -math.huge and not c.open then -- Day 21: the pop-in, once
-					c.show = -math.huge
-					c.pop.Scale = 0.2
-					sfx("TimingTick", { Volume = 0.16, Pitch = 1.5 })
-				end
-				if c.box.Visible then
+			local function place(box: Frame, at: Vector3, w: number, h: number): boolean
+				local q, on = cam:WorldToViewportPoint(at)
+				box.Visible = on and q.Z > 0.5 and q.Z < 250 and vp.X > 0
+				if box.Visible then
 					local pps = vp.Y / (tall * q.Z) -- pixels per stud there
-					c.box.Position = UDim2.fromScale(q.X / vp.X, q.Y / vp.Y)
-					c.box.Size = UDim2.fromScale(7.5 * pps / vp.X, 2.4 * pps / vp.Y)
+					box.Position = UDim2.fromScale(q.X / vp.X, q.Y / vp.Y)
+					box.Size = UDim2.fromScale(w * pps / vp.X, h * pps / vp.Y)
+				end
+				return box.Visible
+			end
+			for _, c in cages do
+				if c.follow and c.follow.Parent then -- Day 23: a runaway's label rides over its pet
+					c.tag.CFrame = CFrame.new(c.follow:GetPivot().Position + Vector3.yAxis * (c.followH + 1.6))
+				end
+				if clock >= c.tagOff then
+					c.tagOn = false
+				end
+				-- Day 23 (v1-15 beat 2): a label fades in once its bubble is hovered or tapped, rising a little as it comes
+				local want = if c.tagOn and clock >= c.labelAt then 1 else 0
+				if want == 1 and c.tagA == 0 and c.open then -- a runaway's real odds: they pop in, RAN AWAY bigger
+					c.pop.Scale, c.subPop.Scale = 1.25, 1.5
+				end
+				c.tagA = if want > c.tagA then math.min(1, c.tagA + dt * 6) else math.max(0, c.tagA - dt * 4)
+				if c.tagA > 0 and place(c.box, c.tag.Position - Vector3.yAxis * (0.8 * (1 - c.tagA)), 7.5, 2.4) then
+					c.label.TextTransparency, c.sub.TextTransparency = 1 - c.tagA, 1 - c.tagA
+					for _, k in c.strokes do
+						k.Transparency = 1 - c.tagA
+					end
+				else
+					c.box.Visible = false
+				end
+				c.pop.Scale += (1 - c.pop.Scale) * math.min(1, dt * 10)
+				c.subPop.Scale += (1 - c.subPop.Scale) * math.min(1, dt * 8)
+			end
+			for k = #floats, 1, -1 do -- "SAVED!": up for a second, then it fades
+				local f = floats[k]
+				local age = clock - f.t0
+				local a = 1 - math.clamp((age - 1.1) / 0.3, 0, 1)
+				if a <= 0 or not f.model.Parent then
+					f.box:Destroy()
+					table.remove(floats, k)
+				elseif place(f.box, f.model:GetPivot().Position + Vector3.yAxis * (f.h + 1.8), 6, 2) then
+					f.label.TextTransparency = 1 - a
+					if f.stroke then
+						f.stroke.Transparency = 1 - a
+					end
 				end
 			end
 		end
 		for _, c in cages do
 			if c.open then
 				continue
+			end
+			-- Day 23: the rise. The model comes into the world as it starts (with its bloop), the silhouette once the bubble
+			-- is half grown, the shine, mist and glints once it has grown
+			if c.grow < 0 then
+				continue
+			end
+			if c.g < 1 or c.model.Parent == nil then
+				local u = (clock - c.grow) / 0.42
+				if u < 0 then
+					continue
+				end
+				if c.model.Parent == nil then
+					c.model.Parent = folder
+					sfx("RevealPop", { Volume = 0.16, Pitch = 1.65 + 0.1 * c.i })
+				end
+				if u >= 0.45 and c.shade.Parent == nil then
+					c.shade.Parent = c.model
+				end
+				if u >= 1 then
+					c.g = 1
+					c.shine.Transparency, c.dot.Transparency = 0.25, 0.35
+					c.mist.Enabled, c.glint.Enabled = true, true
+				else
+					local x = u - 1
+					c.g = if calm then u else math.max(0.02, 1 + 2.4 * x * x * x + 1.4 * x * x) -- out, a little past and back
+				end
+				c.shadow.Transparency = 1 - 0.28 * math.clamp(c.g, 0, 1)
 			end
 			-- trapped: it floats, sways and now and then strains against the bars
 			local w = clock + c.phase
@@ -404,10 +566,19 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			c.poke = math.max(0, c.poke - dt * 2.2)
 			local wob = if calm then 0 else 0.028 * math.sin(w * 2.3)
 			local pk = 0.12 * c.poke * math.sin((1 - c.poke) * 14)
+			-- Day 23: hovered it swells and its rim brightens; the save's flare swells it once more; the fingertips dent it
+			c.hov += ((if hovered == c.i then 1 else 0) - c.hov) * math.min(1, dt * 10)
+			c.flare = math.max(0, c.flare - dt / 0.4)
+			c.dent = math.max(0, c.dent - dt / 0.18)
+			local grow = c.g * (1 + 0.12 * c.hov + 0.2 * math.sin(math.pi * c.flare))
+			if not c.picked then
+				c.bubble.Color = BUBBLE:Lerp(WHITE_SHINE, 0.4 * c.hov)
+			end
 			local centre = c.rot + (c.base * Vector3.new(0, c.cy + bob, 0))
 			c.bubble.CFrame = centre
 			c.inner.CFrame = centre
-			c.mesh.Scale = Vector3.new(1 + wob + pk, 1 - wob - pk, 1 + wob + pk)
+			c.mesh.Scale = Vector3.new(1 + wob + pk + 0.05 * c.dent, 1 - wob - pk + 0.05 * c.dent, 1 + wob + pk - 0.16 * c.dent) * grow
+			c.innerMesh.Scale = Vector3.one * grow
 			c.shine.CFrame = centre * c.shineOff
 			c.dot.CFrame = centre * c.dotOff
 			c.core.CFrame = centre
@@ -439,7 +610,6 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 				c.label.Text = "1 in ???"
 				c.label.TextColor3 = RGB(235, 240, 255):Lerp(RIM, 0.5 + 0.5 * math.sin(clock * 3))
 			end
-			c.pop.Scale += (1 - c.pop.Scale) * math.min(1, dt * 10)
 			-- the soft pulse, in the teaser's tint once it has one
 			if c.ramp >= RAMP + STALL and not calm then
 				c.hl.FillColor = FILL:Lerp(c.tint, 0.16 + 0.12 * (0.5 + 0.5 * math.sin(clock * 4 + c.phase)))
@@ -448,15 +618,19 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 	end
 
 	-- breaks cage i. saved: shatters in `color`, the silhouette goes (the real pet takes its place); else it crumbles grey
-	-- and the counter shows what the pet really was (oneInText) before it fades
-	function C.Open(i: number, saved: boolean, color: Color3, oneInText: string?)
+	-- and the counter shows what the pet really was (oneInText) before it fades. Day 23: a runaway's label comes up
+	-- labelDelay seconds after the pop (default 0) and fades hold seconds later (default 1.4)
+	function C.Open(i: number, saved: boolean, color: Color3, oneInText: string?, labelDelay: number?, hold: number?)
 		local c = cages[i]
 		if not c or c.open then
 			return
 		end
 		c.open = true
 		c.mist.Enabled, c.glint.Enabled = false, false
-		local centre = c.bubble.Position
+		if c.model.Parent == nil then -- Day 23: opened before its rise reached it: it pops where it would have been
+			c.model.Parent = folder
+		end
+		local centre = if c.g > 0 then c.bubble.Position else c.base * Vector3.new(0, c.cy, 0)
 		for _, b in c.bits do
 			tween(b.p, 0.18, { Transparency = 1 })
 		end
@@ -510,18 +684,9 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 		flash.CFrame = CFrame.new(centre)
 		tween(flash, 0.4, { Size = Vector3.one * (2.6 * c.r), Transparency = 1 })
 		sfx("RevealPop", { Volume = if saved then 0.7 else 0.4, Pitch = if saved then 1.3 else 0.85 }) -- Day 22: a bubble's pop
-		local function fade(time: number) -- the text and its outline (a UIStroke keeps its own transparency)
-			for _, g in { c.label, c.sub } do
-				tween(g, time, { TextTransparency = 1 })
-				for _, k in g:GetChildren() do
-					if k:IsA("UIStroke") then
-						tween(k, time, { Transparency = 1 })
-					end
-				end
-			end
-		end
+		-- Day 23: Step fades the label (tagOn / tagA) instead of tweens that fought its per-frame alpha
 		if saved or not oneInText then
-			fade(0.25)
+			c.tagOn = false
 		else
 			-- where the pet was, not over the cage: the reveal's own odds take the top of the screen
 			c.tag.CFrame = c.base * CFrame.new(0, c.lift + 0.5 * c.tall, 0)
@@ -529,14 +694,44 @@ function M.New(set: CFrame, slots: { any }, calm: boolean, sfx: (string, any?) -
 			c.label.TextColor3 = color
 			c.sub.Text = "RAN AWAY"
 			c.sub.TextColor3 = RGB(255, 120, 120)
-			c.pop.Scale = 1.3
-			task.delay(1.4, function() -- Day 22: gone before the saved pet's reveal label comes up (they overlapped)
-				if c.label.Parent then
-					fade(0.3)
-				end
-			end)
+			c.tagOn, c.tagA = true, 0
+			c.labelAt = clock + (labelDelay or 0)
+			c.tagOff = c.labelAt + (hold or 1.4) -- Day 22: gone before the saved pet's reveal label comes up (they overlapped)
 		end
+	end
 
+	-- Day 23: a bubble between the camera and whoever it looks at (or right by the camera) fades out of the way, as
+	-- WakeSets.Clear does for the props. eye and points in world space; a point inside a bubble does not fade that one.
+	function C.Clear(eye: Vector3, points: { Vector3 }, dt: number)
+		for _, c in cages do
+			local hit = false
+			if c.g > 0 and not c.open and c.model.Parent then
+				local centre = c.bubble.Position
+				local r = c.r * math.min(c.g, 1.2)
+				hit = (eye - centre).Magnitude < r + 2
+				for _, q in points do
+					if hit then
+						break
+					end
+					if (q - centre).Magnitude > r then
+						local d = q - eye
+						local u = math.clamp((centre - eye):Dot(d) / math.max(d:Dot(d), 1e-6), 0, 0.94)
+						hit = (eye + d * u - centre).Magnitude < r
+					end
+				end
+			end
+			local a = math.clamp(c.clear + (if hit then dt else -dt) * 6, 0, 0.85)
+			if a ~= c.clear then
+				c.clear = a
+				for _, m in { c.model, c.shade } do
+					for _, d in m:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.LocalTransparencyModifier = a
+						end
+					end
+				end
+			end
+		end
 	end
 
 	function C.Destroy()
