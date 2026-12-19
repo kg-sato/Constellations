@@ -185,6 +185,8 @@ local function makeCard(cardName)
 	c.NameStroke = c.Name:FindFirstChildOfClass("UIStroke")
 	c.Tag, c.Small = tag(body, "Rarity", UDim2.fromScale(0.3, 0.2), UDim2.fromScale(0.52, 0.21), 6)
 	c.Small.RichText = true
+	-- Day 24 (owner: shorten the words): one line that shrinks to fit, never a wrapped second line that gets cut
+	-- Day 24: TextScaled wraps a long tag onto a cut second line; fillCard sizes its height so one line is the biggest fit
 	c.Odds, c.PillText = tag(body, "Odds", UDim2.fromScale(0.5, 0.85), UDim2.fromScale(0.5, 0.21), 6)
 	c.PillText.TextColor3 = Color3.fromRGB(252, 228, 84) -- the stat card's gold (Kit.TEXT.Gold)
 	local K = kit()
@@ -688,23 +690,95 @@ local function tinted(text, color)
 	return string.format('<font color="#%s">%s</font>', color:ToHex(), text)
 end
 
+-- Day 24 (owner, phone: "GOLDEN MASSIVE LEGENDARY" was cut): shorter words on the card's small tag only
+local SHORT = { Legendary = "LEGEND", Golden = "GOLD", Uncommon = "UNCOMMON" }
+local function short(word: string): string
+	return string.upper(SHORT[word] or word)
+end
+
+-- TextScaled picks two lines when the box is tall for the text: give the label the height at which one line fills
+-- its width, so a second line could only be smaller (UIValidate keeps TextScaled on)
+local TextService = game:GetService("TextService")
+local lineWidth: { [string]: number } = {} -- plain tag text -> its width at text size 100
+local choices: { [Instance]: { { string } } } = setmetatable({}, { __mode = "k" }) :: any -- label -> { plain, rich } longest first
+local MIN_PX = 12 -- UITheme.textSize's floor: below it the label wraps instead of shrinking
+local function fitLine(label: TextLabel)
+	local holder = label.Parent :: GuiObject
+	local list = choices[label]
+	if not (holder and list) or holder.AbsoluteSize.Y <= 0 then
+		return
+	end
+	-- the longest wording that still fits one line at the floor size (a narrow phone card drops the rarity word;
+	-- the plate's colour still says it)
+	local pick, w = if lineWidth[list[1][1]] then list[#list] else list[1], nil -- unmeasured yet: full words meanwhile
+	for _, v in list do
+		local vw = lineWidth[v[1]]
+		if vw and holder.AbsoluteSize.X * 0.9 * 100 / vw >= MIN_PX then
+			pick, w = v, vw
+			break
+		end
+	end
+	w = w or lineWidth[pick[1]]
+	label.Text = pick[2]
+	if w then
+		local ratio = holder.AbsoluteSize.X / holder.AbsoluteSize.Y -- the same at any pop scale, not across screen shapes
+		label.Size = UDim2.fromScale(1, math.clamp(ratio * 0.9 * 100 / w, 0.25, 0.66))
+	end
+end
+local function oneLine(label: TextLabel, list: { { string } })
+	local first = not choices[label]
+	choices[label] = list
+	if first then
+		(label.Parent :: GuiObject):GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			fitLine(label)
+		end)
+	end
+	fitLine(label)
+	for _, v in list do
+		if not lineWidth[v[1]] then
+			task.spawn(function()
+				local params = Instance.new("GetTextBoundsParams")
+				params.Text = v[1]
+				params.Font = label.FontFace
+				params.Size = 100
+				params.Width = 100000
+				local ok, b = pcall(TextService.GetTextBoundsAsync, TextService, params)
+				if ok and b.X > 0 then
+					lineWidth[v[1]] = b.X
+					if choices[label] == list then -- a newer card may have refilled it meanwhile
+						fitLine(label)
+					end
+				end
+			end)
+		end
+	end
+end
+
 local function fillCard(c, rolledPet, i, n)
 	local def = PetsConfig.Get(tostring(rolledPet.SpeciesId or ""))
 	local rarName = if PetsConfig.Rarities[rolledPet.Rarity] then rolledPet.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarName]
 	-- Day 16: Snipe's small "DIAMOND" over the name: mutation, size and rarity, each in its own colour
-	local words = {}
+	local words, plain = {}, {}
 	local mutId = rolledPet.MutMod
 	local mut = if mutId and mutId ~= "None" then PetsConfig.Mutations[mutId] else nil
 	if mut then
-		table.insert(words, tinted(string.upper(PetsConfig.MutLabel(mutId)), mut.Color))
+		table.insert(plain, short(PetsConfig.MutLabel(mutId)))
+		table.insert(words, tinted(short(PetsConfig.MutLabel(mutId)), mut.Color))
 	end
 	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
 	if size ~= PetsConfig.Sizes.Normal then
-		table.insert(words, tinted(string.upper(rolledPet.SizeTier), size.Pair[2]))
+		table.insert(plain, short(rolledPet.SizeTier))
+		table.insert(words, tinted(short(rolledPet.SizeTier), size.Pair[2]))
 	end
-	table.insert(words, tinted(string.upper(rarName), UITheme.shade(rar.Color, 0.2)))
-	c.Small.Text = table.concat(words, " ")
+	table.insert(plain, short(rarName))
+	table.insert(words, tinted(short(rarName), UITheme.shade(rar.Color, 0.2)))
+	local full = { table.concat(plain, " "), table.concat(words, " ") }
+	if #words > 2 then -- mutation + size + rarity: offer the two bonus words alone for narrow cards
+		oneLine(c.Small, { full, { plain[1] .. " " .. plain[2], words[1] .. " " .. words[2] } })
+	else
+		oneLine(c.Small, { full })
+	end
 	-- everything on the plate is the rarity's own colour family; the name's deep outline carries it on a pale fill
 	-- Day 24: the Pets tiles' TSR colours (Kit.tsrTone): the bright bezel colour as the plate, its deep hue as the edge,
 	-- the foot and the tags; the name white in the one ink
