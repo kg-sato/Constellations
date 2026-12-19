@@ -30,6 +30,12 @@ WorldConfig.Hub = {
 	-- pad's wings and the north rim (docs/HUB_SPATIAL_BLUEPRINT.md; tools/hub_layout_check.py checks all of it).
 	WingShop = Vector3.new(42, 2, -87), -- Day 20: 2.5 north, 10 clear of the end pens' walks on the tighter ring
 	DailyChest = Vector3.new(-42, 2, -87),
+	-- Day 23 (owner: "Make another hut similar to the wing upgrades thats basically a skill tree to upgrade there"): the
+	-- Sky Tree, where every upgrade ladder is bought, stands flush beside the Wing Shop on its row (same StationTurn, 0.25
+	-- east of it, 4.25 set back), its own footprint 9 to each side (Hub.luau TREE). It is the only spot inside the 3 s
+	-- reach that keeps every gap at 10 or more or flush: its back corner meets Gate_1's east column plinth (0.28) and its
+	-- back stays 10.2 off the north rim, so moving it 0.25 any way breaks a rule (tools/hub_layout_check.py).
+	SkyTree = Vector3.new(62.68, 2, -87.67),
 	StationTurn = 10,
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)

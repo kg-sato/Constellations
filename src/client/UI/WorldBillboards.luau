@@ -79,7 +79,7 @@ local function partOf(sign)
 	return nil
 end
 
-local STATION_NAMES = { WingShop = true, DailyChest = true, LaunchPad = true, Index = true }
+local STATION_NAMES = { WingShop = true, DailyChest = true, LaunchPad = true, Index = true, SkyTree = true }
 
 local function classify(sign)
 	local own = sign:GetAttribute("Station")
@@ -298,6 +298,7 @@ local TITLE_TINT = {
 	LaunchPad = { Color3.fromRGB(255, 244, 140), Color3.fromRGB(255, 165, 35) },
 	DailyChest = { Color3.fromRGB(255, 214, 240), Color3.fromRGB(255, 70, 165) },
 	Index = { Color3.fromRGB(235, 210, 255), Color3.fromRGB(160, 90, 245) },
+	SkyTree = { Color3.fromRGB(205, 255, 170), Color3.fromRGB(55, 190, 80) }, -- Day 23: leaf green, as the hut's pen bough
 }
 local function tintTitle(sign, info)
 	local pair = TITLE_TINT[info.Kind]
@@ -529,6 +530,19 @@ local function updateSign(sign, info, now)
 		setSign(sign, true, "PET INDEX", C.White, string.format("%d / %d found", found, #PetsConfig.List), C.Cyan)
 	elseif kind == "LaunchPad" then
 		setSign(sign, padSignOn(), "LAUNCH PAD", C.White, "Step on to fly!", C.Cyan)
+	elseif kind == "SkyTree" then -- Day 23: the upgrade hut; how many upgrades the player can buy right now
+		local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))
+		local ready, left = 0, 1
+		if ok and sky.Ready then
+			ready, left = sky.Ready(profile.Levels, tonumber(lp:GetAttribute("Stardust")) or 0)
+		end
+		if left == 0 then
+			setSign(sign, true, "SKY TREE", C.White, "ALL MAXED!", C.Gold)
+		elseif ready > 0 then
+			setSign(sign, true, "SKY TREE", C.White, ready .. (if ready == 1 then " UPGRADE READY!" else " UPGRADES READY!"), C.Cash)
+		else
+			setSign(sign, true, "SKY TREE", C.White, "Upgrades!", C.White)
+		end
 	end
 end
 
@@ -631,6 +645,14 @@ function WorldBillboards.Init(ctx, o)
 			open("Wings")
 		elseif station == "TrainUpgrade" and opts.HubAction then
 			opts.HubAction("BuyLevel", { Key = "Training" })
+		elseif station == "SkyTree" and open then
+			-- Day 23: the Sky Tree's short arrival scene, then its screen (SkyTreeScreen.Arrive)
+			local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))
+			if ok and sky.Arrive then
+				sky.Arrive(ctxRef, open)
+			else
+				open("SkyTree")
+			end
 		elseif station == "DailyChest" and open then
 			open("Daily")
 		elseif station == "Index" and open then

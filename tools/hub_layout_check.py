@@ -33,7 +33,11 @@ PINCH = (0.5, 10.0)        # a gap between two solids, or between a solid and a 
 SPOKE_W, RUNWAY_W = 5.0, 12.0
 # HubLaunchPad's two wing feet (tools/art/hub_pad.py): |x| range, and how far north of the pad's centre they stand
 PAD_WING_FOOT = (14.5, 20.5, 4.5, 11.5)
-GATE_COLUMN = (74.0, 4.5)  # Gate_1's column feet (Corridor.luau gate1): |x| of each centre, half size
+GATE_COLUMN = (74.0, 6.53)  # Gate_1's column plinths (Corridor.luau gate1): |x| of each centre, and the corner reach of
+                            # the RomanColumn's 9.23-stud square plinth, which Corridor turns 45 degrees (Day 23: was a 9 x 9 box)
+STATIONS = ("WingShop", "DailyChest", "SkyTree")  # WorldConfig.Hub points with a stand (SkyTree only if it is there)
+STATION_LOOK = {"WingShop": ((64, 150, 255), "WING SHOP"), "DailyChest": ((255, 96, 170), "DAILY GIFT"), "SkyTree": ((120, 214, 90), "SKY TREE")}
+FLUSH = PINCH[0]           # two stations this close (or closer) stand side by side as one row
 ACCENT = [(255, 95, 95), (255, 165, 60), (255, 215, 60), (120, 220, 90), (70, 190, 255), (125, 125, 255), (200, 110, 255), (255, 120, 200)]
 
 Pt = tuple[float, float]
@@ -116,7 +120,7 @@ def vec3(text: str, key: str) -> tuple[float, float, float]:
 
 
 def table(text: str, name: str) -> dict[str, float]:
-    m = re.search(rf"\b{re.escape(name)}\s*=\s*\{{([^}}]*)\}}", text)
+    m = re.search(rf"\b{re.escape(name)}\s*(?::\s*\w+\s*)?=\s*\{{([^}}]*)\}}", text)  # an optional Luau type: local STAND: Foot = {...}
     if not m:
         raise ValueError(f"could not find table {name}")
     return {k: float(v) for k, v in re.findall(r"(\w+)\s*=\s*(-?[\d.]+)", m.group(1))}
@@ -157,11 +161,15 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
                          "gate": local(0, -half), "spot": local(*w["train_spot"]), "rig": local(*w["train_rig"])})
     w["pens"] = sorted(pens, key=lambda p: p["index"])
     stations = []
-    for name in ("WingShop", "DailyChest"):
+    # Day 23: the Sky Tree (upgrade hut) stands beside the Wing Shop on its own footprint (Hub.luau `local TREE`)
+    foot = {"SkyTree": table(hub_txt, "local TREE")} if re.search(r"\blocal TREE\b", hub_txt) else {}
+    for name in STATIONS:
+        if name not in ("WingShop", "DailyChest") and not re.search(rf"\b{name}\s*=\s*Vector3", wc):
+            continue
         p = vec3(wc, name)[::2]
         t = math.radians(w["turn"])
         look = (-math.copysign(1, p[0]) * math.sin(t), math.cos(t))
-        st = w["stand"]
+        st = foot.get(name, w["stand"])
         stations.append({"name": name, "p": p, "look": look, "poly": turned_rect(p, look, st["HalfW"], st["Front"], st["Back"]),
                          "front": (p[0] - look[0] * st["Front"], p[1] - look[1] * st["Front"])})
     w["stations"] = stations
@@ -177,7 +185,7 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
         a, b, n0, n1 = PAD_WING_FOOT
         solids.append({"name": f"PadWing_{tag}", "kind": "pad", "poly": box(pad[0] + sx * a, pad[1] - n1, pad[0] + sx * b, pad[1] - n0)})
         cx, h = sx * GATE_COLUMN[0], GATE_COLUMN[1]
-        solids.append({"name": f"GateColumn_{tag}", "kind": "gate", "poly": box(cx - h, gz - h, cx + h, gz + h)})
+        solids.append({"name": f"GateColumn_{tag}", "kind": "gate", "poly": [(cx, gz - h), (cx + h, gz), (cx, gz + h), (cx - h, gz)]})
         solids.append({"name": f"Rim_{tag}", "kind": "rim", "poly": box(sx * (x1 - 1.7), z0 - 0.3, sx * (x1 + 0.3), w["side_end"])})
     solids.append({"name": "Rim_N", "kind": "rim", "poly": box(x0, z0 - 0.3, x1, z0 + 1.7)})
     solids.append({"name": "Rim_S", "kind": "rim", "poly": box(-w["south_half"], z1 - 1.7, w["south_half"], z1 + 0.3)})
@@ -225,11 +233,22 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
             if PINCH[0] < d < PINCH[1] and w["reachable"](mid):
                 pinch.append(f"{a['name']}-{b['name']} gap {d:.1f}")
                 markers.append({"pt": mid})
+    # Day 23: two stations standing flush side by side (gap <= FLUSH) share one front apron, so neither is checked
+    # against the other's walk (the walk ends at its station's middle, beside its neighbour by design, like the pens)
+    st_by = {s["name"]: s for s in w["stations"]}
+
+    def side_by_side(a: dict, b: dict) -> bool:  # same facing, and b beside a (not in front of it or behind it)
+        la, lb, off = st_by[a["name"]]["look"], st_by[b["name"]]["look"], sub(st_by[b["name"]]["p"], st_by[a["name"]]["p"])
+        return la[0] * lb[0] + la[1] * lb[1] > 0.9995 and abs(off[0] * la[0] + off[1] * la[1]) < 0.5 * math.hypot(*off)
+    row = {(a["name"], b["name"]) for a in solids for b in solids if a is not b and a["kind"] == b["kind"] == "station"
+           and 0 < poly_gap(a["poly"], b["poly"])[0] <= FLUSH and side_by_side(a, b)}
     for s in solids:
         if s["kind"] in ("rim", "pen"):
             continue
         for name, a, b, width in w["walks"] + [w["runway"]]:
             d = seg_poly(a, b, s["poly"])[0] - width / 2
+            if (s["name"], name) in row:
+                continue
             if name != s["name"] and PINCH[0] < d < PINCH[1] and not (s["kind"] == "pad" and name != "Runway"):
                 pinch.append(f"{s['name']} is {d:.1f} off {name}'s walk")
                 markers.append({"poly": s["poly"]})
@@ -369,12 +388,14 @@ def render_blueprint(w: dict, results: list[tuple[str, str, str]], markers: list
             disc(p["spot"], w["train_ring"], outline=(255, 255, 255), width=2)
             disc(p["rig"], 1.7, fill=(255, 205, 70))
         elif s["kind"] == "station":
-            poly(s["poly"], fill=(64, 150, 255) if s["name"] == "WingShop" else (255, 96, 170), outline=(12, 16, 24), width=3)
+            poly(s["poly"], fill=STATION_LOOK[s["name"]][0], outline=(12, 16, 24), width=3)
         elif s["kind"] in ("pad", "gate"):
             poly(s["poly"], fill=(255, 205, 70) if s["kind"] == "pad" else (244, 242, 248), outline=(12, 16, 24), width=2)
     for s in w["stations"]:
         line(s["front"], (s["front"][0] + s["look"][0] * 10, s["front"][1] + s["look"][1] * 10), fill=(255, 90, 35), width=4)
-        dr.text(pt((s["p"][0] + math.copysign(26, s["p"][0]), s["p"][1] - 4)), "WING SHOP" if s["name"] == "WingShop" else "DAILY GIFT", fill=(255, 255, 255), font=f_mid, anchor="mm")
+        # over each stand's back; the Sky Tree's in front of it (its back meets Gate_1's column)
+        lab_at = (s["p"][0] + 6, s["p"][1] + 10) if s["name"] == "SkyTree" else (s["p"][0], s["p"][1] - 15)
+        dr.text(pt(lab_at), STATION_LOOK[s["name"]][1], fill=(255, 255, 255), font=f_mid, anchor="mm")
     disc(spawn, 2, fill=(42, 130, 255), outline=(255, 255, 255), width=2)
     dr.text(pt((spawn[0], spawn[1] + 8)), "SPAWN", fill=(39, 74, 138), font=f_mid, anchor="mm")
     dr.text(pt((pad[0], pad[1] - 24)), "LAUNCH PAD", fill=(255, 255, 255), font=f_mid, anchor="mm")
@@ -393,7 +414,7 @@ def render_blueprint(w: dict, results: list[tuple[str, str, str]], markers: list
     for i, (name, status, detail) in enumerate(results):
         col = {"PASS": (95, 224, 138), "FAIL": (255, 107, 107), "WARN": (255, 200, 87)}[status]
         dr.text((28, 62 + 26 * i), f"[{status}] {name}: {detail}"[:215], fill=col, font=f_sm)
-    dr.text((28, H - 30), "Green = pens (yellow = gate, white ring = training spot, gold dot = training tower) | pale = marble walks | blue / pink = "
+    dr.text((28, H - 30), "Green = pens (yellow = gate, white ring = training spot, gold dot = training tower) | pale = marble walks | blue / pink / leaf = "
             "station stands (orange = front) | dark green = hills over the floor | red = a failed check", fill=(170, 182, 205), font=f_sm)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_path)
@@ -407,6 +428,8 @@ def selftest() -> int:
         ("the shop on a pen's walk", (shop, "WingShop = Vector3.new(60, 2, -70)"), "CHECK 3", "FAIL"),
         ("the shop a long walk away", (shop, "WingShop = Vector3.new(120, 2, -100)"), "CHECK 4", "FAIL"),
         ("the shop turned away", (r"StationTurn = [\d.]+", "StationTurn = 170"), "CHECK 4", "WARN"),
+        # Day 23: the Sky Tree is exempt from the Wing Shop's walk only while it stands flush beside it
+        ("the Sky Tree 3 studs off the Wing Shop", (r"SkyTree = Vector3\.new\([^)]*\)", "SkyTree = Vector3.new(65.6, 2, -87.15)"), "CHECK 2", "FAIL"),
         ("gaps between the pens", (r"Pitch = [\d.]+", "Pitch = 25"), "CHECK 2", "FAIL"),
         ("pens overlapping", (r"Radius = [\d.]+", "Radius = 110"), "CHECK 5", "FAIL"),
     ]

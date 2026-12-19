@@ -110,7 +110,10 @@ end
 
 -- Day 19 (second pass): the footprint every station's stand keeps to, in its WorldConfig.StationCFrame frame (the layout
 -- checker reads this line): 11 to each side of the station point, 1.5 in front of it, 9.5 behind
-local STAND = { HalfW = 11, Front = -1.5, Back = 9.5 }
+type Foot = { HalfW: number, Front: number, Back: number, SignY: number? }
+local STAND: Foot = { HalfW = 11, Front = -1.5, Back = 9.5 }
+-- Day 23: the Sky Tree's own footprint (it stands flush beside the Wing Shop, WorldConfig.Hub.SkyTree; the checker reads it)
+local TREE: Foot = { HalfW = 9, Front = -1.5, Back = 9, SignY = 16 } -- its crown tops out at 13.8: the name floats over it
 
 local function buildCore(ctx: Ctx): Model
 	local WC = ctx.WorldConfig
@@ -415,18 +418,19 @@ end
 -- StationRadius 14) sits on the station point. The meshes do not stop a walker (measured on the Day 5 chest), so
 -- invisible blocks do: the deck (a low step, top 0.7, walkable) and whatever stands on it, each { x, y, z, sx, sy, sz }
 -- in the stand's frame.
-local function stand(ctx: Ctx, name: string, asset: string, title: string, sub: string, halfW: number, blocks: { { number } }): Model
+local function stand(ctx: Ctx, name: string, asset: string, title: string, sub: string, halfW: number, blocks: { { number } }, foot: Foot?): Model
 	local cf: CFrame = ctx.WorldConfig.StationCFrame(name)
+	local ft: Foot = foot or STAND
 	local m = Util.Model(name)
 	local root = Util.Anchor("Root", (cf * CFrame.new(0, 2.5, 0)).Position, m)
 	m.PrimaryPart = root
 	prop(ctx, asset, cf, m, { Name = "Visual" })
-	local zc = (STAND.Front + STAND.Back) / 2
-	table.insert(blocks, 1, { 0, 0.3, zc, 2 * halfW - 0.4, 0.8, STAND.Back - STAND.Front - 0.4 })
+	local zc = (ft.Front + ft.Back) / 2
+	table.insert(blocks, 1, { 0, 0.3, zc, 2 * halfW - 0.4, 0.8, ft.Back - ft.Front - 0.4 })
 	for i, b in blocks do
 		Part({ Name = if i == 1 then "DeckCollide" else "Collide", Size = Vector3.new(b[4], b[5], b[6]), CFrame = cf * CFrame.new(b[1], b[2], b[3]), Color = C.White, Transparency = 1, Solid = true, Shadow = false, Parent = m })
 	end
-	local signAt = Util.Anchor("SignAt", (cf * CFrame.new(0, 12.4, zc)).Position, m)
+	local signAt = Util.Anchor("SignAt", (cf * CFrame.new(0, ft.SignY or 12.4, zc)).Position, m)
 	Util.Sign(signAt, title, sub, 14, 4, 0, { Station = name }).MaxDistance = 300 -- read from every pen
 	return m
 end
@@ -451,13 +455,25 @@ local function buildDailyChest(ctx: Ctx): Model
 	return m
 end
 
+-- SkyTree "Sky Tree" (Day 23, owner: "Make another hut similar to the wing upgrades thats basically a skill tree to
+-- upgrade there"): a feathered world tree flush beside the Wing Shop whose five boughs are the five upgrade ladders
+-- (tools/art/hub_shops.py HubSkyTree); its prompt opens the Sky Tree screen (WorldBillboards). Blocks: the trunk, and
+-- the root flare round its back and sides (the walk-up to the hand rune on the trunk's front stays clear).
+local function buildSkyTree(ctx: Ctx): Model
+	local m = stand(ctx, "SkyTree", "HubSkyTree", "SKY TREE", "Upgrades!", TREE.HalfW, {
+		{ 0, 5.5, 5.6, 3.4, 10, 3.4 }, { 0, 1.1, 6.4, 11, 1, 4.6 },
+	}, TREE)
+	Util.Prompt(m.PrimaryPart :: BasePart, "SkyTree", "Upgrade", "Sky Tree")
+	return m
+end
+
 -- Two flushes (core, stations), each built outside the DataModel, parented, then one task.wait().
 function Hub.Build(ctx: Ctx): (number, number, string)
 	Util.Clear(workspace, "HubIsland")
 	local model = buildCore(ctx)
 	model.Parent = workspace
 	task.wait()
-	local stations: { Instance } = { buildLaunchPad(ctx), buildWingShop(ctx), buildDailyChest(ctx) }
+	local stations: { Instance } = { buildLaunchPad(ctx), buildWingShop(ctx), buildDailyChest(ctx), buildSkyTree(ctx) }
 	for _, s in stations do
 		s.Parent = model
 	end

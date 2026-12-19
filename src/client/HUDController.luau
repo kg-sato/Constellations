@@ -59,6 +59,7 @@ local SCREENS = {
 	{ "Daily", "DailyScreen", "DAILY REWARDS", "HeaderRed" },
 	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen" },
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
+	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
 

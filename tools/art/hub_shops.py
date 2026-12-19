@@ -29,11 +29,12 @@ def outline(hw, y0, y1, c):
     return [(-hw + c, y0), (hw - c, y0), (hw, y0 + c), (hw, y1), (-hw, y1), (-hw, y0 + c)]
 
 
-def deck(p, hw, rug, ry1):
-    """stage deck: gold base, stone lower step (top 0.35), white player tier (top 0.70), 4-wide rug toward the hero"""
-    p.m.prism(outline(hw, -1.5, 9.5, 1.4), 0.32, at=(0, 0, 0.06), pal="gold", axis="z", bev=0.08)  # -0.10..0.22
-    p.m.prism(outline(hw - 0.12, -1.38, 9.38, 1.3), 0.25, at=(0, 0, 0.225), pal="stone", axis="z", bev=0.08)
-    p.m.prism(outline(hw - 0.7, -0.8, 8.95, 1.0), 0.42, at=(0, 0, TIER - 0.21), pal="white", axis="z", bev=0.1)
+def deck(p, hw, rug, ry1, y1=9.5):
+    """stage deck: gold base, stone lower step (top 0.35), white player tier (top 0.70), 4-wide rug toward the hero;
+    y1 = the deck's back edge (the Sky Tree's footprint is 0.5 shallower than the other stands')"""
+    p.m.prism(outline(hw, -1.5, y1, 1.4), 0.32, at=(0, 0, 0.06), pal="gold", axis="z", bev=0.08)  # -0.10..0.22
+    p.m.prism(outline(hw - 0.12, -1.38, y1 - 0.12, 1.3), 0.25, at=(0, 0, 0.225), pal="stone", axis="z", bev=0.08)
+    p.m.prism(outline(hw - 0.7, -0.8, y1 - 0.55, 1.0), 0.42, at=(0, 0, TIER - 0.21), pal="white", axis="z", bev=0.1)
     p.B((-2.0, -0.62, 0.64), (2.0, ry1, 0.745), rug, bev=0.0)
     p.B((-2.26, -0.72, 0.63), (2.26, -0.55, 0.775), "gold", bev=0.0, uvflat=True)
     for s in p.sides():
@@ -323,5 +324,119 @@ def HubGiftStand():
     return p
 
 
+# ------------------------------------------------------------------------------------------------ 3. sky tree
+# Day 23 (owner: "Make another hut similar to the wing upgrades thats basically a skill tree to upgrade there"): the
+# Sky Tree, a feathered world tree on the same stage deck, where every upgrade ladder is bought. It is the skill tree
+# itself: five boughs, one per ShopConfig ladder and in the Sky Tree screen's order seen from the front, left to right
+# (Pens: Space, Income in green | Wings: Training in cyan, the crown | Pets: Luck, Bag in violet), each ending in a
+# fan of feather leaves over a fruit lamp. A glowing vine spirals up the trunk from a hand rune at hand height: the
+# arrive scene lights it from the hand to the crown. Mass low and wide: eight roots flare over the deck and the
+# canopy narrows upward (self-check). The side boughs are the objects WingL / WingR, so HubAmbience sways them.
+
+H.PAL.update({"bark": (214, 150, 98), "barkD": (168, 108, 72), "pen": (92, 222, 112), "wingC": (88, 210, 255),
+              "pet": (190, 120, 255)})
+TY = 5.6  # the trunk's centre line (y); the deck runs y -1.5..9.0
+TRUNK = ((0.62, 1.8, 0.0), (2.2, 1.48, 0.1), (4.0, 1.3, 0.18), (5.8, 1.14, 0.1), (7.6, 1.0, -0.04), (9.6, 0.82, -0.1))
+# right-hand (+x) boughs, mirrored for the left: (start, mid, end) in x-z at the trunk's depth, fan angles round the
+# outward direction, feather length
+SIDE_BOUGHS = ((((0.6, 5.4), (3.1, 6.45), (5.3, 7.25)), (-68, -40, -12, 16, 44, 72), 2.5),
+               (((0.4, 7.4), (1.85, 9.0), (3.05, 10.2)), (-58, -29, 0, 29, 58), 2.35))
+CROWN = ((0.0, 9.0), (0.0, 11.0))  # the Training bough: straight up out of the trunk top
+
+
+def seg(part, a, b, t0, t1, d, pal, y):
+    """bark block from a to b (x, z) at depth y, as thick as the mean of t0 and t1"""
+    a, b = Vector((a[0], y, a[1])), Vector((b[0], y, b[1]))
+    v = b - a
+    part.blk((v.length * 1.1, d, (t0 + t1) / 2), tuple((a + b) / 2), rot=(0, math.degrees(math.atan2(-v.z, v.x)), 0),
+             pal=pal, bev=0.1)
+
+
+def fan(p, part, end, out, angs, L, pals, y):
+    """feather leaves round a bough end: a dark back row leaning back and a light front row between them leaning
+    forward (each row turned about the line square to the bough, so the crown has depth; a third row of short white
+    feathers read as white mittens on the first render and was dropped)"""
+    mids = [(a + b) / 2 for a, b in zip(angs, angs[1:])]
+    rows = ((pals[0], angs, lambda a: L + 0.35 - 0.25 * abs(a) / 70, 1.05, 0.36, 0.3, 0.031, 24),
+            (pals[1], mids, lambda a: L - 0.3 * abs(a) / 70, 0.95, 0.34, -0.12, -0.029, -16))
+    for pal, aa, length, w, th, dy, step, tilt in rows:
+        with p.pet.at((end[0], y, end[1]), (0, -out, 0)), p.pet.at(rot=(0, 0, tilt)), p.pet.at(rot=(0, out, 0)):
+            for k, a in enumerate(aa):
+                feather(part, (0, 0), out + a, length(a), w, th, pal, dy + step * k)
+
+
+def fruit(part, glow, at, pal):
+    """fruit lamp hanging under a fan: a stem, a coloured cap, a glowing core, a coloured tip"""
+    x, y, z = at
+    part.cyl(0.09, 0.55, at=(x, y, z + 0.45), pal="barkD", sides=6)
+    part.cyl(0.46, 0.24, at=(x, y, z + 0.1), pal=pal, sides=8, r2=0.3, bev=0.05)
+    glow.cyl(0.38, 0.62, at=(x, y, z - 0.32), pal="white", sides=8)
+    part.cyl(0.3, 0.2, at=(x, y, z - 0.72), pal=pal, sides=8, r2=0.42, bev=0.04)
+
+
+def sapling(p, x, y, pal):
+    """a little feather sapling in a stud pot at a front corner of the deck"""
+    p.m.cyl(0.62, 0.55, at=(x, y, TIER + 0.24), pal="gold", sides=8, r2=0.72, bev=0.06)
+    p.m.cyl(0.6, 0.06, at=(x, y, TIER + 0.5), pal="barkD", sides=8)
+    p.m.cyl(0.13, 1.1, at=(x, y, TIER + 1.0), pal="bark", sides=6)
+    for k, a in enumerate((58, 90, 122)):
+        feather(p.m, (x, TIER + 1.4), a, 0.95 + 0.25 * (a == 90), 0.55, 0.22, pal, y - 0.05 + 0.03 * k)
+
+
+@H.prop(12000, (18, 14.5, 10.5), 0.0, (255, 226, 140), zones=[((-2.0, -1.5, 0.8), (2.0, 3.5, 9.0))],
+        yfront=-1.5, back=True, extra=("WingL", "WingR", "WingLGlow", "WingRGlow"), human=(0, 1.6, 0.7))
+def HubSkyTree():
+    p = M("HubSkyTree", extra=("WingL", "WingR", "WingLGlow", "WingRGlow"))
+    deck(p, 9.0, "pen", 3.2, y1=9.0)
+    # trunk: octagonal frustums leaning a little, each sunk 0.12 into the one below, every other one turned 22.5
+    for i in range(len(TRUNK) - 1):
+        (z0, r0, x0), (z1, r1, x1) = TRUNK[i], TRUNK[i + 1]
+        z0 -= 0.12 if i else 0.0
+        p.m.cyl(r0, z1 - z0, at=((x0 + x1) / 2, TY, (z0 + z1) / 2), pal="bark", sides=8, r2=r1, bev=0.08,
+                start=22.5 * (i % 2))
+    p.m.cyl(0.7, 0.5, at=(-0.1, TY, 9.75), pal="barkD", sides=8, r2=0.45)  # the cut top under the crown
+    # roots flaring over the deck (none in front of the trunk: the walk-up stays clear)
+    for a, r in ((-25, 4.3), (2, 5.6), (30, 5.0), (63, 3.3), (117, 3.3), (150, 5.0), (178, 5.6), (205, 4.3)):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.m.spike((1.25 * c, TY + 1.25 * s, 1.55), (r * c, TY + r * s, 0.6), 1.25, 0.95, pal="bark" if a % 2 else "barkD")
+    # the glowing vine: a spiral of glow studs from the hand rune to the crown (the arrive scene lights it bottom up)
+    for k in range(22):
+        z = 3.0 + 6.4 * k / 21
+        u, (z0, r0, x0), (z1, r1, x1) = next(((z - a[0]) / (b[0] - a[0]), a, b) for a, b in zip(TRUNK, TRUNK[1:]) if a[0] <= z <= b[0])
+        r, x = r0 + (r1 - r0) * u, x0 + (x1 - x0) * u
+        th, arc = -90 + 34 * k, r * math.radians(34)  # each stud a ribbon piece along the helix, overlapping the next
+        with p.pet.at((x + r * math.cos(math.radians(th)), TY + r * math.sin(math.radians(th)), z), (0, 0, th)), \
+                p.pet.at(rot=(math.degrees(math.atan2(6.4 / 21, arc)), 0, 0)):
+            p.g.blk((0.26, 1.08 * math.hypot(6.4 / 21, arc), 0.26), (0, 0, 0), pal="white")
+    # hand rune on the trunk's front face (1.29 in front of the centre line at z 3), both rings sunk into the bark
+    p.g.ring(0.42, 0.7, 0.14, at=(0.14, TY - 1.33, 3.0), rot=(90, 0, 0), pal="white", sides=10)
+    p.m.ring(0.66, 0.86, 0.12, at=(0.14, TY - 1.31, 3.0), rot=(90, 0, 0), pal="gold", sides=10)
+    # the crown (Training): straight up out of the trunk top, cyan feathers, the biggest fruit lamp
+    seg(p.m, CROWN[0], CROWN[1], 0.84, 0.6, 0.85, "bark", TY)
+    fan(p, p.m, CROWN[1], 90, (-75, -50, -25, 0, 25, 50, 75), 2.7, ("wingC", "sky"), TY + 0.032)
+    fruit(p.m, p.g, (0.0, TY - 0.75, 9.9), "wingC")
+    # the four side boughs: Luck and Bag (violet) on the right, Income and Space (green) on the left
+    for s in p.sides():
+        part, glow = p.x["WingR" if s > 0 else "WingL"], p.x["WingRGlow" if s > 0 else "WingLGlow"]
+        pals = ("pet", "lilac") if s > 0 else ("pen", "mint")
+        for i, ((a, b, c), angs, L) in enumerate(SIDE_BOUGHS):
+            seg(part, a, b, 0.95, 0.75, 0.9, "bark", TY + 0.02)
+            seg(part, b, c, 0.75, 0.55, 0.75, "bark", TY - 0.02)
+            out = math.degrees(math.atan2(c[1] - b[1], c[0] - b[0]))
+            fan(p, part, c, out, angs, L, pals, TY + 0.064 * i)  # the two fans of a side overlap: own depths
+            fruit(part, glow, (c[0] + 0.15, TY - 0.8, c[1] - 1.15), pals[0])
+        sapling(p, 7.35, 0.9, "lilac" if s > 0 else "mint")
+        puff(p, 7.25, 7.55, 1.3, 1.3, 0.612)  # cloud lumps in the back corners: the tree grows on a cloud island
+    # floor inlay: a white feather on the rug pointing at the trunk
+    p.m.prism(feather_pts(2.2, 0.95), 0.07, at=(0, -0.2, 0.755), rot=(0, 0, 90), pal="white", axis="z")
+    # self-check: the canopy narrows upward (the owner rejected top-heavy stalls); the roots spread wider than the top
+    allv = verts(p.m, p.g, *p.x.values())
+    hi = max((abs(v.x) for v in allv if v.z > 10.0), default=0)
+    lo = max((abs(v.x) for v in p.m.verts if 0.75 < v.z < 1.6), default=0)
+    print("SHAPE HubSkyTree max |x| above z 10 = %.2f (rule <= 6.5); spread over the deck |x| = %.2f (rule > it)" % (hi, lo))
+    assert hi <= 6.5 and lo > hi, (hi, lo)
+    return p
+
+
 if __name__ == "__main__":
-    H.main(only=["HubWingStand", "HubGiftStand"])
+    H.main(only=["HubWingStand", "HubGiftStand", "HubSkyTree"])

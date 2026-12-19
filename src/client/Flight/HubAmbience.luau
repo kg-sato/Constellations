@@ -39,9 +39,11 @@ local STREAK = sprite("vfx_streak", "rbxasset://textures/particles/sparkles_main
 local GOLD = Color3.fromRGB(255, 204, 70)
 local PINK = Color3.fromRGB(255, 110, 205)
 local CYAN = Color3.fromRGB(70, 215, 255)
+local MINT = Color3.fromRGB(120, 235, 150)
 local STATIONS = {
 	{ Key = "WingShop", Color = CYAN },
 	{ Key = "DailyChest", Color = GOLD },
+	{ Key = "SkyTree", Color = MINT }, -- Day 23: the upgrade tree beside the Wing Shop
 }
 local PAD_RING, PAD_POSTS = 11, 8
 
@@ -184,6 +186,26 @@ function M.Start(state: any)
 					SpreadAngle = Vector2.new(25, 25),
 					Rotation = NumberRange.new(0, 360),
 					Size = FXKit.seq({ 0, 1.4, 0 }, 0.3),
+					Transparency = fade,
+				})
+			elseif s.Key == "SkyTree" and T.feather then -- Day 23: feather leaves fall from the tree's crown, green to violet
+				local crown = holder("Leaves_" .. s.Key, Vector3.new(13, 1, 4), (frame * CFrame.new(0, 12, 5.6)).Position, folder)
+				emitter(crown, 2, true, {
+					Texture = T.feather,
+					Shape = Enum.ParticleEmitterShape.Box,
+					ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+					Color = ColorSequence.new(MINT, Color3.fromRGB(200, 150, 255)),
+					LightEmission = 0.2,
+					LightInfluence = 0.5,
+					Lifetime = NumberRange.new(4, 5.5),
+					Speed = NumberRange.new(0.4, 1.2),
+					EmissionDirection = Enum.NormalId.Bottom,
+					SpreadAngle = Vector2.new(35, 35),
+					Acceleration = Vector3.new(0.3, -0.9, 0),
+					Drag = 0.6,
+					Rotation = NumberRange.new(0, 360),
+					RotSpeed = NumberRange.new(-80, 80),
+					Size = FXKit.seq({ 0.9, 0.9 }, 0.3),
 					Transparency = fade,
 				})
 			end
@@ -346,8 +368,9 @@ function M.Start(state: any)
 
 	-- Day 20 (owner on the canvas, about the pad and the two stands: "Add animations for each of theses, the models
 	-- themselves should have a animation"): the launch pad's wings beat slowly (harder while a launch is being aimed),
-	-- the Wing Shop's mantling wings breathe, the Sky Gift's little wings flutter and its lid floats. The pieces are the
-	-- props' own objects (tools/art/hub_pad.py, hub_shops.py: <Prop>WingL / WingR, + Glow on the pad, HubGiftStandLid),
+	-- the Wing Shop's mantling wings breathe, the Sky Gift's little wings flutter and its lid floats (Day 23: and the Sky
+	-- Tree's side boughs sway). The pieces are the props' own objects (tools/art/hub_pad.py, hub_shops.py: <Prop>WingL /
+	-- WingR, + Glow on the pad and the tree, HubGiftStandLid),
 	-- moved client-side only; still under ReducedMotion / LowEffects and while away on a run.
 	-- Radial: the pad's wing turns about a line square to the pad's radius through the wing's inner foot; otherwise
 	-- about the fore-aft line through its inner edge. HingeY = the hinge height, share of the wing's height from its
@@ -356,6 +379,7 @@ function M.Start(state: any)
 		HubLaunchPad = { Radial = true, HingeY = -0.5, Amp = 6, Bias = 3, Hz = 0.35 },
 		HubWingStand = { Radial = false, HingeY = 0.45, Amp = 2.5, Bias = 0, Hz = 0.22 },
 		HubGiftStand = { Radial = false, HingeY = 0, Amp = 14, Bias = 6, Hz = 1.6 },
+		HubSkyTree = { Radial = false, HingeY = -0.5, Amp = 2.2, Bias = 0, Hz = 0.18 }, -- Day 23: the side boughs sway from where they leave the trunk
 	}
 	local moving: { { Part: BasePart, Rest: CFrame, Hinge: Vector3, Axis: Vector3, Rig: any, Lid: boolean, Phase: number } } = {}
 	local seen: { [BasePart]: boolean } = {}

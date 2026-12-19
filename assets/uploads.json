@@ -4953,5 +4953,12 @@
   "assetId": "107937794037639",
   "name": "Constellation_HubProp_HubGiftStand",
   "time": "2026-12-18 16:15"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubSkyTree.glb",
+  "type": "Model",
+  "assetId": "85597571742191",
+  "name": "Constellation_HubProp_HubSkyTree",
+  "time": "2026-12-18 20:05"
  }
 ]
