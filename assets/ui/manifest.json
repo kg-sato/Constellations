@@ -243,5 +243,45 @@
   "file": "ui_card3d_detail.png",
   "name": "ui_card3d_detail",
   "use": "Tilted 3D side card: inside line, top gloss, corner shade and a faint wing pair over the face; never tinted."
+ },
+ {
+  "file": "icon_chest_silver.png",
+  "name": "icon_chest_silver",
+  "use": "Daily window, 6-hour island chest (tier 2): sky-blue silver chest with small white wings."
+ },
+ {
+  "file": "icon_chest_gold.png",
+  "name": "icon_chest_gold",
+  "use": "Daily window, daily island chest (tier 3): gold mythic chest, ruby sun lock, big golden wings."
+ },
+ {
+  "file": "icon_streak.png",
+  "name": "icon_streak",
+  "use": "Daily streak counter: chunky red-orange flame with a yellow core."
+ },
+ {
+  "file": "icon_cash_pile.png",
+  "name": "icon_cash_pile",
+  "use": "Daily reward, days 3-4: three stacks of green bills and two green dollar coins."
+ },
+ {
+  "file": "icon_cash_bag.png",
+  "name": "icon_cash_bag",
+  "use": "Daily reward, days 5-6: bulging green money sack with a white dollar sign, gold rope and coins."
+ },
+ {
+  "file": "ui_cloud_a.png",
+  "name": "ui_cloud_a",
+  "use": "Daily sky: soft painted cumulus, 512 x 256 (tools/ui_daily_clouds.py)."
+ },
+ {
+  "file": "ui_cloud_b.png",
+  "name": "ui_cloud_b",
+  "use": "Daily sky: second soft painted cumulus, 512 x 256 (tools/ui_daily_clouds.py)."
+ },
+ {
+  "file": "ui_cloud_bank.png",
+  "name": "ui_cloud_bank",
+  "use": "Daily sky's cloud sea, 1024 x 256, wraps left to right for ScaleType Tile (tools/ui_daily_clouds.py)."
  }
 ]
