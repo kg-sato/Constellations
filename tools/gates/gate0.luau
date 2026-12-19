@@ -63,6 +63,19 @@ local okAll, err = pcall(function()
 	-- Day 17 (risk 4 of the design doc): per-section tables wrap or clamp silently, so each must have a row per section
 	check("SectionIncome per section", #PetsConfig.SectionIncome == #ZonesConfig.List)
 	check("IndexReward per section", #EventsConfig.IndexReward.Stardust == #ZonesConfig.List)
+	-- Day 25: every playtime Pet gift names a pet of at least its rarity for every best section (HubServer grants it)
+	local giftOk, giftBad = true, nil
+	for _, def in EventsConfig.Playtime do
+		if def.Kind == "Pet" then
+			for zone = 1, #ZonesConfig.List do
+				local pet = PetsConfig.Get(EventsConfig.GiftPet(def, zone) or "")
+				if not (pet and PetsConfig.Rarities[pet.Rarity].Tier >= PetsConfig.Rarities[def.Rarity].Tier) then
+					giftOk, giftBad = false, def.Rarity .. " in section " .. zone
+				end
+			end
+		end
+	end
+	check("playtime pet gifts resolve in every section", giftOk, giftBad)
 	local prevEnd = 0
 	for i, z in ZonesConfig.List do
 		check("zone contiguous " .. i, z.StartS == prevEnd and z.EndS > z.StartS)

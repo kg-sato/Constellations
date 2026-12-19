@@ -279,6 +279,7 @@ function Unbox.Beats(st)
 				st.shot({ Focus = st.at(x * 0.6, 0, 1.5) + UP * (0.4 * w), Yaw = 12, D = 1.5 * w + 9, H = 3.5, L = 0.4 * w, F = 56, R = 5 })
 				-- Day 13: the slow exponential climb of the odds (RevealUI.OddsSeconds)
 				climb = if st.ui.OddsSeconds then st.ui.OddsSeconds(rp.OneIn, rp) else 0.6
+				st.cine.HideTitle() -- the odds take the title's place: kept, it covered the rarity word (Day 25)
 				st.ui.ShowOdds(rp, 0.5, climb)
 			end
 		end

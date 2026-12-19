@@ -1109,26 +1109,25 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 		if (only == nil or only == i) and not st.gifts[i] and played >= def.At * 60 then
 			st.gifts[i] = true -- marked before anything that could yield
 			local got: Info = { Index = i, Kind = def.Kind }
-			if def.Kind == "Stardust" then
-				got.Stardust = math.floor(gift(player, data, def, 1) * stardustMult(player))
-				pm.AddStardust(player, got.Stardust, "TimedReward", "Playtime" .. i)
-			elseif def.Kind == "Overdrive" then
-				data.OverdriveCharge = math.min(EventsConfig.Overdrive.Max, data.OverdriveCharge + def.Pct)
-				got.Pct = def.Pct
-				table.insert(keys, "OverdriveCharge")
-			elseif def.Kind == "Potion" then
-				data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + def.Minutes * 60
+			-- Day 25: a 2x Money gift to an owner of the 2x Money pass (HasPass without a running boost) pays money
+			local field = if def.Kind == "Potion" then "PotionLuckExpiresUnix" elseif def.Kind == "Train" then "TrainBoostExpiresUnix"
+				elseif def.Kind == "Money" and not (hasPass(player, ShopConfig.MoneyBoost.Pass) and data.MoneyBoostExpiresUnix <= os.time()) then "MoneyBoostExpiresUnix"
+				else nil
+			if field then -- a timed boost: pushed Minutes on, as a second bought one is
+				data[field] = math.max(os.time(), data[field]) + def.Minutes * 60
 				got.Minutes = def.Minutes
-				table.insert(keys, "PotionLuckExpiresUnix")
+				table.insert(keys, field)
 			elseif def.Kind == "Pet" then
 				local gacha = ctx.Get("PetGachaServer")
-				local ok, pets = pcall(function()
-					return (gacha.RollGift(player, def.MinTier))
-				end)
-				got.Pet = if ok and type(pets) == "table" then pets[1] else nil
+				local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone))
+				got.Pet = if ok then pet else nil
 				if not ok then
-					warn("[HubServer] playtime pet failed: " .. tostring(pets))
+					warn("[HubServer] playtime pet failed: " .. tostring(pet))
 				end
+			else -- Stardust, or Money to a pass owner
+				got.Kind = "Stardust"
+				got.Stardust = math.floor(gift(player, data, def, 1) * stardustMult(player))
+				pm.AddStardust(player, got.Stardust, "TimedReward", "Playtime" .. i)
 			end
 			table.insert(opened, got)
 		end

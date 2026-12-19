@@ -64,24 +64,50 @@ EventsConfig.Daily = {
 
 -- Day 12 playtime gifts (HubAction "ClaimPlaytime", payload { Index = n } or {} for every ready one): a gift opens after
 -- At minutes in this server visit; leaving starts the row again (nothing saved, so nothing to farm by rejoining).
--- Kind: Stardust (EventsConfig.Gift: BaseStardust or PenMinutes of pen income), Overdrive (+Pct charge), Potion (the
--- Shop's luck potion for Minutes), Pet (one roll in the best section, MinTier = 3 Rare, 4 Epic, 5 Legendary or better).
+-- Kind: Stardust (EventsConfig.Gift: BaseStardust or PenMinutes of pen income), Potion (the Shop's luck potion for
+-- Minutes), Money / Train (the Shop's 2x Money / 2x Training boost for Minutes; a 2x Money pass owner gets the gift's
+-- BaseStardust / PenMinutes as money instead, the pass already doubles), Pet (EventsConfig.GiftPet: a real pet of the
+-- gift's Rarity from the best section, the one its card shows).
+-- Day 25 (owner: the gifts "look too generic, offer actually real pets instead of just the icon aswell as other better
+-- rewards"): four real pets, rarer as the hour goes (they were Rare+ / Epic+ / Legendary+ rolls), fewer and bigger cash
+-- gifts (about the same money in all), 2x Money and 2x Training boosts; the two 2x Luck gifts of Day 22 stay.
 EventsConfig.Playtime = {
 	-- PenMinutes kept small (robot day12a: 2 / 3 / 5 minutes of pen paid 7K / 158K / 4.3M and sped up a start the
-	-- Day 11 roadblock report already calls too fast); the row pays about 12 minutes of pen income in an hour
-	{ At = 1, Kind = "Stardust", BaseStardust = 150, PenMinutes = 1 },
+	-- Day 11 roadblock report already calls too fast); the row pays about 13 minutes of pen income in an hour
+	{ At = 1, Kind = "Stardust", BaseStardust = 250, PenMinutes = 1 },
 	{ At = 3, Kind = "Potion", Minutes = 2 }, -- Day 22 owner: Overdrive is gone, 2x Luck instead
-	{ At = 5, Kind = "Stardust", BaseStardust = 500, PenMinutes = 1.5 },
-	{ At = 8, Kind = "Potion", Minutes = 3 },
-	{ At = 12, Kind = "Stardust", BaseStardust = 2000, PenMinutes = 2 },
-	{ At = 16, Kind = "Pet", MinTier = 3 },
-	{ At = 20, Kind = "Stardust", BaseStardust = 6000, PenMinutes = 3 },
-	{ At = 25, Kind = "Potion", Minutes = 5 },
-	{ At = 30, Kind = "Pet", MinTier = 4 },
-	{ At = 40, Kind = "Stardust", BaseStardust = 25000, PenMinutes = 5 },
+	{ At = 5, Kind = "Pet", Rarity = "Uncommon" },
+	{ At = 8, Kind = "Money", Minutes = 5, BaseStardust = 1000, PenMinutes = 5 },
+	{ At = 12, Kind = "Stardust", BaseStardust = 3000, PenMinutes = 2.5 },
+	{ At = 16, Kind = "Pet", Rarity = "Rare" },
+	{ At = 20, Kind = "Train", Minutes = 10 },
+	{ At = 25, Kind = "Stardust", BaseStardust = 9000, PenMinutes = 3.5 },
+	{ At = 30, Kind = "Pet", Rarity = "Epic" },
+	{ At = 40, Kind = "Stardust", BaseStardust = 30000, PenMinutes = 6 },
 	{ At = 50, Kind = "Potion", Minutes = 10 }, -- Day 22 owner: was Overdrive
-	{ At = 60, Kind = "Pet", MinTier = 5 },
+	{ At = 60, Kind = "Pet", Rarity = "Mythic" },
 }
+
+-- The pet a Pet gift gives: the best section's first species of the gift's Rarity, or of the next rarer one when the
+-- section has none that common (later sections start at Uncommon), so the reward grows with the player like the money
+-- does. The card shows this pet turning and HubServer grants the same one. nil only if no section has such a pet.
+function EventsConfig.GiftPet(def: any, bestZone: number): string?
+	local Pets = require(script.Parent:WaitForChild("PetsConfig")) :: any
+	local want = Pets.Rarities[def.Rarity].Tier
+	for zone = math.max(1, math.floor(tonumber(bestZone) or 1)), 1, -1 do
+		local pick, tier = nil, math.huge
+		for _, p in Pets.List do
+			local t = Pets.Rarities[p.Rarity].Tier
+			if p.Section == zone and t >= want and t < tier then
+				pick, tier = p.Id, t
+			end
+		end
+		if pick then
+			return pick
+		end
+	end
+	return nil
+end
 
 -- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
 EventsConfig.Chests = {

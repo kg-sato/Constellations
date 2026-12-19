@@ -160,8 +160,9 @@ end
 
 local KIND_LOOK = { -- Pop tile colour and icon by gift kind (PlaytimeScreen's colours)
 	Stardust = { Color3.fromHex("#6BEA6B"), "icon_cash" }, -- Day 20: money green
-	Overdrive = { Color3.fromHex("#58D6FF"), "icon_overdrive" },
 	Potion = { Color3.fromHex("#7DF27A"), "icon_potion" },
+	Money = { Color3.fromHex("#FF8C2E"), "icon_cash_sack" }, -- Day 25 playtime boosts (PlaytimeScreen's colours)
+	Train = { Color3.fromHex("#4FA8FF"), "icon_wingpower" },
 	Luck = { Color3.fromHex("#7DF27A"), "icon_luck" },
 	Pet = { Color3.fromHex("#C24BFF"), "icon_pets" },
 }
@@ -176,10 +177,9 @@ local function giftTiles(opened)
 	for _, g in opened do
 		if g.Kind == "Stardust" then
 			dust += tonumber(g.Stardust) or 0
-		elseif g.Kind == "Overdrive" then
-			table.insert(tiles, tile("Overdrive", string.format("+%d%% OVERDRIVE", tonumber(g.Pct) or 0)))
-		elseif g.Kind == "Potion" then
-			table.insert(tiles, tile("Potion", string.format("x2 LUCK %d MIN", tonumber(g.Minutes) or 0)))
+		elseif g.Kind == "Potion" or g.Kind == "Money" or g.Kind == "Train" then
+			local word = if g.Kind == "Money" then "MONEY" elseif g.Kind == "Train" then "TRAINING" else "LUCK"
+			table.insert(tiles, tile(g.Kind, string.format("x2 %s %d MIN", word, tonumber(g.Minutes) or 0)))
 		elseif g.Kind == "Pet" and type(g.Pet) == "table" then
 			table.insert(pets, g.Pet)
 		end
