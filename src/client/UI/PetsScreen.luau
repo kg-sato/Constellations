@@ -66,8 +66,8 @@ local function fx(d, u) -- height units -> width fraction of the body
 	return u / d.A
 end
 
--- one grid tile: Cell (grid child) > Tile (TextButton, the rarity fill) > Inner (see-through; tools/fullbag_probe.py
--- counts the View frames under an Inner) > View, and the badges on the tile.
+-- one grid tile: Cell (grid child) > Tile (TextButton, the rarity fill), and over it Cell > Inner (see-through, does not
+-- clip; tools/fullbag_probe.py counts the View frames under an Inner) > View, ViewInk, ViewShadow and the badges.
 -- TSR-05: a round tile in a saturated fill with rays, a dark edge in the fill's deep shade (the modifier's colour when
 -- the pet has one) and a light line inside it; white edge on the picked one. No dark inner plate, no pattern.
 local function makeTile(scroll, e, onTap)
@@ -87,17 +87,22 @@ local function makeTile(scroll, e, onTap)
 	-- rarity's hue on a thin deep edge, a white line inside it and a face dark at its top and foot, lit behind the pet;
 	-- Inner is that face
 	local tt = Kit.tsrTile(b, e.Pet.Rarity, { Corner = 0.16 })
-	local inner = tt.Face
-	local view = Kit.viewport(inner, "View", { 0.5, 0.5, 1, 1 }, inner.ZIndex + 1)
-	local z = b.ZIndex + 4
-	local lock = UITheme.icon(b, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
+	-- Day 25 (owner, 2026-12-19: pets "pop out and become 3D", TSR-02 / TSR-05): the picture and everything on it sit on
+	-- "Inner", a layer the tile's size over the tile that does not clip, so the pet (an ink outline and a soft shadow,
+	-- Kit.popOut) stands a little taller than its tile, and a tall pet (Balloon Piglet's balloons) breaks the top edge into
+	-- the gap above
+	local inner = UITheme.frame(cell, { Name = "Inner", Transparency = 1, Size = b.Size, Position = b.Position, ZIndex = b.ZIndex + 1 })
+	local view = Kit.viewport(inner, "View", { 0.5, 0.45, 1, 1.1 }, inner.ZIndex + 2)
+	Kit.popOut(view, { Grow = 0.03, Shadow = 0.35 })
+	local z = inner.ZIndex + 4
+	local lock = UITheme.icon(inner, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
 	-- Day 20: the size word under the picture and the money line at the foot, both the tile's full width and centred, so
 	-- nothing is cut at the tile's edge; the modifier is the border's colour
-	local mut = Kit.text(b, { Name = "Size", Text = "", Color = C.Gold, Rect = { 0.5, 0.66, 0.9, 0.13 }, ZIndex = z, Stroke = 0.14 })
-	local mult = Kit.text(b, { Name = "Mult", Text = "", Color = C.Cash, Rect = { 0.5, 0.85, 0.94, 0.22 }, ZIndex = z, Stroke = 0.18 })
+	local mut = Kit.text(inner, { Name = "Size", Text = "", Color = C.Gold, Rect = { 0.5, 0.66, 0.9, 0.13 }, ZIndex = z, Stroke = 0.14 })
+	local mult = Kit.text(inner, { Name = "Mult", Text = "", Color = C.Cash, Rect = { 0.5, 0.85, 0.94, 0.22 }, ZIndex = z, Stroke = 0.18 })
 	-- Day 20 (TSR-05): a hero tile (a pen pet, two cells wide) also names the pet and its odds at the top
-	local name = Kit.text(b, { Name = "PetName", Text = "", Rect = { 0.5, 0.24, 0.88, 0.1 }, ZIndex = z, Stroke = 0.16 })
-	local odds = Kit.text(b, { Name = "Odds", Text = "", Rect = { 0.5, 0.335, 0.8, 0.085 }, ZIndex = z, Stroke = 0.16 })
+	local name = Kit.text(inner, { Name = "PetName", Text = "", Rect = { 0.5, 0.24, 0.88, 0.1 }, ZIndex = z, Stroke = 0.16 })
+	local odds = Kit.text(inner, { Name = "Odds", Text = "", Rect = { 0.5, 0.335, 0.8, 0.085 }, ZIndex = z, Stroke = 0.16 })
 	name.Visible, odds.Visible = false, false
 	-- Day 24: TSR's words are flat colours in one dark teal outline (Kit.TEXT), not pastel gradients on black
 	Kit.textStyle(mut, "Gold")
@@ -106,6 +111,7 @@ local function makeTile(scroll, e, onTap)
 	Kit.textStyle(odds, "Odds")
 	-- motion: a tile pops in as it is made, lifts under the mouse and sinks under a press
 	UITheme.pop(b, 0.6, 0.3)
+	UITheme.pop(inner, 0.6, 0.3)
 	local lift = Instance.new("UIScale")
 	lift.Name = "Lift"
 	lift.Parent = cell
@@ -129,9 +135,9 @@ local function makeTile(scroll, e, onTap)
 	b.MouseButton1Up:Connect(function()
 		spring(if over then 1.07 else 1, 3)
 	end)
-	local new = Kit.tsrPill(b, { Name = "New", Kind = "Pink", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
-	local ped = Kit.tsrPill(b, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Size = UDim2.fromScale(0.36, 0.2), Position = UDim2.fromScale(0.8, 0.14), ZIndex = z })
-	local mark = UITheme.frame(b, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
+	local new = Kit.tsrPill(inner, { Name = "New", Kind = "Pink", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
+	local ped = Kit.tsrPill(inner, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Size = UDim2.fromScale(0.36, 0.2), Position = UDim2.fromScale(0.8, 0.14), ZIndex = z })
+	local mark = UITheme.frame(inner, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
 	UITheme.corner(mark, 0.16)
 	local markText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
 	b.Activated:Connect(function()
@@ -207,6 +213,7 @@ function PetsScreen.Build(body, args, api)
 		scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 		local cellH = math.max(1, vw - 6) / cols -- px (6 = scroll bar inset)
 		local hc = math.max(1, cols // 2)
+		local top = cellH * 0.07 -- Day 25: room over the first row for the pets' heads that break their tiles' top edge
 		local g = { CanvasH = vh, Slots = {} }
 		function g.Count(n, hero)
 			hero = math.min(hero or 0, n)
@@ -228,13 +235,13 @@ function PetsScreen.Build(body, args, api)
 				k += 1
 			end
 			g.Slots = slots
-			g.CanvasH = math.max(vh, rows * cellH + tail)
+			g.CanvasH = math.max(vh, top + rows * cellH + tail)
 			scroll.CanvasSize = UDim2.new(0, 0, 0, g.CanvasH)
 		end
 		function g.Place(gui, i)
 			local s = g.Slots[i]
 			if s then
-				gui.Position = UDim2.fromScale(s[1] / cols, s[2] * cellH / g.CanvasH)
+				gui.Position = UDim2.fromScale(s[1] / cols, (top + s[2] * cellH) / g.CanvasH)
 				gui.Size = UDim2.fromScale(s[3] / cols, s[3] * cellH / g.CanvasH)
 			end
 		end
@@ -329,8 +336,8 @@ function PetsScreen.Build(body, args, api)
 	end
 
 	---------------------------------------------------------------------------------------------- stat card
-	-- docs/PETS_SCREEN_PLAN.md sections 3 to 5. The card's rows turn along its edges (card.Row); the pet stands upright
-	-- and is wider than the face, so wings and tails break the edge; the stats are meters that fill
+	-- docs/PETS_SCREEN_PLAN.md sections 3 to 5. Day 25: the card is one turned slab and its rows sit straight on its face
+	-- (Kit.card3D); the pet is wider than the face, so wings and tails break the edge; the stats are meters that fill
 	local card = Kit.card3D(side, { Name = "Inspect", Rect = { 0.5, 0.5, 1, 1 }, ZIndex = side.ZIndex + 3 })
 	local face = card.Face
 	local hcPx = math.max(card.Holder.AbsoluteSize.Y, if api.Side then d.SH else d.H * 0.9) * Kit.CARD3D.H -- the face's height in px
@@ -398,17 +405,20 @@ function PetsScreen.Build(body, args, api)
 		end
 		-- the preview fits the pet to the viewport's height, so the viewport is taller than the pet's band (TSR-05's pet
 		-- fills the card's width); its see-through rest lies under the rows round it
-		local vf = Kit.viewport(content, "View", { 0.5, (petTop + petBottom) / 2, 1.12, (petBottom - petTop) * (if compact then 1.7 else 1.5) }, 1)
+		-- Day 25 (TSR-02's pop-out): a little bigger again, in an ink outline with a soft shadow at its feet (Kit.popOut)
+		local vf = Kit.viewport(content, "View", { 0.5, (petTop + petBottom) / 2, 1.2, (petBottom - petTop) * (if compact then 1.8 else 1.6) }, 1)
 		stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
-		-- size and modifier badges on the pet's top corners, turned like stickers
+		Kit.popOut(vf, { Grow = 0.022 })
+		-- size and modifier badges on the pet's top corners, turned like stickers; Day 25: inside the rows' margins, so
+		-- the card's content keeps an even gap to both sides of its bevel
 		local function badge(name, bx, tilt, kind)
-			local r = card.Row(name .. "Row", petTop + 0.035, tagsH, 0.44, bx, content)
+			local r = card.Row(name .. "Row", petTop + 0.035, tagsH, 0.4, bx, content)
 			r.Rotation += tilt
 			r.ZIndex = 5
 			return Kit.tsrPill(r, { Name = name, Kind = kind or "Slate", Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 		end
-		el.SizeBadge = if compact then nil else badge("SizeBadge", 0.25, -5, "Gold") -- a phone's card is 190 px wide: the Size line says it
-		el.VariantBadge = badge("VariantBadge", 0.75, 5, nil)
+		el.SizeBadge = if compact then nil else badge("SizeBadge", 0.27, -5, "Gold") -- a phone's card is 190 px wide: the Size line says it
+		el.VariantBadge = badge("VariantBadge", 0.73, 5, nil)
 		el.Rarity = Kit.tsrPill(card.Row("Tags", tagsY, tagsH, if compact then 0.74 else 0.5, nil, content), { Name = "Rarity", Kind = "Slate", Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 1 })
 		-- the stats: one dark glass box, three lines, each with a rocking icon, a small label, a gradient value and a meter
 		local box = card.Row("Stats", (statsTop + statsBottom) / 2, statsH, 0.9, nil, content)
@@ -996,8 +1006,8 @@ function PetsScreen.Build(body, args, api)
 			end
 		end))
 	end
-	-- per frame: the card bobs, leans to the mouse and slides in from the right at the open; its back picture slides the
-	-- other way (depth); the stat icons rock; a Rainbow pet's border cycles its hue
+	-- per frame: the card bobs, leans to the mouse and slides in from the right at the open (its side and shadow move
+	-- with it, Day 25); the stat icons rock; a Rainbow pet's border cycles its hue
 	local UIS = game:GetService("UserInputService")
 	bag.add(game:GetService("RunService").RenderStepped:Connect(function()
 		local now = os.clock()
@@ -1013,9 +1023,6 @@ function PetsScreen.Build(body, args, api)
 			local slide = -(2.7 * k * k * k + 1.7 * k * k) -- Back out: 1 .. 0 with a small overshoot
 			card.Frame.Position = UDim2.fromScale(0.5 + mx * 0.006 + slide * 0.14, 0.5 + math.sin(now * 1.96) * 0.004 + my * 0.004)
 			card.Frame.Rotation = mx * 0.8 + slide * 6
-			if card.Back then
-				card.Back.Position = UDim2.fromScale(0.5 - mx * 0.004, 0.5 - my * 0.003)
-			end
 		end
 		local el = S.CardEl
 		if el and not reduced then

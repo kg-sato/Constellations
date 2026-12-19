@@ -31,6 +31,11 @@ return function(root)
 			if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and d.Image == "" then
 				table.insert(bad, p .. " has no Image")
 			end
+		elseif d:IsA("UIStroke") and d:GetAttribute("TextGlow") == true then
+			-- Day 25: a text halo is a pixel width from the letter size on purpose (UITheme textGlow)
+			if d.Thickness > 36 then
+				table.insert(bad, p .. " text glow over 36 px")
+			end
 		elseif d:IsA("UIStroke") and d:GetAttribute("TextOutline") == true then
 			-- Day 20: text outlines are pixel widths from the glyph height on purpose (UITheme.stroke)
 			if d.Thickness > 6 then

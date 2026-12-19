@@ -79,18 +79,11 @@ end
 -- measured): a pale well (#E0F6FA) inside the blue frame, saturated tiles, white boxes with dark navy words (#0C243C,
 -- grey-blue #6C849C under them), a blue rewards box (#09B7FE) round white reward tiles, a grey button once claimed.
 -- The window stays the glass panel; only what is inside it went light.
-local PALE = { Color3.fromRGB(236, 249, 253), Color3.fromRGB(220, 239, 248) }
-local WHITE = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(236, 243, 251) }
-local BLUE = { Color3.fromRGB(43, 195, 255), Color3.fromRGB(10, 158, 242) }
-local SOFT_EDGE = Color3.fromRGB(127, 166, 207) -- a white card's edge on the pale well
-local GREEN = Color3.fromRGB(30, 150, 60) -- UI-08's "4 / 4 found" green, darkened to read on white
+-- Day 25 (owner, 2026-12-19: "I dont like the white background for the index"): the white and pale boxes are gone. The
+-- boxes take the window's look (Kit.slab's own box and well: in the slab look violet slabs standing on a foot and wells
+-- sunk into the panel; in the glass look its blues), and the words on them are light, in TSR's ink outline.
 local function lightBox(parent, o)
-	local f = Kit.slab(parent, { Name = o.Name, Rect = o.Rect, Pair = o.Pair or WHITE, Foot = false, Light = 0, Corner = o.Corner, ZIndex = o.ZIndex })
-	local e = f:FindFirstChild("OutlineDark")
-	if e then
-		e.Color = o.Edge or Kit.TSR.Edge
-	end
-	return f
+	return (Kit.slab(parent, { Name = o.Name, Rect = o.Rect, Pair = o.Pair, Foot = o.Foot, Corner = o.Corner, ZIndex = o.ZIndex }))
 end
 
 function IndexScreen.Build(body, args, api)
@@ -113,10 +106,8 @@ function IndexScreen.Build(body, args, api)
 	local footH = math.max(0.115, 26 / d.H)
 	local listH = 1 - footH - 0.03
 	local listPx = LEFT_W * d.W
-	local tray = lightBox(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Pair = PALE, Corner = 0.03 })
-	tray.BackgroundTransparency = 0.06 -- a breath of the glass behind it
+	local tray = lightBox(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.03 })
 	local scroll = Kit.scroll(tray, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.975 } })
-	scroll.ScrollBarImageColor3 = Color3.fromRGB(64, 120, 180) -- the white bar was lost on the pale well
 	Kit.list(scroll)
 	local rowPx = math.max(listH * d.H * 0.42, d.T * d.H * 2.4)
 	local rowW = listPx * 0.985 - 6
@@ -150,7 +141,7 @@ function IndexScreen.Build(body, args, api)
 		local row = UITheme.frame(scroll, { Name = "Section" .. z.Id, Transparency = 1, Size = UDim2.fromScale(1, secPx / canvasPx), ZIndex = scroll.ZIndex + 1, LayoutOrder = z.Id })
 		local rowTop = topPx
 		topPx += secPx
-		local sec = lightBox(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Corner = 0.05, Edge = SOFT_EDGE })
+		local sec = lightBox(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Corner = 0.05 })
 		local zi = sec.ZIndex + 1
 
 		local pic = UITheme.frame(sec, { Name = "Place", ZIndex = zi })
@@ -227,7 +218,9 @@ function IndexScreen.Build(body, args, api)
 		if old then
 			old:Destroy()
 		end
-		Kit.petPicture(Kit.viewport(t.Cell, "View", { 0.5, 0.52, 0.94, 0.8 }, t.Cell.ZIndex + 2), t.Def.Id, "Normal", "None", not found)
+		local vf = Kit.viewport(t.Cell, "View", { 0.5, 0.52, 0.94, 0.8 }, t.Cell.ZIndex + 3)
+		Kit.petPicture(vf, t.Def.Id, "Normal", "None", not found)
+		Kit.popOut(vf, { Grow = 0.03, Shadow = 0.3 }) -- Day 25: TSR-05's ink outline round every pet
 	end
 	local function unlockedIds()
 		local p = Kit.Profile()
@@ -271,10 +264,11 @@ function IndexScreen.Build(body, args, api)
 	local claimPx = math.max(0.13, d.T)
 	local rewardH = claimPx + 0.24
 	local cardH = 1 - rewardH - 0.025
-	-- UI-08's right box: white, the picture on a rarity tile at its top (the slow rays behind the pet) and dark words
+	-- UI-08's right box: the picture on a rarity tile at its top (the slow rays behind the pet) and the words under it.
+	-- Day 25 (TSR-02's pop-out): the tile is smaller than the picture, so the pet stands over it and breaks its top edge
 	local detail = lightBox(body, { Name = "Detail", Rect = { rx, cardH / 2, rw, cardH }, Corner = 0.05 })
-	local picTile = UITheme.frame(detail, { Name = "PetTile", ZIndex = detail.ZIndex + 1 })
-	Kit.place(picTile, 0.5, 0.29, 0.9, 0.53)
+	local picTile = UITheme.frame(detail, { Name = "PetTile", ZIndex = detail.ZIndex }) -- under the pet's shadow (Kit.popOut)
+	Kit.place(picTile, 0.5, 0.34, 0.82, 0.41)
 	local dTile = Kit.tsrTile(picTile, "Common", { Corner = 0.08, Bezel = 0.035, Rays = 0.24, RaysBy = "X", Spin = 28, Glow = 0.5 })
 	local dz = detail.ZIndex + 4
 	local dName = Kit.text(detail, { Name = "PetName", Rect = { 0.5, 0.63, 0.94, 0.11 }, ZIndex = dz, Stroke = 0.11 })
@@ -287,14 +281,14 @@ function IndexScreen.Build(body, args, api)
 		Kit.place(dOdds, 0.5, 0.88, 0.94, 0.15)
 	end
 
-	local rewards = lightBox(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Pair = BLUE, Corner = 0.07 })
+	local rewards = lightBox(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.07 })
 	local rz = rewards.ZIndex + 2
 	Kit.textStyle(Kit.text(rewards, { Name = "Head", Text = "REWARDS", Rect = { 0.5, 0.11, 0.9, 0.16 }, ZIndex = rz, Stroke = 0.12 }), "Name")
 	local rTop, rBottom = 0.2, 1 - (claimPx + 0.03) / rewardH
 	local rIcons = {}
 	for i = 1, 2 do
 		local box = lightBox(rewards, { Name = "Gift" .. i, Rect = { if i == 1 then 0.28 else 0.72, (rTop + rBottom) / 2, 0.4, (rBottom - rTop) * 0.92 }, Corner = 0.14, ZIndex = rz })
-		rIcons[i] = { Box = box, Text = Kit.textStyle(Kit.text(box, { Name = "Text", Rect = { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }), "Dark") }
+		rIcons[i] = { Box = box, Text = Kit.textStyle(Kit.text(box, { Name = "Text", Rect = { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }), "Name") }
 	end
 	local claim = Kit.button(rewards, { Name = "Claim", Text = "", Kind = "Slate", TSR = true, Rect = { 0.5, 1 - (claimPx / 2 + 0.018) / rewardH, 0.9, claimPx / rewardH }, ZIndex = rz, OnActivated = function()
 		if S.Pet then
@@ -330,14 +324,15 @@ function IndexScreen.Build(body, args, api)
 				old:Destroy()
 			end
 			local tone = Kit.tsrTilePaint(dTile, def.Rarity)
-			-- the rarity's word in its own hue, dark enough to read on the white box
-			dRarity.TextColor3 = UITheme.shade(tone.Hue, if 0.299 * tone.Hue.R + 0.587 * tone.Hue.G + 0.114 * tone.Hue.B > 0.55 then -0.5 else -0.25)
-			local vf = Kit.viewport(detail, "View", { 0.5, 0.29, 0.96, 0.56 }, dz - 1)
+			-- the rarity's word in its own hue, lifted a little to read on the box in its ink outline
+			dRarity.TextColor3 = tone.Hue:Lerp(C.White, 0.2)
+			local vf = Kit.viewport(detail, "View", { 0.5, 0.285, 1, 0.57 }, dz - 1)
 			if found then
 				stopPreview = Kit.petPreview(vf, def.Id, "Normal", "None")
 			else
 				Kit.petPicture(vf, def.Id, "Normal", "None", true, 1)
 			end
+			Kit.popOut(vf, { Grow = 0.024 })
 		end
 		dName.Text = if found then def.Name else "???"
 		dRarity.Text = string.upper(def.Rarity)
@@ -350,8 +345,8 @@ function IndexScreen.Build(body, args, api)
 			dOdds.Text = "NOT FOUND YET"
 			dLine.Text = "Land in " .. z.Name
 		end
-		dOdds.TextColor3 = if found then Kit.TEXT.Dark[1] else Kit.TEXT.Sub[1]
-		dLine.TextColor3 = if found then GREEN else Kit.TEXT.Sub[1]
+		dOdds.TextColor3 = if found then Kit.TEXT.Gold[1] else Kit.TEXT.Tag[1]
+		dLine.TextColor3 = if found then Kit.TEXT.Cash[1] else Kit.TEXT.Tag[1]
 		local claimed = if type(p.ClaimedIndexRewards) == "table" then p.ClaimedIndexRewards else {}
 		local s = sections[z.Id]
 		local isClaimed = claimed[tostring(z.Id)] == true
@@ -387,10 +382,10 @@ function IndexScreen.Build(body, args, api)
 		showDetail()
 	end
 
-	tint(dName, "Dark")
-	Kit.textStyle(dRarity, "Dark") -- showDetail gives it the rarity's hue
-	tint(dOdds, "Dark")
-	tint(dLine, "Sub")
+	tint(dName, "Name")
+	Kit.textStyle(dRarity, "Name") -- showDetail gives it the rarity's hue
+	tint(dOdds, "Name") -- showDetail colours odds and line
+	tint(dLine, "Name")
 
 	refresh = function()
 		local p = Kit.Profile()

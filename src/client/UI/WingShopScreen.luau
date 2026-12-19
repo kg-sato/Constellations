@@ -71,7 +71,10 @@ function WingShopScreen.Build(body, _args, api)
 		Kit.place(card, 0.5, 0.5, 1, 0.97)
 		-- REF-185 promo banner: a saturated per-tier gradient with a star overlay and a glow behind the wings
 		local pair = UITheme.Gradients[TIER_KIND[tier] or "Sky"]
-		UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) }, 90)
+		local fill = UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) }, 90)
+		if UITheme.Look.Depth then -- Day 25 (the slab look): the card stands on a darker foot, its outline a top bevel
+			fill.Color = Kit.slabSeq({ UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) })
+		end
 		UITheme.corner(card, 0.07)
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)

@@ -192,6 +192,105 @@ local function textOutline(gui, s, weight)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 end
+-- Day 25 (owner, 2026-12-19: "The TSR text have a subtle glow to them to make them look more refined"): TSR-02's titles
+-- sit in a soft dark halo outside the outline (measured on the banner title: the backdrop at 0.34 of its light 2 px out,
+-- 0.40 at 10 px, 0.67 at 20 px), a card's smaller title in a lighter one (0.56 next to it, ~0.75 beyond), and small words
+-- in none. Roblox has no blur on text and draws only a label's FIRST text stroke (spike 2026-12-19: a second UIStroke
+-- on one TextLabel never shows, whatever its order or ZIndex), so each halo band is a copy of the label one ZIndex behind
+-- it: see-through letters and one wide stroke. The label's own letters and outline cover the copy's, so the band shows
+-- only outside them. Words from 16 px get one narrow band (3-6 px, like TSR's card titles), small words none; a label in
+-- a list or grid layout gets none (a copy would take a slot). A stroke has a hard edge and bulges round each letter,
+-- so wide bands never read as TSR's blur: two bands 22-24 px wide drew lumpy dark rings round titles, buttons and tiles
+-- (v3 runs 7 and 9, 2026-12-19). The copies carry TextGlow (UIValidate), follow the label's text, box, turn, show/hide
+-- and fades and the outline's colour, on/off and fade, and go with the label or its outline.
+-- { share of the halo width, transparency }: the band keeps 0.6 of the light behind it
+local GLOW = { { 1, 0.6 } }
+local GLOW_KEEP = { UITextSizeConstraint = true, UIPadding = true, UIAspectRatioConstraint = true, UISizeConstraint = true }
+local GLOW_PROPS = { "Text", "RichText", "FontFace", "TextScaled", "TextSize", "TextWrapped", "TextXAlignment", "TextYAlignment", "LineHeight", "MaxVisibleGraphemes", "AnchorPoint", "Position", "Size", "Rotation", "Visible", "AutomaticSize" }
+local function textGlow(gui, s)
+	local copies = {}
+	local function sync()
+		local parent = gui.Parent
+		local tb = gui.TextBounds
+		-- the letter size from both sides of the text block, so wrapped lines do not read as one tall title
+		local px = math.sqrt(tb.X * tb.Y / (0.66 * math.max(#gui.ContentText, 1)))
+		local on = px >= 16 and s.Enabled and s.Parent == gui and parent ~= nil and gui:FindFirstAncestorOfClass("ScreenGui") ~= nil
+			and parent:FindFirstChildWhichIsA("UIGridStyleLayout") == nil
+		local w = math.clamp(0.12 * px, 3, 6)
+		local fade = (1 - gui.TextTransparency) * (1 - s.Transparency)
+		for i = 1, #GLOW do
+			local spec = if on then GLOW[i] else nil
+			local c = copies[i]
+			if spec and not c then
+				c = gui:Clone()
+				if not c then -- not Archivable
+					return
+				end
+				for _, k in c:GetChildren() do
+					if not GLOW_KEEP[k.ClassName] then
+						k:Destroy()
+					end
+				end
+				for k in c:GetAttributes() do
+					if k ~= "AnchorReason" and k ~= "Bleed" then -- UIValidate and ui_probe read those two
+						c:SetAttribute(k, nil)
+					end
+				end
+				c.Name = gui.Name .. "Glow"
+				c:SetAttribute("TextGlow", true)
+				c.BackgroundTransparency = 1
+				local g = Instance.new("UIStroke")
+				g.StrokeSizingMode = Enum.StrokeSizingMode.FixedSize
+				g.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+				g.LineJoinMode = Enum.LineJoinMode.Round
+				g:SetAttribute("TextGlow", true)
+				g.Parent = c
+				c:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+					if c.TextTransparency ~= 1 then -- a fade that walks every label must not show the copy's letters
+						c.TextTransparency = 1
+					end
+				end)
+				copies[i] = c
+			end
+			if c then
+				if spec then
+					for _, prop in GLOW_PROPS do
+						c[prop] = gui[prop]
+					end
+					c.ZIndex = gui.ZIndex - 1
+					c.TextTransparency = 1
+					local g = c:FindFirstChildOfClass("UIStroke")
+					g.Thickness = s.Thickness + w * spec[1]
+					g.Transparency = 1 - (1 - spec[2]) * fade
+					g.Color = s.Color:Lerp(Color3.new(), 0.5)
+					c.Parent = parent
+				else
+					c.Parent = nil
+				end
+			end
+		end
+	end
+	for _, prop in GLOW_PROPS do
+		gui:GetPropertyChangedSignal(prop):Connect(sync)
+	end
+	for _, prop in { "TextBounds", "TextTransparency", "ZIndex" } do
+		gui:GetPropertyChangedSignal(prop):Connect(sync)
+	end
+	gui.AncestryChanged:Connect(sync)
+	for _, prop in { "Enabled", "Color", "Transparency", "Thickness" } do
+		s:GetPropertyChangedSignal(prop):Connect(sync)
+	end
+	s.AncestryChanged:Connect(sync)
+	local function drop()
+		for _, c in copies do
+			c:Destroy()
+		end
+		table.clear(copies)
+	end
+	s.Destroying:Connect(drop)
+	gui.Destroying:Connect(drop)
+	task.defer(sync)
+end
 function UITheme.stroke(gui, thickness, color, mode)
 	local s = Instance.new("UIStroke")
 	s.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
@@ -210,6 +309,9 @@ function UITheme.stroke(gui, thickness, color, mode)
 		textOutline(gui, s, math.clamp((thickness or 0.08) / 0.08, 0.5, 1.6))
 	end
 	s.Parent = gui
+	if isText and s.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
+		textGlow(gui, s)
+	end
 	return s
 end
 
@@ -279,12 +381,21 @@ function UITheme.outline(gui, o)
 		light.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 		dark.ZIndex, light.ZIndex = 1, 2
 	end)
+	-- Day 25 (the slab look, UITheme.Look.Depth): the light line is a bevel, twice as thick, bright along the top edge
+	-- and gone by the middle of the sides, so every face reads as lit from above (o.Bevel = false keeps the plain line)
+	local bevel = UITheme.Look.Depth ~= nil and o.Bevel ~= false and (o.LightAlpha or 0.7) > 0
+	if bevel then
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(1, 1) })
+		g.Parent = light
+	end
 	local function fit()
 		local m = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
 		if m >= 4 then
 			local px = linePx(o.Share or 0.0032, o.Min or 2)
 			dark.Thickness = math.min(px / m, 1)
-			light.Thickness = math.min(math.max(1, px * 0.5) / m, 1)
+			light.Thickness = math.min(math.max(1, px * (if bevel then 1 else 0.5)) / m, 1)
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -329,11 +440,13 @@ function UITheme.glass(parent, o)
 	})
 	sg.Offset = Vector2.new(-1, 0)
 	sg.Parent = sheen
-	pcall(function()
-		local b = Instance.new("UIBlur" :: any)
-		b.Name = "Backdrop"
-		b.Parent = f
-	end)
+	if (o.Alpha or 0.14) > 0 then -- an opaque panel (the slab look) shows nothing behind it to blur
+		pcall(function()
+			local b = Instance.new("UIBlur" :: any)
+			b.Name = "Backdrop"
+			b.Parent = f
+		end)
+	end
 	return f
 end
 
@@ -665,7 +778,10 @@ end
 -- Day 21 dark glass for the callers that have not moved.)
 UITheme.HUD_TILE = { hex("#55607F"), hex("#363E58") }
 function UITheme.hudTile(b)
-	UITheme.gradient(b, UITheme.HUD_TILE, 90)
+	local g = UITheme.gradient(b, UITheme.HUD_TILE, 90)
+	if UITheme.Look.Depth then
+		g.Color = UITheme.candySeq(UITheme.HUD_TILE) -- Day 25: the slab look's square stands on a darker lip, as a key
+	end
 	UITheme.outline(b, { Dark = UITheme.Look.Edge, LightAlpha = 0.32 }) -- Day 23: the look's edge (was #12151F)
 	return b
 end
@@ -1716,7 +1832,16 @@ UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion cal
 --   "dusk"  saturated royal blue, a little see-through, lighter top, soft light edge, a light navy tint on the world
 -- Every screen reads UITheme.Look when it builds, so a window opened after setLook takes the new look; in Studio the
 -- client's LocalPlayer attribute QAPanelLook switches it live (tools/panel_look_shots.py).
-UITheme.PANEL_LOOK = "glass"
+--   "slab"  Day 25 (owner, 2026-12-19: "I dont really like the blue look ... it just doesnt really look like glass ...
+--           make all of our UI have that 3D look similar to the tree aswell as side pet UI"): a solid bright violet
+--           slab like the Sky Tree tiles and the Pets stat card. A face lit from the top with a light bevel along its
+--           top edge, a deep outline, a thick darker wall under it (Depth: a share of the screen's height) and a soft
+--           shadow; inner boxes, rows and the HUD squares stand up from it on a darker foot, wells sink into it. The
+--           world behind a window is dimmed to dark navy, as TSR-02 does round its shop ("see how they darken the
+--           background so the shop is more visible"; TSR-02's margins measure RGB 21-40, 41-47, 50-62, never over 63).
+--           Not blue (the glass), not dark (Day 22's panels), not white (the Index's boxes, 2026-12-19).
+-- Back to the glass: set PANEL_LOOK = "glass".
+UITheme.PANEL_LOOK = "slab"
 UITheme.Looks = {
 	tsr = {
 		Panel = hex("#252C40"), Alpha = 0, Lift = 0.16, Sink = 0.35, Edge = hex("#000000"), Light = 0.14,
@@ -1762,10 +1887,22 @@ UITheme.Looks = {
 		Chassis = { hex("#3858AE"), hex("#2A4590") }, Hud = { hex("#5D79C4"), hex("#364F96") },
 		Shade = 0.88, ShadeColor = hex("#0A1A4A"), Vignette = 0.6, Blur = 18,
 	},
+	slab = {
+		Panel = hex("#9D5CF4"), Alpha = 0, Lift = 0.3, Sink = 0.24, Edge = hex("#2A0C66"), Light = 0.75, Depth = 0.02,
+		Plate = hex("#4F21A8"), PlateAlpha = 0, Wall = hex("#4F21A8"),
+		Box = { hex("#A97EFF"), hex("#8A55F2") }, BoxAlpha = 0,
+		Well = { hex("#5B2BBE"), hex("#4E23A8") }, WellAlpha = 0,
+		Track = hex("#35168A"), TabTrack = hex("#4A20A6"), Veil = 0.5,
+		Navy = { hex("#7F4CEB"), hex("#5F30C9") }, Ghost = { hex("#9468F2"), hex("#6E3CDA") }, Slate = { hex("#B9ABDE"), hex("#9283C4") },
+		Row = { hex("#A97EFF"), hex("#8A55F2"), hex("#D4BFFF") }, Tray = { hex("#5B2BBE"), hex("#4E23A8"), hex("#8C66E6") },
+		Chassis = { hex("#A97EFF"), hex("#8A55F2") }, Hud = { hex("#AE86FF"), hex("#7C47EE") },
+		Shade = 0.14, ShadeColor = hex("#0C121E"), Vignette = 0.55, Blur = 16,
+	},
 }
 UITheme.Look = {}
 function UITheme.setLook(name)
 	local L = UITheme.Looks[name] or UITheme.Looks[UITheme.PANEL_LOOK]
+	table.clear(UITheme.Look) -- a key only one look has (Depth) must not stay behind after a switch
 	for k, v in L do
 		UITheme.Look[k] = v
 	end

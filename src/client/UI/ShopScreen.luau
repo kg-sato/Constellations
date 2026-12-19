@@ -482,7 +482,8 @@ function ShopScreen.Build(body, args, api)
 	-- TSR-03: a section opens with its icon, its name big and a line of what it is; the right end carries `right`
 	local function heading(s, right)
 		if s.NoHead then -- the hero needs no title: only room for the tags that hang over its top edge
-			heads[s.Key] = row("Head_" .. s.Key, math.max(0.03 * H, 12))
+			-- Day 25: and for the hero pet's head, which breaks the card's top edge (TSR-02); the list would cut it
+			heads[s.Key] = row("Head_" .. s.Key, math.max(0.06 * H, 12))
 			return
 		end
 		local px = math.max(0.085 * H, 34)
@@ -517,16 +518,22 @@ function ShopScreen.Build(body, args, api)
 
 	-- a medal: one thing the offer holds, in a halo ring. it = { Pet | Wing | Icon, Text }; lean = its caption's step to
 	-- the side (a side medal's caption leans away from the big one in front of it)
-	local function medal(f, cx, cy, size, z, it, tone, lean)
+	local function medal(f, cx, cy, size, z, it, tone, lean, hero)
 		local m = square(f, "Medal", cx, cy, size, hk, z)
-		plate(m, tone, 1)
 		if it.Pet then
-			local vf = Kit.viewport(m, "Pet", { 0.5, 0.44, 1.2, 1.2 }, 2)
+			-- Day 25 (owner, 2026-12-19: "see how theyre shop pets pop out and become 3D to add emphasis", TSR-02): a pet
+			-- stands on the card itself with no ring behind it, bigger than its medal, in an ink outline with a soft
+			-- shadow (Kit.popOut); the hero in front is bigger still, its feet on its caption and its head through the
+			-- card's top edge
+			local vf = Kit.viewport(m, "Pet", if hero then { 0.5, 0.32, 2, 2 } else { 0.5, 0.38, 1.4, 1.4 }, 3)
 			petShow(vf, it.Pet, it.Mut)
+			Kit.popOut(vf, { Grow = 0.024 })
 		elseif it.Wing then
+			plate(m, tone, 1)
 			-- the wings beat past their resting box: a wider fit keeps the tips inside the picture
 			bag.add(Kit.wingPicture(Kit.viewport(m, "Wing", { 0.5, 0.48, 1.3, 1 }, 2), it.Wing, 1.3 * 0.7))
 		else
+			plate(m, tone, 1)
 			UITheme.icon(m, it.Icon, { Name = "Icon", Size = UDim2.fromScale(0.8, 0.8), ZIndex = 2 })
 		end
 		local def = it.Pet and PetsConfig.Get(it.Pet)
@@ -540,7 +547,7 @@ function ShopScreen.Build(body, args, api)
 		local dx = 0.52 * hk
 		medal(f, SHOW_X - dx, 0.37, 0.48, z, items[1], tone, -0.08)
 		medal(f, SHOW_X + dx, 0.37, 0.48, z, items[3], tone, 0.08)
-		medal(f, SHOW_X, 0.42, 0.68, z + 1, items[2], tone)
+		medal(f, SHOW_X, 0.42, 0.68, z + 1, items[2], tone, nil, true)
 	end
 	-- one big winged emblem over two stat pills
 	local function winged(f, art, pills, z)

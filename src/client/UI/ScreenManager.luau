@@ -300,7 +300,22 @@ function ScreenManager.Open(name, args)
 	local panel = if full then UITheme.frame(window, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(mainX, panelH / winH), Position = UDim2.fromScale(mainX / 2, panelY), ZIndex = 2 })
 		else UITheme.glass(window, { Name = "Panel", Size = UDim2.fromScale(mainX, panelH / winH), Position = UDim2.fromScale(mainX / 2, panelY), ZIndex = 2, Corner = 0.04, Alpha = UITheme.Look.Alpha, Tint = UITheme.Look.Panel, Lift = UITheme.Look.Lift, Sink = UITheme.Look.Sink }) -- Day 23: every window body is the look's
 	local plate = nil
-	if tsr and not full then
+	local L = UITheme.Look
+	local slab = L.Depth ~= nil and not full
+	if slab then
+		-- Day 25 (the slab look): every window is a solid slab, as the Sky Tree tiles and the Pets stat card. The panel
+		-- is the face (its outline's light line is a top bevel); under it the same shape a few px lower in the darker
+		-- Wall colour, outlined too, is the slab's side; a soft shadow lies under that
+		UITheme.outline(panel, { Dark = L.Edge, LightAlpha = L.Light })
+		local drop = math.max(6, L.Depth * mt.H) / winH
+		plate = UITheme.frame(window, { Name = "PanelBack", Color = L.Wall, Size = panel.Size, Position = UDim2.fromScale(mainX / 2, panelY + drop), ZIndex = 1 })
+		UITheme.corner(plate, 0.04)
+		UITheme.outline(plate, { Dark = L.Edge, LightAlpha = 0 })
+		plate:SetAttribute("Bleed", true) -- on a phone the window fills the safe area, so its side may pass the bottom edge (ui_probe skips it)
+		panel:SetAttribute("SlabFace", true) -- tools/panel_look_shots.py checks the side lines up with it
+		plate:SetAttribute("SlabLayer", "Depth")
+		UITheme.shadow(plate, { Drop = 0.025, Alpha = 0.45, Edge = 0.08 })
+	elseif tsr and not full then
 		-- TSR-05 / TSR-01: a dark edge with a light line inside it, and a darker plate behind the box, turned a little, in
 		-- place of a soft shadow. Day 23: colours from UITheme.Look; a see-through look (PlateAlpha 1) has no plate, whose
 		-- turned edge would show through the panel, and takes the soft shadow instead.
@@ -377,7 +392,7 @@ function ScreenManager.Open(name, args)
 	if not (UITheme.Motion and UITheme.Motion.reduced) and UITheme.spring then
 		openScale.Scale = 0.86
 		UITheme.spring.set(openScale, 1, 2.5)
-		if plate then
+		if plate and not slab then -- the TSR plate swings to its turn; a slab's side stays square under it
 			plate.Rotation = -7
 			TweenService:Create(plate, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = -1.4 }):Play()
 		end

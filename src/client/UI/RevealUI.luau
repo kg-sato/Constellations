@@ -365,7 +365,16 @@ local function build()
 	local box = UITheme.glass(mp, { Name = "Box", ZIndex = 2, Corner = 0.08, Alpha = L.Alpha, Tint = L.Panel, Lift = L.Lift, Sink = L.Sink })
 	el.MsBox = box
 	UITheme.outline(box, { Dark = L.Edge, LightAlpha = L.Light })
-	UITheme.shadow(box, { Alpha = 0.32 })
+	if L.Depth then
+		-- Day 25 (the slab look): the box is a solid slab as the windows are; MsBack is its side, in the Wall colour a
+		-- little lower, outlined, with the soft shadow under it
+		el.MsBack.BackgroundColor3, el.MsBack.BackgroundTransparency = L.Wall, 0
+		UITheme.corner(el.MsBack, 0.08)
+		UITheme.outline(el.MsBack, { Dark = L.Edge, LightAlpha = 0 })
+		UITheme.shadow(el.MsBack, { Alpha = 0.32 })
+	else
+		UITheme.shadow(box, { Alpha = 0.32 })
+	end
 	local banner = UITheme.frame(mp, { Name = "Banner", Color = C.White, Size = UDim2.fromScale(0.93, 0.4), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 3 })
 	el.MsBanner = banner
 	el.MsBannerGrad = UITheme.gradient(banner, { C.White, C.White }, 90)
@@ -1427,7 +1436,11 @@ function RevealUI.ShowMilestone(reward)
 	-- the box ends under its last chip
 	local h = if n == 0 then 0.64 else 0.62 + n * 0.106
 	el.MsBox.Size, el.MsBox.Position = UDim2.fromScale(1, h), UDim2.fromScale(0.5, h / 2)
-	el.MsBack.Size, el.MsBack.Position = UDim2.fromScale(1.025, h * 1.04), UDim2.fromScale(0.5, h / 2 + 0.012)
+	if UITheme.Look.Depth then -- the slab's side: the box's own shape, a little lower
+		el.MsBack.Size, el.MsBack.Position = el.MsBox.Size, UDim2.fromScale(0.5, h / 2 + 0.03)
+	else
+		el.MsBack.Size, el.MsBack.Position = UDim2.fromScale(1.025, h * 1.04), UDim2.fromScale(0.5, h / 2 + 0.012)
+	end
 	hideCards()
 	msToken += 1
 	local tok = msToken
@@ -1457,6 +1470,7 @@ function RevealUI.ShowMilestone(reward)
 		end)
 	end
 	UITheme.pop(el.MsBox, 0.6, 0.34)
+	UITheme.pop(el.MsBack, 0.6, 0.34)
 	UITheme.pop(el.MsBanner, 0.6, 0.36)
 	at(0.12, function()
 		local home = UDim2.fromScale(0.5, 0.245)

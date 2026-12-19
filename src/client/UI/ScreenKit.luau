@@ -293,6 +293,14 @@ function Kit.box(parent, name, rect, z)
 	return f
 end
 
+-- Day 25 (the slab look): a well sinks into its slab: a soft shade inside its edge, under everything put on it
+local function sink(gui)
+	local s = UITheme.innerShade(gui, 0.4, 0.16)
+	if s then
+		s.ZIndex = 0
+	end
+end
+
 -- rounded sub-card. o: Name, Rect, Tone, Color, Corner, ZIndex, LayoutOrder. Tones: a bright face ("Silver", "Lime",
 -- "Sky", "Purple", "Gold", "Pink", "Green"), "Row" (list rows, side cards) or "Well" (the tray behind a grid). An
 -- explicit Color wins over Silver. It always has one UIGradient and one UIStroke (screens repaint both).
@@ -307,9 +315,17 @@ function Kit.card(parent, o)
 	end
 	local tone = o.Tone or (if o.Color then nil else "Silver")
 	local dark = if tone == "Row" or tone == "Well" then UITheme.Surface[tone] else nil
-	UITheme.gradient(f, dark or (if tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }), 90)
+	local g = UITheme.gradient(f, dark or (if tone then UITheme.Gradients["Card" .. tone] else { UITheme.shade(o.Color, 0.12), o.Color }), 90)
 	UITheme.corner(f, o.Corner or 0.08)
-	if dark then
+	if dark and UITheme.Look.Depth then
+		-- Day 25 (the slab look): a row stands up from the window on a darker foot with the top bevel, a well sinks in
+		if tone == "Row" then
+			g.Color = Kit.slabSeq(dark, 0.88)
+		else
+			sink(f)
+		end
+		UITheme.outline(f, { Dark = UITheme.Look.Edge, LightAlpha = if tone == "Row" then 0.55 else 0 })
+	elseif dark then
 		UITheme.edge(f, 0.0011, 1, dark[3])
 	else
 		UITheme.edge(f, 0.002, 1.5, C.Black)
@@ -422,7 +438,13 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 	row.BackgroundColor3 = UITheme.Look.TabTrack
 	UITheme.corner(row, 0.5)
 	local ghost = "Ghost"
-	UITheme.stroke(row, 0.04, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.stroke(row, 0.04, if UITheme.Look.Depth then UITheme.Look.Edge else C.Black, Enum.ApplyStrokeMode.Border) -- Day 25: the slab look's edge
+	if UITheme.Look.Depth then
+		local s = UITheme.innerShade(row, 0.4, 0.16) -- a track sunk into the slab, as Kit.card's wells
+		if s then
+			s.ZIndex = 0
+		end
+	end
 	local n = #names
 	local t = { Buttons = {}, Current = nil }
 	for i, it in names do
@@ -740,6 +762,111 @@ function Kit.petPreview(vf, speciesId, sizeTier, mutMod)
 	end
 end
 
+-- Day 25 (owner, 2026-12-19: "see how theyre shop pets pop out and become 3D to add emphasis"): TSR-02 / TSR-05 draw
+-- every pet with a thick dark outline and stand it on the card art with a soft shadow under it; a featured one breaks
+-- out over the card's edge (the caller makes the viewport larger than its slot, on a layer that does not clip). The
+-- outline is a second viewport just behind this one: a copy of the model in flat black, every part grown a little,
+-- seen through the same camera, so a turning preview or a swinging camera keeps it in place. It follows the viewport's
+-- model, camera, rect and visibility when they change. The shadow is the glow sprite in black, squashed flat under the
+-- model's feet (found through the camera). o: Grow (outline width as a share of the model's size, 0.025), Shadow
+-- (opacity, 0.45; false = none). Returns the outline viewport.
+function Kit.popOut(vf, o)
+	o = o or {}
+	local ink = Instance.new("ViewportFrame")
+	ink.Name = vf.Name .. "Ink"
+	ink.BackgroundTransparency, ink.BorderSizePixel = 1, 0
+	ink.Ambient, ink.LightColor = Color3.new(0, 0, 0), Color3.new(0, 0, 0)
+	ink.ZIndex = math.max(vf.ZIndex - 1, 0) -- just under the pet: callers keep the card art lower
+	local shadow = if o.Shadow ~= false then UITheme.glow(vf.Parent, UDim2.new(), UDim2.new(), Color3.new(0, 0, 0), o.Shadow or 0.45, math.max(vf.ZIndex - 2, 0)) else nil
+	if shadow then
+		shadow.Name = vf.Name .. "Shadow"
+		shadow:FindFirstChildOfClass("UIAspectRatioConstraint").AspectRatio = 3.2
+	end
+	local feet = { 0.5, 0.86, 0.6 } -- x, y and width as shares of the viewport, until the model is measured
+	local function fit()
+		ink.AnchorPoint, ink.Position, ink.Size, ink.Visible = vf.AnchorPoint, vf.Position, vf.Size, vf.Visible
+		if shadow then
+			local P, S, A = vf.Position, vf.Size, vf.AnchorPoint
+			shadow.Position = UDim2.fromScale(P.X.Scale + (feet[1] - A.X) * S.X.Scale, P.Y.Scale + (feet[2] - A.Y) * S.Y.Scale)
+			shadow.Size = UDim2.fromScale(S.X.Scale * feet[3], S.X.Scale * feet[3])
+			shadow.Visible = vf.Visible and feet[3] > 0
+		end
+	end
+	fit()
+	ink.Parent = vf.Parent
+	local grow, queued = o.Grow or 0.025, false
+	local function sync()
+		queued = false
+		if not ink.Parent then
+			return
+		end
+		ink:ClearAllChildren()
+		local cam = vf.CurrentCamera
+		ink.CurrentCamera = cam
+		for _, m in vf:GetChildren() do
+			local c = if m:IsA("Model") or m:IsA("BasePart") then m:Clone() else nil
+			if c then
+				local cf, size
+				if m:IsA("Model") then
+					cf, size = m:GetBoundingBox()
+				else
+					cf, size = m.CFrame, m.Size
+				end
+				local pad = math.max(size.X, size.Y, size.Z) * grow
+				local all = c:GetDescendants()
+				table.insert(all, c)
+				for _, d in all do
+					if d:IsA("BasePart") then
+						if d.Transparency < 0.99 then
+							d.Size += Vector3.one * (2 * pad)
+						end
+						d.Material, d.Color = Enum.Material.SmoothPlastic, Color3.new(0, 0, 0)
+					elseif d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+						d:Destroy()
+					end
+				end
+				c.Parent = ink
+				if cam then -- where the feet fall in the picture: the box's bottom centre through the camera
+					local abs = vf.AbsoluteSize
+					local t = math.tan(math.rad(cam.FieldOfView / 2))
+					local aspect = if abs.X > 0 and abs.Y > 0 then abs.X / abs.Y else 1
+					local q = cam.CFrame:PointToObjectSpace(cf.Position - Vector3.new(0, size.Y / 2, 0))
+					if q.Z < -0.05 then
+						local depth = -q.Z * t
+						-- a close portrait crops the feet: the shadow then lies on the picture's foot, never under it
+						feet = { math.clamp(0.5 + q.X / (depth * aspect) / 2, 0.1, 0.9), math.clamp(0.5 - q.Y / depth / 2, 0.1, 0.94), math.min(math.max(size.X, size.Z) / (depth * aspect) * 0.5, 1.2) }
+					end
+				end
+			end
+		end
+		fit()
+	end
+	local function later()
+		if not queued then
+			queued = true
+			task.defer(sync)
+		end
+	end
+	vf:GetPropertyChangedSignal("CurrentCamera"):Connect(later)
+	vf.ChildAdded:Connect(function(c)
+		if c:IsA("Model") or c:IsA("BasePart") then
+			later()
+		end
+	end)
+	vf.ChildRemoved:Connect(later)
+	for _, prop in { "Position", "Size", "Visible", "AnchorPoint" } do
+		vf:GetPropertyChangedSignal(prop):Connect(fit)
+	end
+	vf.Destroying:Connect(function()
+		ink:Destroy()
+		if shadow then
+			shadow:Destroy()
+		end
+	end)
+	later()
+	return ink
+end
+
 function Kit.wingPreview(vf, tier)
 	local m = pv()
 	if m and type(m.CreateWingPreview) == "function" then
@@ -994,13 +1121,14 @@ end
 -- Day 23: these are UITheme.Look's Box / Well / Track (one switch, UITheme.PANEL_LOOK; Day 22's values are its "tsr").
 Kit.TSR = UITheme.Look
 
--- a slab's face, top to bottom, ending in a darker foot (foot = false: none)
+-- a slab's face, top to bottom, ending in a darker foot (foot = false: none; a number: the face's share, 0.95)
 function Kit.slabSeq(pair, foot)
 	if foot == false then
 		return ColorSequence.new(pair[1], pair[2])
 	end
+	local at = if type(foot) == "number" then foot elseif UITheme.Look.Depth then 0.91 else 0.95 -- Day 25: the slab look's thicker foot
 	local lip = UITheme.shade(pair[2], -0.32)
-	return ColorSequence.new({ ColorSequenceKeypoint.new(0, pair[1]), ColorSequenceKeypoint.new(0.95, pair[2]), ColorSequenceKeypoint.new(0.955, lip), ColorSequenceKeypoint.new(1, lip) })
+	return ColorSequence.new({ ColorSequenceKeypoint.new(0, pair[1]), ColorSequenceKeypoint.new(at, pair[2]), ColorSequenceKeypoint.new(at + 0.005, lip), ColorSequenceKeypoint.new(1, lip) })
 end
 
 -- o: Name, Rect, Pair ({ top, bottom }; default the navy box), Corner (0.1), ZIndex, Foot (false = no foot), Light (the
@@ -1013,12 +1141,16 @@ function Kit.slab(parent, o)
 	if o.Rect then
 		Kit.place(f, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
-	UITheme.gradient(f, { C.White, C.White }, 90).Color = Kit.slabSeq(o.Pair or Kit.TSR.Box, if o.Pair then o.Foot else false)
+	-- Day 25: in the slab look the chrome's own box stands on a foot as a coloured slab does
+	UITheme.gradient(f, { C.White, C.White }, 90).Color = Kit.slabSeq(o.Pair or Kit.TSR.Box, if o.Pair or Kit.TSR.Depth then o.Foot else false)
 	UITheme.corner(f, o.Corner or 0.1)
 	-- Day 23: the chrome's own boxes and wells take the look's edge and see-through; a coloured slab keeps its black edge
 	local well = o.Pair == Kit.TSR.Well
 	f.BackgroundTransparency = if not o.Pair then Kit.TSR.BoxAlpha elseif well then Kit.TSR.WellAlpha else 0
-	UITheme.outline(f, { Dark = if well or not o.Pair then Kit.TSR.Edge else nil, LightAlpha = o.Light or (if o.Pair then 0.55 else Kit.TSR.Light) })
+	UITheme.outline(f, { Dark = if well or not o.Pair then Kit.TSR.Edge else nil, LightAlpha = o.Light or (if o.Pair then 0.55 else Kit.TSR.Light), Bevel = not well })
+	if well and Kit.TSR.Depth then
+		sink(f)
+	end
 	local rays = nil
 	if o.Rays then
 		local at = o.RaysAt or { 0.5, 0.46 }
@@ -1274,22 +1406,24 @@ end
 
 ---------------------------------------------------------------------------------------------------------- 3D side card
 -- Day 22 (owner: "Where is the tilted / 3d Pets look?", "the stats is like a 3d Menu to its side"; measured on TSR-05,
--- docs/PETS_SCREEN_PLAN.md section 3). TSR's stat card is a card turned about its upright axis: a trapezoid with upright
--- sides whose rows turn along its edges. Roblox UI cannot skew, so the card is three pictures (assets/ui/gen_card3d.py:
--- Back = the dark edge and the slab's side walls, Fill = the face, Detail = lights and shades) and rows that each turn
--- by the angle of the card's perspective line at their height. These numbers are that script's print-out (the face's
--- box on the picture, the edge angles); rerun it to change the tilt or the thickness.
-Kit.CARD3D = { Aspect = 0.6000, X = 0.4793, Y = 0.4890, W = 0.9304, H = 0.9003, Top = -6.20, Bottom = 7.04, Side = 0.1439 }
+-- docs/PETS_SCREEN_PLAN.md section 3): TSR's stat card is a thick card turned toward you.
+-- Day 25 (owner, 2026-12-19: "The shadows and buttons for the layout of the 3D menu arent aligned. This was a issue
+-- witht the pets menu too"): Day 22 drew the card as a perspective picture (a trapezoid) and turned every row by the
+-- picture's edge angle at its height, so the rows, the stat box and the buttons crossed the face's bevel and the slab's
+-- side slid against the face. Now the card is one straight slab turned as a whole (Tilt degrees): the face, its side
+-- (the face's own shape Depth lower, in the wall colour) and a shadow (the same shape Drop lower again) are siblings in
+-- one turned frame, and the rows are straight children of the face, so all of it turns together and the side and the
+-- shadow sit exactly under the face. tools/panel_look_shots.py --v3 measures that (CARDCHECK).
+-- X, Y, W, H: the face's box on the card; Depth, Drop: shares of the card's height.
+Kit.CARD3D = { Aspect = 0.6, X = 0.5, Y = 0.47, W = 0.9, H = 0.9, Tilt = -3, Depth = 0.02, Drop = 0.014 }
 
--- o: Name, Rect (a box on parent; the card keeps the picture's aspect inside it), ZIndex. Returns c:
---   c.Frame    the whole card: move, turn or squash it (it fills c.Holder, which keeps the aspect)
---   c.Face     the face's box along its middle; rows go in it
---   c.Row(name, v, h, w, x, into)  a see-through row at height v (0 top .. 1 foot) of the face, h tall, w wide (1),
---              centred on x (0.5), turned along the card; `into` = another parent with the face's box
---   c.Angle(v) the turn at height v, in degrees
---   c.Paint(seq, wall)  the face's ColorSequence and the side walls' colour
+-- o: Name, Rect (a box on parent; the card keeps Aspect inside it), ZIndex. Returns c:
+--   c.Holder   the box on parent; c.Frame the whole card in it: move, turn or squash it
+--   c.Face     the face's box: rows go in it
+--   c.Row(name, v, h, w, x, into)  a see-through row centred at height v (0 top .. 1 foot) of the face, h tall, w wide
+--              (1), centred on x (0.5); `into` = another parent with the face's box
+--   c.Paint(seq, wall)  the face's ColorSequence and the side's colour (both edges are the wall, darker)
 --   c.Sheen()  one sweep of light across the face
--- Without the pictures (not uploaded yet) it is a flat round card with the same rows.
 function Kit.card3D(parent, o)
 	o = o or {}
 	local S = Kit.CARD3D
@@ -1300,65 +1434,46 @@ function Kit.card3D(parent, o)
 	end
 	UITheme.aspect(holder, S.Aspect)
 	local f = UITheme.frame(holder, { Name = "Card", Transparency = 1, ZIndex = z })
+	local tilt = UITheme.frame(f, { Name = "Tilt", Transparency = 1, ZIndex = z })
+	tilt.Rotation = S.Tilt
 	local c = { Holder = holder, Frame = f }
-	local function layer(name, key, zi)
-		local id = UITheme.image(key)
-		if not id then
-			return nil
-		end
-		local l = Instance.new("ImageLabel")
-		l.Name = name
-		l.AnchorPoint = CENTER
-		l.Position = UDim2.fromScale(0.5, 0.5)
-		l.Size = UDim2.fromScale(1, 1)
-		l.BackgroundTransparency = 1
-		l.Image = id
-		l.ZIndex = zi
-		l.Parent = f
+	local function layer(name, dy, zi, color)
+		local l = UITheme.frame(tilt, { Name = name, Color = color, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y + dy), ZIndex = zi })
+		UITheme.corner(l, 0.05)
 		return l
 	end
-	c.Back = layer("Back", "ui_card3d_back", 1)
-	local fill = layer("Fill", "ui_card3d_face", 2)
-	c.Face = UITheme.frame(f, { Name = "Face", Transparency = 1, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y), ZIndex = 4 })
-	if not fill then
-		fill = UITheme.frame(f, { Name = "Fill", Color = C.White, Size = c.Face.Size, Position = c.Face.Position, ZIndex = 2 })
-		UITheme.corner(fill, 0.07)
-		UITheme.outline(fill, { LightAlpha = 0.5 })
-	end
-	c.Fill = fill
+	local shadow = layer("Shadow", S.Depth + S.Drop, 1, C.Black)
+	shadow.BackgroundTransparency = 0.6
+	local shadowEdge = UITheme.outline(shadow, { Dark = C.Black, LightAlpha = 0 })
+	shadowEdge.Transparency = 0.6
+	shadow:SetAttribute("SlabLayer", "Shadow")
+	c.Depth = layer("Depth", S.Depth, 2, UITheme.Look.Wall)
+	local depthEdge = UITheme.outline(c.Depth, { LightAlpha = 0 })
+	c.Depth:SetAttribute("SlabLayer", "Depth")
+	c.Fill = layer("Fill", 0, 3, C.White)
+	local faceEdge = UITheme.outline(c.Fill, { LightAlpha = 0.5 })
+	c.Fill:SetAttribute("SlabFace", true)
 	c.Grad = Instance.new("UIGradient")
 	c.Grad.Rotation = 90
-	c.Grad.Parent = fill
-	c.Detail = layer("Detail", "ui_card3d_detail", 3)
-	local sheen = layer("Sheen", "ui_card3d_face", 3)
-	local sg = nil
-	if sheen then
-		sg = Instance.new("UIGradient")
-		sg.Rotation = 20
-		sg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
-		sg.Offset = Vector2.new(-1, 0)
-		sg.Parent = sheen
-	end
-	local ar = S.W * S.Aspect / S.H -- the face's width / height
-	function c.Angle(v)
-		return S.Top + (S.Bottom - S.Top) * v
-	end
+	c.Grad.Parent = c.Fill
+	local sheen = layer("Sheen", 0, 4, C.White)
+	local sg = Instance.new("UIGradient")
+	sg.Rotation = 20
+	sg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
+	sg.Offset = Vector2.new(-1, 0)
+	sg.Parent = sheen
+	c.Face = UITheme.frame(tilt, { Name = "Face", Transparency = 1, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y), ZIndex = 5 })
 	function c.Row(name, v, h, w, x, into)
-		x = x or 0.5
-		local a = c.Angle(v)
-		-- off the middle a row slides along its own line, so it stays on the card's perspective
-		local r = UITheme.frame(into or c.Face, { Name = name, Transparency = 1, Size = UDim2.fromScale(w or 1, h), Position = UDim2.fromScale(x, v + (x - 0.5) * ar * math.tan(math.rad(a))), ZIndex = 2 })
-		r.Rotation = a
-		return r
+		return UITheme.frame(into or c.Face, { Name = name, Transparency = 1, Size = UDim2.fromScale(w or 1, h), Position = UDim2.fromScale(x or 0.5, v), ZIndex = 2 })
 	end
 	function c.Paint(seq, wall)
 		c.Grad.Color = seq
-		if c.Back then
-			c.Back.ImageColor3 = wall
-		end
+		c.Depth.BackgroundColor3 = wall
+		local edge = wall:Lerp(C.Black, 0.55)
+		faceEdge.Color, depthEdge.Color = edge, edge
 	end
 	function c.Sheen()
-		if sg and not (UITheme.Motion and UITheme.Motion.reduced) then
+		if not (UITheme.Motion and UITheme.Motion.reduced) then
 			sg.Offset = Vector2.new(-1, 0)
 			TweenService:Create(sg, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Offset = Vector2.new(1, 0) }):Play()
 		end

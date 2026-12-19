@@ -142,7 +142,15 @@ function SettingsScreen.Build(body, _args, api)
 	local bag = Kit.bag()
 	local state = Kit.State()
 	local scroll = Kit.scroll(body, { Name = "List", Rect = { 0.5, 0.5, 1, 1 } })
-	Kit.list(scroll)
+	local layout = Kit.list(scroll)
+	-- Day 25 (owner, 2026-12-19: "You cant scroll in setitngs"): the automatic canvas did not count the rows, whose height
+	-- comes from an aspect constraint (Kit.row; the Index's Day 22 bug), so it stayed the window's height and the wheel,
+	-- a drag and a swipe had nowhere to go. The canvas is the list's measured height, as the Wing Shop's strip does.
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local function fitCanvas()
+		scroll.CanvasSize = UDim2.new(0, 0, 0, math.ceil(layout.AbsoluteContentSize.Y))
+	end
+	bag.add(layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas))
 	-- Day 16: 76 px phone rows, so the slider and the switch are full 46 px touch targets (they were 43 and 33)
 	local rowPx = math.max(d.H * 0.155, if d.Touch then 76 else 40)
 	local headPx = rowPx * 0.62
@@ -209,6 +217,7 @@ function SettingsScreen.Build(body, _args, api)
 			set(s[key])
 		end
 	end))
+	fitCanvas()
 	return bag.clear
 end
 
