@@ -28,11 +28,12 @@ function WorkshopConfig.Value(stat: string, level: number): StatValue
 	return {}
 end
 
--- Wing Power price of a stat's next level.
--- shortcut: one placeholder curve for all three stats, not fitted to Wing Power income; replace it with the costs the
--- Wing Workshop cost sim (tools/playtest_sim.py) fits.
+-- Wing Power price of a stat's next level, the same for all three stats: level n costs about 3 minutes of the Wing Power
+-- an average player earns on wing tier n (fitted by `python tools/playtest_sim.py 60 30 --workshop`, qa/workshop_sim.md)
+local COSTS = { 130, 1100, 6300, 45000, 370000, 570000, 1.8e6, 4.6e6, 7.8e6, 13e6, 18e6, 28e6 }
+
 function WorkshopConfig.Cost(stat: string, nextLevel: number): number
-	return 100 * 4 ^ (nextLevel - 1)
+	return COSTS[math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)]
 end
 
 -- cosmetic effects, unlocked by the total of all three stats' levels (0-36); the player can switch each off

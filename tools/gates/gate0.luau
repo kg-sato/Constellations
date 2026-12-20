@@ -586,8 +586,9 @@ local okAll, err = pcall(function()
 	local fp = { SetAttribute = function() end }
 	local luck = PM.RecomputeLuck(fp)
 	local spent = PM.SpendWingPower(fp, 901, "Test") or PM.SpendWingPower(fp, -1, "Test") or PM.SpendWingPower(fp, 0 / 0, "Test")
-		or PM.SpendWingPower(fp, math.huge, "Test")
-	check("workshop: SpendWingPower refuses more than the balance, negative, NaN and inf", not spent and save.WingPower == 900)
+		or PM.SpendWingPower(fp, math.huge, "Test") or PM.SpendWingPower(fp, "5", "Test")
+	check("workshop: SpendWingPower refuses more than the balance, negative, NaN, inf and a string; a spend of 0 is true and changes nothing",
+		not spent and PM.SpendWingPower(fp, 0, "Test") == true and save.WingPower == 900)
 	check("workshop: a spend lowers the balance, not the lifetime, so luck stays", PM.SpendWingPower(fp, 900, "Test") == true
 		and save.WingPower == 0 and save.WingPowerLifetime == 900 and luck > 1 and PM.RecomputeLuck(fp) == luck, string.format("luck %.3f", luck))
 	save.Workshop = { WingSize = 99, TopSpeed = -2, Glide = 0 / 0 }
@@ -596,6 +597,42 @@ local okAll, err = pcall(function()
 	PM.AddWingPower(fp, 50)
 	check("workshop: a reload keeps the lifetime and repairs levels to 0..12; AddWingPower raises balance and lifetime", save.WingPowerLifetime == 950
 		and save.WingPower == 50 and save.Workshop.WingSize == 12 and save.Workshop.TopSpeed == 0 and save.Workshop.Glide == 0)
+	-- Buying levels (HubAction WorkshopBuy / WorkshopFx): HubServer runs from its Source the same way, its last line also
+	-- handing back the action table and a setter for its ProfileManager, and the handlers buy for the test save
+	local hsSrc, hsSwaps = SSS.Systems.HubServer.Source:gsub("\nreturn HubServer%s*$", "\nreturn actions, function(m) pm = m end\n")
+	local hsChunk = assert(loadstring(hsSrc, "=HubServer"))
+	setfenv(hsChunk, setmetatable({ game = stage }, { __index = getfenv() }))
+	local acts, usePm = hsChunk()
+	usePm(PM)
+	check("workshop: WorkshopBuy and WorkshopFx are whitelisted hub actions", hsSwaps == 1 and Remotes.HubActions.WorkshopBuy == true
+		and Remotes.HubActions.WorkshopFx == true and acts.WorkshopBuy ~= nil and acts.WorkshopFx ~= nil)
+	local attrs = {}
+	local buyer = { SetAttribute = function(_, k, v)
+		attrs[k] = v
+	end }
+	local cost1 = Workshop.Cost("WingSize", 1)
+	save.EquippedWingTier, save.Workshop, save.WingPower, save.WingPowerLifetime = 1, { WingSize = 0, TopSpeed = 0, Glide = 1 }, cost1 - 1, 5000
+	local _, noStat = acts.WorkshopBuy(buyer, { Stat = "Luck" })
+	local _, noPayload = acts.WorkshopBuy(buyer, nil)
+	check("workshop: a buy of a stat that doesn't exist is refused (why = stat)", noStat.why == "stat" and noPayload.why == "stat")
+	local capOk, capped = acts.WorkshopBuy(buyer, { Stat = "Glide" })
+	check("workshop: a buy past the equipped wing tier's cap is refused (tier 1 at level 1: why = cap)", capOk == false and capped.why == "cap"
+		and save.Workshop.Glide == 1 and save.WingPower == cost1 - 1)
+	local poorOk, poor = acts.WorkshopBuy(buyer, { Stat = "WingSize" })
+	check("workshop: a buy without enough Wing Power is refused (why = power), the balance unchanged", poorOk == false and poor.why == "power"
+		and save.WingPower == cost1 - 1 and save.Workshop.WingSize == 0)
+	save.WingPower = cost1 + 7
+	local bought, info = acts.WorkshopBuy(buyer, { Stat = "WingSize" })
+	check("workshop: a good buy adds a level and takes its cost, not the lifetime; the Workshop attribute shows the levels", bought == true
+		and info.Stat == "WingSize" and info.Level == 1 and info.WingPower == 7 and save.Workshop.WingSize == 1 and save.WingPower == 7
+		and save.WingPowerLifetime == 5000 and attrs.Workshop == "1,0,1", tostring(attrs.Workshop))
+	save.Workshop.TopSpeed = 1 -- 3 levels in all: Feather Trail is unlocked, Wing Aura (18) is not
+	local fxBad = acts.WorkshopFx(buyer, { Id = "Nope", On = false }) or acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = "off" })
+		or acts.WorkshopFx(buyer, { Id = "WingAura", On = false })
+	local fxOff = acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = false }) and save.WorkshopFxOff.FeatherTrail == true and attrs.WorkshopFxOff == "FeatherTrail"
+	local fxOn = acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = true }) and save.WorkshopFxOff.FeatherTrail == nil and attrs.WorkshopFxOff == ""
+	check("workshop: an unlocked effect switches off and on, in an attribute for other clients; an unknown or locked one is refused",
+		not fxBad and fxOff and fxOn)
 end)
 if not okAll then
 	fails += 1

@@ -75,7 +75,7 @@ end
 local actions = { "Flap", "BuyWing", "EquipWing", "MergePets", "SetPedestals", "CollectSlot",
 	"CollectAll", "ClaimDaily", "ActivateOverdrive", "ToggleAutoDelete", "ClaimRestedBonus", "TriggerSalute",
 	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "PlaceBest", "Train", "SetFtueStep",
-	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue" }
+	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopBuy", "WorkshopFx" }
 for _, act in actions do
 	for _, b in BAD do
 		fire(hub, act, b)

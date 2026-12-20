@@ -54,7 +54,7 @@ local SNAPSHOT_KEYS = {
 	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
 	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
-	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix",
+	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime",
 }
 local IS_SNAPSHOT_KEY: { [string]: boolean } = {}
 for _, k in SNAPSHOT_KEYS do
@@ -654,6 +654,14 @@ function ProfileManager.SyncAttributes(player: Player)
 	player:SetAttribute("EquippedPetSpecies", if pet then pet.SpeciesId else "")
 	player:SetAttribute("EquippedPetScale", if pet then (SIZES[pet.SizeTier] or SIZES.Normal).Scale else 1)
 	player:SetAttribute("EquippedPetMut", if pet and MUTATIONS[pet.MutMod] then pet.MutMod else "None")
+	-- Wing Workshop, for other clients (wing size and effects): levels as "<size>,<speed>,<glide>", switched-off effects
+	local w, off = data.Workshop, {}
+	for id in data.WorkshopFxOff do
+		table.insert(off, id)
+	end
+	table.sort(off)
+	player:SetAttribute("Workshop", table.concat({ w.WingSize, w.TopSpeed, w.Glide }, ","))
+	player:SetAttribute("WorkshopFxOff", table.concat(off, ","))
 	ProfileManager.RecomputeLuck(player)
 end
 

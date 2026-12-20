@@ -1,9 +1,10 @@
 """Coordinator only, Studio open in Edit (no Play): plays many fake players through the real config in a few seconds and
 prints when they reach each upgrade, where nothing happens for too long (walls), and what comes too fast (skips).
-    python tools/playtest_sim.py [minutes=60] [players=30] [--set "<luau that edits C.Pets / C.Wings / C.Zones / C.Shop / C.Events>"]
-                                 [--skill casual|average|keen|trainer] [--save name]
+    python tools/playtest_sim.py [minutes=60] [players=30] [--set "<luau that edits C.Pets / C.Wings / C.Zones / C.Shop / C.Events / C.Workshop>"]
+                                 [--skill casual|average|keen|trainer] [--save name] [--workshop]
+--workshop plays the same players without and with the Wing Workshop, prints its checks and writes qa/workshop_sim.md.
 The rules are in tools/gates/econ_sim.luau. tools/playtest_bot.py is the slow, real one: it plays the live game."""
-import argparse, json, pathlib, re, statistics as st, sys
+import argparse, datetime, json, pathlib, re, statistics as st, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 
@@ -20,6 +21,7 @@ SKILLS = {
 TIMES = dict(joinSeconds=8, padSeconds=4.5, shopSeconds=6, menuSeconds=2, returnSeconds=3.5, side=0.6)
 WALL = 240     # no buy, section or goal for this long
 BUSY = {"buy", "section", "goal"}
+BATCH = 5      # players a Studio call: the MCP cuts its reply at about 100,000 characters
 
 
 def lua(v):
@@ -30,14 +32,19 @@ def lua(v):
     return str(v)
 
 
-def simulate(minutes=60, players=30, override="", late="", skills=None, freebies=True, seed=1000, step=5):
+def simulate(minutes=60, players=30, override="", late="", skills=None, freebies=True, seed=1000, step=5, workshop=False):
     src = (ROOT / "tools" / "gates" / "econ_sim.luau").read_text(encoding="utf-8")
-    opt = dict(TIMES, minutes=minutes, players=players, freebies=freebies, seed=seed, curveStep=step, skills={k: SKILLS[k] for k in (skills or SKILLS)})
-    out = studio.run(src.replace("= OPTIONS --", "= " + lua(opt) + " --", 1).replace("\tOVERRIDE\n", "\t" + override + "\n", 1).replace("\tLATE\n", "\t" + late + "\n", 1))
-    m = re.search(r"SIM (\{.*\})", out, re.S)
-    if not m:
-        sys.exit("no result: " + out[-900:])
-    return json.loads(m.group(1))
+    data = {}
+    for skill in skills or SKILLS:
+        for first in range(0, players, BATCH):  # player k still plays seed + k
+            opt = dict(TIMES, minutes=minutes, players=min(BATCH, players - first), freebies=freebies, seed=seed + first,
+                       curveStep=step, workshop=workshop, skills={skill: SKILLS[skill]})
+            out = studio.run(src.replace("= OPTIONS --", "= " + lua(opt) + " --", 1).replace("\tOVERRIDE\n", "\t" + override + "\n", 1).replace("\tLATE\n", "\t" + late + "\n", 1))
+            m = re.search(r"SIM (\{.*\})", out, re.S)
+            if not m:
+                sys.exit("no result: " + out[-900:])
+            data.setdefault(skill, []).extend(json.loads(m.group(1))[skill])
+    return data
 
 
 def mmss(s):
@@ -94,6 +101,75 @@ def report(data, minutes):
                 print(f"    {m:3d}: " + "  ".join(f"{st.median(c):g}" for c in zip(*rows)))
 
 
+def workshop(minutes, players, override, late, skills):
+    """Wing Workshop cost sim. The same players play without the Workshop (before: today's flight with its Wing Power
+    reach bonus) and with it (after: each buys the cheapest level under the wing tier's cap whenever affordable).
+    Checks: section clear times move at most 15 %; a full Workshop at tier n flies no farther than today's tier n + 1 when
+    bought; level n costs 2-4 minutes of tier-n Wing Power (average players, before). Writes qa/workshop_sim.md."""
+    before = simulate(minutes, players, override, late, skills)
+    after = simulate(minutes, players, override, late, skills, workshop=True)
+    end, checks, md = minutes * 60, [], []
+    clear, worst = [], 0.0
+    # mean, not median: where clear times split into two groups a flight apart (section 3: tier 2 bought on one flight or
+    # the next), one player crossing the gap moves the median by a whole flight; a player who never got there counts as
+    # the run's end
+    first = lambda r, name: next((t for n, t, *_ in r["log"] if n == name), end)
+    for skill in before:
+        sec = lambda runs: {name: med for med, name, kind, *_ in table(runs, minutes) if kind == "section" and med < end * 9}
+        b, a = sec(before[skill]), sec(after[skill])
+        for name in sorted(b, key=lambda n: int(n.split()[1])):  # sections at least half the players reach today
+            mb, ma = (st.mean(first(r, name) for r in runs) for runs in (before[skill], after[skill]))
+            worst = max(worst, abs(ma / mb - 1))
+            clear.append(f"| {skill} | {name} | {mmss(mb)} | {mmss(ma)} | {(ma / mb - 1) * 100:+.0f} % | {mmss(b[name])} | "
+                         f"{mmss(a[name]) if name in a else 'over half never'} |")
+    checks.append(f"{'PASS' if clear and worst <= 0.15 else 'FAIL'} section clear times within 15 % of today "
+                  f"(worst {worst * 100:.1f} % over {len(clear)} mean clear times)")
+    runs = [r for rs in before.values() for r in rs]
+    gap, tier_ok, total = [], True, 0
+    for n in range(1, max(len(r["tiers"]) for r in runs) + 1):
+        have = [r["tiers"][n - 1] for r in runs if len(r["tiers"]) >= n]
+        full, today, held = have[0][3], st.median(x[2] for x in have), st.median(x[5] for x in have)
+        total += 3 * have[0][4]  # an old save holds what it earned: this shows whether it buys the whole Workshop at once
+        nxt = [r["tiers"][n] for r in runs if len(r["tiers"]) > n]
+        if nxt:
+            reach = st.median(x[2] for x in nxt)
+            tier_ok = tier_ok and full <= reach
+            share = f"{reach:,.0f} | {(full - today) / max(1, reach - today) * 100:.0f} %"
+        else:
+            share = f"no player bought tier {n + 1} |"
+        gap.append(f"| {n} | {today:,.0f} | {full:,.0f} | {share} | {held:,.0f} | {total:,.0f} |")
+    checks.append(f"{'PASS' if tier_ok and len(gap) > 1 else 'FAIL'} a full Workshop adds at most one wing tier: at every tier "
+                  f"it flies no farther than today's next tier when bought ({len(gap)} tiers reached)")
+    rate_of = lambda rs, n: sum(r["tiers"][n - 1][1] for r in rs if len(r["tiers"]) >= n) / max(1e-9, sum(r["tiers"][n - 1][0] for r in rs if len(r["tiers"]) >= n)) * 60
+    base = before.get("average") or runs
+    costs, cost_ok = [], True
+    for n in range(1, max(len(r["tiers"]) for r in base) + 1):
+        cost, rate = next(r["tiers"][n - 1][4] for r in base if len(r["tiers"]) >= n), rate_of(base, n)
+        cost_ok = cost_ok and 2 <= cost / rate <= 4
+        train = f"{rate_of(before['trainer'], n):,.0f}" if any(len(r["tiers"]) >= n for r in before.get("trainer", [])) else "-"
+        costs.append(f"| {n} | {rate:,.0f} | {train} | {cost:,.0f} | {cost / rate:.1f} |")
+    checks.append(f"{'PASS' if cost_ok else 'FAIL'} level n costs 2-4 minutes of the Wing Power average players earn on tier n ({len(costs)} levels)")
+    print("\n".join(checks))
+    md += [f"# Wing Workshop cost sim ({datetime.date.today()})", "",
+           f"`python tools/playtest_sim.py {minutes} {players} --workshop`: {players} players per skill ({', '.join(before)}) for {minutes} "
+           f"minutes, the same seeds twice. Before: today's flight, with the Wing Power reach bonus as at commit 9a8055e. After: no "
+           "reach bonus; each player buys the cheapest Workshop level under the wing tier's cap whenever affordable; the glide "
+           "adds glideSeconds x maxSpeed x 0.7 (Wing Workshop task 4). Flights below are Good timing, full power, no pet speed.",
+           "", "## Checks", "", *[f"- {c}" for c in checks],
+           "", "## Costs (Wing Power a level, the same for all three stats)", "",
+           "| level | Wing Power a minute on that tier (average) | (trainer) | cost | minutes of average play |", "|---|---|---|---|---|", *costs,
+           "", "## Section clear times, before and after", "",
+           "Mean time to first reach a section, over all players (one who never got there counts as the run's end), for the "
+           "sections at least half the players reach today. The medians beside them jump by a whole flight where the times "
+           "split into two groups (section 3: tier 2 bought on one flight or the next), so the check uses the mean.", "",
+           "| skill | section | before | after | change | median before | median after |", "|---|---|---|---|---|---|---|", *clear,
+           "", "## One wing tier", "",
+           "| tier | today's flight when bought | full Workshop | today's next tier when bought | share of the gap a full Workshop uses "
+           "| Wing Power held when bought | full Workshop up to this tier costs |", "|---|---|---|---|---|---|---|", *gap, ""]
+    (ROOT / "qa" / "workshop_sim.md").write_text("\n".join(md), encoding="utf-8")
+    return int(any(c.startswith("FAIL") for c in checks))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("minutes", nargs="?", type=int, default=60)
@@ -102,7 +178,10 @@ if __name__ == "__main__":
     ap.add_argument("--late", default="")  # the same for C.Luck (flight and luck rules)
     ap.add_argument("--skill", action="append")
     ap.add_argument("--save")
+    ap.add_argument("--workshop", action="store_true")
     a = ap.parse_args()
+    if a.workshop:
+        sys.exit(workshop(a.minutes, a.players, a.set, a.late, a.skill))
     d = simulate(a.minutes, a.players, a.set, a.late, a.skill)
     if a.save:
         p = ROOT / "qa" / "playtest" / f"{a.save}.json"

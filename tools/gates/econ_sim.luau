@@ -19,7 +19,8 @@ local function req(folder, name)
 	return require(box[folder][name])
 end
 local Pets, Wings, Zones, Shop, Events = req("Config", "PetsConfig"), req("Config", "WingsConfig"), req("Config", "ZonesConfig"), req("Config", "ShopConfig"), req("Config", "EventsConfig")
-local C = { Pets = Pets, Wings = Wings, Zones = Zones, Shop = Shop, Events = Events }
+local Workshop = req("Config", "WorkshopConfig")
+local C = { Pets = Pets, Wings = Wings, Zones = Zones, Shop = Shop, Events = Events, Workshop = Workshop }
 do
 	OVERRIDE
 end
@@ -27,6 +28,20 @@ local Luck, Spawn = req("Shared", "LuckMath"), req("Shared", "SpawnPlan")
 C.Luck = Luck
 do
 	LATE
+end
+
+-- A run's speed and distance (and its glide seconds). Today (lv nil): the hidden Wing Power reach bonus that the Wing
+-- Workshop removed, put back here as it was at commit 9a8055e (LuckMath.WingPowerReachMult). With the Workshop (lv = its
+-- levels): Wing Size's stamina, Top Speed's speed and the glide-out as Wing Workshop task 4 adds it: glideSeconds x
+-- maxSpeed x 0.7 more distance, before the corridor cap.
+local function budget(tier, timing, pct, wp, lv)
+	if not lv then
+		local speed, _, stam = Luck.FlightBudget(tier, 1, timing, wp, pct)
+		return speed, math.min(speed * stam * (1 + math.min(0.25, 0.05 * math.log10(1 + math.max(0, wp) / 100))), Zones.CORRIDOR_LENGTH), 0
+	end
+	local speed, _, stam = Luck.FlightBudget(tier, 1, timing, 0, pct + Workshop.Value("TopSpeed", lv.TopSpeed).SpeedPct)
+	local glide = Workshop.Value("Glide", lv.Glide).GlideSeconds
+	return speed, math.min(speed * (stam * (1 + Workshop.Value("WingSize", lv.WingSize).StaminaPct / 100) + glide * 0.7), Zones.CORRIDOR_LENGTH), glide
 end
 
 local TIER = {}
@@ -55,11 +70,19 @@ local function play(seed, skill)
 	local major, majorEnd, nextMajor = nil, 0, rng:NextInteger(Events.MajorIntervalMin, Events.MajorIntervalMax)
 	local flights, trainWant = 0, 0
 	local levels = {} -- ShopConfig.Ladders: key -> level bought
+	local lv, spent, tiers = { WingSize = 0, TopSpeed = 0, Glide = 0 }, 0, {} -- Wing Workshop levels, Wing Power spent there
 	local function mark(name, kind)
 		if not seen[name] then
 			seen[name] = true
 			table.insert(log, { name, math.floor(t * 10) / 10, kind, flights })
 		end
+	end
+	-- each wing tier: seconds on it, Wing Power earned on it, today's Good flight when it was bought, its full Workshop's
+	-- Good flight (every stat at the tier's cap), the Workshop price of its level and the Wing Power held when it was bought
+	local function enter()
+		local full = { WingSize = wing, TopSpeed = wing, Glide = wing }
+		tiers[wing] = { 0, 0, math.floor(select(2, budget(wing, "Good", 0, wp))), math.floor(select(2, budget(wing, "Good", 0, 0, full))),
+			Workshop.Cost("WingSize", wing), math.floor(wp) }
 	end
 	local function trainRate()
 		return (Shop.LadderValue("Training", levels)) * Wings.List[wing].WingPowerMult * (if odLeft > 0 then Events.Overdrive.WingPowerMult else 1)
@@ -96,8 +119,12 @@ local function play(seed, skill)
 	local function pass(dt, landing, training)
 		t += dt
 		dust += income * dt
+		local at = tiers[wing]
+		at[1] += dt
 		if training then
-			wp += trainRate() * dt
+			local g = trainRate() * dt
+			wp += g
+			at[2] += g
 		end
 		od = math.min(Events.Overdrive.Max, od + Events.Overdrive.PerSecondOnline * dt)
 		if odLeft > 0 and not landing then
@@ -125,7 +152,7 @@ local function play(seed, skill)
 		end
 	end
 	local function luckNow()
-		local l = 1 + luckAdd + (Shop.LadderValue("Luck", levels)) + Luck.WingPowerLuck(wp) + (if equipped then stats(pets[equipped]).Luck else 0)
+		local l = 1 + luckAdd + (Shop.LadderValue("Luck", levels)) + Luck.WingPowerLuck(wp + spent) + (if equipped then stats(pets[equipped]).Luck else 0)
 		l += (if odLeft > 0 then Events.Overdrive.LuckAdd else 0) + (if t < majorEnd and major then major.LuckAdd else 0)
 		l += if t < dailyEnd then dailyLuck else 0
 		for _, b in Events.PersonalBoosts do
@@ -187,6 +214,7 @@ local function play(seed, skill)
 				pass(OPT.shopSeconds)
 				dust -= nw.Cost
 				wing += 1
+				enter()
 				mark("wings " .. wing, "buy")
 				again = true
 			end
@@ -207,9 +235,28 @@ local function play(seed, skill)
 					again = true
 				end
 			end
+			-- Wing Workshop: the cheapest level under the wing tier's cap, whenever it is affordable
+			if OPT.workshop then
+				local pick, cost = nil, math.huge
+				for _, s in Workshop.Stats do
+					local c = Workshop.Cost(s, lv[s] + 1)
+					if lv[s] < Workshop.Cap(wing) and c < cost then
+						pick, cost = s, c
+					end
+				end
+				if pick and wp >= cost then
+					pass(OPT.menuSeconds)
+					wp -= cost
+					spent += cost
+					lv[pick] += 1
+					mark("workshop " .. pick .. " " .. lv[pick], "buy")
+					again = true
+				end
+			end
 		end
 	end
 	local ringP, pickP, cloudP, perfect, miss = skill.ring, skill.pickup, skill.cloud, skill.perfect, skill.miss
+	enter()
 	pass(OPT.joinSeconds)
 	while t < OPT.minutes * 60 do
 		-- hub: freebies, shopping, Overdrive, training
@@ -252,7 +299,7 @@ local function play(seed, skill)
 		local x = rng:NextNumber()
 		local timing = if x < perfect then "Perfect" elseif x > 1 - miss then "Miss" else "Good"
 		local pct = speedPct + (if equipped then stats(pets[equipped]).SpeedPct else 0)
-		local speed, baseMax = Luck.FlightBudget(wing, 1, timing, wp, pct)
+		local speed, baseMax, glide = budget(wing, timing, pct, wp, OPT.workshop and lv)
 		local hard = math.min(baseMax * Luck.HARD_MAX_MULT, Zones.CORRIDOR_LENGTH)
 		local reach, runLuck, gain = baseMax, 0, 0
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
@@ -274,13 +321,15 @@ local function play(seed, skill)
 				end
 			end
 		end
-		pass(0.5 + reach / speed)
+		pass(0.5 + reach / speed + 0.3 * glide) -- the glide's 0.7 x glide x speed of distance takes glide seconds
 		local z = Zones.ZoneAt(reach)
 		local zone = Zones.List[z]
 		local surge = t < surgeEnd and surgeZone == z
 		dust += math.floor(gain) + math.floor(reach * zone.StardustPerStud * (if surge then Events.Surge.StardustMult else 1))
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0
-		wp += math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (if odLeft > 0 then Events.Overdrive.WingPowerMult else 1) * (1 + petWp / 100))
+		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (if odLeft > 0 then Events.Overdrive.WingPowerMult else 1) * (1 + petWp / 100))
+		wp += earned
+		tiers[wing][2] += earned
 		od = math.min(Events.Overdrive.Max, od + Events.Overdrive.PerFlight)
 		local card = 0
 		for k = best + 1, z do
@@ -349,21 +398,21 @@ local function play(seed, skill)
 			lastYield = os.clock()
 		end
 	end
-	return log, curve
+	return log, curve, tiers
 end
 
 local out = {}
 for name, skill in OPT.skills do
 	local runs = {}
 	for k = 1, OPT.players do
-		local log, curve = play(OPT.seed + k, skill)
+		local log, curve, tiers = play(OPT.seed + k, skill)
 		local c = {}
 		for m, v in curve do
 			if m % OPT.curveStep == 0 then
 				c[tostring(m)] = v
 			end
 		end
-		table.insert(runs, { log = log, curve = c })
+		table.insert(runs, { log = log, curve = c, tiers = tiers })
 	end
 	out[name] = runs
 end

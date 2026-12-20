@@ -20,6 +20,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleSc
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig", 10) :: ModuleScript) :: any
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local PedestalPlan = require(Shared:WaitForChild("PedestalPlan", 10) :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
@@ -1193,6 +1194,42 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 		player:SetAttribute("TrainRate", trainRate(player, data))
 	end
 	return true, { Key = key, Level = level + 1, Value = nextValue }
+end
+
+-- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): one level of a wing stat for Wing Power, from
+-- anywhere like BuyLevel. The next level must lie within the equipped wing tier's cap; `why` names a refusal for the
+-- screen ("stat", "cap", "power"). The buyer gets Notify "WorkshopUpgrade"; other clients read the Workshop attribute
+-- (ProfileManager.SyncAttributes).
+actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local stat = p and p.Stat
+	if not table.find(WorkshopConfig.Stats, stat) then
+		return fail("Bad request", { why = "stat" })
+	end
+	local level = data.Workshop[stat] + 1
+	if not int(level, 1, WorkshopConfig.Cap(data.EquippedWingTier)) then
+		return fail(if level > WorkshopConfig.MaxLevel then "Already at the highest level" else "Locked until tier " .. level, { why = "cap" })
+	end
+	local cost = WorkshopConfig.Cost(stat, level)
+	if pm.SpendWingPower(player, cost, "Workshop" .. stat .. level) ~= true then
+		return fail("Not enough Wing Power", { why = "power", Cost = cost })
+	end
+	data.Workshop[stat] = level
+	commit(player, data, { "Workshop" })
+	notify(player, "WorkshopUpgrade", { Stat = stat, Level = level })
+	return true, { Stat = stat, Level = level, WingPower = data.WingPower }
+end
+
+-- Switches an unlocked Workshop effect off or on again (saved in WorkshopFxOff, which other clients read as an attribute).
+actions.WorkshopFx = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local id, on, w = p and p.Id, p and p.On, data.Workshop
+	if type(on) ~= "boolean" or not table.find(WorkshopConfig.Unlocked(w.WingSize + w.TopSpeed + w.Glide), id) then
+		return fail("Bad request")
+	end
+	data.WorkshopFxOff[id] = if on then nil else true
+	commit(player, data, { "WorkshopFxOff" })
+	return true, { Id = id, On = on }
 end
 
 -- one training visit, for analytics; under 5 s nothing is logged, so toggling cannot burn the call budget
