@@ -1205,10 +1205,13 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 end
 
 -- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): one level of a wing stat for Wing Power, from
--- anywhere like BuyLevel. The next level must lie within the equipped wing tier's cap; `why` names a refusal for the
--- screen ("stat", "cap", "power"). The buyer gets Notify "WorkshopUpgrade"; other clients read the Workshop attribute
--- (ProfileManager.SyncAttributes).
+-- anywhere in the hub like BuyLevel. The next level must lie within the equipped wing tier's cap; `why` names a refusal
+-- for the screen ("state", "stat", "cap", "power"). The buyer gets Notify "WorkshopUpgrade"; other clients read the
+-- Workshop attribute (ProfileManager.SyncAttributes).
 actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
+	if not inHub(player) then -- as EquipWing: a Wing Size level re-attaches the wings, never on a flying character
+		return fail("Land first", { why = "state" })
+	end
 	local data = pm.GetData(player)
 	local stat = p and p.Stat
 	if not table.find(WorkshopConfig.Stats, stat) then

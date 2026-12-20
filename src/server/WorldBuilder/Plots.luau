@@ -165,7 +165,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	promptAt.Position = Vector3.new(0, -3.5, 0) -- the press-E pill sits at the sign's foot, 1.4 over the floor
 	promptAt.Parent = signFace
 	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Upgrade", "Wing Workshop", { PlotIndex = i })
-	pr.Enabled, pr.MaxActivationDistance = false, 9
+	pr.Enabled, pr.MaxActivationDistance = false, TR.SignReach
 
 	-- Banner (REF-007): two posts with gold finials, a board in the plot colour with a gold top trim, facing the hub;
 	-- the owner Sign sits above it (S5 WorldBillboards fills it).

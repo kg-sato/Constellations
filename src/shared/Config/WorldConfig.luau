@@ -116,6 +116,7 @@ end
 -- show beside the trainee; Look = the plot-local point it looks at: to the right of the vent, so the trainee and the
 -- star over them stand in the left third of the screen, clear of the training screen's counter in the top middle.
 -- Sign = foot of the upgrade sign against the outside of the front fence beyond the mast, facing the plaza, SignWidth wide.
+-- SignReach = how far the sign's Upgrade prompt (the Wing Workshop's door) reaches: its MaxActivationDistance.
 WorldConfig.Train = {
 	Rig = Vector3.new(-11.25, 0, -24.8),
 	Spot = Vector3.new(-11.25, 0, -31.2),
@@ -126,6 +127,7 @@ WorldConfig.Train = {
 	Look = Vector3.new(-16.65, 8.4, -35.9),
 	Sign = Vector3.new(-17.9, 0, -22.65),
 	SignWidth = 5,
+	SignReach = 9,
 }
 
 do -- authored against a 44-stud pen's front edge (z -22): keep every piece the same distance in front of the fence
@@ -142,6 +144,24 @@ function WorldConfig.TrainSpot(plotIndex: number): CFrame
 	local at = pcf * (WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
 	local rig = pcf * (WorldConfig.Train.Rig + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
 	return CFrame.lookAt(at, Vector3.new(rig.X, at.Y, rig.Z)) * CFrame.Angles(0, math.rad(WorldConfig.Train.Turn), 0)
+end
+
+-- the press-E pill of this plot's station sign: WorldBuilder/Plots hangs the Upgrade prompt there (PromptAt, 1.4 over the
+-- floor and 0.35 in front of the sign's foot)
+function WorldConfig.TrainSignPrompt(plotIndex: number): Vector3
+	return WorldConfig.PlotCFrame(plotIndex) * (WorldConfig.Train.Sign + Vector3.new(0, WorldConfig.PLOT_TOP_Y + 1.4, -0.35))
+end
+
+-- Wing Workshop: is `pos` at this plot's station, where the upgrade beat and the window's live card may start? (Both
+-- stand the avatar on the vent and put it back.) On the vent (XZ within the station radius, 5 % stricter like the
+-- client's station checks) or anywhere the sign's prompt reaches, +1 stud for a step taken while the window opens: the
+-- Day-20 pens put the sign across the gate, 24 studs from the vent.
+function WorldConfig.AtTrainStation(plotIndex: number, pos: Vector3): boolean
+	local function flat(a: Vector3): number
+		return Vector3.new(pos.X - a.X, 0, pos.Z - a.Z).Magnitude
+	end
+	return flat(WorldConfig.TrainSpot(plotIndex).Position) <= WorldConfig.Hub.StationRadius * 0.95
+		or flat(WorldConfig.TrainSignPrompt(plotIndex)) <= WorldConfig.Train.SignReach + 1
 end
 
 -- the foot of this plot's training mast, turned to face its trainee

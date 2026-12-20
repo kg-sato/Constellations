@@ -2,9 +2,12 @@
 while Studio is in Play. The Wing Workshop's end-to-end Play paths and its sounds (plan
 docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
   solo  one Play from an old save (ProfileManager's Studio seam TestOldSave: 100K Wing Power, tier 3, Tailwind 6, no
-        Workshop fields): the migration, a launch first thing after joining, training, each stat bought through the screen (its upgrade beat and sounds), the
-        cap, a wing tier raising it, an effect switched off and on, a glide-out flight the server pays, then tier 12 with
-        all 36 levels (the five effects and their sounds) and a second flight (Halo Wake, a 3 s glide)
+        Workshop fields): the veteran's notice, the migration, a launch first thing after joining, training, the Workshop
+        opened from its sign's prompt (the live cut-out, Wing Size's upgrade beat, back at the sign on close; a live card
+        that fails to build holds nothing), the other stats bought through the screen at the vent (their beats and
+        sounds), the cap, a wing tier raising it, an effect switched off and on, a glide-out flight the server pays, then
+        tier 12 with all 36 levels (the five effects and their sounds, the stand's effects, a double tap on a switch
+        sending one request, "EQUIP TIER 12" with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
   duo   two clients (StudioTestService): the first buys all 36 levels; the second sees the five effects on the first's
         wings, one switched off and on, and hears the first's effects in 3D on take-off
     python tools/workshop_e2e.py [solo] [duo]          (both by default)
@@ -138,6 +141,121 @@ local s = WC.TrainSpot(i)
 p.Character:PivotTo(CFrame.lookAt((s * CFrame.new(0, 3, -6)).Position, s.Position + Vector3.new(0, 3, 0)))
 task.wait(2)
 return 'TRAIN ' .. Http:JSONEncode({ before = before, after = attrs(), training = trainingSeen, left = p:GetAttribute('Training') ~= true, fx = fxCount(p), sfx = SFX.out })
+"""
+
+# the Workshop screen's live card as the player sees it: the avatar's distance (XZ) to the vent and to the sign's prompt,
+# the viewport stand-in shown or hidden (hidden = the cut-out of the real stand), controls, training, the modal, and the
+# camera. CameraType reads Custom from this VM even while a shot holds (as offer_probe.py found), so the avatar steps 3
+# studs aside for 0.3 s and back: a free camera goes with it (follow about 3), the card's shot stays put (about 0)
+LIVE = WC + """
+local function liveProbe()
+	local char = p.Character
+	local root = char and char:FindFirstChild('HumanoidRootPart')
+	local hum = char and char:FindFirstChildOfClass('Humanoid')
+	local tag = p.PlayerGui:FindFirstChild('LiveTag', true)
+	local card = tag and tag:FindFirstAncestor('Live')
+	local view = card and card:FindFirstChild('View', true)
+	local function flat(a) return root and math.floor(Vector3.new(root.Position.X - a.X, 0, root.Position.Z - a.Z).Magnitude * 100 + 0.5) / 100 end
+	local r = { toVent = flat(WC.TrainSpot(i).Position), toSign = flat(WC.TrainSignPrompt(i)), screen = card ~= nil, view = view and view.Visible,
+		walk = hum and hum.WalkSpeed, training = p:GetAttribute('Training') == true, modal = p:GetAttribute('UIModalOpen') == true }
+	if char then
+		local cam, was = workspace.CurrentCamera, char:GetPivot()
+		local a = cam.CFrame.Position
+		char:PivotTo(was + Vector3.new(3, 0, 0))
+		task.wait(0.3)
+		r.follow = math.floor((cam.CFrame.Position - a).Magnitude * 100 + 0.5) / 100
+		char:PivotTo(was)
+		task.wait(0.2)
+	end
+	return r
+end
+"""
+
+# review I1: the station sign's own Upgrade prompt, not the QA seam. 5 studs in front of the sign (23 from the vent, past
+# its 13.3), the prompt pressed as E presses it (ProximityPrompt:InputHoldBegin / End), then the window once it settles
+SIGN = LP + LIVE + """
+if not WC.Plots[i] or not p.Character then return 'SIGN ' .. Http:JSONEncode({ err = 'no plot' }) end
+local foot = WC.PlotCFrame(i) * (WC.Train.Sign + Vector3.new(0, WC.PLOT_TOP_Y, 0))
+local at = WC.PlotCFrame(i) * (WC.Train.Sign + Vector3.new(0, WC.PLOT_TOP_Y + 3, -5))
+p.Character:PivotTo(CFrame.lookAt(at, Vector3.new(foot.X, at.Y, foot.Z)))
+task.wait(1.5)
+local m = workspace.Plots:FindFirstChild('Plot_' .. i)
+local pa = m and m:FindFirstChild('TrainSignFace') and m.TrainSignFace:FindFirstChild('PromptAt')
+local pr = pa and pa:FindFirstChild('Prompt')
+if not pr then return 'SIGN ' .. Http:JSONEncode({ err = 'no prompt' }) end
+local r = { enabled = pr.Enabled, reach = pr.MaxActivationDistance, before = liveProbe() }
+local fired = false
+local c = game:GetService('ProximityPromptService').PromptTriggered:Connect(function(x) if x == pr then fired = true end end)
+pr:InputHoldBegin() task.wait(0.1) pr:InputHoldEnd()
+local t = os.clock()
+while p:GetAttribute('UIModalOpen') ~= true and os.clock() - t < 5 do task.wait(0.1) end
+c:Disconnect()
+task.wait(1.5)
+r.fired, r.open = fired, liveProbe()
+return 'SIGN ' .. Http:JSONEncode(r)
+"""
+
+# liveProbe once the window is (back) up (up to __WAIT__ s for it), or at once with __WAIT__ = 0
+PROBE = LP + LIVE + """
+local t = os.clock()
+while p:GetAttribute('UIModalOpen') ~= true and os.clock() - t < __WAIT__ do task.wait(0.1) end
+if __WAIT__ > 0 then task.wait(1) end
+return 'PROBE ' .. Http:JSONEncode(liveProbe())
+"""
+
+# review M3: the veteran's one-time notice, a toast pointing at the Workshop's upgrades, within 10 s of the load. Run as the first
+# client call (it waits for DataLoaded itself), so a slow MCP round trip cannot miss the toast's 6 s
+NOTICE = LP + """
+local t0 = os.clock()
+while p:GetAttribute('DataLoaded') ~= true and os.clock() - t0 < 60 do task.wait(0.1) end
+local t = os.clock()
+while os.clock() - t < 10 do
+	for _, d in p.PlayerGui:GetDescendants() do
+		if d:IsA('TextLabel') and d:FindFirstAncestor('Toast') and string.find(string.lower(d.Text), 'workshop upgrades', 1, true) then
+			return 'NOTICE ' .. Http:JSONEncode({ text = d.Text, after = os.clock() - t })
+		end
+	end
+	task.wait(0.2)
+end
+return 'NOTICE ' .. Http:JSONEncode({ text = false })
+"""
+
+# review M5: three presses of an effect switch in one frame (QAPress) before the server can answer; the server's replies
+BURST = LP + """
+local b = p.PlayerGui:FindFirstChild('Fx__ID__', true)
+if not b then return 'BURST ' .. Http:JSONEncode({ err = 'no switch' }) end
+local path = b:GetFullName():match('PlayerGui%.(.+)$')
+local replies, presses = 0, 0
+local c1 = RS.Remotes.HubActionResult.OnClientEvent:Connect(function(a) if a == 'WorkshopFx' then replies += 1 end end)
+local c2 = p:GetAttributeChangedSignal('QAPress'):Connect(function() if p:GetAttribute('QAPress') == path then presses += 1 end end)
+p:SetAttribute('QAPress', '') task.wait(0.1)
+local off0 = p:GetAttribute('WorkshopFxOff')
+p:SetAttribute('QAPress', path) p:SetAttribute('QAPress', '') p:SetAttribute('QAPress', path)
+task.wait(2)
+c1:Disconnect() c2:Disconnect()
+p:SetAttribute('QAPress', '')
+return 'BURST ' .. Http:JSONEncode({ presses = presses, replies = replies, off0 = off0, off1 = p:GetAttribute('WorkshopFxOff') })
+"""
+
+# review M6: the effect strip's pill and a card's button with the window open
+STRIP = LP + """
+local card = p.PlayerGui:FindFirstChild('CardWingSize', true)
+local dim = card and card:FindFirstAncestor('Dim')
+local more = dim and dim:FindFirstChild('More', true)
+local btn = card and card:FindFirstChild('Upgrade', true)
+local label = btn and btn:FindFirstChild('Label') -- where Kit.setButton writes
+return 'STRIP ' .. Http:JSONEncode({ more = more and more.Visible and more.Label.Text, button = label and label.Text })
+"""
+
+# review M4: the Workshop instances on the own pen's wing stand (client-built, folder WorkshopStands)
+STAND = LP + WC + """
+local f = workspace:FindFirstChild('WorkshopStands')
+local m = f and f:FindFirstChild('StandWings' .. i)
+local n = { none = 0 }
+for _, d in (if m then m:GetDescendants() else {}) do
+	if string.sub(d.Name, 1, 2) == 'Ws' then n[d.Name] = (n[d.Name] or 0) + 1 end
+end
+return 'STAND ' .. Http:JSONEncode({ stand = m ~= nil, fx = n })
 """
 
 # a Workshop card's UPGRADE pressed through HUDController's QAPress seam (the window open, QACineFresh on); the beat's
@@ -293,6 +411,12 @@ def has(r, key, where="2D"):
     return any(x.split()[1] == key and x.split()[2] == where for x in r.get("sfx", []))
 
 
+def val(d, k, default):
+    """d[k], or default only when it is missing (0 is a value)"""
+    x = d.get(k)
+    return default if x is None else x
+
+
 def levels(a):
     return [int(x) for x in str(a.get("ws") or "0,0,0").split(",")]
 
@@ -302,6 +426,61 @@ def home(sid=None):
     return run(LP + "task.wait(2) RS.Remotes.HubAction:FireServer('ReturnToHub', nil) local t = os.clock() "
                "while p:GetAttribute('ActiveState') ~= 'Hub' and os.clock() - t < 25 do task.wait(0.25) end task.wait(2) "
                "return tostring(p:GetAttribute('ActiveState'))", "Client", sid).strip()[-12:]
+
+
+# how far the server's view of the avatar trails the client: the server watches for the 4-stud step the client then takes
+# (and takes back 4 s later); the delay in server-clock seconds, or None when the server never saw the step
+LAG_S = """
+local p = game:GetService('Players'):GetPlayers()[1]
+local rr = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+local SS = game:GetService('ServerStorage')
+SS:SetAttribute('QALagSeen', -1)
+if not rr then return 'LAGS none' end
+local x0 = rr.Position.X
+task.spawn(function()
+	local t0 = os.clock()
+	while os.clock() - t0 < 12 do
+		if math.abs(rr.Position.X - x0) > 2 then SS:SetAttribute('QALagSeen', workspace:GetServerTimeNow()) return end
+		game:GetService('RunService').Heartbeat:Wait()
+	end
+end)
+return 'LAGS armed'
+"""
+LAG_C = LP + """
+local c = p.Character
+local t = workspace:GetServerTimeNow()
+c:PivotTo(c:GetPivot() + Vector3.new(4, 0, 0))
+task.wait(4)
+c:PivotTo(c:GetPivot() - Vector3.new(4, 0, 0))
+return 'LAGC ' .. Http:JSONEncode({ t = t })
+"""
+
+
+def lag():
+    run(LAG_S, "Server")
+    t = grab("LAGC", run(LAG_C)).get("t")
+    seen = run("return 'SEEN ' .. tostring(game:GetService('ServerStorage'):GetAttribute('QALagSeen'))", "Server").split("SEEN ")[-1].split()
+    try:
+        s = float(seen[0])
+        return round(s - t, 2) if s > 0 and t else None
+    except (ValueError, IndexError):
+        return None
+
+
+def settle(limit=0.5, budget=240):
+    """before a flight: the avatar onto the pad (where FLY puts it; a step there starts nothing), then wait until the
+    server sees its moves within `limit` s. Late in a long solo session, right after the tier-12 effect switches, Studio's
+    server trailed the client by 4-12 s, draining over about 3 min: the launch was refused TooFar, and even a 0.9 s trail
+    cost a tier-12 flight 2 OffPath flags (fix-wave report, 2026-12-20). Returns the probes' delays."""
+    run(LP + "p.Character:PivotTo(CFrame.new(require(RS.Config.WorldConfig).Hub.LaunchPad + Vector3.new(0, 4, 0))) return 1")
+    time.sleep(1)
+    out, t0 = [], time.time()
+    while True:
+        d = lag()
+        out.append(d)
+        if (d is not None and d <= limit) or time.time() - t0 > budget:
+            return out
+        time.sleep(8)
 
 
 def errors():
@@ -335,11 +514,18 @@ def solo():
     try:
         run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(OLD))}) return 1", "Edit")
         print("play", studio.call("start_stop_play", {"is_start": True})[-30:], flush=True)
-        for _ in range(45):
-            if run(LP + "return tostring(p:GetAttribute('DataLoaded'))").strip().endswith("true"):
+        # --- review M3: a veteran (Wing Power, no Workshop level) is told where their reach went. NOTICE waits for the
+        # load itself; until the client answers, the call comes back without its tag
+        nt = {}
+        for _ in range(60):
+            r = run(NOTICE)
+            if "NOTICE " in r:
+                nt = grab("NOTICE", r)
                 break
-            time.sleep(2)
+            time.sleep(1)
         loaded = time.time()
+        rep["notice"] = nt
+        check("veteran notice: a toast points at the Workshop upgrades after the load", bool(nt.get("text")), json.dumps(nt))
 
         # --- the old save through the real load path
         s0 = grab("SNAP", run(SNAP))
@@ -367,23 +553,62 @@ def solo():
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
 
-        # --- each stat through the screen: its first level plays the upgrade beat with its sounds
-        run(LP + "p:SetAttribute('QACineFresh', true) p:SetAttribute('QAOpenScreen', 'Workshop') return 1")
-        time.sleep(2.5)
+        # --- each stat through the screen: its first level plays the upgrade beat with its sounds. Wing Size from the
+        # sign's prompt (review I1: the sign is 24 studs from the vent), the other two at the vent through the QA seam
         beat_sfx = {"WingSize": ["WorkshopForge", "ForgeWhoomph", "WingGrow"], "TopSpeed": ["SpeedRush"], "Glide": ["GlideShimmer"]}
         rep["beats"] = {}
-        for i, stat in enumerate(("WingSize", "TopSpeed", "Glide")):
+
+        def buy_beat(i, stat, where):
             b = grab("BEAT", run(BEAT.replace("__STAT__", stat)))
             rep["beats"][stat] = b
             lv_before, lv_after = levels(b.get("before", {})), levels(b.get("after", {}))
             paid = (b.get("before", {}).get("wp") or 0) - (b.get("after", {}).get("wp") or 0)
-            check(f"buy {stat} 1 (the screen's UPGRADE): level up, Cost(1) = 130 paid, luck unchanged",
+            check(f"buy {stat} 1 (the screen's UPGRADE, {where}): level up, Cost(1) = 130 paid, luck unchanged",
                   lv_after[i] == lv_before[i] + 1 and paid == COSTS[0] and b["before"].get("luck") == b["after"].get("luck"),
                   f"Workshop {b.get('before', {}).get('ws')} -> {b.get('after', {}).get('ws')}, Wing Power -{paid}, luck "
                   f"{b.get('before', {}).get('luck')} -> {b.get('after', {}).get('luck')}")
-            check(f"upgrade beat {stat}: played at the station with its sounds ({', '.join(beat_sfx[stat])})",
+            check(f"upgrade beat {stat} ({where}): played at the station with its sounds ({', '.join(beat_sfx[stat])})",
                   b.get("began") is not None and all(has(b, k) for k in beat_sfx[stat]),
                   f"CineState {b.get('began')} -> {b.get('ended')} s, marks {b.get('marks')}; " + "; ".join(b.get("sfx", [])))
+
+        run(LP + "p:SetAttribute('QACineFresh', true) return 1")
+        sg = grab("SIGN", run(SIGN))
+        rep["sign"] = sg
+        b0, o = sg.get("before") or {}, sg.get("open") or {}
+        check("sign prompt (not the QA seam) opens the Workshop with the live cut-out: avatar moved from the sign onto the "
+              "vent, viewport hidden, controls and camera held",
+              sg.get("enabled") and sg.get("fired") and val(b0, "toVent", 0) > 13.3 and val(b0, "toSign", 99) <= sg.get("reach", 0)
+              and o.get("screen") and o.get("view") is False and val(o, "toVent", 99) < 1 and o.get("walk") == 0 and val(o, "follow", 9) < 0.5,
+              json.dumps(sg))
+        buy_beat(0, "WingSize", "from the sign")
+        back = grab("PROBE", run(PROBE.replace("__WAIT__", "4")))
+        rep["sign_back"] = back
+        check("after the beat the window comes back with the live cut-out again (avatar and camera held)", back.get("screen")
+              and back.get("view") is False and val(back, "toVent", 99) < 1 and back.get("walk") == 0 and val(back, "follow", 9) < 0.5,
+              json.dumps(back))
+        run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
+        time.sleep(1.5)
+        shut = grab("PROBE", run(PROBE.replace("__WAIT__", "0")))
+        rep["sign_closed"] = shut
+        check("closing puts the avatar back at the sign: controls and camera free, not training",
+              not shut.get("modal") and abs(val(shut, "toSign", 99) - val(b0, "toSign", 0)) < 1.5 and val(shut, "walk", 0) > 0
+              and val(shut, "follow", 0) > 2 and not shut.get("training"), json.dumps(shut))
+        # a live card whose build throws half way (Studio seam QALiveFail) holds nothing: the window shows its viewport
+        run(LP + "p:SetAttribute('QALiveFail', true) return 1")
+        fz = grab("SIGN", run(SIGN))
+        run(LP + "p:SetAttribute('QAOpenScreen', '') p:SetAttribute('QALiveFail', nil) return 1")
+        rep["live_fail"] = fz
+        o = fz.get("open") or {}
+        check("a live card that fails to build holds nothing: window open with its viewport, avatar at the sign, controls and camera free",
+              fz.get("fired") and o.get("screen") and o.get("view") is True and val(o, "toSign", 99) <= fz.get("reach", 0)
+              and val(o, "walk", 0) > 0 and val(o, "follow", 0) > 2, json.dumps(fz))
+        time.sleep(1.5)
+
+        run(LP + WC + "local s = WC.TrainSpot(i) p.Character:PivotTo(CFrame.lookAt((s * CFrame.new(0, 3, -6)).Position, "
+            "s.Position + Vector3.new(0, 3, 0))) task.wait(2) p:SetAttribute('QAOpenScreen', 'Workshop') return 1")
+        time.sleep(2.5)
+        for i, stat in ((1, "TopSpeed"), (2, "Glide")):
+            buy_beat(i, stat, "at the vent")
             time.sleep(1.5)
         run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
         s2 = grab("SNAP", run(SNAP))
@@ -429,7 +654,9 @@ def solo():
         rep["train_fx"] = tr2
         check("Flap Burst sound on the own training flaps (2D, quiet)", has(tr2, "FxFlapBurst"),
               "; ".join(x for x in tr2.get("sfx", []) if "Fx" in x)[:400] or "none")
+        lagged = settle()
         f = grab("FLY", run(FLY.replace("__GLIDE__", "true")))
+        f["lag"] = lagged
         rep["fly_t4"] = f
         print("home", home(), flush=True)
         fly_checks("flight tier 4, Glide 3", f, 3)
@@ -454,14 +681,44 @@ def solo():
               not has(off, "FxWingAura") and has(on, "FxWingAura") and has(on, "FxMythicPlumage"),
               f"off: {sfx_keys(off)}; on: " + "; ".join(x for x in on.get("sfx", []) if " Fx" in x))
 
+        # --- review M4: the own stand shows the unlocked effects at rest (Wing Aura's wide glow, Mythic Plumage)
+        sd = grab("STAND", run(STAND))
+        rep["stand"] = sd
+        sfx_ = sd.get("fx") if isinstance(sd.get("fx"), dict) else {}
+        check("the own wing stand shows Wing Aura and Mythic Plumage (36 levels)", sd.get("stand") and sfx_.get("WsAuraWide", 0) > 0
+              and sfx_.get("WsPlumage", 0) > 0, json.dumps(sd))
+        # --- review M5: three presses of a switch in one frame send one request
+        run(LP + "p:SetAttribute('QAOpenScreen', 'Workshop') return 1")
+        time.sleep(2.5)
+        bu = grab("BURST", run(BURST.replace("__ID__", "WingAura")))
+        rep["burst"] = bu
+        check("an effect switch pressed 3 times before the answer sends one request (one reply, switched once)",
+              (bu.get("presses") or 0) >= 2 and bu.get("replies") == 1 and bu.get("off0") == "" and bu.get("off1") == "WingAura", json.dumps(bu))
+        run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
+        act("WorkshopFx", [{"Id": "WingAura", "On": True}], 1.0)
+        # --- review M6: tier 4 worn with all 36 levels: the strip and the cards point at equipping tier 12
+        e4 = act("EquipWing", [{"Tier": 4}], 1.5)
+        run(LP + "p:SetAttribute('QAOpenScreen', 'Workshop') return 1")
+        time.sleep(2.5)
+        sp = grab("STRIP", run(STRIP))
+        run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
+        e12 = act("EquipWing", [{"Tier": 12}], 1.5)
+        rep["equip_low"] = {"strip": sp, "tier4": e4.get("after", {}).get("tier"), "tier12": e12.get("after", {}).get("tier")}
+        check("tier 4 worn with 36 levels: the strip reads EQUIP TIER 12 and the cards EQUIP TIER 12 (tier 12 worn again after)",
+              sp.get("more") == "EQUIP TIER 12" and sp.get("button") == "EQUIP TIER 12" and e4.get("after", {}).get("tier") == 4
+              and e12.get("after", {}).get("tier") == 12, json.dumps(rep["equip_low"]))
+
         # --- a tier 12 flight (it reaches the corridor's end before its stamina runs out, so no glide): Halo Wake at the
         # Star Rings, and the server's budget carries Glide 12 (3 s)
+        lagged = settle()
         f = grab("FLY", run(FLY.replace("__GLIDE__", "false")))
+        f["lag"] = lagged
         rep["fly_t12"] = f
         print("home", home(), flush=True)
         check("flight tier 12: the budget carries Glide 12 (3 s), the landing is paid with no reject",
               (f.get("conf") or {}).get("glide") == 3 and f.get("runs") == 1 and f.get("finalS") and not f.get("reject") and f.get("shadow") == 0,
-              f"conf {json.dumps(f.get('conf'))}, paid {f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}")
+              f"conf {json.dumps(f.get('conf'))}, paid {f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}, "
+              f"server lag probes before it {f.get('lag')} s")
         check("Halo Wake shimmer tail at the Star Rings (2D)", has(f, "FxHaloWake"),
               f"pickups {f.get('pickups')}; " + "; ".join(x for x in f.get("sfx", []) if "HaloWake" in x or "RingChime" in x)[:400])
         rep["errors"] = errors()

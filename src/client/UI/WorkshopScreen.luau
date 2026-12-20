@@ -215,11 +215,22 @@ function WorkshopScreen.Build(body, args, api)
 	local medH = math.min(0.74, math.max(0.5, if d.Touch then 48 / (trackH * d.H * S3.H) else 0)) -- a full tap on phones
 	local bar = UITheme.progressBar(track, { Name = "Bar", Kind = "Gold", TrackColor = Kit.TSR.Track, Size = UDim2.fromScale(x1 - x0, 0.12), Position = UDim2.fromScale((x0 + x1) / 2, medY), ZIndex = tz, Corner = 0.5, Stroke = 0.05 })
 	local meds = {}
+	local fxPending = nil -- os.clock() of a switch the server has not answered: one at a time, as press() does
 	for i, e in WorkshopConfig.Effects do
 		local x = x0 + (x1 - x0) * (0.2 * i - 0.1)
 		local b, h = Kit.button(track, { Name = "Fx" .. e.Id, Text = "", Kind = "Slate", TSR = true, Corner = 0.5, Rect = { x, medY, 0.16, medH }, ZIndex = tz + 2, OnActivated = function()
 			local m = meds[e.Id]
 			if m.Open then
+				if fxPending then
+					return
+				end
+				local at = os.clock()
+				fxPending = at
+				task.delay(5, function() -- no answer: the switches are live again
+					if fxPending == at then
+						fxPending = nil
+					end
+				end)
 				Kit.HubAction("WorkshopFx", { Id = e.Id, On = not m.On })
 			else
 				Kit.Sfx("UIError")
@@ -286,6 +297,7 @@ function WorkshopScreen.Build(body, args, api)
 	local function refresh()
 		local lv, tier, cap, total = state()
 		local wp = Kit.Num("WingPower", 0)
+		local owned = Kit.Num("WingTier", 1) -- the best wings owned: above `tier` when a lower tier is worn for its look
 		for _, stat in STATS do
 			local c = cards[stat]
 			local stored = lv[stat]
@@ -312,10 +324,10 @@ function WorkshopScreen.Build(body, args, api)
 			if c.Mode == "max" then
 				setIcon(c, nil)
 				Kit.setButton(c.Btn, "MAXED", "Gold", true)
-			elseif c.Mode == "locked" then -- board v2-08: a lock and the tier that lifts the cap
-				c.LockTier = stored + 1
+			elseif c.Mode == "locked" then -- board v2-08: a lock and the tier that lifts the cap (worn below the best: equipping the best)
+				c.LockTier = if owned > tier then owned else stored + 1
 				setIcon(c, "icon_lock")
-				Kit.setButton(c.Btn, (if compact then "TIER " else "LOCKED UNTIL TIER ") .. (stored + 1), "Slate", false)
+				Kit.setButton(c.Btn, (if owned > tier then "EQUIP TIER " elseif compact then "TIER " else "LOCKED UNTIL TIER ") .. c.LockTier, "Slate", false)
 			elseif c.Mode == "buy" then
 				setIcon(c, if compact then "icon_wingpower" else nil)
 				Kit.setButton(c.Btn, if compact then UITheme.fmtShort(costV) else "UPGRADE", "Lime", false)
@@ -347,7 +359,15 @@ function WorkshopScreen.Build(body, args, api)
 		more.Visible = nextLocked ~= nil
 		if nextLocked then
 			local need = nextLocked.At - total
-			more.Label.Text = need .. " MORE"
+			-- every stat at the cap of a lower tier than the player owns (worn for its look): levels come back by
+			-- equipping the best wings, not by buying
+			local stuck = owned > tier
+			for _, s in STATS do
+				stuck = stuck and cards[s].Mode == "locked"
+			end
+			-- on a phone the pill fits about 8 letters
+			more.Label.Text = if stuck then (if compact then "EQUIP " else "EQUIP TIER ") .. owned else need .. " MORE"
+			more.Size = UDim2.fromScale(if stuck then 0.18 else 0.11, 0.2)
 			more.Position = UDim2.fromScale(meds[nextLocked.Id].X, 0.07)
 		end
 		-- the live card (the viewport only stands in for the hole)
@@ -523,7 +543,8 @@ function WorkshopScreen.Build(body, args, api)
 				live.Act("sigh") -- board v2-08: a look at the lock and a shrug
 			end
 			Kit.Sfx("UIError")
-			Kit.Toast("Info", { Text = if def then string.format("Buy %s (tier %d) to raise every cap to %d", def.Name, c.LockTier, c.LockTier) else "Locked" })
+			local verb = if c.LockTier <= Kit.Num("WingTier", 1) then "Equip" else "Buy"
+			Kit.Toast("Info", { Text = if def then string.format("%s %s (tier %d) to raise every cap to %d", verb, def.Name, c.LockTier, c.LockTier) else "Locked" })
 			return
 		elseif c.Mode ~= "buy" then
 			return
@@ -548,6 +569,9 @@ function WorkshopScreen.Build(body, args, api)
 	local st = Kit.State()
 	if st and st.Signals and st.Signals.HubActionResult then
 		bag.add(st.Signals.HubActionResult:Connect(function(action, ok, info)
+			if action == "WorkshopFx" then
+				fxPending = nil
+			end
 			if action ~= "WorkshopBuy" or not alive then
 				return
 			end

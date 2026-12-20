@@ -503,6 +503,11 @@ local function stepBeat(plr: Player, me: boolean, st: Style, B: any, mode: strin
 	end
 end
 
+-- a wing tier's family ("feather", "jet" or "crystal"): what its Workshop effects shed (WorkshopBeat's stand uses it)
+function M.Family(tier: number): string
+	return (STYLE[tier] or STYLE[1]).kind
+end
+
 -- f (+1 wings up .. -1 down), its weight and the body's travel in studs: for the body pose
 function M.BeatOf(plr: Player): (number, number, number)
 	local B = beats[plr]

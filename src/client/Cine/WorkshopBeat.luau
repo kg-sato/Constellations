@@ -19,10 +19,11 @@
 -- wings so the near wing stays off the face, and the own stand's wings step out of the scene meanwhile; toasts wait.
 -- Sounds are the boards' (AudioConfig WorkshopForge, WingGrow, SpeedRush and GlideShimmer, beside existing ones).
 --
--- The stand: every pen's owner's wings stand on its WingStand (Attachment WingMount) at their Workshop size, their outer
--- side to the plaza, and each quill (GaugeWingSize, GaugeTopSpeed, GaugeGlide) lights its pips up to that stat's level
--- (counted to the cap of the equipped tier). The pips are baked dark into the quill mesh; a lit one is a Neon bead in
--- front of it. All of it is local (folder WorkshopStands): the pen is at its 26-part cap on the server.
+-- The stand: every pen's owner's wings stand on its WingStand (Attachment WingMount) at their Workshop size with their
+-- unlocked effects (Flight/WorkshopFx, as worn at rest), their outer side to the plaza, and each quill (GaugeWingSize,
+-- GaugeTopSpeed, GaugeGlide) lights its pips up to that stat's level (counted to the cap of the equipped tier). The pips
+-- are baked dark into the quill mesh; a lit one is a Neon bead in front of it. All of it is local (folder
+-- WorkshopStands): the pen is at its 26-part cap on the server.
 --
 -- The live card (Live): while the Workshop window is open at the own station, its live card is a hole in the window
 -- (ScreenManager api.Hole) and the camera frames the pen's real stand and the avatar inside it every frame; the avatar
@@ -40,6 +41,8 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
+local WorkshopFx = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("WorkshopFx"))
+local WingMotion = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("WingMotion"))
 local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ScreenKit"))
 
 local WorkshopBeat = {}
@@ -104,11 +107,14 @@ local function still(p)
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 end
 
-local shown = {} -- plot -> { Key = string, Items = { Instance } }
+local shown = {} -- plot -> { Key = string, Items = { Instance }, FxOff = (the stand's WorkshopFx cleanup)? }
 local function clearStand(plot)
 	local s = shown[plot]
 	shown[plot] = nil
 	if s then
+		if s.FxOff then
+			s.FxOff()
+		end
 		for _, x in s.Items do
 			x:Destroy()
 		end
@@ -120,7 +126,8 @@ local function buildStand(plot, plr, rig)
 	local cap = WorkshopConfig.Cap(tier)
 	local lv = WorkshopConfig.Levels(plr:GetAttribute("Workshop"))
 	local quiet = quietPlot == plot
-	local key = string.format("%d:%d:%d,%d,%d:%s", plr.UserId, tier, math.min(lv.WingSize, cap), math.min(lv.TopSpeed, cap), math.min(lv.Glide, cap), tostring(quiet))
+	local fx = WorkshopFx.For(plr, tier, FXKit.calm(Kit.State()))
+	local key = string.format("%d:%d:%d,%d,%d:%s:%s", plr.UserId, tier, math.min(lv.WingSize, cap), math.min(lv.TopSpeed, cap), math.min(lv.Glide, cap), tostring(quiet), table.concat(fx, ","))
 	if shown[plot] and shown[plot].Key == key then
 		return
 	end
@@ -155,6 +162,17 @@ local function buildStand(plot, plr, rig)
 		m.Name = "StandWings" .. plot
 		m.Parent = standFolder()
 		table.insert(items, m)
+		-- the owner's unlocked effects as their worn wings show them at rest (Wing Aura, Mythic Plumage; the trail, burst
+		-- and halo are moments of flight). Mythic Plumage is a Highlight and few go round: the own stand's counts as the
+		-- own wing's, and another pen's stand shows none, so a stand never takes a slot from a player's worn wings.
+		local own, list = plr == lp, table.clone(fx)
+		local plume = table.find(list, "MythicPlumage")
+		if plume and not own then
+			table.remove(list, plume)
+		end
+		if #list > 0 then
+			shown[plot].FxOff = WorkshopFx.Apply(if own then lp.Character else m, m, list, WingMotion.Family(tier), WingsConfig.List[tier].Colors.Trail)
+		end
 	end
 	-- the quills' lit pips
 	local pivot = rig:GetPivot()
@@ -200,6 +218,13 @@ end
 
 local function myPlot()
 	return tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
+end
+
+-- the player at their own station: on the vent or where its sign's prompt reaches (WorldConfig.AtTrainStation)
+local function atStation()
+	local plot = myPlot()
+	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+	return WorldConfig.Plots[plot] ~= nil and root ~= nil and WorldConfig.AtTrainStation(plot, root.Position)
 end
 
 local function D(x, y, z)
@@ -705,7 +730,7 @@ local DEFS = { WingSize = makeDef("WingSize"), TopSpeed = makeDef("TopSpeed"), G
 ------------------------------------------------------------------------------------------------ API
 
 -- may this buy play at the station? The brief form's rules (Reduced Motion, AutoTest, the same stat within 25 s), read
--- before the window slides away, and the player at their own station in the hub
+-- before the window slides away, and the player at their own station in the hub (on the vent or at its sign)
 function WorkshopBeat.Allowed(stat)
 	local st = Kit.State()
 	if not (cine and KIND[stat] and st) or (UITheme.Motion and UITheme.Motion.reduced) then
@@ -718,8 +743,7 @@ function WorkshopBeat.Allowed(stat)
 	if (type(at) == "string" and at ~= "") or lp:GetAttribute("Training") == true then
 		return false
 	end
-	local spot = Kit.trainSpot()
-	if not spot or not Kit.near(spot) then
+	if not atStation() then
 		return false
 	end
 	local fresh = RunService:IsStudio() and lp:GetAttribute("QACineFresh") == true
@@ -772,22 +796,20 @@ local function livePoses(s)
 	}
 end
 
--- the Workshop window's live card (board v2-01): `hole` (a GuiObject, the card's see-through box) frames the pen's real
--- wing stand and the avatar beside it, every frame. Returns { Act(cue), Stop() }, or nil away from the own station or
--- in a scene (the window then shows its wings in a viewport). Cues: "look", "point", "lean" (held), "fist", "sigh".
-function WorkshopBeat.Live(hole)
-	local st = Kit.State()
-	local plot = myPlot()
-	local rig = rigOf(plot)
-	local char = lp.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local stand = holder and holder:FindFirstChild("StandWings" .. plot)
-	local Cam, BodyPose = liveMods()
-	local near = Kit.trainSpot()
-	if not (st and st.FlightState == "Hub" and not st.CineBusy and rig and root and hum and stand and Cam and BodyPose and WorldConfig.Plots[plot] and near and Kit.near(near)) then
-		return nil
+-- puts a live card's changes (avatar, camera, pose, signs) back, newest first: its Stop, or a build that threw half way,
+-- so a failed build cannot leave the player frozen
+local function putBack(undo)
+	for i = #undo, 1, -1 do
+		local ok, err = pcall(undo[i])
+		if not ok then
+			warn("[WorkshopBeat] live card cleanup: " .. tostring(err))
+		end
 	end
+	table.clear(undo)
+end
+
+-- builds the live card (WorkshopBeat.Live); each change goes on `undo` as it is made
+local function buildLive(hole, undo, st, plot, char, root, hum, stand, Cam, BodyPose)
 	-- the avatar on the vent, turned halfway to the stand
 	local spot = WorldConfig.TrainSpot(plot)
 	local f = Vector3.new(spot.LookVector.X, 0, spot.LookVector.Z).Unit
@@ -798,8 +820,18 @@ function WorkshopBeat.Live(hole)
 	local was = char:GetPivot()
 	local at = Vector3.new(spot.X, root.Position.Y, spot.Z)
 	char:PivotTo(CFrame.lookAt(at, at + face))
+	table.insert(undo, function()
+		if char.Parent and lp.Character == char then
+			char:PivotTo(was)
+		end
+	end)
 	local saved = { hum.WalkSpeed, hum.JumpPower, hum.JumpHeight }
 	hum.WalkSpeed, hum.JumpPower, hum.JumpHeight = 0, 0, 0
+	table.insert(undo, function()
+		if hum.Parent then
+			hum.WalkSpeed, hum.JumpPower, hum.JumpHeight = saved[1], saved[2], saved[3]
+		end
+	end)
 	local side = if frame:PointToObjectSpace(standAt).X > 0 then 1 else -1
 	local poses = livePoses(side)
 	-- the camera: the avatar's body and the middle of the stand's wings (big wings' tips may leave the hole, so the
@@ -832,9 +864,19 @@ function WorkshopBeat.Live(hole)
 		return from:Lerp(last, a), fov0 + (LIVE_FOV - fov0) * a
 	end
 	Cam.SetMode("Cutscene")
+	table.insert(undo, function()
+		Cam.SetMode("Default")
+	end)
 	Cam.SetCutsceneShot({ Focus = centre, Drive = view })
 	-- the body: blended between the cues after the Animator, every simulation step; the wings fold on the back
 	local brig = BodyPose.Bind(char)
+	table.insert(undo, function()
+		BodyPose.Release(brig)
+		st.BodyPosed = nil
+		if st.CineWings == "ride" then
+			st.CineWings = nil
+		end
+	end)
 	local cur = table.clone(BodyPose.Get("stand", brig))
 	local poseFrom, goal, p0, pd = table.clone(cur), poses.look, os.clock(), 0.4
 	st.BodyPosed, st.CineWings = true, "ride"
@@ -844,7 +886,13 @@ function WorkshopBeat.Live(hole)
 		BodyPose.Apply(brig, cur, 1)
 		BodyPose.Ground(brig)
 	end)
-	local quiet = quietSigns(plot)
+	table.insert(undo, function()
+		conn:Disconnect()
+	end)
+	table.insert(undo, quietSigns(plot))
+	if RunService:IsStudio() and lp:GetAttribute("QALiveFail") == true then -- QA: a build that throws with everything held
+		error("QALiveFail")
+	end
 	local live, token, stopped = {}, 0, false
 	local function to(p, secs)
 		poseFrom, goal, p0, pd = table.clone(cur), p, os.clock(), secs or 0.3
@@ -882,22 +930,34 @@ function WorkshopBeat.Live(hole)
 			return
 		end
 		stopped = true
-		conn:Disconnect()
-		quiet()
-		BodyPose.Release(brig)
-		st.BodyPosed = nil
-		if st.CineWings == "ride" then
-			st.CineWings = nil
-		end
-		Cam.SetMode("Default")
-		if hum.Parent then
-			hum.WalkSpeed, hum.JumpPower, hum.JumpHeight = saved[1], saved[2], saved[3]
-		end
-		if char.Parent and lp.Character == char then
-			char:PivotTo(was)
-		end
+		putBack(undo)
 	end
 	return live
+end
+
+-- the Workshop window's live card (board v2-01): `hole` (a GuiObject, the card's see-through box) frames the pen's real
+-- wing stand and the avatar beside it, every frame. Returns { Act(cue), Stop() }, or nil away from the own station (the
+-- vent or its sign), in a scene or when the build fails (the window then shows its wings in a viewport). Cues: "look",
+-- "point", "lean" (held), "fist", "sigh".
+function WorkshopBeat.Live(hole)
+	local st = Kit.State()
+	local plot = myPlot()
+	local char = lp.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local stand = holder and holder:FindFirstChild("StandWings" .. plot)
+	local Cam, BodyPose = liveMods()
+	if not (st and st.FlightState == "Hub" and not st.CineBusy and rigOf(plot) and root and hum and stand and Cam and BodyPose and atStation()) then
+		return nil
+	end
+	local undo = {}
+	local ok, live = pcall(buildLive, hole, undo, st, plot, char, root, hum, stand, Cam, BodyPose)
+	if ok then
+		return live
+	end
+	warn("[WorkshopBeat] live card: " .. tostring(live))
+	putBack(undo)
+	return nil
 end
 
 function WorkshopBeat.Install(c)
@@ -926,7 +986,7 @@ function WorkshopBeat.Install(c)
 		-- else the scene closed the window and Cinematics opens it again with Return (def.Reopen)
 	end)
 	-- the stands: at once for the own levels (the beat shows the new pip), every 2 s for everybody else
-	for _, a in { "Workshop", "EquippedWingTier", "AssignedPlotIndex" } do
+	for _, a in { "Workshop", "WorkshopFxOff", "EquippedWingTier", "AssignedPlotIndex" } do
 		lp:GetAttributeChangedSignal(a):Connect(syncStands)
 	end
 	task.spawn(function()

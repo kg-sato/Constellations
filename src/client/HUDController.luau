@@ -1231,6 +1231,13 @@ function HUDController.Start(ctx)
 		if lp:GetAttribute("DataLoaded") == true and secs > 0 then
 			showWelcome(secs)
 		end
+		-- Wing Workshop: Wing Power no longer adds reach by itself, it buys it at the station. A save with Wing Power and
+		-- no Workshop level (a veteran's, flying shorter since the change) hears so once a session until its first buy.
+		local p = ctxRef and ctxRef.State.Profile or {}
+		local w = if type(p.Workshop) == "table" then p.Workshop else nil
+		if w and p.TutorialDone == true and (tonumber(p.WingPower) or 0) > 0 and (w.WingSize or 0) + (w.TopSpeed or 0) + (w.Glide or 0) == 0 then
+			toast("Info", { Text = "Wing Power now buys Workshop upgrades!", Life = 6 }) -- longer wraps on a 20:9 phone
+		end
 	end)
 	while true do
 		task.wait(1)

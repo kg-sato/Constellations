@@ -439,6 +439,64 @@ local okAll, err = pcall(function()
 	end
 	check("world: every pen has its Wing Workshop (fan, feather, 5 stars, WingStand + WingMount, 3 gauges), +N sign and station sign with its prompt off", built)
 	check("world: the training station is decor (nothing collides), at most 26 parts a pen", decor and most <= 26, tostring(most))
+	-- Wing Workshop review I1 (2026-12-20): the station sign is the Workshop's door. It stands clear of the station's rig,
+	-- and every point its prompt reaches passes the upgrade beat's and the live card's gate (WorldConfig.AtTrainStation):
+	-- the Day-20 pens put the sign 24 studs from the vent, past the vent's 13.3-stud radius
+	local signOk, signWhy = type(WorldConfig.AtTrainStation) == "function" and type(WorldConfig.TrainSignPrompt) == "function", "no WorldConfig.AtTrainStation"
+	for i in (if signOk then WorldConfig.Plots else {}) do
+		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
+		local rig = m and m:FindFirstChild("TrainRig")
+		local at = m and m:FindFirstChild("TrainSignFace") and m.TrainSignFace:FindFirstChild("PromptAt")
+		local pr = at and at:FindFirstChild("Prompt")
+		if not (rig and at and pr) then
+			signOk, signWhy = false, "Plot_" .. i .. ": no TrainRig or sign prompt"
+			break
+		end
+		-- the sign's parts and the rig's as boxes in the plot's axes (the sign is square to them), apart in XZ
+		local pcf = WorldConfig.PlotCFrame(i)
+		local function box(parts)
+			local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+			for _, p in parts do
+				local cf = pcf:ToObjectSpace(p.CFrame)
+				for c = 0, 7 do
+					local v = cf * (p.Size / 2 * Vector3.new(if c % 2 == 0 then 1 else -1, if c % 4 < 2 then 1 else -1, if c < 4 then 1 else -1))
+					lo, hi = lo:Min(v), hi:Max(v)
+				end
+			end
+			return lo, hi
+		end
+		local signParts, rigParts = {}, {}
+		for _, d in m:GetChildren() do
+			if d:IsA("BasePart") and (string.sub(d.Name, 1, 9) == "TrainSign" or d.Name == "TrainAwning" or d.Name == "TrainValance") then
+				table.insert(signParts, d)
+			end
+		end
+		for _, d in rig:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(rigParts, d)
+			end
+		end
+		local sLo, sHi = box(signParts)
+		local rLo, rHi = box(rigParts)
+		local gx, gz = math.max(sLo.X - rHi.X, rLo.X - sHi.X, 0), math.max(sLo.Z - rHi.Z, rLo.Z - sHi.Z, 0)
+		local gap = math.sqrt(gx * gx + gz * gz)
+		-- the built prompt sits where WorldConfig puts it and reaches no further than Train.SignReach; its foot and 16
+		-- points on the edge of its reach (XZ) pass the gate
+		local reach = pr.MaxActivationDistance
+		local passed = if WorldConfig.AtTrainStation(i, at.WorldPosition) then 1 else 0
+		for k = 1, 16 do
+			local a = k * math.pi / 8
+			passed += if WorldConfig.AtTrainStation(i, at.WorldPosition + Vector3.new(math.cos(a) * reach, 1.6, math.sin(a) * reach)) then 1 else 0
+		end
+		local placed = (at.WorldPosition - WorldConfig.TrainSignPrompt(i)).Magnitude
+		signWhy = string.format("Plot_%d: %d sign and %d rig parts %.2f studs apart, prompt %.3f from TrainSignPrompt, reach %g (SignReach %g), %d/17 points open the beat",
+			i, #signParts, #rigParts, gap, placed, reach, WorldConfig.Train.SignReach, passed)
+		if #signParts < 12 or gap < 1 or placed > 0.05 or reach > WorldConfig.Train.SignReach or passed < 17 then
+			signOk = false
+			break
+		end
+	end
+	check("world: every station sign stands at least 1 stud clear of its rig, and everywhere its prompt reaches may play the Workshop's beat and live card", signOk, signWhy)
 	-- Fly & Save Pets (PetsConfig.RescueOffer): the rescue offer's rules. PetGachaServer's pure functions run here from
 	-- its Source with this gate's fresh Config and Shared (a stand-in `game` hands it tmp as ReplicatedStorage), so they
 	-- need no Play and no cached require can serve an old copy.
@@ -613,6 +671,8 @@ local okAll, err = pcall(function()
 	local attrs = {}
 	local buyer = { SetAttribute = function(_, k, v)
 		attrs[k] = v
+	end, GetAttribute = function(_, k)
+		return attrs[k]
 	end }
 	local cost1 = Workshop.Cost("WingSize", 1)
 	save.EquippedWingTier, save.Workshop, save.WingPower, save.WingPowerLifetime = 1, { WingSize = 0, TopSpeed = 0, Glide = 1 }, cost1 - 1, 5000
@@ -630,6 +690,14 @@ local okAll, err = pcall(function()
 	check("workshop: a good buy adds a level and takes its cost, not the lifetime; the Workshop attribute shows the levels", bought == true
 		and info.Stat == "WingSize" and info.Level == 1 and info.WingPower == 7 and save.Workshop.WingSize == 1 and save.WingPower == 7
 		and save.WingPowerLifetime == 5000 and attrs.Workshop == "1,0,1", tostring(attrs.Workshop))
+	save.WingPower = cost1 + 7 -- enough for Wing Size 1 again: only the flight state can refuse it (review M1)
+	save.Workshop.WingSize = 0
+	attrs.ActiveState = "Flying"
+	local flyOk, flying = acts.WorkshopBuy(buyer, { Stat = "WingSize" })
+	attrs.ActiveState = nil
+	check("workshop: a buy outside the hub is refused (why = state), nothing spent (a Wing Size level re-attaches the wings)",
+		flyOk == false and flying.why == "state" and save.WingPower == cost1 + 7 and save.Workshop.WingSize == 0, tostring(flying.why))
+	save.WingPower, save.Workshop.WingSize = 7, 1
 	save.Workshop.TopSpeed = 1 -- 3 levels in all: Feather Trail is unlocked, Wing Aura (18) is not
 	local fxBad = acts.WorkshopFx(buyer, { Id = "Nope", On = false }) or acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = "off" })
 		or acts.WorkshopFx(buyer, { Id = "WingAura", On = false })
