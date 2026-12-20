@@ -46,6 +46,7 @@ return {
 	Receipts = {},
 	ReceiptOrder = {},
 	SaveAllCredits = 0, -- paid "Save All 3" (ShopConfig SaveAllThree) not used yet: each makes one landing save all 3 pets
+	Landings = 0, -- 2026-12-19: rescue landings so far; the first three play the whole after-fall scene, later ones may skip it
 
 	-- progression
 	ClaimedMilestones = {}, -- [zoneId as string] = true (first-time breakthroughs)

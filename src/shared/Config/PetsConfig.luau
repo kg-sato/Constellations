@@ -201,16 +201,15 @@ PetsConfig.RevealStyle = "Wake"
 PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, PerExtraPet = 0, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7 }, SecretBlack = 0.8 }
 
 -- Fly & Save Pets (owner, 2026-12-18): a landing no longer hands its pets out. The server rolls three, shows them as
--- masked silhouettes (a size and a teaser "1 in N", nothing that names the pet) and saves only the ones the player
+-- masked wind jars (the pet's species, size and rarity tier, no odds or variant) and saves only the ones the player
 -- rescues: PetGachaServer.OfferLanding, HubAction "ChooseRescue", docs/CONTRACTS.md section 13. false = a landing rolls
 -- and saves its pets as before.
 PetsConfig.StarterPet = "BalloonPiglet" -- every new profile's first landing gives it (FlightServer); gifts skip it
 PetsConfig.RescueOffer = true
--- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing (the fall and the wake-up
--- play inside it). TeaserMin..TeaserMax: the share of the shown "1 in N" (LuckMath.ShownOneIn) a silhouette's teaser
--- stops at. CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets
--- that ran away.
-PetsConfig.Rescue = { Slots = 3, Seconds = 30, TeaserMin = 0.35, TeaserMax = 0.70, CallBack = 20 } -- Day 20: 20 (was 8): the reveal plays inside it
+-- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the after-fall scene's
+-- 8.7 s before the jars play inside it (2026-12-19: 39, was 30, so the pick itself keeps its 30 s fuse). CallBack:
+-- seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away.
+PetsConfig.Rescue = { Slots = 3, Seconds = 39, CallBack = 20 } -- Day 20: CallBack 20 (was 8): the reveal plays inside it
 
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,

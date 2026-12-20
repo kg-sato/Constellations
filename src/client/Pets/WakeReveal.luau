@@ -1,104 +1,68 @@
 --!strict
--- WakeReveal (Day 10, owner: "a longer fall, 3 sec, and then the user fades / wakes up and is surrounded by the pets ...
--- humanized / animated so that it feels natural"): the landing as one scene. The player tumbles out of the sky, it goes
--- black in the clouds, and they wake up lying in a themed place (Pets/WakeSets) with the new pets leaning over them:
--- first through their own eyes (lids, blur), then the camera pulls out while the body sits up, looks round, stands and
--- greets the rarest pet. CutsceneClient owns the token, the summary and the way home; it calls Step(dt) in its render
--- step and runs Run() for the beats. docs/DAY10_PLAN.md sections G.4 and I have the tables.
--- Set space: origin = where the player lies, -Z = the head, the pets and the background, +X = camera right.
--- The clock `t` starts again in each phase: "fall" (from the end of the stall), "black", "wake" (the eyes open), "end".
--- Day 23 (owner's storyboards fall-dive, rescue-choice, rescue-save and rescue-runaway in docs/storyboards/3-landing.json;
--- the Wing Forge's admire sequence is the standard): the body acts, the camera follows the acting, and each fact shows
--- on its own beat beside what it is about. The fall: the empty wing-tip bar, a gasp and three weak flaps, the dive, half a
--- turn round the body, eyes shut, the whoomp, black. The choice: over the player's shoulder; the bubbles rise, the head
--- turns to the hovered one, a pick points at it, the save is a nod and a crouch. The save: crouch, leap, pop, a mid-air
--- hug, set down, "SAVED!". The runaway: a grey pop, its real odds, a reach after it, a look back, CALL THEM BACK by the
--- hand. Reduced Motion keeps the calm path (no gestures, no camera moves of its own).
+-- WakeReveal (2026-12-19, the after-fall remake from the owner's storyboards qa/canvas/10-motion-storyboards/v2-01 to
+-- v2-10; owner: "make sure that the main cutscene when you fall is a little better made, the current one still doesnt
+-- have the plotpoints we talked about"): the landing told as one story. Out of stamina, the player hangs in the air;
+-- Aeolus the storm god looms out of his cloud behind them, puffs up and blows them out of the sky, and his three wind
+-- jars tumble after them. The wings fail and shed feathers, the body flails, grabs at a jar and misses, and belly-flops
+-- into a pile of the section's soft cover at the crash site (Pets/WakeSets); the jars thud down round it one by one.
+-- Dazed, the player sits up, hears the jars rattle and kneels by them: the pick (Pets/WindJars: each jar's cracks glow
+-- its pet's real rarity colour, the pressure in the jars is the fuse). The picked jar's cork is tugged out, scaled by
+-- its rarity (one tug for a Common, a held breath and a gold pillar for a Legendary, now and then a fake-out whose glow
+-- climbs past the true colour and settles back before the pop), its wind spouts the pet out, and its name, odds and
+-- size come up one by one beside it. The other jars blow their own corks and whisk their pets away (CALL THEM BACK by
+-- the raised hand), the saved pet runs into a hug while the run's money and distance count up, and the jar's wind
+-- turns into the tailwind that lifts the player home under a wind wipe.
+-- The owner's standard (the Wing Forge's admire sequence): the body acts and looks, the camera follows the acting, the
+-- facts come one by one on their beats. Reduced Motion keeps the story with cuts and still shots: no shake, flash,
+-- hitstop, push or orbit of its own.
+-- CutsceneClient owns the token, the offer's result, the purchase and the way home: it calls Step(dt) in its render
+-- step and Pose() in PreSimulation, and runs Run(), which returns under the full wind wipe (then ReturnToHub).
+-- Set space (WakeSets): origin = the crash pile, -Z away from the camera, +X the jars' side. The fall frame (off()):
+-- the stall's own heading, -Z ahead, +Z back toward Aeolus.
+-- Time: seconds from the end of FlightClient's 0.3 s stall, so each beat in B is its board time - 0.3.
+-- Landings 1 to 3 (offer.Landing) play whole; from the 4th a skip sign takes the storm to the pick, the uncork to its
+-- end frame and the greeting home. The pick never skips, and the whisk-away and its CALL BACK always play.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Config = ReplicatedStorage:WaitForChild("Config")
 local PetsConfig = require(Config:WaitForChild("PetsConfig") :: ModuleScript) :: any
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig") :: ModuleScript) :: any
 local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath") :: ModuleScript) :: any
+local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
-local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
-local RevealUI = require(Client:WaitForChild("UI"):WaitForChild("RevealUI") :: ModuleScript) :: any
-local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
-local RescueCages = require((script.Parent :: Instance):WaitForChild("RescueCages", 10) :: ModuleScript) :: any
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
+local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
+local WindJars = require((script.Parent :: Instance):WaitForChild("WindJars", 10) :: ModuleScript) :: any
+local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
+local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
 local SizeBeat = require((script.Parent :: Instance):WaitForChild("SizeBeat", 10) :: ModuleScript) :: any
-local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 
 local M = {}
 
 local rad, sin, cos, exp, clamp, PI = math.rad, math.sin, math.cos, math.exp, math.clamp, math.pi
-local UP, BLACK, WHITE = Vector3.yAxis, Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 205, 90)
-local SIDE = rad(62) -- the two-shot and the pet shots look from this far round to the side
--- the eyes: seconds since they open -> lids (0 shut, 1 gone), blur, brightness. Two soft dips, never a flicker.
-local LIDS = { { 0, 0 }, { 0.4, 0.3 }, { 0.65, 0.12 }, { 1.1, 0.62 }, { 1.25, 0.42 }, { 1.7, 1 }, { 1.86, 1 }, { 1.98, 0 }, { 2.04, 0 }, { 2.24, 1 } }
-local BLUR = { { 0, 24 }, { 0.4, 20 }, { 0.65, 22 }, { 1.1, 10 }, { 1.7, 2 }, { 2, 0 } }
-local TINT = { { 0, 0.15 }, { 0.65, 0.12 }, { 1.1, 0.06 }, { 1.7, 0 } }
-local LIDS_CALM = { { 0, 0 }, { 1.2, 1 }, { 1.86, 1 }, { 1.98, 0 }, { 2.04, 0 }, { 2.24, 1 } }
-local BLUR_CALM = { { 0, 16 }, { 1.5, 0 } }
-local CUT = 2 -- the blink: under it the view goes from the player's eyes to the camera
-local okIds, UIAssetIds = pcall(function()
-	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript) :: any
-end)
-local function tex(name: string): string?
-	return if okIds and type(UIAssetIds) == "table" then UIAssetIds[name] else nil
-end
+-- the boards' lenses (mm) as vertical fields of view
+local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
+-- the beats up to the pick (v2-01 to v2-04), scene seconds
+local B = { looms = 0, puff = 0.7, blow = 1.1, jars = 1.45, wingsFail = 1.9, flail = 2.5, grab = 3.2, rush = 3.8, belly = 4.4,
+	impact = 4.75, jar1 = 5.0, jar2 = 5.3, jar3 = 5.6, sitUp = 5.9, listen = 6.7, gaze = 7.2, pick = 8.4 }
+local KNEEL = Vector3.new(-1.2, 0, 6.4) -- where the player kneels for the pick (set space): the left end of the jars' arc
+local DROP = 34 -- studs over the pile when the picture cuts to the crash site
+local WHISK, GREET, HOME = 2.2, 3.0, 1.6 -- the whisk-away (unpaid), the greeting, the tailwind to the full wipe
 
--- Day 23: the acting's poses (degrees; Neck / Waist Y + turns the head to the hero's left, X - tilts it down; RootDrop 0..1
--- lowers the hips). Added to BodyPose's table at run time, as Cine/Scenes adds the Wing Forge's, so BodyPose stays as it is.
-do
-	local function D(x: number, y: number?, z: number?): Vector3
-		return Vector3.new(rad(x), rad(y or 0), rad(z or 0))
-	end
-	local P = BodyPose.POSES
-	-- the fall: the stare at the empty bar, the gasp looking down, the glance down over the shoulder
-	P.fallLookBar = { Waist = D(-6, 16), Neck = D(-14, 58, 8), LArm = D(25, 0, -62), RArm = D(30, 0, 58), LElbow = D(25), RElbow = D(30),
-		LLeg = D(14, 0, -8), RLeg = D(-6, 0, 8), LKnee = D(-18), RKnee = D(-30) }
-	P.fallLookDown = { Waist = D(-15), Neck = D(-40), LArm = D(110, 0, -60), RArm = D(120, 0, 55), LElbow = D(30), RElbow = D(25),
-		LLeg = D(30, 0, -15), RLeg = D(-5, 0, 12), LKnee = D(-45), RKnee = D(-20) }
-	P.fallGlance = { Waist = D(-6, 25), Neck = D(18, 72, -10), LArm = D(-25, 0, -70), RArm = D(95, 0, 40), LElbow = D(15), RElbow = D(35),
-		LLeg = D(45, 0, -14), RLeg = D(30, 0, 16), LKnee = D(-35), RKnee = D(-55) }
-	-- the choice: startled back from the rising bubbles, the point at a pick, set to go
-	P.stepBack = { Root = D(6), Waist = D(12), Neck = D(10), LArm = D(40, 0, -12), RArm = D(40, 0, 12), LElbow = D(60), RElbow = D(60),
-		LKnee = D(-12), RKnee = D(-12) }
-	P.pointAt = { Root = D(-4), Waist = D(-6), Neck = D(-4), LArm = D(8, 0, -14), RArm = D(85, 0, 8), LElbow = D(18), RElbow = D(5),
-		LKnee = D(-6), RKnee = D(-4) }
-	P.ready = { Root = D(-6), RootDrop = Vector3.new(0.12, 0, 0), Waist = D(-8), Neck = D(-10), LArm = D(25, 0, -18), RArm = D(25, 0, 18),
-		LElbow = D(45), RElbow = D(45), LLeg = D(15, 0, -6), RLeg = D(15, 0, 6), LKnee = D(-28), RKnee = D(-28) }
-	-- the save: both hands up at the bubble, the hug, kneeling to set the pet down
-	P.leapReach = { Root = D(-8), Waist = D(8), Neck = D(14), LArm = D(150, 0, -14), RArm = D(150, 0, 14), LElbow = D(8), RElbow = D(8),
-		LLeg = D(-20, 0, -6), RLeg = D(10, 0, 6), LKnee = D(-35), RKnee = D(-60) }
-	P.hug = { Root = D(4), Waist = D(-8), Neck = D(-18), LArm = D(70, 0, 25), RArm = D(70, 0, -25), LElbow = D(85), RElbow = D(85),
-		LLeg = D(25, 0, -8), RLeg = D(10, 0, 8), LKnee = D(-40), RKnee = D(-25) }
-	P.setDown = { Root = D(-10), RootDrop = Vector3.new(0.5, 0, 0), Waist = D(-25), Neck = D(-20), LArm = D(60, 0, -15), RArm = D(60, 0, 15),
-		LElbow = D(30), RElbow = D(30), LLeg = D(-5, 0, -6), RLeg = D(75, 0, 6), LKnee = D(-100), RKnee = D(-95) }
-	-- the runaway: the reach after it, then the hand drops
-	P.reachAfter = { Root = D(-6), Waist = D(-8, -10), Neck = D(-8, -10), LArm = D(10, 0, -12), RArm = D(80, 0, 20), LElbow = D(20), RElbow = D(10),
-		LLeg = D(-12, 0, -6), RLeg = D(22, 0, 6), LKnee = D(-8), RKnee = D(-22) }
-	P.handDrop = { Root = D(2), Waist = D(-6), Neck = D(-22), LArm = D(2, 0, -6), RArm = D(6, 0, 6), LElbow = D(8), RElbow = D(10),
-		LKnee = D(-5), RKnee = D(-5) }
+-- the rarity a tier stands for
+local byTier: { [number]: any } = {}
+for name, r in PetsConfig.Rarities do
+	byTier[r.Tier] = { name = name, r = r }
 end
-
--- spot = where it leans over the lying player, stand = where it greets them (set space); side = left or right of the rarest
-export type Pet = { data: any, model: Model, ext: Vector3, len: number, side: number, spot: Vector3, stand: Vector3, rar: any }
-export type Env = {
-	state: any, pvc: any, stage: any, camera: any, fc: any, ui: (string, ...any) -> (), direct: boolean, reduced: boolean,
-	from: Vector3, spot: CFrame, band: () -> (number, number), mark: (string) -> (),
-	wait: (seconds: number, stop: any?) -> boolean, -- false = another reveal has taken over
-	hold: number, skipped: () -> boolean, clearSkip: () -> (), light: (rarity: any?, seconds: number) -> (),
-	-- Day 20 (Fly & Save Pets): result = the rescue offer's result once the server has sent it (nil until then); choose
-	-- sends the pick (slots as strings); buy opens the Save All 3 purchase; auto = QA / AutoSkip picks by itself
-	result: (runId: string) -> any?, choose: (runId: string, slots: { string }) -> (), buy: () -> (), auto: () -> boolean,
-}
+local function rarityOf(tier: number): (string, any)
+	local e = byTier[math.floor(tier)] or byTier[1]
+	return e.name, e.r
+end
 
 local function smooth(x: number): number
 	x = clamp(x, 0, 1)
@@ -111,36 +75,77 @@ local function outBack(x: number): number -- a little past the goal and back
 	x = clamp(x, 0, 1) - 1
 	return 1 + 2 * x * x * x + x * x
 end
-local function track(keys: { { number } }, t: number): number
-	local a = keys[1]
-	for _, b in keys do
-		if t < b[1] then
-			return a[2] + (b[2] - a[2]) * smooth((t - a[1]) / (b[1] - a[1]))
-		end
-		a = b
-	end
-	return a[2]
-end
--- studs fallen after t seconds: toward 60 a second, 128 at 3 s
-local function fallen(t: number): number
-	return 60 * (t - 0.9 * (1 - exp(-t / 0.9)))
-end
--- the body in the fall: from the stall's 35 degrees back to flat on the back, with a wobble; half a turn, no somersaults.
--- Day 23: it turns on from yaw0, the stall's own heading (it swung round to the world's -Z before)
-local function tumble(t: number, calm: boolean, yaw0: number): CFrame
-	if calm then
-		return CFrame.Angles(0, yaw0, 0) * CFrame.Angles(rad(90), 0, rad(5) * sin(t * 1.3))
-	end
-	local back = rad(35 + 55 * smooth((t - 0.35) / 0.95))
-	local roll = rad(15) * sin(t * 2.3) * exp(-t * 0.5) + rad(8) * sin(t * 3.8)
-	return CFrame.Angles(0, yaw0 + rad(20) * t, 0) * CFrame.Angles(back + rad(6) * sin(t * 5.1), 0, roll)
+-- studs fallen after s seconds: toward 60 a second
+local function fallen(s: number): number
+	return 60 * (s - 0.9 * (1 - exp(-s / 0.9)))
 end
 
+-- the uncork by the picked jar's tier (boards v2-06a/b/c), seconds from UNCORK: tugs = the pulls on the cork, hold = the
+-- held breath, spill = a Legendary's light spilling from the cracks, climb / stall / settle = a fake-out (the glow climbs
+-- to the next tier's colour, stalls, settles back to the true one before the pop), pop, spout = the wind throws the pet
+-- out, name, odds (slam = the number lands), size, done = all facts in. lens = the two-shot's push (mm-free fov) to the pop.
+local function planFor(tier: number, fake: boolean, build: number, extra: number): any
+	local p: any
+	if tier >= 5 then
+		p = if fake then { spill = 0, tugs = { 0.6 }, climb = 1.2, stall = 1.9, settle = 2.5, pop = 2.9, spout = 3.5, name = 4.4, odds = 4.9, slam = 5.55, size = 5.8, done = 6.2, lens = { MM[65], MM[85] } }
+			else { spill = 0, tugs = { 0.6 }, hold = 1.2, pop = 1.8, spout = 2.4, name = 3.3, odds = 3.8, slam = 4.45, size = 4.7, done = 5.1, lens = { MM[50], MM[65] } }
+	elseif tier == 4 then
+		p = { tugs = { 0, 0.5 }, hold = 1.1, pop = 1.7, spout = 2.05, name = 2.8, odds = 3.25, slam = 3.78, size = 4.0, done = 4.4, lens = { MM[50], MM[65] } }
+	elseif tier == 3 then
+		p = { tugs = { 0, 0.5 }, pop = 1.1, spout = 1.45, name = 2.2, odds = 2.65, slam = 3.18, size = 3.4, done = 3.8, lens = { MM[50], MM[50] } }
+	else
+		p = { tugs = { 0 }, pop = 0.6, spout = 0.9, name = 1.4, odds = 1.8, slam = 2.04, size = 2.2, done = 2.5, lens = { MM[50], MM[50] } }
+	end
+	if fake and tier < 5 then -- Rare and Epic: the fake-out takes the held breath's place
+		local at = p.hold or p.pop
+		local shift = at + 1.7 - p.pop
+		p.hold = nil
+		p.climb, p.stall, p.settle = at, at + 0.7, at + 1.3
+		for _, k in { "pop", "spout", "name", "odds", "slam", "size", "done" } do
+			p[k] += shift
+		end
+		p.lens = { MM[65], MM[85] }
+	end
+	if build > 0 then -- Mythic and up: the RevealBeats set piece builds over the count and plays out after it lands
+		p.slam = p.odds + math.max(p.slam - p.odds, build)
+		p.size = p.slam + math.max(0.25, extra - 0.4)
+		p.done = p.slam + math.max(0.65, extra)
+	end
+	return p
+end
+
+-- about one landing in four of Rare to Legendary fakes out, the same for a run every time (Studio: QA_FakeOut forces it)
+local function fakeOut(runId: string, tier: number): boolean
+	if tier < 3 or tier > 5 then
+		return false
+	end
+	if RunService:IsStudio() then
+		local qa = Players.LocalPlayer:GetAttribute("QA_FakeOut")
+		if type(qa) == "boolean" then
+			return qa
+		end
+	end
+	local h = 0
+	for i = 1, #runId do
+		h = (h * 31 + string.byte(runId, i)) % 1000003
+	end
+	return h % 4 == 0
+end
+
+export type Pet = { data: any, model: Model, ext: Vector3, len: number, slot: number, rar: any, fly: any?, hidden: boolean }
+export type Env = {
+	state: any, pvc: any, stage: any, camera: any, fc: any, ui: (string, ...any) -> (), direct: boolean, reduced: boolean,
+	from: Vector3, spot: CFrame, band: () -> (number, number), mark: (string) -> (),
+	wait: (seconds: number, stop: any?) -> boolean, -- false = another reveal has taken over
+	hold: number, skipped: () -> boolean, clearSkip: () -> (), light: (rarity: any?, seconds: number) -> (),
+	-- result = the rescue offer's result once the server has sent it (nil until then); choose sends the pick (slots as
+	-- strings); buy opens the Save All 3 purchase (CALL THEM BACK); auto = the AutoTest flight picks by itself
+	result: (runId: string) -> any?, choose: (runId: string, slots: { string }) -> (), buy: () -> (), auto: () -> boolean,
+}
+
 function M.New(env: Env): any
-	local cfg = PetsConfig.Wake
 	local State, calm, set = env.state, env.reduced, env.spot
-	-- Day 23: Studio QA seam (tools/save_shots.py): QATap "skip" is the player's skip inside this scene, on the client's own
-	-- clock (the reveal's skip is a tap anywhere now, which the plugin cannot send in time)
+	-- Studio QA seam (tools/save_shots.py): QATap "skip" is the player's skip, on the client's own clock
 	local qaSkipped = false
 	if RunService:IsStudio() then
 		local skipped, clearSkip = env.skipped, env.clearSkip
@@ -152,1917 +157,2174 @@ function M.New(env: Env): any
 			clearSkip()
 		end
 	end
-	local toWorld = set:VectorToWorldSpace(Vector3.zAxis)
 	local char = Players.LocalPlayer.Character :: Model
 	local root = char:FindFirstChild("HumanoidRootPart") :: BasePart
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local rig = BodyPose.Bind(char)
 	local standY = (if hum and hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + root.Size.Y / 2
-	local W: any = { Yaw = math.atan2(toWorld.X, toWorld.Z), Reach = 4, Tall = 5, Pets = 0, Focus = set * Vector3.new(0, 2.5, 1), Phase = "fall",
-		R0 = root.CFrame.Rotation, Fog = Color3.fromRGB(225, 235, 250) }
-	local pets: { Pet } = {} -- rarest first
+	local W: any = { Phase = "storm" }
 	local t, total = 0, 0
-	local pos = env.from
-	local turn, turnFrom, turnTo, turnT, turnDur = 0, 0, 0, 1, 1 -- radians the body has turned since it lay down
-	local zoneId = 1
 	local dead = false
-	-- Day 23: the fall's own frame, the stall's heading; off() is an offset in it (the fall's shots were made for yaw 0)
-	local r0 = W.R0.LookVector * Vector3.new(1, 0, 1)
+	local R0 = root.CFrame.Rotation
+	local r0 = R0.LookVector * Vector3.new(1, 0, 1)
 	local yaw0 = if r0.Magnitude > 0.1 then math.atan2(-r0.X, -r0.Z) else 0
 	local fallRot = CFrame.Angles(0, yaw0, 0)
 	local function off(x: number, y: number, z: number): Vector3
-		return fallRot * Vector3.new(x, y, z)
+		return env.from + fallRot * Vector3.new(x, y, z)
 	end
-	local bodyCF = root.CFrame -- the body this frame (Step)
-	-- Day 23: the gaze. gazeFn() = the set-space point the head turns to (nil: none); leanGoal 0..1 leans the body in;
-	-- gY, gP, gL = the eased head yaw, pitch and lean; nodAt, glanceAt = when the nod and the glance down began (total)
-	local gazeFn: (() -> Vector3?)? = nil
-	local leanGoal, gY, gP, gL = 0, 0, 0, 0
-	local nodAt, glanceAt = -math.huge, -math.huge
-	-- Day 23 (rescue-save): the freed pet in the player's arms (Step carries it with the body); from = where it left its bubble
-	local carry: { p: Pet, at: number, from: CFrame }? = nil
-
+	local function at(v: Vector3): Vector3
+		return set * v
+	end
 	local function sfx(key: string, opts: any?)
 		State.PlaySfx(key, opts)
 	end
-	local function at(x: number, y: number, z: number): Vector3
-		return set * Vector3.new(x, y, z)
-	end
+	local kZoom, kGlow, kLift = {}, {}, {} -- UITheme.animate keeps one running tween per key
 
-	-- cues: things that happen once, when the phase's clock passes their time --------------------------------------------
+	-- cues: things that happen once, when the phase's clock passes their time ----------------------------------------------
 	local cues: { { any } } = {}
-	local function run(list: { { any } }, from: number)
-		cues = {}
-		for _, c in list do
-			if c[1] >= from then
-				table.insert(cues, c)
-			end
-		end
-		table.sort(cues, function(a, b)
-			return a[1] < b[1]
+	local function sortCues()
+		table.sort(cues, function(a: { any }, b: { any }): boolean
+			return (a[1] :: number) < (b[1] :: number)
 		end)
 	end
-
-	local function cue(when: number, fn: () -> ()) -- Day 23: one more cue on the running list
+	local function run(list: { { any } })
+		cues = table.clone(list)
+		sortCues()
+	end
+	local function cue(when: number, fn: () -> ())
 		table.insert(cues, { when, fn })
-		table.sort(cues, function(a, b)
-			return a[1] < b[1]
-		end)
+		sortCues()
 	end
 
-	-- the body ------------------------------------------------------------------------------------------------------------
-	local from: any, cur: any, goal: any = {}, table.clone(BodyPose.Get("fallGasp", rig)), BodyPose.Get("fallGasp", rig)
+	-- the body ---------------------------------------------------------------------------------------------------------------
+	local from: any, cur: any, goal: any = {}, table.clone(BodyPose.Get("lookBackGust", rig)), BodyPose.Get("lookBackGust", rig)
 	local pT, pDur, pEase = 1, 1, smooth
 	local add: any = {}
 	local function pose(name: string, seconds: number, ease: ((number) -> number)?)
 		from, goal = table.clone(cur), BodyPose.Get(name, rig)
-		pT, pDur, pEase = 0, seconds, if calm then smooth else ease or smooth
+		pT, pDur, pEase = 0, math.max(seconds, 0.01), if calm then smooth else ease or smooth
+	end
+	-- where the body is: "sky" in the storm, "drop" over the crash site, "crash" in the pile, "ground" sitting, kneeling,
+	-- standing (standAt = set space, y = the ground under it; turn 0 faces the camera, +Z)
+	local mode = "sky"
+	local standAt, lift = Vector3.zero, 0
+	local turn, turnFrom, turnTo, turnT, turnDur = 0, 0, 0, 1, 1
+	local hopFrom, hopTo, hopAt, hopDur, hopH = Vector3.zero, Vector3.zero, -1, 1, 0
+	local blendFrom: CFrame?, blendT, blendDur = nil, 1, 1
+	local bodyCF = root.CFrame
+	local function setMode(m: string, seconds: number)
+		mode = m
+		blendFrom, blendT, blendDur = if seconds > 0 then bodyCF else nil, 0, math.max(seconds, 0.01)
 	end
 	local function turnTowards(a: number, seconds: number)
-		turnFrom, turnTo, turnT, turnDur = turn, a, 0, seconds
+		turnFrom, turnTo, turnT, turnDur = turn, a, 0, math.max(seconds, 0.01)
 	end
-	-- Day 22 (owner: "where is the saving aspect?"): the save's leaps. standAt = where the body stands (set space, on the
-	-- grass); hop() throws it there in an arc over `secs` of the phase clock, `h` studs high at the top
-	local standAt = Vector3.zero
-	local hopFrom, hopTo, hopAt, hopDur, hopH = Vector3.zero, Vector3.zero, -1, 1, 0
-	local function hop(to: Vector3, secs: number, h: number)
-		hopFrom, hopTo, hopAt, hopDur, hopH = standAt, to, t, secs, h
+	local function faceDir(dx: number, dz: number, seconds: number) -- turn the shortest way to face (dx, dz), set space
+		local want = math.atan2(-dx, -dz) - PI
+		turnTowards(turn + ((want - turn + PI) % (2 * PI) - PI), seconds)
+	end
+	local function hop(to: Vector3, seconds: number, h: number)
+		hopFrom, hopTo, hopAt, hopDur, hopH = standAt, to, total, seconds, h
 		standAt = to
 	end
-	local function faceDir(dx: number, dz: number, secs: number) -- turn the shortest way to face (dx, dz), set space
-		local want = math.atan2(-dx, -dz) - PI
-		turnTowards(turn + ((want - turn + PI) % (2 * PI) - PI), secs)
-	end
-	-- Day 23: a held pet goes onto the grass in front of the player (a skip mid-hug, the end)
-	local function dropCarry()
-		local c = carry
-		carry = nil
-		if c then
-			local spot = set:PointToObjectSpace((bodyCF * CFrame.new(0, 0, -(0.9 + 0.5 * c.p.len))).Position)
-			env.pvc.MoveRevealPet(c.p.model, set * CFrame.lookAt(Vector3.new(spot.X, 0, spot.Z), Vector3.new(standAt.X, 0, standAt.Z + 0.01)), false)
+	local function place(to: Vector3, face: Vector3?) -- a cut: the body is there at once
+		standAt, hopAt = to, -1
+		if face then
+			faceDir(face.X - to.X, face.Z - to.Z, 0)
+			turn = turnTo
+			turnT = turnDur
 		end
+		setMode("ground", 0)
 	end
-	-- Day 23: the right hand on screen (0..1), for CALL THEM BACK beside it
-	local function handAt(): Vector2?
-		local cam = workspace.CurrentCamera
-		local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
-		if not (cam and hand and hand:IsA("BasePart")) then
-			return nil
-		end
-		local q, on = cam:WorldToViewportPoint(hand.Position)
-		local vp = cam.ViewportSize
-		if not on or vp.X <= 0 then
-			return nil
-		end
-		local top, bottom = env.band()
-		local lo = math.max(0.45, top + 0.1)
-		return Vector2.new(clamp(q.X / vp.X + 0.12, 0.6, 0.86), clamp(q.Y / vp.Y, lo, math.max(lo, bottom - 0.1)))
-	end
-	local shakeAt, strokeAt, waveAt = math.huge, math.huge, math.huge
-	-- the small moving layers on top of the pose: flailing, streaming limbs, breath, weight, the groggy head, the hand
+	-- the moving layers on the pose: the storm's flailing, the crash's twitches, breath, the head's gaze, the wave
+	local twitchAt: { [string]: number } = {}
+	local waveAt = math.huge
+	local gazeFn: (() -> Vector3?)? = nil
+	local gY, gP = 0, 0
 	local function layers()
 		table.clear(add)
 		local R = rad(1)
-		if W.Phase == "fall" then
-			if calm then
-				return
+		if calm then
+			return
+		end
+		if mode == "sky" or mode == "drop" then
+			local k = if t < B.blow then 0.3 elseif t < B.wingsFail then 0.6 else 1
+			local a, l = sin(2 * PI * 2.6 * total), sin(2 * PI * 2.1 * total)
+			add.LArm = Vector3.new(40 * a, 0, 18 * sin(2 * PI * 1.7 * total)) * R * k
+			add.RArm = Vector3.new(-40 * a, 0, -18 * sin(2 * PI * 1.5 * total + 1)) * R * k
+			add.LLeg, add.RLeg = Vector3.new(-30 * l * R * k, 0, 0), Vector3.new(30 * l * R * k, 0, 0)
+			add.Neck = Vector3.new(8 * sin(2 * PI * 1.2 * total), 14 * sin(2 * PI * 0.8 * total), 0) * R * k
+		elseif mode == "crash" then
+			local legs, arm, head = total - (twitchAt.legs or -9), total - (twitchAt.arm or -9), total - (twitchAt.head or -9)
+			if legs >= 0 and legs < 0.35 then -- the first jar: the legs flinch
+				local s = sin(PI * legs / 0.35)
+				add.LLeg, add.RLeg = Vector3.new(-35 * s * R, 0, 0), Vector3.new(25 * s * R, 0, 0)
+				add.LKnee, add.RKnee = Vector3.new(-40 * s * R, 0, 0), Vector3.new(-30 * s * R, 0, 0)
 			end
-			if t < 1.3 then
-				local k = if t < 0.35 then 0.5 * smooth(t / 0.35) else 1 - 0.75 * (t - 0.35) / 0.95
-				local a, l, kn = sin(2 * PI * 2.2 * t), sin(2 * PI * 1.8 * t), sin(2 * PI * 1.8 * t + PI / 2)
-				add.LArm = Vector3.new(55 * a, 0, 15 * sin(2 * PI * 1.4 * t)) * R * k
-				add.RArm = Vector3.new(-55 * a, 0, -15 * sin(2 * PI * 1.4 * t + 1)) * R * k
-				add.LLeg, add.RLeg = Vector3.new(-35 * l * R * k, 0, 0), Vector3.new(35 * l * R * k, 0, 0)
-				add.LKnee, add.RKnee = Vector3.new(-15 * (1 + kn) * R * k, 0, 0), Vector3.new(-15 * (1 - kn) * R * k, 0, 0)
-				add.Neck = Vector3.new(10 * sin(2 * PI * 1.1 * t), 20 * sin(2 * PI * 0.7 * t), 0) * R * k
-				add.Waist = Vector3.new(8 * sin(2 * PI * 1.3 * t) * R * k, 0, 0)
-			else
-				for i, l in { "LArm", "RArm", "LLeg", "RLeg" } do
-					add[l] = Vector3.new(4 * sin(9 * t + i * 1.7), 0, 2 * sin(7 * t + i)) * R
-				end
+			if arm >= 0 and arm < 0.6 then -- the second: a hand pops out of the pile and flops
+				add.RArm = Vector3.new(-70 * sin(PI * math.min(arm / 0.25, 1)) * (1 - smooth((arm - 0.3) / 0.3)) * R, 0, 40 * R * sin(PI * arm / 0.6))
 			end
-		elseif goal == BodyPose.Get("lie", rig) then
-			add.Waist = Vector3.new(1.5 * R * sin(2 * PI * 0.25 * total), 0, 0)
-		elseif not calm then
+			if head >= 0 and head < 0.5 then -- the third: the head pops up, dazed
+				add.Neck = Vector3.new(30 * sin(PI * head / 0.5) * R, 0, 0)
+				add.Waist = Vector3.new(14 * sin(PI * head / 0.5) * R, 0, 0)
+			end
+		else
 			add.Waist = Vector3.new(1.2 * R * sin(2 * PI * 0.3 * total), 0, 0)
-			add.Root = Vector3.new(0, 0, 1.2 * R * sin(2 * PI * 0.17 * total))
-			local s = total - shakeAt
-			if s >= 0 and s < 0.36 then
-				add.Neck = Vector3.new(0, rad(24) * sin(s / 0.36 * 2 * PI) * (1 - s / 0.5), 0)
-			end
-			if total > strokeAt then
-				add.RElbow = Vector3.new(10 * R * sin(2 * PI * 3 * (total - strokeAt)), 0, 0)
-			elseif total > waveAt then
+			if total > waveAt then
 				add.RElbow = Vector3.new(18 * R * sin(2 * PI * 3 * (total - waveAt)), 0, 0)
 			end
-			-- Day 23: the head turns to what the player watches and the body leans in; the nod; the glance down at the rope
-			if gY ~= 0 or gP ~= 0 or gL ~= 0 then
-				add.Neck = (add.Neck or Vector3.zero) + Vector3.new(gP - rad(8) * gL, 0.7 * gY, 0)
-				add.Waist = (add.Waist or Vector3.zero) + Vector3.new(-rad(9) * gL, 0.3 * gY, 0)
-				add.Root = (add.Root or Vector3.zero) + Vector3.new(-rad(5) * gL, 0, 0)
-			end
-			local nd, gd = total - nodAt, total - glanceAt
-			if nd >= 0 and nd < 0.3 then
-				add.Neck = (add.Neck or Vector3.zero) + Vector3.new(-rad(22) * sin(PI * nd / 0.3), 0, 0)
-			end
-			if gd >= 0 and gd < 0.8 then
-				add.Neck = (add.Neck or Vector3.zero) + Vector3.new(-rad(30) * sin(PI * gd / 0.8), 0, 0)
+			if gY ~= 0 or gP ~= 0 then
+				add.Neck = (add.Neck or Vector3.zero) + Vector3.new(gP, 0.7 * gY, 0)
+				add.Waist = (add.Waist or Vector3.zero) + Vector3.new(0, 0.3 * gY, 0)
 			end
 		end
 	end
 	local function headPos(): Vector3
 		local h = char:FindFirstChild("Head")
-		return if h and h:IsA("BasePart") then h.Position else at(0, 1, -2)
+		return if h and h:IsA("BasePart") then h.Position else bodyCF.Position + UP * 1.5
 	end
 
-	local hidden: { BasePart } = {}
-	local function seen(on: boolean) -- through the player's own eyes the body is not drawn
-		table.clear(hidden)
-		for _, d in char:GetDescendants() do
+	-- the storm: Aeolus, the storm's grade, the feathers ------------------------------------------------------------------------
+	local A: any = nil
+	local aeolusAt: CFrame? = nil -- his place once he has loomed up
+	local face = off(-5, 16, 38) -- where his face hangs: behind the player and above
+	local tint: ColorCorrectionEffect? = nil
+	local stormK, stormGoal = 0, 0
+	local dof: DepthOfFieldEffect? = nil
+	local function effects(on: boolean) -- on the Camera: only this player sees them
+		for _, e in { tint or false, dof or false } :: { any } do
+			if e then
+				e:Destroy()
+			end
+		end
+		tint, dof = nil, nil
+		local cam = workspace.CurrentCamera
+		if on and cam then
+			local c, d = Instance.new("ColorCorrectionEffect"), Instance.new("DepthOfFieldEffect")
+			c.Name, d.Name = "WakeTint", "WakeDoF"
+			d.Enabled = false
+			c.Parent, d.Parent = cam, cam
+			tint, dof = c, d
+		end
+	end
+	local feathers: ParticleEmitter? = nil
+	local featherHost: Attachment? = nil
+	local function shed(n: number)
+		if calm or n <= 0 then
+			return
+		end
+		if not feathers then
+			local tor = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso") or root
+			local img = UITheme.asset("vfx_feather")
+			if not (tor and img) then
+				return
+			end
+			local col = WHITE
+			local wings = char:FindFirstChild("ConstellationWings")
+			for _, d in if wings then wings:GetDescendants() else {} do
+				if d:IsA("BasePart") and d.Transparency < 0.5 then
+					col = d.Color
+					break
+				end
+			end
+			local a = Instance.new("Attachment")
+			a.Name = "WakeFeathers"
+			a.Position = Vector3.new(0, 0.3, 0.6)
+			a.Parent = tor
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = img
+			e.Color = ColorSequence.new(col:Lerp(WHITE, 0.35), col)
+			e.LightEmission, e.LightInfluence = 0.15, 0.5
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.4) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.75, 0.15), NumberSequenceKeypoint.new(1, 1) })
+			e.Lifetime, e.Speed = NumberRange.new(1.2, 2), NumberRange.new(5, 11)
+			e.SpreadAngle = Vector2.new(75, 75)
+			e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-300, 300)
+			e.Acceleration, e.Drag = Vector3.new(0, 5, 0), 2.5
+			e.Rate = 0
+			e.Parent = a
+			feathers, featherHost = e, a
+		end
+		(feathers :: ParticleEmitter):Emit(n)
+	end
+	-- the dazed stars round the head (a BillboardGui on it: only this player sees it)
+	local stars: BillboardGui? = nil
+	local function dazed(on: boolean)
+		if stars then
+			stars:Destroy()
+			stars = nil
+		end
+		local head = char:FindFirstChild("Head")
+		local img = UITheme.asset("vfx_star5") or UITheme.asset("vfx_star4")
+		if not on or calm or not (head and head:IsA("BasePart") and img) then
+			return
+		end
+		local g = Instance.new("BillboardGui")
+		g.Name = "WakeDazed"
+		g.Size = UDim2.fromScale(3.2, 1.3)
+		g.StudsOffset = Vector3.new(0, 1.25, 0)
+		g.LightInfluence = 0
+		g.Adornee = head
+		for i = 1, 3 do
+			local s = Instance.new("ImageLabel")
+			s.Name = "Star" .. i
+			s.BackgroundTransparency = 1
+			s.Image = img
+			s.ImageColor3 = Color3.fromRGB(255, 226, 110)
+			s.AnchorPoint = Vector2.new(0.5, 0.5)
+			s.Size = UDim2.fromScale(0.2, 0.5)
+			s.Parent = g
+		end
+		g.Parent = head
+		stars = g
+	end
+
+	-- the crash site, the jars, the pets ----------------------------------------------------------------------------------------
+	local site: any = nil
+	local land = 1.25
+	local J: any = nil -- WindJars
+	local slots: { any } = {}
+	local jarFall: { [number]: { at: number, h: number } } = {} -- each jar's drop onto its place (t), once over the site
+	local spilt = false
+	local ready = false
+	local zoneId = 1
+	local pets: { Pet } = {}
+	local function jarPlace(i: number): Vector3
+		return if J and J.Place[i] then J.Place[i] else Vector3.new(8, 0, 0)
+	end
+	local function petOf(slot: number): Pet?
+		for _, p in pets do
+			if p.slot == slot then
+				return p
+			end
+		end
+		return nil
+	end
+	local function feetOf(p: Pet): Vector3
+		return p.model:GetPivot().Position
+	end
+	local function spawnPet(data: any, slot: number, cf: CFrame): Pet?
+		if not (env.pvc and type(env.pvc.SpawnAerialPet) == "function") then
+			return nil
+		end
+		local ok, m = pcall(env.pvc.SpawnAerialPet, data, cf, 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
+		if not ok or not m then
+			warn("[WakeReveal] pet did not spawn: " .. tostring(m))
+			return nil
+		end
+		local _, ext = m:GetBoundingBox()
+		local p: Pet = { data = data, model = m, ext = ext, len = math.max(ext.X, ext.Z), slot = slot, hidden = false,
+			rar = PetsConfig.Rarities[data.Rarity] or PetsConfig.Rarities.Common }
+		table.insert(pets, p)
+		return p
+	end
+	local function hidePet(p: Pet, on: boolean)
+		p.hidden = on
+		for _, d in p.model:GetDescendants() do
 			if d:IsA("BasePart") then
-				if on then
-					d.LocalTransparencyModifier = 0
-				else
-					table.insert(hidden, d)
+				d.LocalTransparencyModifier = if on then 1 else 0
+			elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+				d.Enabled = not on
+			end
+		end
+	end
+	-- a flight: from where the pet is to `goal` (set space, on the ground) over `dur`, `h` studs over the straight line,
+	-- spinning `spin` turns; landing = what happens on arrival
+	local function flyTo(p: Pet, goal: CFrame, dur: number, h: number, spin: number, landing: (() -> ())?)
+		p.fly = { from = p.model:GetPivot(), goal = goal, at = total, dur = math.max(dur, 0.05), h = h, spin = spin, landing = landing }
+	end
+	-- a whisk-away: up out of the jar's mouth in a widening spiral, looking back at the player
+	local function spiral(p: Pet, mouth: Vector3, seconds: number)
+		p.fly = { spiral = mouth, at = total, dur = seconds, phase = p.slot * 2.1 }
+	end
+	local function stepFlights()
+		for _, p in pets do
+			local f = p.fly
+			if not f or p.hidden then
+				continue
+			end
+			local u = clamp((total - f.at) / f.dur, 0, 1)
+			if f.spiral then
+				local a = f.phase + (total - f.at) * 5.5
+				local r = 0.6 + 3.2 * u
+				local pos = f.spiral + Vector3.new(cos(a) * r, 1 + 26 * u ^ 1.25, sin(a) * r)
+				env.pvc.MoveRevealPet(p.model, CFrame.lookAt(pos, headPos() * Vector3.new(1, 0, 1) + Vector3.new(0, pos.Y, 0)), true)
+				if u >= 1 then
+					p.fly = nil
+					hidePet(p, true) -- out of sight: kept for a call-back
+				end
+			else
+				local goal = set * f.goal
+				local pos = f.from.Position:Lerp(goal.Position, smooth(u)) + UP * (f.h * 4 * u * (1 - u))
+				local yaw = (1 - u) * f.spin * 2 * PI
+				local look = goal.LookVector
+				local cf = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z)) * CFrame.Angles(0, yaw, 0)
+				env.pvc.MoveRevealPet(p.model, cf, true)
+				if u >= 1 then
+					p.fly = nil
+					env.pvc.MoveRevealPet(p.model, goal, false)
+					if f.landing then
+						f.landing()
+					end
 				end
 			end
 		end
 	end
 
-	-- the camera ----------------------------------------------------------------------------------------------------------
-	-- view() -> (CFrame, fov) is this shot; a new shot eases over from the last picture, carried along with the fall
+	-- the camera ---------------------------------------------------------------------------------------------------------------
+	-- view() -> (CFrame, fov) is this shot; a new one eases over from the last picture over `seconds` (0 = a cut)
 	local view: (() -> (CFrame, number))? = nil
 	local vFrom: CFrame?, vFov, vT, vDur = nil, 70, 1, 1
 	local last: CFrame?, lastFov = nil, 70
-	local function anchor(): Vector3
-		return if W.Phase == "fall" then pos else Vector3.zero
+	local shakeAmp, shakeAt, shakeFor = 0, 0, 1
+	local frozenUntil = -1 -- hitstop: the picture and the body hold
+	local bodyPos = env.from
+	local function anchor(): Vector3 -- a blend in the sky is carried along with the fall
+		return if mode == "sky" then bodyPos else Vector3.zero
 	end
 	local function look(fn: () -> (CFrame, number), seconds: number)
 		view = fn
 		vFrom = if seconds > 0 and last then last - anchor() else nil
 		vFov, vT, vDur = lastFov, 0, math.max(seconds, 0.01)
 	end
+	local function shake(amp: number, seconds: number)
+		if not calm then
+			shakeAmp, shakeAt, shakeFor = amp, total, seconds
+		end
+	end
+	local function hitstop(seconds: number)
+		if not calm then
+			frozenUntil = total + seconds
+		end
+	end
+	local function flash(strength: number)
+		if not calm then
+			env.ui("Flash", WHITE, strength)
+		end
+	end
 	local function drive(): (CFrame, number)
+		if total < frozenUntil and last then
+			return last, lastFov
+		end
 		local cf, fov = (view :: any)()
 		if vFrom and vT < vDur then
 			local u = smooth(vT / vDur)
 			cf = (vFrom + anchor()):Lerp(cf, u)
 			fov = vFov + (fov - vFov) * u
 		end
+		local s = total - shakeAt
+		if shakeAmp > 0 and s < shakeFor then
+			local k = shakeAmp * (1 - s / shakeFor) ^ 2
+			cf *= CFrame.new(0.35 * k * sin(s * 47), 0.3 * k * sin(s * 39 + 1), 0) * CFrame.Angles(0, 0, rad(1.6) * k * sin(s * 31 + 2))
+		end
 		last, lastFov = cf, fov
 		return cf, fov
 	end
-	-- a shot that fits a box (its middle c, its width and height, in set space) between the top bar and the pet's card,
-	-- seen from `yaw` round it and `up` radians above
-	local function fit(c: Vector3, w: number, h: number, yaw: number, up: number, fov: number): CFrame
+	local function aspect(): number
 		local cam = workspace.CurrentCamera
 		local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
-		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
-		local top, bottom = env.band()
-		local tall = 2 * math.tan(rad(fov) / 2)
-		local d = math.max(h / ((bottom - top) * 0.86), w / (0.8 * aspect)) / tall + w * 0.25
-		local dir = Vector3.new(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up))
-		local cf = CFrame.lookAt(c + dir * d, c)
-		cf += cf.UpVector * (((top + bottom) / 2 - 0.5) * tall * d) -- the box sits in the middle of the free band
-		if cf.Position.Y < 0.8 then
-			cf += UP * (0.8 - cf.Position.Y)
-		end
-		return set * cf
+		return if vp.Y > 0 then vp.X / vp.Y else 16 / 9
 	end
-	local blur: BlurEffect? = nil
-	local tint: ColorCorrectionEffect? = nil
-	local dof: DepthOfFieldEffect? = nil
-	local function effects(on: boolean) -- on the Camera: only this player sees them
-		for _, e in { blur or false, tint or false, dof or false } :: { any } do
-			if e then
-				e:Destroy()
+	-- the installed site's columns and props (site.Blocks, set space boxes): a line from the eye to its subject that runs
+	-- through one turns round the subject, 10 degrees at a time, until it clears (the art's front columns stand on the
+	-- camera's side; the merged column mesh cannot fade one column at a time)
+	local function crosses(a: Vector3, b: Vector3, lo: Vector3, hi: Vector3): boolean
+		local t0, t1 = 0, 1
+		for k = 1, 3 do
+			local ak = if k == 1 then a.X elseif k == 2 then a.Y else a.Z
+			local dk = (if k == 1 then b.X elseif k == 2 then b.Y else b.Z) - ak
+			local l = (if k == 1 then lo.X elseif k == 2 then lo.Y else lo.Z) - 0.3
+			local h = (if k == 1 then hi.X elseif k == 2 then hi.Y else hi.Z) + 0.3
+			if math.abs(dk) < 1e-6 then
+				if ak < l or ak > h then
+					return false
+				end
+			else
+				local u0, u1 = (l - ak) / dk, (h - ak) / dk
+				if u0 > u1 then
+					u0, u1 = u1, u0
+				end
+				t0, t1 = math.max(t0, u0), math.min(t1, u1)
+				if t0 > t1 then
+					return false
+				end
 			end
 		end
-		blur, tint, dof = nil, nil, nil
+		return true
+	end
+	-- `also` = more points the eye must see (a two-shot's jar and player: the 2026-12-19 capture hid jar 3 behind a column);
+	-- `slide` = studs the camera then moves to its right (framed's), tested where the camera ends up: a one-stud slide
+	-- after the turn put a column back in front of jar 3; `ways` = the turn directions tried (1 = round to the camera's
+	-- right, -1 = to its left; default both, right first)
+	local function clearEye(eye: Vector3, aim: Vector3, also: { Vector3 }?, slide: number?, ways: { number }?): Vector3
+		local blocks = if site then site.Blocks else nil
+		if not blocks or #blocks == 0 then
+			return eye
+		end
+		local function blocked(e: Vector3): boolean
+			if slide and slide ~= 0 then
+				e += CFrame.lookAt(e, aim).RightVector * slide
+			end
+			for _, o in blocks do
+				if crosses(e, aim, o.lo, o.hi) then
+					return true
+				end
+				for _, q in also or {} do
+					if crosses(e, q, o.lo, o.hi) then
+						return true
+					end
+				end
+			end
+			return false
+		end
+		if not blocked(eye) then
+			return eye
+		end
+		local rel = eye - aim
+		for k = 1, 12 do
+			for _, s in ways or { 1, -1 } do
+				local e = aim + CFrame.Angles(0, s * rad(10 * k), 0) * rel
+				if not blocked(e) then
+					return e
+				end
+			end
+		end
+		return eye
+	end
+	-- the slide (studs to the camera's right) that puts the subject at `x` of the screen width from `dist` away
+	local function slideFor(dist: number, fov: number, x: number?): number
+		return if x and x ~= 0.5 then (0.5 - x) * 2 * dist * math.tan(rad(fov) / 2) * aspect() else 0
+	end
+	-- a shot from `eye` at `aim` (set space), slid sideways so its subject sits at `x` of the screen width (0.5 = centre)
+	local function framed(eye: Vector3, aim: Vector3, fov: number, x: number?, also: { Vector3 }?): CFrame
+		local slide = slideFor((aim - eye).Magnitude, fov, x) -- a turn about the aim keeps the distance, so the slide too
+		eye = clearEye(eye, aim, also, slide)
+		local cf = CFrame.lookAt(eye, aim)
+		return set * (cf + cf.RightVector * slide)
+	end
+	-- the right hand on screen (0..1), for UNCORK and CALL THEM BACK beside it
+	local function handAt(): Vector2
 		local cam = workspace.CurrentCamera
-		if on and cam then
-			local b, c, d = Instance.new("BlurEffect"), Instance.new("ColorCorrectionEffect"), Instance.new("DepthOfFieldEffect")
-			b.Name, c.Name, d.Name = "WakeBlur", "WakeTint", "WakeDoF"
-			b.Size, d.Enabled = 0, false
-			b.Parent, c.Parent, d.Parent = cam, cam, cam
-			blur, tint, dof = b, c, d
+		local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+		if cam and hand and hand:IsA("BasePart") then
+			local q, on = cam:WorldToViewportPoint(hand.Position)
+			local vp = cam.ViewportSize
+			if on and vp.X > 0 then
+				return Vector2.new(clamp(q.X / vp.X + 0.13, 0.34, 0.64), clamp(q.Y / vp.Y + 0.06, 0.5, 0.78))
+			end
 		end
+		return Vector2.new(0.5, 0.7)
 	end
 
-	-- the fall ------------------------------------------------------------------------------------------------------------
-	-- Day 22 (owner: "remove the whole target thing and make it something better"): nothing waits under the fall any
-	-- more (Day 13's star gate read as a bullseye). The body dives through the section's own sky: long speed streaks rush
-	-- up past it, section bits whip by (petals in the sky sections, stars out in space), soft wisps give depth, and just
-	-- before the black a white "whoomp" flash with the thud. The emitters ride under the body (follow), so the rush never
-	-- runs out.
-	local deck: { { m: BasePart, off: Vector3, spin: number, follow: boolean? } } = {}
-	local deckFolder: Folder? = nil
-	local function buildDeck()
-		local cols = (ZonesConfig.List[zoneId] or ZonesConfig.List[1]).Colors
-		local accent: Color3 = cols.Accent
-		local space = zoneId >= 4
-		local folder = Instance.new("Folder")
-		folder.Name = "WakeDive"
-		local function emitterAt(y: number, size: number): Part
-			local p = Instance.new("Part")
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-			p.Size, p.Transparency = Vector3.new(size, 0.2, size), 1
-			local off = Vector3.new(0, y, 0)
-			p.CFrame = CFrame.new(env.from + off)
-			p.Parent = folder
-			table.insert(deck, { m = p, off = off, spin = 0, follow = true })
-			return p
-		end
-		local function emit(host: Part, image: string?, o: any)
-			if not image then
-				return
-			end
-			local e = Instance.new("ParticleEmitter")
-			e.Texture, e.LightEmission, e.LightInfluence = image, o.Light or 0.6, 0
-			e.Color = o.Color
-			e.Size = o.Size
-			e.Transparency = o.Alpha
-			e.Lifetime, e.Speed = o.Life, o.Speed
-			e.Rotation, e.RotSpeed = o.Rot or NumberRange.new(0), o.RotSpeed or NumberRange.new(0)
-			e.Orientation = o.Orient or Enum.ParticleOrientation.FacingCamera
-			if o.Squash then
-				e.Squash = o.Squash
-			end
-			e.EmissionDirection, e.Rate = Enum.NormalId.Top, if calm then o.Rate * 0.25 else o.Rate
-			e.Parent = host
-		end
-		local low = emitterAt(-46, 70)
-		-- the rush: thin streaks stretched along their flight
-		emit(low, tex("vfx_speedline") or tex("vfx_streak"), { Color = ColorSequence.new(WHITE, accent:Lerp(WHITE, 0.6)), Light = 0.8,
-			Size = NumberSequence.new(0.9), Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(1, 1) }),
-			Life = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(110, 160), Orient = Enum.ParticleOrientation.VelocityParallel,
-			Squash = NumberSequence.new(-2.2), Rate = 140 })
-		-- the section's bits tumbling by
-		emit(low, if space then tex("vfx_star4") else (tex("vfx_petal") or tex("vfx_feather")), {
-			Color = if space then ColorSequence.new(WHITE, accent:Lerp(WHITE, 0.4)) else ColorSequence.new(cols.Accent:Lerp(WHITE, 0.5), WHITE),
-			Light = if space then 1 else 0.2, Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.5) }),
-			Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0), NumberSequenceKeypoint.new(1, 0.4) }),
-			Life = NumberRange.new(0.9, 1.4), Speed = NumberRange.new(45, 80), Rot = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-260, 260), Rate = 45 })
-		-- soft wisps (sky) or nebula puffs (space) for depth, big and rare
-		emit(emitterAt(-60, 90), if space then tex("vfx_nebula") else tex("vfx_wisp"), { Color = ColorSequence.new(if space then accent:Lerp(BLACK, 0.2) else WHITE), Light = 0.3,
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 9), NumberSequenceKeypoint.new(1, 18) }),
-			Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.7), NumberSequenceKeypoint.new(1, 1) }),
-			Life = NumberRange.new(1, 1.5), Speed = NumberRange.new(70, 100), Rot = NumberRange.new(0, 360), Rate = 5 })
-		folder.Parent = workspace
-		deckFolder = folder
+	-- the storm's shots (v2-01, v2-02) ----------------------------------------------------------------------------------------
+	-- (2026-12-19 capture: from straight ahead the spread wings hid him, so the eye sits well out to the side)
+	local function shotLooms(): (CFrame, number) -- ahead of the player, low and to the side, looking back up at Aeolus
+		local push = if calm then 0 else 3 * smooth(t / 0.7)
+		local eye = bodyPos + fallRot * Vector3.new(11, -3, -12 + push)
+		return CFrame.lookAt(eye, bodyPos:Lerp(face, 0.55)), MM[35]
 	end
-
-	local function shotSide(): (CFrame, number) -- beside the stall point: the body drops through the picture
-		return CFrame.lookAt(env.from + off(14, 2.5, -4), env.from:Lerp(pos, 0.8)), 66
-	end
-	-- Day 23 (fall-dive beat 1): a quick cut to three-quarters in front of the face, close, the empty bar beside it
-	local function shotBar(): (CFrame, number)
-		local y = yaw0 + rad(20) * t
-		local f, r = Vector3.new(-sin(y), 0, -cos(y)), Vector3.new(cos(y), 0, -sin(y)) -- the body's front and right, flat
-		local h = pos + UP * 0.9
-		return CFrame.lookAt(h + (f * cos(rad(35)) - r * sin(rad(35))) * 7.5 + UP * 0.6, h - r * 0.9), 60
-	end
-	-- Day 23 (beat 2): up over the front, looking down past the body at the clouds it falls into
-	local function shotGasp(): (CFrame, number)
-		return CFrame.lookAt(pos + off(1.2, 8.5, -4.5), pos + off(0, -2, 0.5)), 72
-	end
-	-- Day 23 (beat 3, "low 3/4, falling with the body"): from the feet, just over the body as it lies back, so the wings
-	-- (on its back, under it) stay out of the picture; the body's own heading, which turns 20 degrees a second
-	local function shotUnder(): (CFrame, number)
-		local fr = CFrame.Angles(0, yaw0 + rad(20) * t, 0)
-		local w = if calm then 0 else sin(t * 2) * 0.4
-		return CFrame.lookAt(pos + fr * Vector3.new(3.2 + w, 1.2, -7.5), pos + fr * Vector3.new(0, 1.8, 1)), 70 + 8 * smooth((t - 0.75) / 0.75)
-	end
-	-- Day 23 (beat 4): half a turn round the falling body from where the dive's camera stands, rising over it, as it
-	-- glances down
-	local ORBIT = 1.5
-	local function shotOrbit(): (CFrame, number)
-		local u = smooth((t - ORBIT) / 0.8)
-		local fr = CFrame.Angles(0, yaw0 + rad(20) * t, 0)
-		local a = math.atan2(-7.5, 3.2) + PI * u
-		return CFrame.lookAt(pos + fr * Vector3.new(8.2 * cos(a), 1.2 + 2.6 * u, 8.2 * sin(a)), pos + UP * 0.6), 74 - 4 * u
-	end
-	local function shotClose(): (CFrame, number) -- in on the face
-		local h = headPos()
-		local feet = (pos - h) * Vector3.new(1, 0, 1)
-		feet = if feet.Magnitude > 0.1 then feet.Unit else -Vector3.zAxis
-		return CFrame.lookAt(h + UP * 3.4 + feet * 2.6, h + UP * 0.2), 70
-	end
-
-	-- Day 23 (fall-dive beat 1): the empty wing-tip bar the player stares at, beside them on screen (the HUD's own bar faded
-	-- at the stall), flashing red; its own ScreenGui, gone with the gasp
-	local barGui: ScreenGui? = nil
-	local barTrack: Frame? = nil
-	local function fallBar(on: boolean)
-		if barGui then
-			barGui:Destroy()
-			barGui, barTrack = nil, nil
-		end
-		if not on then
-			return
-		end
-		local g = Instance.new("ScreenGui")
-		g.Name, g.ResetOnSpawn, g.DisplayOrder = "WakeFallBar", false, 51
-		g.ScreenInsets = Enum.ScreenInsets.None -- the whole viewport, as WorldToViewportPoint counts it
-		local bar = UITheme.progressBar(g, { Name = "Track", Vertical = true, Kind = "Red", Corner = 0.5, Stroke = 0.16, ZIndex = 2,
-			Size = UDim2.fromScale(0.035, 0.2), TrackColor = Color3.fromRGB(46, 20, 28) })
-		UITheme.aspect(bar.Frame, 0.18)
-		bar.Set(0.05)
-		g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-		barGui, barTrack = g, bar.Frame
-	end
-	-- Day 23 (beat 6): the whoomp's ring, a pale shock spreading over the white
-	local function whoompRing()
-		local img = tex("vfx_ring")
-		if calm or not img then
-			return
-		end
-		local g = Instance.new("ScreenGui")
-		g.Name, g.ResetOnSpawn, g.DisplayOrder = "WakeWhoomp", false, 51
-		g.ScreenInsets = Enum.ScreenInsets.None
-		local r = Instance.new("ImageLabel")
-		r.Name, r.BackgroundTransparency, r.Image = "Ring", 1, img
-		r.ImageColor3 = Color3.fromRGB(170, 200, 245)
-		r.AnchorPoint, r.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.6)
-		r.SizeConstraint = Enum.SizeConstraint.RelativeYY -- round on every screen
-		r.Size = UDim2.fromScale(0.2, 0.2)
-		r.Parent = g
-		g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-		TweenService:Create(r, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1.2, 1.2), ImageTransparency = 1 }):Play()
-		task.delay(0.35, function()
-			g:Destroy()
-		end)
-	end
-
-	-- Day 23 (owner's storyboard fall-dive): the beats after FlightClient's stall. 0 the empty bar, 0.3 a gasp and three weak
-	-- flaps, 0.75 the dive, 1.5 half a turn round the body, 2.3 eyes shut, 2.7 the whoomp, 2.95 black (whole at 3.3)
-	local END = cfg.Fall + cfg.Fade
-	local WHOOMP, DARK = END - 0.6, END - 0.35
-	local whiteOff = false -- a skip before the whoomp goes straight to black
-	local FALL: { { any } } = {
-		{ 0, function()
-			sfx("DiveWhoosh")
-			env.mark("fallBar")
-			fallBar(true)
-			if calm then
-				pose("fallReach", 0.4)
-			else
-				pose("fallLookBar", 0.12, outCubic)
-				look(shotBar, 0) -- a cut from the stall's chase camera
-			end
-		end },
-		{ 0.3, function()
-			env.mark("fallGasp")
-			sfx("BreathIn", { Volume = 0.6, Pitch = 1.15 })
-			if calm then -- one steady view beside the falling body
-				look(function()
-					return CFrame.lookAt(pos + off(11, 3, 2), pos), 70
-				end, 0.7)
-			else
-				pose("fallLookDown", 0.18, outCubic)
-				look(shotGasp, 0.3)
-			end
-		end },
-		{ 0.62, function()
-			fallBar(false)
-		end },
-		{ 0.75, function()
-			env.mark("fallDive")
-			State.WakePose = nil -- the wings give up: the air folds them back (WingMotion's freefall)
-			pose("fallReach", 0.35)
-			if not calm then
-				look(shotUnder, 0) -- a cut: low beside the body, falling with it
-			end
-		end },
-		{ ORBIT, function()
-			env.mark("fallCircle")
-			if not calm then
-				pose("fallGlance", 0.3)
-				look(shotOrbit, 0)
-			end
-		end },
-		{ 1.9, function()
-			sfx("Heartbeat", { Volume = 0.3 })
-		end },
-		{ 2.3, function()
-			env.mark("fallBrace")
-			pose("fallBrace", 0.35, outCubic)
-			if not calm then
-				look(shotClose, 0.35)
-			end
-		end },
-		{ 2.4, function()
-			sfx("Heartbeat", { Volume = 0.35 })
-		end },
-		{ WHOOMP, function()
-			env.mark("fallWhoomp")
-			sfx("BodyThud", { Volume = 0.5, Pitch = 0.7 })
-			whoompRing()
-		end },
-		{ DARK, function()
-			env.mark("fallBlack")
-		end },
-	}
-	if not calm then
-		for _, when in { 0.33, 0.47, 0.61 } do -- the wings try three weak flaps, and fail
-			table.insert(FALL, { when, function()
-				State.WakePose, State.TrainFlapAt, State.TrainAmp = "train", os.clock(), 0.4
-				sfx("WingFlap", { Volume = 0.2, Pitch = 1.15 })
-			end })
-		end
-	end
-
-	-- the pets ------------------------------------------------------------------------------------------------------------
-	local function feetOf(p: Pet): Vector3
-		return p.model:GetPivot().Position
-	end
-	local function headOf(p: Pet): Vector3
-		return feetOf(p) + UP * (0.8 * p.ext.Y)
-	end
-	-- walks a pet somewhere in at most `most` seconds; face = the point it turns to at the end, back = walking backwards
-	local function go(p: Pet, to: Vector3, most: number, face: Vector3, back: boolean?)
-		local dur = env.pvc.RevealWalkTo(p.model, to, 1, face, back)
-		if dur > most then
-			env.pvc.RevealWalkTo(p.model, to, dur / most, face, back)
-		end
-	end
-	-- places for the pets in an arc round c, the rarest in the middle; gap = studs from c to a pet's front. Leaning in they
-	-- stand left and right of it by turns; standing they all go on the far side, so nobody hides the rarest from the camera
-	local function leanOf(p: Pet): number -- degrees a pet bows over the player: the tall ones bow deeper
-		local h = 0.8 * p.ext.Y
-		return if h < 1.6 then 15 elseif h > 7 then 38 else 28
-	end
-	local function arc(c: Vector3, gap: number, lean: boolean)
-		local edge = { [-1] = 0, [1] = 0 }
-		for i, p in pets do
-			-- a bowing pet stands back by as much as its head comes forward, or the player would look at it from inside
-			local d = gap + 0.5 * p.len + (if lean then 0.8 * p.ext.Y * sin(rad(leanOf(p))) else 0)
-			local half = math.asin(clamp((0.5 * p.ext.X + 0.35) / d, 0, 0.95))
-			local a = 0
-			if i == 1 then
-				edge[-1], edge[1] = half, half
-				if lean and #pets == 1 then
-					a = rad(14) -- a single pet leans in from a little to the side
-				end
-			else
-				local side = if lean then p.side else 1
-				local most = if lean then rad(105) else rad(150)
-				a = edge[side] + half
-				if a > most then -- no room left in the ring: it looks in over the others
-					a, d = most * i / #pets, d + 4
-				else
-					edge[side] = a + half
-				end
-				a *= side
-			end
-			local place = c + Vector3.new(-sin(a), 0, -cos(a)) * d
-			if lean then
-				p.spot = place
-			else
-				p.stand = place
-			end
-		end
-	end
-	-- places: set-space spots to start from (the rescue's cages), facing the player; without them they walk in from far ahead
-	local function spawnPets(list: { any }, places: { Vector3 }?)
-		if not (env.pvc and type(env.pvc.SpawnAerialPet) == "function") then
-			return
-		end
-		for i, data in list do
-			local away = at(0, 0, -40 - 12 * i)
-			local from = if places and places[i] then CFrame.lookAt(set * places[i], at(0, 0, 0)) else CFrame.lookAt(away, at(0, 0, -20))
-			local ok, m = pcall(env.pvc.SpawnAerialPet, data, from, 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
-			if ok and m then
-				local _, ext = m:GetBoundingBox()
-				table.insert(pets, { data = data, model = m, ext = ext, len = math.max(ext.X, ext.Z), side = if i % 2 == 0 then -1 else 1,
-					spot = Vector3.zero, stand = Vector3.zero, rar = PetsConfig.Rarities[data.Rarity] or PetsConfig.Rarities.Common })
-			else
-				warn("[WakeReveal] pet did not spawn: " .. tostring(m))
-			end
-		end
-	end
-	local function greetSound(p: Pet, volume: number?)
-		sfx("PetGreet", { Volume = volume or 0.35, Pitch = clamp(1.5 - 0.07 * p.ext.Y, 0.75, 1.4) })
-	end
-
-	-- the shots of the wake-up ----------------------------------------------------------------------------------------------
-	local eye = Vector3.new(0, 1.2, -2) -- the lying player's eyes; measured once the body lies there
-	-- Day 20 (Fly & Save Pets): the rescue offer's cages (RescueCages), what the waking eyes turn to (set space) and the
-	-- depth of field's focus while the player chooses
-	local cages: any = nil
-	local cageAim: Vector3? = nil
-	local focusAt: Vector3? = nil
-	local cagePlaces: { Vector3 } = {} -- kept past the cages, for a call-back
-	local qaSend: (() -> ())? = nil -- the choice's SAVE, for the Studio QA seam (W.QATap)
-	local noticed = 0 -- 0..1: the eyes turn to the rarest pet
-	local eyeFov = 70
-	local function shotEyes(): (CFrame, number)
-		local dir = Vector3.new(0, cos(rad(12)), sin(rad(12)))
-		local p = pets[1]
-		if p then
-			dir = dir:Lerp((set:PointToObjectSpace(headOf(p)) - eye).Unit, 0.5 + 0.22 * smooth(noticed)).Unit
-		elseif cageAim then -- the cages beyond the head
-			dir = dir:Lerp((cageAim - eye).Unit, 0.55).Unit
-		end
-		-- +Z is up, though the pets stand behind the lying head: so their faces are upright, below the odds
-		local cf = CFrame.lookAt(eye, eye + dir, Vector3.zAxis)
+	local function shotPuff(): (CFrame, number) -- low and in front of him, up at his face, pushing in (clear of the wings)
+		local eye = face + fallRot * Vector3.new(4, -6, -16)
 		if not calm then
-			cf *= CFrame.Angles(rad(1.4) * sin(t * 1.9), rad(1.1) * sin(t * 1.3 + 1), rad(1.6) * sin(t * 1.1))
+			eye += (face - eye).Unit * (2 * smooth((t - B.puff) / 0.4))
 		end
-		return set * cf, eyeFov
+		return CFrame.lookAt(eye, face), MM[50]
 	end
-	local function shotWide(): (CFrame, number) -- the player and everybody round them
-		local w, h, z = 4, 5.5, 0
-		for _, p in pets do
-			w = math.max(w, math.abs(p.spot.X) + 0.5 * p.len)
-			h = math.max(h, p.ext.Y + 0.5)
-			z = math.min(z, p.spot.Z)
+	local function shotBlow(): (CFrame, number) -- side on, medium: the blast folds the player
+		return CFrame.lookAt(bodyPos + fallRot * Vector3.new(11, 0.8, 1), bodyPos + fallRot * Vector3.new(0, 0, -1.5)), MM[28]
+	end
+	local function shotJars(): (CFrame, number) -- wide and low under the cloud: Aeolus top left, the player falling out bottom right
+		return CFrame.lookAt(off(8, -3, -28), off(-2.5, 0, 14)), MM[24]
+	end
+	local function shotFail(): (CFrame, number) -- falling with the player, above and in front, looking down at the face; handheld
+		local w = if calm then Vector3.zero else Vector3.new(0.25 * sin(total * 5.3), 0.2 * sin(total * 4.1), 0.25 * sin(total * 3.7))
+		return CFrame.lookAt(bodyPos + fallRot * Vector3.new(0.8, 6, -4) + w, bodyPos), MM[28]
+	end
+	local function shotFlail(): (CFrame, number) -- wide, locked to the fall: the body turns over, the jars tumble alongside
+		return CFrame.lookAt(bodyPos + fallRot * Vector3.new(11, 2, 4), bodyPos + fallRot * Vector3.new(0, 0.3, -1)), MM[24]
+	end
+	local function shotGrab(): (CFrame, number) -- close, side on, tracking: the reaching hand and the jar it misses
+		return CFrame.lookAt(bodyPos + fallRot * Vector3.new(9, 1.2, -1.2), bodyPos + fallRot * Vector3.new(0, 0.8, -2.4)), MM[50]
+	end
+	local function shotRush(): (CFrame, number) -- over the falling back, down at the site rushing up, pushing in fast
+		local k = if calm then 1 else 1 - 0.3 * smooth((t - B.rush) / 0.6)
+		local eye = bodyPos + set:VectorToWorldSpace(Vector3.new(2, 7, 3.5) * k)
+		return CFrame.lookAt(eye, at(Vector3.new(1.5, 0, -1))), MM[20]
+	end
+	local function shotWideLow(): (CFrame, number) -- wide, knee high, near the island's edge: the pile in the middle
+		return framed(Vector3.new(2, land + 1.6, 21), Vector3.new(2.5, land + 2.4, -2), MM[24]), MM[24]
+	end
+	local function shotDazed(): (CFrame, number) -- eye level in front of the pile, medium
+		return framed(Vector3.new(0.9, land + 2.3, 8.6), Vector3.new(0.6, land + 1.5, 0), MM[35]), MM[35]
+	end
+
+	-- the pick's shots (v2-05) and the uncork's (v2-06) ----------------------------------------------------------------------
+	local hovered: number? = nil
+	local pushK = 0
+	local function shotPick(): (CFrame, number) -- low beside the player, the jars in an arc to the right; a small push on a hover
+		local eye, aim = site.Pick, site.PickAim
+		if hovered and not calm then
+			local j = jarPlace(hovered) + UP * 1.4
+			eye += (j - eye).Unit * (0.9 * pushK)
+			aim = aim:Lerp(j, 0.25 * pushK)
 		end
-		return fit(Vector3.new(0, h * 0.45, z * 0.35), 2 * w, h, rad(26), rad(17), 50), 50
+		return set * CFrame.lookAt(eye, aim), MM[28]
 	end
-	-- from a standing pet toward its camera, as radians round it: the rarest from the side, with the player in the picture;
-	-- the others almost from the front, from where the player stands (who is not drawn then)
-	local function yawOf(p: Pet): number
-		return if p == pets[1] then SIDE else math.atan2(-p.stand.X, -p.stand.Z) + rad(18)
+	-- the kneel by jar i (set space): just left of it, facing it
+	local function kneelBy(i: number): Vector3
+		return jarPlace(i) + Vector3.new(-2.0, 0, 0.4)
 	end
-	local function camDirOf(p: Pet): Vector3
-		return set:VectorToWorldSpace(Vector3.new(sin(yawOf(p)), 0, cos(yawOf(p))))
+	-- the two-shot at jar i, in front of the kneeling player and a little left (v2-06's plan), knee high; zoom = 0..1
+	-- toward the cork. From three-quarters right (until 2026-12-19) the front column stood in front of jar 3 and the
+	-- turn round it put the player's wings in front of the jar.
+	local zoomFov = MM[35]
+	-- its eye and aim for a `base` lens, framed for a pet `tall` studs high in front of the player (the Golden Robin
+	-- stands 7 studs, nearer the camera than the player) and for the player's own size: a scaled avatar kneels with its head about standY + 1.2 up, above the
+	-- 6.4-stud frame that fits the default one (the 2026-12-19 capture cut the head off). The side is chosen once, with
+	-- the jar and the player both in view, so the push-in never jumps round a column.
+	local function twoEye(i: number, base: number, tall: number?): (Vector3, Vector3)
+		local j = jarPlace(i)
+		local p = kneelBy(i)
+		local pt = tall or 0
+		local mid = (p + j) / 2 + Vector3.new(0, math.max(1.8, 0.8 * standY, 0.5 * pt + 0.3), 0.4)
+		local d = math.max(6.4, 1.75 * standY, 1.3 * pt + 1.2) / (2 * math.tan(rad(base) / 2))
+		local eye = mid + Vector3.new(-0.16, 0.02, 0.99).Unit * d
+		-- the whole jar (both sides and its cork) and the player's head, from where framed's widest slide (x 0.42) leaves it
+		local see = { j + UP * 1.3, j + Vector3.new(1.3, 1.3, 0), j + Vector3.new(-1.3, 1.3, 0), j + UP * 2.6, p + UP * (standY + 1) }
+		return clearEye(eye, mid, see, slideFor((mid - eye).Magnitude, base, 0.42)), mid
 	end
-	local function shotTwo(): (CFrame, number) -- the player and the rarest pet, from the side
-		local p = pets[1]
-		if not p then
-			return fit(Vector3.new(0, 3, 0), 8, 7, rad(25), rad(8), 45), 45
+	local function shotTwo(i: number, base: number, tall: number?): () -> (CFrame, number)
+		local j = jarPlace(i)
+		local eye, mid = twoEye(i, base, tall)
+		-- the push-in ends between the cork and the player's face, both in the 85 mm close-up
+		local close = (kneelBy(i) + j) / 2 + Vector3.new(0.3, standY, 0.4)
+		return function()
+			local z = clamp((base - zoomFov) / math.max(base - MM[85], 1), 0, 1)
+			local aim = mid:Lerp(close, z)
+			return framed(eye, aim, zoomFov, 0.42 + 0.08 * z), zoomFov
 		end
-		local d = p.stand.Magnitude + 0.5 * p.len
-		local h = math.max(6.5, p.ext.Y + 0.5)
-		return fit(Vector3.new(0, h * 0.5, -d * 0.42), d + 3.5, h, SIDE, rad(9), 45), 45
 	end
-	-- Day 23: a vertical field of view that holds the horizontal one at +-49 degrees on any screen shape, so a shot with
-	-- the player at one edge keeps them in the picture on 16:9, 20:9 and ultrawide alike
-	local function wideFov(): number
-		local cam = workspace.CurrentCamera
-		local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
-		local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
-		return math.clamp(2 * math.deg(math.atan(math.tan(rad(49)) / aspect)), 40, 80)
+	-- the spout from low beside the jar, looking up at the pet thrown out of it, down again as it lands (Epic and up)
+	local function shotSpout(i: number, p: Pet?, untilT: number): () -> (CFrame, number)
+		local t0 = t
+		local j = jarPlace(i)
+		local eye0, aim0 = j + Vector3.new(3.4, 0.5, 6.5), j + Vector3.new(-0.6, 2.5, 1)
+		local eye = clearEye(eye0, aim0, { j + UP * 1.2 }, slideFor((aim0 - eye0).Magnitude, MM[24], 0.45))
+		return function()
+			local u = smooth((t - t0) / math.max(untilT - t0, 0.1))
+			local up = if p then set:PointToObjectSpace(feetOf(p)).Y + 0.5 * p.ext.Y else 4
+			local aim = j + Vector3.new(-0.6, (if calm then 2.5 else 2.5 + math.max(0, up - 2.5) * (1 - u)), 1)
+			return framed(eye, aim, MM[24], 0.45), MM[24]
+		end
 	end
-	-- Day 23: the torso's heading in set space (0 = facing the cages, -Z; turned left = positive), for the shots that ride
-	-- with the body so the wing nearest the camera keeps out of the picture whichever way the player turns
-	local function torsoYaw(): number
-		local tor = (char:FindFirstChild("UpperTorso") or root) :: BasePart
-		local l = set:VectorToObjectSpace(tor.CFrame.LookVector)
-		return math.atan2(-l.X, -l.Z)
+	-- the greeting's camera side (set space, flat, unit): low in front of the player, turned round a column if one is in
+	-- the way; found at the 50 mm end of the push-in, so the nearer 35 mm start is clear too and the side never changes
+	-- aim = the kneeling player's head, raised for a pet taller than them; h = the frame's height there, tall enough for
+	-- the pet (a big Golden Robin lost its head off the top in the 2026-12-19 capture)
+	local function greetFrame(p: Pet?, base: Vector3): (Vector3, number, number)
+		local tall = if p then p.ext.Y else 0
+		local eyeY = if p then clamp(0.6 * tall, 0.7, 2.4) else 1
+		-- standY: a scaled avatar's kneeling head stands above a small pet's frame (as in the two-shot)
+		return base + Vector3.new(0.5, math.max(2.0, 0.55 * tall, 0.75 * standY), 0.3), math.max(6.6, 1.25 * tall + 1.5, 1.8 * standY), eyeY
 	end
-	-- Day 23 (owner's storyboard rescue-choice): over the player's right shoulder from beyond the right wing's tip (nearer
-	-- in, behind or above, the open wings covered the bubbles: qa/save_beats/ots_*.png), turning with the torso (a camera
-	-- that stood still met the wing as the player turned to a bubble): the player's head and a wing at the left, the
-	-- bubbles across the rest, panning as the player turns; it pushes in a little as the player leans in. In Studio the
-	-- attribute QA_OTS = "x,y,z,fov,turn,wings" moves it (x, y, z from the standing head in studs, turn in degrees to the
-	-- left, then a WingMotion mode for the wings).
-	local function shotOTS(): (CFrame, number)
-		local x, y, z, fov, turnDeg = 7, 1.5, 4, wideFov(), 0
-		if RunService:IsStudio() then
-			local qa = Players.LocalPlayer:GetAttribute("QA_OTS")
-			if type(qa) == "string" then
-				local v = string.split(qa, ",")
-				x, y, z = tonumber(v[1]) or x, tonumber(v[2]) or y, tonumber(v[3]) or z
-				fov, turnDeg = tonumber(v[4]) or fov, tonumber(v[5]) or turnDeg
-				if v[6] and v[6] ~= "" then
-					State.WakePose = v[6]
+	local function greetSide(p: Pet?, base: Vector3): Vector3
+		local aim, h, eyeY = greetFrame(p, base)
+		local eye = aim + Vector3.new(0.35, 0, 1).Unit * (h / (2 * math.tan(rad(MM[50]) / 2)))
+		eye = Vector3.new(eye.X, eyeY, eye.Z)
+		local e = clearEye(eye, aim, nil, slideFor((aim - eye).Magnitude, MM[50], 0.6)) - aim
+		return Vector3.new(e.X, 0, e.Z).Unit
+	end
+	-- a pet from low in front, at its eye level, the player beside it (the greeting), pushing in from 35 to 50 mm
+	local function shotGreet(p: Pet?, base: Vector3, side: Vector3): () -> (CFrame, number)
+		local t0 = t
+		local aim, h, eyeY = greetFrame(p, base)
+		return function()
+			local fov = if calm then MM[35] else MM[35] + (MM[50] - MM[35]) * smooth((t - t0 - 0.6) / 1.1)
+			local eye = aim + side * (h / (2 * math.tan(rad(fov) / 2)))
+			return framed(Vector3.new(eye.X, eyeY, eye.Z), aim, fov, 0.6), fov
+		end
+	end
+	-- a medium wide orbit round the player at eye level (the tailwind)
+	local function shotOrbit(base: Vector3): () -> (CFrame, number)
+		local t0 = t
+		-- the first way round whose whole swing is clear of the columns (2026-12-19: by jar 3 it swung into one and stuttered)
+		local c0 = base + Vector3.new(0, 2 + lift * 0.7, 0)
+		local dir = 1
+		for _, s in { 1, -1 } do
+			local clear = true
+			for k = 0, 10 do
+				local e = c0 + Vector3.new(sin(0.35 + s * 0.05 * k), 0.12, cos(0.35 + s * 0.05 * k)) * 11
+				if clearEye(e, c0) ~= e then
+					clear = false
+					break
 				end
 			end
+			if clear then
+				dir = s
+				break
+			end
 		end
-		local head = Vector3.new(standAt.X, standY + 1.6, standAt.Z)
-		local rot = CFrame.Angles(0, torsoYaw(), 0)
-		local aim = head + rot * ((cageAim or Vector3.new(0, 3, -14)) - head)
-		local cf = CFrame.lookAt(head + rot * Vector3.new(x, y, z), aim) * CFrame.Angles(0, rad(turnDeg), 0)
-		return set * (cf + cf.LookVector * (0.8 * gL)), fov
+		return function()
+			local a = 0.35 + (if calm then 0 else dir * 0.5 * smooth((t - t0) / 2))
+			local c = base + Vector3.new(0, 2 + lift * 0.7, 0)
+			return set * CFrame.lookAt(clearEye(c + Vector3.new(sin(a), 0.12, cos(a)) * 11, c), c), MM[35]
+		end
 	end
-	-- Day 21: SizeBeat's shot of a big pet growing out of its cage (place, set space): close while it is small, pulled
-	-- back as it grows (SizeBeat.Grown), from the player's side
-	local function shotGrow(p: Pet, place: Vector3): () -> (CFrame, number)
-		local yaw = math.atan2(-place.X, -place.Z) + rad(12)
+	-- SizeBeat's grow, close while the copy is small, pulled back as it grows (the old fit)
+	local function shotGrow(p: Pet): () -> (CFrame, number)
 		return function()
 			local f = SizeBeat.Grown()
-			return fit(place + UP * (0.5 * p.ext.Y * f), (p.len * 1.15 + 1) * f + 1.5, (p.ext.Y * 1.15 + 0.6) * f + 1, yaw, rad(10), 45), 45
+			local c = set:PointToObjectSpace(feetOf(p)) + UP * (0.5 * p.ext.Y * f)
+			local h = (p.ext.Y * 1.15 + 0.6) * f + 1
+			local d = h / (2 * math.tan(rad(MM[35]) / 2)) + p.len * 0.3
+			return framed(c + Vector3.new(0.4, 0.2, 1).Unit * d, c, MM[35], 0.42), MM[35]
 		end
 	end
-	local orbit = 0
-	local function shotPet(p: Pet): () -> (CFrame, number)
+	-- Mythic and up: the pet's shot moved by its RevealBeats keys (`at` = when its odds land)
+	local function shotBeat(p: Pet, beat: any, atT: number): () -> (CFrame, number)
 		return function()
-			local c = set:PointToObjectSpace(feetOf(p)) + UP * (0.5 * p.ext.Y)
-			return fit(c, p.len * 1.15, p.ext.Y * 1.15 + 0.6, yawOf(p) + orbit, rad(7), 45), 45
-		end
-	end
-	-- Day 17 (owner: "higher rarity pets should have a unique cutscene"): the pet's shot moved by its RevealBeats keys,
-	-- `at` = when its odds land (the keys count from there)
-	local function shotBeat(p: Pet, beat: any, at: number): () -> (CFrame, number)
-		return function()
-			local yaw, up, zoom, fov, roll, lift = RevealBeats.Cam(beat, t - at, calm)
-			local c = set:PointToObjectSpace(feetOf(p)) + UP * ((0.5 + lift) * p.ext.Y)
-			local cf = fit(c, p.len * 1.15 * zoom, (p.ext.Y * 1.15 + 0.6) * zoom, yawOf(p) + rad(yaw), rad(up), fov)
-			return cf * CFrame.Angles(0, 0, rad(roll)), fov
+			local yaw, up, zoom, fov, roll, liftK = RevealBeats.Cam(beat, t - atT, calm)
+			local c = set:PointToObjectSpace(feetOf(p)) + UP * ((0.5 + liftK) * p.ext.Y)
+			local a = rad(20 + yaw)
+			local d = ((p.ext.Y * 1.15 + 0.6) * zoom) / (2 * math.tan(rad(fov) / 2)) + p.len * 0.4
+			local eye = c + Vector3.new(sin(a) * cos(rad(up)), sin(rad(up)), cos(a) * cos(rad(up))) * d
+			return framed(eye, c, fov, 0.42) * CFrame.Angles(0, 0, rad(roll)), fov
 		end
 	end
 	local function kitOf(p: Pet): any -- what a RevealBeats set piece needs from the scene
 		local def = PetsConfig.ById[p.data.SpeciesId]
 		local cols = if def then def.Colors else nil
-		return { model = p.model, feet = feetOf(p), toCam = camDirOf(p), tall = p.ext.Y, len = p.len, calm = calm,
+		local toCam = (if last then last.Position else at(Vector3.new(0, 2, 10))) - feetOf(p)
+		return { model = p.model, feet = feetOf(p), toCam = Vector3.new(toCam.X, 0, toCam.Z).Unit, tall = p.ext.Y, len = p.len, calm = calm,
 			P = if cols then cols.Primary else p.rar.Color, S = if cols then cols.Secondary else WHITE,
 			A = if cols then cols.Accent else p.rar.Color, R = p.rar.Color, stage = env.stage, sfx = sfx, ui = env.ui, pvc = env.pvc }
 	end
-	-- Day 17: the rarest pet's moment starts when its odds land (setAt, the wake phase's clock) and lasts afterSet;
-	-- beat = its RevealBeats set piece (Mythic and up), nil for the setPiece below
-	local greeted = CUT + cfg.Rise + cfg.Greet -- the player stands and has greeted it
-	local setAt, afterSet, landedAt = greeted, 0, 0
-	local beat: any = nil
 
-	-- what the rarest pet's rarity brings, at the end of the greeting
-	local function setPiece(p: Pet, seconds: number)
-		local feet = feetOf(p)
-		local c = feet + UP * (0.5 * p.ext.Y)
-		local col = p.rar.Color
-		if p.rar.Tier == 1 then
-			pcall(env.pvc.PlayRevealBurst, c + UP, "Common")
-			return
-		end
-		local camDir = camDirOf(p)
-		env.pvc.RevealArrive(p.model, camDir, seconds + 0.6)
-		local st, reveal = env.stage, p.rar.Reveal
-		if not st then
-			return
-		end
-		if p.rar.Tier >= 3 then
-			st.Dust(feet + UP * 0.3, WHITE, 18, 7)
-		end
-		st.Shockwave(feet + UP * 0.35, col, 12 + 2 * math.min(p.rar.Tier, 7), 0.6) -- Day 17: tiers past 7 keep the old Secret size
-		local behind = c - camDir * (4 + p.len * 0.6)
-		if reveal == "GoldBeam" then
-			st.GoldRays(c, -camDir)
-			st.GoldPillar(c, -camDir)
-			task.delay(math.max(1, seconds - 0.8), function()
-				if not dead then
-					st.FadeBeams(0.6)
-				end
-			end)
-		elseif reveal == "DarkOrbit" then
-			st.RuneRing(feet + UP * 0.3, math.max(5, p.len * 0.8))
-			st.Lanterns(c, math.max(5, p.len * 0.9))
-			st.Nova(behind, 18, col)
-		elseif reveal == "Blackout" then
-			st.StarBurst(c, 10 + p.len)
-			st.Nova(behind, 22, col)
-			st.GodRays(c, -camDir, col, seconds)
-		end
+	-- the wind wipe (RescueUI.Wipe), eased every frame toward wipeGoal
+	local wipe, wipeGoal, wipeRate, spin = 0, 0, 4, 0
+	local function wipeTo(goal: number, seconds: number)
+		wipeGoal, wipeRate = goal, 1 / math.max(seconds, 0.01)
+	end
+	function W.Wipe(goal: number, seconds: number) -- CutsceneClient unwinds it on the hub
+		wipeTo(goal, seconds)
 	end
 
-	local function wakeCues(petsOnly: boolean?): { { any } }
-		local p = pets[1]
-		local list: { { any } } = {}
-		local function put(when: number, fn: () -> ())
-			table.insert(list, { when, fn })
-		end
-		if not petsOnly then -- Day 20: the rescue's reveal comes to a player who already stands
-			put(0, function()
-				sfx("WakeChime")
-				env.mark("open")
-			end)
-			put(CUT, function() -- the blink: out of the player's head
-				seen(true)
-				look(function(): (CFrame, number) -- a few steps closer than the wide shot, drifting out to it
-					local cf, fov = shotWide()
-					return cf + cf.LookVector * (if calm then 0 else 5 * (1 - outCubic((t - CUT) / 1.2))), fov
-				end, 0)
-				env.mark("wide")
-				if dof then
-					dof.Enabled = true
-				end
-				pose("headUp", 0.3, outCubic)
-				for _, q in pets do
-					env.pvc.SetRevealPose(q.model, "perk", 0.3)
-					if calm then
-						go(q, set * q.stand, 0.3, at(0, 0, 0))
-					else
-						local away = (q.spot - eye) * Vector3.new(1, 0, 1)
-						go(q, set * (q.spot + away.Unit * 1.2), 0.5, at(0, 0, 0), true)
-					end
-				end
-			end)
-			put(2.12, function()
-				pose("sitUp", 0.68)
-			end)
-			put(2.8, function()
-				shakeAt = total
-			end)
-			put(3, function()
-				pose("lookBack", 0.22)
-			end)
-			put(3.22, function()
-				pose("kneel", 0.3)
-				turnTowards(PI, 0.75)
-				look(shotTwo, 1.1)
-				for _, q in pets do
-					env.pvc.SetRevealPose(q.model, "stand", 0.3)
-					if not calm then
-						go(q, set * q.stand, 0.8, at(0, 0, 0))
-					end
-				end
-			end)
-			put(3.52, function()
-				pose("stand", 0.4, outBack)
-			end)
-			put(3.72, function() -- the wings shake the dust off
-				State.WakePose = "shake"
-				sfx("WingFlap", { Volume = 0.25 })
-			end)
-			put(3.9, function()
-				env.mark("stand")
-			end)
-			put(4.2, function()
-				State.WakePose = "idle"
-			end)
-		end
-		if not p then
-			return list
-		end
-		local reveal, tier = p.rar.Reveal, p.rar.Tier
-		if reveal == "GoldBeam" and env.stage then
-			put(0.3, function()
-				env.stage.GodRays(headOf(p), set:VectorToWorldSpace(-Vector3.zAxis), GOLD, 2)
-			end)
-		end
-		-- Day 13 (owner: "reveal the rng slower ... a slow ramp up similar to a exponential"): the "1 in N" climbs for
-		-- RevealUI.OddsSeconds with a tick on each power of ten, rising in pitch; the cards come once it has landed and held.
-		-- Day 17 (owner: "it should take 5 seconds minimum, modifiers and rarity make it scale up"): the climb is 5 to 11 s
-		-- now, so the rarest pet's moment waits for it to land (setAt) and the cards still hold 1.95 s or more after it;
-		-- from Mythic up its RevealBeats set piece builds over the climb's last seconds and peaks as the number lands
-		local oneIn = tonumber(p.data.OneIn)
-		local climb = if oneIn and not p.data.Guaranteed then RevealUI.OddsSeconds(oneIn, p.data) else 0.9
-		local landed = 0.7 + climb
-		local cardsAt = math.max(2.85, landed + 0.8)
-		beat = RevealBeats.For(p.data)
-		local build = if beat then beat.Build or 0 else 0
-		setAt = math.max(landed, greeted + build)
-		afterSet = math.max(cfg.Extra[tier] or 0, cardsAt + 1.95 - setAt)
-		landedAt = landed
-		put(0.7, function()
-			env.ui("ShowOdds", p.data, 0.8, climb)
-			env.mark("odds")
-		end)
-		local shown = if oneIn then LuckMath.ShownOneIn(oneIn, p.data) else 1
-		if oneIn and shown >= 10 and not p.data.Guaranteed then
-			local digits = math.log10(shown) -- the climb counts up the shown N
-			for k = 1, math.floor(digits) do
-				put(0.7 + climb * (k / digits) ^ (1 / RevealUI.OddsCurve), function()
-					sfx("TimingTick", { Pitch = 1.1 + 0.12 * k, Volume = 0.28 })
-				end)
-			end
-		end
-		put(1.1, function()
-			sfx(if reveal == "GoldBeam" then "RevealLegendary" elseif reveal == "DarkOrbit" then "RevealMythic" elseif reveal == "Blackout" then "RevealSecret" else "RevealPop",
-				if tier == 4 then { Pitch = 0.9 } else nil)
-			env.pvc.SetRevealPose(p.model, "hop")
-		end)
-		put(1.3, function()
-			noticed = 0.01
-		end)
-		put(1.45, function()
-			greetSound(p)
-			for i = 2, #pets do
-				env.pvc.SetRevealPose(pets[i].model, "hop")
-			end
-		end)
-		if p.rar.Reveal == "Blackout" then -- Day 17: Cosmic, Supreme and Secret (was Tier 7, Secret alone)
-			put(landed, function() -- the Secret steps out of its shadow as its odds land
-				env.pvc.SetRevealSilhouette(p.model, false)
-				env.ui("Flash", p.rar.Color, 0.3)
-			end)
-		end
-		if #pets > 1 then -- Day 16: one pet keeps its odds over its card, as Snipe's "LUCKY! 1 in 31" does (Settle hides them)
-			put(cardsAt - 0.25, function()
-				env.ui("HideOdds", 0.25)
-			end)
-		end
-		put(cardsAt, function() -- Day 13 (owner: "have the pets be revealed in parallel"): every pet's card at once
-			local list = {}
-			for _, q in pets do
-				table.insert(list, q.data)
-			end
-			env.ui("ShowPets", list)
-			sfx("RevealPop", { Volume = 0.4 })
-			env.mark("pet1")
-		end)
-		put(3.95, function()
-			if 0.8 * p.ext.Y > 5.5 then
-				pose("greetHigh", 0.25, outCubic)
-				waveAt = total + 0.2
-			else
-				pose("greetLow", 0.25, outCubic)
-				strokeAt = total + 0.2
-				env.pvc.SetRevealPose(p.model, "nuzzle", 0.25)
-			end
-			greetSound(p)
-		end)
-		for i = 2, #pets do
-			put(4.05 + 0.2 * (i - 2), function()
-				env.pvc.SetRevealPose(pets[i].model, "hop")
-				greetSound(pets[i], 0.2)
-			end)
-		end
-		put(4.7, function()
-			strokeAt, waveAt = math.huge, math.huge
-			pose("stand", 0.25)
-			env.pvc.SetRevealPose(p.model, "stand", 0.3)
-		end)
-		-- Day 17: while the number climbs on after the greeting the camera closes in on the pet; a beat's own camera takes
-		-- over for its build
-		local pushEnd = setAt - build
-		if pushEnd - greeted > 0.6 then
-			put(greeted, function()
-				look(shotPet(p), pushEnd - greeted)
-			end)
-		end
-		if beat then
-			put(pushEnd, function()
-				look(shotBeat(p, beat, setAt), if calm then 1.2 else 0.8)
-			end)
-			for _, c in RevealBeats.Cues(beat, setAt, function()
-				return kitOf(p)
-			end) do
-				table.insert(list, c)
-			end
-		end
-		return list
-	end
-
-	-- every frame, before the character and the camera are drawn -----------------------------------------------------------
-	local lidsAt, veil, veilGoal, veilRate = 1, 0, 0, 0
-	-- covers the screen (or uncovers it, a = 0) over `seconds`
-	function W.Cover(a: number, seconds: number)
-		veilGoal, veilRate = a, if seconds > 0 then 1 / seconds else 1e6 -- not math.huge: 0 * huge is not a number
-	end
-
+	-- every frame, before the character and the camera are drawn --------------------------------------------------------------
+	local holdSky = 0 -- seconds the storm has hung on, waiting for the run's data before the cut to the site
+	local clockCap: number? = nil -- the uncork's clock stops here until the server's answer has come
+	local pressureFn: (() -> number)? = nil
 	function W.Step(dt: number)
 		if dead then
 			return
 		end
-		t += dt
 		total += dt
 		vT += dt
+		blendT += dt
+		if W.Phase == "storm" and not ready and t + dt >= B.rush - 0.02 then
+			holdSky += dt -- late data: the tumble goes on until it comes
+		elseif clockCap and t + dt > clockCap then
+			t = math.max(t, clockCap)
+		else
+			t += dt
+		end
 		while cues[1] and cues[1][1] <= t do
 			local c = table.remove(cues, 1) :: any
 			c[2]()
 		end
-		pT = math.min(pDur, pT + dt)
-		BodyPose.Mix(from, goal, pEase(pT / pDur), cur)
-		-- Day 23: the head eases toward what the player watches (gazeFn) and the body toward its lean (leanGoal)
+		local frozen = total < frozenUntil
+		if not frozen then
+			pT = math.min(pDur, pT + dt)
+			BodyPose.Mix(from, goal, pEase(pT / pDur), cur)
+		end
 		local gk = math.min(1, dt * 7)
-		local gt = if gazeFn and not calm and W.Phase ~= "fall" then gazeFn() else nil
+		local gt = if gazeFn and not calm and mode == "ground" then gazeFn() else nil
 		if gt then
-			local d = gt - Vector3.new(standAt.X, standY + 1.6, standAt.Z)
+			local d = gt - Vector3.new(standAt.X, standAt.Y + standY + 1.4, standAt.Z)
 			local yaw = (math.atan2(-d.X, -d.Z) - (turn - PI) + PI) % (2 * PI) - PI
 			gY += (clamp(yaw, -1.1, 1.1) - gY) * gk
 			gP += (clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -0.45, 0.45) - gP) * gk
 		else
 			gY, gP = gY * (1 - gk), gP * (1 - gk)
 		end
-		gL += ((if gt then leanGoal else 0) - gL) * math.min(1, dt * 5)
 		layers()
+		-- the body
 		local cf: CFrame
-		if W.Phase == "fall" then
-			pos = env.from - UP * fallen(math.min(t, cfg.Fall + 1)) -- late data: hang in the dark, never fall out of the world
-			cf = CFrame.new(pos) * tumble(t, calm, yaw0)
-			if t < 0.3 then
-				cf = (W.R0 + pos):Lerp(cf, smooth(t / 0.3)) -- on from the stall's own turn
+		if mode == "sky" then
+			local s = t
+			local pos: Vector3
+			if s < B.blow then
+				pos = off(0, -0.6 * s * s, 0)
+			else
+				local u = s - B.blow
+				pos = off(0, -0.73 - 0.92 * fallen(u) - 60 * holdSky, -16 * (1 - exp(-2.4 * u)))
 			end
-			-- Day 23: the wind thins to a hiss as the eyes shut, and stops under the whoomp
-			local hiss = if calm then 0 else smooth((t - 2.3) / 0.15)
-			sfx("FallWind", { Volume = 0.5 * smooth(t / 0.4) * (1 - 0.75 * hiss) * (1 - smooth((t - WHOOMP) / 0.3)),
-				Pitch = 0.9 + 0.35 * clamp(t / 1.2, 0, 1) + 0.4 * hiss })
-			-- Day 23 (fall-dive beats 5 to 7): the iris closes with the eyes, then the white whoomp, then black (Day 22's haze
-			-- of the section's fog is gone)
-			if not calm and t >= 2.3 then
-				local lids = 1 - 0.65 * smooth((t - 2.3) / 0.4)
-				if lids ~= lidsAt then
-					lidsAt = lids
-					env.ui("Lids", lids)
-				end
+			local pitch, yaw, roll = rad(20 - 6 * sin(s * 3)), 0, rad(4) * sin(s * 2.1)
+			if s >= B.grab then
+				pitch, yaw, roll = rad(75 - 165 * smooth((s - B.grab) / 0.3)), 3 * PI + 4 * holdSky, rad(8) * sin(s * 3)
+			elseif s >= B.flail then
+				pitch, yaw, roll = rad(75 + 20 * sin(s * 6)), 3 * PI * smooth((s - B.flail) / (B.grab - B.flail)), rad(25) * sin(s * 4)
+			elseif s >= B.wingsFail then
+				pitch, roll = rad(-65 + 140 * (s - B.wingsFail) / (B.flail - B.wingsFail)), rad(10) * sin(s * 5)
+			elseif s >= B.blow then
+				pitch, roll = rad(20 - 85 * smooth((s - B.blow) / 0.18)), rad(12) * sin((s - B.blow) * 9) * exp(-(s - B.blow) * 2)
 			end
-			local white = if whiteOff then 0 else smooth((t - WHOOMP) / 0.06) * (if calm then 0.6 else 0.85)
-			local u = smooth((t - DARK) / (END - DARK))
-			veil = white + (1 - white) * u
-			env.ui("Veil", veil, WHITE:Lerp(BLACK, u))
-			for _, d in deck do
-				d.m.CFrame = if d.follow then CFrame.new(pos + d.off) else CFrame.new(env.from + d.off + UP * (8 * t)) * CFrame.Angles(0, d.spin * dt, 0) * d.m.CFrame.Rotation
+			if calm then
+				yaw, roll = 0, 0
 			end
-			if barTrack then -- the empty bar rides beside the body on the camera's right, flashing
-				local cam = workspace.CurrentCamera
-				if cam then
-					local q, on = cam:WorldToViewportPoint(pos + UP * 1.1 + cam.CFrame.RightVector * 3.4)
-					local vp = cam.ViewportSize
-					barTrack.Visible = on and vp.X > 0
-					if barTrack.Visible then
-						barTrack.Position = UDim2.fromScale(q.X / vp.X, q.Y / vp.Y)
-					end
-				end
-				local edge = barTrack:FindFirstChildOfClass("UIStroke")
-				if edge then
-					edge.Color = Color3.fromRGB(255, 70, 70):Lerp(WHITE, if calm then 0 else 0.5 + 0.5 * sin(t * 2 * PI * 5))
-				end
+			cf = CFrame.new(pos) * fallRot * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll)
+			if s < 0.3 then
+				cf = (R0 + pos):Lerp(cf, smooth(s / 0.3)) -- on from the stall's own pitch
 			end
+		elseif mode == "drop" then
+			local u = clamp((t - B.rush) / (B.impact - B.rush), 0, 1)
+			local pitch = rad(-90 - 30 * smooth((t - B.belly) / (B.impact - B.belly)))
+			cf = set * CFrame.new(-0.4, land + 0.5 * standY + DROP * (1 - u * u), 0) * CFrame.Angles(0, PI / 2, 0)
+				* CFrame.Angles(pitch, 0, if calm then 0 else rad(6) * sin(t * 7))
+		elseif mode == "crash" then -- head first in the pile, legs up toward the jars
+			cf = set * CFrame.new(-0.3, land + 0.55, 0) * CFrame.Angles(0, PI / 2, 0) * CFrame.Angles(rad(-150), 0, 0)
 		else
 			turnT = math.min(turnDur, turnT + dt)
 			turn = turnFrom + (turnTo - turnFrom) * smooth(turnT / turnDur)
-			local off = standAt
-			if t >= hopAt and t < hopAt + hopDur then
-				local u = (t - hopAt) / hopDur
-				off = hopFrom:Lerp(hopTo, u) + UP * (hopH * 4 * u * (1 - u))
+			local o = standAt
+			if total >= hopAt and total < hopAt + hopDur then
+				local u = (total - hopAt) / hopDur
+				o = hopFrom:Lerp(hopTo, smooth(u)) + UP * (hopH * 4 * u * (1 - u))
 			end
-			pos = at(off.X, standY + off.Y, off.Z)
-			cf = set * CFrame.new(off.X, standY + off.Y, off.Z) * CFrame.Angles(0, PI + turn, 0)
-			if veil ~= veilGoal then
-				veil = if veil < veilGoal then math.min(veilGoal, veil + dt * veilRate) else math.max(veilGoal, veil - dt * veilRate)
-				env.ui("Veil", veil, BLACK)
-			end
+			cf = set * CFrame.new(o.X, o.Y + standY + lift, o.Z) * CFrame.Angles(0, PI + turn, 0)
+		end
+		if blendFrom and blendT < blendDur then
+			cf = (blendFrom :: CFrame):Lerp(cf, smooth(blendT / blendDur))
+		end
+		if frozen then
+			cf = bodyCF
 		end
 		bodyCF = cf
-		if W.Phase == "wake" then
-			if noticed > 0 then
-				noticed = math.min(1, noticed + dt / 0.5)
-			end
-			local lids = track(if calm then LIDS_CALM else LIDS, t)
-			if lids ~= lidsAt then
-				lidsAt = lids
-				env.ui("Lids", lids)
-			end
-			if blur and tint then
-				blur.Size = track(if calm then BLUR_CALM else BLUR, t)
-				tint.Brightness = if calm then 0 else track(TINT, t)
-			end
-		end
+		bodyPos = cf.Position
 		if env.direct then
 			root.CFrame = cf
 			root.AssemblyLinearVelocity = Vector3.zero
 		else
 			env.fc.SetHold(cf)
 		end
-		for _, d in hidden do
-			d.LocalTransparencyModifier = 1
+		-- Aeolus looms up out of his cloud, then hangs there; the jars in his arms, then falling with the player
+		if A then
+			local rise = if calm then 1 else outCubic(t / 0.7)
+			if aeolusAt then
+				A.Place((aeolusAt :: CFrame) + UP * (9 * (rise - 1)))
+			end
+			A.Step(dt)
 		end
+		if J then
+			for i = 1, #slots do
+				local fall = jarFall[i]
+				if mode == "sky" and A then
+					local hand = A.Anchor("Jar" .. i)
+					local beside = bodyPos + fallRot * (({ Vector3.new(-4, 2, 3), Vector3.new(4.5, -1, 2), Vector3.new(1.5, 4, -3) })[i] or Vector3.zero)
+					local spin = CFrame.Angles(total * 3 + i, total * 2, total * 1.5 + i)
+					local pos = hand
+					if spilt then
+						pos = hand:Lerp(beside, smooth((t - B.jars) / (B.flail - B.jars)))
+						if i == 1 and t >= B.grab then -- the jar the hand reaches for: close, then slipping away
+							local g = t - B.grab
+							pos = bodyPos + fallRot * Vector3.new(-0.4, 1.3 + 2.2 * smooth((g - 0.35) / 0.4), -2.4 - 1.5 * smooth((g - 0.35) / 0.4))
+							spin = CFrame.Angles(g * 2, 0.6, g * 1.4)
+						end
+					else
+						spin = CFrame.Angles(0, total * 0.4, 0)
+					end
+					J.Air(i, CFrame.new(pos) * spin)
+				elseif fall then
+					local u = clamp((t - B.rush) / (fall.at - B.rush), 0, 1)
+					if u < 1 then
+						local p = jarPlace(i)
+						J.Air(i, set * CFrame.new(p + UP * (fall.h * (1 - u * u))) * CFrame.Angles(total * 3 + i, total * 2, i))
+					else
+						-- landed: the uncork starts t again at 0, which put every jar back up at its drop height (the
+						-- picked jar vanished from the uncork of a full landing, 2026-12-19 probe)
+						jarFall[i] = nil
+					end
+				end
+			end
+			J.Pressure(if pressureFn then pressureFn() else 0)
+			J.Step(dt)
+		end
+		-- the storm's grade: darker, colder, less saturated while it blows
+		stormK += (stormGoal - stormK) * math.min(1, dt * 3)
+		if tint then
+			tint.Brightness = -0.06 * stormK
+			tint.Contrast = 0.12 * stormK
+			tint.Saturation = -0.35 * stormK
+			tint.TintColor = WHITE:Lerp(Color3.fromRGB(200, 212, 240), stormK)
+		end
+		if stars then
+			for i, s in stars:GetChildren() do
+				if s:IsA("ImageLabel") then
+					local a = total * 4 + i * 2.09
+					s.Position = UDim2.fromScale(0.5 + 0.38 * cos(a), 0.5 + 0.22 * sin(a))
+					s.ZIndex = if sin(a) > 0 then 2 else 1
+				end
+			end
+		end
+		if wipe ~= wipeGoal then
+			wipe = if wipe < wipeGoal then math.min(wipeGoal, wipe + dt * wipeRate) else math.max(wipeGoal, wipe - dt * wipeRate)
+			spin += dt * 4
+			RescueUI.Wipe(wipe, spin)
+		elseif wipe > 0 then
+			spin += dt * 4
+			RescueUI.Wipe(wipe, spin)
+		end
+		-- the pets: their flights, their heads to the player
 		if #pets > 0 then
+			stepFlights()
 			local h = headPos()
 			for _, p in pets do
-				env.pvc.SetRevealLook(p.model, if W.Phase == "end" or (carry and carry.p == p) then nil else h)
-			end
-			if carry then -- Day 23: the freed pet flies out of its bubble into the player's arms and is held there
-				local p = carry.p
-				local hold = bodyCF * CFrame.new(0, 0.5 - 0.5 * p.ext.Y, -(0.6 + 0.5 * p.len)) * CFrame.Angles(0, PI, 0)
-				env.pvc.MoveRevealPet(p.model, carry.from:Lerp(hold, smooth((total - carry.at) / 0.22)), true)
+				if not p.fly then
+					env.pvc.SetRevealLook(p.model, h)
+				end
 			end
 			env.pvc.StepReveal(dt)
 		end
 		if dof and dof.Enabled and last then
-			local d = (last.Position - (if focusAt then set * focusAt else at(0, 2, -1))).Magnitude
-			dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = d, 0.6 * d, 0.35, 0.2
+			local d = ((last :: CFrame).Position - at(site and site.PickAim or Vector3.zero)).Magnitude
+			dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = d, 0.7 * d, 0.2, 0.25
 		end
 		local cam = workspace.CurrentCamera
-		if W.Phase ~= "fall" and cam then -- props between the camera and whoever it looks at step out of the picture
-			local seeing = { pos } -- Day 23: where the body is now (it leaps and walks in the rescue)
+		if mode ~= "sky" and cam and site then -- props and jars between the camera and whoever it looks at step aside
+			local seeing = { bodyPos }
 			for _, p in pets do
-				table.insert(seeing, feetOf(p) + UP * (0.5 * p.ext.Y))
-			end
-			local eye = if W.Phase ~= "end" and last then last.Position else cam.CFrame.Position
-			if cages then
-				-- Day 23: a bubble in the way of the body or a freed pet fades too (not one in front of another bubble:
-				-- the picked one would ghost before its pop)
-				cages.Clear(eye, seeing, if vT < 0.1 then 1 else dt)
-				for i, q in cages.Place do
-					table.insert(seeing, set * (q + UP * (0.5 * cages.Tall[i])))
+				if not p.hidden then
+					table.insert(seeing, feetOf(p) + UP * (0.5 * p.ext.Y))
 				end
 			end
+			local eye = if last then (last :: CFrame).Position else cam.CFrame.Position
+			if J then
+				J.Clear(eye, seeing, if vT < 0.1 then 1 else dt)
+			end
 			WakeSets.Clear(eye, seeing, if vT < 0.1 then 1 else dt)
-		end
-		if cages then -- Day 23: nothing shows before the choice's Rise (Day 21's teasers at the blink's end are gone)
-			cages.Step(dt)
 		end
 		WakeSets.Step(dt)
 		RevealBeats.Step(dt)
 		SizeBeat.Step(dt)
 		if env.stage then
-			env.stage.Step(dt, if W.Phase == "fall" then pos else at(0, 3, -4), if W.Phase == "fall" then 85 * clamp(t / 0.8, 0, 1) else 0)
+			local v = if mode == "sky" then 85 * clamp((t - B.blow) / 1.2, 0, 1) else 0
+			env.stage.Step(dt, if mode == "sky" then bodyPos else at(Vector3.new(2, 3, -2)), v)
+		end
+		-- the wind under the fall: a swell as the wings fail, gone at the impact
+		if mode == "sky" or mode == "drop" then
+			local k = if calm then 0.5 else 1
+			sfx("FallWind", { Volume = k * 0.55 * smooth((t - B.blow) / 0.8), Pitch = 0.85 + 0.35 * clamp((t - B.blow) / 2.5, 0, 1) })
 		end
 	end
 
-	-- the joints: in PreSimulation, after the Animator's own write (in the render step the idle animation wins)
+	-- the joints: in PreSimulation, after the Animator's own write
 	function W.Pose()
 		if not dead and rig then
 			BodyPose.Apply(rig, cur, smooth(total / 0.2), add)
-			if W.Phase ~= "fall" then
+			if mode == "ground" and lift < 0.05 then
 				BodyPose.Ground(rig)
 			end
 		end
 	end
 
-	-- the beats ---------------------------------------------------------------------------------------------------------
-	-- payloadOf() = the run's data once it has come. Returns it when the summary may show, nil when another reveal took over.
-	function W.Run(payloadOf: () -> any): any
-		run(FALL, 0)
-		if env.stage then
-			env.stage.ClearBox(CFrame.new(env.from - UP * 70), Vector3.new(44, 150, 44))
-		end
-		if not env.wait(0.15, payloadOf) then -- the gate below is the section's own; the data is normally here already
-			return nil
-		end
-		local payload = payloadOf()
-		if payload then
-			zoneId = clamp(math.floor(tonumber(payload.ZoneId) or 1), 1, #ZonesConfig.List)
-			W.Fog = ZonesConfig.List[zoneId].Colors.Fog or W.Fog
-			WakeSets.Prepare(zoneId)
-		end
-		buildDeck()
-		if not env.wait(0.45) then
-			return nil
-		end
-		env.ui("TapSkips", true)
-		env.ui("SetSkipVisible", true)
-		if not env.wait(cfg.Fall + cfg.Fade + 1, function()
-			return t >= cfg.Fall + cfg.Fade or env.skipped()
-		end) then
-			return nil
-		end
-		env.ui("TapSkips", false)
-		env.ui("SetSkipVisible", false)
-		local cut = env.skipped()
-		if cut then
-			cues = {}
-			whiteOff = t < WHOOMP -- Day 23: straight to the black (a whoomp already showing stays)
-			fallBar(false)
-			State.WakePose = nil
-			t = math.max(t, DARK)
-			if not env.wait(0.5, function()
-				return veil >= 0.999
-			end) then
-				return nil
-			end
-		end
-
-		-- black: the body is laid in its place and the pets lean in
-		env.mark("black")
-		env.clearSkip()
-		if not cut then
-			sfx("Heartbeat", { Volume = 0.45 })
-		end
-		while not payloadOf() do -- late data: the dark lasts as long as it has to
-			if not env.wait(1.1, payloadOf) then
-				return nil
-			end
-			sfx("Heartbeat", { Volume = 0.45 })
-		end
-		local t0 = os.clock()
-		payload = payloadOf()
-		zoneId = clamp(math.floor(tonumber(payload.ZoneId) or 1), 1, #ZonesConfig.List)
-		local list: { any } = {}
-		for _, p in if type(payload.RolledPets) == "table" then payload.RolledPets else {} do
-			if type(p) == "table" and type(p.SpeciesId) == "string" then
-				table.insert(list, p)
-			end
-		end
-		local function tierOf(p: any): number
-			return (PetsConfig.Rarities[p.Rarity] or PetsConfig.Rarities.Common).Tier
-		end
-		table.sort(list, function(a: any, b: any): boolean -- rarest first; among equals the longest odds first
-			local ta, tb = tierOf(a), tierOf(b)
-			if ta ~= tb then
-				return ta > tb
-			end
-			return (tonumber(a.OneIn) or 0) > (tonumber(b.OneIn) or 0)
-		end)
-		if deckFolder then
-			deckFolder:Destroy()
-			deckFolder = nil
-		end
-		table.clear(deck)
-		if env.stage then
-			env.stage.Ground()
-		end
-		W.Phase, t, cues = "black", 0, {}
-		veil, veilGoal, lidsAt = 1, 1, 0
-		env.ui("Veil", 1, BLACK)
-		env.ui("Lids", 0)
-		State.WakePose, State.FallVel, State.TrainFlapAt, State.TrainAmp = "lie", nil, nil, nil
-		fallBar(false)
-		WakeSets.Show(zoneId, set, calm)
-		pose("lie", 0.01)
-		seen(false)
-		spawnPets(list)
-		W.Pets = #list
-		-- Day 20 (owner: "Fly & Save Pets"): a rescue offer wakes the player to three trapped silhouettes instead
-		local offer: any = payload.Offer
-		if type(offer) ~= "table" or type(offer.Slots) ~= "table" or #offer.Slots == 0 or type(offer.RunId) ~= "string" then
-			offer = nil
-		end
-		if offer then
-			cages = RescueCages.New(set, offer.Slots, calm, sfx, env.pvc) -- Day 21: pvc builds the species' silhouettes
-			cagePlaces = table.clone(cages.Place)
-			local c = Vector3.zero
-			for _, q in cages.Place do
-				c += q
-			end
-			cageAim = c / #cages.Place + UP * 3
-		end
-		effects(true)
-		local top = pets[1]
-		local face = Vector3.new(eye.X, 0, eye.Z)
-		arc(face, 1, true)
-		arc(Vector3.zero, 2.6, false)
-		local tallest = 0
-		for _, p in pets do
-			tallest = math.max(tallest, p.ext.Y)
-			env.pvc.SetRevealPose(p.model, "lean", 0.05, leanOf(p))
-			go(p, set * p.spot, 0.25, set * face)
-		end
-		eyeFov = if offer then 74 elseif tallest > 9 then 84 elseif #pets >= 3 then 78 else 70
-		look(shotEyes, 0)
-		local hold = if cut then 0.35 else cfg.Black
-		if top then
-			env.light(top.rar, 0.2)
-			if top.rar.Reveal == "Blackout" then
-				env.pvc.SetRevealSilhouette(top.model, true, top.rar.Color)
-				env.ui("Teaser", "The void trembles...")
-				hold += cfg.SecretBlack
-			end
-		end
-		local function left(): number
-			return math.max(0.3, hold - (os.clock() - t0))
-		end
-		if not env.wait(left() * 0.5) then
-			return nil
-		end
-		if not cut then
-			sfx("BreathIn")
-		end
-		sfx("FallWind", { Stop = true })
-		if zoneId <= 2 then
-			sfx("AmbienceHub", { Volume = 0.16 }) -- birds over the meadow and the cloud garden
-		end
-		if not env.wait(math.max(0.15, hold - (os.clock() - t0))) then
-			return nil
-		end
-		local h = set:PointToObjectSpace(headPos())
-		eye = Vector3.new(h.X, math.max(0.9, h.Y + 0.3), h.Z)
-		env.ui("Teaser", nil)
-
-		env.ui("PrepareCards", #pets) -- Day 13: the shots frame the pets above all the cards' rows
-		-- the eyes open
-		W.Phase, t = "wake", if cut then 1.1 else 0
-		run(wakeCues(), t)
-		if cut then
-			env.mark("open")
-			if top then -- Day 17: the number still climbs to its landing, so the set piece lands with it
-				env.ui("ShowOdds", top.data, 0.25, math.max(0, landedAt - t))
-				noticed = 0.01
-			end
-		end
-		W.Cover(0, 0)
-		env.ui("SetSkipVisible", true)
-		local stop = setAt -- Day 17: the odds have landed (was the greeting's end, 4.8 s)
-		if not env.wait(stop + 2, function()
-			return t >= stop or env.skipped()
-		end) then
-			return nil
-		end
-
-		-- Day 20 (owner: "Fly & Save Pets"): the choice. The player stands (whatever a skip left) facing the three cages;
-		-- hovering or tapping one peeks at its teaser, tapping picks it, SAVE sends the pick. The server answers with
-		-- what all three were (its timeout answers if nobody picks): the saved cages shatter and their pets come to the
-		-- player with the usual reveal, the others crumble and their pets run off.
-		-- Day 23 (owner's storyboards rescue-choice and rescue-bar): over the player's shoulder now. The bubbles rise and the
-		-- player steps back; the head turns to the hovered bubble and the body leans in (with nothing hovered it looks from
-		-- one to the next); a pick points at it; the save is a nod and a crouch. The bar comes up on its own beat.
-		if offer then
-			env.ui("SetSkipVisible", false)
+	-- the beats -------------------------------------------------------------------------------------------------------------------
+	local payload: any = nil
+	local offer: any = nil
+	local landing = 1
+	local function canSkip(): boolean
+		return landing >= 4
+	end
+	local function skipSign(on: boolean)
+		env.ui("TapSkips", on)
+		env.ui("SetSkipVisible", on)
+		if not on then
 			env.clearSkip()
-			cues = {}
-			W.Phase, t = "rescue", 0
-			seen(true) -- Day 23: the body is in the picture (Day 20 to 22 the choice was through the player's eyes)
-			lidsAt = 1
-			env.ui("Lids", 1)
-			if blur then
-				blur.Size = 0
-			end
-			if tint then
-				tint.Brightness = 0
-			end
-			State.WakePose = "idle"
-			strokeAt, waveAt = math.huge, math.huge
-			pose("stand", 0.3)
-			turnTowards(PI, 0.3)
-			focusAt = cageAim
-			if dof then
-				dof.Enabled = true
-			end
-			look(shotOTS, if calm then 0.8 else 0.45)
-			env.mark("choice")
-			cages.Rise() -- beat 1: the bubbles grow out of the air, one after another
-			if not calm then -- startled, a step back
-				hop(Vector3.new(0, 0, 0.5), 0.3, 0.3)
-				pose("stepBack", 0.15, outCubic)
-				cue(0.45, function()
-					pose("stand", 0.35)
-				end)
-			end
-			local maxPicks = math.clamp(math.floor(tonumber(offer.MaxPicks) or 1), 1, #cages.Place)
-			local picks: { number } = {}
-			local sent, sentAt, pointing = false, -1, 0
-			local hoverSlot: number?, lookSlot: number? = nil, nil
-			gazeFn = function(): Vector3? -- beats 2 and 3: the hovered bubble, else the picked one, else each in turn
-				local c = cages
-				if not c then
-					return nil
-				end
-				local slot = hoverSlot or lookSlot or (1 + math.floor(total / 1.3) % #c.Place)
-				local q = c.Place[slot]
-				return if q then Vector3.new(q.X, c.Mid[slot] or 3, q.Z) else nil
-			end
-			leanGoal = 0
-			cages.OnHover = function(i: number?)
-				hoverSlot = i
-				leanGoal = if i then 1 else 0
-				if i then
-					env.mark("choiceHover")
+		end
+	end
+	local function landJar(i: number)
+		if not J then
+			return
+		end
+		J.Bounce(i)
+		local p = at(jarPlace(i))
+		sfx("BodyThud", { Volume = 0.4, Pitch = 1.35 })
+		sfx("JarRattle", { Volume = 0.55, Pitch = 0.95 + 0.05 * i })
+		if env.stage and not calm then
+			env.stage.Dust(p + UP * 0.2, WHITE, 6, 2.2)
+		end
+		twitchAt[({ "legs", "arm", "head" })[i] or "legs"] = total
+	end
+	-- the data has come: the crash site at the wake spot, the jars in Aeolus's arms
+	local function prepare(data: any)
+		payload = data
+		zoneId = clamp(math.floor(tonumber(data.ZoneId) or 1), 1, #ZonesConfig.List)
+		WakeSets.Show(zoneId, set, calm)
+		site = WakeSets.Site()
+		land = site.Land
+		local o = data.Offer
+		if type(o) == "table" and type(o.Slots) == "table" and #o.Slots > 0 and type(o.RunId) == "string" then
+			offer = o
+			landing = math.max(1, math.floor(tonumber(o.Landing) or 1))
+			slots = {}
+			for i, s in o.Slots do
+				if i <= 3 then
+					table.insert(slots, s)
 				end
 			end
-			local function send()
-				if sent or #picks == 0 then
-					return
-				end
-				sent, sentAt = true, t
-				local slots: { string } = {}
-				for _, i in picks do
-					table.insert(slots, tostring(i))
-				end
-				env.choose(offer.RunId, slots)
-				RescueUI.Hide()
-				-- beat 4: a nod and a crouch to go; the chosen bubble flares with a ding
-				env.mark("choiceSend")
-				nodAt = total
-				if cages then
-					for _, i in picks do
-						cages.Flare(i)
+			J = WindJars.New(set, slots, site.Jars, calm, sfx)
+			for i = 1, #slots do
+				J.Air(i, if A then CFrame.new(A.Anchor("Jar" .. i)) else set * CFrame.new(site.Jars[i] + UP * 60))
+			end
+		else
+			landing = 4 -- no offer (an old save's landing): nothing to pick, the skip sign may show
+		end
+		ready = true
+	end
+
+	local STORM: { { any } } = {
+		{ B.looms, function()
+			env.mark("looms")
+			sfx("StormGust", { Volume = 0.5, Pitch = 0.75 }) -- the thunder rolls in
+			if A then
+				A.Pose("Glare", 0.3)
+				A.Flash(0.7)
+			end
+			stormGoal = 1
+			pose("lookBackGust", 0.25, outCubic)
+			State.WakePose = "flare"
+			look(shotLooms, 0)
+		end },
+		{ B.puff, function()
+			env.mark("puff")
+			if A then
+				A.Pose("Puff", 0.35)
+			end
+			sfx("BreathIn", { Volume = 0.7, Pitch = 0.7 })
+			look(shotPuff, 0)
+		end },
+		{ B.blow, function()
+			env.mark("blow")
+			if A then
+				A.Pose("Blow", 0.08)
+				A.Flash(0.3)
+			end
+			sfx("StormGust", { Volume = 0.95 })
+			pose("gustHit", 0.12, outCubic)
+			shed(5)
+			hitstop(0.05)
+			flash(0.3)
+			shake(0.9, 0.5)
+			look(shotBlow, if calm then 0 else 0.08) -- the whip-pan
+			State.WakePose, State.TrainFlapAt, State.TrainAmp = "train", os.clock(), 0.35
+		end },
+		{ B.blow + 0.03, function()
+			sfx("CloudHit", { Volume = 0.6 })
+		end },
+		{ B.jars, function()
+			env.mark("jarsFall")
+			spilt = true
+			if A then
+				A.Pose("FistShake", 0.25)
+			end
+			look(shotJars, 0)
+		end },
+		{ B.jars + 0.04, function()
+			sfx("JarRattle", { Volume = 0.6 })
+		end },
+		{ B.wingsFail, function()
+			env.mark("wingsFail")
+			State.WakePose, State.TrainFlapAt, State.TrainAmp = nil, nil, nil -- the wings give up and fold (WingMotion's freefall)
+			pose("tumble", 0.3)
+			shed(10)
+			look(shotFail, 0)
+		end },
+		{ B.wingsFail + 0.15, function()
+			sfx("WingFlap", { Volume = 0.25, Pitch = 0.65 }) -- a feather peels
+		end },
+		{ B.wingsFail + 0.35, function()
+			sfx("WingFlap", { Volume = 0.2, Pitch = 0.6 })
+			shed(6)
+		end },
+		{ B.flail, function()
+			env.mark("flail")
+			pose("flail", 0.2)
+			look(shotFlail, 0)
+		end },
+		{ B.flail + 0.21, function()
+			sfx("JarRattle", { Volume = 0.5, Pitch = 0.9 })
+		end },
+		{ B.grab, function()
+			env.mark("grabMiss")
+			pose("grabMiss", 0.25)
+			sfx("DiveWhoosh", { Volume = 0.35, Pitch = 1.4 })
+			look(shotGrab, 0)
+		end },
+		{ B.grab + 0.21, function()
+			sfx("JarRattle", { Volume = 0.55 })
+			sfx("PetGreet", { Volume = 0.15, Pitch = 1.5 }) -- a muffled squeak inside the jar
+		end },
+		{ B.rush, function() -- the cut to the crash site: the body drops onto the pile, the jars after it
+			env.mark("siteRush")
+			setMode("drop", 0)
+			if A then
+				A.Destroy()
+				A = nil
+			end
+			stormGoal = 0
+			if env.stage then
+				env.stage.Ground()
+			end
+			for i = 1, #slots do
+				jarFall[i] = { at = ({ B.jar1, B.jar2, B.jar3 })[i] or B.jar3, h = DROP + 6 + 5 * i }
+			end
+			sfx("DiveWhoosh", { Volume = 0.5, Pitch = 0.9 })
+			look(shotRush, 0)
+		end },
+		{ B.belly, function()
+			env.mark("bellyFlop")
+			pose("belly", 0.2)
+			look(shotWideLow, 0)
+		end },
+		{ B.impact, function()
+			env.mark("impact")
+			setMode("crash", 0)
+			pose("crashSprawl", 0.06)
+			sfx("LandingBoom", { Volume = 0.8 })
+			sfx("BodyThud", { Volume = 0.6 })
+			sfx("CloudShatter", { Volume = 0.35 })
+			sfx("FallWind", { Stop = true })
+			hitstop(0.08)
+			flash(0.35)
+			shake(1, 0.45)
+			shed(12)
+			local c = at(Vector3.new(0, land, 0))
+			if env.stage then
+				env.stage.Shockwave(c + UP * 0.2, WHITE, 10, 0.5)
+				if not calm then
+					for _, col in site.Cover do -- the pile's cover bursts out
+						env.stage.Dust(c + UP * 0.6, col, 8, 4)
 					end
 				end
-				sfx("RingChime", { Volume = 0.4, Pitch = 1.35 })
-				if not calm then
-					cue(t + 0.12, function()
-						pose("ready", 0.15, outCubic)
+			end
+		end },
+		{ B.jar1, function()
+			landJar(1)
+		end },
+		{ B.jar2, function()
+			landJar(2)
+		end },
+		{ B.jar3, function()
+			landJar(3)
+		end },
+		{ B.sitUp, function()
+			env.mark("sitUp")
+			standAt, turn, turnTo, turnT = Vector3.new(0, land - 0.35, 0), 0, 0, 1
+			setMode("ground", 0.45)
+			pose("sitUp", 0.45)
+			State.WakePose = "ride" -- the wings tucked
+			sfx("WakeChime", { Volume = 0.35 })
+			look(shotDazed, 0)
+		end },
+		{ B.sitUp + 0.35, function()
+			pose("dazedShake", 0.3)
+			dazed(true)
+		end },
+		{ B.sitUp + 0.48, function()
+			shed(1) -- a feather drifts past the nose
+			sfx("WingFlap", { Volume = 0.12, Pitch = 1.7 })
+		end },
+		{ B.listen, function()
+			env.mark("listen")
+			dazed(false)
+			pose("leanListen", 0.12, outCubic)
+			sfx("JarRattle", { Volume = 0.5, Pitch = 1.05 })
+		end },
+		{ B.listen + 0.15, function()
+			sfx("WindHiss", { Volume = 0.14, Pitch = 1.1 })
+		end },
+		{ B.listen + 0.75, function()
+			sfx("WindHiss", { Stop = true })
+		end },
+		{ B.gaze, function()
+			env.mark("gaze")
+			pose("stand", 0.3)
+			State.WakePose = "idle"
+			hop(KNEEL, 0.55, 0.9)
+			local c = (jarPlace(1) + jarPlace(2) + jarPlace(3)) / 3
+			faceDir(c.X - KNEEL.X, c.Z - KNEEL.Z + 2.5, 0.5) -- toward the jars, turned a little to the camera (3/4 profile)
+			look(shotPick, if calm then 0.8 else 1.2) -- the camera follows the look: right, low, beside
+			if J then
+				for i = 1, #slots do
+					task.delay(0.1 * i, function()
+						if not dead and J then
+							J.Hop(i)
+						end
 					end)
 				end
 			end
-			qaSend = send
-			cages.OnTap = function(i: number)
-				if sent then
-					return
-				end
-				local k = table.find(picks, i)
-				if k then
-					table.remove(picks, k)
-					cages.SetPicked(i, false)
-				else
-					if #picks >= maxPicks then
-						cages.SetPicked(table.remove(picks, 1) :: number, false)
-					end
-					table.insert(picks, i)
-					cages.SetPicked(i, true)
-					lookSlot = i
-					env.mark("choicePick")
-					if not calm then -- beat 3: it points at the bubble, half turned to it, then lowers the arm
-						pointing += 1
-						local mine = pointing
-						local q = cages.Place[i] - standAt
-						pose("pointAt", 0.18, outCubic)
-						turnTowards(PI + 0.5 * math.atan2(-q.X, -q.Z), 0.25)
-						cue(t + 0.6, function()
-							if pointing == mine and not sent then
-								pose("stand", 0.3)
-								turnTowards(PI, 0.4)
-							end
-						end)
-					end
-				end
-				RescueUI.SetPicked(#picks)
-				sfx("PickupChime", { Volume = 0.3 })
-			end
-			cages.OnDouble = function(i: number) -- Day 22: a double click or tap saves that one at once
-				if sent then
-					return
-				end
-				if not table.find(picks, i) then
-					cages.OnTap(i)
-				end
-				send()
-			end
-			local life = tonumber(offer.Expires) or 30
-			local deadline = (tonumber(payload.OfferAt) or os.clock()) + life
-			cue(0.35, function() -- the bar slides up once the bubbles stand (rescue-bar beat 1)
-				if not sent then
-					RescueUI.Show({ MaxPicks = maxPicks, SaveAll = offer.SaveAllOffered == true, Tutorial = offer.Tutorial == true,
-						Deadline = deadline, OnSave = send, OnSaveAll = env.buy, Sfx = sfx, Calm = calm })
-					env.mark("choiceBar")
-				end
-			end)
-			local glanceIn = deadline - 3 - os.clock()
-			if glanceIn > 1 then -- rescue-bar beat 3: in the last seconds the player glances down at the burning rope
-				cue(glanceIn, function()
-					if not sent then
-						glanceAt = total
-					end
-				end)
-			end
-			if env.auto() then -- QA: the first cage, after a look (captures, and time for a test receipt)
-				task.delay(8, function()
-					if not sent and not dead and cages and cages.OnTap then -- not once a Save All 3 has answered
-						cages.OnTap(1)
-						send()
-					end
-				end)
-			end
-			local result: any = nil
-			if not env.wait(life + 10, function()
-				result = env.result(offer.RunId)
-				return result ~= nil
-			end) then
-				return nil
-			end
-			if sent and not calm and t < sentAt + 0.4 and not env.wait(sentAt + 0.4 - t) then -- the nod gets its beat
-				return nil
-			end
-			local resultAt = os.clock()
-			RescueUI.Hide()
-			cages.OnTap, cages.OnDouble, cages.OnHover = nil, nil, nil
-			cages.EndChoice()
-			gazeFn = nil
+		end },
+		{ B.gaze + 0.55, function()
+			pose("kneel", 0.3)
+			State.WakePose = "ride"
+		end },
+		{ B.gaze + 0.72, function()
+			sfx("PetGreet", { Volume = 0.12, Pitch = 1.6 }) -- muffled, from inside a jar
+		end },
+	}
 
-			-- what they were
-			local saved: { any } = {}
-			local gone: { any } = {}
-			for i, d in (if type(result) == "table" and type(result.Pets) == "table" then result.Pets else {}) :: { any } do
-				if type(d) == "table" and type(d.SpeciesId) == "string" and cages.Place[i] then
-					table.insert(if d.Saved then saved else gone, { slot = i, data = d })
-				end
-			end
-			local function rarOf(d: any): any
-				return PetsConfig.Rarities[d.Rarity] or PetsConfig.Rarities.Common
-			end
-			local function rarer(a: any, b: any): boolean -- rarest first, as a landing's pets
-				local ta, tb = rarOf(a.data).Tier, rarOf(b.data).Tier
-				if ta ~= tb then
-					return ta > tb
-				end
-				return (tonumber(a.data.OneIn) or 0) > (tonumber(b.data.OneIn) or 0)
-			end
-			table.sort(saved, rarer)
-			table.sort(gone, rarer) -- Day 23: the player reaches after the rarest runaway
-			local savedList: { any } = {}
-			local places: { Vector3 } = {}
-			for k, q in saved do
-				savedList[k], places[k] = q.data, cages.Place[q.slot]
-			end
-			spawnPets(savedList, places)
-			W.Pets = #pets
-			-- Day 22: the freed pets stay hidden inside their bubbles until the pop
-			local hiddenPets: { [Instance]: any } = {}
-			for _, q in pets do
-				for _, d in q.model:GetDescendants() do
-					if d:IsA("BasePart") or d:IsA("Decal") then
-						hiddenPets[d] = d.LocalTransparencyModifier
-						d.LocalTransparencyModifier = 1
-					elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Light") then
-						hiddenPets[d] = d.Enabled
-						d.Enabled = false
-					end
-				end
-			end
-			local function showPets() -- the pop; Day 23: also after a skip that came before it (they stayed hidden)
-				for d, v in hiddenPets do
-					if d.Parent then
-						if d:IsA("BasePart") or d:IsA("Decal") then
-							(d :: any).LocalTransparencyModifier = v
-						else
-							(d :: any).Enabled = v
-						end
-					end
-				end
-				table.clear(hiddenPets)
-			end
-			-- Day 21 (owner: "a reveal animation for larger pets, similar to the throw food for animals"): the biggest saved
-			-- pet of Large or more grows out of its broken cage in pumps (SizeBeat)
-			local big: number, grow: any = 0, nil
-			for k, q in pets do
-				local g = SizeBeat.For(q.data, calm)
-				if g and (not grow or g.Rank > grow.Rank) then
-					big, grow = k, g
-				end
-			end
-
-			-- Day 22 (owner: "where is the saving aspect?"): the save. Day 23 (owner's storyboard rescue-save): a cut to the
-			-- side; the player crouches, leaps with one big flap, dents the bubble with their fingertips and pops it (every
-			-- saved bubble pops with it), catches the freed pet in a hug in mid-air, comes down with it, sets it on the
-			-- grass, and "SAVED!" pops over it. A pet too big to hold, or one that grows (SizeBeat), stays where its bubble
-			-- was. Reduced motion: no leap, just the pop and the label.
-			local CROUCH, LEAP, REACH, POP, CATCH, SETD, SAID, SAVE = 0.15, 0.35, 0.8, 0.95, 1.2, 1.55, 1.75, 2.05
-			if calm then
-				POP, SAID, SAVE = 0.25, 0.45, 0.6
-			end
-			if #saved == 0 then
-				POP, SAVE = 0, 0
-			end
-			local list2: { { any } } = {}
-			local slot1 = if saved[1] then saved[1].slot else 1
-			local flat = cages.Place[slot1] * Vector3.new(1, 0, 1)
-			local mid = cages.Mid[slot1] or 3.85
-			local half = (cages.Tall[slot1] or 7.25) - mid -- the bubble's radius
-			local from0 = standAt
-			local dir = (flat - from0) * Vector3.new(1, 0, 1)
-			dir = if dir.Magnitude > 0.1 then dir.Unit else -Vector3.zAxis
-			local air = flat - dir * (half + 1.2) + UP * math.max(0.4, mid - standY - 0.2) -- in front of the bubble, mid-air
-			local landing = flat - dir * (half + 2.4)
-			local p1 = pets[1]
-			local hugP: Pet? = if p1 and not calm and not grow and p1.ext.Y <= 4.6 and p1.len <= 5 then p1 else nil
-			local setSpot = if hugP then landing + dir * (0.9 + 0.5 * hugP.len) else flat
-			-- the shot: side on to the leap from the outer side (a side bubble's own side; the middle one's neighbour fades,
-			-- cages.Clear), panning with the leap, in on the catch, then the two of them on the grass
-			local yawS = (if flat.X < -0.5 then -1 else 1) * rad(78)
-			local c0 = (Vector3.new(from0.X, standY, from0.Z) + Vector3.new(flat.X, mid, flat.Z)) / 2
-			local w0, h0 = (flat - from0).Magnitude + 2 * half + 4, math.max(7, mid + half + 1.5)
-			local c2 = (landing + setSpot) / 2 + UP * 2.6
-			local w2 = (setSpot - landing).Magnitude + 5 + (if hugP then hugP.len else 2)
-			local h2 = math.max(6.5, (if hugP then hugP.ext.Y else 0) + 4)
-			local function shotSave(): (CFrame, number)
-				local b = set:PointToObjectSpace(bodyCF.Position)
-				local u1 = if calm then 0 else smooth((t - LEAP) / 0.45) * 0.35
-				local uH = if calm or not hugP then 0 else smooth((t - POP) / 0.4) -- in on the body holding the pet
-				local uT = if calm then 0 else smooth((t - (if hugP then SETD else CATCH)) / 0.4) -- the two on the grass
-				local wH, hH = 7 + (if hugP then hugP.len else 0), 7
-				local w = w0 + (wH - w0) * uH
-				local h = h0 + (hH - h0) * uH
-				local k = if calm or t < POP then 0 else math.max(0, 1 - (t - POP) / 0.32) -- the pop's shake
-				local cf = fit(c0:Lerp(b, u1):Lerp(b + UP * 0.3, uH):Lerp(c2, uT), w + (w2 - w) * uT, h + (h2 - h) * uT, yawS, rad(10), 48)
-				return cf * CFrame.new(sin(t * 71) * 0.18 * k, cos(t * 63) * 0.18 * k, 0), 48 - 6 * k * k
-			end
-			if #saved > 0 then
-				look(shotSave, if calm then 0.5 else 0) -- beat 1: a cut to the side, the eyes on the bubble
-				if dof then
-					dof.Enabled = false
-				end
-				faceDir(dir.X, dir.Z, 0.15)
-				env.mark("saveEyes")
-				if not calm then
-					pose("ready", 0.12, outCubic)
-					table.insert(list2, { CROUCH, function() -- beat 2: down, the wings cocked back
-						env.mark("saveCrouch")
-						pose("crouch", 0.15, outCubic)
-						State.WakePose = "ride"
-						sfx("WingFlap", { Volume = 0.15, Pitch = 0.8 })
-					end })
-					table.insert(list2, { LEAP, function() -- beat 3: the leap, with one big flap
-						env.mark("saveLeap")
-						hop(air, REACH - LEAP, 2)
-						pose("leapReach", 0.2, outCubic)
-						State.WakePose, State.TrainFlapAt, State.TrainAmp = "train", os.clock(), 1.4
-						sfx("WingFlapBig", { Volume = 0.5 })
-						sfx("DiveWhoosh", { Volume = 0.3, Pitch = 1.3 })
-						if env.stage then
-							env.stage.Dust(set * (from0 + UP * 0.3), WHITE, 10, 4)
-						end
-					end })
-					table.insert(list2, { REACH, function() -- beat 4: the fingertips dent the bubble; a flap holds them up
-						env.mark("saveReach")
-						if cages then
-							cages.Dent(slot1)
-						end
-						State.TrainFlapAt, State.TrainAmp = os.clock(), 0.7
-					end })
-				end
-				table.insert(list2, { POP, function() -- beat 5: the pop
-					env.mark("savePop")
-					for _, q in saved do
-						if cages then
-							cages.Open(q.slot, true, rarOf(q.data).Color)
-						end
-					end
-					showPets()
-					if not calm then
-						env.ui("Flash", rarOf(saved[1].data).Color, 0.22)
-					end
-					sfx("PickupChime", { Volume = 0.35, Pitch = 1 + 0.04 * (tonumber(rarOf(saved[1].data).Tier) or 1) })
-					if hugP then -- out of its bubble, into the player's arms
-						local feet = Vector3.new(flat.X, mid - 0.5 * hugP.ext.Y, flat.Z)
-						carry = { p = hugP, at = total, from = set * CFrame.lookAt(feet, Vector3.new(from0.X, feet.Y, from0.Z)) }
-						env.pvc.SetRevealPose(hugP.model, "perk", 0.1)
-					end
-				end })
-				if not calm then
-					table.insert(list2, { CATCH, function() -- beat 6: the hug, and down they come together
-						env.mark("saveCatch")
-						hop(landing, SETD - CATCH, 0.25)
-						pose(if hugP then "hug" else "stand", 0.15, outCubic)
-						State.WakePose = "hover"
-						if hugP then
-							greetSound(hugP, 0.35)
-						end
-					end })
-					table.insert(list2, { SETD, function() -- beat 7: set down on the grass
-						env.mark("saveSet")
-						State.WakePose = "idle"
-						if hugP then
-							carry = nil
-							pose("setDown", 0.2, outCubic)
-							env.pvc.MoveRevealPet(hugP.model, set * CFrame.lookAt(setSpot, landing), false)
-							env.pvc.SetRevealPose(hugP.model, "hop")
-						else
-							pose("stand", 0.25)
-						end
-					end })
-					table.insert(list2, { SAVE - 0.15, function()
-						pose("stand", 0.3)
-						if hugP then
-							env.pvc.SetRevealPose(hugP.model, "nuzzle", 0.25)
-						end
-					end })
-				end
-				table.insert(list2, { if grow then math.max(SAID, POP + grow.Secs) else SAID, function() -- "SAVED!" over the pet
-					env.mark("saved")
-					local q = hugP or pets[1]
-					if q and cages and q.model.Parent then
-						local _, ext = q.model:GetBoundingBox()
-						cages.Saved(q.model, rarOf(saved[1].data).Color, ext.Y)
-					end
-				end })
-				if grow then
-					local q = pets[big]
-					table.insert(list2, { POP, function()
-						SizeBeat.Play(grow, { data = q.data, model = q.model, pvc = env.pvc, stage = env.stage, sfx = sfx, ui = env.ui, calm = calm })
-						look(shotGrow(q, set:PointToObjectSpace(feetOf(q))), if calm then 0.6 else 0.35) -- where it came out of its cage
-					end })
-				end
-			end
-
-			-- Day 23 (owner's storyboard rescue-runaway): once the save is done the others' bubbles pop grey, their real
-			-- odds come up over them, the player reaches after the rarest, it looks back once and runs, the hand drops, and
-			-- CALL THEM BACK slides up beside the player's hand. Reduced Motion: the pops, the odds, the run, the button.
-			local R = if #saved == 0 then 0.2 elseif grow then math.max(SAVE, POP + grow.Secs) else SAVE
-			local ODDS, LOOKB, OFF, BACK, DONE = 0.35, 1.05, 1.85, 3.25, 3.45
-			if calm then
-				LOOKB, OFF, BACK, DONE = 0.8, 0.8, 1.4, 1.6
-			end
-			local callBack = offer.SaveAllOffered == true and offer.Tutorial ~= true and #gone > 0
-			local callBackShown = false
-			local function showCallBack(where: Vector2?)
-				if callBackShown or not callBack or dead then
-					return
-				end
-				callBackShown = true
-				env.mark("callBack")
-				-- the server takes a call-back for PetsConfig.Rescue.CallBack seconds after the result; the button ends a
-				-- little before that
-				local window = tonumber(PetsConfig.Rescue.CallBack) or 20
-				RescueUI.ShowCallBack(math.max(3, window - 1.1 - (os.clock() - resultAt)), env.buy, where)
-			end
-			local runners: { any } = {}
-			for k, g in gone do
-				local d, slot = g.data, g.slot
-				table.insert(list2, { R + 0.12 * (k - 1), function()
-					if dead or not cages then
-						return
-					end
-					if k == 1 then
-						env.mark("runPop")
-					end
-					local shown = LuckMath.ShownOneIn(tonumber(d.OneIn) or 1, d)
-					cages.Open(slot, false, rarOf(d).Color, "1 in " .. RescueCages.Commas(shown), ODDS, OFF + 0.7 - ODDS)
-					local p0 = cages.Place[slot]
-					local ok, m = pcall(env.pvc.SpawnAerialPet, d, CFrame.lookAt(set * p0, at(0, 0, 0)), 0, { Walk = true, GroundY = set.Y, MinSpan = 3.6 })
-					if ok and m then
-						local _, ext = m:GetBoundingBox()
-						runners[k] = { m = m, ext = ext, p0 = p0 }
-						cages.Follow(slot, m, ext.Y)
-					end
-				end })
-			end
-			local function shotRunWide(): (CFrame, number) -- the player and the bubbles that let their pets go
-				local b = Vector3.zero
-				for _, g in gone do
-					b += cagePlaces[g.slot]
-				end
-				b /= math.max(1, #gone)
-				local a = Vector3.new(standAt.X, 0, standAt.Z)
-				return fit((a + b) / 2 + UP * 2.5, (b - a).Magnitude + 10, 7, rad(12), rad(12), 50), 50
-			end
-			-- over the player's shoulder at the pet looking back, from beyond that wing's tip on the open front of the lawn
-			-- (nearer in, the wings filled the picture), turning with the torso as the choice's shot: the player at the
-			-- edge, the pet in the middle
-			local function shotRunLook(): (CFrame, number)
-				local r = runners[1]
-				local head = Vector3.new(standAt.X, standY + 1.6, standAt.Z)
-				local q = if r and r.m.Parent then set:PointToObjectSpace(r.m:GetPivot().Position) + UP * (0.5 * r.ext.Y) else head - Vector3.zAxis * 10
-				local f = CFrame.Angles(0, torsoYaw(), 0).LookVector
-				local side = f:Cross(UP)
-				side = if side.Z < 0 then -side else side
-				return set * CFrame.lookAt(head + side * 7 - f * 4 + UP * 1.5, q), wideFov()
-			end
-			if #gone > 0 then
-				table.insert(list2, { R, function() -- the head turns at the sound; the camera pulls out wide
-					gazeFn = function(): Vector3?
-						local r = runners[1]
-						if r and r.m.Parent then
-							return set:PointToObjectSpace(r.m:GetPivot().Position) + UP * (0.6 * r.ext.Y)
-						end
-						local q = cagePlaces[gone[1].slot]
-						return if q then q + UP * 3 else nil
-					end
-					leanGoal = 0
-					if not calm then
-						look(shotRunWide, 0.35)
-					end
-				end })
-				table.insert(list2, { R + ODDS, function() -- its real odds come up; the player reaches after it
-					env.mark("runOdds")
-					sfx("WakeChime", { Volume = 0.25, Pitch = 0.55 })
-					if not calm then
-						local q = cagePlaces[gone[1].slot] - standAt
-						faceDir(q.X, q.Z, 0.4)
-						pose("reachAfter", 0.3, outCubic)
-						leanGoal = 0.6
-					end
-				end })
-				table.insert(list2, { R + LOOKB, function() -- it looks back once, with a whimper
-					env.mark("runLook")
-					local r = runners[1]
-					if r and r.m.Parent then
-						env.pvc.SetRevealLook(r.m, headPos())
-						sfx("PetGreet", { Volume = 0.22, Pitch = 0.7 })
-						if not calm then
-							look(shotRunLook, 0.3)
-						end
-					end
-				end })
-				table.insert(list2, { R + OFF, function() -- they run; the hand drops
-					env.mark("runOff")
-					for _, r in runners do
-						if r.m.Parent then
-							env.pvc.SetRevealLook(r.m, nil)
-							local side = if r.p0.X < -0.5 then -1 elseif r.p0.X > 0.5 then 1 else (if math.random() < 0.5 then -1 else 1)
-							local to = at(r.p0.X + side * 40, 0, r.p0.Z - 60)
-							env.pvc.RevealWalkTo(r.m, to, 2.4, to + (to - set * r.p0).Unit * 10)
-						end
-					end
-					if not calm then
-						pose("handDrop", 1.2)
-						leanGoal = 0
-						look(shotRunWide, 0.4)
-					end
-				end })
-				table.insert(list2, { R + BACK, function() -- CALL THEM BACK, beside the hand
-					showCallBack(if calm then nil else handAt())
-				end })
-				table.insert(list2, { R + DONE, function()
-					env.mark("runEnd")
-					gazeFn = nil
-				end })
-			end
-			if #saved == 0 and #gone > 0 then
-				sfx("UIError", { Volume = 0.3 })
-			end
-			payload.RolledPets = savedList
-			payload.NewIndexIds = if type(result) == "table" and type(result.NewIds) == "table" then result.NewIds else {}
-			payload.Rescue = { RunId = offer.RunId, Gone = #gone, CallBack = callBack }
-			arc(Vector3.zero, 2.6, false)
-			local after = if #pets > 0 then wakeCues(true) else {}
-			if not calm then
-				table.insert(after, { 0, function() -- back to where the reveal frames the player
-					if standAt.Magnitude > 0.05 then
-						hop(Vector3.zero, 0.45, 0.7)
-						State.WakePose = "hop"
-					end
-					turnTowards(PI, 0.4)
-					pose("stand", 0.3)
-				end })
-				table.insert(after, { 0.45, function()
-					State.WakePose = "idle"
-				end })
-			end
-			table.insert(after, { 0.55, function()
-				for _, q in pets do
-					env.pvc.SetRevealPose(q.model, "stand", 0.3)
-					go(q, set * q.stand, 1.4, at(0, 0, 0))
-				end
-				if #pets > 0 then -- the saved pets walk to the player: the side shot of the two, as after a wake
-					look(shotTwo, if calm then 0.8 else 1.3)
-				end
-			end })
-			table.insert(after, { 0.85, function()
-				seen(true)
-			end })
-			table.insert(after, { 1.8, function()
-				focusAt = nil
-			end })
-			-- the reveal waits for the save (and a big pet's growth) and the runaway
-			local wait0 = if #gone > 0 then R + DONE elseif #saved > 0 then R else 0
-			for _, c in after do
-				c[1] += wait0
-				table.insert(list2, c)
-			end
-			setAt += wait0
-			hopAt = -1 -- the choice's step back does not play again on the new clock
-			t = 0 -- the reveal's clock starts at the result
-			run(list2, 0)
-			top = pets[1]
-			if not top then -- nothing saved (no answer, or the session lost its data): a short look at the empty cages
-				setAt, afterSet = math.max(2.2, wait0 + 0.6), 0
-			end
-			stop = setAt
-			env.ui("SetSkipVisible", true)
-			if not env.wait(stop + 2, function()
-				return t >= stop or env.skipped()
-			end) then
-				return nil
-			end
-			-- a skip mid-save: the body is back where it stood, a held pet on the grass, the freed pets seen, the button
-			-- still offered
-			dropCarry()
-			standAt, hopAt = Vector3.zero, -1
-			gazeFn, leanGoal = nil, 0
-			showPets()
-			State.WakePose, State.TrainFlapAt, State.TrainAmp = "idle", nil, nil
-			showCallBack(nil)
+	-- the skip of a repeat landing out of the storm: under the wind wipe to the pick's own picture
+	local function skipStorm(): boolean
+		env.mark("skipStorm")
+		sfx("Whirl", { Volume = 0.5 })
+		wipeTo(1, 0.25)
+		if not env.wait(0.3) then
+			return false
 		end
-
-		-- the rarest pet's moment (Day 13: the others no longer get a look each; their cards came with its card)
-		if top and not env.skipped() then
-			local extra = cfg.Extra[top.rar.Tier] or 0
-			if not beat then -- Day 17: a RevealBeats set piece has played from the cues since its build, on its own camera
-				if extra > 0 then
-					look(shotPet(top), 0.6)
-				end
-				setPiece(top, extra)
-			end
-			local e0 = t
-			if not env.wait(afterSet, function()
-				orbit = if calm or beat then 0 else rad(6) * (t - e0) -- a slow walk round it, away from the player's wings
-				return env.skipped()
-			end) then
-				return nil
+		cues = {}
+		if A then
+			A.Destroy()
+			A = nil
+		end
+		stormGoal, stormK = 0, 0
+		dazed(false)
+		sfx("FallWind", { Stop = true })
+		if env.stage then
+			env.stage.Ground()
+		end
+		if J then
+			for i = 1, #slots do
+				J.Air(i, nil)
+				jarFall[i] = nil
 			end
 		end
-		env.mark("holdEnd")
-		if env.hold > 0 and not env.wait(env.hold) then
+		local c = (jarPlace(1) + jarPlace(2) + jarPlace(3)) / 3
+		place(KNEEL, c)
+		pose("kneel", 0.01)
+		State.WakePose, State.TrainFlapAt, State.TrainAmp = "ride", nil, nil
+		t = B.pick
+		look(shotPick, 0)
+		wipeTo(0, 0.3)
+		return true
+	end
+
+	-- the pet's facts and the uncork ---------------------------------------------------------------------------------------------
+	local function nameOf(data: any): string
+		local def = PetsConfig.ById[data.SpeciesId] or (type(PetsConfig.Get) == "function" and PetsConfig.Get(tostring(data.SpeciesId)))
+		return if def then def.Name else tostring(data.SpeciesId)
+	end
+	local function shownOf(data: any): number?
+		local n = tonumber(data.OneIn)
+		if not n or data.Guaranteed then
 			return nil
 		end
-		W.Settle()
-		return payload
+		return LuckMath.ShownOneIn(n, data)
 	end
 
-	-- the end state, from wherever the scene was: standing, facing the camera, the rarest pet on one side of the player and
-	-- the others on the other. W.Reach and W.Focus are for the summary's framing.
-	function W.Settle()
-		cues = {}
-		dropCarry() -- Day 23
-		gazeFn, leanGoal = nil, 0
-		fallBar(false)
-		if cages then
-			cages.Destroy()
-			cages, cageAim, focusAt = nil, nil, nil
+	-- builds the uncork's cues for hero jar i (p = its plan), with `also` = other picked jars that pop with it.
+	-- dataOf(slot) = the result's pet for a slot (nil until the result has come: the pop waits for it).
+	local heroPet: Pet? = nil
+	local function uncorkCues(i: number, p: any, tier: number, dataOf: (number) -> any?, also: { number }): { { any } }
+		local list: { { any } } = {}
+		local function put(when: number, fn: () -> ())
+			table.insert(list, { when, fn })
 		end
-		RescueUI.Hide(true)
-		W.Phase = "end"
-		RevealBeats.Stop(0.5)
-		SizeBeat.Stop() -- Day 21: a skip mid-growth shows the pet at its full size
-		seen(true)
-		effects(false)
-		lidsAt = 1
-		env.ui("Lids", 1)
-		env.ui("HideOdds", 0.1)
-		W.Cover(0, 0.2)
-		State.WakePose = "idle"
-		strokeAt, waveAt = math.huge, math.huge
-		pose("stand", 0.3)
-		turnTowards(2 * PI, 0.5)
-		env.light(nil, 0.6)
-		local reach, x = 4, 3.2
-		for i, p in pets do
-			local to: Vector3
-			if i == 1 then
-				env.pvc.SetRevealSilhouette(p.model, false)
-				to = Vector3.new(-(2.8 + 0.5 * p.ext.X), 0, 0.5)
-				reach = math.max(reach, 2.8 + p.ext.X)
-			else
-				to = Vector3.new(x + 0.5 * p.ext.X, 0, 0.5 - (x - 3.2) * 0.3)
-				x += p.ext.X * 0.85 + 0.8
-				reach = math.max(reach, x)
+		local _, rar = rarityOf(tier)
+		local col = rar.Color
+		local kneel = kneelBy(i)
+		put(0, function()
+			env.mark("uncork")
+			zoomFov = p.lens[1]
+			look(shotTwo(i, MM[50]), 0)
+			place(kneel, jarPlace(i))
+			pose("gripCork", 0.15)
+			if J then
+				J.Strain(i, 0.3)
+				J.Show(i, col, 0.9)
 			end
-			env.pvc.SetRevealPose(p.model, "stand", 0.2)
-			go(p, set * to, 0.7, set * (to + Vector3.zAxis * 20))
+			sfx("Charge", { Volume = 0.3 })
+		end)
+		for k, when in p.tugs do
+			put(when, function()
+				env.mark("tug" .. k)
+				pose("tug", 0.18, outBack)
+				if J then
+					J.Strain(i, 0.6 + 0.2 * k)
+				end
+			end)
+			put(when + 0.15, function()
+				sfx("CorkSqueak", { Volume = 0.55, Pitch = 0.95 + 0.12 * k })
+			end)
+			put(when + 0.36, function()
+				pose("gripCork", 0.14)
+			end)
 		end
-		W.Reach = reach
-		for _, p in pets do
-			W.Tall = math.max(W.Tall, p.ext.Y)
+		if p.spill then
+			put(p.spill, function() -- gold light spills from the cracks before the first tug
+				env.mark("spill")
+				if J then
+					J.Show(i, col, 1)
+					J.Lift(i, 0.25)
+				end
+				sfx("WindHiss", { Volume = 0.3, Pitch = 0.8 })
+			end)
 		end
+		local push = function(from: number, to: number) -- the two-shot pushes in to the pop (a lens change)
+			if calm or p.lens[2] == p.lens[1] then
+				return
+			end
+			local f0 = zoomFov
+			UITheme.animate(kZoom, to - from, function(u: number)
+				if not dead then
+					zoomFov = f0 + (p.lens[2] - f0) * smooth(u)
+				end
+			end)
+		end
+		if p.hold then
+			put(p.hold, function()
+				env.mark("hold")
+				pose("gripCork", 0.3)
+				if J then
+					J.Strain(i, 1)
+				end
+				sfx("WindHiss", { Stop = true })
+				sfx("Heartbeat", { Volume = 0.5 })
+				push(p.hold, p.pop)
+			end)
+			put(p.hold + 0.32, function()
+				sfx("Heartbeat", { Volume = 0.55 })
+			end)
+		elseif #p.tugs > 1 then
+			put(p.tugs[2], function()
+				sfx("WindHiss", { Volume = 0.25, Pitch = 1.2 }) -- a howl out of the cork
+			end)
+		end
+		if p.climb then -- the fake-out: past the true colour, a stall, back again (never a different final rarity)
+			local _, nxt = rarityOf(tier + 1)
+			put(p.climb, function()
+				env.mark("fakeClimb")
+				sfx("WindHiss", { Stop = true })
+				if J then
+					J.Lift(i, 0.9)
+					J.Strain(i, 1)
+				end
+				UITheme.animate(kGlow, 0.7, function(u: number)
+					if not dead and J then
+						J.Show(i, col:Lerp(nxt.Color, smooth(u)), 1)
+					end
+				end)
+				sfx("Heartbeat", { Volume = 0.55, Pitch = 1.15 })
+				push(p.climb, p.pop)
+			end)
+			put(p.climb + 0.3, function()
+				sfx("Heartbeat", { Volume = 0.55, Pitch = 1.2 })
+			end)
+			put(p.stall, function()
+				env.mark("fakeStall")
+				if J then
+					J.Strain(i, 0.4)
+				end
+				sfx("CorkSqueak", { Volume = 0.5, Pitch = 0.55 }) -- the cork creaks
+			end)
+			put(p.settle, function()
+				env.mark("fakeSettle")
+				UITheme.animate(kGlow, 0.4, function(u: number)
+					if not dead and J then
+						J.Show(i, nxt.Color:Lerp(col, smooth(u)), 1)
+					end
+				end)
+				if J then
+					J.Lift(i, 0.3)
+					J.Strain(i, 0.8)
+				end
+				if tier >= 5 then
+					sfx("RevealLegendary", { Volume = 0.45 })
+				end
+			end)
+		end
+		put(p.pop, function()
+			env.mark("pop")
+			local power = if tier >= 5 then 3 elseif tier >= 4 then 2 else 1
+			if J then
+				J.Lift(i, 0)
+				J.Pop(i, power)
+				for _, k in also do
+					J.Pop(k, 1.5)
+				end
+			end
+			sfx("CorkPop", { Volume = 0.6 + 0.1 * math.min(tier, 4) })
+			sfx(if tier >= 5 then "RevealLegendary" else "RevealPop", if tier >= 5 then nil else { Volume = 0.5 })
+			sfx("WindHiss", { Stop = true })
+			pose("recoil", 0.12, outCubic)
+			if tier >= 4 then
+				flash(0.25)
+				shake(0.5, 0.35)
+			end
+			local mouth = J and J.MouthAt(i) or at(jarPlace(i) + UP * 2.8)
+			if tier >= 5 then -- the gold pillar out of the jar
+				env.light(rar, 0.3)
+				if env.stage then
+					local away = (mouth - (if last then (last :: CFrame).Position else mouth + Vector3.zAxis)) * Vector3.new(1, 0, 1)
+					away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+					env.stage.GoldRays(mouth, away)
+					env.stage.GoldPillar(mouth, away)
+					-- gone by the name: the two-shot looks through the pillar, and in the 2026-12-19 capture it washed the
+					-- name beat out gold
+					task.delay(math.max(0.8, p.name - p.pop - 0.45), function()
+						if not dead and env.stage then
+							env.stage.FadeBeams(0.45)
+						end
+					end)
+				end
+			end
+			-- the pets out of their jars, thrown up by the wind and down beside the player
+			for k, slot in { i, table.unpack(also) } do
+				local data = dataOf(slot)
+				if type(data) ~= "table" then
+					continue
+				end
+				local m = J and J.MouthAt(slot) or at(jarPlace(slot) + UP * 2.8)
+				local pet = spawnPet(data, slot, CFrame.lookAt(m, m + set:VectorToWorldSpace(Vector3.new(-0.3, 0, 1))))
+				if pet then
+					if k == 1 then
+						heroPet = pet
+					end
+					local spot = jarPlace(slot) + Vector3.new(-0.5 - 0.1 * pet.len, 0, 1.6 + 0.35 * pet.len)
+					if k == 1 then
+						-- v2-06 "the pet in front, facts to its right": toward the two-shot's camera, between the player and
+						-- the jar on screen (the old spot sat on the camera's line to the player and hid them)
+						local eye, mid = twoEye(i, MM[50], pet.ext.Y)
+						local cd = (eye - mid) * Vector3.new(1, 0, 1)
+						cd = if cd.Magnitude > 0.1 then cd.Unit else Vector3.zAxis
+						spot = (kneel + jarPlace(i)) / 2 + cd * (1.6 + 0.35 * pet.len) + Vector3.new(cd.Z, 0, -cd.X) * (0.5 + 0.3 * pet.len)
+					end
+					spot = Vector3.new(spot.X, 0, spot.Z)
+					local dir = (kneel + Vector3.new(0, 0, 0.4) - spot) * Vector3.new(1, 0, 1)
+					local goal = CFrame.lookAt(spot, spot + (if dir.Magnitude > 0.1 then dir.Unit else Vector3.zAxis))
+					flyTo(pet, goal, p.name - p.pop - 0.05, 3 + 0.4 * pet.ext.Y, if calm then 0 else 2, function()
+						env.pvc.RevealArrive(pet.model, set:VectorToWorldSpace(Vector3.new(0.5, 0, 1)), 1.2)
+						pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, pet.data.Rarity)
+						env.pvc.SetRevealPose(pet.model, "hop")
+					end)
+				end
+			end
+		end)
+		put(p.spout, function()
+			env.mark("spout")
+			sfx("WindLoop", { Volume = 0.45, Pitch = 1.2 })
+			if tier >= 4 and not calm then
+				look(shotSpout(i, heroPet, p.name), 0)
+				pose("recoil", 0.2) -- arms out, thrown back, looking up
+			end
+		end)
+		put(p.spout + 0.35, function()
+			sfx("PetGreet", { Volume = 0.35, Pitch = 1.15 })
+		end)
+		put(p.spout + 0.9, function()
+			sfx("WindLoop", { Stop = true })
+		end)
+		put(p.name, function()
+			env.mark("name")
+			local data = dataOf(i)
+			if type(data) == "table" then
+				local rName, r = rarityOf(tier)
+				RescueUI.Fact("name", nameOf(data), tostring(data.Rarity or rName), (PetsConfig.Rarities[data.Rarity] or r).Color)
+			end
+			sfx("BannerDrop", { Volume = 0.5 })
+			zoomFov = MM[50]
+			look(shotTwo(i, MM[50], if heroPet then heroPet.ext.Y else nil), if calm or tier < 4 then 0 else 0.25)
+			pose(if tier >= 4 then "gasp" else "sitUp", 0.25, outCubic)
+			gazeFn = function(): Vector3?
+				local h = heroPet
+				return if h then set:PointToObjectSpace(feetOf(h)) + UP * (0.6 * h.ext.Y) else nil
+			end
+		end)
+		put(p.odds, function()
+			env.mark("odds")
+			local data = dataOf(i)
+			local n = if type(data) == "table" then shownOf(data) else nil
+			if n then
+				RescueUI.Fact("odds", n, p.slam - p.odds, function(k: number)
+					sfx("TimingTick", { Pitch = 1.1 + 0.12 * k, Volume = 0.3 })
+				end)
+			end
+		end)
+		put(p.slam, function()
+			env.mark("slam")
+			sfx("BannerSlam", { Volume = 0.55 })
+			if tier >= 5 then
+				sfx("Fanfare", { Volume = 0.5 })
+				pose("cheer", 0.25, outBack)
+			elseif tier == 4 then
+				pose("fistPump", 0.2, outBack)
+			end
+		end)
+		put(p.size, function()
+			env.mark("size")
+			local data = dataOf(i)
+			if type(data) == "table" then
+				RescueUI.Fact("size", tostring(data.SizeTier or "Normal"))
+			end
+			sfx("UIClick", { Volume = 0.4 })
+		end)
+		put(p.done, function()
+			env.mark("factsIn")
+		end)
+		return list
 	end
 
-	-- Studio QA seam (CutsceneClient QARescueTap, tools/rescue_probe.py): "peek:n" peeks at cage n, "n" taps it, "save"
-	-- presses SAVE, "double:n" double-clicks it (tools/save_shots.py), "hover:n" holds the mouse over it (0: off), "skip"
-	-- skips (Day 23)
+	-- the whisk-away and the catch (v2-07) --------------------------------------------------------------------------------------
+	local caught: { [number]: boolean } = {}
+	local caughtAny = false
+	local keep: { [number]: boolean } = {} -- the uncorked jars' pets: never part of a catch
+	local reaching = false
+	local callBackOpen = false
+	local function catch(slotsBack: { number }, dataOf: (number) -> any?)
+		local n = 0
+		local base = standAt
+		for k, slot in slotsBack do
+			if caught[slot] or keep[slot] then
+				continue
+			end
+			caught[slot] = true
+			local p = petOf(slot)
+			local data = dataOf(slot)
+			if not p and type(data) == "table" then -- never whisked out (a late result): it comes out of the sky
+				local m = at(jarPlace(slot) + UP * 28)
+				p = spawnPet(data, slot, CFrame.new(m))
+			end
+			if not p then
+				continue
+			end
+			local pet = p :: Pet
+			n += 1
+			if pet.hidden then
+				hidePet(pet, false)
+				env.pvc.MoveRevealPet(pet.model, at(jarPlace(slot) + UP * 26), true)
+			end
+			local side = if k % 2 == 1 then 1 else -1
+			local spot = base + Vector3.new(1.7 * side, 0, -0.5 - 0.5 * k) -- beside and a little behind: the greeting's shot stays clear
+			spot = Vector3.new(spot.X, 0, spot.Z)
+			flyTo(pet, CFrame.lookAt(spot, Vector3.new(base.X, 0, base.Z + 0.01)), if calm then 0.6 else 0.9, 2, if calm then 0 else 1, function()
+				pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, pet.data.Rarity)
+				env.pvc.SetRevealPose(pet.model, "hop")
+			end)
+		end
+		if n == 0 then
+			return
+		end
+		caughtAny = true
+		env.mark("caught")
+		pose("throwUp", 0.15, outCubic)
+		sfx("CorkPop", { Volume = 0.5, Pitch = 0.7 })
+		task.delay(0.36, function()
+			if not dead then
+				sfx("CorkPop", { Volume = 0.45, Pitch = 0.65 })
+			end
+		end)
+		task.delay(if calm then 0.65 else 0.95, function()
+			if dead then
+				return
+			end
+			pose("hugClose", 0.2, outCubic)
+			sfx("PetGreet", { Volume = 0.4, Pitch = 1.2 })
+			sfx("Fanfare", { Volume = 0.4, Pitch = 1.15 })
+			RescueUI.Tag(string.format("+%d PET%s", n, if n == 1 then "" else "S"), Vector2.new(0.42, 0.36), GOLD)
+		end)
+	end
+
+	-- a paid call-back (CutsceneClient.RescueResult, How "CallBack"): the whisked pets come back down to the player
+	function W.CallBack(msg: any)
+		if dead or type(msg) ~= "table" or type(msg.Pets) ~= "table" or type(msg.Saved) ~= "table" then
+			return
+		end
+		callBackOpen = false
+		local back: { number } = {}
+		for _, s in msg.Saved do
+			local n = tonumber(s)
+			if n then
+				table.insert(back, n)
+			end
+		end
+		catch(back, function(slot: number): any?
+			return msg.Pets[slot]
+		end)
+	end
+
+	-- Studio QA seam (CutsceneClient QARescueTap, tools/save_shots.py): "n" taps jar n, "double:n" double-taps it,
+	-- "hover:n" holds the mouse over it (0: off), "uncork" (or "save") presses UNCORK, "skip" skips
+	local qaUncork: (() -> ())? = nil
 	function W.QATap(v: string)
-		local peek = tonumber(string.match(v, "^peek:(%d)$"))
-		local double = tonumber(string.match(v, "^double:(%d)$")) -- Day 22: the double-click save
-		local hover = tonumber(string.match(v, "^hover:(%d)$")) -- Day 23
+		local double = tonumber(string.match(v, "^double:(%d)$"))
+		local hover = tonumber(string.match(v, "^hover:(%d)$") or string.match(v, "^peek:(%d)$")) -- peek: tools/rescue_probe.py
 		local n = tonumber(v)
-		if cages and hover then
-			cages.ForceHover(if hover == 0 then nil else hover)
-		elseif cages and peek then
-			cages.Peek(peek)
-		elseif cages and double and cages.OnTap and cages.OnDouble then
-			cages.OnTap(double)
-			cages.OnDouble(double)
-		elseif cages and n and cages.OnTap then
-			cages.Peek(n)
-			cages.OnTap(n)
-		elseif v == "save" and qaSend then
-			qaSend()
+		if J and hover then
+			J.ForceHover(if hover == 0 then nil else hover)
+		elseif J and double and J.OnTap and J.OnDouble then
+			J.OnTap(double)
+			J.OnDouble(double)
+		elseif J and n and J.OnTap then
+			J.OnTap(n)
+		elseif (v == "uncork" or v == "save") and qaUncork then
+			qaUncork()
 		elseif v == "skip" then
 			qaSkipped = true
 		end
 	end
 
-	-- Day 20: a paid call-back saved the pets that ran away (msg = PetDropReveal Result, How "CallBack"): they come back
-	-- from their cages' places to stand beside the player, with a burst each
-	function W.CallBack(msg: any)
-		if dead or type(msg) ~= "table" or type(msg.Pets) ~= "table" or type(msg.Saved) ~= "table" then
-			return
+	-- Run: the whole scene. payloadOf() = the run's data once it has come. Returns it under the full wind wipe (the way
+	-- home is CutsceneClient's), nil when another reveal took over.
+	function W.Run(payloadOf: () -> any): any
+		effects(true)
+		A = CutsceneArt.Aeolus()
+		do -- upright, his front to the player, his face at `face`
+			local d = (env.from - face) * Vector3.new(1, 0, 1)
+			local base = CFrame.lookAt(face, face + (if d.Magnitude > 0.1 then d.Unit else Vector3.zAxis))
+			A.Place(base)
+			aeolusAt = base + (face - A.Anchor("Face"))
+			A.Place(aeolusAt :: CFrame)
+			A.model.Parent = workspace
 		end
-		local back: { any } = {}
-		local from: { Vector3 } = {}
-		for _, slot in msg.Saved do
-			local d = msg.Pets[slot]
-			if type(d) == "table" and type(d.SpeciesId) == "string" and cagePlaces[slot] then
-				table.insert(back, d)
-				table.insert(from, cagePlaces[slot])
+		if env.stage then
+			env.stage.ClearBox(CFrame.new(env.from - UP * 60), Vector3.new(60, 140, 60))
+		end
+		run(STORM)
+		local data = payloadOf()
+		if data then
+			prepare(data)
+		elseif not env.wait(40, function()
+			return payloadOf() ~= nil
+		end) then
+			return nil
+		else
+			data = payloadOf()
+			if not data then
+				return nil
+			end
+			prepare(data)
+		end
+		-- 1. the storm, the crash, the dazed sit-up: the cues play in Step; a repeat landing may skip to the pick
+		if canSkip() then
+			skipSign(true)
+		end
+		if not env.wait(B.pick + 40, function()
+			return t >= B.pick or (canSkip() and env.skipped())
+		end) then
+			return nil
+		end
+		if t < B.pick and env.skipped() then
+			skipSign(false)
+			if not skipStorm() then
+				return nil
 			end
 		end
-		local n0 = #pets
-		spawnPets(back, from)
-		W.Pets = #pets
-		for k = n0 + 1, #pets do
-			local q = pets[k]
-			local side = if (k - n0) % 2 == 1 then 1 else -1
-			local to = Vector3.new(side * (W.Reach + 1.5 + 0.5 * q.ext.X), 0, 1.5)
-			W.Reach = math.max(W.Reach, math.abs(to.X) + 0.5 * q.ext.X)
-			W.Tall = math.max(W.Tall, q.ext.Y)
-			pcall(env.pvc.PlayRevealBurst, set * (from[k - n0] + UP), q.data.Rarity)
-			env.pvc.SetRevealPose(q.model, "stand", 0.2)
-			go(q, set * to, 1.6, set * (to + Vector3.zAxis * 20))
+		skipSign(false)
+		W.Phase = "pick"
+		env.mark("pick")
+		sfx("WindHiss", { Stop = true })
+		local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
+
+		-- 2. the pick (v2-05): never skipped. A tap picks a jar (the camera cuts to the player gripping its cork), UNCORK
+		-- (or a second tap on it) sends the pick; the pressure in the jars is the fuse, and the server settles a pick that
+		-- never came (its top jar). With the pass or a banked Save All, one jar is the hero and all three are sent.
+		local result: any = nil
+		local resultAt: number? = nil -- when it came: the CALL BACK window runs from there
+		local hero: number? = nil
+		local also: { number } = {}
+		if offer then
+			local maxPicks = math.clamp(math.floor(tonumber(offer.MaxPicks) or 1), 1, #slots)
+			local need = if maxPicks == 2 then 2 else 1 -- three = all of them (the pass): the player still picks the one to uncork
+			local picks: { number } = {}
+			local sent = false
+			local pickStart = os.clock()
+			local life = tonumber(offer.Expires) or 30
+			local deadline = if tonumber(payload.OfferAt) then (tonumber(payload.OfferAt) :: number) + life else pickStart + life
+			pressureFn = function(): number
+				return clamp((os.clock() - pickStart) / math.max(deadline - pickStart, 1), 0, 1)
+			end
+			env.ui("SetBars", false)
+			RescueUI.Title(if need >= 2 then "PICK 2 JARS!" else "PICK ONE JAR!", if landing <= 1 or offer.Tutorial == true then "The glow shows what's inside!" else nil)
+			sfx("BannerSlam", { Volume = 0.45 })
+			if dof then
+				dof.Enabled = not calm
+			end
+			look(shotPick, 0)
+			local function tierOf(i: number): number
+				return math.max(1, math.floor(tonumber(slots[i] and slots[i].Tier) or 1))
+			end
+			local function send()
+				if sent or #picks == 0 then
+					return
+				end
+				sent = true
+				qaUncork = nil
+				local list: { string } = {}
+				local order = table.clone(picks)
+				table.sort(order, function(a: number, b: number): boolean
+					return tierOf(a) > tierOf(b)
+				end)
+				hero = order[1]
+				for _, s in order do
+					table.insert(list, tostring(s))
+				end
+				if maxPicks >= 3 then -- the pass or a banked Save All: all three, the picked one first
+					for s = 1, #slots do
+						if not table.find(order, s) then
+							table.insert(list, tostring(s))
+						end
+					end
+				else
+					for k = 2, #order do
+						table.insert(also, order[k])
+					end
+				end
+				env.choose(offer.RunId, list)
+				env.mark("choiceSend")
+				sfx("UIClick", { Volume = 0.5 })
+				sfx("Charge", { Volume = 0.35 })
+			end
+			qaUncork = send
+			local function pickJar(i: number)
+				if sent or not slots[i] then
+					return
+				end
+				local k = table.find(picks, i)
+				if k then
+					return
+				end
+				if #picks >= need then
+					J.SetPicked(table.remove(picks, 1) :: number, false)
+				end
+				table.insert(picks, i)
+				J.SetPicked(i, true)
+				sfx("UIClick", { Volume = 0.45 })
+				task.delay(0.4, function()
+					if not dead then
+						sfx("CorkSqueak", { Volume = 0.35, Pitch = 1.3 })
+					end
+				end)
+				env.mark("picked" .. i)
+				if #picks >= need then -- the cut: kneeling at the jar, both hands on its cork, UNCORK by them
+					local h = picks[#picks]
+					zoomFov = MM[35]
+					place(kneelBy(h), jarPlace(h))
+					pose("gripCork", 0.15)
+					look(shotTwo(h, MM[35]), 0)
+					gazeFn = nil
+					RescueUI.Uncork(handAt(), send, if need >= 2 then 2 else nil) -- follows the hand from the next frame
+				end
+			end
+			J.Awake(true)
+			J.OnHover = function(i: number?)
+				hovered = i
+				if i then
+					gazeFn = function(): Vector3?
+						return jarPlace(i) + UP * 1.6
+					end
+				elseif #picks == 0 then
+					gazeFn = nil
+				end
+			end
+			J.OnTap = pickJar
+			J.OnDouble = function(i: number)
+				pickJar(i)
+				if table.find(picks, i) and #picks >= need then
+					send()
+				end
+			end
+			-- the fuse's last seconds: a heartbeat; a jar already picked uncorks itself just before the server's timeout
+			local beatAt = 0
+			local autoAt = if env.auto() then pickStart + 2.5 else math.huge
+			if not env.wait(life + 15, function(): boolean
+				if dead then
+					return true
+				end
+				pushK += ((if hovered and #picks == 0 then 1 else 0) - pushK) * 0.08
+				local now = os.clock()
+				local pr = (pressureFn :: any)()
+				if pr > 0.83 and now >= beatAt and not sent then
+					beatAt = now + 0.75 - 0.25 * pr
+					sfx("Heartbeat", { Volume = 0.35 + 0.3 * pr })
+				end
+				if not sent and now >= autoAt then -- QA / AutoTest: the first jar, after a look
+					pickJar(1)
+					if #picks < need and slots[2] then
+						pickJar(2)
+					end
+					send()
+				end
+				if not sent and #picks > 0 and now >= deadline - 0.6 then
+					send()
+				end
+				if #picks >= need then
+					RescueUI.MoveUncork(handAt())
+				end
+				result = env.result(offer.RunId)
+				if result and not resultAt then
+					resultAt = now
+				end
+				return sent or result ~= nil
+			end) then
+				return nil
+			end
+			J.Awake(false)
+			J.OnHover, J.OnTap, J.OnDouble = nil, nil, nil
+			hovered, gazeFn = nil, nil
+			pressureFn = nil
+			RescueUI.Title(nil)
+			RescueUI.Uncork(nil)
+			if dof then
+				dof.Enabled = false
+			end
+			env.ui("SetBars", true)
+			for _, i in picks do
+				J.SetPicked(i, false)
+			end
 		end
-		env.ui("Flash", GOLD, 0.25)
-		sfx("RevealLegendary", { Volume = 0.5 })
+
+		-- 3. the uncork (v2-06): the plan by the hero jar's tier; the pop waits for the server's answer
+		W.Phase = "uncork"
+		local function resultNow(): any?
+			if not result and offer then
+				result = env.result(offer.RunId)
+			end
+			if result and not resultAt then
+				resultAt = os.clock()
+			end
+			return result
+		end
+		local function dataOf(slot: number): any?
+			local r = resultNow()
+			return if r and type(r.Pets) == "table" then r.Pets[slot] else nil
+		end
+		local function saved(slot: number): boolean
+			local r = resultNow()
+			if not r or type(r.Saved) ~= "table" then
+				return false
+			end
+			for _, s in r.Saved do
+				if tonumber(s) == slot then
+					return true
+				end
+			end
+			return false
+		end
+		if offer and not hero then -- the timeout (or a Save All bought in the pick): the rarest saved jar is uncorked
+			local r = resultNow()
+			local best, bestTier = nil, -1
+			for _, s in if r and type(r.Saved) == "table" then r.Saved else {} do
+				local n = tonumber(s)
+				local d = n and dataOf(n)
+				local tier = if d then (PetsConfig.Rarities[d.Rarity] or PetsConfig.Rarities.Common).Tier else 0
+				if n and slots[n] and tier > bestTier then
+					best, bestTier = n, tier
+				end
+			end
+			hero = best
+		end
+		local heroTier = if hero then math.max(1, math.floor(tonumber(slots[hero] and slots[hero].Tier) or 1)) else 1
+		if hero then
+			local h = hero :: number
+			keep[h] = true
+			for _, k in also do
+				keep[k] = true
+			end
+			t = 0
+			cues = {}
+			-- the plan by the slot's own tier (the server's honest glow): known before the result is here
+			local beat = RevealBeats.For(dataOf(h) or { Rarity = (rarityOf(heroTier)), SpeciesId = slots[h].SpeciesId })
+			local extra = (PetsConfig.Wake and PetsConfig.Wake.Extra and PetsConfig.Wake.Extra[heroTier]) or 0
+			local plan = planFor(heroTier, fakeOut(offer.RunId, heroTier), if beat then beat.Build or 0 else 0, extra)
+			run(uncorkCues(h, plan, heroTier, dataOf, also))
+			if beat then -- Mythic and up: the set piece builds over the count and lands with it
+				for _, c in RevealBeats.Cues(beat, plan.slam, function(): any
+					return kitOf((heroPet or pets[1]) :: Pet)
+				end) do
+					table.insert(cues, c)
+				end
+				sortCues()
+				cue(plan.slam - (beat.Build or 0), function()
+					local hp = heroPet
+					if hp then
+						look(shotBeat(hp, beat, plan.slam), if calm then 1 else 0.6)
+					end
+				end)
+			end
+			if canSkip() and heroTier < 5 then
+				cue(0.3, function()
+					skipSign(true)
+				end)
+			end
+			-- the pop needs the result: until it has come the scene holds on the tugs
+			clockCap = if dataOf(h) then nil else plan.pop - 0.02
+			if not env.wait(plan.done + 25, function(): boolean
+				if clockCap and dataOf(h) then
+					clockCap = nil
+				end
+				return t >= plan.done or (canSkip() and heroTier < 5 and env.skipped() and dataOf(h) ~= nil) -- a skip waits for the pet
+			end) then
+				return nil
+			end
+			clockCap = nil
+			-- a skip: the end frame at once (the pet out, every fact in)
+			if t < plan.done and env.skipped() then
+				env.mark("skipUncork")
+				wipeTo(1, 0.15)
+				if not env.wait(0.18) then
+					return nil
+				end
+				cues = {}
+				local d = dataOf(hero :: number)
+				if J then
+					J.Pop(hero :: number, 1)
+					for _, k in also do
+						J.Pop(k, 1)
+					end
+				end
+				for _, slot in { hero :: number, table.unpack(also) } do
+					local dd = dataOf(slot)
+					if type(dd) == "table" and not petOf(slot) then
+						local spot = jarPlace(slot) + Vector3.new(-0.9, 0, 2.2)
+						local pet = spawnPet(dd, slot, set * CFrame.lookAt(Vector3.new(spot.X, 0, spot.Z), kneelBy(hero :: number)))
+						if pet and slot == hero then
+							heroPet = pet
+						end
+					end
+				end
+				for _, p in pets do -- a pet still flying lands where it was going
+					local f = p.fly
+					if f and f.goal then
+						p.fly = nil
+						env.pvc.MoveRevealPet(p.model, set * f.goal, false)
+					end
+				end
+				RescueUI.HideFacts()
+				if type(d) == "table" then
+					local rName, r = rarityOf(heroTier)
+					RescueUI.Fact("name", nameOf(d), tostring(d.Rarity or rName), (PetsConfig.Rarities[d.Rarity] or r).Color)
+					local n = shownOf(d)
+					if n then
+						RescueUI.Fact("odds", n, 0)
+					end
+					RescueUI.Fact("size", tostring(d.SizeTier or "Normal"))
+				end
+				zoomFov = MM[50]
+				place(kneelBy(hero :: number), jarPlace(hero :: number))
+				pose("sitUp", 0.01)
+				look(shotTwo(hero :: number, MM[50], if heroPet then heroPet.ext.Y else nil), 0)
+				wipeTo(0, 0.25)
+			end
+			skipSign(false)
+			-- a big pet grows out where it landed (SizeBeat), its own beat after the facts
+			local hp = heroPet
+			if hp and not calm then
+				local g = SizeBeat.For(hp.data, calm)
+				if g then
+					SizeBeat.Play(g, { data = hp.data, model = hp.model, pvc = env.pvc, stage = env.stage, sfx = sfx, ui = env.ui, calm = calm })
+					look(shotGrow(hp), 0.35)
+					if not env.wait(g.Secs + 0.3) then
+						return nil
+					end
+				end
+			end
+			-- the end frame holds a moment; a repeat landing may tap on
+			if canSkip() then
+				skipSign(true)
+			end
+			if not env.wait(if env.hold > 0 then env.hold else 0.7, function()
+				return canSkip() and env.skipped()
+			end) then
+				return nil
+			end
+			skipSign(false)
+			RevealBeats.Stop(0.5)
+		elseif not offer then
+			-- no offer (an old save's landing): the rolled pets come out of the jars' places to the player
+			local list = if type(payload.RolledPets) == "table" then payload.RolledPets else {}
+			place(KNEEL, KNEEL + Vector3.new(1, 0, 0))
+			pose("stand", 0.2)
+			for k, d in list do
+				if type(d) == "table" and type(d.SpeciesId) == "string" and k <= 3 then
+					local spot = site.Jars[k] + Vector3.new(-2, 0, 2)
+					local pet = spawnPet(d, k, set * CFrame.lookAt(spot, KNEEL))
+					if pet then
+						heroPet = heroPet or pet
+						pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, d.Rarity)
+					end
+				end
+			end
+			if not env.wait(1.2) then
+				return nil
+			end
+		end
+
+		-- 4. the whisk-away (v2-07): the jars not uncorked blow their own corks, their pets spiral away looking back.
+		-- The unsaved ones may be called back (CALL THEM BACK by the raised hand, then docked); saved ones (the pass, a
+		-- banked Save All) come back down by themselves. Never skipped.
+		local gone: { number } = {}
+		local extra: { number } = {}
+		if offer and J then
+			for s = 1, #slots do
+				if s ~= hero and not table.find(also, s) then
+					if saved(s) then
+						table.insert(extra, s)
+					else
+						table.insert(gone, s)
+					end
+				end
+			end
+		end
+		RescueUI.HideFacts()
+		gazeFn = nil
+		if #gone + #extra > 0 then
+			W.Phase = "whisk"
+			t = 0
+			cues = {}
+			local away = {}
+			for _, s in gone do
+				table.insert(away, s)
+			end
+			for _, s in extra do
+				table.insert(away, s)
+			end
+			local c = Vector3.zero
+			for _, s in away do
+				c += jarPlace(s)
+			end
+			c /= #away
+			local base = standAt
+			local offerBack = offer.SaveAllOffered == true and offer.Tutorial ~= true and #gone > 0
+			env.mark("whisk")
+			local list: { { any } } = {}
+			table.insert(list, { 0, function()
+				-- wide, knee high: the player whips round at the first pop
+				look(function(): (CFrame, number)
+					return framed(base + Vector3.new(-1.5, 1.3, 11), (base + c) / 2 + Vector3.new(0, 1.6, 0), MM[24], 0.5), MM[24]
+				end, 0)
+				pose("stand", 0.2)
+				faceDir(c.X - base.X, c.Z - base.Z, 0.25)
+			end })
+			for k, s in away do
+				table.insert(list, { if k == 1 then 0.12 else 0.27, function()
+					env.mark("whiskPop" .. k)
+					if J then
+						J.Pop(s, 1.4)
+					end
+					sfx("CorkPop", { Volume = 0.55, Pitch = 1 + 0.06 * k })
+					local d = dataOf(s) or { SpeciesId = slots[s].SpeciesId, Rarity = rarityOf(tonumber(slots[s].Tier) or 1), SizeTier = slots[s].SizeTier, Scale = slots[s].Scale }
+					local m = J and J.MouthAt(s) or at(jarPlace(s) + UP * 2.8)
+					local pet = petOf(s) or spawnPet(d, s, CFrame.new(m))
+					if pet then
+						spiral(pet, m, if calm then 1.6 else 1.9)
+					end
+				end })
+			end
+			table.insert(list, { 0.5, function()
+				look(function(): (CFrame, number) -- low behind the player, up at the pets spiralling away
+					return framed(base + Vector3.new(-3.6, 1.0, 5.0), c + Vector3.new(0, 7 + 6 * smooth((t - 0.5) / 1.2), 0), MM[24], 0.5), MM[24]
+				end, if calm then 0 else 0.2)
+				sfx("WindLoop", { Volume = 0.5, Pitch = 1.1 })
+			end })
+			table.insert(list, { 0.95, function()
+				sfx("PetGreet", { Volume = 0.3, Pitch = 0.8 })
+				task.delay(0.15, function()
+					if not dead then
+						sfx("PetGreet", { Volume = 0.25, Pitch = 0.75 })
+					end
+				end)
+			end })
+			table.insert(list, { 1.2, function()
+				look(function(): (CFrame, number) -- low in front: the raised hand
+					local fwd = Vector3.new(-sin(turn + PI), 0, -cos(turn + PI))
+					local eye = base + fwd * 9 + Vector3.new(1.2, 1.2, 1.4) -- the whole reaching figure and the sky above it
+					return framed(eye, base + Vector3.new(0, 3.0, 0), MM[28], 0.42), MM[28]
+				end, 0)
+				pose("reachUp", 0.2, outCubic)
+				reaching = true
+			end })
+			table.insert(list, { 1.36, function()
+				-- the server's window runs from its result; a purchase after it is banked for the next landing
+				local left = (tonumber(PetsConfig.Rescue.CallBack) or 20) - (os.clock() - (resultAt or os.clock())) - 0.5
+				if offerBack and left >= 2 then
+					env.mark("callBack")
+					callBackOpen = true
+					sfx("Notify", { Volume = 0.5 })
+					RescueUI.ShowCallBack(left, env.buy, handAt())
+				end
+				if #extra > 0 then -- saved all along: they come back down by themselves
+					catch(extra, dataOf)
+				end
+			end })
+			table.insert(list, { 1.9, function()
+				sfx("WindLoop", { Stop = true })
+			end })
+			table.insert(list, { WHISK, function()
+				env.mark("whiskEnd")
+				if reaching and not caughtAny then
+					pose("stand", 0.35) -- the hand drops
+				end
+				reaching = false
+				if callBackOpen then
+					RescueUI.DockCallBack()
+				end
+				if heroPet then
+					env.pvc.SetRevealPose((heroPet :: Pet).model, "nuzzle", 0.3)
+				end
+			end })
+			run(list)
+			if not env.wait(WHISK + (if #extra > 0 then 1.4 else 0.3)) then
+				return nil
+			end
+		end
+
+		-- 5. the greeting (v2-08): the saved pet runs into a hug while the run's money and distance count up
+		W.Phase = "greet"
+		t = 0
+		cues = {}
+		env.light(nil, 0.6)
+		local base = standAt
+		local hp = heroPet
+		local finalS = math.floor(tonumber(payload.FinalS) or 0)
+		local prevBest = tonumber(rewards.PrevBest)
+		local best = prevBest ~= nil and finalS > (prevBest :: number) and finalS > 0
+		env.mark("greet")
+		if canSkip() then
+			skipSign(true)
+		end
+		local side = greetSide(hp, base)
+		local left = Vector3.new(-side.Z, 0, side.X) -- the screen's left, seen from the greeting's camera
+		local list: { { any } } = {
+			{ 0, function()
+				faceDir(left.X + 0.8 * side.X, left.Z + 0.8 * side.Z, 0.3) -- toward the pet, turned a little to the camera
+				pose("hugLow", 0.25, outCubic)
+				State.WakePose = "ride"
+				look(shotGreet(hp, base, side), 0)
+				if hp then
+					-- beside the player on screen (v2-08: the pet near left, the player kneeling right); straight in front
+					-- of the player it hid them, and at 1.1 + 0.35 x its length a 5-stud robin still hid their face
+					-- (2026-12-19 captures)
+					local spot = base + left * (1.4 + 0.6 * hp.len) + side * 0.7
+					env.pvc.SetRevealPose(hp.model, "stand", 0.1)
+					local walk = env.pvc.RevealWalkTo(hp.model, at(Vector3.new(spot.X, 0, spot.Z)), 1.4, at(Vector3.new(base.X, 0, base.Z)))
+					if walk > 0.6 then
+						env.pvc.RevealWalkTo(hp.model, at(Vector3.new(spot.X, 0, spot.Z)), walk / 0.6, at(Vector3.new(base.X, 0, base.Z)))
+					end
+					sfx("PetGreet", { Volume = 0.35 })
+				end
+			end },
+			{ 0.6, function()
+				pose("hugClose", 0.2, outCubic)
+				if hp then
+					env.pvc.SetRevealPose(hp.model, "nuzzle", 0.25)
+					sfx("PetGreet", { Volume = 0.4, Pitch = 1.25 })
+				end
+			end },
+			{ 1.2, function()
+				env.mark("money")
+				local cash = tonumber(rewards.Stardust) or 0
+				if cash > 0 then
+					RescueUI.Run("money", cash)
+					sfx("CoinGain", { Volume = 0.45 })
+				end
+			end },
+			{ 1.8, function()
+				env.mark("distance")
+				RescueUI.Run("distance", finalS)
+				for k = 0, 2 do
+					task.delay(0.12 * k, function()
+						if not dead then
+							sfx("TimingTick", { Volume = 0.28, Pitch = 1.1 + 0.1 * k })
+						end
+					end)
+				end
+			end },
+		}
+		if best then
+			table.insert(list, { 2.47, function()
+				env.mark("best")
+				RescueUI.Run("best")
+				sfx("BannerSlam", { Volume = 0.5 })
+				sfx("Fanfare", { Volume = 0.45 })
+				pose("fistPump", 0.2, outBack)
+			end })
+		end
+		run(list)
+		if not env.wait(GREET + (if env.hold > 0 then env.hold else 0), function()
+			return canSkip() and env.skipped()
+		end) then
+			return nil
+		end
+		local skippedHome = canSkip() and env.skipped()
+		skipSign(false)
+
+		-- the first time in a section: its card, before the way home
+		local bt = payload.Breakthrough
+		if not skippedHome and type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
+			env.mark("milestone")
+			env.ui("ShowMilestone", bt)
+			sfx("RevealLegendary")
+			pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 3, "Legendary")
+			if not env.wait(2.5) then
+				return nil
+			end
+			env.ui("HideMilestone")
+		end
+
+		-- 6. the tailwind (v2-09): the jar's wind curls round the player, the feathers grow back, a wave, up and away
+		W.Phase = "home"
+		t = 0
+		cues = {}
+		RescueUI.HideRun()
+		env.mark("tailwind")
+		run({
+			{ 0, function()
+				pose("stand", 0.3)
+				State.WakePose = "idle"
+				faceDir(0, 1, 0.4)
+				look(shotOrbit(standAt), 0)
+				if J and hero then
+					J.Spout(hero :: number, true, 9)
+				end
+				sfx("WindLoop", { Volume = 0.3 })
+			end },
+			{ 0.18, function()
+				sfx("WingCrystal", { Volume = 0.45 })
+				pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 1.5, "Rare") -- the feathers grow back in a sparkle
+			end },
+			{ 0.6, function()
+				State.WakePose = "hover"
+				sfx("WingFlapBig", { Volume = 0.45 })
+				pose("greetHigh", 0.25, outCubic)
+				waveAt = total
+			end },
+			{ 0.81, function()
+				sfx("LaunchWhoosh", { Volume = 0.35 })
+			end },
+			{ 1.3, function()
+				env.mark("wipe")
+				sfx("Whirl", { Volume = 0.55 })
+				wipeTo(1, 0.3)
+			end },
+		})
+		UITheme.animate(kLift, 1.6, function(u: number)
+			if not dead then
+				lift = if calm then 0 else 5 * smooth((u * 1.6 - 0.6) / 1)
+			end
+		end)
+		if skippedHome then -- a tap in the greeting: straight under the wipe
+			cues = {}
+			sfx("Whirl", { Volume = 0.55 })
+			wipeTo(1, 0.25)
+			if not env.wait(0.3) then
+				return nil
+			end
+		elseif not env.wait(HOME + 0.1, function()
+			return wipe >= 0.999
+		end) then
+			return nil
+		end
+		env.mark("home")
+		sfx("WindLoop", { Stop = true })
+		W.Phase = "done" -- Stop leaves the full wipe up: CutsceneClient unwinds it over the hub
+		return payload
 	end
 
 	function W.Stop()
@@ -2073,23 +2335,25 @@ function M.New(env: Env): any
 		effects(false)
 		RevealBeats.Stop(0)
 		SizeBeat.Stop()
-		if char.Parent then
-			seen(true)
+		dazed(false)
+		if featherHost then
+			featherHost:Destroy()
 		end
-		if deckFolder then
-			deckFolder:Destroy()
+		if A then
+			A.Destroy()
+			A = nil
+		end
+		if J then
+			J.Destroy()
+			J = nil
 		end
 		WakeSets.Hide()
-		if cages then
-			cages.Destroy()
-			cages = nil
+		RescueUI.Hide(true, W.Phase == "done")
+		for _, k in { "FallWind", "WindLoop", "WindHiss", "AmbienceHub" } do
+			sfx(k, { Stop = true })
 		end
-		RescueUI.Hide(true)
-		sfx("FallWind", { Stop = true })
-		sfx("AmbienceHub", { Stop = true })
 		State.WakePose, State.FallVel, State.BodyPosed, State.TrainFlapAt, State.TrainAmp = nil, nil, nil, nil, nil
-		fallBar(false) -- Day 23
-		carry, gazeFn = nil, nil
+		gazeFn = nil
 		if rig then
 			BodyPose.Release(rig)
 		end
@@ -2101,7 +2365,7 @@ function M.New(env: Env): any
 	if cam then
 		last, lastFov = cam.CFrame, cam.FieldOfView
 	end
-	look(shotSide, 0.5)
+	look(shotLooms, 0)
 	if env.camera and type(env.camera.SetCutsceneShot) == "function" then
 		env.camera.SetCutsceneShot({ Focus = env.from, Yaw = 0, Distance = 12, Height = 4, Drive = drive })
 	end

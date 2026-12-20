@@ -40,10 +40,10 @@ export type RolledPet = {
 }
 type Batch = { pets: { RolledPet }, newIds: { string }, count: number, stardust: number }
 type Info = { [string]: any }
--- One pet of a rescue offer: what was rolled, the teaser its silhouette shows, and Pet once it has been saved
+-- One pet of a rescue offer: what was rolled, and Pet once it has been saved
 type Candidate = {
 	SpeciesId: string, Rarity: string, SizeTier: string, Scale: number, MutMod: string,
-	Chance: number, OneIn: number, Guaranteed: boolean, Teaser: number, Pet: RolledPet?,
+	Chance: number, OneIn: number, Guaranteed: boolean, Pet: RolledPet?,
 }
 -- Credit: a paid Save All 3 from an earlier visit makes this offer save all three. Asked: the player opened the Save
 -- All 3 prompt while it still counted for this offer (SaveAllPrompted). Expires / ResolvedAt are os.clock() times.
@@ -319,20 +319,15 @@ function PetGachaServer.MaxPicks(multiPetTier: number, hasPass: boolean, credits
 	return picks, false
 end
 
--- The offer kept on the server for one landing. rolled = SLOTS tables of rollOne's shape. The teaser is a share
--- (Rescue.TeaserMin..TeaserMax) of the "1 in N" the reveal will print, which is the shown N and not the true one
--- (LuckMath.ShownOneIn): a share of the true odds is above the printed number for over a third of section 1's rolls
--- (a Golden Sky Chick is truly 1 in 37 and prints as 1 in 10), and the counter must climb to its final number.
+-- The offer kept on the server for one landing. rolled = SLOTS tables of rollOne's shape.
 function PetGachaServer.NewOffer(runId: string, zone: number, rolled: { any }, maxPicks: number, tutorial: boolean, saveAllOffered: boolean): Offer
 	local list: { Candidate } = {}
 	for i = 1, SLOTS do
 		local c = rolled[i]
-		local shown: number = LuckMath.ShownOneIn(c.OneIn, c)
 		list[i] = {
 			SpeciesId = c.SpeciesId, Rarity = c.Rarity, SizeTier = c.SizeTier, MutMod = c.MutMod,
 			Scale = (PetsConfig.Sizes[c.SizeTier] or PetsConfig.Sizes.Normal).Scale,
 			Chance = c.Chance, OneIn = c.OneIn, Guaranteed = c.Guaranteed == true,
-			Teaser = math.max(1, math.floor(shown * rng:NextNumber(RESCUE.TeaserMin, RESCUE.TeaserMax))),
 		}
 	end
 	return {
@@ -341,15 +336,16 @@ function PetGachaServer.NewOffer(runId: string, zone: number, rolled: { any }, m
 	}
 end
 
--- All the client may know while the offer is open: each silhouette's size and teaser. Every table here is new and
--- every field is copied by name, so nothing else of a candidate (species, rarity, variant, odds) can ride along to a
--- client that reads its memory; gate0 checks the keys and the values.
+-- All the client may know while the offer is open: each jar's pet species and size, and its rarity tier. Every table
+-- here is new and every field is copied by name, so nothing else of a candidate (rarity name, variant, odds) can ride
+-- along to a client that reads its memory; gate0 checks the keys and the values.
 function PetGachaServer.MaskOffer(offer: Offer): Info
 	local slots = {}
 	for i, c in offer.Candidates do
-		-- Day 21 (owner: "Trapped pets should be a silhouette"): the species rides along so the cage shows the pet's own
-		-- black silhouette; rarity, variant and odds stay hidden until the reveal
-		slots[i] = { Slot = i, SpeciesId = c.SpeciesId, SizeTier = c.SizeTier, Scale = c.Scale, TeaserOneIn = c.Teaser }
+		-- 2026-12-19 (the after-fall remake's "honest glow"): each wind jar's cracks glow in its pet's real rarity colour,
+		-- so the tier rides along; the "1 in N" teaser is gone. Day 21's species stays for the jar's muffled pet.
+		local rar = PetsConfig.Rarities[c.Rarity] or PetsConfig.Rarities.Common
+		slots[i] = { Slot = i, SpeciesId = c.SpeciesId, SizeTier = c.SizeTier, Scale = c.Scale, Tier = rar.Tier }
 	end
 	return {
 		Phase = "Offer", RunId = offer.RunId, MaxPicks = offer.MaxPicks, SaveAllOffered = offer.SaveAllOffered,
@@ -560,7 +556,12 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, extraLuck: 
 	offer.Credit = credit
 	offers[player] = offer
 	callOptional("AnalyticsManager", "LogCustom", player, "RescueOfferShown")
-	return PetGachaServer.MaskOffer(offer)
+	-- 2026-12-19: the saved count of landings, so the client plays the whole after-fall scene for the first three and
+	-- offers its skip from the fourth on
+	data.Landings = math.floor(data.Landings) + 1
+	local info = PetGachaServer.MaskOffer(offer)
+	info.Landing = data.Landings
+	return info
 end
 
 -- HubAction "ChooseRescue" { RunId, Slots } (FlightServer registers it and checks that the run is in its landing): the

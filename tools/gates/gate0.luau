@@ -444,8 +444,8 @@ local okAll, err = pcall(function()
 	-- need no Play and no cached require can serve an old copy.
 	local SSS = game:GetService("ServerScriptService")
 	local RC = PetsConfig.Rescue
-	check("rescue: the flag is a boolean; 3 slots, a timer, a teaser share inside 0..1, a call-back window", type(PetsConfig.RescueOffer) == "boolean"
-		and type(RC) == "table" and RC.Slots == 3 and RC.Seconds > 0 and RC.TeaserMin > 0 and RC.TeaserMin <= RC.TeaserMax and RC.TeaserMax < 1 and RC.CallBack > 0)
+	check("rescue: the flag is a boolean; 3 slots, a timer that leaves the pick 30 s after the 8.7 s scene, a call-back window",
+		type(PetsConfig.RescueOffer) == "boolean" and type(RC) == "table" and RC.Slots == 3 and RC.Seconds >= 38.7 and RC.CallBack > 0)
 	local saveAll = nil
 	for _, p in ShopConfig.Products do
 		saveAll = if p.Key == "SaveAllThree" then p else saveAll
@@ -456,6 +456,7 @@ local okAll, err = pcall(function()
 	local template = SSS.Core.ProfileTemplate:Clone()
 	template.Parent = tmp
 	check("rescue: SaveAllCredits is a saved key, 0 by default", require(template).SaveAllCredits == 0)
+	check("rescue: Landings is a saved key, 0 by default (the first three landings play the whole after-fall scene)", require(template).Landings == 0)
 	local stage = { GetService = function(_, name)
 		return if name == "ReplicatedStorage" then tmp else game:GetService(name)
 	end }
@@ -472,7 +473,7 @@ local okAll, err = pcall(function()
 		return table.concat(ks, ",")
 	end
 	local muts = { "None", "Golden", "Emerald", "Ruby", "Diamond", "Rainbow", "Cosmic", "Solar", "Storm", "Eclipse" }
-	local keysOk, valuesOk, sizeOk, teaserOk, made, lowest = true, true, true, true, 0, math.huge
+	local keysOk, valuesOk, sizeOk, tierOk, made = true, true, true, true, 0
 	for pass = 1, 8 do
 		for i = 1, #PetsConfig.List - 2, 3 do
 			local fake = {}
@@ -492,26 +493,24 @@ local okAll, err = pcall(function()
 			end
 			for s, slot in mask.Slots do
 				local c = fake[s]
-				keysOk = keysOk and keysOf(slot) == "Scale,SizeTier,Slot,SpeciesId,TeaserOneIn" and slot.Slot == s and slot.SpeciesId == c.SpeciesId
+				keysOk = keysOk and keysOf(slot) == "Scale,SizeTier,Slot,SpeciesId,Tier" and slot.Slot == s and slot.SpeciesId == c.SpeciesId
 				for k, v in slot do -- Day 21: the species is shown as a silhouette; nothing else of the pet is
 					valuesOk = valuesOk and type(v) ~= "table" and (k == "SpeciesId" or v ~= c.SpeciesId) and v ~= c.Rarity and v ~= c.MutMod and v ~= c.OneIn and v ~= c.Chance
 				end
 				sizeOk = sizeOk and slot.SizeTier == c.SizeTier and slot.Scale == PetsConfig.Sizes[c.SizeTier].Scale
-				local shown, teaser = LuckMath.ShownOneIn(c.OneIn, c), slot.TeaserOneIn
-				teaserOk = teaserOk and type(teaser) == "number" and teaser % 1 == 0 and teaser >= math.max(1, math.floor(shown * RC.TeaserMin))
-					and teaser <= math.max(1, shown * RC.TeaserMax)
-				lowest = math.min(lowest, teaser)
+				tierOk = tierOk and slot.Tier == PetsConfig.Rarities[c.Rarity].Tier -- the jar's honest glow
 			end
 		end
 	end
-	check("rescue: a masked offer has only Phase, RunId, MaxPicks, SaveAllOffered, Tutorial, Expires and 3 slots of Slot, SpeciesId, SizeTier, Scale, TeaserOneIn", keysOk, made .. " pets")
-	check("rescue: a masked offer carries no rarity, variant, odds or table of the pets (the species only as its own key)", valuesOk)
+	check("rescue: a masked offer has only Phase, RunId, MaxPicks, SaveAllOffered, Tutorial, Expires and 3 slots of Slot, SpeciesId, SizeTier, Scale, Tier", keysOk, made .. " pets")
+	check("rescue: a masked offer carries no rarity name, variant, odds or table of the pets (the species only as its own key)", valuesOk)
 	check("rescue: a masked slot shows the pet's real size", sizeOk)
-	check("rescue: a teaser is a whole number, 35-70 % of the shown 1 in N, at least 1", teaserOk and lowest >= 1, "lowest " .. tostring(lowest))
+	check("rescue: a masked slot's Tier is its pet's real rarity tier (the jar's honest glow)", tierOk)
 	local tiny = Gacha.NewOffer("t", 1, { { SpeciesId = "?", Rarity = "?", SizeTier = "Normal", MutMod = "None", OneIn = 1.01, Chance = 0.99 },
 		{ SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "Normal", MutMod = "None", OneIn = 2, Chance = 0.5 },
 		{ SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "?", MutMod = "?", OneIn = 0 / 0, Chance = 0 } }, 1, false, false)
-	check("rescue: a teaser is 1 at the least, for a pet LuckMath does not know too", tiny.Candidates[1].Teaser == 1 and tiny.Candidates[2].Teaser >= 1 and tiny.Candidates[3].Teaser >= 1)
+	local tinyMask = Gacha.MaskOffer(tiny)
+	check("rescue: a pet of an unknown rarity masks as tier 1 (Common)", tinyMask.Slots[1].Tier == 1 and tinyMask.Slots[2].Tier == 1)
 	-- ChooseRescue { RunId, Slots }: 1..MaxPicks different slots of 1..3 for this run, nothing else
 	local C, nan = Gacha.CleanPicks, 0 / 0
 	local badPicks = { { false }, { 5 }, { "x" }, { {} }, { { RunId = "r" } }, { { RunId = "other", Slots = { 1 } } }, { { Slots = { 1 } } },

@@ -431,6 +431,8 @@ local function land(player: Player, run: Run, claimedS: number)
 	local stardustMult = surgeMult * (if hasPass(player, "DoubleStardust") then 2 else 1)
 	local landingStardust = math.max(0, math.floor(finalS * num(zone.StardustPerStud, 0) * stardustMult))
 	local wingPower = 0
+	-- 2026-12-19: the best before this run, so the after-fall summary knows a NEW BEST (BestDistance moves on just below)
+	local prevBest = if type(data) == "table" then num(data.BestDistance, 0) else 0
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
 	if stardustMult > 1 then
@@ -552,6 +554,7 @@ local function land(player: Player, run: Run, claimedS: number)
 			PickupStardust = run.PickupStardust,
 			RingStardust = run.RingStardust, -- Day 21: already paid ring by ring, part of Stardust
 			Boosts = boosts,
+			PrevBest = prevBest, -- 2026-12-19: the after-fall summary's NEW BEST is FinalS above this
 		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
 

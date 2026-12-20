@@ -69,7 +69,9 @@ local LOW_STAMINA = 0.2
 local GATE_GRACE = 1.5 -- seconds of cloud immunity after each section gate
 local SLOWMO_SCALE = 0.35
 local SLOWMO_SECONDS = 0.7 -- first-time section arrival
-local STALL_SECONDS = 0.45 -- Day 3 Icarus stall (DAY3_CUTSCENE_SPEC Beat 0): speed bleeds off, the flyer pitches back
+-- the Icarus stall (DAY3_CUTSCENE_SPEC Beat 0): speed bleeds off, the flyer pitches back. 0.3 s since 2026-12-19: the
+-- after-fall storyboards (qa/canvas/10-motion-storyboards/v2-01) start Aeolus's gust 0.3 s after stamina 0
+local STALL_SECONDS = 0.3
 local STALL_BACK = math.rad(35) -- pitched back this far at the apex
 local STALL_DRAG = 6 -- 1/s: forward speed decay during the stall
 local STALL_LIFT = 3 -- studs of weightless rise at the apex
@@ -1035,6 +1037,9 @@ local function enterZone(z: number, r: any, now: number)
 	State.Signals.ZoneEntered:Fire(z, firstTime)
 end
 
+-- stamina 0 -> startDive (the stall) -> touchdown, which hands the fall to CutsceneClient (Aeolus's gust). This is the
+-- one hand-over: the Wing Workshop's glide-out (docs/superpowers/specs/2026-12-19-wing-workshop-design.md) belongs
+-- between endFlight and startDive, so the after-fall sequence starts when the glide ends.
 local function startDive()
 	bindFlightKeys(false)
 	stopTumble() -- Day 21: the dive camera is the Flight mode's
@@ -1047,7 +1052,9 @@ local function startDive()
 	diveP0 = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
 	diveV0 = CorridorMath.DIR * speedNow
 	landed = false
-	State.PlaySfx("DiveWhoosh")
+	-- board v2-01: the wings sputter and a storm rumbles up behind before Aeolus looms out of it
+	State.PlaySfx("StaminaSputter")
+	State.PlaySfx("StormGust", { Volume = 0.3, Pitch = 0.6 })
 end
 
 endFlight = function(reason: string)

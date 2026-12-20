@@ -7,10 +7,19 @@
 --   Show(zoneId, cf, reduced)  puts it at cf (cf.LookVector = the set's -Z)
 --   Step(dt)                   drifting clouds, the turning ring, breathing lights; 15 times a second
 --   Hide()
+-- 2026-12-19 (the after-fall remake, storyboards v2-03 and v2-04): the set is the hero crash site. The player belly-flops
+-- into a pile of the section's soft cover (leaves, cloud puffs, grains or stars) at the origin, ringed by broken marble
+-- columns, and Aeolus's three jars land in an arc on the +X side. With the installed CrashSite art (CutsceneArt) the art
+-- is the whole island: the Day 9 isle, the bed and the standing props step aside for it and only the sky rows and the
+-- horizon stay. Until then a stand-in pile and column ring stand on the isle.
+--   Site()                     the shown site in set space: { Jars = { 3 x Vector3 }, Land = the pile's top (y), Pick / PickAim
+--                              and Wide / WideAim = the art's camera marks, Cover = 3 colours, Kind = "Leaves" | "Puffs" |
+--                              "Grains" | "Stars", Real = the art is installed, Blocks = its columns and props as boxes }
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ZonesConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ZonesConfig") :: ModuleScript) :: any
 local LandingGround = require((script.Parent :: Instance):WaitForChild("LandingGround", 10) :: ModuleScript) :: any
+local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript) :: any
 end)
@@ -395,6 +404,57 @@ local function clampId(zoneId: number): number
 	return math.clamp(math.floor(zoneId), 1, #DRESS)
 end
 
+-- the crash pile's cover per section: the family and its three colours (CrashSite.json "dressing", 2026-12-19)
+local RGBS = function(a: { number }, b: { number }, c: { number }): { Color3 }
+	return { RGB(a[1], a[2], a[3]), RGB(b[1], b[2], b[3]), RGB(c[1], c[2], c[3]) }
+end
+local COVER: { { any } } = {
+	{ "Leaves", RGBS({ 142, 224, 90 }, { 242, 201, 76 }, { 224, 135, 58 }) },
+	{ "Puffs", RGBS({ 255, 255, 255 }, { 255, 209, 238 }, { 201, 232, 255 }) },
+	{ "Puffs", RGBS({ 138, 147, 173 }, { 170, 179, 204 }, { 60, 220, 255 }) },
+	{ "Stars", RGBS({ 223, 232, 255 }, { 255, 246, 176 }, { 127, 180, 255 }) },
+	{ "Grains", RGBS({ 201, 204, 214 }, { 228, 230, 238 }, { 140, 200, 255 }) },
+	{ "Puffs", RGBS({ 255, 122, 217 }, { 255, 214, 244 }, { 255, 200, 70 }) },
+	{ "Puffs", RGBS({ 107, 90, 85 }, { 138, 117, 112 }, { 255, 140, 50 }) },
+	{ "Puffs", RGBS({ 255, 255, 255 }, { 230, 246, 255 }, { 191, 230, 255 }) },
+	{ "Grains", RGBS({ 160, 90, 255 }, { 60, 220, 255 }, { 90, 255, 150 }) },
+	{ "Puffs", RGBS({ 42, 32, 64 }, { 60, 46, 90 }, { 255, 184, 64 }) },
+	{ "Leaves", RGBS({ 111, 174, 58 }, { 255, 208, 70 }, { 255, 244, 224 }) },
+	{ "Stars", RGBS({ 255, 244, 200 }, { 255, 214, 150 }, { 200, 236, 236 }) },
+}
+local PILE_TOP = 1.25 -- the stand-in pile's top over the ground, where the player lies
+
+-- the stand-in pile: a low mound of the cover, chips of it scattered over the top
+local function pile(id: number): Model
+	local m = Instance.new("Model")
+	m.Name = "CrashPile"
+	local kind, cols = COVER[id][1], COVER[id][2]
+	local rng = Random.new(1700 + id)
+	for i = 1, 15 do
+		local a = rng:NextNumber(0, 2 * math.pi)
+		local r = math.sqrt(rng:NextNumber(0, 1)) * 3.1
+		local s = rng:NextNumber(1.4, 2.3) * (1 - 0.25 * r / 3.1)
+		local p = part(m, Vector3.new(s, s, s), CFrame.new(math.cos(a) * r * 1.15, PILE_TOP - 0.55 * s - 0.35 * r / 3.1, math.sin(a) * r), cols[i % 3 + 1], nil, Enum.PartType.Ball)
+		p.Name = "Cover"
+	end
+	for i = 1, 22 do
+		local a = rng:NextNumber(0, 2 * math.pi)
+		local r = math.sqrt(rng:NextNumber(0, 1)) * 3.4
+		local y = PILE_TOP * (1 - (r / 3.6) ^ 2) + 0.05
+		local size = if kind == "Leaves" then Vector3.new(0.7, 0.08, 0.45) elseif kind == "Stars" then Vector3.new(0.35, 0.35, 0.35) else Vector3.new(0.5, 0.3, 0.5)
+		local p = part(m, size, CFrame.new(math.cos(a) * r * 1.15, y, math.sin(a) * r) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 6), rng:NextNumber(-0.5, 0.5)),
+			cols[i % 3 + 1], if kind == "Stars" then NEON else nil, if kind == "Puffs" then Enum.PartType.Ball else nil)
+		p.Name = "Chip"
+	end
+	m.WorldPivot = CFrame.new()
+	return m
+end
+
+local crash: Model? = nil
+local crashReal = false
+local crashId = 1
+local stepped: { [BasePart]: boolean } = {} -- the isle's bed and standing props, out of the way of the installed art
+
 local blocks: { { cf: CFrame, half: Vector3, parts: { BasePart }, a: number } } = {}
 
 function M.Prepare(zoneId: number)
@@ -405,8 +465,16 @@ function M.Show(zoneId: number, cf: CFrame, reduced: boolean): Model
 	M.Hide()
 	local id = clampId(zoneId)
 	local set = build(id, false)
-	isle = LandingGround.Show(id, cf.Position, cf.LookVector)
-	clearIsle(true)
+	local site, real = CutsceneArt.CrashSite(id)
+	crashReal, crashId = real, id
+	if not real then -- the Day 9 isle under a stand-in pile and column ring
+		isle = LandingGround.Show(id, cf.Position, cf.LookVector)
+		clearIsle(true)
+		pile(id).Parent = site
+	end
+	site:PivotTo(cf)
+	site.Parent = workspace
+	crash = site
 	set.model:PivotTo(cf)
 	set.model.Parent = workspace
 	shown, shownAt, calm, clock, acc = set, cf, reduced, 0, 0
@@ -414,7 +482,57 @@ function M.Show(zoneId: number, cf: CFrame, reduced: boolean): Model
 	for _, v in set.moves do
 		drifting[v.m] = true
 	end
+	if real then -- the art is the island: the bed and the standing props step aside, the sky rows and the horizon stay
+		-- whatever of the set reaches into the island's box goes too: the island's top sits at the bed's height, and
+		-- the two would z-fight (the art helper's note, 2026-12-19)
+		local ib, isz = site:GetBoundingBox()
+		local ih = isz / 2 + Vector3.one * 0.5
+		for _, p in set.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				local o = ib:PointToObjectSpace(p.Position)
+				local r = ib.Rotation:Inverse() * p.CFrame.Rotation
+				local h = (r.RightVector:Abs() * p.Size.X + r.UpVector:Abs() * p.Size.Y + r.LookVector:Abs() * p.Size.Z) / 2
+				if math.abs(o.X) < ih.X + h.X and math.abs(o.Y) < ih.Y + h.Y and math.abs(o.Z) < ih.Z + h.Z then
+					stepped[p] = true
+					p.LocalTransparencyModifier = 1
+				end
+			end
+		end
+		for _, c in set.model:GetChildren() do
+			local box: CFrame? = nil
+			if c:IsA("Model") then
+				box = c:GetBoundingBox()
+			elseif c:IsA("BasePart") then
+				box = c.CFrame
+			end
+			local near = box and (cf:PointToObjectSpace(box.Position) * Vector3.new(1, 0, 1)).Magnitude < 40 and cf:PointToObjectSpace(box.Position).Y < 30
+			if near then
+				for _, p in if c:IsA("BasePart") then { c } else c:GetDescendants() do
+					if p:IsA("BasePart") then
+						stepped[p] = true
+						p.LocalTransparencyModifier = 1
+					end
+				end
+			end
+		end
+	end
+	local columns = if real then {} else site:GetChildren()
+	for _, c in columns do -- the stand-in columns step out of the camera's way like the props
+		if c:IsA("Model") and c.Name == "Column" then
+			local box, size = c:GetBoundingBox()
+			local parts: { BasePart } = {}
+			for _, d in c:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(parts, d)
+				end
+			end
+			table.insert(blocks, { cf = box, half = size / 2 + Vector3.one * 0.5, parts = parts, a = 0 })
+		end
+	end
 	for _, c in set.model:GetChildren() do
+		if real then
+			continue
+		end
 		local box: CFrame?, size = nil, Vector3.zero
 		if c:IsA("Model") then
 			box, size = c:GetBoundingBox()
@@ -503,6 +621,14 @@ function M.Hide()
 		end
 	end
 	blocks = {}
+	for p in stepped do
+		p.LocalTransparencyModifier = 0
+	end
+	table.clear(stepped)
+	if crash then
+		crash:Destroy()
+		crash = nil
+	end
 	local set = shown
 	if set then
 		set.model.Parent = nil
@@ -514,6 +640,23 @@ function M.Hide()
 		isle = nil
 		LandingGround.Hide()
 	end
+end
+
+function M.Site(): any
+	local a = CutsceneArt.SiteAnchors(crashReal)
+	local function v(k: string, d: Vector3): Vector3
+		return a[k] or d
+	end
+	-- the pick's layout (v2-05; the 2026-12-19 capture): the jars in a shallow arc in front of the pile, the kneel at its
+	-- left end (WakeReveal's KNEEL) and the camera out past the island's front edge, so the player sits on the left third
+	-- and the three jars stand apart on the right, on PC and phone, clear of the art's columns (CutsceneArt.SiteBlocks).
+	-- The art's Jar1-3 / CamPick marks put the kneel inside the jars' ring and the front columns in the camera's way.
+	-- Jar 3 stays 2.4 studs left of the front right column, so the uncork's two-shot sees all of it (2026-12-19 probe).
+	return { Jars = { Vector3.new(2.0, 0, 6.2), Vector3.new(5.4, 0, 5.6), Vector3.new(8.6, 0, 5.8) },
+		Land = if crashReal and a.PlayerLand then a.PlayerLand.Y else PILE_TOP,
+		Pick = Vector3.new(3.6, 3.6, 19.5), PickAim = Vector3.new(3.6, 1.4, 6.0),
+		Wide = v("CamWide", Vector3.new(0, 7, 26)), WideAim = v("WideAim", Vector3.new(2, 3, -6)),
+		Cover = COVER[crashId][2], Kind = COVER[crashId][1], Real = crashReal, Blocks = CutsceneArt.SiteBlocks(crashReal) }
 end
 
 -- Studio only (tools/wake_sets_probe.py): the player attribute QAWakeSet = <zone> shows that set at the player's own spot

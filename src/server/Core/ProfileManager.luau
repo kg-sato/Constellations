@@ -261,6 +261,7 @@ local function sanitize(data: any): number
 	data.RestedSeconds = math.min(data.RestedSeconds, EventsConfig.Rested.CapSeconds)
 	data.PetUidCounter = math.floor(data.PetUidCounter)
 	data.SaveAllCredits = math.floor(data.SaveAllCredits) -- the loop above already made it finite and not negative
+	data.Landings = math.floor(data.Landings)
 
 	for _, f in MAP_FIELDS do
 		stringKeys(data[f])

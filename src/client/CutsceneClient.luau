@@ -975,9 +975,54 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 		return stopFall(f)
 	end
 	uiCall("SetSkipVisible", false)
-	local dist, side = beside(math.max(12, 1.5 * W.Tall), 2.5, W.Reach)
-	finish({ token = token, payload = payload, f = f, conns = conns, mark = mark, homeCF = homeCF, landingCF = landingCF,
-		focus = W.Focus, dist = dist, high = 3, look = 0.5, side = side, burst = W.Focus, pets = W.Pets, cover = W.Cover })
+	for _, c in conns do
+		c:Disconnect()
+	end
+	-- 2026-12-19 (the after-fall remake): no summary card and no Continue. The greeting counted the run's money and
+	-- distance, the section card played before the tailwind, and W.Run returns under its full wind wipe: home under
+	-- it, then the wipe unwinds over the hub.
+	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
+		hubAction:FireServer("ReturnToHub", nil)
+	end
+	if not sleep(token, HUB_WAIT, function(): boolean
+		return localPlayer():GetAttribute("ActiveState") == "Hub"
+	end) then
+		return stopFall(f)
+	end
+	stopFall(f) -- W.Stop leaves the wipe up
+	if activeFall == f then
+		activeFall = nil
+	end
+	State.FallCaught = nil
+	State.FallHover = nil
+	if f.direct then
+		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
+		local r = rootOf()
+		if r and homeCF then
+			r.CFrame = homeCF
+		end
+		if h and h.Health > 0 then
+			h.PlatformStand = false
+		end
+	end
+	if cam and type(cam.SetMode) == "function" then
+		cam.SetMode("Default")
+	end
+	setHud(true)
+	mark("hub")
+	State.PlaySfx("LandingChime")
+	local t0 = os.clock()
+	local unwind = if reduced then 0.25 else 0.45
+	if not sleep(token, unwind, function(): boolean
+		local u = math.clamp((os.clock() - t0) / unwind, 0, 1)
+		RescueUI.Wipe(1 - u * u * (3 - 2 * u), if reduced then 0 else 6 + 5 * u)
+		return false
+	end) then
+		return
+	end
+	cleanup(landingCF)
+	State.SetFlightState("Hub")
+	Signals.RevealFinished:Fire()
 end
 
 local function play(token: number, payload: Payload, landingCF: CFrame, direct: boolean?)

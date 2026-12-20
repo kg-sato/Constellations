@@ -56,6 +56,31 @@ for name, p in {
 	greetHigh = { Root = V(4), Waist = V(6), Neck = V(22), LArm = V(8, 0, -10), RArm = V(150, 0, 14), LElbow = V(15), RElbow = V(20), LKnee = V(-4), RKnee = V(-4) },
 	-- Day 12 (Cinematics): both arms up
 	cheer = { Waist = V(8), Neck = V(18), LArm = V(165, 0, -22), RArm = V(165, 0, 22), LElbow = V(12), RElbow = V(12), LKnee = V(-6), RKnee = V(-6) },
+	-- 2026-12-19, the after-fall remake (qa/canvas/10-motion-storyboards/v2-*). The storm gust: twisted round to look back
+	-- at Aeolus with an arm up, folded in half by his blast
+	lookBackGust = { Waist = V(-4, 32), Neck = V(12, 72, 6), LArm = V(35, 0, -75), RArm = V(150, 0, 28), LElbow = V(25), RElbow = V(30), LLeg = V(18, 0, -10), RLeg = V(-8, 0, 10), LKnee = V(-30), RKnee = V(-45) },
+	gustHit = { Waist = V(-42), Neck = V(-18, 0, 8), LArm = V(65, 0, -25), RArm = V(55, 0, 30), LElbow = V(35), RElbow = V(40), LLeg = V(72, 0, -8), RLeg = V(64, 0, 8), LKnee = V(-25), RKnee = V(-35) },
+	-- the Icarus tumble: balled up, then flailing, the stretch for a jar, belly down and spread to brace for the ground
+	tumble = { Waist = V(-28), Neck = V(-25), LArm = V(70, 0, -25), RArm = V(65, 0, 25), LElbow = V(95), RElbow = V(95), LLeg = V(85, 0, -10), RLeg = V(80, 0, 10), LKnee = V(-105), RKnee = V(-100) },
+	flail = { Waist = V(10), Neck = V(22), LArm = V(140, 0, -75), RArm = V(95, 0, 95), LElbow = V(30), RElbow = V(20), LLeg = V(35, 0, -28), RLeg = V(-22, 0, 25), LKnee = V(-45), RKnee = V(-15) },
+	grabMiss = { Waist = V(-6, 18), Neck = V(-10, 20), LArm = V(45, 0, -70), RArm = V(100, 0, 30), LElbow = V(30), RElbow = V(2), LLeg = V(25, 0, -15), RLeg = V(-12, 0, 12), LKnee = V(-40), RKnee = V(-12) },
+	belly = { Waist = V(14), Neck = V(40), LArm = V(25, 0, -85), RArm = V(25, 0, 85), LElbow = V(35), RElbow = V(35), LLeg = V(-8, 0, -24), RLeg = V(-8, 0, 24), LKnee = V(-38), RKnee = V(-38) },
+	-- the crash: head first in the pile, legs up; then sitting up dazed, and the head snapping to the jars (the body's
+	-- left, +X of the crash site) with a hand cupped to that ear
+	crashSprawl = { Waist = V(10), Neck = V(-12), LArm = V(170, 0, -18), RArm = V(165, 0, 20), LElbow = V(10), RElbow = V(15), LLeg = V(-6, 0, -22), RLeg = V(12, 0, 16), LKnee = V(-70), RKnee = V(-25) },
+	dazedShake = { Root = V(22), RootDrop = V(1), Waist = V(-22, 0, 6), Neck = V(-10, 0, 14), LArm = V(-32, 0, -26), RArm = V(-28, 0, 24), LElbow = V(10), RElbow = V(10), LLeg = V(80, 0, -14), RLeg = V(94, 0, 10), LKnee = V(-28), RKnee = V(-58) },
+	leanListen = { Root = V(18), RootDrop = V(1), Waist = V(-14, 28), Neck = V(4, 58, 10), LArm = V(40, 0, -55), RArm = V(-34, 0, 22), LElbow = V(140), RElbow = V(10), LLeg = V(80, 0, -14), RLeg = V(94, 0, 10), LKnee = V(-28), RKnee = V(-58) },
+	-- the wind jars: both hands on the cork, the tug leaning back with a foot braced, thrown back on the bottom at the pop
+	gripCork = { Root = V(-14), RootDrop = V(0.55), Waist = V(-18), Neck = V(-22), LArm = V(78, 0, 16), RArm = V(78, 0, -16), LElbow = V(40), RElbow = V(40), LLeg = V(-5, 0, -6), RLeg = V(75, 0, 6), LKnee = V(-100), RKnee = V(-95) },
+	tug = { Root = V(14), RootDrop = V(0.45), Waist = V(16), Neck = V(-14), LArm = V(70, 0, 14), RArm = V(70, 0, -14), LElbow = V(18), RElbow = V(18), LLeg = V(62, 0, -10), RLeg = V(15, 0, 10), LKnee = V(-48), RKnee = V(-95) },
+	recoil = { Root = V(38), RootDrop = V(1), Waist = V(-8), Neck = V(18), LArm = V(70, 0, -45), RArm = V(125, 0, 25), LElbow = V(45), RElbow = V(70), LLeg = V(95, 0, -16), RLeg = V(82, 0, 14), LKnee = V(-40), RKnee = V(-55) },
+	gasp = { Waist = V(6), Neck = V(10), LArm = V(38, 0, 28), RArm = V(38, 0, -28), LElbow = V(140), RElbow = V(140), LKnee = V(-6), RKnee = V(-6) },
+	fistPump = { Waist = V(6, -8), Neck = V(12), LArm = V(15, 0, -10), RArm = V(110, 0, 28), LElbow = V(15), RElbow = V(115), LKnee = V(-8), RKnee = V(-8) },
+	-- the whisk-away: one arm high after the pets, the two corks hurled up into the winds; the greeting on one knee
+	reachUp = { Waist = V(12), Neck = V(38), LArm = V(30, 0, -32), RArm = V(176, 0, 12), LElbow = V(25), RElbow = V(4), LKnee = V(-2), RKnee = V(-2) },
+	throwUp = { Waist = V(12), Neck = V(32), LArm = V(155, 0, -28), RArm = V(155, 0, 28), LElbow = V(8), RElbow = V(8), LKnee = V(-10), RKnee = V(-10) },
+	hugLow = { Root = V(-8), RootDrop = V(0.55), Waist = V(-6), Neck = V(10), LArm = V(55, 0, -72), RArm = V(55, 0, 72), LElbow = V(22), RElbow = V(22), LLeg = V(-5, 0, -6), RLeg = V(75, 0, 6), LKnee = V(-100), RKnee = V(-95) },
+	hugClose = { Root = V(-6), RootDrop = V(0.55), Waist = V(-14), Neck = V(-20, 0, 10), LArm = V(70, 0, 28), RArm = V(70, 0, -28), LElbow = V(88), RElbow = V(88), LLeg = V(-5, 0, -6), RLeg = V(75, 0, 6), LKnee = V(-100), RKnee = V(-95) },
 } :: { [string]: Pose } do
 	for k, v in p do
 		if k ~= "RootDrop" then
@@ -74,6 +99,9 @@ local NO_KNEES: { [string]: Pose } = {
 	kneel = { Root = V(math.rad(-8)), RootDrop = V(0.25), LLeg = V(math.rad(-30), 0, math.rad(-6)), RLeg = V(math.rad(55), 0, math.rad(6)) },
 	lie = { RLeg = V(math.rad(4), 0, math.rad(12)) },
 	headUp = { RLeg = V(math.rad(4), 0, math.rad(12)) },
+	dazedShake = { LLeg = V(math.rad(68), 0, math.rad(-8)), RLeg = V(math.rad(68), 0, math.rad(8)) },
+	leanListen = { LLeg = V(math.rad(68), 0, math.rad(-8)), RLeg = V(math.rad(68), 0, math.rad(8)) },
+	recoil = { LLeg = V(math.rad(75), 0, math.rad(-10)), RLeg = V(math.rad(70), 0, math.rad(10)) },
 }
 local r6Poses: { [string]: Pose } = {}
 

@@ -57,6 +57,11 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | Fanfare | 9040476898 | (same as EventStart) | reused at pitch 0.94 | 2.64 | 2.9 | Day 12 scenes: new wings, a section's index complete. Not listened to |
 | Charge | 9116411685 | (same as OverdriveStart) | reused at pitch 1.2 | ? | 2.1 | Day 12 wings scene: the cocoon charge. Not listened to |
 | Whirl | 9113080773 | (same as DiveWhoosh) | reused at pitch 1.3 | ? | 1.6 | Day 12 merge scene: the pull. Not listened to |
+| StormGust | 126714803062529 | self-made (tools/sfx_synth.py) | StormGust | 2.00 | 2.05 | Aeolus after-fall cutscene: the blast that knocks the player out of the sky (swell peaks at 0.2 s, deep roar, thunder rumble); also at Pitch 0.6 as a far thunder roll. Not listened to; checked by measurement |
+| JarRattle | 126093720256470 | self-made (tools/sfx_synth.py) | JarRattle | 0.60 | 0.65 | Aeolus cutscene: three clay jar clinks 0.14 / 0.165 s apart, first clink at 0.5 ms so re-triggers stay tight. Not listened to |
+| CorkPop | 85734663181171 | self-made (tools/sfx_synth.py) | CorkPop | 0.40 | 0.45 | Aeolus cutscene: the picked jar's cork, short squeak then a hollow pop diving 880 to 520 Hz (peak at 0.067 s). Not listened to |
+| CorkSqueak | 129637096448973 | self-made (tools/sfx_synth.py) | CorkSqueak | 0.30 | 0.35 | Aeolus cutscene: the cork twisting in its neck, rubbery squeak rising 600 to 1100 Hz, no pop. Not listened to |
+| WindHiss | 84516236445575 | self-made (tools/sfx_synth.py) | WindHiss | 4.00 | 4.05 | Aeolus cutscene: wind hissing out of the other jars' cracks (seamless 4 s loop, 1.5-8 kHz hiss plus a soft 1.4-1.6 kHz whistle). Not listened to |
 
 Rejected on purpose: anything vocal (Good Good Times, How The Story Goes), dark or gritty stings (Do Me A Solid, Intense Darkness), ambiences with dogs and cows (Birds Exterior Ambience 1-6), phone rings for RingChime, and full-length APM tracks with no listed length for the short stings (Winner, Top Prize).
 
