@@ -98,3 +98,20 @@ Mean time to first reach a section, over all players (one who never got there co
 | 10 | 10,813 | 11,850 | 11,850 | 100 % | 10,941,772 | 84,577,590 |
 | 11 | 11,850 | 11,850 | 11,850 | 0 % | 25,417,166 | 138,577,590 |
 | 12 | 11,850 | 11,850 | no player bought tier 13 | | 64,378,787 | 222,577,590 |
+
+## Catch-up for old balances (decision, 2026-12-20)
+
+Hand-written after the final review (M2); `tools/playtest_sim.py --workshop` keeps this section when it rewrites the file. **Owner to accept or ask for a fix.** No balance value changed with it.
+
+- **Decision: no cap on the first-visit catch-up.** The median player holds 64.4M Wing Power when buying tier 12 (table above); one full stat costs 74.2M and all three 222.6M. A median tier-12 veteran therefore buys about one stat at once, which gives back roughly the old +25 % reach and not more. The tier caps already bound the rest.
+- **What it leaves: low-tier veterans with big balances.** The tier cap stops them from buying back the whole old bonus. The old bonus was `min(25 %, 5 % x log10(1 + WP / 100))`. A full Workshop at cap T flies `(1 + T/60) x ((1 + T/60) + 0.175 T / stamina_T) - 1` farther (Top Speed and Wing Size +T/60 each, the glide 0.25 T seconds at 0.7 pace; stamina_T = the tier's StaminaSeconds).
+
+| tier | full Workshop at the cap | the old bonus was larger above |
+|---|---|---|
+| 1 | +5.7 % | about 1.3K Wing Power |
+| 2 | +10.5 % | about 12.4K |
+| 3 | +15.2 % | about 107K |
+| 4 | +19.6 % | about 819K |
+| 5 | +24.0 % | about 6.3M |
+
+From tier 6 a full Workshop (+28.7 %) passes the old +25 %. Example: a tier-3 player holding 1M Wing Power had +20 % and can now reach +15.2 %, about 4 % less reach until their next wing tier raises the cap.

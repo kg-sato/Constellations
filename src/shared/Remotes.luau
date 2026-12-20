@@ -11,7 +11,9 @@
 --   HubAction(action: string, payload: table?)       whitelist: Remotes.HubActions
 -- Server -> Client (RemoteEvent):
 --   ProfileSnapshot(snapshot: table)                  full on join, then partial deltas (keys present = changed)
---   LaunchConfirmed(runId: string, pickupSeed: number, maxSpeed: number, baseMaxS: number, hardMaxS: number, staminaSeconds: number)
+--   LaunchConfirmed(runId: string, pickupSeed: number, maxSpeed: number, baseMaxS: number, hardMaxS: number, staminaSeconds: number,
+--                   intro: { Intro: true, StartS: number }?, glideSeconds: number)   intro = the Day 17 intro flight, else nil;
+--                   glideSeconds = the Wing Workshop glide-out after stamina 0 (its studs are already in baseMaxS)
 --   LaunchRejected(reason: string)
 --   PickupResult(runId: string, pickupId: string, ok: boolean, effect: table?)   effect = { Kind, Amount, NewMaxS? }
 --   PetDropReveal(finalS: number, zoneId: number, rolledPets: { RolledPet }, newIndexIds: { string }, breakthroughReward: table?)

@@ -19,6 +19,7 @@ Why it feels weak today: training pays only Wing Power, and Wing Power does two 
 - The Wing Power luck bonus stays and reads the lifetime total, so spending never lowers luck.
 - `WingPowerReachMult` (the hidden stamina bonus) is removed: Wing Size replaces it with a visible one.
 - Old saves: lifetime = balance = today's Wing Power. Players lose no reach they had: their first Workshop levels are paid for out of that balance. (Builder: check whether a big old balance buys a whole stat at once and cap the first-visit catch-up if it looks wrong in the sim.)
+  - Builder's decision (2026-12-20, final review M2; owner to accept or ask for a fix): no cap. The median Wing Power held when buying tier 12 is 64.4M, one full stat costs 74.2M and all three 222.6M, so a median tier-12 veteran buys about one stat: roughly the old +25 % and not more. The other edge stays: the tier cap stops a low-tier veteran with a big balance from buying back the whole old bonus (a full Workshop at the cap gives +5.7 % at tier 1, +10.5 % at 2, +15.2 % at 3, +19.6 % at 4 and +24.0 % at 5; e.g. a tier-3 player with 1M Wing Power had +20 % and now reaches +15.2 %, about 4 % less reach until their next wing tier). Table and formulas: `qa/workshop_sim.md`, "Catch-up for old balances".
 - The 2x Wing Power pass, the 15-min 2x Training boost and the free playtime 2x Training keep working: they speed up earning.
 
 ## Pacing: the cap rises with your wing tier (owner left it to me, 2026-12-19)

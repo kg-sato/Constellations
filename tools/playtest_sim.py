@@ -180,7 +180,11 @@ def workshop(minutes, players, override, late, skills, seeds=(1000,)):
            "", "## One wing tier", "",
            "| tier | today's flight when bought | full Workshop | today's next tier when bought | share of the gap a full Workshop uses "
            "| Wing Power held when bought | full Workshop up to this tier costs |", "|---|---|---|---|---|---|---|", *gap, ""]
-    (ROOT / "qa" / "workshop_sim.md").write_text("\n".join(md), encoding="utf-8")
+    out = ROOT / "qa" / "workshop_sim.md"
+    # the hand-written decision section at the end (review M2, 2026-12-20) survives a rerun
+    old = out.read_text(encoding="utf-8") if out.exists() else ""
+    at = old.find("\n## Catch-up for old balances")
+    out.write_text("\n".join(md) + (old[at:] if at >= 0 else ""), encoding="utf-8")
     return int(any(c.startswith("FAIL") for c in every))
 
 
