@@ -1,7 +1,8 @@
-"""Coordinator only (starts and stops Play: check studio.playing() and take qa/.play_lock first). The Wing Workshop's
-end-to-end Play paths and its sounds (plan docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
+"""Coordinator only (starts and stops Play). Holds qa/.play_lock through each part (waits up to 10 min for it) and refuses
+while Studio is in Play. The Wing Workshop's end-to-end Play paths and its sounds (plan
+docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
   solo  one Play from an old save (ProfileManager's Studio seam TestOldSave: 100K Wing Power, tier 3, Tailwind 6, no
-        Workshop fields): the migration, training, each stat bought through the screen (its upgrade beat and sounds), the
+        Workshop fields): the migration, a launch first thing after joining, training, each stat bought through the screen (its upgrade beat and sounds), the
         cap, a wing tier raising it, an effect switched off and on, a glide-out flight the server pays, then tier 12 with
         all 36 levels (the five effects and their sounds) and a second flight (Halo Wake, a 3 s glide)
   duo   two clients (StudioTestService): the first buys all 36 levels; the second sees the five effects on the first's
@@ -14,6 +15,7 @@ import studio  # noqa: E402
 from first_run_shots import ERRORS  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+LOCK = ROOT / "qa" / ".play_lock"
 LP = "local p = game:GetService('Players').LocalPlayer local RS = game:GetService('ReplicatedStorage') local Http = game:GetService('HttpService') local RunService = game:GetService('RunService') "
 # an old save: Wing Power and Tailwind (the Training ladder) levels from before the Workshop, none of its fields
 OLD = {"WingPower": 100000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 400000, "TotalFlights": 12,
@@ -83,6 +85,24 @@ for _, payload in __PAYLOADS__ do RS.Remotes.HubAction:FireServer('__ACTION__', 
 watch(__AFTER__)
 c:Disconnect()
 return 'ACT ' .. Http:JSONEncode({ before = before, after = attrs(), res = res, fx = fxCount(p), sfx = SFX.out })
+"""
+
+# a launch from the pad as soon as the profile is in (AutoTest Perfect): seconds to the server's LaunchConfirmed
+FIRST = LP + """
+local conf
+local c1 = RS.Remotes.LaunchConfirmed.OnClientEvent:Connect(function() conf = os.clock() end)
+local r = { intro = p:GetAttribute('IntroPending'), state0 = p:GetAttribute('ActiveState') }
+local t0 = os.clock()
+p.Character:PivotTo(CFrame.new(require(RS.Config.WorldConfig).Hub.LaunchPad + Vector3.new(0, 4, 0)))
+task.wait(1.5)
+p:SetAttribute('AutoTest', nil)
+task.wait(0.1)
+p:SetAttribute('AutoTest', '1:Perfect')
+while not conf and os.clock() - t0 < 25 and string.sub(tostring(p:GetAttribute('AutoTestState')), 1, 6) ~= 'Failed' do task.wait(0.1) end
+c1:Disconnect()
+r.confirmed, r.auto, r.state = conf and conf - t0, p:GetAttribute('AutoTestState'), p:GetAttribute('ActiveState')
+p:SetAttribute('AutoTest', nil) -- a set AutoTest would keep WorkshopBeat from playing the beats
+return 'FIRST ' .. Http:JSONEncode(r)
 """
 
 # the server's own numbers: a full ProfileSnapshot (RequestSnapshot, at most one per 3 s)
@@ -319,7 +339,7 @@ def solo():
             if run(LP + "return tostring(p:GetAttribute('DataLoaded'))").strip().endswith("true"):
                 break
             time.sleep(2)
-        print("home", home(), flush=True)  # the first launch after joining lost the pad until the hub settled
+        loaded = time.time()
 
         # --- the old save through the real load path
         s0 = grab("SNAP", run(SNAP))
@@ -327,6 +347,15 @@ def solo():
         check("old save: Wing Power lifetime set once from the balance, no Workshop levels, Tailwind kept",
               s0.get("WingPowerLifetime") == OLD["WingPower"] and s0.get("WingPower") == OLD["WingPower"]
               and s0.get("Workshop") == [0, 0, 0] and s0.get("Tailwind") == 6 and s0.get("Tier") == 3, json.dumps(s0))
+
+        # --- a launch first thing after joining. Test artifact, not a game bug: glide_check's "the first launch lost the
+        # pad" was Studio's mock store giving every Play a never-flown profile, whose first launch is its intro flight.
+        fl = grab("FIRST", run(FIRST))
+        rep["first_launch"] = dict(fl, sinceLoaded=round(time.time() - loaded, 1))
+        check("launch first thing after joining (a returning player): LaunchConfirmed from the pad",
+              fl.get("confirmed") is not None and fl.get("intro") is False and fl.get("state") == "Flying",
+              f"{rep['first_launch']}")
+        print("home", home(), flush=True)  # ends that flight
 
         # --- training
         tr = grab("TRAIN", run(TRAIN.replace("__SECS__", "10")))
@@ -443,7 +472,6 @@ def solo():
         except Exception:
             pass
         print("stop", studio.call("start_stop_play", {"is_start": False})[-30:], flush=True)
-        clear_seed()  # the Play copied it at the start; the place keeps none
 
 
 def test_studios():
@@ -548,16 +576,30 @@ return 'SEEN ' .. Http:JSONEncode({ other = fxCount(other), own = fxCount(p), ot
         if th.ident:
             th.join(90)
         print("multiplayer test returned", str(result.get("out", "still running"))[-80:], flush=True)
-        clear_seed()
 
 
 def main():
     parts = sys.argv[1:] or ["solo", "duo"]
     try:
-        if "solo" in parts:
-            solo()
-        if "duo" in parts:
-            duo()
+        for part, fn in (("solo", solo), ("duo", duo)):
+            if part not in parts:
+                continue
+            for _ in range(30):  # the lock the other Play tools hold (daily_shots.py)
+                try:
+                    LOCK.mkdir()
+                    break
+                except FileExistsError:
+                    print("lock held, waiting", flush=True)
+                    time.sleep(20)
+            else:
+                sys.exit("qa/.play_lock stayed held")
+            try:
+                fn()
+            finally:
+                if clear_seed():  # a seed left in Edit would load into the next Play: keep the lock until it is gone
+                    LOCK.rmdir()
+                else:
+                    print("qa/.play_lock kept: clear ServerStorage TestOldSave in Edit, then remove the lock", flush=True)
     finally:
         (ROOT / "qa" / f"workshop_e2e_{'_'.join(parts)}.json").write_text(scrub(json.dumps(rep, indent=1)), encoding="utf-8")
         bad = [c["check"] for c in rep["checks"] if not c["pass"]]
