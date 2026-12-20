@@ -509,7 +509,7 @@ function HubServer.AttachWing(player: Player)
 	local ws = data and data.Workshop
 	local scale = WorkshopConfig.Value("WingSize", if ws then math.min(ws.WingSize, WorkshopConfig.Cap(tier)) else 0).Scale or 1
 	if scale ~= 1 then
-		model:ScaleTo(scale)
+		model:ScaleTo(model:GetScale() * scale) -- relative, as tools/art/wingspike/stage.luau: a template may not sit at 1
 	end
 	-- move the model rigidly so Root sits at torso * attach, then weld (position first, weld second)
 	local delta = torso.CFrame * attach * root.CFrame:Inverse()
