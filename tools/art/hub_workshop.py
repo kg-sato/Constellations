@@ -5,6 +5,8 @@ qa/canvas/9-training/v2-07-station.html, drawn by tools/workshop_boards.py). Hea
 
 Uses hub_stations as the library (contract, checks, renders). Origin = the vent centre on the floor, -Y = the plaza;
 the gate is on -X (keep floor pieces at x >= -5.5), the pen's corner at x 6.75, its front edge at y 9.2.
+The station sign stands across the gate (WorldConfig.Train.Sign after its 36-stud shift: x -22.4, y 8.55), clear of the
+wings; with 44-stud pens it would stand beside the forge (x 6.65, y 8.55), inside the +X wing.
 Props.Workshop keeps the Star Climb's rig names, so TrainingClient's flap game runs on it unchanged:
   TrainTower          vent apron, the marble forge (plinth, kiln, cornice, chimney, crown), its marble wings, the crest
                       spokes, the forged gold arm, the gauge rack and the stand's gold post
