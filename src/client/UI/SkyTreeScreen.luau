@@ -45,10 +45,24 @@
 --   (the viewport narrows beside it) and away on a tap on the bare tree, and the view opens where it shows the most
 --   levels around the selected one. The view may run past the tree's edge so a far node can be centred; the card's
 --   level row is the upgrade's progress (levels owned) for any node; PETS is a lighter lilac with a near-black rim.
+-- v4 (owner: "make it a hover / drag type tree so you can zoom out and zoom in aswell as pan so we can add more later
+--   too"): the tree works like a map. The mouse wheel zooms about the cursor, a drag pans with a little fling on release
+--   and a rubber band past the tree's range, two fingers pinch, and every zoom glides. Zoom out, zoom in and the whole
+--   tree are TSR buttons in the top bar beside the X; all the way out the whole tree fits on any screen. Zoomed out the
+--   small words (prices, level numbers, plates, chips) go and each upgrade's name stands big over its branch; on touch,
+--   where the nodes are under a 44 px tap, a tap zooms in toward its spot. On a PC the node under the mouse lifts, a
+--   small card beside it shows its name, level, cost and change, and the path from the hub lights up gold. Room for
+--   more: every ShopConfig ladder is a branch (ROWS is only the layout table), and a ladder with no tuned spot, or
+--   tuned spots that no longer fit, get the automatic layout (autoSpots), checked for overlaps and crossing links.
 -- Studio QA seams (tools/sky_tree_shots.py), LocalPlayer attributes: QASkyTreeBuy = a ladder key presses BUY on its next
--- level; QASkyTreeFocus = "<Key>:<level>" selects that node and glides the view to it; QASkyTreeBeatHold = seconds the
--- world beat holds on its flash (so a capture lands on it). Read only: QASkyTreeBeatEnd = os.clock() when the last world
--- beat ended; the Tree's attributes Layout (sizes, faults) and View (pan, zoom); each node's attribute State.
+-- level; QASkyTreeFocus = "<Key>:<level>" selects that node and glides the view to it ("all": the whole tree, as the fit
+-- button); v4: QASkyTreeHover = "<Key>:<level>" lifts that node as the mouse does; QASkyTreeTap = "x,y" (viewport px) is
+-- a finger's tap on the bare tree; QASkyTreeBench = any text runs about 300 frames of pan and zoom (the Tree's Bench
+-- attribute gets the frame rate); QASkyTreeTest = "big" (read when the window opens) draws a made-up tree of 100 levels
+-- in place of the real one; QASkyTreeBeatHold = seconds the world beat holds on its flash (so a capture lands on it).
+-- Read only: QASkyTreeBeatEnd = os.clock() when the last world beat ended; the Tree's attributes Layout (sizes, faults),
+-- View (pan, zoom) and Anchor (v4: how far the point under the cursor moved through the last wheel zoom); each node's
+-- attribute State.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -88,21 +102,49 @@ local GROUPS = {
 	-- v3b: lighter lilac with a near-black violet rim, so PETS stands out on the purple slab panel (it was violet on violet)
 	Pets = { Name = "PETS", Fork = { 30, 3.6 }, Pair = { rgb(246, 226, 255), rgb(178, 112, 250) }, Deep = rgb(38, 6, 88), Tone = "Epic" },
 }
--- the upgrades. Tile = the tile's place (units, y down, the hub at 0, 0), Limb = the limb's direction out of it
--- (degrees), Bend = how far it turns at each milestone, Side = the side of the limb the first twig curls to (+1 = left
--- of the limb's direction). Tuned in a prototype (0 overlaps, 0 tap conflicts at 44 px a unit, a price spot for every
--- node); LAYOUT below repeats those checks and the Tree's Layout attribute counts any fault.
-local TWIGS = {
+local GROUP_ORDER = { "Pens", "Wings", "Pets" } -- round the hub from the left
+-- the upgrades' layout table. Tile = the tile's place (units, y down, the hub at 0, 0), Limb = the limb's direction out
+-- of it (degrees), Bend = how far it turns at each milestone, Side = the side of the limb the first twig curls to (+1 =
+-- left of the limb's direction). Tuned in a prototype (0 overlaps, 0 tap conflicts at 44 px a unit, a price spot for
+-- every node); LAYOUT below repeats those checks and the Tree's Layout attribute counts any fault.
+-- v4: the branches come from the data (branchesOf): every ShopConfig ladder is one, in this table's order first. A
+-- ladder the table does not list still gets a branch (its word from its Name, its group and words from its own Group
+-- and Does, else PETS), and then the whole tree takes the automatic layout (layoutTree).
+local ROWS = {
 	{ Key = "Space", Label = "SPACE", Group = "Pens", Tile = Vector2.new(-6, -0.2), Limb = 200, Bend = 0, Side = 1, Does = "One more space in your pen" },
 	{ Key = "Income", Label = "INCOME", Group = "Pens", Tile = Vector2.new(-8, -4.6), Limb = 150, Bend = 12, Side = -1, Does = "Multiplies everything your pen earns" },
 	{ Key = "Training", Label = "TRAINING", Group = "Wings", Tile = Vector2.new(0, -5.8), Limb = 90, Bend = 0, Side = 1, Does = "Wing Power a second while you train" },
 	{ Key = "Luck", Label = "LUCK", Group = "Pets", Tile = Vector2.new(8, -4.6), Limb = 30, Bend = -12, Side = 1, Does = "Better odds of rare pets" },
 	{ Key = "Bag", Label = "BAG", Group = "Pets", Tile = Vector2.new(6, -0.2), Limb = -20, Bend = 0, Side = 1, Does = "Pets your bag can carry" },
 }
+local function branchesOf(ladders, rows)
+	local byKey, out, listed = {}, {}, {}
+	for _, l in ladders do
+		byKey[l.Key] = l
+	end
+	for _, r in rows do
+		local l = byKey[r.Key]
+		if l and not listed[r.Key] then
+			listed[r.Key] = true
+			table.insert(out, { Key = r.Key, Label = r.Label, Group = r.Group, Does = r.Does, Tile = r.Tile, Limb = r.Limb, Bend = r.Bend, Side = r.Side, Ladder = l })
+		end
+	end
+	for _, l in ladders do
+		if not listed[l.Key] then
+			listed[l.Key] = true
+			local g = if GROUPS[l.Group] then l.Group else "Pets"
+			table.insert(out, { Key = l.Key, Label = string.upper(l.Name or l.Key), Group = g, Does = l.Does or "", Ladder = l })
+		end
+	end
+	return out
+end
+local TWIGS = branchesOf(ShopConfig.Ladders, ROWS)
 local BY_KEY = {}
 for _, t in TWIGS do
 	BY_KEY[t.Key] = t
 end
+-- Studio test only: the made-up ladders of a test tree (testBranches), never saved or sold
+local TEST_LADDERS = {}
 
 -- the TSR kit (ScreenKit / UITheme, commit 410a47e): tags, text inks, tiles and buttons as on the Pets screen
 local tag = Kit.tsrPill
@@ -128,9 +170,11 @@ local function levels()
 	return if p and type(p.Levels) == "table" then p.Levels else {}
 end
 
+-- the level owned (ShopConfig.LadderValue's count, for any ladder of the tree: v4's test trees have made-up ones)
 local function levelOf(key, lv)
-	local _, n = ShopConfig.LadderValue(key, lv)
-	return n
+	local l = ShopConfig.LadderByKey[key] or TEST_LADDERS[key]
+	local n = if type(lv) == "table" then tonumber(lv[key]) or 0 else 0
+	return math.clamp(math.floor(n), 0, if l then #l.Costs else 0)
 end
 
 -- a ladder value as the card shows it; a count-up passes in-between values, so the whole-number ladders stay whole
@@ -154,6 +198,24 @@ local function ease(u)
 	return 1 - (1 - u) ^ 3
 end
 
+-- v4: a rubber band. x past [lo, hi] comes out ever less far past it and never d past it; unband undoes it
+local function band(x, lo, hi, d)
+	if x < lo then
+		return lo - (1 - 1 / ((lo - x) * 0.55 / d + 1)) * d
+	elseif x > hi then
+		return hi + (1 - 1 / ((x - hi) * 0.55 / d + 1)) * d
+	end
+	return x
+end
+local function unband(y, lo, hi, d)
+	if y < lo then
+		return lo - (1 / (1 - math.min((lo - y) / d, 0.999)) - 1) * d / 0.55
+	elseif y > hi then
+		return hi + (1 / (1 - math.min((y - hi) / d, 0.999)) - 1) * d / 0.55
+	end
+	return y
+end
+
 -- boxes are { X, Y, W, H }, centred
 local function touches(a, b, pad)
 	pad = pad or 0
@@ -175,33 +237,84 @@ end
 -- small levels lie evenly on a curve that bulges W to one side of the limb (a tier of fewer levels: shorter and
 -- flatter). Every node gets a free spot for its price pill (tried below it, above it, then round it). Returns { Forks,
 -- Tiles, Plates, Nodes[key][level] = { P, S, Big, Tier, Pill }, Limbs[key][milestone] = { from, to }, Box, Faults }.
+-- v4: built from the branches and a spot for each (spots[key] = { Tile, Limb, Bend, Side, PlateUp }; forks[group] = the
+-- fork gem's place). A fault is also a bough, twig, limb or link that runs over a piece of another branch or crosses
+-- another branch's links (its own pieces sit on it by design: the plate over the twig, the nodes over their limb).
+-- quick = stop at the first fault (the automatic layout's search).
 local U = { Small = 1, Big = 1.5, Tile = 2.3, Hub = 3, Gem = 0.8, Gap = 0.36, Stem = 1.1, D = 5, W = 3, First = 0.6, PillW = 1.9, PillH = 0.56, PlateH = 0.62, Margin = 0.8 }
-local LAYOUT = (function()
-	local L = { Forks = {}, Tiles = {}, Plates = {}, Nodes = {}, Limbs = {}, Faults = {} }
-	local statics = { { Name = "hub", B = sq(Vector2.zero, U.Hub) } }
-	for name, g in GROUPS do
-		L.Forks[name] = pol(g.Fork[1], g.Fork[2])
-		table.insert(statics, { Name = "gem" .. name, B = sq(L.Forks[name], U.Gem) })
+local THICK = { Bough = 0.55, Twig = 0.38, Limb = 0.42, Link = 0.2, Rim = 0.07 } -- the links' thickness and rim (units)
+
+local function segDist(p, a, b) -- from the point p to the segment a-b
+	local ab = b - a
+	local l2 = ab:Dot(ab)
+	local t = if l2 > 1e-9 then math.clamp((p - a):Dot(ab) / l2, 0, 1) else 0
+	return (a + ab * t - p).Magnitude
+end
+
+-- the segment a-b meets the box (sq) grown by e on every side (Liang-Barsky clipping)
+local function segBox(a, b, box, e)
+	local t0, t1 = 0, 1
+	local function clip(p, q)
+		if math.abs(p) < 1e-12 then
+			return q >= 0
+		end
+		local r = q / p
+		if p < 0 then
+			t0 = math.max(t0, r)
+		else
+			t1 = math.min(t1, r)
+		end
+		return t0 <= t1
 	end
-	for _, t in TWIGS do
-		local key, mx, tile = t.Key, #ShopConfig.LadderByKey[t.Key].Costs, t.Tile
+	local dx, dy = b.X - a.X, b.Y - a.Y
+	local hw, hh = box.W / 2 + e, box.H / 2 + e
+	return clip(-dx, a.X - (box.X - hw)) and clip(dx, box.X + hw - a.X) and clip(-dy, a.Y - (box.Y - hh)) and clip(dy, box.Y + hh - a.Y)
+end
+
+-- the segments a-b and c-d cross, or come closer than gap
+local function segsMeet(a, b, c, d, gap)
+	local r, s = b - a, d - c
+	local den = r.X * s.Y - r.Y * s.X
+	if math.abs(den) > 1e-9 then
+		local ca = c - a
+		local t, v = (ca.X * s.Y - ca.Y * s.X) / den, (ca.X * r.Y - ca.Y * r.X) / den
+		if t >= 0 and t <= 1 and v >= 0 and v <= 1 then
+			return true
+		end
+	end
+	return math.min(segDist(a, c, d), segDist(b, c, d), segDist(c, a, b), segDist(d, a, b)) < gap
+end
+
+local function buildLayout(branches, spots, forks, quick)
+	local L = { Forks = forks, Tiles = {}, Plates = {}, Nodes = {}, Limbs = {}, Faults = {} }
+	local statics = { { Name = "hub", B = sq(Vector2.zero, U.Hub), Owner = "hub" } }
+	local segs = {}
+	for name, f in forks do
+		table.insert(statics, { Name = "gem" .. name, B = sq(f, U.Gem), Owner = name })
+		table.insert(segs, { Name = "bough" .. name, Owner = name, A = Vector2.zero, B = f, Th = THICK.Bough })
+	end
+	for _, t in branches do
+		local sp = spots[t.Key]
+		local key, mx, tile = t.Key, #t.Ladder.Costs, sp.Tile
 		L.Tiles[key] = tile
-		L.Plates[key] = sq(tile + Vector2.new(0, U.Tile / 2 + U.PlateH / 2 + 0.08), math.max(2.6, 0.3844 * #t.Label + 0.6), U.PlateH)
-		table.insert(statics, { Name = "tile" .. key, B = sq(tile, U.Tile) })
-		table.insert(statics, { Name = "plate" .. key, B = L.Plates[key] })
+		local plateY = U.Tile / 2 + U.PlateH / 2 + 0.08
+		L.Plates[key] = sq(tile + Vector2.new(0, if sp.PlateUp then -plateY else plateY), math.max(2.6, 0.3844 * #t.Label + 0.6), U.PlateH)
+		table.insert(statics, { Name = "tile" .. key, B = sq(tile, U.Tile), Owner = key })
+		table.insert(statics, { Name = "plate" .. key, B = L.Plates[key], Owner = key })
+		table.insert(segs, { Name = "twig" .. key, Owner = key, Group = t.Group, A = forks[t.Group], B = tile, Th = THICK.Twig })
 		local nodes, limbs = {}, {}
 		L.Nodes[key], L.Limbs[key] = nodes, limbs
 		local A, sA, level, k = tile, U.Tile, 1, 0
 		while level <= mx do
 			local top = math.min(level + 4, mx)
 			local n = top - level -- the small levels before this tier's milestone
-			local a = t.Limb + t.Bend * k
+			local a = sp.Limb + sp.Bend * k
 			local B
 			if n == 0 then -- a lone level (Pen Space): one big node on a short stem
 				B = A + pol(a, sA / 2 + U.Stem + U.Big / 2)
 			else
 				B = A + pol(a, (if n == 4 then U.D else U.D * (0.55 + 0.11 * n)) + (if k == 0 then U.First else 0) + (sA - U.Big) / 4)
-				local side = if k % 2 == 0 then t.Side else -t.Side
+				local side = if k % 2 == 0 then sp.Side else -sp.Side
 				local bulge = A:Lerp(B, 0.5) + pol(a + 90 * side, 2 * (if n == 4 then U.W else U.W * (0.5 + 0.12 * n)))
 				local pts, cum = {}, {}
 				for i = 0, 200 do
@@ -226,14 +339,20 @@ local LAYOUT = (function()
 					nodes[level + m] = { P = pts[j], S = U.Small, Tier = k + 1 }
 				end
 				limbs[top] = { A, B }
+				table.insert(segs, { Name = key .. "limb" .. top, Owner = key, A = A, B = B, Th = THICK.Limb })
 			end
 			nodes[top] = { P = B, S = U.Big, Big = true, Tier = k + 1 }
 			A, sA, level, k = B, U.Big, top + 1, k + 1
 		end
 		assert(#nodes == mx, "SkyTree: a node for every level of " .. key)
 		for lvl, nd in nodes do
-			table.insert(statics, { Name = key .. lvl, B = sq(nd.P, nd.S), Round = true })
+			table.insert(statics, { Name = key .. lvl, B = sq(nd.P, nd.S), Round = true, Owner = key })
+			table.insert(segs, { Name = key .. "link" .. lvl, Owner = key, A = if lvl == 1 then tile else nodes[lvl - 1].P, B = nd.P, Th = THICK.Link })
 		end
+	end
+	local function fault(s)
+		table.insert(L.Faults, s)
+		return quick == true
 	end
 	-- faults: two nodes closer than their circles and a gap, or any other two pieces that overlap
 	for i, a in statics do
@@ -242,8 +361,33 @@ local LAYOUT = (function()
 			local bad = if a.Round and b.Round
 				then (Vector2.new(a.B.X, a.B.Y) - Vector2.new(b.B.X, b.B.Y)).Magnitude < (a.B.W + b.B.W) / 2 + 0.28
 				else touches(a.B, b.B, 0.04)
-			if bad then
-				table.insert(L.Faults, a.Name .. "/" .. b.Name)
+			if bad and fault(a.Name .. "/" .. b.Name) then
+				return L
+			end
+		end
+	end
+	-- v4: a bough, twig, limb or link over a piece of another branch (a bough starts on the hub, a twig on its gem)
+	for _, s in segs do
+		for _, st in statics do
+			if st.Owner ~= s.Owner and st.Owner ~= s.Group and not (st.Owner == "hub" and forks[s.Owner]) then
+				local hit = if st.Round
+					then segDist(Vector2.new(st.B.X, st.B.Y), s.A, s.B) < st.B.W / 2 + s.Th / 2 + 0.06
+					else segBox(s.A, s.B, st.B, s.Th / 2 + 0.04)
+				if hit and fault("x" .. s.Name .. "/" .. st.Name) then
+					return L
+				end
+			end
+		end
+	end
+	-- v4: links of two branches that cross or touch (a group's bough and twigs share their fork)
+	for i, a in segs do
+		for j = i + 1, #segs do
+			local b = segs[j]
+			if a.Owner ~= b.Owner and a.Owner ~= b.Group and b.Owner ~= a.Group then
+				local shared = (a.A - b.A).Magnitude < 1e-6 or (a.A - b.B).Magnitude < 1e-6 or (a.B - b.A).Magnitude < 1e-6 or (a.B - b.B).Magnitude < 1e-6
+				if not shared and segsMeet(a.A, a.B, b.A, b.B, (a.Th + b.Th) / 2 + 2 * THICK.Rim) and fault("x" .. a.Name .. "/" .. b.Name) then
+					return L
+				end
 			end
 		end
 	end
@@ -272,7 +416,9 @@ local LAYOUT = (function()
 				end
 			end
 			if not nd.Pill then
-				table.insert(L.Faults, "pill " .. key .. lvl)
+				if fault("pill " .. key .. lvl) then
+					return L
+				end
 				nd.Pill = nd.P + Vector2.new(0, (nd.S + U.PillH) / 2 + 0.1)
 			end
 		end
@@ -292,7 +438,100 @@ local LAYOUT = (function()
 	end
 	L.Box = { x0 - U.Margin, y0 - U.Margin, x1 + U.Margin, y1 + U.Margin }
 	return L
-end)()
+end
+
+-- v4: the automatic layout. The branches go round the hub in group order (a wider gap between groups) over a fan that
+-- opens as their number grows, each tile R units out with its limb straight on outward; the first twig curls away from
+-- the tile's plate (the plate sits on the hub's side of the tile). R grows until nothing overlaps (layoutTree).
+local function autoSpots(branches, R)
+	local order = {}
+	for _, g in GROUP_ORDER do
+		for _, t in branches do
+			if t.Group == g then
+				table.insert(order, t)
+			end
+		end
+	end
+	local at, s = {}, 0
+	for i, t in order do
+		if i > 1 then
+			s += if t.Group == order[i - 1].Group then 1 else 1.4
+		end
+		at[i] = s
+	end
+	local span = math.min(320, 200 + 25 * math.max(0, #order - 5))
+	local spots, sums = {}, {}
+	for i, t in order do
+		local a = 90 + (if s > 0 then span / 2 - span * at[i] / s else 0)
+		local up = math.sin(math.rad(a)) < -0.2 -- a limb that points down has its plate above the tile
+		local ny = -math.cos(math.rad(a)) -- the y of the side a first twig with Side +1 curls to
+		local side = if (up and ny < -0.3) or (not up and ny > 0.3) then -1 else 1
+		spots[t.Key] = { Tile = pol(a, R), Limb = a, Bend = 0, Side = side, PlateUp = up }
+		sums[t.Group] = (sums[t.Group] or Vector2.zero) + pol(a, 1)
+	end
+	local forks = {}
+	for g, v in sums do
+		forks[g] = pol(math.deg(math.atan2(-v.Y, v.X)), math.min(3.6, R * 0.55))
+	end
+	return spots, forks
+end
+
+-- the layout of a tree: its tuned spots when every branch has one and they fit, else the automatic one, moved out from
+-- the hub until it has no fault (L.Auto = how far out its tiles sit)
+local function layoutTree(branches)
+	local tuned = #branches > 0
+	local spots, forks = {}, {}
+	for _, t in branches do
+		if not (t.Tile and t.Limb) then
+			tuned = false
+			break
+		end
+		spots[t.Key] = { Tile = t.Tile, Limb = t.Limb, Bend = t.Bend or 0, Side = t.Side or 1 }
+		local f = GROUPS[t.Group].Fork
+		forks[t.Group] = pol(f[1], f[2])
+	end
+	if tuned then
+		local L = buildLayout(branches, spots, forks, false)
+		if #L.Faults == 0 then
+			return L
+		end
+	end
+	local R = 5.5
+	for _ = 1, 40 do
+		local s, f = autoSpots(branches, R)
+		if #buildLayout(branches, s, f, true).Faults == 0 then
+			break
+		end
+		R += 0.75
+	end
+	local s, f = autoSpots(branches, R)
+	local L = buildLayout(branches, s, f, false)
+	L.Auto = R
+	return L
+end
+local LAYOUT = layoutTree(TWIGS)
+SkyTreeScreen.Layout, SkyTreeScreen.LayoutTree = LAYOUT, layoutTree -- Studio QA reads them
+function SkyTreeScreen.BranchesOf(ladders) -- Studio QA: a tree of these ladders, as the screen would draw it
+	return branchesOf(ladders, ROWS)
+end
+
+-- Studio test only (QASkyTreeTest = "big", tools/sky_tree_shots.py): a made-up tree of 100 levels on eight branches,
+-- about twice the real one. Its ladders are data only, like a new ShopConfig ladder with no row in ROWS (group and
+-- words on the ladder): they go through the same branchesOf and layoutTree and are never saved or sold.
+local function testBranches()
+	local list = {}
+	for i, s in { { "Pens", 15 }, { "Pens", 10 }, { "Pens", 5 }, { "Wings", 20 }, { "Wings", 15 }, { "Pets", 15 }, { "Pets", 12 }, { "Pets", 8 } } do
+		local l = { Key = "Test" .. i, Name = "Branch " .. i, Icon = "icon_star", Group = s[1], Does = "A made-up branch (layout test)", Costs = {}, Values = { 1 } }
+		for n = 1, s[2] do
+			l.Costs[n] = math.floor(150 * 2.4 ^ n)
+			l.Values[n + 1] = n + 1
+		end
+		TEST_LADDERS[l.Key] = l
+		table.insert(list, l)
+	end
+	return branchesOf(list, {})
+end
+SkyTreeScreen.TestBranches = testBranches -- Studio QA reads it
 
 -- how many ladders still have a level to buy, and how many of those the player can buy now (the hut's sign)
 function SkyTreeScreen.Ready(lv, cash)
@@ -371,6 +610,21 @@ function SkyTreeScreen.Build(body, args, api)
 	args = if type(args) == "table" then args else {}
 	-- { Key, Level }: the window is back from the buy beat (Part E) to finish that buy
 	local ret = if type(args.Return) == "table" and BY_KEY[args.Return.Key] and tonumber(args.Return.Level) then args.Return else nil
+	-- v4: the tree drawn (TW, its branches; LAY, their layout) and the levels it shows. Studio QA (QASkyTreeTest =
+	-- "big", read as the window opens) draws testBranches' made-up tree of 100 levels instead; it buys nothing
+	local TW, LAY, testLv = TWIGS, LAYOUT, nil
+	if RunService:IsStudio() and lp:GetAttribute("QASkyTreeTest") == "big" then
+		TW = testBranches()
+		LAY = layoutTree(TW)
+		testLv = {}
+		for i, t in TW do
+			testLv[t.Key] = math.min(({ 7, 10, 2, 12, 0, 15, 4, 1 })[i] or 0, #t.Ladder.Costs)
+		end
+		ret = nil
+	end
+	local function lvNow()
+		return testLv or levels()
+	end
 
 	------------------------------------------------------------------------------------- the viewport and the canvas
 	-- the panel is a window onto the tree. A ScrollingFrame clips it (and tells the UI probe that its content runs past
@@ -413,7 +667,7 @@ function SkyTreeScreen.Build(body, args, api)
 	tree.Parent = body
 	local canvas = UITheme.frame(tree, { Name = "Canvas", Transparency = 1, ZIndex = tree.ZIndex + 1 })
 	local zt = canvas.ZIndex
-	local Bx = LAYOUT.Box
+	local Bx = LAY.Box
 	local CW, CH = Bx[3] - Bx[1], Bx[4] - Bx[2]
 	local mid = Vector2.new((Bx[1] + Bx[3]) / 2, (Bx[2] + Bx[4]) / 2)
 	local function at(p)
@@ -428,8 +682,8 @@ function SkyTreeScreen.Build(body, args, api)
 	local TAP = 44.5 -- a whole 44 px after the canvas's scale chain rounds it
 	local function tapsClear(px)
 		local taps = {}
-		for key, lay in LAYOUT.Nodes do
-			table.insert(taps, { LAYOUT.Tiles[key], math.max(U.Tile * px, TAP) })
+		for key, lay in LAY.Nodes do
+			table.insert(taps, { LAY.Tiles[key], math.max(U.Tile * px, TAP) })
 			for _, nd in lay do
 				table.insert(taps, { nd.P, math.max(nd.S * px, TAP) })
 			end
@@ -458,22 +712,60 @@ function SkyTreeScreen.Build(body, args, api)
 	end
 	local hitU = if d.Touch then TAP / u else 0
 	local view = { X = Vw / 2, Y = Vh / 2, Z = 1 } -- the canvas's centre in the viewport (px) and the zoom
-	local zMin = math.clamp(math.min(Vw / (CW * u), Vh / (CH * u)), 0.45, 1) -- zoomed out: the whole tree, or 0.45
 	local Z_MAX = 1.6
-	local function applyView()
-		local w, h = CW * u * view.Z, CH * u * view.Z
-		-- v3b: the canvas may run in until its edge reaches the middle of the viewport, so a far node can be centred
-		view.X = if w <= Vw then Vw / 2 else math.clamp(view.X, (Vw - w) / 2, (Vw + w) / 2)
-		view.Y = if h <= Vh then Vh / 2 else math.clamp(view.Y, (Vh - h) / 2, (Vh + h) / 2)
+	local fadePx = u * (if d.Phone then 0.45 else 0.75) -- the soft edge's width (the fades below)
+	-- v4: all the way out the whole tree fits inside the soft edges, on any screen (v3 stopped at 0.45, which left most
+	-- of it off a phone); a tree smaller than the view is never blown up past 1
+	local function zFit()
+		return math.max(0.05, math.min(1, (Vw - 2 * fadePx) / (CW * u), (Vh - 2 * fadePx) / (CH * u)))
+	end
+	-- on touch the tap areas are 44 px from this zoom up (u was picked so that they are clear of each other there)
+	local zPick = 1
+	-- where the canvas's centre may be (px). v3b let the canvas's edge run in to the viewport's middle so a far node can
+	-- be centred; v4 eases that slack off as the view zooms out, so all the way out the tree sits in the middle
+	local function range(z)
+		local w, h = CW * u * z, CH * u * z
+		local zf = zFit()
+		local k = math.clamp((z - zf) / math.max(zf * 0.6, 0.12), 0, 1)
+		local x0, x1 = Vw - w / 2 - k * Vw / 2, w / 2 + k * Vw / 2
+		local y0, y1 = Vh - h / 2 - k * Vh / 2, h / 2 + k * Vh / 2
+		if x0 > x1 then
+			x0, x1 = Vw / 2, Vw / 2
+		end
+		if y0 > y1 then
+			y0, y1 = Vh / 2, Vh / 2
+		end
+		return x0, x1, y0, y1
+	end
+	local onView = nil -- what follows the view (set further down): the words by zoom, the names, the hover card, the taps
+	-- soft = a drag's rubber band may hold the canvas past its range (the frame step springs it back after the release)
+	local function applyView(soft)
+		if not soft then
+			local x0, x1, y0, y1 = range(view.Z)
+			view.X, view.Y = math.clamp(view.X, x0, x1), math.clamp(view.Y, y0, y1)
+		end
 		canvas.Position = UDim2.fromScale(view.X / Vw, view.Y / Vh)
-		canvas.Size = UDim2.fromScale(w / Vw, h / Vh)
+		canvas.Size = UDim2.fromScale(CW * u * view.Z / Vw, CH * u * view.Z / Vh)
+		if onView then
+			onView()
+		end
 		tree:SetAttribute("View", string.format("%d,%d zoom %.2f", math.floor(view.X), math.floor(view.Y), view.Z))
 	end
 	local function toView(p) -- a tree point (units) in the viewport (px)
 		return Vector2.new(view.X, view.Y) + (p - mid) * (u * view.Z)
 	end
+	local function fromView(v) -- the tree point (units) under a viewport point (px)
+		return mid + (v - Vector2.new(view.X, view.Y)) / (u * view.Z)
+	end
+	-- v4: a drag's fling after the release (px a second) and a zoom on its way ({ Z, F }: to Z about the viewport point F)
+	local fling, zoomGoal = Vector2.zero, nil
+	local function halt() -- a press stops every motion
+		UITheme.animate(canvas, 0, function() end)
+		fling, zoomGoal = Vector2.zero, nil
+	end
 	-- glide (secs) or jump so a tree point sits in the middle of the viewport
 	local function focus(p, secs)
+		fling, zoomGoal = Vector2.zero, nil
 		local fx, fy = view.X, view.Y
 		local tx, ty = Vw / 2 - (p.X - mid.X) * u * view.Z, Vh / 2 - (p.Y - mid.Y) * u * view.Z
 		if not secs or calm() then
@@ -493,25 +785,61 @@ function SkyTreeScreen.Build(body, args, api)
 			focus(p, 0.3)
 		end
 	end
-	-- zoom to z about a viewport point f (px): the tree point under f stays under it
+	-- zoom to z about a viewport point f (px): the tree point under f stays under it (unless the range moves the canvas)
 	local function zoomAt(f, z)
-		z = math.clamp(z, zMin, Z_MAX)
+		z = math.clamp(z, zFit(), Z_MAX)
 		local k = z / view.Z
 		view.X, view.Y, view.Z = f.X - (f.X - view.X) * k, f.Y - (f.Y - view.Y) * k, z
 		applyView()
 	end
-	local function stopGlide()
+	-- v4: a zoom that glides to z about f (the frame step below runs it; Reduced Motion: at once)
+	local function zoomTo(f, z)
 		UITheme.animate(canvas, 0, function() end)
+		fling = Vector2.zero
+		z = math.clamp(z, zFit(), Z_MAX)
+		if calm() then
+			zoomGoal = nil
+			zoomAt(f, z)
+		else
+			zoomGoal = { Z = z, F = f }
+		end
+	end
+	-- the wheel zooms about the cursor, 1.25 times a notch (a trackpad sends parts of one). anchorQA: the tree point that
+	-- was under the cursor, measured every frame of the zoom (the Tree's Anchor attribute)
+	local anchorQA = nil
+	local function wheel(f, dz)
+		zoomTo(f, (if zoomGoal then zoomGoal.Z else view.Z) * 1.25 ^ dz)
+		anchorQA = { F = f, P = fromView(f), Max = 0, N = 0 }
+	end
+	-- the whole tree in the middle (the fit button)
+	local function fitAll(secs)
+		halt()
+		local z0, z1 = view.Z, zFit()
+		local c0 = fromView(Vector2.new(Vw / 2, Vh / 2))
+		local function put(e)
+			local z = z0 * (z1 / z0) ^ e
+			local c = c0:Lerp(mid, e)
+			view.Z = z
+			view.X, view.Y = Vw / 2 - (c.X - mid.X) * u * z, Vh / 2 - (c.Y - mid.Y) * u * z
+			applyView()
+		end
+		if not secs or calm() then
+			put(1)
+			return
+		end
+		UITheme.animate(canvas, secs, function(k)
+			put(ease(k))
+		end)
 	end
 	applyView()
 	local nodeCount = 0
-	for _, nodes in LAYOUT.Nodes do
+	for _, nodes in LAY.Nodes do
 		nodeCount += #nodes
 	end
 	-- Studio QA: the sizes and the layout's faults (tools/sky_tree_shots.py reads it)
-	tree:SetAttribute("Layout", string.format("view %dx%d px, unit %d px, tree %dx%d units (%dx%d px), zoom %.2f-%.2f, nodes %d, faults %d %s",
-		math.floor(Vw), math.floor(Vh), math.floor(u), math.floor(CW), math.floor(CH), math.floor(CW * u), math.floor(CH * u), zMin, Z_MAX,
-		nodeCount, #LAYOUT.Faults, table.concat(LAYOUT.Faults, ",", 1, math.min(#LAYOUT.Faults, 4))))
+	tree:SetAttribute("Layout", string.format("view %dx%d px, unit %d px, tree %dx%d units (%dx%d px), zoom %.2f-%.2f, nodes %d, %s, faults %d %s",
+		math.floor(Vw), math.floor(Vh), math.floor(u), math.floor(CW), math.floor(CH), math.floor(CW * u), math.floor(CH * u), zFit(), Z_MAX,
+		nodeCount, if LAY.Auto then string.format("auto R %.2f", LAY.Auto) else "tuned", #LAY.Faults, table.concat(LAY.Faults, ",", 1, math.min(#LAY.Faults, 4))))
 
 	-- v3b: a soft fade at the viewport's edges instead of a hard cut. Strips in the panel's own colour (its gradient at
 	-- that height) lie over the canvas, as opaque as the panel at the edge and clear a little way in; they take no input.
@@ -531,9 +859,8 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		return kp[#kp].Value
 	end
-	local fadePx = u * (if d.Phone then 0.45 else 0.75)
 	local fadeIn = NumberSequence.new(if panel and panel:IsA("GuiObject") then panel.BackgroundTransparency else 0, 1)
-	local fades = UITheme.frame(tree, { Name = "Fades", Transparency = 1, ZIndex = zt + 1 })
+	local fades = UITheme.frame(tree, { Name = "Fades", Transparency = 1, ZIndex = zt + 2 }) -- v4: over the names (zt + 1)
 	local function strip(name, color, rot)
 		local f = UITheme.frame(fades, { Name = name, Color = C.White, Transparency = 0, ZIndex = fades.ZIndex })
 		local g = Instance.new("UIGradient")
@@ -580,24 +907,26 @@ function SkyTreeScreen.Build(body, args, api)
 	-- soft gold rays behind the hub and a glow of each group's colour behind its upgrades
 	local back = UITheme.frame(canvas, { Name = "Back", Transparency = 1, ZIndex = Z.Back })
 	bleed(UITheme.rays(back, { Alpha = 0.22, Size = 13 / CH, Position = at(Vector2.zero), Spin = 60, ZIndex = back.ZIndex, Color = rgb(255, 246, 210) }))
-	for name, g in GROUPS do
+	for name in LAY.Forks do
 		local sum, n = Vector2.zero, 0
-		for _, t in TWIGS do
+		for _, t in TW do
 			if t.Group == name then
-				for _, nd in LAYOUT.Nodes[t.Key] do
+				for _, nd in LAY.Nodes[t.Key] do
 					sum += nd.P
 					n += 1
 				end
 			end
 		end
-		bleed(UITheme.glow(back, at(sum / n), sz(16), g.Pair[1], 0.2, back.ZIndex + 1))
+		if n > 0 then
+			bleed(UITheme.glow(back, at(sum / n), sz(16), GROUPS[name].Pair[1], 0.2, back.ZIndex + 1))
+		end
 	end
 
 	-- the links: a rounded bar from a to b (units), th thick, a fill over a rim. Every rim sits under every fill of its
 	-- layer, so the boughs, twigs and limbs read as one outlined shape. set(u) draws its first u; paint() lights it.
 	local limbLayer = UITheme.frame(canvas, { Name = "Limbs", Transparency = 1, ZIndex = Z.Limb })
 	local links = UITheme.frame(canvas, { Name = "Links", Transparency = 1, ZIndex = Z.Links })
-	local RIM = 0.07
+	local RIM = THICK.Rim
 	local function capsule(layer, name, a, b, th, pair, edge)
 		local dv = b - a
 		local len = dv.Magnitude
@@ -609,7 +938,7 @@ function SkyTreeScreen.Build(body, args, api)
 		local grad = UITheme.gradient(f, pair, if dv.X < -0.5 then 270 else 90) -- lit along its upper edge either way
 		UITheme.corner(f, 0.5)
 		f.Rotation = rot
-		local s = { Frame = f, Rim = rim, U = 1, On = true }
+		local s = { Frame = f, Rim = rim, U = 1, On = true, Base = { pair, edge } } -- Base: its first colours (a hover's path)
 		function s.set(k)
 			k = math.clamp(k, 0, 1)
 			s.U = k
@@ -635,15 +964,16 @@ function SkyTreeScreen.Build(body, args, api)
 		return s
 	end
 	local boughs = {}
-	for name, g in GROUPS do
-		boughs[name] = capsule(links, "Bough" .. name, Vector2.zero, LAYOUT.Forks[name], 0.55, g.Pair, g.Deep)
+	for name, f in LAY.Forks do
+		boughs[name] = capsule(links, "Bough" .. name, Vector2.zero, f, THICK.Bough, GROUPS[name].Pair, GROUPS[name].Deep)
 	end
 
 	-- the fork gems where a bough splits into its upgrades
 	local gems = UITheme.frame(canvas, { Name = "Gems", Transparency = 1, ZIndex = Z.Gems })
 	local gemBy = {}
-	for name, g in GROUPS do
-		local gem = UITheme.frame(gems, { Name = name .. "Gem", Color = C.White, Size = sz(U.Gem), Position = at(LAYOUT.Forks[name]), ZIndex = 2 })
+	for name, f in LAY.Forks do
+		local g = GROUPS[name]
+		local gem = UITheme.frame(gems, { Name = name .. "Gem", Color = C.White, Size = sz(U.Gem), Position = at(f), ZIndex = 2 })
 		UITheme.aspect(gem, 1)
 		UITheme.gradient(gem, g.Pair, 90)
 		UITheme.corner(gem, 0.5)
@@ -702,6 +1032,8 @@ function SkyTreeScreen.Build(body, args, api)
 	local function makeNode(w, lvl, nd)
 		local holder = UITheme.frame(canvas, { Name = w.Def.Key .. "Node" .. lvl, Transparency = 1, Size = sz(nd.S), Position = at(nd.P), ZIndex = Z.Node })
 		UITheme.aspect(holder, 1)
+		local lift = Instance.new("UIScale") -- v4: a hover lifts it
+		lift.Parent = holder
 		local inner = UITheme.frame(holder, { Name = "Body", Transparency = 1, ZIndex = Z.Node + 1 })
 		local scale = Instance.new("UIScale")
 		scale.Parent = inner
@@ -719,11 +1051,11 @@ function SkyTreeScreen.Build(body, args, api)
 		local num = UITheme.label(face, { Name = "N", Text = tostring(lvl), Size = UDim2.fromScale(0.84, 0.76), ZIndex = Z.Node + 5, Stroke = false })
 		local star = UITheme.icon(inner, "icon_star", { Name = "Star", Size = UDim2.fromScale(0.66, 0.66), ZIndex = Z.Node + 4 })
 		star.Visible = false
-		return { Holder = holder, Body = inner, Scale = scale, Glow = glow, Ring = ring, RingGrad = ringGrad, RingEdge = ringEdge, Face = face, FaceGrad = faceGrad, Num = num, Star = star }
+		return { Holder = holder, Body = inner, Scale = scale, Lift = lift, Glow = glow, Ring = ring, RingGrad = ringGrad, RingEdge = ringEdge, Face = face, FaceGrad = faceGrad, Num = num, Star = star }
 	end
 
 	local function makeHead(w)
-		local p = LAYOUT.Tiles[w.Def.Key]
+		local p = LAY.Tiles[w.Def.Key]
 		local holder = UITheme.frame(canvas, { Name = "Head" .. w.Def.Key, Transparency = 1, Size = sz(U.Tile), Position = at(p), ZIndex = Z.Head })
 		UITheme.aspect(holder, 1)
 		local tileF = UITheme.frame(holder, { Name = "Tile", Color = C.White, ZIndex = Z.Head + 1 })
@@ -737,22 +1069,23 @@ function SkyTreeScreen.Build(body, args, api)
 		return { Holder = holder, Chip = chip, ChipText = chipText }
 	end
 
-	for _, t in TWIGS do
+	local hits = {} -- v4: every tap area and its piece's size (units): sizeHits fits them to the zoom on touch
+	for _, t in TW do
 		local key = t.Key
-		local l = ShopConfig.LadderByKey[key]
+		local l = t.Ladder
 		local g = GROUPS[t.Group]
-		local lay, tile = LAYOUT.Nodes[key], LAYOUT.Tiles[key]
+		local lay, tile = LAY.Nodes[key], LAY.Tiles[key]
 		local w = { Def = t, Ladder = l, Group = g, Max = #l.Costs, L = lay, Nodes = {}, Links = {}, Limbs = {}, Pending = {} }
 		twig[key] = w
-		w.Twig = capsule(links, "Twig" .. key, LAYOUT.Forks[t.Group], tile, 0.38, g.Pair, g.Deep)
-		for top, seg in LAYOUT.Limbs[key] do
-			w.Limbs[top] = capsule(limbLayer, key .. "Limb" .. top, seg[1], seg[2], 0.42, g.Pair, g.Deep)
+		w.Twig = capsule(links, "Twig" .. key, LAY.Forks[t.Group], tile, THICK.Twig, g.Pair, g.Deep)
+		for top, seg in LAY.Limbs[key] do
+			w.Limbs[top] = capsule(limbLayer, key .. "Limb" .. top, seg[1], seg[2], THICK.Limb, g.Pair, g.Deep)
 		end
 		for lvl, nd in lay do
-			w.Links[lvl] = capsule(links, key .. "Link" .. lvl, if lvl == 1 then tile else lay[lvl - 1].P, nd.P, 0.2, FROST, FROST_EDGE)
+			w.Links[lvl] = capsule(links, key .. "Link" .. lvl, if lvl == 1 then tile else lay[lvl - 1].P, nd.P, THICK.Link, FROST, FROST_EDGE)
 		end
 		w.Head = makeHead(w)
-		local pb = LAYOUT.Plates[key]
+		local pb = LAY.Plates[key]
 		w.Plate = tag(canvas, { Name = "Plate" .. key, Color = g.Pair[2], Text = t.Label, Size = sz(pb.W, pb.H), Position = at(Vector2.new(pb.X, pb.Y)), ZIndex = Z.Plate })
 		for lvl, nd in lay do
 			w.Nodes[lvl] = makeNode(w, lvl, nd)
@@ -766,6 +1099,7 @@ function SkyTreeScreen.Build(body, args, api)
 		-- taps: the tile picks the upgrade's next level, a node its own level (a full 44 px on touch)
 		local pick = hitButton(canvas, "Pick" .. key, at(tile), sz(math.max(U.Tile, hitU)), Z.Hit)
 		hitAt[pick] = tile
+		table.insert(hits, { B = pick, S = U.Tile })
 		pick.Activated:Connect(function()
 			if tapOk() then
 				picks += 1
@@ -776,6 +1110,7 @@ function SkyTreeScreen.Build(body, args, api)
 		for lvl, nd in lay do
 			local h = hitButton(canvas, key .. "Hit" .. lvl, at(nd.P), sz(math.max(nd.S, hitU)), Z.Hit)
 			hitAt[h] = nd.P
+			table.insert(hits, { B = h, S = nd.S })
 			h.Activated:Connect(function()
 				if tapOk() then
 					picks += 1
@@ -789,7 +1124,7 @@ function SkyTreeScreen.Build(body, args, api)
 	-- where the travelling light runs for a level: hub, fork, tile, the limb's milestones before its tier, then the
 	-- tier's twig up to the level
 	local function pathTo(w, level)
-		local pts = { Vector2.zero, LAYOUT.Forks[w.Def.Group], LAYOUT.Tiles[w.Def.Key] }
+		local pts = { Vector2.zero, LAY.Forks[w.Def.Group], LAY.Tiles[w.Def.Key] }
 		local first = level - (level - 1) % 5
 		for m = 5, first - 1, 5 do
 			table.insert(pts, w.L[m].P)
@@ -916,6 +1251,7 @@ function SkyTreeScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------------ painting
+	local detail = true -- v4: the small words show (off zoomed out: onView)
 	-- state: "owned", "next", "locked", "fog" (more than four levels past the next one) or "crown" (a maxed top)
 	local function paintNode(w, lvl, state)
 		local node = w.Nodes[lvl]
@@ -927,7 +1263,7 @@ function SkyTreeScreen.Build(body, args, api)
 		node.Holder:SetAttribute("State", state)
 		local g = w.Group
 		local crowned = state == "crown"
-		node.Num.Visible = not crowned
+		node.Num.Visible = detail and not crowned
 		node.Star.Visible = crowned
 		local ring, face, edge, ringA, faceA, glowA, numStyle
 		if state == "owned" then -- lit in the branch colour, glowing
@@ -966,7 +1302,7 @@ function SkyTreeScreen.Build(body, args, api)
 	-- a link into a node takes the node's state; a limb lights up once its milestone is owned
 	local function paintLink(s, state, g, limb)
 		local key = state .. (if limb then "L" else "")
-		if s.State == key then
+		if s.Lit or s.State == key then -- (v4: a hover's path stays gold)
 			return
 		end
 		s.State = key
@@ -1035,7 +1371,7 @@ function SkyTreeScreen.Build(body, args, api)
 		local maxed = show >= w.Max
 		local nd = w.L[if maxed then w.Max else show + 1]
 		local on = introDone and (busy[key] or 0) == 0
-		w.Price.Visible = on
+		w.Price.Visible = on and detail
 		w.Price.Position = at(nd.Pill)
 		if w.Halo then
 			w.Halo.Visible = on and not maxed
@@ -1113,9 +1449,9 @@ function SkyTreeScreen.Build(body, args, api)
 		if not alive then
 			return
 		end
-		local lv, cash = levels(), Kit.Num("Stardust", 0)
+		local lv, cash = lvNow(), Kit.Num("Stardust", 0)
 		local own, all = 0, 0
-		for _, t in TWIGS do
+		for _, t in TW do
 			local w = twig[t.Key]
 			paintLadder(w, lv, cash)
 			own += levelOf(t.Key, lv)
@@ -1139,7 +1475,7 @@ function SkyTreeScreen.Build(body, args, api)
 		if not w then
 			return
 		end
-		local nxt = math.min(owned(key, levels()) + 1, w.Max)
+		local nxt = math.min(owned(key, lvNow()) + 1, w.Max)
 		lvl = math.clamp(math.floor(tonumber(lvl) or nxt), 1, w.Max)
 		local was = sel
 		sel = { Key = key, Level = lvl, Follow = lvl == nxt }
@@ -1150,7 +1486,7 @@ function SkyTreeScreen.Build(body, args, api)
 			sfx("UIClick")
 			keepInView(w.L[lvl].P) -- a tile's tap may pick a level off the panel
 		end
-		paintCard(levels(), Kit.Num("Stardust", 0))
+		paintCard(lvNow(), Kit.Num("Stardust", 0))
 	end
 
 	------------------------------------------------------------------------------------------------------ motion
@@ -1403,11 +1739,11 @@ function SkyTreeScreen.Build(body, args, api)
 	-- BUY buys the selected node, and only when it is its upgrade's next level (the button is off otherwise). A press
 	-- waits for the server's answer to the last press of the same upgrade, so it never pays a price the card did not show.
 	buy = function()
-		if not sel then
+		if not sel or testLv then -- (a test tree's ladders are made up)
 			return
 		end
 		local key = sel.Key
-		local lv = levels()
+		local lv = lvNow()
 		local n = owned(key, lv)
 		local cost = twig[key].Ladder.Costs[n + 1]
 		if not cost or sel.Level ~= n + 1 then
@@ -1479,15 +1815,275 @@ function SkyTreeScreen.Build(body, args, api)
 	end
 	Kit.watch(bag, { "Levels" }, { "Stardust", "MaxPedestals" }, refresh)
 
-	------------------------------------------------------------------------------------------------ pan and zoom
-	-- a press inside the panel starts a drag; past 6 px it pans (and its release is no tap). Two touches pinch-zoom about
-	-- their middle and pan with it. The wheel pans up and down, Shift + wheel sideways, Ctrl + wheel zooms.
-	local drag = nil -- { Input, Mouse, Start, Last }
-	local fingers = {} -- touches on the tree: InputObject -> last position (px)
-	local function inside(p)
+	------------------------------------------------------------------------------------------------ what the zoom shows
+	-- v4: zoomed out the small words go (prices, level numbers, plates, level chips and the hub's count: under about 30 px
+	-- a unit they are too small to read) and each upgrade's name stands big over its branch, so the tree still reads
+	local function inside(p) -- a screen point over the tree's viewport
 		local a, s = tree.AbsolutePosition, tree.AbsoluteSize
 		return p.X >= a.X and p.Y >= a.Y and p.X <= a.X + s.X and p.Y <= a.Y + s.Y
 	end
+	local function toLocal(p) -- a screen point in the viewport's own px (Vw x Vh, which the view works in)
+		local a, s = tree.AbsolutePosition, tree.AbsoluteSize
+		return Vector2.new((p.X - a.X) * Vw / math.max(s.X, 1), (p.Y - a.Y) * Vh / math.max(s.Y, 1))
+	end
+	local names = UITheme.frame(tree, { Name = "Names", Transparency = 1, ZIndex = zt + 1, Visible = false })
+	local nameTags = {}
+	for _, t in TW do
+		local sum, n = LAY.Tiles[t.Key], 1
+		for _, nd in LAY.Nodes[t.Key] do
+			sum += nd.P
+			n += 1
+		end
+		local f = tag(names, { Name = "Name" .. t.Key, Color = GROUPS[t.Group].Pair[2], Text = t.Label, ZIndex = names.ZIndex + 1, TextStroke = 0.12 })
+		table.insert(nameTags, { F = f, P = sum / n, Len = #t.Label })
+	end
+	local function placeNames() -- each name over the middle of its branch, the same size at any zoom
+		local h = math.clamp(Vh * 0.07, 20, 36)
+		local r = {}
+		for i, nt in nameTags do
+			local v = toView(nt.P)
+			r[i] = { X = v.X, Y = v.Y, W = (nt.Len * 0.56 + 1) * h }
+		end
+		-- names that would overlap move apart, up and down (a tree with more branches crowds them)
+		for _ = 1, 6 do
+			for i = 1, #r do
+				for j = i + 1, #r do
+					local a, b = r[i], r[j]
+					local oy = h + 4 - math.abs(a.Y - b.Y)
+					if oy > 0 and math.abs(a.X - b.X) < (a.W + b.W) / 2 + 4 then
+						local k = if a.Y <= b.Y then oy / 2 else -oy / 2
+						a.Y -= k
+						b.Y += k
+					end
+				end
+			end
+		end
+		for i, nt in nameTags do
+			nt.F.Size = UDim2.fromScale(r[i].W / Vw, h / Vh)
+			nt.F.Position = UDim2.fromScale(r[i].X / Vw, r[i].Y / Vh)
+		end
+	end
+	local function setDetail(on)
+		detail = on
+		for _, t in TW do
+			local w = twig[t.Key]
+			if w.Head.Holder.Visible then -- (the opening grows the plates with their tiles)
+				w.Plate.Visible = on
+			end
+			w.Head.Chip.Visible = on
+			for _, node in w.Nodes do
+				node.Num.Visible = on and node.State ~= "crown"
+			end
+		end
+		hubText.Visible = on
+		names.Visible = not on
+		refresh() -- the prices
+	end
+	-- on touch a tap area is never under 44 px: zoomed in it keeps that size round a small node; zoomed out under zPick
+	-- the areas that would be smaller go, and a tap there zooms in toward its spot (tapAt below)
+	local hitZ = nil
+	local function sizeHits()
+		hitZ = view.Z
+		for _, h in hits do
+			if view.Z >= zPick - 1e-3 then
+				h.B.Visible = true
+				h.B.Size = sz(math.max(h.S, TAP / (u * view.Z)))
+			else
+				h.B.Visible = h.S * u * view.Z >= TAP
+				h.B.Size = sz(h.S)
+			end
+		end
+	end
+
+	------------------------------------------------------------------------------------------------ hover (a mouse)
+	-- v4: the node under the mouse lifts off a soft shadow, a small card beside it shows its name and level, its price
+	-- (or OWNED) and its value now > after, and the path from the hub to it lights up gold. A click still puts it on the
+	-- 3D card; touch has no hover (a tap selects).
+	local hov = nil -- { W, L }
+	local lit = {} -- the capsules lit for it
+	local shadow = UITheme.frame(canvas, { Name = "HoverShadow", Color = rgb(28, 6, 64), Transparency = 0.6, ZIndex = Z.SelRing, Visible = false })
+	UITheme.aspect(shadow, 1)
+	UITheme.corner(shadow, 0.5)
+	local tipLayer = UITheme.frame(tree, { Name = "Hover", Transparency = 1, ZIndex = zt + 3 })
+	local tip = Kit.slab(tipLayer, { Name = "Tip", Corner = 0.14, ZIndex = tipLayer.ZIndex + 1 })
+	tip.Visible = false
+	local tipName = style(Kit.text(tip, { Name = "TipName", Text = "", Rect = { 0.5, 0.22, 0.9, 0.28 }, Stroke = 0.12 }), "Name")
+	local tipCost = style(Kit.text(tip, { Name = "TipCost", Text = "", Rect = { 0.5, 0.5, 0.9, 0.24 }, Stroke = 0.12 }), "Cash")
+	local tipValue = style(Kit.text(tip, { Name = "TipValue", Text = "", Rect = { 0.5, 0.77, 0.9, 0.24 }, Stroke = 0.12 }), "Gold")
+	local function placeTip() -- beside the node, on the side with room, inside the viewport
+		local nd = hov.W.L[hov.L]
+		local v, r = toView(nd.P), nd.S * u * view.Z * 0.62
+		local tw, th = math.min(250, Vw * 0.45), math.min(104, Vh * 0.34)
+		local x = v.X + r + 12 + tw / 2
+		if x + tw / 2 > Vw - 8 then
+			x = v.X - r - 12 - tw / 2
+		end
+		x = math.clamp(x, tw / 2 + 8, math.max(tw / 2 + 8, Vw - tw / 2 - 8))
+		local y = math.clamp(v.Y, th / 2 + 8, math.max(th / 2 + 8, Vh - th / 2 - 8))
+		tip.Size = UDim2.fromScale(tw / Vw, th / Vh)
+		tip.Position = UDim2.fromScale(x / Vw, y / Vh)
+	end
+	local function setHover(w, lvl)
+		if (hov and hov.W == w and hov.L == lvl) or (hov == nil and w == nil) then
+			return
+		end
+		if hov then -- the last one comes down
+			local node = hov.W.Nodes[hov.L]
+			node.Holder.ZIndex = Z.Node
+			node.Body.Position = UDim2.fromScale(0.5, 0.5)
+			TweenService:Create(node.Lift, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			for _, s in lit do -- its path takes its own colours again (the links and limbs their state's, in refresh)
+				s.Lit, s.State = nil, nil
+				s.paint(s.Base[1], 0, s.Base[2], 0)
+			end
+			lit = {}
+		end
+		hov = if w and lvl then { W = w, L = lvl } else nil
+		shadow.Visible, tip.Visible = hov ~= nil, hov ~= nil
+		if hov then
+			local node, nd = w.Nodes[lvl], w.L[lvl]
+			node.Holder.ZIndex = Z.Fx -- over its price bubble as it grows
+			node.Body.Position = UDim2.fromScale(0.5, 0.44)
+			TweenService:Create(node.Lift, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.2 }):Play()
+			shadow.Position, shadow.Size = at(nd.P + Vector2.new(0, nd.S * 0.16)), sz(nd.S * 1.08)
+			-- the path a buy's light runs (pathTo): the bough, the twig, the limbs up to the node's tier, the tier's links
+			local path = { boughs[w.Def.Group], w.Twig }
+			local first = lvl - (lvl - 1) % 5
+			for m = 5, first - 1, 5 do
+				if w.Limbs[m] then
+					table.insert(path, w.Limbs[m])
+				end
+			end
+			for l = first, lvl do
+				table.insert(path, w.Links[l])
+			end
+			for _, s in path do
+				s.Lit = true -- paintLink leaves it gold until it comes down
+				s.paint({ rgb(255, 251, 222), GOLD }, 0, GOLD_EDGE, 0)
+			end
+			lit = path
+			local cash = Kit.Num("Stardust", 0)
+			local cost, have = w.Ladder.Costs[lvl], owned(w.Def.Key, lvNow())
+			tipName.Text = string.upper(w.Ladder.Name) .. "  LV " .. lvl
+			tipCost.Text = if lvl <= have then "OWNED" else cashText(cost)
+			style(tipCost, if lvl <= have then "Cyan" elseif cash >= cost then "Cash" else "Odds")
+			tipValue.Text = valueText(w.Def.Key, w.Ladder.Values[lvl]) .. "  >  " .. valueText(w.Def.Key, w.Ladder.Values[lvl + 1])
+			placeTip()
+		end
+		refresh()
+	end
+	local function hoverAt(p) -- p: the mouse in screen px (nil = gone)
+		if not p or d.Touch or not introDone or not inside(p) then
+			setHover(nil)
+			return
+		end
+		local t = fromView(toLocal(p))
+		local bw, bl, bd = nil, nil, math.huge
+		for _, tt in TW do
+			local w = twig[tt.Key]
+			for lvl, nd in w.L do
+				local dd = (nd.P - t).Magnitude
+				if dd <= nd.S / 2 + 0.12 and dd < bd then
+					bw, bl, bd = w, lvl, dd
+				end
+			end
+		end
+		setHover(bw, bl)
+	end
+
+	------------------------------------------------------------------------------------------------ zoom buttons
+	-- v4: zoom out, zoom in and the whole tree: TSR buttons in the top bar beside the X, clear of the card, the phone's
+	-- drawer and its thumb corners; 46 px on touch, at least 44 on a PC. A glyph is white bars over the button's ink.
+	local zoomBtn = {}
+	local function zoomBy(k)
+		zoomTo(Vector2.new(Vw / 2, Vh / 2), (if zoomGoal then zoomGoal.Z else view.Z) * k)
+	end
+	local tabs, tabsPx = d.TabsArea, d.Tabs
+	if tabs and tabsPx and tabsPx.W and tabsPx.H then
+		local tw, th = tabsPx.W, tabsPx.H
+		local bpx = if d.Touch then UITheme.TOUCH_PX else math.clamp(th * 0.9, 44, 60)
+		local gap = math.max(6, bpx * 0.18)
+		local right = tw - math.max(10, tw * 0.03)
+		local ink, LY = UITheme.tsrButtonPal("Sky")[3], UITheme.LABEL_Y
+		local fit = {} -- four corner brackets
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			local cx, cy = 0.5 + c[1] * 0.25, LY + c[2] * 0.25
+			table.insert(fit, { cx - c[1] * 0.035, cy, 0.19, 0.12 })
+			table.insert(fit, { cx, cy - c[2] * 0.035, 0.12, 0.19 })
+		end
+		local specs = {
+			{ "ZoomIn", function()
+				zoomBy(1.5)
+			end, { { 0.5, LY, 0.5, 0.13 }, { 0.5, LY, 0.13, 0.5 } } },
+			{ "ZoomOut", function()
+				zoomBy(1 / 1.5)
+			end, { { 0.5, LY, 0.5, 0.13 } } },
+			{ "ZoomFit", function()
+				fitAll(0.35)
+			end, fit },
+		}
+		for i, s in specs do -- from the right: in, out, the whole tree
+			local cx = right - bpx / 2 - (i - 1) * (bpx + gap)
+			local b, holder = Kit.button(tabs, { Name = s[1], Text = "", Kind = "Sky", TSR = true, Rect = { cx / tw, 0.5, bpx / tw, bpx / th }, ZIndex = tabs.ZIndex + 2, OnActivated = function()
+				picks += 1 -- (a press that starts over the tree's top edge is no tap on the tree)
+				s[2]()
+			end })
+			bag.add(function()
+				holder:Destroy()
+			end)
+			for pass = 1, 2 do -- the ink under, the white over: one outline round bars that cross
+				for j, r in s[3] do
+					local e = if pass == 1 then 0.07 else 0
+					local f = UITheme.frame(b, { Name = (if pass == 1 then "Ink" else "Glyph") .. j, Color = if pass == 1 then ink else C.White, Size = UDim2.fromScale(r[3] + e, r[4] + e), Position = UDim2.fromScale(r[1], r[2]), ZIndex = b.ZIndex + 2 + pass })
+					UITheme.corner(f, 0.5)
+				end
+			end
+			zoomBtn[s[1]] = b
+		end
+	end
+	local atEnd = {} -- button name -> it is off (zoom out all the way out, zoom in at Z_MAX)
+	local function paintZoom()
+		for name, on in { ZoomOut = view.Z <= zFit() + 1e-3, ZoomIn = view.Z >= Z_MAX - 1e-3 } do
+			local b = zoomBtn[name]
+			if b and atEnd[name] ~= on then
+				atEnd[name] = on
+				Kit.setButton(b, nil, nil, on)
+				for _, g in b:GetChildren() do
+					if g:IsA("Frame") and (string.match(g.Name, "^Glyph") or string.match(g.Name, "^Ink")) then
+						g.BackgroundTransparency = if on then 0.5 else 0
+					end
+				end
+			end
+		end
+	end
+
+	onView = function()
+		local ppu = u * view.Z
+		local want = if detail then ppu >= 29 else ppu >= 31
+		if want ~= detail then
+			setDetail(want)
+		end
+		if not detail then
+			placeNames()
+		end
+		if hov then
+			placeTip()
+		end
+		if d.Touch and view.Z ~= hitZ then
+			sizeHits()
+		end
+		paintZoom()
+	end
+	applyView()
+
+	------------------------------------------------------------------------------------------------ pan and zoom
+	-- v4 (owner: "a hover / drag type tree so you can zoom out and zoom in aswell as pan"), a map: a press inside the
+	-- panel starts a drag; past 6 px it pans (and its release is no tap), held by a rubber band past the tree's range,
+	-- and a release while it still moves flings it on. The wheel zooms about the cursor; two touches pinch-zoom about their
+	-- middle and pan with it; every other zoom glides (zoomTo, the frame step below).
+	local BAND = 0.2 -- the rubber band's reach (of the viewport)
+	local drag = nil -- { Input, Mouse, Start, Last, Raw (where the canvas would be with no band), V (px a second), T }
+	local fingers = {} -- touches on the tree: InputObject -> last position (px)
 	local function firstTwo()
 		local a, b = nil, nil
 		for _, p in fingers do
@@ -1499,6 +2095,21 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		return a, b
 	end
+	-- a tap that no node or tile took (f: viewport px): on touch where the nodes are under a 44 px tap it zooms in toward
+	-- its spot; else it puts the phone's card drawer away
+	local function tapAt(f)
+		local n0 = picks
+		task.delay(0.1, function()
+			if not alive or picks ~= n0 then
+				return
+			end
+			if d.Touch and view.Z < zPick - 0.01 then
+				zoomTo(f, zPick)
+			elseif drawerOpen then
+				showCard(false)
+			end
+		end)
+	end
 	bag.add(UserInputService.InputBegan:Connect(function(input)
 		local t = input.UserInputType
 		if not alive or not api.IsCurrent() or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then
@@ -1508,12 +2119,14 @@ function SkyTreeScreen.Build(body, args, api)
 		if not inside(p) then
 			return
 		end
-		stopGlide()
+		halt()
 		if t == Enum.UserInputType.Touch then
 			fingers[input] = p
 		end
 		if not drag then
-			drag = { Input = input, Mouse = t == Enum.UserInputType.MouseButton1, Start = p, Last = p }
+			local x0, x1, y0, y1 = range(view.Z)
+			drag = { Input = input, Mouse = t == Enum.UserInputType.MouseButton1, Start = p, Last = p, V = Vector2.zero, T = os.clock(),
+				Raw = Vector2.new(unband(view.X, x0, x1, Vw * BAND), unband(view.Y, y0, y1, Vh * BAND)) }
 			moved = false
 		end
 	end))
@@ -1524,69 +2137,156 @@ function SkyTreeScreen.Build(body, args, api)
 		local t = input.UserInputType
 		local p = Vector2.new(input.Position.X, input.Position.Y)
 		if t == Enum.UserInputType.MouseWheel then
-			if api.IsCurrent() and inside(p) then
-				stopGlide()
-				local dz = input.Position.Z
-				if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl) then
-					zoomAt(p - tree.AbsolutePosition, view.Z * 1.15 ^ dz)
-				elseif UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift) then
-					view.X += dz * u * 2.5
-					applyView()
-				else
-					view.Y += dz * u * 2.5
-					applyView()
-				end
+			if api.IsCurrent() and inside(p) and input.Position.Z ~= 0 then
+				wheel(toLocal(p), input.Position.Z)
 			end
+			return
+		end
+		if t == Enum.UserInputType.MouseMovement and not drag then
+			hoverAt(if api.IsCurrent() then p else nil)
 			return
 		end
 		if t == Enum.UserInputType.Touch and fingers[input] then
 			local a0, b0 = firstTwo()
 			fingers[input] = p
-			if b0 then -- two fingers: pinch about their middle
+			if b0 then -- two fingers: pinch about their middle (hard edges, no fling)
 				local a1, b1 = firstTwo()
 				local d0, d1 = (a0 - b0).Magnitude, (a1 - b1).Magnitude
 				local m0, m1 = (a0 + b0) / 2, (a1 + b1) / 2
 				moved = true
-				view.X += m1.X - m0.X
-				view.Y += m1.Y - m0.Y
+				zoomGoal = nil
+				local dm = toLocal(m1) - toLocal(m0)
+				view.X += dm.X
+				view.Y += dm.Y
 				if d0 > 8 then
-					zoomAt(m1 - tree.AbsolutePosition, view.Z * d1 / d0)
+					zoomAt(toLocal(m1), view.Z * d1 / d0)
 				else
 					applyView()
+				end
+				if drag then -- the drag goes on from here when a finger lifts
+					drag.Raw, drag.V = Vector2.new(view.X, view.Y), Vector2.zero
+					drag.Last = fingers[drag.Input] or drag.Last
 				end
 				return
 			end
 		end
 		if drag and (input == drag.Input or (drag.Mouse and t == Enum.UserInputType.MouseMovement)) then
-			local dv = p - drag.Last
+			local dv = toLocal(p) - toLocal(drag.Last)
 			drag.Last = p
 			if not moved and (p - drag.Start).Magnitude > 6 then
 				moved = true
+				hoverAt(nil)
 			end
 			if moved then
-				view.X += dv.X
-				view.Y += dv.Y
-				applyView()
+				local now = os.clock()
+				drag.V = drag.V:Lerp(dv / math.max(now - drag.T, 1 / 240), 0.5)
+				drag.T = now
+				drag.Raw += dv
+				local x0, x1, y0, y1 = range(view.Z)
+				view.X, view.Y = band(drag.Raw.X, x0, x1, Vw * BAND), band(drag.Raw.Y, y0, y1, Vh * BAND)
+				applyView(true)
 			end
 		end
 	end))
 	bag.add(UserInputService.InputEnded:Connect(function(input)
 		fingers[input] = nil
 		if drag and (input == drag.Input or (drag.Mouse and input.UserInputType == Enum.UserInputType.MouseButton1)) then
+			local was = drag
 			drag = nil
 			if moved then
 				tapQuietUntil = os.clock() + 0.15 -- the button under the finger may report its tap after this
-			elseif drawerOpen then -- a tap: on the bare tree it puts the card drawer away (a node's tap counts a pick)
-				local n0 = picks
-				task.delay(0.1, function()
-					if alive and picks == n0 then
-						showCard(false)
-					end
-				end)
+				-- still moving when it let go: the tree flies on (the frame step slows it and brings it back in range)
+				if os.clock() - was.T < 0.08 and was.V.Magnitude > 150 and not calm() then
+					fling = if was.V.Magnitude > 3500 then was.V.Unit * 3500 else was.V
+				end
+			else
+				tapAt(toLocal(Vector2.new(input.Position.X, input.Position.Y)))
 			end
 			moved = false
 		end
 	end))
+	-- every frame: a zoom on its way; else a fling, then back inside the range from past the rubber band
+	local function step(dt)
+		if zoomGoal then
+			local g = zoomGoal
+			local z = view.Z * (g.Z / view.Z) ^ (1 - math.exp(-16 * dt))
+			if math.abs(math.log(g.Z / z)) < 0.002 then
+				z, zoomGoal = g.Z, nil
+			end
+			zoomAt(g.F, z)
+			local a = anchorQA
+			if a and a.F == g.F then
+				local e = (toView(a.P) - a.F).Magnitude
+				a.Max, a.N = math.max(a.Max, e), a.N + 1
+				if not zoomGoal then
+					tree:SetAttribute("Anchor", string.format("%.2f px at the end, %.2f px worst over %d frames", e, a.Max, a.N))
+					anchorQA = nil
+				end
+			end
+			return
+		end
+		if drag then
+			return
+		end
+		local x0, x1, y0, y1 = range(view.Z)
+		local out = Vector2.new(view.X - math.clamp(view.X, x0, x1), view.Y - math.clamp(view.Y, y0, y1))
+		if fling ~= Vector2.zero then
+			view.X += fling.X * dt
+			view.Y += fling.Y * dt
+			-- friction, much stronger while it runs on past the edge
+			local fx, fy = if out.X * fling.X > 0 then 30 else 4, if out.Y * fling.Y > 0 then 30 else 4
+			fling = Vector2.new(fling.X * math.exp(-fx * dt), fling.Y * math.exp(-fy * dt))
+			if fling.Magnitude < 20 then
+				fling = Vector2.zero
+			end
+			applyView(true)
+		elseif out.Magnitude > 0.5 then
+			local k = 1 - math.exp(-14 * dt)
+			view.X -= out.X * k
+			view.Y -= out.Y * k
+			applyView(true)
+		elseif out ~= Vector2.zero then
+			applyView()
+		end
+	end
+	bag.add(RunService.RenderStepped:Connect(function(dt)
+		if alive then
+			step(dt)
+		end
+	end))
+	-- Studio QA (QASkyTreeBench): about 300 frames of pan and zoom through the same view code; the frame times go to the
+	-- Tree's Bench attribute
+	local function bench()
+		halt()
+		local z0, c0, n, times = view.Z, Vector2.new(view.X, view.Y), 0, {}
+		local conn
+		conn = RunService.RenderStepped:Connect(function(dt)
+			n += 1
+			if n > 1 then
+				table.insert(times, dt)
+			end
+			local s = n / 300
+			view.Z = math.clamp(z0 * (1 + 0.4 * math.sin(s * math.pi * 4)), zFit(), Z_MAX)
+			view.X = c0.X + (math.cos(s * math.pi * 2) - 1) * Vw * 0.3
+			view.Y = c0.Y + math.sin(s * math.pi * 2) * Vh * 0.3
+			applyView()
+			if n > 300 or not alive then
+				conn:Disconnect()
+				local sum, worst, slow = 0, 0, 0
+				for _, ft in times do
+					sum += ft
+					worst = math.max(worst, ft)
+					if ft > 1 / 50 then
+						slow += 1
+					end
+				end
+				if alive then
+					tree:SetAttribute("Bench", string.format("%d frames, %.1f fps mean, %.1f fps worst, %d frames under 50 fps", #times, #times / math.max(sum, 1e-6), 1 / math.max(worst, 1e-6), slow))
+				end
+			end
+		end)
+		bag.add(conn)
+	end
 	-- a gamepad's selection pulls its node into view
 	bag.add(GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
 		local p = hitAt[GuiService.SelectedObject]
@@ -1604,22 +2304,40 @@ function SkyTreeScreen.Build(body, args, api)
 				buy()
 			end
 		end))
-		-- "<Key>:<level>": select it and glide there at zoom 1; "all": zoom out to the whole tree
+		-- "<Key>:<level>": select it and glide there at zoom 1; "all": the whole tree (as the fit button)
 		bag.add(lp:GetAttributeChangedSignal("QASkyTreeFocus"):Connect(function()
 			local v = tostring(lp:GetAttribute("QASkyTreeFocus"))
-			local key, lvl = string.match(v, "^(%a+):(%d+)$")
-			local w = key and twig[key]
-			if v == "all" or w then
-				stopGlide()
-				zoomAt(Vector2.new(Vw / 2, Vh / 2), if w then 1 else zMin)
-			end
 			if v == "all" then
-				focus(mid)
-			elseif w then
+				fitAll(0.3)
+				return
+			end
+			local key, lvl = string.match(v, "^(%w+):(%d+)$")
+			local w = key and twig[key]
+			if w then
+				halt()
+				zoomAt(Vector2.new(Vw / 2, Vh / 2), 1)
 				picks += 1
 				select(key, tonumber(lvl))
 				focus(w.L[sel.Level].P, 0.3)
 				showCard(true) -- as a tap does (the phone's drawer)
+			end
+		end))
+		-- v4: "<Key>:<level>" lifts that node as the mouse does (anything else lets it down)
+		bag.add(lp:GetAttributeChangedSignal("QASkyTreeHover"):Connect(function()
+			local key, lvl = string.match(tostring(lp:GetAttribute("QASkyTreeHover")), "^(%w+):(%d+)$")
+			local w, n = key and twig[key], tonumber(lvl)
+			setHover(if w and n and w.L[n] then w else nil, n)
+		end))
+		-- v4: "x,y" (viewport px) is a finger's tap on the bare tree
+		bag.add(lp:GetAttributeChangedSignal("QASkyTreeTap"):Connect(function()
+			local x, y = string.match(tostring(lp:GetAttribute("QASkyTreeTap")), "^([%d%.]+),([%d%.]+)$")
+			if x then
+				tapAt(Vector2.new(tonumber(x), tonumber(y)))
+			end
+		end))
+		bag.add(lp:GetAttributeChangedSignal("QASkyTreeBench"):Connect(function()
+			if lp:GetAttribute("QASkyTreeBench") then
+				bench()
 			end
 		end))
 	end
@@ -1628,8 +2346,8 @@ function SkyTreeScreen.Build(body, args, api)
 	-- the cheapest next level the player can afford, else the cheapest next level
 	local function cheapest(lv, cash)
 		local best, bestCost, any, anyCost = nil, math.huge, nil, math.huge
-		for _, t in TWIGS do
-			local _, _, cost = ShopConfig.LadderValue(t.Key, lv)
+		for _, t in TW do
+			local cost = t.Ladder.Costs[levelOf(t.Key, lv) + 1]
 			if cost and not (t.Key == "Space" and penFull(lv)) then
 				if cash >= cost and cost < bestCost then
 					best, bestCost = t.Key, cost
@@ -1639,7 +2357,7 @@ function SkyTreeScreen.Build(body, args, api)
 				end
 			end
 		end
-		return best or any or "Training"
+		return best or any or TW[1].Key
 	end
 	-- where the view opens: the bought node after the world beat, else the next levels if they all fit, else the
 	-- selected one
@@ -1647,9 +2365,9 @@ function SkyTreeScreen.Build(body, args, api)
 		if ret then
 			return twig[ret.Key].L[math.clamp(tonumber(ret.Level), 1, twig[ret.Key].Max)].P
 		end
-		local lv = levels()
+		local lv = lvNow()
 		local lo, hi = nil, nil
-		for _, t in TWIGS do
+		for _, t in TW do
 			local w = twig[t.Key]
 			local n = levelOf(t.Key, lv)
 			if n < w.Max then
@@ -1670,7 +2388,7 @@ function SkyTreeScreen.Build(body, args, api)
 		local hw, hh = Vw / (2 * u), Vh / (2 * u)
 		local function count(c)
 			local n = 0
-			for _, nodes in LAYOUT.Nodes do
+			for _, nodes in LAY.Nodes do
 				for _, nd in nodes do
 					if math.abs(nd.P.X - c.X) <= hw - 0.5 and math.abs(nd.P.Y - c.Y) <= hh - 0.5 then
 						n += 1
@@ -1694,12 +2412,12 @@ function SkyTreeScreen.Build(body, args, api)
 				end
 			end
 		end
-		for _, nodes in LAYOUT.Nodes do
+		for _, nodes in LAY.Nodes do
 			for _, nd in nodes do
 				try(nd.P)
 			end
 		end
-		for _, t in LAYOUT.Tiles do
+		for _, t in LAY.Tiles do
 			try(t)
 		end
 		for fx = -1, 1, 0.5 do
@@ -1713,7 +2431,7 @@ function SkyTreeScreen.Build(body, args, api)
 		shown[ret.Key] = tonumber(ret.Level) - 1
 		busy[ret.Key] = 1
 	end
-	select(if twig[args.Key] then args.Key else cheapest(levels(), Kit.Num("Stardust", 0)))
+	select(if twig[args.Key] then args.Key else cheapest(lvNow(), Kit.Num("Stardust", 0)))
 	refresh()
 	if ret then
 		showCard(true, true) -- the phone's drawer was open on the BUY that sent the window to the world beat
@@ -1737,7 +2455,7 @@ function SkyTreeScreen.Build(body, args, api)
 			b.set(0)
 			gemBy[name].Visible = false
 		end
-		for _, t in TWIGS do
+		for _, t in TW do
 			local w = twig[t.Key]
 			w.Twig.set(0)
 			w.Head.Holder.Visible = false
@@ -1757,11 +2475,11 @@ function SkyTreeScreen.Build(body, args, api)
 				end
 				w.Head.Holder.Visible = true
 				UITheme.pop(w.Head.Holder, 0.3, 0.3)
-				w.Plate.Visible = true
+				w.Plate.Visible = detail
 				UITheme.pop(w.Plate, 0.4, 0.25)
 				for lvl = 1, w.Max do -- every level node in order along its branch
 					w.Reveal = lvl
-					paintLadder(w, levels(), Kit.Num("Stardust", 0))
+					paintLadder(w, lvNow(), Kit.Num("Stardust", 0))
 					UITheme.pop(w.Nodes[lvl].Holder, 0.2, 0.22)
 					task.wait(0.035)
 					if not alive then
@@ -1789,12 +2507,12 @@ function SkyTreeScreen.Build(body, args, api)
 				UITheme.pop(gem, 0.2, 0.25)
 			end
 			-- B2 (about 1.1 s): PENS, WINGS and PETS grow their tiles and levels one group after another
-			for gi, group in { "Pens", "Wings", "Pets" } do
+			for gi, group in GROUP_ORDER do
 				if not alive then
 					return
 				end
 				sfx("RingChime", { Volume = 0.3, Pitch = 0.85 + 0.15 * gi })
-				for _, t in TWIGS do
+				for _, t in TW do
 					if t.Group == group then
 						growTwig(twig[t.Key])
 					end

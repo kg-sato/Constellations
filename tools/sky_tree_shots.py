@@ -3,21 +3,22 @@ stops Play itself (refuses if Studio is already playing or qa/.play_lock is held
 --wait polls every 20 s until both are free, so it can run in the background while other workers use Play).
 A new save first flies the intro; once it is back in the hub the first player gets money (ServerStorage TestWing, the
 same wings and Wing Power) and a few levels (HubAction BuyLevel straight through the remote), then:
-  PC 16:9    the hut in the hub (its sign, its leaf canopies and the Upgrade prompt), the tree screen (opened by the hut's
-             own prompt, so the arrival scene plays first), v3: the whole tree zoomed out and a far branch (QASkyTreeFocus),
-             a buy with the world beat (Part E: the window slides aside, the bough flashes on the hut, held so the capture
-             lands on it; the window comes back with the bloom), a buy inside the window (under 25 s after the beat: no
-             second beat) and the Pen Space crown
-  phone 20:9 the tree screen, v3b: a node tapped (QASkyTreeFocus) so the card drawer slides in, and a buy with the
-             world beat
-v3b also reads where the PETS (violet) branches are drawn on PC and measures them in the PC capture against the panel
-beside them (WCAG contrast of the limb's fill and its rim; --canvas prints it).
-UIValidate and the UI probe run on the open tree on both, the HUD toasts are counted round each buy (a Sky Tree buy
-shows none), and the session's script errors are listed. Studio's capture tool lands about 3 s after it is called while
+  PC 16:9    the tree screen (opened by the hut's own prompt, so the arrival scene plays first); v4, with Studio's own
+             mouse (user_mouse_input): a node hovered (its small card, its lift, its path lit gold), the wheel zooming
+             about the cursor (how far the canvas point under it moves, px), a quick drag let go (the fling) and a long
+             one past the edge (the rubber band), the fit button (every node and tile inside the view) and zoom in to
+             the top; 300 frames of pan and zoom (fps); a far node glided to the middle; a buy with the world beat, a buy
+             inside the window and the Pen Space crown; the made-up test tree of 100 levels (QASkyTreeTest) fitted whole
+  phone 20:9 the tree screen as it opens (10 nodes in view), a node tapped (the card drawer), a tap on the bare tree
+             (the drawer goes), v4: the fit button (the QAPress seam: the emulator's clicks miss), a tap zoomed out (it
+             zooms in toward its spot), zoom in, and a buy with the world beat
+UIValidate and the UI probe run on the open tree in each state (PC: open, hover, zoomed out, zoomed in, the test tree;
+phone: closed, card open, zoomed out, zoomed in), the HUD toasts are counted round the PC beat (a Sky Tree buy shows
+none), and the session's script errors are listed. Studio's capture tool lands about 3 s after it is called while
 other workers share Studio, so the moments worth a picture are held (QASkyTreeBeatHold) and every capture's own time
 is in the report.
     python tools/sky_tree_shots.py [--wait]   (writes qa/sky_tree/*.png and qa/sky_tree/report.json)
-    python tools/sky_tree_shots.py --canvas   (no Play: copies them to qa/canvas/13-upgrade-hut as v3b-* cards with
+    python tools/sky_tree_shots.py --canvas   (no Play: copies them to qa/canvas/13-upgrade-hut as v4-* cards with
                                                their json, and prints the PETS branch contrast)"""
 import json, os, pathlib, re, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -65,20 +66,11 @@ CASH = 52000
 GRANT = LP + """local tier, power = p:GetAttribute('WingTier') or 1, math.floor(p:GetAttribute('WingPower') or 0)
 return tostring(tier) .. ':' .. tostring(power)"""
 BUY = "require(game:GetService('ReplicatedStorage').Shared.Remotes).Get('HubAction'):FireServer('BuyLevel', { Key = '%s' }) return 1"
-# the hut from the plaza's east side, the player at its prompt but off the camera's line to the trunk (the hub camera
-# is held after everything else)
-HUT_CAM = LP + """local WC = require(game:GetService('ReplicatedStorage').Config.WorldConfig)
+# the player at the hut's prompt, off the line to the trunk (the server checks the distance of a prompt's use)
+TO_HUT = LP + """local WC = require(game:GetService('ReplicatedStorage').Config.WorldConfig)
 local cf = WC.StationCFrame('SkyTree')
 p.Character:PivotTo(CFrame.lookAt((cf * CFrame.new(6, 3.4, -6)).Position, (cf * CFrame.new(0, 3.4, 4)).Position))
 task.wait(1.2)
-local cam = workspace.CurrentCamera
-local shot = CFrame.lookAt((cf * CFrame.new(-13, 9, -27)).Position, (cf * CFrame.new(0, 7.5, 3)).Position)
-local rs = game:GetService('RunService')
-pcall(function() rs:UnbindFromRenderStep('QASkyTreeShot') end)
-rs:BindToRenderStep('QASkyTreeShot', Enum.RenderPriority.Last.Value + 10, function()
-	cam.CameraType = Enum.CameraType.Scriptable
-	cam.CFrame = shot
-end)
 return 'ok'"""
 CAM_FREE = ("game:GetService('RunService'):UnbindFromRenderStep('QASkyTreeShot') "
             "workspace.CurrentCamera.CameraType = Enum.CameraType.Custom return 1")
@@ -274,6 +266,190 @@ def take_lock(wait):
         time.sleep(20)
 
 
+# v4: every node and tile drawn whole inside the tree's viewport (what the fit button promises)
+FITALL = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
+local tree = g and g:FindFirstChild('Tree', true)
+local canvas = tree and tree:FindFirstChild('Canvas')
+if not canvas then return 'FIT ?' end
+local a, s = tree.AbsolutePosition, tree.AbsoluteSize
+local n, ok, out = 0, 0, {}
+for _, c in canvas:GetChildren() do
+	if c:IsA('GuiObject') and (string.match(c.Name, '^%w+Node%d+$') or string.match(c.Name, '^Head%w+$')) then
+		n += 1
+		local p0, p1 = c.AbsolutePosition, c.AbsolutePosition + c.AbsoluteSize
+		if c.Visible and p0.X >= a.X - 1 and p0.Y >= a.Y - 1 and p1.X <= a.X + s.X + 1 and p1.Y <= a.Y + s.Y + 1 then ok += 1 else table.insert(out, c.Name) end
+	end
+end
+return string.format('FIT %d of %d nodes and tiles inside the view%s | view %s', ok, n, if #out > 0 then ' (out: ' .. table.concat(out, ',', 1, math.min(#out, 6)) .. ')' else '', tostring(tree:GetAttribute('View')))"""
+# v4: GUI px (the space the tree is drawn in) of a share of the tree's viewport; the share of the canvas under a GUI
+# point; and after a wheel zoom, how far that canvas point is drawn from it
+SPOT = LP + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
+local pt = tree.AbsolutePosition + tree.AbsoluteSize * Vector2.new(%s, %s)
+return string.format('SPOT %%.2f %%.2f', pt.X, pt.Y)"""
+FRAC = LP + """local c = p.PlayerGui.Screens:FindFirstChild('Tree', true).Canvas
+local f = (Vector2.new(%s, %s) - c.AbsolutePosition) / c.AbsoluteSize
+return string.format('FRAC %%.7f %%.7f', f.X, f.Y)"""
+ANCHOR = LP + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
+local c = tree.Canvas
+local q = c.AbsolutePosition + c.AbsoluteSize * Vector2.new(%s, %s)
+return string.format('ANCHOR %%.2f px | %%s | %%s', (q - Vector2.new(%s, %s)).Magnitude, tostring(tree:GetAttribute('Anchor')), tostring(tree:GetAttribute('View')))"""
+# v4: where the client's mouse is: its last mouse-move event's Position (what the tree's input code reads), the mouse's
+# screen location and the GUI inset (the first call hooks the events)
+MOUSE = LP + """local uis = game:GetService('UserInputService')
+if not p:GetAttribute('QAMouseHook') then
+	p:SetAttribute('QAMouseHook', true)
+	uis.InputChanged:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseMovement then p:SetAttribute('QAMouseAt', Vector2.new(i.Position.X, i.Position.Y)) end
+	end)
+end
+local e = p:GetAttribute('QAMouseAt') or Vector2.new(-1, -1)
+local m = uis:GetMouseLocation()
+return string.format('MOUSE %.2f %.2f %.2f %.2f %.2f', e.X, e.Y, m.X, m.Y, game:GetService('GuiService'):GetGuiInset().Y)"""
+# v4: a node's centre in the tree's viewport px (the QASkyTreeTap seam's space)
+NODE_LOCAL = LP + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
+local n = tree.Canvas:FindFirstChild('%s')
+local c = n.AbsolutePosition + n.AbsoluteSize / 2 - tree.AbsolutePosition
+return string.format('LOCAL %%.0f,%%.0f', c.X, c.Y)"""
+# v4: the node to hover: the highest level drawn in the middle 60 % of the viewport (its path from the hub is the longest)
+HOVER_PICK = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
+local tree = g:FindFirstChild('Tree', true)
+local a, s = tree.AbsolutePosition, tree.AbsoluteSize
+local best, bl, at = nil, -1, nil
+for _, c in tree.Canvas:GetChildren() do
+	local key, lvl = string.match(c.Name, '^(%a+)Node(%d+)$')
+	if key and c.Visible then
+		local m = c.AbsolutePosition + c.AbsoluteSize / 2
+		local u = (m - a) / s
+		if u.X > 0.2 and u.X < 0.8 and u.Y > 0.2 and u.Y < 0.8 and tonumber(lvl) > bl then best, bl, at = c.Name, tonumber(lvl), m end
+	end
+end
+if not best then return 'PICK none' end
+return string.format('PICK %s %.1f %.1f', best, at.X, at.Y)"""
+HOVER = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
+local tree = g:FindFirstChild('Tree', true)
+local tip = tree:FindFirstChild('Tip', true)
+local node = tree.Canvas:FindFirstChild('%s')
+local lift = node and node:FindFirstChildOfClass('UIScale')
+local t = {}
+for _, n in { 'TipName', 'TipCost', 'TipValue' } do local l = tip and tip:FindFirstChild(n) if l then table.insert(t, l.Text) end end
+local lit, edge = 0, Color3.fromRGB(122, 61, 0)
+for _, f in tree.Canvas:GetDescendants() do
+	if f:IsA('Frame') and string.match(f.Name, 'Rim$') and f.Visible and f.BackgroundColor3 == edge then lit += 1 end
+end
+return string.format('HOVER tip %%s [%%s] | lift %%s | %%d links lit gold', tostring(tip and tip.Visible), table.concat(t, ' / '), lift and string.format('%%.2f', lift.Scale) or '?', lit)"""
+# v4: the view, sampled every frame for a few seconds in the client (a drag's fling and rubber band, read afterwards)
+RECORD = LP + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
+p:SetAttribute('QAViewTrace', 'recording')
+task.spawn(function()
+	local t0, out, last = os.clock(), {}, nil
+	while os.clock() - t0 < %s and tree.Parent do
+		local v = tree:GetAttribute('View')
+		if v ~= last then table.insert(out, string.format('%%.2f %%s', os.clock() - t0, v)) last = v end
+		task.wait()
+	end
+	p:SetAttribute('QAViewTrace', table.concat(out, ';'))
+end)
+return 'rec'"""
+# v4: a button of the window by name: its full path (user_mouse_input) and its path under PlayerGui (the QAPress seam)
+BUTTON = LP + """local b = p.PlayerGui.Screens:FindFirstChild('%s', true)
+if not b then return 'BTN none' end
+return 'BTN ' .. b:GetFullName() .. ' ' .. string.sub(b:GetFullName(), #p.PlayerGui:GetFullName() + 2) .. ' ' .. tostring(b.Interactable) .. ' ' .. string.format('%%dx%%d', math.floor(b.AbsoluteSize.X), math.floor(b.AbsoluteSize.Y))"""
+DRAWER = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
+local dr = g and g:FindFirstChild('CardDrawer', true)
+local tree = g and g:FindFirstChild('Tree', true)
+return string.format('drawer %s, tree %dx%d', tostring(dr and dr.Visible), tree and math.floor(tree.AbsoluteSize.X) or -1, tree and math.floor(tree.AbsoluteSize.Y) or -1)"""
+
+
+def mouse(acts):
+    return studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": acts})
+
+
+def tree_attr(name):
+    return last(LP + f"local t = p.PlayerGui.Screens:FindFirstChild('Tree', true) return tostring(t and t:GetAttribute('{name}'))")
+
+
+def view_xy():
+    v = tree_attr("View")  # "x,y zoom z"
+    m = re.match(r"(-?\d+),(-?\d+) zoom ([\d.]+)", v)
+    return (int(m.group(1)), int(m.group(2)), float(m.group(3))) if m else None
+
+
+def button(name):
+    r = last(BUTTON % name).split()
+    return (r[1], r[2], r[3], r[4]) if len(r) == 5 else None
+
+
+def qa_press(rel):
+    attr("QAPress", "")
+    attr("QAPress", rel)
+
+
+OFFSET = [0.0, 0.0]  # Studio's mouse px minus the client's GUI px, as mouse_to last found it
+AT = [0.0, 0.0]  # Studio's mouse px of mouse_to's last move (each user_mouse_input call starts from its own spot)
+
+
+def mouse_to(gx, gy):
+    """Put Studio's mouse where the client's own mouse events report GUI px (gx, gy). user_mouse_input's px are not
+    certainly the GUI's (the inset, the emulator's view), so it moves, reads where the client saw it and corrects
+    (offset and scale). Returns the client's last MOUSE reading."""
+    x, y, sx, sy, prev, r = gx + OFFSET[0], gy + OFFSET[1], 1.0, 1.0, None, None
+    for _ in range(4):
+        AT[0], AT[1] = round(x, 2), round(y, 2)
+        mouse([{"action": "moveTo", "x": AT[0], "y": AT[1]}, {"action": "wait", "wait_time_ms": 150}])
+        r = last(MOUSE).split()
+        if len(r) < 6:
+            return None
+        ex, ey = float(r[1]), float(r[2])
+        OFFSET[0], OFFSET[1] = x - ex, y - ey
+        if abs(ex - gx) <= 0.5 and abs(ey - gy) <= 0.5:
+            break
+        if prev:
+            if abs(x - prev[0]) > 2 and abs(ex - prev[2]) > 0.5:
+                sx = (ex - prev[2]) / (x - prev[0])
+            if abs(y - prev[1]) > 2 and abs(ey - prev[3]) > 0.5:
+                sy = (ey - prev[3]) / (y - prev[1])
+        prev = (x, y, ex, ey)
+        x, y = x + (gx - ex) / sx, y + (gy - ey) / sy
+    return r
+
+
+def wheel_anchor(rep, fx, fy, acts, label):
+    """Real mouse wheel over a share of the viewport: how far the canvas point under the cursor ends from the cursor
+    (both read in the client: its own mouse position before and after, and the canvas as drawn)."""
+    sp = last(SPOT % (fx, fy)).split()
+    r = mouse_to(float(sp[1]), float(sp[2]))
+    ex, ey = float(r[1]), float(r[2])
+    f = last(FRAC % (ex, ey)).split()
+    mouse([{"action": "moveTo", "x": AT[0], "y": AT[1]}] + acts + [{"action": "wait", "wait_time_ms": 1200}])
+    r2 = last(MOUSE).split()
+    rep[label] = last(ANCHOR % (f[1], f[2], r2[1], r2[2])) + f" | cursor {ex:.1f},{ey:.1f} then {float(r2[1]):.1f},{float(r2[2]):.1f}"
+    print(label, rep[label], flush=True)
+
+
+def trace_of():
+    """The client's view samples (RECORD) as (seconds, x, y, zoom)."""
+    out = []
+    for e in last(LP + "return tostring(p:GetAttribute('QAViewTrace'))").split(";"):
+        m = re.match(r"\s*([\d.]+) (-?\d+),(-?\d+) zoom ([\d.]+)", e)
+        if m:
+            out.append((float(m.group(1)), int(m.group(2)), int(m.group(3)), float(m.group(4))))
+    return out
+
+
+def drag(gx, gy, dx, steps, hold_ms):
+    """A press at GUI (gx, gy), steps moves of dx px, a hold, the release; the client samples the view meanwhile."""
+    last(RECORD % 12)
+    x, y = gx + OFFSET[0], gy + OFFSET[1]
+    acts = [{"action": "moveTo", "x": x, "y": y}, {"action": "mouseButtonDown", "mouse_button": "left"}]
+    acts += [{"action": "moveTo", "x": x + dx * k, "y": y} for k in range(1, steps + 1)]
+    if hold_ms:
+        acts.append({"action": "wait", "wait_time_ms": hold_ms})
+    acts += [{"action": "mouseButtonUp", "mouse_button": "left"}]
+    mouse(acts)
+    time.sleep(12.5)
+    return trace_of()
+
+
 def main(wait):
     take_lock(wait)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -303,59 +479,121 @@ def main(wait):
 
         ui_sweep.set_device("hd_1080", 0, 0, "Client")
         time.sleep(1.5)
-        # the setup's cash raises OfferCard's "NEW WINGS!" card over the hut's sign (run 4); it closes itself in 7.5 s
-        print("hut", last(OFFER_GONE), "|", last(HUT_CAM), flush=True)
-        time.sleep(1.4)
-        shot("hut_pc")
-        studio.run(CAM_FREE, "Client")
-        time.sleep(0.8)
+        # the setup's cash raises OfferCard's "NEW WINGS!" card; it closes itself in 7.5 s
+        print("offer", last(OFFER_GONE), flush=True)
+        print("to hut", last(TO_HUT), flush=True)
         attr("QACineFresh", True)
         rep["prompt"] = last(PROMPT)
+        if not wait_tree(40):  # the prompt did not open it: open it straight (the arrival is not part of v4)
+            rep["prompt"] += " | not opened: QAOpenScreen"
+            attr("QAOpenScreen", "SkyTree")
+            wait_tree(20)
         print("prompt", rep["prompt"], flush=True)
-        wait_tree(40)
-        time.sleep(3.0)  # the arrival (Part A, unchanged since v1) and the tree's own opening play out
+        time.sleep(3.0)  # the arrival (Part A) and the tree's own opening play out
         rep["arrive marks"] = last(MARKS)
-        print("arrive", rep["arrive marks"], flush=True)
+        attr("QACineFresh", False)
         shot("tree_pc")
         rep["tree pc"] = last(STATE)
         rep["limbs pc"] = last(LIMBS)
         print("tree pc", rep["tree pc"], flush=True)
-        checks(rep, "pc_16x9")
-        # v3: the whole tree zoomed out, then a far branch (Income's top level) glided into view
+        checks(rep, "pc_open")
+
+        # v4 hover (the real mouse): the node under it lifts, the small card shows, the path from the hub lights up
+        last(MOUSE)  # hooks the client's mouse events
+        pick = last(HOVER_PICK).split()
+        if len(pick) == 4:
+            r = mouse_to(float(pick[2]), float(pick[3]))
+            # which px the client's mouse events are in: GUI px (the screen less the inset) or the screen's
+            rep["mouse space"] = (f"event {r[1]},{r[2]} | screen {r[3]},{r[4]} | inset {r[5]} | Studio's mouse px - event px "
+                                  f"{OFFSET[0]:.1f},{OFFSET[1]:.1f}") if r else "?"
+            time.sleep(0.4)
+            rep["hover pc"] = pick[1] + " " + last(HOVER % pick[1])
+            if "tip true" not in rep["hover pc"]:  # the mouse did not reach the client: the seam does what it would
+                attr("QASkyTreeHover", pick[1].replace("Node", ":"))
+                time.sleep(0.5)
+                rep["hover pc"] += " | (seam) " + last(HOVER % pick[1])
+            shot("hover_pc")
+            print("hover pc", rep["hover pc"], flush=True)
+            checks(rep, "pc_hover")
+        # v4 wheel (the real mouse): two notches in, then one out, about a point left of the middle
+        wheel_anchor(rep, 0.42, 0.55, [{"action": "scrollUp"}, {"action": "wait", "wait_time_ms": 90}, {"action": "scrollUp"}], "wheel in pc")
+        wheel_anchor(rep, 0.42, 0.55, [{"action": "scrollDown"}], "wheel out pc")
+        # v4 drag (the real mouse): a quick drag 360 px left and let go: the tree flies on (the fling)
+        sp = last(SPOT % (0.65, 0.5)).split()
+        tr = drag(float(sp[1]), float(sp[2]), -180, 2, 0)
+        if tr:
+            x0, x1 = tr[0][1], tr[-1][1]
+            t_drag = next((t for t, x, _, _ in tr if x <= x0 - 355), None)
+            v = [(x - tr[k - 1][1]) / max(t - tr[k - 1][0], 1e-3) for k, (t, x, _, _) in enumerate(tr) if 1 < k < len(tr)]
+            rep["drag fling pc"] = (f"view x {x0} to {x1}: {x1 - x0} px for a 360 px drag (top pace {-min(v or [0]):.0f} px/s); " +
+                                    (f"still moving {tr[-1][0] - t_drag:.2f} s after the drag's own 360 px, {len(tr)} samples" if t_drag is not None else f"{len(tr)} samples") +
+                                    " | " + ";".join(f"{t:.2f}:{x}" for t, x, _, _ in tr[:40]))
+        else:
+            rep["drag fling pc"] = "no trace"
+        print("drag fling pc", rep["drag fling pc"][:500], flush=True)
+
+        # v4 buttons (the real mouse): the whole tree, then zoom in to the top
+        fit = button("ZoomFit")
+        rep["buttons pc"] = " | ".join(" ".join(button(n)[2:]) if button(n) else n + " none" for n in ("ZoomOut", "ZoomIn", "ZoomFit"))
+        print("buttons pc", rep["buttons pc"], flush=True)
+        if fit:
+            mouse([{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + fit[0]}, {"action": "wait", "wait_time_ms": 900}])
+        time.sleep(0.5)
+        shot("zoomed_out_pc")
+        rep["zoomed out pc"] = last(STATE) + " | " + last(FITALL)
+        print("zoomed out pc", rep["zoomed out pc"], flush=True)
+        checks(rep, "pc_zoomed_out")
+        # v4 rubber band (the real mouse): all the way out the tree's range is its middle, so a 600 px drag right runs
+        # past the edge at once: it follows less and less, and springs back to the middle when let go
+        sp = last(SPOT % (0.3, 0.5)).split()
+        tr = drag(float(sp[1]), float(sp[2]), 100, 6, 300)
+        if tr:
+            rep["drag band pc"] = (f"view x {tr[0][1]} -> furthest {max(x for _, x, _, _ in tr)} for a 600 px drag -> "
+                                   f"back to {tr[-1][1]} ({len(tr)} samples) | " + ";".join(f"{t:.2f}:{x}" for t, x, _, _ in tr[:40]))
+        else:
+            rep["drag band pc"] = "no trace"
+        print("drag band pc", rep["drag band pc"][:500], flush=True)
+        zin = button("ZoomIn")
+        if zin:
+            for _ in range(4):
+                mouse([{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + zin[0]}, {"action": "wait", "wait_time_ms": 700}])
+        rep["zoomed in pc"] = f"view {tree_attr('View')} | zoom in on {button('ZoomIn')[2] if button('ZoomIn') else '?'} | " + last(STATE)
+        print("zoomed in pc", rep["zoomed in pc"], flush=True)
+        checks(rep, "pc_zoomed_in")
+        # v4: 300 frames of pan and zoom at zoom 1 (Studio woken first: a background Studio draws slower)
         attr("QASkyTreeFocus", "")
-        attr("QASkyTreeFocus", "all")
-        time.sleep(0.6)
-        shot("overview_pc")
-        rep["overview pc"] = last(STATE)
-        print("overview pc", rep["overview pc"], flush=True)
+        attr("QASkyTreeFocus", "Training:3")
+        time.sleep(0.8)
+        subprocess.run([sys.executable, str(ROOT / "tools" / "studio_win.py"), "wake"], capture_output=True)
+        attr("QASkyTreeBench", f"run{int(time.time())}")
+        time.sleep(7.5)
+        rep["bench pc"] = tree_attr("Bench")
+        print("bench pc", rep["bench pc"], flush=True)
         attr("QASkyTreeFocus", "Income:15")
         time.sleep(0.8)
-        shot("panned_pc")
-        rep["panned pc"] = last(STATE) + " | " + last(CENTRED % "IncomeNode15")
+        rep["panned pc"] = last(CENTRED % "IncomeNode15")
         print("panned pc", rep["panned pc"], flush=True)
         attr("QASkyTreeFocus", "")
 
         # Part E: a buy with the world beat (QACineFresh: the full form; the flash held 6 s so the capture lands on it)
+        attr("QACineFresh", True)
         attr("QASkyTreeBeatHold", 6)
         before = last(TOASTS)
         press("Income", 1.2)
         shot("beat_pc")
-        # From here to the quick second buy is one call and one capture: MCP calls took 3-5 s each in runs 4 and 5, and
-        # the dozen calls in between put the second press 34 s after the beat, past the 25 s rule (a scene, correctly).
-        # This call clears the beat's flags (the beat read them when it started) and waits in Studio for the window
+        # one call from the beat to the window's return, then the quick second buy in one call (MCP calls take 3-5 s;
+        # the second press must land under 25 s after the beat)
         back = last(LP + "p:SetAttribute('QACineFresh', false) p:SetAttribute('QASkyTreeBeatHold', 0) "
                          "local function open() local g = p.PlayerGui:FindFirstChild('Screens') return g ~= nil and g:FindFirstChild('Tree', true) ~= nil end "
                          "local t0 = os.clock() repeat task.wait(0.1) until open() or os.clock() - t0 > 40 "
                          "return tostring(open()) .. ' fresh ' .. tostring(p:GetAttribute('QACineFresh')) .. ' | ' .. tostring(p:GetAttribute('QACineMarks'))")
-        shot("return_pc")
-        # the quick second buy, pressed inside one call that reports the client's own gap since the beat ended
         gap = last(LP + "local m = tostring(p:GetAttribute('QACineMarks')) p:SetAttribute('QASkyTreeBuy', '') task.wait(0.1) "
                         "p:SetAttribute('QASkyTreeBuy', 'Training') "
                         "return string.format('%.1f', os.clock() - (p:GetAttribute('QASkyTreeBeatEnd') or -1e3)) .. ' | ' .. m")
         marks0 = gap.split(" | ", 1)[1] if " | " in gap else ""
         time.sleep(0.3)
         state1 = last(LP + "return tostring(p:GetAttribute('CineState'))")
-        shot("buy_a_pc")
+        time.sleep(1.5)
         marks1 = last(MARKS).split(" | cine", 1)[0]
         rep["beat marks"] = back.split(" | ", 1)[1] if " | " in back else back
         rep["beat"] = f"back {back.split(' | ', 1)[0]} | toasts before {before} after {last(TOASTS)}"
@@ -363,16 +601,30 @@ def main(wait):
         rep["in-window"] = (f"pressed {gap.split(' | ', 1)[0]} s after the beat ended | cine just after {state1!r} | "
                             f"new scene {marks1 != marks0} | tree open {last(TREE_OPEN)} | {last(TOASTS)} | {marks1}")
         print("in-window", rep["in-window"], flush=True)
-        time.sleep(2.2)
+        time.sleep(1.5)
         press("Space", 1.3)
         shot("crown_pc")
-        time.sleep(2.5)
-        shot("after_pc")
+        time.sleep(2.0)
         rep["after pc"] = last(STATE) + " | " + last(OVERLAP)
         print("after pc", rep["after pc"], flush=True)
 
+        # v4 room for more: a made-up tree of 100 levels on eight branches (QASkyTreeTest), all of it in view
         attr("QAOpenScreen", "")
         time.sleep(0.8)
+        attr("QASkyTreeTest", "big")
+        attr("QAOpenScreen", "SkyTree")
+        time.sleep(4.5)  # its opening grows 100 levels
+        attr("QASkyTreeFocus", "all")
+        time.sleep(0.9)
+        shot("big_tree_pc")
+        rep["big tree pc"] = tree_attr("Layout") + " | " + last(FITALL)
+        print("big tree pc", rep["big tree pc"], flush=True)
+        checks(rep, "pc_big_tree")
+        attr("QASkyTreeFocus", "")
+        attr("QAOpenScreen", "")
+        time.sleep(0.8)
+        attr("QASkyTreeTest", "")
+
         ui_sweep.set_device("samsung_galaxy_s25_ultra", 0, 0, "Client")
         time.sleep(1.5)
         attr("QAOpenScreen", "SkyTree")
@@ -380,23 +632,53 @@ def main(wait):
         shot("tree_phone")
         rep["tree phone"] = last(STATE)
         print("tree phone", rep["tree phone"], flush=True)
-        checks(rep, "phone_20x9")
-        # v3b: a tap on a node (Pen Income's next level) slides the card drawer in beside the narrowed tree
-        attr("QASkyTreeFocus", "")
+        checks(rep, "phone_closed")
+        # a tap on a node (Pen Income's level 4) slides the card drawer in beside the narrowed tree
         attr("QASkyTreeFocus", "Income:4")
         time.sleep(1.0)
         shot("node_phone")
-        rep["node phone"] = last(STATE)
+        rep["node phone"] = last(STATE) + " | " + last(DRAWER)
         print("node phone", rep["node phone"], flush=True)
         checks(rep, "phone_card")
         attr("QASkyTreeFocus", "")
+        attr("QASkyTreeTap", "8,8")  # a tap on the bare tree puts the drawer away
+        time.sleep(0.8)
+        rep["drawer away phone"] = last(DRAWER)
+        # v4 buttons on the phone (the QAPress seam: the emulator's clicks miss): the whole tree, then a tap on it
+        fit = button("ZoomFit")
+        rep["buttons phone"] = " | ".join(" ".join(button(n)[2:]) if button(n) else n + " none" for n in ("ZoomOut", "ZoomIn", "ZoomFit"))
+        print("buttons phone", rep["buttons phone"], rep["drawer away phone"], flush=True)
+        if fit:
+            qa_press(fit[1])
+        time.sleep(1.0)
+        shot("zoomed_out_phone")
+        rep["zoomed out phone"] = last(STATE) + " | " + last(FITALL)
+        print("zoomed out phone", rep["zoomed out phone"], flush=True)
+        checks(rep, "phone_zoomed_out")
+        spot = last(NODE_LOCAL % "TrainingNode6").split()[-1]
+        attr("QASkyTreeTap", spot)  # zoomed out, a tap (on Training 6's spot) zooms in toward it
+        time.sleep(1.0)
+        rep["tap zoom phone"] = tree_attr("View")
+        print("tap zoom phone", rep["tap zoom phone"], flush=True)
+        zin = button("ZoomIn")
+        if zin:
+            for _ in range(2):
+                qa_press(zin[1])
+                time.sleep(0.8)
+        rep["zoomed in phone"] = f"view {tree_attr('View')} | " + last(STATE)
+        print("zoomed in phone", rep["zoomed in phone"], flush=True)
+        checks(rep, "phone_zoomed_in")
+        # the phone's buy with the world beat, from the tree as it opens
+        attr("QAOpenScreen", "")
+        time.sleep(0.8)
+        attr("QAOpenScreen", "SkyTree")
+        time.sleep(3.0)
         attr("QACineFresh", True)
         attr("QASkyTreeBeatHold", 5)
         press("Luck", 1.2)
         shot("beat_phone")
         back = wait_tree(80)
         time.sleep(0.45)
-        shot("buy_phone")
         rep["beat phone"] = f"back {back} | {last(MARKS)}"
         print("beat phone", rep["beat phone"], flush=True)
         time.sleep(2.2)
@@ -420,9 +702,11 @@ def main(wait):
 
 
 CARDS = [
-    ("tree_pc", "v3b-tree-pc", "v3b \u00b7 the Sky Tree on PC 16:9 as it opens: the tree fills the whole panel and fades softly into it at the edges, PETS branches lilac with a dark rim, the 3D card beside the panel"),
-    ("tree_phone", "v3b-tree-phone", "v3b \u00b7 the Sky Tree on a 20:9 phone as it opens: no card beside the panel, the tree fills the window (44 px taps), opened where it shows the most levels round the next one"),
-    ("node_phone", "v3b-node-phone", "v3b \u00b7 a node tapped on a 20:9 phone: the card drawer slides in beside the tree (Pen Income level 4 with its price); a tap on the bare tree slides it away"),
+    ("tree_pc", "v4-tree-pc", "v4 \u00b7 the Sky Tree on PC 16:9 as it opens: a map now: the wheel zooms about the cursor, a drag pans (a fling, a rubber band at the edges), zoom out / in / whole tree buttons in the top bar beside the X"),
+    ("hover_pc", "v4-hover-pc", "v4 \u00b7 hover on PC: the node under the mouse lifts off a shadow, a small card beside it shows its name, level, price and change, and its path from the hub lights up gold; a click still puts it on the 3D card"),
+    ("zoomed_out_pc", "v4-zoomed-out-pc", "v4 \u00b7 the whole tree (the fit button) on PC: every node in view; zoomed out the small words go and each upgrade's name stands big over its branch"),
+    ("big_tree_pc", "v4-big-tree-test", "v4 \u00b7 room for more: a Studio-only test tree of 100 levels on eight made-up branches (twice the real one), laid out by the automatic layout from data alone (0 overlaps, 0 faults), fitted whole"),
+    ("tree_phone", "v4-tree-phone", "v4 \u00b7 the Sky Tree on a 20:9 phone as it opens (10 nodes in view, as chosen): pinch zooms, a drag pans, the zoom buttons sit in the top bar; zoomed out, a tap zooms in toward its spot"),
 ]
 
 
