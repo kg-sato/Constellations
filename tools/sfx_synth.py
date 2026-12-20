@@ -4,7 +4,8 @@ parts and checked by measurement. One function per sound, each with a fixed rand
                                         print duration / peak / RMS and the checks; exits 1 if a check fails
 Then: python tools/oc_upload.py assets/audio/gen/<Key>.wav --name <Key> --type Audio, and add the id to
 src/shared/AudioConfig.luau and assets/audio/PICKS.md.
-Keys (the Aeolus after-fall cutscene, 2026-12-19): StormGust, JarRattle, CorkPop, CorkSqueak, WindHiss."""
+Keys (the Aeolus after-fall cutscene, 2026-12-19): StormGust, JarRattle, CorkPop, CorkSqueak, WindHiss; and since the
+storm-cloud version (storyboards v3, 2026-12-20) CloudCrackle, which takes over from JarRattle, CorkPop and CorkSqueak."""
 import pathlib
 import sys
 
@@ -152,6 +153,29 @@ def wind_hiss():
     return looped(1500, 8000, 4) + 0.4 * unit(whistle)
 
 
+def cloud_crackle():
+    """Lightning crackling in a little storm cloud (0.55 s; the game pitches it 1.0 / 1.2 / 1.4 by tier): five sharp
+    'tzk' sparks 40-110 ms apart, each a bright 1.5 ms click and a short 95-160 Hz electric buzz (band 400-5000 Hz),
+    over a soft rumble (60-240 Hz) that dies away. Re-triggered often, so the first spark lands at 1 ms."""
+    rng = np.random.default_rng(6606)
+    t = axis(0.55)
+    n = len(t)
+    x = np.zeros(n)
+    t0 = 0.001
+    for k in range(5):
+        gain = (1.0, 0.75, 0.9, 0.6, 0.45)[k]
+        u, on = since(t, t0)
+        x += gain * 1.2 * on * noise(rng, n, 1500, 10000) * np.exp(-u / 0.0015)
+        f = rng.uniform(95, 160) * (1 + 0.03 * drift(rng, n, 40))
+        buzz = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR))           # a square buzz: the electric 'zz'
+        life = rng.uniform(0.015, 0.035)
+        x += gain * 0.35 * on * filt(buzz, 400, 5000) * np.exp(-u / life) * (1 + 0.5 * noise(rng, n, 30, 300))
+        t0 += rng.uniform(0.04, 0.11)
+    u, on = since(t, 0.004)
+    rumble = on * noise(rng, n, 60, 240) * (1 - np.exp(-u / 0.02)) * np.exp(-u / 0.14)
+    return x + 0.1 * rumble
+
+
 def write(key, x, fade):
     """One-shots: 20 Hz high-pass (no DC), last `fade` s faded to zero. Loop (fade None): mean removed only, so the
     seam stays intact. Then -1 dBFS peak, 16-bit mono."""
@@ -277,12 +301,27 @@ def check_hiss(y):
             ("energy 1.2-9 kHz >= 85 %", share(y, 1200, 9000) >= 0.85, f"{share(y, 1200, 9000):.0%}")]
 
 
+def check_crackle(y):
+    onset = np.argmax(np.abs(y) >= 0.01 * np.abs(y).max()) / SR
+    te, e = env(y, 5)
+    peaks = [i for i in signal.find_peaks(e, height=0.3 * e.max(), distance=int(0.03 * SR / (SR * 0.001)))[0]]
+    te2, e2 = env(y, 20)
+    end = db(rms(y[-int(0.03 * SR):])) - db(e2.max())
+    return [("first spark within 3 ms", onset <= 0.003, f"{onset * 1000:.1f} ms"),
+            ("at least 4 sparks (5 ms peaks over 30 % of the loudest, 30 ms apart)", len(peaks) >= 4, f"{len(peaks)}"),
+            ("loudest 20 ms in the first 0.15 s", te2[np.argmax(e2)] <= 0.15, f"{te2[np.argmax(e2)]:.3f} s"),
+            ("energy 1-8 kHz >= 35 % (bright sparks)", share(y, 1000, 8000) >= 0.35, f"{share(y, 1000, 8000):.0%}"),
+            ("energy under 300 Hz >= 8 % (the rumble)", share(y, 0, 300) >= 0.08, f"{share(y, 0, 300):.0%}"),
+            ("fades to silence: last 30 ms <= -40 dB under the loudest 20 ms", end <= -40, f"{end:.1f} dB")]
+
+
 SOUNDS = {  # key: (builder, end fade in s or None for a seamless loop, checks)
     "StormGust": (storm_gust, 0.3, check_storm),
     "JarRattle": (jar_rattle, 0.015, check_jar),
     "CorkPop": (cork_pop, 0.02, check_pop),
     "CorkSqueak": (cork_squeak, 0.005, check_squeak),
     "WindHiss": (wind_hiss, None, check_hiss),
+    "CloudCrackle": (cloud_crackle, 0.06, check_crackle),
 }
 
 

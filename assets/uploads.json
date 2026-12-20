@@ -6024,5 +6024,26 @@
   "assetId": "89796350453787",
   "name": "Constellation_HubProp_Workshop",
   "time": "2026-12-19 21:43"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\Aeolus.glb",
+  "type": "Model",
+  "assetId": "134485026807146",
+  "name": "Constellation_Cutscene_Aeolus",
+  "time": "2026-12-20 01:40"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormCloud.glb",
+  "type": "Model",
+  "assetId": "111206932829329",
+  "name": "Constellation_Cutscene_StormCloud",
+  "time": "2026-12-20 01:40"
+ },
+ {
+  "file": "assets\\audio\\gen\\CloudCrackle.wav",
+  "type": "Audio",
+  "assetId": "96749487900186",
+  "name": "CloudCrackle",
+  "time": "2026-12-20 01:40"
  }
 ]

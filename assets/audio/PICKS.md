@@ -62,6 +62,7 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | CorkPop | 85734663181171 | self-made (tools/sfx_synth.py) | CorkPop | 0.40 | 0.45 | Aeolus cutscene: the picked jar's cork, short squeak then a hollow pop diving 880 to 520 Hz (peak at 0.067 s). Not listened to |
 | CorkSqueak | 129637096448973 | self-made (tools/sfx_synth.py) | CorkSqueak | 0.30 | 0.35 | Aeolus cutscene: the cork twisting in its neck, rubbery squeak rising 600 to 1100 Hz, no pop. Not listened to |
 | WindHiss | 84516236445575 | self-made (tools/sfx_synth.py) | WindHiss | 4.00 | 4.05 | Aeolus cutscene: wind hissing out of the other jars' cracks (seamless 4 s loop, 1.5-8 kHz hiss plus a soft 1.4-1.6 kHz whistle). Not listened to |
+| CloudCrackle | 96749487900186 | self-made (tools/sfx_synth.py) | CloudCrackle | 0.55 | 0.6 | Storm-cloud version of the after-fall cutscene (2026-12-20): lightning crackling in a little storm cloud, five sharp sparks with a short electric buzz over a soft rumble, first spark at 1 ms; played at Pitch 1.0 / 1.2 / 1.4 by tier. Replaces JarRattle, CorkPop and CorkSqueak (retired, ids kept above for history). Not listened to; checked by measurement |
 
 Rejected on purpose: anything vocal (Good Good Times, How The Story Goes), dark or gritty stings (Do Me A Solid, Intense Darkness), ambiences with dogs and cows (Birds Exterior Ambience 1-6), phone rings for RingChime, and full-length APM tracks with no listed length for the short stings (Winner, Top Prize).
 

@@ -37,7 +37,8 @@ PAL = {
     "hair": (178, 186, 206), "hair2": (214, 220, 234), "beard": (222, 228, 240), "beard2": (194, 202, 222),
     "brow": (58, 62, 86), "pupil": (24, 26, 38), "lip": (200, 80, 86), "lipD": (86, 30, 36), "tooth": (250, 248, 240),
     "tongue": (255, 118, 136), "leather": (150, 96, 52), "leatherD": (112, 68, 36), "leather2": (182, 128, 76),
-    "cloudD": (44, 48, 74), "cloud": (78, 84, 120), "cloudL": (126, 134, 172),
+    # his storm cloud in the game's slab purples (UITheme.Looks.slab Edge, Wall, Tray; storyboards v3, 2026-12-20)
+    "cloudD": (42, 12, 102), "cloud": (79, 33, 168), "cloudL": (140, 102, 230),
 }
 WHITE = [(236, 238, 246), (244, 245, 250), (250, 250, 252), (252, 252, 252)]
 

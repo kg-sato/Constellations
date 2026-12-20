@@ -6,10 +6,12 @@ ReplicatedStorage.Assets.Cutscene.<Name>:
              src/client/Pets/CutsceneArt.luau reads), anchor Attachments (Face, Mouth, Jar1..3) on Root
   WindJar    the clay jar; its cracks unlit (SmoothPlastic, dark) until the game lights them; the model "Shards"
              (WindJarShards.glb, hidden) inside it; attribute "Jar" (crack stages, rarity colours, note)
+  StormCloud the little storm cloud that holds a stolen pet (storyboards v3, 2026-12-20; tools/art/storm_cloud.py):
+             its puffs, the Core glow (white until the game colours it), attribute "Cloud" (palette, anchors, window)
   CrashSite  the island; attribute "Dressing" (dressing table per section, roles, marble, note), section 1 applied,
              Root at the ground under the pile so Model:PivotTo(the set CFrame) places it
 
-  python tools/cutscene_swap.py [Aeolus WindJar CrashSite]   (none = all)   --no-upload reuses the last logged asset id,
+  python tools/cutscene_swap.py [Aeolus WindJar StormCloud CrashSite]   (none = all)   --no-upload reuses the last logged asset id,
                                                              --upload-only uploads and logs without touching Studio
 
 Same contract as the pets (tools/stud_pets_swap.py): an invisible 1x1x1 Root (PrimaryPart), one anchored MeshPart per
@@ -23,7 +25,7 @@ import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "Cutscene"
-ORDER = ["Aeolus", "WindJar", "WindJarShards", "CrashSite"]   # the shards go into WindJar, so after it
+ORDER = ["Aeolus", "WindJar", "WindJarShards", "StormCloud", "CrashSite"]   # the shards go into WindJar, so after it
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")
@@ -169,6 +171,8 @@ def spec(name, info):
         s["unlit"], s["unlit_color"] = info["crack_stages"], info["unlit_crack"]
         s["attrs"] = {"Jar": json.dumps({k: info[k] for k in ("crack_stages", "unlit_crack", "rarity_colors", "anchors",
                                                               "note")})}
+    elif name == "StormCloud":
+        s["attrs"] = {"Cloud": json.dumps({k: info[k] for k in ("palette", "rarity_colors", "anchors", "window", "note")})}
     elif name == "WindJarShards":
         s["into"] = "WindJar"
     elif name == "CrashSite":
