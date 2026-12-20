@@ -1052,9 +1052,10 @@ local function startDive()
 	diveP0 = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
 	diveV0 = CorridorMath.DIR * speedNow
 	landed = false
-	-- board v2-01: the wings sputter and a storm rumbles up behind before Aeolus looms out of it
+	-- board v3-01: out of stamina, the wings sputter and give one weak beat; the storm only comes with the thunder after
+	-- the wild pets fly in (WakeReveal)
 	State.PlaySfx("StaminaSputter")
-	State.PlaySfx("StormGust", { Volume = 0.3, Pitch = 0.6 })
+	State.PlaySfx("WingFlap", { Volume = 0.3, Pitch = 0.8 })
 end
 
 endFlight = function(reason: string)

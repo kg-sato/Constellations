@@ -336,14 +336,15 @@ function PetGachaServer.NewOffer(runId: string, zone: number, rolled: { any }, m
 	}
 end
 
--- All the client may know while the offer is open: each jar's pet species and size, and its rarity tier. Every table
+-- All the client may know while the offer is open: each storm cloud's pet species and size, and its rarity tier. Every table
 -- here is new and every field is copied by name, so nothing else of a candidate (rarity name, variant, odds) can ride
 -- along to a client that reads its memory; gate0 checks the keys and the values.
 function PetGachaServer.MaskOffer(offer: Offer): Info
 	local slots = {}
 	for i, c in offer.Candidates do
-		-- 2026-12-19 (the after-fall remake's "honest glow"): each wind jar's cracks glow in its pet's real rarity colour,
-		-- so the tier rides along; the "1 in N" teaser is gone. Day 21's species stays for the jar's muffled pet.
+		-- 2026-12-19 (the after-fall remake's "honest glow"; storm clouds since 2026-12-20): each cloud's lightning and
+		-- glow show its pet's real rarity colour, so the tier rides along; the "1 in N" teaser is gone. Day 21's species
+		-- stays for the pet's black shape inside the cloud.
 		local rar = PetsConfig.Rarities[c.Rarity] or PetsConfig.Rarities.Common
 		slots[i] = { Slot = i, SpeciesId = c.SpeciesId, SizeTier = c.SizeTier, Scale = c.Scale, Tier = rar.Tier }
 	end

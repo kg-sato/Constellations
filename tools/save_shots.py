@@ -4,18 +4,20 @@ screen_capture allows. Holds qa/.play_lock while Play runs, so parallel workers 
     python tools/save_shots.py [tag] [slot] [device label] [offset]     (default: d22_save, 2, pc_16x9, 0)
 Writes qa/<tag>/sNN_<seconds>.png, prints one line per frame, then the session's warnings and errors.
 
-2026-12-19 (the after-fall remake against the storyboards qa/canvas/10-motion-storyboards/v2-*):
+2026-12-19 (the after-fall remake against the storyboards qa/canvas/10-motion-storyboards/v2-*), 2026-12-20 the storm
+clouds (v3-*, the sheets and timings v6):
     python tools/save_shots.py beats [device label] [film 0|1]          (default: pc_16x9, 1)
     python tools/save_shots.py resheet [device label]                    the sheets again from the last run's clips
-One Play session. The new save's first (tutorial) landing is a real flight, played out with a double-click on jar 1;
+One Play session. The new save's first (tutorial) landing is a real flight, played out with a double-click on cloud 1;
 its marks time the storm from FlightClient's own stall. Then QAReveal landings (WakeReveal's taps through QARescueTap,
 the server's results through QARescueResult): a first landing filmed whole in two clips (video_capture stops at 30 s;
-the Epic jar's uncork, a call-back, NEW BEST, the tailwind home), a Legendary fake-out, a fuse that runs out (the
-Timeout result uncorks its top jar), a repeat landing skipped where it may be, and one under Reduced Motion. UIValidate
-runs on RescueUI at the pick, the facts, CALL THEM BACK and the greeting. The sheets are placed by the clips' own cuts
-(ffmpeg scene detection) and go to qa/canvas/1-rescue-loop/v5-<name>[-<device>].jpg with their canvas cards (.json);
-each beat against its board time (ok within 0.05 s) goes to qa/save_beats/v5-beat-timing-<device>.json. Prints the marks
-and the session's warnings and errors; everything also lands in qa/save_beats_<device>.json."""
+the wild pets, the storm, the clue, the pick, the Epic cloud's clear, a call-back, NEW BEST, the tailwind home), a
+Legendary fake-out and a fuse that runs out (the Timeout result clears its top cloud), each filmed with its storm, a
+repeat landing skipped where it may be, and one under Reduced Motion with a swipe by hand. UIValidate runs on RescueUI at
+the pick, the facts, CALL THEM BACK and the greeting. The sheets are placed by the clips' own cuts (ffmpeg scene
+detection) and go to qa/canvas/1-rescue-loop/v6-<name>[-<device>].jpg with their canvas cards (.json); each beat against
+its board time (ok within 0.05 s) goes to qa/save_beats/v6-beat-timing-<device>.json. Prints the marks and the session's
+warnings and errors; everything also lands in qa/save_beats_<device>.json."""
 import json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep, review_play  # noqa: E402
@@ -38,7 +40,7 @@ FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
 
 FIND = ("local m = game:GetService('Players').LocalPlayer:GetAttribute('QARevealMarks') "
-        "return if type(m) == 'string' and string.find(' ' .. m, ' pick=', 1, true) then 'yes' else 'no'")  # the jars' pick has begun
+        "return if type(m) == 'string' and string.find(' ' .. m, ' pick=', 1, true) then 'yes' else 'no'")  # the clouds' pick has begun
 # the plugin thread may not send mouse input (VirtualInputManager needs RobloxScript), so the double click goes through
 # the QA seam: CutsceneClient QARescueTap "double:n" -> WakeReveal.QATap -> OnTap(n) + OnDouble(n), the same path a click takes
 DOUBLE = ("local p = game:GetService('Players').LocalPlayer p:SetAttribute('QARescueTap', '') "
@@ -89,15 +91,15 @@ def main():
         LOCK.rmdir()
 
 
-# 2026-12-19, the after-fall remake (storyboards qa/canvas/10-motion-storyboards/v2-*) -------------------------------------
-# the jars of a QA landing: (species, rarity, tier, 1 in N)
-JARS = [("SkyChick", "Common", 1, 9.5), ("CloudPuppy", "Rare", 3, 64), ("GoldenRobin", "Epic", 4, 280)]
+# 2026-12-19, the after-fall remake (storyboards qa/canvas/10-motion-storyboards/v2-*, v3-* since 2026-12-20) ----------
+# the clouds of a QA landing: (species, rarity, tier, 1 in N)
+CLOUDS = [("SkyChick", "Common", 1, 9.5), ("CloudPuppy", "Rare", 3, 64), ("GoldenRobin", "Epic", 4, 280)]
 LEGEND = [("SkyChick", "Common", 1, 9.5), ("BalloonPiglet", "Legendary", 5, 1000), ("CloudPuppy", "Rare", 3, 64)]
 SMALL = [("SkyChick", "Common", 1, 9.5), ("CloverLadybug", "Common", 1, 8), ("WindBunny", "Uncommon", 2, 18)]
 
 
-def landing_json(run, landing, expires, jars):
-    slots = [{"Slot": i + 1, "SizeTier": "Normal", "Scale": 1, "Tier": t, "SpeciesId": sp} for i, (sp, _, t, _) in enumerate(jars)]
+def landing_json(run, landing, expires, clouds):
+    slots = [{"Slot": i + 1, "SizeTier": "Normal", "Scale": 1, "Tier": t, "SpeciesId": sp} for i, (sp, _, t, _) in enumerate(clouds)]
     pl = {"FinalS": 2000, "ZoneId": 1, "RolledPets": [], "NewIndexIds": [], "Breakthrough": None,
           "Rewards": {"Stardust": 120, "WingPower": 5, "PrevBest": 1500},
           "Offer": {"Phase": "Offer", "RunId": run, "MaxPicks": 1, "SaveAllOffered": True, "Tutorial": False,
@@ -111,16 +113,16 @@ def rpet(saved, sp, rar, one_in):
             "Guaranteed": False}
 
 
-def result_code(run, saved, how="Pick", jars=JARS):
+def result_code(run, saved, how="Pick", clouds=CLOUDS):
     msg = json.dumps({"Phase": "Result", "RunId": run, "Saved": saved, "How": how, "NewIds": [],
-                      "Pets": [rpet(i + 1 in saved, sp, rar, n) for i, (sp, rar, _, n) in enumerate(jars)]}).replace("'", "\\'")
+                      "Pets": [rpet(i + 1 in saved, sp, rar, n) for i, (sp, rar, _, n) in enumerate(clouds)]}).replace("'", "\\'")
     return f"p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{msg}') "
 
 
-def start_code(run, landing=1, expires=40, jars=JARS, fake=False):
+def start_code(run, landing=1, expires=40, clouds=CLOUDS, fake=False):
     return (f"p:SetAttribute('QA_FakeOut', {'true' if fake else 'false'}) p:SetAttribute('QA_RevealDelay', 0) "
             "p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) "
-            f"p:SetAttribute('QAReveal', '{landing_json(run, landing, expires, jars)}') ")
+            f"p:SetAttribute('QAReveal', '{landing_json(run, landing, expires, clouds)}') ")
 
 
 # the MCP round trip takes 1 to 8 s while Studio films, so each beat's taps run in one Luau chunk on the client's own
@@ -139,19 +141,23 @@ STATE = ("local function state() local hidden, pets, bar = 0, 0, '' for _, d in 
          "local g = p.PlayerGui:FindFirstChild('RescueUI') if g then for _, c in g:GetChildren() do bar ..= c.Name .. ' ' end end "
          "return string.format('revealPets=%d hiddenPets=%d hiddenBody=%d rescueUI=[%s]', n, pets, hidden, bar) end ")
 REDUCED = "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = %s }) task.wait(1.5) return 1"
-# the boards' beats in seconds from each part's first mark (WakeReveal's B and planFor: the storm's are the board's - 0.3,
-# the 0.3 s stall before Aeolus looms)
-STORM = ("looms", {"looms": 0, "puff": 0.7, "blow": 1.1, "jarsFall": 1.45, "wingsFail": 1.9, "flail": 2.5, "grabMiss": 3.2,
-                   "siteRush": 3.8, "bellyFlop": 4.4, "impact": 4.75, "sitUp": 5.9, "listen": 6.7, "gaze": 7.2, "pick": 8.4})
+# the boards' beats in seconds from each part's first mark (WakeReveal's B and planFor; v3-index.md): the storm's from the
+# wild pets (board 0.5 s: the scene's clock is the board's - 0.3, FlightClient's stall), the pick's from the tap
+STORM = ("pets", {"pets": 0, "thunder": 0.9, "looms": 1.5, "suck": 2.3, "swallow": 3.1, "chase": 3.8, "puff": 4.5, "blow": 4.95,
+                  "fall": 5.35, "grabMiss": 6.25, "crash": 6.9, "impact": 7.2, "thuds": 7.4, "sitUp": 8.2, "listen": 8.9, "clue": 9.5,
+                  "flares": 10.5, "hover": 11.5, "pick": 12.3})
 PLAN = {
-    "uncork-common": ("uncork", {"tug1": 0, "pop": 0.6, "spout": 0.9, "name": 1.4, "odds": 1.8, "slam": 2.04, "size": 2.2, "factsIn": 2.5}),
-    "uncork-epic": ("uncork", {"tug1": 0, "tug2": 0.5, "hold": 1.1, "pop": 1.7, "spout": 2.05, "name": 2.8, "odds": 3.25, "slam": 3.78,
-                               "size": 4.0, "factsIn": 4.4}),
-    "uncork-legendary-fakeout": ("uncork", {"spill": 0, "tug1": 0.6, "fakeClimb": 1.2, "fakeStall": 1.9, "fakeSettle": 2.5, "pop": 2.9,
-                                            "spout": 3.5, "name": 4.4, "odds": 4.9, "slam": 5.55, "size": 5.8, "factsIn": 6.2}),
-    "whisk": ("whisk", {"whiskPop1": 0.12, "whiskPop2": 0.27, "callBack": 1.36, "whiskEnd": 2.2}),
-    "greet": ("greet", {"money": 1.2, "distance": 1.8, "best": 2.47}),
-    "tailwind": ("tailwind", {"wipe": 1.3, "home": 1.6}),
+    "pick": ("tap", {"tap": 0, "toCloud": 0.5, "clear": 1.3}),
+    "clear-common": ("clear", {"clear": 0, "swipe1": 0.45, "pop": 0.54, "freed": 0.75, "name": 1.35, "odds": 1.85, "slam": 2.2, "size": 2.35,
+                               "factsIn": 2.85}),
+    "clear-epic": ("clear", {"clear": 0, "swipe1": 0.45, "swipe2": 0.9, "hold": 1.35, "pop": 1.95, "freed": 2.35, "name": 2.85, "odds": 3.35,
+                             "slam": 3.7, "size": 3.85, "factsIn": 4.35}),
+    "clear-legendary-fakeout": ("clear", {"clear": 0, "swipe1": 0.45, "swipe2": 0.9, "fakeClimb": 1.35, "fakeStall": 2.05, "fakeSettle": 2.55,
+                                          "swipe3": 3.0, "pop": 3.14, "freed": 3.45, "name": 4.15, "odds": 4.65, "slam": 5.1, "size": 5.25,
+                                          "factsIn": 5.75}),
+    "whisk": ("whisk", {"rise": 0.5, "callBack": 1.4, "gone": 2.2, "whiskEnd": 2.8}),
+    "greet": ("greet", {"money": 1.05, "distance": 1.68, "best": 2.19}),
+    "tailwind": ("tailwind", {"launch": 0.6, "wipe": 1.1, "home": 1.6}),
 }
 
 
@@ -205,25 +211,30 @@ def cuts(clip):
     return [float(x) for x in re.findall(r"pts_time:([0-9.]+)", r.stderr)]
 
 
-def offset(clip, m, anchor, partner=None):
-    """Clip seconds minus mark seconds: the clip's first cut is mark `anchor` (with partner, the first cut that has
-    another cut where mark `partner` falls, 0.15 s either way). The MCP round trip runs 1 to 8 s while Studio films, so
-    the clock cannot place it."""
-    if not clip or anchor not in m:
+def offset(clip, m, anchors):
+    """Clip seconds minus mark seconds: of the offsets that put one of the `anchors` marks (the scene's hard cuts) on a
+    cut, the one that puts the most of them on a cut (0.08 s either way), the earliest of equals; None under two. The
+    MCP round trip runs 1 to 8 s while Studio films, so the clock cannot place it, and one pair of marks is not enough
+    (after the clear the cuts come about 3.1 s apart, so whisk and greet also fit pop and whisk)."""
+    keys = [a for a in anchors if a in m]
+    if not clip or not keys:
         return None
     cs = cuts(clip)
-    gap = m[partner] - m[anchor] if partner and partner in m else None
+    best, score = None, 1
     for c in cs:
-        if gap is None or any(abs(d - c - gap) <= 0.15 for d in cs):
-            return c - m[anchor]
-    return None
+        for a in keys:
+            o = c - m[a]
+            n = sum(1 for k in keys if any(abs(d - o - m[k]) <= 0.08 for d in cs))
+            if n > score or (n == score and best is not None and o < best and n > 1):
+                best, score = o, n
+    return best
 
 
 def sheet(clip, name, a, b, title):
     """Frames from a to b seconds of the clip, 24 of them, as a 6 x 4 contact sheet and its canvas card."""
     a = max(0.0, a)
     step = max(0.05, (b - a) / 24)
-    out = CANVAS / f"v5-{name}{'' if LABEL == 'pc_16x9' else '-' + LABEL}.jpg"
+    out = CANVAS / f"v6-{name}{'' if LABEL == 'pc_16x9' else '-' + LABEL}.jpg"
     subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-ss", f"{a:.2f}", "-t", f"{b - a + step:.2f}", "-i", str(clip), "-vf",
                     f"fps={1 / step:.4f},scale=400:-2,tile=6x4", "-frames:v", "1", "-q:v", "4", str(out)], check=False)
     rel = out.relative_to(ROOT).as_posix()
@@ -235,32 +246,37 @@ def sheets(runs, clips):
     """The contact sheets from the clips and their runs' marks; returns each clip's offset."""
     sync = {}
 
-    def cut(key, run, anchor, partner, parts):
+    def cut(key, run, anchors, parts):
         m = runs.get(run, {}).get("marks", {})
-        o = offset(clips.get(key), m, anchor, partner)
+        o = offset(clips.get(key), m, anchors)
         sync[key] = o
         if o is None:
             return
         for name, a, b, title in parts:
             if a in m and b[0] in m:
                 sheet(clips[key], name, o + m[a] - 0.25, o + m[b[0]] + b[1], title)
-    cut("full1", "full", "looms", "puff", [
-        ("01-storm-gust", "looms", ("wingsFail", 0.15), "v5 storm gust: Aeolus looms, puffs, blows; the jars fall"),
-        ("02-icarus-tumble", "wingsFail", ("siteRush", 0.15), "v5 Icarus tumble: the wings fail, flail, the grab misses"),
-        ("03-crash", "siteRush", ("sitUp", 0.15), "v5 crash: the site rushes up, belly flop, the jars land one by one"),
-        ("04-dazed-discover", "sitUp", ("pick", 0.5), "v5 dazed, then discover: sit up, stars, listen, kneel by the jars"),
-        ("05-pick", "pick", ("pick", 3.4), "v5 pick: PICK ONE JAR, hover 1 and 3")])
-    cut("full2", "full", "uncork", "spout", [
-        ("06b-uncork-epic", "uncork", ("factsIn", 0.4), "v5 uncork (Epic): two tugs, held breath, pop, spout, name, odds, size"),
-        ("07-whisk-away", "whisk", ("greet", 0.1), "v5 whisk-away: two corks blow, the pets spiral off, CALL THEM BACK, the catch"),
-        ("08-greet-summary", "greet", ("tailwind", 0.1), "v5 greet: the hug, money, distance, NEW BEST"),
-        ("09-tailwind-home", "tailwind", ("hub", 0.7), "v5 tailwind home: the wind lifts the player, the wipe, the hub")])
-    cut("fake", "fake", "uncork", "spout", [
-        ("06c-uncork-legendary-fakeout", "uncork", ("factsIn", 0.4), "v5 uncork (Legendary, fake-out): gold spill, the glow climbs past and settles, pop, pillar")])
-    cut("timeout", "timeout", "uncork", None, [
-        ("06a-uncork-common", "uncork", ("factsIn", 0.4), "v5 uncork (Common to Uncommon) after the fuse ran out: one tug, pop")])
-    cut("repeat", "repeat", "looms", None, [
-        ("10-repeat-landing", "looms", ("hub", 0.7), "v5 repeat landing: skip to the pick, skip the uncork, the whisk-away plays, skip home")])
+    # the hard cuts the clips are placed by (WakeReveal's look(shot, 0) and its flashes; the cut to the looms shot stays
+    # in the same sky, under ffmpeg's scene score)
+    STORM_CUTS = ["swallow", "chase", "puff", "blow", "fall", "grabMiss", "crash", "sitUp", "clue"]
+    AFTER_CUTS = ["pop", "whisk", "greet", "tailwind"]
+    cut("full1", "full", STORM_CUTS, [
+        ("01-flying", "glide", ("looms", 0.1), "v6 flying: out of stamina, three wild sky pets fly in, thunder, Aeolus rises"),
+        ("02-storm-steals-pets", "looms", ("puff", 0.1), "v6 the storm steals the pets: Aeolus breathes in, the clouds swallow them, the chase"),
+        ("03-knocked-down", "puff", ("crash", 0.1), "v6 knocked down: Aeolus blows, the clouds fall too, the grab at the gold cloud misses"),
+        ("04-clouds-land", "crash", ("clue", 0.1), "v6 crash: into the pile, the clouds thud down one by one, sit up dazed, listen"),
+        ("05-the-clue", "clue", ("pick", 0.3), "v6 the clue: kneel by the clouds, each flares its rarity colour, the gold one hovers"),
+        ("06-pick", "pick", ("pick", 3.4), "v6 pick: up on their feet, the caption, hover 1 and 3")])
+    cut("full2", "full", AFTER_CUTS, [
+        ("07b-clear-epic", "tap", ("factsIn", 0.4), "v6 clear (Epic): the tap, two hops, swipe, backhand, the held push, pop, name, odds, size"),
+        ("08-wind-takes-the-rest", "whisk", ("greet", 0.1), "v6 the wind takes the other two: up and away, CALL THEM BACK, the catch"),
+        ("09-greet-summary", "greet", ("tailwind", 0.1), "v6 greet: the hug, money, distance, NEW BEST"),
+        ("10-tailwind-home", "tailwind", ("hub", 0.7), "v6 tailwind home: crouch, launch, the wipe, the hub")])
+    cut("fake", "fake", STORM_CUTS, [
+        ("07c-clear-legendary-fakeout", "tap", ("factsIn", 0.4), "v6 clear (Legendary, fake-out): two swipes, the cloud swells and climbs, the shield, it settles, the last swipe, pillar")])
+    cut("timeout", "timeout", STORM_CUTS, [
+        ("07a-clear-common", "toCloud", ("factsIn", 0.4), "v6 clear (Common to Uncommon) after the fuse ran out: to the cloud, one swipe, freed")])
+    cut("repeat", "repeat", ["start", "skipStorm", "skipClear", "whisk", "greet"], [
+        ("11-repeat-landing", "glide", ("hub", 0.7), "v6 repeat landing: skip to the pick, skip the clear, the wind takes the rest, skip home")])
     print("sync", sync, flush=True)
     return sync
 
@@ -343,8 +359,8 @@ def beats():
         time.sleep(2)
 
         # 1. the whole of a first landing (Landing 1) in two clips (video_capture stops at 30 s): the storm to the pick
-        # with two hovers, then the double-click on the Epic jar, its uncork, the whisk-away with CALL THEM BACK and a
-        # call-back (QARescueResult How "CallBack"), the greeting with NEW BEST and the tailwind home
+        # with two hovers, then the double-click on the Epic cloud, its clear, the wind taking the other two with CALL
+        # THEM BACK and a call-back (QARescueResult How "CallBack"), the greeting with NEW BEST and the tailwind home
         film()
         v1 = client(HELP + start_code("qa-full") + "if not waitFor('pick', 40) then return 'no pick' end "
                     "task.wait(0.8) tap('hover:1') task.wait(0.9) tap('hover:3') task.wait(0.5) local v = validate() "
@@ -359,51 +375,53 @@ def beats():
                     "waitFor('best', 8) task.wait(0.3) local vg = validate() waitFor('hub', 15) task.wait(0.8) "
                     "return 'pick: " + v1.replace("'", "") + " || facts: ' .. vf .. ' || callBack: ' .. vc .. ' || after the catch: ' .. st .. ' || greet: ' .. vg")
         film("full2")
-        keep("full", v2, {"storm": STORM, "uncork-epic": PLAN["uncork-epic"], "whisk": PLAN["whisk"], "greet": PLAN["greet"],
-                          "tailwind": PLAN["tailwind"]})
+        keep("full", v2, {"storm": STORM, "pick": PLAN["pick"], "clear-epic": PLAN["clear-epic"], "whisk": PLAN["whisk"],
+                          "greet": PLAN["greet"], "tailwind": PLAN["tailwind"]})
         time.sleep(1.5)
 
-        # 2. a Legendary jar with the fake-out (QA_FakeOut), on a repeat landing (its storm skipped), filmed from the pick
-        out = client(HELP + start_code("qa-fake", 4, 40, LEGEND, True) + "task.wait(0.6) tap('skip') "
-                     "if not waitFor('pick', 10) then return 'no pick' end task.wait(0.6) return 'pick'")
+        # 2. a Legendary cloud with the fake-out (QA_FakeOut) on a second landing, filmed with its storm in one chunk: the
+        # storm's cuts place the clip, and it stays under video_capture's 30 s
         film()
-        out += " / " + client(HELP + "tap('double:2') task.wait(0.3) " + result_code("qa-fake", [2], jars=LEGEND) +
-                              "if not waitFor('factsIn', 15) then return 'no facts' end task.wait(0.5) return validate()")
+        out = client(HELP + start_code("qa-fake", 2, 40, LEGEND, True) + "if not waitFor('pick', 40) then return 'no pick' end "
+                     "task.wait(0.6) tap('double:2') task.wait(0.3) " + result_code("qa-fake", [2], clouds=LEGEND) +
+                     "if not waitFor('factsIn', 15) then return 'no facts' end task.wait(0.5) return validate()")
         film("fake")
-        keep("fake", out, {"uncork-legendary-fakeout": PLAN["uncork-legendary-fakeout"]})
+        keep("fake", out, {"storm": STORM, "pick": PLAN["pick"], "clear-legendary-fakeout": PLAN["clear-legendary-fakeout"]})
         abort()
         time.sleep(1.5)
 
-        # 3. the fuse runs out with no pick: the server's Timeout result (its top jar, an Uncommon) uncorks by itself
-        out = client(HELP + start_code("qa-timeout", 4, 40, SMALL) + "task.wait(0.6) tap('skip') "
-                     "if not waitFor('pick', 10) then return 'no pick' end task.wait(0.4) return 'pick'")
+        # 3. the fuse runs out with no pick: the server's Timeout result (its top cloud, an Uncommon) clears by itself,
+        # filmed with its storm in one chunk
         film()
-        out += " / " + client(HELP + "task.wait(1.2) " + result_code("qa-timeout", [3], "Timeout", SMALL) +
-                              "if not waitFor('factsIn', 12) then return 'no facts' end task.wait(0.5) "
-                              "return if has('choiceSend') then 'SENT A PICK' else 'no pick sent, uncorked: ' .. tostring(has('uncork'))")
+        out = client(HELP + start_code("qa-timeout", 2, 40, SMALL) + "if not waitFor('pick', 40) then return 'no pick' end "
+                     "task.wait(1.2) " + result_code("qa-timeout", [3], "Timeout", SMALL) +
+                     "if not waitFor('factsIn', 12) then return 'no facts' end task.wait(0.5) "
+                     "return if has('choiceSend') then 'SENT A PICK' else 'no pick sent, cleared: ' .. tostring(has('clear'))")
         film("timeout")
-        keep("timeout", out, {"uncork-common": PLAN["uncork-common"]})
+        keep("timeout", out, {"storm": STORM, "clear-common": PLAN["clear-common"]})
         abort()
         time.sleep(1.5)
 
-        # 4. a repeat landing (Landing 4), filmed: skipped in the storm, the pick, the uncork skipped, the whisk-away
-        # (no skip there), the greeting skipped home
+        # 4. a repeat landing (Landing 4), filmed: skipped in the storm, the pick, the clear skipped, the wind taking the
+        # other two (a tap there does nothing), the greeting skipped home
         film()
         out = client(HELP + start_code("qa-repeat", 4) + "task.wait(1.2) tap('skip') if not waitFor('pick', 10) then return 'no pick' end "
                      "task.wait(1.0) tap('double:1') task.wait(0.2) " + result_code("qa-repeat", [1]) +
-                     "task.wait(1.0) tap('skip') if not waitFor('whisk', 8) then return 'no whisk' end task.wait(0.6) tap('skip') "
+                     "if not waitFor('clear', 5) then return 'no clear' end task.wait(0.6) tap('skip') "
+                     "if not waitFor('whisk', 8) then return 'no whisk' end task.wait(0.6) tap('skip') "
                      "if not waitFor('greet', 8) then return 'no greet' end task.wait(0.6) tap('skip') "
                      "if not waitFor('hub', 8) then return 'no hub' end task.wait(0.8) return 'ok'")
         film("repeat")
-        keep("repeat", out, {"whisk": PLAN["whisk"]})
+        keep("repeat", out, {"pick": PLAN["pick"], "whisk": PLAN["whisk"]})
         time.sleep(1.5)
 
         # 5. Reduced Motion: a whole first landing, unfilmed, its end frame and greeting held 8 s (QA_RevealHold) for
-        # ui_probe on the facts and on the greeting with CALL THEM BACK docked
+        # ui_probe on the facts and on the greeting with CALL THEM BACK docked; one tap picks the Rare cloud, its first
+        # swipe is by hand and the second comes by itself 1.5 s later
         client(REDUCED % "true")
         out = client(HELP + "p:SetAttribute('QA_RevealHold', 8) " + start_code("qa-calm") +
                      "if not waitFor('pick', 40) then return 'no pick' end task.wait(0.8) tap('2') "
-                     "task.wait(0.4) tap('uncork') task.wait(0.3) " + result_code("qa-calm", [2]) +
+                     "if not waitFor('clear', 5) then return 'no clear' end task.wait(0.5) tap('swipe') task.wait(0.3) " + result_code("qa-calm", [2]) +
                      "if not waitFor('factsIn', 20) then return 'no facts' end task.wait(0.6) return 'facts'")
         report["probes"].append(probe("facts (calm)"))
         out += " / " + client(HELP + "if not waitFor('distance', 30) then return 'no greet' end task.wait(0.8) return 'greet'")
@@ -428,7 +446,7 @@ def beats():
                 except Exception as e:  # the sheets come again from resheet
                     print("sheets failed:", e)
             (ROOT / "qa" / f"save_beats_{LABEL}.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
-            (SHOTS / f"v5-beat-timing-{LABEL}.json").write_text(json.dumps(
+            (SHOTS / f"v6-beat-timing-{LABEL}.json").write_text(json.dumps(
                 {k: r.get("timing") for k, r in report["runs"].items()}, indent=1), encoding="utf-8")
 
 

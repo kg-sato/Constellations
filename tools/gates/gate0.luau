@@ -444,8 +444,8 @@ local okAll, err = pcall(function()
 	-- need no Play and no cached require can serve an old copy.
 	local SSS = game:GetService("ServerScriptService")
 	local RC = PetsConfig.Rescue
-	check("rescue: the flag is a boolean; 3 slots, a timer that leaves the pick 30 s after the 8.7 s scene, a call-back window",
-		type(PetsConfig.RescueOffer) == "boolean" and type(RC) == "table" and RC.Slots == 3 and RC.Seconds >= 38.7 and RC.CallBack > 0)
+	check("rescue: the flag is a boolean; 3 slots, a timer that leaves the pick 30 s after the 12.8 s scene, a call-back window",
+		type(PetsConfig.RescueOffer) == "boolean" and type(RC) == "table" and RC.Slots == 3 and RC.Seconds >= 42.8 and RC.CallBack > 0)
 	local saveAll = nil
 	for _, p in ShopConfig.Products do
 		saveAll = if p.Key == "SaveAllThree" then p else saveAll
@@ -498,14 +498,14 @@ local okAll, err = pcall(function()
 					valuesOk = valuesOk and type(v) ~= "table" and (k == "SpeciesId" or v ~= c.SpeciesId) and v ~= c.Rarity and v ~= c.MutMod and v ~= c.OneIn and v ~= c.Chance
 				end
 				sizeOk = sizeOk and slot.SizeTier == c.SizeTier and slot.Scale == PetsConfig.Sizes[c.SizeTier].Scale
-				tierOk = tierOk and slot.Tier == PetsConfig.Rarities[c.Rarity].Tier -- the jar's honest glow
+				tierOk = tierOk and slot.Tier == PetsConfig.Rarities[c.Rarity].Tier -- the cloud's honest lightning
 			end
 		end
 	end
 	check("rescue: a masked offer has only Phase, RunId, MaxPicks, SaveAllOffered, Tutorial, Expires and 3 slots of Slot, SpeciesId, SizeTier, Scale, Tier", keysOk, made .. " pets")
 	check("rescue: a masked offer carries no rarity name, variant, odds or table of the pets (the species only as its own key)", valuesOk)
 	check("rescue: a masked slot shows the pet's real size", sizeOk)
-	check("rescue: a masked slot's Tier is its pet's real rarity tier (the jar's honest glow)", tierOk)
+	check("rescue: a masked slot's Tier is its pet's real rarity tier (the cloud's honest lightning)", tierOk)
 	local tiny = Gacha.NewOffer("t", 1, { { SpeciesId = "?", Rarity = "?", SizeTier = "Normal", MutMod = "None", OneIn = 1.01, Chance = 0.99 },
 		{ SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "Normal", MutMod = "None", OneIn = 2, Chance = 0.5 },
 		{ SpeciesId = "SkyChick", Rarity = "Common", SizeTier = "?", MutMod = "?", OneIn = 0 / 0, Chance = 0 } }, 1, false, false)

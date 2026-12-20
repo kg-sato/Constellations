@@ -2182,7 +2182,7 @@ function M.Start(_c: any)
 	if RunService:IsStudio() then
 		local lp = localPlayer()
 		-- Day 20 (tools/rescue_probe.py): QARescueResult = JSON of a PetDropReveal Result, as if the server sent it;
-		-- QARescueTap = "peek:n", "n" or "save" for the running choice (WakeReveal.QATap)
+		-- QARescueTap = "n", "double:n", "hover:n" (or "peek:n"), "swipe" or "skip" for the running choice (WakeReveal.QATap)
 		lp:GetAttributeChangedSignal("QARescueResult"):Connect(function()
 			local raw = lp:GetAttribute("QARescueResult")
 			if type(raw) == "string" and raw ~= "" then

@@ -1,0 +1,711 @@
+--!strict
+-- StormClouds (2026-12-20, storyboards v3: qa/canvas/10-motion-storyboards/v3-01 to v3-11; it replaces WindJars): the
+-- three little storm clouds Aeolus's storm makes round the three stolen pets, one per rescue slot. They form round the
+-- pets in the sky, fall with the player, thud down round the crash and hover a stud up, and are the pick: in each one's
+-- lit hollow sits its pet's black silhouette, and its lightning and glow show the pet's real rarity colour (the server
+-- sends the tier, nothing more), faint at rest and bright under the hover. The pick's timer is the wind: the clouds
+-- strain, wind hisses round them (15 s the hiss, 25 s they hop). A tap picks a cloud, a second tap within DOUBLE seconds
+-- picks it and clears it at once. Then the swipes: each tap or swipe anywhere is one hit (OnHit); the last one blows the
+-- cloud apart and frees the pet. The others never open: the wind takes them.
+-- Set space as WakeSets: origin = the pile the player lands in, -Z away from the camera, +X camera right (the clouds' side).
+--   New(set, slots, places, calm, sfx, pvc?) -> C   places[i] = cloud i's spot on the ground (set space)
+--   C.Place[i], C.Tall[i], C.Mid[i]              where each hovers and how tall it is (studs)
+--   C.Air(i, cf?)       holds cloud i at a world CFrame (the theft, the fall, the wind); nil puts it back on its place
+--   C.Form(i, k)        how much of cloud i is there, 0..1 (the storm gathers it round the pet; 0 = none)
+--   C.Bounce(i)         the landing: a squash, one bounce, then it settles hovering a stud up;  C.Settle(i) at once
+--   C.Awake(on)         input for the pick;  C.OnHover(i?), C.OnTap(i), C.OnDouble(i);  C.ForceHover(i?) (QA)
+--   C.Swipes(on)        input for the clear: every tap or swipe calls C.OnHit()
+--   C.Pressure(p)       0..1 over the pick's fuse;  C.SetPicked(i, on);  C.Hop(i)
+--   C.Strain(i, k)      how hard cloud i shakes;  C.Show(i, color?, bright?) its lightning's and glow's colour, 0..1
+--                       brightness (-1: the pick's own, 0.25 at rest and 1 under the hover)
+--   C.Lift(i, studs)    the fake-out's swell and rise;  C.Dent(i, dir) one swipe's hit (dir +1 / -1: its way)
+--   C.Pop(i, power)     the clear: the puffs fly apart (1 a puff, 2 a purple burst, 3 the big one) and the pet is freed
+--   C.Spout(i)          a small puff of cloud at its foot (setting a pet down);  C.CoreAt(i), C.TopAt(i) world points
+--   C.Step(dt), C.Clear(eye, points, dt), C.Destroy()
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
+local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
+local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
+
+local M = {}
+
+local RGB = Color3.fromRGB
+local WHITE = Color3.new(1, 1, 1)
+local TRACK = RGB(53, 22, 138) -- UITheme.Looks.slab Track: the hollow's dark
+local TRAY = RGB(140, 102, 230) -- slab Tray: the cloud's smoke
+local GOLD = RGB(255, 205, 90)
+local DOUBLE = 0.38 -- seconds between two taps on one cloud that pick and clear it at once (Day 22's double click)
+local HOVER = 1 -- studs a landed cloud hovers over the ground
+local Q = 2 -- the board's cloud unit in studs (storyboard_v3.py R.scloud; tools/art/storm_cloud.py Q * KS)
+local BOLTS = 6 -- lightning slots per cloud (the board shows 2 + 4 x brightness of them)
+local sin, cos, clamp, PI = math.sin, math.cos, math.clamp, math.pi
+
+local function smooth(x: number): number
+	x = clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- a repeatable random 0..1 (the board's rnd)
+local function rnd(n: number): number
+	local x = sin(n * 127.1 + 311.7) * 43758.5453
+	return x - math.floor(x)
+end
+
+-- the rarity a tier stands for (its colour)
+local byTier: { [number]: any } = {}
+for _, r in PetsConfig.Rarities do
+	byTier[r.Tier] = r
+end
+function M.Color(tier: number): Color3
+	local r = byTier[math.floor(tier)] or byTier[1]
+	return if r then r.Color else WHITE
+end
+
+local function still(p: BasePart)
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+end
+
+local function emitter(parent: Instance, image: string?, o: any): ParticleEmitter?
+	if not image then
+		return nil
+	end
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = image
+	e.LightEmission, e.LightInfluence = o.Light or 0.6, 0
+	e.Color = ColorSequence.new(o.Color or WHITE)
+	e.Size = o.Size
+	e.Transparency = o.Alpha
+	e.Lifetime, e.Speed = o.Life, o.Speed
+	e.Rotation, e.RotSpeed = o.Rot or NumberRange.new(0, 360), o.RotSpeed or NumberRange.new(-90, 90)
+	e.SpreadAngle = o.Spread or Vector2.new(180, 180)
+	e.Acceleration = o.Accel or Vector3.zero
+	e.Drag = o.Drag or 0
+	e.EmissionDirection = Enum.NormalId.Top
+	if o.Flipbook then
+		e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	end
+	e.Rate = 0
+	e.Parent = parent
+	return e
+end
+
+-- the pet's black shape for the hollow, fitted to the window (seen height and width), sideways and turned to the front
+local function silhouette(pvc: any, slot: any, art: any, rim: Color3): (Model?, CFrame)
+	if not (pvc and type(pvc.BuildPetModel) == "function" and type(slot.SpeciesId) == "string") then
+		return nil, CFrame.new()
+	end
+	local ok, m = pcall(pvc.BuildPetModel, slot.SpeciesId, 1, "None", true)
+	if not ok or typeof(m) ~= "Instance" or not (m :: Instance):IsA("Model") then
+		return nil, CFrame.new()
+	end
+	local model = m :: Model
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			still(d)
+			d.CastShadow = false
+		end
+	end
+	local _, size = model:GetBoundingBox()
+	local fit = math.min(art.window.Z * 0.95 / math.max(size.Y, 0.1), art.window.X * 0.72 / math.max(size.Z, size.X, 0.1))
+	model:ScaleTo(model:GetScale() * fit)
+	local cf, sz = model:GetBoundingBox()
+	-- from the model's pivot to its bottom centre, so the feet stand on the Socket
+	local foot = model:GetPivot():ToObjectSpace(cf * CFrame.new(0, -sz.Y / 2, 0))
+	pcall(pvc.SetRevealSilhouette, model, true, WHITE:Lerp(rim, 0.5))
+	-- sideways in the hollow (a profile reads the species), turned 35 degrees toward the camera
+	return model, CFrame.Angles(0, math.rad(90 - 35), 0) * foot:Inverse()
+end
+
+function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, sfx: (string, any?) -> (), pvc: any?): any
+	local C: any = { Place = {}, Tall = {}, Mid = {} }
+	local folder = Instance.new("Folder")
+	folder.Name = "RescueStormClouds" -- workspace.SkyCorridor has the flight's own StormClouds
+	local clouds: { any } = {}
+	local clock = 0
+	local awake, swiping = false, false
+	local hovered: number? = nil
+	local forced: number? = nil
+	local pressure = 0
+	local hissOn = false
+	local boltTex = UITheme.asset("vfx_bolt")
+
+	for i, slot in slots do
+		local tier = math.max(1, math.floor(tonumber(slot.Tier) or 1))
+		local art = CutsceneArt.StormCloud()
+		local model = art.model :: Model
+		model.Name = "Cloud" .. i
+		local place = places[i] or Vector3.new(6 + 2 * i, 0, -4 + 4 * i)
+		local color = M.Color(tier)
+		-- the hit box for taps and the hover (the art's parts take no queries)
+		local hit = Instance.new("Part")
+		hit.Name = "Hit"
+		hit.Transparency = 1
+		hit.Size = Vector3.new(art.wide + 0.6, art.tall + 0.8, art.wide * 0.7 + 0.6)
+		still(hit)
+		hit.CastShadow = false
+		hit.CanQuery = true
+		hit:SetAttribute("Slot", i)
+		hit.Parent = model
+		-- the hollow's light, the cloud's smoke for the clear and the spout
+		local core = Instance.new("Part")
+		core.Name = "Glow"
+		core.Transparency, core.Size = 1, Vector3.new(0.2, 0.2, 0.2)
+		still(core)
+		core.CastShadow = false
+		core.Parent = model
+		local light = Instance.new("PointLight")
+		light.Brightness, light.Range, light.Shadows = 0, 7, false
+		light.Parent = core
+		local smoke = emitter(core, UITheme.asset("vfx_smoke_fb") or UITheme.asset("vfx_wisp"), { Color = TRAY, Light = 0.15,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 2.6) }),
+			Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.6, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+			Life = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(5, 10), Drag = 4, Flipbook = true })
+		local sparks = emitter(core, UITheme.asset("vfx_spark") or UITheme.asset("vfx_ember"), { Color = color, Light = 1,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }),
+			Alpha = NumberSequence.new(0), Life = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(6, 14), Drag = 3 })
+		-- the lightning: BOLTS zigzags of 3 beams each, out of the cloud's edge (attachments on one holder at the cloud)
+		local holder = Instance.new("Part")
+		holder.Name = "Bolts"
+		holder.Transparency, holder.Size = 1, Vector3.new(0.2, 0.2, 0.2)
+		still(holder)
+		holder.CastShadow = false
+		holder.Parent = model
+		local bolts = {}
+		if boltTex then
+			for b = 1, BOLTS do
+				local atts: { Attachment } = {}
+				for k = 1, 4 do
+					local a = Instance.new("Attachment")
+					a.Parent = holder
+					atts[k] = a
+				end
+				local beams: { Beam } = {}
+				for k = 1, 3 do
+					local beam = Instance.new("Beam")
+					beam.Attachment0, beam.Attachment1 = atts[k], atts[k + 1]
+					beam.Texture = boltTex
+					beam.TextureMode = Enum.TextureMode.Stretch
+					beam.TextureSpeed = if calm then 0.3 else 2
+					beam.LightEmission, beam.LightInfluence = 1, 0
+					beam.FaceCamera = true
+					beam.Segments = 1
+					beam.Width0, beam.Width1 = 0.22, 0.16
+					beam.Transparency = NumberSequence.new(1)
+					beam.Parent = holder
+					beams[k] = beam
+				end
+				bolts[b] = { atts = atts, beams = beams, cycle = -1, alpha = -1 }
+			end
+		end
+		-- the hover ring on the ground under the cloud
+		local ring = Instance.new("Part")
+		ring.Name = "Ring"
+		ring.Transparency = 1
+		ring.Size = Vector3.new(art.wide * 1.3, 0.05, art.wide * 1.3)
+		still(ring)
+		ring.CastShadow = false
+		local decal: Decal? = nil
+		local ringId = UITheme.asset("vfx_ring_hd") or UITheme.asset("vfx_ring")
+		if ringId then
+			local d = Instance.new("Decal")
+			d.Face = Enum.NormalId.Top
+			d.Texture = ringId
+			d.Transparency = 1
+			d.Parent = ring
+			decal = d
+		end
+		ring.Parent = folder
+		local sil, silOff = silhouette(pvc, slot, art, color)
+		if sil then
+			sil.Parent = model
+		end
+		model.Parent = folder
+		C.Place[i], C.Tall[i], C.Mid[i] = place, art.tall, art.tall * 0.5
+		clouds[i] = {
+			art = art, model = model, tier = tier, color = color, shown = color, bright = -1, place = place, air = nil :: CFrame?,
+			hit = hit, core = core, light = light, smoke = smoke, sparks = sparks, holder = holder, bolts = bolts, ring = ring, decal = decal,
+			sil = sil, silOff = silOff, form = 1, bounceAt = -10, hopAt = -10, tapAt = -10, strain = 0, lift = 0, liftNow = 0,
+			picked = false, popAt = -1, popPower = 1, dentAt = -10, dentDir = 1, phase = (i - 1) * 2.1, crackleAt = 0.5 * i,
+			hoverK = 0, fade = 0, landed = false, pitch = ({ 1, 1, 1.2, 1.2, 1.4, 1.4 })[math.min(tier, 6)] or 1.4,
+		}
+	end
+	folder.Parent = workspace
+
+	local function slotAt(ray: Ray): number?
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { folder }
+		local r = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+		local inst: Instance? = if r then r.Instance else nil
+		while inst and inst ~= folder do
+			local s = inst:GetAttribute("Slot")
+			if type(s) == "number" then
+				return s
+			end
+			inst = inst.Parent
+		end
+		return nil
+	end
+
+	local function crackle(j: any, vol: number)
+		sfx("CloudCrackle", { Volume = vol, Pitch = j.pitch * (0.96 + 0.08 * rnd(clock * 7 + j.phase)), At = j.hit })
+	end
+
+	function C.Air(i: number, cf: CFrame?)
+		local j = clouds[i]
+		if j then
+			j.air = cf
+		end
+	end
+
+	function C.Form(i: number, k: number)
+		local j = clouds[i]
+		if j then
+			j.form = clamp(k, 0, 1)
+		end
+	end
+
+	function C.Bounce(i: number)
+		local j = clouds[i]
+		if j then
+			j.air = nil
+			j.landed = true
+			j.bounceAt = clock
+		end
+	end
+
+	-- on its place at once, hovering (a skipped storm)
+	function C.Settle(i: number)
+		local j = clouds[i]
+		if j then
+			j.air, j.landed, j.form = nil, true, 1
+		end
+	end
+
+	function C.Awake(on: boolean)
+		awake = on
+		if not on then
+			forced = nil
+		end
+	end
+
+	function C.Swipes(on: boolean)
+		swiping = on
+	end
+
+	function C.ForceHover(i: number?)
+		forced = i
+	end
+
+	function C.Pressure(p: number)
+		pressure = clamp(p, 0, 1)
+	end
+
+	function C.SetPicked(i: number, on: boolean)
+		local j = clouds[i]
+		if j then
+			j.picked = on
+			if on then
+				j.hopAt = clock
+			end
+		end
+	end
+
+	function C.Hop(i: number)
+		local j = clouds[i]
+		if j then
+			j.hopAt = clock
+		end
+	end
+
+	function C.Strain(i: number, k: number)
+		local j = clouds[i]
+		if j then
+			j.strain = k
+		end
+	end
+
+	-- the lightning's and glow's colour (the fake-out climbs it to the next tiers' and settles) and brightness 0..1
+	function C.Show(i: number, color: Color3?, bright: number?)
+		local j = clouds[i]
+		if j then
+			j.shown = color or j.color
+			j.bright = bright or -1
+		end
+	end
+
+	function C.Lift(i: number, studs: number)
+		local j = clouds[i]
+		if j then
+			j.lift = studs
+		end
+	end
+
+	-- one swipe's hit: the cloud dents away from the hand, every bolt flashes, a crackle
+	function C.Dent(i: number, dir: number)
+		local j = clouds[i]
+		if j and j.popAt < 0 then
+			j.dentAt, j.dentDir = clock, if dir < 0 then -1 else 1
+			for _, b in j.bolts do
+				b.cycle = -1
+			end
+			local s = j.sparks :: ParticleEmitter?
+			if s and not calm then
+				s:Emit(8)
+			end
+			crackle(j, 0.55)
+		end
+	end
+
+	-- the clear: the puffs fly apart from the middle and fade, smoke bursts, the silhouette goes (the pet is freed)
+	function C.Pop(i: number, power: number)
+		local j = clouds[i]
+		if not j or j.popAt >= 0 then
+			return
+		end
+		j.popAt, j.popPower = clock, power
+		j.strain = 0
+		local s = j.smoke :: ParticleEmitter?
+		if s then
+			s:Emit(if calm then 3 else math.floor(6 + 6 * power))
+		end
+		local sp = j.sparks :: ParticleEmitter?
+		if sp and not calm then
+			sp:Emit(math.floor(10 * power))
+		end
+		if j.sil then
+			j.sil:Destroy()
+			j.sil = nil
+		end
+	end
+
+	function C.Spout(i: number)
+		local j = clouds[i]
+		local s = if j then j.smoke :: ParticleEmitter? else nil
+		if s then
+			s:Emit(if calm then 2 else 6)
+		end
+	end
+
+	local function frameOf(j: any): CFrame
+		return j.model:GetPivot()
+	end
+
+	function C.CoreAt(i: number): Vector3
+		local j = clouds[i]
+		return if j then (frameOf(j) * j.art.anchors.Core) else set.Position
+	end
+
+	function C.TopAt(i: number): Vector3
+		local j = clouds[i]
+		return if j then (frameOf(j) * j.art.anchors.Top) else set.Position
+	end
+
+	-- a cloud's whole picture: its pivot this frame (place or air, bounce, hop, bob, strain, lift)
+	local function pose(j: any): CFrame
+		if j.air then
+			return j.air
+		end
+		local y = if j.landed then HOVER else 0
+		local b = clock - j.bounceAt
+		if b >= 0 and b < 0.12 then -- the thud: down on the grass, squashed
+			y = 0
+		elseif b >= 0.12 and b < 0.55 then -- one bounce, up past its hover and back
+			y = HOVER * smooth((b - 0.12) / 0.2) + 0.55 * sin(PI * (b - 0.12) / 0.43)
+		end
+		local h = clock - j.hopAt
+		if h >= 0 and h < 0.3 then
+			y += 0.7 * sin(PI * h / 0.3)
+		end
+		-- the last seconds of the fuse: the wind lifts them in little hops
+		if pressure > 0.83 and not calm and j.popAt < 0 then
+			y += 0.35 * math.max(0, sin(clock * 9 + j.phase))
+		end
+		if not calm and j.landed then
+			y += 0.08 * sin(clock * 2.2 + j.phase) -- the board's bob
+		end
+		y += j.liftNow
+		local shake = (0.02 + 0.08 * pressure + 0.04 * j.hoverK + 0.12 * j.strain) * (if j.popAt >= 0 then 0 else 1)
+		if calm then
+			shake = 0
+		end
+		local rx = shake * sin(clock * 31 + j.phase)
+		local rz = shake * sin(clock * 37 + 1.7 * j.phase)
+		-- the fronts (the hollows) turn to the camera's side of the pile, a little toward the player
+		local face = set:VectorToWorldSpace(Vector3.new(-0.3, 0, 1))
+		local at = set * (j.place + Vector3.new(0, y, 0))
+		return CFrame.lookAt(at, at + Vector3.new(face.X, 0, face.Z)) * CFrame.Angles(rx, 0, rz)
+	end
+
+	local function setHover(now: number?)
+		if now == hovered then
+			return
+		end
+		hovered = now
+		if now and clouds[now] then
+			sfx("UIClick", { Volume = 0.25, Pitch = 1.3 })
+			crackle(clouds[now], 0.4)
+		end
+		if C.OnHover then
+			C.OnHover(now)
+		end
+	end
+
+	local conn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local kind = input.UserInputType
+		if processed or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then
+			return
+		end
+		if swiping then -- the clear: any tap or swipe is one hit
+			if C.OnHit then
+				C.OnHit()
+			end
+			return
+		end
+		if not awake then
+			return
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local i = slotAt(cam:ScreenPointToRay(input.Position.X, input.Position.Y))
+		local j = if i then clouds[i] else nil
+		if not (i and j) or j.popAt >= 0 then
+			return
+		end
+		-- a second tap on the same cloud within DOUBLE seconds clears it at once (OnDouble); the first one picked it
+		if os.clock() - j.tapAt < DOUBLE and C.OnDouble then
+			j.tapAt = -10
+			C.OnDouble(i)
+			return
+		end
+		j.tapAt = os.clock()
+		if kind == Enum.UserInputType.Touch then -- touch has no hover: the tap leans in too
+			setHover(i)
+		end
+		if C.OnTap then
+			C.OnTap(i)
+		end
+	end)
+
+	-- one bolt: the board's flicker (rate and how long it shows grow with the brightness), a new zigzag each flash
+	local function stepBolt(j: any, b: any, k: number, g: number, col: Color3, cf: CFrame, s: number, mid: number)
+		local rate, vis = 1.3 + 4 * g, 0.2 + 0.55 * g
+		local count = 2 + math.floor(4 * g + 0.5)
+		local seed = rnd(k + 5 + 10 * j.phase) * 9
+		local u = clock * rate + seed
+		local ph = u - math.floor(u)
+		local cycle = math.floor(u)
+		local dent = clock - j.dentAt < 0.25
+		local show = (k <= count and ph < vis) or (dent and k <= 4)
+		local alpha = 0
+		if show and j.form > 0.6 and j.popAt < 0 and not calm then
+			alpha = (0.45 + 0.55 * g) * (1 - 0.5 * ph / vis) * (1 - j.fade)
+			if dent then
+				alpha = math.max(alpha, 1 - (clock - j.dentAt) / 0.25)
+			end
+		end
+		if alpha > 0.02 and (cycle ~= b.cycle or b.cycle < 0) then
+			b.cycle = cycle
+			local a = -PI * 0.95 + rnd(cycle * 17 + k * 3.7 + j.phase) * PI * 1.9
+			local dx, dy = cos(a), -sin(a) -- the board's angle (its y points down)
+			local o = Vector3.new(dx * 0.8 * Q * s, mid + dy * 0.42 * Q * s, -0.45 * s)
+			local len = Q * (0.25 + 0.35 * g) * s
+			local side = Vector3.new(-dy, dx, 0)
+			for n, at in b.atts do
+				local f = (n - 1) / 3
+				local jig = if n == 1 or n == 4 then 0 else (rnd(cycle * 3.1 + n + k) - 0.5) * 0.5 * len
+				at.Position = o + Vector3.new(dx, dy, 0) * len * f + side * jig
+			end
+			for _, beam in b.beams do
+				beam.Color = ColorSequence.new(WHITE:Lerp(col, 0.35), col)
+			end
+		end
+		if math.abs(alpha - b.alpha) > 0.03 then
+			b.alpha = alpha
+			local t = NumberSequence.new(1 - alpha)
+			for _, beam in b.beams do
+				beam.Transparency = t
+			end
+		end
+	end
+
+	function C.Step(dt: number)
+		clock += dt
+		local cam = workspace.CurrentCamera
+		-- the hover: the mouse's ray each frame (a touch hovers what it tapped), or the QA seam's
+		if awake then
+			local now: number? = forced
+			if not now and cam and UserInputService.MouseEnabled and Players.LocalPlayer:GetAttribute("UIModalOpen") ~= true then
+				local m = UserInputService:GetMouseLocation()
+				now = slotAt(cam:ViewportPointToRay(m.X, m.Y))
+			elseif not now and UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+				now = hovered
+			end
+			setHover(now)
+		elseif hovered then
+			setHover(nil)
+		end
+		-- the wind's hiss: from half the fuse on, louder to the end
+		local hiss = if awake then smooth((pressure - 0.5) / 0.5) else 0
+		if hiss > 0.01 then
+			hissOn = true
+			sfx("WindHiss", { Volume = 0.12 + 0.4 * hiss, Pitch = 0.9 + 0.3 * hiss })
+		elseif hissOn then
+			hissOn = false
+			sfx("WindHiss", { Stop = true })
+		end
+		for i, j in clouds do
+			if not j.model.Parent then
+				continue
+			end
+			j.hoverK += ((if hovered == i or j.picked then 1 else 0) - j.hoverK) * math.min(1, dt * 8)
+			j.liftNow += (j.lift - j.liftNow) * math.min(1, dt * 7)
+			local cf = pose(j)
+			j.model.WorldPivot = cf
+			-- the shape: formed (the storm gathers it), swollen (the fake-out), dented (a swipe), squashed (the thud),
+			-- blown apart (the clear)
+			local form = smooth(j.form)
+			local swell = 1 + 0.07 * j.liftNow
+			local d = clock - j.dentAt
+			local dent = if d >= 0 and d < 0.3 then sin(PI * d / 0.3) * (1 - d / 0.3 * 0.4) else 0
+			local b = clock - j.bounceAt
+			local squash = if b >= 0 and b < 0.12 then 1 - b / 0.12 * 0.3 elseif b >= 0.12 and b < 0.3 then 0.7 + 0.3 * smooth((b - 0.12) / 0.18) else 1
+			squash = 1 - (1 - squash) * 0.9 -- 0.73 at the thud's deepest
+			local sx = form * swell * (1 + 0.18 * dent) * (2 - squash)
+			local sy = form * swell * (1 - 0.3 * dent) * squash
+			local skew = CFrame.new(j.dentDir * 0.35 * dent, 0, 0) * CFrame.Angles(0, 0, -j.dentDir * math.rad(8) * dent)
+			local clear = if j.popAt >= 0 then smooth((clock - j.popAt) / (0.3 + 0.08 * j.popPower)) else 0
+			j.fade = clear
+			local mid = j.art.tall * 0.5
+			local pv = cf * skew
+			-- sizes only when the shape changes (a MeshPart resize is not free); the moves in one bulk call
+			local key = string.format("%.3f %.3f %.3f", sx, sy, clear)
+			local resize = key ~= j.shapeKey
+			j.shapeKey = key
+			local parts, cfs = j.parts or {}, j.cfs or {}
+			j.parts, j.cfs = parts, cfs
+			local fadeTo = math.max(clear, j.camFade or 0, 1 - smooth(j.form * 3))
+			for k, e in j.art.puffs do
+				local rp = e.rest.Position
+				local local3 = Vector3.new(rp.X * sx, rp.Y * sy, rp.Z * sx)
+				local out = e.joint - Vector3.new(0, mid, 0)
+				out = if out.Magnitude > 0.05 then out.Unit else Vector3.new(0, 1, 0)
+				local away = out * (clear * Q * 1.3 * (0.8 + 0.4 * j.popPower) + (1 - form) * 2.2)
+				local spin = CFrame.Angles(clear * (1.5 + k % 3), clear * (k % 2 * 2 - 1) * 2, 0)
+				parts[k], cfs[k] = e.p, pv * CFrame.new(local3 + away) * e.rest.Rotation * spin
+				if resize then
+					e.p.Size = e.size * Vector3.new(sx, sy, sx) * (1 - 0.45 * clear)
+				end
+				if e.p.LocalTransparencyModifier ~= fadeTo then
+					e.p.LocalTransparencyModifier = fadeTo
+				end
+			end
+			workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+			-- the hollow's glow: honest colour, dim at rest, bright under the hover; gone with the clear
+			local g = if j.bright >= 0 then j.bright else (0.25 + 0.75 * j.hoverK)
+			g = clamp(g + 0.4 * j.strain, 0, 1)
+			local col = j.shown
+			local ce = j.art.core
+			if ce then
+				local rp = ce.rest.Position
+				ce.p.CFrame = pv * CFrame.new(rp.X * sx, rp.Y * sy, rp.Z * sx) * ce.rest.Rotation
+				if resize then
+					ce.p.Size = ce.size * Vector3.new(sx, sy, sx)
+				end
+				local light = WHITE:Lerp(col, 0.55)
+				ce.p.Color = TRACK:Lerp(light, 0.35 + 0.65 * g)
+				ce.p.Material = Enum.Material.Neon
+				ce.p.LocalTransparencyModifier = math.max(smooth(clear * 2.5), j.camFade or 0, 1 - smooth(j.form * 2 - 0.5))
+			end
+			local corePos = pv * Vector3.new(j.art.anchors.Core.X * sx, j.art.anchors.Core.Y * sy, j.art.anchors.Core.Z * sx)
+			j.core.CFrame = CFrame.new(corePos)
+			j.light.Color = col
+			j.light.Brightness = (0.3 + 1.8 * g) * (1 - clear) * form
+			j.light.Range = 5 + 4 * j.hoverK + 3 * j.strain
+			-- the pet in the hollow: its black shape with a light rim, wriggling a little
+			if j.sil then
+				local s = j.art.anchors.Socket
+				local wig = if calm then 0 else 0.06
+				local seat = pv * CFrame.new(s.X * sx + sin(clock * 3.1 + j.phase) * wig, s.Y * sy + math.abs(sin(clock * 4.3 + j.phase)) * wig, s.Z * sx)
+				j.sil:PivotTo(seat * j.silOff)
+				local show = form > 0.7 and (j.camFade or 0) < 0.5
+				if (j.silShown == nil) or j.silShown ~= show then
+					j.silShown = show
+					for _, dd in j.sil:GetDescendants() do
+						if dd:IsA("BasePart") then
+							dd.LocalTransparencyModifier = if show then 0 else 1
+						elseif dd:IsA("Highlight") then
+							dd.Enabled = show
+						end
+					end
+				end
+			end
+			-- the lightning
+			j.holder.CFrame = pv
+			for k, bo in j.bolts do
+				stepBolt(j, bo, k, g, col, pv, math.max(sx, 0.3), mid * sy)
+			end
+			local sp = j.sparks :: ParticleEmitter?
+			if sp then
+				sp.Color = ColorSequence.new(WHITE:Lerp(col, 0.4), col)
+			end
+			-- the ring under a hovered or picked cloud: white and pulsing, gold and tight once picked
+			local ring = j.ring :: BasePart
+			ring.CFrame = set * CFrame.new(j.place + Vector3.new(0, 0.06, 0))
+			local dc = j.decal :: Decal?
+			if dc then
+				local show = if j.air == nil and j.landed and j.popAt < 0 then math.max(j.hoverK, if j.picked then 1 else 0) else 0
+				dc.Color3 = if j.picked then GOLD else WHITE
+				dc.Transparency = 1 - show * (if j.picked then 0.95 else 0.55 + 0.25 * sin(clock * 6))
+				local w = j.art.wide * (if j.picked then 1.05 else 1.3)
+				ring.Size = Vector3.new(w, 0.05, w)
+			end
+			-- a soft crackle now and then while they wait; quicker under the wind
+			if awake and not calm and j.popAt < 0 and clock >= j.crackleAt then
+				j.crackleAt = clock + 2.8 - 1.8 * pressure + 0.6 * ((i * 0.61 + clock) % 1)
+				crackle(j, 0.14 + 0.22 * pressure + 0.2 * j.hoverK)
+			end
+		end
+	end
+
+	-- a cloud between the camera and whoever it looks at fades out of the way (WakeSets.Clear does the props)
+	function C.Clear(eye: Vector3, points: { Vector3 }, dt: number)
+		for _, j in clouds do
+			if not j.model.Parent or j.air then
+				continue
+			end
+			local centre = (j.model:GetPivot() * CFrame.new(0, j.art.tall * 0.5, 0)).Position
+			local r = 0.5 * math.max(j.art.tall, j.art.wide)
+			local hit = (eye - centre).Magnitude < r + 1.5
+			for _, q in points do
+				if hit then
+					break
+				end
+				if (q - centre).Magnitude > r + 0.5 then
+					local d = q - eye
+					local u = math.clamp((centre - eye):Dot(d) / math.max(d:Dot(d), 1e-6), 0, 0.92)
+					hit = (eye + d * u - centre).Magnitude < r
+				end
+			end
+			j.camFade = clamp((j.camFade or 0) + (if hit then dt else -dt) * 6, 0, 0.8)
+		end
+	end
+
+	function C.Destroy()
+		conn:Disconnect()
+		if hissOn then
+			sfx("WindHiss", { Stop = true })
+		end
+		folder:Destroy()
+	end
+
+	return C
+end
+
+return M

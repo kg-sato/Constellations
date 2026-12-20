@@ -945,6 +945,47 @@ function M.SetRevealPose(model: Model, pose: string, seconds: number?, leanDeg: 
 	end
 end
 
+-- 2026-12-20 (the storm clouds' wild sky pets, WakeReveal): a walking reveal pet up in the air (its fly, float or
+-- gallop gait, no shadow blob under it) or back on the ground
+function M.SetRevealAir(model: Model, on: boolean)
+	local p = popOf(model)
+	if p and p.rig then
+		p.rig.gait.air = if on then 1 else 0
+		local blob = p.blob
+		if blob then
+			blob.Transparency = if on then 1 else 0.6
+		end
+	end
+end
+
+-- 2026-12-20 (the storm clouds' wild sky pets, WakeReveal): one reveal pet gone before the rest, with its blob and style
+function M.RemoveRevealPet(model: Model)
+	for i, p in pops do
+		if p.model == model then
+			table.remove(pops, i)
+			local blob = p.blob
+			if blob then
+				local k = table.find(revealModels, blob :: any)
+				if k then
+					table.remove(revealModels, k)
+				end
+				blob:Destroy()
+			end
+			break
+		end
+	end
+	local st = popStyles[model]
+	if st then
+		st:Destroy()
+		popStyles[model] = nil
+	end
+	local k = table.find(revealModels, model)
+	if k then
+		table.remove(revealModels, k)
+	end
+	model:Destroy()
+end
+
 function M.SetRevealLook(model: Model, target: Vector3?)
 	local p = popOf(model)
 	if p then

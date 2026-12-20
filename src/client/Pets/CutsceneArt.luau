@@ -1,11 +1,13 @@
 --!strict
 -- CutsceneArt (2026-12-19, the after-fall remake): the ONE loader of the scene's three models. Each comes from
 -- ReplicatedStorage.Assets.Cutscene.<Name> once tools/cutscene_swap.py has installed the art (tools/art/aeolus.py,
--- wind_jar.py, crash_site.py: anchored parts with JointParent attributes and a "Joint" attachment at each hinge, the
+-- storm_cloud.py, crash_site.py: anchored parts with JointParent attributes and a "Joint" attachment at each hinge, the
 -- pet contract), and until then from a simple stand-in built here with the same part names and joints, so swapping the
 -- art changes nothing else.
 --   Aeolus()          the storm god on his cloud: { model, real, Place(cf), Pose(name, secs), Step(dt), Anchor(name), Destroy() }
---   Jar(color)        a clay wind jar: { model, real, body, cork, glows, eyes, tall, wide, Destroy() } (pivot = bottom centre)
+--   StormCloud()      a little storm cloud (2026-12-20, storyboards v3; it took the wind jar's place): { model, real,
+--                     puffs = { { p, rest, size, joint } }, core, anchors = { Socket, Core, Mouth, Top }, tall, wide,
+--                     window = Vector3(width, height, height seen over the lips), Destroy() } (pivot = bottom centre)
 --   CrashSite(zone)   the crash site, pivot = its Root (the ground under the pile): (model, real). The art is the whole
 --                     island, dressed for the section; the stand-in is a ring of broken marble columns (WakeSets adds the
 --                     pile and keeps the Day 9 isle under it).
@@ -100,7 +102,7 @@ end
 local function standInAeolus(): Model
 	local m = Instance.new("Model")
 	m.Name = "Aeolus"
-	local cloudD, cloud, cloudL = RGB(44, 48, 74), RGB(78, 84, 120), RGB(126, 134, 172)
+	local cloudD, cloud, cloudL = RGB(42, 12, 102), RGB(79, 33, 168), RGB(140, 102, 230) -- UITheme.Looks.slab Edge, Wall, Tray
 	local skin, robe, gold, hair, beard = RGB(241, 201, 165), RGB(84, 104, 178), RGB(255, 192, 36), RGB(178, 186, 206), RGB(222, 228, 240)
 	for i, b in { { -16, 6, 0, 16 }, { -6, 8, 2, 18 }, { 6, 8, 1, 18 }, { 16, 6, -1, 15 }, { -24, 4, 2, 11 }, { 24, 4, 1, 11 }, { 0, 4, -6, 14 }, { -10, 3, 7, 12 }, { 10, 3, 7, 12 } } do
 		piece(m, "Cloud", Vector3.one * b[4], CFrame.new(b[1], b[2] + b[4] * 0.25, b[3]), if i % 3 == 0 then cloudL elseif i % 2 == 0 then cloud else cloudD, Enum.PartType.Ball)
@@ -335,71 +337,86 @@ function M.Aeolus(): any
 	return A
 end
 
--- a clay wind jar, about 3.4 studs tall: a round belly, a neck tied with a cord, a cork; glowing cracks on the belly
--- (Kind "glow", tinted by WindJars) and two little eyes that blink inside the biggest crack
-local function standInJar(): Model
+-- an attribute's JSON (the art's anchors and notes), nil when missing or broken
+local function jsonAttr(m: Instance, name: string): any
+	local s = m:GetAttribute(name)
+	if type(s) ~= "string" then
+		return nil
+	end
+	local ok, v = pcall(HttpService.JSONDecode, HttpService, s)
+	return if ok then v else nil
+end
+
+-- the storm cloud's stand-in (tools/art/storm_cloud.py's shape in balls): about 3.7 studs wide, 2.2 tall, a lit disc
+-- in a front hollow; the same part names as the art (Body, Puff2.., Core)
+local CLOUD_ANCHORS: { [string]: Vector3 } = { Socket = Vector3.new(0, 0.37, -0.39), Core = Vector3.new(0, 1.18, -0.665),
+	Mouth = Vector3.new(0, 1.18, -1.015), Top = Vector3.new(0, 2.28, -0.115) }
+local function standInCloud(): Model
 	local m = Instance.new("Model")
-	m.Name = "WindJar"
-	local clay, clayD, cord = RGB(206, 120, 74), RGB(168, 92, 56), RGB(236, 214, 160)
-	local body = piece(m, "Body", Vector3.new(2.8, 2.6, 2.8), CFrame.new(0, 1.35, 0), clay, Enum.PartType.Ball)
-	body.Name = "Body"
-	piece(m, "Body", Vector3.new(2.1, 0.5, 2.1), CFrame.new(0, 0.25, 0), clayD) -- the foot
-	piece(m, "Body", Vector3.new(1.3, 0.9, 1.3), CFrame.new(0, 2.85, 0) * CFrame.Angles(0, 0, rad(90)), clay, Enum.PartType.Cylinder) -- the neck
-	piece(m, "Body", Vector3.new(0.35, 1.6, 1.6), CFrame.new(0, 3.35, 0) * CFrame.Angles(0, 0, rad(90)), clayD, Enum.PartType.Cylinder) -- the lip
-	piece(m, "Body", Vector3.new(0.22, 1.45, 1.45), CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0, rad(90)), cord, Enum.PartType.Cylinder) -- the cord
-	for i, c in { { 0.35, 1.6, -1.38, 0.9, 10 }, { -0.75, 1.2, -1.2, 0.7, -35 }, { 1.0, 1.05, -0.95, 0.6, 55 }, { -1.2, 1.55, 0.6, 0.65, 70 } } do
-		local g = piece(m, "Glow", Vector3.new(0.14, c[4], 0.12), CFrame.lookAt(Vector3.new(c[1], c[2], c[3]), Vector3.new(0, c[2], 0)) * CFrame.Angles(0, 0, rad(c[5])), RGB(255, 255, 255), nil, Enum.Material.Neon)
-		g.Name = "Crack" .. i
-		g:SetAttribute("Kind", "glow")
+	m.Name = "StormCloud"
+	local wall, tray = RGB(79, 33, 168), RGB(140, 102, 230)
+	for i, b in { { 0, 1.7, -0.1, 1.5 }, { 1.24, 1.0, -0.1, 1.2 }, { 0.72, 1.5, -0.1, 1.4 }, { -0.72, 1.5, -0.1, 1.4 }, { -1.24, 1.0, -0.1, 1.2 },
+		{ 0.64, 0.75, -0.1, 1.3 }, { -0.64, 0.75, -0.1, 1.3 }, { 0, 0.6, 0.6, 1.6 }, { 0, 1.4, 0.7, 1.7 }, { 0.6, 0.35, -0.75, 0.6 }, { -0.6, 0.35, -0.75, 0.6 } } do
+		local p = piece(m, if i == 1 then "Body" else "Puff" .. i, Vector3.one * b[4], CFrame.new(b[1], b[2], b[3]), if b[2] > 1.2 then tray else wall, Enum.PartType.Ball)
+		joint(m, p.Name, Vector3.new(b[1], b[2], b[3]), if i == 1 then nil else "Body")
 	end
-	for _, s in { -1, 1 } do -- the eyes in the front crack
-		local e = piece(m, "Eyes", Vector3.new(0.13, 0.17, 0.08), CFrame.new(0.35 + s * 0.13, 1.72, -1.4), RGB(255, 255, 255), nil, Enum.Material.Neon)
-		e.Name = "Eye"
+	local core = piece(m, "Core", Vector3.new(0.1, 1.5, 2.1), CFrame.new(0, 1.18, -0.62) * CFrame.Angles(0, rad(90), 0), RGB(255, 255, 255), Enum.PartType.Cylinder, Enum.Material.Neon)
+	core:SetAttribute("Kind", "glow")
+	joint(m, "Core", CLOUD_ANCHORS.Core, "Body")
+	local root = piece(m, "Root", Vector3.one * 0.05, CFrame.new(), wall)
+	root.Transparency = 1
+	for k, v in CLOUD_ANCHORS do
+		local a = Instance.new("Attachment")
+		a.Name = k
+		a.Position = v
+		a.Parent = root
 	end
-	local cork = piece(m, "Cork", Vector3.new(0.8, 1.05, 1.05), CFrame.new(0, 3.75, 0) * CFrame.Angles(0, 0, rad(90)), RGB(196, 160, 110), Enum.PartType.Cylinder)
-	cork.Name = "Cork"
-	piece(m, "Cork", Vector3.new(0.3, 0.5, 0.3), CFrame.new(0, 4.3, 0), RGB(150, 116, 74)) -- its knob
 	m.WorldPivot = CFrame.new()
 	return m
 end
 
-function M.Jar(): any
-	local m = art("WindJar")
+function M.StormCloud(): any
+	local m = art("StormCloud")
 	local real = m ~= nil
-	local model = (m or standInJar()) :: Model
-	-- the installed art keeps its burst pieces (the model "Shards", hidden) inside: never part of the jar's box or parts
-	local shards = model:FindFirstChild("Shards")
+	local model = (m or standInCloud()) :: Model
+	local root = model:FindFirstChild("Root") :: BasePart?
+	local pivot = if root then CFrame.new(root.Position) else CFrame.new() -- the Root sits at the bottom centre
+	model.PrimaryPart = nil -- StormClouds moves the pieces itself; the pivot is free
+	model.WorldPivot = pivot
+	local C: any = { model = model, real = real, puffs = {}, anchors = {}, tall = 2.25, wide = 3.6, window = Vector3.new(2.3, 1.64, 1.26) }
+	local box = jsonAttr(model, "Cloud")
+	local win = if type(box) == "table" then box.window else nil
+	if type(win) == "table" and #win >= 3 then
+		C.window = Vector3.new(tonumber(win[1]) or 2.3, tonumber(win[2]) or 1.64, tonumber(win[3]) or 1.26)
+	end
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.99 and not (shards and d:IsDescendantOf(shards)) then
-			local c, h = d.Position, (d.CFrame.RightVector:Abs() * d.Size.X + d.CFrame.UpVector:Abs() * d.Size.Y + d.CFrame.LookVector:Abs() * d.Size.Z) / 2
-			lo, hi = lo:Min(c - h), hi:Max(c + h)
-		end
-	end
-	local size = hi - lo
-	model.WorldPivot = CFrame.new((lo + hi) / 2 - Vector3.new(0, size.Y / 2, 0)) -- bottom centre
-	local J: any = { model = model, real = real, glows = {}, eyes = {}, corkParts = {}, tall = size.Y, wide = math.max(size.X, size.Z), shards = shards }
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and shards and d:IsDescendantOf(shards) then
-			quiet(d)
-		elseif d:IsA("BasePart") then
-			quiet(d)
-			local bone = tostring(d:GetAttribute("Bone") or d:GetAttribute("JointParent") or d.Name)
-			if d:GetAttribute("Kind") == "glow" or string.find(d.Name, "Crack") or string.find(d.Name, "Glow") then
-				table.insert(J.glows, d)
-			elseif string.find(d.Name, "Eye") then
-				table.insert(J.eyes, d)
-			elseif d.Name == "Cork" or bone == "Cork" then
-				table.insert(J.corkParts, d)
+		if d:IsA("BasePart") and d ~= root then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+			local rest = pivot:ToObjectSpace(d.CFrame)
+			local j = d:FindFirstChild("Joint") :: Attachment?
+			local e = { p = d, rest = rest, size = d.Size, joint = if j then pivot:PointToObjectSpace(j.WorldPosition) else rest.Position }
+			if d.Name == "Core" or d:GetAttribute("Kind") == "glow" then
+				d.CastShadow = false
+				C.core = e
+			else
+				table.insert(C.puffs, e)
+				local h = (d.CFrame.RightVector:Abs() * d.Size.X + d.CFrame.UpVector:Abs() * d.Size.Y + d.CFrame.LookVector:Abs() * d.Size.Z) / 2
+				lo, hi = lo:Min(rest.Position - h), hi:Max(rest.Position + h)
 			end
 		end
 	end
-	J.body = model:FindFirstChild("Body", true) or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
-	J.cork = model:FindFirstChild("Cork", true)
-	function J.Destroy()
+	if #C.puffs > 0 then
+		C.tall, C.wide = hi.Y - math.min(lo.Y, 0), math.max(hi.X - lo.X, hi.Z - lo.Z)
+	end
+	for k, v in CLOUD_ANCHORS do
+		local a = root and root:FindFirstChild(k)
+		C.anchors[k] = if a and a:IsA("Attachment") then pivot:PointToObjectSpace(a.WorldPosition) else v
+	end
+	function C.Destroy()
 		model:Destroy()
 	end
-	return J
+	return C
 end
 
 -- CrashSite.json (2026-12-19, as installed by tools/cutscene_swap.py): anchors in the model's space, and the parts each
@@ -413,14 +430,6 @@ local ROLES: any = { Top = { "Top" }, Rock = { "Rock" }, Trim = { "Trim", "TrimB
 	Cover = { Leaves = { "Leaves1", "Leaves2", "Leaves3" }, Puffs = { "Puffs1", "Puffs2", "Puffs3" }, Grains = { "Grains1", "Grains2", "Grains3" }, Stars = { "Stars1", "Stars2", "Stars3" } },
 	Dress = { "Tufts", "Flowers", "Boulders", "Crystals", "Lamps", "LampGlow" } }
 
-local function jsonAttr(m: Instance, name: string): any
-	local s = m:GetAttribute(name)
-	if type(s) ~= "string" then
-		return nil
-	end
-	local ok, v = pcall(HttpService.JSONDecode, HttpService, s)
-	return if ok then v else nil
-end
 local function vec(t: any): Vector3?
 	return if type(t) == "table" and #t >= 3 then Vector3.new(tonumber(t[1]) or 0, tonumber(t[2]) or 0, tonumber(t[3]) or 0) else nil
 end
@@ -468,7 +477,7 @@ function M.SiteBlocks(real: boolean): { { lo: Vector3, hi: Vector3 } }
 end
 
 local siteAnchors: { [string]: Vector3 } = SITE
--- the installed art's anchors (or, for the stand-in, the 2026-12-19 export's: the stand-in puts its jars there too)
+-- the installed art's anchors (or, for the stand-in, the 2026-12-19 export's; its Jar1..3 marks are no longer used)
 function M.SiteAnchors(real: boolean): { [string]: Vector3 }
 	local from = if real then siteAnchors else SITE
 	local root = from.Root or Vector3.zero
@@ -573,7 +582,7 @@ function M.CrashSite(zone: number?): (Model, boolean)
 	m.Name = "CrashSite"
 	local marble, marbleD, gold = RGB(236, 232, 224), RGB(200, 194, 184), RGB(236, 196, 96)
 	local rng = Random.new(1912)
-	-- behind and beside the pile only: the camera's side (+Z) stays open, and the jars' side (+X) keeps a gap
+	-- behind and beside the pile only: the camera's side (+Z) stays open, and the clouds' side (+X) keeps a gap
 	for i, a in { -150, -125, -100, -75, -50, -25, 0, 30, 150, 175 } do
 		local ang = rad(a - 90)
 		local r = 15 + rng:NextNumber(-1, 1.5)

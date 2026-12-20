@@ -9,10 +9,10 @@
 --   Hide()
 -- 2026-12-19 (the after-fall remake, storyboards v2-03 and v2-04): the set is the hero crash site. The player belly-flops
 -- into a pile of the section's soft cover (leaves, cloud puffs, grains or stars) at the origin, ringed by broken marble
--- columns, and Aeolus's three jars land in an arc on the +X side. With the installed CrashSite art (CutsceneArt) the art
+-- columns, and the three storm clouds (2026-12-20, storyboards v3; the jars before them) land in an arc on the +X side. With the installed CrashSite art (CutsceneArt) the art
 -- is the whole island: the Day 9 isle, the bed and the standing props step aside for it and only the sky rows and the
 -- horizon stay. Until then a stand-in pile and column ring stand on the isle.
---   Site()                     the shown site in set space: { Jars = { 3 x Vector3 }, Land = the pile's top (y), Pick / PickAim
+--   Site()                     the shown site in set space: { Clouds = { 3 x Vector3 }, Land = the pile's top (y), Pick / PickAim
 --                              and Wide / WideAim = the art's camera marks, Cover = 3 colours, Kind = "Leaves" | "Puffs" |
 --                              "Grains" | "Stars", Real = the art is installed, Blocks = its columns and props as boxes }
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -647,14 +647,15 @@ function M.Site(): any
 	local function v(k: string, d: Vector3): Vector3
 		return a[k] or d
 	end
-	-- the pick's layout (v2-05; the 2026-12-19 capture): the jars in a shallow arc in front of the pile, the kneel at its
-	-- left end (WakeReveal's KNEEL) and the camera out past the island's front edge, so the player sits on the left third
-	-- and the three jars stand apart on the right, on PC and phone, clear of the art's columns (CutsceneArt.SiteBlocks).
-	-- The art's Jar1-3 / CamPick marks put the kneel inside the jars' ring and the front columns in the camera's way.
-	-- Jar 3 stays 2.4 studs left of the front right column, so the uncork's two-shot sees all of it (2026-12-19 probe).
-	return { Jars = { Vector3.new(2.0, 0, 6.2), Vector3.new(5.4, 0, 5.6), Vector3.new(8.6, 0, 5.8) },
+	-- the pick's layout (v2-05, the 2026-12-19 capture; v3-06 for the clouds): the clouds in a shallow arc in front of the
+	-- pile, the kneel at its left end (WakeReveal's KNEEL) and the camera out past the island's front edge, so the player
+	-- sits on the left third and the three clouds hover apart on the right, on PC and phone, clear of the art's columns
+	-- (CutsceneArt.SiteBlocks). The art's Jar1-3 / CamPick marks put the kneel inside the ring and the front columns in
+	-- the camera's way. The clouds are 3.7 studs wide (tools/art/storm_cloud.py): 3.8 apart, cloud 3 ending clear of the
+	-- front right column.
+	return { Clouds = { Vector3.new(2.2, 0, 6.2), Vector3.new(6.0, 0, 5.4), Vector3.new(9.8, 0, 5.8) },
 		Land = if crashReal and a.PlayerLand then a.PlayerLand.Y else PILE_TOP,
-		Pick = Vector3.new(3.6, 3.6, 19.5), PickAim = Vector3.new(3.6, 1.4, 6.0),
+		Pick = Vector3.new(4.2, 3.8, 20.0), PickAim = Vector3.new(4.2, 1.8, 6.0),
 		Wide = v("CamWide", Vector3.new(0, 7, 26)), WideAim = v("WideAim", Vector3.new(2, 3, -6)),
 		Cover = COVER[crashId][2], Kind = COVER[crashId][1], Real = crashReal, Blocks = CutsceneArt.SiteBlocks(crashReal) }
 end

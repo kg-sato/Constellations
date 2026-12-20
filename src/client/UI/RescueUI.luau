@@ -1,11 +1,12 @@
 --!strict
--- RescueUI (Day 20, owner: "Fly & Save Pets"; rebuilt 2026-12-19 for the after-fall remake's wind jars, storyboards
--- qa/canvas/10-motion-storyboards/v2-05 to v2-09): the screen text of the jars, one fact per beat, on ScreenGui
--- "RescueUI" (DisplayOrder 52, over RevealUI). Scale-only, as UIValidate wants it.
---   Title(text?, hint?)        "PICK ONE JAR!" slams in at the top (gold gradient, dark outline, soft glow, -3 degrees,
---                              from 220 %); hint = the first landing's pill under it. nil hides both.
---   Uncork(at, onClick, n)     the glossy lime UNCORK! by the hands (screen scale), a pop then a slow pulse; Uncork(nil)
---                              hides it. MoveUncork(at) keeps it on the cork.
+-- RescueUI (Day 20, owner: "Fly & Save Pets"; rebuilt 2026-12-19 for the after-fall remake, storyboards
+-- qa/canvas/10-motion-storyboards/v2-05 to v2-09, and 2026-12-20 for the storm clouds, v3-01 to v3-11): the screen text
+-- of the rescue, one fact per beat, on ScreenGui "RescueUI" (DisplayOrder 52, over RevealUI). Scale-only, as UIValidate
+-- wants it.
+--   Caption(text?)             the beat's one caption (v3): a slab-purple ribbon at the top centre, white text with an
+--                              Edge outline, tilted a little; it pops in, and Caption(nil) slides it up and fades it.
+--                              Shown on every landing (owner, 2026-12-20). It took the place of the pick's title and
+--                              the UNCORK! button (one tap picks, the swipe is the action).
 --   Fact(kind, ...)            the reveal's facts, top right of the two-shot: "name" (pet, rarity) the name and its tier
 --                              chip; "odds" (n, seconds, onTick) the "1 in N" counting up, then its slam; "size" (word)
 --                              the size chip. HideFacts().
@@ -46,7 +47,7 @@ local function screen(): ScreenGui
 	end
 	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "RescueUI", 52)
 	gui = g
-	-- Day 22: an open menu (Shop, Pets...) covers the jars' text instead of the text drawing over it
+	-- Day 22: an open menu (Shop, Pets...) covers the rescue's text instead of the text drawing over it
 	local lp = Players.LocalPlayer
 	local function modal()
 		g.Enabled = lp:GetAttribute("UIModalOpen") ~= true
@@ -122,89 +123,54 @@ local function drop(key: string)
 	end
 end
 
--- the pick ------------------------------------------------------------------------------------------------------------------
+-- the caption ---------------------------------------------------------------------------------------------------------------
 
-function M.Title(text: string?, hint: string?)
-	drop("Title")
-	drop("Hint")
+local SLAB = UITheme.Looks.slab
+function M.Caption(text: string?)
+	local old = el.Caption
+	el.Caption = nil
+	if old and typeof(old) == "Instance" then -- the last one slides up and fades (it never shares a beat with the next)
+		local og = old :: CanvasGroup
+		if calm() then
+			og:Destroy()
+		else
+			tween(og, 0.25, { GroupTransparency = 1, Position = UDim2.fromScale(0.5, 0.15) })
+			task.delay(0.26, function()
+				og:Destroy()
+			end)
+		end
+	end
 	if not text then
 		return
 	end
 	local g = screen()
-	local touch = phone()
-	local holder = UITheme.frame(g, { Name = "Title", Transparency = 1, Size = UDim2.fromScale(if touch then 0.62 else 0.5, 0.12), Position = UDim2.fromScale(0.5, 0.135), ZIndex = 3 })
-	UITheme.aspect(holder, 6)
-	glow(holder, RGB(255, 214, 90), 0.55, 1.3)
-	bigText(holder, { Name = "Text", Text = text, Size = UDim2.fromScale(1, 1), Pair = "Gold", Rotation = -3, ZIndex = 5, Stroke = 0.16 })
-	slam(holder, 2.2, 0.38)
-	el.Title = holder
-	if hint then
-		-- on a phone the short screen sets the pill's size: 0.055 of it, 8 wide, cut the hint to "The glow shows" (2026-12-19
-		-- capture; ui_probe still found it wrapped at 0.075), so it is taller and 10 wide there, one line at the 12 px minimum
-		local pill = UITheme.pill(g, { Name = "Hint", Kind = "Navy", Text = hint, Size = UDim2.fromScale(if touch then 0.5 else 0.32, if touch then 0.075 else 0.055),
-			Position = UDim2.fromScale(0.5, 0.235), ZIndex = 3, TextStroke = 0.1 })
-		UITheme.aspect(pill, if touch then 10 else 8)
-		pill.Visible = false
-		el.Hint = pill
-		task.delay(0.35, function()
-			if el.Hint == pill then
-				pill.Visible = true
-				slam(pill, 0.6, 0.3)
-			end
-		end)
+	-- the ribbon is as long as its words: about 0.56 of the text size a letter, 1.4 of it for the ends (the board's sum)
+	local ratio = (0.56 * #text + 1.4) / 1.68
+	local holder = Instance.new("CanvasGroup")
+	holder.Name = "Caption"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.2)
+	holder.Size = UDim2.fromScale(0.92, 0.1)
+	holder.ZIndex = 3
+	holder.Rotation = -1.2
+	holder.Parent = g
+	UITheme.aspect(holder, ratio)
+	local shadow = UITheme.frame(holder, { Name = "Shadow", Color = SLAB.Edge, Size = UDim2.fromScale(0.985, 0.86), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 3 })
+	UITheme.corner(shadow, 0.3)
+	local ribbon = UITheme.frame(holder, { Name = "Ribbon", Size = UDim2.fromScale(0.985, 0.86), Position = UDim2.fromScale(0.5, 0.45), ZIndex = 4 })
+	UITheme.gradient(ribbon, { SLAB.Box[1], SLAB.Panel }, 90)
+	UITheme.corner(ribbon, 0.3)
+	UITheme.stroke(ribbon, 0.05, SLAB.Edge, Enum.ApplyStrokeMode.Border)
+	local shine = UITheme.frame(ribbon, { Name = "Shine", Color = SLAB.Row[3], Transparency = 0.55, Size = UDim2.fromScale(1 - 0.7 / (0.56 * #text + 1.4), 0.19), Position = UDim2.fromScale(0.5, 0.2), ZIndex = 5 })
+	UITheme.corner(shine, 0.5)
+	local l = UITheme.label(ribbon, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - 1.2 / (0.56 * #text + 1.4), 0.64), Position = UDim2.fromScale(0.5, 0.53), ZIndex = 6, Stroke = 0.14 })
+	local st = l:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Color = SLAB.Edge
 	end
-end
-
--- a cork drawn from frames: the body, a darker band and a knob
-local function corkIcon(parent: GuiObject, z: number)
-	local box = UITheme.frame(parent, { Name = "Cork", Transparency = 1, Size = UDim2.fromScale(0.2, 0.66), Position = UDim2.fromScale(0.15, UITheme.LABEL_Y), ZIndex = z })
-	UITheme.aspect(box, 0.9)
-	local body = UITheme.frame(box, { Name = "Body", Color = RGB(214, 170, 112), Size = UDim2.fromScale(0.8, 0.62), Position = UDim2.fromScale(0.5, 0.62), ZIndex = z })
-	UITheme.corner(body, 0.25)
-	UITheme.stroke(body, 0.08, INK, Enum.ApplyStrokeMode.Border)
-	local band = UITheme.frame(body, { Name = "Band", Color = RGB(160, 112, 64), Size = UDim2.fromScale(1, 0.24), Position = UDim2.fromScale(0.5, 0.3), ZIndex = z + 1 })
-	band.BorderSizePixel = 0
-	local knob = UITheme.frame(box, { Name = "Knob", Color = RGB(176, 128, 76), Size = UDim2.fromScale(0.34, 0.3), Position = UDim2.fromScale(0.5, 0.18), ZIndex = z })
-	UITheme.corner(knob, 0.5)
-	UITheme.stroke(knob, 0.1, INK, Enum.ApplyStrokeMode.Border)
-end
-
-function M.Uncork(at: Vector2?, onClick: (() -> ())?, n: number?)
-	drop("Uncork")
-	if not at then
-		return
-	end
-	local g = screen()
-	local touch = phone()
-	local holder = UITheme.frame(g, { Name = "Uncork", Transparency = 1, Size = UDim2.fromScale(if touch then 0.24 else 0.17, 0.1), Position = UDim2.fromScale(at.X, at.Y), ZIndex = 4 })
-	UITheme.aspect(holder, 2.9)
-	local pulse = Instance.new("UIScale")
-	pulse.Name = "Pulse"
-	pulse.Parent = holder
-	local b = UITheme.candyButton(holder, { Name = "Button", Kind = "Lime", TSR = true, Text = if (n or 1) > 1 then "UNCORK " .. tostring(n) .. "!" else "UNCORK!",
-		Size = UDim2.fromScale(1, 1), ZIndex = 5, OnActivated = function()
-			if onClick then
-				onClick()
-			end
-		end })
-	local lbl = b:FindFirstChild("Label") :: TextLabel?
-	if lbl then -- the word right of the cork
-		lbl.Size = UDim2.fromScale(0.66, 0.62)
-		lbl.Position = UDim2.fromScale(0.6, UITheme.LABEL_Y)
-	end
-	corkIcon(b, b.ZIndex + 3)
-	slam(b, 0.3, 0.32)
-	if not calm() then
-		TweenService:Create(pulse, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, 0.35), { Scale = 1.07 }):Play()
-	end
-	el.Uncork = holder
-end
-
-function M.MoveUncork(at: Vector2)
-	local h = el.Uncork
-	if h then
-		h.Position = UDim2.fromScale(at.X, at.Y)
-	end
+	slam(holder, 0.6, 0.3)
+	el.Caption = holder
 end
 
 -- the reveal's facts --------------------------------------------------------------------------------------------------------
@@ -511,7 +477,7 @@ end
 -- keepWipe: the wind wipe stays up (the wake's way home unwinds it over the hub, then calls Hide again)
 function M.Hide(now: boolean?, keepWipe: boolean?)
 	M.HideCallBack(now)
-	for _, k in { "Title", "Hint", "Uncork", "Facts", "Run" } do
+	for _, k in { "Caption", "Facts", "Run" } do
 		drop(k)
 	end
 	local wipe, imgs = el.Wipe, el.WipeImgs
