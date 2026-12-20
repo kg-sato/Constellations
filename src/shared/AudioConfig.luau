@@ -102,6 +102,19 @@ AudioConfig.Sounds = {
 	-- the storm clouds' lightning (storyboards v3, 2026-12-20; pitched 1.0 / 1.2 / 1.4 by tier): it takes over from the
 	-- retired jar sounds JarRattle, CorkPop and CorkSqueak
 	CloudCrackle = { Id = id("96749487900186"), Group = "SFX", Volume = 0.5, MaxSeconds = 0.6 },
+	-- Wing Workshop (boards qa/canvas/9-training/v2-02 .. v2-06): the upgrade beats' new sounds and the glide-out's
+	WorkshopForge = { Id = id("9113133643"), Group = "SFX", Volume = 0.45, Pitch = 0.7, Pair = "ForgeWhoomph", MaxSeconds = 1.0 }, -- a low anvil ring...
+	ForgeWhoomph = { Id = id("9120010349"), Group = "SFX", Volume = 0.3, Pitch = 0.75, MaxSeconds = 2.3 }, -- ...over a fire whoomph
+	WingGrow = { Id = id("9125646918"), Group = "SFX", Volume = 0.5, MaxSeconds = 1.9 },
+	SpeedRush = { Id = id("9126228457"), Group = "SFX", Volume = 0.45, Pitch = 1.15, MaxSeconds = 1.5 },
+	GlideShimmer = { Id = id("9116395089"), Group = "SFX", Volume = 0.45, Pitch = 1.12, MaxSeconds = 3.0 },
+	GlideWind = { Id = id("84516236445575"), Group = "SFX", Volume = 0.3, Pitch = 0.75, Looped = true, MaxSeconds = 4.05 }, -- WindHiss's loop, lower
+	-- the five Workshop effects' moments (Flight/WingMotion), quiet: "Fx" .. the WorkshopConfig.Effects id
+	FxFeatherTrail = { Id = id("9118034980"), Group = "SFX", Volume = 0.18, Pitch = 1.25, MaxSeconds = 2.4 },
+	FxFlapBurst = { Id = id("9113702955"), Group = "SFX", Volume = 0.25, Pitch = 1.3, Jitter = J, MaxSeconds = 1.0 },
+	FxWingAura = { Id = id("9116394876"), Group = "SFX", Volume = 0.2, Pitch = 0.75, MaxSeconds = 2.5 },
+	FxHaloWake = { Id = id("9116418035"), Group = "SFX", Volume = 0.18, Pitch = 1.35, MaxSeconds = 3.4 },
+	FxMythicPlumage = { Id = id("9125646705"), Group = "SFX", Volume = 0.2, Pitch = 1.3, MaxSeconds = 2.0 },
 	-- music / ambience (music keys are played only by AudioController's playlists)
 	MusicHub = { Id = id("104439502290763"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },
 	MusicHub2 = { Id = id("99028236719946"), Group = "Music", Volume = 0.5, Looped = false, MaxSeconds = 180 },

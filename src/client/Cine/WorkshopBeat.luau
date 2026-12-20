@@ -17,7 +17,7 @@
 -- Each beat flashes the quill's new pip. The facts stand in the left third, the player in the right half. Every shot
 -- holds the avatar and its spread wings whole (measured when the scene opens, Kit.fitDistance), turns less round big
 -- wings so the near wing stays off the face, and the own stand's wings step out of the scene meanwhile; toasts wait.
--- Sounds are the closest existing ones; plan Task 8 swaps in WorkshopForge, WingGrow and SpeedRush (marked below).
+-- Sounds are the boards' (AudioConfig WorkshopForge, WingGrow, SpeedRush and GlideShimmer, beside existing ones).
 --
 -- The stand: every pen's owner's wings stand on its WingStand (Attachment WingMount) at their Workshop size, their outer
 -- side to the plaza, and each quill (GaugeWingSize, GaugeTopSpeed, GaugeGlide) lights its pips up to that stat's level
@@ -438,7 +438,7 @@ BEATS.WingSize = function(st, level)
 	st.pose("wsLookBack", 0.25)
 	st.wings("idle")
 	shot(st, { Yaw = 38, F = 38, P = -5, Snap = true })
-	st.sfx("Whirl", { Volume = 0.3 }) -- Task 8: WorkshopForge
+	st.sfx("WorkshopForge")
 	if not st.wait(0.35) then
 		return
 	end
@@ -485,7 +485,7 @@ BEATS.WingSize = function(st, level)
 	end
 	shot(st, { Yaw = 38, F = 46, FitF = 38, P = -5, R = 6 })
 	pipFlash(st, stat, level)
-	st.sfx("RingChime", { Volume = 0.5 }) -- Task 8: WingGrow
+	st.sfx("WingGrow")
 	if not st.wait(0.5) then
 		return
 	end
@@ -526,7 +526,7 @@ BEATS.TopSpeed = function(st, level)
 	st.wings("fly")
 	speedLines(st, 11, LOOK.TopSpeed.Color, 0.32)
 	pipFlash(st, stat, level)
-	st.sfx("DiveWhoosh", { Volume = 0.3, Pitch = 1.3 }) -- Task 8: SpeedRush
+	st.sfx("SpeedRush")
 	if not st.wait(0.4) then
 		return
 	end
@@ -557,7 +557,7 @@ BEATS.Glide = function(st, level)
 	shot(st, { Yaw = 12, F = 44, FitF = 40, Up = 0.5, R = 5 })
 	clockRing(st, level, st.cap)
 	pipFlash(st, stat, level)
-	st.sfx("RingChime", { Volume = 0.45, Pitch = 1.1 })
+	st.sfx("GlideShimmer")
 	if not st.wait(0.4) then
 		return
 	end

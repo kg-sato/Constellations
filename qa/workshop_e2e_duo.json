@@ -1,0 +1,150 @@
+{
+ "checks": [
+  {
+   "check": "duo: the first player buys all 36 levels on tier 12",
+   "pass": true,
+   "evidence": "0,0,0 -> 12,12,12, own wing {\"WsAuraGlow\": 1, \"WsPlumage\": 1, \"WsTrail\": 2, \"WsBurst\": 4, \"WsAuraWide\": 1, \"WsHaloRing\": 1}"
+  },
+  {
+   "check": "duo: the second client draws the first's five effects (and none on its own wings)",
+   "pass": true,
+   "evidence": "first's wing on the second client {\"WsAuraGlow\": 1, \"WsPlumage\": 1, \"WsTrail\": 2, \"WsBurst\": 4, \"WsAuraWide\": 1, \"WsHaloRing\": 1}, own []"
+  },
+  {
+   "check": "duo: the first switches Wing Aura off and on; the second client's view follows",
+   "pass": true,
+   "evidence": "off: attr 'WingAura' aura None; on: aura 1; sounds on the second: ['0.40 FxWingAura 3D-other v0.120 x0.75']"
+  },
+  {
+   "check": "duo: the first's take-off sounds on the second client in 3D (Flap Burst, Feather Trail)",
+   "pass": true,
+   "evidence": "3.21 FxHaloWake 3D-other v0.108 x1.35; 3.51 FxFlapBurst 3D-other v0.150 x1.37; 3.51 FxFeatherTrail 3D-other v0.108 x1.25; 3.61 WingCrystal 3D-other v0.141 x1.35"
+  },
+  {
+   "check": "duo session: no script errors",
+   "pass": true,
+   "evidence": "{\"server\": [], \"first\": [], \"second\": []}"
+  }
+ ],
+ "duo_buy": {
+  "before": {
+   "dust": 400000,
+   "off": "",
+   "ws": "0,0,0",
+   "tier": 12,
+   "luck": 1.3600520892975183,
+   "wp": 400000000
+  },
+  "after": {
+   "dust": 400000,
+   "off": "",
+   "ws": "12,12,12",
+   "tier": 12,
+   "luck": 1.3600520892975183,
+   "wp": 177422410
+  },
+  "fx": {
+   "WsAuraGlow": 1,
+   "WsPlumage": 1,
+   "WsTrail": 2,
+   "WsBurst": 4,
+   "WsAuraWide": 1,
+   "WsHaloRing": 1
+  }
+ },
+ "duo_seen": {
+  "other": {
+   "WsAuraGlow": 1,
+   "WsPlumage": 1,
+   "WsTrail": 2,
+   "WsBurst": 4,
+   "WsAuraWide": 1,
+   "WsHaloRing": 1
+  },
+  "sfx": [
+   "0.60 TimingTick 2D v0.350 x1.35",
+   "1.60 TimingTick 2D v0.350 x1.35"
+  ],
+  "otherOff": "",
+  "otherWs": "12,12,12",
+  "own": []
+ },
+ "duo_toggle": {
+  "off": {
+   "other": {
+    "WsBurst": 4,
+    "WsHaloRing": 1,
+    "WsPlumage": 1,
+    "WsTrail": 2
+   },
+   "sfx": [
+    "0.23 TimingTick 2D v0.350 x1.35",
+    "1.23 TimingTick 2D v0.350 x1.35"
+   ],
+   "otherOff": "WingAura",
+   "otherWs": "12,12,12",
+   "own": []
+  },
+  "on": {
+   "other": {
+    "WsAuraGlow": 1,
+    "WsPlumage": 1,
+    "WsTrail": 2,
+    "WsBurst": 4,
+    "WsAuraWide": 1,
+    "WsHaloRing": 1
+   },
+   "sfx": [
+    "0.26 TimingTick 2D v0.350 x1.35",
+    "0.40 FxWingAura 3D-other v0.120 x0.75",
+    "1.26 TimingTick 2D v0.350 x1.35",
+    "2.26 TimingTick 2D v0.350 x1.35",
+    "3.26 TimingTick 2D v0.350 x1.35",
+    "4.26 TimingTick 2D v0.350 x1.35",
+    "5.26 TimingTick 2D v0.350 x1.35"
+   ],
+   "otherOff": "",
+   "otherWs": "12,12,12",
+   "own": []
+  }
+ },
+ "duo_takeoff": {
+  "other": {
+   "WsAuraGlow": 1,
+   "WsPlumage": 1,
+   "WsTrail": 2,
+   "WsBurst": 4,
+   "WsAuraWide": 1,
+   "WsHaloRing": 1
+  },
+  "sfx": [
+   "0.81 TimingTick 2D v0.350 x1.35",
+   "1.81 TimingTick 2D v0.350 x1.35",
+   "2.81 TimingTick 2D v0.350 x1.35",
+   "3.21 FxHaloWake 3D-other v0.108 x1.35",
+   "3.51 FxFlapBurst 3D-other v0.150 x1.37",
+   "3.51 FxFeatherTrail 3D-other v0.108 x1.25",
+   "3.61 WingCrystal 3D-other v0.141 x1.35",
+   "3.81 TimingTick 2D v0.350 x1.35",
+   "4.81 TimingTick 2D v0.350 x1.35",
+   "5.81 TimingTick 2D v0.350 x1.35",
+   "6.81 TimingTick 2D v0.350 x1.35",
+   "7.81 TimingTick 2D v0.350 x1.35",
+   "8.81 TimingTick 2D v0.350 x1.35",
+   "9.81 TimingTick 2D v0.350 x1.35",
+   "10.81 TimingTick 2D v0.350 x1.35",
+   "11.81 TimingTick 2D v0.350 x1.35",
+   "12.81 TimingTick 2D v0.350 x1.35",
+   "13.23 AmbienceHub 2D v0.300 x1.00",
+   "13.81 TimingTick 2D v0.350 x1.35"
+  ],
+  "otherOff": "",
+  "otherWs": "12,12,12",
+  "own": []
+ },
+ "duo_errors": {
+  "server": [],
+  "first": [],
+  "second": []
+ }
+}

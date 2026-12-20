@@ -287,18 +287,20 @@ function WorkshopFx.Flap(wing: Model)
 	end
 end
 
--- Halo Wake: the ring at a Star Ring (none within RING_GAP of the last)
-function WorkshopFx.Ring(wing: Model)
+-- Halo Wake: the ring at a Star Ring (none within RING_GAP of the last); true when one was drawn (WingMotion's sound)
+function WorkshopFx.Ring(wing: Model): boolean
 	local set = sets[wing]
-	if set and os.clock() - set.ringAt >= RING_GAP then
-		set.ringAt = os.clock()
-		for _, r in set.ring do
-			local n = FXKit.take(FXKit.Global, math.max(1, math.floor(r.n * FXKit.DeviceScale + 0.5)))
-			if n > 0 then
-				r.e:Emit(n)
-			end
+	if not set or #set.ring == 0 or os.clock() - set.ringAt < RING_GAP then
+		return false
+	end
+	set.ringAt = os.clock()
+	for _, r in set.ring do
+		local n = FXKit.take(FXKit.Global, math.max(1, math.floor(r.n * FXKit.DeviceScale + 0.5)))
+		if n > 0 then
+			r.e:Emit(n)
 		end
 	end
+	return true
 end
 
 return WorkshopFx

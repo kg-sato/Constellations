@@ -27,6 +27,8 @@
 -- Wing Workshop (Flight/WorkshopFx): each wing in range also gets its player's Workshop effects, re-read from their
 -- attributes twice a second (none under Reduced Motion / Fewer Effects); WingMotion only tells them when the wings fly
 -- (with the tip effects), flap (a launch, a training flap) and pass a Star Ring. The tier's own effects stay as they are.
+-- Each effect has a quiet sound at its moment (fxSound): Flap Burst a puff, Feather Trail a swish on take-off, Halo Wake a
+-- shimmer tail, Wing Aura and Mythic Plumage as they come on.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Audio = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AudioConfig") :: ModuleScript) :: any
@@ -109,6 +111,10 @@ local DOWN = 0.38 -- the downstroke's share of one beat
 local STROKE = Vector3.new(0, -math.sin(math.rad(55)), math.cos(math.rad(55)))
 local SCALE = { 1, 1.122, 1.26, 1.498, 1.682 } -- crystal chimes step through a pentatonic scale
 local FAR_VOICES = 3
+-- Workshop effect sounds of other players: FX_VOICES shared slots, each free again FX_GAP s after it played, within
+-- FX_NEAR studs, so a crowd of effects stays a few quiet sounds a second
+local FX_VOICES, FX_GAP, FX_NEAR = 3, 0.8, 60
+local APPEAR = { "WingAura", "MythicPlumage" } -- effects that sound as they come on (a switch, an unlock)
 
 type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number }
 type Spin = { m: Motor6D, speed: number }
@@ -121,6 +127,7 @@ local function newBeat(plr: Player): any
 end
 local beats: { [Player]: any } = setmetatable({}, { __mode = "k" }) :: any -- survives a wing re-equip
 local farAt: { number } = table.create(FAR_VOICES, 0)
+local fxAt: { number } = table.create(FX_VOICES, 0)
 
 local TIP_DEFAULT = Color3.fromRGB(255, 226, 150) -- T1 has no glow parts: warm white-gold
 
@@ -421,6 +428,27 @@ local function beatSound(plr: Player, me: boolean, st: Style, B: any, e: number,
 	end
 end
 
+-- a Workshop effect's moment (AudioConfig "Fx" .. id), only while B.fx (the player's shown effects) has it: 2D for the
+-- local player, 3D on another player's wings through the FX_VOICES shared slots
+local function fxSound(B: any, id: string, me: boolean, root: BasePart, camPos: Vector3, now: number)
+	local key = "Fx" .. id
+	local def = Audio.Sounds[key]
+	if not (def and State and State.PlaySfx and B.fx and table.find(B.fx, id)) then
+		return
+	end
+	if me then
+		State.PlaySfx(key)
+	elseif (root.Position - camPos).Magnitude < FX_NEAR then
+		for i, t in fxAt do
+			if now - t > FX_GAP then
+				fxAt[i] = now
+				State.PlaySfx(key, { Volume = def.Volume * 0.6, At = root })
+				break
+			end
+		end
+	end
+end
+
 -- one frame of a player's beat clock: rate, glides, weight, sound. flySince = seconds in the air
 local function stepBeat(plr: Player, me: boolean, st: Style, B: any, mode: string, dt: number, now: number, root: BasePart, camPos: Vector3)
 	if B.mode ~= mode then
@@ -676,10 +704,22 @@ local function step(rawDt: number)
 						rig.fxOff = if #list > 0 then WorkshopFx.Apply(char, wings, list, st.kind, rig.trail) else nil
 						WorkshopFx.Fly(wings, rig.tipsOn)
 					end
+					-- Wing Aura and Mythic Plumage sound as they come on; B outlives a re-attach, and the first read of a
+					-- player plays nothing
+					local before = B.fx
+					B.fx = list
+					if before then
+						for _, id in APPEAR do
+							if table.find(list, id) and not table.find(before, id) then
+								fxSound(B, id, plr == me, root, camPos, now)
+							end
+						end
+					end
 				end
 				if rig.fxOff then
 					-- Flap Burst: the launch (another player: taking off) and each real training flap, not the soft breaths
-					local flap = mode ~= was and (mode == "launch" or (plr ~= me and mode == "fly"))
+					local takeoff = mode ~= was and (mode == "launch" or (plr ~= me and mode == "fly"))
+					local flap = takeoff
 					local tf = if plr == me and State then State.TrainFlapAt else nil
 					if tf ~= nil and tf ~= rig.trainAt then
 						rig.trainAt = tf
@@ -688,13 +728,17 @@ local function step(rawDt: number)
 					if flap and now - rig.flapAt > 0.25 then
 						rig.flapAt = now
 						WorkshopFx.Flap(wings)
+						fxSound(B, "FlapBurst", plr == me, root, camPos, now)
+					end
+					if takeoff then -- Feather Trail streams out
+						fxSound(B, "FeatherTrail", plr == me, root, camPos, now)
 					end
 					-- Halo Wake: a Star Ring. Own: the pickup. Another player: their FlightCharge going up (the server adds to it
 					-- per ring). shortcut: once a flight's charge is full, another player's later rings show no Halo Wake
 					-- until a dash empties it; a per-ring attribute from FlightServer would cover every ring.
 					local charge = if plr == me then 0 else tonumber(plr:GetAttribute("FlightCharge")) or 0
-					if (plr == me and ringNow) or charge > rig.charge then
-						WorkshopFx.Ring(wings)
+					if ((plr == me and ringNow) or charge > rig.charge) and WorkshopFx.Ring(wings) then
+						fxSound(B, "HaloWake", plr == me, root, camPos, now)
 					end
 					rig.charge = charge
 				end

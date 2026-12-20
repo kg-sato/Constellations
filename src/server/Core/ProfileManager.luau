@@ -421,6 +421,12 @@ local function loadPlayer(player: Player)
 		end
 		return
 	end
+	-- Studio QA seam (tools/workshop_e2e.py): ServerStorage TestOldSave (a save as JSON) stands in for the loaded save, so
+	-- an old save takes the real load path below; Studio has its own store (ProfileStore's mock without API access)
+	local oldSave = if RunService:IsStudio() then game:GetService("ServerStorage"):GetAttribute("TestOldSave") else nil
+	if type(oldSave) == "string" and oldSave ~= "" then
+		profile.Data = game:GetService("HttpService"):JSONDecode(oldSave)
+	end
 	if (tonumber(profile.Data.Schema) or 0) > CURRENT_SCHEMA then
 		profile:EndSession() -- untouched data, so the release write keeps the newer schema intact
 		player:Kick(MSG_NEWER)

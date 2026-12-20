@@ -1053,6 +1053,9 @@ end
 -- Wing Workshop glide-out (docs/superpowers/specs/2026-12-19-wing-workshop-design.md, board v2-05): the end of the glide
 -- or of the run takes the shimmer away (stopTumble lets the held wings go)
 local function stopGlide()
+	if gliding then
+		State.PlaySfx("GlideWind", { Stop = true }) -- the loop fades out
+	end
 	gliding, glideU = false, 0
 	for _, f in glideFx do
 		f.e:Destroy()
@@ -1071,7 +1074,10 @@ local function startGlide(r: any)
 	glideEnd = math.min(s + r.GlideS, capS(r))
 	wingsHeld = true
 	State.CineWings = "lie"
-	State.PlaySfx("WingFlapBig", { Volume = 0.5, Pitch = 0.85 })
+	-- board v2-05: no sputter, a soft rising chime and a wind hush that lasts the glide (the flight's WindLoop softens
+	-- by itself with the speed)
+	State.PlaySfx("GlideShimmer", { Volume = 0.25 })
+	State.PlaySfx("GlideWind")
 	local char = player.Character
 	local wing = if char then char:FindFirstChild("ConstellationWings") else nil
 	if not (wing and FXKit.T.twinkle) then
