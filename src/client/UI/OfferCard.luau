@@ -5,7 +5,7 @@
 --   Level   UPGRADE READY!  a Stardust upgrade is affordable. UPGRADE buys it on the spot, no walk and no menu (the
 --           owner's note on the dummy of Snipe for Baddies); at most one a hub return
 --   Train   TRAIN!          every third return with nothing to buy: takes you into your own training ring (Day 15: in
---           front of your pen) and starts it
+--           front of your pen) and starts it. Wing Workshop (board v2-07): its tile shows your pen's station turning
 -- It takes the tutorial pill's place (HUDController.layoutCoach asks Layout for its height), closes by X or after
 -- SHOW_SECONDS, then sleeps SLEEP_SECONDS or until the next return to the hub.
 local Players = game:GetService("Players")
@@ -43,6 +43,7 @@ local shownId = nil -- wing tier or "<ladder><level>"
 local closesAt = 0
 local sleepUntil = 0
 local returns, trainFrom, trainSeen, levelSeen = 0, 2, 0, -1
+local spin = nil -- the TRAIN tile's turning camera
 
 local function num(name)
 	return tonumber(Players.LocalPlayer:GetAttribute(name)) or 0
@@ -148,6 +149,8 @@ function OfferCard.Mount(parent, opts)
 		UITheme.rays(tile, { Color = C.White, Alpha = 0.18, Size = 0.98, Spin = 24, ZIndex = 9 }) -- inside the tile: a ray past its rounded edge shows a square corner
 	end
 	el.Wing = Kit.viewport(tile, "Wing", { 0.5, 0.5, 0.96, 0.96 }, 10)
+	el.Station = Kit.viewport(tile, "Station", { 0.5, 0.5, 0.96, 0.96 }, 11)
+	Kit.popOut(el.Station, { Grow = 0.03, Shadow = 0.35 }) -- the menu pets' ink outline and soft shadow (PetsScreen)
 	el.Top = UITheme.label(body, { Name = "Top", Color = C.Silver, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
 	el.Name = UITheme.label(body, { Name = "Line", XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
 	el.Price = UITheme.label(body, { Name = "Price", Color = C.Cash, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.11 })
@@ -209,6 +212,55 @@ local function setIcon(name)
 	end
 end
 
+-- the TRAIN tile (owner: the popup uses the training station's model, not the icon): the player's own station (its pen
+-- colour, its lit crest stars), else the Props.Workshop template, turning about its middle; still under Reduced Motion.
+-- false when there is no model to show
+local function stopSpin()
+	if spin then
+		spin:Disconnect()
+		spin = nil
+	end
+end
+
+local function stationPicture(vf)
+	stopSpin()
+	vf:ClearAllChildren()
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild("Plot_" .. tostring(Players.LocalPlayer:GetAttribute("AssignedPlotIndex")))
+	local src = plot and plot:FindFirstChild("TrainRig")
+	if not src then
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local props = assets and assets:FindFirstChild("Props")
+		src = props and props:FindFirstChild("Workshop")
+	end
+	if not (src and src:IsA("Model")) then
+		return false
+	end
+	local m = src:Clone()
+	m:PivotTo(CFrame.new())
+	local cf, size = m:GetBoundingBox()
+	m.Parent = vf
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	-- fitted as an upright cylinder (PetVisualController's preview), so no turn crops it
+	local r, t = math.max(size.X, size.Z) * 0.55, math.tan(math.rad(15))
+	local dist = (math.max(r, size.Y * 0.5) / t + r) * 1.02
+	local yaw = math.pi - 0.6 -- front three-quarters from the gate side, as the training camera sees it
+	local function place()
+		cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(-10), 0, 0) * CFrame.new(0, 0, dist)
+	end
+	place()
+	if not (UITheme.Motion and UITheme.Motion.reduced) then
+		spin = RunService.RenderStepped:Connect(function(dt)
+			yaw += dt * 0.45
+			place()
+		end)
+	end
+	return true
+end
+
 local function fill(kind, id)
 	local look = LOOK[kind]
 	el.HeadFill.Color = ColorSequence.new(look.Head[1]:Lerp(C.White, 0.35), look.Head[1])
@@ -219,6 +271,11 @@ local function fill(kind, id)
 	el.Name.TextColor3 = UITheme.shade(look.Tile[1], 0.2)
 	el.Wing:ClearAllChildren()
 	el.Wing.Visible = kind == "Wing"
+	el.Station.Visible = kind == "Train"
+	if kind ~= "Train" then
+		stopSpin()
+		el.Station:ClearAllChildren()
+	end
 	if kind == "Wing" then
 		setIcon(nil)
 		local def = WingsConfig.List[id]
@@ -232,7 +289,7 @@ local function fill(kind, id)
 		el.Name.Text = string.upper(l.Name) .. " " .. ShopConfig.LadderText(id, nextValue or 0)
 		el.Price.Text = UITheme.fmtShort(cost or 0)
 	else
-		setIcon("icon_wingpower")
+		setIcon(if stationPicture(el.Station) then nil else "icon_wingpower")
 		el.Name.Text = "+" .. UITheme.fmtShort(Kit.trainRate()) .. " POWER/S"
 		el.Price.Text = "FREE!"
 	end
@@ -251,6 +308,7 @@ function OfferCard.Hide(sleep)
 	end
 	shown = nil
 	el.Group.Visible = false
+	stopSpin()
 	o.OnChange()
 end
 

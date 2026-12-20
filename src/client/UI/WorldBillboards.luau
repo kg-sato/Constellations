@@ -3,7 +3,7 @@
 -- station and pedestal; this fills them at 2 Hz (only signs within 120 studs of the camera, only when a value
 -- changes): pedestal = pet name in rarity colour + "GIANT x2.5 - GOLDEN x2" + green "+N/s" (owned empty "FREE SPACE", owned locked "LOCKED", other
 -- players' empty / locked pedestals hidden), plot banner = owner name + plot income, WingShop = next wing + cost,
--- own training pinwheel (Day 15) = "+N / FLAP", training sign board (Day 19) = "FLAP TRAINING" and, on its owner's
+-- own training pinwheel (Day 15) = "+N / FLAP", training sign board (Day 19) = "WING WORKSHOP" and, on its owner's
 -- client, the wind level, the pay of a flap and the upgrade's price pill (lime / red / MAXED),
 -- DailyChest = timer or "READY!", Index = found count. ProximityPromptService.PromptTriggered opens the matching screen or
 -- buys the Training upgrade. Pedestal income is read from the pedestal Part attribute IncomePerSec (live, ~1/s), never
@@ -157,7 +157,7 @@ end
 
 -- Day 15: the training sign in front of the pen. Day 19 (owner: "Make the sign for the training look better"): a station
 -- sign in the hub pavilions' language (WorldBuilder/Plots: a board in the plot colour in a gold frame under a striped
--- awning). The board reads "FLAP TRAINING"; on its owner's client, under it, the wind level and the next one ("BREEZE >
+-- awning). The board reads "WING WORKSHOP" (the station, board v2-07); on its owner's client, under it, the wind level and the next one ("BREEZE >
 -- GUST": yellow ">", green next name), what one flap pays now and after the upgrade beside the Wing Power icon, and the
 -- upgrade's price as a pill (lime = affordable, red = not yet, grey = maxed). Everybody else sees the heading, the
 -- owner's wind level and the big icon. The baked Title / Sub labels are re-laid once: Title stays the level line
@@ -177,7 +177,7 @@ local function boardParts(sign)
 			lbl.RichText = true -- the ">" and what comes after it take their own colours
 		end
 	end
-	UITheme.label(sign, { Name = "Head", Text = "FLAP TRAINING", Size = UDim2.fromScale(0.94, 0.21), Position = UDim2.fromScale(0.5, 0.145), Stroke = 0.12 })
+	UITheme.label(sign, { Name = "Head", Text = "WING WORKSHOP", Size = UDim2.fromScale(0.94, 0.21), Position = UDim2.fromScale(0.5, 0.145), Stroke = 0.12 })
 	local icon = UITheme.icon(sign, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.4, 0.4), Position = UDim2.fromScale(0.5, 0.74), ZIndex = 3 })
 	pill = UITheme.frame(sign, { Name = "Pill", Size = UDim2.fromScale(0.7, 0.24), Position = UDim2.fromScale(0.5, 0.835), Color = PILL.Buy, Visible = false })
 	UITheme.corner(pill, 0.5)

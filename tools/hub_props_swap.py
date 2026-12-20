@@ -53,6 +53,13 @@ for name, c in info.centres do
 		end
 	end
 	local kind = if string.sub(name, -4) == "Glow" then "glow" elseif string.sub(name, -4) == "Tint" then "tint" else "main"
+	kind = if info.kinds and info.kinds[name] then info.kinds[name] else kind -- a prop script may name the kind (hub_workshop: WingStand is tint)
+	for aname, pos in (if info.mounts and info.mounts[name] then info.mounts[name] else {}) do -- Attachments in prop space
+		local att = Instance.new("Attachment")
+		att.Name = aname
+		att.Position = Vector3.new(pos[1] - c[1], pos[2] - c[2], pos[3] - c[3])
+		att.Parent = part
+	end
 	part.TextureID = if kind == "main" and info.stud and info.stud[name] then "__STUD__" else ""
 	part.CastShadow = kind == "main"
 	if kind == "glow" and info.glow_color then

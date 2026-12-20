@@ -106,10 +106,10 @@ end
 
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
 -- Training is the Star Climb. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2 = -22).
--- The station (Props.TrainTower, WorldBuilder/Plots) stands on the hub floor in front of the pen, left of the gate as
+-- The station (Props.Workshop, WorldBuilder/Plots) stands on the hub floor in front of the pen, left of the gate as
 -- seen from inside: a wind vent the trainee stands on (Spot; its rim, radius Ring, starts training when the pen's owner
--- steps in) and, 6.4 studs behind it toward the pen, a crescent mast (Rig = its foot) that curls over the vent and holds
--- a prize star 14 studs up. Every flap lifts the trainee in the vent's updraft, Climb studs at a full gauge, where
+-- steps in) and, 6.4 studs behind it toward the pen, a forge (Rig = its foot) whose forged gold arm holds the glowing
+-- feather 14 studs up. Every flap lifts the trainee in the vent's updraft, Climb studs at a full gauge, where
 -- their wings reach the star (a Mega Gust). Turn = degrees the trainee stands turned from facing the mast: 150, their
 -- back to the pen and a little toward the camera, so it sees their face and both wings. Cam = the camera from the spot
 -- (plot axes): 20 studs out in the plaza on the gate's side, where the mast's crescent, its six bands and the crest all

@@ -301,7 +301,7 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
 
     # CHECK 6: the training station's decor stays non-colliding
     plots_txt = PLOTS_LUAU.read_text(encoding="utf-8")
-    i0, i1 = plots_txt.find('local rig = Util.Asset(ctx, "Props", "TrainTower")'), plots_txt.find("-- Banner (REF-007)")
+    i0, i1 = plots_txt.find('local rig = Util.Asset(ctx, "Props", "Workshop")'), plots_txt.find("-- Banner (REF-007)")
     if i0 < 0 or i1 < i0:
         results.append(("CHECK 6 [DECOR_COLLIDE]", "WARN", "Plots.luau: the training block's markers moved; this check read nothing."))
     elif re.search(r"Solid\s*=\s*true", plots_txt[i0:i1]):

@@ -5982,5 +5982,12 @@
   "assetId": "72947930561103",
   "name": "Constellation_Cutscene_CrashSite",
   "time": "2026-12-19 20:14"
+ },
+ {
+  "file": "assets\\models\\HubProps\\Workshop.glb",
+  "type": "Model",
+  "assetId": "89796350453787",
+  "name": "Constellation_HubProp_Workshop",
+  "time": "2026-12-19 21:43"
  }
 ]

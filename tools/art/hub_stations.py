@@ -43,14 +43,15 @@ REG = {}
 JSON_NAME = "hub_stations.json"
 
 
-def prop(cap, env, ymid, glow, zones=(), sym=False, yfront=None, back=False, extra=(), human=None):
+def prop(cap, env, ymid, glow, zones=(), sym=False, yfront=None, back=False, extra=(), human=None, names=None):
     """yfront: the origin is the station point, checked as the bbox front edge (y) instead of the bbox y-centre;
     back: the views sheet adds a back three-quarter view; extra: suffixes of more objects than <Name> and <Name>Glow
     (each its own MeshPart in game, so the client can move or recolour it: M(name, extra) makes them, p.x[suffix]);
-    human: where the 5-stud avatar stands in the views (prop space)"""
+    human: where the 5-stud avatar stands in the views (prop space); names: the exact object names, for a prop whose
+    objects keep another prop's names (the Workshop keeps the TrainTower rig names)"""
     def deco(fn):
         REG[fn.__name__] = dict(build=fn, cap=cap, env=env, ymid=ymid, glow=glow, zones=zones, sym=sym,
-                                yfront=yfront, back=back, extra=tuple(extra), human=human)
+                                yfront=yfront, back=back, extra=tuple(extra), human=human, names=names)
         return fn
     return deco
 
@@ -472,6 +473,9 @@ def build(name):
            "bbox_max": [round(-mn[0], 3), round(mx[2], 3), round(mx[1], 3)],
            "stud": stud, "stud_pitch": PITCH, "uv": "StudUV v1", "origin": "station point on the ground",
            "front": "-Z (Roblox LookVector)", "color0": "sRGB numbers (pre-encoded like voxlib); glow white"}
+    for k in ("kinds", "mounts"):  # set on the prop by its build: {object: Kind} and {object: {Attachment: Roblox xyz}}
+        if getattr(p, k, None):
+            row[k] = getattr(p, k)
     jp = os.path.join(OUT, JSON_NAME)
     data = json.load(open(jp, encoding="utf-8")) if os.path.exists(jp) else {}
     data[name] = row
@@ -573,8 +577,11 @@ def check(name):
     bpy.context.view_layer.update()
     res = {}
     names = sorted(o.name for o in obs)
-    allowed = {name, name + "Glow", name + "Tint"} | {name + s for s in sp.get("extra", ())}
-    res["names"] = name in names and set(names) <= allowed and len(obs) <= len(allowed)
+    if sp.get("names"):
+        res["names"] = set(names) == set(sp["names"]) and len(obs) == len(sp["names"])
+    else:
+        allowed = {name, name + "Glow", name + "Tint"} | {name + s for s in sp.get("extra", ())}
+        res["names"] = name in names and set(names) <= allowed and len(obs) <= len(allowed)
     tris = _tris(obs)
     res["tri_cap"] = len(tris) <= sp["cap"]
     pts = [o.matrix_world @ v.co for o in obs for v in o.data.vertices]

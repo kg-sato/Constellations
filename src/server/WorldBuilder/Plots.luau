@@ -110,18 +110,21 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	end
 
 	-- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive, models
-	-- have to be high quality too"): Flap Training is the Star Climb (WorldConfig.Train). Its station is one sculpted
-	-- prop on the hub floor in front of the pen, left of the gate (tools/art/hub_train.py -> Props.TrainTower): origin =
-	-- the centre of the wind vent the trainee stands on, front (-Z) toward the plaza, the crescent mast 6.4 behind it. The
-	-- Tint object takes the plot colour; the five constellation stars start dark. Every client spins the fan and the
-	-- prize star and lights the stars (TrainingClient's rig table). None of it collides (owner: "Too many small objects
-	-- in the hub that you run into"). TrainRoot holds the owner's "+N / FLAP" sign over the mast; TrainSignFace carries
+	-- have to be high quality too"): flap training happens in front of the pen, left of the gate (WorldConfig.Train).
+	-- Wing Workshop (board v2-07, owner OK 2026-12-19): the station is one sculpted prop on the hub floor
+	-- (tools/art/hub_workshop.py -> Props.Workshop): origin = the centre of the wind vent the trainee stands on, front (-Z)
+	-- toward the plaza, the marble forge 6.4 behind it, its forged gold arm holding the feather (TrainTowerPrize) 14 studs
+	-- over the vent. Its objects keep the Star Climb's names: every client spins the fan and the feather and lights the five
+	-- crest stars, which start dark (TrainingClient's rig table). The WingStand (Kind tint: its plinth and the vent's lip)
+	-- takes the plot colour; the quills GaugeWingSize, GaugeTopSpeed and GaugeGlide stand in a rack left of the vent. None
+	-- of it collides (owner: "Too many small objects in the hub that you run into"). TrainRoot holds the owner's "+N / FLAP"
+	-- sign over the forge's crest; TrainSignFace carries
 	-- the station sign's SurfaceGui (filled by the owner's client) and the Upgrade prompt, built off (only the owner's
 	-- client turns it on, and the server checks the plot again). The sign (Day 19, owner: "Make the sign for the training
 	-- look better") stands 8 studs tall on two marble posts with gold caps: a board in the plot colour in a gold frame,
 	-- under a striped canvas awning with a valance.
 	local TR = WC.Train
-	local rig = Util.Asset(ctx, "Props", "TrainTower")
+	local rig = Util.Asset(ctx, "Props", "Workshop")
 	if rig then
 		rig.Name = "TrainRig"
 		rig:PivotTo(pcf * CFrame.new(TR.Spot.X, WC.PLOT_TOP_Y, TR.Spot.Z)) -- PLOT_TOP_Y is the hub floor's top
@@ -132,9 +135,9 @@ local function buildPlot(ctx: Ctx, i: number): Model
 				d.Material, d.Color = Enum.Material.SmoothPlastic, STAR_OFF
 			end
 		end
-		rig.Parent = m
+		rig.Parent = m -- shortcut: the WingStand's WingMount stays empty; plan Task 6 hangs the owner's equipped wing on it
 	end
-	-- the owner's "+N / FLAP" sign over the mast's crest
+	-- the owner's "+N / FLAP" sign over the forge's crest
 	local trainRoot = Util.Anchor("TrainRoot", pcf * Vector3.new(TR.Rig.X, WC.PLOT_TOP_Y + 20, TR.Rig.Z), m)
 	local padSign = Util.Sign(trainRoot, "+1 / FLAP", "", 9, 2.2, 0, { Station = "Train", PlotIndex = i })
 	padSign.Enabled, padSign.MaxDistance = false, 150 -- the farthest pens' stations are 110 studs from the return point
@@ -156,12 +159,12 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		Part({ Name = "TrainAwning", Size = Vector3.new(aw / stripes, 0.16, 1.6), CFrame = signFoot * CFrame.new((k - (stripes + 1) / 2) * aw / stripes, 7.56, -0.55) * CFrame.Angles(math.rad(-16), 0, 0), Color = if k % 2 == 1 then accent else CANVAS, Material = Enum.Material.Fabric, Shadow = true, Parent = m })
 	end
 	Part({ Name = "TrainValance", Size = Vector3.new(aw, 0.36, 0.14), CFrame = signFoot * CFrame.new(0, 7.23, -1.28), Color = accent, Material = Enum.Material.Fabric, Parent = m })
-	Util.SurfaceSign(signFace, "FLAP TRAINING", "", 80, { Station = "TrainBoard", PlotIndex = i }).MaxDistance = 110 -- read from the plaza
+	Util.SurfaceSign(signFace, "WING WORKSHOP", "", 80, { Station = "TrainBoard", PlotIndex = i }).MaxDistance = 110 -- read from the plaza
 	local promptAt = Instance.new("Attachment")
 	promptAt.Name = "PromptAt"
 	promptAt.Position = Vector3.new(0, -3.5, 0) -- the press-E pill sits at the sign's foot, 1.4 over the floor
 	promptAt.Parent = signFace
-	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Upgrade", "Flap Training", { PlotIndex = i })
+	local pr = Util.Prompt(promptAt, "TrainUpgrade", "Upgrade", "Wing Workshop", { PlotIndex = i })
 	pr.Enabled, pr.MaxActivationDistance = false, 9
 
 	-- Banner (REF-007): two posts with gold finials, a board in the plot colour with a gold top trim, facing the hub;

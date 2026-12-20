@@ -407,7 +407,9 @@ local okAll, err = pcall(function()
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	-- Day 19: Flap Training is the Star Climb. This holds what the code holds on to: TrainingClient's rig table (the
 	-- tower's fan, prize star and five constellation stars), WorldBillboards' two Signs, the Upgrade prompt at PromptAt;
-	-- and that the station is decor within the part budget (the tower is 10 parts, the sign 12, TrainRoot 1)
+	-- and that the station is decor within the part budget (the tower is 10 parts, the sign 12, TrainRoot 1).
+	-- Wing Workshop (board v2-07): the rig is Props.Workshop with the same rig names plus the WingStand (its WingMount)
+	-- and the three gauges, 13 parts; every BasePart in TrainRig counts, with the sign's 12 and TrainRoot = 26
 	local built, decor, most = plotsFolder ~= nil, true, 0
 	for i in WorldConfig.Plots do
 		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
@@ -420,19 +422,22 @@ local okAll, err = pcall(function()
 		end
 		local total = 0
 		for _, d in (if m then m:GetDescendants() else {}) do
-			if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Train" then
+			if d:IsA("BasePart") and (string.sub(d.Name, 1, 5) == "Train" or (rig ~= nil and d:IsDescendantOf(rig))) then
 				total += 1
 				decor = decor and not d.CanCollide
 			end
 		end
 		most = math.max(most, total)
+		local stand = rig and rig:FindFirstChild("WingStand")
 		built = built and rig ~= nil and rig:FindFirstChild("TrainTowerFan") ~= nil and rig:FindFirstChild("TrainTowerPrize") ~= nil and stars == 5
+			and stand ~= nil and stand:FindFirstChild("WingMount") ~= nil and rig:FindFirstChild("GaugeWingSize") ~= nil
+			and rig:FindFirstChild("GaugeTopSpeed") ~= nil and rig:FindFirstChild("GaugeGlide") ~= nil
 			and root ~= nil and root:FindFirstChild("Prompt") == nil
 			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train" and face ~= nil and face:FindFirstChild("Sign") ~= nil
 			and face.Sign:GetAttribute("Station") == "TrainBoard" and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade"
 			and face:FindFirstChild("PromptAt") ~= nil and m:FindFirstChild("TrainPad") == nil and m:FindFirstChild("TrainBoard") == nil
 	end
-	check("world: every pen has its Star Climb tower (fan, prize star, 5 stars), +N sign and station sign with its prompt off", built)
+	check("world: every pen has its Wing Workshop (fan, feather, 5 stars, WingStand + WingMount, 3 gauges), +N sign and station sign with its prompt off", built)
 	check("world: the training station is decor (nothing collides), at most 26 parts a pen", decor and most <= 26, tostring(most))
 	-- Fly & Save Pets (PetsConfig.RescueOffer): the rescue offer's rules. PetGachaServer's pure functions run here from
 	-- its Source with this gate's fresh Config and Shared (a stand-in `game` hands it tmp as ReplicatedStorage), so they
