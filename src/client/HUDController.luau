@@ -60,6 +60,7 @@ local SCREENS = {
 	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen" },
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
+	{ "Workshop", "WorkshopScreen", "WING WORKSHOP", "HeaderBlue" }, -- Wing Workshop: the station's prompt and the training screen open it
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
 

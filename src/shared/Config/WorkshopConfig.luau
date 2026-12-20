@@ -36,14 +36,40 @@ function WorkshopConfig.Cost(stat: string, nextLevel: number): number
 	return COSTS[math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)]
 end
 
--- cosmetic effects, unlocked by the total of all three stats' levels (0-36); the player can switch each off
+-- cosmetic effects, unlocked by the total of all three stats' levels (0-36); the player can switch each off. Name and
+-- Short are what the Workshop screen shows.
 WorkshopConfig.Effects = {
-	{ Id = "FeatherTrail", At = 3 },
-	{ Id = "FlapBurst", At = 9 },
-	{ Id = "WingAura", At = 18 },
-	{ Id = "HaloWake", At = 27 },
-	{ Id = "MythicPlumage", At = 36 },
+	{ Id = "FeatherTrail", At = 3, Name = "Feather Trail", Short = "TRAIL" },
+	{ Id = "FlapBurst", At = 9, Name = "Flap Burst", Short = "BURST" },
+	{ Id = "WingAura", At = 18, Name = "Wing Aura", Short = "AURA" },
+	{ Id = "HaloWake", At = 27, Name = "Halo Wake", Short = "HALO" },
+	{ Id = "MythicPlumage", At = 36, Name = "Mythic Plumage", Short = "PLUMAGE" },
 }
+
+-- What a player reads: each stat's name and a level's value ("×1.10" wings, "+6.7 %" speed, "0.75 s" glide), one source
+-- for the Workshop screen, the upgrade beat, the training screen and the toast.
+WorkshopConfig.Names = { WingSize = "Wing Size", TopSpeed = "Top Speed", Glide = "Glide" }
+
+function WorkshopConfig.Shown(stat: string, level: number): string
+	local v = WorkshopConfig.Value(stat, level)
+	if v.Scale then
+		return "\u{D7}" .. (string.gsub(string.format("%.3f", v.Scale), "0$", "")) -- ×1.075, ×1.10
+	elseif v.SpeedPct then
+		return string.format("+%.1f %%", v.SpeedPct)
+	elseif v.GlideSeconds then
+		return string.format("%.2f s", v.GlideSeconds)
+	end
+	return ""
+end
+
+-- a player's levels from their Workshop attribute ("size,speed,glide", ProfileManager), each 0-12
+function WorkshopConfig.Levels(attr: any): { [string]: number }
+	local parts, out = string.split(tostring(attr or ""), ","), {}
+	for i, stat in WorkshopConfig.Stats do
+		out[stat] = math.clamp(math.floor(tonumber(parts[i]) or 0), 0, WorkshopConfig.MaxLevel)
+	end
+	return out
+end
 
 function WorkshopConfig.Unlocked(totalLevels: number): { string }
 	local ids = {}

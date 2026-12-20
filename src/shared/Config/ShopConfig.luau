@@ -74,7 +74,8 @@ ShopConfig.MoneyBoost = { Pass = "DoubleStardust", Seconds = 15 * 60 }
 -- tools/playtest_sim.py plays these numbers; run it after every change.
 export type LadderDef = { Key: string, Name: string, Icon: string, Values: { number }, Costs: { number } }
 ShopConfig.Ladders = {
-	{ Key = "Training", Name = "Training", Icon = "icon_wingpower",
+	-- Wing Workshop (design 2026-12-19): the key stays "Training" in saves and remotes; players read the ladder as Tailwind
+	{ Key = "Training", Name = "Tailwind", Icon = "icon_wingpower",
 		Values = { 1, 2, 4, 8, 16, 32, 64, 110, 180, 290, 460, 740, 1200, 1900, 3000, 4800 },
 		Costs = { 150, 600, 2500, 9000, 32000, 110000, 380000, 1.1e6, 2.8e6, 7e6, 17e6, 42e6, 100e6, 240e6, 600e6 } },
 	{ Key = "Income", Name = "Pen Income", Icon = "icon_cash",

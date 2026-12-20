@@ -759,6 +759,10 @@ function Cinematics.Init(c)
 	if scenes and type(scenes.Install) == "function" then
 		scenes.Install(Cinematics)
 	end
+	local workshop = loadIn("Cine", "WorkshopBeat") -- Wing Workshop: the upgrade beats and the stations' wing stands
+	if workshop and type(workshop.Install) == "function" then
+		workshop.Install(Cinematics)
+	end
 	lp():SetAttribute("CineState", "")
 end
 

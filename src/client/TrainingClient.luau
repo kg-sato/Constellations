@@ -26,7 +26,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
-local LuckMath = require(Shared:WaitForChild("LuckMath"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 
 local UI = script.Parent:WaitForChild("UI")
@@ -458,22 +458,31 @@ local function refreshUpgrade()
 	TrainingUI.SetUpgrade(rate .. " POWER", button, kind, off, string.upper(T.Names[n + 2] or ""))
 end
 
+-- Wing Workshop (board v2-07): the NEXT bar fills toward the cheapest Workshop level the equipped tier allows
+-- ("NEXT UPGRADE: GLIDE 3", 1.2K / 1.6K) and flashes once when the Wing Power reaches its price
 local function refreshPower()
 	local wp = tonumber(lp:GetAttribute("WingPower")) or 0
 	TrainingUI.SetPower(wp)
-	local kind, pct, need, before = LuckMath.NextPowerStep(wp)
-	if not kind then
-		TrainingUI.SetNext("ALL WING POWER BONUSES MAXED", wp, nil, nil)
+	local lv = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
+	local cap = WorkshopConfig.Cap(tonumber(lp:GetAttribute("EquippedWingTier")) or 1)
+	local stat, cost = nil, math.huge
+	for _, s in WorkshopConfig.Stats do
+		if lv[s] < cap and WorkshopConfig.Cost(s, lv[s] + 1) < cost then
+			stat, cost = s, WorkshopConfig.Cost(s, lv[s] + 1)
+		end
+	end
+	if not stat then
+		lastStep = nil
+		TrainingUI.SetNext("WORKSHOP: ALL STATS AT THEIR CAP", wp, nil, nil)
 		return
 	end
-	local label = if kind == "Flight" then "FLIGHT TIME" else "LUCK"
-	local key = kind .. pct
-	if lastStep and lastStep ~= key and active then -- a step was just reached: the bar flashes, the reward pops
+	local key = stat .. lv[stat] .. (if wp >= cost then "ready" else "")
+	if lastStep and lastStep ~= key and wp >= cost and active then -- the price was just reached: the bar flashes
 		sfx("Notify")
 		if not reduced() then
-			Impact.Hit(0.5, C.Cyan)
+			Impact.Hit(0.5, C.Gold)
 		end
-		TrainingUI.Hint((if kind == "Flight" then "FLIGHT TIME +" .. (pct - 1) else "LUCK +" .. (pct - 1)) .. "%!")
+		TrainingUI.Hint("WORKSHOP UPGRADE READY!")
 		local tok = token
 		task.delay(1.5, function()
 			if token == tok and active then
@@ -482,7 +491,7 @@ local function refreshPower()
 		end)
 	end
 	lastStep = key
-	TrainingUI.SetNext("NEXT: +" .. pct .. "% " .. label, wp, need, before)
+	TrainingUI.SetNext("NEXT UPGRADE: " .. string.upper(WorkshopConfig.Names[stat]) .. " " .. (lv[stat] + 1), wp, cost, nil)
 end
 
 -- one flap: the beat, its whoosh and the station's answer play at once (they cannot be wrong); what it earns comes back
@@ -662,6 +671,8 @@ local function enter()
 	refreshUpgrade()
 	refreshRush()
 	table.insert(bag, lp:GetAttributeChangedSignal("WingPower"):Connect(refreshPower))
+	table.insert(bag, lp:GetAttributeChangedSignal("Workshop"):Connect(refreshPower))
+	table.insert(bag, lp:GetAttributeChangedSignal("EquippedWingTier"):Connect(refreshPower))
 	table.insert(bag, lp:GetAttributeChangedSignal("Stardust"):Connect(refreshUpgrade))
 	table.insert(bag, lp:GetAttributeChangedSignal("TrainRate"):Connect(refreshRush))
 	if State.Signals.ProfileChanged then
@@ -743,9 +754,10 @@ leave = function()
 	syncPrompts()
 end
 
--- the own ring: stepping in starts training (once; step out to arm it again)
+-- the own ring: stepping in starts training (once; step out to arm it again). Not during a scene: the Workshop's
+-- upgrade beat stands the player on the vent.
 local function ringCheck()
-	if active or not State or State.FlightState ~= "Hub" or lp:GetAttribute("Training") == true then
+	if active or not State or State.FlightState ~= "Hub" or lp:GetAttribute("Training") == true or State.CineBusy then
 		return
 	end
 	local plot = myPlot()
@@ -774,6 +786,10 @@ function TrainingClient.Init(ctx)
 		end,
 		Upgrade = function()
 			hub("BuyLevel", { Key = "Training" })
+		end,
+		Workshop = function() -- WORKSHOP: off the vent into the Wing Workshop; closing it starts training again
+			leave()
+			Kit.Open("Workshop", { Train = true })
 		end,
 		FlapDown = press, -- the FLAP button: src = the touch's InputObject, "Mouse" or "QA"
 		FlapUp = function(src)

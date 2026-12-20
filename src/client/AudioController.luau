@@ -37,6 +37,7 @@ local QUIET_ACTIONS = { RequestSnapshot = true, SetFtueStep = true, SetSettings 
 local OK_SOUNDS: { [string]: string } = {
 	BuyWing = "Purchase",
 	BuyLevel = "Purchase",
+	WorkshopBuy = "Purchase",
 	ActivateOverdrive = "OverdriveStart",
 	ClaimDaily = "CoinGain",
 	ClaimChest = "CoinGain",

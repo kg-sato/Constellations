@@ -10,13 +10,14 @@
 --                  Jackpot Gust; and FLAP, the tube's pump: under it with a mouse, a thumb button beside it on touch
 --                  (hold = repeat; a tap anywhere, Space and gamepad A flap too, TrainingClient)
 --   middle         "+N" pops rising from the pinwheel, and the "MEGA GUST! +N POWER" / "JACKPOT GUST!" banner
---   top centre     the upgrade card (over the counter) when the next Training level becomes affordable, and again
---                  each time training starts: icon tile, "YOU CAN NOW TRAIN IN", the level's name, its Wing Power
---                  step, UPGRADE with the price, an X and a gold timer bar; it leaves after 7.5 s
---   bottom centre  a red LEAVE over the NEXT bar (the next whole percent of flight time, then of luck, that Wing Power
---                  buys), the hint line over LEAVE
+--   top centre     the upgrade card (over the counter) when the next Tailwind level (the Training ladder, shown as
+--                  Tailwind) becomes affordable, and again each time training starts: icon tile, "YOUR NEXT
+--                  TAILWIND", the level's name, its Wing Power step, BUY with the price, an X and a gold timer bar; it
+--                  leaves after 7.5 s
+--   bottom centre  a red LEAVE over the NEXT bar (the cheapest Wing Workshop level the wing tier allows, and the Wing
+--                  Power toward it) with WORKSHOP beside it (opens the Wing Workshop), the hint line over LEAVE
 -- TrainingClient draws only what the server answered: this module holds no rule.
---   Mount(playerGui, { Leave = fn, Upgrade = fn, FlapDown = fn(src), FlapUp = fn(src) })  Show(on)  SetPower(n)
+--   Mount(playerGui, { Leave = fn, Upgrade = fn, Workshop = fn, FlapDown = fn(src), FlapUp = fn(src) })  Show(on)  SetPower(n)
 --   SetNext(label, have, need, before)
 --   SetUpgrade(levelText, buttonText, kind, disabled, nextName)  Hint(text?)
 --   SetRush(lift, step, gauge, stars, prize)  Gain(pay, heat, at)  Burst(jackpot, pay)
@@ -152,16 +153,26 @@ local function layout()
 	end
 	-- what stands in the middle of the screen stops short of the tube (never under 0.3: a very narrow window)
 	local midW = math.min(maxW, math.max(0.3, 2 * (gx - 0.5) * mt.W / mt.H - gw - 0.03))
-	-- NEXT bar on the bottom edge, LEAVE right over it, the hint over LEAVE
+	-- NEXT bar on the bottom edge with WORKSHOP right of it (board v2-07; the pair centred, clear of FLAP's corner on
+	-- touch), LEAVE right over the bar, the hint over LEAVE
 	local nh = 0.071 * s
-	el.Next.Size = UDim2.fromScale(math.min(0.826 * s, maxW), nh)
-	el.Next.Position = UDim2.fromScale(0.5, 0.967)
-	local lh = if mt.Touch then 0.07 * k else 0.093
+	local nw = math.min(0.826 * s, maxW)
+	local wh = if mt.Touch then math.max(nh, UITheme.TOUCH_PX / mt.H) else 0.075
+	local ww = 3 * wh
+	local nx = 0.5 - UITheme.ux(mt, 0.02 + ww) / 2
+	if mt.Touch then -- WORKSHOP stays left of the GUST tube in FLAP's corner
+		nx -= math.max(0, nx + UITheme.ux(mt, nw / 2 + 0.02 + ww) - (gx - UITheme.ux(mt, gw / 2 + 0.02)))
+	end
+	el.Next.Size = UDim2.fromScale(nw, nh)
+	el.Next.Position = UDim2.fromScale(nx, 0.967)
+	el.Workshop.Size = UDim2.fromScale(ww, wh)
+	el.Workshop.Position = UDim2.fromScale(nx + UITheme.ux(mt, nw / 2 + 0.02 + ww / 2), 0.967 + (wh - nh) / 2)
+	local lh = if mt.Touch then math.max(0.07 * k, UITheme.TOUCH_PX / mt.H) else 0.093 -- a full tap on short phones (20:9 drew 43 px)
 	local leaveBottom = 0.967 - nh - 0.016
 	el.Leave.Size = UDim2.fromScale(if mt.Touch then 2.8 * lh else 0.26, lh)
-	el.Leave.Position = UDim2.fromScale(0.5, leaveBottom)
+	el.Leave.Position = UDim2.fromScale(nx, leaveBottom)
 	el.Hint.Size = UDim2.fromScale(math.min(0.9 * s, midW), 0.055 * s)
-	el.Hint.Position = UDim2.fromScale(0.5, leaveBottom - lh - 0.02)
+	el.Hint.Position = UDim2.fromScale(nx, leaveBottom - lh - 0.02)
 	-- the MEGA GUST! banner: between the counter and the hint
 	el.Burst.Size = UDim2.fromScale(math.min(0.95 * s, midW), 0.19 * s)
 	el.Burst.Position = UDim2.fromScale(0.5, if mt.Touch then 0.455 else 0.36)
@@ -315,7 +326,7 @@ function TrainingUI.Mount(playerGui, cb)
 	UITheme.corner(tile, 0.2)
 	UITheme.stroke(tile, 0.04, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.icon(tile, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.82, 0.82), ZIndex = 8 })
-	UITheme.label(card, { Name = "Top", Text = "YOU CAN NOW TRAIN IN", Color = Color3.fromRGB(205, 208, 222), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.4, 0.13), Position = UDim2.fromScale(0.41, 0.41), ZIndex = 7, Stroke = 0.1 })
+	UITheme.label(card, { Name = "Top", Text = "YOUR NEXT TAILWIND", Color = Color3.fromRGB(205, 208, 222), XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.4, 0.13), Position = UDim2.fromScale(0.41, 0.41), ZIndex = 7, Stroke = 0.1 })
 	el.NextName = UITheme.label(card, { Name = "NextName", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.4, 0.22), Position = UDim2.fromScale(0.41, 0.59), ZIndex = 7, Stroke = 0.12 })
 	el.Level = UITheme.label(card, { Name = "Level", Text = "", Color = C.Cyan, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.4, 0.14), Position = UDim2.fromScale(0.41, 0.8), ZIndex = 7, Stroke = 0.12 })
 	-- one size for mouse and touch (46 px tall on a 20:9 phone): the press motion keeps the size a button was made with
@@ -335,13 +346,22 @@ function TrainingUI.Mount(playerGui, cb)
 		end
 	end })
 
-	-- NEXT bar: "NEXT: +6% FLIGHT TIME" left, "1,204 / 1,485" right
+	-- NEXT bar: "NEXT UPGRADE: GLIDE 3" left, "1.2K / 1.6K" right, gold as on board v2-07
 	local nx = UITheme.cluster(gui, "Next", Vector2.new(0.5, 1), "pinned to the bottom edge (training NEXT bar)", 5)
 	el.Next = nx
 	-- Day 17 (owner: "the bar shouldnt have the black border"): Stroke 0, no black outline round the NEXT bar
-	el.Bar = UITheme.progressBar(nx, { Name = "Bar", Kind = "Cyan", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5, TrackColor = Color3.fromRGB(25, 52, 96), Stroke = 0 })
+	el.Bar = UITheme.progressBar(nx, { Name = "Bar", Kind = "Gold", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5, TrackColor = Color3.fromRGB(25, 52, 96), Stroke = 0 })
 	el.NextLabel = UITheme.label(nx, { Name = "Label", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.62, 0.7), Position = UDim2.fromScale(0.34, 0.5), ZIndex = 9, Stroke = 0.12 })
 	el.NextNum = UITheme.label(nx, { Name = "Num", Text = "", XAlign = Enum.TextXAlignment.Right, Size = UDim2.fromScale(0.34, 0.7), Position = UDim2.fromScale(0.81, 0.5), ZIndex = 9, Stroke = 0.12 })
+
+	-- WORKSHOP beside the NEXT bar (board v2-07): the Wing Workshop screen
+	local ws = UITheme.cluster(gui, "Workshop", Vector2.new(0.5, 1), "pinned to the bottom edge beside the NEXT bar (training)", 5)
+	el.Workshop = ws
+	el.WorkshopBtn = UITheme.candyButton(ws, { Name = "WorkshopButton", Text = "WORKSHOP", Kind = "Purple", Size = UDim2.fromScale(1, 1), Corner = 0.3, ZIndex = 8, OnActivated = function()
+		if cb.Workshop then
+			cb.Workshop()
+		end
+	end })
 
 	-- the hint line
 	local hint = UITheme.cluster(gui, "Hint", Vector2.new(0.5, 1), "pinned over the LEAVE button (training hint)", 5)
@@ -414,7 +434,8 @@ function TrainingUI.SetRush(lift, step, gauge, stars, prize)
 	end
 end
 
--- levelText "x8 > x16"; buttonText "UPGRADE 9K" / "3.2K / 9K" / "MAX"; kind "Lime" / "Slate"; nextName "THERMAL".
+-- levelText "+8/s > +16/s POWER"; buttonText "BUY $9K" / "$3.2K / $9K" / "MAXED" (Kit.trainUpgrade); kind "Lime" /
+-- "Slate"; nextName "THERMAL".
 -- The card shows only while the button is live (affordable).
 function TrainingUI.SetUpgrade(levelText, buttonText, kind, disabled, nextName)
 	if not gui then
@@ -557,7 +578,7 @@ function TrainingUI.SetNext(label, have, need, before)
 		el.Bar.Set(1)
 		return
 	end
-	el.NextNum.Text = fmt(have) .. " / " .. fmt(math.ceil(need))
+	el.NextNum.Text = UITheme.fmtShort(have) .. " / " .. UITheme.fmtShort(math.ceil(need)) -- board v2-07: "1.2K / 1.6K"
 	el.Bar.Set(math.clamp((have - (before or 0)) / math.max(need - (before or 0), 1e-9), 0, 1), 0.25)
 end
 

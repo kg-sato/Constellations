@@ -628,6 +628,7 @@ function RevealUI.Mount(playerGui)
 		local f = Instance.new("Frame")
 		f.Name = name
 		f.AnchorPoint = at
+		f:SetAttribute("AnchorReason", "eyelid closes from its own screen edge to the middle")
 		f.Size = size
 		f.BackgroundColor3 = Color3.new(0, 0, 0)
 		f.BorderSizePixel = 0

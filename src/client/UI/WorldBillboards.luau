@@ -643,8 +643,8 @@ function WorldBillboards.Init(ctx, o)
 		local open = opts.OpenScreen
 		if station == "WingShop" and open then
 			open("Wings")
-		elseif station == "TrainUpgrade" and opts.HubAction then
-			opts.HubAction("BuyLevel", { Key = "Training" })
+		elseif station == "TrainUpgrade" and open then
+			open("Workshop") -- Wing Workshop: the station's prompt opens its screen (Tailwind is bought in the Sky Tree)
 		elseif station == "SkyTree" and open then
 			-- Day 23: the Sky Tree's short arrival scene, then its screen (SkyTreeScreen.Arrive)
 			local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))

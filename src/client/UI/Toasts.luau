@@ -14,6 +14,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
 
 local Toasts = {}
@@ -34,7 +35,7 @@ local items = {} -- newest first
 local seen = {} -- text -> os.clock()
 local held, pending = false, {} -- SetHeld(true) during the pet reveal: toasts wait in `pending` (oldest first)
 
-local STYLE = { Error = "Red", Info = "Sky", Reward = "Lime", ClosestUpgrade = "Gold", Breakthrough = "Purple", RareDrop = "Purple", Salute = "Gold" }
+local STYLE = { Error = "Red", Info = "Sky", Reward = "Lime", ClosestUpgrade = "Gold", Breakthrough = "Purple", RareDrop = "Purple", Salute = "Gold", WorkshopUpgrade = "Lime" }
 
 -- shown when a toast arrives without any text (FlightClient sends { Text, Reason? }; server Notify sends typed payloads)
 local DEFAULT_TEXT = {
@@ -66,6 +67,8 @@ local function describe(kind, data)
 		local who = data.PlayerName or data.Player or data.Name or "Someone"
 		local petName = data.PetName or (pet and pet.Name) or "a rare pet"
 		return string.format("%s found a %s %s!", tostring(who), string.upper(tostring(data.Rarity or "")), petName)
+	elseif kind == "WorkshopUpgrade" then -- Wing Workshop: the server's Notify after a buy ({ Stat, Level })
+		return string.format("%s level %d!", WorkshopConfig.Names[tostring(data.Stat)] or "Wing Workshop", tonumber(data.Level) or 1)
 	end
 	return UIText.reason(data) or DEFAULT_TEXT[kind] or DEFAULT_TEXT.Info
 end
