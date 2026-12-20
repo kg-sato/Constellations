@@ -1,0 +1,72 @@
+{
+ "landings": [
+  {
+   "n": 1,
+   "before": "0",
+   "leftover_before": "clouds=true set=true tint=false cam=Scriptable caption=true state=Landing",
+   "start": "STARTED 1:Perfect state=Landing",
+   "scene_after_s": 12.5,
+   "pick_after_s": 5.4,
+   "captions_at_pick": "0",
+   "captions_at_pick_2_7s": "0",
+   "zfight": "ZFIGHT no WakeSet",
+   "result": "Timeout:1;",
+   "hub_after_s": 5.4,
+   "after": "1",
+   "marks": "start=0.00 glide=0.03 pets=0.20 thunder=1.12 looms=1.70 suck=2.50 swallow=3.30 chase=4.00 puff=4.72 blow=5.17 fall=5.55 grabMiss=6.45 crash=7.10 impact=7.42 thuds=7.62 sitUp=8.40 listen=9.12 clue=9.72 flares=10.72 hover=11.70 pick=12.53 toCloud=43.26 clear=44.06 swipe1=44.50 swipe2=44.96 hold=45.41 swipe3=46.01 pop=46.15 freed=46.50 name=47.16 odds=47.66 slam=48.10 size=48.26 factsIn=48.76 whisk=49.50 rise=50.00 gone=51.68 whiskEnd=52.30 greet=52.61 money=53.66 distance=54.28 best=54.80 tailwind=55.63 launch=56.21 wipe=56.71 home=57.21 hub=57.27"
+  },
+  {
+   "n": 2,
+   "before": "1",
+   "leftover_before": "clouds=false set=false tint=false cam=Custom caption=false state=Hub",
+   "start": "STARTED 1:Perfect state=Hub",
+   "scene_after_s": 16.0,
+   "pick_after_s": 9.0,
+   "captions_at_pick": "1 Players.Satoocry.PlayerGui.RescueUI[Save one before the wind takes them!,a=0.00,y=0.20]",
+   "captions_at_pick_2_7s": "1 Players.Satoocry.PlayerGui.RescueUI[Save one before the wind takes them!,a=0.00,y=0.20]",
+   "receipt": "qa_paths2:PurchaseGranted",
+   "result": "Timeout:1;SaveAll:3;",
+   "hub_after_s": 9.9,
+   "after": "4",
+   "marks": "start=0.00 glide=0.02 pets=0.20 thunder=1.12 looms=1.72 suck=2.52 swallow=3.32 chase=4.00 puff=4.70 blow=5.17 fall=5.57 grabMiss=6.45 crash=7.12 impact=7.42 thuds=7.62 sitUp=8.42 listen=9.12 clue=9.72 flares=10.70 hover=11.72 pick=12.53 toCloud=35.06 clear=35.88 swipe1=36.31 swipe2=36.76 pop=36.91 freed=37.21 name=37.72 odds=38.23 slam=38.57 size=38.71 factsIn=39.21 whisk=39.95 rise=40.43 caught=41.35 gone=42.15 whiskEnd=42.75 greet=44.16 money=45.20 distance=45.83 best=46.35 milestone=47.18 tailwind=49.70 launch=50.28 wipe=50.80 home=51.30 hub=51.35"
+  },
+  {
+   "n": 3,
+   "before": "4",
+   "leftover_before": "clouds=false set=false tint=false cam=Custom caption=false state=Hub",
+   "start": "STARTED 1:Perfect state=Hub",
+   "scene_after_s": 16.0,
+   "pick_after_s": 10.8,
+   "captions_at_pick": "1 Players.Satoocry.PlayerGui.RescueUI[Save one before the wind takes them!,a=0.00,y=0.20]",
+   "captions_at_pick_2_7s": "1 Players.Satoocry.PlayerGui.RescueUI[Save one before the wind takes them!,a=0.00,y=0.20]",
+   "respawn": "ok",
+   "result": "Timeout:1;SaveAll:3;Skip:1;",
+   "hub_after_s": 5.4,
+   "after": "5",
+   "scene": "clouds=false set=false tint=false cam=Custom caption=false state=Hub",
+   "marks": "start=0.00 glide=0.02 pets=0.22 thunder=1.12 looms=1.72 suck=2.52 swallow=3.32 chase=4.02 puff=4.72 blow=5.17 fall=5.56 grabMiss=6.45 crash=7.12 impact=7.42 thuds=7.62 sitUp=8.41 listen=9.12 clue=9.72 flares=10.71 hover=11.71 pick=12.53"
+  },
+  {
+   "n": 4,
+   "before": "5",
+   "leftover_before": "clouds=false set=false tint=false cam=Custom caption=false state=Hub",
+   "start": "STARTED 1:Perfect state=Hub",
+   "scene_after_s": 16.0,
+   "pick_after_s": 5.5,
+   "captions_at_pick": "1 Players.Satoocry.PlayerGui.RescueUI[Save one before the wind takes them!,a=0.00,y=0.20]",
+   "captions_at_pick_2_7s": "1 Players.Satoocry.PlayerGui.RescueUI[Save one before the wind takes them!,a=0.00,y=0.20]",
+   "shared_vm": "false",
+   "errors_before_leave": {
+    "client": "",
+    "server": "DataStoreService: StudioAccessToApisNotAllowed: Cannot write to DataStore from studio if API access is not enabled. API: SetAsync, Data Store: ____PS"
+   },
+   "kick": "ok",
+   "server_resolved": "Server datamodel is not available in Edit mode",
+   "server_errors": "Server datamodel is not available in Edit mode"
+  }
+ ],
+ "errors_after_l3": {
+  "client": "",
+  "server": "DataStoreService: StudioAccessToApisNotAllowed: Cannot write to DataStore from studio if API access is not enabled. API: SetAsync, Data Store: ____PS"
+ }
+}

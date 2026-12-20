@@ -1,0 +1,17 @@
+{
+ "landings": [
+  {
+   "n": 1,
+   "before": "0",
+   "pick_after_s": 5.5,
+   "captions_at_pick": "1 Players.Satoocry.PlayerGui.RescueUI[Save one before the wind takes them!,a=0.00,y=0.20]",
+   "tap_sent_s": 5.5,
+   "result": "Pick:1;",
+   "server_resolved": "Pick:1;",
+   "zfight_in_clear": "ZFIGHT no WakeSet",
+   "hub_after_s": 5.5,
+   "after": "1",
+   "marks": "start=0.00 glide=0.03 pets=0.22 thunder=1.12 looms=1.71 suck=2.51 swallow=3.31 chase=4.01 puff=4.71 blow=5.16 fall=5.57 grabMiss=6.46 crash=7.12 impact=7.42 thuds=7.62 sitUp=8.42 listen=9.11 clue=9.72 flares=10.71 hover=11.71 pick=12.53 picked1=36.80 choiceSend=36.80 tap=36.80 toCloud=37.30 clear=38.10 swipe1=38.53 swipe2=38.98 hold=39.43 swipe3=40.03 pop=40.18 freed=40.53 name=41.18 odds=41.68 slam=42.13 size=42.28 factsIn=42.78 whisk=43.51 rise=44.00 gone=45.70 whiskEnd=46.30 greet=46.63 money=47.68 distance=48.30 best=48.81 tailwind=49.65 launch=50.25 wipe=50.75 home=51.25 hub=51.30"
+  }
+ ]
+}

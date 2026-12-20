@@ -1,0 +1,81 @@
+{
+ "landings": [
+  {
+   "n": 1,
+   "before": "0",
+   "start": "STARTED 1:Perfect state=Landing",
+   "pick_after_s": 19.7,
+   "captions_at_pick": "0",
+   "captions_at_pick_2_7s": "1 Players.Satoocry.PlayerGui.RescueUI[You saved a pet!,a=1.00,y=0.15]",
+   "zfight": "ZFIGHT no WakeSet",
+   "result": "Timeout:1;",
+   "hub_after_s": 5.4,
+   "after": "1",
+   "marks": "start=0.00 glide=0.02 pets=0.22 thunder=1.12 looms=1.72 suck=2.52 swallow=3.32 chase=4.00 puff=4.72 blow=5.15 fall=5.57 grabMiss=6.47 crash=7.12 impact=7.40 thuds=7.60 sitUp=8.42 listen=9.12 clue=9.72 flares=10.72 hover=11.72 pick=12.53 toCloud=43.26 clear=44.10 swipe1=44.53 swipe2=44.98 fakeClimb=45.43 fakeStall=46.13 fakeSettle=46.63 swipe3=47.08 pop=47.23 freed=47.53 name=48.25 odds=48.75 slam=49.18 size=49.33 factsIn=49.83 whisk=50.56 rise=51.06 gone=52.77 whiskEnd=53.36 greet=53.68 money=54.73 distance=55.35 best=55.86 tailwind=56.70 launch=57.30 wipe=57.80 home=58.30 hub=58.35"
+  },
+  {
+   "n": 2,
+   "before": "1",
+   "start": "STARTED 1:Perfect state=Hub",
+   "pick_after_s": 30.3,
+   "captions_at_pick": "0",
+   "captions_at_pick_2_7s": "0",
+   "receipt": "qa_paths2:PurchaseGranted",
+   "result": "Timeout:1;Pick:1;CallBack:2;",
+   "hub_after_s": 5.4,
+   "after": "4",
+   "marks": "start=0.00 glide=0.03 pets=0.22 thunder=1.10 looms=1.70 suck=2.50 swallow=3.30 chase=4.00 puff=4.70 blow=5.15 fall=5.57 grabMiss=6.47 crash=7.10 impact=7.42 thuds=7.62 sitUp=8.40 listen=9.12 clue=9.72 flares=10.70 hover=11.70 pick=12.52 picked1=15.03 choiceSend=15.03 tap=15.03 toCloud=15.53 clear=16.35 swipe1=16.78 pop=16.88 freed=17.08 name=17.70 odds=18.18 slam=18.53 size=18.70 factsIn=19.18 whisk=19.92 rise=20.40 callBack=21.32 gone=22.12 whiskEnd=22.72 greet=23.03 money=24.08 distance=24.70 best=25.22 milestone=26.05 tailwind=28.57 launch=29.17 wipe=29.65 home=30.17 hub=30.22"
+  },
+  {
+   "n": 3,
+   "before": "4",
+   "start": "STARTED 1:Perfect state=Hub",
+   "pick_after_s": 30.2,
+   "captions_at_pick": "0",
+   "captions_at_pick_2_7s": "1 Players.Satoocry.PlayerGui.RescueUI[You saved a pet!,a=0.00,y=0.20]",
+   "result1": "Timeout:1;Pick:1;CallBack:2;Pick:1;",
+   "mid": "5",
+   "rise_mark_s": 5.4,
+   "receipt": "qa_paths3:PurchaseGranted",
+   "result2": "Timeout:1;Pick:1;CallBack:2;Pick:1;",
+   "caught_mark_s": null,
+   "hub_after_s": 2.9,
+   "after": "5",
+   "marks": "start=0.00 glide=0.02 pets=0.22 thunder=1.12 looms=1.72 suck=2.52 swallow=3.32 chase=4.02 puff=4.72 blow=5.17 fall=5.57 grabMiss=6.47 crash=7.12 impact=7.42 thuds=7.62 sitUp=8.41 listen=9.12 clue=9.72 flares=10.71 hover=11.71 pick=12.53 picked1=15.05 choiceSend=15.05 tap=15.05 toCloud=15.53 clear=16.36 swipe1=16.80 pop=16.90 freed=17.12 name=17.72 odds=18.20 slam=18.57 size=18.71 factsIn=19.20 whisk=19.93 rise=20.41 callBack=21.32 gone=22.12 whiskEnd=22.73 greet=23.05 money=24.10 distance=24.71 tailwind=26.07 launch=26.66 wipe=27.17 home=27.68 hub=27.73"
+  },
+  {
+   "n": 4,
+   "before": "5",
+   "start": "STARTED 1:Perfect state=Hub",
+   "pick_after_s": 30.2,
+   "captions_at_pick": "0",
+   "captions_at_pick_2_7s": "0",
+   "respawn": "ok",
+   "result": "Timeout:1;Pick:1;CallBack:2;Pick:1;Pick:3;",
+   "hub_after_s": 5.4,
+   "after": "8",
+   "scene": "clouds=true set=false tint=false cam=Custom caption=false state=Hub",
+   "marks": "start=0.00 glide=0.02 pets=0.21 thunder=1.12 looms=1.72 suck=2.52 swallow=3.32 chase=4.01 puff=4.71 blow=5.16 fall=5.57 grabMiss=6.46 crash=7.11 impact=7.41 thuds=7.61 sitUp=8.41 listen=9.11 clue=9.71 flares=10.71 hover=11.71 pick=12.53 picked1=15.05 choiceSend=15.05 tap=15.05 toCloud=15.53 clear=16.36 swipe1=16.81 pop=16.90 freed=17.11 name=17.70 odds=18.20 slam=18.57 size=18.71 factsIn=19.20 whisk=19.93 rise=20.41 caught=21.33 gone=22.11 whiskEnd=22.71 greet=24.15 money=25.18 distance=25.81 tailwind=27.16 launch=27.75 wipe=28.25 home=28.75 hub=28.80"
+  },
+  {
+   "n": 5,
+   "before": "8",
+   "start": "STARTED 1:Perfect state=Hub",
+   "pick_after_s": 30.2,
+   "captions_at_pick": "0",
+   "captions_at_pick_2_7s": "0",
+   "shared_vm": "false",
+   "errors_before_leave": {
+    "client": "",
+    "server": "DataStoreService: StudioAccessToApisNotAllowed: Cannot write to DataStore from studio if API access is not enabled. API: SetAsync, Data Store: ____PS || [RemoteValidator] Satoocry (872430111) PickupClaim rejected: OffPath (ShadowScore 1)"
+   },
+   "kick": "ok",
+   "server_resolved": "nil",
+   "server_errors": "DataStoreService: StudioAccessToApisNotAllowed: Cannot write to DataStore from studio if API access is not enabled. API: SetAsync, Data Store: ____PS || [RemoteValidator] Satoocry (872430111) PickupClaim rejected: OffPath (ShadowScore 1)"
+  }
+ ],
+ "errors_after_l4": {
+  "client": "",
+  "server": "DataStoreService: StudioAccessToApisNotAllowed: Cannot write to DataStore from studio if API access is not enabled. API: SetAsync, Data Store: ____PS || [RemoteValidator] Satoocry (872430111) PickupClaim rejected: OffPath (ShadowScore 1)"
+ }
+}

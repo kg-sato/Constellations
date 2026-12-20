@@ -1,0 +1,804 @@
+{
+ "first": {
+  "storm": {
+   "pets": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "thunder": {
+    "board": 0.9,
+    "measured": 0.9,
+    "ok": true
+   },
+   "looms": {
+    "board": 1.5,
+    "measured": 1.5,
+    "ok": true
+   },
+   "suck": {
+    "board": 2.3,
+    "measured": 2.3,
+    "ok": true
+   },
+   "swallow": {
+    "board": 3.1,
+    "measured": 3.1,
+    "ok": true
+   },
+   "chase": {
+    "board": 3.8,
+    "measured": 3.8,
+    "ok": true
+   },
+   "puff": {
+    "board": 4.5,
+    "measured": 4.49,
+    "ok": true
+   },
+   "blow": {
+    "board": 4.95,
+    "measured": 4.95,
+    "ok": true
+   },
+   "fall": {
+    "board": 5.35,
+    "measured": 5.35,
+    "ok": true
+   },
+   "grabMiss": {
+    "board": 6.25,
+    "measured": 6.25,
+    "ok": true
+   },
+   "crash": {
+    "board": 6.9,
+    "measured": 6.89,
+    "ok": true
+   },
+   "impact": {
+    "board": 7.2,
+    "measured": 7.19,
+    "ok": true
+   },
+   "thuds": {
+    "board": 7.4,
+    "measured": 7.39,
+    "ok": true
+   },
+   "sitUp": {
+    "board": 8.2,
+    "measured": 8.19,
+    "ok": true
+   },
+   "listen": {
+    "board": 8.9,
+    "measured": 8.89,
+    "ok": true
+   },
+   "clue": {
+    "board": 9.5,
+    "measured": 9.5,
+    "ok": true
+   },
+   "flares": {
+    "board": 10.5,
+    "measured": 10.5,
+    "ok": true
+   },
+   "hover": {
+    "board": 11.5,
+    "measured": 11.5,
+    "ok": true
+   },
+   "pick": {
+    "board": 12.3,
+    "measured": 12.3,
+    "ok": true
+   }
+  }
+ },
+ "full": {
+  "storm": {
+   "pets": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "thunder": {
+    "board": 0.9,
+    "measured": 0.9,
+    "ok": true
+   },
+   "looms": {
+    "board": 1.5,
+    "measured": 1.5,
+    "ok": true
+   },
+   "suck": {
+    "board": 2.3,
+    "measured": 2.3,
+    "ok": true
+   },
+   "swallow": {
+    "board": 3.1,
+    "measured": 3.1,
+    "ok": true
+   },
+   "chase": {
+    "board": 3.8,
+    "measured": 3.8,
+    "ok": true
+   },
+   "puff": {
+    "board": 4.5,
+    "measured": 4.5,
+    "ok": true
+   },
+   "blow": {
+    "board": 4.95,
+    "measured": 4.93,
+    "ok": true
+   },
+   "fall": {
+    "board": 5.35,
+    "measured": 5.33,
+    "ok": true
+   },
+   "grabMiss": {
+    "board": 6.25,
+    "measured": 6.25,
+    "ok": true
+   },
+   "crash": {
+    "board": 6.9,
+    "measured": 6.9,
+    "ok": true
+   },
+   "impact": {
+    "board": 7.2,
+    "measured": 7.2,
+    "ok": true
+   },
+   "thuds": {
+    "board": 7.4,
+    "measured": 7.4,
+    "ok": true
+   },
+   "sitUp": {
+    "board": 8.2,
+    "measured": 8.2,
+    "ok": true
+   },
+   "listen": {
+    "board": 8.9,
+    "measured": 8.88,
+    "ok": true
+   },
+   "clue": {
+    "board": 9.5,
+    "measured": 9.5,
+    "ok": true
+   },
+   "flares": {
+    "board": 10.5,
+    "measured": 10.5,
+    "ok": true
+   },
+   "hover": {
+    "board": 11.5,
+    "measured": 11.5,
+    "ok": true
+   },
+   "pick": {
+    "board": 12.3,
+    "measured": 12.32,
+    "ok": true
+   }
+  },
+  "pick": {
+   "tap": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "toCloud": {
+    "board": 0.5,
+    "measured": 0.49,
+    "ok": true
+   },
+   "clear": {
+    "board": 1.3,
+    "measured": 1.32,
+    "ok": true
+   }
+  },
+  "clear-epic": {
+   "clear": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "swipe1": {
+    "board": 0.45,
+    "measured": 0.43,
+    "ok": true
+   },
+   "swipe2": {
+    "board": 0.9,
+    "measured": 0.88,
+    "ok": true
+   },
+   "hold": {
+    "board": 1.35,
+    "measured": 1.33,
+    "ok": true
+   },
+   "pop": {
+    "board": 1.95,
+    "measured": 1.95,
+    "ok": true
+   },
+   "freed": {
+    "board": 2.35,
+    "measured": 2.35,
+    "ok": true
+   },
+   "name": {
+    "board": 2.85,
+    "measured": 2.83,
+    "ok": true
+   },
+   "odds": {
+    "board": 3.35,
+    "measured": 3.35,
+    "ok": true
+   },
+   "slam": {
+    "board": 3.7,
+    "measured": 3.68,
+    "ok": true
+   },
+   "size": {
+    "board": 3.85,
+    "measured": 3.83,
+    "ok": true
+   },
+   "factsIn": {
+    "board": 4.35,
+    "measured": 4.35,
+    "ok": true
+   }
+  },
+  "whisk": {
+   "rise": {
+    "board": 0.5,
+    "measured": 0.5,
+    "ok": true
+   },
+   "callBack": {
+    "board": 1.4,
+    "measured": 1.41,
+    "ok": true
+   },
+   "gone": {
+    "board": 2.2,
+    "measured": 2.2,
+    "ok": true
+   },
+   "whiskEnd": {
+    "board": 2.8,
+    "measured": 2.79,
+    "ok": true
+   }
+  },
+  "greet": {
+   "money": {
+    "board": 1.05,
+    "measured": 1.04,
+    "ok": true
+   },
+   "distance": {
+    "board": 1.68,
+    "measured": 1.67,
+    "ok": true
+   },
+   "best": {
+    "board": 2.19,
+    "measured": 2.18,
+    "ok": true
+   }
+  },
+  "tailwind": {
+   "launch": {
+    "board": 0.6,
+    "measured": 0.6,
+    "ok": true
+   },
+   "wipe": {
+    "board": 1.1,
+    "measured": 1.1,
+    "ok": true
+   },
+   "home": {
+    "board": 1.6,
+    "measured": 1.6,
+    "ok": true
+   }
+  }
+ },
+ "fake": {
+  "storm": {
+   "pets": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "thunder": {
+    "board": 0.9,
+    "measured": 0.89,
+    "ok": true
+   },
+   "looms": {
+    "board": 1.5,
+    "measured": 1.5,
+    "ok": true
+   },
+   "suck": {
+    "board": 2.3,
+    "measured": 2.3,
+    "ok": true
+   },
+   "swallow": {
+    "board": 3.1,
+    "measured": 3.1,
+    "ok": true
+   },
+   "chase": {
+    "board": 3.8,
+    "measured": 3.79,
+    "ok": true
+   },
+   "puff": {
+    "board": 4.5,
+    "measured": 4.5,
+    "ok": true
+   },
+   "blow": {
+    "board": 4.95,
+    "measured": 4.94,
+    "ok": true
+   },
+   "fall": {
+    "board": 5.35,
+    "measured": 5.35,
+    "ok": true
+   },
+   "grabMiss": {
+    "board": 6.25,
+    "measured": 6.25,
+    "ok": true
+   },
+   "crash": {
+    "board": 6.9,
+    "measured": 6.9,
+    "ok": true
+   },
+   "impact": {
+    "board": 7.2,
+    "measured": 7.2,
+    "ok": true
+   },
+   "thuds": {
+    "board": 7.4,
+    "measured": 7.4,
+    "ok": true
+   },
+   "sitUp": {
+    "board": 8.2,
+    "measured": 8.2,
+    "ok": true
+   },
+   "listen": {
+    "board": 8.9,
+    "measured": 8.9,
+    "ok": true
+   },
+   "clue": {
+    "board": 9.5,
+    "measured": 9.5,
+    "ok": true
+   },
+   "flares": {
+    "board": 10.5,
+    "measured": 10.5,
+    "ok": true
+   },
+   "hover": {
+    "board": 11.5,
+    "measured": 11.5,
+    "ok": true
+   },
+   "pick": {
+    "board": 12.3,
+    "measured": 12.32,
+    "ok": true
+   }
+  },
+  "pick": {
+   "tap": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "toCloud": {
+    "board": 0.5,
+    "measured": 0.49,
+    "ok": true
+   },
+   "clear": {
+    "board": 1.3,
+    "measured": 1.32,
+    "ok": true
+   }
+  },
+  "clear-legendary-fakeout": {
+   "clear": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "swipe1": {
+    "board": 0.45,
+    "measured": 0.45,
+    "ok": true
+   },
+   "swipe2": {
+    "board": 0.9,
+    "measured": 0.9,
+    "ok": true
+   },
+   "fakeClimb": {
+    "board": 1.35,
+    "measured": 1.35,
+    "ok": true
+   },
+   "fakeStall": {
+    "board": 2.05,
+    "measured": 2.05,
+    "ok": true
+   },
+   "fakeSettle": {
+    "board": 2.55,
+    "measured": 2.55,
+    "ok": true
+   },
+   "swipe3": {
+    "board": 3.0,
+    "measured": 3.0,
+    "ok": true
+   },
+   "pop": {
+    "board": 3.14,
+    "measured": 3.13,
+    "ok": true
+   },
+   "freed": {
+    "board": 3.45,
+    "measured": 3.45,
+    "ok": true
+   },
+   "name": {
+    "board": 4.15,
+    "measured": 4.15,
+    "ok": true
+   },
+   "odds": {
+    "board": 4.65,
+    "measured": 4.65,
+    "ok": true
+   },
+   "slam": {
+    "board": 5.1,
+    "measured": 5.1,
+    "ok": true
+   },
+   "size": {
+    "board": 5.25,
+    "measured": 5.25,
+    "ok": true
+   },
+   "factsIn": {
+    "board": 5.75,
+    "measured": 5.75,
+    "ok": true
+   }
+  }
+ },
+ "timeout": {
+  "storm": {
+   "pets": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "thunder": {
+    "board": 0.9,
+    "measured": 0.9,
+    "ok": true
+   },
+   "looms": {
+    "board": 1.5,
+    "measured": 1.5,
+    "ok": true
+   },
+   "suck": {
+    "board": 2.3,
+    "measured": 2.32,
+    "ok": true
+   },
+   "swallow": {
+    "board": 3.1,
+    "measured": 3.1,
+    "ok": true
+   },
+   "chase": {
+    "board": 3.8,
+    "measured": 3.82,
+    "ok": true
+   },
+   "puff": {
+    "board": 4.5,
+    "measured": 4.5,
+    "ok": true
+   },
+   "blow": {
+    "board": 4.95,
+    "measured": 4.95,
+    "ok": true
+   },
+   "fall": {
+    "board": 5.35,
+    "measured": 5.35,
+    "ok": true
+   },
+   "grabMiss": {
+    "board": 6.25,
+    "measured": 6.27,
+    "ok": true
+   },
+   "crash": {
+    "board": 6.9,
+    "measured": 6.9,
+    "ok": true
+   },
+   "impact": {
+    "board": 7.2,
+    "measured": 7.22,
+    "ok": true
+   },
+   "thuds": {
+    "board": 7.4,
+    "measured": 7.4,
+    "ok": true
+   },
+   "sitUp": {
+    "board": 8.2,
+    "measured": 8.2,
+    "ok": true
+   },
+   "listen": {
+    "board": 8.9,
+    "measured": 8.9,
+    "ok": true
+   },
+   "clue": {
+    "board": 9.5,
+    "measured": 9.5,
+    "ok": true
+   },
+   "flares": {
+    "board": 10.5,
+    "measured": 10.52,
+    "ok": true
+   },
+   "hover": {
+    "board": 11.5,
+    "measured": 11.52,
+    "ok": true
+   },
+   "pick": {
+    "board": 12.3,
+    "measured": 12.34,
+    "ok": true
+   }
+  },
+  "clear-common": {
+   "clear": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "swipe1": {
+    "board": 0.45,
+    "measured": 0.44,
+    "ok": true
+   },
+   "pop": {
+    "board": 0.54,
+    "measured": 0.54,
+    "ok": true
+   },
+   "freed": {
+    "board": 0.75,
+    "measured": 0.74,
+    "ok": true
+   },
+   "name": {
+    "board": 1.35,
+    "measured": 1.34,
+    "ok": true
+   },
+   "odds": {
+    "board": 1.85,
+    "measured": 1.84,
+    "ok": true
+   },
+   "slam": {
+    "board": 2.2,
+    "measured": 2.19,
+    "ok": true
+   },
+   "size": {
+    "board": 2.35,
+    "measured": 2.35,
+    "ok": true
+   },
+   "factsIn": {
+    "board": 2.85,
+    "measured": 2.84,
+    "ok": true
+   }
+  }
+ },
+ "repeat": {
+  "pick": {
+   "tap": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "toCloud": {
+    "board": 0.5,
+    "measured": 0.5,
+    "ok": true
+   },
+   "clear": {
+    "board": 1.3,
+    "measured": 1.32,
+    "ok": true
+   }
+  },
+  "whisk": {
+   "rise": {
+    "board": 0.5,
+    "measured": 0.5,
+    "ok": true
+   },
+   "callBack": {
+    "board": 1.4,
+    "measured": 1.4,
+    "ok": true
+   },
+   "gone": {
+    "board": 2.2,
+    "measured": 2.21,
+    "ok": true
+   },
+   "whiskEnd": {
+    "board": 2.8,
+    "measured": 2.81,
+    "ok": true
+   }
+  }
+ },
+ "calm": {
+  "storm": {
+   "pets": {
+    "board": 0,
+    "measured": 0.0,
+    "ok": true
+   },
+   "thunder": {
+    "board": 0.9,
+    "measured": 0.88,
+    "ok": true
+   },
+   "looms": {
+    "board": 1.5,
+    "measured": 1.5,
+    "ok": true
+   },
+   "suck": {
+    "board": 2.3,
+    "measured": 2.3,
+    "ok": true
+   },
+   "swallow": {
+    "board": 3.1,
+    "measured": 3.1,
+    "ok": true
+   },
+   "chase": {
+    "board": 3.8,
+    "measured": 3.8,
+    "ok": true
+   },
+   "puff": {
+    "board": 4.5,
+    "measured": 4.5,
+    "ok": true
+   },
+   "blow": {
+    "board": 4.95,
+    "measured": 4.95,
+    "ok": true
+   },
+   "fall": {
+    "board": 5.35,
+    "measured": 5.35,
+    "ok": true
+   },
+   "grabMiss": {
+    "board": 6.25,
+    "measured": 6.25,
+    "ok": true
+   },
+   "crash": {
+    "board": 6.9,
+    "measured": 6.9,
+    "ok": true
+   },
+   "impact": {
+    "board": 7.2,
+    "measured": 7.2,
+    "ok": true
+   },
+   "thuds": {
+    "board": 7.4,
+    "measured": 7.4,
+    "ok": true
+   },
+   "sitUp": {
+    "board": 8.2,
+    "measured": 8.2,
+    "ok": true
+   },
+   "listen": {
+    "board": 8.9,
+    "measured": 8.9,
+    "ok": true
+   },
+   "clue": {
+    "board": 9.5,
+    "measured": 9.5,
+    "ok": true
+   },
+   "flares": {
+    "board": 10.5,
+    "measured": 10.5,
+    "ok": true
+   },
+   "hover": {
+    "board": 11.5,
+    "measured": 11.5,
+    "ok": true
+   },
+   "pick": {
+    "board": 12.3,
+    "measured": 12.32,
+    "ok": true
+   }
+  }
+ }
+}
