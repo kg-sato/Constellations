@@ -1760,7 +1760,9 @@ end
 Kit.CARD3D = { Aspect = 0.6, X = 0.5, Y = 0.47, W = 0.9, H = 0.9, Tilt = -3, Depth = 0.04, Side = 0.6, Steps = 9, Drop = 0.012, Blur = 0.03 }
 
 -- o: Name, Rect (a box on parent; the card keeps its Aspect inside it), Aspect (width / height, Kit.CARD3D.Aspect),
--- ZIndex, Idle (false: no idle sheen). Returns c:
+-- ZIndex, Idle (false: no idle sheen), Tilt (degrees, Kit.CARD3D.Tilt), Window (true: the face is a thick rim round a
+-- hole, c.Hole, that shows what lies behind the card, as the Wing Workshop's live card onto the real stand; its side is
+-- drawn only past the face, and it casts no shadow into the hole). Returns c:
 --   c.Holder   the box on parent; c.Frame the whole card in it: move, turn or squash it
 --   c.Face     the face's box: rows go in it
 --   c.Row(name, v, h, w, x, into)  a see-through row centred at height v (0 top .. 1 foot) of the face, h tall, w wide
@@ -1768,6 +1770,7 @@ Kit.CARD3D = { Aspect = 0.6, X = 0.5, Y = 0.47, W = 0.9, H = 0.9, Tilt = -3, Dep
 --   c.Paint(seq, wall)  the face's ColorSequence and the edges' colour (wall, darker); the side is the face's brightest
 --              colour, darker toward the back
 --   c.Sheen()  one sweep of light across the face
+--   c.Hole     (Window) the see-through box inside the rim
 function Kit.card3D(parent, o)
 	o = o or {}
 	local S = Kit.CARD3D
@@ -1780,8 +1783,9 @@ function Kit.card3D(parent, o)
 	UITheme.aspect(holder, aspect)
 	local f = UITheme.frame(holder, { Name = "Card", Transparency = 1, ZIndex = z })
 	local tilt = UITheme.frame(f, { Name = "Tilt", Transparency = 1, ZIndex = z })
-	tilt.Rotation = S.Tilt
+	tilt.Rotation = o.Tilt or S.Tilt
 	local c = { Holder = holder, Frame = f }
+	local win = o.Window == true
 	local N, sx = S.Steps, S.Side * S.Depth / aspect -- sx: the back copy's step to the right, in the card's widths
 	local function layer(name, k, zi, color) -- k: 0 the face .. 1 the back of the slab
 		local l = UITheme.frame(tilt, { Name = name, Color = color, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X + k * sx, S.Y + k * S.Depth), ZIndex = zi })
@@ -1795,17 +1799,38 @@ function Kit.card3D(parent, o)
 	-- in Scale, so it turns with the card; UITheme.shadow places by AbsolutePosition and cannot sit in a turned frame)
 	local blur = S.Blur / (math.min(S.W * aspect, S.H) + 2 * S.Blur) -- the blur band as a share of the shadow's short side
 	local soft = UITheme.sliced(tilt, "ui_shadow", { Name = "FillShadow", Alpha = 0.7, Edge = blur, ZIndex = 1 })
-	if soft then
+	if soft and win then
+		soft.Visible = false
+	elseif soft then
 		soft.Size = UDim2.fromScale(S.W + 2 * S.Blur / aspect, S.H + 2 * S.Blur)
 		soft.Position = UDim2.fromScale(S.X + sx, S.Y + S.Depth + S.Drop)
 		soft:SetAttribute("SlabStep", Vector2.new(sx, S.Depth + S.Drop))
 	end
 	local sides = {}
-	for k = N, 1, -1 do
-		sides[k] = layer("Side" .. k, k / N, 2 + N - k, UITheme.Look.Wall)
-		sides[k]:SetAttribute("SlabLayer", "Side" .. k)
+	-- the rim round a Window's hole: board v2-01's live frame, a twentieth of the face's short side
+	local fw, fh = S.W * aspect, S.H -- the face in card heights
+	local rim = 0.055 * math.min(fw, fh)
+	if win then
+		-- the slab's foot and right side as two strips from under the rim to the back copy's edge (a stack of whole copies
+		-- would show through the hole)
+		local top, right = S.Y + S.H / 2 - rim / 2, S.X + S.W / 2 - rim / (2 * aspect)
+		for k, r in { { S.X + sx, (top + S.Y + S.H / 2 + S.Depth) / 2, S.W, S.Y + S.H / 2 + S.Depth - top }, { (right + S.X + S.W / 2 + sx) / 2, S.Y + S.Depth, S.X + S.W / 2 + sx - right, S.H } } do
+			local l = UITheme.frame(tilt, { Name = "Side" .. k, Color = UITheme.Look.Wall, Size = UDim2.fromScale(r[3], r[4]), Position = UDim2.fromScale(r[1], r[2]), ZIndex = 2 })
+			UITheme.corner(l, 0.35)
+			l:SetAttribute("SlabLayer", "Side" .. k)
+			sides[k] = l
+		end
+		N = #sides
+	else
+		for k = N, 1, -1 do
+			sides[k] = layer("Side" .. k, k / N, 2 + N - k, UITheme.Look.Wall)
+			sides[k]:SetAttribute("SlabLayer", "Side" .. k)
+		end
 	end
 	local backEdge = UITheme.outline(sides[N], { LightAlpha = 0 })
+	if win then
+		UITheme.outline(sides[1], { LightAlpha = 0 })
+	end
 	c.Fill = layer("Fill", 0, N + 2, C.White)
 	local faceEdge, faceLight = UITheme.outline(c.Fill, { LightAlpha = 0.9 })
 	c.Fill:SetAttribute("SlabFace", true)
@@ -1831,6 +1856,22 @@ function Kit.card3D(parent, o)
 	sg.Offset = Vector2.new(-1, 0)
 	sg.Parent = sheen
 	c.Face = UITheme.frame(tilt, { Name = "Face", Transparency = 1, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y), ZIndex = N + 5 })
+	local rimLine, holeEdge = nil, nil
+	if win then
+		c.Fill.BackgroundTransparency = 1
+		shade.Visible, sheen.Visible = false, false
+		rimLine = UITheme.stroke(c.Fill, 0.055, C.White, Enum.ApplyStrokeMode.Border)
+		rimLine.Name = "Rim"
+		pcall(function()
+			rimLine.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+			rimLine.ZIndex = 0
+		end)
+		local rg = Instance.new("UIGradient")
+		rg.Rotation = 90
+		rg.Parent = rimLine
+		c.Hole = UITheme.frame(c.Face, { Name = "Hole", Transparency = 1, Size = UDim2.fromScale(1 - 2 * rim / fw, 1 - 2 * rim / fh), ZIndex = 1 })
+		holeEdge = UITheme.outline(c.Hole, { LightAlpha = 0 })
+	end
 	function c.Row(name, v, h, w, x, into)
 		return UITheme.frame(into or c.Face, { Name = name, Transparency = 1, Size = UDim2.fromScale(w or 1, h), Position = UDim2.fromScale(x or 0.5, v), ZIndex = 2 })
 	end
@@ -1847,6 +1888,10 @@ function Kit.card3D(parent, o)
 			l.BackgroundColor3 = lit:Lerp(C.Black, 0.42 + 0.38 * (k - 1) / math.max(N - 1, 1))
 		end
 		faceEdge.Color, backEdge.Color = wall:Lerp(C.Black, 0.55), wall:Lerp(C.Black, 0.7)
+		if rimLine then
+			rimLine:FindFirstChildOfClass("UIGradient").Color = seq
+			holeEdge.Color = wall:Lerp(C.Black, 0.55)
+		end
 	end
 	local reduced = UITheme.Motion and UITheme.Motion.reduced
 	local function sweep(secs, style)
@@ -1858,7 +1903,7 @@ function Kit.card3D(parent, o)
 			sweep(0.8, Enum.EasingStyle.Quad)
 		end
 	end
-	if not reduced and o.Idle ~= false then -- now and then a slow light crosses the face while the card is shown
+	if not reduced and o.Idle ~= false and not win then -- now and then a slow light crosses the face while the card is shown
 		task.spawn(function()
 			while holder.Parent do
 				task.wait(6.5)

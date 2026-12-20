@@ -578,7 +578,9 @@ function TrainingUI.SetNext(label, have, need, before)
 		el.Bar.Set(1)
 		return
 	end
-	el.NextNum.Text = UITheme.fmtShort(have) .. " / " .. UITheme.fmtShort(math.ceil(need)) -- board v2-07: "1.2K / 1.6K"
+	-- board v2-07: "1.2K / 1.6K" while saving up; once the Wing Power covers it, READY (a full bar reading "4M / 1.1K"
+	-- looked like a bug)
+	el.NextNum.Text = if have >= need then "READY!" else UITheme.fmtShort(have) .. " / " .. UITheme.fmtShort(math.ceil(need))
 	el.Bar.Set(math.clamp((have - (before or 0)) / math.max(need - (before or 0), 1e-9), 0, 1), 0.25)
 end
 

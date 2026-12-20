@@ -463,20 +463,13 @@ end
 local function refreshPower()
 	local wp = tonumber(lp:GetAttribute("WingPower")) or 0
 	TrainingUI.SetPower(wp)
-	local lv = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
-	local cap = WorkshopConfig.Cap(tonumber(lp:GetAttribute("EquippedWingTier")) or 1)
-	local stat, cost = nil, math.huge
-	for _, s in WorkshopConfig.Stats do
-		if lv[s] < cap and WorkshopConfig.Cost(s, lv[s] + 1) < cost then
-			stat, cost = s, WorkshopConfig.Cost(s, lv[s] + 1)
-		end
-	end
-	if not stat then
+	local stat, level, cost = WorkshopConfig.Next(WorkshopConfig.Levels(lp:GetAttribute("Workshop")), tonumber(lp:GetAttribute("EquippedWingTier")) or 1)
+	if not stat or not level or not cost then
 		lastStep = nil
 		TrainingUI.SetNext("WORKSHOP: ALL STATS AT THEIR CAP", wp, nil, nil)
 		return
 	end
-	local key = stat .. lv[stat] .. (if wp >= cost then "ready" else "")
+	local key = stat .. level .. (if wp >= cost then "ready" else "")
 	if lastStep and lastStep ~= key and wp >= cost and active then -- the price was just reached: the bar flashes
 		sfx("Notify")
 		if not reduced() then
@@ -491,7 +484,7 @@ local function refreshPower()
 		end)
 	end
 	lastStep = key
-	TrainingUI.SetNext("NEXT UPGRADE: " .. string.upper(WorkshopConfig.Names[stat]) .. " " .. (lv[stat] + 1), wp, cost, nil)
+	TrainingUI.SetNext("NEXT UPGRADE: " .. string.upper(WorkshopConfig.Names[stat]) .. " " .. level, wp, cost, nil)
 end
 
 -- one flap: the beat, its whoosh and the station's answer play at once (they cannot be wrong); what it earns comes back

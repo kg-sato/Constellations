@@ -25,6 +25,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
@@ -157,14 +158,14 @@ end
 
 -- Day 15: the training sign in front of the pen. Day 19 (owner: "Make the sign for the training look better"): a station
 -- sign in the hub pavilions' language (WorldBuilder/Plots: a board in the plot colour in a gold frame under a striped
--- awning). The board reads "WING WORKSHOP" (the station, board v2-07); on its owner's client, under it, the wind level and the next one ("BREEZE >
--- GUST": yellow ">", green next name), what one flap pays now and after the upgrade beside the Wing Power icon, and the
--- upgrade's price as a pill (lime = affordable, red = not yet, grey = maxed). Everybody else sees the heading, the
--- owner's wind level and the big icon. The baked Title / Sub labels are re-laid once: Title stays the level line
--- (tools/offer_probe.py reads it), the heading is a label of its own.
+-- awning). The board reads "WING WORKSHOP" (the station, board v2-07); on its owner's client, under it, the cheapest
+-- Workshop level the equipped tier allows ("GLIDE 2 > 3": yellow ">", green next level, the training NEXT bar's data),
+-- the stat's value now and after it, and its Wing Power price as a pill (lime = affordable, red = not yet, grey = every
+-- stat at its cap). Everybody else sees the heading and the big Wing Power icon. The baked Title / Sub labels are re-laid
+-- once: Title stays the level line (tools/offer_probe.py reads it), the heading is a label of its own.
 local INK = C.White
 local PILL = { Buy = Color3.fromRGB(76, 224, 46), Short = Color3.fromRGB(215, 20, 45), Max = Color3.fromRGB(130, 132, 148) } -- LOCK_GUIDE's lime
-local BOARD_PAY = { 0.57, 0.78, 0.585 } -- the pay line: centre x, width, centre y
+local BOARD_PAY = { 0.5, 0.9, 0.585 } -- the value line: centre x, width, centre y
 local function boardParts(sign)
 	local pill = sign:FindFirstChild("Pill")
 	if pill then
@@ -183,7 +184,7 @@ local function boardParts(sign)
 	UITheme.corner(pill, 0.5)
 	UITheme.stroke(pill, 0.05, C.Black, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(pill, 0.25)
-	UITheme.icon(pill, "icon_cash", { Name = "Icon", Size = UDim2.fromScale(0.26, 0.86), Position = UDim2.fromScale(0.17, 0.5), ZIndex = 3 })
+	UITheme.icon(pill, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.26, 0.86), Position = UDim2.fromScale(0.17, 0.5), ZIndex = 3 })
 	UITheme.label(pill, { Name = "Price", Text = "", Size = UDim2.fromScale(0.64, 0.74), Position = UDim2.fromScale(0.61, 0.5), ZIndex = 4, Stroke = 0.12 })
 	return pill, icon
 end
@@ -194,39 +195,38 @@ local function setBoard(sign, owned)
 	end
 	local pill, wing = boardParts(sign)
 	local title, sub = sign:FindFirstChild("Title"), sign:FindFirstChild("Sub")
-	local names = ShopConfig.Training.Names
-	if pill.Visible ~= owned then -- the icon: small beside the pay line for the owner, big under the level for everybody else
+	if pill.Visible ~= owned then -- the big icon is for everybody else; the owner's pill carries its own
 		pill.Visible = owned
-		wing.Size = if owned then UDim2.fromScale(0.16, 0.16) else UDim2.fromScale(0.4, 0.4)
-		wing.Position = UDim2.fromScale(0.5, 0.74)
+		wing.Visible = not owned
+		wing.Size, wing.Position = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.6)
 	end
 	if not owned then
-		local plot = sign:FindFirstAncestorOfClass("Model")
-		local taken = plot ~= nil and (tonumber(plot:GetAttribute("OwnerUserId")) or 0) ~= 0
-		setLabel(title, if taken then string.upper(names[(tonumber(plot:GetAttribute("TrainLevel")) or 0) + 1] or "") else "", INK)
+		setLabel(title, "", INK)
 		setLabel(sub, "", INK)
 		return
 	end
-	local value, n, cost, nextValue = ShopConfig.LadderValue("Training", Kit.Profile().Levels)
-	local flap = Kit.trainRate() * ShopConfig.Training.FlapPay -- Wing Power a flap at Lift x1
+	local lp = Players.LocalPlayer
+	local tier = tonumber(lp:GetAttribute("EquippedWingTier")) or 1
+	local stat, level, cost = WorkshopConfig.Next(WorkshopConfig.Levels(lp:GetAttribute("Workshop")), tier)
 	local icon, price = pill:FindFirstChild("Icon"), pill:FindFirstChild("Price")
-	if not cost or not nextValue then
-		setLabel(title, string.upper(names[n + 1] or ""), INK)
-		setLabel(sub, string.format('<font color="#33C2FF">+%s</font> / FLAP', num(flap)), INK)
+	if not stat or not level or not cost then
+		local maxed = WorkshopConfig.Cap(tier) >= WorkshopConfig.MaxLevel
+		setLabel(title, if maxed then "ALL STATS MAXED" else "ALL STATS AT CAP", INK)
+		setLabel(sub, if maxed then "" else "NEW WINGS RAISE THE CAP", INK)
 		pill.BackgroundColor3 = PILL.Max
 		icon.Visible = false
 		price.Position, price.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.74)
-		setLabel(price, "MAXED", C.White)
+		setLabel(price, if maxed then "MAXED" else "LOCKED", C.White)
 	else
 		-- Day 16: Snipe's "REEF > PEARL": the ">" yellow and the next level green (RichText, so ">" is escaped)
-		setLabel(title, string.upper(names[n + 1] or "") .. ' <font color="#FFE65A">&gt;</font> <font color="#9CFF4A">' .. string.upper(names[n + 2] or "") .. "</font>", INK)
-		setLabel(sub, string.format('<font color="#33C2FF">+%s</font> <font color="#FFE65A">&gt;</font> <font color="#9CFF4A">+%s</font> / FLAP', num(flap), num(flap * nextValue / value)), INK)
-		pill.BackgroundColor3 = if Kit.Num("Stardust", 0) >= cost then PILL.Buy else PILL.Short
+		local arrow = ' <font color="#FFE65A">&gt;</font> <font color="#9CFF4A">%s</font>'
+		setLabel(title, string.upper(WorkshopConfig.Names[stat]) .. " " .. (level - 1) .. string.format(arrow, tostring(level)), INK)
+		setLabel(sub, '<font color="#33C2FF">' .. WorkshopConfig.Shown(stat, level - 1) .. "</font>" .. string.format(arrow, WorkshopConfig.Shown(stat, level)), INK)
+		pill.BackgroundColor3 = if (tonumber(lp:GetAttribute("WingPower")) or 0) >= cost then PILL.Buy else PILL.Short
 		icon.Visible = true
 		price.Position, price.Size = UDim2.fromScale(0.61, 0.5), UDim2.fromScale(0.64, 0.74)
 		setLabel(price, UITheme.fmtShort(cost), C.White)
 	end
-	hugIcon(sign, wing, sub, BOARD_PAY[1], BOARD_PAY[2], BOARD_PAY[3])
 end
 
 local function plotIncome(plotModel)

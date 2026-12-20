@@ -71,6 +71,22 @@ function WorkshopConfig.Levels(attr: any): { [string]: number }
 	return out
 end
 
+-- the cheapest level the equipped tier still allows (the training NEXT bar and the station sign): stat, level, Wing
+-- Power price, or nil when every stat is at its cap
+function WorkshopConfig.Next(levels: { [string]: number }, wingTier: number): (string?, number?, number?)
+	local cap = WorkshopConfig.Cap(wingTier)
+	local stat, cost = nil, math.huge
+	for _, s in WorkshopConfig.Stats do
+		if levels[s] < cap and WorkshopConfig.Cost(s, levels[s] + 1) < cost then
+			stat, cost = s, WorkshopConfig.Cost(s, levels[s] + 1)
+		end
+	end
+	if not stat then
+		return nil, nil, nil
+	end
+	return stat, levels[stat] + 1, cost
+end
+
 function WorkshopConfig.Unlocked(totalLevels: number): { string }
 	local ids = {}
 	for _, e in WorkshopConfig.Effects do

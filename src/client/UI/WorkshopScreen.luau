@@ -2,14 +2,17 @@
 -- WorkshopScreen (Wing Workshop; board qa/canvas/9-training/v2-01-workshop-screen.html, spec
 -- docs/superpowers/specs/2026-12-19-wing-workshop-design.md): Wing Power buys the wings' three stats here.
 --   top bar          the Wing Power balance between the title and the X (it counts down on a buy)
---   three cards      the stat in its colour, LV n / cap with 12 pips (lit, open up to the cap, dark past it), the value
---                    now > next and what else it gives, the price, and UPGRADE; NEED X MORE when short, LOCKED UNTIL
---                    TIER N at the cap (a tap names the wings that raise it), MAXED at 12
---   the effect track the five effects at the total of the levels (WorkshopConfig.Effects, counted to the cap as
---                    Flight/WorkshopFx does): a tap switches an unlocked one off or on; over the next locked one, the
---                    levels it still needs
---   the live frame   beside the window (api.Side): the own wings flapping at their Workshop size, framed for the
---                    largest size so a bigger one shows, with their name and size
+--   three cards      thick cards (Kit.card3D) that land one after another: the stat in its colour, LV n / cap with 12
+--                    pips (lit, open up to the cap, dark past it), the value now > next and what else it gives, the
+--                    price, and UPGRADE (hovering it pulses the next pip); NEED X MORE when short, a lock and LOCKED
+--                    UNTIL TIER N at the cap (a tap names the wings that raise it), MAXED at 12. A phone's short card
+--                    puts the price on the button and keeps every line 12 px or more.
+--   the effect track a thick strip under them: the five effects at the total of the levels (WorkshopConfig.Effects,
+--                    counted to the cap as Flight/WorkshopFx does): a tap switches an unlocked one off or on; over the
+--                    next locked one, the levels it still needs
+--   the live card    beside the window (api.Side), turned 2 degrees: a hole in the window onto the pen's real wing
+--                    stand with the player beside it acting (Cine/WorkshopBeat.Live, ScreenManager api.Hole), the
+--                    wings' name and size under it; away from the own station, the own wings flapping in a viewport
 -- Opened by the station's Upgrade prompt (WorldBillboards) and the training screen's WORKSHOP button (args.Train: the
 -- window left training, and training starts again when the player closes it). A buy plays the upgrade beat at the
 -- station (Cine/WorkshopBeat) when it may: the window slides aside, the scene closes it and opens it again with
@@ -40,6 +43,7 @@ local STAT = { -- the card's colour (a UITheme.TSRButton kind), its icon and the
 }
 local PIP_ON, PIP_OPEN, PIP_LOCK = Color3.fromRGB(255, 208, 46), Color3.fromRGB(66, 34, 140), Color3.fromRGB(30, 14, 66)
 local NEXT_HEX = "#61FF00" -- the next value in TSR's money lime (Kit.TEXT.Cash)
+local S3 = Kit.CARD3D
 local YAW, PITCH = 0.3, math.rad(-6) -- the wing shop's view of a wing (ScreenKit frameTight)
 
 local function beatModule()
@@ -134,31 +138,31 @@ function WorkshopScreen.Build(body, args, api)
 	power.Text = UITheme.fmtShort(shownPower)
 
 	------------------------------------------------------------------------------------------------ the cards
-	local trackH = math.max(0.19, d.T + 0.075) -- a full tap on each medallion and a line of text under it
-	local cardsH = 1 - trackH - 0.035
-	local bh = math.max(0.15, d.T / cardsH) -- the button's share of the card: a full tap on phones
-	-- a phone's short card: no icon plate and the words move up, above the price pill (which sits over the button)
+	-- board v2-01: three thick straight cards (Kit.card3D; the face is S3.W x S3.H of each card) over a thick effect strip
+	local calm = UITheme.Motion and UITheme.Motion.reduced
+	local trackH = math.max(0.19, (d.T + 0.075) / S3.H) -- the strip's face keeps a full tap on each medallion
+	local cardsH = 1 - trackH - 0.02
+	local faceW, faceH = d.W / 3 * S3.W, cardsH * d.H * S3.H -- a card's face in px
+	local bh = math.max(0.15, d.T * d.H / faceH) -- the button's share of the face: a full tap on phones
+	-- a phone's short card: no icon plate and no price pill (the price rides on the button), the words bigger
 	local compact = bh > 0.25
-	local dy = if compact then 0.125 else 0
-	local costH = 0.08
-	local costY = 1 - 0.035 - bh - 0.014 - costH / 2
-	local subH = if compact then 0.07 else 0.06
-	local subY = math.min(0.55 - dy, costY - costH / 2 - 0.012 - subH / 2)
-	local cards, press = {}, nil
+	local btnAspect = (if compact then 0.9 else 0.88) * faceW / (bh * faceH)
+	local cards, press, hover = {}, nil, nil
 	for i, stat in STATS do
 		local look = STAT[stat]
 		local pal = UITheme.tsrButtonPal(look.Kind)
-		local card = Kit.slab(body, { Name = "Card" .. stat, Rect = { (2 * i - 1) / 6, cardsH / 2, 0.315, cardsH }, Corner = 0.07, ZIndex = zb })
-		local cz = card.ZIndex + 2
-		local band = Kit.slab(card, { Name = "Band", Rect = { 0.5, 0.075, 0.9, 0.1 }, Pair = { pal[1], pal[2] }, Foot = false, Corner = 0.3, ZIndex = cz })
+		local card = Kit.card3D(body, { Name = "Card" .. stat, Rect = { (2 * i - 1) / 6, cardsH / 2, 1 / 3, cardsH }, Aspect = (d.W / 3) / (cardsH * d.H), Tilt = 0, ZIndex = zb })
+		card.Paint(Kit.slabSeq(Kit.TSR.Box, false), UITheme.Look.Wall)
+		local face, cz = card.Face, 3
+		local band = Kit.slab(face, { Name = "Band", Rect = if compact then { 0.5, 0.07, 0.9, 0.11 } else { 0.5, 0.075, 0.9, 0.1 }, Pair = { pal[1], pal[2] }, Foot = false, Corner = 0.3, ZIndex = cz })
 		local name = Kit.textStyle(Kit.text(band, { Name = "Name", Text = string.upper(WorkshopConfig.Names[stat]), Rect = { 0.5, 0.5, 0.9, 0.74 }, ZIndex = band.ZIndex + 2, Stroke = 0.12 }), "Name")
 		name:FindFirstChildOfClass("UIStroke").Color = pal[3] -- TSR: a word on a colour is outlined in that colour's edge
 		if not compact then
-			local plate = Kit.slab(card, { Name = "IconPlate", Rect = { 0.5, 0.205, 0.34, 0.13 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.3, ZIndex = cz })
+			local plate = Kit.slab(face, { Name = "IconPlate", Rect = { 0.5, 0.205, 0.34, 0.13 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.3, ZIndex = cz })
 			UITheme.icon(plate, look.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.86), ZIndex = plate.ZIndex + 2 })
 		end
-		local level = Kit.textStyle(Kit.text(card, { Name = "Level", Rect = { 0.5, 0.315 - dy, 0.86, if compact then 0.09 else 0.075 }, ZIndex = cz, Stroke = 0.12 }), "Name")
-		local row = Kit.box(card, "Pips", { 0.5, 0.385 - dy, 0.86, 0.036 }, cz)
+		local level = Kit.textStyle(Kit.text(face, { Name = "Level", Rect = if compact then { 0.5, 0.185, 0.86, 0.09 } else { 0.5, 0.315, 0.86, 0.075 }, ZIndex = cz, Stroke = 0.12 }), "Name")
+		local row = Kit.box(face, "Pips", { 0.5, if compact then 0.255 else 0.385, 0.86, 0.036 }, cz)
 		local pips = {}
 		for k = 1, MAX do
 			local p = UITheme.frame(row, { Name = "Pip" .. k, Size = UDim2.fromScale(0.07, 1), Position = UDim2.fromScale((k - 0.5) / MAX, 0.5), Color = PIP_OPEN, ZIndex = cz + 1 })
@@ -166,26 +170,47 @@ function WorkshopScreen.Build(body, args, api)
 			UITheme.corner(p, 0.5)
 			pips[k] = p
 		end
-		local well = Kit.slab(card, { Name = "Values", Rect = { 0.5, 0.468 - dy, 0.9, if compact then 0.1 else 0.09 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.3, ZIndex = cz })
+		local well = Kit.slab(face, { Name = "Values", Rect = if compact then { 0.5, 0.35, 0.92, 0.13 } else { 0.5, 0.468, 0.9, 0.09 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.3, ZIndex = cz })
 		local value = Kit.textStyle(Kit.text(well, { Name = "Text", Rect = { 0.5, 0.5, 0.92, 0.72 }, ZIndex = well.ZIndex + 2, Stroke = 0.12 }), "Name")
 		value.RichText = true
-		local sub = Kit.textStyle(Kit.text(card, { Name = "Sub", Rect = { 0.5, subY, 0.86, subH }, ZIndex = cz }), "Tag")
-		local cost = Kit.slab(card, { Name = "Cost", Rect = { 0.5, costY, 0.62, costH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.5, ZIndex = cz })
-		UITheme.icon(cost, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.3, 0.9), Position = UDim2.fromScale(0.16, 0.5), ZIndex = cost.ZIndex + 2 })
-		local price = Kit.textStyle(Kit.text(cost, { Name = "Price", Rect = { 0.6, 0.5, 0.64, 0.7 }, ZIndex = cost.ZIndex + 2, Stroke = 0.12 }), "Gold")
-		local btn, holder = Kit.button(card, { Name = "Upgrade", Text = "UPGRADE", Kind = "Lime", TSR = true, Corner = 0.22, Rect = { 0.5, 1 - 0.035 - bh / 2, 0.88, bh }, ZIndex = cz, OnActivated = function()
+		local costY = 1 - 0.035 - bh - 0.014 - 0.04
+		-- the line under the value: two lines on a phone so it stays 12 px or more (labels wrap)
+		local sub = Kit.textStyle(Kit.text(face, { Name = "Sub", Rect = if compact then { 0.5, 0.48, 0.9, 0.11 } else { 0.5, math.min(0.55, costY - 0.082), 0.86, 0.06 }, ZIndex = cz }), "Tag")
+		local cost, price = nil, nil
+		if not compact then
+			cost = Kit.slab(face, { Name = "Cost", Rect = { 0.5, costY, 0.62, 0.08 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.5, ZIndex = cz })
+			UITheme.icon(cost, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.3, 0.9), Position = UDim2.fromScale(0.16, 0.5), ZIndex = cost.ZIndex + 2 })
+			price = Kit.textStyle(Kit.text(cost, { Name = "Price", Rect = { 0.6, 0.5, 0.64, 0.7 }, ZIndex = cost.ZIndex + 2, Stroke = 0.12 }), "Gold")
+		end
+		local btn, holder = Kit.button(face, { Name = "Upgrade", Text = "UPGRADE", Kind = "Lime", TSR = true, Corner = 0.22, Rect = { 0.5, 1 - (if compact then 0.03 else 0.035) - bh / 2, if compact then 0.9 else 0.88, bh }, ZIndex = cz, OnActivated = function()
 			press(stat)
 		end })
-		cards[stat] = { Card = card, Level = level, Pips = pips, Values = well, Value = value, Sub = sub, Cost = cost, Price = price, Btn = btn, Holder = holder, Mode = "buy" }
+		btn.MouseEnter:Connect(function()
+			hover(stat, true)
+		end)
+		btn.MouseLeave:Connect(function()
+			hover(stat, false)
+		end)
+		cards[stat] = { Card = card, Level = level, Pips = pips, Values = well, Value = value, Sub = sub, Cost = cost, Price = price, Btn = btn, Holder = holder, Mode = "buy", N = 0 }
+		-- the cards land one after another, 0.2 s apart (board v2-01)
+		if not calm then
+			local sc = Instance.new("UIScale")
+			sc.Scale = 0.01
+			sc.Parent = card.Frame
+			task.delay(0.08 + 0.2 * (i - 1), function()
+				TweenService:Create(sc, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			end)
+		end
 	end
 
 	------------------------------------------------------------------------------------------------ the effect track
-	local track = Kit.slab(body, { Name = "Effects", Rect = { 0.5, 1 - trackH / 2, 1, trackH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.14, ZIndex = zb })
-	local tz = track.ZIndex + 2
+	local strip = Kit.card3D(body, { Name = "Effects", Rect = { 0.5, 1 - trackH / 2, 1, trackH }, Aspect = d.W / (trackH * d.H), Tilt = 0, Idle = false, ZIndex = zb })
+	strip.Paint(Kit.slabSeq(Kit.TSR.Well, false), UITheme.Look.Wall)
+	local track, tz = strip.Face, 2
 	Kit.textStyle(Kit.text(track, { Name = "Head", Text = "EFFECTS", Rect = { 0.075, 0.36, 0.12, 0.24 }, ZIndex = tz, Stroke = 0.12 }), "Name")
 	local count = Kit.textStyle(Kit.text(track, { Name = "Count", Rect = { 0.075, 0.62, 0.12, 0.24 }, ZIndex = tz, Stroke = 0.12 }), "Gold")
 	local x0, x1, medY = 0.165, 0.985, 0.4
-	local medH = math.min(0.74, math.max(0.5, if d.Touch then 48 / (trackH * d.H) else 0)) -- a full tap on phones
+	local medH = math.min(0.74, math.max(0.5, if d.Touch then 48 / (trackH * d.H * S3.H) else 0)) -- a full tap on phones
 	local bar = UITheme.progressBar(track, { Name = "Bar", Kind = "Gold", TrackColor = Kit.TSR.Track, Size = UDim2.fromScale(x1 - x0, 0.12), Position = UDim2.fromScale((x0 + x1) / 2, medY), ZIndex = tz, Corner = 0.5, Stroke = 0.05 })
 	local meds = {}
 	for i, e in WorkshopConfig.Effects do
@@ -206,28 +231,64 @@ function WorkshopScreen.Build(body, args, api)
 	end
 	-- over the next locked effect: the levels it still needs
 	local more = Kit.tsrPill(track, { Name = "More", Kind = "Pink", Text = "", Size = UDim2.fromScale(0.11, 0.2), Position = UDim2.fromScale(0.5, 0.07), ZIndex = tz + 8, Visible = false })
+	if not calm then -- the strip rises after the cards (board v2-01)
+		strip.Frame.Position = UDim2.fromScale(0.5, 1.6)
+		task.delay(0.55, function()
+			TweenService:Create(strip.Frame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+		end)
+	end
 
-	------------------------------------------------------------------------------------------------ the live frame
+	------------------------------------------------------------------------------------------------ the live card
 	local live = nil
 	if api.Side then
-		local fr = Kit.slab(api.Side, { Name = "Live", Rect = { 0.5, 0.5, 0.96, 0.98 }, Corner = 0.06, ZIndex = api.Side.ZIndex + 1 })
-		local lz = fr.ZIndex + 2
-		local sky = Kit.slab(fr, { Name = "View", Rect = { 0.5, 0.43, 0.9, 0.72 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.06, ZIndex = lz })
-		UITheme.rays(sky, { Alpha = 0.2, Size = 0.95, Position = UDim2.fromScale(0.5, 0.45), Spin = 40, ZIndex = sky.ZIndex + 1 })
-		local vf = Kit.viewport(sky, "Wings", { 0.5, 0.5, 1, 1 }, sky.ZIndex + 3)
-		Kit.tsrPill(fr, { Name = "LiveTag", Kind = "Red", Text = "LIVE", Size = UDim2.fromScale(0.3, 0.055), Position = UDim2.fromScale(0.23, 0.095), ZIndex = lz + 6 })
-		-- a phone's narrow frame takes a long wing name on two lines (labels wrap already)
-		local wingName = Kit.textStyle(Kit.text(fr, { Name = "WingName", Rect = { 0.5, 0.85, 0.92, if d.Phone then 0.11 else 0.085 }, ZIndex = lz, Stroke = 0.12 }), "Name")
-		local sizeText = Kit.textStyle(Kit.text(fr, { Name = "Size", Rect = { 0.5, 0.93, 0.8, 0.055 }, ZIndex = lz, Stroke = 0.12 }), "Gold")
-		live = { Vf = vf, Name = wingName, Size = sizeText, Key = nil, Stop = nil }
+		local card = Kit.card3D(api.Side, { Name = "Live", Rect = { 0.5, 0.5, 1, 1 }, Aspect = math.max(d.SW, 1) / math.max(d.SH, 1), Tilt = 2, Window = true, ZIndex = api.Side.ZIndex + 1 })
+		card.Paint(Kit.slabSeq(Kit.TSR.Box, false), UITheme.Look.Wall)
+		local face = card.Face
+		-- the stand-in for the hole away from the own station: the own wings flapping in a viewport over rays
+		local view = Kit.slab(card.Hole, { Name = "View", Rect = { 0.5, 0.5, 1, 1 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.02, ZIndex = 1 })
+		UITheme.rays(view, { Alpha = 0.2, Size = 0.95, Position = UDim2.fromScale(0.5, 0.42), Spin = 40, ZIndex = view.ZIndex + 1 })
+		local vf = Kit.viewport(view, "Wings", { 0.5, 0.42, 1, 0.8 }, view.ZIndex + 3)
+		Kit.tsrPill(face, { Name = "LiveTag", Kind = "Red", Text = "LIVE", Size = UDim2.fromScale(0.3, 0.065), Position = UDim2.fromScale(0.25, 0.085), ZIndex = 6 })
+		-- the caption on a dark glass plate over the view: the wings' name, their trained size
+		-- (a phone's narrow card gives the name two lines)
+		local cap = card.Row("Caption", if compact then 0.86 else 0.875, if compact then 0.2 else 0.15, if compact then 0.9 else 0.86)
+		cap.BackgroundColor3, cap.BackgroundTransparency, cap.ZIndex = Color3.fromRGB(16, 10, 40), 0.22, 5
+		UITheme.corner(cap, 0.2)
+		local wingName = Kit.textStyle(Kit.text(cap, { Name = "WingName", Rect = if compact then { 0.5, 0.36, 0.94, 0.6 } else { 0.5, 0.33, 0.92, 0.46 }, ZIndex = 2, Stroke = 0.12 }), "Name")
+		local sizeText = Kit.textStyle(Kit.text(cap, { Name = "Size", Rect = if compact then { 0.5, 0.82, 0.8, 0.28 } else { 0.5, 0.76, 0.8, 0.36 }, ZIndex = 2, Stroke = 0.12 }), "Gold")
+		live = { Vf = vf, View = view, Name = wingName, Size = sizeText, Key = nil, Stop = nil, Act = function() end }
 		bag.add(function()
 			if live.Stop then
 				live.Stop()
 			end
 		end)
+		-- at the own station the hole shows the real stand and the player beside it, acting (Cine/WorkshopBeat.Live)
+		local cut = Beat and type(Beat.Live) == "function" and api.Hole and Beat.Live(card.Hole) or nil
+		if cut then
+			api.Hole(card.Hole)
+			view.Visible = false
+			live.Act = cut.Act
+			bag.add(cut.Stop)
+		end
+		if not calm then -- the card slides in from the right (board v2-01)
+			card.Frame.Position = UDim2.fromScale(1.7, 0.5)
+			TweenService:Create(card.Frame, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+		end
 	end
 
 	------------------------------------------------------------------------------------------------ painting
+	-- the button's icon: the lock at the cap, the Wing Power icon before a phone's price
+	local function setIcon(c, icon)
+		if c.Icon ~= icon then
+			c.Icon = icon
+			if icon then
+				Kit.buttonIcon(c.Btn, icon, nil, btnAspect)
+			else
+				Kit.clearButtonIcon(c.Btn)
+			end
+		end
+	end
+
 	local function refresh()
 		local lv, tier, cap, total = state()
 		local wp = Kit.Num("WingPower", 0)
@@ -235,34 +296,42 @@ function WorkshopScreen.Build(body, args, api)
 			local c = cards[stat]
 			local stored = lv[stat]
 			local n = math.min(stored, cap)
+			c.N = n
 			c.Level.Text = string.format("LV %d / %d", n, cap)
 			for k, p in c.Pips do
 				p.BackgroundColor3 = if k <= n then PIP_ON elseif k <= cap then PIP_OPEN else PIP_LOCK
 			end
 			local nxt = math.min(n + 1, MAX)
-			if n >= MAX then
+			local costV = WorkshopConfig.Cost(stat, stored + 1)
+			c.Mode = if n >= MAX then "max" elseif stored >= cap then "locked" elseif wp >= costV then "buy" else "short"
+			if c.Mode == "max" then
 				c.Value.Text = WorkshopConfig.Shown(stat, MAX) .. "  MAX"
+			elseif c.Mode == "locked" then -- board v2-08: the value as it is; the next one waits for the tier
+				c.Value.Text = WorkshopConfig.Shown(stat, n)
 			else
 				c.Value.Text = string.format('%s  \u{203A}  <font color="%s">%s</font>', WorkshopConfig.Shown(stat, n), NEXT_HEX, WorkshopConfig.Shown(stat, nxt))
 			end
-			c.Sub.Text = subText(stat, nxt)
-			local costV = WorkshopConfig.Cost(stat, stored + 1)
-			c.Price.Text = UITheme.fmtShort(costV)
-			if n >= MAX then
-				c.Mode = "max"
+			c.Sub.Text = subText(stat, if c.Mode == "buy" or c.Mode == "short" then nxt else n)
+			if c.Price then
+				c.Price.Text = UITheme.fmtShort(costV)
+			end
+			if c.Mode == "max" then
+				setIcon(c, nil)
 				Kit.setButton(c.Btn, "MAXED", "Gold", true)
-			elseif stored >= cap then
-				c.Mode = "locked"
+			elseif c.Mode == "locked" then -- board v2-08: a lock and the tier that lifts the cap
 				c.LockTier = stored + 1
-				Kit.setButton(c.Btn, "LOCKED UNTIL TIER " .. (stored + 1), "Slate", false)
-			elseif wp >= costV then
-				c.Mode = "buy"
-				Kit.setButton(c.Btn, "UPGRADE", "Lime", false)
+				setIcon(c, "icon_lock")
+				Kit.setButton(c.Btn, (if compact then "TIER " else "LOCKED UNTIL TIER ") .. (stored + 1), "Slate", false)
+			elseif c.Mode == "buy" then
+				setIcon(c, if compact then "icon_wingpower" else nil)
+				Kit.setButton(c.Btn, if compact then UITheme.fmtShort(costV) else "UPGRADE", "Lime", false)
 			else
-				c.Mode = "short"
+				setIcon(c, nil)
 				Kit.setButton(c.Btn, "NEED " .. UITheme.fmtShort(costV - wp) .. " MORE", "Slate", true)
 			end
-			c.Cost.Visible = c.Mode ~= "max" and c.Mode ~= "locked"
+			if c.Cost then
+				c.Cost.Visible = c.Mode == "buy" or c.Mode == "short"
+			end
 		end
 		-- the track
 		count.Text = total .. "/" .. (#STATS * MAX)
@@ -287,14 +356,14 @@ function WorkshopScreen.Build(body, args, api)
 			more.Label.Text = need .. " MORE"
 			more.Position = UDim2.fromScale(meds[nextLocked.Id].X, 0.07)
 		end
-		-- the live frame
+		-- the live card (the viewport only stands in for the hole)
 		if live then
 			local def = WingsConfig.List[tier]
 			local n = math.min(lv.WingSize, cap)
 			live.Name.Text = string.upper(def.Name)
 			live.Size.Text = "SIZE " .. WorkshopConfig.Shown("WingSize", n)
 			local key = tier .. ":" .. n
-			if live.Key ~= key then
+			if live.View.Visible and live.Key ~= key then
 				live.Key = key
 				if live.Stop then
 					live.Stop()
@@ -323,6 +392,9 @@ function WorkshopScreen.Build(body, args, api)
 		end
 		local total = refresh()
 		local c = cards[stat]
+		if live then
+			live.Act("fist")
+		end
 		UITheme.pop(c.Values, 0.55, 0.4)
 		local p = c.Pips[math.clamp(level, 1, MAX)]
 		if p then
@@ -378,6 +450,9 @@ function WorkshopScreen.Build(body, args, api)
 				return alive
 			end,
 			Resume = function() -- the brief form or a dropped request: the window never closed, so it plays the buy
+				if not beating then
+					return
+				end
 				beating = false
 				slide(false, 0.28)
 				task.delay(0.2, function()
@@ -390,7 +465,45 @@ function WorkshopScreen.Build(body, args, api)
 				waiting.Resume()
 			end
 		end)
+		task.delay(4, function() -- the scene failed before Finished: the window is still here, so it plays the buy
+			if alive and beating then
+				waiting.Resume()
+			end
+		end)
 		return true
+	end
+
+	-- hovering UPGRADE (board v2-01): the next pip pulses and the player leans in
+	local hovered = nil
+	hover = function(stat, on)
+		local c = cards[stat]
+		if not on then
+			if hovered == stat then
+				hovered = nil
+				if live then
+					live.Act("look")
+				end
+			end
+			return
+		end
+		if c.Mode ~= "buy" or beating then
+			return
+		end
+		hovered = stat
+		if live then
+			live.Act("lean")
+		end
+		task.spawn(function()
+			while alive and hovered == stat and c.Mode == "buy" do
+				local p = c.Pips[math.clamp(c.N + 1, 1, MAX)]
+				if p and not calm then
+					p.BackgroundColor3 = C.White
+					UITheme.pop(p, 1.7, 0.3)
+					TweenService:Create(p, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundColor3 = PIP_OPEN }):Play()
+				end
+				task.wait(0.6)
+			end
+		end)
 	end
 
 	local pending = {} -- stat -> os.clock() of a press the server has not answered
@@ -401,6 +514,9 @@ function WorkshopScreen.Build(body, args, api)
 		end
 		if c.Mode == "locked" then
 			local def = WingsConfig.List[c.LockTier]
+			if live then
+				live.Act("sigh") -- board v2-08: a look at the lock and a shrug
+			end
 			Kit.Sfx("UIError")
 			Kit.Toast("Info", { Text = if def then string.format("Buy %s (tier %d) to raise every cap to %d", def.Name, c.LockTier, c.LockTier) else "Locked" })
 			return
@@ -444,7 +560,20 @@ function WorkshopScreen.Build(body, args, api)
 		end))
 	end
 
-	refresh()
+	local total0 = refresh()
+	if not calm then -- the effect fill runs once the strip is up; the player points at the stand once the cards land
+		bar.Set(0)
+		task.delay(0.95, function()
+			if alive then
+				bar.Set(fillAt(total0), 0.5)
+			end
+		end)
+	end
+	task.delay(if calm then 0.2 else 1.05, function()
+		if alive and live and not beating then
+			live.Act("point")
+		end
+	end)
 	if type(args.Return) == "table" and cards[args.Return.Stat] then -- back from the upgrade beat
 		task.delay(0.12, function()
 			playHere(args.Return.Stat, tonumber(args.Return.Level) or 0)
@@ -453,10 +582,9 @@ function WorkshopScreen.Build(body, args, api)
 
 	return function()
 		bag.clear()
-		-- opened from training: training goes on once the player closes the window, unless the upgrade beat took it
-		-- (it opens the window again, still with Train) or the player stepped off the vent
-		local cine = st and st.CineBusy
-		if args.Train and not (type(cine) == "string" and string.sub(cine, 1, 8) == "Workshop") and lp:GetAttribute("Training") ~= true then
+		-- opened from training: training goes on once the player closes the window, unless a scene took it (the upgrade
+		-- beat opens the window again, still with Train) or the player stepped off the vent
+		if args.Train and not (st and st.CineBusy) and lp:GetAttribute("Training") ~= true then
 			local spot = Kit.trainSpot()
 			local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 			if spot and root and ((root.Position - spot) * Vector3.new(1, 0, 1)).Magnitude <= WorldConfig.Train.Ring + 0.8 then
