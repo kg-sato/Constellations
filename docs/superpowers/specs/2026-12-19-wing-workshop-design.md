@@ -21,26 +21,29 @@ Why it feels weak today: training pays only Wing Power, and Wing Power does two 
 - Old saves: lifetime = balance = today's Wing Power. Players lose no reach they had: their first Workshop levels are paid for out of that balance. (Builder: check whether a big old balance buys a whole stat at once and cap the first-visit catch-up if it looks wrong in the sim.)
 - The 2x Wing Power pass, the 15-min 2x Training boost and the free playtime 2x Training keep working: they speed up earning.
 
-## Three wing stats (10 levels each; values are my calls, the sim may move them)
-| Stat | Per level | At level 10 | What you see |
+## Pacing: the cap rises with your wing tier (owner left it to me, 2026-12-19)
+Each stat has 12 levels, one per wing tier, and a stat's level cap equals the equipped wing tier (WingsConfig has 12). Buying a wing tier unlocks the next level of all three stats, so Wing Power stays worth earning all game and the Workshop can never make the next wing tier pointless. Costs scale with the Wing Power income of that tier (the sim sets them). The screen shows the next level as "locked until tier N".
+
+## Three wing stats (12 levels each; values are my calls, the sim may move them)
+| Stat | Per level | At level 12 | What you see |
 |---|---|---|---|
-| Wing Size | +3 % wing scale, +2 % stamina | 1.30x wings, +20 % stamina | the wings on your back grow, in the hub and in flight |
-| Top Speed | +2 % speed (added to SpeedPct) | +20 % | longer speed lines; the existing top-speed cap stays |
-| Glide | +0.3 s glide-out | 3 s | when stamina hits 0 you glide on, slowing to about 40 % speed, before the fall |
+| Wing Size | +2.5 % wing scale, +1.67 % stamina | 1.30x wings, +20 % stamina | the wings on your back grow, in the hub and in flight |
+| Top Speed | +1.67 % speed (added to SpeedPct) | +20 % | longer speed lines; the existing top-speed cap stays |
+| Glide | +0.25 s glide-out | 3 s | when stamina hits 0 you glide on, slowing to about 40 % speed, before the fall |
 
 - Glide is new: the run's distance includes the glide. The server budget (`LuckMath.FlightBudget`, `FlightServer`) adds the glide distance, so a gliding finish passes the distance check. The after-fall sequence (Aeolus's gust) starts when the glide ends.
 - Balance target: a fully trained Workshop adds at most about one wing tier's worth of distance late in the game and never makes the next tier pointless early on. The sim (`tools/playtest_sim.py`) decides the costs and may trim the per-level values. Section clear times may move by at most about 15 % against today.
 - Baseline (my call): "one wing tier" is measured against today's flight with its Wing Power reach bonus, since that bonus is removed. Today a full reach bonus already lets tier 11 hit the corridor's 11,850 cap, so the cap flattens the top anyway. If the sim must trim, it trims the distance part (stamina and speed per level) and keeps the visible part big: the wing scale, the speed lines and the glide shimmer stay as in the table.
 - This lifts the economy freeze for flight distance only (pay per run follows distance); wing costs, pet odds and per-section pay rates stay as they are.
 
-## Effect unlocks (cosmetic, by total Workshop levels 0-30)
+## Effect unlocks (cosmetic, by total Workshop levels 0-36)
 | Levels | Effect |
 |---|---|
 | 3 | Feather Trail: a thicker tip trail in your wing colour |
-| 8 | Flap Burst: a puff of feathers on launch and on each training flap |
-| 15 | Wing Aura: a soft glow round the wings, in flight and in the hub |
-| 22 | Halo Wake: a ring left behind at every Star Ring |
-| 30 | Mythic Plumage: glowing edge feathers on the wings |
+| 9 | Flap Burst: a puff of feathers on launch and on each training flap |
+| 18 | Wing Aura: a soft glow round the wings, in flight and in the hub |
+| 27 | Halo Wake: a ring left behind at every Star Ring |
+| 36 | Mythic Plumage: glowing edge feathers on the wings |
 
 Each can be switched off in the Workshop. Other players see them.
 - On every wing tier (my call): each effect is drawn per wing family, matching the tier's own Beat (feather, jet, crystal), and tinted with the tier's Trail colour. Feather Trail and Flap Burst shed feathers on feather wings, sparks on jet wings and shards on crystal wings; Mythic Plumage is a glowing edge on all of them. Workshop effects are added on top and never replace a tier's own trail or tip particles, which the player bought with money.
