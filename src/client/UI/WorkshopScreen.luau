@@ -140,6 +140,8 @@ function WorkshopScreen.Build(body, args, api)
 	------------------------------------------------------------------------------------------------ the cards
 	-- board v2-01: three thick straight cards (Kit.card3D; the face is S3.W x S3.H of each card) over a thick effect strip
 	local calm = UITheme.Motion and UITheme.Motion.reduced
+	-- back from the upgrade beat the window only slides back and the new pip glows (board v2-02): no entrance again
+	local entrance = not calm and type(args.Return) ~= "table"
 	local trackH = math.max(0.19, (d.T + 0.075) / S3.H) -- the strip's face keeps a full tap on each medallion
 	local cardsH = 1 - trackH - 0.02
 	local faceW, faceH = d.W / 3 * S3.W, cardsH * d.H * S3.H -- a card's face in px
@@ -193,7 +195,7 @@ function WorkshopScreen.Build(body, args, api)
 		end)
 		cards[stat] = { Card = card, Level = level, Pips = pips, Values = well, Value = value, Sub = sub, Cost = cost, Price = price, Btn = btn, Holder = holder, Mode = "buy", N = 0 }
 		-- the cards land one after another, 0.2 s apart (board v2-01)
-		if not calm then
+		if entrance then
 			local sc = Instance.new("UIScale")
 			sc.Scale = 0.01
 			sc.Parent = card.Frame
@@ -231,7 +233,7 @@ function WorkshopScreen.Build(body, args, api)
 	end
 	-- over the next locked effect: the levels it still needs
 	local more = Kit.tsrPill(track, { Name = "More", Kind = "Pink", Text = "", Size = UDim2.fromScale(0.11, 0.2), Position = UDim2.fromScale(0.5, 0.07), ZIndex = tz + 8, Visible = false })
-	if not calm then -- the strip rises after the cards (board v2-01)
+	if entrance then -- the strip rises after the cards (board v2-01)
 		strip.Frame.Position = UDim2.fromScale(0.5, 1.6)
 		task.delay(0.55, function()
 			TweenService:Create(strip.Frame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
@@ -256,21 +258,13 @@ function WorkshopScreen.Build(body, args, api)
 		UITheme.corner(cap, 0.2)
 		local wingName = Kit.textStyle(Kit.text(cap, { Name = "WingName", Rect = if compact then { 0.5, 0.36, 0.94, 0.6 } else { 0.5, 0.33, 0.92, 0.46 }, ZIndex = 2, Stroke = 0.12 }), "Name")
 		local sizeText = Kit.textStyle(Kit.text(cap, { Name = "Size", Rect = if compact then { 0.5, 0.82, 0.8, 0.28 } else { 0.5, 0.76, 0.8, 0.36 }, ZIndex = 2, Stroke = 0.12 }), "Gold")
-		live = { Vf = vf, View = view, Name = wingName, Size = sizeText, Key = nil, Stop = nil, Act = function() end }
+		live = { Vf = vf, View = view, Hole = card.Hole, Name = wingName, Size = sizeText, Key = nil, Stop = nil, Act = function() end }
 		bag.add(function()
 			if live.Stop then
 				live.Stop()
 			end
 		end)
-		-- at the own station the hole shows the real stand and the player beside it, acting (Cine/WorkshopBeat.Live)
-		local cut = Beat and type(Beat.Live) == "function" and api.Hole and Beat.Live(card.Hole) or nil
-		if cut then
-			api.Hole(card.Hole)
-			view.Visible = false
-			live.Act = cut.Act
-			bag.add(cut.Stop)
-		end
-		if not calm then -- the card slides in from the right (board v2-01)
+		if entrance then -- the card slides in from the right (board v2-01)
 			card.Frame.Position = UDim2.fromScale(1.7, 0.5)
 			TweenService:Create(card.Frame, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 		end
@@ -454,6 +448,7 @@ function WorkshopScreen.Build(body, args, api)
 					return
 				end
 				beating = false
+				Beat.Hold(false)
 				slide(false, 0.28)
 				task.delay(0.2, function()
 					playHere(stat, level)
@@ -473,10 +468,13 @@ function WorkshopScreen.Build(body, args, api)
 		return true
 	end
 
-	-- hovering UPGRADE (board v2-01): the next pip pulses and the player leans in
-	local hovered = nil
+	-- hovering UPGRADE (board v2-01): the next pip pulses and the player leans in. One pulse at a time: every enter or
+	-- leave ends the last one, and a touch (no MouseLeave) ends it after a few beats
+	local hovered, hoverRun = nil, 0
 	hover = function(stat, on)
 		local c = cards[stat]
+		hoverRun += 1
+		local run = hoverRun
 		if not on then
 			if hovered == stat then
 				hovered = nil
@@ -494,7 +492,8 @@ function WorkshopScreen.Build(body, args, api)
 			live.Act("lean")
 		end
 		task.spawn(function()
-			while alive and hovered == stat and c.Mode == "buy" do
+			local stop = os.clock() + (if d.Touch then 2.4 else math.huge)
+			while alive and hoverRun == run and c.Mode == "buy" and os.clock() < stop do
 				local p = c.Pips[math.clamp(c.N + 1, 1, MAX)]
 				if p and not calm then
 					p.BackgroundColor3 = C.White
@@ -502,6 +501,12 @@ function WorkshopScreen.Build(body, args, api)
 					TweenService:Create(p, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundColor3 = PIP_OPEN }):Play()
 				end
 				task.wait(0.6)
+			end
+			if alive and hoverRun == run and hovered == stat then -- the touch's time ran out: the player looks back
+				hovered = nil
+				if live then
+					live.Act("look")
+				end
 			end
 		end)
 	end
@@ -529,8 +534,14 @@ function WorkshopScreen.Build(body, args, api)
 		task.delay(5, function() -- no answer: the button is live again
 			if pending[stat] == at then
 				pending[stat] = nil
+				if Beat and not beating then
+					Beat.Hold(false)
+				end
 			end
 		end)
+		if Beat and Beat.Allowed(stat) then -- the server's "level n!" comes before its answer: it waits for the beat
+			Beat.Hold(true)
+		end
 		Kit.HubAction("WorkshopBuy", { Stat = stat })
 	end
 
@@ -554,14 +565,20 @@ function WorkshopScreen.Build(body, args, api)
 				return -- not a press of this window
 			end
 			pending[stat] = nil
-			if ok and not beat(stat, tonumber(info.Level) or 0) then
+			if ok and beat(stat, tonumber(info.Level) or 0) then
+				return -- the beat lets the toasts go at its end
+			end
+			if Beat and not beating then
+				Beat.Hold(false)
+			end
+			if ok then
 				playHere(stat, tonumber(info.Level) or 0)
 			end
 		end))
 	end
 
 	local total0 = refresh()
-	if not calm then -- the effect fill runs once the strip is up; the player points at the stand once the cards land
+	if entrance then -- the effect fill runs once the strip is up
 		bar.Set(0)
 		task.delay(0.95, function()
 			if alive then
@@ -569,19 +586,40 @@ function WorkshopScreen.Build(body, args, api)
 			end
 		end)
 	end
-	task.delay(if calm then 0.2 else 1.05, function()
-		if alive and live and not beating then
-			live.Act("point")
+	if type(args.Return) == "table" and cards[args.Return.Stat] then -- back from the upgrade beat: slides back, then the pip
+		if not calm then
+			for g, at in rest do
+				g.Position = at + UDim2.fromScale(if g == api.Side then 1.2 else -1.2, 0)
+			end
+			slide(false, 0.28)
 		end
-	end)
-	if type(args.Return) == "table" and cards[args.Return.Stat] then -- back from the upgrade beat
-		task.delay(0.12, function()
+		task.delay(if calm then 0.12 else 0.3, function()
 			playHere(args.Return.Stat, tonumber(args.Return.Level) or 0)
 		end)
+	else -- the player points at the stand once the cards land
+		task.delay(if calm then 0.2 else 1.05, function()
+			if alive and live and not beating then
+				live.Act("point")
+			end
+		end)
+	end
+
+	-- last in Build: the cut-out holds the player still (speed, jump, camera, pose) until cut.Stop, and ScreenManager
+	-- only gets the cleanup that runs it from a Build that returns. At the own station the hole shows the real stand and
+	-- the player beside it, acting (Cine/WorkshopBeat.Live)
+	local cut = live and Beat and type(Beat.Live) == "function" and api.Hole and Beat.Live(live.Hole) or nil
+	if cut then
+		bag.add(cut.Stop)
+		live.Act = cut.Act
+		live.View.Visible = false
+		api.Hole(live.Hole)
 	end
 
 	return function()
 		bag.clear()
+		if Beat and not (beating and st and st.CineBusy) then -- toasts held for a beat that will not play
+			Beat.Hold(false)
+		end
 		-- opened from training: training goes on once the player closes the window, unless a scene took it (the upgrade
 		-- beat opens the window again, still with Train) or the player stepped off the vent
 		if args.Train and not (st and st.CineBusy) and lp:GetAttribute("Training") ~= true then

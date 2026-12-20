@@ -603,6 +603,21 @@ local function toasts()
 	return toastsMod or nil
 end
 
+-- toasts wait from the UPGRADE press (WorkshopScreen) to the beat's end: the server's "level n!" arrives before its
+-- answer, so a hold that starts with the scene came too late. Only this hold is let go here, never another's.
+local holding = false
+function WorkshopBeat.Hold(on)
+	on = on == true
+	if holding == on then
+		return
+	end
+	holding = on
+	local t = toasts()
+	if t then
+		t.SetHeld(on)
+	end
+end
+
 -- Studio QA: a held end frame for a capture (part of the scene, so the watchdog at Seconds + 3 does not cut it)
 local function qaHold()
 	return math.max(RunService:IsStudio() and tonumber(lp:GetAttribute("QAWorkshopBeatHold")) or 0, 0)
@@ -670,13 +685,10 @@ local function makeDef(stat)
 			quietPlot = nil
 			syncStands()
 		end)
-		local t = toasts()
-		if t then
-			t.SetHeld(true)
-			st.own(function()
-				t.SetHeld(false)
-			end)
-		end
+		WorkshopBeat.Hold(true) -- mostly on since the press already
+		st.own(function()
+			WorkshopBeat.Hold(false)
+		end)
 		st.own(quietSigns(plot))
 	end
 	function def.Beats(st)
@@ -905,6 +917,7 @@ function WorkshopBeat.Install(c)
 		if how ~= "drop" then -- a request that never played does not start the 25 s
 			lastBeat[stat] = os.clock()
 		end
+		WorkshopBeat.Hold(false) -- a dropped request never ran the scene's own release
 		local w = waiting
 		waiting = nil
 		if w and w.Alive() then
