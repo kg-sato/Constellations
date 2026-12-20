@@ -1,0 +1,1415 @@
+{
+ "id": "CrashSite",
+ "rarity": "Cutscene",
+ "height": 29.344,
+ "length": 36.96,
+ "width": 36.96,
+ "tris": 27790,
+ "front": "-Z (Roblox LookVector)",
+ "origin": "bottom centre",
+ "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
+ "scale_from_design": 3.2,
+ "uv": "StudUV v1",
+ "parts": [
+  {
+   "name": "Top",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    16.56,
+    0.24
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    16.56,
+    0.24
+   ],
+   "bbox_size_roblox": [
+    34.08,
+    1.44,
+    34.56
+   ],
+   "tris": 1374,
+   "motion": "none"
+  },
+  {
+   "name": "Trim",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    16.8,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    16.8,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    36.96,
+    1.92,
+    36.96
+   ],
+   "tris": 1404,
+   "motion": "none"
+  },
+  {
+   "name": "Rock",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    7.92,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    7.92,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    36.96,
+    15.84,
+    36.96
+   ],
+   "tris": 8480,
+   "motion": "none"
+  },
+  {
+   "name": "Marble",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.144,
+    22.736,
+    -1.936
+   ],
+   "bbox_center_roblox": [
+    -0.144,
+    22.736,
+    -1.936
+   ],
+   "bbox_size_roblox": [
+    32.704,
+    13.216,
+    28.224
+   ],
+   "tris": 4410,
+   "motion": "none"
+  },
+  {
+   "name": "TrimBands",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.144,
+    22.848,
+    -1.936
+   ],
+   "bbox_center_roblox": [
+    -0.144,
+    22.848,
+    -1.936
+   ],
+   "bbox_size_roblox": [
+    31.808,
+    4.48,
+    27.776
+   ],
+   "tris": 698,
+   "motion": "none"
+  },
+  {
+   "name": "Rubble",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    0.304,
+    18.032,
+    1.648
+   ],
+   "bbox_center_roblox": [
+    0.304,
+    18.032,
+    1.648
+   ],
+   "bbox_size_roblox": [
+    30.912,
+    2.464,
+    26.88
+   ],
+   "tris": 2030,
+   "motion": "none"
+  },
+  {
+   "name": "Mound",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.16,
+    18.48,
+    1.2
+   ],
+   "bbox_center_roblox": [
+    -2.16,
+    18.48,
+    1.2
+   ],
+   "bbox_size_roblox": [
+    10.752,
+    2.464,
+    8.512
+   ],
+   "tris": 2218,
+   "motion": "none"
+  },
+  {
+   "name": "Leaves1",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.5944,
+    18.371,
+    0.6013
+   ],
+   "bbox_center_roblox": [
+    -2.5944,
+    18.371,
+    0.6013
+   ],
+   "bbox_size_roblox": [
+    9.9335,
+    2.8334,
+    14.0387
+   ],
+   "tris": 228,
+   "motion": "none"
+  },
+  {
+   "name": "Leaves2",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -1.8453,
+    18.244,
+    1.3972
+   ],
+   "bbox_center_roblox": [
+    -1.8453,
+    18.244,
+    1.3972
+   ],
+   "bbox_size_roblox": [
+    13.8908,
+    2.4367,
+    11.886
+   ],
+   "tris": 228,
+   "motion": "none"
+  },
+  {
+   "name": "Leaves3",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.3813,
+    18.4084,
+    2.0912
+   ],
+   "bbox_center_roblox": [
+    -2.3813,
+    18.4084,
+    2.0912
+   ],
+   "bbox_size_roblox": [
+    14.9139,
+    2.8051,
+    12.6225
+   ],
+   "tris": 216,
+   "motion": "none"
+  },
+  {
+   "name": "Puffs1",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.4579,
+    18.5893,
+    0.6732
+   ],
+   "bbox_center_roblox": [
+    -2.4579,
+    18.5893,
+    0.6732
+   ],
+   "bbox_size_roblox": [
+    10.266,
+    3.3085,
+    14.0269
+   ],
+   "tris": 684,
+   "motion": "none"
+  },
+  {
+   "name": "Puffs2",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -1.7867,
+    18.4733,
+    1.4884
+   ],
+   "bbox_center_roblox": [
+    -1.7867,
+    18.4733,
+    1.4884
+   ],
+   "bbox_size_roblox": [
+    14.1652,
+    2.9358,
+    11.8824
+   ],
+   "tris": 684,
+   "motion": "none"
+  },
+  {
+   "name": "Puffs3",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.3347,
+    18.661,
+    2.2735
+   ],
+   "bbox_center_roblox": [
+    -2.3347,
+    18.661,
+    2.2735
+   ],
+   "bbox_size_roblox": [
+    15.382,
+    3.3778,
+    12.8314
+   ],
+   "tris": 648,
+   "motion": "none"
+  },
+  {
+   "name": "Grains1",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.5695,
+    18.4913,
+    0.6444
+   ],
+   "bbox_center_roblox": [
+    -2.5695,
+    18.4913,
+    0.6444
+   ],
+   "bbox_size_roblox": [
+    9.435,
+    2.9143,
+    13.4609
+   ],
+   "tris": 228,
+   "motion": "none"
+  },
+  {
+   "name": "Grains2",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -1.848,
+    18.3498,
+    1.3982
+   ],
+   "bbox_center_roblox": [
+    -1.848,
+    18.3498,
+    1.3982
+   ],
+   "bbox_size_roblox": [
+    13.2979,
+    2.5549,
+    11.2287
+   ],
+   "tris": 228,
+   "motion": "none"
+  },
+  {
+   "name": "Grains3",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.3073,
+    18.4983,
+    2.2312
+   ],
+   "bbox_center_roblox": [
+    -2.3073,
+    18.4983,
+    2.2312
+   ],
+   "bbox_size_roblox": [
+    14.4761,
+    2.8997,
+    12.2029
+   ],
+   "tris": 216,
+   "motion": "none"
+  },
+  {
+   "name": "Stars1",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.5647,
+    18.4432,
+    0.6113
+   ],
+   "bbox_center_roblox": [
+    -2.5647,
+    18.4432,
+    0.6113
+   ],
+   "bbox_size_roblox": [
+    9.6843,
+    2.8101,
+    13.8028
+   ],
+   "tris": 532,
+   "motion": "none"
+  },
+  {
+   "name": "Stars2",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -1.8313,
+    18.2765,
+    1.3803
+   ],
+   "bbox_center_roblox": [
+    -1.8313,
+    18.2765,
+    1.3803
+   ],
+   "bbox_size_roblox": [
+    13.659,
+    2.4104,
+    11.6642
+   ],
+   "tris": 532,
+   "motion": "none"
+  },
+  {
+   "name": "Stars3",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.3641,
+    18.4358,
+    2.2649
+   ],
+   "bbox_center_roblox": [
+    -2.3641,
+    18.4358,
+    2.2649
+   ],
+   "bbox_size_roblox": [
+    14.9484,
+    2.7353,
+    12.6677
+   ],
+   "tris": 504,
+   "motion": "none"
+  },
+  {
+   "name": "Tufts",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -1.4092,
+    17.9447,
+    0.4619
+   ],
+   "bbox_center_roblox": [
+    -1.4092,
+    17.9447,
+    0.4619
+   ],
+   "bbox_size_roblox": [
+    30.5879,
+    1.6482,
+    31.9891
+   ],
+   "tris": 336,
+   "motion": "none"
+  },
+  {
+   "name": "Flowers",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -2.2891,
+    18.08,
+    1.15
+   ],
+   "bbox_center_roblox": [
+    -2.2891,
+    18.08,
+    1.15
+   ],
+   "bbox_size_roblox": [
+    28.6218,
+    1.7,
+    27.48
+   ],
+   "tris": 1296,
+   "motion": "none"
+  },
+  {
+   "name": "Boulders",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.3007,
+    17.8956,
+    -2.9312
+   ],
+   "bbox_center_roblox": [
+    -0.3007,
+    17.8956,
+    -2.9312
+   ],
+   "bbox_size_roblox": [
+    33.4609,
+    1.8663,
+    26.3674
+   ],
+   "tris": 336,
+   "motion": "none"
+  },
+  {
+   "name": "Crystals",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    0.4326,
+    18.2388,
+    1.2846
+   ],
+   "bbox_center_roblox": [
+    0.4326,
+    18.2388,
+    1.2846
+   ],
+   "bbox_size_roblox": [
+    27.6065,
+    2.4825,
+    30.147
+   ],
+   "tris": 120,
+   "motion": "none"
+  },
+  {
+   "name": "Lamps",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.96,
+    18.58,
+    -15.1
+   ],
+   "bbox_center_roblox": [
+    -0.96,
+    18.58,
+    -15.1
+   ],
+   "bbox_size_roblox": [
+    14.7456,
+    2.8,
+    2.5456
+   ],
+   "tris": 136,
+   "motion": "none"
+  },
+  {
+   "name": "LampGlow",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.96,
+    20.28,
+    -15.1
+   ],
+   "bbox_center_roblox": [
+    -0.96,
+    20.28,
+    -15.1
+   ],
+   "bbox_size_roblox": [
+    14.4768,
+    0.62,
+    2.2768
+   ],
+   "tris": 24,
+   "motion": "glow",
+   "glow_color": [
+    255,
+    236,
+    190
+   ]
+  }
+ ],
+ "anchors": {
+  "Root": [
+   -2.16,
+   17.28,
+   1.2
+  ],
+  "PlayerLand": [
+   -2.16,
+   19.58,
+   1.2
+  ],
+  "Jar1": [
+   3.84,
+   17.28,
+   -7.2
+  ],
+  "Jar2": [
+   8.04,
+   17.28,
+   -1.8
+  ],
+  "Jar3": [
+   6.24,
+   17.28,
+   4.2
+  ],
+  "CamPick": [
+   -1.56,
+   22.28,
+   14.2
+  ],
+  "PickAim": [
+   4.64,
+   18.48,
+   -1.8
+  ],
+  "CamWide": [
+   -2.16,
+   24.28,
+   27.2
+  ],
+  "WideAim": [
+   -0.16,
+   20.28,
+   -4.8
+  ]
+ },
+ "dressing": {
+  "1": {
+   "Name": "Breeze Valley",
+   "Cover": "Leaves",
+   "CoverColors": [
+    [
+     142,
+     224,
+     90
+    ],
+    [
+     242,
+     201,
+     76
+    ],
+    [
+     224,
+     135,
+     58
+    ]
+   ],
+   "Mound": [
+    92,
+    174,
+    58
+   ],
+   "Top": [
+    110,
+    210,
+    70
+   ],
+   "Rock": [
+    160,
+    138,
+    110
+   ],
+   "Trim": [
+    240,
+    240,
+    235
+   ],
+   "Show": {
+    "Tufts": [
+     79,
+     174,
+     53
+    ],
+    "Flowers": [
+     255,
+     214,
+     70
+    ],
+    "Boulders": [
+     160,
+     138,
+     110
+    ]
+   }
+  },
+  "2": {
+   "Name": "Rainbow Cloudlands",
+   "Cover": "Puffs",
+   "CoverColors": [
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     255,
+     209,
+     238
+    ],
+    [
+     201,
+     232,
+     255
+    ]
+   ],
+   "Mound": [
+    251,
+    234,
+    246
+   ],
+   "Top": [
+    242,
+    172,
+    220
+   ],
+   "Rock": [
+    201,
+    143,
+    184
+   ],
+   "Trim": [
+    255,
+    170,
+    225
+   ],
+   "Show": {
+    "Flowers": [
+     255,
+     120,
+     210
+    ],
+    "Crystals": [
+     201,
+     232,
+     255
+    ],
+    "Tufts": [
+     217,
+     140,
+     196
+    ]
+   }
+  },
+  "3": {
+   "Name": "Thunder Spire",
+   "Cover": "Puffs",
+   "CoverColors": [
+    [
+     138,
+     147,
+     173
+    ],
+    [
+     170,
+     179,
+     204
+    ],
+    [
+     60,
+     220,
+     255
+    ]
+   ],
+   "Mound": [
+    93,
+    101,
+    133
+   ],
+   "Top": [
+    55,
+    60,
+    75
+   ],
+   "Rock": [
+    38,
+    42,
+    54
+   ],
+   "Trim": [
+    60,
+    220,
+    255
+   ],
+   "Show": {
+    "Boulders": [
+     43,
+     47,
+     61
+    ],
+    "Crystals": [
+     60,
+     220,
+     255
+    ],
+    "Lamps": [
+     243,
+     239,
+     230
+    ],
+    "LampGlow": [
+     60,
+     220,
+     255
+    ]
+   },
+   "Neon": [
+    "Trim",
+    "TrimBands",
+    "Crystals",
+    "Puffs3"
+   ]
+  },
+  "4": {
+   "Name": "Starlight Orbit",
+   "Cover": "Stars",
+   "CoverColors": [
+    [
+     223,
+     232,
+     255
+    ],
+    [
+     255,
+     246,
+     176
+    ],
+    [
+     127,
+     180,
+     255
+    ]
+   ],
+   "Mound": [
+    168,
+    196,
+    255
+   ],
+   "Top": [
+    225,
+    230,
+    240
+   ],
+   "Rock": [
+    125,
+    136,
+    168
+   ],
+   "Trim": [
+    60,
+    160,
+    255
+   ],
+   "Show": {
+    "Crystals": [
+     127,
+     180,
+     255
+    ],
+    "Boulders": [
+     125,
+     136,
+     168
+    ],
+    "Lamps": [
+     243,
+     239,
+     230
+    ],
+    "LampGlow": [
+     255,
+     246,
+     176
+    ]
+   },
+   "Neon": [
+    "Stars2",
+    "Crystals"
+   ]
+  },
+  "5": {
+   "Name": "Lunar Crater",
+   "Cover": "Grains",
+   "CoverColors": [
+    [
+     201,
+     204,
+     214
+    ],
+    [
+     228,
+     230,
+     238
+    ],
+    [
+     140,
+     200,
+     255
+    ]
+   ],
+   "Mound": [
+    163,
+    167,
+    181
+   ],
+   "Top": [
+    185,
+    188,
+    200
+   ],
+   "Rock": [
+    111,
+    114,
+    128
+   ],
+   "Trim": [
+    140,
+    200,
+    255
+   ],
+   "Show": {
+    "Boulders": [
+     149,
+     153,
+     168
+    ],
+    "Crystals": [
+     140,
+     200,
+     255
+    ]
+   },
+   "Neon": [
+    "Grains3"
+   ]
+  },
+  "6": {
+   "Name": "Zodiac Nebula",
+   "Cover": "Puffs",
+   "CoverColors": [
+    [
+     255,
+     122,
+     217
+    ],
+    [
+     255,
+     214,
+     244
+    ],
+    [
+     255,
+     200,
+     70
+    ]
+   ],
+   "Mound": [
+    176,
+    108,
+    255
+   ],
+   "Top": [
+    90,
+    50,
+    160
+   ],
+   "Rock": [
+    48,
+    24,
+    90
+   ],
+   "Trim": [
+    255,
+    200,
+    70
+   ],
+   "Show": {
+    "Crystals": [
+     255,
+     122,
+     217
+    ],
+    "Lamps": [
+     243,
+     239,
+     230
+    ],
+    "LampGlow": [
+     255,
+     200,
+     70
+    ]
+   },
+   "Neon": [
+    "Crystals",
+    "Puffs3"
+   ]
+  },
+  "7": {
+   "Name": "Mars Magma Core",
+   "Cover": "Puffs",
+   "CoverColors": [
+    [
+     107,
+     90,
+     85
+    ],
+    [
+     138,
+     117,
+     112
+    ],
+    [
+     255,
+     140,
+     50
+    ]
+   ],
+   "Mound": [
+    120,
+    72,
+    60
+   ],
+   "Top": [
+    90,
+    45,
+    40
+   ],
+   "Rock": [
+    60,
+    30,
+    26
+   ],
+   "Trim": [
+    255,
+    140,
+    50
+   ],
+   "Show": {
+    "Boulders": [
+     70,
+     36,
+     30
+    ],
+    "Crystals": [
+     255,
+     110,
+     40
+    ]
+   },
+   "Neon": [
+    "Trim",
+    "TrimBands",
+    "Crystals",
+    "Puffs3"
+   ]
+  },
+  "8": {
+   "Name": "Saturnian Ice Rings",
+   "Cover": "Puffs",
+   "CoverColors": [
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     230,
+     246,
+     255
+    ],
+    [
+     191,
+     230,
+     255
+    ]
+   ],
+   "Mound": [
+    225,
+    245,
+    255
+   ],
+   "Top": [
+    200,
+    235,
+    255
+   ],
+   "Rock": [
+    140,
+    170,
+    200
+   ],
+   "Trim": [
+    255,
+    210,
+    90
+   ],
+   "Show": {
+    "Crystals": [
+     168,
+     224,
+     255
+    ],
+    "Boulders": [
+     170,
+     200,
+     225
+    ]
+   }
+  },
+  "9": {
+   "Name": "Cyber Mothership",
+   "Cover": "Grains",
+   "CoverColors": [
+    [
+     160,
+     90,
+     255
+    ],
+    [
+     60,
+     220,
+     255
+    ],
+    [
+     90,
+     255,
+     150
+    ]
+   ],
+   "Mound": [
+    70,
+    70,
+    100
+   ],
+   "Top": [
+    40,
+    40,
+    60
+   ],
+   "Rock": [
+    28,
+    28,
+    40
+   ],
+   "Trim": [
+    160,
+    90,
+    255
+   ],
+   "Show": {
+    "Lamps": [
+     90,
+     90,
+     120
+    ],
+    "LampGlow": [
+     90,
+     255,
+     150
+    ],
+    "Crystals": [
+     60,
+     220,
+     255
+    ]
+   },
+   "Neon": [
+    "Trim",
+    "TrimBands",
+    "Grains1",
+    "Grains2",
+    "Grains3",
+    "Crystals"
+   ]
+  },
+  "10": {
+   "Name": "Event Horizon",
+   "Cover": "Puffs",
+   "CoverColors": [
+    [
+     42,
+     32,
+     64
+    ],
+    [
+     60,
+     46,
+     90
+    ],
+    [
+     255,
+     184,
+     64
+    ]
+   ],
+   "Mound": [
+    50,
+    40,
+    80
+   ],
+   "Top": [
+    24,
+    18,
+    40
+   ],
+   "Rock": [
+    14,
+    10,
+    24
+   ],
+   "Trim": [
+    255,
+    184,
+    64
+   ],
+   "Show": {
+    "Crystals": [
+     150,
+     90,
+     255
+    ],
+    "Lamps": [
+     60,
+     46,
+     90
+    ],
+    "LampGlow": [
+     255,
+     184,
+     64
+    ]
+   },
+   "Neon": [
+    "Trim",
+    "TrimBands",
+    "Puffs3",
+    "Crystals"
+   ]
+  },
+  "11": {
+   "Name": "Mount Olympus",
+   "Cover": "Leaves",
+   "CoverColors": [
+    [
+     111,
+     174,
+     58
+    ],
+    [
+     255,
+     208,
+     70
+    ],
+    [
+     255,
+     244,
+     224
+    ]
+   ],
+   "Mound": [
+    250,
+    246,
+    236
+   ],
+   "Top": [
+    244,
+    240,
+    230
+   ],
+   "Rock": [
+    200,
+    190,
+    170
+   ],
+   "Trim": [
+    255,
+    206,
+    70
+   ],
+   "Show": {
+    "Flowers": [
+     255,
+     244,
+     224
+    ],
+    "Tufts": [
+     111,
+     174,
+     58
+    ],
+    "Lamps": [
+     243,
+     239,
+     230
+    ],
+    "LampGlow": [
+     255,
+     206,
+     70
+    ]
+   }
+  },
+  "12": {
+   "Name": "Astral Pantheon",
+   "Cover": "Stars",
+   "CoverColors": [
+    [
+     255,
+     244,
+     200
+    ],
+    [
+     255,
+     214,
+     150
+    ],
+    [
+     200,
+     236,
+     236
+    ]
+   ],
+   "Mound": [
+    220,
+    240,
+    240
+   ],
+   "Top": [
+    200,
+    236,
+    236
+   ],
+   "Rock": [
+    130,
+    160,
+    170
+   ],
+   "Trim": [
+    255,
+    214,
+    150
+   ],
+   "Show": {
+    "Lamps": [
+     243,
+     239,
+     230
+    ],
+    "LampGlow": [
+     255,
+     214,
+     150
+    ],
+    "Crystals": [
+     200,
+     236,
+     236
+    ],
+    "Flowers": [
+     255,
+     170,
+     140
+    ]
+   },
+   "Neon": [
+    "Stars1"
+   ]
+  }
+ },
+ "roles": {
+  "Top": [
+   "Top"
+  ],
+  "Rock": [
+   "Rock"
+  ],
+  "Trim": [
+   "Trim",
+   "TrimBands"
+  ],
+  "Marble": [
+   "Marble",
+   "Rubble"
+  ],
+  "Mound": [
+   "Mound"
+  ],
+  "Cover": {
+   "Leaves": [
+    "Leaves1",
+    "Leaves2",
+    "Leaves3"
+   ],
+   "Puffs": [
+    "Puffs1",
+    "Puffs2",
+    "Puffs3"
+   ],
+   "Grains": [
+    "Grains1",
+    "Grains2",
+    "Grains3"
+   ],
+   "Stars": [
+    "Stars1",
+    "Stars2",
+    "Stars3"
+   ]
+  },
+  "Dress": [
+   "Tufts",
+   "Flowers",
+   "Boulders",
+   "Crystals",
+   "Lamps",
+   "LampGlow"
+  ]
+ },
+ "marble": [
+  243,
+  239,
+  230
+ ],
+ "note": "Root sits at anchors.Root (the ground under the pile); PivotTo(WakeSpot). Apply dressing[sectionId]: Top/Rock/Trim(+TrimBands)/Mound take those colours; of the cover families only Cover shows (parts <Cover>1..3 in CoverColors[1..3]); of the Dress parts only those in Show show, in those colours; parts in Neon use Material Neon. Marble and Rubble keep the marble colour."
+}

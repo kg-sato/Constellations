@@ -5954,5 +5954,33 @@
   "assetId": "136429680095556",
   "name": "Constellation_SculptPet_SunfurMonkey",
   "time": "2026-12-19 18:03"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\Aeolus.glb",
+  "type": "Model",
+  "assetId": "111674393491499",
+  "name": "Constellation_Cutscene_Aeolus",
+  "time": "2026-12-19 20:14"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\WindJar.glb",
+  "type": "Model",
+  "assetId": "119351358455520",
+  "name": "Constellation_Cutscene_WindJar",
+  "time": "2026-12-19 20:14"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\WindJarShards.glb",
+  "type": "Model",
+  "assetId": "101432267035752",
+  "name": "Constellation_Cutscene_WindJarShards",
+  "time": "2026-12-19 20:14"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\CrashSite.glb",
+  "type": "Model",
+  "assetId": "72947930561103",
+  "name": "Constellation_Cutscene_CrashSite",
+  "time": "2026-12-19 20:14"
  }
 ]
