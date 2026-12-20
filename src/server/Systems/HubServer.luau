@@ -503,6 +503,14 @@ function HubServer.AttachWing(player: Player)
 	local root = found :: BasePart
 	model.PrimaryPart = root
 	model.Name = WING_MODEL
+	-- Wing Workshop: Wing Size grows the wings about the Root before they are placed and jointed. Model:ScaleTo sizes and
+	-- moves every part; the Pivot / Hinge attributes read below are Root-space positions, so they take the same factor.
+	-- A stored level over the tier's cap (a lower tier equipped later) counts as the cap.
+	local ws = data and data.Workshop
+	local scale = WorkshopConfig.Value("WingSize", if ws then math.min(ws.WingSize, WorkshopConfig.Cap(tier)) else 0).Scale or 1
+	if scale ~= 1 then
+		model:ScaleTo(scale)
+	end
 	-- move the model rigidly so Root sits at torso * attach, then weld (position first, weld second)
 	local delta = torso.CFrame * attach * root.CFrame:Inverse()
 	for _, d in model:GetDescendants() do
@@ -544,7 +552,7 @@ function HubServer.AttachWing(player: Player)
 				if p0 and p0:IsA("BasePart") then
 					m6.Part0 = p0
 				end
-				local at = root.CFrame * CFrame.new(pivot)
+				local at = root.CFrame * CFrame.new(pivot * scale)
 				m6.Name = "Seg"
 				m6.C0 = (m6.Part0 :: BasePart).CFrame:ToObjectSpace(at)
 				m6.C1 = d.CFrame:ToObjectSpace(at)
@@ -556,7 +564,7 @@ function HubServer.AttachWing(player: Player)
 				local h = d:GetAttribute("Hinge")
 				local p = rel.Position
 				local side = if p.X >= 0 then 1 else -1
-				local hinge = if typeof(h) == "Vector3" then CFrame.new(h) else CFrame.new(p.X - side * d.Size.X / 2, p.Y + 0.2 * d.Size.Y, p.Z)
+				local hinge = if typeof(h) == "Vector3" then CFrame.new(h * scale) else CFrame.new(p.X - side * d.Size.X / 2, p.Y + 0.2 * d.Size.Y, p.Z)
 				m6.Name = "Flap"
 				m6.C0 = hinge
 				m6.C1 = rel:Inverse() * hinge
@@ -1216,6 +1224,9 @@ actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
 	end
 	data.Workshop[stat] = level
 	commit(player, data, { "Workshop" })
+	if stat == "WingSize" then
+		HubServer.AttachWing(player) -- the wings on the back grow at once
+	end
 	notify(player, "WorkshopUpgrade", { Stat = stat, Level = level })
 	return true, { Stat = stat, Level = level, WingPower = data.WingPower }
 end

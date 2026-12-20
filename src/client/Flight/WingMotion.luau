@@ -24,10 +24,14 @@
 -- tip, soft edges, a bright inner line) instead of a flat untextured trail; the tip sparkles are looping
 -- vfx_twinkle_fb flipbooks; each Top Outer also sheds a few vfx_feather particles in the glow colour that tumble away
 -- behind (3 a second per tip). Toggled with the trails, so nothing runs while walking or under ReducedMotion.
+-- Wing Workshop (Flight/WorkshopFx): each wing in range also gets its player's Workshop effects, re-read from their
+-- attributes twice a second (none under Reduced Motion / Fewer Effects); WingMotion only tells them when the wings fly
+-- (with the tip effects), flap (a launch, a training flap) and pass a Star Ring. The tier's own effects stay as they are.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Audio = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("AudioConfig") :: ModuleScript) :: any
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
+local WorkshopFx = require(script.Parent:WaitForChild("WorkshopFx", 10) :: ModuleScript) :: any
 local WingsConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"):WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
 
 -- Day 12 (V4): what each tier sheds off its tips in place of the feather (tier 1 keeps the feather)
@@ -108,7 +112,10 @@ local FAR_VOICES = 3
 
 type Joint = { m: Motor6D, side: number, layer: string, seg: string, f: number, vf: number, s: number, vs: number }
 type Spin = { m: Motor6D, speed: number }
-type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean, glows: { Trail }, boosted: boolean }
+type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean, glows: { Trail }, boosted: boolean,
+	-- Wing Workshop: the trail colour, the shown effects (key, next re-read, cleanup) and the last flap / training flap /
+	-- FlightCharge seen
+	trail: Color3, fxKey: string?, fxAt: number, fxOff: (() -> ())?, flapAt: number, trainAt: number?, charge: number }
 local function newBeat(plr: Player): any
 	return { phase = (plr.UserId % 7) / 7, w = 0, a = 1, low = 0, beats = 0, glide = 0, mode = "", at = 0, ruffleAt = 0, n = 0, f = 0, amp = 0, speed = 0, climb = 0 }
 end
@@ -124,13 +131,15 @@ local lastState = "Hub"
 local nextPrune = 0
 local lastS, lastOy, speed, climb = 0, 0, 0, 0
 local burstPending = false
+local ringPending = false -- the own Star Ring pickup, for the Workshop's Halo Wake
 
 local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 	local rig = rigs[wings]
 	if rig then
 		return rig
 	end
-	rig = { joints = {}, spins = {}, thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false, glows = {}, boosted = false }
+	rig = { joints = {}, spins = {}, thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false, glows = {}, boosted = false,
+		trail = TIP_DEFAULT, fxAt = 0, flapAt = 0, charge = math.huge }
 	local def = WingsConfig.Get and WingsConfig.Get(tier or 1) or nil
 	local trailColor = if type(def) == "table" and def.Colors then def.Colors.Trail else nil
 	-- the tier's glow colour for the tip trails
@@ -141,6 +150,7 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 			break
 		end
 	end
+	rig.trail = trailColor or tipColor
 	for _, d in wings:GetDescendants() do
 		if d:IsA("Motor6D") and d.Name == "Seg" and d.Part1 and d.Part1:GetAttribute("Seg") == "Outer" and (d.Part1:GetAttribute("Layer") or "Top") == "Top"
 			and not d.Part1:FindFirstChild("TipTrail") then
@@ -516,8 +526,11 @@ local function step(rawDt: number)
 	local now = os.clock()
 	if now >= nextPrune then -- wings are re-cloned on every equip / respawn: drop the dead ones
 		nextPrune = now + 2
-		for w in rigs do
+		for w, r in rigs do
 			if not w.Parent then
+				if r.fxOff then
+					r.fxOff()
+				end
 				rigs[w] = nil
 			end
 		end
@@ -539,7 +552,8 @@ local function step(rawDt: number)
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
 	local still = State ~= nil and State.Settings.ReducedMotion == true
 	local burst = burstPending and not still
-	burstPending = false
+	local ringNow = ringPending
+	burstPending, ringPending = false, false
 	if State then
 		State.Beat = nil
 	end
@@ -564,6 +578,7 @@ local function step(rawDt: number)
 				elseif hrp and hrp:IsA("BasePart") then
 					B.speed, B.climb = hrp.AssemblyLinearVelocity.Magnitude, math.clamp(hrp.AssemblyLinearVelocity.Y / 40, -1, 1)
 				end
+				local was = B.mode -- stepBeat moves it on
 				stepBeat(plr, plr == me, st, B, mode, dt, now, root, camPos)
 				if plr == me and mode == "fly" then
 					State.Beat = B
@@ -630,6 +645,7 @@ local function step(rawDt: number)
 					for _, t in rig.tips do
 						(t :: any).Enabled = tipsOn
 					end
+					WorkshopFx.Fly(wings, tipsOn) -- the Workshop's Feather Trail switches with them
 				end
 				-- Day 12 (V4): for 0.6 s after a ring the afterglow widens by 1.6
 				local boosted = #rig.glows > 0 and State ~= nil and now - (tonumber(State.Boost) or -10) < 0.6
@@ -647,6 +663,41 @@ local function step(rawDt: number)
 						e.Rate = rate
 					end
 				end
+				-- Wing Workshop effects: which ones this player shows (re-read twice a second), then their moments
+				if now >= rig.fxAt then
+					rig.fxAt = now + 0.5
+					local list = WorkshopFx.For(plr, tierNum, FXKit.calm(State))
+					local key = table.concat(list, ",")
+					if key ~= rig.fxKey then
+						rig.fxKey = key
+						if rig.fxOff then
+							rig.fxOff()
+						end
+						rig.fxOff = if #list > 0 then WorkshopFx.Apply(char, wings, list, st.kind, rig.trail) else nil
+						WorkshopFx.Fly(wings, rig.tipsOn)
+					end
+				end
+				if rig.fxOff then
+					-- Flap Burst: the launch (another player: taking off) and each real training flap, not the soft breaths
+					local flap = mode ~= was and (mode == "launch" or (plr ~= me and mode == "fly"))
+					local tf = if plr == me and State then State.TrainFlapAt else nil
+					if tf ~= nil and tf ~= rig.trainAt then
+						rig.trainAt = tf
+						flap = flap or (tonumber(State.TrainAmp) or 0) >= 0.8
+					end
+					if flap and now - rig.flapAt > 0.25 then
+						rig.flapAt = now
+						WorkshopFx.Flap(wings)
+					end
+					-- Halo Wake: a Star Ring. Own: the pickup. Another player: their FlightCharge going up (the server adds to it
+					-- per ring). shortcut: once a flight's charge is full, another player's later rings show no Halo Wake
+					-- until a dash empties it; a per-ring attribute from FlightServer would cover every ring.
+					local charge = if plr == me then 0 else tonumber(plr:GetAttribute("FlightCharge")) or 0
+					if (plr == me and ringNow) or charge > rig.charge then
+						WorkshopFx.Ring(wings)
+					end
+					rig.charge = charge
+				end
 			end
 		end
 	end
@@ -663,8 +714,9 @@ function M.Start(state: any, wrap: ((string, any) -> any)?)
 			end)
 		end
 		if state.Signals.PickupCollected then
-			state.Signals.PickupCollected:Connect(function()
+			state.Signals.PickupCollected:Connect(function(item: any)
 				burstPending = true
+				ringPending = ringPending or (type(item) == "table" and item.Kind == "Ring")
 			end)
 		end
 	end
