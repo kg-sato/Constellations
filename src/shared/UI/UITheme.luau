@@ -1675,6 +1675,7 @@ local function sliced(parent, name, o)
 	fit()
 	return l
 end
+UITheme.sliced = sliced -- Kit.card3D's contact shadow: placed in Scale inside a turned frame
 
 -- Soft drop shadow UNDER gui: a sibling one ZIndex below it that copies its place, bigger by the blur and dropped.
 -- o.Edge = the blur band as a share of the shadow's short side (0.3); o.Drop = the drop as a share of gui's height

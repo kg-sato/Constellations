@@ -301,15 +301,14 @@ local function wings(m, len, gap, z)
 	end
 end
 
--- The plate under a picture: a halo ring that breathes round a disc in a deep tone of the card (TSR's ringed badge)
+-- The plate under a picture: a halo ring that breathes round a disc in a deep tone of the card (TSR's ringed badge).
+-- Day 25 v4 (owner, 2026-12-19: "I really liked the background halo / feather glow effect in the shop ... put more
+-- effort into those and implement them elsewhere too"): the halo is the kit's now (Kit.halo, the same effect behind
+-- the high-rarity pets on the Pets and Index screens): the white ring breathing at 1.3 to 1.4 of the badge as before,
+-- over a soft bloom, with a ring rippling out and feathers drifting off it; no rays (the card turns its own)
+local PLATE_HALO = { Power = 2, Color = C.White, Accent = C.White, NoRays = true, Bloom = 0.32 }
 local function plate(m, tone, z)
-	local ring = UITheme.asset("vfx_ring")
-	if ring then
-		local im = image(m, "Halo", ring, z)
-		im.Size = UDim2.fromScale(1.3, 1.3)
-		im.ImageTransparency = 0.1
-		Kit.loop(im, 1.7, { Size = UDim2.fromScale(1.4, 1.4), ImageTransparency = 0.35 })
-	end
+	Kit.halo(m, PLATE_HALO, { Size = 1.82, ZIndex = z })
 	local disc = UITheme.frame(m, { Name = "Disc", Color = deep(tone), Transparency = 0.64, Size = UDim2.fromScale(0.94, 0.94), ZIndex = z })
 	UITheme.corner(disc, 0.5)
 	return disc
@@ -525,6 +524,13 @@ function ShopScreen.Build(body, args, api)
 			-- stands on the card itself with no ring behind it, bigger than its medal, in an ink outline with a soft
 			-- shadow (Kit.popOut); the hero in front is bigger still, its feet on its caption and its head through the
 			-- card's top edge
+			-- Day 25 v4: a Legendary-and-up pet stands in its rarity's halo (Kit.halo; the card turns its own rays)
+			local hs = PetsConfig.Get(it.Pet) and Kit.HALO[PetsConfig.Get(it.Pet).Rarity]
+			if hs then
+				local st = table.clone(hs)
+				st.NoRays = true
+				Kit.halo(m, st, { Position = UDim2.fromScale(0.5, if hero then 0.36 else 0.4), Size = if hero then 1.9 else 1.4, ZIndex = 2 })
+			end
 			local vf = Kit.viewport(m, "Pet", if hero then { 0.5, 0.32, 2, 2 } else { 0.5, 0.38, 1.4, 1.4 }, 3)
 			petShow(vf, it.Pet, it.Mut)
 			Kit.popOut(vf, { Grow = 0.024 })

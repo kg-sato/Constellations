@@ -177,7 +177,10 @@ function IndexScreen.Build(body, args, api)
 			cell.Parent = sec
 			-- Day 24: the Pets screen's TSR tile (Kit.tsrTile); its rays stay inside the face's shorter side, so they never
 			-- cross its round corners (a list cannot clip them)
-			local tt = Kit.tsrTile(cell, def.Rarity, { Corner = 0.1, Bezel = 0.05, RaysBy = if cw * rowW < cellH * secPx then "X" else nil })
+			-- Day 25 v4 (owner, 2026-12-19: "Make those background effects for high rarity pets in the pets menu aswell as
+			-- index"): Legendary and up stand in the rarity halo (Kit.halo), found or not (a silhouette in a gold halo is a
+			-- pet worth flying for)
+			local tt = Kit.tsrTile(cell, def.Rarity, { Corner = 0.1, Bezel = 0.05, RaysBy = if cw * rowW < cellH * secPx then "X" else nil, Halo = { Position = UDim2.fromScale(0.5, 0.52) } })
 			tiles[def.Id] = {
 				Cell = cell, Def = def, Stroke = tt.Edge, Light = tt.Light, Edge = tt.Tone.Edge, State = nil,
 				Name = Kit.text(cell, { Name = "Name", Rect = { 0.5, 0.12, 0.96, 0.2 }, ZIndex = zi + 4, Stroke = 0.13 }),
@@ -264,21 +267,33 @@ function IndexScreen.Build(body, args, api)
 	local claimPx = math.max(0.13, d.T)
 	local rewardH = claimPx + 0.24
 	local cardH = 1 - rewardH - 0.025
-	-- UI-08's right box: the picture on a rarity tile at its top (the slow rays behind the pet) and the words under it.
-	-- Day 25 (TSR-02's pop-out): the tile is smaller than the picture, so the pet stands over it and breaks its top edge
-	local detail = lightBox(body, { Name = "Detail", Rect = { rx, cardH / 2, rw, cardH }, Corner = 0.05 })
-	local picTile = UITheme.frame(detail, { Name = "PetTile", ZIndex = detail.ZIndex }) -- under the pet's shadow (Kit.popOut)
-	Kit.place(picTile, 0.5, 0.34, 0.82, 0.41)
-	local dTile = Kit.tsrTile(picTile, "Common", { Corner = 0.08, Bezel = 0.035, Rays = 0.24, RaysBy = "X", Spin = 28, Glow = 0.5 })
-	local dz = detail.ZIndex + 4
-	local dName = Kit.text(detail, { Name = "PetName", Rect = { 0.5, 0.63, 0.94, 0.11 }, ZIndex = dz, Stroke = 0.11 })
-	local dRarity = Kit.text(detail, { Name = "Rarity", Rect = { 0.5, 0.72, 0.9, 0.075 }, ZIndex = dz, Stroke = 0.12 })
-	local dOdds = Kit.text(detail, { Name = "Odds", Rect = { 0.5, 0.82, 0.94, 0.1 }, ZIndex = dz, Stroke = 0.11 })
-	local dLine = Kit.text(detail, { Name = "Line", Rect = { 0.5, 0.92, 0.94, 0.075 }, ZIndex = dz, Stroke = 0.12 })
+	-- UI-08's right box: the picture at its top (the slow rays behind the pet) and the words under it.
+	-- Day 25 v4 (owner, 2026-12-19: "Make the Index view card on the right side 3d like our pets menu"): the box is the
+	-- Pets screen's stat card (Kit.card3D: one turned slab with a thick side and a contact shadow, lit from the top left)
+	-- as wide as the column, its face in the rarity's colours like the Pets card, the pet standing out of it over the rays
+	-- (or its rarity halo, Legendary and up), the name and the rarity pill straight on the face and the odds in a row of
+	-- the rarity's deep shade
+	local card = Kit.card3D(body, { Name = "Detail", Rect = { rx, cardH / 2, rw, cardH }, Aspect = math.clamp(rw * d.W / (cardH * d.H), 0.55, 1.2), ZIndex = body.ZIndex + 1 })
+	local NAVY = Kit.slabSeq(Kit.TSR.Box, false)
+	card.Paint(NAVY, UITheme.Look.Wall)
+	local detail = card.Face
+	local lightAt = UDim2.fromScale(0.5, 0.31)
+	local dRays = UITheme.rays(detail, { Alpha = 0.22, Size = 0.66, Position = lightAt, Spin = 40, ZIndex = 1 })
+	local dGlow = UITheme.glow(detail, lightAt, UDim2.fromScale(0.62, 0.62), nil, 0.3, 1)
+	local dHalo = Kit.halo(detail, nil, { Position = lightAt, Size = 0.64, ZIndex = 1, Light = 0.35 })
+	local dz = 4
+	local dName = Kit.text(detail, { Name = "PetName", Rect = { 0.5, 0.635, 0.92, 0.1 }, ZIndex = dz, Stroke = 0.11 })
+	local dRarity = Kit.tsrPill(detail, { Name = "Rarity", Kind = "Slate", Text = "", Size = UDim2.fromScale(0.5, 0.068), Position = UDim2.fromScale(0.5, 0.722), ZIndex = dz })
+	local dBox = card.Row("Info", 0.865, 0.19, 0.9)
+	dBox.BackgroundColor3, dBox.BackgroundTransparency, dBox.ZIndex = Color3.fromRGB(8, 10, 18), 0.25, dz
+	UITheme.corner(dBox, 0.22)
+	local dOdds = Kit.text(dBox, { Name = "Odds", Rect = { 0.5, 0.31, 0.94, 0.44 }, ZIndex = 2, Stroke = 0.11 })
+	local dLine = Kit.text(dBox, { Name = "Line", Rect = { 0.5, 0.73, 0.94, 0.34 }, ZIndex = 2, Stroke = 0.12 })
 	if cardH * d.H < 150 then -- a short phone card: four lines fell under 12 px and overlapped, so name and odds only (the fill shows the rarity)
 		dRarity.Visible, dLine.Visible = false, false
-		Kit.place(dName, 0.5, 0.7, 0.94, 0.17)
-		Kit.place(dOdds, 0.5, 0.88, 0.94, 0.15)
+		Kit.place(dName, 0.5, 0.69, 0.94, 0.16)
+		Kit.place(dBox, 0.5, 0.875, 0.9, 0.19)
+		Kit.place(dOdds, 0.5, 0.5, 0.94, 0.8)
 	end
 
 	local rewards = lightBox(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.07 })
@@ -323,10 +338,15 @@ function IndexScreen.Build(body, args, api)
 			if old then
 				old:Destroy()
 			end
-			local tone = Kit.tsrTilePaint(dTile, def.Rarity)
-			-- the rarity's word in its own hue, lifted a little to read on the box in its ink outline
-			dRarity.TextColor3 = tone.Hue:Lerp(C.White, 0.2)
-			local vf = Kit.viewport(detail, "View", { 0.5, 0.285, 1, 0.57 }, dz - 1)
+			-- the card is the rarity (TSR-05, as the Pets card): its fill, its side in the deep shade, the pill in the hue
+			local tone = Kit.tsrTone(def.Rarity)
+			card.Paint(tone.Card, tone.Edge)
+			dBox.BackgroundColor3 = tone.Deep
+			Kit.tsrPillPaint(dRarity, nil, UITheme.readable(tone.Hue))
+			local haloOn = dHalo.Set(def.Rarity)
+			dRays.Visible, dGlow.Visible = not haloOn, not haloOn
+			card.Sheen()
+			local vf = Kit.viewport(detail, "View", { 0.5, 0.31, 1.14, 0.62 }, dz - 1)
 			if found then
 				stopPreview = Kit.petPreview(vf, def.Id, "Normal", "None")
 			else
@@ -335,7 +355,7 @@ function IndexScreen.Build(body, args, api)
 			Kit.popOut(vf, { Grow = 0.024 })
 		end
 		dName.Text = if found then def.Name else "???"
-		dRarity.Text = string.upper(def.Rarity)
+		dRarity.Label.Text = string.upper(def.Rarity)
 		local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 		if found then
 			local kind = if type(best) == "table" then kindOf(best) else nil
@@ -383,7 +403,6 @@ function IndexScreen.Build(body, args, api)
 	end
 
 	tint(dName, "Name")
-	Kit.textStyle(dRarity, "Name") -- showDetail gives it the rarity's hue
 	tint(dOdds, "Name") -- showDetail colours odds and line
 	tint(dLine, "Name")
 
@@ -463,6 +482,16 @@ function IndexScreen.Build(body, args, api)
 		end)
 	end
 	Kit.watch(bag, { "UnlockedIndexIds", "ClaimedIndexRewards", "IndexBest" }, { "BestZone" }, refresh)
+	if game:GetService("RunService"):IsStudio() then -- Studio-only QA seam: LocalPlayer QAIndexSelect = a species id picks it and scrolls to its section
+		local lp = game:GetService("Players").LocalPlayer
+		bag.add(lp:GetAttributeChangedSignal("QAIndexSelect"):Connect(function()
+			local id = lp:GetAttribute("QAIndexSelect")
+			if type(id) == "string" and tiles[id] then
+				select(id)
+				scroll.CanvasPosition = Vector2.new(0, sections[tiles[id].Def.Section].Top)
+			end
+		end))
+	end
 	return bag.clear
 end
 

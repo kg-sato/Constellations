@@ -86,7 +86,9 @@ local function makeTile(scroll, e, onTap)
 	-- Day 24 (owner: the pet backgrounds' colours "dont match"): TSR-05's tile, Kit.tsrTile. A bright bezel in the
 	-- rarity's hue on a thin deep edge, a white line inside it and a face dark at its top and foot, lit behind the pet;
 	-- Inner is that face
-	local tt = Kit.tsrTile(b, e.Pet.Rarity, { Corner = 0.16 })
+	-- Day 25 v4 (owner, 2026-12-19: "Make those background effects for high rarity pets in the pets menu"): Legendary
+	-- and up stand in the rarity halo (Kit.halo) instead of the plain rays, centred on the pet
+	local tt = Kit.tsrTile(b, e.Pet.Rarity, { Corner = 0.16, Halo = { Position = UDim2.fromScale(0.5, 0.45) } })
 	-- Day 25 (owner, 2026-12-19: pets "pop out and become 3D", TSR-02 / TSR-05): the picture and everything on it sit on
 	-- "Inner", a layer the tile's size over the tile that does not clip, so the pet (an ink outline and a soft shadow,
 	-- Kit.popOut) stands a little taller than its tile, and a tall pet (Balloon Piglet's balloons) breaks the top edge into
@@ -348,6 +350,8 @@ function PetsScreen.Build(body, args, api)
 	local lightAt = UDim2.fromScale(0.5, 0.31)
 	local cardRays = UITheme.rays(face, { Alpha = 0.2, Size = 0.92, By = "X", Position = lightAt, Spin = 70, ZIndex = 1 })
 	local cardGlow = UITheme.glow(face, lightAt, UDim2.fromScale(0.86, 0.86), nil, 0.24, 1)
+	-- Day 25 v4: a Legendary-and-up pet stands in its rarity's halo (Kit.halo) in place of the rays and the light
+	local cardHalo = Kit.halo(face, nil, { Position = lightAt, Size = 0.92, By = "X", ZIndex = 1, Light = 0.35, Ring = 0.95 })
 	local hint = Kit.text(face, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.1 }, ZIndex = 2 })
 	UITheme.icon(hint, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.6, 2.8), Position = UDim2.fromScale(0.5, -1.8), ZIndex = hint.ZIndex })
 	local content = nil
@@ -494,6 +498,13 @@ function PetsScreen.Build(body, args, api)
 		-- Day 24: TSR-05's card, dark at the top and foot and bright behind the pet, its rows the hue's deep shade
 		local tone = Kit.tsrTone(rarity)
 		card.Paint(tone.Card, tone.Edge)
+		local haloOn = cardHalo.Set(rarity)
+		if cardRays then
+			cardRays.Visible = not haloOn
+		end
+		if cardGlow then
+			cardGlow.Visible = not haloOn
+		end
 		el.Box.BackgroundColor3 = tone.Deep
 		if el.StarRow then
 			el.StarRow.BackgroundColor3 = tone.Deep
@@ -863,6 +874,7 @@ function PetsScreen.Build(body, args, api)
 			clearCard()
 			S.CardEl = nil
 			card.Paint(NAVY, UITheme.Look.Wall) -- empty card: the panel's navy, no rarity
+			cardHalo.Set(nil)
 		end
 		if #pictureQueue > 0 then
 			S.Token += 1

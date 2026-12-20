@@ -81,10 +81,18 @@ function WingShopScreen.Build(body, _args, api)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
 		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
 		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { T[8], T[5], T[9] * 0.94, T[6] }, Stroke = 0.12 })
-		-- Day 6: a slow sunburst behind the wings and a shaded rim, so the card has depth
-		UITheme.rays(card, { Alpha = 0.2, Size = if compact then 0.7 else 1.0, By = "X", Position = UDim2.fromScale(viewX, (viewTop + viewBottom) / 2), Spin = 80, ZIndex = card.ZIndex + 1 })
+		-- Day 6: a slow sunburst behind the wings and a shaded rim, so the card has depth.
+		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
+		-- sunburst and the white light behind the wings are the kit's halo now (Kit.halo, as behind the high-rarity pets):
+		-- the same slow rays and soft light, with a ring breathing round the wings, rings rippling out and feathers in the
+		-- card's own light colour drifting off them, more of them with each tier
 		UITheme.innerShade(card, 0.3, 0.1)
-		UITheme.glow(card, UDim2.fromScale(viewX, (viewTop + viewBottom) / 2), UDim2.fromScale(viewW * 1.15, (viewBottom - viewTop) * 1.1), C.White, 0.6, card.ZIndex + 1)
+		Kit.halo(card, { Power = tier, Color = C.White, Accent = UITheme.shade(pair[1], 0.6), Feather = C.White, Bloom = 0.6, Turn = 80 }, {
+			Position = UDim2.fromScale(viewX, (viewTop + viewBottom) / 2),
+			Size = if compact then 0.9 else 1,
+			By = if compact then nil else "X",
+			ZIndex = card.ZIndex + 1,
+		})
 		local vf = Kit.viewport(card, "View", { viewX, (viewTop + viewBottom) / 2, viewW, viewBottom - viewTop })
 		bag.add(Kit.wingPicture(vf, tier, viewAspect))
 		local pill = UITheme.ribbon(card, { Name = "TierPill", Text = "TIER " .. tier, Color = C.Gold, Corner = 0.3, ZIndex = card.ZIndex + 2 })

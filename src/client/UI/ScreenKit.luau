@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -1267,7 +1268,8 @@ end
 -- TSR-05's tile on gui (a TextButton or a Frame): gui's own gradient is the bezel, a thin dark edge round it, and the
 -- face (o.FaceName, "Inner") sits inside a bezel of o.Bezel (0.055) of the short side with the white line round it,
 -- faint rays and a light behind the pet. o: Corner (0.16), Bezel, Rays (0.14), RaysBy ("X"), Spin, Glow (0.42),
--- EdgeShare (0.0024). Returns { Rim, Face, FaceGrad, Edge, Light (the outline's inner line, off), Line, Rays, Glow }.
+-- EdgeShare (0.0024), Halo (true or { Position, Size (1.45), Light (0.5) }: Kit.halo behind the pet for Legendary and
+-- up, in place of the rays; the face then clips). Returns { Rim, Face, FaceGrad, Edge, Light (the outline's inner line, off), Line, Rays, Glow, Halo }.
 function Kit.tsrTile(gui, rarity, o)
 	o = o or {}
 	local tone = Kit.tsrTone(rarity)
@@ -1302,11 +1304,28 @@ function Kit.tsrTile(gui, rarity, o)
 	fit()
 	local rays = UITheme.rays(face, { Alpha = o.Rays or 0.14, Size = 0.98, By = o.RaysBy, Position = UDim2.fromScale(0.5, 0.5), Spin = o.Spin, ZIndex = face.ZIndex })
 	local glow = UITheme.glow(face, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(1.1, 1.1), nil, o.Glow or 0.42, face.ZIndex)
-	return { Rim = rim, Face = face, FaceGrad = fg, Edge = edge, Light = light, Line = line, Rays = rays, Glow = glow, Tone = tone }
+	local halo = nil
+	if o.Halo then -- Day 25 v4: the rarity halo (Kit.halo) over the face's light, under the pet
+		-- a pet covers the middle of its tile, so the halo reaches past it to the tile's edge (its ring just inside the
+		-- edge, the rays, ripples and feathers out to it) and the face clips it (a tile is never turned, so it can)
+		local ho = if type(o.Halo) == "table" then o.Halo else {}
+		face.ClipsDescendants = true
+		halo = Kit.halo(face, rarity, { Position = ho.Position, Size = ho.Size or 1.45, By = o.RaysBy, ZIndex = face.ZIndex + 1, Light = ho.Light or 0.5 })
+		if rays then
+			rays.Visible = not halo.On
+		end
+	end
+	return { Rim = rim, Face = face, FaceGrad = fg, Edge = edge, Light = light, Line = line, Rays = rays, Glow = glow, Halo = halo, Tone = tone }
 end
 function Kit.tsrTilePaint(t, rarity)
 	local tone = Kit.tsrTone(rarity)
 	t.Rim.Color, t.FaceGrad.Color, t.Edge.Color, t.Tone = tone.Rim, tone.Face, tone.Edge, tone
+	if t.Halo then
+		local on = t.Halo.Set(rarity)
+		if t.Rays then
+			t.Rays.Visible = not on
+		end
+	end
 	return tone
 end
 
@@ -1404,6 +1423,324 @@ function Kit.feathers(layer, at, color, n, z)
 	end
 end
 
+---------------------------------------------------------------------------------------------------------- rarity halo
+-- Day 25 (owner, 2026-12-19: "I really liked the background halo / feather glow effect in the shop and the wing ones
+-- look excellent too. Make sure to put more effort into those and implement them elsewhere too. Make those background
+-- effects for high rarity pets in the pets menu aswell as index"): the Shop's breathing halo ring and drifting feathers
+-- and the Wings' slow rays and soft light, as one effect behind a picture. Back to front: a bloom in the colour with a
+-- lighter core, slow rays (two wheels turning against each other on Divine, Cosmic and Supreme), a breathing ring,
+-- thin rings rippling outward and feathers that drift out from the middle, turn and fade. Legendary and up only
+-- (Kit.HALO); the rarer, the stronger (Power: brighter, more ripples and feathers, faster rays), each in its own
+-- colours, Cosmic over a nebula, Supreme in a turning rainbow, Secret a dark core in teal ripples and a rune ring with
+-- no rays or feathers. It is the base layer under the tier effects of qa/canvas/15-pet-animations (T3 Legends, T4
+-- Ascended, T5 Secret): Legendary's rays turn 8 degrees a second, as there, and nothing here moves the pet. UI images
+-- only (ParticleEmitters draw neither in a ViewportFrame nor in a ScreenGui).
+-- Cost: a halo makes its images the first time it is on screen; one RenderStepped driver moves the halos on screen 30
+-- times a second, at most Kit.HALO_CAP of them (the strongest first), and stops when no halo is left; the rest hold
+-- still. Reduced Motion: every halo holds still.
+Kit.HALO = {
+	Legendary = { Power = 1, Color = Color3.fromRGB(255, 196, 40), Accent = Color3.fromRGB(255, 238, 160) },
+	Mythic = { Power = 2, Color = Color3.fromRGB(255, 64, 140), Accent = Color3.fromRGB(255, 196, 226) },
+	Sacred = { Power = 3, Color = Color3.fromRGB(255, 222, 140), Accent = Color3.fromRGB(255, 250, 232), Feather = Color3.fromRGB(255, 208, 84) },
+	Divine = { Power = 4, Color = Color3.fromRGB(255, 196, 100), Accent = Color3.fromRGB(255, 244, 205), Twin = true },
+	Celestial = { Power = 5, Color = Color3.fromRGB(160, 168, 255), Accent = Color3.fromRGB(228, 232, 255) },
+	Eternal = { Power = 6, Color = Color3.fromRGB(255, 120, 130), Accent = Color3.fromRGB(255, 214, 206) },
+	Cosmic = { Power = 7, Color = Color3.fromRGB(240, 90, 255), Accent = Color3.fromRGB(150, 136, 255), Twin = true, Nebula = true },
+	Supreme = { Power = 8, Color = Color3.fromRGB(255, 255, 255), Accent = Color3.fromRGB(255, 255, 255), Twin = true, Rainbow = true },
+	Secret = { Power = 9, Color = Color3.fromRGB(40, 255, 230), Accent = Color3.fromRGB(170, 255, 244), Dark = true },
+}
+Kit.HALO_CAP = 16
+local HALO_RUN = {
+	List = {}, Active = {}, Conn = nil, Scan = 0, Tick = 0, Note = "",
+	Rainbow = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)), ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 170, 60)),
+		ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 240, 90)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 255, 120)),
+		ColorSequenceKeypoint.new(0.67, Color3.fromRGB(80, 220, 255)), ColorSequenceKeypoint.new(0.83, Color3.fromRGB(120, 120, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 100, 230)),
+	}),
+}
+
+-- on screen: shown (every GUI parent visible, its ScreenGui on), inside the viewport and inside every clipping parent
+-- (a list scrolled past it, a tile's edge)
+local function haloShown(h)
+	local f = h.Frame
+	if not (h.On and f.Visible) then
+		return false
+	end
+	if not h.Gui then
+		local gui = f:FindFirstAncestorWhichIsA("LayerCollector")
+		if not gui then
+			return false
+		end
+		h.Gui, h.Chain, h.Clips = gui, {}, {}
+		local a = f.Parent
+		while a and a ~= gui do
+			if a:IsA("GuiObject") then
+				table.insert(h.Chain, a)
+				if a.ClipsDescendants then
+					table.insert(h.Clips, a)
+				end
+			end
+			a = a.Parent
+		end
+	end
+	if not h.Gui.Enabled then
+		return false
+	end
+	for _, a in h.Chain do
+		if not a.Visible then
+			return false
+		end
+	end
+	local p, s = f.AbsolutePosition, f.AbsoluteSize
+	local cam = workspace.CurrentCamera
+	local v = if cam then cam.ViewportSize else Vector2.new(10000, 10000)
+	if s.X < 6 or p.X > v.X or p.Y > v.Y or p.X + s.X < 0 or p.Y + s.Y < -80 then
+		return false
+	end
+	for _, c in h.Clips do
+		local cp, cs = c.AbsolutePosition, c.AbsoluteSize
+		if p.X > cp.X + cs.X or p.Y > cp.Y + cs.Y or p.X + s.X < cp.X or p.Y + s.Y < cp.Y then
+			return false
+		end
+	end
+	return true
+end
+
+local function haloDrive(dt)
+	local R = HALO_RUN
+	R.Scan -= dt
+	if R.Scan <= 0 then
+		R.Scan = 0.1
+		local s0 = os.clock()
+		table.clear(R.Active)
+		local built = 0
+		for i = #R.List, 1, -1 do
+			local h = R.List[i]
+			if h.Dead or not h.Frame.Parent then
+				table.remove(R.List, i)
+			else
+				if haloShown(h) then
+					if not h.Built then
+						h.Build()
+						h.Step(os.clock() + h.Phase)
+					end
+					table.insert(R.Active, h)
+				end
+				built += if h.Built then 1 else 0
+			end
+		end
+		local shown, cap = #R.Active, Kit.HALO_CAP
+		local lp = if RunService:IsStudio() then Players.LocalPlayer else nil
+		if lp and type(lp:GetAttribute("QAHaloCap")) == "number" then -- Studio QA: tools/panel_look_shots.py --v4 times the grid with 0
+			cap = lp:GetAttribute("QAHaloCap")
+		end
+		if shown > cap then
+			table.sort(R.Active, function(a, b)
+				return a.Power > b.Power
+			end)
+			for i = shown, cap + 1, -1 do
+				R.Active[i] = nil
+			end
+		end
+		if lp then -- tools/panel_look_shots.py --v4 reads them: halos alive / built / on screen / moving, and the moving ones' cost
+			local note = string.format("%d/%d/%d/%d", #R.List, built, shown, #R.Active)
+			if note ~= R.Note then
+				R.Note = note
+				lp:SetAttribute("QAHalos", note)
+			end
+			lp:SetAttribute("QAHaloCostUs", math.floor((R.Cost or 0) * 1e6 + 0.5)) -- one update of every moving halo, averaged
+			lp:SetAttribute("QAHaloScanUs", math.floor((os.clock() - s0) * 1e6 + 0.5)) -- this scan of every halo (10 a second)
+		end
+		if #R.List == 0 then
+			R.Conn:Disconnect()
+			R.Conn = nil
+			return
+		end
+	end
+	R.Tick += dt
+	if R.Tick < 1 / 20 or (UITheme.Motion and UITheme.Motion.reduced) then -- 20 a second: slow light, a full grid's cost
+		return
+	end
+	R.Tick = 0
+	local t = os.clock()
+	for _, h in R.Active do
+		h.Step(t + h.Phase)
+	end
+	R.Cost = (R.Cost or 0) * 0.9 + (os.clock() - t) * 0.1
+end
+
+-- Kit.halo(parent, style, o): style = a rarity (below Legendary: no halo) or a table like Kit.HALO's (Power, Color,
+-- Accent, Feather, Twin, Nebula, Rainbow, Dark, NoRays, Turn, Bloom). o: Name, Position (UDim2, the middle), Size (1, in the
+-- parent's height, or width with By = "X"), By, ZIndex, Light (0 .. 1: paler colours and a stronger light, for a fill of
+-- the halo's own hue, where a gold halo on a gold tile vanished), Ring (0.74: the ring's size in the halo, larger round a
+-- big pet). Returns h: h.Set(style) swaps it (returns whether it
+-- shows), h.On, h.Frame.
+function Kit.halo(parent, style, o)
+	o = o or {}
+	local box = UITheme.frame(parent, { Name = o.Name or "Halo", Transparency = 1, Position = o.Position, ZIndex = o.ZIndex or parent.ZIndex, Visible = false })
+	local k = o.Size or 1
+	box.Size = UDim2.fromScale(k, k)
+	box.SizeConstraint = if o.By == "X" then Enum.SizeConstraint.RelativeXX else Enum.SizeConstraint.RelativeYY
+	box:SetAttribute("Decor", true) -- light behind a pet, not a row (tools/panel_look_shots.py CARDCHECK)
+	local h = { Frame = box, On = false, Built = false, Power = 0, Phase = math.random() * 20 }
+	local L = {}
+	local light, ringK = o.Light or 0, o.Ring or 0.74
+	local function img(name, asset, z, size, color, alpha)
+		local id = if asset == "glow" then UITheme.Images.Glow else UITheme.image(asset)
+		if not id or id == "" then
+			return nil
+		end
+		local im = Instance.new("ImageLabel")
+		im.Name = name
+		im.AnchorPoint = CENTER
+		im.BackgroundTransparency = 1
+		im.Image = id
+		im.ImageColor3 = color
+		im.ImageTransparency = 1 - alpha
+		im.Position = UDim2.fromScale(0.5, 0.5)
+		im.Size = UDim2.fromScale(size, size)
+		im.ZIndex = z
+		im.Parent = box
+		return im
+	end
+	function h.Build()
+		box:ClearAllChildren()
+		table.clear(L)
+		h.Built = true
+		local s = h.Style
+		if not s then
+			return
+		end
+		local p = s.Power or 1
+		local col, acc = s.Color or C.White, s.Accent or s.Color or C.White
+		local fea = s.Feather or acc
+		if light > 0 then
+			col, acc, fea = col:Lerp(C.White, light), acc:Lerp(C.White, light * 0.6), fea:Lerp(C.White, light * 0.6)
+		end
+		L.turn = s.Turn or (46 - 2.5 * (p - 1)) -- seconds a turn of the rays: Legendary 46, 8 degrees a second (T3's)
+		L.bloomA = math.min(0.9, (s.Bloom or (if s.Dark then 0.6 else math.min(0.85, 0.46 + 0.035 * p))) + 0.15 * light)
+		L.bloom = img("Bloom", "glow", 1, 1, col, L.bloomA)
+		if s.Nebula then
+			L.nebula = img("Nebula", "vfx_nebula", 1, 0.92, acc, 0.5)
+		end
+		if s.Dark then -- T5: a dark core in a teal rim
+			img("Core", "glow", 2, 0.6, C.Black, 0.8)
+			L.rune = img("Rune", "vfx_rune_ring", 3, 0.84, col, 0.42)
+		else
+			img("Core", "glow", 2, 0.46, acc, math.min(0.6, 0.3 + 0.03 * p))
+			if not s.NoRays then
+				L.rays = img("Rays", "ui_rays", 3, 1, col:Lerp(C.White, 0.45), math.min(0.75, 0.26 + 0.03 * p + 0.35 * light))
+				if s.Twin then
+					L.twin = img("Twin", "ui_rays", 3, 0.78, acc, math.min(0.6, 0.2 + 0.025 * p + 0.25 * light))
+				end
+			end
+		end
+		L.ringA = math.min(0.92, 0.5 + 0.04 * p + 0.25 * light)
+		L.ring = img("Ring", "vfx_ring", 4, ringK, col:Lerp(C.White, 0.35), L.ringA)
+		L.ripA, L.ripP, L.ripples, L.feathers = math.min(0.85, 0.5 + 0.04 * p), 2.8 - 0.1 * p, {}, {}
+		for i = 1, (if s.Dark then 3 else 1 + (p + 1) // 4) do
+			table.insert(L.ripples, img("Ripple" .. i, "vfx_ring_hd", 4, 0.5, acc, 0))
+		end
+		if not s.Dark then
+			L.fA, L.fP = math.min(0.9, 0.6 + 0.04 * p), 4.4 - 0.18 * p -- a feather's peak opacity; seconds to drift out
+			for i = 1, 2 + math.ceil(p / 2) do
+				local f = img("Feather" .. i, "vfx_feather", 5, 0.15, fea, 0)
+				if f and i % 2 == 0 then -- every other feather is the mirror image (it points up and to the left)
+					f.ImageRectOffset, f.ImageRectSize = Vector2.new(256, 0), Vector2.new(-256, 256)
+				end
+				table.insert(L.feathers, f)
+			end
+		end
+		L.grads = {}
+		if s.Rainbow then
+			local tint = { L.rays, L.twin, L.ring, L.ripples[1], L.ripples[2], L.ripples[3] }
+			for i = 1, 6 do
+				if tint[i] then
+					local g = Instance.new("UIGradient")
+					g.Color = HALO_RUN.Rainbow
+					g.Parent = tint[i]
+					table.insert(L.grads, g)
+				end
+			end
+		end
+	end
+	function h.Step(t)
+		if not h.Built then
+			return
+		end
+		local b = (1 + math.sin(t * 2.4)) / 2 -- the breath, 0 .. 1 every 2.6 s
+		if L.rays then
+			L.rays.Rotation = (t * 360 / L.turn) % 360
+		end
+		if L.twin then
+			L.twin.Rotation = -(t * 360 / (L.turn * 1.5)) % 360
+		end
+		if L.rune then
+			L.rune.Rotation = (t * 6) % 360
+		end
+		if L.nebula then
+			L.nebula.Rotation = (t * 4) % 360
+		end
+		if L.bloom then
+			L.bloom.ImageTransparency = 1 - L.bloomA * (0.85 + 0.15 * b)
+		end
+		if L.ring then
+			local r = ringK * (0.973 + 0.068 * b)
+			L.ring.Size = UDim2.fromScale(r, r)
+			L.ring.ImageTransparency = 1 - L.ringA * (0.7 + 0.3 * b)
+		end
+		local n = #(L.ripples or {})
+		for i, r in L.ripples or {} do
+			local u = (t / L.ripP + (i - 1) / n) % 1
+			local q = 0.4 + 0.58 * u
+			r.Size = UDim2.fromScale(q, q)
+			r.ImageTransparency = 1 - L.ripA * math.min(1, u * 5) * (1 - u) ^ 1.5
+		end
+		n = #(L.feathers or {})
+		for i, f in L.feathers or {} do
+			local c = t / L.fP + (i - 1) / n
+			local u = c % 1
+			local a = (i - 1) * 2 * math.pi / n + math.floor(c) * 2.39996 + u * 0.55 -- each new feather a golden angle on
+			local r = 0.14 + 0.32 * u
+			f.Position = UDim2.fromScale(0.5 + r * math.cos(a), 0.5 + r * math.sin(a))
+			f.Rotation = math.deg(a) + (if i % 2 == 0 then 136 else 44) + u * 50 -- tip outward, turning as it goes
+			f.ImageTransparency = 1 - L.fA * math.sin(math.pi * u) ^ 1.3
+			local q = 0.13 + 0.06 * u
+			f.Size = UDim2.fromScale(q, q)
+		end
+		for _, g in L.grads or {} do
+			g.Rotation = (t * 45) % 360
+		end
+	end
+	function h.Set(st)
+		local s = if type(st) == "table" then st else Kit.HALO[st or ""]
+		if s == h.Style then
+			return h.On
+		end
+		local was = h.Built and h.On
+		h.Style, h.On, h.Power = s, s ~= nil, if s then s.Power or 1 else 0
+		box.Visible = h.On
+		box:ClearAllChildren()
+		table.clear(L)
+		h.Built = false
+		if h.On and was then -- on screen already: no blink while the driver comes round
+			h.Build()
+			h.Step(os.clock() + h.Phase)
+		end
+		return h.On
+	end
+	box.Destroying:Connect(function()
+		h.Dead = true
+	end)
+	table.insert(HALO_RUN.List, h)
+	if not HALO_RUN.Conn then
+		HALO_RUN.Conn = RunService.RenderStepped:Connect(haloDrive)
+	end
+	h.Set(style)
+	return h
+end
+
 ---------------------------------------------------------------------------------------------------------- 3D side card
 -- Day 22 (owner: "Where is the tilted / 3d Pets look?", "the stats is like a 3d Menu to its side"; measured on TSR-05,
 -- docs/PETS_SCREEN_PLAN.md section 3): TSR's stat card is a thick card turned toward you.
@@ -1411,72 +1748,125 @@ end
 -- witht the pets menu too"): Day 22 drew the card as a perspective picture (a trapezoid) and turned every row by the
 -- picture's edge angle at its height, so the rows, the stat box and the buttons crossed the face's bevel and the slab's
 -- side slid against the face. Now the card is one straight slab turned as a whole (Tilt degrees): the face, its side
--- (the face's own shape Depth lower, in the wall colour) and a shadow (the same shape Drop lower again) are siblings in
--- one turned frame, and the rows are straight children of the face, so all of it turns together and the side and the
--- shadow sit exactly under the face. tools/panel_look_shots.py --v3 measures that (CARDCHECK).
--- X, Y, W, H: the face's box on the card; Depth, Drop: shares of the card's height.
-Kit.CARD3D = { Aspect = 0.6, X = 0.5, Y = 0.47, W = 0.9, H = 0.9, Tilt = -3, Depth = 0.02, Drop = 0.014 }
+-- and its shadow are siblings in one turned frame, and the rows are straight children of the face, so all of it turns
+-- together and the side and the shadow sit exactly under the face. tools/panel_look_shots.py measures that (CARDCHECK).
+-- Day 25 v4 (owner, 2026-12-19: "our pets menu no longer really looks 3D it just looks tilted?"): the side is a stack of
+-- Steps copies of the face's shape, each a step lower and to the right (Side of the step down, in px), in the face's own
+-- colour darkened more toward the back (a dark side vanished on the dimmed world), so the slab shows a thickness on its
+-- foot and its right side; a soft contact shadow lies under the back copy; the face is lit from the top left (a bright bevel line along its top and left edges, a light-to-dark wash
+-- across it, "Shade") and a slow sheen crosses it now and then. Every copy keeps the face's size and corner and declares
+-- its step (attribute SlabStep, in the turned frame's Scale), so CARDCHECK can still prove the alignment to the pixel.
+-- X, Y, W, H: the face's box on the card; Depth, Drop, Blur: shares of the card's height.
+Kit.CARD3D = { Aspect = 0.6, X = 0.5, Y = 0.47, W = 0.9, H = 0.9, Tilt = -3, Depth = 0.04, Side = 0.6, Steps = 9, Drop = 0.012, Blur = 0.03 }
 
--- o: Name, Rect (a box on parent; the card keeps Aspect inside it), ZIndex. Returns c:
+-- o: Name, Rect (a box on parent; the card keeps its Aspect inside it), Aspect (width / height, Kit.CARD3D.Aspect),
+-- ZIndex, Idle (false: no idle sheen). Returns c:
 --   c.Holder   the box on parent; c.Frame the whole card in it: move, turn or squash it
 --   c.Face     the face's box: rows go in it
 --   c.Row(name, v, h, w, x, into)  a see-through row centred at height v (0 top .. 1 foot) of the face, h tall, w wide
 --              (1), centred on x (0.5); `into` = another parent with the face's box
---   c.Paint(seq, wall)  the face's ColorSequence and the side's colour (both edges are the wall, darker)
+--   c.Paint(seq, wall)  the face's ColorSequence and the edges' colour (wall, darker); the side is the face's brightest
+--              colour, darker toward the back
 --   c.Sheen()  one sweep of light across the face
 function Kit.card3D(parent, o)
 	o = o or {}
 	local S = Kit.CARD3D
+	local aspect = o.Aspect or S.Aspect
 	local z = o.ZIndex or (parent.ZIndex + 1)
 	local holder = UITheme.frame(parent, { Name = o.Name or "Card3D", Transparency = 1, ZIndex = z })
 	if o.Rect then
 		Kit.place(holder, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
-	UITheme.aspect(holder, S.Aspect)
+	UITheme.aspect(holder, aspect)
 	local f = UITheme.frame(holder, { Name = "Card", Transparency = 1, ZIndex = z })
 	local tilt = UITheme.frame(f, { Name = "Tilt", Transparency = 1, ZIndex = z })
 	tilt.Rotation = S.Tilt
 	local c = { Holder = holder, Frame = f }
-	local function layer(name, dy, zi, color)
-		local l = UITheme.frame(tilt, { Name = name, Color = color, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y + dy), ZIndex = zi })
+	local N, sx = S.Steps, S.Side * S.Depth / aspect -- sx: the back copy's step to the right, in the card's widths
+	local function layer(name, k, zi, color) -- k: 0 the face .. 1 the back of the slab
+		local l = UITheme.frame(tilt, { Name = name, Color = color, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X + k * sx, S.Y + k * S.Depth), ZIndex = zi })
 		UITheme.corner(l, 0.05)
+		if k > 0 then
+			l:SetAttribute("SlabStep", Vector2.new(k * sx, k * S.Depth))
+		end
 		return l
 	end
-	local shadow = layer("Shadow", S.Depth + S.Drop, 1, C.Black)
-	shadow.BackgroundTransparency = 0.6
-	local shadowEdge = UITheme.outline(shadow, { Dark = C.Black, LightAlpha = 0 })
-	shadowEdge.Transparency = 0.6
-	shadow:SetAttribute("SlabLayer", "Shadow")
-	c.Depth = layer("Depth", S.Depth, 2, UITheme.Look.Wall)
-	local depthEdge = UITheme.outline(c.Depth, { LightAlpha = 0 })
-	c.Depth:SetAttribute("SlabLayer", "Depth")
-	c.Fill = layer("Fill", 0, 3, C.White)
-	local faceEdge = UITheme.outline(c.Fill, { LightAlpha = 0.5 })
+	-- the contact shadow: the slab's shape blurred, under its back copy and a little lower (a sliced soft shadow placed
+	-- in Scale, so it turns with the card; UITheme.shadow places by AbsolutePosition and cannot sit in a turned frame)
+	local blur = S.Blur / (math.min(S.W * aspect, S.H) + 2 * S.Blur) -- the blur band as a share of the shadow's short side
+	local soft = UITheme.sliced(tilt, "ui_shadow", { Name = "FillShadow", Alpha = 0.7, Edge = blur, ZIndex = 1 })
+	if soft then
+		soft.Size = UDim2.fromScale(S.W + 2 * S.Blur / aspect, S.H + 2 * S.Blur)
+		soft.Position = UDim2.fromScale(S.X + sx, S.Y + S.Depth + S.Drop)
+		soft:SetAttribute("SlabStep", Vector2.new(sx, S.Depth + S.Drop))
+	end
+	local sides = {}
+	for k = N, 1, -1 do
+		sides[k] = layer("Side" .. k, k / N, 2 + N - k, UITheme.Look.Wall)
+		sides[k]:SetAttribute("SlabLayer", "Side" .. k)
+	end
+	local backEdge = UITheme.outline(sides[N], { LightAlpha = 0 })
+	c.Fill = layer("Fill", 0, N + 2, C.White)
+	local faceEdge, faceLight = UITheme.outline(c.Fill, { LightAlpha = 0.9 })
 	c.Fill:SetAttribute("SlabFace", true)
 	c.Grad = Instance.new("UIGradient")
 	c.Grad.Rotation = 90
 	c.Grad.Parent = c.Fill
-	local sheen = layer("Sheen", 0, 4, C.White)
+	-- the bevel: the light line bright along the whole top and left edges, fading down the right and along the foot
+	local bevel = faceLight:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+	bevel.Rotation = 45
+	bevel.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.1), NumberSequenceKeypoint.new(0.7, 1), NumberSequenceKeypoint.new(1, 1) })
+	bevel.Parent = faceLight
+	-- the light across the face: a little lighter at the top left, darker toward the foot on the right
+	local shade = layer("Shade", 0, N + 3, C.White)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 45
+	wash.Color = ColorSequence.new(C.White, C.Black)
+	wash.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.35, 1), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 0.5) })
+	wash.Parent = shade
+	local sheen = layer("Sheen", 0, N + 4, C.White)
 	local sg = Instance.new("UIGradient")
 	sg.Rotation = 20
 	sg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
 	sg.Offset = Vector2.new(-1, 0)
 	sg.Parent = sheen
-	c.Face = UITheme.frame(tilt, { Name = "Face", Transparency = 1, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y), ZIndex = 5 })
+	c.Face = UITheme.frame(tilt, { Name = "Face", Transparency = 1, Size = UDim2.fromScale(S.W, S.H), Position = UDim2.fromScale(S.X, S.Y), ZIndex = N + 5 })
 	function c.Row(name, v, h, w, x, into)
 		return UITheme.frame(into or c.Face, { Name = name, Transparency = 1, Size = UDim2.fromScale(w or 1, h), Position = UDim2.fromScale(x or 0.5, v), ZIndex = 2 })
 	end
 	function c.Paint(seq, wall)
 		c.Grad.Color = seq
-		c.Depth.BackgroundColor3 = wall
-		local edge = wall:Lerp(C.Black, 0.55)
-		faceEdge.Color, depthEdge.Color = edge, edge
+		local lit = wall
+		for _, kp in seq.Keypoints do
+			local v = kp.Value
+			if v.R + v.G + v.B > lit.R + lit.G + lit.B then
+				lit = v
+			end
+		end
+		for k, l in sides do
+			l.BackgroundColor3 = lit:Lerp(C.Black, 0.42 + 0.38 * (k - 1) / math.max(N - 1, 1))
+		end
+		faceEdge.Color, backEdge.Color = wall:Lerp(C.Black, 0.55), wall:Lerp(C.Black, 0.7)
+	end
+	local reduced = UITheme.Motion and UITheme.Motion.reduced
+	local function sweep(secs, style)
+		sg.Offset = Vector2.new(-1, 0)
+		TweenService:Create(sg, TweenInfo.new(secs, style, Enum.EasingDirection.Out), { Offset = Vector2.new(1, 0) }):Play()
 	end
 	function c.Sheen()
-		if not (UITheme.Motion and UITheme.Motion.reduced) then
-			sg.Offset = Vector2.new(-1, 0)
-			TweenService:Create(sg, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Offset = Vector2.new(1, 0) }):Play()
+		if not reduced then
+			sweep(0.8, Enum.EasingStyle.Quad)
 		end
+	end
+	if not reduced and o.Idle ~= false then -- now and then a slow light crosses the face while the card is shown
+		task.spawn(function()
+			while holder.Parent do
+				task.wait(6.5)
+				if holder.Parent and holder.Visible and holder.AbsoluteSize.X > 0 then
+					sweep(1.6, Enum.EasingStyle.Sine)
+				end
+			end
+		end)
 	end
 	return c
 end

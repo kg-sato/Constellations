@@ -11,7 +11,11 @@ Day 25, the slab look (v3): every window, the section popup and the HUD in "slab
 wheel, a drag and CanvasPosition, and each window's rect (the world round it is measured against TSR-02's dimmed world).
     python tools/panel_look_shots.py --v3            (writes qa/panel_look/v3/*.png and report.json)
     python tools/panel_look_shots.py --v3 --canvas   (no Play: v3-<screen>-pc / -phone, v3-<screen>-vs-glass (Pets, Shop,
-                                                      Daily) and v3-<screen>-vs-tsr02 (Shop, Pets) cards in 14-panel-look)"""
+                                                      Daily) and v3-<screen>-vs-tsr02 (Shop, Pets) cards in 14-panel-look)
+v4 (2026-12-19): the stat card's depth, the Index card on it and the rarity halo (Kit.halo), with a bag full of
+Legendary-and-up pets; the frame time of that Pets grid with the halos moving and held still (QAHaloCap 0).
+    python tools/panel_look_shots.py --v4 [--only Pets,Index,...,Perf] [--ship ScreenKit,PetsScreen,...]
+    python tools/panel_look_shots.py --v4 --canvas   (no Play: 14-panel-look v4-*, 5-index v5-*, 3-pets-screen v6-*)"""
 import json, os, pathlib, re, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
@@ -58,7 +62,7 @@ def shot(name):
 def probe():
     pr = studio.run(ui_sweep.PROBE, "Client")
     full = json.loads(pr.split("UIPROBE ", 1)[1].strip().splitlines()[0]) if "UIPROBE " in pr else {"raw": pr[-200:]}
-    return {"counts": full.get("counts", full.get("raw")), **{k: full.get(k) for k in ("offscreen", "clipped", "lowContrast", "validateSample")}}
+    return {"counts": full.get("counts", full.get("raw")), **{k: full.get(k) for k in ("offscreen", "clipped", "lowContrast", "validateSample", "overlaps", "smallTargets")}}
 
 
 def open_screen(scr, wait=2.2):
@@ -105,6 +109,10 @@ return 'LABELS ' .. f(v.X) .. ' ' .. table.concat(out, ' ')"""
 # turn, width, height and centre as them, only lower ("down", px). SOFT: blurred shadows (UITheme.shadow) share their
 # box's turn and centre. POKE: on the stat card everything but the pet (and the light behind it, "decor") stays inside
 # the face's bevel, outlines included; margin L / R = the gap left and right of all of it.
+# v4 (owner: "our pets menu no longer really looks 3D it just looks tilted?"): the side is a stack of copies, each
+# declaring its step (attribute SlabStep, the turned frame's Scale): cx and dy are then the error against that step,
+# "steps" counts them and "back" is the back copy's drop in px; the soft shadow under the back copy declares its step
+# too. Images in a "Decor" frame (Kit.halo, the light behind a pet) may cross the bevel: their worst is "halo".
 CARDCHECK = LP + """local s = p.PlayerGui:FindFirstChild('Screens') local i = game:GetService('GuiService'):GetGuiInset()
 local v = workspace.CurrentCamera.ViewportSize local out = {}
 local function r1(x) return math.floor(x * 10 + 0.5) / 10 end
@@ -113,32 +121,47 @@ local function px(st, g) if st.StrokeSizingMode == Enum.StrokeSizingMode.FixedSi
 local function ctr(g) return g.AbsolutePosition + g.AbsoluteSize / 2 end
 local function rot(q, deg) local r = math.rad(deg) local cs, sn = math.cos(r), math.sin(r) return Vector2.new(q.X * cs - q.Y * sn, q.X * sn + q.Y * cs) end
 local function short(g) local t = {} while g and g ~= s and #t < 3 do table.insert(t, 1, g.Name) g = g.Parent end return table.concat(t, '.') end
-local soft = { 0, 0, 0 }
+local soft = { 0, 0, 0, 0 }
 for _, d in (s and s:GetDescendants() or {}) do
 	if d:IsA('GuiObject') and shown(d) then
 		if d:GetAttribute('SlabFace') then
-			local w, down = { 0, 0, 0, 0 }, {}
+			local w, down, steps, back = { 0, 0, 0, 0, 0 }, {}, 0, 0
+			local T = d.Parent.AbsoluteSize
 			for _, b in d.Parent:GetChildren() do
 				if b:IsA('GuiObject') and b:GetAttribute('SlabLayer') then
 					local dl = rot(ctr(b) - ctr(d), -d.AbsoluteRotation)
+					local st = b:GetAttribute('SlabStep')
 					w[1] = math.max(w[1], math.abs(b.AbsoluteRotation - d.AbsoluteRotation))
 					w[2] = math.max(w[2], math.abs(b.AbsoluteSize.X - d.AbsoluteSize.X))
 					w[3] = math.max(w[3], math.abs(b.AbsoluteSize.Y - d.AbsoluteSize.Y))
-					w[4] = math.max(w[4], math.abs(dl.X))
-					table.insert(down, b:GetAttribute('SlabLayer') .. ' ' .. r1(dl.Y))
+					if typeof(st) == 'Vector2' then
+						steps += 1
+						w[4] = math.max(w[4], math.abs(dl.X - st.X * T.X))
+						w[5] = math.max(w[5], math.abs(dl.Y - st.Y * T.Y))
+						back = math.max(back, dl.Y)
+					else
+						w[4] = math.max(w[4], math.abs(dl.X))
+						table.insert(down, b:GetAttribute('SlabLayer') .. ' ' .. r1(dl.Y))
+					end
 				end
 			end
-			table.insert(out, 'LAYERS ' .. short(d) .. ' turn ' .. r1(d.AbsoluteRotation) .. ' rot ' .. r1(w[1]) .. ' w ' .. r1(w[2]) .. ' h ' .. r1(w[3]) .. ' cx ' .. r1(w[4]) .. ' down ' .. table.concat(down, ' '))
+			table.insert(out, 'LAYERS ' .. short(d) .. ' turn ' .. r1(d.AbsoluteRotation) .. ' rot ' .. r1(w[1]) .. ' w ' .. r1(w[2]) .. ' h ' .. r1(w[3]) .. ' cx ' .. r1(w[4]) .. ' dy ' .. r1(w[5]) .. ' steps ' .. steps .. ' back ' .. r1(back) .. ' down ' .. table.concat(down, ' '))
 		end
 		local sh = d.Parent:FindFirstChild(d.Name .. 'Shadow')
 		if sh and sh:IsA('ImageLabel') and sh.Visible and not d:IsA('ViewportFrame') then
+			local dl, st, T = rot(ctr(sh) - ctr(d), -d.AbsoluteRotation), sh:GetAttribute('SlabStep'), sh.Parent.AbsoluteSize
 			soft[1] += 1
 			soft[2] = math.max(soft[2], math.abs(sh.AbsoluteRotation - d.AbsoluteRotation))
-			soft[3] = math.max(soft[3], math.abs(rot(ctr(sh) - ctr(d), -d.AbsoluteRotation).X))
+			if typeof(st) == 'Vector2' then
+				soft[3] = math.max(soft[3], math.abs(dl.X - st.X * T.X))
+				soft[4] = math.max(soft[4], math.abs(dl.Y - st.Y * T.Y))
+			else
+				soft[3] = math.max(soft[3], math.abs(dl.X))
+			end
 		end
 	end
 end
-table.insert(out, 'SOFT ' .. soft[1] .. ' rot ' .. r1(soft[2]) .. ' cx ' .. r1(soft[3]))
+table.insert(out, 'SOFT ' .. soft[1] .. ' rot ' .. r1(soft[2]) .. ' cx ' .. r1(soft[3]) .. ' dy ' .. r1(soft[4]))
 for _, face in (s and s:GetDescendants() or {}) do
 	local fill = face.Name == 'Face' and face.Parent and face.Parent:FindFirstChild('Fill')
 	if fill and fill:GetAttribute('SlabFace') and shown(face) then
@@ -146,7 +169,7 @@ for _, face in (s and s:GetDescendants() or {}) do
 		local inset = if light then px(light, fill) else 0
 		local cf, tf = ctr(face), face.AbsoluteRotation
 		local W2, H2 = face.AbsoluteSize.X / 2 - inset, face.AbsoluteSize.Y / 2 - inset
-		local bad, decor, worst, ux0, ux1 = {}, {}, -math.huge, math.huge, -math.huge
+		local bad, decor, worst, ux0, ux1, haloOver = {}, {}, -math.huge, math.huge, -math.huge, -math.huge
 		for _, o in face:GetDescendants() do
 			local pet = o:IsA('ViewportFrame') or o:FindFirstAncestorWhichIsA('ViewportFrame') ~= nil
 				or (o.Name:sub(-6) == 'Shadow' and o.Parent:FindFirstChild(o.Name:sub(1, -7)) ~= nil and o.Parent:FindFirstChild(o.Name:sub(1, -7)):IsA('ViewportFrame'))
@@ -185,7 +208,9 @@ for _, face in (s and s:GetDescendants() or {}) do
 							x0, x1 = math.min(x0, q.X), math.max(x1, q.X)
 						end
 					end
-					if o.Name == 'Rays' or o.Name == 'Glow' then
+					if o.Parent and o.Parent:GetAttribute('Decor') then
+						haloOver = math.max(haloOver, over)
+					elseif o.Name == 'Rays' or o.Name == 'Glow' then
 						table.insert(decor, short(o) .. ' ' .. r1(over))
 					else
 						worst, ux0, ux1 = math.max(worst, over), math.min(ux0, x0), math.max(ux1, x1)
@@ -198,7 +223,7 @@ for _, face in (s and s:GetDescendants() or {}) do
 		local names = {}
 		for k = 1, math.min(6, #bad) do table.insert(names, bad[k][2] .. ' ' .. r1(bad[k][1])) end
 		local h = face.Parent.Parent.Parent
-		table.insert(out, string.format('POKE %s turn %s inset %s n %d worst %s margin L %s R %s [%s] decor [%s] HOLDER %d %d %d %d %d', h.Name, r1(tf), r1(inset), #bad, r1(worst), r1(ux0 + W2), r1(W2 - ux1), table.concat(names, ', '), table.concat(decor, ', '),
+		table.insert(out, string.format('POKE %s turn %s inset %s n %d worst %s margin L %s R %s [%s] decor [%s] halo %s HOLDER %d %d %d %d %d', h.Name, r1(tf), r1(inset), #bad, r1(worst), r1(ux0 + W2), r1(W2 - ux1), table.concat(names, ', '), table.concat(decor, ', '), if haloOver > -math.huge then r1(haloOver) else 'none',
 			math.floor(h.AbsolutePosition.X), math.floor(h.AbsolutePosition.Y + i.Y), math.floor(h.AbsoluteSize.X), math.floor(h.AbsoluteSize.Y), math.floor(v.X)))
 	end
 end
@@ -244,11 +269,9 @@ V3 = OUT / "v3"
 V3_SCREENS = SCREENS + ["SkyTree"]
 
 
-def main_v3(only=None):
-    """The slab look on every window, PC and phone, against the glass (probes, and captures of Shop / Pets / Daily).
-    only: a list of windows to shoot again; the last full run's numbers for the others stay in report.json."""
-    global OUT
-    for _ in range(360):  # the shared lock: wait (up to an hour) for another worker's run, never break it; then Play must be off
+def take_lock():
+    """the shared lock: wait (up to an hour) for another worker's run, never break it; then Play must be off"""
+    for _ in range(360):
         try:
             LOCK.mkdir()
         except FileExistsError:
@@ -258,20 +281,33 @@ def main_v3(only=None):
             LOCK.rmdir()
             time.sleep(20)
             continue
-        break
-    else:
-        sys.exit("qa/.play_lock stayed held (or Studio stayed in Play) for an hour: try again later")
+        return
+    sys.exit("qa/.play_lock stayed held (or Studio stayed in Play) for an hour: try again later")
+
+
+def ship_under_lock(rep):
+    """--ship a,b,c: sync these scripts under the lock (Studio must be in Edit), so no other Play comes between"""
+    if "--ship" not in sys.argv:
+        return
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "ship.py"), *sys.argv[sys.argv.index("--ship") + 1].split(","), "--no-smoke"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    print("ship", r.stdout.strip().splitlines(), flush=True)
+    rep["ship"] = r.stdout.strip().splitlines()[-12:]
+    # the sync and the compile must pass; a gate0 row of another worker's unfinished change is reported, not fatal
+    if not (re.search(r"^ok\s+sync", r.stdout, re.M) and re.search(r"^ok\s+compile", r.stdout, re.M)):
+        LOCK.rmdir()
+        sys.exit("ship failed:\n" + r.stdout[-1500:])
+
+
+def main_v3(only=None):
+    """The slab look on every window, PC and phone, against the glass (probes, and captures of Shop / Pets / Daily).
+    only: a list of windows to shoot again; the last full run's numbers for the others stay in report.json."""
+    global OUT
+    take_lock()
     OUT = V3
     OUT.mkdir(parents=True, exist_ok=True)
     rep = json.loads((OUT / "report.json").read_text(encoding="utf-8")) if only and (OUT / "report.json").exists() else {}
-    if "--ship" in sys.argv:  # sync these scripts under the lock (Studio must be in Edit), so no other Play comes between
-        r = subprocess.run([sys.executable, str(ROOT / "tools" / "ship.py"), *sys.argv[sys.argv.index("--ship") + 1].split(","), "--no-smoke"],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        print("ship", r.stdout.strip().splitlines(), flush=True)
-        # the sync and the compile must pass; a gate0 row of another worker's unfinished change is reported, not fatal
-        if not (re.search(r"^ok\s+sync", r.stdout, re.M) and re.search(r"^ok\s+compile", r.stdout, re.M)):
-            LOCK.rmdir()
-            sys.exit("ship failed:\n" + r.stdout[-1500:])
+    ship_under_lock(rep)
     try:
         print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
         subprocess.run([sys.executable, str(ROOT / "tools" / "studio_win.py"), "wake"], capture_output=True)
@@ -496,6 +532,208 @@ def canvas_v3():
     (V3 / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     print("canvas cards in", CANVAS)
 
+V4 = OUT / "v4"
+CANVAS_PETS, CANVAS_INDEX = ROOT / "qa" / "canvas" / "3-pets-screen", ROOT / "qa" / "canvas" / "5-index"
+# the Legendary-and-up species, rarest first and one of each rarity in turn, so a full bag shows every halo
+RARE = """local PC = require(game:GetService('ReplicatedStorage').Config.PetsConfig)
+local by, names, order = {}, {}, {}
+for _, d in PC.List do
+  local r = PC.Rarities[d.Rarity]
+  if r and r.Tier >= PC.Rarities.Legendary.Tier then
+    if not by[d.Rarity] then by[d.Rarity] = {} table.insert(names, d.Rarity) end
+    table.insert(by[d.Rarity], d.Id)
+  end
+end
+table.sort(names, function(a, b) return PC.Rarities[a].Tier > PC.Rarities[b].Tier end)
+for i = 1, 20 do for _, n in names do if by[n][i] then table.insert(order, by[n][i] .. ':Normal') end end end -- TestPet wants Id:Size
+return 'RARE ' .. game:GetService('HttpService'):JSONEncode(order)"""
+PICK = {"pc_16x9": ("CosmicLion", "ZeusEagle"), "phone_20x9": ("NebulaDragon", "OracleDolphin")}  # (Pets card, Index card)
+FRAMES = LP + """local n, sum, worst = 0, 0, 0
+local c = game:GetService('RunService').Heartbeat:Connect(function(dt) n += 1 sum += dt worst = math.max(worst, dt) end)
+task.wait(%s) c:Disconnect()
+return string.format('FRAMES avg %%.2f ms worst %%.1f ms frames %%d halos %%s halo update %%s us', sum / math.max(n, 1) * 1000, worst * 1000, n, tostring(p:GetAttribute('QAHalos')), tostring(p:GetAttribute('QAHaloCostUs')) .. ' us, scan ' .. tostring(p:GetAttribute('QAHaloScanUs')))"""
+HALOS = LP + "return 'HALOS ' .. tostring(p:GetAttribute('QAHalos'))"
+
+
+def last(out):
+    return out.strip().splitlines()[-1] if out.strip() else ""
+
+
+def main_v4(only=None):
+    """v4: the 3D card's depth (Pets, Index, Sky Tree), the Index card, the rarity halo on Pets, Index, Shop and Wings,
+    every window probed in the slab look on PC and phone, and the frame time of the Pets grid with a bag full of
+    Legendary-and-up pets (halos moving, then held still with QAHaloCap 0). QAHalos = alive/built/on screen/moving."""
+    global OUT
+    take_lock()
+    OUT = V4
+    OUT.mkdir(parents=True, exist_ok=True)
+    rep = json.loads((OUT / "report.json").read_text(encoding="utf-8")) if only and (OUT / "report.json").exists() else {}
+    ship_under_lock(rep)
+    try:
+        print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
+        subprocess.run([sys.executable, str(ROOT / "tools" / "studio_win.py"), "wake"], capture_output=True)
+        for _ in range(30):
+            if studio.run(LP + "return tostring(p:GetAttribute('DataLoaded'))", "Client").strip().endswith("true"):
+                break
+            time.sleep(2)
+        for _ in range(60):
+            if studio.run(LP + "return tostring(p:GetAttribute('ActiveState') == 'Hub' and p.PlayerGui:FindFirstChild('RescueTags') == nil and (p:GetAttribute('PetCount') or 0) > 0)", "Client").strip().endswith("true"):
+                break
+            time.sleep(2)
+        time.sleep(2)
+        rare = json.loads(last(studio.run(RARE, "Server")).split("RARE ", 1)[1])
+        print(last(studio.run(GRANT % json.dumps(PETS + rare), "Server")), len(rare), "rare", flush=True)
+        time.sleep(1.5)
+        rep["bag"] = last(studio.run(LP + "return 'BAG ' .. tostring(p:GetAttribute('PetCount')) .. '/' .. tostring(p:GetAttribute('BagCapacity'))", "Client"))
+        print(rep["bag"], flush=True)
+        studio.run("require(game:GetService('ReplicatedStorage').Shared.Remotes).Get('HubAction'):FireServer('PlaceBest') return 1", "Client")
+        time.sleep(1.5)
+        for label, dev, w, h in ui_sweep.DEVICES:
+            if label not in ("pc_16x9", "phone_20x9"):
+                continue
+            ui_sweep.set_device(dev, w, h, "Client")
+            time.sleep(1.5)
+            attr("QAPanelLook", "slab")
+            time.sleep(0.3)
+            for scr in V3_SCREENS:
+                if only and scr not in only:
+                    continue
+                open_screen(scr)
+                if scr == "SkyTree" and label == "phone_20x9":  # a phone shows the card as a drawer after a tap
+                    attr("QASkyTreeFocus", "")
+                    attr("QASkyTreeFocus", "Income:4")
+                    time.sleep(1.2)
+                if scr == "Index":
+                    attr("QAIndexSelect", "")
+                    attr("QAIndexSelect", PICK[label][1])
+                    time.sleep(1.8)
+                if scr in ("Pets", "Index", "SkyTree", "Shop", "Wings"):
+                    shot(f"slab_{scr.lower()}_{label}")
+                if scr in ("Pets", "Index", "SkyTree"):
+                    rep[f"card {label} {scr}"] = last(studio.run(CARDCHECK, "Client"))
+                    print(label, scr, rep[f"card {label} {scr}"], flush=True)
+                rep[f"{label} slab {scr}"] = probe()
+                rep[f"halos {label} {scr}"] = last(studio.run(HALOS, "Client"))
+                print(label, scr, json.dumps(rep[f"{label} slab {scr}"]["counts"]), rep[f"halos {label} {scr}"], flush=True)
+                if scr == "Pets":  # the card again with a Legendary-and-up pet: its halo
+                    attr("QAPetSelect", "")
+                    attr("QAPetSelect", PICK[label][0])
+                    time.sleep(2)
+                    shot(f"slab_petshalo_{label}")
+                    rep[f"card {label} PetsHalo"] = last(studio.run(CARDCHECK, "Client"))
+                    rep[f"{label} slab PetsHalo"] = probe()
+                    rep[f"halos {label} PetsHalo"] = last(studio.run(HALOS, "Client"))
+                    print(label, "PetsHalo", json.dumps(rep[f"{label} slab PetsHalo"]["counts"]), rep[f"halos {label} PetsHalo"], flush=True)
+                if scr == "SkyTree":
+                    attr("QASkyTreeFocus", "")
+            attr("QAOpenScreen", "")
+            time.sleep(0.8)
+            rep[f"{label} slab validate"] = last(studio.run(VALIDATE, "Client"))
+            print(label, rep[f"{label} slab validate"], flush=True)
+            if not only or "Perf" in only:  # the hub with no window, then the Pets grid full of halos, moving and held still
+                rep[f"perf {label} hub"] = last(studio.run(FRAMES % 3, "Client"))
+                open_screen("Pets")
+                time.sleep(1.5)
+                rep[f"perf {label} pets"] = last(studio.run(FRAMES % 4, "Client"))
+                attr("QAHaloCap", 0)
+                time.sleep(0.5)
+                rep[f"perf {label} pets cap0"] = last(studio.run(FRAMES % 4, "Client"))
+                studio.run(LP + "p:SetAttribute('QAHaloCap', nil) return 1", "Client")
+                attr("QAOpenScreen", "")
+                time.sleep(0.8)
+                for k in ("hub", "pets", "pets cap0"):
+                    print(label, "perf", k, rep[f"perf {label} {k}"], flush=True)
+        con = studio.call("get_console_output", {})
+        errs = [x for x in con.splitlines() if ERR.search(x) and "TeamCreate" not in x]
+        rep["errors"] = errs[:30]
+        print("errors", len(errs), *errs[:14], sep="\n  ", flush=True)
+    finally:
+        studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return "stopped"', "Client")
+        print("stop", studio.call("start_stop_play", {"is_start": False})[-40:], flush=True)
+        LOCK.rmdir()
+        (OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+
+
+def canvas_v4():
+    """v4 cards: the card's depth before (v3) and after, beside TSR-05's stat card (14-panel-look, v4-*); the Index card
+    (5-index, v5-*: that folder's v4 is Day 24's); the halos on Pets, Shop and Wings (3-pets-screen, v6-*: its v4 and v5
+    are taken). Each folder's own next version, so no earlier card is overwritten and the canvas files them in order."""
+    from PIL import Image
+    rep = json.loads((V4 / "report.json").read_text(encoding="utf-8"))
+    old = json.loads((V3 / "report.json").read_text(encoding="utf-8")) if (V3 / "report.json").exists() else {}
+
+    def save(im, folder, name, title):
+        folder.mkdir(parents=True, exist_ok=True)
+        im.convert("RGB").save(folder / name, quality=88)
+        (folder / (pathlib.Path(name).stem + ".json")).write_text(json.dumps(
+            {"kind": "capture", "path": f"qa/canvas/{folder.name}/{name}", "title": title}), encoding="utf-8")
+
+    def box(r, key):
+        m = re.search(r"HOLDER (\d+) (\d+) (\d+) (\d+) (\d+)", r.get(key, ""))
+        return tuple(int(v) for v in m.groups()) if m else None
+
+    def crop(src, b, dev, height=900):
+        im = Image.open(src).convert("RGB")
+        x, y, w, h, vw = b
+        # a phone capture sits up to ~30 px off the GUI's own coordinates (the emulator's frame): a wider margin
+        k, pad = im.width / vw, (0.15 if dev == "phone" else 0.06) * h
+        c = im.crop((int((x - pad) * k), int((y - pad) * k), int((x + w + pad) * k), int((y + h + pad) * k)))
+        return c.resize((round(c.width * height / c.height), height), Image.LANCZOS)
+
+    def pair(tiles, gap=24):
+        out = Image.new("RGB", (sum(t.width for t in tiles) + gap * (len(tiles) - 1), max(t.height for t in tiles)), (20, 24, 34))
+        x = 0
+        for t in tiles:
+            out.paste(t, (x, 0))
+            x += t.width + gap
+        return out
+
+    def full(src):
+        im = Image.open(src)
+        return im.resize((1920, round(im.height * 1920 / im.width))) if im.width > 1920 else im
+
+    devs = (("pc_16x9", "pc", "PC 16:9"), ("phone_20x9", "phone", "a 20:9 phone"))
+    for label, dev, words in devs:
+        # 14-panel-look: the Pets card (Prism Fox, as in v3) and the Sky Tree card, v3 (left) and v4 (right)
+        for scr, key, name in (("pets", "Pets", "Pets"), ("skytree", "SkyTree", "Sky Tree")):
+            a, b = V3 / f"slab_{scr}_{label}.png", V4 / f"slab_{scr}_{label}.png"
+            nb = box(rep, f"card {label} {key}")
+            ob = box(old, f"card {label} {key}") or nb
+            if dev == "phone" and key == "SkyTree":
+                ob = nb  # v3's phone tree card was already the drawer at this place
+            if a.exists() and b.exists() and nb:
+                save(pair([crop(a, ob, dev), crop(b, nb, dev)]), CANVAS, f"v4-card3d-{'tree' if scr == 'skytree' else 'pets'}-{dev}.jpg",
+                     f"v4 · the {name} stat card on {words}, close up: v3 (left, a flat turned card) and v4 (right, a 9-step side in the card's colour, darker toward the back, a contact shadow, a top-left bevel and light)")
+        # 3-pets-screen: the grid full of Legendary-and-up pets, the card on one of them; the Shop's and Wings' halos
+        src = V4 / f"slab_petshalo_{label}.png"
+        if src.exists():
+            save(full(src), CANVAS_PETS, f"v6-halos-pets-{dev}.jpg", f"v6 · Pets on {words}: a bag of Legendary-and-up pets, each in its rarity's halo (Kit.halo), and the card on {PICK[label][0]}")
+            nb = box(rep, f"card {label} PetsHalo")
+            if nb:
+                save(crop(src, nb, dev), CANVAS_PETS, f"v6-halos-card-{dev}.jpg", f"v6 · the Pets card on {words} with {PICK[label][0]}'s halo, close up")
+        for scr, name in (("shop", "Shop"), ("wings", "Wings")):
+            src = V4 / f"slab_{scr}_{label}.png"
+            if src.exists():
+                save(full(src), CANVAS_PETS, f"v6-halos-{scr}-{dev}.jpg", f"v6 · {name} on {words}: the same halo kit behind the {'medals' if scr == 'shop' else 'wings'} (ring, ripples, drifting feathers{'' if scr == 'shop' else ', rays'})")
+        # 5-index: the window, and the card close up, v3 (left) and v4 (right), cropped at v4's card
+        a, b = V3 / f"slab_index_{label}.png", V4 / f"slab_index_{label}.png"
+        if b.exists():
+            save(full(b), CANVAS_INDEX, f"v5-index-card3d-{dev}.jpg", f"v5 · the Index on {words}: the side card on Kit.card3D in {PICK[label][1]}'s rarity, Legendary-and-up tiles in their halos")
+            nb = box(rep, f"card {label} Index")
+            if nb and a.exists():
+                save(pair([crop(a, nb, dev), crop(b, nb, dev)]), CANVAS_INDEX, f"v5-index-card-{dev}.jpg",
+                     f"v5 · the Index card on {words}, close up: v3 (left, a flat slab box with a tile) and v4 (right, the Pets screen's 3D card in the rarity's colours)")
+    # TSR-05's stat card (left) and ours (right), the same height
+    tsr = Image.open(ROOT / "References" / "H_Lobby_UI_Lock" / "TSR-05_Pets_Inventory_Layout.png").convert("RGB").crop((1264, 56, 1917, 1060))
+    tsr = tsr.resize((round(tsr.width * 900 / tsr.height), 900), Image.LANCZOS)
+    tiles = [tsr]
+    for key, src in (("card pc_16x9 Pets", V4 / "slab_pets_pc_16x9.png"), ("card pc_16x9 PetsHalo", V4 / "slab_petshalo_pc_16x9.png")):
+        nb = box(rep, key)
+        if nb and src.exists():
+            tiles.append(crop(src, nb, "pc"))
+    save(pair(tiles), CANVAS, "v4-card3d-vs-tsr05.jpg", "v4 · TSR-05's stat card (left) and ours on PC (Prism Fox, then a Legendary in its halo)")
+    print("canvas cards in", CANVAS, CANVAS_PETS, CANVAS_INDEX)
+
 
 def main():
     if studio.playing():
@@ -599,7 +837,10 @@ def canvas():
 
 
 if __name__ == "__main__":
-    if "--v3" in sys.argv:
+    if "--v4" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+        canvas_v4() if "--canvas" in sys.argv else main_v4(only)
+    elif "--v3" in sys.argv:
         only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
         canvas_v3() if "--canvas" in sys.argv else main_v3(only)
     else:
