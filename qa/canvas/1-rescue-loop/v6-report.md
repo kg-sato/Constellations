@@ -199,3 +199,92 @@ Captures: the `v6-*` sheets and their canvas cards in this folder (PC and phone)
 
 The Studio place was saved after the last sync: `python tools/ship.py <the 12 scripts> --no-smoke --save` (sync,
 tables, gate0, compile all ok; TeamCreate version 520).
+
+## Fix round (2026-12-20)
+
+The six defects the coordinator sent back before the owner watches v6. Sheets re-shot on both devices; the numbers
+below are from the final runs (`qa/save_beats_run_pc.log`, `qa/save_beats_run_phone.log`).
+
+1. **The sit-up shot cut the clouds at the bottom edge.** `shotDazed` now stands the 35 mm camera back along its own
+   line (a little left of straight in front, a little above) just far enough for the player's head, the pile and the
+   two nearest clouds, whole and hovering, to fit between the letterbox bars with a tenth of the half frame spare
+   (`fitBack`); the third cloud only has to fit top to bottom. PC: all three clouds whole from the sit-up through the
+   listen shot. Phone: the same; the third cloud stays whole at the right edge.
+2. **The Legendary gold burst filled the frame.** `PetVFX.Play` and `PetVFX.Burst` take an optional `cover`: the most of
+   the frame's height a burst may fill at its distance from the camera. The impact, the streaks, the rich bursts and
+   the rings shrink to fit it (never below 0.15 of their size); with no `cover` they are unchanged, so the hub's
+   reveals are untouched. WakeReveal passes 0.6 for the freed pet's arrival burst, its rarity VFX and the catch.
+   PC and phone 07c: the pet and the player stay readable in every frame from the pop to the name card; a gold pillar strip and
+   a glow round the player's hips remain for about half a second.
+3. **The wings covered the swipes.** Two causes, both fixed. The site's front column turned the camera for cloud 3
+   (the 07b clear) to 30 degrees behind the player, so the near wing came at the lens; and side on, the twisting
+   swipe turned the back and its wings to the camera. Now:
+   - the clear's two-shot looks at the player from 40 degrees in front of side on. Each clear takes the first camera
+     turn the columns leave clear and turns the player's place round the cloud with it, so the angle on the player is
+     the same for every cloud (this site: cloud 1 at 40, cloud 2 at 20 on PC and 30 on phone, cloud 3 at -30 with the
+     player behind the cloud facing the camera's side); 3.6 studs from the cloud (was 3.2);
+   - the wings stay folded (`ride`) from the clear's first frame through the facts: no flare in the wind-ups, no
+     wing beat on each swipe, none during the held push (WingFlapBig dropped there, the wind-up rustle quieter);
+   - the swipe and the follow-through turn the waist 15 and 25 degrees (were 35 and 55); the arms carry the swing;
+   - the freed pet lands three quarters of the way to the cloud (was halfway), so from the turned camera it no longer
+     stands over the player.
+   PC 07b: the player is seen from the front, face and chest to camera; the raised arms in the wind-up and the swipe
+   arm read against the sky and the cloud; the folded wings sit behind the body. Phone 07b: the same staging; the narrower frame gives the folded wing more of its width (about a sixth,
+   left of the player), but the arm and the cloud read clearly.
+   Departures from the v3-07 board: a three-quarter front two-shot instead of side on; no wing beat on the swipes or
+   the push; a smaller over-rotation in the follow-through.
+4. **The robin's head at the top edge in the whisk.** The whisk's camera now tilts up as far as the freed pet's head
+   needs (each head within 0.9 of the half frame, measured from where it stands and from its spot beside the player),
+   and never so far that the player's feet leave the frame. A first try backed the camera off instead; on PC that left
+   the player a quarter of the frame high, so it was replaced. PC 08: the Golden Robin's head stays below the top edge
+   through the whisk. Phone 08: the same.
+5. **The phone rarity chip read "LEGENDA".** The name fact's chip widens with the word (aspect `max(4.4, 0.68 x
+   letters + 0.4)`, 6.5 for LEGENDARY), so the label keeps its size and fits. Phone 07c: the chip reads LEGENDARY (07b: EPIC).
+6. **Two copies of the pick caption.** Not a race. `UITheme.stroke` gives any label whose letters reach 16 px a glow
+   copy named `<Name>Glow` with the same text (`TextGlow` attribute, text transparency 1), so on PC the caption's
+   `Text` label has a `TextGlow` twin and the probe, which read every label's text, counted both; on the phone the
+   letters are under 16 px and there is no twin, which is why it showed only on PC. There is one call site of the
+   pick caption and one WakeReveal / RescueUI / CutsceneClient in the place. The probe now skips `TextGlow` labels and
+   counts the Caption holders ("captions 1" on the PC tutorial run), and `RescueUI.Caption` also destroys any other
+   Caption holder that is not the one fading out, so two can never stand together.
+
+### Checks (final runs)
+
+- `python tools/ship.py ...` with the smoke test, after each change: sync, tables, gate0, compile, smoke all ok.
+- Beat timing: PC 152 beats, 0 bad, worst 0.04 s (first 0.03, full 0.03, fake 0.02, timeout 0.02, repeat
+  0.02, calm 0.04); phone 152 beats, 0 bad, worst 0.04 s (first 0.03, full 0.04, fake 0.02, timeout 0.02, repeat 0.02,
+  calm 0.03); `qa/save_beats/v6-beat-timing-*.json`.
+- UIValidate 0 and `tools/gates/ui_probe.luau` RescueUI the only rescue gui with 0 hits at the pick, the facts, CALL
+  THEM BACK, the greeting, the Legendary fake-out and the Reduced Motion facts and greeting, both devices.
+- Paths in the same runs: the CALL THEM BACK catch ("revealPets=3 hiddenPets=0 hiddenBody=0"), the timeout ("no pick
+  sent, cleared: true"), the repeat landing ("repeat ok") and Reduced Motion ("calm facts / greet / ok").
+- Errors: no client warnings or errors in the final runs; the server's only line is the known Studio DataStore warning
+  (StudioAccessToApisNotAllowed). One intermediate PC run also logged a server `PickupClaim rejected: OffPath
+  (ShadowScore 1)` during the test flight (RemoteValidator, outside these files); it did not recur in the final runs.
+- `RescueCages.luau` (and `WindJars.luau`): the deletions were already committed in b637f44; nothing was staged.
+
+### Still open
+
+- The wings are big; from the front they sit behind the player, but in the whisk (camera behind the player) the near
+  wing fills about a fifth of the frame on the right and the robin passes behind it for a moment. Not in this
+  round's list.
+- The freed Legendary's flight out of the cloud passes the top edge for about 0.3 s on PC (the climb arc), as before.
+
+### Files (fix round)
+
+- `src/client/Pets/WakeReveal.luau`: `fitBack`, the sit-up shot; the stance search (`stance`, `twoView`,
+  `blockedAt`) and the turned two-shot; the folded wings through the clear and the facts; the whisk's tilt; the pet's
+  landing spot; `COVER` on the bursts.
+- `src/client/Pets/PetVFX.luau`: the optional `cover` cap.
+- `src/client/PetVisualController.luau`: passes `cover` through `PlayRarityVFX`, `PlayRevealBurst`, `RevealArrive`.
+- `src/client/Flight/BodyPose.luau`: the swipe and follow-through waist turns.
+- `src/client/UI/RescueUI.luau`: the caption guard; the rarity chip's width.
+- `tools/save_shots.py`: the probe skips glow copies and counts caption holders.
+- Captures: the re-shot `v6-*` sheets (PC and phone) and `qa/save_beats/v6-beat-timing-*.json`.
+
+### Commits and save (fix round)
+
+- cfdbd0a: the code above.
+- The commit that adds this section: the re-shot sheets and the beat timings.
+- The Studio place was saved after the last sync: `python tools/ship.py WakeReveal PetVFX RescueUI PetVisualController
+  BodyPose --no-smoke --save` (sync, tables, gate0, compile all ok; TeamCreate version 532).
