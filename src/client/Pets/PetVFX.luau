@@ -134,6 +134,19 @@ local function take(n: number): number
 	return k
 end
 
+-- Play's and Burst's cover for the call in progress: the most of the frame's height one burst may fill (nil = no cap)
+local cover: number? = nil
+-- the share of a burst's sizes and speeds that keeps it, `reach` studs across, inside `cover` of the frame's height at
+-- `pos` (2026-12-20: in the rescue's two-shot a Legendary landing 9 studs from the lens filled the frame for 0.5 s)
+local function fit(pos: Vector3, reach: number): number
+	local cam = workspace.CurrentCamera
+	if not cover or not cam or reach <= 0 then
+		return 1
+	end
+	local h = 2 * (cam.CFrame.Position - pos).Magnitude * math.tan(math.rad(cam.FieldOfView) / 2)
+	return math.clamp(cover * h / reach, 0.15, 1)
+end
+
 -- Day 12 (V7): one shaded, chunky layer per rarity on top of the sparkles, so every burst reads on a bright sky:
 -- paper (Common, Uncommon), voxel chunks (Rare, Epic), gold stars (Legendary), lightning (Mythic), prism stars and
 -- paper (Secret). Built per play (sizes follow the pet), counted against the same reveal budget.
@@ -154,6 +167,7 @@ local function chunky(pos: Vector3, rank: number, color: Color3, k: number)
 	if not okKit or not FXKit then
 		return
 	end
+	k *= fit(pos, 20 * k) -- the stars and chunks fly out about 9 k studs (speed 18 k, drag 2)
 	local Rc = FXKit.recipe
 	local L
 	if rank <= 2 then
@@ -251,6 +265,8 @@ end
 
 -- one-shot sparkle burst at a point (cap: Day 7, a layered burst when its textures are uploaded)
 local function burst(pos: Vector3, c0: Color3, c1: Color3, count: number, size: number, speed: number, life: number, cap: number?)
+	local f = fit(pos, 0.8 * speed + 1.6 * size) -- the stars fly out 0.4 speed studs (drag 2.5); the fireball is smaller
+	size, speed = size * f, speed * f
 	if cap and richBurst(pos, c0, c1, count, size, speed, life, cap) then
 		return
 	end
@@ -269,6 +285,7 @@ local function streaks(pos: Vector3, color: Color3, k: number)
 	if not STREAK then
 		return
 	end
+	k *= fit(pos, 29 * k) -- out 13 k studs each way (speed 40 k, drag 3)
 	local a = anchor(CFrame.new(pos))
 	local e = emitter(a, WHITE, color, 1, 40 * k, 0.45, 1)
 	e.Texture = STREAK
@@ -283,6 +300,8 @@ end
 
 -- expanding flat shockwave ring of Neon segments (centre cf: the ring lies in the cf's XZ plane)
 local function ring(cf: CFrame, color: Color3, r0: number, r1: number, dur: number, delay: number, thick: number)
+	local f = fit(cf.Position, 2 * r1) -- (a delayed ring is sized now: the cover is gone by then)
+	r0, r1, thick = r0 * f, r1 * f, thick * f
 	if delay > 0 then
 		later(delay, function()
 			ring(cf, color, r0, r1, dur, 0, thick)
@@ -569,10 +588,12 @@ end
 -- Plays the reveal effect for a pet model by tier name ("Pop" | "GoldBeam" | "DarkOrbit" | "Blackout").
 -- view: the direction from the pet toward where the camera will be, when the camera has not cut there yet
 -- hold / rank (Day 4): the aerial hero moment's length in seconds and the rarity rank 1..7 (see the header)
-function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, hold: number?, rank: number?)
+-- coverMax: the most of the frame's height its bursts, streaks and rings may fill (a near camera; nil = full size)
+function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, hold: number?, rank: number?, coverMax: number?)
 	if not model.Parent then
 		return
 	end
+	cover = coverMax
 	local centre, bottom, k, plane0 = frame(model, view)
 	local floor = CFrame.new(bottom + Vector3.new(0, 0.15, 0))
 	local H = hold
@@ -678,18 +699,21 @@ function PetVFX.Play(model: Model, tier: string, color: Color3, view: Vector3?, 
 			ring(floor, if i % 2 == 0 then WHITE else color, 0.8 * k, (5.5 + R * 0.7) * k, 0.6, i * 0.9, 0.2 * k)
 		end
 	end
+	cover = nil
 end
 
 -- One-shot burst at a world point (pickups, landings, small reveals). noRing: stars only (the launch pad, where the
--- low launch camera saw the flat ring edge-on as a white bar)
-function PetVFX.Burst(position: Vector3, color: Color3, big: boolean, noRing: boolean?)
+-- low launch camera saw the flat ring edge-on as a white bar). coverMax: as Play's
+function PetVFX.Burst(position: Vector3, color: Color3, big: boolean, noRing: boolean?, coverMax: number?)
 	if big then -- the Mythic catch burst (PlayRevealBurst): layered once the Day 7 textures are up; pickups stay light
 		budget = BUDGET_HIGH
 	end
+	cover = coverMax
 	burst(position, color, WHITE, if big then 36 else 20, if big then 1.0 else 0.6, if big then 16 else 9, 0.9, if big then CAP_HIGH else nil)
 	if not noRing then
 		ring(CFrame.new(position), color, 0.5, if big then 9 else 5, 0.5, 0, if big then 0.35 else 0.22)
 	end
+	cover = nil
 end
 
 -- Day 11: how loud each modifier is. rate = sparks a second, star = big slow twinkles a second, light = glow on the

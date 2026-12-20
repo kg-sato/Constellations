@@ -61,6 +61,9 @@ local WHISK, GREET, HOME = 2.8, 3.0, 1.6 -- the wind taking the other clouds (un
 local LENS42 = 2 * math.deg(math.atan(12 / 42)) -- the boards' push from 35 to 42 mm (a held push, a fake-out)
 local LENS32 = 2 * math.deg(math.atan(12 / 32)) -- the pick's push toward a hovered cloud (28 to 32 mm)
 local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars (BAR_H 0.09 top and bottom)
+-- the most of the frame's height a freed pet's burst may fill (PetVFX's cover): 2026-12-20, a Legendary landing 9 studs
+-- from the two-shot's lens threw its fireball and gold stars across the whole frame for half a second
+local COVER = 0.6
 -- one caption per story beat (RescueUI.Caption, top centre), on every landing (owner, 2026-12-20)
 local SAY = { pets = "Wild sky pets!", down = "The wind knocks you down!", fell = "The storm clouds fell too!",
 	clue = "Lightning colour shows how rare!", clear = "Swipe the storm away!", saved = "You saved a pet!",
@@ -574,35 +577,31 @@ function M.New(env: Env): any
 	-- `slide` = studs the camera then moves to its right (framed's), tested where the camera ends up: a one-stud slide
 	-- after the turn put a column back in front of jar 3; `ways` = the turn directions tried (1 = round to the camera's
 	-- right, -1 = to its left; default both, right first)
-	local function clearEye(eye: Vector3, aim: Vector3, also: { Vector3 }?, slide: number?, ways: { number }?): Vector3
-		local blocks = if site then site.Blocks else nil
-		if not blocks or #blocks == 0 then
-			return eye
+	local function blockedAt(e: Vector3, aim: Vector3, also: { Vector3 }?, slide: number?): boolean
+		if slide and slide ~= 0 then
+			e += CFrame.lookAt(e, aim).RightVector * slide
 		end
-		local function blocked(e: Vector3): boolean
-			if slide and slide ~= 0 then
-				e += CFrame.lookAt(e, aim).RightVector * slide
+		for _, o in (if site then site.Blocks or {} else {}) do
+			if crosses(e, aim, o.lo, o.hi) then
+				return true
 			end
-			for _, o in blocks do
-				if crosses(e, aim, o.lo, o.hi) then
+			for _, q in also or {} do
+				if crosses(e, q, o.lo, o.hi) then
 					return true
 				end
-				for _, q in also or {} do
-					if crosses(e, q, o.lo, o.hi) then
-						return true
-					end
-				end
 			end
-			return false
 		end
-		if not blocked(eye) then
+		return false
+	end
+	local function clearEye(eye: Vector3, aim: Vector3, also: { Vector3 }?, slide: number?, ways: { number }?): Vector3
+		if not blockedAt(eye, aim, also, slide) then
 			return eye
 		end
 		local rel = eye - aim
 		for k = 1, 12 do
 			for _, s in ways or { 1, -1 } do
 				local e = aim + CFrame.Angles(0, s * rad(10 * k), 0) * rel
-				if not blocked(e) then
+				if not blockedAt(e, aim, also, slide) then
 					return e
 				end
 			end
@@ -619,6 +618,25 @@ function M.New(env: Env): any
 		eye = clearEye(eye, aim, also, slide)
 		local cf = CFrame.lookAt(eye, aim)
 		return set * (cf + cf.RightVector * slide)
+	end
+	-- how far back from `aim` along `back` (set space) the eye must stand for every point of `pts` to sit inside the frame
+	-- between the letterbox bars at lens `fov`, with a tenth of the half frame spare; `tall` only has to fit top to bottom
+	local function fitBack(aim: Vector3, back: Vector3, fov: number, pts: { Vector3 }, tall: { Vector3 }?): number
+		local f = -back.Unit
+		local r = f:Cross(UP).Unit
+		local u = r:Cross(f)
+		local tv = 0.9 * VIS * math.tan(rad(fov) / 2)
+		local th = 0.9 * math.tan(rad(fov) / 2) * aspect()
+		local d = 0
+		for _, p in pts do
+			local q = p - aim
+			d = math.max(d, math.max(math.abs(q:Dot(u)) / tv, math.abs(q:Dot(r)) / th) - q:Dot(f))
+		end
+		for _, p in tall or {} do
+			local q = p - aim
+			d = math.max(d, math.abs(q:Dot(u)) / tv - q:Dot(f))
+		end
+		return d
 	end
 
 	-- the storm's paths (fall frame offsets from env.from) ---------------------------------------------------------------------
@@ -749,8 +767,19 @@ function M.New(env: Env): any
 	local function shotWideLow(): (CFrame, number) -- wide, knee high: the pile on the left, the clouds thudding down on the right
 		return framed(Vector3.new(3.5, land + 1.6, 21), Vector3.new(4, land + 1.8, 1.5), MM[24]), MM[24]
 	end
-	local function shotDazed(): (CFrame, number) -- eye level in front of the pile, medium
-		return framed(Vector3.new(0.9, land + 2.5, 12.5), Vector3.new(0.6, land + 1.5, 0), MM[35]), MM[35]
+	-- eye level in front of the pile, medium (v3-04): the sitting player whole with head room, from a little left so the
+	-- clouds stand beside them, and the clouds round them whole top to bottom (2026-12-20: from 12.5 studs straight in
+	-- front the near clouds' lower halves were under the frame); the far cloud may leave by the right edge
+	local function shotDazed(): (CFrame, number)
+		local aim, back = Vector3.new(2.4, land + 0.4, 2.8), Vector3.new(-0.35, 0.22, 1).Unit
+		local pts = { Vector3.new(0, land + 0.95 * standY + 0.5, 0), Vector3.new(-1.2, land - 0.35, 0.6), Vector3.new(1.2, land - 0.35, 0.6) }
+		local tall: { Vector3 } = {}
+		for k = 1, math.min(#slots, 3) do -- 3.7 wide, 2.3 tall, on the grass at the thud and a stud over it after
+			for _, o in { Vector3.new(-1.9, 0, 0), Vector3.new(1.9, 0, 0), Vector3.new(-1.9, 3.4, 0), Vector3.new(1.9, 3.4, 0) } do
+				table.insert(if k <= 2 then pts else tall, cloudPlace(k) + o)
+			end
+		end
+		return framed(aim + back * fitBack(aim, back, MM[35], pts, tall), aim, MM[35]), MM[35]
 	end
 	local function shotListen(): (CFrame, number) -- slid to the right: the player and the gold cloud they hear
 		local g = cloudPlace(top)
@@ -778,23 +807,57 @@ function M.New(env: Env): any
 		end
 		return set * CFrame.lookAt(eye, aim), fov
 	end
-	-- where the player stands to clear cloud i (set space): just left of it, facing it (the other clouds have drifted back)
-	local function clearSpot(i: number): Vector3
-		return cloudPlace(i) + Vector3.new(-3.2, 0, 0.3)
-	end
-	-- the clear's two-shot of cloud i: square on at chest height, the player left and the cloud right, 9 studs or more from
-	-- both; tall = the freed pet's height (it lands in front, between them) for its head room; zoomFov = the lens
+	-- the clear's two-shot of cloud i: at chest height, the player left and the cloud right, 9 studs or more from both,
+	-- seen from FRONT degrees in front of side on (2026-12-20 fix round: side on, or from behind where a column turned the
+	-- camera, the near wing, folded or open, sat between the lens and the player and swung at it on every swipe; from the
+	-- front it stays behind them); tall = the freed pet's height (it lands in front, between them) for its head room
+	local FRONT = 40
 	local zoomFov = MM[35]
-	local function twoEye(i: number, tall: number?): (Vector3, Vector3)
+	-- the eye (before columns turn it), the aim, the points it must see and framed's slide, the player at s, the camera
+	-- `turn` radians round from +Z toward +X
+	local function twoView(c: Vector3, s: Vector3, turn: number, tall: number?): (Vector3, Vector3, { Vector3 }, number)
 		local pt = tall or 0
-		local c, s = cloudPlace(i), clearSpot(i)
 		local mid = (s + c) / 2 + Vector3.new(0, math.max(2.4, 0.5 * standY + 1, 0.5 * pt + 0.3), 0)
 		-- the frame's height at the subject (2026-12-20: 9 at least, as the spread wings filled a 7.2 frame in the v6 swipe)
 		local h = math.max(9, 1.75 * standY + 1.5, 1.3 * pt + 1.4)
 		local d = math.max(10.5, h / VIS / (2 * math.tan(rad(MM[35]) / 2)))
 		-- the whole cloud and the player's head, from where framed's slide leaves the eye
 		local see = { c + UP * 1.3, c + Vector3.new(1.9, 1.3, 0), c + Vector3.new(-1.9, 1.3, 0), c + UP * 3.3, s + UP * (standY + 1) }
-		return clearEye(mid + Vector3.new(0, 0.4, d), mid, see, slideFor(d, MM[35], 0.42)), mid
+		return mid + Vector3.new(d * math.sin(turn), 0.4, d * math.cos(turn)), mid, see, slideFor(d, MM[35], 0.42)
+	end
+	-- where the player stands to clear cloud i (set space, 3.6 from it, facing it; the other clouds have drifted back) and
+	-- the two-shot's turn: the first camera turn the site's columns leave clear, the player's place turned with it so the
+	-- camera still sees them from FRONT degrees in front (by the 2026-12-20 site: cloud 1 at 40, 2 at 20 or 30, 3 at -30,
+	-- its player behind it facing the camera's side)
+	local stances: { [number]: { spot: Vector3, turn: number } } = {}
+	local function stance(i: number): { spot: Vector3, turn: number }
+		local st = stances[i]
+		if st then
+			return st
+		end
+		local c = cloudPlace(i)
+		for _, a in { 40, 30, 50, 20, 60, 10, 0, -10, -20, -30, -40, -50, -60 } do
+			local s = c + CFrame.Angles(0, rad(a - FRONT), 0) * Vector3.new(-3.6, 0, 0.3)
+			local inProp = false
+			for _, o in (if site then site.Blocks or {} else {}) do
+				inProp = inProp or crosses(s, s + UP * 4, o.lo, o.hi)
+			end
+			local eye, mid, see, slide = twoView(c, s, rad(a), nil)
+			if not inProp and not blockedAt(eye, mid, see, slide) then
+				st = { spot = s, turn = rad(a) }
+				break
+			end
+		end
+		local got = st or { spot = c + Vector3.new(-3.6, 0, 0.3), turn = rad(FRONT) }
+		stances[i] = got
+		return got
+	end
+	local function clearSpot(i: number): Vector3
+		return stance(i).spot
+	end
+	local function twoEye(i: number, tall: number?): (Vector3, Vector3)
+		local eye, mid, see, slide = twoView(cloudPlace(i), clearSpot(i), stance(i).turn, tall)
+		return clearEye(eye, mid, see, slide), mid
 	end
 	local function shotTwo(i: number, tall: number?): () -> (CFrame, number)
 		local eye, mid = twoEye(i, tall)
@@ -1632,6 +1695,9 @@ function M.New(env: Env): any
 			look(shotTwo(i), 0)
 			place(spot, cloudPlace(i))
 			pose("stand", 0.15)
+			-- the wings stay folded through the two-shot (2026-12-20: open, the near one reached for the lens and filled
+			-- the left fifth of the frame in every wind-up); the arms alone carry the swipes
+			State.WakePose = "ride"
 			if J then
 				J.Strain(i, 0.2)
 				J.Show(i, nil, 1)
@@ -1641,10 +1707,9 @@ function M.New(env: Env): any
 		put(0.02, function()
 			RescueUI.Caption(SAY.clear)
 		end)
-		put(0.27, function() -- the wind-up: the arms and the wings rise
+		put(0.27, function() -- the wind-up: the arms rise, the folded wings rustle
 			pose("swipeReady", 0.18, outCubic)
-			State.WakePose = "flare"
-			sfx("WingFlap", { Volume = 0.35, Pitch = 0.9 })
+			sfx("WingFlap", { Volume = 0.2, Pitch = 0.9 })
 		end)
 		for k, when in p.hits do
 			local back = k % 2 == 0 -- every second swipe is a backhand
@@ -1653,9 +1718,7 @@ function M.New(env: Env): any
 			put(when, function()
 				env.mark("swipe" .. k)
 				pose(if back then "swipeBack" else "swipe", 0.12, outCubic)
-				flap(1.4) -- the player's own wind
-				sfx("WingFlapBig", { Volume = 0.45 })
-				sfx("Whirl", { Volume = 0.35, Pitch = 1.2 })
+				sfx("Whirl", { Volume = 0.45, Pitch = 1.2 })
 			end)
 			if contact ~= p.pop then
 				put(contact, function()
@@ -1673,7 +1736,6 @@ function M.New(env: Env): any
 			if k < #p.hits and not (p.climb and k == 2) and not (p.hold and when + 0.33 >= p.hold) then
 				put(when + 0.33, function()
 					pose("swipeReady", 0.15)
-					State.WakePose = "flare"
 				end)
 			end
 		end
@@ -1688,7 +1750,7 @@ function M.New(env: Env): any
 				end
 			end)
 		end
-		if p.hold then -- the held push: both arms into the cloud, the wings beating fast, the cloud straining
+		if p.hold then -- the held push: both arms into the cloud, the cloud straining
 			put(p.hold, function()
 				env.mark("hold")
 				pose("push", 0.18, outCubic)
@@ -1706,18 +1768,12 @@ function M.New(env: Env): any
 					nextHit = math.min(nextHit, h)
 				end
 			end
-			for f = 0, math.max(0, math.floor((nextHit - p.hold - 0.05) / 0.2) - 1) do
-				put(p.hold + 0.05 + 0.2 * f, function()
-					flap(0.9)
-				end)
-			end
 			put(p.hold + 0.32, function()
 				sfx("Heartbeat", { Volume = 0.55 })
 			end)
 			if nextHit < p.pop then -- a swipe still to come: ready for it
 				put(nextHit - 0.18, function()
 					pose("swipeReady", 0.15)
-					State.WakePose = "flare"
 				end)
 			end
 		end
@@ -1726,7 +1782,7 @@ function M.New(env: Env): any
 			local _, nxt = rarityOf(tier + 1)
 			put(p.climb - 0.11, function()
 				pose("shield", 0.15, outCubic)
-				hop(spot + Vector3.new(-0.6, 0, 0.15), 0.25, 0.2) -- a step back
+				hop(spot + (spot - cloudPlace(i)).Unit * 0.6, 0.25, 0.2) -- a step back, away from the cloud
 			end)
 			put(p.climb, function()
 				env.mark("fakeClimb")
@@ -1777,7 +1833,6 @@ function M.New(env: Env): any
 			end)
 			put(p.settle + 0.27, function()
 				pose("swipeReady", 0.15)
-				State.WakePose = "flare"
 			end)
 		end
 		put(p.pop, function()
@@ -1832,18 +1887,20 @@ function M.New(env: Env): any
 					end
 					local to = cloudPlace(slot) + Vector3.new(-0.5 - 0.1 * pet.len, 0, 1.6 + 0.35 * pet.len)
 					if k == 1 then
-						-- v3-07 "the pet in front, between them": toward the two-shot's camera, between the player and the cloud
+						-- v3-07 "the pet in front, between them": a step toward the two-shot's camera and beside the player on
+						-- screen, where the cloud was (2026-12-20 fix round: halfway between them, the turned two-shot put it
+						-- over the player)
 						local eye, mid = twoEye(i, pet.ext.Y)
 						local cd = (eye - mid) * Vector3.new(1, 0, 1)
 						cd = if cd.Magnitude > 0.1 then cd.Unit else Vector3.zAxis
-						to = (spot + cloudPlace(i)) / 2 + cd * (1.6 + 0.35 * pet.len)
+						to = spot + (-cd):Cross(UP) * (1.6 + 0.5 * pet.len) + cd * 1.2
 					end
 					to = Vector3.new(to.X, 0, to.Z)
 					local dir = (spot - to) * Vector3.new(1, 0, 1)
 					local goal = CFrame.lookAt(to, to + (if dir.Magnitude > 0.1 then dir.Unit else Vector3.zAxis))
 					flyTo(pet, goal, p.freed - p.pop, 1.2 + 0.2 * pet.ext.Y, 0, function()
-						env.pvc.RevealArrive(pet.model, set:VectorToWorldSpace(Vector3.new(0.5, 0, 1)), 1.2)
-						pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, pet.data.Rarity)
+						env.pvc.RevealArrive(pet.model, set:VectorToWorldSpace(Vector3.new(0.5, 0, 1)), 1.2, COVER)
+						pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, pet.data.Rarity, COVER)
 						env.pvc.SetRevealPose(pet.model, "hop")
 					end)
 				end
@@ -1853,9 +1910,8 @@ function M.New(env: Env): any
 			env.mark("freed")
 			sfx("PetGreet", { Volume = 0.35, Pitch = 1.15 })
 		end)
-		put(p.freed + 0.21, function()
+		put(p.freed + 0.21, function() -- the wings stay folded for the facts (spread, the near one reaches for the lens)
 			pose(if tier >= 4 then "gasp" else "stand", 0.25, outCubic)
-			State.WakePose = "idle"
 		end)
 		put(p.name, function()
 			env.mark("name")
@@ -1939,7 +1995,7 @@ function M.New(env: Env): any
 			local spot = base + Vector3.new(1.7 * side, 0, -0.5 - 0.5 * k) -- beside and a little behind: the greeting's shot stays clear
 			spot = Vector3.new(spot.X, 0, spot.Z)
 			flyTo(pet, CFrame.lookAt(spot, Vector3.new(base.X, 0, base.Z + 0.01)), if calm then 0.6 else 0.9, 2, if calm then 0 else 1, function()
-				pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, pet.data.Rarity)
+				pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, pet.data.Rarity, COVER)
 				env.pvc.SetRevealPose(pet.model, "hop")
 			end)
 		end
@@ -2280,7 +2336,7 @@ function M.New(env: Env): any
 				{ 1.25, function()
 					local c = cloudPlace(h)
 					faceDir(c.X - spot.X, c.Z - spot.Z, 0.15)
-					State.WakePose = "idle"
+					State.WakePose = "ride" -- folded for the two-shot (the clear)
 				end },
 			}
 			if sent then
@@ -2395,7 +2451,7 @@ function M.New(env: Env): any
 				zoomFov = MM[35]
 				place(spot, cloudPlace(h))
 				pose("stand", 0.01)
-				State.WakePose = "idle"
+				State.WakePose = "ride" -- folded for the two-shot, as in the clear
 				look(shotTwo(h, if heroPet then topOf(heroPet) else nil), 0)
 				wipeTo(0, 0.25)
 			end
@@ -2434,7 +2490,7 @@ function M.New(env: Env): any
 					local pet = spawnPet(d, k, set * CFrame.lookAt(spot, KNEEL))
 					if pet then
 						heroPet = heroPet or pet
-						pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, d.Rarity)
+						pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, d.Rarity, COVER)
 					end
 				end
 			end
@@ -2484,17 +2540,35 @@ function M.New(env: Env): any
 				else string.format("The wind takes the other %d!", #gone)
 			local list: { { any } } = {
 				{ 0, function()
-					-- wide and low: the clouds lifting away, still in frame
+					-- the freed pet's head where it stands and at its spot beside the player (over its hover, if it flies)
+					local hp = heroPet
+					local heads: { Vector3 } = {}
+					if hp and hp.model.Parent then
+						local top, from = topOf(hp) + 0.3, set:PointToObjectSpace(feetOf(hp))
+						heads = { Vector3.new(from.X, top, from.Z), Vector3.new(base.X + 2.4 + 0.5 * hp.len, top, base.Z + 0.4) }
+					end
+					-- wide and low: the clouds lifting away, still in frame; tilted up as far as the freed pet's head needs,
+					-- with the player's feet kept in (2026-12-20: a hovering Golden Robin's head sat on the top edge for
+					-- 0.3 s; backing the camera off for it instead left the player a quarter of the frame high)
+					local room = math.atan(0.9 * VIS * math.tan(rad(MM[24]) / 2))
 					look(function(): (CFrame, number)
 						local up = 3.5 * smooth((t - 0.5) / 0.9)
 						-- (2026-12-20: at knee height the grass filled the lens and the held pet hid the clouds)
-						return framed(base + Vector3.new(-1.5, 2.6, 13.5), (base + c) / 2 + Vector3.new(0, 2.0 + up * 0.6, 0), MM[24], 0.5), MM[24]
+						local eye, aim = base + Vector3.new(-1.5, 2.6, 13.5), (base + c) / 2 + Vector3.new(0, 2.0 + up * 0.6, 0)
+						local flat = Vector3.new(aim.X - eye.X, 0, aim.Z - eye.Z)
+						local dir, run = flat.Unit, flat.Magnitude
+						local need = -math.pi / 2
+						for _, h in heads do -- each head at most 0.9 of the half frame over the middle
+							need = math.max(need, math.atan2(h.Y - eye.Y, (h - eye):Dot(dir)) - room)
+						end
+						need = math.min(need, math.atan2(base.Y - eye.Y, (base - eye):Dot(dir)) + room)
+						local pitch = math.max(math.atan2(aim.Y - eye.Y, run), need)
+						return framed(eye, Vector3.new(aim.X, eye.Y + run * math.tan(pitch), aim.Z), MM[24], 0.5), MM[24]
 					end, 0)
 					pose("stand", 0.2)
 					faceDir(c.X - base.X, c.Z - base.Z, 0.25)
 					-- the freed pet steps out from in front of the player to their right, clear of the clouds' line
 					-- (2026-12-20: in the v6 whisk it stood between the camera and the player)
-					local hp = heroPet
 					if hp and hp.model.Parent then
 						local to = at(base + Vector3.new(2.4 + 0.5 * hp.len, 0, 0.4))
 						local face = at(Vector3.new(c.X, 0, c.Z))

@@ -306,8 +306,10 @@ def play_and_first_run(report):
     while time.time() - t0 < 150 and studio.run(FIND, "Client").strip().splitlines()[-1:] != ["yes"]:
         time.sleep(0.5)
     time.sleep(1.0)
-    report["runs"]["first"] = {"pick text": client("local g = p.PlayerGui:FindFirstChild('RescueUI') local s = {} if g then for _, d in g:GetDescendants() do "
-                                                   "if d:IsA('TextLabel') and d.Text ~= '' then table.insert(s, d.Text) end end end return table.concat(s, ' | ')")}
+    # the words on screen and how many caption ribbons hold them (UITheme's TextGlow copies repeat the words unseen)
+    report["runs"]["first"] = {"pick text": client("local g = p.PlayerGui:FindFirstChild('RescueUI') local s, n = {}, 0 if g then for _, d in g:GetDescendants() do "
+                                                   "if d:IsA('TextLabel') and d.Text ~= '' and not d:GetAttribute('TextGlow') then table.insert(s, d.Text) end "
+                                                   "if d.Name == 'Caption' then n += 1 end end end return table.concat(s, ' | ') .. ' (captions ' .. n .. ')'")}
     client(HELP + "tap('double:1') return 1")
     for _ in range(120):
         st = client("return tostring(p:GetAttribute('ActiveState')) .. '|' .. tostring(p:GetAttribute('IntroPending'))")

@@ -129,8 +129,18 @@ local SLAB = UITheme.Looks.slab
 function M.Caption(text: string?)
 	local old = el.Caption
 	el.Caption = nil
+	-- one caption on screen whoever asks (2026-12-20: the PC first-run probe read the pick's words twice; that was the
+	-- words' glow copy, TextGlow, but a ribbon left behind would be a real second one): any other that is not leaving goes
+	if gui and gui.Parent then
+		for _, c in gui:GetChildren() do
+			if c.Name == "Caption" and c ~= old and not c:GetAttribute("Leaving") then
+				c:Destroy()
+			end
+		end
+	end
 	if old and typeof(old) == "Instance" then -- the last one slides up and fades (it never shares a beat with the next)
 		local og = old :: CanvasGroup
+		og:SetAttribute("Leaving", true)
 		if calm() then
 			og:Destroy()
 		else
@@ -198,9 +208,12 @@ function M.Fact(kind: string, a: any?, b: any?, c: any?)
 		glow(holder, color, 0.6, 1.2)
 		bigText(holder, { Name = "Text", Text = name, Size = UDim2.fromScale(1, 1), Pair = { WHITE:Lerp(color, 0.25), color }, ZIndex = 6, Stroke = 0.14 })
 		slam(holder, 1.8, 0.32)
-		local chip = UITheme.pill(box, { Name = "Tier", Color = color, Text = string.upper(rarity), Size = UDim2.fromScale(w * 0.5, 0.05), Position = UDim2.fromScale(FACT_X, 0.335), ZIndex = 4, TextStroke = 0.12 })
+		local word = string.upper(rarity)
+		local chip = UITheme.pill(box, { Name = "Tier", Color = color, Text = word, Size = UDim2.fromScale(w * 0.5, 0.05), Position = UDim2.fromScale(FACT_X, 0.335), ZIndex = 4, TextStroke = 0.12 })
 		UITheme.gradient(chip, { WHITE:Lerp(color, 0.55), color }, 90)
-		UITheme.aspect(chip, 4.4)
+		-- as wide as its word at the 12 px floor, the Size's width the cap (2026-12-20: on phone 20:9 the 4.4 chip held
+		-- 7 letters at 12 px and LEGENDARY wrapped to "LEGENDA")
+		UITheme.aspect(chip, math.max(4.4, 0.68 * #word + 0.4))
 		chip.Visible = false
 		task.delay(0.12, function()
 			if chip.Parent then

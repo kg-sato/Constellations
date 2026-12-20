@@ -76,8 +76,10 @@ for name, p in {
 	sputter = { Waist = V(-10), Neck = V(-18), LArm = V(-10, 0, -25), RArm = V(-10, 0, 25), LElbow = V(15), RElbow = V(15), LLeg = V(10, 0, -5), RLeg = V(14, 0, 5), LKnee = V(-25), RKnee = V(-25) },
 	reachOut = { Waist = V(12, -15), Neck = V(20, -20), LArm = V(40, 0, -35), RArm = V(150, 0, 25), LElbow = V(30), RElbow = V(5), LLeg = V(-20, 0, -8), RLeg = V(-35, 0, 8), LKnee = V(-40), RKnee = V(-20) },
 	swipeReady = { RootDrop = V(0.3), Waist = V(-6, -40), Neck = V(-5, 35), LArm = V(150, 0, -55), RArm = V(140, 0, -20), LElbow = V(25), RElbow = V(35), LLeg = V(-12, 0, -16), RLeg = V(18, 0, 14), LKnee = V(-30), RKnee = V(-45) },
-	swipe = { RootDrop = V(0.35), Waist = V(-18, 35), Neck = V(-15, -10), LArm = V(60, 0, 40), RArm = V(45, 0, 70), LElbow = V(8), RElbow = V(8), LLeg = V(-20, 0, -14), RLeg = V(35, 0, 10), LKnee = V(-20), RKnee = V(-55) },
-	swipeFollow = { RootDrop = V(0.2), Waist = V(-8, 55), Neck = V(0, -20), LArm = V(95, 0, 70), RArm = V(110, 0, 80), LElbow = V(20), RElbow = V(20), LLeg = V(-25, 0, -12), RLeg = V(28, 0, 12) },
+	-- the swing turns the waist only 15 to 25 degrees toward the far side (2026-12-20 fix round: at 35 and 55 the back, and the
+	-- folded wings on it, turned to the two-shot's lens on every swipe); the arms carry the swing across
+	swipe = { RootDrop = V(0.35), Waist = V(-18, 15), Neck = V(-15, -10), LArm = V(60, 0, 40), RArm = V(45, 0, 70), LElbow = V(8), RElbow = V(8), LLeg = V(-20, 0, -14), RLeg = V(35, 0, 10), LKnee = V(-20), RKnee = V(-55) },
+	swipeFollow = { RootDrop = V(0.2), Waist = V(-8, 25), Neck = V(0, -20), LArm = V(95, 0, 70), RArm = V(110, 0, 80), LElbow = V(20), RElbow = V(20), LLeg = V(-25, 0, -12), RLeg = V(28, 0, 12) },
 	swipeBack = { Waist = V(-16, -45), LArm = V(55, 0, -75), RArm = V(50, 0, -40), LLeg = V(30, 0, -10), RLeg = V(-20, 0, 12) },
 	push = { RootDrop = V(0.3), Waist = V(-20, 10), LArm = V(85, 0, -10), RArm = V(85, 0, 10), LElbow = V(10), RElbow = V(10), LLeg = V(-30, 0, -10), RLeg = V(30, 0, 8), RKnee = V(-50) },
 	shield = { Root = V(10), RootDrop = V(0.25), Waist = V(8), Neck = V(-15, 0, 8), LArm = V(110, 0, -20), RArm = V(110, 0, 20), LElbow = V(120), RElbow = V(120), LLeg = V(-25, 0, -12), LKnee = V(-35), RKnee = V(-20) },

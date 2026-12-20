@@ -586,14 +586,15 @@ function M.BuildWingModel(tier: number): Model
 	return Fallback.Wing(def)
 end
 
-function M.PlayRarityVFX(model: Model, rarity: string, view: Vector3?, hold: number?)
+-- cover: the most of the frame's height its bursts may fill (PetVFX; nil = their full size)
+function M.PlayRarityVFX(model: Model, rarity: string, view: Vector3?, hold: number?, cover: number?)
 	local r = PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common
-	PetVFX.Play(model, r.Reveal, r.Color, view, hold, r.Tier)
+	PetVFX.Play(model, r.Reveal, r.Color, view, hold, r.Tier, cover)
 end
 
-function M.PlayRevealBurst(position: Vector3, rarity: string)
+function M.PlayRevealBurst(position: Vector3, rarity: string, cover: number?)
 	local r = PetsConfig.Rarities[rarity] or PetsConfig.Rarities.Common
-	PetVFX.Burst(position, r.Color, r.Tier >= 5)
+	PetVFX.Burst(position, r.Color, r.Tier >= 5, nil, cover)
 end
 
 -- ViewportFrame previews ------------------------------------------------------------------------------------------
@@ -887,10 +888,10 @@ function M.SetRevealGait(model: Model, dist: number, moving: boolean): (number, 
 end
 
 -- its rarity effect, when it has arrived (view, hold: see SpawnAerialPet's View and Hold)
-function M.RevealArrive(model: Model, view: Vector3?, hold: number?)
+function M.RevealArrive(model: Model, view: Vector3?, hold: number?, cover: number?)
 	local p = popOf(model)
 	if p and model.Parent then
-		M.PlayRarityVFX(model, p.rarity, view, hold)
+		M.PlayRarityVFX(model, p.rarity, view, hold, cover)
 	end
 end
 
