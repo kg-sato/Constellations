@@ -6,6 +6,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig")) -- Day 3: corridor length for FlightBudget
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig")) -- Wing Workshop levels in FlightBudget
 
 local LuckMath = {}
 
@@ -307,16 +308,32 @@ LuckMath.TIMING_MULT = { Perfect = 1.15, Good = 1.0, Miss = 0.8 }
 -- Day 11: 1.35 and 0.6 before; with them one pair of wings reached two sections past its own
 LuckMath.HARD_MAX_MULT = 1.2
 LuckMath.STAR_RING_STAMINA_SECONDS = 0.4
+-- Wing Workshop glide-out: the speed eases from maxSpeed to 40 % of it (smoothstep), so a glide of g seconds flies
+-- g x maxSpeed x GLIDE_PACE studs
+LuckMath.GLIDE_PACE = 0.7
 
--- Server launch budget. speedPct = pet + milestone + salute speed bonuses (percent).
-function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: string, _wingPower: number, speedPct: number): (number, number, number)
+-- a Workshop level for the flight: 0 when missing or not a number, never past the wing tier's cap
+local function workshopLevel(workshop: any, stat: string, cap: number): number
+	local v = if type(workshop) == "table" then tonumber(workshop[stat]) else nil
+	return if v and v == v then math.clamp(math.floor(v), 0, cap) else 0
+end
+
+-- Server launch budget. speedPct = pet + milestone + salute speed bonuses (percent). workshop = the saved Wing Workshop
+-- levels { WingSize, TopSpeed, Glide }, each counted up to the wing tier's cap: Top Speed adds to speedPct (under the
+-- MAX_SPEED x 1.25 cap), Wing Size to the stamina, and the glide-out's studs come before the corridor cap.
+-- Returns maxSpeed, baseMaxS (stamina and glide studs), staminaSeconds and glideSeconds.
+function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: string, workshop: { WingSize: number, TopSpeed: number, Glide: number }?, speedPct: number): (number, number, number, number)
 	local wing = WingsConfig.List[math.clamp(wingTier, 1, #WingsConfig.List)]
 	local p = math.clamp(powerPct, 0.10, 1.0)
 	local tm = LuckMath.TIMING_MULT[timing] or LuckMath.TIMING_MULT.Miss
-	local maxSpeed = math.min(wing.Speed * (1 + math.max(0, speedPct) / 100), WingsConfig.MAX_SPEED * 1.25)
-	local staminaSeconds = wing.StaminaSeconds * p * tm
-	local baseMaxS = math.min(maxSpeed * staminaSeconds, ZonesConfig.CORRIDOR_LENGTH) -- Day 3: 4,050 (was a literal 2700)
-	return maxSpeed, baseMaxS, staminaSeconds
+	local cap = WorkshopConfig.Cap(wingTier)
+	local topPct = WorkshopConfig.Value("TopSpeed", workshopLevel(workshop, "TopSpeed", cap)).SpeedPct or 0
+	local sizePct = WorkshopConfig.Value("WingSize", workshopLevel(workshop, "WingSize", cap)).StaminaPct or 0
+	local glideSeconds = WorkshopConfig.Value("Glide", workshopLevel(workshop, "Glide", cap)).GlideSeconds or 0
+	local maxSpeed = math.min(wing.Speed * (1 + (math.max(0, speedPct) + topPct) / 100), WingsConfig.MAX_SPEED * 1.25)
+	local staminaSeconds = wing.StaminaSeconds * p * tm * (1 + sizePct / 100)
+	local baseMaxS = math.min(maxSpeed * (staminaSeconds + glideSeconds * LuckMath.GLIDE_PACE), ZonesConfig.CORRIDOR_LENGTH) -- Day 3: 4,050 (was a literal 2700)
+	return maxSpeed, baseMaxS, staminaSeconds, glideSeconds
 end
 
 -- Pedestal income (Stardust/sec) of one owned pet record { SpeciesId, SizeTier, MutMod }: rarity x section x size x

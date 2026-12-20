@@ -30,18 +30,18 @@ do
 	LATE
 end
 
--- A run's speed and distance (and its glide seconds). Today (lv nil): the hidden Wing Power reach bonus that the Wing
--- Workshop removed, put back here as it was at commit 9a8055e (LuckMath.WingPowerReachMult). With the Workshop (lv = its
--- levels): Wing Size's stamina, Top Speed's speed and the glide-out as Wing Workshop task 4 adds it: glideSeconds x
--- maxSpeed x 0.7 more distance, before the corridor cap.
+-- A run's speed, its stamina's distance, the glide-out's distance and seconds. Today (lv nil): the hidden Wing Power
+-- reach bonus that the Wing Workshop removed, put back here as it was at commit 9a8055e (LuckMath.WingPowerReachMult).
+-- With the Workshop (lv = its levels): LuckMath.FlightBudget's own Wing Size stamina, Top Speed and glide-out, whose
+-- glideSeconds x maxSpeed x GLIDE_PACE studs the flight below adds after the rings, clouds and pickups (FlightServer: a
+-- storm cloud never takes the glide's studs; FlightClient: the glide takes no hits).
 local function budget(tier, timing, pct, wp, lv)
 	if not lv then
-		local speed, _, stam = Luck.FlightBudget(tier, 1, timing, wp, pct)
-		return speed, math.min(speed * stam * (1 + math.min(0.25, 0.05 * math.log10(1 + math.max(0, wp) / 100))), Zones.CORRIDOR_LENGTH), 0
+		local speed, _, stam = Luck.FlightBudget(tier, 1, timing, nil, pct)
+		return speed, math.min(speed * stam * (1 + math.min(0.25, 0.05 * math.log10(1 + math.max(0, wp) / 100))), Zones.CORRIDOR_LENGTH), 0, 0
 	end
-	local speed, _, stam = Luck.FlightBudget(tier, 1, timing, 0, pct + Workshop.Value("TopSpeed", lv.TopSpeed).SpeedPct)
-	local glide = Workshop.Value("Glide", lv.Glide).GlideSeconds
-	return speed, math.min(speed * (stam * (1 + Workshop.Value("WingSize", lv.WingSize).StaminaPct / 100) + glide * 0.7), Zones.CORRIDOR_LENGTH), glide
+	local speed, _, stam, glide = Luck.FlightBudget(tier, 1, timing, lv, pct)
+	return speed, math.min(speed * stam, Zones.CORRIDOR_LENGTH), glide * speed * Luck.GLIDE_PACE, glide
 end
 
 local TIER = {}
@@ -81,7 +81,7 @@ local function play(seed, skill)
 	-- Good flight (every stat at the tier's cap), the Workshop price of its level and the Wing Power held when it was bought
 	local function enter()
 		local full = { WingSize = wing, TopSpeed = wing, Glide = wing }
-		tiers[wing] = { 0, 0, math.floor(select(2, budget(wing, "Good", 0, wp))), math.floor(select(2, budget(wing, "Good", 0, 0, full))),
+		tiers[wing] = { 0, 0, math.floor(select(2, budget(wing, "Good", 0, wp))), math.floor(select(2, Luck.FlightBudget(wing, 1, "Good", full, 0))),
 			Workshop.Cost("WingSize", wing), math.floor(wp) }
 	end
 	local function trainRate()
@@ -299,12 +299,12 @@ local function play(seed, skill)
 		local x = rng:NextNumber()
 		local timing = if x < perfect then "Perfect" elseif x > 1 - miss then "Miss" else "Good"
 		local pct = speedPct + (if equipped then stats(pets[equipped]).SpeedPct else 0)
-		local speed, baseMax, glide = budget(wing, timing, pct, wp, OPT.workshop and lv)
-		local hard = math.min(baseMax * Luck.HARD_MAX_MULT, Zones.CORRIDOR_LENGTH)
+		local speed, baseMax, glideS, glide = budget(wing, timing, pct, wp, OPT.workshop and lv)
+		local hard = math.min((baseMax + glideS) * Luck.HARD_MAX_MULT, Zones.CORRIDOR_LENGTH)
 		local reach, runLuck, gain = baseMax, 0, 0
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
 			if it.Kind == "Ring" and it.S <= reach and rng:NextNumber() < ringP then
-				reach = math.min(hard, reach + speed * Luck.STAR_RING_STAMINA_SECONDS)
+				reach = math.min(hard - glideS, reach + speed * Luck.STAR_RING_STAMINA_SECONDS)
 			end
 		end
 		for _, cl in Spawn.StormClouds() do
@@ -321,7 +321,8 @@ local function play(seed, skill)
 				end
 			end
 		end
-		pass(0.5 + reach / speed + 0.3 * glide) -- the glide's 0.7 x glide x speed of distance takes glide seconds
+		reach = math.min(reach + glideS, Zones.CORRIDOR_LENGTH) -- the glide-out, after everything the stamina flew past
+		pass(0.5 + reach / speed + (1 - Luck.GLIDE_PACE) * glide) -- the glide's GLIDE_PACE x glide x speed of distance takes glide seconds
 		local z = Zones.ZoneAt(reach)
 		local zone = Zones.List[z]
 		local surge = t < surgeEnd and surgeZone == z

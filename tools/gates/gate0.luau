@@ -256,14 +256,14 @@ local okAll, err = pcall(function()
 		n += 1
 	end
 	check("remotes manifest", n == 15, tostring(n))
-	local maxS, baseMaxS = LuckMath.FlightBudget(1, 1, "Good", 0, 0)
+	local maxS, baseMaxS = LuckMath.FlightBudget(1, 1, "Good", nil, 0)
 	check("tier1 full power reaches end of S1 (450)", math.abs(baseMaxS - 450) < 1e-6, string.format("%.1f @ %.0f s/s", baseMaxS, maxS))
-	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", 1e9, 0)
+	local _, b6 = LuckMath.FlightBudget(6, 1, "Perfect", nil, 0)
 	check("tier6 perfect reaches 4050", b6 >= 4050 - 1e-6, string.format("%.1f", b6))
-	local _, b9 = LuckMath.FlightBudget(9, 1, "Perfect", 1e9, 0)
+	local _, b9 = LuckMath.FlightBudget(9, 1, "Perfect", nil, 0)
 	check("tier9 perfect reaches 7500", b9 >= 7500 - 1e-6, string.format("%.1f", b9))
 	for t = 7, 9 do -- each new tier's own full-power flight ends inside its own section, like tiers 1-6
-		local _, bt = LuckMath.FlightBudget(t, 1, "Good", 0, 0)
+		local _, bt = LuckMath.FlightBudget(t, 1, "Good", nil, 0)
 		check("tier" .. t .. " good reaches into section " .. t, ZonesConfig.ZoneAt(bt) == t, string.format("%.1f", bt))
 	end
 	check("no shop eggs", ShopConfig.Eggs == nil)
@@ -637,6 +637,90 @@ local okAll, err = pcall(function()
 	local fxOn = acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = true }) and save.WorkshopFxOff.FeatherTrail == nil and attrs.WorkshopFxOff == ""
 	check("workshop: an unlocked effect switches off and on, in an attribute for other clients; an unknown or locked one is refused",
 		not fxBad and fxOff and fxOn)
+	-- Wing Workshop task 4: the flight budget takes the saved levels, each counted up to the equipped wing tier's cap,
+	-- and returns the glide-out's seconds; its studs (glideSeconds x maxSpeed x 0.7) come before the corridor cap
+	local w6, w12, L = WingsConfig.List[6], WingsConfig.List[12], ZonesConfig.CORRIDOR_LENGTH
+	local function near(a, b)
+		return type(a) == "number" and type(b) == "number" and math.abs(a - b) < 1e-6
+	end
+	local function lv(size, speed, glide)
+		return { WingSize = size, TopSpeed = speed, Glide = glide }
+	end
+	local fb0 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 0), 0))
+	check("flight budget: Workshop {0,0,0} at tier 6, power 1, Good = today's budget with no Wing Power bonus (250 s/s, 3,750 studs, 15 s, no glide)",
+		fb0.n == 4 and near(fb0[1], w6.Speed) and near(fb0[2], math.min(w6.Speed * w6.StaminaSeconds, L)) and near(fb0[3], w6.StaminaSeconds)
+			and fb0[4] == 0, table.concat(fb0, ", "))
+	local fb12, fb6 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(12, 12, 12), 0)), table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(6, 6, 6), 0))
+	local sp6, st6 = w6.Speed * 1.10, w6.StaminaSeconds * 1.10
+	check("flight budget: levels past the tier's cap count as the cap ({12,12,12} at tier 6 = {6,6,6}: +10 % speed, +10 % stamina, a 1.5 s glide)",
+		fb12.n == 4 and table.concat(fb12, ",") == table.concat(fb6, ",") and near(fb6[1], sp6) and near(fb6[3], st6) and near(fb6[4], 1.5)
+			and near(fb6[2], sp6 * (st6 + 1.5 * 0.7)), table.concat(fb12, ", "))
+	local fast = LuckMath.FlightBudget(12, 1, "Good", lv(0, 12, 0), 100)
+	local junk = table.pack(LuckMath.FlightBudget(6, 1, "Good", { WingSize = 0 / 0, TopSpeed = -3 }, 0))
+	check("flight budget: Top Speed adds to SpeedPct under the MAX_SPEED x 1.25 cap; NaN, negative and missing levels count as 0",
+		near(fast, WingsConfig.MAX_SPEED * 1.25) and table.concat(junk, ",") == table.concat(fb0, ","), tostring(fast))
+	local g6, g12 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 6), 0)), table.pack(LuckMath.FlightBudget(12, 1, "Good", lv(0, 0, 12), 0))
+	check("flight budget: the glide adds glideSeconds x maxSpeed x 0.7 (tier 6 Glide 6: +262.5 studs), up to the corridor cap (tier 12 Glide 12)",
+		g6.n == 4 and near(g6[2], fb0[2] + 1.5 * w6.Speed * 0.7) and near(g6[1], fb0[1]) and near(g6[3], fb0[3]) and near(g6[4], 1.5)
+			and w12.Speed * w12.StaminaSeconds < L and w12.Speed * (w12.StaminaSeconds + 3 * 0.7) > L and near(g12[2], L) and near(g12[4], 3),
+		table.concat(g6, ", ") .. " | " .. table.concat(g12, ", "))
+	-- FlightServer runs from its Source the same way: its last line hands back the launch and landing handlers, the run
+	-- table and a setter for its context and LaunchConfirmed remote. Two stand-in players at tier 6 with Glide 12 saved
+	-- (counted as 6) launch from the pad; their characters are moved to the claimed distance before FlightEnded.
+	local fsSrc, fsSwaps = SSS.Systems.FlightServer.Source:gsub("\nreturn FlightServer%s*$",
+		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs }, function(c, r) ctx, remoteConfirmed = c, r end\n")
+	local fsChunk = assert(loadstring(fsSrc, "=FlightServer"))
+	setfenv(fsChunk, setmetatable({ game = stage }, { __index = getfenv() }))
+	local FS, useCtx = fsChunk()
+	local rejects, confirmed = {}, {}
+	local flySave = { EquippedWingTier = 6, Workshop = lv(0, 0, 12), TutorialDone = true, IntroDone = true, BestZone = 6 }
+	local nop = function() end
+	useCtx({ Get = function(name)
+		if name == "ProfileManager" then
+			return { GetData = function()
+				return flySave
+			end, AddStardust = nop, AddWingPower = nop, PushSnapshot = nop }
+		elseif name == "RemoteValidator" then
+			return { Reject = function(_, _, why)
+				table.insert(rejects, why)
+			end }
+		end
+		return nil
+	end }, { FireClient = function(_, _, ...)
+		table.insert(confirmed, table.pack(...))
+	end })
+	local function fly(claim)
+		local attrs, char, hrp = { DataLoaded = true }, Instance.new("Model"), Instance.new("Part")
+		hrp.Name, hrp.Anchored, hrp.Position, hrp.Parent = "HumanoidRootPart", true, WorldConfig.Hub.LaunchPad, char
+		Instance.new("Humanoid").Parent = char
+		local p = { Name = "Flyer", UserId = 0, Character = char, GetAttribute = function(_, k)
+			return attrs[k]
+		end, SetAttribute = function(_, k, v)
+			attrs[k] = v
+		end }
+		table.clear(rejects)
+		FS.onLaunch(p, 1, "Good")
+		local run = FS.runs[p]
+		if not run then
+			return nil, attrs.LastLaunchReject
+		end
+		run.StartClock -= 600 -- a flight long enough for any reach and landing-time check
+		hrp.Position = CorridorMath.worldPos(claim, 0, 0)
+		FS.onEnded(p, run.RunId, claim, "Landed")
+		char:Destroy()
+		return run, table.concat(rejects, ",")
+	end
+	local honestS = w6.Speed * (w6.StaminaSeconds + 1.5 * 0.7) -- stamina, then a level-6 glide: 262.5 studs past the old 3,750
+	local honest, hWhy = fly(honestS)
+	local glideArg = confirmed[1] and confirmed[1][8]
+	check("flight server: a glide-out landing past the old budget (Glide 12 saved, counted as 6 at tier 6) is accepted and paid in full; LaunchConfirmed sends the 1.5 s glide",
+		fsSwaps == 1 and honest ~= nil and near(honest.FinalS, honestS) and hWhy == "" and near(glideArg, 1.5),
+		string.format("final %s of %.1f, glide arg %s, rejects '%s'", tostring(honest and honest.FinalS), honestS, tostring(glideArg), tostring(hWhy)))
+	local cheatS = w6.Speed * (w6.StaminaSeconds + 3 * 0.7) -- the client claims a level-12 glide (3 s)
+	local cheat, cWhy = fly(cheatS)
+	check("flight server: a claim of more glide than the level (a 3 s glide at Glide 6) is clamped to the run's budget and shadow-scored (LandingBeyondReach)",
+		cheat ~= nil and near(cheat.FinalS, honestS) and string.find(tostring(cWhy), "LandingBeyondReach", 1, true) ~= nil,
+		string.format("final %s of %.1f claimed, rejects '%s'", tostring(cheat and cheat.FinalS), cheatS, tostring(cWhy)))
 end)
 if not okAll then
 	fails += 1

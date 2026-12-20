@@ -1,0 +1,43 @@
+{
+ "workshop": "3 0,0,3",
+ "honest": {
+  "v0": 161.5808868408203,
+  "vEnd": 55.54935073852539,
+  "auto": "Flying",
+  "conf": {
+   "hardMaxS": 2261.7,
+   "glide": 0.75,
+   "maxSpeed": 140,
+   "baseMaxS": 1884.7499999999998,
+   "stamina": 12.937499999999998
+  },
+  "claim": 2261.91943359375,
+  "frames": 45,
+  "shimmers": 4,
+  "shadow": 0,
+  "s0": 2190.39697265625,
+  "finalS": 2261,
+  "seconds": 0.7515158000023803
+ },
+ "cheat": {
+  "v0": 151.08746337890625,
+  "shadow": 1,
+  "auto": "Flying",
+  "conf": {
+   "hardMaxS": 2374.7849999999994,
+   "glide": 0.75,
+   "maxSpeed": 147,
+   "baseMaxS": 1978.9874999999997,
+   "stamina": 12.937499999999998
+  },
+  "claim": 2607.846484375,
+  "shimmers": 4,
+  "s0": 2299.146484375,
+  "finalS": 2374.8
+ },
+ "rejects": [
+  "[RemoteValidator] Player1 PickupClaim rejected: OffPath (ShadowScore 1)",
+  "[RemoteValidator] Player1 FlightEnded rejected: LandingBeyondReach (ShadowScore 2)"
+ ],
+ "errors": []
+}

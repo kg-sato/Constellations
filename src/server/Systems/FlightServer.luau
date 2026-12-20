@@ -116,6 +116,7 @@ type Run = {
 	BonusS: number, -- Day 21: studs the dash bursts add on top of MaxSpeed x time (the reach formulas allow them)
 	DashUntil: number, -- Day 21: os.clock() the running dash ends (0 = none yet)
 	RingStardust: number, -- Day 21: Money the golden rings paid this flight
+	GlideS: number, -- Wing Workshop: the glide-out's studs (glideSeconds x MaxSpeed x GLIDE_PACE), part of BaseMaxS
 }
 
 local ctx: any = nil
@@ -273,6 +274,8 @@ end
 
 -- Server copy of FlightClient's storm-cloud rule along the replicated path prev -> pos: each cloud once, same graces
 -- (outgrown section, 1.5 s after a gate, first-join tutorial window), cost = the client's -15 % stamina in studs.
+-- Wing Workshop: a cloud costs stamina only, never the glide-out (the client glides on from stamina 0 and takes no hits
+-- while it glides), so the cut stops at the position plus the glide's studs and never raises the reach.
 local function checkClouds(run: Run, prev: Vector3, pos: Vector3)
 	local sa = CorridorMath.toCorridor(prev)
 	local sb = CorridorMath.toCorridor(pos)
@@ -287,7 +290,7 @@ local function checkClouds(run: Run, prev: Vector3, pos: Vector3)
 				or os.clock() < run.HazardGraceUntil
 			if not grace then
 				local cut = SpawnPlan.CLOUD_STAMINA_PENALTY * run.MaxSpeed * run.StaminaSeconds
-				run.CurrentMaxS = math.max(run.PosS, run.CurrentMaxS - cut)
+				run.CurrentMaxS = math.min(run.CurrentMaxS, math.max(run.PosS + run.GlideS, run.CurrentMaxS - cut))
 			end
 		end
 	end
@@ -612,7 +615,7 @@ local function reject(player: Player, reason: string)
 	end
 end
 
-local beginRun: (Player, any, BasePart, number, number, number, number, string, number, boolean) -> () -- below onLaunch
+local beginRun: (Player, any, BasePart, number, number, number, number, number, string, number, boolean) -> () -- below onLaunch
 
 local function onLaunch(player: Player, powerPct: any, timing: any)
 	player:SetAttribute("LaunchRequests", (tonumber(player:GetAttribute("LaunchRequests")) or 0) + 1)
@@ -652,7 +655,7 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 		lastLaunch[player] = now
 		local speed = num(WingsConfig.List[1].Speed, 60)
 		local baseS = math.min(INTRO_START_S + speed * INTRO_STAMINA, INTRO_END_S)
-		beginRun(player, data, root, speed, baseS, INTRO_END_S, INTRO_STAMINA, "Good", 1, true)
+		beginRun(player, data, root, speed, baseS, INTRO_END_S, INTRO_STAMINA, 0, "Good", 1, true)
 		return
 	end
 	local pad = WorldConfig.Hub.LaunchPad :: Vector3
@@ -684,16 +687,18 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 
 	local power = math.clamp(powerPct, 0.10, 1.0)
 	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
-	local wingPower = num(if type(data) == "table" then data.WingPower else player:GetAttribute("WingPower"), 0)
-	local maxSpeed, baseMaxS, staminaSeconds = LuckMath.FlightBudget(wingTier, power, timingName, wingPower, speedPctFor(player, data))
+	-- Wing Workshop: the saved levels (FlightBudget counts each up to this wing tier's cap); the budget includes the glide-out
+	local workshop = if type(data) == "table" then data.Workshop else nil
+	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, timingName, workshop, speedPctFor(player, data))
 	local hardMaxS = math.min(baseMaxS * LuckMath.HARD_MAX_MULT, ZonesConfig.CORRIDOR_LENGTH)
-	beginRun(player, data, root, maxSpeed, baseMaxS, hardMaxS, staminaSeconds, timingName, power, false)
+	beginRun(player, data, root, maxSpeed, baseMaxS, hardMaxS, staminaSeconds, glideSeconds, timingName, power, false)
 end
 
 -- The run, ActiveState Flying, LaunchConfirmed and the watchdog. intro = the Day 17 intro flight: it starts at
 -- INTRO_START_S, clouds never cost stamina, and LaunchConfirmed carries a 7th argument { Intro = true, StartS }.
+-- glideSeconds = the Wing Workshop glide-out after stamina 0 (its studs are in baseMaxS): LaunchConfirmed's 8th argument.
 beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number, baseMaxS: number, hardMaxS: number,
-	staminaSeconds: number, timingName: string, power: number, intro: boolean)
+	staminaSeconds: number, glideSeconds: number, timingName: string, power: number, intro: boolean)
 	local now = os.clock()
 	local startS = if intro then INTRO_START_S else 0
 	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
@@ -735,13 +740,14 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		BonusS = 0,
 		DashUntil = 0,
 		RingStardust = 0,
+		GlideS = glideSeconds * maxSpeed * LuckMath.GLIDE_PACE,
 	}
 	runs[player] = run
 	local token = bump(player)
 	setState(player, "Flying")
 	player:SetAttribute("FlightCharge", 0) -- Day 21: every flight starts its Overdrive charge empty
 	remoteConfirmed:FireClient(player, run.RunId, run.Seed, maxSpeed, baseMaxS, hardMaxS, staminaSeconds,
-		if intro then { Intro = true, StartS = startS } else nil)
+		if intro then { Intro = true, StartS = startS } else nil, glideSeconds)
 	call("AnalyticsManager", "LogFunnel", player, "FirstTimingLaunch")
 
 	-- watchdog: a client that never reports FlightEnded lands at its last plausible telemetry distance.
@@ -756,7 +762,8 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		local now = os.clock()
 		local budget = (run.HardMaxS - run.StartS) / math.max(1, run.MaxSpeed)
 		local due = run.StartClock + budget + WATCHDOG_SLACK
-		local live = now - run.LastTelemetryClock < TELEMETRY_STALE and run.LastStamina > 0
+		-- Wing Workshop: with a glide-out, stamina 0 is not the end yet (the client glides on, still reporting)
+		local live = now - run.LastTelemetryClock < TELEMETRY_STALE and (run.LastStamina > 0 or run.GlideS > 0)
 		if now < due or (live and now < run.StartClock + budget * WATCHDOG_CEILING + WATCHDOG_SLACK) then
 			task.delay(math.max(0.5, due - now), watch)
 			return

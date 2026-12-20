@@ -39,6 +39,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScri
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local FallbackLaunchUI = require(FlightFolder:WaitForChild("FallbackLaunchUI", 10) :: ModuleScript) :: any
 local BodyPose = require(FlightFolder:WaitForChild("BodyPose", 10) :: ModuleScript) :: any
@@ -90,6 +91,11 @@ local TUMBLE_SECONDS = 1.2
 local TUMBLE_CALM = 0.7
 local TUMBLE_PACE = 0.25
 local TUMBLE_SWING = math.rad(75)
+-- Wing Workshop glide-out (board v2-05): from stamina 0 the wings lock open flat and the speed eases from MaxSpeed to
+-- GLIDE_END of it (smoothstep, so it averages LuckMath.GLIDE_PACE); a shimmer runs root to tip every GLIDE_SHIMMER s
+local GLIDE_END = 2 * LuckMath.GLIDE_PACE - 1
+local GLIDE_SHIMMER = 0.7
+local GLIDE_SPREAD = 0.45 -- share of BodyPose "belly" (arms out) mixed into the flight pose while gliding
 local DASH_ID = "Dash" -- Day 21: FlightServer's PickupClaim id of the Overdrive dash
 local AUTO_OFFSET: { [string]: number } = { Perfect = 0, Good = -0.11, Miss = -0.3 }
 local BAND_TIMING: { [string]: string } = { Green = "Perfect", Lime = "Good", Yellow = "Good", Orange = "Miss", Red = "Miss" }
@@ -151,6 +157,10 @@ local tumbleStart, tumbleUntil, tumbleSide = 0, 0, 1
 local tumbleCam, tumbleRel, tumbleFov = false, Vector3.zero, 70
 local wingsHeld = false -- the tumble holds State.CineWings
 local dashStart, dashUntil = 0, 0
+-- Wing Workshop glide-out: 0..1 through State.Run.GlideSeconds (flight time), the s it ends at, the shimmer
+local gliding = false
+local glideU, glideEnd, glideAt = 0, 0, 0
+local glideFx: { { e: ParticleEmitter, at: number, n: number } } = {}
 
 -- dive / landing
 local diveStart = 0
@@ -386,6 +396,8 @@ local function stepPose(_dt: number)
 	local pose = BodyPose.POSES.flight
 	if poseFall > 0 then
 		pose = BodyPose.Mix(pose, BodyPose.Get("fallGasp", rig), poseFall, poseMix)
+	elseif gliding then -- Wing Workshop glide-out: the arms spread out beside the locked wings
+		pose = BodyPose.Mix(pose, BodyPose.Get("belly", rig), GLIDE_SPREAD * math.min(1, glideU * 4), poseMix)
 	end
 	local root = rootPart()
 	local beat, t = State.Beat, State.Tilt
@@ -435,7 +447,6 @@ end
 
 local function updateDestination()
 	local tier = tonumber(attr("EquippedWingTier")) or 1
-	local wp = tonumber(attr("WingPower")) or 0
 	local pct = 0
 	local species = attr("EquippedPetSpecies")
 	if type(species) == "string" and species ~= "" then
@@ -447,7 +458,8 @@ local function updateDestination()
 	if (tonumber(attr("SaluteBuffEndsUnix")) or 0) > os.time() then
 		pct += EventsConfig.Salute.SpeedPct
 	end
-	local _, baseMaxS = LuckMath.FlightBudget(tier, power, "Good", wp, pct)
+	-- Wing Workshop levels as ProfileManager shows them (FlightBudget counts each up to the tier's cap), glide included
+	local _, baseMaxS = LuckMath.FlightBudget(tier, power, "Good", WorkshopConfig.Levels(attr("Workshop")), pct)
 	uiCall("SetDestination", ZonesConfig.ZoneAt(baseMaxS), baseMaxS)
 end
 
@@ -888,8 +900,9 @@ local function capS(r: any): number
 	return math.min(r.HardMaxS, CorridorMath.LENGTH)
 end
 
+-- Wing Workshop: and the glide-out's studs (r.GlideS) are kept for after the stamina
 local function capStamina(r: any)
-	r.Stamina = math.clamp(r.Stamina, 0, math.max(0, (capS(r) - s) / math.max(1, r.MaxSpeed)))
+	r.Stamina = math.clamp(r.Stamina, 0, math.max(0, (capS(r) - r.GlideS - s) / math.max(1, r.MaxSpeed)))
 end
 
 -- Day 21: the tumble's camera, every frame (CameraController Drive shot): from the chase view round the flyer by up to
@@ -1037,11 +1050,60 @@ local function enterZone(z: number, r: any, now: number)
 	State.Signals.ZoneEntered:Fire(z, firstTime)
 end
 
--- stamina 0 -> startDive (the stall) -> touchdown, which hands the fall to CutsceneClient (Aeolus's gust). This is the
--- one hand-over: the Wing Workshop's glide-out (docs/superpowers/specs/2026-12-19-wing-workshop-design.md) belongs
--- between endFlight and startDive, so the after-fall sequence starts when the glide ends.
+-- Wing Workshop glide-out (docs/superpowers/specs/2026-12-19-wing-workshop-design.md, board v2-05): the end of the glide
+-- or of the run takes the shimmer away (stopTumble lets the held wings go)
+local function stopGlide()
+	gliding, glideU = false, 0
+	for _, f in glideFx do
+		f.e:Destroy()
+	end
+	table.clear(glideFx)
+end
+
+-- stamina 0 with a Glide level: the wings lock open flat (WingMotion "lie", held like the tumble's) with a shimmer on
+-- every Top-layer segment, inner ones first; stepFlight glides on for GlideSeconds over r.GlideS studs (FlightServer
+-- counted them in BaseMaxS) and takes no hits meanwhile
+local function startGlide(r: any)
+	stopTumble()
+	dashUntil = 0
+	State.DashUntil = nil
+	gliding, glideU, glideAt = true, 0, os.clock()
+	glideEnd = math.min(s + r.GlideS, capS(r))
+	wingsHeld = true
+	State.CineWings = "lie"
+	State.PlaySfx("WingFlapBig", { Volume = 0.5, Pitch = 0.85 })
+	local char = player.Character
+	local wing = if char then char:FindFirstChild("ConstellationWings") else nil
+	if not (wing and FXKit.T.twinkle) then
+		return
+	end
+	for _, d in wing:GetDescendants() do
+		local p = if d:IsA("Motor6D") and (d.Name == "Seg" or d.Name == "Flap") then d.Part1 else nil
+		if p and (p:GetAttribute("Layer") or "Top") == "Top" then
+			table.insert(glideFx, { at = if p:GetAttribute("Seg") == "Outer" then 0.2 else 0, n = -1, e = FXKit.emitter(p, {
+				tex = FXKit.T.twinkle, book = "loop", life = NumberRange.new(0.45, 0.7), size = FXKit.seq({ 0, 1.3, 0 }, 0.3),
+				alpha = FXKit.fade(0.15, 0.2, 0.6), color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 230, 255)),
+				locked = true, speed = NumberRange.new(0, 1.5), spin = NumberRange.new(-90, 90), zoff = 1, name = "GlideShimmer" }) })
+		end
+	end
+end
+
+-- one shimmer pulse a segment every GLIDE_SHIMMER s, the outer segments 0.2 s after the inner ones (root to tip)
+local function stepGlideFx(now: number)
+	for _, f in glideFx do
+		local n = math.floor((now - glideAt - f.at) / GLIDE_SHIMMER)
+		if n > f.n then
+			f.n = n
+			f.e:Emit(FXKit.take(FXKit.Global, math.max(1, math.floor(4 * FXKit.DeviceScale + 0.5))))
+		end
+	end
+end
+
+-- stamina 0 -> the glide-out (with a Glide level) -> endFlight -> startDive (the stall) -> touchdown, which hands the
+-- fall to CutsceneClient (Aeolus's gust). This is the one hand-over: the after-fall sequence starts when the glide ends.
 local function startDive()
 	bindFlightKeys(false)
+	stopGlide()
 	stopTumble() -- Day 21: the dive camera is the Flight mode's
 	dashUntil = 0
 	State.DashUntil = nil
@@ -1104,15 +1166,22 @@ local function stepFlight(dt: number, now: number)
 		dashK = 1 + (EventsConfig.Overdrive.DashSpeedMult - 1) * math.clamp(math.min((now - dashStart) / 0.12, (dashUntil - now) / 0.3), 0, 1)
 	end
 	local fwd = speedNow * tumbleK * dashK
+	if gliding then -- Wing Workshop glide-out: MaxSpeed easing to GLIDE_END of it over GlideSeconds of flight time
+		glideU = math.min(1, glideU + sdt / math.max(0.05, r.GlideSeconds))
+		fwd = r.MaxSpeed * (1 - (1 - GLIDE_END) * glideU * glideU * (3 - 2 * glideU))
+		speedNow = fwd -- the stall starts from the glide's last speed
+	end
 	local a = 1 - math.exp(-7 * sdt)
 	vx += (ix * steerX - vx) * a
 	vy += (iy * steerX * 0.7 - vy) * a
 	ox += vx * sdt
 	oy += vy * sdt
 	ox, oy, vx, vy = CorridorMath.softClampOffsets(ox, oy, vx, vy, sdt)
-	s = math.min(s + fwd * sdt, capS(r))
+	s = math.min(s + fwd * sdt, if gliding then glideEnd else capS(r))
 	local pos = CorridorMath.worldPos(s, ox, oy)
-	checkHits(prevPos, pos, r, now)
+	if not gliding then -- the glide-out takes no hits: no pickups, rings or storm clouds
+		checkHits(prevPos, pos, r, now)
+	end
 	prevPos = pos
 
 	r.Stamina -= sdt * tumbleK -- Day 21: a tumble's slow studs cost no more stamina than flown ones
@@ -1158,9 +1227,19 @@ local function stepFlight(dt: number, now: number)
 		telemetryAcc = 0
 		remotes.UpdateFlightTelemetry:FireServer(r.RunId, s, r.Stamina)
 	end
-	-- Day 21: capStamina makes these one moment: the stamina is 0 when s reaches the cap
-	if r.Stamina <= 0 or s >= capS(r) - 0.01 then
-		endFlight("Landed")
+	-- Day 21: capStamina makes these one moment: the stamina is 0 when s reaches the cap. Wing Workshop: with a Glide
+	-- level the run glides on from there, and the stall (endFlight) comes when the glide ends
+	if gliding then
+		stepGlideFx(now)
+		if glideU >= 1 or s >= glideEnd - 0.01 then
+			endFlight("Landed")
+		end
+	elseif r.Stamina <= 0 or s >= capS(r) - 0.01 then
+		if r.GlideS > 0 and s < capS(r) - 0.01 then
+			startGlide(r)
+		else
+			endFlight("Landed")
+		end
 	end
 end
 
@@ -1293,6 +1372,7 @@ local function abortRun(why: string)
 	end
 	bindFlightKeys(false)
 	bindLaunchKeys(false)
+	stopGlide()
 	stopTumble() -- Day 21 (before the camera goes Default below)
 	dashUntil = 0
 	State.DashUntil = nil
@@ -1324,7 +1404,7 @@ local function abortRun(why: string)
 	setAuto("Failed:" .. why)
 end
 
-local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS: any, hardMaxS: any, staminaSeconds: any, intro: any)
+local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS: any, hardMaxS: any, staminaSeconds: any, intro: any, glideSeconds: any)
 	if type(runId) ~= "string" or type(seed) ~= "number" or type(maxSpeed) ~= "number" or type(hardMaxS) ~= "number"
 		or type(staminaSeconds) ~= "number" then
 		return
@@ -1347,6 +1427,7 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	end
 	State.Tilt = nil
 	slowUntil, gateGraceUntil = 0, 0
+	stopGlide()
 	stopTumble() -- Day 21
 	dashStart, dashUntil = 0, 0
 	State.DashUntil = nil
@@ -1368,8 +1449,11 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 	table.clear(cloudHit)
 	hitIdx, cloudIdx = 1, 1
 
-	-- Day 21: never more stamina than the run can fly (a budget past the corridor end filled a bar that never emptied)
-	local stamina0 = math.min(staminaSeconds, math.max(0, (math.min(hardMaxS, CorridorMath.LENGTH) - s) / math.max(1, maxSpeed)))
+	-- Day 21: never more stamina than the run can fly (a budget past the corridor end filled a bar that never emptied).
+	-- Wing Workshop: FlightServer's 8th argument, the glide-out's seconds; its studs come after the stamina's
+	local glide = math.max(0, tonumber(glideSeconds) or 0)
+	local glideS = glide * maxSpeed * LuckMath.GLIDE_PACE
+	local stamina0 = math.min(staminaSeconds, math.max(0, (math.min(hardMaxS, CorridorMath.LENGTH) - glideS - s) / math.max(1, maxSpeed)))
 	State.Run = {
 		RunId = runId,
 		PickupSeed = seed,
@@ -1387,6 +1471,8 @@ local function onLaunchConfirmed(runId: any, seed: any, maxSpeed: any, baseMaxS:
 		Timing = pendingTiming,
 		Intro = introRun, -- Day 17: TutorialClient shows the steering hint on this run
 		LimitS = if introRun then hardMaxS else CorridorMath.LENGTH, -- Day 21: a dash never raises HardMaxS past this (FlightServer LimitS)
+		GlideSeconds = glide, -- Wing Workshop glide-out after stamina 0
+		GlideS = glideS,
 	}
 	glideFrom, glideTo = nil, nil
 	lockMove(false)
@@ -1582,8 +1668,8 @@ end
 function M.Dash(): (boolean, string?)
 	local r = State and State.Run
 	local now = os.clock()
-	if phase ~= "Flying" or not r or now < hitStopUntil or now < tumbleUntil or now < dashUntil then
-		return false, "Busy"
+	if phase ~= "Flying" or not r or gliding or now < hitStopUntil or now < tumbleUntil or now < dashUntil then
+		return false, "Busy" -- Wing Workshop: the glide-out has no stamina to burst
 	end
 	local od = EventsConfig.Overdrive
 	if (tonumber(attr("FlightCharge")) or 0) < od.Max then
@@ -1639,6 +1725,7 @@ function M.Init(c: any)
 			-- the reveal finished (CutsceneClient) or another system reset the flight
 			bindFlightKeys(false)
 			bindLaunchKeys(false)
+			stopGlide() -- Wing Workshop: a glide cut short (its held wings go with the tumble's below)
 			if tumbleUntil > 0 or wingsHeld then -- Day 21: a tumble cut short lets go of the wings
 				stopTumble()
 			end
