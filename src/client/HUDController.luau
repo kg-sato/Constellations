@@ -336,7 +336,7 @@ function HUDController.BoostDisc(parent, iconName, z)
 	grad.Rotation = 90 -- keypoint 0 = the top
 	grad.Parent = f
 	local tint, left = C.Gold, 1
-	local EMPTY = Color3.fromRGB(78, 82, 94)
+	local EMPTY = UITheme.shade(UITheme.HUD_TILE[2], -0.45) -- the spent part: a deep shade of the HUD face
 	local function paint()
 		local full = tint:Lerp(Color3.new(1, 1, 1), 0.55)
 		local cut = math.clamp(1 - left, 0.002, 0.998)
@@ -565,9 +565,10 @@ local function buildEvents(parent)
 	local g = UITheme.cluster(parent, "Events", Vector2.new(0.5, 0), "pinned under the top edge (boost capsule)", 3, true)
 	events.Group = g
 	-- Day 20 canvas (owner: "Make the background opacity much darker"): near solid, like TSR's
-	local inner = UITheme.frame(g, { Name = "Capsule", Color = Color3.fromRGB(10, 11, 16), Transparency = 0.07, ZIndex = 3, Visible = false })
+	-- 2026-12-20 (owner: "Make the color for the dynamic island match the rest of the game"): the HUD buttons' face and edge
+	local inner = UITheme.frame(g, { Name = "Capsule", Color = Color3.new(1, 1, 1), Transparency = 0, ZIndex = 3, Visible = false })
 	UITheme.corner(inner, 0.5)
-	UITheme.edge(inner, 0.0012, 1, Color3.new(1, 1, 1)).Transparency = 0.82
+	UITheme.hudTile(inner)
 	events.Inner = inner
 	events.Max = {}
 	events.Divider = UITheme.frame(inner, { Name = "Divider", Color = Color3.new(1, 1, 1), Transparency = 0.6, ZIndex = 4, Visible = false })
@@ -589,10 +590,10 @@ local function buildEvents(parent)
 	end
 	hookTip(luck.Frame)
 	-- Day 21: the hover card (see placeTip)
-	local tip = UITheme.frame(parent, { Name = "EventTip", Color = Color3.fromRGB(14, 15, 22), Transparency = 0.04, Anchor = Vector2.new(0.5, 0), AnchorReason = "hangs under the boost capsule", ZIndex = 6, Visible = false })
+	local tip = UITheme.frame(parent, { Name = "EventTip", Color = Color3.new(1, 1, 1), Transparency = 0, Anchor = Vector2.new(0.5, 0), AnchorReason = "hangs under the boost capsule", ZIndex = 6, Visible = false })
 	tip.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	UITheme.corner(tip, 0.22)
-	UITheme.outline(tip, { LightAlpha = 0.22 })
+	UITheme.hudTile(tip) -- same face as the capsule above it
 	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", Size = UDim2.fromScale(0.9, 0.42), Position = UDim2.fromScale(0.5, 0.31), ZIndex = 7, Stroke = 0.1 })
 	events.TipBody = UITheme.label(tip, { Name = "Body", Text = "", Size = UDim2.fromScale(0.9, 0.3), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 7, Stroke = 0.06, Color = Color3.fromRGB(225, 228, 240) })
 	events.Tip = tip
