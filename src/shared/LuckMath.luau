@@ -277,16 +277,15 @@ function LuckMath.FormatChance(p: number): string
 	return string.format("%." .. digits .. "f%%", pct)
 end
 
--- Wing Power pays for ever, in even steps: every 10 times as much gives about +5% flight time (at most +25%) and +0.12
--- luck (at most +1). Day 11: the old curve was all but full at 20,000, so training stopped being worth it.
+-- Wing Power pays for ever, in even steps: every 10 times as much gives +0.12 luck (at most +1). Day 11: the old curve
+-- was all but full at 20,000, so training stopped being worth it. Wing Workshop: luck reads the lifetime total, so
+-- spending never lowers it, and the hidden flight-time bonus (+5% a step, at most +25%) is gone: the Workshop's stats
+-- replace it.
 local function powerSteps(wingPower: number): number
 	return math.log10(1 + math.max(0, wingPower) / 100)
 end
-function LuckMath.WingPowerReachMult(wingPower: number): number
-	return 1 + math.min(0.25, 0.05 * powerSteps(wingPower))
-end
-function LuckMath.WingPowerLuck(wingPower: number): number
-	return math.min(1, 0.12 * powerSteps(wingPower))
+function LuckMath.WingPowerLuck(lifetimeWingPower: number): number
+	return math.min(1, 0.12 * powerSteps(lifetimeWingPower))
 end
 
 -- Day 14 (Training "NEXT" bar): the next Wing Power total that adds a whole percent of flight time (to +25 %), then of
@@ -310,12 +309,12 @@ LuckMath.HARD_MAX_MULT = 1.2
 LuckMath.STAR_RING_STAMINA_SECONDS = 0.4
 
 -- Server launch budget. speedPct = pet + milestone + salute speed bonuses (percent).
-function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: string, wingPower: number, speedPct: number): (number, number, number)
+function LuckMath.FlightBudget(wingTier: number, powerPct: number, timing: string, _wingPower: number, speedPct: number): (number, number, number)
 	local wing = WingsConfig.List[math.clamp(wingTier, 1, #WingsConfig.List)]
 	local p = math.clamp(powerPct, 0.10, 1.0)
 	local tm = LuckMath.TIMING_MULT[timing] or LuckMath.TIMING_MULT.Miss
 	local maxSpeed = math.min(wing.Speed * (1 + math.max(0, speedPct) / 100), WingsConfig.MAX_SPEED * 1.25)
-	local staminaSeconds = wing.StaminaSeconds * p * tm * LuckMath.WingPowerReachMult(wingPower)
+	local staminaSeconds = wing.StaminaSeconds * p * tm
 	local baseMaxS = math.min(maxSpeed * staminaSeconds, ZonesConfig.CORRIDOR_LENGTH) -- Day 3: 4,050 (was a literal 2700)
 	return maxSpeed, baseMaxS, staminaSeconds
 end

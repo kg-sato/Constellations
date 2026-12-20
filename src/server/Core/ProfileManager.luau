@@ -5,7 +5,8 @@
 -- kick; ProfileStore never writes defaults over a save it could not read). Also: CONTRACTS 5 attributes, batched
 -- ProfileSnapshot deltas (CONTRACTS 6), additive EffectiveLuck, fail-closed PolicyService, Rested Bonus banking and
 -- SaveNow for receipts. API (CONTRACTS 7): GetData, WaitForData, Runtime, AddStardust, SpendStardust, AddWingPower,
--- SyncAttributes, PushSnapshot, RecomputeLuck, SaveNow, Loaded, Releasing; Wave 2 addition: MaxPedestals (saved + VIP).
+-- SyncAttributes, PushSnapshot, RecomputeLuck, SaveNow, Loaded, Releasing; Wave 2 addition: MaxPedestals (saved + VIP);
+-- Wing Workshop: SpendWingPower.
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +23,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScri
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig", 10) :: ModuleScript) :: any
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig", 10) :: ModuleScript) :: any
 local ProfileTemplate = require((script.Parent :: Instance):WaitForChild("ProfileTemplate", 10) :: ModuleScript) :: any
 
 local T: any = ProfileTemplate
@@ -78,7 +80,7 @@ local DEFAULT_ATTRIBUTES: { [string]: any } = {
 -- Dictionaries whose keys must be strings (number keys would turn them into JSON arrays). PlotSlots stays a 1..10 array.
 local MAP_FIELDS = {
 	"OwnedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "ClaimedMilestones", "Trails",
-	"UpgradesBought", "Levels", "IslandChestClaims", "FunnelSteps", "Receipts",
+	"UpgradesBought", "Levels", "IslandChestClaims", "FunnelSteps", "Receipts", "WorkshopFxOff",
 }
 
 -- Ordered, never edited after release: MIGRATIONS[n](data) upgrades a Schema n save to n + 1.
@@ -276,6 +278,12 @@ local function sanitize(data: any): number
 		data.Levels[l.Key] = math.min(n, #l.Costs)
 	end
 	data.BagCapacity = math.max(data.BagCapacity, (ShopConfig.LadderValue("Bag", data.Levels)))
+	-- Wing Workshop: whole levels 0..12 (a level over the wing tier's cap stays; its readers clamp it). Everything ever
+	-- earned is at least the balance, so a save from before the lifetime total starts it at its balance.
+	for _, stat in WorkshopConfig.Stats do
+		data.Workshop[stat] = math.min(math.floor(finiteNonNeg(data.Workshop[stat], 0)), WorkshopConfig.MaxLevel)
+	end
+	data.WingPowerLifetime = math.max(data.WingPowerLifetime, data.WingPower)
 
 	local unknown = 0
 	for _, pet in data.OwnedPets do
@@ -609,10 +617,27 @@ function ProfileManager.AddWingPower(player: Player, n: number, sku: string?): n
 		return data.WingPower
 	end
 	data.WingPower += n
+	data.WingPowerLifetime += n
 	player:SetAttribute("WingPower", data.WingPower)
 	ProfileManager.PushSnapshot(player, { "WingPower" })
 	logEconomy("LogSource", player, "WingPower", n, data.WingPower, "Gameplay", sku) -- Day 14: TrainFlap / TrainAfk
 	return data.WingPower
+end
+
+-- Wing Workshop purchases. Lowers the balance, never WingPowerLifetime (luck reads that). Same rules as SpendStardust.
+function ProfileManager.SpendWingPower(player: Player, n: number, sku: string): boolean
+	local data = ProfileManager.GetData(player)
+	if not data or type(n) ~= "number" or n ~= n or n < 0 or n == math.huge or data.WingPower < n then
+		return false
+	end
+	if n == 0 then
+		return true
+	end
+	data.WingPower -= n
+	player:SetAttribute("WingPower", data.WingPower)
+	ProfileManager.PushSnapshot(player, { "WingPower" })
+	logEconomy("LogSink", player, "WingPower", n, data.WingPower, "Shop", sku)
+	return true
 end
 
 function ProfileManager.SyncAttributes(player: Player)
@@ -690,7 +715,7 @@ function ProfileManager.RecomputeLuck(player: Player): number
 		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
 		milestoneLuck = data.LuckAddBonus,
 		charmLuck = (ShopConfig.LadderValue("Luck", data.Levels)),
-		wingPowerLuck = LuckMath.WingPowerLuck(data.WingPower),
+		wingPowerLuck = LuckMath.WingPowerLuck(data.WingPowerLifetime), -- Wing Workshop: spending never lowers luck
 	})
 	player:SetAttribute("EffectiveLuck", luck)
 	return luck

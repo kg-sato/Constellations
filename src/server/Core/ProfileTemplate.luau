@@ -9,11 +9,15 @@ return {
 
 	-- currencies / power
 	Stardust = 0,
-	WingPower = 0,
+	WingPower = 0, -- the balance: flights and training add it, the Wing Workshop spends it
+	WingPowerLifetime = 0, -- all Wing Power ever earned, never spent; Wing Power luck reads it (old saves: their balance)
 
 	-- wings (deterministic tiers 1..6): WingTier = highest owned, EquippedWingTier = flown with (<= WingTier)
 	WingTier = 1,
 	EquippedWingTier = 1,
+	-- Wing Workshop: levels 0..12 bought with Wing Power; each is capped at the equipped wing tier where it is read
+	Workshop = { WingSize = 0, TopSpeed = 0, Glide = 0 },
+	WorkshopFxOff = {}, -- [effectId] = true: a WorkshopConfig.Effects effect the player switched off
 
 	-- capacities
 	MultiPetTier = 1, -- pets per landing: 1 base -> 2 (Section 5 milestone) -> +2 MultiPet pass; with PetsConfig.RescueOffer: pets saved from a landing's 3 (the pass saves all 3)

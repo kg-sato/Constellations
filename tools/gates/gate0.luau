@@ -537,6 +537,65 @@ local okAll, err = pcall(function()
 	local even = { { Rarity = "Rare", OneIn = 5 }, { Rarity = "Rare", OneIn = 5 }, { Rarity = "Rare", OneIn = 5 } }
 	check("rescue: the fallback takes the best by rarity, then by odds, then the lower slot", table.concat(Gacha.TopPicks(three, 1), ",") == "2"
 		and table.concat(Gacha.TopPicks(three, 2), ",") == "2,1" and table.concat(Gacha.TopPicks(three, 3), ",") == "2,1,3" and table.concat(Gacha.TopPicks(even, 2), ",") == "1,2")
+	-- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): Wing Power buys three wing stats of 12
+	-- levels, each capped at the equipped wing tier, and cosmetic effects; the hidden Wing Power reach bonus is gone
+	check("workshop: Wing Power adds no hidden flight time (LuckMath.WingPowerReachMult removed)", LuckMath.WingPowerReachMult == nil)
+	local Workshop = require(tmp.Config.WorkshopConfig)
+	check("workshop: 3 stats (WingSize, TopSpeed, Glide), 12 levels", table.concat(Workshop.Stats, ",") == "WingSize,TopSpeed,Glide" and Workshop.MaxLevel == 12)
+	local capOk = true
+	for t = 1, 12 do
+		capOk = capOk and Workshop.Cap(t) == t
+	end
+	check("workshop: a stat's level cap is the wing tier (1..12)", capOk)
+	local size12, speed12, glide12 = Workshop.Value("WingSize", 12), Workshop.Value("TopSpeed", 12), Workshop.Value("Glide", 12)
+	check("workshop: level 12 = 1.30x wings and +20% stamina, +20% top speed, a 3 s glide", math.abs(size12.Scale - 1.30) < 1e-9
+		and math.abs(size12.StaminaPct - 20) < 1e-9 and math.abs(speed12.SpeedPct - 20) < 1e-9 and math.abs(glide12.GlideSeconds - 3) < 1e-9,
+		string.format("%.4f, %.4f, %.4f, %.4f", size12.Scale, size12.StaminaPct, speed12.SpeedPct, glide12.GlideSeconds))
+	local rising = true
+	for _, stat in Workshop.Stats do
+		for n = 2, 12 do
+			local was, now = Workshop.Value(stat, n - 1), Workshop.Value(stat, n)
+			rising = rising and next(now) ~= nil and Workshop.Cost(stat, n) > Workshop.Cost(stat, n - 1)
+			for k, v in now do
+				rising = rising and v > was[k]
+			end
+		end
+	end
+	check("workshop: every value and cost rises from level 1 to 12", rising)
+	local at = {}
+	for _, e in Workshop.Effects do
+		table.insert(at, e.At)
+	end
+	check("workshop: effects unlock at 3/9/18/27/36 total levels, all 5 at 36", table.concat(at, "/") == "3/9/18/27/36"
+		and #Workshop.Unlocked(2) == 0 and #Workshop.Unlocked(35) == 4 and #Workshop.Unlocked(36) == 5)
+	-- Wing Power is a currency: ProfileManager runs from its Source like PetGachaServer above, hands back its load repair
+	-- (reconcile + sanitize) for this check, and reads a test save through GetData
+	local pmSrc, swaps = SSS.Core.ProfileManager.Source:gsub("\nreturn ProfileManager%s*$", "\nreturn ProfileManager, reconcile, sanitize\n")
+	local pmChunk = assert(loadstring(pmSrc, "=ProfileManager"))
+	setfenv(pmChunk, setmetatable({ game = stage, script = { Parent = tmp } }, { __index = getfenv() }))
+	local PM, reconcile, sanitize = pmChunk()
+	local PT = require(template)
+	local save = { WingPower = 900 } -- a save from before the Workshop: a balance, no lifetime, no levels
+	reconcile(save, PT)
+	sanitize(save)
+	check("workshop: an old save loads with lifetime = its Wing Power and every level 0", swaps == 1 and save.WingPowerLifetime == 900
+		and save.Workshop.WingSize == 0 and save.Workshop.TopSpeed == 0 and save.Workshop.Glide == 0, tostring(save.WingPowerLifetime))
+	PM.GetData = function()
+		return save
+	end
+	local fp = { SetAttribute = function() end }
+	local luck = PM.RecomputeLuck(fp)
+	local spent = PM.SpendWingPower(fp, 901, "Test") or PM.SpendWingPower(fp, -1, "Test") or PM.SpendWingPower(fp, 0 / 0, "Test")
+		or PM.SpendWingPower(fp, math.huge, "Test")
+	check("workshop: SpendWingPower refuses more than the balance, negative, NaN and inf", not spent and save.WingPower == 900)
+	check("workshop: a spend lowers the balance, not the lifetime, so luck stays", PM.SpendWingPower(fp, 900, "Test") == true
+		and save.WingPower == 0 and save.WingPowerLifetime == 900 and luck > 1 and PM.RecomputeLuck(fp) == luck, string.format("luck %.3f", luck))
+	save.Workshop = { WingSize = 99, TopSpeed = -2, Glide = 0 / 0 }
+	reconcile(save, PT)
+	sanitize(save)
+	PM.AddWingPower(fp, 50)
+	check("workshop: a reload keeps the lifetime and repairs levels to 0..12; AddWingPower raises balance and lifetime", save.WingPowerLifetime == 950
+		and save.WingPower == 50 and save.Workshop.WingSize == 12 and save.Workshop.TopSpeed == 0 and save.Workshop.Glide == 0)
 end)
 if not okAll then
 	fails += 1
