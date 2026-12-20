@@ -202,7 +202,9 @@ function PetsScreen.Build(body, args, api)
 	Kit.textStyle(modeText, "Gold")
 
 	---------------------------------------------------------------------------------------------- grid
-	local gridBottom = if d.Phone then 1 - barH - 0.025 else 1
+	-- Day 25 (a full bag: the bar hid the bottom row's tiles, ui_probe overlaps p38 / p45 / p49): on PC too the grid
+	-- ends above the bar, which still hangs over the panel's edge
+	local gridBottom = (if d.Phone then 1 else barBottom) - barH - 0.025
 	local gridBg = Kit.box(body, "GridBg", { leftW / 2, gridBottom / 2, leftW, gridBottom }, body.ZIndex + 1) -- TSR-05: tiles sit on the panel, no tray
 	local scroll = Kit.scroll(gridBg, { Name = "Grid", Rect = { 0.5, 0.5, 1, 1 } })
 	local gridPx = leftW * d.W - 8
@@ -249,7 +251,7 @@ function PetsScreen.Build(body, args, api)
 		end
 		g.Count(0)
 		return g
-	end)(leftW * d.W, gridBottom * d.H, if d.Phone then 0 else barH * d.H * 0.6) -- the tail lets the last row scroll clear of the bar
+	end)(leftW * d.W, gridBottom * d.H, 0) -- no tail: the grid ends above the bar on every device
 	local empty = Kit.text(gridBg, { Name = "Empty", Text = "No pets yet. Fly and save some!", Rect = { 0.5, 0.6, 0.8, 0.14 }, Stroke = 0.1 })
 	-- Day 5: a big paw over the empty-state line (a child of the label, so it shows and hides with it)
 	UITheme.icon(empty, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.5, 2.4), Position = UDim2.fromScale(0.5, -1.55), ZIndex = empty.ZIndex })
