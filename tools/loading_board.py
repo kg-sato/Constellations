@@ -249,7 +249,7 @@ function draw(now) {
   const fig = flight(c, t, H, W), top = c > P.seconds + .7; // in the end he flies in front of everything
   if (!top) drawFlyer(fig);
   // the logo: wings behind, letters in front; it breathes, the wings beat slowly
-  if (ok('text') && ok('wing')) { const z = __ZOOM__ * H / 1080, inn = cl((c - .05) / .55), pop = back(inn) * (1 + .010 * Math.sin(t * 1.9)), y0 = (.262 - .62 * io(out)) * H;
+  if (ok('text') && ok('wing')) { const z = __ZOOM__ * H / 1080, inn = cl((c - .05) / .55), pop = back(inn) * (1 + .010 * Math.sin(t * 1.9)), y0 = .262 * H; // the name stays to the end (owner, 2026-12-21: "Keep the title screen text there")
     x.save(); x.globalAlpha = cl(inn * 4); x.translate(W / 2, y0 + H * .004 * Math.sin(t * 1.9 + 1)); x.scale(pop, pop);
     const open = back(cl((c - .35) / .6)), beat = (1 - open) * .9 + .055 * Math.sin(t * 2.6);
     for (const m of [1, -1]) { const [wx, wy, ww, wh] = AT.wing; x.save(); x.scale(m, 1); x.translate(__SX__ * z, __SY__ * z); x.rotate(beat); x.scale(.55 + .45 * open, 1); x.drawImage(IM.wing, (wx - __SX__) * z, (wy - __MY__ - __SY__) * z, ww * z, wh * z); x.restore(); }

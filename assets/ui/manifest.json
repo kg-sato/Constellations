@@ -333,5 +333,50 @@
   "file": "art_chest_gold.png",
   "name": "art_chest_gold",
   "use": "Daily Island Chest card, daily: winged gold chest at 512 px, no baked shadow, width/height 1.202."
+ },
+ {
+  "file": "load_sky.png",
+  "name": "load_sky",
+  "use": "Loading screen sky: deep blue to pale horizon, sun glow and rays behind the logo (board v7)."
+ },
+ {
+  "file": "load_bankF.png",
+  "name": "load_bankF",
+  "use": "Loading screen far cloud bank, hazed, foot melts into the haze."
+ },
+ {
+  "file": "load_smallF.png",
+  "name": "load_smallF",
+  "use": "Loading screen small far cloud, hazed."
+ },
+ {
+  "file": "load_midF.png",
+  "name": "load_midF",
+  "use": "Loading screen middle far cloud, hazed."
+ },
+ {
+  "file": "load_mid.png",
+  "name": "load_mid",
+  "use": "Loading screen middle cloud."
+ },
+ {
+  "file": "load_big.png",
+  "name": "load_big",
+  "use": "Loading screen big near cloud."
+ },
+ {
+  "file": "load_near.png",
+  "name": "load_near",
+  "use": "Loading screen out-of-focus cloud that rushes along the bottom edge."
+ },
+ {
+  "file": "load_text.png",
+  "name": "load_text",
+  "use": "Loading screen sculpted name FLY & SAVE PETS! with its ink edge (logo v6)."
+ },
+ {
+  "file": "load_wing.png",
+  "name": "load_wing",
+  "use": "Loading screen logo wing (left one; the right is the same image mirrored)."
  }
 ]
