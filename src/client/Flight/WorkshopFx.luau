@@ -88,7 +88,7 @@ end
 -- a free Mythic Plumage slot for another player's wing (as PetVisualController's takeHighlight)
 local function takePlume(): boolean
 	for i = #plumes, 1, -1 do
-		if plumes[i].Parent == nil then
+		if not plumes[i]:IsDescendantOf(workspace) then -- destroyed, or its wing streamed out
 			table.remove(plumes, i)
 		end
 	end
@@ -205,9 +205,9 @@ function WorkshopFx.Apply(character: Model, wing: Model, fx: { string }, family:
 
 	if on("HaloWake") and root then
 		-- not locked: each ring stays in the world where the flyer passed the Star Ring, grows and fades behind them, in a
-		-- deeper shade of the trail colour (a pale trail read as plain white); the particles end with their life
+		-- deeper shade of the trail colour (a pale trail read as plain white; a grey one stays grey, its hue is a meaningless red); the particles end with their life
 		local h, sat, v = c:ToHSV()
-		local deep = Color3.fromHSV(h, math.min(1, sat * 1.4 + 0.2), v * 0.85)
+		local deep = Color3.fromHSV(h, if sat < 0.1 then sat else math.min(1, sat * 1.4 + 0.2), v * 0.85)
 		local a = att(root, "WsHalo", mid)
 		if T.ring then
 			table.insert(set.ring, { n = 1, e = FXKit.emitter(a, { tex = T.ring, life = NumberRange.new(1), size = FXKit.seqT({ 0, 0.6 * span, 1, 2 * span }),

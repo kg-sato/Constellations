@@ -115,8 +115,8 @@ end
 -- (plot axes): 20 studs out in the plaza on the gate's side, where the mast's crescent, its six bands and the crest all
 -- show beside the trainee; Look = the plot-local point it looks at: to the right of the vent, so the trainee and the
 -- star over them stand in the left third of the screen, clear of the training screen's counter in the top middle.
--- Sign = foot of the upgrade sign against the outside of the front fence beyond the mast, facing the plaza, SignWidth wide.
--- SignReach = how far the sign's Upgrade prompt (the Wing Workshop's door) reaches: its MaxActivationDistance.
+-- Upgrade = where the station's Upgrade prompt hangs, on the plinth beside the vent, and UpgradeReach its reach: all of it
+-- lies inside the station radius of the vent (AtTrainStation).
 WorldConfig.Train = {
 	Rig = Vector3.new(-11.25, 0, -24.8),
 	Spot = Vector3.new(-11.25, 0, -31.2),
@@ -125,17 +125,13 @@ WorldConfig.Train = {
 	Climb = 5.5,
 	Cam = Vector3.new(13, 6, -15),
 	Look = Vector3.new(-16.65, 8.4, -35.9),
-	Sign = Vector3.new(-17.9, 0, -22.65),
-	SignWidth = 5,
-	SignReach = 9,
+	Upgrade = Vector3.new(-15.6, 1.8, -31.2),
+	UpgradeReach = 8,
 }
 
 do -- authored against a 44-stud pen's front edge (z -22): keep every piece the same distance in front of the fence
 	local dz, tr = 22 - WorldConfig.PLOT_SIZE.X / 2, WorldConfig.Train
-	tr.Rig, tr.Spot, tr.Look, tr.Sign = tr.Rig + Vector3.new(0, 0, dz), tr.Spot + Vector3.new(0, 0, dz), tr.Look + Vector3.new(0, 0, dz), tr.Sign + Vector3.new(0, 0, dz)
-	if dz > 0 then -- a smaller pen has no room for the sign beside the mast: it moves across the gate, midway to the post
-		tr.Sign = Vector3.new((WorldConfig.Pen.Gate / 2 + WorldConfig.PLOT_SIZE.X / 2 - 1.4) / 2, tr.Sign.Y, tr.Sign.Z)
-	end
+	tr.Rig, tr.Spot, tr.Look, tr.Upgrade = tr.Rig + Vector3.new(0, 0, dz), tr.Spot + Vector3.new(0, 0, dz), tr.Look + Vector3.new(0, 0, dz), tr.Upgrade + Vector3.new(0, 0, dz)
 end
 
 -- where the player of this plot trains: on the vent in front of the pen, their back to the mast (Train.Turn)
@@ -146,22 +142,11 @@ function WorldConfig.TrainSpot(plotIndex: number): CFrame
 	return CFrame.lookAt(at, Vector3.new(rig.X, at.Y, rig.Z)) * CFrame.Angles(0, math.rad(WorldConfig.Train.Turn), 0)
 end
 
--- the press-E pill of this plot's station sign: WorldBuilder/Plots hangs the Upgrade prompt there (PromptAt, 1.4 over the
--- floor and 0.35 in front of the sign's foot)
-function WorldConfig.TrainSignPrompt(plotIndex: number): Vector3
-	return WorldConfig.PlotCFrame(plotIndex) * (WorldConfig.Train.Sign + Vector3.new(0, WorldConfig.PLOT_TOP_Y + 1.4, -0.35))
-end
-
--- Wing Workshop: is `pos` at this plot's station, where the upgrade beat and the window's live card may start? (Both
--- stand the avatar on the vent and put it back.) On the vent (XZ within the station radius, 5 % stricter like the
--- client's station checks) or anywhere the sign's prompt reaches, +1 stud for a step taken while the window opens: the
--- Day-20 pens put the sign across the gate, 24 studs from the vent.
+-- is `pos` at this plot's station, where the upgrade beat and the window's live card may start? (Both stand the avatar on
+-- the vent and put it back.) XZ within the station radius of the vent, 5 % stricter like the client's station checks.
 function WorldConfig.AtTrainStation(plotIndex: number, pos: Vector3): boolean
-	local function flat(a: Vector3): number
-		return Vector3.new(pos.X - a.X, 0, pos.Z - a.Z).Magnitude
-	end
-	return flat(WorldConfig.TrainSpot(plotIndex).Position) <= WorldConfig.Hub.StationRadius * 0.95
-		or flat(WorldConfig.TrainSignPrompt(plotIndex)) <= WorldConfig.Train.SignReach + 1
+	local d = pos - WorldConfig.TrainSpot(plotIndex).Position
+	return Vector3.new(d.X, 0, d.Z).Magnitude <= WorldConfig.Hub.StationRadius * 0.95
 end
 
 -- the foot of this plot's training mast, turned to face its trainee
@@ -184,7 +169,7 @@ function WorldConfig.PedestalPosition(plotIndex: number, slot: number): Vector3
 	return WorldConfig.PlotCFrame(plotIndex) * Vector3.new(p.U, WorldConfig.PLOT_TOP_Y, p.V)
 end
 
--- Owner banner sign position (back edge of the plot, facing the front).
+-- Under the owner's floating face, name and $/s (back edge of the plot).
 function WorldConfig.BannerPosition(plotIndex: number): Vector3
 	return WorldConfig.PlotCFrame(plotIndex) * Vector3.new(0, WorldConfig.PLOT_TOP_Y, WorldConfig.PLOT_SIZE.X / 2 - 4)
 end

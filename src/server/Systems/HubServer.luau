@@ -1237,8 +1237,9 @@ end
 -- Switches an unlocked Workshop effect off or on again (saved in WorkshopFxOff, which other clients read as an attribute).
 actions.WorkshopFx = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
-	local id, on, w = p and p.Id, p and p.On, data.Workshop
-	if type(on) ~= "boolean" or not table.find(WorkshopConfig.Unlocked(w.WingSize + w.TopSpeed + w.Glide), id) then
+	local id, on, w, cap = p and p.Id, p and p.On, data.Workshop, WorkshopConfig.Cap(data.EquippedWingTier)
+	-- the levels count up to the equipped wing's cap, as WorkshopFx.For counts them
+	if type(on) ~= "boolean" or not table.find(WorkshopConfig.Unlocked(math.min(w.WingSize, cap) + math.min(w.TopSpeed, cap) + math.min(w.Glide, cap)), id) then
 		return fail("Bad request")
 	end
 	data.WorkshopFxOff[id] = if on then nil else true

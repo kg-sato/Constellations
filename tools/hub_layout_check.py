@@ -301,13 +301,13 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
 
     # CHECK 6: the training station's decor stays non-colliding
     plots_txt = PLOTS_LUAU.read_text(encoding="utf-8")
-    i0, i1 = plots_txt.find('local rig = Util.Asset(ctx, "Props", "Workshop")'), plots_txt.find("-- Banner (REF-007)")
+    i0, i1 = plots_txt.find('local rig = Util.Asset(ctx, "Props", "Workshop")'), plots_txt.find("-- the owner's floating face, name")
     if i0 < 0 or i1 < i0:
         results.append(("CHECK 6 [DECOR_COLLIDE]", "WARN", "Plots.luau: the training block's markers moved; this check read nothing."))
     elif re.search(r"Solid\s*=\s*true", plots_txt[i0:i1]):
-        results.append(("CHECK 6 [DECOR_COLLIDE]", "FAIL", "Training rig/sign sets Solid = true; must stay non-colliding."))
+        results.append(("CHECK 6 [DECOR_COLLIDE]", "FAIL", "Training rig sets Solid = true; must stay non-colliding."))
     else:
-        results.append(("CHECK 6 [DECOR_COLLIDE]", "PASS", "Training rigs, rings, and signs remain non-colliding."))
+        results.append(("CHECK 6 [DECOR_COLLIDE]", "PASS", "Training rigs remain non-colliding."))
 
     # CHECK 7: every training spot is clear of the walks and of every other solid, and the spots are far enough apart
     # for the server's StationRadius to tell them apart

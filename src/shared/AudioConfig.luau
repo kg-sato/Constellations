@@ -4,7 +4,7 @@
 -- Id "" = not sourced (AudioController skips it silently). Two-element rule (GDD 6E): impacts list a Body and a
 -- Chime key; AudioController plays both. Group = SoundGroup name. Volume 0..1. Jitter = PlaybackSpeed range for repeats.
 -- Pitch = fixed PlaybackSpeed (a reused asset made distinct), Climb = pentatonic-ish +5.5% per quick repeat (streaks).
--- MaxSeconds = the longest TimeLength we accept (tools/check_sound_lengths.py fails above MaxSeconds + 0.05 s).
+-- MaxSeconds = the longest we accept it to sound, TimeLength / Pitch (tools/check_sound_lengths.py fails above + 0.05 s).
 -- Every pick (creator, name, duration, why) is logged in assets/audio/PICKS.md; only Roblox, ProSoundEffects,
 -- APMOfficial and DistrokidOfficial uploads are used (licence-safe creators).
 
@@ -42,7 +42,7 @@ AudioConfig.Sounds = {
 	-- UI
 	UIClick = { Id = id("15675032796"), Group = "UI", Volume = 0.6, Jitter = J, MaxSeconds = 0.4 },
 	UIOpen = { Id = id("15675059323"), Group = "UI", Volume = 0.5, MaxSeconds = 0.4 },
-	UIClose = { Id = id("15675059323"), Group = "UI", Volume = 0.45, Pitch = 0.82, MaxSeconds = 0.4 },
+	UIClose = { Id = id("15675059323"), Group = "UI", Volume = 0.45, Pitch = 0.82, MaxSeconds = 0.5 },
 	UIError = { Id = id("9119717950"), Group = "UI", Volume = 0.5, Pitch = 0.75, MaxSeconds = 0.45 },
 	Purchase = { Id = id("9126073318"), Group = "UI", Volume = 0.7, Pair = "CoinGain", MaxSeconds = 1.7 },
 	CoinGain = { Id = id("9126076030"), Group = "UI", Volume = 0.5, Pitch = 1.25, Climb = true, MaxSeconds = 1.0 },
@@ -54,7 +54,7 @@ AudioConfig.Sounds = {
 	TimingTick = { Id = id("9119717523"), Group = "SFX", Volume = 0.35, Pitch = 1.35, MaxSeconds = 0.45 },
 	TimingPerfect = { Id = id("9126072453"), Group = "SFX", Volume = 0.8, Pair = "LaunchThump", MaxSeconds = 1.5 },
 	TimingGood = { Id = id("9126076030"), Group = "SFX", Volume = 0.6, Pitch = 0.9, MaxSeconds = 1.0 },
-	TimingMiss = { Id = id("9119718889"), Group = "SFX", Volume = 0.6, Pitch = 0.75, MaxSeconds = 0.65 },
+	TimingMiss = { Id = id("9119718889"), Group = "SFX", Volume = 0.6, Pitch = 0.75, MaxSeconds = 0.8 },
 	LaunchThump = { Id = id("9113551901"), Group = "SFX", Volume = 0.9, MaxSeconds = 1.3 },
 	LaunchWhoosh = { Id = id("9125805579"), Group = "SFX", Volume = 0.8, MaxSeconds = 1.2 },
 	-- flight
@@ -103,16 +103,16 @@ AudioConfig.Sounds = {
 	-- retired jar sounds JarRattle, CorkPop and CorkSqueak
 	CloudCrackle = { Id = id("96749487900186"), Group = "SFX", Volume = 0.5, MaxSeconds = 0.6 },
 	-- Wing Workshop (boards qa/canvas/9-training/v2-02 .. v2-06): the upgrade beats' new sounds and the glide-out's
-	WorkshopForge = { Id = id("9113133643"), Group = "SFX", Volume = 0.45, Pitch = 0.7, Pair = "ForgeWhoomph", MaxSeconds = 1.0 }, -- a low anvil ring...
-	ForgeWhoomph = { Id = id("9120010349"), Group = "SFX", Volume = 0.3, Pitch = 0.75, MaxSeconds = 2.3 }, -- ...over a fire whoomph
+	WorkshopForge = { Id = id("9113133643"), Group = "SFX", Volume = 0.45, Pitch = 0.7, Pair = "ForgeWhoomph", MaxSeconds = 1.1 }, -- a low anvil ring...
+	ForgeWhoomph = { Id = id("9120010349"), Group = "SFX", Volume = 0.3, Pitch = 0.75, MaxSeconds = 3.0 }, -- ...over a fire whoomph
 	WingGrow = { Id = id("9125646918"), Group = "SFX", Volume = 0.5, MaxSeconds = 1.9 },
 	SpeedRush = { Id = id("9126228457"), Group = "SFX", Volume = 0.45, Pitch = 1.15, MaxSeconds = 1.5 },
 	GlideShimmer = { Id = id("9116395089"), Group = "SFX", Volume = 0.45, Pitch = 1.12, MaxSeconds = 3.0 },
-	GlideWind = { Id = id("84516236445575"), Group = "SFX", Volume = 0.3, Pitch = 0.75, Looped = true, MaxSeconds = 4.05 }, -- WindHiss's loop, lower
+	GlideWind = { Id = id("84516236445575"), Group = "SFX", Volume = 0.3, Pitch = 0.75, Looped = true, MaxSeconds = 5.35 }, -- WindHiss's loop, lower
 	-- the five Workshop effects' moments (Flight/WingMotion), quiet: "Fx" .. the WorkshopConfig.Effects id
 	FxFeatherTrail = { Id = id("9118034980"), Group = "SFX", Volume = 0.18, Pitch = 1.25, MaxSeconds = 2.4 },
 	FxFlapBurst = { Id = id("9113702955"), Group = "SFX", Volume = 0.25, Pitch = 1.3, Jitter = J, MaxSeconds = 1.0 },
-	FxWingAura = { Id = id("9116394876"), Group = "SFX", Volume = 0.2, Pitch = 0.75, MaxSeconds = 2.5 },
+	FxWingAura = { Id = id("9116394876"), Group = "SFX", Volume = 0.2, Pitch = 0.75, MaxSeconds = 2.7 },
 	FxHaloWake = { Id = id("9116418035"), Group = "SFX", Volume = 0.18, Pitch = 1.35, MaxSeconds = 3.4 },
 	FxMythicPlumage = { Id = id("9125646705"), Group = "SFX", Volume = 0.2, Pitch = 1.3, MaxSeconds = 2.0 },
 	-- music / ambience (music keys are played only by AudioController's playlists)

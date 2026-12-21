@@ -51,7 +51,7 @@ try:
         studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
         time.sleep(2.5)
         # the pad scene has no state attribute: report whether its LAUNCH! button (a candy button: the text is its Label) is on screen
-        print("pad scene", studio.run(LP + "for _, g in p.PlayerGui:GetDescendants() do if g:IsA('TextLabel') and g.Text == 'LAUNCH!' "
+        print("pad scene", studio.run(LP + "for _, g in p.PlayerGui:GetDescendants() do if g:IsA('TextLabel') and g.Text:upper() == 'LAUNCH!' "
                                       "and g:FindFirstAncestorOfClass('TextButton') and g:FindFirstAncestorOfClass('TextButton').Visible "
                                       "and g.AbsoluteSize.X > 0 then return 'LAUNCH shown' end end "
                                       "return 'no LAUNCH button'", "Client").splitlines()[-1])

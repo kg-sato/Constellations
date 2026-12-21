@@ -1,15 +1,23 @@
 # Next chat: start here (2026-12-21)
 
-Pushed to main: 941b488 (Wing Workshop, the storm-cloud after-fall sequence and the HUD capsule colour).
+Pushed to main: a28650d. Later commits are local; ask before pushing.
+
+The owner's 13 fixes: docs/superpowers/plans/2026-12-21-owner-fixes.md. Rows 1 to 8 and 13 are in the game. Rows 9 to 12 wait
+for the owner's OK on these boards, and nothing of them is built yet:
+- Fall scene and villain: qa/canvas/10-motion-storyboards/v4-01-fall-storm-monster, qa/canvas/1-rescue-loop/v7-villain-storm-monster.
+- Pet reveal: v4-02-reveal-common and v4-03-reveal-legendary in 10-motion-storyboards.
+- Loading screen: qa/canvas/8-loading-screen/v4-key-art (tools/loading_board.py; layers from tools/art/concepts_v4.py).
+- Workshop model: qa/canvas/9-training/v4-workshop-simple.
+
+Owner rules from that day: no feature, sign, circle or line of text that was not asked for; copy the references; test input
+with real clicks (tools/pick_probe.py), not script seams.
 
 Waiting on the owner:
 - Wing Workshop owner items: docs/superpowers/plans/2026-12-19-wing-workshop-closeout.md.
-- Storm-cloud after-fall: watch the v6 sheets (qa/canvas/1-rescue-loop/) and play one landing. Rescue.Seconds is now 43 (it was 39).
 - Pet animations: OK on the 14 storyboards (65e8f05) before any build.
 - Older items: Dev Product IDs are 0, DailyScreen blues, the Shop pet overlap, and reveal pets have no outline.
 
 Known risks to check:
 - Late in long Studio sessions, after effects are switched back on, the server sees the avatar 4-12 s late. Check with real clients.
-- Fixed 2026-12-21: the "PickupClaim OffPath" warning at join. The new player's intro flight starts in the air, and for about 0.35 s the server still saw the avatar at the spawn and refused its first ring; rejects now print their offsets. A tier-12 flight can still draw the warning when the avatar trails by more than 0.35 s (the risk above).
-
-Deferred small items: the close-out file, plus .superpowers/sdd/2026-12-19-wing-workshop/progress.md (local only).
+  The first 1.5 s of a launch are covered since 2026-12-21 (FlightServer TAKEOFF_LAG); a lag that long later in a flight still refuses rings.
+- tools/offer_probe.py is stale: it still looks for the fence sign and the training ring of Day 15. Update it with the new Workshop.

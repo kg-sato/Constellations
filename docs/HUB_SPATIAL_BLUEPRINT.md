@@ -48,7 +48,7 @@ Use this document alongside `References/H_Lobby_UI_Lock/LOCK_GUIDE.md` (`LOBBY-0
 | **Pinch-Gap Ban** | Gap `d` between any two solid structures (or structure and walkway edge) must be `0` studs (flush) OR `>= 10.0` studs. **NEVER `0.5 < d < 10.0`.** | A `1–9` stud gap reads visually like a narrow alley players get caught in or try to squeeze behind (`WingShop`/`DailyChest` had a `2`-stud pinch against the frontage walk). |
 | **No Back-Wall Blocking** | Straight line from each Plot's gate (`X = ±50`, `Z = plot.Z`) to the center spine (`X = 0`, `Z = plot.Z`) must cross **0** solid walls/pillars. | Players walking out of their pen must see and walk straight to the center plaza without detouring around the back of a shrine. |
 | **Accessibility & Sightline** | Station front (`-Z` local) must open onto the walkway/plaza (`dot >= 0.5`), and `StationRadius` (`14`) must cover the adjacent walkway edge. Avoid hiding core first-run stations `> 40` studs straight behind Spawn. | Every interactive station must be obvious on spawn or along the natural spawn-to-plot loop. |
-| **Collision Hygiene** | Decorative props (`TrainRig`, `TrainSign`, lamp posts, banners, planters, holo rings) keep `CanCollide = false`. Only floors, steps, fences, perimeter walls, and load-bearing columns collide. | Prevents bumping into waist-high scenery while steering wide wing rigs. |
+| **Collision Hygiene** | Decorative props (`TrainRig`, lamp posts, banners, planters, holo rings) keep `CanCollide = false`. Only floors, steps, fences, perimeter walls, and load-bearing columns collide. | Prevents bumping into waist-high scenery while steering wide wing rigs. |
 
 ---
 

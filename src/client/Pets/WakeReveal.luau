@@ -64,10 +64,8 @@ local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars
 -- the most of the frame's height a freed pet's burst may fill (PetVFX's cover): 2026-12-20, a Legendary landing 9 studs
 -- from the two-shot's lens threw its fireball and gold stars across the whole frame for half a second
 local COVER = 0.6
--- one caption per story beat (RescueUI.Caption, top centre), on every landing (owner, 2026-12-20)
-local SAY = { pets = "Wild sky pets!", down = "The wind knocks you down!", fell = "The storm clouds fell too!",
-	clue = "Lightning colour shows how rare!", clear = "Swipe the storm away!", saved = "You saved a pet!",
-	home = "The tailwind takes you home!" }
+-- words only where the scene needs an input (owner, 2026-12-21: no text that explains what is on screen)
+local SAY = { clear = "Swipe!" }
 local CRACKLE = { 1, 1, 1.2, 1.2, 1.4, 1.4 } -- CloudCrackle's pitch by tier (StormClouds' own)
 
 -- the rarity a tier stands for
@@ -1296,9 +1294,6 @@ function M.New(env: Env): any
 						wild[i] = m
 					end
 				end
-				if next(wild) ~= nil and t > B.pets + 0.27 and t < B.looms - 0.6 then
-					RescueUI.Caption(SAY.pets) -- late: the caption comes with them
-				end
 				for k = 1, #slots do
 					cue(wildAt + 0.2 + 0.25 * k, function()
 						sfx("PetGreet", { Volume = 0.15, Pitch = 1.2 + 0.1 * k }) -- three soft cheeps
@@ -1320,11 +1315,6 @@ function M.New(env: Env): any
 		{ B.pets, function()
 			env.mark("pets")
 			pose("flight", 0.4)
-		end },
-		{ B.pets + 0.27, function()
-			if next(wild) ~= nil then
-				RescueUI.Caption(SAY.pets)
-			end
 		end },
 		{ B.pets + 0.59, function() -- a wave to the pets (v3-01)
 			if next(wild) ~= nil then
@@ -1386,11 +1376,6 @@ function M.New(env: Env): any
 		{ B.swallow + 0.2, function()
 			closeCloud(3)
 		end },
-		{ B.swallow + 0.35, function()
-			if #slots > 0 then
-				RescueUI.Caption(if #slots == 1 then "The storm stole a pet!" else string.format("The storm stole %d pets!", #slots))
-			end
-		end },
 		{ B.swallow + 0.45, function()
 			sfx("PetGreet", { Volume = 0.15, Pitch = 1.5 }) -- muffled, from inside
 		end },
@@ -1433,9 +1418,6 @@ function M.New(env: Env): any
 		{ B.blow + 0.03, function()
 			sfx("CloudHit", { Volume = 0.6 })
 		end },
-		{ B.blow + 0.2, function()
-			RescueUI.Caption(SAY.down)
-		end },
 		{ B.fall, function()
 			env.mark("fall")
 			if A then
@@ -1473,7 +1455,6 @@ function M.New(env: Env): any
 		end },
 		{ B.crash, function() -- the cut to the crash site: the body drops onto the pile, the clouds after it
 			env.mark("crash")
-			RescueUI.Caption(nil)
 			setMode("drop", 0)
 			pose("flail", 0.15)
 			if A then
@@ -1528,11 +1509,6 @@ function M.New(env: Env): any
 		{ THUDS[3], function()
 			landCloud(3)
 		end },
-		{ THUDS[3] - 0.01, function()
-			if #slots > 0 then
-				RescueUI.Caption(SAY.fell)
-			end
-		end },
 		{ B.sitUp, function()
 			env.mark("sitUp")
 			standAt, turn, turnTo, turnT = Vector3.new(0, land - 0.35, 0), 0, 0, 1
@@ -1565,7 +1541,6 @@ function M.New(env: Env): any
 		end },
 		{ B.clue, function()
 			env.mark("clue")
-			RescueUI.Caption(nil)
 			pose("stand", 0.2)
 			State.WakePose = "hop"
 			hop(KNEEL, 0.4, 0.8)
@@ -1591,11 +1566,6 @@ function M.New(env: Env): any
 		{ B.flares, flare(1) },
 		{ B.flares + 0.33, flare(2) },
 		{ B.flares + 0.67, flare(3) },
-		{ B.flares + 0.1, function()
-			if #slots > 0 then
-				RescueUI.Caption(SAY.clue)
-			end
-		end },
 		{ B.hover, function()
 			env.mark("hover")
 			look(shotPick, if calm then 0 else 0.6)
@@ -1632,7 +1602,6 @@ function M.New(env: Env): any
 		end
 		stormGoal, stormK = 0, 0
 		dazed(false)
-		RescueUI.Caption(nil)
 		for _, k in { "FallWind", "WindLoop", "WindHiss" } do
 			sfx(k, { Stop = true })
 		end
@@ -2134,9 +2103,7 @@ function M.New(env: Env): any
 			State.WakePose = "idle"
 			cue(t + 0.21, function()
 				if not sent then
-					RescueUI.Caption(if maxPicks >= 3 then "All 3 are yours! Free one first!"
-						elseif need >= 2 then "Save two before the wind takes them!"
-						else "Save one before the wind takes them!")
+					RescueUI.Caption(if need >= 2 then "Pick 2 pets!" else "Pick a pet!")
 				end
 			end)
 			sfx("BannerSlam", { Volume = 0.45 })
@@ -2535,9 +2502,6 @@ function M.New(env: Env): any
 			local base = standAt
 			local offerBack = offer.SaveAllOffered == true and offer.Tutorial ~= true and #gone > 0
 			env.mark("whisk")
-			local say = if #gone == 0 then "They come back with you!"
-				elseif #gone == 1 then "The wind takes the other one!"
-				else string.format("The wind takes the other %d!", #gone)
 			local list: { { any } } = {
 				{ 0, function()
 					-- the freed pet's head where it stands and at its spot beside the player (over its hover, if it flies)
@@ -2583,9 +2547,6 @@ function M.New(env: Env): any
 					sfx("WindHiss", { Volume = 0.3 })
 					sfx("Whirl", { Volume = 0.45 })
 				end },
-				{ 0.175, function()
-					RescueUI.Caption(say)
-				end },
 				{ 0.5, function()
 					env.mark("rise")
 					for _, s in away do
@@ -2604,7 +2565,6 @@ function M.New(env: Env): any
 					reaching = true
 				end },
 				{ 1.4, function()
-					RescueUI.Caption(nil)
 					-- the server's window runs from its result; a purchase after it is banked for the next landing
 					local left = (tonumber(PetsConfig.Rescue.CallBack) or 20) - (os.clock() - (resultAt or os.clock())) - 0.5
 					if offerBack and left >= 2 then
@@ -2688,9 +2648,6 @@ function M.New(env: Env): any
 				end
 			end },
 			{ 0.27, function()
-				if hp then
-					RescueUI.Caption(SAY.saved)
-				end
 				sfx("LandingChime", { Volume = 0.35 })
 			end },
 			{ 0.6, function()
@@ -2702,7 +2659,6 @@ function M.New(env: Env): any
 			end },
 			{ 1.05, function()
 				env.mark("money")
-				RescueUI.Caption(nil)
 				local cash = tonumber(rewards.Stardust) or 0
 				if cash > 0 then
 					RescueUI.Run("money", cash)
@@ -2738,7 +2694,6 @@ function M.New(env: Env): any
 		end
 		local skippedHome = canSkip() and env.skipped()
 		skipSign(false)
-		RescueUI.Caption(nil)
 
 		-- the first time in a section: its card, before the way home
 		local bt = payload.Breakthrough
@@ -2769,9 +2724,6 @@ function M.New(env: Env): any
 				sfx("Whirl", { Volume = 0.4, Pitch = 0.8 }) -- warm
 				sfx("WindLoop", { Volume = 0.3 })
 			end },
-			{ 0.12, function()
-				RescueUI.Caption(SAY.home)
-			end },
 			{ 0.18, function()
 				sfx("WingCrystal", { Volume = 0.45 })
 				pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 1.5, "Rare") -- the feathers grow back in a sparkle
@@ -2792,7 +2744,6 @@ function M.New(env: Env): any
 			end },
 			{ 1.1, function()
 				env.mark("wipe")
-				RescueUI.Caption(nil)
 				sfx("Whirl", { Volume = 0.55 })
 				wipeTo(1, 0.5) -- whole at 1.6 s, home (v3-10)
 			end },

@@ -1,6 +1,6 @@
 --!nocheck
 -- sound_lengths (S6 gate, Edit datamodel): creates every AudioConfig sound in a temp folder under SoundService, waits
--- for IsLoaded (10 s for all), compares TimeLength with the key's MaxSeconds (+0.05 s), deletes the folder.
+-- for IsLoaded (10 s for all), compares TimeLength / Pitch with the key's MaxSeconds (+0.05 s), deletes the folder.
 -- Returns "SOUNDS ok=<n> long=<n> failed=<n> empty=<n>" then one line per offender (LONG / FAILED / NOMAX), then
 -- one OK line per key with its measured length (copy those into assets/audio/PICKS.md).
 -- Run: python tools/check_sound_lengths.py (injects the on-disk src/shared/AudioConfig.luau as CONFIG_SRC, no sync
@@ -94,7 +94,7 @@ end
 
 for _, it in items do
 	local s, max, id = it.sound, it.def.MaxSeconds, it.def.Id
-	local len = s.TimeLength
+	local len = s.TimeLength / (it.def.Pitch or 1) -- as heard: a faster PlaybackSpeed is shorter
 	if not s.IsLoaded or len <= 0 then
 		counts.failed += 1
 		table.insert(bad, string.format("FAILED %s %s not loaded in %ds (fetch %s)", it.key, id, TIMEOUT, tostring(status[id])))

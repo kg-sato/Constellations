@@ -625,6 +625,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			end
 			local corePos = pv * Vector3.new(j.art.anchors.Core.X * sx, j.art.anchors.Core.Y * sy, j.art.anchors.Core.Z * sx)
 			j.core.CFrame = CFrame.new(corePos)
+			j.hit.CFrame = pv * CFrame.new(0, mid * sy, 0) -- the tap box rides with its cloud (it stayed at the origin: no real tap ever hit)
 			j.light.Color = col
 			j.light.Brightness = (0.3 + 1.8 * g) * (1 - clear) * form
 			j.light.Range = 5 + 4 * j.hoverK + 3 * j.strain

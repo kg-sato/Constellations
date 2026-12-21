@@ -129,8 +129,8 @@ local SLAB = UITheme.Looks.slab
 function M.Caption(text: string?)
 	local old = el.Caption
 	el.Caption = nil
-	-- one caption on screen whoever asks (2026-12-20: the PC first-run probe read the pick's words twice; that was the
-	-- words' glow copy, TextGlow, but a ribbon left behind would be a real second one): any other that is not leaving goes
+	-- one caption on screen whoever asks (2026-12-20: a ribbon left behind would be a second one): any other that is not
+	-- leaving goes
 	if gui and gui.Parent then
 		for _, c in gui:GetChildren() do
 			if c.Name == "Caption" and c ~= old and not c:GetAttribute("Leaving") then

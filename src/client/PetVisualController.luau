@@ -10,7 +10,7 @@
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
 -- flying species hover, ground species walk and run; the local pet trails the player during flight) and the pen pets from
--- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (Day 10: they walk round the plot, see Pets/PenWalk; rarity glow ring).
+-- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (Day 10: they walk round the plot, see Pets/PenWalk).
 -- Day 10: legs, gaits, sitting, flying and the wake-up poses are Pets/PetGait; every rig has an Actor (rig.gait).
 -- All pet parts are anchored and moved with one workspace:BulkMoveTo per frame inside a PerfStats-wrapped Heartbeat.
 -- Day 7: StepReveal(dt) lets CutsceneClient step the reveal pets from its render step while a reveal plays (same frame
@@ -72,7 +72,7 @@ type Follower = {
 	conns: { RBXScriptConnection },
 }
 type Display = {
-	rig: Rig, ring: BasePart?, plot: number, walk: PenWalk.Walk,
+	rig: Rig, plot: number, walk: PenWalk.Walk,
 	frame: CFrame, -- plot-local to world, on the slab
 	alt: number, -- flying height
 	last: number, n: number, walked: number,
@@ -1371,9 +1371,6 @@ local function clearDisplay(ped: BasePart)
 		d.rig.style:Destroy()
 	end
 	d.rig.model:Destroy()
-	if d.ring then
-		d.ring:Destroy()
-	end
 	local sign = ped:FindFirstChild("Sign")
 	if sign and sign:IsA("BillboardGui") then
 		sign.Adornee = nil
@@ -1415,21 +1412,6 @@ local function refreshPedestal(ped: BasePart)
 	model.Parent = pedFolder
 	local boxCF, ext = model:GetBoundingBox()
 	ped:SetAttribute("ShownTop", boxCF.Y + ext.Y / 2 - pos.Y) -- client-local: WorldBillboards lifts the sign over it
-	local ringD = 0.9 * math.max(ext.X, ext.Z)
-	local ring = Instance.new("Part")
-	ring.Name = "RarityRing"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.12, ringD, ringD)
-	ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.07, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	ring.Material = Enum.Material.Neon
-	ring.Color = PetsConfig.Rarities[rarity].Color
-	ring.Transparency = 0.6
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.CanQuery = false
-	ring.CanTouch = false
-	ring.CastShadow = false
-	ring.Parent = pedFolder
 	local rank = tonumber(PetsConfig.Rarities[rarity].Tier) or 1
 	if rank >= 3 then -- Day 4: Rare and up shed rising sparkles in the rarity colour, more with each rank
 		local sp = Instance.new("ParticleEmitter")
@@ -1441,11 +1423,10 @@ local function refreshPedestal(ped: BasePart)
 		sp.Rate = (rank - 2) * 2.5
 		sp.Lifetime = NumberRange.new(1.2, 2)
 		sp.Speed = NumberRange.new(1.5, 3)
-		sp.EmissionDirection = Enum.NormalId.Right -- the ring is a cylinder on its side: its +X is world up
 		sp.SpreadAngle = Vector2.new(25, 25)
 		sp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45 * math.sqrt(scale)), NumberSequenceKeypoint.new(1, 0) })
 		sp.Transparency = NumberSequence.new(0.1, 1)
-		sp.Parent = ring
+		sp.Parent = model.PrimaryPart
 	end
 	local rig = makeRig(model)
 	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
@@ -1455,7 +1436,7 @@ local function refreshPedestal(ped: BasePart)
 	local walk = PenWalk.New(plot, slot, species, math.max(ext.X, ext.Z) / 2, PetGait.Speed(a, false), PetGait.Speed(a, true))
 	PenWalk.At(walk, workspace:GetServerTimeNow())
 	local d: Display = {
-		rig = rig, ring = ring, plot = plot, walk = walk, frame = frame,
+		rig = rig, plot = plot, walk = walk, frame = frame,
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
 		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
 		dist = math.huge, near = false, turnBy = 0, ped = ped,
@@ -1714,11 +1695,6 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	local cf = d.frame * CFrame.new(d.x, y, d.z) * CFrame.Angles(0, d.yaw, 0)
 	local body = PetGait.Step(a, dt, now, if lod < 2 then st else nil)
 	poseRig(rig, cf, body * off, lod >= 2)
-	if d.ring then
-		local n = #moveParts + 1
-		moveParts[n] = d.ring
-		moveCFs[n] = d.frame * CFrame.new(d.x, (if y < 0.6 then math.min(y, 0.5) else 0) + 0.07, d.z) * CFrame.Angles(0, 0, math.pi / 2)
-	end
 end
 
 -- Day 16: while its owner trains, a pen pet standing between the low training camera and the pinwheel (WorldConfig.Train)
@@ -1735,9 +1711,6 @@ local function ghostPen(d: Display)
 		local alpha = if on then 1 else 0
 		for _, p in d.rig.parts do
 			p.LocalTransparencyModifier = alpha
-		end
-		if d.ring then
-			d.ring.LocalTransparencyModifier = alpha
 		end
 		d.ped:SetAttribute("Ghost", on)
 	end

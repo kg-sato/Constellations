@@ -348,7 +348,7 @@ end
 
 function Kit.text(parent, o)
 	o = o or {}
-	local l = UITheme.label(parent, { Name = o.Name or "Text", Text = o.Text or "", Color = o.Color, XAlign = o.XAlign, ZIndex = o.ZIndex or (parent.ZIndex + 2), Stroke = o.Stroke or 0.1, MaxText = o.MaxText })
+	local l = UITheme.label(parent, { Name = o.Name or "Text", Text = o.Text or "", Color = o.Color, XAlign = o.XAlign, ZIndex = o.ZIndex or (parent.ZIndex + 2), Stroke = o.Stroke or 0.1, MaxText = o.MaxText, Body = o.Body, Caps = o.Caps })
 	if o.Rect then
 		Kit.place(l, o.Rect[1], o.Rect[2], o.Rect[3], o.Rect[4])
 	end
@@ -1196,6 +1196,9 @@ function Kit.textStyle(label, style)
 		UITheme.stroke(label, 0.1, s[2])
 	end
 	label:SetAttribute("TextStyle", style)
+	if style == "Tag" or style == "Sub" then -- "Power", "Gems", "Lv. 14"
+		label.Font = UITheme.Body
+	end
 	return label
 end
 
@@ -1361,7 +1364,7 @@ function Kit.tsrPill(parent, o)
 	UITheme.corner(p, o.Corner or 0.5)
 	UITheme.outline(p, { LightAlpha = 0, Share = 0.0026, Min = 1.5 })
 	if o.Text then
-		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.84, 0.72), ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.1 })
+		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.84, 0.72), ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.1, Body = "words", Caps = o.Caps })
 	end
 	Kit.tsrPillPaint(p, o.Kind, o.Color)
 	return p

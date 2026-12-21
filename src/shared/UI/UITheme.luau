@@ -21,8 +21,11 @@ local UITheme = {}
 -- miss (HUDController's QAPress seam). Weak keys: destroyed buttons drop out. nil on live servers.
 UITheme.QAActions = if game:GetService("RunService"):IsStudio() then setmetatable({}, { __mode = "k" }) else nil
 
+-- Tap Simulator REBORN's two fonts (TSR-02, TSR-05; owner, 2026-12-21): Fredoka for titles, names and numbers;
+-- Montserrat Black for the words on buttons and tags and for the small lines (stat names, descriptions)
 UITheme.Font = Enum.Font.FredokaOne
-UITheme.FontFallback = Enum.Font.GothamBlack
+UITheme.Body = Enum.Font.MontserratBlack
+local BODY = { Sub = true, Info = true, Desc = true, Line = true, Line2 = true, Note = true, Hint = true, Does = true, Body = true, Empty = true, Teaser = true, SkipHint = true, TapToContinue = true } -- small lines, by label name
 
 local hex = Color3.fromHex
 UITheme.Colors = {
@@ -174,10 +177,10 @@ end
 -- Contextual (a glyph outline).
 -- Day 20 (owner: "The black outline for text is so thick its hard to read and loks clunky"): a ScaledSize text outline
 -- is a share of the label's BOX, so a tall box drew a heavy outline round small glyphs. A text outline is now a pixel
--- width from the glyph height (TextBounds): about 2 px on 20 px text, 3 px on 45 px titles, never over 5 px, as on
--- Tap Simulator REBORN. `thickness` only weighs it (0.08, the old default, = 1; heavier titles pass more). The stroke
+-- width from the glyph height (TextBounds). 2026-12-21: thinner, as measured on TSR-05 at 1080p: 2.7 px round the 85 px
+-- "Pets", 3 px round "Equip Best", 2 px round a pet's name (ours drew 4.5 px round the title). `thickness` only weighs it (0.08, the old default, = 1; heavier titles pass more). The stroke
 -- carries the attribute TextOutline, which UIValidate accepts as a pixel stroke.
-local TEXT_OUTLINE_K, TEXT_OUTLINE_MAX = 0.045, 5
+local TEXT_OUTLINE_K, TEXT_OUTLINE_MAX = 0.025, 5
 local function textOutline(gui, s, weight)
 	s.StrokeSizingMode = Enum.StrokeSizingMode.FixedSize
 	s:SetAttribute("TextOutline", true)
@@ -186,110 +189,55 @@ local function textOutline(gui, s, weight)
 		if h <= 0 then
 			h = gui.AbsoluteSize.Y * 0.8
 		end
-		s.Thickness = math.clamp((1 + h * TEXT_OUTLINE_K) * weight, 1, TEXT_OUTLINE_MAX)
+		s.Thickness = math.clamp((0.8 + h * TEXT_OUTLINE_K) * weight, 1, TEXT_OUTLINE_MAX)
 	end
 	gui:GetPropertyChangedSignal("TextBounds"):Connect(fit)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 end
--- Day 25 (owner, 2026-12-19: "The TSR text have a subtle glow to them to make them look more refined"): TSR-02's titles
--- sit in a soft dark halo outside the outline (measured on the banner title: the backdrop at 0.34 of its light 2 px out,
--- 0.40 at 10 px, 0.67 at 20 px), a card's smaller title in a lighter one (0.56 next to it, ~0.75 beyond), and small words
--- in none. Roblox has no blur on text and draws only a label's FIRST text stroke (spike 2026-12-19: a second UIStroke
--- on one TextLabel never shows, whatever its order or ZIndex), so each halo band is a copy of the label one ZIndex behind
--- it: see-through letters and one wide stroke. The label's own letters and outline cover the copy's, so the band shows
--- only outside them. Words from 16 px get one narrow band (3-6 px, like TSR's card titles), small words none; a label in
--- a list or grid layout gets none (a copy would take a slot). A stroke has a hard edge and bulges round each letter,
--- so wide bands never read as TSR's blur: two bands 22-24 px wide drew lumpy dark rings round titles, buttons and tiles
--- (v3 runs 7 and 9, 2026-12-19). The copies carry TextGlow (UIValidate), follow the label's text, box, turn, show/hide
--- and fades and the outline's colour, on/off and fade, and go with the label or its outline.
--- { share of the halo width, transparency }: the band keeps 0.6 of the light behind it
-local GLOW = { { 1, 0.6 } }
-local GLOW_KEEP = { UITextSizeConstraint = true, UIPadding = true, UIAspectRatioConstraint = true, UISizeConstraint = true }
-local GLOW_PROPS = { "Text", "RichText", "FontFace", "TextScaled", "TextSize", "TextWrapped", "TextXAlignment", "TextYAlignment", "LineHeight", "MaxVisibleGraphemes", "AnchorPoint", "Position", "Size", "Rotation", "Visible", "AutomaticSize" }
-local function textGlow(gui, s)
-	local copies = {}
-	local function sync()
-		local parent = gui.Parent
-		local tb = gui.TextBounds
-		-- the letter size from both sides of the text block, so wrapped lines do not read as one tall title
-		local px = math.sqrt(tb.X * tb.Y / (0.66 * math.max(#gui.ContentText, 1)))
-		local on = px >= 16 and s.Enabled and s.Parent == gui and parent ~= nil and gui:FindFirstAncestorOfClass("ScreenGui") ~= nil
-			and parent:FindFirstChildWhichIsA("UIGridStyleLayout") == nil
-		local w = math.clamp(0.12 * px, 3, 6)
-		local fade = (1 - gui.TextTransparency) * (1 - s.Transparency)
-		for i = 1, #GLOW do
-			local spec = if on then GLOW[i] else nil
-			local c = copies[i]
-			if spec and not c then
-				c = gui:Clone()
-				if not c then -- not Archivable
-					return
-				end
-				for _, k in c:GetChildren() do
-					if not GLOW_KEEP[k.ClassName] then
-						k:Destroy()
-					end
-				end
-				for k in c:GetAttributes() do
-					if k ~= "AnchorReason" and k ~= "Bleed" then -- UIValidate and ui_probe read those two
-						c:SetAttribute(k, nil)
-					end
-				end
-				c.Name = gui.Name .. "Glow"
-				c:SetAttribute("TextGlow", true)
-				c.BackgroundTransparency = 1
-				local g = Instance.new("UIStroke")
-				g.StrokeSizingMode = Enum.StrokeSizingMode.FixedSize
-				g.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-				g.LineJoinMode = Enum.LineJoinMode.Round
-				g:SetAttribute("TextGlow", true)
-				g.Parent = c
-				c:GetPropertyChangedSignal("TextTransparency"):Connect(function()
-					if c.TextTransparency ~= 1 then -- a fade that walks every label must not show the copy's letters
-						c.TextTransparency = 1
-					end
-				end)
-				copies[i] = c
-			end
-			if c then
-				if spec then
-					for _, prop in GLOW_PROPS do
-						c[prop] = gui[prop]
-					end
-					c.ZIndex = gui.ZIndex - 1
-					c.TextTransparency = 1
-					local g = c:FindFirstChildOfClass("UIStroke")
-					g.Thickness = s.Thickness + w * spec[1]
-					g.Transparency = 1 - (1 - spec[2]) * fade
-					g.Color = s.Color:Lerp(Color3.new(), 0.5)
-					c.Parent = parent
-				else
-					c.Parent = nil
-				end
-			end
+-- TSR writes "Equip Best", not "EQUIP BEST" (owner, 2026-12-21: follow Tap Simulator REBORN's text). Words in capitals
+-- become Title Case; markup, numbers ("1.2K") and the short forms below stay.
+local SHORT = { VIP = true, OK = true, XP = true, II = true, III = true, IV = true, VI = true, VII = true, VIII = true, IX = true, WASD = true, AFK = true, FPS = true, VFX = true, UI = true, PC = true }
+local function caseWord(w)
+	return if SHORT[w] then w else string.sub(w, 1, 1) .. string.lower(string.sub(w, 2))
+end
+function UITheme.case(text)
+	if not string.find(text, "%u%u") then
+		return text
+	end
+	local out, i = {}, 1
+	while i <= #text do
+		local a, b = string.find(text, "<[^>]*>", i)
+		table.insert(out, (string.gsub(string.sub(text, i, (a or #text + 1) - 1), "%f[%w]%u[%u']+%f[^%w']", caseWord)))
+		if not a then
+			break
+		end
+		table.insert(out, string.sub(text, a, b))
+		i = b + 1
+	end
+	return table.concat(out)
+end
+-- TSR-05's glow behind a window's title: one soft blob in the title's own colour (measured: 0.45 in the middle, 0.23 at the
+-- word's end, gone 0.55 of the letters' height further). UIShadow blurs a box, so the box hugs the words.
+function UITheme.titleGlow(label, color)
+	local g = UITheme.frame(label, { Name = "Glow", Transparency = 1, ZIndex = label.ZIndex - 1 })
+	UITheme.corner(g, 0.5)
+	local sh = Instance.new("UIShadow")
+	sh.Color, sh.Transparency, sh.Offset = color, 0.3, UDim2.new()
+	sh.Parent = g
+	local function fit()
+		local box, tb = label.AbsoluteSize, label.TextBounds
+		if box.X > 0 and box.Y > 0 and tb.X > 0 then
+			local w, h = tb.X / box.X, tb.Y / box.Y
+			g.Size = UDim2.fromScale(w * 0.96, h * 0.5)
+			g.Position = UDim2.fromScale(if label.TextXAlignment == Enum.TextXAlignment.Left then w / 2 else 0.5, 0.52)
+			sh.BlurRadius = UDim.new(0, tb.Y * 0.5)
 		end
 	end
-	for _, prop in GLOW_PROPS do
-		gui:GetPropertyChangedSignal(prop):Connect(sync)
-	end
-	for _, prop in { "TextBounds", "TextTransparency", "ZIndex" } do
-		gui:GetPropertyChangedSignal(prop):Connect(sync)
-	end
-	gui.AncestryChanged:Connect(sync)
-	for _, prop in { "Enabled", "Color", "Transparency", "Thickness" } do
-		s:GetPropertyChangedSignal(prop):Connect(sync)
-	end
-	s.AncestryChanged:Connect(sync)
-	local function drop()
-		for _, c in copies do
-			c:Destroy()
-		end
-		table.clear(copies)
-	end
-	s.Destroying:Connect(drop)
-	gui.Destroying:Connect(drop)
-	task.defer(sync)
+	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return g
 end
 function UITheme.stroke(gui, thickness, color, mode)
 	local s = Instance.new("UIStroke")
@@ -306,12 +254,9 @@ function UITheme.stroke(gui, thickness, color, mode)
 		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	end
 	if isText and s.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
-		textOutline(gui, s, math.clamp((thickness or 0.08) / 0.08, 0.5, 1.6))
+		textOutline(gui, s, math.clamp((thickness or 0.08) / 0.08, 0.5, 1.2))
 	end
 	s.Parent = gui
-	if isText and s.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
-		textGlow(gui, s)
-	end
 	return s
 end
 
@@ -514,8 +459,9 @@ function UITheme.frame(parent, o)
 	return f
 end
 
--- FredokaOne label with black outline. o: Name, Text, Size, Position, Color, Stroke (thickness), Font, ZIndex,
--- XAlign, LayoutOrder, Min/Max text size
+-- a label with one outline. o: Name, Text, Size, Position, Color, Stroke (thickness), Font, ZIndex, XAlign, LayoutOrder,
+-- Min/Max text size, Body (true = Montserrat; "words" = Montserrat while it holds a word, Fredoka for a price), Caps
+-- (true = capitals stay: TSR's "SALE!" tags)
 function UITheme.label(parent, o)
 	o = o or {}
 	local l = Instance.new("TextLabel")
@@ -528,9 +474,28 @@ function UITheme.label(parent, o)
 	l.Position = o.Position or UDim2.fromScale(0.5, 0.5)
 	l.BackgroundTransparency = 1
 	l.Font = o.Font or UITheme.Font
+	if o.Body == true or (o.Body == nil and not o.Font and BODY[o.Name or ""]) then
+		l.Font = UITheme.Body
+	end
 	l.TextWrapped = true -- set before TextScaled (TextWrapped=false after TextScaled disables scaling)
 	l.TextScaled = true
 	l.Text = o.Text or ""
+	local function words()
+		local t = if o.Caps then l.Text else UITheme.case(l.Text)
+		if t ~= l.Text then
+			l.Text = t
+			return -- its own change signal comes back here
+		end
+		if o.Body == "words" then
+			if string.find(string.gsub(t, "<[^>]*>", ""), "%a%a%a") then
+				l.Font = UITheme.Body
+			else
+				l.Font = UITheme.Font
+			end
+		end
+	end
+	l:GetPropertyChangedSignal("Text"):Connect(words)
+	words()
 	l.TextColor3 = o.Color or UITheme.Colors.White
 	l.TextXAlignment = o.XAlign or Enum.TextXAlignment.Center
 	l.TextYAlignment = Enum.TextYAlignment.Center
@@ -754,7 +719,7 @@ function UITheme.candyButton(parent, o)
 		UITheme.gloss(b, 0.22)
 	end
 	-- the label sits in the middle of the face (the top 84 %), not of the whole button
-	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
+	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1, Body = "words" })
 	if tsr then
 		UITheme.tsrPaint(b, o.Kind or "Lime")
 	end
@@ -1381,7 +1346,7 @@ function UITheme.pill(parent, o)
 		UITheme.gloss(p, o.Gloss or 0.18)
 	end
 	if o.Text then
-		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.86, 0.72), Color = o.TextColor, ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.09 })
+		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.86, 0.72), Color = o.TextColor, ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.09, Body = "words", Caps = o.Caps })
 	end
 	return p
 end
@@ -1465,7 +1430,7 @@ function UITheme.ribbon(parent, o)
 	UITheme.corner(r, o.Corner or 0.3)
 	UITheme.stroke(r, o.Stroke or 0.07, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.tile(r, UITheme.Images.Stripes, 0.12, 0.5, r.ZIndex)
-	local l = UITheme.label(r, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.9, 0.74), ZIndex = r.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
+	local l = UITheme.label(r, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.9, 0.74), ZIndex = r.ZIndex + 2, Stroke = o.TextStroke or 0.1, Body = "words", Caps = true })
 	return r, l, g
 end
 
@@ -1556,47 +1521,6 @@ function UITheme.floatUp(parent, o)
 		l:Destroy()
 	end)
 	return l
-end
-
--- Day 5: sticker drop shadow under a big label: a dark copy right behind it, a little lower. It follows the label's
--- text, place, size and fade by itself. o: Offset (share of the label's height, default 0.09), Color, Alpha
-function UITheme.shadowText(label, o)
-	o = o or {}
-	local sh = label:Clone()
-	for _, c in sh:GetChildren() do
-		if c:IsA("UIGradient") then
-			c:Destroy()
-		end
-	end
-	sh.Name = label.Name .. "Shadow"
-	sh.ZIndex = label.ZIndex - 1
-	sh.TextColor3 = o.Color or UITheme.Colors.Ink
-	local st = sh:FindFirstChildOfClass("UIStroke")
-	if st then
-		st.Color = o.Color or UITheme.Colors.Ink
-	end
-	local off, alpha = o.Offset or 0.09, o.Alpha or 0.25
-	local own = label:FindFirstChildOfClass("UIStroke")
-	local function sync()
-		sh.Text = label.Text
-		sh.Size = label.Size
-		sh.Position = label.Position + UDim2.fromScale(0, off * label.Size.Y.Scale)
-		sh.Rotation = label.Rotation
-		sh.Visible = label.Visible
-		sh.TextTransparency = 1 - (1 - label.TextTransparency) * (1 - alpha)
-		if st then
-			st.Transparency = 1 - (1 - (if own then own.Transparency else 0)) * (1 - alpha)
-		end
-	end
-	for _, prop in { "Text", "Size", "Position", "Rotation", "Visible", "TextTransparency" } do
-		label:GetPropertyChangedSignal(prop):Connect(sync)
-	end
-	if own then
-		own:GetPropertyChangedSignal("Transparency"):Connect(sync)
-	end
-	sync()
-	sh.Parent = label.Parent
-	return sh
 end
 
 -- Day 5: a white highlight that sweeps across a button now and then (the main button of a screen only). One looping
@@ -1767,7 +1691,7 @@ end
 
 -- Day 20 (owner: "Yes, follow TSR"): Tap Simulator REBORN's title and number text, a top-to-bottom gradient inside a
 -- dark outline. The label keeps its stroke and turns ink; a copy on top (child "Fill", same text, no stroke) carries the
--- gradient, so the outline is never tinted by it. Call it after UITheme.shadowText (the shadow must not copy the fill).
+-- gradient, so the outline is never tinted by it.
 UITheme.GradText = {
 	Cyan = { Color3.fromRGB(150, 247, 255), Color3.fromRGB(40, 150, 255) },
 	Gold = { Color3.fromRGB(255, 246, 150), Color3.fromRGB(255, 168, 28) },
@@ -1776,7 +1700,7 @@ UITheme.GradText = {
 	White = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 218, 245) },
 	-- Day 24: TSR-05's "Pets" title, #0EE2F1 over #15C2F6 across the glyphs (the box is taller than they are, so the ends
 	-- are pushed out to land those colours on the letters)
-	Title = { Color3.fromRGB(12, 237, 239), Color3.fromRGB(23, 183, 248) },
+	Title = { Color3.fromRGB(12, 237, 239), Color3.fromRGB(26, 145, 255) },
 }
 function UITheme.gradText(label, pair)
 	pair = if type(pair) == "string" then UITheme.GradText[pair] else pair

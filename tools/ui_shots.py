@@ -7,8 +7,8 @@ step = <Screen>[@<scroll 0..1>]        open the window (Shop, Wings, Pets, Index
      | summary:<boosts|plain|break>    the rewards card with that content (QASummary seam)
      | hud                             nothing open
      | server:<file> / client:<file>   run that luau file there and print what it returns (no picture)
---wing = TestWing seam, --luau = a file run on the server first (fill a profile)."""
-import argparse, os, pathlib, sys, time  # noqa: E401
+--old = start from an old save (TestOldSave seam), so no intro flight. --wing = TestWing seam, --luau = a file run on the server first (fill a profile)."""
+import argparse, json, os, pathlib, sys, time  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E401
 
@@ -76,10 +76,14 @@ def main():
     ap.add_argument("--dev", default="pc_16x9")
     ap.add_argument("--wing")
     ap.add_argument("--luau")
+    ap.add_argument("--old", action="store_true")
     a = ap.parse_args()
     out = ROOT / "qa" / a.out
     out.mkdir(parents=True, exist_ok=True)
     shots = []
+    if a.old:
+        old = {"WingPower": 100000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 400000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(old))}) return 1", "Edit")
     print("play", studio.call("start_stop_play", {"is_start": True})[-40:])
     try:
         for _ in range(30):
@@ -114,6 +118,8 @@ def main():
     finally:
         studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1', "Client")
         print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
+        if a.old:
+            print(studio.run("local S = game:GetService('ServerStorage') S:SetAttribute('TestOldSave', nil) return 'seed ' .. tostring(S:GetAttribute('TestOldSave'))", "Edit")[-20:])
     for f in shots:
         print(f.relative_to(ROOT), f.exists())
 

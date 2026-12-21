@@ -4,7 +4,7 @@
   python tools/studio.py sync [filter ...]                         push src/ into the open place (Edit), see MAP below
   python tools/studio.py call <tool> '<json>'                      any Studio MCP tool (save_place, screen_capture, ...)
 src mapping (Rojo-like): *.server.luau -> Script, *.client.luau -> LocalScript, other *.luau -> ModuleScript, folders -> Folder."""
-import json, os, subprocess, sys, tempfile, pathlib, time
+import hashlib, json, os, re, subprocess, sys, tempfile, pathlib, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]           # Games/Constellation (this repo)
 LIVE = pathlib.Path(r"C:\Users\kgsat\Documents\Roblox\tools\studio_live.py")
@@ -98,8 +98,23 @@ local function put(p, name, cls, src)
 end'''
 
 
+def studio_hashes():
+    """Md5 of every script's source in Studio by full name, so sync sends only what differs (a full send took 55 s)"""
+    out = run("""local E, out = game:GetService('EncodingService'), {}
+for _, svc in { 'ReplicatedStorage', 'ServerScriptService', 'StarterPlayer', 'ReplicatedFirst', 'ServerStorage' } do
+  for _, s in game:GetService(svc):GetDescendants() do
+    if s:IsA('LuaSourceContainer') then
+      table.insert(out, 'MD5 ' .. (string.gsub(E:ComputeStringHash(s.Source, Enum.HashAlgorithm.Md5), '.', function(c) return string.format('%02x', string.byte(c)) end)) .. ' ' .. s.ClassName .. ' ' .. s:GetFullName())
+    end
+  end
+end
+return table.concat(out, '\\n')""")
+    return {m[3].strip(): (m[1], m[2]) for m in re.finditer(r"MD5 (\w{32}) (\w+) (.+)", out)}
+
+
 def sync(filters):
     src = ROOT / "src"
+    have, same = studio_hashes(), 0
     batch, size, results = [], 0, []
 
     def flush():
@@ -122,6 +137,10 @@ def sync(filters):
             body = f.read_text(encoding="utf-8").replace("\r\n", "\n")
             name, cls = kind(rel[-1])
             folders = ([fname] if fname else []) + list(rel[:-1])
+            full = ".".join([parent] + folders + [name])
+            if have.get(full) == (hashlib.md5(body.encode()).hexdigest(), cls):
+                same += 1
+                continue
             luau_list = "{" + ", ".join(json.dumps(x) for x in folders) + "}"  # Luau table, not a JSON array
             batch.append(f"do local p = path({json.dumps(parent)}, {luau_list})\n"
                          f"local s = put(p, {json.dumps(name)}, {json.dumps(cls)}, {lstr(body)})\n"
@@ -130,7 +149,7 @@ def sync(filters):
             if size > 300_000:
                 flush()
     flush()
-    return "\n".join(results)
+    return "\n".join(results + [f"{same} scripts already the same"])
 
 
 if __name__ == "__main__":

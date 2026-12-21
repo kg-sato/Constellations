@@ -195,7 +195,6 @@ local function build(b)
 
 	words(card, "Line1", b.Line1, { 0.585, 0.2, 0.6, 0.2 }, CREAM, 16)
 	local name = words(card, "Line2", b.Line2, { 0.585, 0.5, 0.74, 0.34 }, b.Line2Pair or CREAM, 16, 0.12)
-	UITheme.shadowText(name, { Offset = 0.06, Alpha = 0.35 })
 	local odds = words(card, "Line3", b.Line3 or "", { 0.585, 0.81, 0.6, 0.25 }, CREAM, 16)
 
 	local tag = nil

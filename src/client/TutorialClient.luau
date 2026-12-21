@@ -37,7 +37,6 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
-local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 
 local Tutorial = {}
 -- Day 8 (Flight/FXKit): textures for the guide once uploaded (nil = the plain Day 3 beams, as before)
@@ -63,7 +62,7 @@ local Cine = piece("TutorialCine") -- nil = no letterbox, chapter card or hub to
 local HUB = WorldConfig.Hub
 -- Day 21 (owner: "No arrows or guide. i just want the first cutscene and for the players to begin from there"): no
 -- steps, banner, beams, hub tour, steering hint or SKIP, and no hidden HUD buttons; only the intro flight's letterbox
--- and chapter card stay. The step code below is kept but never runs while this is true.
+-- stays (2026-12-21: its title card is gone too, it told the player nothing). The step code below is kept but never runs while this is true.
 local NO_GUIDE = true
 local LAST_STEP = 5 -- Day 17: the Overdrive step (6) is gone; the first wings finish the tutorial
 local REVEAL_STEP = 5 -- secondary chrome comes back with the first upgrade
@@ -74,9 +73,8 @@ local ARRIVED = 9 -- studs: the path beam hides once the player stands at the ta
 local GOLD = Color3.fromRGB(255, 214, 90)
 local HINT_RINGS = 2 -- the intro's steering hint hides after this many rings
 local HINT_SECONDS = 7 -- or after this long in the air
--- Day 19, seconds into the intro flight: the chapter card comes up (the loading screen has thinned out by then), stays,
--- and the steering hint follows it
-local INTRO_CARD_AT, INTRO_CARD_SECONDS, INTRO_HINT_AT = 0.9, 1.8, 3
+-- Day 19, seconds into the intro flight: the letterbox bars leave (and the steering hint would come in)
+local INTRO_HINT_AT = 3
 -- Day 19, the hub tour: the banner waits this long for it after the first chance, every gate must stay open this long
 -- before it starts, and it is dropped for the session this long after the first chance (a player who keeps moving)
 local TOUR_GRACE, TOUR_CALM, TOUR_WINDOW = 1, 0.75, 12
@@ -492,27 +490,21 @@ local function penButton()
 	local sg = pg and pg:FindFirstChild("Screens")
 	local b = sg and sg:FindFirstChild("Pen", true)
 	local l = b and b:IsA("GuiButton") and b.Visible and b:FindFirstChild("Label")
-	return if l and l:IsA("TextLabel") and (l.Text == "PLACE IN PEN" or l.Text == "SWAP INTO PEN") then b else nil
+	return if l and l:IsA("TextLabel") and (l.Text == "Place In Pen" or l.Text == "Swap Into Pen") then b else nil
 end
 
 -- Day 19, the intro flight's opening (an overlay: FlightClient flies the flight as before): letterbox bars at take-off,
--- the chapter card at INTRO_CARD_AT, the steering hint from INTRO_HINT_AT. introToken guards the delayed steps.
+-- the steering hint from INTRO_HINT_AT. introToken guards the delayed steps.
 local introToken = 0
 local introOn = false -- the bars are in
-local hintOpen = true -- false while the chapter card still has the screen
+local hintOpen = true -- false while the bars still have the screen
 
 local function introFlying()
 	local run = State and State.Run
 	return State ~= nil and State.FlightState == "Flying" and type(run) == "table" and run.Intro == true
 end
 
--- "FIRST FLIGHT  ·  BREEZE VALLEY" (the first section's name from ZonesConfig)
-local function chapter()
-	local zone = ZonesConfig.Get(1)
-	return "FIRST FLIGHT  ·  " .. string.upper(tostring((zone and zone.Name) or "Breeze Valley"))
-end
-
--- bars and card away, the hint free again; safe to call at any time
+-- bars away, the hint free again; safe to call at any time
 local function endIntro()
 	introToken += 1
 	hintOpen = true
@@ -520,7 +512,6 @@ local function endIntro()
 		introOn = false
 		if Cine then
 			pcall(Cine.Bars, false)
-			pcall(Cine.Title, nil)
 		end
 	end
 end
@@ -533,15 +524,10 @@ local function beginIntro()
 	local tok = introToken
 	introOn, hintOpen = true, false
 	pcall(Cine.Bars, true)
-	task.delay(INTRO_CARD_AT, function()
-		if introToken == tok and introFlying() and Cine then
-			pcall(Cine.Title, "FLY & SAVE PETS!", chapter(), INTRO_CARD_SECONDS)
-		end
-	end)
 	task.delay(INTRO_HINT_AT, function()
 		if introToken == tok then
 			if NO_GUIDE then
-				endIntro() -- Day 21: the bars leave after the card; no steering hint
+				endIntro() -- Day 21: the bars leave; no steering hint
 				return
 			end
 			hintOpen = true
@@ -844,7 +830,7 @@ local function qaTimeline()
 		end
 	end)
 	-- Day 19 seam: the LocalPlayer attribute QATutorial = "tour" plays the hub tour now (its gates still apply; the
-	-- result is printed), "card" shows the intro flight's bars and chapter card on the ground
+	-- result is printed)
 	lp:GetAttributeChangedSignal("QATutorial"):Connect(function()
 		local v = lp:GetAttribute("QATutorial")
 		if not (Cine and buildUI() and Cine) then
@@ -852,14 +838,6 @@ local function qaTimeline()
 		end
 		if v == "tour" then
 			print("[TutorialClient] QATutorial tour:", pcall(Cine.StartTour))
-		elseif v == "card" then
-			pcall(Cine.Bars, true)
-			pcall(Cine.Title, "FLY & SAVE PETS!", chapter(), INTRO_CARD_SECONDS)
-			task.delay(INTRO_CARD_SECONDS + 1, function()
-				if not introOn and Cine then
-					pcall(Cine.Bars, false)
-				end
-			end)
 		end
 	end)
 end

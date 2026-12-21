@@ -242,7 +242,6 @@ function TrainingUI.Mount(playerGui, cb)
 	el.Power = UITheme.label(inner, { Name = "Power", Text = powerText(0), Size = UDim2.fromScale(1, 0.6), Position = UDim2.fromScale(0.5, 0.32), ZIndex = 6, Stroke = 0.13 })
 	UITheme.gradient(el.Power, POWER_TEXT, 90)
 	strokeColor(el.Power, INK_BLUE)
-	UITheme.shadowText(el.Power)
 	local picon = UITheme.icon(inner, "icon_wingpower", { Name = "PowerIcon", Size = UDim2.fromScale(0.14, 0.52), Position = UDim2.fromScale(0.3, 0.32), ZIndex = 7 })
 	hug(el.Power, picon)
 	-- the Lift chip: a charcoal pill with a thin light rim, the multiplier on the left and the bar to its next step
@@ -309,7 +308,6 @@ function TrainingUI.Mount(playerGui, cb)
 	el.BurstTitle = UITheme.label(bi, { Name = "Title", Text = "", Size = UDim2.fromScale(1, 0.6), Position = UDim2.fromScale(0.5, 0.32), ZIndex = 14, Stroke = 0.14 })
 	el.BurstGrad = UITheme.gradient(el.BurstTitle, MEGA_TEXT, 90)
 	strokeColor(el.BurstTitle, INK_BLUE)
-	UITheme.shadowText(el.BurstTitle)
 	el.BurstSub = UITheme.label(bi, { Name = "Sub", Text = "", Size = UDim2.fromScale(1, 0.36), Position = UDim2.fromScale(0.5, 0.8), ZIndex = 14, Stroke = 0.14 })
 
 	-- the upgrade card (skin lock: a straight charcoal panel with its thin rim, a striped header with the red X in it, a

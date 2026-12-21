@@ -57,6 +57,7 @@ local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit
 local TELEMETRY_STALE = 2 -- Day 21: s without a telemetry step forward before the watchdog stops waiting for the client
 local WATCHDOG_CEILING = 2 -- Day 21: x the run's time budget (+ WATCHDOG_SLACK) the watchdog waits at most for a live client
 local DASH_ID = "Dash" -- Day 21: PickupClaim id of the Overdrive dash (SpawnPlan ids are R<n>, P<n>, C<n>)
+local TAKEOFF_LAG = 1.5 -- seconds after the launch in which the avatar may still stand on the pad for the server
 local POS_LAG = 0.35 -- seconds the replicated HRP may trail the client's own flight (claims, landing cap)
 local SIDE_SLACK = 8 -- studs on top of the item radius, sideways
 local STEER_MAX = 146 -- FlightClient's sideways speed cap (studs/s; 110 until the Day 5 wider window): bounds the sideways lag allowance
@@ -117,6 +118,7 @@ type Run = {
 	DashUntil: number, -- Day 21: os.clock() the running dash ends (0 = none yet)
 	RingStardust: number, -- Day 21: Money the golden rings paid this flight
 	GlideS: number, -- Wing Workshop: the glide-out's studs (glideSeconds x MaxSpeed x GLIDE_PACE), part of BaseMaxS
+	GlideUntil: number?, -- os.clock() the glide-out must be over by, once the client reports stamina 0
 }
 
 local ctx: any = nil
@@ -617,6 +619,11 @@ end
 
 local beginRun: (Player, any, BasePart, number, number, number, number, number, string, number, boolean) -> () -- below onLaunch
 
+-- a live client is still in the air: stamina left, or its Wing Workshop glide-out not over yet
+local function stillFlying(run: Run, now: number): boolean
+	return run.LastStamina > 0 or now < (run.GlideUntil or 0)
+end
+
 local function onLaunch(player: Player, powerPct: any, timing: any)
 	player:SetAttribute("LaunchRequests", (tonumber(player:GetAttribute("LaunchRequests")) or 0) + 1)
 	if type(powerPct) ~= "number" or powerPct ~= powerPct then
@@ -762,8 +769,7 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		local now = os.clock()
 		local budget = (run.HardMaxS - run.StartS) / math.max(1, run.MaxSpeed)
 		local due = run.StartClock + budget + WATCHDOG_SLACK
-		-- Wing Workshop: with a glide-out, stamina 0 is not the end yet (the client glides on, still reporting)
-		local live = now - run.LastTelemetryClock < TELEMETRY_STALE and (run.LastStamina > 0 or run.GlideS > 0)
+		local live = now - run.LastTelemetryClock < TELEMETRY_STALE and stillFlying(run, now)
 		if now < due or (live and now < run.StartClock + budget * WATCHDOG_CEILING + WATCHDOG_SLACK) then
 			task.delay(math.max(0.5, due - now), watch)
 			return
@@ -790,6 +796,11 @@ local function onTelemetry(player: Player, runId: any, s: any, stamina: any)
 		run.LastTelemetryClock = now
 	end
 	run.LastStamina = num(stamina, run.LastStamina)
+	if run.LastStamina > 0 then
+		run.GlideUntil = nil -- a pickup's stamina ends the glide
+	elseif run.GlideS > 0 and not run.GlideUntil then
+		run.GlideUntil = now + run.GlideS / (run.MaxSpeed * LuckMath.GLIDE_PACE) + WATCHDOG_SLACK
+	end
 end
 
 local function onPickup(player: Player, runId: any, pickupId: any)
@@ -861,8 +872,9 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	local along, alongMax = ps - item.S, hitR + run.MaxSpeed * paceSince(run, os.clock()) * POS_LAG -- Day 21: a dash lags further
 	local side, sideMax = Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude, hitR + SIDE_SLACK + sideSpeed * POS_LAG
 	-- the intro starts in the air at StartS: until the avatar's jump there replicates (~0.35 s) it still stands at the
-	-- spawn, so only the reach check above judges those claims
-	local arrived = run.PosS >= run.StartS
+	-- spawn, so only the reach check above judges those claims. A pad launch is the same for its first moments: at tier 12
+	-- (612 studs/s) an avatar 0.6 s late cost an honest flight its first rings
+	local arrived = run.PosS >= run.StartS and elapsed >= TAKEOFF_LAG
 	if arrived and (math.abs(along) > alongMax or side > sideMax) then
 		shadow(player, "PickupClaim", string.format("OffPath %s along %.0f/%.0f side %.0f/%.0f at %.1f s", pickupId, along, alongMax,
 			side, sideMax, elapsed))

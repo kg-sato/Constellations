@@ -59,7 +59,7 @@ end
 local function moneyText(v)
 	return "$" .. UITheme.fmtShort(v) .. "/s"
 end
-local SORTS = { { Key = "Money", Text = "MONEY/S" }, { Key = "Rarity", Text = "RARITY" }, { Key = "Newest", Text = "NEWEST" },
+local SORTS = { { Key = "Money", Text = "MONEY/s" }, { Key = "Rarity", Text = "RARITY" }, { Key = "Newest", Text = "NEWEST" },
 	{ Key = "Size", Text = "SIZE" }, { Key = "Name", Text = "NAME" } }
 
 local function fx(d, u) -- height units -> width fraction of the body

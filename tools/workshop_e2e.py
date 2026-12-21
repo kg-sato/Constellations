@@ -7,7 +7,7 @@ docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
         that fails to build holds nothing), the other stats bought through the screen at the vent (their beats and
         sounds), the cap, a wing tier raising it, an effect switched off and on, a glide-out flight the server pays, then
         tier 12 with all 36 levels (the five effects and their sounds, the stand's effects, a double tap on a switch
-        sending one request, "EQUIP TIER 12" with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
+        sending one request, "Equip Tier 12" with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
   duo   two clients (StudioTestService): the first buys all 36 levels; the second sees the five effects on the first's
         wings, one switched off and on, and hears the first's effects in 3D on take-off
     python tools/workshop_e2e.py [solo] [duo]          (both by default)
@@ -156,7 +156,7 @@ local function liveProbe()
 	local card = tag and tag:FindFirstAncestor('Live')
 	local view = card and card:FindFirstChild('View', true)
 	local function flat(a) return root and math.floor(Vector3.new(root.Position.X - a.X, 0, root.Position.Z - a.Z).Magnitude * 100 + 0.5) / 100 end
-	local r = { toVent = flat(WC.TrainSpot(i).Position), toSign = flat(WC.TrainSignPrompt(i)), screen = card ~= nil, view = view and view.Visible,
+	local r = { toVent = flat(WC.TrainSpot(i).Position), toSign = flat(WC.PlotCFrame(i) * WC.Train.Upgrade), screen = card ~= nil, view = view and view.Visible,
 		walk = hum and hum.WalkSpeed, training = p:GetAttribute('Training') == true, modal = p:GetAttribute('UIModalOpen') == true }
 	if char then
 		local cam, was = workspace.CurrentCamera, char:GetPivot()
@@ -175,12 +175,12 @@ end
 # its 13.3), the prompt pressed as E presses it (ProximityPrompt:InputHoldBegin / End), then the window once it settles
 SIGN = LP + LIVE + """
 if not WC.Plots[i] or not p.Character then return 'SIGN ' .. Http:JSONEncode({ err = 'no plot' }) end
-local foot = WC.PlotCFrame(i) * (WC.Train.Sign + Vector3.new(0, WC.PLOT_TOP_Y, 0))
-local at = WC.PlotCFrame(i) * (WC.Train.Sign + Vector3.new(0, WC.PLOT_TOP_Y + 3, -5))
+local foot = WC.PlotCFrame(i) * (WC.Train.Upgrade + Vector3.new(0, WC.PLOT_TOP_Y, 0))
+local at = WC.PlotCFrame(i) * (WC.Train.Upgrade + Vector3.new(-3.4, WC.PLOT_TOP_Y + 2, -2))
 p.Character:PivotTo(CFrame.lookAt(at, Vector3.new(foot.X, at.Y, foot.Z)))
 task.wait(1.5)
 local m = workspace.Plots:FindFirstChild('Plot_' .. i)
-local pa = m and m:FindFirstChild('TrainSignFace') and m.TrainSignFace:FindFirstChild('PromptAt')
+local pa = m and m:FindFirstChild('TrainPrompt')
 local pr = pa and pa:FindFirstChild('Prompt')
 if not pr then return 'SIGN ' .. Http:JSONEncode({ err = 'no prompt' }) end
 local r = { enabled = pr.Enabled, reach = pr.MaxActivationDistance, before = liveProbe() }
@@ -577,7 +577,7 @@ def solo():
         b0, o = sg.get("before") or {}, sg.get("open") or {}
         check("sign prompt (not the QA seam) opens the Workshop with the live cut-out: avatar moved from the sign onto the "
               "vent, viewport hidden, controls and camera held",
-              sg.get("enabled") and sg.get("fired") and val(b0, "toVent", 0) > 13.3 and val(b0, "toSign", 99) <= sg.get("reach", 0)
+              sg.get("enabled") and sg.get("fired") and val(b0, "toVent", 0) > 3.2 and val(b0, "toSign", 99) <= sg.get("reach", 0)
               and o.get("screen") and o.get("view") is False and val(o, "toVent", 99) < 1 and o.get("walk") == 0 and val(o, "follow", 9) < 0.5,
               json.dumps(sg))
         buy_beat(0, "WingSize", "from the sign")
@@ -704,8 +704,8 @@ def solo():
         run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
         e12 = act("EquipWing", [{"Tier": 12}], 1.5)
         rep["equip_low"] = {"strip": sp, "tier4": e4.get("after", {}).get("tier"), "tier12": e12.get("after", {}).get("tier")}
-        check("tier 4 worn with 36 levels: the strip reads EQUIP TIER 12 and the cards EQUIP TIER 12 (tier 12 worn again after)",
-              sp.get("more") == "EQUIP TIER 12" and sp.get("button") == "EQUIP TIER 12" and e4.get("after", {}).get("tier") == 4
+        check("tier 4 worn with 36 levels: the strip and the cards read Equip Tier 12 (tier 12 worn again after)",
+              sp.get("more") == "Equip Tier 12" and sp.get("button") == "Equip Tier 12" and e4.get("after", {}).get("tier") == 4
               and e12.get("after", {}).get("tier") == 12, json.dumps(rep["equip_low"]))
 
         # --- a tier 12 flight (it reaches the corridor's end before its stamina runs out, so no glide): Halo Wake at the

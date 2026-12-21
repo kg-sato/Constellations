@@ -60,7 +60,7 @@ local SCREENS = {
 	{ "Gifts", "PlaytimeScreen", "PLAYTIME GIFTS", "HeaderGreen" },
 	{ "Shop", "ShopScreen", "SHOP", "HeaderGold" },
 	{ "SkyTree", "SkyTreeScreen", "SKY TREE", "HeaderGreen" }, -- Day 23: the upgrade hut beside the Wing Shop (WorldBillboards opens it)
-	{ "Workshop", "WorkshopScreen", "WING WORKSHOP", "HeaderBlue" }, -- Wing Workshop: the station's prompt and the training screen open it
+	{ "Workshop", "WorkshopScreen", "WORKSHOP", "HeaderBlue" }, -- the station's prompt and the training screen open it
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
 }
 
@@ -763,7 +763,6 @@ local function buildCoach(parent)
 	local body = UITheme.frame(g, { Name = "Pill", ZIndex = 7, Transparency = 1 })
 	coach.Group, coach.Body = g, body
 	coach.Label = UITheme.label(body, { Name = "Text", Text = "", ZIndex = 10, Stroke = 0.16 })
-	UITheme.shadowText(coach.Label)
 end
 
 local function layoutCoach(mt)

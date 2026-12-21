@@ -311,12 +311,7 @@ function ScreenManager.Open(name, args)
 	-- the top bar: title, tabs area, X (all in window shares)
 	local topH = topPx / winH
 	local top = UITheme.frame(window, { Name = "TopBar", Transparency = 1, Size = UDim2.fromScale(mainX, topH), Position = UDim2.fromScale(mainX / 2, topH / 2), ZIndex = 4 })
-	local function titleCase(t)
-		return (string.gsub(string.lower(t), "(%a)(%a*)", function(f, r)
-			return string.upper(f) .. r
-		end))
-	end
-	local titleText = titleCase(def.Title or name)
+	local titleText = UITheme.case(def.Title or name)
 	local titleW = math.min(0.34, (#titleText * 0.56 * topPx * 0.82 + topPx * 0.2) / winW)
 	-- Day 20 (owner: "Yes, follow TSR"): def.Look = "TSR" gives Tap Simulator REBORN's window: a bigger cyan gradient
 	-- title that hangs over the panel's top edge, the X turned on its corner, a solid navy panel on a darker turned plate.
@@ -331,12 +326,9 @@ function ScreenManager.Open(name, args)
 		title.Position = UDim2.fromScale(titleW / 2 - 0.005, 0.56)
 		title.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"): was -5; TSR-05's stands upright too
 	end
-	if UITheme.shadowText then
-		-- Day 24: TSR's title shadow is a dark blue copy just under it (TSR-05 #153F6D), not a black one
-		UITheme.shadowText(title, { Offset = 0.03, Alpha = if tsr then 0.3 else 0.2, Color = if tsr then Color3.fromRGB(21, 63, 109) else nil }) -- Day 21 (owner: shadows on top of UIs overwhelming): was 0.06 / 0.55
-	end
-	if tsr and UITheme.gradText then
+	if tsr then
 		UITheme.gradText(title, "Title")
+		UITheme.titleGlow(title, UITheme.GradText.Title[2])
 	end
 	local xk = if small then math.clamp(UITheme.TOUCH_PX / topPx, 0.82, 0.96) else 0.82 -- a full 46 px tap on a phone's 52 px bar
 	local xs = topPx * xk / winW

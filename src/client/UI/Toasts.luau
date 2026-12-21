@@ -69,7 +69,7 @@ local function describe(kind, data)
 		local petName = data.PetName or (pet and pet.Name) or "a rare pet"
 		return string.format("%s found a %s %s!", tostring(who), string.upper(tostring(data.Rarity or "")), petName)
 	elseif kind == "WorkshopUpgrade" then -- Wing Workshop: the server's Notify after a buy ({ Stat, Level })
-		return string.format("%s level %d!", WorkshopConfig.Names[tostring(data.Stat)] or "Wing Workshop", tonumber(data.Level) or 1)
+		return string.format("%s level %d!", WorkshopConfig.Names[tostring(data.Stat)] or "Workshop", tonumber(data.Level) or 1)
 	end
 	return UIText.reason(data) or DEFAULT_TEXT[kind] or DEFAULT_TEXT.Info
 end

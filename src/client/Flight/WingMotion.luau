@@ -121,7 +121,7 @@ type Spin = { m: Motor6D, speed: number }
 type Rig = { joints: { Joint }, spins: { Spin }, thrust: { ParticleEmitter }, thrustOn: boolean, thrustRate: number, sputter: number?, tips: { Instance }, tipsOn: boolean, glows: { Trail }, boosted: boolean,
 	-- Wing Workshop: the trail colour, the shown effects (key, next re-read, cleanup) and the last flap / training flap /
 	-- FlightCharge seen
-	trail: Color3, fxKey: string?, fxAt: number, fxOff: (() -> ())?, flapAt: number, trainAt: number?, charge: number }
+	trail: Color3, fxKey: string?, fxAt: number, fxOff: (() -> ())?, flapAt: number, trainAt: number?, flewAt: number, charge: number }
 local function newBeat(plr: Player): any
 	return { phase = (plr.UserId % 7) / 7, w = 0, a = 1, low = 0, beats = 0, glide = 0, mode = "", at = 0, ruffleAt = 0, n = 0, f = 0, amp = 0, speed = 0, climb = 0 }
 end
@@ -146,7 +146,8 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 		return rig
 	end
 	rig = { joints = {}, spins = {}, thrust = {}, thrustOn = false, thrustRate = 0, tips = {}, tipsOn = false, glows = {}, boosted = false,
-		trail = TIP_DEFAULT, fxAt = 0, flapAt = 0, charge = math.huge }
+		trail = TIP_DEFAULT, fxAt = 0, flapAt = 0, flewAt = -10, charge = math.huge,
+		trainAt = State and State.TrainFlapAt } -- a flap from before a re-attach bursts no second time
 	local def = WingsConfig.Get and WingsConfig.Get(tier or 1) or nil
 	local trailColor = if type(def) == "table" and def.Colors then def.Colors.Trail else nil
 	-- the tier's glow colour for the tip trails
@@ -723,12 +724,16 @@ local function step(rawDt: number)
 				end
 				if rig.fxOff then
 					-- Flap Burst: the launch (another player: taking off) and each real training flap, not the soft breaths
-					local takeoff = mode ~= was and (mode == "launch" or (plr ~= me and mode == "fly"))
+					-- another player's mode is read from their speed, so a dip below it and back is no new take-off
+					local takeoff = mode ~= was and (mode == "launch" or (plr ~= me and mode == "fly" and now - rig.flewAt > 3))
+					if mode == "fly" then
+						rig.flewAt = now
+					end
 					local flap = takeoff
 					local tf = if plr == me and State then State.TrainFlapAt else nil
 					if tf ~= nil and tf ~= rig.trainAt then
 						rig.trainAt = tf
-						flap = flap or (tonumber(State.TrainAmp) or 0) >= 0.8
+						flap = flap or (plr:GetAttribute("Training") == true and (tonumber(State.TrainAmp) or 0) >= 0.8) -- cutscenes beat the wings through the same fields
 					end
 					if flap and now - rig.flapAt > 0.25 then
 						rig.flapAt = now

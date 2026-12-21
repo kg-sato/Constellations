@@ -220,7 +220,7 @@ local function myPlot()
 	return tonumber(lp:GetAttribute("AssignedPlotIndex")) or 0
 end
 
--- the player at their own station: on the vent or where its sign's prompt reaches (WorldConfig.AtTrainStation)
+-- the player at their own station (WorldConfig.AtTrainStation)
 local function atStation()
 	local plot = myPlot()
 	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")

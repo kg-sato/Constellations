@@ -17,7 +17,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
-local PedestalPlan = require(Shared:WaitForChild("PedestalPlan", 10) :: ModuleScript) :: any
 local Signal = require(Shared:WaitForChild("Signal", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
@@ -60,7 +59,7 @@ local MAX_MULTI_PET_TIER = 4
 local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
 local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory" }
 local GRANT_KEYS = { "OwnedPets", "UnlockedIndexIds" }
-local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory", "PlotSlots", "SaveAllCredits" }
+local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory", "SaveAllCredits" }
 local RESCUE: any = PetsConfig.Rescue
 local SLOTS: number = RESCUE.Slots
 -- A pick names its slots as whole numbers. RemoteValidator lets only strings through in a payload array, so a client
@@ -429,7 +428,6 @@ end
 -- Saves these slots of an offer (the ones not saved before) and returns the species new to the index. Never yields.
 local function saveSlots(player: Player, data: any, offer: Offer, slots: { number }): { string }
 	local b = newBatch(data)
-	local penned = false
 	for _, slot in slots do
 		local c = offer.Candidates[slot]
 		if not c.Pet then
@@ -437,19 +435,10 @@ local function saveSlots(player: Player, data: any, offer: Offer, slots: { numbe
 			local pet = if offer.Tutorial then addPet(data, b, c.SpeciesId, c.Rarity, c.SizeTier, c.MutMod, false)
 				else savePet(player, data, offer.Zone, c, b, data.GuaranteedMinTier)
 			c.Pet = pet
-			-- a saved pet goes to the pen when a space is free (the first free one, as SetPedestals { Uid } picks it),
-			-- else it stays in the bag; HubServer's tick shows it on the plot within a second
-			local space = if pet.Uid ~= "" then PedestalPlan.Place(data.PlotSlots, data.OwnedPets, data.EquippedPets[1], pm.MaxPedestals(player), pet.Uid) else nil
-			if space then
-				data.PlotSlots[space].PetUid = pet.Uid
-				penned = true
-			end
+			-- a saved pet goes to the bag: the player puts it in the pen (owner, Day 17 and again 2026-12-21)
 		end
 	end
 	finish(player, data, b, RESCUE_KEYS)
-	if penned then
-		callOptional("AnalyticsManager", "LogFunnel", player, "FirstPedestalEquip") -- as SetPedestals logs a player's own placing
-	end
 	return b.newIds
 end
 

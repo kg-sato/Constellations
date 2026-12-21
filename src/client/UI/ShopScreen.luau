@@ -61,16 +61,16 @@ local ART = {
 	-- one-time boosts (the cash packs' pill is their amount, see mark)
 	CashPack = { Face = { hex("#B6FF7C"), hex("#19B85E") }, Icon = "icon_cash", Mark = "", Title = "Cash Pack", Line = "Money in your pocket, right now!" },
 	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
-	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training for 15 minutes." },
-	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Mark = "15 MIN", Title = "2x Luck", Line = "+100% luck for 15 minutes." },
-	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Mark = "15 MIN", Title = "2x Money", Line = "Double money for 15 minutes." },
+	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training!" },
+	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Mark = "15 MIN", Title = "2x Luck", Line = "Twice the luck!" },
+	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
 	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
 	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
 	StarterBundle = { Face = { hex("#FF6F8E"), hex("#FF8A1F") }, Icon = "icon_gift", Mark = "", Title = "Starter Bundle", Line = "Everything to fly far on day one!" },
 }
 local SECTIONS = {
 	{ Key = "Featured", Text = "Featured", Icon = "icon_star", NoHead = true },
-	{ Key = "Boosts", Text = "Boosts", Icon = "icon_potion", Line = "One-time boosts: buy them again any time" },
+	{ Key = "Boosts", Text = "Boosts", Icon = "icon_potion" },
 	{ Key = "Passes", Text = "Gamepasses", Tab = "Passes", Icon = "icon_crown", Line = "Pay once, keep forever" },
 }
 -- Day 21: InstantOverdrive is off sale: the charge is now the in-flight dash, filled by golden rings each flight
@@ -358,7 +358,7 @@ end
 -- TSR's tilted tag that hangs over a card's corner ("SALE!", "BEST VALUE"); ours only says true things. right = over
 -- the top right corner. wpx, hpx = the card in px.
 local function flag(card, text, pair, z, wpx, hpx, right)
-	local per = #text * 0.56 + 1.4 -- its width in heights
+	local per = #text * 0.62 + 1.4 -- its width in heights
 	local h = math.min(math.clamp(hpx * 0.12, 15, 36), wpx * 0.72 / per)
 	local w = per * h
 	local p = UITheme.frame(card, { Name = "Flag", ZIndex = z })
@@ -367,7 +367,7 @@ local function flag(card, text, pair, z, wpx, hpx, right)
 	UITheme.gradient(p, pair, 90)
 	UITheme.corner(p, 0.42)
 	UITheme.edge(p, 0.0026, 1.5, deep(pair[2]))
-	Kit.text(p, { Name = "Text", Text = text, Rect = { 0.5, 0.5, 0.86, 0.72 }, ZIndex = z + 1, Stroke = 0.12 })
+	Kit.text(p, { Name = "Text", Text = text, Rect = { 0.5, 0.5, 0.86, 0.72 }, ZIndex = z + 1, Stroke = 0.12, Body = true, Caps = true })
 	Kit.loop(p, 1.6, { Rotation = p.Rotation * 0.4 })
 	return p
 end
@@ -582,7 +582,9 @@ function ShopScreen.Build(body, args, api)
 		else
 			winged(f, art, { "15 MINUTES", "WHOLE SERVER" }, z)
 		end
-		flag(f, if kind == "Pass" then "FOREVER" elseif key == "StarterBundle" then "STARTER DEAL" else "FOR EVERYONE", if kind == "Pass" then FLAG.Sky else FLAG.Hot, z + 6, hw, hh)
+		if kind == "Pass" or key == "StarterBundle" then
+			flag(f, if kind == "Pass" then "FOREVER" else "STARTER DEAL", if kind == "Pass" then FLAG.Sky else FLAG.Hot, z + 6, hw, hh)
+		end
 		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.245, 0.32, 0.43, 0.26 }, ZIndex = z + 2, Stroke = 0.15 })
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.235, 0.535, 0.41, 0.15 }, ZIndex = z + 2, Stroke = 0.12 })

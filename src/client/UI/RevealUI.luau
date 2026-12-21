@@ -44,7 +44,6 @@ RevealUI.ContinuePressed = Signal.new()
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 local SUM_INK = Color3.fromRGB(28, 14, 56) -- Day 15: the rewards showcase's outlines, caption tabs and glow (deep plum)
-local SUM_FONT = Enum.Font.LuckiestGuy -- Day 15: the chunky cartoon face for the title and the counts
 local BOOST_H = 0.11 -- boost chip row height (Day 16: 0.09 of the lower summary fell under 12 px on phones)
 -- Day 22 (owner's north star: the UI is Tap Simulator REBORN's): its dark pill, its navy box and its turned pink NEW tag
 -- Day 23: the popups' navy boxes and pills are the window chrome's (UITheme.Look, read when each is built)
@@ -233,7 +232,7 @@ local function build()
 	local panel = UITheme.frame(sum, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	el.Panel = panel
 
-	local title = UITheme.label(panel, { Name = "Title", Text = "LANDED!", Font = SUM_FONT, Size = UDim2.fromScale(0.7, 0.2), Position = UDim2.fromScale(0.5, 0.1), ZIndex = 10, Stroke = 0.14 })
+	local title = UITheme.label(panel, { Name = "Title", Text = "LANDED!", Size = UDim2.fromScale(0.7, 0.2), Position = UDim2.fromScale(0.5, 0.1), ZIndex = 10, Stroke = 0.14 })
 	local tStroke = title:FindFirstChildOfClass("UIStroke")
 	if tStroke then
 		tStroke.Color = SUM_INK
@@ -241,7 +240,6 @@ local function build()
 	el.TitleGrad = Instance.new("UIGradient")
 	el.TitleGrad.Rotation = 90
 	el.TitleGrad.Parent = title
-	UITheme.shadowText(title, { Offset = 0.09, Alpha = 0.45, Color = SUM_INK })
 	el.Title = title
 	el.BreakText = UITheme.label(panel, { Name = "BreakReward", Text = "", Color = C.Gold, Size = UDim2.fromScale(0.92, 0.09), Position = UDim2.fromScale(0.5, 0.25), ZIndex = 10, Stroke = 0.12 })
 	el.BreakText.Visible = false
@@ -249,7 +247,6 @@ local function build()
 	-- one amount: its icon and a big count-up in the HUD's own colours (Stardust green, Wing Power blue)
 	local function amount(name, icon, pair, x)
 		local row, _, l = UITheme.iconLabel(panel, icon, { Name = name, Size = UDim2.fromScale(0.42, 0.26), Position = UDim2.fromScale(x, 0.47), Ratio = 0.42 * SUM_R / 0.26, IconScale = 1, Stroke = 0.12, ZIndex = 9 })
-		l.Font = SUM_FONT
 		local st = l:FindFirstChildOfClass("UIStroke")
 		if st then
 			st.Color = SUM_INK
@@ -310,7 +307,7 @@ local function build()
 	sw.Visible = false
 	el.SizeWord = sw
 	el.SizeRays = UITheme.rays(sw, { Alpha = 0.45, Size = 1.5, Position = UDim2.fromScale(0.5, 0.5), ZIndex = 14, Spin = 9 })
-	el.SizeText = UITheme.label(sw, { Name = "Word", Text = "", Font = SUM_FONT, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 15, Stroke = 0.16 })
+	el.SizeText = UITheme.label(sw, { Name = "Word", Text = "", Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 15, Stroke = 0.16 })
 	el.SizeScale = Instance.new("UIScale")
 	el.SizeScale.Parent = sw
 

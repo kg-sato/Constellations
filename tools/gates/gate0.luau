@@ -382,7 +382,7 @@ local okAll, err = pcall(function()
 		return true
 	end
 	-- Day 17 (owner: "Training should be infront of the pen not inside of it"): ring, pinwheel and camera in front of the
-	-- front fence, inside the strip before the walk (out), clear of the gate path; the sign on the outside of the fence
+	-- front fence, inside the strip before the walk (out), clear of the gate path
 	local out = ph + 14.5
 	check("training: ring in front of the pen, clear of the gate path", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
 		and math.abs(TR.Spot.X) + TR.Ring <= ph and TR.Spot.Z + TR.Ring < -ph and TR.Spot.Z - TR.Ring > -out)
@@ -393,8 +393,9 @@ local okAll, err = pcall(function()
 		rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z < -ph and p.Z > -out
 	end
 	check("training: the mast's foot in front of the fence, clear of the gate path", rigOk)
-	check("training: sign on the outside of the front fence between the gate and the corner post", math.abs(TR.Sign.X) - TR.SignWidth / 2 - 0.15 >= Pen.Gate / 2
-		and math.abs(TR.Sign.X) + TR.SignWidth / 2 + 0.15 <= edge - 0.4 and TR.Sign.Z < -ph and TR.Sign.Z > -ph - 1)
+	local up = TR.Upgrade - TR.Spot
+	check("training: the Upgrade prompt hangs beside the vent, all of its reach inside the station radius", Vector3.new(up.X, 0, up.Z).Magnitude > TR.Ring
+		and Vector3.new(up.X, 0, up.Z).Magnitude + TR.UpgradeReach <= hubC.StationRadius * 0.95)
 	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= ph and TR.Spot.Z + TR.Cam.Z < -ph
 	for i in WorldConfig.Plots do
 		local s = WorldConfig.TrainSpot(i).Position
@@ -406,15 +407,16 @@ local okAll, err = pcall(function()
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
 	-- Day 19: Flap Training is the Star Climb. This holds what the code holds on to: TrainingClient's rig table (the
-	-- tower's fan, prize star and five constellation stars), WorldBillboards' two Signs, the Upgrade prompt at PromptAt;
-	-- and that the station is decor within the part budget (the tower is 10 parts, the sign 12, TrainRoot 1).
+	-- tower's fan, prize star and five constellation stars), WorldBillboards' "+N / FLAP", the Upgrade prompt at TrainPrompt;
+	-- and that the station is decor within the part budget.
 	-- Wing Workshop (board v2-07): the rig is Props.Workshop with the same rig names plus the WingStand (its WingMount)
-	-- and the three gauges, 13 parts; every BasePart in TrainRig counts, with the sign's 12 and TrainRoot = 26
-	local built, decor, most = plotsFolder ~= nil, true, 0
+	-- and the three gauges, 13 parts; every BasePart in TrainRig counts, with TrainRoot and TrainPrompt = 15
+	-- Owner, 2026-12-21 (asked more than three times): no signs, boards or plot numbers in a pen or at its station
+	local built, decor, most, signs = plotsFolder ~= nil, true, 0, {}
 	for i in WorldConfig.Plots do
 		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
 		local rig = m and m:FindFirstChild("TrainRig")
-		local root, face = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainSignFace")
+		local root, face = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainPrompt")
 		local pr = face and face:FindFirstChild("Prompt", true)
 		local stars = 0
 		for k = 1, 5 do
@@ -422,6 +424,9 @@ local okAll, err = pcall(function()
 		end
 		local total = 0
 		for _, d in (if m then m:GetDescendants() else {}) do
+			if d:IsA("SurfaceGui") or string.match(d.Name, "^TrainSign") or d.Name == "BannerVisual" or (d:IsA("TextLabel") and string.match(string.lower(d.Text), "plot")) then
+				table.insert(signs, d:GetFullName())
+			end
 			if d:IsA("BasePart") and (string.sub(d.Name, 1, 5) == "Train" or (rig ~= nil and d:IsDescendantOf(rig))) then
 				total += 1
 				decor = decor and not d.CanCollide
@@ -433,70 +438,13 @@ local okAll, err = pcall(function()
 			and stand ~= nil and stand:FindFirstChild("WingMount") ~= nil and rig:FindFirstChild("GaugeWingSize") ~= nil
 			and rig:FindFirstChild("GaugeTopSpeed") ~= nil and rig:FindFirstChild("GaugeGlide") ~= nil
 			and root ~= nil and root:FindFirstChild("Prompt") == nil
-			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train" and face ~= nil and face:FindFirstChild("Sign") ~= nil
-			and face.Sign:GetAttribute("Station") == "TrainBoard" and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade"
-			and face:FindFirstChild("PromptAt") ~= nil and m:FindFirstChild("TrainPad") == nil and m:FindFirstChild("TrainBoard") == nil
+			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train"
+			and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade" and pr.MaxActivationDistance <= TR.UpgradeReach
+			and face ~= nil and (face.Position - WorldConfig.PlotCFrame(i) * (TR.Upgrade + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))).Magnitude < 0.05
 	end
-	check("world: every pen has its Wing Workshop (fan, feather, 5 stars, WingStand + WingMount, 3 gauges), +N sign and station sign with its prompt off", built)
-	check("world: the training station is decor (nothing collides), at most 26 parts a pen", decor and most <= 26, tostring(most))
-	-- Wing Workshop review I1 (2026-12-20): the station sign is the Workshop's door. It stands clear of the station's rig,
-	-- and every point its prompt reaches passes the upgrade beat's and the live card's gate (WorldConfig.AtTrainStation):
-	-- the Day-20 pens put the sign 24 studs from the vent, past the vent's 13.3-stud radius
-	local signOk, signWhy = type(WorldConfig.AtTrainStation) == "function" and type(WorldConfig.TrainSignPrompt) == "function", "no WorldConfig.AtTrainStation"
-	for i in (if signOk then WorldConfig.Plots else {}) do
-		local m = plotsFolder and plotsFolder:FindFirstChild("Plot_" .. i)
-		local rig = m and m:FindFirstChild("TrainRig")
-		local at = m and m:FindFirstChild("TrainSignFace") and m.TrainSignFace:FindFirstChild("PromptAt")
-		local pr = at and at:FindFirstChild("Prompt")
-		if not (rig and at and pr) then
-			signOk, signWhy = false, "Plot_" .. i .. ": no TrainRig or sign prompt"
-			break
-		end
-		-- the sign's parts and the rig's as boxes in the plot's axes (the sign is square to them), apart in XZ
-		local pcf = WorldConfig.PlotCFrame(i)
-		local function box(parts)
-			local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
-			for _, p in parts do
-				local cf = pcf:ToObjectSpace(p.CFrame)
-				for c = 0, 7 do
-					local v = cf * (p.Size / 2 * Vector3.new(if c % 2 == 0 then 1 else -1, if c % 4 < 2 then 1 else -1, if c < 4 then 1 else -1))
-					lo, hi = lo:Min(v), hi:Max(v)
-				end
-			end
-			return lo, hi
-		end
-		local signParts, rigParts = {}, {}
-		for _, d in m:GetChildren() do
-			if d:IsA("BasePart") and (string.sub(d.Name, 1, 9) == "TrainSign" or d.Name == "TrainAwning" or d.Name == "TrainValance") then
-				table.insert(signParts, d)
-			end
-		end
-		for _, d in rig:GetDescendants() do
-			if d:IsA("BasePart") then
-				table.insert(rigParts, d)
-			end
-		end
-		local sLo, sHi = box(signParts)
-		local rLo, rHi = box(rigParts)
-		local gx, gz = math.max(sLo.X - rHi.X, rLo.X - sHi.X, 0), math.max(sLo.Z - rHi.Z, rLo.Z - sHi.Z, 0)
-		local gap = math.sqrt(gx * gx + gz * gz)
-		-- the built prompt sits where WorldConfig puts it and reaches no further than Train.SignReach; its foot and 16
-		-- points on the edge of its reach (XZ) pass the gate
-		local reach = pr.MaxActivationDistance
-		local passed = if WorldConfig.AtTrainStation(i, at.WorldPosition) then 1 else 0
-		for k = 1, 16 do
-			local a = k * math.pi / 8
-			passed += if WorldConfig.AtTrainStation(i, at.WorldPosition + Vector3.new(math.cos(a) * reach, 1.6, math.sin(a) * reach)) then 1 else 0
-		end
-		local placed = (at.WorldPosition - WorldConfig.TrainSignPrompt(i)).Magnitude
-		signWhy = string.format("Plot_%d: %d sign and %d rig parts %.2f studs apart, prompt %.3f from TrainSignPrompt, reach %g (SignReach %g), %d/17 points open the beat",
-			i, #signParts, #rigParts, gap, placed, reach, WorldConfig.Train.SignReach, passed)
-		if #signParts < 12 or gap < 1 or placed > 0.05 or reach > WorldConfig.Train.SignReach or passed < 17 then
-			signOk = false
-			break
-		end
-	end
-	check("world: every station sign stands at least 1 stud clear of its rig, and everywhere its prompt reaches may play the Workshop's beat and live card", signOk, signWhy)
+	check("world: every pen has its Workshop (fan, feather, 5 stars, WingStand + WingMount, 3 gauges), floating +N and its prompt off", built)
+	check("world: no signs, boards or plot numbers in any pen or at its station", #signs == 0, signs[1])
+	check("world: the training station is decor (nothing collides), at most 15 parts a pen", decor and most <= 15, tostring(most))
 	-- Fly & Save Pets (PetsConfig.RescueOffer): the rescue offer's rules. PetGachaServer's pure functions run here from
 	-- its Source with this gate's fresh Config and Shared (a stand-in `game` hands it tmp as ReplicatedStorage), so they
 	-- need no Play and no cached require can serve an old copy.
@@ -736,7 +684,7 @@ local okAll, err = pcall(function()
 	-- table and a setter for its context and LaunchConfirmed remote. Two stand-in players at tier 6 with Glide 12 saved
 	-- (counted as 6) launch from the pad; their characters are moved to the claimed distance before FlightEnded.
 	local fsSrc, fsSwaps = SSS.Systems.FlightServer.Source:gsub("\nreturn FlightServer%s*$",
-		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs, checkClouds = checkClouds, onPickup = onPickup }, function(c, r, k) ctx, remoteConfirmed, clouds = c or ctx, r or remoteConfirmed, k or clouds end\n")
+		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs, checkClouds = checkClouds, onPickup = onPickup, onTelemetry = onTelemetry, stillFlying = stillFlying }, function(c, r, k) ctx, remoteConfirmed, clouds = c or ctx, r or remoteConfirmed, k or clouds end\n")
 	local fsChunk = assert(loadstring(fsSrc, "=FlightServer"))
 	setfenv(fsChunk, setmetatable({ game = stage }, { __index = getfenv() }))
 	local FS, useCtx = fsChunk()
@@ -806,6 +754,54 @@ local okAll, err = pcall(function()
 	local c1, c2, c3 = cloudHit(3000), cloudHit(1500), cloudHit(1010)
 	check("flight server: a storm cloud cuts 15 % of the stamina's studs, keeps the glide-out and never raises the reach",
 		near(c1, 3000 - cut) and near(c2, 1262.5) and near(c3, 1010), string.format("%.1f %.1f %.1f", c1, c2, c3))
+	-- the watchdog's live test: stamina 0 keeps a run in the air for its own glide-out (1.5 s + 8 s slack), not longer, and
+	-- a run without a glide not at all
+	local gp = flyer({ DataLoaded = true })
+	FS.onLaunch(gp, 1, "Good")
+	local gr = FS.runs[gp]
+	if gr then
+		local t = os.clock()
+		local full = FS.stillFlying(gr, t)
+		FS.onTelemetry(gp, gr.RunId, 1, 0)
+		local gliding, after = FS.stillFlying(gr, t + 5), FS.stillFlying(gr, t + 10)
+		FS.onTelemetry(gp, gr.RunId, 1, 3)
+		local again = FS.stillFlying(gr, t + 60)
+		gr.GlideS = 0
+		FS.onTelemetry(gp, gr.RunId, 1, 0)
+		check("flight server: a run at stamina 0 counts as flying only while its own glide-out lasts",
+			full and gliding and not after and again and not FS.stillFlying(gr, t), string.format("%s %s %s %s", tostring(full), tostring(gliding), tostring(after), tostring(again)))
+		FS.runs[gp] = nil
+	else
+		check("flight server: a run at stamina 0 counts as flying only while its own glide-out lasts", false, "no run: " .. table.concat(rejects, ","))
+	end
+	-- a pad launch: a pickup in reach is paid while the avatar still stands on the pad for the server, for 1.5 s only
+	local tp = flyer({ DataLoaded = true })
+	FS.onLaunch(tp, 1, "Good")
+	local tr, paid = FS.runs[tp], {}
+	if tr then
+		tr.MaxSpeed = 612.5
+		for n = 1, 60 do
+			for _, id in { "P" .. n, "R" .. n } do
+				local it = SpawnPlan.Find(tr.Seed, id)
+				if it and it.S > 300 and it.S < 700 and #paid < 2 then
+					table.insert(paid, id)
+				end
+			end
+		end
+	end
+	if tr and #paid == 2 then
+		tr.StartClock = os.clock() - 1.2
+		FS.onPickup(tp, tr.RunId, paid[1])
+		tr.StartClock = os.clock() - 1.7
+		FS.onPickup(tp, tr.RunId, paid[2])
+		check("flight server: a pickup claimed before the take-off replicates is paid; 1.5 s later one the avatar is nowhere near is refused (OffPath)",
+			tr.Claimed[paid[1]] == true and not tr.Claimed[paid[2]] and string.find(table.concat(rejects, ","), "OffPath " .. paid[2], 1, true) ~= nil,
+			table.concat(paid, ",") .. " | " .. table.concat(rejects, ","))
+		FS.runs[tp] = nil
+	else
+		check("flight server: a pickup claimed before the take-off replicates is paid; 1.5 s later one the avatar is nowhere near is refused (OffPath)",
+			false, tr and "fewer than 2 pickups between 300 and 700 studs" or "no run: " .. table.concat(rejects, ","))
+	end
 	-- the intro starts in the air: a ring claimed while the avatar still stands at the spawn on the server is paid; once
 	-- the avatar has arrived, a ring it is nowhere near is refused
 	flySave.IntroDone = false
