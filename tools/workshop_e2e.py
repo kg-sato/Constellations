@@ -428,6 +428,15 @@ def home(sid=None):
                "return tostring(p:GetAttribute('ActiveState'))", "Client", sid).strip()[-12:]
 
 
+def idle(sid=None):
+    """waits for the end of any scene: a reveal or a wing's first flight goes on after ActiveState is Hub again, and with the
+    camera away from the avatar WingMotion puts no effects on the wing. True once 3 s pass with no scene and the camera near"""
+    return "FREE" in run(LP + "local t, free = os.clock(), 0 while os.clock() - t < 45 do local h = p.Character and p.Character:FindFirstChild('HumanoidRootPart') "
+                         "local near = h and (h.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 60 "
+                         "free = if near and (p:GetAttribute('CineState') or '') == '' then free + 0.25 else 0 "
+                         "if free >= 3 then return 'FREE' end task.wait(0.25) end return 'BUSY'", "Client", sid)
+
+
 # how far the server's view of the avatar trails the client: the server watches for the 4-stud step the client then takes
 # (and takes back 4 s later); the delay in server-clock seconds, or None when the server never saw the step
 LAG_S = """
@@ -666,6 +675,8 @@ def solo():
         # --- tier 12, all 36 levels: Wing Aura (18) and Mythic Plumage (36) sound as they come on
         run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:400000000') return 1", "Server")
         time.sleep(3)
+        if not idle():
+            print("a scene still played after 45 s: the effect checks below may miss", flush=True)
         lv = levels(grab("ACT", run(ACT.replace("__ACTION__", "None").replace("__PAYLOADS__", "{}").replace("__AFTER__", "0"))).get("after", {}))
         buys = [{"Stat": s} for s, n in zip(("WingSize", "TopSpeed", "Glide"), lv) for _ in range(12 - n)]
         r = act("WorkshopBuy", buys, 2.0)
