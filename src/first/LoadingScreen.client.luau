@@ -67,6 +67,7 @@ local KIND: { [string]: string } = {
 local BEAT_HZ, HALF, DOWN = 1.74, 30, 0.38
 local STROKE = Vector3.new(0, -math.sin(math.rad(55)), math.cos(math.rad(55)))
 local LAYERS: { [string]: { lag: number, amp: number } } = { Top = { lag = 0, amp = 1 }, Mid = { lag = 0.07, amp = 0.85 }, Bottom = { lag = 0.14, amp = 0.75 } }
+local EDGE_MAX = 4 -- pixels at 1080 lines
 local EDGE_DIRS = { Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Vector2.new(0, -1) }
 local CORNERS = { Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1) }
 
@@ -556,10 +557,12 @@ local function fly(now: number, H: number, F: number)
 	local rootCF = CFrame.new(pos * S) * rot * LEAN
 	rootCF -= rootCF:VectorToWorldSpace(centre)
 	local light = -((-pos).Unit + Vector3.yAxis * 0.7).Unit -- lit from the camera's side and above
-	local e = math.max(1.5, 0.09 * H / (d * S)) / H -- the dark edge: 0.09 studs wide, as on the board
+	-- the dark edge: 0.09 studs wide, as on the board, but never over EDGE_MAX pixels: the four ink copies are shifted, not
+	-- grown, so close up a wider shift splits them off as a second, black figure (owner, 2026-12-21)
+	local e = math.clamp(0.09 * H / (d * S), 1.5, EDGE_MAX * H / 1080) / H
 	for i, v in views do
 		v.Visible = not gone
-		v.ZIndex = if F > 0.2 then FLY_TOP else FLY_Z -- in the end he flies in front of everything
+		v.ZIndex = (if F > 0.2 then FLY_TOP else FLY_Z) + (if i == 5 then 1 else 0) -- in the end he flies in front of everything; the avatar over its edge
 		v.LightDirection = light
 		if i < 5 then
 			local o = EDGE_DIRS[i] * e
