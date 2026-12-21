@@ -6,7 +6,7 @@ The owner's 13 fixes: docs/superpowers/plans/2026-12-21-owner-fixes.md. Rows 1 t
 for the owner's OK on these boards, and nothing of them is built yet:
 - Fall scene and villain: qa/canvas/10-motion-storyboards/v4-01-fall-storm-monster, qa/canvas/1-rescue-loop/v7-villain-storm-monster.
 - Pet reveal: v4-02-reveal-common and v4-03-reveal-legendary in 10-motion-storyboards.
-- Loading screen: qa/canvas/8-loading-screen/v4-key-art (tools/loading_board.py; layers from tools/art/concepts_v4.py).
+- Loading screen: qa/canvas/8-loading-screen/v5-sky-loop (tools/loading_board.py; clouds from tools/art/cloud_v5.py, the avatar from tools/flyer_sprite.py). The owner refused v4-key-art: a thumbnail, not a loading screen, with an ugly cloud and avatar.
 - Workshop model: qa/canvas/9-training/v4-workshop-simple.
 
 Owner rules from that day: no feature, sign, circle or line of text that was not asked for; copy the references; test input
