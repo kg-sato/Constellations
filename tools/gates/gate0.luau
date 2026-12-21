@@ -736,7 +736,7 @@ local okAll, err = pcall(function()
 	-- table and a setter for its context and LaunchConfirmed remote. Two stand-in players at tier 6 with Glide 12 saved
 	-- (counted as 6) launch from the pad; their characters are moved to the claimed distance before FlightEnded.
 	local fsSrc, fsSwaps = SSS.Systems.FlightServer.Source:gsub("\nreturn FlightServer%s*$",
-		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs }, function(c, r) ctx, remoteConfirmed = c, r end\n")
+		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs, checkClouds = checkClouds, onPickup = onPickup }, function(c, r, k) ctx, remoteConfirmed, clouds = c or ctx, r or remoteConfirmed, k or clouds end\n")
 	local fsChunk = assert(loadstring(fsSrc, "=FlightServer"))
 	setfenv(fsChunk, setmetatable({ game = stage }, { __index = getfenv() }))
 	local FS, useCtx = fsChunk()
@@ -757,8 +757,8 @@ local okAll, err = pcall(function()
 	end }, { FireClient = function(_, _, ...)
 		table.insert(confirmed, table.pack(...))
 	end })
-	local function fly(claim)
-		local attrs, char, hrp = { DataLoaded = true }, Instance.new("Model"), Instance.new("Part")
+	local function flyer(attrs)
+		local char, hrp = Instance.new("Model"), Instance.new("Part")
 		hrp.Name, hrp.Anchored, hrp.Position, hrp.Parent = "HumanoidRootPart", true, WorldConfig.Hub.LaunchPad, char
 		Instance.new("Humanoid").Parent = char
 		local p = { Name = "Flyer", UserId = 0, Character = char, GetAttribute = function(_, k)
@@ -767,6 +767,11 @@ local okAll, err = pcall(function()
 			attrs[k] = v
 		end }
 		table.clear(rejects)
+		return p, char, hrp
+	end
+	local function fly(claim)
+		local attrs = { DataLoaded = true }
+		local p, char, hrp = flyer(attrs)
 		FS.onLaunch(p, 1, "Good")
 		local run = FS.runs[p]
 		if not run then
@@ -789,6 +794,38 @@ local okAll, err = pcall(function()
 	check("flight server: a claim of more glide than the level (a 3 s glide at Glide 6) is clamped to the run's budget and shadow-scored (LandingBeyondReach)",
 		cheat ~= nil and near(cheat.FinalS, honestS) and string.find(tostring(cWhy), "LandingBeyondReach", 1, true) ~= nil,
 		string.format("final %s of %.1f claimed, rejects '%s'", tostring(cheat and cheat.FinalS), cheatS, tostring(cWhy)))
+	-- a storm cloud at 1,000 studs, flown through with the reach at `maxS`: -15 % stamina in studs, but never below the
+	-- position plus the glide's studs and never a raise
+	useCtx(nil, nil, { { Id = "C1", S = 1000, Ox = 0, Oy = 0, Radius = 20, ZoneId = 1 } })
+	local function cloudHit(maxS)
+		local run = { CurrentMaxS = maxS, PosS = 1000, GlideS = 262.5, MaxSpeed = 250, StaminaSeconds = 15, CloudHit = {}, CloudTier = 0, HazardGraceUntil = 0 }
+		FS.checkClouds(run, CorridorMath.worldPos(960, 0, 0), CorridorMath.worldPos(1040, 0, 0))
+		return run.CurrentMaxS
+	end
+	local cut = 0.15 * 250 * 15
+	local c1, c2, c3 = cloudHit(3000), cloudHit(1500), cloudHit(1010)
+	check("flight server: a storm cloud cuts 15 % of the stamina's studs, keeps the glide-out and never raises the reach",
+		near(c1, 3000 - cut) and near(c2, 1262.5) and near(c3, 1010), string.format("%.1f %.1f %.1f", c1, c2, c3))
+	-- the intro starts in the air: a ring claimed while the avatar still stands at the spawn on the server is paid; once
+	-- the avatar has arrived, a ring it is nowhere near is refused
+	flySave.IntroDone = false
+	local ip, iChar, iRoot = flyer({ DataLoaded = true, IntroPending = true })
+	FS.onLaunch(ip, 1, "Good")
+	local intro = FS.runs[ip]
+	if intro then
+		intro.StartClock -= 2
+		FS.onPickup(ip, intro.RunId, "R1")
+		local early = #rejects
+		iRoot.Position = CorridorMath.worldPos(intro.StartS + 5, 0, 0)
+		FS.onPickup(ip, intro.RunId, "R3")
+		check("flight server: the intro's first ring is paid before the avatar's jump replicates; after it a far ring is refused (OffPath)",
+			intro.Claimed.R1 == true and early == 0 and not intro.Claimed.R3 and string.find(table.concat(rejects, ","), "OffPath R3", 1, true) ~= nil,
+			table.concat(rejects, ","))
+	else
+		check("flight server: the intro flight starts", false, "no run")
+	end
+	iChar:Destroy()
+	flySave.IntroDone = true
 end)
 if not okAll then
 	fails += 1

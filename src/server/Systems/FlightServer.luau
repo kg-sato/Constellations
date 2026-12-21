@@ -858,9 +858,14 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
 	local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
 	local hitR = SpawnPlan.HitRadius(item) -- Day 18: a ring's rim counts, as on the client
-	if math.abs(ps - item.S) > hitR + run.MaxSpeed * paceSince(run, os.clock()) * POS_LAG -- Day 21: a dash lags further
-		or Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude > hitR + SIDE_SLACK + sideSpeed * POS_LAG then
-		shadow(player, "PickupClaim", "OffPath")
+	local along, alongMax = ps - item.S, hitR + run.MaxSpeed * paceSince(run, os.clock()) * POS_LAG -- Day 21: a dash lags further
+	local side, sideMax = Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude, hitR + SIDE_SLACK + sideSpeed * POS_LAG
+	-- the intro starts in the air at StartS: until the avatar's jump there replicates (~0.35 s) it still stands at the
+	-- spawn, so only the reach check above judges those claims
+	local arrived = run.PosS >= run.StartS
+	if arrived and (math.abs(along) > alongMax or side > sideMax) then
+		shadow(player, "PickupClaim", string.format("OffPath %s along %.0f/%.0f side %.0f/%.0f at %.1f s", pickupId, along, alongMax,
+			side, sideMax, elapsed))
 		fail()
 		return
 	end
