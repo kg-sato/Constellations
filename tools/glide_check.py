@@ -10,6 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+LOCK = ROOT / "qa" / ".play_lock"
 LP = "local p = game:GetService('Players').LocalPlayer "
 
 # one flight, run in the client: launch from the pad with AutoTest, wait for the glide's shimmer, then either follow the
@@ -92,12 +93,21 @@ def home():
 
 
 rep = {}
+if studio.playing():
+    sys.exit("Studio is in Play (the owner may be playtesting): stop it first")
+try:
+    LOCK.mkdir()
+except FileExistsError:
+    sys.exit("qa/.play_lock is held by another worker: try again later")
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:])
 try:
     for _ in range(30):
         if client("return tostring(p:GetAttribute('DataLoaded'))").endswith("true"):
             break
         time.sleep(2)
+    # a fresh mock profile flies its intro first, and WorkshopBuy is refused outside the hub
+    client("local t = os.clock() while (p:GetAttribute('RunsCompleted') or 0) < 1 and os.clock() - t < 40 do task.wait(0.25) end return 1")
+    home()
     studio.run("game:GetService('ServerStorage'):SetAttribute('TestWing', '3:200000') return 1", "Server")
     rep["workshop"] = client(
         "local t = os.clock() while p:GetAttribute('EquippedWingTier') ~= 3 and os.clock() - t < 20 do task.wait(0.25) end "
@@ -106,7 +116,8 @@ try:
         "if g >= 3 then break end remote:FireServer('WorkshopBuy', { Stat = 'Glide' }) task.wait(0.8) end "
         "task.wait(3) return tostring(p:GetAttribute('EquippedWingTier')) .. ' ' .. tostring(p:GetAttribute('Workshop'))").splitlines()[-1]
     print("tier, workshop", rep["workshop"], flush=True)
-    home()  # the first launch after joining lost the pad (Failed:NotOnPad) until the hub had settled
+    if not re.search(r",[1-9]\d*$", rep["workshop"]):
+        sys.exit("no Glide level was bought: the flights would not glide")
     rep["honest"] = fly(False)
     print("honest", json.dumps(rep["honest"]), flush=True)
     home()
@@ -126,3 +137,4 @@ finally:
         pass
     (ROOT / "qa" / "glide_check.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
+    LOCK.rmdir()

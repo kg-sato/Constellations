@@ -639,7 +639,7 @@ function WorkshopBeat.Hold(on)
 	holding = on
 	local t = toasts()
 	if t then
-		t.SetHeld(on)
+		t.SetHeld(on, "Workshop")
 	end
 end
 

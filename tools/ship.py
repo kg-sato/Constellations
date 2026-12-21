@@ -127,6 +127,12 @@ def main():
             step(name)
     if a.save and not failed:
         t = time.time()
+        # a QA seed left in Edit would be saved into the live place
+        seeds = studio.run("local S, o = game:GetService('ServerStorage'), '' for _, k in { 'TestOldSave', 'TestWing' } do "
+                           "local v = S:GetAttribute(k) if v ~= nil and v ~= '' then o ..= k .. ' ' end end return 'SEEDS[' .. o .. ']'")
+        if "SEEDS[]" not in seeds:
+            report("save", False, time.time() - t, seeds, "refused: clear the QA attributes on ServerStorage first")
+            sys.exit("not saved")
         out = studio.call("save_place", {})
         report("save", "rror" not in out, time.time() - t, out, out[:120])
     print("all ok" if not failed else f"FAILED: {', '.join(failed)} (qa/ship.log)" + (", not saved" if a.save else ""))

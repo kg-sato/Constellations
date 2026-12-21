@@ -34,6 +34,7 @@ local gui, stack = nil, nil
 local items = {} -- newest first
 local seen = {} -- text -> os.clock()
 local held, pending = false, {} -- SetHeld(true) during the pet reveal: toasts wait in `pending` (oldest first)
+local holders = {} -- who holds: the reveal and the Workshop beat each let go of their own hold only
 
 local STYLE = { Error = "Red", Info = "Sky", Reward = "Lime", ClosestUpgrade = "Gold", Breakthrough = "Purple", RareDrop = "Purple", Salute = "Gold", WorkshopUpgrade = "Lime" }
 
@@ -200,8 +201,9 @@ end
 
 -- HUDController holds toasts while the landing reveal runs so the stack never covers the revealed pet; visible
 -- toasts go back to the queue and everything replays (oldest first) when the hold ends.
-function Toasts.SetHeld(on)
-	on = on == true
+function Toasts.SetHeld(on, who: string)
+	holders[who] = if on == true then true else nil
+	on = next(holders) ~= nil
 	if on == held then
 		return
 	end
