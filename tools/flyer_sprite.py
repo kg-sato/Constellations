@@ -44,10 +44,10 @@ local pg = p.PlayerGui
 if pg:FindFirstChild('FlyerShot') then pg.FlyerShot:Destroy() end
 local g = Instance.new('ScreenGui') g.Name = 'FlyerShot' g.IgnoreGuiInset = true g.DisplayOrder = 100000 g.Parent = pg
 local f = Instance.new('Frame') f.Size = UDim2.fromScale(1, 1) f.BorderSizePixel = 0 f.BackgroundColor3 = bg f.Parent = g
-for i = 0, 3 do
+for i = 0, 1 do -- two to a picture: with four, the spread wings were cut off at the tile's edge
 	local c = game:GetService('ReplicatedStorage').FlyerCopies['F' .. (first + i)]:Clone()
 	local v = Instance.new('ViewportFrame') v.BackgroundTransparency = 1 v.BorderSizePixel = 0
-	v.Position, v.Size = UDim2.fromScale(0.25 * i, 0.08), UDim2.fromScale(0.25, 0.92)
+	v.Position, v.Size = UDim2.fromScale(0.5 * i, 0.08), UDim2.fromScale(0.5, 0.92)
 	v.Ambient, v.LightColor, v.LightDirection = Color3.fromRGB(238, 240, 250), Color3.fromRGB(255, 248, 232), Vector3.new(0, -1, 0)
 	v.Parent = f
 	local w = Instance.new('WorldModel') w.Parent = v
@@ -86,7 +86,7 @@ try:
         got = studio.run(COPY % 40, "Client")
     print(got[:90])
     n = 1
-    for first in (1, 5):
+    for first in (1, 3, 5, 7):
         print(studio.run(SHOW % ("Color3.new(0, 0, 0)", first), "Client")[-40:])
         k = shoot("_k.png")
         studio.run(LP + "p.PlayerGui.FlyerShot.Frame.BackgroundColor3 = Color3.new(1, 1, 1) task.wait(0.3)", "Client")
@@ -95,8 +95,8 @@ try:
         rgb = np.where(a[..., None] > .01, k / np.maximum(a, .01)[..., None], 0)
         full = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a * 255]).astype("uint8"), "RGBA")
         W, H = full.size
-        for i in range(4):
-            full.crop((W // 4 * i + 3, int(H * .08) + 3, W // 4 * (i + 1) - 3, H - 3)).save(OUT / f"flyer_{n}.png")
+        for i in range(2):
+            full.crop((W // 2 * i + 3, int(H * .08) + 3, W // 2 * (i + 1) - 3, H - 3)).save(OUT / f"flyer_{n}.png")
             n += 1
 finally:
     print(studio.call("start_stop_play", {"is_start": False})[-30:])
