@@ -92,6 +92,7 @@ Remotes.Get("HubActionResult").OnClientEvent:Connect(function(action: string, ok
 	S.HubActionResult:Fire(action, ok, info)
 end)
 Remotes.Get("WorldEventUpdate").OnClientEvent:Connect(function(state: any)
+	ClientState.WorldEvent = state -- the one a joining player gets comes before the modules listen: they read it when they start
 	S.WorldEvent:Fire(state)
 end)
 Remotes.Get("PlayerSaluted").OnClientEvent:Connect(function(source: Player, boosted: boolean)

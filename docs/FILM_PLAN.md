@@ -45,6 +45,8 @@ This replaces the timings and the scale of every older storyboard. Stories, char
 | 9 | New horizon: a section seen the first time | 7 s | the real section | the camera flying ahead through the new land and back to the player |
 | 10 | Homecoming: the flight home | 6 s / 3 s | the real hub from the air | the player's own pets running to meet the new one |
 | 11 | Opening: the first join | 20 s | the real map | the whole corridor, sky to space, in one long shot |
+| 12 | A sky event arrives (Solar Flare, Zeus Storm, Eclipse) | about 9 s in the hub, the hit after 4.15 to 4.35 s; elsewhere the sky alone, 11 s, no film camera | the real hub from 126 studs up, over the temple gate, and a painted sky per event (`assets/sky_events`) | the light goes off his face, he leaps over the gate; a far lens finds him small under the sun (the storm, the black moon) in the valley between the sections, and it bursts; from ahead of him the wall of light throws him over and sweeps on over the hub; he dives home through it |
+| 13 | The tree takes wing: a level bought on the Sky Tree, and walking up to it | a group's first level: 10.3 s / 4 s; every new look of the wings: 13.3 s, because they first close round him and open on a new sky (both Cine/SetsTree); any other level 2.8 s; the first visit 4 s / 2 s (Cine/TreeFilm) | the big one a world of its own over the cloud sea; the small one and the visit the real hub round the tree | the window's own wings as giants: hundreds of studs wide behind him, or unfolding out of the tree over the whole hub at night |
 
 ### The 13 tiers, each one a world of its own
 
@@ -90,7 +92,7 @@ Beds (loops): BedStorm, BedSky, BedForge, BedTemple, BedVoid, RainLoop, EmbersLo
 | `workshop` | 7 (after its model) | Cine/WorkshopBeat, Workshop files |
 | `tiers` | the tiers outside the films | UI/TierScene (new: the moving backgrounds), Pets/TierAura (new: effects in the world); wires them in after `petanim` |
 | `petanim` | pet motion | Pets/PetLife, PetMenuLife, PetPenLife, PetStyles*, PetVFX, PetVisualController, UI/PetsScreen, UI/IndexScreen |
-| coordinator | text, HUD, pill, rewards, popups, Sky Tree | shared/UI/UITheme, Film, HUDController, DynamicHUDController, the other UI files |
+| coordinator | 12, text, HUD, pill, rewards, popups, Sky Tree | Cine/EventFilm (new), Flight/EventArrival (new), EventSky, SkyMotion, shared/UI/UITheme, Film, HUDController, DynamicHUDController, the other UI files |
 
 A change needed in someone else's file goes in the report, not in the file.
 

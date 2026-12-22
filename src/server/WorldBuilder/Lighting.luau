@@ -54,7 +54,7 @@ function LightingBuilder.Build(ctx: Ctx): (number, number, string)
 	-- section skies and the sky events from here. The sun is painted into the faces.
 	local sky = Instance.new("Sky")
 	sky.Name = PREFIX .. "Sky"
-	local breeze = { Bk = "140592867072792", Dn = "125540593595775", Ft = "92691415451540", Lf = "111031521096183", Rt = "94754814334589", Up = "76786840749065" }
+	local breeze = { Bk = "102646584301247", Dn = "122170344954617", Ft = "108952584209656", Lf = "125524465803578", Rt = "88978261822122", Up = "73646435967048" }
 	for face, id in breeze do
 		(sky :: any)["Skybox" .. face] = "rbxassetid://" .. id
 	end

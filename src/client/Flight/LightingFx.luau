@@ -25,6 +25,7 @@ local holdSuspended = false
 -- horizon, so events hold their own AtmosphereColor / AtmosphereDecay and TweenTo remembers what the zones asked for
 local atmoHold: { [string]: any }? = nil
 local atmoWant: { [string]: any } = {}
+local atmoTween: Tween? = nil
 
 local function atmosphere(): Atmosphere?
 	return Lighting:FindFirstChildOfClass("Atmosphere")
@@ -189,13 +190,19 @@ function LightingFx.HoldAtmosphere(hold: { [string]: any }?, seconds: number)
 		end
 	end
 	atmoHold = hold
+	if atmoTween then
+		atmoTween:Cancel()
+		atmoTween = nil
+	end
 	if seconds <= 0 then
 		local A: any = atmo
 		for k, v in goals do
 			A[k] = v
 		end
 	elseif next(goals) then
-		TweenService:Create(atmo, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goals):Play()
+		local t = TweenService:Create(atmo, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goals)
+		atmoTween = t
+		t:Play()
 	end
 end
 

@@ -1,9 +1,14 @@
 """Play captures of the game's words in the title's letters (UI/Sculpt), PC and phone: the HUD, every window, the hub's signs.
 Prints per view how many letters are drawn and what they cost, and the session's script errors. Starts and stops Play itself.
-    python tools/studio_lock.py <name> -- python tools/text_shots.py <out folder> [views, e.g. hud,Pets] [pc,phone] [sync filters]"""
+    python tools/studio_lock.py <name> -- python tools/text_shots.py <out folder> [views, e.g. hud,Pets] [pc,phone] [sync filters]
+CALM=1 plays with Reduced Motion on and says how much of each window still changes within 1.5 s."""
 import json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
+CALM = os.environ.get("CALM") == "1"
+if CALM:
+    import numpy as np
+    from PIL import Image
 
 OUT = pathlib.Path(sys.argv[1])
 VIEWS = (sys.argv[2] if len(sys.argv) > 2 else "hud,Pets,Shop,Daily,Playtime,Index,Settings").split(",")
@@ -50,6 +55,7 @@ def events(dev):  # each sky event arriving, filmed
         if m:
             shutil.copyfile(m.group(1).replace("\\\\", "\\"), clip)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip), "-vf", "fps=2.5,scale=480:-1,tile=5x6", "-frames:v", "1", "-q:v", "3", str(clip.with_suffix(".jpg"))])
+        time.sleep(1.5)  # the arrival's last embers and rain end 11.4 s after the event
         r = studio.run("return string.format('sky %s, fps %.0f, left over: %s, film: %s', game.Lighting:FindFirstChildOfClass('Sky').SkyboxFt, 1 / game:GetService('RunService').RenderStepped:Wait(), tostring(workspace:FindFirstChild('EventArrival') ~= nil), tostring(game:GetService('Players').LocalPlayer:GetAttribute('FilmLog')))", "Client").strip().splitlines()[-1]
         print(r, flush=True)
         if sky[f"{n}_Ft.png"]["id"] not in r and todo.count(n) < 3:
@@ -57,6 +63,24 @@ def events(dev):  # each sky event arriving, filmed
             todo.append(n)
         world("nil")
         time.sleep(3)
+
+
+def fly(dev):  # one event breaking out over a flight, filmed from 1 s before it (view "fly", the first of EVENTS)
+    import flight_feel_lib as fl
+    n = os.environ.get("EVENTS", "Storm").split(",")[0]
+    fl.wing(5)
+    studio.run(fl.M1, "Server")
+    studio.run(LP + "local t = os.clock() while p:GetAttribute('ActiveState') ~= 'Flying' and os.clock() - t < 30 do task.wait(0.05) end return 1", "Client")
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    print(dev, "fly", world(f"'{n}'"), flush=True)
+    time.sleep(11)
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+    if m:
+        shutil.copyfile(m.group(1).replace("\\\\", "\\"), OUT / f"{dev}_fly_{n}.mp4")
+    print(studio.run("return string.format('sky %s, state %s, left over: %s', game.Lighting:FindFirstChildOfClass('Sky').SkyboxFt, tostring(game:GetService('Players').LocalPlayer:GetAttribute('ActiveState')), tostring(workspace:FindFirstChild('EventArrival') ~= nil))", "Client").strip().splitlines()[-1], flush=True)
+    world("nil")
+    studio.run(LP + "local t = os.clock() while (p:GetAttribute('ActiveState') ~= 'Hub' or p:GetAttribute('FilmName') or p:GetAttribute('FilmShot')) and os.clock() - t < 90 do task.wait(0.5) end return 1", "Client")  # the next view starts in the hub
+    time.sleep(3)
 
 
 def film(dev, window):  # a window for 9 s, its list scrolled to the end half way: what moves in it (view "film:Settings")
@@ -125,8 +149,8 @@ def view(dev, v):
     if v.startswith("film:"):
         film(dev, v[5:])
         return
-    if v in ("train", "event"):
-        (train if v == "train" else events)(dev)
+    if v in ("train", "event", "fly"):
+        {"train": train, "event": events, "fly": fly}[v](dev)
         return
     if v == "launch":  # the power card: onto the launch pad, and off again with its X
         me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
@@ -152,6 +176,12 @@ def view(dev, v):
         time.sleep(1.6)
     shot(f"{dev}_{v}")
     print(dev, v, studio.run(COUNT, "Client")[-210:], flush=True)
+    if CALM:
+        time.sleep(1.5)
+        shot(f"{dev}_{v}_later")
+        a, b = (np.asarray(Image.open(OUT / f"{dev}_{v}{s}.png").convert("RGB")).astype(int) for s in ("", "_later"))
+        moved = np.abs(a - b).max(2) > 14
+        print(f"    calm: {100 * moved.mean():.2f} % of the picture changed", f"in rows {np.where(moved.any(1))[0][[0, -1]]}, columns {np.where(moved.any(0))[0][[0, -1]]} of {moved.shape}" if moved.any() else "", flush=True)
     if v != "hud":
         studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
         time.sleep(0.5)
@@ -163,7 +193,7 @@ def main():
         more = OUT / "sync.txt"  # more filters, for files that changed while this run waited in line for Studio
         studio.sync(sys.argv[4].split(",") + (more.read_text().split() if more.exists() else []))
     if not studio.playing():  # a seasoned save, so Play starts in the hub and not in the first flight
-        studio.run("""game:GetService('ServerStorage'):SetAttribute('TestOldSave', '{"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}') return 1""", "Edit")
+        studio.run("""game:GetService('ServerStorage'):SetAttribute('TestOldSave', '{"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6, "BestZone": 6%s}') return 1""" % (', "Settings": {"ReducedMotion": true}' if CALM else ""), "Edit")
     studio.call("start_stop_play", {"is_start": True})
     try:
         for _ in range(25):

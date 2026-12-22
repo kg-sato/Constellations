@@ -40,6 +40,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Impact = require(script.Parent:WaitForChild("UI"):WaitForChild("Impact"))
+local EventArrival = require(script.Parent:WaitForChild("Flight"):WaitForChild("EventArrival"))
 
 local HUDController = {}
 
@@ -656,7 +657,7 @@ local function buildEvents(parent)
 	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", XAlign = LEFT, ZIndex = 8 })
 	events.TipRows = {}
 	for i = 1, 3 do
-		local l = UITheme.label(tip, { Name = "Line", Text = "", XAlign = LEFT, ZIndex = 8, Stroke = 0.05, Color = Color3.fromRGB(236, 240, 252) })
+		local l = UITheme.label(tip, { Name = "Line", Text = "", Body = true, XAlign = LEFT, ZIndex = 8, Stroke = 0.05, Color = Color3.fromRGB(236, 240, 252) })
 		l.RichText = true
 		events.TipRows[i] = l
 	end
@@ -664,7 +665,7 @@ local function buildEvents(parent)
 	UITheme.corner(chip, 0.5)
 	UITheme.icon(chip, "icon_timer", { Name = "Clock", ZIndex = 8 })
 	events.TipChip = chip
-	events.TipClock = UITheme.label(chip, { Name = "Info", Text = "", XAlign = LEFT, ZIndex = 8, Stroke = false })
+	events.TipClock = UITheme.label(chip, { Name = "Info", Text = "", Body = true, XAlign = LEFT, ZIndex = 8, Stroke = false })
 	events.Tip = tip
 end
 
@@ -1116,12 +1117,34 @@ function HUDController.Init(ctx)
 			end
 		end
 	end
+	-- 2026-12-22: nothing drops into a film (the flight home had the rare-pet card over its hero): the banner and the toasts
+	-- come when it is over. FilmShot and FilmName are Cine/Film's and Cine/FlightFilm's marks
+	local me = Players.LocalPlayer
+	local function filming()
+		return me:GetAttribute("FilmShot") ~= nil or me:GetAttribute("FilmName") ~= nil
+	end
+	for _, mark in { "FilmShot", "FilmName" } do
+		me:GetAttributeChangedSignal(mark):Connect(function()
+			local on = filming()
+			if M.Toasts then
+				M.Toasts.SetHeld(on, "Film")
+			end
+			local banner = playerGui:FindFirstChild("LuckBanner")
+			if banner then
+				banner.Enabled = not on -- one that was up already
+			end
+			if M.LuckBanner and not on then
+				task.delay(0.35, M.LuckBanner.Wake)
+			end
+		end)
+	end
 	if M.LuckBanner then
 		M.LuckBanner.Mount(playerGui, {
 			CanShow = function()
 				local cine = ctx.Get("Cinematics")
 				return ctx.State.FlightState == "Hub" and not (M.ScreenManager and M.ScreenManager.IsOpen()) and not (cine and cine.IsPlaying())
-					and Players.LocalPlayer:GetAttribute("Training") ~= true -- Day 14: not over the training minigame
+					and me:GetAttribute("Training") ~= true -- Day 14: not over the training minigame
+					and not filming()
 			end,
 			Sfx = ctx.State.PlaySfx,
 			OnChange = function()
@@ -1242,18 +1265,26 @@ function HUDController.Init(ctx)
 	end)
 	S.HubActionResult:Connect(onHubResult)
 	local lastMajor = nil
-	S.WorldEvent:Connect(function(state)
+	local function onWorldEvent(state)
 		local id = type(state) == "table" and state.activeEvent or nil
 		if id and id ~= lastMajor and M.LuckBanner then
 			local ev = majorById(id)
 			if ev then
-				M.LuckBanner.Event(ev, (tonumber(state.endsAtUnix) or 0) - workspace:GetServerTimeNow())
+				task.delay((EventArrival.HIT[id] or 0) + 0.8, function() -- the sky has its moment first (Flight/EventArrival)
+					if type(worldEvent) == "table" and worldEvent.activeEvent == id then
+						M.LuckBanner.Event(ev, (tonumber(state.endsAtUnix) or 0) - workspace:GetServerTimeNow())
+					end
+				end)
 			end
 		end
 		lastMajor = id
 		worldEvent = state
 		updateEvents()
-	end)
+	end
+	S.WorldEvent:Connect(onWorldEvent)
+	if ctx.State.WorldEvent then
+		onWorldEvent(ctx.State.WorldEvent)
+	end
 	S.SettingsChanged:Connect(applySettings)
 	S.ProfileChanged:Connect(updateBadges)
 

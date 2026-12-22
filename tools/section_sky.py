@@ -18,12 +18,13 @@ the neighbouring face's pixel across the edge, against the same one-pixel step i
 import sys, math, os, pathlib
 import numpy as np
 from PIL import Image
+from scipy.ndimage import map_coordinates
 
 _HERE = pathlib.Path(__file__).resolve().parent
 ROOT = pathlib.Path(os.environ.get("CONSTELLATION_ROOT") or
                     (_HERE.parent if _HERE.name == "tools" else "C:/Users/kgsat/Documents/Roblox/Games/Constellation"))
 sys.path.insert(0, str(ROOT / "tools"))
-from event_sky import FACES, face_dirs, fbm, lattice, smooth, tangent_shift  # noqa: E402
+from event_sky import FACES, face_dirs, fbm, lattice, screen, smooth, tangent_shift  # noqa: E402
 
 SKIES = ("BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula",
          "MarsMagmaCore", "SaturnianIceRings", "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon",
@@ -74,8 +75,13 @@ def ang(d, g):
 
 
 def qdir(d, k):
-    """direction snapped to a 3D grid: fields sampled on it get chunky stepped edges (seam-safe: a function of d)"""
-    return (np.floor(d * k) + 0.5) / k
+    """direction snapped to a grid laid on the cube's faces, about k cells to half a face: fields sampled on it get chunky square
+    steps (2026-12-22; the 3D grid before it, cut by the sphere, left triangles and torn holes wherever a sky looks off an
+    axis). Seam-safe: two faces share the cells along their edge. A cell is a whole number of pixels of a 1024 face"""
+    k = 512 / max(1, round(512 / k))
+    m = np.abs(d).max(-1, keepdims=True)
+    q = np.where(np.abs(d) == m, np.sign(d), (np.floor(d / m * k) + 0.5) / k)
+    return q / np.linalg.norm(q, axis=-1, keepdims=True)
 
 
 def stars(d, seed, density, k=340):
@@ -183,139 +189,194 @@ def band_sky(elev, stops, step):
 
 # ------------------------------------------------------------------------------------------------ the six skies
 
+RAW = ROOT / "assets" / "sky_events" / "raw"
+
+
+def round_painting(name, horizon, wide=210.0, glow=None, blue=None):
+    """a painting laid twice round the horizon, the second time behind the player, each `wide` degrees across: where the two lie
+    over each other the join follows the path on which they differ least, so no mirror figure and no ghost of a cloud shows.
+    Up = Mercator: a cloud keeps its shape. glow = (x, y, rx, ry): the light of the painting's sun, replaced behind the player by
+    the open sky blue(row) -> (canvas, pixels per degree)"""
+    px = np.asarray(Image.open(RAW / f"{name}.png").convert("RGB"), float)
+    h, w = px.shape[:2]
+    per = w / wide
+    total = int(round(360 * per))
+    lap = (2 * w - total) // 2
+    yy, xx = np.mgrid[0:h, 0:w]
+    back = px.copy()
+    if glow:
+        gx, gy, rx, ry = glow
+        m = smooth(1.15, 0.7, np.hypot((xx - gx) / rx, (yy - gy) / ry))[..., None]
+        back = back + (blue(yy) - back) * m
+    canvas = np.zeros((h, total, 3))
+    x0 = total // 2 - w // 2  # the front painting, -Z in the canvas's middle
+    canvas[:, x0:x0 + w] = px
+    left = x0 + w - lap  # the back one begins under the front one's right edge and ends under its left edge
+    for i in range(lap, w - lap):
+        canvas[:, (left + i) % total] = back[:, i]
+    for front, behind, start, flip in ((px[:, w - lap:], back[:, :lap], left, False), (px[:, :lap], back[:, w - lap:], x0, True)):
+        cost = np.abs(front - behind).sum(-1)
+        cost = cost + 60 * np.abs(np.linspace(-1, 1, lap)) ** 6
+        acc = cost.copy()
+        for y in range(1, h):
+            p = np.pad(acc[y - 1], 1, constant_values=1e9)
+            acc[y] += np.minimum(np.minimum(p[:-2], p[1:-1]), p[2:])
+        cut = np.zeros(h, int)
+        cut[-1] = int(acc[-1].argmin())
+        for y in range(h - 2, -1, -1):
+            c = cut[y + 1]
+            lo = max(c - 1, 0)
+            cut[y] = lo + int(acc[y, lo:min(c + 2, lap)].argmin())
+        t = smooth(-7, 7, np.arange(lap)[None] - cut[:, None])[..., None]  # 0 left of the cut, 1 right of it
+        one, two = (behind, front) if flip else (front, behind)
+        idx = (start + np.arange(lap)) % total
+        canvas[:, idx] = one * (1 - t) + two * t
+    return canvas, per, horizon
+
+
+def laid(d, elev, az, name, horizon, high, **kw):
+    """the painting `name` (assets/sky_events/raw, 2026-12-22) along d, open sky of the colours `high` above it"""
+    canvas, per, _ = round_painting(name, horizon, **kw)
+    h, w = canvas.shape[:2]
+    y = horizon - per * mercator(elev)
+    x = (az * per + w / 2) % w
+    wrap = np.concatenate([canvas, canvas[:, :2]], 1)
+    at = [np.clip(y, 0, h - 1), x]
+    col = np.stack([map_coordinates(wrap[..., k], at, order=1) for k in range(3)], -1)
+    col = col + (np.array(FLOOR[name][0], float) - col) * smooth(-5.5, -9, elev)[..., None]
+    return col + (ramp(elev, high) - col) * smooth(49, 60, elev)[..., None]
+
+
+def mercator(elev):
+    return 57.2958 * np.log(np.tan(np.pi / 4 + np.radians(np.clip(elev, -88, 88)) / 2))
+
+
 def breeze(d, elev, az):
-    col = band_sky(elev, [(-90, (196, 228, 250)), (0, (200, 236, 255)), (8, (150, 216, 255)), (25, (96, 192, 252)),
-                          (55, (52, 156, 246)), (90, (34, 124, 236))], 5)
-    sun = dirv(0, 36)
-    a = ang(d, sun)
-    phi = np.arctan2(*local(d, sun)[:2][::-1])
-    rays = ((np.cos(phi * 12) > 0.55) * (a < 40) * (a > 6) * smooth(40, 10, a) * 0.22)
-    col = over(col, (255, 246, 210), rays)
-    for r, al in ((26, 0.16), (17, 0.28), (11, 0.42), (7, 0.6)):
-        col = over(col, (255, 238, 190), (a < r) * al)
-    # far floating grass islands fading into haze (drawn before the near clouds)
-    for n, (iaz, iel, s, haze) in enumerate(((-38, 14, 6, 0.45), (-70, 22, 4, 0.55), (30, 18, 5, 0.5), (62, 10, 7, 0.35),
-                                              (100, 16, 4, 0.6), (-110, 12, 5, 0.5), (150, 20, 4, 0.6),
-                                              (-160, 15, 6, 0.45), (14, 27, 3, 0.62))):
-        g = dirv(iaz, iel)
-        m = d @ g > math.cos(math.radians(s * 3))
-        px, py, ok = local(d[m], g)
-        px, py = np.degrees(px) / s, np.degrees(py) / s
-        qx, qy = np.floor(px * 6) / 6, np.floor(py * 6) / 6
-        wob = 0.12 * np.sin(qx * 9 + n)
-        grass = (np.abs(qx) < 1.0) & (qy >= 0) & (qy < 0.2 + wob * 0.5)
-        rock = (qy < 0) & (np.abs(qx) < 1.0 + qy * (0.9 + 0.15 * np.sin(qx * 13 + n)))
-        fall = (np.abs(qx - 0.55) < 0.12) & (qy < 0) & (qy > -1.6)
-        tree = (np.hypot(px + 0.4, (py - 0.45) * 1.3) < 0.3)
-        c = col[m]
-        sky = c.copy()
-        c = over(c, (150, 104, 70), rock * ok)
-        c = over(c, (124, 120, 140), (rock & (qy < -0.45)) * ok)
-        c = over(c, (106, 202, 76), grass * ok)
-        c = over(c, (70, 160, 70), tree * ok)
-        c = over(c, (226, 244, 255), fall * ok * smooth(-1.6, -0.6, qy))
-        c = c + (sky - c) * haze
-        col[m] = c
-    # cumulus banks: big low banks and scattered higher puffs
-    f, fu = clouds(d, 3, 2.4, 60, (1, 1.7, 1))
-    thr = 0.5 + 0.16 * smooth(4, 40, elev) - 0.1 * smooth(18, 0, np.abs(elev - 6))
-    col = cloud_paint(col, f, fu, thr, [(150, 176, 224), (196, 214, 244), (234, 242, 255), (255, 255, 255)])
-    f2, fu2 = clouds(d, 4, 3.4, 80)
-    col = cloud_paint(col, f2, fu2, 0.66 + 0.04 * smooth(30, 70, elev), [(176, 200, 238), (226, 236, 255),
-                                                                         (255, 255, 255)])
-    col = over(col, (255, 252, 236), ang(d, sun) < 3.6)
-    for n, (baz, bel, s) in enumerate(((-14, 30, 0.9), (-10, 33, 0.7), (-20, 32, 0.6), (24, 44, 0.8), (28, 47, 0.6),
-                                       (-50, 40, 0.7))):
-        g = dirv(baz, bel)
-        m = d @ g > 0.99
-        px, py, ok = local(d[m], g)
-        px, py = np.degrees(px) / s, np.degrees(py) / s
-        v = (np.abs(py - 0.55 * np.abs(px)) < 0.22) & (np.abs(px) < 1.0)
-        col[m] = over(col[m], (40, 70, 120), v * ok)
-    return col
+    """a painted morning sky, with its sun drawn over it"""
+    blue = lambda y: ramp(y, [(0, (16, 98, 214)), (200, (18, 140, 236)), (420, (14, 200, 250)), (597, (0, 232, 244))])
+    col = laid(d, elev, az, "BreezeValley", 597, [(45, (20, 112, 226)), (90, (24, 88, 206))], glow=(790, 40, 420, 430), blue=blue)
+    g = dirv(0, 46)
+    a = ang(d, g)
+    col = screen(col, (255, 250, 236), 0.8 * np.exp(-(a / 19) ** 2) * smooth(49, 60, elev))
+    phi = np.arctan2(*local(d, g)[:2][::-1])
+    rays = (0.5 + 0.5 * np.cos(phi * 5 + 0.6)) ** 6 * np.exp(-a / 13) + 0.6 * (0.5 + 0.5 * np.cos(phi * 7 + 2.2)) ** 10 * np.exp(-a / 9)
+    col = screen(col, (255, 236, 176), np.exp(-a / 6.0) * 0.9 + rays * smooth(48, 26, a) * 0.35)
+    return over(col, (255, 254, 244), smooth(3.9, 3.1, a))
 
 
 def rainbow(d, elev, az):
-    col = band_sky(elev, [(-90, (255, 214, 224)), (0, (255, 214, 200)), (8, (255, 196, 226)), (22, (226, 200, 255)),
-                          (45, (160, 220, 255)), (90, (110, 214, 255))], 5)
-    bands = [(255, 110, 130), (255, 174, 96), (255, 232, 120), (130, 226, 150), (110, 186, 255), (184, 140, 255)]
-    for c_az, c_el, R, wdt, al in ((0, -12, 52, 1.6, 0.72), (78, -22, 44, 1.3, 0.6), (-110, -18, 40, 1.2, 0.55)):
-        a = ang(d, dirv(c_az, c_el))
-        t = (a - R) / wdt
-        inb = (t >= 0) & (t < 6) & (elev > -2)
-        idx = np.clip(t.astype(int), 0, 5)
-        cc = np.asarray(bands, float)[idx]
-        col[inb] = col[inb] + (cc[inb] - col[inb]) * al
-    # towering cloud castles: a puffy low bank plus tall stepped towers
-    f, fu = clouds(d, 11, 2.6, 60, (1, 1.5, 1))
-    tower = np.zeros(elev.shape)
-    for t_az, t_w, t_h in ((-42, 13, 40), (-18, 8, 26), (38, 15, 46), (66, 9, 30), (118, 14, 36), (-96, 12, 32),
-                           (170, 16, 30), (-150, 10, 26)):
-        dz = np.abs((az - t_az + 180) % 360 - 180)
-        h = t_h * (1 - (dz / t_w) ** 2)
-        h = np.floor(h / 4) * 4  # stepped castle profile
-        tower = np.maximum(tower, smooth(4, -6, elev - h) * (dz < t_w))
-    field = f + 0.42 * tower - 0.2 * smooth(6, 30, elev)
-    col = cloud_paint(col, field, fu + 0.42 * tower, 0.5,
-                      [(204, 170, 236), (250, 190, 226), (255, 222, 240), (255, 250, 255)])
-    f2, fu2 = clouds(d, 12, 3.6, 80)
-    col = cloud_paint(col, f2, fu2, 0.69 + 0.04 * smooth(30, 70, elev), [(236, 200, 246), (255, 236, 250)])
-    col = col + stars(d, 5, 0.002, 200)[..., None] * 90 * smooth(10, 40, elev)[..., None]
-    col = sparkles(col, d, rand_pts(7, 46, el=(8, 80), r=(0.5, 1.4)), (255, 246, 255))
-    col = sparkles(col, d, rand_pts(8, 20, el=(8, 70), r=(0.4, 1.0)), (255, 190, 236))
-    return col
+    """a painted kingdom of cloud castles under a rainbow"""
+    col = laid(d, elev, az, "RainbowCloudlands", 594, [(45, (74, 128, 206)), (90, (52, 98, 190))])
+    col = sparkles(col, d, rand_pts(7, 26, el=(24, 84), r=(0.5, 1.3)), (255, 246, 255))
+    return sparkles(col, d, rand_pts(8, 14, el=(24, 80), r=(0.4, 1.0)), (255, 200, 236))
+
+
+# the four painted storm clouds of assets/sky_events/raw/StormClouds.png: tower, bank, shelf, rolls
+STORM_CUT = ((84, 57, 605, 529), (693, 111, 1501, 515), (25, 696, 760, 862), (801, 655, 1507, 918))
+# (cloud, azimuth, its base's elevation, width in degrees, share of haze); light = the vortex at azimuth 0
+STORM_FAR = [(1, -34, -1, 26, 0.6), (0, -14, -2, 13, 0.66), (1, 8, -2, 20, 0.7), (0, 27, -1, 15, 0.6), (1, 45, -2, 27, 0.58), (3, 0, -3, 30, 0.62),
+             (1, 84, -1, 30, 0.6), (0, 108, -2, 18, 0.62), (1, 132, -2, 28, 0.6), (0, 158, -1, 17, 0.62), (1, 184, -2, 30, 0.6), (0, 212, -2, 17, 0.62),
+             (1, 238, -1, 28, 0.6), (0, 262, -2, 18, 0.6), (1, 288, -1, 30, 0.6), (2, -52, 26, 34, 0.5), (2, 58, 30, 36, 0.5), (2, 122, 27, 34, 0.5),
+             (2, 205, 31, 40, 0.5), (2, -110, 29, 36, 0.5)]
+STORM_NEAR = [(1, -50, -5, 46, 0.22), (0, -66, -6, 34, 0.12), (1, 56, -5, 50, 0.2), (0, 74, -6, 36, 0.1), (3, -26, -6, 34, 0.3), (3, 28, -6, 36, 0.3),
+              (1, 116, -5, 52, 0.18), (0, 146, -6, 34, 0.14), (1, 178, -5, 56, 0.18), (0, 214, -6, 35, 0.12), (1, 244, -5, 50, 0.2), (3, 96, -7, 40, 0.1),
+              (3, 268, -7, 42, 0.1), (2, -38, 40, 44, 0.12), (2, 44, 44, 48, 0.12), (2, 160, 43, 50, 0.12), (2, 250, 42, 46, 0.12)]
+_storm = {}
+
+
+def storm_layer(rows, spires=()):
+    """those clouds round the whole horizon -> (premultiplied RGBA canvas, pixels per degree, the horizon's row)"""
+    per, horizon, h = 12, 940, 1080
+    if id(rows) in _storm:
+        return _storm[id(rows)], per, horizon
+    from PIL import ImageDraw, ImageFilter
+    art = Image.open(RAW / "StormClouds.png").convert("RGBA")
+    w = 360 * per
+    can = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+    def lay(im, x, y):  # its middle at x, its foot at y; round the back as well
+        for k in (-w, 0, w):
+            box = (int(x - im.width / 2 + k), int(y - im.height))
+            if box[0] < w and box[0] + im.width > 0:
+                can.alpha_composite(im.crop((max(-box[0], 0), max(-box[1], 0), im.width, im.height)), (max(box[0], 0), max(box[1], 0)))
+
+    for sp_az, tall, wide in spires:  # slender rock needles far off, a glowing crystal on each
+        k = 3
+        W, H = int(wide * per * 5) * k, int(mercator(np.array(float(tall))) * per + 40) * k
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(im)
+        rng = np.random.default_rng(int(sp_az * 7 + 900))
+        n, cx = 9, W / 2
+        left = [(cx - wide * per * k * (0.06 + 0.5 * (i / n) ** 1.3 + rng.uniform(-0.05, 0.05)), H * (0.1 + 0.9 * i / n)) for i in range(n + 1)]
+        right = [(cx + wide * per * k * (0.06 + 0.5 * (i / n) ** 1.3 + rng.uniform(-0.05, 0.05)), H * (0.1 + 0.9 * i / n)) for i in range(n + 1)]
+        dr.polygon(left + right[::-1], fill=(40, 52, 118, 255))
+        lit = right if sp_az < 0 else left  # the side the vortex shines on
+        mid = [(cx + (x - cx) * 0.25, y) for x, y in lit]
+        dr.polygon(lit + mid[::-1], fill=(84, 140, 206, 255))
+        g = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        r = wide * per * k * 0.2
+        tip = [(cx, H * 0.035), (cx + r * 0.62, H * 0.1), (cx, H * 0.1 + r * 1.5), (cx - r * 0.62, H * 0.1)]
+        ImageDraw.Draw(g).polygon(tip, fill=(90, 230, 255, 255))
+        im = Image.alpha_composite(im, g.filter(ImageFilter.GaussianBlur(r * 0.9)))
+        ImageDraw.Draw(im).polygon(tip, fill=(206, 252, 255, 255))
+        im = im.resize((W // k, H // k), Image.LANCZOS)
+        lay(im, (sp_az % 360 + 180) % 360 * per, horizon + 30)
+    for i, c_az, base, wide, haze in rows:
+        im = art.crop(STORM_CUT[i])
+        ww = int(wide * per)
+        im = im.resize((ww, int(im.height * ww / im.width)), Image.LANCZOS)
+        rel = (c_az + 180) % 360 - 180
+        if rel > 0:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        px = np.asarray(im, float)
+        # steel blue rather than the event's violet, and paler with the distance
+        rgb = px[..., :3] * (0.9, 1.12, 1.06) + (6, 16, 14)
+        rgb = rgb + (np.array((96, 130, 204.0)) - rgb) * haze
+        im = Image.fromarray(np.concatenate([np.clip(rgb, 0, 255), px[..., 3:]], -1).astype(np.uint8), "RGBA")
+        lay(im, (rel + 180) * per, horizon - mercator(np.array(float(base))) * per)
+    px = np.asarray(can, float)
+    px = np.concatenate([px[..., :3] * px[..., 3:] / 255, px[..., 3:] / 255], -1)
+    _storm[id(rows)] = np.concatenate([px, px[:, :2]], 1)
+    return _storm[id(rows)], per, horizon
+
+
+SPIRES = ((-41, 25, 4.4), (-33, 17, 3.2), (-20, 12, 2.4), (22, 15, 2.8), (36, 28, 4.8), (46, 18, 3.4), (102, 24, 4.4), (150, 19, 3.6), (196, 26, 4.6), (252, 22, 4.0))
 
 
 def thunder(d, elev, az):
-    col = band_sky(elev, [(-90, (62, 68, 112)), (0, (104, 114, 164)), (12, (86, 96, 148)), (35, (64, 70, 122)),
-                          (90, (38, 40, 82))], 5)
-    eye = dirv(0, 35)
+    """the storm's eye over painted thunderheads, stone needles far off between them"""
+    col = ramp(elev, [(-10, (70, 88, 164)), (0, (92, 120, 196)), (10, (70, 98, 182)), (26, (46, 66, 150)), (50, (34, 42, 114)), (90, (30, 32, 88))])
+    eye = dirv(0, 37)
     a = ang(d, eye)
-    px, py, ok = local(d, eye)
-    th = np.arctan2(py, px)
-    sw = 0.5 + 0.5 * np.sin(th * 3 + np.log(a + 2) * 7)
-    eye_col = ramp(post(sw * smooth(34, 6, a), 4), [(0, (64, 70, 122)), (0.34, (80, 100, 160)), (0.67, (90, 160, 210)),
-                                                     (1, (150, 236, 255))])
-    col = over(col, eye_col, (a < 34) * smooth(34, 22, a))
-    for r, al in ((9, 0.5), (6, 0.7), (3.5, 1.0)):
-        col = over(col, (196, 250, 255), (a < r) * al)
-    # far jagged spires along the horizon
-    rng = np.random.default_rng(3)
-    h = np.zeros(elev.shape)
-    for _ in range(26):
-        c, w_, ht = rng.uniform(-180, 180), rng.uniform(1.5, 4), rng.uniform(4, 14)
-        dz = np.abs((az - c + 180) % 360 - 180)
-        h = np.maximum(h, ht * (1 - dz / w_))
-    h = np.floor(h)
-    col = over(col, (44, 50, 86), (elev < h) & (elev > -40))
-    col = over(col, (70, 210, 230), (elev < h) & (elev > h - 0.7) & (h > 3))
-    # layered storm shelves (stretched flat) lit from inside by cyan near the bolts
-    glow = np.zeros(elev.shape)
-    for gz, ge in ((-30, 22), (25, 28), (70, 18), (-75, 30), (150, 24), (-140, 20)):
-        glow = np.maximum(glow, np.exp(-ang(d, dirv(gz, ge)) / 14))
-    glow = np.maximum(glow, np.exp(-a / 20))
-    for seed, thr, scale, stretch, tones in (
-            (21, 0.48, 2.2, (1, 4.0, 1), [(46, 50, 92), (64, 70, 118), (86, 96, 146), (112, 126, 176)]),
-            (22, 0.55, 3.2, (1, 3.0, 1), [(56, 60, 104), (78, 86, 138), (104, 116, 168), (136, 150, 200)])):
-        f, fu = clouds(d, seed, scale, 70, stretch)
-        lay = (smooth(-30, -12, elev) * smooth(30, 12, elev) if seed == 21 else
-               smooth(40, 55, elev) * smooth(90, 70, elev) + smooth(12, 20, elev) * smooth(26, 18, elev) * 0.6)
-        fl = f + 0.25 * lay - 0.2
-        col = cloud_paint(col, fl, fu + 0.25 * lay - 0.2, thr, tones)
-        rim = (fl > thr) & (fl < thr + 0.035) & (glow > 0.35)
-        col = over(col, (90, 236, 255), rim * 0.9)
-        inside = (fl > thr) * post(glow, 4) * 0.45
-        col = over(col, (80, 200, 240), inside)
-    # forked bolts: cyan, two yellow
-    for seed, b_az, b_el, ln, c in ((1, -30, 40, 26, (140, 246, 255)), (2, 26, 46, 30, (140, 246, 255)),
-                                    (3, 70, 32, 20, (255, 232, 90)), (4, -74, 34, 22, (140, 246, 255)),
-                                    (5, 150, 36, 24, (255, 232, 90)), (6, -140, 30, 22, (140, 246, 255)),
-                                    (7, 105, 52, 18, (140, 246, 255))):
+    px, py, _ = local(d, eye)
+    wob = fbm(d * 5 + 3, lattice(77), 4) - 0.5  # the brush's hand
+    a2 = a + 5 * wob
+    th = np.arctan2(py, px) + 0.5 * wob
+    arm = 0.5 + 0.5 * np.sin(th * 3 + np.log(a2.clip(0) + 2.5) * 6.2)
+    lum = arm * smooth(40, 8, a2)
+    t = lum * 5
+    lum = (np.floor(t) + smooth(0.35, 0.65, t % 1)) / 5  # five tones with soft edges, like brush strokes
+    col = screen(col, (70, 190, 255), 0.5 * np.exp(-(a / 26) ** 2))
+    arms = ramp(lum, [(0, (40, 56, 140)), (0.3, (52, 98, 190)), (0.6, (72, 176, 232)), (0.85, (150, 236, 255)), (1, (226, 254, 255))])
+    col = over(col, arms, smooth(41, 25, a2) * smooth(0.02, 0.3, lum + 0.22 * smooth(30, 10, a2)))
+    col = screen(col, (214, 252, 255), np.exp(-(a / 6.5) ** 2) + 0.35 * np.exp(-a / 11))
+
+    def put(col, layer):
+        can, per, horizon = layer
+        at = [np.clip(horizon - per * mercator(elev), 0, can.shape[0] - 1), (az + 180) % 360 * per]
+        px4 = [map_coordinates(can[..., k], at, order=1) for k in range(4)]
+        up = smooth(62, 54, elev)
+        return col * (1 - px4[3] * up)[..., None] + np.stack(px4[:3], -1) * up[..., None]
+
+    col = put(col, storm_layer(STORM_FAR, SPIRES))
+    for seed, b_az, b_el, ln, c in ((1, -27, 27, 20, (140, 240, 255)), (2, 29, 33, 24, (140, 240, 255)), (3, 92, 30, 20, (190, 170, 255)),
+                                    (4, -88, 31, 22, (140, 240, 255)), (5, 170, 32, 22, (190, 170, 255))):
         g = dirv(b_az, b_el - ln / 2)
         segs = [((x, y + ln / 2), (x2, y2 + ln / 2)) for (x, y), (x2, y2) in bolt(seed, 0, 0, ln)]
-        col = lines(col, d, g, segs, 0.55, (255, 255, 255), glow=0.9, glow_col=c)
-        col = lines(col, d, g, segs, 0.25, c)
-    return col
+        col = lines(col, d, g, segs, 0.22, (244, 254, 255), glow=1.1, glow_col=c)
+    col = put(col, storm_layer(STORM_NEAR))
+    mist = ramp(elev, [(-12, FLOOR["ThunderSpire"][0]), (-3, (84, 106, 186)), (4, (104, 134, 208))])
+    return col + (mist - col) * (smooth(5, -5, elev + 3 * wob) ** 1.2)[..., None]
 
 
 def orbit(d, elev, az):
@@ -1579,8 +1640,8 @@ def paint(sky, d):
     return np.clip(col, 0, 255).astype(np.uint8)
 
 
-FLOOR = {"BreezeValley": ((198, 230, 252), (176, 214, 246)), "RainbowCloudlands": ((255, 212, 222), (236, 196, 236)),
-         "ThunderSpire": ((64, 70, 114), (40, 44, 80)), "StarlightOrbit": ((44, 110, 210), (28, 70, 160)),
+FLOOR = {"BreezeValley": ((134, 230, 228), (96, 208, 222)), "RainbowCloudlands": ((237, 163, 190), (214, 140, 196)),
+         "ThunderSpire": ((66, 82, 158), (36, 42, 98)), "StarlightOrbit": ((44, 110, 210), (28, 70, 160)),
          "LunarCrater": ((38, 40, 88), (20, 20, 52)), "ZodiacNebula": ((56, 18, 86), (30, 10, 56)),
          "MarsMagmaCore": ((62, 22, 30), (34, 12, 20)), "SaturnianIceRings": ((64, 118, 200), (28, 58, 138)),
          "CyberMothership": ((40, 16, 80), (16, 6, 38)), "EventHorizon": ((30, 14, 50), (8, 4, 16)),

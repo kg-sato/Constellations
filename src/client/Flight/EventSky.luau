@@ -1,8 +1,8 @@
 --!strict
 -- EventSky (client, started by CorridorVFXClient): the Major Sky Event look (REF-022 Solar, REF-023 Zeus Storm,
 -- REF-024 Eclipse). While WorldEventUpdate says an event is active, the client swaps the Sky to that event's skybox
--- (painted by tools/event_sky.py: golden-hour sun with soft rays and sunlit horizon clouds / layered violet storm
--- banks with a cyan-violet rim / a low black sun with a magenta halo over a glowing horizon nebula ring), hides the engine sun and moon and holds an afternoon clock and the
+-- (tools/event_sky.py wraps three paintings of 2026-12-22 round the horizon: a burning golden-hour sky with its sun /
+-- a vault of thunderheads lit from inside / the black sun with its corona between violet cloud banks), hides the engine sun and moon and holds an afternoon clock and the
 -- event's own haze colours through LightingFx (night zones would black the skybox out, and a zone's tinted haze
 -- washed it out near the horizon), behind a short exposure dip; a client-local ColorCorrectionEffect "EventTint"
 -- grades the world to match. All of it goes back when the event ends. Zeus Storm adds a sky flash with a cyan
@@ -17,46 +17,50 @@
 -- Day 8 (Flight/FXKit): once vfx_bolt is uploaded the Zeus Storm strike is drawn as crawling bolt-textured Beams on one
 -- anchor (a soft vfx_beam_soft glow sleeve on the trunk, a vfx_flare bloom in the cloud it falls from) instead of
 -- 40-60 Neon parts; same geometry, same double flicker. While the id is nil the Neon bolt runs as before.
+-- 2026-12-21 (owner: "remake most if not all of the animations"): an event comes in through Flight/EventArrival, which calls
+-- for the swap at its hit; the dip is for Reduced Motion, Fewer Effects, late joiners and the way back. In the hub it is a
+-- film (Cine/EventFilm). Any other film has a sky of its own, so a change waits for its end.
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local LightingFx = require(script.Parent:WaitForChild("LightingFx", 10) :: ModuleScript)
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 local SkyMotion = require(script.Parent:WaitForChild("SkyMotion", 10) :: ModuleScript) :: any
+local EventArrival = require(script.Parent:WaitForChild("EventArrival", 10) :: ModuleScript) :: any
 
 local EventSky = {}
 
 local NEUTRAL = { TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0, Saturation = 0 }
 local LOOKS: { [string]: { [string]: any } } = {
-	Solar = { TintColor = Color3.fromRGB(255, 240, 216), Brightness = 0.03, Contrast = 0.05, Saturation = 0.08 },
-	Storm = { TintColor = Color3.fromRGB(235, 222, 255), Brightness = -0.1, Contrast = 0.2, Saturation = 0.1 },
+	Solar = { TintColor = Color3.fromRGB(255, 224, 184), Brightness = -0.03, Contrast = 0.12, Saturation = 0 },
+	Storm = { TintColor = Color3.fromRGB(206, 212, 255), Brightness = -0.1, Contrast = 0.17, Saturation = -0.02 },
 	Eclipse = { TintColor = Color3.fromRGB(210, 170, 255), Brightness = -0.16, Contrast = 0.18, Saturation = 0.1 },
 }
--- haze colours matched to each skybox's horizon (tools/event_sky.py ramps); Eclipse also thins the haze so its
--- horizon nebula ring and the low black sun read from the hub floor
-local ATMO: { [string]: { [string]: Color3 } } = {
-	Solar = { AtmosphereColor = Color3.fromRGB(255, 232, 196), AtmosphereDecay = Color3.fromRGB(250, 210, 160) },
-	Storm = { AtmosphereColor = Color3.fromRGB(120, 70, 190), AtmosphereDecay = Color3.fromRGB(80, 40, 150) },
-	Eclipse = { AtmosphereColor = Color3.fromRGB(215, 110, 215), AtmosphereDecay = Color3.fromRGB(140, 60, 190), AtmosphereDensity = 0.12 },
+-- haze colours matched to each painting's horizon, and thin: a zone's own haze washed the sky and the land out
+local ATMO: { [string]: { [string]: any } } = {
+	Solar = { AtmosphereColor = Color3.fromRGB(255, 186, 108), AtmosphereDecay = Color3.fromRGB(222, 112, 56), AtmosphereDensity = 0.16 },
+	Storm = { AtmosphereColor = Color3.fromRGB(84, 88, 172), AtmosphereDecay = Color3.fromRGB(44, 42, 116), AtmosphereDensity = 0.18 },
+	Eclipse = { AtmosphereColor = Color3.fromRGB(222, 112, 214), AtmosphereDecay = Color3.fromRGB(140, 60, 190), AtmosphereDensity = 0.12 },
 }
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
--- v4 faces (Day 2 P6, tools/event_sky.py; Image ids logged in assets/uploads.json); order Bk Dn Ft Lf Rt Up
+-- assets/sky_events (tools/event_sky.py; Image ids logged in assets/uploads.json); order Bk Dn Ft Lf Rt Up
 local SKYBOX: { [string]: { string } } = {
-	Solar = { "94149388185330", "121199774779872", "107229341562580", "120749914763851", "75278471763641", "133378650538285" },
-	Storm = { "100228987925045", "123419162981606", "109084876947922", "114979299451824", "133654555825456", "97490719205390" },
-	Eclipse = { "133351897625496", "107980100849838", "135375991465999", "91716158120051", "94867739342897", "115765755289187" },
+	Solar = { "110544030402377", "85962618418632", "92988607376243", "70875866442396", "120943099763877", "71420575317518" },
+	Storm = { "130933049207139", "99285501312634", "129886388896012", "74222608416396", "81791218251376", "115331485311595" },
+	Eclipse = { "82915327088398", "83999073995259", "82999967436616", "81547581275161", "85577029905106", "89215787674739" },
 }
 -- Day 4 section skies (tools/section_sky.py, uploaded by tools/section_sky_upload.py; ids in assets/uploads.json);
 -- order Bk Dn Ft Lf Rt Up. Clock: every custom skybox needs a daytime clock (the engine darkens it at night), so each
 -- section holds its own afternoon hour for a different sun angle. Look = the colour grade over the zone's lighting.
 local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [string]: any } } } = {
 	{ Name = "BreezeValley", Clock = 13.5, Look = { TintColor = Color3.fromRGB(255, 255, 255), Brightness = 0, Contrast = 0.02, Saturation = 0.06 },
-		Sky = { "140592867072792", "125540593595775", "92691415451540", "111031521096183", "94754814334589", "76786840749065" } },
+		Sky = { "102646584301247", "122170344954617", "108952584209656", "125524465803578", "88978261822122", "73646435967048" } },
 	{ Name = "RainbowCloudlands", Clock = 14.5, Look = { TintColor = Color3.fromRGB(255, 246, 252), Brightness = 0.02, Contrast = 0.02, Saturation = 0.1 },
-		Sky = { "104186971866382", "93026354551495", "122848513065496", "72198063604079", "126529453214806", "107107171593890" } },
+		Sky = { "132027024601049", "80853268086492", "124829299458481", "111278317223932", "82230379058372", "131062037475063" } },
 	{ Name = "ThunderSpire", Clock = 15.5, Look = { TintColor = Color3.fromRGB(226, 232, 255), Brightness = -0.04, Contrast = 0.12, Saturation = -0.04 },
-		Sky = { "135019250387207", "103584727205510", "76776210107781", "102541631891304", "117549068328090", "71114434840415" } },
+		Sky = { "115025779288240", "77405686820272", "117674595208540", "136081432175447", "106205967040991", "139834928082351" } },
 	{ Name = "StarlightOrbit", Clock = 12, Look = { TintColor = Color3.fromRGB(224, 232, 255), Brightness = -0.02, Contrast = 0.1, Saturation = 0.04 },
 		Sky = { "87644557514589", "107299562467927", "109488452034359", "112485871446482", "125167933899657", "94658407104947" } },
 	{ Name = "LunarCrater", Clock = 10.5, Look = { TintColor = Color3.fromRGB(226, 230, 255), Brightness = -0.03, Contrast = 0.12, Saturation = -0.06 },
@@ -67,16 +71,16 @@ local SECTIONS: { { Name: string, Sky: { string }, Clock: number, Look: { [strin
 	{ Name = "MarsMagmaCore", Clock = 16.5, Look = { TintColor = Color3.fromRGB(255, 234, 222), Brightness = 0, Contrast = 0.1, Saturation = 0.08 },
 		Sky = { "115931068155478", "92081203147214", "95706787508891", "125263864895099", "115213637370516", "113848390862392" } },
 	{ Name = "SaturnianIceRings", Clock = 11.5, Look = { TintColor = Color3.fromRGB(228, 240, 255), Brightness = -0.01, Contrast = 0.1, Saturation = 0.04 },
-		Sky = { "88769932605697", "98634996180215", "82166437091861", "122459034019729", "103860469721353", "107521523330838" } },
+		Sky = { "79205349648748", "98634996180215", "125752327430241", "112955827785071", "134304799460924", "93018118289731" } },
 	{ Name = "CyberMothership", Clock = 13, Look = { TintColor = Color3.fromRGB(240, 228, 255), Brightness = -0.02, Contrast = 0.12, Saturation = 0.12 },
-		Sky = { "108705721690431", "70370412635946", "118800843132460", "85599407490440", "96830419470277", "109949031601567" } },
+		Sky = { "96137470387471", "70370412635946", "133497409622541", "135087778689933", "75784385769676", "120525040881855" } },
 	-- Day 17: sections 10-12 (tools/section_sky.py)
 	{ Name = "EventHorizon", Clock = 14, Look = { TintColor = Color3.fromRGB(236, 226, 255), Brightness = -0.05, Contrast = 0.16, Saturation = 0.06 },
 		Sky = { "85191039779573", "87484055308927", "107798843755256", "134879408160406", "98654847044183", "138172760105341" } },
 	{ Name = "MountOlympus", Clock = 9.5, Look = { TintColor = Color3.fromRGB(255, 250, 236), Brightness = 0.03, Contrast = 0.04, Saturation = 0.08 },
-		Sky = { "83131615220082", "102156262717623", "121862874335704", "136876261987132", "99017958780712", "85018419238424" } },
+		Sky = { "81076821683760", "93196852520543", "134569596619338", "75080106322002", "90934274838565", "88762510326390" } },
 	{ Name = "AstralPantheon", Clock = 12.5, Look = { TintColor = Color3.fromRGB(226, 244, 248), Brightness = -0.03, Contrast = 0.12, Saturation = 0.06 },
-		Sky = { "99309508735996", "79006857539203", "99522487155635", "131451134895112", "114650011898051", "85811859153410" } },
+		Sky = { "97601663347197", "79006857539203", "95098218961531", "92219825323214", "108240536605790", "85811859153410" } },
 }
 local DIP = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local RISE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
@@ -309,6 +313,13 @@ function EventSky.Start(State: any)
 		end
 	end
 
+	local function wear(key: string, ids: { string }, clock: number, haze: { [string]: any }?)
+		setSky(ids)
+		SkyMotion.SetLook(key)
+		LightingFx.HoldClock(clock, 0)
+		LightingFx.HoldAtmosphere(haze, 0)
+	end
+
 	-- how: "instant" (start-up), "dip" (events, back to the hub: dark, swap, rise) or "flash" (a section gate in flight:
 	-- a short bright pulse, swap at its peak, settle)
 	local function show(how: string)
@@ -323,10 +334,7 @@ function EventSky.Start(State: any)
 		local ids = if event then SKYBOX[event] else sec.Sky
 		local look = if event then LOOKS[event] else sec.Look
 		local function swap()
-			setSky(ids)
-			SkyMotion.SetLook(key)
-			LightingFx.HoldClock(if event then EVENT_CLOCK else sec.Clock, 0)
-			LightingFx.HoldAtmosphere(if event then ATMO[event] else nil, 0)
+			wear(key, ids, if event then EVENT_CLOCK else sec.Clock, if event then ATMO[event] else nil)
 		end
 		if how == "instant" or (how == "flash" and State.Settings.ReducedMotion == true) then
 			swap()
@@ -371,17 +379,84 @@ function EventSky.Start(State: any)
 		end
 	end
 
-	State.Signals.WorldEvent:Connect(function(ev: any)
+	local me = Players.LocalPlayer
+	local function filming(): boolean -- a film other than the event's own
+		local name = me:GetAttribute("FilmName")
+		return name ~= "SkyEvent" and (name ~= nil or me:GetAttribute("FilmShot") ~= nil)
+	end
+	local asked: string? = nil -- the event the server named last
+	local heard = false -- an event already on in the first message began before this player came
+	local change: (id: string?, fresh: boolean) -> ()
+
+	local function arrive(id: string)
+		preload(SKYBOX[id])
+		shown = id
+		token += 1
+		local myToken = token
+		-- required here: the film stage needs modules that come up after this one
+		local stage = require(script.Parent.Parent:WaitForChild("Cine"):WaitForChild("FlightFilm") :: ModuleScript) :: any
+		local film = if stage.State then stage.Run("EventFilm", { Id = id }) else nil
+		EventArrival.Play(id, {
+			State = State, Tint = cc, Look = LOOKS[id], Clock = if film then film.SkyClock else nil,
+			Sky = function()
+				setSky(SKYBOX[id])
+			end,
+			Swap = function()
+				wear(id, SKYBOX[id], EVENT_CLOCK, ATMO[id])
+				State.PlaySfx("EventStart")
+			end,
+			Alive = function(): boolean
+				return token == myToken and not filming()
+			end,
+			Done = function(swapped: boolean)
+				if token ~= myToken then
+					return
+				elseif not swapped then -- a film began before the hit
+					shown = nil
+					change(id, false)
+				elseif id == "Storm" then
+					task.spawn(flashes, myToken)
+				end
+			end,
+		})
+	end
+
+	change = function(id: string?, fresh: boolean)
+		task.spawn(function()
+			while filming() do
+				task.wait(0.25)
+			end
+			if asked ~= id then
+				return -- it is over again, or another one has come
+			end
+			event = id
+			if id and fresh and not FXKit.calm(State) then
+				arrive(id)
+			else
+				show("dip")
+				if id then
+					State.PlaySfx("EventStart")
+				end
+			end
+		end)
+	end
+
+	local function onEvent(ev: any)
 		local active = if type(ev) == "table" and type(ev.activeEvent) == "string" and LOOKS[ev.activeEvent] then ev.activeEvent else nil
-		if active == event then
-			return
+		local fresh = heard
+		heard = true
+		if active ~= asked then
+			asked = active
+			change(active, fresh)
 		end
-		event = active
-		show("dip")
-	end)
+	end
+	State.Signals.WorldEvent:Connect(onEvent)
 
 	preload(SECTIONS[1].Sky)
 	show("instant")
+	if State.WorldEvent then
+		onEvent(State.WorldEvent)
+	end
 end
 
 return EventSky

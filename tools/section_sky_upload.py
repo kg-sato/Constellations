@@ -2,7 +2,9 @@
 the shared stud tile (assets/textures/StudRelief.png) through Studio's upload_image (Image ids). Skips files whose
 size + mtime are unchanged. Writes assets/sky_sections/uploads.json, appends new ids to assets/uploads.json and prints
 the Luau table for src/client/Flight/EventSky.luau.
-    python tools/section_sky_upload.py"""
+    python tools/section_sky_upload.py
+    python tools/section_sky_upload.py BreezeValley ...   only these skies: a face that got a new id has it put in place of
+                                                          the old one in every script that uses it"""
 import json, pathlib, re, socket, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
@@ -55,8 +57,24 @@ def upload(folder, files, log, note):
         srv.terminate()
 
 
+def some(skies, log):
+    files = [f"{s}_{f}.png" for s in skies for f in FACES]
+    old = {f: log.get(f, {}).get("id") for f in files}
+    upload(SKY, files, log, "tools/section_sky.py, section skybox face")
+    new = {old[f]: log[f]["id"] for f in files if old[f] and log[f]["id"] != old[f]}
+    for p in (ROOT / "src").rglob("*.luau"):
+        raw = p.read_bytes().decode("utf-8")
+        text = re.sub(r"\d{12,}", lambda m: new.get(m[0], m[0]), raw)
+        if text != raw:
+            p.write_bytes(text.encode("utf-8"))
+            print("ids changed in", p.relative_to(ROOT).as_posix())
+    print(len(new), "new ids")
+
+
 def main():
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
+    if sys.argv[1:]:
+        return some(sys.argv[1:], log)
     upload(SKY, [f"{s}_{f}.png" for s in SKIES for f in FACES], log, "tools/section_sky.py, Day 4 section skybox face")
     upload(ROOT / "assets" / "textures", ["CheckerStud.png", "StudTile.png"], log, "tools/art/stud_floor.py, Day 9 floor studs")
     floor = ROOT / "assets" / "textures" / "uploads.json"  # tools/build_world.py passes these to the WorldBuilder

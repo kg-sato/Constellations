@@ -30,6 +30,7 @@ ClientState.Profile = {} :: { [string]: any } -- keys = ProfileTemplate fields (
 ClientState.Run = nil :: Run?
 -- FlightState: "Hub" | "Aiming" | "Timing" | "Launching" | "Flying" | "Diving" | "Revealing"
 ClientState.FlightState = "Hub"
+ClientState.WorldEvent = nil :: any -- the last WorldEventUpdate
 ClientState.Settings = table.clone(SettingsConfig.Defaults) :: { [string]: any } -- SettingsConfig keys
 
 ClientState.Signals = {

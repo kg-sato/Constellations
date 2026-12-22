@@ -3,26 +3,28 @@
 --   sway      the skybox swings at most 18 degrees either way, about 2 degrees a second, instead of turning right round,
 --             so each sky's painted hero stays near the flight axis
 --   clouds    ten voxel clouds far round the camera (the corridor's own cloud meshes, 1,200 to 1,700 studs out, behind all
---             scenery), drifting slowly one way: the day skies (sections 1 to 3 and 7, the hub, Solar and Storm events)
+--             scenery), drifting slowly one way: the day skies (sections 7 and 11)
 --   twinkles  soft flashing stars on a dome round the camera: the night skies (sections 4 to 6, 8, 9, Eclipse)
--- EventSky calls SetLook(name) at every sky swap. Reduced Motion: no sway, no drift, a third of the twinkles.
+-- EventSky calls SetLook(name) at every sky swap. Reduced Motion: no sway, no drift, a third of the twinkles. Still = true
+-- eases the sway to nothing (Flight/EventArrival: its sun must stand where the next sky has it painted).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 local PerfStats = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PerfStats") :: ModuleScript) :: any
 
-local M = {}
+local M = { Still = false }
 
--- cloud colour per look (multiplies the meshes' near-white tones); a look without one gets the twinkles
-local CLOUDS: { [string]: Color3 } = {
-	BreezeValley = Color3.fromRGB(255, 255, 255),
-	RainbowCloudlands = Color3.fromRGB(255, 222, 244),
-	ThunderSpire = Color3.fromRGB(120, 138, 184),
+-- cloud colour per look (multiplies the meshes' near-white tones); a look without one gets the twinkles, false = neither (its
+-- painting is full of clouds)
+local CLOUDS: { [string]: any } = {
+	BreezeValley = false,
+	RainbowCloudlands = false,
+	ThunderSpire = false,
 	MarsMagmaCore = Color3.fromRGB(226, 118, 86), -- Day 16: ash clouds
 	MountOlympus = Color3.fromRGB(255, 232, 190), -- Day 17: golden cumulus
-	Solar = Color3.fromRGB(255, 232, 196),
-	Storm = Color3.fromRGB(118, 92, 170),
+	Solar = false,
+	Storm = false,
 }
 local MESHES = { "FlatCumulus", "LayeredDeck", "WispyRibbon" }
 local COUNT = 10
@@ -105,7 +107,7 @@ function M.Start(State: any, sky: Sky)
 			M.SetLook(look)
 		end
 	end)
-	local swayIn, drift = 0, 0
+	local swayIn, drift, swing = 0, 0, 1
 	-- after the camera: the clouds and the dome ride with it, so a fast flight never jitters them
 	RunService:BindToRenderStep("ConstellationSkyMotion", Enum.RenderPriority.Camera.Value + 3, PerfStats.Wrap("SkyMotion", function(dt: number)
 		local calm = State.Settings.ReducedMotion == true
@@ -113,7 +115,9 @@ function M.Start(State: any, sky: Sky)
 		if swayIn >= 0.05 then
 			swayIn = 0
 			local t = os.clock() * 2 * math.pi
-			sky.SkyboxOrientation = if calm then Vector3.zero else Vector3.new(1.5 * math.sin(t / 41), 14 * math.sin(t / 70) + 4 * math.sin(t / 23), 0)
+			swing = math.clamp(swing + (if M.Still then -0.03 else 0.01), 0, 1) -- 1.7 s to hang straight, 5 s to swing again
+			local k = if calm then 0 else swing * swing * (3 - 2 * swing)
+			sky.SkyboxOrientation = Vector3.new(1.5 * math.sin(t / 41), 14 * math.sin(t / 70) + 4 * math.sin(t / 23), 0) * k
 			if stars then
 				stars.Rate = if calm then 9 else 26
 			end
