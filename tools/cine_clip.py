@@ -1,21 +1,34 @@
 """Coordinator only (starts and stops Play). Film the Day 12 Cinematics scenes (docs/DAY12_PLAN.md B.10) with Studio's
 video_capture and cut each clip into a contact sheet:
     python tools/cine_clip.py <tag> [case ...] [dev=<label>] [step=0.25] [film=0]
-cases: pop wings wings6 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index)
+cases: pop wings wings6 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
+A name plus _s plays a film's short cut (wings_s merge_s unbox_s), _k skips it 3 s in with a mouse click on the picture, _r plays it under Reduced Motion,
+_d plays it without filming: put it first, so that what only a first play loads is over before the camera rolls.
+real_wings real_wings2 real_merge real_merge2 real_index real_gift real_gift2 real_gift_all real_pop: the real trigger instead, a mouse click on the
+window's own button, answered by the server (the 2 is the second of its kind, the short cut).
+nocut leaves the sheets for a second call with cut (no Studio needed, so outside the lock).
+trace prints the camera and the character frame by frame where a film starts and ends, and every time the character is moved.
 film=0 plays the scenes without filming (a quick check: marks and console errors only).
-Each case is played through the Studio-only QACine seam on the LocalPlayer, standing in the open hub, and the run waits
-for CineState to go back to "". Clips (*.mp4, local only) and sheets land in qa/cine/; marks and errors in qa/cine/<tag>.json."""
+Play starts on a seeded save past the first flight (ProfileManager's Studio seam TestOldSave). Each case is played through the
+Studio-only QACine seam on the LocalPlayer, standing in the open hub, and the run waits
+for CineState to go back to "". A film (docs/FILM_PLAN.md) gets a sheet of every shot at its first, middle and last tenth,
+and its printed line: length, shot lengths, frame time, most particles a second. Clips (*.mp4, local only) and sheets land in
+qa/cine/; marks and errors in qa/cine/<tag>.json."""
 import json, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep, review_play  # noqa: E402
 import studio_win  # noqa: E402
+import numpy as np  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "cine"
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
 args = sys.argv[1:]
-TAG = args[0] if args else "run"
+if not args or args[0].startswith("-"):  # asked for help: say so before anything touches Studio
+    raise SystemExit(__doc__)
+TAG = args[0]
 opts = dict(a.split("=", 1) for a in args[1:] if "=" in a)
 DEV = opts.get("dev", "pc_16x9")
 STEP = float(opts.get("step", 0.25))
@@ -32,64 +45,288 @@ CASES = {
     "pop": {"Kind": "Pop", "Data": {"Title": "5 MIN GIFT", "Icon": "icon_gift", "Tiles": TILES}},
     "wings": {"Kind": "Wings", "Data": {"Tier": 3}},
     "wings6": {"Kind": "Wings", "Data": {"Tier": 6}},
+    "wings12": {"Kind": "Wings", "Data": {"Tier": 12}},
     "unbox": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "PLAYTIME GIFT", "Pets": [pet("CloudPuppy", "Rare")], "Tiles": TILES[:1]}},
     "unbox3": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x3 GIFTS", "Pets": [pet("SkyChick", "Common"), pet("ThunderOwl", "Rare"), pet("CosmicLion", "Legendary")]}},
+    "unbox_all": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x12 GIFTS", "Pets": [pet("CosmicLion", "Legendary"), pet("KaleidoChameleon", "Mythic"), pet("ThunderOwl", "Rare"), pet("SkyChick", "Common")],
+        "Tiles": [{"Icon": "icon_cash", "Text": "+$3K"}, {"Icon": "icon_potion", "Text": "x2 LUCK\n12 MIN"}, {"Icon": "icon_cash_sack", "Text": "x2 MONEY\n5 MIN"}, {"Icon": "icon_wingpower", "Text": "x2 TRAINING\n10 MIN"}]}},  # everything at once: four pets, four other rewards
     "grand": {"Kind": "Unbox", "Data": {"Skin": "Grand", "Title": "DAY 7 GRAND REWARD", "Pets": [pet("CosmicLion", "Legendary")], "Tiles": TILES[:1]}},
     "merge": {"Kind": "Merge", "Data": {"SpeciesId": "SkyChick", "SizeTier": "Massive", "From": "Normal", "MutMod": "None"}},
     "colossal": {"Kind": "Merge", "Data": {"SpeciesId": "NebulaDragon", "SizeTier": "Colossal", "MutMod": "None"}},
     "index": {"Kind": "Index", "Data": {"ZoneId": 1, "Reward": "Pedestal", "Stardust": 1000}},
     "index6": {"Kind": "Index", "Data": {"ZoneId": 6, "Reward": "Speed", "Stardust": 4e7}},
+    "tree": {"Kind": "SkyTreePens", "Data": {"Key": "Income", "Level": 1, "From": 0, "To": 1 / 49}},  # the Sky Tree: a group's first level
+    **{f"treeevo{n}": {"Kind": f"SkyTree{n}", "Data": {"Key": k, "Level": 2, "From": (7 * n - 8) / 49, "To": (7 * n - 7) / 49}}  # and each next look of its wings
+       for n, k in zip(range(2, 9), ("Income", "Training", "Luck", "Bag", "Space", "Training", "Luck"))},
 }
 for c in CASES.values():  # Color None -> leave out (Cinematics picks the kind's colour)
     for t in c["Data"].get("Tiles", []):
         t.pop("Color", None)
-want = [a for a in args[1:] if a in CASES] or ["pop", "wings", "unbox", "merge", "index"]
+for n, c in list(CASES.items()):  # the seam says whole or short itself, so the order of the cases does not matter
+    if c["Kind"] != "Pop":
+        for end in ("_s", "_k", "_r"):
+            CASES[n + end] = {"Kind": c["Kind"], "Data": {**c["Data"], "Short": end == "_s"}}
+        c["Data"] = {**c["Data"], "Short": False}
+    CASES[n + "_d"] = c
+# the real triggers: the window, then each button to click (its holder's name, its own)
+REAL = {"real_wings": ("Wings", [("Wing3", "Action")]), "real_wings2": ("Wings", [("Wing4", "Action")]),
+        **dict.fromkeys(("real_merge", "real_merge2"), ("Pets", [("p1|p2|p3|p4|p5|p6", "Tile"), ("Merge", ""), ("Confirm", "Yes")])),
+        "real_index": ("Index", [("Claim", "")]), "real_gift": ("Gifts", [("Gift3", "Hit")]), "real_gift2": ("Gifts", [("Gift6", "Hit")]), "real_gift_all": ("Gifts", [("OpenAll", "")]),
+        "real_pop": ("Gifts", [("Gift4", "Hit")])}
+want = [a for a in args[1:] if a in CASES or a in REAL] or ["pop", "wings", "unbox", "merge", "index"]
+# a returning player: straight to the hub, no intro film and no hub tour. What the real triggers need: money, six pets of
+# one kind, the pets of section 1 found; the playtime clock (TestSessionSeconds) at 16.5 minutes
+SPECIES = ["SkyChick", "CloverLadybug", "WindBunny", "CloudPuppy", "GoldenRobin", "BalloonPiglet", "ZephyrDragonfly"]
+SAVE = {"WingPower": 4200, "WingTier": 2, "EquippedWingTier": 2, "Stardust": 2e6, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6,
+        "BestZone": 2, "PetUidCounter": 20, "UnlockedIndexIds": {k: True for k in SPECIES},
+        "OwnedPets": {f"p{i}": {"SpeciesId": "SkyChick", "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1,
+                                "AcquiredUnix": 1765000000, "Locked": False} for i in range(1, 7)}}
+# what the client does twice a second while a film plays: mean / worst frame, what the frame went on (render CPU, render GPU,
+# physics, heartbeat ms), triangles and draw calls of the scene, assets still loading
+PERF = LP + """local St, CP, RS = game:GetService('Stats'), game:GetService('ContentProvider'), game:GetService('RunService')
+p:SetAttribute('QAPerf', nil)
+task.spawn(function()
+  local out, n, sum, worst, t0 = {}, 0, 0, 0, os.clock()
+  local last = t0
+  while p:GetAttribute('QAPerf') == nil and os.clock() - t0 < 60 do
+    local dt = RS.RenderStepped:Wait()
+    n += 1 sum += dt worst = math.max(worst, dt)
+    if os.clock() - last > 0.5 then
+      local row = string.format('%.1f %.0f/%.0f', os.clock() - t0, sum / n * 1000, worst * 1000)
+      for _, k in { 'RenderCPUFrameTime', 'RenderGPUFrameTime', 'PhysicsStepTimeMs', 'HeartbeatTimeMs', 'SceneTriangleCount', 'SceneDrawcallCount' } do
+        local ok, v = pcall(function() return St[k] end)
+        row ..= if ok then string.format(' %.0f', v) else ' ?'
+      end
+      table.insert(out, row .. ' q' .. CP.RequestQueueSize)
+      n, sum, worst, last = 0, 0, 0, os.clock()
+    end
+  end
+  p:SetAttribute('QAPerf', table.concat(out, ' | '))
+end)
+return 1"""
+
+# with trace: where the camera looks (yaw/pitch) and where the character stands, frame by frame around the start and the end of a film
+TRACE = LP + """local RS, cam = game:GetService('RunService'), workspace.CurrentCamera
+local ring, out, after, was, spot, t0 = {}, {}, nil, '', nil, os.clock()
+p:SetAttribute('QATrace', nil)
+RS:BindToRenderStep('QATrace', 3000, function()
+  local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart')
+  if not r then return end
+  local on, l, f = p:GetAttribute('CineState') or '', cam.CFrame.LookVector, r.CFrame.LookVector
+  local row = string.format('%.3f [%s] %s look %.0f/%.0f cam %.1f,%.1f,%.1f root %.2f,%.2f,%.2f turned %.0f', os.clock() - t0, on, cam.CameraType.Name, math.deg(math.atan2(-l.X, -l.Z)),
+    math.deg(math.asin(l.Y)), cam.CFrame.X, cam.CFrame.Y, cam.CFrame.Z, r.Position.X, r.Position.Y, r.Position.Z, math.deg(math.atan2(-f.X, -f.Z)))
+  if spot and (r.Position - spot).Magnitude > 0.05 and not after and #out < 90 then table.insert(out, 'MOVED ' .. row) end
+  spot = r.Position
+  table.insert(ring, row)
+  if #ring > 6 then table.remove(ring, 1) end
+  if on ~= was then
+    table.move(ring, 1, #ring, #out + 1, out)
+    after, was = 10, on
+  elseif after then
+    table.insert(out, row)
+    after = if after > 1 then after - 1 else nil
+  end
+  if p:GetAttribute('QATrace') == 'end' then
+    RS:UnbindFromRenderStep('QATrace')
+    p:SetAttribute('QATrace', table.concat(out, '\\n'))
+  end
+end)
+return 1"""
+
+
+def seed(on):
+    save = studio.lstr(json.dumps(SAVE)) if on else "nil"
+    studio.run(f"local S = game:GetService('ServerStorage') S:SetAttribute('TestOldSave', {save}) S:SetAttribute('TestSessionSeconds', {990 if on else 'nil'}) return 1", "Edit")
+
+
+OFF = [0, 0]  # what a click has to be moved by to land on a point of the client's screen
+
+
+def tap(x, y):
+    """a real left click (the phone simulator turns it into a touch) aimed at a point of the interface; returns where the client's own
+    input event says it landed"""
+    studio.run(LP + "p:SetAttribute('QAHit', nil) return 1", "Client")
+    studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": round(x + OFF[0]), "y": round(y + OFF[1])}, {"action": "wait", "wait_time_ms": 120},
+                                                                             {"action": "mouseButtonClick", "mouse_button": "left"}]})
+    hit = re.search(r"HIT (-?[\d.]+) (-?[\d.]+)", studio.run(LP + "task.wait(0.1) local h = p:GetAttribute('QAHit') return h and string.format('HIT %.1f %.1f', h.X, h.Y) or 'no HIT'", "Client"))
+    return hit and (float(hit[1]), float(hit[2]))
+
+
+def aim():
+    """one harmless click on the open hub before any window is there: beside a phone's notch clicks land beside their point"""
+    studio.run(LP + """game:GetService('UserInputService').InputBegan:Connect(function(i)
+  if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then p:SetAttribute('QAHit', Vector2.new(i.Position.X, i.Position.Y)) end
+end) return 1""", "Client")
+    w, h = map(float, studio.run(LP + "local v = workspace.CurrentCamera.ViewportSize return string.format('%d %d', v.X, v.Y)", "Client").split()[-2:])
+    hit = tap(w / 2, h * 0.4)
+    if hit:
+        OFF[0], OFF[1] = w / 2 - hit[0], h * 0.4 - hit[1]
+    print("a click lands", hit, "for", (w / 2, h * 0.4), flush=True)
+
+
+def click(holder, name):
+    """a real left click on a button of the open window, once it is there and has stopped moving; holder "a|b" = the first that is there"""
+    path = studio.run(LP + f"""local t, last = os.clock(), nil
+while os.clock() - t < 8 do
+  local scr = p.PlayerGui:FindFirstChild('Screens')
+  local o = nil
+  for n in ('{holder}'):gmatch('[^|]+') do o = o or scr and scr:FindFirstChild(n, true) end
+  local g = o and ({'o' if not name else f"o:FindFirstChild('{name}', true)"})
+  if g and g.AbsoluteSize.X > 4 then
+    if last and (g.AbsolutePosition - last).Magnitude < 0.5 then
+      local c = g.AbsolutePosition + g.AbsoluteSize / 2
+      return string.format('PATH %.1f %.1f %s', c.X, c.Y, g:GetFullName())
+    end
+    last = g.AbsolutePosition
+  end
+  task.wait(0.25)
+end
+return 'PATH none'""", "Client").strip().splitlines()[-1][5:]
+    if path == "none":
+        print("   no button", holder, name, flush=True)
+        return False
+    x, y, path = path.split(" ", 2)
+    hit = tap(float(x), float(y))
+    print("   clicked", path.split(".PlayerGui.")[-1], f"at {x},{y}, it landed at", hit, flush=True)
+    return True
+
+
+def film_start(clip):
+    """the second of the clip in which the film begins: the black bars come in, he leaps, and clouds close the whole picture; the
+    film starts under them, so it is the end of the evenest moment within a second and a half of the bars"""
+    raw = subprocess.run([FFMPEG, "-loglevel", "error", "-i", str(clip), "-vf", "fps=20,scale=32:18,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    f = np.frombuffer(raw, np.uint8)
+    f = f[: len(f) // 576 * 576].reshape(-1, 18, 32).astype(float)
+    bar = f[:, 0].max(axis=1) < 12
+    std = f[:, 2:16].std(axis=(1, 2))
+    for i in range(1, len(f) - 32):
+        if bar[i] and bar[i + 1] and not bar[i - 1]:
+            k = low = i + 8 + int(std[i + 8:i + 30].argmin())
+            while std[k + 1] < std[low] + 2:
+                k += 1
+            return (k + 1) / 20
+    return None
+
+
+def shot_sheet(clip, line, out):
+    """three frames of every shot side by side, from the lengths in the film's own line"""
+    m = re.search(r"\[([\d. ]+)\]", line)
+    t0 = film_start(clip)
+    if not m or t0 is None:
+        print("no shot sheet:", line, t0)
+        return
+    t, cells = t0, []
+    for n, d in enumerate(float(x) for x in m.group(1).split()):
+        for k in (0.1, 0.5, 0.9):
+            cells.append((n + 1, t + d * k))
+        t += d
+    ims = []
+    for n, at in cells:
+        raw = subprocess.run([FFMPEG, "-loglevel", "error", "-ss", f"{at:.3f}", "-i", str(clip), "-frames:v", "1", "-vf", "scale=640:-2", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True).stdout
+        im = Image.open(__import__("io").BytesIO(raw)).convert("RGB") if raw else Image.new("RGB", (640, 360))
+        ImageDraw.Draw(im).text((6, 4), f"shot {n}  {at - t0:.2f} s", fill=(255, 255, 0))
+        ims.append(im)
+    w, h = ims[0].size
+    for page in range(0, len(ims), 21):  # seven shots a page
+        part = ims[page:page + 21]
+        sheet = Image.new("RGB", (w * 3, h * ((len(part) + 2) // 3)))
+        for i, im in enumerate(part):
+            sheet.paste(im, (i % 3 * w, i // 3 * h))
+        name = out.with_name(f"{out.stem}_{page // 21 + 1}.jpg")
+        sheet.save(name, quality=82)
+        print("shots", name, flush=True)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if FILM:
-        studio_win.run("big")
+        studio_win.run("show")
     label, dev, w, h = [d for d in ui_sweep.DEVICES if d[0] == DEV][0]
     print("device", ui_sweep.set_device(dev, w, h, "Edit").strip()[-14:])
+    if studio.playing():
+        raise SystemExit("Studio is in Play: someone is playtesting")
+    seed(True)
     print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
     report = {"tag": TAG, "dev": DEV, "cases": {}}
+    sheets = []  # cut after Play has stopped: others wait for Studio
     try:
         for _ in range(30):
             if studio.run(LP + "return tostring(p:GetAttribute('DataLoaded'))", "Client").strip().endswith("true"):
                 break
             time.sleep(2)
-        # Day 22: Play starts a new save, whose first run (intro flight, fall, rescue) refuses QACine: wait for the hub
+        # in the hub, no other film or tour running
         for _ in range(60):
             st = studio.run(LP + "return tostring(p:GetAttribute('ActiveState')) .. '|' .. tostring(p:GetAttribute('IntroPending')) "
                             ".. '|' .. tostring(p:GetAttribute('CineState'))", "Client").strip().splitlines()[-1:]
             if st and st[0].startswith("Hub|") and "|true" not in st[0]:
+                print("hub", st[0], flush=True)
                 break
             time.sleep(3)
         time.sleep(3)
         # off the launch pad, into the open plaza (ui_shots does the same)
         studio.run("local p = game:GetService('Players'):GetPlayers()[1] p.Character:PivotTo(CFrame.new(60, 6, -60)) return 1", "Server")
         time.sleep(2)
-        studio.run(LP + "p:SetAttribute('QACineFresh', true) return 1", "Client")
+        if any(c in REAL for c in want):
+            aim()
         for case in want:
-            q = json.dumps(CASES[case])
-            if FILM:
+            q = json.dumps(CASES.get(case))
+            filming = FILM and not case.endswith("_d")
+            # a repeat within seconds plays the brief form, except for a real trigger, which follows the game's own rule
+            studio.run(LP + f"p:SetAttribute('QACineFresh', {'nil' if case in REAL else 'true'}) return 1", "Client")
+            if case in REAL:
+                if case.startswith("real_wings"):  # the server sells wings only at the shop
+                    studio.run("local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) local p = game:GetService('Players'):GetPlayers()[1] local s = W.Hub.WingShop "
+                               "s = if typeof(s) == 'CFrame' then s.Position else s p.Character:PivotTo(CFrame.new(s.X * 0.8, 6, s.Z + 9)) return 1", "Server")
+                    time.sleep(1)
+                studio.run(LP + f"p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', '{REAL[case][0]}') return 1", "Client")
+                time.sleep(2)
+            if filming:
                 review_play.front()
                 studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
             t0 = time.time()
-            raw = studio.run(LP + "p:SetAttribute('QACineMarks', '') p:SetAttribute('QACine', '') task.wait(0.2) "
-                             f"p:SetAttribute('QACine', {q!r}) local t = os.clock() local began = false "
-                             "while os.clock() - t < 20 do local s = p:GetAttribute('CineState') if s ~= '' and s ~= nil then began = true "
-                             "elseif began then break end task.wait(0.05) end task.wait(0.4) "
+            if case.endswith("_r"):
+                studio.run(LP + "p:SetAttribute('QAReduced', true) return 1", "Client")
+            studio.run(PERF, "Client")
+            if "trace" in args:
+                studio.run(TRACE, "Client")
+            studio.run(LP + "p:SetAttribute('QACineMarks', '') p:SetAttribute('QAFilm', '') p:SetAttribute('QACine', '') task.wait(0.2) "
+                       + ("" if case in REAL else f"p:SetAttribute('QACine', {q!r}) ") + "return 1", "Client")
+            for b in REAL.get(case, (0, []))[1]:
+                click(*b)
+            began, skipped = False, False
+            while time.time() - t0 < 75:
+                s = studio.run(LP + "return '<' .. tostring(p:GetAttribute('CineState')) .. '>'", "Client")
+                on = "<>" not in s and "<nil>" not in s
+                if on and not began:
+                    began, t1 = True, time.time()
+                elif began and not on or not began and time.time() - t0 > 12:
+                    break
+                if case.endswith("_k") and began and not skipped and time.time() - t1 > 3:
+                    skipped = True
+                    x, y = studio.run(LP + "local v = workspace.CurrentCamera.ViewportSize return string.format('%d %d', v.X / 2, v.Y * 0.4)", "Client").split()[-2:]
+                    studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": int(x), "y": int(y)},
+                                                                                             {"action": "mouseButtonClick", "mouse_button": "left"}]})
+                time.sleep(0.4)
+            raw = studio.run(LP + "task.wait(0.4) p:SetAttribute('QAReduced', nil) "
                              "local cam = workspace.CurrentCamera local h = p.Character and p.Character:FindFirstChildOfClass('Humanoid') "
+                             "local r = p.Character and p.Character:FindFirstChild('HumanoidRootPart') local L = game:GetService('Lighting') "
                              "local rv = workspace:FindFirstChild('PetVisuals') and workspace.PetVisuals:FindFirstChild('Reveal') "
-                             "return string.format('began=%s marks=%s cam=%s walk=%s reveal=%d aerial=%s', tostring(began), tostring(p:GetAttribute('QACineMarks')), "
-                             "tostring(cam.CameraType), tostring(h and h.WalkSpeed), rv and #rv:GetChildren() or -1, tostring(workspace:FindFirstChild('AerialFX') ~= nil))",
+                             "local sky = L:FindFirstChildOfClass('Sky') local wings = p.Character and p.Character:FindFirstChild('ConstellationWings') "
+                             "return string.format('film=[%s] fxpeak=%s marks=%s cam=%s walk=%s reveal=%d sky=%s clock=%.1f wings=%s held=%s at=%s', tostring(p:GetAttribute('QAFilm')), tostring(p:GetAttribute('QAFxPeak')), tostring(p:GetAttribute('QACineMarks')), "
+                             "tostring(cam.CameraType), tostring(h and h.WalkSpeed), rv and #rv:GetChildren() or -1, tostring(sky and sky.Name), L.ClockTime, tostring(wings ~= nil), tostring(p.Character and p.Character:FindFirstChild('ConstellationWingsHeld') ~= nil), tostring(r and r.Position))",
                              "Client").strip().splitlines()[-1]
+            raw = f"began={began} " + raw
+            perf = studio.run(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))", "Client").strip().splitlines()[-1]
+            if "trace" in args:
+                print(studio.run(LP + "p:SetAttribute('QATrace', 'end') task.wait(0.3) return p:GetAttribute('QATrace')", "Client"), flush=True)
+            if case in REAL:
+                studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
             secs = round(time.time() - t0, 1)
             print(case, secs, "s;", raw, flush=True)
-            report["cases"][case] = {"seconds": secs, "state": raw}
-            if FILM:
+            if case.endswith("_d") or case in REAL:
+                print("  ", perf[:2600], flush=True)
+            report["cases"][case] = {"seconds": secs, "state": raw, "perf": perf}
+            if filming:
                 r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
                 m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
                 if not m:
@@ -98,12 +335,16 @@ def main():
                     clip = OUT / f"{TAG}_{DEV}_{case}.mp4"
                     shutil.copyfile(m.group(1).replace("\\\\", "\\"), clip)
                     sheet = OUT / f"{TAG}_{DEV}_{case}.jpg"
-                    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(clip), "-vf", f"tpad=stop_mode=clone:stop_duration=30,fps={1 / STEP:.4f},scale=480:-2,tile=5x5",
-                                    "-frames:v", "1", "-q:v", "4", str(sheet)], check=False)
-                    print("sheet", sheet, flush=True)
+                    line = re.search(r"film=\[(.*?\].*?)\] fxpeak", raw)
+                    sheets.append((clip, line and line.group(1), sheet))
             time.sleep(1.5)
         con = studio.call("get_console_output", {})
-        errs = [x for x in con.splitlines() if re.search(r"error|Stack Begin|attempt to|\[Cinematics\]", x, re.I) and "TeamCreate" not in x and "QACine" not in x]
+        rows = [x for x in con.splitlines() if x.strip()]
+        for i, x in enumerate(rows):  # a stack trace says nothing without the line above it; traces of tool commands (another helper's side lane) are not the game's
+            if x.strip() == "Stack Begin":
+                tool = "AssistantCommand" in " ".join(rows[i + 1:i + 2])
+                rows[i] = "" if tool else "Stack Begin: " + rows[i - 1]
+        errs = [x for x in rows if re.search(r"error|Stack Begin|attempt to|unknown sound|\[Cinematics\]", x, re.I) and "TeamCreate" not in x and "QACine" not in x]
         errs = [re.sub(r"Players\.[^.\s\"]+\.", "Players.Player1.", x) for x in errs]
         report["errors"] = errs[-20:]
         print("errors", len(errs), errs[-8:])
@@ -111,9 +352,27 @@ def main():
         print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
         (OUT / f"{TAG}.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
         time.sleep(2)
+        seed(False)
         print("device", studio.run('local s = game:GetService("StudioDeviceSimulatorService") s:SetDeviceAsync("hd_1080") '
                                    'task.wait(1) return tostring(s:GetResolutionAsync())', "Edit").strip()[-12:])
+    (OUT / f"{TAG}_todo.json").write_text(json.dumps([[str(a), b, str(c)] for a, b, c in sheets]), encoding="utf-8")
+
+
+def cut():
+    """the sheets of the last run of <tag>; needs no Studio, so it can run outside the lock"""
+    for clip, line, sheet in json.loads((OUT / f"{TAG}_todo.json").read_text(encoding="utf-8")):
+        if line:
+            shot_sheet(pathlib.Path(clip), line, pathlib.Path(sheet))
+        else:
+            subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", clip, "-vf", f"tpad=stop_mode=clone:stop_duration=30,fps={1 / STEP:.4f},scale=480:-2,tile=5x5",
+                            "-frames:v", "1", "-q:v", "4", sheet], check=False)
+            print("sheet", sheet, flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    if "cut" in args[1:]:
+        cut()
+    else:
+        main()
+        if "nocut" not in args[1:]:
+            cut()

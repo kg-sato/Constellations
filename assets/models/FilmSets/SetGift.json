@@ -1,0 +1,299 @@
+{
+ "pack": "SetGift",
+ "models": {
+  "GiftWall": {
+   "parts": {
+    "GiftWall": {
+     "tris": 386,
+     "centre": [
+      -0.0,
+      18.0,
+      -1.0
+     ],
+     "size": [
+      44.0,
+      36.0,
+      6.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "GiftWall_TintRib": {
+     "tris": 446,
+     "centre": [
+      -0.0,
+      18.0,
+      -2.0
+     ],
+     "size": [
+      12.0,
+      36.0,
+      4.0
+     ],
+     "glow": false
+    },
+    "GiftWall_TintWrap": {
+     "tris": 220,
+     "centre": [
+      -0.0,
+      18.0,
+      0.0
+     ],
+     "size": [
+      44.0,
+      36.0,
+      4.0
+     ],
+     "glow": false,
+     "stud": "tinted"
+    },
+    "GiftWall_TintWrapIn": {
+     "tris": 54,
+     "centre": [
+      -0.0,
+      18.0,
+      2.0
+     ],
+     "size": [
+      32.0,
+      32.0,
+      0.0
+     ],
+     "glow": false
+    },
+    "GiftWall_TintWrapMid": {
+     "tris": 56,
+     "centre": [
+      -0.0,
+      18.0,
+      2.0
+     ],
+     "size": [
+      40.0,
+      32.0,
+      0.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1162
+  },
+  "GiftLid": {
+   "parts": {
+    "GiftLid": {
+     "tris": 210,
+     "centre": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "size": [
+      52.0,
+      10.0,
+      52.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "GiftLid_TintRib": {
+     "tris": 102,
+     "centre": [
+      -0.0,
+      2.0,
+      0.0
+     ],
+     "size": [
+      52.0,
+      12.0,
+      52.0
+     ],
+     "glow": false
+    },
+    "GiftLid_TintWrap": {
+     "tris": 184,
+     "centre": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "size": [
+      48.0,
+      10.0,
+      48.0
+     ],
+     "glow": false,
+     "stud": "tinted"
+    },
+    "GiftLid_TintWrapIn": {
+     "tris": 98,
+     "centre": [
+      -0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      44.0,
+      0.0,
+      44.0
+     ],
+     "glow": false
+    },
+    "GiftLid_TintWrapMid": {
+     "tris": 100,
+     "centre": [
+      -0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      44.0,
+      0.0,
+      44.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 694
+  },
+  "GiftBow": {
+   "parts": {
+    "GiftBow_TintKnot": {
+     "tris": 52,
+     "centre": [
+      -0.0,
+      5.25,
+      0.0
+     ],
+     "size": [
+      9.0,
+      10.5,
+      9.0
+     ],
+     "glow": false
+    },
+    "GiftBow_TintRib": {
+     "tris": 1064,
+     "centre": [
+      -0.0,
+      12.0,
+      0.0
+     ],
+     "size": [
+      48.0,
+      18.0,
+      36.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1116
+  },
+  "GiftChute": {
+   "parts": {
+    "GiftChute": {
+     "tris": 60,
+     "centre": [
+      -0.0,
+      55.0,
+      0.0
+     ],
+     "size": [
+      8.0,
+      6.0,
+      8.0
+     ],
+     "glow": false
+    },
+    "GiftChute_TintRib": {
+     "tris": 2030,
+     "centre": [
+      -0.0,
+      27.0,
+      0.0
+     ],
+     "size": [
+      48.0,
+      54.0,
+      48.0
+     ],
+     "glow": false
+    },
+    "GiftChute_TintWrap": {
+     "tris": 1472,
+     "centre": [
+      -0.0,
+      45.0,
+      0.0
+     ],
+     "size": [
+      48.0,
+      18.0,
+      48.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3562
+  },
+  "GiftIsle": {
+   "parts": {
+    "GiftIsle": {
+     "tris": 10802,
+     "centre": [
+      4.0,
+      -46.0,
+      4.0
+     ],
+     "size": [
+      296.0,
+      244.0,
+      280.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 10802
+  },
+  "GiftFlowers": {
+   "parts": {
+    "GiftFlowers": {
+     "tris": 6528,
+     "centre": [
+      -1.125,
+      2.25,
+      12.75
+     ],
+     "size": [
+      111.75,
+      4.5,
+      114.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 6528
+  },
+  "GiftTuft": {
+   "parts": {
+    "GiftTuft": {
+     "tris": 2090,
+     "centre": [
+      -0.25,
+      2.5,
+      0.0
+     ],
+     "size": [
+      13.5,
+      5.0,
+      6.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 2090
+  }
+ }
+}

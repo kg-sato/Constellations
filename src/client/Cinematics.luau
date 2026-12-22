@@ -11,9 +11,13 @@
 -- Brief form (no camera, no bars, the avatar free): Reduced Motion, AutoTest, the same kind under 25 s ago, AutoSkip on
 -- a pet scene, or no clear spot round the avatar. A flight, a landing reveal or a death aborts. A watchdog ends a run
 -- at Seconds + 3 whatever happens. Live attribute CineState = the kind while one plays ("" otherwise).
+-- Films (2026-12-21, docs/FILM_PLAN.md): a def with Film = a film module (Cine/Sets*) plays on its own set far from the hub
+-- with a copy of the character (Cine/Sets.Run), whole or as its short cut: def.Short(data, seconds since the last one), or
+-- data.Short from the QA seam. Under Reduced Motion a film plays with still shots instead of the brief form.
 -- Studio QA seam on the LocalPlayer: QACine = JSON {"Kind": "Wings", "Data": {...}} (or "skip" / "abort"),
 -- QA_CineHold = seconds to hold the end state, QACineMarks = the beat marks of the last run, QACineFresh = true turns off
--- the quick-repeat brief form.
+-- the quick-repeat brief form, QAReduced = true plays the next scene under Reduced Motion. A film writes its length, shots and
+-- frame time to QAFilm (tools/cine_clip.py).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,7 +42,7 @@ local QUEUE_MAX, TTL, REPEAT_BRIEF = 3, 20, 25
 
 local ctx, State = nil, nil
 local Cam, PVC, RS, UI, CineUI, SM = nil, nil, nil, nil, nil, nil
-local Impact = nil
+local Impact, Sets = nil, nil
 local defs = {}
 local queue = {}
 local run = nil -- the scene playing now
@@ -82,6 +86,9 @@ end
 -- a waiting scene can start: hub, on the ground, alive, no landing reveal; a Scene that waited never closes a window
 local function gateOpen(item)
 	if not State or State.FlightState ~= "Hub" or (lp():GetAttribute("ActiveState") or "Hub") ~= "Hub" or lp():GetAttribute("Training") == true then
+		return false
+	end
+	if State.CineBusy ~= nil then -- a film of another module (Cine/FlightFilm) has the avatar, the camera and the HUD
 		return false
 	end
 	local hum = humanoid()
@@ -167,25 +174,31 @@ local KIND_LOOK = { -- Pop tile colour and icon by gift kind (PlaytimeScreen's c
 	Pet = { Color3.fromHex("#C24BFF"), "icon_pets" },
 }
 
-local function tile(kind, text)
+local function tile(kind, text, count)
 	local look = KIND_LOOK[kind] or KIND_LOOK.Stardust
-	return { Color = look[1], Icon = look[2], Text = text }
+	return { Color = look[1], Icon = look[2], Text = text, Count = count }
 end
 
 local function giftTiles(opened)
-	local tiles, pets, dust = {}, {}, 0
+	local tiles, pets, dust, kinds, minutes = {}, {}, 0, {}, {}
 	for _, g in opened do
 		if g.Kind == "Stardust" then
 			dust += tonumber(g.Stardust) or 0
 		elseif g.Kind == "Potion" or g.Kind == "Money" or g.Kind == "Train" then
-			local word = if g.Kind == "Money" then "MONEY" elseif g.Kind == "Train" then "TRAINING" else "LUCK"
-			table.insert(tiles, tile(g.Kind, string.format("x2 %s %d MIN", word, tonumber(g.Minutes) or 0)))
+			if not minutes[g.Kind] then
+				table.insert(kinds, g.Kind)
+			end
+			minutes[g.Kind] = (minutes[g.Kind] or 0) + (tonumber(g.Minutes) or 0) -- two of a kind run one after the other
 		elseif g.Kind == "Pet" and type(g.Pet) == "table" then
 			table.insert(pets, g.Pet)
 		end
 	end
 	if dust > 0 then
-		table.insert(tiles, 1, tile("Stardust", "+$" .. UITheme.fmtShort(dust)))
+		table.insert(tiles, tile("Stardust", "+$" .. UITheme.fmtShort(dust), dust))
+	end
+	for _, kind in kinds do
+		local word = if kind == "Money" then "MONEY" elseif kind == "Train" then "TRAINING" else "LUCK"
+		table.insert(tiles, tile(kind, string.format("x2 %s\n%d MIN", word, minutes[kind])))
 	end
 	return tiles, pets
 end
@@ -213,7 +226,7 @@ function Cinematics.Offer(action, info, toastText)
 		end
 		return Cinematics.Request("Pop", { Title = title, Icon = "icon_gift", Tiles = tiles }, { Toast = toastText })
 	elseif action == "ClaimDaily" then
-		local tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0)) }
+		local tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0), tonumber(info.Stardust)) }
 		if tonumber(info.LuckAdd) then
 			table.insert(tiles, tile("Luck", string.format("+%d%% LUCK", math.floor(info.LuckAdd * 100 + 0.5))))
 		end
@@ -223,7 +236,7 @@ function Cinematics.Offer(action, info, toastText)
 		return Cinematics.Request("Pop", { Title = "DAY " .. tostring(info.Day or "?"), Icon = "icon_daily", Tiles = tiles }, { Toast = toastText })
 	elseif action == "ClaimChest" then
 		local names = { ["1h"] = "HOURLY CHEST", ["6h"] = "6 HOUR CHEST", ["24h"] = "DAILY CHEST" }
-		return Cinematics.Request("Pop", { Title = names[tostring(info.Chest)] or "CHEST", Icon = "icon_chest", Tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0)) } }, { Toast = toastText })
+		return Cinematics.Request("Pop", { Title = names[tostring(info.Chest)] or "CHEST", Icon = "icon_chest", Tiles = { tile("Stardust", "+$" .. UITheme.fmtShort(tonumber(info.Stardust) or 0), tonumber(info.Stardust)) } }, { Toast = toastText })
 	end
 	return false
 end
@@ -324,7 +337,13 @@ local function holdAvatar(on, saved)
 		return saved
 	end
 	if on then
-		saved = { walk = hum.WalkSpeed, jump = if hum.UseJumpPower then hum.JumpPower else hum.JumpHeight }
+		local born = game:GetService("StarterPlayer") -- held already (0): give back the speed characters are born with
+		saved = {
+			walk = if hum.WalkSpeed > 0 then hum.WalkSpeed else born.CharacterWalkSpeed,
+			jump = if hum.UseJumpPower
+				then (if hum.JumpPower > 0 then hum.JumpPower else born.CharacterJumpPower)
+				else (if hum.JumpHeight > 0 then hum.JumpHeight else born.CharacterJumpHeight),
+		}
 		hum.WalkSpeed = 0
 		hum.JumpPower, hum.JumpHeight = 0, 0
 	elseif saved then
@@ -343,7 +362,7 @@ end
 local function brief(item, def)
 	local s = State.Settings
 	local at = lp():GetAttribute("AutoTest")
-	if s.ReducedMotion == true or (type(at) == "string" and at ~= "") then
+	if (s.ReducedMotion == true and not def.Film) or (type(at) == "string" and at ~= "") or (def.Film and not (Sets and Sets.Ready())) then
 		return true
 	end
 	local fresh = IS_STUDIO and lp():GetAttribute("QACineFresh") == true -- cine_clip films the same kind back to back
@@ -357,6 +376,9 @@ local function makeStage(item, def, full)
 	token += 1
 	local st = { data = item.data, kind = item.kind, calm = FXKit.calm(State), full = full, tok = token, t0 = os.clock(), owned = {}, marks = {} }
 	st.pvc, st.rs, st.ui, st.cine, st.cam = PVC, RS, UI, CineUI, Cam
+	st.wrap = if ctx and ctx.PerfStats then ctx.PerfStats.Wrap else function(_, fn)
+		return fn
+	end
 	function st.alive()
 		return st.tok == token and not st.stop
 	end
@@ -403,11 +425,6 @@ local function makeStage(item, def, full)
 	function st.punch(fov, d)
 		if not st.calm then
 			State.Signals.FovPunch:Fire(fov, d)
-		end
-	end
-	function st.hitstop(s)
-		if Cam and not st.calm then
-			Cam.HitStop(s)
 		end
 	end
 	function st.sfx(key, opts)
@@ -475,8 +492,9 @@ playOne = function(item)
 		return
 	end
 
-	-- a Scene: the stage round the avatar, or the brief form
-	if full then
+	-- a film on its own set, a Scene with its stage round the avatar, or the brief form
+	local film = if full then def.Film else nil
+	if full and not film then
 		local origin, yaw = findSpot(def, item.data)
 		if origin then
 			st.origin, st.yaw0 = origin, yaw
@@ -497,20 +515,35 @@ playOne = function(item)
 	end
 	local saved, conns = nil, {}
 	local _, char = humanoid()
-	if full then
+	function st.shut() -- closes the window this was started from; a film does it once he stands there ready, or his old wings come a moment late
 		if SM and SM.IsOpen() then
 			reopen = SM.Current()
 			SM.Close(true)
+			if film then
+				task.defer(setHud, false) -- the window had put the HUD away, so its end brings the HUD back, over the film
+			end
+		end
+	end
+	if full then
+		if not film then
+			st.shut()
+		end
+		-- a running hub tour (TutorialCine) ends on the Heartbeat after CineBusy is set and hands the HUD and the camera back:
+		-- let it, or it takes them away from the scene
+		for _ = 1, 2 do
+			RunService.Heartbeat:Wait()
 		end
 		saved = holdAvatar(true)
-		st.face(st.origin.Position - st.origin.LookVector * 10)
 		setHud(false)
-		if Cam then
+		if not film then
+			st.face(st.origin.Position - st.origin.LookVector * 10)
+		end
+		if Cam and not film then
 			Cam.SetMode("Cutscene")
 			Cam.SetCutsceneShot({ Focus = st.at(0, 0, 0), Yaw = st.yaw0, Distance = 16, Height = 4, LookHeight = 2.4, Rate = 4 })
 		end
 		State.Signals.Duck:Fire(true)
-		if RS then
+		if RS and not film then
 			pcall(RS.Open, "Pop", st.calm)
 			pcall(RS.Ground) -- the dimmer on-the-ground look: the circles burnt the grass white
 		end
@@ -534,7 +567,7 @@ playOne = function(item)
 			end
 		end
 		-- the body pose: applied after the Animator, every simulation step
-		if char then
+		if char and not film then
 			st.rig = BodyPose.Bind(char)
 		end
 		if st.rig then
@@ -552,17 +585,16 @@ playOne = function(item)
 				BodyPose.Ground(st.rig)
 			end))
 		end
-		local wrap = if ctx and ctx.PerfStats then ctx.PerfStats.Wrap else function(_, fn)
-			return fn
+		if not film then
+			RunService:BindToRenderStep("ConstellationCine", Enum.RenderPriority.Camera.Value - 2, st.wrap("Cine", function(dt)
+				if PVC then
+					PVC.StepReveal(dt)
+				end
+				if RS then
+					pcall(RS.Step, dt, st.origin.Position, 0)
+				end
+			end))
 		end
-		RunService:BindToRenderStep("ConstellationCine", Enum.RenderPriority.Camera.Value - 2, wrap("Cine", function(dt)
-			if PVC then
-				PVC.StepReveal(dt)
-			end
-			if RS then
-				pcall(RS.Step, dt, st.origin.Position, 0)
-			end
-		end))
 	end
 
 	-- skip: a tap from SkipAfter (UI's tap catcher), or Cinematics.Skip()
@@ -591,6 +623,8 @@ playOne = function(item)
 	table.insert(conns, State.Signals.FlightStateChanged:Connect(function(s)
 		if s ~= "Hub" and run == st then
 			st.stop = "abort"
+			holdAvatar(false, saved) -- now, so the flight does not save the 0 of this scene's hold as its own
+			saved = nil
 		end
 	end))
 	table.insert(conns, State.Signals.RevealStarted:Connect(function()
@@ -612,7 +646,13 @@ playOne = function(item)
 		if def.Open then
 			def.Open(st)
 		end
-		if full then
+		if film then
+			local short = item.data.Short
+			if short == nil then
+				short = def.Short ~= nil and def.Short(item.data, os.clock() - (lastEnd[item.kind] or -1e6))
+			end
+			how = Sets.Run(st, film, short)
+		elseif full then
 			def.Beats(st)
 		elseif def.Brief then
 			def.Brief(st)
@@ -626,8 +666,10 @@ playOne = function(item)
 	if not okRun then
 		warn("[Cinematics] " .. item.kind .. " beats failed: " .. tostring(err))
 	end
-	-- a skip shows the end state for a moment (a second tap ends it); an abort ends at once
-	if st.stop == "skip" and def.Settle then
+	-- a skip shows the end state for a moment (a second tap ends it); an abort ends at once. A film did both on its set
+	if film then
+		how = if okRun then how else "abort"
+	elseif st.stop == "skip" and def.Settle then
 		how = "skip"
 		local tok = token
 		st.stop = nil -- Settle may wait
@@ -683,7 +725,7 @@ playOne = function(item)
 		if UI then
 			pcall(UI.Hide)
 		end
-		if RS then
+		if RS and not film then
 			pcall(RS.End)
 		end
 		if PVC then
@@ -694,7 +736,7 @@ playOne = function(item)
 			st.rig = nil
 		end
 		State.BodyPosed = nil
-		if Cam then
+		if Cam and State.FlightState == "Hub" then -- a flight that cut the scene short already has the camera
 			Cam.SetMode("Default")
 		end
 		setHud(true)
@@ -755,6 +797,7 @@ function Cinematics.Init(c)
 	SM = loadIn("UI", "ScreenManager")
 	CineUI = loadIn("UI", "CineUI")
 	Impact = loadIn("UI", "Impact")
+	Sets = loadIn("Cine", "Sets")
 	local scenes = loadIn("Cine", "Scenes")
 	if scenes and type(scenes.Install) == "function" then
 		scenes.Install(Cinematics)
@@ -771,6 +814,9 @@ function Cinematics.Start(c)
 	if CineUI and pg then
 		pcall(CineUI.Mount, pg, c.State)
 	end
+	if Sets then
+		task.delay(20, Sets.Preload) -- after the hub and the loading screen are through
+	end
 	if IS_STUDIO then
 		lp():GetAttributeChangedSignal("QACine"):Connect(function()
 			local v = lp():GetAttribute("QACine")
@@ -781,6 +827,13 @@ function Cinematics.Start(c)
 			elseif type(v) == "string" and v ~= "" then
 				local ok, q = pcall(HttpService.JSONDecode, HttpService, v)
 				if ok and type(q) == "table" and type(q.Kind) == "string" then
+					if lp():GetAttribute("QAReduced") == true then -- this one under Reduced Motion
+						local was = State.Settings.ReducedMotion
+						State.Settings.ReducedMotion = true
+						Cinematics.Finished:Once(function()
+							State.Settings.ReducedMotion = was
+						end)
+					end
 					print("[Cinematics] QACine", q.Kind, Cinematics.Request(q.Kind, q.Data or {}, { Toast = "QA toast" }))
 				else
 					warn("[Cinematics] QACine is not JSON: " .. v)

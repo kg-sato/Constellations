@@ -1,0 +1,161 @@
+{
+ "pack": "SetHall",
+ "models": {
+  "HallBay": {
+   "parts": {
+    "HallBay": {
+     "tris": 3382,
+     "centre": [
+      -0.0,
+      123.0,
+      0.0
+     ],
+     "size": [
+      294.0,
+      306.0,
+      84.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HallBay_TintRun": {
+     "tris": 414,
+     "centre": [
+      -0.0,
+      -1.5,
+      0.0
+     ],
+     "size": [
+      48.0,
+      3.0,
+      84.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3796
+  },
+  "HallPlinth": {
+   "parts": {
+    "HallPlinth": {
+     "tris": 948,
+     "centre": [
+      -0.0,
+      -28.5,
+      0.0
+     ],
+     "size": [
+      66.0,
+      57.0,
+      114.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HallPlinth_GlowTrim": {
+     "tris": 18,
+     "centre": [
+      -0.0,
+      -10.5,
+      0.0
+     ],
+     "size": [
+      60.0,
+      3.0,
+      108.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 966
+  },
+  "HallGate": {
+   "parts": {
+    "HallGate": {
+     "tris": 1802,
+     "centre": [
+      -0.0,
+      132.0,
+      0.0
+     ],
+     "size": [
+      300.0,
+      336.0,
+      72.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HallGate_Glow": {
+     "tris": 100,
+     "centre": [
+      -0.0,
+      270.0,
+      0.0
+     ],
+     "size": [
+      36.0,
+      36.0,
+      48.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1902
+  },
+  "HallColumn": {
+   "parts": {
+    "HallColumn": {
+     "tris": 588,
+     "centre": [
+      -0.0,
+      81.0,
+      0.0
+     ],
+     "size": [
+      36.0,
+      162.0,
+      36.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 588
+  },
+  "HallRotunda": {
+   "parts": {
+    "HallRotunda": {
+     "tris": 7400,
+     "centre": [
+      -0.0,
+      72.0,
+      0.0
+     ],
+     "size": [
+      288.0,
+      264.0,
+      288.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "HallRotunda_GlowRing": {
+     "tris": 44,
+     "centre": [
+      -0.0,
+      18.0,
+      0.0
+     ],
+     "size": [
+      108.0,
+      0.0,
+      108.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 7444
+  }
+ }
+}

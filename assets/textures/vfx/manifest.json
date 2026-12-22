@@ -20,9 +20,19 @@
   "use": "Beam strip 1024x128, tiles in U: electric bolt with a side fork. Mythic lightning, Secret fissures, orb cracks."
  },
  {
+  "file": "vfx_bolt_long.png",
+  "name": "vfx_bolt_long",
+  "use": "vfx_bolt turned for Beams and Trails, whose length runs down the picture (made by turning the PNG, 2026-12-22)."
+ },
+ {
   "file": "vfx_beam_soft.png",
   "name": "vfx_beam_soft",
   "use": "Beam strip 512x256, tiles in U: soft light shaft with flowing bands. Gold pillar, sun rays, rainbow beams."
+ },
+ {
+  "file": "vfx_beam_long.png",
+  "name": "vfx_beam_long",
+  "use": "vfx_beam_soft turned for Beams and Trails, whose length runs down the picture (made by turning the PNG, 2026-12-22)."
  },
  {
   "file": "vfx_shard.png",
@@ -125,6 +135,11 @@
   "use": "Trail strip 512x128: bright at the left (U 0) fading to nothing at the right, soft in V with a sharp inner bright line and five specks fading along U. Pet and wing trails."
  },
  {
+  "file": "vfx_trail_long.png",
+  "name": "vfx_trail_long",
+  "use": "vfx_trail_soft turned: a Trail's length runs down the picture, so its bright end is at the top (made by turning the PNG, 2026-12-22)."
+ },
+ {
   "file": "vfx_godray.png",
   "name": "vfx_godray",
   "use": "Beam strip 512x256, tiles in U: soft light rays of varied width and brightness, soft top and bottom. Legendary god rays."
@@ -133,6 +148,11 @@
   "file": "vfx_rainbow.png",
   "name": "vfx_rainbow",
   "use": "Beam strip 512x128, tiles in U, COLOURED (use white Color): red-to-violet band across V with soft edges and faint sparkle. Pegasus rainbow trails."
+ },
+ {
+  "file": "vfx_rainbow_long.png",
+  "name": "vfx_rainbow_long",
+  "use": "vfx_rainbow turned for Beams and Trails, whose length runs down the picture (made by turning the PNG, 2026-12-22)."
  },
  {
   "name": "ui_eyelids",
@@ -284,36 +304,6 @@
   "use": "Pet tiers: bank_gold, bank_storm, bank_night, puff_gold, puff_storm, edge, edge_low."
  },
  {
-  "file": "aura_night.png",
-  "name": "aura_night",
-  "use": "Pet tiers in the world. Celestial: a pool of night with the moon's phases."
- },
- {
-  "file": "aura_dial.png",
-  "name": "aura_dial",
-  "use": "Pet tiers in the world. Eternal: a clock's shadow."
- },
- {
-  "file": "aura_hand_m.png",
-  "name": "aura_hand_m",
-  "use": "Pet tiers in the world. Eternal: its long hand."
- },
- {
-  "file": "aura_hand_h.png",
-  "name": "aura_hand_h",
-  "use": "Pet tiers in the world. Eternal: its short hand."
- },
- {
-  "file": "aura_prism.png",
-  "name": "aura_prism",
-  "use": "Pet tiers in the world. Supreme: broken rainbows."
- },
- {
-  "file": "aura_rose.png",
-  "name": "aura_rose",
-  "use": "Pet tiers in the world. Sacred: a rose window's light."
- },
- {
   "file": "aura_crack.png",
   "name": "aura_crack",
   "use": "Pet tiers in the world. Secret: cracked glass ground."
@@ -401,22 +391,22 @@
  {
   "file": "vfx_fire_strip.png",
   "name": "vfx_fire_strip",
-  "use": "Beam / Trail strip 512x256, tiles in U: a stream of fire with ragged tongues, torn edges and holes. Comets, falling gifts, burning channels of the hub films."
+  "use": "Beam / Trail strip 256x512, tiles in V (along the beam): a stream of fire with ragged tongues, torn edges and holes. Comets, falling gifts, burning channels of the hub films."
  },
  {
   "file": "vfx_shock_strip.png",
   "name": "vfx_shock_strip",
-  "use": "Beam strip 512x256, tiles in U: the wall of a shock wave, a white line along the middle of V with torn air to both sides. Rings of curved beams standing on the ground."
+  "use": "Beam strip 256x512, tiles in V (along the beam): the wall of a shock wave, a white line along its middle with torn air to both sides. Rings of curved beams standing on the ground."
  },
  {
   "file": "vfx_cloud_strip.png",
   "name": "vfx_cloud_strip",
-  "use": "Beam strip 1024x256, tiles in U: torn ribbons of cloud in stepped pixels and three tones, like the painted skies. Streams of cloud that move behind the hub films."
+  "use": "Beam strip 256x1024, tiles in V (along the beam): torn ribbons of cloud in stepped pixels and three tones, like the painted skies. Streams of cloud that move behind the hub films."
  },
  {
   "file": "vfx_curtain_strip.png",
   "name": "vfx_curtain_strip",
-  "use": "Beam strip 1024x512, tiles in U: a curtain of northern light, bright folded hem, rays that rise from it. The moving sky of the hub films."
+  "use": "Beam strip 512x1024, tiles in V (along the beam), up = right: a curtain of northern light, bright folded hem, rays that rise from it. The moving sky of the hub films."
  },
  {
   "file": "aura_puff_fb.png",
@@ -437,5 +427,30 @@
   "file": "sky_storm_b.png",
   "name": "sky_storm_b",
   "use": "Zeus Storm arrival: a rolling bank and a long shelf cloud."
+ },
+ {
+  "file": "vfx_stone.png",
+  "name": "vfx_stone",
+  "use": "SurfaceAppearance ColorMap 256x256: plain near-white stone (Assets.FilmSets.Stone, made by tools/film_sets_swap.py). The sleeping and gilded statues of the Hall of Wings."
+ },
+ {
+  "file": "vfx_ribbon_strip.png",
+  "name": "vfx_ribbon_strip",
+  "use": "Beam strip 128x512, solid, tiles in V (along the beam): satin with slanted folds, bright hems and stitches. The ribbons of the gift film."
+ },
+ {
+  "file": "aura_rift.png",
+  "name": "aura_rift",
+  "use": "Pet tiers in the world. Secret: a crack along its walk, 4x4 once."
+ },
+ {
+  "file": "aura_puddle.png",
+  "name": "aura_puddle",
+  "use": "Pet tiers in the world. Rare: water on the grass, 2x2 to pick from."
+ },
+ {
+  "file": "aura_shaft.png",
+  "name": "aura_shaft",
+  "use": "Pet tiers in the world. Legendary: bars of sunlight (Beam)."
  }
 ]

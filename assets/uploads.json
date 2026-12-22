@@ -8269,5 +8269,142 @@
   "assetId": "107464027449745",
   "name": "Constellation_RevealWorld_Mythic",
   "time": "2026-12-22 07:52"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetTree.glb",
+  "type": "Model",
+  "assetId": "79644384167424",
+  "name": "Constellation_FilmSet_Tree",
+  "time": "2026-12-22 08:29"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Cosmic.glb",
+  "type": "Model",
+  "assetId": "107055456627900",
+  "name": "Constellation_RevealWorld_Cosmic",
+  "time": "2026-12-22 08:45"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "112029759190959",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "126041475106111",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "113471723999074",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "112032849336089",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "99789312162939",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "132594383703547",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Secret.glb",
+  "type": "Model",
+  "assetId": "134463962533103",
+  "name": "Constellation_RevealWorld_Secret",
+  "time": "2026-12-22 09:27"
+ },
+ {
+  "file": "assets/reveal_worlds/StormPane.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "110196210259752",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "83095403032900",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-22 09:40"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetHall.glb",
+  "type": "Model",
+  "assetId": "127109627129419",
+  "name": "Constellation_FilmSet_Hall",
+  "time": "2026-12-22 09:40"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "108193436012079",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-22 09:46"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetHall.glb",
+  "type": "Model",
+  "assetId": "91346642799012",
+  "name": "Constellation_FilmSet_Hall",
+  "time": "2026-12-22 09:46"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetForge.glb",
+  "type": "Model",
+  "assetId": "78911336958751",
+  "name": "Constellation_FilmSet_Forge",
+  "time": "2026-12-22 09:47"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Secret.glb",
+  "type": "Model",
+  "assetId": "96042663469840",
+  "name": "Constellation_RevealWorld_Secret",
+  "time": "2026-12-22 09:57"
+ },
+ {
+  "file": "assets/reveal_worlds/Aurora.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "117190826396551",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/reveal_worlds/StormPaneL.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "104815217376198",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/reveal_worlds/StormPaneR.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "79208584162149",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "108188676875526",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-22 10:57"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetFusion.glb",
+  "type": "Model",
+  "assetId": "126636438542614",
+  "name": "Constellation_FilmSet_Fusion",
+  "time": "2026-12-22 10:57"
  }
 ]

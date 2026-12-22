@@ -1552,9 +1552,139 @@ def day18():
     print("day18:", len(names), "textures", "BORDER PROBLEMS: " + ", ".join(bad) if bad else "all borders clean")
 
 
+# The hub films (2026-12-21, docs/FILM_PLAN.md rows 3 to 6) ------------------------------------------------------------
+def fire_strip(c):
+    """Beam / Trail strip 512x256, tiles in U: a stream of fire seen from the side, long ragged tongues along U round a
+    bright body, torn edges, small holes in it, a few loose licks beside it"""
+    u, v = (c.X + 1) / 2, c.Y * 2  # v -1..1 across
+    a, b = Noise(211, period=4), Noise(212, period=4)
+    warp = 0.32 * (a.fbm(u * 4, v * 1.2 + 2, octaves=3) - 0.5)
+    w = v + warp * (0.4 + np.abs(v))
+    long_ = a.fbm(u * 4 + 1.5 * warp, w * 5 + 1, octaves=5)  # tongues four times as long as they are thick
+    fine = b.fbm(u * 8 + 2 * warp, w * 11, octaves=4)
+    edge = 0.46 + 0.5 * (a.fbm(u * 8, np.sign(v) * 1.7 + 5, octaves=3) - 0.3)
+    body = smooth(edge + 0.2, edge - 0.28, np.abs(w))
+    heat = body * (0.1 + 1.75 * smooth(0.28, 0.74, long_)) - 0.55 * smooth(0.46, 0.72, fine) * smooth(0.1, 0.5, np.abs(w))
+    licks = smooth(0.58, 0.72, fine) * smooth(0.98, 0.5, np.abs(v)) * 0.55
+    heat = np.clip(np.maximum(heat, licks), 0, 1.6)
+    alpha = smooth(0.1, 0.85, heat) * smooth(1.0, 0.82, np.abs(v))
+    return 0.42 + 0.58 * smooth(0.5, 1.5, heat), alpha
+
+
+def shock_strip(c):
+    """Beam strip 512x256, tiles in U: the wall of a shock wave. A thin white line along the middle of V and streaks of
+    torn air that rise from it to both sides, uneven in height; a ring of beams stands it on the ground, half of it under"""
+    u, v = (c.X + 1) / 2, np.abs(c.Y * 2)
+    a, b = Noise(221, period=8), Noise(222, period=8)
+    tall = 0.5 + 0.75 * a.fbm(u * 8, 0 * v + 3, octaves=3)  # how high the air is thrown here
+    streak = b.fbm(u * 32 + 2.2 * v, v * 1.6 + 1, octaves=3)
+    wall = smooth(tall, 0.0, v) ** 1.25 * (0.12 + 1.2 * smooth(0.36, 0.72, streak))
+    line_ = np.exp(-(v / 0.022) ** 2) * (0.75 + 0.25 * streak) + 0.5 * np.exp(-(v / 0.08) ** 2)
+    alpha = np.clip(wall * 0.85 + line_, 0, 1) * smooth(1.0, 0.86, v)
+    return 0.7 + 0.3 * np.clip(line_, 0, 1), alpha
+
+
+def cloud_strip(c):
+    """Beam strip 1024x256, tiles in U: torn ribbons of cloud as the painted skies draw them, stepped pixels in three tones,
+    lit from above, with thin see-through wisps round them"""
+    u = (np.floor((c.X + 1) / 2 * 256) + 0.5) / 256
+    v = (np.floor((c.Y * 4 + 1) / 2 * 64) + 0.5) / 32 - 1
+    a, b = Noise(231, period=4), Noise(232, period=8)
+
+    def dense(vv):
+        w = vv + 0.5 * (a.fbm(u * 4, vv * 0.8 + 1, octaves=3) - 0.5)
+        n = 0.62 * a.fbm(u * 4 + 0.6 * w, w * 3.2 + 2, octaves=4) + 0.38 * b.fbm(u * 8, w * 9, octaves=3)
+        return n - 0.3 * np.abs(vv) ** 2.2
+
+    d, above = dense(v), dense(v - 0.14)
+    body, wisp = d > 0.475, d > 0.425
+    lum = np.where(above < 0.455, 1.0, np.where(above < 0.54, 0.84, 0.68))
+    return np.where(body, lum, 0.9), np.where(body, 1.0, np.where(wisp, 0.34, 0.0)) * smooth(1.0, 0.9, np.abs(v))
+
+
+def curtain_strip(c):
+    """Beam strip 1024x512, tiles in U: a curtain of northern light in two folds, one behind the other. A bright waving hem
+    low in the picture, fine rays of uneven height that rise from it and thin out"""
+    u, v = (c.X + 1) / 2, 0.5 - c.Y  # v 0 at the bottom, 1 at the top
+
+    def fold(seed, low, strength):
+        a, b = Noise(seed, period=8), Noise(seed + 1, period=64, octaves=2)
+        hem = low + 0.5 * a.fbm(u * 8, 0 * u + 1, octaves=2) ** 2
+        up = v - hem
+        broad, tall = a.fbm(u * 8, 0 * u + 3, octaves=3), 0.2 + 0.7 * a.fbm(u * 8, 0 * u + 5, octaves=3)
+        fine = 0.4 + 0.9 * smooth(0.2, 0.85, b.fbm(u * 64, 0 * u + 2, octaves=2))
+        fall = np.exp(-np.clip(up, 0, None) / (0.5 * tall)) * smooth(-0.02, 0.01, up)
+        return strength * (fall * fine * (0.35 + 1.0 * broad) + 0.3 * np.exp(-(up / 0.012) ** 2)), up
+
+    (near, up), (far, _) = fold(241, 0.06, 1.0), fold(251, 0.2, 0.55)
+    alpha = 1 - (1 - np.clip(near, 0, 1)) * (1 - np.clip(far, 0, 1))
+    return 0.8 + 0.2 * np.exp(-np.abs(up) / 0.05), alpha * smooth(0.0, 0.04, v) * smooth(1.0, 0.72, v)
+
+
+def ribbon_strip(c):
+    """Beam strip 512x128, solid, tiles in U: satin seen from the front, for a ribbon of any colour. Slanted folds with a sharp
+    crease and a sheen on their crest, a bright hem on both edges with a line of stitches inside it, all in steps of 1/128"""
+    u = (np.floor((c.X + 1) / 2 * 128) + 0.5) / 128
+    v = (np.floor((c.Y * 4 + 1) / 2 * 32) + 0.5) / 16 - 1  # -1..1 across
+    # each fold: a thin crease, the bright crest right beside it, then a slow fall into the shade of the next
+    fold = np.mod(3 * u + 0.24 * v + 0.16 * np.sin(2 * np.pi * u + 0.5) + 0.07 * np.sin(2.6 * v + 2 * np.pi * u), 1)
+    lum = np.interp(fold, (0, 0.05, 0.09, 0.2, 0.32, 0.7, 0.95, 1), (0.56, 0.6, 0.94, 1.0, 0.88, 0.78, 0.66, 0.56))
+    stitch = (np.abs(np.abs(v) - 0.72) < 0.05) & (np.mod(u * 32, 1) < 0.6)
+    lum = np.where(stitch, lum + 0.2, lum)
+    edge = np.abs(v)
+    lum = np.where(edge > 0.88, 0.96, np.where(edge > 0.8, 0.5, lum))
+    return np.round(np.clip(lum, 0, 1) * 14) / 14, np.ones_like(u)
+
+
+def stone(c):
+    """256x256, solid: near-white stone. As the ColorMap of a SurfaceAppearance it takes a mesh's painted colours away"""
+    n = Noise(261, period=4).fbm(c.X * 2 + 2, c.Y * 2 + 2, octaves=4)
+    return 0.88 + 0.12 * np.floor(n * 6) / 5, np.ones_like(c.X)
+
+
+FILM = [
+    ("vfx_ribbon_strip", "Beam strip 128x512, solid, tiles in V (along the beam): satin with slanted folds, bright hems and stitches. The ribbons of the gift film."),
+    ("vfx_stone", "SurfaceAppearance ColorMap 256x256: plain near-white stone (Assets.FilmSets.Stone, made by tools/film_sets_swap.py). The sleeping and gilded statues of the Hall of Wings."),
+    ("vfx_fire_strip", "Beam / Trail strip 256x512, tiles in V (along the beam): a stream of fire with ragged tongues, torn edges and holes. Comets, falling gifts, burning channels of the hub films."),
+    ("vfx_shock_strip", "Beam strip 256x512, tiles in V (along the beam): the wall of a shock wave, a white line along its middle with torn air to both sides. Rings of curved beams standing on the ground."),
+    ("vfx_cloud_strip", "Beam strip 256x1024, tiles in V (along the beam): torn ribbons of cloud in stepped pixels and three tones, like the painted skies. Streams of cloud that move behind the hub films."),
+    ("vfx_curtain_strip", "Beam strip 512x1024, tiles in V (along the beam), up = right: a curtain of northern light, bright folded hem, rays that rise from it. The moving sky of the hub films."),
+]
+STRIPS8.update(n for n, _ in FILM if n.endswith("_strip"))
+
+
+def film():
+    QA = ROOT / "qa" / "vfx_film"
+    QA.mkdir(parents=True, exist_ok=True)
+    save8("vfx_stone", render8(stone, 256, 256, 2, False, False))
+    save8("vfx_ribbon_strip", render8(ribbon_strip, 512, 128, 2, False, False))
+    save8("vfx_fire_strip", render8(fire_strip, 512, 256, 2, False, True))
+    save8("vfx_shock_strip", render8(shock_strip, 512, 256, 2, False, True))
+    save8("vfx_cloud_strip", render8(cloud_strip, 1024, 256, 2, False, True))
+    save8("vfx_curtain_strip", render8(curtain_strip, 1024, 512, 2, False, True))
+    mf = VFX / "manifest.json"
+    man = json.loads(mf.read_text(encoding="utf-8"))
+    new = {n: {"file": f"{n}.png", "name": n, "use": u} for n, u in FILM}
+    man = [new.pop(e["name"]) if e["name"] in new else e for e in man] + list(new.values())
+    mf.write_text(json.dumps(man, indent=1), encoding="utf-8")
+    tints = {"vfx_fire_strip": ((255, 150, 40), (90, 180, 255)), "vfx_shock_strip": ((255, 255, 255), (255, 220, 120)),
+             "vfx_cloud_strip": ((150, 140, 215), (255, 225, 240)), "vfx_curtain_strip": ((90, 230, 220), (200, 130, 255))}
+    strips = [n for n, _ in FILM if n in STRIPS8 and n != "vfx_ribbon_strip"]  # it and vfx_stone fill their picture on purpose
+    sheet8(strips, tints, QA / "sheet.png", set(strips))
+    bad = check8(strips)
+    print("film:", "BORDER PROBLEMS: " + ", ".join(bad) if bad else "all borders clean")
+    # Roblox lays the picture of a Beam or a Trail with its HEIGHT along the stream (the top row at Attachment0), its width across.
+    # These are drawn lying, so they are saved turned a quarter to the right: their top is then the right side, which is up in a
+    # ring of beams seen from inside
+    for n in (*strips, "vfx_ribbon_strip"):
+        Image.open(VFX / f"{n}.png").transpose(Image.ROTATE_270).save(VFX / f"{n}.png", optimize=True)
+
+
 if __name__ == "__main__":
     import sys
-    if "--day18" in sys.argv:
+    if "--film" in sys.argv:
+        film()
+    elif "--day18" in sys.argv:
         day18()
     elif "--day12" in sys.argv:
         day12()
