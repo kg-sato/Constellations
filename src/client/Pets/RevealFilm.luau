@@ -241,6 +241,14 @@ function RevealFilm.Play(p: any): any
 		guard("RevealUI." .. name, RevealUI[name], ...)
 	end
 
+	function f.close() -- until the film stands (the full one is below): a pet that cannot be built must not leave the storm up
+		f.closed = true
+		pvc.SpawnRevealPets({}, SPACE)
+		RevealStage.End()
+		set.Destroy()
+		LightingFx.Restore(light, 0)
+	end
+
 	set.Take()
 	set.Sky("Storm")
 	set.Light(RevealSet.STORM_LIGHT, 0)
@@ -754,7 +762,9 @@ function RevealFilm.Play(p: any): any
 		SizeBeat.Stop()
 		for m, s in pets do -- the hidden ones have no folder to be cleared with
 			if not m.Parent then
-				m.Parent = s.home
+				pcall(function() -- one that is destroyed already takes no parent
+					m.Parent = s.home
+				end)
 			end
 		end
 		pvc.SpawnRevealPets({}, SPACE)

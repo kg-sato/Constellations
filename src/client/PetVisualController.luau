@@ -94,7 +94,7 @@ type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolea
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
 	walk: boolean, dist: number, was: number, moving: boolean, blob: BasePart?, groundY: number,
 	-- Day 10: a walk the pet does by itself (RevealWalkTo), the point its head follows
-	go: { from: Vector3, to: Vector3, t: number, dur: number, d: number, face: Vector3?, keep: boolean }?, look: Vector3?, yaw: number }
+	go: { from: Vector3, to: Vector3, t: number, dur: number, d: number, face: Vector3?, keep: boolean }?, look: Vector3?, yaw: number, turn: boolean? }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> (),
 	menu: any, rig: Rig?, actor: any, leaving: boolean? } -- Day 21: a pet preview's life (PetMenuLife) instead of the turntable
 
@@ -901,6 +901,7 @@ function M.MoveRevealPet(model: Model, cf: CFrame, raw: boolean?): CFrame?
 	for _, p in pops do
 		if p.model == model then
 			local old = p.base
+			p.turn = nil
 			p.base = if not raw and model:GetAttribute("Flying") == true then cf + Vector3.new(0, 1.2, 0) else cf
 			model:PivotTo(p.base) -- now, not next frame: the caller frames its camera shot from the model's box
 			return old
@@ -1240,6 +1241,7 @@ local function stepGround(p: Pop, rig: Rig, dt: number, now: number, reduced: bo
 			p.go, p.dist, p.was = nil, 0, 0
 			if go.face then
 				p.yaw = yawOf(go.face - go.to)
+				p.turn = true
 			end
 		end
 	elseif not p.moving then
@@ -1247,8 +1249,9 @@ local function stepGround(p: Pop, rig: Rig, dt: number, now: number, reduced: bo
 	end
 	local yaw0 = yawOf(p.base.LookVector)
 	local dy = 0
-	if p.go or p.look or go then -- it steers itself; CutsceneClient's own moves carry their yaw in the base
+	if p.go or p.look or go or p.turn then -- it steers itself; CutsceneClient's own moves carry their yaw in the base
 		dy = (p.yaw - yaw0 + math.pi) % (2 * math.pi) - math.pi
+		p.turn = p.turn and math.abs(dy) > 0.02 -- after its walk, until it faces the way it was told
 		dy *= 1 - math.exp(-dt * 8)
 		p.base *= CFrame.Angles(0, dy, 0)
 	end
@@ -1323,7 +1326,7 @@ local function stepPops(dt: number, now: number)
 			end
 		end
 	end
-	if #revealModels > 0 and now - revealStarted > 70 then -- the longest reveal (Secret + 5 pets + a section card) runs about 25 s before the summary, which waits 30 s at most
+	if #revealModels > 0 and now - revealStarted > 120 then -- a net only: Secret's film runs 26 s, the pets after it and the summary (30 s at most) follow
 		clearReveal()
 	end
 end

@@ -155,7 +155,8 @@ function World.Film(env: any, short: boolean)
 			end },
 			{ "eclipse", 0.45, Light = { TOTAL, 0.75 } },
 			{ "eclipse", 0.6, Shake = { 0.6, 0.8 } },
-			{ "eclipse", 1.25, Sky = "Crimson", Sfx = "HitBraam", Shake = { 3, 1.2 }, Act = { "flinch", 0.15 }, Do = function()
+			{ "eclipse", 1, Sky = "Crimson" }, -- a quarter of a second ahead: it must be there under the flash
+			{ "eclipse", 1.25, Sfx = "HitBraam", Shake = { 3, 1.2 }, Act = { "flinch", 0.15 }, Do = function()
 				env.Wings("cover")
 				env.Tremble(0.6)
 			end },
@@ -278,7 +279,7 @@ function World.Step(env: any, film: any, dt: number)
 	if w > AT.eclipse then
 		set:Put(r.moon, CFrame.new(SUN + V(-760 * (1 - come), 210 * (1 - come), 0)))
 		if r.moon.Part then
-			r.moon.Part.Color = RGB(204, 216, 184):Lerp(RGB(40, 22, 30), Kit.smooth(w, DARK - 0.5, DARK - 0.02)) -- (white would glow)
+			r.moon.Part.Color = RGB(160, 170, 148):Lerp(RGB(40, 22, 30), Kit.smooth(w, DARK - 0.5, DARK - 0.02)) -- (white would glow)
 		end
 	else
 		set:Hide(r.moon)

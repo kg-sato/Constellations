@@ -82,7 +82,7 @@ for name, p in {
 	swipeFollow = { RootDrop = V(0.2), Waist = V(-8, 25), Neck = V(0, -20), LArm = V(95, 0, 70), RArm = V(110, 0, 80), LElbow = V(20), RElbow = V(20), LLeg = V(-25, 0, -12), RLeg = V(28, 0, 12) },
 	swipeBack = { Waist = V(-16, -45), LArm = V(55, 0, -75), RArm = V(50, 0, -40), LLeg = V(30, 0, -10), RLeg = V(-20, 0, 12) },
 	push = { RootDrop = V(0.3), Waist = V(-20, 10), LArm = V(85, 0, -10), RArm = V(85, 0, 10), LElbow = V(10), RElbow = V(10), LLeg = V(-30, 0, -10), RLeg = V(30, 0, 8), RKnee = V(-50) },
-	shield = { Root = V(10), RootDrop = V(0.25), Waist = V(8), Neck = V(-15, 0, 8), LArm = V(110, 0, -20), RArm = V(110, 0, 20), LElbow = V(120), RElbow = V(120), LLeg = V(-25, 0, -12), LKnee = V(-35), RKnee = V(-20) },
+	shield = { Root = V(10), RootDrop = V(0.25), Waist = V(8), Neck = V(-15, 0, 8), LArm = V(76, 0, 22), RArm = V(76, 0, -22), LElbow = V(82), RElbow = V(82), LLeg = V(-25, 0, -12), LKnee = V(-35), RKnee = V(-20) },
 	point = { Waist = V(4, 20), Neck = V(-6, 25), LArm = V(5, 0, -8), RArm = V(80, 0, 35), RElbow = V(0) },
 	gasp = { Waist = V(6), Neck = V(10), LArm = V(38, 0, 28), RArm = V(38, 0, -28), LElbow = V(140), RElbow = V(140), LKnee = V(-6), RKnee = V(-6) },
 	fistPump = { Waist = V(6, -8), Neck = V(12), LArm = V(15, 0, -10), RArm = V(110, 0, 28), LElbow = V(15), RElbow = V(115), LKnee = V(-8), RKnee = V(-8) },

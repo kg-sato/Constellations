@@ -175,14 +175,20 @@ def sheet(parts, shots, total, out):
     return f"{len(cells)} of {len(want)} frames"
 
 
-def film(case, q, name, hold):
-    """One case, filmed: the film's own numbers, its clip and its sheet"""
+def play(q, hold, **kw):
+    """The film, with skip= a real click that many seconds in"""
     skip = float(opts["skip"]) if opts.get("skip") else None
-    roll(True)
-    got = watch(q, cap=skip or 23, hold=hold)
+    got = watch(q, hold=hold, **({**kw, "cap": skip} if skip else kw))
     if skip:
         print("    click", click())
         got = {**watch(hold=hold), "skipped": skip}
+    return got
+
+
+def film(case, q, name, hold):
+    """One case, filmed: the film's own numbers, its clip and its sheet"""
+    roll(True)
+    got = play(q, hold, cap=23)
     first = roll(False)
     late = got["state"] == "stopped"
     if late:
@@ -249,7 +255,7 @@ def main():
                 review_play.front()
                 got = film(case, q, name, hold)
             else:
-                got = watch(q, hold=hold)
+                got = play(q, hold)
                 got["log"] = log_of(q["Rarity"])
             print(case, {k: v for k, v in got.items() if k != "log"}, flush=True)
             print("   ", got["log"][:900], flush=True)

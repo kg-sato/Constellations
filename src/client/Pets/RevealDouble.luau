@@ -292,6 +292,7 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 		model:Destroy()
 	end
 
+	D.Face("calm") -- the copy may have been taken in the middle of a blink
 	model.Parent = folder
 	return D
 end

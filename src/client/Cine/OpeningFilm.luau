@@ -550,8 +550,8 @@ function OpeningFilm.Play(o)
 		local own = if t > 12.83 and t < drop then Lighting:FindFirstChildOfClass("Sky") else nil
 		if own then
 			local a = math.rad(TURN[3]) * smooth((t - TURN[1]) / (TURN[2] - TURN[1]))
-			local x, y, z = CFrame.fromAxisAngle(turnAxis, a):ToOrientation()
-			own.SkyboxOrientation = V(math.deg(x), math.deg(y), math.deg(z))
+			local x, y, z = CFrame.fromAxisAngle(turnAxis, -a):ToOrientation() -- the engine turns a sky the other way round: Y, X, Z about the world's axes
+			own.SkyboxOrientation = -V(math.deg(x), math.deg(y), math.deg(z))
 		end
 	end
 	local function stepWall(t)
@@ -732,9 +732,16 @@ function OpeningFilm.Tour(o)
 	end
 	local behind, him = here + V(0, 4.1, 12.23), here + V(0, 1.5, 0)
 	local near = math.abs(pen.X) < 70 -- the four pens straight behind him: the lens turns over the middle of the hub
+	local up = 0 -- how far the tallest of his pets stands over a common one: behind it in the pen the lens goes higher and further back
+	for _, p in o.Pets or {} do
+		up = math.max(up, select(2, p.model:GetBoundingBox()).Y - 7)
+	end
+	local function B(x, y, z) -- where the lens is there
+		return P(x, y + 0.35 * up, z - 0.4 * up)
+	end
 	local keys = { -- second, where the lens is, what it looks at. Checked against the built hub for all eight pens
 		{ 0, behind, him }, { 0.45, side(12, 18, -32), side(30, 8, -80) }, { 1.25, side(28, 6.2, -66), side(41, 8, -91) }, { 2.15, side(36, 7.6, -69), side(43, 8.4, -92) },
-		{ 3, P(5, 7, -39.5), P(0, 2.5, -24) }, { 3.7, P(3.6, 5.2, -26.5), P(0, 2.8, -11) }, { 4.35, P(2.4, 5, -20.5), P(0, 3, -5) }, { 5, P(0.5, 5.6, -17.5), P(0, 3, -4) }, -- behind the pets
+		{ 3, P(5, 7, -39.5), P(0, 2.5, -24) }, { 3.7, B(3.6, 5.2, -26.5), P(0, 2.8 + 0.6 * up, -11) }, { 4.35, B(2.4, 5, -20.5), P(0, 3 + 1.2 * up, -5) }, { 5, B(0.5, 5.6, -17.5), P(0, 3 + 0.6 * up, -4) }, -- behind the pets
 		{ 5.9, if near then V(0, 17, -12) else side(6, 16, -40), if near then side(-60, 4, 0) else side(-50, 4, 0) },
 		{ 6.6, side(-29, 6, -67), side(-41, 7.6, -91) }, { 7.45, side(-36, 7.4, -70), side(-43, 9, -92) },
 		{ 8.05, side(-22, 8.5, -33), side(-24, 6.5, -75) }, { LONG, behind, him }, -- over his wings at the start, wide round them at the end
