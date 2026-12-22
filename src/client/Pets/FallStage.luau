@@ -413,7 +413,7 @@ function M.New(space: CFrame, calm: boolean): any
 		e.Color, e.Size, e.Transparency = ColorSequence.new(o.Color), o.Size, o.Alpha
 		e.Lifetime, e.Speed = o.Life, o.Speed
 		e.LightEmission, e.LightInfluence = 0.7, 0
-		e.SpreadAngle, e.Rotation = Vector2.zero, NumberRange.new(90) -- the picture stands upright, the way of flight is a particle's x
+		e.SpreadAngle, e.Rotation = Vector2.zero, NumberRange.new(-90) -- the picture stands upright, head on top; the way of flight is a particle's x
 		e.Orientation = Enum.ParticleOrientation.VelocityParallel
 		e.EmissionDirection, e.LockedToPart, e.Rate = o.Face, true, 0
 		e.Parent = p

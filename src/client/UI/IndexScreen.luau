@@ -145,11 +145,22 @@ function IndexScreen.Build(body, args, api)
 	scroll.CanvasSize = UDim2.new(0, 0, 0, canvasPx)
 	local topPx = 0
 	for _, z in ZonesConfig.List do
+		local row = UITheme.frame(scroll, { Name = "Section" .. z.Id, Transparency = 1, Size = UDim2.fromScale(1, heights[z.Id] / canvasPx), ZIndex = scroll.ZIndex + 1, LayoutOrder = z.Id })
+		sections[z.Id] = { Zone = z, Row = row, Top = topPx, Px = heights[z.Id], N = 0, All = 0 }
+		topPx += heights[z.Id]
+	end
+
+	-- What is in a section is made when the list comes near it (2026-12-22). All twelve at once were 5,800 gui pieces, and
+	-- each frame of the window's opening laid them out again: 60 ms a time, 7 frames a second for over a second.
+	local left = {} -- what is still to make: { At = its middle down the list, Half = half its height, Run }
+	local dress, paint -- assigned below
+	local function build(s)
+		if s.Built then
+			return
+		end
+		s.Built = true
+		local z, row, rowTop, secPx = s.Zone, s.Row, s.Top, s.Px
 		local pets = petsOf(z.Id)
-		local secPx = heights[z.Id]
-		local row = UITheme.frame(scroll, { Name = "Section" .. z.Id, Transparency = 1, Size = UDim2.fromScale(1, secPx / canvasPx), ZIndex = scroll.ZIndex + 1, LayoutOrder = z.Id })
-		local rowTop = topPx
-		topPx += secPx
 		local sec = lightBox(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Corner = 0.05 })
 		sec.BackgroundTransparency = 0.35
 		local zi = sec.ZIndex + 1
@@ -214,6 +225,9 @@ function IndexScreen.Build(body, args, api)
 			cell.MouseLeave:Connect(function()
 				live(false)
 			end)
+			table.insert(left, { At = rowTop + (line + 0.5) * linePx, Half = linePx / 2, Run = function()
+				paint(tiles[def.Id])
+			end })
 		end
 
 		local barY = 1 - 0.03 - barH / 2
@@ -232,11 +246,19 @@ function IndexScreen.Build(body, args, api)
 		UITheme.corner(cover, 0.05)
 		local coverText = Kit.textStyle(Kit.text(cover, { Name = "Reach", Text = "REACH " .. string.upper(z.Name) .. " TO DISCOVER", Rect = { 0.5, 0.5, 0.86, 0.12 }, ZIndex = zi + 9, Stroke = 0.12 }), "Name")
 		UITheme.icon(coverText, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.12, 2.2), Position = UDim2.fromScale(0.5, -1.4), ZIndex = zi + 9 })
-		sections[z.Id] = { Row = row, Top = rowTop, Pic = pic, Percent = pct, Bar = bar, Count = count, Icon = icon, Claim = claim, Cover = cover, N = 0, All = #pets, Order = z.Id }
+		table.insert(left, { At = rowTop + linePx / 2, Half = linePx / 2, Run = function()
+			Kit.assetPicture(Kit.viewport(pic, "Gate", { 0.5, 0.58, 1.06, 0.6 }, pic.ZIndex + 1), "CorridorProps", "ArchGate_" .. z.Id, 0.35)
+		end })
+		s.Percent, s.Bar, s.Count, s.Icon, s.Claim, s.Cover = pct, bar, count, icon, claim, cover
+		dress(s)
 	end
 
-	-- the pictures come in a row of four at a time, so the window opens at once
-	local function paint(t, found)
+	local function unlockedIds()
+		local p = Kit.Profile()
+		return if type(p.UnlockedIndexIds) == "table" then p.UnlockedIndexIds else {}
+	end
+	paint = function(t)
+		local found = unlockedIds()[t.Def.Id] == true
 		if t.State == found then
 			return
 		end
@@ -252,34 +274,37 @@ function IndexScreen.Build(body, args, api)
 			petLife("RegisterTile", vf)
 		end
 	end
-	local function unlockedIds()
-		local p = Kit.Profile()
-		return if type(p.UnlockedIndexIds) == "table" then p.UnlockedIndexIds else {}
+	for _, s in sections do
+		table.insert(left, { At = s.Top + s.Px / 2, Half = s.Px / 2, Run = function()
+			build(s)
+		end })
 	end
-	local painted = false
-	local function paintAll()
-		local start = if type(args) == "table" then tonumber(args.ZoneId) else nil
-		local order = {}
-		for id in sections do
-			table.insert(order, id)
+	-- the nearest to what is in view first, as many as fit in a few milliseconds a frame, and nothing further off than reach
+	local viewPx, reach, working = listH * d.H, 0, false
+	local function work()
+		if working then
+			return
 		end
-		table.sort(order, function(a, b)
-			if (a == start) ~= (b == start) then
-				return a == start
+		working = true
+		local from = os.clock()
+		while alive do
+			local at, near, far = scroll.CanvasPosition.Y + viewPx / 2, nil, viewPx / 2 + reach
+			for i, x in left do
+				local off = math.abs(x.At - at) - x.Half
+				if off < far then
+					near, far = i, off
+				end
 			end
-			return a < b
-		end)
-		for _, id in order do
-			if not alive then
-				return
+			if not near then
+				break
 			end
-			for _, def in petsOf(id) do
-				paint(tiles[def.Id], unlockedIds()[def.Id] == true)
+			table.remove(left, near).Run()
+			if os.clock() - from > 0.003 then
+				task.wait()
+				from = os.clock()
 			end
-			Kit.assetPicture(Kit.viewport(sections[id].Pic, "Gate", { 0.5, 0.58, 1.06, 0.6 }, sections[id].Pic.ZIndex + 1), "CorridorProps", "ArchGate_" .. id, 0.35)
-			task.wait()
 		end
-		painted = true
+		working = false
 	end
 
 	------------------------------------------------------------------------------------------------ under the list
@@ -434,26 +459,18 @@ function IndexScreen.Build(body, args, api)
 	tint(dOdds, "Name") -- showDetail colours odds and line
 	tint(dLine, "Name")
 
-	refresh = function()
+	-- the words, the bar and the cover of a section that is made
+	dress = function(s)
 		local p = Kit.Profile()
 		local unlocked = unlockedIds()
 		local claimed = if type(p.ClaimedIndexRewards) == "table" then p.ClaimedIndexRewards else {}
 		local bests = if type(p.IndexBest) == "table" then p.IndexBest else {}
-		local found = 0
-		for _, s in sections do
-			s.N, s.All = 0, 0
-		end
-		for id, t in tiles do
-			local s = sections[t.Def.Section]
+		local zone = s.Zone.Id
+		for _, def in petsOf(zone) do
+			local id, t = def.Id, tiles[def.Id]
 			local f = unlocked[id] == true
-			local need = PetsConfig.NeededForIndexClear(t.Def) -- the Secret is a bonus: not in the section's count
-			s.All += if need then 1 else 0
-			if f then
-				s.N += if need then 1 else 0
-				found += 1
-			end
-			if painted then
-				paint(t, f)
+			if t.State ~= nil then
+				paint(t)
 			end
 			local best = bests[id]
 			local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
@@ -464,17 +481,33 @@ function IndexScreen.Build(body, args, api)
 			tint(t.Name, "Name")
 			tint(t.Odds, if f and oneIn then "Gold" else "Name")
 		end
-		local reached = math.max(1, Kit.Num("BestZone", 0) + 1) -- the next section is the one a player is flying for
+		s.Cover.Visible = zone > math.max(1, Kit.Num("BestZone", 0) + 1) and s.N == 0 -- the next section is the one a player is flying for
+		local isClaimed = claimed[tostring(zone)] == true
+		local ready = not isClaimed and s.All > 0 and s.N >= s.All
+		s.Bar.Set(s.N / math.max(s.All, 1))
+		s.Count.Text = if isClaimed then "COMPLETE!" else string.format("%d/%d", s.N, s.All)
+		s.Count.Position = UDim2.fromScale(if ready then 0.3 else 0.45, 0.5)
+		s.Percent.Text = string.format("%d%%", math.floor(s.N / math.max(s.All, 1) * 100 + 0.5))
+		s.Claim.Parent.Visible = ready
+		s.Icon.Visible = not ready
+	end
+
+	refresh = function()
+		local unlocked = unlockedIds()
+		local found = 0
 		for id, s in sections do
-			s.Cover.Visible = id > reached and s.N == 0
-			local isClaimed = claimed[tostring(id)] == true
-			local ready = not isClaimed and s.All > 0 and s.N >= s.All
-			s.Bar.Set(s.N / math.max(s.All, 1))
-			s.Count.Text = if isClaimed then "COMPLETE!" else string.format("%d/%d", s.N, s.All)
-			s.Count.Position = UDim2.fromScale(if ready then 0.3 else 0.45, 0.5)
-			s.Percent.Text = string.format("%d%%", math.floor(s.N / math.max(s.All, 1) * 100 + 0.5))
-			s.Claim.Parent.Visible = ready
-			s.Icon.Visible = not ready
+			s.N, s.All = 0, 0
+			for _, def in petsOf(id) do
+				local need = PetsConfig.NeededForIndexClear(def) -- the Secret is a bonus: not in the section's count
+				s.All += if need then 1 else 0
+				if unlocked[def.Id] == true then
+					s.N += if need then 1 else 0
+					found += 1
+				end
+			end
+			if s.Built then
+				dress(s)
+			end
 		end
 		total.Set(found / #PetsConfig.List)
 		totalText.Text = string.format("UNLOCKED: %d/%d  (+%s%% money)", found, #PetsConfig.List, tostring(math.floor(found * PetsConfig.IndexStardustPctPerPet * 10 + 0.5) / 10))
@@ -500,23 +533,34 @@ function IndexScreen.Build(body, args, api)
 			pick = def.Id
 		end
 	end
-	select(pick)
-	task.spawn(paintAll)
-	if want > 1 then
-		task.delay(0.05, function() -- the list needs one layout pass before it has positions
-			if api.IsCurrent() then
-				scroll.CanvasPosition = Vector2.new(0, sections[want].Top)
-			end
-		end)
+	local top0 = math.min(sections[want].Top, math.max(canvasPx - viewPx, 0))
+	for _, s in sections do
+		if s.Top < top0 + viewPx and s.Top + s.Px > top0 then -- what the window opens on is there at once
+			build(s)
+		end
 	end
+	select(pick)
+	task.delay(0.05, function() -- the list needs one layout pass before it has positions
+		if api.IsCurrent() then
+			scroll.CanvasPosition = Vector2.new(0, sections[want].Top)
+			work()
+		end
+	end)
+	task.delay(0.8, function() -- once the window has settled, one screen ahead both ways
+		reach = viewPx
+		work()
+	end)
+	bag.add(scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(work))
 	Kit.watch(bag, { "UnlockedIndexIds", "ClaimedIndexRewards", "IndexBest" }, { "BestZone" }, refresh)
 	if game:GetService("RunService"):IsStudio() then -- Studio-only QA seam: LocalPlayer QAIndexSelect = a species id picks it and scrolls to its section
 		local lp = game:GetService("Players").LocalPlayer
 		bag.add(lp:GetAttributeChangedSignal("QAIndexSelect"):Connect(function()
 			local id = lp:GetAttribute("QAIndexSelect")
-			if type(id) == "string" and tiles[id] then
+			local def = if type(id) == "string" then PetsConfig.Get(id) else nil
+			if def and sections[def.Section] then
+				build(sections[def.Section])
 				select(id)
-				scroll.CanvasPosition = Vector2.new(0, sections[tiles[id].Def.Section].Top)
+				scroll.CanvasPosition = Vector2.new(0, sections[def.Section].Top)
 			end
 		end))
 	end

@@ -150,7 +150,7 @@ end
 local function hugIcon(sign, icon, label, cx, w, y)
 	local px = label.AbsoluteSize.X
 	if icon and px > 0 then
-		local left = cx - w * (label.TextBounds.X / px) / 2
+		local left = cx - w * (UITheme.words(label).X / px) / 2
 		icon.Position = UDim2.fromScale(left - (icon.AbsoluteSize.X / math.max(sign.AbsoluteSize.X, 1)) * 0.55, y)
 	end
 end

@@ -44,7 +44,7 @@ local spent, words = 0, 0 -- this run's cost, readable on the gui above in Studi
 type Run = { ch: string, paint: any } -- paint nil = the label's own
 type State = {
 	label: TextLabel, holder: Frame?, shape: UIAspectRatioConstraint?, layers: { Frame }, cells: { { ImageLabel } }, used: number,
-	runs: { Run }?, text: string, typed: number, ratio: number, on: boolean, world: boolean, glint: boolean, glow: boolean,
+	runs: { Run }?, text: string, typed: number, ratio: number, on: boolean, world: boolean, glint: boolean, glow: boolean, scaled: boolean,
 }
 
 local states: { [TextLabel]: State } = {}
@@ -180,12 +180,29 @@ local function lines(runs: { Run }, wide: number): { { number } }?
 	return out
 end
 
+-- The engine fits scaled text again whenever its box changes: half a millisecond a label, in every frame of a window that
+-- pops in (measured 2026-12-22: 100 ms a frame in the Index). So TextScaled is on only while the engine's glyphs show.
+-- Attribute Words = the share of its box the letters take (zero: hidden and still to be laid out; nil: the engine's text)
+local function engine(st: State, on: boolean, words: Vector2?)
+	local l = st.label
+	if l:GetAttribute("Words") == nil then
+		st.scaled = l.TextScaled -- what its owner asked for
+	end
+	if st.scaled then
+		l.TextScaled = on
+	end
+	l:SetAttribute("Words", words)
+end
+
 local function native(st: State, on: boolean)
 	st.on = not on
 	if st.holder then
 		st.holder.Visible = not on
 	end
 	st.label.MaxVisibleGraphemes = if on then st.typed else 0
+	if on then
+		engine(st, true)
+	end
 end
 
 local function frame(name: string, parent: Instance, z: number): Frame
@@ -264,12 +281,16 @@ local function layout(st: State)
 	-- the biggest letters that fit the box, as TextScaled does it: one line if two would not be bigger
 	local W, H = box.X, box.Y
 	local em, set = 0, nil :: { { number } }?
+	local function widestOf(rows: { { number } }): number
+		local w = 0
+		for _, r in rows do
+			w = math.max(w, r[3])
+		end
+		return w
+	end
 	if #runs > 0 then
 		local one = lines(runs, math.huge) :: { { number } }
-		local widest = 0
-		for _, r in one do
-			widest = math.max(widest, r[3])
-		end
+		local widest = widestOf(one)
 		em, set = math.min(H / (LINE * #one), W / (widest + 2 * SIDE)), one
 		if l.TextWrapped and em < H / (LINE * (#one + 1)) then
 			local lo, hi = em, H / (LINE * (#one + 1))
@@ -284,7 +305,7 @@ local function layout(st: State)
 			end
 		end
 		local limit = l:FindFirstChildOfClass("UITextSizeConstraint")
-		if not l.TextScaled then
+		if not (if l:GetAttribute("Words") then st.scaled else l.TextScaled) then
 			em = math.min(em, l.TextSize / F.Line)
 		elseif limit and limit.MaxTextSize < 100 and not st.world then -- 100 and up is only the engine's own limit: a title fills its box on any screen
 			em = math.min(em, limit.MaxTextSize / F.Line)
@@ -302,6 +323,7 @@ local function layout(st: State)
 	elseif st.used > 0 then
 		table.insert(moved, st.holder :: Frame)
 	end
+	engine(st, false, Vector2.new(widestOf(set or {}) * em / W, #(set or {}) * F.Line * em / H))
 	st.ratio, st.glint = W / H, l:GetAttribute("SculptGlint") == true
 	st.glow = LIGHT ~= nil and (st.glint or l:GetAttribute("SculptGlow") == true)
 	local alignX = if l.TextXAlignment == Enum.TextXAlignment.Left then 0 elseif l.TextXAlignment == Enum.TextXAlignment.Right then 1 else 0.5
@@ -404,7 +426,11 @@ local function wait(l: TextLabel, by: Instance)
 			local list = hooks[by]
 			hooks[by] = nil
 			for w in list do
-				if states[w] then
+				local st = states[w]
+				if st then
+					if not st.on then
+						engine(st, true) -- until its letters are there
+					end
 					mark(w)
 				end
 			end
@@ -432,6 +458,9 @@ local function flush()
 				layout(st)
 				words += 1
 			elseif by then
+				if not st.on then
+					engine(st, false, Vector2.zero)
+				end
 				wait(l, by)
 				table.insert(warm, l)
 			end
@@ -467,7 +496,11 @@ function Sculpt.attach(l: TextLabel)
 		copy:Destroy()
 		l.MaxVisibleGraphemes = -1
 	end
-	local st: State = { label = l, holder = nil, shape = nil, layers = {}, cells = {}, used = 0, runs = nil, text = "", typed = l.MaxVisibleGraphemes, ratio = 0, on = false, world = false, glint = false, glow = false }
+	if l:GetAttribute("Words") then
+		l.TextScaled = true
+		l:SetAttribute("Words", nil)
+	end
+	local st: State = { label = l, holder = nil, shape = nil, layers = {}, cells = {}, used = 0, runs = nil, text = "", typed = l.MaxVisibleGraphemes, ratio = 0, on = false, world = false, glint = false, glow = false, scaled = true }
 	states[l] = st
 	local function again()
 		mark(l)

@@ -185,10 +185,22 @@ end
 -- "Pets", 3 px round "Equip Best", 2 px round a pet's name (ours drew 4.5 px round the title). `thickness` only weighs it (0.08, the old default, = 1; heavier titles pass more). The stroke
 -- carries the attribute TextOutline, which UIValidate accepts as a pixel stroke.
 local TEXT_OUTLINE_K, TEXT_OUTLINE_MAX = 0.025, 5
+-- the px a label's words take, in the sculpted letters (Sculpt's attribute) or in the engine's; onWords: when they change
+function UITheme.words(label)
+	local share = label:GetAttribute("Words")
+	return if share then label.AbsoluteSize * share else label.TextBounds
+end
+function UITheme.onWords(label, fn)
+	label:GetPropertyChangedSignal("TextBounds"):Connect(fn)
+	label:GetAttributeChangedSignal("Words"):Connect(fn)
+end
 local function textOutline(gui, s, weight)
 	s.StrokeSizingMode = Enum.StrokeSizingMode.FixedSize
 	s:SetAttribute("TextOutline", true)
 	local function fit()
+		if gui:GetAttribute("Words") then
+			return -- sculpted letters bring their own outline
+		end
 		local h = gui.TextBounds.Y
 		if h <= 0 then
 			h = gui.AbsoluteSize.Y * 0.8
@@ -230,7 +242,7 @@ function UITheme.titleGlow(label, color)
 	sh.Color, sh.Transparency, sh.Offset = color, 0.3, UDim2.new()
 	sh.Parent = g
 	local function fit()
-		local box, tb = label.AbsoluteSize, label.TextBounds
+		local box, tb = label.AbsoluteSize, UITheme.words(label)
 		if box.X > 0 and box.Y > 0 and tb.X > 0 then
 			local w, h = tb.X / box.X, tb.Y / box.Y
 			g.Size = UDim2.fromScale(w * 0.96, h * 0.5)
@@ -238,7 +250,7 @@ function UITheme.titleGlow(label, color)
 			sh.BlurRadius = UDim.new(0, tb.Y * 0.5)
 		end
 	end
-	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	UITheme.onWords(label, fit)
 	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 	return g

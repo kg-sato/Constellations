@@ -25,7 +25,7 @@ return function(root)
 			if d.AnchorPoint ~= center and not d:GetAttribute("AnchorReason") then
 				table.insert(bad, p .. " AnchorPoint is not centered and has no AnchorReason")
 			end
-			if (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) and d.Text ~= "" and not d.TextScaled then
+			if (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) and d.Text ~= "" and not d.TextScaled and not d:GetAttribute("Words") then -- Words: Sculpt draws it, scaled
 				table.insert(bad, p .. " TextScaled is off")
 			end
 			if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and d.Image == "" then

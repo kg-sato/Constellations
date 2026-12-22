@@ -178,6 +178,10 @@ export type Spec = {
 	name: string?,
 }
 
+-- VelocityParallel lays a picture's width along the path. These stand upright: turned so, their bright head leads
+-- (measured 2026-12-22: the line's head is at the top of its picture, the raindrop's at the bottom)
+local UPRIGHT: { [string]: number } = { [FXKit.T.line or "line"] = -90, [FXKit.T.rain or "rain"] = 90, [FXKit.T.wisp or "wisp"] = 90 }
+
 function FXKit.emitter(parent: Instance, o: Spec): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Enabled = false
@@ -193,7 +197,8 @@ function FXKit.emitter(parent: Instance, o: Spec): ParticleEmitter
 	e.LightInfluence = o.influence or 0
 	e.Brightness = o.brightness or 1
 	e.SpreadAngle = o.spread or Vector2.new(180, 180)
-	e.Rotation = o.rot or NumberRange.new(0, 360)
+	local turn = if o.orient == Enum.ParticleOrientation.VelocityParallel and (not o.rot or o.rot.Min == o.rot.Max) then UPRIGHT[o.tex or ""] else nil
+	e.Rotation = if turn then NumberRange.new(turn) else o.rot or NumberRange.new(0, 360)
 	e.RotSpeed = o.spin or NumberRange.new(0)
 	e.Acceleration = o.accel or Vector3.zero
 	e.Orientation = o.orient or Enum.ParticleOrientation.FacingCamera

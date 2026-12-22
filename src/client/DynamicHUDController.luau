@@ -631,7 +631,8 @@ local function measureArea()
 			local icon, value = row:FindFirstChild("Icon"), row:FindFirstChild("Value")
 			sum += absArea(icon)
 			if value and value:IsA("TextLabel") then
-				sum += value.TextBounds.X * value.TextBounds.Y
+				local words = UITheme.words(value)
+				sum += words.X * words.Y
 			end
 		end
 	end

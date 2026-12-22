@@ -32,6 +32,9 @@ local CENTER = Vector2.new(0.5, 0.5)
 -- REF-185: world blur, shade and vignette behind an open modal come from UITheme.Look (Day 23: Blur, Shade, ShadeColor, Vignette)
 local DIM_COLOR = Color3.fromRGB(0, 0, 0)
 local SINK_ACTION = "S5_ModalSinkSpace"
+-- a window rises by this much as it opens and sinks as it closes. It used to grow, and every frame of growth lays its text
+-- out again: 60 to 200 ms a frame in the Index and Pets, where a move costs nothing (measured 2026-12-22)
+local RISE = UDim2.fromScale(0, 0.1)
 
 -- Wave 1 placeholders (Wave 2 registers the real screens under the same names)
 local PLACEHOLDERS = {
@@ -239,9 +242,8 @@ function ScreenManager.Close(instant)
 		dim:Destroy()
 	else
 		dim.Active = false
-		local sc = cur.Window and cur.Window:FindFirstChild("OpenScale")
-		if sc then
-			TweenService:Create(sc, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.88 }):Play()
+		if cur.Window then
+			TweenService:Create(cur.Window, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = cur.Window.Position + RISE }):Play()
 		end
 		task.delay(0.13, function()
 			dim:Destroy()
@@ -303,9 +305,6 @@ function ScreenManager.Open(name, args)
 	local totalW = winW + sideGap + sideW
 	local mainX = winW / totalW
 	local window = UITheme.frame(dim, { Name = "Window", Transparency = 1, Size = UDim2.fromScale(totalW / mt.W, winH / mt.H), ZIndex = 2 })
-	local openScale = Instance.new("UIScale")
-	openScale.Name = "OpenScale"
-	openScale.Parent = window
 	window.Active = true
 	window.SelectionGroup = true
 
@@ -456,9 +455,10 @@ function ScreenManager.Open(name, args)
 	if UserInputService.GamepadEnabled then
 		GuiService.SelectedObject = closeBtn
 	end
-	if not (UITheme.Motion and UITheme.Motion.reduced) and UITheme.spring then
-		openScale.Scale = 0.86
-		UITheme.spring.set(openScale, 1, 2.5)
+	if not (UITheme.Motion and UITheme.Motion.reduced) then
+		local rest = window.Position
+		window.Position = rest + RISE
+		TweenService:Create(window, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
 		if plate and not slab then -- the TSR plate swings to its turn; a slab's side stays square under it
 			plate.Rotation = -7
 			TweenService:Create(plate, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = -1.4 }):Play()
@@ -471,17 +471,17 @@ function ScreenManager.Open(name, args)
 	end
 	-- Day 5: the window lands in beats: the panel, its pieces, then the X wobbles into place
 	if not (UITheme.Motion and UITheme.Motion.reduced) then
-		-- and the screen's own pieces settle one after another: each top-level piece of the body grows from 88 % with a
-		-- small overshoot. A piece the screen re-sizes in the meantime is left alone.
+		-- and the screen's own pieces settle one after another: each top-level piece of the body rises into place with a
+		-- small overshoot. A piece the screen moves in the meantime is left alone.
 		local i = 0
 		for _, c in body:GetChildren() do
 			if c:IsA("GuiObject") and c.Visible and not c:IsA("TextLabel") then
-				local base = c.Size
-				local small = UDim2.new(base.X.Scale * 0.88, base.X.Offset, base.Y.Scale * 0.88, base.Y.Offset)
-				c.Size = small
+				local base = c.Position
+				local low = base + UDim2.fromScale(0, 0.05)
+				c.Position = low
 				task.delay(0.04 + i * 0.03, function()
-					if c.Parent and c.Size == small then
-						TweenService:Create(c, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = base }):Play()
+					if c.Parent and c.Position == low then
+						TweenService:Create(c, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = base }):Play()
 					end
 				end)
 				i += 1

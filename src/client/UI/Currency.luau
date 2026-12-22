@@ -48,7 +48,7 @@ local function trail(f, label)
 		if a <= 0 then
 			return
 		end
-		local x = label.Position.X.Scale - label.Size.X.Scale * label.AnchorPoint.X + label.TextBounds.X / a + 0.03
+		local x = label.Position.X.Scale - label.Size.X.Scale * label.AnchorPoint.X + UITheme.words(label).X / a + 0.03
 		for _, c in f:GetChildren() do
 			if c:IsA("GuiObject") and c:GetAttribute("Trail") then
 				local w = c.Size.X.Scale
@@ -57,7 +57,7 @@ local function trail(f, label)
 			end
 		end
 	end
-	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	UITheme.onWords(label, fit)
 	f:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	f.ChildAdded:Connect(function()
 		task.defer(fit) -- the creator marks the child Trail after parenting it
@@ -159,10 +159,10 @@ function Currency.Mount(parent)
 		local function fitCap()
 			local a = f.AbsoluteSize
 			if a.X > 0 and a.Y > 0 then
-				cap.Size = UDim2.fromScale(math.clamp((a.Y * 1.25 + label.TextBounds.X) / a.X, 0.2, 1.3), 0.94)
+				cap.Size = UDim2.fromScale(math.clamp((a.Y * 1.25 + UITheme.words(label).X) / a.X, 0.2, 1.3), 0.94)
 			end
 		end
-		label:GetPropertyChangedSignal("TextBounds"):Connect(fitCap)
+		UITheme.onWords(label, fitCap)
 		f:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCap)
 		fitCap()
 		-- Day 16: Snipe's tag (purple while Overdrive runs, gold with the gift pass), shown by bind. Label 0.92 tall:

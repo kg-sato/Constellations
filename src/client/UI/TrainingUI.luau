@@ -90,12 +90,12 @@ local function hug(label, icon)
 		if pw <= 0 then
 			return
 		end
-		local tw, iw = label.TextBounds.X / pw, icon.AbsoluteSize.X / pw
+		local tw, iw = UITheme.words(label).X / pw, icon.AbsoluteSize.X / pw
 		local left = 0.5 - (tw + iw * 1.12) / 2
 		icon.Position = UDim2.fromScale(left + iw / 2, icon.Position.Y.Scale)
 		label.Position = UDim2.fromScale(left + iw * 1.12 + tw / 2, label.Position.Y.Scale)
 	end
-	label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+	UITheme.onWords(label, place)
 	icon:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	place()
 end

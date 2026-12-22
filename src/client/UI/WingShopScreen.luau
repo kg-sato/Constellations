@@ -64,11 +64,14 @@ function WingShopScreen.Build(body, _args, api)
 	end
 	local viewAspect = (viewW * cardWpx) / ((viewBottom - viewTop) * cardHpx)
 
-	local cards = {}
-	for tier, def in WingsConfig.List do
-		local holder = Kit.row(strip, "Slot" .. tier, cardWpx / d.H, tier, true)
-		holder.Size = UDim2.fromScale(cardWpx / d.W, 1) -- (was 0.3: with 2.15 cards across the aspect then cut the cards to 0.65 tall)
-		local card = UITheme.frame(holder, { Name = "Wing" .. tier, ZIndex = strip.ZIndex + 1 })
+	local cards, holders = {}, {}
+	for tier in WingsConfig.List do
+		holders[tier] = Kit.row(strip, "Slot" .. tier, cardWpx / d.H, tier, true)
+		holders[tier].Size = UDim2.fromScale(cardWpx / d.W, 1) -- (was 0.3: with 2.15 cards across the aspect then cut the cards to 0.65 tall)
+	end
+	local function build(tier)
+		local def = WingsConfig.List[tier]
+		local card = UITheme.frame(holders[tier], { Name = "Wing" .. tier, ZIndex = strip.ZIndex + 1 })
 		Kit.place(card, 0.5, 0.5, 1, 0.97)
 		-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): each pair of wings over the section it is made
 		-- for, the camera gliding along it (WindowScene.Section); a veil in the section's colour lies under the writing and
@@ -244,12 +247,29 @@ function WingShopScreen.Build(body, _args, api)
 		end
 	end
 	Kit.watch(bag, nil, { "Stardust", "WingTier", "EquippedWingTier" }, refresh)
-	refresh()
 
 	-- open with the next wing to buy in view (the last cards when all are owned)
+	local first = math.clamp(Kit.Num("WingTier", 1), 1, nWings) - 1
 	task.defer(function()
-		local first = math.clamp(Kit.Num("WingTier", 1), 1, nWings) - 1
 		strip.CanvasPosition = Vector2.new(math.clamp(first * step, 0, maxX()), 0)
+	end)
+	-- the cards in view now, the others one a frame once the window stands: all twelve at once held up its opening (2026-12-22)
+	local seen = math.ceil(SHOWN)
+	local from = math.clamp(first + 1, 1, math.max(1, nWings - seen + 1))
+	for tier = from, math.min(nWings, from + seen - 1) do
+		build(tier)
+	end
+	refresh()
+	task.delay(0.5, function()
+		for off = 1, nWings do
+			for _, tier in { from + seen - 1 + off, from - off } do
+				if holders[tier] and not cards[tier] and api.IsCurrent() then
+					build(tier)
+					refresh()
+					task.wait()
+				end
+			end
+		end
 	end)
 
 	return bag.clear
