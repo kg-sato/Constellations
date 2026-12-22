@@ -47,3 +47,7 @@ assets/ui/ai_raw/
 assets/ui/figma_raw/
 qa/.studio_lock/
 qa/.studio_queue/
+qa/.studio_log
+qa/.side_lock/
+qa/.side_queue/
+assets/ui/.uploading/

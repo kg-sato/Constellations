@@ -4,7 +4,7 @@
   python tools/studio.py sync [filter ...]                         push src/ into the open place (Edit), see MAP below
   python tools/studio.py call <tool> '<json>'                      any Studio MCP tool (save_place, screen_capture, ...)
 src mapping (Rojo-like): *.server.luau -> Script, *.client.luau -> LocalScript, other *.luau -> ModuleScript, folders -> Folder."""
-import hashlib, json, os, re, subprocess, sys, tempfile, pathlib, time
+import base64, hashlib, json, os, re, subprocess, sys, tempfile, pathlib, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]           # Games/Constellation (this repo)
 LIVE = pathlib.Path(r"C:\Users\kgsat\Documents\Roblox\tools\studio_live.py")
@@ -24,7 +24,46 @@ MAP = [  # (src folder relative to ROOT/src, Studio parent path, folder created 
 SKIP = {"shared": {"Config"}, "server": {"Core", "Systems", "Tests", "WorldBuilder"}}
 
 
+_mine = threading.local()  # one open MCP session a thread: a new server for every call cost 0.5 s, an open one answers in 0.08 s
+
+
+def keep(tool, args):
+    """one tool call over this thread's open session; the text studio_live.py would have printed, or None if it fails twice"""
+    for _ in range(2):
+        try:
+            if getattr(_mine, "p", None) is None:
+                sys.path.insert(0, str(LIVE.parent))
+                import studio_live
+                _mine.p, _mine.rpc = studio_live.session()
+                found = []
+                for _ in range(40):  # the plugin attaches a moment after the server starts
+                    r = _mine.rpc("tools/call", {"name": "list_roblox_studios", "arguments": {}})
+                    found = json.loads(r["result"]["content"][0]["text"]).get("studios", [])
+                    if found:
+                        break
+                    time.sleep(0.5)
+                _mine.id = ([s for s in found if s.get("name") == os.environ["STUDIO_PLACE"]] or found)[0]["id"]
+            r = _mine.rpc("tools/call", {"name": tool, "arguments": {"studio_id": _mine.id, **args}})
+            out = []
+            for c in r["result"].get("content", []):
+                if c.get("type") == "image":
+                    to = os.environ.get("STUDIO_SHOT", "studio_shot.png")
+                    pathlib.Path(to).write_bytes(base64.b64decode(c["data"]))
+                    out.append(f"saved image {to}")
+                else:
+                    out.append(str(c.get("text", c)))
+            return "\n".join(out).strip()
+        except (RuntimeError, OSError, ValueError, LookupError):  # the server closed, or Studio is another one now
+            if getattr(_mine, "p", None):
+                _mine.p.kill()
+            _mine.p = None
+    return None
+
+
 def run(code, dm="Edit"):
+    out = keep("execute_luau", {"code": code, "datamodel_type": dm}) if os.environ.get("STUDIO_KEEP") != "0" else None
+    if out is not None:
+        return out
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as t:
         t.write(code)
     out = ""
@@ -55,7 +94,10 @@ def call(tool, args):
     if tool == "screen_capture" and "datamodel_type" not in args:
         # Day 19: Studio's capture tool now wants the datamodel named: the running game's view in Play, the editor's otherwise
         args = {**args, "datamodel_type": "Client" if playing() else "Edit"}
-    r = subprocess.run([sys.executable, str(LIVE), tool, json.dumps(args)], capture_output=True, text=True, encoding="utf-8")
+    out = keep(tool, args) if os.environ.get("STUDIO_KEEP") != "0" else None
+    if out is None:
+        r = subprocess.run([sys.executable, str(LIVE), tool, json.dumps(args)], capture_output=True, text=True, encoding="utf-8")
+        out = ((r.stdout or "") + (r.stderr or "")).strip()
     if tool == "start_stop_play":
         # Day 5: Studio runs Play at about 15 fps while another window has focus, which doubled every probe's run time
         # and skewed timings. studio_win lifts the cap with a window message (no focus change) and gives it back after.
@@ -64,7 +106,7 @@ def call(tool, args):
             studio_win.run("wake" if args.get("is_start") else "rest")
         except Exception:
             pass
-    return ((r.stdout or "") + (r.stderr or "")).strip()
+    return out
 
 
 def lstr(s):
@@ -123,6 +165,7 @@ def sync(filters):
             results.append(run(HELPER + "\nlocal out = {}\n" + "\n".join(batch) + "\nreturn table.concat(out, '\\n')"))
         batch, size = [], 0
 
+    every, chosen = {}, []
     for sub, parent, fname in MAP:
         folder = src / sub
         if not folder.exists():
@@ -131,23 +174,28 @@ def sync(filters):
             rel = f.relative_to(folder).parts
             if len(rel) > 1 and rel[0] in SKIP.get(sub, ()):
                 continue
-            relpath = "/".join((sub,) + rel)
-            if filters and not any(x in relpath for x in filters):
-                continue
-            body = f.read_text(encoding="utf-8").replace("\r\n", "\n")
             name, cls = kind(rel[-1])
-            folders = ([fname] if fname else []) + list(rel[:-1])
-            full = ".".join([parent] + folders + [name])
-            if have.get(full) == (hashlib.md5(body.encode()).hexdigest(), cls):
-                same += 1
-                continue
-            luau_list = "{" + ", ".join(json.dumps(x) for x in folders) + "}"  # Luau table, not a JSON array
-            batch.append(f"do local p = path({json.dumps(parent)}, {luau_list})\n"
-                         f"local s = put(p, {json.dumps(name)}, {json.dumps(cls)}, {lstr(body)})\n"
-                         f"table.insert(out, s:GetFullName() .. ' ' .. #s.Source) end")
-            size += len(body)
-            if size > 300_000:
-                flush()
+            every[name] = item = (parent, ([fname] if fname else []) + list(rel[:-1]), name, cls, f)
+            if not filters or any(x in "/".join((sub,) + rel) for x in filters):
+                chosen.append(item)
+    # a module Studio has never seen comes along with the script that waits for it, or that script hangs in Play
+    known = {k.rsplit(".", 1)[-1] for k in have} | {c[2] for c in chosen}
+    for parent, folders, name, cls, f in chosen:  # grows while it runs
+        body = f.read_text(encoding="utf-8").replace("\r\n", "\n")
+        for n in re.findall(r'WaitForChild\("(\w+)"', body):
+            if n in every and n not in known:
+                known.add(n)
+                chosen.append(every[n])
+        if have.get(".".join([parent] + folders + [name])) == (hashlib.md5(body.encode()).hexdigest(), cls):
+            same += 1
+            continue
+        luau_list = "{" + ", ".join(json.dumps(x) for x in folders) + "}"  # Luau table, not a JSON array
+        batch.append(f"do local p = path({json.dumps(parent)}, {luau_list})\n"
+                     f"local s = put(p, {json.dumps(name)}, {json.dumps(cls)}, {lstr(body)})\n"
+                     f"table.insert(out, s:GetFullName() .. ' ' .. #s.Source) end")
+        size += len(body)
+        if size > 300_000:
+            flush()
     flush()
     return "\n".join(results + [f"{same} scripts already the same"])
 

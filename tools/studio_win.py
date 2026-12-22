@@ -20,6 +20,7 @@ HWND_BOTTOM = 1
 WM_ACTIVATE = 0x0006
 u.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM, wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
 u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+u.GetWindow.restype, u.GetWindow.argtypes = wintypes.HWND, [wintypes.HWND, wintypes.UINT]
 u.MonitorFromWindow.restype = wintypes.HANDLE
 u.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
 
@@ -40,7 +41,8 @@ def studio_windows():
         if n:
             b = ctypes.create_unicode_buffer(n + 1)
             u.GetWindowTextW(h, b, n + 1)
-            if "Roblox Studio" in b.value and u.IsWindowVisible(h):
+            # not its dialogs (they have an owner): waking an open dialog caps the main window at 12 fps
+            if "Roblox Studio" in b.value and u.IsWindowVisible(h) and not u.GetWindow(h, 4):
                 found.append(h)
         return True
     u.EnumWindows(cb, 0)

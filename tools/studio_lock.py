@@ -1,10 +1,13 @@
 """One Studio, several workers: run a command only while holding the Studio lock, so two workers never sync, start Play,
 capture or upload at the same time (assets/uploads.json and the Play session are shared).
     python tools/studio_lock.py <your name> -- <command ...>      e.g.  python tools/studio_lock.py reveal -- python tools/ship.py Pets
-Waits in line until the lock is free (first come, first served; up to 60 min), runs the command, frees the lock and exits
+Waits in line until the lock is free (first come, first served; up to 4 h), runs the command, frees the lock and exits
 with its code.
 A lock older than 25 min is taken as left behind by a worker that died and is broken. `python tools/studio_lock.py status`
-prints who holds it and who waits."""
+prints who holds it and who waits.
+    python tools/studio_lock.py --side <your name> -- <command ...>
+a second lane that runs beside the first, for work that neither changes the place nor starts Play nor captures: measuring
+sounds, reading things in Edit. tools/ui_upload.py needs no lane at all."""
 import os
 import pathlib
 import subprocess
@@ -12,8 +15,11 @@ import sys
 import time
 
 LOCK = pathlib.Path(__file__).resolve().parents[1] / "qa" / ".studio_lock"
+if sys.argv[1:2] == ["--side"]:
+    del sys.argv[1]
+    LOCK = LOCK.with_name(".side_lock")
 STALE = 25 * 60
-LINE = LOCK.with_name(".studio_queue")  # one file per waiting worker, named by its start time and touched while it waits
+LINE = LOCK.with_name(LOCK.name.replace("lock", "queue"))  # one file per waiting worker, named by its start time and touched while it waits
 
 
 def line():
@@ -61,16 +67,21 @@ while True:
                 f.unlink()
             LOCK.rmdir()
             continue
-        if time.time() - t0 > 60 * 60:
+        if time.time() - t0 > 4 * 3600:
             ticket.unlink(missing_ok=True)
             sys.exit(f"gave up: Studio is still held by {holder()}")
         time.sleep(2)
-(LOCK / "owner").write_text(f"{name} {' '.join(cmd)[:120]}", encoding="utf-8")
-print(f"[lock] {name} has Studio after {time.time() - t0:.0f} s", flush=True)
+mine = f"{name} {' '.join(cmd)[:120]} #{os.getpid()}"
+(LOCK / "owner").write_text(mine, encoding="utf-8")
+t1 = time.time()
+print(f"[lock] {name} has Studio after {t1 - t0:.0f} s", flush=True)
 try:
     code = subprocess.run(cmd).returncode
 finally:
-    for f in LOCK.iterdir():
-        f.unlink()
-    LOCK.rmdir()
+    if holder() == mine:  # not when it ran past STALE and the lock is another worker's by now
+        for f in LOCK.iterdir():
+            f.unlink()
+        LOCK.rmdir()
+    with open(LOCK.with_name(".studio_log"), "a", encoding="utf-8") as log:  # who held Studio how long, to find slow jobs
+        log.write(f"{time.strftime('%H:%M:%S')} {name} waited {t1 - t0:.0f} s, held {time.time() - t1:.0f} s: {' '.join(cmd)[:160]}\n")
 sys.exit(code)
