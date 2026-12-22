@@ -7,7 +7,9 @@ A lock older than 25 min is taken as left behind by a worker that died and is br
 prints who holds it and who waits.
     python tools/studio_lock.py --side <your name> -- <command ...>
 a second lane that runs beside the first, for work that neither changes the place nor starts Play nor captures: measuring
-sounds, reading things in Edit. tools/ui_upload.py needs no lane at all."""
+sounds, reading things in Edit. tools/ui_upload.py needs no lane at all.
+    python tools/studio_lock.py --next <your name> -- <command ...>
+the front of the line, for the coordinator only: what the owner asked for last."""
 import os
 import pathlib
 import subprocess
@@ -15,6 +17,9 @@ import sys
 import time
 
 LOCK = pathlib.Path(__file__).resolve().parents[1] / "qa" / ".studio_lock"
+FIRST = sys.argv[1:2] == ["--next"]
+if FIRST:
+    del sys.argv[1]
 if sys.argv[1:2] == ["--side"]:
     del sys.argv[1]
     LOCK = LOCK.with_name(".side_lock")
@@ -50,7 +55,7 @@ if len(sys.argv) < 4 or sys.argv[2] != "--":
 name, cmd = sys.argv[1], sys.argv[3:]
 t0 = time.time()
 LINE.mkdir(exist_ok=True)
-ticket = LINE / f"{t0:.3f}_{name}_{os.getpid()}"
+ticket = LINE / f"{0 if FIRST else t0:014.3f}_{name}_{os.getpid()}"
 while True:
     ticket.touch()
     if line()[:1] != [ticket.name]:

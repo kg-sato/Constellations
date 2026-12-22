@@ -1,7 +1,7 @@
 """Play captures of the game's words in the title's letters (UI/Sculpt), PC and phone: the HUD, every window, the hub's signs.
 Prints per view how many letters are drawn and what they cost, and the session's script errors. Starts and stops Play itself.
     python tools/studio_lock.py <name> -- python tools/text_shots.py <out folder> [views, e.g. hud,Pets] [pc,phone] [sync filters]"""
-import os, pathlib, re, sys, time
+import os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
 
@@ -31,16 +31,55 @@ def shot(name):
     studio.call("screen_capture", {"capture_id": name, "datamodel_type": "Client"})
 
 
+def world(event, more=""):  # what EventServer sends: the sky event that is on, or "nil"
+    return studio.run(f"""local now = workspace:GetServerTimeNow()
+for _, d in game.ReplicatedStorage:GetDescendants() do
+  if d.Name == 'WorldEventUpdate' and d:IsA('RemoteEvent') then d:FireAllClients({{ activeEvent = {event}, endsAtUnix = now + 180, {more or 'surgeEndsAtUnix = 0'} }}) end
+end return 'on: ' .. tostring({event})""", "Server")[-40:].strip()
+
+
+def events(dev):  # each sky event arriving, filmed: on PC from a fixed camera towards the pad, on a phone from the player's own
+    for n in os.environ.get("EVENTS", "Solar,Storm,Eclipse").split(","):
+        if dev == "pc":
+            studio.run("local c = workspace.CurrentCamera c.CameraType = Enum.CameraType.Scriptable c.CFrame = CFrame.new(0, 15, -14) * CFrame.Angles(math.rad(7), 0, 0) return 1", "Client")
+        studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+        print(dev, "event", world(f"'{n}'"), flush=True)
+        time.sleep(11.5)
+        m = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+        clip = OUT / f"{dev}_event_{n}.mp4"
+        if m:
+            shutil.copyfile(m.group(1).replace("\\\\", "\\"), clip)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip), "-vf", "fps=2.5,scale=480:-1,tile=5x6", "-frames:v", "1", "-q:v", "3", str(clip.with_suffix(".jpg"))])
+        print(studio.run("return string.format('fps %.0f, left over: %s', 1 / game:GetService('RunService').RenderStepped:Wait(), tostring(workspace:FindFirstChild('EventArrival') ~= nil))", "Client")[-40:].strip())
+        world("nil")
+        time.sleep(3)
+    studio.run("workspace.CurrentCamera.CameraType = Enum.CameraType.Custom return 1", "Client")
+
+
+def film(dev, window):  # a window for 9 s, its list scrolled to the end half way: what moves in it (view "film:Settings")
+    clip = OUT / f"{dev}_film_{window}.mp4"
+    studio.run(LP + f"p:SetAttribute('QAOpenScreen', '{window}') return 1", "Client")
+    time.sleep(0.8)
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    time.sleep(4)
+    print(dev, "film", window, studio.run(LP + """local best
+for _, g in p.PlayerGui:GetDescendants() do if g:IsA('ScrollingFrame') and g.Name == 'List' then best = g end end
+if best then game:GetService('TweenService'):Create(best, TweenInfo.new(1.6), { CanvasPosition = Vector2.new(0, best.AbsoluteCanvasSize.Y) }):Play() end
+local dt = 0 for _ = 1, 60 do dt += game:GetService('RunService').RenderStepped:Wait() end
+return string.format('scrolls: %s, fps %.0f', tostring(best ~= nil), 60 / dt)""", "Client")[-40:].strip(), flush=True)
+    time.sleep(3)
+    shot(f"{dev}_{window}_end")
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+    if m:
+        shutil.copyfile(m.group(1).replace("\\\\", "\\"), clip)
+    studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+    time.sleep(0.5)
+
+
 def tips(dev):
     me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
-    print(studio.run("""local now = workspace:GetServerTimeNow()
-local E = require(game.ReplicatedStorage.Config.EventsConfig)
-local r
-for _, d in game.ReplicatedStorage:GetDescendants() do if d.Name == 'WorldEventUpdate' and d:IsA('RemoteEvent') then r = d end end
-r:FireAllClients({ activeEvent = E.Major[1].Id, endsAtUnix = now + 220, surgeZoneId = 2, surgeEndsAtUnix = now + 95,
-  personalBoost = { Name = 'Lucky Gust', LuckAdd = 0.25, EndsAtUnix = now + 42 } })
-return 'boosts on: ' .. E.Major[1].Name""", "Server")[-60:])
-    time.sleep(8)  # the event's own banner passes
+    print(world("'Solar'", "surgeZoneId = 2, surgeEndsAtUnix = now + 95, personalBoost = { Name = 'Lucky Gust', LuckAdd = 0.25, EndsAtUnix = now + 42 }"))
+    time.sleep(10)  # the sky event arrives and its banner passes
     for name in ("Luck", "Disc1", "Disc3", "Disc4"):
         r = studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
             {"action": "moveTo", "instance_path": f"game.Players.{me}.PlayerGui.HUD.Events.Capsule.{name}"}]})
@@ -57,6 +96,62 @@ def cards(dev, v):  # the unlock popups: "section" = the cards of SECTIONS, "pet
         studio.run(LP + f"p:SetAttribute('{name}', {0 if v == 'section' else repr('')}) return 1", "Client")
         time.sleep(0.6)
     print(dev, v, "captured", flush=True)
+
+
+def train(dev):  # the training screen, flapping at the own Workshop (step onto the spot as train_shots.py does)
+    argv, sys.argv = sys.argv, sys.argv[:1]  # train_shots reads its own arguments while it loads
+    from train_shots import STEP_IN
+    sys.argv = argv
+    print(dev, "train", studio.run(STEP_IN, "Client")[-40:].strip(), flush=True)
+    time.sleep(2.5)
+    studio.run(LP + "p:SetAttribute('QATrain', 'auto') return 1", "Client")
+    time.sleep(2)
+    shot(f"{dev}_train")
+    studio.run(LP + "p:SetAttribute('QATrain', nil) return 1", "Client")
+    studio.run("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, -26)) return 1", "Server")
+    time.sleep(2)
+
+
+def view(dev, v):
+    if v == "tip":  # the boost pill's hover card: every kind of boost on, the mouse over one after another
+        tips(dev)
+        return
+    if v in ("section", "pet"):
+        cards(dev, v)
+        return
+    if v.startswith("film:"):
+        film(dev, v[5:])
+        return
+    if v in ("train", "event"):
+        (train if v == "train" else events)(dev)
+        return
+    if v == "launch":  # the power card: onto the launch pad, and off again with its X
+        me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
+        studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
+        time.sleep(1.4)
+        shot(f"{dev}_launch")
+        studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
+            {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": f"game.Players.{me}.PlayerGui.LaunchUI.PowerCard.Body.CloseHolder.Close"}]})
+        time.sleep(0.5)
+        studio.run("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, -26)) return 1", "Server")
+        time.sleep(2)
+        return
+    if v == "offer":  # the popups that offer new wings and training
+        for kind in ("Wing", "Train"):
+            studio.run(LP + f"p:SetAttribute('QAOffer', '{kind}') return 1", "Client")
+            time.sleep(2)
+            shot(f"{dev}_offer_{kind}")
+        studio.run(LP + "p:SetAttribute('QAOffer', nil) return 1", "Client")
+        time.sleep(0.6)
+        return
+    if v != "hud":
+        studio.run(LP + f"p:SetAttribute('QAOpenScreen', '{v}') return 1", "Client")
+        time.sleep(1.6)
+    shot(f"{dev}_{v}")
+    print(dev, v, studio.run(COUNT, "Client")[-210:], flush=True)
+    if v != "hud":
+        studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+        time.sleep(0.5)
 
 
 def main():
@@ -81,20 +176,10 @@ def main():
             ui_sweep.set_device(DEV[dev], 0, 0, "Client")
             time.sleep(1)
             for v in VIEWS:
-                if v == "tip":  # the boost pill's hover card: every kind of boost on, the mouse over one after another
-                    tips(dev)
-                    continue
-                if v in ("section", "pet"):
-                    cards(dev, v)
-                    continue
-                if v != "hud":
-                    studio.run(LP + f"p:SetAttribute('QAOpenScreen', '{v}') return 1", "Client")
-                    time.sleep(1.6)
-                shot(f"{dev}_{v}")
-                print(dev, v, studio.run(COUNT, "Client")[-210:], flush=True)
-                if v != "hud":
-                    studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
-                    time.sleep(0.5)
+                try:
+                    view(dev, v)
+                except Exception as e:  # one view that breaks does not cost the others their turn
+                    print(dev, v, "FAILED", repr(e)[:300], flush=True)
         log = studio.call("get_console_output", {})
         bad = [x for x in log.splitlines() if ERR.search(x)]
         print("console errors:", len(bad), *bad[:8], sep="\n  ")
