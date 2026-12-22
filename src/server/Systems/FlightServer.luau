@@ -52,7 +52,7 @@ local DIVE_SECONDS = 1.5 -- ReturnToHub is refused this long after the landing (
 local STREAM_SLACK = 1 -- client hand-off slack before the aerial reveal starts
 local INTERCEPT_SECONDS = 0.55 -- each extra pet's mid-air intercept (CutsceneClient, DAY3_CUTSCENE_SPEC)
 local REVEAL_TAIL = 4 -- CONTRACTS 11 step 7: auto-return after the longest reveal + 4 s
-local MILESTONE_SECONDS = 2.5 -- CutsceneClient's first-time section card beat before the summary (keep in step)
+local MILESTONE_SECONDS = ZonesConfig.CARD_SECONDS -- the first-time section card's beat before the summary
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
 local TELEMETRY_STALE = 2 -- Day 21: s without a telemetry step forward before the watchdog stops waiting for the client
 local WATCHDOG_CEILING = 2 -- Day 21: x the run's time budget (+ WATCHDOG_SLACK) the watchdog waits at most for a live client
@@ -563,7 +563,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
 
-	-- the first-time section card plays before the summary; without its 2.5 s here the rewards card of a
+	-- the first-time section card plays before the summary; without its seconds here the rewards card of a
 	-- breakthrough landing showed for only about 1 s before the auto-return
 	local milestone = if type(breakthrough) == "table" and num(breakthrough.ZoneId, 0) >= 2 then MILESTONE_SECONDS else 0
 	run.Milestone = milestone

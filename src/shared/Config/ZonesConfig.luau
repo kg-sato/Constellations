@@ -46,6 +46,7 @@ export type ZoneDef = {
 local ZonesConfig = {}
 
 ZonesConfig.CORRIDOR_LENGTH = 11850 -- Day 17: sections 10-12 (docs/DAY17_SECTIONS_PETS_DESIGN.md 1.11)
+ZonesConfig.CARD_SECONDS = 5 -- how long the card of a section reached for the first time stays up (server budget and both reveals)
 ZonesConfig.PAYOUT_SCALE = 2 / 3 -- Day 3 stretch: per-stud rates and pickup amounts x 2/3 (1 / 1.5)
 
 local function c(r: number, g: number, b: number): Color3

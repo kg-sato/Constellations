@@ -23,35 +23,45 @@ end
 
 local ORDER = { "Pedestals", "OverdrivePct", "GuaranteedRarityMin", "UnlockAutoDelete", "SpeedPct", "MultiPetTier", "LuckAdd", "Trail" }
 
--- ZonesConfig.Breakthrough-shaped reward table -> "+1 Pen Space, +25% Overdrive" ("" when empty)
-function UIText.breakthrough(reward)
-	if type(reward) ~= "table" then
-		return ""
-	end
+-- ZonesConfig.Breakthrough-shaped reward table -> a list of { Key, Text = "+25% Overdrive", Big = "+25%", Small = "Overdrive" }
+function UIText.breakthroughParts(reward)
 	local parts = {}
 	for _, k in ORDER do
-		local v = reward[k]
+		local v = if type(reward) == "table" then reward[k] else nil
 		if v ~= nil and v ~= false then
+			local big, small, text = nil, nil, nil
 			if k == "Pedestals" then
-				table.insert(parts, string.format("+%d Pen Space%s", v, if v == 1 then "" else "s"))
+				big, small = "+" .. v, if v == 1 then "Pen Space" else "Pen Spaces"
 			elseif k == "OverdrivePct" then
-				table.insert(parts, string.format("+%d%% Overdrive", v))
+				big, small = string.format("+%d%%", v), "Overdrive"
 			elseif k == "GuaranteedRarityMin" then
-				table.insert(parts, "Next drop " .. tostring(v) .. "+")
+				big, small, text = tostring(v) .. "+", "Next Drop", "Next drop " .. tostring(v) .. "+"
 			elseif k == "UnlockAutoDelete" then
-				table.insert(parts, "Auto-Delete unlocked")
+				big, small, text = "Auto-Delete", "Unlocked", "Auto-Delete unlocked"
 			elseif k == "SpeedPct" then
-				table.insert(parts, string.format("+%d%% Speed", v))
+				big, small = string.format("+%d%%", v), "Speed"
 			elseif k == "MultiPetTier" then
-				table.insert(parts, "Multi-Pet Tier " .. tostring(v))
+				big, small, text = "Tier " .. tostring(v), "Multi-Pet", "Multi-Pet Tier " .. tostring(v)
 			elseif k == "LuckAdd" then
-				table.insert(parts, UIText.luckAdd(v))
+				big, small = string.match(UIText.luckAdd(v), "^(%S+) (.+)$")
 			elseif k == "Trail" then
-				table.insert(parts, tostring(v) .. " Trail")
+				big, small = tostring(v), "Trail"
+			end
+			if big then
+				table.insert(parts, { Key = k, Text = text or (big .. " " .. small), Big = big, Small = small })
 			end
 		end
 	end
-	return table.concat(parts, ", ")
+	return parts
+end
+
+-- the same as one line: "+1 Pen Space, +25% Overdrive" ("" when empty)
+function UIText.breakthrough(reward)
+	local words = {}
+	for _, p in UIText.breakthroughParts(reward) do
+		table.insert(words, p.Text)
+	end
+	return table.concat(words, ", ")
 end
 
 -- failure text from a HubActionResult info / Notify data table
