@@ -1,7 +1,7 @@
 --!nocheck
 -- Toasts (S5, Wave 1; Day 11: the flat coloured bars of the owner's reference game): short bars stacked at the top centre on ScreenGui "Toasts" (DisplayOrder 30). At most 3
 -- visible (the oldest leaves when a 4th arrives; the newest is the lowest), ~3.2 s each, the same text is ignored for 2 s (no spam). Kinds:
--- ClosestUpgrade, Breakthrough, RareDrop, Error, Info, Reward (server Notify + local ClientState.Toast).
+-- ClosestUpgrade, RareDrop, Error, Info, Reward (server Notify + local ClientState.Toast).
 -- Read-only (Active = false): toasts never block taps, except kinds in TAPPABLE (ClosestUpgrade): a transparent hit
 -- button 1.6x the toast height (>= 44 px on phones) calls Toasts.OnTap(kind, data), set by HUDController.
 -- Wave 3: kind Salute (incoming Sky Salute, tappable = answer it) and data.Life (seconds on screen, default LIFE).
@@ -36,7 +36,7 @@ local seen = {} -- text -> os.clock()
 local held, pending = false, {} -- SetHeld(true) during the pet reveal: toasts wait in `pending` (oldest first)
 local holders = {} -- who holds: the reveal and the Workshop beat each let go of their own hold only
 
-local STYLE = { Error = "Red", Info = "Sky", Reward = "Lime", ClosestUpgrade = "Gold", Breakthrough = "Purple", RareDrop = "Purple", Salute = "Gold", WorkshopUpgrade = "Lime" }
+local STYLE = { Error = "Red", Info = "Sky", Reward = "Lime", ClosestUpgrade = "Gold", RareDrop = "Purple", Salute = "Gold", WorkshopUpgrade = "Lime" }
 
 -- shown when a toast arrives without any text (FlightClient sends { Text, Reason? }; server Notify sends typed payloads)
 local DEFAULT_TEXT = {
@@ -44,7 +44,6 @@ local DEFAULT_TEXT = {
 	Info = "Not right now!",
 	Reward = "Reward collected!",
 	ClosestUpgrade = "Almost there! New wings are close",
-	Breakthrough = "BREAKTHROUGH!",
 	RareDrop = "Someone found a rare pet!",
 }
 
@@ -60,9 +59,6 @@ local function describe(kind, data)
 			return string.format("%s ready to buy! Tap for Wings", name)
 		end
 		return string.format("Almost there! %s costs $%s", name, cost)
-	elseif kind == "Breakthrough" then
-		-- name only: with the reward appended the text scaled down to ~9 px; the reveal milestone / summary cards list it
-		return "BREAKTHROUGH! " .. string.upper(tostring(data.Name or "New section"))
 	elseif kind == "RareDrop" then
 		local pet = PetsConfig.Get(tostring(data.SpeciesId or ""))
 		local who = data.PlayerName or data.Player or data.Name or "Someone"

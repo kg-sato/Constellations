@@ -19,7 +19,7 @@
 --   PetDropReveal(finalS: number, zoneId: number, rolledPets: { RolledPet }, newIndexIds: { string }, breakthroughReward: table?)
 --   WorldEventUpdate(eventState: { activeEvent: string?, endsAtUnix: number, surgeZoneId: number?, surgeEndsAtUnix: number? })
 --   PlayerSaluted(sourcePlayer: Player, boosted: boolean)
---   Notify(kind: string, data: table)                 toasts: "ClosestUpgrade", "Breakthrough", "RareDrop", "Error", ...
+--   Notify(kind: string, data: table)                 toasts: "ClosestUpgrade", "RareDrop", "Error", ...
 --   HubActionResult(action: string, ok: boolean, info: table?)
 -- Client -> Server (RemoteFunction):
 --   GetDropRates(zoneIdOrEggId: string) -> { rates: { { speciesId, rarity, chance } }, pityRemaining: number, luck: number }

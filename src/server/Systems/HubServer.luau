@@ -658,7 +658,6 @@ function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): In
 					end
 				end)
 			end
-			notify(player, "Breakthrough", { ZoneId = z, Name = zone.Name, Reward = reward })
 			best = reward
 		end
 	end
