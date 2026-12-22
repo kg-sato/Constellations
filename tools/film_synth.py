@@ -1,0 +1,564 @@
+"""The films' own sounds (docs/FILM_PLAN.md section 4): what the free library has nothing good enough for, or where the exact
+length matters (a riser must top out at 1.5 s or 4 s to the frame). Built from the parts in tools/sfx_synth.py and written in
+stereo with a hall around them; nobody can listen here, so every one is checked by measurement (tools/sound_measure.py).
+  python tools/film_synth.py [Key ...] [--png sheet.png]   write assets/audio/gen/<Key>.wav (stereo, 16-bit, 44.1 kHz,
+      -1 dBFS peak), print the measurements and the checks; exits 1 if a check fails
+Then: python tools/oc_upload.py assets/audio/gen/<Key>.wav --name <Key> --type Audio, and add the id to
+src/shared/AudioConfig.luau and assets/audio/PICKS.md. A fixed seed each: a rerun writes the same file.
+Tonal ones are all in D, the key most of the film cues sit in or near."""
+import pathlib
+import sys
+
+import numpy as np
+from scipy import signal
+from scipy.io import wavfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import sound_measure as sm  # noqa: E402
+from sfx_synth import OUT, PEAK, SR, axis, drift, filt, noise, ring, unit  # noqa: E402
+
+D = 146.832  # D3, Hz
+
+
+# ---------- building blocks ----------
+def paint(rng, sec, amp, size=2048):
+    """Noise whose level at every frequency and moment is amp(f, t): a whoosh or a riser drawn as a picture"""
+    n = int(sec * SR)
+    f, t, z = signal.stft(rng.standard_normal(n + size), SR, nperseg=size, noverlap=size * 3 // 4)
+    return signal.istft(z * amp(np.maximum(f, 1)[:, None], t[None, :]), SR, nperseg=size, noverlap=size * 3 // 4)[1][:n] * np.sqrt(size)
+
+
+def hump(f, centre, octaves):
+    return np.exp(-0.5 * (np.log2(f / centre) / octaves) ** 2)
+
+
+def soft(x, drive):
+    """Soft clipping: gives a sub the harmonics a phone speaker can play"""
+    return np.tanh(drive * x) / np.tanh(drive)
+
+
+def tone(freq, phase=0.0):
+    """A sine that follows an array of frequencies"""
+    return np.sin(2 * np.pi * np.cumsum(freq) / SR + phase)
+
+
+def wide(x, where=0.0):
+    """Mono to stereo at `where` (-1 left, 1 right; a number or an array), equal power"""
+    a = (np.clip(where, -1, 1) + 1) * np.pi / 4
+    return np.stack([x * np.cos(a), x * np.sin(a)]) * np.sqrt(2)
+
+
+def hall(x, seconds, bright=1.0, pre=0.02, seed=9):
+    """The wet sound only: a big space. Two unlike channels of decaying noise, the highs dying first"""
+    rng = np.random.default_rng(seed)
+    n = int(seconds * 1.3 * SR)
+    t = np.arange(n) / SR
+    out = []
+    for c in range(2):
+        ir = np.zeros(n)
+        for lo, hi, life, g in ((40, 250, 1.1, 1.0), (250, 2000, 1.0, 1.0), (2000, 6000, 0.6, 0.8 * bright), (6000, 14000, 0.35, 0.6 * bright)):
+            ir += g * filt(rng.standard_normal(n), lo, hi) * 10 ** (-3 * t / (seconds * life))
+        ir *= np.minimum(t / 0.012, 1)
+        src = x if x.ndim == 1 else x[c]
+        w = signal.fftconvolve(src, ir / np.sqrt((ir ** 2).sum()))
+        out.append(np.concatenate([np.zeros(int(pre * SR)), w]))
+    return np.stack(out)
+
+
+def lay(sec, *parts):
+    """A stereo canvas of `sec` seconds with (gain, start in s, sound) laid on it"""
+    n = int(round(sec * SR))
+    y = np.zeros((2, n))
+    for gain, at, x in parts:
+        x = wide(x) if x.ndim == 1 else x
+        i = int(at * SR)
+        m = min(n - i, x.shape[1])
+        if m > 0:
+            y[:, i:i + m] += gain * x[:, :m]
+    return y
+
+
+def top(x):
+    return x / np.abs(x).max()
+
+
+def drop(sec, high, low, fall, life, drive=2.0):
+    """A sub boom: a sine falling high -> low Hz, saturated"""
+    t = axis(sec)
+    f = low + (high - low) * np.exp(-t / fall)
+    return soft(tone(f) * np.minimum(t / 0.004, 1), drive) * np.exp(-t / life)
+
+
+def modes(sec, rows, rng, split=0.0015):
+    """A struck solid: rows of (Hz, level, seconds until 60 dB down), each a pair a hair apart so it shimmers"""
+    t = axis(sec)
+    y = np.zeros(len(t))
+    for f, a, t60 in rows:
+        for k in (-1, 1):
+            y += 0.5 * a * np.exp(-6.908 * t / t60) * np.sin(2 * np.pi * f * (1 + k * split * rng.uniform(0.6, 1.4)) * t)
+    return y
+
+
+def round_noise(rng, n, shape):
+    """Noise that repeats exactly every n samples: shape(f) = its spectrum. A loop of it has no seam"""
+    f = np.fft.rfftfreq(n, 1 / SR)
+    z = shape(np.maximum(f, 1)) * np.exp(2j * np.pi * rng.uniform(size=len(f)))
+    z[0] = 0
+    return unit(np.fft.irfft(z, n))
+
+
+# ---------- hits ----------
+def hit_sub():
+    """The low part of every big hit (2.4 s): a boom falling 110 -> 34 Hz in a tenth of a second, saturated so its harmonics
+    reach a phone, a soft knock on top and a rumble that rolls away."""
+    rng = np.random.default_rng(101)
+    t = axis(2.4)
+    boom = drop(2.4, 110, 34, 0.09, 0.62, 4.0)
+    knock = drop(0.3, 520, 110, 0.02, 0.05, 3.0)
+    roll = noise(rng, len(t), 28, 110) * np.exp(-t / 0.7) * np.clip(1 + 0.5 * drift(rng, len(t), 9), 0.1, 2) * np.minimum(t / 0.03, 1)
+    dry = lay(2.4, (1.0, 0, boom), (0.75, 0, knock), (0.16, 0, roll))
+    return dry + 0.12 * lay(2.4, (1, 0, top(hall(knock, 1.6, 0.4))))
+
+
+def heart():
+    """One heartbeat, heard from the inside (0.6 s): the muscle's push falling 95 -> 56 Hz, and the valve shutting on it at 420 -> 180 Hz,
+    the part of it a phone can play. The key plays it at 0.8 and lower."""
+    rng = np.random.default_rng(119)
+    push = drop(0.6, 95, 56, 0.05, 0.12, 5.0)
+    valve = drop(0.2, 420, 180, 0.03, 0.04, 2.0)
+    flesh = noise(rng, int(0.2 * SR), 150, 600) * np.exp(-axis(0.2) / 0.03) * np.minimum(axis(0.2) / 0.004, 1)
+    dry = lay(0.6, (1.0, 0, push), (0.8, 0.004, valve), (0.3, 0.004, flesh))
+    return np.stack([filt(c, 30, 900) for c in dry])
+
+
+def anvil():
+    """A colossal anvil struck once (4 s): a dense, unharmonic clang with its strongest partials between 500 Hz and 2 kHz, the low
+    ones ringing longest, a hammer's crack, a sub under it and a mountain hall round it."""
+    rng = np.random.default_rng(102)
+    base = 176.0
+    rows = [(base * r, a, d) for r, a, d in (
+        (1.0, 0.55, 5.2), (1.58, 0.45, 4.6), (2.24, 0.6, 4.2), (2.76, 1.0, 4.0), (3.61, 0.75, 3.4), (4.33, 0.6, 3.0), (5.40, 0.95, 2.7),
+        (6.82, 0.6, 2.1), (8.93, 0.6, 1.6), (10.7, 0.42, 1.2), (13.34, 0.34, 0.9), (17.1, 0.25, 0.6), (22.4, 0.18, 0.4))]
+    clang = modes(4.0, rows, rng)
+    t = axis(4.0)
+    crack = noise(rng, len(t), 1800, 11000) * (np.exp(-t / 0.004) + 0.25 * np.exp(-t / 0.03))
+    body = noise(rng, len(t), 120, 900) * np.exp(-t / 0.035)
+    sub = drop(4.0, 95, 41, 0.05, 0.4, 2.2)
+    strike = top(clang) + 0.35 * top(crack) + 0.55 * top(body)
+    return lay(4.0, (1.0, 0, strike), (0.5, 0, sub), (0.45, 0, top(hall(strike, 3.6, 0.8, 0.045))))
+
+
+def sky_crack():
+    """The sky cracking like glass (3.2 s): three splitting cracks that run away from the first, then the whole pane bursting at
+    0.62 s and its shards falling. A low groan under the cracks, a boom under the burst."""
+    rng = np.random.default_rng(103)
+    sec = 3.2
+    t = axis(sec)
+    dry = np.zeros((2, len(t)))
+    burst = 0.62
+
+    def crack(at, size):
+        """a run of sharp ticks, closer and closer, along a split"""
+        out = np.zeros((2, len(t)))
+        when, gap, side = at, 0.05, rng.uniform(-0.7, 0.7)
+        while when < at + 0.26:
+            f = rng.uniform(1500, 6500)
+            n = int(0.05 * SR)
+            u = np.arange(n) / SR
+            tick = noise(rng, n, 1200, 13000) * np.exp(-u / rng.uniform(0.0012, 0.004)) + 0.8 * np.sin(2 * np.pi * f * u) * np.exp(-u / 0.006)
+            i = int(when * SR)
+            side = np.clip(side + rng.uniform(-0.3, 0.3), -1, 1)
+            out[:, i:i + n] += size * rng.uniform(0.5, 1) * wide(tick, side)[:, :out.shape[1] - i]
+            gap *= rng.uniform(0.62, 0.92)
+            when += max(gap, 0.004)
+        return out
+
+    for at, size in ((0.0, 0.9), (0.2, 0.7), (0.38, 0.9)):
+        dry += crack(at, size)
+    u = np.maximum(t - burst, 0)
+    on = t >= burst
+    smash = on * (noise(rng, len(t), 900, 14000) * (np.exp(-u / 0.02) + 0.35 * np.exp(-u / 0.16)))
+    dry += 1.5 * wide(smash) + 1.3 * wide(np.concatenate([np.zeros(int(burst * SR)), drop(sec - burst, 130, 42, 0.05, 0.4, 2.4)])[:len(t)])
+    for _ in range(95):  # the shards: glass bars ringing where they fall
+        when = burst + 0.02 + rng.exponential(0.5)
+        if when > sec - 0.3:
+            continue
+        f, life = rng.uniform(1700, 9000), rng.uniform(0.02, 0.12)
+        n = int(min(0.5, sec - when) * SR)
+        v = np.arange(n) / SR
+        shard = sum(a * np.sin(2 * np.pi * f * r * v) * np.exp(-v / (life / r)) for r, a in ((1, 1), (2.32, 0.6), (4.25, 0.3)) if f * r < 18000)
+        i = int(when * SR)
+        dry[:, i:i + n] += 0.3 * rng.uniform(0.3, 1) * np.exp(-(when - burst) / 0.9) * wide(shard, rng.uniform(-1, 1))
+    groan = noise(rng, len(t), 45, 170) * np.clip(t / burst, 0, 1) ** 1.5 * (t < burst) * np.clip(1 + drift(rng, len(t), 22), 0, 2)
+    dry += 0.35 * wide(groan)
+    return dry + 0.35 * lay(sec, (1, 0, top(hall(dry, 2.6, 1.2)) * np.abs(dry).max()))
+
+
+# ---------- risers ----------
+def riser(sec, seed, octaves, rolls):
+    """Tops out at exactly `sec` and stops dead there (a 90 ms tail): air sweeping up, a stack of saws gliding up `octaves` with its
+    filter opening and a tremolo that quickens, a sub swell that lets go just before the top, a last quick suck."""
+    rng = np.random.default_rng(seed)
+    t = axis(sec)
+    p = t / sec
+    rise = p ** 2.2
+    air = np.stack([paint(np.random.default_rng(seed + c), sec, lambda f, u: hump(f, 260 * (7000 / 260) ** np.clip(u / sec, 0, 1), 0.5 + 0.7 * np.clip(u / sec, 0, 1)))
+                    for c in (1, 2)])
+    glide = 2 ** (octaves * p ** 1.6)
+    saws = np.zeros((2, len(t)))
+    for k in range(9):
+        note = (D, D * 1.5, D * 2)[k % 3] * (1 + rng.uniform(-0.007, 0.007))
+        f = note * glide
+        ph = np.cumsum(f) / SR + rng.uniform()
+        saws += wide(sum(np.sin(2 * np.pi * h * ph) / h * (h * f < 15000) * np.exp(-h * f / (500 * (16 ** p))) for h in range(1, 28)), rng.uniform(-0.9, 0.9))
+    shake = rolls[0] * (rolls[1] / rolls[0]) ** p
+    beat = np.cumsum(shake) / SR
+    trem = 1 - (0.15 + 0.5 * p) * (0.5 - 0.5 * np.cos(2 * np.pi * (beat - beat[-1])))  # its last beat is the top itself
+    sub = soft(tone(38 + 40 * p ** 2), 1.8) * p ** 1.5 * np.clip((sec - 0.05 - t) / 0.05, 0, 1)
+    suck = np.stack([paint(np.random.default_rng(seed + 5 + c), sec, lambda f, u: (f > 900) * np.exp((u - sec) / 0.12) * (f / 4000) ** 0.3) for c in (0, 1)])
+    y = 0.9 * air / np.abs(air).max() * rise + 0.75 * saws / np.abs(saws).max() * rise * trem + wide(0.14 * sub) + 1.1 * suck / np.abs(suck).max()
+    y *= np.clip(t / 0.08, 0, 1)
+    k = int(0.006 * SR)
+    y[:, -k:] *= np.linspace(1, 0, k)
+    out = lay(sec + 0.09, (1, 0, y), (0.16, 0, top(hall(y, 0.8, 0.8, 0.0))))
+    q = int(0.09 * SR)
+    out[:, -q:] *= np.linspace(1, 0, q) ** 2
+    return out
+
+
+def riser_reverse():
+    """Everything sucked backwards into one point (tops out at 2.0 s): a crash of cymbals, a boom and a chord with their halls, played
+    backwards."""
+    rng = np.random.default_rng(113)
+    sec = 2.0
+    t = axis(sec)
+    crash = sum(noise(rng, len(t), lo, hi) * np.exp(-t / d) for lo, hi, d in ((300, 900, 0.22), (900, 3000, 0.42), (3000, 8000, 0.6), (8000, 15000, 0.4)))
+    metal = modes(sec, [(rng.uniform(900, 9000), rng.uniform(0.3, 1), rng.uniform(1, 3)) for _ in range(60)], rng)
+    chord = modes(sec, [(D * r, a, 2.6) for r, a in ((1, 1), (1.5, 0.7), (2, 0.8), (3, 0.5), (4, 0.4), (6, 0.25))], rng)
+    hit = 0.8 * top(crash) + 0.35 * top(metal) + 0.5 * top(chord) + 0.12 * drop(sec, 120, 45, 0.08, 0.35)
+    y = lay(sec, (1, 0, hit), (0.8, 0, top(hall(hit, 2.2, 1.0, 0.0)) * np.abs(hit).max()))
+    y = y[:, ::-1] * np.clip(t / 0.5, 0, 1) ** 1.5 * (0.3 + 0.5 * (t / sec) ** 3 + 0.6 * np.exp((t - sec) / 0.07))
+    y[:, -int(0.004 * SR):] *= np.linspace(1, 0, int(0.004 * SR))
+    return lay(sec + 0.05, (1, 0, y))
+
+
+# ---------- time ----------
+def clockwork(sec, rng):
+    """What the world sounds like while time runs: a chord, wind and a clock ticking eight times a second"""
+    t = axis(sec)
+    chord = sum(np.sin(2 * np.pi * D * r * (1 + rng.uniform(-0.002, 0.002)) * t + rng.uniform(0, 6)) / h for h in (1, 2, 3, 5) for r in (h, 1.5 * h, 2.4 * h, 4 * h) if D * r < 9000)
+    wind = paint(rng, sec, lambda f, u: hump(f, 900, 1.2))
+    ticks = np.zeros(len(t))
+    for k in range(int(sec * 8)):
+        n = int(0.09 * SR)
+        u = np.arange(n) / SR
+        tick = (np.sin(2 * np.pi * (2300 if k % 2 else 1750) * u) * np.exp(-u / 0.012) + 0.6 * noise(rng, n, 1500, 9000) * np.exp(-u / 0.003))
+        i = int(k / 8 * SR)
+        m = min(n, len(t) - i)
+        ticks[i:i + m] += tick[:m]
+    return 0.5 * top(chord) + 0.35 * top(wind) + 0.9 * top(ticks)
+
+
+def run_at(x, speed):
+    """Plays x at a changing speed (an array): tape stopping, tape starting"""
+    return np.interp(np.cumsum(speed), np.arange(len(x)), x, right=0)
+
+
+def time_stop():
+    """Time stopping (2.2 s): the world's clockwork grinding down to nothing in 1.15 s like a tape held by hand, a deep thud where it
+    stops, and a thin ring left in the stillness."""
+    rng = np.random.default_rng(121)
+    t = axis(2.2)
+    stop = 1.15
+    speed = np.clip(1 - (t / stop) ** 0.75, 0, 1)
+    world = run_at(clockwork(1.2, rng), speed) * np.clip((stop - t) / 0.08, 0, 1) * (0.55 + 0.45 * speed)
+    groan = soft(tone(30 + 190 * speed ** 1.4), 3) * np.clip((stop + 0.05 - t) / 0.1, 0, 1) * np.clip(t / 0.05, 0, 1)
+    thud = drop(0.9, 90, 32, 0.06, 0.22, 2.4)
+    ringing = modes(1.0, [(D * 16, 1, 2.2), (D * 24, 0.5, 1.8), (D * 16 * 2.32, 0.3, 1.0)], rng) * np.minimum(axis(1.0) / 0.05, 1)
+    dry = lay(2.2, (0.9, 0, world), (0.45, 0, groan), (0.95, stop - 0.03, thud), (0.07, stop, ringing))
+    return dry + 0.22 * lay(2.2, (1, 0, top(hall(dry, 1.6, 0.8))))
+
+
+def time_resume():
+    """Time slamming forward (2 s): the clockwork spinning up from nothing in 0.3 s, faster than it ever ran, then the slam. Short,
+    because the films play it on the cut where the world moves again and hit something a third of a second later."""
+    rng = np.random.default_rng(122)
+    sec = 2.0
+    t = axis(sec)
+    go = 0.3
+    p = np.clip(t / go, 0, 1)
+    world = run_at(clockwork(1.2, rng), 0.03 + 2.1 * p ** 2.2) * (t < go) * p ** 0.8
+    air = paint(rng, sec, lambda f, u: hump(f, 200 * 30 ** np.clip(u / go, 0, 1), 0.8) * np.clip(u / go, 0, 1) ** 2 * (u < go))
+    u = np.maximum(t - go, 0)
+    on = t >= go
+    rush = paint(rng, sec, lambda f, v: hump(f, 5200 * np.exp(-np.maximum(v - go, 0) / 0.35) + 300, 1.3) * (v >= go - 0.02) * np.exp(-np.maximum(v - go, 0) / 0.3))
+    crack = on * noise(rng, len(t), 700, 12000) * np.exp(-u / 0.02)
+    boom = np.concatenate([np.zeros(int(go * SR)), drop(sec - go, 150, 38, 0.06, 0.4, 2.4)])[:len(t)]
+    glass = np.concatenate([np.zeros(int(go * SR)), modes(1.4, [(D * 8 * r, a, 1.1 / r) for r, a in ((1, 1), (1.5, 0.7), (2.32, 0.5), (3.4, 0.4), (4.25, 0.3))], rng)])
+    dry = lay(sec, (0.6, 0, top(world)), (0.5, 0, top(air)), (1.0, 0, boom), (0.6, 0, top(crack)), (0.6, 0, top(rush)), (0.2, 0, top(glass)))
+    return dry + 0.3 * lay(sec, (1, 0, top(hall(dry * on, 1.8, 1.0))))
+
+
+# ---------- magic ----------
+def bell_toll():
+    """A cathedral bell the size of a house (7 s): hum an octave under the strike note (D3), the minor third every real bell has, slow
+    beats between its split partials, a clapper, a hall."""
+    rng = np.random.default_rng(131)
+    rows = [(D * r, a, d) for r, a, d in (
+        (0.5, 0.95, 13), (1.0, 0.75, 9), (1.183, 0.8, 7.5), (1.506, 0.35, 5), (2.0, 1.0, 5.5), (2.514, 0.35, 3), (2.662, 0.42, 2.8), (3.011, 0.5, 2.4),
+        (4.166, 0.42, 1.7), (5.433, 0.32, 1.2), (6.796, 0.24, 0.85), (8.215, 0.17, 0.6), (9.7, 0.12, 0.45))]
+    bell = top(modes(7.0, rows, rng, 0.0009))
+    t = axis(7.0)
+    clapper = noise(rng, len(t), 900, 7000) * np.exp(-t / 0.006) + 0.8 * noise(rng, len(t), 150, 600) * np.exp(-t / 0.02)
+    dry = lay(7.0, (1.0, 0, bell), (0.3, 0, top(clapper)))
+    return dry + 0.35 * lay(7.0, (1, 0, top(hall(dry, 4.0, 0.7, 0.04))))
+
+
+def crystal_ring():
+    """A wet finger on a crystal glass, struck (3.4 s): glass partials on D6, a fifth answering softly, slow beating, a bright hall."""
+    rng = np.random.default_rng(132)
+
+    def glass(f, sec):
+        return modes(sec, [(f * r, a, d) for r, a, d in ((1, 1, 4.2), (2.32, 0.55, 2.0), (4.25, 0.3, 1.0), (6.63, 0.14, 0.5)) if f * r < 17000], rng, 0.0003)
+    t = axis(0.02)
+    ting = noise(rng, len(t), 4000, 14000) * np.exp(-t / 0.002)
+    dry = lay(3.4, (1.0, 0, wide(glass(D * 8, 3.4), -0.2)), (0.4, 0.09, wide(glass(D * 12, 3.2), 0.4)), (0.22, 0.17, wide(glass(D * 16, 3.0), -0.6)), (0.1, 0, ting))
+    return dry + 0.4 * lay(3.4, (1, 0, top(hall(dry, 2.8, 1.4))))
+
+
+SCALE = (0, 2, 4, 7, 9)  # major pentatonic: no two notes of it clash
+
+
+def sparkle_rise():
+    """A spray of tiny bells climbing three octaves (tops out at 1.5 s, 2.8 s with the ring-off), thicker and louder as it goes."""
+    rng = np.random.default_rng(133)
+    parts = []
+    count = 46
+    for k in range(count):
+        p = (k + rng.uniform(-0.4, 0.4)) / count
+        when = 1.5 * np.clip(p, 0, 1) ** 0.8
+        step = int(np.clip(p * 16 + rng.integers(-1, 2), 0, 16))
+        f = D * 4 * 2 ** (step // 5 + SCALE[step % 5] / 12)
+        bell = modes(0.9, [(f * r, a, d) for r, a, d in ((1, 1, 1.0), (2.76, 0.45, 0.45), (5.4, 0.22, 0.2)) if f * r < 17000], rng)
+        parts.append(((0.25 + 0.75 * p) * rng.uniform(0.5, 1), when, wide(bell, rng.uniform(-0.9, 0.9))))
+    last = modes(1.4, [(D * 32, 1, 1.8), (D * 24, 0.7, 1.8), (D * 16, 0.6, 2.0)], rng)
+    air = paint(rng, 1.7, lambda f, u: hump(f, 2500 * 4 ** np.clip(u / 1.5, 0, 1), 0.5) * np.clip(u / 1.5, 0, 1) ** 1.5 * (u < 1.52))
+    dry = lay(2.8, *parts, (1.4, 1.5, last), (0.35, 0, top(air)))
+    return dry + 0.35 * lay(2.8, (1, 0, top(hall(dry, 2.0, 1.5)) * np.abs(dry).max()))
+
+
+def harp_gliss():
+    """A harp swept from D3 up to D7 (the sweep 1.2 s, 3.2 s with the strings ringing): 29 plucked strings, warm at the bottom and
+    glassy at the top, from left to right, in the D lydian scale."""
+    rng = np.random.default_rng(134)
+    lydian = (0, 2, 4, 6, 7, 9, 11)
+    parts = []
+    for k in range(29):
+        f = D * 2 ** (k // 7 + lydian[k % 7] / 12)
+        life = 1.5 * (D / f) ** 0.35
+        t = axis(3.2)
+        pluck = np.zeros(len(t))
+        for h in range(1, 22):
+            fh = h * f * np.sqrt(1 + 0.0001 * h * h)
+            if fh > 15000:
+                break
+            pluck += np.sin(np.pi * h * 0.28) / h ** 1.15 * np.exp(-t / (life / (1 + 0.28 * h))) * np.sin(2 * np.pi * fh * t)
+        pluck += 0.05 * noise(rng, len(t), 1500, 7000) * np.exp(-t / 0.004)
+        p = k / 28
+        parts.append(((0.55 + 0.45 * p) * rng.uniform(0.85, 1.1), 1.2 * p ** 0.88, wide(pluck, -0.7 + 1.4 * p)))
+    dry = lay(3.2, *parts)
+    return dry + 0.35 * lay(3.2, (1, 0, top(hall(dry, 2.4, 1.0)) * np.abs(dry).max()))
+
+
+# ---------- creatures ----------
+def voice(sec, pitch, formants, rng, breath=0.05, rough=0.0):
+    """A small animal's voice: a buzzing throat (pitch(t) in Hz) through the resonances of a small mouth"""
+    t = axis(sec)
+    f = pitch(t) * (1 + 0.012 * drift(rng, len(t), 30) + rough * drift(rng, len(t), 90))
+    ph = np.cumsum(f) / SR
+    y = np.zeros(len(t))
+    for h in range(1, 26):
+        fh = h * f
+        shape = sum(g * np.exp(-0.5 * ((fh - (c(t) if callable(c) else c)) / w) ** 2) for c, w, g in formants) + 0.04
+        y += h ** -0.7 * shape * (fh < 16000) * np.sin(2 * np.pi * h * ph)
+    return unit(y) + breath * noise(rng, len(t), 2500, 9000)
+
+
+def swell(t, a, b, up, down):
+    """1 between a and b seconds, rising over `up` and falling over `down`"""
+    return np.sin(0.5 * np.pi * np.clip((t - a) / up, 0, 1) * np.clip((b - t) / down, 0, 1)) ** 2
+
+
+def pet_yelp():
+    """A small creature startled (0.55 s): "yip!" leaping 620 -> 1350 Hz and falling away, and a smaller one after it."""
+    rng = np.random.default_rng(141)
+    t = axis(0.55)
+
+    def pitch(u):
+        a = 620 + 730 * np.exp(-((u - 0.075) / 0.05) ** 2)
+        b = 560 + 480 * np.exp(-((u - 0.34) / 0.045) ** 2)
+        return np.where(u < 0.24, a, b)
+    v = voice(0.55, pitch, ((1500, 420, 1.0), (3100, 600, 0.55), (4700, 800, 0.25)), rng, 0.05, 0.006)
+    y = v * (swell(t, 0.0, 0.21, 0.012, 0.13) + 0.55 * swell(t, 0.27, 0.46, 0.015, 0.13))
+    return lay(0.75, (1, 0, y), (0.12, 0, top(hall(y, 0.5, 0.8)) * np.abs(y).max()))
+
+
+def pet_joy():
+    """A happy little creature (1.0 s): a rolled "prrr" climbing into two bright "yip"s."""
+    rng = np.random.default_rng(142)
+    t = axis(1.0)
+
+    def pitch(u):
+        purr = 430 + 420 * np.clip(u / 0.36, 0, 1) ** 1.6
+        one = 900 + 420 * np.sin(np.pi * np.clip((u - 0.42) / 0.17, 0, 1)) ** 1.2
+        two = 1050 + 560 * np.sin(np.pi * np.clip((u - 0.66) / 0.2, 0, 1)) ** 1.2
+        return np.where(u < 0.4, purr, np.where(u < 0.63, one, two))
+    v = voice(1.0, pitch, ((1700, 480, 1.0), (3300, 650, 0.5), (5000, 900, 0.22)), rng, 0.04)
+    roll = 0.3 + 0.7 * (0.5 + 0.5 * np.sin(2 * np.pi * 27 * t)) ** 1.5
+    y = v * (0.6 * swell(t, 0.0, 0.4, 0.03, 0.05) * roll + 0.85 * swell(t, 0.42, 0.6, 0.014, 0.1) + swell(t, 0.66, 0.9, 0.014, 0.15))
+    return lay(1.2, (1, 0, y), (0.12, 0, top(hall(y, 0.5, 0.9)) * np.abs(y).max()))
+
+
+def spirit_call():
+    """A spirit as tall as a mountain calling once (5 s): three soft voices sliding D3 -> A3 -> F#3 like a whale, an octave of breath over
+    them, very far away in a very large hall."""
+    rng = np.random.default_rng(143)
+    sec = 3.4
+    t = axis(sec)
+    dry = np.zeros((2, len(t)))
+    for k, (mult, side, lag) in enumerate(((1, -0.4, 0.0), (1.004, 0.4, 0.05), (2.003, 0.0, 0.12), (0.5, 0.0, 0.02))):
+        def pitch(u, m=mult, q=lag):
+            v = np.maximum(u - q, 0)
+            up = 1 / (1 + np.exp(-(v - 0.75) / 0.13))
+            down = 1 / (1 + np.exp(-(v - 2.05) / 0.22))
+            return m * D * 2 ** ((7 * up - 3 * down) / 12) * (1 + 0.007 * np.sin(2 * np.pi * 4.6 * v + k) * np.clip((v - 1) / 0.6, 0, 1))
+        v = voice(sec, pitch, ((380, 170, 1.0), (820, 260, 0.45), (2500, 500, 0.12)), rng, 0.02)
+        dry += (0.9, 0.9, 0.45, 0.7)[k] * wide(v * swell(t, 0.0, 3.3, 0.55, 1.3), side)
+    breath = paint(rng, sec, lambda f, u: hump(f, 900 + 700 * np.clip(u - 0.6, 0, 1), 0.7)) * swell(t, 0, 3.2, 0.7, 1.6)
+    dry += 0.35 * wide(unit(breath))
+    return lay(5.2, (0.55, 0, dry), (1.0, 0, top(hall(dry, 4.2, 0.9, 0.06)) * np.abs(dry).max()))
+
+
+def beast_low():
+    """What a throat the size of a cave adds under an animal's roar (3 s): 30 to 48 pulses a second, uneven, through a huge chest."""
+    rng = np.random.default_rng(144)
+    sec = 3.0
+    t = axis(sec)
+    f = (31 + 17 * np.exp(-((t - 0.7) / 0.55) ** 2)) * (1 + 0.12 * drift(rng, len(t), 14))
+    ph = np.cumsum(f) / SR
+    pulse = np.exp(-((ph % 1) / 0.13)) * np.repeat(rng.uniform(0.5, 1, int(ph[-1]) + 2), 1)[ph.astype(int)]
+    grit = pulse * (1 + 0.9 * noise(rng, len(t), 200, 2500))
+    y = sum(g * filt(grit, c / 1.35, c * 1.35) for c, g in ((62, 1.5), (130, 1.3), (290, 1.0), (620, 0.7), (1200, 0.35)))
+    y = soft(unit(y) * 0.6, 2.4) * swell(t, 0, 2.95, 0.16, 1.5)
+    return lay(sec, (1, 0, y), (0.2, 0, top(hall(y, 1.8, 0.5)) * np.abs(y).max()))
+
+
+# ---------- loops ----------
+def tornado_loop():
+    """Inside a cyclone 300 studs tall (8 s, no seam: every part repeats exactly): a rumble in the ground, a roar that goes round the
+    listener every 1.33 s, two howls that climb and fall, hiss and flying grit."""
+    rng = np.random.default_rng(151)
+    N = 8 * SR
+    t = np.arange(N) / SR
+
+    def cyc(m, p=0.0):
+        return np.sin(2 * np.pi * m * t / 8 + p)
+    rumble = round_noise(rng, N, lambda f: hump(f, 48, 0.6)) * (1 + 0.35 * cyc(5) + 0.2 * cyc(11, 2))
+    out = 0.75 * wide(soft(rumble * 0.6, 1.4))
+    for k in range(2):  # two walls of wind, opposite each other
+        body = round_noise(rng, N, lambda f: hump(f, 240, 0.9) + 0.25 * hump(f, 900, 0.8))
+        turn = cyc(6, np.pi * k)
+        out += 0.55 * wide(body * (0.55 + 0.45 * cyc(6, np.pi * k + np.pi / 2)), 0.85 * turn)
+    for k, (f0, m, q) in enumerate(((310, 3, 0.4), (465, 2, 2.6))):  # the howls: a narrow band carried round by a wandering tone
+        f = f0 * 2 ** (0.32 * cyc(m, q) + 0.12 * cyc(m + 4, q * 2))
+        f *= np.round(f.mean() * 8) / (f.mean() * 8)  # whole cycles in 8 s
+        narrow = np.abs(round_noise(rng, N, lambda x: np.exp(-(x / 9) ** 2)) + 1j * round_noise(rng, N, lambda x: np.exp(-(x / 9) ** 2)))
+        out += (0.32, 0.22)[k] * wide(np.sin(2 * np.pi * np.cumsum(f) / SR) * narrow * (0.6 + 0.4 * cyc(m, q)), 0.6 * cyc(6, k * np.pi))
+    hiss = round_noise(rng, N, lambda f: hump(f, 4200, 0.8)) * np.maximum(0.6 + 0.4 * cyc(6, 1) + 0.25 * cyc(19, 1), 0.05)
+    out += 0.16 * wide(hiss, 0.7 * cyc(6, 0.8))
+    for _ in range(70):  # grit and rubble, wrapped round the end
+        n = int(0.12 * SR)
+        u = np.arange(n) / SR
+        lo = rng.uniform(300, 2500)
+        bit = noise(rng, n, lo, lo * 3) * np.exp(-u / rng.uniform(0.004, 0.025))
+        at = (int(rng.uniform(0, N)) + np.arange(n)) % N
+        out[:, at] += rng.uniform(0.05, 0.22) * wide(bit, rng.uniform(-1, 1))
+    return out
+
+
+# ---------- the list: key -> (builder, seconds it must reach its top, checks) ----------
+def under(a, b):
+    return lambda m: (m[a] <= b, f"{m[a]:.2f}")
+
+
+def over(a, b):
+    return lambda m: (m[a] >= b, f"{m[a]:.2f}")
+
+
+def near(a, b, d):
+    return lambda m: (abs(m[a] - b) <= d, f"{m[a]:.3f}")
+
+
+FAST = ("starts within 30 ms", under("on", 30))
+SOUNDS = {
+    "FilmSub": (hit_sub, [FAST, ("most of it under 80 Hz", over("sub", 0.5)), ("still there on a phone", over("phone", -26))]),
+    "FilmHeart": (heart, [FAST, ("short", under("t40", 0.6)), ("still there on a phone", over("phone", -30))]),
+    "FilmAnvil": (anvil, [FAST, ("rings on for 1.5 s or more", over("t40", 1.5)), ("a clang: 40 % or more over 250 Hz", lambda m: (m["mid"] + m["high"] >= 0.4, f"{m['mid'] + m['high']:.2f}"))]),
+    "FilmSkyCrack": (sky_crack, [FAST, ("bursts at 0.62 s", near("top", 0.62, 0.05)), ("bright", over("high", 0.3))]),
+    "FilmRiserShort": (lambda: riser(1.5, 111, 1.0, (7, 18)), [("tops out at 1.5 s", near("top", 1.48, 0.04))]),
+    "FilmRiserLong": (lambda: riser(4.0, 112, 1.0, (4, 17)), [("tops out at 4.0 s", near("top", 3.98, 0.04))]),
+    "FilmRiserReverse": (riser_reverse, [("tops out at 2.0 s", near("top", 1.98, 0.04))]),
+    "FilmTimeStop": (time_stop, [FAST, ("the thud at 1.15 s or before", under("top", 1.25))]),
+    "FilmTimeResume": (time_resume, [("slams at 0.3 s", near("hit", 300, 30))]),
+    "FilmBell": (bell_toll, [FAST, ("rings on for 4 s or more", over("t40", 4))]),
+    "FilmCrystal": (crystal_ring, [FAST, ("bright", over("centre", 1000))]),
+    "FilmSparkle": (sparkle_rise, [("bright", over("centre", 1500)), ("tops out late", over("top", 1.0))]),
+    "FilmHarp": (harp_gliss, [FAST]),
+    "FilmYelp": (pet_yelp, [FAST, ("short", under("t40", 0.6))]),
+    "FilmJoy": (pet_joy, [FAST]),
+    "FilmSpirit": (spirit_call, []),
+    "FilmBeastLow": (beast_low, []),
+    "FilmTornado": (tornado_loop, []),
+}
+LOOPS = {"FilmTornado"}
+
+
+def write(key, y):
+    if key not in LOOPS:
+        y = np.stack([filt(c, lo=20) for c in y])
+        k = int(0.02 * SR) if "Riser" in key else min(int(0.25 * SR), y.shape[1] // 8)  # a riser is loudest where it stops
+        y[:, -k:] *= np.cos(0.5 * np.pi * np.linspace(0, 1, k)) ** 2
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / f"{key}.wav"
+    wavfile.write(path, SR, np.round(y * (PEAK * 32767 / np.abs(y).max())).astype(np.int16).T)
+    return path
+
+
+def main(args):
+    png = args[args.index("--png") + 1] if "--png" in args else None
+    keys = [a for a in args if a not in ("--png", png)]
+    unknown = set(keys) - SOUNDS.keys()
+    if unknown:
+        sys.exit(f"unknown key(s) {sorted(unknown)}; known: {', '.join(SOUNDS)}")
+    failed, pics = 0, []
+    for key in keys or SOUNDS:
+        build, checks = SOUNDS[key]
+        path = write(key, build())
+        y, sr, _ = sm.load(str(path))
+        m = sm.measure(y, sr)
+        print(sm.line(key, m))
+        if key in LOOPS:
+            s = sm.seam(y, sr)
+            checks = checks + [("no seam", lambda _m, s=s: (abs(s["step"]) < 1.5 and s["jump"] <= 1.2, f"step {s['step']:.2f} dB, jump {s['jump']:.2f}"))]
+        for label, test in checks:
+            ok, value = test(m)
+            failed += not ok
+            print(f"  {'PASS' if ok else 'FAIL'} {label}: {value}")
+        pics.append((key, y, sr))
+    if png:
+        sm.sheet(pics, png)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

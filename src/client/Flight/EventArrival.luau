@@ -532,7 +532,7 @@ function PLAN.Eclipse(r: any)
 			dim(r, hit - 1.7, { Brightness = -0.2, Contrast = 0.18, Saturation = -0.4, TintColor = RGB(206, 200, 255) })
 		end },
 		{ hit - 0.6, function()
-			sfx(r, "CrystalRing", { Volume = 0.9 })
+			sfx(r, "CrystalRing", { Volume = 0.9, Over = true }) -- rings through the held breath
 			sfx(r, "Hush", { For = 0.9 })
 		end },
 		{ hit, function()

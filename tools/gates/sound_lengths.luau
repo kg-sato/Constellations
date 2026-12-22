@@ -1,6 +1,7 @@
 --!nocheck
 -- sound_lengths (S6 gate, Edit datamodel): creates every AudioConfig sound in a temp folder under SoundService, waits
--- for IsLoaded (10 s for all), compares TimeLength / Pitch with the key's MaxSeconds (+0.05 s), deletes the folder.
+-- for IsLoaded (60 s for all), compares each key's length as heard (TimeLength / Pitch; a film key: from its first sound to the
+-- end of its last layer, with their Wait, From and For) with its MaxSeconds (+0.05 s), deletes the folder.
 -- Returns "SOUNDS ok=<n> long=<n> failed=<n> empty=<n>" then one line per offender (LONG / FAILED / NOMAX), then
 -- one OK line per key with its measured length (copy those into assets/audio/PICKS.md).
 -- Run: python tools/check_sound_lengths.py (injects the on-disk src/shared/AudioConfig.luau as CONFIG_SRC, no sync
@@ -8,7 +9,7 @@
 local SoundService = game:GetService("SoundService")
 local ContentProvider = game:GetService("ContentProvider")
 
-local TIMEOUT = 10
+local TIMEOUT = 60
 local SLACK = 0.05
 
 local src = CONFIG_SRC
@@ -49,15 +50,22 @@ local counts = { ok = 0, long = 0, failed = 0, empty = 0 }
 local bad, good = {}, {}
 for _, key in keys do
 	local def = cfg.Sounds[key]
-	local id = def.Id
-	if type(id) ~= "string" or id == "" then
+	if type(def.Id) ~= "string" or def.Id == "" then
 		counts.empty += 1
 		table.insert(good, "EMPTY " .. key)
-	elseif not string.match(id, "^rbxassetid://%d+$") then
-		counts.failed += 1
-		table.insert(bad, "FAILED " .. key .. " bad id format: " .. id)
-	else
-		if not byId[id] then
+		continue
+	end
+	local parts = { def }
+	for _, layer in def.Layers or {} do
+		table.insert(parts, layer)
+	end
+	local fine = true
+	for _, part in parts do
+		local id = part.Id
+		if type(id) ~= "string" or not string.match(id, "^rbxassetid://%d+$") then
+			fine = false
+			table.insert(bad, "FAILED " .. key .. " bad id format: " .. tostring(id))
+		elseif not byId[id] then
 			local s = Instance.new("Sound")
 			s.Name = key
 			s.SoundId = id
@@ -65,7 +73,11 @@ for _, key in keys do
 			s.Parent = folder
 			byId[id] = s
 		end
-		table.insert(items, { key = key, def = def, sound = byId[id] })
+	end
+	if fine then
+		table.insert(items, { key = key, def = def, parts = parts })
+	else
+		counts.failed += 1
 	end
 end
 
@@ -93,11 +105,25 @@ while os.clock() - t0 < TIMEOUT do
 end
 
 for _, it in items do
-	local s, max, id = it.sound, it.def.MaxSeconds, it.def.Id
-	local len = s.TimeLength / (it.def.Pitch or 1) -- as heard: a faster PlaybackSpeed is shorter
-	if not s.IsLoaded or len <= 0 then
+	local max, id = it.def.MaxSeconds, it.def.Id
+	local len, missing = 0, nil
+	for _, part in it.parts do
+		local s = byId[part.Id]
+		local rest = s.TimeLength - (part.From or 0)
+		if not s.IsLoaded or rest <= 0 then
+			missing = part.Id
+		end
+		len = math.max(len, (part.Wait or 0) + math.min(rest / (part.Pitch or 1), part.For or math.huge)) -- as heard: a faster PlaybackSpeed is shorter
+	end
+	if missing then
 		counts.failed += 1
-		table.insert(bad, string.format("FAILED %s %s not loaded in %ds (fetch %s)", it.key, id, TIMEOUT, tostring(status[id])))
+		table.insert(bad, string.format("FAILED %s %s not loaded in %ds, or From is past its end (fetch %s)", it.key, missing, TIMEOUT, tostring(status[missing])))
+	elseif (it.def.Lead or 0) * (it.def.Pitch or 1) > (it.def.From or 0) then
+		counts.failed += 1
+		table.insert(bad, string.format("FAILED %s Lead %.2f reaches back past its start (From %.2f)", it.key, it.def.Lead, it.def.From or 0))
+	elseif it.def.Hit and it.def.Hit > len then
+		counts.failed += 1
+		table.insert(bad, string.format("FAILED %s Hit %.2f is after its end %.2f", it.key, it.def.Hit, len))
 	elseif type(max) ~= "number" then
 		counts.failed += 1
 		table.insert(bad, string.format("NOMAX %s %s %.2fs (add MaxSeconds)", it.key, id, len))

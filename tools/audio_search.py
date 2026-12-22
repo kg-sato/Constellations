@@ -1,9 +1,9 @@
 """Coordinator only: search the Creator Store (Studio MCP search_asset) for every AudioConfig key and keep candidates from
 licence-safe creators only (Roblox's own library, Pro Sound Effects, APM and DistroKid partner music). Writes assets/audio/candidates.json.
-    python tools/audio_search.py [Key ...]      (with keys: search only those and keep the rest of the file)"""
-import json, math, pathlib, re, sys
+    python tools/audio_search.py [Key ...]      (with keys: search only those and keep the rest of the file; "film" = every film key)"""
+import concurrent.futures, json, math, pathlib, queue, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import studio  # noqa: E402
+import sound_measure  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "audio" / "candidates.json"
@@ -58,6 +58,84 @@ WANT = {
     "WakeChime": (2.8, ["soft shimmer", "dream chime", "rising sparkle", "magic wake"]),
     "PetGreet": (2, ["bird chirp single", "creature chirp cute", "squeak toy", "puppy whimper", "small animal squeak", "cartoon creature voice"]),
     "FootSoft": (1, ["footstep", "foot grass", "footsteps dirt single", "paw"]),
+    # 2026-12-21: the storm monster and the pet reveal (storyboards v4-01 to v4-03)
+    "MonsterRoar": (4, ["monster roar", "creature roar", "dragon roar", "beast growl", "demon roar"]),
+    "MonsterLaugh": (3.5, ["evil laugh", "monster laugh", "creature laugh", "villain laugh", "deep laugh"]),
+    "MonsterGulp": (1.5, ["gulp", "cartoon gulp", "swallow", "creature swallow", "slurp"]),
+    "KnockHollow": (1.2, ["knock single", "wood knock", "hollow thump", "door knock heavy", "low drum hit"]),
+    "DrumRoll": (6, ["drum roll", "timpani roll", "snare roll", "tom roll crescendo"]),
+    "Whack": (1.5, ["cartoon whack", "heavy punch", "whack impact", "body punch", "big hit"]),
+}
+
+# 2026-12-21: the films' keys (docs/FILM_PLAN.md section 4). key: (max seconds, [queries], min seconds). A layered sound needs
+# several takes, so more of them are kept, and their samples are read and measured with tools/sound_measure.py.
+FILM = {
+    "BedStorm": (180, ["storm wind ambience", "thunderstorm distant thunder", "howling storm wind", "hurricane wind", "rain thunder ambience", "stormy weather heavy wind"], 14),
+    "BedSky": (180, ["high altitude wind", "soft wind ambience", "mountain wind", "gentle wind breeze", "wind open field", "wind airy light"], 14),
+    "BedForge": (180, ["furnace roar", "forge ambience", "blast furnace", "volcano lava rumble", "industrial furnace fire", "steel mill ambience", "large fire roar"], 10),
+    "BedTemple": (180, ["temple ambience", "cathedral room tone", "large hall air tone", "ethereal drone", "cave ambience", "heavenly pad", "angelic drone"], 10),
+    "BedVoid": (180, ["space drone", "void ambience", "deep drone", "dark drone", "deep space ambience", "low rumble drone", "eerie drone"], 10),
+    "RainLoop": (180, ["heavy rain", "rain steady", "rain loop", "rain on ground", "rain downpour"], 10),
+    "EmbersLoop": (180, ["fire crackling", "campfire crackle", "fireplace fire", "bonfire", "embers crackle"], 8),
+    "RiserShort": (3.5, ["riser", "short riser", "whoosh build up", "uplifter", "transition riser", "rising sweep", "reverse riser"]),
+    "RiserLong": (12, ["riser", "tension riser", "cinematic riser", "trailer riser", "build up tension", "ascending build", "uplifter", "rising synth"], 3),
+    "RiserReverse": (8, ["reverse cymbal", "reverse swell", "reversed whoosh", "reverse impact", "suck in reverse", "backwards cymbal"]),
+    "HitSub": (8, ["sub drop", "sub boom", "sub hit", "bass drop", "low boom", "boomer", "deep impact low frequency"]),
+    "HitBoom": (9, ["cinematic boom", "trailer hit", "big boom", "explosion impact", "huge impact", "epic hit", "cannon boom", "massive explosion"]),
+    "HitBraam": (12, ["braam", "trailer horn", "cinematic brass hit", "horn blast low", "brass stab epic", "low brass impact", "scorched braam"]),
+    "HitMetal": (9, ["anvil", "giant metal hit", "metal impact huge", "gong hit", "hammer anvil", "large metal impact reverberant", "metal slam echo", "iron door slam"]),
+    "HitGlass": (7, ["glass shatter large", "ice crack", "glass break big", "window smash", "ice breaking", "glacier ice cracking", "sheet glass crash"]),
+    "HitThunder1": (12, ["thunder crack", "lightning strike", "thunder clap close", "thunder strike"]),
+    "HitThunder2": (14, ["thunder boom", "thunder roll", "thunder rumble long", "thunder heavy"]),
+    "HitCrater": (9, ["meteor impact", "ground impact debris", "explosion debris dirt", "rock impact huge", "earth impact", "boulder crash", "explosion rubble"]),
+    "HitMagic": (7, ["magic impact", "magic explosion", "spell cast", "magic burst", "energy impact", "power blast magic", "magic hit"]),
+    "WhooshFast": (2, ["fast whoosh", "whoosh short", "swish fast", "swoosh quick", "whoosh by fast"]),
+    "WhooshBig": (5, ["big whoosh", "large whoosh", "cinematic whoosh", "huge pass by", "whoosh massive", "epic whoosh"]),
+    "WhooshLow": (5, ["low whoosh", "deep whoosh", "heavy whoosh", "bass whoosh", "rumble whoosh"]),
+    "WhooshBy": (5, ["whoosh by", "pass by whoosh", "flyby", "jet pass by", "doppler pass", "whoosh past"]),
+    "WhipPan": (1.5, ["whip whoosh", "whip pan", "fast swish", "swoosh transition", "arrow swish", "bamboo swish"]),
+    "MonsterGrowl": (8, ["monster growl", "beast growl low", "lion growls pitched down", "creature growl", "dragon growl", "dinosaur growl", "giant creature"]),
+    "MonsterRoar": (8, ["monster roar", "dragon roar", "dinosaur roar", "beast roar", "creature roar", "lion roar", "giant monster scream"]),
+    "MonsterBreath": (8, ["monster breathing", "creature breath", "dragon breath", "beast breathing heavy", "large animal breath", "horse snort exhale", "alien breathing"]),
+    "PetYelp": (4, ["coyote whimpering yelping", "small creature whinnying", "puppy yelp", "dog yelp", "puppy whimper", "small animal squeal", "fox yelp", "kitten cry", "animal startled squeak"]),
+    "PetJoy": (5, ["guinea pig", "small creature whinnying", "puppy happy", "kitten meow cute", "puppy bark playful", "cute creature happy", "baby animal", "happy squeak", "bird chirp happy", "purr trill"]),
+    "SpiritCall": (12, ["whale song", "ghostly animal call", "wolf howl", "loon call", "elk bugle", "ethereal creature", "whale call", "spirit voice"]),
+    "FeatherFlutter": (4, ["bird wings flutter", "feather flutter", "pigeon wings", "wing flutter", "dove wings flapping", "birds take off"]),
+    "WingUnfurl": (4, ["cloth unfurl", "sail unfurl", "parachute open", "flag whip", "dragon wings", "large wings flap", "tarp snap", "umbrella open"]),
+    "WingSlam": (4, ["wing flap huge", "sail snap", "blanket snap", "heavy cloth slam", "canvas hit", "dragon wing flap", "giant wing"]),
+    "ClothRush": (5, ["cloth flapping wind", "fabric movement fast", "cape whoosh", "jacket flapping wind", "flag flapping", "clothes flapping skydive"]),
+    "RockDebris": (6, ["rock debris", "rubble falling", "stones falling", "rock slide", "dirt debris fall", "gravel falling", "brick debris"]),
+    "ChainRattle": (4, ["chain rattle", "heavy chain", "chains drag", "anchor chain", "chain drop", "big chain movement"]),
+    "MoltenPour": (8, ["lava", "molten metal", "lava bubble", "sizzle pour", "steam hiss sizzle", "hot metal water quench", "mud bubbling thick"]),
+    "StoneRise": (8, ["stone slab drag", "stone scraping", "rock grinding", "stone door", "concrete slab drag", "tomb stone slide", "boulder rolling", "earthquake rumble"]),
+    "GateOpen": (9, ["castle gate open", "large door open", "stone door opening", "metal gate heavy open", "huge wooden door creak", "vault door open", "drawbridge"]),
+    "RibbonUnwrap": (4, ["gift unwrap", "ribbon", "wrapping paper", "paper unwrap", "silk cloth pull", "tissue paper", "unwrapping present"]),
+    "GiftFall": (6, ["falling whistle", "bomb fall whistle", "meteor falling", "incoming missile", "firework whistle", "descending whistle", "comet pass", "falling object whoosh"]),
+    "CrowdPets": (12, ["guinea pig", "parakeet chirps", "puppies playing", "animals crowd", "birds chirping many", "kennel dogs", "kittens", "farm animals group", "zoo animals", "ducklings chicks peeping"]),
+    "SparkleRise": (5, ["sparkle rise", "magic glissando", "ascending sparkle", "fairy dust", "magic ascending", "bell tree", "mark tree chimes", "wind chimes rise"]),
+    "ChoirHit": (8, ["choir hit", "choir stab", "epic choir", "angelic choir", "choir ahh", "choir sting", "vocal choir impact"]),
+    "ChoirSwell": (15, ["choir swell", "choir pad", "angelic voices", "heavenly choir", "choir crescendo", "choral", "voices ahh ethereal"]),
+    "HarpGliss": (6, ["harp glissando", "harp gliss", "harp run", "harp sting", "harp up", "harp"]),
+    "BellToll": (12, ["church bell toll", "bell toll", "large bell", "cathedral bell", "tubular bell", "big ben bell", "bell strike deep"]),
+    "CrystalRing": (8, ["singing bowl", "wine glass ring", "crystal tone", "glass harmonica", "crystal bowl", "glass ring", "bell bowl ring"]),
+    "TimeStop": (6, ["time stop", "slow down", "power down", "tape stop", "time freeze", "clock stop", "slow motion hit"]),
+    "TimeResume": (6, ["rewind", "speed up", "power up whoosh", "tape start", "spin up", "fast forward", "time warp"]),
+    "TornadoLoop": (120, ["tornado", "cyclone", "hurricane", "whirlwind", "vortex wind", "twister"], 6),
+    "FireWings": (6, ["fire whoosh", "flame burst", "fireball", "flamethrower", "dragon fire", "fire ignite whoosh", "torch whoosh"]),
+    "CueCalm": (240, ["peaceful orchestral", "calm sky", "gentle wonder underscore", "serene strings", "soft morning orchestral", "floating dream"], 15),
+    "CueDread": (240, ["ominous tension", "dread orchestral", "dark cinematic tension", "sinister underscore", "approaching danger", "dark drone tension trailer"], 12),
+    "CueChase": (240, ["epic chase", "action trailer", "orchestral chase", "adrenaline percussion", "hybrid action trailer", "escape orchestral action"], 15),
+    "CueAftermath": (240, ["aftermath", "somber strings", "after the storm", "sad piano strings", "lonely emotional", "reflective orchestral"], 15),
+    "CueForge": (240, ["epic drums percussion", "industrial epic", "anvil percussion", "taiko drums trailer", "war drums epic", "metal percussion trailer"], 15),
+    "CueHero": (240, ["heroic fanfare", "epic hero theme", "triumphant orchestral", "superhero trailer", "victory orchestral", "heroic adventure"], 12),
+    "CueWonder": (240, ["wonder orchestral", "magical orchestral", "sense of wonder", "discovery awe", "enchanted fantasy", "fairytale magic orchestral"], 15),
+    "CueEpic": (240, ["epic orchestral trailer", "epic trailer choir", "epic build", "massive trailer", "cinematic epic rise"], 15),
+    "CueLegendary": (240, ["majestic fanfare choir", "triumphant choir", "glorious orchestral", "olympus gods", "royal majestic epic", "legendary epic"], 12),
+    "CueMythic": (240, ["dark epic choir", "dark fire epic", "apocalyptic choir trailer", "gothic choir orchestral", "demonic epic trailer"], 15),
+    "CueSecret": (240, ["mysterious cosmic", "eerie otherworldly", "cosmic choir", "strange beautiful ambient", "mystery reveal", "ethereal space vocal"], 15),
+    "CueFusion": (240, ["energy build hybrid", "rising electronic orchestral", "build and drop trailer", "power surge", "epic electronic trailer", "hybrid orchestral build"], 12),
+    "CueGift": (240, ["whimsical magic orchestral", "playful magical", "christmas magic", "festive orchestral wonder", "surprise fanfare", "toy magic"], 12),
+    "CueHome": (240, ["warm uplifting orchestral", "homecoming", "joyful orchestral", "happy ending", "heartwarming", "uplifting inspiring strings"], 12),
 }
 
 
@@ -66,29 +144,44 @@ def dur(desc):
     return float(m.group(1)) if m else None
 
 
+def search(key, lives):
+    """Every query of one key; returns its candidates"""
+    mx, queries, *mn = {**WANT, **FILM}[key]
+    seen, cands = set(), []
+    # partner libraries name files descriptively ("... (SFX)"); APM/DistroKid tracks surface with "music"/"APM"
+    extra = [] if key in FILM else [f"APM {q}" for q in queries] if mx > 60 else [f"{q} SFX" for q in queries]
+    live = lives.get()
+    for q in queries + extra:
+        args = {"query": q, "assetType": "Audio", "audioMaxDuration": math.ceil(mx), "maxResults": 50 if key in FILM else 25}
+        if mn:
+            args["audioMinDuration"] = mn[0]
+        try:
+            r = json.loads(live.call("search_asset", args))
+        except Exception as e:
+            print(key, q, "search failed", e)
+            continue
+        for x in r.get("results", []):
+            if x.get("creatorName") in TRUSTED and x.get("isFree") and x["assetId"] not in seen and (dur(x.get("description")) or 0) <= mx:
+                seen.add(x["assetId"])
+                cands.append({"id": x["assetId"], "name": x["name"], "creator": x["creatorName"], "duration": dur(x.get("description")),
+                              "desc": (x.get("description") or "")[:160].replace("\n", " "), "query": q})
+    lives.put(live)
+    print(key, len(cands), flush=True)
+    return cands if key in FILM else cands[:12]
+
+
 def main():
     only = sys.argv[1:]
     res = json.loads(OUT.read_text(encoding="utf-8")) if only and OUT.exists() else {}
-    for key, (mx, queries) in WANT.items():
-        if only and key not in only:
-            continue
-        seen, cands = set(), []
-        # partner libraries name files descriptively ("... (SFX)"); APM/DistroKid tracks surface with "music"/"APM"
-        extra = [f"APM {q}" for q in queries] if mx > 60 else [f"{q} SFX" for q in queries]
-        for q in queries + extra:
-            args = {"query": q, "assetType": "Audio", "audioMaxDuration": math.ceil(mx), "maxResults": 25}
-            try:
-                r = json.loads(studio.call("search_asset", args))
-            except Exception as e:
-                print(key, q, "search failed", e)
-                continue
-            for x in r.get("results", []):
-                if x.get("creatorName") in TRUSTED and x.get("isFree") and x["assetId"] not in seen and (dur(x.get("description")) or 0) <= mx:
-                    seen.add(x["assetId"])
-                    cands.append({"id": x["assetId"], "name": x["name"], "creator": x["creatorName"], "duration": dur(x.get("description")),
-                                  "desc": (x.get("description") or "")[:160].replace("\n", " "), "query": q})
-        res[key] = cands[:12]
-        print(key, len(cands))
+    keys = [k for k in {**WANT, **FILM} if not only or k in only or ("film" in only and k in FILM)]
+    lives = queue.Queue()
+    for _ in range(4):  # four searches at a time keep the run, and so the Studio lock, short
+        lives.put(sound_measure.Live())
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for key, cands in zip(keys, pool.map(lambda k: search(k, lives), keys)):
+            res[key] = cands
+    while not lives.empty():
+        lives.get().close()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(res, indent=1), encoding="utf-8")
     print("wrote", OUT)

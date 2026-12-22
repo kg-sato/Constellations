@@ -26,12 +26,12 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | WingJet | 9113069681 | ProSoundEffects | Air Fingers Short Swooshing Bursts Sucking 3 | 0.9 | 1.0 | Day 10: short air burst for the tier 4 thrusters |
 | WingCrystal | 9126073001 | ProSoundEffects | (PickupChime) | 1.2 | 1.3 | Day 10, reused: quiet chime on a pentatonic scale for tier 5 |
 | FallWind | 9119462099 | ProSoundEffects | Spiraling Wind Data Tunnel Travelling 1 | 18.0 | 18.5 | Day 10: rushing air of the fall (loop) |
-| Heartbeat | 9113042060 | ProSoundEffects | Acoustic Whomps 6 | 0.9 | 1.0 | Day 10: soft low thump at Pitch 0.8, played twice as a heartbeat in the dark |
+| Heartbeat | 138232461248150 | our own | FilmHeart (tools/film_synth.py) | 0.6 | 1.0 | One beat at Pitch 0.8. Until 2026-12-21 it was 9113042060, Acoustic Whomps 6, all sub: silent on a phone |
 | BreathIn | 9114554949 | ProSoundEffects | Gasp Deep Inhale And Exhale 4 | 1.8 | 2.0 | Day 10: the breath on waking up |
 | BodyThud | 9114458645 | ProSoundEffects | Fist Hit Sofa 7 | 1.0 | 1.1 | Day 10: soft body thud under black |
 | PetGreet | 9114279576 | ProSoundEffects | Electronic Beeps Alien Birds Chirps 5 | 1.2 | 1.3 | Day 10: a glittery creature chirp for a pet's greeting, pitched by its size |
 | WakeChime | 9116418035 | ProSoundEffects | (LandingChime) | 3.3 | 3.4 | Day 10, reused: quiet shimmer as the eyes open |
-| RingBody | 9113042060 | ProSoundEffects | (Heartbeat) | 0.9 | 0.6 | Day 11, reused: soft whomp at Pitch 1.35. Was a rock impact (9118687058), which sounded like stone |
+| RingBody | 9113042060 | ProSoundEffects | Acoustic Whomps 6 | 0.9 | 0.6 | Day 11, reused: soft whomp at Pitch 1.35. Was a rock impact (9118687058), which sounded like stone |
 | PickupChime | 9126073001 | ProSoundEffects | Synth Sparkle Tone High Pitch Bell Tone Ding | 1.2 | 1.3 | Bright ding |
 | PickupBody | 9114458645 | ProSoundEffects | (BodyThud) | 1.0 | 0.6 | Day 11, reused: cushion pat at Pitch 1.45. Was a rock impact (9118686853) |
 | CloudHit | 9114277757 | ProSoundEffects | Electric Zaps 12 | 1.1 | 1.2 | Storm cloud = electric zap, shortest of the set |
@@ -39,7 +39,7 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | StaminaSputter | 9120749311 | ProSoundEffects | Wind Burst Alien Vortex Blasts 8 | 2.2 | 2.3 | Reused (DiveWhoosh candidates): short growly wind bursts = wings sputtering |
 | GateShatter | 9119913337 | ProSoundEffects | Taillight Break 1 | 1.4 | 1.5 | Only candidate; glass smash fits the crystal arch gates |
 | DiveWhoosh | 9113080773 | ProSoundEffects | Airy Pass By Fast Breathing Rush Of Air 3 | 1.9 | 2.0 | Closest length to the 1.5 s dive |
-| LandingBoom | 9113042060 | ProSoundEffects | (Heartbeat) | 0.9 | 1.4 | Day 11, reused: deep soft whomp at Pitch 0.65; pairs LandingChime. Was a rock impact (9118688017) |
+| LandingBoom | 9113042060 | ProSoundEffects | Acoustic Whomps 6 | 0.9 | 1.4 | Day 11, reused: deep soft whomp at Pitch 0.65; pairs LandingChime. Was a rock impact (9118688017) |
 | LandingChime | 9116418035 | ProSoundEffects | Magic Tone Falling Shimmer Flanged 3 | 3.3 | 3.4 | Descending twinkles as the player lands |
 | RevealPop | 9120442381 | ProSoundEffects | Vocal Clicks Tongue Throat Suction Pops 9 | 1.2 | 1.3 | Reused (UIClick candidates): cartoon mouth pop for pet pop-in. Listen check: "somewhat resonant" |
 | RevealLegendary | 9045294353 | APMOfficial | Shooting Stars | 4.0 | 4.5 | Star-themed brass sting, known length (3 s cutscene, tail rings out under duck) |
@@ -54,7 +54,7 @@ Source: `assets/audio/candidates.json` (Creator Store search by the coordinator,
 | MusicFlight | 138889334055886 | DistrokidOfficial | Energy for Speed | ? | 180 | Energetic flight track |
 | MusicFlight2 | 1836137248 | APMOfficial | Energetic FPS | ? | 180 | Second flight track (APM) |
 | AmbienceHub | 9112805592 | ProSoundEffects | Jungle Birds Ambience 1 | 50.5 | 51 | Bird bed marked "Loop" in its description; low volume 0.3. Listen check: has toucan squawks |
-| Fanfare | 9040476898 | (same as EventStart) | reused at pitch 0.94 | 2.64 | 2.9 | Day 12 scenes: new wings, a section's index complete. Not listened to |
+| Fanfare | 9040476898 | (same as EventStart) | reused at pitch 0.994 (0.94 until 2026-12-21) | 2.64 | 2.9 | Day 12 scenes: new wings, a section's index complete. Not listened to |
 | Charge | 9116411685 | (same as OverdriveStart) | reused at pitch 1.2 | ? | 2.1 | Day 12 wings scene: the cocoon charge. Not listened to |
 | Whirl | 9113080773 | (same as DiveWhoosh) | reused at pitch 1.3 | ? | 1.6 | Day 12 merge scene: the pull. Not listened to |
 | StormGust | 126714803062529 | self-made (tools/sfx_synth.py) | StormGust | 2.00 | 2.05 | Aeolus after-fall cutscene: the blast that knocks the player out of the sky (swell peaks at 0.2 s, deep roar, thunder rumble); also at Pitch 0.6 as a far thunder roll. Not listened to; checked by measurement |
@@ -80,3 +80,469 @@ Rejected on purpose: anything vocal (Good Good Times, How The Story Goes), dark 
 Licence note: the brief lists Roblox, ProSoundEffects and APM; the coordinator's candidate filter also allows DistrokidOfficial (Roblox's licensed-music partner account). The Hub music candidates are all DistrokidOfficial; swap to APM tracks if the owner wants only the first three.
 
 Not yet checked: real lengths (run `python tools/check_sound_lengths.py` in Studio) and how anything sounds (no one has listened).
+
+## The films (2026-12-21)
+
+The sounds of the new cutscenes: `AudioConfig.Films`, 67 keys. Everything from the store comes from the same licence-safe creators as above and is layered while the game runs; nothing of theirs is downloaded into the repo or uploaded again. Eight sounds are our own (`tools/film_synth.py`, below). Nobody has listened to any of it. Each pick was measured instead: `tools/sound_measure.py` reads a sound's samples through Studio (`AudioPlayer:GetWaveformAsync`) and gives its length, loudness, peak, the first moment it is heard, silence at both ends and where its energy lies, and draws its spectrogram, which was looked at for every key; `tools/film_mix.py` works out each key as the game plays it, all layers with their volume, pitch, start and fades. A candidate whose picture did not match its name was thrown out (list at the end). A speech recogniser (faster-whisper) went over the music and the voices for words: it found the lyrics of both tracks rejected for singing, and no words in the 14 cues, the choirs, the beds or the creatures.
+
+How to read the first table. The loudest 400 ms are in LUFS with the Settings sliders at their default; "on a phone" is the same without what a phone's speaker cannot play. Aims: a big hit -13 to -17, music about -19, air rushing by about -18, magic -15 to -20, bodies and cloth -20 to -25, the air of a place -26 to -29. "Attack" is the time until it is within 6 dB of the top of its first second (a hit: under 30 ms); the big moment is the point `Land` puts on the picture, else its loudest instant. Energy: under 80 Hz / to 250 Hz / to 2 kHz / above.
+
+| Key | For | Why these | As heard: length, loudest 400 ms, the same on a phone, peak | attack, big moment | sub / low / mid / high |
+|---|---|---|---|---|---|
+| RiserShort | the 1.5 s climb into a hit | two builds that stop dead and a swell of tones, cut so all three end on the same 10 ms; the air opens from 2 to 8 kHz on the way up | 1.6 s, -18.1 LUFS, -18.6, -5.1 dBFS | 291 ms, 1.5 s | 34% / 4% / 43% / 18% |
+| RiserLong | the 4 s climb into a payoff | two 4.00 s hard-stop builds (one gritty, one low) and a noise swell, ending together; quiet for its first second so it can start under a scene | 4.1 s, -18.6 LUFS, -19.5, -5.9 dBFS | 748 ms, 4 s | 37% / 8% / 49% / 6% |
+| RiserReverse | everything sucked back into one point, 2 s | a reversed cymbal, a tonal suck and a rushing one; the brightest of the three risers (29 % over 2 kHz) | 2.5 s, -17.5 LUFS, -17.8, -5.7 dBFS | 420 ms, 2 s | 3% / 21% / 47% / 29% |
+| HitSub | the low floor under every big hit | a falling boom, nearly all of it under 80 Hz, a second sub punch, and a dull stomp 20 ms later for phones, whose speakers play nothing of the first two (-31 LUFS without it); many films play this key alone | 2.6 s, -14.1 LUFS, -24.2, -1.6 dBFS | 21 ms, 0.12 s | 81% / 15% / 4% / 1% |
+| HitBoom | the everyday big hit | an explosion with a tonal tail for the body, a sub drop under it, a bass hit for the edge; at full level inside 30 ms, and its tail comes round once more at 0.6 s | 5.7 s, -15.3 LUFS, -20.8, -3.0 dBFS | 0 ms, 0.61 s | 82% / 13% / 5% / 1% |
+| HitBraam | the horn of doom, a reveal | three braams, all in D and entered at their attack, one of them almost all mid range so a phone hears it, and a sub drop | 5.0 s, -14.2 LUFS, -19.1, -2.3 dBFS | 19 ms, 0.56 s | 56% / 19% / 23% / 1% |
+| HitMetal | the colossal hand's hammer | a ringing metallic hit, a real blacksmith's anvil slowed to 0.4 so it sounds the size of a house, echoing metal and a deep tank boom | 6.9 s, -17.0 LUFS, -18.5, -4.6 dBFS | 0 ms, 0.07 s | 33% / 28% / 37% / 3% |
+| HitGlass | the sky cracking like glass | three real panes breaking, entered at the moment they burst: a sharp crack, a boom inside the glass, falling pieces | 3.6 s, -16.0 LUFS, -18.5, -0.9 dBFS | 1 ms, 0.04 s | 38% / 21% / 31% / 10% |
+| HitThunder1 | near thunder, the strike itself | a real sharp strike that rolls for 6 s, entered where it strikes, and a dry synthetic crack beside it; thunders that take longer to arrive were rejected | 6.0 s, -14.5 LUFS, -16.9, -3.5 dBFS | 16 ms, 0.31 s | 24% / 36% / 33% / 7% |
+| HitThunder2 | a second strike that does not sound like the first | another take of the same storm, darker, entered where it strikes, with another crack beside it | 5.0 s, -16.8 LUFS, -18.6, -4.7 dBFS | 16 ms, 0.56 s | 24% / 43% / 29% / 4% |
+| HitCrater | a body or a gift the size of a house hitting the ground | a rock impact entered at its attack, earthquake debris, rocks tumbling and a sub drop | 4.9 s, -14.3 LUFS, -17.4, -3.1 dBFS | 5 ms, 0.05 s | 67% / 16% / 12% / 4% |
+| HitMagic | a burst of light | two magic bursts 90 ms apart and a cloud of soft chimes over 2 kHz that hangs for 3 s | 4.5 s, -14.8 LUFS, -17.8, -2.9 dBFS | 8 ms, 0.02 s | 23% / 31% / 19% / 27% |
+| Whack | a body blow, on top of HitBoom | a hard boxing hit, a slap, a stamp and a wet punch cut to land on the same 10 ms; 5 dB louder than HitBoom over 300 Hz, so the blow is heard through the boom | 0.7 s, -20.2 LUFS, -22.0, -0.5 dBFS | 7 ms, 0.02 s | 31% / 21% / 39% / 8% |
+| WhooshFast | a fast move past the lens | a swish that peaks at 0.15 s, a whipping thud under it and a thin slice of air on top | 1.8 s, -19.1 LUFS, -19.7, -5.7 dBFS | 66 ms, 0.15 s | 7% / 8% / 76% / 10% |
+| WhooshBig | a whole wing or the camera sweeping past | a 2 s sweep, a sub pass and a jet for the air; its pass comes at 0.85 s | 3.9 s, -17.5 LUFS, -21.7, -5.3 dBFS | 520 ms, 0.85 s | 55% / 28% / 12% / 6% |
+| WhooshLow | weight moving, more felt than heard | two deep whooshes, 80 % under 80 Hz; its pass comes at 0.55 s | 3.5 s, -18.9 LUFS, -25.7, -6.1 dBFS | 216 ms, 0.55 s | 80% / 12% / 7% / 1% |
+| WhooshBy | something crossing from one side to the other | a Doppler pass with a crackle and a heavy air mass under it; it passes at 0.36 s | 2.0 s, -18.8 LUFS, -21.5, -6.8 dBFS | 278 ms, 0.36 s | 13% / 54% / 18% / 15% |
+| WhipPan | the camera whipping round, under half a second | a sword swish for the snap and a quick airy slice | 0.4 s, -22.5 LUFS, -22.6, -7.8 dBFS | 43 ms, 0.07 s | 19% / 0% / 44% / 36% |
+| MonsterGrowl | the storm monster, before it is seen | a lion's guttural rumble slowed to 0.75, a goliath's throat and a deep throaty growl; 20 % sits over 250 Hz so a phone still growls | 3.7 s, -21.0 LUFS, -25.7, -6.9 dBFS | 186 ms, 1.32 s | 43% / 36% / 20% / 1% |
+| MonsterRoar | the storm monster's roar | a lion's angry roar slowed to 0.55, a giant monster's, a mix of animals and a thunder that has a roar in it; full after a tenth of a second, as fast as the mouth opens, and lasts 6 s | 6.4 s, -13.1 LUFS, -16.0, -2.5 dBFS | 100 ms, 0.30 s | 17% / 41% / 37% / 4% |
+| MonsterBreath | its breathing in the dark | a deep monster breathing in and out twice, slowed to 0.8, with a wind on the first breath | 6.5 s, -22.1 LUFS, -26.2, -8.7 dBFS | 580 ms, 3.46 s | 27% / 25% / 48% / 0% |
+| PetYelp | a pet startled or carried off | a coyote's short yelp and the start of its whimper, sped up to the size of a puppy; the store's safe creators have no puppy, and this is the only real dog's voice among them that yelps | 0.6 s, -24.0 LUFS, -24.0, -12.6 dBFS | 55 ms, 0.08 s | 0% / 0% / 88% / 12% |
+| PetJoy | the pet's happy greeting after a rescue | a guinea pig's climbing squeal, the one they are known for when they are excited, twice and slowed a little so that it is not shrill, and a creature's purr that rolls up after it | 1.5 s, -21.5 LUFS, -21.5, -11.9 dBFS | 172 ms, 0.59 s | 0% / 0% / 89% / 11% |
+| SpiritCall | the giant spirit in the Secret world calling | a contrabass clarinet that imitates a whale, played very low, a dark sting called Whale Song and an eerie breath behind them | 6.1 s, -19.6 LUFS, -20.9, -7.7 dBFS | 164 ms, 0.82 s | 26% / 7% / 65% / 2% |
+| FeatherFlutter | feathers and small wings close to the lens | a few quick flaps, a magical flutter and a rustle | 2.0 s, -24.7 LUFS, -26.6, -9.1 dBFS | 79 ms, 0.27 s | 23% / 31% / 24% / 22% |
+| WingUnfurl | a pair of wings opening | a parachute filling (its snap lands at 0.5 s), a sheet of cloth pulled fast and a cape | 2.1 s, -18.1 LUFS, -22.0, -4.2 dBFS | 445 ms, 0.5 s | 51% / 23% / 21% / 6% |
+| WingSlam | one enormous wing beat | three heavy flaps on the same instant, 88 % of it under 250 Hz | 1.2 s, -19.4 LUFS, -25.1, -2.2 dBFS | 31 ms, 0.08 s | 52% / 36% / 12% / 0% |
+| ClothRush | clothes and wings tearing in the wind | a flag in a hard wind and a lighter one over it, 3 s | 3.0 s, -25.2 LUFS, -28.4, -8.0 dBFS | 61 ms, 0.55 s | 4% / 32% / 48% / 16% |
+| RockDebris | rubble raining down after a hit | falling debris, a slide of mud and stones and breaking shale; the first stone hits in 3 ms | 4.0 s, -22.7 LUFS, -23.7, -4.4 dBFS | 5 ms, 0.02 s | 7% / 26% / 44% / 23% |
+| ChainRattle | the forge's great chains | heavy chain on metal slowed to 0.75, so its links sound thick | 3.9 s, -20.3 LUFS, -20.3, -9.5 dBFS | 19 ms, 1.18 s | 0% / 0% / 32% / 67% |
+| MoltenPour | molten metal running into the mould | burbling liquid from a smelting works, a lava fire's rumble and a searing burst where it hits the mould; a "farty" lava sound was thrown out | 4.5 s, -20.1 LUFS, -22.3, -8.1 dBFS | 125 ms, 0.59 s | 21% / 34% / 42% / 4% |
+| StoneRise | a stone hand or a stair rising out of the ground | a block dragged over stone slowed to 0.62, an avalanche's rumble and a deep grind, 7 s | 7.1 s, -19.1 LUFS, -27.3, -5.5 dBFS | 513 ms, 0.69 s | 35% / 52% / 13% / 0% |
+| BedStorm | inside the storm | an even deep roar, churning cloud rumble, a swirling wind slowed to 0.8 and a low howl; no thunder of its own, so it never strikes at the wrong moment | 41.5 s (loop), -25.9 LUFS, -33.2, -10.5 dBFS | 119 ms, 35.60 s | 50% / 35% / 15% / 0% |
+| BedSky | high open air | a desert wind with soft whistling gusts, a breath of moving air and a light swirl over it | 60.0 s (loop), -27.8 LUFS, -29.8, -14.1 dBFS | 195 ms, 7.57 s | 6% / 40% / 48% / 6% |
+| BedForge | the forge under the volcano | a lava fire's rumble, kerosene flames and the burble of a smelting works | 40.0 s (loop), -27.4 LUFS, -33.5, -13.4 dBFS | 146 ms, 9.25 s | 28% / 44% / 28% / 0% |
+| BedTemple | Olympus, holy places | a choir pad and high voices, both tuned to fit our choir and bells in D, over a deep hall rumble | 43.1 s (loop), -29.4 LUFS, -30.3, -15.6 dBFS | 305 ms, 15.58 s | 33% / 11% / 51% / 4% |
+| BedVoid | outer space, the Secret world's black | a hollow drone, eerie far voices and a dark airy wind | 40.0 s (loop), -29.0 LUFS, -32.8, -13.0 dBFS | 126 ms, 2.22 s | 54% / 29% / 17% / 0% |
+| RainLoop | heavy rain round the camera | bright heavy rain over rain on water; both are even to 1.6 dB, so the loop has no swells | 40.0 s (loop), -27.5 LUFS, -28.5, -12.3 dBFS | 57 ms, 38.26 s | 0% / 23% / 51% / 26% |
+| EmbersLoop | a fire close by, embers in the air | a crackling camp fire and a soft flutter of flames | 40.0 s (loop), -28.4 LUFS, -31.1, -13.0 dBFS | 189 ms, 10.35 s | 49% / 36% / 9% / 6% |
+| TornadoLoop | a turning column of wind or light | huge passes that swing by every 4 to 5 s, airy swells and our own turning wind (0.65 dB and no click at its seam) | 23.3 s (loop), -20.2 LUFS, -24.4, -8.5 dBFS | 265 ms, 1.34 s | 21% / 44% / 34% / 1% |
+| CueCalm | calm skies, the flight before the storm, the mothership's light | lush, emotive strings (its description); they hold back until 93.8 s of the track and open into a wide A major chord, steady after it, so it can sit under a whole shot | 29.6 s, -21.4 LUFS, -23.7, -9.6 dBFS | 147 ms, 0.35 s | 30% / 26% / 41% / 3% |
+| CueDread | something huge is in the clouds | dark sustained tones around C minor; down at once, a dip 3 s in (the face), then a swell to its top 7 to 10 s in, where the monster roars | 20.1 s, -19.6 LUFS, -23.3, -9.8 dBFS | 67 ms, 7.1 s | 4% / 38% / 57% / 1% |
+| CueChase | the dive, the hand, the fall | menacing synth, powerful percussion, tense brass and driving strings (its description), in D minor; full from the first tenth of a second and even for 31 s, so it can be cut anywhere | 80.0 s, -17.6 LUFS, -20.4, -6.4 dBFS | 22 ms, 0.05 s | 32% / 24% / 42% / 2% |
+| CueAftermath | after the fall: hurt, but not alone | lush, tender strings (its description) in G major, with nothing under 80 Hz after a minute of thunder | 28.6 s, -20.3 LUFS, -25.6, -10.9 dBFS | 221 ms, 1.3 s | 0% / 52% / 47% / 1% |
+| CueForge | the wing upgrade in the colossal forge | drums at 75 beats a minute, slowed to 66.7: one beat every 0.9 s, which is the time between the hammer's three blows, and the full band enters on the first blow | 156.3 s, -20.1 LUFS, -21.0, -8.4 dBFS | 62 ms, 0.08 s | 34% / 31% / 34% / 1% |
+| CueHero | a hero's entrance (spare: no film plays it now) | D major; a short pickup, then full level 0.17 s in | 29.2 s, -18.9 LUFS, -22.5, -8.1 dBFS | 143 ms, 0.17 s | 41% / 27% / 29% / 4% |
+| CueWonder | a new pet's world, the Hall of Souls, a new horizon | 6.5 s of single high twinkling notes, then the full range of an orchestra, then the wide chord 10.7 s in, which falls on the moment the picture opens | 23.3 s, -19.8 LUFS, -20.8, -10.3 dBFS | 70 ms, 0.15 s | 3% / 14% / 81% / 2% |
+| CueEpic | the sun opens, the world tree, the first big flight | a build of 40 s, a sweep and a moment of nothing, then everything at once; lowered a semitone into D minor to agree with the horns and risers | 41.5 s, -18.7 LUFS, -22.4, -7.1 dBFS | 30 ms, 0.26 s | 47% / 27% / 25% / 1% |
+| CueLegendary | Olympus, the star that bursts | choir and no drums, Viking myths and sagas (its description); A major that opens into D major exactly on the payoff | 26.3 s, -18.9 LUFS, -19.8, -8.0 dBFS | 32 ms, 0.08 s | 9% / 17% / 72% / 3% |
+| CueMythic | the eclipse, the clock of ages | 24 s of quiet tension, 12 dB down, then full level in one step; D minor | 29.2 s, -18.3 LUFS, -20.8, -5.1 dBFS | 97 ms, 0.3 s | 48% / 20% / 30% / 2% |
+| CueSecret | the broken sky, the spirit | choral textures over low drones and thumps (its description): the voices alone, then the drone and a deep thump come in under them; raised a semitone to D minor | 84.7 s, -18.0 LUFS, -18.2, -8.4 dBFS | 105 ms, 0.09 s | 24% / 9% / 65% / 2% |
+| CueFusion | many pets become one, the diamond | the brightest of the cues (8 % over 2 kHz) and full level from its payoff to its end | 18.7 s, -19.1 LUFS, -20.7, -7.8 dBFS | 51 ms, 0.6 s | 10% / 14% / 68% / 8% |
+| CueGift | a gift falls from the sky and opens | D major, a run of rising notes that lands on the opening | 36.5 s, -19.7 LUFS, -24.0, -8.3 dBFS | 57 ms, 0.07 s | 58% / 22% / 19% / 1% |
+| CueHome | coming home, the pets run up | D major, a melody over short plucked-looking notes, almost nothing under 80 Hz | 130.0 s, -20.1 LUFS, -20.4, -11.4 dBFS | 33 ms, 0.1 s | 5% / 16% / 79% / 0% |
+| GateOpen | a gate 300 studs tall opening | a hollow underwater metal boom as it lets go, then a rolling steel door, a stone grind and a slow creak, all slowed down | 5.8 s, -18.8 LUFS, -21.9, -1.8 dBFS | 39 ms, 0.65 s | 27% / 30% / 41% / 2% |
+| RibbonUnwrap | the giant gift's ribbon pulled off | a sheet pulled fast for the silk, then tissue paper | 2.7 s, -22.4 LUFS, -22.8, -9.3 dBFS | 22 ms, 0.71 s | 0% / 10% / 52% / 37% |
+| GiftFall | a gift falling like a meteor | a fiery comet, a booming blast played backwards and a fireball that all grow for 3 s and stop where HitCrater takes over | 3.0 s, -16.0 LUFS, -18.7, -2.5 dBFS | 663 ms, 3 s | 52% / 24% / 22% / 2% |
+| CrowdPets | the pets in the pen running to meet the new one | guinea pigs squealing one after the other, the same again lower, one long squeal and parakeets | 3.0 s, -21.7 LUFS, -21.7, -9.3 dBFS | 212 ms, 2.65 s | 0% / 0% / 44% / 56% |
+| SparkleRise | light and stars climbing | our own run of 46 tiny bells climbing three octaves (tops out at 1.5 s) over a real shimmer of chimes | 4.3 s, -19.6 LUFS, -19.6, -7.0 dBFS | 557 ms, 1.50 s | 0% / 0% / 22% / 78% |
+| ChoirHit | the choir's shout on a payoff | an orchestra and choir stab in D, a short choir shout, a second choir chord and a sung chord that rings on for 4 s | 5.5 s, -15.7 LUFS, -16.9, -3.7 dBFS | 24 ms, 0.31 s | 26% / 11% / 60% / 4% |
+| ChoirSwell | a choir swelling as something holy opens | a sung chord in D that is there at once and a silent prayer that rises for 3 s, tuned to D | 7.4 s, -18.1 LUFS, -19.1, -7.3 dBFS | 607 ms, 3.10 s | 15% / 6% / 78% / 1% |
+| HarpGliss | a harp swept from low to high | our own: 29 strings in D lydian in 1.2 s; every harp in the store plays a phrase, none a glissando | 3.2 s, -19.9 LUFS, -20.1, -8.2 dBFS | 301 ms, 0.62 s | 0% / 14% / 75% / 11% |
+| BellToll | a cathedral bell, one stroke | our own bell (its low hum on D2 is what makes it huge) with two real bells on top, tuned to it | 7.0 s, -17.5 LUFS, -20.7, -5.1 dBFS | 0 ms, 0.04 s | 29% / 17% / 52% / 1% |
+| CrystalRing | one clear glass note | our own glass on a pure D6 with a real glass, tuned to it; the storm's knocks play it as a melody, so its pitch had to be exact | 3.4 s, -18.6 LUFS, -18.6, -8.8 dBFS | 0 ms, 0.01 s | 5% / 0% / 73% / 22% |
+| TimeStop | time grinding to a halt | our own clockwork slowing to nothing in 1.15 s with a thud where it stops, and an energy wave slowing with it; heard through a held breath | 2.7 s, -16.2 LUFS, -21.7, -3.8 dBFS | 43 ms, 0.25 s | 51% / 37% / 11% / 0% |
+| TimeResume | time slamming forward again | our own clockwork spinning up in 0.3 s into a slam, a swish and a boom behind it | 4.3 s, -14.5 LUFS, -19.1, -1.4 dBFS | 294 ms, 0.3 s | 66% / 20% / 11% / 3% |
+| FireWings | two wings of fire opening | a burst of kerosene slowed to 0.7, two torch blasts a third of a second apart and a fireball that burns on | 3.8 s, -17.2 LUFS, -21.2, -3.9 dBFS | 38 ms, 0.14 s | 53% / 29% / 16% / 2% |
+
+Every part of every key:
+| Key | Part | Asset id | Creator | Name | Asset length | How it plays |
+|---|---|---|---|---|---|---|
+| RiserShort | 1 | 1837834284 | APMOfficial | REVERSE HARD STOP-Noise Build 06 | 4.0 s | volume 0.45, from 2.5 s |
+| RiserShort | 2 | 9043343896 | APMOfficial | REVERSE NOISE HARD END 17 | 2.1 s | volume 0.8, from 0.56 s |
+| RiserShort | 3 | 9046338511 | APMOfficial | Smoldering Fate Swell | 3.1 s | volume 0.7, from 0.081 s, for 1.5 s |
+| RiserLong | 1 | 1837834390 | APMOfficial | REVERSE HARD STOP-Gritty Build 03 | 4.0 s | volume 0.4 |
+| RiserLong | 2 | 1837834284 | APMOfficial | REVERSE HARD STOP-Noise Build 06 | 4.0 s | volume 0.4 |
+| RiserLong | 3 | 9043343295 | APMOfficial | REVERSE NOISE HARD END 09 | 4.1 s | volume 0.6, from 0.051 s |
+| RiserReverse | 1 | 9125626856 | ProSoundEffects | Light Cone Suck Synth And Reverse Cymbal Bui | 3.1 s | volume 0.45, from 1.068 s |
+| RiserReverse | 2 | 1843029045 | APMOfficial | Cymbal Reverser (Alternate Version) | 5.5 s | volume 0.9, from 3.178 s |
+| RiserReverse | 3 | 9118159373 | ProSoundEffects | Reverse Suck 1 | 3.2 s | volume 0.6, from 0.774 s |
+| HitSub | 1 | 1843027363 | APMOfficial | Down The Middle | 4.4 s | volume 0.5, for 2.6 s |
+| HitSub | 2 | 100032818568787 | APMOfficial | Boom Sub Punch | 5.2 s | volume 0.48, from 0.222 s, for 2 s |
+| HitSub | 3 | 9125965053 | ProSoundEffects | Snow Impact Big Hits Semi- Deep Stomping Jum | 0.8 s | volume 1.4, after 0.02 s, from 0.095 s, for 0.4 s |
+| HitBoom | 1 | 9126102402 | ProSoundEffects | Time Warp Big Explosion Blast Boom Tonal Tai | 5.7 s | volume 0.62 |
+| HitBoom | 2 | 1843023298 | APMOfficial | Decibel Killer | 4.9 s | volume 0.38 |
+| HitBoom | 3 | 1837829309 | APMOfficial | HIT-Bass Hit 06 | 5.5 s | volume 0.35 |
+| HitBraam | 1 | 96452453858384 | APMOfficial | Vicious Hades Braam | 10.7 s | volume 0.6, from 0.016 s, for 5 s |
+| HitBraam | 2 | 132341177310178 | APMOfficial | Steel Legion Braam | 9.5 s | volume 0.22, from 0.055 s, for 4 s |
+| HitBraam | 3 | 99314407106997 | APMOfficial | Electric Gorgon Braam | 9.8 s | volume 0.45, from 0.155 s, for 4 s |
+| HitBraam | 4 | 1843023298 | APMOfficial | Decibel Killer | 4.9 s | volume 0.2, for 4 s |
+| HitMetal | 1 | 1837829481 | APMOfficial | HIT-Metallic Ring Hit 10 | 6.9 s | volume 0.44 |
+| HitMetal | 2 | 9113445305 | ProSoundEffects | Blacksmith Anvil Hammer Hits 1 | 1.4 s | volume 0.88, pitch 0.4 |
+| HitMetal | 3 | 9114225758 | ProSoundEffects | Echoing Metal Bangs 5 | 6.2 s | volume 0.53, from 0.298 s, for 4 s |
+| HitMetal | 4 | 9116892160 | ProSoundEffects | Metal Tank Impact Deep Metallic Boom 1 | 7.1 s | volume 0.31, from 0.7 s, for 3.5 s |
+| HitGlass | 1 | 9118763343 | ProSoundEffects | Safety Glass 4 | 4.3 s | volume 0.44, from 0.716 s |
+| HitGlass | 2 | 9114590297 | ProSoundEffects | Glass Break 1 | 3.4 s | volume 0.7, from 0.776 s |
+| HitGlass | 3 | 9114589178 | ProSoundEffects | Glass Boom 6 | 3.8 s | volume 0.6, from 0.511 s |
+| HitThunder1 | 1 | 9120021540 | ProSoundEffects | Thunder Sharp Booming Strikes Rumbling 1 | 12.9 s | volume 1.21, from 0.1 s, for 6 s |
+| HitThunder1 | 2 | 9126083117 | ProSoundEffects | Synth Thunder Cracks Individual Explosion Bo | 10.2 s | volume 0.83, from 0.08 s, for 3 s |
+| HitThunder2 | 1 | 9120021794 | ProSoundEffects | Thunder Sharp Booming Strikes Rumbling 4 | 10.8 s | volume 1.21, from 0.31 s, for 5 s |
+| HitThunder2 | 2 | 9126082854 | ProSoundEffects | Synth Thunder Cracks Individual Explosion Bo | 5.1 s | volume 1.06, from 0.12 s |
+| HitCrater | 1 | 9118614717 | ProSoundEffects | Rock Impact 30 | 3.0 s | volume 0.81, from 0.093 s |
+| HitCrater | 2 | 9114221261 | ProSoundEffects | Earthquake Debris 3 | 4.3 s | volume 1.21, from 0.05 s |
+| HitCrater | 3 | 9113220677 | ProSoundEffects | Avalanche Rocky Destruction 3 | 3.2 s | volume 0.94, from 0.15 s |
+| HitCrater | 4 | 1843023298 | APMOfficial | Decibel Killer | 4.9 s | volume 0.38 |
+| HitMagic | 1 | 9116384485 | ProSoundEffects | Magic Burst 1 | 3.2 s | volume 0.81, from 0.108 s |
+| HitMagic | 2 | 9116384473 | ProSoundEffects | Magic Burst 2 | 3.2 s | volume 0.47, after 0.09 s, from 0.24 s |
+| HitMagic | 3 | 9116395085 | ProSoundEffects | Magic Glows Soft Clusters Of Chiming Hits 5 | 4.5 s | volume 5.4 |
+| Whack | 1 | 9113564874 | ProSoundEffects | Boxing Hits 6 | 0.7 s | volume 0.7, from 0.034 s |
+| Whack | 2 | 9113513328 | ProSoundEffects | Body Hit Slaps 18 | 1.1 s | volume 1.7, from 0.376 s, for 0.3 s |
+| Whack | 3 | 9125965053 | ProSoundEffects | Snow Impact Big Hits Semi- Deep Stomping Jum | 0.8 s | volume 1.4, from 0.095 s, for 0.3 s |
+| Whack | 4 | 9126198627 | ProSoundEffects | Water Punch Sloppy Punch Into Body Underwate | 1.1 s | volume 1.8, from 0.12 s, for 0.4 s |
+| WhooshFast | 1 | 9120716440 | ProSoundEffects | Whoosh Fast Swish By 4 | 1.9 s | volume 0.6, from 0.13 s |
+| WhooshFast | 2 | 9126229488 | ProSoundEffects | Whoosh By Fast Airy Swooshing Whipping Thuds | 1.3 s | volume 0.33, from 0.09 s |
+| WhooshFast | 3 | 9120704978 | ProSoundEffects | Whooshes Fast Wipes Quick Airy Slices 3 | 0.4 s | volume 2, from 0.01 s |
+| WhooshBig | 1 | 9040280289 | APMOfficial | Sweeping Aperture | 4.1 s | volume 0.42, from 0.22 s |
+| WhooshBig | 2 | 1837068165 | APMOfficial | Ultra Pursuit | 4.4 s | volume 0.45, from 0.5 s |
+| WhooshBig | 3 | 9114888034 | ProSoundEffects | Jet Pass By 1 | 2.5 s | volume 0.4, after 0.1 s, from 0.2 s |
+| WhooshLow | 1 | 9120704346 | ProSoundEffects | Whoosh Deep Booming Blast Reversed At Tail 1 | 3.1 s | volume 0.48, from 0.08 s |
+| WhooshLow | 2 | 107073250463751 | APMOfficial | Whoosh Heavy Low | 3.5 s | volume 0.42, from 0.03 s |
+| WhooshBy | 1 | 9114159112 | ProSoundEffects | Doppler Whooshes Crackly Airy Bursts 2 | 2.1 s | volume 0.64, from 0.14 s |
+| WhooshBy | 2 | 9126231262 | ProSoundEffects | Whoosh Bys Air Mass Pass Bys Vehicle Passing | 3.1 s | volume 1.27, from 1.45 s, for 1.4 s |
+| WhipPan | 1 | 9126013382 | ProSoundEffects | Swish Med High End Sharp Swords Fast Punches | 0.5 s | volume 0.85, from 0.05 s |
+| WhipPan | 2 | 9120704522 | ProSoundEffects | Whooshes Fast Wipes Quick Airy Slices 3 | 0.4 s | volume 2.54, from 0.02 s |
+| MonsterGrowl | 1 | 9125470377 | ProSoundEffects | Creature Growls Lion Deep Guttural Rumbling | 2.3 s | volume 0.8, pitch 0.75, from 0.02 s |
+| MonsterGrowl | 2 | 9114628620 | ProSoundEffects | Goliath Vocal Deep Growling Voice 21 | 2.3 s | volume 0.75, pitch 0.85 |
+| MonsterGrowl | 3 | 9113985445 | ProSoundEffects | Creature Roar Constant Deep Throaty Growls 2 | 2.7 s | volume 1.3, pitch 0.7, from 0.1 s |
+| MonsterRoar | 1 | 9116302511 | ProSoundEffects | Lion Roar Short Blast Attack Angry Sharp 4 | 1.6 s | volume 1.05, pitch 0.55, from 0.06 s |
+| MonsterRoar | 2 | 9113987603 | ProSoundEffects | Creature Vocal Giant Crab Monster Roars 1 | 6.2 s | volume 0.95, pitch 0.8, from 0.6 s, for 4.5 s |
+| MonsterRoar | 3 | 9113985604 | ProSoundEffects | Creature Roar Mix Of Animals Gate Creaks 1 | 3.3 s | volume 1.05, pitch 0.6, from 0.06 s |
+| MonsterRoar | 4 | 9120030507 | ProSoundEffects | Thunder With Lion Roar Searing Blast 4 | 5.4 s | volume 1.4, pitch 0.8, from 0.27 s |
+| MonsterBreath | 1 | 9113984056 | ProSoundEffects | Creature Mix Weird Deep Monster Breathing 3 | 5.3 s | volume 4.5, pitch 0.8, from 0.15 s |
+| MonsterBreath | 2 | 9125357316 | ProSoundEffects | Airy Whoosh Bys Deep Windy Hum Light Rumble | 2.7 s | volume 1.5, from 0.3 s |
+| PetYelp | 1 | 9113952398 | ProSoundEffects | Coyote Cu Whimpering Yelping Crying 14 | 3.2 s | volume 2.6, pitch 1.9, from 0.27 s, for 0.15 s |
+| PetYelp | 2 | 9113952398 | ProSoundEffects | Coyote Cu Whimpering Yelping Crying 14 | 3.2 s | volume 1.5, pitch 1.75, after 0.19 s, from 0.56 s, for 0.36 s |
+| PetJoy | 1 | 9114684818 | ProSoundEffects | Guinea Pig 5 | 3.0 s | volume 1, pitch 0.7, from 0.36 s, for 0.5 s |
+| PetJoy | 2 | 9114684818 | ProSoundEffects | Guinea Pig 5 | 3.0 s | volume 0.85, pitch 0.8, after 0.46 s, from 1.14 s, for 0.42 s |
+| PetJoy | 3 | 9113984347 | ProSoundEffects | Creature Purring 2 | 1.6 s | volume 1.2, pitch 1.35, after 0.85 s, from 0.17 s, for 0.7 s |
+| SpiritCall | 1 | 9113907064 | ProSoundEffects | Contrabass Clarinet Simulated Whale Sounds 3 | 6.6 s | volume 1.1, pitch 0.55, from 1.1 s, for 5.6 s |
+| SpiritCall | 2 | 9042735551 | APMOfficial | Whale Song (sting) | 4.3 s | volume 1.3, pitch 0.8, from 0.15 s |
+| SpiritCall | 3 | 9113802327 | ProSoundEffects | Choral Wind Exhale Breath Eerie 4 | 4.5 s | volume 2, pitch 0.7, after 0.2 s, from 0.35 s |
+| FeatherFlutter | 1 | 9120769684 | ProSoundEffects | Wing Flaps 3 | 2.7 s | volume 0.6, pitch 1.1, from 0.5 s, for 1.4 s |
+| FeatherFlutter | 2 | 9116380049 | ProSoundEffects | Magical Wing Flutter 2 | 3.3 s | volume 5, from 0.52 s, for 2 s |
+| FeatherFlutter | 3 | 9113993321 | ProSoundEffects | Creature Wings 2 | 3.4 s | volume 0.5, from 0.55 s, for 0.8 s |
+| WingUnfurl | 1 | 9117235622 | ProSoundEffects | Parachute Blossom 13 | 2.6 s | volume 0.8, from 0.53 s |
+| WingUnfurl | 2 | 9119069259 | ProSoundEffects | Sheet Zuzz 1 | 1.5 s | volume 5, from 0.02 s |
+| WingUnfurl | 3 | 9113716768 | ProSoundEffects | Cape Flap Parachute Movement 3 | 2.2 s | volume 1, after 0.2 s, from 0.3 s, for 0.6 s |
+| WingSlam | 1 | 9120772394 | ProSoundEffects | Wing Flaps 6 | 3.4 s | volume 0.38, from 0.16 s, for 1.2 s |
+| WingSlam | 2 | 9120773590 | ProSoundEffects | Wing Flaps 8 | 3.4 s | volume 0.3, from 0.09 s, for 0.35 s |
+| WingSlam | 3 | 9120776257 | ProSoundEffects | Wing Flaps 26 | 1.7 s | volume 1.2, from 0.18 s, for 0.45 s |
+| ClothRush | 1 | 9114461836 | ProSoundEffects | Flag Flap Pitched Down 1 | 3.6 s | volume 0.8, pitch 1.25, from 0.5 s |
+| ClothRush | 2 | 9114461312 | ProSoundEffects | Flag Flapping 4 | 3.6 s | volume 6, from 0.3 s, for 3 s |
+| RockDebris | 1 | 9114034463 | ProSoundEffects | Debris Rain 2 | 3.9 s | volume 0.7, from 0.69 s |
+| RockDebris | 2 | 9118657619 | ProSoundEffects | Rock Mud Slide Avalanche- Like Bursts 2 | 4.3 s | volume 0.8, from 0.25 s |
+| RockDebris | 3 | 9119049816 | ProSoundEffects | Shale Break Low End Crackling Rock 2 | 2.7 s | volume 0.8, pitch 0.8, from 0.062 s |
+| ChainRattle | 1 | 9114793035 | ProSoundEffects | Heavy Chain Movement Aluminum Ladder 5 | 2.9 s | volume 0.45, pitch 0.75, from 0.07 s |
+| ChainRattle | 2 | 9113764229 | ProSoundEffects | Chains And Metal Impacts 2 | 2.4 s | volume 0.12, pitch 0.6, from 0.07 s |
+| MoltenPour | 1 | 9116316301 | ProSoundEffects | Liquid Flowing Burbling Swooshing Whisps 1 | 13.5 s | volume 2, for 4.5 s |
+| MoltenPour | 2 | 9118884046 | ProSoundEffects | Searing Bursts 5 | 2.5 s | volume 0.4, from 0.5 s |
+| MoltenPour | 3 | 9112822943 | ProSoundEffects | Lava Fire Deep Rumbling 2 | 42.0 s | volume 0.5, pitch 1.2, from 6 s, for 4.5 s |
+| StoneRise | 1 | 9113807062 | ProSoundEffects | Cinder Block Slide On Stone Surface Course 2 | 4.7 s | volume 0.9, pitch 0.62, from 0.3 s |
+| StoneRise | 2 | 9113223222 | ProSoundEffects | Avalanche Rumble 15 | 6.1 s | volume 2 |
+| StoneRise | 3 | 9118667548 | ProSoundEffects | Rock Scrape Deep Grinding Impacts 25 | 4.0 s | volume 1.4, pitch 0.8, after 0.3 s, from 0.45 s |
+| BedStorm | 1 | 9118748093 | ProSoundEffects | Rumble Constant Roar Energy Building 2 | 35.2 s | volume 1.2 |
+| BedStorm | 2 | 9125443951 | ProSoundEffects | Clouds Swirl Swirling Steamy Rumble Churning | 36.0 s | volume 1 |
+| BedStorm | 3 | 9119462099 | ProSoundEffects | Spiraling Wind Data Tunnel Travelling 1 | 18.0 s | volume 1, pitch 0.8 |
+| BedStorm | 4 | 9113286969 | ProSoundEffects | Barstow Wind Light Blustery Low Howl 2 | 37.0 s | volume 7, pitch 0.82, from 3 s |
+| BedSky | 1 | 9114057128 | ProSoundEffects | Desert Wind Whistley Light Gusts 2 | 92.0 s | volume 9, from 8 s |
+| BedSky | 2 | 9125728315 | ProSoundEffects | Phasey Flying Constant Pink Noise In And Out | 47.5 s | volume 0.13, pitch 0.6 |
+| BedSky | 3 | 9119462099 | ProSoundEffects | Spiraling Wind Data Tunnel Travelling 1 | 18.0 s | volume 0.45, pitch 1.15 |
+| BedForge | 1 | 9112822943 | ProSoundEffects | Lava Fire Deep Rumbling 2 | 42.0 s | volume 0.25 |
+| BedForge | 2 | 9112780561 | ProSoundEffects | Fire Whoosh 1 | 49.0 s | volume 1.6 |
+| BedForge | 3 | 9116316315 | ProSoundEffects | Liquid Flowing Burbling Swooshing Whisps 2 | 16.5 s | volume 0.65, pitch 0.8 |
+| BedTemple | 1 | 9114792221 | ProSoundEffects | Heavenly Presence Thick Melodic Choir Pad 4 | 52.3 s | volume 0.5, pitch 0.927 |
+| BedTemple | 2 | 9125601729 | ProSoundEffects | Heavenly Chorus High Pitch Pad Of Voices Con | 27.2 s | volume 0.14, pitch 0.875 |
+| BedTemple | 3 | 9112795571 | ProSoundEffects | Hollow Rumble 2 | 76.8 s | volume 0.6 |
+| BedVoid | 1 | 9112795571 | ProSoundEffects | Hollow Rumble 2 | 76.8 s | volume 0.8 |
+| BedVoid | 2 | 9125440167 | ProSoundEffects | Choral Drone Eerie Tones Hollow Reverberant | 47.1 s | volume 0.8 |
+| BedVoid | 3 | 9119392620 | ProSoundEffects | Space Presence 2 | 46.7 s | volume 1.1 |
+| RainLoop | 1 | 9112793875 | ProSoundEffects | Heavy Rain 3 | 67.2 s | volume 2.2 |
+| RainLoop | 2 | 9112855479 | ProSoundEffects | Rain On Water 3 | 47.2 s | volume 1.2 |
+| EmbersLoop | 1 | 84505057446001 | DistrokidOfficial | Knisterndes Lagerfeuer | 140.1 s | volume 2.2, from 3 s |
+| EmbersLoop | 2 | 9112780561 | ProSoundEffects | Fire Whoosh 1 | 49.0 s | volume 0.8 |
+| TornadoLoop | 1 | 9126232239 | ProSoundEffects | Whoosh Phased Constant Flanging Fiery Pass B | 24.6 s | volume 0.5, from 1.3 s |
+| TornadoLoop | 2 | 9125742111 | ProSoundEffects | Plasma Trails Constant Airy Whooshing Windy | 18.0 s | volume 0.8 |
+| TornadoLoop | 3 | 118622078248534 | our own (tools/film_synth.py) | FilmTornado | 8.0 s | volume 0.3 |
+| CueCalm | 1 | 9042189669 | APMOfficial | Inspirational Moment (c) | 123.6 s | volume 1.5, from 93.95 s |
+| CueDread | 1 | 1845196851 | APMOfficial | Ominous Dark Tension | 30.6 s | volume 0.68, from 10.5 s |
+| CueChase | 1 | 9040161364 | APMOfficial | Impending Peril | 80.1 s | volume 0.88, from 0.1 s |
+| CueAftermath | 1 | 9045879216 | APMOfficial | Yet the Sun Rose (30c) | 29.8 s | volume 1.4, from 1.2 s |
+| CueForge | 1 | 91966072704700 | DistrokidOfficial | Viking War Drums | 168.9 s | volume 1.7, pitch 0.889, from 29.96 s |
+| CueHero | 1 | 128146142461588 | APMOfficial | Brass and Glory (30s Version) | 30.0 s | volume 0.72, from 0.8 s |
+| CueWonder | 1 | 1835881576 | APMOfficial | Nebulae | 34.0 s | volume 0.59, from 10.65 s |
+| CueEpic | 1 | 1847791599 | APMOfficial | Heroic Epic Build A | 145.1 s | volume 0.84, pitch 0.944, from 105.9 s |
+| CueLegendary | 1 | 9038841123 | APMOfficial | For Honor And Glory E | 47.2 s | volume 0.85, from 20.82 s |
+| CueMythic | 1 | 1841703872 | APMOfficial | War of the Gods b 60 | 61.0 s | volume 1.1, from 31.75 s |
+| CueSecret | 1 | 9038328601 | APMOfficial | She Was a Great Leader (A) | 121.3 s | volume 0.74, pitch 1.0595, from 31.6 s |
+| CueFusion | 1 | 1845429840 | APMOfficial | Epic Visions | 30.8 s | volume 0.82, from 12.1 s |
+| CueGift | 1 | 119189558851212 | DistrokidOfficial | The Magic Toy | 127.5 s | volume 0.9, from 91.05 s |
+| CueHome | 1 | 111665810991747 | DistrokidOfficial | Golden Meadows in Bloom | 137.8 s | volume 0.81, from 7.85 s |
+| GateOpen | 1 | 9120329697 | ProSoundEffects | Underwater Metal Booming Creaking Whomps 5 | 6.6 s | volume 1.1, pitch 0.8, from 3.05 s |
+| GateOpen | 2 | 9113560801 | ProSoundEffects | Boxcar Door 1 | 7.8 s | volume 0.42, pitch 0.62, after 0.25 s, from 1.5 s, for 5.5 s |
+| GateOpen | 3 | 9118667548 | ProSoundEffects | Rock Scrape Deep Grinding Impacts 25 | 4.0 s | volume 2, pitch 0.7, after 0.2 s, from 0.45 s, for 5.5 s |
+| GateOpen | 4 | 9120839552 | ProSoundEffects | Wood Door Creak Squeak 10 | 4.2 s | volume 7, pitch 0.42, after 0.6 s, from 0.1 s, for 5 s |
+| RibbonUnwrap | 1 | 9119069259 | ProSoundEffects | Sheet Zuzz 1 | 1.5 s | volume 6, pitch 0.85, from 0.02 s |
+| RibbonUnwrap | 2 | 9120081373 | ProSoundEffects | Tissue Paper Movement 4 | 2.8 s | volume 1.9, pitch 0.9, after 0.3 s, from 0.05 s, for 2.4 s |
+| RibbonUnwrap | 3 | 9120080336 | ProSoundEffects | Tissue Paper Impact 9 | 0.7 s | volume 0.7, pitch 0.8, from 0.045 s |
+| GiftFall | 1 | 9125445731 | ProSoundEffects | Comet Pass By Intense Fiery Whoosh By Sizzli | 4.6 s | volume 0.27, from 0.25 s, for 3.05 s |
+| GiftFall | 2 | 9120704341 | ProSoundEffects | Whoosh Deep Booming Blast Reversed At Tail 2 | 3.4 s | volume 1.15, from 0.1 s, for 3.05 s |
+| GiftFall | 3 | 9114428748 | ProSoundEffects | Fireball Burning Whoosh By 2 | 5.4 s | volume 0.6, pitch 1.1, from 0.38 s, for 3.05 s |
+| CrowdPets | 1 | 9114684964 | ProSoundEffects | Guinea Pig 1 | 3.4 s | volume 2, from 1.14 s |
+| CrowdPets | 2 | 9114684964 | ProSoundEffects | Guinea Pig 1 | 3.4 s | volume 2, pitch 0.8, from 0.47 s, for 3 s |
+| CrowdPets | 3 | 9117236946 | ProSoundEffects | Parakeet Chirps 6 | 2.7 s | volume 1.35, pitch 0.85, from 0.22 s |
+| CrowdPets | 4 | 9114684660 | ProSoundEffects | Guinea Pig 2 | 4.0 s | volume 0.5, pitch 0.9, after 0.9 s, from 1.36 s, for 0.5 s |
+| SparkleRise | 1 | 122308667980873 | our own (tools/film_synth.py) | FilmSparkle | 2.8 s | volume 0.62 |
+| SparkleRise | 2 | 9125635650 | ProSoundEffects | Magical Exit Sparkling Pass Bys Clinking Chi | 3.8 s | volume 0.22, after 0.6 s, from 0.15 s |
+| ChoirHit | 1 | 9040287613 | APMOfficial | Sudden Strike | 3.2 s | volume 0.6, from 0.27 s |
+| ChoirHit | 2 | 9040287976 | APMOfficial | Hold Fast | 2.6 s | volume 0.48, from 0.14 s |
+| ChoirHit | 3 | 1848177419 | APMOfficial | Rise Of The Demon King E | 6.6 s | volume 0.35, from 1.04 s |
+| ChoirHit | 4 | 1841760097 | APMOfficial | Sole Satum (sting c) | 7.1 s | volume 1.4, from 0.13 s, for 3.8 s |
+| ChoirSwell | 1 | 1841760097 | APMOfficial | Sole Satum (sting c) | 7.1 s | volume 1.4, from 0.12 s |
+| ChoirSwell | 2 | 1841724780 | APMOfficial | A Silent Prayer (sting b) | 13.5 s | volume 1.2, pitch 0.9, from 2.2 s, for 7.4 s |
+| HarpGliss | 1 | 87374708139079 | our own (tools/film_synth.py) | FilmHarp | 3.2 s | volume 0.62 |
+| BellToll | 1 | 112960929695096 | our own (tools/film_synth.py) | FilmBell | 7.0 s | volume 0.72 |
+| BellToll | 2 | 1836918964 | APMOfficial | Bell Tower | 5.4 s | volume 1.9, pitch 1.03 |
+| BellToll | 3 | 1835336539 | APMOfficial | Death Toll Church Bell | 6.1 s | volume 0.24, pitch 1.19, from 0.16 s |
+| CrystalRing | 1 | 118248425837230 | our own (tools/film_synth.py) | FilmCrystal | 3.4 s | volume 0.45 |
+| CrystalRing | 2 | 9114619221 | ProSoundEffects | Glass Tinks 3 | 2.7 s | volume 3, pitch 1.35, from 0.1 s |
+| TimeStop | 1 | 113507793432579 | our own (tools/film_synth.py) | FilmTimeStop | 2.2 s | volume 0.6 |
+| TimeStop | 2 | 9120059060 | ProSoundEffects | Time Wave Intense Fluttering Slow Down 1 | 2.7 s | volume 0.75 |
+| TimeResume | 1 | 108077175099712 | our own (tools/film_synth.py) | FilmTimeResume | 2.0 s | volume 0.85 |
+| TimeResume | 2 | 9126102402 | ProSoundEffects | Time Warp Big Explosion Blast Boom Tonal Tai | 5.7 s | volume 0.3, after 0.3 s, for 4 s |
+| TimeResume | 3 | 9120716440 | ProSoundEffects | Whoosh Fast Swish By 4 | 1.9 s | volume 0.6, after 0.15 s, from 0.13 s |
+| FireWings | 1 | 9125616715 | ProSoundEffects | Kerosene Explosion Whooshing Poofs Crackling | 1.2 s | volume 1.3, pitch 0.7, from 0.01 s |
+| FireWings | 2 | 9114444126 | ProSoundEffects | Fire Whoosh 7 | 0.9 s | volume 0.9, pitch 0.8, from 0.26 s |
+| FireWings | 3 | 9114446277 | ProSoundEffects | Fire Whoosh 6 | 1.5 s | volume 0.85, pitch 0.85, after 0.35 s, from 0.19 s |
+| FireWings | 4 | 9114428748 | ProSoundEffects | Fireball Burning Whoosh By 2 | 5.4 s | volume 0.65, from 0.4 s, for 3.8 s |
+
+### The loudest moments of the films
+
+Worked out offline by `python tools/film_mix.py moments` (after the limiter; the step back of the music under a hit and the held breath are in it). A hit should be over the rest of its mix, and no peak over 0 dBFS.
+
+```
+monster   peak  -1.4 dBFS at 2.25 s, loudest -14.4 LUFS | limiter 5.6 dB at most, over 3 dB for 1.96 s
+          hit at 0.5 s: -15.0 LUFS, +10.5 dB over the 400 ms before it; +16.2 dB over the rest of the mix, +15.8 on a phone
+          hit at 3.6 s: -14.7 LUFS, +0.7 dB over the 400 ms before it; +2.5 dB over the rest of the mix, +2.0 on a phone
+crash     peak  -2.2 dBFS at 1.84 s, loudest -15.0 LUFS | limiter 6.2 dB at most, over 3 dB for 0.51 s
+          hit at 1.84 s: -15.2 LUFS, +7.5 dB over the 400 ms before it; +2.7 dB over the rest of the mix, +2.1 on a phone
+          hit at 5.7 s: -15.6 LUFS, +3.2 dB over the 400 ms before it; +5.4 dB over the rest of the mix, +6.4 on a phone
+knock     peak  -1.6 dBFS at 5.09 s, loudest -14.3 LUFS | limiter 8.4 dB at most, over 3 dB for 0.91 s
+          hit at 5 s: -14.3 LUFS, +4.4 dB over the 400 ms before it; +14.2 dB over the rest of the mix, +10.3 on a phone
+nova      peak  -2.5 dBFS at 3.46 s, loudest -14.9 LUFS | limiter 5.0 dB at most, over 3 dB for 0.83 s
+          hit at 1.4 s: -14.9 LUFS, +4.8 dB over the 400 ms before it; +5.8 dB over the rest of the mix, +5.3 on a phone
+          hit at 2.6 s: -15.6 LUFS, +2.6 dB over the 400 ms before it; +3.7 dB over the rest of the mix, +0.7 on a phone
+glass     peak  -2.4 dBFS at 7.19 s, loudest -14.9 LUFS | limiter 7.7 dB at most, over 3 dB for 1.35 s
+          hit at 3.5 s: -17.4 LUFS, +5.8 dB over the 400 ms before it; +6.6 dB over the rest of the mix, +8.4 on a phone
+forge     peak  -1.9 dBFS at 4.86 s, loudest -14.6 LUFS | limiter 7.0 dB at most, over 3 dB for 1.32 s
+          hit at 3 s: -14.7 LUFS, +3.3 dB over the 400 ms before it; +7.1 dB over the rest of the mix, +10.3 on a phone
+          hit at 4.8 s: -14.8 LUFS, +1.8 dB over the 400 ms before it; +7.1 dB over the rest of the mix, +9.1 on a phone
+fusion    peak  -2.3 dBFS at 6.02 s, loudest -14.1 LUFS | limiter 7.4 dB at most, over 3 dB for 0.57 s
+          hit at 6 s: -14.1 LUFS, +30.2 dB over the 400 ms before it; +11.2 dB over the rest of the mix, +10.3 on a phone
+gift      peak  -2.3 dBFS at 6.43 s, loudest -14.7 LUFS | limiter 7.6 dB at most, over 3 dB for 0.76 s
+          hit at 4.6 s: -15.2 LUFS, +2.2 dB over the 400 ms before it; +20.3 dB over the rest of the mix, +18.2 on a phone
+          hit at 6.2 s: -14.7 LUFS, +2.7 dB over the 400 ms before it; +8.6 dB over the rest of the mix, +8.3 on a phone
+sun       peak  -2.3 dBFS at 6.31 s, loudest -14.8 LUFS | limiter 6.2 dB at most, over 3 dB for 1.08 s
+          hit at 6.12 s: -14.9 LUFS, +1.4 dB over the 400 ms before it; +7.7 dB over the rest of the mix, +6.5 on a phone
+takeoff   peak  -1.8 dBFS at 2.95 s, loudest -15.2 LUFS | limiter 6.6 dB at most, over 3 dB for 0.38 s
+          hit at 2.1 s: -15.4 LUFS, +30.0 dB over the 400 ms before it; +18.1 dB over the rest of the mix, +13.7 on a phone
+home      peak  -1.7 dBFS at 3.53 s, loudest -14.9 LUFS | limiter 5.8 dB at most, over 3 dB for 0.32 s
+          hit at 3.5 s: -14.9 LUFS, +23.9 dB over the 400 ms before it; +15.0 dB over the rest of the mix, +11.2 on a phone
+solar     peak  -2.5 dBFS at 2.46 s, loudest -14.6 LUFS | limiter 4.6 dB at most, over 3 dB for 0.40 s
+          hit at 2.3 s: -14.6 LUFS, +2.5 dB over the 400 ms before it; +25.5 dB over the rest of the mix, +32.7 on a phone
+storm     peak  -2.5 dBFS at 3.96 s, loudest -14.5 LUFS | limiter 4.9 dB at most, over 3 dB for 0.34 s
+          hit at 3.4 s: -14.5 LUFS, +36.4 dB over the 400 ms before it; +11.7 dB over the rest of the mix, +13.4 on a phone
+eclipse   peak  -1.7 dBFS at 3.73 s, loudest -14.5 LUFS | limiter 5.5 dB at most, over 3 dB for 0.35 s
+          hit at 3.7 s: -14.5 LUFS, +35.2 dB over the 400 ms before it; +22.9 dB over the rest of the mix, +18.5 on a phone
+```
+
+And every pet reveal from start to end (`python tools/film_mix.py worlds`, which reads the cues out of `src/client/Pets/RevealWorlds`), 2026-12-22. "Middle" is the loudness the film has for half of its length. The hits listed one by one are those that do not stand out by 2 dB: thunder in a barrage, a second blow on the tail of the first.
+
+```
+Celestial  21.1 s, 19 sounds, peak  -1.6 dBFS at 0.36 s, loudest -15.0 LUFS, middle -20.3 | limiter 5.0 dB at most, over 6 dB for 0.00 s | 3 hits, 2 at least 2 dB over the rest
+           12.03 s +0.0 dB, -0.7 on a phone: ChoirHit 0.8
+Common      9.4 s, 12 sounds, peak  -4.3 dBFS at 0.66 s, loudest -17.0 LUFS, middle -22.0 | limiter 1.0 dB at most, over 6 dB for 0.00 s | 1 hits, 1 at least 2 dB over the rest
+Cosmic     23.3 s, 23 sounds, peak  -1.5 dBFS at 5.23 s, loudest -14.6 LUFS, middle -18.6 | limiter 4.4 dB at most, over 6 dB for 0.00 s | 6 hits, 5 at least 2 dB over the rest
+           16.10 s +1.6 dB, +2.9 on a phone: HitMagic 1
+Divine     20.6 s, 25 sounds, peak  -2.9 dBFS at 6.27 s, loudest -14.8 LUFS, middle -18.2 | limiter 6.8 dB at most, over 6 dB for 0.04 s | 6 hits, 4 at least 2 dB over the rest
+            6.00 s -1.0 dB, +0.8 on a phone: HitMetal 1
+           14.68 s -4.9 dB, -3.1 on a phone: HitCrater 0.6
+Epic       15.7 s, 29 sounds, peak  -1.7 dBFS at 5.83 s, loudest -14.0 LUFS, middle -16.0 | limiter 6.8 dB at most, over 6 dB for 0.14 s | 12 hits, 3 at least 2 dB over the rest
+            0.62 s +1.2 dB, -4.6 on a phone: HitSub 1
+            2.45 s -0.0 dB, +2.1 on a phone: HitThunder2 1
+            3.60 s +1.6 dB, +3.1 on a phone: HitThunder1 0.8
+            4.47 s -1.7 dB, -1.6 on a phone: HitThunder1 0.75
+            4.92 s -4.1 dB, -3.6 on a phone: HitThunder1 0.75
+            5.17 s -4.3 dB, -3.7 on a phone: MonsterBreath 0.6, HitThunder1 0.75
+            5.60 s -4.2 dB, -3.2 on a phone: HitThunder1 0.75
+            7.15 s +1.2 dB, +2.2 on a phone: HitGlass 1
+            7.65 s +1.0 dB, +0.5 on a phone: HitGlass 1
+Eternal    22.2 s, 29 sounds, peak  -1.9 dBFS at 14.16 s, loudest -15.0 LUFS, middle -19.5 | limiter 4.6 dB at most, over 6 dB for 0.00 s | 4 hits, 4 at least 2 dB over the rest
+           left out: dial at HitMetal
+Legendary  18.7 s, 51 sounds, peak  -1.0 dBFS at 13.51 s, loudest -13.7 LUFS, middle -17.2 | limiter 3.7 dB at most, over 6 dB for 0.00 s | 3 hits, 2 at least 2 dB over the rest
+            9.18 s -0.2 dB, -0.4 on a phone: ChoirHit 1
+           left out: stair 0.62 + 0.4 * (i - 1) + 0.26 HitCrater
+Mythic     21.2 s, 31 sounds, peak  -1.0 dBFS at 10.48 s, loudest -14.6 LUFS, middle -17.5 | limiter 7.3 dB at most, over 6 dB for 0.07 s | 5 hits, 4 at least 2 dB over the rest
+            4.82 s -2.4 dB, -1.3 on a phone: HitCrater 0.8
+Rare       13.2 s, 19 sounds, peak  -2.0 dBFS at 4.12 s, loudest -15.3 LUFS, middle -18.4 | limiter 4.8 dB at most, over 6 dB for 0.00 s | 5 hits, 3 at least 2 dB over the rest
+            6.00 s -0.1 dB, +1.4 on a phone: HitGlass 0.7, CueWonder 1
+            8.28 s -2.1 dB, -2.6 on a phone: HitCrater 0.55, SparkleRise 1
+Sacred     19.3 s, 26 sounds, peak  -2.6 dBFS at 11.61 s, loudest -14.9 LUFS, middle -18.2 | limiter 4.4 dB at most, over 6 dB for 0.00 s | 3 hits, 3 at least 2 dB over the rest
+Secret     27.1 s, 32 sounds, peak  -1.6 dBFS at 20.05 s, loudest -15.1 LUFS, middle -19.1 | limiter 7.8 dB at most, over 6 dB for 0.11 s | 11 hits, 9 at least 2 dB over the rest
+           10.88 s +1.8 dB, +3.1 on a phone: HitCrater 1
+           11.88 s +1.5 dB, +2.5 on a phone: HitCrater 1
+Supreme    25.3 s, 41 sounds, peak  -1.9 dBFS at 15.13 s, loudest -15.3 LUFS, middle -19.8 | limiter 7.5 dB at most, over 6 dB for 0.08 s | 6 hits, 6 at least 2 dB over the rest
+Uncommon   11.1 s, 16 sounds, peak  -3.4 dBFS at 5.74 s, loudest -15.1 LUFS, middle -18.6 | limiter 1.7 dB at most, over 6 dB for 0.00 s | 1 hits, 1 at least 2 dB over the rest
+```
+
+### In the game
+
+`python tools/audio_check.py` in Play, 2026-12-22: 33 checks pass, 0 fail; 130 keys (231 sounds) play. It then plays the loudest moments and records what the players hear (Studio's own recording, about 1 dB under what is played):
+
+| Moment | Peak dBFS | Loudest LUFS | Its hits: second, how far over the rest of the mix |
+|---|---|---|---|
+| monster | -1.3 | -15.4 | 0.5 s +16.2 dB, 3.6 s +2.5 dB |
+| crash | -1.6 | -16.2 | 1.84 s +2.7 dB, 5.7 s +5.4 dB |
+| knock | -1.3 | -15.0 | 5 s +14.2 dB |
+| nova | -1.4 | -15.6 | 1.4 s +5.8 dB, 2.6 s +3.7 dB |
+| glass | -1.1 | -15.9 | 3.5 s +6.6 dB |
+| forge | -0.8 | -15.7 | 3 s +7.1 dB, 4.8 s +7.1 dB |
+| fusion | -1.4 | -14.7 | 6 s +11.2 dB |
+| gift | -1.0 | -15.2 | 4.6 s +20.3 dB, 6.2 s +8.6 dB |
+| sun | -1.9 | -15.6 | 6.12 s +7.7 dB |
+| takeoff | -1.1 | -16.4 | 2.1 s +18.1 dB |
+| home | -2.2 | -15.9 | 3.5 s +15.0 dB |
+| solar | -2.3 | -15.6 | 2.3 s +25.5 dB |
+| storm | -1.1 | -15.3 | 3.4 s +11.7 dB |
+| eclipse | -2.4 | -15.5 | 3.7 s +22.9 dB |
+
+Every hit is within 0.6 dB of what the offline mix says, so the offline numbers can be trusted. In one of its three runs the forge touched 0.0 dBFS with two single samples, a hammer's edge; nothing else came near full scale.
+
+Films that were recorded while they played, with everything else of the game in them. The ones recorded before 00:47 on 2026-12-22 still had the limiter 1 dB higher and the older pet voices:
+
+| Film | Recorded | Length | Peak dBFS | Loudest LUFS | On a phone | Silent |
+|---|---|---|---|---|---|---|
+| The first join | 22 01:30 | 27.52 s | -2.4 | -15.7 | -18.3 | nowhere |
+| The first flight home | 22 01:31 | 21.25 s | -3.0 | -15.8 | -19.9 | nowhere |
+| Take-off and a new section | 22 01:33 | 22.46 s | -3.5 | -13.9 | -14.1 | nowhere |
+| Take-off, short | 22 01:34 | 7.32 s | -3.3 | -16.7 | -19.2 | nowhere |
+| The flight home | 22 01:34 | 17.17 s | -3.0 | -15.8 | -17.7 | nowhere |
+| The second flight home | 22 01:35 | 9.15 s | -3.2 | -15.8 | -18.4 | nowhere |
+| In flight: rings, a dash, a storm cloud | 22 00:01 | 23.51 s | -2.0 | -13.6 | -13.8 | nowhere |
+| The fall and the rescue | 22 03:12 | 29.06 s | -2.7 | -15.9 | -18.4 | nowhere |
+| The fall, short | 22 03:12 | 10.75 s | -3.5 | -16.0 | -19.2 | nowhere |
+| Workshop: speed | 22 01:21 | 9.17 s | -4.5 | -17.6 | -20.2 | nowhere |
+| Workshop: glide | 22 01:21 | 8.68 s | -4.4 | -17.0 | -20.2 | nowhere |
+| Workshop: size | 22 01:21 | 8.75 s | -3.4 | -16.5 | -20.3 | nowhere |
+| Workshop: a new look | 22 01:22 | 8.79 s | -3.8 | -15.8 | -19.3 | nowhere |
+| Workshop, skipped after 2 s | 22 01:15 | 6.61 s | -5.6 | -18.2 | -21.0 | nowhere |
+| New wings | 22 02:38 | 26.71 s | -2.1 | -15.5 | -18.0 | nowhere |
+| Three pets into one | 22 02:37 | 15.45 s | -2.5 | -14.9 | -17.6 | nowhere |
+| A gift pet | 22 02:38 | 19.05 s | -2.8 | -15.2 | -17.8 | nowhere |
+| A finished index page | 22 02:39 | 19.54 s | -3.5 | -15.5 | -17.0 | 9.95 to 10.4 s |
+| New wings, short | 22 02:39 | 12.07 s | -2.9 | -15.3 | -18.7 | nowhere |
+| A gift pet, short | 22 02:40 | 9.64 s | -2.2 | -15.3 | -18.6 | nowhere |
+| Three pets into one, short | 22 02:39 | 9.15 s | -3.2 | -15.0 | -17.6 | nowhere |
+| Pet reveal, Common | 22 00:59 | 18.17 s | -3.8 | -17.9 | -19.0 | nowhere |
+| Pet reveal, Uncommon | 22 01:00 | 21.15 s | -3.3 | -16.2 | -17.3 | nowhere |
+| Pet reveal, Rare | 22 01:01 | 24.55 s | -2.3 | -16.3 | -17.4 | nowhere |
+| Pet reveal, Epic | 22 01:03 | 28.73 s | -2.4 | -15.3 | -18.6 | nowhere |
+| Pet reveal, Legendary | 22 01:04 | 33.46 s | -2.2 | -15.3 | -16.9 | nowhere |
+| Pet reveal, Mythic | 22 01:06 | 37.83 s | -2.3 | -15.2 | -18.2 | nowhere |
+| Pet reveal, Celestial, its world only | 22 03:04 | 22.76 s | -3.9 | -16.0 | -16.6 | nowhere |
+| Pet reveal, Cosmic, its world only | 22 03:05 | 24.75 s | -2.8 | -15.7 | -16.8 | 13.15 to 13.7 s |
+| Pet reveal, Divine, its world only | 22 03:04 | 22.08 s | -2.1 | -15.6 | -17.8 | nowhere |
+| Pet reveal, Eternal, its world only | 22 03:05 | 23.74 s | -3.2 | -15.6 | -19.4 | 12.25 to 12.8 s |
+| Pet reveal, Sacred, its world only | 22 03:03 | 20.74 s | -2.9 | -15.8 | -17.8 | 7.15 to 8 s |
+| Pet reveal, Secret, its world only | 22 03:07 | 28.74 s | -3.1 | -15.9 | -18.1 | 5.45 to 6.25 s, 6.65 to 7.3 s, 7.75 to 8.15 s |
+| Pet reveal, Supreme, its world only | 22 03:06 | 26.75 s | -2.7 | -16.3 | -17.3 | 15.2 to 16.05 s |
+| A sky event comes, the solar flare | 22 02:53 | 11.63 s | -3.8 | -15.4 | -16.9 | nowhere |
+| A sky event comes, the storm | 22 02:53 | 11.63 s | -3.6 | -15.2 | -18.8 | 3.65 to 4.05 s, 3.75 to 4.2 s |
+| A sky event comes, the eclipse | 22 02:53 | 11.65 s | -3.7 | -15.4 | -18.1 | nowhere |
+| The daily chest | 22 02:54 | 9.30 s | -6.9 | -19.3 | -21.6 | nowhere |
+| A gift is claimed | 22 02:54 | 10.43 s | -6.9 | -19.3 | -21.8 | 0.9 to 1.6 s |
+
+Sound memory: 149 MB in Play with everything loaded, about 100 MB of it the films' (150 sounds, 44 minutes; measured in Studio on the PC). So that a phone holds up, it loads the short sounds and the music that every player meets (about 43 MB) at the start, one after another, and the beds, loops and other music when they are first played; one that arrives late joins in at the second where it should be by then. A computer loads everything ahead. A real phone has not been measured.
+
+### Our own sounds
+
+Made with `python tools/film_synth.py`, which also checks them, because the store has nothing that fits: a harp glissando, a bell and a glass note on an exact pitch, bells that climb, time stopping and starting again, a turning wind that loops without a seam, a heartbeat that a phone's speaker can play. Uploaded with `tools/oc_upload.py` (14 of this month's 100 audio uploads used, these eight included), then read back from Roblox and compared with their files: length, loudness and peak agree.
+
+| File in assets/audio/gen | Asset id | Length | Used in |
+|---|---|---|---|
+| FilmHarp.wav | 87374708139079 | 3.2 s | HarpGliss |
+| FilmBell.wav | 112960929695096 | 7.0 s | BellToll |
+| FilmCrystal.wav | 118248425837230 | 3.4 s | CrystalRing |
+| FilmSparkle.wav | 122308667980873 | 2.8 s | SparkleRise |
+| FilmTimeStop.wav | 113507793432579 | 2.2 s | TimeStop |
+| FilmTimeResume.wav | 108077175099712 | 2.0 s | TimeResume |
+| FilmTornado.wav | 118622078248534 | 8.0 s, loops | TornadoLoop |
+| FilmHeart.wav | 138232461248150 | 0.6 s | Heartbeat |
+
+The other `Film*.wav` files are spares that were not uploaded, because the store's recordings were richer. FilmYelp, FilmJoy and FilmSpirit are the ones to try if PetYelp, PetJoy or SpiritCall sound wrong.
+
+### Music to try instead
+
+- CueCalm: 9048112554 Into The Atmosphere (b), its bass enters at 12.6 s
+- CueAftermath: 9045880234 Eggshell (30ca), much quieter
+- CueWonder: 9043542688 Fantastic Adventures (a 30), payoff at 12.54 s
+- CueLegendary: 104133419526684 Epic Trailer Crown of the Infinite, payoff at 75.69 s after 1.7 s of silence
+- CueSecret: 1836742319 Desolate Monastery, payoff at about 11.5 s
+- CueHome: 1835281089 Happy Prospects 30C, full from its first second
+
+### Rejected for the films
+
+- Changed the same evening for real animals: Seahorse Whine 9118874098, 9118874210, 9118870964, 9118860934 (a person who imitates a horse; they were PetYelp and PetJoy) and Baboons Excited Barks 9113228751 (its cage rumbles under 250 Hz; it was CrowdPets).
+- Singing in it: 75722791666162 The Quiet After the Storm, 114683741744725 You Found Me, My Puppy.
+- Not what the name says: Mountain Wind 105910619640068, Wind over Mountains 134544202942897, Crackling Fire Story Time 137223759236053 and Burning Wood Crackle 106943808260134 are music; Toxic Fire has growling voices; Rain Of Fire has squeaking bursts; Lava Weirdness is described as "farty" rumbles; Happy Ending 1835596484 is a slide-whistle joke.
+- Nearly nothing left on a phone: 107920620211379 Nordic Battle Hymns (86 % under 80 Hz), 9044404717 Sinister Psyche, 1840777445 Worlds Of Darkness.
+- Wrong shape: 1835295015 Forging The Army 30A (seven beats to the bar, cannot meet the hammer's blows), 140040127657399 Gods Of Olympus (loses its lows at the payoff), 115822982102643 Calm Skies (one plucked guitar in E minor).
+
+### Older keys put right for the films
+
+The films also play keys from the first table, and those had never been measured. Many could not be heard under the music (the hub's plays at about -23 to -28 LUFS), some start with up to 0.3 s of silence, so they came after the picture, and LandingBoom, LaunchThump and Heartbeat were nothing but sub, which a phone's speaker cannot play. All of these play in the game outside the films too. As heard at each key's own volume, before -> now:
+
+| Key | Changed | Loudest 400 ms (LUFS) | On a phone | Within 6 dB of its top after |
+|---|---|---|---|---|
+| Purchase | starts 0.11 s in | -29 -> -29 | -29 -> -29 | 103 -> 1 ms |
+| CoinGain | 2.5 times louder | -43 -> -35 | -43 -> -35 | 0 -> 0 ms |
+| BannerDrop | starts 0.28 s in | -33 -> -33 | -33 -> -33 | 304 -> 1 ms |
+| TimingPerfect | starts 0.28 s in | -28 -> -28 | -28 -> -28 | 273 -> 1 ms |
+| TimingMiss | starts 0.23 s in | -35 -> -35 | -35 -> -35 | 330 -> 24 ms |
+| LaunchThump | a body under it: 1837829309 at volume 0.5 | -28 -> -21 | -54 -> -30 | 6 -> 6 ms |
+| WindLoop | volume 0.4 -> 1 | -44 -> -36 | -51 -> -43 | 0 -> 0 ms |
+| RingChime | 5 times louder | -46 -> -32 | -46 -> -32 | 0 -> 0 ms |
+| RingBody | 2 times louder, starts 0.05 s in | -43 -> -37 | -64 -> -58 | 44 -> 7 ms |
+| PickupChime | starts 0.11 s in | -32 -> -32 | -32 -> -32 | 104 -> 0 ms |
+| PickupBody | 4 times louder | -54 -> -41 | -57 -> -45 | 0 -> 0 ms |
+| CloudShatter | starts 0.05 s in | -20 -> -20 | -20 -> -20 | 116 -> 65 ms |
+| LandingBoom | starts 0.05 s in, a body under it: 9125965053 at volume 1.2 | -36 -> -24 | -65 -> -27 | 102 -> 17 ms |
+| LandingChime | starts 0.75 s in | -33 -> -33 | -33 -> -33 | 861 -> 505 ms |
+| WingFlap | 2.2 times louder, starts 0.03 s in | -45 -> -39 | -46 -> -39 | 41 -> 11 ms |
+| WingFlapBig | 2.2 times louder, starts 0.09 s in | -42 -> -35 | -43 -> -36 | 110 -> 20 ms |
+| WingJet | 2.2 times louder | -41 -> -34 | -41 -> -34 | 277 -> 277 ms |
+| WingCrystal | 2.2 times louder, starts 0.11 s in | -46 -> -39 | -46 -> -39 | 104 -> 0 ms |
+| FallWind | 3 times louder | -36 -> -26 | -38 -> -28 | 0 -> 0 ms |
+| Heartbeat | asset 9113042060 -> 138232461248150 | -40 -> -25 | -66 -> -35 | 81 -> 0 ms |
+| BreathIn | 8 times louder | -51 -> -33 | -51 -> -33 | 1 -> 1 ms |
+| BodyThud | 8 times louder | -47 -> -29 | -55 -> -37 | 0 -> 0 ms |
+| PetGreet | 2.5 times louder | -39 -> -31 | -39 -> -31 | 55 -> 55 ms |
+| WakeChime | 1.6 times louder, starts 0.75 s in | -36 -> -32 | -36 -> -32 | 861 -> 505 ms |
+| RevealPop | starts 0.16 s in | -38 -> -38 | -38 -> -38 | 168 -> 8 ms |
+| EggCrack | starts 0.16 s in | -27 -> -27 | -27 -> -27 | 188 -> 28 ms |
+| Fanfare | pitch 0.94 -> 0.994 | -17 -> -16 | -19 -> -19 | 68 -> 64 ms |
+| ForgeWhoomph | 2 times louder, starts 0.17 s in | -36 -> -30 | -39 -> -33 | 324 -> 98 ms |
+| WingGrow | 3.5 times louder | -43 -> -33 | -43 -> -33 | 848 -> 848 ms |
+| GlideShimmer | 3 times louder | -44 -> -34 | -44 -> -34 | 42 -> 42 ms |
+

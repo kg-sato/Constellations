@@ -1,0 +1,407 @@
+"""How the films' sounds come out, worked out offline from src/shared/AudioConfig.luau and the samples tools/sound_measure.py keeps in
+its cache: every layer at its volume, pitch, start and fades, times its SoundGroup. For balancing without ears.
+    python tools/film_mix.py [Key ...] [--png sheet.png]     each key as heard; no key = every key of AudioConfig.Films
+    python tools/film_mix.py moments [name ...] [--png ...]  the loudest moments (MOMENTS below, also what
+                                                             audio_check.py plays and records in the game)
+    python tools/film_mix.py worlds [name ...] [--png ...]   every pet reveal from start to end, its cues read from
+                                                             src/client/Pets/RevealWorlds, and the hits that do not stand out
+    python tools/film_mix.py ids                             every asset id the films use (feed them to sound_measure.py fetch)
+Columns as in sound_measure.py; a key is measured before the limiter (AudioConfig.Limiter), a moment after it, with how hard it worked."""
+import pathlib
+import re
+import sys
+
+import numpy as np
+from scipy import signal
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import sound_measure as sm  # noqa: E402
+
+# name: (seconds, the hits in it that must land, (second, key, options of PlaySfx) ...), as the films play them (2026-12-21)
+MOMENTS = {
+    # FallFilm: the storm monster in three flashes, its roar
+    "monster": (9, [0.5, 3.6], [(0, "BedStorm"), (0, "CueDread"), (0.05, "RainLoop", {"Volume": 0.4}), (0.5, "HitBraam", {"Volume": 0.8}), (0.55, "HitThunder1", {"Volume": 0.9}),
+                                (1.35, "HitThunder2", {"Volume": 0.8}), (1.4, "MonsterGrowl", {"Volume": 0.8}), (1.75, "PetYelp", {"Volume": 0.3}), (1.8, "RiserShort", {"Volume": 0.6, "Land": 1.2}),
+                                (2.2, "HitBraam", {"Pitch": 0.92}), (2.22, "HitThunder1", {"Pitch": 0.9}), (2.75, "MonsterBreath", {"Volume": 0.9}),
+                                (3.6, "MonsterRoar"), (3.6, "HitBoom", {"Volume": 0.8}), (3.9, "FeatherFlutter"), (3.95, "WhooshBig", {"Volume": 0.8})]),
+    # FallFilm: the held breath, the blow, the crash
+    "crash": (9, [1.84, 5.7], [(0, "BedStorm"), (0, "Hush", {"For": 1.5, "To": 0.04}), (0.06, "Heartbeat"), (0.24, "Heartbeat"), (1.5, "TimeResume", {"Volume": 0.8}),
+                               (1.62, "WhooshFast", {"Volume": 0.8, "Pitch": 0.8}), (1.64, "PetYelp", {"Volume": 0.5, "Pitch": 1.1}), (1.84, "HitBoom"), (1.84, "Whack", {"Volume": 0.9}),
+                               (1.86, "FeatherFlutter", {"Volume": 0.8}), (1.9, "CloudCrackle", {"Volume": 0.6}), (4.5, "WhooshBig", {"Volume": 0.9, "Land": 1.2}), (5.7, "HitCrater"),
+                               (5.7, "LandingBoom", {"Volume": 0.6}), (5.82, "RockDebris", {"Volume": 0.8}), (6, "WhooshBig", {"Volume": 0.6})]),
+    # RevealRamp: the last knock of a rare storm cloud
+    "knock": (8, [5.0], [(0, "BedStorm"), (0, "RainLoop"), (0, "CueDread", {"Volume": 0.9, "FadeIn": 1.2}), (1, "RiserLong", {"Volume": 0.95, "Land": 4}), (5, "LaunchThump", {"Volume": 0.62, "Pitch": 0.8}),
+                         (5, "CrystalRing", {"Volume": 0.55}), (5, "HitSub", {"Pitch": 0.92}), (5, "HitBoom", {"Volume": 0.9, "Pitch": 0.96}), (5, "HitBraam", {"Volume": 0.9}),
+                         (5.05, "HitThunder1", {"Volume": 0.9, "Pitch": 0.95}), (5.12, "RockDebris", {"Volume": 0.7})]),
+    # RevealWorlds/Cosmic: the star bursts
+    "nova": (9, [1.4, 2.6], [(0, "BedVoid"), (0, "CueLegendary", {"Land": 2.64}), (0, "RiserReverse"), (1.05, "TimeStop", {"Volume": 0.5}), (1.4, "HitBoom"), (1.44, "ChoirHit"), (2.6, "HitBraam"), (3.44, "HitMagic"),
+                             (4.6, "PetJoy")]),
+    # RevealWorlds/Secret: the sky breaks
+    "glass": (11, [3.5], [(0, "BedStorm"), (0, "HitThunder1"), (0.95, "HitThunder2"), (1.5, "TimeStop", {"Volume": 1.4}), (3, "BedVoid"), (3.5, "HitGlass", {"Volume": 0.6, "Pitch": 0.6}),
+                          (4.05, "HitGlass", {"Pitch": 0.8}), (4.5, "HitGlass", {"Volume": 1.2, "Pitch": 0.65}), (4.95, "HitGlass", {"Volume": 1.3, "Pitch": 0.5}), (5.6, "HitBraam"),
+                          (6.1, "WhooshBig", {"Pitch": 0.6}), (6.6, "HitCrater"), (7.1, "HitGlass", {"Volume": 1.4, "Pitch": 0.45}), (8.2, "SpiritCall")]),
+    # SetsForge: the three blows, the wings on his back
+    "forge": (10, [3.0, 4.8], [(0, "BedForge"), (0, "CueForge", {"Land": 3}), (0.6, "ChainRattle"), (2.45, "WhooshLow", {"Land": 0.55}), (3, "HitMetal"), (3, "HitSub"), (3.04, "RockDebris", {"Volume": 0.5}),
+                               (3.35, "WhooshLow", {"Land": 0.55}), (3.9, "HitMetal", {"Pitch": 0.94}), (3.9, "HitSub"), (3.94, "RockDebris", {"Volume": 0.5}), (4.25, "WhooshLow", {"Land": 0.55}),
+                               (4.8, "HitMetal", {"Pitch": 0.88}), (4.8, "HitSub"), (4.8, "HitBoom"), (4.84, "RockDebris", {"Volume": 0.5}), (7.2, "WingSlam"), (7.2, "HitBoom", {"Volume": 0.6}),
+                               (7.65, "WingUnfurl"), (7.65, "ChoirSwell")]),
+    # SetsFusion: three comets into one
+    "fusion": (10, [6.0], [(0, "BedStorm"), (0, "CueFusion", {"Land": 6}), (1, "RiserLong", {"Land": 4}), (1.5, "TornadoLoop", {"FadeIn": 0.4, "For": 3.2}), (3.5, "RiserShort", {"Volume": 0.6, "Land": 1.5}),
+                           (5, "Hush", {"For": 1, "To": 0.04}), (5.15, "Heartbeat", {"Volume": 0.6}), (6, "HitBoom"), (6, "HitMagic"), (6, "ChoirHit"), (6.03, "HitThunder1", {"Volume": 0.7}),
+                           (6.8, "WingFlapBig"), (6.85, "PetJoy")]),
+    # SetsGift: it lands like a meteor, strains at its ribbon, opens
+    "gift": (10, [4.6, 6.2], [(0, "BedSky"), (0, "CueGift", {"Land": 6.2}), (3.3, "HitSub", {"Volume": 0.5}), (3.7, "GiftFall", {"Land": 0.9}), (4.6, "HitCrater"), (4.6, "HitBoom"), (4.65, "RockDebris", {"Volume": 0.6}),
+                              (4.9, "ClothRush", {"Volume": 0.5}), (4.98, "Hush", {"For": 0.75, "To": 0.05}), (5.1, "FeatherFlutter", {"Volume": 0.6}), (5.75, "RibbonUnwrap"),
+                              (5.75, "RiserReverse", {"Land": 0.45, "Volume": 0.6}), (6.2, "HitBoom"), (6.2, "HitMagic"), (6.2, "ChoirHit"), (7.5, "LandingBoom", {"Volume": 0.6})]),
+    # RevealWorlds/Divine: the sun opens
+    "sun": (10, [6.12], [(0, "BedTemple"), (0, "CueEpic", {"Land": 6.15}), (3.4, "RiserReverse", {"Land": 2.72}), (3.4, "SparkleRise", {"Volume": 0.5}), (5.12, "FireWings"), (6.12, "HitBoom"), (6.12, "HitBraam"),
+                         (6.7, "HitCrater", {"Volume": 0.6}), (8.5, "PetJoy")]),
+    # TakeoffFilm and HomecomingFilm, the long ones: every run plays them, the short ones after the first time
+    "takeoff": (7, [2.1], [(0.02, "WingUnfurl", {"Volume": 0.9}), (0.02, "RiserLong", {"Volume": 0.7, "Land": 2.1}), (0.1, "WhooshLow"), (0.4, "RockDebris", {"Volume": 0.45}), (1.05, "BreathIn"),
+                           (1.4, "Hush", {"For": 0.7, "To": 0.05}), (2.1, "LaunchThump"), (2.1, "LaunchWhoosh"), (2.1, "HitSub"), (2.1, "HitBoom", {"Volume": 0.8}), (2.1, "WingSlam"), (2.13, "RockDebris"),
+                           (2.82, "CloudShatter"), (2.82, "WhooshBig"), (2.82, "ChoirHit"), (3.3, "WhooshBy"), (3.35, "FeatherFlutter", {"Volume": 0.6})]),
+    "home": (7, [3.5], [(0, "CueHome", {"FadeIn": 0.3}), (0.02, "GlideWind", {"For": 2.4, "FadeOut": 0.4}), (0.36, "WhooshBig"), (0.5, "WhooshBy"), (1, "PetJoy", {"Volume": 0.5}), (1.6, "WingFlapBig", {"Volume": 0.6}),
+                        (2.59, "WhooshFast"), (2.78, "Hush", {"For": 0.66, "To": 0.08}), (3.5, "LandingBoom"), (3.5, "HitCrater"), (3.5, "HitSub"), (3.5, "RockDebris", {"Volume": 0.5}),
+                        (3.62, "BodyThud", {"Volume": 0.4}), (3.95, "CrowdPets", {"Volume": 0.6}), (4.35, "CoinGain", {"Volume": 0.5})]),
+    # Flight/EventArrival: the sky events, no film is running then
+    "solar": (7, [2.3], [(0, "RiserReverse", {"Land": 2.3}), (0.75, "HitSub", {"Volume": 0.5}), (1.45, "HitSub", {"Volume": 0.8}), (2.3, "EventStart"), (2.3, "HitBoom"), (2.3, "ChoirHit", {"Volume": 0.8}),
+                         (3.35, "FireWings", {"Volume": 0.9})]),
+    "storm": (12, [3.4], [(0, "StormGust"), (0, "RiserLong", {"Land": 2.6, "Volume": 0.7}), (1.2, "HitThunder1", {"Volume": 0.45, "Pitch": 0.85}), (2, "HitThunder1", {"Volume": 0.8}), (2.65, "Hush", {"For": 1.2}),
+                          (3.4, "EventStart"), (3.4, "HitThunder2"), (3.4, "HitBraam", {"Volume": 0.7}), (4.5, "WhooshBig"), (4.7, "RainLoop", {"For": 7, "FadeOut": 2, "Volume": 0.6})]),
+    "eclipse": (9, [3.7], [(0, "RiserLong", {"Land": 3.7, "Volume": 0.8}), (3.1, "CrystalRing", {"Volume": 0.9}), (3.1, "Hush", {"For": 0.9}), (3.7, "EventStart"), (3.7, "HitSub"), (3.7, "BellToll"),
+                           (3.7, "ChoirSwell", {"Volume": 0.8}), (4.75, "WhooshLow")]),
+}
+SKY = {"solar", "storm", "eclipse"}  # the moments that play while no film runs
+CONFIG = pathlib.Path(__file__).resolve().parents[1] / "src" / "shared" / "AudioConfig.luau"
+WORLDS = CONFIG.parents[1] / "client" / "Pets" / "RevealWorlds"
+SR = 44100
+FULL_HIT = 0.4  # as in AudioController: a hit played softer than this neither ends a held breath nor ducks the music
+
+
+def table(text, at):
+    """Reads the Luau table that starts at text[at] == '{': (a dict with 1, 2 .. for the unnamed entries, index after it)"""
+    token = re.compile(r'\s*(?:--[^\n]*\n\s*)*(?:([A-Za-z_]\w*)\s*=\s*)?')
+    value = re.compile(r'id\("(\d+)"\)|"([^"]*)"|(-?\d+(?:\.\d+)?)|(true|false|nil)|([A-Za-z_]\w*)')
+    out, n, i = {}, 0, at + 1
+    while True:
+        i = re.compile(r'(?:\s|,|--[^\n]*\n)*').match(text, i).end()
+        if text[i] == "}":
+            return out, i + 1
+        m = token.match(text, i)
+        key, i = m.group(1), m.end()
+        if key is None:
+            n += 1
+            key = n
+        if text[i] == "{":
+            out[key], i = table(text, i)
+            continue
+        v = value.match(text, i)
+        assert v, text[i:i + 60]
+        out[key] = v.group(1) or v.group(2) if v.group(3) is None and v.group(4) is None else float(v.group(3)) if v.group(3) else v.group(4) == "true"
+        if v.group(5):
+            out[key] = v.group(5)
+        i = v.end()
+
+
+def config():
+    text = CONFIG.read_text(encoding="utf-8")
+    pick = lambda name: table(text, text.index("{", text.index("AudioConfig." + name + " = ")))[0]
+    return pick("Films"), pick("Groups")
+
+
+def every():
+    """Every key the game has, the ones from before the films too"""
+    text = CONFIG.read_text(encoding="utf-8")
+    return {**table(text, text.index("{", text.index("AudioConfig.Sounds = ")))[0], **config()[0]}
+
+
+def parts(d):
+    return [d, *(d.get("Layers") or {}).values()]
+
+
+def play(aid, volume, pitch=1.0, start=0.0, last=None, fade_in=0.0, fade_out=0.05):
+    """One voice as the game starts it"""
+    y, sr, _ = sm.load(aid)
+    y = y[int(start * sr):]
+    n = int(len(y) / sr / pitch * SR)
+    if last:
+        n = min(n, int(last * SR))
+    pos = np.arange(n) * pitch * sr / SR
+    out = np.interp(pos, np.arange(len(y)), y) * volume
+    fade_in = fade_in or (0.015 if start > 0 else 0)
+    if fade_in:
+        k = min(int(fade_in * SR), n)
+        out[:k] *= np.sin(0.5 * np.pi * np.linspace(0, 1, k))
+    if last and fade_out:
+        k = min(int(fade_out * SR), n)
+        out[n - k:] *= np.cos(0.5 * np.pi * np.linspace(0, 1, k))
+    return out
+
+
+def heard(d, groups, limit=30.0, speed=1.0):
+    """A whole key as it comes out of the speakers with the Settings sliders at their default (speed = PlaySfx's Pitch)"""
+    g = groups["Over" if d.get("Over") else d["Group"]] * d.get("Gain", 1)
+    voices = []
+    for p in parts(d):
+        last = p.get("For")
+        if d.get("Group") in ("Bed", "Cue") or d.get("Looped"):
+            last = min(last or limit, limit)
+        y = play(p["Id"], p.get("Volume", 1) * g, p.get("Pitch", 1) * speed, p.get("From", 0), last, p.get("FadeIn", 0), p.get("FadeOut", 0.05))
+        voices.append((int(p.get("Wait", 0) * SR), y))
+    out = np.zeros(max(a + len(y) for a, y in voices))
+    for a, y in voices:
+        out[a:a + len(y)] += y
+    return out
+
+
+def moment(name, only=None):
+    """One of MOMENTS worked out offline, with the held breath and the step back under a hit; only = what starts with the hit at that second, alone"""
+    films, groups = config()
+    keys = every()
+    seconds, _, given = MOMENTS[name]
+    n = int(seconds * SR)
+    text = CONFIG.read_text(encoding="utf-8")
+    duck = table(text, text.index("{", text.index("AudioConfig.HitDuck = ")))[0]
+    cues = []  # (second, key, its row, how loud, how fast)
+    for at, key, *rest in given:
+        d, o = keys.get(key, {}), rest[0] if rest else {}
+        loud, speed = o.get("Volume", 1), o.get("Pitch", o.get("Speed", 1))
+        if key not in films and key != "Hush":  # an older key's call gives volume and pitch outright, and its Pair comes with it
+            loud = o["Volume"] / d["Volume"] if "Volume" in o else 1
+            speed = o["Pitch"] / d.get("Pitch", 1) if "Pitch" in o else 1
+            if d.get("Pair"):
+                cues.append((at, d["Pair"], keys[d["Pair"]], loud, 1, {}))
+        cues.append((at, key, d, loud, speed, o))
+    hits = [at for at, _, d, loud, *_ in cues if d.get("Break") and loud >= FULL_HIT]
+    for group, cross in (("Bed", 1.2), ("Cue", 0.8)):  # one at a time: the next one ends it
+        row = sorted((c for c in cues if c[2].get("Group") == group), key=lambda c: c[0])
+        for now, then in zip(row, row[1:]):
+            cues[cues.index(now)] = (*now[:5], {**now[5], "For": then[0] - now[0] + cross, "FadeOut": cross})
+    t = np.arange(n) / SR
+    under, breath = np.ones(n), np.ones(n)
+    for at in hits:
+        back = np.clip((t - at - duck["Hold"]) / duck["Release"], 0, 1)
+        under = np.minimum(under, np.where(t < at, 1, 10 ** (duck["Db"] / 20) + (1 - 10 ** (duck["Db"] / 20)) * back))
+    for at, key, *_, o in cues:
+        if key == "Hush":
+            end = min([at + o.get("For", 1), *(h for h in hits if h > at)])
+            breath[(t >= at) & (t < end)] = o.get("To", 0.03)
+    out = np.zeros(n)
+    for at, key, d, loud, speed, o in cues:
+        if not d.get("Id") or (only is not None and (d["Group"] in ("Cue", "Bed") or abs(at - only) > 0.12)):
+            continue
+        if "Land" in o:
+            at += o["Land"] - d["Hit"] / speed
+            lead = min(max(o["Land"] - d["Hit"] / speed, 0), d.get("Lead", 0))
+            at -= lead
+            d = {**d, "From": d.get("From", 0) - lead * speed * d.get("Pitch", 1)}
+        y = heard({**d, **{k: o[k] for k in ("For", "FadeIn", "FadeOut") if k in o}}, groups, seconds, speed) * loud
+        i = int(at * SR)
+        y = y[max(0, -i):]
+        i = max(0, i)
+        m = min(len(y), n - i)
+        if m <= 0:
+            continue
+        y = y[:m] * (1 if d.get("Over") or o.get("Over") else breath[i:i + m])
+        out[i:i + m] += y * (under[i:i + m] if d["Group"] in ("Cue", "Bed", "Music", "Ambience") else 1)
+    return out
+
+
+def world(name):
+    """A pet's reveal (RevealWorlds/<name>.luau, the whole film) as a row of MOMENTS, every cue at the real second it falls on.
+    shortcut: reads the cue tables as text, so what a cue works out from other variables is left out and named; the game knows better."""
+    text = (WORLDS / f"{name}.luau").read_text(encoding="utf-8")
+
+    def end(i):
+        depth = 0
+        for j in range(i, len(text)):
+            depth += (text[j] == "{") - (text[j] == "}")
+            if not depth:
+                return j + 1
+
+    first = text.index("Kit.Plan({") + 9
+    length, shot = 0.0, {}
+    for s in table(text, first)[0].values():
+        shot[s[1]] = length
+        length += s[2]
+    slow = re.search(r"\bSlow = \{", text)
+    slows = sorted((shot[s[1]] + s[2], s) for s in table(text, slow.end() - 1)[0].values()) if slow else []
+    clock, real, since = 0.0, [], None  # Film.luau's clock: real[i] = the film's second after i / 60 s
+    while clock < length:
+        speed = 1.0
+        if slows and clock >= slows[0][0]:
+            s = slows[0][1]
+            since = len(real) / 60 if since is None else since
+            t, up, down = len(real) / 60 - since, s.get("In", 0.12), s.get("Out", 0.2)
+            speed = 1 + (s["Speed"] - 1) * min(t / up, 1, max(1 - (t - up - s["For"]) / down, 0))
+            if t >= up + s["For"] + down:
+                slows, since = slows[1:], None
+        clock += speed / 60
+        real.append(clock)
+    when = lambda t: float(np.searchsorted(real, t)) / 60
+
+    fixed = {k: float(v) for k, v in re.findall(r"^local (\w+) = ([\d.]+)\b(?! *[-+*/])", text, re.M)}
+
+    def number(expr, known):
+        expr = re.sub(r"\bif .+? then .+? else ", "", re.sub(r"\bAT\.(\w+)", lambda m: str(shot[m.group(1)]), expr))  # a computer's film
+        return float(eval(expr, {"__builtins__": {}}, {**fixed, **known}))  # our own source, digits and loop counters
+
+    def loop(i):
+        """The values of the counters of the loop that text[i] stands in"""
+        line = text[text.rfind("\n", 0, i) + 1:i]
+        for m in reversed(list(re.finditer(r"\n(\t*)for (\w+)(?:, (\w+))? (?:= ([^,\n]+), ([^,\n]+?)|in (\w+|\{[\d., ]+\})) do\b", text[:i]))):
+            if len(m.group(1)) < len(line) - len(line.lstrip("\t")):
+                if m.group(4):
+                    return [{m.group(2): k} for k in range(int(number(m.group(4), {})), int(number(m.group(5), {})) + 1)]
+                at = m.start(6) if m.group(6)[0] == "{" else re.search(rf"local {m.group(6)} = \{{", text).end() - 1
+                return [{m.group(2): k, m.group(3): v} for k, v in table(text, at)[0].items()]
+        return [{}]
+
+    cues, left = [], []
+    for m in re.finditer(r'\{ "(\w+)", ([^,{}"]+), ', text):
+        if m.group(1) not in shot or m.start() < end(first) or slow and slow.start() < m.start() < end(slow.end() - 1):
+            continue
+        body = text[m.start():end(m.start())]
+        if 'Only = "Short"' in body:
+            continue
+        sounds = [(k, o or "") for k, o in re.findall(r'\bSfx = [^"{}]*"(\w+)"(?:[^{}]*?Opts = (\{[^{}]*\}))?', body)] + re.findall(r'env\.Sfx\("(\w+)"(?:, (\{[^{}]*\}))?', body)
+        if not sounds:
+            continue
+        if any(not re.fullmatch(r"[\d .+*/()-]|AT\.\w+", x) for x in re.findall(r"AT\.\w+|[A-Za-z_]\w*|.", m.group(2))):
+            try:
+                rounds = loop(m.start())
+            except Exception:
+                rounds = [{}]
+        else:
+            rounds = [{}]
+        land = re.search(r'\bLand = \{ "(\w+)", ([\d.]+) \}', body)
+        for known in rounds:
+            try:
+                at = shot[m.group(1)] + number(m.group(2), known)
+            except Exception:
+                left.append(f"{m.group(1)} {m.group(2)} {sounds[0][0]}")
+                break
+            for key, given in sounds:
+                o = {}
+                for k, v in re.findall(r"(\w+) = ([^,{}]+)", given):
+                    try:
+                        o[k] = v.strip() == "true" or number(v, known)
+                    except Exception:
+                        pass
+                if land and key == sounds[0][0]:
+                    o["Land"] = max(when(shot[land.group(1)] + float(land.group(2))) - when(at), 0)
+                cues.append((when(at), key, o))
+                if "Gap = true" in body and key == sounds[0][0]:  # RareWorldKit's blink of silence before the blow
+                    cues.append((when(at) - 0.15, "Hush", {"For": 0.4, "To": 0.06}))
+    for word, at in (("Bed", 0.02), ("Music", 0.04)):
+        m = re.search(rf'\b{word} = (?:"(\w+)"|\{{ "(\w+)", "(\w+)", ([\d.]+) \}})', text[end(first):])
+        if m:
+            cues.append((at, m.group(1) or m.group(2), {"Land": when(shot[m.group(3)] + float(m.group(4)))} if m.group(2) else {}))
+    cues.sort(key=lambda c: c[0])
+    for i, (at, key, o) in enumerate(cues):  # a loop that is stopped
+        if o.get("Stop"):
+            for j in reversed(range(i)):
+                if cues[j][1] == key:
+                    cues[j] = (*cues[j][:2], {**cues[j][2], "For": at - cues[j][0] + 0.4, "FadeOut": 0.4})
+                    break
+    cues = [c for c in cues if not c[2].get("Stop")]
+    films, hits = config()[0], []
+    for at, key, o in cues:
+        if films.get(key, {}).get("Break") and o.get("Volume", 1) >= FULL_HIT and all(abs(at - h) > 0.12 for h in hits):
+            hits.append(round(at, 2))
+    return (len(real) / 60 + 1.5, hits, cues), left
+
+
+def lands(name, t, whole=None):
+    """How far the hit at second t is over everything else that sounds in its first 400 ms: (dB, dB on a phone's speaker)"""
+    hit = moment(name, t)
+    rest, a = (moment(name) if whole is None else whole) - hit, int(t * SR)
+    phone = signal.butter(4, 250, "high", fs=SR, output="sos")
+    return tuple(float(sm.loudness(f(hit)[a:a + int(0.4 * SR)], SR)[0] - sm.loudness(f(rest)[a:a + int(0.4 * SR)], SR)[0])
+                 for f in (lambda y: y, lambda y: signal.sosfilt(phone, y)))
+
+
+def limiter():
+    text = CONFIG.read_text(encoding="utf-8")
+    return table(text, text.index("{", text.index("AudioConfig.Limiter = ")))[0]
+
+
+def limited(y, lim=None):
+    """y through the Master group's compressor, roughly: (the result, by how many dB it was turned down at every sample)"""
+    lim = lim or limiter()
+    up, down = (np.exp(-1 / (lim[k] * SR)) for k in ("Attack", "Release"))
+    over = np.maximum(sm.db(np.abs(y) + 1e-9) - lim["Threshold"], 0) * (1 - 1 / lim["Ratio"])
+    cut, g = np.empty(len(y)), 0.0
+    for i, want in enumerate(over.tolist()):
+        k = up if want > g else down
+        g = want + (g - want) * k
+        cut[i] = g
+    return y * 10 ** (-cut / 20), cut
+
+
+def contrast(loud, t):
+    """How far a hit at second t stands out: (dB over the 400 ms before it, its own loudest 400 ms in LUFS)"""
+    k = int(round(t / 0.05))
+    at = float(loud[max(0, k - 1):k + 10].max())
+    return at - float(loud[max(0, k - 9)]), at
+
+
+def lag(want, got):
+    """Seconds by which a recording is behind the offline mix of the same moment"""
+    a, b = (sm.envelope(y, SR, 20, 5)[1] for y in (want, got))
+    a, b = np.log10(a + 1e-3), np.log10(b + 1e-3)
+    c = signal.correlate(b - b.mean(), a - a.mean(), "full")
+    return float((np.argmax(c) - (len(a) - 1)) * 0.005)
+
+
+def main(a):
+    films, groups = config()
+    if a[:1] == ["ids"]:
+        return print(" ".join(dict.fromkeys(p["Id"] for d in films.values() for p in parts(d) if p.get("Id"))))
+    png = a[a.index("--png") + 1] if "--png" in a else None
+    names = [x for x in a if x not in ("--png", png)]
+    if names[:1] == ["moments"]:
+        pics = []
+        for name in names[1:] or MOMENTS:
+            y, cut = limited(moment(name))
+            loud = sm.loudness(y, SR)
+            print(f"{name:9} peak {sm.db(np.abs(y).max()):5.1f} dBFS at {np.abs(y).argmax() / SR:.2f} s, loudest {loud.max():.1f} LUFS | limiter {cut.max():.1f} dB at most, over 3 dB for {np.mean(cut > 3) * len(y) / SR:.2f} s")
+            for t in MOMENTS[name][1]:
+                print("          hit at %g s: %.1f LUFS, %+.1f dB over the 400 ms before it; %+.1f dB over the rest of the mix, %+.1f on a phone" % (t, contrast(loud, t)[1], contrast(loud, t)[0], *lands(name, t)))
+            pics.append((name, y, SR))
+        return sm.sheet(pics, png, cols=2) if png else None
+    if names[:1] == ["worlds"]:
+        pics = []
+        for name in names[1:] or sorted(p.stem for p in WORLDS.glob("*.luau") if "Kit.Plan({\n" in p.read_text(encoding="utf-8")):
+            MOMENTS[name], left = world(name)
+            whole = moment(name)
+            y, cut = limited(whole)
+            loud, found = sm.loudness(y, SR), {t: lands(name, t, whole) for t in MOMENTS[name][1]}
+            print(f"{name:10} {len(y) / SR - 1.5:4.1f} s, {len(MOMENTS[name][2])} sounds, peak {sm.db(np.abs(y).max()):5.1f} dBFS at {np.abs(y).argmax() / SR:.2f} s, loudest {loud.max():.1f} LUFS, middle {np.median(loud):.1f} | "
+                  f"limiter {cut.max():.1f} dB at most, over 6 dB for {np.mean(cut > 6) * len(y) / SR:.2f} s | {len(found)} hits, {sum(v[0] >= 2 for v in found.values())} at least 2 dB over the rest")
+            for t, v in found.items():
+                if v[0] < 2:
+                    print(f"           {t:5.2f} s {v[0]:+.1f} dB, {v[1]:+.1f} on a phone: " + ", ".join(f"{k} {o.get('Volume', 1):g}" for at, k, o in MOMENTS[name][2] if abs(at - t) < 0.12))
+            if left:
+                print("           left out: " + "; ".join(left))
+            pics.append((name, y, SR))
+        return sm.sheet(pics, png, cols=2) if png else None
+    pics = []
+    for key in names or films:
+        d = films[key]
+        if not d.get("Id"):
+            print(f"{key[:34]:34} no asset")
+            continue
+        try:
+            y = heard(d, groups)
+        except FileNotFoundError as e:
+            print(f"{key[:34]:34} not in the cache: {pathlib.Path(e.filename).stem}")
+            continue
+        print(sm.line(key, sm.measure(y, SR)) + (f" Hit {d['Hit']:.2f}" if d.get("Hit") else ""))
+        pics.append((key, y, SR))
+    if png and pics:
+        sm.sheet(pics, png, cols=4)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
