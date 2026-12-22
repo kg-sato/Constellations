@@ -60,7 +60,7 @@ qa/reveal_worlds/
 qa/bg_first/
 qa/wings_v6/
 
-# review media stays on this PC: only code and game assets go to GitHub (owner, 2026-12-22). Pictures already tracked stay tracked.
+# review media stays on this PC (owner, 2026-12-22: "push only the code to main, no clips"). Pictures already tracked stay tracked.
 *.mp4
 *.webm
 *.mov
