@@ -1,0 +1,80 @@
+{
+ "world": "Sacred",
+ "pieces": [
+  {
+   "name": "FeatherLong",
+   "kind": "part",
+   "tris": 374,
+   "size": [
+    40.0,
+    200.0,
+    10.0
+   ],
+   "pivot": [
+    0.0,
+    100.0,
+    0.0
+   ]
+  },
+  {
+   "name": "FeatherShort",
+   "kind": "part",
+   "tris": 224,
+   "size": [
+    45.0,
+    105.0,
+    15.0
+   ],
+   "pivot": [
+    2.5,
+    52.5,
+    2.5
+   ]
+  },
+  {
+   "name": "Bell",
+   "kind": "part",
+   "tris": 5372,
+   "size": [
+    120.0,
+    120.0,
+    120.0
+   ],
+   "pivot": [
+    0.0,
+    54.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Clapper",
+   "kind": "part",
+   "tris": 272,
+   "size": [
+    18.0,
+    105.0,
+    18.0
+   ],
+   "pivot": [
+    0.0,
+    53.5,
+    0.0
+   ]
+  },
+  {
+   "name": "Rose",
+   "kind": "part",
+   "tris": 6312,
+   "size": [
+    270.0,
+    270.0,
+    30.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}

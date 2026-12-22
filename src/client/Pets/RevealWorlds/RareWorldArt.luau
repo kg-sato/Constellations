@@ -5,7 +5,7 @@ return {
 	Sky = {
 		Dawn = { "rbxassetid://76114350055832", "rbxassetid://109872898016946", "rbxassetid://113001397674192", "rbxassetid://112574540140352", "rbxassetid://122022389631439", "rbxassetid://84685034560388" },
 		Deep = { "rbxassetid://126343357058952", "rbxassetid://80453728385320", "rbxassetid://133119666700673", "rbxassetid://70796702358831", "rbxassetid://122828678357904", "rbxassetid://95905827581024" },
-		Hours = { "rbxassetid://120733311638957", "rbxassetid://134711574437879", "rbxassetid://80560442405673", "rbxassetid://77037018306005", "rbxassetid://89031361782504", "rbxassetid://82822122661985" },
+		Hours = { "rbxassetid://112029759190959", "rbxassetid://126041475106111", "rbxassetid://113471723999074", "rbxassetid://112032849336089", "rbxassetid://99789312162939", "rbxassetid://132594383703547" },
 		Night = { "rbxassetid://128541282298531", "rbxassetid://70890326594140", "rbxassetid://86246918136617", "rbxassetid://123959153631867", "rbxassetid://88568880283904", "rbxassetid://93624236130952" },
 		Prism = { "rbxassetid://82198175881796", "rbxassetid://133021410585818", "rbxassetid://103213180868528", "rbxassetid://137176973317201", "rbxassetid://89087809105992", "rbxassetid://86106258791819" },
 		Solar = { "rbxassetid://110544030402377", "rbxassetid://83159794778473", "rbxassetid://92988607376243", "rbxassetid://70875866442396", "rbxassetid://120943099763877", "rbxassetid://71420575317518" },
@@ -13,7 +13,7 @@ return {
 		Void = { "rbxassetid://71071540452863", "rbxassetid://113563484707522", "rbxassetid://73251160667786", "rbxassetid://126238713694434", "rbxassetid://81624986915567", "rbxassetid://127104961672198" },
 	},
 	Picture = {
-		Aurora = "rbxassetid://73988275487269",
+		Aurora = "rbxassetid://117190826396551",
 		Cracks = "rbxassetid://112097143822557",
 		EdgeCelestial = "rbxassetid://136001808130087",
 		EdgeCosmic = "rbxassetid://118743799637255",
@@ -24,7 +24,8 @@ return {
 		EdgeSupreme = "rbxassetid://100840546615764",
 		Galaxy = "rbxassetid://123254134259297",
 		RoseGlass = "rbxassetid://74933806916674",
-		StormPane = "rbxassetid://97673966853211",
+		StormPaneL = "rbxassetid://104815217376198",
+		StormPaneR = "rbxassetid://79208584162149",
 		SunSign = "rbxassetid://73722274503070",
 	},
 }

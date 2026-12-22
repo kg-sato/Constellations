@@ -14,11 +14,11 @@
 --     Shake = { m, s }, Do = fn,
 --     Act = { pose, seconds, add }, Gaze = point | fn | false, Light = { values, seconds }, Sky = name, Flash = { color, k },
 --     Only = "Whole" | "Short", Loose = true (a Do that a skip may lose), Ahead = 0.1 (seconds before its moment: a new sky shows
---     5 to 10 frames after it is asked for, so one that comes with a cut goes ahead of it, or behind something that hides it)
+--     5 to 18 frames after it is asked for, so one that comes with a cut goes ahead of it, or behind something that hides it)
 --     Bed = the sound under it all, Music = { "CueWonder", "open", 1.25 } the film's music, its payoff on that second
 --     Cards = the shot on which the name appears; the odds and the size follow 1.6 s and 3.65 s later
---     A lens over the scene leans 6 degrees or more: straight down, Film adds a shot's Roll to itself every frame and the
---     picture spins several times a second (measured on the films of 2026-12-22; no still shows it)
+--     Faces = true: the face goes with every pose (awe, wince, laugh, else calm). Without it the copy of the player keeps the eyes
+--     it was made with, and those are shut when he blinked in that moment
 --   PLAN:Now(film, short, dt) -> w, shot, u    the whole-film second to pose the world for, the running shot, how far it is;
 --                                                 after the film w runs on, so the last picture keeps moving
 --
@@ -112,6 +112,14 @@ end
 
 local Plan = {}
 Plan.__index = Plan
+
+-- the face that goes with a pose
+local MOOD: { [any]: string } = {
+	gasp = "awe", awe = "awe", lookBack = "awe", lookBackGust = "awe", reach = "awe", reachOut = "awe", reachUp = "awe", touch = "awe", peek = "awe", leanIn = "awe", flail = "awe", lifted = "awe",
+	kneel = "awe", shade = "awe",
+	gustHit = "wince", flinch = "wince", shield = "wince", brace = "wince", brace2 = "wince", crouchPad = "wince",
+	greetLow = "laugh", greetHigh = "laugh", coo = "laugh", laugh = "laugh", fistPump = "laugh", proud = "laugh",
+}
 
 function Kit.Plan(shots: { any }): any
 	local self = setmetatable({ List = shots, At = {}, AtShort = {}, Len = {}, LenShort = {}, Length = 0, Short = 0 }, Plan)
@@ -234,6 +242,9 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 				end
 				if c.Act then
 					env.Act(c.Act[1], c.Act[2], c.Act[3])
+					if o.Faces then
+						env.Face(MOOD[c.Act[1]] or "calm")
+					end
 				end
 				if c.Gaze ~= nil then
 					env.Gaze(c.Gaze or nil)
@@ -582,6 +593,13 @@ function Set.Rate(self: any, stream: any, rate: number)
 	end
 end
 
+-- at a cut to a close-up: nothing that was flying about before hangs right in front of the lens
+function Set.Clear(self: any)
+	for _, e in self.Emitters do
+		e:Clear()
+	end
+end
+
 -- particles run on the film's clock too: slow motion slows them, a stopped second holds them in the air
 function Set.Clock(self: any, speed: number)
 	local s = math.clamp(math.floor(speed * 20 + 0.5) / 20, 0, 1)
@@ -695,7 +713,8 @@ local function steps(root: boolean, reach: boolean): { NumberSequence }
 	return STEPS[key]
 end
 
--- a ribbon of light through four set points. o = { Picture | Texture, Width, WidthEnd, Color, Bright, Tiles, Speed, Flat (lies
+-- a ribbon of light through four set points. o = { Picture | Texture, Width, WidthEnd, Color, Bright, Glow (1 = it only adds
+-- light, which turns white before anything bright; less = it covers what is behind it and keeps its colours), Tiles, Speed, Flat (lies
 -- like a road; otherwise it stands like a curtain), Face (turns to the lens), Root and Reach (see steps above), Segments, Far }
 -- The engine runs a Beam's picture down its length (the picture's top at the first point, its left edge at the attachments' +Y)
 -- and makes the ribbon as wide as that Y axis points, so pictures for ribbons are painted lying on their side.
@@ -717,7 +736,7 @@ function Set.Ribbon(self: any, a: Vector3, b: Vector3, c: Vector3, d: Vector3, o
 	beam.Width0, beam.Width1 = o.Width, o.WidthEnd or o.Width
 	beam.Texture = if o.Picture then Art.Picture[o.Picture] or "" else o.Texture or ""
 	beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Stretch, o.Tiles or 1, o.Speed or 0
-	beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, o.Bright or 1.6
+	beam.LightEmission, beam.LightInfluence, beam.Brightness = o.Glow or 1, 0, o.Bright or 1.6
 	beam.Color = o.Color or ColorSequence.new(Color3.new(1, 1, 1))
 	beam.Segments = o.Segments or 40
 	beam.FaceCamera = o.Face == true
@@ -916,6 +935,22 @@ function Kit.Hero(env: any, yaw: number, pitch: number, mm: number, share: numbe
 	return Vector3.new(cam.X, math.max(cam.Y, 0.5), cam.Z), look
 end
 
+-- a hero shot with a move of its own: `path(w)` = yaw, pitch and share as Kit.Hero takes them at that second of the whole film, and how
+-- far above its place the lens looks. `now` = the world's second; a calm film stands where the path is at `rest`.
+-- Returns Cam and Look for the shot
+function Kit.Track(env: any, now: () -> number, mm: number, rest: number, path: (number) -> (number, number, number, number?)): (() -> Vector3, () -> Vector3)
+	local function at(): (Vector3, Vector3)
+		local yaw, pitch, share, up = path(if env.Calm then rest else now())
+		local cam, look = Kit.Hero(env, yaw, pitch, mm, share)
+		return env.Space * cam, env.Space * (look + Vector3.new(0, up or 0, 0))
+	end
+	return function(): Vector3
+		return (at())
+	end, function(): Vector3
+		return (select(2, at()))
+	end
+end
+
 -- the last picture: pet and player side by side over the card, room at the right for the number; `k` how far back
 function Kit.Two(env: any, yaw: number, pitch: number, mm: number, k: number?): (Vector3, Vector3)
 	local a, p = env.Marks.Avatar, env.Marks.Pet
@@ -959,9 +994,26 @@ function Kit.Face(env: any, dir: Vector3, mm: number, share: number, look: Vecto
 	end
 end
 
--- the player's right hand as it is posed now, set space
-function Kit.Hand(env: any): Vector3
-	return env.Space:PointToObjectSpace(env.Avatar.Hand())
+-- the player's joy in the last pictures (RevealDouble's joints and signs, degrees). The lens stands on the player's right there: the
+-- far arm goes up and the near one stays low, else the sleeve hides the face
+local function act(p: { [string]: Vector3 }): { [string]: Vector3 }
+	for k, v in p do
+		p[k] = v * math.rad(1)
+	end
+	return p
+end
+Kit.Hurrah = act({ Waist = Vector3.new(8, 8, 0), Neck = Vector3.new(16, 0, 0), LArm = Vector3.new(142, 0, -6), RArm = Vector3.new(-14, 0, 30), LElbow = Vector3.new(4, 0, 0), RElbow = Vector3.new(40, 0, -40), LKnee = Vector3.new(-6, 0, 0), RKnee = Vector3.new(-6, 0, 0) })
+Kit.Wide = act({ Waist = Vector3.new(14, 0, 0), Neck = Vector3.new(24, 0, 0), LArm = Vector3.new(112, 0, -24), RArm = Vector3.new(-26, 0, 22), LElbow = Vector3.new(10, 0, 0), RElbow = Vector3.new(10, 0, 0), LLeg = Vector3.new(-4, 0, -12), RLeg = Vector3.new(-4, 0, 12), LKnee = Vector3.new(-8, 0, 0), RKnee = Vector3.new(-8, 0, 0) })
+Kit.Pump = act({ Waist = Vector3.new(6, 8, 0), Neck = Vector3.new(12, 0, 0), LArm = Vector3.new(84, 0, -6), RArm = Vector3.new(-10, 0, 46), LElbow = Vector3.new(74, 0, 0), RElbow = Vector3.new(14, 0, -86), LKnee = Vector3.new(-8, 0, 0), RKnee = Vector3.new(-8, 0, 0) })
+-- the far hand held out, palm up, for something that comes down to it
+Kit.Catch = act({ Waist = Vector3.new(4, 8, 0), Neck = Vector3.new(8, 0, 0), LArm = Vector3.new(78, 0, 14), RArm = Vector3.new(4, 0, 12), LElbow = Vector3.new(26, 0, 0), RElbow = Vector3.new(22, 0, 0), LLeg = Vector3.new(10, 0, -6), RLeg = Vector3.new(-8, 0, 6), LKnee = Vector3.new(-12, 0, 0), RKnee = Vector3.new(-8, 0, 0) })
+MOOD[Kit.Hurrah], MOOD[Kit.Wide], MOOD[Kit.Pump], MOOD[Kit.Catch] = "laugh", "laugh", "laugh", "awe"
+
+-- the player's right hand, or the left one, as it is posed now, set space
+function Kit.Hand(env: any, left: boolean?): Vector3
+	local model = env.Avatar.Model
+	local hand = left and model and (model:FindFirstChild("LeftHand") or model:FindFirstChild("Left Arm"))
+	return env.Space:PointToObjectSpace(if hand then hand.Position else env.Avatar.Hand())
 end
 
 -- a world with a sky of its own does without the peaks and the cloud sea beyond the shared storm: Set.Open shows them, also

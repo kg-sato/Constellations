@@ -1,0 +1,80 @@
+{
+ "world": "Eternal",
+ "pieces": [
+  {
+   "name": "ClockRing",
+   "kind": "part",
+   "tris": 5920,
+   "size": [
+    216.0,
+    216.0,
+    16.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Gear",
+   "kind": "part",
+   "tris": 4340,
+   "size": [
+    138.0,
+    138.0,
+    18.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "HandLong",
+   "kind": "part",
+   "tris": 424,
+   "size": [
+    28.0,
+    118.0,
+    8.0
+   ],
+   "pivot": [
+    0.0,
+    -33.0,
+    0.0
+   ]
+  },
+  {
+   "name": "HandShort",
+   "kind": "part",
+   "tris": 400,
+   "size": [
+    28.0,
+    88.0,
+    8.0
+   ],
+   "pivot": [
+    0.0,
+    -18.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Dial",
+   "kind": "glow",
+   "tris": 6014,
+   "size": [
+    212.0,
+    2.0,
+    212.0
+   ],
+   "pivot": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  }
+ ]
+}

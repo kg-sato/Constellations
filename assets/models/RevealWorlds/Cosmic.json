@@ -1,0 +1,80 @@
+{
+ "world": "Cosmic",
+ "pieces": [
+  {
+   "name": "Galaxy",
+   "kind": "glow",
+   "tris": 6230,
+   "size": [
+    195.747,
+    19.571,
+    192.97
+   ],
+   "pivot": [
+    -0.04,
+    0.395,
+    -0.272
+   ]
+  },
+  {
+   "name": "Island",
+   "kind": "part",
+   "tris": 2954,
+   "size": [
+    81.0,
+    60.0,
+    81.0
+   ],
+   "pivot": [
+    -1.5,
+    30.0,
+    1.5
+   ]
+  },
+  {
+   "name": "PlanetRing",
+   "kind": "part",
+   "tris": 4338,
+   "size": [
+    168.0,
+    80.0,
+    168.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "PlanetBlue",
+   "kind": "part",
+   "tris": 3326,
+   "size": [
+    80.0,
+    80.0,
+    80.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Drop",
+   "kind": "part",
+   "tris": 472,
+   "size": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}

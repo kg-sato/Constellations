@@ -1,0 +1,87 @@
+{
+ "Celestial": {
+  "assetId": "85521934966488",
+  "md5": "1deb2cbca6e17f22b5d1cbc809c77fd5",
+  "staged": true
+ },
+ "Cosmic": {
+  "assetId": "107055456627900",
+  "md5": "cfa37fbc397056ac20e11a7e9d1d31ab",
+  "staged": true
+ },
+ "Divine": {
+  "assetId": "138417025739989",
+  "md5": "534a18e4ce0d1b80a8a39dc45a9465ca",
+  "staged": true
+ },
+ "Epic": {
+  "assetId": "79131602509348",
+  "md5": "8791747eb821ca19e5c61b474d4fc94b",
+  "staged": true
+ },
+ "Eternal": {
+  "assetId": "75723700927602",
+  "md5": "626d27150fd9b5f022293c5f054fb992",
+  "staged": true
+ },
+ "Legendary": {
+  "assetId": "76211788726404",
+  "md5": "233c6df3dcb035ffdb641bfcc3894353",
+  "staged": true
+ },
+ "Mythic": {
+  "assetId": "107464027449745",
+  "md5": "c31bc68360dc2be9762bd594cd858ae2",
+  "staged": true
+ },
+ "Rare": {
+  "assetId": "136018160563025",
+  "md5": "6865d80aad184cc2a2ea3c7909a85f8f",
+  "staged": true
+ },
+ "Sacred": {
+  "assetId": "78867470013897",
+  "md5": "5e3eba8cfff75a508226ceaf086808cf",
+  "staged": true
+ },
+ "Secret": {
+  "assetId": "96042663469840",
+  "md5": "0969ea05a1b675c64e6fc5f3b747df49",
+  "staged": true
+ },
+ "Shared": {
+  "assetId": "132564189136938",
+  "md5": "16633f1289fcb489c989dc3edfd953e0",
+  "staged": true
+ },
+ "Stage": {
+  "assetId": "110536038891645",
+  "md5": "6506f7b32f1444c7659ff0f064e656d0",
+  "staged": true
+ },
+ "Supreme": {
+  "assetId": "116716736743136",
+  "md5": "8a19f459bb3d4689d365438f2c7e34f0",
+  "staged": true
+ },
+ "Uncommon": {
+  "assetId": "140683940502654",
+  "md5": "9bc9f67606678fb6c85d8e0f6f7732d1",
+  "staged": true
+ },
+ "TierBits": {
+  "assetId": "105686665240679",
+  "md5": "73b933bd973bc21dd09471d2d577571d",
+  "staged": true
+ },
+ "Floors": {
+  "assetId": "94626430467679",
+  "md5": "39a56ab4901a93026a86b1045ea89954",
+  "staged": true
+ },
+ "Storm": {
+  "assetId": "112965685820885",
+  "md5": "18d90843aafef609e777edcc7f6987a5",
+  "staged": true
+ }
+}
