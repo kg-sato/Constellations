@@ -65,6 +65,7 @@ local KIND: { [string]: string } = {
 }
 -- WingMotion's feather beat in "fly" (posture + beat, per layer), at the board's beat of 0.576 s
 local BEAT_HZ, HALF, DOWN = 1.74, 30, 0.38
+local SET_BEATS, GLIDE, RUSH_BEAT, BOB = 4, 0.8, 1.44, 0.28 -- beats in a set, then a glide (s); the rush beats faster; studs a beat lifts him
 local STROKE = Vector3.new(0, -math.sin(math.rad(55)), math.cos(math.rad(55)))
 local LAYERS: { [string]: { lag: number, amp: number } } = { Top = { lag = 0, amp = 1 }, Mid = { lag = 0.07, amp = 0.85 }, Bottom = { lag = 0.14, amp = 0.75 } }
 local EDGE_MAX = 4 -- pixels at 1080 lines
@@ -335,14 +336,18 @@ end
 local function upBump(ph: number): number
 	return if ph < DOWN then 0 else math.sin(math.pi * (ph - DOWN) / (1 - DOWN))
 end
+-- the motion this frame (fly() sets it): where the beat is (in beats), how strongly the wings beat (0 = gliding), and
+-- the body's small answer to each beat, added to the flight pose (BodyPose.FlightAdd, in radians)
+local beats, beatW = 0, 1
+local ADD: { [string]: Vector3 } = {}
 -- the turn a joint holds this frame: the flight pose on the body, WingMotion's feather beat on the wings
 local function turnOf(l: Link, now: number): CFrame
 	if l.kind and FLIGHT[l.kind] then
-		local a = FLIGHT[l.kind]
+		local a = FLIGHT[l.kind] + (ADD[l.kind] or Vector3.zero)
 		return l.qi * CFrame.Angles(a.X, a.Y, a.Z) * l.q
 	elseif l.wing then
 		local L = LAYERS[l.layer]
-		local ph = (now * BEAT_HZ - L.lag * BEAT_HZ) % 1
+		local ph = (beats - L.lag * BEAT_HZ) % 1
 		local twist = if ph < DOWN then -8 * math.sin(math.pi * ph / DOWN) else 12 * upBump(ph)
 		local gf, gs, fB, sB, tw
 		if l.outer then
@@ -351,6 +356,7 @@ local function turnOf(l: Link, now: number): CFrame
 		else
 			gf, gs, fB, sB, tw = 8, 22, HALF * beatCurve(ph), 10 * upBump(ph), twist
 		end
+		fB, sB, tw = fB * beatW, sB * beatW, tw * beatW -- a glide holds the wings out in the posture
 		local f, s = math.rad(gf * L.amp), math.rad(gs * L.amp + sB)
 		local cf = CFrame.Angles(0, -l.side * s, 0) * CFrame.Angles(0, 0, l.side * f)
 		return CFrame.fromAxisAngle(STROKE, l.side * math.rad(fB * L.amp)) * cf * CFrame.Angles(math.rad(tw), 0, 0)
@@ -428,10 +434,10 @@ local function climb(u: number, e: number, wob: number): Vector3
 end
 -- at 100% he levels out, turns toward the camera and flies into it: a curve that starts along his flight and ends on the
 -- line to the lens
+local rushFrom, rushDir = Vector3.new(0, 0, -DREF), Vector3.new(1, 0, 0) -- where he was and how he headed at 100%
 local function rush(s: number): Vector3
-	local p0 = climb(1, 1, 0)
-	local t = p0 - climb(0.99, 1, 0)
-	local p1 = p0 + Vector3.new(t.X, t.Y * 0.3, t.Z).Unit * 0.5
+	local p0 = rushFrom
+	local p1 = p0 + Vector3.new(rushDir.X, rushDir.Y * 0.3, rushDir.Z).Unit * 0.5
 	local p3 = world(A / 2 + 0.04, 0.56, 0.035)
 	local p2 = p3 * (1.1 / 0.035)
 	local q = 0.55 * s + 0.45 * s ^ 4
@@ -537,25 +543,45 @@ local function moving(name: string, fn: (...any) -> (), ...: any)
 	end
 end
 
-local function fly(now: number, H: number, F: number)
+local flyU, flyV = 0, 0 -- where he is along the climb, and how fast he moves along it
+local setT = 0 -- time in the current set of beats and its glide
+local rotS: CFrame? = nil -- the turn he shows: eased toward the path's
+local function fly(now: number, H: number, F: number, dt: number)
 	if not flyAt or #rigs < 5 then
 		return
 	end
+	-- his pace: a spring toward the load, so a jump in the load is a smooth speed-up, never a jump; he never flies back
+	local k = 2.4
+	flyV = cl(flyV + (k * k * (shown - flyU) - 2 * k * flyV) * dt, 0, 0.3)
+	flyU = math.min(flyU + flyV * dt, 1)
+	-- the beat: sets of SET_BEATS beats, then a glide with the wings held out; in the rush, quick beats without a break
+	setT = (setT + dt) % (SET_BEATS / BEAT_HZ + GLIDE)
+	local beating = F > 0 or setT < SET_BEATS / BEAT_HZ
+	beatW += ((if beating then 1 else 0) - beatW) * (1 - math.exp(-dt * 6))
+	beats += dt * BEAT_HZ * (if F > 0 then RUSH_BEAT else 1) * beatW
+	local f = beatCurve(beats % 1) * beatW -- +1 wings up, -1 wings down
+	local fl, fa = math.sin(now * 9) * 0.06, math.sin(now * 7 + 1) * 0.03 -- the legs flutter, the arms trim
+	ADD.Waist, ADD.Neck = V(math.rad(-3) * f), V(math.rad(1.5) * f)
+	ADD.LArm, ADD.RArm = V(math.rad(4) * f + fa), V(math.rad(4) * f - fa)
+	ADD.LLeg, ADD.RLeg = V(math.rad(3) * f + fl), V(math.rad(3) * f - fl)
 	local pos, rot
 	if F <= 0 then
 		local e = io(cl((now - (flyAt :: number)) / 0.9))
-		local wob = math.sin((now - t0) * 2.1)
+		local wob = math.sin((now - t0) * 1.3)
 		pos, rot = frame(function(u: number): Vector3
 			return climb(u, e, wob)
-		end, shown, cl(shown, 0.011, 0.989), 0.01, 0.01)
+		end, flyU, cl(flyU, 0.011, 0.989), 0.01, 0.01)
+		rushFrom, rushDir = pos, rot.LookVector
 	else
 		pos, rot = frame(rush, cl(F / RUSH_T), cl(F / RUSH_T, 0.03, 0.97), 0.018, 0.047)
 	end
+	rotS = if rotS then rotS:Lerp(rot, 1 - math.exp(-dt * 7)) else rot
+	rot = rotS :: CFrame
 	local d = -pos.Z
 	local gone = F > RUSH_T or d < 0.03
 	local S = fig / (FIG_K * DREF) -- studs a screen height, so he stands FIG_K tall on screen at DREF
 	local rootCF = CFrame.new(pos * S) * rot * LEAN
-	rootCF -= rootCF:VectorToWorldSpace(centre)
+	rootCF -= rootCF:VectorToWorldSpace(centre) + rot.UpVector * (BOB * f) -- each downstroke lifts him a little
 	local light = -((-pos).Unit + Vector3.yAxis * 0.7).Unit -- lit from the camera's side and above
 	-- the dark edge: 0.09 studs wide, as on the board, but never over EDGE_MAX pixels: the four ink copies are shifted, not
 	-- grown, so close up a wider shift splits them off as a second, black figure (owner, 2026-12-21)
@@ -597,7 +623,7 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	moving("clouds", placeClouds, t)
 	moving("logo", placeLogo, t, now)
 	moving("bar", placeBar, shown, t, now, cl(F / 0.8), size.Y)
-	moving("flight", fly, now, size.Y, F)
+	moving("flight", fly, now, size.Y, F, dt)
 	if F > 0 then -- he flies into the lens and the picture goes white
 		cover.BackgroundTransparency = 1 - io(cl((F - RUSH_T + 0.2) / 0.2))
 	end
@@ -699,8 +725,8 @@ player:SetAttribute("LoadingReady", true)
 -- the way out: the bar reaches 100%, he flies into the camera and the screen goes white (RUSH_T); SKIP goes white at once
 if not skipped then
 	waitUntil(function(): boolean
-		return shown >= 1
-	end, 1)
+		return shown >= 1 and (flyU > 0.98 or #rigs < 5) -- the bar is full and he has reached the end of his climb
+	end, 3)
 end
 doneAt = if skipped then os.clock() - RUSH_T + 0.2 else os.clock()
 local whiteBy = (doneAt :: number) + RUSH_T + 0.05
