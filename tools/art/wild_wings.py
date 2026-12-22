@@ -38,12 +38,12 @@ def lighten(c, k=0.45):
     return tuple(min(255.0, v + (255 - v) * k + d) for v, d in zip(c, (8, 5, -3)))
 
 
-def shade(base, n, tint, soft=1.0):
+def shade(base, n, tint, soft=1.0, lift=0.45):
     """voxel_wings' four tones as one smooth run: lit from behind and above, cool below, plain on the chest side"""
     d = n.dot(KEY)
     lo = mixc(tuple(v * (1 - 0.2 * soft) for v in base), tint, 0.22 * soft)
     dk = mixc(tuple(v * (1 - 0.42 * soft) for v in base), tint, 0.42 * soft)
-    c = mixc(base, lighten(base), smooth(0.4, 0.95, d)) if d > 0.4 else mixc(lo, base, smooth(-0.3, 0.4, d)) if d > -0.3 \
+    c = mixc(base, lighten(base, lift), smooth(0.4, 0.95, d)) if d > 0.4 else mixc(lo, base, smooth(-0.3, 0.4, d)) if d > -0.3 \
         else mixc(dk, lo, smooth(-1.0, -0.3, d))
     return mixc(c, base, smooth(0.35, 0.75, -n.y))
 
@@ -53,9 +53,16 @@ class Pose:
     stud), leans by `lean` and sits `y0` behind the Root"""
     def __init__(self, y0=0.12, phi0=8, bend=2.6, lean=0.1):
         self.y0, self.p, self.k, self.lean = y0, rad(phi0), rad(bend), lean
+        self.fit(0, 1)
+
+    def fit(self, turn, k):
+        """the whole layer turned (degrees, outward and up) and scaled about the lower shoulder, so it clears the floor"""
+        self.c, self.s, self.n = cos(rad(turn)) * k, sin(rad(turn)) * k, k
 
     def __call__(self, q):
         x, z, d = q
+        x, z, d = x - 0.45, z + 0.75, d * self.n
+        x, z = 0.45 + x * self.c - z * self.s, -0.75 + x * self.s + z * self.c
         a = self.p + self.k * x
         return Vector(((sin(a) - sin(self.p)) / self.k - d * sin(a),
                        self.y0 + (cos(self.p) - cos(a)) / self.k + d * cos(a) + self.lean * abs(z), z))
@@ -123,8 +130,8 @@ BAND = [(-1, 0), (-0.6, -1), (0.6, -1), (1, 0), (0.6, 1), (-0.6, 1)]
 
 class Wing:
     """one layer of one wing (the left one; build mirrors it): every method adds a closed piece to a segment"""
-    def __init__(self, layer, pose, geos, tint):
-        self.layer, self.pose, self.geos, self.tint = layer, pose, geos, tint
+    def __init__(self, layer, pose, geos, tint, lift=0.45):
+        self.layer, self.pose, self.geos, self.tint, self.lift = layer, pose, geos, tint, lift
 
     def geo(self, seg, cls):
         return self.geos.setdefault((self.layer, seg, "L", cls), Geo())
@@ -157,7 +164,7 @@ class Wing:
             g.s.append(bool(s))
             g.uv.append(face_uv([Vector(v3(vs[i])) for i in f]) if stud and not cls else [(0.0, 0.0)] * len(f))
             g.c.append([WHITE] * len(f) if white else
-                       [shade(cols if one else cols[i], (vn[i].normalized() if s and vn[i].length > 1e-6 else n), self.tint, soft)
+                       [shade(cols if one else cols[i], (vn[i].normalized() if s and vn[i].length > 1e-6 else n), self.tint, soft, self.lift)
                         for i in f])
 
     # pieces ---------------------------------------------------------------------------------------
@@ -435,7 +442,7 @@ def tape(p, q, w, d):
 
 
 # T2: a rainbow that springs out of clouds and curls
-RAINBOW = [(255, 84, 104), (255, 150, 62), (255, 214, 64), (92, 220, 120), (64, 190, 255), (112, 128, 255), (190, 110, 255), (255, 128, 214)]
+RAINBOW = [(250, 48, 76), (255, 122, 24), (255, 198, 16), (40, 200, 84), (24, 156, 250), (74, 90, 250), (156, 66, 250), (250, 82, 190)]
 PIVOT["PrismFeathers"] = dict(Top=((0.4, 0.1), (2.7, 2.15)), Bottom=((0.45, -0.75), (1.75, -1.7)))
 
 
@@ -449,14 +456,14 @@ def cloud(W, seg, c, s, col=(255, 255, 255), low=(190, 204, 255), seed=0, d=0.3,
         W.ball(seg, c + Vector((x, z, y)) * s, r * s * k, f, (1.06, 0.94, 0.8), 6 if i == 0 else 5, 9 if i == 0 else 7, soft=soft)
 
 
-@tier("PrismFeathers", tint=(150, 110, 220),
+@tier("PrismFeathers", tint=(120, 40, 170), lift=0.06,           # the hub's sun shines on the backs: pale colours went white there
       glow={(ly, sg): (255, 250, 235) for ly in ("Top", "Bottom") for sg in ("Inner", "Outer")})
 def rainbow(W):
     def ribbon(seg, p0, p1, p2, p3, col, w=0.3, r=0.42, turn=300, d=0.0, n=8, pearl=True):
         path = curl(bez(p0, p1, p2, p3, n), r, turn, 8)
         path = [p + Vector((0, 0, d)) for p in path]
         W.tube(seg, path, lambda t: w * (0.62 + 0.5 * sin(pi * min(1.0, t * 1.15)) ** 0.8) * (1 - 0.35 * smooth(0.8, 1, t)),
-               lambda t, a: mixc(col, lighten(col, 0.6), 0.8 if 0.7 < a < 0.9 else 0.0), 0.2, BAND)
+               lambda t, a: mixc(col, lighten(col, 0.6), 0.45 if 0.7 < a < 0.9 else 0.0), 0.2, BAND)
         if pearl:
             c = path[-1]
             W.ball(seg, c + Vector((0, 0, 0.02)), r * 0.36, WHITE, rows=4, cols=6, cls=True)
@@ -465,7 +472,7 @@ def rainbow(W):
         for i, c in enumerate(RAINBOW[:3]):         # through the arm: the three upper colours reach the wrist cloud
             o = Vector((0.2, -0.24)) * (i - 1) * 1.5
             W.tube("Inner", bez((0.5 + o.x, 0.0 + o.y, 0.1), (0.9 + o.x, 1.2 + o.y, 0.1), (1.8 + o.x, 2.0 + o.y, 0.1), (2.8 + o.x, 2.2 + o.y, 0.1), 6),
-                   0.19, lambda t, a, c=c: mixc(c, lighten(c, 0.6), 0.8 if 0.7 < a < 0.9 else 0.0), 0.2, BAND)
+                   0.19, lambda t, a, c=c: mixc(c, lighten(c, 0.6), 0.45 if 0.7 < a < 0.9 else 0.0), 0.2, BAND)
         ribbon("Outer", (2.7, 2.35), (3.7, 4.2), (5.2, 5.4), (6.35, 4.55), RAINBOW[0], 0.34, 0.5, -300, 0.18)
         ribbon("Outer", (2.8, 2.1), (4.2, 3.6), (5.6, 3.9), (6.35, 2.95), RAINBOW[1], 0.33, 0.46, -300, 0.12)
         ribbon("Outer", (2.8, 1.9), (4.2, 2.6), (5.2, 2.6), (5.8, 1.6), RAINBOW[2], 0.32, 0.42, -300, 0.06)
@@ -579,7 +586,7 @@ def spinner(W, name, c, parent, draw, extras, dirs, axis=(0, 0, 1), speed=2.0, g
     """an extra that turns about its own middle on `parent` (both sides); draw(W, geo, glowgeo) adds to its own parts"""
     for side in ("L", "R"):
         g, gg = Geo(), Geo()
-        R = Wing(W.layer, W.pose.rigid(c), {}, W.tint)
+        R = Wing(W.layer, W.pose.rigid(c), {}, W.tint, W.lift)
         draw(R, g, gg)
         p = R.pose(v3(c))
         q = R.pose(v3(c) + v3(axis)) - p
@@ -605,7 +612,7 @@ SPIN, GLOWS = {}, {}
 def jet_fans(cfg, rmps, extras):
     dirs = {}
     for ly in ("Top", "Bottom"):
-        W = Wing(ly, POSES[ly], {}, cfg["tint"])
+        W = Wing(ly, POSES[ly], {}, cfg["tint"], cfg.get("lift", 0.45))
         (cx, cz), R = FANS[ly]
         k = R / 1.45
 
@@ -809,17 +816,17 @@ def dragon(W):
 # T8: four ringed worlds
 PIVOT["SaturnWings"] = dict(Top=((0.4, 0.15), (2.2, 1.9)), Bottom=((0.45, -0.75), (1.6, -1.6)))
 WORLDS = dict(Top=((4.55, 3.15), 1.12, 3.45, 37), Bottom=((3.15, -2.45), 0.72, 2.15, -37))       # middle, planet, widest ring, heading
-CREAM, SAND, FROST, DEEP = (255, 240, 206), (244, 196, 112), (214, 244, 255), (96, 176, 240)
+CREAM, SAND, FROST, DEEP = (240, 190, 112), (206, 120, 46), (104, 192, 244), (30, 92, 200)
 
 
-@tier("SaturnWings", tint=(36, 70, 170),
+@tier("SaturnWings", tint=(36, 50, 150), lift=0.06,
       glow={(ly, sg): (150, 236, 255) for ly in ("Top", "Bottom") for sg in ("Inner", "Outer")})
 def saturn(W):
     (cx, cz), r, R, head = WORLDS[W.layer]
     k = r / 1.12
     M = Matrix.Rotation(rad(head), 3, "Z") @ Matrix.Rotation(rad(LEAN), 3, "X")
     ax = M @ Vector((0, 0, 1))
-    bands = [DEEP, FROST, CREAM, SAND, CREAM, (255, 214, 140), CREAM, FROST, DEEP]
+    bands = [DEEP, FROST, CREAM, SAND, CREAM, (228, 156, 72), CREAM, FROST, DEEP]
 
     def striped(v):
         h = (v - Vector((cx, cz, 0.3))).dot(ax) / r
@@ -858,7 +865,7 @@ LEAN = -64                                      # the lit side of the rings face
 def saturn_rings(cfg, rmps, extras):
     dirs = {}
     for ly in ("Top", "Bottom"):
-        W = Wing(ly, POSES[ly], {}, cfg["tint"])
+        W = Wing(ly, POSES[ly], {}, cfg["tint"], cfg.get("lift", 0.45))
         (cx, cz), r, R, head = WORLDS[ly]
         c, tilt = (cx, cz, 0.3), (head, LEAN)
         M = Matrix.Rotation(rad(head), 3, "Z") @ Matrix.Rotation(rad(LEAN), 3, "X")
@@ -878,7 +885,7 @@ def saturn_rings(cfg, rmps, extras):
                 W.box(g, p, (s * 1.5, s, s), (FROST, CREAM, DEEP)[i % 3], 360 * hsh(i, 4, 4), 90 * hsh(i, 6, 4))
         ax = tuple(M @ Vector((0, 0, 1)))
         spinner(W, "RingIn" + ly, c, ly + "Outer", inner, extras, dirs, ax, 0.9)
-        spinner(W, "RingOut" + ly, c, ly + "Outer", outer, extras, dirs, ax, -0.55, glow=(190, 244, 255))
+        spinner(W, "RingOut" + ly, c, ly + "Outer", outer, extras, dirs, ax, -0.55, glow=(255, 176, 60))
     return dirs
 
 
@@ -1219,11 +1226,14 @@ TIERS["AstralWings"]["extra"] = hub("RoseWindow", (0, 0.15, 0.72), rose_window, 
 
 # ------------------------------------------------------------------------------------------------ build
 
+# lower wings turned up and made smaller, so that nobody's wings stand in the floor of the hub (3.2 under the torso)
+LOW = dict(FeatherStarter=(6, 1), PrismFeathers=(13, 0.86), ThunderWings=(18, 0.83), AeroJets=(9, 0.95), GalaxyWings=(20, 0.83), MagmaWings=(16, 0.83),
+           SaturnWings=(9, 0.95), CyberWings=(5, 0.96), HorizonWings=(15, 0.82), OlympianWings=(9, 0.95), AstralWings=(24, 0.76))
 POSES = dict(Top=Pose(0.14, 8, 2.6, 0.06), Bottom=Pose(0.1, 10, 3.2, 0.1), Mid=Pose(0.5, 14, 3.0, 0.05))
 
 
 def build_wing(cfg, rmps, layer, side, k, geos, pivots):
-    W = Wing(layer, cfg.get("poses", POSES)[layer], geos, cfg["tint"])
+    W = Wing(layer, POSES[layer], geos, cfg["tint"], cfg.get("lift", 0.45))
     cfg["make"](W)
     for seg, p in zip(("Inner", "Outer"), PIVOT[cfg["id"]][layer]):
         geos.setdefault((layer, seg, side, False), Geo())
@@ -1303,7 +1313,8 @@ def main():
         cfg["id"], cfg["glow"] = tid, Glow(cfg["glow"])
         SPIN.clear()
         GLOWS.clear()
-        vw.TIERS[tid], vw.K_V4[tid] = cfg, 1.0
+        vw.TIERS[tid], vw.K_V4[tid] = cfg, 0.97 if tid == "AstralWings" else 1.0       # the widest ones clear the Workshop's posts
+        POSES["Bottom"].fit(*LOW.get(tid, (0, 1)))
         if "extras" in cfg and cfg.get("extra") is None:
             cfg.pop("extra")
         info, parts = vw.build(tid)

@@ -8,10 +8,10 @@
     0.62
   ],
   "axes": "Blender +X = character's left, -Y = front, +Z up; GLB exported +Y up; 1 m = 1 stud",
-  "tris_total": 10200,
-  "tris_top_pair": 3968,
-  "span": 17.2,
-  "scale_k": 1.3222,
+  "tris_total": 6760,
+  "tris_top_pair": 4392,
+  "span": 14.503,
+  "scale_k": 1.0,
   "parts": [
     {
       "name": "TopInnerL",
@@ -20,21 +20,21 @@
       "side": "L",
       "layer": "Top",
       "pivot_torso": [
-        -0.45,
-        -0.13,
-        0.844
+        -0.413,
+        0.0,
+        0.405
       ],
       "bbox_center_torso": [
-        -2.667,
-        0.463,
-        1.678
+        -1.984,
+        0.267,
+        0.656
       ],
       "bbox_size_torso": [
-        5.774,
-        5.336,
-        3.131
+        3.995,
+        4.31,
+        1.36
       ],
-      "tris": 838
+      "tris": 768
     },
     {
       "name": "TopInnerLGlow",
@@ -43,25 +43,25 @@
       "side": "L",
       "layer": "Top",
       "pivot_torso": [
-        -0.45,
-        -0.13,
-        0.844
+        -0.413,
+        0.0,
+        0.405
       ],
       "bbox_center_torso": [
-        -1.474,
-        1.432,
-        1.172
+        -2.206,
+        0.263,
+        0.674
       ],
       "bbox_size_torso": [
-        3.071,
-        2.888,
-        2.196
+        2.716,
+        3.28,
+        0.741
       ],
-      "tris": 130,
+      "tris": 84,
       "glow_color": [
         255,
-        250,
-        222
+        246,
+        206
       ]
     },
     {
@@ -71,21 +71,21 @@
       "side": "L",
       "layer": "Top",
       "pivot_torso": [
-        -2.159,
-        2.246,
-        1.384
+        -2.496,
+        2.25,
+        0.981
       ],
       "bbox_center_torso": [
-        -5.12,
-        4.01,
-        2.358
+        -4.62,
+        3.913,
+        1.862
       ],
       "bbox_size_torso": [
-        6.96,
-        6.902,
-        3.807
+        5.263,
+        5.696,
+        2.397
       ],
-      "tris": 946
+      "tris": 1160
     },
     {
       "name": "TopOuterLGlow",
@@ -94,25 +94,25 @@
       "side": "L",
       "layer": "Top",
       "pivot_torso": [
-        -2.159,
-        2.246,
-        1.384
+        -2.496,
+        2.25,
+        0.981
       ],
       "bbox_center_torso": [
-        -3.574,
-        3.765,
-        1.581
+        -4.621,
+        3.816,
+        1.837
       ],
       "bbox_size_torso": [
-        2.782,
-        2.591,
-        2.093
+        4.793,
+        4.48,
+        1.883
       ],
-      "tris": 70,
+      "tris": 184,
       "glow_color": [
         255,
-        250,
-        222
+        246,
+        206
       ]
     },
     {
@@ -122,21 +122,21 @@
       "side": "R",
       "layer": "Top",
       "pivot_torso": [
-        0.45,
-        -0.13,
-        0.844
+        0.413,
+        0.0,
+        0.405
       ],
       "bbox_center_torso": [
-        2.667,
-        0.463,
-        1.678
+        1.984,
+        0.267,
+        0.656
       ],
       "bbox_size_torso": [
-        5.774,
-        5.336,
-        3.131
+        3.995,
+        4.31,
+        1.36
       ],
-      "tris": 838
+      "tris": 768
     },
     {
       "name": "TopInnerRGlow",
@@ -145,25 +145,25 @@
       "side": "R",
       "layer": "Top",
       "pivot_torso": [
-        0.45,
-        -0.13,
-        0.844
+        0.413,
+        0.0,
+        0.405
       ],
       "bbox_center_torso": [
-        1.474,
-        1.432,
-        1.172
+        2.206,
+        0.263,
+        0.674
       ],
       "bbox_size_torso": [
-        3.071,
-        2.888,
-        2.196
+        2.716,
+        3.28,
+        0.741
       ],
-      "tris": 130,
+      "tris": 84,
       "glow_color": [
         255,
-        250,
-        222
+        246,
+        206
       ]
     },
     {
@@ -173,21 +173,21 @@
       "side": "R",
       "layer": "Top",
       "pivot_torso": [
-        2.159,
-        2.246,
-        1.384
+        2.496,
+        2.25,
+        0.981
       ],
       "bbox_center_torso": [
-        5.12,
-        4.01,
-        2.358
+        4.62,
+        3.913,
+        1.862
       ],
       "bbox_size_torso": [
-        6.96,
-        6.902,
-        3.807
+        5.263,
+        5.696,
+        2.397
       ],
-      "tris": 946
+      "tris": 1160
     },
     {
       "name": "TopOuterRGlow",
@@ -196,25 +196,25 @@
       "side": "R",
       "layer": "Top",
       "pivot_torso": [
-        2.159,
-        2.246,
-        1.384
+        2.496,
+        2.25,
+        0.981
       ],
       "bbox_center_torso": [
-        3.574,
-        3.765,
-        1.581
+        4.621,
+        3.816,
+        1.837
       ],
       "bbox_size_torso": [
-        2.782,
-        2.591,
-        2.093
+        4.793,
+        4.48,
+        1.883
       ],
-      "tris": 70,
+      "tris": 184,
       "glow_color": [
         255,
-        250,
-        222
+        246,
+        206
       ]
     },
     {
@@ -224,49 +224,21 @@
       "side": "L",
       "layer": "Bottom",
       "pivot_torso": [
-        -0.485,
-        -0.213,
-        0.707
+        -0.404,
+        -0.75,
+        0.445
       ],
       "bbox_center_torso": [
-        -1.95,
-        -0.671,
-        0.82
+        -1.004,
+        -1.052,
+        0.534
       ],
       "bbox_size_torso": [
-        3.798,
-        3.248,
-        1.66
+        1.611,
+        1.193,
+        0.83
       ],
-      "tris": 810
-    },
-    {
-      "name": "BottomInnerLGlow",
-      "parent": "BottomInnerL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Bottom",
-      "pivot_torso": [
-        -0.485,
-        -0.213,
-        0.707
-      ],
-      "bbox_center_torso": [
-        -1.026,
-        -1.209,
-        0.789
-      ],
-      "bbox_size_torso": [
-        1.699,
-        1.859,
-        1.764
-      ],
-      "tris": 130,
-      "glow_color": [
-        255,
-        250,
-        222
-      ]
+      "tris": 360
     },
     {
       "name": "BottomOuterL",
@@ -275,21 +247,21 @@
       "side": "L",
       "layer": "Bottom",
       "pivot_torso": [
-        -1.407,
-        -1.794,
-        0.934
+        -1.668,
+        -1.456,
+        0.82
       ],
       "bbox_center_torso": [
-        -3.3,
-        -3.033,
-        0.972
+        -3.219,
+        -1.886,
+        1.325
       ],
       "bbox_size_torso": [
-        4.465,
-        3.967,
-        1.664
+        3.516,
+        2.825,
+        1.668
       ],
-      "tris": 802
+      "tris": 740
     },
     {
       "name": "BottomOuterLGlow",
@@ -298,25 +270,25 @@
       "side": "L",
       "layer": "Bottom",
       "pivot_torso": [
-        -1.407,
-        -1.794,
-        0.934
+        -1.668,
+        -1.456,
+        0.82
       ],
       "bbox_center_torso": [
-        -2.19,
-        -2.839,
-        0.878
+        -3.252,
+        -2.076,
+        1.328
       ],
       "bbox_size_torso": [
-        1.547,
-        1.609,
-        1.565
+        2.897,
+        2.235,
+        1.182
       ],
-      "tris": 70,
+      "tris": 84,
       "glow_color": [
         255,
-        250,
-        222
+        246,
+        206
       ]
     },
     {
@@ -326,49 +298,21 @@
       "side": "R",
       "layer": "Bottom",
       "pivot_torso": [
-        0.485,
-        -0.213,
-        0.707
+        0.404,
+        -0.75,
+        0.445
       ],
       "bbox_center_torso": [
-        1.95,
-        -0.671,
-        0.82
+        1.004,
+        -1.052,
+        0.534
       ],
       "bbox_size_torso": [
-        3.798,
-        3.248,
-        1.66
+        1.611,
+        1.193,
+        0.83
       ],
-      "tris": 810
-    },
-    {
-      "name": "BottomInnerRGlow",
-      "parent": "BottomInnerR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Bottom",
-      "pivot_torso": [
-        0.485,
-        -0.213,
-        0.707
-      ],
-      "bbox_center_torso": [
-        1.026,
-        -1.209,
-        0.789
-      ],
-      "bbox_size_torso": [
-        1.699,
-        1.859,
-        1.764
-      ],
-      "tris": 130,
-      "glow_color": [
-        255,
-        250,
-        222
-      ]
+      "tris": 360
     },
     {
       "name": "BottomOuterR",
@@ -377,21 +321,21 @@
       "side": "R",
       "layer": "Bottom",
       "pivot_torso": [
-        1.407,
-        -1.794,
-        0.934
+        1.668,
+        -1.456,
+        0.82
       ],
       "bbox_center_torso": [
-        3.3,
-        -3.033,
-        0.972
+        3.219,
+        -1.886,
+        1.325
       ],
       "bbox_size_torso": [
-        4.465,
-        3.967,
-        1.664
+        3.516,
+        2.825,
+        1.668
       ],
-      "tris": 802
+      "tris": 740
     },
     {
       "name": "BottomOuterRGlow",
@@ -400,229 +344,25 @@
       "side": "R",
       "layer": "Bottom",
       "pivot_torso": [
-        1.407,
-        -1.794,
-        0.934
+        1.668,
+        -1.456,
+        0.82
       ],
       "bbox_center_torso": [
-        2.19,
-        -2.839,
-        0.878
+        3.252,
+        -2.076,
+        1.328
       ],
       "bbox_size_torso": [
-        1.547,
-        1.609,
-        1.565
+        2.897,
+        2.235,
+        1.182
       ],
-      "tris": 70,
+      "tris": 84,
       "glow_color": [
         255,
-        250,
-        222
-      ]
-    },
-    {
-      "name": "MidInnerL",
-      "parent": null,
-      "kind": "segment",
-      "side": "L",
-      "layer": "Mid",
-      "pivot_torso": [
-        -0.258,
-        -0.347,
-        1.028
-      ],
-      "bbox_center_torso": [
-        -1.31,
-        -0.867,
-        1.373
-      ],
-      "bbox_size_torso": [
-        2.663,
-        2.651,
-        1.872
-      ],
-      "tris": 500
-    },
-    {
-      "name": "MidInnerLGlow",
-      "parent": "MidInnerL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Mid",
-      "pivot_torso": [
-        -0.258,
-        -0.347,
-        1.028
-      ],
-      "bbox_center_torso": [
-        -1.079,
-        -0.084,
-        1.44
-      ],
-      "bbox_size_torso": [
-        2.187,
-        0.719,
-        1.798
-      ],
-      "tris": 130,
-      "glow_color": [
-        255,
-        250,
-        222
-      ]
-    },
-    {
-      "name": "MidOuterL",
-      "parent": "MidInnerL",
-      "kind": "segment",
-      "side": "L",
-      "layer": "Mid",
-      "pivot_torso": [
-        -1.551,
-        0.039,
-        1.654
-      ],
-      "bbox_center_torso": [
-        -3.346,
-        -0.667,
-        2.151
-      ],
-      "bbox_size_torso": [
-        4.007,
-        2.36,
-        2.304
-      ],
-      "tris": 604
-    },
-    {
-      "name": "MidOuterLGlow",
-      "parent": "MidOuterL",
-      "kind": "glow",
-      "side": "L",
-      "layer": "Mid",
-      "pivot_torso": [
-        -1.551,
-        0.039,
-        1.654
-      ],
-      "bbox_center_torso": [
-        -2.559,
-        0.2,
-        1.904
-      ],
-      "bbox_size_torso": [
-        1.904,
-        0.527,
-        1.762
-      ],
-      "tris": 70,
-      "glow_color": [
-        255,
-        250,
-        222
-      ]
-    },
-    {
-      "name": "MidInnerR",
-      "parent": null,
-      "kind": "segment",
-      "side": "R",
-      "layer": "Mid",
-      "pivot_torso": [
-        0.258,
-        -0.347,
-        1.028
-      ],
-      "bbox_center_torso": [
-        1.31,
-        -0.867,
-        1.373
-      ],
-      "bbox_size_torso": [
-        2.663,
-        2.651,
-        1.872
-      ],
-      "tris": 500
-    },
-    {
-      "name": "MidInnerRGlow",
-      "parent": "MidInnerR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Mid",
-      "pivot_torso": [
-        0.258,
-        -0.347,
-        1.028
-      ],
-      "bbox_center_torso": [
-        1.079,
-        -0.084,
-        1.44
-      ],
-      "bbox_size_torso": [
-        2.187,
-        0.719,
-        1.798
-      ],
-      "tris": 130,
-      "glow_color": [
-        255,
-        250,
-        222
-      ]
-    },
-    {
-      "name": "MidOuterR",
-      "parent": "MidInnerR",
-      "kind": "segment",
-      "side": "R",
-      "layer": "Mid",
-      "pivot_torso": [
-        1.551,
-        0.039,
-        1.654
-      ],
-      "bbox_center_torso": [
-        3.346,
-        -0.667,
-        2.151
-      ],
-      "bbox_size_torso": [
-        4.007,
-        2.36,
-        2.304
-      ],
-      "tris": 604
-    },
-    {
-      "name": "MidOuterRGlow",
-      "parent": "MidOuterR",
-      "kind": "glow",
-      "side": "R",
-      "layer": "Mid",
-      "pivot_torso": [
-        1.551,
-        0.039,
-        1.654
-      ],
-      "bbox_center_torso": [
-        2.559,
-        0.2,
-        1.904
-      ],
-      "bbox_size_torso": [
-        1.904,
-        0.527,
-        1.762
-      ],
-      "tris": 70,
-      "glow_color": [
-        255,
-        250,
-        222
+        246,
+        206
       ]
     }
   ]

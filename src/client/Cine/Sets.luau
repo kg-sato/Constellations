@@ -778,13 +778,15 @@ function Sets.Wings(tier, parent)
 			if seg then
 				local side = d:GetAttribute("Side")
 				e.pivot0, e.side = pivot * m:GetScale(), if typeof(side) == "number" then side else (if rel.X >= 0 then 1 else -1)
-				index[d.Name] = e
+			elseif typeof(pivot) == "Vector3" and typeof(d:GetAttribute("SpinAxis")) == "Vector3" then -- a fan, a ring: turns
+				e.axis0, e.speed = CFrame.lookAlong(pivot * m:GetScale(), -d:GetAttribute("SpinAxis")), d:GetAttribute("Spin") or 1
 			end
+			index[d.Name] = e
 			table.insert(r.all, e)
 			table.insert(r.list, d)
 		end
 	end
-	for _, e in r.all do -- an Outer hangs from its Inner, a glow from its segment
+	for _, e in r.all do -- an Outer hangs from its Inner, a glow from its segment, a fan or a ring from the segment it sits on
 		e.parent = if type(e.up) == "string" then index[e.up] else nil
 	end
 	m.Parent, r.home, r.shown = parent, parent, true
@@ -800,6 +802,7 @@ function Rig:Pose(cf, fi, si, fo, so, scale)
 			e.p.Size = e.size * scale
 			e.rel = e.rel0.Rotation + e.rel0.Position * scale
 			e.pivot = if e.pivot0 then CFrame.new(e.pivot0 * scale) else nil
+			e.axis = if e.axis0 then e.axis0.Rotation + e.axis0.Position * scale else nil
 		end
 	end
 	for _, e in self.all do
@@ -814,9 +817,16 @@ function Rig:Pose(cf, fi, si, fo, so, scale)
 			e.turn = turn
 		end
 	end
+	local now = os.clock()
 	for i, e in self.all do
-		local t = e.turn or (e.parent and e.parent.turn)
-		self.cfs[i] = cf * (if t then t * e.rel else e.rel)
+		local rel, on = e.rel, e
+		while on and not on.turn do
+			if on.axis then
+				rel = on.axis * CFrame.Angles(0, 0, now * on.speed) * on.axis:Inverse() * rel
+			end
+			on = on.parent
+		end
+		self.cfs[i] = cf * (if on then on.turn * rel else rel)
 	end
 	workspace:BulkMoveTo(self.list, self.cfs, Enum.BulkMoveMode.FireCFrameChanged)
 end
@@ -1024,8 +1034,10 @@ function Actor:Wear(tier)
 			m.Name, m.Part0, m.Part1 = "Seg", up or root, d
 			m.C0, m.C1, m.Parent = m.Part0.CFrame:ToObjectSpace(at), d.CFrame:ToObjectSpace(at), d
 		elseif typeof(d:GetAttribute("Spin")) == "number" then
-			local m = Instance.new("Motor6D")
-			m.Name, m.Part0, m.Part1, m.C0, m.Parent = "Spin", root, d, root.CFrame:ToObjectSpace(d.CFrame), d
+			local m, axis = Instance.new("Motor6D"), d:GetAttribute("SpinAxis")
+			local at = if typeof(axis) == "Vector3" and typeof(pivot) == "Vector3" then root.CFrame * CFrame.lookAlong(pivot * scale, -axis) else d.CFrame
+			m.Name, m.Part0, m.Part1 = "Spin", up or root, d
+			m.C0, m.C1, m.Parent = m.Part0.CFrame:ToObjectSpace(at), d.CFrame:ToObjectSpace(at), d
 		elseif d ~= root then
 			weld(if kind == "glow" and up then up else root, d)
 		end

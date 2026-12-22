@@ -36,11 +36,17 @@ local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :
 local WorkshopFx = require(script.Parent:WaitForChild("WorkshopFx", 10) :: ModuleScript) :: any
 local WingsConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"):WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
 
--- Day 12 (V4): what each tier sheds off its tips in place of the feather (tier 1 keeps the feather)
+-- Day 12 (V4): what each tier sheds off its tips (tier 1: bits of paper)
 local function tierSpec(tier: number, c: Color3): any?
 	local T = FXKit.T -- the module's own T is declared below this
 	local base = { rate = 4, life = NumberRange.new(0.6, 1.0), speed = NumberRange.new(1, 4), drag = 1.2, spin = NumberRange.new(-180, 180), light = 1, influence = 0, name = "TipTier" }
-	if tier == 2 and T.twinkle then
+	if tier == 1 and T.confetti then
+		base.tex, base.book = T.confetti, "loop"
+		base.rate, base.light, base.influence = 3, 0, 0.5
+		base.color = FXKit.cs(Color3.new(1, 1, 1), Color3.fromRGB(206, 222, 250))
+		base.size = FXKit.seq({ 0.6, 0.6, 0.3 }, 0.3)
+		base.accel = Vector3.new(0, -5, 0)
+	elseif tier == 2 and T.twinkle then
 		base.tex, base.book = T.twinkle, "loop"
 		base.color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 150, 220)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 220, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 240, 150)) })
 		base.size = FXKit.seq({ 0, 1.1, 0 }, 0.3)
@@ -61,6 +67,28 @@ local function tierSpec(tier: number, c: Color3): any?
 		base.size = FXKit.seq({ 0.7, 0.5, 0 }, 0.3)
 		base.accel = Vector3.new(0, -6, 0)
 		base.light = 0.6
+	elseif tier == 7 and T.ember then -- the dragon drips fire
+		base.tex = T.ember
+		base.rate = 7
+		base.color = FXKit.cs(Color3.fromRGB(255, 226, 130), Color3.fromRGB(255, 84, 20))
+		base.size = FXKit.seq({ 0.9, 0.7, 0 }, 0.3)
+		base.accel = Vector3.new(0, 3, 0)
+	elseif tier == 8 and T.snow then
+		base.tex = T.snow
+		base.color = FXKit.cs(Color3.new(1, 1, 1), Color3.fromRGB(190, 236, 255))
+		base.size = FXKit.seq({ 0.8, 0.7, 0 }, 0.3)
+		base.light = 0.5
+	elseif tier == 11 and FXKit.tex("aura_leafgold_fb") then -- the laurel lets go of a leaf
+		base.tex, base.book = FXKit.tex("aura_leafgold_fb"), "loop"
+		base.life = NumberRange.new(1, 1.6)
+		base.color = ColorSequence.new(Color3.fromRGB(255, 214, 150))
+		base.size = FXKit.seq({ 0.9, 0.9, 0.5 }, 0.3)
+		base.accel, base.light = Vector3.new(0, -4, 0), 0.2
+	elseif tier == 12 and T.shard then -- slivers of stained glass
+		base.tex = T.shard
+		base.color = FXKit.cs(Color3.fromRGB(90, 236, 226), Color3.fromRGB(190, 120, 255), Color3.fromRGB(255, 150, 190))
+		base.size = FXKit.seq({ 0.8, 0.6, 0 }, 0.3)
+		base.light = 0.5
 	elseif tier >= 6 and (T.star5 or T.nebula) then
 		base.tex = T.star5 or T.nebula
 		base.color = ColorSequence.new(Color3.new(1, 1, 1))
@@ -93,8 +121,8 @@ type Style = { kind: string, hz: number, half: number, sink: number, bob: number
 -- per wing tier: beats a second, half the beat's travel and how far the whole beat sits below the model's raised rest pose
 -- (degrees; without the sink the tips clap together over the head), the body's travel in studs, sound and its pitch
 local STYLE: { Style } = {
-	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingFlap", pitch = 1.25 }, -- Starter Feathers
-	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.12 }, -- Prism Feathers
+	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingFlap", pitch = 1.25 }, -- Paper Wings
+	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.12 }, -- Rainbow Wings
 	{ kind = "feather", hz = 1.70, half = 32, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.00 }, -- Thunderbolt Wings
 	{ kind = "jet", hz = 1.40, half = 14, sink = 18, bob = 0.15, sfx = "WingJet", pitch = 1.00 }, -- Aero Jets
 	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingCrystal", pitch = 1.00 }, -- Lunar Shards
@@ -250,7 +278,7 @@ local function rigOf(wings: Model, tier: number?, own: boolean?): Rig
 				table.insert(rig.tips, gl)
 				table.insert(rig.glows, gl)
 			end
-			local ts = if (tier or 1) >= 2 then tierSpec(tier :: number, trailColor or tipColor) else nil
+			local ts = tierSpec(tier or 1, trailColor or tipColor)
 			if ts then
 				local te = FXKit.emitter(a1, ts)
 				te.Enabled = false

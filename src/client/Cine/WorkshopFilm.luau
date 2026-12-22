@@ -484,7 +484,7 @@ local function lightWings(tier, color)
 	for _, d in src:GetDescendants() do
 		local kind = d:IsA("BasePart") and d:GetAttribute("Kind")
 		local pivot = kind == "segment" and d:GetAttribute("Pivot")
-		if pivot or kind == "glow" then
+		if pivot or kind == "glow" or kind == "extra" then
 			local p = still(d:Clone())
 			p:ClearAllChildren()
 			p.Name, p.CastShadow, p.Transparency = "LightWing", false, 0
@@ -493,13 +493,13 @@ local function lightWings(tier, color)
 			now[#parts] = CFrame.new(0, -90, 0)
 			local rest = root.CFrame:ToObjectSpace(d.CFrame)
 			local w = { N = #parts, Rest = rest, Size = d.Size, Pivot = pivot, On = d:GetAttribute("JointParent"), Side = if rest.Position.X > 0 then 1 else -1, Outer = d:GetAttribute("Seg") == "Outer", Low = d:GetAttribute("Layer") ~= "Top" }
-			w.Rank = if not pivot then 3 elseif w.Outer then 2 else 1
+			w.Rank = if kind == "glow" then 4 elseif not pivot then 3 elseif w.Outer then 2 else 1
 			byName[d.Name] = w
 			table.insert(list, w)
 			span = math.max(span, 2 * (math.abs(rest.Position.X) + d.Size.X / 2))
 		end
 	end
-	table.sort(list, function(a, b) -- an inner part before the outer one that hangs on it, the glowing strips after both
+	table.sort(list, function(a, b) -- an inner part before the outer one that hangs on it, then what sits on them, then the glowing strips
 		return a.Rank < b.Rank
 	end)
 	local W = { Span = span }

@@ -3,7 +3,7 @@ assets/models/VoxelWings; voxel_wings.py made the feathered ones before), insert
 Inner / Outer rig that HubServer.AttachWing joins and Flight/WingMotion drives. The Day 2 templates move once to
 ServerStorage.QA_Keep.Day2Wings.
 
-  python tools/voxel_wings_swap.py [Id ...]        (no ids = all nine)   add --no-upload to reuse the last logged asset id
+  python tools/voxel_wings_swap.py [Id ...]        (no ids = all twelve)   add --no-upload to reuse the last logged asset id
 
 Template: a Root part at the origin (= the wing attach point, AttachCFrame = attach_torso on the template) and one
 MeshPart per JSON part at Root * CFrame.new(bbox_center_torso) (the GLB import centres each MeshPart on its box).
