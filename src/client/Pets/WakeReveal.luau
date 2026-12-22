@@ -594,19 +594,27 @@ function M.New(env: Env): any
 	local function shotGreet(p: Pet?, base: Vector3, side: Vector3): () -> (CFrame, number)
 		local t0 = t
 		local aim, h, eyeY = greetFrame(p, base)
+		local half = h / VIS / 2
+		local room = (20 - aim.Z) / side.Z -- to the crater's near edge: a tall pet's shot stood in its wall (2026-12-22), so it takes a wider lens
 		return function()
 			local fov = if calm then MM[35] else MM[35] + (MM[50] - MM[35]) * smooth((t - t0 - 0.6) / 1.1)
-			local eye = aim + side * (h / VIS / (2 * math.tan(rad(fov) / 2)))
+			local d = half / math.tan(rad(fov) / 2)
+			if d > room then
+				d, fov = room, 2 * math.deg(math.atan(half / room))
+			end
+			local eye = aim + side * d
 			return framed(Vector3.new(eye.X, eyeY, eye.Z), aim, fov, 0.6), fov
 		end
 	end
-	-- a medium wide orbit round the player at eye level (the tailwind)
+	-- a medium wide orbit round the whole player (the tailwind)
 	local function shotOrbit(base: Vector3): () -> (CFrame, number)
 		local t0 = t
+		local tall = standY + 2.6 -- to the top of the hair
+		local d = math.min(1.5 * tall / VIS / (2 * math.tan(rad(MM[28]) / 2)), 13.5)
 		return function()
 			local a = 0.35 + (if calm then 0 else 0.5 * smooth((t - t0) / 2))
-			local c = base + Vector3.new(0, 2 + lift * 0.7, 0)
-			return set * CFrame.lookAt(c + Vector3.new(sin(a), 0.12, cos(a)) * 11, c), MM[35]
+			local c = base + Vector3.new(0, 0.5 * tall + lift * 0.7, 0)
+			return set * CFrame.lookAt(c + Vector3.new(sin(a), 0.12, cos(a)) * d, c), MM[28]
 		end
 	end
 	-- SizeBeat's grow, close while the copy is small, pulled back as it grows (the old fit)
@@ -1987,15 +1995,7 @@ function M.New(env: Env): any
 					sfx("PetGreet", { Volume = 0.4, Pitch = 1.25 })
 				end
 			end },
-			{ 1.05, function()
-				env.mark("money")
-				local cash = tonumber(rewards.Stardust) or 0
-				if cash > 0 then
-					RescueUI.Run("money", cash)
-					sfx("CoinGain", { Volume = 0.45 })
-				end
-			end },
-			{ 1.68, function()
+			{ 1.05, function() -- the run's money is Cine/HomecomingFilm's to count
 				env.mark("distance")
 				RescueUI.Run("distance", finalS)
 				for k = 0, 2 do
@@ -2008,7 +2008,7 @@ function M.New(env: Env): any
 			end },
 		}
 		if best then
-			table.insert(list, { 2.19, function()
+			table.insert(list, { 1.62, function()
 				env.mark("best")
 				RescueUI.Run("best")
 				sfx("BannerSlam", { Volume = 0.5 })
@@ -2029,6 +2029,7 @@ function M.New(env: Env): any
 		local bt = payload.Breakthrough
 		if not skippedHome and type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
 			env.mark("milestone")
+			RescueUI.HideRun() -- the card stands alone
 			env.ui("ShowMilestone", bt)
 			sfx("RevealLegendary")
 			pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 3, "Legendary")
@@ -2126,7 +2127,7 @@ function M.New(env: Env): any
 		end
 		WakeSets.Hide()
 		RescueUI.Hide(true, W.Phase == "done")
-		for _, k in { "FallWind", "WindLoop", "WindHiss" } do
+		for _, k in { "FallWind", "GlideWind", "WindLoop", "WindHiss" } do
 			sfx(k, { Stop = true })
 		end
 		State.WakePose, State.FallVel, State.BodyPosed, State.TrainFlapAt, State.TrainAmp = nil, nil, nil, nil, nil

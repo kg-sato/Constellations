@@ -240,10 +240,11 @@ function Film.View(self: any): (CFrame, number)
 		look = pos + Vector3.zAxis
 	end
 	local fov = Film.fov(pair(s.Mm, e, 35))
-	-- looking straight up or down: the turn before keeps the picture upright
+	-- looking straight up or down: the turn before keeps the picture upright (taken before roll and sway, which would add up)
 	local dir = (look - pos).Unit
-	local up = if math.abs(dir.Y) > 0.995 and self.view then self.view.UpVector else Vector3.yAxis
+	local up = if math.abs(dir.Y) > 0.995 and self.up then self.up else Vector3.yAxis
 	local cf = CFrame.lookAt(pos, look, up)
+	self.up = cf.UpVector
 	if not calm then
 		local h = s.Hand or 0
 		local tilt = math.rad(pair(s.Roll, e, 0))

@@ -319,7 +319,9 @@ function M.New(space: CFrame, calm: boolean): any
 			p.CFrame = space * (if z then CFrame.new(0, 27, if i == 1 then z - 700 else z + 34 * (i - 2) + 17) else AWAY)
 		end
 	end
+	local own = false -- the sky shows the film's own picture
 	function S.Sky(name: string?)
+		own = name ~= nil
 		if sky then
 			for i, f in FACES do
 				sky["Skybox" .. f] = if name then "rbxassetid://" .. SKY[name][i] else home[i]
@@ -518,7 +520,9 @@ function M.New(space: CFrame, calm: boolean): any
 			return
 		end
 		gone = true
-		S.Sky(nil)
+		if own then -- given back already: the hub may have its sky up by now
+			S.Sky(nil)
+		end
 		if goal then
 			S.Light(nil, 0)
 		end

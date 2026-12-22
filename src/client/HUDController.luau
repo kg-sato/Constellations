@@ -1248,10 +1248,11 @@ function HUDController.Init(ctx)
 	buildEvents(hud)
 	buildCoach(hud)
 	buildWelcome(hud)
+	local luckDue = false -- a sky event has come and its luck card is on its way: the offer card waits for it
 	if M.OfferCard then
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
 			local cine = ctx.Get("Cinematics")
-			return hudMode ~= "Hub" or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
+			return hudMode ~= "Hub" or luckDue or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
 				or Players.LocalPlayer:GetAttribute("Training") == true
 		end, OnChange = function()
 			if lastMt then
@@ -1280,7 +1281,9 @@ function HUDController.Init(ctx)
 		if id and id ~= lastMajor and M.LuckBanner then
 			local ev = majorById(id)
 			if ev then
+				luckDue = true
 				task.delay((EventArrival.HIT[id] or 0) + 0.8, function() -- the sky has its moment first (Flight/EventArrival)
+					luckDue = false
 					if type(worldEvent) == "table" and worldEvent.activeEvent == id then
 						M.LuckBanner.Event(ev, (tonumber(state.endsAtUnix) or 0) - workspace:GetServerTimeNow())
 					end

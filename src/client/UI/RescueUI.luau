@@ -8,7 +8,7 @@
 --   Fact(kind, ...)            the reveal's facts (v4-02 / v4-03), 0.75 across: "name" (pet, rarity, colour) the name
 --                              and its rarity under it; "odds" (n, seconds, onTick) "1 in N" counting up, then its
 --                              slam. HideFacts().
---   Run(kind, ...)             the greeting's facts at the left: "money" (amount), "distance" (metres), "best"
+--   Run(kind, ...)             the greeting's facts at the left: "distance" (metres), "best"
 --   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! by the raised hand, then a
 --                              small gold pill top right until the call-back window ends
 --   Tag(text, at, color)       a short tag that pops and floats ("+2 PETS")
@@ -30,7 +30,7 @@ local RGB = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
 local PRICE = "R$19" -- ShopConfig SaveAllThree.PriceRobux
 local INK = RGB(26, 20, 40)
-local gui: ScreenGui? = nil
+local guis: { [string]: ScreenGui } = {}
 local el: { [string]: any } = {}
 local backConn: RBXScriptConnection? = nil
 
@@ -40,12 +40,17 @@ local function tween(inst: Instance, seconds: number, props: { [string]: any }, 
 	return tw
 end
 
-local function screen(): ScreenGui
-	if gui and gui.Parent then
-		return gui
+local function screen(whole: boolean?): ScreenGui -- whole: over a phone's notch too (the wind wipe), above the rest
+	local name = if whole then "RescueWipe" else "RescueUI"
+	local have = guis[name]
+	if have and have.Parent then
+		return have
 	end
-	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "RescueUI", 52)
-	gui = g
+	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), name, if whole then 53 else 52)
+	if whole then
+		g.ScreenInsets = Enum.ScreenInsets.None
+	end
+	guis[name] = g
 	-- Day 22: an open menu (Shop, Pets...) covers the rescue's text instead of the text drawing over it
 	local lp = Players.LocalPlayer
 	local function modal()
@@ -56,8 +61,9 @@ local function screen(): ScreenGui
 	return g
 end
 
-local function phone(): boolean
-	return UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+local function phone(): boolean -- by the screen's height: Studio's phone view keeps the PC's mouse and keyboard
+	local cam = workspace.CurrentCamera
+	return UserInputService.TouchEnabled and cam ~= nil and cam.ViewportSize.Y < 600
 end
 
 local function calm(): boolean
@@ -70,9 +76,6 @@ local function commas(n: number): string
 	return (out:gsub("^,", ""))
 end
 M.Commas = commas
-local function money(n: number): string
-	return if n >= 1e6 then UITheme.fmtShort(n) else commas(n)
-end
 
 -- a soft glow behind a gui (vfx_glow), as the shop's halo
 local function glow(parent: GuiObject, color: Color3, alpha: number, scale: number?)
@@ -141,6 +144,7 @@ function M.Caption(text: string?)
 	local old = el.Caption
 	el.Caption = nil
 	-- one caption on screen whoever asks: any other that is not leaving goes
+	local gui = guis.RescueUI
 	if gui and gui.Parent then
 		for _, c in gui:GetChildren() do
 			if c.Name == "Caption" and c ~= old and not c:GetAttribute("Leaving") then
@@ -269,7 +273,7 @@ function M.HideFacts()
 	drop("Facts")
 end
 
--- the greeting's facts: money, distance, NEW BEST -------------------------------------------------------------------------
+-- the greeting's facts: distance, NEW BEST --------------------------------------------------------------------------------
 
 local RUN_X = 0.06
 local function runBox(): Frame
@@ -284,7 +288,7 @@ end
 
 local function runRow(name: string, icon: string, y: number, pair: any): (Frame, TextLabel)
 	local touch = phone()
-	local row = UITheme.frame(runBox(), { Name = name, Transparency = 1, Size = UDim2.fromScale(if touch then 0.34 else 0.26, 0.08), Position = UDim2.fromScale(RUN_X - 0.4, y),
+	local row = UITheme.frame(runBox(), { Name = name, Transparency = 1, Size = UDim2.fromScale(if touch then 0.34 else 0.26, if touch then 0.12 else 0.08), Position = UDim2.fromScale(RUN_X - 0.4, y),
 		Anchor = Vector2.new(0, 0.5), AnchorReason = "the facts stand at the left edge beside the player", ZIndex = 4 })
 	UITheme.aspect(row, 5)
 	UITheme.icon(row, icon, { Name = "Icon", Size = UDim2.fromScale(0.2, 1.1), Position = UDim2.fromScale(0.1, 0.5), ZIndex = 5 })
@@ -299,11 +303,8 @@ local function runRow(name: string, icon: string, y: number, pair: any): (Frame,
 end
 
 function M.Run(kind: string, value: any?)
-	if kind == "money" then
-		local _, l = runRow("Money", "icon_cash", 0.3, "Gold")
-		UITheme.countTo(l, 0, tonumber(value) or 0, if calm() then 0 else 1.1, { Prefix = "+$", Format = money })
-	elseif kind == "distance" then
-		local row, l = runRow("Distance", "icon_wingpower", 0.46, { WHITE, RGB(120, 200, 255) })
+	if kind == "distance" then
+		local row, l = runRow("Distance", "icon_wingpower", 0.38, { WHITE, RGB(120, 200, 255) })
 		UITheme.countTo(l, 0, tonumber(value) or 0, if calm() then 0 else 0.45, { Suffix = " m", Format = commas })
 		el.Distance = row
 	elseif kind == "best" then
@@ -311,7 +312,7 @@ function M.Run(kind: string, value: any?)
 		if not row or not row.Parent then
 			return
 		end
-		local tag = UITheme.pill(row, { Name = "NewBest", Kind = "Gold", Text = "NEW BEST!", Size = UDim2.fromScale(0.5, 0.62), Position = UDim2.fromScale(1.02, 0.02), ZIndex = 8, TextStroke = 0.12 })
+		local tag = UITheme.pill(row, { Name = "NewBest", Kind = "Gold", Text = "NEW BEST!", Size = UDim2.fromScale(0.5, 0.62), Position = UDim2.fromScale(1.26, 0.1), ZIndex = 8, TextStroke = 0.12 })
 		tag.Rotation = -8
 		glow(tag, RGB(255, 214, 90), 0.5, 1.4)
 		slam(tag, 2.4, 0.3)
@@ -373,19 +374,19 @@ function M.DockCallBack()
 	local lbl = btn:FindFirstChild("Label") :: TextLabel?
 	if lbl then
 		lbl.Text = "CALL BACK"
-		lbl.Size = UDim2.fromScale(0.86, 0.5)
-		lbl.Position = UDim2.fromScale(0.5, 0.38)
+		lbl.Size = UDim2.fromScale(0.86, 0.6)
+		lbl.Position = UDim2.fromScale(0.5, 0.45)
 	end
 	local price = btn:FindFirstChild("Price") :: GuiObject?
 	if price then
-		price.Size = UDim2.fromScale(0.62, 0.3)
-		price.Position = UDim2.fromScale(0.5, 0.74)
+		price.Visible = false -- a second line has no room at this size; the purchase window names the price again
 	end
 	local touch = phone()
+	local at, size = UDim2.fromScale(if touch then 0.86 else 0.88, 0.17), UDim2.fromScale(if touch then 0.24 else 0.12, if touch then 0.14 else 0.07)
 	if calm() then
-		btn.Position, btn.Size, btn.Rotation = UDim2.fromScale(0.88, 0.17), UDim2.fromScale(if touch then 0.17 else 0.12, 0.07), 0
+		btn.Position, btn.Size, btn.Rotation = at, size, 0
 	else
-		tween(btn, 0.35, { Position = UDim2.fromScale(0.88, 0.17), Size = UDim2.fromScale(if touch then 0.17 else 0.12, 0.07), Rotation = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		tween(btn, 0.35, { Position = at, Size = size, Rotation = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	end
 end
 
@@ -444,7 +445,7 @@ function M.Wipe(cover: number, spin: number)
 		return
 	end
 	if not w or not w.Parent then
-		w = UITheme.frame(screen(), { Name = "Wipe", Transparency = 1, ZIndex = 20 })
+		w = UITheme.frame(screen(true), { Name = "Wipe", Transparency = 1, ZIndex = 20 })
 		local veil = UITheme.frame(w, { Name = "Veil", Color = RGB(236, 246, 255), Transparency = 1, ZIndex = 20 })
 		UITheme.gradient(veil, { RGB(255, 250, 236), RGB(206, 236, 255) }, 90)
 		local imgs = {}

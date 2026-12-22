@@ -156,7 +156,7 @@ PLAN = {
                                           "swipe3": 3.0, "pop": 3.14, "freed": 3.45, "name": 4.15, "odds": 4.65, "slam": 5.1, "size": 5.25,
                                           "factsIn": 5.75}),
     "whisk": ("whisk", {"rise": 0.5, "callBack": 1.4, "gone": 2.2, "whiskEnd": 2.8}),
-    "greet": ("greet", {"money": 1.05, "distance": 1.68, "best": 2.19}),
+    "greet": ("greet", {"distance": 1.05, "best": 1.62}),
     "tailwind": ("tailwind", {"launch": 0.6, "wipe": 1.1, "home": 1.6}),
 }
 
