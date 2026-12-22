@@ -1,5 +1,5 @@
-"""Coordinator only, Edit mode (Day 3 P4): upload the stepped-voxel wing tiers (tools/art/voxel_wings.py output in
-assets/models/VoxelWings), insert each into the open place and build ReplicatedStorage.Assets.Wings.<Id> as the
+"""Coordinator only, Edit mode (Day 3 P4): upload the wing tiers (tools/art/wild_wings.py output in
+assets/models/VoxelWings; voxel_wings.py made the feathered ones before), insert each into the open place and build ReplicatedStorage.Assets.Wings.<Id> as the
 Inner / Outer rig that HubServer.AttachWing joins and Flight/WingMotion drives. The Day 2 templates move once to
 ServerStorage.QA_Keep.Day2Wings.
 
@@ -8,7 +8,8 @@ ServerStorage.QA_Keep.Day2Wings.
 Template: a Root part at the origin (= the wing attach point, AttachCFrame = attach_torso on the template) and one
 MeshPart per JSON part at Root * CFrame.new(bbox_center_torso) (the GLB import centres each MeshPart on its box).
 Attributes per part: Kind (segment / glow / extra), Pivot (Vector3, Root space joint), JointParent (glow -> its segment,
-Outer -> its Inner), Layer (Top / Mid / Bottom), Seg (Inner / Outer), Side (-1 left, +1 right); MoonRing Spin (rad/s);
+Outer -> its Inner), Layer (Top / Mid / Bottom), Seg (Inner / Outer), Side (-1 left, +1 right); what turns (a fan, a ring)
+has Spin (rad/s) and SpinAxis (Vector3, Root space, through Pivot) and sits on the segment in its JointParent;
 thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso, in the thruster
 glow's colour (T4 cyan, T9 green); T2 / T3 / T6-T9 outer glows get an "Aura" sparkle emitter (T7 rising embers, T8 frost
 and gold glitter, T9 quick green / violet sparks). Segments and
@@ -76,8 +77,10 @@ for _, p in info.parts do
 	part.Color = Color3.new(1, 1, 1)
 	if p.kind == "glow" and p.glow_color then
 		local g = p.glow_color
-		part.Color = Color3.fromRGB(g[1], g[2], g[3])
-		part.Material = Enum.Material.Neon
+		part.Color = if p.vertex_colors then Color3.new(1, 1, 1) else Color3.fromRGB(g[1], g[2], g[3])
+		part.Material = Enum.Material[p.material or "Neon"] -- see-through classes (wild_wings LOOKS): glass, light panes
+		part.Transparency = p.transparency or 0
+		part.Reflectance = p.reflectance or 0
 	end
 	for _, c in part:GetChildren() do
 		if c:IsA("SurfaceAppearance") then
@@ -100,7 +103,9 @@ for _, p in info.parts do
 		part:SetAttribute("Seg", "Inner")
 	end
 	if p.spin_axis_torso and p.kind == "extra" then
-		part:SetAttribute("Spin", 0.8)
+		local x = p.spin_axis_torso
+		part:SetAttribute("Spin", p.spin or 0.8)
+		part:SetAttribute("SpinAxis", Vector3.new(x[1], x[2], x[3]).Unit)
 	end
 	if p.exhaust_dir_torso and p.kind == "extra" then
 		-- nozzle = the thruster's glow centre (falls back to the part's lower end), flame along the exhaust direction
@@ -149,7 +154,7 @@ for _, p in info.parts do
 		OlympianWings = { Color3.fromRGB(255, 255, 240), Color3.fromRGB(255, 210, 80), 6, 1.0, 1.6, 0.2, 0.8, 0.3, -0.3 },
 		AstralWings = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 230, 225), 6, 1.0, 1.6, 0.2, 0.6, 0.3, 0 },
 	})["__ID__"]
-	if aura and p.kind == "glow" and string.find(p.name, "Outer") and not string.find(p.name, "Bottom") then
+	if aura and p.kind == "glow" and string.find(p.name, "Outer%a*Glow$") and not string.find(p.name, "Bottom") then
 		local e = Instance.new("ParticleEmitter")
 		e.Name = "Aura"
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"

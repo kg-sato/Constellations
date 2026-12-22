@@ -531,8 +531,9 @@ function HubServer.AttachWing(player: Player)
 	end
 	-- Moving parts join the Root with a Motor6D the client (Flight/WingMotion) drives; the template's WeldConstraints on
 	-- them would fight the motor, so they go. Day 2 X rig: TopL/TopR/BottomL/BottomR (+ MidL/MidR) carry a Vector3
-	-- attribute "Hinge" (Root space) -> Motor6D "Flap" there; a part with a number attribute "Spin" (T5 moonstone ring)
-	-- -> Motor6D "Spin" about its own centre. Older v3 halves (WingL / WingR) hinge at their inner edge.
+	-- attribute "Hinge" (Root space) -> Motor6D "Flap" there; a part with a number attribute "Spin" (rad/s: a fan, a ring)
+	-- -> Motor6D "Spin" on the segment it names in JointParent, else on the Root, turning about SpinAxis through Pivot (no
+	-- SpinAxis: about its own Z). Older v3 halves (WingL / WingR) hinge at their inner edge.
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and movingWingPart(d) then
 			for _, w in model:GetDescendants() do
@@ -557,9 +558,15 @@ function HubServer.AttachWing(player: Player)
 				m6.C0 = (m6.Part0 :: BasePart).CFrame:ToObjectSpace(at)
 				m6.C1 = d.CFrame:ToObjectSpace(at)
 			elseif typeof(d:GetAttribute("Spin")) == "number" then
+				local parentName, axis = d:GetAttribute("JointParent"), d:GetAttribute("SpinAxis")
+				local p0 = if type(parentName) == "string" then model:FindFirstChild(parentName, true) else nil
+				if p0 and p0:IsA("BasePart") then
+					m6.Part0 = p0
+				end
+				local at = if typeof(axis) == "Vector3" and typeof(pivot) == "Vector3" then root.CFrame * CFrame.lookAlong(pivot * scale, -axis) else d.CFrame
 				m6.Name = "Spin"
-				m6.C0 = rel
-				m6.C1 = CFrame.new()
+				m6.C0 = (m6.Part0 :: BasePart).CFrame:ToObjectSpace(at)
+				m6.C1 = d.CFrame:ToObjectSpace(at)
 			else
 				local h = d:GetAttribute("Hinge")
 				local p = rel.Position

@@ -925,7 +925,8 @@ end
 -- Day 21 (owner: "The wing shop ... its not animated and the wings dont move"): the picture's wings flap. Parts are
 -- named <Top|Mid|Bottom><Inner|Outer><L|R>[Glow] round a Root; every wing part turns about the shoulder (a forward axis
 -- through Root) and the Outer parts bend a little more about their wrist (the outer end of their Inner part), at 30 fps,
--- only while the viewport is on screen. Reduced Motion: still. Returns the cleanup.
+-- only while the viewport is on screen. What sits on a wing part (attribute JointParent: a fan, a ring) moves with it, and
+-- turns when it has a Spin (rad/s about SpinAxis through Pivot, Root space). Reduced Motion: still. Returns the cleanup.
 function Kit.flapWings(vf, model)
 	if UITheme.Motion and UITheme.Motion.reduced then
 		return function() end
@@ -942,15 +943,22 @@ function Kit.flapWings(vf, model)
 	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			local seg, side = string.match(d.Name, "^(%a+)Inner([LR])")
-			local outer = false
-			if not seg then
-				seg, side = string.match(d.Name, "^(%a+)Outer([LR])")
-				outer = seg ~= nil
+			local on, spin = d, nil
+			while on do
+				if not spin and typeof(on:GetAttribute("SpinAxis")) == "Vector3" then
+					local at = CFrame.lookAlong(on:GetAttribute("Pivot") * model:GetScale(), -on:GetAttribute("SpinAxis"))
+					spin = { At = (if root then root.CFrame else model:GetPivot()) * at, Speed = on:GetAttribute("Spin") or 1 }
+				end
+				if string.match(on.Name, "^%a+Inner[LR]") or string.match(on.Name, "^%a+Outer[LR]") then
+					break
+				end
+				local up = on:GetAttribute("JointParent")
+				on = if type(up) == "string" then model:FindFirstChild(up, true) else nil
 			end
-			if seg then
+			local seg, side = string.match(if on then on.Name else "", "^(%a+)Outer([LR])")
+			if on or spin then
 				local sx = if d.Position.X >= rootPos.X then 1 else -1
-				table.insert(parts, { Part = d, Base = d.CFrame, Side = sx, Wrist = if outer then inners[seg .. side] else nil })
+				table.insert(parts, { Part = d, Base = d.CFrame, Side = if on then sx else 0, Wrist = if seg then inners[seg .. side] else nil, Spin = spin })
 			end
 		end
 	end
@@ -975,6 +983,9 @@ function Kit.flapWings(vf, model)
 		for _, e in parts do
 			local hinge = CFrame.new(rootPos)
 			local cf = e.Base
+			if e.Spin then
+				cf = e.Spin.At * CFrame.Angles(0, 0, now * e.Spin.Speed) * e.Spin.At:Inverse() * cf
+			end
 			if e.Wrist then
 				local wc = CFrame.new(e.Wrist)
 				cf = wc * CFrame.Angles(0, 0, e.Side * wrist) * wc:Inverse() * cf
