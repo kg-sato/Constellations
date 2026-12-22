@@ -27,14 +27,20 @@ local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
 local INTRO_HOLD = 8 -- s to wait under the white for a new player's intro flight to take off
 local WINGS_WAIT = 6 -- s after the character to wait for its wings before the flyer is copied without them
 local FADE = 0.6 -- s the white takes to thin out over the game
-local FONT = Enum.Font.FredokaOne
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(14, 28, 96)
 local ASSETS: { [string]: string } = { -- tools/loading_art.py, uploaded with tools/ui_upload.py (also in UIAssetIds)
 	sky = "rbxassetid://75521455679890", bankF = "rbxassetid://96737212654403", smallF = "rbxassetid://134148536702549",
 	midF = "rbxassetid://83772284226791", mid = "rbxassetid://77136935389967", big = "rbxassetid://117350908592242",
 	near = "rbxassetid://98228311968691", text = "rbxassetid://138824839099041", wing = "rbxassetid://129272094595907",
-	stripes = "rbxassetid://71818470205125",
+	stripes = "rbxassetid://71818470205125", digits = "rbxassetid://117066528869550",
+}
+-- the percent in the name's letters: load_digits (tools/art/title_font.py loading), every cell CELL px high. Character ->
+-- { x, width, step to the next in cell heights }; PEN = from the pen back to a cell's left edge. The word Skip is below them
+local CELL, PEN = 139, 0.0904
+local DIGITS: { [string]: { number } } = {
+	["0"] = { 0, 88, 0.4505 }, ["1"] = { 88, 68, 0.3016 }, ["2"] = { 156, 88, 0.4513 }, ["3"] = { 244, 88, 0.4505 }, ["4"] = { 332, 87, 0.4387 }, ["5"] = { 419, 80, 0.3927 },
+	["6"] = { 499, 83, 0.4150 }, ["7"] = { 582, 83, 0.4157 }, ["8"] = { 665, 86, 0.4313 }, ["9"] = { 751, 83, 0.4150 }, ["%"] = { 834, 112, 0.6210 },
 }
 local SHAPE: { [string]: number } = { bankF = 145 / 1024, smallF = 93 / 424, midF = 139 / 524, mid = 233 / 900, big = 328 / 1024, near = 257 / 716 } -- height / width
 -- clouds: { picture, place, foot, width, speed } in screen heights. All slide down and to the left, because the player
@@ -185,15 +191,41 @@ make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKey
 local stripes = make("ImageLabel", { Name = "Stripes", BackgroundTransparency = 1, Image = ASSETS.stripes, ImageTransparency = 0.8, ScaleType = Enum.ScaleType.Tile, ZIndex = 25 }, fill)
 local gloss = pill("Gloss", WHITE, 26, fill)
 gloss.BackgroundTransparency = 0.45
-local percent = make("TextLabel", { Name = "Percent", BackgroundTransparency = 1, Font = FONT, Text = "0%", TextColor3 = WHITE, TextScaled = true, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 27 }, bar)
-local percentStroke = make("UIStroke", { Color = INK, LineJoinMode = Enum.LineJoinMode.Round }, percent)
+local percent = make("Frame", { Name = "Percent", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 27 }, bar) -- a square, one cell high
+local letters = {}
+for i = 1, 4 do
+	letters[i] = make("ImageLabel", { Name = "Letter", BackgroundTransparency = 1, Image = ASSETS.digits, Visible = false, ZIndex = 27 }, percent)
+end
+local written = -1
+local function writePercent(n: number)
+	if n == written then
+		return
+	end
+	written = n
+	local word, x = n .. "%", 0.5
+	for ch in string.gmatch(word, ".") do
+		x -= DIGITS[ch][3] / 2
+	end
+	for i, im in letters do
+		local d = DIGITS[string.sub(word, i, i)]
+		im.Visible = d ~= nil
+		if d then
+			im.ImageRectOffset, im.ImageRectSize = Vector2.new(d[1], 0), Vector2.new(d[2], CELL)
+			im.Position, im.Size = UDim2.fromScale(x - PEN, 0), UDim2.fromScale(d[2] / CELL, 1)
+			x += d[3]
+		end
+	end
+end
 local skip = make("TextButton", {
-	Name = "Skip", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.14, 0.06), Font = FONT, Text = "SKIP",
-	TextColor3 = WHITE, TextScaled = true, BackgroundColor3 = INK, BackgroundTransparency = 0.2, AutoButtonColor = true, Visible = false, ZIndex = 45,
+	Name = "Skip", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.14, 0.06), Text = "",
+	BackgroundColor3 = INK, BackgroundTransparency = 0.2, AutoButtonColor = true, Visible = false, ZIndex = 45,
 }, root)
 make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, skip)
-make("UIPadding", { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.15, 0) }, skip)
 make("UIAspectRatioConstraint", { AspectRatio = 3 }, skip)
+make("ImageLabel", {
+	Name = "Word", BackgroundTransparency = 1, Image = ASSETS.digits, ImageRectOffset = Vector2.new(0, CELL), ImageRectSize = Vector2.new(228, CELL),
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(228 / CELL * 0.86 / 3, 0.86), ZIndex = 46,
+}, skip)
 -- the way out: a white sheet over everything (see-through until the end)
 local cover = make("Frame", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50 }, gui)
 
@@ -498,7 +530,7 @@ local function placeLogo(t: number, now: number)
 	end
 end
 
-local function placeBar(p: number, t: number, now: number, out: number, H: number)
+local function placeBar(p: number, t: number, now: number, out: number)
 	local c = if artAt then now - artAt else 0
 	local bw, bh = math.min(0.74, A * 0.5), 0.058
 	local bx = A / 2 - bw / 2
@@ -519,9 +551,8 @@ local function placeBar(p: number, t: number, now: number, out: number, H: numbe
 	stripes.Position = UDim2.fromScale((((t * 0.5) % 2) * 1.1 * bh - tile) / fl, 0)
 	gloss.Position = UDim2.fromScale(0.28 * bh / fl, 0.13)
 	gloss.Size = UDim2.fromScale(math.max(0, fl - 0.56 * bh) / fl, 0.2)
-	percent.Position, percent.Size = UDim2.fromScale(0.5, by + bh * 0.56), UDim2.fromScale(bw * 0.4 / A, bh * 0.86)
-	percent.Text = math.floor(p * 100 + 0.5) .. "%"
-	percentStroke.Thickness = math.max(1.5, bh * 0.86 * H * 0.12)
+	percent.Position, percent.Size = UDim2.fromScale(0.5, by + bh * 0.52), UDim2.fromScale(bh * 1.14 / A, bh * 1.14)
+	writePercent(math.floor(p * 100 + 0.5))
 end
 
 ---------------------------------------------------------------------------------------------------------- progress
@@ -585,7 +616,7 @@ local function fly(now: number, H: number, F: number, dt: number)
 	local light = -((-pos).Unit + Vector3.yAxis * 0.7).Unit -- lit from the camera's side and above
 	-- the dark edge: 0.09 studs wide, as on the board, but never over EDGE_MAX pixels: the four ink copies are shifted, not
 	-- grown, so close up a wider shift splits them off as a second, black figure (owner, 2026-12-21)
-	local e = math.clamp(0.09 * H / (d * S), 1.5, EDGE_MAX * H / 1080) / H
+	local e = math.clamp(0.09 * H / (d * S), 1.5, math.max(1.5, EDGE_MAX * H / 1080)) / H
 	for i, v in views do
 		v.Visible = not gone
 		v.ZIndex = (if F > 0.2 then FLY_TOP else FLY_Z) + (if i == 5 then 1 else 0) -- in the end he flies in front of everything; the avatar over its edge
@@ -622,7 +653,7 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	end
 	moving("clouds", placeClouds, t)
 	moving("logo", placeLogo, t, now)
-	moving("bar", placeBar, shown, t, now, cl(F / 0.8), size.Y)
+	moving("bar", placeBar, shown, t, now, cl(F / 0.8))
 	moving("flight", fly, now, size.Y, F, dt)
 	if F > 0 then -- he flies into the lens and the picture goes white
 		cover.BackgroundTransparency = 1 - io(cl((F - RUSH_T + 0.2) / 0.2))
@@ -714,8 +745,8 @@ end, PRELOAD_MAX)
 target = 1
 if STUDIO then -- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures),
 	-- at the progress QALoadingAt while it is set (tools/loading_shot.py moves it, and QALoadingRush, during the hold)
-	local stop = os.clock() + (tonumber(workspace:GetAttribute("QALoadingHold")) or 0)
-	while os.clock() < stop do
+	local from = os.clock()
+	while os.clock() - from < (tonumber(workspace:GetAttribute("QALoadingHold")) or 0) do
 		target = tonumber(workspace:GetAttribute("QALoadingAt")) or 1
 		task.wait(0.1)
 	end
