@@ -1,9 +1,11 @@
 """One Studio, several workers: run a command only while holding the Studio lock, so two workers never sync, start Play,
 capture or upload at the same time (assets/uploads.json and the Play session are shared).
     python tools/studio_lock.py <your name> -- <command ...>      e.g.  python tools/studio_lock.py reveal -- python tools/ship.py Pets
-Waits until the lock is free (checks every 10 s, up to 40 min), runs the command, frees the lock and exits with its code.
+Waits in line until the lock is free (first come, first served; up to 60 min), runs the command, frees the lock and exits
+with its code.
 A lock older than 25 min is taken as left behind by a worker that died and is broken. `python tools/studio_lock.py status`
-prints who holds it."""
+prints who holds it and who waits."""
+import os
 import pathlib
 import subprocess
 import sys
@@ -11,6 +13,20 @@ import time
 
 LOCK = pathlib.Path(__file__).resolve().parents[1] / "qa" / ".studio_lock"
 STALE = 25 * 60
+LINE = LOCK.with_name(".studio_queue")  # one file per waiting worker, named by its start time and touched while it waits
+
+
+def line():
+    out = []
+    for t in sorted(LINE.glob("*")):
+        try:
+            if time.time() - t.stat().st_mtime > 30:  # its worker is gone
+                t.unlink()
+            else:
+                out.append(t.name)
+        except OSError:
+            pass
+    return out
 
 
 def holder():
@@ -21,15 +37,22 @@ def holder():
 
 
 if sys.argv[1:2] == ["status"]:
-    print(f"held by {holder()} for {time.time() - LOCK.stat().st_mtime:.0f} s" if LOCK.exists() else "free")
+    print(f"held by {holder()} for {time.time() - LOCK.stat().st_mtime:.0f} s" if LOCK.exists() else "free", "| waiting:", ", ".join(n.split("_")[1] for n in line()) or "nobody")
     sys.exit(0)
 if len(sys.argv) < 4 or sys.argv[2] != "--":
     sys.exit(__doc__)
 name, cmd = sys.argv[1], sys.argv[3:]
 t0 = time.time()
+LINE.mkdir(exist_ok=True)
+ticket = LINE / f"{t0:.3f}_{name}_{os.getpid()}"
 while True:
+    ticket.touch()
+    if line()[:1] != [ticket.name]:
+        time.sleep(2)
+        continue
     try:
         LOCK.mkdir()  # atomic: only one worker gets it
+        ticket.unlink(missing_ok=True)
         break
     except FileExistsError:
         if LOCK.exists() and time.time() - LOCK.stat().st_mtime > STALE:
@@ -38,9 +61,10 @@ while True:
                 f.unlink()
             LOCK.rmdir()
             continue
-        if time.time() - t0 > 40 * 60:
+        if time.time() - t0 > 60 * 60:
+            ticket.unlink(missing_ok=True)
             sys.exit(f"gave up: Studio is still held by {holder()}")
-        time.sleep(10)
+        time.sleep(2)
 (LOCK / "owner").write_text(f"{name} {' '.join(cmd)[:120]}", encoding="utf-8")
 print(f"[lock] {name} has Studio after {time.time() - t0:.0f} s", flush=True)
 try:
