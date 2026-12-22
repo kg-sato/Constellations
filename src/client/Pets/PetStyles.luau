@@ -1565,6 +1565,15 @@ function Handle.Step(self: Handle, now: number, lod: number, idle: boolean, flig
 	return off
 end
 
+-- Day 21: the life layer poses this pet, the style keeps only its aura (no idle, no trick)
+function Handle.Glow(self: Handle, now: number)
+	if self.trickT then
+		endTrick(self, now)
+	end
+	self.last = now
+	setAura(self, if self.dead or reduced or self.noAura then 0 elseif self.mut then MUT_AURA else 1)
+end
+
 -- out of range or hidden: aura off, any trick ended, and the next Step starts from a fresh clock
 function Handle.Sleep(self: Handle)
 	setAura(self, 0)

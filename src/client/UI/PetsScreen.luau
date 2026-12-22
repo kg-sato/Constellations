@@ -34,6 +34,14 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+-- Day 21 (qa/canvas/15-pet-animations): tells PetVisualController's live pets what the player does (tile hover and press,
+-- Place in Pen, Lock, the Delete button hovered)
+local function petLife(fn, ...)
+	local pv = Kit.PV()
+	if pv and type(pv[fn]) == "function" then
+		pv[fn](...)
+	end
+end
 local TweenService = game:GetService("TweenService")
 
 local PetsScreen = {}
@@ -96,6 +104,7 @@ local function makeTile(scroll, e, onTap)
 	local inner = UITheme.frame(cell, { Name = "Inner", Transparency = 1, Size = b.Size, Position = b.Position, ZIndex = b.ZIndex + 1 })
 	local view = Kit.viewport(inner, "View", { 0.5, 0.45, 1, 1.1 }, inner.ZIndex + 2)
 	Kit.popOut(view, { Grow = 0.03, Shadow = 0.35 })
+	petLife("RegisterTile", view)
 	local z = inner.ZIndex + 4
 	local lock = UITheme.icon(inner, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
 	-- Day 20: the size word under the picture and the money line at the foot, both the tile's full width and centred, so
@@ -126,13 +135,16 @@ local function makeTile(scroll, e, onTap)
 	b.MouseEnter:Connect(function()
 		over = true
 		spring(1.07, 3)
+		petLife("LiveTile", view, true)
 	end)
 	b.MouseLeave:Connect(function()
 		over = false
 		spring(1, 3)
+		petLife("LiveTile", view, false)
 	end)
 	b.MouseButton1Down:Connect(function()
 		spring(0.94, -0.6)
+		petLife("PreviewReact", view, "press")
 	end)
 	b.MouseButton1Up:Connect(function()
 		spring(if over then 1.07 else 1, 3)
@@ -148,6 +160,7 @@ local function makeTile(scroll, e, onTap)
 	return {
 		Cell = cell,
 		Button = b,
+		Inner = inner,
 		Tile = tt,
 		Edge = C.Black, -- the border's colour while not selected (paintTile: the modifier's, else the rarity's deep shade)
 		MultText = mult,
@@ -182,7 +195,7 @@ function PetsScreen.Build(body, args, api)
 	local barBottom = if d.Phone then 1 else 1 + pad / d.H + barH * 0.45
 	local by = barBottom - barH / 2
 	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with
-	local S = { Sort = 1, Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
+	local S = { Born = os.clock(), Sort = 1, Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
 
 	---------------------------------------------------------------------------------------------- header band
 	-- Day 21 (owner: "What is the point of the bag feature? just remove it and only have the inventory"): one list, no
@@ -369,7 +382,18 @@ function PetsScreen.Build(body, args, api)
 		card.Sheen()
 	end
 
-	local function clearCard()
+	-- next: another pet takes over, the old one hops out over the new card (qa/canvas/15-pet-animations v1-03)
+	local function clearCard(next)
+		if next and stopPreview and S.CardEl then
+			local host = Kit.box(card.Holder, "Leaving", { face.Position.X.Scale, face.Position.Y.Scale, face.Size.X.Scale, face.Size.Y.Scale }, card.Frame.ZIndex + 1)
+			host.Rotation = face.Parent.Rotation
+			local pv = Kit.PV()
+			if pv and pv.PreviewLeave and pv.PreviewLeave(S.CardEl.View, host) then
+				stopPreview = nil -- it stops with its box
+			else
+				host:Destroy()
+			end
+		end
 		if stopPreview then
 			pcall(stopPreview)
 			stopPreview = nil
@@ -381,9 +405,24 @@ function PetsScreen.Build(body, args, api)
 		cardUid, cardKey = nil, nil
 	end
 	bag.add(clearCard)
+	-- a pet that cannot be deleted: the grey button shakes its head
+	local function refuse(b)
+		local at = b.Position
+		if reduced or b:GetAttribute("Refusing") then
+			return
+		end
+		b:SetAttribute("Refusing", true)
+		b.Position = at - UDim2.fromScale(0.02, 0)
+		local tw = TweenService:Create(b, TweenInfo.new(0.063, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 2, true), { Position = at + UDim2.fromScale(0.02, 0) })
+		tw.Completed:Once(function()
+			b.Position = at
+			b:SetAttribute("Refusing", nil)
+		end)
+		tw:Play()
+	end
 
 	local function buildCardSkeleton(e)
-		clearCard()
+		clearCard(cardUid ~= nil and cardUid ~= e.Uid)
 		content = Kit.box(face, "Content", { 0.5, 0.5, 1, 1 }, 2)
 		cardUid = e.Uid
 		cardKey = table.concat({ e.Pet.SpeciesId, e.Pet.SizeTier or "Normal", e.Pet.MutMod or "None" }, ":")
@@ -415,6 +454,7 @@ function PetsScreen.Build(body, args, api)
 		local vf = Kit.viewport(content, "View", { 0.5, (petTop + petBottom) / 2, 1.2, (petBottom - petTop) * (if compact then 1.8 else 1.6) }, 1)
 		stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
 		Kit.popOut(vf, { Grow = 0.022 })
+		el.View = vf
 		-- size and modifier badges on the pet's top corners, turned like stickers; Day 25: inside the rows' margins, so
 		-- the card's content keeps an even gap to both sides of its bevel
 		local function badge(name, bx, tilt, kind)
@@ -469,6 +509,16 @@ function PetsScreen.Build(body, args, api)
 		end
 		el.Pen, el.Merge = cbtn("Pen", rowA, 1), cbtn("Merge", rowA, 2)
 		el.Lock, el.Delete = cbtn("Lock", rowB, 1), cbtn("Delete", rowB, 2)
+		local del = el.Delete.Parent -- its holder: the greyed button (Interactable = false) gets no hover of its own
+		del.MouseEnter:Connect(function()
+			petLife("PreviewReact", vf, "cower")
+			if el.Kept then
+				refuse(el.Delete)
+			end
+		end)
+		del.MouseLeave:Connect(function()
+			petLife("PreviewReact", vf, "uncower")
+		end)
 		S.CardEl = el
 	end
 
@@ -598,6 +648,7 @@ function PetsScreen.Build(body, args, api)
 		end
 		local deletable = not pet.Locked and not e.Slot
 		Kit.setButton(el.Delete, "DELETE", if deletable then "Red" else "Slate", not deletable)
+		el.Kept = not deletable
 	end
 
 	---------------------------------------------------------------------------------------------- data
@@ -811,6 +862,17 @@ function PetsScreen.Build(body, args, api)
 		cellGrid.Count(shown, hero)
 		for _, t in tiles do
 			cellGrid.Place(t.Cell, t.Order)
+			-- the menu opens: its tiles pop in one after another (qa/canvas/15-pet-animations v1-03: 70 ms apart)
+			local wait = (t.Order - 1) * 0.07 - (os.clock() - S.Born)
+			if not t.In and not reduced and wait > 0 and t.Order <= 14 then
+				t.Cell.Visible = false
+				task.delay(wait, function()
+					t.Cell.Visible = true
+					UITheme.pop(t.Button, 0.6, 0.3)
+					UITheme.pop(t.Inner, 0.6, 0.3)
+				end)
+			end
+			t.In = true
 		end
 		for uid, t in tiles do
 			if not present[uid] then
@@ -865,10 +927,13 @@ function PetsScreen.Build(body, args, api)
 		if sel then
 			local key = table.concat({ sel.Pet.SpeciesId, sel.Pet.SizeTier or "Normal", sel.Pet.MutMod or "None" }, ":")
 			if cardUid ~= sel.Uid or cardKey ~= key then
-				local newPet = cardUid ~= sel.Uid
+				local newPet, another = cardUid ~= sel.Uid, cardUid ~= nil
 				buildCardSkeleton(sel)
 				if newPet then
 					flipIn()
+					if another then
+						petLife("PreviewReact", S.CardEl.View, "select")
+					end
 				end
 			end
 			updateCard(sel, list)
@@ -936,6 +1001,9 @@ function PetsScreen.Build(body, args, api)
 			return
 		end
 		if what == "Lock" then
+			if e.Pet.Locked ~= true then
+				petLife("PreviewReact", S.CardEl and S.CardEl.View, "lock", S.CardEl and S.CardEl.Lock)
+			end
 			Kit.HubAction("LockPet", { Uid = e.Uid, Locked = e.Pet.Locked ~= true })
 		elseif what == "Merge" then
 			local set = mergeSet(e, entries)
@@ -949,11 +1017,13 @@ function PetsScreen.Build(body, args, api)
 			if e.Slot then
 				Kit.HubAction("SetPedestals", { Slot = e.Slot, Uid = "" })
 			elseif S.Target then
+				petLife("PreviewReact", S.CardEl and S.CardEl.View, "place", S.CardEl and S.CardEl.Pen, pills.Pedestals.Parent)
 				Kit.HubAction("SetPedestals", { Uid = e.Uid, Slot = S.Target })
 			elseif S.PenFull then
 				S.SwapUid = e.Uid -- the card keeps showing the waiting pet; the next pen pet tapped swaps with it
 				S.RefreshGrid()
 			else
+				petLife("PreviewReact", S.CardEl and S.CardEl.View, "place", S.CardEl and S.CardEl.Pen, pills.Pedestals.Parent)
 				Kit.HubAction("SetPedestals", { Uid = e.Uid })
 			end
 		elseif what == "Delete" then

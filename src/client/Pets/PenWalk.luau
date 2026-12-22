@@ -22,6 +22,7 @@ export type Walk = {
 	homeZ: number,
 	speed: number,
 	runSpeed: number,
+	pause: number, -- seconds it stands halfway through a longer move (a Show-off's shake), 0 = walks through
 	-- the slot worked out last
 	n: number,
 	ax: number,
@@ -40,6 +41,7 @@ export type Walk = {
 	act: string, -- "move", "look", "sit", "fuss", "trick"
 	u: number, -- seconds into the slot
 	face: number?, -- the yaw it wants (plot-local)
+	halt: number?, -- 0..1 through that pause, nil outside it
 }
 
 local function rnd(seed: number, n: number, k: number): number
@@ -47,7 +49,7 @@ local function rnd(seed: number, n: number, k: number): number
 end
 M.Rnd = rnd
 
-function M.New(plot: number, slot: number, species: string, half: number, speed: number, runSpeed: number): Walk
+function M.New(plot: number, slot: number, species: string, half: number, speed: number, runSpeed: number, pause: number?): Walk
 	local sum = 0
 	for i = 1, #species do
 		sum += string.byte(species, i)
@@ -60,9 +62,9 @@ function M.New(plot: number, slot: number, species: string, half: number, speed:
 		seed = seed, off = rnd(seed, 0, 9) * 2 * SLOT, terrX = 6 * math.cos(a), terrZ = -2 + 7 * math.sin(a),
 		reach = math.clamp(speed * 2.6, 5, 12), half = half,
 		homeX = at.U - math.sign(at.U) * inward, homeZ = math.clamp(at.V, -17.5 + inward, 14.5 - inward),
-		speed = speed, runSpeed = runSpeed,
+		speed = speed, runSpeed = runSpeed, pause = pause or 0,
 		n = -1, ax = 0, az = 0, bx = 0, bz = 0, dist = 0, tau = 1, home = false,
-		x = 0, z = 0, walked = 0, moving = false, fast = false, act = "look", u = 0, face = nil,
+		x = 0, z = 0, walked = 0, moving = false, fast = false, act = "look", u = 0, face = nil, halt = nil,
 	}
 end
 
@@ -88,6 +90,7 @@ local function ease(x: number): number
 	end
 	return v * (x - a / 2)
 end
+M.Ease = ease
 
 function M.At(w: Walk, serverTime: number)
 	local T = serverTime + w.off
@@ -102,7 +105,7 @@ function M.At(w: Walk, serverTime: number)
 		w.bx, w.bz, w.home = spot(w, at)
 		w.dist = math.sqrt((w.bx - w.ax) ^ 2 + (w.bz - w.az) ^ 2)
 		w.moving = even and w.dist >= 1.5
-		w.tau = math.clamp(w.dist / w.speed, 1.2, SLOT - TURN - 0.4)
+		w.tau = math.clamp(w.dist / w.speed, 1.2, SLOT - TURN - 0.4 - w.pause)
 		w.fast = w.moving and w.dist / w.tau > 1.35 * w.speed
 		if w.moving then
 			w.act = "move"
@@ -115,8 +118,16 @@ function M.At(w: Walk, serverTime: number)
 			end
 		end
 	end
+	w.halt = nil
 	if w.moving then
-		local s = ease((u - TURN) / w.tau)
+		local t, s = u - TURN, 0
+		if w.pause > 0 and w.dist > 4 then
+			local h = w.tau / 2
+			s = 0.5 * ease(t / h) + 0.5 * ease((t - h - w.pause) / h)
+			w.halt = if t >= h and t < h + w.pause then (t - h) / w.pause else nil
+		else
+			s = ease(t / w.tau)
+		end
 		w.walked = w.dist * s
 		w.x, w.z = w.ax + (w.bx - w.ax) * s, w.az + (w.bz - w.az) * s
 	else

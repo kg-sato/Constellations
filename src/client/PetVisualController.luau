@@ -30,6 +30,10 @@ local PetVFX = require(PetsDir:WaitForChild("PetVFX", 10) :: ModuleScript)
 local PetStyles = require(PetsDir:WaitForChild("PetStyles", 10) :: ModuleScript)
 local PetGait = require(PetsDir:WaitForChild("PetGait", 10) :: ModuleScript)
 local PenWalk = require(PetsDir:WaitForChild("PenWalk", 10) :: ModuleScript)
+-- Day 21 (qa/canvas/15-pet-animations): the life layer (lids, springs, family verbs) and its menu and pen directors
+local PetLife = require(PetsDir:WaitForChild("PetLife", 10) :: ModuleScript)
+local PetMenuLife = require(PetsDir:WaitForChild("PetMenuLife", 10) :: ModuleScript)
+local PetPenLife = require(PetsDir:WaitForChild("PetPenLife", 10) :: ModuleScript)
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript)
 
 -- moving: index -> hinge (pivot space), the part's offset from that hinge, kind and side (v3 voxel pets carry WingL /
@@ -37,7 +41,7 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScri
 type Moving = { hinge: CFrame, rel: CFrame, tail: boolean, side: number }
 -- Day 3 stud-blocky pets: every part names a Motion and a JointParent and carries a "Joint" attachment at its hinge
 -- (tools/stud_pets_swap.py); joints are posed parent-first so a head nod carries its face, glow and jaw with it
-type Joint = { i: number, parent: number?, p: Vector3, motion: string, side: number, k: number, role: number }
+type Joint = { i: number, parent: number?, p: Vector3, q: CFrame?, motion: string, side: number, k: number, role: number } -- q = back from p
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -51,6 +55,9 @@ type Rig = {
 	root: number, -- index of the Root part: it keeps the pet's place on the ground and takes no body offset
 	sizes: { Vector3 }?, -- a pet without legs: its parts' sizes, for the squash
 	style: any, -- Day 8: a PetStyles handle (nil for viewports; reveal pets only after M.PlayPetTrick); poseRig adds its accents
+	-- Day 21: PetLife.Map's joint entries, lids, family and board scale (filled on the first life pose); lidV / lidOn / scaled
+	-- remember what poseLife last wrote, so sizes and transparency are only written when they change
+	life: any, lids: any, fam: any, k: any, LH: any, bodyI: any, size0: any, lidV: any, lidOn: any, scaled: any, sv: any,
 }
 type Follower = {
 	player: Player,
@@ -80,13 +87,16 @@ type Display = {
 	px: number, pz: number, -- the push that keeps pets apart
 	yaw: number, dist: number, near: boolean, turnBy: number,
 	ped: BasePart, ghost: boolean?, -- Day 16: hidden from its owner between the training camera and the pinwheel
+	-- Day 21: the life layer (PetPenLife: d.life the actor, d.pl its pen state), made the first time the pet is near
+	species: string, rarity: string, life: any, pl: any, place: CFrame?, seen: boolean?, lifeOn: boolean?, faded: boolean?,
 }
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
 	walk: boolean, dist: number, was: number, moving: boolean, blob: BasePart?, groundY: number,
 	-- Day 10: a walk the pet does by itself (RevealWalkTo), the point its head follows
 	go: { from: Vector3, to: Vector3, t: number, dur: number, d: number, face: Vector3?, keep: boolean }?, look: Vector3?, yaw: number }
-type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> () }
+type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> (),
+	menu: any, rig: Rig?, actor: any, leaving: boolean? } -- Day 21: a pet preview's life (PetMenuLife) instead of the turntable
 
 local M = {}
 
@@ -97,8 +107,9 @@ local OTHER_STEP = 1 / 30
 local OTHER_RANGE = 150
 local PEN = WorldConfig.Pen
 local TOUCH = game:GetService("UserInputService").TouchEnabled
-local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, if TOUCH then 6 else 12 -- studs; the nearest pets are posed every frame
+local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, if TOUCH then 6 else 12 -- studs; the nearest pets go first (PEN_LIFE)
 local PEN_PARTS = if TOUCH then 110 else 220 -- part writes a frame for the others
+local PEN_LIFE = if TOUCH then 4 else 8 -- Day 21 (PERF board): the nearest this many get the full life layer, the rest of the near ones its cheap layer
 local STYLE_NEAR = 60 -- Day 8: PetStyles LOD: full layer, tricks and aura nearer than this; half layer out to the range
 local MUT_TINT = 0.28
 local RAINBOW_STEP = 1 / 15
@@ -127,6 +138,10 @@ local revealDrivenUntil = 0
 -- Day 8: a reveal pet gets a PetStyles handle only when something asks it for a trick (M.PlayPetTrick), opt-in
 local popStyles: { [Model]: any } = {}
 local previews: { Preview } = {}
+-- Day 21 (PERF board v1-06): grid tiles that may come alive (the hovered one, and two in turn for 3 s each; one on a phone)
+type Tile = { vf: ViewportFrame, hover: boolean, untilT: number, offT: number?, model: Model?, pivot: CFrame, rig: Rig?, actor: any, menu: any }
+local tiles: { [ViewportFrame]: Tile } = {}
+local tileOrder: { ViewportFrame } = {}
 local rr = 0
 local moveParts: { BasePart } = {}
 local moveCFs: { CFrame } = {}
@@ -386,6 +401,7 @@ local function makeRig(model: Model): Rig
 		local pn = parts[i]:GetAttribute("JointParent")
 		local pi = if type(pn) == "string" then byName[pn] else nil
 		j.parent = if pi and jointOf[pi] then pi else nil
+		j.q = CFrame.new(-j.p)
 		table.insert(joints, j)
 	end
 	for _, j in joints do
@@ -416,6 +432,9 @@ end
 -- one joint's local pose for its Motion (pivot space, about its hinge); t = rig clock, h = model height
 local IDENT = CFrame.new()
 local function motionCF(motion: string, t: number, side: number, k: number, h: number): CFrame
+	if motion == "glow" or motion == "follow" or motion == "leg" or motion == "shin" then
+		return IDENT -- two parts in three: they go with their parent, the walk turns the legs
+	end
 	if motion == "flap" or motion == "fan" or motion == "hover_fin" or motion == "ruffle" or motion == "tuck" then
 		-- a short flutter burst every 4 s over a slight idle lift
 		local cyc = t % 4
@@ -451,8 +470,9 @@ local function motionCF(motion: string, t: number, side: number, k: number, h: n
 	return IDENT -- part follows its parent (face, glow and unknown motions)
 end
 
--- cf = the pet's place, off = its body over that place (PetGait.Step); rigid = far away: one piece, no joints
-local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?)
+-- cf = the pet's place, off = its body over that place (PetGait.Step); rigid = far away: one piece, no joints; plain =
+-- without its Day 8 style (the pens' middle pets: breath and walk)
+local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plain: boolean?)
 	local parts, offs, mv = rig.parts, rig.offsets, rig.moving
 	local body = off or IDENT
 	local at = cf * body
@@ -473,7 +493,7 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?)
 	local flap = math.rad(30) * env * (0.5 + 0.5 * math.sin(t * 14))
 	local sway = math.rad(14) * math.sin(t * 2.2)
 	local deltas = rig.deltas
-	local st = rig.style
+	local st = if plain then nil else rig.style
 	if st then -- Day 8: the species' wing / tail accents also reach the v3 voxel pets' WingL / WingR / Tail parts
 		flap += st.wingR
 		sway += st.tailY
@@ -503,7 +523,7 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?)
 					r = CFrame.Angles(lo.turnLo, 0, 0)
 				end
 			end
-			deltas[j.i] = if r == IDENT then base else base * CFrame.new(j.p) * r * CFrame.new(-j.p)
+			deltas[j.i] = if r == IDENT then base else base * (r * j.q + j.p)
 		end
 	end
 	local sizes, q = rig.sizes, gait.squash
@@ -528,6 +548,125 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?)
 			moveCFs[n] = at * offs[i]
 		end
 	end
+end
+
+-- Day 21 (qa/canvas/15-pet-animations): the life layer's pose. cf = the pet's place, body = PetGait's body offset (IDENT in
+-- a viewport), a = its PetLife actor. Life joints (body, head, ears, tail, wings, accessories) take PetLife's pose; legs
+-- keep the walk's IK unless the life owns them (sit, lie, rear, hops, floating); other joints keep their Motion. The lids
+-- close by height from their top edge; the squash scales the pet about its feet. direct = a viewport (no walk, no
+-- BulkMoveTo: the parts are written here).
+local function poseLife(rig: Rig, cf: CFrame, body: CFrame, a: any, direct: boolean)
+	local parts, offs, deltas, life, mv = rig.parts, rig.offsets, rig.deltas, rig.life, rig.moving
+	local gait = rig.gait
+	local root = body * PetLife.RootCF(a)
+	local at = cf * root
+	local bodyD = PetLife.BodyDelta(a, rig)
+	local own = direct or PetLife.OwnsLegs(a)
+	local airWings = not direct and gait.air > 0.5 -- flying in the pen: the walk's wing beat
+	local t = os.clock() + rig.phase
+	for _, j in rig.joints do
+		local e = life[j.i]
+		local base = if j.parent then deltas[j.parent] or IDENT else IDENT
+		local kind = if e then e.kind else ""
+		if kind == "body" then
+			deltas[j.i] = base * bodyD
+		elseif kind ~= "" and kind ~= "lid" and (own or (kind ~= "leg" and kind ~= "shin")) and not (airWings and kind == "wing") then
+			local r = PetLife.JointCF(a, rig, e)
+			deltas[j.i] = if r then base * (r * j.q + j.p) else base -- about its joint
+		else
+			local r = IDENT
+			local up = if own then nil else gait.up[j.i]
+			local lo = if own then nil else gait.lo[j.i]
+			if up then
+				PetGait.Solve(up, root * base)
+				r = CFrame.Angles(up.turnUp, 0, 0) + up.move
+			elseif lo then
+				r = CFrame.Angles(lo.turnLo, 0, 0)
+			elseif kind ~= "lid" then
+				r = if airWings and j.role == 4 and j.motion == "flap" then CFrame.Angles(0, 0, j.side * gait.wing) else motionCF(j.motion, t, j.side, j.k, rig.h)
+			end
+			deltas[j.i] = if r == IDENT then base else base * (r * j.q + j.p)
+		end
+	end
+	local w, q = PetLife.Scale(a)
+	if not direct then -- a size is a costly write: in the pen the squash goes in steps of 1/80, a card shows every one
+		q = math.round(q * 80) / 80
+		w = 1 / math.sqrt(q)
+	end
+	local sv = Vector3.new(w * a.d.sx, q, w)
+	local scaled = math.abs(sv.X - 1) > 0.004 or math.abs(q - 1) > 0.004
+	if not scaled then
+		sv = Vector3.one
+	end
+	local resize = sv ~= (rig.sv or Vector3.one)
+	rig.scaled, rig.sv = scaled, sv
+	local size0 = rig.size0
+	local lidV, lidOn = rig.lidV or {}, rig.lidOn or {}
+	rig.lidV, rig.lidOn = lidV, lidOn
+	local cyc = t % 4
+	local flap = math.rad(30) * (0.1 + (if cyc < 0.9 then math.sin(math.pi * cyc / 0.9) else 0)) * (0.5 + 0.5 * math.sin(t * 14))
+	local sway = math.rad(14) * math.sin(t * 2.2)
+	for i = 1, #parts do
+		local part = parts[i]
+		local out: CFrame
+		if lidOn[i] == false and not direct and not a.eyesLit and (if life[i].side < 0 then a.lidL else a.lidR) < 0.03 then
+			continue -- a hidden lid waits for the next blink
+		end
+		if i == rig.root then
+			out = cf * offs[i]
+		else
+			local m = mv[i]
+			local o = if m then m.hinge * (if m.tail then CFrame.Angles(0, sway, 0) else CFrame.Angles(0, 0, m.side * flap)) * m.rel else (deltas[i] or IDENT) * offs[i]
+			local e = life[i]
+			local s0 = size0[i]
+			if e and e.kind == "lid" then
+				local v = if e.side < 0 then a.lidL else a.lidR
+				local vy = math.max(v, 0.03)
+				o = o * CFrame.new(0, s0.Y / 2 * (1 - vy), 0)
+				local on = v >= 0.03
+				if on ~= lidOn[i] then
+					lidOn[i], lidV[i] = on, nil -- its size may be from an earlier squash
+					part.Transparency = if on then 0 else 1
+				end
+				if on and (resize or not lidV[i] or math.abs(vy - lidV[i]) > 0.01) then
+					lidV[i] = vy
+					part.Size = Vector3.new(s0.X, s0.Y * vy, s0.Z) * sv
+				end
+			elseif resize then
+				part.Size = s0 * sv
+			end
+			if scaled then
+				o = o.Rotation + o.Position * sv
+			end
+			out = at * o
+		end
+		if direct then
+			part.CFrame = out
+		else
+			local n = #moveParts + 1
+			moveParts[n] = part
+			moveCFs[n] = out
+		end
+	end
+end
+
+-- the rest pose: every part where it was built, lids hidden, sizes back (a life rig handed back to poseRig or left)
+local function restLife(rig: Rig, cf: CFrame, direct: boolean)
+	local size0, lidOn = rig.size0, rig.lidOn or {}
+	for i, part in rig.parts do
+		local e = rig.life and rig.life[i]
+		if e and e.kind == "lid" and lidOn[i] ~= false then
+			lidOn[i] = false
+			part.Transparency = 1
+		end
+		if size0 and (rig.scaled or (e and e.kind == "lid")) then
+			part.Size = size0[i]
+		end
+		if direct then
+			part.CFrame = cf * rig.offsets[i]
+		end
+	end
+	rig.scaled, rig.sv, rig.lidV = false, nil, {}
 end
 
 local function yawOf(v: Vector3): number
@@ -559,6 +698,17 @@ function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noA
 		s = 1
 	end
 	scaleModel(m, s * norm)
+	if speciesId == "VoidKitsune" then -- its orb and gold ring sat in the flame tips of its tails: further forward, and they move with the tails
+		local at, ahead = m:GetPivot(), CFrame.new(0, 0, -0.12 * m:GetExtentsSize().Y)
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and (d.Name == "Core" or d:GetAttribute("JointParent") == "Core") then
+				d.CFrame = at * ahead * at:ToObjectSpace(d.CFrame)
+				if d.Name == "Core" then
+					d:SetAttribute("JointParent", "Tail")
+				end
+			end
+		end
+	end
 	applyMutation(m, if type(mutMod) == "string" then mutMod else "None", isAsset, s, not noAura)
 	m:SetAttribute("SpeciesId", speciesId)
 	m:SetAttribute("Flying", if def then def.Flying else false)
@@ -603,7 +753,14 @@ local function placeCamera(p: Preview)
 	p.cam.CFrame = CFrame.new(p.centre) * CFrame.Angles(0, p.yaw, 0) * CFrame.Angles(PREVIEW_PITCH, 0, 0) * CFrame.new(0, 0, p.dist)
 end
 
-local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number): () -> ()
+-- sounds of the pets in menus (2D) and pens (At = a part: 3D)
+local function petSfx(key: string, opts: any?)
+	if ctx and ctx.State and type(ctx.State.PlaySfx) == "function" then
+		ctx.State.PlaySfx(key, opts)
+	end
+end
+
+local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number, life: { species: string, rarity: string }?): () -> ()
 	for _, old in table.clone(previews) do
 		if old.vf == vf then
 			old.stop()
@@ -650,14 +807,72 @@ local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number): () 
 		model:Destroy()
 		cam:Destroy()
 	end
-	conn = vf.Destroying:Connect(p.stop)
+	conn = vf.Destroying:Connect(function()
+		p.stop()
+	end)
 	table.insert(previews, p)
 	placeCamera(p)
+	if life then -- Day 21: a pet preview lives (PetMenuLife: the tier's idles and reactions, a fixed 3/4 camera)
+		local ok, err = pcall(function()
+			local rig = makeRig(model)
+			local actor = PetLife.New(rig, life.species, life.rarity, math.random(1, 1000000))
+			p.rig, p.actor = rig, actor
+			p.menu = PetMenuLife.New({ vf = vf, model = model, rig = rig, cam = cam, actor = actor, species = life.species, rarity = life.rarity, sfx = petSfx })
+		end)
+		if not ok then
+			warn("[PetVisualController] preview life " .. life.species .. ": " .. tostring(err))
+			p.menu = nil
+		end
+		local stop0 = p.stop
+		p.stop = function()
+			if p.menu then
+				p.menu:Destroy()
+				p.menu = nil
+			end
+			stop0()
+		end
+	end
 	return p.stop
 end
 
 function M.CreateViewportPreview(viewportFrame: ViewportFrame, speciesId: string, scale: number?, mutMod: string?): () -> ()
-	return attachPreview(viewportFrame, M.BuildPetModel(speciesId, scale or 1, mutMod or "None", true), math.pi - 0.45)
+	local def = PetsConfig.Get(speciesId)
+	return attachPreview(viewportFrame, M.BuildPetModel(speciesId, scale or 1, mutMod or "None", true), math.pi - 0.45,
+		{ species = speciesId, rarity = if def then def.Rarity else "Common" })
+end
+
+-- Day 21 (qa/canvas/15-pet-animations v1-03): what a screen tells a live preview: "place" (Place in Pen), "lock", "press",
+-- "cower" / "uncower" (the Delete button is hovered), "select" (it takes over from another pet); a grid tile's "press" too.
+-- at = the button pressed, to = the pen counter the paw flies to
+function M.PreviewReact(vf: ViewportFrame?, kind: string, at: GuiObject?, to: GuiObject?)
+	if not vf then
+		return
+	end
+	for _, p in previews do
+		if p.vf == vf and p.menu then
+			p.menu:React(kind, at, to)
+			return
+		end
+	end
+	local t = tiles[vf]
+	if t and t.menu then
+		t.menu:React(kind)
+	end
+end
+
+-- the pick (react board): the old pet hops out of its card, over the new one. host = a box where the old card's face was;
+-- it and the preview are gone 0.3 s later. False when there is no live pet to send off.
+function M.PreviewLeave(vf: ViewportFrame?, host: GuiObject): boolean
+	for _, p in previews do
+		if p.vf == vf and p.menu and not p.leaving and not (ctx and ctx.State.Settings.ReducedMotion == true) then
+			p.leaving = true
+			p.vf.Parent = host
+			p.menu:React("leave")
+			task.delay(0.3, host.Destroy, host)
+			return true
+		end
+	end
+	return false
 end
 
 function M.CreateWingPreview(viewportFrame: ViewportFrame, tier: number): () -> ()
@@ -1367,6 +1582,7 @@ local function clearDisplay(ped: BasePart)
 	if i then
 		table.remove(displayList, i)
 	end
+	PetPenLife.Detach(d)
 	if d.rig.style then
 		d.rig.style:Destroy()
 	end
@@ -1430,19 +1646,26 @@ local function refreshPedestal(ped: BasePart)
 	end
 	local rig = makeRig(model)
 	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
+	if rig.style then
+		rig.style.auto = false -- Day 21: a pen pet's tricks are its tier's acts now (PetPenLife); the style keeps its aura
+	end
 	local a = rig.gait
 	local airborne = a.home == "air" or a.home == "hover"
 	a.air = if airborne then 1 else 0
-	local walk = PenWalk.New(plot, slot, species, math.max(ext.X, ext.Z) / 2, PetGait.Speed(a, false), PetGait.Speed(a, true))
+	local pause = if rarity == "Rare" or rarity == "Epic" then 0.7 else 0 -- the Show-offs' shake halfway (PetPenLife)
+	local walk = PenWalk.New(plot, slot, species, math.max(ext.X, ext.Z) / 2, PetGait.Speed(a, false), PetGait.Speed(a, true), pause)
 	PenWalk.At(walk, workspace:GetServerTimeNow())
 	local d: Display = {
 		rig = rig, plot = plot, walk = walk, frame = frame,
 		alt = (2.2 + 2.3 * PenWalk.Rnd(walk.seed, 0, 8)) * math.sqrt(scale),
 		last = os.clock(), n = walk.n, walked = walk.walked, x = walk.x, z = walk.z, px = 0, pz = 0, yaw = walk.face or 0,
-		dist = math.huge, near = false, turnBy = 0, ped = ped,
+		dist = math.huge, near = false, turnBy = 0, ped = ped, species = species, rarity = rarity, life = nil, pl = nil,
 	}
 	displays[ped] = d
 	table.insert(displayList, d)
+	if rarity == "Legendary" or rarity == "Mythic" then
+		PetPenLife.Attach(d, species, rarity) -- at once: the pen's rock comes with it
+	end
 	local sign = ped:FindFirstChild("Sign")
 	if sign and sign:IsA("BillboardGui") then
 		sign.Adornee = model.PrimaryPart -- the label goes where the pet goes
@@ -1567,6 +1790,8 @@ local function nearPlayer(at: Vector3, range: number): BasePart?
 	return best
 end
 
+local plotPets: { [number]: { Display } } = {} -- this frame's pets by plot (stepPens fills it)
+
 -- pets of a pen whose ways cross (and a player among them) push each other aside, at most 2.5 studs. Local and cosmetic:
 -- the schedule itself is the same on every client.
 local function push(d: Display, dt: number)
@@ -1574,8 +1799,8 @@ local function push(d: Display, dt: number)
 	local x, z = w.x + d.px, w.z + d.pz
 	local wantX, wantZ = 0, 0
 	local up = d.rig.gait.air > 0.5
-	for _, o in displayList do
-		if o ~= d and o.plot == d.plot and (o.rig.gait.air > 0.5) == up then
+	for _, o in plotPets[d.plot] do
+		if o ~= d and (o.rig.gait.air > 0.5) == up then
 			local dx, dz = x - o.x, z - o.z
 			local need, m = 0.9 * (w.half + o.walk.half) * 0.8, math.sqrt(dx * dx + dz * dz)
 			if m < need then
@@ -1618,12 +1843,46 @@ local function push(d: Display, dt: number)
 	end
 end
 
+-- what PetPenLife.Step reads about the world (filled once a frame by stepPens, place and mates per pet)
+local penCtx = { hrp = nil :: BasePart?, place = CFrame.new(), mates = {} :: { Display }, inView = true, sfx = petSfx,
+	shake = function(m: number, s: number)
+		if ctx then
+			ctx.State.Signals.CameraShake:Fire(m, s)
+		end
+	end, camPos = Vector3.zero, reduced = false }
+
+-- a pet leaves the life layer: lids hidden, sizes back, its act and its effects end
+local function handBack(d: Display)
+	d.lifeOn = false
+	restLife(d.rig, CFrame.new(), false)
+	PetPenLife.Rest(d)
+	if d.faded and not d.ghost then
+		for _, part in d.rig.parts do
+			part.LocalTransparencyModifier = 0
+		end
+	end
+	d.faded = false
+end
+
 -- one pen pet this frame; lod 0 near (legs, personality), 1 middle (legs, half the personality), 2 far (one piece)
-local function posePen(d: Display, now: number, server: number, lod: number, reduced: boolean)
+-- Day 21 (PERF board v1-06): life 1 = the full life layer (PetPenLife), 2 = its cheap layer, nil = none (as before)
+local function posePen(d: Display, now: number, server: number, lod: number, reduced: boolean, life: number?)
 	local dt = math.clamp(now - d.last, 1 / 240, 0.35)
 	d.last = now
 	local rig, w = d.rig, d.walk
 	local a, st = rig.gait, rig.style
+	local live = (life or 0) > 0
+	if live and not d.life then
+		PetPenLife.Attach(d, d.species, d.rarity)
+	end
+	if d.life then
+		if live then
+			d.life.cheap = life == 2
+		elseif d.lifeOn then
+			handBack(d)
+		end
+	end
+	d.lifeOn = live
 	local ox, oz = d.x, d.z
 	local act, ds = "sit", 0
 	local face = w.face or 0
@@ -1636,10 +1895,35 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 		face = w.face or 0
 		ds = if w.n == d.n then w.walked - d.walked else 0
 		d.n, d.walked = w.n, w.walked
-		push(d, dt)
+		if not (live and d.pl.travel > 0) then
+			push(d, dt)
+		end
 	end
-	d.x, d.z = w.x + d.px, w.z + d.pz
-	if ds <= 0 then -- pushed while it rests: it steps aside
+	local lx, lz = 0, 0
+	if live then -- the tier's acts in the rests, its detours (to the fence, a leap, a blink-step) and its turns
+		penCtx.place = d.place or (d.frame * CFrame.new(w.x + d.px, 0, w.z + d.pz) * CFrame.Angles(0, d.yaw, 0))
+		penCtx.reduced = reduced
+		local mates = penCtx.mates
+		table.clear(mates)
+		for _, o in plotPets[d.plot] do
+			if o ~= d and o.pl then
+				table.insert(mates, o)
+			end
+		end
+		local fy: number?
+		lx, lz, fy = PetPenLife.Step(d, dt, now, penCtx)
+		if fy then
+			face = fy
+		end
+	end
+	local away = if live then d.pl.travel else 0 -- 1: off its walk, at the act's own spot
+	d.x, d.z = w.x + d.px * (1 - away) + lx, w.z + d.pz * (1 - away) + lz
+	local off0 = away > 0 or (live and d.pl.side)
+	if off0 then -- its feet follow the way it really goes (a blink-step is no way)
+		local m = math.sqrt((d.x - ox) ^ 2 + (d.z - oz) ^ 2)
+		ds = if m > 0.2 * dt and m < 45 * dt then m else 0
+		d.pl.sp += (ds / dt - d.pl.sp) * math.min(1, dt * 8)
+	elseif ds <= 0 then -- pushed while it rests: it steps aside
 		local m = math.sqrt((d.x - ox) ^ 2 + (d.z - oz) ^ 2)
 		ds = if m > 0.4 * dt and m < 6 * dt then m else 0
 	end
@@ -1654,47 +1938,38 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	end
 	a.air += math.clamp(want - a.air, -dt / 0.8, dt / 0.8)
 	local sitting = act == "sit" and (reduced or (w.u > 0.4 and w.u < PenWalk.SLOT - 0.7))
-	a.sit = if sitting then (if PenWalk.Rnd(w.seed, w.n, 6) < 0.33 and not w.home then 2 else 1) else 0
-	a.fast, a.calm = w.fast, reduced
-	a.stride = if w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, w.fast) + 0.5)) else nil
+	a.sit = if sitting and not live then (if PenWalk.Rnd(w.seed, w.n, 6) < 0.33 and not w.home then 2 else 1) else 0
+	a.fast, a.calm = if away > 0 then d.pl.sp > 1.35 * w.speed else w.fast, reduced
+	a.stride = if off0 then nil elseif w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, w.fast) + 0.5)) else nil
 	local air = a.air * a.air * (3 - 2 * a.air)
 	local nest = math.clamp((PEN.Nest / 2 + 0.3 - math.sqrt((d.x - w.homeX) ^ 2 + (d.z - w.homeZ) ^ 2)) / 0.6, 0, 1)
 	local y = (if w.half <= PEN.Nest / 2 + 0.6 then 0.5 * nest else 0) * (1 - air) + d.alt * (if a.home == "hover" and sitting then 0.6 else 1) * air
-	-- it turns at its own pace; a look at whoever is near
-	a.look = false
-	if act == "look" and lod == 0 then
-		local at = d.frame * Vector3.new(d.x, y, d.z)
-		local hrp = nearPlayer(at, 12)
-		if hrp then
-			local rel = d.frame:PointToObjectSpace(hrp.Position)
-			local to = math.atan2(d.x - rel.X, d.z - rel.Z)
-			local off = (to - d.yaw + math.pi) % (2 * math.pi) - math.pi
-			if math.abs(off) > 0.8 then
-				face = to
-			end
-			a.look, a.lookY = true, off
-			a.lookP = math.atan2(rel.Y + 1.5 - y - 0.8 * rig.h, math.max(2, (hrp.Position - at).Magnitude))
-		else
-			a.look, a.lookY, a.lookP = true, 0.6 * math.sin(math.floor(w.u / 1.5) * 2.4 + w.seed), 0.15 * math.sin(math.floor(w.u / 1.5) * 1.7)
-		end
-	end
+	-- it turns at its own pace
 	local dy = (face - d.yaw + math.pi) % (2 * math.pi) - math.pi
-	dy = math.clamp(dy * (1 - math.exp(-dt * 7)), -5 * dt, 5 * dt)
+	local turn, most = if away > 0 then 12 else 7, if away > 0 then 9 else 5
+	dy = math.clamp(dy * (1 - math.exp(-dt * turn)), -most * dt, most * dt)
 	d.yaw += dy
 	a.ds, a.dyaw = ds, dy
-	local off = IDENT
-	if st and lod < 2 then
-		off = st:Step(now, lod, not w.moving and not sitting and w.u < PenWalk.SLOT - 2, false)
-		if act == "trick" and lod == 0 and w.u > 0.5 and w.u < 1 then
-			st:Trick()
-		end
-		a.loose = st.trickT ~= nil
-	elseif st and st.last ~= nil then
+	a.loose = false
+	if st and live then
+		st:Glow(now)
+	elseif st and st.last ~= nil then -- Day 21 (PERF board): the middle and far pets keep their breath and their walk
 		st:Sleep()
 	end
 	local cf = d.frame * CFrame.new(d.x, y, d.z) * CFrame.Angles(0, d.yaw, 0)
-	local body = PetGait.Step(a, dt, now, if lod < 2 then st else nil)
-	poseRig(rig, cf, body * off, lod >= 2)
+	d.place = cf
+	if live then -- the style keeps its aura; the life layer poses the rest
+		poseLife(rig, cf, PetGait.Step(a, dt, now, nil), d.life, false)
+		local al = d.life.d.alpha
+		if not d.ghost and (al < 0.999 or d.faded) then -- the Secret's blink-step fades it (as ghostPen does)
+			d.faded = al < 0.999
+			for _, part in rig.parts do
+				part.LocalTransparencyModifier = 1 - al
+			end
+		end
+		return
+	end
+	poseRig(rig, cf, PetGait.Step(a, dt, now, nil), lod >= 2, true)
 end
 
 -- Day 16: while its owner trains, a pen pet standing between the low training camera and the pinwheel (WorldConfig.Train)
@@ -1716,36 +1991,101 @@ local function ghostPen(d: Display)
 	end
 end
 
+-- Day 21 (PERF board v1-06): a pet is posed only while the camera can see it (r = its radius); out of view it stands
+-- still and its walk keeps to the server clock
+local function inView(eye: CFrame, tx: number, ty: number, p: Vector3, r: number): boolean -- tx, ty: tan of half the view
+	local q = eye:PointToObjectSpace(p)
+	if q.Z > r then
+		return false
+	end
+	local depth = math.max(-q.Z, 0)
+	return math.abs(q.X) <= depth * tx + r and math.abs(q.Y) <= depth * ty + r
+end
+
 local rrFar = 0
-local function stepPens(now: number, camPos: Vector3)
+local penTick = 0
+local nearList: { Display } = {}
+local function stepPens(now: number, camPos: Vector3, dt: number)
+	PetPenLife.Frame(math.min(dt, 0.1)) -- effects already out end also while the pens pause
 	local n = #displayList
 	if n == 0 then
 		return
 	end
+	if LocalPlayer and LocalPlayer:GetAttribute("UIModalOpen") == true then
+		return -- Day 21 (PERF board): a menu over the hub pauses the pens
+	end
 	local server = workspace:GetServerTimeNow()
 	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
 	trainingPlot = if LocalPlayer and LocalPlayer:GetAttribute("Training") == true then tonumber(LocalPlayer:GetAttribute("AssignedPlotIndex")) else nil
-	local near = 0
+	local cam = workspace.CurrentCamera
+	local char = LocalPlayer and LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	penCtx.hrp = if hrp and hrp:IsA("BasePart") then hrp else nil
+	penCtx.camPos = camPos
+	-- the nearest in view get the life layer: the first PEN_LIFE in full, the next ones its cheap layer
+	table.clear(nearList)
+	for _, list in plotPets do
+		table.clear(list)
+	end
+	local eye, tx, ty = CFrame.identity, 0, 0
+	if cam then
+		local vp = cam.ViewportSize
+		eye, ty = cam.CFrame, math.tan(math.rad(cam.FieldOfView / 2))
+		tx = ty * (if vp.Y > 0 then vp.X / vp.Y else 1.78)
+	end
+	local mid = 0 -- parts of the pets in the middle ring
 	for _, d in displayList do
-		d.dist = (d.frame * Vector3.new(d.x, 0, d.z) - camPos).Magnitude
-		d.near = d.dist < PEN_NEAR and near < PEN_NEAR_MAX
-		if d.near then
-			near += 1
-			posePen(d, now, server, 0, reduced)
-			ghostPen(d)
+		local list = plotPets[d.plot]
+		if not list then
+			list = {}
+			plotPets[d.plot] = list
+		end
+		table.insert(list, d)
+		local at = d.frame * Vector3.new(d.x, 0, d.z)
+		d.dist = (at - camPos).Magnitude
+		d.seen = not cam or inView(eye, tx, ty, at + Vector3.new(0, d.rig.h * 0.5, 0), (d.walk.half or 1) + d.rig.h * 0.5 + 1)
+		d.near = false
+		if d.seen and d.dist <= PEN_MID then
+			mid += #d.rig.parts
+		end
+		if d.lifeOn and not d.seen then
+			handBack(d)
+		end
+		if d.seen and (d.dist < PEN_NEAR or (d.rarity == "Secret" and d.dist < PEN_MID)) then -- a Secret notices you from afar
+			table.insert(nearList, d)
 		elseif d.dist > PEN_RANGE and d.rig.style and d.rig.style.last ~= nil then
 			d.rig.style:Sleep() -- Day 8: out of range: aura off and its share of the budget back
 		end
 	end
+	table.sort(nearList, function(x, y)
+		return x.dist < y.dist
+	end)
+	local far = if TOUCH then 1 else 2 -- Secrets posed beyond the nearest ones
+	penTick = 1 - penTick
+	for i, d in nearList do
+		if i > PEN_NEAR_MAX then
+			if d.rarity ~= "Secret" or far <= 0 then
+				continue
+			end
+			far -= 1
+		end
+		d.near = true
+		mid -= #d.rig.parts
+		if i > PEN_LIFE and i % 2 == penTick and dt < 1 / 45 then
+			continue -- the cheap layer runs at 30 Hz: every other frame, every frame on a slow device
+		end
+		posePen(d, now, server, 0, reduced, if i <= PEN_LIFE then 1 else 2)
+		ghostPen(d)
+	end
 	-- the rest takes turns, each ring of distance with its own share of the part writes
-	local budget = PEN_PARTS * 0.7
+	local budget = math.min(PEN_PARTS * 0.7, mid * math.min(1, dt * 30)) -- 30 Hz at most
 	for _ = 1, n do
 		if budget <= 0 then
 			break
 		end
 		rr = rr % n + 1
 		local d = displayList[rr]
-		if not d.near and d.dist <= PEN_MID then
+		if not d.near and d.seen and d.dist <= PEN_MID then
 			budget -= #d.rig.parts
 			posePen(d, now, server, 1, reduced)
 		end
@@ -1757,7 +2097,7 @@ local function stepPens(now: number, camPos: Vector3)
 		end
 		rrFar = rrFar % n + 1
 		local d = displayList[rrFar]
-		if not d.near and d.dist > PEN_MID and d.dist <= PEN_RANGE then
+		if not d.near and d.seen and d.dist > PEN_MID and d.dist <= PEN_RANGE then
 			budget -= #d.rig.parts
 			posePen(d, now, server, 2, reduced)
 		end
@@ -1776,6 +2116,172 @@ local function onScreen(vf: ViewportFrame): boolean
 		node = node.Parent
 	end
 	return node ~= nil and (node :: LayerCollector).Enabled
+end
+
+-- a tile can be seen: on screen and inside the scrolling list that holds it
+local function tileSeen(vf: ViewportFrame): boolean
+	if not onScreen(vf) then
+		return false
+	end
+	local node = vf.Parent
+	while node and not node:IsA("LayerCollector") do
+		if node:IsA("GuiObject") and node.ClipsDescendants then
+			local p, s = vf.AbsolutePosition, vf.AbsoluteSize
+			local cp, cs = node.AbsolutePosition, node.AbsoluteSize
+			return p.X + s.X > cp.X and p.X < cp.X + cs.X and p.Y + s.Y > cp.Y and p.Y < cp.Y + cs.Y
+		end
+		node = node.Parent
+	end
+	return true
+end
+
+local function tileModel(vf: ViewportFrame): Model?
+	for _, c in vf:GetChildren() do
+		if c:IsA("Model") and c:GetAttribute("SpeciesId") ~= nil then
+			return c
+		end
+	end
+	return nil
+end
+
+local function tileStop(t: Tile)
+	if t.menu then
+		if t.rig and t.model and t.model.Parent then
+			restLife(t.rig, t.pivot, true)
+			pcall(t.menu.After, t.menu, 0) -- the outline copy takes the rest pose too
+		end
+		t.menu:Destroy()
+	end
+	t.menu, t.rig, t.actor, t.model, t.offT = nil, nil, nil, nil, nil
+end
+
+-- Day 21 (PERF board v1-06, react board v1-03): a grid tile registered by a screen; LiveTile(vf, true) while it is hovered
+function M.RegisterTile(vf: ViewportFrame)
+	if tiles[vf] then
+		return
+	end
+	tiles[vf] = { vf = vf, hover = false, untilT = 0, pivot = CFrame.new() }
+	table.insert(tileOrder, vf)
+	vf.Destroying:Connect(function()
+		local t = tiles[vf]
+		if t then
+			tileStop(t)
+		end
+		tiles[vf] = nil
+		local i = table.find(tileOrder, vf)
+		if i then
+			table.remove(tileOrder, i)
+		end
+	end)
+end
+
+function M.LiveTile(vf: ViewportFrame, on: boolean)
+	M.RegisterTile(vf)
+	local t = tiles[vf]
+	t.hover = on
+	if t.menu then
+		t.menu.hover = on
+		if on then
+			t.actor:Blink() -- the react board: it blinks as the pointer arrives
+		end
+	end
+end
+
+local TILE_TURN = 3
+local TILE_RR = if TOUCH then 1 else 2
+local tileNext, tileRR = 0, 0
+local function stepTiles(dt: number, now: number, reduced: boolean)
+	local n = #tileOrder
+	if n == 0 then
+		return
+	end
+	if now >= tileNext then -- two tiles in turn (one on a phone), 3 s each, the hovered one besides
+		tileNext = now + TILE_TURN
+		local picked = 0
+		for _ = 1, n do
+			if picked >= TILE_RR then
+				break
+			end
+			tileRR = tileRR % n + 1
+			local t = tiles[tileOrder[tileRR]]
+			if t and not t.hover and tileSeen(t.vf) and tileModel(t.vf) then
+				t.untilT = now + TILE_TURN
+				picked += 1
+			end
+		end
+	end
+	local touched = false -- a phone has two live viewports: the card and one tile
+	for _, t in tiles do
+		touched = touched or (TOUCH and t.hover)
+	end
+	for vf, t in tiles do
+		local want = (t.hover or (now < t.untilT and not touched)) and tileSeen(vf)
+		if not want and not t.menu then
+			continue
+		end
+		local model = tileModel(vf)
+		if t.menu and model ~= t.model then
+			tileStop(t)
+		end
+		if want and model and not t.menu then
+			local species = tostring(model:GetAttribute("SpeciesId"))
+			local def = PetsConfig.Get(species)
+			local ok, err = pcall(function()
+				t.model, t.pivot = model, model:GetPivot()
+				local rig = makeRig(model)
+				local actor = PetLife.New(rig, species, if def then def.Rarity else "Common", math.random(1, 1000000))
+				t.rig, t.actor = rig, actor
+				t.menu = PetMenuLife.New({ vf = vf, model = model, rig = rig, cam = vf.CurrentCamera, actor = actor, species = species, rarity = if def then def.Rarity else "Common", sfx = petSfx, tile = true })
+				t.menu.hover = t.hover
+				if t.hover then
+					actor:Blink()
+				end
+			end)
+			if not ok then
+				warn("[PetVisualController] tile life " .. species .. ": " .. tostring(err))
+				t.menu = nil
+				t.untilT = 0
+				t.hover = false
+			end
+		end
+		if t.menu then
+			t.offT = if want then nil else (t.offT or now)
+			if t.offT and now - t.offT > 0.6 then -- settled back after its turn: the static picture again
+				tileStop(t)
+			else
+				t.menu.reduced = reduced
+				local ok, err = pcall(function()
+					t.menu:Step(dt, true)
+					poseLife(t.rig :: Rig, t.pivot, IDENT, t.actor, true)
+					t.menu:After(dt)
+				end)
+				if not ok then
+					warn("[PetVisualController] tile life: " .. tostring(err))
+					tileStop(t)
+					t.untilT, t.hover = 0, false
+				end
+			end
+		end
+	end
+end
+
+-- a pet preview's frame: the director, the pose, then its outline, shadow and effects
+local function stepPreview(p: Preview, dt: number, reduced: boolean)
+	local m = p.menu
+	m.reduced = reduced
+	local ok, err = pcall(function()
+		m:Step(dt, true)
+		poseLife(p.rig :: Rig, m.place, IDENT, p.actor, true)
+		m:After(dt)
+	end)
+	if not ok then -- the life fails: back to the turntable, once
+		warn("[PetVisualController] preview life: " .. tostring(err))
+		pcall(m.Destroy, m)
+		p.menu = nil
+		if p.rig then
+			restLife(p.rig, CFrame.new(), true)
+		end
+	end
 end
 
 local function onHeartbeat(dt: number)
@@ -1798,16 +2304,24 @@ local function onHeartbeat(dt: number)
 			end
 		end
 	end
-	stepPens(now, camPos)
+	stepPens(now, camPos, dt)
 	if now >= revealDrivenUntil then
 		stepPops(dt, now)
 	end
+	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	local live = 0
 	for _, p in previews do
 		if onScreen(p.vf) then
-			p.yaw += dt * 0.5
-			placeCamera(p)
+			if p.menu and (p.leaving or live < (if TOUCH then 1 else 2)) then -- Day 21: a pet preview lives (PERF board: a card or two)
+				live += if p.leaving then 0 else 1
+				stepPreview(p, math.min(dt, 0.1), reduced)
+			elseif not p.menu then
+				p.yaw += dt * 0.5
+				placeCamera(p)
+			end
 		end
 	end
+	stepTiles(math.min(dt, 0.1), now, reduced)
 	stepRainbows(now)
 	if now >= revealDrivenUntil then
 		PetVFX.Step(dt)
