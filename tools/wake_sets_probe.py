@@ -13,8 +13,7 @@ ZONES = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4, 5, 6]
 DEV = next((a.split("=")[1] for a in sys.argv[1:] if a.startswith("device=")), "hd_1080")
 VIEWS = {"up": ("0, 1.1, -1.9", "0.1, 12, -0.4", 74), "wide": ("6.5, 6.5, 10.5", "0, 1.6, -3", 50), "far": ("9, 8, 15", "0, 5, -10", 60)}
 CAM = LP + """
-local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig)
-local f = W.WakeSpot(p:GetAttribute('AssignedPlotIndex') or 1)
+local f = require(p.PlayerScripts:FindFirstChild('WakeSets', true)).Spot(p:GetAttribute('AssignedPlotIndex') or 1)
 p.Character.HumanoidRootPart.Anchored = true
 p.Character:PivotTo(f * CFrame.new(0, 3, 3) * CFrame.Angles(0, %s, 0))
 local cam = workspace.CurrentCamera

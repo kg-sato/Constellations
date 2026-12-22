@@ -1,31 +1,23 @@
 --!strict
--- WakeReveal (2026-12-20, the after-fall story from the owner's v3 storyboards qa/canvas/10-motion-storyboards/v3-01 to
--- v3-11; owner: "It doesnt really make sense for a jar to be there ... the storyline is kind of hard to follow", then
--- "storm clouds"): the landing told as one story, one caption per beat. Out of stamina, the player glides with three
--- wild sky pets; thunder, and Aeolus the storm god rises behind them, breathes in and drags the pets into his storm,
--- where three little storm clouds swallow them (Pets/StormClouds). The player dashes after them; Aeolus puffs up and
--- blows, and the blast knocks the player out of the sky and takes his own clouds down with them. A grab at the gold
--- cloud misses (its lightning zaps the hand), the player crashes into a pile of the section's soft cover (Pets/WakeSets)
--- and the clouds thud down round it, one, two, three. Dazed, the player sits up, kneels by them and sees the clue: each
--- cloud's lightning and glow show its pet's real rarity colour (faint at rest, bright under the hover) round the pet's
--- black shape in its hollow. One tap picks a cloud; the player hops over to it and swipes the storm away (a tap or swipe
--- anywhere is one swipe, 1.5 s without one swipes by itself): one swipe for a Common, a swipe and a backhand for a Rare,
--- and a held push for an Epic, a third swipe for a Legendary, and now and then a fake-out where the cloud swells and its
--- lightning climbs past the true colour while the player shields, then settles back before the last swipe (never a
--- different final rarity). The freed pet lands in front and its name, odds and size come up one by one. The wind takes
--- the other clouds up and away (CALL THEM BACK beside them), the saved pet runs into a hug while the run's money and
--- distance count up, and the tailwind lifts the player home under a wind wipe.
+-- WakeReveal: the landing told as one story. Out of power, the player sees the film "Stolen" (2026-12-21, Pets/FallFilm,
+-- docs/FILM_PLAN.md: three sky pets, the storm monster, the chase, his fist, the crash; 26 s, or a 9 s cut from the 4th
+-- landing on in a section already seen) and stands in the crater before three storm clouds (Pets/StormClouds). One tap picks
+-- a cloud. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
+-- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
+-- swipe for a Common, a swipe and a backhand for a Rare, and a held push for an Epic, a third swipe for a Legendary, and now
+-- and then a fake-out where the cloud swells and its lightning climbs past the true colour while the player shields, then
+-- settles back before the last swipe (never a different final rarity). The freed pet lands in front and its name, odds and
+-- size come up one by one. The wind takes the other clouds up and away (CALL THEM BACK beside them), the saved pet runs into
+-- a hug while the run's money and distance count up, and the tailwind lifts the player home under a wind wipe.
 -- The owner's standard (the Wing Forge's admire sequence): the body acts and looks, the camera follows the acting, the
 -- facts come one by one on their beats. Reduced Motion keeps the story with cuts and still shots: no shake, flash,
 -- hitstop, push or orbit of its own.
 -- CutsceneClient owns the token, the offer's result, the purchase and the way home: it calls Step(dt) in its render
 -- step and Pose() in PreSimulation, and runs Run(), which returns under the full wind wipe (then ReturnToHub).
--- Set space (WakeSets): origin = the crash pile, -Z away from the camera, +X the clouds' side. The fall frame (off()):
--- the stall's own heading, -Z ahead, +Z back toward Aeolus.
--- Time: seconds from the end of FlightClient's 0.3 s stall, so each beat in B is its board time - 0.3.
--- Landings 1 to 3 (offer.Landing) play whole; from the 4th a skip sign takes the storm to the pick, the clear to its end
+-- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
+-- Landings 1 to 3 (offer.Landing) play whole; from the 4th a skip sign takes the film to the pick, the clear to its end
 -- frame and the greeting home. The pick never skips, a Legendary's clear is never cut short, and the wind taking the
--- other clouds with its CALL BACK always plays. The captions show on every landing (owner, 2026-12-20).
+-- other clouds with its CALL BACK always plays.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,26 +32,34 @@ local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") 
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local StormClouds = require((script.Parent :: Instance):WaitForChild("StormClouds", 10) :: ModuleScript) :: any
-local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
+local FallFilm = require((script.Parent :: Instance):WaitForChild("FallFilm", 10) :: ModuleScript) :: any
 local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
 local SizeBeat = require((script.Parent :: Instance):WaitForChild("SizeBeat", 10) :: ModuleScript) :: any
+-- the reveal after the pick, once its module is there and whole
+local RevealFilm: any = nil
+do
+	local ms = (script.Parent :: Instance):FindFirstChild("RevealFilm")
+	local ok, mod = pcall(function()
+		return if ms and ms:IsA("ModuleScript") then (require(ms) :: any) else nil
+	end)
+	if ok and type(mod) == "table" and type(mod.Play) == "function" then
+		RevealFilm = mod
+	elseif not ok then
+		warn("[WakeReveal] RevealFilm failed to load: " .. tostring(mod))
+	end
+end
 
 local M = {}
 
-local rad, sin, cos, exp, clamp, PI = math.rad, math.sin, math.cos, math.exp, math.clamp, math.pi
+local rad, sin, cos, clamp, PI = math.rad, math.sin, math.cos, math.clamp, math.pi
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 205, 90)
 -- the boards' lenses (mm) as vertical fields of view
 local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
--- the beats up to the pick (v3-01 to v3-05), scene seconds
-local B = { pets = 0.2, thunder = 1.1, looms = 1.7, suck = 2.5, swallow = 3.3, chase = 4.0, puff = 4.7, blow = 5.15, fall = 5.55,
-	grab = 6.45, crash = 7.1, impact = 7.4, thud = 7.6, sitUp = 8.4, listen = 9.1, clue = 9.7, flares = 10.7, hover = 11.7, pick = 12.5 }
-local THUDS = { 7.74, 7.94, 8.14 } -- the clouds thud down round the pile one after another (v3-04)
-local KNEEL = Vector3.new(-1.6, 0, 6.6) -- where the player kneels for the clue and stands for the pick (set space): left of the clouds
-local DROP = 20 -- studs over the pile when the picture cuts to the crash site
 local WHISK, GREET, HOME = 2.8, 3.0, 1.6 -- the wind taking the other clouds (unpaid), the greeting, the tailwind to the full wipe
 local LENS42 = 2 * math.deg(math.atan(12 / 42)) -- the boards' push from 35 to 42 mm (a held push, a fake-out)
-local LENS32 = 2 * math.deg(math.atan(12 / 32)) -- the pick's push toward a hovered cloud (28 to 32 mm)
+local SOIL = Color3.fromRGB(128, 98, 86) -- the dark billows of the cover sheet
+local WARM = Color3.fromRGB(255, 236, 206) -- the light the flight's last picture goes into: the film's evening sun
 local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars (BAR_H 0.09 top and bottom)
 -- the most of the frame's height a freed pet's burst may fill (PetVFX's cover): 2026-12-20, a Legendary landing 9 studs
 -- from the two-shot's lens threw its fireball and gold stars across the whole frame for half a second
@@ -89,11 +89,6 @@ local function outBack(x: number): number -- a little past the goal and back
 	x = clamp(x, 0, 1) - 1
 	return 1 + 2 * x * x * x + x * x
 end
--- studs fallen after s seconds: toward 60 a second
-local function fallen(s: number): number
-	return 60 * (s - 0.9 * (1 - exp(-s / 0.9)))
-end
-
 -- the clear by the cleared cloud's tier (boards v3-07a/b/c), seconds from the wind-up: hits = when each swipe starts (a
 -- swipe waits for the player's tap or swipe, 1.5 s at most, while the scene's clock holds; it lands 0.14 s later),
 -- hold = a held push (Epic, a Legendary without a fake-out, Mythic and up), climb / stall / settle = a fake-out (the cloud
@@ -173,23 +168,16 @@ function M.New(env: Env): any
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local rig = BodyPose.Bind(char)
 	local standY = (if hum and hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + root.Size.Y / 2
-	local W: any = { Phase = "storm" }
+	local W: any = { Phase = "cover" }
 	local t, total = 0, 0
 	local dead = false
-	local R0 = root.CFrame.Rotation
-	local r0 = R0.LookVector * Vector3.new(1, 0, 1)
-	local yaw0 = if r0.Magnitude > 0.1 then math.atan2(-r0.X, -r0.Z) else 0
-	local fallRot = CFrame.Angles(0, yaw0, 0)
-	local function off(x: number, y: number, z: number): Vector3
-		return env.from + fallRot * Vector3.new(x, y, z)
-	end
 	local function at(v: Vector3): Vector3
 		return set * v
 	end
 	local function sfx(key: string, opts: any?)
 		State.PlaySfx(key, opts)
 	end
-	local kZoom, kGlow, kLift = {}, {}, {} -- UITheme.animate keeps one running tween per key
+	local kZoom, kGlow, kLift, kCover, kFlash = {}, {}, {}, {}, {} -- UITheme.animate keeps one running tween per key
 
 	-- cues: things that happen once, when the phase's clock passes their time ----------------------------------------------
 	local cues: { { any } } = {}
@@ -215,9 +203,10 @@ function M.New(env: Env): any
 		from, goal = table.clone(cur), BodyPose.Get(name, rig)
 		pT, pDur, pEase = 0, math.max(seconds, 0.01), if calm then smooth else ease or smooth
 	end
-	-- where the body is: "sky" in the storm, "drop" over the crash site, "crash" in the pile, "ground" sitting, kneeling,
-	-- standing (standAt = set space, y = the ground under it; turn 0 faces the camera, +Z)
-	local mode = "sky"
+	-- where the body is: "hold" as the flight left it, "film" where FallFilm puts it, "ground" kneeling, standing
+	-- (standAt = set space, y = the ground under it; turn 0 faces the camera, +Z)
+	local mode = "hold"
+	local F: any = nil -- FallFilm
 	local standAt, lift = Vector3.zero, 0
 	local turn, turnFrom, turnTo, turnT, turnDur = 0, 0, 0, 1, 1
 	local hopFrom, hopTo, hopAt, hopDur, hopH = Vector3.zero, Vector3.zero, -1, 1, 0
@@ -247,40 +236,27 @@ function M.New(env: Env): any
 		end
 		setMode("ground", 0)
 	end
-	-- the moving layers on the pose: the storm's flailing, the crash's twitches, breath, the head's gaze, the wave
-	local twitchAt: { [string]: number } = {}
+	-- the moving layers on the pose: the film's wind on the limbs, breath, the head's gaze, the wave
 	local waveAt = math.huge
 	local gazeFn: (() -> Vector3?)? = nil
 	local gY, gP = 0, 0
+	local filmGaze: (() -> Vector3?)? = nil -- what the head turns to in the film (a world point)
 	local function layers()
 		table.clear(add)
 		local R = rad(1)
 		if calm then
 			return
 		end
-		if mode == "sky" or mode == "drop" then
-			-- a little while gliding with the pets, harder in the blast, flailing in the fall; the grab's reach stays readable
-			local k = if t < B.blow then 0.15 elseif t < B.fall then 0.6 elseif t < B.grab then 1 else 0.35
+		if mode == "film" then
+			-- a flutter while gliding, flailing in the blast and the fall; a reach stays readable
+			local k = F.Flail
 			local a, l = sin(2 * PI * 2.6 * total), sin(2 * PI * 2.1 * total)
 			add.LArm = Vector3.new(40 * a, 0, 18 * sin(2 * PI * 1.7 * total)) * R * k
 			add.RArm = Vector3.new(-40 * a, 0, -18 * sin(2 * PI * 1.5 * total + 1)) * R * k
 			add.LLeg, add.RLeg = Vector3.new(-30 * l * R * k, 0, 0), Vector3.new(30 * l * R * k, 0, 0)
-			add.Neck = Vector3.new(8 * sin(2 * PI * 1.2 * total), 14 * sin(2 * PI * 0.8 * total), 0) * R * k
-		elseif mode == "crash" then
-			local legs, arm, head = total - (twitchAt.legs or -9), total - (twitchAt.arm or -9), total - (twitchAt.head or -9)
-			if legs >= 0 and legs < 0.35 then -- the first cloud's thud: the legs flinch
-				local s = sin(PI * legs / 0.35)
-				add.LLeg, add.RLeg = Vector3.new(-35 * s * R, 0, 0), Vector3.new(25 * s * R, 0, 0)
-				add.LKnee, add.RKnee = Vector3.new(-40 * s * R, 0, 0), Vector3.new(-30 * s * R, 0, 0)
-			end
-			if arm >= 0 and arm < 0.6 then -- the second: a hand pops out of the pile and flops
-				add.RArm = Vector3.new(-70 * sin(PI * math.min(arm / 0.25, 1)) * (1 - smooth((arm - 0.3) / 0.3)) * R, 0, 40 * R * sin(PI * arm / 0.6))
-			end
-			if head >= 0 and head < 0.5 then -- the third: the head pops up, dazed
-				add.Neck = Vector3.new(30 * sin(PI * head / 0.5) * R, 0, 0)
-				add.Waist = Vector3.new(14 * sin(PI * head / 0.5) * R, 0, 0)
-			end
-		else
+			-- the head turns to a point whatever way the body lies: the neck's own turn takes over from the pose's
+			add.Neck = Vector3.new(8 * sin(2 * PI * 1.2 * total), 14 * sin(2 * PI * 0.8 * total), 0) * R * k + Vector3.new(gP, gY, 0)
+		elseif mode == "ground" then
 			add.Waist = Vector3.new(1.2 * R * sin(2 * PI * 0.3 * total), 0, 0)
 			if total > waveAt then
 				add.RElbow = Vector3.new(18 * R * sin(2 * PI * 3 * (total - waveAt)), 0, 0)
@@ -296,28 +272,63 @@ function M.New(env: Env): any
 		return if h and h:IsA("BasePart") then h.Position else bodyCF.Position + UP * 1.5
 	end
 
-	-- the storm: Aeolus, the storm's grade, the feathers ------------------------------------------------------------------------
-	local A: any = nil
-	local aeolusAt: CFrame? = nil -- his place once he has risen
-	local face = off(0, 10, 34) -- where his face hangs: behind the player (+Z) and above
-	local tint: ColorCorrectionEffect? = nil
-	local stormK, stormGoal = 0, 0
+	-- the picture's own effects, the feathers -------------------------------------------------------------------------------------
+	local sheet: Frame? = nil
+	local billows: { ImageLabel } = {} -- dust and cloud on the sheet, light and dark by turns: never one flat colour (owner, 2026-12-22)
 	local dof: DepthOfFieldEffect? = nil
-	local function effects(on: boolean) -- on the Camera: only this player sees them
-		for _, e in { tint or false, dof or false } :: { any } do
+	local function billow(T: number)
+		for i, b in billows do
+			b.Position = UDim2.fromScale((4 * i % 9 + 0.5) / 9 + 0.03 * sin(0.9 * T + i), ({ 0.55, 0.9, 0.2 })[(i - 1) % 3 + 1] + 0.06 * cos(0.8 * T + 2 * i))
+			b.Rotation = 77 * i + (if i // 2 % 2 == 0 then 14 else -11) * T
+		end
+	end
+	local function effects(on: boolean) -- only this player sees them
+		for _, e in { sheet and sheet.Parent or false, dof or false } :: { any } do
 			if e then
 				e:Destroy()
 			end
 		end
-		tint, dof = nil, nil
-		local cam = workspace.CurrentCamera
-		if on and cam then
-			local c, d = Instance.new("ColorCorrectionEffect"), Instance.new("DepthOfFieldEffect")
-			c.Name, d.Name = "WakeTint", "WakeDoF"
-			d.Enabled = false
-			c.Parent, d.Parent = cam, cam
-			tint, dof = c, d
+		sheet, dof = nil, nil
+		table.clear(billows)
+		local cam, pg = workspace.CurrentCamera, Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if on and cam and pg then
+			local g, f, d = Instance.new("ScreenGui"), Instance.new("Frame"), Instance.new("DepthOfFieldEffect")
+			g.Name, g.DisplayOrder, g.IgnoreGuiInset, g.ScreenInsets, g.ResetOnSpawn = "WakeCover", 48, true, Enum.ScreenInsets.None, false -- under RevealBars
+			f.Name, f.Size, f.BorderSizePixel, f.BackgroundTransparency = "Sheet", UDim2.fromScale(1, 1), 0, 1
+			local white = f:Clone()
+			white.Name, white.BackgroundColor3, white.ZIndex, white.Parent = "Flash", WHITE, 20, g
+			for i = 1, 9 do
+				local b, size = Instance.new("ImageLabel"), 1.7 + 0.35 * sin(1.7 * i)
+				b.BackgroundTransparency, b.ImageTransparency = 1, 1
+				b.Image = UITheme.asset("vfx_nebula") or ""
+				b.AnchorPoint, b.Size, b.SizeConstraint = Vector2.new(0.5, 0.5), UDim2.fromScale(size, size), Enum.SizeConstraint.RelativeYY
+				b.ZIndex, b.Parent = 1 + i, f
+				billows[i] = b
+			end
+			billow(0)
+			f.Parent, g.Parent = g, pg
+			d.Name, d.Enabled, d.Parent = "WakeDoF", false, cam
+			sheet, dof = f, d
 		end
+	end
+	-- the whole picture under one colour (k = 1): the way into the film, the crash's dust. A sheet, not a ColorCorrection: that
+	-- one only goes to white, and the black shapes in the clouds (Highlights) are drawn over it
+	local function cover(k: number, color: Color3)
+		if sheet then
+			sheet.BackgroundColor3, sheet.BackgroundTransparency = color, 1 - k
+			for i, b in billows do
+				local lit = i // 2 % 2 == 0
+				b.ImageColor3 = if lit then color:Lerp(WHITE, 0.75) else color:Lerp(SOIL, 0.42)
+				b.ImageTransparency = 1 - (if lit then 0.85 else 0.6) * math.min(1, 1.6 * k)
+			end
+		end
+	end
+	local function fade(a: number, b: number, seconds: number, color: Color3)
+		UITheme.animate(kCover, seconds, function(u: number)
+			if not dead then
+				cover(a + (b - a) * u, color)
+			end
+		end)
 	end
 	local feathers: ParticleEmitter? = nil
 	local featherHost: Attachment? = nil
@@ -359,52 +370,13 @@ function M.New(env: Env): any
 		end
 		(feathers :: ParticleEmitter):Emit(n)
 	end
-	-- the dazed stars round the head (a BillboardGui on it: only this player sees it)
-	local stars: BillboardGui? = nil
-	local function dazed(on: boolean)
-		if stars then
-			stars:Destroy()
-			stars = nil
-		end
-		local head = char:FindFirstChild("Head")
-		local img = UITheme.asset("vfx_star5") or UITheme.asset("vfx_star4")
-		if not on or calm or not (head and head:IsA("BasePart") and img) then
-			return
-		end
-		local g = Instance.new("BillboardGui")
-		g.Name = "WakeDazed"
-		g.Size = UDim2.fromScale(3.2, 1.3)
-		g.StudsOffset = Vector3.new(0, 1.25, 0)
-		g.LightInfluence = 0
-		g.Adornee = head
-		for i = 1, 3 do
-			local s = Instance.new("ImageLabel")
-			s.Name = "Star" .. i
-			s.BackgroundTransparency = 1
-			s.Image = img
-			s.ImageColor3 = Color3.fromRGB(255, 226, 110)
-			s.AnchorPoint = Vector2.new(0.5, 0.5)
-			s.Size = UDim2.fromScale(0.2, 0.5)
-			s.Parent = g
-		end
-		g.Parent = head
-		stars = g
-	end
-
 	-- the crash site, the clouds, the pets ---------------------------------------------------------------------------------------
 	local site: any = nil
-	local land = 1.25
 	local J: any = nil -- StormClouds
 	local slots: { any } = {}
-	local top = 1 -- the slot of the rarest pet (the first on a tie): the gold cloud the falling player grabs at
-	local cloudFall: { [number]: { at: number, h: number } } = {} -- each cloud's drop onto its place (t), once over the site
 	-- the clouds the wind takes: back out of the way as the player walks to the picked one (total), then up and away (v3-08)
 	local drift: { [number]: { back: number, up: number?, side: number? } } = {}
-	local ready = false
-	local zoneId = 1
 	local pets: { Pet } = {}
-	local wild: { [number]: Model } = {} -- the three wild sky pets of v3-01 and v3-02, until the clouds swallow them
-	local wildAt = math.huge -- when they fly in (t)
 	local function cloudPlace(i: number): Vector3
 		return if J and J.Place[i] then J.Place[i] else Vector3.new(2.2 + 3.8 * (i - 1), 0, 6)
 	end
@@ -454,14 +426,6 @@ function M.New(env: Env): any
 		table.insert(pets, p)
 		return p
 	end
-	-- a wild pet gone once its cloud has closed round it (its black shape stays in the cloud's hollow)
-	local function dropWild(i: number)
-		local m = wild[i]
-		if m then
-			wild[i] = nil
-			env.pvc.RemoveRevealPet(m)
-		end
-	end
 	-- a flight: from where the pet is to `goal` (set space, on the ground) over `dur`, `h` studs over the straight line,
 	-- spinning `spin` turns; landing = what happens on arrival
 	local function flyTo(p: Pet, goal: CFrame, dur: number, h: number, spin: number, landing: (() -> ())?)
@@ -498,12 +462,9 @@ function M.New(env: Env): any
 	local shakeAmp, shakeAt, shakeFor = 0, 0, 1
 	local frozenUntil = -1 -- hitstop: the picture and the body hold
 	local bodyPos = env.from
-	local function anchor(): Vector3 -- a blend in the sky is carried along with the fall
-		return if mode == "sky" then bodyPos else Vector3.zero
-	end
 	local function look(fn: () -> (CFrame, number), seconds: number)
 		view = fn
-		vFrom = if seconds > 0 and last then last - anchor() else nil
+		vFrom = if seconds > 0 and last then last else nil
 		vFov, vT, vDur = lastFov, 0, math.max(seconds, 0.01)
 	end
 	local function shake(amp: number, seconds: number)
@@ -517,8 +478,12 @@ function M.New(env: Env): any
 		end
 	end
 	local function flash(strength: number)
-		if not calm then
-			env.ui("Flash", WHITE, strength)
+		-- its own sheet: RevealUI's flash stops at a phone's safe area and greys the bars
+		local f = if sheet and sheet.Parent and not calm then sheet.Parent:FindFirstChild("Flash") :: Frame? else nil
+		if f then
+			UITheme.animate(kFlash, 0.4, function(u: number)
+				f.BackgroundTransparency = 1 - math.min(strength, 0.3) * (1 - u) ^ 2
+			end)
 		end
 	end
 	local function drive(): (CFrame, number)
@@ -528,7 +493,7 @@ function M.New(env: Env): any
 		local cf, fov = (view :: any)()
 		if vFrom and vT < vDur then
 			local u = smooth(vT / vDur)
-			cf = (vFrom + anchor()):Lerp(cf, u)
+			cf = vFrom:Lerp(cf, u)
 			fov = vFov + (fov - vFov) * u
 		end
 		local s = total - shakeAt
@@ -544,176 +509,15 @@ function M.New(env: Env): any
 		local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
 		return if vp.Y > 0 then vp.X / vp.Y else 16 / 9
 	end
-	-- the installed site's columns and props (site.Blocks, set space boxes): a line from the eye to its subject that runs
-	-- through one turns round the subject, 10 degrees at a time, until it clears (the art's front columns stand on the
-	-- camera's side; the merged column mesh cannot fade one column at a time)
-	local function crosses(a: Vector3, b: Vector3, lo: Vector3, hi: Vector3): boolean
-		local t0, t1 = 0, 1
-		for k = 1, 3 do
-			local ak = if k == 1 then a.X elseif k == 2 then a.Y else a.Z
-			local dk = (if k == 1 then b.X elseif k == 2 then b.Y else b.Z) - ak
-			local l = (if k == 1 then lo.X elseif k == 2 then lo.Y else lo.Z) - 0.3
-			local h = (if k == 1 then hi.X elseif k == 2 then hi.Y else hi.Z) + 0.3
-			if math.abs(dk) < 1e-6 then
-				if ak < l or ak > h then
-					return false
-				end
-			else
-				local u0, u1 = (l - ak) / dk, (h - ak) / dk
-				if u0 > u1 then
-					u0, u1 = u1, u0
-				end
-				t0, t1 = math.max(t0, u0), math.min(t1, u1)
-				if t0 > t1 then
-					return false
-				end
-			end
-		end
-		return true
-	end
-	-- `also` = more points the eye must see (a two-shot's cloud and player: the 2026-12-19 capture hid jar 3 behind a column);
-	-- `slide` = studs the camera then moves to its right (framed's), tested where the camera ends up: a one-stud slide
-	-- after the turn put a column back in front of jar 3; `ways` = the turn directions tried (1 = round to the camera's
-	-- right, -1 = to its left; default both, right first)
-	local function blockedAt(e: Vector3, aim: Vector3, also: { Vector3 }?, slide: number?): boolean
-		if slide and slide ~= 0 then
-			e += CFrame.lookAt(e, aim).RightVector * slide
-		end
-		for _, o in (if site then site.Blocks or {} else {}) do
-			if crosses(e, aim, o.lo, o.hi) then
-				return true
-			end
-			for _, q in also or {} do
-				if crosses(e, q, o.lo, o.hi) then
-					return true
-				end
-			end
-		end
-		return false
-	end
-	local function clearEye(eye: Vector3, aim: Vector3, also: { Vector3 }?, slide: number?, ways: { number }?): Vector3
-		if not blockedAt(eye, aim, also, slide) then
-			return eye
-		end
-		local rel = eye - aim
-		for k = 1, 12 do
-			for _, s in ways or { 1, -1 } do
-				local e = aim + CFrame.Angles(0, s * rad(10 * k), 0) * rel
-				if not blockedAt(e, aim, also, slide) then
-					return e
-				end
-			end
-		end
-		return eye
-	end
 	-- the slide (studs to the camera's right) that puts the subject at `x` of the screen width from `dist` away
 	local function slideFor(dist: number, fov: number, x: number?): number
 		return if x and x ~= 0.5 then (0.5 - x) * 2 * dist * math.tan(rad(fov) / 2) * aspect() else 0
 	end
 	-- a shot from `eye` at `aim` (set space), slid sideways so its subject sits at `x` of the screen width (0.5 = centre)
-	local function framed(eye: Vector3, aim: Vector3, fov: number, x: number?, also: { Vector3 }?): CFrame
-		local slide = slideFor((aim - eye).Magnitude, fov, x) -- a turn about the aim keeps the distance, so the slide too
-		eye = clearEye(eye, aim, also, slide)
+	local function framed(eye: Vector3, aim: Vector3, fov: number, x: number?): CFrame
 		local cf = CFrame.lookAt(eye, aim)
-		return set * (cf + cf.RightVector * slide)
+		return set * (cf + cf.RightVector * slideFor((aim - eye).Magnitude, fov, x))
 	end
-	-- how far back from `aim` along `back` (set space) the eye must stand for every point of `pts` to sit inside the frame
-	-- between the letterbox bars at lens `fov`, with a tenth of the half frame spare; `tall` only has to fit top to bottom
-	local function fitBack(aim: Vector3, back: Vector3, fov: number, pts: { Vector3 }, tall: { Vector3 }?): number
-		local f = -back.Unit
-		local r = f:Cross(UP).Unit
-		local u = r:Cross(f)
-		local tv = 0.9 * VIS * math.tan(rad(fov) / 2)
-		local th = 0.9 * math.tan(rad(fov) / 2) * aspect()
-		local d = 0
-		for _, p in pts do
-			local q = p - aim
-			d = math.max(d, math.max(math.abs(q:Dot(u)) / tv, math.abs(q:Dot(r)) / th) - q:Dot(f))
-		end
-		for _, p in tall or {} do
-			local q = p - aim
-			d = math.max(d, math.abs(q:Dot(u)) / tv - q:Dot(f))
-		end
-		return d
-	end
-
-	-- the storm's paths (fall frame offsets from env.from) ---------------------------------------------------------------------
-	local function offV(v: Vector3): Vector3
-		return env.from + fallRot * v
-	end
-	-- the player's path, the bob left out: gliding, the dash after the clouds (v3-02), knocked back by the blast and falling
-	local function skyAt(s: number): Vector3
-		if s < B.blow then
-			return Vector3.new(0, -0.2 * s, 5 * smooth((s - B.chase) / (B.blow - B.chase)))
-		end
-		local u = s - B.blow
-		return Vector3.new(0, -0.2 * B.blow - 0.92 * fallen(u), 5 - 16 * (1 - exp(-2.4 * u)))
-	end
-	-- the wild pets beside the player, on the screen's right (v3-01), then out ahead of them toward the storm (v3-02),
-	-- where Aeolus' breath drags them back, swirling, until the clouds close round them
-	-- (2026-12-20: lower, spread and nearer the camera than the first cut, where the air gait's lift put the robin on the
-	-- top edge and the piglet behind the right wing; ahead of the player toward the screen's centre, never behind them)
-	local WILD = { Vector3.new(-4.2, -2.9, -2.4), Vector3.new(-6.3, -2.3, -1.4), Vector3.new(-8.2, -3.2, -0.4) }
-	local AHEAD = { -5, -2.5, 0 }
-	local LOOMY = { 4.0, 4.6, 5.2 } -- ahead and above the player's wings, so the wide from behind sees them (v3-02)
-	local function wildPos(i: number, s: number): Vector3
-		local w = WILD[i] or WILD[1]
-		local v = w
-		local suck = 0
-		if s < B.looms then
-			local u = (s - wildAt) / 0.7
-			if u < 1 then -- they swoop in from past the camera's right
-				v = w + Vector3.new(-9, 1.5, -4) * (1 - smooth(u))
-			end
-		else
-			suck = smooth((s - B.suck) / (B.swallow - B.suck))
-			v = Vector3.new((AHEAD[i] or 0) * (1 - 0.3 * suck), (LOOMY[i] or 4.6) + 1.5 * suck, 5 + 7 * suck * suck)
-			if not calm and suck > 0 then
-				local a = s * 7 + i * 2.1
-				v += Vector3.new(cos(a), sin(a), 0) * (2.8 * suck * (1 - suck))
-			end
-		end
-		if not calm then
-			v += Vector3.new(0, 0.25 * sin(total * 2.4 + i * 2.1) * (1 - suck), 0)
-		end
-		return offV(skyAt(s) + v)
-	end
-	-- where cloud i is in the storm (world, its pivot): closed round its pet, carried off to hang before Aeolus, blown
-	-- down with the player, the gold one just out of reach in the grab
-	local BESIDE = { Vector3.new(-1.5, 3.0, 2.8), Vector3.new(-2, -2.8, 1.6) } -- the others' spots beside the falling player
-	local function heldAt(i: number): Vector3
-		local x = 4.2 * (i - (#slots + 1) / 2)
-		return if aeolusAt then (aeolusAt :: CFrame) * Vector3.new(x, 18, -13) else face + fallRot * Vector3.new(x, -13, -4)
-	end
-	local function besideAt(i: number): Vector3 -- fall frame, from the player
-		if i == top then
-			if t >= B.grab then -- close to the reaching hand, then slipping away
-				local g = smooth((t - B.grab - 0.3) / 0.4)
-				return Vector3.new(-0.5, 1.4 + 1.4 * g, -2.6 - 1.6 * g)
-			end
-			return Vector3.new(-1, 1.8, -3.4)
-		end
-		return BESIDE[if i < top then i else i - 1] or BESIDE[1]
-	end
-	local function skyCloud(i: number): CFrame
-		local c = wildPos(i, math.min(t, B.swallow)) + UP * 0.2 -- round its pet
-		local spin = CFrame.new()
-		if t >= B.blow then
-			local u = smooth((t - B.blow) / (B.fall - B.blow))
-			c = heldAt(i):Lerp(bodyPos + fallRot * besideAt(i), u)
-			if not calm then -- tumbling in the blast
-				spin = CFrame.Angles(0.5 * sin(total * 2 + i) * u, (total * 1.6 + i) * u, 0.4 * sin(total * 1.7 + i) * u)
-			end
-		elseif t >= B.chase then
-			c = c:Lerp(heldAt(i), smooth((t - B.chase) / (B.puff - B.chase)))
-			if not calm then
-				c += UP * (0.3 * sin(total * 1.8 + i))
-			end
-		end
-		local fw = fallRot.LookVector -- its hollow toward the player
-		return CFrame.lookAt(c, c + Vector3.new(fw.X, 0, fw.Z)) * spin * CFrame.new(0, -1.15, 0)
-	end
-
 	-- a world point on screen (0..1), held to the middle of the screen (CALL THEM BACK beside the clouds)
 	local function screenOf(p: Vector3): Vector2
 		local cam = workspace.CurrentCamera
@@ -727,81 +531,17 @@ function M.New(env: Env): any
 		return Vector2.new(0.5, 0.6)
 	end
 
-	-- the storm's shots (v3-01 to v3-05): each holds the whole body and the whole cloud, 9 studs or more from both
-	-- (2026-12-20 v3-report: the old tumble close-up was unreadable and the crash put the body across the whole frame)
-	local function pathAt(): Vector3
-		return offV(skyAt(t))
-	end
-	local function shotFly(): (CFrame, number) -- ahead of the player and a little below, back at them, the pets on the right
-		local p = pathAt()
-		return CFrame.lookAt(p + fallRot * Vector3.new(-2, -1.5, -11), p + fallRot * Vector3.new(-3, 0.4, 0)), MM[28]
-	end
-	-- wide from behind the group, easing from 24 to 28 mm: the player's back small on the left third, the pets ahead,
-	-- Aeolus whole in the middle distance (2026-12-20: the first cut sat low right behind the player, whose back hid him)
-	local function shotLooms(): (CFrame, number)
-		local fov = if calm then MM[24] else MM[24] + (MM[28] - MM[24]) * smooth((t - B.looms) / (B.swallow - B.looms))
-		-- far back and above: the wings span about 16 studs, so any nearer camera puts one across the frame
-		return CFrame.lookAt(pathAt() + fallRot * Vector3.new(-7, 8, -22), face - UP * 4), fov
-	end
-	local function shotSwallow(): (CFrame, number) -- medium on the clouds closing round the pets, the player out of frame
-		local p = pathAt()
-		return CFrame.lookAt(p + fallRot * Vector3.new(3.25, 7.7, 2), p + fallRot * Vector3.new(-1.75, 6.7, 12.5)), MM[35]
-	end
-	local function shotChase(): (CFrame, number) -- the reverse, high over Aeolus' shoulder, down at the player dashing after them
-		return CFrame.lookAt(off(9, 14, 40), pathAt() + UP * 0.5), MM[50]
-	end
-	local function shotSide(): (CFrame, number) -- side on and wide: Aeolus and his clouds on the left, the player on the right
-		return CFrame.lookAt(off(26, 3, 19), off(0, 3, 19)), MM[28]
-	end
-	local function shotFall(): (CFrame, number) -- side on, falling with the player, the clouds tumbling alongside
-		return CFrame.lookAt(bodyPos + fallRot * Vector3.new(14, 2, 3), bodyPos + fallRot * Vector3.new(0, 0.3, -0.5)), MM[24]
-	end
-	local function shotGrab(): (CFrame, number) -- a side-on medium: the whole reaching body and the gold cloud slipping away
-		return CFrame.lookAt(bodyPos + fallRot * Vector3.new(22, 1.6, -2), bodyPos + fallRot * Vector3.new(-0.25, 1.05, -1.7)), MM[35]
-	end
-	local function shotCrash(): (CFrame, number) -- down over the pile from high up: the body drops away into it, the clouds after it
-		return set * CFrame.lookAt(Vector3.new(0.5, land + DROP + 18, 5), Vector3.new(0.3, land, -0.5)), MM[28]
-	end
-	local function shotWideLow(): (CFrame, number) -- wide, knee high: the pile on the left, the clouds thudding down on the right
-		return framed(Vector3.new(3.5, land + 1.6, 21), Vector3.new(4, land + 1.8, 1.5), MM[24]), MM[24]
-	end
-	-- eye level in front of the pile, medium (v3-04): the sitting player whole with head room, from a little left so the
-	-- clouds stand beside them, and the clouds round them whole top to bottom (2026-12-20: from 12.5 studs straight in
-	-- front the near clouds' lower halves were under the frame); the far cloud may leave by the right edge
-	local function shotDazed(): (CFrame, number)
-		local aim, back = Vector3.new(2.4, land + 0.4, 2.8), Vector3.new(-0.35, 0.22, 1).Unit
-		local pts = { Vector3.new(0, land + 0.95 * standY + 0.5, 0), Vector3.new(-1.2, land - 0.35, 0.6), Vector3.new(1.2, land - 0.35, 0.6) }
-		local tall: { Vector3 } = {}
-		for k = 1, math.min(#slots, 3) do -- 3.7 wide, 2.3 tall, on the grass at the thud and a stud over it after
-			for _, o in { Vector3.new(-1.9, 0, 0), Vector3.new(1.9, 0, 0), Vector3.new(-1.9, 3.4, 0), Vector3.new(1.9, 3.4, 0) } do
-				table.insert(if k <= 2 then pts else tall, cloudPlace(k) + o)
-			end
-		end
-		return framed(aim + back * fitBack(aim, back, MM[35], pts, tall), aim, MM[35]), MM[35]
-	end
-	local function shotListen(): (CFrame, number) -- slid to the right: the player and the gold cloud they hear
-		local g = cloudPlace(top)
-		return framed(Vector3.new(3.4, land + 3.2, 16), Vector3.new(0.5 * g.X, land + 1.2, 0.5 * g.Z), MM[28]), MM[28]
-	end
-	-- kneeling eye level, a short dolly right along the clouds; the kneeling player and all three clouds stay in frame
-	-- (2026-12-20: the 6-stud dolly at 35 mm left the player half off the left edge)
-	local function shotClue(): (CFrame, number)
-		local x = 3.6 + (if calm then 0.5 else 1.0 * smooth((t - B.clue) / (B.hover - B.clue)))
-		return framed(Vector3.new(x, 2.6, 17.5), Vector3.new(x + 0.3, 1.4, 6), MM[28]), MM[28]
-	end
-
 	-- the pick's shot (v3-06) and the clear's (v3-07) --------------------------------------------------------------------------
 	local hovered: number? = nil
 	local pushK = 0
 	-- low and wide, the player on the left and the clouds hovering apart on the right; a small push toward a hovered cloud
 	local function shotPick(): (CFrame, number)
-		local eye, aim = site.Pick, site.PickAim
-		local fov = MM[28]
+		local eye, aim, fov = site.Pick, site.PickAim, site.Fov
 		if hovered and not calm then
 			local j = cloudPlace(hovered) + UP * 2
 			eye += (j - eye).Unit * (0.9 * pushK)
 			aim = aim:Lerp(j, 0.25 * pushK)
-			fov += (LENS32 - MM[28]) * pushK
+			fov -= 5 * pushK
 		end
 		return set * CFrame.lookAt(eye, aim), fov
 	end
@@ -811,51 +551,17 @@ function M.New(env: Env): any
 	-- front it stays behind them); tall = the freed pet's height (it lands in front, between them) for its head room
 	local FRONT = 40
 	local zoomFov = MM[35]
-	-- the eye (before columns turn it), the aim, the points it must see and framed's slide, the player at s, the camera
-	-- `turn` radians round from +Z toward +X
-	local function twoView(c: Vector3, s: Vector3, turn: number, tall: number?): (Vector3, Vector3, { Vector3 }, number)
+	local function clearSpot(i: number): Vector3 -- where the player stands to clear cloud i, 3.6 from it, facing it
+		return cloudPlace(i) + Vector3.new(-3.6, 0, 0.3)
+	end
+	local function twoEye(i: number, tall: number?): (Vector3, Vector3)
+		local c, s, turn = cloudPlace(i), clearSpot(i), rad(FRONT)
 		local pt = tall or 0
 		local mid = (s + c) / 2 + Vector3.new(0, math.max(2.4, 0.5 * standY + 1, 0.5 * pt + 0.3), 0)
 		-- the frame's height at the subject (2026-12-20: 9 at least, as the spread wings filled a 7.2 frame in the v6 swipe)
 		local h = math.max(9, 1.75 * standY + 1.5, 1.3 * pt + 1.4)
 		local d = math.max(10.5, h / VIS / (2 * math.tan(rad(MM[35]) / 2)))
-		-- the whole cloud and the player's head, from where framed's slide leaves the eye
-		local see = { c + UP * 1.3, c + Vector3.new(1.9, 1.3, 0), c + Vector3.new(-1.9, 1.3, 0), c + UP * 3.3, s + UP * (standY + 1) }
-		return mid + Vector3.new(d * math.sin(turn), 0.4, d * math.cos(turn)), mid, see, slideFor(d, MM[35], 0.42)
-	end
-	-- where the player stands to clear cloud i (set space, 3.6 from it, facing it; the other clouds have drifted back) and
-	-- the two-shot's turn: the first camera turn the site's columns leave clear, the player's place turned with it so the
-	-- camera still sees them from FRONT degrees in front (by the 2026-12-20 site: cloud 1 at 40, 2 at 20 or 30, 3 at -30,
-	-- its player behind it facing the camera's side)
-	local stances: { [number]: { spot: Vector3, turn: number } } = {}
-	local function stance(i: number): { spot: Vector3, turn: number }
-		local st = stances[i]
-		if st then
-			return st
-		end
-		local c = cloudPlace(i)
-		for _, a in { 40, 30, 50, 20, 60, 10, 0, -10, -20, -30, -40, -50, -60 } do
-			local s = c + CFrame.Angles(0, rad(a - FRONT), 0) * Vector3.new(-3.6, 0, 0.3)
-			local inProp = false
-			for _, o in (if site then site.Blocks or {} else {}) do
-				inProp = inProp or crosses(s, s + UP * 4, o.lo, o.hi)
-			end
-			local eye, mid, see, slide = twoView(c, s, rad(a), nil)
-			if not inProp and not blockedAt(eye, mid, see, slide) then
-				st = { spot = s, turn = rad(a) }
-				break
-			end
-		end
-		local got = st or { spot = c + Vector3.new(-3.6, 0, 0.3), turn = rad(FRONT) }
-		stances[i] = got
-		return got
-	end
-	local function clearSpot(i: number): Vector3
-		return stance(i).spot
-	end
-	local function twoEye(i: number, tall: number?): (Vector3, Vector3)
-		local eye, mid, see, slide = twoView(cloudPlace(i), clearSpot(i), stance(i).turn, tall)
-		return clearEye(eye, mid, see, slide), mid
+		return mid + Vector3.new(d * math.sin(turn), 0.4, d * math.cos(turn)), mid
 	end
 	local function shotTwo(i: number, tall: number?): () -> (CFrame, number)
 		local eye, mid = twoEye(i, tall)
@@ -863,8 +569,7 @@ function M.New(env: Env): any
 			return framed(eye, mid, zoomFov, 0.42), zoomFov
 		end
 	end
-	-- the greeting's camera side (set space, flat, unit): low in front of the player, turned round a column if one is in
-	-- the way; found at the 50 mm end of the push-in, so the nearer 35 mm start is clear too and the side never changes
+	-- the greeting's camera side (set space, flat, unit): low in front of the player
 	-- aim = the player's head, raised for a pet taller than them; h = the frame's height there, with head room over the
 	-- pet (a Golden Robin's head touched the top edge in the v5 sheets; 2026-12-20: 10 % of the frame at least)
 	local function greetFrame(p: Pet?, base: Vector3): (Vector3, number, number)
@@ -882,7 +587,7 @@ function M.New(env: Env): any
 		local aim, h, eyeY = greetFrame(p, base)
 		local eye = aim + Vector3.new(0.35, 0, 1).Unit * (h / VIS / (2 * math.tan(rad(MM[50]) / 2)))
 		eye = Vector3.new(eye.X, eyeY, eye.Z)
-		local e = clearEye(eye, aim, nil, slideFor((aim - eye).Magnitude, MM[50], 0.6)) - aim
+		local e = eye - aim
 		return Vector3.new(e.X, 0, e.Z).Unit
 	end
 	-- a pet from low in front, at its eye level, the player beside it (the greeting), pushing in from 35 to 50 mm
@@ -898,27 +603,10 @@ function M.New(env: Env): any
 	-- a medium wide orbit round the player at eye level (the tailwind)
 	local function shotOrbit(base: Vector3): () -> (CFrame, number)
 		local t0 = t
-		-- the first way round whose whole swing is clear of the columns (2026-12-19: by jar 3 it swung into one and stuttered)
-		local c0 = base + Vector3.new(0, 2 + lift * 0.7, 0)
-		local dir = 1
-		for _, s in { 1, -1 } do
-			local clear = true
-			for k = 0, 10 do
-				local e = c0 + Vector3.new(sin(0.35 + s * 0.05 * k), 0.12, cos(0.35 + s * 0.05 * k)) * 11
-				if clearEye(e, c0) ~= e then
-					clear = false
-					break
-				end
-			end
-			if clear then
-				dir = s
-				break
-			end
-		end
 		return function()
-			local a = 0.35 + (if calm then 0 else dir * 0.5 * smooth((t - t0) / 2))
+			local a = 0.35 + (if calm then 0 else 0.5 * smooth((t - t0) / 2))
 			local c = base + Vector3.new(0, 2 + lift * 0.7, 0)
-			return set * CFrame.lookAt(clearEye(c + Vector3.new(sin(a), 0.12, cos(a)) * 11, c), c), MM[35]
+			return set * CFrame.lookAt(c + Vector3.new(sin(a), 0.12, cos(a)) * 11, c), MM[35]
 		end
 	end
 	-- SizeBeat's grow, close while the copy is small, pulled back as it grows (the old fit)
@@ -951,6 +639,12 @@ function M.New(env: Env): any
 			A = if cols then cols.Accent else p.rar.Color, R = p.rar.Color, stage = env.stage, sfx = sfx, ui = env.ui, pvc = env.pvc }
 	end
 
+	local function takeCamera()
+		if env.camera and type(env.camera.SetCutsceneShot) == "function" then
+			env.camera.SetCutsceneShot({ Focus = env.from, Yaw = 0, Distance = 12, Height = 4, Drive = drive })
+		end
+	end
+
 	-- the wind wipe (RescueUI.Wipe), eased every frame toward wipeGoal
 	local wipe, wipeGoal, wipeRate, spin = 0, 0, 4, 0
 	local function wipeTo(goal: number, seconds: number)
@@ -961,7 +655,6 @@ function M.New(env: Env): any
 	end
 
 	-- every frame, before the character and the camera are drawn --------------------------------------------------------------
-	local holdSky = 0 -- seconds the storm has held its breath before the suck, waiting for the run's data
 	local clockCap: number? = nil -- the clear's clock stops here until the server's answer has come
 	local gate: number? = nil -- the clear's clock stops here until the next swipe
 	local pressureFn: (() -> number)? = nil
@@ -976,10 +669,18 @@ function M.New(env: Env): any
 		total += dt
 		vT += dt
 		blendT += dt
+		if not calm and sheet and sheet.BackgroundTransparency < 1 then
+			billow(total)
+		end
+		local frozen = total < frozenUntil
+		local scene = dt -- the scene's own time: the film's slow motion slows every body with it
+		if W.Phase == "film" then
+			scene = if frozen then 0 else F.Step(dt)
+		elseif F then
+			F.Idle(dt)
+		end
 		local cap = math.min(clockCap or math.huge, gate or math.huge)
-		if W.Phase == "storm" and not ready and t + dt >= B.suck - 0.05 then
-			holdSky += dt -- late data: the storm holds its breath until it comes
-		elseif t + dt > cap then
+		if t + dt > cap then
 			t = math.max(t, cap)
 		else
 			t += dt
@@ -988,14 +689,19 @@ function M.New(env: Env): any
 			local c = table.remove(cues, 1) :: any
 			c[2]()
 		end
-		local frozen = total < frozenUntil
 		if not frozen then
-			pT = math.min(pDur, pT + dt)
+			pT = math.min(pDur, pT + scene)
 			BodyPose.Mix(from, goal, pEase(pT / pDur), cur)
 		end
 		local gk = math.min(1, dt * 7)
 		local gt = if gazeFn and not calm and mode == "ground" then gazeFn() else nil
-		if gt then
+		local ft = if filmGaze and mode == "film" then filmGaze() else nil
+		if ft then -- as angles of the neck: the point seen from the body, less the pose's own bend
+			local d = bodyCF:VectorToObjectSpace(ft - headPos())
+			local own = cur.Neck or Vector3.zero
+			gY += (clamp(math.atan2(-d.X, -d.Z), -1.15, 1.15) - own.Y - gY) * gk
+			gP += (clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -0.6, 1.0) - own.X - gP) * gk
+		elseif gt then
 			local d = gt - Vector3.new(standAt.X, standAt.Y + standY + 1.4, standAt.Z)
 			local yaw = (math.atan2(-d.X, -d.Z) - (turn - PI) + PI) % (2 * PI) - PI
 			gY += (clamp(yaw, -1.1, 1.1) - gY) * gk
@@ -1007,40 +713,10 @@ function M.New(env: Env): any
 		layers()
 		-- the body
 		local cf: CFrame
-		if mode == "sky" then
-			local s = t
-			local pos = offV(skyAt(s))
-			if s < B.blow and not calm then
-				pos += UP * (0.12 * sin(total * 2.2)) -- gliding, a little bob
-			end
-			-- facing ahead while gliding, round to the storm as it looms, flung back by the blast, a half turn in the fall so
-			-- the grab reaches for the gold cloud
-			local pitch, yaw, roll = rad(12 + 4 * sin(s * 3)), 0, rad(4) * sin(s * 2.1)
-			if s >= B.grab then
-				pitch, yaw, roll = rad(25), 2 * PI, rad(5) * sin(s * 3)
-			elseif s >= B.fall then
-				pitch, yaw, roll = rad(55 + 15 * sin(s * 4)), PI + PI * smooth((s - B.fall) / (B.grab - B.fall)), rad(15) * sin(s * 3)
-			elseif s >= B.blow then
-				local u = s - B.blow
-				pitch, yaw, roll = rad(-25 + 80 * smooth(u / 0.18)), PI, rad(12) * sin(u * 9) * exp(-u * 2)
-			elseif s >= B.chase then
-				pitch, yaw = rad(12 - 37 * smooth((s - B.chase) / 0.3)), PI
-			elseif s >= B.looms - 0.1 then
-				yaw = PI * smooth((s - B.looms + 0.1) / 0.25)
-			end
-			if calm then
-				yaw, roll = if s >= B.fall or s < B.looms then 0 else PI, 0
-			end
-			cf = CFrame.new(pos) * fallRot * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll)
-			if s < 0.3 then
-				cf = (R0 + pos):Lerp(cf, smooth(s / 0.3)) -- on from the stall's own pitch
-			end
-		elseif mode == "drop" then
-			local u = clamp((t - B.crash) / (B.impact - B.crash), 0, 1)
-			cf = set * CFrame.new(-0.4, land + 0.5 * standY + DROP * (1 - u * u), 0) * CFrame.Angles(0, PI / 2, 0)
-				* CFrame.Angles(rad(-90 - 30 * u), 0, if calm then 0 else rad(6) * sin(t * 7))
-		elseif mode == "crash" then -- head first in the pile, legs up toward the clouds
-			cf = set * CFrame.new(-0.3, land + 0.55, 0) * CFrame.Angles(0, PI / 2, 0) * CFrame.Angles(rad(-150), 0, 0)
+		if mode == "hold" then
+			cf = bodyCF
+		elseif mode == "film" then
+			cf = F.Body or bodyCF
 		else
 			turnT = math.min(turnDur, turnT + dt)
 			turn = turnFrom + (turnTo - turnFrom) * smooth(turnT / turnDur)
@@ -1065,42 +741,14 @@ function M.New(env: Env): any
 		else
 			env.fc.SetHold(cf)
 		end
-		-- Aeolus rises behind the player from the thunder on, then hangs there
-		if A then
-			local rise = if calm then 1 else outCubic((t - B.thunder - 0.3) / 1.1)
-			if aeolusAt then
-				A.Place((aeolusAt :: CFrame) + UP * (14 * (rise - 1)))
-			end
-			A.Step(dt)
+		if W.Phase == "reveal" then
+			return -- the picture, the stage and the pets are RevealFilm's; it steps them itself
 		end
-		-- the wild pets fly with the player, looking back at the thunder
-		if mode == "sky" and next(wild) ~= nil then
-			local fw = fallRot.LookVector
-			for i, m in wild do
-				local p = wildPos(i, math.min(t, B.swallow))
-				env.pvc.MoveRevealPet(m, CFrame.lookAt(p, p + Vector3.new(fw.X, 0, fw.Z)), true)
-				env.pvc.SetRevealLook(m, if t >= B.thunder and t < B.suck then face else nil)
-			end
-		end
-		-- the clouds: round the pets in the storm, falling onto the site, on their places, taken by the wind
+		-- the clouds: where the film has them, on their places, taken by the wind
 		if J then
 			for i = 1, #slots do
-				local fall = cloudFall[i]
 				local w = drift[i]
-				if mode == "sky" then
-					J.Air(i, skyCloud(i))
-					if t >= B.swallow - 0.05 then -- the storm gathers each one round its pet, one after another
-						J.Form(i, (t - B.swallow - 0.1 * (i - 1)) / 0.3)
-					end
-				elseif fall then
-					local u = clamp((t - B.crash) / (fall.at - B.crash), 0, 1)
-					if u < 1 then
-						local tumble = if calm then CFrame.new() else CFrame.Angles(0.5 * sin(total * 3 + i), total * 2 + i, 0.4 * sin(total * 2 + i))
-						J.Air(i, airFace(at(cloudPlace(i) + UP * (1 + fall.h * (1 - u * u)))) * tumble)
-					else
-						cloudFall[i] = nil -- its thud (landCloud) has put it on its place
-					end
-				elseif w then
+				if w then
 					local back = smooth((total - w.back) / 0.8)
 					local s = if w.up then total - (w.up :: number) else -1
 					local up = if s > 0 then smooth(s / 0.9) else 0
@@ -1110,24 +758,7 @@ function M.New(env: Env): any
 				end
 			end
 			J.Pressure(if pressureFn then pressureFn() else 0)
-			J.Step(dt)
-		end
-		-- the storm's grade: darker, colder, less saturated while it blows
-		stormK += (stormGoal - stormK) * math.min(1, dt * 3)
-		if tint then
-			tint.Brightness = -0.06 * stormK
-			tint.Contrast = 0.12 * stormK
-			tint.Saturation = -0.35 * stormK
-			tint.TintColor = WHITE:Lerp(Color3.fromRGB(200, 212, 240), stormK)
-		end
-		if stars then
-			for i, s in stars:GetChildren() do
-				if s:IsA("ImageLabel") then
-					local a = total * 4 + i * 2.09
-					s.Position = UDim2.fromScale(0.5 + 0.38 * cos(a), 0.5 + 0.22 * sin(a))
-					s.ZIndex = if sin(a) > 0 then 2 else 1
-				end
-			end
+			J.Step(scene)
 		end
 		if wipe ~= wipeGoal then
 			wipe = if wipe < wipeGoal then math.min(wipeGoal, wipe + dt * wipeRate) else math.max(wipeGoal, wipe - dt * wipeRate)
@@ -1138,7 +769,7 @@ function M.New(env: Env): any
 			RescueUI.Wipe(wipe, spin)
 		end
 		-- the pets: their flights, their heads to the player
-		if #pets > 0 or next(wild) ~= nil then
+		if #pets > 0 or mode == "film" then
 			stepFlights()
 			local h = headPos()
 			for _, p in pets do
@@ -1146,14 +777,14 @@ function M.New(env: Env): any
 					env.pvc.SetRevealLook(p.model, h)
 				end
 			end
-			env.pvc.StepReveal(dt)
+			env.pvc.StepReveal(scene)
 		end
 		if dof and dof.Enabled and last then
 			local d = ((last :: CFrame).Position - at(site and site.PickAim or Vector3.zero)).Magnitude
 			dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = d, 0.7 * d, 0.2, 0.25
 		end
 		local cam = workspace.CurrentCamera
-		if mode ~= "sky" and cam and site then -- props and clouds between the camera and whoever it looks at step aside
+		if mode == "ground" and W.Phase ~= "film" and cam and site then -- props and clouds between the camera and whoever it looks at step aside
 			local seeing = { bodyPos }
 			for _, p in pets do
 				if not p.hidden then
@@ -1170,13 +801,7 @@ function M.New(env: Env): any
 		RevealBeats.Step(dt)
 		SizeBeat.Step(dt)
 		if env.stage then
-			local v = if mode == "sky" then 85 * clamp((t - B.blow) / 1.2, 0, 1) else 0
-			env.stage.Step(dt, if mode == "sky" then bodyPos else at(Vector3.new(2, 3, -2)), v)
-		end
-		-- the wind under the fall: a swell from the blast, gone at the impact
-		if mode == "sky" or mode == "drop" then
-			local k = if calm then 0.5 else 1
-			sfx("FallWind", { Volume = k * 0.55 * smooth((t - B.blow) / 0.8), Pitch = 0.85 + 0.35 * clamp((t - B.blow) / 2.5, 0, 1) })
+			env.stage.Step(scene, if mode == "ground" then at(Vector3.new(2, 3, -2)) else bodyPos, if mode == "film" then F.Wind else 0)
 		end
 	end
 
@@ -1204,66 +829,13 @@ function M.New(env: Env): any
 			env.clearSkip()
 		end
 	end
-	local function flap(amp: number) -- one beat of the wings (WingMotion's training flap)
-		State.WakePose, State.TrainFlapAt, State.TrainAmp = "train", os.clock(), amp
-	end
-	local function landCloud(i: number)
-		if not (J and slots[i]) then
-			return
-		end
-		J.Bounce(i)
-		local p = at(cloudPlace(i))
-		sfx("BodyThud", { Volume = 0.4, Pitch = 1.35 })
-		sfx("CloudHit", { Volume = 0.45, Pitch = 0.7 })
-		sfx("StormGust", { Volume = 0.16, Pitch = 1.5 }) -- a short thunder pop
-		if env.stage and not calm then
-			env.stage.Dust(p + UP * 0.2, WHITE, 6, 2.2)
-		end
-		twitchAt[({ "legs", "arm", "head" })[i] or "legs"] = total
-	end
-	-- a cloud closes round its pet (v3-02): its lightning bright for a moment and a crackle in its rarity's pitch, the pet
-	-- gone inside it (its black shape in the hollow from here on)
-	local function closeCloud(i: number)
-		if not (J and slots[i]) then
-			return
-		end
-		J.Show(i, nil, 1)
-		sfx("CloudCrackle", { Volume = 0.5, Pitch = crackPitch(i) })
-		cue(t + 0.2, function()
-			dropWild(i)
-		end)
-		cue(t + 0.35, function()
-			if J then
-				J.Show(i)
-			end
-		end)
-	end
-	-- the clue (v3-05): cloud i flares its rarity's colour, the player's eyes on it
-	local function flare(i: number): () -> ()
-		return function()
-			if not (J and slots[i]) then
-				return
-			end
-			J.Show(i, nil, 1)
-			J.Hop(i)
-			sfx("CloudCrackle", { Volume = 0.4, Pitch = crackPitch(i) })
-			gazeFn = function(): Vector3?
-				return cloudPlace(i) + UP * 2
-			end
-			cue(t + 0.3, function()
-				if J then
-					J.Show(i)
-				end
-			end)
-		end
-	end
-	-- the data has come: the crash site at the wake spot, the wild pets beside the player, their clouds (not formed yet)
+	-- the data has come: the crash plain, the clouds of the pick (not formed yet), the film's set and its three sky pets
 	local function prepare(data: any)
 		payload = data
-		zoneId = clamp(math.floor(tonumber(data.ZoneId) or 1), 1, #ZonesConfig.List)
+		local zoneId = clamp(math.floor(tonumber(data.ZoneId) or 1), 1, #ZonesConfig.List)
 		WakeSets.Show(zoneId, set, calm)
+		WakeSets.Visible(false)
 		site = WakeSets.Site()
-		land = site.Land
 		local o = data.Offer
 		if type(o) == "table" and type(o.Slots) == "table" and #o.Slots > 0 and type(o.RunId) == "string" then
 			offer = o
@@ -1274,359 +846,42 @@ function M.New(env: Env): any
 					table.insert(slots, s)
 				end
 			end
-			for i = 2, #slots do
-				if tierOf(i) > tierOf(top) then
-					top = i
-				end
-			end
-			J = StormClouds.New(set, slots, site.Clouds, calm, sfx, env.pvc)
+			J = StormClouds.New(set, slots, site.Clouds, calm, sfx, env.pvc, { Size = site.CloudSize, Eye = site.Pick })
 			for i = 1, #slots do
 				J.Form(i, 0)
-			end
-			-- the wild pets: small, flying with the player from the start (or from now, when the data came late)
-			if W.Phase == "storm" and t < B.suck and env.pvc and type(env.pvc.SpawnAerialPet) == "function" then
-				wildAt = math.max(t, B.pets)
-				for i, s in slots do
-					local d = { SpeciesId = s.SpeciesId, Rarity = (rarityOf(tierOf(i))), SizeTier = s.SizeTier, Scale = 0.5 * (tonumber(s.Scale) or 1) }
-					local ok, m = pcall(env.pvc.SpawnAerialPet, d, CFrame.new(wildPos(i, t)), 0, { Walk = true, GroundY = env.from.Y - 200 })
-					if ok and m then
-						pcall(env.pvc.SetRevealAir, m, true)
-						wild[i] = m
-					end
-				end
-				for k = 1, #slots do
-					cue(wildAt + 0.2 + 0.25 * k, function()
-						sfx("PetGreet", { Volume = 0.15, Pitch = 1.2 + 0.1 * k }) -- three soft cheeps
-					end)
-				end
 			end
 		else
 			landing = 4 -- no offer (an old save's landing): nothing to pick, the skip sign may show
 		end
-		ready = true
-	end
-
-	local STORM: { { any } } = {
-		{ 0, function()
-			env.mark("glide")
-			State.WakePose = "hover"
-			sfx("WindLoop", { Volume = 0.15, Pitch = 0.9 }) -- gliding, the wind ducked
-		end },
-		{ B.pets, function()
-			env.mark("pets")
-			pose("flight", 0.4)
-		end },
-		{ B.pets + 0.59, function() -- a wave to the pets (v3-01)
-			if next(wild) ~= nil then
-				pose("greetHigh", 0.25, outCubic)
-			end
-		end },
-		{ B.thunder, function()
-			env.mark("thunder")
-			if A then
-				A.model.Parent = workspace
-				A.Pose("Glare", 0.3)
-			end
-			sfx("StormGust", { Volume = 0.5, Pitch = 0.75 }) -- the thunder rolls in
-			sfx("WindLoop", { Volume = 0.06, Pitch = 0.9 })
-			if env.stage then
-				env.stage.Lightning(face + UP * 4)
-			end
-			flash(0.2)
-			stormGoal = 1
-		end },
-		{ B.thunder + 0.09, function() -- a look back over the shoulder
-			pose("lookBackGust", 0.25, outCubic)
-		end },
-		{ B.looms, function()
-			env.mark("looms")
-			if A then
-				A.Flash(0.7)
-			end
-			pose("flight", 0.3) -- seen from behind, the wings hovering
-			look(shotLooms, 0)
-			sfx("StormGust", { Volume = 0.4, Pitch = 0.65 }) -- his thunder roll as he rises
-		end },
-		{ B.suck, function()
-			env.mark("suck")
-			if A then
-				A.Pose("Puff", 0.4) -- he breathes in
-			end
-			sfx("BreathIn", { Volume = 0.7, Pitch = 0.6 })
-			sfx("WindHiss", { Volume = 0.3, Pitch = 0.9 })
-			if env.stage and not calm then
-				env.stage.Implode(offV(skyAt(t) + Vector3.new(0, 2, 9)), 5, Color3.fromRGB(140, 102, 230), 0.8)
-			end
-		end },
-		{ B.suck + 0.28, function() -- pulled by the suction: forearms up
-			pose("shield", 0.2, outCubic)
-		end },
-		{ B.suck + 0.3, function()
-			sfx("PetGreet", { Volume = 0.3, Pitch = 1.4 }) -- the pets cry out
-		end },
-		{ B.swallow, function()
-			env.mark("swallow")
-			look(shotSwallow, 0)
-			sfx("WindHiss", { Stop = true })
-			closeCloud(1)
-		end },
-		{ B.swallow + 0.1, function()
-			closeCloud(2)
-		end },
-		{ B.swallow + 0.2, function()
-			closeCloud(3)
-		end },
-		{ B.swallow + 0.45, function()
-			sfx("PetGreet", { Volume = 0.15, Pitch = 1.5 }) -- muffled, from inside
-		end },
-		{ B.chase, function()
-			env.mark("chase")
-			look(shotChase, 0)
-			pose("reachOut", 0.2, outCubic)
-			flap(0.8)
-			sfx("WingFlapBig", { Volume = 0.45 })
-		end },
-		{ B.chase + 0.35, function()
-			flap(0.8)
-			sfx("WingFlapBig", { Volume = 0.4, Pitch = 1.1 })
-		end },
-		{ B.puff, function()
-			env.mark("puff")
-			if A then
-				A.Pose("Puff", 0.35)
-			end
-			sfx("BreathIn", { Volume = 0.7, Pitch = 0.6 })
-			pose("reachOut", 0.2) -- still reaching after the clouds
-			State.WakePose = "hover"
-			look(shotSide, 0)
-		end },
-		{ B.blow, function()
-			env.mark("blow")
-			if A then
-				A.Pose("Blow", 0.08)
-				A.Flash(0.3)
-			end
-			sfx("StormGust", { Volume = 0.95 })
-			sfx("WindLoop", { Stop = true })
-			pose("gustHit", 0.12, outCubic)
-			shed(5)
-			hitstop(0.05)
-			flash(0.3)
-			shake(0.9, 0.5)
-			flap(0.35)
-		end },
-		{ B.blow + 0.03, function()
-			sfx("CloudHit", { Volume = 0.6 })
-		end },
-		{ B.fall, function()
-			env.mark("fall")
-			if A then
-				A.Pose("FistShake", 0.25) -- his own clouds went down too
-			end
-			State.WakePose, State.TrainFlapAt, State.TrainAmp = nil, nil, nil -- the wings give up and fold (WingMotion's freefall)
-			pose("tumble", 0.25)
-			shed(8)
-			look(shotFall, 0)
-		end },
-		{ B.fall + 0.2, function()
-			sfx("CloudCrackle", { Volume = 0.45, Pitch = 0.9 }) -- the clouds tumbling
-		end },
-		{ B.grab, function()
-			env.mark("grabMiss")
-			pose("flail", 0.15)
-			sfx("DiveWhoosh", { Volume = 0.35, Pitch = 1.4 })
-			look(shotGrab, 0)
-		end },
-		{ B.grab + 0.2, function() -- a grab at the gold cloud
-			pose("grabMiss", 0.15, outCubic)
-		end },
-		{ B.grab + 0.52, function()
-			pose("flail", 0.12, outCubic)
-		end },
-		{ B.grab + 0.4, function() -- its lightning zaps the reaching hand
-			sfx("CloudCrackle", { Volume = 0.75, Pitch = 1.4 })
-			local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
-			if J and slots[top] and env.stage and hand and hand:IsA("BasePart") then
-				env.stage.Bolt(J.CoreAt(top), hand.Position, StormClouds.Color(tierOf(top)), 0.25)
-			end
-		end },
-		{ B.grab + 0.5, function()
-			sfx("Heartbeat", { Volume = 0.5 })
-		end },
-		{ B.crash, function() -- the cut to the crash site: the body drops onto the pile, the clouds after it
-			env.mark("crash")
-			setMode("drop", 0)
-			pose("flail", 0.15)
-			if A then
-				A.Destroy()
-				A = nil
-			end
-			stormGoal = 0
-			if env.stage then
-				env.stage.Ground()
-			end
-			for i = 1, #slots do
-				cloudFall[i] = { at = THUDS[i] or THUDS[3], h = DROP + 4 + 3 * i }
-				if J then
-					J.Show(i)
+		F = FallFilm.New({
+			env = env, set = set, calm = calm, J = J, slots = slots, site = site, rarityOf = rarityOf,
+			full = landing <= 3 or type(data.Breakthrough) == "table",
+			pose = pose, sfx = sfx, shake = shake, hitstop = hitstop, flash = flash, shed = shed, cover = cover,
+			wings = function(m: string?)
+				State.WakePose = m
+			end,
+			gaze = function(fn: (() -> Vector3?)?)
+				if mode == "film" then
+					filmGaze = fn
+				else
+					gazeFn = if fn then function(): Vector3?
+						local p = (fn :: any)()
+						return if p then set:PointToObjectSpace(p) else nil
+					end else nil
 				end
-			end
-			sfx("DiveWhoosh", { Volume = 0.5, Pitch = 0.9 })
-			look(shotCrash, 0)
-		end },
-		{ B.impact, function()
-			env.mark("impact")
-			setMode("crash", 0)
-			pose("belly", 0.06)
-			sfx("LandingBoom", { Volume = 0.8 })
-			sfx("BodyThud", { Volume = 0.6 })
-			sfx("CloudShatter", { Volume = 0.35 })
-			sfx("FallWind", { Stop = true })
-			hitstop(0.08)
-			flash(0.35)
-			shake(1, 0.45)
-			shed(12)
-			local c = at(Vector3.new(0, land, 0))
-			if env.stage then
-				env.stage.Shockwave(c + UP * 0.2, WHITE, 10, 0.5)
-				if not calm then
-					for _, col in site.Cover do -- the pile's cover bursts out
-						env.stage.Dust(c + UP * 0.6, col, 8, 4)
-					end
-				end
-			end
-		end },
-		{ B.thud, function()
-			env.mark("thuds")
-			look(shotWideLow, 0)
-		end },
-		{ THUDS[1], function()
-			landCloud(1)
-		end },
-		{ THUDS[2], function()
-			landCloud(2)
-		end },
-		{ THUDS[3], function()
-			landCloud(3)
-		end },
-		{ B.sitUp, function()
-			env.mark("sitUp")
-			standAt, turn, turnTo, turnT = Vector3.new(0, land - 0.35, 0), 0, 0, 1
-			setMode("ground", 0.45)
-			pose("sitUp", 0.45)
-			State.WakePose = "ride" -- the wings tucked
-			sfx("WakeChime", { Volume = 0.35 })
-			look(shotDazed, 0)
-		end },
-		{ B.sitUp + 0.2, function()
-			pose("dazedShake", 0.3)
-			dazed(true)
-		end },
-		{ B.sitUp + 0.48, function()
-			shed(1) -- a feather drifts past the nose
-			sfx("WingFlap", { Volume = 0.12, Pitch = 1.7 })
-		end },
-		{ B.listen, function()
-			env.mark("listen")
-			dazed(false)
-			pose("leanListen", 0.12, outCubic)
-			look(shotListen, if calm then 0 else 0.5)
-			sfx("CloudCrackle", { Volume = 0.3, Pitch = 1.1 })
-			gazeFn = function(): Vector3?
-				return cloudPlace(top) + UP * 2
-			end
-		end },
-		{ B.listen + 0.3, function()
-			sfx("PetGreet", { Volume = 0.15, Pitch = 1.5 }) -- muffled, from inside a cloud
-		end },
-		{ B.clue, function()
-			env.mark("clue")
-			pose("stand", 0.2)
-			State.WakePose = "hop"
-			hop(KNEEL, 0.4, 0.8)
-			local c = (cloudPlace(1) + cloudPlace(2) + cloudPlace(3)) / 3
-			faceDir(c.X - KNEEL.X, c.Z - KNEEL.Z + 2.5, 0.4) -- toward the clouds, turned a little to the camera (3/4)
-			gazeFn = nil
-			look(shotClue, 0)
-		end },
-		{ B.clue + 0.4, function()
-			pose("kneel", 0.3)
-			State.WakePose = "ride"
-		end },
-		{ B.clue + 0.45, function() -- the pets inside: three soft crackles, one per cloud
-			for k = 1, #slots do
-				cue(t + 0.15 * (k - 1), function()
-					sfx("CloudCrackle", { Volume = 0.22, Pitch = 0.95 + 0.05 * k })
-				end)
-			end
-		end },
-		{ B.flares, function()
-			env.mark("flares")
-		end },
-		{ B.flares, flare(1) },
-		{ B.flares + 0.33, flare(2) },
-		{ B.flares + 0.67, flare(3) },
-		{ B.hover, function()
-			env.mark("hover")
-			look(shotPick, if calm then 0 else 0.6)
-			if J and slots[top] then
-				J.Show(top, nil, 1) -- the hover's own brightness, shown once
-				sfx("CloudCrackle", { Volume = 0.45, Pitch = crackPitch(top) + 0.15 })
-			end
-			gazeFn = function(): Vector3?
-				return cloudPlace(top) + UP * 2
-			end
-		end },
-		{ B.hover + 0.32, function()
-			pose("leanListen", 0.2)
-		end },
-		{ B.pick - 0.1, function()
-			if J and slots[top] then
-				J.Show(top)
-			end
-		end },
-	}
-
-	-- the skip of a repeat landing out of the storm: under the wind wipe to the pick's own picture
-	local function skipStorm(): boolean
-		env.mark("skipStorm")
-		sfx("Whirl", { Volume = 0.5 })
-		wipeTo(1, 0.25)
-		if not env.wait(0.3) then
-			return false
-		end
-		cues = {}
-		if A then
-			A.Destroy()
-			A = nil
-		end
-		stormGoal, stormK = 0, 0
-		dazed(false)
-		for _, k in { "FallWind", "WindLoop", "WindHiss" } do
-			sfx(k, { Stop = true })
-		end
-		if env.stage then
-			env.stage.Ground()
-		end
-		for i in table.clone(wild) do
-			dropWild(i)
-		end
-		if J then
-			for i = 1, #slots do
-				J.Settle(i)
-				J.Show(i)
-				cloudFall[i] = nil
-			end
-		end
-		local c = (cloudPlace(1) + cloudPlace(2) + cloudPlace(3)) / 3
-		place(KNEEL, c + Vector3.new(0, 0, 2.5))
-		pose("kneel", 0.01)
-		State.WakePose, State.TrainFlapAt, State.TrainAmp = "ride", nil, nil
-		gazeFn = nil
-		t = B.pick
-		look(shotPick, 0)
-		wipeTo(0, 0.3)
-		return true
+			end,
+			limb = function(name: string): BasePart?
+				local p = char:FindFirstChild(name)
+				return if p and p:IsA("BasePart") then p else nil
+			end,
+			land = function()
+				filmGaze = nil
+				place(site.Player, site.Player + Vector3.new(0.7, 0, 1))
+			end,
+			face = function(p: Vector3, seconds: number)
+				faceDir(p.X - site.Player.X, p.Z - site.Player.Z, seconds)
+			end,
+		})
 	end
 
 	-- the pet's facts and the clear ----------------------------------------------------------------------------------------------
@@ -2031,52 +1286,63 @@ function M.New(env: Env): any
 	-- Run: the whole scene. payloadOf() = the run's data once it has come. Returns it under the full wind wipe (the way
 	-- home is CutsceneClient's), nil when another reveal took over.
 	function W.Run(payloadOf: () -> any): any
+		-- 1. the film: the flight's last picture goes into the evening's light; the set is built under it once the run's data
+		-- has come. A repeat landing may skip to the pick
 		effects(true)
-		A = CutsceneArt.Aeolus()
-		do -- upright, his front to the player, his face at `face`; out of sight until the thunder
-			local d = (env.from - face) * Vector3.new(1, 0, 1)
-			local base = CFrame.lookAt(face, face + (if d.Magnitude > 0.1 then d.Unit else Vector3.zAxis))
-			A.Place(base)
-			aeolusAt = base + (face - A.Anchor("Face"))
-			A.Place((aeolusAt :: CFrame) - UP * 14)
+		fade(0, 1, 0.22, WARM)
+		local ready = os.clock() + 0.24
+		if not env.wait(40, function()
+			return payloadOf() ~= nil and os.clock() >= ready
+		end) then
+			return nil
 		end
-		if env.stage then -- the corridor's props out of the storm's shots (his shoulder sits 40 studs back)
-			env.stage.ClearBox(CFrame.new(offV(Vector3.new(0, -50, 15))), Vector3.new(110, 150, 110))
-		end
-		run(STORM)
 		local data = payloadOf()
-		if data then
-			prepare(data)
-		elseif not env.wait(40, function()
-			return payloadOf() ~= nil
-		end) then
+		if not data then
 			return nil
-		else
-			data = payloadOf()
-			if not data then
-				return nil
-			end
-			prepare(data)
 		end
-		-- 1. the storm, the crash, the clue: the cues play in Step; a repeat landing may skip to the pick
+		prepare(data)
+		if env.stage then
+			env.stage.Ground(true) -- the pop's constellations are the hub's sky, not this one
+		end
+		W.Phase = "film"
+		setMode("film", 0)
+		look(F.View, 0)
+		env.mark("film")
+		local skippable = false
+		t = 0
+		cues = {}
+		cue(0.3, function() -- the film's sky needs that long to come
+			fade(1, 0, 0.35, WARM)
+		end)
 		if canSkip() then
-			skipSign(true)
+			cue(1, function() -- not sooner: a last flap of the flight must not take the film away
+				env.clearSkip()
+				skipSign(true)
+				skippable = true
+			end)
 		end
-		if not env.wait(B.pick + 40, function()
-			return t >= B.pick or (canSkip() and env.skipped())
+		if not env.wait(F.Real + 40, function()
+			return F.Done() or (skippable and env.skipped())
 		end) then
 			return nil
 		end
-		if t < B.pick and env.skipped() then
+		cues = {}
+		if not F.Done() then
+			env.mark("skipFilm")
 			skipSign(false)
-			if not skipStorm() then
+			wipeTo(1, 0.2)
+			if not env.wait(0.24) then
 				return nil
 			end
+			F.Settle()
+			sfx("FilmEnd")
+			wipeTo(0, 0.3)
 		end
 		skipSign(false)
+		F.Leave()
 		W.Phase = "pick"
 		env.mark("pick")
-		sfx("WindHiss", { Stop = true })
+		look(shotPick, 0) -- the film's last picture
 		local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
 
 		-- 2. the pick (v3-06): never skipped. Up on their feet, one tap picks a cloud and sends the pick (two for a two-pick
@@ -2099,8 +1365,6 @@ function M.New(env: Env): any
 				return clamp((os.clock() - pickStart) / math.max(deadline - pickStart, 1), 0, 1)
 			end
 			env.ui("SetBars", false)
-			pose("stand", 0.35) -- up on their feet
-			State.WakePose = "idle"
 			cue(t + 0.21, function()
 				if not sent then
 					RescueUI.Caption(if need >= 2 then "Pick 2 pets!" else "Pick a pet!")
@@ -2110,7 +1374,6 @@ function M.New(env: Env): any
 			if dof then
 				dof.Enabled = not calm
 			end
-			look(shotPick, 0)
 			local function send()
 				if sent or #picks == 0 then
 					return
@@ -2251,6 +1514,10 @@ function M.New(env: Env): any
 			end
 			return false
 		end
+		F.Calm() -- the crater stops smoking
+		if env.pvc then
+			pcall(env.pvc.SpawnRevealPets, {}, set) -- its reveal pets go 70 s after this: the film and the pick have used most of that
+		end
 		if offer and not hero then -- the timeout (or a Save All bought in the pick): the rarest saved cloud is cleared
 			local r = resultNow()
 			local best, bestTier = nil, -1
@@ -2267,11 +1534,75 @@ function M.New(env: Env): any
 		end
 		local heroTier = if hero then tierOf(hero :: number) else 1
 		if hero then
-			local h = hero :: number
-			keep[h] = true
+			keep[hero :: number] = true
 			for _, k in also do
 				keep[k] = true
 			end
+		end
+		if hero and RevealFilm then
+			-- the reveal is a film of its own (Pets/RevealFilm), in its own place; after it the player and the pet stand here again
+			local h = hero :: number
+			local spot = clearSpot(h)
+			RescueUI.Caption(nil)
+			J.Show(h, nil, 1)
+			for s = 1, #slots do
+				if s ~= h then
+					drift[s] = { back = total, side = if table.find(also, s) then 0 else driftSide(s, h) }
+				end
+			end
+			pose("point", 0.15, outCubic)
+			W.RevealOpen = true
+			if type(RevealFilm.Prepare) == "function" then
+				pcall(RevealFilm.Prepare, slots[h].SpeciesId, (rarityOf(heroTier)))
+			end
+			if not env.wait(40, function()
+				return dataOf(h) ~= nil
+			end) then
+				return nil
+			end
+			local d = dataOf(h)
+			W.Phase = "reveal"
+			local ok, film = pcall(RevealFilm.Play, { Pet = d, First = d.IsNew ~= false })
+			if not ok then
+				warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(film))
+			end
+			if dead then
+				return nil
+			end
+			wipeTo(1, 0.25)
+			if not env.wait(0.3) then
+				return nil
+			end
+			if ok and type(film) == "table" and type(film.Close) == "function" then
+				pcall(film.Close)
+			end
+			W.RevealOpen = false
+			W.Phase = "clear"
+			if env.stage then
+				env.stage.Open("Pop", calm) -- the film closed the one it used
+			end
+			for _, slot in { h, table.unpack(also) } do
+				local dd = dataOf(slot)
+				J.Form(slot, 0)
+				if type(dd) == "table" then
+					local to = cloudPlace(slot) + Vector3.new(-0.9, 0, 2.2)
+					local pet = spawnPet(dd, slot, set * CFrame.lookAt(Vector3.new(to.X, 0, to.Z), spot))
+					if slot == h then
+						heroPet = pet
+					end
+				end
+			end
+			place(spot, cloudPlace(h))
+			pose("stand", 0.01)
+			State.WakePose = "ride"
+			takeCamera()
+			look(shotTwo(h, if heroPet then topOf(heroPet) else nil), 0)
+			wipeTo(0, 0.3)
+			if not env.wait(0.35) then
+				return nil
+			end
+		elseif hero then
+			local h = hero :: number
 			-- the tap (v3-06): the player points, the others drift back on the wind, two hops to the cloud and the camera
 			-- swings round to the two-shot
 			local spot = clearSpot(h)
@@ -2449,12 +1780,11 @@ function M.New(env: Env): any
 		elseif not offer then
 			-- no offer (an old save's landing): the rolled pets come out where the clouds would be, to the player
 			local list = if type(payload.RolledPets) == "table" then payload.RolledPets else {}
-			place(KNEEL, KNEEL + Vector3.new(1, 0, 0))
-			pose("stand", 0.2)
+			State.WakePose = "idle"
 			for k, d in list do
 				if type(d) == "table" and type(d.SpeciesId) == "string" and k <= 3 then
 					local spot = site.Clouds[k] + Vector3.new(-2, 0, 2)
-					local pet = spawnPet(d, k, set * CFrame.lookAt(spot, KNEEL))
+					local pet = spawnPet(d, k, set * CFrame.lookAt(spot, site.Player))
 					if pet then
 						heroPet = heroPet or pet
 						pcall(env.pvc.PlayRevealBurst, feetOf(pet) + UP, d.Rarity, COVER)
@@ -2566,7 +1896,7 @@ function M.New(env: Env): any
 				end },
 				{ 1.4, function()
 					-- the server's window runs from its result; a purchase after it is banked for the next landing
-					local left = (tonumber(PetsConfig.Rescue.CallBack) or 20) - (os.clock() - (resultAt or os.clock())) - 0.5
+					local left = math.min(10, (tonumber(PetsConfig.Rescue.CallBack) or 20) - (os.clock() - (resultAt or os.clock())) - 0.5)
 					if offerBack and left >= 2 then
 						env.mark("callBack")
 						callBackOpen = true
@@ -2702,7 +2032,7 @@ function M.New(env: Env): any
 			env.ui("ShowMilestone", bt)
 			sfx("RevealLegendary")
 			pcall(env.pvc.PlayRevealBurst, bodyPos + UP * 3, "Legendary")
-			if not env.wait(2.5) then
+			if not env.wait(ZonesConfig.CARD_SECONDS) then
 				return nil
 			end
 			env.ui("HideMilestone")
@@ -2777,16 +2107,18 @@ function M.New(env: Env): any
 			return
 		end
 		dead = true
+		if W.RevealOpen and type(RevealFilm.Close) == "function" then
+			pcall(RevealFilm.Close) -- stopped in the middle of it: its set, sky and camera go with the scene
+		end
 		effects(false)
 		RevealBeats.Stop(0)
 		SizeBeat.Stop()
-		dazed(false)
 		if featherHost then
 			featherHost:Destroy()
 		end
-		if A then
-			A.Destroy()
-			A = nil
+		if F then
+			F.Destroy()
+			F = nil
 		end
 		if J then
 			J.Destroy()
@@ -2794,7 +2126,7 @@ function M.New(env: Env): any
 		end
 		WakeSets.Hide()
 		RescueUI.Hide(true, W.Phase == "done")
-		for _, k in { "FallWind", "WindLoop", "WindHiss", "AmbienceHub" } do
+		for _, k in { "FallWind", "WindLoop", "WindHiss" } do
 			sfx(k, { Stop = true })
 		end
 		State.WakePose, State.FallVel, State.BodyPosed, State.TrainFlapAt, State.TrainAmp = nil, nil, nil, nil, nil
@@ -2810,10 +2142,12 @@ function M.New(env: Env): any
 	if cam then
 		last, lastFov = cam.CFrame, cam.FieldOfView
 	end
-	look(shotFly, if calm then 0 else 0.4)
-	if env.camera and type(env.camera.SetCutsceneShot) == "function" then
-		env.camera.SetCutsceneShot({ Focus = env.from, Yaw = 0, Distance = 12, Height = 4, Drive = drive })
-	end
+	-- the flight's last picture stands until the film cuts in
+	local held, heldFov = last or CFrame.lookAt(env.from + Vector3.new(0, 4, 12), env.from), lastFov
+	look(function(): (CFrame, number)
+		return held, heldFov
+	end, 0)
+	takeCamera()
 	return W
 end
 

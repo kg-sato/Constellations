@@ -1,0 +1,283 @@
+{
+ "id": "StormHand",
+ "front": "-Z (Roblox LookVector)",
+ "tris": 12613,
+ "parts": [
+  {
+   "name": "Palm",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0199,
+    2.8972,
+    0.0901
+   ],
+   "bbox_size_roblox": [
+    7.6398,
+    6.8945,
+    5.3893
+   ],
+   "tris": 2983,
+   "motion": "none"
+  },
+  {
+   "name": "Arm",
+   "parent": "Palm",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0469,
+    -9.2246,
+    0.1
+   ],
+   "bbox_size_roblox": [
+    4.0069,
+    19.8508,
+    3.51
+   ],
+   "tris": 2304,
+   "motion": "none"
+  },
+  {
+   "name": "F1A",
+   "parent": "Palm",
+   "kind": "part",
+   "pivot_roblox": [
+    2.75,
+    5.2,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    2.98,
+    6.298,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    2.34,
+    3.58,
+    1.836
+   ],
+   "tris": 685,
+   "motion": "none"
+  },
+  {
+   "name": "F1B",
+   "parent": "F1A",
+   "kind": "part",
+   "pivot_roblox": [
+    3.31,
+    7.496,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    3.45,
+    8.411,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    2.0,
+    3.178,
+    1.656
+   ],
+   "tris": 704,
+   "motion": "none"
+  },
+  {
+   "name": "F2A",
+   "parent": "Palm",
+   "kind": "part",
+   "pivot_roblox": [
+    0.98,
+    5.2,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    1.017,
+    6.62,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    2.066,
+    4.04,
+    1.836
+   ],
+   "tris": 753,
+   "motion": "none"
+  },
+  {
+   "name": "F2B",
+   "parent": "F2A",
+   "kind": "part",
+   "pivot_roblox": [
+    1.148,
+    8.14,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    1.166,
+    9.3425,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    1.84,
+    3.615,
+    1.656
+   ],
+   "tris": 786,
+   "motion": "none"
+  },
+  {
+   "name": "F3A",
+   "parent": "Palm",
+   "kind": "part",
+   "pivot_roblox": [
+    -0.9,
+    5.2,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    -0.937,
+    6.55,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    2.066,
+    3.94,
+    1.836
+   ],
+   "tris": 737,
+   "motion": "none"
+  },
+  {
+   "name": "F3B",
+   "parent": "F3A",
+   "kind": "part",
+   "pivot_roblox": [
+    -1.068,
+    8.0,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    -1.086,
+    9.14,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    1.84,
+    3.52,
+    1.656
+   ],
+   "tris": 762,
+   "motion": "none"
+  },
+  {
+   "name": "F4A",
+   "parent": "Palm",
+   "kind": "part",
+   "pivot_roblox": [
+    -2.7,
+    5.2,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    -2.93,
+    6.382,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    2.34,
+    3.7,
+    1.836
+   ],
+   "tris": 709,
+   "motion": "none"
+  },
+  {
+   "name": "F4B",
+   "parent": "F4A",
+   "kind": "part",
+   "pivot_roblox": [
+    -3.26,
+    7.664,
+    0.1
+   ],
+   "bbox_center_roblox": [
+    -3.4,
+    8.654,
+    0.05
+   ],
+   "bbox_size_roblox": [
+    2.0,
+    3.292,
+    1.656
+   ],
+   "tris": 729,
+   "motion": "none"
+  },
+  {
+   "name": "TA",
+   "parent": "Palm",
+   "kind": "part",
+   "pivot_roblox": [
+    -2.6,
+    2.2,
+    -0.1
+   ],
+   "bbox_center_roblox": [
+    -3.715,
+    3.115,
+    -0.2485
+   ],
+   "bbox_size_roblox": [
+    3.73,
+    3.53,
+    2.167
+   ],
+   "tris": 730,
+   "motion": "none"
+  },
+  {
+   "name": "TB",
+   "parent": "TA",
+   "kind": "part",
+   "pivot_roblox": [
+    -4.9,
+    4.3,
+    -0.5
+   ],
+   "bbox_center_roblox": [
+    -5.345,
+    5.345,
+    -0.55
+   ],
+   "bbox_size_roblox": [
+    2.19,
+    3.19,
+    1.71
+   ],
+   "tris": 731,
+   "motion": "none"
+  }
+ ],
+ "anchors": {
+  "Grip": [
+   -0.0,
+   5.2,
+   -2.6
+  ],
+  "Tip": [
+   -0.0,
+   10.4,
+   0.0
+  ]
+ }
+}

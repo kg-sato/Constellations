@@ -1,0 +1,227 @@
+{
+ "id": "FilmClouds",
+ "front": "-Z (Roblox LookVector)",
+ "tris": 22258,
+ "parts": [
+  {
+   "name": "Sea",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    8.0125,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    300.0,
+    34.0249,
+    300.0
+   ],
+   "tris": 2048,
+   "motion": "none"
+  },
+  {
+   "name": "SeaFar",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    7.8787,
+    0.0
+   ],
+   "bbox_size_roblox": [
+    300.0,
+    33.7575,
+    300.0
+   ],
+   "tris": 512,
+   "motion": "none"
+  },
+  {
+   "name": "Tower1",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.3094,
+    90.7552,
+    -0.8019
+   ],
+   "bbox_size_roblox": [
+    232.5387,
+    272.5279,
+    108.5186
+   ],
+   "tris": 3528,
+   "motion": "none"
+  },
+  {
+   "name": "Tower2",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    1.6063,
+    102.1379,
+    -1.9393
+   ],
+   "bbox_size_roblox": [
+    240.2557,
+    297.2437,
+    109.4138
+   ],
+   "tris": 3588,
+   "motion": "none"
+  },
+  {
+   "name": "Bank",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0943,
+    20.4729,
+    -3.0395
+   ],
+   "bbox_size_roblox": [
+    215.6516,
+    46.0486,
+    55.9336
+   ],
+   "tris": 2478,
+   "motion": "none"
+  },
+  {
+   "name": "Puff1",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.055,
+    5.9974,
+    -0.0378
+   ],
+   "bbox_size_roblox": [
+    43.3292,
+    13.2041,
+    15.1048
+   ],
+   "tris": 1192,
+   "motion": "none"
+  },
+  {
+   "name": "Puff2",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0223,
+    3.1434,
+    -0.5925
+   ],
+   "bbox_size_roblox": [
+    30.4819,
+    6.6618,
+    8.7808
+   ],
+   "tris": 900,
+   "motion": "none"
+  },
+  {
+   "name": "Thunderhead",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -9.8687,
+    321.8336,
+    -12.6363
+   ],
+   "bbox_size_roblox": [
+    1384.881,
+    738.3549,
+    312.2504
+   ],
+   "tris": 7726,
+   "motion": "none"
+  },
+  {
+   "name": "Wad1",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0151,
+    4.9355,
+    0.0589
+   ],
+   "bbox_size_roblox": [
+    10.445,
+    7.0386,
+    9.1824
+   ],
+   "tris": 136,
+   "motion": "none"
+  },
+  {
+   "name": "Wad2",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.1251,
+    4.5216,
+    -0.115
+   ],
+   "bbox_size_roblox": [
+    10.7925,
+    7.1918,
+    9.0547
+   ],
+   "tris": 150,
+   "motion": "none"
+  }
+ ]
+}

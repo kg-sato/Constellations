@@ -1,24 +1,22 @@
 --!strict
--- WakeSets (Day 10): the six places a player wakes up in after a flight, one per section: a bed to lie on, a main scene,
--- a framed foreground and a far background round the Day 9 landing isle (LandingGround). Built on the client from props that
--- are already in the place, once per section, and kept for the session; anchored, no collision, no query.
--- Set frame: origin = where the player lies, on the grass; -Z = the pets and the background, +X = camera right.
---   Prepare(zoneId)            builds the section's set over a few frames (during the fall)
---   Show(zoneId, cf, reduced)  puts it at cf (cf.LookVector = the set's -Z)
---   Step(dt)                   drifting clouds, the turning ring, breathing lights; 15 times a second
+-- WakeSets (2026-12-21, docs/FILM_PLAN.md film 1): the plain the player and the three storm clouds crash onto, one per
+-- section: 760 studs of its stud ground with terraces, its props out to the edge, a cloud sea below and its own walls on the
+-- horizon. The crater is a real hole (44 x 40, a stud and a half of torn ground round it) under a lid that goes at the
+-- impact. Client-local, kept until another section's is shown; anchored, no collision, no query.
+-- Set frame: origin = the crater's floor where the player lies, -Z = away from the camera, +X = camera right (the clouds).
+--   Spot(plot)                 where a player's film stands: its own height, as the real character goes there too
+--   Prepare(zoneId)            builds the section's plain over a few frames (while the player stalls)
+--   Show(zoneId, cf, reduced)  puts it at cf (cf.LookVector = the set's -Z), whole ground
+--   Visible(on)                out of the picture and back, while the film is in the clouds
+--   Crater(on)                 the impact: the lid gone, the torn slabs up
+--   Step(dt)                   drifting clouds; 15 times a second
+--   Clear(eye, points, dt)     props between the camera and whoever it looks at fade out
+--   Site()                     in set space: { Clouds = 3 x Vector3, CloudSize, Player, Pick / PickAim = the pick's camera, Fov = its lens,
+--                              Cover = the ground's 3 colours (dust, debris) }
 --   Hide()
--- 2026-12-19 (the after-fall remake, storyboards v2-03 and v2-04): the set is the hero crash site. The player belly-flops
--- into a pile of the section's soft cover (leaves, cloud puffs, grains or stars) at the origin, ringed by broken marble
--- columns, and the three storm clouds (2026-12-20, storyboards v3; the jars before them) land in an arc on the +X side. With the installed CrashSite art (CutsceneArt) the art
--- is the whole island: the Day 9 isle, the bed and the standing props step aside for it and only the sky rows and the
--- horizon stay. Until then a stand-in pile and column ring stand on the isle.
---   Site()                     the shown site in set space: { Clouds = { 3 x Vector3 }, Land = the pile's top (y), Pick / PickAim
---                              and Wide / WideAim = the art's camera marks, Cover = 3 colours, Kind = "Leaves" | "Puffs" |
---                              "Grains" | "Stars", Real = the art is installed, Blocks = its columns and props as boxes }
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ZonesConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ZonesConfig") :: ModuleScript) :: any
-local LandingGround = require((script.Parent :: Instance):WaitForChild("LandingGround", 10) :: ModuleScript) :: any
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript) :: any
@@ -27,82 +25,70 @@ end)
 local M = {}
 
 local RGB = Color3.fromRGB
-local NEON, SMOOTH = Enum.Material.Neon, Enum.Material.SmoothPlastic
-local WHITE = Color3.new(1, 1, 1) -- Day 21: BLACK went with the bed discs
+local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local STUDS = "rbxassetid://97279848475391" -- StudTile (assets/uploads.json): the hub floor's studs, tinted by the part
+local HALF = 380 -- the plain reaches this far each way
+local TOP = 2.4 -- its ground over the crater's floor (y 0)
+local HOLE = { x0 = -18, x1 = 26, z0 = -16, z1 = 24 } -- the crater; the pick's camera stands inside its near edge
 
--- { asset, x, y, z, yaw, scale, kind, drift }: kind "g" stands on the ground (y = how far up), "s" hangs in the sky (y = its
--- middle), "w" a section wall that turns its front to the player (y = its top); drift = studs a second along x
+-- per section: the props that stand on the ground { asset, its size there }, and what hangs in the sky
+-- { asset, x, y (its middle), z, yaw, scale, drift = studs a second along x }
 type Row = { any }
-local DRESS: { { Row } } = {
+local DRESS: { { { Row } } } = {
 	{ -- 1 Breeze Valley: a meadow hilltop
-		{ "VoxTree", -11, 0, -17, 20, 1.15, "g" }, { "VoxTree", 14, 0, -21, 200, 1.35, "g" }, { "VoxTree", -23, 0, -30, 90, 1.5, "g" }, { "VoxTreePink", 25, 0, -33, 0, 1.4, "g" },
-		{ "Hedge", -16, 0, -7, 75, 1, "g" }, { "Hedge", 17, 0, -10, -70, 1, "g" }, { "VoxTree", 12.5, 0, 8, 40, 0.8, "g" }, { "Planter", -10, 0, 7, 15, 1, "g" },
-		{ "VoxIslandBig", -140, 70, -220, 30, 1.5, "s" }, { "VoxIsland", 125, 95, -190, 200, 1.2, "s" },
-		{ "FlatCumulus", -60, 55, -120, 0, 2, "s", 1.2 }, { "FlatCumulus", 40, 80, -150, 0, 2.6, "s", 1.2 }, { "FlatCumulus", 90, 48, -90, 0, 1.6, "s", 1.2 }, { "FlatCumulus", -20, 105, -60, 0, 1.8, "s", 1.2 },
+		{ { "VoxTree", 1.5 }, { "VoxTreePink", 1.4 }, { "Hedge", 1 }, { "Planter", 1 } },
+		{ { "VoxIslandBig", -140, 70, -220, 30, 1.5 }, { "VoxIsland", 125, 95, -190, 200, 1.2 }, { "FlatCumulus", -60, 55, -120, 0, 2, 1.2 }, { "FlatCumulus", 40, 80, -150, 0, 2.6, 1.2 }, { "FlatCumulus", 90, 48, -90, 0, 1.6, 1.2 }, { "FlatCumulus", -20, 105, -60, 0, 1.8, 1.2 } },
 	},
 	{ -- 2 Rainbow Cloudlands: a cloud garden
-		{ "VoxTreePink", -12, 0, -17, 20, 1.2, "g" }, { "VoxTreePink", 14, 0, -20, 200, 1.35, "g" }, { "VoxTreePink", -24, 0, -32, 90, 1.5, "g" }, { "VoxTree", 26, 0, -34, 0, 1.4, "g" },
-		{ "LayeredDeck", 0, 1, -34, 0, 0.8, "g" }, { "WispyRibbon", 12, 1.5, 8.5, 12, 0.4, "g" }, { "VoxTreePink", -12, 0, 8, 0, 0.75, "g" },
-		{ "RainbowArch", 0, 46, -240, 0, 1.3, "s" }, { "StarRing", -70, 110, -160, 20, 1.6, "s" }, { "StarRing", 85, 130, -190, -30, 1.3, "s" },
-		{ "FlatCumulus", -75, 40, -110, 0, 2.2, "s", 1 }, { "FlatCumulus", 70, 60, -130, 0, 2.6, "s", 1 }, { "LayeredDeck", -30, 85, -170, 0, 2, "s", 0.8 },
+		{ { "VoxTreePink", 1.5 }, { "VoxTree", 1.4 }, { "LayeredDeck", 0.8 }, { "WispyRibbon", 0.4 } },
+		{ { "RainbowArch", 0, 46, -240, 0, 1.3 }, { "StarRing", -70, 110, -160, 20, 1.6 }, { "StarRing", 85, 130, -190, -30, 1.3 }, { "FlatCumulus", -75, 40, -110, 0, 2.2, 1 }, { "FlatCumulus", 70, 60, -130, 0, 2.6, 1 }, { "LayeredDeck", -30, 85, -170, 0, 2, 0.8 } },
 	},
 	{ -- 3 Thunder Spire: a storm ledge
-		{ "LightningMonolith", -13, 0, -19, 15, 0.5, "g" }, { "TeslaCoil", 14, 0, -17, 0, 0.42, "g" }, { "BasaltSpire", -20, 0, -29, 40, 0.55, "g" }, { "BasaltSpire", 21, 0, -31, 200, 0.65, "g" },
-		{ "BasaltSpire", 12.5, 0, 8, 100, 0.26, "g" }, { "BasaltSpire", -12, 0, 8.5, 10, 0.18, "g" },
-		{ "StormCitadel", 95, 60, -210, -25, 2.4, "s" }, { "StormIsle", -120, 65, -190, 30, 1.8, "s" },
-		{ "StormAnvil", -60, 95, -120, 0, 2.4, "s", 1.6 }, { "StormAnvil", 45, 110, -150, 0, 2.8, "s", 1.6 }, { "StormAnvil", 100, 80, -100, 0, 2, "s", 1.6 },
+		{ { "LightningMonolith", 0.5 }, { "TeslaCoil", 0.42 }, { "BasaltSpire", 0.65 } },
+		{ { "StormCitadel", 95, 60, -210, -25, 2.4 }, { "StormIsle", -120, 65, -190, 30, 1.8 }, { "StormAnvil", -60, 95, -120, 0, 2.4, 1.6 }, { "StormAnvil", 45, 110, -150, 0, 2.8, 1.6 }, { "StormAnvil", 100, 80, -100, 0, 2, 1.6 } },
 	},
 	{ -- 4 Starlight Orbit: a station deck
-		{ "StationModule", -17, 0, -22, 25, 0.6, "g" }, { "OrbitBeacon", 14, 0, -18, 0, 0.55, "g" }, { "OrbitBeacon", -22, 0, -35, 0, 0.65, "g" },
-		{ "LampPost", -8.5, 0, -10, 0, 1.2, "g" }, { "LampPost", 8.5, 0, -10, 0, 1.2, "g" }, { "Crates", -12, 0, -6, 20, 0.9, "g" }, { "Crates", 13, 0, -7, -35, 0.9, "g" },
-		{ "OrbitBeacon", 13, 0, 8, 0, 0.26, "g" },
-		{ "FacetedPlanet", -150, 110, -380, 20, 5, "s" }, { "TrussRing", 20, 70, -280, 12, 1.2, "s" }, { "StarRing", 90, 120, -170, 0, 1.5, "s" }, { "StarRing", -60, 140, -150, 40, 1.1, "s" },
+		{ { "StationModule", 0.6 }, { "OrbitBeacon", 0.65 }, { "LampPost", 1.2 }, { "Crates", 0.9 } },
+		{ { "FacetedPlanet", -150, 110, -380, 20, 5 }, { "TrussRing", 20, 70, -280, 12, 1.2 }, { "StarRing", 90, 120, -170, 0, 1.5 }, { "StarRing", -60, 140, -150, 40, 1.1 } },
 	},
 	{ -- 5 Lunar Crater: the crater floor
-		{ "RuinPillar", -13, 0, -18, 20, 0.6, "g" }, { "RuinPillar", 15, 0, -22, 200, 0.75, "g" }, { "MoonTempleArch", 0, 0, -36, 0, 0.75, "g" }, { "LunarAsteroid", -20, 0, -11, 30, 0.45, "g" }, { "LunarAsteroid", 19, 0, -9, 160, 0.4, "g" },
-		{ "LunarAsteroid", 12, 0, 8.5, 70, 0.3, "g" }, { "RuinPillar", -12, 0, 9, 0, 0.26, "g" },
-		{ "FacetedPlanet", 120, 150, -400, -20, 5.5, "s" }, { "LunarAsteroid", -70, 70, -130, 10, 1.4, "s", 0.5 }, { "LunarAsteroid", 60, 95, -160, 50, 1.8, "s", 0.5 }, { "LunarAsteroid", -120, 120, -200, 80, 2.2, "s", 0.5 },
-		{ "CrystalComet", -30, 130, -190, 70, 1.6, "s" },
+		{ { "RuinPillar", 0.75 }, { "MoonTempleArch", 0.75 }, { "LunarAsteroid", 0.45 } },
+		{ { "FacetedPlanet", 120, 150, -400, -20, 5.5 }, { "LunarAsteroid", -70, 70, -130, 10, 1.4, 0.5 }, { "LunarAsteroid", 60, 95, -160, 50, 1.8, 0.5 }, { "LunarAsteroid", -120, 120, -200, 80, 2.2, 0.5 }, { "CrystalComet", -30, 130, -190, 70, 1.6 } },
 	},
 	{ -- 6 Zodiac Nebula: a crystal garden
-		{ "CrystalPagoda", -16, 0, -24, 20, 0.6, "g" }, { "GalaxyMonolith", 17, 0, -26, 0, 0.45, "g" }, { "CryoShard", -11, 0, -12, 40, 0.5, "g" }, { "CryoShard", 12, 0, -14, 200, 0.6, "g" }, { "CryoShard", 1, 0, -33, 90, 0.7, "g" },
-		{ "CryoShard", 12, 0, 8, 10, 0.38, "g" }, { "CryoShard", -12.5, 0, 7.5, 130, 0.28, "g" },
-		{ "ArmillaryRing", 0, 80, -290, 0, 1.1, "s" }, { "SkyTemple", -140, 70, -230, 30, 1.5, "s" }, { "VoidRift", 130, 100, -220, -30, 2.4, "s" }, { "CrystalComet", 60, 120, -170, -60, 1.6, "s" },
+		{ { "CrystalPagoda", 0.6 }, { "GalaxyMonolith", 0.45 }, { "CryoShard", 0.7 } },
+		{ { "ArmillaryRing", 0, 80, -290, 0, 1.1 }, { "SkyTemple", -140, 70, -230, 30, 1.5 }, { "VoidRift", 130, 100, -220, -30, 2.4 }, { "CrystalComet", 60, 120, -170, -60, 1.6 } },
 	},
 	{ -- 7 Mars Magma Core (Day 16): a basalt shelf over the lava
-		{ "BasaltSpire", -13, 0, -19, 15, 0.6, "g" }, { "BasaltSpire", 16, 0, -22, 200, 0.75, "g" }, { "LunarAsteroid", -21, 0, -12, 30, 0.5, "g" }, { "LunarAsteroid", 20, 0, -10, 160, 0.45, "g" },
-		{ "BasaltSpire", 12.5, 0, 8, 100, 0.26, "g" }, { "LunarAsteroid", -12, 0, 8.5, 70, 0.3, "g" },
-		{ "VolcanoMega", 120, 60, -320, -25, 1.6, "s" }, { "MagmaIsle", -110, 75, -200, 30, 1.4, "s" }, { "LunarAsteroid", -70, 70, -130, 10, 1.6, "s", 0.5 }, { "LunarAsteroid", 60, 95, -160, 50, 2, "s", 0.5 }, { "LunarAsteroid", -120, 120, -200, 80, 2.4, "s", 0.5 },
+		{ { "BasaltSpire", 0.75 }, { "LunarAsteroid", 0.5 } },
+		{ { "VolcanoMega", 120, 60, -320, -25, 1.6 }, { "MagmaIsle", -110, 75, -200, 30, 1.4 }, { "LunarAsteroid", -70, 70, -130, 10, 1.6, 0.5 }, { "LunarAsteroid", 60, 95, -160, 50, 2, 0.5 }, { "LunarAsteroid", -120, 120, -200, 80, 2.4, 0.5 } },
 	},
 	{ -- 8 Saturnian Ice Rings: an ice floe under the ring
-		{ "CryoShard", -12, 0, -18, 40, 0.6, "g" }, { "CryoShard", 13, 0, -20, 200, 0.7, "g" }, { "CryoShard", 0, 0, -34, 90, 0.9, "g" }, { "CryoShard", -22, 0, -30, 10, 0.8, "g" },
-		{ "CryoShard", 12, 0, 8, 10, 0.38, "g" }, { "CryoShard", -12.5, 0, 7.5, 130, 0.28, "g" },
-		{ "SaturnGiant", -130, 130, -420, 15, 2.4, "s" }, { "RingHighway", 40, 90, -260, 70, 1.4, "s" }, { "CrystalComet", 80, 120, -170, -60, 1.8, "s" }, { "CrystalComet", -70, 110, -150, 40, 1.4, "s" },
+		{ { "CryoShard", 0.9 } },
+		{ { "SaturnGiant", -130, 130, -420, 15, 2.4 }, { "RingHighway", 40, 90, -260, 70, 1.4 }, { "CrystalComet", 80, 120, -170, -60, 1.8 }, { "CrystalComet", -70, 110, -150, 40, 1.4 } },
 	},
 	{ -- 9 Cyber Mothership: the hangar deck
-		{ "StationModule", -17, 0, -22, 25, 0.6, "g" }, { "OrbitBeacon", 14, 0, -18, 0, 0.55, "g" }, { "OrbitBeacon", -22, 0, -35, 0, 0.65, "g" },
-		{ "LampPost", -8.5, 0, -10, 0, 1.2, "g" }, { "LampPost", 8.5, 0, -10, 0, 1.2, "g" }, { "Crates", -12, 0, -6, 20, 0.9, "g" }, { "Crates", 13, 0, -7, -35, 0.9, "g" },
-		{ "Mothership", 0, 130, -380, 0, 1.8, "s" }, { "UfoSaucer", 110, 90, -200, -20, 1.4, "s" }, { "BeamRing", -90, 70, -230, 20, 1.2, "s" }, { "StarRing", -80, 120, -170, 30, 1.4, "s" }, { "StarRing", 70, 140, -150, -40, 1.1, "s" },
+		{ { "StationModule", 0.6 }, { "OrbitBeacon", 0.65 }, { "LampPost", 1.2 }, { "Crates", 0.9 } },
+		{ { "Mothership", 0, 130, -380, 0, 1.8 }, { "UfoSaucer", 110, 90, -200, -20, 1.4 }, { "BeamRing", -90, 70, -230, 20, 1.2 }, { "StarRing", -80, 120, -170, 30, 1.4 }, { "StarRing", 70, 140, -150, -40, 1.1 } },
 	},
 	{ -- 10 Event Horizon (Day 17): a slab of broken hull drifting at the rim
-		{ "WreckShard", -14, 0, -20, 20, 0.6, "g" }, { "WreckShard", 17, 0, -24, 200, 0.75, "g" }, { "StretchRock", -21, 0, -12, 30, 0.5, "g" }, { "StretchRock", 20, 0, -10, 160, 0.45, "g" },
-		{ "StretchRock", 12.5, 0, 8, 100, 0.26, "g" }, { "PhotonOrb", -12, 0.6, 8.5, 0, 0.3, "g" },
-		{ "BlackHoleMega", 0, 150, -420, 0, 2.2, "s" }, { "LensRing", -110, 90, -230, 25, 1.4, "s" }, { "LensRing", 120, 70, -260, -30, 1.1, "s" }, { "StretchRock", -70, 70, -130, 10, 1.6, "s", 0.6 }, { "StretchRock", 60, 95, -160, 50, 2, "s", 0.6 }, { "WreckShard", -120, 120, -200, 80, 2.2, "s", 0.4 },
+		{ { "WreckShard", 0.75 }, { "StretchRock", 0.5 }, { "PhotonOrb", 0.3 } },
+		{ { "BlackHoleMega", 0, 150, -420, 0, 2.2 }, { "LensRing", -110, 90, -230, 25, 1.4 }, { "LensRing", 120, 70, -260, -30, 1.1 }, { "StretchRock", -70, 70, -130, 10, 1.6, 0.6 }, { "StretchRock", 60, 95, -160, 50, 2, 0.6 }, { "WreckShard", -120, 120, -200, 80, 2.2, 0.4 } },
 	},
 	{ -- 11 Mount Olympus: a temple terrace
-		{ "ColumnRow", -15, 0, -22, 20, 0.6, "g" }, { "ColumnRow", 16, 0, -24, 200, 0.7, "g" }, { "BoltPillar", -22, 0, -34, 0, 0.6, "g" }, { "BoltPillar", 23, 0, -33, 0, 0.55, "g" },
-		{ "VoxTree", -11, 0, -12, 40, 0.9, "g" }, { "Planter", 11, 0, -9, 15, 1, "g" }, { "ColumnRow", 12.5, 0, 8, 100, 0.26, "g" },
-		{ "OlympusPeak", -130, 60, -340, 25, 1.7, "s" }, { "TempleIsle", 120, 85, -210, -30, 1.5, "s" }, { "TempleIsle", -60, 110, -180, 60, 1.1, "s" }, { "FlatCumulus", -70, 45, -120, 0, 2.2, "s", 1 }, { "FlatCumulus", 60, 70, -150, 0, 2.6, "s", 1 }, { "LayeredDeck", 0, 30, -200, 0, 2.4, "s", 0.8 },
+		{ { "ColumnRow", 0.7 }, { "BoltPillar", 0.6 }, { "VoxTree", 0.9 }, { "Planter", 1 } },
+		{ { "OlympusPeak", -130, 60, -340, 25, 1.7 }, { "TempleIsle", 120, 85, -210, -30, 1.5 }, { "TempleIsle", -60, 110, -180, 60, 1.1 }, { "FlatCumulus", -70, 45, -120, 0, 2.2, 1 }, { "FlatCumulus", 60, 70, -150, 0, 2.6, 1 }, { "LayeredDeck", 0, 30, -200, 0, 2.4, 0.8 } },
 	},
 	{ -- 12 Astral Pantheon: the star-chart floor
-		{ "GlassObelisk", -13, 0, -19, 15, 0.6, "g" }, { "GlassObelisk", 15, 0, -22, 200, 0.75, "g" }, { "GlassObelisk", 0, 0, -35, 90, 0.9, "g" }, { "StarLantern", -20, 0, -11, 0, 0.5, "g" },
-		{ "StarLantern", 19, 0, -9, 0, 0.45, "g" }, { "StarLantern", 12, 0, 8, 0, 0.3, "g" }, { "GlassObelisk", -12.5, 0, 8, 130, 0.26, "g" },
-		{ "PantheonDome", 0, 90, -340, 0, 1.6, "s" }, { "SignRing", -100, 100, -220, 25, 1.4, "s" }, { "SignRing", 110, 120, -240, -25, 1.2, "s" }, { "StarChartDisc", -50, 60, -160, 15, 1.3, "s" }, { "StarRing", 70, 140, -150, -40, 1.1, "s" },
+		{ { "GlassObelisk", 0.9 }, { "StarLantern", 0.5 } },
+		{ { "PantheonDome", 0, 90, -340, 0, 1.6 }, { "SignRing", -100, 100, -220, 25, 1.4 }, { "SignRing", 110, 120, -240, -25, 1.2 }, { "StarChartDisc", -50, 60, -160, 15, 1.3 }, { "StarRing", 70, 140, -150, -40, 1.1 } },
 	},
 }
 local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterRim", "NebulaCrag", "MagmaCliff", "GlacierRing", "MothershipHull", "AccretionWall", "OlympusCliff", "PantheonColonnade" }
--- the horizon: x, z, how high its top stands over the grass, its scale
-local HORIZON = { { -215, -190, 44, 1.3 }, { 0, -285, 62, 1.45 }, { 215, -190, 50, 1.3 } }
+-- the horizon: degrees from -Z (+ = right), how high the wall's top stands over the ground. The gap left of the middle is
+-- where the storm monster walks away (FallFilm)
+local HORIZON = { { -96, 96 }, { -64, 128 }, { -35, 84 }, { 25, 92 }, { 56, 140 }, { 90, 104 } }
+local FAR, WALL_SCALE = 640, 1.9
 
 -- particles: texture, rate, box, its middle, colour, size, lifetime, speed (studs/s), drag down (studs/s^2), transparency
 local AMBIENT: { { any } } = {
@@ -120,27 +106,12 @@ local AMBIENT: { { any } } = {
 	{ "vfx_star4", 5, Vector3.new(40, 12, 30), Vector3.new(0, 8, -10), RGB(255, 220, 200), 0.35, 5, 0.4, 0, 0.3 }, -- 12: rose star motes
 }
 
-type Set = { model: Model, moves: { { m: Model, at: CFrame, drift: number, spin: number } }, glows: { BasePart }, rows: number }
+
+type Set = { model: Model, moves: { { m: Model, at: CFrame, drift: number, spin: number } }, blocks: { any }, lid: Model, torn: Model }
 local cache: { [number]: Set } = {}
 local shown: Set? = nil
 local shownAt = CFrame.new()
-local isle: Model? = nil
-
--- the Day 9 isle's own landing ring and trees are out of the way while a set stands on it
-local function clearIsle(hide: boolean)
-	if not isle then
-		return
-	end
-	for _, d in isle:GetChildren() do
-		if d.Name == "Dress" then -- Day 21: the isle has no landing ring any more
-			for _, p in if d:IsA("BasePart") then { d } else d:GetDescendants() do
-				if p:IsA("BasePart") then
-					p.LocalTransparencyModifier = if hide then 1 else 0
-				end
-			end
-		end
-	end
-end
+local shownId = 1
 local calm = false
 local clock, acc = 0, 0
 
@@ -148,197 +119,62 @@ local function quiet(p: BasePart, shadow: boolean)
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, shadow
 end
 
-local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+local function block(parent: Instance, size: Vector3, cf: CFrame, color: Color3, studs: boolean, shadow: boolean?): Part
 	local p = Instance.new("Part")
-	quiet(p, false)
-	p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material or SMOOTH
+	quiet(p, shadow == true)
+	p.Size, p.CFrame, p.Color = size, cf, color
+	p.Material = if studs then Enum.Material.Plastic else Enum.Material.SmoothPlastic
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	if shape then
-		p.Shape = shape
+	if studs then
+		local t = Instance.new("Texture")
+		t.Texture, t.Face = STUDS, Enum.NormalId.Top
+		t.StudsPerTileU, t.StudsPerTileV = 4, 4
+		t.Parent = p
 	end
 	p.Parent = parent
 	return p
 end
 
--- a flat round patch: w wide, its top at y
-local function disc(parent: Instance, x: number, z: number, w: number, y: number, color: Color3, material: Enum.Material?): Part
-	return part(parent, Vector3.new(0.3, w, w), CFrame.new(x, y - 0.15, z) * CFrame.Angles(0, 0, math.rad(90)), color, material, Enum.PartType.Cylinder)
+-- the section's ground: its top (toned down: the film's lenses and the bloom lift pale ground to white), its rock, its trim
+local function colours(id: number): (Color3, Color3, Color3)
+	local c = (ZonesConfig.List[id] or ZonesConfig.List[1]).Colors
+	local top: Color3 = c.GroundTop
+	top = top:Lerp(BLACK, 0.12 + 0.26 * (0.21 * top.R + 0.72 * top.G + 0.07 * top.B))
+	return top, (c.GroundTrim :: Color3):Lerp(top, 0.45):Lerp(BLACK, 0.5), c.GroundTrim
 end
 
--- studs in a ring round the lying player, clear of the body along z: fn(x, z, i, angle)
-local function ring(n: number, r: number, rng: Random, fn: (number, number, number, number) -> ())
-	for i = 1, n do
-		local a = (i - 0.5 + rng:NextNumber(-0.3, 0.3)) / n * 2 * math.pi
-		local k = r + rng:NextNumber(-0.5, 0.8)
-		fn(math.cos(a) * k, math.sin(a) * k * 1.15, i, a)
-	end
+local function assets(): Instance?
+	return ReplicatedStorage:FindFirstChild("Assets")
 end
 
-local function feathers(m: Model, rng: Random, n: number, color: Color3)
-	ring(n, 3.4, rng, function(x, z, i)
-		part(m, Vector3.new(0.22, 0.05, 0.9), CFrame.new(x, 0.2 + 0.004 * i, z) * CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), rng:NextNumber(0, 6), 0), color)
-	end)
-end
-
--- where the player lies, one per section
--- Day 21 (owner: "I really dont like the bullseye / thing the player lands on"): no round patches, neon rims or deck
--- plates under the player any more; the player lies on the isle's own ground among the bed's scattered props
-local BED: { (Model, any, Random) -> { BasePart }? } = {
-	function(m, _, rng)
-		local petals = { RGB(255, 255, 255), RGB(255, 226, 90), RGB(255, 160, 205) }
-		ring(14, 5, rng, function(x, z, i) -- flowers: a stalk, a head, an eye
-			local h = rng:NextNumber(0.5, 0.9)
-			part(m, Vector3.new(0.12, h, 0.12), CFrame.new(x, h / 2, z), RGB(86, 170, 70))
-			disc(m, x, z, rng:NextNumber(0.6, 0.9), h + 0.1, petals[i % 3 + 1])
-		end)
-		for i = 1, 8 do -- tall grass close to the camera's right
-			local x, z = 5.5 + rng:NextNumber(0, 3), 6.6 + rng:NextNumber(0, 2)
-			part(m, Vector3.new(0.2, 2.2, 0.06), CFrame.new(x, 0.9, z) * CFrame.Angles(math.rad(rng:NextNumber(-14, 14)), rng:NextNumber(0, 3), math.rad(rng:NextNumber(-16, 16))), RGB(96, 186, 72):Lerp(RGB(150, 220, 90), i / 8))
-		end
-		feathers(m, rng, 6, WHITE)
-		return nil
-	end,
-	function(m, _, rng)
-		local puff = RGB(255, 250, 255)
-		ring(11, 5, rng, function(x, z, i) -- a nest of cloud puffs
-			local s = rng:NextNumber(1.5, 2.6)
-			part(m, Vector3.new(s, s, s), CFrame.new(x, s * 0.12, z), puff:Lerp(if i % 2 == 0 then RGB(255, 200, 235) else RGB(200, 225, 255), 0.35), nil, Enum.PartType.Ball)
-		end)
-		feathers(m, rng, 6, RGB(255, 235, 250))
-		return nil
-	end,
-	function(m, _, rng)
-		local glow = {}
-		for i = 1, 5 do -- cracks with light in them
-			local a = i / 5 * 2 * math.pi + 0.4
-			local c = part(m, Vector3.new(0.14, 0.06, rng:NextNumber(2, 3.2)), CFrame.new(math.cos(a) * 4.4, 0.1, math.sin(a) * 4.4) * CFrame.Angles(0, -a + math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0), RGB(120, 225, 255), NEON)
-			table.insert(glow, c)
-		end
-		ring(8, 5.4, rng, function(x, z)
-			local s = rng:NextNumber(0.6, 1.4)
-			part(m, Vector3.new(s, s * 0.8, s), CFrame.new(x, s * 0.25, z) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 3), 0), RGB(78, 82, 108))
-		end)
-		feathers(m, rng, 5, RGB(230, 235, 250))
-		return glow
-	end,
-	function(m)
-		part(m, Vector3.new(4, 0.1, 5.4), CFrame.new(0.3, 0.06, -0.8) * CFrame.Angles(0, 0.12, 0), RGB(255, 205, 90)) -- the gold foil blanket (Day 21: on the ground, the deck is gone)
-		for _, x in { -6, 0, 6 } do -- a railing behind the camera's feet
-			part(m, Vector3.new(0.35, 2.4, 0.35), CFrame.new(x, 1.2, 10), RGB(210, 220, 240))
-		end
-		part(m, Vector3.new(12.4, 0.3, 0.3), CFrame.new(0, 2.3, 10), RGB(235, 240, 250))
-		return nil
-	end,
-	function(m, _, rng)
-		ring(13, 5.6, rng, function(x, z) -- the crater's rim
-			local s = rng:NextNumber(1, 2)
-			part(m, Vector3.new(s, s * 0.8, s * 0.9), CFrame.new(x, s * 0.2, z) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), rng:NextNumber(-0.25, 0.25)), RGB(176, 180, 196):Lerp(RGB(128, 132, 152), rng:NextNumber()))
-		end)
-		return nil
-	end,
-	function(m, _, rng)
-		ring(12, 5.4, rng, function(x, z, i, a) -- crystals leaning outward
-			local h = rng:NextNumber(0.9, 2.2)
-			part(m, Vector3.new(0.5, h, 0.5), CFrame.new(x, h * 0.4, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-16)) * CFrame.Angles(0, 0.8, 0), if i % 3 == 0 then RGB(120, 240, 255) else RGB(214, 130, 255), if i % 3 == 0 then NEON else SMOOTH)
-		end)
-		return nil
-	end,
-	function(m, _, rng) -- 7 Mars Magma Core: basalt with lava in its cracks
-		local glow = {}
-		for i = 1, 6 do
-			local a = i / 6 * 2 * math.pi + 0.3
-			local c = part(m, Vector3.new(0.16, 0.06, rng:NextNumber(2, 3.4)), CFrame.new(math.cos(a) * 4.6, 0.1, math.sin(a) * 4.6) * CFrame.Angles(0, -a + math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0), RGB(255, 120, 40), NEON)
-			table.insert(glow, c)
-		end
-		ring(9, 5.6, rng, function(x, z)
-			local s = rng:NextNumber(0.7, 1.6)
-			part(m, Vector3.new(s, s * 0.8, s), CFrame.new(x, s * 0.25, z) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 3), 0), RGB(66, 44, 46):Lerp(RGB(110, 60, 50), rng:NextNumber()))
-		end)
-		return glow
-	end,
-	function(m, _, rng) -- 8 Saturnian Ice Rings: an ice floe with a gold ring round the bed
-		ring(12, 5.4, rng, function(x, z, i, a) -- ice shards leaning outward
-			local h = rng:NextNumber(0.8, 2)
-			part(m, Vector3.new(0.5, h, 0.5), CFrame.new(x, h * 0.4, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-14)) * CFrame.Angles(0, 0.8, 0), if i % 4 == 0 then RGB(140, 235, 255) else RGB(205, 238, 255), if i % 4 == 0 then NEON else SMOOTH)
-		end)
-		return nil
-	end,
-	function(m) -- 9 Cyber Mothership: a hangar deck with a neon rim
-		local glow = {}
-		for _, x in { -3.5, 3.5 } do -- violet light strips either side of the bed
-			table.insert(glow, part(m, Vector3.new(0.3, 0.08, 6), CFrame.new(x, 0.05, -0.6), RGB(170, 90, 255), NEON)) -- Day 21: on the ground
-		end
-		return glow
-	end,
-	function(m, _, rng) -- 10 Event Horizon (Day 17): a hull plate at the rim, amber cracks, weightless rubble
-		local glow = {}
-		for i = 1, 6 do
-			local a = i / 6 * 2 * math.pi + 0.3
-			table.insert(glow, part(m, Vector3.new(0.16, 0.06, rng:NextNumber(2, 3.4)), CFrame.new(math.cos(a) * 4.6, 0.04, math.sin(a) * 4.6) * CFrame.Angles(0, -a + math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0), RGB(255, 170, 70), NEON)) -- Day 21: 0.04 (was 0.25, on the plate)
-		end
-		ring(9, 5.8, rng, function(x, z)
-			local s = rng:NextNumber(0.5, 1.1)
-			part(m, Vector3.one * s, CFrame.new(x, rng:NextNumber(0.3, 0.9) + s / 2, z) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), rng:NextNumber(0, 3)), RGB(46, 36, 70):Lerp(RGB(90, 70, 120), rng:NextNumber()))
-		end)
-		return glow
-	end,
-	function(m, _, rng) -- 11 Mount Olympus: a marble dais with a gold inlay, a laurel wreath and white feathers
-		ring(14, 5.2, rng, function(x, z, _, a) -- laurel leaves
-			part(m, Vector3.new(0.5, 0.08, 1.1), CFrame.new(x, 0.25, z) * CFrame.Angles(0, -a + 0.6, 0), RGB(150, 190, 80):Lerp(RGB(200, 225, 110), rng:NextNumber()))
-		end)
-		feathers(m, rng, 6, RGB(255, 255, 250))
-		return nil
-	end,
-	function(m, _, rng) -- 12 Astral Pantheon: a star-chart plate, one constellation round the body, glass prisms on the rim
-		local glow = {}
-		local stars = { { -3, -3.2 }, { -1.6, -3.8 }, { 0.4, -3.4 }, { 2.4, -3.9 }, { 3.2, -2 }, { 3.4, 0.6 }, { 2.6, 2.6 } }
-		for i, p in stars do
-			table.insert(glow, part(m, Vector3.one * 0.32, CFrame.new(p[1], 0.28, p[2]), WHITE, NEON, Enum.PartType.Ball))
-			local q = stars[i + 1]
-			if q then
-				local a, b = Vector3.new(p[1], 0.25, p[2]), Vector3.new(q[1], 0.25, q[2])
-				part(m, Vector3.new(0.07, 0.05, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), RGB(230, 245, 255), NEON)
-			end
-		end
-		for i = 1, 12 do
-			local a = i / 12 * 2 * math.pi
-			part(m, Vector3.new(0.3, rng:NextNumber(0.6, 1), 0.3), CFrame.new(math.cos(a) * 4.9, 0.4, math.sin(a) * 5.4) * CFrame.Angles(0, a, 0), RGB(200, 236, 236), Enum.Material.Glass).Transparency = 0.3
-		end
-		return glow
-	end,
-}
-
-local function place(set: Set, assets: Instance, row: Row)
-	local src = assets:FindFirstChild(row[1], true)
+-- a copy of an installed prop, `scale` times its size, turned, its bottom centre (or its middle) at `at`
+local function prop(name: string, scale: number, yaw: number, at: Vector3, middle: boolean?): (Model?, Vector3)
+	local from = assets()
+	local src = from and from:FindFirstChild(name, true)
 	if not (src and (src:IsA("Model") or src:IsA("BasePart"))) then
-		return
+		return nil, Vector3.zero
 	end
-	local model: Model
 	local c = src:Clone()
+	local model: Model
 	if c:IsA("Model") then
 		model = c
 	else
 		model = Instance.new("Model")
 		c.Parent = model
 	end
-	model:ScaleTo(model:GetScale() * row[6])
-	model:PivotTo(CFrame.Angles(0, math.rad(row[5]), 0))
+	model:ScaleTo(model:GetScale() * scale)
+	model:PivotTo(CFrame.Angles(0, yaw, 0))
 	local box, size = model:GetBoundingBox()
-	local kind = row[7]
-	local y = if kind == "g" then row[3] - 0.1 + size.Y / 2 elseif kind == "w" then row[3] - size.Y / 2 else row[3]
-	model:PivotTo(CFrame.new(Vector3.new(row[2], y, row[4]) - box.Position) * model:GetPivot())
+	model:PivotTo(CFrame.new(at + Vector3.new(0, if middle then 0 else size.Y / 2 - 0.1, 0) - box.Position) * model:GetPivot())
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
-			quiet(p, kind == "g" and size.Y > 2)
+			quiet(p, false)
 		elseif p:IsA("Light") then
 			p.Enabled = false -- far from the hub a light takes seconds to fade in
 		end
 	end
-	model.Name = row[1]
-	model.Parent = set.model
-	if row[8] or row[1] == "ArmillaryRing" then
-		table.insert(set.moves, { m = model, at = model:GetPivot(), drift = row[8] or 0, spin = if row[8] then 0 else math.rad(3) })
-	end
+	model.Name = name
+	return model, size
 end
 
 local function build(id: number, yield: boolean): Set
@@ -346,28 +182,166 @@ local function build(id: number, yield: boolean): Set
 	if old then
 		return old
 	end
-	local zone = ZonesConfig.List[id]
+	local rng = Random.new(5200 + id)
 	local m = Instance.new("Model")
 	m.Name = "WakeSet"
-	local set: Set = { model = m, moves = {}, glows = {}, rows = 0 }
-	set.glows = (BED[id] or BED[1])(m, zone, Random.new(4200 + id)) or {}
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	if assets then
-		local rows = table.clone(DRESS[id] or {})
-		for _, h in HORIZON do
-			table.insert(rows, { WALLS[id], h[1], h[3], h[2], math.deg(math.atan2(h[1], h[2])), h[4], "w" }) -- its front (-Z) looks at the player
+	m.WorldPivot = CFrame.new()
+	local lid, torn = Instance.new("Model"), Instance.new("Model")
+	lid.Name, torn.Name = "Lid", "Torn"
+	lid.WorldPivot, torn.WorldPivot = CFrame.new(), CFrame.new()
+	local set: Set = { model = m, moves = {}, blocks = {}, lid = lid, torn = torn }
+	local top, rock, trim = colours(id)
+	local count = 0
+	local function breathe()
+		count += 1
+		if yield and count % 6 == 0 then
+			task.wait()
 		end
-		for i, row in rows do
-			if yield and i % 5 == 0 then
-				task.wait()
+	end
+	-- the ground round the hole: a layer of studs on rock
+	local h = HOLE
+	for _, r in { { -HALF, HALF, -HALF, h.z0 }, { -HALF, HALF, h.z1, HALF }, { -HALF, h.x0, h.z0, h.z1 }, { h.x1, HALF, h.z0, h.z1 } } do
+		local x, z, w, d = (r[1] + r[2]) / 2, (r[3] + r[4]) / 2, r[2] - r[1], r[4] - r[3]
+		block(m, Vector3.new(w, 1.2, d), CFrame.new(x, TOP - 0.6, z), top, true)
+		block(m, Vector3.new(w, 60, d), CFrame.new(x, TOP - 31.2, z), rock, false)
+	end
+	local mid, w, d = Vector3.new((h.x0 + h.x1) / 2, 0, (h.z0 + h.z1) / 2), h.x1 - h.x0, h.z1 - h.z0
+	block(m, Vector3.new(w, 4, d), CFrame.new(mid.X, -2, mid.Z), rock:Lerp(top, 0.25), true)
+	block(lid, Vector3.new(w, TOP - 0.02, d), CFrame.new(mid.X, TOP / 2 + 0.01, mid.Z), top, true)
+	-- the torn ground: slabs thrown up and out all round, low where the pick's camera stands
+	local n = 26
+	for i = 1, n do
+		local a = (i + rng:NextNumber(-0.3, 0.3)) / n * 2 * math.pi
+		local e = Vector3.new(math.cos(a), 0, math.sin(a))
+		local at = mid + Vector3.new(e.X * (w / 2 + 1.5), 0, e.Z * (d / 2 + 1.5))
+		local near = at.Z > 12 and math.abs(at.X - 1) < 15 -- behind and beside the camera
+		local size = Vector3.new(rng:NextNumber(7, 11), rng:NextNumber(2.4, 3.6), rng:NextNumber(5, 8))
+		local tilt = if near then 6 else rng:NextNumber(16, 38)
+		local cf = CFrame.lookAt(at + Vector3.new(0, if near then 0.6 else rng:NextNumber(1.4, 2.6), 0), at + e + Vector3.new(0, if near then 0.6 else 2, 0))
+		cf = CFrame.lookAt(cf.Position, cf.Position + e) * CFrame.Angles(math.rad(tilt), rng:NextNumber(-0.25, 0.25), math.rad(rng:NextNumber(-9, 9)))
+		block(torn, size, cf, if i % 3 == 0 then rock:Lerp(top, 0.2) else top:Lerp(if i % 2 == 0 then BLACK else WHITE, 0.08), i % 3 ~= 0, true)
+	end
+	for i = 1, 14 do -- loose stones on the crater's floor and its rim
+		local a = rng:NextNumber(0, 2 * math.pi)
+		local at = mid + Vector3.new(math.cos(a) * rng:NextNumber(0.72, 0.92) * w / 2, 0, math.sin(a) * rng:NextNumber(0.72, 0.92) * d / 2)
+		if not (at.Z > 6 and math.abs(at.X - 1) < 12) then
+			local s = rng:NextNumber(0.8, 2.2)
+			block(torn, Vector3.new(s * 1.3, s, s), CFrame.new(at + Vector3.new(0, s * 0.35, 0)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6), rng:NextNumber(-0.4, 0.4)), if i % 2 == 0 then rock else top, false, true)
+		end
+	end
+	-- the crater's floor is broken too, never one plain sheet: low plates split outward from where the player hit, crumbs between
+	-- them; none higher than a shoe and none where the player stands (Site().Player)
+	local chip = Random.new(900 + id) -- its own dice: the plain's props stay where they are
+	for i = 1, 26 do
+		local a, r = i * 2.399, 4.5 + 15 * math.sqrt(i / 26)
+		local e = Vector3.new(math.cos(a), 0, math.sin(a))
+		local at = Vector3.new(1 + e.X * r * 1.1, 0, 2 + e.Z * r)
+		if at.X > h.x0 + 3 and at.X < h.x1 - 3 and at.Z > h.z0 + 3 and at.Z < h.z1 - 3 and Vector2.new(at.X + 4.3, at.Z - 7.5).Magnitude > 4.5 then
+			local size = Vector3.new(chip:NextNumber(2.2, 4.2), 0.7, chip:NextNumber(3, 5.6))
+			local cf = CFrame.lookAt(at, at - e) * CFrame.Angles(math.rad(chip:NextNumber(4, 7)), chip:NextNumber(-0.3, 0.3), math.rad(chip:NextNumber(-3, 3))) * CFrame.new(0, -0.18, 0)
+			block(torn, size, cf, ({ top, rock:Lerp(BLACK, 0.18), rock:Lerp(top, 0.6) })[i % 3 + 1], true, true)
+			local s = chip:NextNumber(0.3, 0.7)
+			block(torn, Vector3.new(1.3, 0.8, 1) * s, CFrame.new(at + e:Cross(Vector3.yAxis) * chip:NextNumber(2.2, 3) + Vector3.new(0, 0.25 * s, 0)) * CFrame.Angles(0.3, i, 0.2), if i % 2 == 0 then rock else top, false, true)
+		end
+	end
+	lid.Parent, torn.Parent = m, m
+	-- the ground is a patchwork, not one plain sheet: wide low steps of it, lighter and darker by turns, each a little higher
+	-- than the last (none level with a neighbour)
+	for i = 1, 34 do
+		local wide, deep = chip:NextNumber(28, 66), chip:NextNumber(24, 54)
+		local a, r = i * 2.399 + 1, 44 + 0.55 * math.max(wide, deep) + 230 * (i / 34) ^ 0.9
+		block(m, Vector3.new(wide, 1, deep), CFrame.new(4 + math.sin(a) * r, TOP - 0.4 + 0.018 * i, 4 - math.cos(a) * r) * CFrame.Angles(0, math.rad(15 * chip:NextInteger(-1, 1)), 0),
+			top:Lerp(if i % 2 == 0 then BLACK else WHITE, chip:NextNumber(0.07, 0.17)), true)
+	end
+	-- free of the pick's and the comet shot's cameras (FallFilm), and of what they look at
+	local function free(x: number, z: number, r: number): boolean
+		local toLine = math.sqrt(math.max(math.abs(x - 2) - 13, 0) ^ 2 + math.max(-30 - z, z - 46, 0) ^ 2)
+		local eye, sight = Vector2.new(-145, 208), Vector2.new(147, -204) -- the comet shot's camera and its line to the crater
+		local from = Vector2.new(x, z) - eye
+		local toSight = (from - sight * math.clamp(from:Dot(sight) / sight:Dot(sight), 0, 1)).Magnitude
+		return toLine > r and from.Magnitude > r + 26 and toSight > r + 13
+	end
+	-- terraces: broad steps of the same ground, higher toward the edge
+	for i = 1, 15 do
+		local a, r = i * 2.399 + rng:NextNumber(-0.3, 0.3), 95 + 255 * (i / 15) ^ 0.8
+		local x, z = math.sin(a) * r, -math.cos(a) * r
+		local wide, deep, tall = rng:NextNumber(46, 120), rng:NextNumber(40, 96), rng:NextNumber(4, 9) * (0.6 + r / 200)
+		if free(x, z, 0.6 * math.max(wide, deep)) and Vector2.new(x, z).Magnitude > 0.6 * math.max(wide, deep) + 30 then
+			local tone = top:Lerp(if i % 2 == 0 then BLACK else WHITE, rng:NextNumber(0.03, 0.1))
+			local cf = CFrame.new(x, TOP, z) * CFrame.Angles(0, math.rad(rng:NextInteger(-2, 2) * 15), 0)
+			block(m, Vector3.new(wide, tall, deep), cf * CFrame.new(0, tall / 2 - 0.5, 0), tone, true)
+			if i % 3 ~= 0 then
+				local t2 = tall * 0.7
+				block(m, Vector3.new(wide * 0.62, t2, deep * 0.6), cf * CFrame.new(wide * 0.1, tall + t2 / 2 - 0.6, -deep * 0.08), tone:Lerp(WHITE, 0.07), true)
 			end
-			place(set, assets, row)
+		end
+		breathe()
+	end
+	-- the section's props, larger the farther out they stand
+	local ground, sky = DRESS[id][1], DRESS[id][2]
+	for i = 1, 40 do
+		local row = ground[(i - 1) % #ground + 1]
+		local r = 30 + 320 * (i / 40) ^ 1.25
+		local a = i * 2.399 + 0.6 + rng:NextNumber(-0.25, 0.25)
+		local x, z = math.sin(a) * r, -math.cos(a) * r
+		local k = row[2] * (0.85 + 1.9 * (r / 350)) * rng:NextNumber(0.85, 1.2)
+		if free(x, z, 6 * k) then
+			local model, size = prop(row[1], k, rng:NextInteger(0, 7) * math.pi / 4, Vector3.new(x, TOP, z))
+			if model then
+				model.Parent = m
+				if r < 95 then -- these may stand between a camera and the player: Clear fades them
+					local parts: { BasePart } = {}
+					for _, p in model:GetDescendants() do
+						if p:IsA("BasePart") then
+							p.CastShadow = true
+							table.insert(parts, p)
+						end
+					end
+					table.insert(set.blocks, { cf = CFrame.new(x, TOP + size.Y / 2, z), half = size / 2 + Vector3.one * 0.5, parts = parts, a = 0 })
+				end
+			end
+		end
+		breathe()
+	end
+	for _, row in sky do
+		local model = prop(row[1], row[6] * 1.5, math.rad(row[5]), Vector3.new(row[2] * 1.5, row[3] * 1.35, row[4] * 1.5), true)
+		if model then
+			model.Parent = m
+			if row[7] or row[1] == "ArmillaryRing" then
+				table.insert(set.moves, { m = model, at = model:GetPivot(), drift = row[7] or 0, spin = if row[7] then 0 else math.rad(3) })
+			end
+		end
+		breathe()
+	end
+	for _, q in HORIZON do
+		local a = math.rad(q[1])
+		local dir = Vector3.new(math.sin(a), 0, -math.cos(a))
+		local wall, size = prop(WALLS[id], WALL_SCALE, -a + math.pi, dir * FAR, true) -- its front (-Z) looks at the player
+		if wall then
+			wall:PivotTo(CFrame.new(0, TOP + q[2] - size.Y / 2, 0) * wall:GetPivot())
+			wall.Parent = m
+		end
+		breathe()
+	end
+	-- the cloud sea the plain stands in, in the section's haze
+	local sea, off = CutsceneArt.FilmCloud("SeaFar")
+	if sea then
+		local fog: Color3 = (ZonesConfig.List[id] or ZonesConfig.List[1]).Colors.Fog
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local p = sea:Clone()
+				quiet(p, false)
+				p.Size = sea.Size * Vector3.new(4.2, 1.6, 4.2)
+				p.CFrame = CFrame.new(Vector3.new(x * 630, -50, z * 630) + off * Vector3.new(4.2, 1.6, 4.2))
+				p.Color = fog:Lerp(WHITE, 0.35)
+				p.Parent = m
+			end
 		end
 	end
 	local a = AMBIENT[id]
 	local tex = if a and okIds and type(UIAssetIds) == "table" then UIAssetIds[a[1]] else nil
 	if tex then
-		local box = part(m, a[3], CFrame.new(a[4]), WHITE)
+		local box = block(m, a[3], CFrame.new(a[4]), trim, false)
 		box.Name = "Ambient"
 		box.Transparency = 1
 		local e = Instance.new("ParticleEmitter")
@@ -391,7 +365,6 @@ local function build(id: number, yield: boolean): Set
 		end
 		e.Parent = box
 	end
-	m.WorldPivot = CFrame.new()
 	if cache[id] then -- built by somebody else while this one waited
 		m:Destroy()
 		return cache[id]
@@ -404,58 +377,9 @@ local function clampId(zoneId: number): number
 	return math.clamp(math.floor(zoneId), 1, #DRESS)
 end
 
--- the crash pile's cover per section: the family and its three colours (CrashSite.json "dressing", 2026-12-19)
-local RGBS = function(a: { number }, b: { number }, c: { number }): { Color3 }
-	return { RGB(a[1], a[2], a[3]), RGB(b[1], b[2], b[3]), RGB(c[1], c[2], c[3]) }
+function M.Spot(plot: number): CFrame
+	return CFrame.new(-9000, 3000 + 1500 * (plot - 1), 0)
 end
-local COVER: { { any } } = {
-	{ "Leaves", RGBS({ 142, 224, 90 }, { 242, 201, 76 }, { 224, 135, 58 }) },
-	{ "Puffs", RGBS({ 255, 255, 255 }, { 255, 209, 238 }, { 201, 232, 255 }) },
-	{ "Puffs", RGBS({ 138, 147, 173 }, { 170, 179, 204 }, { 60, 220, 255 }) },
-	{ "Stars", RGBS({ 223, 232, 255 }, { 255, 246, 176 }, { 127, 180, 255 }) },
-	{ "Grains", RGBS({ 201, 204, 214 }, { 228, 230, 238 }, { 140, 200, 255 }) },
-	{ "Puffs", RGBS({ 255, 122, 217 }, { 255, 214, 244 }, { 255, 200, 70 }) },
-	{ "Puffs", RGBS({ 107, 90, 85 }, { 138, 117, 112 }, { 255, 140, 50 }) },
-	{ "Puffs", RGBS({ 255, 255, 255 }, { 230, 246, 255 }, { 191, 230, 255 }) },
-	{ "Grains", RGBS({ 160, 90, 255 }, { 60, 220, 255 }, { 90, 255, 150 }) },
-	{ "Puffs", RGBS({ 42, 32, 64 }, { 60, 46, 90 }, { 255, 184, 64 }) },
-	{ "Leaves", RGBS({ 111, 174, 58 }, { 255, 208, 70 }, { 255, 244, 224 }) },
-	{ "Stars", RGBS({ 255, 244, 200 }, { 255, 214, 150 }, { 200, 236, 236 }) },
-}
-local PILE_TOP = 1.25 -- the stand-in pile's top over the ground, where the player lies
-
--- the stand-in pile: a low mound of the cover, chips of it scattered over the top
-local function pile(id: number): Model
-	local m = Instance.new("Model")
-	m.Name = "CrashPile"
-	local kind, cols = COVER[id][1], COVER[id][2]
-	local rng = Random.new(1700 + id)
-	for i = 1, 15 do
-		local a = rng:NextNumber(0, 2 * math.pi)
-		local r = math.sqrt(rng:NextNumber(0, 1)) * 3.1
-		local s = rng:NextNumber(1.4, 2.3) * (1 - 0.25 * r / 3.1)
-		local p = part(m, Vector3.new(s, s, s), CFrame.new(math.cos(a) * r * 1.15, PILE_TOP - 0.55 * s - 0.35 * r / 3.1, math.sin(a) * r), cols[i % 3 + 1], nil, Enum.PartType.Ball)
-		p.Name = "Cover"
-	end
-	for i = 1, 22 do
-		local a = rng:NextNumber(0, 2 * math.pi)
-		local r = math.sqrt(rng:NextNumber(0, 1)) * 3.4
-		local y = PILE_TOP * (1 - (r / 3.6) ^ 2) + 0.05
-		local size = if kind == "Leaves" then Vector3.new(0.7, 0.08, 0.45) elseif kind == "Stars" then Vector3.new(0.35, 0.35, 0.35) else Vector3.new(0.5, 0.3, 0.5)
-		local p = part(m, size, CFrame.new(math.cos(a) * r * 1.15, y, math.sin(a) * r) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 6), rng:NextNumber(-0.5, 0.5)),
-			cols[i % 3 + 1], if kind == "Stars" then NEON else nil, if kind == "Puffs" then Enum.PartType.Ball else nil)
-		p.Name = "Chip"
-	end
-	m.WorldPivot = CFrame.new()
-	return m
-end
-
-local crash: Model? = nil
-local crashReal = false
-local crashId = 1
-local stepped: { [BasePart]: boolean } = {} -- the isle's bed and standing props, out of the way of the installed art
-
-local blocks: { { cf: CFrame, half: Vector3, parts: { BasePart }, a: number } } = {}
 
 function M.Prepare(zoneId: number)
 	task.spawn(build, clampId(zoneId), true)
@@ -463,93 +387,40 @@ end
 
 function M.Show(zoneId: number, cf: CFrame, reduced: boolean): Model
 	M.Hide()
-	local id = clampId(zoneId)
-	local set = build(id, false)
-	local site, real = CutsceneArt.CrashSite(id)
-	crashReal, crashId = real, id
-	if not real then -- the Day 9 isle under a stand-in pile and column ring
-		isle = LandingGround.Show(id, cf.Position, cf.LookVector)
-		clearIsle(true)
-		pile(id).Parent = site
+	shownId = clampId(zoneId)
+	local set = build(shownId, false)
+	for id, old in cache do
+		if id ~= shownId then
+			old.model:Destroy()
+			old.lid:Destroy()
+			old.torn:Destroy()
+			cache[id] = nil
+		end
 	end
-	site:PivotTo(cf)
-	site.Parent = workspace
-	crash = site
+	shown, shownAt, calm, clock, acc = set, cf, reduced, 0, 0
+	M.Crater(false)
 	set.model:PivotTo(cf)
 	set.model.Parent = workspace
-	shown, shownAt, calm, clock, acc = set, cf, reduced, 0, 0
-	local drifting: { [Instance]: boolean } = {}
-	for _, v in set.moves do
-		drifting[v.m] = true
-	end
-	if real then -- the art is the island: the bed and the standing props step aside, the sky rows and the horizon stay
-		-- whatever of the set reaches into the island's box goes too: the island's top sits at the bed's height, and
-		-- the two would z-fight (the art helper's note, 2026-12-19)
-		local ib, isz = site:GetBoundingBox()
-		local ih = isz / 2 + Vector3.one * 0.5
-		for _, p in set.model:GetDescendants() do
-			if p:IsA("BasePart") then
-				local o = ib:PointToObjectSpace(p.Position)
-				local r = ib.Rotation:Inverse() * p.CFrame.Rotation
-				local h = (r.RightVector:Abs() * p.Size.X + r.UpVector:Abs() * p.Size.Y + r.LookVector:Abs() * p.Size.Z) / 2
-				if math.abs(o.X) < ih.X + h.X and math.abs(o.Y) < ih.Y + h.Y and math.abs(o.Z) < ih.Z + h.Z then
-					stepped[p] = true
-					p.LocalTransparencyModifier = 1
-				end
-			end
-		end
-		for _, c in set.model:GetChildren() do
-			local box: CFrame? = nil
-			if c:IsA("Model") then
-				box = c:GetBoundingBox()
-			elseif c:IsA("BasePart") then
-				box = c.CFrame
-			end
-			local near = box and (cf:PointToObjectSpace(box.Position) * Vector3.new(1, 0, 1)).Magnitude < 40 and cf:PointToObjectSpace(box.Position).Y < 30
-			if near then
-				for _, p in if c:IsA("BasePart") then { c } else c:GetDescendants() do
-					if p:IsA("BasePart") then
-						stepped[p] = true
-						p.LocalTransparencyModifier = 1
-					end
-				end
-			end
-		end
-	end
-	local columns = if real then {} else site:GetChildren()
-	for _, c in columns do -- the stand-in columns step out of the camera's way like the props
-		if c:IsA("Model") and c.Name == "Column" then
-			local box, size = c:GetBoundingBox()
-			local parts: { BasePart } = {}
-			for _, d in c:GetDescendants() do
-				if d:IsA("BasePart") then
-					table.insert(parts, d)
-				end
-			end
-			table.insert(blocks, { cf = box, half = size / 2 + Vector3.one * 0.5, parts = parts, a = 0 })
-		end
-	end
-	for _, c in set.model:GetChildren() do
-		if real then
-			continue
-		end
-		local box: CFrame?, size = nil, Vector3.zero
-		if c:IsA("Model") then
-			box, size = c:GetBoundingBox()
-		elseif c:IsA("BasePart") then
-			box, size = c.CFrame, c.Size
-		end
-		if box and not drifting[c] and size.Y > 1.5 then
-			local parts: { BasePart } = if c:IsA("BasePart") then { c } else {}
-			for _, d in c:GetDescendants() do
-				if d:IsA("BasePart") then
-					table.insert(parts, d)
-				end
-			end
-			table.insert(blocks, { cf = box, half = size / 2 + Vector3.one * 0.5, parts = parts, a = 0 })
-		end
-	end
 	return set.model
+end
+
+-- out of the picture while the film is in the clouds, back for the crash
+function M.Visible(on: boolean)
+	local set = shown
+	if set then
+		set.model.Parent = if on then workspace else nil
+	end
+end
+
+function M.Crater(on: boolean)
+	local set = shown
+	if set then
+		set.lid.Parent = if on then nil else set.model
+		set.torn.Parent = if on then set.model else nil
+		for _, m in { set.lid, set.torn } do -- one of them was away when the set was moved
+			m:PivotTo(shownAt)
+		end
+	end
 end
 
 function M.Step(dt: number)
@@ -566,16 +437,13 @@ function M.Step(dt: number)
 	for _, v in set.moves do
 		v.m:PivotTo(shownAt * CFrame.new(v.drift * clock, 0, 0) * v.at * CFrame.Angles(0, 0, v.spin * clock))
 	end
-	for _, p in set.glows do
-		p.Transparency = 0.35 + 0.25 * math.sin(clock * math.pi)
-	end
 end
 
 local NEAR = 9 -- studs: props closer than this to the camera fade out (Day 22)
 -- props in the way: every standing prop whose box a line from `eye` to one of `points` passes through fades out, and back
 -- in when the way is free (dt = 1 does it at once). Flat things on the ground stay.
 function M.Clear(eye: Vector3, points: { Vector3 }, dt: number)
-	for _, b in blocks do
+	for _, b in if shown then shown.blocks else {} do
 		local o = b.cf:PointToObjectSpace(eye)
 		-- Day 22: a prop right by the camera fills the edge of the picture even when it hides no one: it steps out too
 		local near = o - Vector3.new(math.clamp(o.X, -b.half.X, b.half.X), math.clamp(o.Y, -b.half.Y, b.half.Y), math.clamp(o.Z, -b.half.Z, b.half.Z))
@@ -613,61 +481,42 @@ function M.Clear(eye: Vector3, points: { Vector3 }, dt: number)
 end
 
 function M.Hide()
-	for _, b in blocks do
-		if b.a > 0 then
-			for _, p in b.parts do
-				p.LocalTransparencyModifier = 0
-			end
-		end
-	end
-	blocks = {}
-	for p in stepped do
-		p.LocalTransparencyModifier = 0
-	end
-	table.clear(stepped)
-	if crash then
-		crash:Destroy()
-		crash = nil
-	end
 	local set = shown
 	if set then
-		set.model.Parent = nil
-		for _, v in set.moves do
-			v.m:PivotTo(set.model:GetPivot() * v.at)
+		for _, b in set.blocks do
+			if b.a > 0 then
+				b.a = 0
+				for _, p in b.parts do
+					p.LocalTransparencyModifier = 0
+				end
+			end
 		end
+		set.model.Parent = nil
 		shown = nil
-		clearIsle(false)
-		isle = nil
-		LandingGround.Hide()
 	end
 end
 
+-- the pick's layout: the player on the left, the three clouds hovering evenly on the right (3.75 studs wide each times
+-- CloudSize, tools/art/storm_cloud.py), the camera low inside the crater's near edge, looking a little up. The lens keeps the
+-- same width of it on every screen, so a phone shows the clouds as large as a PC does
 function M.Site(): any
-	local a = CutsceneArt.SiteAnchors(crashReal)
-	local function v(k: string, d: Vector3): Vector3
-		return a[k] or d
-	end
-	-- the pick's layout (v2-05, the 2026-12-19 capture; v3-06 for the clouds): the clouds in a shallow arc in front of the
-	-- pile, the kneel at its left end (WakeReveal's KNEEL) and the camera out past the island's front edge, so the player
-	-- sits on the left third and the three clouds hover apart on the right, on PC and phone, clear of the art's columns
-	-- (CutsceneArt.SiteBlocks). The art's Jar1-3 / CamPick marks put the kneel inside the ring and the front columns in
-	-- the camera's way. The clouds are 3.7 studs wide (tools/art/storm_cloud.py): 3.8 apart, cloud 3 ending clear of the
-	-- front right column.
-	return { Clouds = { Vector3.new(2.2, 0, 6.2), Vector3.new(6.0, 0, 5.4), Vector3.new(9.8, 0, 5.8) },
-		Land = if crashReal and a.PlayerLand then a.PlayerLand.Y else PILE_TOP,
-		Pick = Vector3.new(4.2, 3.8, 20.0), PickAim = Vector3.new(4.2, 1.8, 6.0),
-		Wide = v("CamWide", Vector3.new(0, 7, 26)), WideAim = v("WideAim", Vector3.new(2, 3, -6)),
-		Cover = COVER[crashId][2], Kind = COVER[crashId][1], Real = crashReal, Blocks = CutsceneArt.SiteBlocks(crashReal) }
+	local top, rock, trim = colours(shownId)
+	local cam = workspace.CurrentCamera
+	local wide = if cam and cam.ViewportSize.Y > 1 then cam.ViewportSize.X / cam.ViewportSize.Y else 16 / 9
+	return { Clouds = { Vector3.new(-1.9, 0, 1.8), Vector3.new(3.55, 0, 1.2), Vector3.new(9.25, 0, 1.8) }, CloudSize = 1.35, Player = Vector3.new(-4.3, 0, 7.5),
+		Pick = Vector3.new(1.0, 3.2, 16.5), PickAim = Vector3.new(1.6, 4.45, 1.6), Fov = math.deg(2 * math.atan(math.tan(math.rad(25)) * 16 / 9 / wide)),
+		Cover = { top, rock:Lerp(WHITE, 0.35), trim } }
 end
 
--- Studio only (tools/wake_sets_probe.py): the player attribute QAWakeSet = <zone> shows that set at the player's own spot
-function M.QA(player: Player, spot: (number) -> CFrame)
+-- Studio only (tools/wake_sets_probe.py): the player attribute QAWakeSet = <zone> shows that plain at the player's own spot
+function M.QA(player: Player)
 	player:GetAttributeChangedSignal("QAWakeSet"):Connect(function()
 		local z = tonumber(player:GetAttribute("QAWakeSet")) or 0
 		if z < 1 then
 			M.Hide()
 		else
-			M.Show(z, spot(tonumber(player:GetAttribute("AssignedPlotIndex")) or 1), false)
+			M.Show(z, M.Spot(tonumber(player:GetAttribute("AssignedPlotIndex")) or 1), false)
+			M.Crater(true)
 		end
 	end)
 end

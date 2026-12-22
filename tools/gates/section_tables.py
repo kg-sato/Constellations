@@ -44,13 +44,6 @@ def rows(src: str, name: str) -> int:
     return n + (1 if item else 0)
 
 
-def functions(src: str, name: str) -> int:
-    """Entries of a table of functions, one `function(` a line at one tab in (WakeSets.BED)."""
-    a = re.search(r"(?m)^local " + re.escape(name) + r"\b.*\{\s*$", src).end()
-    b = re.search(r"(?m)^\}", src[a:]).start()
-    return len(re.findall(r"(?m)^\tfunction\(", src[a:a + b]))
-
-
 def main():
     zones = ROOT.joinpath("src/shared/Config/ZonesConfig.luau").read_text(encoding="utf-8")
     want = len(re.findall(r"(?m)^\t\tId = \d+, Name = ", zones))
@@ -60,9 +53,6 @@ def main():
         n = rows(ROOT.joinpath(f).read_text(encoding="utf-8"), name)
         if n != want:
             bad.append(f"{f} {name}: {n} rows, {want} sections")
-    n = functions(ROOT.joinpath("src/client/Pets/WakeSets.luau").read_text(encoding="utf-8"), "BED")
-    if n != want:
-        bad.append(f"src/client/Pets/WakeSets.luau BED: {n} rows, {want} sections")
     print("\n".join(bad) if bad else f"SECTION TABLES OK ({len(TABLES)} tables x {want} sections)")
     sys.exit(bool(bad))
 

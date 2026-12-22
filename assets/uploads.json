@@ -7991,5 +7991,19 @@
   "assetId": "85697798669946",
   "name": "Constellation_FilmSet_Tree",
   "time": "2026-12-22 04:36"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetHall.glb",
+  "type": "Model",
+  "assetId": "94454744910269",
+  "name": "Constellation_FilmSet_Hall",
+  "time": "2026-12-22 05:36"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "110061021371803",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-22 05:36"
  }
 ]

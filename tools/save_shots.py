@@ -204,9 +204,9 @@ def timing(m, first, plan):
     return rows
 
 
-def cuts(clip):
-    """Seconds into the clip where the picture cuts (ffmpeg scene score over 0.2)."""
-    r = subprocess.run([FFMPEG, "-hide_banner", "-i", str(clip), "-vf", "select='gt(scene,0.2)',showinfo", "-f", "null", "-"],
+def cuts(clip, score=0.2):
+    """Seconds into the clip where the picture cuts (ffmpeg scene score over 0.2, or a lower one for dark shots)."""
+    r = subprocess.run([FFMPEG, "-hide_banner", "-i", str(clip), "-vf", f"select='gt(scene,{score})',showinfo", "-f", "null", "-"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     return [float(x) for x in re.findall(r"pts_time:([0-9.]+)", r.stderr)]
 

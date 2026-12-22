@@ -1,14 +1,16 @@
-"""Coordinator only (one Play, ~70 s): a new save flies its intro, lands, and a REAL mouse click (user_mouse_input, the way a
+"""Coordinator only (one Play, ~2 min): a new save flies its intro, lands, and a REAL mouse click (user_mouse_input, the way a
 player clicks, not the QARescueTap seam) picks a cloud. PASS = the click picked the pet, the server saved it and the player
-is back in the hub. Prints what the click hit when it does not.
-    python tools/pick_probe.py [cloud 1-3] [device label of ui_sweep.DEVICES, e.g. phone_20x9: the click becomes a touch]"""
+is back in the hub. Prints how long the fall film ran, and what the click hit when it picks nothing.
+    python tools/pick_probe.py [cloud 1-3] [device label of ui_sweep.DEVICES, e.g. phone_20x9: the click becomes a touch]
+                               [landings=5: a save with so many landings behind it, so the short film]"""
 import json, pathlib, re, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep
 
 LOCK = studio.ROOT / "qa" / ".play_lock"
-SLOT = int(sys.argv[1]) if len(sys.argv) > 1 else 2
-DEVICE = next((d for d in ui_sweep.DEVICES if d[0] == (sys.argv[2] if len(sys.argv) > 2 else "")), None)
+SLOT = int(next((a for a in sys.argv[1:] if a.isdigit()), 2))
+DEVICE = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), None)
+BEFORE = int(next((a[9:] for a in sys.argv[1:] if a.startswith("landings=")), 0))
 LP = "local p = game:GetService('Players').LocalPlayer "
 LISTEN = LP + """local UIS, GS = game:GetService('UserInputService'), game:GetService('GuiService')
 local log = {}
@@ -26,6 +28,7 @@ while os.clock() - t < 45 do
   if type(m) == 'string' and string.find(' ' .. m, ' pick=', 1, true) then break end
   task.wait(0.1)
 end
+if not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' pick=', 1, true) then return 'POS none' end
 task.wait(0.6)
 local f, cam = workspace:FindFirstChild('RescueStormClouds'), workspace.CurrentCamera
 if not f then return 'POS none' end
@@ -39,12 +42,17 @@ end
 local U = game:GetService('UserInputService')
 return 'POS ' .. table.concat(out, ' ') .. ' | behavior ' .. tostring(U.MouseBehavior) .. ' icon ' .. tostring(U.MouseIconEnabled) .. ' vp ' .. tostring(cam.ViewportSize) .. ' bar ' .. game:GetService('GuiService'):GetGuiInset().Y"""
 END = LP + """local t = os.clock()
-while os.clock() - t < 25 and p:GetAttribute('ActiveState') ~= 'Hub' do task.wait(0.2) end
+while os.clock() - t < 80 and p:GetAttribute('ActiveState') ~= 'Hub' do task.wait(0.2) end
 return 'END state=' .. tostring(p:GetAttribute('ActiveState')) .. ' pets=' .. tostring(p:GetAttribute('PetCount')) .. ' log=' .. tostring(p:GetAttribute('QAPickLog')) .. ' marks=' .. tostring(p:GetAttribute('QARevealMarks'))"""
 
 
 def last(code):
     return (studio.run(code, "Client").strip().splitlines() or [""])[-1]
+
+
+def seed(save):
+    """ProfileManager's Studio seam TestOldSave"""
+    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(save) if save else 'nil'}) return 1", "Edit")
 
 
 def main():
@@ -56,6 +64,8 @@ def main():
         sys.exit("qa/.play_lock is held by another worker: try again later")
     ok = False
     try:
+        if BEFORE:
+            seed(json.dumps({"Landings": BEFORE, "ClaimedMilestones": {str(z): True for z in range(1, 13)}}))  # a section's first landing plays the long film
         studio.call("start_stop_play", {"is_start": True})
         wide = None
         if DEVICE:
@@ -63,7 +73,10 @@ def main():
             print(res)
             wide = int(re.search(r"(\d+), \d+\s*$", res).group(1))
         last(LISTEN)
-        pos = last(WAIT)
+        for _ in range(4):  # the intro flight, then the fall film (27 s)
+            pos = last(WAIT)
+            if pos != "POS none":
+                break
         print(pos, flush=True)
         m = re.search(rf"\b{SLOT}:(-?\d+):(-?\d+)", pos)
         if m:
@@ -76,13 +89,19 @@ def main():
                 {"action": "mouseButtonClick", "mouse_button": "left"}]})[-160:], flush=True)
             end = last(END)
             print(end)
+            film = re.search(r"film=([\d.]+) pick=([\d.]+)", end)
+            print("the fall film:", f"{float(film[2]) - float(film[1]):.2f} s" if film else "no marks", flush=True)
             ok = f"picked{SLOT}" in end and "state=Hub" in end and "state=Hub pets=0" not in end
         con = studio.call("get_console_output", {})
-        print("\n".join(re.sub(r"\S+ \(\d+\) ", "P ", x)[:300] for x in con.splitlines() if re.search(r"rror|attempt|Stack|WakeReveal|rejected", x) and "TeamCreate" not in x and "DataStore" not in x))
+        L = [re.sub(r"\S+ \(\d+\) ", "P ", x)[:300] for x in con.splitlines() if "TeamCreate" not in x and "DataStore" not in x]
+        print("\n".join(x for i, x in enumerate(L) if re.search(r"rror|attempt|Stack|WakeReveal|rejected", " ".join(L[max(i - 1, 0):i + 2]))))  # a trace with its message and its first line
     finally:
         if DEVICE:
             studio.run("pcall(function() game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync() end) return 1", "Client")
         studio.call("start_stop_play", {"is_start": False})
+        if BEFORE:
+            time.sleep(2)
+            seed(None)
         LOCK.rmdir()
     print("PASS" if ok else "FAIL", f"a real click picks cloud {SLOT}")
     sys.exit(0 if ok else 1)

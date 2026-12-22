@@ -1,36 +1,28 @@
 {
  "id": "StormCloud",
- "rarity": "Cutscene",
- "height": 2.25,
- "length": 2.25,
- "width": 3.6,
- "tris": 8212,
  "front": "-Z (Roblox LookVector)",
- "origin": "bottom centre",
- "color0": "sRGB numbers (pre-encoded like voxlib); glow parts white",
- "scale_from_design": 0.5,
- "uv": "StudUV v1",
+ "tris": 4420,
  "parts": [
   {
    "name": "Body",
    "parent": null,
    "kind": "part",
    "pivot_roblox": [
-    -0.0,
-    1.7,
-    -0.315
+    -0.096,
+    1.952,
+    0.0
    ],
    "bbox_center_roblox": [
-    -0.045,
-    2.025,
-    -0.36
+    -0.0966,
+    2.1047,
+    0.1501
    ],
    "bbox_size_roblox": [
-    1.35,
-    0.45,
-    0.99
+    1.97,
+    1.4004,
+    1.7152
    ],
-   "tris": 332,
+   "tris": 770,
    "motion": "puff"
   },
   {
@@ -38,21 +30,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    1.24,
-    1.02,
-    -0.315
+    0.8,
+    1.616,
+    0.0
    ],
    "bbox_center_roblox": [
-    1.395,
-    1.035,
-    -0.36
+    1.0658,
+    1.7633,
+    0.0709
    ],
    "bbox_size_roblox": [
-    0.81,
-    0.81,
-    0.99
+    1.3909,
+    1.3989,
+    1.2835
    ],
-   "tris": 480,
+   "tris": 401,
    "motion": "puff"
   },
   {
@@ -60,21 +52,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    0.72,
-    1.5,
-    -0.315
+    -0.928,
+    1.536,
+    0.0
    ],
    "bbox_center_roblox": [
-    0.99,
-    1.665,
-    -0.36
+    -1.1484,
+    1.6376,
+    0.0802
    ],
    "bbox_size_roblox": [
-    0.9,
-    0.63,
-    0.99
+    1.3754,
+    1.5056,
+    1.334
    ],
-   "tris": 468,
+   "tris": 430,
    "motion": "puff"
   },
   {
@@ -82,21 +74,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.72,
-    1.46,
-    -0.315
+    1.312,
+    0.832,
+    0.0
    ],
    "bbox_center_roblox": [
-    -0.99,
-    1.665,
-    -0.315
+    1.3056,
+    0.8764,
+    0.1028
    ],
    "bbox_size_roblox": [
-    0.9,
-    0.63,
-    0.9
+    1.0409,
+    1.3638,
+    1.1716
    ],
-   "tris": 426,
+   "tris": 338,
    "motion": "puff"
   },
   {
@@ -104,21 +96,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -1.28,
-    1.02,
-    -0.315
+    -1.36,
+    0.784,
+    0.0
    ],
    "bbox_center_roblox": [
-    -1.44,
-    1.035,
-    -0.315
+    -1.3639,
+    0.7715,
+    0.1219
    ],
    "bbox_size_roblox": [
-    0.72,
-    0.81,
-    0.9
+    0.9577,
+    1.1473,
+    1.1586
    ],
-   "tris": 452,
+   "tris": 277,
    "motion": "puff"
   },
   {
@@ -126,21 +118,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    0.64,
-    0.78,
-    -0.315
+    0.912,
+    0.416,
+    0.0
    ],
    "bbox_center_roblox": [
-    0.81,
-    0.585,
-    -0.27
+    1.0125,
+    0.4867,
+    0.1023
    ],
    "bbox_size_roblox": [
-    0.9,
-    0.63,
-    0.99
+    0.9997,
+    0.8122,
+    1.1612
    ],
-   "tris": 404,
+   "tris": 186,
    "motion": "puff"
   },
   {
@@ -148,21 +140,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.64,
-    0.78,
-    -0.315
+    -0.976,
+    0.4,
+    0.0
    ],
    "bbox_center_roblox": [
-    -0.81,
-    0.585,
-    -0.27
+    -1.0739,
+    0.4813,
+    0.0865
    ],
    "bbox_size_roblox": [
-    0.9,
-    0.63,
-    0.99
+    0.9657,
+    0.8137,
+    1.1402
    ],
-   "tris": 446,
+   "tris": 193,
    "motion": "puff"
   },
   {
@@ -170,21 +162,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.0,
-    0.7,
-    -0.315
+    0.32,
+    0.336,
+    0.0
    ],
    "bbox_center_roblox": [
-    -0.0,
-    0.405,
-    -0.315
+    0.2915,
+    0.3973,
+    0.0163
    ],
    "bbox_size_roblox": [
-    0.9,
-    0.45,
-    1.08
+    0.706,
+    0.6688,
+    0.8118
    ],
-   "tris": 350,
+   "tris": 148,
    "motion": "puff"
   },
   {
@@ -192,21 +184,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    0.8,
-    1.28,
-    0.385
+    -0.352,
+    0.336,
+    0.0
    ],
    "bbox_center_roblox": [
-    0.9,
-    1.26,
-    0.495
+    -0.3151,
+    0.3989,
+    0.0144
    ],
    "bbox_size_roblox": [
-    1.26,
-    1.08,
-    1.08
+    0.7426,
+    0.6727,
+    0.8146
    ],
-   "tris": 624,
+   "tris": 149,
    "motion": "puff"
   },
   {
@@ -214,21 +206,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.8,
-    1.28,
-    0.385
+    0.528,
+    1.2,
+    0.72
    ],
    "bbox_center_roblox": [
-    -0.9,
-    1.26,
-    0.495
+    0.8099,
+    1.3269,
+    0.7483
    ],
    "bbox_size_roblox": [
-    1.26,
-    1.08,
-    1.08
+    1.9027,
+    1.9554,
+    1.3087
    ],
-   "tris": 630,
+   "tris": 517,
    "motion": "puff"
   },
   {
@@ -236,21 +228,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.0,
-    1.63,
-    0.435
+    -0.56,
+    1.136,
+    0.704
    ],
    "bbox_center_roblox": [
-    -0.0,
-    1.665,
-    0.63
+    -0.8452,
+    1.2573,
+    0.723
    ],
    "bbox_size_roblox": [
-    1.44,
-    0.99,
-    0.99
+    1.8294,
+    1.7982,
+    1.2569
    ],
-   "tris": 614,
+   "tris": 500,
    "motion": "puff"
   },
   {
@@ -258,21 +250,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.0,
-    0.93,
-    0.31
+    0.496,
+    0.4,
+    -0.336
    ],
    "bbox_center_roblox": [
-    -0.0,
-    0.855,
-    0.495
+    0.5103,
+    0.4149,
+    -0.3683
    ],
    "bbox_size_roblox": [
-    1.26,
-    0.81,
-    0.72
+    0.6154,
+    0.6184,
+    0.5939
    ],
-   "tris": 380,
+   "tris": 89,
    "motion": "puff"
   },
   {
@@ -280,21 +272,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    0.64,
-    0.44,
-    -0.84
+    -0.04,
+    0.336,
+    -0.4
    ],
    "bbox_center_roblox": [
-    0.72,
-    0.45,
-    -0.855
+    -0.0267,
+    0.3831,
+    -0.4325
    ],
    "bbox_size_roblox": [
-    0.9,
-    0.54,
-    0.54
+    0.667,
+    0.5963,
+    0.6323
    ],
-   "tris": 240,
+   "tris": 114,
    "motion": "puff"
   },
   {
@@ -302,43 +294,21 @@
    "parent": "Body",
    "kind": "part",
    "pivot_roblox": [
-    -0.64,
-    0.44,
-    -0.84
+    -0.56,
+    0.384,
+    -0.336
    ],
    "bbox_center_roblox": [
-    -0.72,
-    0.45,
-    -0.855
+    -0.5801,
+    0.4021,
+    -0.4009
    ],
    "bbox_size_roblox": [
-    0.9,
-    0.54,
-    0.54
+    0.5878,
+    0.5947,
+    0.5202
    ],
-   "tris": 236,
-   "motion": "puff"
-  },
-  {
-   "name": "Puff15",
-   "parent": "Body",
-   "kind": "part",
-   "pivot_roblox": [
-    -0.0,
-    0.3,
-    -0.84
-   ],
-   "bbox_center_roblox": [
-    -0.0,
-    0.27,
-    -0.855
-   ],
-   "bbox_size_roblox": [
-    0.9,
-    0.54,
-    0.54
-   ],
-   "tris": 188,
+   "tris": 88,
    "motion": "puff"
   },
   {
@@ -347,21 +317,21 @@
    "kind": "glow",
    "pivot_roblox": [
     -0.0,
-    1.18,
-    -0.665
+    1.168,
+    0.04
    ],
    "bbox_center_roblox": [
     -0.0,
-    1.17,
-    -0.045
+    1.168,
+    0.1481
    ],
    "bbox_size_roblox": [
-    2.7,
-    1.8,
-    0.9
+    1.8152,
+    1.6034,
+    0.6029
    ],
-   "tris": 1942,
-   "motion": "glow",
+   "tris": 220,
+   "motion": "none",
    "glow_color": [
     255,
     255,
@@ -370,35 +340,20 @@
   }
  ],
  "palette": {
-  "edge": [
-   42,
-   12,
-   102
+  "body": [
+   89.6,
+   47.599999999999994,
+   196.0
   ],
-  "wall": [
-   79,
-   33,
-   168
+  "deep": [
+   47.599999999999994,
+   22.4,
+   117.6
   ],
-  "tray": [
-   140,
-   102,
-   230
-  ],
-  "row": [
-   212,
-   191,
-   255
-  ],
-  "track": [
-   53,
-   22,
-   138
-  ],
-  "sky": [
-   120,
-   190,
-   255
+  "top": [
+   118,
+   88,
+   216
   ]
  },
  "rarity_colors": {
@@ -433,32 +388,31 @@
    140
   ]
  },
+ "window": [
+  1.766,
+  1.357
+ ],
  "anchors": {
   "Socket": [
    -0.0,
-   0.37,
-   -0.39
+   0.656,
+   -0.16
   ],
   "Core": [
    -0.0,
-   1.18,
-   -0.665
+   1.168,
+   0.04
   ],
   "Mouth": [
    -0.0,
-   1.18,
-   -1.015
+   1.168,
+   -0.64
   ],
   "Top": [
    -0.0,
-   2.28,
-   -0.115
+   2.64,
+   0.0
   ]
  },
- "window": [
-  2.3,
-  1.64,
-  1.26
- ],
- "note": "Body and Puff2..Puff15 (Puff13-15 are the lips over the hollow's bottom) each carry a Joint at their centre: the swipe moves them out from the cloud's middle and fades them. Core is a glow piece lining the back of the hollow: colour it with the pet's rarity (dim at rest, Neon bright under the hover). Socket: the pet's feet in the hollow; window: its opening in studs (width, height, height seen over the lips)."
+ "note": "Body and Puff2..Puff14 (12-14 lie over the mouth's lower edge) each carry a Joint at their lump's middle: the clear moves them out from the cloud's middle and fades them. Core: the bowl at the back of the hollow, coloured by the game. Socket: the pet's feet in the hollow; window: its opening in studs (width, height)."
 }

@@ -10,8 +10,13 @@ ReplicatedStorage.Assets.Cutscene.<Name>:
              its puffs, the Core glow (white until the game colours it), attribute "Cloud" (palette, anchors, window)
   CrashSite  the island; attribute "Dressing" (dressing table per section, roles, marble, note), section 1 applied,
              Root at the ground under the pile so Model:PivotTo(the set CFrame) places it
+  StormMonster the after-fall villain (owner's v7, 2026-12-21; tools/art/storm_monster.py): Smile hidden, anchors
+             (Core, Face, Mouth, Top, FistL, FistR) on Root, attribute "Monster" (palette, anchors, mouth, note)
+  StormGiant, StormHand, FilmClouds   the fall film's big pieces (2026-12-21; tools/art/storm_film.py): the monster in
+             round puffs, its open hand with finger joints, and the canyon's clouds (every piece with its own origin at
+             the model's). Their meshes keep full detail at any distance (RenderFidelity Precise)
 
-  python tools/cutscene_swap.py [Aeolus WindJar StormCloud CrashSite]   (none = all)   --no-upload reuses the last logged asset id,
+  python tools/cutscene_swap.py [Aeolus WindJar StormCloud CrashSite StormMonster ...]   (none = all)   --no-upload reuses the last logged asset id,
                                                              --upload-only uploads and logs without touching Studio
 
 Same contract as the pets (tools/stud_pets_swap.py): an invisible 1x1x1 Root (PrimaryPart), one anchored MeshPart per
@@ -25,7 +30,8 @@ import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "Cutscene"
-ORDER = ["Aeolus", "WindJar", "WindJarShards", "StormCloud", "CrashSite"]   # the shards go into WindJar, so after it
+FILM = ["StormGiant", "StormHand", "FilmClouds"]
+ORDER = ["Aeolus", "WindJar", "WindJarShards", "StormCloud", "CrashSite", "StormMonster"] + FILM   # the shards go into WindJar, so after it
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")
@@ -66,6 +72,7 @@ for _, p in info.parts do
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
 	part.CastShadow = p.kind == "part"
+	if info.precise then part.RenderFidelity = Enum.RenderFidelity.Precise end
 	part.Material = Enum.Material.SmoothPlastic
 	part.Color = Color3.new(1, 1, 1)
 	part.TextureID = ""
@@ -164,7 +171,7 @@ def last_id(glb):
 
 def spec(name, info):
     """what STAGE needs from a model's JSON"""
-    s = {"name": name, "parts": info["parts"], "hidden": info.get("hidden", []), "anchors": info.get("anchors", {})}
+    s = {"name": name, "parts": info["parts"], "hidden": info.get("hidden", []), "anchors": info.get("anchors", {}), "precise": name in FILM}
     if name == "Aeolus":
         s["attrs"] = {"Poses": json.dumps(info["poses"])}
     elif name == "WindJar":
@@ -173,6 +180,8 @@ def spec(name, info):
                                                               "note")})}
     elif name == "StormCloud":
         s["attrs"] = {"Cloud": json.dumps({k: info[k] for k in ("palette", "rarity_colors", "anchors", "window", "note")})}
+    elif name == "StormMonster":
+        s["attrs"] = {"Monster": json.dumps({k: info[k] for k in ("palette", "anchors", "mouth", "note")})}
     elif name == "WindJarShards":
         s["into"] = "WindJar"
     elif name == "CrashSite":

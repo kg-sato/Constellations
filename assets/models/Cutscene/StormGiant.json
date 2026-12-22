@@ -1,0 +1,392 @@
+{
+ "id": "StormGiant",
+ "front": "-Z (Roblox LookVector)",
+ "tris": 11448,
+ "parts": [
+  {
+   "name": "Body",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    6.75,
+    -0.225
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    6.7961,
+    0.2198
+   ],
+   "bbox_size_roblox": [
+    15.9936,
+    13.6377,
+    9.8496
+   ],
+   "tris": 1675,
+   "motion": "bob"
+  },
+  {
+   "name": "Billows",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    6.75,
+    -0.225
+   ],
+   "bbox_center_roblox": [
+    -0.0719,
+    6.912,
+    0.5926
+   ],
+   "bbox_size_roblox": [
+    16.5285,
+    13.5646,
+    9.7389
+   ],
+   "tris": 2610,
+   "motion": "bob"
+  },
+  {
+   "name": "Horns",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    11.55,
+    -0.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    14.0713,
+    -0.705
+   ],
+   "bbox_size_roblox": [
+    12.7415,
+    5.6545,
+    0.88
+   ],
+   "tris": 288,
+   "motion": "none",
+   "glow_color": [
+    255,
+    220,
+    40
+   ]
+  },
+  {
+   "name": "EyeInk",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    7.87,
+    -4.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    8.183,
+    -4.577
+   ],
+   "bbox_size_roblox": [
+    8.5791,
+    2.7633,
+    0.48
+   ],
+   "tris": 200,
+   "motion": "none"
+  },
+  {
+   "name": "Eyes",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    7.87,
+    -4.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    8.1432,
+    -4.705
+   ],
+   "bbox_size_roblox": [
+    7.99,
+    2.3,
+    0.64
+   ],
+   "tris": 200,
+   "motion": "none",
+   "glow_color": [
+    255,
+    214,
+    40
+   ]
+  },
+  {
+   "name": "Pupils",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    7.87,
+    -4.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    7.742,
+    -4.801
+   ],
+   "bbox_size_roblox": [
+    4.7892,
+    1.3232,
+    0.8
+   ],
+   "tris": 1112,
+   "motion": "none",
+   "glow_color": [
+    226,
+    24,
+    24
+   ]
+  },
+  {
+   "name": "MouthInk",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    5.79,
+    -4.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.3169,
+    -4.625
+   ],
+   "bbox_size_roblox": [
+    7.2867,
+    3.5248,
+    0.64
+   ],
+   "tris": 116,
+   "motion": "none"
+  },
+  {
+   "name": "MouthIn",
+   "parent": "Body",
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    5.79,
+    -4.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.2855,
+    -4.769
+   ],
+   "bbox_size_roblox": [
+    5.0325,
+    2.209,
+    0.48
+   ],
+   "tris": 88,
+   "motion": "none",
+   "glow_color": [
+    120,
+    40,
+    230
+   ]
+  },
+  {
+   "name": "TeethTop",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    5.79,
+    -4.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    5.1602,
+    -4.993
+   ],
+   "bbox_size_roblox": [
+    6.9974,
+    1.7556,
+    0.48
+   ],
+   "tris": 392,
+   "motion": "teeth"
+  },
+  {
+   "name": "Jaw",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    3.07,
+    -4.865
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    3.6427,
+    -4.993
+   ],
+   "bbox_size_roblox": [
+    4.8408,
+    1.4653,
+    0.48
+   ],
+   "tris": 280,
+   "motion": "jaw"
+  },
+  {
+   "name": "Smile",
+   "parent": "Body",
+   "kind": "face",
+   "pivot_roblox": [
+    -0.0,
+    5.79,
+    -4.705
+   ],
+   "bbox_center_roblox": [
+    -0.0,
+    4.958,
+    -4.705
+   ],
+   "bbox_size_roblox": [
+    5.8583,
+    0.8361,
+    0.64
+   ],
+   "tris": 420,
+   "motion": "none"
+  },
+  {
+   "name": "ArmL",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    -5.6,
+    4.67,
+    -0.705
+   ],
+   "bbox_center_roblox": [
+    -7.256,
+    6.446,
+    -1.281
+   ],
+   "bbox_size_roblox": [
+    5.392,
+    5.632,
+    3.392
+   ],
+   "tris": 1148,
+   "motion": "arm"
+  },
+  {
+   "name": "FistL",
+   "parent": "ArmL",
+   "kind": "part",
+   "pivot_roblox": [
+    -9.76,
+    9.79,
+    -2.305
+   ],
+   "bbox_center_roblox": [
+    -9.792,
+    9.87,
+    -2.305
+   ],
+   "bbox_size_roblox": [
+    4.416,
+    4.64,
+    3.2
+   ],
+   "tris": 877,
+   "motion": "fist"
+  },
+  {
+   "name": "ArmR",
+   "parent": "Body",
+   "kind": "part",
+   "pivot_roblox": [
+    5.6,
+    4.67,
+    -0.705
+   ],
+   "bbox_center_roblox": [
+    7.256,
+    6.446,
+    -1.281
+   ],
+   "bbox_size_roblox": [
+    5.392,
+    5.632,
+    3.392
+   ],
+   "tris": 1161,
+   "motion": "arm"
+  },
+  {
+   "name": "FistR",
+   "parent": "ArmR",
+   "kind": "part",
+   "pivot_roblox": [
+    9.76,
+    9.79,
+    -2.305
+   ],
+   "bbox_center_roblox": [
+    9.792,
+    9.87,
+    -2.305
+   ],
+   "bbox_size_roblox": [
+    4.416,
+    4.64,
+    3.2
+   ],
+   "tris": 881,
+   "motion": "fist"
+  }
+ ],
+ "hidden": [
+  "Smile"
+ ],
+ "anchors": {
+  "Core": [
+   -0.0,
+   6.75,
+   -0.225
+  ],
+  "Face": [
+   -0.0,
+   7.87,
+   -5.025
+  ],
+  "Mouth": [
+   -0.0,
+   4.51,
+   -5.185
+  ],
+  "Top": [
+   -0.0,
+   13.63,
+   -0.225
+  ],
+  "FistL": [
+   -9.76,
+   9.79,
+   -2.305
+  ],
+  "FistR": [
+   9.76,
+   9.79,
+   -2.305
+  ]
+ }
+}

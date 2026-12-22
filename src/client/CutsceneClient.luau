@@ -26,6 +26,7 @@ local TweenService = game:GetService("TweenService")
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig", 10) :: ModuleScript) :: any
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
 local BodyPose = require(FlightFolder:WaitForChild("BodyPose", 10) :: ModuleScript) :: any
@@ -55,6 +56,7 @@ do
 end
 
 local WakeSets = require((PetsFolder :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
+local FallStage = require((PetsFolder :: Instance):WaitForChild("FallStage", 10) :: ModuleScript) :: any
 local WakeReveal = require((PetsFolder :: Instance):WaitForChild("WakeReveal", 10) :: ModuleScript) :: any
 local RescueUI = require((script.Parent :: Instance):WaitForChild("UI"):WaitForChild("RescueUI", 10) :: ModuleScript) :: any
 -- Day 20 (Fly & Save Pets): the rescue offers' results by run id (PetDropReveal { Phase = "Result" }), for WakeReveal
@@ -80,7 +82,7 @@ local SUMMARY_ORBIT = 0.02
 local HUB_WAIT = 3
 -- moonlit ambients for the Mythic and Secret falls (Exposure never drops more than 0.35: Day 2 brief, never -1.2)
 local MOONLIT, MOONLIT_OUT = Color3.fromRGB(150, 140, 200), Color3.fromRGB(180, 170, 230)
-local MILESTONE_SECONDS = 2.5
+local MILESTONE_SECONDS = ZonesConfig.CARD_SECONDS
 -- Day 4 reveal lengths (PetsConfig.Rarities[r].RevealSeconds and FlightServer.revealSeconds follow these; measure with
 -- tools/reveal_time.py). Ladder: settle, then one rung per rarity rank (gap grows a little per rung), the next gem's
 -- flicker, the lock. Hero hold per rank: how long the caught pet is shown before the summary.
@@ -900,7 +902,7 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 	table.clear(rescueResults) -- this run's result comes after its offer, which comes after this
 	local W = WakeReveal.New({
 		state = State, pvc = pvc, stage = RevealStage, camera = cam, fc = flightModule(), ui = uiCall, direct = direct == true, reduced = reduced,
-		from = landingCF.Position, spot = WorldConfig.WakeSpot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
+		from = landingCF.Position, spot = WakeSets.Spot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
 		hold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealHold")) or 0 else 0, -- for captures
 		wait = function(seconds: number, stop: any?): boolean
 			return sleep(token, seconds, stop)
@@ -2165,13 +2167,23 @@ end
 
 function M.Start(_c: any)
 	if RunService:IsStudio() then
-		WakeSets.QA(localPlayer(), WorldConfig.WakeSpot)
+		WakeSets.QA(localPlayer())
 	end
+	-- the fall film's set: its skies load during the flight, the section's crash plain is built while the player stalls
+	local zone = 1
+	State.Signals.ZoneEntered:Connect(function(id: number)
+		zone = id
+	end)
 	-- Beat 0 (stamina 0): the letterbox bars slide in with the stall, before the reveal payload arrives; a run that ends
 	-- without a reveal takes them back out (DynamicHUD fades the flight gauges on the same change)
 	State.Signals.FlightStateChanged:Connect(function(new: string)
-		if new == "Diving" then
+		if new == "Flying" then
+			FallStage.Prepare()
+		elseif new == "Diving" then
 			uiCall("SetBars", true)
+			if styleOf() == "Wake" then
+				WakeSets.Prepare(zone)
+			end
 		elseif new == "Hub" then
 			uiCall("SetBars", false)
 			GuiService.TouchControlsEnabled = true -- never leave a phone without controls in the hub

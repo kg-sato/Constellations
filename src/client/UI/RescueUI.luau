@@ -3,13 +3,11 @@
 -- qa/canvas/10-motion-storyboards/v2-05 to v2-09, and 2026-12-20 for the storm clouds, v3-01 to v3-11): the screen text
 -- of the rescue, one fact per beat, on ScreenGui "RescueUI" (DisplayOrder 52, over RevealUI). Scale-only, as UIValidate
 -- wants it.
---   Caption(text?)             the beat's one caption (v3): a slab-purple ribbon at the top centre, white text with an
---                              Edge outline, tilted a little; it pops in, and Caption(nil) slides it up and fades it.
---                              Shown on every landing (owner, 2026-12-20). It took the place of the pick's title and
---                              the UNCORK! button (one tap picks, the swipe is the action).
---   Fact(kind, ...)            the reveal's facts, top right of the two-shot: "name" (pet, rarity) the name and its tier
---                              chip; "odds" (n, seconds, onTick) the "1 in N" counting up, then its slam; "size" (word)
---                              the size chip. HideFacts().
+--   Caption(text?)             the pick's one line (storyboard v4-01, 2026-12-21): "Pick a Pet!" in the board's title
+--                              look (Tap Simulator's), 0.62 across and 0.2 down, popped in; Caption(nil) fades it
+--   Fact(kind, ...)            the reveal's facts (v4-02 / v4-03), 0.75 across: "name" (pet, rarity, colour) the name
+--                              and its rarity under it; "odds" (n, seconds, onTick) "1 in N" counting up, then its
+--                              slam. HideFacts().
 --   Run(kind, ...)             the greeting's facts at the left: "money" (amount), "distance" (metres), "best"
 --   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! by the raised hand, then a
 --                              small gold pill top right until the call-back window ends
@@ -24,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath") :: ModuleScript) :: any
+local TierScene = require((script.Parent :: Instance):WaitForChild("TierScene") :: ModuleScript) :: any
 
 local M = {}
 
@@ -98,7 +97,7 @@ end
 -- a label with a two-colour gradient fill and a thick dark outline
 local function bigText(parent: Instance, o: any): TextLabel
 	local l = UITheme.label(parent, { Name = o.Name, Text = o.Text, Size = o.Size, Position = o.Position, ZIndex = o.ZIndex or 4, Stroke = o.Stroke or 0.14,
-		Anchor = o.Anchor, AnchorReason = o.AnchorReason, XAlign = o.XAlign })
+		Anchor = o.Anchor, AnchorReason = o.AnchorReason, XAlign = o.XAlign, Caps = o.Caps })
 	local s = l:FindFirstChildOfClass("UIStroke")
 	if s then
 		s.Color = INK
@@ -125,12 +124,23 @@ end
 
 -- the caption ---------------------------------------------------------------------------------------------------------------
 
-local SLAB = UITheme.Looks.slab
+-- the board's title look (v4-01 Pick, Tap Simulator's title): heavy words with a dark outline, a two-colour fill and a
+-- soft glow behind; `at` = its middle, `h` = its height (of the screen's), aspect from its letters
+local function title(name: string, text: string, at: Vector2, h: number, pair: { Color3 }, glowColor: Color3): Frame
+	local holder = UITheme.frame(screen(), { Name = name, Transparency = 1, Size = UDim2.fromScale(0.96, h), Position = UDim2.fromScale(at.X, at.Y), ZIndex = 3 })
+	UITheme.aspect(holder, math.max(1.5, 0.5 * #text + 0.3))
+	glow(holder, glowColor, 0.55, 1.2)
+	bigText(holder, { Name = "Text", Text = text, Size = UDim2.fromScale(1, 1), Pair = pair, ZIndex = 5, Stroke = 0.16, Caps = true })
+	return holder
+end
+
+-- the one line of the pick (v4-01, owner 2026-12-21: no text that explains what is on screen): "Pick a Pet!" at 0.62
+-- across and 0.2 down, sky-blue words, popped in over 0.24 s with a back ease. Caption(nil) fades it. They stand on a pill
+-- with the storm itself moving in it (the Epic tier's world; no flat faces: owner, 2026-12-22).
 function M.Caption(text: string?)
 	local old = el.Caption
 	el.Caption = nil
-	-- one caption on screen whoever asks (2026-12-20: a ribbon left behind would be a second one): any other that is not
-	-- leaving goes
+	-- one caption on screen whoever asks: any other that is not leaving goes
 	if gui and gui.Parent then
 		for _, c in gui:GetChildren() do
 			if c.Name == "Caption" and c ~= old and not c:GetAttribute("Leaving") then
@@ -138,14 +148,26 @@ function M.Caption(text: string?)
 			end
 		end
 	end
-	if old and typeof(old) == "Instance" then -- the last one slides up and fades (it never shares a beat with the next)
-		local og = old :: CanvasGroup
+	if old and typeof(old) == "Instance" then
+		local og = old :: GuiObject
 		og:SetAttribute("Leaving", true)
 		if calm() then
 			og:Destroy()
 		else
-			tween(og, 0.25, { GroupTransparency = 1, Position = UDim2.fromScale(0.5, 0.15) })
-			task.delay(0.26, function()
+			for _, d in og:GetDescendants() do
+				if d:IsA("TextLabel") then
+					tween(d, 0.2, { TextTransparency = 1 })
+				elseif d:IsA("UIStroke") then
+					tween(d, 0.2, { Transparency = 1 })
+				elseif d:IsA("ImageLabel") then
+					tween(d, 0.2, { ImageTransparency = 1 })
+				elseif d:IsA("CanvasGroup") then
+					tween(d, 0.2, { GroupTransparency = 1 })
+				elseif d:IsA("Frame") then
+					tween(d, 0.2, { BackgroundTransparency = 1 })
+				end
+			end
+			task.delay(0.21, function()
 				og:Destroy()
 			end)
 		end
@@ -153,39 +175,19 @@ function M.Caption(text: string?)
 	if not text then
 		return
 	end
-	local g = screen()
-	-- the ribbon is as long as its words: about 0.56 of the text size a letter, 1.4 of it for the ends (the board's sum)
-	local ratio = (0.56 * #text + 1.4) / 1.68
-	local holder = Instance.new("CanvasGroup")
-	holder.Name = "Caption"
-	holder.BackgroundTransparency = 1
-	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.2)
-	holder.Size = UDim2.fromScale(0.92, 0.1)
-	holder.ZIndex = 3
-	holder.Rotation = -1.2
-	holder.Parent = g
-	UITheme.aspect(holder, ratio)
-	local shadow = UITheme.frame(holder, { Name = "Shadow", Color = SLAB.Edge, Size = UDim2.fromScale(0.985, 0.86), Position = UDim2.fromScale(0.5, 0.56), ZIndex = 3 })
-	UITheme.corner(shadow, 0.3)
-	local ribbon = UITheme.frame(holder, { Name = "Ribbon", Size = UDim2.fromScale(0.985, 0.86), Position = UDim2.fromScale(0.5, 0.45), ZIndex = 4 })
-	UITheme.gradient(ribbon, { SLAB.Box[1], SLAB.Panel }, 90)
-	UITheme.corner(ribbon, 0.3)
-	UITheme.stroke(ribbon, 0.05, SLAB.Edge, Enum.ApplyStrokeMode.Border)
-	local shine = UITheme.frame(ribbon, { Name = "Shine", Color = SLAB.Row[3], Transparency = 0.55, Size = UDim2.fromScale(1 - 0.7 / (0.56 * #text + 1.4), 0.19), Position = UDim2.fromScale(0.5, 0.2), ZIndex = 5 })
-	UITheme.corner(shine, 0.5)
-	local l = UITheme.label(ribbon, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - 1.2 / (0.56 * #text + 1.4), 0.64), Position = UDim2.fromScale(0.5, 0.53), ZIndex = 6, Stroke = 0.14 })
-	local st = l:FindFirstChildOfClass("UIStroke")
-	if st then
-		st.Color = SLAB.Edge
+	local holder = title("Caption", text, Vector2.new(0.62, 0.2), 0.12, { WHITE, RGB(159, 227, 255) }, RGB(143, 233, 255))
+	local pill = UITheme.pill(holder, { Name = "Body", Kind = "Purple", Size = UDim2.fromScale(0.8, 1.05), ZIndex = 4 })
+	local storm = TierScene.Mount(pill, "Epic", { Group = true, Corner = 0.5, Level = 1, ZIndex = 4, Scale = 0.38, Focus = Vector2.new(0.5, 0.5) }) -- 0.38: the whole storm fits so flat a frame, not a slice of its tornado
+	storm.Frame.GroupColor3 = RGB(158, 150, 205) -- darker than the tier's own, so the words stay the brightest thing on it
+	if not calm() then
+		UITheme.pop(holder, 0.3, 0.24)
 	end
-	slam(holder, 0.6, 0.3)
 	el.Caption = holder
 end
 
--- the reveal's facts --------------------------------------------------------------------------------------------------------
+-- the reveal's facts (v4-02 / v4-03 Name and Odds): to the right of the pet, 0.75 across, one under the other ---------------
 
-local FACT_X = 0.76
+local FACT_X = 0.75
 local function factsBox(): Frame
 	local f = el.Facts
 	if f and f.Parent then
@@ -196,35 +198,51 @@ local function factsBox(): Frame
 	return f
 end
 
--- name: the pet's name in its rarity's gradient over its tier chip
+-- "name" (pet, rarity, colour): the name at 0.42 down, 0.1 of the height, white with a glow of its rarity's colour,
+-- popped in over 0.21 s; its rarity under it (0.55, 0.075; gold for a Legendary, else white) fades in 0.28 s later.
+-- "odds" (n, seconds, onTick): "1 in N" at 0.68 (0.08) counts up over `seconds` and slams.
 function M.Fact(kind: string, a: any?, b: any?, c: any?)
 	local box = factsBox()
-	local touch = phone()
-	local w = if touch then 0.34 else 0.27
 	if kind == "name" then
 		local name, rarity, color = tostring(a), tostring(b or "Common"), (c or WHITE) :: Color3
-		local holder = UITheme.frame(box, { Name = "Name", Transparency = 1, Size = UDim2.fromScale(w, 0.085), Position = UDim2.fromScale(FACT_X, 0.24), ZIndex = 4 })
-		UITheme.aspect(holder, 5)
-		glow(holder, color, 0.6, 1.2)
-		bigText(holder, { Name = "Text", Text = name, Size = UDim2.fromScale(1, 1), Pair = { WHITE:Lerp(color, 0.25), color }, ZIndex = 6, Stroke = 0.14 })
-		slam(holder, 1.8, 0.32)
-		local word = string.upper(rarity)
-		local chip = UITheme.pill(box, { Name = "Tier", Color = color, Text = word, Size = UDim2.fromScale(w * 0.5, 0.05), Position = UDim2.fromScale(FACT_X, 0.335), ZIndex = 4, TextStroke = 0.12 })
-		UITheme.gradient(chip, { WHITE:Lerp(color, 0.55), color }, 90)
-		-- as wide as its word at the 12 px floor, the Size's width the cap (2026-12-20: on phone 20:9 the 4.4 chip held
-		-- 7 letters at 12 px and LEGENDARY wrapped to "LEGENDA")
-		UITheme.aspect(chip, math.max(4.4, 0.68 * #word + 0.4))
-		chip.Visible = false
-		task.delay(0.12, function()
-			if chip.Parent then
-				chip.Visible = true
-				slam(chip, 1.6, 0.28)
+		local n = title("Name", name, Vector2.new(FACT_X, 0.42), 0.1, { WHITE, RGB(223, 232, 246) }, color)
+		n.Parent = box
+		n.Size = UDim2.fromScale(0.46, 0.1)
+		if not calm() then
+			UITheme.pop(n, 0.3, 0.21)
+		end
+		local gold = rarity == "Legendary"
+		local r = title("Rarity", rarity, Vector2.new(FACT_X, 0.55), 0.075, if gold then { RGB(255, 240, 138), RGB(255, 178, 31) } else { WHITE, RGB(223, 232, 246) }, color)
+		r.Parent = box
+		r.Size = UDim2.fromScale(0.4, 0.075)
+		local parts: { Instance } = r:GetDescendants()
+		local function alpha(k: number)
+			for _, d in parts do
+				if d:IsA("TextLabel") then
+					d.TextTransparency = 1 - k
+				elseif d:IsA("UIStroke") then
+					d.Transparency = 1 - k
+				elseif d:IsA("ImageLabel") then
+					d.ImageTransparency = 1 - 0.45 * k
+				end
+			end
+		end
+		if calm() then
+			return
+		end
+		alpha(0)
+		task.delay(0.28, function()
+			if r.Parent then
+				UITheme.animate(r, 0.14, alpha)
 			end
 		end)
 	elseif kind == "odds" then
-		local n, seconds, onTick = tonumber(a) or 1, tonumber(b) or 0.4, c
-		local l = bigText(box, { Name = "Odds", Text = "1 in 1", Size = UDim2.fromScale(w, 0.075), Position = UDim2.fromScale(FACT_X, 0.455), Pair = "White", ZIndex = 5, Stroke = 0.14 })
-		UITheme.aspect(l, 5)
+		local n, seconds, onTick = tonumber(a) or 1, tonumber(b) or 0.48, c
+		local o = title("Odds", "1 in 1", Vector2.new(FACT_X, 0.68), 0.08, { WHITE, RGB(223, 232, 246) }, WHITE)
+		o.Parent = box
+		o.Size = UDim2.fromScale(0.36, 0.08)
+		UITheme.aspect(o, math.max(1.5, 0.5 * #("1 in " .. LuckMath.FormatOneIn(n)) + 0.3))
+		local l = o:FindFirstChild("Text") :: TextLabel
 		local digits = math.max(1, math.log10(math.max(n, 1)))
 		local lastK = 0
 		if calm() or seconds <= 0 then
@@ -232,7 +250,7 @@ function M.Fact(kind: string, a: any?, b: any?, c: any?)
 			return
 		end
 		UITheme.animate(l, seconds, function(u: number)
-			-- a log curve, as the old odds climb: creeping first, racing at the end; a tick on each power of ten
+			-- creeping first, racing at the end (the board's u^1.6); a tick on each power of ten
 			local v = n ^ (u ^ 1.6)
 			l.Text = "1 in " .. LuckMath.FormatOneIn(if u >= 1 then n else v)
 			local k = math.floor(math.log10(math.max(v, 1)))
@@ -240,32 +258,10 @@ function M.Fact(kind: string, a: any?, b: any?, c: any?)
 				lastK = k;
 				(onTick :: any)(k)
 			end
-			if u >= 1 then
-				slam(l, 1.5, 0.25)
+			if u >= 1 then -- the slam: 1.4 and back over the next 0.24 s
+				UITheme.pop(o, 1.4, 0.24)
 			end
 		end)
-	elseif kind == "size" then
-		local word = tostring(a or "Normal")
-		local chip = UITheme.frame(box, { Name = "Size", Transparency = 1, Size = UDim2.fromScale(w * 0.62, 0.055), Position = UDim2.fromScale(FACT_X - 0.13 + 1, 0.58), ZIndex = 4 })
-		UITheme.aspect(chip, 4.2)
-		local pill = UITheme.pill(chip, { Name = "Pill", Kind = "Navy", Text = word, Size = UDim2.fromScale(1, 1), ZIndex = 4, TextStroke = 0.1,
-			LabelSize = UDim2.fromScale(0.62, 0.72) })
-		local lbl = pill:FindFirstChild("Label") :: TextLabel?
-		if lbl then
-			lbl.Position = UDim2.fromScale(0.6, 0.5)
-		end
-		-- a ruler: a bar with three marks
-		local ruler = UITheme.frame(pill, { Name = "Ruler", Color = RGB(255, 214, 90), Size = UDim2.fromScale(0.24, 0.3), Position = UDim2.fromScale(0.17, 0.55), ZIndex = 7 })
-		UITheme.corner(ruler, 0.2)
-		UITheme.stroke(ruler, 0.12, INK, Enum.ApplyStrokeMode.Border)
-		for i = 1, 3 do
-			UITheme.frame(ruler, { Name = "Mark" .. i, Color = INK, Size = UDim2.fromScale(0.07, if i == 2 then 0.7 else 0.45), Position = UDim2.fromScale(i * 0.25, 0.2), Anchor = Vector2.new(0.5, 0), AnchorReason = "marks hang from the ruler's top edge", ZIndex = 8 })
-		end
-		if calm() then
-			chip.Position = UDim2.fromScale(FACT_X - 0.13, 0.58)
-		else
-			tween(chip, 0.3, { Position = UDim2.fromScale(FACT_X - 0.13, 0.58) }, Enum.EasingStyle.Back)
-		end
 	end
 end
 

@@ -543,14 +543,6 @@ local function land(player: Player, run: Run, claimedS: number)
 	call("AnalyticsManager", "LogCustom", player, "FlightDistance", math.floor(finalS))
 	setState(player, "Landing")
 
-	if PetsConfig.RevealStyle == "Wake" then -- the player wakes up far away: have that place streamed in by then
-		local spot = WorldConfig.WakeSpot(tonumber(player:GetAttribute("AssignedPlotIndex")) or 1).Position
-		task.spawn(function()
-			pcall(function()
-				player:RequestStreamAroundAsync(spot, 3)
-			end)
-		end)
-	end
 	if remoteReveal and player.Parent == Players then
 		remoteReveal:FireClient(player, finalS, zoneId, rolled, newIds, if type(breakthrough) == "table" then breakthrough else nil, {
 			Stardust = totalStardust,
