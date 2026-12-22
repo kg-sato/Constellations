@@ -206,7 +206,7 @@ With `PetsConfig.RescueOffer` on, steps 6 and 7 change as section 13 says: the l
 RevealUI.Mount(playerGui)                       -- ScreenGui "RevealUI" once
 RevealUI.ShowPet(rolledPet, i, n)               -- rarity banner, name, size/mutation tags, NEW! badge, pop-in
 RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds) -- +Stardust / +Wing Power, BREAKTHROUGH banner, "Tap to continue"
-RevealUI.SetSkipVisible(visible)                -- SKIP pill (only when every pet is already in the index)
+RevealUI.SetSkipVisible(visible)                -- the "Tap anywhere to skip" sign in the bottom letterbox bar (only when every pet is already in the index)
 RevealUI.Hide()
 RevealUI.SkipPressed      -- Signal()
 RevealUI.ContinuePressed  -- Signal() (tap/click/ButtonA anywhere once the summary shows)
