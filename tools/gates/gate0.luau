@@ -594,6 +594,11 @@ local okAll, err = pcall(function()
 	end
 	check("workshop: effects unlock at 3/9/18/27/36 total levels, all 5 at 36", table.concat(at, "/") == "3/9/18/27/36"
 		and #Workshop.Unlocked(2) == 0 and #Workshop.Unlocked(35) == 4 and #Workshop.Unlocked(36) == 5)
+	local function look(size, speed, glide, tier)
+		return Workshop.Stage({ WingSize = size, TopSpeed = speed, Glide = glide }, tier, WorldConfig.Train.Stages)
+	end
+	check("workshop: the pen's Workshop grows at the 18th and the 36th level, each stat counted to the wing's cap", look(0, 0, 0, 1) == 1 and look(6, 6, 5, 6) == 1
+		and look(6, 6, 6, 6) == 2 and look(6, 6, 6, 5) == 1 and look(12, 12, 11, 12) == 2 and look(12, 12, 12, 12) == 3)
 	-- Wing Power is a currency: ProfileManager runs from its Source like PetGachaServer above, hands back its load repair
 	-- (reconcile + sanitize) for this check, and reads a test save through GetData
 	local pmSrc, swaps = SSS.Core.ProfileManager.Source:gsub("\nreturn ProfileManager%s*$", "\nreturn ProfileManager, reconcile, sanitize\n")

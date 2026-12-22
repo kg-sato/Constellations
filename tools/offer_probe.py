@@ -109,15 +109,15 @@ end)
 return 'listening'"""
 TRAIN_REPLY = ("local r = game:GetService('ReplicatedStorage').Remotes local got = 'none' local c = r.HubActionResult.OnClientEvent:Connect(function(a, ok) "
                "if a == 'Train' then got = tostring(ok) end end) r.HubAction:FireServer('Train', { On = true }) task.wait(1) c:Disconnect() return got")
-# the Workshop window's UPGRADE button of a stat once the stat has __N__ levels and no beat has played for 0.6 s (a buy's beat
+# the Workshop window's UPGRADE button of a stat once the stat has __N__ levels and no film has played for 0.6 s (a buy's film
 # starts a moment after its level, closes the window and opens it again), as a path under PlayerGui; and the levels
 UPGRADE = LP + """
 local k, t, path, since = ({ WingSize = 1, TopSpeed = 2, Glide = 3 }).__STAT__, os.clock(), '?', nil
 local function levels() return string.split(tostring(p:GetAttribute('Workshop') or '0,0,0'), ',') end
-while os.clock() - t < 8 do
+while os.clock() - t < 12 do
 	local c = p.PlayerGui.Screens:FindFirstChild('Card__STAT__', true)
 	local b = c and c:FindFirstChild('Upgrade', true)
-	if b and tonumber(levels()[k]) >= __N__ and (p:GetAttribute('CineState') or '') == '' and p:GetAttribute('UIModalOpen') == true then
+	if b and tonumber(levels()[k]) >= __N__ and p:GetAttribute('FilmName') == nil and p:GetAttribute('UIModalOpen') == true then
 		since = since or os.clock()
 		if os.clock() - since >= 0.6 then
 			path = string.match(b:GetFullName(), 'PlayerGui%.(.*)')
@@ -188,7 +188,8 @@ def click(path):
 
 def buy_to(want):
     """real purchases, by real input: E at the pad opens the Workshop, then a click on a card's UPGRADE buys each level
-    until the stats have `want`; returns (clicks, levels bought, the levels)"""
+    until the stats have `want`, its film four times as fast; returns (clicks, levels bought, the levels)"""
+    attr("QAFilmSpeed", 4)
     park(*info["front"], face=info["pads"][0])
     time.sleep(1.2)
     studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "E"}]})
@@ -208,6 +209,7 @@ def buy_to(want):
             clicks, n = clicks + 1, lv[k] + 1
     attr("QAOpenScreen", "'Workshop'")  # closes it
     attr("QAOpenScreen", "''")
+    attr("QAFilmSpeed", "nil")
     time.sleep(1.2)
     return clicks, sum(lv) - sum(first), lv
 
@@ -311,7 +313,7 @@ try:
     out("game:GetService('ServerStorage'):SetAttribute('TestWing', '2:500:99999999') return 1", "Server")
     time.sleep(2.5)
     c = out(CARD)
-    check("offer for the next wing", c.endswith("New Wings! | You Can Now Buy | Thunderbolt Wings"), c[-80:])
+    check("offer for the next wing", c.endswith("New Wings! | Thunderbolt Wings"), c[-80:])
     hit = click("HUD.OfferCard.Body.Teleport")
     time.sleep(2)
     check("a real click on TELEPORT lands at the shop", flat(at(out(LP + POS)), info["shop"]) < 3, f"{out(LP + POS)[-20:]} | {hit[-160:]}")
@@ -333,7 +335,7 @@ try:
     attr("QAOffer", "'Train'")
     time.sleep(1)
     c = out(CARD)
-    check("train offer", bool(re.search(r"Train Your Wings! \| Train At Your Pen For \| \+[\d.]+ Power/S$", c)), c[-80:])
+    check("train offer", bool(re.search(r"Train Your Wings! \| \+[\d.]+ Power/s$", c)), c[-80:])
     check("the TRAIN tile shows the own Workshop's first look and its pad, no hidden look", *tile_is("Workshop"))
     hit = click("HUD.OfferCard.Body.Teleport")
     attr("QAOffer", "nil")

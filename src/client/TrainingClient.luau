@@ -35,6 +35,7 @@ local TrainingUI = require(UI:WaitForChild("TrainingUI"))
 local Impact = require(UI:WaitForChild("Impact"))
 local FXKit = require(script.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local BodyPose = require(script.Parent:WaitForChild("Flight"):WaitForChild("BodyPose"))
+local BarPose = require(script.Parent:WaitForChild("Flight"):WaitForChild("BarPose"))
 
 local TrainingClient = {}
 
@@ -150,84 +151,9 @@ do
 		return WorldConfig.PlotCFrame(r.Plot) * Vector3.new(TR.Rig.X, WorldConfig.PLOT_TOP_Y + TR.Stages[r.Stage].Bar, TR.Rig.Z)
 	end
 
-	-- THE HANGING BODY. The whole body leans a little toward the bar (wings and all: the lower feathers go back from the
-	-- posts), the legs trail; the arms are worked out every frame so both hands stay on the bar, the elbows folding as the
-	-- trainee comes up. Joint transforms do not replicate, so every client poses every trainee. Angles in radians, as
-	-- BodyPose has them.
-	local LEAN = math.rad(-10)
-	local HANG = { Root = Vector3.new(LEAN, 0, 0), Neck = Vector3.new(-LEAN, 0, 0), LLeg = Vector3.new(-0.12, 0, -0.05), RLeg = Vector3.new(-0.04, 0, 0.05), LKnee = Vector3.new(-0.3, 0, 0), RKnee = Vector3.new(-0.5, 0, 0) }
+	-- THE HANGING BODY (Flight/BarPose): the arms are worked out every frame so both hands stay on the bar, the elbows folding
+	-- as the trainee comes up. Joint transforms do not replicate, so every client poses every trainee.
 	local hung = {} -- [Player] = their body on the bar: { Rig (BodyPose), Arms, Up, W }
-
-	local function pitch(v: Vector3): number -- which way a limb points in the body's side plane: 0 = down, + = forward
-		return math.atan2(-v.Z, -v.Y)
-	end
-	local function length(v: Vector3): number
-		return math.sqrt(v.Y * v.Y + v.Z * v.Z)
-	end
-
-	-- a character's body for the bar: per arm its shoulder in HumanoidRootPart space (in the lean) and the two bones to the
-	-- middle of the hand at rest (R6: one straight arm). nil = not a body with arms.
-	local function bodyOf(char)
-		local b = BodyPose.Bind(char)
-		if not b then
-			return nil
-		end
-		local at = {}
-		for i, kind in b.kinds do
-			at[kind] = i
-		end
-		if not at.Root then
-			return nil
-		end
-		local function link(i, turn) -- the joint i with its first part held still
-			return b.c0[i] * (b.qi[i] * turn * b.q[i]) * b.c1[i]
-		end
-		local chest = link(at.Root, CFrame.Angles(LEAN, 0, 0))
-		if at.Waist then
-			chest *= link(at.Waist, CFrame.identity)
-		end
-		local arms = {}
-		for _, side in { "L", "R" } do
-			local shoulder, elbow = at[side .. "Arm"], at[side .. "Elbow"]
-			local hand = char:FindFirstChild(if side == "L" then "LeftHand" else "RightHand")
-			if not shoulder then
-				return nil
-			end
-			local arm = { Kind = side, S = chest * b.c0[shoulder].Position, A = nil, B = nil }
-			if elbow and hand and hand:IsA("BasePart") then
-				arm.A = b.q[shoulder] * (b.c1[shoulder] * b.c0[elbow].Position)
-				arm.B = b.q[elbow] * (b.c1[elbow] * b.parts[elbow].CFrame:PointToObjectSpace(hand.Position))
-			else
-				arm.A = b.q[shoulder] * (b.c1[shoulder] * Vector3.new(0, 0.3 - b.parts[shoulder].Size.Y / 2, 0))
-				arm.B = Vector3.zero
-			end
-			arms[side] = arm
-		end
-		-- Up: from the middle of the HumanoidRootPart to a bar the straight arms hold
-		local a = arms.L
-		local reach, off = 0.97 * (length(a.A) + length(a.B)), TR.Rig.Z - TR.Spot.Z - a.S.Z
-		return { Rig = b, Arms = arms, Up = a.S.Y + math.sqrt(math.max(reach * reach - off * off, 0.04)), W = 0 }
-	end
-
-	-- both hands on the bar: the arms of body h, whose HumanoidRootPart is at `root`, as angles over HANG
-	local reach = {}
-	local function reachFor(h, root: CFrame, bar: Vector3)
-		local to = root:PointToObjectSpace(bar)
-		for side, arm in h.Arms do
-			local v = to - arm.S
-			local a, b = length(arm.A), length(arm.B)
-			local d = math.clamp(length(v), math.abs(a - b) + 0.05, a + b - 0.01)
-			local fold, bend = 0, 0 -- the shoulder's corner of the triangle (bone, bone, shoulder to bar), the elbow's turn
-			if b > 0 then
-				fold = math.acos(math.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1))
-				bend = math.pi - math.acos(math.clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1))
-			end
-			local turn = pitch(v) - LEAN - fold
-			reach[side .. "Arm"] = Vector3.new(turn - pitch(arm.A), 0, 0)
-			reach[side .. "Elbow"] = Vector3.new(bend + pitch(arm.A) - pitch(arm.B), 0, 0)
-		end
-		return reach
-	end
 
 	local function letGo(plr)
 		local h = hung[plr]
@@ -253,35 +179,23 @@ do
 				h = nil
 			end
 			if r and root then
-				h = h or bodyOf(char)
+				h = h or BarPose.Body(BodyPose.Bind(char), TR.Spot.Z - TR.Rig.Z)
 				hung[plr] = h
 				if h then
-					h.W = math.min(h.W + dt * 6, 1)
-					BodyPose.Apply(h.Rig, HANG, h.W, reachFor(h, root.CFrame, barAt(r)))
+					h.W = math.min((h.W or 0) + dt * 6, 1)
+					BodyPose.Apply(h.Rig, BarPose.HANG, h.W, BarPose.Reach(h, root.CFrame, barAt(r), BarPose.HANG))
 				end
 			end
 		end
 	end
 
-	-- the look a pen shows: the last of Stages whose At its owner's levels reach, each stat counted to the cap of the
-	-- equipped tier as the Workshop's effects count them (Flight/WorkshopFx); a free pen shows the first
+	-- the look a pen shows (WorkshopConfig.Stage); a free pen shows the first
 	local function stageOf(m)
 		local owner = Players:GetPlayerByUserId(tonumber(m:GetAttribute("OwnerUserId")) or 0)
 		if not owner then
 			return 1
 		end
-		local cap = WorkshopConfig.Cap(tonumber(owner:GetAttribute("EquippedWingTier")) or 1)
-		local levels, total = WorkshopConfig.Levels(owner:GetAttribute("Workshop")), 0
-		for _, stat in WorkshopConfig.Stats do
-			total += math.min(levels[stat], cap)
-		end
-		local k = 1
-		for i, st in TR.Stages do
-			if total >= st.At then
-				k = i
-			end
-		end
-		return k
+		return WorkshopConfig.Stage(WorkshopConfig.Levels(owner:GetAttribute("Workshop")), tonumber(owner:GetAttribute("EquippedWingTier")) or 1, TR.Stages)
 	end
 
 	-- shows look k at pen r and puts the pad and the Upgrade prompt right of its posts (WorldBuilder/Plots builds them at
@@ -445,13 +359,13 @@ do
 		refresh -= dt
 		if refresh <= 0 then
 			refresh = 0.5
-			for m, r in pens do
+			for m, p in pens do
 				if not m.Parent then
 					pens[m] = nil
-				else
+				elseif not (p == r and State and State.WorkshopHold) then -- the own pen waits for the film of the buy (Cine/WorkshopBeat)
 					local k = stageOf(m)
-					if k ~= r.Stage then
-						show(r, k)
+					if k ~= p.Stage then
+						show(p, k)
 					end
 				end
 			end
@@ -905,7 +819,7 @@ leave = function()
 end
 
 -- the own ring: stepping in starts training (once; step out to arm it again). Not during a scene: the Workshop's
--- upgrade beat stands the player on the spot.
+-- upgrade film stands the player on the spot.
 local function ringCheck()
 	if active or not State or State.FlightState ~= "Hub" or lp:GetAttribute("Training") == true or State.CineBusy then
 		return

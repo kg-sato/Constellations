@@ -47,7 +47,7 @@ WorkshopConfig.Effects = {
 }
 
 -- What a player reads: each stat's name and a level's value ("×1.10" wings, "+6.7 %" speed, "0.75 s" glide), one source
--- for the Workshop screen, the upgrade beat, the training screen and the toast.
+-- for the Workshop screen, the upgrade film, the training screen and the toast.
 WorkshopConfig.Names = { WingSize = "Wing Size", TopSpeed = "Top Speed", Glide = "Glide" }
 
 function WorkshopConfig.Shown(stat: string, level: number): string
@@ -69,6 +69,21 @@ function WorkshopConfig.Levels(attr: any): { [string]: number }
 		out[stat] = math.clamp(math.floor(tonumber(parts[i]) or 0), 0, WorkshopConfig.MaxLevel)
 	end
 	return out
+end
+
+-- the look of a pen's Workshop: the last of `stages` (WorldConfig.Train.Stages) whose At the owner's levels reach, each stat
+-- counted to the cap of the equipped tier, as the effects count them (Flight/WorkshopFx)
+function WorkshopConfig.Stage(levels: { [string]: number }, wingTier: number, stages: { any }): number
+	local cap, total, k = WorkshopConfig.Cap(wingTier), 0, 1
+	for _, stat in WorkshopConfig.Stats do
+		total += math.min(levels[stat], cap)
+	end
+	for i, st in stages do
+		if total >= st.At then
+			k = i
+		end
+	end
+	return k
 end
 
 -- the cheapest level the equipped tier still allows (the training NEXT bar and the station sign): stat, level, Wing

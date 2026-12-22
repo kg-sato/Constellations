@@ -10,14 +10,14 @@
 --   the effect track a thick strip under them: the five effects at the total of the levels (WorkshopConfig.Effects,
 --                    counted to the cap as Flight/WorkshopFx does): a tap switches an unlocked one off or on; over the
 --                    next locked one, the levels it still needs
---   the live card    beside the window (api.Side), turned 2 degrees: the own wings flapping in a viewport over rays,
---                    the wings' name and size under it (owner, 2026-12-21: its view of the old station's wing stand
---                    went with the stand)
+--   the live card    beside the window (api.Side), turned 2 degrees: the own wings flapping over a moving road of clouds
+--                    (WindowScene "Wings"), the wings' name and size at its foot (owner, 2026-12-21: its view of the
+--                    old station's wing stand went with the stand)
 -- Opened by the station's Upgrade prompt (WorldBillboards) and the training screen's WORKSHOP button (args.Train: the
--- window left training, and training starts again when the player closes it). A buy plays the upgrade beat at the
--- station (Cine/WorkshopBeat) when it may: the window slides aside, the scene closes it and opens it again with
--- args.Return; Reduced Motion, a repeat of the same stat within 25 s or a refused scene play the buy here instead: the
--- card's value flips, its new pip glows and the pill counts down.
+-- window left training, and training starts again when the player closes it). A buy plays the upgrade film at the
+-- station (Cine/WorkshopBeat) when it may: the window slides aside, the film closes it and opens it again with
+-- args.Return; away from the station, or when the film is refused, the buy plays here instead: the card's value flips,
+-- its new pip glows and the pill counts down.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -28,6 +28,7 @@ local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local WorkshopScreen = {}
 -- board v2-01: the window about two thirds of the screen wide, the live frame beside it as tall as the window
@@ -140,7 +141,7 @@ function WorkshopScreen.Build(body, args, api)
 	------------------------------------------------------------------------------------------------ the cards
 	-- board v2-01: three thick straight cards (Kit.card3D; the face is S3.W x S3.H of each card) over a thick effect strip
 	local calm = UITheme.Motion and UITheme.Motion.reduced
-	-- back from the upgrade beat the window only slides back and the new pip glows (board v2-02): no entrance again
+	-- back from the upgrade film the window only slides back and the new pip glows (board v2-02): no entrance again
 	local entrance = not calm and type(args.Return) ~= "table"
 	local trackH = math.max(0.19, (d.T + 0.075) / S3.H) -- the strip's face keeps a full tap on each medallion
 	local cardsH = 1 - trackH - 0.02
@@ -153,7 +154,7 @@ function WorkshopScreen.Build(body, args, api)
 	for i, stat in STATS do
 		local look = STAT[stat]
 		local pal = UITheme.tsrButtonPal(look.Kind)
-		local card = Kit.card3D(body, { Name = "Card" .. stat, Rect = { (2 * i - 1) / 6, cardsH / 2, 1 / 3, cardsH }, Aspect = (d.W / 3) / (cardsH * d.H), Tilt = 0, ZIndex = zb })
+		local card = Kit.card3D(body, { Name = "Card" .. stat, Rect = { (2 * i - 1) / 6, cardsH / 2, 1 / 3, cardsH }, Aspect = (d.W / 3) / (cardsH * d.H), Tilt = 0, Art = look.Icon, ZIndex = zb })
 		card.Paint(Kit.slabSeq(Kit.TSR.Box, false), UITheme.Look.Wall)
 		local face, cz = card.Face, 3
 		local band = Kit.slab(face, { Name = "Band", Rect = if compact then { 0.5, 0.07, 0.9, 0.11 } else { 0.5, 0.075, 0.9, 0.1 }, Pair = { pal[1], pal[2] }, Foot = false, Corner = 0.3, ZIndex = cz })
@@ -206,7 +207,7 @@ function WorkshopScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ the effect track
-	local strip = Kit.card3D(body, { Name = "Effects", Rect = { 0.5, 1 - trackH / 2, 1, trackH }, Aspect = d.W / (trackH * d.H), Tilt = 0, Idle = false, ZIndex = zb })
+	local strip = Kit.card3D(body, { Name = "Effects", Rect = { 0.5, 1 - trackH / 2, 1, trackH }, Aspect = d.W / (trackH * d.H), Tilt = 0, Idle = false, Art = "vfx_feather", ZIndex = zb })
 	strip.Paint(Kit.slabSeq(Kit.TSR.Well, false), UITheme.Look.Wall)
 	local track, tz = strip.Face, 2
 	Kit.textStyle(Kit.text(track, { Name = "Head", Text = "EFFECTS", Rect = { 0.075, 0.36, 0.12, 0.24 }, ZIndex = tz, Stroke = 0.12 }), "Name")
@@ -257,16 +258,16 @@ function WorkshopScreen.Build(body, args, api)
 		local card = Kit.card3D(api.Side, { Name = "Live", Rect = { 0.5, 0.5, 1, 1 }, Aspect = math.max(d.SW, 1) / math.max(d.SH, 1), Tilt = 2, Window = true, ZIndex = api.Side.ZIndex + 1 })
 		card.Paint(Kit.slabSeq(Kit.TSR.Box, false), UITheme.Look.Wall)
 		local face = card.Face
-		-- the own wings flapping in a viewport over rays
+		-- the own wings flapping in a viewport over the road of clouds they fly along, which darkens under the caption
 		local view = Kit.slab(card.Hole, { Name = "View", Rect = { 0.5, 0.5, 1, 1 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.02, ZIndex = 1 })
-		UITheme.rays(view, { Alpha = 0.2, Size = 0.95, Position = UDim2.fromScale(0.5, 0.42), Spin = 40, ZIndex = view.ZIndex + 1 })
+		WindowScene.Mount(view, "Wings", 0.02)
+		WindowScene.Veil(view, Color3.fromRGB(16, 10, 40), 0.02, 90, { 0, 0.7, 0.3, 0.86, 0.62, 0.8, 0.8, 0.3, 1, 0.16 })
 		local vf = Kit.viewport(view, "Wings", { 0.5, 0.42, 1, 0.8 }, view.ZIndex + 3)
 		Kit.tsrPill(face, { Name = "LiveTag", Kind = "Red", Text = "LIVE", Size = UDim2.fromScale(0.3, 0.065), Position = UDim2.fromScale(0.25, 0.085), ZIndex = 6 })
-		-- the caption on a dark glass plate over the view: the wings' name, their trained size
+		-- the caption at the view's dark foot: the wings' name, their trained size
 		-- (a phone's narrow card gives the name two lines)
 		local cap = card.Row("Caption", if compact then 0.86 else 0.875, if compact then 0.2 else 0.15, if compact then 0.9 else 0.86)
-		cap.BackgroundColor3, cap.BackgroundTransparency, cap.ZIndex = Color3.fromRGB(16, 10, 40), 0.22, 5
-		UITheme.corner(cap, 0.2)
+		cap.ZIndex = 5
 		local wingName = Kit.textStyle(Kit.text(cap, { Name = "WingName", Rect = if compact then { 0.5, 0.36, 0.94, 0.6 } else { 0.5, 0.33, 0.92, 0.46 }, ZIndex = 2, Stroke = 0.12 }), "Name")
 		local sizeText = Kit.textStyle(Kit.text(cap, { Name = "Size", Rect = if compact then { 0.5, 0.82, 0.8, 0.28 } else { 0.5, 0.76, 0.8, 0.36 }, ZIndex = 2, Stroke = 0.12 }), "Gold")
 		live = { Vf = vf, View = view, Name = wingName, Size = sizeText, Key = nil, Stop = nil }
@@ -429,7 +430,7 @@ function WorkshopScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ buying
-	-- the upgrade beat: the panel slides off left and the live frame off right, the scene closes the window and opens it
+	-- the upgrade film: the panel slides off left and the live frame off right, the film closes the window and opens it
 	-- again with Return (a new Build); false = play the buy here
 	local win = body:FindFirstAncestor("Window")
 	local rest = {}
@@ -446,7 +447,7 @@ function WorkshopScreen.Build(body, args, api)
 		end
 		for g, at in rest do
 			local dx = if g == api.Side then 1.2 else -1.2
-			TweenService:Create(g, TweenInfo.new(secs, if out then Enum.EasingStyle.Quad else Enum.EasingStyle.Back, if out then Enum.EasingDirection.In else Enum.EasingDirection.Out), { Position = if out then at + UDim2.fromScale(dx, 0) else at }):Play()
+			TweenService:Create(g, TweenInfo.new(secs, if out then Enum.EasingStyle.Quad else Enum.EasingStyle.Quint, if out then Enum.EasingDirection.In else Enum.EasingDirection.Out), { Position = if out then at + UDim2.fromScale(dx, 0) else at }):Play()
 		end
 	end
 	local beating = false
@@ -456,30 +457,12 @@ function WorkshopScreen.Build(body, args, api)
 		end
 		beating = true
 		slide(true, 0.22)
-		local waiting = {
-			Alive = function()
-				return alive
-			end,
-			Resume = function() -- the brief form or a dropped request: the window never closed, so it plays the buy
-				if not beating then
-					return
-				end
+		task.delay(0.16, function()
+			if alive and not Beat.Play(stat, level, args.Train == true) then -- no film: the window comes back and plays the buy
 				beating = false
 				Beat.Hold(false)
 				slide(false, 0.28)
-				task.delay(0.2, function()
-					playHere(stat, level)
-				end)
-			end,
-		}
-		task.delay(0.16, function()
-			if alive and not Beat.Play(stat, level, waiting, args.Train == true) then
-				waiting.Resume()
-			end
-		end)
-		task.delay(4, function() -- the scene failed before Finished: the window is still here, so it plays the buy
-			if alive and beating then
-				waiting.Resume()
+				task.delay(0.2, playHere, stat, level)
 			end
 		end)
 		return true
@@ -586,6 +569,9 @@ function WorkshopScreen.Build(body, args, api)
 		end))
 	end
 
+	if Beat then
+		Beat.Prepare()
+	end
 	local total0 = refresh()
 	if entrance then -- the effect fill runs once the strip is up
 		bar.Set(0)
@@ -595,7 +581,7 @@ function WorkshopScreen.Build(body, args, api)
 			end
 		end)
 	end
-	if type(args.Return) == "table" and cards[args.Return.Stat] then -- back from the upgrade beat: slides back, then the pip
+	if type(args.Return) == "table" and cards[args.Return.Stat] then -- back from the upgrade film: slides back, then the pip
 		if not calm then
 			for g, at in rest do
 				g.Position = at + UDim2.fromScale(if g == api.Side then 1.2 else -1.2, 0)

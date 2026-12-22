@@ -3,6 +3,7 @@
 TFA-19's). Headless Blender 4.3 only.
 
   "<blender.exe>" -b --factory-startup -P tools/art/hub_workshop.py -- [Workshop|WorkshopHalfway|WorkshopMaxed|WorkshopPad] [views]
+  ... -- film      the three looks in pieces for the upgrade films, and WorkshopBits, what flies about in them
 
 Uses hub_stations as the library (contract, checks, renders). A look is two posts on plinths with round bolts, a cap and
 a finial on each, one glowing bar between them (the <Name>Glow object, Neon in game) and a round mat under the bar:
@@ -51,36 +52,47 @@ def feather(part, x, z, y, length, a, wr, wm, depth, pal):
                bev=0.03)
 
 
-def look(name):
+def look(name, film=False):
+    """film: the same look in pieces, each its own object, for the upgrade films (src/client/Cine/WorkshopFilm), where the
+    machine works: per side (L = -x in game) Plinth, Post, Cap and Quill1.. (its feathers) or Ball, and one Star; the mat
+    is the main object and the bar the Glow, as in the whole look"""
     L = LOOKS[name]
     h, w, t = L["h"], L["w"], L["t"]
-    p = M(name)
+    p = M(name + "Film", extra=PIECES[name]) if film else M(name)
     bolt = tuple(round(c * 0.88) for c in L["post"])  # the board's bolts show by their shading, which the hub's flat light drops
-    for _ in p.sides():  # the +x post, mirrored
+    for s in p.sides():  # the +x post, mirrored
+        def part(piece):  # Blender's +x is -x in game
+            return p.x[("L" if s > 0 else "R") + piece] if film else p.m
         px = w / 2
         # plinth (its underside carries the StudUV), post from inside it, a round bolt every 2 studs front and back,
         # the cap over the post's top
-        p.m.blk((1.9 * t, 1.9 * t, 0.74), (px, 0, 0.33), pal=L["trim"], bev=0.12, uvflat="ftblr")
-        p.m.blk((1.05 * t, 1.05 * t, h - 0.3), (px, 0, (h + 0.3) / 2), pal=L["post"], bev=0.1, uvflat=True)
+        part("Plinth").blk((1.9 * t, 1.9 * t, 0.74), (px, 0, 0.33), pal=L["trim"], bev=0.12, uvflat="ftblr")
+        part("Post").blk((1.05 * t, 1.05 * t, h - 0.3), (px, 0, (h + 0.3) / 2), pal=L["post"], bev=0.1, uvflat=True)
         for k in range(1, int(h // 2)):
             for f in (-1, 1):
-                p.m.cyl(0.26 * t, 0.12, at=(px, f * 0.54 * t, k * 2), rot=(90, 0, 0), pal=bolt, sides=12)
-        p.m.blk((1.5 * t, 1.5 * t, 0.6), (px, 0, h), pal=L["trim"], bev=0.1, uvflat=True)
+                part("Post").cyl(0.26 * t, 0.12, at=(px, f * 0.54 * t, k * 2), rot=(90, 0, 0), pal=bolt, sides=12)
+        part("Cap").blk((1.5 * t, 1.5 * t, 0.6), (px, 0, h), pal=L["trim"], bev=0.1, uvflat=True)
         z = h + 0.3  # the cap's top
         if name == "Workshop":
-            ball(p.g, (px, 0, z + 0.35), 0.5, L["glow"])
+            ball(part("BallGlow") if film else p.g, (px, 0, z + 0.35), 0.5, L["glow"])
         elif name == "WorkshopHalfway":
             for k, (ln, a) in enumerate(((2.3, 58), (1.8, 30), (1.3, 4))):  # three white feathers, staggered in depth
-                feather(p.m, px, z + 0.5 - 0.15 * k, 0.04 * k, ln, a, 0.24, 0.32, 0.3, WHITE)
+                feather(part("Quill%d" % (k + 1)), px, z + 0.5 - 0.15 * k, 0.04 * k, ln, a, 0.24, 0.32, 0.3, WHITE)
         else:
             for k, (ln, a) in enumerate(((3.4, 62), (2.8, 40), (2.2, 18), (1.5, -4))):
-                feather(p.m, px, z + 0.6 - 0.15 * k, 0.04 * k, ln, a, 0.3, 0.4, 0.36, GOLD)
-            p.m.prism(S.star_pts(5, 0.62, 0.62 * 0.46), 0.35, at=(px, -0.75, z - 1.6), pal=STAR, axis="y", bev=0.03)
+                feather(part("Quill%d" % (k + 1)), px, z + 0.6 - 0.15 * k, 0.04 * k, ln, a, 0.3, 0.4, 0.36, GOLD)
+            part("Star").prism(S.star_pts(5, 0.62, 0.62 * 0.46), 0.35, at=(px, -0.75, z - 1.6), pal=STAR, axis="y", bev=0.03)
     p.g.cyl(0.24 * t, w, at=(0, 0, h - 1.1), rot=(0, 90, 0), pal="white", sides=16, bev=0.05)  # the bar, its ends inside the posts
     p.m.cyl(0.36 * w, 0.24, at=(0, 0, 0.12), pal=L["trim"], sides=32, bev=0.06)  # the mat: rim, then its top
     p.m.cyl(0.3 * w, 0.24, at=(0, 0, 0.2), pal=L["mat"], sides=32, bev=0.06)
-    print("BAR %s centre z %.2f, top of the look %.2f" % (name, h - 1.1, max(v.z for v in p.m.verts + p.g.verts)))
+    if not film:
+        print("BAR %s centre z %.2f, top of the look %.2f" % (name, h - 1.1, max(v.z for v in p.m.verts + p.g.verts)))
     return p
+
+
+PIECES = {name: [s + piece for s in "LR" for piece in ("Plinth", "Post", "Cap") + more] for name, more in (
+    ("Workshop", ("BallGlow",)), ("WorkshopHalfway", ("Quill1", "Quill2", "Quill3")),
+    ("WorkshopMaxed", ("Quill1", "Quill2", "Quill3", "Quill4", "Star")))}
 
 
 def Workshop():
@@ -111,5 +123,54 @@ def WorkshopPad():
     return p
 
 
+def bits():
+    """WorkshopBits.glb, what the upgrade films throw about, near the lens too: the main object is a clod out of the hub's
+    lawn, a stud across (grass with a stud on it, soil that crumbles away below), WorkshopBitsFeather a loose feather, 3
+    studs long and near white, so that MeshPart.Color tints it"""
+    p = M("WorkshopBits", extra=("Feather",))
+    rim = [(0.5, 0.12), (0.34, 0.45), (-0.08, 0.5), (-0.42, 0.38), (-0.5, -0.08), (-0.38, -0.44), (0.04, -0.5), (0.44, -0.33)]
+    grass, blade, soil, deep, stone = (112, 186, 78), (82, 150, 56), (134, 92, 62), (104, 70, 48), (176, 166, 156)
+    at = lambda k: [(x * k, y * k) for x, y in rim]
+    p.m.prism(at(1), 0.24, at=(0, 0, 0.3), pal=grass, axis="z", taper=0.95, uvflat=True)
+    p.m.cyl(0.21, 0.1, at=(-0.06, 0.05, 0.45), pal=grass, sides=10, bev=0.02, uvflat=True)
+    for x, y, a, h in ((0.43, 0.27, 38, 0.2), (0.14, 0.46, 78, 0.13), (-0.27, 0.42, 120, 0.22), (-0.45, 0.14, 172, 0.14), (-0.43, -0.27, 212, 0.22), (-0.16, -0.46, 262, 0.13), (0.25, -0.4, 300, 0.2)):
+        p.m.blk((0.1, 0.24, h), (x, y, 0.2 - h / 2), rot=(0, 0, a), pal=blade, bot=(1, 0.55), uvflat=True)  # grass hangs over the soil
+    p.m.prism(at(0.72), 0.34, at=(0, 0, 0.03), pal=soil, axis="z", taper=1.25, uvflat=True)
+    p.m.prism([(y * 0.4 + 0.05, -x * 0.4) for x, y in rim], 0.34, at=(0, 0, -0.27), pal=deep, axis="z", taper=1.5, uvflat=True)
+    p.m.blk((0.17, 0.15, 0.13), (0.36, -0.12, -0.02), rot=(18, 0, 30), pal=stone, bev=0.02, uvflat=True)
+    p.m.blk((0.12, 0.12, 0.1), (-0.27, 0.22, -0.12), rot=(0, 24, 12), pal=stone, bev=0.02, uvflat=True)
+    f, edge = p.x["Feather"], [(0.5, 0.2), (0.86, 0.34), (1.2, 0.44), (1.54, 0.49), (1.88, 0.48), (2.2, 0.41), (2.5, 0.3), (2.76, 0.16)]  # along it, how wide
+    for s, pal, split in ((1, (255, 255, 255), 4), (-1, (228, 235, 250), 2)):  # its two vanes, each split once by the wind
+        for i, ((x0, w0), (x1, w1)) in enumerate(zip(edge, edge[1:])):
+            back = 0.17 if i == split else 0.0
+            barb = [(x0, 0), (x1, 0), (x1 + 0.62 * w1 - back, s * w1 * (1 - back)), (x0 + 0.62 * w0, s * w0)]
+            f.prism(barb[::s], 0.07, pal=pal, axis="z", uvflat=True)
+    f.prism([(0, -0.045), (2.6, -0.02), (3.05, 0), (2.6, 0.02), (0, 0.045)], 0.15, pal=(206, 219, 244), axis="z", uvflat=True)
+    for x, a in ((0.36, 150), (0.42, -150), (0.3, 128), (0.33, -128)):  # down at its foot
+        ca, sa = math.cos(math.radians(a)) * 0.17, math.sin(math.radians(a)) * 0.17
+        f.blk((0.3, 0.07, 0.05), (x - ca / 2, sa, 0), rot=(0, 0, -a), pal=(240, 244, 255), uvflat=True)
+    for v in f.verts:  # its tip curls up, its middle sags
+        v.z += 0.085 * (v.x - 1.1) ** 2 - 0.05
+    return p
+
+
+def films():
+    """the three looks in pieces, <look>Film.glb: together exactly the look's own faces"""
+    for name in LOOKS:
+        H.REG[name + "Film"] = dict(H.REG[name], build=lambda name=name: look(name, True), extra=tuple(PIECES[name]))
+        row = H.build(name + "Film")
+        flat = lambda q: sorted((round(v.x, 4), round(v.y, 4), round(v.z, 4)) for part in [q.m, q.g] + list(q.x.values()) for v in part.verts)
+        assert flat(look(name, True)) == flat(look(name)), name + ": the pieces are not the look"
+        assert set(row["objects"]) == {name + "Film", name + "FilmGlow"} | {name + "Film" + e for e in PIECES[name]}
+        print("FILM %s PASS %d objects %d tris" % (name, len(row["objects"]), row["tris"]))
+    H.REG["WorkshopBits"] = dict(H.REG["Workshop"], build=bits, extra=("Feather",))
+    row = H.build("WorkshopBits")
+    assert set(row["objects"]) == {"WorkshopBits", "WorkshopBitsFeather"} and row["tris"] < 900, row
+    print("BITS PASS", row["tris_per_object"], row["size"])
+
+
 if __name__ == "__main__":
-    H.main(only=list(LOOKS) + ["WorkshopPad"])
+    if "film" in sys.argv:
+        films()
+    else:
+        H.main(only=list(LOOKS) + ["WorkshopPad"])

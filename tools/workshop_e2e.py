@@ -3,8 +3,8 @@ while Studio is in Play. The Wing Workshop's end-to-end Play paths and its sound
 docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
   solo  one Play from an old save (ProfileManager's Studio seam TestOldSave: 100K Wing Power, tier 3, Tailwind 6, no
         Workshop fields): the veteran's notice, the migration, a launch first thing after joining, training, the Workshop
-        opened from the Upgrade prompt over its pad (the live card of the own wings, Wing Size's upgrade beat, still at
-        the pad on close), the other stats bought through the screen on the spot (their beats and sounds), the cap, a wing
+        opened from the Upgrade prompt over its pad (the live card of the own wings, Wing Size's upgrade film, still at
+        the pad on close), the other stats bought through the screen on the spot (their films and sounds), the cap, a wing
         tier raising it, an effect switched off and on, a glide-out flight the server pays, then tier 12 with all 36
         levels (the five effects and their sounds, the Workshop in front of the pen at its Maxed look, a double tap on a
         switch sending one request, "Equip Tier 12" with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
@@ -105,7 +105,7 @@ p:SetAttribute('AutoTest', '1:Perfect')
 while not conf and os.clock() - t0 < 25 and string.sub(tostring(p:GetAttribute('AutoTestState')), 1, 6) ~= 'Failed' do task.wait(0.1) end
 c1:Disconnect()
 r.confirmed, r.auto, r.state = conf and conf - t0, p:GetAttribute('AutoTestState'), p:GetAttribute('ActiveState')
-p:SetAttribute('AutoTest', nil) -- a set AutoTest would keep WorkshopBeat from playing the beats
+p:SetAttribute('AutoTest', nil) -- a set AutoTest would keep WorkshopBeat from playing the films
 return 'FIRST ' .. Http:JSONEncode(r)
 """
 
@@ -294,8 +294,8 @@ end
 return 'STAND ' .. Http:JSONEncode({ shown = shown })
 """
 
-# a Workshop card's UPGRADE pressed through HUDController's QAPress seam (the window open, QACineFresh on); the beat's
-# CineState span and marks, its sounds and the attributes
+# a Workshop card's UPGRADE pressed through HUDController's QAPress seam (the window open, QACineFresh on); the film's
+# FilmName span and its own line (FilmLog), its sounds and the attributes
 BEAT = LP + SFX + """
 local before = attrs()
 local c = p.PlayerGui:FindFirstChild('Card__STAT__', true)
@@ -304,12 +304,12 @@ if not b then return 'BEAT ' .. Http:JSONEncode({ err = 'no button' }) end
 local path = b:GetFullName():match('PlayerGui%.(.+)$')
 p:SetAttribute('QAPress', '') task.wait(0.05) p:SetAttribute('QAPress', path)
 local began, ended, t0 = nil, nil, os.clock()
-watch(7, function()
-	local s = p:GetAttribute('CineState')
-	if s and s ~= '' and not began then began = os.clock() - t0 elseif began and not ended and (s == nil or s == '') then ended = os.clock() - t0 end
+watch(14, function()
+	local s = p:GetAttribute('FilmName')
+	if s and not began then began = os.clock() - t0 elseif began and not ended and s == nil then ended = os.clock() - t0 end
 	return ended ~= nil and os.clock() - t0 - ended > 0.8
 end)
-return 'BEAT ' .. Http:JSONEncode({ before = before, after = attrs(), began = began, ended = ended, marks = p:GetAttribute('QACineMarks'), sfx = SFX.out })
+return 'BEAT ' .. Http:JSONEncode({ before = before, after = attrs(), began = began, ended = ended, film = p:GetAttribute('FilmLog'), sfx = SFX.out })
 """
 
 # a flight from the pad (AutoTest Perfect) followed to the server's landing: the glide-out (GlideShimmer emitters on the
@@ -358,11 +358,17 @@ watch(10, function() windSeen = windSeen or SFX.playing('GlideWind') return shim
 r.glideSeconds = os.clock() - tg
 r.claim = (CM.toCorridor(hrp.Position))
 r.windAtStart, r.windDuringGlide = windOn, windSeen
+local n = #SFX.out
 watch(1.2)
 r.windAfterGlide = SFX.playing('GlideWind')
+for i = n + 1, #SFX.out do -- the landing's film may start a wind of its own: it has to be over with the film
+	if string.find(SFX.out[i], ' GlideWind ', 1, true) then r.windAfterGlide = false end
+end
 c1:Disconnect()
 watch(20, function() return (p:GetAttribute('RunsCompleted') or 0) > runs0 end)
-watch(1) -- RemoteValidator writes ShadowScore 0.5 s after a reject
+watch(4) -- RemoteValidator writes ShadowScore 0.5 s after a reject; the landing's or the fall's film has begun by now
+watch(20, function() return not SFX.playing('GlideWind') end) -- the fall's film (Pets/FallFilm) has a wind of its own: it has to end with its shot
+r.windAfterLanding = SFX.playing('GlideWind')
 r.finalS, r.shadow, r.reject = p:GetAttribute('LastRunFinalS'), (p:GetAttribute('ShadowScore') or 0) - shadow0, p:GetAttribute('LastLaunchReject')
 r.pickups = p:GetAttribute('AutoTestPickups')
 r.sfx = SFX.out
@@ -548,8 +554,8 @@ def fly_checks(tag, f, glide_level):
           f"stamina ran out at s={f.get('s0')}, glided {f.get('glideSeconds', 0):.2f} s to {f.get('claim')}, server paid "
           f"{f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}")
     check(f"{tag}: glide sounds (GlideShimmer + GlideWind loop during the glide, faded after)",
-          has(f, "GlideShimmer") and has(f, "GlideWind") and f.get("windDuringGlide") and not f.get("windAfterGlide"),
-          f"wind at start {f.get('windAtStart')}, during {f.get('windDuringGlide')}, 1.2 s after {f.get('windAfterGlide')}; "
+          has(f, "GlideShimmer") and has(f, "GlideWind") and f.get("windDuringGlide") and not f.get("windAfterGlide") and not f.get("windAfterLanding"),
+          f"wind at start {f.get('windAtStart')}, during {f.get('windDuringGlide')}, the glide's own 1.2 s after {f.get('windAfterGlide')}, any after the landing {f.get('windAfterLanding')}; "
           + "; ".join(x for x in f.get("sfx", []) if "Glide" in x))
 
 
@@ -598,9 +604,9 @@ def solo():
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
 
-        # --- each stat through the screen: its first level plays the upgrade beat with its sounds. Wing Size from the
+        # --- each stat through the screen: its first level plays the upgrade film with its sounds. Wing Size from the
         # pad's Upgrade prompt (review I1), the other two on the spot through the QA seam
-        beat_sfx = {"WingSize": ["WorkshopForge", "ForgeWhoomph", "WingGrow"], "TopSpeed": ["SpeedRush"], "Glide": ["GlideShimmer"]}
+        beat_sfx = {"WingSize": ["HitMetal", "HitBoom", "WingGrow"], "TopSpeed": ["ChainRattle", "SpeedRush"], "Glide": ["TimeStop", "GlideShimmer"]}
         rep["beats"] = {}
 
         def buy_beat(i, stat, where):
@@ -612,9 +618,9 @@ def solo():
                   lv_after[i] == lv_before[i] + 1 and paid == COSTS[0] and b["before"].get("luck") == b["after"].get("luck"),
                   f"Workshop {b.get('before', {}).get('ws')} -> {b.get('after', {}).get('ws')}, Wing Power -{paid}, luck "
                   f"{b.get('before', {}).get('luck')} -> {b.get('after', {}).get('luck')}")
-            check(f"upgrade beat {stat} ({where}): played at the station with its sounds ({', '.join(beat_sfx[stat])})",
-                  b.get("began") is not None and all(has(b, k) for k in beat_sfx[stat]),
-                  f"CineState {b.get('began')} -> {b.get('ended')} s, marks {b.get('marks')}; " + "; ".join(b.get("sfx", [])))
+            check(f"upgrade film {stat} ({where}): played whole at the station to its end, with its sounds ({', '.join(beat_sfx[stat])})",
+                  f"Workshop{stat} | End" in str(b.get("film")) and 7 < (b.get("ended") or 0) - (b.get("began") or 0) < 10 and all(has(b, k) for k in beat_sfx[stat]),
+                  f"{b.get('began')} -> {b.get('ended')} s, {b.get('film')}; " + "; ".join(b.get("sfx", [])))
 
         run(LP + "p:SetAttribute('QACineFresh', true) return 1")
         sg = grab("SIGN", run(SIGN))
@@ -627,7 +633,7 @@ def solo():
         buy_beat(0, "WingSize", "from the pad")
         back = grab("PROBE", run(PROBE.replace("__WAIT__", "4")))
         rep["sign_back"] = back
-        check("after the beat the window comes back with the own wings, the avatar back at the pad", back.get("screen")
+        check("after the film the window comes back with the own wings, the avatar back at the pad", back.get("screen")
               and back.get("view") is True and val(back, "toSign", 99) <= sg.get("reach", 0), json.dumps(back))
         run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
         time.sleep(1.5)
