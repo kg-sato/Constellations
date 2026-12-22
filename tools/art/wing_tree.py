@@ -425,6 +425,55 @@ def parts():
     save("tree_parts", sheet)
 
 
+BOUGH = {"green": 0, "blue": 128, "violet": 256, "ice": 384}  # each strip's top on tree_bough (px); 128 high, 512 long
+TURN = 256  # px along a strip after which its picture repeats: the game cuts pieces out of it anywhere
+
+
+def bough():
+    """the tree's limbs: four strips of a grown, twisting bough (one a group's colour and the frosted one), cut by the game
+    into short pieces laid along a curve"""
+    k = 3
+    H, L = 128 * k, 512 * k
+    ys, xs = np.mgrid[0:H, 0:L].astype(np.float32)
+    x, y = (xs + .5) / k, (ys + .5) / k - 64
+    a = 2 * np.pi * x / TURN
+    top, low = 47 + 3.0 * np.sin(a + 1) + 2.0 * np.sin(2 * a), 47 + 3.0 * np.sin(a + 3.6) + 2.0 * np.sin(3 * a + 1)
+    v = np.where(y < 0, y / top, y / low)  # -1 the upper edge .. 1 the lower
+    m = np.abs(v) < 1
+    # two thick strands that wind round each other, a lazy half turn a picture
+    lay_ = np.arcsin(np.clip(v, -.999, .999)) / np.pi  # -.5 .. .5 round the front of the limb
+    w = np.modf(x / TURN * 2 - lay_ * 1.15 + 8)[0]  # where across its strand a point is
+    strand = np.sqrt(np.clip(1 - (2 * np.abs(w - .5)) ** 2.6, 0, 1))
+    grooves = 1 - smooth(np.minimum(w, 1 - w), .0, .085)
+    grain = np.sin((w + .10 * np.sin(a)) * 2 * np.pi * 4) * smooth(np.minimum(w, 1 - w), .06, .2)
+    height = 40 * np.sqrt(np.clip(1 - v * v, 0, 1)) + 11 * strand + .55 * grain
+    n, diff, shine = lit(height / U, U * k)
+    out = np.zeros((512, 512, 4), np.float32)
+    stops = {"green": [(2, 62, 40), (8, 128, 62), (32, 196, 84), (140, 250, 110), (236, 255, 206)],
+             "blue": [(4, 34, 122), (6, 88, 214), (24, 156, 252), (110, 228, 255), (224, 252, 255)],
+             "violet": [(44, 8, 112), (98, 34, 208), (160, 82, 254), (216, 154, 255), (252, 232, 255)],
+             "ice": [(92, 130, 208), (138, 176, 236), (182, 210, 252), (218, 235, 255), (250, 253, 255)]}
+    for name, at in BOUGH.items():
+        ice = name == "ice"
+        val = .02 + .66 * diff + .10 * n[..., 1] - .26 * grooves - .16 * smooth(v, .1, .95)
+        col = ramp(stops[name], np.clip(val, 0, 1))
+        gloss = np.exp(-((v + .52 + .07 * np.sin(a * 2)) / .10) ** 2) * (.35 + .65 * strand) * (1 - grooves)  # one long highlight, broken by the strands
+        back = np.exp(-((v - .80) / .10) ** 2) * (1 - grooves)  # light from below along its foot, in its own colour
+        col = col + (ramp(stops[name], np.float32(.74)) - col) * (.55 * back)[..., None]
+        col = col + (1 - col) * np.clip(np.maximum(shine * .45, gloss * .72), 0, 1)[..., None]
+        edge = np.array((70, 104, 184) if ice else INK) / 255
+        d = ndimage.distance_transform_edt(~np.concatenate([m, m, m], 1))[:, L:2 * L] / k
+        ink = np.clip((6.5 if ice else 8.5) - d + .5, 0, 1)
+        # no shadow: the pieces overlap and it would show twice there
+        rgb, al = over(np.broadcast_to(edge, m.shape + (3,)).astype(np.float32), ink * (.85 if ice else 1), col, ndimage.gaussian_filter(m.astype(np.float32), .5 * k, mode=("constant", "wrap")))
+        box = lambda q: q.reshape(128, k, 512, k, -1).mean((1, 3))
+        cover = box(al[..., None])
+        tone_ = box(rgb * al[..., None]) / np.maximum(cover, 1e-4)
+        idx = ndimage.distance_transform_edt(cover[..., 0] < .02, return_distances=False, return_indices=True)
+        out[at:at + 128] = np.concatenate([tone_[tuple(idx)], cover], -1)
+    save("tree_bough", out)
+
+
 def rump():
     """the tail's own down: a small fan of white feathers that comes out from under the tail's medallion, 4.4 x 3.3 units, the
     fan's middle at (2.2, .5)"""

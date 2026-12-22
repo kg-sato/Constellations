@@ -320,21 +320,6 @@
   "use": "Daily reward day 6: an overflowing money sack spilling bills and gold coins."
  },
  {
-  "file": "art_chest_wood.png",
-  "name": "art_chest_wood",
-  "use": "Daily Island Chest card, hourly: wooden chest at 512 px, no baked shadow, width/height 1.028 (tools/ui_daily_art.py)."
- },
- {
-  "file": "art_chest_silver.png",
-  "name": "art_chest_silver",
-  "use": "Daily Island Chest card, 6 hours: winged silver chest at 512 px, no baked shadow, width/height 1.380."
- },
- {
-  "file": "art_chest_gold.png",
-  "name": "art_chest_gold",
-  "use": "Daily Island Chest card, daily: winged gold chest at 512 px, no baked shadow, width/height 1.202."
- },
- {
   "file": "load_sky.png",
   "name": "load_sky",
   "use": "Loading screen sky: deep blue to pale horizon, sun glow and rays behind the logo (board v7)."
@@ -513,31 +498,6 @@
   "file": "zone_sky_12.png",
   "name": "zone_sky_12",
   "use": "Painted scene of section 12 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
- },
- {
-  "file": "tree_feather.png",
-  "name": "tree_feather",
-  "use": "Sky Tree v5: the three feathers (primary, secondary, covert) in greys to tint, every upgrade level is one (tools/art/wing_tree.py)."
- },
- {
-  "file": "tree_feather_gloss.png",
-  "name": "tree_feather_gloss",
-  "use": "Sky Tree v5: the feathers' white shine, same cells as tree_feather (tools/art/wing_tree.py)."
- },
- {
-  "file": "tree_feather_frost.png",
-  "name": "tree_feather_frost",
-  "use": "Sky Tree v5: the locked feather in ice, same cells as tree_feather (tools/art/wing_tree.py)."
- },
- {
-  "file": "tree_feather_glow.png",
-  "name": "tree_feather_glow",
-  "use": "Sky Tree v5: the light round a feather, same cells as tree_feather (tools/art/wing_tree.py)."
- },
- {
-  "file": "tree_wing.png",
-  "name": "tree_wing",
-  "use": "Sky Tree v5: the right wing's gold arm over its white down; the left wing draws it mirrored (tools/art/wing_tree.py)."
  },
  {
   "file": "tree_parts.png",
