@@ -1,0 +1,299 @@
+--!strict
+-- RevealDouble (2026-12-21, docs/FILM_PLAN.md film 2): the player's double for the pet reveal: a copy of the character with its
+-- clothes and its wings, posed by hand at the film's own slot, so the real character stays where the game left it.
+--   New(space, folder, calm) -> D?      nil while the player has no character
+--   D.Model, D.Rig, D.Root, D.Height    Height = the ground to the top of the head, studs
+--   D.At(cf)                 its feet and its facing (LookVector), set space
+--   D.Act(pose, seconds?, add?)   a pose of ACTS below, a BodyPose name, or a pose table; add = angles on top
+--   D.Gaze(point | fn | nil)      the head and the chest follow a set point
+--   D.Wings("fold" | "open" | "beat" | "cover", now?)   now = there at once, for a cut
+--   D.Tremble(k)             0..1: the whole body shakes (a held breath, a storm to lean into)
+--   D.Face(name)             "calm" | "awe" | "laugh" | "wince" on a head that has FaceControls (nothing on a painted face)
+--   D.Step(dt)  before the camera: the place;   D.Pose(dt)  in PreSimulation: the joints
+--   D.HeadAt() D.HandAt() -> world points      D.Destroy()
+local Players = game:GetService("Players")
+
+local Client = (script.Parent :: Instance).Parent :: Instance
+local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
+
+local M = {}
+
+local V = Vector3.new
+local D1 = math.rad(1)
+
+local function P(p: { [string]: any }): { [string]: any }
+	for k, v in p do
+		if k ~= "RootDrop" then
+			p[k] = v * D1
+		end
+	end
+	return p
+end
+local function d(x: number, y: number?, z: number?): Vector3
+	return V(x, y or 0, z or 0)
+end
+
+-- the reveal's own acting, in degrees (BodyPose's sign: + swings a hanging limb forward, tips a standing part back)
+local ACTS: { [string]: any } = {
+	-- the slow lean toward the cloud, one hand coming up to it
+	leanIn = P({ RootDrop = d(0.1), Waist = d(-24, -12), Neck = d(10, 6), LArm = d(28, 0, -14), RArm = d(66, 0, 6), LElbow = d(38), RElbow = d(26), LLeg = d(22, 0, -5), RLeg = d(-16, 0, 6), LKnee = d(-34), RKnee = d(-10) }),
+	touch = P({ RootDrop = d(0.12), Waist = d(-28, -20), Neck = d(12, 14), LArm = d(24, 0, -18), RArm = d(88, 0, 4), LElbow = d(46), RElbow = d(8), LLeg = d(26, 0, -5), RLeg = d(-20, 0, 6), LKnee = d(-38), RKnee = d(-10) }),
+	-- a knock: thrown back on the heels, hands up
+	flinch = P({ RootDrop = d(0.12), Waist = d(22), Neck = d(-14, 0, 8), LArm = d(92, 0, -30), RArm = d(104, 0, 26), LElbow = d(76), RElbow = d(70), LLeg = d(34, 0, -8), RLeg = d(-10, 0, 8), LKnee = d(-30), RKnee = d(-26) }),
+	-- crossed forearms against the blast, the feet dug in
+	brace2 = P({ RootDrop = d(0.3), Waist = d(-26), Neck = d(-6), LArm = d(84, 0, 24), RArm = d(92, 0, -26), LElbow = d(104), RElbow = d(100), LLeg = d(48, 0, -14), RLeg = d(-30, 0, 14), LKnee = d(-58), RKnee = d(-34) }),
+	-- the held breath: hands half raised at the waist, the face free over them
+	hush = P({ RootDrop = d(0.12), Waist = d(-9), Neck = d(6, 0, 5), LArm = d(18, 0, -14), RArm = d(22, 0, 14), LElbow = d(76), RElbow = d(72), LLeg = d(16, 0, -8), RLeg = d(-8, 0, 8), LKnee = d(-26), RKnee = d(-18) }),
+	peek = P({ RootDrop = d(0.08), Waist = d(2), Neck = d(8, 0, 6), LArm = d(58, 0, 14), RArm = d(116, 0, -4), LElbow = d(100), RElbow = d(96), LLeg = d(12, 0, -8), RLeg = d(-6, 0, 8), LKnee = d(-18), RKnee = d(-12) }),
+	-- one arm over the eyes against the light
+	shade = P({ Waist = d(10), Neck = d(14), LArm = d(-14, 0, -30), RArm = d(128, 0, -10), LElbow = d(18), RElbow = d(84), LLeg = d(-14, 0, -8), RLeg = d(12, 0, 8), LKnee = d(-8), RKnee = d(-14) }),
+	-- the mouth open, the arms fallen open at the sides, looking up at it
+	awe = P({ Waist = d(9), Neck = d(20), LArm = d(12, 0, -26), RArm = d(12, 0, 26), LElbow = d(28), RElbow = d(28), LLeg = d(-4, 0, -6), RLeg = d(4, 0, 6), LKnee = d(-5), RKnee = d(-5) }),
+	reach = P({ RootDrop = d(0.06), Waist = d(-6, -8), Neck = d(16), LArm = d(24, 0, -18), RArm = d(112, 0, 6), LElbow = d(26), RElbow = d(14), LLeg = d(14, 0, -6), RLeg = d(-14, 0, 6), LKnee = d(-14), RKnee = d(-8) }),
+	-- the laugh: bent back from the waist, both hands on the belly; the close shots see it from the side, so no arm rises to the face
+	laugh = P({ Waist = d(16), Neck = d(20), LArm = d(10, 0, 14), RArm = d(10, 0, -14), LElbow = d(74), RElbow = d(74), LLeg = d(6, 0, -7), RLeg = d(6, 0, 7), LKnee = d(-14), RKnee = d(-14) }),
+	joy = P({ Waist = d(10), Neck = d(22), LArm = d(158, 0, -30), RArm = d(158, 0, 30), LElbow = d(22), RElbow = d(22), LLeg = d(-4, 0, -10), RLeg = d(-4, 0, 10), LKnee = d(-10), RKnee = d(-10) }),
+	-- fists pulled in at the waist: the close shots' cheer
+	yes = P({ RootDrop = d(0.14), Waist = d(-3), Neck = d(16), LArm = d(-34, 0, -14), RArm = d(-34, 0, 14), LElbow = d(112), RElbow = d(112), LLeg = d(20, 0, -10), RLeg = d(-8, 0, 10), LKnee = d(-34), RKnee = d(-26) }),
+	-- hands on the thighs, bent to the pet's height
+	coo = P({ RootDrop = d(0.2), Waist = d(-30, -10), Neck = d(20, 6), LArm = d(52, 0, -8), RArm = d(52, 0, 8), LElbow = d(20), RElbow = d(20), LLeg = d(44, 0, -10), RLeg = d(44, 0, 10), LKnee = d(-62), RKnee = d(-62) }),
+	-- hands on the hips
+	proud = P({ Waist = d(7), Neck = d(6), LArm = d(-10, 0, -46), RArm = d(-10, 0, 46), LElbow = d(14, 0, 86), RElbow = d(14, 0, -86), LLeg = d(0, 0, -11), RLeg = d(0, 0, 11), LKnee = d(-3), RKnee = d(-3) }),
+	-- in the air: lifted off the feet
+	lifted = P({ Waist = d(8), Neck = d(12), LArm = d(66, 0, -72), RArm = d(66, 0, 72), LElbow = d(22), RElbow = d(22), LLeg = d(22, 0, -12), RLeg = d(-16, 0, 12), LKnee = d(-48), RKnee = d(-34) }),
+}
+M.ACTS = ACTS
+
+-- the wings' two segments in degrees: inner flap, inner sweep, outer flap, outer sweep (flap + = tip up, sweep + = back)
+local WINGS: { [string]: { number } } = {
+	fold = { -8, 58, 6, 24 },
+	open = { 26, -10, 10, -4 },
+	cover = { -14, -74, -4, -52 },
+	beat = { 6, 8, 0, 6 },
+}
+local LAG = { Top = 0, Mid = 0.07, Bottom = 0.14 }
+
+-- FaceControls values (0..1) of a dynamic head
+local FACES: { [string]: { [string]: number } } = {
+	calm = {},
+	awe = { JawDrop = 0.75, LeftEyeUpperLidRaiser = 1, RightEyeUpperLidRaiser = 1, LeftOuterBrowRaiser = 1, RightOuterBrowRaiser = 1, LeftInnerBrowRaiser = 1, RightInnerBrowRaiser = 1 },
+	laugh = { JawDrop = 0.6, LeftLipCornerPuller = 1, RightLipCornerPuller = 1, LeftCheekRaiser = 1, RightCheekRaiser = 1, LeftEyeClosed = 0.4, RightEyeClosed = 0.4 },
+	wince = { LeftEyeClosed = 0.85, RightEyeClosed = 0.55, LeftBrowLowerer = 1, RightBrowLowerer = 1, LeftLipStretcher = 0.8, RightLipStretcher = 0.8, JawDrop = 0.15 },
+}
+
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- a copy of the character even though Roblox marks it as not to be copied
+local function copyOf(char: Model): Model?
+	local fixed = {}
+	for _, x in char:GetDescendants() do
+		if not x.Archivable then
+			x.Archivable = true
+			table.insert(fixed, x)
+		end
+	end
+	local was = char.Archivable
+	char.Archivable = true
+	local c = char:Clone()
+	char.Archivable = was
+	for _, x in fixed do
+		x.Archivable = false
+	end
+	return c
+end
+
+function M.New(space: CFrame, folder: Instance, calm: boolean): any
+	local char = Players.LocalPlayer.Character
+	local src = char and char:FindFirstChild("HumanoidRootPart")
+	if not (char and src and src:IsA("BasePart")) then
+		return nil
+	end
+	local model = copyOf(char)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	if not (model and root and root:IsA("BasePart") and hum) then
+		return nil
+	end
+	model.Name = "RevealDouble"
+	for _, x in model:GetDescendants() do
+		if x:IsA("LuaSourceContainer") or x:IsA("Sound") or x:IsA("ForceField") or x:IsA("BillboardGui") or x:IsA("Tool") or x:IsA("Animator") then
+			x:Destroy()
+		elseif x:IsA("BasePart") then
+			x.CanCollide, x.CanQuery, x.CanTouch, x.Massless = false, false, false, true
+			x.Anchored = x == root
+			x.LocalTransparencyModifier = 0
+		elseif x:IsA("Motor6D") then
+			x.Transform = CFrame.identity
+		elseif x:IsA("AnimationConstraint") then
+			x.Transform = CFrame.identity
+		end
+	end
+	hum.EvaluateStateMachine = false
+	hum.RequiresNeck = false
+	hum.BreakJointsOnDeath = false
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+
+	local D: any = { Model = model, Root = root }
+	local rig = BodyPose.Bind(model)
+	D.Rig = rig
+	local standY = (if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + root.Size.Y / 2
+	local head = model:FindFirstChild("Head") :: BasePart?
+	local _, box = model:GetBoundingBox()
+	D.Height = if head then standY + root.CFrame:PointToObjectSpace(head.Position).Y + head.Size.Y * 0.6 else math.min(box.Y, 6)
+	local hand = (model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")) :: BasePart?
+	local face = head and head:FindFirstChildOfClass("FaceControls")
+
+	-- place
+	local at = CFrame.identity
+	function D.At(cf: CFrame)
+		at = cf
+	end
+	function D.Place(): CFrame
+		return at
+	end
+
+	-- pose: from the last one to the next, with the breath and the gaze on top
+	local function poseOf(p: any): any
+		return if type(p) == "table" then p else ACTS[p] or BodyPose.Get(p, rig)
+	end
+	local from, cur, goal = {}, table.clone(poseOf("stand")), poseOf("stand")
+	local t, dur = 1, 1
+	local more: any = nil
+	local moreK = 0
+	local tremble = 0
+	function D.Act(p: any, seconds: number?, add: any?)
+		from, goal = table.clone(cur), poseOf(p)
+		t, dur = 0, math.max(seconds or 0.25, 0.01)
+		more = add
+		moreK = 0
+	end
+	function D.Tremble(k: number)
+		tremble = if calm then 0 else k
+	end
+	function D.Face(name: string)
+		if face then
+			for _, f in FACES do
+				for k in f do
+					pcall(function()
+						(face :: any)[k] = (FACES[name] or FACES.calm)[k] or 0
+					end)
+				end
+			end
+		end
+	end
+
+	local gaze: any = nil
+	local yaw, pitch = 0, 0
+	function D.Gaze(p: any)
+		gaze = p
+	end
+
+	-- wings
+	local joints: { { m: Motor6D, side: number, lag: number, outer: boolean, f: number, s: number } } = {}
+	local wings = model:FindFirstChild("ConstellationWings")
+	if wings then
+		for _, x in wings:GetDescendants() do
+			if x:IsA("Motor6D") and (x.Name == "Seg" or x.Name == "Flap") then
+				local p = x.Part1
+				local side = p and p:GetAttribute("Side")
+				local layer = p and p:GetAttribute("Layer")
+				table.insert(joints, { m = x, side = if type(side) == "number" then side elseif x.C0.Position.X >= 0 then 1 else -1,
+					lag = (LAG :: any)[layer or "Top"] or 0, outer = p ~= nil and p:GetAttribute("Seg") == "Outer", f = 0, s = 40 })
+			elseif x:IsA("ParticleEmitter") and x.Name == "Thrust" or x:IsA("Trail") then
+				(x :: any).Enabled = false
+			end
+		end
+	end
+	local mode, beatT, snap = "fold", 0, false
+	function D.Wings(m: string, now: boolean?)
+		snap = snap or now == true
+		if m ~= mode then
+			mode, beatT = m, 0
+		end
+	end
+
+	function D.HeadAt(): Vector3
+		return if head then head.Position else (space * at).Position + V(0, D.Height * 0.88, 0)
+	end
+	function D.HandAt(): Vector3
+		return if hand then hand.Position else (space * at).Position + V(0, D.Height * 0.55, 0)
+	end
+
+	-- before the camera: where it stands
+	function D.Step(_dt: number)
+		root.CFrame = space * at * CFrame.new(0, standY, 0)
+	end
+
+	local clock = 0
+	local extra: any = {}
+	-- in PreSimulation, where joint transforms count
+	function D.Pose(dt: number)
+		if not rig or not model.Parent then
+			return
+		end
+		clock += dt
+		t = math.min(1, t + dt / dur)
+		moreK = math.min(1, moreK + dt * 6)
+		BodyPose.Mix(from, goal, smooth(t), cur)
+		-- the head and the chest turn to the point; the neck carries most of it
+		local gy, gp = 0, 0
+		if gaze then
+			local p = if type(gaze) == "function" then gaze() else gaze
+			if p then
+				local l = (at * CFrame.new(0, D.Height * 0.88, 0)):PointToObjectSpace(p)
+				gy = math.clamp(math.atan2(-l.X, -l.Z), -1.25, 1.25)
+				gp = math.clamp(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z)), -0.6, 0.95)
+			end
+		end
+		local a = 1 - math.exp(-dt * 9)
+		yaw += (gy - yaw) * a
+		pitch += (gp - pitch) * a
+		local breath = if calm then 0 else math.sin(clock * 2.3)
+		local sh = tremble * 0.035
+		local sx, sy = sh * math.sin(clock * 47), sh * math.sin(clock * 41 + 1)
+		table.clear(extra)
+		extra.Neck = V(pitch * 0.6 + sx, yaw * 0.62, sy)
+		extra.Waist = V(pitch * 0.18 + 0.018 * breath + sy, yaw * 0.3, sx)
+		extra.LArm = V(0.02 * breath + sx * 1.4, 0, -0.012 * breath)
+		extra.RArm = V(0.02 * breath - sy * 1.4, 0, 0.012 * breath)
+		if more then
+			for k, v in more do
+				extra[k] = (extra[k] or Vector3.zero) + v * moreK
+			end
+		end
+		BodyPose.Apply(rig, cur, 1, extra)
+
+		if #joints > 0 then
+			beatT += dt
+			local w = WINGS[mode] or WINGS.fold
+			local k = if snap then 1 else 1 - math.exp(-dt * (if mode == "open" then 13 elseif mode == "cover" then 11 else 7))
+			snap = false
+			for _, j in joints do
+				local f, s = if j.outer then w[3] else w[1], if j.outer then w[4] else w[2]
+				if mode == "beat" and not calm then
+					local ph = (beatT * 1.35 - j.lag - (if j.outer then 0.13 else 0)) * 2 * math.pi
+					f += (if j.outer then 26 else 38) * math.cos(ph)
+					s += 9 * math.sin(ph)
+				elseif not calm then
+					f += 2.2 * math.sin(clock * 2.1 - j.lag * 6) + tremble * 7 * math.sin(clock * 29 - j.lag * 20)
+				end
+				j.f += (f - j.f) * k
+				j.s += (s - j.s) * k
+				j.m.Transform = CFrame.Angles(0, -j.side * math.rad(j.s), 0) * CFrame.Angles(0, 0, j.side * math.rad(j.f))
+			end
+		end
+	end
+
+	function D.Destroy()
+		model:Destroy()
+	end
+
+	model.Parent = folder
+	return D
+end
+
+return M

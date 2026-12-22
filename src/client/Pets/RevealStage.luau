@@ -1071,7 +1071,7 @@ function M.Bolt(a: Vector3, b: Vector3, color: Color3, width: number?)
 				spec = {
 					tex = FX.ember :: string,
 					life = NumberRange.new(0.25, 0.55),
-					size = seqOf({ 0.9, 0 }),
+					size = seqOf({ math.clamp((width or 2.4) * 0.4, 0.16, 0.9), 0 }), -- a thin bolt before a long lens throws small sparks
 					alpha = NumberSequence.new(0),
 					color = ColorSequence.new(WHITE, color),
 					speed = NumberRange.new(8, 18),
@@ -1503,6 +1503,7 @@ function M.Implode(pos: Vector3, r: number, color: Color3, seconds: number, toCa
 				color = ColorSequence.new(color:Lerp(WHITE, 0.4)),
 				speed = NumberRange.new(r * 0.85 / seconds, r * 0.95 / seconds), -- reaches the centre, not past it
 				orient = Enum.ParticleOrientation.VelocityParallel,
+				rot = NumberRange.new(90), -- its picture stands upright, and this orientation lays a picture's width along the path
 				light = 1,
 			},
 		})
@@ -1887,6 +1888,17 @@ function M.End()
 		root = nil
 	end
 	anchor = nil
+end
+
+-- Studio only: the reveal films' test seam (Pets/RevealFilm's header) listens from the start of a session. Deferred, because
+-- RevealFilm needs this module
+if RunService:IsStudio() then
+	task.defer(function()
+		local film = (script.Parent :: Instance):FindFirstChild("RevealFilm")
+		if film and film:IsA("ModuleScript") then
+			(require(film) :: any).Seam()
+		end
+	end)
 end
 
 -- Day 2 API kept as no-ops for any old caller: the boxed far stages are gone

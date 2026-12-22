@@ -1,0 +1,397 @@
+--!strict
+-- RevealRamp (2026-12-21, docs/FILM_PLAN.md film 2; owner: "The reveal for the pet has NONE of the suspense I asked for, I
+-- wanted a slow ramp up to reveal what the pet is"): everything before a pet's world opens. The storm from the air, the
+-- player leaning in to the cloud, a hand on its crackle; then the knocks from inside, one for every rarity up to the true
+-- one and never past it, each with its own shot, its own colour, one note higher and harder than the last; then the cloud
+-- shakes itself apart, and the hush: the player's face, one heartbeat, nothing else.
+--   Ramp.New(env, short) -> Film.new options (Shots, Cues, Slow, Length)    Ramp.Step(env, film, dt)    Ramp.End(env)
+-- A knock is wind-up (the light dies, the crackle climbs), hit (dent, light, sound, stones, the player thrown back) and what
+-- is left of it. From Sacred on the first four come fast and the last ones climb in the dark, a shudder a colour.
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
+local RevealStage = require((script.Parent :: Instance):WaitForChild("RevealStage") :: ModuleScript) :: any
+local RevealSet = require((script.Parent :: Instance):WaitForChild("RevealSet") :: ModuleScript) :: any
+
+local M = {}
+
+local V = Vector3.new
+local WHITE = Color3.new(1, 1, 1)
+local STAND = V(-3.6, 0, 1.2) -- a hand away from the cloud
+M.STAND = STAND
+local NOTE = { 1, 9 / 8, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8, 2, 9 / 4, 5 / 2, 8 / 3, 3, 10 / 3 } -- the knocks go up a scale
+
+local colorOf: { [number]: Color3 } = {}
+for _, r in PetsConfig.Rarities do
+	colorOf[r.Tier] = r.Color
+end
+
+-- how hard knock k hits, 0..1: Common a rap, Mythic the whole plain
+local function power(k: number): number
+	return if k <= 6 then 0.16 + 0.14 * (k - 1) else 0.88 + 0.12 * (k - 6) / 7
+end
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+local function seg(t: number, a: number, b: number): number
+	return math.clamp((t - a) / math.max(b - a, 1e-3), 0, 1)
+end
+
+-- what the player does on each knock and after it
+local ACTS: { [number]: any } = {
+	{ Hit = "flinch", After = "leanIn" },
+	{ Hit = "flinch", After = "peek" },
+	{ Hit = "peek", After = "leanIn" },
+	{ Hit = "brace2", After = "shade", Wings = "cover" },
+	{ Hit = "shade", After = "brace2", Wings = "open" },
+	{ Hit = "brace2", After = "peek", Wings = "cover" },
+}
+
+function M.New(env: any, short: boolean): any
+	local S, n = env.Set, env.Tier
+	local shots, cues, slow = {}, {}, {}
+	local r: any = { beats = {}, flash = 0, p = 0, color = Color3.fromRGB(206, 216, 236), from = STAND, to = STAND, slide = 1, slideFor = 0.3, at = STAND, sky = 0, air = 0 }
+	env.Ramp = r
+
+	-- the points the camera follows, in the world
+	local function head(): Vector3
+		return env.Avatar.Head()
+	end
+	local function core(): Vector3
+		return env.At(env.Cloud.Core())
+	end
+	local function both(): Vector3
+		return head():Lerp(core(), 0.45) - V(0, 0.4, 0)
+	end
+	local function near(x: number, y: number, z: number): () -> Vector3 -- a camera that keeps its place beside the player
+		return function()
+			return env.At(r.at + V(x, y, z))
+		end
+	end
+
+	local function cue(at: number, c: any)
+		c.At = math.max(at, 0)
+		table.insert(cues, c)
+	end
+	local function sfx(at: number, key: string, volume: number, pitch: number?, more: any?)
+		local o = more or {}
+		o.Volume, o.Pitch = volume, pitch
+		cue(at, { Sfx = key, Opts = o })
+	end
+	local function act(at: number, pose: string, seconds: number, wings: string?)
+		cue(at, { Do = function()
+			env.Act(pose, seconds)
+			if wings then
+				env.Wings(wings)
+			end
+		end })
+	end
+
+	-- one knock at second `at`: tier k's colour, wound up over `wind` seconds
+	local function knock(at: number, k: number, wind: number, quick: boolean?)
+		local p, color = power(k), colorOf[k] or WHITE
+		table.insert(r.beats, { At = at, Wind = wind })
+		if not quick then
+			sfx(at - wind, "Heartbeat", 0.4 + 0.5 * p, 0.78 + 0.03 * k)
+		end
+		sfx(at, "LaunchThump", 0.32 + 0.3 * p, 1.3 - 0.5 * p)
+		sfx(at, "CrystalRing", 0.3 + 0.25 * p, NOTE[k])
+		if k >= 2 then
+			sfx(at, "HitSub", 0.25 + 0.75 * p, 1.12 - 0.2 * p)
+		end
+		if k >= 3 then
+			sfx(at + 0.05, if k % 2 == 1 then "HitThunder1" else "HitThunder2", 0.3 + 0.6 * p, 1.1 - 0.15 * p)
+		end
+		if k >= 4 then
+			sfx(at, "HitBoom", 0.3 + 0.6 * p, 1.08 - 0.12 * p)
+			sfx(at + 0.12, "RockDebris", 0.3 + 0.4 * p)
+			if not short then -- the frame of the blow holds for an instant
+				table.insert(slow, { At = at + 0.015, Speed = 0.12, For = 0.06, In = 0.01, Out = 0.06 })
+			end
+		end
+		if k >= 5 and k == n then
+			sfx(at, "HitBraam", 0.5 + 0.4 * p, 1)
+		end
+		cue(at, { Shake = { 0.25 + 1.5 * p, 0.24 + 0.34 * p }, Do = function()
+			r.color, r.p, r.flash, r.lit = color, p, 1, true
+			r.wide = not short and (k == 5 or k == 6) -- the two seen from far off: the same flash would burn the plain white
+			env.Cloud.Bolts()
+			env.Cloud.Lift(0.14 * k)
+			env.Cloud.Knock(0.4 + 0.6 * p, 0.4 + 2.4 * p)
+			env.Punch(0.04 + 0.1 * p)
+			env.Flash(color, 0.03 + 0.2 * p)
+			S.Pebbles(0.3 + 2.4 * p)
+			local ground = env.At(V(0, 0.25, 0))
+			RevealStage.Dust(ground, color:Lerp(WHITE, 0.45), math.floor(5 + 20 * p), 1.6 + 8 * p)
+			for i = 1, k - 2 do -- the storm answers from further and further round
+				S.Strike(color, (k * 67 + i * 74) % 360, 0.35 + 0.65 * p)
+			end
+			if k >= 4 then
+				RevealStage.Shockwave(ground, color, 6 + 26 * p, 0.4 + 0.35 * p)
+				for i = 1, math.min(k - 1, 6) do -- it strikes out at the ground and the stones round it
+					local a = i * 2.4 + k
+					local d = (7 + 5 * (i % 3)) * (0.7 + 0.6 * p)
+					RevealStage.Bolt(core(), env.At(V(d * math.sin(a), 0.2, -d * math.cos(a))), color, 0.5 + 0.9 * p)
+				end
+			end
+			if k >= 5 then
+				S.Wave(color, p, 240 + 80 * p)
+			end
+			-- thrown back toward the place it watches the opening from
+			r.from, r.to, r.slide = r.at, STAND:Lerp(env.Marks.Avatar, (math.min(k, n) / n) ^ 1.4), 0
+			r.slideFor = 0.2 + 0.25 * p
+			env.Tremble(0.25 + 0.6 * p)
+		end })
+		local a = ACTS[math.min(k, 6)]
+		act(at + 0.02, a.Hit, 0.1, a.Wings)
+		if not quick then
+			act(at + 0.55, a.After, 0.4, if a.Wings == "cover" then "fold" else nil) -- out from behind them again
+		end
+	end
+
+	-------------------------------------------------------------------------------------------------- the short climb
+	if short then
+		table.insert(shots, { At = 0, Mm = { 35, 40 }, Hand = 0.4, Cam = { V(4.2, 3.2, 14.5), V(1.6, 2.9, 10.9) }, Look = both,
+			Grade = { Tint = Color3.fromRGB(226, 234, 255), Contrast = 0.12, Saturation = -0.08 } })
+		act(0, "leanIn", 0.01)
+		sfx(0, "BedStorm", 1)
+		sfx(0, "RainLoop", 1)
+		local gap = if n <= 6 then 0.31 else 0.31 - 0.13 * (n - 6) / 7
+		local t = 0.7
+		for k = 1, n do
+			if k == 4 then -- from Epic on the camera drops to the ground for the hard ones
+				table.insert(shots, { At = t - 0.06, Mm = 28, Hand = 0.5, Cam = if env.Calm then { V(4, 0.7, 8.6) } else { V(2.4, 0.5, 6.4), V(1.2, 0.45, 4.7) }, Look = { V(-1.2, 3.4, -0.4) } })
+			end
+			knock(t, k, math.min(0.2, gap * 0.7), k > 1)
+			t += gap
+		end
+		local hushAt = t + 0.12
+		r.shakeAt, r.hushAt = t - gap, hushAt
+		sfx(math.max(0, hushAt - 1.5), "RiserShort", 0.5 + 0.4 * power(n), 1, { Land = math.min(1.5, hushAt) })
+		M.hush(env, shots, cues, hushAt, 0.55, near, head)
+		return { Shots = shots, Cues = cues, Slow = slow, Length = hushAt + 0.55 }
+	end
+
+	-------------------------------------------------------------------------------------------------- the whole climb
+	-- out of the dark the storm from the air: the player and one spark of light in the middle of the plain
+	table.insert(shots, { At = 0, Mm = { 20, 23 }, Cam = { V(60, 118, 214), V(38, 78, 158), V(28, 50, 114) }, Look = { V(0, 16, -34), V(0, 4, 0) },
+		Grade = { Tint = Color3.fromRGB(222, 230, 255), Contrast = 0.12, Saturation = -0.12, In = 0.05 } })
+	sfx(0, "BedStorm", 1)
+	sfx(0, "RainLoop", 1)
+	sfx(0, "CueDread", 0.9, 1, { FadeIn = 1.2 })
+	sfx(0.35, "WhooshLow", 0.5)
+	r.air = 2.1
+	cue(0.72, { Do = function() -- black, and the first lightning is what shows the place
+		env.Veil(0)
+		S.Strike(Color3.fromRGB(206, 222, 255), 24, 0.9)
+		r.sky = 1
+	end })
+	cue(0.86, { Do = function()
+		r.sky = 0.8
+	end })
+	sfx(0.86, "HitThunder2", 0.5, 0.85)
+	cue(1.6, { Do = function()
+		S.Strike(Color3.fromRGB(206, 222, 255), 318, 0.7)
+		r.sky = 0.7
+	end })
+	act(0, "stand", 0.01)
+	local t = 2.1
+	-- over the shoulder: it leans in
+	table.insert(shots, { At = t, Mm = 30, Hand = 0.35, Soft = 0.2, Cam = { V(-6.8, 2.6, 10.2), V(-4.6, 3, 8.2) }, Look = { V(-2, 3.5, 0), V(-1.7, 3.2, 0) } })
+	act(t - 0.1, "leanIn", 0.9)
+	sfx(t + 0.2, "CloudCrackle", 0.35, 1)
+	sfx(t + 0.5, "Heartbeat", 0.45, 0.75)
+	cue(t + 0.7, { Do = function() -- the engine gives ground this close its full light about now, in one step: lightning covers it
+		S.Strike(Color3.fromRGB(206, 222, 255), 50, 0.5)
+		r.sky = 0.4
+	end })
+	t += 1.4
+	-- the hand on the cloud: static jumps to the fingers
+	table.insert(shots, { At = t, Mm = { 58, 66 }, Hand = 0.25, Soft = 0.35, Look = function()
+		return env.Avatar.Hand():Lerp(core(), 0.4)
+	end, Cam = { function()
+		return env.Avatar.Hand() + env.Space:VectorToWorldSpace(V(1.5, 0.7, 7.4))
+	end, function()
+		return env.Avatar.Hand() + env.Space:VectorToWorldSpace(V(1, 0.4, 6.4))
+	end } })
+	act(t - 0.45, "touch", 0.4)
+	for i, at in { 0.08, 0.3, 0.42, 0.62 } do
+		cue(t + at, { Do = function()
+			RevealStage.Bolt(core(), env.Avatar.Hand(), Color3.fromRGB(196, 216, 255), 0.3)
+			env.Cloud.Bolts()
+			r.flash = math.max(r.flash, 0.12 * i)
+		end })
+	end
+	sfx(t + 0.08, "CloudCrackle", 0.6, 1.2)
+	t += 0.8
+
+	local function shot(at: number, o: any)
+		o.At = at
+		table.insert(shots, o)
+	end
+	local own: { [number]: any } = {
+		-- grey: both of them, the jolt seen whole
+		{ Len = 1.35, Hit = 0.55, Shot = { Mm = { 42, 47 }, Hand = 0.3, Cam = { V(3.6, 3.2, 15.6), V(2.2, 3, 13.6) }, Look = both } },
+		-- green: past the cloud into the face
+		{ Len = 1.15, Hit = 0.42, Shot = { Mm = { 60, 70 }, Hand = 0.35, Soft = 0.25, Cam = { V(5.6, 3.1, 4.4), V(4.7, 3.2, 3.7) }, Look = head } },
+		-- blue: from the ground, the storm's roof over them
+		{ Len = 1.2, Hit = 0.45, Shot = { Mm = 28, Hand = 0.45, Cam = { V(2.6, 0.55, 6.6), V(1.7, 0.5, 5.3) }, Look = { V(-1.4, 3.7, -0.4), V(-1.6, 4, -0.4) } } },
+		-- violet: running round them, thrown off its feet
+		{ Len = 1.35, Hit = 0.5, Shot = { Mm = 35, Hand = 0.8, Roll = { 2, -4 }, Cam = { V(10, 3.2, 9.5), V(4.5, 2.4, 13), V(-2, 2.8, 13.4) }, Look = both } },
+		-- gold: up and up, the light running out over the plain
+		{ Len = 1.55, Hit = 0.5, Shot = { Mm = 24, Hand = 0.2, Ease = "In", Cam = { V(6, 9, 15), V(9, 30, 34), V(10, 66, 58) }, Look = { V(-1, 2, 0), V(0, 0, -10) } } },
+		-- rose: from the far end of the plain, the storm itself lit up
+		{ Len = 1.7, Hit = 0.6, Shot = { Mm = { 20, 22 }, Hand = 0.15, Cam = { V(-26, 9, 186), V(-17, 6.5, 146) }, Look = { V(0, 50, 0), V(0, 40, 0) } } },
+	}
+	local first = 1
+	if n > 6 then -- a pet this rare races through the common colours
+		first = 5
+		shot(t, { Mm = { 45, 55 }, Hand = 0.5, Cam = { V(4.4, 3.2, 14.8), V(1.6, 2.9, 11.2) }, Look = both })
+		for k = 1, 4 do
+			knock(t + 0.1 + 0.4 * k, k, 0.24, k > 1)
+		end
+		t += 2.15
+	end
+	for k = first, math.min(n, 6) do
+		local o = own[k]
+		shot(t, o.Shot)
+		knock(t + o.Hit, k, math.min(o.Hit - 0.04, 0.5))
+		t += o.Len
+	end
+	if n > 6 then
+		-- the climb in the dark: a shudder a colour, creeping in on the cloud, then the hardest knock of all
+		local step = 0.36 - 0.012 * (n - 7)
+		local last = t + 0.55 + step * (n - 7)
+		shot(t, { Mm = { 60, 90 }, Hand = 0.4, Soft = 0.15, Cam = { V(-0.6, 2.9, 10.5), V(-0.2, 2.5, 6.4) }, Look = core })
+		for k = 7, n - 1 do
+			local at = t + 0.55 + step * (k - 7)
+			cue(at, { Shake = { 0.4 + 0.08 * (k - 6), 0.25 }, Do = function()
+				r.color, r.flash, r.p = colorOf[k] or WHITE, 0.5, 0.45
+				env.Cloud.Bolts()
+				env.Cloud.Knock(0.3, 1.2)
+				env.Punch(0.02)
+			end })
+			sfx(at, "CrystalRing", 0.45, NOTE[k])
+			sfx(at, "HitSub", 0.3 + 0.05 * (k - 6), 1.1)
+		end
+		knock(last, n, 0.3)
+		t = last + 0.95
+	end
+
+	-- it shakes itself apart: in on the cloud until it fills the picture, the player's hands at its edge
+	local len = 0.95 + 0.13 * math.min(n, 7)
+	r.shakeAt, r.hushAt = t, t + len
+	shot(t, { Mm = { 34, 62 }, Ease = "In", Hand = 0.55, Roll = { 0, -5 }, Cam = { V(-2.6, 1.3, 9.8), V(-0.8, 1.9, 7.6) }, Look = core })
+	act(t, "peek", 0.35, "cover")
+	cue(t, { Do = function()
+		env.Tremble(1)
+	end })
+	sfx(math.max(0, t + len - 4), "RiserLong", 0.55 + 0.4 * power(n), 1, { Land = math.min(4, t + len) })
+	local beat, gap = t + 0.05, 0.42
+	while beat < t + len - 0.08 do -- the heartbeats run together
+		sfx(beat, "Heartbeat", 0.5 + 0.4 * seg(beat, t, t + len), 0.85 + 0.5 * seg(beat, t, t + len))
+		beat += gap
+		gap = math.max(0.12, gap * 0.76)
+	end
+	for i = 1, 3 do
+		sfx(t + len * i / 4, "CloudCrackle", 0.4 + 0.12 * i, 0.9 + 0.2 * i)
+	end
+	t += len
+	M.hush(env, shots, cues, t, 1.05, near, head)
+	return { Shots = shots, Cues = cues, Slow = slow, Length = t + 1.05 }
+end
+
+-- the held breath: the face alone, one heartbeat, and at the very end a thread of light
+function M.hush(env: any, shots: { any }, cues: { any }, at: number, len: number, near: any, head: () -> Vector3)
+	table.insert(shots, { At = at, Mm = 85, Hand = 0.12, Soft = 0.3, Cam = { near(8.6, 4.9, 4.4), near(7.7, 4.9, 3.7) }, Look = function()
+		return head() - V(0, 0.25, 0)
+	end })
+	table.insert(cues, { At = at - 0.04, Do = function() -- in the pose before the cut, or a wing on its way fills the first frames
+		env.Act("hush", 0)
+		env.Wings("fold", true)
+	end })
+	table.insert(cues, { At = at, Do = function()
+		env.Tremble(0.3)
+		env.Face("wince")
+		env.Sfx("Hush", { For = len, To = 0.03 })
+		env.Plain.Rain(0.35)
+	end })
+	table.insert(cues, { At = at + math.min(0.3, len * 0.4), Sfx = "Heartbeat", Opts = { Volume = 0.8, Pitch = 0.7, Over = true } })
+	table.insert(cues, { At = at + len * 0.6, Do = function()
+		env.Face("awe")
+		env.Tremble(0)
+	end })
+end
+
+function M.Step(env: any, film: any, dt: number)
+	local r, S, T = env.Ramp, env.Set, film.T
+	if not r.lamp then -- the light the cloud throws on whoever stands before it and on the ground
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "KnockLamp", true, false, false, false, false
+		p.Transparency, p.Size = 1, V(0.2, 0.2, 0.2)
+		p.CFrame = env.AtCF(CFrame.new(-0.5, 2.9, 1.6))
+		p.Parent = env.Folder
+		local l = Instance.new("PointLight")
+		l.Shadows = false
+		l.Parent = p
+		r.lamp = l
+	end
+	r.flash = if r.flash < 0.004 then 0 else r.flash * math.exp(-dt * 3.8)
+	local wind = 0
+	for _, b in r.beats do
+		if T < b.At then
+			wind = smooth(seg(T, b.At - b.Wind, b.At))
+			break
+		end
+	end
+	local shake = smooth(seg(T, r.shakeAt, r.hushAt)) * (if T >= r.hushAt then 0 else 1)
+	local hush = smooth(seg(T, r.hushAt, r.hushAt + 0.12))
+	local thread = smooth(seg(T, film.Length - 0.3, film.Length)) * hush
+	local far = 1 - smooth(seg(T, r.air - 0.3, r.air)) -- seen from the air the cloud is the one light on the plain (a lamp does not show from there)
+	local calm = if env.Calm then 0.5 else 1
+	-- the cloud
+	local rest = if r.lit then 0.16 + 0.3 * r.p else 0.2
+	local bright = math.clamp(rest * (1 - 0.75 * wind) + r.flash + 0.85 * shake + 0.6 * far, 0, 1) * (1 - 0.85 * hush) + 0.4 * thread
+	env.Cloud.Show(r.color, bright)
+	-- the black shape inside shows only in a flash, a blink at a time
+	env.Cloud.Shape(if hush == 0 and (r.flash > 0.3 or shake > 0.1 and math.noise(T * 8.3, 2.7) > 0) then 1 else 0)
+	env.Cloud.Knock(0, 0.7 * wind + 3.2 * shake)
+	local open = math.max(r.flash * (0.35 + 0.65 * r.p), shake) * (1 - hush)
+	env.Cloud.Leak(if hush > 0.5 then 1 else 2 + math.floor(12 * math.max(open, 0.8 * far)), 1.8 + 8 * r.p * r.flash + 7 * shake + 5 * thread + 11 * far, math.clamp(1.1 * open + 0.8 * thread + (0.65 + 0.2 * math.sin(T * 7)) * far, 0, 1))
+	-- its light on the player, the plain and the storm
+	local lamp: PointLight = r.lamp
+	lamp.Color = RevealSet.LampColor(r.color):Lerp(WHITE, 0.15 * r.flash)
+	lamp.Range = math.clamp(10 + 50 * r.p * r.flash + 14 * shake, 6, 60)
+	lamp.Brightness = (0.5 + 0.5 * r.p) * (1 - 0.8 * wind) * (1 - 0.55 * hush) + (1.6 + 3.4 * r.p) * (if r.wide then 0.4 else 0.75) * r.flash * calm + 2.2 * shake + 2.6 * thread
+	S.Glow(r.color, math.clamp(r.p ^ 1.6 * (0.08 + 0.92 * r.flash) + 0.35 * shake * r.p, 0, 1) * (1 - hush))
+	S.Still = hush > 0.02 or wind > 0.35 -- the sky goes dark with everything else before a blow and in the hush
+	-- the picture itself breathes: dark before a blow, and nearly night in the hush
+	r.sky *= math.exp(-dt * 7)
+	Lighting.ExposureCompensation = calm * (1.1 * r.sky - 0.45 * wind + 0.35 * r.flash * r.p - 0.35 * hush + 0.2 * shake)
+	-- the player, thrown back a little further by each knock, its eyes on the cloud
+	r.slide = math.min(1, r.slide + dt / r.slideFor)
+	r.at = r.from:Lerp(r.to, 1 - (1 - r.slide) ^ 3)
+	env.AvatarAt(CFrame.lookAt(r.at, V(0, r.at.Y, 0)))
+end
+
+-- the hush is over: the world has the light and the cloud from here on
+function M.End(env: any)
+	local r = env.Ramp
+	if r and r.lamp then -- it dies away over the cut: gone at once, the world's first picture alone was lit by it
+		local holder = r.lamp.Parent
+		TweenService:Create(r.lamp, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+		r.lamp = nil
+		task.delay(0.45, function()
+			holder:Destroy()
+		end)
+	end
+	Lighting.ExposureCompensation = 0
+	env.Tremble(0)
+	env.Cloud.Leak(0, 1, 0)
+	env.AvatarAt(CFrame.lookAt(env.Marks.Avatar, V(0, 0, 0)))
+end
+
+return M

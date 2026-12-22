@@ -1,0 +1,199 @@
+--!nocheck
+-- PetCard (2026-12-21, owner on the old name plates: "still looks a little weak and too generic. Can we have the popup for
+-- the actual pet be shown too and replace the background colors aswell as fonts?"): the card of a rescued pet. The pet itself,
+-- alive, stands in its tier's moving world and breaks out over the card's top edge; beside it its name, tier and odds.
+--   PetCard.Make(gui, name) -> c      c.Card = the cluster RevealUI places (R wide to 1 high), c.Body
+--   PetCard.Fill(c, pet, i, n) -> the pet's rarity row     pet = { SpeciesId, Rarity, SizeTier, MutMod, OneIn, IsNew, AutoDeleted }
+--   PetCard.Clear(c)      hides it and lets go of the pet and the moving world
+-- Units: the card is 100 wide and H high; the plate starts TOP down, so the pet has room to stand out above it.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local TierScene = require(script.Parent:WaitForChild("TierScene"))
+local TierArt = require(script.Parent:WaitForChild("TierArt"))
+
+local PetCard = {}
+PetCard.R = 2.38
+
+local C = UITheme.Colors
+local H = 100 / PetCard.R
+local TOP, PLATE = 12.5, 26 -- where the plate starts and how high it is
+local CORNER = 0.24
+local PET = { X = 19.5, Y = 20.5, S = 39 } -- the pet's square
+local TEXT_X, TEXT_W = 40, 52.5
+local WORLD = 0.5 -- the share of the plate the moving world takes, round the pet
+local NEW_TILT = 8
+
+local function put(gui, x, y, w, h)
+	gui.Position = UDim2.fromScale(x / 100, y / H)
+	gui.Size = UDim2.fromScale(w / 100, h / H)
+end
+
+local function reduced()
+	return UITheme.Motion ~= nil and UITheme.Motion.reduced == true
+end
+
+-- a colour bright enough for letters: a dark tier or mutation keeps its hue
+local function bright(color)
+	local h, s, v = color:ToHSV()
+	return Color3.fromHSV(h, math.min(s, 0.72), math.max(v, 0.96))
+end
+local function tinted(text, color)
+	return string.format('<font color="#%s">%s</font>', bright(color):ToHex(), text)
+end
+
+function PetCard.Make(gui, name)
+	local c = { Row = {} }
+	local card = UITheme.cluster(gui, name, Vector2.new(0.5, 1), "pinned to the bottom centre under the revealed pet", 5)
+	card.Visible = false
+	c.Card = card
+	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 1 })
+	c.Body = body
+	c.Rays = UITheme.rays(body, { Alpha = 0.5, Size = 2.6, Position = UDim2.fromScale(PET.X / 100, PET.Y / H), Spin = 30, ZIndex = 1 })
+	c.Foot = UITheme.frame(body, { Name = "Foot", ZIndex = 2 }) -- the plate's own shape a little lower: a slab with a side
+	put(c.Foot, 50, TOP + PLATE / 2 + 1.9, 97, PLATE)
+	UITheme.corner(c.Foot, CORNER)
+	UITheme.shadow(c.Foot, { Alpha = 0.45 })
+	local plate = UITheme.frame(body, { Name = "Plate", Color = C.White, ZIndex = 3 })
+	put(plate, 50, TOP + PLATE / 2, 97, PLATE)
+	c.Tile = Kit.tsrTile(plate, "Common", { Corner = CORNER, Bezel = 0.055, Rays = 0, Glow = 0, EdgeShare = 0.0034 })
+	-- the tier's sky fills the plate; its world stands round the pet and melts into that sky where the words are
+	local sky = Instance.new("ImageLabel")
+	sky.Name, sky.BackgroundTransparency, sky.BorderSizePixel = "Sky", 1, 0
+	sky.AnchorPoint, sky.Position, sky.Size, sky.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 4
+	UITheme.corner(sky, CORNER)
+	sky.Parent = c.Tile.Face
+	c.Sky = sky
+	local world = Instance.new("CanvasGroup") -- the scene clears its own frame when it changes, so the fade sits on this one
+	world.Name, world.BackgroundTransparency, world.BorderSizePixel = "World", 1, 0
+	world.Size, world.ZIndex = UDim2.fromScale(WORLD, 1), 5
+	world:SetAttribute("AnchorReason", "from the plate's left edge, as wide as the pet's half")
+	UITheme.corner(world, CORNER)
+	local melt = Instance.new("UIGradient")
+	melt.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.62, 0), NumberSequenceKeypoint.new(1, 1) })
+	melt.Parent = world
+	world.Parent = c.Tile.Face
+	c.Scene = TierScene.Mount(world, nil, { Focus = Vector2.new(PET.X / 100 / WORLD, 0.5), Corner = CORNER, Level = 2, ZIndex = 5, Scale = 0.75 })
+	-- a shade of the tier's own deep colour under the words
+	local veil = UITheme.frame(c.Tile.Face, { Name = "Veil", ZIndex = 20 })
+	UITheme.corner(veil, CORNER)
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.34, 1), NumberSequenceKeypoint.new(0.56, 0.5), NumberSequenceKeypoint.new(1, 0.38) })
+	g.Parent = veil
+	c.Veil = veil
+	c.Pet = UITheme.frame(body, { Name = "Pet", Transparency = 1, ZIndex = 5 })
+	put(c.Pet, PET.X, PET.Y, PET.S, PET.S)
+
+	local function words(label, y, h, stroke)
+		local l = UITheme.label(body, { Name = label, Text = "", ZIndex = 7, Stroke = stroke, XAlign = Enum.TextXAlignment.Left })
+		put(l, TEXT_X + TEXT_W / 2, y, TEXT_W, h)
+		return l
+	end
+	c.Bonus = words("Bonus", 16.2, 5.6, 0.1)
+	c.Name = words("PetName", 22.4, 10.5, 0.13)
+	c.Tier = words("Rarity", 32.6, 7.4, 0.12)
+	c.Bonus.RichText, c.Tier.RichText = true, true
+	c.Name:SetAttribute("SculptGlow", true)
+	c.New = Kit.tsrPill(body, { Name = "New", Kind = "Pink", Text = "NEW!", ZIndex = 10, Visible = false, Corner = 0.3, TextStroke = 0.12, Caps = true })
+	put(c.New, 91, TOP - 1, 17.5, 8)
+	c.New.Rotation = NEW_TILT
+	c.Count = Kit.tsrPill(body, { Name = "Count", Kind = "Navy", Text = "1/1", ZIndex = 10, Visible = false })
+	put(c.Count, 91, TOP + PLATE + 0.4, 11.5, 5.6)
+	return c
+end
+
+local function letGo(c)
+	if c.Stop then
+		pcall(c.Stop)
+		c.Stop = nil
+	end
+	c.Pet:ClearAllChildren()
+end
+
+function PetCard.Clear(c)
+	c.Card.Visible = false
+	letGo(c)
+	c.Scene.Set(nil)
+end
+
+function PetCard.Fill(c, pet, i, n)
+	local def = PetsConfig.Get(tostring(pet.SpeciesId or ""))
+	local rarity = if PetsConfig.Rarities[pet.Rarity] then pet.Rarity else "Common"
+	local rar = PetsConfig.Rarities[rarity]
+	local tone = Kit.tsrTilePaint(c.Tile, rarity)
+	local hue = bright(rar.Color)
+	c.Foot.BackgroundColor3 = tone.Deep
+	c.Veil.BackgroundColor3 = tone.Edge
+	if c.Rays then
+		c.Rays.ImageColor3 = hue
+		c.Rays.Visible = rar.Tier >= 4
+	end
+	local sky = TierArt["sky_" .. string.lower(rarity)]
+	c.Sky.Image, c.Sky.ImageRectOffset, c.Sky.ImageRectSize = UITheme.image(sky[1]) or "", Vector2.new(sky[2], sky[3]), Vector2.new(sky[4], sky[5])
+	c.Scene.Set(rarity, if def then def.Id else nil)
+
+	-- the words: what is special about this one, its name, its tier and odds
+	local bonus = {}
+	local mut = if pet.MutMod and pet.MutMod ~= "None" then PetsConfig.Mutations[pet.MutMod] else nil
+	if mut then
+		table.insert(bonus, tinted(PetsConfig.MutLabel(pet.MutMod), mut.Color))
+	end
+	local size = PetsConfig.Sizes[pet.SizeTier or "Normal"]
+	if size and size ~= PetsConfig.Sizes.Normal then
+		table.insert(bonus, tinted(pet.SizeTier, size.Pair[2]))
+	end
+	c.Bonus.Text = table.concat(bonus, " ")
+	c.Bonus.Visible = #bonus > 0
+	c.Name.Text = if def then def.Name else tostring(pet.SpeciesId or "???")
+	local dy = if #bonus > 0 then 1.9 else 0
+	put(c.Name, TEXT_X + TEXT_W / 2, 21.6 + dy, TEXT_W, if #bonus > 0 then 9.8 else 11.6)
+	put(c.Tier, TEXT_X + TEXT_W / 2, 32 + dy * 0.6, TEXT_W, 7.2)
+	local oneIn = tonumber(pet.OneIn)
+	local odds = if pet.AutoDeleted then tinted("Auto-Deleted", Color3.fromRGB(255, 92, 92))
+		elseif oneIn then '<font color="#FCE454">1 in ' .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) .. "</font>"
+		else nil
+	c.Tier.Text = tinted(rarity, rar.Color) .. (if odds then "   " .. odds else "")
+
+	c.New.Visible = pet.IsNew == true and not pet.AutoDeleted
+	local total = tonumber(n) or 1
+	c.Count.Visible = total > 1
+	c.Count.Label.Text = string.format("%d/%d", tonumber(i) or 1, total)
+
+	-- the pet, alive: it drops in and says hello (Pets/PetMenuLife)
+	letGo(c)
+	if def then
+		local vf = Kit.viewport(c.Pet, "View", { 0.5, 0.5, 1, 1 }, 6)
+		Kit.popOut(vf, { Shadow = 0.5 })
+		c.Stop = Kit.petPreview(vf, def.Id, pet.SizeTier, pet.MutMod)
+	end
+
+	c.Card.Visible = true
+	UITheme.pop(c.Body, if rar.Tier >= 4 then 1.45 else 0.6, if rar.Tier >= 4 then 0.36 else 0.42)
+	if reduced() then
+		return rar
+	end
+	for k, l in { c.Bonus, c.Name, c.Tier } do
+		UITheme.pop(l, 0.2, 0.3 + 0.12 * k)
+	end
+	c.Body.Rotation = if rar.Tier >= 4 then 4 else -3
+	TweenService:Create(c.Body, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
+	if c.New.Visible then
+		UITheme.pop(c.New, 0.2, 0.7)
+		if UITheme.wiggle then
+			task.delay(0.7, function()
+				if c.New.Visible then
+					UITheme.wiggle(c.New, { deg = 12, base = NEW_TILT })
+				end
+			end)
+		end
+		Kit.feathers(c.Body, UDim2.fromScale(0.9, 0.3), hue, 9, 12)
+	end
+	return rar
+end
+
+return PetCard

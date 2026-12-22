@@ -1,0 +1,874 @@
+--!strict
+-- RevealFilm (2026-12-21, docs/FILM_PLAN.md film 2 "Break the storm"): the pet reveal, from the picked storm cloud to the
+-- pet standing beside the player with its facts shown. This module is the shared part: the plain, the player's double, the
+-- knocks that climb through the rarity colours up to the true tier, the hush, the skip, the name / odds / size beats and
+-- the way out. The sky that opens for each tier is a world of its own, one module each in Pets/RevealWorlds.
+--
+-- HOW THE LANDING CALLS IT (WakeReveal, after the pick, in place of its swipes and its card):
+--   local RevealFilm = require(script.Parent:WaitForChild("RevealFilm"))
+--   RevealFilm.Prepare(speciesId, rarity)       -- optional, as soon as the pick is known: builds the set early
+--   local film = RevealFilm.Play({ Pet = rolledPet, First = isNewSpecies })
+--       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets
+--       First  true = the whole film, false = the short cut (a species the player owns already)
+--       Light  LightingFx.Capture() from before the landing's own light, when it changed the light (default: now)
+--     Play yields until the pet stands revealed and its facts have been shown; the last picture keeps living.
+--   film.Close()                                -- call it under a full screen cover (the wind wipe): the set, the sky and
+--                                               -- the light go back; the caller then sets its own camera
+-- The caller leaves the camera, the pose and the lighting alone from Play until Close. The real character is not moved:
+-- a double of it acts at the slot (-9000, 3000, 6000).
+--
+-- STUDIO SEAM (tools/reveal_film.py): LocalPlayer attribute QARevealFilm = JSON { Rarity, SpeciesId, Size?, Short?, Calm?, Phone? }.
+--   Phone = the small budget of a real phone: Studio's device pictures keep the PC's keyboard, so nothing else asks for it.
+--
+-- A WORLD: src/client/Pets/RevealWorlds/<Rarity>.luau. A tier without one yet plays Mythic's. The shape is stable.
+--   return {
+--     Length = 16, Short = 7,        scene seconds, whole and short, from the end of the hush to the last picture
+--     Settle = 12, SettleShort = 5,  the scene second a skip goes to: the hero picture, pet and player side by side
+--     Prepare = function(env)        may yield; builds the world into env.Folder during the knocks (not on screen yet)
+--     Film = function(env, short)    returns the Film.new options (Shots, Cues, Slow); Space, Length, Calm, Sfx and Shake
+--                                    are filled in here
+--     Step = function(env, film, dt) every frame before the camera; dt is scene time, so slow motion slows it. Place things
+--                                    from film.T, not from sums, so that a skip lands in the right state
+--     Clean = function(env)          whatever is not in env.Folder
+--   }
+--   Second 0: the hush has just ended. The plain lies in its storm light, the cloud hovers closed at Marks.Cloud, lit in
+--   env.Color, the player stands at Marks.Avatar with the arms up before the face, the pet is hidden.
+--   The world then opens the cloud in its own way, brings the pet to Marks.Pet and calls env.Card("Name"), env.Card("Odds")
+--   and env.Card("Size") on its own beats, in that order: at least 1.5 s after the name, 2 s after the odds, 1.5 s after the
+--   size (nothing is shown for a Normal size). A fact left out is shown after the film. The last 2 s hold the hero picture.
+--   Cues that a skip must not lose (the cloud gone, the pet shown, the sky and the light changed) carry Keep = true.
+--
+-- env, all positions in SET space (origin = the ground under the cloud, +Z to the camera, -Z to the horizon, +X camera
+-- right, y 0 = the ground); Film's own rule stays: a Vector3 in a shot is set space, a function returns a WORLD point.
+--   Space, Folder, Calm, Short, Phone (a small budget), Marks = { Cloud, Pet, Avatar } (Vector3)
+--   At(v) -> world Vector3        AtCF(cf) -> world CFrame
+--   Dist(height, mm, share) -> studs from which something `height` tall fills `share` of the picture's height
+--   the pet: Pet = Model, PetSize = Vector3, SpeciesId, Rarity, Tier, Color, Data
+--     PetShow(on, model?)  PetAt(cf, model?) its feet and its facing (LookVector), every frame if it flies
+--     PetAir(on, model?)   legs in the air, no shadow    PetPose(name, seconds?, model?) stand lean perk hop nuzzle sit
+--     PetLook(point?, model?)   PetBlack(on, rim?, model?) the silhouette   PetTrick(model?)
+--     Twin(times, black?) -> Model   a second, living copy at `times` the pet's size, hidden until PetShow (a shadow as
+--                          tall as a tower, a spirit); every pet function above takes it as its last argument
+--   the player: Avatar = { Model, Rig, Root, Height }
+--     AvatarAt(cf)         its feet and its facing, every frame if it moves or floats
+--     Act(pose, seconds?, add?)   a BodyPose name (or pose) blended to in `seconds`; add = angles on top
+--     Gaze(point | fn | nil)      the head and the chest follow a set point (or a function that returns one)
+--     Wings("fold" | "open" | "beat" | "cover", now?)   on its back, spread wide, beating, wrapped round it; now = there at
+--                          once. Before a cut to the face call it and Act(pose, 0) 0.04 s early: joints move after the picture is
+--                          drawn, so a wing still on its way would fill the new shot's first frames
+--   the cloud: Cloud.Core() its middle   .Show(color?, bright) .Shape(k) .Knock(dent, shake) .Leak(n, reach, alpha) .Bolts()
+--     .Form(0..1) how much of it is there (part of it = its puffs part, and the board in its hollow shows)   .Lift(studs) it rises and swells
+--     .At(cf?) holds it at a set CFrame (nil = its place)   .Pop(power 1..3) its puffs fly apart   .Hide() (both in one beat: the pop)
+--   the plain (built once and shared; put back at the end): Plain = {
+--       Ground = { BasePart }, Crater = { BasePart }, Rubble = { BasePart }, Columns = { BasePart }, Water = { BasePart },
+--       Storm = { BasePart } the wall of storm round the horizon, Far = { BasePart } the landmarks beyond it,
+--       Home = { [BasePart] = CFrame } where each stands, in world space,
+--       Show(on, group?)   the whole plain or one group ("Rubble" ...)   Rest() every part back home
+--       Rain(rate 0..1, time? 0..1, up?)   how hard it rains, how fast the drops move (0 = they hang in the air), upward }
+--   the picture: Light(values, seconds) as LightingFx.TweenTo   Sky(name | { six ids }, orientation?) a skybox: "Storm", "Day", "Morning",
+--     "Gold", "Eclipse", "Night", "Nebula"; it shows, with its light, some 0.25 s after the call and in one step: change it under
+--     a flash or while the storm is still shut   Veil(alpha, color?) a full screen cover   Flash(color?, strength?)
+--     Prop(name, cf?, scale?, parent?) -> Model?   a copy of an installed model (ReplicatedStorage.Assets), still, no
+--     collisions, its pivot at a set CFrame, in env.Folder; nil while it is not installed
+--   Sfx(key, opts), Shake(magnitude, seconds), Card("Name" | "Odds" | "Size")   sounds that loop stop by themselves at the end
+--   more hands on it: Punch(k) the lens kicks in by k and springs back; Tremble(0..1) the player shakes, Face("calm" | "awe" |
+--     "laugh" | "wince"); Avatar.Head(), Avatar.Hand() WORLD points for a shot or a bolt; Set = Pets/RevealSet (Glow, Strike,
+--     Wave, Pebbles in its storm and stones; Open(u) parts the storm, Paint(group, color, k)), Stage = Pets/RevealStage (Dust,
+--     Shockwave, Bolt, GodRays), open for this film
+local ContentProvider = game:GetService("ContentProvider")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Pets = script.Parent :: Instance
+local Client = Pets.Parent :: Instance
+local function need(parent: Instance, name: string): any
+	return require(parent:WaitForChild(name) :: ModuleScript) :: any
+end
+local PetsConfig = need(ReplicatedStorage:WaitForChild("Config"), "PetsConfig")
+local Film = need(Client:WaitForChild("Cine"), "Film")
+local FXKit = need(Client:WaitForChild("Flight"), "FXKit")
+local LightingFx = need(Client:WaitForChild("Flight"), "LightingFx")
+local RevealDouble = need(Pets, "RevealDouble")
+local RevealRamp = need(Pets, "RevealRamp")
+local RevealSet = need(Pets, "RevealSet")
+local RevealStage = need(Pets, "RevealStage")
+local SizeBeat = need(Pets, "SizeBeat")
+local StormClouds = need(Pets, "StormClouds")
+
+local RevealFilm = {}
+
+local V = Vector3.new
+local SPACE = CFrame.new(-9000, 3000, 6000)
+local STEP, LENS = "RevealFilmStep", "RevealFilmLens"
+local AIR = 1.2 -- studs PetVisualController lifts a pet in its air gait (taken back, so that PetAt is always its feet)
+local BELOW = CFrame.new(0, -260, 0) -- a black twin waits in the world, under the plain: straight from nowhere its body came in a few frames after its eyes
+local SPAN = 3.6 -- a Normal pet's least length in the film, studs
+local ODDS = 0.95 -- seconds the odds climb to their number
+local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
+local STUDIO = RunService:IsStudio()
+
+local current: any = nil -- the film that runs
+local stood: any = nil -- a set that stands ready for the next one
+
+-- the last way out: no world loads. The cloud bursts and the pet stands there
+local BARE: any = { Length = 3.6, Short = 2.6, Settle = 1, SettleShort = 0.8 }
+function BARE.Film(env: any, _short: boolean): any
+	local size: Vector3 = env.PetSize
+	local d = env.Dist(math.max(size.Y, size.X * 0.6), 45, 0.36) + 2
+	return { Shots = { { At = 0, Mm = 45, Hand = 0.3, Cam = { V(4, 3.4, d * 1.25), V(1.5, 2.8, d) }, Look = V(-1, size.Y * 0.3, 0) } }, Cues = {
+		{ At = 0.05, Keep = true, Sfx = "HitMagic", Do = function()
+			env.Cloud.Pop(3)
+			env.Cloud.Hide()
+			env.PetAt(CFrame.lookAt(env.Marks.Pet, env.Marks.Pet + V(0, 0, 1)))
+			env.PetShow(true)
+			env.Act("joy", 0.25)
+			env.Light({ Brightness = 2, Ambient = Color3.fromRGB(110, 120, 140), OutdoorAmbient = Color3.fromRGB(150, 160, 180) }, 0.6)
+		end },
+		{ At = 1.2, Do = function()
+			env.Card("Name")
+		end },
+	} }
+end
+
+local function worldOf(rarity: string): any
+	local dir = Pets:FindFirstChild("RevealWorlds")
+	for _, name in { rarity, "Mythic" } do
+		local m = dir and dir:FindFirstChild(name)
+		if m and m:IsA("ModuleScript") then
+			-- a module that waits for a missing neighbour never returns: the pet does not wait with it
+			local w: any = "it still waits for something"
+			local back = false
+			task.spawn(function()
+				local _, r = pcall(require, m)
+				w, back = r, true
+			end)
+			local from = os.clock()
+			while not back and os.clock() - from < 3 do
+				task.wait()
+			end
+			if type(w) == "table" and type(w.Film) == "function" then
+				return w
+			end
+			warn("[RevealFilm] world " .. name .. " did not load: " .. tostring(w))
+		end
+	end
+	return BARE
+end
+
+local function settings(): (boolean, boolean)
+	local State = need(Client, "ClientState")
+	return State.Settings ~= nil and State.Settings.ReducedMotion == true, FXKit.DeviceScale < 1
+end
+
+function RevealFilm.Prepare(_speciesId: string?, rarity: string?)
+	if stood then
+		return
+	end
+	local calm, phone = settings()
+	local set = RevealSet.New(SPACE, calm, phone)
+	stood = set
+	local world = worldOf(rarity or "Common")
+	task.spawn(function()
+		set.Preload({ "Storm" })
+		local list: { Instance } = { set.Folder }
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local dir = assets and assets:FindFirstChild("RevealWorlds")
+		local own = dir and dir:FindFirstChild(rarity or "")
+		if own and world ~= BARE then
+			table.insert(list, own)
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(list)
+		end)
+	end)
+end
+
+function RevealFilm.Close()
+	local f = current
+	current = nil
+	if f then
+		f.close()
+	end
+	if stood then
+		stood.Destroy()
+		stood = nil
+	end
+end
+
+function RevealFilm.Play(p: any): any
+	local set = stood
+	stood = nil
+	RevealFilm.Close()
+	local State = need(Client, "ClientState")
+	local pvc = need(Client, "PetVisualController")
+	local camera = need(Client, "CameraController")
+	local RevealUI = need(Client:WaitForChild("UI"), "RevealUI")
+	local data = p.Pet
+	local rarity = if PetsConfig.Rarities[data.Rarity] then data.Rarity else "Common"
+	local rar = PetsConfig.Rarities[rarity]
+	local calm, phone = settings()
+	local short = p.First == false
+	local light = p.Light or LightingFx.Capture()
+	if not set then
+		stood = nil
+		RevealFilm.Prepare(data.SpeciesId, rarity)
+		set, stood = stood, nil
+	end
+
+	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, open = 1, openTo = 1, ready = false, late = 0, veil = if short then 1.6 else 2,
+		veilFor = if short then 0.32 else 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = if short then 0.17 else 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
+	current = f
+	local handle = { Close = function()
+		if current == f then
+			RevealFilm.Close()
+		end
+	end }
+	-- an error in one part of the picture must not cost the player the pet: say it once, go on
+	local function guard(what: string, fn: any, ...: any): any
+		if not fn then
+			return nil
+		end
+		local ok, r = pcall(fn, ...)
+		if not ok and not f.said[what] then
+			f.said[what] = true
+			warn("[RevealFilm] " .. rarity .. " " .. what .. ": " .. tostring(r))
+		end
+		return if ok then r else nil
+	end
+	local function ui(name: string, ...: any)
+		guard("RevealUI." .. name, RevealUI[name], ...)
+	end
+
+	set.Take()
+	set.Sky("Storm")
+	set.Light(RevealSet.STORM_LIGHT, 0)
+	RevealStage.Open(rarity, calm)
+
+	------------------------------------------------------------------------------------------------ env: the place
+	local env: any = { Space = SPACE, Folder = set.Folder, Calm = calm, Short = short, Phone = phone, SpeciesId = data.SpeciesId, Rarity = rarity,
+		Tier = rar.Tier, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage }
+	function env.At(v: Vector3): Vector3
+		return SPACE * v
+	end
+	function env.AtCF(cf: CFrame): CFrame
+		return SPACE * cf
+	end
+	function env.Dist(height: number, mm: number, share: number): number
+		return mm * height / (24 * share)
+	end
+	env.Light, env.Sky, env.Prop = set.Light, set.Sky, set.Prop
+	function env.Sfx(key: string, opts: any?)
+		State.PlaySfx(key, opts)
+	end
+	function env.Shake(m: number, s: number)
+		State.Signals.CameraShake:Fire(m, s)
+	end
+	function env.Flash(color: Color3?, k: number?)
+		ui("Flash", color or rar.Color, k)
+	end
+	function env.Veil(alpha: number, color: Color3?)
+		f.veil = 0
+		ui("Veil", alpha, color)
+	end
+	function env.Punch(k: number)
+		f.punch = if calm then 0 else math.max(f.punch, k)
+	end
+
+	------------------------------------------------------------------------------------------------ env: the pet
+	pvc.SpawnRevealPets({}, SPACE)
+	local FRONT = CFrame.Angles(0, math.pi, 0) -- a pet at rest looks at the camera (+Z)
+	local pets: { [Model]: any } = {}
+	local function build(scale: number): Model?
+		local d = table.clone(data)
+		d.Scale = scale
+		local m = pvc.SpawnAerialPet(d, SPACE * FRONT, 0, { Walk = true, GroundY = SPACE.Y, MinSpan = SPAN })
+		if m then
+			pets[m] = { home = m.Parent, air = false, shown = false, at = FRONT }
+			pvc.SetRevealAir(m, true) -- no shadow on the ground of a pet that is not there
+			m.Parent = nil
+		end
+		return m
+	end
+	local function boxOf(m: Model): Vector3
+		local _, size = m:GetBoundingBox()
+		return size
+	end
+	local size = PetsConfig.Sizes[PetsConfig.SizeAlias[data.SizeTier] or data.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
+	local full = tonumber(data.Scale) or 1
+	local beat = SizeBeat.For(data, calm) -- nil below Large
+	local grown = guard("pet", build, full)
+	local pet = if beat and grown then guard("pet", build, full / size.Scale) or grown else grown
+	if not pet then -- nothing to show: the card still tells it
+		ui("ShowPet", data, 1, 1)
+		RevealFilm.Close()
+		return handle
+	end
+	env.Pet = pet
+	env.PetSize = boxOf(pet)
+	local function room(m: Model): number -- how far from it the player stands clear of its widest side
+		local b = boxOf(m)
+		return 4 + 0.5 * math.max(b.X, b.Z)
+	end
+	env.Marks = { Cloud = V(0, 2.1, 0), Pet = V(0, 0, 0), Avatar = V(-room(pet), 0, 1.5) }
+	local giveWay = room(grown) - room(pet) -- the player steps back this far while it grows
+	local big = boxOf(grown)
+
+	local function of(m: Model?): (Model, any)
+		local q = m or env.Pet
+		return q, pets[q]
+	end
+	function env.PetShow(on: boolean, m: Model?)
+		local q, s = of(m)
+		s.shown, s.waits = on == true, false
+		q.Parent = if on then s.home else nil
+		pvc.SetRevealAir(q, if on then s.air else true)
+		env.PetAt(s.at, q)
+	end
+	function env.PetAt(cf: CFrame, m: Model?)
+		local q, s = of(m)
+		s.at = cf
+		pvc.MoveRevealPet(q, SPACE * (if s.waits then BELOW elseif s.air then cf * CFrame.new(0, -AIR, 0) else cf), true)
+	end
+	function env.PetAir(on: boolean, m: Model?)
+		local q, s = of(m)
+		s.air = on == true
+		if s.shown then
+			pvc.SetRevealAir(q, s.air)
+		end
+		env.PetAt(s.at, q)
+	end
+	function env.PetPose(name: string, seconds: number?, m: Model?)
+		pvc.SetRevealPose((of(m)), name, seconds)
+	end
+	function env.PetLook(point: Vector3?, m: Model?)
+		pvc.SetRevealLook((of(m)), if point then SPACE * point else nil)
+	end
+	function env.PetBlack(on: boolean, rim: Color3?, m: Model?)
+		pvc.SetRevealSilhouette((of(m)), on, rim)
+	end
+	function env.PetTrick(m: Model?)
+		pvc.PlayPetTrick((of(m)))
+	end
+	function env.Twin(times: number, black: boolean?): Model?
+		local m = build(full / (if beat then size.Scale else 1) * times)
+		if m and black then
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Color = Color3.new()
+					if d:IsA("MeshPart") then
+						d.TextureID = "" -- a texture hides the part's own colour
+					end
+				elseif d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Highlight") then
+					(d :: any).Enabled = false
+				end
+			end
+			pets[m].waits, m.Parent = true, pets[m].home
+		end
+		if m then
+			env.PetAir(true, m)
+		end
+		return m
+	end
+
+	------------------------------------------------------------------------------------------------ env: the player and the cloud
+	local D = guard("double", RevealDouble.New, SPACE, set.Folder, calm)
+	env.Avatar = { Model = D and D.Model, Rig = D and D.Rig, Root = D and D.Root, Height = if D then D.Height else 5.4 }
+	env.Avatar.Head = function(): Vector3
+		return if D then D.HeadAt() else SPACE * (env.Marks.Avatar + V(0, 4.7, 0))
+	end
+	env.Avatar.Hand = function(): Vector3
+		return if D then D.HandAt() else SPACE * (env.Marks.Avatar + V(0.6, 3, 0.4))
+	end
+	for name, own in { Act = "Act", Gaze = "Gaze", Wings = "Wings", Tremble = "Tremble", Face = "Face" } do
+		env[name] = if D then D[own] else function() end
+	end
+	function env.AvatarAt(cf: CFrame)
+		f.stand = cf
+		if D then
+			D.At(cf - V(f.give, 0, 0))
+		end
+	end
+	env.AvatarAt(CFrame.lookAt(RevealRamp.STAND, V(0, 0, 0)))
+	env.Gaze(function(): Vector3
+		return env.Cloud.Core()
+	end)
+
+	local C = StormClouds.New(SPACE, { { Tier = rar.Tier, SpeciesId = data.SpeciesId } }, { V(0, 0, 0) }, calm, env.Sfx, pvc)
+	C.Settle(1)
+	local gone, popped, goneAt, form = false, false, -1, 1
+	-- the pick keeps the hollow lit so the shape inside reads; here it lies dark between the knocks and fills with their colour
+	local hollow: BasePart?, window: SurfaceGui? = nil, nil
+	for _, d in workspace:GetChildren() do -- the last one is this film's own
+		if d.Name == "RescueStormClouds" then
+			hollow = d:FindFirstChild("Core", true) :: BasePart?
+			local board = d:FindFirstChild("Backdrop", true)
+			window = board and board:FindFirstChildOfClass("SurfaceGui") :: SurfaceGui?
+		end
+	end
+	local glow, tint = 0, rar.Color
+	env.Cloud = {
+		Core = function(): Vector3
+			return SPACE:PointToObjectSpace(C.CoreAt(1))
+		end,
+		Show = function(color: Color3?, bright: number?)
+			C.Show(1, color, bright)
+			glow, tint = math.clamp(bright or 1, 0, 1), color or tint
+		end,
+		Shape = function(k: number)
+			C.Shape(1, math.clamp(k, 0, 1))
+		end,
+		-- a blow from inside: it springs back by itself
+		Knock = function(dent: number, shake: number)
+			f.kd, f.ks = math.max(f.kd, dent), math.max(f.ks, shake)
+		end,
+		Leak = function(n: number, reach: number, alpha: number)
+			C.Leak(1, n, reach, alpha)
+		end,
+		Lift = function(studs: number)
+			C.Lift(1, studs)
+		end,
+		Form = function(k: number)
+			if not gone and not popped then
+				form = k
+				C.Form(1, k)
+			end
+		end,
+		Bolts = function()
+			if not gone then
+				C.Bolts(1)
+			end
+		end,
+		At = function(cf: CFrame?)
+			C.Air(1, if cf then SPACE * cf * FRONT else nil)
+		end,
+		Pop = function(power: number)
+			if not gone or goneAt == f.clock then -- a world that hides it and pops it in one beat means the pop
+				popped = true
+				C.Form(1, form)
+				C.Show(1, tint, glow)
+				C.Pop(1, power)
+				C.Leak(1, 0, 1, 0)
+				if window then
+					window.Enabled = false -- the storm in the hollow is a picture on a board: its corners show as the puffs part
+				end
+			end
+		end,
+		Hide = function()
+			if not gone then
+				gone, goneAt = true, f.clock
+			end
+			if not popped then -- the puffs of a popped one fly apart and fade by themselves
+				C.Form(1, 0)
+			end
+			C.Show(1, nil, 0)
+			C.Leak(1, 0, 1, 0)
+			C.Shape(1, 0)
+		end,
+	}
+	C.Shape(1, 0.1)
+
+	------------------------------------------------------------------------------------------------ the facts, one at a time
+	local function grow(at: "beat" | "now")
+		if not beat or env.Pet == grown then
+			return
+		end
+		local small, s = env.Pet, pets[env.Pet]
+		env.PetAt(s.at, grown)
+		env.PetAir(s.air, grown)
+		env.PetShow(false, small)
+		env.PetShow(true, grown)
+		env.Pet = grown
+		f.pullTo = size.Scale ^ 0.62 -- the camera backs off less than the pet grows, so it is seen to grow
+		if at == "beat" then
+			env.Act("awe", 0.25)
+			env.Face("awe")
+			env.Gaze(env.Marks.Pet + V(0, 0.8 * big.Y, 0))
+			SizeBeat.Play(beat, { data = data, model = grown, pvc = pvc, stage = RevealStage, sfx = env.Sfx, ui = ui, calm = calm })
+		else
+			f.pull, f.give = f.pullTo, giveWay
+		end
+	end
+	local function hold(seconds: number)
+		f.busy = math.max(f.busy, f.clock + seconds)
+	end
+	function env.Card(fact: string)
+		if f.shown[fact] or f.closed then
+			return
+		end
+		f.shown[fact] = true
+		local tier = (rar.Tier - 1) / 12
+		if fact == "Name" then
+			ui("ShowPet", data, 1, 1)
+			if tonumber(data.OneIn) then
+				ui("CardOdds", false)
+			end
+			env.Sfx("BannerSlam", { Volume = 0.55 + 0.25 * tier })
+			env.Punch(0.05 + 0.05 * tier)
+			hold(1.5)
+		elseif fact == "Odds" then
+			if not tonumber(data.OneIn) then
+				return
+			end
+			ui("ShowOdds", data, 0.12, ODDS, true)
+			for i = 1, 6 do -- quicker and higher as it climbs
+				task.delay(ODDS * (i / 7) ^ 0.7, function()
+					if not f.closed and not f.skipped then
+						env.Sfx("UIClick", { Volume = 0.22, Pitch = 1 + 0.1 * i })
+					end
+				end)
+			end
+			task.delay(ODDS, function()
+				if not f.closed and not f.skipped then
+					env.Sfx("RevealPop", { Volume = 0.5 + 0.2 * tier, Pitch = 1.1 })
+					env.Punch(0.05 + 0.05 * tier)
+					env.Shake(0.4 + 0.8 * tier, 0.25)
+				end
+			end)
+			task.delay(ODDS + 0.75, function()
+				if not f.closed and not f.skipped then
+					ui("HideOdds", 0.2)
+					ui("CardOdds", true)
+				end
+			end)
+			hold(ODDS + 1.05)
+		elseif fact == "Size" and size ~= PetsConfig.Sizes.Normal then
+			if beat then
+				grow("beat")
+				hold(beat.Secs + 1.5)
+			else
+				ui("SizeSlam", string.upper(data.SizeTier) .. "!", size.Pair[1], size.Pair[2], 0)
+				env.Sfx("BannerSlam", { Volume = 0.45 })
+				env.Punch(0.05)
+				hold(1.4)
+			end
+		end
+	end
+
+	------------------------------------------------------------------------------------------------ the two films
+	local world = worldOf(rarity)
+	task.spawn(function()
+		guard("world Prepare", world.Prepare, env)
+		f.ready = true
+	end)
+	local function filmOf(o: any, length: number): any
+		o.Space, o.Calm, o.Length = SPACE, calm, length
+		o.Sfx, o.Shake = env.Sfx, env.Shake
+		return Film.new(o)
+	end
+	local function note(what: string, film: any)
+		if not STUDIO then
+			return
+		end
+		local n = film:Shot()
+		if f.noteOf ~= film or f.noteAt ~= n then
+			f.noteOf, f.noteAt = film, n
+			table.insert(f.log, string.format("%s%d@%.2f", what, n, film.T))
+			table.insert(f.log, string.format("(%.2f s)", f.clock))
+			Players.LocalPlayer:SetAttribute("RevealFilmShot", string.format("%s %d", what, n))
+		end
+	end
+	local ramp = RevealRamp.New(env, short)
+	f.film = filmOf(ramp, ramp.Length)
+	f.rampLength = ramp.Length
+
+	local function open()
+		RevealRamp.End(env)
+		f.film.stopped = true -- not Stop: the beds and the colours run on into the world
+		f.worldAt = f.clock
+		local made = guard("world Film", world.Film, env, short)
+		if not made then
+			world = BARE
+			made = BARE.Film(env, short)
+		end
+		local first = made.Shots[1]
+		first.Grade = first.Grade or { In = 0.8 } -- the storm's own colours go with the storm
+		local ok, film = pcall(filmOf, made, if short then world.Short else world.Length)
+		if not ok then
+			warn("[RevealFilm] " .. rarity .. " world Film: " .. tostring(film))
+			world = BARE
+			film = filmOf(BARE.Film(env, short), BARE.Length)
+		end
+		f.film, f.phase = film, "world"
+		film:Step(0)
+	end
+	local function skip()
+		if f.skipped or f.closed or f.clock < 1 then
+			return
+		end
+		f.skipped = true
+		ui("TapSkips", false)
+		env.Sfx("FilmEnd")
+	end
+	-- the settled end: the hero picture, everything told
+	local function settle()
+		f.settled = true
+		if f.phase == "ramp" then
+			open()
+		end
+		f.film:Jump(if short then world.SettleShort or world.Short else world.Settle or world.Length)
+		env.Cloud.Hide()
+		env.PetBlack(false)
+		env.PetShow(true)
+		f.veil, f.veilFor, f.veilColor, f.storm = 0.9, 0.4, rar.Color:Lerp(Color3.new(1, 1, 1), 0.7), nil
+		ui("HideOdds", 0)
+		if f.shown.Name then
+			ui("CardOdds", true)
+		else
+			ui("ShowPet", data, 1, 1)
+		end
+		f.shown = { Name = true, Odds = true, Size = true }
+		SizeBeat.Stop()
+		grow("now")
+		hold(1.2)
+	end
+
+	------------------------------------------------------------------------------------------------ every frame
+	local function step(dt: number)
+		if f.closed then
+			return
+		end
+		dt = math.min(dt, 0.1)
+		f.clock += dt
+		local film = f.film
+		guard("film", film.Step, film, dt)
+		local k = if calm then 1 else film.Speed
+		local sdt = dt * k
+		f.speed = k
+		if f.skipped and not f.settled and (f.ready or f.late > 2) then
+			settle()
+			film = f.film
+		elseif f.phase == "ramp" and film.T >= film.Length then
+			f.late += dt -- the world is still being built: the hush holds
+			if f.ready or f.late > 2.5 then
+				open()
+				film = f.film
+			end
+		elseif f.skipped and not f.settled then
+			f.late += dt
+		end
+		if f.phase == "ramp" then
+			guard("ramp", RevealRamp.Step, env, film, sdt)
+		else
+			guard("world Step", world.Step, env, film, sdt)
+		end
+		note(if f.phase == "ramp" then "ramp" else "world", film)
+		-- what the film left out is told after it
+		if f.phase == "world" and not f.done and (f.settled or film.T >= film.Length) and f.clock >= f.busy then
+			local left = nil
+			for _, fact in { "Name", "Odds", "Size" } do
+				if not f.shown[fact] then
+					left = fact
+					break
+				end
+			end
+			if left then
+				env.Card(left)
+			else
+				f.done = true
+				if STUDIO then
+					print(string.format("[RevealFilm] %s %s%s: knocks %.2f + world %.2f = %.2f s of film, %.2f s by the clock; %s", rarity, if short then "short" else "whole",
+						if f.skipped then " (skipped)" else "", f.rampLength, film.Length, f.rampLength + film.Length, f.clock, table.concat(f.log, " ")))
+				end
+			end
+		end
+		f.kd, f.ks = f.kd * math.exp(-dt * 9), f.ks * math.exp(-dt * 7)
+		C.Knock(1, f.kd, f.ks)
+		if D then
+			D.Step(sdt)
+		end
+		C.Step(sdt)
+		if hollow then
+			hollow.Color = HOLLOW:Lerp(tint, glow ^ 0.8)
+		end
+		set.Step(sdt, f.view)
+		pvc.StepReveal(sdt)
+		SizeBeat.Step(dt)
+		f.pull += (f.pullTo - f.pull) * (1 - math.exp(-dt * 5))
+		if giveWay > 0 and env.Pet == grown then
+			f.give += (giveWay - f.give) * (1 - math.exp(-dt * 5))
+			env.AvatarAt(f.stand)
+		end
+		f.dip += (f.dipTo - f.dip) * (1 - math.exp(-dt * 7))
+		f.open += (f.openTo - f.open) * (1 - math.exp(-dt * 7))
+		f.punch *= math.exp(-dt * 8)
+		if f.veil > 0 then
+			f.veil = math.max(0, f.veil - dt / f.veilFor)
+			f.storm = f.storm and f.storm + (if calm then 0 else dt)
+			ui("Veil", math.min(1, f.veil), f.veilColor, f.storm) -- over 1 it holds: the engine works a new sky into its light for most of a second
+		end
+	end
+	local function drive(): (CFrame, number)
+		local ok, cf, fov = pcall(f.film.View, f.film)
+		if ok then
+			if f.pull ~= 1 then
+				local feet = SPACE * env.Marks.Pet
+				cf = cf.Rotation + feet + (cf.Position - feet) * f.pull
+			end
+			-- the card must not hide the pet: the lens dips until the feet stand on its edge (a phone's card is the taller one), and
+			-- opens as far as a tall pet needs to keep its head clear of the top bar, or closes in on a low one, but only in the
+			-- first picture with the card: the next one shows the player too
+			local plate = if f.shown.Name then guard("PlateTop", RevealUI.PlateTop) else nil
+			if plate then
+				local feet, box = SPACE * pets[env.Pet].at.Position, if env.Pet == grown then big else env.PetSize
+				local p, q = cf:PointToObjectSpace(feet), cf:PointToObjectSpace(feet + V(0, box.Y, 0.4 * box.Z)) -- the head is nearer to the lens than the middle
+				local h = 2 * math.tan(math.rad(fov / 2))
+				local seen = p.Z < 0 and math.abs(p.Y / p.Z) < 0.6 * h
+				local n = f.film:Shot()
+				f.cardShot = f.cardShot or n
+				local high, wide = (p.Y / p.Z - q.Y / q.Z) / h, math.max(box.X, 0.8 * box.Z) / math.max(-p.Z, 1) / h
+				local least = if n == f.cardShot then math.clamp(math.max(high / 0.34, wide / 0.42), 0.72, 1) else 1
+				f.openTo = if seen then math.clamp(high / (plate - 0.11), least, 1.6) else 1
+				local cut = f.dipShot ~= nil and f.dipShot ~= n -- after a cut the picture is already right
+				if cut then
+					f.open = f.openTo
+				end
+				h *= f.open
+				f.dipTo = if seen then math.clamp(math.atan(p.Y / p.Z) - math.atan((plate - 0.52) * h), 0, 0.2) else 0
+				if cut then
+					f.dip = f.dipTo
+				end
+				f.dipShot = n
+				cf *= CFrame.Angles(-f.dip, 0, 0)
+				fov = math.deg(2 * math.atan(h / 2))
+			end
+			f.view, f.fov = cf, fov * (1 - f.punch)
+		elseif not f.said.view then
+			f.said.view = true
+			warn("[RevealFilm] " .. rarity .. " camera: " .. tostring(cf))
+		end
+		return f.view, f.fov
+	end
+	local conns: { RBXScriptConnection } = {}
+	function f.close()
+		f.closed = true
+		RunService:UnbindFromRenderStep(STEP)
+		RunService:UnbindFromRenderStep(LENS)
+		for _, c in conns do
+			c:Disconnect()
+		end
+		guard("world Clean", world.Clean, env)
+		RevealRamp.End(env)
+		f.film:Stop()
+		SizeBeat.Stop()
+		for m, s in pets do -- the hidden ones have no folder to be cleared with
+			if not m.Parent then
+				m.Parent = s.home
+			end
+		end
+		pvc.SpawnRevealPets({}, SPACE)
+		C.Destroy()
+		if D then
+			D.Destroy()
+		end
+		RevealStage.End()
+		set.Destroy()
+		LightingFx.Restore(light, 0)
+		ui("ClearFilm")
+		if f.veil > 0 then
+			ui("Veil", 0)
+		end
+		if STUDIO then
+			Players.LocalPlayer:SetAttribute("RevealFilmShot", nil)
+		end
+	end
+
+	camera.SetMode("Cutscene")
+	camera.SetCutsceneShot({ Focus = SPACE.Position, Yaw = 0, Distance = 10, Height = 4, Drive = drive })
+	ui("FilmSpot", true)
+	ui("Veil", 1, f.veilColor, f.storm)
+	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value - 2, step)
+	-- the lens is the film's alone: the cards' own camera hits (Impact) stop at 40 degrees, a face lens is 16
+	RunService:BindToRenderStep(LENS, Enum.RenderPriority.Camera.Value + 2, function()
+		local cam = workspace.CurrentCamera
+		if cam then
+			cam.FieldOfView = f.fov
+		end
+	end)
+	table.insert(conns, RunService.PreSimulation:Connect(function(dt: number)
+		if D then
+			D.Pose(dt * (f.speed or 1))
+		end
+	end))
+	table.insert(conns, RevealUI.SkipPressed:Connect(skip))
+	task.delay(1, function()
+		if not f.closed and not f.skipped then
+			ui("TapSkips", true)
+		end
+	end)
+	while not f.done and not f.closed do
+		task.wait()
+	end
+	ui("TapSkips", false)
+	-- a caller that never closes it must not leave the game under the film's sky
+	task.delay(60, handle.Close)
+	return handle
+end
+
+-- Studio only: see STUDIO SEAM above. Anything that is not a pet's JSON ends a film that runs
+local ONE_IN = { 2, 5, 14, 62, 420, 3100, 18000, 95000, 410000, 1.6e6, 7.2e6, 3.4e7, 1e9 }
+local SPECIES = { Common = "SkyChick", Uncommon = "PrismFox", Rare = "ThunderOwl", Epic = "LightningGriffin", Legendary = "CosmicLion", Mythic = "StormDragon" }
+function RevealFilm.Seam()
+	if not STUDIO then
+		return
+	end
+	local lp = Players.LocalPlayer
+	local run, device = 0, FXKit.DeviceScale
+	lp:GetAttributeChangedSignal("QARevealFilm"):Connect(function()
+		run += 1
+		local mine = run
+		local State, camera, Cut = need(Client, "ClientState"), need(Client, "CameraController"), need(Client, "CutsceneClient")
+		local function over()
+			RevealFilm.Close()
+			FXKit.DeviceScale = device
+			camera.SetMode("Default")
+			Cut.SetHud(true)
+			State.Signals.Duck:Fire(false)
+			State.SetFlightState("Hub")
+			lp:SetAttribute("RevealFilmState", "")
+		end
+		local ok, q = pcall(function()
+			return HttpService:JSONDecode(lp:GetAttribute("QARevealFilm") :: any)
+		end)
+		if not ok or type(q) ~= "table" then
+			over()
+			return
+		end
+		if q.Calm ~= nil then -- the tool's own commands run beside the game's modules and cannot reach its settings
+			State.Settings.ReducedMotion = q.Calm == true
+		end
+		FXKit.DeviceScale = if q.Phone then 0.7 else device
+		local size = q.Size or "Normal"
+		local tier = (PetsConfig.Rarities[q.Rarity] or PetsConfig.Rarities.Common).Tier
+		local species = q.SpeciesId or SPECIES[q.Rarity]
+		for _, def in PetsConfig.List do
+			if not species and def.Rarity == q.Rarity then
+				species = def.Id
+			end
+		end
+		local data = { Uid = "qa", SpeciesId = species, Rarity = q.Rarity, SizeTier = size, Scale = PetsConfig.Sizes[size].Scale, MutMod = q.Mut or "None",
+			OneIn = q.OneIn or ONE_IN[tier], IsNew = not q.Short }
+		State.SetFlightState("Revealing")
+		State.Signals.Duck:Fire(true)
+		Cut.SetHud(false)
+		RevealFilm.Prepare(species, q.Rarity)
+		lp:SetAttribute("RevealFilmState", "prepare")
+		task.wait(q.Wait or 1.5)
+		if mine ~= run then
+			return
+		end
+		lp:SetAttribute("RevealFilmState", "play")
+		RevealFilm.Play({ Pet = data, First = not q.Short })
+		if mine ~= run then
+			return
+		end
+		lp:SetAttribute("RevealFilmState", "done")
+		task.wait(q.Hold or 1)
+		if mine == run then
+			over()
+		end
+	end)
+end
+
+return RevealFilm

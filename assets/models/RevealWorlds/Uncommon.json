@@ -1,0 +1,65 @@
+{
+ "world": "Uncommon",
+ "pieces": [
+  {
+   "name": "Leaf",
+   "kind": "part",
+   "tris": 288,
+   "size": [
+    8.0,
+    5.0,
+    16.0
+   ],
+   "pivot": [
+    0.0,
+    -1.5,
+    -2.0
+   ]
+  },
+  {
+   "name": "LeafGold",
+   "kind": "part",
+   "tris": 238,
+   "size": [
+    8.0,
+    5.0,
+    14.0
+   ],
+   "pivot": [
+    0.0,
+    -1.5,
+    -2.0
+   ]
+  },
+  {
+   "name": "Tree",
+   "kind": "part",
+   "tris": 1050,
+   "size": [
+    48.0,
+    63.0,
+    42.0
+   ],
+   "pivot": [
+    0.0,
+    -31.5,
+    0.0
+   ]
+  },
+  {
+   "name": "TreeNear",
+   "kind": "part",
+   "tris": 3480,
+   "size": [
+    48.0,
+    63.0,
+    42.0
+   ],
+   "pivot": [
+    0.0,
+    -31.5,
+    0.0
+   ]
+  }
+ ]
+}

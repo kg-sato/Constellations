@@ -2,9 +2,8 @@
 -- RevealUI (S5, Wave 1; CONTRACTS 11b), driven by CutsceneClient (S2) on ScreenGui "RevealUI" (DisplayOrder 50):
 --   Mount(playerGui)  ShowPet(rolledPet, i, n)  ShowSummary(rewards, breakthroughReward, newIndexIds, rolledPets)
 --   SetSkipVisible(visible)  Hide()  Signals: SkipPressed(), ContinuePressed()
--- Pet card (bottom centre, Day 16: bare text as in Snipe for Baddies): mutation / size / rarity in their colours, the big
--- pet name in a rarity gradient, the green "+N/s" income with one dark pill (the roll's odds "1 in 420" and the income
--- multiplier x8, or AUTO-DELETED), a tilted NEW! badge, i/n count. Summary (bottom centre, bare text):
+-- Pet card (bottom centre): UI/PetCard, the pet itself in its tier's moving world with its name, tier and odds. The card of
+-- a section reached for the first time: UI/SectionCard. Summary (bottom centre, bare text):
 -- +Stardust (green) and +Wing Power (cyan) count-ups, the section reward text, the best pet's odds, the run's boosts,
 -- "tap to continue". ContinuePressed fires
 -- once per summary on a tap / click anywhere or ButtonA / Space / Enter, armed 0.5 s after the summary appears.
@@ -15,12 +14,12 @@
 -- pulsing "Tap anywhere to skip" sign sits in the bottom letterbox bar, as Steal an Egg's; hidden in the summary.
 -- Day 2: SetBars(on) slides cinematic letterbox bars in / out (own edge-to-edge ScreenGui "RevealBars"),
 -- Teaser(text | nil) fades a one-line anticipation tease in / out, ShowMilestone(breakthroughReward) /
--- HideMilestone() show the first-time section card (crest, SECTION UNLOCKED, zone name, staggered reward callouts).
+-- HideMilestone() show the first-time section card.
 -- Day 4 rarity ladder (the build-up before the catch, in the pet card's place at the bottom centre): LadderShow() seven
 -- dim gems Common..Secret, LadderStep(i) lights gem i and names the rarity above the row, LadderTry(i) makes the next
 -- gem flicker (will it climb?), LadderLock(i) settles on the pet's rarity, LadderHide(). Flash(color) is a short
 -- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduced Motion).
--- Day 10 wake-up (Pets/WakeReveal sets these every frame): Veil(alpha, color?) a full-screen cover, Lids(open) the eyelids
+-- Day 10 wake-up (Pets/WakeReveal sets these every frame): Veil(alpha, color?, storm?) a full-screen cover, Lids(open) the eyelids
 -- (0 shut .. 1 gone), ShowOdds(pet, seconds) / HideOdds(seconds) the rarity and "1 in N" fading in at the top,
 -- TapSkips(on) a tap anywhere also skips.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +35,8 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
 local Impact = require(script.Parent:WaitForChild("Impact"))
+local PetCard = require(script.Parent:WaitForChild("PetCard"))
+local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
 
 local RevealUI = {}
 RevealUI.SkipPressed = Signal.new()
@@ -45,19 +46,6 @@ local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 local SUM_INK = Color3.fromRGB(28, 14, 56) -- Day 15: the rewards showcase's outlines, caption tabs and glow (deep plum)
 local BOOST_H = 0.11 -- boost chip row height (Day 16: 0.09 of the lower summary fell under 12 px on phones)
--- Day 22 (owner's north star: the UI is Tap Simulator REBORN's): its dark pill, its navy box and its turned pink NEW tag
--- Day 23: the popups' navy boxes and pills are the window chrome's (UITheme.Look, read when each is built)
-local NEW_PAIR = { Color3.fromRGB(255, 122, 162), Color3.fromRGB(240, 34, 79) }
-local NEW_TILT = 8
--- Day 24 (owner, 2026-12-18: "The unlock look ... doesnt really fit ... make it more clean like tap simulator
--- reborn"): the plate behind a name plate is its foot now, straight under it in the plate's deep hue (TSR's buttons
--- and cards stand on a darker lip); it was a black plate turned -2.5 degrees, one more edge beside the plate's own
-local BACK_TILT = 0
--- the one ink of every name and value (ScreenKit Kit.INK: TSR-05's #003546)
-local INK = Color3.fromRGB(0, 53, 70)
--- TSR-01's popup title "Updates": gold #FFC900 over #FFB500 on a near-black outline
-local TITLE_GOLD = { Color3.fromRGB(255, 214, 0), Color3.fromRGB(255, 174, 0) }
-
 local gui = nil
 local el = {}
 local oddsArt = {} -- Day 16: the glow and rays behind the odds number -> their shown opacity (oddsFade fades them)
@@ -67,19 +55,22 @@ local armed = false
 local summaryToken = 0
 local tapPulse = nil
 
-local CARD_R = 2.6 -- pet card width / height
 local SUM_R = 2.4 -- rewards text block width / height (Day 16: a low strip at the bottom, was a 1.5 showcase)
 local TAP_SIZE = UDim2.fromScale(0.6, 0.075)
-local MS_R = 1.25 -- milestone card width / height
 local BAR_H = 0.09 -- letterbox bar height (share of the full screen)
-local NUMERALS = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX" }
 
 local barsGui = nil
 local bars = {}
 local barsOn = false
-local msToken = 0
 local LADDER = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }
 local LIDS = { W = 1.6, H = 2.2, Hole = 0.72 } -- the eyelid picture: widths and heights of the screen, its clear middle's share of its height
+-- the storm on the cover: picture, width and height (in heights of the cover), place, turn, slide (widths a second), colour, how
+-- much of the light behind it takes. WindowScene and PopScene keep the three pictures in memory
+local VEIL_STORM = {
+	{ "ui_cloud_bank", 3.4, 0.85, 0.5, 0.64, 0, -0.04, Color3.fromRGB(44, 53, 92), 0.62 },
+	{ "ui_cloud_b", 2.3, 1.15, 0.72, 0.14, 180, -0.1, Color3.fromRGB(34, 41, 72), 0.12 },
+	{ "ui_cloud_a", 2.1, 1.05, 0.25, 0.8, 0, 0.1, Color3.fromRGB(44, 52, 90), 0.08 },
+}
 local LAD_R = 5.6 -- ladder width / height
 local ladToken = 0
 
@@ -111,93 +102,11 @@ local function fireContinue()
 	RevealUI.ContinuePressed:Fire()
 end
 
--- Day 13 (owner: "have the pets be revealed in parallel"): one card per pet. makeCard builds one; cards[1] is also el.*
+-- Day 13 (owner: "have the pets be revealed in parallel"): one card per pet (PetCard.Make); cards[1] is also el.Card
 local cards = {}
 local cardsShown = 1 -- how many of them the last ShowPet / ShowPets laid out (CardTop frames above the highest)
 local lastMt = nil
-
--- ScreenKit (the Pets screen's rarity fill, the feather burst), asked for at use: this module never waits on the kit
-local function kit()
-	local m = script.Parent:FindFirstChild("ScreenKit")
-	local ok, k = pcall(require, m)
-	return if m and ok and type(k) == "table" then k else nil
-end
-
--- a dark pill that hugs its text. The label keeps a fixed box on `holder`, so its text size never depends on the pill;
--- the pill's width follows the text. Returns (holder, label): pop or turn the holder.
--- Day 24: TSR-01's "Dec 13" pill, one dark colour (fillCard gives it the card's deep hue) inside a white edge, white
--- words outlined in the pill's own colour
-local function tag(parent, name, pos, size, z)
-	local holder = UITheme.frame(parent, { Name = name, Transparency = 1, Size = size, Position = pos, ZIndex = z })
-	local pill = UITheme.frame(holder, { Name = "Pill", Color = UITheme.Look.Edge, ZIndex = 1 })
-	UITheme.corner(pill, 0.5)
-	UITheme.outline(pill, { Dark = C.White, LightAlpha = 0, Share = 0.0026 })
-	local label = UITheme.label(holder, { Name = "Text", Text = "", Size = UDim2.fromScale(1, 0.66), ZIndex = 2, Stroke = 0.1 })
-	local function fit()
-		local hw, hh = holder.AbsoluteSize.X, holder.AbsoluteSize.Y
-		if hw > 0 then
-			pill.Size = UDim2.fromScale(math.clamp((label.TextBounds.X + 0.9 * hh) / hw, 0.2, 1), 1)
-		end
-	end
-	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
-	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	return holder, label
-end
-
--- one sweep of light across a rounded frame (a white child with its corner and a moving see-through band)
-local function sheenOn(frame, corner)
-	local sh = UITheme.frame(frame, { Name = "Sheen", Color = C.White, ZIndex = 3 })
-	UITheme.corner(sh, corner)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 20
-	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
-	g.Offset = Vector2.new(-1, 0)
-	g.Parent = sh
-	return g
-end
-
--- Day 22 (owner: "The section unlocked and pets unlocked UI looks terrible ... the outline looks ugly, the text dont match
--- the colors"; docs/PETS_SCREEN_PLAN.md section 6): the revealed pet's name plate, in Tap Simulator REBORN's look. A
--- plate in the pet's rarity fill (a round burst of rays behind the name; the one border, dark outside and light
--- inside, in the rarity's own deep shade) over a darker plate turned a little. The name is white with that deep shade
--- as its outline; the mutation / size / rarity words sit in a dark pill on the plate's top edge, the odds in one on
--- its bottom edge, NEW! is a turned tag on its top right corner. What it says is still Day 17's (owner: "it should only
--- say the rarity and chances"). Body is a see-through holder, so the card pops without touching the laid-out cluster.
-local function makeCard(cardName)
-	local c = {}
-	local card = UITheme.cluster(gui, cardName, Vector2.new(0.5, 1), "pinned to the bottom centre under the revealed pet", 5)
-	card.Visible = false
-	c.Card = card
-	local body = UITheme.frame(card, { Name = "Body", ZIndex = 5, Transparency = 1 })
-	c.CardBody = body
-	-- Day 24: the foot (Back) is the plate's own shape a little lower, in its deep hue: one solid tile with a lip
-	c.Back = UITheme.frame(body, { Name = "Back", Color = C.Black, Size = UDim2.fromScale(0.93, 0.62), Position = UDim2.fromScale(0.5, 0.555), ZIndex = 1 })
-	UITheme.corner(c.Back, 0.3)
-	local plate = UITheme.frame(body, { Name = "Plate", Color = C.White, Size = UDim2.fromScale(0.93, 0.62), Position = UDim2.fromScale(0.5, 0.52), ZIndex = 2 })
-	c.PlateGrad = UITheme.gradient(plate, { C.White, C.White }, 90)
-	UITheme.corner(plate, 0.3)
-	-- the one edge, the deep hue, no light line and no gloss band (TSR's tiles and buttons)
-	c.Edge = UITheme.outline(plate, { LightAlpha = 0, Share = 0.0036 })
-	UITheme.rays(plate, { Alpha = 0.2, Size = 0.96, ZIndex = 1 }) -- as tall as the plate, in its middle: nothing to clip
-	c.Sheen = sheenOn(plate, 0.3)
-	c.Name = UITheme.label(plate, { Name = "PetName", Text = "", Size = UDim2.fromScale(0.9, 0.62), ZIndex = 4, Stroke = 0.13 })
-	c.NameStroke = c.Name:FindFirstChildOfClass("UIStroke")
-	c.Tag, c.Small = tag(body, "Rarity", UDim2.fromScale(0.3, 0.2), UDim2.fromScale(0.52, 0.21), 6)
-	c.Small.RichText = true
-	-- Day 24 (owner: shorten the words): one line that shrinks to fit, never a wrapped second line that gets cut
-	-- Day 24: TextScaled wraps a long tag onto a cut second line; fillCard sizes its height so one line is the biggest fit
-	c.Odds, c.PillText = tag(body, "Odds", UDim2.fromScale(0.5, 0.85), UDim2.fromScale(0.5, 0.21), 6)
-	c.PillText.TextColor3 = Color3.fromRGB(252, 228, 84) -- the stat card's gold (Kit.TEXT.Gold)
-	local K = kit()
-	-- TSR-01's NEW: hot pink-red on a deep edge, turned
-	local new = if K then K.tsrPill(body, { Name = "New", Kind = "Pink", Text = "NEW!", Size = UDim2.fromScale(0.17, 0.25), Position = UDim2.fromScale(0.9, 0.2), ZIndex = 10, Visible = false, Corner = 0.3, TextStroke = 0.12 })
-		else UITheme.pill(body, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.17, 0.25), Position = UDim2.fromScale(0.9, 0.2), ZIndex = 10, Visible = false, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
-	new.Rotation = NEW_TILT
-	c.New = new
-	c.Count = if K then K.tsrPill(body, { Name = "Count", Kind = "Navy", Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false })
-		else UITheme.pill(body, { Name = "Count", Color = UITheme.Look.Well[2], Text = "1/1", Size = UDim2.fromScale(0.12, 0.17), Position = UDim2.fromScale(0.1, 0.85), ZIndex = 10, Visible = false, Stroke = 0.08, Gloss = false })
-	return c
-end
+local filmSpot = false -- FilmSpot: the reveal films' place for the odds and the size word
 
 local function build()
 	-- continue catcher (summary only, under everything)
@@ -217,10 +126,9 @@ local function build()
 	el.Catcher = catcher
 
 	------------------------------------------------------------------------------------------------ pet card
-	cards[1] = makeCard("PetCard")
-	for k, v in cards[1] do
-		el[k] = v
-	end
+	cards[1] = PetCard.Make(gui, "PetCard")
+	el.Card = cards[1].Card
+	SectionCard.Mount(gui)
 
 	------------------------------------------------------------------------------------------------ summary
 	local sum = UITheme.cluster(gui, "Summary", Vector2.new(0.5, 1), "pinned to the bottom centre over the letterbox bar", 5)
@@ -232,7 +140,7 @@ local function build()
 	local panel = UITheme.frame(sum, { Name = "Panel", Transparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	el.Panel = panel
 
-	local title = UITheme.label(panel, { Name = "Title", Text = "LANDED!", Size = UDim2.fromScale(0.7, 0.2), Position = UDim2.fromScale(0.5, 0.1), ZIndex = 10, Stroke = 0.14 })
+	local title = UITheme.label(panel, { Name = "Title", Text = "LANDED!", Glint = true, Size = UDim2.fromScale(0.7, 0.2), Position = UDim2.fromScale(0.5, 0.1), ZIndex = 10, Stroke = 0.14 })
 	local tStroke = title:FindFirstChildOfClass("UIStroke")
 	if tStroke then
 		tStroke.Color = SUM_INK
@@ -286,8 +194,8 @@ local function build()
 	local odds = UITheme.cluster(gui, "OddsLine", Vector2.new(0.5, 0), "pinned under the top letterbox bar", 12)
 	odds.Visible = false
 	el.OddsLine = odds
-	el.OddsRarity = UITheme.label(odds, { Name = "Rarity", Text = "", Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0.5, 0.16), ZIndex = 13, Stroke = 0.1 })
-	el.OddsNumber = UITheme.label(odds, { Name = "Number", Text = "", Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 13, Stroke = 0.09 })
+	el.OddsRarity = UITheme.label(odds, { Name = "Rarity", Text = "", Glow = true, Size = UDim2.fromScale(1, 0.3), Position = UDim2.fromScale(0.5, 0.16), ZIndex = 13, Stroke = 0.1 })
+	el.OddsNumber = UITheme.label(odds, { Name = "Number", Text = "", Glow = true, Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0.5, 0.6), ZIndex = 13, Stroke = 0.09 })
 	-- Day 16: Snipe's pink burst behind "1 in 31": a soft glow and still rays in the rarity colour (Rare and up, ShowOdds)
 	table.clear(oddsArt)
 	local oddsGlow = UITheme.glow(odds, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.5, 1.5), C.White, 0.7, 11)
@@ -307,7 +215,7 @@ local function build()
 	sw.Visible = false
 	el.SizeWord = sw
 	el.SizeRays = UITheme.rays(sw, { Alpha = 0.45, Size = 1.5, Position = UDim2.fromScale(0.5, 0.5), ZIndex = 14, Spin = 9 })
-	el.SizeText = UITheme.label(sw, { Name = "Word", Text = "", Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 15, Stroke = 0.16 })
+	el.SizeText = UITheme.label(sw, { Name = "Word", Text = "", Glow = true, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 15, Stroke = 0.16 })
 	el.SizeScale = Instance.new("UIScale")
 	el.SizeScale.Parent = sw
 
@@ -332,119 +240,14 @@ local function build()
 	flash.Name = "Flash"
 	flash.AnchorPoint = CENTER
 	flash.Position = UDim2.fromScale(0.5, 0.5)
-	flash.Size = UDim2.fromScale(1.2, 1.4) -- past the safe insets
+	flash.Size = UDim2.fromScale(1.02, 1.02)
 	flash.BackgroundTransparency = 1
 	flash.BorderSizePixel = 0
-	flash.ZIndex = 2
+	flash.ZIndex = 0 -- the black bars stay black under a flash
 	flash.Active = false
-	flash.Visible = false -- shown only while it flashes (it runs past the screen on purpose)
-	flash.Parent = gui
-	el.Flash = flash
+	flash.Visible = false -- shown only while it flashes
+	el.Flash = flash -- it goes into the bars' gui: the reveal's own keeps the safe insets and would leave strips beside a notch
 
-	------------------------------------------------------------------------------------------------ section milestone
-	-- Day 22 (owner: remake it fully; docs/PETS_SCREEN_PLAN.md section 6): the first-time section card in Tap Simulator
-	-- REBORN's look and our own theme. A navy box over a darker plate turned a little; a banner in the section's colours
-	-- with turning rays and a winged crest (our wings behind a round medal with the section's numeral); the title in a
-	-- gold gradient, turned and breaking the box's top left corner; a turned NEW! tag; the section's name in a gradient
-	-- of its own colour with its deep shade as outline; the rewards as dark chips with a dot in that colour.
-	local ms = UITheme.cluster(gui, "Milestone", nil, nil, 20)
-	ms.Visible = false
-	el.Milestone = ms
-	local mp = UITheme.frame(ms, { Name = "Panel", Transparency = 1, ZIndex = 20 }) -- everything is in here: the exit shrinks it
-	el.MsPanel = mp
-	el.MsScale = Instance.new("UIScale")
-	el.MsScale.Parent = mp
-	-- Day 24 (owner: the unlock look "doesnt really fit ... make it more clean"): the box is the windows' own glass
-	-- panel (UITheme.Look) with their edge and a soft shadow; the black plate turned behind it is gone (MsBack stays
-	-- as an empty frame for the code that still moves it)
-	el.MsBack = UITheme.frame(mp, { Name = "Back", Color = C.Black, Transparency = 1, ZIndex = 1 })
-	local L = UITheme.Look
-	local box = UITheme.glass(mp, { Name = "Box", ZIndex = 2, Corner = 0.08, Alpha = L.Alpha, Tint = L.Panel, Lift = L.Lift, Sink = L.Sink })
-	el.MsBox = box
-	UITheme.outline(box, { Dark = L.Edge, LightAlpha = L.Light })
-	if L.Depth then
-		-- Day 25 (the slab look): the box is a solid slab as the windows are; MsBack is its side, in the Wall colour a
-		-- little lower, outlined, with the soft shadow under it
-		el.MsBack.BackgroundColor3, el.MsBack.BackgroundTransparency = L.Wall, 0
-		UITheme.corner(el.MsBack, 0.08)
-		UITheme.outline(el.MsBack, { Dark = L.Edge, LightAlpha = 0 })
-		UITheme.shadow(el.MsBack, { Alpha = 0.32 })
-	else
-		UITheme.shadow(box, { Alpha = 0.32 })
-	end
-	local banner = UITheme.frame(mp, { Name = "Banner", Color = C.White, Size = UDim2.fromScale(0.93, 0.4), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 3 })
-	el.MsBanner = banner
-	el.MsBannerGrad = UITheme.gradient(banner, { C.White, C.White }, 90)
-	UITheme.corner(banner, 0.14)
-	el.MsBannerEdge = UITheme.outline(banner, { LightAlpha = 0, Share = 0.003 }) -- ShowMilestone: the section's deep hue
-	UITheme.rays(banner, { Alpha = 0.3, Size = 0.98, Spin = 26, ZIndex = 1 }) -- as tall as the banner: inside its round corners
-	-- the winged crest: its own holder (it drops in), the wings behind the medal (they unfold)
-	local crest = UITheme.frame(mp, { Name = "Crest", Transparency = 1, Size = UDim2.fromScale(0.5, 0.36), Position = UDim2.fromScale(0.5, 0.245), ZIndex = 4 })
-	el.MsCrest = crest
-	-- our wings icon, one half each side of the medal, so the crest is three medals wide (they spread out from behind it)
-	el.MsWings = {}
-	local wingId = UITheme.asset("icon_wings")
-	for _, side in if wingId then { -1, 1 } else {} do
-		local w = Instance.new("ImageLabel")
-		w.Name = if side < 0 then "WingL" else "WingR"
-		w.AnchorPoint = CENTER
-		w.BackgroundTransparency = 1
-		w.Image = wingId
-		w.ImageRectOffset = Vector2.new(if side < 0 then 0 else 128, 0)
-		w.ImageRectSize = Vector2.new(128, 256)
-		w.ZIndex = 1
-		local rest = { Label = w, Size = UDim2.fromScale(0.3, 1.05), Position = UDim2.fromScale(0.5 + side * 0.27, 0.48), Turn = side * 10 }
-		w.Size, w.Position, w.Rotation = rest.Size, rest.Position, rest.Turn
-		w.Parent = crest
-		table.insert(el.MsWings, rest)
-	end
-	local medal = UITheme.frame(crest, { Name = "Medal", Color = C.White, Size = UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, 0.52), ZIndex = 2 })
-	medal.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	UITheme.gradient(medal, { Color3.fromRGB(255, 247, 176), Color3.fromRGB(255, 181, 46) }, 90)
-	UITheme.corner(medal, 0.5)
-	UITheme.outline(medal, { Dark = Color3.fromRGB(92, 46, 8), LightAlpha = 0.85 })
-	el.MsNumeral = UITheme.label(medal, { Name = "Numeral", Text = "II", Size = UDim2.fromScale(0.66, 0.56), ZIndex = 3, Stroke = 0.12 })
-	el.MsNumeral:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(122, 60, 8)
-	UITheme.gradText(el.MsNumeral, { C.White, Color3.fromRGB(255, 233, 168) })
-	-- TSR-01's title: upright, saturated gold on a near-black outline, over the box's top left corner
-	el.MsTitle = UITheme.label(mp, { Name = "Title", Text = "Section Unlocked!", Size = UDim2.fromScale(0.74, 0.13), Position = UDim2.fromScale(0.34, 0.012), ZIndex = 6, Stroke = 0.15 })
-	el.MsTitle:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(9, 11, 19)
-	UITheme.gradText(el.MsTitle, TITLE_GOLD)
-	local K = kit()
-	local msNew = if K then K.tsrPill(mp, { Name = "New", Kind = "Pink", Text = "NEW!", Size = UDim2.fromScale(0.2, 0.1), Position = UDim2.fromScale(0.94, 0.03), ZIndex = 7, Corner = 0.3, TextStroke = 0.12 })
-		else UITheme.pill(mp, { Name = "New", Color = NEW_PAIR[2], Text = "NEW!", Size = UDim2.fromScale(0.2, 0.1), Position = UDim2.fromScale(0.94, 0.03), ZIndex = 7, Corner = 0.3, Gloss = false, TextStroke = 0.12 })
-	msNew.Rotation = NEW_TILT
-	el.MsNew = msNew
-	-- the section's name: white in the one ink (TSR-01's "Christmas World" is white on a dark outline)
-	el.MsName = UITheme.label(mp, { Name = "ZoneName", Text = "", Size = UDim2.fromScale(0.9, 0.125), Position = UDim2.fromScale(0.5, 0.53), ZIndex = 5, Stroke = 0.13 })
-	el.MsNameStroke = el.MsName:FindFirstChildOfClass("UIStroke")
-	if el.MsNameStroke then
-		el.MsNameStroke.Color = INK
-	end
-	el.MsRewards = {}
-	for i = 1, 3 do
-		local chip = UITheme.frame(mp, { Name = "Reward" .. i, Color = C.White, Size = UDim2.fromScale(0.76, 0.092), Position = UDim2.fromScale(0.5, 0.56 + i * 0.106), ZIndex = 5, Visible = false })
-		UITheme.gradient(chip, UITheme.Look.Well, 90)
-		chip.BackgroundTransparency = UITheme.Look.WellAlpha or 0 -- the glass's own well (TSR-01's lower cards: no strokes)
-		UITheme.corner(chip, 0.34)
-		UITheme.outline(chip, { Dark = UITheme.Look.Edge, LightAlpha = 0, Share = 0.002 })
-		local dot = UITheme.frame(chip, { Name = "Dot", Color = C.White, Size = UDim2.fromScale(0.42, 0.42), Position = UDim2.fromScale(0.07, 0.5), ZIndex = 2 })
-		dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		UITheme.corner(dot, 0.5)
-		UITheme.gradient(dot, { C.White, C.White }, 90)
-		local cl = UITheme.label(chip, { Name = "Label", Text = "", Size = UDim2.fromScale(0.8, 0.64), Position = UDim2.fromScale(0.54, 0.5), ZIndex = 2, Stroke = 0.1 })
-		cl.TextColor3 = Color3.fromRGB(228, 252, 252) -- TSR's label white (Kit.TEXT.Tag), in the one ink
-		cl:FindFirstChildOfClass("UIStroke").Color = INK
-		el.MsRewards[i] = chip
-	end
-
-	------------------------------------------------------------------------------------------------ skip sign
-	-- white with a dark outline, breathing 1 -> 1.07; the full-screen catcher under everything takes the tap
-	el.SkipHint = UITheme.label(gui, { Name = "SkipHint", Text = "Tap anywhere to skip", ZIndex = 7, Stroke = 0.12 })
-	el.SkipHint.Visible = false
-	local pulse = Instance.new("UIScale")
-	pulse.Parent = el.SkipHint
-	TweenService:Create(pulse, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 }):Play()
 end
 
 -- k cards side by side, bottom centre (Day 12: clear of the bottom letterbox bar, as the ladder): up to four in one row,
@@ -462,7 +265,7 @@ local function placeCards(k)
 	if rows > 1 then
 		w = math.min(w, 0.8 * cw)
 	end
-	local h = w / CARD_R
+	local h = w / PetCard.R
 	local slots = {}
 	for i = 1, k do
 		local row = math.ceil(i / perRow)
@@ -483,8 +286,7 @@ local function placeCards(k)
 		local c = cards[i]
 		if c then
 			c.Card.Size = UDim2.fromScale(w, h)
-			-- 1.3 card heights a row: the upper card clears the lower one's small line (Day 16: the ribbon went)
-			c.Card.Position = UDim2.fromScale(0.5 + s.off * UITheme.ux(mt, w + gap), 1 - BAR_H - 0.012 - (s.row - 1) * 1.3 * h)
+			c.Card.Position = UDim2.fromScale(0.5 + s.off * UITheme.ux(mt, w + gap), 1 - BAR_H - 0.012 - (s.row - 1) * 1.02 * h)
 		end
 	end
 end
@@ -502,10 +304,7 @@ local function layout(mt)
 	local sw = math.min(0.9 * k, 0.92 * mt.W / mt.H)
 	el.Summary.Size = UDim2.fromScale(sw, sw / SUM_R)
 	el.Summary.Position = UDim2.fromScale(0.5, 1 - BAR_H - 0.012)
-	-- the section card: centred a little above the middle (Day 16: bare text, the shot is centred now)
-	local mw = math.min(0.62 * k, 0.9 * mt.W / mt.H, 0.8 * MS_R)
-	el.Milestone.Size = UDim2.fromScale(mw, mw / MS_R)
-	el.Milestone.Position = UDim2.fromScale(0.5, 0.42)
+	SectionCard.Layout(mt)
 	local th = if mt.Touch then 0.07 else 0.055
 	el.Teaser.Size = UDim2.fromScale(0.8, th)
 	-- just under the top letterbox bar (BAR_H of the full screen; this gui starts below the top bar inset): at 0.17 the
@@ -519,10 +318,16 @@ local function layout(mt)
 	local zw = math.min(0.75 * k, 0.9 * mt.W / mt.H)
 	el.SizeWord.Size = UDim2.fromScale(zw, zw / 3.6)
 	el.SizeWord.Position = UDim2.fromScale(0.5, 0.36)
-	-- the skip sign: centred in the bottom letterbox bar (BAR_H of the full screen), clear of the pet cards
-	local sh = if mt.Touch then 0.06 else 0.042
-	el.SkipHint.Size = UDim2.fromScale(0.6, sh)
-	el.SkipHint.Position = UDim2.fromScale(0.5, math.min(1 - sh / 2, ((1 - BAR_H / 2) * (mt.H + inset) - inset) / mt.H))
+	if filmSpot then -- beside the pet, on the side the player does not stand on, as near the edge as the screen allows
+		local fw = math.min(0.6 * k, 0.9 * mt.W / mt.H)
+		local x = 0.5 + math.clamp(0.5 - UITheme.ux(mt, fw / 2 + 0.03), 0, 0.31)
+		local up = if mt.Touch then 0.08 else 0 -- a phone's card is taller: its NEW! sign stood behind the number
+		el.OddsLine.Position = UDim2.fromScale(x, 0.24 - up)
+		el.SizeWord.Size = UDim2.fromScale(fw, fw / 3.6)
+		el.SizeWord.Position = UDim2.fromScale(x, 0.36 - up)
+	end
+	el.SkipHint.Size = UDim2.fromScale(0.6, if mt.Touch then 0.58 else 0.46)
+	el.SkipHint.Position = UDim2.fromScale(0.5, if mt.Touch then 0.42 else 0.5) -- a little up on a phone: its own home line is at the edge
 end
 
 local function refreshSkip()
@@ -547,6 +352,7 @@ function RevealUI.Mount(playerGui)
 		return gui
 	end
 	gui = UITheme.screenGui(playerGui, "RevealUI", 50)
+	gui.ClipToDeviceSafeArea = false -- the flash and the section card's rays run on under a phone's notch and home line
 	gui:ClearAllChildren()
 	build()
 	local lp = game:GetService("Players").LocalPlayer
@@ -609,6 +415,7 @@ function RevealUI.Mount(playerGui)
 	barsGui.Enabled = false -- on only while bars slide in or show (SetBars)
 	barsGui:ClearAllChildren()
 	barsGui.Parent = playerGui
+	el.Flash.Parent = barsGui
 	for i, top in { true, false } do
 		local f = Instance.new("Frame")
 		f.Name = if top then "Top" else "Bottom"
@@ -621,6 +428,12 @@ function RevealUI.Mount(playerGui)
 		f.Parent = barsGui
 		bars[i] = f
 	end
+	-- the skip sign, breathing 1 -> 1.07: inside the bottom bar, never on the picture; the catcher in the reveal gui takes the tap
+	el.SkipHint = UITheme.label(bars[2], { Name = "SkipHint", Text = "Tap anywhere to skip", Body = false })
+	el.SkipHint.Visible = false
+	local pulse = Instance.new("UIScale")
+	pulse.Parent = el.SkipHint
+	TweenService:Create(pulse, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 }):Play()
 	local function cover(name, z, at, size)
 		local f = Instance.new("Frame")
 		f.Name = name
@@ -647,6 +460,19 @@ function RevealUI.Mount(playerGui)
 	el.Eye.Parent = barsGui
 	el.Veil = cover("Veil", 3, CENTER, UDim2.fromScale(1.2, 1.2))
 	el.Veil.Position = UDim2.fromScale(0.5, 0.5)
+	local storm = Instance.new("Frame")
+	storm.Name, storm.Size, storm.BackgroundTransparency, storm.Visible = "Storm", UDim2.fromScale(1, 1), 1, false
+	storm.AnchorPoint, storm.Position = CENTER, UDim2.fromScale(0.5, 0.5)
+	for i, c in VEIL_STORM do
+		local im = Instance.new("ImageLabel")
+		im.Name, im.BackgroundTransparency, im.Image, im.ZIndex = "Cloud" .. i, 1, UITheme.image(c[1]) or "", el.Veil.ZIndex -- (lower, and the cover hides it: this gui counts ZIndex across all its parts)
+		im.AnchorPoint, im.SizeConstraint, im.Size, im.Rotation = CENTER, Enum.SizeConstraint.RelativeYY, UDim2.fromScale(c[2], c[3]), c[6]
+		local g = Instance.new("UIGradient") -- a pale crown over a dark belly
+		g.Rotation, g.Color = 90, ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.15, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.85, Color3.fromRGB(56, 61, 87)), ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 61, 87)) })
+		g.Parent = im
+		im.Parent = storm
+	end
+	storm.Parent, el.VeilStorm = el.Veil, storm
 	UITheme.watchLayout(gui, layout)
 	UserInputService.InputBegan:Connect(function(input)
 		local kc = input.KeyCode
@@ -679,186 +505,15 @@ RevealUI.OddsCurve = 1.6
 local function countOneIn(label, n, seconds, pet)
 	n = LuckMath.ShownOneIn(n, pet)
 	UITheme.animate(label, seconds, function(u)
-		label.Text = "1 in " .. LuckMath.FormatOneIn(n ^ (u ^ RevealUI.OddsCurve))
+		local v = n ^ (u ^ RevealUI.OddsCurve)
+		label.Text = "1 in " .. LuckMath.FormatOneIn(if u < 1 then math.floor(v) else v) -- whole numbers on the way up
 	end)
 end
 
 local function hideCards(from)
 	for k = from or 1, #cards do
-		cards[k].Card.Visible = false
+		PetCard.Clear(cards[k])
 	end
-end
-
--- a dark colour (the Cosmic mutation's navy) lightened so it reads over the scene with its black outline
-local function tinted(text, color)
-	if 0.299 * color.R + 0.587 * color.G + 0.114 * color.B < 0.35 then
-		color = UITheme.shade(color, 0.45)
-	end
-	return string.format('<font color="#%s">%s</font>', color:ToHex(), text)
-end
-
--- Day 24 (owner, phone: "GOLDEN MASSIVE LEGENDARY" was cut): shorter words on the card's small tag only
-local SHORT = { Legendary = "LEGEND", Golden = "GOLD", Uncommon = "UNCOMMON" }
-local function short(word: string): string
-	return string.upper(SHORT[word] or word)
-end
-
--- TextScaled picks two lines when the box is tall for the text: give the label the height at which one line fills
--- its width, so a second line could only be smaller (UIValidate keeps TextScaled on)
-local TextService = game:GetService("TextService")
-local lineWidth: { [string]: number } = {} -- plain tag text -> its width at text size 100
-local choices: { [Instance]: { { string } } } = setmetatable({}, { __mode = "k" }) :: any -- label -> { plain, rich } longest first
-local MIN_PX = 12 -- UITheme.textSize's floor: below it the label wraps instead of shrinking
-local function fitLine(label: TextLabel)
-	local holder = label.Parent :: GuiObject
-	local list = choices[label]
-	if not (holder and list) or holder.AbsoluteSize.Y <= 0 then
-		return
-	end
-	-- the longest wording that still fits one line at the floor size (a narrow phone card drops the rarity word;
-	-- the plate's colour still says it)
-	local pick, w = if lineWidth[list[1][1]] then list[#list] else list[1], nil -- unmeasured yet: full words meanwhile
-	for _, v in list do
-		local vw = lineWidth[v[1]]
-		if vw and holder.AbsoluteSize.X * 0.9 * 100 / vw >= MIN_PX then
-			pick, w = v, vw
-			break
-		end
-	end
-	w = w or lineWidth[pick[1]]
-	label.Text = pick[2]
-	if w then
-		local ratio = holder.AbsoluteSize.X / holder.AbsoluteSize.Y -- the same at any pop scale, not across screen shapes
-		label.Size = UDim2.fromScale(1, math.clamp(ratio * 0.9 * 100 / w, 0.25, 0.66))
-	end
-end
-local function oneLine(label: TextLabel, list: { { string } })
-	local first = not choices[label]
-	choices[label] = list
-	if first then
-		(label.Parent :: GuiObject):GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			fitLine(label)
-		end)
-	end
-	fitLine(label)
-	for _, v in list do
-		if not lineWidth[v[1]] then
-			task.spawn(function()
-				local params = Instance.new("GetTextBoundsParams")
-				params.Text = v[1]
-				params.Font = label.FontFace
-				params.Size = 100
-				params.Width = 100000
-				local ok, b = pcall(TextService.GetTextBoundsAsync, TextService, params)
-				if ok and b.X > 0 then
-					lineWidth[v[1]] = b.X
-					if choices[label] == list then -- a newer card may have refilled it meanwhile
-						fitLine(label)
-					end
-				end
-			end)
-		end
-	end
-end
-
-local function fillCard(c, rolledPet, i, n)
-	local def = PetsConfig.Get(tostring(rolledPet.SpeciesId or ""))
-	local rarName = if PetsConfig.Rarities[rolledPet.Rarity] then rolledPet.Rarity else "Common"
-	local rar = PetsConfig.Rarities[rarName]
-	-- Day 16: Snipe's small "DIAMOND" over the name: mutation, size and rarity, each in its own colour
-	local words, plain = {}, {}
-	local mutId = rolledPet.MutMod
-	local mut = if mutId and mutId ~= "None" then PetsConfig.Mutations[mutId] else nil
-	if mut then
-		table.insert(plain, short(PetsConfig.MutLabel(mutId)))
-		table.insert(words, tinted(short(PetsConfig.MutLabel(mutId)), mut.Color))
-	end
-	local size = PetsConfig.Sizes[rolledPet.SizeTier or "Normal"] or PetsConfig.Sizes.Normal
-	if size ~= PetsConfig.Sizes.Normal then
-		table.insert(plain, short(rolledPet.SizeTier))
-		table.insert(words, tinted(short(rolledPet.SizeTier), size.Pair[2]))
-	end
-	table.insert(plain, short(rarName))
-	table.insert(words, tinted(short(rarName), UITheme.shade(rar.Color, 0.2)))
-	local full = { table.concat(plain, " "), table.concat(words, " ") }
-	if #words > 2 then -- mutation + size + rarity: offer the two bonus words alone for narrow cards
-		oneLine(c.Small, { full, { plain[1] .. " " .. plain[2], words[1] .. " " .. words[2] } })
-	else
-		oneLine(c.Small, { full })
-	end
-	-- everything on the plate is the rarity's own colour family; the name's deep outline carries it on a pale fill
-	-- Day 24: the Pets tiles' TSR colours (Kit.tsrTone): the bright bezel colour as the plate, its deep hue as the edge,
-	-- the foot and the tags; the name white in the one ink
-	local base = rar.Color
-	local Kit = kit()
-	local tone = if Kit then Kit.tsrTone(rarName) else nil
-	local deep = if tone then tone.Edge else UITheme.shade(base, -0.74)
-	c.PlateGrad.Color = if tone then tone.Rim else ColorSequence.new(UITheme.shade(base, 0.36), base)
-	c.Back.BackgroundColor3 = deep
-	c.Edge.Color = deep
-	c.Tag.Pill.BackgroundColor3 = deep
-	c.Odds.Pill.BackgroundColor3 = deep
-	for _, l in { c.Small, c.PillText } do
-		local st = l:FindFirstChildOfClass("UIStroke")
-		if st then
-			st.Color = deep
-		end
-	end
-	if c.NameStroke then
-		c.NameStroke.Color = INK
-	end
-	c.Name.TextColor3 = C.White
-	c.Name.Text = string.upper(if def then def.Name else tostring(rolledPet.SpeciesId or "???"))
-
-	-- Day 17 (owner: "Too much bulk ... it should only say the rarity and chances"): no income or multiplier on the card,
-	-- only the rarity words above the name and one dark pill with the roll's odds
-	local oneIn = tonumber(rolledPet.OneIn)
-	-- Day 21: a Guaranteed pet shows its real odds too, never the word
-	local pill = if rolledPet.AutoDeleted then "AUTO-DELETED"
-		elseif oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, rolledPet))
-		else nil
-	c.PillText.Text = pill or ""
-	c.Odds.Visible = pill ~= nil
-
-	c.New.Visible = rolledPet.IsNew == true and not rolledPet.AutoDeleted
-	local total = tonumber(n) or 1
-	c.Count.Visible = total > 1
-	if total > 1 then
-		local lbl = c.Count:FindFirstChild("Label")
-		if lbl then
-			lbl.Text = string.format("%d/%d", tonumber(i) or 1, total)
-		end
-	end
-	c.Card.Visible = true
-	UITheme.pop(c.CardBody, if rar.Tier >= 4 then 1.45 else 0.7, 0.3) -- Day 12: Epic and up slam in from big
-	-- the tags settle one after another, the back plate swings to its turn and a light sweeps the plate
-	UITheme.pop(c.Tag, 0.3, 0.38)
-	UITheme.pop(c.Odds, 0.3, 0.44)
-	if reduced() then
-		c.Back.Rotation = BACK_TILT
-	else
-		c.Back.Rotation = 0
-		TweenService:Create(c.Back, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.06), { Rotation = BACK_TILT }):Play()
-		c.Sheen.Offset = Vector2.new(-1, 0)
-		TweenService:Create(c.Sheen, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.22), { Offset = Vector2.new(1, 0) }):Play()
-	end
-	if c.New.Visible then
-		UITheme.pop(c.New, 0.3, 0.5)
-		if UITheme.wiggle then
-			task.delay(0.5, function()
-				if c.New.Visible then
-					UITheme.wiggle(c.New, { deg = 12, base = NEW_TILT })
-				end
-			end)
-		end
-		if Kit and type(Kit.feathers) == "function" then -- a new pet: feathers puff off the tag
-			Kit.feathers(c.CardBody, UDim2.fromScale(0.9, 0.2), UITheme.shade(base, 0.4), 8, 12)
-		end
-	end
-	return rar
-end
-
-function RevealUI.ShowPet(rolledPet, i, n)	return rar
 end
 
 function RevealUI.ShowPet(rolledPet, i, n)
@@ -873,7 +528,7 @@ function RevealUI.ShowPet(rolledPet, i, n)
 	hideCards(2)
 	cardsShown = 1
 	placeCards(1)
-	local rar = fillCard(el, rolledPet, i, n)
+	local rar = PetCard.Fill(cards[1], rolledPet, i, n)
 	-- Day 12: Epic and up slam in from big; every pet hits the camera (shake, punch-in, speed lines) by its rarity
 	Impact.Hit(0.1 + 0.9 * (rar.Tier - 1) / 6, rar.Color)
 end
@@ -894,7 +549,7 @@ function RevealUI.ShowPets(list)
 	RevealUI.LadderHide()
 	refreshSkip()
 	for k = #cards + 1, #list do
-		cards[k] = makeCard("PetCard" .. k)
+		cards[k] = PetCard.Make(gui, "PetCard" .. k)
 	end
 	hideCards(#list + 1)
 	cardsShown = #list
@@ -904,7 +559,7 @@ function RevealUI.ShowPets(list)
 		cards[k].Card.Visible = false
 		task.delay(0.07 * (k - 1), function()
 			if cardsShown == #list and not inSummary then
-				fillCard(cards[k], pet, k, 1) -- n = 1: no "1/3" pill, they are all here
+				PetCard.Fill(cards[k], pet, k, 1) -- n = 1: no "1/3" pill, they are all here
 			end
 		end)
 		local r = PetsConfig.Rarities[pet.Rarity]
@@ -1043,6 +698,15 @@ function RevealUI.CardTop(): number?
 	return (card.AbsolutePosition.Y + inset.Y - card.AbsoluteSize.Y * 0.05) / cam.ViewportSize.Y -- Day 16: no ribbon above it now
 end
 
+-- the top of the card's plate, the same way (its own pet stands out higher): the reveal films keep the real pet above it
+function RevealUI.PlateTop(): number?
+	local card, cam = el.Card, workspace.CurrentCamera
+	if not (card and card.Visible and cam and cam.ViewportSize.Y > 0) then
+		return nil
+	end
+	return (card.AbsolutePosition.Y + game:GetService("GuiService"):GetGuiInset().Y + card.AbsoluteSize.Y * 0.3) / cam.ViewportSize.Y
+end
+
 -- bottom of the teaser line as a fraction of the camera viewport height (CutsceneClient frames the Secret hero under it)
 function RevealUI.TeaserBottom(): number?
 	local t, cam = el.Teaser, workspace.CurrentCamera
@@ -1067,7 +731,7 @@ end
 -- the bars' gui also carries the lids and the veil: on while anything of it shows
 local function barsShown()
 	if barsGui then
-		barsGui.Enabled = barsOn or (el.Veil ~= nil and el.Veil.Visible) or (el.LidTop ~= nil and el.LidTop.Visible)
+		barsGui.Enabled = barsOn or (el.Veil ~= nil and el.Veil.Visible) or (el.LidTop ~= nil and el.LidTop.Visible) or (el.Flash ~= nil and el.Flash.Visible)
 	end
 end
 
@@ -1182,7 +846,8 @@ end
 -- the wake-up -----------------------------------------------------------------------------------------------------------
 
 local veilToken = 0
-function RevealUI.Veil(alpha, color)
+-- storm = seconds since the cover went up (a reveal film opens on it): dark cloud slides past on it, lit once from behind. nil = plain
+function RevealUI.Veil(alpha, color, storm)
 	local v = el.Veil
 	if not v then
 		return
@@ -1193,6 +858,17 @@ function RevealUI.Veil(alpha, color)
 	end
 	v.BackgroundTransparency = 1 - alpha
 	v.Visible = alpha > 0.001
+	el.VeilStorm.Visible = storm ~= nil
+	if storm then
+		local s = storm - 0.25
+		local lit = if s < 0 then 0 elseif s < 0.04 then 1 elseif s < 0.08 then 0.35 else math.max(0, 0.85 * (1 - (s - 0.08) / 0.22))
+		v.BackgroundColor3 = v.BackgroundColor3:Lerp(Color3.fromRGB(74, 92, 168), 0.35 * lit)
+		for i, c in VEIL_STORM do
+			local im = el.VeilStorm["Cloud" .. i]
+			im.Position = UDim2.fromScale(c[4] + c[7] * storm, c[5])
+			im.ImageColor3, im.ImageTransparency = c[8]:Lerp(Color3.fromRGB(150, 170, 255), c[9] * lit), 1 - alpha
+		end
+	end
 	barsShown()
 end
 
@@ -1217,7 +893,7 @@ function RevealUI.TapSkips(on)
 	refreshSkip()
 end
 
-local oddsToken = 0
+local oddsToken, slamToken = 0, 0
 local function oddsFade(seconds, a0, a1)
 	oddsToken += 1
 	local tok = oddsToken
@@ -1259,7 +935,8 @@ local function oddsFade(seconds, a0, a1)
 end
 
 -- the rarity's name and the roll's real odds fade in; the number counts up to its value (not with Reduced Motion)
-function RevealUI.ShowOdds(pet, seconds, count)
+-- (bare: the number alone; the reveal films' card already names the rarity)
+function RevealUI.ShowOdds(pet, seconds, count, bare)
 	local rar = PetsConfig.Rarities[if type(pet) == "table" then pet.Rarity else ""]
 	if not rar or not el.OddsLine then
 		return
@@ -1267,6 +944,7 @@ function RevealUI.ShowOdds(pet, seconds, count)
 	local loud = rar.Tier >= 5
 	el.OddsRarity.Text = string.upper(pet.Rarity) .. (if loud then "!" else "")
 	el.OddsRarity.TextColor3 = UITheme.shade(rar.Color, 0.2)
+	el.OddsRarity.Visible = bare ~= true
 	el.OddsNumber.TextColor3 = C.White -- Day 16: white as Snipe's "1 in 31"; the burst behind it carries the colour
 	for img in oddsArt do
 		img.ImageColor3 = rar.Color
@@ -1294,6 +972,54 @@ function RevealUI.ShowOdds(pet, seconds, count)
 	end
 end
 
+-- 2026-12-21, the reveal films (Pets/RevealFilm): the odds and the size word stand beside the pet, not over it
+function RevealUI.FilmSpot(on)
+	filmSpot = on == true
+	if gui and barsGui then -- a film's bars and card lie over the speed lines of UI/Impact (51), or those run across the black
+		gui.DisplayOrder, barsGui.DisplayOrder = if filmSpot then 53 else 50, if filmSpot then 52 else 49
+	end
+	if gui and lastMt then
+		layout(lastMt)
+	end
+end
+
+-- the odds have a beat of their own in the films: CardOdds(false) right after ShowPet takes them off the card's tier line,
+-- CardOdds(true) puts them back with a pop once the number has been seen
+local heldOdds = nil
+function RevealUI.CardOdds(shown)
+	local l = cards[1] and cards[1].Tier
+	if not l then
+		return
+	end
+	if shown then
+		if heldOdds then
+			l.Text, heldOdds = heldOdds, nil
+			UITheme.pop(l, 1.5, 0.35)
+		end
+	else
+		local at = string.find(l.Text, "   <font", 1, true) -- the gap PetCard leaves between the tier and the odds
+		if at then
+			heldOdds = l.Text
+			l.Text = string.sub(l.Text, 1, at - 1)
+		end
+	end
+end
+
+-- a film's facts go: the card, the odds, the size word, the skip sign. The letterbox bars and the veil stay the caller's
+function RevealUI.ClearFilm()
+	heldOdds = nil
+	RevealUI.FilmSpot(false)
+	RevealUI.TapSkips(false)
+	if not gui then
+		return
+	end
+	oddsToken += 1
+	el.OddsLine.Visible = false
+	slamToken += 1
+	el.SizeWord.Visible = false
+	hideCards()
+end
+
 -- Day 13: lay out n cards before they show, so the camera frames the pets above the right height (CardTop)
 function RevealUI.PrepareCards(n)
 	n = math.clamp(math.floor(tonumber(n) or 1), 1, 8)
@@ -1301,7 +1027,7 @@ function RevealUI.PrepareCards(n)
 		return
 	end
 	for k = #cards + 1, n do
-		cards[k] = makeCard("PetCard" .. k)
+		cards[k] = PetCard.Make(gui, "PetCard" .. k)
 	end
 	cardsShown = n
 	placeCards(n)
@@ -1316,7 +1042,6 @@ end
 -- Day 21 (owner: "a reveal animation for larger pets, similar to the throw food for animals"): the size word ("HUGE!")
 -- slams down from twice its size with a twist, the rays in the size's colour burst open behind it, it holds and fades.
 -- top / bottom = the size's gradient (PetsConfig.Sizes[..].Pair); k = 0 (Large) .. 1 (Colossal): bigger, longer.
-local slamToken = 0
 function RevealUI.SizeSlam(word, top, bottom, k)
 	local w, l = el.SizeWord, el.SizeText
 	if not w or type(word) ~= "string" or typeof(top) ~= "Color3" or typeof(bottom) ~= "Color3" then
@@ -1380,10 +1105,12 @@ function RevealUI.Flash(color, strength)
 	f.BackgroundColor3 = color
 	f.BackgroundTransparency = 1 - math.clamp(tonumber(strength) or 0.22, 0, 0.3)
 	f.Visible = true
+	barsShown()
 	local tw = TweenService:Create(f, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
 	tw.Completed:Once(function()
 		if f.BackgroundTransparency >= 0.99 then -- a newer flash may be running
 			f.Visible = false
+			barsShown()
 		end
 	end)
 	tw:Play()
@@ -1406,122 +1133,15 @@ function RevealUI.Teaser(text)
 	end
 end
 
--- first-time section card (build: "section milestone"). reward = HubServer.AwardBreakthroughs table ({ ZoneId, Name,
--- ...ZonesConfig.Breakthrough fields }). In: the back plate swings in, the box follows, the crest drops and its wings
--- unfold, the title stamps, then the name, the NEW! tag and the reward chips one by one. Out: it shrinks and rises.
+-- the card of a section reached for the first time. reward = HubServer.AwardBreakthroughs table ({ ZoneId, Name,
+-- ...ZonesConfig.Breakthrough fields })
 function RevealUI.ShowMilestone(reward)
-	if not gui or type(reward) ~= "table" then
-		return
-	end
-	local z = tonumber(reward.ZoneId) or 1
-	local zone = ZonesConfig.Get(z)
-	local accent = if zone and zone.Colors and zone.Colors.Accent then zone.Colors.Accent else C.Gold
-	local light, deep = UITheme.shade(accent, 0.6), UITheme.shade(accent, -0.74)
-	el.MsBannerGrad.Color = ColorSequence.new(light, accent)
-	el.MsBannerEdge.Color = deep
-	el.MsNumeral.Text = NUMERALS[z] or tostring(z)
-	el.MsName.Text = string.upper(tostring(reward.Name or UIText.zoneName(z)))
-	local lines = {}
-	for part in string.gmatch(UIText.breakthrough(reward), "[^,]+") do
-		table.insert(lines, (string.gsub(part, "^%s+", "")))
-	end
-	local n = math.min(#lines, #el.MsRewards)
-	for i, chip in el.MsRewards do
-		chip.Visible = false
-		chip.Label.Text = lines[i] or ""
-		chip.Dot.UIGradient.Color = ColorSequence.new(light, accent)
-	end
-	-- the box ends under its last chip
-	local h = if n == 0 then 0.64 else 0.62 + n * 0.106
-	el.MsBox.Size, el.MsBox.Position = UDim2.fromScale(1, h), UDim2.fromScale(0.5, h / 2)
-	if UITheme.Look.Depth then -- the slab's side: the box's own shape, a little lower
-		el.MsBack.Size, el.MsBack.Position = el.MsBox.Size, UDim2.fromScale(0.5, h / 2 + 0.03)
-	else
-		el.MsBack.Size, el.MsBack.Position = UDim2.fromScale(1.025, h * 1.04), UDim2.fromScale(0.5, h / 2 + 0.012)
-	end
 	hideCards()
-	msToken += 1
-	local tok = msToken
-	local calm = reduced()
-	el.MsScale.Scale = 1
-	el.MsPanel.Position = UDim2.fromScale(0.5, 0.5)
-	el.Milestone.Visible = true
-	Impact.Hit(1, accent)
-	local rest = { el.MsCrest, el.MsTitle, el.MsNew, el.MsName }
-	for _, g in rest do
-		g.Visible = calm
-	end
-	for _, w in el.MsWings do
-		w.Label.Size, w.Label.Position, w.Label.Rotation = w.Size, w.Position, w.Turn
-	end
-	if calm then
-		for i = 1, n do
-			el.MsRewards[i].Visible = true
-		end
-		return
-	end
-	local function at(t, fn)
-		task.delay(t, function()
-			if msToken == tok and el.Milestone.Visible then
-				fn()
-			end
-		end)
-	end
-	UITheme.pop(el.MsBox, 0.6, 0.34)
-	UITheme.pop(el.MsBack, 0.6, 0.34)
-	UITheme.pop(el.MsBanner, 0.6, 0.36)
-	at(0.12, function()
-		local home = UDim2.fromScale(0.5, 0.245)
-		el.MsCrest.Visible = true
-		el.MsCrest.Position = home - UDim2.fromScale(0, 0.4)
-		TweenService:Create(el.MsCrest, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = home }):Play()
-		for _, w in el.MsWings do
-			w.Label.Size, w.Label.Position, w.Label.Rotation = UDim2.fromScale(0.08, 0.3), UDim2.fromScale(0.5, 0.5), 0
-			TweenService:Create(w.Label, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.18), { Size = w.Size, Position = w.Position, Rotation = w.Turn }):Play()
-		end
-	end)
-	at(0.26, function()
-		el.MsTitle.Visible = true
-		UITheme.pop(el.MsTitle, 1.6, 0.22)
-	end)
-	at(0.38, function()
-		el.MsName.Visible = true
-		UITheme.pop(el.MsName, 0.5, 0.28)
-	end)
-	at(0.42, function()
-		el.MsNew.Visible = true
-		UITheme.pop(el.MsNew, 0.3, 0.3)
-		if UITheme.wiggle then
-			UITheme.wiggle(el.MsNew, { deg = 12, base = NEW_TILT })
-		end
-	end)
-	for i = 1, n do
-		at(0.45 + 0.3 * i, function()
-			el.MsRewards[i].Visible = true
-			UITheme.pop(el.MsRewards[i], 0.5, 0.3)
-		end)
-	end
+	SectionCard.Show(reward)
 end
 
 function RevealUI.HideMilestone()
-	msToken += 1
-	local tok = msToken
-	local ms = el.Milestone
-	if not ms or not ms.Visible then
-		return
-	end
-	if reduced() then
-		ms.Visible = false
-		return
-	end
-	local info = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	TweenService:Create(el.MsScale, info, { Scale = 0.85 }):Play()
-	TweenService:Create(el.MsPanel, info, { Position = UDim2.fromScale(0.5, 0.42) }):Play()
-	task.delay(0.16, function()
-		if msToken == tok then
-			ms.Visible = false
-		end
-	end)
+	SectionCard.Hide()
 end
 
 function RevealUI.Hide()

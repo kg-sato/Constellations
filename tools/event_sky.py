@@ -203,6 +203,16 @@ def storm_clouds():
         print(name, "done")
 
 
+def morning(face):
+    """The hub's day sky (tools/section_sky.py) for the Common pet's reveal: its cyan burns to one flat colour under a film's
+    grade, azure does not."""
+    src = pathlib.Path(__file__).resolve().parents[1] / "assets" / "sky_sections" / f"BreezeValley_{face}.png"
+    a = np.asarray(Image.open(src).convert("RGB")).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    t = smooth(50, 110, g - r) * np.clip((g - 140) / 90, 0, 1) * np.clip(1 - r / np.maximum(b, 1), 0, 1) ** 0.8
+    return np.stack([r + 40 * t, g - 36 * t, b], -1).clip(0, 255).astype(np.uint8)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if args == ["clouds"]:
@@ -217,7 +227,7 @@ def main():
     for ev in events:
         imgs = {}
         for f in FACES:
-            imgs[f] = Image.fromarray(paint(ev, face_dirs(f, size)))
+            imgs[f] = Image.fromarray(morning(f) if ev == "Morning" else paint(ev, face_dirs(f, size)))
             imgs[f].save(out / f"{ev}_{f}.png", optimize=True)
         # cross sheet as seen from inside: Up above Ft (turned so its -Z edge meets Ft); Rt Ft Lf Bk; Dn below Ft
         s = 256
