@@ -586,6 +586,7 @@ function ShopScreen.Build(body, args, api)
 			flag(f, if kind == "Pass" then "FOREVER" else "STARTER DEAL", if kind == "Pass" then FLAG.Sky else FLAG.Hot, z + 6, hw, hh)
 		end
 		local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.245, 0.32, 0.43, 0.26 }, ZIndex = z + 2, Stroke = 0.15 })
+		title:SetAttribute("SculptGlow", true)
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.235, 0.535, 0.41, 0.15 }, ZIndex = z + 2, Stroke = 0.12 })
 		desc.TextXAlignment = Enum.TextXAlignment.Left

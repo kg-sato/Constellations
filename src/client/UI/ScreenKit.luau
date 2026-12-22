@@ -1168,7 +1168,7 @@ end
 -- Text. TSR fills its words FLAT, white or one saturated colour, and outlines them in one dark teal ink (#003546 on
 -- names and values; button words in the button's edge colour); a small label on a box is near-white with no outline;
 -- on UI-08's light boxes the words are dark navy. Ours were pastel gradients (UITheme.gradText) over pure black.
-Kit.INK = Color3.fromRGB(0, 53, 70)
+Kit.INK = UITheme.Colors.TextInk -- the title's navy (was TSR's teal #003546)
 Kit.TEXT = { -- style -> { fill, outline (nil = none) }
 	Name = { C.White, Kit.INK }, -- names, counts, values: white
 	Cash = { Color3.fromRGB(97, 255, 0), Kit.INK }, -- money: TSR-05's small-tile lime #61FF00
@@ -1179,13 +1179,10 @@ Kit.TEXT = { -- style -> { fill, outline (nil = none) }
 	Dark = { Color3.fromRGB(12, 36, 60), nil }, -- UI-08: a name on a white box #0C243C
 	Sub = { Color3.fromRGB(108, 132, 156), nil }, -- UI-08: the grey-blue line under it #6C849C
 }
--- restyle a label (a Kit.text / UITheme.label); drops a gradText fill it had
+-- restyle a label (a Kit.text / UITheme.label); drops a gradText paint it had
 function Kit.textStyle(label, style)
 	local s = Kit.TEXT[style] or Kit.TEXT.Name
-	local fill = label:FindFirstChild("Fill")
-	if fill and fill:IsA("TextLabel") then
-		fill:Destroy()
-	end
+	label:SetAttribute("SculptPaint", nil)
 	label:SetAttribute("Paint", nil) -- IndexScreen's tint() repaints on a change of this
 	label.TextColor3 = s[1]
 	local st = label:FindFirstChildOfClass("UIStroke")
@@ -1364,7 +1361,7 @@ function Kit.tsrPill(parent, o)
 	UITheme.corner(p, o.Corner or 0.5)
 	UITheme.outline(p, { LightAlpha = 0, Share = 0.0026, Min = 1.5 })
 	if o.Text then
-		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.84, 0.72), ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.1, Body = "words", Caps = o.Caps })
+		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.84, 0.72), ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.1, Caps = o.Caps })
 	end
 	Kit.tsrPillPaint(p, o.Kind, o.Color)
 	return p

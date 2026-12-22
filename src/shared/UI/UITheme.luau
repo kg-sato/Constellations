@@ -16,13 +16,16 @@
 -- countTo / pop, icon / iconLabel, pill, badge / setBadge, progressBar, ribbon, toggle, closeX, floatUp.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
+
 local UITheme = {}
 -- Studio-only: candy button -> its OnActivated, so QA sweeps can press buttons on emulated phones where mouse clicks
 -- miss (HUDController's QAPress seam). Weak keys: destroyed buttons drop out. nil on live servers.
 UITheme.QAActions = if game:GetService("RunService"):IsStudio() then setmetatable({}, { __mode = "k" }) else nil
 
--- Tap Simulator REBORN's two fonts (TSR-02, TSR-05; owner, 2026-12-21): Fredoka for titles, names and numbers;
--- Montserrat Black for the words on buttons and tags and for the small lines (stat names, descriptions)
+-- Two fonts: Fredoka for titles, names, numbers and button words, drawn as the title's sculpted letters (UI/Sculpt; owner,
+-- 2026-12-21: "I really wanted the glow / special effects we have in the title to be everywhere in our game"); Montserrat
+-- Black for the small lines (stat names, descriptions), which stay plain text
 UITheme.Font = Enum.Font.FredokaOne
 UITheme.Body = Enum.Font.MontserratBlack
 local BODY = { Sub = true, Info = true, Desc = true, Line = true, Line2 = true, Note = true, Hint = true, Does = true, Body = true, Empty = true, Teaser = true, SkipHint = true, TapToContinue = true } -- small lines, by label name
@@ -40,7 +43,8 @@ UITheme.Colors = {
 	RowLine = hex("#F2F0F2"), -- the light outline of a list row
 	Slate = hex("#333B52"), -- tab track
 	Black = hex("#000000"),
-	Ink = hex("#000000"), -- text and button outlines
+	Ink = hex("#000000"), -- button outlines
+	TextInk = hex("#101A5C"), -- the title's navy round every word
 	White = hex("#FFFFFF"),
 	Cash = hex("#4DFF3B"), -- Stardust / income
 	Cyan = hex("#33C2FF"), -- Wing Power / speed
@@ -243,9 +247,9 @@ function UITheme.stroke(gui, thickness, color, mode)
 	local s = Instance.new("UIStroke")
 	s.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
 	s.Thickness = math.min(thickness or 0.05, 1)
-	s.Color = color or UITheme.Colors.Ink
 	s.LineJoinMode = Enum.LineJoinMode.Round
 	local isText = gui:IsA("TextLabel") or gui:IsA("TextBox") or gui:IsA("TextButton")
+	s.Color = color or if isText then UITheme.Colors.TextInk else UITheme.Colors.Ink
 	if mode then
 		s.ApplyStrokeMode = mode
 	elseif gui:IsA("TextLabel") or gui:IsA("TextBox") then
@@ -459,9 +463,9 @@ function UITheme.frame(parent, o)
 	return f
 end
 
--- a label with one outline. o: Name, Text, Size, Position, Color, Stroke (thickness), Font, ZIndex, XAlign, LayoutOrder,
--- Min/Max text size, Body (true = Montserrat; "words" = Montserrat while it holds a word, Fredoka for a price), Caps
--- (true = capitals stay: TSR's "SALE!" tags)
+-- a label, in sculpted letters unless it is a small line. o: Name, Text, Size, Position, Color, Stroke (thickness), Font,
+-- ZIndex, XAlign, LayoutOrder, Min/Max text size, Body (true = a small line in Montserrat), Caps (true = capitals stay:
+-- TSR's "SALE!" tags), Glint (true: a glint runs over the letters now and then, and they glow), Glow (true: only the glow)
 function UITheme.label(parent, o)
 	o = o or {}
 	local l = Instance.new("TextLabel")
@@ -484,14 +488,6 @@ function UITheme.label(parent, o)
 		local t = if o.Caps then l.Text else UITheme.case(l.Text)
 		if t ~= l.Text then
 			l.Text = t
-			return -- its own change signal comes back here
-		end
-		if o.Body == "words" then
-			if string.find(string.gsub(t, "<[^>]*>", ""), "%a%a%a") then
-				l.Font = UITheme.Body
-			else
-				l.Font = UITheme.Font
-			end
 		end
 	end
 	l:GetPropertyChangedSignal("Text"):Connect(words)
@@ -505,7 +501,14 @@ function UITheme.label(parent, o)
 	if o.Stroke ~= false then
 		UITheme.stroke(l, o.Stroke or 0.08)
 	end
+	if o.Glint then
+		l:SetAttribute("SculptGlint", true)
+	end
+	if o.Glow then
+		l:SetAttribute("SculptGlow", true)
+	end
 	l.Parent = parent
+	Sculpt.attach(l)
 	return l
 end
 
@@ -719,7 +722,7 @@ function UITheme.candyButton(parent, o)
 		UITheme.gloss(b, 0.22)
 	end
 	-- the label sits in the middle of the face (the top 84 %), not of the whole button
-	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1, Body = "words" })
+	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
 	if tsr then
 		UITheme.tsrPaint(b, o.Kind or "Lime")
 	end
@@ -1324,7 +1327,7 @@ function UITheme.iconLabel(parent, iconName, o)
 	local is = o.IconScale or 1.1
 	local icon = UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(iw * is, is), Position = UDim2.fromScale(iw / 2, 0.5), ZIndex = f.ZIndex + 1 })
 	local lw = 1 - iw * 1.2
-	local l = UITheme.label(f, { Name = "Value", Text = o.Text or "", Color = o.Color, Size = UDim2.fromScale(lw, 1), Position = UDim2.fromScale(1 - lw / 2, 0.5), XAlign = o.XAlign or Enum.TextXAlignment.Left, ZIndex = f.ZIndex + 2, Stroke = o.Stroke or 0.09 })
+	local l = UITheme.label(f, { Name = "Value", Text = o.Text or "", Color = o.Color, Size = UDim2.fromScale(lw, 1), Position = UDim2.fromScale(1 - lw / 2, 0.5), XAlign = o.XAlign or Enum.TextXAlignment.Left, ZIndex = f.ZIndex + 2, Stroke = o.Stroke or 0.09, Glow = o.Glow })
 	return f, icon, l
 end
 
@@ -1346,7 +1349,7 @@ function UITheme.pill(parent, o)
 		UITheme.gloss(p, o.Gloss or 0.18)
 	end
 	if o.Text then
-		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.86, 0.72), Color = o.TextColor, ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.09, Body = "words", Caps = o.Caps })
+		UITheme.label(p, { Name = "Label", Text = o.Text, Size = o.LabelSize or UDim2.fromScale(0.86, 0.72), Color = o.TextColor, ZIndex = p.ZIndex + 3, Stroke = o.TextStroke or 0.09, Caps = o.Caps })
 	end
 	return p
 end
@@ -1356,7 +1359,7 @@ function UITheme.badge(parent, o)
 	o = o or {}
 	local b = UITheme.frame(parent, { Name = o.Name or "Badge", Size = o.Size or UDim2.fromScale(0.36, 0.36), Position = o.Position or UDim2.fromScale(0.94, 0.1), ZIndex = (o.ZIndex or parent.ZIndex) + 6, Visible = false })
 	UITheme.aspect(b, 1)
-	UITheme.gradient(b, UITheme.Gradients.Red, 90)
+	UITheme.gradient(b, { hex("#FF7566"), hex("#F01530") }, 90)
 	UITheme.corner(b, 0.5)
 	UITheme.stroke(b, 0.1, nil, Enum.ApplyStrokeMode.Border)
 	-- 0.9 tall: on 20:9 phones the dot is ~16 px and a 0.72 box was under the 12 px text minimum, so "!" overflowed it
@@ -1430,7 +1433,7 @@ function UITheme.ribbon(parent, o)
 	UITheme.corner(r, o.Corner or 0.3)
 	UITheme.stroke(r, o.Stroke or 0.07, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.tile(r, UITheme.Images.Stripes, 0.12, 0.5, r.ZIndex)
-	local l = UITheme.label(r, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.9, 0.74), ZIndex = r.ZIndex + 2, Stroke = o.TextStroke or 0.1, Body = "words", Caps = true })
+	local l = UITheme.label(r, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.9, 0.74), ZIndex = r.ZIndex + 2, Stroke = o.TextStroke or 0.1, Caps = true })
 	return r, l, g
 end
 
@@ -1689,9 +1692,8 @@ end
 -- UI LOCK: UITheme.pattern (the "ui_stars_tile" on panels and "ui_dots_tile" on cards) is deleted, not switched off:
 -- windows and pet cards carry no tiled pattern. Do not add it back.
 
--- Day 20 (owner: "Yes, follow TSR"): Tap Simulator REBORN's title and number text, a top-to-bottom gradient inside a
--- dark outline. The label keeps its stroke and turns ink; a copy on top (child "Fill", same text, no stroke) carries the
--- gradient, so the outline is never tinted by it.
+-- Colours for highlighted words, top and bottom. The four with a sheet of their own (Sculpt) are painted letters as in the
+-- title: Title and Cyan its sky paint, Gold its gold, Cash and White the number paints; any other pair is one colour.
 UITheme.GradText = {
 	Cyan = { Color3.fromRGB(150, 247, 255), Color3.fromRGB(40, 150, 255) },
 	Gold = { Color3.fromRGB(255, 246, 150), Color3.fromRGB(255, 168, 28) },
@@ -1702,42 +1704,12 @@ UITheme.GradText = {
 	-- are pushed out to land those colours on the letters)
 	Title = { Color3.fromRGB(12, 237, 239), Color3.fromRGB(26, 145, 255) },
 }
+local PAINT = { Title = "sky", Cyan = "sky", Gold = "gold", Cash = "cash", White = "white" }
 function UITheme.gradText(label, pair)
-	pair = if type(pair) == "string" then UITheme.GradText[pair] else pair
-	local fill = label:FindFirstChild("Fill")
-	if not fill then
-		fill = label:Clone()
-		for _, ch in fill:GetChildren() do
-			if not ch:IsA("UITextSizeConstraint") then
-				ch:Destroy()
-			end
-		end
-		fill.Name = "Fill"
-		fill.Visible = true -- the label may be hidden when this runs; the fill shows and hides with it as its child
-		fill.AnchorPoint = Vector2.new(0.5, 0.5)
-		fill.Position = UDim2.fromScale(0.5, 0.5)
-		fill.Size = UDim2.fromScale(1, 1)
-		fill.Rotation = 0
-		fill.BackgroundTransparency = 1
-		fill.ZIndex = label.ZIndex + 1
-		fill.TextColor3 = Color3.new(1, 1, 1)
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Parent = fill
-		fill.Parent = label
-		label:GetPropertyChangedSignal("Text"):Connect(function()
-			fill.Text = label.Text
-		end)
-		label:GetPropertyChangedSignal("TextTransparency"):Connect(function()
-			fill.TextTransparency = label.TextTransparency
-		end)
-		label:GetPropertyChangedSignal("ZIndex"):Connect(function()
-			fill.ZIndex = label.ZIndex + 1
-		end)
-	end
-	fill:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new(pair[1], pair[2])
-	label.TextColor3 = UITheme.Colors.Ink
-	return fill
+	local paint = PAINT[pair]
+	pair = UITheme.GradText[pair] or pair
+	label.TextColor3 = pair[1]:Lerp(pair[2], 0.4) -- small text, and the letters of a pair without a sheet
+	label:SetAttribute("SculptPaint", paint or label.TextColor3)
 end
 
 UITheme.sfx = nil -- AudioController sets this: function(name) end (UIMotion calls it with "click")
@@ -1820,7 +1792,7 @@ UITheme.Looks = {
 		Track = hex("#35168A"), TabTrack = hex("#4A20A6"), Veil = 0.5,
 		Navy = { hex("#7F4CEB"), hex("#5F30C9") }, Ghost = { hex("#9468F2"), hex("#6E3CDA") }, Slate = { hex("#B9ABDE"), hex("#9283C4") },
 		Row = { hex("#A97EFF"), hex("#8A55F2"), hex("#D4BFFF") }, Tray = { hex("#5B2BBE"), hex("#4E23A8"), hex("#8C66E6") },
-		Chassis = { hex("#A97EFF"), hex("#8A55F2") }, Hud = { hex("#AE86FF"), hex("#7C47EE") },
+		Chassis = { hex("#A97EFF"), hex("#8A55F2") }, Hud = { hex("#4C389E"), hex("#2C1E6E") },
 		Shade = 0.14, ShadeColor = hex("#0C121E"), Vignette = 0.55, Blur = 16,
 	},
 }

@@ -326,8 +326,11 @@ function ScreenManager.Open(name, args)
 		title.Position = UDim2.fromScale(titleW / 2 - 0.005, 0.56)
 		title.Rotation = 0 -- Day 21 (owner: "You dont have to make everything slanted"): was -5; TSR-05's stands upright too
 	end
-	if tsr then
+	if not def.TitleColor then -- every window's title in the game title's own letters
 		UITheme.gradText(title, "Title")
+	end
+	title:SetAttribute("SculptGlint", true)
+	if tsr then
 		UITheme.titleGlow(title, UITheme.GradText.Title[2])
 	end
 	local xk = if small then math.clamp(UITheme.TOUCH_PX / topPx, 0.82, 0.96) else 0.82 -- a full 46 px tap on a phone's 52 px bar

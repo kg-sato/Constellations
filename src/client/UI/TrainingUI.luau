@@ -305,7 +305,7 @@ function TrainingUI.Mount(playerGui, cb)
 	local bi = UITheme.frame(burst, { Name = "Inner", Transparency = 1, ZIndex = 12 })
 	el.BurstInner = bi
 	el.BurstRays = if UITheme.rays then UITheme.rays(bi, { Color = STAR_ON, Alpha = 0.34, Size = 2.4, Spin = 9, ZIndex = 12 }) else nil -- nil until ui_rays is uploaded
-	el.BurstTitle = UITheme.label(bi, { Name = "Title", Text = "", Size = UDim2.fromScale(1, 0.6), Position = UDim2.fromScale(0.5, 0.32), ZIndex = 14, Stroke = 0.14 })
+	el.BurstTitle = UITheme.label(bi, { Name = "Title", Text = "", Glint = true, Size = UDim2.fromScale(1, 0.6), Position = UDim2.fromScale(0.5, 0.32), ZIndex = 14, Stroke = 0.14 })
 	el.BurstGrad = UITheme.gradient(el.BurstTitle, MEGA_TEXT, 90)
 	strokeColor(el.BurstTitle, INK_BLUE)
 	el.BurstSub = UITheme.label(bi, { Name = "Sub", Text = "", Size = UDim2.fromScale(1, 0.36), Position = UDim2.fromScale(0.5, 0.8), ZIndex = 14, Stroke = 0.14 })

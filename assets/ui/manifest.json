@@ -378,5 +378,350 @@
   "file": "load_wing.png",
   "name": "load_wing",
   "use": "Loading screen logo wing (left one; the right is the same image mirrored)."
+ },
+ {
+  "file": "ui_ring.png",
+  "name": "ui_ring",
+  "use": "White ring, the countdown round a timed boost in the pill (HUDController), tinted with the boost's colour. tools/art/hud_art.py"
+ },
+ {
+  "file": "ui_puff.png",
+  "name": "ui_puff",
+  "use": "White burst of cloud behind the icon on the boost's hover card, tinted. tools/art/hud_art.py"
+ },
+ {
+  "file": "ui_feathers.png",
+  "name": "ui_feathers",
+  "use": "White feather pattern, tileable, about 10 % on the boost's hover card, tinted. tools/art/hud_art.py"
+ },
+ {
+  "file": "zone_01.png",
+  "name": "zone_01",
+  "use": "Section icon, Breeze Valley: a windmill isle (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_01.png",
+  "name": "zone_sky_01",
+  "use": "Painted scene of section 1 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_02.png",
+  "name": "zone_02",
+  "use": "Section icon, Rainbow Cloudlands: a rainbow between two clouds (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_02.png",
+  "name": "zone_sky_02",
+  "use": "Painted scene of section 2 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_03.png",
+  "name": "zone_03",
+  "use": "Section icon, Thunder Spire: a storm spire with a bolt (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_03.png",
+  "name": "zone_sky_03",
+  "use": "Painted scene of section 3 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_04.png",
+  "name": "zone_04",
+  "use": "Section icon, Starlight Orbit: a satellite before a star (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_04.png",
+  "name": "zone_sky_04",
+  "use": "Painted scene of section 4 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_05.png",
+  "name": "zone_05",
+  "use": "Section icon, Lunar Crater: a crescent moon with crystals (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_05.png",
+  "name": "zone_sky_05",
+  "use": "Painted scene of section 5 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_06.png",
+  "name": "zone_06",
+  "use": "Section icon, Zodiac Nebula: a golden astrolabe (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_06.png",
+  "name": "zone_sky_06",
+  "use": "Painted scene of section 6 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_07.png",
+  "name": "zone_07",
+  "use": "Section icon, Mars Magma Core: a cracked lava planet (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_07.png",
+  "name": "zone_sky_07",
+  "use": "Painted scene of section 7 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_08.png",
+  "name": "zone_08",
+  "use": "Section icon, Saturnian Ice Rings: an ice planet in its ring (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_08.png",
+  "name": "zone_sky_08",
+  "use": "Painted scene of section 8 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_09.png",
+  "name": "zone_09",
+  "use": "Section icon, Cyber Mothership: a saucer with its beam (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_09.png",
+  "name": "zone_sky_09",
+  "use": "Painted scene of section 9 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_10.png",
+  "name": "zone_10",
+  "use": "Section icon, Event Horizon: a black hole in its disc (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_10.png",
+  "name": "zone_sky_10",
+  "use": "Painted scene of section 10 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_11.png",
+  "name": "zone_11",
+  "use": "Section icon, Mount Olympus: a temple on its peak (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_11.png",
+  "name": "zone_sky_11",
+  "use": "Painted scene of section 11 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_12.png",
+  "name": "zone_12",
+  "use": "Section icon, Astral Pantheon: a star seal (tools/art/zone_art.py)."
+ },
+ {
+  "file": "zone_sky_12.png",
+  "name": "zone_sky_12",
+  "use": "Painted scene of section 12 behind its icon in the section popup, made of the game's own landmark models (tools/art/zone_art.py)."
+ },
+ {
+  "file": "tree_feather.png",
+  "name": "tree_feather",
+  "use": "Sky Tree v5: the three feathers (primary, secondary, covert) in greys to tint, every upgrade level is one (tools/art/wing_tree.py)."
+ },
+ {
+  "file": "tree_feather_gloss.png",
+  "name": "tree_feather_gloss",
+  "use": "Sky Tree v5: the feathers' white shine, same cells as tree_feather (tools/art/wing_tree.py)."
+ },
+ {
+  "file": "tree_feather_frost.png",
+  "name": "tree_feather_frost",
+  "use": "Sky Tree v5: the locked feather in ice, same cells as tree_feather (tools/art/wing_tree.py)."
+ },
+ {
+  "file": "tree_feather_glow.png",
+  "name": "tree_feather_glow",
+  "use": "Sky Tree v5: the light round a feather, same cells as tree_feather (tools/art/wing_tree.py)."
+ },
+ {
+  "file": "tree_wing.png",
+  "name": "tree_wing",
+  "use": "Sky Tree v5: the right wing's gold arm over its white down; the left wing draws it mirrored (tools/art/wing_tree.py)."
+ },
+ {
+  "file": "tree_parts.png",
+  "name": "tree_parts",
+  "use": "Sky Tree v5: heart, medallions, level gems, light and the tail's down (tools/art/wing_tree.py, PARTS lists the cells)."
+ },
+ {
+  "file": "tree_sky.png",
+  "name": "tree_sky",
+  "use": "Sky Tree v5: the painted sky behind the wings (tools/art/wing_tree.py)."
+ },
+ {
+  "file": "tree_clouds.png",
+  "name": "tree_clouds",
+  "use": "Sky Tree v5: the cloud bank that drifts in front of the sky, wraps left to right (tools/art/wing_tree.py)."
+ },
+ {
+  "file": "rew_terrace_l.png",
+  "name": "rew_terrace_l",
+  "use": "Daily: marble terrace on the clouds, its top fades into the sky (left half)"
+ },
+ {
+  "file": "rew_terrace_r.png",
+  "name": "rew_terrace_r",
+  "use": "Daily: marble terrace on the clouds, its top fades into the sky (right half)"
+ },
+ {
+  "file": "rew_altar_wood.png",
+  "name": "rew_altar_wood",
+  "use": "Daily: the wood chest's carved altar"
+ },
+ {
+  "file": "rew_altar_silver.png",
+  "name": "rew_altar_silver",
+  "use": "Daily: the silver chest's carved altar"
+ },
+ {
+  "file": "rew_altar_gold.png",
+  "name": "rew_altar_gold",
+  "use": "Daily: the gold chest's carved altar"
+ },
+ {
+  "file": "rew_chest_wood.png",
+  "name": "rew_chest_wood",
+  "use": "Daily: the wood chest's body, light inside"
+ },
+ {
+  "file": "rew_lid_wood.png",
+  "name": "rew_lid_wood",
+  "use": "Daily: the wood chest's lid"
+ },
+ {
+  "file": "rew_chest_silver.png",
+  "name": "rew_chest_silver",
+  "use": "Daily: the silver chest's body, light inside"
+ },
+ {
+  "file": "rew_lid_silver.png",
+  "name": "rew_lid_silver",
+  "use": "Daily: the silver chest's lid"
+ },
+ {
+  "file": "rew_chest_gold.png",
+  "name": "rew_chest_gold",
+  "use": "Daily: the gold chest's body, light inside"
+ },
+ {
+  "file": "rew_lid_gold.png",
+  "name": "rew_lid_gold",
+  "use": "Daily: the gold chest's lid"
+ },
+ {
+  "file": "rew_dusk_l.png",
+  "name": "rew_dusk_l",
+  "use": "Gifts: the sunset behind the whole window (left half)"
+ },
+ {
+  "file": "rew_dusk_r.png",
+  "name": "rew_dusk_r",
+  "use": "Gifts: the sunset behind the whole window (right half)"
+ },
+ {
+  "file": "rew_gift.png",
+  "name": "rew_gift",
+  "use": "Gifts: the hero gift's open box, light inside"
+ },
+ {
+  "file": "rew_gift_lid.png",
+  "name": "rew_gift_lid",
+  "use": "Gifts: the hero gift's lid, same frame as its box"
+ },
+ {
+  "file": "rew_gift_wing.png",
+  "name": "rew_gift_wing",
+  "use": "Gifts: one wing, its root at the left edge; mirrored for the other side"
+ },
+ {
+  "file": "rew_swirl.png",
+  "name": "rew_swirl",
+  "use": "Gifts: curved sun rays behind a tile's picture, white (tinted in the game)"
+ },
+ {
+  "file": "rew_burst.png",
+  "name": "rew_burst",
+  "use": "Daily and Gifts: the gold sunburst behind whatever is ready"
+ },
+ {
+  "file": "rew_beam.png",
+  "name": "rew_beam",
+  "use": "Daily: the light rising out of a ready chest"
+ },
+ {
+  "file": "rew_tile_cash.png",
+  "name": "rew_tile_cash",
+  "use": "Gifts: the painted face of a cash tile"
+ },
+ {
+  "file": "rew_tile_luck.png",
+  "name": "rew_tile_luck",
+  "use": "Gifts: the painted face of a 2x Luck tile"
+ },
+ {
+  "file": "rew_tile_money.png",
+  "name": "rew_tile_money",
+  "use": "Gifts: the painted face of a 2x Money tile"
+ },
+ {
+  "file": "rew_tile_train.png",
+  "name": "rew_tile_train",
+  "use": "Gifts: the painted face of a 2x Training tile"
+ },
+ {
+  "file": "rew_bill.png",
+  "name": "rew_bill",
+  "use": "Daily and Gifts: a bill that flies out of a claim"
+ },
+ {
+  "file": "rew_coin.png",
+  "name": "rew_coin",
+  "use": "Daily and Gifts: a coin that flies out of a claim"
+ },
+ {
+  "file": "load_digits.png",
+  "name": "load_digits",
+  "use": "Loading screen: the digits, % and the word Skip in the sculpted letters (tools/art/title_font.py loading)."
+ },
+ {
+  "file": "letter_back.png",
+  "name": "letter_back",
+  "use": "Sculpted title letters as a sprite font (tools/art/title_font.py, drawn by shared/UI/Sculpt): the outline and soft drop shadow (white, tinted navy)."
+ },
+ {
+  "file": "letter_sky.png",
+  "name": "letter_sky",
+  "use": "Sculpted title letters as a sprite font (tools/art/title_font.py, drawn by shared/UI/Sculpt): whole letters in the title's sky paint."
+ },
+ {
+  "file": "letter_gold.png",
+  "name": "letter_gold",
+  "use": "Sculpted title letters as a sprite font (tools/art/title_font.py, drawn by shared/UI/Sculpt): whole letters in the title's gold paint."
+ },
+ {
+  "file": "letter_white.png",
+  "name": "letter_white",
+  "use": "Sculpted title letters as a sprite font (tools/art/title_font.py, drawn by shared/UI/Sculpt): whole letters, white with a blue side."
+ },
+ {
+  "file": "letter_cash.png",
+  "name": "letter_cash",
+  "use": "Sculpted title letters as a sprite font (tools/art/title_font.py, drawn by shared/UI/Sculpt): whole letters, money green."
+ },
+ {
+  "file": "letter_tint.png",
+  "name": "letter_tint",
+  "use": "Sculpted title letters as a sprite font (tools/art/title_font.py, drawn by shared/UI/Sculpt): letters in greys, tinted with any colour."
+ },
+ {
+  "file": "letter_gloss.png",
+  "name": "letter_gloss",
+  "use": "Sculpted title letters as a sprite font (tools/art/title_font.py, drawn by shared/UI/Sculpt): the white shine over font_tint."
+ },
+ {
+  "file": "letter_glow.png",
+  "name": "letter_glow",
+  "use": "The light round the sculpted letters (white, tinted by the word's paint), drawn at half size in their cells (tools/art/title_font.py)."
  }
 ]

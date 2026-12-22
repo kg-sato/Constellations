@@ -20,6 +20,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local Sculpt = require(Shared:WaitForChild("UI"):WaitForChild("Sculpt"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
@@ -119,6 +120,7 @@ local function setLabel(lbl, text, color)
 	if not lbl then
 		return
 	end
+	Sculpt.attach(lbl) -- the server's plain label, drawn in the title's letters
 	text = UITheme.case(text)
 	if lbl.Text ~= text then
 		lbl.Text = text
@@ -203,38 +205,20 @@ local function setTags(sign, info, ped)
 	end
 end
 
--- Day 15: station names in Snipe's style ("Gun Shop" in a bright gradient with a dark outline). Once per sign: the
--- title's colour stays white so the gradient shows true.
-local TITLE_TINT = {
-	WingShop = { Color3.fromRGB(190, 246, 255), Color3.fromRGB(40, 165, 245) },
-	LaunchPad = { Color3.fromRGB(255, 244, 140), Color3.fromRGB(255, 165, 35) },
-	DailyChest = { Color3.fromRGB(255, 214, 240), Color3.fromRGB(255, 70, 165) },
-	Index = { Color3.fromRGB(235, 210, 255), Color3.fromRGB(160, 90, 245) },
-	SkyTree = { Color3.fromRGB(205, 255, 170), Color3.fromRGB(55, 190, 80) }, -- Day 23: leaf green, as the hut's pen bough
+-- a station's name in its own colour, in the title's letters
+local TITLE_PAINT = {
+	WingShop = "sky",
+	LaunchPad = "gold",
+	DailyChest = Color3.fromRGB(255, 110, 190),
+	Index = Color3.fromRGB(190, 130, 250),
+	SkyTree = "cash",
 }
 local function tintTitle(sign, info)
-	local pair = TITLE_TINT[info.Kind]
-	local title = pair and sign:FindFirstChild("Title", true)
-	if title and not title:FindFirstChildOfClass("UIGradient") then
-		local g = Instance.new("UIGradient")
-		g.Color = ColorSequence.new(pair[1], pair[2])
-		g.Rotation = 90
-		g.Parent = title
-		-- Day 16: Snipe's "Gun Shop" outline is a deep shade of the title's own colour, not black; the bigger Hub signs
-		-- (16-17 studs) let the text grow past the old 60 / 40 px caps
-		local st = title:FindFirstChildOfClass("UIStroke")
-		if st then
-			st.Color = UITheme.shade(pair[2], -0.62)
-		end
-		local lim = title:FindFirstChildOfClass("UITextSizeConstraint")
-		if lim then
-			lim.MaxTextSize = 110
-		end
-		local sub = sign:FindFirstChild("Sub", true)
-		local subLim = sub and sub:FindFirstChildOfClass("UITextSizeConstraint")
-		if subLim then
-			subLim.MaxTextSize = 64
-		end
+	local paint = TITLE_PAINT[info.Kind]
+	local title = paint and sign:FindFirstChild("Title", true)
+	if title and title:GetAttribute("SculptPaint") == nil then
+		title:SetAttribute("SculptPaint", paint)
+		title:SetAttribute("SculptGlow", true)
 	end
 end
 
