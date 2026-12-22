@@ -137,16 +137,17 @@ function Currency.Mount(parent)
 	end
 	cluster = UITheme.cluster(parent, "Currency", Vector2.new(0, 1), "pinned to the bottom-left safe corner", 2)
 	-- Day 16: the Luck row on top (white, no attribute of its own here); Layout places every row
-	local lf, li, ll = UITheme.iconLabel(cluster, "icon_luck", { Name = "Luck", Ratio = ROW_W / ROW_H, IconScale = 0.95, Text = "x1", Stroke = if UITheme.Flags.IconPlates then 0.11 else 0.16, ZIndex = 3 })
+	local lf, li, ll = UITheme.iconLabel(cluster, "icon_luck", { Name = "Luck", Ratio = ROW_W / ROW_H, IconScale = 1.22, Text = "x1", Glow = true, Stroke = if UITheme.Flags.IconPlates then 0.11 else 0.16, ZIndex = 3 })
 	luck = { Frame = lf, Icon = li, Label = ll }
 	trail(lf, ll)
 	for i, def in ROWS do
 		local f, icon, label = UITheme.iconLabel(cluster, def.Icon, {
 			Name = def.Attr,
 			Ratio = ROW_W / ROW_H,
-			IconScale = 0.95, -- Day 16: Snipe's icons stand as tall as its numbers (was 1.12)
+			IconScale = 1.22, -- UI-01: Tap Simulator REBORN's icons stand taller than its numbers (was 0.95)
 			Text = "0",
 			Color = def.Color,
+			Glow = true,
 			Stroke = if UITheme.Flags.IconPlates then 0.11 else 0.16,
 			ZIndex = 3,
 		})

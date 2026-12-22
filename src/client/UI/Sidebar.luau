@@ -19,6 +19,9 @@
 -- edge and corner, the picture filling it and poking over its top, the name in white over its foot, the same lift on
 -- hover and squash on press, and the picture leans and grows under the mouse. The top bar's are that button at the
 -- bar's size (they were round bare discs). A button with its red "!" up wiggles its picture every few seconds.
+-- 2026-12-21 (owner: "icons themselves are good but the coloring, text and sizes just do not look the best"; TSR's way):
+-- the square is deep night violet, so every picture stands out on it (purple gift and orange paw sat on bright purple),
+-- with a glow in the picture's own colour behind it; every name is the same height, in the title's letters.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -31,13 +34,13 @@ local ITEMS = {
 	-- Day 14 (owner: "I still hate how the middle left icons look"): no tiles. A big icon with its name across its lower
 	-- edge in white with a thick outline, like Snipe for Baddies' Shop and Index. Day 16: only Shop and Index keep the
 	-- name; the gold plate and the minis are icons alone (Gifts no longer shows its countdown).
-	Gifts = { Text = "Gifts", Icon = "icon_gift" },
-	Shop = { Text = "Shop", Icon = "icon_shop" },
-	Wings = { Text = "Wings", Icon = "icon_wings" },
-	Pets = { Text = "Pets", Icon = "icon_pets" }, -- Fluent 3D backpack
-	Index = { Text = "Index", Icon = "icon_index" },
-	Daily = { Text = "Daily", Icon = "icon_daily" },
-	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" } },
+	Gifts = { Text = "Gifts", Icon = "icon_gift", Glow = Color3.fromRGB(255, 92, 200) },
+	Shop = { Text = "Shop", Icon = "icon_shop", Glow = Color3.fromRGB(255, 86, 86) },
+	Wings = { Text = "Wings", Icon = "icon_wings", Glow = Color3.fromRGB(70, 205, 255) },
+	Pets = { Text = "Pets", Icon = "icon_pets", Glow = Color3.fromRGB(255, 160, 50) },
+	Index = { Text = "Index", Icon = "icon_index", Glow = Color3.fromRGB(80, 140, 255) },
+	Daily = { Text = "Daily", Icon = "icon_daily", Glow = Color3.fromRGB(255, 110, 90) },
+	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" }, Glow = Color3.fromRGB(150, 175, 230) },
 }
 local BIG = { "Shop", "Index", "Pets" } -- the left column, top to bottom
 local MINI = { "Wings", "Gifts", "Daily", "Settings" } -- the top bar row, left to right
@@ -51,7 +54,7 @@ local ORDER = { "Shop", "Index", "Pets", "Wings", "Gifts", "Daily", "Settings" }
 local SIZE, GAP = 0.13, 0.0154
 local RIM, RIM_TOP = 0.012, 0.02
 local MINI_H = 0.86 -- a top bar button is this share of the bar's height (touch: >= TOUCH_PX while the bar allows it)
-local MINI_PAD = 0.16 -- room at each end of the row for a name wider than its button (shares of a button)
+local MINI_PAD = 0.16 -- room at each end of the row for a badge on the button's corner (shares of a button)
 
 local group = nil -- CanvasGroup "Sidebar": the Shop / Index column
 local minis = nil -- CanvasGroup "Minis" in the top bar gui
@@ -64,15 +67,15 @@ local opts = {}
 -- look: "big" (the column) or "mini" (the top bar row): the same button, a mini's name a little smaller in its foot
 local function makeButton(name, parent, look)
 	local item = ITEMS[name]
-	local mini = look == "mini"
 	local cell = UITheme.frame(parent, { Name = name .. "Cell", Transparency = 1, ZIndex = 2 })
 	local b = UITheme.hudTile(UITheme.candyButton(cell, { Name = name, Text = item.Text, Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 }))
+	UITheme.glow(b, UDim2.fromScale(0.5, 0.44), UDim2.fromScale(1, 1), item.Glow, 0.85, b.ZIndex)
 	-- UI-01: the picture fills the square and pokes a little over its top; the name is centred on the bottom edge
-	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.84, 0.84), Position = UDim2.fromScale(0.5, if mini then 0.4 else 0.42), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
+	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.9), Position = UDim2.fromScale(0.5, 0.4), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
 	if label then
-		label.Size = if mini then UDim2.fromScale(1 + 2 * MINI_PAD, 0.36) else UDim2.fromScale(1.12, 0.34)
-		label.Position = UDim2.fromScale(0.5, if mini then 0.86 else 0.88)
+		label.Size = if look == "mini" then UDim2.fromScale(1, 0.33) else UDim2.fromScale(1.12, 0.36) -- "Settings" just fits its square
+		label.Position = UDim2.fromScale(0.5, 0.87)
 		label.ZIndex = b.ZIndex + 6
 	end
 	-- under the mouse the picture grows and leans (the button itself lifts and squashes through UITheme.pressFx)
@@ -128,7 +131,7 @@ local function layoutMinis(mt)
 		-- a name needs 12 px text: on a bar too low for it the button keeps its picture alone
 		local label = cells[name].Button:FindFirstChild("Label")
 		if label then
-			label.Visible = s * minisMt.H * 0.36 >= 15
+			label.Visible = s * minisMt.H >= 42
 		end
 	end
 	minis.Size = UDim2.fromScale(cw, 1)

@@ -288,7 +288,7 @@ local function buildRight(parent)
 	local card = UITheme.frame(g, { Name = "Rested", Color = C.Charcoal, ZIndex = 4, Visible = false })
 	UITheme.corner(card, 0.2)
 	UITheme.stroke(card, 0.04, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.56, 0.34), Position = UDim2.fromScale(0.34, 0.3), ZIndex = 6, Stroke = 0.1 })
+	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.56, 0.34), Position = UDim2.fromScale(0.34, 0.3), ZIndex = 6, Stroke = 0.1 })
 	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.56, 0.28), Position = UDim2.fromScale(0.34, 0.7), ZIndex = 6, Stroke = 0.1 })
 	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.32, 0.7), Position = UDim2.fromScale(0.8, 0.5), ZIndex = 6 })
 	UITheme.candyButton(ch, { Name = "Claim", Text = "CLAIM", Kind = "Lime", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.08, TextStroke = 0.1, ZIndex = 7, OnActivated = function()
@@ -311,7 +311,7 @@ end
 -- smaller"): discs 0.082 -> 0.062, the capsule 0.025 -> 0.008 below the top edge, touch text floor 14 -> 12 px.
 local DISC, DISC_GAP, CAP_PAD = 0.062, 0.01, 0.009 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
 local ISLAND_TOP, TOUCH_TEXT_PX = 0.008, 12
-local EVENT_SLOTS = { "icon_star", "icon_timer", "icon_cash", "icon_luck", "icon_overdrive" } -- left to right
+local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_overdrive" } -- left to right: the Sky Event, the next one, Surge, a personal boost, Overdrive
 
 -- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
 local function shortTime(sec)
@@ -325,47 +325,51 @@ local function shortTime(sec)
 end
 HUDController.ShortTime = shortTime
 
--- one boost disc. Day 20 (owner: "I have instructed you before to make it like the tapping simulator one ... a simple
--- dynamic island"): TSR's timer is a round gauge, dark grey above and light below, the light part draining as the
--- boost runs out, with the boost's icon over it and its time across the foot. Ours tints the light part with the
--- boost's colour. Returns { Frame, Rim, Gauge, Label }: Rim.Color sets the tint (DynamicHUD builds its flight Overdrive
--- disc with this too), Gauge(p) sets the share left (0..1).
-function HUDController.BoostDisc(parent, iconName, z)
-	local f = UITheme.frame(parent, { Name = "Disc", Color = Color3.new(1, 1, 1), ZIndex = z })
-	UITheme.corner(f, 0.5)
-	local grad = Instance.new("UIGradient")
-	grad.Rotation = 90 -- keypoint 0 = the top
-	grad.Parent = f
-	local tint, left = C.Gold, 1
-	local EMPTY = UITheme.shade(UITheme.HUD_TILE[2], -0.45) -- the spent part: a deep shade of the HUD face
-	local function paint()
-		local full = tint:Lerp(Color3.new(1, 1, 1), 0.55)
-		local cut = math.clamp(1 - left, 0.002, 0.998)
-		grad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, EMPTY),
-			ColorSequenceKeypoint.new(cut - 0.001, EMPTY),
-			ColorSequenceKeypoint.new(cut, full),
-			ColorSequenceKeypoint.new(1, full),
-		})
+-- One boost in the pill (owner, 2026-12-21: "Look a tap simulator reborns way of making it and try to recreate their effect
+-- with our themes"): the bare icon with its value over the icon's foot. A timed one is smaller, inside a ring that runs
+-- down clockwise in the boost's colour. Returns { Frame, Icon, Label, Tint(color), Gauge(share left) }.
+local NIGHT = Color3.fromRGB(20, 11, 52) -- the pill, the card's dark end: our violet at night instead of TSR's black
+local function boostDisc(parent, iconName, z, timed)
+	local f = UITheme.frame(parent, { Name = "Disc", Transparency = 1, ZIndex = z })
+	local arcs = {}
+	local function ring(under, x, y, w, color, alpha)
+		local im = Instance.new("ImageLabel")
+		im.Name, im.AnchorPoint, im.BackgroundTransparency = "Ring", Vector2.new(0.5, 0.5), 1
+		im.Image, im.ImageColor3, im.ImageTransparency = UITheme.image("ui_ring") or "", color, alpha
+		im.Position, im.Size, im.ZIndex = UDim2.fromScale(x, y), UDim2.fromScale(w, 1), z + 1
+		im.Parent = under
+		return im
 	end
-	UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(0.74, 0.74), Position = UDim2.fromScale(0.5, 0.44), ZIndex = z + 1 })
-	local label = UITheme.label(f, { Name = "Time", Text = "", Size = UDim2.fromScale(1.3, 0.4), Position = UDim2.fromScale(0.5, 0.9), ZIndex = z + 5, Stroke = 0.12 })
-	local rim = setmetatable({}, { __newindex = function(_, k, v)
-		if k == "Color" and v ~= tint then
-			tint = v
-			paint()
+	if timed then
+		ring(f, 0.5, 0.5, 1, Color3.new(0, 0, 0), 0.45)
+		for side = 1, 2 do -- the right half of the ring, then the left: each a clipped window on a half-lit ring that turns
+			local win = UITheme.frame(f, { Name = "Half", Transparency = 1, Size = UDim2.fromScale(0.5, 1), Position = UDim2.fromScale(if side == 1 then 0.75 else 0.25, 0.5), ZIndex = z + 1 })
+			win.ClipsDescendants = true
+			local im = ring(win, if side == 1 then 0 else 1, 0.5, 2, C.Gold, 0)
+			local g = Instance.new("UIGradient")
+			local a, b = if side == 1 then 0 else 1, if side == 1 then 1 else 0
+			g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(0.5, a), NumberSequenceKeypoint.new(0.501, b), NumberSequenceKeypoint.new(1, b) })
+			g.Rotation = 180
+			g.Parent = im
+			arcs[side] = { Image = im, Grad = g }
 		end
-	end })
-	paint()
+	end
+	local k = if timed then 0.66 else 1.04
+	local icon = UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(k, k), Position = UDim2.fromScale(0.5, if timed then 0.48 else 0.46), ZIndex = z + 1 })
+	local label = UITheme.label(f, { Name = "Time", Text = "", Size = UDim2.fromScale(1.4, 0.42), Position = UDim2.fromScale(0.5, 0.95), ZIndex = z + 5, Stroke = 0.12 })
 	return {
 		Frame = f,
-		Rim = rim,
+		Icon = icon,
+		IconName = iconName,
 		Label = label,
-		Gauge = function(p)
-			p = math.clamp(p, 0, 1)
-			if math.abs(p - left) > 0.002 then
-				left = p
-				paint()
+		Tint = function(color)
+			for _, arc in arcs do
+				arc.Image.ImageColor3 = color
+			end
+		end,
+		Gauge = function(left)
+			for side, arc in arcs do
+				arc.Grad.Rotation = math.clamp(left * 360 - (side - 1) * 180, 0, 180)
 			end
 		end,
 	}
@@ -395,7 +399,7 @@ local function layoutEvents(mt)
 	local n = #list
 	local s = if mt.Touch then math.clamp(TOUCH_TEXT_PX / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays readable
 	local d, gap, pad = DISC * s, DISC_GAP * s, CAP_PAD * s
-	local div = if nTimed > 0 and n > nTimed then gap * 2 else 0
+	local div = if nTimed > 0 and n > nTimed then gap * 1.6 else 0 -- a wider gap parts the timed boosts from the steady ones
 	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div, d * 1.18 + 2 * pad
 	local top = ISLAND_TOP + (if coach.H > 0 then coach.H + 0.012 else 0) -- under the coach line (or the offer card)
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
@@ -408,24 +412,26 @@ local function layoutEvents(mt)
 	g.Position = UDim2.fromScale(0.5, top)
 	local x = pad
 	for i, slot in list do
-		if i == nTimed + 1 and div > 0 then
-			UITheme.placeU(events.Divider, w, h, x + div / 2 - gap / 2, h / 2, 0.003 * s, d * 0.8)
+		if i == nTimed + 1 then
 			x += div
 		end
-		-- Day 20 canvas (owner: "make sure its centered correctly for the icons"): the disc and the time across its foot
-		-- reach 1.1 d, so the disc sits 0.04 d low and the pair is centred in the capsule, not the disc alone
-		UITheme.placeU(slot.Frame, w, h, x + d / 2, pad + d * 0.54, d, d)
+		-- Day 20 canvas (owner: "make sure its centered correctly for the icons"): the icon and the value across its foot
+		-- reach 1.16 d together, and the pair is centred in the pill
+		UITheme.placeU(slot.Frame, w, h, x + d / 2, pad + d * 0.51, d, d)
 		x += d + gap
 	end
-	events.Divider.Visible = div > 0
+	events.S = s
 	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
 	events.Height = h
 	events.Top = top
 end
 
--- Day 21 (owner: "There should be a ability to see events / status effects you currently have on when you hover
--- them"): hovering a disc (mouse) or tapping it (touch, 2.5 s) opens a small dark card under the island with the
--- effect's name in its colour, what it does and its time left. events.Info[frame] = { Title, Body, Color, Ends? }.
+-- Day 21 (owner: "There should be a ability to see events / status effects you currently have on when you hover them"):
+-- hovering a boost (mouse) or tapping it (touch, 2.5 s) drops its card under the pill. 2026-12-21, TSR's card with our
+-- theme: dark glass in the boost's own colour with a thin bright edge and a faint feather pattern, the icon on a burst of
+-- cloud, the name, a line that fades out, "+27% rarer pets" with the number in the colour, and a clock chip.
+-- events.Info[frame] = { Title, Color, Icon, Rows = { { value, words } .. }, Ends?, Soon? (Ends is when it starts) }.
+local CARD = { W = 0.345, Pad = 0.018, Head = 0.092, Line = 0.02, Row = 0.036, Chip = 0.036 } -- layout units
 local function placeTip()
 	local tip, frame = events.Tip, events.TipFor
 	if not tip then
@@ -433,7 +439,7 @@ local function placeTip()
 	end
 	local info = frame and events.Info[frame]
 	if not info or not frame.Visible or not events.Inner.Visible then
-		tip.Visible = false
+		tip.Visible, events.TipShown = false, nil
 		return
 	end
 	local par = tip.Parent
@@ -441,29 +447,68 @@ local function placeTip()
 	if pa.X <= 0 or pa.Y <= 0 then
 		return
 	end
-	local fa, fs = frame.AbsolutePosition, frame.AbsoluteSize
-	local th = math.max(events.Height or 0.08, 0.07) * 1.15
-	local tw = th * 3.3 -- RelativeYY: both are shares of the screen height
-	local half = tw * pa.Y / pa.X / 2
-	local cx = math.clamp((fa.X + fs.X / 2 - par.AbsolutePosition.X) / pa.X, half + 0.01, 1 - half - 0.01)
-	tip.Size = UDim2.fromScale(tw, th)
-	tip.Position = UDim2.fromScale(cx, (events.Top or ISLAND_TOP) + (events.Height or 0.08) + 0.012)
-	events.TipTitle.Text = info.Title
-	events.TipTitle.TextColor3 = info.Color or C.Gold
-	local body = info.Body
-	if info.Ends then
-		body ..= "  ·  " .. shortTime(info.Ends - workspace:GetServerTimeNow()) .. " left"
+	local w, pad = CARD.W, CARD.Pad
+	local y = pad + CARD.Head + CARD.Line
+	local h = y + #info.Rows * CARD.Row + (if info.Ends then CARD.Chip + 0.008 else 0) + pad
+	local s = events.S or 1
+	if events.TipShown ~= frame then
+		events.TipShown = frame
+		local c = info.Color
+		local lit = c:Lerp(Color3.new(1, 1, 1), 0.22)
+		tip.BackgroundColor3 = Color3.new(1, 1, 1)
+		events.TipFace.Color = ColorSequence.new(c:Lerp(NIGHT, 0.68), c:Lerp(NIGHT, 0.88))
+		events.TipEdge.Color, events.TipLine.BackgroundColor3 = lit, lit
+		events.TipPuff.ImageColor3, events.TipPattern.ImageColor3 = c, lit
+		for name, icon in events.TipIcons do
+			icon.Visible = name == info.Icon
+		end
+		if not events.TipIcons[info.Icon] then
+			events.TipIcons[info.Icon] = UITheme.icon(events.TipPuff, info.Icon, { Name = "Icon", Size = UDim2.fromScale(0.74, 0.74), ZIndex = 9 })
+		end
+		UITheme.placeU(events.TipPuff, w, h, pad + CARD.Head / 2, pad + CARD.Head / 2, CARD.Head * 1.12, CARD.Head * 1.12)
+		local tx = pad + CARD.Head * 1.16
+		UITheme.placeU(events.TipTitle, w, h, (tx + w - pad) / 2, pad + CARD.Head / 2, w - pad - tx, 0.058)
+		UITheme.placeU(events.TipLine, w, h, w / 2, pad + CARD.Head + CARD.Line * 0.35, w - 2 * pad, 0.0035)
+		for i, l in events.TipRows do
+			l.Visible = info.Rows[i] ~= nil
+			UITheme.placeU(l, w, h, w / 2, y + (i - 0.5) * CARD.Row, w - 2 * pad, CARD.Row * 0.86)
+		end
+		events.TipChip.Visible = info.Ends ~= nil
+		UITheme.pop(tip, 0.8, 0.22)
 	end
-	events.TipBody.Text = body
+	events.TipTitle.Text = info.Title
+	for i, row in info.Rows do
+		events.TipRows[i].Text = string.format('<font color="#%s">%s</font> %s', info.Color:Lerp(Color3.new(1, 1, 1), 0.3):ToHex(), row[1], row[2])
+	end
+	if info.Ends then
+		local left = shortTime(info.Ends - workspace:GetServerTimeNow())
+		local words = if info.Soon then "Starts in " .. left else left .. " left"
+		events.TipClock.Text = words
+		local cw = CARD.Chip * (1.5 + 0.36 * #words)
+		UITheme.placeU(events.TipChip, w, h, pad + cw / 2, h - pad - CARD.Chip / 2, cw, CARD.Chip)
+		UITheme.placeU(events.TipChip.Clock, cw, CARD.Chip, CARD.Chip * 0.62, CARD.Chip / 2, CARD.Chip * 0.78, CARD.Chip * 0.78)
+		UITheme.placeU(events.TipClock, cw, CARD.Chip, (CARD.Chip * 1.1 + cw - CARD.Chip * 0.35) / 2, CARD.Chip / 2, cw - CARD.Chip * 1.45, CARD.Chip * 0.7)
+	end
+	-- under the boost, kept on the screen
+	local fa, fs = frame.AbsolutePosition, frame.AbsoluteSize
+	local half = w * s * pa.Y / pa.X / 2
+	local cx = math.clamp((fa.X + fs.X / 2 - par.AbsolutePosition.X) / pa.X, half + 0.01, 1 - half - 0.01)
+	tip.Size = UDim2.fromScale(w * s, h * s)
+	tip.Position = UDim2.fromScale(cx, (events.Top or ISLAND_TOP) + (events.Height or 0.08) + 0.014)
 	tip.Visible = true
 end
 
 local function hookTip(frame)
+	local grow = Instance.new("UIScale")
+	grow.Name = "HoverScale"
+	grow.Parent = frame.Icon
 	frame.MouseEnter:Connect(function()
 		events.TipFor = frame
+		UITheme.spring.set(grow, 1.14, 2)
 		placeTip()
 	end)
 	frame.MouseLeave:Connect(function()
+		UITheme.spring.set(grow, 1, 0)
 		if events.TipFor == frame then
 			events.TipFor = nil
 			placeTip()
@@ -492,30 +537,33 @@ local function updateEvents(inLayout)
 	end
 	local st = worldEvent
 	local now = workspace:GetServerTimeNow()
-	local want = {} -- slot index -> { time text, rim colour }
+	local want = {} -- slot index -> { Color, Ends, Title, Rows, Soon } (events.Info)
+	local function pct(v)
+		return string.format("+%d%%", math.floor((tonumber(v) or 0) * 100 + 0.5))
+	end
 	if type(st) == "table" then
 		local ends = tonumber(st.endsAtUnix) or 0
-		if st.activeEvent then
-			local ev = majorById(st.activeEvent)
-			if ends > now then
-				want[1] = { shortTime(ends - now), if ev then ev.Color else C.Gold, ends - now, ev and ev.Name or "SKY EVENT", string.format("+%d%% luck for everyone", math.floor((ev and ev.LuckAdd or 0) * 100 + 0.5)), ends }
+		if ends > now then
+			local ev = st.activeEvent and majorById(st.activeEvent)
+			if st.activeEvent then
+				want[1] = { Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { pct(ev and ev.LuckAdd), "luck for everyone" } } }
+			else
+				want[2] = { Color = C.Cyan, Ends = ends, Title = "Sky Event", Rows = { { "Luck", "for the whole server" } }, Soon = true }
 			end
-		elseif ends > now then
-			want[2] = { shortTime(ends - now), C.Silver, ends - now, "NEXT SKY EVENT", "Luck boost for the whole server", ends } -- the clock to the next Sky Event
 		end
 		local surgeEnds = tonumber(st.surgeEndsAtUnix) or 0
 		if st.surgeZoneId and surgeEnds > now then
 			local z = ZonesConfig.Get(tonumber(st.surgeZoneId) or 0)
-			want[3] = { shortTime(surgeEnds - now), if z then z.Colors.Accent else C.Cash, surgeEnds - now, "SURGE", string.format("x%s money, +%d%% luck landing in %s", tostring(EventsConfig.Surge.StardustMult), math.floor(EventsConfig.Surge.LuckAdd * 100 + 0.5), if z then tostring(z.Name) else "its section"), surgeEnds }
+			want[3] = { Color = if z then z.Colors.Accent else C.Cash, Ends = surgeEnds, Title = "Surge", Rows = { { if z then tostring(z.Name) else "", "" }, { "x" .. tostring(EventsConfig.Surge.StardustMult), "money" }, { pct(EventsConfig.Surge.LuckAdd), "luck" } } }
 		end
 		local pb = st.personalBoost
 		if type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
-			want[4] = { shortTime(pb.EndsAtUnix - now), C.Gold, pb.EndsAtUnix - now, if pb.Name and pb.Name ~= "" then pb.Name else "LUCKY GUST", string.format("+%d%% luck", math.floor((tonumber(pb.LuckAdd) or 0) * 100 + 0.5)), pb.EndsAtUnix }
+			want[4] = { Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { pct(pb.LuckAdd), "luck" } } }
 		end
 	end
 	local od = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
 	if od > 0 then
-		want[5] = { shortTime(od), UITheme.Gradients.Purple[1], od, "OVERDRIVE", "Boost active", now + od }
+		want[5] = { Color = UITheme.Gradients.Purple[1], Ends = now + od, Title = "Overdrive", Rows = { { "x" .. EventsConfig.Overdrive.WingPowerMult, "Wing Power" }, { pct(EventsConfig.Overdrive.LuckAdd), "luck" } } }
 	end
 	local shown, key = {}, ""
 	for i, slot in events.Slots do
@@ -524,15 +572,14 @@ local function updateEvents(inLayout)
 		if data then
 			table.insert(shown, slot)
 			key ..= i
-			if slot.Label.Text ~= data[1] then
-				slot.Label.Text = data[1]
-			end
-			slot.Rim.Color = data[2]
-			events.Info[slot.Frame] = { Title = data[4], Body = data[5], Color = data[2], Ends = data[6] }
 			-- the ring runs down from the longest time this boost has shown since it started
-			local left = tonumber(data[3]) or 0
+			local left = data.Ends - now
 			events.Max[i] = math.max(events.Max[i] or 0, left)
-			slot.Gauge(if events.Max[i] > 0 then left / events.Max[i] else 1)
+			slot.Label.Text = shortTime(left)
+			slot.Tint(data.Color)
+			slot.Gauge(left / events.Max[i])
+			data.Icon = slot.IconName
+			events.Info[slot.Frame] = data
 		else
 			events.Max[i] = nil
 		end
@@ -548,7 +595,7 @@ local function updateEvents(inLayout)
 			UITheme.pop(lm.Frame, 0.8, 0.3)
 		end
 	end
-	events.Info[lm.Frame] = { Title = "LUCK " .. lt, Body = "Rarer pets in your rescues", Color = Color3.fromRGB(110, 230, 120) }
+	events.Info[lm.Frame] = { Color = Color3.fromRGB(64, 214, 92), Title = "Luck", Icon = lm.IconName, Rows = { { lt, "rarer pets" } } }
 	if events.TipFor then
 		placeTip()
 	end
@@ -563,40 +610,61 @@ local function updateEvents(inLayout)
 end
 
 local function buildEvents(parent)
-	local g = UITheme.cluster(parent, "Events", Vector2.new(0.5, 0), "pinned under the top edge (boost capsule)", 3, true)
+	local g = UITheme.cluster(parent, "Events", Vector2.new(0.5, 0), "pinned under the top edge (boost pill)", 3, true)
 	events.Group = g
-	-- Day 20 canvas (owner: "Make the background opacity much darker"): near solid, like TSR's
-	-- 2026-12-20 (owner: "Make the color for the dynamic island match the rest of the game"): the HUD buttons' face and edge
-	local inner = UITheme.frame(g, { Name = "Capsule", Color = Color3.new(1, 1, 1), Transparency = 0, ZIndex = 3, Visible = false })
+	-- TSR's pill: dark, a little see-through, no edge (owner, Day 20 canvas: "Make the background opacity much darker")
+	local inner = UITheme.frame(g, { Name = "Capsule", Color = NIGHT, Transparency = 0.2, ZIndex = 3, Visible = false })
 	UITheme.corner(inner, 0.5)
-	UITheme.hudTile(inner)
 	events.Inner = inner
 	events.Max = {}
-	events.Divider = UITheme.frame(inner, { Name = "Divider", Color = Color3.new(1, 1, 1), Transparency = 0.6, ZIndex = 4, Visible = false })
-	-- always-on modifiers after the divider (TSR: +0% / +25% under their icons, no ring)
+	-- after the timed boosts, the ones that are always on (TSR: "+27%" under a bare icon, no ring)
 	events.Mods = {}
-	local luck = HUDController.BoostDisc(inner, "icon_luck", 4)
+	local luck = boostDisc(inner, "icon_luck", 4)
 	luck.Frame.Name = "Luck"
-	luck.Frame.BackgroundTransparency = 1 -- TSR: a modifier is its icon alone, its value under it
-	luck.Frame.Icon.Size = UDim2.fromScale(1.08, 1.08) -- the clover fills 74 % of its image: this makes it as wide as a disc
 	events.Mods[1] = luck
 	events.Slots = {}
 	events.Info = {}
 	for i, icon in EVENT_SLOTS do
-		local slot = HUDController.BoostDisc(inner, icon, 4)
+		local slot = boostDisc(inner, icon, 4, true)
 		slot.Frame.Name = "Disc" .. i
 		slot.Frame.Visible = false
 		events.Slots[i] = slot
 		hookTip(slot.Frame)
 	end
 	hookTip(luck.Frame)
-	-- Day 21: the hover card (see placeTip)
-	local tip = UITheme.frame(parent, { Name = "EventTip", Color = Color3.new(1, 1, 1), Transparency = 0, Anchor = Vector2.new(0.5, 0), AnchorReason = "hangs under the boost capsule", ZIndex = 6, Visible = false })
+	-- the hover card (see placeTip, which sizes and colours it)
+	local tip = UITheme.frame(parent, { Name = "EventTip", Color = Color3.new(1, 1, 1), Transparency = 0.06, Anchor = Vector2.new(0.5, 0), AnchorReason = "hangs under the boost pill", ZIndex = 6, Visible = false })
 	tip.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	UITheme.corner(tip, 0.22)
-	UITheme.hudTile(tip) -- same face as the capsule above it
-	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", Size = UDim2.fromScale(0.9, 0.42), Position = UDim2.fromScale(0.5, 0.31), ZIndex = 7, Stroke = 0.1 })
-	events.TipBody = UITheme.label(tip, { Name = "Body", Text = "", Size = UDim2.fromScale(0.9, 0.3), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 7, Stroke = 0.06, Color = Color3.fromRGB(225, 228, 240) })
+	UITheme.corner(tip, 0.085)
+	events.TipFace = UITheme.gradient(tip, { NIGHT, NIGHT }, 90)
+	events.TipEdge = UITheme.stroke(tip, 0.014, C.White, Enum.ApplyStrokeMode.Border)
+	local pattern = Instance.new("ImageLabel")
+	pattern.Name, pattern.AnchorPoint, pattern.Position, pattern.Size = "Feathers", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+	pattern.BackgroundTransparency, pattern.ImageTransparency, pattern.ZIndex = 1, 0.9, 6
+	pattern.Image, pattern.ScaleType, pattern.TileSize = UITheme.image("ui_feathers") or "", Enum.ScaleType.Tile, UDim2.fromScale(0.3, 0.56)
+	UITheme.corner(pattern, 0.085)
+	pattern.Parent = tip
+	local puff = Instance.new("ImageLabel")
+	puff.Name, puff.AnchorPoint, puff.BackgroundTransparency, puff.Image, puff.ZIndex = "Puff", Vector2.new(0.5, 0.5), 1, UITheme.image("ui_puff") or "", 7
+	puff.Parent = tip
+	local line = UITheme.frame(tip, { Name = "Line", ZIndex = 7 })
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	fade.Parent = line
+	events.TipPattern, events.TipPuff, events.TipLine, events.TipIcons = pattern, puff, line, {}
+	local LEFT = Enum.TextXAlignment.Left
+	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", XAlign = LEFT, ZIndex = 8 })
+	events.TipRows = {}
+	for i = 1, 3 do
+		local l = UITheme.label(tip, { Name = "Line", Text = "", XAlign = LEFT, ZIndex = 8, Stroke = 0.05, Color = Color3.fromRGB(236, 240, 252) })
+		l.RichText = true
+		events.TipRows[i] = l
+	end
+	local chip = UITheme.frame(tip, { Name = "Chip", Color = Color3.new(0, 0, 0), Transparency = 0.5, ZIndex = 7 })
+	UITheme.corner(chip, 0.5)
+	UITheme.icon(chip, "icon_timer", { Name = "Clock", ZIndex = 8 })
+	events.TipChip = chip
+	events.TipClock = UITheme.label(chip, { Name = "Info", Text = "", XAlign = LEFT, ZIndex = 8, Stroke = false })
 	events.Tip = tip
 end
 
@@ -814,7 +882,7 @@ local function buildWelcome(parent)
 	UITheme.stroke(body, 0.05, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(body, 0.14)
 	UITheme.icon(body, "icon_cash", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.8), Position = UDim2.fromScale(0.12, 0.5), ZIndex = 7 })
-	UITheme.label(body, { Name = "Title", Text = "WELCOME BACK!", Color = C.Gold, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.4), Position = UDim2.fromScale(0.6, 0.3), ZIndex = 7, Stroke = 0.1 })
+	UITheme.label(body, { Name = "Title", Text = "WELCOME BACK!", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.4), Position = UDim2.fromScale(0.6, 0.3), ZIndex = 7, Stroke = 0.1 })
 	welcome.Sub = UITheme.label(body, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.36), Position = UDim2.fromScale(0.6, 0.71), ZIndex = 7, Stroke = 0.1 })
 	welcome.Group, welcome.Body = g, body
 end
