@@ -21,6 +21,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
+M.Moving = {} :: { any } -- the props' moving pieces: Cine/TakeoffFilm fans the pad's wings open during a launch, when the loop in Start rests
+-- What a film adds to their own motion (Cine/OpeningFilm's look round the hub): degrees by prop name (HubWingStand, ...), and
+-- Lid = 0..1, how far the gift's lid is thrown up. Empty = nothing.
+M.Act = {} :: { [string]: number }
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
@@ -79,12 +83,22 @@ local function emitter(parent: Instance, rate: number, motion: boolean, props: {
 	return e
 end
 
+local quiet = false -- a film plays: the plaza's own stars, which drift past its lens as big pink ones, are away
 local function refresh()
 	local fs = State and State.FlightState or "Hub"
 	local inHub = fs == "Hub" or fs == "Aiming" or fs == "Timing"
 	local still = State ~= nil and (State.Settings.ReducedMotion == true or State.Settings.LowEffects == true)
 	for _, f in fx do
-		f.e.Enabled = inHub and not (f.motion and still)
+		f.e.Enabled = inHub and not (f.motion and still) and not (quiet and f.e.Parent.Name == "Motes")
+	end
+end
+function M.Quiet(on: boolean) -- Cine/FlightFilm
+	quiet = on
+	refresh()
+	for _, f in fx do
+		if on and f.e.Parent.Name == "Motes" then
+			f.e:Clear()
+		end
 	end
 end
 
@@ -381,7 +395,7 @@ function M.Start(state: any)
 		HubGiftStand = { Radial = false, HingeY = 0, Amp = 14, Bias = 6, Hz = 1.6 },
 		HubSkyTree = { Radial = false, HingeY = -0.5, Amp = 2.2, Bias = 0, Hz = 0.18 }, -- Day 23: the side boughs sway from where they leave the trunk
 	}
-	local moving: { { Part: BasePart, Rest: CFrame, Hinge: Vector3, Axis: Vector3, Rig: any, Lid: boolean, Phase: number } } = {}
+	local moving: { { Part: BasePart, Rest: CFrame, Hinge: Vector3, Axis: Vector3, Rig: any, Lid: boolean, Prop: string, Phase: number } } = M.Moving
 	local seen: { [BasePart]: boolean } = {}
 	local function track(part: Instance)
 		if not part:IsA("BasePart") or seen[part] then
@@ -406,7 +420,7 @@ function M.Start(state: any)
 		local hinge = c - r * reach + Vector3.new(0, (if rig then rig.HingeY else 0) * sz.Y, 0)
 		table.insert(moving, {
 			Part = part, Rest = part.CFrame, Hinge = pivot * hinge, Axis = pivot:VectorToWorldSpace(r:Cross(Vector3.yAxis)),
-			Rig = rig, Lid = lid, Phase = if c.X < 0 then 0.15 else 0,
+			Rig = rig, Lid = lid, Prop = prop or "", Phase = if c.X < 0 then 0.15 else 0,
 		})
 	end
 	task.spawn(function()
@@ -434,11 +448,12 @@ function M.Start(state: any)
 		for _, m in moving do
 			local cf = m.Rest
 			if live and m.Lid then
-				cf = m.Rest * CFrame.new(0, 0.28 * math.sin(t * 2.4), 0) * CFrame.Angles(math.rad(2.5 * math.sin(t * 1.9 + 0.6)), 0, 0)
+				local up = M.Act.Lid or 0
+				cf = m.Rest * CFrame.new(0, 0.28 * math.sin(t * 2.4) + 3.4 * up, 0) * CFrame.Angles(math.rad(2.5 * math.sin(t * 1.9 + 0.6)), 1.1 * up, 0.28 * up)
 			elseif live and m.Rig then
 				local rig = m.Rig
 				local amp = if aiming and rig.Radial then rig.Amp * 2.2 else rig.Amp
-				local deg = rig.Bias + amp * math.sin((t * rig.Hz + m.Phase) * 2 * math.pi)
+				local deg = rig.Bias + amp * math.sin((t * rig.Hz + m.Phase) * 2 * math.pi) + (M.Act[m.Prop] or 0)
 				cf = CFrame.new(m.Hinge) * CFrame.fromAxisAngle(m.Axis, math.rad(deg)) * CFrame.new(-m.Hinge) * m.Rest
 			end
 			table.insert(parts, m.Part)

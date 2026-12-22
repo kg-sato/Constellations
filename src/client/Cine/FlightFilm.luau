@@ -29,7 +29,7 @@
 --   FlightFilm.Lean(name?, w)          mixes BodyPose `name` into FlightClient's own pose by w (0..1)
 --   FlightFilm.Path(points, times?) -> fn(u), length   a smooth way through world points, evenly fast along it for u = 0..1;
 --                                      with times it is at each point at that second (u = seconds) and stands at both ends
---   FlightFilm.Chase() -> eye, look    the flight camera's own view right now: a flight film ends on it, so the hand-over does not jump
+--   FlightFilm.Chase(at?) -> eye, look the flight camera's own view right now (of him at `at`): a flight film ends on it, so the hand-over does not jump
 --   FlightFilm.FaceToChase(clock, from, to, since) -> eye(), look()   the last shot of a flight film: at his face from `since`, the lens
 --                                      stealing round him and closer, then from `from` round his right side to Chase() by `to`
 --                                      (scene seconds of clock())
@@ -51,6 +51,7 @@
 --   FlightFilm.Prop(name, scale) -> Model?  a still clone out of ReplicatedStorage.Assets.CorridorProps
 --   FlightFilm.Cloud(name, scale, cf, color) -> MeshPart?   a still piece of the fall film's clouds (CutsceneArt.FilmCloud) in Room()
 --   FlightFilm.Lamp()                  this frame: a soft light on the avatar from the lens' side; gone with the film
+--   FlightFilm.Behind(cf, to) -> 0..1  how far `to` lies behind his back: his wings stand there, and burn out close to a lamp
 --   FlightFilm.Get(name)               another client module (ctx.Get)
 -- A tap anywhere skips after a second. While a film plays, LocalPlayer attribute FilmName names it and, in Studio, FilmLog holds the
 -- real seconds of every shot of the last one (the capture tools read both). Studio only: attribute QAFilmSpeed slows a film to look at.
@@ -180,7 +181,7 @@ function FlightFilm.Veil(a, color)
 			return
 		end
 		local gui = Instance.new("ScreenGui")
-		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "FilmVeil", true, false, 48 -- RevealUI's bars are at 49
+		gui.Name, gui.ScreenInsets, gui.ResetOnSpawn, gui.DisplayOrder = "FilmVeil", Enum.ScreenInsets.None, false, 48 -- RevealUI's bars are at 49
 		veil = Instance.new("Frame")
 		veil.Size, veil.BorderSizePixel = UDim2.fromScale(1, 1), 0
 		veil.Parent = gui
@@ -732,9 +733,9 @@ function FlightFilm.Path(p, times)
 	end, total
 end
 
-function FlightFilm.Chase()
+function FlightFilm.Chase(at)
 	local p = root()
-	local at = if p then p.Position else Vector3.zero
+	at = at or if p then p.Position else Vector3.zero
 	return at - CorridorMath.DIR * CHASE.Back + CorridorMath.UP * CHASE.Up, at + CorridorMath.DIR * CHASE.Ahead
 end
 
@@ -748,12 +749,12 @@ function FlightFilm.FaceToChase(clock, from, to, since)
 		local x = math.max(0, clock() - since)
 		local creep = x * x / (x + 0.25) * (1 - w)
 		local a = math.rad(15.8 + (180 - 15.8) * w + 12 * creep)
-		local far = 9.55 + (CHASE.Back - 9.55) * w - math.min(creep, 1.8) + 5 * math.sin(math.pi * w)
-		return p + CorridorMath.DIR * math.cos(a) * far + CorridorMath.RIGHT * math.sin(a) * far + CorridorMath.UP * (-0.4 + (CHASE.Up + 0.4) * w + 4 * math.sin(math.pi * w))
+		local far = 9.55 + (CHASE.Back - 9.55) * w - math.min(creep, 1.8) + 4 * math.sin(math.pi * w)
+		return p + CorridorMath.DIR * math.cos(a) * far + CorridorMath.RIGHT * math.sin(a) * far + CorridorMath.UP * (-0.4 + (CHASE.Up + 0.4) * w + 3 * math.sin(math.pi * w))
 	end, function()
 		local _, look = FlightFilm.Chase()
 		local h = player.Character and player.Character:FindFirstChild("Head")
-		return (if h then h.Position else root().Position):Lerp(look, part(0.33))
+		return (if h then h.Position else root().Position):Lerp(look, part(0.6)) -- on him until the lens is nearly behind him, or he slides out of the picture
 	end
 end
 
@@ -810,7 +811,7 @@ function FlightFilm.GroundRing(name, wide, thin)
 		fan(T.smoke or T.dust, 7, NumberRange.new(40, 62), { 1.4, 3, 4.2 }, NumberRange.new(0.25, 0.42), dust, { book = book, light = 0, influence = 1, alpha = FXKit.fade(0.62, 0.1, 0.3) })
 		fan(T.petal, 8, NumberRange.new(30, 56), { 0.5, 0.45, 0.25 }, NumberRange.new(0.6, 1), FXKit.cs(C(120, 205, 92), C(168, 226, 120)), { light = 0, influence = 1, alpha = FXKit.fade(0, 0.02, 0.8), accel = Vector3.new(0, -30, 0), spin = NumberRange.new(-300, 300) })
 		fan(T.petal, 5, NumberRange.new(30, 60), { 0.5, 0.45, 0.25 }, NumberRange.new(0.8, 1.3), FXKit.cs(C(255, 190, 226)), { alpha = FXKit.fade(0, 0.05, 0.7), accel = Vector3.new(0, -6, 0), spin = NumberRange.new(-240, 240) })
-		fan(T.line, 6, NumberRange.new(70, 120), { 2.2, 4.5, 1 }, NumberRange.new(0.16, 0.3), FXKit.cs(C(255, 255, 255), C(255, 226, 170)), { orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(0), spin = NumberRange.new(0), light = 0.7, influence = 0, accel = Vector3.zero, alpha = FXKit.fade(0.35, 0.1, 0.5) })
+		fan(T.line, 6, NumberRange.new(70, 120), { 2.2, 4.5, 1 }, NumberRange.new(0.16, 0.3), FXKit.cs(C(255, 255, 255), C(255, 226, 170)), { orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(90), spin = NumberRange.new(0), light = 0.7, influence = 0, accel = Vector3.zero, alpha = FXKit.fade(0.35, 0.1, 0.5) })
 	else
 		fan(T.smoke or T.dust, 12, NumberRange.new(46, 74), { 3, 6, 9 }, NumberRange.new(0.8, 1.3), dust, { book = book, light = 0, influence = 1, alpha = FXKit.fade(0.66, 0.1, 0.4) })
 	end
@@ -862,7 +863,12 @@ function FlightFilm.Lamp()
 		light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 236, 206), 14, 1.4, false
 		light.Parent, r.lamp.Parent = r.lamp, p
 	end
-	r.lamp.WorldPosition = p.Position + (r.film.view.Position - p.Position).Unit * 4.5 + Vector3.new(0, 2.5, 0)
+	local to = (r.film.view.Position - p.Position).Unit
+	r.lamp.WorldPosition = p.Position + to * (4.5 + 5 * FlightFilm.Behind(p.CFrame, to)) + Vector3.new(0, 2.5, 0)
+end
+
+function FlightFilm.Behind(cf, to)
+	return math.max(-cf.LookVector:Dot(to), 0)
 end
 
 function FlightFilm.Get(name)
