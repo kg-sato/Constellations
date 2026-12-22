@@ -59,3 +59,14 @@ qa/tree_film/
 qa/reveal_worlds/
 qa/bg_first/
 qa/wings_v6/
+
+# review media stays on this PC: only code and game assets go to GitHub (owner, 2026-12-22). Pictures already tracked stay tracked.
+*.mp4
+*.webm
+*.mov
+qa/**/*.gif
+qa/**/*.png
+qa/**/*.jpg
+qa/**/*.jpeg
+qa/**/*.webp
+qa/**/*.html

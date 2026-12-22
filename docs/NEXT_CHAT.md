@@ -29,7 +29,8 @@ Rules that came up: UI enters by moving, never by growing (scaled text is what c
 use the `_long` and `_strip` pictures. A new sky shows a quarter second after it is set. A skip is a click anywhere, with the sign in the black bar
 (owner, Day 16), no skip button. No tutorial arrows (owner, Day 21).
 
-Pushed to main: a28650d. Later commits are local; ask before pushing.
+Pushed to main on 2026-12-22: code and game assets only. Clips, pictures and boards under qa/ stay on this PC (.gitignore; the repo is
+public). The local history from before, with the clips in it, is kept at refs/backup/main-with-clips-2026-12-22. Ask before pushing.
 
 Owner rules from 2026-12-21: no feature, sign, circle or line of text that was not asked for; copy the references; test input with real
 clicks (tools/pick_probe.py), not script seams.
