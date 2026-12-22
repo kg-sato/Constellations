@@ -19,7 +19,7 @@ def main():
     ids = skies = 0
     for f in sorted(ROOT.glob("src/**/*.luau")):
         code, where = f.read_text(encoding="utf-8", errors="replace"), f.relative_to(ROOT).as_posix()
-        found = set(re.findall(r"(?<![\d.])\d{9,15}(?![\d.])", code)) - NOT_ASSETS
+        found = set(re.findall(r"(?<![\w.])\d{9,15}(?![\w.])", code)) - NOT_ASSETS
         ids += len(found)
         for i in sorted(found - logged):
             bad += 1

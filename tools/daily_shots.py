@@ -1,5 +1,5 @@
 """Play captures of the Daily window: PC ready, phone ready, then claim day 1 and the hourly chest, PC claimed and phone
-claimed. ui_probe + UIValidate + tile and chest-card sizes per shot (Day 24: how far each chest floats out of its card),
+claimed. ui_probe + UIValidate + tile, chest and text sizes per shot (2026-12-21: the chests stand in the painted scene, Sky.Art),
 console errors at the end, all in <out folder>/report.json. Holds qa/.play_lock; refuses while Studio is in Play.
     python tools/daily_shots.py <out folder>"""
 import json, os, pathlib, re, subprocess, sys, time
@@ -38,12 +38,11 @@ if sky then
     if c then table.insert(out, n .. ' ' .. tostring(c.AbsoluteSize)) texts(c, n) end
   end
   for _, n in { 'Streak', 'Clock', 'Chest1h', 'Chest6h', 'Chest24h' } do
-    local c = body:FindFirstChild(n)
+    local c = body:FindFirstChild(n) or sky:FindFirstChild(n)
     if c then table.insert(out, n .. ' ' .. tostring(c.AbsoluteSize)) texts(c, n) end
-    local icon = c and c:FindFirstChild('Icon')
-    if icon then -- px the chest rises over its card's top, and the gap to the sky above it
-      table.insert(out, n .. '.Icon ' .. tostring(icon.AbsoluteSize) .. ' over=' .. math.floor(c.AbsolutePosition.Y - icon.AbsolutePosition.Y)
-        .. ' gap=' .. math.floor(c.AbsolutePosition.Y - sky.AbsolutePosition.Y - sky.AbsoluteSize.Y))
+    local shrine = sky.Art:FindFirstChild('Shrine' .. string.sub(n, 6))
+    if shrine then
+      table.insert(out, n .. '.art chest ' .. tostring(shrine.Hop.Icon.AbsoluteSize) .. ' altar ' .. tostring(shrine.Altar.AbsoluteSize))
     end
   end
 end
@@ -63,7 +62,7 @@ def shot(name):
 def probe():
     pr = studio.run(ui_sweep.PROBE, "Client")
     full = json.loads(pr.split("UIPROBE ", 1)[1].strip().splitlines()[0]) if "UIPROBE " in pr else {"raw": pr[-300:]}
-    return {"counts": full.get("counts", full.get("raw")), **{k: full.get(k) for k in ("offscreen", "clipped", "lowContrast", "smallText", "overlaps")}}
+    return {"counts": full.get("counts", full.get("raw")), **{k: full.get(k) for k in ("offscreen", "clipped", "lowContrast", "smallText", "overlaps", "validateSample")}}
 
 
 def open_daily(wait=2.8):

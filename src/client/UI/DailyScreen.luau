@@ -4,20 +4,24 @@
 -- and unpolished"): each day is a tile in its reward's colour (blue, purple, pink as the cash grows) showing what it
 -- gives: the cash picture (bills, a pile, a sack), the amount, a DAY n tag on its top edge and the luck it adds on a
 -- clover pill over its foot. The streak (a flame) and the countdown are TSR's plaques in the window's top bar, their
--- icons bigger than the plaques. Under the sky: the three Island Chests (1h / 6h / 24h) as slabs in rising tiers with
--- CLAIM! or, navy, their countdown. A claim pops the tile, puffs feathers and counts the amount up.
--- Day 24 art pass (owner: the icons and the background "arent up to par", the chests "dont look the best, make them pop
--- out"; art from tools/ui_daily_art.py): the sky is a painted scene (floating temple islands over a cloud sea) with
--- turning sunbeams and drifting feathers; each day shows a bigger pile of cash from one six-step set; a thick rope
--- joins the days; a locked day wears a bare tilted padlock. Each chest is big and tilted and floats out of the top of
--- its card over a light burst, its shadow breathing under it as it bobs, sparkling with a lid glint while ready; the
--- cards take the day tiers' blue, purple and pink so the wood, silver and gold chests stand out on them.
+-- icons bigger than the plaques. A claim pops the tile and counts the amount up.
+-- Day 24 art pass (owner: the icons and the background "arent up to par"; art from tools/ui_daily_art.py): the sky is a
+-- painted scene (floating temple islands over a cloud sea) with turning sunbeams and drifting feathers; each day shows a
+-- bigger pile of cash from one six-step set; a thick rope joins the days; a locked day wears a bare tilted padlock.
 -- Day 25 (owner: the menu "looks too linear for the top claim part"; and pets that "pop out and become 3D" as TSR-02's
 -- shop pets do): days 1-6 are stops on a winding trail that climbs across the sky, each on its own cloud, low and high
 -- in turn and a little bigger day by day, the rope a smooth curve between them; today's stop lifts and pulses under
 -- its CLAIM! bubble; a claimed day is stamped with a tilted tick that slams down. Day 7 is the hero at the trail's end:
 -- a big gold card whose Golden Robin turns on a cloud and rises out over the card's top edge, ringed in a dark outline
 -- (Kit.popOut), with its own CLAIM / countdown / padlock row inside the card.
+-- 2026-12-21 (owner: "The glow escapes the whole UI ... I like the background but the bottom should have the same level of
+-- effort as that"; art from tools/art/ui_rewards_art.py): one painted scene fills the window. The sky runs down into a
+-- marble terrace on the clouds, and on it stand three carved altars (wood, silver, gold) with the winged chests; the
+-- name, amount and CLAIM! or countdown are on the altar's panel. A ready chest stands before a turning gold sun with its
+-- lid up, light rising out of it, sparkles and a hop now and then; a cooling one is shut, in blue shade and still.
+-- Nothing leaves the window: all light and scenery is in one CanvasGroup (RewardFx says why), the claim burst in another.
+-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): every day tile has a painted sky of its own that drifts
+-- and rays that turn; the altars' panels are woven with winged suns.
 -- Streak rules mirror HubServer: CooldownHours between claims, back to day 1 after GraceHours, round again after day
 -- 7. Amounts grow with the player (EventsConfig.Gift), so a gift is worth opening on day 1 and on day 60.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +33,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local Fx = require(script.Parent:WaitForChild("RewardFx"))
 
 local DailyScreen = {}
 DailyScreen.Window = { Look = "TSR", Size = { 0.76, 0.7 } }
@@ -36,14 +41,15 @@ DailyScreen.Window = { Look = "TSR", Size = { 0.76, 0.7 } }
 local C = UITheme.Colors
 local hex = Color3.fromHex
 local K = ColorSequenceKeypoint.new
--- the chests rise in tiers: the big picture (its width / height; Icon stands in until it is uploaded), the card while
--- open, the light behind the chest, its area against the others, where its lid glints (shares of the picture), its
--- tilt (the gold one leans right so its right wing stays under day 7's luck pill)
+-- the chests rise in tiers: each one's pictures (rew_altar_, rew_chest_ and rew_lid_ + Art), its width / height, its area
+-- against the others, and the whole chest that stands in until those are uploaded
 local CHESTS = {
-	{ Key = "1h", Text = "HOURLY", Art = "art_chest_wood", Icon = "icon_chest", Aspect = 1.028, Pair = { hex("#6FD0FF"), hex("#2C7BE8") }, Glow = hex("#E6F7FF"), Area = 1, Glint = { 0.28, 0.12 }, Tilt = -6 },
-	{ Key = "6h", Text = "6 HOURS", Art = "art_chest_silver", Icon = "icon_chest_silver", Aspect = 1.38, Pair = { hex("#C58BFF"), hex("#7A35E0") }, Glow = hex("#F1E2FF"), Area = 1, Glint = { 0.42, 0.12 }, Tilt = -6 },
-	{ Key = "24h", Text = "DAILY", Art = "art_chest_gold", Icon = "icon_chest_gold", Aspect = 1.202, Pair = { hex("#FF6FB8"), hex("#C8247E") }, Glow = hex("#FFF0B0"), Area = 1.08, Glint = { 0.38, 0.24 }, Tilt = 6 },
+	{ Key = "1h", Text = "HOURLY", Art = "wood", Icon = "icon_chest", Aspect = 512 / 497, Area = 0.86 },
+	{ Key = "6h", Text = "6 HOURS", Art = "silver", Icon = "icon_chest_silver", Aspect = 512 / 369, Area = 1 },
+	{ Key = "24h", Text = "DAILY", Art = "gold", Icon = "icon_chest_gold", Aspect = 512 / 425, Area = 1.02 },
 }
+local WINNINGS = { "rew_bill", "rew_coin", "rew_bill", "vfx_feather", "rew_coin", "vfx_star4" } -- what flies out of a claim
+local RESTING, RESTING_ALTAR = hex("#A9B6DC"), hex("#B9C3E4") -- a cooling chest and its altar stand in blue shade
 local TIER = { { hex("#86D8FF"), hex("#2F86F0") }, { hex("#D7A2FF"), hex("#8F45E8") }, { hex("#FF9FD6"), hex("#E0389F") } } -- days 1-2, 3-4, 5-6
 local CASH = { "icon_cash_fan", "icon_cash_stack", "icon_cash_stacks", "icon_cash_heap", "icon_cash_sack", "icon_cash_hoard" } -- day by day
 local GRAND = { hex("#FFE66B"), hex("#F59A0A") }
@@ -67,9 +73,7 @@ function DailyScreen.State(p, now)
 	return nextDay, ready, math.max(0, last + cooldown - now), ticked
 end
 
-local function reduced()
-	return UITheme.Motion and UITheme.Motion.reduced
-end
+local reduced, picture = Fx.reduced, Fx.picture
 
 -- gradient text whose colours follow the state (repaints only on a change)
 local function paint(label, pair)
@@ -79,72 +83,46 @@ local function paint(label, pair)
 	end
 end
 
--- a see-through button over a whole piece: the piece lifts under the mouse and is the tap target
-local function hitOver(piece, rect, z, onTap)
-	local lift = Instance.new("UIScale")
-	lift.Name = "PopScale" -- shared with UITheme.pop: one UIScale on a piece
-	lift.Parent = piece
-	local hit = Instance.new("TextButton")
-	hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
-	hit.AnchorPoint, hit.ZIndex = Kit.CENTER, z
-	Kit.place(hit, rect[1], rect[2], rect[3], rect[4])
-	hit.Parent = piece
-	hit.MouseEnter:Connect(function()
-		UITheme.spring.set(lift, 1.05, 2)
-	end)
-	hit.MouseLeave:Connect(function()
-		UITheme.spring.set(lift, 1)
-	end)
-	hit.MouseButton1Down:Connect(function()
-		UITheme.spring.set(lift, 0.95, -0.5)
-	end)
-	hit.MouseButton1Up:Connect(function()
-		UITheme.spring.set(lift, 1)
-	end)
-	hit.Activated:Connect(onTap)
-	return hit
-end
-
--- a white sheet that swells out of a piece and fades (a claim's flash)
-local function flash(piece, z)
-	if reduced() then
-		return
+-- a see-through button over a whole piece: the piece lifts under the mouse and is the tap target (twin: a second frame of
+-- the same place and size that moves with it, for a chest's art in the scene under its words). rects: its parts
+local function hitOver(piece, rects, z, onTap, twin)
+	local lifts = {}
+	for _, p in { piece, twin } do
+		local lift = Instance.new("UIScale")
+		lift.Name = "PopScale" -- shared with UITheme.pop: one UIScale on a piece
+		lift.Parent = p
+		table.insert(lifts, lift)
 	end
-	local f = UITheme.frame(piece, { Name = "Flash", Color = C.White, Transparency = 0.15, ZIndex = z })
-	UITheme.corner(f, piece:FindFirstChildOfClass("UICorner") and piece:FindFirstChildOfClass("UICorner").CornerRadius.Scale or 0.5)
-	TweenService:Create(f, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1, Size = UDim2.fromScale(1.5, 1.5) }):Play()
-	task.delay(0.5, function()
-		f:Destroy()
-	end)
+	local function to(scale, kick)
+		for _, lift in lifts do
+			UITheme.spring.set(lift, scale, kick)
+		end
+	end
+	for _, rect in rects do
+		local hit = Instance.new("TextButton")
+		hit.Name, hit.Text, hit.AutoButtonColor, hit.BackgroundTransparency = "Hit", "", false, 1
+		hit.AnchorPoint, hit.ZIndex = Kit.CENTER, z
+		Kit.place(hit, rect[1], rect[2], rect[3], rect[4])
+		hit.Parent = piece
+		hit.MouseEnter:Connect(function()
+			to(1.05, 2)
+		end)
+		hit.MouseLeave:Connect(function()
+			to(1)
+		end)
+		hit.MouseButton1Down:Connect(function()
+			to(0.95, -0.5)
+		end)
+		hit.MouseButton1Up:Connect(function()
+			to(1)
+		end)
+		hit.Activated:Connect(onTap)
+	end
 end
 
 -- a rounded pill with a gradient face, a dark edge and a light line inside (the day tags and luck chips)
 local function pill(parent, name, rect, pair, z)
 	return Kit.slab(parent, { Name = name, Rect = rect, Pair = pair, Foot = false, Corner = 0.5, Light = 0.45, ZIndex = z })
-end
-
--- an uploaded picture; rect = { x, y, w, h }, centre and size in parent shares. nil while the name has no id
-local function picture(parent, name, image, rect, z)
-	local id = UITheme.image(image)
-	if not id then
-		return nil
-	end
-	local l = Instance.new("ImageLabel")
-	l.Name, l.Image, l.BackgroundTransparency, l.AnchorPoint, l.ZIndex = name, id, 1, Kit.CENTER, z
-	Kit.place(l, rect[1], rect[2], rect[3], rect[4])
-	l.Parent = parent
-	return l
-end
-
--- a star that flashes open on a chest's lid and closes again (size s as a share of the chest's height)
-local function glint(star, s)
-	star.Size, star.Rotation = UDim2.fromScale(0, 0), 0
-	TweenService:Create(star, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(s, s), Rotation = 45 }):Play()
-	task.delay(0.3, function()
-		if star.Parent then
-			TweenService:Create(star, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(0, 0), Rotation = 90 }):Play()
-		end
-	end)
 end
 
 -- a claimed day's stamp: a tilted green ring round the tick, square (side = h of parent's height, k = parent h / w)
@@ -195,63 +173,67 @@ function DailyScreen.Build(body, _args, api)
 	local streak, streakText = plaque("Streak", gx + sW / 2, sW, "icon_streak")
 	local _, clock = plaque("Clock", gx + gw - pW / 2, pW, "icon_timer")
 
-	------------------------------------------------------------------------------------------------ the sky
-	local sceneH = if phone then 0.64 else 0.655
-	local gap = 0.03
-	local sw, sh = d.W, sceneH * d.H -- px
-	local scene = Kit.slab(body, { Name = "Sky", Rect = { 0.5, sceneH / 2, 1, sceneH }, Pair = { C.White, C.White }, Foot = false, Corner = 0.06, Light = 0.95 })
+	------------------------------------------------------------------------------------------------ the scene
+	-- One painting fills the body. In px: the terrace's rail stands at `rail`; `k` is the size of one px of its picture
+	-- (1584 x 450, the rail at row 112, solid from row 96), as wide as the window, or wider where its floor would end over
+	-- the window's foot; the sky hangs from the top and reaches in under the terrace's faded upper edge.
+	local W, H = d.W, d.H
+	local CORNER = 0.04
+	local rail = (if phone then 0.6 else 0.625) * H
+	local k = math.max(W / 1584, (H - rail) / 330)
+	local skyH = math.max(W / 3.24, rail - 10 * k)
+	local scene = Kit.slab(body, { Name = "Sky", Rect = { 0.5, 0.5, 1, 1 }, Pair = { C.White, C.White }, Foot = false, Corner = CORNER, Light = 0 })
 	scene:FindFirstChildOfClass("UIGradient").Color = SKY
 	local sz = scene.ZIndex
-	-- the moving art is clipped by a CanvasGroup with the scene's corner (ClipsDescendants cuts square)
-	local art = Instance.new("CanvasGroup")
-	art.Name = "Art"
-	art.AnchorPoint, art.Position, art.Size = Kit.CENTER, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-	art.BackgroundTransparency = 1
-	art.ZIndex = sz
-	UITheme.corner(art, 0.06)
-	art.Parent = scene
-	-- the painted scene (cut for the PC panel; a phone's wider panel crops its top and foot), sunbeams that turn slowly
-	-- from the top right over day 7, and two feathers drifting across
-	local painting = picture(art, "Scene", "ui_daily_sky", { 0.5, 0.5, 1, 1 }, sz)
+	local art = Fx.group(scene, "Art", CORNER, sz) -- everything painted or lit; it cuts at the window's edge
+	Fx.edge(scene, CORNER, sz + 1, { LightAlpha = 0.95, Bevel = false })
+	local painting = picture(art, "Scene", "ui_daily_sky", { 0.5, skyH / 2 / H, 1, skyH / H }, sz)
 	if painting then
 		painting.ScaleType = Enum.ScaleType.Crop
 	end
-	local beams = UITheme.rays(art, { Color = hex("#FFF1BF"), Alpha = 0.2, Size = 2.4, Position = UDim2.fromScale(0.93, -0.15), Spin = 70, ZIndex = sz })
-	if beams then
-		beams:SetAttribute("Bleed", true) -- clipped by the sky; on a phone it passes the screen edge
-	end
-	for i, f in { { 0.3, 0.1, 0.09, 5.5 }, { 0.62, 0.06, 0.08, 6.8 } } do -- in the open sky over the climb
-		local feather = picture(art, "Feather" .. i, "vfx_feather", { f[1], f[2], f[3] * sh / sw, f[3] }, sz)
-		if feather then
-			feather.ImageTransparency, feather.Rotation = 0.15, -30
-			Kit.loop(feather, f[4], { Position = UDim2.fromScale(f[1] + 0.04, f[2] + 0.12), Rotation = 25 }, i)
+	Fx.halves(art, "Terrace", "rew_terrace", { 0.5, (rail + 113 * k) / H, 1584 * k / W, 450 * k / H }, sz + 1)
+	-- sunbeams that turn slowly from the top right, over the terrace too; feathers drifting down across the open places
+	UITheme.rays(art, { Color = hex("#FFF1BF"), Alpha = 0.2, Size = 1.7, Position = UDim2.fromScale(0.93, -0.1), Spin = 70, ZIndex = sz + 1 })
+	Fx.feathers(art, H / W, { { 0.3, 0.06, 0.06, 5.5, sz + 2 }, { 0.62, 0.04, 0.052, 6.8, sz + 2 }, { 0.335, 0.52, 0.055, 7.4, sz + 9 }, { 0.665, 0.5, 0.048, 6.1, sz + 9 } })
+	-- two clouds lap over the foot of the scene, nearest of all
+	for i, f in { { 0.02, "ui_cloud_b" }, { 0.985, "ui_cloud_a" } } do
+		local cloud = picture(art, "Front" .. i, f[2], { f[1], 1, 0.2, 0.2 * 0.42 * W / H }, sz + 9, nil, 0.97)
+		if cloud then
+			Kit.loop(cloud, 6 + i, { Position = UDim2.fromScale(f[1] + 0.012, 1) })
 		end
 	end
+	local burst = Fx.layer(scene, CORNER, sz + 40)
 
 	------------------------------------------------------------------------------------------------ the days
-	-- the stops of days 1-6 (Ys: centres as shares of the sky's height, low and high in turn and climbing; Grow: each day
-	-- this much bigger than the one before; Lift: how far today's stop rises), the text and pill sizes as shares of the
-	-- base stop's height (one px size on every stop), and day 7's card: GTop / GBot in the sky, its pieces in its own
-	-- heights (Pop = how far the robin rises over its top edge, Feet = where it stands, Name / Amount / State = y, h)
-	local S = if phone then { TileH = 0.47, Aspect = 0.92, Grow = 0.032, Ys = { 0.65, 0.47, 0.64, 0.46, 0.63, 0.46 }, Lift = 0.02, Tag = 0.2, TagW = 0.7, Chip = 0.2, Amount = 0.22, Pic = 0.46, Bubble = 0.3, Badge = 0.3,
-			GTop = 0.27, GBot = 0.93, GAspect = 1.15, Pop = 0.27, Feet = 0.5, Amount7 = { 0.63, 0.15 }, State7 = { 0.82, 0.2 } }
-		else { TileH = 0.34, Aspect = 0.78, Grow = 0.06, Ys = { 0.71, 0.45, 0.68, 0.41, 0.65, 0.39 }, Lift = 0.05, Tag = 0.16, TagW = 0.62, Chip = 0.16, Amount = 0.19, Pic = 0.58, Bubble = 0.25, Badge = 0.32,
-			GTop = 0.25, GBot = 0.92, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 } }
-	local th0 = S.TileH * sh
+	-- they climb across the sky's band, the top `band` of the window. The stops of days 1-6 (TileH: the base stop's height in
+	-- the band, TileW: the most it may be as a share of the window's width; Ys: centres as shares of the
+	-- band, low and high in turn and climbing; Grow: each day this much bigger than the one before; Lift: how far today's
+	-- stop rises), the text and pill sizes as shares of the base stop's height (one px size on every stop), and day 7's
+	-- card: GTop / GBot in the band, its pieces in its own heights (Pop = how far a tap over its top edge still counts, Feet
+	-- = where the robin stands, Robin = its frame, y and h: the preview keeps room round the pet, so the frame is half as
+	-- tall again as the robin; Name / Amount / State = y, h; Lock = the padlock against its row). The low stops hang between
+	-- the chests under them, the card over the gold one stops short of its wings.
+	local S = if phone then { TileH = 0.45, TileW = 0.1, Aspect = 0.92, Grow = 0.032, Ys = { 0.6, 0.42, 0.58, 0.41, 0.57, 0.4 }, Lift = 0.02, Tag = 0.2, TagW = 0.84, Chip = 0.2, Amount = 0.22, Pic = 0.46, Bubble = 0.3, Badge = 0.3,
+			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Robin = { 0.07, 1.23 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
+		else { TileH = 0.34, TileW = 0.115, Aspect = 0.78, Grow = 0.06, Ys = { 0.68, 0.42, 0.65, 0.4, 0.62, 0.385 }, Lift = 0.04, Tag = 0.16, TagW = 0.62, Chip = 0.16, Amount = 0.19, Pic = 0.58, Bubble = 0.25, Badge = 0.32,
+			GTop = 0.175, GBot = 0.8, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Robin = { 0.134, 1 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
+	local band = if phone then 0.64 else 0.655
+	local bh = band * H -- px
+	local th0 = math.min(S.TileH * bh, S.TileW * W) -- the width decides on a tablet and a 16:9 phone, or the six stops touch
 	local tagPx, chipPx, amountPx, bubPx = S.Tag * th0, S.Chip * th0, S.Amount * th0, S.Bubble * th0
-	local gh = (S.GBot - S.GTop) * sh
-	local gwid = math.min(0.19 * sw, gh * S.GAspect)
-	local GX, GY = 1 - 0.016 - gwid / 2 / sw, (S.GTop + S.GBot) / 2
-	local sun = UITheme.glow(art, UDim2.fromScale(GX, GY - 0.1), UDim2.fromScale(1.2, 1.2), hex("#FFF6C8"), 0.75, sz)
-	if sun then
-		sun:SetAttribute("Bleed", true)
-	end
+	local gh = (S.GBot - S.GTop) * bh
+	local gwid = math.min(0.19 * W, gh * S.GAspect)
+	local GX, GY = 1 - 0.016 - gwid / 2 / W, (S.GTop + S.GBot) / 2 * band
+	UITheme.glow(art, UDim2.fromScale(GX, GY - 0.07), UDim2.fromScale(0.8, 0.8), hex("#FFF6C8"), 0.75, sz)
+	-- the gold sun that turns behind today's stop (tick puts it there): one for the seven, in the scene's group
+	local sun = picture(art, "TodaySun", "rew_burst", { 0.5, 0.5, 0, 0 }, sz + 3)
+	Fx.spin(sun, 14)
 
-	-- the parts every day shares: its tile, the lit halo and rays and ping behind it while ready, the DAY tag, the luck
-	-- chip, the stamp, the claim payoff. `stop` is the frame that lifts and pulses (inside col, which takes the hover).
+	-- the parts every day shares: its tile, the DAY tag, the luck chip, the stamp, the claim payoff. `stop` is the frame
+	-- that lifts and pulses (inside col, which takes the hover).
 	local function makeDay(i, X, Y, w, h, grand)
 		local r = rewards[i]
-		local col = Kit.box(scene, "Day" .. i, { X, Y, w / sw, h / sh }, sz + 2)
+		local col = Kit.box(scene, "Day" .. i, { X, Y, w / W, h / H }, sz + 2)
 		local z = col.ZIndex
 		local k = h / w -- a square is sized by it
 		local stop = Kit.box(col, "Stop", { 0.5, 0.5, 1, 1 }, z)
@@ -264,36 +246,28 @@ function DailyScreen.Build(body, _args, api)
 		end
 		local tagS, chipS, bubS = tagPx / h, chipPx / h, bubPx / h
 		local amountS = amountPx / h
-		-- lit while ready: a halo and turning rays behind the tile, and a rounded ring that swells off it
-		local hk = if grand then 1.25 else 1.9
-		local halo = UITheme.glow(stop, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(hk * k, hk), hex("#FFF3A6"), 0.95, z)
-		if halo then
-			halo:SetAttribute("Bleed", true) -- soft light round a tile at the sky's edge
-			Kit.loop(halo, 0.8, { ImageTransparency = 0.45 })
-		end
-		local rays = UITheme.rays(stop, { Color = C.White, Alpha = 0.9, Size = if grand then 1.3 else 2.2, Position = UDim2.fromScale(0.5, 0.5), Spin = 9, ZIndex = z })
-		if rays then
-			rays:SetAttribute("Bleed", true)
-		end
-		local ping = UITheme.frame(stop, { Name = "Ping", Transparency = 1, ZIndex = z })
-		UITheme.corner(ping, 0.14)
-		local pingLine = UITheme.stroke(ping, 0.03, C.White, Enum.ApplyStrokeMode.Border)
-		if not reduced() then
-			local ti = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1)
-			local grow, fade = TweenService:Create(ping, ti, { Size = UDim2.fromScale(1 + 0.24 * k * (if grand then 0.5 else 1), 1 + 0.24 * (if grand then 0.5 else 1)) }), TweenService:Create(pingLine, ti, { Transparency = 1 })
-			grow:Play()
-			fade:Play()
-			ping.Destroying:Connect(function()
-				grow:Cancel()
-				fade:Cancel()
-			end)
-		end
 		-- the tile: the reward's colour (Day 7 gold, with its own rays), what it gives, then the dim and stamp of a state
 		local pair = if grand then GRAND else TIER[math.min(#TIER, math.ceil(i / 2))]
-		local face = Kit.slab(stop, { Name = "Face", Rect = { 0.5, 0.5, 1, 1 }, Pair = pair, Corner = if grand then 0.1 else 0.14, Light = 0.45, ZIndex = z + 1, Rays = if grand then 0.55 else nil, RaysAt = { 0.5, 0.3 }, RaysSize = 0.95, RaysBy = "X", RaysSpin = 16 })
+		local corner = if grand then 0.1 else 0.14
+		local face, rays = Kit.slab(stop, { Name = "Face", Rect = { 0.5, 0.5, 1, 1 }, Pair = pair, Corner = corner, Light = 0, ZIndex = z + 1, Rays = if grand then 0.55 else nil, RaysAt = { 0.5, 0.3 }, RaysSize = 0.95, RaysBy = "X", RaysSpin = 16 })
+		-- its sky, down to the tile's foot: the week is a flight from the morning wind over dusk and sunset to the golden
+		-- sun, one cell each of rew_days (2 x 2 of 512 px), seen through a window that slides slowly along it
+		local sky = picture(face, "Paint", "rew_days", { 0.5, 0.455, 1, 0.91 }, z + 1)
+		if sky then
+			UITheme.corner(sky, corner)
+			local cell, tall = if grand then 3 else math.ceil(i / 2) - 1, 0.91 * k
+			local sw, sh = math.min(440, 440 / tall), math.min(440, 440 * tall)
+			local x, y = cell % 2 * 512 + 6, cell // 2 * 512 + (512 - sh) / 2
+			sky.ImageRectSize, sky.ImageRectOffset = Vector2.new(sw, sh), Vector2.new(x, y)
+			Kit.loop(sky, 11 + i, { ImageRectOffset = Vector2.new(x + 500 - sw, y) })
+		end
+		if rays then
+			rays.ZIndex = z + 2
+		end
+		local edge = Fx.edge(face, corner, z + 4, { LightAlpha = 0.45 })
 		UITheme.gloss(face, 0.16)
 		local dim = UITheme.frame(face, { Name = "Dim", Color = hex("#1A2550"), Transparency = 0.45, ZIndex = z + 5 })
-		UITheme.corner(dim, if grand then 0.1 else 0.14)
+		UITheme.corner(dim, corner)
 		local amountY = if grand then S.Amount7[1] else 1 - chipS / 2 - amountS / 2 - 0.02
 		local amount = Kit.text(face, { Name = "Amount", Rect = { 0.5, amountY, 0.92, if grand then S.Amount7[2] else amountS }, ZIndex = z + 6, Stroke = 0.14 })
 		local picY, view, state7 = nil, nil, nil
@@ -306,14 +280,13 @@ function DailyScreen.Build(body, _args, api)
 				UITheme.gradText(name, "White")
 			end
 			picture(face, "Cloud", "ui_cloud_a", { 0.5, S.Feet - 0.01, 0.86, 0.2 }, z + 2)
-			local top = -S.Pop
-			view = Kit.box(stop, "Pet", { 0.5, (top + S.Feet) / 2, 0.98, S.Feet - top }, z + 3)
+			view = Kit.box(stop, "Pet", { 0.5, S.Robin[1], S.Robin[2] * 1.273, S.Robin[2] }, z + 3)
 			local vf = Kit.viewport(view, "View", { 0.5, 0.5, 1, 1 }, z + 5)
 			bag.add(Kit.petPreview(vf, r.PetSpeciesId, "Normal", "None"))
 			if Kit.popOut then -- the 3D-look helper's Day 25 outline and shadow (ScreenKit); without it the pet turns bare
 				Kit.popOut(vf, { Shadow = 0.55, Grow = 0.04 }) -- TSR's thick dark rim
 			end
-			Kit.loop(view, 1.4, { Position = UDim2.fromScale(0.5, (top + S.Feet) / 2 - 0.015) })
+			Kit.loop(view, 1.4, { Position = UDim2.fromScale(0.5, S.Robin[1] - 0.015) })
 			picY = S.Feet - 0.12
 			local sy, sh7 = S.State7[1], S.State7[2]
 			state7 = { Claim = nil, Wait = nil, Lock = nil, Time = nil }
@@ -326,10 +299,12 @@ function DailyScreen.Build(body, _args, api)
 			UITheme.icon(wait, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(wk * 1.15, 1.15), Position = UDim2.fromScale(wk * 0.55, 0.5), ZIndex = z + 8 })
 			state7.Time = Kit.text(wait, { Name = "Time", Rect = { (1 + wk * 1.1) / 2, 0.5, 0.92 - wk * 1.1, 0.7 }, ZIndex = z + 8, Stroke = 0.12 })
 			state7.Wait = wait
-			state7.Lock = UITheme.icon(face, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(sh7 * 1.25 * k, sh7 * 1.25), Position = UDim2.fromScale(0.5, sy), ZIndex = z + 7 })
+			state7.Lock = UITheme.icon(face, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(sh7 * S.Lock * k, sh7 * S.Lock), Position = UDim2.fromScale(0.5, sy), ZIndex = z + 7 })
 			state7.Lock.Rotation = 10
 		else
 			picY = tagS / 2 + S.Pic / 2 + 0.02
+			local r = math.min(0.96, 1.96 * picY * k) -- a disc inside the tile, in its widths
+			Fx.spin(picture(face, "Swirl", "rew_swirl", { 0.5, picY, r, r / k }, z + 2, nil, 0.3), 16 + i)
 			UITheme.glow(face, UDim2.fromScale(0.5, picY), UDim2.fromScale(0.95, 0.95 / k), C.White, 0.45, z + 2)
 			local cash = CASH[math.min(#CASH, i)]
 			UITheme.icon(face, if UITheme.image(cash) then cash else "icon_cash", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
@@ -338,16 +313,15 @@ function DailyScreen.Build(body, _args, api)
 		-- on its edges: the DAY n tag on top and the luck it adds on its foot (day 7's side by side on its foot, so the
 		-- robin's head has the top edge), and a padlock tilted on a locked stop's corner (Day 24: the navy disc round it
 		-- read as clutter on six tiles)
-		local tagW = if grand then 0.5 else S.TagW
-		local tag = pill(stop, "Tag", if grand then { 0.25, 1, tagW, tagS * 1.15 } else { 0.5, 0, tagW, tagS }, TAG, z + 9)
+		local tag = pill(stop, "Tag", if grand then { 0.23, 1, 0.46, tagS * 1.15 } else { 0.5, 0, S.TagW, tagS }, TAG, z + 9)
 		tag.Rotation = if grand then -4 else 0
-		Kit.text(tag, { Name = "Label", Text = "DAY " .. i, Rect = { 0.5, 0.5, 0.86, 0.84 }, ZIndex = tag.ZIndex + 2, Stroke = 0.14 })
-		local chipW = if grand then 0.48 else 0.84
-		local chip = pill(stop, "Luck", { if grand then 0.76 else 0.5, 1, chipW, chipS }, CHIP, z + 9)
+		Kit.text(tag, { Name = "Label", Text = "DAY " .. i, Rect = { 0.5, 0.5, 0.92, 0.84 }, ZIndex = tag.ZIndex + 2, Stroke = 0.14 })
+		local chipW = if grand then 0.54 else 0.84
+		local chip = pill(stop, "Luck", { if grand then 0.735 else 0.5, 1, chipW, chipS }, CHIP, z + 9)
 		local ck = chipS * k / chipW -- the chip's height as a share of its width
 		UITheme.icon(chip, "icon_luck", { Name = "Icon", Size = UDim2.fromScale(ck * 1.35, 1.35), Position = UDim2.fromScale(ck * 0.42, 0.45), ZIndex = chip.ZIndex + 2 })
-		local cx0 = ck * 1.02
-		Kit.text(chip, { Name = "Value", Text = string.format("+%d%%", math.floor(r.LuckAdd * 100 + 0.5)), Rect = { (cx0 + 0.94) / 2, 0.5, 0.94 - cx0, 0.84 }, ZIndex = chip.ZIndex + 2, Stroke = 0.14 })
+		local cx0 = ck * 0.98
+		Kit.text(chip, { Name = "Value", Text = string.format("+%d%%", math.floor(r.LuckAdd * 100 + 0.5)), Rect = { (cx0 + 0.96) / 2, 0.5, 0.96 - cx0, 0.84 }, ZIndex = chip.ZIndex + 2, Stroke = 0.14 })
 		local badge = nil
 		if not grand then
 			local bs = S.Badge * th0 * S.Aspect / w -- its side as a share of this tile's width (one size on every tile)
@@ -371,14 +345,19 @@ function DailyScreen.Build(body, _args, api)
 			soon = UITheme.icon(stop, "icon_timer", { Name = "Next", Size = UDim2.fromScale(bubS * k * 1.15, bubS * 1.15), Position = UDim2.fromScale(0.5, slotY + bubS * 0.05), ZIndex = z + 13 })
 			Kit.loop(soon, 0.9, { Rotation = 10 })
 		end
-		local lift = S.Lift * sh / h -- today's rise, in this stop's heights
-		local day = { Reward = r, Col = col, Face = face, Stamp = mark, Amount = amount, X = X, Y = Y, W = w / sw, Grand = grand, Value = 0, Hold = 0, State = nil, State7 = state7 }
+		local lift = S.Lift * bh / h -- today's rise, in this stop's heights
+		-- Sun: where the light behind it stands while it is today's, and how wide it is (px)
+		local day = { Reward = r, Col = col, Face = face, Stamp = mark, Amount = amount, X = X, Y = Y, Grand = grand, Value = 0, Hold = 0, State = nil, State7 = state7,
+			SunY = if grand then Y else Y - lift * h / H, Sun = h * (if grand then 1.5 else 1.75) }
 		function day.Set(state)
 			if day.State == state then
 				return
 			end
 			day.State = state
 			face:FindFirstChildOfClass("UIGradient").Color = Kit.slabSeq(if state == "done" then DONE else pair)
+			if sky then
+				sky.Visible = state ~= "done" -- a claimed day is green, its rays still turning
+			end
 			dim.Visible = state == "done" or (state == "locked" and not grand)
 			dim.BackgroundTransparency = if state == "done" then 0.6 else 0.7
 			mark.Visible, chip.Visible = state == "done", state ~= "done"
@@ -398,15 +377,8 @@ function DailyScreen.Build(body, _args, api)
 					end
 				end
 			end
-			face.OutlineLight.Color = if state == "ready" then LIT else C.White
-			face.OutlineLight.Transparency = if state == "ready" then 0 else 0.55
-			if halo then
-				halo.Visible = state == "ready"
-			end
-			if rays then
-				rays.Visible = state == "ready"
-			end
-			ping.Visible = state == "ready" and not reduced()
+			edge.OutlineLight.Color = if state == "ready" then LIT else C.White
+			edge.OutlineLight.Transparency = if state == "ready" then 0 else 0.55
 			-- today: lifted and pulsing; every other stop rests on its cloud
 			local at = UDim2.fromScale(0.5, if state == "ready" and not grand then 0.5 - lift else 0.5)
 			if reduced() then
@@ -425,7 +397,7 @@ function DailyScreen.Build(body, _args, api)
 		end
 		local top = if grand then -S.Pop else slotY - bubS / 2 - lift
 		local bottom = 1 + chipS / 2
-		hitOver(col, { 0.5, (top + bottom) / 2, 1.1, bottom - top }, z + 30, function()
+		hitOver(col, { { 0.5, (top + bottom) / 2, 1.1, bottom - top } }, z + 30, function()
 			if readyDay == i then
 				claimDay()
 			elseif day.State ~= "done" and UITheme.shake then
@@ -442,12 +414,12 @@ function DailyScreen.Build(body, _args, api)
 		local th = th0 * (1 + S.Grow * (i - (n / 2)))
 		size[i] = { th * S.Aspect, th }
 	end
-	local x1 = 0.016 + size[1][1] / 2 / sw
-	local x6 = GX - gwid / 2 / sw - 0.03 - size[n - 1][1] / 2 / sw
+	local x1 = 0.022 + size[1][1] / 2 / W
+	local x6 = GX - gwid / 2 / W - 0.03 - size[n - 1][1] / 2 / W
 	for i = 1, n - 1 do
-		local X, Y = x1 + (x6 - x1) * (i - 1) / math.max(n - 2, 1), S.Ys[i]
+		local X, Y = x1 + (x6 - x1) * (i - 1) / math.max(n - 2, 1), S.Ys[i] * band
 		local w, h = size[i][1], size[i][2]
-		local cloud = picture(art, "Cloud" .. i, if i % 2 == 0 then "ui_cloud_b" else "ui_cloud_a", { X, Y + h * 0.42 / sh, w * 1.7 / sw, h * 0.5 / sh }, sz)
+		local cloud = picture(art, "Cloud" .. i, if i % 2 == 0 then "ui_cloud_b" else "ui_cloud_a", { X, Y + h * 0.42 / H, w * 1.7 / W, h * 0.5 / H }, sz + 2)
 		if cloud then
 			cloud.ScaleType = Enum.ScaleType.Fit
 			cloud.ImageTransparency = 0.05
@@ -459,15 +431,15 @@ function DailyScreen.Build(body, _args, api)
 	-- the trail: one thick rope along a smooth curve through the stops into day 7's card (placed in px, written as
 	-- Scale; the tiles hide its ends): a navy edge, a white core with twists that turns gold once the day before it is
 	-- claimed. Each leg is short straight pieces that overlap, so the bends show no seams.
-	local rope = math.max(sh * (if phone then 0.07 else 0.048), 7)
+	local rope = math.max(bh * (if phone then 0.07 else 0.048), 7)
 	local pts = {}
 	for i = 1, n - 1 do
-		pts[i] = Vector2.new(days[i].X * sw, days[i].Y * sh)
+		pts[i] = Vector2.new(days[i].X * W, days[i].Y * H)
 	end
-	pts[n] = Vector2.new((GX - gwid / 2 / sw + 0.02) * sw, (S.GTop + 0.45 * (S.GBot - S.GTop)) * sh)
+	pts[n] = Vector2.new((GX - gwid / 2 / W + 0.02) * W, (S.GTop + 0.45 * (S.GBot - S.GTop)) * bh)
 	local function piece(parent, name, a, b, thick, color, z)
 		local mid, len = (a + b) / 2, (b - a).Magnitude + thick * 0.5
-		local f = UITheme.frame(parent, { Name = name, Color = color, Size = UDim2.fromScale(len / sw, thick / sh), Position = UDim2.fromScale(mid.X / sw, mid.Y / sh), ZIndex = z })
+		local f = UITheme.frame(parent, { Name = name, Color = color, Size = UDim2.fromScale(len / W, thick / H), Position = UDim2.fromScale(mid.X / W, mid.Y / H), ZIndex = z })
 		f.Rotation = math.deg(math.atan2(b.Y - a.Y, b.X - a.X))
 		UITheme.corner(f, 0.5)
 		return f
@@ -485,7 +457,7 @@ function DailyScreen.Build(body, _args, api)
 			-- a twist across the core every other piece
 			if s % 2 == 0 then
 				local dir = (q - prev).Unit
-				local tw = UITheme.frame(leg, { Name = "Twist", Color = hex("#A9D6FF"), Size = UDim2.fromScale(rope * 0.62 / sw, rope * 0.16 / sh), Position = UDim2.fromScale(q.X / sw, q.Y / sh), ZIndex = 3 })
+				local tw = UITheme.frame(leg, { Name = "Twist", Color = hex("#A9D6FF"), Size = UDim2.fromScale(rope * 0.62 / W, rope * 0.16 / H), Position = UDim2.fromScale(q.X / W, q.Y / H), ZIndex = 3 })
 				tw.Rotation = math.deg(math.atan2(dir.Y, dir.X)) + 60
 				table.insert(twists, tw)
 			end
@@ -512,94 +484,168 @@ function DailyScreen.Build(body, _args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ island chests
-	local footY, cgap = sceneH + gap, 0.014
-	local footH = 1 - footY
-	local cw = (1 - 2 * cgap) / 3
-	local w, h = cw * d.W, footH * d.H -- one card in px
-	-- every chest gets about the silver one's area (its wings make it the widest: at most 0.56 of a card); the tallest
-	-- float out of the card's top by up to the gap over it on a phone, a little more on PC
-	local unit = math.min(0.56 * w, (if phone then 0.94 else 0.885) * h * 1.38)
-	local boxes, widest = {}, 0
+	-- One shrine per chest: the altar and, standing on it, the chest with its light. The art is in the scene's group; the
+	-- words and the button lie over it in a frame of the same place and size outside the group (a weak phone draws a group
+	-- at half its size, which would blur them). In px: the altar is ah x aw, its foot just over the window's; its picture's
+	-- empty panel (centre PY, PW x PH in its shares) takes the words on the left and the button on the right.
+	local PY, PW, PH = 0.5225, 0.76, 0.575
+	local ah = math.min((if phone then 0.26 else 0.2) * H, W / 3 * 0.97 / 3.45)
+	local aw = ah * 3.45
+	local foot, stand = 0.996 * H, 0.88 * ah -- the altar's foot, and how high over it the chest stands
+	local unit = (if phone then 0.28 else 0.274) * H -- a square of this side has a chest's area
 	for i, c in CHESTS do
-		local ch = math.min(math.sqrt(unit * unit / 1.38 * c.Area / c.Aspect), (if phone then 1.05 else 1.12) * h)
-		boxes[i] = { ch * c.Aspect / w, ch / h }
-		widest = math.max(widest, boxes[i][1])
-	end
-	local cx, cy = 0.025 + widest / 2, if phone then 0.48 else 0.36 -- the chest's centre, high so it floats
-	local x0 = 0.04 + widest -- the text column starts at the same place on every card
-	local txw = 0.965 - x0
-	for i, c in CHESTS do
-		local x = (i - 1) * (cw + cgap) + cw / 2
-		local bw, bh = boxes[i][1], boxes[i][2]
-		-- over the sky (sibling ZIndex), so a chest that floats out of its card is drawn over the sky's foot
-		local slab, rays = Kit.slab(body, { Name = "Chest" .. c.Key, Rect = { x, footY + footH / 2, cw, footH }, Pair = c.Pair, Corner = 0.16, Rays = 0.5, RaysAt = { cx, 0.5 }, RaysSize = 0.98, RaysSpin = 14, ZIndex = sz + 2 })
-		local z = slab.ZIndex + 2
-		local light = UITheme.glow(slab, UDim2.fromScale(cx, cy), UDim2.fromScale(1.15 * h / w, 1.15), c.Glow, 0.6, z - 1)
-		local shadow = UITheme.glow(slab, UDim2.fromScale(cx, 0.9), UDim2.fromScale(bw * 0.8, 0.15), hex("#1B1030"), 0.5, z)
-		if shadow then
-			shadow.Name = "Shadow"
-			shadow:FindFirstChildOfClass("UIAspectRatioConstraint"):Destroy() -- a flat ellipse, not a disc
+		local x = W * (2 * i - 1) / 6
+		local ch = math.sqrt(unit * unit / c.Aspect * c.Area)
+		local cw = ch * c.Aspect
+		local box = stand + 1.25 * ch -- the height of the frame round both
+		local rect = { x / W, (foot - box / 2) / H, aw / W, box / H }
+		local shrine = Kit.box(art, "Shrine" .. c.Key, rect, sz + 4)
+		local slab = Kit.box(scene, "Chest" .. c.Key, rect, sz + 4)
+		local function at(dx, up, w, h) -- px right of its middle and over its foot, and a size, as shares of the frame
+			return { 0.5 + dx / aw, 1 - up / box, w / aw, h / box }
 		end
-		local icon = picture(slab, "Icon", c.Art, { cx, cy, bw, bh }, z + 1)
-			or UITheme.icon(slab, c.Icon, { Name = "Icon", Size = UDim2.fromScale(bw, bh), Position = UDim2.fromScale(cx, cy), ZIndex = z + 1 })
-		icon.Rotation = c.Tilt
-		local sparkles = {}
-		for j, p in { { 0.06, 0.22, 0.26 }, { 0.97, 0.38, 0.2 }, { 0.86, 0.95, 0.16 } } do
-			local star = picture(icon, "Sparkle" .. j, "vfx_star4", { p[1], p[2], p[3], p[3] }, z + 2)
+		local z = slab.ZIndex
+		local pool = picture(shrine, "Shade", "vfx_glow", at(0, stand + 0.35 * ch, 1.1 * aw, 2 * ch), 1, hex("#203A8C"), 0.35)
+		local glory = picture(shrine, "Sun", "rew_burst", at(0, stand + 0.55 * ch, 2.5 * ch, 2.5 * ch), 1)
+		local turn = Fx.spin(glory, 16 + i)
+		local beam = picture(shrine, "Beam", "rew_beam", at(0, stand + 1.35 * ch, 1.35 * ch, 1.5 * ch), 2)
+		if beam then
+			Kit.loop(beam, 0.7 + i * 0.1, { ImageTransparency = 0.4 })
+		end
+		picture(shrine, "Shadow", "vfx_glow", at(0, 0.1 * ah, 1.12 * aw, 0.5 * ah), 3, hex("#1C2A66"), 0.55)
+		local altar = picture(shrine, "Altar", "rew_altar_" .. c.Art, at(0, ah / 2, aw, ah), 4)
+			or Kit.slab(shrine, { Name = "Altar", Rect = at(0, ah / 2, aw, ah), Pair = TIER[i], Corner = 0.16, ZIndex = 4 })
+		picture(shrine, "Contact", "vfx_glow", at(0, stand + 0.03 * ch, 0.95 * cw, 0.18 * ch), 5, hex("#1B1030"), 0.75)
+		-- the chest and its lid are one picture cut in two, laid on each other: shut is the lid in its place
+		local rest = at(0, stand + ch / 2, cw, ch)
+		local hop = Kit.box(shrine, "Hop", rest, 6)
+		local chest = picture(hop, "Icon", "rew_chest_" .. c.Art, { 0.5, 0.5, 1, 1 }, 1)
+		local lid = if chest then picture(hop, "Lid", "rew_lid_" .. c.Art, { 0.5, 0.5, 1, 1 }, 3) else nil
+		if not chest then
+			UITheme.icon(hop, c.Icon, { Name = "Icon", ZIndex = 1 })
+		end
+		local lit = {} -- what only a ready chest shows
+		for _, g in { glory or false, beam or false } do
+			if g then
+				table.insert(lit, g)
+			end
+		end
+		for j, p in { { -0.12, 0.15, 0.26 }, { 1.1, 0, 0.2 }, { 1, 0.8, 0.16 } } do
+			local star = picture(hop, "Sparkle" .. j, "vfx_star4", { p[1], p[2], p[3], p[3] }, 4)
 			if star then
 				star.SizeConstraint = Enum.SizeConstraint.RelativeYY
 				Kit.loop(star, 0.7 + j * 0.23, { ImageTransparency = 0.85, Size = UDim2.fromScale(p[3] * 0.4, p[3] * 0.4) }, j * 0.31)
-				sparkles[j] = star
+				table.insert(lit, star)
 			end
 		end
-		local lid = picture(icon, "Glint", "vfx_star4", { c.Glint[1], c.Glint[2], 0, 0 }, z + 3)
-		if lid then
-			lid.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		end
-		-- the bob: up and down with a slow sway; the shadow shrinks and fades as the chest rises
-		Kit.loop(icon, 1.5 + i * 0.15, { Position = UDim2.fromScale(cx, cy - 0.05) })
-		Kit.loop(icon, 2.3 + i * 0.2, { Rotation = c.Tilt + 5 })
-		if shadow then
-			Kit.loop(shadow, 1.5 + i * 0.15, { Size = UDim2.fromScale(bw * 0.62, 0.12), ImageTransparency = 0.65 })
-		end
-		local title = Kit.text(slab, { Name = "Title", Text = c.Text, Rect = { x0 + txw / 2, 0.2, txw, 0.25 }, ZIndex = z, Stroke = 0.13 })
+		local pw, ph, mid = PW * aw, PH * ah, (1 - PY) * ah
+		local title = Kit.text(slab, { Name = "Title", Text = c.Text, Rect = at(-0.25 * pw, mid + 0.25 * ph, 0.47 * pw, 0.44 * ph), ZIndex = z + 1, Stroke = 0.13 })
 		UITheme.gradText(title, "White")
-		local amount = Kit.text(slab, { Name = "Amount", Rect = { x0 + txw / 2, 0.45, txw, 0.23 }, ZIndex = z, Stroke = 0.13 })
-		local btn, holder = Kit.button(slab, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Corner = 0.3, Rect = { x0 + txw / 2, 0.78, txw, 0.32 }, ZIndex = z, OnActivated = function()
+		local amount = Kit.text(slab, { Name = "Amount", Rect = at(-0.25 * pw, mid - 0.25 * ph, 0.47 * pw, 0.44 * ph), ZIndex = z + 1, Stroke = 0.13 })
+		UITheme.gradText(amount, "Gold")
+		local btn, holder = Kit.button(slab, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", TSR = true, Corner = 0.3, Rect = at(0.245 * pw, mid, 0.47 * pw, 0.88 * ph), ZIndex = z + 1, OnActivated = function()
 			Kit.HubAction("ClaimChest", { Chest = c.Key })
 		end })
-		btn.Active = false -- the slab is the tap target
+		btn.Active = false -- the Hit takes the tap; this shows the state (and answers the Studio QAPress seam)
 		UITheme.shine(btn, { Alpha = 0.4, Every = 2.8 + i * 0.5 })
-		local wait = Kit.slab(slab, { Name = "Wait", Rect = { x0 + txw / 2, 0.78, txw, 0.3 }, Pair = Kit.TSR.Well, Foot = false, Light = 0.12, Corner = 0.5, ZIndex = z })
-		local wk = 0.3 * h / (txw * w)
-		UITheme.icon(wait, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(wk * 1.2, 1.2), Position = UDim2.fromScale(wk * 0.55, 0.5), ZIndex = z + 1 })
-		local time = Kit.text(wait, { Name = "Time", Rect = { (1 + wk * 1.1) / 2, 0.5, 0.9 - wk * 1.1, 0.7 }, ZIndex = z + 1, Stroke = 0.12 })
-		local e = { Key = c.Key, Def = EventsConfig.Chests[c.Key], Slab = slab, Amount = amount, Time = time, Value = 0, Hold = 0, Open = nil, Lid = lid, NextGlint = 0, At = UDim2.fromScale(x + (cx - 0.5) * cw, footY + cy * footH) }
-		function e.Set(open)
+		local wait = Kit.slab(slab, { Name = "Wait", Rect = at(0.245 * pw, mid, 0.47 * pw, 0.74 * ph), Pair = Kit.TSR.Well, Foot = false, Light = 0.12, Corner = 0.5, ZIndex = z + 1 })
+		local wk = 0.74 * ph / (0.47 * pw)
+		local beside = 0.9 - wk * 1.1 -- what the icon leaves for the time
+		local roomy = beside * 0.47 * pw > 40 -- px: 23:59:59 in the smallest letters; most phones need the whole pill for it
+		if roomy then
+			UITheme.icon(wait, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(wk * 1.2, 1.2), Position = UDim2.fromScale(wk * 0.55, 0.5), ZIndex = z + 2 })
+		end
+		local time = Kit.text(wait, { Name = "Time", Rect = if roomy then { (1 + wk * 1.1) / 2, 0.5, beside, 0.7 } else { 0.5, 0.5, 0.9, 0.7 }, ZIndex = z + 2, Stroke = 0.12 })
+		local e = { Key = c.Key, Def = EventsConfig.Chests[c.Key], Slab = slab, Shrine = shrine, Amount = amount, Time = time, Value = 0, Hold = 0, Open = nil, NextHop = 0, X = x / W, Y = (foot - stand - 0.55 * ch) / H, Sun = 3.2 * ch }
+		local function look(open)
+			for _, g in lit do
+				g.Visible = open
+			end
+			if pool then
+				pool.Visible = not open
+			end
+			if turn then
+				if open then
+					turn:Play()
+				else
+					turn:Pause()
+				end
+			end
+			for _, g in { chest or false, lid or false } do
+				if g then
+					g.ImageColor3 = if open then C.White else RESTING
+				end
+			end
+			if altar:IsA("ImageLabel") then
+				altar.ImageColor3 = if open then C.White else RESTING_ALTAR
+			end
+		end
+		-- the lid: y (its share of the chest it stands over its place) and tilt
+		local breath = nil
+		local function swing(up, tilt, info)
+			if not lid then
+				return
+			end
+			if breath then
+				breath:Cancel()
+				breath = nil
+			end
+			local to = { Position = UDim2.fromScale(0.5, 0.5 - up), Rotation = tilt }
+			if reduced() then
+				lid.Position, lid.Rotation = to.Position, to.Rotation
+			else
+				TweenService:Create(lid, info, to):Play()
+			end
+		end
+		local function openLid()
+			swing(0.13, -5, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+			task.delay(0.42, function()
+				if e.Open and lid and lid.Parent and not breath then
+					breath = Kit.loop(lid, 0.8, { Position = UDim2.fromScale(0.5, 0.345), Rotation = -7 })
+				end
+			end)
+		end
+		function e.Set(open, paid)
 			if e.Open == open then
 				return
 			end
 			e.Open = open
-			-- cooling: a deep shade of the card's own colour (the glass look's Box is the hourly card's blue)
-			slab:FindFirstChildOfClass("UIGradient").Color = Kit.slabSeq(if open then c.Pair else { UITheme.shade(c.Pair[2], -0.3), UITheme.shade(c.Pair[2], -0.5) }, open)
-			slab.OutlineLight.Transparency = if open then 0.45 else 0.86
 			holder.Visible, wait.Visible = open, not open
-			paint(amount, if open then "White" else "Gold") -- gold text on the gold slab did not read
-			-- a cooling chest rests a little grey, without its light, burst and sparkles
-			for _, fx in { rays, light, lid, sparkles[1], sparkles[2], sparkles[3] } do
-				fx.Visible = open
-			end
-			if icon:IsA("ImageLabel") then
-				icon.ImageColor3 = if open then C.White else hex("#B4BED6")
+			if open then
+				look(true)
+				openLid()
+			elseif paid and not reduced() then -- the lid flies up as the winnings burst out, then falls shut and the chest rests
+				swing(0.26, -13, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
+				task.delay(0.75, function()
+					if not e.Open and slab.Parent then
+						swing(0, 0, TweenInfo.new(0.4, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out))
+						look(false)
+					end
+				end)
+			else
+				look(false)
+				swing(0, 0, TweenInfo.new(0))
 			end
 		end
-		hitOver(slab, { 0.5, 0.5, 1, 1 }, z + 30, function()
+		function e.Hop() -- two hops on the altar, the second lower
+			for j, by in { 0.1, 0.045 } do
+				task.delay((j - 1) * 0.32, function()
+					if e.Open and hop.Parent then
+						hop.Position = UDim2.fromScale(rest[1], rest[2])
+						TweenService:Create(hop, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { Position = UDim2.fromScale(rest[1], rest[2] - by * ch / box) }):Play()
+					end
+				end)
+			end
+		end
+		-- the altar and the chest take the tap, not the corners beside the chest: the day tiles hang there
+		hitOver(slab, { at(0, stand / 2, aw, stand), at(0, stand + 0.5 * ch, cw, ch) }, z + 30, function()
 			if e.Open then
 				Kit.HubAction("ClaimChest", { Chest = c.Key })
-			elseif UITheme.shake then
-				UITheme.shake(slab) -- still cooling
+			elseif UITheme.shake then -- still cooling
+				UITheme.shake(slab)
+				UITheme.shake(shrine)
 			end
-		end)
+		end, shrine)
 		chests[i] = e
 	end
 
@@ -639,8 +685,8 @@ function DailyScreen.Build(body, _args, api)
 						end
 					end)
 				end
-				flash(day.Face, day.Face.ZIndex + 12)
-				Kit.feathers(scene, UDim2.fromScale(day.X, day.Y), LIT, 12)
+				Fx.flash(day.Face, if day.Grand then 0.1 else 0.14, day.Face.ZIndex + 12)
+				burst({ X = day.X, Y = day.Y, Size = day.Sun * 1.6, Bits = WINNINGS, Color = LIT, N = if day.Grand then 24 else 16 })
 				UITheme.countTo(day.Amount, 0, day.Value, 0.7, { Prefix = "+$" })
 				UITheme.pop(day.Amount, 1.5, 0.4)
 				UITheme.pop(streak, 1.25, 0.4)
@@ -659,6 +705,13 @@ function DailyScreen.Build(body, _args, api)
 				day.State7.Time.Text = UITheme.fmtClock(left)
 			end
 		end
+		local today = days[readyDay]
+		if sun then
+			sun.Visible = today ~= nil
+			if today then
+				Kit.place(sun, today.X, today.SunY, today.Sun / W, today.Sun / H)
+			end
+		end
 		for i in trail do
 			lightTrail(i, i <= ticked, first)
 		end
@@ -670,13 +723,14 @@ function DailyScreen.Build(body, _args, api)
 		for _, e in chests do
 			local last = tonumber(claims[e.Key]) or 0
 			local wait = last + e.Def.CooldownSeconds - now
-			local was = e.Open
-			e.Set(wait <= 0 and loaded)
-			if was == true and not e.Open then -- claimed with the window open
+			local open = wait <= 0 and loaded
+			local paid = e.Open == true and not open -- claimed with the window open
+			e.Set(open, paid)
+			if paid then
 				e.Hold = os.clock() + 1.4
-				UITheme.pop(e.Slab, 1.12, 0.4)
-				flash(e.Slab, e.Slab.ZIndex + 8)
-				Kit.feathers(body, e.At, LIT, 10)
+				UITheme.pop(e.Slab, 1.1, 0.4)
+				UITheme.pop(e.Shrine, 1.1, 0.4)
+				burst({ X = e.X, Y = e.Y, Size = e.Sun, Bits = WINNINGS, Color = LIT, N = 20 })
 				UITheme.countTo(e.Amount, 0, e.Value, 0.7, { Prefix = "+$" })
 			end
 			if os.clock() >= e.Hold then
@@ -684,9 +738,9 @@ function DailyScreen.Build(body, _args, api)
 				e.Amount.Text = "+$" .. UITheme.fmtShort(e.Value)
 			end
 			e.Time.Text = if loaded then UITheme.fmtClock(wait) else "..."
-			if e.Open and e.Lid and not reduced() and os.clock() >= e.NextGlint then -- a ready chest's lid glints now and then
-				e.NextGlint = os.clock() + 2.6
-				glint(e.Lid, 0.34)
+			if e.Open and not reduced() and os.clock() >= e.NextHop then
+				e.NextHop = os.clock() + 2.7
+				e.Hop()
 			end
 		end
 		first = false
@@ -694,6 +748,9 @@ function DailyScreen.Build(body, _args, api)
 	Kit.watch(bag, { "DailyStreak", "LastDailyClaimUnix", "IslandChestClaims" }, { "BestZone", "DataLoaded", "PenPerSec" }, tick)
 	tick()
 	if not reduced() then -- the stops land one after another along the trail
+		if sun then
+			UITheme.pop(sun, 0.2, 0.6)
+		end
 		for i, day in days do
 			day.Col.Visible = false
 			task.delay(0.1 + 0.06 * i, function()
