@@ -16,7 +16,13 @@ SHOTS = [float(x) for x in a[3].split(",")] if len(a) > 3 and a[3] else []
 OUT.mkdir(parents=True, exist_ok=True)
 LP = "local p = game:GetService('Players').LocalPlayer "
 M1 = (ROOT / "tools" / "gates" / "m1_start.luau").read_text(encoding="utf-8").replace('local AUTOTEST = "1:Perfect"', f'local AUTOTEST = "{AUTO}"')
+SAVE = '{"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}'
 SCRUB = lambda s: re.sub(r"Players\.[^.\s\"]+\.", "Players.Player1.", s)
+
+
+def seed(value):
+    """ProfileManager's Studio seam TestOldSave: a new player's own first flight would start instead of the AutoTest's"""
+    studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(value) if value else 'nil'}) return 1", "Edit")
 
 
 def client(code):
@@ -24,6 +30,7 @@ def client(code):
 
 
 rep = {"wing": WING, "autotest": AUTO}
+seed(SAVE)
 print("play", studio.call("start_stop_play", {"is_start": True})[-40:])
 try:
     for _ in range(30):
@@ -74,3 +81,4 @@ finally:
         pass
     (OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     print("stop", studio.call("start_stop_play", {"is_start": False})[-40:])
+    seed(None)

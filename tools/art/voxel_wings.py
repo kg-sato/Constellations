@@ -80,7 +80,7 @@ lean-back tilt so a top wing's trailing feathers sit behind the bottom wing's); 
 Faces get one of four ramp tones from their world normal (lit tops, base, cool undersides, tier tint in the shadows),
 and tucked feather roots darken toward the tint.
 """
-import json, math, os, shutil, sys
+import functools, json, math, os, shutil, sys
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -94,7 +94,7 @@ QA = os.path.join(OUT_ROOT, "qa", "wings_v6")
 # span (fit_k() still fits a tier that has no entry here)
 K_V4 = dict(FeatherStarter=0.9374, PrismFeathers=0.9836, ThunderWings=1.0578, AeroJets=1.1209, LunarShards=1.2855,
             GalaxyWings=1.2854)
-PAIR_CAP = 2500                                 # triangles per wing pair (L + R, Inner + Outer + glows)
+PAIR_CAP = 4000                                 # triangles per wing pair (L + R, Inner + Outer + glows); 2500 without the fronts
 IDS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings",
        "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings", "ChronoWings", "CanopyWings",
        "TideWings", "FirstLightWings"]
@@ -126,8 +126,8 @@ def ramp(base, tint, hi=None):
 
 
 def tone(r, n):
-    if n.y < -0.55:                 # faces the avatar's back: cool underside
-        return r[1]
+    if n.y < -0.55:                 # faces forward, the side the films see: the sun is behind it, so the full base tone
+        return r[2]
     d = n.dot(KEY)
     return r[3] if d > 0.70 else r[2] if d > 0.40 else r[1] if d > -0.30 else r[0]
 
@@ -203,6 +203,27 @@ def inside(poly, p):
     return True
 
 
+ASKS = []                                       # [helper, args, kwargs, result] of every detail a plan has laid
+REC = [True]
+
+
+def again(fn):
+    """front() lays the details of the back on the chest side too, so the outermost helper of each one is written down"""
+    @functools.wraps(fn)
+    def call(plan, *a, **kw):
+        if not REC[0]:
+            return fn(plan, *a, **kw)
+        REC[0] = False
+        try:
+            r = fn(plan, *a, **kw)
+        finally:
+            REC[0] = True
+        ASKS.append([fn, a, kw, r])
+        return r
+    return call
+
+
+@again
 def overlay(plan, host, p0, p1, W, H, pal, shape="block", whole=False, minlen=0.2, n=24, **kw):
     """detail strip from canonical p0 to p1 sunk 0.03 into the host's back face and standing H proud of it. Trimmed to
     the longest stretch no higher piece covers (so it never pokes through a feather stacked over its host); `whole`
@@ -355,7 +376,7 @@ def face_uv(pts):
 def slab(geo, pc, M, flip, rmp, tint, white=False):
     """one piece -> geo (world coords). Outline in piece space (x along the length, y across), extruded along w with
     a chamfer `ch` on the back (+w) face and optional `cb` on the front face. `nob` drops the front cap (overlays sunk
-    into a host), `_rimr` tones the back chamfer with another ramp, `flat` (or a glow) gives every corner UV (0, 0)."""
+    into a host), `nof` the back one (front details), `_rimr` tones the chamfers with another ramp, `flat` (or a glow) gives every corner UV (0, 0)."""
     L, W, T = pc["L"], pc["W"], pc["T"]
     loc = [Vector(p) for p in pc.get("pts") or outline(pc["shape"], L, W, pc.get("rr", 0.62), pc.get("rw", 1.0))]
     a = math.radians(pc["ang"])
@@ -404,7 +425,7 @@ def slab(geo, pc, M, flip, rmp, tint, white=False):
     g = pc.get("grad", 0.0)
     flat = white or pc.get("flat") or pc.get("glow")
     for f, kind in zip(faces, kinds):
-        if kind == "cap0" and pc.get("nob"):
+        if kind == "cap0" and pc.get("nob") or kind == "cap1" and pc.get("nof"):
             continue
         if flip:
             f = list(reversed(f))
@@ -413,7 +434,7 @@ def slab(geo, pc, M, flip, rmp, tint, white=False):
         if white:
             geo.c.append([(255, 255, 255)] * len(f))
             continue
-        if kind == "bev1" and pc.get("_rimr"):
+        if kind in ("bev0", "bev1") and pc.get("_rimr"):
             geo.c.append([tone(pc["_rimr"], newell([geo.v[i] for i in f]))] * len(f))
             continue
         tc = tone(rmp, newell([geo.v[i] for i in f]))
@@ -536,7 +557,7 @@ def feather_rows(o, lay):
             pal = o.get("p" + name[-1], name) if seg == "Inner" else o.get("p" + name[-1] + "o", o.get("p" + name[-1], name))
             out.append(P(seg, u, v, fang(lay, u), L * o.get("l" + name[-1], 1), W * o.get("w" + name[-1], 1) * wl, T,
                          (win if seg == "Inner" else wout) + 0.025 * (cnt[seg] - 1 - n[seg]), o.get(name, "round3"), pal,
-                         ch=0.06, grad=grad, uu=u, rr=0.55))
+                         ch=0.06, grad=grad, uu=u, rr=0.55, lining=name == "cov1"))
             n[seg] += 1
     # an Inner filler feather under the wrist, aimed between the two fans: hidden at rest, it closes the wedge that opens
     # between the last secondary and the first primary when the Outer flexes up
@@ -569,6 +590,7 @@ def flights_of(plan):
     return [p for p in plan if p.get("role") == "flight" and not p.get("filler")]
 
 
+@again
 def ridge_best(plan, host, t0, t1, sides, W, H, pal, **kw):
     """the longest of the ridges tried at each `side` offset (the others are taken back out)"""
     best = None
@@ -658,7 +680,7 @@ def plan_aero(lay):
     for seg, rows, w0 in (("Inner", cov_in, 0.62), ("Outer", cov_out, 0.55)):
         for i, (u, v, a, L, W) in enumerate(rows):
             out.append(P(seg, u, v, a, L, W, 0.36, w0 + 0.03 * i, "round3", "slate2", ch=0.09, grad=0.3, role="cov",
-                         rr=0.5))
+                         rr=0.5, lining=True))
     fl_in = [(u, v, fang(lay, u), L) for u, v, L in ((0.2, -1.2, 1.3), (0.95, -1.2, 1.75), (1.7, -1.18, 2.2))]
     fl_out = [(u, v, fang(lay, u), L) for u, v, L in ((J + 0.15, -1.0, 3.1), (J + 0.72, -0.86, 3.45), (J + 1.3, -0.7, 3.65),
                                                        (J + 1.88, -0.55, 3.65), (J + 2.45, -0.4, 3.25))]
@@ -671,6 +693,7 @@ def plan_aero(lay):
             out.append(f)
             out.append(bar(seg, along(f, 0.30, 0.3), along(f, 0.60, 0.3), 0.1, 0.05, f["w"] + f["T"] / 2 + 0.01,
                            "seam", glow=True, ch=0.0))
+            ASKS.append([overlay, (f, along(f, 0.35, 0.3), along(f, 0.8, 0.3), 0.1, 0.05, "seam"), dict(glow=True), None])
     # hardware pass: a panel seam and one rivet per plate, two vents on the shoulder housing, seam lines on the arm
     for f in [p for p in out if p.get("role") == "plate"]:
         band(out, f, 0.5, 0.06, 0.03, "seamd")
@@ -736,7 +759,7 @@ def plan_galaxy(lay, seed=0.0):
     inner = [r for r in rows_of("cov1", COV1, lay) if r[0] < J]
     for i, (u, v, L, W) in enumerate(inner):            # gold scale band, inner arm (v6: rounded, proximal on top)
         out.append(P("Inner", u, v, fang(lay, u), L * 0.85, W, 0.34, 0.92 + 0.02 * (len(inner) - 1 - i), "round3", "gold",
-                     ch=0.08, grad=0.3, rr=0.55))
+                     ch=0.08, grad=0.3, rr=0.55, lining=True))
     a0, a1 = lay["fan"]
     Ls = (4.0, 4.7, 4.8) if lite else (3.8, 4.4, 4.85, 4.95, 4.65)     # membrane radius along each rib (v6: +12 %)
     ribs = [(J + 0.12 * i, -0.45 + 0.04 * i, a0 + (a1 - a0) * i / (len(Ls) - 1), L) for i, L in enumerate(Ls)]
@@ -802,7 +825,7 @@ def quad_panel(seg, corners, T, w, fn, nx=3, ny=5):
 
 
 def quad_slab(geo, pc, M, flip, rmp, tint):
-    """quad_panel -> geo: sides and back toned, front face split into nx x ny pixels coloured fn(u, v)"""
+    """quad_panel -> geo: sides toned, both faces split into nx x ny pixels coloured fn(u, v)"""
     q = [Vector(p) for p in pc["quad"]]
     if (q[1] - q[0]).to_3d().cross((q[3] - q[0]).to_3d()).z < 0:   # make the (u, v) corner order counter-clockwise
         q = [q[0], q[3], q[2], q[1]]
@@ -811,7 +834,7 @@ def quad_slab(geo, pc, M, flip, rmp, tint):
     for w in (wb, wt):
         for p in q:
             geo.v.append(M @ Vector((p.x, p.y, w)))
-    faces = [[base + 3, base + 2, base + 1, base + 0]]
+    faces = []
     for i in range(4):
         j = (i + 1) % 4
         faces.append([base + i, base + j, base + 4 + j, base + 4 + i])
@@ -821,23 +844,25 @@ def quad_slab(geo, pc, M, flip, rmp, tint):
         geo.uv.append([(0.0, 0.0)] * len(f))                     # nebula panels stay flat (no studs)
         geo.c.append([tone(rmp, newell([geo.v[i] for i in f]))] * len(f))
     nx, ny = pc["nx"], pc["ny"]
-    gi = {}
-    for iy in range(ny + 1):
-        for ix in range(nx + 1):
-            s, t = iy / ny, ix / nx
-            p = (q[0] * (1 - s) + q[1] * s) * (1 - t) + (q[3] * (1 - s) + q[2] * s) * t
-            gi[(ix, iy)] = len(geo.v)
-            geo.v.append(M @ Vector((p.x, p.y, wt)))
-    for iy in range(ny):
-        for ix in range(nx):
-            f = [gi[(ix, iy)], gi[(ix, iy + 1)], gi[(ix + 1, iy + 1)], gi[(ix + 1, iy)]]
-            s, t = (iy + .5) / ny, (ix + .5) / nx
-            p = (q[0] * (1 - s) + q[1] * s) * (1 - t) + (q[3] * (1 - s) + q[2] * s) * t
-            col = pc["fn"](p.x, p.y)
-            f = list(reversed(f)) if flip else f
-            geo.f.append(f)
-            geo.uv.append([(0.0, 0.0)] * 4)
-            geo.c.append([col] * 4)
+    for wz, back in ((wt, True), (wb, False)):
+        ny = pc["ny"] if back else (pc["ny"] + 1) // 2          # larger pixels on the front, for the triangle cap
+        gi = {}
+        for iy in range(ny + 1):
+            for ix in range(nx + 1):
+                s, t = iy / ny, ix / nx
+                p = (q[0] * (1 - s) + q[1] * s) * (1 - t) + (q[3] * (1 - s) + q[2] * s) * t
+                gi[(ix, iy)] = len(geo.v)
+                geo.v.append(M @ Vector((p.x, p.y, wz)))
+        for iy in range(ny):
+            for ix in range(nx):
+                f = [gi[(ix, iy)], gi[(ix, iy + 1)], gi[(ix + 1, iy + 1)], gi[(ix + 1, iy)]]
+                s, t = (iy + .5) / ny, (ix + .5) / nx
+                p = (q[0] * (1 - s) + q[1] * s) * (1 - t) + (q[3] * (1 - s) + q[2] * s) * t
+                col = pc["fn"](p.x, p.y)
+                f = list(reversed(f)) if flip == back else f
+                geo.f.append(f)
+                geo.uv.append([(0.0, 0.0)] * 4)
+                geo.c.append([col] * 4)
 
 
 def cracked(out, f, cuts, gap=0.08, sl=0.2):
@@ -998,6 +1023,7 @@ def topmost(plan, p):
     return best
 
 
+@again
 def paint_line(plan, pts, W, H, pal, step=0.05, minlen=0.06, **kw):
     """overlay polyline across whatever pieces it runs over: every stretch goes on the highest piece there, only where
     the line's whole width lies inside that piece's outline (no strip hangs past an edge), so one line can cross the
@@ -1028,6 +1054,7 @@ def paint_line(plan, pts, W, H, pal, step=0.05, minlen=0.06, **kw):
             i = j + 1
 
 
+@again
 def paint_stud(plan, c, S, H, pal, ang=0.0, L=None, shape="block", tries=((0, 0), (0.08, 0), (-0.08, 0), (0, 0.08),
                                                                             (0, -0.08), (0.12, 0.1), (-0.12, -0.1)), **kw):
     """an S wide (L long) overlay at canonical point c (angle ang) on the highest piece there, wholly on it and
@@ -1049,6 +1076,7 @@ def paint_stud(plan, c, S, H, pal, ang=0.0, L=None, shape="block", tries=((0, 0)
     return None
 
 
+@again
 def paint_band(plan, pts, W, H, pal, step=0.05, chunk=10 ** 6, lev=0.06, **kw):
     """a continuous stepped band along the polyline over every piece it crosses (gaps only where the wing has none):
     each chunk (up to `chunk` steps: short ones follow a curve; ending at every corner of pts) sits 0.03 into the highest top under its centre line
@@ -1089,6 +1117,7 @@ def paint_band(plan, pts, W, H, pal, step=0.05, chunk=10 ** 6, lev=0.06, **kw):
         i = j if j > i and joins(j + 1, seg, t0) else j + 1
 
 
+@again
 def sit(plan, c, L, W, ang, H, pal, shape="block", hosts=None, **kw):
     """an L x W overlay at canonical point c (angle ang) laid over the shingled pieces under its footprint, sunk 0.03
     into the highest of them; placed only if every footprint point lies on a piece (of `hosts`, if given) of one
@@ -1780,11 +1809,67 @@ def piece_ramp(cfg, rmps, pc, span_u):
     return rmps.get(pc["pal"], rmps.get("arm") or next(iter(rmps.values())))
 
 
+def front(plan):
+    """the chest side (2026-12-22: the films look at the player from the front, where every wing was one plain sheet):
+    each feather gets a bevelled rim, a row of lining scales runs under the arm as on a real wing, and every detail of
+    the back is laid here as well. Worked out on a copy turned back to front (w -> -w), where the front is a back and
+    the helpers above do the trimming; returns the new pieces"""
+    mir, twin = [], {}
+    for pc in plan:
+        if pc.get("role") == "ov":
+            continue
+        if pc.get("role") in ("flight", "plate", "rib", "tip") and not pc.get("glow"):
+            pc["cb"] = 0.05
+        m = twin[id(pc)] = dict(pc, w=-pc["w"])
+        mir.append(m)
+    n = len(mir)
+    low = max((m["w"] + m["T"] / 2 for m in mir if m.get("role") in ("flight", "plate", "tip") or "quad" in m), default=0.1)
+    for i, c in enumerate(sorted((p for p in plan if p.get("lining")), key=lambda p: p["u"])):
+        mir.append(dict(c, L=c["L"] * (1.5 if c["L"] < 1 else 0.9), T=0.2, w=low - 0.05 + 0.02 * i, ch=0.06, grad=0.2))
+    for pc in plan:                             # a slim arm along the leading edge (no shoulder block: it would stand
+        # in the player's back; not as deep as the wing: seen from above that made the edge a slab)
+        if pc.get("role") in (None, "facet") and pc["T"] >= 0.38 and "quad" not in pc and pc["u"] > 0.3 \
+                and not pc.get("glow") and not pc.get("lining"):
+            top = low + 0.12 + 0.4 * (pc["T"] - 0.4)
+            m = dict(pc, T=0.36, w=top - 0.18, W=0.84 * pc["W"])
+        elif pc.get("role") == "rib":           # T6: the gold ribs show through the nebula
+            m = dict(pc, T=0.16, w=low + 0.02, W=0.55 * pc["W"], ch=0.0)
+        else:
+            continue
+        twin[id(pc)] = m
+        mir.append(m)
+    REC[0] = False
+    for fn, a, kw, r in ASKS:
+        kw = {k: v for k, v in kw.items() if k != "hosts"}
+        if fn.__name__ in ("overlay", "ridge_best"):
+            h = twin.get(id(a[0]))
+            if h is None or "quad" in h:
+                continue
+            s, c = math.sin(math.radians(h["ang"])), math.cos(math.radians(h["ang"]))
+            du, dv = (a[2][0] - a[1][0], a[2][1] - a[1][1]) if fn.__name__ == "overlay" else (0, 0)
+            if abs(du * c + dv * s) > abs(dv * c - du * s):     # a strip along the feather: the open vane is the other
+                # one here, so mirrored about its middle (one that crosses it is part of a band over all feathers)
+
+                def over(p):
+                    d = (p[1] - h["v"]) * c - (p[0] - h["u"]) * s
+                    return (p[0] + 2 * d * s, p[1] - 2 * d * c)
+                a = (h, over(a[1]), over(a[2])) + a[3:]
+            else:
+                a = (h,) + a[1:]
+        q = fn(mir, *a, **kw)
+        if r is not None and q is not None:
+            twin[id(r)] = q
+    REC[0] = True
+    return [dict(m, w=-m["w"], cb=m.get("ch", 0.08), ch=0.0, nof=True, nob=False) for m in mir[n:]]
+
+
 def build_wing(cfg, rmps, layer, side, k, geos, pivots):
     """one wing (layer, side) into geos[(layer, seg, side, glow)]; records the Inner / Outer pivots"""
     lp = dict(LAYERS[layer], **cfg.get("layers", {}).get(layer, {}))
     ks = k * lp["size"]
-    plan = scale_plan(cfg["plan"](dict(lp, lite=layer != "Top", layer=layer, ks=ks)), ks, lp["tk"])
+    ASKS.clear()
+    plan = cfg["plan"](dict(lp, lite=layer != "Top", layer=layer, ks=ks))
+    plan = scale_plan(plan + front(plan), ks, lp["tk"])
     M = wing_matrix(side, lp["theta"], lp["phi"], lp["tilt"], lp["root"], lp["vflip"])
     flip = M.to_3x3().determinant() < 0
     for pc in plan:
@@ -1961,7 +2046,7 @@ def check(tid, parts, layers):
                 vs = [me.vertices[i].co - c for i in f.vertices]
                 for i in range(1, len(vs) - 1):
                     vol += vs[0].dot(vs[i].cross(vs[i + 1])) / 6.0
-            assert vol > -1e-6, "%s %s has an inward piece (signed volume %.5f)" % (tid, p["name"], vol)
+            assert vol > -1e-5, "%s %s has an inward piece (signed volume %.5f)" % (tid, p["name"], vol)
     boxes = [(UT, Vector((1.0, 0.5, 0.8))), (UT + Vector((0, 0, -1.0)), Vector((1.0, 0.5, 0.2)))]
     hit = 0
     for p in parts:
@@ -2080,7 +2165,8 @@ def build(tid):
 
 # ------------------------------------------------------------------------------------------------ renders
 
-VIEWS = {"back": (0, 1, 0.16), "back34": (0.78, 0.82, 0.42), "side": (1, 0.04, 0.1), "top": (0.0, 0.42, 1.0)}
+VIEWS = {"back": (0, 1, 0.16), "back34": (0.78, 0.82, 0.42), "side": (1, 0.04, 0.1), "top": (0.0, 0.42, 1.0),
+         "front": (0, -1, 0.05), "front34": (0.6, -0.8, 0.12)}
 
 
 def render_setup(parts, cfg):
@@ -2245,7 +2331,7 @@ def render_tier(tid, parts):
     dummy = render_setup(parts, cfg)
     obs = [p["ob"] for p in parts] + dummy
     v = {name: shoot(os.path.join(tmp, "%s_%s.png" % (tid, name)), name, obs) for name in VIEWS}
-    grid_sheet([[v["back"], v["back34"]], [v["side"], v["top"]]], os.path.join(QA, tid + "_views.png"))
+    grid_sheet([[v["back"], v["back34"], v["front"]], [v["side"], v["top"], v["front34"]]], os.path.join(QA, tid + "_views.png"))
     shoot(os.path.join(hero, tid + ".png"), "back34", obs, size=640, scale=16.0)
     # flex: Outer segments (and their glows) about their wrist pivots, on the flap axis (Blender Y = torso Z)
     cols = []

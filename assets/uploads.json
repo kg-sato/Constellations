@@ -7843,5 +7843,153 @@
   "assetId": "112287311752109",
   "name": "Constellation_RevealWorld_Storm",
   "time": "2026-12-22 03:38"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\TierBits.glb",
+  "type": "Model",
+  "assetId": "105686665240679",
+  "name": "Constellation_RevealWorld_TierBits",
+  "time": "2026-12-22 03:42"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Bk.png (tools/event_sky.py Morning, the Common pet reveal's sky)",
+  "type": "Image",
+  "assetId": "82390921249877",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Dn.png (tools/event_sky.py Morning, the Common pet reveal's sky)",
+  "type": "Image",
+  "assetId": "75632796905325",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Ft.png (tools/event_sky.py Morning, the Common pet reveal's sky)",
+  "type": "Image",
+  "assetId": "83944755016013",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Lf.png (tools/event_sky.py Morning, the Common pet reveal's sky)",
+  "type": "Image",
+  "assetId": "138493095470287",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Rt.png (tools/event_sky.py Morning, the Common pet reveal's sky)",
+  "type": "Image",
+  "assetId": "74412925299185",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Up.png (tools/event_sky.py Morning, the Common pet reveal's sky)",
+  "type": "Image",
+  "assetId": "132917444401177",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "120485316736757",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-22 04:06"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetHall.glb",
+  "type": "Model",
+  "assetId": "105319203116913",
+  "name": "Constellation_FilmSet_Hall",
+  "time": "2026-12-22 04:06"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "102631163236632",
+  "name": "Constellation_VoxelWing_FeatherStarter",
+  "time": "2026-12-22 04:29"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "103167571420306",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-22 04:29"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "131199775759972",
+  "name": "Constellation_VoxelWing_ThunderWings",
+  "time": "2026-12-22 04:29"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\AeroJets.glb",
+  "type": "Model",
+  "assetId": "71680178941283",
+  "name": "Constellation_VoxelWing_AeroJets",
+  "time": "2026-12-22 04:29"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "127262970045746",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-22 04:29"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "120968701235867",
+  "name": "Constellation_VoxelWing_GalaxyWings",
+  "time": "2026-12-22 04:29"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\MagmaWings.glb",
+  "type": "Model",
+  "assetId": "72724387961531",
+  "name": "Constellation_VoxelWing_MagmaWings",
+  "time": "2026-12-22 04:29"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\SaturnWings.glb",
+  "type": "Model",
+  "assetId": "71665996830203",
+  "name": "Constellation_VoxelWing_SaturnWings",
+  "time": "2026-12-22 04:30"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\CyberWings.glb",
+  "type": "Model",
+  "assetId": "119610496942971",
+  "name": "Constellation_VoxelWing_CyberWings",
+  "time": "2026-12-22 04:30"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\HorizonWings.glb",
+  "type": "Model",
+  "assetId": "89969268960523",
+  "name": "Constellation_VoxelWing_HorizonWings",
+  "time": "2026-12-22 04:30"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\OlympianWings.glb",
+  "type": "Model",
+  "assetId": "108432310624640",
+  "name": "Constellation_VoxelWing_OlympianWings",
+  "time": "2026-12-22 04:30"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\AstralWings.glb",
+  "type": "Model",
+  "assetId": "95027887510322",
+  "name": "Constellation_VoxelWing_AstralWings",
+  "time": "2026-12-22 04:30"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetTree.glb",
+  "type": "Model",
+  "assetId": "85697798669946",
+  "name": "Constellation_FilmSet_Tree",
+  "time": "2026-12-22 04:36"
  }
 ]

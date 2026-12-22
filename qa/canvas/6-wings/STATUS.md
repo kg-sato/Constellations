@@ -4,3 +4,4 @@ One line per ask: `- [ ] ask — status — next step`. Status is asked, in prog
 
 - [ ] Wing upgrade cutscene "really bad": remade as Wing Forge — review — Owner: watch v4-wing-forge
 - [ ] Needs edit: v2 · Drag strip (v2-wings-strip.json): Mobile UI is way too cramped and doesnt look nice — review — Owner: check v3-wings-phone-sideways
+- [ ] "No stale solids", for the wings too: their fronts were one plain sheet, and the new films look at them from there — review — Owner: check v5-wing-fronts
