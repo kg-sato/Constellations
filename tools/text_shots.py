@@ -70,7 +70,7 @@ def fly(dev):  # one event breaking out over a flight, filmed from 1 s before it
     n = os.environ.get("EVENTS", "Storm").split(",")[0]
     fl.wing(5)
     studio.run(fl.M1, "Server")
-    studio.run(LP + "local t = os.clock() while p:GetAttribute('ActiveState') ~= 'Flying' and os.clock() - t < 30 do task.wait(0.05) end return 1", "Client")
+    studio.run(LP + "local t = os.clock() while (p:GetAttribute('ActiveState') ~= 'Flying' or p:GetAttribute('FilmName') or p:GetAttribute('FilmShot')) and os.clock() - t < 45 do task.wait(0.05) end return 1", "Client")
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     print(dev, "fly", world(f"'{n}'"), flush=True)
     time.sleep(11)
