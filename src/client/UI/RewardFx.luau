@@ -237,4 +237,22 @@ function RewardFx.layer(parent, corner, z)
 	end
 end
 
+-- the pictures of both windows are fetched once the first screen has settled (asked with a label: an id alone answers Failure)
+-- and stay in memory, a label each, a dot that is all but clear: else they come 0.3 s after their window
+task.delay(12, function()
+	local keep = Instance.new("ScreenGui")
+	keep.Name, keep.ResetOnSpawn = "RewardKeep", false
+	keep.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	for name in UITheme.AssetIds do
+		if string.find(name, "^rew_") or string.find(name, "^icon_cash") or name == "icon_timer" or name == "icon_streak" or name == "icon_lock" then
+			local im = Instance.new("ImageLabel")
+			im.Image = UITheme.image(name) or ""
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync({ im })
+			end)
+			im.Size, im.ImageTransparency, im.BackgroundTransparency, im.Parent = UDim2.fromScale(0.002, 0.002), 0.98, 1, keep
+		end
+	end
+end)
+
 return RewardFx

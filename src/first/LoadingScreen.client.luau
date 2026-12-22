@@ -709,7 +709,9 @@ waitUntil(function(): boolean
 end, HARD_TIMEOUT)
 target = 0.7
 
--- the hub's assets: the HubIsland model (what has streamed in) and every UI icon
+-- the hub's assets: the HubIsland model (what has streamed in) and the pictures of the first screen, by the first word of
+-- their name. The windows, cards and films fetch their own paintings: with them it was 57 MB for every player (2026-12-22)
+local FIRST: { [string]: boolean } = { icon = true, letter = true, ui = true, vfx = true, gloss = true, stud = true, stripes = true }
 local list: { any } = {}
 local hub = workspace:FindFirstChild("HubIsland")
 if hub then
@@ -721,9 +723,11 @@ local idsModule = uiFolder and uiFolder:FindFirstChild("UIAssetIds")
 if idsModule and idsModule:IsA("ModuleScript") then
 	local ok, ids = pcall(require :: any, idsModule)
 	if ok and type(ids) == "table" then
-		for _, v in ids do
-			if type(v) == "string" and string.find(v, "rbxassetid://", 1, true) then
-				table.insert(list, v)
+		for name, v in ids do
+			if type(v) == "string" and FIRST[string.match(name, "^%a+") or ""] and string.find(v, "rbxassetid://", 1, true) then
+				local im = Instance.new("ImageLabel") -- asked with a label: an id alone answers Failure
+				im.Image = v
+				table.insert(list, im)
 			end
 		end
 	end
