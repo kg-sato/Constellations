@@ -182,7 +182,7 @@ SKIES = {  # one 256 px cell per tier, soft on purpose: everything sharp is a la
     "sky_uncommon": dict(top=(14, 96, 62), mid=(58, 172, 74), low=(190, 240, 112), seed=2, cloud=((150, 226, 112), (18, 104, 60)), amt=.55, scale=(4, 5), glow=(.62, .30, .5, (240, 255, 160), .8)),
     "sky_rare": dict(top=(20, 58, 140), mid=(44, 118, 214), low=(120, 198, 250), seed=3, cloud=((120, 178, 240), (22, 56, 132)), amt=.75, scale=(2, 5), glow=(.5, .62, .5, (190, 236, 255), .55)),
     "sky_epic": dict(top=(16, 4, 40), mid=(48, 16, 100), low=(104, 46, 176), seed=4, cloud=((124, 66, 196), (14, 4, 36)), amt=.85, scale=(2, 6), dark=.35),
-    "sky_legendary": dict(top=(214, 122, 14), mid=(250, 186, 50), low=(255, 236, 158), seed=5, cloud=((255, 246, 196), (222, 128, 26)), amt=.55, scale=(2, 5), glow=(.5, .42, .5, (255, 250, 208), .95)),
+    "sky_legendary": dict(top=(204, 96, 2), mid=(250, 164, 18), low=(255, 218, 104), seed=5, cloud=((255, 236, 150), (212, 104, 8)), amt=.6, scale=(2, 5), glow=(.5, .42, .42, (255, 240, 150), .62)),
     "sky_mythic": dict(top=(32, 2, 22), mid=(112, 10, 52), low=(214, 40, 60), seed=6, cloud=((226, 52, 84), (30, 2, 22)), amt=.8, scale=(2, 6), dark=.25),
     "sky_sacred": dict(top=(196, 158, 96), mid=(244, 222, 168), low=(255, 250, 230), seed=7, cloud=((255, 255, 250), (206, 168, 108)), amt=.6, scale=(2, 4), glow=(.5, .36, .5, (255, 255, 244), .95)),
     "sky_divine": dict(top=(70, 8, 8), mid=(168, 42, 8), low=(250, 150, 36), seed=8, cloud=((232, 110, 30), (84, 12, 6)), amt=.8, scale=(2, 7), glow=(.5, .9, .7, (255, 236, 140), .8)),
@@ -192,10 +192,13 @@ SKIES = {  # one 256 px cell per tier, soft on purpose: everything sharp is a la
     "sky_supreme": dict(top=(236, 226, 255), mid=(255, 246, 255), low=(214, 236, 255), seed=12, cloud=((255, 255, 255), (206, 198, 244)), amt=.55, scale=(3, 3)),
     "sky_secret": dict(top=(2, 5, 10), mid=(3, 22, 28), low=(0, 58, 60), seed=13, cloud=((10, 92, 92), (1, 6, 12)), amt=.75, scale=(2, 4), dark=.45),
 }
+MORE = {  # Common's own, in a sheet it loads anyway: UI/PopScene multiplies sky_common with a reward's colour, so that one stays pale
+    "sky_breeze": dict(top=(58, 132, 226), mid=(118, 190, 248), low=(226, 244, 255), seed=1, cloud=((255, 255, 255), (108, 166, 232)), amt=.55, scale=(2, 6), glow=(.74, .66, .42, (255, 246, 216), .5)),
+}
 
 
 def skies():
-    for name, kw in SKIES.items():
+    for name, kw in {**SKIES, **MORE}.items():
         a = sky_cell(**kw)
         if name == "sky_supreme":  # mother of pearl: soft bands of every colour over white
             x, y = grid(512)
@@ -494,8 +497,10 @@ def specks():
     save("glint", flat((n, n), (255, 255, 255), np.clip(g, 0, 1) * ss(1, .9, r)))
     m = ss(.62, .56, r) * (.38 + .5 * ss(.2, .58, r)) + .35 * np.exp(-((r - .58) / .10) ** 2) * (r > .56)
     save("mote", flat((n, n), (255, 255, 255), np.clip(m, 0, 1)))
-    e = ramp(np.clip(1.15 - r / .55, 0, 1), [(0, (255, 60, 20, 0)), (.3, (255, 96, 40, 190)), (.62, (255, 190, 90, 255)), (1, (255, 255, 226, 255))])
-    save("ember", e)
+    chip = np.max([u * math.cos(a) + v * math.sin(a) - d for a, d in ((.4, .34), (1.5, .27), (2.7, .40), (4.0, .28), (5.2, .42))], 0)  # a burning chip with five edges in its own glow
+    e = ramp(np.clip(1 - r / .62, 0, 1), [(0, (255, 96, 10)), (.45, (255, 186, 56)), (1, (255, 255, 226))])
+    e[..., 3] = ss(.02, -.05, chip)
+    save("ember", over(flat((n, n), (255, 128, 30), .62 * np.exp(-(r / .46) ** 2) * ss(1, .8, r)), e))
     save("glow", flat((n, n), (255, 255, 255), np.clip(np.exp(-(r / .42) ** 2) - .004, 0, 1) * ss(1, .85, r)))
 
 

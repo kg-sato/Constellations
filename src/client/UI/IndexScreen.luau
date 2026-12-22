@@ -18,6 +18,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 -- Day 21 (qa/canvas/15-pet-animations): a found pet's tile comes alive under the pointer and in turn (PetVisualController)
 local function petLife(fn, ...)
@@ -153,6 +154,7 @@ function IndexScreen.Build(body, args, api)
 	-- What is in a section is made when the list comes near it (2026-12-22). All twelve at once were 5,800 gui pieces, and
 	-- each frame of the window's opening laid them out again: 60 ms a time, 7 frames a second for over a second.
 	local left = {} -- what is still to make: { At = its middle down the list, Half = half its height, Run }
+	local wake = os.clock() + 0.7 -- the window has settled by then: the tiles' worlds (TierScene) cost its opening nothing
 	local dress, paint -- assigned below
 	local function build(s)
 		if s.Built then
@@ -198,16 +200,14 @@ function IndexScreen.Build(body, args, api)
 			cell.ZIndex = zi
 			Kit.place(cell, x0 + (col + 0.5) * cw, 0.03 + (line + 0.5) * cellH, cw * 0.94, cellH * 0.94)
 			cell.Parent = sec
-			-- Day 24: the Pets screen's TSR tile (Kit.tsrTile); its rays stay inside the face's shorter side, so they never
-			-- cross its round corners (a list cannot clip them)
-			-- Day 25 v4 (owner, 2026-12-19: "Make those background effects for high rarity pets in the pets menu aswell as
-			-- index"): Legendary and up stand in the rarity halo (Kit.halo), found or not (a silhouette in a gold halo is a
-			-- pet worth flying for)
-			local tt = Kit.tsrTile(cell, def.Rarity, { Corner = 0.1, Bezel = 0.05, RaysBy = if cw * rowW < cellH * secPx then "X" else nil, Halo = { Position = UDim2.fromScale(0.5, 0.52) } })
+			-- Day 24: the Pets screen's TSR tile (Kit.tsrTile). Day 27: every rarity's own moving world (TierScene) fills it in
+			-- place of the rays and the halo, found or not (a silhouette in a world of its own is a pet worth flying for)
+			local tt = Kit.tsrTile(cell, def.Rarity, { Corner = 0.1, Bezel = 0.05, Bare = true })
+			TierScene.Mount(tt.Face, def.Rarity, { Species = def.Id, Front = cell, FrontZIndex = zi + 4, Corner = 0.056, Edge = tt.Rim, Focus = Vector2.new(0.5, 0.52), After = wake })
 			tiles[def.Id] = {
 				Cell = cell, Def = def, Stroke = tt.Edge, Light = tt.Light, Edge = tt.Tone.Edge, State = nil,
-				Name = Kit.text(cell, { Name = "Name", Rect = { 0.5, 0.12, 0.96, 0.2 }, ZIndex = zi + 4, Stroke = 0.13 }),
-				Odds = Kit.text(cell, { Name = "Odds", Rect = { 0.5, 0.89, 0.96, 0.18 }, ZIndex = zi + 4, Stroke = 0.13 }),
+				Name = Kit.text(cell, { Name = "Name", Rect = { 0.5, 0.12, 0.96, 0.2 }, ZIndex = zi + 5, Stroke = 0.13 }), -- over the world's front layers
+				Odds = Kit.text(cell, { Name = "Odds", Rect = { 0.5, 0.89, 0.96, 0.18 }, ZIndex = zi + 5, Stroke = 0.13 }),
 			}
 			cell.Activated:Connect(function()
 				Kit.Sfx("UIClick")
@@ -267,7 +267,8 @@ function IndexScreen.Build(body, args, api)
 		if old then
 			old:Destroy()
 		end
-		local vf = Kit.viewport(t.Cell, "View", { 0.5, 0.52, 0.94, 0.8 }, t.Cell.ZIndex + 3)
+		local pop = TierScene.Pop(t.Def.Rarity)
+		local vf = Kit.viewport(t.Cell, "View", { 0.5, 0.52, 0.94 * pop, 0.8 * pop }, t.Cell.ZIndex + 3)
 		Kit.petPicture(vf, t.Def.Id, "Normal", "None", not found)
 		Kit.popOut(vf, { Grow = 0.03, Shadow = 0.3 }) -- Day 25: TSR-05's ink outline round every pet
 		if found then
@@ -322,18 +323,15 @@ function IndexScreen.Build(body, args, api)
 	-- UI-08's right box: the picture at its top (the slow rays behind the pet) and the words under it.
 	-- Day 25 v4 (owner, 2026-12-19: "Make the Index view card on the right side 3d like our pets menu"): the box is the
 	-- Pets screen's stat card (Kit.card3D: one turned slab with a thick side and a contact shadow, lit from the top left)
-	-- as wide as the column, its face in the rarity's colours like the Pets card, the pet standing out of it over the rays
-	-- (or its rarity halo, Legendary and up), the name and the rarity pill straight on the face and the odds in a row of
-	-- the rarity's deep shade
+	-- as wide as the column, its face the rarity's world like the Pets card (TierScene), the pet standing out of it, the
+	-- name and the rarity pill straight on the face and the odds in a row of the rarity's deep shade
 	local card = Kit.card3D(body, { Name = "Detail", Rect = { rx, cardH / 2, rw, cardH }, Aspect = math.clamp(rw * d.W / (cardH * d.H), 0.55, 1.2), ZIndex = body.ZIndex + 1 })
 	local NAVY = Kit.slabSeq(Kit.TSR.Box, false)
 	card.Paint(NAVY, UITheme.Look.Wall)
 	local detail = card.Face
-	local lightAt = UDim2.fromScale(0.5, 0.31)
-	local dRays = UITheme.rays(detail, { Alpha = 0.22, Size = 0.66, Position = lightAt, Spin = 40, ZIndex = 1 })
-	local dGlow = UITheme.glow(detail, lightAt, UDim2.fromScale(0.62, 0.62), nil, 0.3, 1)
-	local dHalo = Kit.halo(detail, nil, { Position = lightAt, Size = 0.64, ZIndex = 1, Light = 0.35 })
 	local dz = 4
+	TierScene.Card(card.Fill)
+	local world = TierScene.Mount(card.Fill, nil, { Group = true, Corner = 0.05, Focus = Vector2.new(0.5, 0.31), Front = detail, FrontZIndex = dz - 1 })
 	local dName = Kit.text(detail, { Name = "PetName", Rect = { 0.5, 0.635, 0.92, 0.1 }, ZIndex = dz, Stroke = 0.11 })
 	local dRarity = Kit.tsrPill(detail, { Name = "Rarity", Kind = "Slate", Text = "", Size = UDim2.fromScale(0.5, 0.068), Position = UDim2.fromScale(0.5, 0.722), ZIndex = dz })
 	local dBox = card.Row("Info", 0.865, 0.19, 0.9)
@@ -396,10 +394,10 @@ function IndexScreen.Build(body, args, api)
 			card.Paint(tone.Card, tone.Edge)
 			dBox.BackgroundColor3 = tone.Deep
 			Kit.tsrPillPaint(dRarity, nil, UITheme.readable(tone.Hue))
-			local haloOn = dHalo.Set(def.Rarity)
-			dRays.Visible, dGlow.Visible = not haloOn, not haloOn
+			world.Set(def.Rarity, def.Id)
 			card.Sheen()
-			local vf = Kit.viewport(detail, "View", { 0.5, 0.31, 1.14, 0.62 }, dz - 1)
+			local pop = TierScene.Pop(def.Rarity)
+			local vf = Kit.viewport(detail, "View", { 0.5, 0.31, 1.14 * pop, 0.62 * pop }, dz - 2)
 			if found then
 				stopPreview = Kit.petPreview(vf, def.Id, "Normal", "None")
 			else

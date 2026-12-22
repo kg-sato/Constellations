@@ -34,6 +34,9 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local TierScene = require(script.Parent:WaitForChild("TierScene"))
+local TierMoments = require(script.Parent:WaitForChild("TierMoments"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 -- Day 21 (qa/canvas/15-pet-animations): tells PetVisualController's live pets what the player does (tile hover and press,
 -- Place in Pen, Lock, the Delete button hovered)
 local function petLife(fn, ...)
@@ -55,8 +58,8 @@ PetsScreen.Window = { Look = "TSR", Size = { 0.54, 0.7 }, Side = { Aspect = Kit.
 
 local C = UITheme.Colors
 local MAX_BATCH = 32
-local PICTURES_PER_FRAME = 10
-local TILES_PER_FRAME = 8 -- a full 50-pet bag built in one frame was a 60 ms hitch on open (tools/fullbag_probe.py)
+local FILL = 0.004 -- s of tile building a frame: a bag of 60 pets built at once stood still for 1.6 s on open
+local STEP = 0.035 -- s between two tiles as the window opens: each rises into its place as it is made
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
 
 -- Day 20: a pet's number is the money it earns a second in the pen (the index bonus in; the Income ladder and the 2x
@@ -74,11 +77,49 @@ local function fx(d, u) -- height units -> width fraction of the body
 	return u / d.A
 end
 
+-- a tile's parts that only some pets need, each made the first time it is wanted: with all of them a tile was 250
+-- instances and 15 ms of a PC's time (measured 2026-12-22). part() shows or hides one and returns it once it exists
+local PART = {
+	Lock = function(t, z)
+		return UITheme.icon(t.Inner, "icon_lock", { Name = "Lock", ZIndex = z })
+	end,
+	Mut = function(t, z) -- Day 20: the size word under the picture; the modifier is the border's colour
+		return Kit.textStyle(Kit.text(t.Inner, { Name = "Size", Text = "", Color = C.Gold, Rect = { 0.5, 0.66, 0.9, 0.13 }, ZIndex = z, Stroke = 0.14 }), "Gold")
+	end,
+	PetName = function(t, z) -- Day 20 (TSR-05): a hero tile (a pen pet, two cells wide) also names the pet and its odds at the top
+		return Kit.textStyle(Kit.text(t.Inner, { Name = "PetName", Text = "", Rect = { 0.5, 0.24, 0.88, 0.1 }, ZIndex = z, Stroke = 0.16 }), "Name")
+	end,
+	Odds = function(t, z)
+		return Kit.textStyle(Kit.text(t.Inner, { Name = "Odds", Text = "", Rect = { 0.5, 0.335, 0.8, 0.085 }, ZIndex = z, Stroke = 0.16 }), "Odds")
+	end,
+	New = function(t, z)
+		return Kit.tsrPill(t.Inner, { Name = "New", Kind = "Pink", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1 })
+	end,
+	Ped = function(t, z)
+		return Kit.tsrPill(t.Inner, { Name = "Pedestal", Kind = "Sky", Text = "PEN", ZIndex = z })
+	end,
+	Mark = function(t, z)
+		local mark = UITheme.frame(t.Inner, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4 })
+		UITheme.corner(mark, 0.16)
+		t.MarkText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
+		return mark
+	end,
+}
+local function part(t, name, want)
+	if want and not t[name] then
+		t[name] = PART[name](t, t.Inner.ZIndex + 4)
+	end
+	if t[name] then
+		t[name].Visible = want
+	end
+	return t[name]
+end
+
 -- one grid tile: Cell (grid child) > Tile (TextButton, the rarity fill), and over it Cell > Inner (see-through, does not
 -- clip; tools/fullbag_probe.py counts the View frames under an Inner) > View, ViewInk, ViewShadow and the badges.
--- TSR-05: a round tile in a saturated fill with rays, a dark edge in the fill's deep shade (the modifier's colour when
--- the pet has one) and a light line inside it; white edge on the picked one. No dark inner plate, no pattern.
-local function makeTile(scroll, e, onTap)
+-- TSR-05: a round tile, its rarity's world in it (TierScene), a dark edge in the fill's deep shade (the modifier's colour
+-- when the pet has one) and a light line inside it; white edge on the picked one. No dark inner plate, no pattern.
+local function makeTile(scroll, e, onTap, wake) -- wake: the clock time from which its world moves
 	local cell = UITheme.frame(scroll, { Name = e.Uid, Transparency = 1, ZIndex = scroll.ZIndex + 1 })
 	local b = Instance.new("TextButton")
 	b.Name = "Tile"
@@ -94,35 +135,24 @@ local function makeTile(scroll, e, onTap)
 	-- Day 24 (owner: the pet backgrounds' colours "dont match"): TSR-05's tile, Kit.tsrTile. A bright bezel in the
 	-- rarity's hue on a thin deep edge, a white line inside it and a face dark at its top and foot, lit behind the pet;
 	-- Inner is that face
-	-- Day 25 v4 (owner, 2026-12-19: "Make those background effects for high rarity pets in the pets menu"): Legendary
-	-- and up stand in the rarity halo (Kit.halo) instead of the plain rays, centred on the pet
-	local tt = Kit.tsrTile(b, e.Pet.Rarity, { Corner = 0.16, Halo = { Position = UDim2.fromScale(0.5, 0.45) } })
+	-- Day 27 (owner: "animated backgrounds for especially higher level pets"): every rarity's own moving world (TierScene)
+	-- fills the face in place of the rays and the halo
+	local tt = Kit.tsrTile(b, e.Pet.Rarity, { Corner = 0.16, Bare = true })
 	-- Day 25 (owner, 2026-12-19: pets "pop out and become 3D", TSR-02 / TSR-05): the picture and everything on it sit on
 	-- "Inner", a layer the tile's size over the tile that does not clip, so the pet (an ink outline and a soft shadow,
 	-- Kit.popOut) stands a little taller than its tile, and a tall pet (Balloon Piglet's balloons) breaks the top edge into
 	-- the gap above
 	local inner = UITheme.frame(cell, { Name = "Inner", Transparency = 1, Size = b.Size, Position = b.Position, ZIndex = b.ZIndex + 1 })
-	local view = Kit.viewport(inner, "View", { 0.5, 0.45, 1, 1.1 }, inner.ZIndex + 2)
+	local pop = TierScene.Pop(e.Pet.Rarity) -- its world shows on both sides of it
+	local view = Kit.viewport(inner, "View", { 0.5, 0.45, pop, 1.1 * pop }, inner.ZIndex + 2)
 	Kit.popOut(view, { Grow = 0.03, Shadow = 0.35 })
+	local scene = TierScene.Mount(tt.Face, e.Pet.Rarity, { Species = e.Pet.SpeciesId, Front = inner, FrontZIndex = inner.ZIndex + 3, Corner = 0.118, Edge = tt.Rim, After = wake })
 	petLife("RegisterTile", view)
-	local z = inner.ZIndex + 4
-	local lock = UITheme.icon(inner, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.16, 0.16), ZIndex = z })
-	-- Day 20: the size word under the picture and the money line at the foot, both the tile's full width and centred, so
-	-- nothing is cut at the tile's edge; the modifier is the border's colour
-	local mut = Kit.text(inner, { Name = "Size", Text = "", Color = C.Gold, Rect = { 0.5, 0.66, 0.9, 0.13 }, ZIndex = z, Stroke = 0.14 })
-	local mult = Kit.text(inner, { Name = "Mult", Text = "", Color = C.Cash, Rect = { 0.5, 0.85, 0.94, 0.22 }, ZIndex = z, Stroke = 0.18 })
-	-- Day 20 (TSR-05): a hero tile (a pen pet, two cells wide) also names the pet and its odds at the top
-	local name = Kit.text(inner, { Name = "PetName", Text = "", Rect = { 0.5, 0.24, 0.88, 0.1 }, ZIndex = z, Stroke = 0.16 })
-	local odds = Kit.text(inner, { Name = "Odds", Text = "", Rect = { 0.5, 0.335, 0.8, 0.085 }, ZIndex = z, Stroke = 0.16 })
-	name.Visible, odds.Visible = false, false
+	-- Day 20: the money line at the foot, the tile's full width and centred, so nothing is cut at the tile's edge
 	-- Day 24: TSR's words are flat colours in one dark teal outline (Kit.TEXT), not pastel gradients on black
-	Kit.textStyle(mut, "Gold")
+	local mult = Kit.text(inner, { Name = "Mult", Text = "", Color = C.Cash, Rect = { 0.5, 0.85, 0.94, 0.22 }, ZIndex = inner.ZIndex + 4, Stroke = 0.18 })
 	Kit.textStyle(mult, "Cash")
-	Kit.textStyle(name, "Name")
-	Kit.textStyle(odds, "Odds")
-	-- motion: a tile pops in as it is made, lifts under the mouse and sinks under a press
-	UITheme.pop(b, 0.6, 0.3)
-	UITheme.pop(inner, 0.6, 0.3)
+	-- motion: a tile lifts under the mouse and sinks under a press
 	local lift = Instance.new("UIScale")
 	lift.Name = "Lift"
 	lift.Parent = cell
@@ -149,11 +179,6 @@ local function makeTile(scroll, e, onTap)
 	b.MouseButton1Up:Connect(function()
 		spring(if over then 1.07 else 1, 3)
 	end)
-	local new = Kit.tsrPill(inner, { Name = "New", Kind = "Pink", Text = "NEW", Size = UDim2.fromScale(0.5, 0.2), Position = UDim2.fromScale(0.3, 0.14), ZIndex = z + 1, Visible = false })
-	local ped = Kit.tsrPill(inner, { Name = "Pedestal", Kind = "Sky", Text = "PEN", Size = UDim2.fromScale(0.36, 0.2), Position = UDim2.fromScale(0.8, 0.14), ZIndex = z })
-	local mark = UITheme.frame(inner, { Name = "Mark", Color = C.Black, Transparency = 0.45, Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Visible = false })
-	UITheme.corner(mark, 0.16)
-	local markText = Kit.text(mark, { Name = "X", Text = "✕", Color = Color3.fromRGB(255, 80, 80), Rect = { 0.5, 0.5, 0.6, 0.6 }, ZIndex = mark.ZIndex + 1, Stroke = 0.12 })
 	b.Activated:Connect(function()
 		onTap(e.Uid)
 	end)
@@ -162,20 +187,13 @@ local function makeTile(scroll, e, onTap)
 		Button = b,
 		Inner = inner,
 		Tile = tt,
+		Scene = scene,
 		Edge = C.Black, -- the border's colour while not selected (paintTile: the modifier's, else the rarity's deep shade)
 		MultText = mult,
-		New = new,
 		Stroke = tt.Edge,
 		Light = tt.Light,
 		Line = tt.Line,
 		View = view,
-		Lock = lock,
-		Mut = mut,
-		PetName = name,
-		Odds = odds,
-		Ped = ped,
-		Mark = mark,
-		MarkText = markText,
 		Pictured = false,
 		Key = nil,
 	}
@@ -195,7 +213,7 @@ function PetsScreen.Build(body, args, api)
 	local barBottom = if d.Phone then 1 else 1 + pad / d.H + barH * 0.45
 	local by = barBottom - barH / 2
 	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with
-	local S = { Born = os.clock(), Sort = 1, Selected = nil, DeleteMode = false, Marked = {}, Token = 0, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
+	local S = { Alive = true, Filling = false, Hero = 0, Born = os.clock(), Sort = 1, Selected = nil, DeleteMode = false, Marked = {}, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
 
 	---------------------------------------------------------------------------------------------- header band
 	-- Day 21 (owner: "What is the point of the bag feature? just remove it and only have the inventory"): one list, no
@@ -261,6 +279,10 @@ function PetsScreen.Build(body, args, api)
 				gui.Position = UDim2.fromScale(s[1] / cols, (top + s[2] * cellH) / g.CanvasH)
 				gui.Size = UDim2.fromScale(s[3] / cols, s[3] * cellH / g.CanvasH)
 			end
+		end
+		function g.At(i) -- px on the canvas: the middle of place i and half its height
+			local s = g.Slots[i]
+			return top + s[2] * cellH, s[3] * cellH / 2
 		end
 		g.Count(0)
 		return g
@@ -362,11 +384,12 @@ function PetsScreen.Build(body, args, api)
 	local NAVY = Kit.slabSeq(Kit.TSR.Box, false)
 	card.Paint(NAVY, UITheme.Look.Wall)
 	-- Day 21 (owner: "why is there a shadow behind the tap a pet to see its stats"): rays and light only behind a pet
-	local lightAt = UDim2.fromScale(0.5, 0.31)
-	local cardRays = UITheme.rays(face, { Alpha = 0.2, Size = 0.92, By = "X", Position = lightAt, Spin = 70, ZIndex = 1 })
-	local cardGlow = UITheme.glow(face, lightAt, UDim2.fromScale(0.86, 0.86), nil, 0.24, 1)
-	-- Day 25 v4: a Legendary-and-up pet stands in its rarity's halo (Kit.halo) in place of the rays and the light
-	local cardHalo = Kit.halo(face, nil, { Position = lightAt, Size = 0.92, By = "X", ZIndex = 1, Light = 0.35, Ring = 0.95 })
+	-- Day 27: the pet's rarity world (TierScene) fills the card in place of the rays, the light and the halo; while no pet
+	-- is picked, the window's own scene does
+	local world = nil
+	local rest = Kit.box(card.Fill, "Rest", { 0.5, 0.5, 1, 1 }, 1)
+	WindowScene.Mount(rest, "Pets", 0.05)
+	TierScene.Card(card.Fill)
 	local hint = Kit.text(face, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.1 }, ZIndex = 2 })
 	UITheme.icon(hint, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.6, 2.8), Position = UDim2.fromScale(0.5, -1.8), ZIndex = hint.ZIndex })
 	local content = nil
@@ -401,6 +424,10 @@ function PetsScreen.Build(body, args, api)
 		if content then
 			content:Destroy()
 			content = nil
+		end
+		if world then
+			world.Destroy()
+			world = nil
 		end
 		cardUid, cardKey = nil, nil
 	end
@@ -441,6 +468,7 @@ function PetsScreen.Build(body, args, api)
 		local petBottom = tagsY - tagsH / 2 - 0.012
 		el.Name = Kit.text(card.Row("NameRow", 0.02 + nameH / 2, nameH, 0.86, nil, content), { Name = "Name", Rect = { 0.5, 0.5, 1, 1 }, Stroke = 0.14 })
 		Kit.textStyle(el.Name, "Name")
+		TierMoments.Word(el.Name, e.Pet.Rarity)
 		if not compact then
 			local starRow = card.Row("Stars", 0.122, 0.044, 0.52, nil, content)
 			starRow.BackgroundColor3, starRow.BackgroundTransparency = Color3.fromRGB(8, 10, 16), 0.3
@@ -451,9 +479,11 @@ function PetsScreen.Build(body, args, api)
 		-- the preview fits the pet to the viewport's height, so the viewport is taller than the pet's band (TSR-05's pet
 		-- fills the card's width); its see-through rest lies under the rows round it
 		-- Day 25 (TSR-02's pop-out): a little bigger again, in an ink outline with a soft shadow at its feet (Kit.popOut)
-		local vf = Kit.viewport(content, "View", { 0.5, (petTop + petBottom) / 2, 1.2, (petBottom - petTop) * (if compact then 1.8 else 1.6) }, 1)
+		local pop = TierScene.Pop(e.Pet.Rarity)
+		local vf = Kit.viewport(content, "View", { 0.5, (petTop + petBottom) / 2, 1.2 * pop, (petBottom - petTop) * (if compact then 1.8 else 1.6) * pop }, 1)
 		stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
 		Kit.popOut(vf, { Grow = 0.022 })
+		world = TierScene.Mount(card.Fill, e.Pet.Rarity, { Species = e.Pet.SpeciesId, Group = true, Corner = 0.05, Focus = Vector2.new(0.5, 0.31), Front = content, FrontZIndex = 1 })
 		el.View = vf
 		-- size and modifier badges on the pet's top corners, turned like stickers; Day 25: inside the rows' margins, so
 		-- the card's content keeps an even gap to both sides of its bevel
@@ -550,13 +580,6 @@ function PetsScreen.Build(body, args, api)
 		-- Day 24: TSR-05's card, dark at the top and foot and bright behind the pet, its rows the hue's deep shade
 		local tone = Kit.tsrTone(rarity)
 		card.Paint(tone.Card, tone.Edge)
-		local haloOn = cardHalo.Set(rarity)
-		if cardRays then
-			cardRays.Visible = not haloOn
-		end
-		if cardGlow then
-			cardGlow.Visible = not haloOn
-		end
 		el.Box.BackgroundColor3 = tone.Deep
 		if el.StarRow then
 			el.StarRow.BackgroundColor3 = tone.Deep
@@ -653,8 +676,8 @@ function PetsScreen.Build(body, args, api)
 
 	---------------------------------------------------------------------------------------------- data
 	local entries, byUid = {}, {}
-	local tiles = {}
-	local pictureQueue = {}
+	local tiles = {} -- uid -> its tile; only the pets near the view have one (fill)
+	local order = {} -- uid -> its place in the grid
 
 	function S.Entry(uid)
 		return uid and byUid[uid]
@@ -666,13 +689,13 @@ function PetsScreen.Build(body, args, api)
 		if t.Key ~= key then
 			t.Key = key
 			local tone = Kit.tsrTilePaint(t.Tile, pet.Rarity)
-			t.PetName.Text = if e.Def then e.Def.Name else tostring(pet.SpeciesId)
-			local oneIn = tonumber(pet.OneIn)
-			t.Odds.Text = if oneIn and oneIn > 0 then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) else ""
+			t.Scene.Set(pet.Rarity, pet.SpeciesId)
 			t.Edge = tone.Edge
 			local st = pet.SizeTier or "Normal"
-			t.Mut.Visible = st ~= "Normal" and sizeWord
-			t.Mut.Text = string.upper(st)
+			local mutText = part(t, "Mut", st ~= "Normal" and sizeWord)
+			if mutText then
+				mutText.Text = string.upper(st)
+			end
 			local mut = pet.MutMod or "None"
 			local mdef = PetsConfig.Mutations[mut]
 			t.Moded = mut ~= "None" and mdef ~= nil -- the border is the modifier: Golden gold, Diamond ice, Rainbow cycles
@@ -687,51 +710,40 @@ function PetsScreen.Build(body, args, api)
 				t.View:ClearAllChildren()
 				t.Pictured = false
 			end
-			if not t.Pictured then
-				table.insert(pictureQueue, t)
-			end
 		end
 		t.MultText.Text = moneyText(e.Income or 0)
-		t.Lock.Visible = pet.Locked == true
-		t.New.Visible = S.Fresh[e.Uid] == true and not t.Lock.Visible
-		t.Ped.Visible = e.Slot ~= nil
-		if e.Slot then
-			local pl = t.Ped:FindFirstChild("Label")
-			if pl then
-				pl.Text = "P" .. e.Slot
+		-- a hero tile (a pen pet, two cells wide) also names its pet and its odds, and its corner badges keep a small tile's
+		-- size, above the name
+		local hero = order[e.Uid] <= S.Hero
+		local oneIn = tonumber(pet.OneIn) or 0
+		local name, odds = part(t, "PetName", hero), part(t, "Odds", hero and oneIn > 0)
+		if hero then
+			name.Text = if e.Def then e.Def.Name else tostring(pet.SpeciesId)
+			if oneIn > 0 then
+				odds.Text = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet))
 			end
+		end
+		local lock = part(t, "Lock", pet.Locked == true)
+		if lock then
+			lock.Size = if hero then UDim2.fromScale(0.17, 0.17) else UDim2.fromScale(0.34, 0.34)
+			lock.Position = if hero then UDim2.fromScale(0.1, 0.1) else UDim2.fromScale(0.16, 0.16)
+		end
+		part(t, "New", S.Fresh[e.Uid] == true and pet.Locked ~= true)
+		local ped = part(t, "Ped", e.Slot ~= nil)
+		if ped then
+			ped.Size = if hero then UDim2.fromScale(0.2, 0.1) else UDim2.fromScale(0.36, 0.2)
+			ped.Position = if hero then UDim2.fromScale(0.86, 0.09) else UDim2.fromScale(0.8, 0.14)
+			ped.Label.Text = "P" .. (e.Slot or "")
 		end
 		local selected = S.Selected == e.Uid
 		t.Selected = selected
 		t.Stroke.Color = if selected then C.White else t.Edge
 		t.Light.Transparency = if selected then 0 else 1
 		local deletable = not pet.Locked and not e.Slot
-		if S.DeleteMode then
-			t.Mark.Visible = S.Marked[e.Uid] == true or not deletable
+		if part(t, "Mark", S.DeleteMode and (S.Marked[e.Uid] == true or not deletable)) then
 			t.MarkText.Visible = S.Marked[e.Uid] == true
-		else
-			t.Mark.Visible = false
 		end
-	end
-
-	-- static pictures a few per frame so a full bag never hitches the open animation
-	local function pump(token)
-		while S.Token == token and #pictureQueue > 0 do
-			for _ = 1, PICTURES_PER_FRAME do
-				local t = table.remove(pictureQueue, 1)
-				if not t then
-					break
-				end
-				if t.Cell.Parent and not t.Pictured then
-					t.Pictured = true
-					local e = byUid[t.Cell.Name]
-					if e then
-						Kit.petPicture(t.View, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod, false)
-					end
-				end
-			end
-			task.wait()
-		end
+		cellGrid.Place(t.Cell, order[e.Uid])
 	end
 
 	local function onTap(uid)
@@ -754,6 +766,65 @@ function PetsScreen.Build(body, args, api)
 		end
 		S.Select(uid)
 	end
+
+	-- the pet nearest to the view that still needs its tile or its picture, and how far off it is; none further than one screen
+	local function nextUp()
+		local top, h = scroll.CanvasPosition.Y, math.max(scroll.AbsoluteWindowSize.Y, 1)
+		local best, bestAt, away = nil, math.huge, 0
+		for uid, i in order do
+			local t = tiles[uid]
+			if not (t and t.Pictured) then
+				local y, half = cellGrid.At(i)
+				local off = math.max(0, top - y - half, y - half - top - h)
+				local at = off * 1000 + i -- in the view: in the grid's order
+				if off <= h and at < bestAt then
+					best, bestAt, away = uid, at, off
+				end
+			end
+		end
+		return best, away
+	end
+	-- makes them, a few milliseconds a frame, until every pet near the view has its tile
+	local function fill()
+		if S.Filling then
+			return
+		end
+		S.Filling = true
+		task.spawn(function()
+			while S.Alive do
+				local t0, uid, off = os.clock(), nextUp()
+				if not uid then
+					break
+				end
+				local opening = not reduced and scroll.CanvasPosition.Y == 0
+				local early = if opening then S.Born + (order[uid] + 2) * STEP - t0 else 0
+				if early > 0 then
+					task.wait(early)
+					continue
+				end
+				repeat
+					local e, t = byUid[uid], tiles[uid]
+					if not t then
+						t = makeTile(scroll, e, onTap, S.Born + 1.25) -- all stand by then, so their worlds cost the opening nothing
+						tiles[uid] = t
+						paintTile(t, e)
+						if opening and off == 0 and t0 - S.Born < 1.5 then -- moved, never grown: a growing tile lays its words out again every frame
+							for _, g in { t.Button, t.Inner } do
+								g.Position = UDim2.fromScale(0.5, 0.8)
+								TweenService:Create(g, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+							end
+						end
+					end
+					t.Pictured = true
+					Kit.petPicture(t.View, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod, false)
+					uid, off = nextUp()
+				until not uid or off > 0 or os.clock() - t0 > FILL
+				task.wait(if uid and off > 0 then STEP else 0) -- those outside the view have time
+			end
+			S.Filling = false
+		end)
+	end
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(fill)
 
 	local function sizeRank(k)
 		local z = PetsConfig.Sizes[k or "Normal"]
@@ -809,79 +880,37 @@ function PetsScreen.Build(body, args, api)
 		for _, e in list do
 			byUid[e.Uid] = e
 		end
-		local shown = 0
-		local present = {}
-		local made, more = 0, false
+		-- Day 20 (TSR-05): the pen pets lead as hero tiles, in the chosen order; the rest keep theirs after them
+		table.clear(order)
+		S.Hero = 0
 		for _, e in list do
-			present[e.Uid] = true
+			if heroOK and e.Slot then
+				S.Hero += 1
+				order[e.Uid] = S.Hero
+			end
+		end
+		local n = S.Hero
+		for _, e in list do
+			if not order[e.Uid] then
+				n += 1
+				order[e.Uid] = n
+			end
 			if seen and not seen[e.Uid] then
 				S.Fresh[e.Uid] = true
 			end
-			local t = tiles[e.Uid]
-			if not t then
-				if made >= TILES_PER_FRAME then -- the rest next frame
-					more = true
-					continue
-				end
-				made += 1
-				t = makeTile(scroll, e, onTap)
-				tiles[e.Uid] = t
-			end
-			shown += 1
-			t.Order = shown
-			paintTile(t, e)
 		end
-		-- Day 20 (TSR-05): the pen pets lead as hero tiles, in the chosen order; the rest keep theirs after them
-		local hero = 0
-		if heroOK then
-			local pen, rest = {}, {}
-			for _, e in list do
-				local t = tiles[e.Uid]
-				if t then
-					table.insert(if e.Slot then pen else rest, t)
-				end
-			end
-			hero = #pen
-			for i, t in pen do
-				t.Order = i
-			end
-			for i, t in rest do
-				t.Order = hero + i
-			end
-		end
-		for _, t in tiles do
-			local isHero = t.Order ~= nil and t.Order <= hero
-			t.PetName.Visible = isHero
-			t.Odds.Visible = isHero and t.Odds.Text ~= ""
-			-- a hero tile is twice the size: its corner badges keep a small tile's size, above the name
-			t.Ped.Size = if isHero then UDim2.fromScale(0.2, 0.1) else UDim2.fromScale(0.36, 0.2)
-			t.Ped.Position = if isHero then UDim2.fromScale(0.86, 0.09) else UDim2.fromScale(0.8, 0.14)
-			t.Lock.Size = if isHero then UDim2.fromScale(0.17, 0.17) else UDim2.fromScale(0.34, 0.34)
-			t.Lock.Position = if isHero then UDim2.fromScale(0.1, 0.1) else UDim2.fromScale(0.16, 0.16)
-		end
-		cellGrid.Count(shown, hero)
-		for _, t in tiles do
-			cellGrid.Place(t.Cell, t.Order)
-			-- the menu opens: its tiles pop in one after another (qa/canvas/15-pet-animations v1-03: 70 ms apart)
-			local wait = (t.Order - 1) * 0.07 - (os.clock() - S.Born)
-			if not t.In and not reduced and wait > 0 and t.Order <= 14 then
-				t.Cell.Visible = false
-				task.delay(wait, function()
-					t.Cell.Visible = true
-					UITheme.pop(t.Button, 0.6, 0.3)
-					UITheme.pop(t.Inner, 0.6, 0.3)
-				end)
-			end
-			t.In = true
-		end
+		cellGrid.Count(n, S.Hero)
 		for uid, t in tiles do
-			if not present[uid] then
+			if byUid[uid] then
+				paintTile(t, byUid[uid])
+			else
 				t.Cell:Destroy()
 				tiles[uid] = nil
 				S.Marked[uid] = nil
 			end
 		end
-		empty.Visible = shown == 0
+		fill()
+		empty.Visible = n == 0
 		-- pills
 		local p = Kit.Profile()
 		local maxPed = Kit.Num("MaxPedestals", 4)
@@ -917,13 +946,7 @@ function PetsScreen.Build(body, args, api)
 		if S.Selected and not sel then
 			S.Selected = nil
 		end
-		if cardRays then
-			cardRays.Visible = sel ~= nil
-		end
-		if cardGlow then
-			cardGlow.Visible = sel ~= nil
-		end
-		hint.Visible = sel == nil
+		hint.Visible, rest.Visible = sel == nil, sel == nil
 		if sel then
 			local key = table.concat({ sel.Pet.SpeciesId, sel.Pet.SizeTier or "Normal", sel.Pet.MutMod or "None" }, ":")
 			if cardUid ~= sel.Uid or cardKey ~= key then
@@ -941,21 +964,6 @@ function PetsScreen.Build(body, args, api)
 			clearCard()
 			S.CardEl = nil
 			card.Paint(NAVY, UITheme.Look.Wall) -- empty card: the panel's navy, no rarity
-			cardHalo.Set(nil)
-		end
-		if #pictureQueue > 0 then
-			S.Token += 1
-			task.spawn(pump, S.Token)
-		end
-		if more and not S.MorePending then
-			S.MorePending = true
-			task.spawn(function()
-				task.wait()
-				S.MorePending = false
-				if S.Alive then
-					S.RefreshGrid()
-				end
-			end)
 		end
 	end
 
@@ -966,6 +974,10 @@ function PetsScreen.Build(body, args, api)
 		local t = uid and tiles[uid]
 		if t and changed then
 			UITheme.pop(t.Button, 0.88, 0.22)
+			local e = byUid[uid]
+			if os.clock() - S.Born > 1 then -- picked by the player, not by the window as it opens
+				TierMoments.Window(body, e.Pet.Rarity, e.Pet.SpeciesId, t.Button) -- Legendary and up: its world takes the window for a moment
+			end
 		end
 	end
 
@@ -1060,7 +1072,6 @@ function PetsScreen.Build(body, args, api)
 		end))
 	end
 	bag.add(function()
-		S.Token += 1
 		seen = seen or {}
 		for uid in byUid do -- everything shown in this open is no longer NEW next time
 			seen[uid] = true
@@ -1123,7 +1134,6 @@ function PetsScreen.Build(body, args, api)
 		end
 	end))
 	Kit.watch(bag, { "OwnedPets", "PlotSlots", "AutoDeleteUnlocked", "UnlockedIndexIds" }, { "MaxPedestals", "BagCapacity" }, S.RefreshGrid)
-	S.Alive = true
 	bag.add(function()
 		S.Alive = false
 	end)

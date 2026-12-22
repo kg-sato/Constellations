@@ -9,6 +9,8 @@
 --      (Vector2, the pet's middle in the frame, 0.5, 0.45), Scale (1: how large the world is against the frame's short
 --      side), ZIndex, Corner (the frame's UICorner scale, 0.16), Group (true for a frame that is turned or stands alone: a
 --      CanvasGroup rounds the corners there), Level (1 .. 3, else from the size on screen), Phase (seconds), FrontZIndex,
+--      After (os.clock() time: until then, and while it only flies past in a scroll, its sky stands there alone, one still
+--      picture; then the layers come in under it. So a full grid opens and scrolls as fast as one with plain tiles),
 --      Edge (a tile that neither turns nor stands alone: the UIGradient of its bezel, Kit.tsrTile's Rim. A Frame cuts its
 --      children square, so a picture of the four corners in the bezel's colours covers them; from Legendary up a light
 --      runs on that bezel)
@@ -18,6 +20,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
@@ -91,7 +94,7 @@ local function glide(t, i) -- a gull: a few beats of its wings, then a long glid
 	local up = b < 0.4 and ss(0, 0.4, b) or (1 - b) / 0.6
 	return -0.8 + 1.6 * q, -0.32 + 0.14 * (i % 3) - 0.08 * up, 6 - 12 * up, nil, i == 0 and 1 or 0.72 - 0.1 * i, b < 0.4 and floor(t * 11 + i * 3) % 8 or 2
 end
-WORLDS.Common = { sky = "sky_common", still = 4, lit = { 255, 255, 255, 0.4 },
+WORLDS.Common = { sky = "sky_breeze", still = 4, lit = { 255, 255, 255, 0.4 },
 	back = {
 		{ "cloud_small", w = 0.66, a = 0.8, c = { 206, 220, 242 }, n = 2, move = function(t, i)
 			return -1 + 2 * fr(t / 40 + i / 2), -0.34 + 0.15 * i
@@ -242,17 +245,17 @@ WORLDS.Epic = { sky = "sky_epic", still = 0.1, lit = { 190, 140, 255, 0.35 },
 	},
 }
 
-WORLDS.Legendary = { sky = "sky_legendary", still = 3.2, lit = { 255, 246, 200, 0.7 },
+WORLDS.Legendary = { sky = "sky_legendary", still = 3.2, lit = { 255, 240, 170, 0.42 },
 	back = {
-		{ "rays", w = 2.4, y = -0.06, tint = 0.3, of = "Accent", move = function(t)
+		{ "rays", w = 2.4, y = -0.06, c = { 255, 244, 190 }, tint = 0.18, of = "Accent", move = function(t)
 			return nil, nil, t * 11
 		end },
 		-- two rows of a temple seen through each other, in perspective: a pet hides the middle of a tile, and when a near
 		-- column is behind it, two far ones stand beside it
-		{ "column", w = 0.26, y = 0.14, a = 0.95, c = { 255, 226, 176 }, n = 4, move = function(t, i)
+		{ "column", w = 0.26, y = 0.14, a = 0.95, c = { 255, 212, 146 }, n = 4, move = function(t, i)
 			return 0.65 * (1.44 - 2.88 * fr(t / 12 + i / 4 + 0.125))
 		end },
-		{ "column", w = 0.4, y = 0, n = 3, move = function(t, i)
+		{ "column", w = 0.4, y = 0, c = { 255, 236, 194 }, n = 3, move = function(t, i)
 			return 1.08 - 2.16 * fr(t / 9 + i / 3)
 		end },
 	},
@@ -287,17 +290,20 @@ local function cinder(top)
 end
 WORLDS.Mythic = { sky = "sky_mythic", still = 1, lit = { 255, 50, 70, 0.55 },
 	back = {
-		{ "ember", w = 0.09, n = { 3, 5, 9 }, move = cinder(1.15) },
+		{ "ember", w = 0.12, n = { 3, 5, 9 }, move = cinder(1.15) },
 		{ "corona", w = 1.38, move = function(t)
 			return nil, nil, t * 5, nil, 1 + 0.03 * wave(t, 2.2)
 		end },
 		flame(0), flame(1), flame(2), flame(3),
 	},
 	front = {
-		{ strip = "fireroad", p = 1.5, y = 0.74, h = 0.6, c = { 236, 96, 150 }, foot = true, move = function(t) -- what the eclipse has set on fire below
-			return t / 5
+		{ strip = "fireroad", p = 0.72, y = 0.64, h = 0.34, c = { 255, 176, 190 }, foot = true, move = function(t) -- what the eclipse has set on fire below
+			return t / 6
 		end },
-		{ "ember", w = 0.13, tint = 0.3, of = "Accent", n = { 3, 5, 9 }, move = cinder(1) },
+		{ strip = "fireroad", p = 0.95, y = 0.82, h = 0.44, c = { 206, 70, 130 }, foot = true, move = function(t)
+			return t / 4
+		end },
+		{ "ember", w = 0.17, tint = 0.3, of = "Accent", n = { 3, 5, 9 }, move = cinder(1) },
 	},
 }
 
@@ -363,7 +369,7 @@ WORLDS.Divine = { sky = "sky_divine", still = 0.8, lit = { 255, 226, 140, 0.6 },
 		{ strip = "fireroad", p = 1.7, y = 0.54, h = 0.6, c = { 236, 120, 70 }, foot = true, move = function(t)
 			return t / 0.95 + 0.4
 		end },
-		{ "ember", w = 0.11, tint = 0.3, of = "Accent", n = { 2, 4, 9 }, move = function(t, i) -- sparks blown back off the road
+		{ "ember", w = 0.15, tint = 0.3, of = "Accent", n = { 2, 4, 9 }, move = function(t, i) -- sparks blown back off the road
 			local q = fr(t / (0.9 + 0.5 * rnd(i)) + rnd(i + 1))
 			return 0.6 - 1.25 * q, 0.42 - 0.5 * rnd(i + 5) * q, 0, ends(q, 0.2), 0.5 + 0.7 * rnd(i + 9)
 		end },
@@ -468,7 +474,7 @@ local function pass(ph, dir, p, side) -- a planet comes out of the galaxy's hear
 end
 WORLDS.Cosmic = { sky = "sky_cosmic", still = 6.4, lit = { 255, 170, 255, 0.25 },
 	back = {
-		{ "galaxy", w = 1.75, tint = 0.12, of = "Primary", move = function(t)
+		{ "galaxy", w = 1.85, x = 0.24, y = -0.2, tint = 0.12, of = "Primary", move = function(t)
 			return nil, nil, -t * 15, nil, 1 + 0.03 * wave(t, 7)
 		end },
 		{ "planet_rock", w = 0.6, move = pass(0, 205, 7.5, 1) },
@@ -912,6 +918,29 @@ local function corner(m, parent, name, z)
 	end
 end
 
+local function sky(m, z)
+	local f = rects(WORLDS[m.Rarity].sky)
+	local im = image(m.Box, "Sky", f.Id, z, tinted(WHITE, if m.Colors then 0.16 else nil, m.Colors and m.Colors.Primary))
+	im.ImageRectSize, im.ImageRectOffset = f.Size, f[0]
+	im.Size = UDim2.fromScale(1, 1)
+	return im
+end
+
+local function holder(m, parent, name, z)
+	local f
+	if m.Group then
+		f = Instance.new("CanvasGroup")
+		f.AnchorPoint, f.Position, f.Size, f.BackgroundTransparency, f.ZIndex = CENTER, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 1, z
+	else
+		f = UITheme.frame(parent, { Name = name, Transparency = 1, ZIndex = z })
+	end
+	f.Name = name
+	f.ClipsDescendants = true
+	f:SetAttribute("Decor", true) -- scenery: the layout checks skip it
+	f.Parent = parent
+	return f
+end
+
 local function build(m)
 	local W = WORLDS[m.Rarity]
 	local s = m.Box.AbsoluteSize
@@ -923,25 +952,27 @@ local function build(m)
 		level -= 1 -- 0: a small tile of a phone, half the copies of level 1
 	end
 	m.Detail = level
-	m.Box:ClearAllChildren()
-	if m.Over then
+	for _, c in m.Box:GetChildren() do
+		if c ~= m.Still then
+			c:Destroy()
+		end
+	end
+	if m.Front then
+		m.Over = m.Over or holder(m, m.Front, "TierFront", m.FrontZ) -- only now: a waiting tile is as few pieces as can be
 		m.Over:ClearAllChildren()
 		local p, a, b = m.Over.Parent, m.Box.AbsolutePosition, nil
 		b = p.AbsoluteSize
 		m.Over.Size = UDim2.fromScale(s.X / b.X, s.Y / b.Y)
 		m.Over.Position = UDim2.fromScale((a.X + s.X / 2 - p.AbsolutePosition.X) / b.X, (a.Y + s.Y / 2 - p.AbsolutePosition.Y) / b.Y)
 	end
-	for _, holder in { m.Box, m.Over } do
+	for _, f in { m.Box, m.Over } do
 		if m.Group then
-			UITheme.corner(holder, m.Corner)
+			UITheme.corner(f, m.Corner)
 		end
 	end
 	local steps, z, tall = {}, 1, (1 - m.fy) / m.uy > 0.75
 	if W.sky then
-		local sky = rects(W.sky)
-		local im = image(m.Box, "Sky", sky.Id, z, tinted(WHITE, if m.Colors then 0.16 else nil, m.Colors and m.Colors.Primary))
-		im.ImageRectSize, im.ImageRectOffset = sky.Size, sky[0]
-		im.Size = UDim2.fromScale(1, 1)
+		sky(m, z)
 	end
 	local stage = m.Box
 	if W.cam then
@@ -995,6 +1026,8 @@ end
 local scenes, moving, still = {}, { Card = {}, Tile = {} }, false
 local conn, look, turn, debt, cost, note, rate = nil, 0, 0, 0, 0, "", 0
 local beat, since, busy, looking = 0, 0, false, 0
+local STAY = 0.15 -- s in view before a waiting tile's layers are built: one that flies past stays a picture
+local CALM = 0.08 -- s a card has to keep its size before its layers are built: it unfolds with a spring that stands still for a moment at its widest
 
 -- on screen: every parent visible, its ScreenGui on, inside the viewport and inside every parent that clips it
 local function onScreen(m)
@@ -1046,6 +1079,25 @@ local function onScreen(m)
 	return true
 end
 
+-- the layers stand: the still picture over them goes
+local function unveil(m)
+	local im, how = m.Still, TweenInfo.new(0.45, Enum.EasingStyle.Sine)
+	m.Still = nil
+	if still then
+		im:Destroy()
+		return
+	end
+	if m.Group and m.Over then
+		m.Over.GroupTransparency = 1
+		TweenService:Create(m.Over, how, { GroupTransparency = 0 }):Play()
+	end
+	local tw = TweenService:Create(im, how, { ImageTransparency = 1 })
+	tw.Completed:Once(function()
+		im:Destroy()
+	end)
+	tw:Play()
+end
+
 local function step(m, t)
 	for _, f in m.Steps do
 		f(t)
@@ -1071,6 +1123,46 @@ local function sortMoving()
 	end
 end
 
+local spent = 0 -- s of this frame on building alone: while a window pops in, the first look at it costs more than the budget every frame
+local first = nil -- the card or window whose world was set last: looked at every frame until it stands
+local function near(a, b) -- the same size, but for a spring's last tremble
+	return b ~= nil and math.abs(a.X - b.X) < 0.02 * a.X and math.abs(a.Y - b.Y) < 0.02 * a.Y
+end
+-- one look: is it on screen, does it have to be built. True when what moves has changed
+local function see(m, t)
+	local on, changed = onScreen(m), false
+	if on then
+		local s = m.Box.AbsoluteSize
+		if m.Built and (math.abs(s.X / s.Y - m.w / m.h) > 0.02 * m.w / m.h or math.abs(math.log(s.X / m.w)) > 0.25) then
+			m.Built = false -- another shape (a rotated phone) or size (a pet put in its pen gets a big tile): places, corners and detail are the old one's
+		end
+		m.Since = m.Since or t
+		if not near(s, m.Was) then
+			m.Was, m.Calm = s, t
+		end
+		-- a still picture stands there meanwhile: a tile waits for its time, a card that unfolds for its full size
+		local wait = m.Still and t < math.max(m.Calm + CALM, if m.After then math.max(m.After, m.Since + STAY) else 0)
+		if not m.Built and not wait then
+			busy = true
+			if spent < (if m.After and m.Still then 1e-6 else 0.0015) then -- one waiting tile a frame: the engine needs as long again to take its pieces in
+				local from = os.clock()
+				build(m)
+				step(m, if still then WORLDS[m.Rarity].still else t + m.Phase)
+				if m.Still then
+					unveil(m)
+				end
+				spent += os.clock() - from
+				changed = true
+			end
+		end
+	end
+	if on ~= m.On then
+		m.On = on
+		changed = true
+	end
+	return changed
+end
+
 local QA = if RunService:IsStudio() then Players.LocalPlayer else nil
 local function drive(dt)
 	local t = os.clock()
@@ -1083,7 +1175,12 @@ local function drive(dt)
 	if n > 0 then
 		since, busy = 0, false
 	end
-	local spent = 0 -- on building alone: while a window pops in, the first look at it costs more than this budget every frame
+	spent = 0
+	if first and (first.Dead or first.Built or not first.Box.Parent) then
+		first = nil
+	elseif first then
+		changed = see(first, t)
+	end
 	for _ = 1, n do
 		look = look % #scenes + 1
 		local m = scenes[look]
@@ -1095,27 +1192,7 @@ local function drive(dt)
 				break
 			end
 		else
-			local on = onScreen(m)
-			if on then
-				local s = m.Box.AbsoluteSize
-				if m.Built and math.abs(s.X / s.Y - m.w / m.h) > 0.02 * m.w / m.h then
-					m.Built = false -- another shape (a rotated phone): the places are shares of the old one
-				end
-				if not m.Built then
-					busy = true
-					if spent < 0.0015 then -- a few new tiles a frame, so opening a full bag does not hitch
-						local from = os.clock()
-						build(m)
-						step(m, if still then WORLDS[m.Rarity].still else t + m.Phase)
-						spent += os.clock() - from
-						changed = true
-					end
-				end
-			end
-			if on ~= m.On then
-				m.On = on
-				changed = true
-			end
+			changed = see(m, t) or changed
 		end
 	end
 	if changed then
@@ -1164,30 +1241,15 @@ local function tierOf(rarity)
 	return if def then def.Tier else 0
 end
 
-local function holder(m, parent, name, z)
-	local f
-	if m.Group then
-		f = Instance.new("CanvasGroup")
-		f.AnchorPoint, f.Position, f.Size, f.BackgroundTransparency, f.ZIndex = CENTER, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 1, z
-	else
-		f = UITheme.frame(parent, { Name = name, Transparency = 1, ZIndex = z })
-	end
-	f.Name = name
-	f.ClipsDescendants = true
-	f:SetAttribute("Decor", true) -- scenery: the layout checks skip it
-	f.Parent = parent
-	return f
-end
-
 function TierScene.Mount(frame, rarity, o)
 	o = o or {}
 	local m = { Group = o.Group == true, Corner = o.Corner or 0.16, Edge = o.Edge, Scale = o.Scale or 1, Level = o.Level,
-		Line = o.Edge and frame:FindFirstChildOfClass("UIStroke"), Phase = o.Phase or math.random() * 40, Paused = false, On = false, Built = false, Steps = {}, Tier = 0 }
+		Line = o.Edge and frame:FindFirstChildOfClass("UIStroke"), Phase = o.Phase or math.random() * 40, After = o.After, Paused = false, On = false, Built = false, Steps = {}, Tier = 0,
+		Front = o.Front, FrontZ = o.FrontZIndex or (o.Front and o.Front.ZIndex) } -- the front layers' frame (m.Over) comes with them
 	local focus = o.Focus or Vector2.new(0.5, 0.45)
 	m.fx, m.fy = focus.X, focus.Y
 	m.Box = holder(m, frame, "TierScene", o.ZIndex or frame.ZIndex)
-	m.Over = if o.Front then holder(m, o.Front, "TierFront", o.FrontZIndex or o.Front.ZIndex) else nil
-	m.Frame = m.Box -- m.Over: the front layers' frame, for who fades the whole world (TierMoments)
+	m.Frame = m.Box
 	function m.Set(r, species)
 		r = if WORLDS[r] then r else nil
 		local tier = r and WORLDS[r].rank or tierOf(r)
@@ -1197,6 +1259,15 @@ function TierScene.Mount(frame, rarity, o)
 			return
 		end
 		m.Rarity, m.Species, m.Tier, m.Colors, m.Built = r, species, tier, if def then def.Colors else nil, false
+		if m.Still then
+			m.Still:Destroy()
+			m.Still = nil
+		end
+		if r and WORLDS[r].sky and (m.After and not m.Since or m.Group and m.Level ~= 3) then -- a card too: its sky is there at once, the rest blooms in
+			m.Still = sky(m, 99)
+			UITheme.corner(m.Still, m.Corner)
+		end
+		first = if m.Group and r then m else first
 		if not r then
 			m.Box:ClearAllChildren()
 			if m.Over then
@@ -1223,12 +1294,21 @@ function TierScene.Mount(frame, rarity, o)
 		end
 	end
 	m.Set(rarity, o.Species)
-	table.insert(scenes, if m.Level == 3 then math.min(look, #scenes) + 1 else #scenes + 1, m) -- a window's world is looked at next, its tiles in turn
-	busy = true
+	table.insert(scenes, if m.Level == 3 or m.Group then math.min(look, #scenes) + 1 else #scenes + 1, m) -- a window's or a card's world is looked at next, the tiles in turn
+	busy = busy or not m.Still
 	if not conn then
 		conn = RunService.RenderStepped:Connect(UITheme.wrap("TierScene", drive))
 	end
 	return m
+end
+
+-- a tilted card (Kit.card3D) whose face a world fills: the light line inside its outline goes over the world, which would
+-- cover all of it but a row of dashes, and its shading goes, for the world has its own light
+function TierScene.Card(face)
+	local cap = UITheme.frame(face, { Name = "Bevel", Transparency = 1, ZIndex = 90 })
+	UITheme.corner(cap, 0.05)
+	face.OutlineLight.Parent = cap
+	face.Parent.Shade.Visible = false
 end
 
 -- WindowScene adds the windows' worlds here and draws them with the same helpers
@@ -1239,7 +1319,7 @@ TierScene.Math = { fr = fr, rnd = rnd, wave = wave, ends = ends, flash = flash }
 -- it. From Legendary up it is larger again and breaks out of its frame a little
 function TierScene.Pop(rarity)
 	local t = tierOf(rarity)
-	return if t < 5 then 0.86 else 0.93 + 0.01 * (t - 5)
+	return if t < 5 then 0.8 else 0.88 + 0.008 * (t - 5)
 end
 
 return TierScene

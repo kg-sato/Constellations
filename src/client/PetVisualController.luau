@@ -26,6 +26,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScri
 local PetsDir = script.Parent:WaitForChild("Pets", 10) :: Instance
 local Fallback = require(PetsDir:WaitForChild("Fallback", 10) :: ModuleScript)
 local PetVFX = require(PetsDir:WaitForChild("PetVFX", 10) :: ModuleScript)
+local TierAura = require(PetsDir:WaitForChild("TierAura", 10) :: ModuleScript)
 -- Day 8: per-species personality (idle layer, tricks, aura) for followers and pedestal pets; see Pets/PetStyles
 local PetStyles = require(PetsDir:WaitForChild("PetStyles", 10) :: ModuleScript)
 local PetGait = require(PetsDir:WaitForChild("PetGait", 10) :: ModuleScript)
@@ -1541,7 +1542,9 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 			f.snap = false
 		end
 		f.wasFlight = false
-		local accel = (target - f.pos) * 60 - f.vel * 13
+		-- it takes nearly all of the player's own speed along: else a run left it six studs behind its place, right before the camera
+		local own = hrp.AssemblyLinearVelocity
+		local accel = (target - f.pos) * 60 - (f.vel - Vector3.new(own.X, 0, own.Z) * 0.85) * 13
 		f.vel += accel * dt
 		f.pos += f.vel * dt
 		local horiz = Vector3.new(f.vel.X, 0, f.vel.Z)
@@ -1628,25 +1631,10 @@ local function refreshPedestal(ped: BasePart)
 	local frame = WorldConfig.PlotCFrame(plot) + Vector3.new(0, ped.Position.Y - ped.Size.Y / 2 + 0.05, 0) -- the slab's top
 	local pos = (frame * CFrame.new(WorldConfig.PedestalLayout[slot].U, 0, WorldConfig.PedestalLayout[slot].V)).Position
 	model:PivotTo(CFrame.new(pos))
+	model:SetAttribute("TierAura", rarity) -- Pets/TierAura reads it: what this rarity does to the pen round the pet
 	model.Parent = pedFolder
 	local boxCF, ext = model:GetBoundingBox()
 	ped:SetAttribute("ShownTop", boxCF.Y + ext.Y / 2 - pos.Y) -- client-local: WorldBillboards lifts the sign over it
-	local rank = tonumber(PetsConfig.Rarities[rarity].Tier) or 1
-	if rank >= 3 then -- Day 4: Rare and up shed rising sparkles in the rarity colour, more with each rank
-		local sp = Instance.new("ParticleEmitter")
-		sp.Name = "RaritySparkle"
-		sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		sp.Color = ColorSequence.new(Color3.new(1, 1, 1), PetsConfig.Rarities[rarity].Color)
-		sp.LightEmission = 1
-		sp.LightInfluence = 0
-		sp.Rate = (rank - 2) * 2.5
-		sp.Lifetime = NumberRange.new(1.2, 2)
-		sp.Speed = NumberRange.new(1.5, 3)
-		sp.SpreadAngle = Vector2.new(25, 25)
-		sp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45 * math.sqrt(scale)), NumberSequenceKeypoint.new(1, 0) })
-		sp.Transparency = NumberSequence.new(0.1, 1)
-		sp.Parent = model.PrimaryPart
-	end
 	local rig = makeRig(model)
 	rig.style = PetStyles.Attach(model, species, "Pedestal", scale)
 	if rig.style then
@@ -2375,6 +2363,9 @@ function M.Init(c: any)
 	pedFolder = folder("Pedestals", rootF)
 	revealFolder = folder("Reveal", rootF)
 	PetVFX.SetFolder(folder("VFX", rootF))
+	TierAura.SetState(c.State)
+	TierAura.Watch(pedFolder, true)
+	TierAura.Watch(followFolder)
 
 	Players.PlayerAdded:Connect(addFollower)
 	Players.PlayerRemoving:Connect(removeFollower)
@@ -2405,6 +2396,7 @@ function M.Init(c: any)
 end
 
 function M.Start(_c: any)
+	require(script.Parent:WaitForChild("UI"):WaitForChild("TierMoments")).Start(_c)
 	local plots = workspace:WaitForChild("Plots", 30)
 	if plots then
 		watchPlots(plots)

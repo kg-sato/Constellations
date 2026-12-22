@@ -1,5 +1,6 @@
-"""tier_bits: the small solid things the pet tiers wear in the world (src/client/Pets/TierAura.luau): moons, a sun, a chariot
-wheel, a bell, belts of floating rock, prism shards. Voxels like the pets. Headless Blender.
+"""tier_bits: the small solid things of the pet tiers in the world (src/client/Pets/TierAura.luau): what a pet wears (moons, a
+sun, a chariot wheel, a bell, belts of floating rock, prism shards, clock hands) and what comes up out of the grass where it
+has walked (window glass, night flowers, cogs, stones, crystal, black glass). Voxels like the pets. Headless Blender.
 
   "<blender.exe>" -b --factory-startup -P tools/art/tier_bits.py -- [sheet <png>]
 
@@ -122,10 +123,172 @@ def shards():
         piece(W, name, Mesh(v, f, c), pivot=(0, 0, 0))
 
 
+# what comes up out of the grass where a pet has walked -----------------------------------------------------------------
+# Each stands on y = 0 with its foot a little under it, so nothing hangs over the lawn. The hub is bright and nearly white:
+# full colours, dark edges.
+
+def solid(m, v, f, c):
+    """adds one convex solid to the raw mesh m, every face turned outward"""
+    p = np.array(v, float)
+    mid, g = p.mean(0), []
+    for q in f:
+        n = np.cross(p[q[1]] - p[q[0]], p[q[2]] - p[q[0]])
+        g.append(tuple(q) if n @ (p[list(q)].mean(0) - mid) > 0 else tuple(reversed(q)))
+    return m.add([tuple(map(float, x)) for x in p], g, c)
+
+
+def pane(m, pts, thick, rim, tones, inset=.74, bulge=1.0, at=(0, 0, 0), turn=0.0):
+    """a cut piece of glass standing in the XY plane: `pts` its outline, a rim, and inside it a facet to each corner"""
+    n = len(pts)
+    c = np.mean(pts, 0)
+    q = [np.array(p, float) for p in pts]
+    inner = [c + (p - c) * inset for p in q]
+    v, f, k = [], [], []
+    for z in (-thick / 2, thick / 2):
+        v += [(x, y, z) for x, y in q]
+    for z in (-1, 1):
+        v += [(x, y, z * thick * .62) for x, y in inner] + [(c[0], c[1], z * thick * bulge)]
+    for i in range(n):
+        j = (i + 1) % n
+        f.append((i, j, n + j, n + i))
+        k.append(tuple(int(x * .62) for x in rim))
+        for side in (0, 1):
+            o, w = side * n, 2 * n + side * (n + 1)
+            f += [(o + i, o + j, w + j, w + i), (w + i, w + j, w + n)]
+            k += [rim, tones[(i + side) % len(tones)]]
+    a = np.array(v, float)
+    cs, sn = math.cos(turn), math.sin(turn)
+    a = np.stack([a[:, 0] * cs + a[:, 2] * sn, a[:, 1], a[:, 2] * cs - a[:, 0] * sn], 1) + np.array(at, float)
+    return solid(m, a, f, k)
+
+
+def tiles():
+    """Sacred: pieces of a broken church window in their gold lead"""
+    gold = (236, 170, 40)
+    arch = [(-.30, -.42), (.30, -.42), (.34, .02), (.20, .36), (0, .56), (-.20, .36), (-.34, .02)]
+    kite = [(0, -.44), (.36, .06), (0, .42), (-.30, .10)]
+    slab = [(-.42, -.30), (.38, -.36), (.26, .32), (-.24, .36)]
+    for name, pts, tones in (("TileA", arch, [(30, 78, 236), (16, 44, 178), (70, 140, 255), (24, 60, 210)]),
+                             ("TileB", kite, [(236, 44, 110), (176, 16, 74), (255, 112, 160), (208, 26, 88)]),
+                             ("TileC", slab, [(24, 178, 150), (10, 124, 110), (90, 226, 190), (16, 150, 130)])):
+        piece(W, name, pane(Mesh(), pts, .15, gold, tones), pivot=(0, 0, 0))
+
+
+def blooms():
+    """Celestial: flowers of the night, a star of five petals each, that open where it has walked"""
+    pal = {"s": (26, 58, 92), "l": (36, 96, 122), "p": (84, 88, 246), "q": (132, 146, 255), "t": (206, 218, 255), "u": (50, 40, 168), "y": (255, 206, 60)}
+    for name, H, R, lean, turn in (("BloomA", 1.18, .56, .30, .2), ("BloomB", .78, .42, -.34, 1.1)):
+        g = Grid(.07, (-.75, -.22, -.75), (.75, 1.62, .75), pal)
+        y = g.Y
+        bend = lean * np.clip(y / H, 0, 1) ** 2 * .5
+        g.add((np.hypot(g.X - bend, g.Z) < .055) & (y < H), "s")
+        for a0, y0, L in ((.6, .10, .52), (3.5, .24, .44)):  # two leaves
+            u = g.X * math.cos(a0) + g.Z * math.sin(a0)
+            v = -g.X * math.sin(a0) + g.Z * math.cos(a0)
+            up = y0 + .75 * u - .55 * u ** 2
+            g.add((u > 0) & (u < L) & (np.abs(v) < .13 * np.sin(np.clip(u / L, 0, 1) * math.pi) + .02) & (np.abs(y - up) < .05), "l")
+        x0 = lean * .5
+        for ring_, (r1, y1, w) in enumerate(((R, .30, .20), (R * .66, .40, .15))):  # an outer star and a steeper inner one
+            for i in range(5):
+                a0 = turn + math.tau * (i + .5 * ring_) / 5
+                u = (g.X - x0) * math.cos(a0) + g.Z * math.sin(a0)
+                v = -(g.X - x0) * math.sin(a0) + g.Z * math.cos(a0)
+                t = np.clip(u / r1, 0, 1)
+                wide = w * np.sin(np.clip(t * .86 + .14, 0, 1) * math.pi) ** .8 + .01
+                rise = H + y1 * t ** 1.4
+                m = (u > 0) & (u < r1) & (np.abs(v) < wide) & (np.abs(y - rise) < .055)
+                g.add(m, "p" if ring_ == 0 else "q")
+                g.paint(m & (t > .84), "t")
+                g.paint(m & (y < rise - .02) & (t < .6), "u")
+        g.add(g.ell((x0, H + .09, 0), (.12, .11, .12)), "y")
+        piece(W, name, g, pivot=(0, 0, 0))
+
+
+def clockwork():
+    """Eternal: loose cogs and the two hands of a clock, without the clock"""
+    pal = {"g": (238, 172, 56), "b": (164, 92, 36), "l": (255, 226, 128), "d": (92, 30, 30)}
+    for name, R, teeth, spokes in (("CogA", .62, 10, 5), ("CogB", .42, 8, 4)):
+        g = Grid(.06, (-.8, -.8, -.18), (.8, .8, .18), pal)
+        r, th, az = np.hypot(g.X, g.Y), np.arctan2(g.Y, g.X), np.abs(g.Z)
+        k = th * teeth / math.tau
+        tooth = np.abs(k - np.round(k)) < .27
+        g.add((r < R * .86) & (r > R * .56) & (az < .12), "g")
+        g.add(tooth & (r < R * 1.12) & (r > R * .80) & (az < .10), "b")
+        q = th * spokes / math.tau
+        g.add((np.abs(q - np.round(q)) * math.tau / spokes * r < .055) & (r < R * .6) & (az < .08), "b")
+        g.add((r < R * .24) & (az < .15), "l").cut(r < R * .09)
+        g.paint((r > R * .78) & (r < R * .87) & (az < .13) & ~tooth, "l", "g")
+        g.paint((r > R * .55) & (r < R * .63), "d", "g")
+        piece(W, name, g, pivot=(0, 0, 0))
+    for name, L, w in (("HandL", 1.75, .19), ("HandS", 1.15, .22)):
+        g = Grid(.06, (-.4, -.4, -.12), (.4, L + .1, .12), pal)
+        x, y, az = np.abs(g.X), g.Y, np.abs(g.Z)
+        head = np.interp(y[0, :, 0], [L - .62, L - .50, L - .36, L], [w * .55, .34, .26, .02], left=0, right=0)[None, :, None]
+        body = ((x < w * .62) & (y > -.30) & (y < L - .5)) | ((x < head) & (y > L - .62) & (y < L))
+        g.add(body & (az < .07), "d")
+        g.add(((x < w * .62 - .05) & (y > -.24) & (y < L - .5) | (x < head - .07) & (y > L - .56) & (y < L - .08)) & (az < .10), "g")
+        r = np.hypot(g.X, g.Y)
+        g.add((r < .19) & (az < .10), "d").add((r < .13) & (az < .12), "l")
+        piece(W, name, g, pivot=(0, 0, 0))
+
+
+def stones():
+    """Cosmic: single stones that leave the ground for a while"""
+    pal = {"a": (124, 104, 176), "b": (84, 66, 136), "c": (176, 160, 224), "m": (255, 96, 240)}
+    rng = np.random.default_rng(31)
+    for name, rr in (("StoneA", .36), ("StoneB", .27), ("StoneC", .20)):
+        g = Grid(.06, (-.6, -.6, -.6), (.6, .6, .6), pal)
+        m = g.ell((0, 0, 0), (rr * 1.5, rr * 1.05, rr * 1.2))
+        for _ in range(8):
+            v = rng.normal(size=3)
+            v /= np.linalg.norm(v)
+            m = m & (g.X * v[0] + g.Y * v[1] + g.Z * v[2] < rr * rng.uniform(.42, .84))
+        g.add(m, "a")
+        g.speckle("a", "b", .42, 5, 2)
+        g.speckle("a", "c", .34, 9, 2)
+        v = np.array((.5, .8, .3)) / np.linalg.norm((.5, .8, .3))
+        g.paint(m & (np.abs(g.X * v[0] + g.Y * v[1] + g.Z * v[2]) < .045), "m")
+        piece(W, name, g, pivot=(0, 0, 0))
+
+
+def splinters():
+    """Supreme: crystal that breaks out of the grass, a few points from one root"""
+    col = lambda h, s, b: tuple(int(255 * q) for q in colorsys.hsv_to_rgb(h % 1, s, b))
+    for name, hue, points in (("SplintA", .86, ((0, .06, 1.95, .33, 0), (.95, .50, 1.30, .26, 1.0), (3.0, .58, 1.05, .23, 4.2))),
+                              ("SplintB", .50, ((.2, .18, 1.50, .30, 2.0), (3.5, .46, 1.15, .26, 5.1))),
+                              ("SplintC", .12, ((0, .10, 1.15, .27, .6), (2.2, .60, .80, .20, 3.4), (4.4, .52, .92, .22, 5.6)))):
+        m = Mesh()
+        for j, (yaw, lean, L, r, spin) in enumerate(points):
+            ax = np.array((math.sin(lean) * math.cos(yaw), math.cos(lean), math.sin(lean) * math.sin(yaw)))
+            e1 = np.cross(ax, (0, 0, 1.0) if abs(ax[2]) < .9 else (1.0, 0, 0))
+            e1 /= np.linalg.norm(e1)
+            e2 = np.cross(ax, e1)
+            ringat = lambda d, q: [tuple(ax * d + (e1 * math.cos(spin + math.tau * i / 5) + e2 * math.sin(spin + math.tau * i / 5)) * r * q) for i in range(5)]
+            v = ringat(-.25, .8) + ringat(L * .62, 1.0) + [tuple(ax * L)]
+            f, c = [tuple(range(5))], [col(hue, .7, .5)]
+            for i in range(5):
+                h = hue + .12 * j + .11 * i
+                f += [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i), (5 + i, 5 + (i + 1) % 5, 10)]
+                c += [col(h, .74, 1.0 - .22 * (i % 2)), col(h + .05, .38, 1.0)]
+            solid(m, v, f, c)
+        piece(W, name, m, pivot=(0, 0, 0))
+
+
+def slivers():
+    """Secret: pieces of the picture this world is painted on, black glass with light behind its edges"""
+    edge = (40, 255, 226)
+    dark = [(6, 30, 42), (10, 52, 62), (3, 16, 26), (24, 96, 104)]
+    a = [(-.26, -.30), (.24, -.30), (.34, .42), (.04, 1.32), (-.16, .70)]
+    b = [(-.20, -.30), (.26, -.30), (.20, .36), (-.14, .92)]
+    c = [(-.30, -.30), (.16, -.30), (.30, .62), (-.06, .46)]
+    piece(W, "SliverA", pane(Mesh(), a, .10, edge, dark, inset=.80, bulge=.75), pivot=(0, 0, 0))
+    piece(W, "SliverB", pane(pane(Mesh(), b, .10, edge, dark, inset=.78, bulge=.75), c, .09, edge, dark[1:] + dark[:1], inset=.76, bulge=.75, at=(.20, 0, .16), turn=.9), pivot=(0, 0, 0))
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     S.new_scene()
-    for fn in (moons, sun, wheel, bell, pebbles, shards):
+    for fn in (moons, sun, wheel, bell, pebbles, shards, tiles, blooms, clockwork, stones, splinters, slivers):
         fn()
     K.export(W)
     for o in list(K.bpy.context.scene.objects):

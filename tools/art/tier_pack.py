@@ -40,7 +40,7 @@ LAYOUT = {
     "tier_cosmos": [("galaxy", 0, 0, 1024, 1024)],
     "tier_prism": [("facets0", 0, 0, 512, 512), ("facets1", 512, 0, 512, 512), ("crystal", 0, 512, 512, 426), ("planet_ring", 512, 512, 512, 512)],
     "tier_pane": [("pane", 0, 0, 1024, 1024)],
-    "tier_cloud": [("bank_gold", 0, 0, 1024, 155), ("bank_storm", 0, 155, 1024, 155), ("bank_night", 0, 310, 1024, 155), ("puff_gold", 0, 465, 512, 194), ("puff_storm", 512, 465, 512, 194),
+    "tier_cloud": [("bank_gold", 0, 0, 1024, 155), ("bank_storm", 0, 155, 1024, 155), ("bank_night", 0, 310, 1024, 155), ("sky_breeze", 0, 465, 194, 194), ("puff_storm", 512, 465, 512, 194),
                    ("edge", 0, 700, 256, 256), ("edge_low", 320, 700, 256, 256), ("gull", 576, 700, 448, 224, 4, 2)],
     "tier_secret": [("eye", 0, 0, 1020, 765, 3, 3), ("lurker", 0, 768, 1024, 256)],
 }

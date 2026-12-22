@@ -1,10 +1,11 @@
 --!strict
 -- PetPenLife (Day 21, qa/canvas/15-pet-animations boards v1-04 pen life T1-T5 and v1-06 performance): what a near pen pet
 -- does with its rests (PenWalk keeps the server-clock path; everything here is a local detour that returns to it), the
--- life layer's drives while it walks, its neighbours' answers, and the world effects (dust, sparkles, ground rings,
--- glowing footprints, "!", hearts and z's over the head, wing Trails, the proud outline, the light shaft, the blessing
--- Beam, the Secret's dome). Caps from the performance board: 25 particles a burst, T3 at most 2 signature tricks across the
--- hub (in view), T4 one blessing a pen, T5 one dome across the hub, once a visit, 2 pooled afterimages. A pen with a
+-- life layer's drives while it walks, its neighbours' answers, and the world effects (dust, sparkles, "!", hearts and
+-- z's over the head, wing Trails, the proud outline, the light shaft, the blessing Beam, the Secret's set piece; what a
+-- rarity does to the ground and the air round it is Pets/TierAura's). Caps from the performance board: 25 particles a
+-- burst, T3 at most 2 signature tricks across the hub (in view), T4 one blessing a pen, T5 one set piece across the hub,
+-- once a visit, 2 pooled afterimages. A pen with a
 -- Legendary or Mythic pet has the T3 board's rock at its back (local to this client).
 --   PetPenLife.Attach(d, species, rarity)   the actor (d.life) and the pen state (d.pl) for a display
 --   PetPenLife.Frame(now)                   once a frame, before any Step: the hub-wide caps
@@ -18,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PetLife = require(script.Parent:WaitForChild("PetLife"))
 local PenWalk = require(script.Parent:WaitForChild("PenWalk"))
+local TierAura = require(script.Parent:WaitForChild("TierAura") :: ModuleScript) :: any
 local V, E = PetLife.V, PetLife.E
 local clamp, lerp, span, sm, bump, hold = E.clamp, E.lerp, E.span, E.sm, E.bump, E.hold
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig") :: ModuleScript) :: any
@@ -146,56 +148,10 @@ local function emit(kind: string, pos: Vector3, n: number, col: Color3, scale: n
 	end)
 end
 
--- timed world pieces: ground rings, footprints, billboards; stepped by PetPenLife.Frame
+-- timed world pieces: billboards; stepped by PetPenLife.Frame. What marks the ground is Pets/TierAura's (the owner: no
+-- circles in a pen, it is free to roam)
 type Piece = { t: number, life: number, step: (u: number) -> (), done: () -> () }
 local pieces: { Piece } = {}
-local ringPool: { Part } = {}
-local function groundRing(pos: Vector3, col: Color3, r0: number, r1: number, life: number, a: number)
-	local p = table.remove(ringPool)
-	if not p then
-		local np = anchor(Vector3.new(1, 0.05, 1))
-		local dcl = Instance.new("Decal")
-		dcl.Face = Enum.NormalId.Top
-		dcl.Texture = tex("vfx_ring")
-		dcl.Parent = np
-		p = np
-	end
-	local part = p :: Part
-	local dcl = part:FindFirstChildOfClass("Decal") :: Decal
-	dcl.Color3 = col
-	table.insert(pieces, { t = 0, life = life, step = function(u)
-		local r = lerp(r0, r1, E.out(u))
-		part.Size = Vector3.new(r * 2, 0.05, r * 2)
-		part.CFrame = CFrame.new(pos + Vector3.new(0, 0.06, 0))
-		dcl.Transparency = 1 - a * (1 - u)
-	end, done = function()
-		part.CFrame = CFrame.new(0, -500, 0)
-		table.insert(ringPool, part)
-	end })
-end
-local function glowSpot(pos: Vector3, col: Color3, r: number, life: number, a: number)
-	local p = table.remove(ringPool)
-	if not p then
-		local np = anchor(Vector3.new(1, 0.05, 1))
-		local dcl = Instance.new("Decal")
-		dcl.Face = Enum.NormalId.Top
-		dcl.Parent = np
-		p = np
-	end
-	local part = p :: Part
-	local dcl = part:FindFirstChildOfClass("Decal") :: Decal
-	dcl.Texture = tex("vfx_glow")
-	dcl.Color3 = col
-	part.Size = Vector3.new(r * 2, 0.05, r * 2)
-	part.CFrame = CFrame.new(pos + Vector3.new(0, 0.05, 0))
-	table.insert(pieces, { t = 0, life = life, step = function(u)
-		dcl.Transparency = 1 - a * (1 - u)
-	end, done = function()
-		dcl.Texture = tex("vfx_ring")
-		part.CFrame = CFrame.new(0, -500, 0)
-		table.insert(ringPool, part)
-	end })
-end
 -- over the head: "!", a heart or a z, rising and fading (BillboardGui on the pet's head). Pooled: the sculpted letters of a
 -- UITheme.label cost more to build than to keep
 local headPool: { [string]: { BillboardGui } } = { bang = {}, heart = {}, z = {} }
@@ -278,7 +234,7 @@ end
 
 -- hub-wide caps
 local sigCount, sigCountNext = 0, 0
-local domeOn = false
+local draining = false
 local blessing: { [number]: number } = {} -- plot -> until
 
 function PetPenLife.Frame(dt: number)
@@ -309,7 +265,7 @@ function PetPenLife.Attach(d: any, species: string, rarity: string)
 	d.pl = {
 		tier = tier, rarity = rarity, col = Color3.new(1, 1, 1), act = "", at = 0, queue = {}, slot = -99,
 		ox = 0, oz = 0, tx = 0, tz = 0, travel = 0, greetT = -99, noticeT = -99, brain = {}, prints = 0, moteT = 0, zT = 0,
-		domeDone = false, farT = -99, ghosts = {}, trails = nil, ended = -99, rx = 0, rz = 0, side = false, sp = 0,
+		drained = false, farT = -99, ghosts = {}, trails = nil, ended = -99, rx = 0, rz = 0, side = false, sp = 0,
 	}
 	local ok, PC = pcall(function()
 		return require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
@@ -363,9 +319,6 @@ function PetPenLife.Rest(d: any)
 		return
 	end
 	quiet(L)
-	if L.glow then
-		L.glow.CFrame = CFrame.new(0, -500, 0)
-	end
 	local r = rocks[d.plot]
 	if r and r.by == d then
 		r.by = nil
@@ -397,9 +350,6 @@ function PetPenLife.Detach(d: any)
 	if L.hl then
 		L.hl:Destroy()
 	end
-	if L.glow then
-		L.glow:Destroy()
-	end
 	if L.shaft then
 		L.shaft.p:Destroy()
 	end
@@ -414,32 +364,23 @@ local function start(L: any, list: { string }, now: number)
 	L.act, L.at, L.dur = list[1], now, nil
 end
 
--- the Secret's set piece: a dark teal dome round it and a colour grade for this client only
-local function dome(centre: Vector3, r: number)
-	if domeOn then
+-- the Secret's set piece: the colours drain out of the world, for this client only. Its flourish (TierAura) follows
+local function drain()
+	if draining then
 		return
 	end
-	domeOn = true
-	local s = anchor(Vector3.one)
-	s.Shape = Enum.PartType.Ball
-	s.Material = Enum.Material.ForceField
-	s.Color = Color3.fromRGB(0, 70, 76)
-	s.Transparency = 1
+	draining = true
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "PetLifeDome"
+	cc.Name = "PetLifeDrain"
 	cc.Parent = Lighting
-	table.insert(pieces, { t = 0, life = 2.3, step = function(u)
-		local tt = u * 2.3
-		local k = if tt < 0.4 then tt / 0.4 elseif tt > 2.0 then 1 - (tt - 2.0) / 0.3 else 1
-		s.Size = Vector3.one * r * 2 * (0.6 + 0.4 * k)
-		s.CFrame = CFrame.new(centre)
-		s.Transparency = 1 - 0.85 * k
+	table.insert(pieces, { t = 0, life = 3.7, step = function(u)
+		local tt = u * 3.7
+		local k = if tt < 0.4 then tt / 0.4 elseif tt > 3.2 then 1 - (tt - 3.2) / 0.5 else 1
 		cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(120, 220, 210), 0.6 * k)
 		cc.Brightness, cc.Saturation, cc.Contrast = -0.15 * k, -0.3 * k, 0.15 * k
 	end, done = function()
-		s:Destroy()
 		cc:Destroy()
-		domeOn = false
+		draining = false
 	end })
 end
 
@@ -674,8 +615,8 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			L.off = fenceSlot(d, c, now, k)
 			L.shadowT = now
 			start(L, { "blink", "shadow", "slowblink" }, now)
-		elseif tier == 5 and hrp and pd < 30 and not L.domeDone and not domeOn and c.inView then
-			L.domeDone = true
+		elseif tier == 5 and hrp and pd < 30 and not L.drained and not draining and c.inView then
+			L.drained = true
 			start(L, { "setpiece" }, now)
 		elseif resting and w.u > 0.4 and w.u < PenWalk.SLOT - 2.5 and (L.slot ~= w.n or (tier <= 2 and L.again ~= w.n and not w.home and now - L.ended > 0.8)) then
 			local again = L.slot == w.n -- a Pal or a Show-off fits two acts in a rest
@@ -723,7 +664,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		end
 	end
 	if hrp and pd > 60 then
-		L.domeDone = false -- a new visit
+		L.drained = false -- a new visit
 	end
 	-- the act
 	local act = L.act
@@ -901,7 +842,6 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				if act == "play" and (t - dt - CHASE) / 0.96 < 0.12 and v / 0.8 >= 0.12 then
 					local mid = d.frame * Vector3.new((d.x + other.x) / 2, 0, (d.z + other.z) / 2)
 					emit("spark", mid + Vector3.new(0, 1.2 * k, 0), 9, col, k)
-					groundRing(mid, col, 0.5 * k, 6 * k, 0.5, 0.9)
 					sfx(c, "BodyThud", 0.25, root)
 				end
 			end
@@ -921,7 +861,6 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				sfx(c, "Whirl", 0.3, root)
 			end
 			if cross(0.1 + 0.9 * 0.8) then
-				groundRing(place.Position, col, 0.5 * k, 6 * k, 0.55, 0.9)
 				emit("dust", place.Position, 6, DUST, k)
 			end
 		elseif act == "proud" then
@@ -997,8 +936,6 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			dd.sq, dd.wing = if u < 0.25 then 0.78 else 1, -10
 			trails(d, L, false)
 			if cross(0.02) then
-				groundRing(place.Position, col, 0.8 * k, 12 * k, 0.7, 1)
-				groundRing(place.Position, Color3.new(1, 1, 1), 0.5 * k, 7 * k, 0.45, 0.8)
 				emit("dust", place.Position, 12, DUST, k)
 				sfx(c, "BodyThud", 0.5, root)
 				if c.shake and c.camPos and (c.camPos - place.Position).Magnitude < 40 then
@@ -1066,7 +1003,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 						local b = Instance.new("Beam")
 						b.Attachment0, b.Attachment1 = a0, a1
 						b.Color, b.LightEmission, b.Width0, b.Width1, b.FaceCamera = ColorSequence.new(col), 1, 0.35 * k, 0.2 * k, true
-						b.Texture, b.TextureSpeed = tex("vfx_beam_soft"), 2
+						b.Texture, b.TextureSpeed = tex("vfx_godray"), 2 -- vfx_beam_soft is painted the other way: hard sides on a beam
 						b.CurveSize0, b.CurveSize1 = 2 * k, -1 * k
 						b.Parent = acc
 						L.beam = b
@@ -1110,8 +1047,9 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				local s, a0, a1, b = anchor(Vector3.new(0.2, 0.2, 0.2)), Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 				a1.Position = Vector3.new(0, 14 * k, 0)
 				b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 1
-				b.Width0, b.Width1, b.Texture = 2.4 * k, 3 * k, tex("vfx_beam_soft")
-				b.Color, b.LightEmission, b.LightInfluence = ColorSequence.new(Color3.fromRGB(255, 248, 220)), 1, 0
+				b.Width0, b.Width1, b.Texture = 2.4 * k, 3 * k, tex("vfx_godray") -- vfx_beam_soft is painted the other way: hard sides on a beam
+				b.Color, b.LightEmission, b.LightInfluence = ColorSequence.new(col), 0.3, 0 -- in the bright pen added light is only white
+				b.ZOffset = -3 * k -- behind the pet and its name
 				a0.Parent, a1.Parent, b.Parent = s, s, s
 				L.shaft = { p = s, b = b }
 			end
@@ -1128,11 +1066,8 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				dd.orbit = 40 + 400 * bump(span(wu, 0, 0.8))
 				if cross(0.05 + 0.85 * 0.55) then
 					emit("spark", place.Position + Vector3.new(0, (a.y + a.H) * k, 0), 12, col, k)
-					groundRing(place.Position, col, 0.6 * k, 9 * k, 0.7, 0.9)
 					sfx(c, "RingChime", 0.3, root)
 				end
-			elseif act == "descend" and cross(0.9) then
-				groundRing(place.Position, col, 0.5 * k, 4 * k, 0.5, 0.8)
 			end
 		elseif act == "regal" then
 			V.sit(a, hold(u, 0, 1.2, 0.2))
@@ -1229,7 +1164,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				g.Enabled, im.ImageTransparency = true, 1 - 0.9 * dv
 			end
 			if cross(0.02) then
-				dome(place.Position + Vector3.new(0, 1.5 * k, 0), 8 * k)
+				drain()
 				sfx(c, "RevealSecret", 0.2, root)
 				for _, m in c.mates or {} do
 					if m.pl then
@@ -1240,6 +1175,9 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			if math.random() < dt * 8 then
 				local ang = math.random() * math.pi * 2
 				emit("mote", place.Position + Vector3.new(math.cos(ang) * 3 * k, 0.3 + math.random() * 3 * k, math.sin(ang) * 3 * k), 1, TEAL, k)
+			end
+			if cross(0.92) then
+				TierAura.Flourish(d.rig.model)
 			end
 		end
 	end
@@ -1261,7 +1199,7 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 	if (L.act == "" or L.act == "back") and L.travel > 0.02 and ox * ox + oz * oz > 0.04 then
 		face = math.atan2(ox, oz) -- on its way back to the walk's spot
 	end
-	-- dust at each plant while it runs; T3's glowing footprints; motes
+	-- dust at each plant while it runs
 	local moved = math.sqrt((ox - L.ox) ^ 2 + (oz - L.oz) ^ 2) + (if moving then (w.speed or 4) * dt else 0)
 	L.ox, L.oz = ox, oz
 	L.prints += moved
@@ -1270,8 +1208,6 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 		L.prints = 0
 		if L.act == "run" or (L.play and now - L.play.t0 > BOW and now - L.play.t0 < CHASE) then
 			emit("dust", place.Position, 2, DUST, k)
-		elseif tier == 3 and moving then
-			glowSpot(place.Position, col, 0.34 * k, 1.6, 0.75)
 		end
 	end
 	if L.act == "" then
@@ -1289,9 +1225,6 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				end
 			elseif tier == 3 then
 				dd.hy, dd.tp, dd.br = 18 * math.sin(bt * 1.3), 6, 3 * math.sin(bt * 4)
-				if math.random() < dt * 4 then
-					emit("mote", place.Position + Vector3.new(0, 0.3 * k, 0), 1, col, k)
-				end
 			elseif tier == 4 then
 				dd.hy = 15 * math.sin(bt * 1.4)
 			end
@@ -1299,24 +1232,13 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 			V.look(a, px, py, pz, 1) -- a rest near the player: it watches you
 		end
 	end
-	if tier == 2 then
-		L.moteT -= dt
-		if L.moteT <= 0 then -- two a second
-			L.moteT = 0.5
-			emit("mote", place.Position + Vector3.new(0, 0.4 * k, 0), 1, col, k)
-		end
-	elseif tier == 3 then
+	if tier == 3 then
 		dd.breathT = 4
 	elseif tier == 4 then
 		dd.breathT, dd.aSpin, dd.orbit = 4.4, if L.rarity == "Cosmic" then 0 else 22, 40
-		L.moteT -= dt
-		if L.moteT <= 0 then -- motif motes, 2-3 a second, near only
-			L.moteT = 0.4
-			emit("mote", place.Position + Vector3.new(0, 0.4 * k, 0), 1, col, k)
-		end
 	elseif tier == 5 then
 		dd.micro, dd.breath, dd.tails = 0.12, 0.6, math.max(dd.tails, 0.4)
-		-- neighbours inside 11 studs keep their ears pinned and watch it; a dark teal glow under it
+		-- neighbours inside 11 studs keep their ears pinned and watch it
 		if c.mates then
 			for _, m in c.mates do
 				if m.pl and m.rig.model.PrimaryPart and (m.rig.model.PrimaryPart.Position - place.Position).Magnitude < 11 then
@@ -1327,14 +1249,6 @@ function PetPenLife.Step(d: any, dt: number, now: number, c: any): (number, numb
 				end
 			end
 		end
-		if not L.glow then
-			local p = anchor(Vector3.new(4.8 * k, 0.05, 4.8 * k))
-			local dcl = Instance.new("Decal")
-			dcl.Face, dcl.Texture, dcl.Color3, dcl.Transparency = Enum.NormalId.Top, tex("vfx_glow"), Color3.fromRGB(20, 160, 150), 0.75
-			dcl.Parent = p
-			L.glow = p
-		end
-		L.glow.CFrame = CFrame.new(place.Position + Vector3.new(0, 0.05, 0))
 	end
 	-- round the rock, unless it is the one that has it
 	local wx, wz = 0, 0
