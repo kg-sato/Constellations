@@ -21,6 +21,8 @@ they sync only their own paths and don't save or commit (the coordinator does). 
   Flight/EventArrival), the hub's sky and the skies of sections 2 to 12, wing fronts, and a painted, moving scene behind every
   window, side card, popup and notice (UI/WindowScene, UI/SceneArt, tools/art/ui_scenes.py; see one without Studio with
   tools/art/scene_preview.py), the owner's rule of 2026-12-22: "make sure no backgrounds are stale solids"
+Last in line (owner, 2026-12-22, "after everything else"): remodel the 12 wings, creative and unconventional shapes instead of
+accurate feathers (canvas 6-wings; built by tools/art/voxel_wings.py and voxel_wings_swap.py).
 The skip sign stays "Tap anywhere to skip" (owner, Day 16: no skip button, a sign like Steal an Egg's); it sits in the black bar.
 The game place holds all of this but is not saved yet: finish the half-made parts, run ship.py with the smoke test, then --save.
 The OpenRouter image key is at the owner's spending limit; use Blender or painted art.
