@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local Sculpt = require(Shared.UI:WaitForChild("Sculpt"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
@@ -501,6 +502,7 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 		for _, c in labels do
 			c.MaxTextSize = math.max(c.MinTextSize, math.min(c:GetAttribute("BaseMax"), size))
 		end
+		Sculpt.now(row) -- the drawn letters do not follow the cap by themselves
 	end
 	row:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if not queued then
@@ -1412,11 +1414,13 @@ function Kit.feathers(layer, at, color, n, z)
 		local mid = at + UDim2.fromScale(math.cos(a) * r / math.max(layer.AbsoluteSize.X / math.max(layer.AbsoluteSize.Y, 1), 0.1), math.sin(a) * r - 0.05)
 		local fall = rng:NextNumber(0.7, 1.1)
 		TweenService:Create(p, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = mid }):Play()
-		TweenService:Create(p, TweenInfo.new(fall, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 0, false, 0.28), {
-			Position = mid + UDim2.fromScale(rng:NextNumber(-0.03, 0.03), rng:NextNumber(0.12, 0.24)),
-			Rotation = p.Rotation + rng:NextInteger(-160, 160),
-			[if image then "ImageTransparency" else "BackgroundTransparency"] = 1,
-		}):Play()
+		task.delay(0.28, function() -- not as a delayed tween: played together, it cancels the puff
+			TweenService:Create(p, TweenInfo.new(fall, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
+				Position = mid + UDim2.fromScale(rng:NextNumber(-0.03, 0.03), rng:NextNumber(0.12, 0.24)),
+				Rotation = p.Rotation + rng:NextInteger(-160, 160),
+				[if image then "ImageTransparency" else "BackgroundTransparency"] = 1,
+			}):Play()
+		end)
 		task.delay(fall + 0.35, function()
 			p:Destroy()
 		end)

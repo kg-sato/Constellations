@@ -222,6 +222,9 @@ local function cell(st: State, k: number, i: number): ImageLabel
 			c.Image = if k == 4 then LIGHT else SHEETS[if k == 1 then "back" else "gloss"]
 			c.ImageColor3 = if k == 1 then INK else WHITE
 		end
+		if k == 4 then
+			c:SetAttribute("Bleed", true) -- light may pass the screen's edge (tools/gates/ui_probe.luau)
+		end
 		c.Parent = st.layers[k]
 		st.cells[k][i] = c
 	end
@@ -278,7 +281,7 @@ local function layout(st: State)
 		local limit = l:FindFirstChildOfClass("UITextSizeConstraint")
 		if not l.TextScaled then
 			em = math.min(em, l.TextSize / F.Line)
-		elseif limit and not st.world then
+		elseif limit and limit.MaxTextSize < 100 and not st.world then -- 100 and up is only the engine's own limit: a title fills its box on any screen
 			em = math.min(em, limit.MaxTextSize / F.Line)
 		end
 	end
