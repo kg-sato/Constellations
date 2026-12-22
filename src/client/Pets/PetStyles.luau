@@ -58,7 +58,7 @@ type Layer = {
 	spread: Vector2?,
 	spin: NumberRange?,
 	at: string?, -- "body" (its volume, default) | "feet" (a point at the pivot) | "head"
-	flat: boolean?, -- lies flat (floor rings)
+	flat: boolean?, -- along the ground (a ring layer: see ROUND)
 	light: number?, -- LightEmission (default 1; dust 0 and lit by the scene)
 }
 
@@ -1373,7 +1373,7 @@ local function hostFor(h: Data, at: string?): Instance?
 		if not h.feet then
 			local att = Instance.new("Attachment")
 			att.Name = "StyleFeet"
-			-- upright in world space at Attach, so Top (the emission axis) points up and flat rings lie on the floor
+			-- upright in world space at Attach, so Top (the emission axis) points up and Front lies along the ground
 			att.CFrame = body.CFrame:ToObjectSpace(CFrame.new(h.model:GetPivot().Position))
 			att.Parent = body
 			h.feet = att
@@ -1389,10 +1389,40 @@ local function hostFor(h: Data, at: string?): Instance?
 	return body
 end
 
+-- No circle round a pet (owner, 2026-12-21: the pens are free to roam). A burst layer listed as a ring shoots out as this many
+-- streaks of light instead, in its colour and as far as the ring grew: low over the ground when flat, else to all sides
+local ROUND: { [string]: number } = { vfx_ring = 9, vfx_shock_fb = 12, vfx_vortex = 14 }
+local function shoot(h: Data, L: Layer): ParticleEmitter?
+	local parent = hostFor(h, L.at)
+	if not parent or not FXKit.T.rain then
+		return nil
+	end
+	local size, life, reach = L.size * h.s * 0.75, L.life.Max, L.size * h.s * (L.grow or 1)
+	local e = FXKit.emitter(parent, {
+		tex = FXKit.T.rain,
+		life = NR(life * 0.7, life),
+		size = seq3(size * 0.6, size, size * 0.5),
+		alpha = FXKit.fade((L.alpha or 0.15) * 0.5, 0.05, 0.5),
+		color = L.color,
+		light = 0.35, -- added light is only white on the bright lawn
+		speed = NR(reach * 0.75 / life, reach * 1.15 / life),
+		drag = 2 / life,
+		spread = if L.flat then Vector2.new(4, 180) else Vector2.new(180, 180),
+		dir = if L.flat then Enum.NormalId.Front else nil,
+		orient = Enum.ParticleOrientation.VelocityParallel,
+		zoff = 0.3,
+		name = "PetStyle",
+	}) :: ParticleEmitter
+	table.insert(h.made, e)
+	return e
+end
+
 -- one emitter for a layer (nil while neither its texture nor its alt is uploaded)
 local function build(h: Data, L: Layer): ParticleEmitter?
 	if not FXKit then
 		return nil
+	elseif ROUND[L.tex] then
+		return shoot(h, L)
 	end
 	local id: string? = FXKit.tex(L.tex)
 	local book = L.book
@@ -1413,14 +1443,13 @@ local function build(h: Data, L: Layer): ParticleEmitter?
 		size = seq3(size * 0.55, size, size * (L.grow or 0.3)),
 		alpha = FXKit.fade(L.alpha or 0.15, 0.15, 0.65),
 		color = L.color,
-		speed = if L.flat then NR(0.01) else NR(sp.Min * s, sp.Max * s),
+		speed = NR(sp.Min * s, sp.Max * s),
 		drag = L.drag,
 		light = L.light,
 		influence = if (L.light or 1) < 0.5 then 1 else 0,
-		spread = if L.flat then Vector2.zero else (L.spread or Vector2.new(180, 180)),
+		spread = L.spread or Vector2.new(180, 180),
 		spin = L.spin or NR(-40, 40),
 		accel = if L.accel then L.accel * s else nil,
-		orient = if L.flat then Enum.ParticleOrientation.VelocityPerpendicular else nil,
 		book = book,
 		fps = if book and book ~= "once" then NR(14, 22) else nil,
 		zoff = 0.3,
@@ -1464,7 +1493,7 @@ local function fireBurst(h: Data)
 			local e = build(h, L)
 			if e then
 				table.insert(list, e)
-				table.insert(h.burstN, L.amount)
+				table.insert(h.burstN, L.amount * (ROUND[L.tex] or 1))
 			end
 		end
 		h.bursts = list

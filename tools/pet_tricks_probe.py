@@ -1,4 +1,4 @@
-"""Coordinator only (starts and stops Play). Every pet's Day 8 style really runs: for all 24 species build the model, attach
+"""Coordinator only (starts and stops Play). Every pet's Day 8 style really runs: for every species in PetsConfig build the model, attach
 its style, step the idle layer and the aura, and play the signature trick to its end (the burst fires half way).
 Prints PASS or the first error per species. A wrong property type in one burst used to stop a reveal's frame.
     python tools/pet_tricks_probe.py"""
@@ -10,7 +10,9 @@ RUN = """local p = game:GetService('Players').LocalPlayer
 local ps = p.PlayerScripts
 local PVC, Styles = require(ps:WaitForChild('PetVisualController', 10)), require(ps:WaitForChild('Pets', 10):WaitForChild('PetStyles', 10))
 local out, n = {}, 0
+local Config = require(game:GetService('ReplicatedStorage').Config.PetsConfig)
 for _, t in game:GetService('ReplicatedStorage').Assets.Pets:GetChildren() do
+	if not Config.Get(t.Name) then continue end -- a sculpt of a later section
 	for _, mut in { 'None', 'Rainbow' } do
 		local m
 		local ok, err = pcall(function()

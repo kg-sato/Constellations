@@ -13,7 +13,7 @@ M1 = (pathlib.Path(__file__).resolve().parent / "gates" / "m1_start.luau").read_
 SCOUNT = """local p = game:GetService('Players'):GetPlayers()[1]
 return 'LEAK ' .. game:GetService('HttpService'):JSONEncode({ sws = #workspace:GetDescendants(),
   runs = p:GetAttribute('RunsCompleted') or 0, state = tostring(p:GetAttribute('ActiveState')), pets = p:GetAttribute('PetCount') or 0 })"""
-SCREENS = ["Shop", "Wings", "Index", "Pets", "Daily", "Settings"]
+SCREENS = ["Shop", "Wings", "Index", "Pets", "Daily", "Settings", "Gifts", "SkyTree", "Workshop"]
 LP = "local p = game:GetService('Players').LocalPlayer "
 COUNT = LP + """
 local S = game:GetService('Stats')

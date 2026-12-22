@@ -693,7 +693,6 @@ return function(env)
 			return CFrame.new(0, h.h * (0.18 * lift - 0.03 * splash), 0) * CFrame.Angles(0, turn, 0)
 		end,
 		aura = {
-			{ tex = "vfx_ring", amount = 0.25, life = NR(1.6, 2.2), size = 1.4, grow = 2.5, flat = true, at = "feet", color = cs(rgb(200, 225, 255), rgb(150, 190, 255)), alpha = 0.5 },
 			{ tex = "vfx_twinkle_fb", alt = "vfx_star4", book = "loop", amount = 0.45, life = NR(1, 1.6), size = 0.32, speed = NR(0.1, 0.4), color = cs(WHITE, rgb(255, 226, 130)) },
 			{ tex = "vfx_feather", alt = "vfx_spark", amount = 0.3, life = NR(1.8, 2.4), size = 0.3, speed = NR(0.2, 0.5), accel = V(0, -0.4, 0), spin = NR(-90, 90), color = cs(WHITE, rgb(200, 225, 255)), light = 0.5 },
 		},
