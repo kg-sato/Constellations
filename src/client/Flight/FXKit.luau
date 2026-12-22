@@ -52,8 +52,9 @@ FXKit.T = {
 	burst = tex("vfx_burst_fb"), -- 4x4 flipbook fireball (OneShot)
 	smoke = tex("vfx_smoke_fb"), -- 4x4 flipbook smoke puff (OneShot)
 	shock = tex("vfx_shock_fb"), -- 4x4 flipbook expanding ring (OneShot)
-	bolt = tex("vfx_bolt"), -- Beam strip, tiles along U
-	beamSoft = tex("vfx_beam_soft"), -- Beam strip: soft light shaft with flowing bands
+	-- strips for Beams and Trails: the length runs down the picture, so these are the turned ones
+	bolt = tex("vfx_bolt_long"),
+	beamSoft = tex("vfx_beam_long"), -- soft light shaft with flowing bands
 	shard = tex("vfx_shard"),
 	flare = tex("vfx_flare"),
 	line = tex("vfx_speedline"), -- head on top, tapering tail
@@ -74,7 +75,7 @@ FXKit.T = {
 	vortex = tex("vfx_vortex"),
 	nebula = tex("vfx_nebula"), -- cloudy cosmic puff with star specks
 	rain = tex("vfx_raindrop"), -- thin streak, bright head at the bottom
-	trail = tex("vfx_trail_soft"), -- Trail / Beam strip, bright at U 0 fading to U 1
+	trail = tex("vfx_trail_long"), -- Trail / Beam strip, bright at its top, which lies at the moving end (Attachment0 of a Beam)
 	godray = tex("vfx_godray"), -- Beam strip: soft rays
 	rainbow = tex("vfx_rainbow"), -- Beam strip, COLOURED (use a white Color)
 	-- Day 12

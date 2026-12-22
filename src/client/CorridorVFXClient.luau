@@ -1347,7 +1347,8 @@ function M.Init(c: any)
 	end
 	-- Day 8: a faint rainbow arc far off to the right, riding with the far holder like a sky feature (Z2 only; the
 	-- control points sit straight up off both ends: attachment X axis turned to world up)
-	if T.rainbow then
+	local bow = FXKit.tex("vfx_rainbow_long")
+	if bow then
 		local a0 = Instance.new("Attachment")
 		a0.CFrame = CFrame.new(-260, -60, 0) * CFrame.Angles(0, 0, math.rad(90))
 		a0.Parent = far
@@ -1357,7 +1358,7 @@ function M.Init(c: any)
 		local b = Instance.new("Beam")
 		b.Name = "RainbowArc"
 		b.Attachment0, b.Attachment1 = a0, a1
-		b.Texture = T.rainbow
+		b.Texture = bow
 		b.TextureMode = Enum.TextureMode.Stretch
 		b.TextureLength = 1
 		b.TextureSpeed = 0.04

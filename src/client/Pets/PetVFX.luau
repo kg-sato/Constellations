@@ -30,7 +30,7 @@ local FX = {
 	burst = tex("vfx_burst_fb"), -- 4x4 flipbook fireball
 	smoke = tex("vfx_smoke_fb"), -- 4x4 flipbook smoke puff
 	shock = tex("vfx_shock_fb"), -- 4x4 flipbook expanding ring
-	beam = tex("vfx_beam_soft"), -- soft light shaft for Beams, tiles along U
+	beam = tex("vfx_beam_long"), -- soft light shaft for Beams, tiles along its length
 	ember = tex("vfx_ember"),
 	flare = tex("vfx_flare"),
 }
