@@ -36,7 +36,6 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
-local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 
 local Tutorial = {}
 -- Day 8 (Flight/FXKit): textures for the guide once uploaded (nil = the plain Day 3 beams, as before)
@@ -85,7 +84,6 @@ local finished = false
 local pendingStep, pendingAt = -1, 0
 local chromeHidden = nil -- last value sent to the HUD (nil = nothing sent yet)
 local loadedAt = nil
-local lastStep = nil
 local guide = {} -- Root (anchor part under the camera), PathEnd, ConeBase, ConeTop, Path, Cone, Foot (on the HRP), Spark (Day 8 twinkles)
 local queued = false
 local tickFn = nil -- tick, PerfStats-wrapped in Start
@@ -873,7 +871,7 @@ function Tutorial.Init(ctx)
 	-- under the letterbox and the chapter card
 	S.RunStarted:Connect(function(run)
 		hintRings, hintFrom = 0, nil
-		if type(run) == "table" and run.Intro == true then
+		if type(run) == "table" and run.Intro == true and lp:GetAttribute("FilmName") == nil then -- Cine/OpeningFilm has bars of its own
 			pcall(beginIntro)
 		end
 		kick()
@@ -884,16 +882,7 @@ function Tutorial.Init(ctx)
 			kick()
 		end
 	end)
-	lastStep = step()
-	lp:GetAttributeChangedSignal("FtueStep"):Connect(function()
-		local s = step()
-		-- the first upgrade just finished the core loop: the server raised Overdrive (once per player)
-		if lastStep == REVEAL_STEP - 1 and s == REVEAL_STEP and not finished and hud and type(hud.Toast) == "function" then
-			hud.Toast("Reward", { Text = string.format("First upgrade! Overdrive is at %d%%", math.floor(num(EventsConfig.Overdrive.TutorialGrant) / math.max(1, num(EventsConfig.Overdrive.Max)) * 100 + 0.5)) })
-		end
-		lastStep = s
-		kick()
-	end)
+	lp:GetAttributeChangedSignal("FtueStep"):Connect(kick)
 	lp.CharacterAdded:Connect(kick)
 	qaTimeline()
 end

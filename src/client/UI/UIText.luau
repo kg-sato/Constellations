@@ -21,9 +21,10 @@ function UIText.luckAdd(v)
 	return string.format("+%d%% Luck", math.floor((tonumber(v) or 0) * 100 + 0.5))
 end
 
-local ORDER = { "Pedestals", "OverdrivePct", "GuaranteedRarityMin", "UnlockAutoDelete", "SpeedPct", "MultiPetTier", "LuckAdd", "Trail" }
+-- OverdrivePct is left out: the stored charge has had no use since Day 21, so no card promises it
+local ORDER = { "Pedestals", "GuaranteedRarityMin", "UnlockAutoDelete", "SpeedPct", "MultiPetTier", "LuckAdd", "Trail" }
 
--- ZonesConfig.Breakthrough-shaped reward table -> a list of { Key, Text = "+25% Overdrive", Big = "+25%", Small = "Overdrive" }
+-- ZonesConfig.Breakthrough-shaped reward table -> a list of { Key, Text = "+5% Speed", Big = "+5%", Small = "Speed" }
 function UIText.breakthroughParts(reward)
 	local parts = {}
 	for _, k in ORDER do
@@ -32,8 +33,6 @@ function UIText.breakthroughParts(reward)
 			local big, small, text = nil, nil, nil
 			if k == "Pedestals" then
 				big, small = "+" .. v, if v == 1 then "Pen Space" else "Pen Spaces"
-			elseif k == "OverdrivePct" then
-				big, small = string.format("+%d%%", v), "Overdrive"
 			elseif k == "GuaranteedRarityMin" then
 				big, small, text = tostring(v) .. "+", "Next Drop", "Next drop " .. tostring(v) .. "+"
 			elseif k == "UnlockAutoDelete" then
@@ -55,7 +54,7 @@ function UIText.breakthroughParts(reward)
 	return parts
 end
 
--- the same as one line: "+1 Pen Space, +25% Overdrive" ("" when empty)
+-- the same as one line: "+1 Pen Space, +5% Speed" ("" when empty)
 function UIText.breakthrough(reward)
 	local words = {}
 	for _, p in UIText.breakthroughParts(reward) do
