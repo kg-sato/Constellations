@@ -43,13 +43,14 @@ local spent, words = 0, 0 -- this run's cost, readable on the gui above in Studi
 
 type Run = { ch: string, paint: any } -- paint nil = the label's own
 type State = {
-	label: TextLabel, holder: Frame?, layers: { Frame }, cells: { { ImageLabel } }, used: number,
+	label: TextLabel, holder: Frame?, shape: UIAspectRatioConstraint?, layers: { Frame }, cells: { { ImageLabel } }, used: number,
 	runs: { Run }?, text: string, typed: number, ratio: number, on: boolean, world: boolean, glint: boolean, glow: boolean,
 }
 
 local states: { [TextLabel]: State } = {}
 local glints: { [TextLabel]: State } = {}
 local dirty: { [TextLabel]: boolean } = {}
+local moved: { Frame } = {} -- this flush's letters that showed another text before
 local flushing = false
 local hooks: { [Instance]: { [TextLabel]: boolean } } = {} -- a hidden ancestor -> the labels waiting for it
 local warm: { TextLabel } = {}
@@ -200,7 +201,11 @@ end
 
 local function build(st: State)
 	local h = frame("Sculpt", st.label, st.label.ZIndex)
-	st.holder = h
+	h:SetAttribute("AnchorReason", "the text's own alignment") -- for UIValidate
+	-- a box that changes its shape is known one frame late: until then the letters keep their own spacing
+	local shape = Instance.new("UIAspectRatioConstraint")
+	shape.Parent = h
+	st.holder, st.shape = h, shape
 	for k, name in { "Ink", "Face", "Shine" } do
 		st.layers[k], st.cells[k] = frame(name, h, h.ZIndex), {}
 	end
@@ -294,11 +299,16 @@ local function layout(st: State)
 	end
 	if not st.on then
 		native(st, false)
+	elseif st.used > 0 then
+		table.insert(moved, st.holder :: Frame)
 	end
 	st.ratio, st.glint = W / H, l:GetAttribute("SculptGlint") == true
 	st.glow = LIGHT ~= nil and (st.glint or l:GetAttribute("SculptGlow") == true)
 	local alignX = if l.TextXAlignment == Enum.TextXAlignment.Left then 0 elseif l.TextXAlignment == Enum.TextXAlignment.Right then 1 else 0.5
 	local alignY = if l.TextYAlignment == Enum.TextYAlignment.Top then 0 elseif l.TextYAlignment == Enum.TextYAlignment.Bottom then 1 else 0.5
+	local holder = st.holder :: Frame
+	holder.AnchorPoint, holder.Position = Vector2.new(alignX, alignY), UDim2.fromScale(alignX, alignY)
+	;(st.shape :: UIAspectRatioConstraint).AspectRatio = W / H
 	local cellH = F.CellPx / F.Em * em
 	local hy = cellH / H
 	local i = 0
@@ -427,6 +437,12 @@ local function flush()
 			end
 		end
 	end
+	-- a flush may come after the engine has placed this frame's gui: the new letters would be drawn once at the old ones'
+	-- places. Asking for a place makes it place them again
+	for _, h in moved do
+		local _ = h.AbsolutePosition
+	end
+	table.clear(moved)
 	if RunService:IsStudio() then
 		spent += os.clock() - t0
 		keep:SetAttribute("Ms", spent * 1000)
@@ -451,7 +467,7 @@ function Sculpt.attach(l: TextLabel)
 		copy:Destroy()
 		l.MaxVisibleGraphemes = -1
 	end
-	local st: State = { label = l, holder = nil, layers = {}, cells = {}, used = 0, runs = nil, text = "", typed = l.MaxVisibleGraphemes, ratio = 0, on = false, world = false, glint = false, glow = false }
+	local st: State = { label = l, holder = nil, shape = nil, layers = {}, cells = {}, used = 0, runs = nil, text = "", typed = l.MaxVisibleGraphemes, ratio = 0, on = false, world = false, glint = false, glow = false }
 	states[l] = st
 	local function again()
 		mark(l)
@@ -483,7 +499,9 @@ function Sculpt.attach(l: TextLabel)
 	l:GetPropertyChangedSignal("ZIndex"):Connect(function()
 		if st.holder then
 			for _, d in st.holder:GetDescendants() do
-				(d :: any).ZIndex = l.ZIndex
+				if d:IsA("GuiObject") then
+					d.ZIndex = l.ZIndex
+				end
 			end
 			st.holder.ZIndex = l.ZIndex
 			if st.layers[4] then
@@ -569,7 +587,7 @@ if RunService:IsClient() and RunService:IsRunning() then
 		local now = os.clock()
 		while #warm > 0 and ready and time() > 6 and os.clock() - now < WARM do
 			local st = states[table.remove(warm) :: TextLabel]
-			if st and not st.on then
+			if st and (not st.on or st.text ~= st.label.Text) then -- its first letters, or a text that changed while hidden
 				layout(st)
 			end
 		end

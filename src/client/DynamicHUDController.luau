@@ -24,6 +24,7 @@
 --   on a currency gain, a hazard (cloud hit, low stamina), a failed action or any click / tap / key press.
 --   Per frame: one Heartbeat accumulator ticking at <= 30 Hz (PerfStats "DynamicHUD"), precomputed UDim2 tables (no
 --   per-frame allocations), properties written only when their value changes.
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -35,6 +36,8 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig")) -- Day 21: the dash charge's Max
+local WindowScene = require(script.Parent:WaitForChild("UI"):WaitForChild("WindowScene"))
+local SectionCard = require(script.Parent:WaitForChild("UI"):WaitForChild("SectionCard")) -- the sections' colours
 
 local DynamicHUD = {}
 
@@ -46,6 +49,11 @@ local ARRIVAL_SECONDS = 2.6 -- "A -> B" before the pill settles on the current s
 local LOW_STAMINA = 0.2
 local SHAKE_EVERY = 0.9
 local AREA_BUDGET = 12 -- % of the screen (master prompt 4.3)
+-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): the arrival pill is a window on the section's own
+-- painting (zone_sky_NN, as on its card), and it slides along with the flight. BAND: the height in each painting that
+-- suits so slim a strip; SKY_W of its 1024 px show at once
+local BAND = { 158, 178, 175, 196, 178, 196, 150, 196, 118, 196, 128, 150 }
+local SKY_W = 760
 local FLIGHT = { Flying = true } -- states that show the flight HUD (its gauges fade out at the stamina-0 stall)
 local MODE = { Aiming = "Launch", Timing = "Launch", Launching = "Launch", Flying = "Flight", Diving = "Flight", Revealing = "Flight" }
 
@@ -91,6 +99,33 @@ local function flightScale(mt)
 end
 
 ---------------------------------------------------------------------------------------------------------- arrival pill
+local function slideSkies(s)
+	for _, k in el.Skies do
+		if k.Zone then
+			local q = if UITheme.Motion and UITheme.Motion.reduced then 0.5 else math.clamp((s - k.Zone.StartS) / (k.Zone.EndS - k.Zone.StartS), 0, 1.3)
+			k.Image.ImageRectOffset = Vector2.new(6 + q * 192, k.Y)
+		end
+	end
+end
+
+local function skyOf(id)
+	return UITheme.image(string.format("zone_sky_%02d", id)) or ""
+end
+
+local function setSky(k, zone)
+	k.Zone = zone
+	k.Image.Visible = zone ~= nil
+	if zone then
+		k.Image.Image = skyOf(zone.Id)
+	end
+end
+
+-- a section's name in its own colour, light enough to read on its painting
+local function nameHex(zone)
+	local h, s = zone.Colors.Accent:ToHSV()
+	return hex(Color3.fromHSV(h, math.min(s, 0.5), 1))
+end
+
 local function layoutArrival(mt)
 	local h = 0.056 * fk
 	-- touch: the currency numbers sit top-left in flight, so the pill keeps to the middle 44 %
@@ -100,6 +135,11 @@ local function layoutArrival(mt)
 	el.Arrival.Size = UDim2.fromScale(cw, ch)
 	el.Arrival.Position = UDim2.fromScale(0.5, 0.02)
 	UITheme.placeU(el.ArrivalHolder, cw, ch, cw / 2, h * 0.9, w, h)
+	for _, k in el.Skies do
+		k.Image.ImageRectSize = Vector2.new(SKY_W, SKY_W * h / w)
+		k.Y = if k.Zone then BAND[k.Zone.Id] - SKY_W * h / w / 2 else 0
+	end
+	slideSkies(tonumber(State and State.Run and State.Run.S) or 0)
 	UITheme.placeU(el.NewHolder, cw, ch, cw / 2 + w / 2 - h * 0.1, h * 0.42, h * 1.5, h * 0.62)
 end
 
@@ -109,17 +149,30 @@ local function setArrival(fromZone, toZone, unlocked)
 	if not to then
 		return
 	end
-	local text = string.format('<font color="%s">%s</font>', hex(to.Colors.Accent), to.ShortName)
+	local text = string.format('<font color="%s">%s</font>', nameHex(to), to.ShortName)
 	local chars = utf8.len(to.ShortName) or #to.ShortName
 	local from = fromZone and ZonesConfig.Get(fromZone)
 	if unlocked then -- first visit (Day 2 breakthrough banner)
 		text = "NEW SECTION UNLOCKED: " .. text
 		chars += 22
 	elseif from then
-		text = string.format('<font color="%s">%s</font>  →  %s', hex(from.Colors.Accent), from.ShortName, text)
+		text = string.format('<font color="%s">%s</font>  →  %s', nameHex(from), from.ShortName, text)
 		chars += (utf8.len(from.ShortName) or #from.ShortName) + 5
 	end
 	el.ArrivalText.Text = text
+	setSky(el.Skies[1], to)
+	if unlocked then
+		from = nil
+	end
+	setSky(el.Skies[2], from) -- the section left behind, over the pill's left half
+	local a, b = SectionCard.LOOK[(from or to).Id], SectionCard.LOOK[to.Id]
+	el.Shade.Color = ColorSequence.new(UITheme.shade(a[2], -0.3), UITheme.shade(b[2], -0.3))
+	el.Air.Color = ColorSequence.new(a[1], b[1]) -- the sections' own light until the paintings are there
+	if ZonesConfig.List[to.Id + 1] then -- the next painting is fetched on the way
+		local im = Instance.new("ImageLabel") -- asked with a label: an id alone answers Failure
+		im.Image = skyOf(to.Id + 1)
+		task.spawn(pcall, ContentProvider.PreloadAsync, ContentProvider, { im })
+	end
 	arrivalChars = chars
 	if lastMt then
 		layoutArrival(lastMt)
@@ -137,10 +190,27 @@ local function buildArrival(parent)
 	-- NEW tag (UITheme.TSRButton.Pink: no gloss, no light line, its own deep edge)
 	local L = UITheme.Look
 	local body = UITheme.frame(holder, { Name = "Pill", Color = C.White, ZIndex = 6 })
-	UITheme.gradient(body, L.Well or { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") }, 90)
+	el.Air = UITheme.gradient(body, L.Well or { Color3.fromHex("#171C2C"), Color3.fromHex("#131827") }, 0)
 	body.BackgroundTransparency = math.min(L.WellAlpha or 0, 0.2) -- over the world: the words need their ground
 	UITheme.corner(body, 0.5)
 	UITheme.outline(body, { Dark = L.Edge, LightAlpha = 0 })
+	el.Skies = {}
+	for i = 1, 2 do
+		local im = Instance.new("ImageLabel")
+		im.Name, im.BackgroundTransparency, im.BorderSizePixel = "Sky" .. i, 1, 0
+		im.Size, im.ZIndex, im.Visible = UDim2.fromScale(1, 1), i, false
+		im:SetAttribute("Decor", true)
+		UITheme.corner(im, 0.5)
+		im.Parent = body
+		el.Skies[i] = { Image = im, Y = 0 }
+	end
+	local cut = Instance.new("UIGradient") -- the two paintings run into each other in the middle
+	cut.Rotation = 12
+	cut.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.42, 0), NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1) })
+	cut.Parent = el.Skies[2].Image
+	local veil = WindowScene.Veil(body, C.White, 0.5, 0, { 0, 0.9, 0.14, 0.62, 0.3, 0.26, 0.7, 0.26, 0.86, 0.62, 1, 0.9 })
+	veil.ZIndex = 3
+	el.Shade = veil:FindFirstChildOfClass("UIGradient")
 	local label = UITheme.label(body, { Name = "Text", Text = "", Size = UDim2.fromScale(0.92, 0.66), ZIndex = 9, Stroke = 0.12 })
 	label:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(0, 53, 70)
 	label.RichText = true
@@ -233,6 +303,7 @@ local function updateAltitude(s)
 	if s ~= s then
 		s = 0
 	end
+	slideSkies(s)
 	local i = math.clamp(math.floor(s / length * N_ALT + 0.5), 0, N_ALT)
 	if i ~= posIdx then
 		posIdx = i
@@ -787,8 +858,9 @@ function DynamicHUD.RingPay(amount)
 	if not pay or not flightShown or not el.StHolder.Visible then
 		return
 	end
-	local p = pay[el.PayNext]
-	el.PayNext = el.PayNext % #pay + 1
+	local n = el.PayNext
+	local p = pay[n]
+	el.PayNext = n % #pay + 1
 	local g = p.Group
 	local top = el.Stamina.Position.Y.Scale - el.Stamina.Size.Y.Scale / 2 - g.Size.Y.Scale / 2
 	local from = UDim2.fromScale(el.Stamina.Position.X.Scale, top)
@@ -801,7 +873,19 @@ function DynamicHUD.RingPay(amount)
 		p.Fade:Cancel()
 	end
 	local still = UITheme.Motion and UITheme.Motion.reduced
-	p.Move = TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if still then from else from + UDim2.fromScale(0, -0.06) })
+	local roof = (el.ArrivalBody.AbsolutePosition.Y + el.ArrivalBody.AbsoluteSize.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y + g.Size.Y.Scale / 2 -- the section pill's foot
+	local rise = if still then 0 else math.clamp(top - roof, 0, 0.06)
+	for i = 1, #pay - 1 do -- the ones before it make room: each a line above the one that came after it
+		local o = pay[(n - 1 - i) % #pay + 1]
+		if o.Move then
+			o.Move:Cancel()
+			local up = rise + 0.85 * i * g.Size.Y.Scale
+			o.Group.Visible = o.Group.Visible and top - up >= roof -- high on a phone's screen there is no room for it
+			o.Move = TweenService:Create(o.Group, TweenInfo.new(if still then 0 else 0.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = from - UDim2.fromScale(0, up) })
+			o.Move:Play()
+		end
+	end
+	p.Move = TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = from - UDim2.fromScale(0, rise) })
 	p.Fade = TweenService:Create(g, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.4), { GroupTransparency = 1 })
 	p.Move:Play()
 	p.Fade:Play()

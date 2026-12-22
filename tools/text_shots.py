@@ -1,8 +1,9 @@
 """Play captures of the game's words in the title's letters (UI/Sculpt), PC and phone: the HUD, every window, the hub's signs.
 Prints per view how many letters are drawn and what they cost, and the session's script errors. Starts and stops Play itself.
     python tools/studio_lock.py <name> -- python tools/text_shots.py <out folder> [views, e.g. hud,Pets] [pc,phone] [sync filters]
-CALM=1 plays with Reduced Motion on and says how much of each window still changes within 1.5 s."""
-import json, os, pathlib, re, shutil, subprocess, sys, time
+CALM=1 plays with Reduced Motion on and says how much of each window still changes within 1.5 s.
+SEED='{"TutorialDone": false, "FtueStep": 3, "WingTier": 1}' changes the save it starts on (here: the tutorial's bar)."""
+import contextlib, json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
 CALM = os.environ.get("CALM") == "1"
@@ -36,6 +37,26 @@ def shot(name):
     studio.call("screen_capture", {"capture_id": name, "datamodel_type": "Client"})
 
 
+@contextlib.contextmanager
+def filmed(clip):  # what happens inside the block, as a video (at most 30 s)
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    try:
+        yield
+    finally:
+        m = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
+        if m:
+            shutil.copyfile(m.group(1).replace("\\\\", "\\"), clip)
+
+
+def cold(dev, window):  # a window from the moment it opens, for the first time in this session (view "cold:Pets")
+    with filmed(OUT / f"{dev}_cold_{window}.mp4"):
+        time.sleep(0.5)
+        studio.run(LP + f"p:SetAttribute('QAOpenScreen', '{window}') return 1", "Client")
+        time.sleep(1.5)
+    studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
+    time.sleep(0.5)
+
+
 def world(event, more=""):  # what EventServer sends: the sky event that is on, or "nil"
     return studio.run(f"""local now = workspace:GetServerTimeNow()
 for _, d in game.ReplicatedStorage:GetDescendants() do
@@ -65,22 +86,21 @@ def events(dev):  # each sky event arriving, filmed
         time.sleep(3)
 
 
-def fly(dev):  # one event breaking out over a flight, filmed from 1 s before it (view "fly", the first of EVENTS)
+def fly(dev, n):  # one event breaking out over a flight (view "fly", the first of EVENTS), or a flight through all sections
     import flight_feel_lib as fl
-    n = os.environ.get("EVENTS", "Storm").split(",")[0]
-    fl.wing(5)
+    fl.wing(5 if n else 12)
     studio.run(fl.M1, "Server")
     studio.run(LP + "local t = os.clock() while (p:GetAttribute('ActiveState') ~= 'Flying' or p:GetAttribute('FilmName') or p:GetAttribute('FilmShot')) and os.clock() - t < 45 do task.wait(0.05) end return 1", "Client")
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
-    print(dev, "fly", world(f"'{n}'"), flush=True)
-    time.sleep(11)
+    if n:
+        print(dev, "fly", world(f"'{n}'"), flush=True)
+    time.sleep(11 if n else 26)
     m = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
     if m:
-        shutil.copyfile(m.group(1).replace("\\\\", "\\"), OUT / f"{dev}_fly_{n}.mp4")
+        shutil.copyfile(m.group(1).replace("\\\\", "\\"), OUT / f"{dev}_fly_{n or 'all'}.mp4")
     print(studio.run("return string.format('sky %s, state %s, left over: %s', game.Lighting:FindFirstChildOfClass('Sky').SkyboxFt, tostring(game:GetService('Players').LocalPlayer:GetAttribute('ActiveState')), tostring(workspace:FindFirstChild('EventArrival') ~= nil))", "Client").strip().splitlines()[-1], flush=True)
-    world("nil")
-    studio.run(LP + "local t = os.clock() while (p:GetAttribute('ActiveState') ~= 'Hub' or p:GetAttribute('FilmName') or p:GetAttribute('FilmShot')) and os.clock() - t < 90 do task.wait(0.5) end return 1", "Client")  # the next view starts in the hub
-    time.sleep(3)
+    if n:
+        world("nil")
 
 
 def film(dev, window):  # a window for 9 s, its list scrolled to the end half way: what moves in it (view "film:Settings")
@@ -103,10 +123,33 @@ return string.format('scrolls: %s, fps %.0f', tostring(best ~= nil), 60 / dt)"""
     time.sleep(0.5)
 
 
+def toasts(dev):  # the notices at the top of the screen, sent by the server as in play: every kind, then rare pets' news
+    with filmed(OUT / f"{dev}_toasts.mp4"):
+        for i, rows in enumerate((
+                ("'Error', { Text = 'Not enough cash!' }", "'Info', { Text = 'No pet this time. Fly further to find pets!' }", "'Reward', { Text = 'Rested Bonus: +$12K!' }"),
+                ("'ClosestUpgrade', { Tier = 6 }", "'Salute', { Text = 'Player2 saluted you!' }", "'WorkshopUpgrade', { Stat = 'TopSpeed', Level = 4 }"),
+                ("'RareDrop', { PlayerName = 'Player2', SpeciesId = 'VoidKitsune', Rarity = 'Secret' }", "'RareDrop', { PlayerName = 'Player3', PetName = 'Chrono Tortoise', Rarity = 'Cosmic' }", "'RareDrop', { PlayerName = 'Player4', PetName = 'Zeus Eagle', Rarity = 'Divine' }"))):
+            studio.run("for _, d in game.ReplicatedStorage:GetDescendants() do if d.Name == 'Notify' and d:IsA('RemoteEvent') then " + " ".join(f"d:FireAllClients({r})" for r in rows) + " end end return 1", "Server")
+            time.sleep(1.2)
+            shot(f"{dev}_toasts{i + 1}")
+            time.sleep(3.6)
+
+
+def luck(dev):  # the lucky-find banner: its four looks one after another, the rarest first
+    rows = (("CosmicLion", "Colossal", "Rainbow", 250000), ("SkyUnicorn", "Giant", "Diamond", 24000), ("StormDragon", "Large", "Golden", 4100), ("SkyChick", "Large", "Emerald", 9000 // 12))
+    with filmed(OUT / f"{dev}_luck.mp4"):
+        studio.run("local id = game:GetService('Players'):GetPlayers()[1].UserId for _, d in game.ReplicatedStorage:GetDescendants() do if d.Name == 'Notify' and d:IsA('RemoteEvent') then "
+                   + " ".join(f"d:FireAllClients('RareDrop', {{ UserId = id, SpeciesId = '{s}', SizeTier = '{z}', MutMod = '{m}', OneIn = {n} }})" for s, z, m, n in rows) + " end end return 1", "Server")
+        for i, wait in enumerate((2.4, 8, 7.3, 6.8)):
+            time.sleep(wait)
+            shot(f"{dev}_luck{i + 1}")
+    time.sleep(4)
+
+
 def tips(dev):
     me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
-    print(world("'Solar'", "surgeZoneId = 2, surgeEndsAtUnix = now + 95, personalBoost = { Name = 'Lucky Gust', LuckAdd = 0.25, EndsAtUnix = now + 42 }"))
-    time.sleep(10)  # the sky event arrives and its banner passes
+    print(world("'Solar'", "surgeZoneId = 2, surgeEndsAtUnix = now + 95, personalBoost = { Name = 'Lucky Gust', LuckAdd = 0.25, EndsAtUnix = now + 62 }"))
+    time.sleep(19)  # the sky event arrives (9 s) and its banner passes
     for name in ("Luck", "Disc1", "Disc3", "Disc4"):
         r = studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
             {"action": "moveTo", "instance_path": f"game.Players.{me}.PlayerGui.HUD.Events.Capsule.{name}"}]})
@@ -140,17 +183,31 @@ def train(dev):  # the training screen, flapping at the own Workshop (step onto 
 
 
 def view(dev, v):
+    if studio.run(LP + "return p:GetAttribute('ActiveState')", "Client").strip().endswith(("Landing", "Flying")):  # after a flight: back in the hub first
+        studio.run(LP + "local t = os.clock() while (p:GetAttribute('ActiveState') ~= 'Hub' or p:GetAttribute('FilmName') or p:GetAttribute('FilmShot')) and os.clock() - t < 90 do task.wait(0.5) end return 1", "Client")
+        time.sleep(3)
     if v == "tip":  # the boost pill's hover card: every kind of boost on, the mouse over one after another
         tips(dev)
         return
     if v in ("section", "pet"):
         cards(dev, v)
         return
+    if v.startswith("cold:"):
+        cold(dev, v[5:])
+        return
     if v.startswith("film:"):
         film(dev, v[5:])
         return
-    if v in ("train", "event", "fly"):
-        {"train": train, "event": events, "fly": fly}[v](dev)
+    if v.startswith("lua:"):  # a file of Luau run in the client, filmed, and what it returns
+        f = pathlib.Path(v[4:])
+        with filmed(OUT / f"{dev}_{f.stem}.mp4"):
+            print(dev, f.stem, studio.run(f.read_text(encoding="utf-8"), "Client").strip(), flush=True)
+        return
+    if v in ("train", "event", "toasts", "luck"):
+        {"train": train, "event": events, "toasts": toasts, "luck": luck}[v](dev)
+        return
+    if v in ("fly", "flight"):
+        fly(dev, os.environ.get("EVENTS", "Storm").split(",")[0] if v == "fly" else None)
         return
     if v == "launch":  # the power card: onto the launch pad, and off again with its X
         me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
@@ -193,7 +250,9 @@ def main():
         more = OUT / "sync.txt"  # more filters, for files that changed while this run waited in line for Studio
         studio.sync(sys.argv[4].split(",") + (more.read_text().split() if more.exists() else []))
     if not studio.playing():  # a seasoned save, so Play starts in the hub and not in the first flight
-        studio.run("""game:GetService('ServerStorage'):SetAttribute('TestOldSave', '{"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6, "BestZone": 6%s}') return 1""" % (', "Settings": {"ReducedMotion": true}' if CALM else ""), "Edit")
+        save = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6, "BestZone": 6}
+        save.update({"Settings": {"ReducedMotion": True}} if CALM else {}, **json.loads(os.environ.get("SEED", "{}")))
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(save))}) return 1", "Edit")
     studio.call("start_stop_play", {"is_start": True})
     try:
         for _ in range(25):
@@ -201,7 +260,8 @@ def main():
                 break
             time.sleep(1.5)
         S = "game:GetService('ServerStorage')"
-        studio.run(f"{S}:SetAttribute('TestWing', '3:4200') {S}:SetAttribute('TestPet', 'SkyUnicorn:Giant') return 1", "Server")
+        if "SEED" not in os.environ:
+            studio.run(f"{S}:SetAttribute('TestWing', '3:4200') {S}:SetAttribute('TestPet', 'SkyUnicorn:Giant') return 1", "Server")
         time.sleep(6)
         studio.run("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, -26)) return 1", "Server")
         time.sleep(2)

@@ -5,7 +5,7 @@ import studio  # noqa: E402
 
 LP = "local p = game:GetService('Players').LocalPlayer "
 M1 = (pathlib.Path(__file__).resolve().parent / "gates" / "m1_start.luau").read_text(encoding="utf-8")
-POWER = {1: 0, 2: 600, 3: 4200, 4: 9000, 5: 30000, 6: 90000}
+POWER = {1: 0, 2: 600, 3: 4200, 4: 9000, 5: 30000, 6: 90000, 12: 900000}
 
 
 def ready():

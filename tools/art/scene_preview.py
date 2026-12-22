@@ -1,7 +1,8 @@
 """Draws the worlds of src/client/UI/WindowScene.luau (windows and wing cards) without Studio, with the same helpers as
 tier_preview.py: for judging shapes, places and motion while Studio is busy; the game is still what counts.
     python tools/art/scene_preview.py <out.png|out.mp4> <world>[:WxH] ... [times=3,7] [secs=6] [fps=15] [cols=2] [over=capture.png:x,y,w,h]
-A world is Pets, Index, Wings, Workshop, AutoDelete, Solar, Storm, Eclipse or Section1 .. Section12. over= lays a real capture's window on the scene:
+A world is Pets, Index, Wings, Workshop, AutoDelete, Solar, Storm, Eclipse, Luck (no sky of its own), Section1 .. Section12 or a notice's ToastSky,
+ToastGreen, ToastGold, ToastRed (give those a size, such as 560x44). over= lays a real capture's window on the scene:
 its own panel, a plain violet gradient, is taken out (one world, one still)."""
 import math
 import re
@@ -13,7 +14,7 @@ from PIL import Image, ImageDraw
 
 import tier_preview as T
 
-SIZE = {"Solar": (621, 153), "Storm": (621, 153), "Eclipse": (621, 153), "Pets": (1037, 815), "Index": (1382, 923), "Wings": (1536, 670), "Workshop": (1229, 772), "AutoDelete": (1459, 713)}
+SIZE = {"Solar": (621, 153), "Storm": (621, 153), "Eclipse": (621, 153), "Luck": (621, 153), "Pets": (1037, 815), "Index": (1382, 923), "Wings": (1536, 670), "Workshop": (1229, 772), "AutoDelete": (1459, 713)}
 block = (T.ROOT / "src/client/UI/WindowScene.luau").read_text(encoding="utf-8")
 block = block[block.index("--[[scenes]]"):block.index("--[[/scenes]]")]
 DUMP = """
@@ -39,6 +40,7 @@ end
 """
 lua = T.Lua(T.block + "\n" + block + "\n_G.WORLDS = WORLDS\n" + DUMP)
 T.art.update({m[0]: (m[1], *map(int, m[2].split(","))) for m in re.findall(r'(\w+) = \{ "(\w+)", ([\d, ]+) \}', (T.ROOT / "src/client/UI/SceneArt.luau").read_text(encoding="utf-8"))})
+T.art["clover"] = ("icon_luck", 0, 0, 256, 256, 1, 1)
 T.art.update({f"zone_sky_{n:02d}": (f"zone_sky_{n:02d}", 0, 0, 1024, 440, 1, 1) for n in range(1, 13)})
 
 
@@ -46,7 +48,7 @@ def scene(world, t, w, h, corner):
     rows = [r.split("|") for r in lua.run(f'return DUMP2("{world}", {t})').split("\n")]
     cx, cy, ck = [float(v) for v in rows[0][1:]]
     im = Image.new("RGBA", (w, h))
-    U = max(h, .8 * w) if w > h else w
+    U = 3.2 * h if world.startswith("Toast") else max(h, .8 * w) if w > h else w
     paint = None
 
     def put(pic, x, y, pw, ph, turn, alpha):
@@ -111,7 +113,7 @@ def main():
             o[k] = v
         else:
             name, _, size = a.partition(":")
-            wing = name.startswith("Section")
+            wing = name.startswith(("Section", "Toast"))
             w, h = map(int, size.split("x")) if size else (466, 619) if wing else SIZE[name]
             worlds.append((name if wing else "Window" + name, w, h, .07 if wing else .04))
     cols = int(o.get("cols", min(len(worlds), 6 if worlds[0][0].startswith("Section") else 2)))

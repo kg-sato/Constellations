@@ -37,7 +37,7 @@ local function overlay(): ScreenGui?
 	end
 	local g = Instance.new("ScreenGui")
 	g.Name = "ImpactFX"
-	g.IgnoreGuiInset = true
+	g.ScreenInsets = Enum.ScreenInsets.None -- the streaks are placed by the whole viewport, notch included
 	g.ResetOnSpawn = false
 	g.DisplayOrder = 51
 	g.Parent = pg

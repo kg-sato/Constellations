@@ -4,8 +4,11 @@
 -- TierScene's engine draws and moves them: one clock, nothing moves while it is hidden, Reduced Motion shows one still.
 --   WindowScene.Mount(frame, name, corner)    Pets, Index, Wings, Workshop or AutoDelete: behind the body of that window
 --                                             (ScreenManager), and behind a popup it suits; Solar, Storm or Eclipse: the
---                                             strip of sky behind a sky event's banner; nil for a name it does not know
+--                                             strip of sky behind a sky event's banner; Luck: clouds and clovers over a
+--                                             lucky find's own colours; nil for a name it does not know
 --   WindowScene.Section(frame, id, corner)    a section of the sky seen from the air: wing cards, the index's places
+--   WindowScene.Strip(frame, name, corner, shape)   ToastSky, ToastGreen, ToastGold, ToastRed or a pet's rarity: weather
+--                                             blowing through a strip as wide as its words; shape = width / height
 --   WindowScene.Veil(frame, color, corner, turn, keys)   the shade between a world and the writing on it
 -- Pictures: tools/art/ui_scenes.py (SceneArt) and the tier art (TierArt). tools/art/scene_preview.py draws the worlds
 -- without Studio from the block between the marks, so that block stays plain Lua 5.1.
@@ -23,6 +26,8 @@ for n = 1, 12 do -- the sections' paintings (tools/art/zone_art.py)
 	local name = string.format("zone_sky_%02d", n)
 	TierArt[name] = { name, 0, 0, 1024, 440, 1, 1 }
 end
+
+TierArt.clover = { "icon_luck", 0, 0, 256, 256, 1, 1 }
 
 local WORLDS = TierScene.Worlds
 local fr, rnd, wave, ends, flash = TierScene.Math.fr, TierScene.Math.rnd, TierScene.Math.wave, TierScene.Math.ends, TierScene.Math.flash
@@ -362,10 +367,97 @@ WORLDS.WindowEclipse = { rank = 45, still = 2, lit = NONE,
 		race("bank_night", 0.8, 0.135, 14, { 190, 130, 255 }),
 	},
 }
+
+-- Toasts: a notice is a strip as wide as its words, so its things are measured by its height (3.2 heights to the unit,
+-- WindowScene.Strip) and go on past both ends of the longest one
+local function bank(art, w, y, secs, c, a, r)
+	return { art, w = w, c = c, a = a, r = r, n = 6, move = function(t, i)
+		return w * (3 - 6 * fr(t / secs + i / 6)), y
+	end }
+end
+local function blown(art, w, n, c, secs, spin) -- carried along the strip, each thing at its own pace and height
+	return { art, w = w, c = c, n = n, move = function(t, i)
+		local q = fr(t / (secs * (0.7 + 0.6 * rnd(i + 2))) + rnd(i))
+		return 2.4 - 4.8 * q, 0.2 * (rnd(i + 5) - 0.5) + 0.03 * wave(t, 1.7, rnd(i + 9)), t * spin * (0.6 + rnd(i + 4)) + 360 * rnd(i + 1), nil, 0.7 + 0.6 * rnd(i + 7)
+	end }
+end
+local function lights(w, n, c)
+	return { "glint", w = w, c = c, n = n, move = function(t, i)
+		local b = 0.5 + 0.5 * wave(t, 1.4 + rnd(i), i * 0.37)
+		return 4.6 * (rnd(i + 3) - 0.5), 0.24 * (rnd(i + 8) - 0.5), nil, b * b, 0.6 + 0.7 * rnd(i + 5)
+	end }
+end
+WORLDS.WindowLuck = { rank = 45, still = 2, lit = NONE, -- no sky of its own: the banner's colours run under it
+	back = {
+		{ "rays", w = 2.6, x = -0.52, a = 0.6, move = function(t) -- out of the big clover at its left end
+			return nil, nil, t * 9
+		end },
+		bank("cloud_mid", 0.62, -0.09, 50, nil, 0.4),
+		bank("cloud_mid", 0.95, 0.15, 20, nil, 0.9),
+		blown("clover", 0.11, 8, nil, 7, 70),
+		lights(0.13, 14, { 255, 255, 225 }),
+	},
+}
+WORLDS.ToastSky = { rank = 45, still = 2, lit = NONE,
+	back = {
+		{ cover = "sky_rare", at = 0.62 },
+		bank("cloud_mid", 0.62, -0.07, 60, { 190, 224, 255 }, 0.7),
+		bank("cloud_mid", 0.86, 0.135, 26, { 214, 236, 255 }),
+		blown("feather", 0.13, 5, nil, 9, 40),
+	},
+}
+WORLDS.ToastGreen = { rank = 45, still = 2, lit = NONE,
+	back = {
+		{ cover = "sky_uncommon", at = 0.35 },
+		bank("cloud_mid", 0.8, 0.12, 30, { 190, 255, 150 }, 0.75),
+		blown("leaf0", 0.1, 8, nil, 6, 90),
+		lights(0.13, 14, { 244, 255, 170 }),
+	},
+}
+WORLDS.ToastGold = { rank = 45, still = 2, lit = NONE,
+	back = {
+		{ cover = "sky_legendary", at = 0.55 },
+		{ "rays", w = 1.9, y = 0.1, a = 0.7, c = { 255, 236, 150 }, move = function(t)
+			return nil, nil, t * 12
+		end },
+		bank("bank_gold", 1, 0.115, 24),
+		lights(0.14, 16, { 255, 250, 205 }),
+	},
+}
+WORLDS.ToastRed = { rank = 45, still = 0.2, lit = NONE,
+	back = {
+		{ cover = "sky_mythic", at = 0.7 },
+		{ "glow", w = 1.2, c = { 255, 120, 90 }, move = function(t)
+			return 3.2 * (rnd(floor(t / 1.3)) - 0.5), -0.05, nil, 0.8 * flash(t, 1.3, 0.05)
+		end },
+		bank("bank_storm", 0.86, -0.115, 22, { 255, 120, 140 }, 1, 180),
+		{ "bolt0", w = 0.17, c = { 255, 214, 170 }, move = function(t)
+			return 3.2 * (rnd(floor(t / 1.3)) - 0.5), 0, nil, flash(t, 1.3, 0.05)
+		end },
+		bank("bank_storm", 0.72, 0.125, 11, { 255, 90, 110 }),
+	},
+}
 --[[/scenes]]
+
+-- the colours of each world's picture (top, middle, foot), measured: what shows until the picture itself is there
+local BASE = {
+	Pets = { "#67E0E7", "#A4E4C4", "#91D76B" }, Index = { "#221E89", "#3C3BAE", "#373D98" }, Wings = { "#60BEF1", "#D3E0E7", "#B3D1F3" },
+	Workshop = { "#4F1810", "#681F19", "#A74013" }, AutoDelete = { "#6D26BB", "#7528C0", "#5C20BC" },
+	Solar = { "#CA5029", "#DC7435", "#EC7B20" }, Storm = { "#352378", "#403472", "#5C3A99" }, Eclipse = { "#782D91", "#7B42AD", "#3B29A2" },
+}
 
 function WindowScene.Mount(frame, name, corner)
 	if WORLDS["Window" .. name] then
+		local base = BASE[name]
+		if base then
+			local b = UITheme.frame(frame, { Name = "SceneBase", Color = Color3.new(1, 1, 1), ZIndex = 0 })
+			b:SetAttribute("Decor", true)
+			UITheme.corner(b, corner or 0.04)
+			local g = Instance.new("UIGradient")
+			g.Rotation = 90
+			g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHex(base[1])), ColorSequenceKeypoint.new(0.5, Color3.fromHex(base[2])), ColorSequenceKeypoint.new(1, Color3.fromHex(base[3])) })
+			g.Parent = b
+		end
 		return TierScene.Mount(frame, "Window" .. name, { Group = true, Corner = corner or 0.04, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0 })
 	end
 	return nil
@@ -373,6 +465,10 @@ end
 
 function WindowScene.Section(frame, id, corner)
 	return TierScene.Mount(frame, "Section" .. id, { Corner = corner, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0 })
+end
+
+function WindowScene.Strip(frame, name, corner, shape)
+	return TierScene.Mount(frame, name, { Group = true, Corner = corner, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0, Scale = 3.2 / math.max(1, shape * 0.8) })
 end
 
 function WindowScene.Veil(frame, color, corner, turn, keys) -- keys: { place, transparency, ... } along the turn (degrees)
@@ -388,15 +484,20 @@ function WindowScene.Veil(frame, color, corner, turn, keys) -- keys: { place, tr
 	return v
 end
 
--- the pictures are there before a window first opens: fetched one by one once the first screen has settled
+-- the pictures are there before a window first opens: fetched one by one once the first screen has settled. A picture that
+-- was only fetched still came 0.3 to 0.9 s after its window, so they stay in memory: a label each, a dot that is all but
+-- clear
 task.delay(8, function()
-	for _, name in { "scene_bits", "scene_pets", "scene_road", "scene_index", "scene_forge", "scene_eye", "tier_sky", "tier_breeze", "load_near" } do
+	local keep = Instance.new("ScreenGui")
+	keep.Name, keep.ResetOnSpawn = "SceneKeep", false
+	keep.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "scene_index", "scene_road", "scene_bits", "load_near", "scene_forge", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
 		local im = Instance.new("ImageLabel") -- asked with the label itself, as UITheme does: an id alone answers Failure
 		im.Image = UITheme.image(name) or ""
 		pcall(function()
 			game:GetService("ContentProvider"):PreloadAsync({ im })
 		end)
-		im:Destroy()
+		im.Size, im.ImageTransparency, im.BackgroundTransparency, im.Parent = UDim2.fromScale(0.002, 0.002), 0.98, 1, keep
 	end
 end)
 

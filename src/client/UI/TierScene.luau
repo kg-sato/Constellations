@@ -1083,6 +1083,7 @@ local function drive(dt)
 	if n > 0 then
 		since, busy = 0, false
 	end
+	local spent = 0 -- on building alone: while a window pops in, the first look at it costs more than this budget every frame
 	for _ = 1, n do
 		look = look % #scenes + 1
 		local m = scenes[look]
@@ -1102,9 +1103,11 @@ local function drive(dt)
 				end
 				if not m.Built then
 					busy = true
-					if os.clock() - t < 0.0015 then -- a few new tiles a frame, so opening a full bag does not hitch
+					if spent < 0.0015 then -- a few new tiles a frame, so opening a full bag does not hitch
+						local from = os.clock()
 						build(m)
 						step(m, if still then WORLDS[m.Rarity].still else t + m.Phase)
+						spent += os.clock() - from
 						changed = true
 					end
 				end
@@ -1220,7 +1223,7 @@ function TierScene.Mount(frame, rarity, o)
 		end
 	end
 	m.Set(rarity, o.Species)
-	table.insert(scenes, m)
+	table.insert(scenes, if m.Level == 3 then math.min(look, #scenes) + 1 else #scenes + 1, m) -- a window's world is looked at next, its tiles in turn
 	busy = true
 	if not conn then
 		conn = RunService.RenderStepped:Connect(UITheme.wrap("TierScene", drive))

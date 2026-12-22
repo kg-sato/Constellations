@@ -40,6 +40,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Impact = require(script.Parent:WaitForChild("UI"):WaitForChild("Impact"))
+local WindowScene = require(script.Parent:WaitForChild("UI"):WaitForChild("WindowScene"))
 local EventArrival = require(script.Parent:WaitForChild("Flight"):WaitForChild("EventArrival"))
 
 local HUDController = {}
@@ -433,6 +434,15 @@ end
 -- cloud, the name, a line that fades out, "+27% rarer pets" with the number in the colour, and a clock chip.
 -- events.Info[frame] = { Title, Color, Icon, Rows = { { value, words } .. }, Ends?, Soon? (Ends is when it starts) }.
 local CARD = { W = 0.345, Pad = 0.018, Head = 0.092, Line = 0.02, Row = 0.036, Chip = 0.036 } -- layout units
+local TIP_CORNER = 0.085
+local function clearTipWorld()
+	if events.TipScene then
+		events.TipScene.Destroy()
+		events.TipScene = nil
+		events.TipWorld:ClearAllChildren()
+	end
+end
+
 local function placeTip()
 	local tip, frame = events.Tip, events.TipFor
 	if not tip then
@@ -441,6 +451,7 @@ local function placeTip()
 	local info = frame and events.Info[frame]
 	if not info or not frame.Visible or not events.Inner.Visible then
 		tip.Visible, events.TipShown = false, nil
+		clearTipWorld()
 		return
 	end
 	local par = tip.Parent
@@ -457,9 +468,13 @@ local function placeTip()
 		local c = info.Color
 		local lit = c:Lerp(Color3.new(1, 1, 1), 0.22)
 		tip.BackgroundColor3 = Color3.new(1, 1, 1)
-		events.TipFace.Color = ColorSequence.new(c:Lerp(NIGHT, 0.68), c:Lerp(NIGHT, 0.88))
+		events.TipFace.Color = ColorSequence.new(c:Lerp(NIGHT, 0.25), c:Lerp(NIGHT, 0.5))
 		events.TipEdge.Color, events.TipLine.BackgroundColor3 = lit, lit
-		events.TipPuff.ImageColor3, events.TipPattern.ImageColor3 = c, lit
+		events.TipPuff.ImageColor3 = c
+		-- its world: the sky the event brings, the section that surges, clouds and clovers for luck
+		clearTipWorld()
+		events.TipScene = if info.Zone then WindowScene.Section(events.TipWorld, info.Zone, TIP_CORNER) else WindowScene.Mount(events.TipWorld, info.World or "Wings", TIP_CORNER)
+		WindowScene.Veil(events.TipWorld, c:Lerp(NIGHT, 0.82), TIP_CORNER, 90, { 0, 0.62, 0.3, 0.62, 0.5, 0.3, 1, 0.3 })
 		for name, icon in events.TipIcons do
 			icon.Visible = name == info.Icon
 		end
@@ -547,7 +562,7 @@ local function updateEvents(inLayout)
 		if ends > now then
 			local ev = st.activeEvent and majorById(st.activeEvent)
 			if st.activeEvent then
-				want[1] = { Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { pct(ev and ev.LuckAdd), "luck for everyone" } } }
+				want[1] = { World = st.activeEvent, Color = if ev then ev.Color else C.Gold, Ends = ends, Title = ev and ev.Name or "Sky Event", Rows = { { pct(ev and ev.LuckAdd), "luck for everyone" } } }
 			else
 				want[2] = { Color = C.Cyan, Ends = ends, Title = "Sky Event", Rows = { { "Luck", "for the whole server" } }, Soon = true }
 			end
@@ -555,11 +570,11 @@ local function updateEvents(inLayout)
 		local surgeEnds = tonumber(st.surgeEndsAtUnix) or 0
 		if st.surgeZoneId and surgeEnds > now then
 			local z = ZonesConfig.Get(tonumber(st.surgeZoneId) or 0)
-			want[3] = { Color = if z then z.Colors.Accent else C.Cash, Ends = surgeEnds, Title = "Surge", Rows = { { if z then tostring(z.Name) else "", "" }, { "x" .. tostring(EventsConfig.Surge.StardustMult), "money" }, { pct(EventsConfig.Surge.LuckAdd), "luck" } } }
+			want[3] = { Zone = z and z.Id, Color = if z then z.Colors.Accent else C.Cash, Ends = surgeEnds, Title = "Surge", Rows = { { if z then tostring(z.Name) else "", "" }, { "x" .. tostring(EventsConfig.Surge.StardustMult), "money" }, { pct(EventsConfig.Surge.LuckAdd), "luck" } } }
 		end
 		local pb = st.personalBoost
 		if type(pb) == "table" and (tonumber(pb.EndsAtUnix) or 0) > now then
-			want[4] = { Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { pct(pb.LuckAdd), "luck" } } }
+			want[4] = { World = "Luck", Color = C.Gold, Ends = pb.EndsAtUnix, Title = if pb.Name and pb.Name ~= "" then pb.Name else "Lucky Gust", Rows = { { pct(pb.LuckAdd), "luck" } } }
 		end
 	end
 	local od = tonumber(Players.LocalPlayer:GetAttribute("OverdriveRemaining")) or 0
@@ -596,7 +611,7 @@ local function updateEvents(inLayout)
 			UITheme.pop(lm.Frame, 0.8, 0.3)
 		end
 	end
-	events.Info[lm.Frame] = { Color = Color3.fromRGB(64, 214, 92), Title = "Luck", Icon = lm.IconName, Rows = { { lt, "rarer pets" } } }
+	events.Info[lm.Frame] = { World = "Luck", Color = Color3.fromRGB(64, 214, 92), Title = "Luck", Icon = lm.IconName, Rows = { { lt, "rarer pets" } } }
 	if events.TipFor then
 		placeTip()
 	end
@@ -636,15 +651,10 @@ local function buildEvents(parent)
 	-- the hover card (see placeTip, which sizes and colours it)
 	local tip = UITheme.frame(parent, { Name = "EventTip", Color = Color3.new(1, 1, 1), Transparency = 0.06, Anchor = Vector2.new(0.5, 0), AnchorReason = "hangs under the boost pill", ZIndex = 6, Visible = false })
 	tip.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	UITheme.corner(tip, 0.085)
+	UITheme.corner(tip, TIP_CORNER)
 	events.TipFace = UITheme.gradient(tip, { NIGHT, NIGHT }, 90)
 	events.TipEdge = UITheme.stroke(tip, 0.014, C.White, Enum.ApplyStrokeMode.Border)
-	local pattern = Instance.new("ImageLabel")
-	pattern.Name, pattern.AnchorPoint, pattern.Position, pattern.Size = "Feathers", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-	pattern.BackgroundTransparency, pattern.ImageTransparency, pattern.ZIndex = 1, 0.9, 6
-	pattern.Image, pattern.ScaleType, pattern.TileSize = UITheme.image("ui_feathers") or "", Enum.ScaleType.Tile, UDim2.fromScale(0.3, 0.56)
-	UITheme.corner(pattern, 0.085)
-	pattern.Parent = tip
+	events.TipWorld = UITheme.frame(tip, { Name = "World", Transparency = 1, ZIndex = 6 })
 	local puff = Instance.new("ImageLabel")
 	puff.Name, puff.AnchorPoint, puff.BackgroundTransparency, puff.Image, puff.ZIndex = "Puff", Vector2.new(0.5, 0.5), 1, UITheme.image("ui_puff") or "", 7
 	puff.Parent = tip
@@ -652,7 +662,7 @@ local function buildEvents(parent)
 	local fade = Instance.new("UIGradient")
 	fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.15), NumberSequenceKeypoint.new(1, 1) })
 	fade.Parent = line
-	events.TipPattern, events.TipPuff, events.TipLine, events.TipIcons = pattern, puff, line, {}
+	events.TipPuff, events.TipLine, events.TipIcons = puff, line, {}
 	local LEFT = Enum.TextXAlignment.Left
 	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", XAlign = LEFT, ZIndex = 8 })
 	events.TipRows = {}

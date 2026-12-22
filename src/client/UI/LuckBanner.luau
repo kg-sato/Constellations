@@ -4,8 +4,9 @@
 -- left end and a tilted luck tag slammed on its right corner:
 --     YOU FOUND / HUGE WORDS IN THE MODIFIER'S COLOUR / 1 in 10.3K
 -- The odds alone pick the tier (EventsConfig.RareDrop + TIERS): rarer = bigger, longer on screen, and from the second
--- tier on the panel runs through the rainbow. The same panel announces the Major Sky Events, over a strip of the sky the
--- event brings (2026-12-22, owner: "make sure no backgrounds are stale solids"); feathers drift over the other faces.
+-- tier on the panel runs through the colours of a day's sky. The same panel announces the Major Sky Events, over a strip
+-- of the sky the event brings (2026-12-22, owner: "make sure no backgrounds are stale solids"); over the other faces
+-- clouds race and clovers fly by.
 -- One at a time, in the hub only (never over a reveal or an open window); at most QUEUE wait, the rarest are kept.
 -- Read-only: nothing on it takes taps. HUDController gives it its top edge (SetTop) and moves the toasts under it.
 local Players = game:GetService("Players")
@@ -41,7 +42,7 @@ local TIERS = {
 	{ Min = 1e3, Tag = "LEGENDARY LUCK!!", K = 1.035, Life = 6, Rays = hex("#FF9A1F"), TagPair = { hex("#FFF2A6"), hex("#FFB31F") }, Cycle = true },
 	{ Min = 0, Tag = "INSANE LUCK!", K = 1, Life = 5.5, Rays = hex("#D8FBFF"), TagPair = { hex("#B8FFF0"), hex("#2BE8B4") } },
 }
-local FACE = { hex("#4FE6F2"), hex("#2BFF74") } -- the first tier's still face
+local FACE = { hex("#6BEBFF"), hex("#2E93FF") } -- the first tier's still face, a clear sky: Emerald's green words were lost on green
 local CREAM = { hex("#FFFEF4"), hex("#FFEFB8") }
 local WORDS = { -- the name line's colours per modifier (top, bottom)
 	Golden = { hex("#FFF08A"), hex("#FFA412") },
@@ -59,14 +60,6 @@ local EVENTS = {
 	Storm = { Icon = "icon_overdrive", Pair = { hex("#FFFFFF"), hex("#8AE6FF") }, Shade = hex("#150A44") },
 	Eclipse = { Art = "corona", Pair = { hex("#FFFFFF"), hex("#FFA6F2") }, Shade = hex("#21063F") },
 }
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, hex("#FF6B6B")),
-	ColorSequenceKeypoint.new(0.22, hex("#FFC23F")),
-	ColorSequenceKeypoint.new(0.42, hex("#B6FF52")),
-	ColorSequenceKeypoint.new(0.62, hex("#4FE0FF")),
-	ColorSequenceKeypoint.new(0.82, hex("#B58BFF")),
-	ColorSequenceKeypoint.new(1, hex("#FF8AE2")),
-})
 
 local gui, root = nil, nil
 local top, maxW = 0.125, 0.92 -- under the hint pill: the luck tag stuck up into it at 0.1
@@ -94,10 +87,16 @@ end
 
 local function words(parent, name, text, rect, pair, z, stroke)
 	local l = UITheme.label(parent, { Name = name, Text = text, Position = UDim2.fromScale(rect[1], rect[2]), Size = UDim2.fromScale(rect[3], rect[4]), ZIndex = z, Stroke = stroke or 0.13 })
+	if pair == "Rainbow" then -- each letter its own colour: a sculpted letter shows only one
+		local letters = string.split(UITheme.case(text), "")
+		for i, ch in letters do
+			letters[i] = string.format('<font color="#%s">%s</font>', Color3.fromHSV(0.92 * (i - 1) / #letters, 0.6, 1):ToHex(), ch)
+		end
+		l.RichText, l.Text = true, table.concat(letters)
+		return l
+	end
 	local g = Instance.new("UIGradient")
-	local run = typeof(pair) == "ColorSequence" -- across the letters instead of top to bottom
-	g.Rotation = if run then 0 else 90
-	g.Color = if run then pair else ColorSequence.new(pair[1], pair[2])
+	g.Rotation, g.Color = 90, ColorSequence.new(pair[1], pair[2])
 	g.Parent = l
 	return l
 end
@@ -143,11 +142,14 @@ local function celebrate(color, many)
 	if calm() then
 		return
 	end
-	local tint = UITheme.frame(gui, { Name = "Tint", Color = color, Transparency = 0.62, ZIndex = 1, Size = UDim2.fromScale(1.2, 1.2) })
-	tween(tint, 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundTransparency = 1 })
-	task.delay(0.55, function()
-		tint:Destroy()
+	-- the whole screen: the banner's own gui ends under the top bar and beside a phone's notch, where a tint stopped in a line
+	local wide = Instance.new("ScreenGui")
+	wide.Name, wide.ScreenInsets, wide.ResetOnSpawn, wide.DisplayOrder, wide.Parent = "LuckLight", Enum.ScreenInsets.None, false, 31, gui.Parent
+	task.delay(0.65, function()
+		wide:Destroy()
 	end)
+	local tint = UITheme.frame(wide, { Name = "Tint", Color = color, Transparency = 0.62 })
+	tween(tint, 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundTransparency = 1 })
 	local ringId = UITheme.image("vfx_ring")
 	if ringId then
 		local r = Instance.new("ImageLabel")
@@ -158,13 +160,11 @@ local function celebrate(color, many)
 		r.ImageColor3 = color
 		r.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		r.Size = UDim2.fromScale(0.2, 0.2)
-		r.Position = root.Position
+		local at = (root.AbsolutePosition + root.AbsoluteSize / 2 - wide.AbsolutePosition) / wide.AbsoluteSize -- round the banner
+		r.Position = UDim2.fromScale(at.X, at.Y)
 		r.ZIndex = 2
-		r.Parent = gui
+		r.Parent = wide
 		tween(r, 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = UDim2.fromScale(1.7, 1.7), ImageTransparency = 1 })
-		task.delay(0.65, function()
-			r:Destroy()
-		end)
 	end
 	local rng = Random.new()
 	local tones = { hex("#57FF5C"), hex("#FFE033"), hex("#4FE0FF"), hex("#FF6BD6"), C.White }
@@ -193,19 +193,18 @@ local function build(b)
 	local face = UITheme.gradient(card, if ev then { ev.Shade, ev.Shade } else FACE, 90)
 	UITheme.corner(card, 0.1)
 	UITheme.stroke(card, 0.028, C.Black, Enum.ApplyStrokeMode.Border)
+	local veil = nil
 	if ev then
 		WindowScene.Mount(card, b.Event, 0.1)
 		WindowScene.Veil(card, ev.Shade, 0.1, 0, { 0, 1, 0.14, 1, 0.34, 0.42, 0.84, 0.42, 1, 0.9 })
 	else
-		UITheme.glossBands(card, 0.24, 0.1)
-		local h = showing.H * gui.AbsoluteSize.Y
-		Kit.featherTile(Kit.artLayer(card, 0.1), h * W / H, h, h * 0.42)
+		WindowScene.Mount(card, "Luck", 0.1)
+		veil = WindowScene.Veil(card, hex("#0B3C8C"), 0.1, 0, { 0, 1, 0.14, 1, 0.34, 0.6, 0.84, 0.6, 1, 0.94 })
 	end
 	-- the clover: a sunburst and a glow behind it, taller than the panel
 	local spot = UITheme.frame(root, { Name = "Clover", Transparency = 1, ZIndex = 14, Size = UDim2.fromScale(1.24, 1.24), Position = UDim2.fromScale(0.082, 0.5) })
 	spot.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	if not ev then -- an event's own rays are in its sky
-		UITheme.rays(spot, { Color = b.Rays or C.White, Alpha = 0.85, Size = 1.5, Spin = 14, ZIndex = 12 })
+	if not ev then
 		UITheme.glow(spot, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.15, 1.15), b.Rays or C.White, 0.55, 12)
 	end
 	if ev and ev.Art then
@@ -264,11 +263,15 @@ local function build(b)
 			end
 		end
 	end)
-	if b.Cycle then -- one turn of the colour wheel in 2.4 s, the lower edge 55 degrees ahead
+	if b.Cycle then -- day, dusk and sunset and back in 2.4 s, the lower edge 55 degrees ahead on the colour wheel
 		UITheme.animate(card, b.Life, function(t)
-			local h0 = (t * b.Life / 2.4) % 1
+			-- the wheel without yellow and green, which turned to mud under the shade
+			local h0 = 0.96 - 0.46 * math.abs(2 * ((t * b.Life / 2.4) % 1) - 1)
 			-- Day 13: saturated like the wing cards (was 0.38 / 0.66: a washed-out pastel)
 			face.Color = ColorSequence.new(Color3.fromHSV(h0, 0.52, 1), Color3.fromHSV((h0 + 55 / 360) % 1, 0.84, 0.93))
+			if veil then
+				veil.BackgroundColor3 = Color3.fromHSV((h0 + 20 / 360) % 1, 0.95, 0.42)
+			end
 		end)
 	end
 end
@@ -381,7 +384,7 @@ function LuckBanner.Drop(data)
 		Rank = one, Own = own,
 		Line1 = if own then "YOU FOUND" else string.upper(tostring(data.Name or "Someone")) .. " FOUND",
 		Line2 = string.upper(table.concat(parts, " ")),
-		Line2Pair = if mut == "Rainbow" then RAINBOW else WORDS[mut] or (if PetsConfig.Sizes[size] and size ~= "Normal" then PetsConfig.Sizes[size].Pair else nil) or CREAM,
+		Line2Pair = if mut == "Rainbow" then mut else WORDS[mut] or (if PetsConfig.Sizes[size] and size ~= "Normal" then PetsConfig.Sizes[size].Pair else nil) or CREAM,
 		Line3 = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(one, data)),
 		Tag = tier.Tag, TagPair = tier.TagPair, Rays = tier.Rays, K = tier.K, Life = tier.Life, Cycle = tier.Cycle,
 	})

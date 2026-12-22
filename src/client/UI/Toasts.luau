@@ -16,6 +16,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local Toasts = {}
 
@@ -36,7 +37,16 @@ local seen = {} -- text -> os.clock()
 local held, pending = false, {} -- SetHeld(true) during the pet reveal: toasts wait in `pending` (oldest first)
 local holders = {} -- who holds: the reveal and the Workshop beat each let go of their own hold only
 
-local STYLE = { Error = "Red", Info = "Sky", Reward = "Lime", ClosestUpgrade = "Gold", RareDrop = "Purple", Salute = "Gold", WorkshopUpgrade = "Lime" }
+-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): weather of its kind blows through every notice
+-- (WindowScene.Strip), a rare pet's news through the world of its own tier. { until the pictures are there, scene, ink }
+local ink = Color3.fromHex
+local LOOKS = {
+	Sky = { "Sky", "ToastSky", ink("#123C86") },
+	Lime = { "Lime", "ToastGreen", ink("#14602C") },
+	Gold = { "Gold", "ToastGold", ink("#8A4A06") },
+	Red = { "Red", "ToastRed", ink("#56081C") },
+}
+local STYLE = { Error = LOOKS.Red, Info = LOOKS.Sky, Reward = LOOKS.Lime, ClosestUpgrade = LOOKS.Gold, RareDrop = LOOKS.Gold, Salute = LOOKS.Gold, WorkshopUpgrade = LOOKS.Lime }
 
 -- shown when a toast arrives without any text (FlightClient sends { Text, Reason? }; server Notify sends typed payloads)
 local DEFAULT_TEXT = {
@@ -56,9 +66,9 @@ local function describe(kind, data)
 		local name = data.Name or (def and def.Name) or "Your next wings"
 		local cost = UITheme.fmtShort(data.Cost or (def and def.Cost) or 0)
 		if data.Affordable then -- one big landing can jump past the 80% mark straight to "can afford"
-			return string.format("%s ready to buy! Tap for Wings", name)
+			return string.format("%s ready! Tap to buy", name) -- 44 letters at most, or it is no longer drawn in the title's letters
 		end
-		return string.format("Almost there! %s costs $%s", name, cost)
+		return string.format("Almost there! %s: $%s", name, cost)
 	elseif kind == "RareDrop" then
 		local pet = PetsConfig.Get(tostring(data.SpeciesId or ""))
 		local who = data.PlayerName or data.Player or data.Name or "Someone"
@@ -151,17 +161,13 @@ function Toasts.Push(kind, data)
 	local perH = TextService:GetTextSize(text, 100, UITheme.Font, Vector2.new(1e5, 1e5)).X / 100
 	local pw = math.clamp((perH * 0.594 * TH + 0.9 * TH) / TW, 0.25, 0.985)
 	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(pw, 0.9), ZIndex = 1 })
-	if kind == "RareDrop" and PetsConfig.Rarities[data.Rarity] then
-		local c = PetsConfig.Rarities[data.Rarity].Color
-		UITheme.gradient(pill, { UITheme.shade(c, 0.25), UITheme.shade(c, -0.15) }, 90)
-	else
-		UITheme.gradient(pill, UITheme.Gradients[STYLE[kind] or STYLE.Info], 90)
-	end
+	local look, tier = STYLE[kind] or STYLE.Info, if kind == "RareDrop" then PetsConfig.Rarities[data.Rarity] else nil
+	local edge = if tier then UITheme.shade(tier.Color, -0.72) else look[3]
+	UITheme.gradient(pill, if tier then { UITheme.shade(tier.Color, 0.25), UITheme.shade(tier.Color, -0.15) } else UITheme.Gradients[look[1]], 90)
 	UITheme.corner(pill, 0.2)
-	UITheme.stroke(pill, 0.07, nil, Enum.ApplyStrokeMode.Border)
-	-- Day 13: the wing cards' stars and gloss; the black outline stays (a bright bar over a bright world)
-	UITheme.stars(pill, 0.14, 0.06, 1)
-	UITheme.gloss(pill, 0.12)
+	UITheme.stroke(pill, 0.07, edge, Enum.ApplyStrokeMode.Border)
+	WindowScene.Strip(pill, if tier then data.Rarity else look[2], 0.2, pw * TW / (0.9 * TH))
+	WindowScene.Veil(pill, edge, 0.2, 0, { 0, 1, 0.12, 0.72, 0.3, 0.6, 0.7, 0.6, 0.88, 0.72, 1, 1 })
 	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - 0.75 * TH / (pw * TW), 0.66), ZIndex = 6, Stroke = 0.12, MaxText = 44 })
 
 	local it = { Group = g, Kind = kind, Data = data }
