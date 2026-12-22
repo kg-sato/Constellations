@@ -630,7 +630,7 @@ TIERS["AeroJets"]["extra"] = jet_fans
 
 # T5: crescent moons with crystals hanging in their hollows
 PIVOT["LunarShards"] = dict(Top=((0.4, 0.15), (2.75, 2.35)), Bottom=((0.45, -0.75), (1.6, -1.6)))
-MOON, MOON2, ICE, ICE2 = (226, 232, 248), (150, 164, 206), (176, 226, 255), (84, 130, 246)
+MOON, MOON2, ICE, ICE2 = (244, 246, 255), (164, 178, 226), (176, 226, 255), (84, 130, 246)
 
 
 def arch(p0, p1, spread, d=0.0, n=16):
@@ -649,7 +649,7 @@ def moons(W):
     def crescent(seg, p0, p1, spread, w, d, crystals, craters):
         c, R, path = arch(p0, p1, spread, d)
         half = lambda t: 0.03 + w * sin(pi * t) ** 0.8                              # noqa: E731
-        W.tube(seg, path, half, lambda t, a: mixc(MOON, MOON2, 0.75 if 0.45 < a < 0.95 else 0.1), lambda t: 0.05 + 0.3 * w * sin(pi * t) ** 0.7, BAND)
+        W.tube(seg, path, half, lambda t, a: mixc(MOON, MOON2, 0.75 if 0.45 < a < 0.95 else 0.1), lambda t: 0.05 + 0.3 * w * sin(pi * t) ** 0.7, BAND, soft=0.45)
         for t, q, r in craters:                     # dimples: a dark floor in a pale rim, on both faces
             p = at(path, t)
             u = Vector((p.x - c.x, p.y - c.y, 0)).normalized()
@@ -675,14 +675,13 @@ def moons(W):
         crescent("Outer", (2.5, 2.1), (7.15, 5.2), 74, 0.62, 0.22,
                  ((0.3, -42, 2.5, 0.3), (0.45, -33, 2.8, 0.33), (0.6, -24, 2.7, 0.32), (0.75, -14, 2.2, 0.28)),
                  ((0.5, 0.05, 0.3), (0.35, 0.15, 0.17), (0.65, -0.2, 0.18), (0.76, 0.1, 0.12)))
-        W.ball("Outer", (2.7, 2.3, 0.35), 0.6, lambda v: mixc(MOON, MOON2, 0.5 * vnoise(v.x * 3, v.y * 3, 3)), rows=7, cols=12)
+        W.ball("Outer", (2.7, 2.3, 0.35), 0.6, lambda v: mixc(MOON, MOON2, 0.5 * vnoise(v.x * 3, v.y * 3, 3)), rows=7, cols=12, soft=0.45)
         for x, z, r in ((2.55, 2.45, 0.17), (2.9, 2.2, 0.13), (2.6, 2.02, 0.1)):
             W.ball("Outer", (x, z, 0.35 + math.sqrt(0.36 - (x - 2.7) ** 2 - (z - 2.3) ** 2)), r, MOON2, (1, 1, 0.3), 4, 8)
     else:
         crescent("Outer", (1.3, -1.3), (5.0, -3.0), 70, 0.42, 0.12,
                  ((0.3, -76, 1.7, 0.22), (0.5, -64, 1.9, 0.24), (0.7, -50, 1.7, 0.22)), ((0.5, 0.0, 0.2), (0.36, 0.1, 0.12)))
-        W.tube("Inner", bez((0.4, -0.6, 0.1), (0.7, -0.9, 0.1), (1.0, -1.1, 0.1), (1.5, -1.4, 0.1), 5), 0.17, MOON2, 0.14, BAND)
-        W.gem("Inner", (1.0, -1.55, 0.05), (1.5, -3.5, 0.0), 0.24, ICE, 6)
+        crescent("Inner", (0.35, -0.75), (1.75, -1.5), 50, 0.24, 0.14, ((0.3, -84, 1.5, 0.19), (0.68, -72, 1.75, 0.2)), ((0.5, 0.0, 0.11),))
 
 
 # T6: shooting stars, their tails for feathers
