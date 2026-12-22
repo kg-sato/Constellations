@@ -1,154 +1,198 @@
 {
  "Workshop": {
-  "tris": 8002,
+  "tris": 1900,
   "tris_per_object": {
-   "TrainTower": 4618,
-   "TrainTowerGlow": 720,
-   "TrainTowerFan": 252,
-   "TrainTowerPrize": 552,
-   "TrainTowerStar1Glow": 36,
-   "TrainTowerStar2Glow": 36,
-   "TrainTowerStar3Glow": 36,
-   "TrainTowerStar4Glow": 36,
-   "TrainTowerStar5Glow": 36,
-   "WingStand": 156,
-   "GaugeWingSize": 508,
-   "GaugeTopSpeed": 508,
-   "GaugeGlide": 508
+   "Workshop": 1376,
+   "WorkshopGlow": 524
   },
   "size": [
-   13.079,
-   18.1,
-   12.726
+   7.9,
+   8.39,
+   4.299
   ],
   "objects": [
-   "TrainTower",
-   "TrainTowerGlow",
-   "TrainTowerFan",
-   "TrainTowerPrize",
-   "TrainTowerStar1Glow",
-   "TrainTowerStar2Glow",
-   "TrainTowerStar3Glow",
-   "TrainTowerStar4Glow",
-   "TrainTowerStar5Glow",
-   "WingStand",
-   "GaugeWingSize",
-   "GaugeTopSpeed",
-   "GaugeGlide"
+   "Workshop",
+   "WorkshopGlow"
   ],
   "centres": {
-   "TrainTower": [
+   "Workshop": [
     -0.0,
-    8.835,
-    2.5628
-   ],
-   "TrainTowerGlow": [
-    -0.0,
-    1.895,
-    2.5035
-   ],
-   "TrainTowerFan": [
-    -0.0,
-    0.22,
+    3.73,
     0.0
    ],
-   "TrainTowerPrize": [
+   "WorkshopGlow": [
     -0.0,
-    13.9915,
+    7.1073,
     0.0
-   ],
-   "TrainTowerStar1Glow": [
-    2.3492,
-    15.5451,
-    6.35
-   ],
-   "TrainTowerStar2Glow": [
-    1.4339,
-    16.8333,
-    6.45
-   ],
-   "TrainTowerStar3Glow": [
-    -0.0,
-    17.3216,
-    6.35
-   ],
-   "TrainTowerStar4Glow": [
-    -1.4339,
-    16.8333,
-    6.45
-   ],
-   "TrainTowerStar5Glow": [
-    -2.3492,
-    15.5451,
-    6.35
-   ],
-   "WingStand": [
-    -1.495,
-    0.485,
-    0.0
-   ],
-   "GaugeWingSize": [
-    4.9941,
-    2.5952,
-    3.16
-   ],
-   "GaugeTopSpeed": [
-    4.0516,
-    2.6013,
-    3.1
-   ],
-   "GaugeGlide": [
-    3.0948,
-    2.6016,
-    3.16
    ]
   },
   "glow_color": [
    255,
-   222,
-   90
+   196,
+   70
   ],
   "bbox_min": [
-   -6.539,
-   -0.1,
-   -3.8
+   -3.95,
+   -0.04,
+   -2.15
   ],
   "bbox_max": [
-   6.539,
-   18.0,
-   8.926
+   3.95,
+   8.35,
+   2.15
   ],
   "stud": {
-   "TrainTower": true,
-   "TrainTowerGlow": false,
-   "TrainTowerFan": true,
-   "TrainTowerPrize": true,
-   "TrainTowerStar1Glow": false,
-   "TrainTowerStar2Glow": false,
-   "TrainTowerStar3Glow": false,
-   "TrainTowerStar4Glow": false,
-   "TrainTowerStar5Glow": false,
-   "WingStand": true,
-   "GaugeWingSize": true,
-   "GaugeTopSpeed": true,
-   "GaugeGlide": true
+   "Workshop": true,
+   "WorkshopGlow": false
   },
   "stud_pitch": 1.0,
   "uv": "StudUV v1",
   "origin": "station point on the ground",
   "front": "-Z (Roblox LookVector)",
-  "color0": "sRGB numbers (pre-encoded like voxlib); glow white",
-  "kinds": {
-   "WingStand": "tint"
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "WorkshopHalfway": {
+  "tris": 2076,
+  "tris_per_object": {
+   "WorkshopHalfway": 1888,
+   "WorkshopHalfwayGlow": 188
   },
-  "mounts": {
-   "WingStand": {
-    "WingMount": [
-     -5.2,
-     5.0,
-     1.85
-    ]
-   }
-  }
+  "size": [
+   10.499,
+   11.979,
+   5.302
+  ],
+  "objects": [
+   "WorkshopHalfway",
+   "WorkshopHalfwayGlow"
+  ],
+  "centres": {
+   "WorkshopHalfway": [
+    -0.0,
+    5.9494,
+    0.0
+   ],
+   "WorkshopHalfwayGlow": [
+    -0.0,
+    8.1,
+    0.0
+   ]
+  },
+  "glow_color": [
+   70,
+   235,
+   255
+  ],
+  "bbox_min": [
+   -5.249,
+   -0.04,
+   -2.651
+  ],
+  "bbox_max": [
+   5.249,
+   11.939,
+   2.651
+  ],
+  "stud": {
+   "WorkshopHalfway": true,
+   "WorkshopHalfwayGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "WorkshopMaxed": {
+  "tris": 2596,
+  "tris_per_object": {
+   "WorkshopMaxed": 2408,
+   "WorkshopMaxedGlow": 188
+  },
+  "size": [
+   13.275,
+   15.526,
+   6.449
+  ],
+  "objects": [
+   "WorkshopMaxed",
+   "WorkshopMaxedGlow"
+  ],
+  "centres": {
+   "WorkshopMaxed": [
+    -0.0,
+    7.7232,
+    0.0
+   ],
+   "WorkshopMaxedGlow": [
+    -0.0,
+    10.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   255,
+   96,
+   220
+  ],
+  "bbox_min": [
+   -6.637,
+   -0.04,
+   -3.224
+  ],
+  "bbox_max": [
+   6.637,
+   15.486,
+   3.224
+  ],
+  "stud": {
+   "WorkshopMaxed": true,
+   "WorkshopMaxedGlow": false
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
+ },
+ "WorkshopPad": {
+  "tris": 580,
+  "tris_per_object": {
+   "WorkshopPad": 580
+  },
+  "size": [
+   2.974,
+   0.45,
+   2.974
+  ],
+  "objects": [
+   "WorkshopPad"
+  ],
+  "centres": {
+   "WorkshopPad": [
+    -0.0,
+    0.225,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "bbox_min": [
+   -1.487,
+   0.0,
+   -1.487
+  ],
+  "bbox_max": [
+   1.487,
+   0.45,
+   1.487
+  ],
+  "stud": {
+   "WorkshopPad": true
+  },
+  "stud_pitch": 1.0,
+  "uv": "StudUV v1",
+  "origin": "station point on the ground",
+  "front": "-Z (Roblox LookVector)",
+  "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
  }
 }

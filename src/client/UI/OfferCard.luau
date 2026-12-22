@@ -31,9 +31,9 @@ local TRAIN_EVERY, TRAIN_SKIP = 3, 6 -- hub returns between train offers, and af
 local OFFER_LEVELS = { "Training", "Income", "Luck" } -- upgrades worth a card; the cheapest affordable one is offered
 
 local LOOK = {
-	Wing = { Title = "NEW WINGS!", Head = { hex("#F03BE0"), hex("#B516C9") }, Tile = { hex("#A6F58A"), hex("#3FBF4C") }, Go = "SHOP", Top = "YOU CAN NOW BUY" },
-	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Top = "YOU CAN NOW BUY" },
-	Train = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Top = "TRAIN AT YOUR PEN FOR" },
+	Wing = { Title = "NEW WINGS!", Head = { hex("#F03BE0"), hex("#B516C9") }, Tile = { hex("#A6F58A"), hex("#3FBF4C") }, Go = "SHOP" },
+	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE" },
+	Train = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN" },
 }
 
 local o = {} -- Mount options: State, OpenScreen, HubAction, Busy, OnChange
@@ -151,7 +151,6 @@ function OfferCard.Mount(parent, opts)
 	el.Wing = Kit.viewport(tile, "Wing", { 0.5, 0.5, 0.96, 0.96 }, 10)
 	el.Station = Kit.viewport(tile, "Station", { 0.5, 0.5, 0.96, 0.96 }, 11)
 	Kit.popOut(el.Station, { Grow = 0.03, Shadow = 0.35 }) -- the menu pets' ink outline and soft shadow (PetsScreen)
-	el.Top = UITheme.label(body, { Name = "Top", Color = C.Silver, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
 	el.Name = UITheme.label(body, { Name = "Line", XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
 	el.Price = UITheme.label(body, { Name = "Price", Color = C.Cash, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.11 })
 	el.Go = UITheme.candyButton(body, { Name = "Teleport", Text = "", Kind = "Lime", ZIndex = 11, Corner = 0.2, TextStroke = 0.1, OnActivated = press })
@@ -194,8 +193,7 @@ function OfferCard.Layout(mt, maxW)
 	local x0, x1 = pad * 2.4 + bodyH, w - pad * 1.2
 	local textH = bodyH - bh
 	local goW = math.min(bh * 2.7, (x1 - x0) * 0.58)
-	UITheme.placeU(el.Top, w, h, (x0 + x1) / 2, bodyTop + textH * 0.16, x1 - x0, textH * 0.34)
-	UITheme.placeU(el.Name, w, h, (x0 + x1) / 2, bodyTop + textH * 0.64, x1 - x0, textH * 0.6)
+	UITheme.placeU(el.Name, w, h, (x0 + x1) / 2, bodyTop + textH * 0.5, x1 - x0, textH * 0.72)
 	UITheme.placeU(el.Go, w, h, x1 - goW / 2, bodyTop + bodyH - bh / 2, goW, bh)
 	UITheme.placeU(el.Price, w, h, (x0 + x1 - goW - pad) / 2, bodyTop + bodyH - bh / 2, x1 - goW - pad - x0, bh * 0.72)
 	UITheme.placeU(el.Time, w, h, w / 2, h - pad * 0.62, w * 0.94, pad * 0.6)
@@ -212,9 +210,9 @@ local function setIcon(name)
 	end
 end
 
--- the TRAIN tile (owner: the popup uses the training station's model, not the icon): the player's own station (its pen
--- colour, its lit crest stars), else the Props.Workshop template, turning about its middle; still under Reduced Motion.
--- false when there is no model to show
+-- the TRAIN tile (owner: the popup uses the training station's model, not the icon): the player's own Workshop in the
+-- look it shows (TrainingClient hides the others), else the Props.Workshop template, turning about its middle; still under
+-- Reduced Motion. false when there is no model to show
 local function stopSpin()
 	if spin then
 		spin:Disconnect()
@@ -237,6 +235,11 @@ local function stationPicture(vf)
 		return false
 	end
 	local m = src:Clone()
+	for _, d in m:GetDescendants() do -- the Workshop's hidden looks would size the picture
+		if d:IsA("BasePart") and d.Transparency >= 1 then
+			d:Destroy()
+		end
+	end
 	m:PivotTo(CFrame.new())
 	local cf, size = m:GetBoundingBox()
 	m.Parent = vf
@@ -266,7 +269,7 @@ local function fill(kind, id)
 	el.HeadFill.Color = ColorSequence.new(look.Head[1]:Lerp(C.White, 0.35), look.Head[1])
 	el.AccentFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
 	el.TileFill.Color = ColorSequence.new(look.Tile[1], look.Tile[2])
-	el.Title.Text, el.Top.Text = look.Title, look.Top
+	el.Title.Text = look.Title
 	Kit.setButton(el.Go, look.Go)
 	el.Name.TextColor3 = UITheme.shade(look.Tile[1], 0.2)
 	el.Wing:ClearAllChildren()
@@ -290,7 +293,7 @@ local function fill(kind, id)
 		el.Price.Text = UITheme.fmtShort(cost or 0)
 	else
 		setIcon(if stationPicture(el.Station) then nil else "icon_wingpower")
-		el.Name.Text = "+" .. UITheme.fmtShort(Kit.trainRate()) .. " POWER/S"
+		el.Name.Text = "+" .. UITheme.fmtShort(Kit.trainRate()) .. " POWER/s"
 		el.Price.Text = "FREE!"
 	end
 end

@@ -6045,5 +6045,781 @@
   "assetId": "96749487900186",
   "name": "CloudCrackle",
   "time": "2026-12-20 01:40"
+ },
+ {
+  "file": "assets\\models\\HubProps\\Workshop.glb",
+  "type": "Model",
+  "assetId": "124369664498696",
+  "name": "Constellation_HubProp_Workshop",
+  "time": "2026-12-21 18:38"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopHalfway.glb",
+  "type": "Model",
+  "assetId": "116346036373594",
+  "name": "Constellation_HubProp_WorkshopHalfway",
+  "time": "2026-12-21 18:38"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopMaxed.glb",
+  "type": "Model",
+  "assetId": "110975667994996",
+  "name": "Constellation_HubProp_WorkshopMaxed",
+  "time": "2026-12-21 18:38"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopPad.glb",
+  "type": "Model",
+  "assetId": "116643399162911",
+  "name": "Constellation_HubProp_WorkshopPad",
+  "time": "2026-12-21 18:38"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormMonster.glb",
+  "type": "Model",
+  "assetId": "76956624253124",
+  "name": "Constellation_Cutscene_StormMonster",
+  "time": "2026-12-21 18:46"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormGiant.glb",
+  "type": "Model",
+  "assetId": "76749964348257",
+  "name": "Constellation_Cutscene_StormGiant",
+  "time": "2026-12-21 20:00"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormHand.glb",
+  "type": "Model",
+  "assetId": "90988076502202",
+  "name": "Constellation_Cutscene_StormHand",
+  "time": "2026-12-21 20:00"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\FilmClouds.glb",
+  "type": "Model",
+  "assetId": "113782872798723",
+  "name": "Constellation_Cutscene_FilmClouds",
+  "time": "2026-12-21 20:00"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\FilmClouds.glb",
+  "type": "Model",
+  "assetId": "79675393914976",
+  "name": "Constellation_Cutscene_FilmClouds",
+  "time": "2026-12-21 20:08"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetForge.glb",
+  "type": "Model",
+  "assetId": "119162956096208",
+  "name": "Constellation_FilmSet_Forge",
+  "time": "2026-12-21 20:08"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetFusion.glb",
+  "type": "Model",
+  "assetId": "85917852697964",
+  "name": "Constellation_FilmSet_Fusion",
+  "time": "2026-12-21 20:09"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "73301276027022",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-21 20:09"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetHall.glb",
+  "type": "Model",
+  "assetId": "129853794653040",
+  "name": "Constellation_FilmSet_Hall",
+  "time": "2026-12-21 20:09"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetSky.glb",
+  "type": "Model",
+  "assetId": "80630414923350",
+  "name": "Constellation_FilmSet_Sky",
+  "time": "2026-12-21 20:09"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Celestial.glb",
+  "type": "Model",
+  "assetId": "85521934966488",
+  "name": "Constellation_RevealWorld_Celestial",
+  "time": "2026-12-21 20:15"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Cosmic.glb",
+  "type": "Model",
+  "assetId": "128522287015204",
+  "name": "Constellation_RevealWorld_Cosmic",
+  "time": "2026-12-21 20:15"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Divine.glb",
+  "type": "Model",
+  "assetId": "138417025739989",
+  "name": "Constellation_RevealWorld_Divine",
+  "time": "2026-12-21 20:15"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Epic.glb",
+  "type": "Model",
+  "assetId": "79131602509348",
+  "name": "Constellation_RevealWorld_Epic",
+  "time": "2026-12-21 20:16"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Eternal.glb",
+  "type": "Model",
+  "assetId": "75723700927602",
+  "name": "Constellation_RevealWorld_Eternal",
+  "time": "2026-12-21 20:16"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Legendary.glb",
+  "type": "Model",
+  "assetId": "107305931597366",
+  "name": "Constellation_RevealWorld_Legendary",
+  "time": "2026-12-21 20:16"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Mythic.glb",
+  "type": "Model",
+  "assetId": "109693820005418",
+  "name": "Constellation_RevealWorld_Mythic",
+  "time": "2026-12-21 20:16"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Rare.glb",
+  "type": "Model",
+  "assetId": "118714969974676",
+  "name": "Constellation_RevealWorld_Rare",
+  "time": "2026-12-21 20:16"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Sacred.glb",
+  "type": "Model",
+  "assetId": "128213992808657",
+  "name": "Constellation_RevealWorld_Sacred",
+  "time": "2026-12-21 20:16"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Secret.glb",
+  "type": "Model",
+  "assetId": "139646697019050",
+  "name": "Constellation_RevealWorld_Secret",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Shared.glb",
+  "type": "Model",
+  "assetId": "88670853770938",
+  "name": "Constellation_RevealWorld_Shared",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Stage.glb",
+  "type": "Model",
+  "assetId": "110536038891645",
+  "name": "Constellation_RevealWorld_Stage",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Supreme.glb",
+  "type": "Model",
+  "assetId": "100304876604639",
+  "name": "Constellation_RevealWorld_Supreme",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Uncommon.glb",
+  "type": "Model",
+  "assetId": "89121192915191",
+  "name": "Constellation_RevealWorld_Uncommon",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\Workshop.glb",
+  "type": "Model",
+  "assetId": "103762818083477",
+  "name": "Constellation_HubProp_Workshop",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopHalfway.glb",
+  "type": "Model",
+  "assetId": "133583329963000",
+  "name": "Constellation_HubProp_WorkshopHalfway",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopMaxed.glb",
+  "type": "Model",
+  "assetId": "97884311110369",
+  "name": "Constellation_HubProp_WorkshopMaxed",
+  "time": "2026-12-21 20:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopPad.glb",
+  "type": "Model",
+  "assetId": "98174762854372",
+  "name": "Constellation_HubProp_WorkshopPad",
+  "time": "2026-12-21 20:18"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Bk.png (tools/event_sky.py Crimson, pet reveal sky)",
+  "type": "Image",
+  "assetId": "108693833169048",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Dn.png (tools/event_sky.py Crimson, pet reveal sky)",
+  "type": "Image",
+  "assetId": "93184977442915",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Ft.png (tools/event_sky.py Crimson, pet reveal sky)",
+  "type": "Image",
+  "assetId": "103342631340917",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Lf.png (tools/event_sky.py Crimson, pet reveal sky)",
+  "type": "Image",
+  "assetId": "73281633186968",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Rt.png (tools/event_sky.py Crimson, pet reveal sky)",
+  "type": "Image",
+  "assetId": "80159569749126",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Up.png (tools/event_sky.py Crimson, pet reveal sky)",
+  "type": "Image",
+  "assetId": "123563148196814",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Bk.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "99920883662906",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Dn.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "103527561064054",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Ft.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "119547552274036",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Lf.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "90013160902814",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Rt.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "101521856283733",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/StarseaLagoon_Up.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "94859589592311",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Bk.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "96700834045012",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Dn.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "94191419516215",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Ft.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "129656521160937",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Lf.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "78029556953745",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Rt.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "109688231857992",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/sky_sections/WorldTree_Up.png (tools/section_sky.py, pet reveal sky)",
+  "type": "Image",
+  "assetId": "135647270750358",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Sacred.glb",
+  "type": "Model",
+  "assetId": "91787088996509",
+  "name": "Constellation_RevealWorld_Sacred",
+  "time": "2026-12-21 20:42"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Secret.glb",
+  "type": "Model",
+  "assetId": "99445336563444",
+  "name": "Constellation_RevealWorld_Secret",
+  "time": "2026-12-21 20:42"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Supreme.glb",
+  "type": "Model",
+  "assetId": "83361138808483",
+  "name": "Constellation_RevealWorld_Supreme",
+  "time": "2026-12-21 20:42"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "139544591083574",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "132614207708952",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "104901681043769",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "75638181924075",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "124008854744551",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "132709113253701",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Blaze_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "118819735815430",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Blaze_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "121380941613120",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Blaze_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "87486837344194",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Blaze_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "107898248823278",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Blaze_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "124573205474278",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Blaze_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "82057532296158",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Trails_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "105887257218326",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Trails_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "83894705981254",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Trails_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "81076715903956",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Trails_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "129391654604136",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Trails_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "140175096900146",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Trails_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "99498866871343",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Night_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "108729074473884",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Night_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "125559661588882",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Night_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "117435670561681",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Night_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "96573716708662",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Night_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "116518413500171",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Night_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "122058499006224",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "120733311638957",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "134711574437879",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "80560442405673",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "77037018306005",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "89031361782504",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Hours_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "82822122661985",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Deep_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "74549071337317",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Deep_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "109153477267259",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Deep_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "125670433348110",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Deep_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "133343141704202",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Deep_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "86518648527435",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Deep_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "120982355986647",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "98363849886264",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "129889602769950",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "124153298777369",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "105265136356349",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "71118839616871",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "129338729284043",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Void_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "90527947069498",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Void_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "102599802788093",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Void_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "124009610873516",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Void_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "124429611355793",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Void_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "85110394574855",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Void_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "123397729501705",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/RoseGlass.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "74933806916674",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Galaxy.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "123254134259297",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Aurora.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "128273595463841",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Cracks.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "112097143822557",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/StormPane.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "97673966853211",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmHarp.wav",
+  "type": "Audio",
+  "assetId": "87374708139079",
+  "name": "FilmHarp",
+  "time": "2026-12-21 21:00"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmBell.wav",
+  "type": "Audio",
+  "assetId": "112960929695096",
+  "name": "FilmBell",
+  "time": "2026-12-21 21:00"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmCrystal.wav",
+  "type": "Audio",
+  "assetId": "118248425837230",
+  "name": "FilmCrystal",
+  "time": "2026-12-21 21:00"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmSparkle.wav",
+  "type": "Audio",
+  "assetId": "122308667980873",
+  "name": "FilmSparkle",
+  "time": "2026-12-21 21:00"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmTimeStop.wav",
+  "type": "Audio",
+  "assetId": "113507793432579",
+  "name": "FilmTimeStop",
+  "time": "2026-12-21 21:00"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmTimeResume.wav",
+  "type": "Audio",
+  "assetId": "108077175099712",
+  "name": "FilmTimeResume",
+  "time": "2026-12-21 21:00"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetHall.glb",
+  "type": "Model",
+  "assetId": "116949772690012",
+  "name": "Constellation_FilmSet_Hall",
+  "time": "2026-12-21 21:02"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmTornado.wav",
+  "type": "Audio",
+  "assetId": "118622078248534",
+  "name": "FilmTornado",
+  "time": "2026-12-21 21:09"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\TierBits.glb",
+  "type": "Model",
+  "assetId": "99437310170966",
+  "name": "Constellation_RevealWorld_TierBits",
+  "time": "2026-12-21 21:09"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Mythic.glb",
+  "type": "Model",
+  "assetId": "75882178795264",
+  "name": "Constellation_RevealWorld_Mythic",
+  "time": "2026-12-21 21:36"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Rare.glb",
+  "type": "Model",
+  "assetId": "136018160563025",
+  "name": "Constellation_RevealWorld_Rare",
+  "time": "2026-12-21 21:36"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Shared.glb",
+  "type": "Model",
+  "assetId": "132564189136938",
+  "name": "Constellation_RevealWorld_Shared",
+  "time": "2026-12-21 21:36"
+ },
+ {
+  "file": "assets\\audio\\gen\\FilmHeart.wav",
+  "type": "Audio",
+  "assetId": "138232461248150",
+  "name": "FilmHeart",
+  "time": "2026-12-21 22:03"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormGiant.glb",
+  "type": "Model",
+  "assetId": "138173834372257",
+  "name": "Constellation_Cutscene_StormGiant",
+  "time": "2026-12-21 22:13"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormHand.glb",
+  "type": "Model",
+  "assetId": "76041035250424",
+  "name": "Constellation_Cutscene_StormHand",
+  "time": "2026-12-21 22:13"
  }
 ]

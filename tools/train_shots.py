@@ -1,6 +1,6 @@
-"""Coordinator only (starts and stops Play; Studio Play starts from a new save): frames of Flap Training (the Star
-Climb) at the player's own pen. Waits for the hub (taps through the intro's reveal), stands the player on their
-training vent, flaps with the Studio seam QATrain = "auto" and captures a frame every 1.5 s beside the climb's numbers.
+"""Coordinator only (starts and stops Play; Studio Play starts from a new save): frames of Flap Training (on the bar of
+the Workshop) at the player's own pen. Waits for the hub (taps through the intro's reveal), stands the player on their
+training spot, flaps with the Studio seam QATrain = "auto" and captures a frame every 1.5 s beside the climb's numbers.
     python tools/train_shots.py [tag] [seconds of training] [device label]     (default: d19_train, 30, pc_16x9)
 Writes qa/<tag>/tNN.png; then prints the last warnings and errors of the session."""
 import os, pathlib, sys, time
@@ -15,17 +15,17 @@ LABEL = sys.argv[3] if len(sys.argv) > 3 else "pc_16x9"
 OUT = ROOT / "qa" / TAG
 TAP = ("local v = game:GetService('VirtualInputManager') local s = workspace.CurrentCamera.ViewportSize "
        "v:SendMouseButtonEvent(s.X / 2, s.Y / 2, 0, true, game, 0) task.wait(0.05) v:SendMouseButtonEvent(s.X / 2, s.Y / 2, 0, false, game, 0) return 1")
-# onto the own vent: TrainingClient's ring check starts training there. Two hops: first beside the vent, so the server
-# has seen the player near it before the client asks to train (it asks the moment the player is on the vent, once)
+# onto the own spot: TrainingClient's ring check starts training there. Two hops: first beside the spot, so the server
+# has seen the player near it before the client asks to train (it asks the moment the player is on the spot, once)
 STEP_IN = ("local p = game:GetService('Players').LocalPlayer local WC = require(game:GetService('ReplicatedStorage').Config.WorldConfig) "
            "local i = tonumber(p:GetAttribute('AssignedPlotIndex')) or 0 if not WC.Plots[i] or not p.Character then return 'no plot' end "
            "p.Character:PivotTo(WC.TrainSpot(i) * CFrame.new(0, 3.4, -6)) task.wait(1.5) p.Character:PivotTo(WC.TrainSpot(i) + Vector3.new(0, 3.4, 0)) return 'plot ' .. i")
 INFO = ("local p = game:GetService('Players').LocalPlayer local c = p.Character local h = c and c:FindFirstChildOfClass('Humanoid') "
         "local root = c and c:FindFirstChild('HumanoidRootPart') local plots = workspace:FindFirstChild('Plots') "
-        "local m = plots and plots:FindFirstChild('Plot_' .. tostring(p:GetAttribute('AssignedPlotIndex'))) local rig = m and m:FindFirstChild('TrainRig') local lit = 0 "
-        "for k = 1, 5 do local s = rig and rig:FindFirstChild('TrainTowerStar' .. k .. 'Glow') if s and s.Material == Enum.Material.Neon then lit += 1 end end "
-        "return string.format('train %s | power %s | rootY %.2f | hip %.2f | stars lit %d | %s', tostring(p:GetAttribute('Training')), tostring(p:GetAttribute('WingPower')), "
-        "root and root.Position.Y or -1, h and h.HipHeight or -1, lit, tostring(p:GetAttribute('QATrainCount')))")
+        "local m = plots and plots:FindFirstChild('Plot_' .. tostring(p:GetAttribute('AssignedPlotIndex'))) local rig = m and m:FindFirstChild('TrainRig') local look = '-' "
+        "for _, x in (if rig then rig:GetChildren() else {}) do local g = x:FindFirstChild(x.Name .. 'Glow') if g and g:IsA('BasePart') and g.Transparency < 1 then look = x.Name end end "
+        "return string.format('train %s | power %s | rootY %.2f | hip %.2f | look %s | %s', tostring(p:GetAttribute('Training')), tostring(p:GetAttribute('WingPower')), "
+        "root and root.Position.Y or -1, h and h.HipHeight or -1, look, tostring(p:GetAttribute('QATrainCount')))")
 
 
 def last(code):

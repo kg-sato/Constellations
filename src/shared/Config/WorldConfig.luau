@@ -105,28 +105,37 @@ do -- the walk zone and the gate follow the pen's size too (Nest and Fit are pet
 end
 
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
--- Training is the Star Climb. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2 = -22).
--- The station (Props.Workshop, WorldBuilder/Plots) stands on the hub floor in front of the pen, left of the gate as
--- seen from inside: a wind vent the trainee stands on (Spot; its rim, radius Ring, starts training when the pen's owner
--- steps in) and, 6.4 studs behind it toward the pen, a forge (Rig = its foot) whose forged gold arm holds the glowing
--- feather 14 studs up. Every flap lifts the trainee in the vent's updraft, Climb studs at a full gauge, where
--- their wings reach the star (a Mega Gust). Turn = degrees the trainee stands turned from facing the mast: 150, their
--- back to the pen and a little toward the camera, so it sees their face and both wings. Cam = the camera from the spot
--- (plot axes): 20 studs out in the plaza on the gate's side, where the mast's crescent, its six bands and the crest all
--- show beside the trainee; Look = the plot-local point it looks at: to the right of the vent, so the trainee and the
--- star over them stand in the left third of the screen, clear of the training screen's counter in the top middle.
--- Upgrade = where the station's Upgrade prompt hangs, on the plinth beside the vent, and UpgradeReach its reach: all of it
--- lies inside the station radius of the vent (AtTrainStation).
+-- Training happens in front of the pen. Plot-local studs, see PlotCFrame (the slab's front edge is at Z = -PLOT_SIZE.X / 2
+-- = -22 as authored). Owner, 2026-12-21: the station is the Workshop of board qa/canvas/9-training/v4-workshop-simple,
+-- two posts and a glowing bar that grow with the owner's upgrades (tools/art/hub_workshop.py; WorldBuilder/Plots stands
+-- all of Stages on Rig and TrainingClient shows one). The trainee hangs from the bar as the board draws them, facing the
+-- plaza: Spot (its rim, radius Ring, starts training when the pen's owner steps in) is 1.4 studs behind the bar, so the
+-- wings beat behind the posts (every tier at its largest Wing Size was measured). Every flap pulls the trainee up,
+-- Climb studs at a full gauge. Cam = the camera from the spot (plot axes): out in the plaza, near enough to straight in
+-- front that the whole trainee shows between the posts, as on the board, at every look; Look = the plot-local point it
+-- looks at, on the floor (the height is the shown look's Aim): to the right of the station, so that stands in the left
+-- third of the screen, clear of the training screen's counter in the top middle. Upgrade = where the station's Upgrade
+-- prompt hangs: over the round pad the board puts right of the posts (Stages[1].Pad studs right of Rig, PadFront in
+-- front), and UpgradeReach its reach: all of it lies inside the station radius of the spot (AtTrainStation). Stages: the
+-- station's looks, the one shown is the last whose At the owner's Workshop levels reach (all three stats, each counted to
+-- the cap of the equipped tier, 0-36, as the effects count them); Pad = the look's pad, studs right of Rig (the pad and
+-- the prompt move with the look); Bar = the height of its bar; Aim = the height the camera looks at, so the trainee hangs
+-- clear of the LEAVE button on phones and no look is cut off at the top.
 WorldConfig.Train = {
-	Rig = Vector3.new(-11.25, 0, -24.8),
-	Spot = Vector3.new(-11.25, 0, -31.2),
-	Turn = 150,
+	Rig = Vector3.new(-11.75, 0, -33.05),
+	Spot = Vector3.new(-11.75, 0, -31.65),
 	Ring = 3.2,
-	Climb = 5.5,
-	Cam = Vector3.new(13, 6, -15),
-	Look = Vector3.new(-16.65, 8.4, -35.9),
-	Upgrade = Vector3.new(-15.6, 1.8, -31.2),
-	UpgradeReach = 8,
+	Climb = 1.2,
+	Cam = Vector3.new(8, 6, -21),
+	Look = Vector3.new(-20, 0, -37.75),
+	Upgrade = Vector3.new(-17.35, 1.8, -34.85),
+	UpgradeReach = 5,
+	PadFront = 1.8,
+	Stages = {
+		{ Look = "Workshop", At = 0, Pad = 5.6, Bar = 6.1, Aim = 4.5 },
+		{ Look = "WorkshopHalfway", At = 18, Pad = 6.3, Bar = 8.1, Aim = 6 },
+		{ Look = "WorkshopMaxed", At = 36, Pad = 7.2, Bar = 10.5, Aim = 7 },
+	},
 }
 
 do -- authored against a 44-stud pen's front edge (z -22): keep every piece the same distance in front of the fence
@@ -134,22 +143,22 @@ do -- authored against a 44-stud pen's front edge (z -22): keep every piece the 
 	tr.Rig, tr.Spot, tr.Look, tr.Upgrade = tr.Rig + Vector3.new(0, 0, dz), tr.Spot + Vector3.new(0, 0, dz), tr.Look + Vector3.new(0, 0, dz), tr.Upgrade + Vector3.new(0, 0, dz)
 end
 
--- where the player of this plot trains: on the vent in front of the pen, their back to the mast (Train.Turn)
+-- where the player of this plot trains: under the Workshop's bar, facing it and the plaza
 function WorldConfig.TrainSpot(plotIndex: number): CFrame
 	local pcf = WorldConfig.PlotCFrame(plotIndex)
 	local at = pcf * (WorldConfig.Train.Spot + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
 	local rig = pcf * (WorldConfig.Train.Rig + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
-	return CFrame.lookAt(at, Vector3.new(rig.X, at.Y, rig.Z)) * CFrame.Angles(0, math.rad(WorldConfig.Train.Turn), 0)
+	return CFrame.lookAt(at, Vector3.new(rig.X, at.Y, rig.Z))
 end
 
--- is `pos` at this plot's station, where the upgrade beat and the window's live card may start? (Both stand the avatar on
--- the vent and put it back.) XZ within the station radius of the vent, 5 % stricter like the client's station checks.
+-- is `pos` at this plot's station, where the upgrade beat may start? (It stands the avatar in front of it and puts it back.)
+-- XZ within the station radius of the spot, 5 % stricter like the client's station checks.
 function WorldConfig.AtTrainStation(plotIndex: number, pos: Vector3): boolean
 	local d = pos - WorldConfig.TrainSpot(plotIndex).Position
 	return Vector3.new(d.X, 0, d.Z).Magnitude <= WorldConfig.Hub.StationRadius * 0.95
 end
 
--- the foot of this plot's training mast, turned to face its trainee
+-- the middle of this plot's Workshop on the floor, turned to face its trainee
 function WorldConfig.TrainRig(plotIndex: number): CFrame
 	local pcf = WorldConfig.PlotCFrame(plotIndex)
 	local rig = pcf * (WorldConfig.Train.Rig + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
@@ -157,11 +166,11 @@ function WorldConfig.TrainRig(plotIndex: number): CFrame
 	return CFrame.lookAt(rig, Vector3.new(at.X, rig.Y, at.Z))
 end
 
--- the training camera of this plot and the point it looks at
-function WorldConfig.TrainShot(plotIndex: number): (Vector3, Vector3)
+-- the training camera of this plot and the point it looks at, while the station shows look `stage` of Train.Stages
+function WorldConfig.TrainShot(plotIndex: number, stage: number): (Vector3, Vector3)
 	local pcf = WorldConfig.PlotCFrame(plotIndex)
 	local T = WorldConfig.Train
-	return pcf * (T.Spot + T.Cam + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0)), pcf * (T.Look + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))
+	return pcf * (T.Spot + T.Cam + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0)), pcf * (T.Look + Vector3.new(0, WorldConfig.PLOT_TOP_Y + T.Stages[stage].Aim, 0))
 end
 
 function WorldConfig.PedestalPosition(plotIndex: number, slot: number): Vector3

@@ -24,7 +24,6 @@ local ACCENTS = {
 local BASE = RGB(140, 222, 96)
 local WHITE = RGB(248, 248, 255)
 local NEST = Vector3.new(3.6, 0.5, 3.6)
-local STAR_OFF = RGB(52, 60, 96) -- a constellation star on the training mast before its Mega Gust (TrainingClient lights it)
 
 -- Heights on the slab (slab top = topY): nest topY - 0.05 .. topY + 0.45, fence posts topY - 0.15 .. topY + 3.05, back rails
 -- centred topY + 1.15 / 2.35, side rails topY + 1.23 / 2.43 (side rails stop 0.45 short of the corner posts' centre
@@ -105,32 +104,43 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		wall(sx * (edge - run / 2 - 0.45), -edge, run - 0.9, 1, 0.04)
 	end
 
-	-- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive, models
-	-- have to be high quality too"): flap training happens in front of the pen, left of the gate (WorldConfig.Train).
-	-- Wing Workshop (board v2-07, owner OK 2026-12-19): the station is one sculpted prop on the hub floor
-	-- (tools/art/hub_workshop.py -> Props.Workshop): origin = the centre of the wind vent the trainee stands on, front (-Z)
-	-- toward the plaza, the marble forge 6.4 behind it, its forged gold arm holding the feather (TrainTowerPrize) 14 studs
-	-- over the vent. Its objects keep the Star Climb's names: every client spins the fan and the feather and lights the five
-	-- crest stars, which start dark (TrainingClient's rig table). The WingStand (Kind tint: its plinth and the vent's lip)
-	-- takes the plot colour; the quills GaugeWingSize, GaugeTopSpeed and GaugeGlide stand in a rack left of the vent. None
-	-- of it collides (owner: "Too many small objects in the hub that you run into"). TrainRoot holds the owner's floating
-	-- "+N / FLAP" (TFA-19's "+137M XP / rep") over the forge's crest. The Upgrade prompt hangs on the station itself
-	-- (TrainPrompt), built off: only the owner's client turns it on, and the server checks the plot again.
+	-- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): flap
+	-- training happens in front of the pen, left of the gate (WorldConfig.Train). Owner, 2026-12-21 (board
+	-- qa/canvas/9-training/v4-workshop-simple): the station is the Workshop, two posts and a glowing bar that grow with the
+	-- owner's upgrades. TrainRig holds one Model a look (WorldConfig.Train.Stages: Props.Workshop, WorkshopHalfway,
+	-- WorkshopMaxed from tools/art/hub_workshop.py), each with its origin on Rig and its front (-Z) to the plaza: the first
+	-- is built shown, the others hidden (Transparency 1), and TrainingClient shows the owner's. TrainPad (Props.WorkshopPad)
+	-- is the round pad right of the posts with the Upgrade prompt (TrainPrompt) over it, built off: only the owner's client
+	-- turns it on and moves both to the shown look's pad, and the server checks the plot again. None of it collides (owner:
+	-- "Too many small objects in the hub that you run into"). TrainRoot holds the owner's floating "+N / FLAP" (TFA-19's
+	-- "+137M XP / rep") over the station.
 	local TR = WC.Train
 	local rig = Util.Asset(ctx, "Props", "Workshop")
 	if rig then
-		rig.Name = "TrainRig"
-		rig:PivotTo(pcf * CFrame.new(TR.Spot.X, WC.PLOT_TOP_Y, TR.Spot.Z)) -- PLOT_TOP_Y is the hub floor's top
-		for _, d in rig:GetChildren() do
-			if d:IsA("BasePart") and d:GetAttribute("Kind") == "tint" then
-				d.Color = accent
-			elseif d:IsA("BasePart") and string.match(d.Name, "Star%dGlow$") then
-				d.Material, d.Color = Enum.Material.SmoothPlastic, STAR_OFF
+		local holder = Util.Model("TrainRig")
+		local at = pcf * CFrame.new(TR.Rig.X, WC.PLOT_TOP_Y, TR.Rig.Z) -- PLOT_TOP_Y is the hub floor's top
+		holder.WorldPivot = at
+		for k, stage in TR.Stages do
+			local look = if k == 1 then rig else Util.Asset(ctx, "Props", stage.Look)
+			if look then
+				look:PivotTo(at)
+				for _, d in look:GetDescendants() do
+					if k > 1 and d:IsA("BasePart") then
+						d.Transparency = 1
+					end
+				end
+				look.Parent = holder
 			end
 		end
-		rig.Parent = m -- shortcut: the WingStand's WingMount stays empty; plan Task 6 hangs the owner's equipped wing on it
+		local pad = Util.Asset(ctx, "Props", "WorkshopPad")
+		if pad then
+			pad.Name = "TrainPad"
+			pad:PivotTo(at * CFrame.new(-TR.Stages[1].Pad, 0, -TR.PadFront))
+			pad.Parent = holder
+		end
+		holder.Parent = m
 	end
-	-- the owner's "+N / FLAP" sign over the forge's crest
+	-- the owner's "+N / FLAP" sign over the station
 	local trainRoot = Util.Anchor("TrainRoot", pcf * Vector3.new(TR.Rig.X, WC.PLOT_TOP_Y + 20, TR.Rig.Z), m)
 	local padSign = Util.Sign(trainRoot, "+1 / FLAP", "", 9, 2.2, 0, { Station = "Train", PlotIndex = i })
 	padSign.Enabled, padSign.MaxDistance = false, 150 -- the farthest pens' stations are 110 studs from the return point

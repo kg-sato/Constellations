@@ -2,8 +2,8 @@
 -- TrainingClient (Day 14): Flap Training (docs/DAY14_TRAINING_PLAN.md for the first design). It opens when the player's
 -- Training attribute turns true and closes when it turns false. Every pen has a training station in front of it
 -- (WorldBuilder/Plots; every position comes from WorldConfig.Train); the owner steps into its ring (or the offer card's
--- TRAIN / the Wing Shop teleport them there) and this module sends Train { On = true }. The trainee faces the station,
--- the camera goes over the shoulder and the hub HUD stays on.
+-- TRAIN / the Wing Shop teleport them there) and this module sends Train { On = true }. The trainee hangs from the
+-- station's bar, the camera looks at them from the plaza and the hub HUD stays on.
 -- Day 19, "Gust Rush" (owner: "Remake the training mechanic to be more cool and animated. Make it more rewarding
 -- instead of a skill bar"): no timing bar and no grades. The player flaps with the FLAP button, a tap or click
 -- anywhere, Space or gamepad A, and holding repeats at the top rate (ShopConfig.Training.FlapRate), so nobody has to
@@ -34,6 +34,7 @@ local Kit = require(UI:WaitForChild("ScreenKit"))
 local TrainingUI = require(UI:WaitForChild("TrainingUI"))
 local Impact = require(UI:WaitForChild("Impact"))
 local FXKit = require(script.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
+local BodyPose = require(script.Parent:WaitForChild("Flight"):WaitForChild("BodyPose"))
 
 local TrainingClient = {}
 
@@ -96,39 +97,43 @@ end
 -- Day 19: everything this module does to a pen's training station goes through the table `rig`, so another fiction for
 -- the station is a rewrite of this block and of nothing else. The calls, and who makes them:
 --   rig.add(plotModel)                 Start, once for every pen as it arrives: remember its parts
---   rig.idle(dt)                       Start's Heartbeat, every frame, for every pen: the station's own life
+--   rig.idle(dt)                       Start's Heartbeat, every frame: the climb, and every pen's look twice a second
+--   rig.hang(dt)                       Start's PreSimulation, every frame: every trainee's body hangs from their bar
 --   rig.enter() / rig.leave()          enter / leave: the local player's training starts / ends at their own pen
 --   rig.flap(heat)                     sendFlap: the player beat their wings (predicted, before the server answers)
 --   rig.breath()                       step: the soft beat a second while nobody flaps
---   rig.gauge(fraction, heat, stars)   refreshRush: the server's count: the GUST gauge (0 .. 1), the Lift (0 = x1 .. 1 =
---                                      LiftMax) and the Jackpot stars earned (0 .. JackpotEvery - 1)
+--   rig.gauge(fraction, heat)          refreshRush: the server's count: the GUST gauge (0 .. 1) and the Lift (0 = x1 .. 1 =
+--                                      LiftMax)
 --   rig.mega() / rig.jackpot()         megaFx: the server paid a Mega Gust / a Jackpot Gust
 --   rig.focus()                        hubOnScreen: the world point the "+N" pops rise from (nil before a plot is assigned)
+--   rig.stage()                        slot: the look the own Workshop shows, which the camera shot is aimed for
 -- Screen feedback (pops, banner, camera punch, bloom, sounds), the camera shot and the avatar's wing beat stay outside.
--- The fiction (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"):
--- the Star Climb. The trainee stands on a wind vent; every flap lifts them higher in its updraft, the gauge is their
--- height, and at a full gauge their wings reach the prize star that hangs from the mast over the vent: a Mega Gust,
--- which lights one of the five stars of the constellation on the mast's crest. The fifth is the Jackpot. What it
--- touches of WorldBuilder/Plots: Plot_<i>.TrainRig (Props.TrainTower): TrainTowerFan (spun), TrainTowerPrize (spun,
--- bobbed, flashed), TrainTowerStar1Glow .. 5 (lit) and TrainTowerGlow (Transparency, and the colour of the plot's
--- TrainLevel). It reads the plot attributes PlotIndex, TrainLevel and OwnerUserId. The climb itself is the local
--- Humanoid's HipHeight (the character is physics the client owns, so the other players see it rise too). Its particles
--- live on client-only parts in workspace (TrainGustFX, FX_TrainMega, FX_TrainJackpot, FX_TrainShock) and come out of
--- FXKit.Global.
+-- The fiction (owner, 2026-12-21, board qa/canvas/9-training/v4-workshop-simple): the Workshop, two posts and a glowing
+-- bar in front of every pen that grow with its owner's upgrades. The trainee jumps up to the bar and hangs from it, as the
+-- board draws them; every flap pulls them up, the gauge is how far, and a full gauge (their head over the bar) is a Mega
+-- Gust: the bar flares and a burst leaves it (a Jackpot's is gold). What it touches of WorldBuilder/Plots:
+-- Plot_<i>.TrainRig, one Model a look (WorldConfig.Train.Stages): every client shows each pen the look its owner's
+-- Workshop levels reach (Transparency) and moves TrainPad and TrainPrompt to that look's pad; the own look's <Look>Glow
+-- flares. It reads the plot attributes PlotIndex and OwnerUserId and the owner's Workshop and EquippedWingTier. The climb
+-- itself is the local Humanoid's HipHeight (the character is physics the client owns, so the other players see it rise
+-- too). Its particles live on client-only parts in workspace (TrainGustFX, FX_TrainMega, FX_TrainJackpot, FX_TrainShock)
+-- and come out of FXKit.Global.
 local rig = {}
 do
-	local STAR_ON, STAR_OFF = Color3.fromRGB(255, 222, 90), Color3.fromRGB(52, 60, 96) -- Plots.luau builds them STAR_OFF
-	local PAD = 0.45 -- the vent's top over the floor (tools/art/hub_train.py)
-	local pens = {} -- [plot Model] = that pen's tower
-	local on, lift, lit = false, 0, 0 -- the local player trains now; their Lift (0 .. 1); constellation stars lit
-	local want, y, vy = 0, 0, 0 -- the climb: the gauge (0 .. 1), the trainee's height over the vent and its speed (studs)
-	local flash, party = 0, 0 -- a Mega Gust's flash on the prize star (decaying); seconds left of a Jackpot's full crest
+	local TR = WorldConfig.Train
+	local pens = {} -- [plot Model] = that pen's Workshop
+	local on = false -- the local player trains now
+	-- the climb: the gauge (0 .. 1), the trainee's height over standing, its speed, and how low they can be: the height
+	-- they reached, up to a dead hang (studs)
+	local want, y, vy, low = 0, 0, 0, 0
+	local flash, gold = 0, false -- a Mega Gust's flare on the bar (decaying); true while it is a Jackpot's
 	local hipOf, baseHip = nil, 0 -- the Humanoid whose HipHeight carries the climb, and its own value
 	local gustPart, gustEm = nil, {}
 	local fx = nil -- the bursts: nil = not built yet, false = the build failed
+	local refresh = 0 -- seconds to the next check of every pen's look
 
-	local function mine()
-		local plot = myPlot()
+	local function penOf(plr)
+		local plot = tonumber(plr:GetAttribute("AssignedPlotIndex")) or 0
 		for _, r in pens do
 			if r.Plot == plot then
 				return r
@@ -136,9 +141,172 @@ do
 		end
 		return nil
 	end
+	local function mine()
+		return penOf(lp)
+	end
 
-	-- the updraft: wind streaks and a few feathers shot up out of the vent past the trainee. power: 0.6 for a flap at
-	-- Lift x1, 1 at full Lift, 2.4 and more for a Mega Gust
+	-- the middle of the bar of the look pen r shows
+	local function barAt(r): Vector3
+		return WorldConfig.PlotCFrame(r.Plot) * Vector3.new(TR.Rig.X, WorldConfig.PLOT_TOP_Y + TR.Stages[r.Stage].Bar, TR.Rig.Z)
+	end
+
+	-- THE HANGING BODY. The whole body leans a little toward the bar (wings and all: the lower feathers go back from the
+	-- posts), the legs trail; the arms are worked out every frame so both hands stay on the bar, the elbows folding as the
+	-- trainee comes up. Joint transforms do not replicate, so every client poses every trainee. Angles in radians, as
+	-- BodyPose has them.
+	local LEAN = math.rad(-10)
+	local HANG = { Root = Vector3.new(LEAN, 0, 0), Neck = Vector3.new(-LEAN, 0, 0), LLeg = Vector3.new(-0.12, 0, -0.05), RLeg = Vector3.new(-0.04, 0, 0.05), LKnee = Vector3.new(-0.3, 0, 0), RKnee = Vector3.new(-0.5, 0, 0) }
+	local hung = {} -- [Player] = their body on the bar: { Rig (BodyPose), Arms, Up, W }
+
+	local function pitch(v: Vector3): number -- which way a limb points in the body's side plane: 0 = down, + = forward
+		return math.atan2(-v.Z, -v.Y)
+	end
+	local function length(v: Vector3): number
+		return math.sqrt(v.Y * v.Y + v.Z * v.Z)
+	end
+
+	-- a character's body for the bar: per arm its shoulder in HumanoidRootPart space (in the lean) and the two bones to the
+	-- middle of the hand at rest (R6: one straight arm). nil = not a body with arms.
+	local function bodyOf(char)
+		local b = BodyPose.Bind(char)
+		if not b then
+			return nil
+		end
+		local at = {}
+		for i, kind in b.kinds do
+			at[kind] = i
+		end
+		if not at.Root then
+			return nil
+		end
+		local function link(i, turn) -- the joint i with its first part held still
+			return b.c0[i] * (b.qi[i] * turn * b.q[i]) * b.c1[i]
+		end
+		local chest = link(at.Root, CFrame.Angles(LEAN, 0, 0))
+		if at.Waist then
+			chest *= link(at.Waist, CFrame.identity)
+		end
+		local arms = {}
+		for _, side in { "L", "R" } do
+			local shoulder, elbow = at[side .. "Arm"], at[side .. "Elbow"]
+			local hand = char:FindFirstChild(if side == "L" then "LeftHand" else "RightHand")
+			if not shoulder then
+				return nil
+			end
+			local arm = { Kind = side, S = chest * b.c0[shoulder].Position, A = nil, B = nil }
+			if elbow and hand and hand:IsA("BasePart") then
+				arm.A = b.q[shoulder] * (b.c1[shoulder] * b.c0[elbow].Position)
+				arm.B = b.q[elbow] * (b.c1[elbow] * b.parts[elbow].CFrame:PointToObjectSpace(hand.Position))
+			else
+				arm.A = b.q[shoulder] * (b.c1[shoulder] * Vector3.new(0, 0.3 - b.parts[shoulder].Size.Y / 2, 0))
+				arm.B = Vector3.zero
+			end
+			arms[side] = arm
+		end
+		-- Up: from the middle of the HumanoidRootPart to a bar the straight arms hold
+		local a = arms.L
+		local reach, off = 0.97 * (length(a.A) + length(a.B)), TR.Rig.Z - TR.Spot.Z - a.S.Z
+		return { Rig = b, Arms = arms, Up = a.S.Y + math.sqrt(math.max(reach * reach - off * off, 0.04)), W = 0 }
+	end
+
+	-- both hands on the bar: the arms of body h, whose HumanoidRootPart is at `root`, as angles over HANG
+	local reach = {}
+	local function reachFor(h, root: CFrame, bar: Vector3)
+		local to = root:PointToObjectSpace(bar)
+		for side, arm in h.Arms do
+			local v = to - arm.S
+			local a, b = length(arm.A), length(arm.B)
+			local d = math.clamp(length(v), math.abs(a - b) + 0.05, a + b - 0.01)
+			local fold, bend = 0, 0 -- the shoulder's corner of the triangle (bone, bone, shoulder to bar), the elbow's turn
+			if b > 0 then
+				fold = math.acos(math.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1))
+				bend = math.pi - math.acos(math.clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1))
+			end
+			local turn = pitch(v) - LEAN - fold
+			reach[side .. "Arm"] = Vector3.new(turn - pitch(arm.A), 0, 0)
+			reach[side .. "Elbow"] = Vector3.new(bend + pitch(arm.A) - pitch(arm.B), 0, 0)
+		end
+		return reach
+	end
+
+	local function letGo(plr)
+		local h = hung[plr]
+		if h then
+			hung[plr] = nil
+			BodyPose.Release(h.Rig)
+		end
+	end
+
+	function rig.hang(dt)
+		for plr in hung do
+			if not plr.Parent then
+				letGo(plr)
+			end
+		end
+		for _, plr in Players:GetPlayers() do
+			local char = plr.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local r = if root and (if plr == lp then on else plr:GetAttribute("Training") == true) then penOf(plr) else nil
+			local h = hung[plr]
+			if h and (not r or h.Rig.char ~= char) then
+				letGo(plr)
+				h = nil
+			end
+			if r and root then
+				h = h or bodyOf(char)
+				hung[plr] = h
+				if h then
+					h.W = math.min(h.W + dt * 6, 1)
+					BodyPose.Apply(h.Rig, HANG, h.W, reachFor(h, root.CFrame, barAt(r)))
+				end
+			end
+		end
+	end
+
+	-- the look a pen shows: the last of Stages whose At its owner's levels reach, each stat counted to the cap of the
+	-- equipped tier as the Workshop's effects count them (Flight/WorkshopFx); a free pen shows the first
+	local function stageOf(m)
+		local owner = Players:GetPlayerByUserId(tonumber(m:GetAttribute("OwnerUserId")) or 0)
+		if not owner then
+			return 1
+		end
+		local cap = WorkshopConfig.Cap(tonumber(owner:GetAttribute("EquippedWingTier")) or 1)
+		local levels, total = WorkshopConfig.Levels(owner:GetAttribute("Workshop")), 0
+		for _, stat in WorkshopConfig.Stats do
+			total += math.min(levels[stat], cap)
+		end
+		local k = 1
+		for i, st in TR.Stages do
+			if total >= st.At then
+				k = i
+			end
+		end
+		return k
+	end
+
+	-- shows look k at pen r and puts the pad and the Upgrade prompt right of its posts (WorldBuilder/Plots builds them at
+	-- the first look's)
+	local function show(r, k)
+		for i, look in r.Looks do
+			look.Glow.Color = look.Color
+			for _, d in look.Model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Transparency = if i == k then 0 else 1
+				end
+			end
+		end
+		r.Stage, r.Hot = k, false
+		local at = WorldConfig.PlotCFrame(r.Plot) * CFrame.new(TR.Rig.X - TR.Stages[k].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)
+		if r.Pad then
+			r.Pad:PivotTo(at)
+		end
+		if r.Prompt then
+			r.Prompt.CFrame = CFrame.new(at.Position + Vector3.new(0, TR.Upgrade.Y, 0))
+		end
+	end
+
+	-- the updraft: wind streaks and a few feathers shot up from the spot past the trainee. power: 0.6 for a flap at Lift
+	-- x1, 1 at full Lift, 2.4 and more for a Mega Gust
 	local function gust(power)
 		local r = mine()
 		if not r or reduced() then
@@ -163,7 +331,7 @@ do
 					shape = Enum.ParticleEmitterShape.Box })
 			end
 		end
-		gustPart.CFrame = CFrame.new(r.Vent + Vector3.new(0, PAD + 0.2, 0)) * CFrame.Angles(math.pi / 2, 0, 0) -- its front points up
+		gustPart.CFrame = CFrame.new(r.Spot + Vector3.new(0, 0.2, 0)) * CFrame.Angles(math.pi / 2, 0, 0) -- its front points up
 		local k = power * FXKit.DeviceScale
 		if gustEm.Streak then
 			gustEm.Streak:Emit(FXKit.take(FXKit.Global, math.max(1, math.floor(12 * k))))
@@ -173,8 +341,8 @@ do
 		end
 	end
 
-	-- the bursts of a Mega Gust at the prize star and on the vent (FXKit recipes: a layer is nil, and dropped, while its
-	-- texture is not uploaded), and Aura, the sparkle round the star that thickens with the Lift
+	-- the bursts of a Mega Gust at the bar and on the spot (FXKit recipes: a layer is nil, and dropped, while its texture
+	-- is not uploaded), and Aura, the sparkle round the bar that thickens with the Lift
 	local function buildFx()
 		local R, featherTex = FXKit.recipe, FXKit.tex("vfx_feather")
 		local function feathers(n, color)
@@ -196,125 +364,114 @@ do
 		fx = built
 	end
 
-	-- a Mega Gust: the trainee's wings reach the prize star. It flashes and swells, a shockwave and sparks burst from
-	-- it, a ring runs out over the vent and a hard updraft blows, with a light. A Jackpot is gold, with stars and
-	-- confetti, and the whole constellation shines for a moment. Reduced Motion halves the particles (FXKit.play) and
-	-- drops the light (FXKit.pulse).
+	-- a Mega Gust: the bar flares white and a shockwave and sparks burst from it, a ring runs out over the spot and a hard
+	-- updraft blows, with a light. A Jackpot is gold, with stars and confetti. Reduced Motion halves the particles
+	-- (FXKit.play) and drops the light (FXKit.pulse).
 	local function burst(jackpot)
 		local r = mine()
 		if not r then
 			return
 		end
 		local color = if jackpot then GOLD else C.Cyan
+		local bar = CFrame.new(barAt(r))
 		if fx then
 			local calm = reduced()
-			FXKit.play(if jackpot then fx.Jackpot else fx.Mega, r.PrizeBase, color, 1, calm, FXKit.Global)
-			FXKit.play(fx.Floor, CFrame.new(r.Vent + Vector3.new(0, PAD + 0.2, 0)), color, 1, calm, FXKit.Global)
+			FXKit.play(if jackpot then fx.Jackpot else fx.Mega, bar, color, 1, calm, FXKit.Global)
+			FXKit.play(fx.Floor, CFrame.new(r.Spot + Vector3.new(0, 0.2, 0)), color, 1, calm, FXKit.Global)
 		end
-		FXKit.pulse(r.PrizeBase.Position, color, if jackpot then 30 else 20, 0.5)
+		FXKit.pulse(bar.Position, color, if jackpot then 30 else 20, 0.5)
 		gust(if jackpot then 3.2 else 2.4)
-		flash = if jackpot then 1.6 else 1
-		party = if jackpot then 1.6 else 0
+		flash, gold = if jackpot then 1.6 else 1, jackpot
 	end
 
 	function rig.focus(): Vector3?
 		local r = mine()
-		return if r then r.Vent + Vector3.new(0, PAD + y + 6.5, 0) else nil -- over the trainee's head
+		-- the floor in front of the pad right of the posts: the pops cover neither the trainee nor the counter at any look
+		return if r then WorldConfig.PlotCFrame(r.Plot) * Vector3.new(TR.Rig.X - TR.Stages[r.Stage].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront - 2) else nil
+	end
+
+	function rig.stage(): number
+		local r = mine()
+		return if r then r.Stage else 1
 	end
 
 	function rig.add(m)
 		local model = m:FindFirstChild("TrainRig")
-		local fan, prize = model and model:FindFirstChild("TrainTowerFan"), model and model:FindFirstChild("TrainTowerPrize")
-		if not (fan and prize and fan:IsA("BasePart") and prize:IsA("BasePart")) or pens[m] then
+		if not model or pens[m] then
 			return
 		end
-		local stars = {}
-		for k = 1, 5 do
-			local st = model:FindFirstChild("TrainTowerStar" .. k .. "Glow")
-			if st and st:IsA("BasePart") then
-				table.insert(stars, st)
+		local looks = {}
+		for k, st in TR.Stages do
+			local look = model:FindFirstChild(st.Look)
+			local glow = look and look:FindFirstChild(st.Look .. "Glow")
+			if not (glow and glow:IsA("BasePart")) then
+				return
 			end
+			looks[k] = { Model = look, Glow = glow, Color = glow.Color }
 		end
-		local glow = model:FindFirstChild("TrainTowerGlow")
-		pens[m] = { Fan = fan, FanBase = fan.CFrame, Prize = prize, PrizeBase = prize.CFrame, PrizeSize = prize.Size, Stars = stars, Glow = if glow and glow:IsA("BasePart") then glow else nil,
-			Vent = model:GetPivot().Position, Angle = math.random() * math.pi, Spin = math.random() * math.pi, Lit = 0, Level = -1, Hot = false, Plot = tonumber(m:GetAttribute("PlotIndex")) or 0 }
+		local plot = tonumber(m:GetAttribute("PlotIndex")) or 0
+		if not WorldConfig.Plots[plot] then
+			return
+		end
+		local pad, prompt = model:FindFirstChild("TrainPad"), m:FindFirstChild("TrainPrompt")
+		pens[m] = { Looks = looks, Stage = 1, Hot = false, Plot = plot, Spot = WorldConfig.TrainSpot(plot).Position,
+			Pad = if pad and pad:IsA("Model") then pad else nil, Prompt = if prompt and prompt:IsA("BasePart") then prompt else nil }
+		refresh = 0
 	end
 
-	-- every pen's tower: its fan and its prize star turn all the time, faster while its owner trains and, at the own
-	-- one, with the Lift; the vent's light is brighter then, and takes the colour of the pen's TrainLevel. At the own
-	-- tower the climb runs here: a soft spring to the gauge's height, so every flap is a hop and the gauge's reset after
-	-- a Mega Gust is a glide back down; the prize star swells and glows on a Mega Gust and the constellation shows the
-	-- stars earned. Only towers near the camera turn.
+	-- twice a second every pen shows the look its owner's levels reach; at the own pen the climb runs here every frame (a
+	-- soft spring from standing up to the bar, then to the gauge's height, so every flap is a pull and the gauge's reset
+	-- after a Mega Gust is a glide back down to a dead hang) and the bar flares on a Mega Gust
 	function rig.idle(dt)
-		local cam = workspace.CurrentCamera
-		if not cam then
-			return
-		end
-		local camPos = cam.CFrame.Position
-		local plot = myPlot()
 		flash *= math.exp(-dt * 4)
-		party = math.max(party - dt, 0)
+		local r = mine()
 		if on then
-			vy += (40 * (want * WorldConfig.Train.Climb - y) - 9 * vy) * dt
-			y = math.clamp(y + vy * dt, 0, WorldConfig.Train.Climb + 1)
+			local h, root = hung[lp], hipOf and hipOf.RootPart
+			local base = 0 -- the dead hang, over standing (0 until the body is bound)
+			if h and r and root then
+				local stand = (if hipOf.RigType == Enum.HumanoidRigType.R15 then baseHip else 2) + root.Size.Y / 2
+				base = math.max(TR.Stages[r.Stage].Bar - h.Up - stand, 0)
+			end
+			low = math.min(math.max(low, y), base)
+			vy += (40 * (base + want * TR.Climb - y) - 9 * vy) * dt
+			y = math.clamp(y + vy * dt, low, base + TR.Climb + 0.2)
+			if y <= low then
+				vy = math.max(vy, 0)
+			end
 			if hipOf and hipOf.Parent then
-				hipOf.HipHeight = baseHip + PAD + y
+				hipOf.HipHeight = baseHip + y
 			end
 		end
-		local now = os.clock()
-		for m, r in pens do
-			if not m.Parent or not r.Fan.Parent then
-				pens[m] = nil
-				continue
+		refresh -= dt
+		if refresh <= 0 then
+			refresh = 0.5
+			for m, r in pens do
+				if not m.Parent then
+					pens[m] = nil
+				else
+					local k = stageOf(m)
+					if k ~= r.Stage then
+						show(r, k)
+					end
+				end
 			end
-			local level = tonumber(m:GetAttribute("TrainLevel")) or 0
-			if level ~= r.Level and r.Glow then
-				r.Level = level
-				r.Glow.Color = if level <= 0 then STAR_ON else T.Blades[math.clamp(level, 0, #T.Blades - 1) + 1][1]
-			end
-			if (r.Vent - camPos).Magnitude > 240 then
-				continue
-			end
-			local own = r.Plot == plot and on
-			local busy = own
-			if not own and r.Plot ~= plot then
-				local owner = Players:GetPlayerByUserId(tonumber(m:GetAttribute("OwnerUserId")) or 0)
-				busy = owner ~= nil and owner:GetAttribute("Training") == true
-			end
-			local k = if own then lift else 0
-			r.Angle = (r.Angle + (if busy then 9 + 12 * k else 1.5) * dt) % (2 * math.pi)
-			r.Fan.CFrame = r.FanBase * CFrame.Angles(0, r.Angle, 0)
-			r.Spin = (r.Spin + (if busy then 2.4 + 4 * k else 0.8) * dt) % (2 * math.pi)
-			-- the star bobs under its rest height only (its top point hangs 0.09 under the mast's hook)
-			r.Prize.CFrame = r.PrizeBase * CFrame.new(0, -0.1 + 0.07 * math.sin(now * 2 + r.Plot), 0) * CFrame.Angles(0, r.Spin, 0)
-			local f = if own then math.min(flash, 1) else 0
-			if f > 0.06 then
+		end
+		if r then
+			local look = r.Looks[r.Stage]
+			local f = if on then math.min(flash, 1) else 0
+			if f > 0.04 then
 				r.Hot = true
-				r.Prize.Material = Enum.Material.Neon
-				r.Prize.Size = r.PrizeSize * (1 + 0.3 * f)
+				look.Glow.Color = look.Color:Lerp(if gold then GOLD else WHITE, f)
 			elseif r.Hot then
 				r.Hot = false
-				r.Prize.Material = Enum.Material.SmoothPlastic
-				r.Prize.Size = r.PrizeSize
-			end
-			local glow = if busy then 0.05 else 0.45
-			if r.Glow and math.abs(r.Glow.Transparency - glow) > 0.01 then
-				r.Glow.Transparency = glow
-			end
-			local n = if not own then 0 elseif party > 0 then #r.Stars else math.min(lit, #r.Stars)
-			if n ~= r.Lit then
-				r.Lit = n
-				for i, st in r.Stars do
-					st.Color = if i <= n then STAR_ON else STAR_OFF
-					st.Material = if i <= n then Enum.Material.Neon else Enum.Material.SmoothPlastic
-				end
+				look.Glow.Color = look.Color
 			end
 		end
 	end
 
 	function rig.enter()
-		on, lift, lit, flash, party = true, 0, 0, 0, 0
-		want, y, vy = 0, 0, 0
+		on, flash = true, 0
+		want, y, vy, low = 0, 0, 0, 0
 		hipOf = humanoid()
 		baseHip = if hipOf then hipOf.HipHeight else 0
 		if fx == nil then -- once: a failure only costs the particles
@@ -326,12 +483,12 @@ do
 		end
 		local r = mine()
 		if fx and r then
-			fx.Mega.part.CFrame = r.PrizeBase -- the Aura sparkles from here before the first burst is played
+			fx.Mega.part.CFrame = CFrame.new(barAt(r)) -- the Aura sparkles from here before the first burst
 		end
 	end
 
 	function rig.leave()
-		on, lift, flash, party = false, 0, 0, 0
+		on, flash = false, 0
 		if hipOf and hipOf.Parent then
 			hipOf.HipHeight = baseHip -- back on the ground (a respawned character has its own Humanoid and value)
 		end
@@ -342,16 +499,16 @@ do
 	end
 
 	function rig.flap(h)
-		vy += 5 + 3 * h -- a hop on every beat, whatever the gauge says
+		vy += 2.5 + 1.5 * h -- a pull on every beat, whatever the gauge says
 		gust(0.6 + 0.4 * h)
 	end
 
 	function rig.breath()
-		vy += 1.5
+		vy += 0.8
 	end
 
-	function rig.gauge(fraction, h, stars)
-		want, lift, lit = fraction, h, stars or lit
+	function rig.gauge(fraction, h)
+		want = fraction
 		if fx and fx.Aura then
 			local shine = on and h > 0 and not reduced()
 			fx.Aura.Enabled = shine
@@ -372,7 +529,7 @@ do
 end
 -- END OF THE STATION ----------------------------------------------------------------------------------------------------
 
--- the Upgrade prompt on the own pen's training sign is built switched off (WorldBuilder/Plots): only its owner's client
+-- the Upgrade prompt over the own pen's Workshop pad is built switched off (WorldBuilder/Plots): only its owner's client
 -- turns it on, and it goes off while the minigame runs (the UPGRADE button is on the training screen then)
 local function syncPrompts(): boolean
 	local plots = workspace:FindFirstChild("Plots")
@@ -387,13 +544,13 @@ local function syncPrompts(): boolean
 	return found
 end
 
--- the player's own spot on the vent, their back to the mast, and the shot from the plaza (WorldConfig.Train)
+-- the player's own spot under the Workshop's bar, facing the plaza, and the shot from there (WorldConfig.Train)
 local function slot(): (CFrame?, Vector3?, Vector3?)
 	local plot = myPlot()
 	if not WorldConfig.Plots[plot] then
 		return nil, nil, nil
 	end
-	local cam, look = WorldConfig.TrainShot(plot)
+	local cam, look = WorldConfig.TrainShot(plot, rig.stage())
 	return WorldConfig.TrainSpot(plot), cam, look
 end
 
@@ -450,7 +607,7 @@ local function refreshRush()
 	heat = math.clamp((lift - 1) / math.max(T.LiftMax - 1, 1e-9), 0, 1)
 	local bonus = T.MegaPay + (if stars == T.JackpotEvery - 1 then T.JackpotPay else 0)
 	TrainingUI.SetRush(lift, (streak % T.LiftStep) / T.LiftStep, gauge / T.GaugeFlaps, stars, (tonumber(lp:GetAttribute("TrainRate")) or 0) * bonus * lift)
-	rig.gauge(gauge / T.GaugeFlaps, heat, stars)
+	rig.gauge(gauge / T.GaugeFlaps, heat)
 end
 
 local function refreshUpgrade()
@@ -631,7 +788,7 @@ local function enter()
 	lastSend, lastPaid, lastBeat, wantFlap = -1e9, -1e9, -1e9, false
 	table.clear(held)
 	qaCount = { Flaps = 0, Megas = 0, Jackpots = 0, Refused = 0, Gain = 0 }
-	-- hold the avatar in the middle of its ring, facing the station
+	-- hold the avatar in the middle of its ring, under the bar
 	local h = humanoid()
 	if h then
 		savedWalk = h.WalkSpeed
@@ -748,7 +905,7 @@ leave = function()
 end
 
 -- the own ring: stepping in starts training (once; step out to arm it again). Not during a scene: the Workshop's
--- upgrade beat stands the player on the vent.
+-- upgrade beat stands the player on the spot.
 local function ringCheck()
 	if active or not State or State.FlightState ~= "Hub" or lp:GetAttribute("Training") == true or State.CineBusy then
 		return
@@ -780,7 +937,7 @@ function TrainingClient.Init(ctx)
 		Upgrade = function()
 			hub("BuyLevel", { Key = "Training" })
 		end,
-		Workshop = function() -- WORKSHOP: off the vent into the Wing Workshop; closing it starts training again
+		Workshop = function() -- WORKSHOP: off the spot into the Wing Workshop; closing it starts training again
 			leave()
 			Kit.Open("Workshop", { Train = true })
 		end,
@@ -832,6 +989,7 @@ function TrainingClient.Start(_ctx)
 			task.wait(1)
 			rig.add(m)
 		end)
+		RunService.PreSimulation:Connect(rig.hang) -- after the Animator, as BodyPose needs
 		local acc = 0
 		RunService.Heartbeat:Connect(function(dt)
 			rig.idle(dt)

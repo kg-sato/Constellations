@@ -731,7 +731,7 @@ actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	st.lastTeleport = os.clock()
 	hum.Sit = false
 	if key == "Train" then
-		char:PivotTo(WorldConfig.TrainSpot(st.plot :: number) + Vector3.new(0, 3.4, 0)) -- in the ring, facing the pinwheel
+		char:PivotTo(WorldConfig.TrainSpot(st.plot :: number) + Vector3.new(0, 3.4, 0)) -- in the ring, under the Workshop's bar
 	else
 		local cf = WorldConfig.StationCFrame(key)
 		local at = cf * Vector3.new(0, 3, -9) -- 9 studs in front of the stand, facing it
@@ -1292,7 +1292,7 @@ actions.Train = function(player: Player, p: any): (boolean, Info?)
 			return fail("You can't train right now")
 		end
 		if not atTrainSpot(player, st.plot) then
-			return fail("Go to the training pinwheel in front of your pen")
+			return fail("Go to the Workshop in front of your pen")
 		end
 	end
 	setTraining(player, st, on)

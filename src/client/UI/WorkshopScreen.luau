@@ -10,9 +10,9 @@
 --   the effect track a thick strip under them: the five effects at the total of the levels (WorkshopConfig.Effects,
 --                    counted to the cap as Flight/WorkshopFx does): a tap switches an unlocked one off or on; over the
 --                    next locked one, the levels it still needs
---   the live card    beside the window (api.Side), turned 2 degrees: a hole in the window onto the pen's real wing
---                    stand with the player beside it acting (Cine/WorkshopBeat.Live, ScreenManager api.Hole), the
---                    wings' name and size under it; away from the own station, the own wings flapping in a viewport
+--   the live card    beside the window (api.Side), turned 2 degrees: the own wings flapping in a viewport over rays,
+--                    the wings' name and size under it (owner, 2026-12-21: its view of the old station's wing stand
+--                    went with the stand)
 -- Opened by the station's Upgrade prompt (WorldBillboards) and the training screen's WORKSHOP button (args.Train: the
 -- window left training, and training starts again when the player closes it). A buy plays the upgrade beat at the
 -- station (Cine/WorkshopBeat) when it may: the window slides aside, the scene closes it and opens it again with
@@ -257,7 +257,7 @@ function WorkshopScreen.Build(body, args, api)
 		local card = Kit.card3D(api.Side, { Name = "Live", Rect = { 0.5, 0.5, 1, 1 }, Aspect = math.max(d.SW, 1) / math.max(d.SH, 1), Tilt = 2, Window = true, ZIndex = api.Side.ZIndex + 1 })
 		card.Paint(Kit.slabSeq(Kit.TSR.Box, false), UITheme.Look.Wall)
 		local face = card.Face
-		-- the stand-in for the hole away from the own station: the own wings flapping in a viewport over rays
+		-- the own wings flapping in a viewport over rays
 		local view = Kit.slab(card.Hole, { Name = "View", Rect = { 0.5, 0.5, 1, 1 }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.02, ZIndex = 1 })
 		UITheme.rays(view, { Alpha = 0.2, Size = 0.95, Position = UDim2.fromScale(0.5, 0.42), Spin = 40, ZIndex = view.ZIndex + 1 })
 		local vf = Kit.viewport(view, "Wings", { 0.5, 0.42, 1, 0.8 }, view.ZIndex + 3)
@@ -269,7 +269,7 @@ function WorkshopScreen.Build(body, args, api)
 		UITheme.corner(cap, 0.2)
 		local wingName = Kit.textStyle(Kit.text(cap, { Name = "WingName", Rect = if compact then { 0.5, 0.36, 0.94, 0.6 } else { 0.5, 0.33, 0.92, 0.46 }, ZIndex = 2, Stroke = 0.12 }), "Name")
 		local sizeText = Kit.textStyle(Kit.text(cap, { Name = "Size", Rect = if compact then { 0.5, 0.82, 0.8, 0.28 } else { 0.5, 0.76, 0.8, 0.36 }, ZIndex = 2, Stroke = 0.12 }), "Gold")
-		live = { Vf = vf, View = view, Hole = card.Hole, Name = wingName, Size = sizeText, Key = nil, Stop = nil, Act = function() end }
+		live = { Vf = vf, View = view, Name = wingName, Size = sizeText, Key = nil, Stop = nil }
 		bag.add(function()
 			if live.Stop then
 				live.Stop()
@@ -406,9 +406,6 @@ function WorkshopScreen.Build(body, args, api)
 		end
 		local total = refresh()
 		local c = cards[stat]
-		if live then
-			live.Act("fist")
-		end
 		UITheme.pop(c.Values, 0.55, 0.4)
 		local p = c.Pips[math.clamp(level, 1, MAX)]
 		if p then
@@ -498,9 +495,6 @@ function WorkshopScreen.Build(body, args, api)
 		if not on then
 			if hovered == stat then
 				hovered = nil
-				if live then
-					live.Act("look")
-				end
 			end
 			return
 		end
@@ -508,9 +502,6 @@ function WorkshopScreen.Build(body, args, api)
 			return
 		end
 		hovered = stat
-		if live then
-			live.Act("lean")
-		end
 		task.spawn(function()
 			local stop = os.clock() + (if d.Touch then 2.4 else math.huge)
 			while alive and hoverRun == run and c.Mode == "buy" and os.clock() < stop do
@@ -522,11 +513,8 @@ function WorkshopScreen.Build(body, args, api)
 				end
 				task.wait(0.6)
 			end
-			if alive and hoverRun == run and hovered == stat then -- the touch's time ran out: the player looks back
+			if alive and hoverRun == run and hovered == stat then -- the touch's time ran out
 				hovered = nil
-				if live then
-					live.Act("look")
-				end
 			end
 		end)
 	end
@@ -539,9 +527,6 @@ function WorkshopScreen.Build(body, args, api)
 		end
 		if c.Mode == "locked" then
 			local def = WingsConfig.List[c.LockTier]
-			if live then
-				live.Act("sigh") -- board v2-08: a look at the lock and a shrug
-			end
 			Kit.Sfx("UIError")
 			local verb = if c.LockTier <= Kit.Num("WingTier", 1) then "Equip" else "Buy"
 			Kit.Toast("Info", { Text = if def then string.format("%s %s (tier %d) to raise every cap to %d", verb, def.Name, c.LockTier, c.LockTier) else "Locked" })
@@ -620,23 +605,6 @@ function WorkshopScreen.Build(body, args, api)
 		task.delay(if calm then 0.12 else 0.3, function()
 			playHere(args.Return.Stat, tonumber(args.Return.Level) or 0)
 		end)
-	else -- the player points at the stand once the cards land
-		task.delay(if calm then 0.2 else 1.05, function()
-			if alive and live and not beating then
-				live.Act("point")
-			end
-		end)
-	end
-
-	-- last in Build: the cut-out holds the player still (speed, jump, camera, pose) until cut.Stop, and ScreenManager
-	-- only gets the cleanup that runs it from a Build that returns. At the own station the hole shows the real stand and
-	-- the player beside it, acting (Cine/WorkshopBeat.Live)
-	local cut = live and Beat and type(Beat.Live) == "function" and api.Hole and Beat.Live(live.Hole) or nil
-	if cut then
-		bag.add(cut.Stop)
-		live.Act = cut.Act
-		live.View.Visible = false
-		api.Hole(live.Hole)
 	end
 
 	return function()
@@ -645,7 +613,7 @@ function WorkshopScreen.Build(body, args, api)
 			Beat.Hold(false)
 		end
 		-- opened from training: training goes on once the player closes the window, unless a scene took it (the upgrade
-		-- beat opens the window again, still with Train) or the player stepped off the vent
+		-- beat opens the window again, still with Train) or the player stepped off the spot
 		if args.Train and not (st and st.CineBusy) and lp:GetAttribute("Training") ~= true then
 			local spot = Kit.trainSpot()
 			local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")

@@ -381,21 +381,35 @@ local okAll, err = pcall(function()
 		end
 		return true
 	end
-	-- Day 17 (owner: "Training should be infront of the pen not inside of it"): ring, pinwheel and camera in front of the
+	-- Day 17 (owner: "Training should be infront of the pen not inside of it"): ring, station and camera in front of the
 	-- front fence, inside the strip before the walk (out), clear of the gate path
 	local out = ph + 14.5
 	check("training: ring in front of the pen, clear of the gate path", math.abs(TR.Spot.X) - TR.Ring >= Pen.Gate / 2
 		and math.abs(TR.Spot.X) + TR.Ring <= ph and TR.Spot.Z + TR.Ring < -ph and TR.Spot.Z - TR.Ring > -out)
+	-- Owner, 2026-12-21: the Workshop's floor (its widest look's plinths to 5.8 studs either side of Rig, its mat 3.3 deep,
+	-- tools/art/hub_workshop.py) and each look's pad (radius 1.5) in front of the slab's edge, clear of the gate path
 	local rigL = WorldConfig.PlotCFrame(1):ToObjectSpace(WorldConfig.TrainRig(1))
 	local rigOk = true
-	for _, c in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
-		local p = rigL * Vector3.new(c[1] * 1.8, 0, c[2] * 1.8)
-		rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z < -ph and p.Z > -out
+	local function clear(at, hx, hz)
+		for _, c in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+			local p = at + Vector3.new(c[1] * hx, 0, c[2] * hz)
+			rigOk = rigOk and math.abs(p.X) >= Pen.Gate / 2 and p.Z < -ph - 0.15 and p.Z > -out
+		end
 	end
-	check("training: the mast's foot in front of the fence, clear of the gate path", rigOk)
-	local up = TR.Upgrade - TR.Spot
-	check("training: the Upgrade prompt hangs beside the vent, all of its reach inside the station radius", Vector3.new(up.X, 0, up.Z).Magnitude > TR.Ring
-		and Vector3.new(up.X, 0, up.Z).Magnitude + TR.UpgradeReach <= hubC.StationRadius * 0.95)
+	clear(rigL.Position, 5.8, 3.3)
+	for _, stage in TR.Stages do
+		clear(Vector3.new(TR.Rig.X - stage.Pad, 0, TR.Rig.Z - TR.PadFront), 1.5, 1.5)
+	end
+	check("training: the Workshop and its pads in front of the fence, clear of the gate path", rigOk)
+	local padAt = Vector3.new(TR.Rig.X - TR.Stages[1].Pad, TR.Upgrade.Y, TR.Rig.Z - TR.PadFront)
+	local promptOk = (padAt - TR.Upgrade).Magnitude < 0.01
+	for _, stage in TR.Stages do
+		local far = (Vector3.new(TR.Rig.X - stage.Pad, 0, TR.Rig.Z - TR.PadFront) - TR.Spot).Magnitude
+		promptOk = promptOk and far > TR.Ring and far + TR.UpgradeReach <= hubC.StationRadius * 0.95
+	end
+	check("training: the Upgrade prompt hangs over the first look's pad, all of its reach inside the station radius at every look", promptOk)
+	local behind = TR.Spot - TR.Rig
+	check("training: the trainee hangs just behind the bar, so their wings beat behind the posts", behind.X == 0 and behind.Z >= 1.2 and behind.Z <= 1.6)
 	local spotsOk = TR.Cam.Y >= 3 and TR.Cam.Y <= 7 and math.abs(TR.Spot.X + TR.Cam.X) <= ph and TR.Spot.Z + TR.Cam.Z < -ph
 	for i in WorldConfig.Plots do
 		local s = WorldConfig.TrainSpot(i).Position
@@ -406,11 +420,10 @@ local okAll, err = pcall(function()
 	check("training: camera at shoulder height in front of the pen, 8 spots over 2 station radii apart", spotsOk)
 	local hubIsland, plotsFolder = workspace:FindFirstChild("HubIsland"), workspace:FindFirstChild("Plots")
 	check("world: no Shrine in the hub (python tools/build_world.py Hub Plots)", hubIsland ~= nil and hubIsland:FindFirstChild("Shrine") == nil)
-	-- Day 19: Flap Training is the Star Climb. This holds what the code holds on to: TrainingClient's rig table (the
-	-- tower's fan, prize star and five constellation stars), WorldBillboards' "+N / FLAP", the Upgrade prompt at TrainPrompt;
-	-- and that the station is decor within the part budget.
-	-- Wing Workshop (board v2-07): the rig is Props.Workshop with the same rig names plus the WingStand (its WingMount)
-	-- and the three gauges, 13 parts; every BasePart in TrainRig counts, with TrainRoot and TrainPrompt = 15
+	-- What the code holds on to: TrainingClient's rig table (TrainRig: one Model a look of WorldConfig.Train.Stages with
+	-- its <Look> and <Look>Glow, the first shown and the others hidden, and TrainPad), WorldBillboards' "+N / FLAP", the
+	-- Upgrade prompt at TrainPrompt; and that the station is decor within the part budget (3 looks of 2 parts, the pad,
+	-- TrainRoot and TrainPrompt = 9).
 	-- Owner, 2026-12-21 (asked more than three times): no signs, boards or plot numbers in a pen or at its station
 	local built, decor, most, signs = plotsFolder ~= nil, true, 0, {}
 	for i in WorldConfig.Plots do
@@ -418,10 +431,16 @@ local okAll, err = pcall(function()
 		local rig = m and m:FindFirstChild("TrainRig")
 		local root, face = m and m:FindFirstChild("TrainRoot"), m and m:FindFirstChild("TrainPrompt")
 		local pr = face and face:FindFirstChild("Prompt", true)
-		local stars = 0
-		for k = 1, 5 do
-			stars += if rig and rig:FindFirstChild("TrainTowerStar" .. k .. "Glow") then 1 else 0
+		local looks = rig ~= nil
+		for k, stage in TR.Stages do
+			local look = rig and rig:FindFirstChild(stage.Look)
+			local main, glow = look and look:FindFirstChild(stage.Look), look and look:FindFirstChild(stage.Look .. "Glow")
+			looks = looks and main ~= nil and main:IsA("BasePart") and glow ~= nil and glow:IsA("BasePart")
+				and main.Transparency == (if k == 1 then 0 else 1) and glow.Transparency == main.Transparency
+				and math.abs(glow.Position.Y - glow.Size.Y / 2 + 0.28 - WorldConfig.PLOT_TOP_Y - stage.Bar) < 0.06 -- the bar (radius 0.24 to 0.32) is where the hands go
 		end
+		local pad = rig and rig:FindFirstChild("TrainPad")
+		local padAt = WorldConfig.PlotCFrame(i) * Vector3.new(TR.Rig.X - TR.Stages[1].Pad, WorldConfig.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront)
 		local total = 0
 		for _, d in (if m then m:GetDescendants() else {}) do
 			if d:IsA("SurfaceGui") or string.match(d.Name, "^TrainSign") or d.Name == "BannerVisual" or (d:IsA("TextLabel") and string.match(string.lower(d.Text), "plot")) then
@@ -433,16 +452,13 @@ local okAll, err = pcall(function()
 			end
 		end
 		most = math.max(most, total)
-		local stand = rig and rig:FindFirstChild("WingStand")
-		built = built and rig ~= nil and rig:FindFirstChild("TrainTowerFan") ~= nil and rig:FindFirstChild("TrainTowerPrize") ~= nil and stars == 5
-			and stand ~= nil and stand:FindFirstChild("WingMount") ~= nil and rig:FindFirstChild("GaugeWingSize") ~= nil
-			and rig:FindFirstChild("GaugeTopSpeed") ~= nil and rig:FindFirstChild("GaugeGlide") ~= nil
+		built = built and looks and pad ~= nil and pad:IsA("Model") and (pad:GetPivot().Position - padAt).Magnitude < 0.05
 			and root ~= nil and root:FindFirstChild("Prompt") == nil
 			and root:FindFirstChild("Sign") ~= nil and root.Sign:GetAttribute("Station") == "Train"
 			and pr ~= nil and pr.Enabled == false and pr:GetAttribute("Station") == "TrainUpgrade" and pr.MaxActivationDistance <= TR.UpgradeReach
 			and face ~= nil and (face.Position - WorldConfig.PlotCFrame(i) * (TR.Upgrade + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0))).Magnitude < 0.05
 	end
-	check("world: every pen has its Workshop (fan, feather, 5 stars, WingStand + WingMount, 3 gauges), floating +N and its prompt off", built)
+	check("world: every pen has its Workshop (3 looks, the first shown, and the pad), floating +N and its prompt off", built)
 	check("world: no signs, boards or plot numbers in any pen or at its station", #signs == 0, signs[1])
 	check("world: the training station is decor (nothing collides), at most 15 parts a pen", decor and most <= 15, tostring(most))
 	-- Fly & Save Pets (PetsConfig.RescueOffer): the rescue offer's rules. PetGachaServer's pure functions run here from
