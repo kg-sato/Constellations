@@ -3,7 +3,7 @@ capture or upload at the same time (assets/uploads.json and the Play session are
     python tools/studio_lock.py <your name> -- <command ...>      e.g.  python tools/studio_lock.py reveal -- python tools/ship.py Pets
 Waits in line until the lock is free (first come, first served; up to 4 h), runs the command, frees the lock and exits
 with its code.
-A lock older than 25 min is taken as left behind by a worker that died and is broken. `python tools/studio_lock.py status`
+A running command keeps its lock fresh; one that nobody has touched for 25 min was left behind by a worker that died and is broken. `python tools/studio_lock.py status`
 prints who holds it and who waits.
     python tools/studio_lock.py --side <your name> -- <command ...>
 a second lane that runs beside the first, for work that neither changes the place nor starts Play nor captures: measuring
@@ -48,7 +48,7 @@ def holder():
 
 
 if sys.argv[1:2] == ["status"]:
-    print(f"held by {holder()} for {time.time() - LOCK.stat().st_mtime:.0f} s" if LOCK.exists() else "free", "| waiting:", ", ".join(n.split("_")[1] for n in line()) or "nobody")
+    print(f"held by {holder()} for {time.time() - (LOCK / 'owner').stat().st_mtime:.0f} s" if (LOCK / "owner").exists() else "free", "| waiting:", ", ".join(n.split("_")[1] for n in line()) or "nobody")
     sys.exit(0)
 if len(sys.argv) < 4 or sys.argv[2] != "--":
     sys.exit(__doc__)
@@ -81,7 +81,14 @@ mine = f"{name} {' '.join(cmd)[:120]} #{os.getpid()}"
 t1 = time.time()
 print(f"[lock] {name} has Studio after {t1 - t0:.0f} s", flush=True)
 try:
-    code = subprocess.run(cmd).returncode
+    run = subprocess.Popen(cmd)
+    while run.poll() is None:
+        try:
+            run.wait(60)
+        except subprocess.TimeoutExpired:
+            if holder() == mine:
+                os.utime(LOCK)
+    code = run.returncode
 finally:
     if holder() == mine:  # not when it ran past STALE and the lock is another worker's by now
         for f in LOCK.iterdir():
