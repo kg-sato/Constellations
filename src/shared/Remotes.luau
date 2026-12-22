@@ -91,11 +91,8 @@ end
 
 function Remotes.Get(name: string): any
 	assert(Remotes.Manifest[name], "Unknown remote " .. name)
-	local folder = ReplicatedStorage:WaitForChild(FOLDER, 10)
-	assert(folder, "ReplicatedStorage.Remotes missing")
-	local r = folder:WaitForChild(name, 10)
-	assert(r, "Remote missing: " .. name)
-	return r
+	-- no time limit: the server makes them as it starts, and a join slower than a limit left the player a game without its UI
+	return ReplicatedStorage:WaitForChild(FOLDER):WaitForChild(name)
 end
 
 return Remotes

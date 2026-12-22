@@ -227,7 +227,7 @@ def grow(info, stage, look):
 
 
 # the trainee under the shown look for 4 s of flapping: the worn wings against its posts (every visible wing part's corners,
-# edge middles and centre against each post, the cap's width from the floor to the cap; negative = inside) and how far a
+# edge middles and centre against each post's plinth, shaft and cap; negative = inside, and by which part) and how far a
 # hand gets from the middle of the bar. Sizes as tools/art/hub_workshop.py LOOKS (w, t, h).
 CLEAR = LP + WC + """
 local i = tonumber(p:GetAttribute('AssignedPlotIndex')) or 0
@@ -235,8 +235,9 @@ local L = ({ Workshop = { 6, 1, 7.2 }, WorkshopHalfway = { 7.4, 1.15, 9.2 }, Wor
 local w, t, h, bar = L[1], L[2], L[3], 0
 for _, st in TR.Stages do if st.Look == '__LOOK__' then bar = st.Bar end end
 local rig = WC.PlotCFrame(i) * CFrame.new(TR.Rig.X, WC.PLOT_TOP_Y, TR.Rig.Z)
-local posts = { rig * CFrame.new(w / 2, h / 2, 0), rig * CFrame.new(-w / 2, h / 2, 0) }
-local box, hands, n, t0 = math.huge, -1, 0, os.clock()
+local posts = { rig * CFrame.new(w / 2, 0, 0), rig * CFrame.new(-w / 2, 0, 0) }
+local SHAPE = { { 0, 0.7, 0.95 * t }, { 0.7, h, 0.6 * t }, { h - 0.3, h + 0.3, 0.75 * t } } -- from, to, half width: plinth, post with its bolts, cap
+local box, by, hands, n, t0 = math.huge, '', -1, 0, os.clock()
 while os.clock() - t0 < 4 do
 	local char = p.Character
 	for _, side in { 'LeftHand', 'RightHand' } do
@@ -252,14 +253,19 @@ while os.clock() - t0 < 4 do
 				local wp = d.CFrame * (d.Size / 2 * Vector3.new(u, v, z))
 				for _, post in posts do
 					local q = post:PointToObjectSpace(wp)
-					box = math.min(box, math.max(math.abs(q.X) - 0.75 * t, math.abs(q.Z) - 0.75 * t, math.abs(q.Y) - h / 2))
+					for _, s in SHAPE do
+						local gap = math.max(math.abs(q.X) - s[3], math.abs(q.Z) - s[3], s[1] - q.Y, q.Y - s[2])
+						if gap < box then
+							box, by = gap, string.format('%s at %.1f, %.1f, %.1f', d.Name, q.X, q.Y, q.Z)
+						end
+					end
 				end
 			end end end
 		end
 	end
 	task.wait(0.05)
 end
-return string.format('CLEAR box %.2f hands %.2f samples %d training %s tier %s ws %s', box, hands, n, tostring(p:GetAttribute('Training')),
+return string.format('CLEAR box %.2f hands %.2f samples %d training %s by %s tier %s ws %s', box, hands, n, tostring(p:GetAttribute('Training')), by,
 	tostring(p:GetAttribute('EquippedWingTier')), tostring(p:GetAttribute('Workshop')))
 """
 
