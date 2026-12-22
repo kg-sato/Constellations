@@ -1,4 +1,4 @@
-# Next chat: start here (2026-12-21)
+# Next chat: start here (2026-12-22)
 
 ## IN PROGRESS since 2026-12-21 evening: every animation as a film, title letters, new popups
 The owner: "remake most if not all of the animations. For now be autonomous, I'm not going to review them until they're made"
@@ -7,15 +7,20 @@ comments. The plan with rules, scenes, tier identities and who owns which file: 
 src/client/Cine/Film.luau. Helpers run on Opus 5.6 at effort max, each through `python tools/studio_lock.py <name> -- <command>`;
 they sync only their own paths and don't save or commit (the coordinator does). If the work stops, `git status` and
 `git diff` show what each had touched:
-- fall scene (Pets/WakeReveal, WakeSets, StormClouds, CutsceneArt, UI/RescueUI, CutsceneClient); pet reveal (Pets/RevealFilm,
-  RevealWorlds, RevealStage, UI/RevealUI); wings, merge, index and gift films (Cine/Scenes, Cinematics, UI/CineUI); launch,
-  arrival, homecoming and opening (FlightClient, UI/LaunchUI, Tutorial/*); sound (AudioConfig, AudioController)
-- pet animations (Pets/PetLife, PetMenuLife, PetPenLife, UI/PetsScreen, UI/IndexScreen); tier worlds (UI/TierScene, TierArt)
-- Workshop model: done, commit 666ba0c; its helper now makes the upgrade film (Cine/WorkshopBeat)
-- Sky Tree as a pair of wings (UI/SkyTreeScreen); Daily and gifts windows (UI/DailyScreen, PlaytimeScreen)
-- the coordinator: done and committed: title letters on all text (Shared/UI/Sculpt, SculptFont, tools/art/title_font.py), loading
-  flight, boost pill, hover card and HUD buttons. Built and checked, commit with the tiers helper's TierScene and TierArt: section
-  popup and pet card (UI/SectionCard, UI/PetCard, UI/RevealUI, tools/art/zone_art.py)
+- pet reveal (Pets/RevealFilm, RevealSet, RevealRamp, RevealDouble, RevealWorlds, RevealStage, UI/RevealUI)
+- wings, merge, index and gift films on their own sets (Cine/Sets*, Cine/Scenes, Cinematics, UI/CineUI); launch, arrival,
+  homecoming, opening and flight moments in the real world (Cine/FlightFilm, MomentsFilm, TakeoffFilm, HomecomingFilm,
+  HorizonFilm, OpeningFilm, FlightClient, UI/LaunchUI); the Workshop's upgrade film (Cine/WorkshopFilm, WorkshopBeat)
+- Sky Tree: nodes in front, wings behind them that change every few upgrades (UI/SkyTreeScreen, SkyTreeWings, SkyTreeLayout,
+  the short films in Cine/TreeFilm); its big film when a group starts or the wings change (Cine/SetsTree)
+- pet animations (Pets/PetLife, PetMenuLife, PetPenLife, UI/PetsScreen); a moving world per pet tier (UI/TierScene, TierArt,
+  PopScene, TierMoments, Pets/TierAura)
+- done and committed: the fall film up to the pick (Pets/FallFilm, FallStage, WakeReveal, WakeSets; sheets with tools/film_sheet.py),
+  title letters on all text (Shared/UI/Sculpt), loading flight, boost pill and dropdown, HUD buttons, Workshop
+  model, sound library (AudioConfig, AudioController), Daily and Playtime Gifts windows, sky events as films (Cine/EventFilm,
+  Flight/EventArrival), the hub's sky and the skies of sections 2 to 12, wing fronts, and a painted, moving scene behind every
+  window, side card, popup and notice (UI/WindowScene, UI/SceneArt, tools/art/ui_scenes.py; see one without Studio with
+  tools/art/scene_preview.py), the owner's rule of 2026-12-22: "make sure no backgrounds are stale solids"
 The skip sign stays "Tap anywhere to skip" (owner, Day 16: no skip button, a sign like Steal an Egg's); it sits in the black bar.
 The game place holds all of this but is not saved yet: finish the half-made parts, run ship.py with the smoke test, then --save.
 The OpenRouter image key is at the owner's spending limit; use Blender or painted art.
