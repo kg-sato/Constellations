@@ -825,7 +825,7 @@ function Kit.popOut(vf, o)
 							d.Size += Vector3.one * (2 * pad)
 						end
 						d.Material, d.Color = Enum.Material.SmoothPlastic, Color3.new(0, 0, 0)
-					elseif d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+					elseif d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Attachment") then
 						d:Destroy()
 					end
 				end
@@ -1320,8 +1320,9 @@ function Kit.tsrTile(gui, rarity, o)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
-	local rays = UITheme.rays(face, { Alpha = o.Rays or 0.14, Size = 0.98, By = o.RaysBy, Position = UDim2.fromScale(0.5, 0.5), Spin = o.Spin, ZIndex = face.ZIndex })
-	local glow = UITheme.glow(face, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(1.1, 1.1), nil, o.Glow or 0.42, face.ZIndex)
+	-- o.Bare: neither rays nor glow, a TierScene fills the face
+	local rays = if o.Bare then nil else UITheme.rays(face, { Alpha = o.Rays or 0.14, Size = 0.98, By = o.RaysBy, Position = UDim2.fromScale(0.5, 0.5), Spin = o.Spin, ZIndex = face.ZIndex })
+	local glow = if o.Bare then nil else UITheme.glow(face, UDim2.fromScale(0.5, 0.52), UDim2.fromScale(1.1, 1.1), nil, o.Glow or 0.42, face.ZIndex)
 	local halo = nil
 	if o.Halo then -- Day 25 v4: the rarity halo (Kit.halo) over the face's light, under the pet
 		-- a pet covers the middle of its tile, so the halo reaches past it to the tile's edge (its ring just inside the

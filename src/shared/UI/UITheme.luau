@@ -1302,14 +1302,17 @@ function UITheme.icon(parent, name, o)
 	o = o or {}
 	local holder = UITheme.frame(parent, { Name = o.Name or name, Size = o.Size or UDim2.fromScale(1, 1), Position = o.Position, Transparency = 1, ZIndex = o.ZIndex or 2, Anchor = o.Anchor, AnchorReason = o.AnchorReason, LayoutOrder = o.LayoutOrder })
 	UITheme.aspect(holder, o.Aspect or 1)
-	local fb = o.Fallback or UITheme.IconFallback[name] or { Glyph = "?", Kind = "Slate" }
-	local disc = UITheme.frame(holder, { Name = "Fallback", Size = UDim2.fromScale(0.84, 0.84), ZIndex = holder.ZIndex })
-	UITheme.gradient(disc, UITheme.Gradients[fb.Kind] or UITheme.Gradients.Slate, 90)
-	UITheme.corner(disc, 0.5)
-	UITheme.stroke(disc, 0.09, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.gloss(disc, 0.22)
-	UITheme.label(disc, { Name = "Glyph", Text = fb.Glyph, Size = UDim2.fromScale(0.74, 0.74), ZIndex = holder.ZIndex + 2, Stroke = if fb.Glyph == "X" then 0.1 else false })
 	local id = UITheme.asset(name)
+	local disc = nil
+	if not (id and iconFetched[id]) then -- none for a picture that is here already: a disc is ten more instances for every icon of a window
+		local fb = o.Fallback or UITheme.IconFallback[name] or { Glyph = "?", Kind = "Slate" }
+		disc = UITheme.frame(holder, { Name = "Fallback", Size = UDim2.fromScale(0.84, 0.84), ZIndex = holder.ZIndex })
+		UITheme.gradient(disc, UITheme.Gradients[fb.Kind] or UITheme.Gradients.Slate, 90)
+		UITheme.corner(disc, 0.5)
+		UITheme.stroke(disc, 0.09, nil, Enum.ApplyStrokeMode.Border)
+		UITheme.gloss(disc, 0.22)
+		UITheme.label(disc, { Name = "Glyph", Text = fb.Glyph, Size = UDim2.fromScale(0.74, 0.74), ZIndex = holder.ZIndex + 2, Stroke = if fb.Glyph == "X" then 0.1 else false })
+	end
 	if id then
 		local img = Instance.new("ImageLabel")
 		img.Name = "Image"
@@ -1323,8 +1326,10 @@ function UITheme.icon(parent, name, o)
 		img.Parent = holder
 		-- Day 6: IsLoaded does not always fire its changed signal (measured in Studio: loaded = true with the disc
 		-- still showing behind every icon since Day 2). The asset fetch itself is asked once per image instead.
-		disc.Visible = not img.IsLoaded
-		whenFetched(id, disc, img)
+		if disc then
+			disc.Visible = not img.IsLoaded
+			whenFetched(id, disc, img)
+		end
 	end
 	return holder
 end
