@@ -164,6 +164,7 @@ task.delay(12, function()
 			game:GetService("ContentProvider"):PreloadAsync({ im })
 		end)
 		if KEEP[name] then
+			im.AnchorPoint, im.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.001, 0.001)
 			im.Size, im.ImageTransparency, im.BackgroundTransparency, im.Parent = UDim2.fromScale(0.002, 0.002), 0.98, 1, keep
 		else
 			im:Destroy()

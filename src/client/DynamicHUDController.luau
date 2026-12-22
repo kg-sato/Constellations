@@ -198,6 +198,7 @@ local function buildArrival(parent)
 	for i = 1, 2 do
 		local im = Instance.new("ImageLabel")
 		im.Name, im.BackgroundTransparency, im.BorderSizePixel = "Sky" .. i, 1, 0
+		im.AnchorPoint, im.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 		im.Size, im.ZIndex, im.Visible = UDim2.fromScale(1, 1), i, false
 		im:SetAttribute("Decor", true)
 		UITheme.corner(im, 0.5)
