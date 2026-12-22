@@ -24,6 +24,7 @@ Diagonal floating sky-to-space wing flight + pet collection simulator in Roblox 
 - **Economy Pacing:** Day 1 flagged a 3–13 minute full wing-ladder clear; pay per run, wing costs, and pet odds (`gate0`) are **intentionally frozen** until Day 7/8 visuals are installed and verified, followed by a pre-launch balance pass.
 
 ## 3. Authoritative Docs & Active Tools
+- **Start here (since 2026-12-22):** `docs/NEXT_CHAT.md` (what is built, what waits on the owner, what is unchecked) and `docs/FILM_PLAN.md` (every cutscene's scene, pace and budget, and each pet tier's identity).
 - **Recent Build Logs & Spatial Spec (Ground Truth):** `docs/HUB_SPATIAL_BLUEPRINT.md` (mandatory hub zoning, clearances & sightline rules), `docs/DAY4_BUILD_LOG.md` through `docs/DAY8_BUILD_LOG.md` (plus `DAY2_BUILD_LOG.md`, `DAY3_BUILD_LOG.md`, `CONTRACTS.md`).
 - **Original Baseline Specs:** `docs/Constellation_GDD.md`, `docs/Constellation_V1_Tech_Spec.md`, `docs/Constellation_215_Reference_Checklist.md`, `docs/Constellation_Claude_Master_Prompt.md` (superseded where noted in Section 1).
 - **Reference Images (`References/`):** `A_Map_Studs`, `B_Hub_Wings_Props`, `C_Sections_1_6`, `D_V1_24_Pets`, `E_Cutscenes_VFX`, `F_UI_Icons_Thumbs`, `G_Future_7_12`, `H_Lobby_UI_Lock` (`47` locked UI/Lobby PNGs + `LOCK_GUIDE.md`).
