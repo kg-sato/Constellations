@@ -16,6 +16,8 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
+local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
 
 local WingShopScreen = {}
 WingShopScreen.Window = { Size = { 0.8, 0.62 } }
@@ -37,7 +39,7 @@ function WingShopScreen.Build(body, _args, api)
 	local compact = d.Phone == true or 0.97 * d.H / (d.W / 3.2) < 1
 	local SHOWN = if compact then 2.15 elseif d.W / 3.2 >= 200 then 3.2 else 2.2
 	-- text rows { centre y, height } for Title, Sub, Mult, and the text column's centre x and width
-	local T = if compact then { 0.15, 0.2, 0.32, 0.11, 0.43, 0.095, 0, 0.7, 0.56 } else { 0.075, 0.1, 0.16, 0.06, 0.215, 0.05, 0.25, 0.5, 0.92 }
+	local T = if compact then { 0.15, 0.2, 0.32, 0.11, 0.43, 0.095, 0, 0.715, 0.53 } else { 0.075, 0.1, 0.16, 0.06, 0.215, 0.05, 0.25, 0.5, 0.92 }
 	local strip = Kit.scroll(body, { Name = "Cards", Horizontal = true, Rect = { 0.5, 0.5, 1, 1 } })
 	strip.ScrollBarThickness = 0
 	local layout = Kit.list(strip, true)
@@ -57,37 +59,39 @@ function WingShopScreen.Build(body, _args, api)
 	local viewTop, viewBottom = T[7], pillY - 0.0425 - 0.012
 	local viewX, viewW, btnW = 0.5, 0.96, 0.9
 	if compact then -- the wings fill the left half, top to bottom; the pill and button sit under the text column
-		viewTop, viewBottom, viewX, viewW, btnW = 0.06, 0.94, 0.25, 0.48, T[9]
+		viewTop, viewBottom, viewX, viewW, btnW = 0.06, 0.94, 0.225, 0.44, T[9]
 		pillY = (T[5] + T[6] / 2 + by - bh / 2) / 2
 	end
 	local viewAspect = (viewW * cardWpx) / ((viewBottom - viewTop) * cardHpx)
 
 	local cards = {}
-	local TIER_KIND = { "Sky", "Pink", "Cyan", "Purple", "Slate", "Gold" } -- banner colour per wing tier
 	for tier, def in WingsConfig.List do
 		local holder = Kit.row(strip, "Slot" .. tier, cardWpx / d.H, tier, true)
 		holder.Size = UDim2.fromScale(cardWpx / d.W, 1) -- (was 0.3: with 2.15 cards across the aspect then cut the cards to 0.65 tall)
 		local card = UITheme.frame(holder, { Name = "Wing" .. tier, ZIndex = strip.ZIndex + 1 })
 		Kit.place(card, 0.5, 0.5, 1, 0.97)
-		-- REF-185 promo banner: a saturated per-tier gradient with a star overlay and a glow behind the wings
-		local pair = UITheme.Gradients[TIER_KIND[tier] or "Sky"]
-		local fill = UITheme.gradient(card, { UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) }, 90)
-		if UITheme.Look.Depth then -- Day 25 (the slab look): the card stands on a darker foot, its outline a top bevel
-			fill.Color = Kit.slabSeq({ UITheme.shade(pair[1], 0.1), UITheme.shade(pair[2], -0.12) })
-		end
+		-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): each pair of wings over the section it is made
+		-- for, the camera gliding along it (WindowScene.Section); a veil in the section's colour lies under the writing and
+		-- leaves the picture round the wings alone
+		local pair = SectionLook[tier]
+		UITheme.gradient(card, { pair[1], pair[2] }, 90) -- until the painting has loaded
 		UITheme.corner(card, 0.07)
+		WindowScene.Section(card, tier, 0.07)
+		if compact then -- the writing is on the right
+			WindowScene.Veil(card, pair[2], 0.07, 0, { 0, 1, 0.38, 0.94, 0.54, 0.42, 1, 0.26 })
+		else
+			WindowScene.Veil(card, pair[2], 0.07, 90, { 0, 0.24, 0.2, 0.38, 0.32, 0.98, 0.72, 1, 0.84, 0.5, 1, 0.3 })
+		end
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
 		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
 		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { T[8], T[5], T[9] * 0.94, T[6] }, Stroke = 0.12 })
-		-- Day 6: a slow sunburst behind the wings and a shaded rim, so the card has depth.
 		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
-		-- sunburst and the white light behind the wings are the kit's halo now (Kit.halo, as behind the high-rarity pets):
-		-- the same slow rays and soft light, with a ring breathing round the wings, rings rippling out and feathers in the
-		-- card's own light colour drifting off them, more of them with each tier
-		UITheme.innerShade(card, 0.3, 0.1)
-		Kit.halo(card, { Power = tier, Color = C.White, Accent = UITheme.shade(pair[1], 0.6), Feather = C.White, Bloom = 0.6, Turn = 80 }, {
+		-- kit's halo behind the wings (Kit.halo): slow rays and feathers in the card's own light colour drifting off them,
+		-- more of them with each tier. 2026-12-22: its light in the section's colour and no rings, a white one fogged the
+		-- section behind the wings
+		Kit.halo(card, { Power = tier, Color = pair[3], Accent = pair[3], Feather = pair[4], Bloom = 0.34, Turn = 80, NoRings = true }, {
 			Position = UDim2.fromScale(viewX, (viewTop + viewBottom) / 2),
 			Size = if compact then 0.9 else 1,
 			By = if compact then nil else "X",

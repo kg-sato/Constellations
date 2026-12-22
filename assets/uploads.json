@@ -6821,5 +6821,331 @@
   "assetId": "76041035250424",
   "name": "Constellation_Cutscene_StormHand",
   "time": "2026-12-21 22:13"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "136420112538454",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "72112119282251",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "126254925328414",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "106642140476297",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "114624566298118",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Dawn_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "99809381562736",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Bk.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "87612994909180",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Dn.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "118452306420912",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Ft.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "90897966129425",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Lf.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "137480425728432",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Rt.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "95656902515584",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Prism_Up.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "96538571451717",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/Aurora.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "73988275487269",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeSacred.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "119395240852078",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeDivine.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "94303288931055",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeCelestial.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "136001808130087",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeEternal.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "139985798150906",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeCosmic.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "118743799637255",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeSupreme.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "100840546615764",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets/reveal_worlds/EdgeSecret.png (tools/reveal_worlds_art.py, reveal worlds)",
+  "type": "Image",
+  "assetId": "116710901724032",
+  "note": "uploaded via Studio upload_image 2026-12-21"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormCloud.glb",
+  "type": "Model",
+  "assetId": "108047673795645",
+  "name": "Constellation_Cutscene_StormCloud",
+  "time": "2026-12-21 23:24"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\FilmClouds.glb",
+  "type": "Model",
+  "assetId": "102589885320020",
+  "name": "Constellation_Cutscene_FilmClouds",
+  "time": "2026-12-21 23:24"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetForge.glb",
+  "type": "Model",
+  "assetId": "117195155710961",
+  "name": "Constellation_FilmSet_Forge",
+  "time": "2026-12-22 00:20"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetGift.glb",
+  "type": "Model",
+  "assetId": "117769416853102",
+  "name": "Constellation_FilmSet_Gift",
+  "time": "2026-12-22 00:20"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetFusion.glb",
+  "type": "Model",
+  "assetId": "127609449475769",
+  "name": "Constellation_FilmSet_Fusion",
+  "time": "2026-12-22 00:20"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetHall.glb",
+  "type": "Model",
+  "assetId": "106469476588308",
+  "name": "Constellation_FilmSet_Hall",
+  "time": "2026-12-22 00:20"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormCloud.glb",
+  "type": "Model",
+  "assetId": "79355248669717",
+  "name": "Constellation_Cutscene_StormCloud",
+  "time": "2026-12-22 00:28"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopFilm.glb",
+  "type": "Model",
+  "assetId": "73260474724655",
+  "name": "Constellation_HubProp_WorkshopFilm",
+  "time": "2026-12-22 00:35"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopHalfwayFilm.glb",
+  "type": "Model",
+  "assetId": "137178433773176",
+  "name": "Constellation_HubProp_WorkshopHalfwayFilm",
+  "time": "2026-12-22 00:35"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopMaxedFilm.glb",
+  "type": "Model",
+  "assetId": "130693314516513",
+  "name": "Constellation_HubProp_WorkshopMaxedFilm",
+  "time": "2026-12-22 00:35"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Floors.glb",
+  "type": "Model",
+  "assetId": "94626430467679",
+  "name": "Constellation_RevealWorld_Floors",
+  "time": "2026-12-22 00:58"
+ },
+ {
+  "file": "assets\\models\\HubProps\\WorkshopBits.glb",
+  "type": "Model",
+  "assetId": "86299131336898",
+  "name": "Constellation_HubProp_WorkshopBits",
+  "time": "2026-12-22 01:13"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Storm.glb",
+  "type": "Model",
+  "assetId": "105109494835600",
+  "name": "Constellation_RevealWorld_Storm",
+  "time": "2026-12-22 01:37"
+ },
+ {
+  "file": "assets/sky_events/Solar_Bk.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "110544030402377",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Solar_Dn.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "85962618418632",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Solar_Ft.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "92988607376243",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Solar_Lf.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "70875866442396",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Solar_Rt.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "120943099763877",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Solar_Up.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "71420575317518",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Storm_Bk.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "130933049207139",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Storm_Dn.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "99285501312634",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Storm_Ft.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "129886388896012",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Storm_Lf.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "74222608416396",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Storm_Rt.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "81791218251376",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Storm_Up.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "115331485311595",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Bk.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "82915327088398",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Dn.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "83999073995259",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Ft.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "82999967436616",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Lf.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "81547581275161",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Rt.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "85577029905106",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Up.png (tools/event_sky.py, painted event sky 2026-12-22)",
+  "type": "Image",
+  "assetId": "89215787674739",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets\\models\\RevealWorlds\\Supreme.glb",
+  "type": "Model",
+  "assetId": "85345426412128",
+  "name": "Constellation_RevealWorld_Supreme",
+  "time": "2026-12-22 01:53"
  }
 ]

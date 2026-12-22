@@ -18,6 +18,14 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
+-- Day 21 (qa/canvas/15-pet-animations): a found pet's tile comes alive under the pointer and in turn (PetVisualController)
+local function petLife(fn, ...)
+	local pv = Kit.PV()
+	if pv and type(pv[fn]) == "function" then
+		pv[fn](...)
+	end
+end
 
 local IndexScreen = {}
 -- Day 21 (owner: "the pet index is way too short. The width is better but is should stretch way more vertically"):
@@ -107,6 +115,7 @@ function IndexScreen.Build(body, args, api)
 	local listH = 1 - footH - 0.03
 	local listPx = LEFT_W * d.W
 	local tray = lightBox(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.03 })
+	tray.BackgroundTransparency = 0.45 -- 2026-12-22: the library behind the window (WindowScene) shows through its boxes
 	local scroll = Kit.scroll(tray, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.975 } })
 	Kit.list(scroll)
 	local rowPx = math.max(listH * d.H * 0.42, d.T * d.H * 2.4)
@@ -142,12 +151,15 @@ function IndexScreen.Build(body, args, api)
 		local rowTop = topPx
 		topPx += secPx
 		local sec = lightBox(row, { Name = "Section", Rect = { 0.5, 0.5, 0.985, 0.95 }, Corner = 0.05 })
+		sec.BackgroundTransparency = 0.35
 		local zi = sec.ZIndex + 1
 
 		local pic = UITheme.frame(sec, { Name = "Place", ZIndex = zi })
 		Kit.place(pic, 0.012 + PIC_W / 2, 0.5, PIC_W, 0.94)
 		UITheme.gradient(pic, { z.Colors.Sky, UITheme.shade(z.Colors.Accent, -0.1) }, 90)
 		UITheme.corner(pic, 0.07)
+		WindowScene.Section(pic, z.Id, 0.07) -- the place itself behind its name
+		WindowScene.Veil(pic, UITheme.shade(z.Colors.Accent, -0.55), 0.07, 90, { 0, 0.4, 0.4, 0.75, 0.75, 0.7, 1, 0.4 })
 		UITheme.outline(pic, { Dark = UITheme.shade(z.Colors.Accent, -0.62), LightAlpha = 0.35 })
 		UITheme.glow(pic, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(1.5, 1.5), C.White, 0.55, zi)
 		-- two lines at most, broken at the space nearest the middle (Day 16: three-word names clipped on phones)
@@ -190,6 +202,18 @@ function IndexScreen.Build(body, args, api)
 				Kit.Sfx("UIClick")
 				select(def.Id)
 			end)
+			local function live(on)
+				local v = cell:FindFirstChild("View")
+				if v and v:IsA("ViewportFrame") and tiles[def.Id].State == true then
+					petLife("LiveTile", v, on)
+				end
+			end
+			cell.MouseEnter:Connect(function()
+				live(true)
+			end)
+			cell.MouseLeave:Connect(function()
+				live(false)
+			end)
 		end
 
 		local barY = 1 - 0.03 - barH / 2
@@ -224,6 +248,9 @@ function IndexScreen.Build(body, args, api)
 		local vf = Kit.viewport(t.Cell, "View", { 0.5, 0.52, 0.94, 0.8 }, t.Cell.ZIndex + 3)
 		Kit.petPicture(vf, t.Def.Id, "Normal", "None", not found)
 		Kit.popOut(vf, { Grow = 0.03, Shadow = 0.3 }) -- Day 25: TSR-05's ink outline round every pet
+		if found then
+			petLife("RegisterTile", vf)
+		end
 	end
 	local function unlockedIds()
 		local p = Kit.Profile()
@@ -297,6 +324,7 @@ function IndexScreen.Build(body, args, api)
 	end
 
 	local rewards = lightBox(body, { Name = "Rewards", Rect = { rx, 1 - rewardH / 2, rw, rewardH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.07 })
+	rewards.BackgroundTransparency = 0.4
 	local rz = rewards.ZIndex + 2
 	Kit.textStyle(Kit.text(rewards, { Name = "Head", Text = "REWARDS", Rect = { 0.5, 0.11, 0.9, 0.16 }, ZIndex = rz, Stroke = 0.12 }), "Name")
 	local rTop, rBottom = 0.2, 1 - (claimPx + 0.03) / rewardH

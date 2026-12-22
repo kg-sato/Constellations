@@ -25,10 +25,10 @@ UITheme.QAActions = if game:GetService("RunService"):IsStudio() then setmetatabl
 
 -- Two fonts: Fredoka for titles, names, numbers and button words, drawn as the title's sculpted letters (UI/Sculpt; owner,
 -- 2026-12-21: "I really wanted the glow / special effects we have in the title to be everywhere in our game"); Montserrat
--- Black for the small lines (stat names, descriptions), which stay plain text
+-- Black for whole sentences (notes, what a thing does), which stay plain text
 UITheme.Font = Enum.Font.FredokaOne
 UITheme.Body = Enum.Font.MontserratBlack
-local BODY = { Sub = true, Info = true, Desc = true, Line = true, Line2 = true, Note = true, Hint = true, Does = true, Body = true, Empty = true, Teaser = true, SkipHint = true, TapToContinue = true } -- small lines, by label name
+local BODY = { Note = true, Hint = true, Does = true, Body = true, Empty = true } -- sentences, by label name
 
 local hex = Color3.fromHex
 UITheme.Colors = {

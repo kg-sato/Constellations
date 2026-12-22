@@ -19,6 +19,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local OfferCard = {}
 
@@ -133,6 +134,7 @@ function OfferCard.Mount(parent, opts)
 	UITheme.gradient(body, UITheme.Look.Chassis, 90)
 	UITheme.corner(body, 0.1)
 	UITheme.outline(body, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
+	WindowScene.Veil(body, hex("#0C1238"), 0.1, 0, { 0, 0.8, 0.25, 0.7, 0.45, 0.42, 1, 0.34 })
 	local head = UITheme.frame(body, { Name = "Head", ZIndex = 9, Transparency = 1 })
 	el = { Group = g, Body = body, Head = head }
 	el.Title = UITheme.label(body, { Name = "Title", XAlign = Enum.TextXAlignment.Left, ZIndex = 12, Stroke = 0.11 })
@@ -266,6 +268,12 @@ end
 
 local function fill(kind, id)
 	local look = LOOK[kind]
+	-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): the card opens on a moving world: the new wings'
+	-- own section, the forge for an upgrade, the flight over the clouds for training
+	if el.World then
+		el.World.Destroy()
+	end
+	el.World = if kind == "Wing" then WindowScene.Section(el.Body, id, 0.1) else WindowScene.Mount(el.Body, if kind == "Level" then "Workshop" else "Wings", 0.1)
 	el.HeadFill.Color = ColorSequence.new(look.Head[1]:Lerp(C.White, 0.35), look.Head[1])
 	el.AccentFill.Color = ColorSequence.new(look.Head[1], look.Head[2])
 	el.TileFill.Color = ColorSequence.new(look.Tile[1], look.Tile[2])

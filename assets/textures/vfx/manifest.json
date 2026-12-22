@@ -197,5 +197,245 @@
   "file": "vfx_caustic.png",
   "name": "vfx_caustic",
   "use": "Beam strip 512x512, tiles in U: water caustic light net, a coarse net with a finer one inside it, soft top and bottom. Section 15 ceiling."
+ },
+ {
+  "file": "tier_sky.png",
+  "name": "tier_sky",
+  "use": "Pet tiers: a small painted sky for each of the 13 rarities, and the small lights."
+ },
+ {
+  "file": "tier_breeze.png",
+  "name": "tier_breeze",
+  "use": "Pet tiers: feather, leaf0, leaf1, tuft0, tuft1, tuft2, gust, comet."
+ },
+ {
+  "file": "tier_water.png",
+  "name": "tier_water",
+  "use": "Pet tiers: wave0, wave1, shard0, shard1, shard2."
+ },
+ {
+  "file": "tier_rain.png",
+  "name": "tier_rain",
+  "use": "Pet tiers: rain."
+ },
+ {
+  "file": "tier_stars.png",
+  "name": "tier_stars",
+  "use": "Pet tiers: stars."
+ },
+ {
+  "file": "tier_funnel.png",
+  "name": "tier_funnel",
+  "use": "Pet tiers: funnel."
+ },
+ {
+  "file": "tier_storm.png",
+  "name": "tier_storm",
+  "use": "Pet tiers: bolt0, bolt1, bolt2, bolt3, fireroad, sun, planet_sea, planet_rock, bell."
+ },
+ {
+  "file": "tier_flames.png",
+  "name": "tier_flames",
+  "use": "Pet tiers: flamering."
+ },
+ {
+  "file": "tier_fire.png",
+  "name": "tier_fire",
+  "use": "Pet tiers: corona, firewheel, wheel, rays."
+ },
+ {
+  "file": "tier_heaven.png",
+  "name": "tier_heaven",
+  "use": "Pet tiers: rose, wing, column, moon, gear, hand_hour, hand_minute."
+ },
+ {
+  "file": "tier_aurora.png",
+  "name": "tier_aurora",
+  "use": "Pet tiers: aurora0, aurora1."
+ },
+ {
+  "file": "tier_time.png",
+  "name": "tier_time",
+  "use": "Pet tiers: clock, sand, prismbeam."
+ },
+ {
+  "file": "tier_cosmos.png",
+  "name": "tier_cosmos",
+  "use": "Pet tiers: galaxy."
+ },
+ {
+  "file": "tier_prism.png",
+  "name": "tier_prism",
+  "use": "Pet tiers: facets0, facets1, crystal, planet_ring."
+ },
+ {
+  "file": "tier_pane.png",
+  "name": "tier_pane",
+  "use": "Pet tiers: the cracked pane of Secret."
+ },
+ {
+  "file": "tier_secret.png",
+  "name": "tier_secret",
+  "use": "Pet tiers: eye, lurker."
+ },
+ {
+  "file": "tier_cloud.png",
+  "name": "tier_cloud",
+  "use": "Pet tiers: bank_gold, bank_storm, bank_night, puff_gold, puff_storm, edge, edge_low."
+ },
+ {
+  "file": "aura_night.png",
+  "name": "aura_night",
+  "use": "Pet tiers in the world. Celestial: a pool of night with the moon's phases."
+ },
+ {
+  "file": "aura_dial.png",
+  "name": "aura_dial",
+  "use": "Pet tiers in the world. Eternal: a clock's shadow."
+ },
+ {
+  "file": "aura_hand_m.png",
+  "name": "aura_hand_m",
+  "use": "Pet tiers in the world. Eternal: its long hand."
+ },
+ {
+  "file": "aura_hand_h.png",
+  "name": "aura_hand_h",
+  "use": "Pet tiers in the world. Eternal: its short hand."
+ },
+ {
+  "file": "aura_prism.png",
+  "name": "aura_prism",
+  "use": "Pet tiers in the world. Supreme: broken rainbows."
+ },
+ {
+  "file": "aura_rose.png",
+  "name": "aura_rose",
+  "use": "Pet tiers in the world. Sacred: a rose window's light."
+ },
+ {
+  "file": "aura_crack.png",
+  "name": "aura_crack",
+  "use": "Pet tiers in the world. Secret: cracked glass ground."
+ },
+ {
+  "file": "aura_ring.png",
+  "name": "aura_ring",
+  "use": "Pet tiers in the world. Cosmic: a planet's ring from above."
+ },
+ {
+  "file": "aura_paw.png",
+  "name": "aura_paw",
+  "use": "Pet tiers in the world. Legendary: a gold paw print."
+ },
+ {
+  "file": "aura_track.png",
+  "name": "aura_track",
+  "use": "Pet tiers in the world. Divine: a wheel's burning rut (Trail)."
+ },
+ {
+  "file": "aura_wing_fb.png",
+  "name": "aura_wing_fb",
+  "use": "Pet tiers in the world. Mythic: a wing of fire, 4x4 frames."
+ },
+ {
+  "file": "aura_sun.png",
+  "name": "aura_sun",
+  "use": "Pet tiers in the world. Divine: the small sun's flares."
+ },
+ {
+  "file": "aura_galaxy.png",
+  "name": "aura_galaxy",
+  "use": "Pet tiers in the world. Cosmic: the pen floor."
+ },
+ {
+  "file": "aura_aurora.png",
+  "name": "aura_aurora",
+  "use": "Pet tiers in the world. Celestial: a curtain of northern light (Beam, Trail)."
+ },
+ {
+  "file": "aura_leaf_fb.png",
+  "name": "aura_leaf_fb",
+  "use": "Pet tiers in the world. Uncommon: a leaf turning over, 4x4."
+ },
+ {
+  "file": "aura_leafgold_fb.png",
+  "name": "aura_leafgold_fb",
+  "use": "Pet tiers in the world. Uncommon: a gold leaf turning over, 4x4."
+ },
+ {
+  "file": "aura_feather_fb.png",
+  "name": "aura_feather_fb",
+  "use": "Pet tiers in the world. Sacred, Common: a feather rocking, 4x4."
+ },
+ {
+  "file": "aura_splash_fb.png",
+  "name": "aura_splash_fb",
+  "use": "Pet tiers in the world. Rare: a crown of water, 4x4 once."
+ },
+ {
+  "file": "aura_funnel_fb.png",
+  "name": "aura_funnel_fb",
+  "use": "Pet tiers in the world. Epic: a whirlwind, 4x4."
+ },
+ {
+  "file": "aura_ray.png",
+  "name": "aura_ray",
+  "use": "Pet tiers in the world. a shaft of light (Beam)."
+ },
+ {
+  "file": "aura_ribbon.png",
+  "name": "aura_ribbon",
+  "use": "Pet tiers in the world. a ribbon of wind (Trail)."
+ },
+ {
+  "file": "aura_bolt.png",
+  "name": "aura_bolt",
+  "use": "Pet tiers in the world. Epic: lightning with a dark edge (Beam)."
+ },
+ {
+  "file": "aura_bow.png",
+  "name": "aura_bow",
+  "use": "Pet tiers in the world. Supreme: a rainbow's road (Trail)."
+ },
+ {
+  "file": "vfx_fire_strip.png",
+  "name": "vfx_fire_strip",
+  "use": "Beam / Trail strip 512x256, tiles in U: a stream of fire with ragged tongues, torn edges and holes. Comets, falling gifts, burning channels of the hub films."
+ },
+ {
+  "file": "vfx_shock_strip.png",
+  "name": "vfx_shock_strip",
+  "use": "Beam strip 512x256, tiles in U: the wall of a shock wave, a white line along the middle of V with torn air to both sides. Rings of curved beams standing on the ground."
+ },
+ {
+  "file": "vfx_cloud_strip.png",
+  "name": "vfx_cloud_strip",
+  "use": "Beam strip 1024x256, tiles in U: torn ribbons of cloud in stepped pixels and three tones, like the painted skies. Streams of cloud that move behind the hub films."
+ },
+ {
+  "file": "vfx_curtain_strip.png",
+  "name": "vfx_curtain_strip",
+  "use": "Beam strip 1024x512, tiles in U: a curtain of northern light, bright folded hem, rays that rise from it. The moving sky of the hub films."
+ },
+ {
+  "file": "aura_puff_fb.png",
+  "name": "aura_puff_fb",
+  "use": "Pet tiers in the world. Common: a cloud of dust, 4x4 once."
+ },
+ {
+  "file": "aura_flame_fb.png",
+  "name": "aura_flame_fb",
+  "use": "Pet tiers in the world. Mythic: a tongue of fire, 4x4."
+ },
+ {
+  "file": "sky_storm_a.png",
+  "name": "sky_storm_a",
+  "use": "Zeus Storm arrival (tools/event_sky.py clouds): a bank and a tower of thunderheads, lit from the right."
+ },
+ {
+  "file": "sky_storm_b.png",
+  "name": "sky_storm_b",
+  "use": "Zeus Storm arrival: a rolling bank and a long shelf cloud."
  }
 ]

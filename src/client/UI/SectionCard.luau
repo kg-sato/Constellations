@@ -25,6 +25,7 @@ local hex = Color3.fromHex
 local H = 91
 local POP = 9
 local SCENE_H = 48 -- the painting's height; its last fifth fades into the body
+local MIRROR_H = 52 -- the reflection under it, from the card's foot up
 local ICON = { X = 50, Y = 14.5, W = 47 }
 local RECT = Vector2.new(886, 436) -- the part of the 1024 x 440 painting that shows; the rest is its slow drift
 
@@ -43,10 +44,10 @@ local LOOK = {
 	{ hex("#E2A848"), hex("#A8642A"), hex("#FFF2C4"), hex("#FFF6DC"), "vfx_feather", hex("#FFE9A8"), "fall" },
 	{ hex("#177E92"), hex("#0A4058"), hex("#FFE6CC"), hex("#FFD0B4"), "vfx_star4", hex("#FFE0C0"), "twinkle" },
 }
+SectionCard.LOOK = LOOK -- the wing cards take their section's colours from here
 -- a reward's picture and the colours of its tile
 local PRIZE = {
 	Pedestals = { "icon_pedestal", hex("#C98BFF"), hex("#8C3EE8") },
-	OverdrivePct = { "icon_overdrive", hex("#FFD24A"), hex("#F98A1C") },
 	GuaranteedRarityMin = { "icon_egg", hex("#7FDCFF"), hex("#2790F6") },
 	UnlockAutoDelete = { "icon_trash", hex("#FF8E8E"), hex("#E2384E") },
 	SpeedPct = { "icon_speed", hex("#7DF0FF"), hex("#1AA2F2") },
@@ -121,6 +122,17 @@ function SectionCard.Mount(gui)
 	local box = UITheme.frame(panel, { Name = "Box", Color = C.White, ZIndex = 2 })
 	el.BodyGrad = UITheme.gradient(box, { C.White, C.White }, 90)
 	UITheme.corner(box, 0.085)
+	-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): under the words the section lies mirrored, as in
+	-- still water; it starts under the painting's foot, where it has faded out
+	local mirror = picture(box, "Mirror", 1)
+	put(mirror, 50, H - MIRROR_H / 2, 100, MIRROR_H)
+	mirror.ImageRectSize = Vector2.new(RECT.X, 2 - RECT.Y)
+	UITheme.corner(mirror, 0.085 * H / MIRROR_H)
+	local mg = Instance.new("UIGradient")
+	mg.Rotation = 90
+	mg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.24, 0.92), NumberSequenceKeypoint.new(0.55, 0.45), NumberSequenceKeypoint.new(1, 0.25) })
+	mg.Parent = mirror
+	el.Mirror = mirror
 	local scene = picture(panel, "Scene", 3)
 	put(scene, 50, SCENE_H / 2, 100, SCENE_H)
 	scene.ImageRectSize = RECT
@@ -229,6 +241,7 @@ local MOVE = {
 local function step(look, t)
 	local o = Vector2.new(1024, 440) - RECT
 	el.Scene.ImageRectOffset = Vector2.new(o.X * (0.5 + 0.5 * math.sin(t * 0.42 - 1.2)), o.Y * (0.5 + 0.5 * math.sin(t * 0.33)))
+	el.Mirror.ImageRectOffset = Vector2.new(math.clamp(el.Scene.ImageRectOffset.X + 5 * math.sin(t * 1.7), 0, o.X), RECT.Y)
 	el.Hold.Rotation = 2.4 * math.sin(t * 1.35)
 	el.Hold.Position = UDim2.fromScale(ICON.X / 100, (ICON.Y + 0.8 * math.sin(t * 2.1)) / H)
 	el.Glow.ImageTransparency = 0.28 + 0.12 * math.sin(t * 2.6)
@@ -269,6 +282,7 @@ function SectionCard.Show(reward)
 	end
 	local pic = string.format("%02d", z)
 	el.Scene.Image = UITheme.image("zone_sky_" .. pic) or ""
+	el.Mirror.Image, el.Mirror.ImageColor3 = el.Scene.Image, look[1]:Lerp(C.White, 0.45)
 	el.Icon.Image = UITheme.image("zone_" .. pic) or UITheme.image("icon_wings") or ""
 	el.Shade.Image = el.Icon.Image
 	el.Name.Text = tostring(reward.Name or UIText.zoneName(z))

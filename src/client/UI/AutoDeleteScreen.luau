@@ -50,6 +50,9 @@ function AutoDeleteScreen.Build(body, _args, api)
 			end,
 		})
 		local c = PetsConfig.Rarities[r].Color
+		-- a locked tile is half clear: the dark ground under it keeps its name readable over the window's moving sky
+		local ground = UITheme.frame(b.Parent, { Name = "Ground", Color = UITheme.shade(c, -0.75), Transparency = 0.3, ZIndex = b.ZIndex - 1 })
+		UITheme.corner(ground, 0.26)
 		local g = b:FindFirstChildOfClass("UIGradient")
 		if g then
 			g.Color = ColorSequence.new(UITheme.shade(c, 0.2), UITheme.shade(c, -0.3))

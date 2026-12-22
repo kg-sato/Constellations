@@ -22,6 +22,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Signal = require(Shared:WaitForChild("Signal"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local ScreenManager = {}
 ScreenManager.Opened = Signal.new() -- (name, args)
@@ -392,6 +393,7 @@ function ScreenManager.Open(name, args)
 		UITheme.shadow(panel, { Drop = 0.012, Alpha = 0.24, Edge = 0.08 }) -- Day 21 (owner: shadows overwhelming): was 0.025 / 0.55 / 0.12
 	end
 	panel.Active = true
+	WindowScene.Mount(panel, name) -- the painted world of this window, moving behind its body
 	local pad = if full then 0 else math.min(winW, contentH) * 0.035
 	local body = UITheme.frame(panel, { Name = "Body", Transparency = 1, Size = UDim2.fromScale(1 - 2 * pad / winW, (contentH - 2 * pad) / panelH), Position = UDim2.fromScale(0.5, (raise + contentH / 2) / panelH), ZIndex = panel.ZIndex + 2 })
 

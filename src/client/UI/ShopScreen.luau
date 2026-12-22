@@ -171,103 +171,8 @@ local function twoTone(label, pair)
 end
 
 ------------------------------------------------------------------------------------------------------------ the look
--- an edge colour: the card's own colour, darker and a little richer (TSR-02: the fill at 55 %). Never black.
-local function deep(c)
-	local h, s, v = c:ToHSV()
-	return Color3.fromHSV(h, math.min(1, s * 1.08 + 0.04), v * 0.52)
-end
-
--- repaint the dark band of a UITheme.outline (a slab, a candy button) in a deep tone of what it frames
-local function ownEdge(gui, pair)
-	local edge = gui:FindFirstChild("OutlineDark")
-	if not edge then
-		return
-	end
-	edge.Color = C.White
-	local g = edge:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new(deep(pair[1]), deep(pair[2]))
-	g.Parent = edge
-end
-
-local function image(parent, name, id, z)
-	local im = Instance.new("ImageLabel")
-	im.Name = name
-	im.AnchorPoint = Kit.CENTER
-	im.BackgroundTransparency = 1
-	im.Image = id
-	im.Position = UDim2.fromScale(0.5, 0.5)
-	im.Size = UDim2.fromScale(1, 1)
-	im.ZIndex = z
-	im.Parent = parent
-	return im
-end
-
--- the moving art sits in a CanvasGroup with the card's corner: ClipsDescendants cuts square and ignores UICorner
-local function artLayer(f, corner)
-	local art = Instance.new("CanvasGroup")
-	art.Name = "Art"
-	art.AnchorPoint = Kit.CENTER
-	art.Position = UDim2.fromScale(0.5, 0.5)
-	art.Size = UDim2.fromScale(1, 1)
-	art.BackgroundTransparency = 1
-	art.ZIndex = f.ZIndex
-	UITheme.corner(art, corner)
-	art.Parent = f
-	return art
-end
-
--- TSR's faint tile over every card, in our theme: white feathers that drift across it. One tile is t px; the label is a
--- tile bigger than the card on every side and one looping tween moves it by exactly one tile, so the loop has no seam.
-local function featherTile(art, wpx, hpx)
-	local id = UITheme.asset("vfx_feather")
-	if not id then
-		return
-	end
-	local t = math.max(24, math.min(wpx, hpx) * 0.26)
-	local im = image(art, "Pattern", id, art.ZIndex)
-	im.ImageTransparency = 0.86
-	im.ScaleType = Enum.ScaleType.Tile
-	im.Size = UDim2.fromScale(1 + 2 * t / wpx, 1 + 2 * t / hpx)
-	im.TileSize = UDim2.fromScale(t / (wpx + 2 * t), t / (hpx + 2 * t))
-	if not reduced() then
-		local tw = TweenService:Create(im, TweenInfo.new(10, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Position = UDim2.fromScale(0.5 + t / wpx, 0.5 - t / hpx) })
-		tw:Play()
-		im.Destroying:Connect(function()
-			tw:Cancel()
-		end)
-	end
-end
-
--- a loose feather on a card's art: it hangs in the air, sinking and turning a little, there and back
-local function feather(art, x, y, size, rot, i)
-	local id = UITheme.asset("vfx_feather")
-	if not id then
-		return
-	end
-	local im = image(art, "Feather", id, art.ZIndex + 1)
-	im.ImageTransparency = 0.4
-	im.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	im.Size = UDim2.fromScale(size, size)
-	im.Position = UDim2.fromScale(x, y)
-	im.Rotation = rot
-	Kit.loop(im, 2.3 + i * 0.6, { Position = UDim2.fromScale(x + 0.012, y + 0.06), Rotation = rot + 24 }, i * 0.5)
-end
-
--- A TSR card in our theme. wpx, hpx = the card in px; rx, ry = where its picture is (the sunburst turns there); rays =
--- the sunburst's size in card heights; loose = { { x, y, size, turn } } feathers. Returns the card and its art layer.
-local function face(parent, rect, pair, wpx, hpx, rx, ry, rays, loose)
-	local corner = 0.085
-	local f = Kit.slab(parent, { Name = "Face", Rect = rect, Pair = pair, Corner = corner, ZIndex = parent.ZIndex + 1 })
-	ownEdge(f, pair)
-	local art = artLayer(f, corner)
-	featherTile(art, wpx, hpx)
-	UITheme.rays(art, { Alpha = 0.3, Size = rays or 1.2, Position = UDim2.fromScale(rx, ry), Spin = 38, ZIndex = art.ZIndex })
-	for i, l in loose or {} do
-		feather(art, l[1], l[2], l[3], l[4], i)
-	end
-	return f, art
-end
+-- the card's moving face (its feather pattern, turning sunburst and loose feathers) is the kit's since Settings wears it too
+local deep, ownEdge, image, face = Kit.deep, Kit.ownEdge, Kit.artImage, Kit.face
 
 -- a square holder, `size` of the parent's height, at (x, y); k = the parent's height / width in px
 local function square(parent, name, x, y, size, k, z)
@@ -567,7 +472,7 @@ function ShopScreen.Build(body, args, api)
 	local function heroPage(key, i)
 		local art = ART[key]
 		local def, kind = defOf(key)
-		local f = face(holder, { 0.5, 0.5, 1, 1 }, art.Face, hw, hh, SHOW_X, 0.4, 1.9, { { 0.5, 0.16, 0.2, 20 }, { 0.44, 0.8, 0.15, 250 }, { 0.975, 0.2, 0.13, 140 } })
+		local f = face(holder, { 0.5, 0.5, 1, 1 }, art.Face, hw, hh, { SHOW_X, 0.4, 1.9 }, { { 0.5, 0.16, 0.2, 20 }, { 0.44, 0.8, 0.15, 250 }, { 0.975, 0.2, 0.13, 140 } })
 		f.Name = "Page_" .. key
 		f.Visible = i == 1
 		UITheme.shine(f, { Alpha = 0.14, Time = 1.1, Every = 5.5 }) -- a light band crosses the hero now and then, as over glass
@@ -698,7 +603,7 @@ function ShopScreen.Build(body, args, api)
 	local function promo(parent, key, rect, w, h)
 		local art = ART[key]
 		local def, kind = defOf(key)
-		local f = face(parent, rect, art.Face, w, h, 0.03 + 0.37 * h / w, 0.5, 2.2, { { 0.93, 0.2, 0.26, 150 } })
+		local f = face(parent, rect, art.Face, w, h, { 0.03 + 0.37 * h / w, 0.5, 2.2 }, { { 0.93, 0.2, 0.26, 150 } })
 		f.Name = "Promo_" .. key
 		local z = f.ZIndex + 2
 		local k = h / w
@@ -770,7 +675,7 @@ function ShopScreen.Build(body, args, api)
 		local roomy = top * h >= 200 -- px above the button: under this the line goes
 		local S = if roomy then { 0.46, 0.15, 0.15, 0.24 } else { 0.54, 0.22, 0.24 }
 		local eh = S[1] * span
-		local f = face(r, rect, art.Face, w, h, 0.5, a + eh / 2, 1.15, { { 0.12, 0.1, 0.13, 30 }, { 0.9, 0.56, 0.11, 200 } })
+		local f = face(r, rect, art.Face, w, h, { 0.5, a + eh / 2, 1.15 }, { { 0.12, 0.1, 0.13, 30 }, { 0.9, 0.56, 0.11, 200 } })
 		f.Name = key
 		local z = f.ZIndex + 2
 		badge(square(f, "Emblem", 0.5, a + eh / 2, eh * 0.9, h / w, z), art, winged)

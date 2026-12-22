@@ -28,6 +28,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Signal = require(Shared:WaitForChild("Signal"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 
 local LaunchUI = {}
@@ -209,6 +210,8 @@ local function build()
 	-- saturated purple bar behind the top row (cyan and gold power text and the cyan fill read best on purple)
 	local accent = UITheme.accent("HeaderPurple")
 	UITheme.tint(body, accent, "Body", { Stroke = 0.012, Gloss = false, StarScale = 0.12 })
+	WindowScene.Mount(body, "Wings", 0.14) -- the flight over the clouds it leads to
+	WindowScene.Veil(body, UITheme.shade(accent, -0.45), 0.14, 90, { 0, 0.3, 1, 0.5 })
 	UITheme.gloss(body, 0.08)
 	el.CardBody = body
 
@@ -684,7 +687,7 @@ function LaunchUI.ShowResult(timing, signedOffset, streak)
 	UITheme.pop(el.ResultText, 0.5, 0.3)
 	resultToken += 1
 	local tok = resultToken
-	task.delay(1.2, function()
+	task.delay(0.8, function() -- gone before Cine/TakeoffFilm is at his face
 		if resultToken == tok and el.Result then
 			el.Result.Visible = false
 		end

@@ -550,6 +550,51 @@
   "use": "Sky Tree v5: the painted sky behind the wings (tools/art/wing_tree.py)."
  },
  {
+  "file": "tree_wings_1.png",
+  "name": "tree_wings_1",
+  "use": "Sky Tree v6: look 1 of the wings behind the tree, fledgling: soft round plumes of down (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_wings_2.png",
+  "name": "tree_wings_2",
+  "use": "Sky Tree v6: look 2 of the wings behind the tree, white: white feathers on a gold arm (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_wings_3.png",
+  "name": "tree_wings_3",
+  "use": "Sky Tree v6: look 3 of the wings behind the tree, prism: long pastel blades, tinted a hue each (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_wings_4.png",
+  "name": "tree_wings_4",
+  "use": "Sky Tree v6: look 4 of the wings behind the tree, thunder: jagged storm blades with lit veins and a bolt for an arm (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_wings_5.png",
+  "name": "tree_wings_5",
+  "use": "Sky Tree v6: look 5 of the wings behind the tree, magma: basalt with lava seams and flame tips (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_wings_6.png",
+  "name": "tree_wings_6",
+  "use": "Sky Tree v6: look 6 of the wings behind the tree, crystal: loose ice shards round a silver blade (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_wings_7.png",
+  "name": "tree_wings_7",
+  "use": "Sky Tree v6: look 7 of the wings behind the tree, galaxy: a cloak of night sky on gold filigree (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_wings_8.png",
+  "name": "tree_wings_8",
+  "use": "Sky Tree v6: look 8 of the wings behind the tree, olympian: white and gold with laurel, pearls and a halo (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
+ },
+ {
+  "file": "tree_bough.png",
+  "name": "tree_bough",
+  "use": "Sky Tree v6: the tree's boughs, a strip each in green, blue, violet and ice; the game cuts pieces out of them along the curve (tools/art/wing_tree.py bough)."
+ },
+ {
   "file": "tree_clouds.png",
   "name": "tree_clouds",
   "use": "Sky Tree v5: the cloud bank that drifts in front of the sky, wraps left to right (tools/art/wing_tree.py)."
@@ -723,5 +768,40 @@
   "file": "letter_glow.png",
   "name": "letter_glow",
   "use": "The light round the sculpted letters (white, tinted by the word's paint), drawn at half size in their cells (tools/art/title_font.py)."
+ },
+ {
+  "file": "rew_days.png",
+  "name": "rew_days",
+  "use": "Daily: the skies behind the day tiles, 2 x 2 cells of 512 px: days 1-2, 3-4, 5-6 and 7"
+ },
+ {
+  "file": "scene_pets.png",
+  "name": "scene_pets",
+  "use": "Pets window: the painting behind it"
+ },
+ {
+  "file": "scene_index.png",
+  "name": "scene_index",
+  "use": "Index window: the painting behind it"
+ },
+ {
+  "file": "scene_forge.png",
+  "name": "scene_forge",
+  "use": "Workshop window: the painting behind it"
+ },
+ {
+  "file": "scene_road.png",
+  "name": "scene_road",
+  "use": "Wings window: the painting behind it"
+ },
+ {
+  "file": "scene_eye.png",
+  "name": "scene_eye",
+  "use": "Auto Delete window: the whirlwind that turns behind it"
+ },
+ {
+  "file": "scene_bits.png",
+  "name": "scene_bits",
+  "use": "Windows: what moves by itself in their paintings, cut out (SceneArt.luau says where)"
  }
 ]

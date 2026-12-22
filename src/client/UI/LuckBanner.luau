@@ -4,7 +4,8 @@
 -- left end and a tilted luck tag slammed on its right corner:
 --     YOU FOUND / HUGE WORDS IN THE MODIFIER'S COLOUR / 1 in 10.3K
 -- The odds alone pick the tier (EventsConfig.RareDrop + TIERS): rarer = bigger, longer on screen, and from the second
--- tier on the panel runs through the rainbow. The same panel announces the Major Sky Events in the event's colour.
+-- tier on the panel runs through the rainbow. The same panel announces the Major Sky Events, over a strip of the sky the
+-- event brings (2026-12-22, owner: "make sure no backgrounds are stale solids"); feathers drift over the other faces.
 -- One at a time, in the hub only (never over a reveal or an open window); at most QUEUE wait, the rarest are kept.
 -- Read-only: nothing on it takes taps. HUDController gives it its top edge (SetTop) and moves the toasts under it.
 local Players = game:GetService("Players")
@@ -17,6 +18,9 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local TierArt = require(script.Parent:WaitForChild("TierArt"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local LuckBanner = {}
 
@@ -48,6 +52,12 @@ local WORDS = { -- the name line's colours per modifier (top, bottom)
 	Solar = { hex("#FFE08A"), hex("#FF7A14") },
 	Storm = { hex("#D4FBFF"), hex("#35B6FF") },
 	Eclipse = { hex("#EBC4FF"), hex("#A03CF5") },
+}
+-- a sky event: its picture at the left end (Art out of TierArt, or Icon), its name's colours, the shade under the writing
+local EVENTS = {
+	Solar = { Art = "sun", Pair = { hex("#FFFDE8"), hex("#FFCF45") }, Shade = hex("#5E1204") },
+	Storm = { Icon = "icon_overdrive", Pair = { hex("#FFFFFF"), hex("#8AE6FF") }, Shade = hex("#150A44") },
+	Eclipse = { Art = "corona", Pair = { hex("#FFFFFF"), hex("#FFA6F2") }, Shade = hex("#21063F") },
 }
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, hex("#FF6B6B")),
@@ -175,27 +185,43 @@ local function celebrate(color, many)
 	end
 end
 
--- b: Line1, Line2, Line2Pair, Line3, Tag, TagPair, Face { top, bottom }, Cycle, Rays, K, Life, Icon, Own
+-- b: Line1, Line2, Line2Pair, Line3, Tag, TagPair, Cycle, Rays, K, Life, Own, Event (EVENTS' key)
 local function build(b)
 	root:ClearAllChildren()
+	local ev = EVENTS[b.Event or ""]
 	local card = UITheme.frame(root, { Name = "Card", ZIndex = 10 })
-	local face = UITheme.gradient(card, b.Face or FACE, 90)
+	local face = UITheme.gradient(card, if ev then { ev.Shade, ev.Shade } else FACE, 90)
 	UITheme.corner(card, 0.1)
 	UITheme.stroke(card, 0.028, C.Black, Enum.ApplyStrokeMode.Border)
-	UITheme.glossBands(card, 0.24, 0.1)
-	-- Day 13: the wing cards' stars instead of the inner shade, which darkened a pink face into a hard red rim
-	UITheme.stars(card, 0.14, 0.06, card.ZIndex)
+	if ev then
+		WindowScene.Mount(card, b.Event, 0.1)
+		WindowScene.Veil(card, ev.Shade, 0.1, 0, { 0, 1, 0.14, 1, 0.34, 0.42, 0.84, 0.42, 1, 0.9 })
+	else
+		UITheme.glossBands(card, 0.24, 0.1)
+		local h = showing.H * gui.AbsoluteSize.Y
+		Kit.featherTile(Kit.artLayer(card, 0.1), h * W / H, h, h * 0.42)
+	end
 	-- the clover: a sunburst and a glow behind it, taller than the panel
 	local spot = UITheme.frame(root, { Name = "Clover", Transparency = 1, ZIndex = 14, Size = UDim2.fromScale(1.24, 1.24), Position = UDim2.fromScale(0.082, 0.5) })
 	spot.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	UITheme.rays(spot, { Color = b.Rays or C.White, Alpha = 0.85, Size = 1.5, Spin = 14, ZIndex = 12 })
-	UITheme.glow(spot, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.15, 1.15), b.Rays or C.White, 0.55, 12)
-	local icon = UITheme.icon(spot, b.Icon or "icon_luck", { Name = "Icon", ZIndex = 14 })
-	icon.Rotation = if b.Icon then 0 else -6
+	if not ev then -- an event's own rays are in its sky
+		UITheme.rays(spot, { Color = b.Rays or C.White, Alpha = 0.85, Size = 1.5, Spin = 14, ZIndex = 12 })
+		UITheme.glow(spot, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.15, 1.15), b.Rays or C.White, 0.55, 12)
+	end
+	if ev and ev.Art then
+		local a = TierArt[ev.Art]
+		local pic = Kit.artImage(spot, "Icon", UITheme.image(a[1]) or "", 14)
+		pic.ImageRectOffset, pic.ImageRectSize = Vector2.new(a[2] + 1, a[3] + 1), Vector2.new(a[4] - 2, a[5] - 2)
+		pic.Size = UDim2.fromScale(1.3, 1.3)
+	else
+		UITheme.icon(spot, if ev then ev.Icon else "icon_luck", { Name = "Icon", ZIndex = 14 }).Rotation = if ev then 0 else -6
+	end
 
-	words(card, "Line1", b.Line1, { 0.585, 0.2, 0.6, 0.2 }, CREAM, 16)
-	local name = words(card, "Line2", b.Line2, { 0.585, 0.5, 0.74, 0.34 }, b.Line2Pair or CREAM, 16, 0.12)
-	local odds = words(card, "Line3", b.Line3 or "", { 0.585, 0.81, 0.6, 0.25 }, CREAM, 16)
+	if b.Line1 then
+		words(card, "Line1", b.Line1, { 0.585, 0.2, 0.6, 0.2 }, CREAM, 16)
+	end
+	words(card, "Line2", b.Line2, if b.Line1 then { 0.585, 0.5, 0.74, 0.34 } else { 0.585, 0.38, 0.74, 0.46 }, b.Line2Pair or CREAM, 16, 0.12)
+	local odds = words(card, "Line3", b.Line3 or "", if b.Line1 then { 0.585, 0.81, 0.6, 0.25 } else { 0.585, 0.77, 0.6, 0.27 }, CREAM, 16)
 
 	local tag = nil
 	if b.Tag then
@@ -361,13 +387,11 @@ function LuckBanner.Drop(data)
 	})
 end
 
--- a Major Sky Event begins: the same panel in the event's colour. ev = EventsConfig.Major entry
+-- a Major Sky Event begins: the same panel over the sky it brings. ev = EventsConfig.Major entry
 function LuckBanner.Event(ev, secondsLeft)
 	LuckBanner.Push({
-		Rank = 1e12, Line1 = "SKY EVENT FOR EVERYONE!", Line2 = ev.Name, Line2Pair = WORDS[ev.Id] or CREAM,
+		Rank = 1e12, Event = ev.Id, Line2 = ev.Name, Line2Pair = EVENTS[ev.Id].Pair,
 		Line3 = string.format("+%d%% LUCK  |  x%d PETS", math.floor(ev.LuckAdd * 100 + 0.5), ev.Mult),
-		Face = { UITheme.shade(ev.Color, 0.25), UITheme.shade(ev.Color, -0.3) }, Rays = C.White,
-		Icon = if ev.Id == "Storm" then "icon_overdrive" else "icon_star",
 		Tag = UITheme.fmtClock(secondsLeft or EventsConfig.MajorDurationSeconds) .. " LEFT!", TagPair = { hex("#FFF2A6"), hex("#FFB31F") },
 		Life = 5.5,
 	})

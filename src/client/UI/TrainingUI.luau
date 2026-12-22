@@ -27,6 +27,7 @@ local TweenService = game:GetService("TweenService")
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 
 local TrainingUI = {}
 
@@ -154,7 +155,7 @@ local function layout()
 	-- what stands in the middle of the screen stops short of the tube (never under 0.3: a very narrow window)
 	local midW = math.min(maxW, math.max(0.3, 2 * (gx - 0.5) * mt.W / mt.H - gw - 0.03))
 	-- NEXT bar on the bottom edge with WORKSHOP right of it (board v2-07; the pair centred, clear of FLAP's corner on
-	-- touch), LEAVE right over the bar, the hint over LEAVE
+	-- touch), LEAVE right over the bar (on touch over WORKSHOP, off the trainee's own Workshop and its mat), the hint over it
 	local nh = 0.071 * s
 	local nw = math.min(0.826 * s, maxW)
 	local wh = if mt.Touch then math.max(nh, UITheme.TOUCH_PX / mt.H) else 0.075
@@ -168,11 +169,11 @@ local function layout()
 	el.Workshop.Size = UDim2.fromScale(ww, wh)
 	el.Workshop.Position = UDim2.fromScale(nx + UITheme.ux(mt, nw / 2 + 0.02 + ww / 2), 0.967 + (wh - nh) / 2)
 	local lh = if mt.Touch then math.max(0.07 * k, UITheme.TOUCH_PX / mt.H) else 0.093 -- a full tap on short phones (20:9 drew 43 px)
-	local leaveBottom = 0.967 - nh - 0.016
+	local leaveBottom = 0.967 - (if mt.Touch then (nh + wh) / 2 else nh) - 0.016
 	el.Leave.Size = UDim2.fromScale(if mt.Touch then 2.8 * lh else 0.26, lh)
-	el.Leave.Position = UDim2.fromScale(nx, leaveBottom)
+	el.Leave.Position = UDim2.fromScale(if mt.Touch then el.Workshop.Position.X.Scale else nx, leaveBottom)
 	el.Hint.Size = UDim2.fromScale(math.min(0.9 * s, midW), 0.055 * s)
-	el.Hint.Position = UDim2.fromScale(nx, leaveBottom - lh - 0.02)
+	el.Hint.Position = UDim2.fromScale(nx, if mt.Touch then 0.967 - nh - 0.016 else leaveBottom - lh - 0.02)
 	-- the MEGA GUST! banner: between the counter and the hint
 	el.Burst.Size = UDim2.fromScale(math.min(0.95 * s, midW), 0.19 * s)
 	el.Burst.Position = UDim2.fromScale(0.5, if mt.Touch then 0.455 else 0.36)
@@ -316,6 +317,8 @@ function TrainingUI.Mount(playerGui, cb)
 	el.Upgrade = up
 	up.Visible = false
 	local card = UITheme.panel(up, { Name = "Card", Size = UDim2.fromScale(1, 1), ZIndex = 6, Corner = 0.08, Pattern = false })
+	WindowScene.Mount(card, "Workshop", 0.08) -- the forge this upgrade comes from
+	WindowScene.Veil(card, Color3.fromRGB(20, 10, 24), 0.08, 90, { 0, 0.4, 1, 0.5 })
 	UITheme.header(card, "UPGRADE READY!", "HeaderCyan", 0.28, 0.08)
 	UITheme.closeX(card, { Name = "Close", Size = UDim2.fromScale(0.12, 0.22), Position = UDim2.fromScale(0.955, 0.14), ZIndex = 10, OnActivated = hideCard })
 	local tile = UITheme.frame(card, { Name = "Tile", Size = UDim2.fromScale(0.17, 0.48), Position = UDim2.fromScale(0.105, 0.6), ZIndex = 7 })

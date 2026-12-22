@@ -1,7 +1,7 @@
 """Play captures of the game's words in the title's letters (UI/Sculpt), PC and phone: the HUD, every window, the hub's signs.
 Prints per view how many letters are drawn and what they cost, and the session's script errors. Starts and stops Play itself.
     python tools/studio_lock.py <name> -- python tools/text_shots.py <out folder> [views, e.g. hud,Pets] [pc,phone] [sync filters]"""
-import os, pathlib, re, shutil, subprocess, sys, time
+import json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
 
@@ -38,10 +38,10 @@ for _, d in game.ReplicatedStorage:GetDescendants() do
 end return 'on: ' .. tostring({event})""", "Server")[-40:].strip()
 
 
-def events(dev):  # each sky event arriving, filmed: on PC from a fixed camera towards the pad, on a phone from the player's own
-    for n in os.environ.get("EVENTS", "Solar,Storm,Eclipse").split(","):
-        if dev == "pc":
-            studio.run("local c = workspace.CurrentCamera c.CameraType = Enum.CameraType.Scriptable c.CFrame = CFrame.new(0, 15, -14) * CFrame.Angles(math.rad(7), 0, 0) return 1", "Client")
+def events(dev):  # each sky event arriving, filmed
+    sky = json.loads((pathlib.Path(__file__).resolve().parents[1] / "assets/sky_events/uploads.json").read_text())
+    todo = os.environ.get("EVENTS", "Solar,Storm,Eclipse").split(",")
+    for n in todo:
         studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
         print(dev, "event", world(f"'{n}'"), flush=True)
         time.sleep(11.5)
@@ -50,10 +50,13 @@ def events(dev):  # each sky event arriving, filmed: on PC from a fixed camera t
         if m:
             shutil.copyfile(m.group(1).replace("\\\\", "\\"), clip)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip), "-vf", "fps=2.5,scale=480:-1,tile=5x6", "-frames:v", "1", "-q:v", "3", str(clip.with_suffix(".jpg"))])
-        print(studio.run("return string.format('fps %.0f, left over: %s', 1 / game:GetService('RunService').RenderStepped:Wait(), tostring(workspace:FindFirstChild('EventArrival') ~= nil))", "Client")[-40:].strip())
+        r = studio.run("return string.format('sky %s, fps %.0f, left over: %s, film: %s', game.Lighting:FindFirstChildOfClass('Sky').SkyboxFt, 1 / game:GetService('RunService').RenderStepped:Wait(), tostring(workspace:FindFirstChild('EventArrival') ~= nil), tostring(game:GetService('Players').LocalPlayer:GetAttribute('FilmLog')))", "Client").strip().splitlines()[-1]
+        print(r, flush=True)
+        if sky[f"{n}_Ft.png"]["id"] not in r and todo.count(n) < 3:
+            print(dev, n, "was ended by the server's own message (a surge, a boost): once more", flush=True)
+            todo.append(n)
         world("nil")
         time.sleep(3)
-    studio.run("workspace.CurrentCamera.CameraType = Enum.CameraType.Custom return 1", "Client")
 
 
 def film(dev, window):  # a window for 9 s, its list scrolled to the end half way: what moves in it (view "film:Settings")
@@ -181,8 +184,9 @@ def main():
                 except Exception as e:  # one view that breaks does not cost the others their turn
                     print(dev, v, "FAILED", repr(e)[:300], flush=True)
         log = studio.call("get_console_output", {})
-        bad = [x for x in log.splitlines() if ERR.search(x)]
-        print("console errors:", len(bad), *bad[:8], sep="\n  ")
+        lines = log.splitlines()
+        bad = [i for i, x in enumerate(lines) if ERR.search(x)]
+        print("console errors:", len(bad), *("\n    ".join(lines[max(0, i - 2):i + 5]) for i in bad[:8]), sep="\n  ")  # an error's text stands before its stack
     finally:
         studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1', "Client")
         studio.call("start_stop_play", {"is_start": False})

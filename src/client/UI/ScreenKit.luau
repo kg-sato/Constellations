@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Sculpt = require(Shared.UI:WaitForChild("Sculpt"))
+local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
@@ -1077,6 +1078,9 @@ function Kit.overlay(body, o)
 	UITheme.corner(dim, 0.03)
 	local card = Kit.card(dim, { Name = "Card", Rect = { 0.5, 0.5, o.W or 0.6, o.H or 0.6 }, Tone = "Row", Corner = 0.04, ZIndex = dim.ZIndex + 1 })
 	card.Active = true
+	if o.Scene and WindowScene.Mount(card, o.Scene, 0.04) then -- one of the windows' worlds behind the question
+		WindowScene.Veil(card, C.Black, 0.04, 90, { 0, 0.5, 0.6, 0.55, 1, 0.75 })
+	end
 	if o.Title then
 		UITheme.header(card, o.Title, o.Header or "HeaderBlue", 0.2, 0.04)
 	end
@@ -1098,7 +1102,8 @@ end
 -- deletes; a merge is not a loss)
 function Kit.confirm(body, d, text, yesText, onYes, yesKind)
 	local h = math.max(0.62, math.min(0.9, d.T * 2 + 0.36))
-	local card, close = Kit.overlay(body, { Name = "Confirm", W = 0.62, H = h, TapOutside = true })
+	-- what is deleted goes into the whirlwind; a merge rushes together in the light
+	local card, close = Kit.overlay(body, { Name = "Confirm", W = 0.62, H = h, TapOutside = true, Scene = if (yesKind or "Red") == "Red" then "AutoDelete" else "Wings" })
 	local bh = Kit.tap(d, 0.13, h) * 1.0
 	Kit.text(card, { Name = "Question", Text = text, Rect = { 0.5, (1 - bh - 0.1) / 2 + 0.03, 0.88, 1 - bh - 0.22 } })
 	local by = 1 - 0.06 - bh / 2
@@ -1382,6 +1387,116 @@ function Kit.loop(inst, seconds, props, delay)
 	return tw
 end
 
+----------------------------------------------------------------------------------------------------- the moving face
+-- The Shop's card (Day 22), shared since Settings has it too (owner, 2026-12-21: "do what we did with the shop menus
+-- and add a moving background").
+-- an edge colour: the card's own colour, darker and a little richer (TSR-02: the fill at 55 %). Never black.
+function Kit.deep(c)
+	local h, s, v = c:ToHSV()
+	return Color3.fromHSV(h, math.min(1, s * 1.08 + 0.04), v * 0.52)
+end
+
+-- repaint the dark band of a UITheme.outline (a slab, a candy button) in a deep tone of what it frames
+function Kit.ownEdge(gui, pair)
+	local edge = gui:FindFirstChild("OutlineDark")
+	if not edge then
+		return
+	end
+	edge.Color = C.White
+	local g = edge:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Kit.deep(pair[1]), Kit.deep(pair[2]))
+	g.Parent = edge
+end
+
+function Kit.artImage(parent, name, id, z)
+	local im = Instance.new("ImageLabel")
+	im.Name = name
+	im.AnchorPoint = CENTER
+	im.BackgroundTransparency = 1
+	im.Image = id
+	im.Position = UDim2.fromScale(0.5, 0.5)
+	im.Size = UDim2.fromScale(1, 1)
+	im.ZIndex = z
+	im.Parent = parent
+	return im
+end
+
+-- the moving art sits in a CanvasGroup with the card's corner: ClipsDescendants cuts square and ignores UICorner
+function Kit.artLayer(f, corner)
+	local art = Instance.new("CanvasGroup")
+	art.Name = "Art"
+	art.AnchorPoint = CENTER
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(1, 1)
+	art.BackgroundTransparency = 1
+	art.ZIndex = f.ZIndex
+	UITheme.corner(art, corner)
+	art.Parent = f
+	return art
+end
+
+-- an endless one-way tween, for a picture that repeats: `props` is one repeat on; none under Reduced Motion
+function Kit.slide(inst, seconds, props)
+	if UITheme.Motion and UITheme.Motion.reduced then
+		return
+	end
+	local tw = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), props)
+	tw:Play()
+	inst.Destroying:Connect(function()
+		tw:Cancel()
+	end)
+end
+
+-- TSR's faint tile over every card, in our theme: white feathers that drift across it. One tile is t px; the label is a
+-- tile bigger than the card on every side and one looping tween moves it by exactly one tile, so the loop has no seam.
+function Kit.featherTile(art, wpx, hpx, t, pic) -- pic: another picture in place of the feather
+	local id = UITheme.asset(pic or "vfx_feather")
+	if not id then
+		return
+	end
+	t = t or math.max(24, math.min(wpx, hpx) * 0.26)
+	local im = Kit.artImage(art, "Pattern", id, art.ZIndex)
+	im.ImageTransparency = 0.86
+	im.ScaleType = Enum.ScaleType.Tile
+	im.Size = UDim2.fromScale(1 + 2 * t / wpx, 1 + 2 * t / hpx)
+	im.TileSize = UDim2.fromScale(t / (wpx + 2 * t), t / (hpx + 2 * t))
+	Kit.slide(im, 10, { Position = UDim2.fromScale(0.5 + t / wpx, 0.5 - t / hpx) })
+end
+
+-- a loose feather on a card's art: it hangs in the air, sinking and turning a little, there and back
+function Kit.looseFeather(art, x, y, size, rot, i)
+	local id = UITheme.asset("vfx_feather")
+	if not id then
+		return
+	end
+	local im = Kit.artImage(art, "Feather", id, art.ZIndex + 1)
+	im.ImageTransparency = 0.4
+	im.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	im.Size = UDim2.fromScale(size, size)
+	im.Position = UDim2.fromScale(x, y)
+	im.Rotation = rot
+	Kit.loop(im, 2.3 + i * 0.6, { Position = UDim2.fromScale(x + 0.012, y + 0.06), Rotation = rot + 24 }, i * 0.5)
+end
+
+-- A TSR card in our theme. wpx, hpx = the card in px; rays = { x, y, size }: where its picture is (the sunburst turns
+-- there) and the sunburst's size in card heights, nil for none; loose = { { x, y, size, turn } } feathers; corner (0.085);
+-- tile = the feather pattern's px. Returns the card and its art layer.
+function Kit.face(parent, rect, pair, wpx, hpx, rays, loose, corner, tile)
+	corner = corner or 0.085
+	local f = Kit.slab(parent, { Name = "Face", Rect = rect, Pair = pair, Corner = corner, ZIndex = parent.ZIndex + 1 })
+	Kit.ownEdge(f, pair)
+	local art = Kit.artLayer(f, corner)
+	Kit.featherTile(art, wpx, hpx, tile)
+	if rays then
+		UITheme.rays(art, { Alpha = 0.3, Size = rays[3], Position = UDim2.fromScale(rays[1], rays[2]), Spin = 38, ZIndex = art.ZIndex })
+	end
+	for i, l in loose or {} do
+		Kit.looseFeather(art, l[1], l[2], l[3], l[4], i)
+	end
+	return f, art
+end
+
 -- a claim's burst, on theme: n feathers puff out of `at` (a UDim2 on layer), turn and drift down as they fade. layer
 -- must not clip. None under Reduced Motion.
 function Kit.feathers(layer, at, color, n, z)
@@ -1575,7 +1690,7 @@ local function haloDrive(dt)
 end
 
 -- Kit.halo(parent, style, o): style = a rarity (below Legendary: no halo) or a table like Kit.HALO's (Power, Color,
--- Accent, Feather, Twin, Nebula, Rainbow, Dark, NoRays, Turn, Bloom). o: Name, Position (UDim2, the middle), Size (1, in the
+-- Accent, Feather, Twin, Nebula, Rainbow, Dark, NoRays, NoRings, Turn, Bloom). o: Name, Position (UDim2, the middle), Size (1, in the
 -- parent's height, or width with By = "X"), By, ZIndex, Light (0 .. 1: paler colours and a stronger light, for a fill of
 -- the halo's own hue, where a gold halo on a gold tile vanished), Ring (0.74: the ring's size in the halo, larger round a
 -- big pet). Returns h: h.Set(style) swaps it (returns whether it
@@ -1641,9 +1756,11 @@ function Kit.halo(parent, style, o)
 			end
 		end
 		L.ringA = math.min(0.92, 0.5 + 0.04 * p + 0.25 * light)
-		L.ring = img("Ring", "vfx_ring", 4, ringK, col:Lerp(C.White, 0.35), L.ringA)
+		if not s.NoRings then
+			L.ring = img("Ring", "vfx_ring", 4, ringK, col:Lerp(C.White, 0.35), L.ringA)
+		end
 		L.ripA, L.ripP, L.ripples, L.feathers = math.min(0.85, 0.5 + 0.04 * p), 2.8 - 0.1 * p, {}, {}
-		for i = 1, (if s.Dark then 3 else 1 + (p + 1) // 4) do
+		for i = 1, (if s.NoRings then 0 elseif s.Dark then 3 else 1 + (p + 1) // 4) do
 			table.insert(L.ripples, img("Ripple" .. i, "vfx_ring_hd", 4, 0.5, acc, 0))
 		end
 		if not s.Dark then
@@ -1841,6 +1958,10 @@ function Kit.card3D(parent, o)
 	c.Grad = Instance.new("UIGradient")
 	c.Grad.Rotation = 90
 	c.Grad.Parent = c.Fill
+	if o.Art and not win then -- a face is never one still colour: small pictures of what the card is about drift over it
+		local short = 100 * math.min(fw, fh)
+		Kit.featherTile(Kit.artLayer(c.Fill, 0.05), 100 * fw, 100 * fh, 0.3 * short, o.Art)
+	end
 	-- the bevel: the light line bright along the whole top and left edges, fading down the right and along the foot
 	local bevel = faceLight:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
 	bevel.Rotation = 45
