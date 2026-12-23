@@ -6,34 +6,49 @@
 -- (FlightClient asks for a new player's intro flight on it), holds behind the block clouds of UI/CloudCover until that
 -- flight is in the air (IntroPending / ActiveState), and they tear open onto the game. Never blocks: SKIP shows after
 -- SKIP_AFTER seconds and every wait gives up at HARD_TIMEOUT.
--- The look is review board v7 (qa/canvas/8-loading-screen/v7-3d-flight, owner 2026-12-21): a lit sky picture, clouds
--- drifting past in depth, the sculpted name with its wings (logo v6; "Keep the title screen text there": it stays up to
--- the end), one glossy bar with the percent, and the player's own avatar flying the climb in 3D: a copy of their real
--- character with its real wings in the flight pose, in a ViewportFrame, coming in from far off, weaving nearer and
--- farther, banking into its turns. At 100% it levels out, turns to the camera and flies into it: a white flash, and behind
--- it the wall of clouds he has flown into. Pictures: tools/loading_art.py (ids below).
+-- The look (owner, 2026-12-23: "rework the loading screen and add some tips on the bottom", "I really liked that look of the
+-- clouds, for other parts pf the game"): the world of the cloud cover with a golden sun behind it (tools/art/loading_scene.py),
+-- two seas of block cloud drifting by and big heaps rolling past along the screen's edges; the sculpted name with its wings
+-- ("Keep the title screen text there": it stays up to the end); the launch bar's tube with the percent, and a tip under it;
+-- and the player's own avatar flying the climb in 3D (owner, 2026-12-21): a copy of their real character with its real wings
+-- in the flight pose, coming in from far off, weaving nearer and farther, banking into its turns. At 100% it levels out, turns
+-- to the camera and flies into it, and as it fills the lens the clouds rush in from the sides and shut over the screen.
+-- The sky's colours and the name stand from the first frame on; every picture fades in when it arrives and nothing waits
+-- for one. Reduced Motion: no heaps, no rush, the tips only fade. Slow devices: no heaps, no edge round the avatar.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
--- screen's waits, LoadingReady or its way out. Scale-only layout, phone and PC.
+-- screen's waits, LoadingReady or its way out. Laid out in shares of the screen, phone and PC.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local HARD_TIMEOUT = 30 -- s: the loading waits give up by then, whatever is still missing
 local SKIP_AFTER = 8 -- s before SKIP shows
 local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
-local INTRO_HOLD = 8 -- s to wait under the white for a new player's intro flight to take off
+local INTRO_HOLD = 8 -- s to wait behind the clouds for a new player's intro flight to take off
 local WINGS_WAIT = 6 -- s after the character to wait for its wings before the flyer is copied without them
-local FADE = 0.3 -- s the white flash takes to thin out
+local SHUT, MEET = 0.55, 0.26 -- s the clouds take to shut (CloudCover's own time), and s until they meet in the middle
+local TIP_TIME, TIP_SLIDE = 4, 0.3 -- s a tip stands, and s it slides in or out
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(14, 28, 96)
-local ASSETS: { [string]: string } = { -- tools/loading_art.py, uploaded with tools/ui_upload.py (also in UIAssetIds)
-	sky = "rbxassetid://75521455679890", bankF = "rbxassetid://125754120011690", smallF = "rbxassetid://114920802389446",
-	midF = "rbxassetid://121690547014789", mid = "rbxassetid://111607689496650", big = "rbxassetid://86241435092926",
-	near = "rbxassetid://73243432103304", text = "rbxassetid://138824839099041", wing = "rbxassetid://129272094595907",
-	stripes = "rbxassetid://71818470205125", digits = "rbxassetid://117066528869550",
+local EDGE = Color3.fromRGB(42, 12, 102) -- UITheme.Look.Edge: the outline of the launch bar and of our buttons
+-- in the order they matter: they are asked for in this order (all of them are in UIAssetIds too)
+local ASSETS: { { string } } = {
+	{ "text", "rbxassetid://138824839099041" }, { "wing", "rbxassetid://129272094595907" }, { "sky", "rbxassetid://74008773672351" },
+	{ "digits", "rbxassetid://117066528869550" }, { "far", "rbxassetid://122467175237302" }, { "sea", "rbxassetid://88108581395279" },
+	{ "heaps", "rbxassetid://120566574958004" }, { "glow", "rbxassetid://112909023624205" }, { "rays", "rbxassetid://125576184350817" },
+}
+-- one at a time under the bar, each true of the game as it is (src/shared/Config); at most 44 letters, or they are not sculpted
+local TIPS = {
+	"Golden rings fill up your dash!", "Better wings fly faster and farther!", "Your stamina bar shows how far you can fly!",
+	"Press Launch on green for a perfect start!", "The farther you fly, the rarer the pets!", "Every landing lets you save a new pet!",
+	"Bigger pets earn more money!", "Golden and Rainbow pets earn way more!", "Merge 3 matching pets into a bigger one!",
+	"Pets in your pen earn money all the time!", "You earn money even while you are away!", "Grow the Sky Tree to earn more money!",
+	"Train your wings to fly even farther!", "Play longer to open more free gifts!", "Day 7 of the daily reward is a pet!",
+	"Sky events can make pets extra special!", "Each new pet in the Index earns you more!", "Equip a pet and it flies with you!",
 }
 -- the percent in the name's letters: load_digits (tools/art/title_font.py loading), every cell CELL px high. Character ->
 -- { x, width, step to the next in cell heights }; PEN = from the pen back to a cell's left edge. The word Skip is below them
@@ -42,23 +57,30 @@ local DIGITS: { [string]: { number } } = {
 	["0"] = { 0, 88, 0.4505 }, ["1"] = { 88, 68, 0.3016 }, ["2"] = { 156, 88, 0.4513 }, ["3"] = { 244, 88, 0.4505 }, ["4"] = { 332, 87, 0.4387 }, ["5"] = { 419, 80, 0.3927 },
 	["6"] = { 499, 83, 0.4150 }, ["7"] = { 582, 83, 0.4157 }, ["8"] = { 665, 86, 0.4313 }, ["9"] = { 751, 83, 0.4150 }, ["%"] = { 834, 112, 0.6210 },
 }
-local SHAPE: { [string]: number } = { bankF = 145 / 1024, smallF = 93 / 424, midF = 139 / 524, mid = 233 / 900, big = 328 / 1024, near = 257 / 716 } -- height / width
--- clouds: { picture, place, foot, width, speed } in screen heights. All slide down and to the left, because the player
--- climbs to the right: far ones slow, near ones quick
-local FAR = { { "bankF", 0, 0.80, 1.5, 0.010 }, { "bankF", 1.25, 0.83, 1.6, 0.010 }, { "smallF", 0.2, 0.56, 0.26, 0.016 }, { "smallF", 1.5, 0.62, 0.30, 0.016 }, { "midF", 0.95, 0.66, 0.34, 0.018 } }
-local MID = { { "mid", 0.1, 0.97, 0.62, 0.045 }, { "big", 0.85, 1.03, 0.74, 0.05 }, { "mid", 1.75, 0.98, 0.6, 0.045 } }
-local FRONT = { { "big", -0.2, 1.20, 1.0, 0.11 }, { "big", 1.15, 1.23, 1.1, 0.11 } }
-local RUSH = { { "near", 0.3, 1.16, 1.3, 0.55 }, { "near", 1.9, 1.18, 1.5, 0.62 } } -- only along the bottom edge
+-- the world, in screen heights. It slides to the left, because he flies to the right: far things hardly, near ones quickly.
+-- The seas: { picture, width, foot, height / width, speed }; four of a kind stand side by side, for the pictures wrap
+local SEAS = { { "far", 1.25, 0.885, 256 / 1024, 0.01 }, { "sea", 1.5, 1.13, 352 / 1024, 0.035 } }
+-- the near heaps go through a bowl: down the right edge, under the screen's foot and up the left one, so that he, the bar and
+-- the tips stay free: { which of the two, place, middle, width, speed }
+local HEAPS = { { 2, 0.2, 1.20, 0.91, 0.17 }, { 1, 1.3, 1.23, 0.82, 0.18 }, { 2, 2.35, 1.20, 0.95, 0.17 }, { 1, 3.4, 1.23, 0.87, 0.18 } }
+local BOWL, ROLL = 0.42, 13 -- how much higher they are at the edges, and degrees they lean there
+-- the bar is the launch bar's tube (UI/LaunchUI) laid on its side: the same run of colours, lines, light and marker
+local RUN = {
+	{ 0, Color3.fromRGB(255, 84, 92) }, { 0.16, Color3.fromRGB(255, 104, 78) }, { 0.36, Color3.fromRGB(255, 158, 48) }, { 0.56, Color3.fromRGB(255, 212, 48) },
+	{ 0.72, Color3.fromRGB(190, 240, 58) }, { 0.86, Color3.fromRGB(74, 232, 96) }, { 1, Color3.fromRGB(40, 222, 110) },
+}
+local BAR_Y, BAR_H, TIP_Y = 0.836, 0.056, 0.912 -- the bar's middle and height, the tip's middle: above a phone's home bar
 -- the logo: pieces placed in the 1920-wide render they were cut from (x from its centre), LOGO_Z screen heights a pixel
 local LOGO_Z = 0.69 / 1080
 local LOGO_TEXT = { -651, 239, 1302, 609 }
 local LOGO_WING = { 312, 139, 514, 694 }
-local LOGO_MY, LOGO_SX, LOGO_SY = 490, 330, 60 -- the render's middle row; each wing turns about (SX, SY) from the middle
+local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.256, 490, 330, 60 -- its middle on the screen; the render's middle row; each wing turns about (SX, SY) from the middle
 -- the flight, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
--- (A/2 + x/d, HY - y/d), so the camera's field of view is 2 atan(HY)
-local HY, DREF, RUSH_T, FIG_K = 0.5, 1.75, 1.7, 0.30
-local FOV = math.deg(2 * math.atan(HY))
+-- (A/2 + x/d, HY - y/d), as if the page were a window
+local HY, DREF, RUSH_T, FIG_K = 0.5, 1.75, 1.7, 0.29
 local LEAN = CFrame.Angles(math.rad(-35), 0, 0) -- the game's flight lean (55 degrees off the corridor, which climbs 20)
+local SUN = -Vector3.new(0.6, 0.7, 0.55).Unit -- his light comes from the clouds' side: the right, above, a little in front
+local FACE = -Vector3.new(0.25, 0.4, 1).Unit -- and comes round to his face as he flies at the camera, or that would be grey
 local function V(x: number, y: number?, z: number?): Vector3
 	return Vector3.new(x, y or 0, z or 0)
 end
@@ -80,7 +102,6 @@ local CORNERS = { Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1
 
 type Link = { part: number, from: number, mode: number, a: CFrame, b: CFrame, q: CFrame, qi: CFrame, kind: string?, side: number, layer: string, outer: boolean, spin: number?, wing: boolean }
 type Rig = { world: WorldModel, parts: { BasePart }, cfs: { CFrame }, links: { Link } }
-type Cloud = { label: any, place: number, foot: number, w: number, speed: number, slope: number, shape: number }
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -120,42 +141,55 @@ local gui = make("ScreenGui", {
 local root = make("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, Active = true }, gui)
 -- until the sky picture arrives: its own colours as a gradient
 make("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 88, 226)), ColorSequenceKeypoint.new(0.3, Color3.fromRGB(38, 138, 250)),
-	ColorSequenceKeypoint.new(0.62, Color3.fromRGB(112, 200, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(226, 246, 255)),
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 50, 188)), ColorSequenceKeypoint.new(0.24, Color3.fromRGB(12, 84, 230)),
+	ColorSequenceKeypoint.new(0.46, Color3.fromRGB(32, 130, 255)), ColorSequenceKeypoint.new(0.71, Color3.fromRGB(150, 214, 255)),
+	ColorSequenceKeypoint.new(0.84, Color3.fromRGB(74, 142, 246)), ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 76, 204)),
 }) }, root)
-local function image(name: string, z: number, parent: Instance?): any
-	return make("ImageLabel", { Name = name, BackgroundTransparency = 1, BorderSizePixel = 0, Image = ASSETS[name] or "", ImageTransparency = 1, ZIndex = z, Size = UDim2.fromScale(0, 0) }, parent or root)
+local ids: { [string]: string } = {}
+for _, a in ASSETS do
+	ids[a[1]] = a[2]
 end
-local pics: { any } = {} -- every picture, to fade in once they are here
+local here: { [string]: number } = {} -- when each picture arrived
+local pics: { { im: any, name: string, alpha: number, near: boolean } } = {} -- they fade in to alpha as they arrive
+local function image(name: string, z: number, parent: Instance?, alpha: number?, near: boolean?): any
+	local im = make("ImageLabel", { Name = name, BackgroundTransparency = 1, BorderSizePixel = 0, Image = ids[name], ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = z, Size = UDim2.fromScale(0, 0) }, parent or root)
+	table.insert(pics, { im = im, name = name, alpha = alpha or 1, near = near == true })
+	return im
+end
 local sky = image("sky", 1)
-sky.Size, sky.ScaleType = UDim2.fromScale(1, 1), Enum.ScaleType.Crop
-table.insert(pics, sky)
-local clouds: { Cloud } = {}
-local function layer(list: { { any } }, z: number, slope: number)
-	for _, c in list do
-		local label = image(c[1], z)
-		table.insert(pics, label)
-		table.insert(clouds, { label = label, place = c[2], foot = c[3], w = c[4], speed = c[5], slope = slope, shape = SHAPE[c[1]] })
+sky.Position, sky.Size, sky.ScaleType = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), Enum.ScaleType.Crop
+-- the sun's light: rays that turn behind the clouds, a glow on the horizon, the sun itself and a thin veil over the seas
+local rays, halo, sun, veil = image("rays", 2, nil, 0.45), image("glow", 2, nil, 0.7), image("glow", 2, nil, 0.95), image("glow", 5, nil, 0.34)
+rays.ImageColor3, halo.ImageColor3 = Color3.fromRGB(255, 230, 168), Color3.fromRGB(255, 204, 104)
+sun.ImageColor3, veil.ImageColor3 = Color3.fromRGB(255, 246, 214), Color3.fromRGB(255, 236, 206)
+local seas: { { any } } = {}
+for i, s in SEAS do
+	seas[i] = {}
+	for k = 1, 4 do
+		seas[i][k] = image(s[1] :: string, 2 + i)
 	end
 end
-layer(FAR, 2, 0.02)
--- haze over the far clouds, so the near ones stand in front of air
-local haze = make("Frame", { Name = "Haze", Position = UDim2.fromScale(0, 0.6), Size = UDim2.fromScale(1, 0.4), BackgroundColor3 = Color3.fromRGB(222, 243, 255), BorderSizePixel = 0, ZIndex = 3 }, root)
-make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.62, 0.08), NumberSequenceKeypoint.new(1, 0) }) }, haze)
-layer(MID, 4, 0.05)
--- the flyer: one ViewportFrame for the avatar, four behind it tinted ink and shifted a little, for its dark edge
-local FLY_Z, FLY_TOP = 5, 40
+local heaps: { any } = {}
+for i, h in HEAPS do
+	local im = image("heaps", 9, nil, 1, true)
+	im.ImageRectOffset, im.ImageRectSize = Vector2.new((h[1] - 1) * 512, 0), Vector2.new(512, 512)
+	heaps[i] = im
+end
+-- the flyer: a ViewportFrame for the avatar; a second one over it, half a pixel aside and half clear, which takes the steps off
+-- its edges; and four behind it tinted ink and shifted a little, for its dark edge. They cover him and not the page: in a
+-- viewport as wide as the page the engine drew him in double pixels (2026-12-23)
+local FLY_Z, FLY_TOP = 6, 40
 local views: { any } = {}
-for i = 1, 5 do
+for i = 1, 6 do
 	views[i] = make("ViewportFrame", {
-		Name = if i == 5 then "Flyer" else "FlyerEdge", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
-		Ambient = Color3.fromRGB(238, 240, 250), LightColor = Color3.fromRGB(255, 248, 232), ZIndex = FLY_Z,
-		ImageColor3 = if i == 5 then WHITE else INK, Visible = false,
+		Name = if i < 5 then "FlyerEdge" elseif i == 5 then "Flyer" else "FlyerSoft", BackgroundTransparency = 1, BorderSizePixel = 0,
+		Ambient = Color3.fromRGB(164, 184, 238), LightColor = Color3.fromRGB(255, 232, 186), LightDirection = SUN, ZIndex = FLY_Z,
+		ImageColor3 = if i < 5 then INK else WHITE, ImageTransparency = if i == 6 then 0.5 else 0, Visible = false,
 	}, root)
 end
-local cam = make("Camera", { FieldOfView = FOV, CFrame = CFrame.new() }, views[5])
-for _, v in views do
-	v.CurrentCamera = cam
+local cam, softCam = make("Camera", {}, views[5]), make("Camera", {}, views[6])
+for i, v in views do
+	v.CurrentCamera = if i == 6 then softCam else cam
 end
 -- the logo: the wings behind (the left one is the picture mirrored), the name in front
 local logo = make("Frame", { Name = "Logo", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10 }, root)
@@ -163,38 +197,76 @@ local wings: { { pivot: any, img: any, m: number } } = {}
 for _, m in { 1, -1 } do
 	local pivot = make("Frame", { Name = "WingPivot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 10 }, logo)
 	local img = image("wing", 10, pivot)
+	img.AnchorPoint = Vector2.zero
 	if m < 0 then -- a negative rect width mirrors the picture
 		img.ImageRectOffset, img.ImageRectSize = Vector2.new(514, 0), Vector2.new(-514, 694)
 	end
 	table.insert(wings, { pivot = pivot, img = img, m = m })
 end
 local title = image("text", 11, logo)
-layer(FRONT, 12, 0.07)
-layer(RUSH, 13, 0.05)
--- the bar: a white rim with a soft shadow, an ink ring, a dark blue well and the gold fill, with the percent on it
-local bar = make("Frame", { Name = "Bar", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20 }, root)
-local function pill(name: string, color: Color3, z: number, parent: Instance?): any
-	local f = make("Frame", { Name = name, BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z }, parent or bar)
-	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
+title.AnchorPoint = Vector2.zero
+-- until the name's picture is here, which a slow phone may wait seconds for: its words in a font every device has, made like the
+-- sculpted ones (the ink round them, their side, their face) and in their places and sizes, so the name only turns sculpted where
+-- it stands. A label writes 100 pixels high at most: a UIScale takes them there
+local standIn: { any } = {}
+for _, w in {
+	{ "FLY & SAVE", 1.72, -0.064, Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 208, 255), Color3.fromRGB(26, 78, 196) },
+	{ "PETS!", 2.75, 0.106, Color3.fromRGB(255, 224, 74), Color3.fromRGB(255, 142, 50), Color3.fromRGB(196, 74, 18) },
+} do
+	for layer = 1, 3 do
+		local l = make("TextLabel", {
+			Name = "Words", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(640, 100), Font = Enum.Font.FredokaOne,
+			Text = w[1], TextSize = 100, TextColor3 = if layer == 3 then WHITE else w[6], Visible = false, ZIndex = 10,
+		}, logo)
+		if layer == 3 then
+			make("UIGradient", { Rotation = 90, Color = ColorSequence.new(w[4] :: Color3, w[5] :: Color3) }, l)
+		end
+		table.insert(standIn, {
+			label = l, scale = make("UIScale", {}, l), size = w[2], y = (w[3] :: number) + (if layer == 2 then 0.013 else 0),
+			stroke = if layer < 3 then make("UIStroke", { Color = INK, LineJoinMode = Enum.LineJoinMode.Round }, l) else nil,
+		})
+	end
+end
+-- the bar: the launch bar's tube on its side. Everything in it is placed in shares of the tube
+local bar = make("Frame", { Name = "Bar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 20 }, root)
+local function piece(name: string, z: number, color: Color3, alpha: number, round: number?): any
+	local f = make("Frame", { Name = name, BackgroundColor3 = color, BackgroundTransparency = 1 - alpha, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = z }, bar)
+	if round then
+		make("UICorner", { CornerRadius = UDim.new(round, 0) }, f)
+	end
 	return f
 end
-local barShadow = pill("Shadow", Color3.fromRGB(10, 40, 130), 20)
-barShadow.BackgroundTransparency = 0.65
-local rim = pill("Rim", WHITE, 21)
-local ring = pill("Ring", INK, 22)
-local well = pill("Well", WHITE, 23)
-make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(20, 42, 126), Color3.fromRGB(43, 86, 200)) }, well)
-local fill = make("CanvasGroup", { Name = "Fill", BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 24 }, bar) -- clips the stripes to the pill
-make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
-local gold = make("Frame", { Name = "Gold", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 24 }, fill)
-make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 233, 90)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 194, 31)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 138, 18)) }) }, gold)
-local stripes = make("ImageLabel", { Name = "Stripes", BackgroundTransparency = 1, Image = ASSETS.stripes, ImageTransparency = 0.8, ScaleType = Enum.ScaleType.Tile, ZIndex = 25 }, fill)
-local gloss = pill("Gloss", WHITE, 26, fill)
-gloss.BackgroundTransparency = 0.45
-local percent = make("Frame", { Name = "Percent", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 27 }, bar) -- a square, one cell high
+local function outline(f: any, color: Color3, where: Enum.BorderStrokePosition): any
+	return make("UIStroke", { Color = color, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, BorderStrokePosition = where }, f)
+end
+local tube = piece("Tube", 21, WHITE, 1, 0.27)
+make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(36, 16, 98), Color3.fromRGB(68, 36, 168)) }, tube)
+make("UIShadow", { Color = EDGE, Transparency = 0.53 }, tube)
+local tubeEdge = outline(tube, EDGE, Enum.BorderStrokePosition.Outer)
+local fill = piece("Fill", 22, WHITE, 1, 0.27)
+local fillRun = make("UIGradient", {}, fill)
+local under = piece("Under", 23, Color3.fromRGB(60, 10, 60), 1, 0.27) -- its shaded side
+make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(0.78, 0.89), NumberSequenceKeypoint.new(1, 0.72) }) }, under)
+local lines: { any } = {}
+for i = 1, 4 do
+	lines[i] = { light = piece("LineLight", 24, WHITE, 0.35), dark = piece("Line", 24, EDGE, 0.92) }
+end
+local streak = piece("Streak", 25, WHITE, 0.47, 0.5)
+local rim = piece("Rim", 26, WHITE, 0, 0.26)
+local rimLine = outline(rim, WHITE, Enum.BorderStrokePosition.Inner)
+rimLine.Transparency = 0.49
+local beam = piece("Beam", 26, WHITE, 0.55, 0.27) -- the marker lights the tube about it, in the tube's own shape
+local beamRun = make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.44, 1), NumberSequenceKeypoint.new(0.49, 0.45), NumberSequenceKeypoint.new(0.51, 0.45), NumberSequenceKeypoint.new(0.56, 1), NumberSequenceKeypoint.new(1, 1) }) }, beam)
+local marker = piece("Marker", 27, WHITE, 1, 0.5) -- all of it stays inside the tube's border, as the launch bar's does
+local markerRun = make("UIGradient", { Rotation = 90 }, marker)
+local markerEdge = outline(marker, EDGE, Enum.BorderStrokePosition.Outer)
+local shine = make("Frame", { Name = "Shine", BackgroundColor3 = WHITE, BackgroundTransparency = 0.41, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.32), Size = UDim2.fromScale(0.3, 0.4), ZIndex = 28 }, marker)
+make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, shine)
+local percent = make("Frame", { Name = "Percent", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 29 }, bar) -- a square, one cell high
 local letters = {}
 for i = 1, 4 do
-	letters[i] = make("ImageLabel", { Name = "Letter", BackgroundTransparency = 1, Image = ASSETS.digits, Visible = false, ZIndex = 27 }, percent)
+	letters[i] = image("digits", 29, percent)
+	letters[i].AnchorPoint, letters[i].Visible = Vector2.zero, false
 end
 local written = -1
 local function writePercent(n: number)
@@ -217,45 +289,34 @@ local function writePercent(n: number)
 	end
 end
 local skip = make("TextButton", {
-	Name = "Skip", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.14, 0.06), Text = "",
+	Name = "Skip", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Text = "",
 	BackgroundColor3 = INK, BackgroundTransparency = 0.2, AutoButtonColor = true, Visible = false, ZIndex = 45,
 }, root)
 make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, skip)
-make("UIAspectRatioConstraint", { AspectRatio = 3 }, skip)
+-- on a phone the button is small, or it would lie over the name: this one, unseen, is big enough for a thumb
+local thumb = make("TextButton", { Name = "Thumb", BackgroundTransparency = 1, Text = "", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false, ZIndex = 47 }, skip)
 make("ImageLabel", {
-	Name = "Word", BackgroundTransparency = 1, Image = ASSETS.digits, ImageRectOffset = Vector2.new(0, CELL), ImageRectSize = Vector2.new(228, CELL),
+	Name = "Word", BackgroundTransparency = 1, Image = ids.digits, ImageRectOffset = Vector2.new(0, CELL), ImageRectSize = Vector2.new(228, CELL),
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(228 / CELL * 0.86 / 3, 0.86), ZIndex = 46,
 }, skip)
--- the way out: a white sheet over everything (see-through until the end)
-local cover = make("Frame", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50 }, gui)
+-- one tip at a time under the bar; its words come with the game's own letters, so they start once the place is here
+local tipBox = make("Frame", { Name = "Tips", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 20 }, root)
+-- the way out without the clouds, if their module is missing: a sheet of sky over everything (see-through until then)
+local cover = make("Frame", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(118, 186, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50 }, gui)
 
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
--- the pictures fade in once they are here (at most 3 s); the name's entrance starts then
-local artAt: number? = nil
-task.spawn(function()
-	local ids = {}
-	for _, id in ASSETS do
-		local im = Instance.new("ImageLabel") -- asked with a label: an id alone answers Failure
-		im.Image = id
-		table.insert(ids, im)
-	end
-	local done = false
-	task.delay(3, function()
-		done = true
-	end)
+for _, a in ASSETS do
 	task.spawn(function()
+		local im = Instance.new("ImageLabel") -- asked with a label: an id alone answers Failure
+		im.Image = a[2]
 		pcall(function()
-			ContentProvider:PreloadAsync(ids)
+			ContentProvider:PreloadAsync({ im })
 		end)
-		done = true
+		here[a[1]] = os.clock()
 	end)
-	while not done do
-		task.wait(0.05)
-	end
-	artAt = os.clock()
-end)
+end
 
 ---------------------------------------------------------------------------------------------------------- the flyer
 -- a copy of the character to pose by hand: every part anchored and placed each frame from the joints it had, walked out
@@ -400,7 +461,8 @@ local function turnOf(l: Link, now: number): CFrame
 	return CFrame.identity
 end
 
-local function place(rig: Rig, rootCF: CFrame, now: number)
+-- where every part of the copy is this frame; the copies are alike, so one is reckoned out and all are moved by it
+local function pose(rig: Rig, rootCF: CFrame, now: number)
 	local cfs = rig.cfs
 	cfs[1] = rootCF
 	for _, l in rig.links do
@@ -413,16 +475,16 @@ local function place(rig: Rig, rootCF: CFrame, now: number)
 			cfs[l.part] = base * l.a * turnOf(l, now):Inverse() * l.b
 		end
 	end
-	rig.world:BulkMoveTo(rig.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
--- the five copies, the posed body's centre (root space) and its height in studs, which sets its size on screen
+-- the six copies, the posed body's centre (root space), its height in studs, which sets its size on screen, and how far a wing
+-- tip gets from the centre
 local rigs: { Rig } = {}
-local centre, fig = Vector3.zero, 6
+local centre, fig, reach = Vector3.zero, 6, 6
 local flyAt: number? = nil -- when the flyer started coming in
 local function buildFlyer(char: Model)
 	local made: { Rig } = {}
-	for i = 1, 5 do
+	for i = 1, 6 do
 		local rig = rigOf(copyOf(char), make("WorldModel", {}, views[i]))
 		if not rig then
 			return
@@ -430,22 +492,34 @@ local function buildFlyer(char: Model)
 		made[i] = rig
 	end
 	local r = made[5]
-	place(r, CFrame.identity, 0)
-	local lo, hi = Vector3.one * 1e9, -Vector3.one * 1e9
-	local ylo, yhi = 1e9, -1e9
-	for i, p in r.parts do
-		if p.Transparency < 0.95 then
-			local cf, h = r.cfs[i], p.Size / 2
-			for _, k in CORNERS do
-				local w = cf * (h * k)
-				lo, hi = lo:Min(w), hi:Max(w)
-				local y = (LEAN * w).Y -- its height as the board measured it: from the side, in the flight lean
-				ylo, yhi = math.min(ylo, y), math.max(yhi, y)
+	local function corners(fn: (Vector3) -> ())
+		pose(r, CFrame.identity, 0)
+		for i, p in r.parts do
+			if p.Transparency < 0.95 then
+				for _, k in CORNERS do
+					fn(r.cfs[i] * (p.Size / 2 * k))
+				end
 			end
 		end
 	end
+	local lo, hi = Vector3.one * 1e9, -Vector3.one * 1e9
+	local ylo, yhi = 1e9, -1e9
+	corners(function(w: Vector3)
+		lo, hi = lo:Min(w), hi:Max(w)
+		local y = (LEAN * w).Y -- its height as the board measured it: from the side, in the flight lean
+		ylo, yhi = math.min(ylo, y), math.max(yhi, y)
+	end)
 	centre = (lo + hi) / 2
 	fig = math.clamp(yhi - ylo, 4, 14)
+	reach = 0
+	for _, at in { 0, 0.2, 0.38, 0.7 } do -- the wings up, halfway, down and coming up again
+		beats = at
+		corners(function(w: Vector3)
+			reach = math.max(reach, (w - centre).Magnitude)
+		end)
+	end
+	beats = 0
+	reach += 2 * BOB
 	rigs = made
 	flyAt = os.clock()
 end
@@ -461,9 +535,9 @@ local function bez(a: number, b: number, c: number, d: number, u: number): numbe
 end
 -- the climb at progress u: from the lower left, under the name, up past it on the right; nearer and farther as he goes
 local function climb(u: number, e: number, wob: number): Vector3
-	local sx = A * bez(0.03, 0.45, 0.95, 0.87, u)
-	local sy = bez(0.72, 0.74, 0.80, 0.31, u) + 0.012 * wob
-	local d = DREF + 0.45 * math.sin(6.283 * 1.3 * u + 0.3) + 6 * (1 - e) * (1 - e) -- he comes in from far off
+	local sx = A * bez(0.06, 0.45, 0.95, 0.87, u)
+	local sy = bez(0.585, 0.585, 0.70, 0.31, u) + 0.012 * wob -- between the name and the bar
+	local d = DREF + 0.3 * math.sin(6.283 * 1.3 * u + 0.3) + 6 * (1 - e) * (1 - e) -- he comes in from far off
 	return world(sx - 0.3 * (1 - e), sy, d)
 end
 -- at 100% he levels out, turns toward the camera and flies into it: a curve that starts along his flight and ends on the
@@ -496,26 +570,42 @@ local function frame(path: (number) -> Vector3, at: number, x: number, dp: numbe
 	return path(at), CFrame.fromMatrix(Vector3.zero, right, up, -h)
 end
 
-local function placeClouds(t: number)
-	for _, c in clouds do
-		local span = A + c.w + 0.3
-		local d = ((c.place + c.w - c.speed * t) % span + span) % span
-		local px = d - c.w
-		local h = c.w * c.shape
-		c.label.Position = UDim2.fromScale(px / A, c.foot - h + (A / 2 - px - c.w / 2) * c.slope)
-		c.label.Size = UDim2.fromScale(c.w / A, h)
+local calm, slow, still = false, false, 0 -- Reduced Motion; most frames come late; 1 = the heaps are gone for either of them
+local function arrived(name: string, now: number): number
+	return if here[name] then io(cl((now - here[name]) / (if name == "text" then 0.1 else 0.4))) else 0
+end
+
+local function placeWorld(t: number, now: number, H: number)
+	local wide = math.max(A, 16 / 9)
+	local sx, sy = 0.5 + 0.18 * wide / A, 0.5 + 0.14 * wide * 9 / 16 -- where the sky picture has its sun
+	local swell = 1 + 0.05 * math.sin(t * 0.8)
+	rays.Position, rays.Size, rays.Rotation = UDim2.fromScale(sx, sy), UDim2.fromScale(1.9 / A, 1.9), if calm then 0 else 4 * t
+	halo.Position, halo.Size = UDim2.fromScale(sx, sy - 0.01), UDim2.fromScale(0.95 * swell / A, 0.46 * swell)
+	sun.Position, sun.Size = UDim2.fromScale(sx, sy), UDim2.fromScale(0.34 * swell / A, 0.34 * swell)
+	veil.Position, veil.Size = UDim2.fromScale(sx, sy + 0.04), UDim2.fromScale(1.3 / A, 0.42)
+	for i, s in SEAS do
+		local w, foot, h = s[2] :: number, s[3] :: number, (s[2] :: number) * (s[4] :: number)
+		local from = -((t * (s[5] :: number) + 0.6 * (i - 1)) % w)
+		for k, im in seas[i] do
+			im.Position, im.Size = UDim2.fromScale((from + (k - 0.5) * w) / A, foot - h / 2), UDim2.fromScale(w / A + 2 / (A * H), h) -- 2 pixels over the next one
+		end
+	end
+	for i, im in heaps do
+		local h = HEAPS[i]
+		local span = A + 2.6
+		local x = (h[2] + 1.3 - t * h[5]) % span - 1.3
+		local q = 2 * x / A - 1 -- -1 at the left edge, 1 at the right one
+		im.Position = UDim2.fromScale(x / A, h[3] - BOWL * math.min(1.3, math.abs(q)) ^ 2.2 + 0.014 * math.sin(t * 1.1 + i * 1.9))
+		im.Size, im.Rotation = UDim2.fromScale(h[4] / A, h[4]), -ROLL * q + 2.5 * math.sin(t * 0.9 + i * 1.3)
 	end
 end
 
 local function placeLogo(t: number, now: number)
-	local c = if artAt then now - artAt else -1
-	local inn = cl((c - 0.05) / 0.55)
-	local z = LOGO_Z * back(inn) * (1 + 0.010 * math.sin(t * 1.9))
-	local cx, cy = A / 2, 0.262 + 0.004 * math.sin(t * 1.9 + 1)
-	local alpha = 1 - cl(inn * 4)
+	local c = if here.text then now - here.text else -1
+	local z = LOGO_Z * (1 + 0.010 * math.sin(t * 1.9))
+	local cx, cy = A / 2, LOGO_Y - 0.5 * (1 - back(if calm then 1 else cl(t / 0.5))) + 0.004 * math.sin(t * 1.9 + 1) -- it drops in from above
 	local open = back(cl((c - 0.35) / 0.6))
 	local beat = (1 - open) * 0.9 + 0.055 * math.sin(t * 2.6)
-	title.ImageTransparency = alpha
 	title.Position = UDim2.fromScale((cx + LOGO_TEXT[1] * z) / A, cy + (LOGO_TEXT[2] - LOGO_MY) * z)
 	title.Size = UDim2.fromScale(LOGO_TEXT[3] * z / A, LOGO_TEXT[4] * z)
 	local wx, wy, ww, wh = LOGO_WING[1], LOGO_WING[2], LOGO_WING[3], LOGO_WING[4]
@@ -528,43 +618,80 @@ local function placeLogo(t: number, now: number)
 		local left = if w.m > 0 then (wx - LOGO_SX) * z * sx else -(wx - LOGO_SX + ww) * z * sx
 		w.img.Position = UDim2.fromScale((R + left) / (2 * R), (R + (wy - LOGO_MY - LOGO_SY) * z) / (2 * R))
 		w.img.Size = UDim2.fromScale(ww * z * sx / (2 * R), wh * z / (2 * R))
-		w.img.ImageTransparency = alpha
+	end
+	for _, w in standIn do
+		w.label.Visible, w.label.Position = c < 0.1, UDim2.fromScale(0.5, cy + w.y)
 	end
 end
 
-local function placeBar(p: number, t: number, now: number, out: number)
-	local c = if artAt then now - artAt else 0
-	local bw, bh = math.min(0.74, A * 0.5), 0.058
-	local bx = A / 2 - bw / 2
-	local by = 0.895 + 0.25 * io(out) + (1 - io(cl((c - 0.3) / 0.5))) * 0.2
-	local function put(f: any, x: number, y: number, w: number, h: number)
-		f.Position, f.Size = UDim2.fromScale(x / A, y), UDim2.fromScale(w / A, h)
+local function colourAt(p: number): Color3
+	for i = 2, #RUN do
+		local a, b = RUN[i - 1], RUN[i]
+		if p <= (b[1] :: number) then
+			return (a[2] :: Color3):Lerp(b[2] :: Color3, (p - (a[1] :: number)) / ((b[1] :: number) - (a[1] :: number)))
+		end
 	end
-	put(barShadow, bx - bh * 0.22, by - bh * 0.06, bw + bh * 0.44, bh * 1.44)
-	put(rim, bx - bh * 0.22, by - bh * 0.22, bw + bh * 0.44, bh * 1.44)
-	put(ring, bx - bh * 0.09, by - bh * 0.09, bw + bh * 0.18, bh * 1.18)
-	put(well, bx, by, bw, bh)
-	local fl = math.max(bh, bw * p)
-	put(fill, bx, by, fl, bh)
-	-- the stripes slide along: the tile is 2.2 bar heights, a stripe every 1.1
-	local tile = 2.2 * bh
-	stripes.Size = UDim2.fromScale((fl + tile) / fl, 1)
-	stripes.TileSize = UDim2.fromScale(tile / (fl + tile), tile / bh)
-	stripes.Position = UDim2.fromScale((((t * 0.5) % 2) * 1.1 * bh - tile) / fl, 0)
-	gloss.Position = UDim2.fromScale(0.28 * bh / fl, 0.13)
-	gloss.Size = UDim2.fromScale(math.max(0, fl - 0.56 * bh) / fl, 0.2)
-	percent.Position, percent.Size = UDim2.fromScale(0.5, by + bh * 0.52), UDim2.fromScale(bh * 1.14 / A, bh * 1.14)
+	return RUN[#RUN][2] :: Color3
+end
+local laid, filled = Vector2.zero, -1
+local function placeBar(p: number, t: number, H: number, out: number)
+	local bw = math.min(0.98, A * 0.56)
+	local s = BAR_H / bw -- the tube's height in its length
+	if laid.X ~= A or laid.Y ~= H then -- what only the screen's shape changes
+		laid = Vector2.new(A, H)
+		bar.Size = UDim2.fromScale(bw / A, BAR_H)
+		tipBox.Size = UDim2.fromScale(math.min(1.5, A * 0.92) / A, math.max(0.05, 21 / H)) -- larger words on a phone
+		streak.Position, streak.Size = UDim2.fromScale(0.5, 0.2), UDim2.fromScale(1 - 0.39 * s, 0.14)
+		rim.Size, rimLine.Thickness = UDim2.fromScale(1 - 0.036 * s, 0.964), math.max(1, 0.037 * BAR_H * H)
+		tubeEdge.Thickness, markerEdge.Thickness = math.max(2, 0.0032 * H), math.max(2, 0.0032 * H)
+		for i, l in lines do
+			l.light.Position, l.light.Size = UDim2.fromScale(i / 5 + 0.0286 * s, 0.5), UDim2.fromScale(0.025 * s, 1)
+			l.dark.Position, l.dark.Size = UDim2.fromScale(i / 5, 0.5), UDim2.fromScale(0.032 * s, 1)
+		end
+		marker.Size = UDim2.fromScale(0.27 * s, 0.84)
+		percent.Position, percent.Size = UDim2.fromScale(0.5, 0.52), UDim2.fromScale(1.2 * s, 1.2)
+		for _, w in standIn do
+			w.scale.Scale = math.min(4, w.size * H / 1080) -- past 4 the engine draws no sharper letters
+			if w.stroke then
+				w.stroke.Thickness = math.max(2, 0.008 * H) / w.scale.Scale -- the UIScale takes the stroke along
+			end
+		end
+		local tall = math.max(28, 0.06 * H)
+		skip.Size = UDim2.fromOffset(3 * tall, tall)
+		thumb.Visible, thumb.Size = tall < 46, UDim2.fromOffset(138, 46)
+	end
+	local y = (1 - back(cl((t - 0.05) / 0.5))) * 0.3 + 0.3 * io(out)
+	bar.Position, tipBox.Position = UDim2.fromScale(0.5, BAR_Y + y), UDim2.fromScale(0.5, TIP_Y + y)
+	local x = 0.2 * s + (1 - 0.4 * s) * p -- the marker's middle
+	marker.Position = UDim2.fromScale(x, 0.5)
+	fill.Position, fill.Size = UDim2.fromScale(x / 2, 0.5), UDim2.fromScale(x, 1)
+	if math.abs(x - filled) > 0.001 then
+		filled = x
+		local keys = {}
+		for _, r in RUN do
+			if (r[1] :: number) < x then
+				table.insert(keys, ColorSequenceKeypoint.new((r[1] :: number) / x, r[2] :: Color3))
+			end
+		end
+		local c = colourAt(x)
+		table.insert(keys, ColorSequenceKeypoint.new(1, c))
+		fillRun.Color = ColorSequence.new(keys)
+		markerRun.Color = ColorSequence.new(c:Lerp(WHITE, 0.55), c:Lerp(Color3.new(), 0.06))
+		beam.BackgroundColor3, beamRun.Offset = c:Lerp(WHITE, 0.4), Vector2.new(x - 0.5, 0)
+	end
 	writePercent(math.floor(p * 100 + 0.5))
 end
 
 ---------------------------------------------------------------------------------------------------------- progress
 local skipped = false
 local target, shown = 0.05, 0
-local doneAt: number? = nil -- when the load reached 100% and the rush began
+local doneAt: number? = nil -- when the load reached 100% and the way out began
 local broken: { [string]: boolean } = {} -- a moving piece that failed once stands still from then on
-skip.Activated:Connect(function()
-	skipped = true
-end)
+for _, b in { skip, thumb } do
+	b.Activated:Connect(function()
+		skipped = true
+	end)
+end
 local function moving(name: string, fn: (...any) -> (), ...: any)
 	if broken[name] then
 		return
@@ -580,7 +707,7 @@ local flyU, flyV = 0, 0 -- where he is along the climb, and how fast he moves al
 local setT = 0 -- time in the current set of beats and its glide
 local rotS: CFrame? = nil -- the turn he shows: eased toward the path's
 local function fly(now: number, H: number, F: number, dt: number)
-	if not flyAt or #rigs < 5 then
+	if not flyAt then
 		return
 	end
 	-- his pace: a spring toward the load, so a jump in the load is a smooth speed-up, never a jump; he never flies back
@@ -615,51 +742,64 @@ local function fly(now: number, H: number, F: number, dt: number)
 	local S = fig / (FIG_K * DREF) -- studs a screen height, so he stands FIG_K tall on screen at DREF
 	local rootCF = CFrame.new(pos * S) * rot * LEAN
 	rootCF -= rootCF:VectorToWorldSpace(centre) + rot.UpVector * (BOB * f) -- each downstroke lifts him a little
-	local light = -((-pos).Unit + Vector3.yAxis * 0.7).Unit -- lit from the camera's side and above
+	pose(rigs[5], rootCF, now)
 	-- the dark edge: 0.09 studs wide, as on the board, but never over EDGE_MAX pixels: the four ink copies are shifted, not
 	-- grown, so close up a wider shift splits them off as a second, black figure (owner, 2026-12-21)
-	local e = math.clamp(0.09 * H / (d * S), 1.5, math.max(1.5, EDGE_MAX * H / 1080)) / H
+	local e = math.clamp(0.09 * H / (d * S), 1.5, math.max(1.5, EDGE_MAX * H / 1080))
+	-- the frame round him: a square in steps of 32 pixels (at every new size the engine makes its picture anew), cut off at the
+	-- screen; the camera looks through its middle, so on the page he is where he would be in a frame as big as the page
+	local W, dist, r = A * H, pos.Magnitude, reach / S
+	local side = math.ceil((2 * r / math.sqrt(math.max(dist * dist - r * r, 1e-4)) * dist / d * H + 8) / 32) * 32
+	local fw, fh = math.min(side, math.ceil(W)), math.min(side, math.ceil(H))
+	local x0 = math.round(math.clamp(W / 2 + pos.X / d * H - fw / 2, 0, math.max(0, W - fw)))
+	local y0 = math.round(math.clamp(H / 2 - pos.Y / d * H - fh / 2, 0, math.max(0, H - fh)))
+	local fx, fy = (x0 + fw / 2 - W / 2) / H, (y0 + fh / 2 - H / 2) / H
+	local fov = math.deg(2 * math.atan(fh / H / 2 / math.sqrt(1 + fx * fx + fy * fy)))
+	cam.CFrame, cam.FieldOfView = CFrame.lookAt(Vector3.zero, Vector3.new(fx, -fy, -1)), fov
+	softCam.CFrame, softCam.FieldOfView = CFrame.lookAt(Vector3.zero, Vector3.new(fx + 0.5 / H, -fy - 0.5 / H, -1)), fov
+	local light = SUN:Lerp(FACE, cl(F / 0.8)).Unit
 	for i, v in views do
-		v.Visible = not gone
-		v.ZIndex = (if F > 0.2 then FLY_TOP else FLY_Z) + (if i == 5 then 1 else 0) -- in the end he flies in front of everything; the avatar over its edge
-		v.LightDirection = light
-		if i < 5 then
-			local o = EDGE_DIRS[i] * e
-			v.Position = UDim2.fromScale(o.X / A, o.Y)
-		end
-		if not gone then
-			place(rigs[i], rootCF, now)
+		v.Visible, v.LightDirection = not gone and (i == 5 or not slow), light
+		if v.Visible then
+			local o = EDGE_DIRS[i] or Vector2.zero
+			v.Position, v.Size = UDim2.fromOffset(x0 + o.X * e, y0 + o.Y * e), UDim2.fromOffset(fw, fh)
+			v.ZIndex = (if F > 0.2 then FLY_TOP else FLY_Z) + math.max(0, i - 4) -- in the end he flies in front of everything; the avatar over its edge
+			rigs[i].world:BulkMoveTo(rigs[i].parts, rigs[5].cfs, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end
 end
 
+local theme: any = nil -- UI/UITheme, once the place is loaded
+local late = 0 -- the share of the last frames that took over 1/25 s
+local rushes = false -- the way out goes by his flight into the camera
+-- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures), at the progress
+-- QALoadingAt while it is set (tools/loading_shot.py moves it, and QALoadingRush, during the hold)
+local held = STUDIO
+local function qa(name: string): number?
+	return if held then tonumber(workspace:GetAttribute(name)) else nil
+end
 local render = RunService.RenderStepped:Connect(function(dt: number)
-	shown += (target - shown) * math.min(1, dt * 5)
-	if target >= 1 and shown > 0.995 then
+	local goal = if (qa("QALoadingHold") or 0) > 0 then math.min(target, qa("QALoadingAt") or 1) else target
+	shown += (goal - shown) * math.min(1, dt * 5)
+	if goal >= 1 and shown > 0.995 then
 		shown = 1
 	end
 	local now = os.clock()
 	local t = now - t0
 	local size = gui.AbsoluteSize
 	A = math.max(size.X, 1) / math.max(size.Y, 1)
-	if artAt and sky.ImageTransparency > 0 then
-		local k = 1 - cl((now - (artAt :: number)) / 0.4)
-		for _, o in pics do
-			o.ImageTransparency = k
-		end
+	calm = GuiService.ReducedMotionEnabled or theme ~= nil and theme.Motion.reduced == true
+	late += ((if dt > 0.04 then 1 else 0) - late) * 0.03
+	slow = slow or t > 3 and late > 0.6
+	still = cl(still + (if calm or slow then dt else -dt) / 0.5)
+	for _, p in pics do
+		p.im.ImageTransparency = 1 - p.alpha * arrived(p.name, now) * (if p.near then 1 - still else 1)
 	end
-	local F = if doneAt then now - (doneAt :: number) else -1
-	local qaRush = if STUDIO then workspace:GetAttribute("QALoadingRush") else nil -- Studio QA seam: hold the rush at that second
-	if type(qaRush) == "number" then
-		F = qaRush
-	end
-	moving("clouds", placeClouds, t)
+	local F = qa("QALoadingRush") or if doneAt and rushes then now - (doneAt :: number) else -1
+	moving("world", placeWorld, t, now, size.Y)
 	moving("logo", placeLogo, t, now)
-	moving("bar", placeBar, shown, t, now, cl(F / 0.8))
+	moving("bar", placeBar, shown, t, size.Y, cl(F / 0.8))
 	moving("flight", fly, now, size.Y, F, dt)
-	if F > 0 then -- he flies into the lens and the picture goes white
-		cover.BackgroundTransparency = 1 - io(cl((F - RUSH_T + 0.2) / 0.2))
-	end
 	if not skip.Visible and t > SKIP_AFTER and not doneAt then
 		skip.Visible = true
 	elseif doneAt then
@@ -679,6 +819,25 @@ end
 waitUntil(function(): boolean
 	return game:IsLoaded()
 end, HARD_TIMEOUT)
+-- the tips: a new order every time, so it starts with another one and none comes twice in a row
+task.spawn(function()
+	safely("tips", function()
+		theme = (require :: any)(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
+		Random.new():Shuffle(TIPS)
+		local i = 0
+		while not doneAt do
+			i = i % #TIPS + 1
+			local side = if calm then 0 else 0.05 -- of the box: it comes from the right and leaves to the left
+			local l = theme.label(tipBox, { Name = "Tip", Text = TIPS[i], Position = UDim2.fromScale(0.5 + side, 0.5), Glow = true })
+			l.TextTransparency = 1
+			TweenService:Create(l, TweenInfo.new(TIP_SLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }):Play()
+			task.wait(TIP_TIME)
+			TweenService:Create(l, TweenInfo.new(TIP_SLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, Position = UDim2.fromScale(0.5 - side, 0.5) }):Play()
+			task.wait(TIP_SLIDE)
+			l:Destroy()
+		end
+	end)
+end)
 target = 0.3
 waitUntil(function(): boolean
 	local c = player.Character
@@ -749,44 +908,48 @@ waitUntil(function(): boolean
 end, PRELOAD_MAX)
 
 target = 1
-if STUDIO then -- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures),
-	-- at the progress QALoadingAt while it is set (tools/loading_shot.py moves it, and QALoadingRush, during the hold)
-	local from = os.clock()
-	while os.clock() - from < (tonumber(workspace:GetAttribute("QALoadingHold")) or 0) do
-		target = tonumber(workspace:GetAttribute("QALoadingAt")) or 1
-		task.wait(0.1)
-	end
-	target = 1
+local from = os.clock()
+while not skipped and os.clock() - from < (qa("QALoadingHold") or 0) do
+	task.wait(0.1)
 end
+held = false
 local newcomer = player:GetAttribute("IntroPending") == true -- before LoadingReady: the opening film answers that by clearing it
 player:SetAttribute("LoadingReady", true)
--- the way out: the bar reaches 100%, he flies into the camera and the screen goes white (RUSH_T); SKIP goes white at once
+-- the way out: the bar reaches 100%, he flies into the camera, and as he fills the lens the clouds rush in from the sides and
+-- shut over the screen (owner, 2026-12-23: "I really liked that look of the clouds"). After SKIP, in Reduced Motion or without
+-- an avatar they shut at once
 if not skipped then
 	waitUntil(function(): boolean
-		return shown >= 1 and (flyU > 0.98 or #rigs < 5) -- the bar is full and he has reached the end of his climb
+		return shown >= 1 and (flyU > 0.98 or not flyAt) -- the bar is full and he has reached the end of his climb
 	end, 3)
 end
-doneAt = if skipped then os.clock() - RUSH_T + 0.2 else os.clock()
-task.wait((doneAt :: number) + RUSH_T + 0.05 - os.clock())
--- the screen is white: the wall of clouds takes the place of everything under it, and lives there for as long as the game needs
--- (owner, 2026-12-22: "The cloud cover / transition isnt animated enough for my liking for when its loading something new")
-render:Disconnect()
 local clouds: any = nil
 if player:GetAttribute("ClientModules") ~= nil then -- it is loaded, so the require cannot wait
 	safely("clouds", function()
 		clouds = (require :: any)(player:FindFirstChild("PlayerScripts"):FindFirstChild("UI"):FindFirstChild("CloudCover"))
-		clouds.Set(1)
 	end)
 end
-local function clear() -- the white goes; clicks pass through it from here on
-	safely("fade", function()
-		root:Destroy()
-		cover.BackgroundTransparency = 0
-		TweenService:Create(cover, TweenInfo.new(FADE), { BackgroundTransparency = 1 }):Play()
-	end)
+rushes = not skipped and not calm and flyAt ~= nil
+doneAt = os.clock()
+if rushes then
+	task.wait(RUSH_T - MEET) -- they meet as he goes through the lens; sooner, and they hid him while he was small
 end
 if clouds then
-	clear()
+	safely("clouds", function()
+		clouds.Look() -- it has a screen from here on: over this one while it shuts, and then back in its own place
+		local own = playerGui:FindFirstChild("CloudCover") :: ScreenGui
+		local order = own.DisplayOrder
+		own.DisplayOrder = gui.DisplayOrder + 1
+		clouds.Close(SHUT)
+		own.DisplayOrder = order
+	end)
+else
+	TweenService:Create(cover, TweenInfo.new(SHUT), { BackgroundTransparency = 0 }):Play()
+	task.wait(SHUT)
+end
+render:Disconnect()
+if clouds then -- the wall of clouds lives there for as long as the game needs; clicks pass through it from here on
+	root:Destroy()
 end
 -- a new player: hold until the opening film runs (Cine/OpeningFilm, it starts once Root is gone) or, without it, until the intro
 -- flight is in the air (the server clears IntroPending as it starts it), so the first thing they see is the sky, not the pad
@@ -799,8 +962,9 @@ if player:GetAttribute("ActiveState") ~= "Hub" then
 end
 if clouds then
 	clouds.Open()
-else -- without the module the white sheet has held until now
-	clear()
-	task.wait(FADE)
+else -- the sheet of sky has held until now
+	root:Destroy()
+	TweenService:Create(cover, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+	task.wait(0.3)
 end
 gui:Destroy()

@@ -1,6 +1,7 @@
 """The loading screen's pictures for the game, cut as the v7 review board draws them (tools/loading_board.py), at most 1024
 pixels a side (Roblox's image limit), into assets/ui/ with a manifest row each; then upload them with
-`python tools/ui_upload.py load_sky load_bankF ...` and copy their ids into src/first/LoadingScreen.client.luau (ASSETS).
+`python tools/ui_upload.py load_text load_wing ...` and copy their ids into src/first/LoadingScreen.client.luau (ASSETS).
+The sky and the block clouds of the loading screen itself come from tools/art/loading_scene.py since 2026-12-23.
 The clouds are the films' blocks since 2026-12-22 (owner: "Make sure that the artstyle for everything is the same"), rendered by
 `blender -b --factory-startup -t 4 -P tools/art/block_puffs.py -- load <folder>`; same sizes and
 haze as before, the near one a little out of focus.
@@ -32,7 +33,6 @@ def room(im, n):
 pics = {
     "load_bankF": (lb.cloud("bank", 1500, .5, 0, True), "Loading screen far cloud bank, hazed, foot melts into the haze."),
     "load_smallF": (room(lb.cloud("small", 420, .42), 2), "Loading screen small far cloud, hazed."),
-    "load_midF": (room(lb.cloud("mid", 520, .4), 2), "Loading screen middle far cloud, hazed."),
     "load_mid": (lb.cloud("mid", 900, .08), "Loading screen middle cloud."),
     "load_big": (lb.cloud("big", 1300), "Loading screen big near cloud."),
     "load_near": (room(lb.cloud("mid", 620, 0, 4), 36), "Loading screen cloud that rushes along the bottom edge, a little out of focus."),
@@ -40,7 +40,6 @@ pics = {
 if LOGO:
     lg = lb.logo()
     pics |= {
-        "load_sky": (lb.sky().convert("RGB"), "Loading screen sky: deep blue to pale horizon, sun glow and rays behind the logo (board v7)."),
         "load_text": (lg["text"][0], "Loading screen sculpted name FLY & SAVE PETS! with its ink edge (logo v6)."),
         "load_wing": (lg["wing"][0], "Loading screen logo wing (left one; the right is the same image mirrored)."),
     }
