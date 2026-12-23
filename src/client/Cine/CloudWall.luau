@@ -1,10 +1,10 @@
 --!nocheck
 -- Cine/CloudWall (2026-12-22): a wall of cloud that the flight's films fly through (TakeoffFilm, OpeningFilm). It closes ahead of
 -- him, hides a change of place or light behind it, and is torn open in a ring where he comes through. It is one body of blocks cut
--- into lumps that fit without a gap or an overlap (tools/art/film_clouds.py wall()); a haze takes the hardness off its faces, and
--- a lamp on the side he comes out on throws light along them. Built once and kept.
---   CloudWall.Build()                   ahead of time (some 50 parts, 25 000 triangles)
---   CloudWall.Tint(color, light?, mist?)   the clouds' colour, the lamp's and the haze's
+-- into lumps that fit without a gap or an overlap (tools/art/film_clouds.py wall()), with the light of the screen's clouds baked
+-- into its colours (UI/CloudCover), and a lamp on the side he comes out on throws light along them. Built once and kept.
+--   CloudWall.Build()                   ahead of time (some 50 parts, 40 000 triangles)
+--   CloudWall.Tint(color, light?)       the clouds' colour and the lamp's
 --   CloudWall.Move(frame, t, gather, open?, hx?, hy?, fat?, bits?)   shows it in `frame` (X right, Y up, the look = the way through it):
 --       gather 0..1 = the lumps rushing in; open = seconds since it was punched at (hx, hy), nil = shut; fat = the wall's size;
 --       bits = small ones are thrown on ahead: { the lens, him }, for they keep off the line between the two
@@ -17,13 +17,12 @@ local CloudWall = {}
 local V = Vector3.new
 local BITS = 9
 local POWER = 2.3 -- the lamp's brightness; it is gone soon after the punch, or he burns out white as he passes it
-local HAZE = 0.8 -- the haze's transparency
 local AWAY = CFrame.new(0, -4000, 0)
 local WHITE = Color3.new(1, 1, 1)
 
-local folder, clouds, haze, lamp, glow = nil, nil, nil, nil, nil
+local folder, lamp, glow = nil, nil, nil
 local parts, cfs, list = {}, {}, {} -- list[i] = the cloud of parts[i]
-local size, tint, mist = 1, WHITE, nil
+local size, tint = 1, WHITE
 
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
@@ -34,10 +33,8 @@ function CloudWall.Build()
 	if folder then
 		return
 	end
-	folder, clouds, haze = Instance.new("Folder"), Instance.new("Model"), Instance.new("Highlight")
-	folder.Name, clouds.Name = "CloudWall", "Clouds"
-	haze.FillTransparency, haze.OutlineTransparency, haze.DepthMode = HAZE, 1, Enum.HighlightDepthMode.Occluded
-	haze.Parent, clouds.Parent = clouds, folder
+	folder = Instance.new("Folder")
+	folder.Name = "CloudWall"
 	lamp = Instance.new("Part")
 	lamp.Name, lamp.Size, lamp.Transparency = "WallLamp", Vector3.one, 1
 	lamp.Anchored, lamp.CanCollide, lamp.CanTouch, lamp.CanQuery, lamp.CastShadow = true, false, false, false, false
@@ -54,7 +51,7 @@ function CloudWall.Build()
 		if not p then
 			return false
 		end
-		p.Name, p.Parent = "WallCloud", clouds
+		p.Name, p.Parent = "WallCloud", folder
 		local r = math.max(math.sqrt(at.X * at.X + at.Y * at.Y), 1)
 		table.insert(parts, p)
 		table.insert(cfs, AWAY)
@@ -71,7 +68,7 @@ function CloudWall.Build()
 	end
 end
 
-function CloudWall.Tint(color, light, fog)
+function CloudWall.Tint(color, light)
 	CloudWall.Build()
 	glow.Color = light or color
 	if color ~= tint then
@@ -79,10 +76,6 @@ function CloudWall.Tint(color, light, fog)
 		for _, p in parts do
 			p.Color = color
 		end
-	end
-	fog = fog or color
-	if fog ~= mist then
-		mist, haze.FillColor = fog, fog
 	end
 end
 

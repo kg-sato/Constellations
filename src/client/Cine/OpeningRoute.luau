@@ -75,13 +75,16 @@ return {
 		{ 13.3, V(20, 0, 0) }, { 14.7, V(24, 0, 0) }, { 15.1, V(70, 0, 0) }, { 15.7, V(78, 0, 0) }, { 16.1, V(25, 0, 0) }, { 16.5, V(20, 0, 0) },
 		{ 18, V(20, 0, 0) },
 	},
-	Joins = { -- the cloud walls: closing From .. To, the place changes at Swap, he comes through at Punch; Behind = it stands that far behind him instead and falls away at Sink studs a second squared; Glow = the light on it; Mist, MistAfter = its haze and soft clouds
-		{ From = 2, To = 2.85, Swap = 2.88, Punch = 3.2, Before = C(255, 255, 255), After = C(255, 230, 247), Fat = 1.15, Glow = C(255, 214, 240), Mist = C(226, 240, 255), MistAfter = C(255, 228, 246) },
-		{ From = 4.7, To = 5.5, Swap = 5.57, Punch = 5.86, Before = C(196, 180, 232), After = C(150, 156, 208), Fat = 1.15, Glow = C(140, 184, 255), Mist = C(218, 200, 255), MistAfter = C(134, 152, 216) },
-		{ From = 6.7, To = 7.45, Swap = 7.62, Punch = 7.92, Before = C(138, 146, 204), After = C(204, 219, 255), Fat = 1.15, Glow = C(214, 227, 255), Mist = C(126, 144, 212), MistAfter = C(208, 222, 255) },
-		{ From = 10.5, To = 10.51, Swap = 10.5, Punch = 10.78, Before = C(206, 146, 128), After = C(206, 146, 128), Fat = 1.5, Glow = C(255, 150, 80), Mist = C(236, 140, 104), MistAfter = C(236, 140, 104), Behind = 42, Sink = 2600 },
-		{ From = 12, To = 12.7, Swap = 12.72, Punch = 12.8, Before = C(206, 146, 128), After = C(178, 170, 226), Fat = 1.5, Glow = C(176, 160, 255), Mist = C(236, 140, 104), MistAfter = C(146, 160, 236), Behind = 42, Sink = 650 },
-		{ From = 14.7, To = 15.4, Swap = 15.6, Punch = 15.82, Before = C(191, 224, 235), After = C(255, 255, 255), Fat = 1.15, Glow = C(255, 235, 194), Mist = C(196, 236, 242), MistAfter = C(240, 248, 255) },
+	-- The changes of place. Behind the screen's own clouds (UI/CloudCover): they close From .. To, the place changes at Swap and its sky
+	-- needs a third of a second, they tear open Open .. Gone; Before, After = the light on them. Or one wall of cloud (Behind): it
+	-- stands that far behind him until Punch and falls away at Sink studs a second squared; Color, Glow = its own and the light on it
+	Joins = {
+		{ From = 2.42, To = 2.86, Swap = 2.88, Open = 3.2, Gone = 3.85, Before = C(196, 218, 255), After = C(255, 206, 238) },
+		{ From = 5.1, To = 5.54, Swap = 5.57, Open = 5.9, Gone = 6.5, Before = C(255, 206, 238), After = C(128, 146, 226) },
+		{ From = 7.14, To = 7.59, Swap = 7.62, Open = 7.95, Gone = 8.65, Before = C(128, 146, 226), After = C(186, 204, 255) },
+		{ From = 10.5, To = 10.51, Swap = 10.5, Punch = 10.78, Color = C(206, 146, 128), Glow = C(255, 150, 80), Fat = 1.5, Behind = 42, Sink = 2600 },
+		{ From = 12.24, To = 12.69, Swap = 12.72, Open = 13.05, Gone = 13.7, Before = C(255, 158, 104), After = C(122, 190, 226) },
+		{ From = 15.12, To = 15.57, Swap = 15.6, Open = 15.9, Gone = 16.5, Before = C(122, 190, 226), After = C(196, 218, 255) },
 	},
 	Floors = { -- seas of cloud under the way: model, middle, size, turn, tilt, colour
 		[2] = { { "Sea", V(-470, 108, -560), 1.5, 20, 10, C(189, 163, 199) }, { "SeaFar", V(-800, -39, -760), 2.6, 100, 8, C(178, 153, 199) } },

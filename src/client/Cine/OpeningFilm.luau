@@ -7,7 +7,7 @@
 -- stars, where the whole sky turns. He dives, the dive falls out of the clouds over Breeze Valley, the hub under him, and ends
 -- at his face; the lens swings in behind him, and the player has the stick.
 -- The way and the lens are OpeningRoute's keys: one unbroken line, shown by one place after the other. The place, its sky and its
--- light change behind a cloud wall he flies through (CloudWall) or behind his wing, never by a flash. The flyer in the pictures
+-- light change behind the clouds that close over the whole screen (UI/CloudCover) or behind his wing, never by a flash. The flyer in the pictures
 -- is a double (FlightDouble): the real character stands in the hub until its run begins at DROP.
 -- FlightClient plays the film instead of asking for the intro flight at once: the film asks for it itself (Ask, server rules
 -- unchanged) and holds the answer until he is in the air (HoldsRun). Tour() is the look round the hub after his first flight.
@@ -380,14 +380,17 @@ function OpeningFilm.Play(o)
 				join = if j.Swap == p.At and j.Swap ~= WIPE then j else join
 			end
 			if i > 1 and i < #Route.Places then
-				act(p.At - (if join then 0.12 else 0), function() light(p.Zone, if join then 0.24 else 0) end)
-				act(p.At, function() EventSky.SetSection(p.Zone, true) end)
+				act(p.At, function()
+					light(p.Zone, 0)
+					EventSky.SetSection(p.Zone, true)
+				end)
 			end
-			if join then -- through a cloud
-				if not join.Behind then
-					sfx(join.Punch - 0.14, "WhooshBig", { Volume = 0.6 })
-					sfx(join.Punch - 0.02, "CloudHit", { Volume = 0.8 })
-				end
+			if join then -- through the clouds: they sound as they do everywhere (CloudCover.Close, Open)
+				local s = join.To - join.From
+				sfx(join.From, "WhooshBig", { Land = 0.75 * s, Volume = 0.4 })
+				sfx(join.From + 0.72 * s, "CloudHit", { Volume = 0.45 })
+				sfx(join.Open, "WhooshBy", { Land = 0.3, Volume = 0.55 })
+				sfx(join.Open, "FeatherFlutter", { Volume = 0.35 })
 			end
 		end
 		table.insert(shots, { At = look, Cam = faceEye, Look = faceLook, Mm = { 44, 14.3 }, Ease = "In" })
@@ -557,20 +560,41 @@ function OpeningFilm.Play(o)
 			own.SkyboxOrientation = -V(math.deg(x), math.deg(y), math.deg(z))
 		end
 	end
+	local joins = Route.Joins
+	if calm then -- its stills change behind the same clouds, which only fade there
+		joins = {}
+		for _, at in { STILLS[2][1], STILLS[3][1], drop } do
+			table.insert(joins, { From = at - 0.4, To = at - 0.03, Swap = at, Open = at + 0.33, Gone = at + 0.75 })
+		end
+	end
+	-- the clouds over the screen. Before the first of them they are the loading screen's, which tears them open: hands off
+	local shut, asking = 0, 0
+	local function stepClouds(t, dt)
+		local a, j = 0, nil
+		for _, k in joins do
+			if k.Open and t >= k.From and t < k.Gone then
+				a, j = math.min(1, (t - k.From) / (k.To - k.From), (k.Gone - t) / (k.Gone - k.Open)), k
+			end
+		end
+		asking = if t < drop and FlightFilm.SkipWanted() then math.min(1, asking + dt / 0.3) else 0 -- a tap: they close, then the film jumps (Wait)
+		a = math.max(a, asking)
+		if a > 0 then
+			CloudCover.Look(if j then (if t < j.Swap then j.Before else j.After) else nil, true)
+			CloudCover.Set(a)
+		elseif shut > 0.2 then -- jumped to the end
+			task.spawn(CloudCover.Open, 0.6)
+		elseif shut > 0 then
+			CloudCover.Set(0)
+		end
+		shut = a
+	end
 	local function stepWall(t)
-		for _, j in Route.Joins do
-			if t >= j.From and t <= j.Punch + 0.75 then
-				local frame
-				if j.Behind then -- behind him as the lens sees him; he rises out of it, and it sinks away under him
-					local f, s = (eyeOff(t) - lookOff(t)).Unit, math.max(0, t - j.Punch)
-					local p = way(t) - f * (j.Behind + s * 150)
-					frame = CFrame.lookAt(p, p + f) * CFrame.new(0, -j.Sink * s * s, 0) -- down in its own plane: straight down, its top fell past the lens
-				else
-					local p = way(j.Punch)
-					frame = CFrame.lookAt(p, p + heading(j.Punch))
-				end
-				local turned = smooth((t - j.Swap + 0.1) / 0.2)
-				CloudWall.Tint(j.Before:Lerp(j.After, turned), j.Glow, j.Mist:Lerp(j.MistAfter, turned))
+		for _, j in joins do
+			if j.Behind and t >= j.From and t <= j.Punch + 0.75 then -- behind him as the lens sees him; he rises out of it, and it sinks away under him
+				local f, s = (eyeOff(t) - lookOff(t)).Unit, math.max(0, t - j.Punch)
+				local p = way(t) - f * (j.Behind + s * 150)
+				local frame = CFrame.lookAt(p, p + f) * CFrame.new(0, -j.Sink * s * s, 0) -- down in its own plane: straight down, its top fell past the lens
+				CloudWall.Tint(j.Color, j.Glow)
 				CloudWall.Move(PLACE[placeAt(t)] * frame, t, (t - j.From) / (j.To - j.From), if t > j.Punch then t - j.Punch else nil, 0, 0, j.Fat)
 				return
 			end
@@ -588,7 +612,7 @@ function OpeningFilm.Play(o)
 		Alone = true,
 		Busy = "Opening",
 		Double = him,
-		Wait = { At = drop, Ready = FlightFilm.Answered },
+		Wait = { At = drop, Ready = function() return FlightFilm.Answered() and (asking == 0 or asking == 1) end },
 		Skip = if calm then nil else look + FACE + 0.9,
 		Free = length - 0.35,
 		Film = { Least = 1.6, Length = length, Shots = shots, Cues = cues, Slow = if calm then nil else { { At = STRIKE + 0.02, Speed = 0.22, For = 0.4, In = 0.04, Out = 0.2 }, { At = look - 0.02, Speed = 0.35, For = 0.4, In = 0.08, Out = 0.25 } } },
@@ -598,8 +622,9 @@ function OpeningFilm.Play(o)
 			return DRIFT + ((if r then r.MaxSpeed else DRIFT) - DRIFT) * x
 		end,
 	}
-	def.Step = function(f)
+	def.Step = function(f, dt)
 		local t, at = f.T, now()
+		stepClouds(t, dt)
 		if (t >= ask or FlightFilm.SkipWanted()) and not FlightFilm.Answered() and os.clock() - asked > 1.5 then
 			asked = os.clock()
 			o.Ask()
@@ -660,6 +685,10 @@ function OpeningFilm.Play(o)
 	local function clear()
 		SkyMotion.Still = false
 		State.CineWings, State.FilmAlone = nil, nil
+		if shut > 0 then -- cut off behind them
+			task.spawn(CloudCover.Open, 0.6)
+		end
+		CloudCover.Look()
 		CloudWall.Hide()
 		CloudWall.Tint(WHITE)
 		for _, list in seas do

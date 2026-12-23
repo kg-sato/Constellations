@@ -348,7 +348,7 @@ function TakeoffFilm.Play(o)
 	end
 
 	TakeoffFilm.Prepare()
-	CloudWall.Tint(WHITE, Color3.fromRGB(255, 190, 112), Color3.fromRGB(198, 214, 246)) -- the sun he comes out before
+	CloudWall.Tint(WHITE, Color3.fromRGB(255, 190, 112)) -- the sun he comes out before
 	buildFan()
 	effects()
 

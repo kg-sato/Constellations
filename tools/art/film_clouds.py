@@ -2,7 +2,8 @@
 sure its filled and not overlapped"): the clouds of all films, heaps of soft-edged blocks fused into closed skins (blockkit).
     blender -b --factory-startup -t 4 -P tools/art/film_clouds.py -- [name ...] [render]
 writes assets/models/Cutscene/FilmClouds.glb + .json; `python tools/cutscene_swap.py FilmClouds` installs it. White heads and
-violet feet: the game's Part.Color makes them day, dusk or storm. Blender studs: front -Y, up +Z."""
+violet feet, and the light of the cover's clouds baked into them (blockkit.lit; owner, 2026-12-23: "I really liked that look of
+the clouds"): the game's Part.Color makes them day, dusk or storm. Blender studs: front -Y, up +Z."""
 import os
 import sys
 
@@ -10,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
-from blockkit import Heap, export, shards  # noqa: E402
+from blockkit import Heap, export, lit, shards, split  # noqa: E402
 
 DAY = ((160, 172, 242), (216, 226, 254), (222, 229, 255), (255, 255, 255))      # foot low, foot high, head low, head high
 DUSK = ((150, 120, 224), (206, 184, 246), (214, 194, 250), (255, 254, 255))     # under a golden light: rose and violet below
@@ -208,13 +209,22 @@ MAKE = {"Sea": lambda: sea(), "SeaFar": lambda: sea(seed=9, mounds=5, small=0, l
         "Thunderhead": thunderhead, "Wad1": lambda: wad(1), "Wad2": lambda: wad(2)}
 
 
+def light(m):
+    """a piece with its light baked in, split as finely as twice its triangles allow: the films show many copies of one"""
+    most = np.ptp(m[0], axis=0).max() / 16
+    while len(split(m, most)[1]) > 2 * len(m[1]) + 200:
+        most *= 1.2
+    return lit([m], most=most)[0]
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = [a for a in args if a in MAKE] or list(MAKE)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = [{"name": n, "mesh": MAKE[n]()} for n in names]
+    parts = [{"name": n, "mesh": light(MAKE[n]())} for n in names]
     if len(names) == len(MAKE):
-        export("FilmClouds", parts + [{"name": n, "mesh": m} for n, m in wall()])
+        w = wall()
+        export("FilmClouds", parts + [{"name": n, "mesh": m} for (n, _), m in zip(w, lit([m for _, m in w], most=16))])
 
 
 if __name__ == "__main__":

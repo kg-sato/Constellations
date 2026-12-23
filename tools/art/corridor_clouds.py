@@ -1,9 +1,10 @@
 """corridor_clouds (owner, 2026-12-22: "Make sure that the artstyle for everything is the same, The blocky cartoon one of the
 clouds looks pretty good for now"): the clouds of the flight corridor and the hub's sky, heaps of soft-edged blocks fused into
-closed skins (blockkit) under the names and sizes of the stair-stepped ones, so the builders need no change.
+closed skins (blockkit) under the names and sizes of the stair-stepped ones, so the builders need no change. With the light of the
+clouds between two places baked in since 2026-12-23 (blockkit.lit).
     blender -b --factory-startup -t 4 -P tools/art/corridor_clouds.py -- [Name ...] [render <png>]
-writes assets/models/Vox/corridor/<Name>.glb and its rows in build_info.json and sky_props.json; `python tools/vox_install.py
-<Name ...>` and `python tools/build_world.py Corridor` install them. Near white: the builders tint them. Front -Y, up +Z."""
+writes assets/models/Vox/corridor/<Name>.glb and its rows in build_info.json and sky_props.json; tools/world_light.py (bake
+Vox/corridor/<Name>, put) installs them. Near white: the builders tint them. Front -Y, up +Z."""
 import json
 import math
 import os
@@ -18,9 +19,10 @@ import numpy as np  # noqa: E402
 import blockkit as K  # noqa: E402
 import studlib as S  # noqa: E402
 from film_clouds import air  # noqa: E402
+from relight import mark  # noqa: E402
 
 VOX = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "models", "Vox")
-WHITE = ((146, 162, 222), (206, 216, 247), (196, 208, 245), (255, 254, 250))    # foot low, foot high, head low, head high
+WHITE = ((178, 190, 236), (222, 230, 250), (214, 224, 250), (255, 254, 250))    # foot low, foot high, head low, head high
 STORM = ((48, 46, 88), (84, 84, 138), (96, 96, 150), (168, 170, 212))
 SEAM = ((60, 200, 250), (120, 236, 255))
 CREAM = ((228, 178, 124), (250, 216, 168), (250, 220, 176), (255, 246, 220))
@@ -71,13 +73,14 @@ def build(name):
     lo, hi = v.min(0), v.max(0)
     v = (v - (lo + hi) / 2) * (np.array(size) / (hi - lo))                       # the builders fit it by its box, and it turns about the middle
     assert len(f) <= most, (name, len(f), most)
-    return v, f, col, nor
+    return K.lit([(v, f, col, nor)], most=max(size) / 7, reach=max(size), gain=1.5)[0]    # the game shades the open sides once more: bright here, or they turn blue there
 
 
 def write(name, mesh):
     K.OUT = tempfile.mkdtemp()
     K.export(name, [{"name": name, "mesh": mesh}])
     shutil.copy(os.path.join(K.OUT, name + ".glb"), os.path.join(VOX, "corridor", name + ".glb"))
+    mark(os.path.join(VOX, "corridor", name + ".glb"))
     shutil.rmtree(K.OUT)
     x, y, z = SHAPES[name][0]
     for path in (os.path.join(VOX, "build_info.json"), os.path.join(VOX, "corridor", "sky_props.json")):

@@ -1,0 +1,532 @@
+{
+ "CorridorProps/ArchGate_1": {
+  "id": "108162156334362",
+  "in": true,
+  "sha": "fc34ff510466527dacd689e6bef67c1095091151"
+ },
+ "CorridorProps/BeamRing": {
+  "id": "73182931393995",
+  "in": true,
+  "sha": "c28dbce573b54ee6422eb102152ccfac0b56a854"
+ },
+ "CorridorProps/BlackHoleMega": {
+  "id": "86656015290994",
+  "in": true,
+  "sha": "3f28839364ee7b0b8cf808c0f19507f0effd2259"
+ },
+ "CorridorProps/BoltBranch": {
+  "id": "125550443584863",
+  "in": true,
+  "sha": "9fe99a8066bc4817f3708ad6b449bbf3c21ff804"
+ },
+ "CorridorProps/BoltPillar": {
+  "id": "96295483844098",
+  "in": true,
+  "sha": "ce6bd2e5e8578933a63e7b48ecffb04544dc930a"
+ },
+ "CorridorProps/ColumnRow": {
+  "id": "83402060271854",
+  "in": true,
+  "sha": "c784e2da09a045b149b9d57bc2a9705616511e20"
+ },
+ "CorridorProps/FacetedPlanet": {
+  "id": "94482205913279",
+  "in": true,
+  "sha": "c3798553cbbe2d690f2cfa2ecbe61ee5c638fba9"
+ },
+ "CorridorProps/FrostIsle": {
+  "id": "116780716386010",
+  "in": true,
+  "sha": "4e0943071b99db8f40fcb6c85053839928f71b17"
+ },
+ "CorridorProps/FrozenComet": {
+  "id": "122802863772035",
+  "in": true,
+  "sha": "252a353a805b7127e29f310532cb04bb6beca219"
+ },
+ "CorridorProps/GalaxyMonolith": {
+  "id": "125364798085163",
+  "in": true,
+  "sha": "80b640f6949479669285436545d374ef85ca7ce5"
+ },
+ "CorridorProps/GlassObelisk": {
+  "id": "80172174186800",
+  "in": true,
+  "sha": "c627deed2484b33747b853b236bba6df3a45cee4"
+ },
+ "CorridorProps/LavaSpire": {
+  "id": "87075957314968",
+  "in": true,
+  "sha": "da432385897a54fd37f8f0ecfb529fc6ad1faedb"
+ },
+ "CorridorProps/LensRing": {
+  "id": "102988546421701",
+  "in": true,
+  "sha": "8feb8d75e47018e62523678787e343a9ee0bd579"
+ },
+ "CorridorProps/LightningMonolith": {
+  "id": "104466219029572",
+  "in": true,
+  "sha": "fc96b74f13dcda91312f77e5e5775b222ebbdc93"
+ },
+ "CorridorProps/MagmaBoulder": {
+  "id": "108797630079230",
+  "in": true,
+  "sha": "de0d66a6a9d3f130e12aad040871c02d881b7ff1"
+ },
+ "CorridorProps/MagmaIsle": {
+  "id": "93330156903150",
+  "in": true,
+  "sha": "8fe877e69ecec3b8e18a01e2a8e79edcc1207aa0"
+ },
+ "CorridorProps/Mothership": {
+  "id": "119853865764647",
+  "in": true,
+  "sha": "08c7b168cc144d3634662aca5fae8d60ad852c1f"
+ },
+ "CorridorProps/OlympusPeak": {
+  "id": "103904481161963",
+  "in": true,
+  "sha": "13e6a4d82e3927db0f03a9bed6812db30e7b1caf"
+ },
+ "CorridorProps/OrbitBeacon": {
+  "id": "80370596020296",
+  "in": true,
+  "sha": "a4701d3cca7dcfde2b62657e9b1e202e1daa2133"
+ },
+ "CorridorProps/PantheonDome": {
+  "id": "99281348231316",
+  "in": true,
+  "sha": "a89fa383ec3bf75cf2e2a45c3ca8da63c7a42ba5"
+ },
+ "CorridorProps/PhotonOrb": {
+  "id": "113780550825756",
+  "in": true,
+  "sha": "a673ffd4c30053d7fe832d1005f381b0811af581"
+ },
+ "CorridorProps/RingHighway": {
+  "id": "117194688841631",
+  "in": true,
+  "sha": "6e1218e8225a34570ae906de82491dda7df9192d"
+ },
+ "CorridorProps/SaturnGiant": {
+  "id": "100864830713723",
+  "in": true,
+  "sha": "d397003a647c17b22a423c09b3b42a91fa4eb2e1"
+ },
+ "CorridorProps/SignRing": {
+  "id": "123615990253698",
+  "in": true,
+  "sha": "0bd51fe5aa28f61afd53f85631e46cb0663d2107"
+ },
+ "CorridorProps/SignRingBull": {
+  "id": "95915166429786",
+  "in": true,
+  "sha": "74c5280f99567fe00d8427a71a7b3fcd6152aa3d"
+ },
+ "CorridorProps/SignRingCrab": {
+  "id": "95560534277073",
+  "in": true,
+  "sha": "e4b9a17ec3cf20ea6a41d797e1e675845f85a00d"
+ },
+ "CorridorProps/SignRingScorpion": {
+  "id": "86505255413172",
+  "in": true,
+  "sha": "9613b117ab8748c2d07a066a7b7c8389488201e5"
+ },
+ "CorridorProps/SkyTemple": {
+  "id": "123733454834765",
+  "in": true,
+  "sha": "f4bd0363a93bc91eb83a57bc6a431789267aa6c3"
+ },
+ "CorridorProps/StarChartDisc": {
+  "id": "99300200648236",
+  "in": true,
+  "sha": "3f14ee1a8a609f2d2e83d9a76ac4e159f7ae3a66"
+ },
+ "CorridorProps/StarLantern": {
+  "id": "126987843439231",
+  "in": true,
+  "sha": "490f4d9c891e247f299d072bd25d40e55c200a05"
+ },
+ "CorridorProps/StationModule": {
+  "id": "123392688721874",
+  "in": true,
+  "sha": "9c42748843c8fa12112e55e67d76549931539c1a"
+ },
+ "CorridorProps/StormCitadel": {
+  "id": "127191948459242",
+  "in": true,
+  "sha": "91b0a37156186a1cdde8020c5d7bed8aa0d39c60"
+ },
+ "CorridorProps/StormCloud": {
+  "id": "90515954161699",
+  "in": true,
+  "sha": "3275d6a43957505008537442685363a5511bca1b"
+ },
+ "CorridorProps/StormIsle": {
+  "id": "118118767659572",
+  "in": true,
+  "sha": "9f00dfe9f476684b270b454607833d3e2e3ee82a"
+ },
+ "CorridorProps/StretchRock": {
+  "id": "106735817666729",
+  "in": true,
+  "sha": "6df560708314e5d549aae9872889a70893694237"
+ },
+ "CorridorProps/TechPlate": {
+  "id": "85018689622503",
+  "in": true,
+  "sha": "30e5959006a6602451f27a47e39d3ffe114f6273"
+ },
+ "CorridorProps/TempleIsle": {
+  "id": "108589725049820",
+  "in": true,
+  "sha": "6b0a7ca5dda9a100cf281e07e4610352b1a712a3"
+ },
+ "CorridorProps/UfoSaucer": {
+  "id": "112887041373130",
+  "in": true,
+  "sha": "6498d02ed325c450851b7697ffa7971e4f99db10"
+ },
+ "CorridorProps/VolcanoMega": {
+  "id": "71452580474015",
+  "in": true,
+  "sha": "1d58dc204d285f3a011b157b58a1357286aaab39"
+ },
+ "CorridorProps/WreckShard": {
+  "id": "97409930098484",
+  "in": true,
+  "sha": "ee942e2d49ea682a2f907f21e6e0fb0176412d61"
+ },
+ "Cutscene/FilmProps": {
+  "id": "114654544778521",
+  "in": true,
+  "sha": "436baa71728d0e96605bc337308c3eef4b43a081"
+ },
+ "Cutscene/StormCloud": {
+  "id": "102383912021526",
+  "in": true,
+  "sha": "07ed3df0d770e4ae4dfb2ca79940b75c001062ea"
+ },
+ "Cutscene/StormGiant": {
+  "id": "111633024365582",
+  "in": true,
+  "sha": "54c3fa5174d7a96ba30043fd1f067f402a2d457b"
+ },
+ "Cutscene/StormHand": {
+  "id": "80244914533990",
+  "in": true,
+  "sha": "418b9cb3120d0c62deb6ef6dde6168d6b9321da4"
+ },
+ "FilmSets/SetFar": {
+  "id": "96675562289975",
+  "in": true,
+  "sha": "95b83783dcfd34a1a4fe7675656871308df5038a"
+ },
+ "FilmSets/SetForge": {
+  "id": "72943200679467",
+  "in": true,
+  "sha": "99489f417e284a032270db5590518fc7a9f30778"
+ },
+ "FilmSets/SetFusion": {
+  "id": "131771934721943",
+  "in": true,
+  "sha": "e9919d97e29c704894e0567b4f5fe2ef2fda9ebd"
+ },
+ "FilmSets/SetGift": {
+  "id": "138434299907310",
+  "in": true,
+  "sha": "542b7a811686b2c01058b40d135b4eced7a0baef"
+ },
+ "FilmSets/SetHall": {
+  "id": "92509320325378",
+  "in": true,
+  "sha": "049668a64abf838de31bbe2a7ba8e112d0d2ff49"
+ },
+ "FilmSets/SetTree": {
+  "id": "72333552380966",
+  "in": true,
+  "sha": "08147a31e887a3dd7ee255e811d600994ab56897"
+ },
+ "HubProps/HubGiftStand": {
+  "id": "82416658098018",
+  "in": true,
+  "sha": "eb724c3895bd03d115e1337324915d52bd1adf8d"
+ },
+ "HubProps/HubLaunchPad": {
+  "id": "77832794088253",
+  "in": true,
+  "sha": "54733a07340718aad8836bc31953f0842b3a887e"
+ },
+ "HubProps/HubSkyTree": {
+  "id": "74103009757882",
+  "in": true,
+  "sha": "22addb0aad5e6a7f303dac9ec9d2036e0807b8a3"
+ },
+ "HubProps/HubSurround": {
+  "id": "90316507046533",
+  "in": true,
+  "sha": "84b271ee0d01be8e7a05cf205f6dddf1451257b9"
+ },
+ "HubProps/HubWingStand": {
+  "id": "76799696238417",
+  "in": true,
+  "sha": "3a5cb7da93912ddf858669617926fad0e5b0414f"
+ },
+ "HubProps/PenNest": {
+  "id": "81963832819585",
+  "in": true,
+  "sha": "f8175a43808d49f6d57cdb4da718d40dfba04334"
+ },
+ "HubProps/PlotFence": {
+  "id": "92591531133897",
+  "in": true,
+  "sha": "9fdcd68a1688d42071ae6b1e066f968cc5eceff0"
+ },
+ "HubProps/RimPost": {
+  "id": "133827052595996",
+  "in": true,
+  "sha": "c9190e727ac723906ff49f7ecc5936e76b3f9524"
+ },
+ "SectionWalls/AccretionWall": {
+  "id": "88108957846488",
+  "in": true,
+  "sha": "8e87be0096ba4710882661bd919f8dc299b1621d"
+ },
+ "SectionWalls/CraterRim": {
+  "id": "130827873349662",
+  "in": true,
+  "sha": "282a84e875c9d82bc2984283924bb2055fb33c85"
+ },
+ "SectionWalls/CumulusWall": {
+  "id": "92662000290375",
+  "in": true,
+  "sha": "0ed72d9a8e663de69e0bd2276778482e460b4f64"
+ },
+ "SectionWalls/GlacierRing": {
+  "id": "87995046161586",
+  "in": true,
+  "sha": "e7ad4ee7323343bc210c800f7a26275ce3694448"
+ },
+ "SectionWalls/MagmaCliff": {
+  "id": "116517509453001",
+  "in": true,
+  "sha": "6ef0c9d5505e80bf0d9ce22c4e7f38ba564d0ac7"
+ },
+ "SectionWalls/MothershipHull": {
+  "id": "81311980764992",
+  "in": true,
+  "sha": "e16d3892a489adf20b9bfe40d875ff2bb4f9f958"
+ },
+ "SectionWalls/NebulaCrag": {
+  "id": "78799194384636",
+  "in": true,
+  "sha": "8601e6f12851136137cfe05df98d56ff68efa3cc"
+ },
+ "SectionWalls/OlympusCliff": {
+  "id": "95069975031270",
+  "in": true,
+  "sha": "d9ee83676cfebc9cb9b187e50d69b451992336ed"
+ },
+ "SectionWalls/OrbitHull": {
+  "id": "110930746369943",
+  "in": true,
+  "sha": "a10cb0081441601327729776d3461cf05a739376"
+ },
+ "SectionWalls/PantheonColonnade": {
+  "id": "126370094919214",
+  "in": true,
+  "sha": "08ac364dfa5929d5e18059f0e15765138d77fee0"
+ },
+ "SectionWalls/StormWall": {
+  "id": "140172485447112",
+  "in": true,
+  "sha": "99e3efe4abec66a326a290debff01373ca7d05bf"
+ },
+ "SectionWalls/ValleyCliff": {
+  "id": "133618246201189",
+  "in": true,
+  "sha": "df5074ba3bd3032feb84006e0694c0fdb8d90c22"
+ },
+ "Vox/HubUnderside": {
+  "id": "75143110568524",
+  "in": true,
+  "sha": "da3f9f34392f59320494e5421efab28ae2ecc4d7"
+ },
+ "Vox/RomanColumn": {
+  "id": "82353124875419",
+  "in": true,
+  "sha": "eaca91cfbf0a03c118ee29995914e209b0b4c0f6"
+ },
+ "Vox/VoxIsland": {
+  "id": "126507032313450",
+  "in": true,
+  "sha": "e0dc6d9924b97fe763a88df567e8c6dc26e8a6c0"
+ },
+ "Vox/VoxIslandBig": {
+  "id": "104849720406478",
+  "in": true,
+  "sha": "c6f7745b43c5bee63776b85a597d8a598270e471"
+ },
+ "Vox/VoxTree": {
+  "id": "111469602772479",
+  "in": true,
+  "sha": "2f2a358cc108fee4a4c2b9cfaa8cce2db01efa05"
+ },
+ "Vox/VoxTreePink": {
+  "id": "127623339129883",
+  "in": true,
+  "sha": "bc0f69bacb7df219704a6ed3c991a532407fb2e9"
+ },
+ "Vox/corridor/ArchGate_10": {
+  "id": "88004888399362",
+  "in": true,
+  "sha": "aff695ff379f1bb58c0b52306718904ea51160d0"
+ },
+ "Vox/corridor/ArchGate_11": {
+  "id": "123524363325782",
+  "in": true,
+  "sha": "8e76eca808f4cabf7b66a04cc13431c621a1e7aa"
+ },
+ "Vox/corridor/ArchGate_12": {
+  "id": "133536415560107",
+  "in": true,
+  "sha": "a35f581692c7f4ded144514c8a224d50ef59c96a"
+ },
+ "Vox/corridor/ArchGate_2": {
+  "id": "71868451676478",
+  "in": true,
+  "sha": "747428f615262051effcfdc31a152fb441f93e58"
+ },
+ "Vox/corridor/ArchGate_3": {
+  "id": "70773932788519",
+  "in": true,
+  "sha": "405b6570542f7f1f87d1c5ebcedf74860f00482a"
+ },
+ "Vox/corridor/ArchGate_4": {
+  "id": "81696432457129",
+  "in": true,
+  "sha": "8b9395494245e9e35cd7e1a8186dd67ad7ee1e88"
+ },
+ "Vox/corridor/ArchGate_5": {
+  "id": "95242282534041",
+  "in": true,
+  "sha": "e149b6404e91e5e1a13d4f9e9de87ce18a83e7c3"
+ },
+ "Vox/corridor/ArchGate_6": {
+  "id": "122031900263788",
+  "in": true,
+  "sha": "fc46a86d7c4e24265405c94b7285d949f05f4a1d"
+ },
+ "Vox/corridor/ArchGate_7": {
+  "id": "118482102329814",
+  "in": true,
+  "sha": "897a5809f84a74226da986f195ba36a0237ecd46"
+ },
+ "Vox/corridor/ArchGate_8": {
+  "id": "104252677528407",
+  "in": true,
+  "sha": "c077f48639816c531e5d5dd1ae617db866e07798"
+ },
+ "Vox/corridor/ArchGate_9": {
+  "id": "74379415721659",
+  "in": true,
+  "sha": "ead2cf04677fc6a392ebddf690e4ff9a335d083a"
+ },
+ "Vox/corridor/BasaltSpire": {
+  "id": "95445192434875",
+  "in": true,
+  "sha": "6b32cd7a8d514142b4cf16696b64980a8bc0188c"
+ },
+ "Vox/corridor/CryoShard": {
+  "id": "82726114437465",
+  "in": true,
+  "sha": "454cf0c790318c2e641c0e3cefb03cf477271213"
+ },
+ "Vox/corridor/CrystalComet": {
+  "id": "86480839230935",
+  "in": true,
+  "sha": "d6c53e9dccee3556befafdd9322b691ebfd24ea3"
+ },
+ "Vox/corridor/CrystalPagoda": {
+  "id": "96481318506328",
+  "in": true,
+  "sha": "eb8971d7620349e311085bc44df497a9de8d9015"
+ },
+ "Vox/corridor/FlatCumulus": {
+  "id": "107844101388120",
+  "in": true,
+  "sha": "94159cfce01d13cd82b386831da0420afbc3c951"
+ },
+ "Vox/corridor/LaurelCloud": {
+  "id": "108424220527636",
+  "in": true,
+  "sha": "2f5cae1d0eb67bc495c21fe18ce2f2c3ced78096"
+ },
+ "Vox/corridor/LayeredDeck": {
+  "id": "130882871762137",
+  "in": true,
+  "sha": "f6e3f3569367b491c147b0fd4bbc4ea9a00e1067"
+ },
+ "Vox/corridor/LunarAsteroid": {
+  "id": "88065015022682",
+  "in": true,
+  "sha": "a33519afd8afff02b0501b272e1e5b810af7f069"
+ },
+ "Vox/corridor/MoonTempleArch": {
+  "id": "101292167999346",
+  "in": true,
+  "sha": "8d3e0faf96a7996924f685b6d5e853a8ca3bbdc7"
+ },
+ "Vox/corridor/PlasmaMine": {
+  "id": "94779100018470",
+  "in": true,
+  "sha": "94d7204ea63e3e4795b7f17c52ec9a982a8ae07f"
+ },
+ "Vox/corridor/RainbowArch": {
+  "id": "102508910695053",
+  "in": true,
+  "sha": "e0c2448df433e86c1609c639fdefac740e0281a8"
+ },
+ "Vox/corridor/RuinPillar": {
+  "id": "122870834507339",
+  "in": true,
+  "sha": "7b1621f3f7b8e0c94f227f4a9383b1c1b6821ea8"
+ },
+ "Vox/corridor/StarRing": {
+  "id": "78107703268137",
+  "in": true,
+  "sha": "6c1137e41a26138da6242c30093efc5925d6b377"
+ },
+ "Vox/corridor/StormAnvil": {
+  "id": "108163888713987",
+  "in": true,
+  "sha": "908bc8fde7d71ed812e830d33a9834a057bf4aa4"
+ },
+ "Vox/corridor/TeslaCoil": {
+  "id": "120900235071661",
+  "in": true,
+  "sha": "91fdd52da26b757abbd881042f0f7c0d5db72ffe"
+ },
+ "Vox/corridor/TieredIsle": {
+  "id": "76274766946987",
+  "in": true,
+  "sha": "a897c3b3649aab93230637de3297d1c05de59c5c"
+ },
+ "Vox/corridor/TrussRing": {
+  "id": "131641525083655",
+  "in": true,
+  "sha": "fe4b4eebe35ca9da496eeb0cfbca4798bd514542"
+ },
+ "Vox/corridor/VoidRift": {
+  "id": "99807865031773",
+  "in": true,
+  "sha": "37b90fd897e76ff5cb32ec7040b0b9655dee4f59"
+ },
+ "Vox/corridor/WispyRibbon": {
+  "id": "101140566608935",
+  "in": true,
+  "sha": "c20fbffdb936cfa39e106daaa2a4fbd347b2c5bb"
+ }
+}

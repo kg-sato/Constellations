@@ -230,6 +230,83 @@ def holes(v, f, eps=1e-4):
     return sum(1 for (x, y), k in a.items() if a.get((y, x), 0) != k)
 
 
+# ------------------------------------------------------------------------------------------------ light that stays in the colours
+
+LAMPS = (((.3, .5, -1), .73), ((-.5, 1, .1), .13)), (.72, .8, 1, .56), (.5, .56, 1, .5)      # lamps and air of the cover's clouds (BOLD in ui_block_clouds.py), and what cloud throws back on cloud: blue seams, not black ones
+
+
+def split(mesh, most):
+    """every edge longer than `most` studs halved until none is, the same way on both of its sides: baked light needs corners to lie on"""
+    v, f, c, n = np.asarray(mesh[0], float), np.asarray(mesh[1], int), np.asarray(mesh[2], float), np.asarray(mesh[3], float)
+    while True:
+        e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
+        u, inv = np.unique(e, axis=0, return_inverse=True)
+        far = np.linalg.norm(v[u[:, 0]] - v[u[:, 1]], axis=1) > most * 1.0001
+        if not far.any():
+            return v, f, c, n
+        mid = np.full(len(u), -1)
+        mid[far] = len(v) + np.arange(far.sum())
+        a, b = u[far].T
+        m = n[a] + n[b]
+        v, c = np.vstack([v, (v[a] + v[b]) / 2]), np.vstack([c, (c[a] + c[b]) / 2])
+        n = np.vstack([n, m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)])
+        q = mid[inv.reshape(3, -1)].T                              # the middles of the sides ab, bc, ca
+        cut, out = q >= 0, []
+        k = cut.sum(1)
+        out.append(f[k == 0])
+        t, w = f[k == 3], q[k == 3]
+        out += [np.c_[t[:, 0], w[:, 0], w[:, 2]], np.c_[w[:, 0], t[:, 1], w[:, 1]], np.c_[w[:, 2], w[:, 1], t[:, 2]], w]
+        for i in range(3):                                         # turned so that the side i comes first
+            t, w = f[:, [i, (i + 1) % 3, (i + 2) % 3]], q[:, [i, (i + 1) % 3, (i + 2) % 3]]
+            o = (k == 1) & cut[:, i]
+            out += [np.c_[t[o, 0], w[o, 0], t[o, 2]], np.c_[w[o, 0], t[o, 1], t[o, 2]]]
+            o = (k == 2) & ~cut[:, (i + 2) % 3]
+            out += [np.c_[w[o, 0], t[o, 1], w[o, 1]], np.c_[t[o, 0], w[o, 0], w[o, 1]], np.c_[t[o, 0], w[o, 1], t[o, 2]]]
+        f = np.concatenate(out)
+
+
+def lit(meshes, most=8.0, reach=60.0, rays=64, lamps=LAMPS, gain=1.1, others=()):
+    """[mesh] that stand together (others = more that only throw shade) -> the same with the light of a render in their colours: lamps
+    with soft shadows, and air that gets lost in the seams. most = the longest edge left, reach = how far a block still shades"""
+    from mathutils.bvhtree import BVHTree
+    whole = join(*[m[:4] for m in (*meshes, *others)])
+    tree = BVHTree.FromPolygons([tuple(p) for p in whole[0]], [list(map(int, t)) for t in whole[1]])
+    (suns, air, back), out = lamps, []
+    i = np.arange(rays) + .5
+    r, a = np.sqrt(i / rays), i * 2.399963
+    dome = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - i / rays)]
+    soft = []                                                      # each lamp as seven a little apart: its shadows have soft edges
+    for way, power in suns:
+        w = -np.array(way, float) / np.linalg.norm(way)
+        s = np.cross(w, (0, 0, 1) if abs(w[2]) < .9 else (1, 0, 0))
+        s /= np.linalg.norm(s)
+        t = np.cross(w, s)
+        ring = [w] + [w + .22 * (np.cos(b) * s + np.sin(b) * t) for b in np.arange(6) * np.pi / 3]
+        soft.append((w, power, [Vector(q / np.linalg.norm(q)) for q in ring]))
+    air, back = (np.array(q[:3]) * q[3] for q in (air, back))
+    for m in meshes:
+        v, f, c, n = split(m, most)
+        light = np.zeros((len(v), 3))
+        for j in range(len(v)):
+            z = n[j]
+            x = np.cross(z, (0, 0, 1) if abs(z[2]) < .9 else (1, 0, 0))
+            x /= np.linalg.norm(x)
+            at = Vector(v[j] + z * .03)
+            open_ = 0.0
+            for d in dome @ np.array([x, np.cross(z, x), z]):
+                h = tree.ray_cast(at, Vector(d), reach)
+                open_ += 1 if h[0] is None else h[3] / reach
+            light[j] = back + (air - back) * (open_ / rays)
+            for w, power, ring in soft:
+                k = float(z @ w)
+                if k > 0:
+                    light[j] += power * k * sum(tree.ray_cast(at, d)[0] is None for d in ring) / len(ring)
+        rgb = np.clip(c / 255, 0, 1)
+        lin = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4) * light * gain
+        out.append((v, f, 255 * np.clip(np.where(lin <= .0031308, lin * 12.92, 1.055 * np.maximum(lin, 1e-9) ** (1 / 2.4) - .055), 0, 1), n))
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ the pack, and the cameras of its test pictures
 
 def export(name, parts, smooth=True, **extra):

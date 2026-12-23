@@ -4,68 +4,68 @@
   "assetId": "100054460379552"
  },
  "BasaltSpire": {
-  "sha": "9ae1e6d4cb5e861fd9ad8b87e9c29a90a98b1b4e",
-  "assetId": "102735382647822"
+  "sha": "6b32cd7a8d514142b4cf16696b64980a8bc0188c",
+  "assetId": "95445192434875"
  },
  "CryoShard": {
-  "sha": "b28cb22eab53f8cc287a9af35028abb1dd5ea18b",
-  "assetId": "83230803456566"
+  "sha": "454cf0c790318c2e641c0e3cefb03cf477271213",
+  "assetId": "82726114437465"
  },
  "CrystalComet": {
-  "sha": "6b827687c859a4a27bd592b26d044d13766c5f90",
-  "assetId": "102998376638847"
+  "sha": "d6c53e9dccee3556befafdd9322b691ebfd24ea3",
+  "assetId": "86480839230935"
  },
  "CrystalPagoda": {
-  "sha": "a67ac15e32c4a4837e5f28056f37fdff72dcd0a2",
-  "assetId": "74300213916081"
+  "sha": "eb8971d7620349e311085bc44df497a9de8d9015",
+  "assetId": "96481318506328"
  },
  "FlatCumulus": {
-  "sha": "6863f2057079b207f0048052032b7caae5ff4d58",
-  "assetId": "91370897973247"
+  "sha": "94159cfce01d13cd82b386831da0420afbc3c951",
+  "assetId": "107844101388120"
  },
  "LayeredDeck": {
-  "sha": "a556cd2a6fd78cf3cea8288f6d722d19d6fad06d",
-  "assetId": "127401856820728"
+  "sha": "f6e3f3569367b491c147b0fd4bbc4ea9a00e1067",
+  "assetId": "130882871762137"
  },
  "LunarAsteroid": {
-  "sha": "6c28a2d19c3ba560944750fab02989307330c42c",
-  "assetId": "135368275035627"
+  "sha": "a33519afd8afff02b0501b272e1e5b810af7f069",
+  "assetId": "88065015022682"
  },
  "MoonTempleArch": {
-  "sha": "a355acfed51482a58eea89fab51db5639abe329c",
-  "assetId": "88940493980948"
+  "sha": "8d3e0faf96a7996924f685b6d5e853a8ca3bbdc7",
+  "assetId": "101292167999346"
  },
  "PlasmaMine": {
-  "sha": "86d229a924b9b4af98c186bd8a2399b2b15d2c0a",
-  "assetId": "88826309928753"
+  "sha": "94d7204ea63e3e4795b7f17c52ec9a982a8ae07f",
+  "assetId": "94779100018470"
  },
  "RainbowArch": {
-  "sha": "6b43b16773d0a3c9a96160fb0a5b17937592a49d",
-  "assetId": "100840330331880"
+  "sha": "e0c2448df433e86c1609c639fdefac740e0281a8",
+  "assetId": "102508910695053"
  },
  "RuinPillar": {
-  "sha": "495fa61c83a66c55e18634ab4db8317774d84228",
-  "assetId": "75739734855450"
+  "sha": "7b1621f3f7b8e0c94f227f4a9383b1c1b6821ea8",
+  "assetId": "122870834507339"
  },
  "StarRing": {
-  "sha": "08ec20fb74bbe0530469f2d6fa5a1961d68925f7",
-  "assetId": "125249949867104"
+  "sha": "6c1137e41a26138da6242c30093efc5925d6b377",
+  "assetId": "78107703268137"
  },
  "StormAnvil": {
-  "sha": "d990e190bf3b79bf77440bfe94c2f881e7862eb3",
-  "assetId": "121574491430271"
+  "sha": "908bc8fde7d71ed812e830d33a9834a057bf4aa4",
+  "assetId": "108163888713987"
  },
  "TieredIsle": {
-  "sha": "08deef04f0ebda72e853beca675db70882e1eac6",
-  "assetId": "89440124664193"
+  "sha": "a897c3b3649aab93230637de3297d1c05de59c5c",
+  "assetId": "76274766946987"
  },
  "TrussRing": {
-  "sha": "db562de5283d43e3e0a9ca200147c659d242b706",
-  "assetId": "88318123084871"
+  "sha": "fe4b4eebe35ca9da496eeb0cfbca4798bd514542",
+  "assetId": "131641525083655"
  },
  "WispyRibbon": {
-  "sha": "9ef742d922b843689d07709b069498a6655cdac8",
-  "assetId": "114934053334261"
+  "sha": "c20fbffdb936cfa39e106daaa2a4fbd347b2c5bb",
+  "assetId": "101140566608935"
  },
  "Pickup_FallenStar": {
   "sha": "6693293e6a60ab99701ea311456ff68d4d63529e",
@@ -92,8 +92,8 @@
   "assetId": "111864228529891"
  },
  "VoidRift": {
-  "sha": "b9003a396c804c889136883d03e1c1fe15afa821",
-  "assetId": "84976022029609"
+  "sha": "37b90fd897e76ff5cb32ec7040b0b9655dee4f59",
+  "assetId": "99807865031773"
  },
  "VoxBall": {
   "sha": "3d9015b8f4b77989d833643eb04f690276c2435c",
@@ -104,40 +104,40 @@
   "assetId": "118025226888706"
  },
  "ArchGate_2": {
-  "sha": "4cc1527c53b2946b3f082e9c67cd968577299b0b",
-  "assetId": "84607754449030"
+  "sha": "747428f615262051effcfdc31a152fb441f93e58",
+  "assetId": "71868451676478"
  },
  "ArchGate_3": {
-  "sha": "34815bef9955c3ffb998bbd53075f59d3f5c8f91",
-  "assetId": "105874031421943"
+  "sha": "405b6570542f7f1f87d1c5ebcedf74860f00482a",
+  "assetId": "70773932788519"
  },
  "ArchGate_4": {
-  "sha": "a7b04a4c9bf758d13e15255d852bf70150acc4ce",
-  "assetId": "107853098988104"
+  "sha": "8b9395494245e9e35cd7e1a8186dd67ad7ee1e88",
+  "assetId": "81696432457129"
  },
  "ArchGate_5": {
-  "sha": "b04205edb2cbbdad0adf7c31bb07585752ffd037",
-  "assetId": "70811673798038"
+  "sha": "e149b6404e91e5e1a13d4f9e9de87ce18a83e7c3",
+  "assetId": "95242282534041"
  },
  "ArchGate_6": {
-  "sha": "8c3e24b6899537ee8eb7c78f5b61e9646d091af0",
-  "assetId": "91344942577838"
+  "sha": "fc46a86d7c4e24265405c94b7285d949f05f4a1d",
+  "assetId": "122031900263788"
  },
  "TeslaCoil": {
-  "sha": "a15636f704afd92f18b83694f648a9b70b7d5deb",
-  "assetId": "109139578083222"
+  "sha": "91fdd52da26b757abbd881042f0f7c0d5db72ffe",
+  "assetId": "120900235071661"
  },
  "ArchGate_7": {
-  "sha": "bd5ceb485f262dd2ea580ecd20473f28c09316d3",
-  "assetId": "102018247177180"
+  "sha": "897a5809f84a74226da986f195ba36a0237ecd46",
+  "assetId": "118482102329814"
  },
  "ArchGate_8": {
-  "sha": "ac8e4e424c3e7ceee99c082124e4ef79db9b3120",
-  "assetId": "118349205431468"
+  "sha": "c077f48639816c531e5d5dd1ae617db866e07798",
+  "assetId": "104252677528407"
  },
  "ArchGate_9": {
-  "sha": "22d4cd3c91b87d303901daca634cdd23dcb71f46",
-  "assetId": "103082384997333"
+  "sha": "ead2cf04677fc6a392ebddf690e4ff9a335d083a",
+  "assetId": "74379415721659"
  },
  "Pickup_MagmaGem": {
   "sha": "c515586aef76e17981d70ab6fb11bc0be2f9921b",
@@ -152,16 +152,16 @@
   "assetId": "75901256298279"
  },
  "ArchGate_10": {
-  "sha": "f57ae6b4b462021f14428ce18f708f46dde6f2b6",
-  "assetId": "109472083978032"
+  "sha": "aff695ff379f1bb58c0b52306718904ea51160d0",
+  "assetId": "88004888399362"
  },
  "ArchGate_11": {
-  "sha": "a5122fdd927ba6d6ba08bfaea5247918d2cbd383",
-  "assetId": "104849980043197"
+  "sha": "8e76eca808f4cabf7b66a04cc13431c621a1e7aa",
+  "assetId": "123524363325782"
  },
  "ArchGate_12": {
-  "sha": "d3d5cc6f7c5e382a0d7f2f0e0ee299baed5d757b",
-  "assetId": "107239362223409"
+  "sha": "a35f581692c7f4ded144514c8a224d50ef59c96a",
+  "assetId": "133536415560107"
  },
  "Pickup_GravitonCore": {
   "sha": "fc348978b0b08136c8b473aa9753003c4b2eb327",
@@ -176,7 +176,7 @@
   "assetId": "111868745856156"
  },
  "LaurelCloud": {
-  "sha": "8dff98840b8b826016a10ad6f0742fa6de79ad1d",
-  "assetId": "124583401709395"
+  "sha": "2f5cae1d0eb67bc495c21fe18ce2f2c3ced78096",
+  "assetId": "108424220527636"
  }
 }

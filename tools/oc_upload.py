@@ -74,9 +74,9 @@ def main():
     row = {"file": str(pathlib.Path(a.file).resolve().relative_to(ROOT)) if str(pathlib.Path(a.file).resolve()).startswith(str(ROOT)) else a.file,
            "type": kind, "assetId": asset_id, "name": name, "time": time.strftime("%Y-%m-%d %H:%M")}
     LOG.parent.mkdir(parents=True, exist_ok=True)
-    data = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else []
-    data.append(row)
-    LOG.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    sys.path.insert(0, str(ROOT / "tools" / "art"))
+    import jsonlock  # several uploads run at once: none may lose another's row
+    jsonlock.update(str(LOG), lambda data: data + [row], [])
     print(json.dumps(row))
 
 
