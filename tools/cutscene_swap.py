@@ -2,10 +2,11 @@
 into the open place and build ReplicatedStorage.Assets.Cutscene.<Name> for src/client/Pets/CutsceneArt.luau:
 
   StormGiant   the villain; anchors (Core, Face, Mouth, Top, FistL, FistR) on Root
-  StormHand    his open hand with finger joints
+  StormHand    his open hand with finger joints; PalmTorn, TornRim = the palm with a hole through it
   StormCloud   the little storm cloud that holds a pet; attribute "Cloud" = its hollow's window
   FilmClouds   the clouds every film flies through, each piece with its own origin at the model's; W01.. = the wall he breaks
-  FilmProps    a meteor's flames, burning rock, thrown ground, hills and grass of the crash plain (tools/art/film_props.py)
+  FilmProps    fire and smoke in blocks, rock and its embers, thrown ground, what the storm throws in each section, the crash plain's
+               hills and grass (tools/art/film_props.py)
 
   python tools/cutscene_swap.py [StormGiant ...]   (none = all)   --no-upload reuses the last logged asset id,
                                                    --upload-only uploads and logs without touching Studio

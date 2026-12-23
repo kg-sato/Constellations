@@ -1,6 +1,6 @@
 --!strict
 -- WakeReveal: the landing told as one story. Out of power, the player sees the film "Stolen" (2026-12-21, Pets/FallFilm,
--- docs/FILM_PLAN.md: three sky pets, the storm monster, the chase, his fist, the crash; 38 s, or a 13 s cut from the 4th
+-- docs/FILM_PLAN.md: three sky pets, the storm giant, one of three fights with him, the crash; 38 s, or a 13 s cut from the 4th
 -- landing on in a section already seen) and stands in the crater before three storm clouds (Pets/StormClouds). One tap picks
 -- a cloud. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
 -- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
@@ -30,6 +30,8 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
+local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover") :: ModuleScript) :: any
+local QteUI = require(Client:WaitForChild("UI"):WaitForChild("QteUI") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local StormClouds = require((script.Parent :: Instance):WaitForChild("StormClouds", 10) :: ModuleScript) :: any
 local FallFilm = require((script.Parent :: Instance):WaitForChild("FallFilm", 10) :: ModuleScript) :: any
@@ -58,8 +60,6 @@ local GOLD = Color3.fromRGB(255, 205, 90)
 local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
 local WHISK, GREET, HOME = 2.8, 3.0, 1.6 -- the wind taking the other clouds (unpaid), the greeting, the tailwind to the full wipe
 local LENS42 = 2 * math.deg(math.atan(12 / 42)) -- the boards' push from 35 to 42 mm (a held push, a fake-out)
-local SOIL = Color3.fromRGB(128, 98, 86) -- the dark billows of the cover sheet
-local WARM = Color3.fromRGB(255, 236, 206) -- the light the flight's last picture goes into: the film's evening sun
 local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars (BAR_H 0.09 top and bottom)
 -- the most of the frame's height a freed pet's burst may fill (PetVFX's cover): 2026-12-20, a Legendary landing 9 studs
 -- from the two-shot's lens threw its fireball and gold stars across the whole frame for half a second
@@ -177,7 +177,7 @@ function M.New(env: Env): any
 	local function sfx(key: string, opts: any?)
 		State.PlaySfx(key, opts)
 	end
-	local kZoom, kGlow, kLift, kCover, kFlash = {}, {}, {}, {}, {} -- UITheme.animate keeps one running tween per key
+	local kZoom, kGlow, kLift, kFlash = {}, {}, {}, {} -- UITheme.animate keeps one running tween per key
 
 	-- cues: things that happen once, when the phase's clock passes their time ----------------------------------------------
 	local cues: { { any } } = {}
@@ -199,8 +199,8 @@ function M.New(env: Env): any
 	local from: any, cur: any, goal: any = {}, table.clone(BodyPose.Get("sputter", rig)), BodyPose.Get("sputter", rig)
 	local pT, pDur, pEase = 1, 1, smooth
 	local add: any = {}
-	local function pose(name: string, seconds: number, ease: ((number) -> number)?)
-		from, goal = table.clone(cur), BodyPose.Get(name, rig)
+	local function pose(name: any, seconds: number, ease: ((number) -> number)?) -- one of BodyPose's, or a pose itself (Pets/FallPoses)
+		from, goal = table.clone(cur), if type(name) == "table" then name else BodyPose.Get(name, rig)
 		pT, pDur, pEase = 0, math.max(seconds, 0.01), if calm then smooth else ease or smooth
 	end
 	-- where the body is: "hold" as the flight left it, "film" where FallFilm puts it, "ground" kneeling, standing
@@ -240,6 +240,7 @@ function M.New(env: Env): any
 	local waveAt = math.huge
 	local gazeFn: (() -> Vector3?)? = nil
 	local gY, gP = 0, 0
+	local breath = 0 -- breaths taken since the crash
 	local filmGaze: (() -> Vector3?)? = nil -- what the head turns to in the film (a world point)
 	local function layers()
 		table.clear(add)
@@ -257,7 +258,11 @@ function M.New(env: Env): any
 			-- the head turns to a point whatever way the body lies: the neck's own turn takes over from the pose's
 			add.Neck = Vector3.new(8 * sin(2 * PI * 1.2 * total), 14 * sin(2 * PI * 0.8 * total), 0) * R * k + Vector3.new(gP, gY, 0)
 		elseif mode == "ground" then
-			add.Waist = Vector3.new(1.2 * R * sin(2 * PI * 0.3 * total), 0, 0)
+			-- after the crash his back, shoulders and head go up and down (2026-12-22, owner: "have more human expression / visuals")
+			local k, b = F.Breath, R * sin(2 * PI * breath)
+			add.Waist = Vector3.new((1.2 + 8 * k) * b, 0, 0)
+			add.Neck = Vector3.new(5 * k * b, 0, 0)
+			add.LArm, add.RArm = Vector3.new(0, 0, -5 * k * b), Vector3.new(0, 0, 5 * k * b)
 			if total > waveAt then
 				add.RElbow = Vector3.new(18 * R * sin(2 * PI * 3 * (total - waveAt)), 0, 0)
 			end
@@ -273,63 +278,24 @@ function M.New(env: Env): any
 	end
 
 	-- the picture's own effects, the feathers -------------------------------------------------------------------------------------
-	local sheet: Frame? = nil
-	local billows: { ImageLabel } = {} -- dust and cloud on the sheet, light and dark by turns: never one flat colour (owner, 2026-12-22)
+	local white: Frame? = nil -- for a flash
 	local dof: DepthOfFieldEffect? = nil
-	local function billow(T: number)
-		for i, b in billows do
-			b.Position = UDim2.fromScale((4 * i % 9 + 0.5) / 9 + 0.03 * sin(0.9 * T + i), ({ 0.55, 0.9, 0.2 })[(i - 1) % 3 + 1] + 0.06 * cos(0.8 * T + 2 * i))
-			b.Rotation = 77 * i + (if i // 2 % 2 == 0 then 14 else -11) * T
-		end
-	end
 	local function effects(on: boolean) -- only this player sees them
-		for _, e in { sheet and sheet.Parent or false, dof or false } :: { any } do
+		for _, e in { white and white.Parent or false, dof or false } :: { any } do
 			if e then
 				e:Destroy()
 			end
 		end
-		sheet, dof = nil, nil
-		table.clear(billows)
+		white, dof = nil, nil
 		local cam, pg = workspace.CurrentCamera, Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		if on and cam and pg then
 			local g, f, d = Instance.new("ScreenGui"), Instance.new("Frame"), Instance.new("DepthOfFieldEffect")
-			g.Name, g.DisplayOrder, g.IgnoreGuiInset, g.ScreenInsets, g.ResetOnSpawn = "WakeCover", 48, true, Enum.ScreenInsets.None, false -- under RevealBars
-			f.Name, f.Size, f.BorderSizePixel, f.BackgroundTransparency = "Sheet", UDim2.fromScale(1, 1), 0, 1
-			f.AnchorPoint, f.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-			local white = f:Clone()
-			white.Name, white.BackgroundColor3, white.ZIndex, white.Parent = "Flash", WHITE, 20, g
-			for i = 1, 9 do
-				local b, size = Instance.new("ImageLabel"), 1.7 + 0.35 * sin(1.7 * i)
-				b.BackgroundTransparency, b.ImageTransparency = 1, 1
-				b.Image = UITheme.asset("vfx_nebula") or ""
-				b.AnchorPoint, b.Size, b.SizeConstraint = Vector2.new(0.5, 0.5), UDim2.fromScale(size, size), Enum.SizeConstraint.RelativeYY
-				b.ZIndex, b.Parent = 1 + i, f
-				billows[i] = b
-			end
-			billow(0)
+			g.Name, g.DisplayOrder, g.IgnoreGuiInset, g.ScreenInsets, g.ResetOnSpawn = "WakeFlash", 48, true, Enum.ScreenInsets.None, false -- under RevealBars
+			f.Name, f.Size, f.BorderSizePixel, f.BackgroundTransparency, f.BackgroundColor3 = "Flash", UDim2.fromScale(1, 1), 0, 1, WHITE
 			f.Parent, g.Parent = g, pg
 			d.Name, d.Enabled, d.Parent = "WakeDoF", false, cam
-			sheet, dof = f, d
+			white, dof = f, d
 		end
-	end
-	-- the whole picture under one colour (k = 1): the way into the film, the crash's dust. A sheet, not a ColorCorrection: that
-	-- one only goes to white, and the black shapes in the clouds (Highlights) are drawn over it
-	local function cover(k: number, color: Color3)
-		if sheet then
-			sheet.BackgroundColor3, sheet.BackgroundTransparency = color, 1 - k
-			for i, b in billows do
-				local lit = i // 2 % 2 == 0
-				b.ImageColor3 = if lit then color:Lerp(WHITE, 0.75) else color:Lerp(SOIL, 0.42)
-				b.ImageTransparency = 1 - (if lit then 0.85 else 0.6) * math.min(1, 1.6 * k)
-			end
-		end
-	end
-	local function fade(a: number, b: number, seconds: number, color: Color3)
-		UITheme.animate(kCover, seconds, function(u: number)
-			if not dead then
-				cover(a + (b - a) * u, color)
-			end
-		end)
 	end
 	local feathers: ParticleEmitter? = nil
 	local featherHost: Attachment? = nil
@@ -476,11 +442,12 @@ function M.New(env: Env): any
 	local function hitstop(seconds: number)
 		if not calm then
 			frozenUntil = total + seconds
+			last = nil -- it holds the next picture: at a cut it held the last one of the shot before (2026-12-23)
 		end
 	end
 	local function flash(strength: number)
 		-- its own sheet: RevealUI's flash stops at a phone's safe area and greys the bars
-		local f = if sheet and sheet.Parent and not calm then sheet.Parent:FindFirstChild("Flash") :: Frame? else nil
+		local f = if calm then nil else white
 		if f then
 			UITheme.animate(kFlash, 0.4, function(u: number)
 				f.BackgroundTransparency = 1 - math.min(strength, 0.3) * (1 - u) ^ 2
@@ -678,9 +645,6 @@ function M.New(env: Env): any
 		total += dt
 		vT += dt
 		blendT += dt
-		if not calm and sheet and sheet.BackgroundTransparency < 1 then
-			billow(total)
-		end
 		local frozen = total < frozenUntil
 		local scene = dt -- the scene's own time: the film's slow motion slows every body with it
 		if W.Phase == "film" then
@@ -688,6 +652,7 @@ function M.New(env: Env): any
 		elseif F then
 			F.Idle(dt)
 		end
+		breath += scene * (0.3 + 0.55 * (if F then F.Breath else 0))
 		local cap = math.min(clockCap or math.huge, gate or math.huge)
 		if t + dt > cap then
 			t = math.max(t, cap)
@@ -865,7 +830,8 @@ function M.New(env: Env): any
 		F = FallFilm.New({
 			env = env, set = set, calm = calm, J = J, slots = slots, site = site, rarityOf = rarityOf,
 			full = landing <= 3 or type(data.Breakthrough) == "table",
-			pose = pose, sfx = sfx, shake = shake, hitstop = hitstop, flash = flash, shed = shed, cover = cover,
+			zone = zoneId, wing = tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1, landing = landing,
+			pose = pose, sfx = sfx, shake = shake, hitstop = hitstop, flash = flash, shed = shed,
 			wings = function(m: string?)
 				State.WakePose = m
 			end,
@@ -889,6 +855,10 @@ function M.New(env: Env): any
 			end,
 			face = function(p: Vector3, seconds: number)
 				faceDir(p.X - site.Player.X, p.Z - site.Player.Z, seconds)
+			end,
+			qte = function(seconds: number, at: UDim2): any?
+				local ok, q = pcall(QteUI.Start, { Kind = "Ring", At = at, Beat = seconds })
+				return if ok then q else nil
 			end,
 		})
 	end
@@ -1295,11 +1265,13 @@ function M.New(env: Env): any
 	-- Run: the whole scene. payloadOf() = the run's data once it has come. Returns it under the full wind wipe (the way
 	-- home is CutsceneClient's), nil when another reveal took over.
 	function W.Run(payloadOf: () -> any): any
-		-- 1. the film: the flight's last picture goes into the evening's light; the set is built under it once the run's data
-		-- has come. A repeat landing may skip to the pick
+		-- 1. the film: the block clouds close over the flight's last picture; the set is built behind them once the run's data
+		-- has come, and they tear open in the light of the film's first shot. A repeat landing may skip to the pick
 		effects(true)
-		fade(0, 1, 0.22, WARM)
-		local ready = os.clock() + 0.24
+		CloudCover.Look(nil, true)
+		sfx("WhooshBig", { Land = 0.3, Volume = 0.34 })
+		wipeTo(1, 0.4)
+		local ready = os.clock() + 0.44
 		if not env.wait(40, function()
 			return payloadOf() ~= nil and os.clock() >= ready
 		end) then
@@ -1320,8 +1292,12 @@ function M.New(env: Env): any
 		local skippable = false
 		t = 0
 		cues = {}
+		CloudCover.Look(F.Light, true)
 		cue(0.3, function() -- the film's sky needs that long to come
-			fade(1, 0, 0.35, WARM)
+			wipeTo(0, 0.45)
+		end)
+		cue(1.2, function()
+			CloudCover.Look()
 		end)
 		if canSkip() then
 			cue(1, function() -- not sooner: a last flap of the flight must not take the film away
@@ -1344,6 +1320,7 @@ function M.New(env: Env): any
 				return nil
 			end
 			F.Settle()
+			CloudCover.Look()
 			sfx("FilmEnd")
 			wipeTo(0, 0.3)
 		end
@@ -1523,7 +1500,7 @@ function M.New(env: Env): any
 			end
 			return false
 		end
-		F.Calm() -- the crater stops smoking
+		F.Calm() -- the clouds stop smoking
 		if env.pvc then
 			pcall(env.pvc.SpawnRevealPets, {}, set) -- its reveal pets go 70 s after this: the film and the pick have used most of that
 		end
@@ -1571,7 +1548,7 @@ function M.New(env: Env): any
 			end
 			local d = dataOf(h)
 			W.Phase = "reveal"
-			local ok, film = pcall(RevealFilm.Play, { Pet = d, First = d.IsNew ~= false })
+			local ok, film = pcall(RevealFilm.Play, { Pet = d, First = d.IsNew ~= false, Zone = payload and payload.ZoneId })
 			if not ok then
 				warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(film))
 			end
@@ -2113,6 +2090,7 @@ function M.New(env: Env): any
 			pcall(RevealFilm.Close) -- stopped in the middle of it: its set, sky and camera go with the scene
 		end
 		effects(false)
+		CloudCover.Look()
 		RevealBeats.Stop(0)
 		SizeBeat.Stop()
 		if featherHost then

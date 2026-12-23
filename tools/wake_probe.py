@@ -1,47 +1,56 @@
-"""Coordinator only (starts and stops Play). The wake-up landing's odd endings (Day 10, Pets/WakeReveal): skipped in the
-fall and in the wake-up, aborted in every phase, no pet, late data, data that never comes, replaced by a newer reveal,
-five pets, and Reduced Motion. After each one the place, the clouds, the eyelids, the veil, the blur and the reveal pets
-must be gone, the wind silent, the body drawn and free in the hub, and its joints back with the Animator.
+"""Coordinator only (starts and stops Play, about 6 min). The landing's odd endings (Pets/WakeReveal, Pets/FallFilm; written anew 2026-12-22
+for the film): skipped early and in the fight, stopped in every part of it, a cloud picked and the way home, no offer, no pet, late data,
+data that never comes, replaced by a newer landing, Fast Cutscenes, and Reduced Motion. After each one the film's set, the section's plain,
+the clouds, the colours and lens of the film, the ring and the closing clouds must be gone, the wind silent, the body drawn and free in
+the hub.
     python tools/wake_probe.py [word in a case's name ...]"""
 import json, pathlib, re, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
+WANT, sys.argv = sys.argv[1:], sys.argv[:1]  # the other tools read their own arguments at import
+from film_sheet import READY, SAVE, START, seed  # noqa: E402
+from save_shots import CLOUDS, client, landing_json, result_code  # noqa: E402
 
-LP = "local p = game:GetService('Players').LocalPlayer "
-WANT = sys.argv[1:]
-
-
-def pet(sp, rar, new=True):
-    return {"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": "Normal", "Scale": 1, "MutMod": "None", "IsNew": new, "OneIn": 9}
-
-
-def payload(pets, zone=1):
-    return json.dumps({"FinalS": 2000, "ZoneId": zone, "RolledPets": pets, "NewIndexIds": [], "Breakthrough": None, "Rewards": {"Stardust": 10, "WingPower": 5}})
-
-
-def client(code):
-    return studio.run(LP + code, "Client").strip().splitlines()[-1]
+RUN, fails = 0, 0
 
 
 def start(pl, late=0):
-    return f"p:SetAttribute('QA_RevealDelay', {late}) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '{pl}') "
+    return f"p:SetAttribute('QA_RevealDelay', {late}) " + START % pl
 
 
-SKIP = "p:SetAttribute('QAPress', '') task.wait() p:SetAttribute('QAPress', 'RevealUI.SkipHolder.Skip') "
+def short(late=0):
+    """a later landing with three clouds to pick from: the short film, which a tap skips"""
+    global RUN
+    RUN += 1
+    return start(landing_json(f"wake{RUN}", 5, 50, CLOUDS), late)
+
+
+def old(*pets):
+    """a landing without an offer (an old save's)"""
+    rolled = [{"Uid": "", "SpeciesId": sp, "Rarity": rar, "SizeTier": "Normal", "Scale": 1, "MutMod": "None", "IsNew": True, "OneIn": 9} for sp, rar in pets]
+    return start(json.dumps({"FinalS": 2000, "ZoneId": 3, "RolledPets": rolled, "NewIndexIds": [], "Breakthrough": None, "Rewards": {"Stardust": 10, "WingPower": 5}}))
+
+
+def until(mark, cap=30):
+    return f"do local t = os.clock() while os.clock() - t < {cap} and not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' {mark}=', 1, true) do task.wait(0.05) end end "
+
+
+def setting(key, on):
+    client("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { %s = %s }) task.wait(1.5) return 1" % (key, on))
+
+
+SKIP = "p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'skip') "
 ABORT = "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) "
-WAIT = ("local t = os.clock() while os.clock() - t < 40 do local m = p:GetAttribute('QARevealMarks') "
-        "if type(m) == 'string' and string.find(m, 'continue=', 1, true) then break end task.wait(0.1) end task.wait(2) ")
-STATE = """local left, pets = {}, 0
-for _, d in workspace:GetChildren() do if string.find(d.Name, 'LandingGround') or string.find(d.Name, 'Wake') or d.Name == 'AerialFX' then table.insert(left, d.Name) end end
+STATE = """local left, pets, L = {}, 0, game:GetService('Lighting')
+for _, d in workspace:GetChildren() do if table.find({ 'FallStage', 'FallFilm', 'BlockFx', 'Meteors', 'CutsceneStormMonster', 'CutsceneStormHand', 'RescueStormClouds', 'WakeSet', 'AerialFX' }, d.Name) or string.find(d.Name, 'LandingGround') then table.insert(left, d.Name) end end
 for _, d in workspace.CurrentCamera:GetChildren() do if string.sub(d.Name, 1, 4) == 'Wake' then table.insert(left, d.Name) end end
-for _, d in p.PlayerGui:GetDescendants() do if (d.Name == 'Veil' or d.Name == 'LidTop' or d.Name == 'LidBottom' or d.Name == 'Eye' or d.Name == 'OddsLine') and d:IsA('GuiObject') and d.Visible then table.insert(left, d.Name) end end
-for _, d in game:GetService('SoundService'):GetDescendants() do if d:IsA('Sound') and d.Name == 'FallWind' and d.IsPlaying and d.Volume > 0.01 then table.insert(left, 'FallWind') end end
+for _, n in { 'FilmGrade', 'FilmWhip', 'FilmFocus', 'FallShock', 'RevealGrade' } do if L:FindFirstChild(n) then table.insert(left, n) end end
+for _, n in { 'WakeFlash', 'QteUI', 'CloudCover' } do local g = p.PlayerGui:FindFirstChild(n) if g and g.Enabled then table.insert(left, n) end end
+for _, d in game:GetService('SoundService'):GetDescendants() do if d:IsA('Sound') and (d.Name == 'FallWind' or d.Name == 'GlideWind') and d.IsPlaying and d.Volume > 0.01 then table.insert(left, d.Name) end end
 for _, d in workspace:GetDescendants() do if d.Name == 'Blob' or d.Name == 'Silhouette' then pets += 1 end end
 for _, d in p.Character:GetDescendants() do if d:IsA('BasePart') and d.LocalTransparencyModifier > 0.5 then table.insert(left, 'hidden body') break end end
-if game.Lighting:FindFirstChild('RevealGrade') then table.insert(left, 'RevealGrade') end
 local h, r = p.Character:FindFirstChildOfClass('Humanoid'), p.Character.HumanoidRootPart
-return `left=[{table.concat(left, ',')}] pets={pets} stand={h.PlatformStand} up={string.format('%.2f', r.CFrame.UpVector.Y)} y={math.floor(r.Position.Y)} marks={p:GetAttribute('QARevealMarks')}`"""
-fails = 0
+return `left=[{table.concat(left, ',')}] pets={pets} stand={h.PlatformStand} state={p:GetAttribute('ActiveState')} up={string.format('%.2f', r.CFrame.UpVector.Y)} y={math.floor(r.Position.Y)} marks={p:GetAttribute('QARevealMarks')}`"""
 
 
 def check(name, code, want="", rule=None):
@@ -60,40 +69,55 @@ def check(name, code, want="", rule=None):
         bad.append("not standing in the hub")
     if want and want not in marks:
         bad.append(f"no {want} mark")
-    if rule and marks:
+    elif rule:
         bad += [x for x in [rule(marks)] if x]
     fails += bool(bad)
     print("FAIL" if bad else "PASS", name, bad or "", raw, flush=True)
 
 
-print("play", studio.call("start_stop_play", {"is_start": True})[-20:], flush=True)
-try:
-    for _ in range(30):
-        if client("return tostring(p:GetAttribute('DataLoaded'))").endswith("true"):
-            break
+def took(a, b, low, high):
+    return lambda m: None if low <= m[b] - m[a] <= high else f"{m[b] - m[a]:.1f} s from {a} to {b}, not {low} to {high}"
+
+
+def main():
+    global fails
+    seed(SAVE)  # past the first flight
+    print("play", studio.call("start_stop_play", {"is_start": True})[-20:], flush=True)
+    try:
+        for _ in range(60):
+            if client(READY).endswith("ready"):
+                break
+            time.sleep(2)
         time.sleep(2)
-    time.sleep(2)
-    client("p:SetAttribute('QA_RevealStyle', 'Wake') return 1")
-    two = payload([pet("SkyChick", "Common"), pet("CosmicLion", "Legendary")])
-    one = payload([pet("StormDragon", "Mythic")], 3)
-    check("skip in the fall", start(two) + "task.wait(1.4) " + SKIP + WAIT, "summary", lambda m: None if m.get("open", 99) < 3.2 else f"eyes open at {m.get('open')}")
-    check("skip in the wake-up", start(two) + "task.wait(5.5) " + SKIP + WAIT, "summary", lambda m: None if m["summary"] < 7 else f"summary at {m['summary']}")
-    check("both skips", start(one) + "task.wait(1) " + SKIP + "task.wait(1.6) " + SKIP + WAIT, "summary", lambda m: None if m["summary"] < 4.5 else f"summary at {m['summary']}")
-    for at, where in ((1.5, "fall"), (3.6, "black"), (5.2, "eyes"), (7.5, "rise"), (10, "set-piece")):
-        check(f"abort in the {where}", start(one) + f"task.wait({at}) " + ABORT)
-    check("no pet", start(payload([])) + WAIT, "summary")
-    check("five pets", start(payload([pet("SkyChick", "Common"), pet("CloudPuppy", "Rare"), pet("PrismFox", "Uncommon"), pet("ThunderOwl", "Rare"), pet("GalaxyShark", "Epic")], 5)) + WAIT, "pet5")
-    check("late data", start(one, 5) + WAIT, "summary", lambda m: None if 5 <= m["open"] < 7.5 else f"eyes open at {m['open']}")
-    check("data never comes", start(one, 99) + "task.wait(9) " + ABORT, "black", lambda m: "eyes opened without data" if "open" in m else None)
-    check("replaced in the fall", start(one) + "task.wait(1.5) " + start(two) + WAIT, "summary")
-    check("replaced in the wake-up", start(one) + "task.wait(6) " + start(two) + WAIT, "summary")
-    setting = "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = %s }) task.wait(1.5) "
-    check("reduced motion", setting % "true" + start(two) + WAIT, "summary")
-    client(setting % "false" + "return 1")
-    con = studio.call("get_console_output", {})
-    errs = [x for x in con.splitlines() if re.search(r"error|Stack Begin|attempt to|reveal failed|did not spawn", x, re.I) and "TeamCreate" not in x]
-    fails += len(errs)
-    print("errors", len(errs), [re.sub(r"Players\.[^.\s\"]+\.", "Players.Player1.", x) for x in errs[-5:]])
-finally:
-    print("stop", studio.call("start_stop_play", {"is_start": False})[-20:])
-print("fails =", fails)
+        check("skip in the film", short() + until("film") + "task.wait(1.6) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 1.5, 2.6))
+        check("skip in the fight", short() + until("film") + "task.wait(5.4) " + SKIP + until("pick") + "task.wait(1) " + ABORT, "skipFilm", took("film", "pick", 5.3, 6.4))
+        for at, where in ((0.2, "closing clouds"), (1.6, "giant"), (4.3, "ring"), (5.6, "blow"), (7.4, "chase"), (9.9, "crash"), (12.4, "silence")):
+            check(f"stopped in the {where}", short() + f"task.wait({at}) " + ABORT)
+        check("stopped in the pick", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 12.2, 13.6))
+        check("a cloud picked", short() + until("pick") + "task.wait(1) p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:2') task.wait(0.4) " + result_code(f"wake{RUN}", [2])
+              + until("hub", 60) + "task.wait(2) ", "hub")
+        check("no offer", old(("SkyChick", "Common"), ("CosmicLion", "Legendary")) + until("hub", 50) + "task.wait(2) ", "hub")
+        check("no pet", old() + until("hub", 50) + "task.wait(2) ", "hub")
+        check("late data", short(5) + until("film") + "task.wait(1) " + ABORT, "film", lambda m: None if 5 <= m["film"] < 6 else f"the film began at {m['film']}")
+        check("data never comes", short(99) + "task.wait(9) " + ABORT, "", lambda m: "a film without data" if "film" in m else None)
+        check("replaced in the film", short() + "task.wait(5) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
+        check("replaced in the pick", short() + until("pick") + "task.wait(1) " + short() + until("pick") + "task.wait(1) " + ABORT, "pick")
+        setting("FastCutscenes", "true")
+        check("fast cutscenes", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 6.3, 8))  # the ring keeps its own time
+        setting("FastCutscenes", "false")
+        setting("ReducedMotion", "true")
+        check("reduced motion", short() + until("pick") + "task.wait(1) " + ABORT, "pick", took("film", "pick", 11.8, 13.2))
+        setting("ReducedMotion", "false")
+        con = studio.call("get_console_output", {})
+        errs = [x for x in con.splitlines() if re.search(r"error|Stack Begin|attempt to|reveal failed|did not spawn", x, re.I) and "TeamCreate" not in x]
+        fails += len(errs)
+        print("errors", len(errs), [re.sub(r"Players\.[^.\s\"]+\.", "Players.Player1.", x) for x in errs[-5:]])
+    finally:
+        print("stop", studio.call("start_stop_play", {"is_start": False})[-20:])
+        time.sleep(2)
+        seed(None)
+    print("fails =", fails)
+
+
+if __name__ == "__main__":
+    main()

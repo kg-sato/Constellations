@@ -1,53 +1,73 @@
 --!strict
--- Meteors (2026-12-22, owner: "Remake the asteroid falling animation during the pet cutscene to be of higher quality"): bodies that
--- burn on their way down in the fall film. Each pulls a flame of blocks behind it, painted from a pale foot to dark tips, a tail of
--- smoke lumps that glow, grow and go dark, sparks and a soft light round it. The player's burns gold, the pets' clouds violet; a few
--- charred rocks fall with them. The pieces are tools/art/film_props.py (Assets.Cutscene.FilmProps); nothing is drawn without them.
--- Client-local, anchored, no collision, gone with the film.
---   New(space, n, calm) -> T          n = how many burn beside the player
+-- Meteors (owner, 2026-12-22: "The asteroids / explosions look better but there is room for improvement", and before that "Remake the
+-- asteroid falling animation during the pet cutscene to be of higher quality"): what burns and what blows up in the fall film.
+-- A burning body wears a mantle of glowing blocks that leaps in steps, and leaves blocks behind it that slow down in the air, go from
+-- white over yellow and orange to dark smoke, swell and break up: the tail is made by the flight itself. A blow on the ground has its
+-- layers one after the other: a body of light, a ball of fire that turns to smoke, a ring of light and then of dust that rolls over
+-- the ground, clods that fall back, bounce and lie, sparks, a column of smoke that stands for seconds, cracks that glow and cool.
+-- The player burns gold, the pets' clouds violet. A soft light stands behind each of them, sparks stream off it.
+-- The pieces are tools/art/film_props.py's, the flying ones Pets/BlockFx's; nothing is drawn without them.
+--   New(space, n, calm, B) -> T       n = how many burn beside the player, B = a BlockFx
 --   T.Rocks                           how many rocks there are
---   T.Body(i, v, dir, size, k?, back?) body i (0 = the player) has its middle at v and flies along dir; its flame is 20 * size studs long
---                                     and 7 * size wide; k = how strong it burns, 0..1; back = studs behind v its foot sits, so the
---                                     body's front is seen (1 * size if not told)
---   T.Rock(j, v, dir, size)           rock j, 8 * size studs
---   T.Blast(v, size, stage, turn)     the crash's ball of fire on the ground at v, 17 * size studs wide: stage 1 white hot, 2 burning, 3 burnt
---                                     out (0 = gone); turn in radians
---   T.Cut()                           a new shot: every tail starts anew
---   T.Off(tail?)                      all flames and rocks out, the ball too; true = the smoke behind them too
---   T.Step(dt)                        once a frame, by the film's own clock
---   T.Destroy()
+--   T.Body(i, v, dir, size, k?)       body i (0 = the player) has its middle at v and flies along dir; its mantle is 5 * size studs
+--                                     wide and begins behind it; k = how strong it burns, 0..1
+--   T.Rock(j, v, dir, size)           rock j, 8 * size studs;  T.Big(v, size) the huge one, 25 * size studs, without a tail
+--   T.Hit(v, size, ground)            something strikes the ground at v: 1 = one of the clouds;  ground = the colours of its top and of the soil under it
+--   T.Crash(v, ground)                the player's own: every layer, the column and the cracks
+--   T.Glowing(k)                      how much light the crash gives now (0..1), for the lamps
+--   T.Cut()                           a new shot: every tail starts anew;  T.Off(only?) bodies, rocks and (without `only`) cracks away
+--   T.Step(dt)                        once a frame, by the film's own clock;  T.Destroy()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
+local BlockFx = require((script.Parent :: Instance):WaitForChild("BlockFx", 10) :: ModuleScript) :: any
 
 local M = {}
 
 local RGB = Color3.fromRGB
-local AWAY = CFrame.new(0, -4000, 0)
-local ROCKS, LUMPS = 6, 60
-local LIFE, GAP = 1.15, 5.5 -- a smoke lump's seconds; studs of way between two, times the body's size
-local FLICKER = 0.085 -- block fire moves in steps: another flame, turned a little, each time
--- glow, light and spark colours; the flames' own are painted on them
-local GOLD = { RGB(255, 226, 150), RGB(255, 140, 40), Flames = { "Fire1", "Fire2" }, Small = { "FireS1", "FireS2" } }
-local VIOLET = { RGB(236, 196, 255), RGB(160, 84, 255), Flames = { "Hexf1", "Hexf2" } }
--- a lump's colours on its way: ember, smoke in the fire's light, smoke
-local SMOKE = { [GOLD] = { RGB(255, 196, 96), RGB(236, 112, 62), RGB(120, 88, 112), RGB(92, 80, 116) }, [VIOLET] = { RGB(226, 170, 255), RGB(150, 92, 240), RGB(98, 78, 158), RGB(80, 72, 128) } }
-
-type Flame = { p: BasePart, size: Vector3, off: Vector3 }
-type Fire = { flames: { Flame }, tone: any, on: boolean, last: Vector3?, sparks: ParticleEmitter?, glow: BillboardGui?, rock: Flame? }
-
-local function shade(list: { Color3 }, u: number): Color3
-	local x = math.clamp(u, 0, 0.999) * (#list - 1)
-	local i = math.floor(x)
-	return list[i + 1]:Lerp(list[i + 2], x - i)
+local AWAY = CFrame.new(0, 4000, 4000) -- as BlockFx
+local NEON, PLAIN = Enum.Material.Neon, Enum.Material.SmoothPlastic
+local ROCKS = 7
+local FLICKER = 0.08 -- block fire moves in steps
+local SMOKES = 7 -- seconds the crash goes on smoking
+local rnd = function(n: number): number -- a repeatable random 0..1
+	local x = math.sin(n * 127.1 + 311.7) * 43758.5453
+	return x - math.floor(x)
 end
+local function G(r: number, g: number, b: number): Color3
+	return BlockFx.Glow(RGB(r, g, b))
+end
+-- fire from its heart to its end; its smoke is dark plum, never grey
+local HOT = { G(255, 252, 232), G(255, 236, 140), G(255, 188, 56), G(250, 118, 34), G(196, 56, 34) }
+local FIRE = { hot = HOT, cold = { RGB(120, 72, 84), RGB(92, 76, 108), RGB(112, 102, 136) }, glow = 0.46 }
+local TAIL = { hot = { HOT[2], HOT[3], HOT[4], HOT[5] }, cold = { RGB(124, 74, 82), RGB(98, 82, 114), RGB(128, 116, 150) }, glow = 0.4 }
+local SMOKE = { cold = { RGB(104, 72, 92), RGB(92, 80, 116), RGB(126, 116, 150) } }
+local SPARK = { hot = { HOT[1], HOT[2], HOT[3], HOT[4] }, glow = 1 }
+local LIGHT = { hot = { HOT[1], HOT[1], HOT[2] }, glow = 1 }
+-- one family of fire: its colours, what flies off it, what it leaves behind, the soft light round it and its sparks
+type Family = { hot: { Color3 }, fire: any, tail: any, spark: any, light: any, soft: { Color3 } }
+local GOLD: Family = { hot = HOT, fire = FIRE, tail = TAIL, spark = SPARK, light = LIGHT, soft = { RGB(255, 226, 150), RGB(255, 140, 40) } }
+local HEX = { G(255, 244, 255), G(244, 202, 255), G(210, 134, 255), G(160, 80, 248), G(98, 48, 190) }
+local VIOLET: Family = {
+	hot = HEX, fire = { hot = HEX, cold = { RGB(104, 78, 162), RGB(82, 72, 132), RGB(116, 104, 160) }, glow = 0.46 },
+	tail = { hot = { HEX[2], HEX[3], HEX[4], HEX[5] }, cold = { RGB(112, 82, 172), RGB(88, 76, 140), RGB(122, 110, 166) }, glow = 0.4 },
+	spark = { hot = { HEX[1], HEX[2], HEX[3], HEX[4] }, glow = 1 }, light = { hot = { HEX[1], HEX[1], HEX[2] }, glow = 1 }, soft = { RGB(236, 196, 255), RGB(160, 84, 255) },
+}
+-- the mantle: how far behind, how far aside, how wide, which colour of HOT (studs for a body of size 1)
+local MANTLE = { { 1.6, 0, 5.2, 1 }, { 4.2, 1.5, 4.7, 2 }, { 4.8, -1.6, 4.3, 3 }, { 8, 0.5, 3.8, 4 } }
 
-function M.New(space: CFrame, n: number, calm: boolean): any
+M.FIRE, M.SPARK, M.VIOLET = FIRE, SPARK, VIOLET
+
+type Fire = { puffs: { { p: BasePart, w: number, size: Vector3 } }, on: boolean, v: Vector3, last: Vector3?, dir: Vector3, size: number, k: number, owed: number, rate: number, shell: { any }, of: Family,
+	host: Part?, glow: BillboardGui?, sparks: ParticleEmitter? }
+
+function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 	local folder = Instance.new("Folder")
 	folder.Name = "Meteors"
 	local T: any = { Rocks = ROCKS }
-	local function piece(name: string, neon: boolean): Flame?
+	local dice = Random.new(17)
+	local function piece(name: string, neon: boolean): any?
 		local src, off = CutsceneArt.FilmCloud(name)
 		if not src then
 			return nil
@@ -55,149 +75,80 @@ function M.New(space: CFrame, n: number, calm: boolean): any
 		local p = src:Clone()
 		p.CFrame = space * AWAY
 		if neon then
-			p.Material = Enum.Material.Neon
+			p.Material = NEON
 		end
 		p.Parent = folder
-		return { p = p, size = src.Size, off = off }
+		return { p = p, w = src.Size.X, size = src.Size, off = off }
 	end
-	local function fire(tone: any, names: { string }): Fire
-		local f: Fire = { flames = {}, tone = tone, on = false }
-		for _, name in names do
-			local fl = piece(name, true)
-			if fl then
-				table.insert(f.flames, fl)
+	local function fire(count: number, name: string, rate: number, of: Family): Fire
+		local f: Fire = { puffs = {}, on = false, v = Vector3.zero, last = nil, dir = -Vector3.yAxis, size = 1, k = 1, owed = 0, rate = if calm then 0.5 * rate else rate, shell = {}, of = of, host = nil, glow = nil, sparks = nil }
+		for i = 1, count do
+			local q = piece(name .. (if name == "Boom" then i % 3 + 1 else i % 2 + 1), true)
+			if q then
+				q.p.Color = of.hot[MANTLE[i][4]]
+				table.insert(f.puffs, q)
 			end
 		end
 		return f
 	end
 	local bodies: { [number]: Fire } = {}
 	for i = 0, n do
-		local tone: any = if i == 0 then GOLD else VIOLET
-		local f = fire(tone, tone.Flames)
+		local f = fire(4, "Boom", if i == 0 then 24 else 17, if i == 0 then GOLD else VIOLET)
 		local host = Instance.new("Part")
 		host.Anchored, host.CanCollide, host.CanTouch, host.CanQuery, host.CastShadow = true, false, false, false, false
-		host.Size, host.Transparency, host.CFrame = Vector3.new(3, 1, 3), 1, space * AWAY
-		host.Name = "Heart" .. i
-		host.Parent = folder
+		host.Name, host.Size, host.Transparency, host.CFrame, host.Parent = "Heart" .. i, Vector3.new(3, 1, 3), 1, space * AWAY, folder
 		local g = Instance.new("BillboardGui")
 		g.LightInfluence, g.Enabled, g.Adornee, g.Size = 0, false, host, UDim2.fromScale(1, 1)
 		local im = Instance.new("ImageLabel")
-		im.BackgroundTransparency, im.Size, im.Image, im.ImageColor3, im.ImageTransparency = 1, UDim2.fromScale(1, 1), UITheme.asset("vfx_glow") or "", f.tone[2], 0.6
-		im.Parent = g
+		im.BackgroundTransparency, im.Size, im.Image, im.ImageColor3, im.ImageTransparency, im.Parent = 1, UDim2.fromScale(1, 1), UITheme.asset("vfx_glow") or "", f.of.soft[2], 0.6, g
 		g.Parent = host
-		f.glow = g
 		local e = Instance.new("ParticleEmitter")
-		e.Texture = UITheme.asset("vfx_spark") or ""
-		e.Color = ColorSequence.new(f.tone[1], f.tone[2])
-		e.LightEmission, e.LightInfluence, e.Enabled = 1, 0, false
-		e.Rate = if calm then 10 else 55
+		e.Texture, e.Color = UITheme.asset("vfx_spark") or "", ColorSequence.new(f.of.soft[1], f.of.soft[2])
+		e.LightEmission, e.LightInfluence, e.Enabled, e.Rate = 1, 0, false, if calm then 10 else 55
 		e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.35, 0.95), NumberRange.new(10, 46), Vector2.new(38, 38)
 		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
 		e.EmissionDirection = Enum.NormalId.Top
 		e.Parent = host
-		f.sparks = e
+		f.host, f.glow, f.sparks = host, g, e
 		bodies[i] = f
 	end
 	local rocks: { Fire } = {}
 	for j = 1, ROCKS do
-		local f = fire(GOLD, GOLD.Small)
-		local r = piece("Rock", false)
-		if r then
-			r.p.Color = RGB(150, 128, 142)
-			f.rock = r
-		end
+		local f = fire(3, "Lump", 11, GOLD)
+		f.shell = { piece("Rock" .. (j % 2 + 1), false), piece("Magma" .. (j % 2 + 1), true) }
 		rocks[j] = f
 	end
-
-	local blast: { Flame? } = {}
-	for i = 1, 3 do
-		blast[i] = piece("Blast" .. i, true)
-	end
-	function T.Blast(v: Vector3, size: number, stage: number, turn: number)
-		for i = 1, 3 do
-			local b = blast[i]
-			if b then
-				b.p.Size = b.size * size
-				b.p.CFrame = space * (if i == stage then CFrame.new(v) * CFrame.Angles(0, turn, 0) * CFrame.new(b.off * size) else AWAY)
-			end
-		end
-	end
+	local big = { piece("RockBig", false), piece("MagmaBig", true) }
 
 	local clock = 0
-	local function burn(f: Fire, seed: number, v: Vector3, dir: Vector3, size: number, k: number, back: number)
-		local up = -dir.Unit
-		local x = up:Cross(if math.abs(up.Z) < 0.9 then Vector3.zAxis else Vector3.xAxis).Unit
-		local at = space * CFrame.fromMatrix(v + up * back, x, up)
-		local beat = if calm then 0 else math.floor(clock / FLICKER + seed)
-		for q, fl in f.flames do
-			if q ~= beat % #f.flames + 1 then
-				fl.p.CFrame = space * AWAY
-				continue
-			end
-			local wide = size * math.clamp(0.25 + 1.1 * k, 0, 1) -- a weak fire is a small one, not a flat one
-			local s = Vector3.new(wide, size * 1.12 * math.max(k * (1 + 0.1 * math.sin(beat * 1.7 + seed)), 0.05), wide)
-			fl.p.Size = fl.size * s
-			fl.p.CFrame = at * CFrame.Angles(0, seed + beat * 0.45, 0) * CFrame.new(fl.off * s)
-		end
-		f.on = true
+	local function put(q: any, cf: CFrame, k: number)
+		q.p.Size = q.size * k
+		q.p.CFrame = space * cf * CFrame.new(q.off * k)
 	end
-
-	-- the smoke -----------------------------------------------------------------------------------------------------------------
-	type Lump = { p: BasePart, size: Vector3, age: number, k: number, v: Vector3, drift: Vector3, turn: CFrame, tone: { Color3 } }
-	local lumps: { Lump } = {}
-	for i = 1, if calm then 20 else LUMPS do
-		local l = piece(if i % 2 == 0 then "Lump1" else "Lump2", false)
-		if l then
-			table.insert(lumps, { p = l.p, size = l.size, age = LIFE, k = 1, v = Vector3.zero, drift = Vector3.zero, turn = CFrame.identity, tone = SMOKE[GOLD] })
+	local function burn(f: Fire, seed: number, v: Vector3, dir: Vector3, size: number, k: number)
+		f.on, f.v, f.dir, f.size, f.k = true, v, dir.Unit, size, k
+		local up = -f.dir
+		local side = up:Cross(if math.abs(up.Z) < 0.9 then Vector3.zAxis else Vector3.xAxis).Unit
+		local other = up:Cross(side)
+		local step = if calm then 0 else math.floor(clock / FLICKER + seed)
+		for i, q in f.puffs do
+			local m = MANTLE[i]
+			local a, b, c = rnd(step * 3.1 + i + seed), rnd(step * 1.7 + 5 * i + seed), rnd(step * 2.3 + 9 * i)
+			local out = (side * (m[2] + 1.4 * (a - 0.5)) + other * 1.6 * (b - 0.5)) * size
+			q.p.Size = q.size * (m[3] * size * (0.82 + 0.36 * c) * math.clamp(1.15 * k, 0.02, 1.1) / q.w)
+			q.p.CFrame = space * CFrame.new(v + up * m[1] * size * (0.7 + 0.3 * k) + out) * CFrame.Angles(6 * a, 6 * b, 6 * c)
+		end
+		local host, g, e = f.host, f.glow, f.sparks
+		if host and g and e then
+			host.CFrame = space * CFrame.fromMatrix(v, side, up)
+			g.Size, g.StudsOffset = UDim2.fromScale(22 * size * k, 22 * size * k), Vector3.new(0, 0, -4 * size) -- behind its blocks, never over them
+			g.Enabled, e.Enabled = k > 0.05, k > 0.05
 		end
 	end
-	local nextLump = 0
-	local dice = Random.new(41)
-	local function puff(v: Vector3, k: number, drift: Vector3, tone: { Color3 })
-		if #lumps == 0 then
-			return
-		end
-		nextLump = nextLump % #lumps + 1
-		local l = lumps[nextLump]
-		l.age, l.k, l.v, l.drift, l.tone = 0, k, v, drift, tone
-		l.turn = CFrame.Angles(dice:NextNumber(0, 6), dice:NextNumber(0, 6), 0)
-	end
-	-- a body leaves a lump behind it each GAP of its way; a jump (a cut) leaves none
-	local function tail(f: Fire, v: Vector3, dir: Vector3, size: number)
-		local last = f.last
-		local gap = GAP * size
-		if not last or (v - last).Magnitude > 60 * size + 60 then
-			f.last = v
-			return
-		end
-		local way = v - last
-		local count = math.floor(way.Magnitude / gap)
-		for c = 1, math.min(count, 4) do
-			local at = last + way.Unit * gap * c
-			local side = Vector3.new(dice:NextNumber(-1, 1), dice:NextNumber(-1, 1), dice:NextNumber(-1, 1)) * size * 1.5
-			puff(at - dir.Unit * 9 * size + side, size * dice:NextNumber(0.8, 1.25), side * 2.2, SMOKE[f.tone])
-		end
-		if count > 0 then
-			f.last = v
-		end
-	end
-
-	function T.Body(i: number, v: Vector3, dir: Vector3, size: number, k: number?, back: number?)
+	function T.Body(i: number, v: Vector3, dir: Vector3, size: number, k: number?)
 		local f = bodies[i]
-		if not f then
-			return
-		end
-		local strong = k or 1
-		burn(f, i * 1.3, v, dir, size, strong, back or size)
-		tail(f, v, dir, size)
-		local g, e = f.glow, f.sparks
-		if g and e then
-			local host = g.Adornee :: BasePart
-			local up = -dir.Unit
-			local x = up:Cross(if math.abs(up.Z) < 0.9 then Vector3.zAxis else Vector3.xAxis).Unit
-			host.CFrame = space * CFrame.fromMatrix(v, x, up)
-			g.Size = UDim2.fromScale(22 * size * strong, 22 * size * strong)
-			g.Enabled, e.Enabled = strong > 0.05, strong > 0.05
+		if f then
+			burn(f, i * 1.3, v, dir, size, k or 1)
 		end
 	end
 	function T.Rock(j: number, v: Vector3, dir: Vector3, size: number)
@@ -205,65 +156,169 @@ function M.New(space: CFrame, n: number, calm: boolean): any
 		if not f then
 			return
 		end
-		burn(f, j * 2.7, v, dir, 1.5 * size, 1, size)
-		local r = f.rock
-		if r then
-			r.p.Size = r.size * size
-			r.p.CFrame = space * CFrame.new(v) * CFrame.Angles(clock * 3 + j, clock * 2.2, j) * CFrame.new(r.off * size)
-		end
-		tail(f, v, dir, 1.9 * size)
-	end
-	function T.Off(smokeToo: boolean?)
-		T.Blast(Vector3.zero, 1, 0, 0)
-		for _, list in { bodies :: any, rocks :: any } do
-			for _, f in list do
-				if f.on then
-					f.on, f.last = false, nil
-					for _, fl in f.flames do
-						fl.p.CFrame = space * AWAY
-					end
-					if f.rock then
-						f.rock.p.CFrame = space * AWAY
-					end
-					if f.glow then
-						f.glow.Enabled, f.sparks.Enabled = false, false
-					end
-				end
-			end
-		end
-		if smokeToo then
-			for _, l in lumps do
-				l.age = LIFE
-				l.p.CFrame = space * AWAY
-			end
+		burn(f, j * 2.7, v - dir.Unit * 2.2 * size, dir, 1.25 * size, 1)
+		for _, q in f.shell do
+			put(q, CFrame.new(v) * CFrame.Angles(clock * 2.6 + j, clock * 1.9, j), size)
 		end
 	end
-	function T.Cut() -- a new shot: nobody's tail runs on from where he was in the last one
-		for _, list in { bodies :: any, rocks :: any } do
-			for _, f in list do
-				f.last = nil
+	function T.Big(v: Vector3, size: number)
+		for _, q in big do
+			put(q, CFrame.new(v) * CFrame.Angles(clock * 0.9, clock * 0.5, 0.4), size)
+		end
+	end
+
+	-- the blows -------------------------------------------------------------------------------------------------------------------------
+	local cracks = piece("Cracks", true)
+	local crackT, crackV, smokeAt = -1, Vector3.zero, 0
+	local CRACK = { HOT[1], HOT[2], HOT[3], HOT[4], HOT[5], G(110, 28, 30) }
+	local lightT, lightK = 99, 0
+	local function around(i: number, count: number, jitter: number): Vector3 -- a direction along the ground
+		local a = 2 * math.pi * (i + jitter * (dice:NextNumber() - 0.5)) / count
+		return Vector3.new(math.cos(a), 0, math.sin(a))
+	end
+	local function blow(v: Vector3, s: number, ground: { Color3 }, full: boolean, of: Family)
+		local floor = v.Y
+		local few = if calm then 0.5 else 1
+		local soil = ground[2]:Lerp(ground[1], 0.2)
+		local DUST = { cold = { soil:Lerp(RGB(255, 214, 150), 0.35), soil, soil:Lerp(RGB(170, 160, 180), 0.4) } }
+		lightT, lightK = 0, if full then 1 else math.max(lightK, 0.6)
+		-- a body of light, and rays of it
+		B.Add("Core", { v = v + Vector3.new(0, 4 * s, 0), size = { 3 * s, 11 * s, 1 }, grow = 0.45, life = 0.2, tone = of.light, spin = 1 })
+		B.Star(v + Vector3.new(0, 7 * s, 0), 46 * s, 0.24)
+		-- the ball of fire: its heart first, then lumps that break out of it on every side
+		for i = 1, math.ceil((if full then 24 else 8) * few) do
+			local up = dice:NextNumber(0.05, 1)
+			local d = around(i, if full then 24 else 8, 2) * math.sqrt(1 - up * up) + Vector3.new(0, up, 0)
+			local wide = dice:NextNumber(5, 7.6) * s
+			B.Add("Boom", { v = v + d * 3 * s + Vector3.new(0, 2 * s, 0), vel = d * dice:NextNumber(26, 52) * s, drag = 2.6, fall = -9 * s, spin = dice:NextNumber(0.1, 0.5), wait = 0.03 + (if full then 0.2 else 0.08) * rnd(i + 3) * (1 - 0.5 * up),
+				size = { 0.24 * wide, 0.5 * wide * (if full then 1.25 else 1), 0.05 }, grow = 0.34, life = dice:NextNumber(0.85, 1.35) * (if full then 1.25 else 0.85), tone = if full and i % 5 == 0 then VIOLET.fire else of.fire, near = full and i % 6 == 0 }) -- in his own crash the violet of the three burns too
+		end
+		-- a ring of light over the ground, the dust behind it
+		for i = 1, math.ceil((if full then 26 else 12) * few) do
+			B.Add("Bit", { v = v + around(i, if full then 26 else 12, 0) * 5 * s + Vector3.new(0, 1.2, 0), vel = around(i, if full then 26 else 12, 0) * 150 * math.sqrt(s), drag = 3.2, floor = floor, size = { 1.6 * s, 2.6 * s, 0.1 }, grow = 0.4, life = 0.42, tone = of.spark, spin = 0.5 })
+		end
+		for i = 1, math.ceil((if full then 20 else 9) * few) do
+			local d = around(i, if full then 20 else 9, 0.7)
+			B.Add("Lump", { v = v + d * 7 * s + Vector3.new(0, 1.5 * s, 0), vel = d * dice:NextNumber(52, 74) * math.sqrt(s) + Vector3.new(0, 7, 0), drag = 1.9, fall = 8, floor = floor, wait = 0.05, size = { 1.2 * s, dice:NextNumber(2.7, 4) * s, 0.05 }, grow = 0.4,
+				life = dice:NextNumber(1, 1.5) * (if full then 1.35 else 1), tone = DUST, spin = 0.6, axis = Vector3.new(d.Z, 0, -d.X), near = full })
+		end
+		-- the ground itself: clods up in an arc, back down, rolling, there to stay
+		for i = 1, math.ceil((if full then 20 else 2) * few) do
+			local d = around(i, if full then 20 else 2, 0.8)
+			B.Add("Clod", { v = v + d * 4 * s + Vector3.new(0, 2, 0), vel = d * dice:NextNumber(20, 34) * math.sqrt(s) + Vector3.new(0, dice:NextNumber(34, 62) * math.sqrt(s), 0), fall = 62, floor = floor, size = { 0.5, dice:NextNumber(0.5, 1.15), 0.4 }, grow = 0.05,
+				life = 9, tone = { cold = { ground[1 + i % 2] } }, spin = dice:NextNumber(0.5, 1.4), wait = 0.04 })
+		end
+		for i = 1, math.ceil((if full then 34 else 9) * few) do
+			local d = around(i, 7, 1) * dice:NextNumber(0.3, 1) + Vector3.new(0, dice:NextNumber(0.5, 1.4), 0)
+			B.Add("Bit", { v = v + Vector3.new(0, 4 * s, 0), vel = d * dice:NextNumber(46, 92) * math.sqrt(s), drag = 0.7, fall = 74, floor = floor, size = { 1.5, 1.2, 0.15 }, grow = 0.1, life = dice:NextNumber(0.7, 1.7), tone = of.spark, spin = 1, wait = 0.04 * rnd(i) })
+		end
+		if full then
+			crackT, crackV, smokeAt = 0, v, 0.3
+		end
+	end
+	function T.Hit(v: Vector3, size: number, ground: { Color3 })
+		blow(v, size, ground, false, VIOLET)
+	end
+	function T.Crash(v: Vector3, ground: { Color3 })
+		blow(v, 2.3, ground, true, GOLD)
+	end
+	function T.Glowing(): number
+		return lightK * math.exp(-2.2 * lightT)
+	end
+
+	local function out(f: Fire)
+		if f.on then
+			f.on, f.last = false, nil
+			for _, q in f.puffs do
+				q.p.CFrame = space * AWAY
+			end
+			for _, q in f.shell do
+				q.p.CFrame = space * AWAY
+			end
+			if f.glow and f.sparks then
+				f.glow.Enabled, f.sparks.Enabled = false, false
 			end
 		end
-		for _, l in lumps do
-			l.age = LIFE
-			l.p.CFrame = space * AWAY
+	end
+	function T.Off(only: boolean?)
+		for i = 0, n do
+			out(bodies[i])
+		end
+		for _, f in rocks do
+			out(f)
+		end
+		for _, q in big do
+			q.p.CFrame = space * AWAY
+		end
+		if only then
+			return
+		end
+		if cracks then
+			cracks.p.CFrame = space * AWAY
+		end
+		crackT, lightK = -1, 0
+	end
+	function T.Cut()
+		for i = 0, n do
+			bodies[i].last = nil
+		end
+		for _, f in rocks do
+			f.last = nil
+		end
+	end
+	-- what a body leaves behind: blocks with most of its speed that the air stops
+	local function trail(f: Fire, dt: number)
+		local last = f.last
+		f.last = f.v
+		if not last or dt <= 0 or (f.v - last).Magnitude > 60 * f.size + 40 then
+			f.owed = 0
+			return
+		end
+		local vel = (f.v - last) / dt
+		f.owed += f.rate * dt * math.clamp(vel.Magnitude / 120, 0.3, 1.2) * math.clamp(2 * f.k, 0, 1)
+		local s = f.size
+		while f.owed >= 1 do
+			f.owed -= 1
+			local at = f.v:Lerp(last, dice:NextNumber()) - f.dir * 6 * s + Vector3.new(dice:NextNumber(-1, 1), dice:NextNumber(-1, 1), dice:NextNumber(-1, 1)) * 1.5 * s
+			B.Add("Lump", { v = at, vel = vel * 0.55 + Vector3.new(dice:NextNumber(-1, 1), dice:NextNumber(-1, 1), dice:NextNumber(-1, 1)) * 7 * s, drag = 3.4, fall = -9, spin = dice:NextNumber(0.2, 0.7),
+				size = { 1.7 * s, dice:NextNumber(3, 4.3) * s, 0.1 }, grow = 0.36, life = dice:NextNumber(0.75, 1.15), tone = f.of.tail })
+			if dice:NextNumber() < 0.55 then -- crumbs of it that go on burning by themselves
+				B.Add("Bit", { v = at, vel = vel * 0.8 + Vector3.new(dice:NextNumber(-1, 1), dice:NextNumber(-1, 1), dice:NextNumber(-1, 1)) * 26, drag = 1.5, fall = 20, size = { 1.3 * s, 1 * s, 0.1 }, grow = 0.1, life = dice:NextNumber(0.4, 0.8), tone = f.of.spark, spin = 1 })
+			end
 		end
 	end
 	function T.Step(dt: number)
 		clock += dt
-		for _, l in lumps do
-			if l.age < LIFE then
-				l.age += dt
-				local u = l.age / LIFE
-				if u >= 1 then
-					l.p.CFrame = space * AWAY
-				else
-					-- out fast, then shrinking to nothing; never see-through, so sixty of them cost no more than the clouds
-					local k = l.k * (if u < 0.35 then 1.1 + 1.7 * (1 - (1 - u / 0.35) ^ 2) else 2.8 * (1 - ((u - 0.35) / 0.65) ^ 1.6))
-					l.p.Size = l.size * math.max(k, 0.05)
-					l.p.Color = shade(l.tone, u * 1.5)
-					l.p.CFrame = space * CFrame.new(l.v + l.drift * u + Vector3.new(0, 5 * u, 0)) * l.turn * CFrame.Angles(2 * u, u, 0)
-				end
+		lightT += dt
+		for i = 0, n do
+			if bodies[i].on then
+				trail(bodies[i], dt)
+			end
+		end
+		for _, f in rocks do
+			if f.on then
+				trail(f, dt)
+			end
+		end
+		if cracks and crackT >= 0 then
+			crackT += dt
+			while smokeAt < crackT and crackT < SMOKES do -- the column: out of the hole behind the clouds, thinner and slower as the fire dies
+				local w = 1 - smokeAt / SMOKES
+				local d = around(dice:NextInteger(1, 5), 5, 1)
+				smokeAt += (if calm then 0.3 else 0.13) + 0.12 * (1 - w)
+				B.Add("Boom", { v = crackV + d * dice:NextNumber(0, 5) + Vector3.new(4, 1, -8 * (1 - w) - 3), vel = d * 4 + Vector3.new(6, dice:NextNumber(16, 24) + 30 * w, -9), drag = 0.6, spin = dice:NextNumber(0.05, 0.16),
+					size = { 1 + 1.4 * w, dice:NextNumber(2.4, 3.4) + 5.6 * w, 0.05 }, grow = 0.55, life = dice:NextNumber(2.3, 3), tone = if w > 0.75 then { hot = { HOT[4], HOT[5] }, cold = SMOKE.cold, glow = 0.16 } else SMOKE })
+			end
+			local k = 1 - (1 - math.min(crackT / 0.22, 1)) ^ 3
+			local cold = math.clamp(crackT / 4.2, 0, 1)
+			cracks.p.Size = cracks.size * Vector3.new(k, 1, k)
+			cracks.p.CFrame = space * CFrame.new(crackV + Vector3.new(0, 0.12, 0))
+			if cold < 1 then
+				local x = cold * (#CRACK - 1)
+				local i = math.min(math.floor(x), #CRACK - 2)
+				cracks.p.Color = CRACK[i + 1]:Lerp(CRACK[i + 2], x - i)
+			elseif cracks.p.Material == NEON then
+				cracks.p.Material, cracks.p.Color = PLAIN, RGB(52, 34, 44)
 			end
 		end
 	end

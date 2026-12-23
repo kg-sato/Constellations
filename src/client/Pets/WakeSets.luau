@@ -144,7 +144,9 @@ end
 local function colours(id: number): (Color3, Color3, Color3)
 	local c = (ZonesConfig.List[id] or ZonesConfig.List[1]).Colors
 	local top: Color3 = c.GroundTop
-	top = top:Lerp(BLACK, 0.12 + 0.26 * (0.21 * top.R + 0.72 * top.G + 0.07 * top.B))
+	local lum = 0.21 * top.R + 0.72 * top.G + 0.07 * top.B
+	-- a nearly black one is lifted instead: the crash of section 10 hung in nothing (2026-12-23)
+	top = if lum < 0.1 then top:Lerp(c.Accent, 0.3) else top:Lerp(BLACK, 0.12 + 0.26 * lum)
 	return top, (c.GroundTrim :: Color3):Lerp(top, 0.45):Lerp(BLACK, 0.5), c.GroundTrim
 end
 
@@ -289,6 +291,9 @@ local function build(id: number, yield: boolean): Set
 		local r = 30 + 320 * (i / 40) ^ 1.25
 		local a = i * 2.399 + 0.6 + rng:NextNumber(-0.25, 0.25)
 		local x, z = math.sin(a) * r, -math.cos(a) * r
+		if row[1] == "ColumnRow" and z > 60 and r < 95 then -- to the right of the crash's lens: its fallen capital filled a third of the blast's picture (2026-12-23)
+			x, z = x + 17, z + 8
+		end
 		local k = row[2] * (0.85 + 1.9 * (r / 350)) * rng:NextNumber(0.85, 1.2)
 		if free(x, z, 6 * k) then
 			local model, size = prop(row[1], k, rng:NextInteger(0, 7) * math.pi / 4, Vector3.new(x, TOP, z))
@@ -433,8 +438,8 @@ function M.Show(zoneId: number, cf: CFrame, reduced: boolean): Model
 		end
 	end
 	shown, shownAt, calm, clock, acc = set, cf, reduced, 0, 0
-	M.Crater(false)
 	set.model:PivotTo(cf)
+	M.Crater(false) -- after the set is in its place: moved before it, the lid was moved twice and the open hole showed from above
 	set.model.Parent = workspace
 	return set.model
 end

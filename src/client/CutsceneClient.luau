@@ -59,6 +59,7 @@ local WakeSets = require((PetsFolder :: Instance):WaitForChild("WakeSets", 10) :
 local FallStage = require((PetsFolder :: Instance):WaitForChild("FallStage", 10) :: ModuleScript) :: any
 local WakeReveal = require((PetsFolder :: Instance):WaitForChild("WakeReveal", 10) :: ModuleScript) :: any
 local RescueUI = require((script.Parent :: Instance):WaitForChild("UI"):WaitForChild("RescueUI", 10) :: ModuleScript) :: any
+local CloudCover = require((script.Parent :: Instance):WaitForChild("UI"):WaitForChild("CloudCover", 10) :: ModuleScript) :: any
 -- Day 20 (Fly & Save Pets): the rescue offers' results by run id (PetDropReveal { Phase = "Result" }), for WakeReveal
 local rescueResults: { [string]: any } = {}
 
@@ -255,9 +256,10 @@ local function petName(pet: any): string
 	return if def then def.Name else tostring(pet.SpeciesId)
 end
 
-local function cleanup(landingCF: CFrame)
+-- opening: the block clouds are just tearing open over the hub, and finish that by themselves
+local function cleanup(landingCF: CFrame, opening: boolean?)
 	grade(nil, 0)
-	RescueUI.Hide(true)
+	RescueUI.Hide(true, opening)
 	RescueUI.HideCallBack(true)
 	if type(LightingFx.SuspendClockHold) == "function" then
 		LightingFx.SuspendClockHold(false, 0)
@@ -751,10 +753,10 @@ local function homeOf(direct: boolean?): CFrame?
 end
 
 -- the end every reveal shares: section card, rewards summary, Continue, home. focus / dist / high / look / side = the
--- summary's camera, burst = where the section card's light bursts, pets = how many were rolled, cover = fades to black
+-- summary's camera, burst = where the section card's light bursts, pets = how many were rolled
 type Ending = {
 	token: number, payload: Payload, f: any, conns: { any }, mark: (string) -> (), homeCF: CFrame?, landingCF: CFrame,
-	focus: Vector3, dist: number, high: number, look: number, side: number, burst: Vector3, pets: number, cover: ((number, number) -> ())?,
+	focus: Vector3, dist: number, high: number, look: number, side: number, burst: Vector3, pets: number,
 }
 local function finish(e: Ending)
 	local token, payload, f, conns, mark, homeCF, landingCF = e.token, e.payload, e.f, e.conns, e.mark, e.homeCF, e.landingCF
@@ -763,11 +765,9 @@ local function finish(e: Ending)
 	local newIds = if type(payload.NewIndexIds) == "table" then payload.NewIndexIds else {}
 	-- first-time section milestone (sections 2-6): its own 2.5 s beat during the aerial hover, never skipped
 	local bt = payload.Breakthrough
-	local cut = e.cover ~= nil -- out of the wake-up's driven camera: a cut, the way round would go through the props
 	if type(bt) == "table" and (tonumber(bt.ZoneId) or 0) >= 2 then
 		-- rate 5: the card opens with the move, and at rate 3 it sat over the rider for about 0.3 s on phone 20:9
-		shot(e.focus, e.dist, e.high, e.look, 60, SUMMARY_ORBIT, 5, cut, e.side)
-		cut = false
+		shot(e.focus, e.dist, e.high, e.look, 60, SUMMARY_ORBIT, 5, false, e.side)
 		uiCall("ShowMilestone", bt)
 		State.PlaySfx("RevealLegendary")
 		if pvc and type(pvc.PlayRevealBurst) == "function" then
@@ -789,7 +789,7 @@ local function finish(e: Ending)
 
 	-- aerial hover summary
 	local rewards = if type(payload.Rewards) == "table" then payload.Rewards else {}
-	shot(e.focus, e.dist, e.high, e.look, 60, SUMMARY_ORBIT, 5, cut, e.side) -- rate 5, as for the section card
+	shot(e.focus, e.dist, e.high, e.look, 60, SUMMARY_ORBIT, 5, false, e.side) -- rate 5, as for the section card
 	local continued = false
 	if revealUI and revealUI.ContinuePressed then
 		table.insert(conns, revealUI.ContinuePressed:Connect(function()
@@ -823,11 +823,9 @@ local function finish(e: Ending)
 		return stopFall(f)
 	end
 	mark("continue")
-	if e.cover then -- the wake-up place fades out before the plaza fades in (RevealUI.Hide lifts it)
-		e.cover(1, 0.25)
-		if not sleep(token, 0.28) then
-			return stopFall(f)
-		end
+	CloudCover.Close() -- the way home lies behind the block clouds
+	if cutsceneToken ~= token then
+		return stopFall(f)
 	end
 	-- back to the hub (the server may already have returned us: that reply is ok too)
 	if localPlayer():GetAttribute("ActiveState") ~= "Hub" and hubAction then
@@ -854,7 +852,8 @@ local function finish(e: Ending)
 			h.PlatformStand = false
 		end
 	end
-	cleanup(landingCF)
+	cleanup(landingCF, true)
+	task.spawn(CloudCover.Open)
 	State.SetFlightState("Hub")
 	Signals.RevealFinished:Fire()
 end
@@ -1008,16 +1007,11 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 	setHud(true)
 	mark("hub")
 	State.PlaySfx("LandingChime")
-	local t0 = os.clock()
-	local unwind = if reduced then 0.25 else 0.45
-	if not sleep(token, unwind, function(): boolean
-		local u = math.clamp((os.clock() - t0) / unwind, 0, 1)
-		RescueUI.Wipe(1 - u * u * (3 - 2 * u), if reduced then 0 else 6 + 5 * u)
-		return false
-	end) then
+	task.spawn(CloudCover.Open) -- onto the flight home (HomecomingFilm runs behind the clouds already)
+	if not sleep(token, if reduced then 0.25 else 0.45) then
 		return
 	end
-	cleanup(landingCF)
+	cleanup(landingCF, true)
 	State.SetFlightState("Hub")
 	Signals.RevealFinished:Fire()
 end
@@ -2022,7 +2016,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	sumDist, side = beside(sumDist, sumH - sumLook, reach)
 
 	finish({ token = token, payload = payload, f = f, conns = conns, mark = mark, homeCF = homeCF, landingCF = landingCF,
-		focus = wideFocus, dist = sumDist, high = sumH, look = sumLook, side = side, burst = landing, pets = n, cover = nil })
+		focus = wideFocus, dist = sumDist, high = sumH, look = sumLook, side = side, burst = landing, pets = n })
 end
 
 -- runs a reveal; a newer one supersedes an older one

@@ -5,15 +5,19 @@
 -- Client-local, anchored, no collision, no shadow, gone with the film.
 -- Space: x across, y up from the sea's middle height, -Z down the canyon to the thunderhead.
 --   Prepare()                  during the flight: loads the two skies
---   New(space, calm) -> S      builds the set
+--   New(space, calm, look) -> S   builds the set in the section's colours (Pets/FallLooks)
 --   S.Layout(name, z?)         "canyon" (the walls close), "gap" (the +X wall broken open at its near end: the evening behind), "arena" (they open round the monster in front of z), "side" (the near
 --                              wall gone, for a camera at -X), "fall" (a second cloud sea 330 studs under the first, no walls),
 --                              "plain" (the storm's thunderhead on the crash plain's horizon at z, its underside over the plain), "none"
 --   S.Deck(d)                  that underside, d studs on its way off over the horizon
 --   HIGH                       studs from the crash plain (WakeSets) up to this space's origin
 --   S.Sky(name?)               "Solar", "Storm"; nil = the crash plain's: the section's own, or its sky in blocks (PLAIN)
---   S.Light(name?, seconds)    a row of LOOKS; nil = the section's own light at once
---   S.Dark(z)                  the storm's shadow has come up the canyon as far as z: the clouds beyond it are storm
+--   S.Light(name?, seconds)    a row of acts() below; nil = the section's own light at once
+--   S.Haze(dt)                 its haze comes in when its sky has coloured it; S.Step does it, after the film F.Idle; a big dt = now
+--   S.Heat(k)                  the fire's light over the whole plain, on top of the section's own, 0..1
+--   S.Shock(seconds)           the frame of a blow: no colour, light against dark, for this many real seconds
+--   S.Dark(z)                  the storm's shadow has come up the canyon as far as z: the clouds beyond it are storm, the far ones paler
+--   S.Rift(k)                  light breaks through the thunderhead behind the giant, 0..1: he stands dark against it
 --   S.Dawn(k)                  daylight from below through the storm's sea, 0..1, strongest in the middle (the fall)
 --   S.Tone(color)              the walls' colour from now on (behind the hand, which is as dark as they are)
 --   S.Shade(z?, alpha)         the shadow's own edge at z: a dark sheet over the sea; nil hides it
@@ -33,6 +37,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = (script.Parent :: Instance).Parent :: Instance
 local LightingFx = require(Client:WaitForChild("Flight"):WaitForChild("LightingFx") :: ModuleScript) :: any
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
+local BlockFx = require((script.Parent :: Instance):WaitForChild("BlockFx", 10) :: ModuleScript) :: any
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 
 local M = {}
@@ -49,27 +54,35 @@ local SKY: { [string]: { string } } = {
 }
 -- over the crash plain: the sky of section 1 has painted round clouds, here the film's blocks stand in it (as Cine/Sets)
 local PLAIN = { ["102646584301247"] = "Morning" }
--- the light of each act; the clouds' own colours are GOLD and STORM below. GeographicLatitude and ClockTime place the sun: in the
--- storm it stands high in front of the monster's face, which looks to +Z
-local LOOKS: { [string]: { [string]: any } } = {
-	gold = { ClockTime = 16.2, GeographicLatitude = 41.7, Brightness = 1.75, Ambient = RGB(96, 74, 96), OutdoorAmbient = RGB(128, 96, 118), ExposureCompensation = 0,
-		Density = 0.22, Color = RGB(255, 220, 182), Decay = RGB(240, 170, 130) },
-	storm = { ClockTime = 12.7, GeographicLatitude = 70, Brightness = 1.5, Ambient = RGB(88, 70, 112), OutdoorAmbient = RGB(118, 98, 150), ExposureCompensation = 0,
-		Density = 0.3, Color = RGB(122, 104, 164), Decay = RGB(70, 54, 108) },
-	-- the storm with hardly any sun: after a cut the sun lights what is near without its shadows for half a second
-	still = { ClockTime = 12.7, GeographicLatitude = 70, Brightness = 0.3, Ambient = RGB(104, 86, 132), OutdoorAmbient = RGB(134, 114, 168), ExposureCompensation = 0,
-		Density = 0.3, Color = RGB(122, 104, 164), Decay = RGB(70, 54, 108) },
-	-- before the monster shows: his shape only just against the thunderhead
-	dread = { ClockTime = 12.7, GeographicLatitude = 70, Brightness = 0.35, Ambient = RGB(58, 48, 84), OutdoorAmbient = RGB(76, 64, 110), ExposureCompensation = 0,
-		Density = 0.34, Color = RGB(84, 70, 124), Decay = RGB(48, 38, 82) },
-}
--- the gold without its haze, while a new sky comes in: the haze takes a sky's colour half a second late and in one step
-LOOKS.clear = table.clone(LOOKS.gold)
-LOOKS.clear.Density = 0
-local FLASH = { Ambient = RGB(190, 186, 250), OutdoorAmbient = RGB(214, 210, 255), Brightness = 1.6, ExposureCompensation = 0.25 }
-local GOLD, STORM, BOLT, DAY = RGB(252, 210, 164), RGB(98, 86, 140), RGB(236, 228, 255), RGB(212, 224, 255)
-local HEAD_GOLD, HEAD_STORM, HEAD_FLASH = RGB(196, 176, 196), RGB(58, 50, 98), RGB(196, 194, 255)
+local function mul(c: Color3, k: number): Color3
+	return Color3.new(math.min(c.R * k, 1), math.min(c.G * k, 1), math.min(c.B * k, 1))
+end
+-- the light of each act, out of the section's colours: every act its own (owner's sheet, 2026-12-22: the whole middle was one purple).
+-- GeographicLatitude and ClockTime place the sun: in the storm it stands high behind the player, on the giant's face
+local WARM_SHADE, HEAT = RGB(100, 72, 124), RGB(255, 150, 74)
+local function acts(look: { [string]: any }): { [string]: { [string]: any } }
+	local c, s, d, p, r = look.calm, look.storm, look.deep, look.pale, look.rift
+	local function row(sun: { number }, amb: Color3, out: Color3, density: number, air: Color3, decay: Color3): { [string]: any }
+		return { ClockTime = sun[1], GeographicLatitude = sun[2], Brightness = sun[3], Ambient = amb, OutdoorAmbient = out, ExposureCompensation = 0, Density = density, Color = air, Decay = decay }
+	end
+	local calm = { 16.2, 41.7, 1.75 }
+	local amb, out, air, decay = mul(c, 0.38):Lerp(WARM_SHADE, 0.3), mul(c, 0.5):Lerp(mul(WARM_SHADE, 1.2), 0.3), c:Lerp(WHITE, 0.12), mul(c, 0.86)
+	return {
+		calm = row(calm, amb, out, 0.22, air, decay),
+		-- without its haze, while a new sky comes in: the haze takes a sky's colour half a second late and in one step
+		clear = row(calm, amb, out, 0, air, decay),
+		-- the shape on his back, the eye: hardly any sun, the haze behind them still light
+		dusk = row({ 12.7, 70, 0.5 }, mul(d, 1.1), mul(s, 0.95), 0.3, s:Lerp(p, 0.4), d),
+		-- the giant shows: dark against the light that breaks through behind him
+		giant = row({ 12.7, 70, 0.75 }, mul(s, 0.62), mul(s, 0.85), 0.28, s:Lerp(r, 0.7), s),
+		-- the fight: bright enough to follow every hand
+		storm = row({ 12.7, 70, 1.7 }, mul(s, 0.85):Lerp(mul(p, 0.5), 0.25), mul(s, 1.1):Lerp(mul(p, 0.7), 0.3), 0.27, s:Lerp(p, 0.42), d:Lerp(s, 0.5)),
+		-- its slow moment, with hardly any sun: after a cut the sun lights what is near without its shadows for half a second
+		still = row({ 12.7, 70, 0.4 }, mul(s, 0.95):Lerp(mul(p, 0.5), 0.3), mul(s, 1.2):Lerp(mul(p, 0.7), 0.35), 0.27, s:Lerp(p, 0.42), d:Lerp(s, 0.5)),
+	}
+end
 local WADS, PUFFS = 30, 10
+local TRIM = true -- a wall, sea or thunderhead with a hole in it = a lens in a new place saw its cut side: false brings the whole pieces back
 M.HIGH = 700
 
 local function preload(ids: { string })
@@ -91,7 +104,7 @@ function M.Prepare()
 	task.spawn(function()
 		preload(SKY.Solar)
 		preload(SKY.Storm)
-		pcall(function() -- the cover sheet's billows, the storm in the pick's clouds
+		pcall(function() -- the storm in the pick's clouds
 			ContentProvider:PreloadAsync({ UITheme.asset("vfx_nebula"), UITheme.asset("ui_cloud_bank"), UITheme.asset("tier_storm") })
 		end)
 	end)
@@ -99,8 +112,12 @@ end
 
 type Piece = { p: BasePart, off: Vector3, k: Vector3, rest: CFrame, at: { [string]: CFrame }, dark: number, sea: boolean }
 
-function M.New(space: CFrame, calm: boolean): any
+function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 	M.Prepare()
+	local LOOKS = acts(look)
+	local GOLD, STORM, PALE, RIFT, BOLT, DAY = look.calm, look.storm, look.pale, look.rift, BlockFx.Glow(look.bolt), (look.calm :: Color3):Lerp(WHITE, 0.45)
+	local HEAD_GOLD, HEAD_STORM, HEAD_FLASH = GOLD:Lerp(mul(STORM, 1.25), 0.42), (look.deep :: Color3):Lerp(STORM, 0.15), (look.bolt :: Color3):Lerp(RIFT, 0.35)
+	local FLASH = { Ambient = mul(look.bolt, 0.76), OutdoorAmbient = mul(look.bolt, 0.86), Brightness = 1.6, ExposureCompensation = 0.25 }
 	local folder = Instance.new("Folder")
 	folder.Name = "FallStage"
 	local S: any = { Space = space, Wads = WADS, Puffs = PUFFS }
@@ -118,9 +135,16 @@ function M.New(space: CFrame, calm: boolean): any
 		task.spawn(preload, SKY[plain])
 	end
 
-	-- a piece of the set: its middle is `off` from its own origin, which stands at `rest`
-	local function piece(name: string, k: Vector3, rest: CFrame): Piece?
-		local src, off = CutsceneArt.FilmCloud(name)
+	-- a piece of the set: its middle is `off` from its own origin, which stands at `rest`. `trimmed` = the same piece without the faces no
+	-- lens of the film ever sees (tools/art/film_props.py), a third of the set's triangles
+	local function piece(name: string, k: Vector3, rest: CFrame, trimmed: string?): Piece?
+		local src, off = nil, Vector3.zero
+		if TRIM and trimmed then
+			src, off = CutsceneArt.FilmCloud(trimmed)
+		end
+		if not src then
+			src, off = CutsceneArt.FilmCloud(name)
+		end
 		if not src then
 			return nil
 		end
@@ -134,7 +158,7 @@ function M.New(space: CFrame, calm: boolean): any
 		return it
 	end
 	local walls: { { it: Piece, side: number } } = {}
-	local AWAY = CFrame.new(0, -4000, 0)
+	local AWAY = CFrame.new(0, 4000, 4000) -- high up behind the lens: no shot of the film looks there
 	-- the walls: five a side, one behind the other; in the arena they stand wide apart round the monster and look at the player
 	local ARENA = { { 150, 60, 0 }, { 250, -130, 14 }, { 345, -340, 34 }, { 480, -570, 48 }, { 600, -820, 62 } }
 	for _, side in { -1, 1 } do
@@ -142,7 +166,7 @@ function M.New(space: CFrame, calm: boolean): any
 			local k = Vector3.new(0.98 + 0.05 * (i % 2), 0.82 + 0.07 * ((i * 2 + side) % 3), 0.92)
 			local yaw = side * PI / 2
 			local z = 150 - 255 * (i - 1) - (if side > 0 then 90 else 0)
-			local it = piece(if (i + (side + 1) / 2) % 2 == 0 then "Tower1" else "Tower2", k, CFrame.new(0, -14, z) * CFrame.Angles(0, yaw, 0))
+			local it = piece(if (i + (side + 1) / 2) % 2 == 0 then "Tower1" else "Tower2", k, CFrame.new(0, -14, z) * CFrame.Angles(0, yaw, 0), "Wall" .. #walls + 1)
 			if it then
 				local front = it.p.Size.Z / 2 - it.off.Z -- its foremost block stands on the canyon's edge
 				it.rest = CFrame.new(side * (80 + front), 0, 0) * it.rest
@@ -158,9 +182,9 @@ function M.New(space: CFrame, calm: boolean): any
 	end
 	local deck: { Piece } = {}
 	-- the sea: fine tiles down the middle, twice as large at the sides, three times at the end
-	for _, t in { { 0, 0, 300, 1 }, { 0, 0, 0, 1 }, { 0, 0, -300, 1 }, { 0, 0, -600, 1 }, { 0, 0, -900, 1 }, { 0, -30, -1500, 3 },
+	for i, t in { { 0, 0, 300, 1 }, { 0, 0, 0, 1 }, { 0, 0, -300, 1 }, { 0, 0, -600, 1 }, { 0, 0, -900, 1 }, { 0, -30, -1500, 3 },
 		{ -450, -15, 150, 2 }, { 450, -15, 150, 2 }, { -450, -15, -450, 2 }, { 450, -15, -450, 2 }, { -450, -15, -1050, 2 }, { 450, -15, -1050, 2 } } do
-		local it = piece(if t[4] > 1 then "SeaFar" else "Sea", Vector3.one * t[4], CFrame.new(t[1], t[2], t[3]))
+		local it = piece(if t[4] > 1 then "SeaFar" else "Sea", Vector3.one * t[4], CFrame.new(t[1], t[2], t[3]), "Sea" .. i)
 		if it then
 			it.sea = true
 			it.at.canyon, it.at.arena, it.at.side, it.at.gap = if t[4] == 2 then AWAY else it.rest, it.rest, it.rest, it.rest -- in the canyon the walls hide the sides
@@ -181,9 +205,21 @@ function M.New(space: CFrame, calm: boolean): any
 			table.insert(pieces, it)
 		end
 	end
-	local head = piece("Thunderhead", Vector3.one, CFrame.new(0, -20, -1560))
+	local head = piece("Thunderhead", Vector3.one, CFrame.new(0, -20, -1560), "Head1")
 	if head then
 		head.p.Color = HEAD_GOLD
+	end
+	-- the bays under its crown, closed in the arena: beside the giant they looked like windows into the dark (2026-12-23)
+	local bays: { { p: Part, at: CFrame } } = {}
+	for i, b in { { -660, -30, 400, 460 }, { 630, -20, 460, 560 } } do
+		local p = Instance.new("Part")
+		p.Name = "HeadBay"
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Material, p.Color = Enum.Material.Neon, BlockFx.Glow(HEAD_STORM) -- its own dark from the start: a new colour shows frames late
+		p.Size = Vector3.new(b[3], b[4], 60)
+		p.CFrame = space * AWAY
+		p.Parent = folder
+		bays[i] = { p = p, at = CFrame.new(b[1], b[2], -90) }
 	end
 	local function pool(names: { string }, n: number): { { p: BasePart, w: number, size: Vector3, off: Vector3, k: number } }
 		local out = {}
@@ -199,7 +235,7 @@ function M.New(space: CFrame, calm: boolean): any
 		end
 		return out
 	end
-	local wads, puffs = pool({ "Wad1", "Wad2" }, WADS), pool({ "Puff1", "Puff2" }, PUFFS)
+	local wads, puffs = pool({ "Wad1", "Wad2" }, WADS + 14), pool({ "Puff1", "Puff2" }, PUFFS)
 	local function loose(list: any, i: number, cf: CFrame, size: number, color: Color3?)
 		local w = list[i]
 		if not w then
@@ -241,7 +277,7 @@ function M.New(space: CFrame, calm: boolean): any
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		p.Material = Enum.Material.SmoothPlastic
-		p.Color = RGB(34, 26, 62)
+		p.Color = mul(look.deep, 0.62)
 		p.Size = if i == 0 then Vector3.new(1000, 1, 1400) else Vector3.new(1000, 1, 34)
 		p.Transparency = 1
 		p.CFrame = space * AWAY
@@ -251,6 +287,18 @@ function M.New(space: CFrame, calm: boolean): any
 
 	-- where everything stands -------------------------------------------------------------------------------------------------
 	local layout, layoutZ, push, swell, deckAt = "none", 0, 0, 0, -1
+	local headDark, headRift, flash = 0, 0, 0
+	local function headColor()
+		if head and layout == "arena" then
+			head.p.Color = BlockFx.Glow(HEAD_STORM:Lerp(RIFT:Lerp(WHITE, 0.25), headRift):Lerp(HEAD_FLASH, math.min(1, flash) * 0.85))
+			local c = head.p.Color
+			for _, b in bays do
+				b.p.Color = Color3.new(0.71 * c.R, 0.65 * c.G, 0.96 * c.B) -- the shade painted on the cloud's own blocks beside them
+			end
+		elseif head then
+			head.p.Color = HEAD_GOLD:Lerp(HEAD_STORM, headDark):Lerp(RIFT, 0.85 * headRift):Lerp(HEAD_FLASH, math.min(1, flash) * 0.85)
+		end
+	end
 	local moveP, moveC = table.create(32), table.create(32)
 	local function arrange()
 		table.clear(moveP)
@@ -270,21 +318,27 @@ function M.New(space: CFrame, calm: boolean): any
 			end
 		end
 		if head then
-			local at = AWAY
+			local at, k = AWAY, 1 + 0.12 * swell
 			if layout == "plain" then
 				at = CFrame.new(layoutZ * 0.7, -M.HIGH - 60, layoutZ) -- the crash plain's storm: on the left, its slope ends behind the monster
+			elseif layout == "arena" then -- the light he stands dark against, in every section: it glows close behind him (2026-12-23)
+				at, k = CFrame.new(0, -60, -900 + layoutZ), 1.5
 			elseif layout ~= "none" then
-				at = CFrame.new(0, -30 + 70 * swell, -1560 + 260 * swell + (if layout == "arena" then layoutZ else 0))
+				at = CFrame.new(0, -30 + 70 * swell, -1560 + 260 * swell)
 			end
-			local k = 1 + 0.12 * swell
+			head.p.Material = if layout == "arena" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			head.p.Size = (head.p.Size / head.k.X) * k
 			head.k = Vector3.one * k
 			head.p.CFrame = space * at * CFrame.new(head.off * k)
+			for _, b in bays do
+				b.p.CFrame = if layout == "arena" then head.p.CFrame * b.at else space * AWAY
+			end
 		end
 	end
 	function S.Layout(name: string, z: number?)
 		layout, layoutZ, push, deckAt = name, z or 0, 0, -1
 		arrange()
+		headColor()
 		folder.Parent = workspace
 	end
 	function S.Deck(d: number)
@@ -295,6 +349,11 @@ function M.New(space: CFrame, calm: boolean): any
 		for _, it in deck do
 			it.p.Color = STORM
 			it.p.CFrame = space * (if d > 2600 then AWAY else CFrame.new(0, 0.1 * d, -d) * it.at.plain) * CFrame.new(it.off)
+		end
+		-- a row of banks under its edge: the painted clouds behind it have gaps and the sky turns slowly, so a blue corner that looked like
+		-- a hole came up now here, now there (2026-12-23)
+		for i = 0, 3 do
+			S.Puff(PUFFS - i, if d > 2600 then AWAY else CFrame.new(880 + 25 * (i % 2), 278 + 5 * i * i - M.HIGH + 0.1 * d, 230 - 210 * i - d) * CFrame.Angles(0, PI / 2 + PI * (i % 2), 0), 390, STORM)
 		end
 	end
 	function S.Push(k: number)
@@ -311,10 +370,11 @@ function M.New(space: CFrame, calm: boolean): any
 	end
 
 	-- light and sky -------------------------------------------------------------------------------------------------------------
-	local headDark, flash = 0, 0
-	local function headColor()
-		if head then
-			head.p.Color = HEAD_GOLD:Lerp(HEAD_STORM, headDark):Lerp(HEAD_FLASH, math.min(1, flash) * 0.85)
+	local shock: ColorCorrectionEffect?, shockLeft = nil, 0
+	function S.Rift(k: number)
+		if math.abs(k - headRift) > 0.02 or (k ~= headRift and (k == 0 or k == 1)) then
+			headRift = k
+			headColor()
 		end
 	end
 	function S.Dark(z: number)
@@ -324,7 +384,7 @@ function M.New(space: CFrame, calm: boolean): any
 				local k = math.clamp((z - at.Z) / 190 + 0.5, 0, 1)
 				if math.abs(k - it.dark) > 0.02 or (k ~= it.dark and (k == 0 or k == 1)) then
 					it.dark = k
-					it.p.Color = GOLD:Lerp(STORM, k)
+					it.p.Color = GOLD:Lerp(STORM:Lerp(PALE, 0.62 * math.clamp((-at.Z - 180) / 760, 0, 1)), k)
 				end
 			end
 		end
@@ -354,9 +414,14 @@ function M.New(space: CFrame, calm: boolean): any
 		end
 	end
 	local worn: string? = nil -- the first face of the film's own sky, while it is up
+	local fresh, waits = math.huge, false -- seconds since the sky was changed; the plain's haze waits for its colour
 	function S.Sky(name: string?)
 		local ids = SKY[name or plain or ""]
+		local before = worn
 		worn = if ids then "rbxassetid://" .. ids[1] else nil
+		if worn ~= before then
+			fresh = 0
+		end
 		if sky then
 			for i, f in FACES do
 				sky["Skybox" .. f] = if ids then "rbxassetid://" .. ids[i] else home[i]
@@ -369,6 +434,14 @@ function M.New(space: CFrame, calm: boolean): any
 	local age = 0 -- the haze takes its colour from the sky, and a new sky needs 1.3 s to reach it: until then there is none
 	local L: any = Lighting
 	local lat = L.GeographicLatitude -- LightingFx does not know it
+	-- the short cut and a skip change to the plain's sky and light in one step: no haze there until that sky has coloured it (1.3 s)
+	function S.Haze(dt: number)
+		fresh += dt
+		if waits and air then
+			local k = math.clamp((fresh - 1.3) / 0.4, 0, 1)
+			air.Density, waits = snap.AtmosphereDensity * k, k < 1
+		end
+	end
 	function S.Light(name: string?, seconds: number)
 		if not name then
 			goal, flash = nil, 0
@@ -378,8 +451,11 @@ function M.New(space: CFrame, calm: boolean): any
 			end
 			LightingFx.TweenTo(snap, 0)
 			L.GeographicLatitude = lat
+			waits = fresh < 1.3
+			S.Haze(0)
 			return
 		end
+		waits = false
 		LightingFx.Cancel()
 		if not held then
 			held = true
@@ -401,7 +477,7 @@ function M.New(space: CFrame, calm: boolean): any
 		if not g then
 			return
 		end
-		local clear = if age < 1.7 then math.clamp((age - 1.3) / 0.4, 0, 1) else 1
+		local clear = math.clamp((math.min(age, fresh) - 1.3) / 0.4, 0, 1) -- fresh too: the storm's new sky left the old one's orange in it, all brown (2026-12-23)
 		age += dt
 		if lt >= ldur and flash <= 0 and clear >= 1 then
 			return
@@ -409,8 +485,10 @@ function M.New(space: CFrame, calm: boolean): any
 		lt += dt
 		local u = math.clamp(lt / ldur, 0, 1)
 		u = u * u * (3 - 2 * u)
-		local f = flash
-		flash = if flash < 0.02 then 0 else flash * math.exp(-dt * 8.5)
+		local f = if shock then 0 else flash -- lightning waits for the blow's own frame: both at once left nothing but white (2026-12-23)
+		if not shock then
+			flash = if flash < 0.02 then 0 else flash * math.exp(-dt * 8.5)
+		end
 		for k, v in g do
 			local a = from[k]
 			local x = if typeof(v) == "Color3" then a:Lerp(v, u) else a + (v - a) * u
@@ -430,6 +508,30 @@ function M.New(space: CFrame, calm: boolean): any
 		if f > 0 then
 			headColor()
 		end
+	end
+
+	-- the crash: warm light on everything, not only within a lamp's 60 studs; and the one frame without colour
+	local homeAmb, homeOut, heat = L.Ambient, L.OutdoorAmbient, 0
+	function S.Heat(k: number)
+		if goal or k == heat then
+			return
+		end
+		heat = k
+		L.Ambient, L.OutdoorAmbient = homeAmb:Lerp(HEAT, 0.6 * k), homeOut:Lerp(HEAT, 0.6 * k)
+	end
+	function S.Shock(seconds: number)
+		if calm then
+			return
+		end
+		if not shock then
+			local e = Instance.new("ColorCorrectionEffect")
+			local o: Color3 = L.OutdoorAmbient
+			e.Name, e.Saturation, e.Contrast = "FallShock", -1, 0.9
+			e.Brightness = -0.9 * math.max(0.21 * o.R + 0.72 * o.G + 0.07 * o.B - 0.4, 0) -- in a bright section all of it went white (Olympus, 2026-12-23)
+			e.Parent = Lighting
+			shock = e
+		end
+		shockLeft = seconds
 	end
 
 	-- weather: boxes that travel with the camera ---------------------------------------------------------------------------------
@@ -512,13 +614,13 @@ function M.New(space: CFrame, calm: boolean): any
 	if line then
 		local b = box(Vector3.new(70, 1, 70))
 		rainBox = b
-		rain = emitter(b, line, { Color = RGB(196, 200, 255), Size = NumberSequence.new(4.6), Alpha = NumberSequence.new(0.5), Life = NumberRange.new(0.45, 0.55), Speed = NumberRange.new(110, 130), Face = Enum.NormalId.Bottom })
+		rain = emitter(b, line, { Color = PALE:Lerp(WHITE, 0.45), Size = NumberSequence.new(4.6), Alpha = NumberSequence.new(0.5), Life = NumberRange.new(0.45, 0.55), Speed = NumberRange.new(110, 130), Face = Enum.NormalId.Bottom })
 	end
 	if line and not calm then
 		-- four slabs round the camera's axis, 90 studs ahead, blowing back past the lens
 		for _, q in { { 0, 17, 60, 16 }, { 0, -17, 60, 16 }, { 24, 0, 18, 22 }, { -24, 0, 18, 22 } } do
 			local b = box(Vector3.new(q[3], q[4], 1))
-			table.insert(streaks, { p = b, off = CFrame.new(q[1], q[2], -90), e = emitter(b, line, { Color = RGB(214, 214, 255), Size = NumberSequence.new(13),
+			table.insert(streaks, { p = b, off = CFrame.new(q[1], q[2], -90), e = emitter(b, line, { Color = PALE:Lerp(WHITE, 0.6), Size = NumberSequence.new(13),
 				Alpha = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 0.7) }),
 				Life = NumberRange.new(0.38, 0.46), Speed = NumberRange.new(230, 270), Face = Enum.NormalId.Back }) })
 		end
@@ -535,8 +637,16 @@ function M.New(space: CFrame, calm: boolean): any
 	end
 
 	function S.Step(dt: number, eye: CFrame?)
+		S.Haze(dt)
 		light(dt)
 		flicker(dt)
+		if shock then
+			shockLeft -= dt
+			if shockLeft <= 0 then
+				shock:Destroy()
+				shock = nil
+			end
+		end
 		if rain and rain.Rate == 0 then
 			rain:Clear() -- it ends on a cut: the last drops, and those of the frame after, fell through the next shot's sun
 		end
@@ -560,8 +670,13 @@ function M.New(space: CFrame, calm: boolean): any
 				sky["Skybox" .. f] = home[i]
 			end
 		end
+		S.Heat(0)
 		if goal then
 			S.Light(nil, 0)
+		end
+		S.Haze(9)
+		if shock then
+			shock:Destroy()
 		end
 		folder:Destroy()
 	end

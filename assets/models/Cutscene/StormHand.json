@@ -1,7 +1,7 @@
 {
  "id": "StormHand",
  "front": "-Z (Roblox LookVector)",
- "tris": 3892,
+ "tris": 5512,
  "parts": [
   {
    "name": "Palm",
@@ -24,6 +24,55 @@
    ],
    "tris": 808,
    "motion": "none"
+  },
+  {
+   "name": "PalmTorn",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.0613,
+    2.4623,
+    0.5799
+   ],
+   "bbox_size_roblox": [
+    8.6673,
+    6.4313,
+    4.9924
+   ],
+   "tris": 1444,
+   "motion": "none"
+  },
+  {
+   "name": "TornRim",
+   "parent": null,
+   "kind": "glow",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    -0.116,
+    2.9752,
+    -0.1
+   ],
+   "bbox_size_roblox": [
+    4.5648,
+    4.3608,
+    2.8276
+   ],
+   "tris": 176,
+   "motion": "none",
+   "glow_color": [
+    150,
+    130,
+    162
+   ]
   },
   {
    "name": "Arm",

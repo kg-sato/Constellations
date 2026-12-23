@@ -145,9 +145,7 @@ def giant():
     return parts
 
 
-def hand():
-    """his open hand: the wrist at 0, fingers up, the palm to the front, the arm hanging down"""
-    T = storm(-6, 11)
+def palm(T):
     p = Heap(T, bevel=.17)
     p.add((0, .1, 3.0), (6.6, 2.9, 4.2), (0, 0, 0))                                     # the palm, its pads, the knuckles behind
     p.add((0, .2, .9), (4.6, 2.7, 2.6))
@@ -157,7 +155,22 @@ def hand():
         p.add((x, .75, 4.7), (1.7, 2.2, 1.7), (-10, 0, 3 * (i - 1.5)))
     for x, y, z, s, r in ((-3.3, .5, 2.6, 1.9, 9), (3.3, .5, 1.6, 1.7, -8), (-1.6, 1.6, 2.6, 2.3, 12), (1.5, 1.7, 2.2, 2.5, -9), (0, 1.8, .4, 2.0, 5)):
         p.add((x, y, z), (s, s, s * 1.1), (0, 5, r))
-    parts = [{"name": "Palm", "mesh": p.mesh(), "pivot": (0, 0, 0)}]
+    return p
+
+
+def hand():
+    """his open hand: the wrist at 0, fingers up, the palm to the front, the arm hanging down. PalmTorn and TornRim: the same palm with
+    a hole burst through it and the light in its edge (the hero flies through it, Pets/FallFights); hidden until then"""
+    T = storm(-6, 11)
+    p = palm(T)
+    torn, rim, at = palm(T), Heap((WHITE, WHITE), bevel=0), Vector((0, 0, 3.0))
+    for a, w in ((0, 2.9), (31, 2.5), (62, 2.8)):
+        torn.cut(at, (w, 9, w), (0, a, 0), tone=INK, bevel=.1)
+    for i in range(9):                                                                  # splinters of light that stand in the hole's edge
+        a = np.radians(40 * i + 8)
+        rim.add(at + Vector((1.72 * np.sin(a), -.1, 1.72 * np.cos(a))), (.95, 2.7, .55 + .25 * (i % 3)), (0, float(np.degrees(a)), 6 * (i % 3 - 1)))
+    parts = [{"name": "Palm", "mesh": p.mesh(), "pivot": (0, 0, 0)}, {"name": "PalmTorn", "mesh": torn.mesh(), "pivot": (0, 0, 0)},
+             {"name": "TornRim", "mesh": white(rim), "kind": "glow", "glow": (150, 130, 162), "pivot": (0, 0, 0)}]
     a = Heap(T, bevel=.17)                                                              # the arm: billows, a cuff at the wrist
     a.add((0, .1, -.9), (5.2, 4.2, 1.9), (0, 0, 6))
     r = np.random.default_rng(5)

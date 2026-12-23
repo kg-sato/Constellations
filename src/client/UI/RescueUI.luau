@@ -12,7 +12,7 @@
 --   ShowCallBack(seconds, onClick, at) / DockCallBack() / HideCallBack(now): CALL THEM BACK! by the raised hand, then a
 --                              small gold pill top right until the call-back window ends
 --   Tag(text, at, color)       a short tag that pops and floats ("+2 PETS")
---   Wipe(cover, spin)          the wind wipe: swirling cloud over the whole screen, 0 clear .. 1 covered
+--   Wipe(cover, spin)          the wind wipe (UI/CloudCover) over the whole screen, 0 clear .. 1 covered
 --   Hide(now, keepWipe)        everything (CutsceneClient's cleanup); keepWipe leaves the wind wipe up
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +22,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath") :: ModuleScript) :: any
+local OddsCount = require((script.Parent :: Instance):WaitForChild("OddsCount") :: ModuleScript) :: any
 local TierScene = require((script.Parent :: Instance):WaitForChild("TierScene") :: ModuleScript) :: any
+local CloudCover = require((script.Parent :: Instance):WaitForChild("CloudCover") :: ModuleScript) :: any
 
 local M = {}
 
@@ -40,16 +42,13 @@ local function tween(inst: Instance, seconds: number, props: { [string]: any }, 
 	return tw
 end
 
-local function screen(whole: boolean?): ScreenGui -- whole: over a phone's notch too (the wind wipe), above the rest
-	local name = if whole then "RescueWipe" else "RescueUI"
+local function screen(): ScreenGui
+	local name = "RescueUI"
 	local have = guis[name]
 	if have and have.Parent then
 		return have
 	end
-	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), name, if whole then 53 else 52)
-	if whole then
-		g.ScreenInsets = Enum.ScreenInsets.None
-	end
+	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), name, 52)
 	guis[name] = g
 	-- Day 22: an open menu (Shop, Pets...) covers the rescue's text instead of the text drawing over it
 	local lp = Players.LocalPlayer
@@ -204,7 +203,8 @@ end
 
 -- "name" (pet, rarity, colour): the name at 0.42 down, 0.1 of the height, white with a glow of its rarity's colour,
 -- popped in over 0.21 s; its rarity under it (0.55, 0.075; gold for a Legendary, else white) fades in 0.28 s later.
--- "odds" (n, seconds, onTick): "1 in N" at 0.68 (0.08) counts up over `seconds` and slams.
+-- "odds" (n, seconds, onTick): "1 in N" at 0.68 (0.08) counts up over `seconds` in whole numbers and lands (UI/OddsCount);
+-- onTick(k) at every number that is seen, k rising to 8.
 function M.Fact(kind: string, a: any?, b: any?, c: any?)
 	local box = factsBox()
 	if kind == "name" then
@@ -242,28 +242,18 @@ function M.Fact(kind: string, a: any?, b: any?, c: any?)
 		end)
 	elseif kind == "odds" then
 		local n, seconds, onTick = tonumber(a) or 1, tonumber(b) or 0.48, c
-		local o = title("Odds", "1 in 1", Vector2.new(FACT_X, 0.68), 0.08, { WHITE, RGB(223, 232, 246) }, WHITE)
-		o.Parent = box
-		o.Size = UDim2.fromScale(0.36, 0.08)
-		UITheme.aspect(o, math.max(1.5, 0.5 * #("1 in " .. LuckMath.FormatOneIn(n)) + 0.3))
-		local l = o:FindFirstChild("Text") :: TextLabel
-		local digits = math.max(1, math.log10(math.max(n, 1)))
-		local lastK = 0
+		local words = "1 in " .. LuckMath.WholeOneIn(n)
+		local o = UITheme.frame(box, { Name = "Odds", Transparency = 1, Size = UDim2.fromScale(0.36, 0.08), Position = UDim2.fromScale(FACT_X, 0.68), ZIndex = 3 })
+		UITheme.aspect(o, math.max(1.5, 0.56 * #words + 0.3))
+		glow(o, WHITE, 0.55, 1.2)
+		local line = OddsCount.New(o, { Name = "Text", Size = UDim2.fromScale(1, 1), ZIndex = 5, Stroke = 0.16, Glow = true, Pair = { WHITE, RGB(223, 232, 246) } })
 		if calm() or seconds <= 0 then
-			l.Text = "1 in " .. LuckMath.FormatOneIn(n)
+			line.Show(n)
 			return
 		end
-		UITheme.animate(l, seconds, function(u: number)
-			-- creeping first, racing at the end (the board's u^1.6); a tick on each power of ten
-			local v = n ^ (u ^ 1.6)
-			l.Text = "1 in " .. LuckMath.FormatOneIn(if u >= 1 then n else v)
-			local k = math.floor(math.log10(math.max(v, 1)))
-			if k > lastK and k < digits and type(onTick) == "function" then
-				lastK = k;
-				(onTick :: any)(k)
-			end
-			if u >= 1 then -- the slam: 1.4 and back over the next 0.24 s
-				UITheme.pop(o, 1.4, 0.24)
+		line.Count(n, seconds, function(i: number, all: number)
+			if i < all and type(onTick) == "function" then
+				(onTick :: any)(8 * i / all) -- the ticks climb, a little under eight steps in all
 			end
 		end)
 	end
@@ -433,55 +423,9 @@ function M.Tag(text: string, at: Vector2, color: Color3?)
 	end)
 end
 
--- the wind wipe ---------------------------------------------------------------------------------------------------------------
-
--- cover 0..1: big cloud puffs swirl in from the edges round a vortex until they fill the screen; spin turns them
+-- the wind wipe: the block clouds that close over the whole screen (UI/CloudCover)
 function M.Wipe(cover: number, spin: number)
-	local w = el.Wipe
-	if cover <= 0.001 then
-		if w then
-			w.Visible = false
-		end
-		return
-	end
-	if not w or not w.Parent then
-		w = UITheme.frame(screen(true), { Name = "Wipe", Transparency = 1, ZIndex = 20 })
-		local veil = UITheme.frame(w, { Name = "Veil", Color = RGB(236, 246, 255), Transparency = 1, ZIndex = 20 })
-		UITheme.gradient(veil, { RGB(255, 250, 236), RGB(206, 236, 255) }, 90)
-		local imgs = {}
-		for i, name in { "vfx_vortex", "ui_cloud_a", "ui_cloud_b", "ui_cloud_bank", "ui_cloud_a", "ui_cloud_b" } do
-			local id = UITheme.asset(name)
-			if id then
-				local im = Instance.new("ImageLabel")
-				im.Name = "Swirl" .. i
-				im.BackgroundTransparency = 1
-				im.Image = id
-				im.ImageColor3 = if i == 1 then RGB(180, 230, 255) else WHITE
-				im.AnchorPoint = Vector2.new(0.5, 0.5)
-				im.SizeConstraint = Enum.SizeConstraint.RelativeXX
-				im.ZIndex = 21 + i
-				im.Parent = w
-				table.insert(imgs, im)
-			end
-		end
-		w:SetAttribute("Count", #imgs)
-		el.Wipe = w
-		el.WipeImgs = imgs
-	end
-	w.Visible = true
-	local veil = w:FindFirstChild("Veil") :: Frame?
-	if veil then
-		veil.BackgroundTransparency = 1 - math.clamp((cover - 0.45) / 0.45, 0, 1)
-	end
-	for i, im in el.WipeImgs or {} do
-		local a = spin * (if i % 2 == 0 then -1 else 1) * (0.6 + 0.15 * i) + i * 1.1
-		local r = (1 - cover) * 0.55
-		im.Position = UDim2.fromScale(0.5 + r * math.cos(a), 0.5 + r * math.sin(a) * 0.9)
-		local s = 0.4 + 1.5 * cover + 0.1 * i
-		im.Size = UDim2.fromScale(s, s)
-		im.Rotation = math.deg(spin) * (if i == 1 then 2 else 0.5)
-		im.ImageTransparency = 1 - math.clamp(cover * 1.6, 0, 1) * (if i == 1 then 0.7 else 0.95)
-	end
+	CloudCover.Set(cover, spin)
 end
 
 -- keepWipe: the wind wipe stays up (the wake's way home unwinds it over the hub, then calls Hide again)
@@ -490,12 +434,9 @@ function M.Hide(now: boolean?, keepWipe: boolean?)
 	for _, k in { "Caption", "Facts", "Run" } do
 		drop(k)
 	end
-	local wipe, imgs = el.Wipe, el.WipeImgs
-	if keepWipe then
-		el = { Wipe = wipe, WipeImgs = imgs }
-	else
-		drop("Wipe")
-		el = {}
+	el = {}
+	if not keepWipe then
+		CloudCover.Set(0)
 	end
 end
 
