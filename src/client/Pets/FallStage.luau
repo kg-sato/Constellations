@@ -30,12 +30,12 @@
 --   S.Rain(rate), S.Streaks(rate)    0..1: rain round the camera, streaks rushing past it
 --   S.Step(dt, eye)            every frame; eye = the camera's CFrame in the world
 --   S.Destroy()                the set gone, the section's sky and light back
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Client = (script.Parent :: Instance).Parent :: Instance
 local LightingFx = require(Client:WaitForChild("Flight"):WaitForChild("LightingFx") :: ModuleScript) :: any
+local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit") :: ModuleScript) :: any
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local BlockFx = require((script.Parent :: Instance):WaitForChild("BlockFx", 10) :: ModuleScript) :: any
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
@@ -53,7 +53,7 @@ local SKY: { [string]: { string } } = {
 	Morning = { "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
 }
 -- over the crash plain: the sky of section 1 has painted round clouds, here the film's blocks stand in it (as Cine/Sets)
-local PLAIN = { ["102646584301247"] = "Morning" }
+local PLAIN = { ["131690537424356"] = "Morning" }
 local function mul(c: Color3, k: number): Color3
 	return Color3.new(math.min(c.R * k, 1), math.min(c.G * k, 1), math.min(c.B * k, 1))
 end
@@ -90,9 +90,7 @@ local function preload(ids: { string })
 	for _, id in ids do
 		table.insert(list, "rbxassetid://" .. id)
 	end
-	pcall(function()
-		ContentProvider:PreloadAsync(list)
-	end)
+	FXKit.load(list)
 end
 
 local loaded = false
@@ -104,9 +102,7 @@ function M.Prepare()
 	task.spawn(function()
 		preload(SKY.Solar)
 		preload(SKY.Storm)
-		pcall(function() -- the storm in the pick's clouds
-			ContentProvider:PreloadAsync({ UITheme.asset("vfx_nebula"), UITheme.asset("ui_cloud_bank"), UITheme.asset("tier_storm") })
-		end)
+		FXKit.load({ UITheme.asset("vfx_nebula"), UITheme.asset("ui_cloud_bank"), UITheme.asset("tier_storm") }) -- the storm in the pick's clouds
 	end)
 end
 

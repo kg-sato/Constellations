@@ -801,7 +801,7 @@ function M.New(x: Hands): any
 			me.P = V(0, 60.5, 5):Lerp(v + OUT + V(0.6, -1.4, 5.6), go)
 			me.R = lean(4 + 72 * go, rad(6) * sin(s * 12) * go)
 		end, {
-			{ 0, "WhipPan", { Volume = 0.7 } }, { 0, "WhooshBig", { Volume = 0.8, Pitch = 0.8, Land = SHUT } }, { 0.1, petCry(0, 0.5, 1) }, { SHUT, "HitBoom", { Volume = 0.9 } }, { SHUT, "HitSub", { Volume = 0.6 } }, { SHUT, "Whack", { Volume = 0.6 } }, { SHUT, { 1.6, 0.4 } }, { SHUT, function()
+			{ 0, "WhipPan", { Volume = 0.7 } }, { 0, "WhooshBig", { Volume = 0.8, Pitch = 0.8, Land = SHUT } }, { 0.1, petCry(0, 0.5, 1) }, { SHUT, "HitBoom", { Volume = 1.4 } }, { SHUT, "HitSub", { Volume = 1.2 } }, { SHUT, "Whack", { Volume = 1.5 } }, { SHUT, { 1.6, 0.4 } }, { SHUT, function()
 				gust(C + V(0, 4, 0), Vector3.zero, 46, 12, 5, 0.7)
 				x.pose(FallPoses.lunge, 0.18, out3)
 				x.wings("flare")

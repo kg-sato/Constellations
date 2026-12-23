@@ -210,7 +210,7 @@ PetsConfig.RescueOffer = true
 -- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film's 38 s before
 -- the pick play inside it (2026-12-22: 68, was 58 for 27 s), so the pick itself keeps its 30 s fuse.
 -- CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away; the
--- reveal plays inside it (2026-12-22: 66, was 60: the reveal is a film of up to 47 s; WakeReveal shows the offer 10 s at most).
+-- reveal plays inside it (2026-12-22: 66, was 60: the reveal is a film of up to 49 s; WakeReveal shows the offer 10 s at most).
 PetsConfig.Rescue = { Slots = 3, Seconds = 68, CallBack = 66 }
 
 PetsConfig.Footprint = {
