@@ -100,7 +100,7 @@ Older:
 ## Not checked
 - Wings: the strokes of tiers 1 to 6 and 8 to 11 stop before left and right meet (measured offline); Magma Core's inner skin still meets
   the arms in the flare and the hop. Other avatar shapes, Reduced Motion and other players in the wind tunnel were not filmed with them.
-- The dash button on a touch screen while the launch bar charges, and a gamepad anywhere.
+- A finger on the dash button while it is still charging (a hint should show), and a gamepad anywhere.
 - The films' speed button does not shorten the greeting (3 s) and the way home (1.6 s) after a reveal; both can be skipped with a click.
   A take-off gets faster only until he leaves the ground and an arrival only until its last second: he flies no faster than his wings.
 - A real phone (all phone checks ran in Studio's emulator), sound by ear, two players in the same film moment.

@@ -12,7 +12,6 @@ local function cfg(n)
 end
 local World, Wings, Shop = cfg("WorldConfig"), cfg("WingsConfig"), cfg("ShopConfig")
 local Events = cfg("EventsConfig")
-local LuckMath = require(RS.Shared.LuckMath:Clone())
 local rng = Random.new(OPT.seed)
 
 local old = RS:FindFirstChild("BotLog")
@@ -67,6 +66,15 @@ on(R.Notify.OnClientEvent, function(kind, d)
 end)
 local reveal = nil
 on(R.PetDropReveal.OnClientEvent, function(finalS, zone, rolled, newIds, brk)
+	if type(finalS) == "table" then -- the pick's result (CONTRACTS 13); the landing itself brings no pets
+		rolled = {}
+		for _, r in finalS.Pets do
+			if r.Saved then
+				table.insert(rolled, r)
+			end
+		end
+		finalS, zone = num("LastRunFinalS"), num("LastRunZone")
+	end
 	reveal = { pets = rolled, zone = zone, seen = {}, t = os.clock() }
 	for _, r in rolled do
 		say("pet", r.SpeciesId, { rarity = r.Rarity, size = r.SizeTier, mut = r.MutMod, oneIn = r.OneIn, new = r.IsNew, zone = zone, s = math.floor(finalS), full = r.BagFull })
@@ -134,6 +142,13 @@ task.spawn(function() -- the numbers a player watches, and whether the character
 end)
 
 -- doing things ------------------------------------------------------------------------------------------------------
+-- the straight way from a to b stays off the launch pad: within 18 studs of its middle the launch scene opens and holds him
+local function clearOfPad(a, b)
+	local p0, way = Vector2.new(a.X, a.Z), Vector2.new(b.X - a.X, b.Z - a.Z)
+	local pad = Vector2.new(World.Hub.LaunchPad.X, World.Hub.LaunchPad.Z) - p0
+	return (way * math.clamp(pad:Dot(way) / math.max(way:Dot(way), 1), 0, 1) - pad).Magnitude > 20
+end
+
 local function walk(to, near, why)
 	local was = mode
 	mode = "walk"
@@ -146,7 +161,7 @@ local function walk(to, near, why)
 	-- Day 12: a cutscene (a wing purchase, a gift) holds the player still (Cinematics sets WalkSpeed 0 and the CineState
 	-- attribute); wait it out as reveal time instead of reporting the walk as stuck
 	local cineAt = os.clock()
-	while (p:GetAttribute("CineState") or "") ~= "" and os.clock() - cineAt < 15 do
+	while ((p:GetAttribute("CineState") or "") ~= "" or p:GetAttribute("FilmName")) and os.clock() - cineAt < 45 do
 		mode = "reveal"
 		task.wait(0.2)
 	end
@@ -154,9 +169,15 @@ local function walk(to, near, why)
 	local start, d0, tries = os.clock(), dist(), 0
 	while dist() > near and os.clock() - start < 25 and tries < 4 do
 		tries += 1
-		local path = Path:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true })
-		local ok = pcall(path.ComputeAsync, path, root.Position, Vector3.new(to.X, World.Hub.TopY, to.Z))
-		local pts = if ok and path.Status == Enum.PathStatus.Success then path:GetWaypoints() else nil
+		local pts
+		if to ~= World.Hub.LaunchPad and tries == 1 then -- straight there as a player goes, or by way of the spawn; the pathfinder cuts across the pad
+			local goal = { Position = Vector3.new(to.X, World.Hub.TopY, to.Z), Action = Enum.PathWaypointAction.Walk }
+			pts = if clearOfPad(root.Position, to) then { goal } else { { Position = World.Hub.Spawn.Position, Action = Enum.PathWaypointAction.Walk }, goal }
+		else
+			local path = Path:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true })
+			local ok = pcall(path.ComputeAsync, path, root.Position, Vector3.new(to.X, World.Hub.TopY, to.Z))
+			pts = if ok and path.Status == Enum.PathStatus.Success then path:GetWaypoints() else nil
+		end
 		if not pts then
 			say("fault", string.format("no walking path to %s from %d, %d", why, root.Position.X, root.Position.Z))
 			pts = { { Position = Vector3.new(to.X, World.Hub.TopY, to.Z), Action = Enum.PathWaypointAction.Walk } }
@@ -236,6 +257,10 @@ local function flight()
 	local runs = num("RunsCompleted")
 	p:SetAttribute("AutoTest", nil)
 	task.wait(0.1)
+	while (attr("DataLoaded") ~= true or attr("IntroPending") == true or p:GetAttribute("FilmName")) and os.clock() - s < 60 do -- the first join's film asks for its flight itself
+		task.wait(0.05)
+	end
+	s = os.clock()
 	p:SetAttribute("AutoTest", "1:" .. timing)
 	while attr("ActiveState") ~= "Flying" and os.clock() - s < 15 do
 		task.wait(0.05)
@@ -256,7 +281,7 @@ local function flight()
 	s = os.clock()
 	local gui = p.PlayerGui:FindFirstChild("RevealUI")
 	local odds, first, cards, under, inside = 0, nil, {}, 0, {}
-	while attr("ActiveState") ~= "Hub" and os.clock() - s < 45 do
+	while attr("ActiveState") ~= "Hub" and os.clock() - s < 120 do -- the fall, the fight, the pick and three reveals
 		if gui then
 			local number, name
 			for _, d in texts(gui) do
@@ -288,7 +313,7 @@ local function flight()
 	end
 	local rv = os.clock() - s
 	if attr("ActiveState") ~= "Hub" then
-		say("fault", "the reveal did not end after 45 s")
+		say("fault", "the reveal did not end after 120 s")
 	end
 	for name, c in cards do
 		if not c.odds then

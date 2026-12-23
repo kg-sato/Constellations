@@ -24,6 +24,8 @@ def play(minutes, seed):
         sk = SKILLS["average"]
         code = (ROOT / "tools" / "gates" / "playtest_bot.luau").read_text(encoding="utf-8")
         print(studio.run(code.replace("= OPTIONS --", "= " + lua(dict(minutes=minutes, seed=seed, perfect=sk["perfect"], miss=sk["miss"])) + " --", 1), "Client")[-200:], flush=True)
+        if "BotLog" not in studio.run("return tostring(game:GetService('ReplicatedStorage'):FindFirstChild('BotLog'))", "Client"):
+            sys.exit("the bot did not start")
         t0, done = time.time(), False
         while not done and time.time() - t0 < minutes * 60 + 120:
             time.sleep(20)
