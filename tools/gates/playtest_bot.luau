@@ -8,7 +8,7 @@ local Http, Path, Log = game:GetService("HttpService"), game:GetService("Pathfin
 local p = Players.LocalPlayer
 local R = RS:WaitForChild("Remotes")
 local function cfg(n)
-	return require(RS.Config[n]:Clone())
+	return require(RS.Config[n]) -- in place: some tables read their neighbours
 end
 local World, Wings, Shop = cfg("WorldConfig"), cfg("WingsConfig"), cfg("ShopConfig")
 local Events = cfg("EventsConfig")
