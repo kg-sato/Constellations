@@ -187,7 +187,7 @@ function World.Film(env: any, short: boolean)
 		end },
 		{ "echo", 0.6, Act = { "reachOut", 0.5 } },
 		{ "echo", 1.05, Act = { "greetHigh", 0.5 } },
-		{ "stop", 0, Sfx = "TimeStop", Opts = { Volume = 1.2, For = 0.4, FadeOut = 0.28 }, Do = function()
+		{ "stop", 0, Sfx = "TimeStop", Opts = { Volume = 1.2 }, Do = function()
 			r.ghosts = false
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, 0.2))) -- to the cloud: his own wings trail out of the picture
 		end, Act = { "stand", 0.3 } },

@@ -274,7 +274,6 @@ local function cleanup(landingCF: CFrame)
 	if fallbackLabel then
 		fallbackLabel.Visible = false
 	end
-	State.Signals.Duck:Fire(false)
 	local cam = camera()
 	if cam and type(cam.SetMode) == "function" then
 		cam.SetMode("Default")
@@ -888,7 +887,6 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 		end
 	end
 	local snap = LightingFx.Capture()
-	Signals.Duck:Fire(true)
 
 	local skipped = false
 	local conns: { any } = {}
@@ -942,9 +940,6 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 			end
 			LightingFx.TweenTo(lit or snap, seconds)
 			grade(if rar then GRADE[rar.Reveal] else nil, seconds)
-			if not rar then
-				Signals.Duck:Fire(false)
-			end
 		end,
 	})
 	local f: any = { direct = direct == true, ground = W, wake = W, bound = "ConstellationCutscene" .. token }
@@ -1506,7 +1501,6 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		shifted = set
 		local lit = lightFor(snap, set)
 		if lit then
-			Signals.Duck:Fire(true)
 			-- the section skies hold an afternoon clock; the tier's own clock (gold hour, night) has to win for this beat
 			if type(LightingFx.SuspendClockHold) == "function" then
 				LightingFx.SuspendClockHold(true, 0)
@@ -1992,7 +1986,6 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		RevealStage.Unfit(0.8)
 	end
 	State.FallHover = not gnd -- WingMotion: spread from the ride tuck for the summary (folded on the ground)
-	Signals.Duck:Fire(false)
 	-- crescent beside the player for the summary: the hero in front, the others either side
 	-- the hero mount is turned 3/4 (HERO_LOOK), so its sideways reach mixes its width and length
 	local heroHalfX = (math.abs(HERO_LOOK.Z) * heroExt.X + math.abs(HERO_LOOK.X) * heroExt.Z) * 0.5
@@ -2152,7 +2145,6 @@ function M.Abort()
 	if fallbackLabel then
 		fallbackLabel.Visible = false
 	end
-	State.Signals.Duck:Fire(false)
 end
 
 function M.IsPlaying(): boolean

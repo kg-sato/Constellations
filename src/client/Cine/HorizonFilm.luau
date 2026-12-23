@@ -1,5 +1,5 @@
 --!nocheck
--- Cine/HorizonFilm (2026-12-22, docs/FILM_PLAN.md row 9): a section flown into for the first time, 7 s, and he is in every picture of
+-- Cine/HorizonFilm (2026-12-22, docs/FILM_PLAN.md row 9): a section flown into for the first time, 8.7 s, and he is in every picture of
 -- it. The gate bursts round him, arms wide; he shoots off low over the new land and through its hoops, the lens after him; he flies
 -- on to the section's landmark, the whole of it before him, and it answers; then he comes back out of the land straight at the lens,
 -- brakes at it, his face over his new land, turns round in the air, and the lens is already behind him.
@@ -22,9 +22,9 @@ local Routes = require(script.Parent:WaitForChild("SectionRoutes"))
 
 local HorizonFilm = {}
 
-local RACE, VIEW, HOME, LENGTH = 2.5, 4, 5.4, 6.25 -- scene seconds each part ends at; the two slow beats make it 7 real ones
+local RACE, VIEW, HOME, LENGTH = 2.5, 4, 5.4, 6.25 -- scene seconds each part ends at; the two slow beats and the pace make it 8.4 real ones
 local SWAP = 5.87 -- he has turned round: the double gives way to the real character
-local REAL = 7.2 -- what the whole film takes of the server's clock
+local REAL = 8.9 -- what the whole film takes of the server's clock (measured: 8.73)
 local DRIFT = 8 -- studs a second the real character moves on at
 local BRAKE = 0.45 -- seconds it takes to slow to it
 local LEAD = 25 -- studs the lens follows him at
@@ -425,7 +425,7 @@ function HorizonFilm.Play(o)
 		-- and he is off into the land
 		sfx(0.5, "WhooshBy")
 		sfx(0.55, "WingFlapBig")
-		sfx(1.2, "GlideWind", { For = 1.6, FadeOut = 0.5 })
+		sfx(1.2, "GlideWind", { For = 2, FadeOut = 1 })
 		act(0.5, function()
 			him.Act("flight", 0.4)
 			him.Wings("beat")
@@ -491,7 +491,7 @@ function HorizonFilm.Play(o)
 		Alone = true,
 		Skip = if calm then 2.4 else LENGTH - 0.75,
 		Free = over - 0.35,
-		Film = { Length = over, Shots = shots, Slow = slow, Cues = cues },
+		Film = { Pace = 1.2, Least = 1.5, Length = over, Shots = shots, Slow = slow, Cues = cues },
 		Pace = function(f)
 			local w = 1 - smooth(f.T / BRAKE)
 			return DRIFT + (r.MaxSpeed - DRIFT) * math.max(w, smooth((f.T - (over - 0.8)) / 0.8))

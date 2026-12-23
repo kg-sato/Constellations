@@ -1,16 +1,17 @@
 --!strict
 -- FallStage (2026-12-21, docs/FILM_PLAN.md film 1): the set, the skies and the light of the fall film. A storm canyon 900 studs
 -- long: two walls of cloud 160 studs apart and 220 high over a cloud sea, a thunderhead 1,400 studs wide at its end. The pieces are
--- sculpted (tools/art/storm_film.py, ReplicatedStorage.Assets.Cutscene.FilmClouds); without them the film plays in open sky.
+-- built of blocks (tools/art/film_clouds.py, ReplicatedStorage.Assets.Cutscene.FilmClouds); without them the film plays in open sky.
 -- Client-local, anchored, no collision, no shadow, gone with the film.
 -- Space: x across, y up from the sea's middle height, -Z down the canyon to the thunderhead.
 --   Prepare()                  during the flight: loads the two skies
 --   New(space, calm) -> S      builds the set
 --   S.Layout(name, z?)         "canyon" (the walls close), "gap" (the +X wall broken open at its near end: the evening behind), "arena" (they open round the monster in front of z), "side" (the near
 --                              wall gone, for a camera at -X), "fall" (a second cloud sea 330 studs under the first, no walls),
---                              "plain" (only the storm, on the crash plain's horizon at z), "none"
+--                              "plain" (the storm's thunderhead on the crash plain's horizon at z, its underside over the plain), "none"
+--   S.Deck(d)                  that underside, d studs on its way off over the horizon
 --   HIGH                       studs from the crash plain (WakeSets) up to this space's origin
---   S.Sky(name?)               "Solar", "Storm"; nil = the section's own
+--   S.Sky(name?)               "Solar", "Storm"; nil = the crash plain's: the section's own, or its sky in blocks (PLAIN)
 --   S.Light(name?, seconds)    a row of LOOKS; nil = the section's own light at once
 --   S.Dark(z)                  the storm's shadow has come up the canyon as far as z: the clouds beyond it are storm
 --   S.Dawn(k)                  daylight from below through the storm's sea, 0..1, strongest in the middle (the fall)
@@ -42,9 +43,12 @@ local PI = math.pi
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 -- the event skies (Flight/EventSky.luau SKYBOX): the golden hour and the storm
 local SKY: { [string]: { string } } = {
-	Solar = { "94149388185330", "121199774779872", "107229341562580", "120749914763851", "75278471763641", "133378650538285" },
-	Storm = { "100228987925045", "123419162981606", "109084876947922", "114979299451824", "133654555825456", "97490719205390" },
+	Solar = { "124466990131462", "109795172041738", "128011750037912", "105912992470724", "89453489092793", "131175105331759" },
+	Storm = { "76519367656828", "122401322526615", "78103545226863", "87901393993714", "133084166286673", "81009579959682" },
+	Morning = { "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
 }
+-- over the crash plain: the sky of section 1 has painted round clouds, here the film's blocks stand in it (as Cine/Sets)
+local PLAIN = { ["102646584301247"] = "Morning" }
 -- the light of each act; the clouds' own colours are GOLD and STORM below. GeographicLatitude and ClockTime place the sun: in the
 -- storm it stands high in front of the monster's face, which looks to +Z
 local LOOKS: { [string]: { [string]: any } } = {
@@ -88,7 +92,7 @@ function M.Prepare()
 		preload(SKY.Solar)
 		preload(SKY.Storm)
 		pcall(function() -- the cover sheet's billows, the storm in the pick's clouds
-			ContentProvider:PreloadAsync({ UITheme.asset("vfx_nebula"), UITheme.asset("load_bankF"), UITheme.asset("tier_storm") })
+			ContentProvider:PreloadAsync({ UITheme.asset("vfx_nebula"), UITheme.asset("ui_cloud_bank"), UITheme.asset("tier_storm") })
 		end)
 	end)
 end
@@ -108,6 +112,10 @@ function M.New(space: CFrame, calm: boolean): any
 		for i, f in FACES do
 			home[i] = sky["Skybox" .. f]
 		end
+	end
+	local plain = if home[1] then PLAIN[string.match(home[1], "%d+") or ""] else nil
+	if plain then
+		task.spawn(preload, SKY[plain])
 	end
 
 	-- a piece of the set: its middle is `off` from its own origin, which stands at `rest`
@@ -131,21 +139,24 @@ function M.New(space: CFrame, calm: boolean): any
 	local ARENA = { { 150, 60, 0 }, { 250, -130, 14 }, { 345, -340, 34 }, { 480, -570, 48 }, { 600, -820, 62 } }
 	for _, side in { -1, 1 } do
 		for i = 1, 5 do
-			local k = Vector3.new(1.22 + 0.06 * (i % 2), 0.86 + 0.07 * ((i * 2 + side) % 3), 1.12)
+			local k = Vector3.new(0.98 + 0.05 * (i % 2), 0.82 + 0.07 * ((i * 2 + side) % 3), 0.92)
 			local yaw = side * PI / 2
 			local z = 150 - 255 * (i - 1) - (if side > 0 then 90 else 0)
-			local it = piece(if (i + (side + 1) / 2) % 2 == 0 then "Tower1" else "Tower2", k, CFrame.new(side * (80 + 54 * k.Z), -14, z) * CFrame.Angles(0, yaw, 0))
+			local it = piece(if (i + (side + 1) / 2) % 2 == 0 then "Tower1" else "Tower2", k, CFrame.new(0, -14, z) * CFrame.Angles(0, yaw, 0))
 			if it then
+				local front = it.p.Size.Z / 2 - it.off.Z -- its foremost block stands on the canyon's edge
+				it.rest = CFrame.new(side * (80 + front), 0, 0) * it.rest
 				it.at.canyon = it.rest
 				it.at.side = if side < 0 then AWAY else it.rest
 				it.at.gap = if side > 0 and i <= 2 then CFrame.new(({ 330, 500 })[i], 0, ({ 60, 150 })[i]) * it.rest else it.rest
 				local a = ARENA[i]
-				it.at.arena = CFrame.new(side * (a[1] + 20), -14, a[2]) * CFrame.Angles(0, yaw - side * math.rad(a[3]), 0)
+				it.at.arena = CFrame.new(side * (a[1] - 40 + front), -14, a[2]) * CFrame.Angles(0, yaw - side * math.rad(a[3]), 0)
 				table.insert(pieces, it)
 				table.insert(walls, { it = it, side = side })
 			end
 		end
 	end
+	local deck: { Piece } = {}
 	-- the sea: fine tiles down the middle, twice as large at the sides, three times at the end
 	for _, t in { { 0, 0, 300, 1 }, { 0, 0, 0, 1 }, { 0, 0, -300, 1 }, { 0, 0, -600, 1 }, { 0, 0, -900, 1 }, { 0, -30, -1500, 3 },
 		{ -450, -15, 150, 2 }, { 450, -15, 150, 2 }, { -450, -15, -450, 2 }, { 450, -15, -450, 2 }, { -450, -15, -1050, 2 }, { 450, -15, -1050, 2 } } do
@@ -154,6 +165,19 @@ function M.New(space: CFrame, calm: boolean): any
 			it.sea = true
 			it.at.canyon, it.at.arena, it.at.side, it.at.gap = if t[4] == 2 then AWAY else it.rest, it.rest, it.rest, it.rest -- in the canyon the walls hide the sides
 			it.at.fall = it.rest + Vector3.new(0, -330, 450)
+			table.insert(pieces, it)
+			if t[4] == 2 then -- upside down over the crash plain, its mounds hanging down to 300 studs over the ground
+				it.at.plain = CFrame.new(600 * (#deck % 3 - 1), -M.HIGH + 358, if #deck < 3 then 200 else -400) * CFrame.Angles(PI, 0, 0)
+				table.insert(deck, it)
+			end
+		end
+	end
+	-- two gates of the old sky temple across the canyon; past the break in its wall the first stands out on the sea
+	for _, t in { { "Arch", -190 }, { "ArchBroken", -520 } } do
+		local it = piece(t[1] :: string, Vector3.one, CFrame.new(0, -6, t[2] :: number))
+		if it then
+			it.at.canyon = it.rest
+			it.at.gap = if t[1] == "Arch" then CFrame.new(230, -10, 230) * CFrame.Angles(0, math.rad(33), 0) else it.rest
 			table.insert(pieces, it)
 		end
 	end
@@ -226,7 +250,7 @@ function M.New(space: CFrame, calm: boolean): any
 	end
 
 	-- where everything stands -------------------------------------------------------------------------------------------------
-	local layout, layoutZ, push, swell = "none", 0, 0, 0
+	local layout, layoutZ, push, swell, deckAt = "none", 0, 0, 0, -1
 	local moveP, moveC = table.create(32), table.create(32)
 	local function arrange()
 		table.clear(moveP)
@@ -259,9 +283,19 @@ function M.New(space: CFrame, calm: boolean): any
 		end
 	end
 	function S.Layout(name: string, z: number?)
-		layout, layoutZ, push = name, z or 0, 0
+		layout, layoutZ, push, deckAt = name, z or 0, 0, -1
 		arrange()
 		folder.Parent = workspace
+	end
+	function S.Deck(d: number)
+		if d == deckAt or layout ~= "plain" then
+			return
+		end
+		deckAt = d
+		for _, it in deck do
+			it.p.Color = STORM
+			it.p.CFrame = space * (if d > 2600 then AWAY else CFrame.new(0, 0.1 * d, -d) * it.at.plain) * CFrame.new(it.off)
+		end
 	end
 	function S.Push(k: number)
 		if math.abs(k - push) > 0.01 then
@@ -319,12 +353,13 @@ function M.New(space: CFrame, calm: boolean): any
 			p.CFrame = space * (if z then CFrame.new(0, 27, if i == 1 then z - 700 else z + 34 * (i - 2) + 17) else AWAY)
 		end
 	end
-	local own = false -- the sky shows the film's own picture
+	local worn: string? = nil -- the first face of the film's own sky, while it is up
 	function S.Sky(name: string?)
-		own = name ~= nil
+		local ids = SKY[name or plain or ""]
+		worn = if ids then "rbxassetid://" .. ids[1] else nil
 		if sky then
 			for i, f in FACES do
-				sky["Skybox" .. f] = if name then "rbxassetid://" .. SKY[name][i] else home[i]
+				sky["Skybox" .. f] = if ids then "rbxassetid://" .. ids[i] else home[i]
 			end
 		end
 	end
@@ -520,8 +555,10 @@ function M.New(space: CFrame, calm: boolean): any
 			return
 		end
 		gone = true
-		if own then -- given back already: the hub may have its sky up by now
-			S.Sky(nil)
+		if worn and sky and sky.SkyboxBk == worn then -- else the hub has its sky up by now
+			for i, f in FACES do
+				sky["Skybox" .. f] = home[i]
+			end
 		end
 		if goal then
 			S.Light(nil, 0)

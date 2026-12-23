@@ -15,6 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
+import reveal_clouds as C  # noqa: E402
 import studlib as S  # noqa: E402
 import worldkit as K  # noqa: E402
 from worldkit import Grid, noise2, piece  # noqa: E402
@@ -43,30 +44,7 @@ MARBLE = {"m": ramp((158, 152, 160), (204, 198, 196), (240, 234, 224), (255, 251
 STONE = [ramp((112, 116, 150), (142, 146, 174), (176, 180, 200), (206, 210, 224)), ramp((98, 102, 136), (126, 130, 160), (156, 160, 184), (184, 188, 206)), ramp((126, 130, 158), (160, 164, 186), (196, 200, 214), (226, 230, 240))]
 
 
-def lump(g, balls, key="c"):
-    for c, r in balls:
-        g.add(g.ell(c, r), key)
-    return g
-
-
 # ------------------------------------------------------------------------------------------------ Shared
-
-def bank(seed, heads):
-    """a storm tower wall, 300 wide: three heads of stacked puffs on a row of fat ones; its front is +Z"""
-    rng = np.random.default_rng(seed)
-    g = Grid(16, (-176, -48, -88), (176, 320, 72), {"c": TINT, "b": TINT2})  # nine and more stand in one picture, 300 studs away
-    for x0, top, r0 in heads:
-        y = 0.0
-        while y < top - r0 * 0.4:
-            r = r0 * (1 - 0.34 * y / top) * rng.uniform(0.86, 1.1)
-            g.add(g.ell((x0 + rng.uniform(-20, 20), y, rng.uniform(-26, 2)), (r * 1.15, r * 0.82, r * 0.78)), "c")
-            y += r * 0.7
-    for x in np.arange(-138, 139, 46):
-        g.add(g.ell((x + rng.uniform(-9, 9), -6, rng.uniform(0, 14)), (rng.uniform(34, 46), rng.uniform(30, 52), 40)), "c")
-    n = noise2(g.g.shape, 5, seed + 40)
-    g.paint((g.Y < 40 + 70 * n) & (n > 0.35), "b")
-    return g.mesh(skip=(BACK, UNDER))
-
 
 def column(g, h, broken=0.0, seed=0):
     """a giant Doric column, 28 wide at the foot: plinth, fluted shaft, gold neck, capital; broken = the height its top snapped at"""
@@ -90,26 +68,10 @@ def column(g, h, broken=0.0, seed=0):
 
 @world
 def Shared():
-    piece("Shared", "BankA", bank(3, ((-92, 214, 62), (4, 300, 76), (98, 236, 58))), pivot=(0, 0, 0))
-    piece("Shared", "BankB", bank(8, ((-104, 262, 60), (-10, 190, 66), (86, 288, 72))), pivot=(0, 0, 0))
+    piece("Shared", "BankA", C.bank(3, ((-92, 214, 62), (4, 300, 76), (98, 236, 58))), pivot=(0, 0, 0))
+    piece("Shared", "BankB", C.bank(8, ((-104, 262, 60), (-10, 190, 66), (86, 288, 72))), pivot=(0, 0, 0))
 
-    # the cloud sea round the plain: one mesh, a hole where the plain stands
-    c = 36
-    g = Grid(c, (-1008, -108, -1008), (1008, 72, 1008), {"c": TINT, "b": TINT2})
-    rng = np.random.default_rng(5)
-    X, Z = np.meshgrid((np.arange(56) + 0.5) * c - 1008, (np.arange(56) + 0.5) * c - 1008, indexing="ij")
-    H = np.full(X.shape, -40.0)
-    for _ in range(120):
-        a, d = rng.uniform(0, math.tau), rng.uniform(300, 990)
-        R, hh = rng.uniform(90, 190), rng.uniform(40, 100)
-        q = 1 - ((X - d * math.cos(a)) ** 2 + (Z - d * math.sin(a)) ** 2) / R ** 2
-        H = np.maximum(H, -40 + hh * np.sqrt(np.clip(q, 0, 1)))
-    H = np.floor(H / c) * c
-    r = np.hypot(X, Z)
-    H = H[:, None, :]
-    g.add((g.Y < H) & (g.Y > H - 58) & ((r > 316) & (r < 1000))[:, None, :], "c")
-    g.paint(g.Y < -40, "b")
-    piece("Shared", "Sea", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
+    piece("Shared", "Sea", C.sea(), pivot=(0, 0, 0))
 
     g = column(Grid(2, (-16, 0, -16), (16, 150, 16), MARBLE), 150)
     piece("Shared", "Column", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
@@ -151,12 +113,8 @@ def Shared():
     piece("Shared", "Crater", g.mesh(skip=(UNDER,)), pivot=(0, 0, 0))
 
     # cloud lumps: storm debris, spray, trails, the parting sea
-    for name, seed in (("PuffA", 1), ("PuffB", 6)):
-        rng = np.random.default_rng(seed)
-        g = Grid(2, (-16, -12, -14), (16, 14, 14), {"c": TINT, "b": TINT2})
-        lump(g, [((0, 0, 0), (9.4, 8, 8))] + [((rng.uniform(-8, 8), rng.uniform(-4, 5), rng.uniform(-6, 6)), rng.uniform(4.4, 6.6)) for _ in range(6)])
-        g.paint(g.Y < -3, "b")
-        piece("Shared", name, g)
+    piece("Shared", "PuffA", C.puff(1))
+    piece("Shared", "PuffB", C.puff(6, -1))
 
     # a tuft of grass with a flower or two: near white, tinted in the game
     for name, seed, n in (("Tuft", 2, 9), ("Bloom", 5, 4)):
@@ -337,37 +295,11 @@ def Rare():
 
 @world
 def Epic():
-    pal = {"d": ramp((26, 14, 60), (44, 26, 96), (70, 42, 138), (98, 64, 178)), "a": ramp((58, 30, 118), (88, 48, 166), (126, 74, 214), (164, 110, 240)),
-           "l": ramp((130, 82, 214), (166, 116, 240), (204, 160, 255), (230, 202, 255))}
+    piece("Epic", "BandA", C.funnel(2, 3), pivot=(0, 0, 0))
+    piece("Epic", "BandB", C.funnel(7, 2), pivot=(0, 0, 0))
 
-    def band(name, seed, arms):
-        """one storey of the funnel, 100 across, 44 high: torn ribbons that climb round it, so a turn is seen"""
-        g = Grid(5, (-60, -30, -60), (60, 30, 60), pal)
-        r, th = np.hypot(g.X, g.Z), (np.arctan2(g.Z, g.X) / math.tau) % 1
-        R = 42 + g.Y * 0.2
-        for i in range(arms):
-            u = (th * 1.0 + i / arms) % 1                      # how far along this ribbon, 0 root to 1 tip
-            yc = -17 + 34 * u
-            thick = 10.5 * np.sin(np.pi * np.clip(u * 1.04, 0, 1)) ** 0.5
-            wob = 2.6 * np.sin(u * 19 + seed + i)
-            on = (np.abs(g.Y - yc - wob) < thick) & (np.abs(r - R - 2 * np.sin(u * 11 + i)) < 5 - 1.6 * u)
-            g.add(on, "a")
-            g.paint(on & (g.Y - yc - wob < -thick * 0.35), "d")
-            g.paint(on & (g.Y - yc - wob > thick * 0.55), "l")
-        n = noise2(g.g.shape, 3, seed)
-        g.cut(n < 0.09)
-        piece("Epic", name, g, pivot=(0, 0, 0))
-    band("BandA", 2, 3)
-    band("BandB", 7, 2)
-
-    # a bolt of the storm, 150 tall, forked: Neon
-    g = Grid(3, (-40, 0, -4), (40, 150, 4), {"b": ramp((150, 90, 255), (190, 140, 255), (228, 200, 255), (255, 246, 255))})
-    pts = [(6, 150), (-10, 122), (4, 112), (-14, 78), (2, 70), (-12, 34), (0, 0)]
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        g.add(g.cap((x0, y0, 0), (x1, y1, 0), 2.8, 2.4), "b")
-    for a, bb, c in (((-14, 78), (-30, 52), (-26, 30)), ((-10, 122), (22, 98), (16, 74)), ((-12, 34), (18, 18), (14, 4))):
-        g.add(g.cap((*a, 0), (*bb, 0), 2, 1.6) | g.cap((*bb, 0), (*c, 0), 1.6, 1.2), "b")
-    piece("Epic", "Bolt", g, pivot=(0, 0, 0), kind="glow")
+    piece("Epic", "Gleam", C.gleam(4), pivot=(0, 0, 0), kind="glow")
+    piece("Epic", "Bolt", C.bolt(), pivot=(0, 0, 0), kind="glow")
 
 
 # ------------------------------------------------------------------------------------------------ Legendary: Olympus gold
@@ -685,103 +617,18 @@ def Floors():
     piece("Floors", "Marble", field.mesh(skip=FLAT), pivot=(0, 0, 0))
 
 
-def soft(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
-def fused(name, balls, voxel):
-    """balls melted into one skin -> verts, triangles"""
-    import bmesh
-    from mathutils import Matrix
-    bpy = K.bpy
-    bm = bmesh.new()
-    for c, r in balls:
-        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r, matrix=Matrix.Translation(c))
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(ob)
-    mod = ob.modifiers.new("skin", "REMESH")
-    mod.mode, mod.voxel_size = "VOXEL", voxel
-    return shape(ob)
-
-
-def shape(ob):
-    """an object with its modifiers applied -> verts, triangles; the object goes"""
-    bpy = K.bpy
-    me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-    me.calc_loop_triangles()
-    v = np.empty(len(me.vertices) * 3)
-    me.vertices.foreach_get("co", v)
-    f = np.empty(len(me.loop_triangles) * 3, int)
-    me.loop_triangles.foreach_get("vertices", f)
-    bpy.data.objects.remove(ob)
-    return v.reshape(-1, 3), f.reshape(-1, 3)
-
-
-def lighter(name, v, f, tris):
-    """the same skin in about so many triangles"""
-    bpy = K.bpy
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(v.tolist(), [], f.tolist())
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob.modifiers.new("less", "DECIMATE").ratio = min(1, tris / len(f))
-    return shape(ob)
-
-
 def thunder(kind, seed, heads, bolts):
-    """a thunderhead of round billows, 380 wide, its front +Z: the little cloud he picks, grown to a wall. The film's own light is
-    too dim to model it, so its light is painted on: pale crowns, dark bellies, darker creases. The lightning
-    over its face (bolts = start, direction, length) is a piece of its own, for the game to light up"""
+    """a wall of storm cloud, 410 wide, its front +Z (reveal_clouds.storm), and the lightning over its face (bolts = start, direction,
+    length) as a piece of its own, for the game to light up"""
     from mathutils.bvhtree import BVHTree
     rng = np.random.default_rng(seed)
     u = rng.uniform
-    big = [(np.array((x + u(-14, 14), u(26, 54), u(12, 32))), u(46, 64)) for x in (-150, -78, 0, 74, 148)]
-    big += [(np.array((x + u(-16, 16), u(98, 124), u(-14, 4))), u(50, 68)) for x in (-114, -38, 34, 112)]
-    for x0, top, r0 in heads:
-        big += [(np.array((x0 + u(-10, 10), top - 1.75 * r0, u(-34, -20))), r0 * u(1.0, 1.12)), (np.array((x0 + u(-12, 12), top - r0 * 0.8, u(-48, -34))), r0 * 0.8)]
-    balls = list(big)
-    for lumps, lo, hi in ((9, 0.3, 0.52), (5, 0.16, 0.26)):       # cauliflower: lumps on the crowns, small ones among them
-        for c, r in big:
-            for _ in range(lumps):
-                a, e, k = u(-1.45, 1.45), u(-0.25, 1.35), r * u(lo, hi)
-                balls.append((c + np.array((math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e))) * (r - k * u(0.1, 0.42)), k))
-    v, f = fused("skin", balls, 5.0)
-    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    n_of = np.bincount(e.ravel(), minlength=len(v))[:, None]
-
-    def smooth(p, times):
-        for _ in range(times):
-            q = np.stack([np.bincount(e[:, 0], p[e[:, 1], k], len(v)) + np.bincount(e[:, 1], p[e[:, 0], k], len(v)) for k in range(p.shape[1])], 1)
-            p = p + 0.6 * (q / n_of - p)
-        return p
-
-    v = smooth(v, 3)
-    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-    n = np.stack([sum(np.bincount(f[:, c], fn[:, k], len(v)) for c in range(3)) for k in range(3)], 1)
-    n /= np.linalg.norm(n, axis=1)[:, None]
-    near, wide = (((smooth(v, k) - v) * n).sum(1) for k in (10, 70))      # + in a crease, - on a crown; fine and coarse
-    eyes = np.array([(x, y, z) for x in (-220, 0, 220) for y in (0, 60, 180) for z in (190, 420)], float)      # where a lens may stand
-    mid = v[f].mean(1)
-    front = ((eyes[None] - mid[:, None]) * fn[:, None]).sum(2).max(1) > 0
-    f = f[front]
-    tree = BVHTree.FromPolygons(v.tolist(), f.tolist())
-    stops = np.array(((34, 32, 66), (84, 82, 128), (168, 168, 210), (250, 250, 255)), float)
-    for tail, tris in (("Low", 1300), ("", 2300)):       # phones take the light one: a storm shot holds up to seventeen
-        lv, lf = lighter("body" + tail, v, f, tris)
-        at = [f[tree.find_nearest(p)[2]] for p in lv.tolist()]
-        ln, a, b = n[at].mean(1), near[at].mean(1), wide[at].mean(1)
-        ln /= np.linalg.norm(ln, axis=1)[:, None]
-        t = 0.08 + 0.78 * soft(-0.35, 0.95, ln[:, 1] + 0.2 * ln[:, 2]) * (1 - 0.72 * np.clip(a / 1.7, 0, 1)) * (1 - 0.6 * np.clip(b / 8, 0, 1)) + 0.12 * np.clip(-a / 2.2, 0, 1) + 0.12 * np.clip(lv[:, 1] / 300, 0, 1)
-        t = np.clip(t, 0, 1) * 3
-        k = np.minimum(t.astype(int), 2)
-        piece("Storm", "Cloud" + kind + tail, K.Mesh(lv.tolist(), [tuple(x) for x in lf.tolist()], [(200, 200, 230)] * len(lf), round=((stops[k] + (stops[k + 1] - stops[k]) * (t - k)[:, None]).tolist(), ln.tolist())), pivot=(0, 0, 0))
+    piece("Storm", "Cloud" + kind + "Low", C.storm(seed, heads, low=True), pivot=(0, 0, 0))       # phones: a storm shot holds up to seventeen
+    body = C.storm(seed, heads)
+    piece("Storm", "Cloud" + kind, body, pivot=(0, 0, 0))
 
     # lightning that crawls over its face: jagged branches laid on the billows
-    skin = BVHTree.FromPolygons(lv.tolist(), lf.tolist())
+    skin = BVHTree.FromPolygons(body.verts, body.faces)
     verts, faces, cols = [], [], []
 
     def lift(x, y):

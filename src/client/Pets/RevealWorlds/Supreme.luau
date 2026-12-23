@@ -172,7 +172,7 @@ function World.Film(env: any, short: boolean)
 		{ "touch", 0.85, Sfx = "CrystalRing", Opts = { Speed = 1.3 }, Loose = true, Do = function()
 			set:Fire("Meet", Kit.Hand(env))
 		end },
-		{ "drain", 0, Sfx = "TimeStop", Opts = { For = 0.4, FadeOut = 0.28 }, Act = { "stand", 0.3 }, Gaze = function()
+		{ "drain", 0, Sfx = "TimeStop", Act = { "stand", 0.3 }, Gaze = function()
 			return C
 		end, Do = function()
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.15)))
@@ -235,7 +235,7 @@ function World.Film(env: any, short: boolean)
 		Bed = "BedVoid",
 		Music = { "CueFusion", "diamond", 1.45 },
 		Shots = {
-			dive = { Cam = { V(6, 128, 26), V(8, 118, 26), V(10, 62, 30), C + V(9, 0.6, 25) }, Look = { V(-2, 300, -14), V(0, 250, -8), V(0, 20, -4), C }, Mm = { 18, 28 }, Ease = "InOut", Roll = { -16, 0 } },
+			dive = { Cam = { V(6, 84, 26), V(8, 78, 26), V(10, 46, 30), C + V(9, 0.6, 25) }, Look = { V(-2, 300, -14), V(0, 250, -8), V(0, 20, -4), C }, Mm = { 18, 28 }, Ease = "InOut", Roll = { -16, 0 } },
 			split = { Cam = { A + V(-5, 1.3, 20), A + V(9, 15, 28) }, Look = { C + V(-2, 9, 0), C + V(-2, -3, 2) }, Mm = 21, Ease = "In", Hand = 0.2 },
 			wheel = { Cam = { V(0, 401, 45), V(0, 467, 52) }, Look = V(0, 0, 0), Mm = 16.8, Roll = { 0, 36 }, Ease = "InOut" },
 			fold = { Cam = { A + V(2, 1.1, 20), A + V(7, 1.4, 24) }, Look = { V(-6, 16, -90), V(0, 62, -70) }, Mm = 16, Hand = 0.15 },

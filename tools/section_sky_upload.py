@@ -3,11 +3,13 @@ the shared stud tile (assets/textures/StudRelief.png) through Studio's upload_im
 size + mtime are unchanged. Writes assets/sky_sections/uploads.json, appends new ids to assets/uploads.json and prints
 the Luau table for src/client/Flight/EventSky.luau.
     python tools/section_sky_upload.py
-    python tools/section_sky_upload.py BreezeValley ...   only these skies: a face that got a new id has it put in place of
-                                                          the old one in every script that uses it"""
+    python tools/section_sky_upload.py BreezeValley ...   only these skies (the films' and events' too: section_sky.HOME has their
+                                                          folders, each with its own uploads.json): a face that got a new id
+                                                          has it put in place of the old one in every script that uses it"""
 import json, pathlib, re, socket, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
+from section_sky import HOME  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKY = ROOT / "assets" / "sky_sections"
@@ -26,7 +28,7 @@ def serve(folder):
     return srv, port
 
 
-def upload(folder, files, log, note):
+def upload(folder, files, log, note, to=LOG):
     todo = []
     for f in files:
         p = folder / f
@@ -51,17 +53,22 @@ def upload(folder, files, log, note):
                     print("ok", f, m.group(1), flush=True)
                 else:
                     print("FAILED", f, res[-200:], flush=True)
-            LOG.write_text(json.dumps(log, indent=1), encoding="utf-8")
+            to.write_text(json.dumps(log, indent=1), encoding="utf-8")
             MAIN.write_text(json.dumps(main, indent=1), encoding="utf-8")
     finally:
         srv.terminate()
 
 
-def some(skies, log):
-    files = [f"{s}_{f}.png" for s in skies for f in FACES]
-    old = {f: log.get(f, {}).get("id") for f in files}
-    upload(SKY, files, log, "tools/section_sky.py, section skybox face")
-    new = {old[f]: log[f]["id"] for f in files if old[f] and log[f]["id"] != old[f]}
+def some(skies):
+    new = {}
+    for s in skies:
+        folder = ROOT / "assets" / HOME.get(s, "sky_sections")
+        to = folder / "uploads.json"
+        log = json.loads(to.read_text(encoding="utf-8"))
+        files = [f"{s}_{f}.png" for f in FACES]
+        old = {f: log.get(f, {}).get("id") for f in files}
+        upload(folder, files, log, "tools/section_sky.py, skybox face", to)
+        new |= {old[f]: log[f]["id"] for f in files if old[f] and log[f]["id"] != old[f]}
     for p in (ROOT / "src").rglob("*.luau"):
         raw = p.read_bytes().decode("utf-8")
         text = re.sub(r"\d{12,}", lambda m: new.get(m[0], m[0]), raw)
@@ -74,7 +81,7 @@ def some(skies, log):
 def main():
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
     if sys.argv[1:]:
-        return some(sys.argv[1:], log)
+        return some(sys.argv[1:])
     upload(SKY, [f"{s}_{f}.png" for s in SKIES for f in FACES], log, "tools/section_sky.py, Day 4 section skybox face")
     upload(ROOT / "assets" / "textures", ["CheckerStud.png", "StudTile.png"], log, "tools/art/stud_floor.py, Day 9 floor studs")
     floor = ROOT / "assets" / "textures" / "uploads.json"  # tools/build_world.py passes these to the WorldBuilder

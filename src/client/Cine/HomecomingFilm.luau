@@ -1,5 +1,5 @@
 --!nocheck
--- Cine/HomecomingFilm (2026-12-21, docs/FILM_PLAN.md row 10): the flight home, 6 s on a session's first landing, 3 s after that.
+-- Cine/HomecomingFilm (2026-12-21, docs/FILM_PLAN.md row 10): the flight home, 7.5 s on a session's first landing, 3.4 s after that.
 -- He dives out of the evening sun over the corridor, shoots past the lens and is gone toward the hub far below; close beside
 -- him and the pet he saved; then low in the grass behind the launch pad: he comes through the temple gate straight at the lens and
 -- hits the ground so hard that the floor jumps round him. The best pets of his pen run in past the lens and meet the new one, the
@@ -35,7 +35,7 @@ local SPOT = V(0, 0, 13) -- where he comes down, from WorldConfig.ReturnPoint: t
 local LOWSUN = { ClockTime = 17.2, Brightness = 2.6, OutdoorAmbient = Color3.fromRGB(150, 122, 128), Ambient = Color3.fromRGB(100, 84, 96), AtmosphereDensity = 0.2,
 	AtmosphereDecay = Color3.fromRGB(255, 176, 120), ExposureCompensation = -0.12, Haze = 0, Glare = 0, Bloom = 0.2 } -- haze laid one flat colour over the painted sky
 -- big clouds in the evening sun beyond the hub, where the painted sky is empty: name, size, place, turn
-local FAR = { { "Tower1", 1.5, V(-330, 40, 560), 20 }, { "Tower2", 1.6, V(240, 30, 640), 200 }, { "Bank", 2.2, V(-60, 20, 470), 10 }, { "Tower1", 1.3, V(520, 20, 420), 80 }, { "Bank", 2, V(380, 0, 330), 60 }, { "Bank", 2, V(-420, 0, 300), 120 } }
+local FAR = { { "Tower1", 1.25, V(-420, 40, 650), -33 }, { "Tower2", 1.35, V(40, 40, 790), 3 }, { "Bank", 1.9, V(-150, 15, 430), -19 }, { "Tower1", 1.1, V(470, 25, 640), 36 }, { "Bank", 1.7, V(250, 0, 430), 30 }, { "Bank", 1.7, V(-470, 0, 350), -53 } } -- clear of each other, their fronts to the hub
 local EVENING_CLOUD = Color3.fromRGB(255, 218, 192)
 local WARM = { Tint = Color3.fromRGB(255, 240, 222), Contrast = 0.07, Saturation = 0.08, In = 0.3 }
 local D = math.rad(1)
@@ -513,7 +513,7 @@ function HomecomingFilm.Play(o)
 		local quake = FlightFilm.Quake(H.Position, { 4.6, 7.4, 10.4 }, 2.3, 1.5, low:Lerp(high, 0.5))
 		cue({ At = 0.02, Sfx = "CueHome", Opts = { FadeIn = 0.3 } })
 		if first then
-			cue({ At = 0.02, Sfx = "GlideWind", Opts = { For = 2.4, FadeOut = 0.4 } })
+			cue({ At = 0.02, Sfx = "GlideWind", Opts = { For = 2.8, FadeOut = 1 } })
 			cue({ At = 0.36, Sfx = "WhooshBig" })
 			cue({ At = 0.5, Sfx = "WhooshBy" })
 			cue({ At = 1.0, Sfx = "PetJoy", Opts = { Volume = 0.5 } })
@@ -586,7 +586,7 @@ function HomecomingFilm.Play(o)
 		Alone = true,
 		Busy = "Homecoming",
 		Skip = if calm then nil else L - 0.02,
-		Film = { Length = LAST, Shots = shots, Cues = cues,
+		Film = { Pace = if first then 1.2 else 1.1, Least = if first then 1.3 else nil, Length = LAST, Shots = shots, Cues = cues,
 			Slow = if calm then nil else slow },
 		Step = function(f, dt)
 			local t = f.T

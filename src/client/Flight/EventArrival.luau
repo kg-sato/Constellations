@@ -32,7 +32,7 @@ M.HIT = { Solar = 3.9, Storm = 3.8, Eclipse = 4 } :: { [string]: number }
 local LAST = 11 -- seconds, the falling embers and the rain included
 local STEP = "ConstellationEventArrival"
 local FAR = 1600
-local SUN = V(0, 0.466, -1).Unit -- where tools/event_sky.py paints the sun and the black sun (its HERO)
+local SUN = V(0, 0.466, -1).Unit -- where tools/section_sky.py paints the sun and the black sun (event_sky.HERO)
 local MOON = SUN
 local MOON_DEG = 21 -- how wide the black sun is
 local HORIZON = V(0, 0.05, -1).Unit
@@ -315,7 +315,7 @@ function PLAN.Solar(r: any)
 	end
 end
 
--- { sheet, x, y, wide, high }: painted thunderheads (tools/event_sky.py clouds), the light on their right side
+-- { sheet, x, y, wide, high }: thunderheads of blocks (tools/art/ui_block_clouds.py storm), the light on their right side
 local BANK, TOWER = { "sky_storm_a", 8, 8, 820, 416 }, { "sky_storm_a", 8, 440, 533, 484 }
 local ROLL, SHELF = { "sky_storm_b", 8, 8, 718, 275 }, { "sky_storm_b", 8, 300, 749, 178 }
 local THUNDERHEADS = { -- what closes the sky: picture, degrees right of the flight path, degrees up, degrees wide, how near

@@ -1,7 +1,7 @@
 {
  "id": "StormHand",
  "front": "-Z (Roblox LookVector)",
- "tris": 12613,
+ "tris": 3892,
  "parts": [
   {
    "name": "Palm",
@@ -13,16 +13,16 @@
     0.0
    ],
    "bbox_center_roblox": [
-    0.0199,
-    2.8972,
-    0.0901
+    0.0613,
+    2.4623,
+    0.5799
    ],
    "bbox_size_roblox": [
-    7.6398,
-    6.8945,
-    5.3893
+    8.6673,
+    6.4313,
+    4.9924
    ],
-   "tris": 2983,
+   "tris": 808,
    "motion": "none"
   },
   {
@@ -35,16 +35,16 @@
     0.0
    ],
    "bbox_center_roblox": [
-    -0.0469,
-    -9.2246,
-    0.1
+    0.0972,
+    -9.821,
+    -0.0221
    ],
    "bbox_size_roblox": [
-    4.0069,
-    19.8508,
-    3.51
+    6.6434,
+    19.742,
+    6.5222
    ],
-   "tris": 2304,
+   "tris": 1652,
    "motion": "none"
   },
   {
@@ -52,21 +52,21 @@
    "parent": "Palm",
    "kind": "part",
    "pivot_roblox": [
-    2.75,
-    5.2,
+    2.62,
+    5.0,
     0.1
    ],
    "bbox_center_roblox": [
-    2.98,
-    6.298,
-    0.05
+    2.7601,
+    6.1414,
+    -0.0958
    ],
    "bbox_size_roblox": [
-    2.34,
-    3.58,
-    1.836
+    1.8561,
+    2.6884,
+    1.8792
    ],
-   "tris": 685,
+   "tris": 92,
    "motion": "none"
   },
   {
@@ -74,21 +74,21 @@
    "parent": "F1A",
    "kind": "part",
    "pivot_roblox": [
-    3.31,
-    7.496,
-    0.1
-   ],
-   "bbox_center_roblox": [
-    3.45,
-    8.411,
+    2.9003,
+    7.2829,
     0.05
    ],
-   "bbox_size_roblox": [
-    2.0,
-    3.178,
-    1.656
+   "bbox_center_roblox": [
+    2.9125,
+    8.1311,
+    -0.0067
    ],
-   "tris": 704,
+   "bbox_size_roblox": [
+    1.8756,
+    2.9786,
+    1.8954
+   ],
+   "tris": 196,
    "motion": "none"
   },
   {
@@ -96,21 +96,21 @@
    "parent": "Palm",
    "kind": "part",
    "pivot_roblox": [
-    0.98,
-    5.2,
+    0.88,
+    5.0,
     0.1
    ],
    "bbox_center_roblox": [
-    1.017,
-    6.62,
-    0.05
+    0.928,
+    6.3742,
+    -0.0958
    ],
    "bbox_size_roblox": [
-    2.066,
-    4.04,
-    1.836
+    1.7077,
+    3.1158,
+    1.8792
    ],
-   "tris": 753,
+   "tris": 92,
    "motion": "none"
   },
   {
@@ -118,21 +118,21 @@
    "parent": "F2A",
    "kind": "part",
    "pivot_roblox": [
-    1.148,
-    8.14,
-    0.1
-   ],
-   "bbox_center_roblox": [
-    1.166,
-    9.3425,
+    0.976,
+    7.7483,
     0.05
    ],
-   "bbox_size_roblox": [
-    1.84,
-    3.615,
-    1.656
+   "bbox_center_roblox": [
+    0.9795,
+    8.8136,
+    -0.0067
    ],
-   "tris": 786,
+   "bbox_size_roblox": [
+    1.8115,
+    3.3047,
+    1.8954
+   ],
+   "tris": 192,
    "motion": "none"
   },
   {
@@ -140,21 +140,21 @@
    "parent": "Palm",
    "kind": "part",
    "pivot_roblox": [
-    -0.9,
-    5.2,
+    -0.86,
+    5.0,
     0.1
    ],
    "bbox_center_roblox": [
-    -0.937,
-    6.55,
-    0.05
+    -0.9062,
+    6.3242,
+    -0.0958
    ],
    "bbox_size_roblox": [
-    2.066,
-    3.94,
-    1.836
+    1.7038,
+    3.0039,
+    1.8792
    ],
-   "tris": 737,
+   "tris": 92,
    "motion": "none"
   },
   {
@@ -162,21 +162,21 @@
    "parent": "F3A",
    "kind": "part",
    "pivot_roblox": [
-    -1.068,
-    8.0,
-    0.1
-   ],
-   "bbox_center_roblox": [
-    -1.086,
-    9.14,
+    -0.9525,
+    7.6484,
     0.05
    ],
-   "bbox_size_roblox": [
-    1.84,
-    3.52,
-    1.656
+   "bbox_center_roblox": [
+    -0.956,
+    8.6637,
+    -0.0067
    ],
-   "tris": 762,
+   "bbox_size_roblox": [
+    1.8115,
+    3.2047,
+    1.8954
+   ],
+   "tris": 192,
    "motion": "none"
   },
   {
@@ -184,21 +184,21 @@
    "parent": "Palm",
    "kind": "part",
    "pivot_roblox": [
-    -2.7,
-    5.2,
+    -2.58,
+    5.0,
     0.1
    ],
    "bbox_center_roblox": [
-    -2.93,
-    6.382,
-    0.05
+    -2.7232,
+    6.1662,
+    -0.0958
    ],
    "bbox_size_roblox": [
-    2.34,
-    3.7,
-    1.836
+    1.8629,
+    2.744,
+    1.8792
    ],
-   "tris": 709,
+   "tris": 92,
    "motion": "none"
   },
   {
@@ -206,21 +206,21 @@
    "parent": "F4A",
    "kind": "part",
    "pivot_roblox": [
-    -3.26,
-    7.664,
-    0.1
-   ],
-   "bbox_center_roblox": [
-    -3.4,
-    8.654,
+    -2.8664,
+    7.3325,
     0.05
    ],
-   "bbox_size_roblox": [
-    2.0,
-    3.292,
-    1.656
+   "bbox_center_roblox": [
+    -2.8786,
+    8.1807,
+    -0.0067
    ],
-   "tris": 729,
+   "bbox_size_roblox": [
+    1.8756,
+    2.9786,
+    1.8954
+   ],
+   "tris": 196,
    "motion": "none"
   },
   {
@@ -228,21 +228,21 @@
    "parent": "Palm",
    "kind": "part",
    "pivot_roblox": [
-    -2.6,
-    2.2,
-    -0.1
+    -2.7,
+    1.8,
+    -0.3
    ],
    "bbox_center_roblox": [
-    -3.715,
-    3.115,
-    -0.2485
+    -3.9033,
+    3.0032,
+    -0.612
    ],
    "bbox_size_roblox": [
-    3.73,
-    3.53,
-    2.167
+    2.9598,
+    3.0504,
+    2.088
    ],
-   "tris": 730,
+   "tris": 92,
    "motion": "none"
   },
   {
@@ -250,21 +250,21 @@
    "parent": "TA",
    "kind": "part",
    "pivot_roblox": [
-    -4.9,
-    4.3,
-    -0.5
+    -4.8067,
+    4.0065,
+    -0.45
    ],
    "bbox_center_roblox": [
-    -5.345,
-    5.345,
-    -0.55
+    -5.3344,
+    4.6214,
+    -0.513
    ],
    "bbox_size_roblox": [
-    2.19,
-    3.19,
-    1.71
+    3.0449,
+    3.1672,
+    2.106
    ],
-   "tris": 731,
+   "tris": 196,
    "motion": "none"
   }
  ],
@@ -276,7 +276,7 @@
   ],
   "Tip": [
    -0.0,
-   10.4,
+   10.0,
    0.0
   ]
  }

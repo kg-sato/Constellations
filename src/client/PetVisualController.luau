@@ -1327,7 +1327,7 @@ local function stepPops(dt: number, now: number)
 			end
 		end
 	end
-	if #revealModels > 0 and now - revealStarted > 120 then -- a net only: Secret's film runs 26 s, the pets after it and the summary (30 s at most) follow
+	if #revealModels > 0 and now - revealStarted > 120 then -- a net only: Secret's film runs 47 s, the size beat, the other clouds and the way home 13 s more
 		clearReveal()
 	end
 end

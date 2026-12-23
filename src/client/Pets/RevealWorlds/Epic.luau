@@ -42,6 +42,7 @@ function World.Prepare(env: any)
 		local high = 40 * k
 		r.bands[i] = { p = set:Piece(if i % 2 == 0 then "BandB" else "BandA", { Scale = k, Color = WHITE:Lerp(LILAC, 0.2 + 0.4 * (i / n)) }), k = k, y = y + high * 0.42, from = 0.1 + 1.35 * (i - 1) / n, turn = (3.9 - 2.1 * i / n) * (if i % 3 == 0 then 1.18 else 1), a = i * 1.7 }
 		y += high * 0.62
+		r.bands[i].g = set:Piece("Gleam", { Scale = k, Color = RGB(226, 176, 255) }) -- the lightning wound round it: the storm is dark, this shows its turn
 	end
 	r.high = y
 	-- what it has torn out of the plain
@@ -244,14 +245,21 @@ function World.Step(env: any, film: any, dt: number)
 		local up = Kit.back(w, b.from, b.from + 0.5, 1.6)
 		if w <= b.from or torn > 1.3 then
 			set:Hide(b.p)
+			set:Hide(b.g)
 			continue
 		end
 		local sway = 0.55 * b.k * i
 		local off = V(sway * math.sin(w * 1.25 + i * 0.55), 0, sway * math.cos(w * 1.05 + i * 0.6))
 		local wide = 1 + 0.9 * Kit.out(torn, 0, 1.3, 2) + 0.05 * shudder * math.sin(w * 60 + i * 2)
-		set:Size(b.p, V(up * wide, up * (1 - 0.35 * Kit.seg(torn, 0, 1.2)), up * wide))
-		set:Put(b.p, CFrame.new(EYE + V(0, b.y * math.min(1, up) + 26 * torn * (i / #r.bands), 0) + off) * CFrame.Angles(0.05 * math.sin(w * 1.3 + i), b.a - b.turn * w * (1 + 0.6 * shudder), 0.05 * math.cos(w * 1.1 + i)))
+		local size = V(up * wide, up * (1 - 0.35 * Kit.seg(torn, 0, 1.2)), up * wide)
+		set:Size(b.p, size)
+		set:Size(b.g, size)
+		local at = CFrame.new(EYE + V(0, b.y * math.min(1, up) + 26 * torn * (i / #r.bands), 0) + off) * CFrame.Angles(0.05 * math.sin(w * 1.3 + i), b.a - b.turn * w * (1 + 0.6 * shudder), 0.05 * math.cos(w * 1.1 + i))
+		set:Put(b.p, at)
 		b.p.Part.Transparency = Kit.smooth(torn, 0.15, 1.2)
+		local run = if env.Calm then 0.6 else math.max(0, math.sin(w * 4.2 - i * 0.75)) -- it runs up the storm
+		set:Put(b.g, at)
+		b.g.Part.Transparency = math.max(0.5 - 0.5 * run * run, Kit.smooth(torn, 0, 0.35))
 	end
 
 	-- the rubble rides round it, then is thrown off

@@ -140,6 +140,7 @@ local function build()
 		f.Name = "Edge"
 		f.AnchorPoint, f.Position, f.Size = Vector2.new(e[1], e[2]), UDim2.fromScale(e[1], e[2]), UDim2.fromScale(e[3], e[4])
 		f.BorderSizePixel, f.BackgroundTransparency = 0, 1
+		f:SetAttribute("AnchorReason", "a dark band along its own screen edge")
 		local g = Instance.new("UIGradient")
 		g.Rotation = e[5]
 		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.35, 0.45), NumberSequenceKeypoint.new(0.7, 0.86), NumberSequenceKeypoint.new(1, 1) })
@@ -208,7 +209,7 @@ local function step(dt)
 			end
 		end
 	end
-	if now < dashEnd then
+	if dashEnd > 0 then
 		busy = true
 		if not r or film then
 			dashEnd = now
@@ -243,7 +244,7 @@ local function step(dt)
 			breath = not breath
 			State.PlaySfx("Heartbeat", { Volume = 0.5 + 0.5 * low })
 			if breath then
-				State.PlaySfx("BreathIn", { Volume = 0.3 + 0.3 * low, Pitch = 1.15 + 0.2 * low, For = 0.55, FadeOut = 0.2 })
+				State.PlaySfx("BreathIn", { Volume = 0.3 + 0.3 * low, Pitch = 1.15 + 0.2 * low })
 			end
 			local cam = workspace.CurrentCamera
 			if cam then
@@ -316,7 +317,7 @@ function MomentsFilm.Ring()
 		light(GOLD, 1 + 0.25 * chain, 0.45)
 	end
 	if since > 0.35 then
-		State.PlaySfx("WhooshBy", { Volume = 0.22 + 0.04 * chain, Pitch = 1.2 + 0.06 * chain, For = 0.7, FadeOut = 0.3 })
+		State.PlaySfx("WhooshBy", { Volume = 0.22 + 0.04 * chain, Pitch = 1.2 + 0.06 * chain })
 	end
 end
 

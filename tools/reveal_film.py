@@ -1,5 +1,5 @@
 """Films the pet reveals (src/client/Pets/RevealFilm.luau) in Play through their Studio-only seam and cuts each into a sheet
-with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 6). Starts and stops Play.
+with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 5). Starts and stops Play.
     python tools/reveal_film.py <tag> <case ...> [dev=pc_16x9] [out=<folder>] [film=0] [calm=1] [skip=<seconds>] [hold=1] [half=1] [probe=<file.luau>]
 case = Rarity[:short][:Size][:SpeciesId], e.g. Common Common:short Mythic:Huge Legendary:short:CosmicLion
 film=0 plays without filming (marks, lengths, errors, frame times only). skip = a real click that many seconds in. calm = Reduced Motion.

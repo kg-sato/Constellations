@@ -1,6 +1,6 @@
 --!strict
 -- WakeReveal: the landing told as one story. Out of power, the player sees the film "Stolen" (2026-12-21, Pets/FallFilm,
--- docs/FILM_PLAN.md: three sky pets, the storm monster, the chase, his fist, the crash; 26 s, or a 9 s cut from the 4th
+-- docs/FILM_PLAN.md: three sky pets, the storm monster, the chase, his fist, the crash; 38 s, or a 13 s cut from the 4th
 -- landing on in a section already seen) and stands in the crater before three storm clouds (Pets/StormClouds). One tap picks
 -- a cloud. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
 -- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
@@ -295,6 +295,7 @@ function M.New(env: Env): any
 			local g, f, d = Instance.new("ScreenGui"), Instance.new("Frame"), Instance.new("DepthOfFieldEffect")
 			g.Name, g.DisplayOrder, g.IgnoreGuiInset, g.ScreenInsets, g.ResetOnSpawn = "WakeCover", 48, true, Enum.ScreenInsets.None, false -- under RevealBars
 			f.Name, f.Size, f.BorderSizePixel, f.BackgroundTransparency = "Sheet", UDim2.fromScale(1, 1), 0, 1
+			f.AnchorPoint, f.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 			local white = f:Clone()
 			white.Name, white.BackgroundColor3, white.ZIndex, white.Parent = "Flash", WHITE, 20, g
 			for i = 1, 9 do

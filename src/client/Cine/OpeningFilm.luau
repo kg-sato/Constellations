@@ -1,5 +1,5 @@
 --!nocheck
--- Cine/OpeningFilm (2026-12-22, docs/FILM_PLAN.md row 11): the first join, 20 s, once in an account's life. One flight, and he is in
+-- Cine/OpeningFilm (2026-12-22, docs/FILM_PLAN.md row 11): the first join, 21 s, once in an account's life. One flight, and he is in
 -- every picture of it. The lens comes down over the hills to him before the launch pad; his wings open, he coils and leaps, out
 -- through the pad's hoops into a cloud; through the great arch of the Rainbow Cloudlands over their sea of cloud; into the dark,
 -- where a strike of lightning just misses him and he drops under it with folded wings; slow and without a sound past the huge
@@ -427,7 +427,7 @@ function OpeningFilm.Play(o)
 		act(2.5, function() him.Act("flight", 0.4) end)
 		-- the cloudlands: an open glide, through the arch, and into the dark with the wings laid back
 		sfx(3.4, "HarpGliss", { Volume = 0.7 })
-		sfx(3.6, "GlideWind", { For = 1.6, FadeOut = 0.5 })
+		sfx(3.6, "GlideWind", { For = 2, FadeOut = 1 })
 		sfx(3.9, "WingFlapBig", { Volume = 0.6 })
 		act(4.85, function()
 			him.Act("joy", 0.25)
@@ -557,19 +557,18 @@ function OpeningFilm.Play(o)
 	local function stepWall(t)
 		for _, j in Route.Joins do
 			if t >= j.From and t <= j.Punch + 0.75 then
-				local frame, fall = nil, 0
+				local frame
 				if j.Behind then -- behind him as the lens sees him; he rises out of it, and it sinks away under him
 					local f, s = (eyeOff(t) - lookOff(t)).Unit, math.max(0, t - j.Punch)
 					local p = way(t) - f * (j.Behind + s * 150)
-					fall = j.Sink * s * s
-					frame = CFrame.lookAt(p, p + f) * CFrame.new(0, -fall, 0) -- down in its own plane: straight down, its top fell past the lens
+					frame = CFrame.lookAt(p, p + f) * CFrame.new(0, -j.Sink * s * s, 0) -- down in its own plane: straight down, its top fell past the lens
 				else
 					local p = way(j.Punch)
 					frame = CFrame.lookAt(p, p + heading(j.Punch))
 				end
 				local turned = smooth((t - j.Swap + 0.1) / 0.2)
-				CloudWall.Tint(j.Before:Lerp(j.After, turned), j.Glow, j.Mist:Lerp(j.MistAfter, turned), if j.Behind then -1 else nil)
-				CloudWall.Move(PLACE[placeAt(t)] * frame, t, (t - j.From) / (j.To - j.From), if t > j.Punch then t - j.Punch else nil, 0, 0, j.Fat, nil, fall / 2)
+				CloudWall.Tint(j.Before:Lerp(j.After, turned), j.Glow, j.Mist:Lerp(j.MistAfter, turned))
+				CloudWall.Move(PLACE[placeAt(t)] * frame, t, (t - j.From) / (j.To - j.From), if t > j.Punch then t - j.Punch else nil, 0, 0, j.Fat)
 				return
 			end
 		end
@@ -589,7 +588,7 @@ function OpeningFilm.Play(o)
 		Wait = { At = drop, Ready = FlightFilm.Answered },
 		Skip = if calm then nil else look + FACE + 0.9,
 		Free = length - 0.35,
-		Film = { Length = length, Shots = shots, Cues = cues, Slow = if calm then nil else { { At = STRIKE + 0.02, Speed = 0.22, For = 0.4, In = 0.04, Out = 0.2 }, { At = look - 0.02, Speed = 0.35, For = 0.4, In = 0.08, Out = 0.25 } } },
+		Film = { Least = 1.6, Length = length, Shots = shots, Cues = cues, Slow = if calm then nil else { { At = STRIKE + 0.02, Speed = 0.22, For = 0.4, In = 0.04, Out = 0.2 }, { At = look - 0.02, Speed = 0.35, For = 0.4, In = 0.08, Out = 0.25 } } },
 		Pace = function(f)
 			local r = State.Run
 			local x = smooth((f.T - (length - 0.8)) / 0.8)

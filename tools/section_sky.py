@@ -5,8 +5,9 @@ seamless cube faces.
 
 Skies: BreezeValley RainbowCloudlands ThunderSpire StarlightOrbit LunarCrater ZodiacNebula MarsMagmaCore
 SaturnianIceRings CyberMothership EventHorizon MountOlympus AstralPantheon ChronoSanctum WorldTree StarseaLagoon
-FirstLight (default: all), out_dir
-default assets/sky_sections. Every pixel is coloured from its 3D view direction (event_sky.face_dirs, the face
+FirstLight, and for the films Morning (the Common reveal, the sets' day), Candy (the
+gift, the sets' pastel sky), Solar (the fall's golden hour, the Solar event), Storm (the
+villain's weather: the fall, the reveals, the Zeus Storm event) and Eclipse (that event) (default: all), out_dir default assets/sky_sections or its HOME. Every pixel is coloured from its 3D view direction (event_sky.face_dirs, the face
 orientations measured in Studio), so the faces meet without seams. Flight direction: azimuth -Z, 20 degrees up; each
 sky's hero sits up the flight path at about 35 degrees elevation. Directions more than 40 degrees below the horizon get
 an elevation-only floor gradient (the Dn face orientation was never measured). Style (2026-12-22): painted. The hub's and section 2's sky are
@@ -23,11 +24,12 @@ _HERE = pathlib.Path(__file__).resolve().parent
 ROOT = pathlib.Path(os.environ.get("CONSTELLATION_ROOT") or
                     (_HERE.parent if _HERE.name == "tools" else "C:/Users/kgsat/Documents/Roblox/Games/Constellation"))
 sys.path.insert(0, str(ROOT / "tools"))
-from event_sky import FACES, face_dirs, fbm, lattice, screen, smooth, tangent_shift  # noqa: E402
+from event_sky import FACES, HERO, black_sun, face_dirs, fbm, lattice, screen, smooth, tangent_shift  # noqa: E402
 
 SKIES = ("BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", "LunarCrater", "ZodiacNebula",
          "MarsMagmaCore", "SaturnianIceRings", "CyberMothership", "EventHorizon", "MountOlympus", "AstralPantheon",
-         "ChronoSanctum", "WorldTree", "StarseaLagoon", "FirstLight")
+         "ChronoSanctum", "WorldTree", "StarseaLagoon", "FirstLight", "Morning", "Candy", "Solar", "Storm", "Eclipse")
+HOME = {"Morning": "sky_reveal", "Candy": "sky_reveal", "Solar": "sky_events", "Storm": "sky_events", "Eclipse": "sky_events"}  # the folder in assets/; the others: sky_sections
 UP = np.array([0.0, 1.0, 0.0])
 
 
@@ -256,26 +258,15 @@ def rainbow(d, elev, az):
     return sparkles(col, d, rand_pts(8, 14, el=(24, 80), r=(0.4, 1.0)), (255, 200, 236))
 
 
-# the four painted storm clouds of assets/sky_events/raw/StormClouds.png: tower, bank, shelf, rolls
-STORM_CUT = ((84, 57, 605, 529), (693, 111, 1501, 515), (25, 696, 760, 862), (801, 655, 1507, 918))
-# (cloud, azimuth, its base's elevation, width in degrees, share of haze); light = the vortex at azimuth 0
-STORM_FAR = [(1, -34, -1, 26, 0.6), (0, -14, -2, 13, 0.66), (1, 8, -2, 20, 0.7), (0, 27, -1, 15, 0.6), (1, 45, -2, 27, 0.58), (3, 0, -3, 30, 0.62),
-             (1, 84, -1, 30, 0.6), (0, 108, -2, 18, 0.62), (1, 132, -2, 28, 0.6), (0, 158, -1, 17, 0.62), (1, 184, -2, 30, 0.6), (0, 212, -2, 17, 0.62),
-             (1, 238, -1, 28, 0.6), (0, 262, -2, 18, 0.6), (1, 288, -1, 30, 0.6), (2, -52, 26, 34, 0.5), (2, 58, 30, 36, 0.5), (2, 122, 27, 34, 0.5),
-             (2, 205, 31, 40, 0.5), (2, -110, 29, 36, 0.5)]
-STORM_NEAR = [(1, -50, -5, 46, 0.22), (0, -66, -6, 34, 0.12), (1, 56, -5, 50, 0.2), (0, 74, -6, 36, 0.1), (3, -26, -6, 34, 0.3), (3, 28, -6, 36, 0.3),
-              (1, 116, -5, 52, 0.18), (0, 146, -6, 34, 0.14), (1, 178, -5, 56, 0.18), (0, 214, -6, 35, 0.12), (1, 244, -5, 50, 0.2), (3, 96, -7, 40, 0.1),
-              (3, 268, -7, 42, 0.1), (2, -38, 40, 44, 0.12), (2, 44, 44, 48, 0.12), (2, 160, 43, 50, 0.12), (2, 250, 42, 46, 0.12)]
-_storm = {}
+_needles = []
 
 
-def storm_layer(rows, spires=()):
-    """those clouds round the whole horizon -> (premultiplied RGBA canvas, pixels per degree, the horizon's row)"""
+def needles():
+    """SPIRES round the whole horizon -> (premultiplied RGBA canvas, pixels per degree, the horizon's row)"""
     per, horizon, h = 12, 940, 1080
-    if id(rows) in _storm:
-        return _storm[id(rows)], per, horizon
+    if _needles:
+        return _needles[0], per, horizon
     from PIL import ImageDraw, ImageFilter
-    art = Image.open(RAW / "StormClouds.png").convert("RGBA")
     w = 360 * per
     can = Image.new("RGBA", (w, h), (0, 0, 0, 0))
 
@@ -285,7 +276,7 @@ def storm_layer(rows, spires=()):
             if box[0] < w and box[0] + im.width > 0:
                 can.alpha_composite(im.crop((max(-box[0], 0), max(-box[1], 0), im.width, im.height)), (max(box[0], 0), max(box[1], 0)))
 
-    for sp_az, tall, wide in spires:  # slender rock needles far off, a glowing crystal on each
+    for sp_az, tall, wide in SPIRES:  # slender rock needles far off, a glowing crystal on each
         k = 3
         W, H = int(wide * per * 5) * k, int(mercator(np.array(float(tall))) * per + 40) * k
         im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -306,30 +297,17 @@ def storm_layer(rows, spires=()):
         ImageDraw.Draw(im).polygon(tip, fill=(206, 252, 255, 255))
         im = im.resize((W // k, H // k), Image.LANCZOS)
         lay(im, (sp_az % 360 + 180) % 360 * per, horizon + 30)
-    for i, c_az, base, wide, haze in rows:
-        im = art.crop(STORM_CUT[i])
-        ww = int(wide * per)
-        im = im.resize((ww, int(im.height * ww / im.width)), Image.LANCZOS)
-        rel = (c_az + 180) % 360 - 180
-        if rel > 0:
-            im = im.transpose(Image.FLIP_LEFT_RIGHT)
-        px = np.asarray(im, float)
-        # steel blue rather than the event's violet, and paler with the distance
-        rgb = px[..., :3] * (0.9, 1.12, 1.06) + (6, 16, 14)
-        rgb = rgb + (np.array((96, 130, 204.0)) - rgb) * haze
-        im = Image.fromarray(np.concatenate([np.clip(rgb, 0, 255), px[..., 3:]], -1).astype(np.uint8), "RGBA")
-        lay(im, (rel + 180) * per, horizon - mercator(np.array(float(base))) * per)
     px = np.asarray(can, float)
     px = np.concatenate([px[..., :3] * px[..., 3:] / 255, px[..., 3:] / 255], -1)
-    _storm[id(rows)] = np.concatenate([px, px[:, :2]], 1)
-    return _storm[id(rows)], per, horizon
+    _needles.append(np.concatenate([px, px[:, :2]], 1))
+    return _needles[0], per, horizon
 
 
-SPIRES = ((-41, 25, 4.4), (-33, 17, 3.2), (-20, 12, 2.4), (22, 15, 2.8), (36, 28, 4.8), (46, 18, 3.4), (102, 24, 4.4), (150, 19, 3.6), (196, 26, 4.6), (252, 22, 4.0))
+SPIRES = ((36, 28, 4.8), (103, 24, 4.4), (196, 26, 4.6))  # azimuth, degrees high, wide: in the gaps between the heaps
 
 
 def thunder(d, elev, az):
-    """the storm's eye over painted thunderheads, stone needles far off between them"""
+    """the storm's eye over thunderheads of blocks, stone needles far off between them"""
     col = ramp(elev, [(-10, (70, 88, 164)), (0, (92, 120, 196)), (10, (70, 98, 182)), (26, (46, 66, 150)), (50, (34, 42, 114)), (90, (30, 32, 88))])
     eye = dirv(0, 37)
     a = ang(d, eye)
@@ -353,15 +331,13 @@ def thunder(d, elev, az):
         up = smooth(62, 54, elev)
         return col * (1 - px4[3] * up)[..., None] + np.stack(px4[:3], -1) * up[..., None]
 
-    col = put(col, storm_layer(STORM_FAR, SPIRES))
+    col = put(col, needles())
     for seed, b_az, b_el, ln, c in ((1, -27, 27, 20, (140, 240, 255)), (2, 29, 33, 24, (140, 240, 255)), (3, 92, 30, 20, (190, 170, 255)),
                                     (4, -88, 31, 22, (140, 240, 255)), (5, 170, 32, 22, (190, 170, 255))):
         g = dirv(b_az, b_el - ln / 2)
         segs = [((x, y + ln / 2), (x2, y2 + ln / 2)) for (x, y), (x2, y2) in bolt(seed, 0, 0, ln)]
         col = lines(col, d, g, segs, 0.22, (244, 254, 255), glow=1.1, glow_col=c)
-    col = put(col, storm_layer(STORM_NEAR))
-    mist = ramp(elev, [(-12, FLOOR["ThunderSpire"][0]), (-3, (84, 106, 186)), (4, (104, 134, 208))])
-    return col + (mist - col) * (smooth(5, -5, elev + 3 * wob) ** 1.2)[..., None]
+    return photo(col, d, "Thunder")
 
 
 def tones(x, n, soft=0.18):
@@ -1101,22 +1077,6 @@ def horizon(d, elev, az):
     return col
 
 
-def tower_puffs(towers, seed):
-    """round puffs [(az, el, radius, lit side, squash)] stacked in rows narrowing to the top, one stack a tower
-    [(az, half width, height)]; lit on the side toward the sun (az 0)"""
-    rng = np.random.default_rng(seed)
-    puffs = []
-    for t_az, t_w, t_h in towers:
-        rows = max(int(t_h / 5), 2)
-        for k in range(rows + 1):
-            y = k / rows
-            w = t_w * (1 - 0.75 * y ** 1.4)
-            for _ in range(int(3 + 3 * (1 - y))):
-                puffs.append((t_az + rng.uniform(-w, w) * 0.75, t_h * y * 0.92 + rng.uniform(-1.5, 1.5),
-                              max(w * 0.5, 2.8) * rng.uniform(0.8, 1.2), math.copysign(1, -t_az), 1.0))
-    return puffs
-
-
 def sea_puffs(seed):
     """the cloud sea: rows of flattened puffs all round, small near the horizon, big close below"""
     rng = np.random.default_rng(seed)
@@ -1128,6 +1088,24 @@ def sea_puffs(seed):
             puffs.append((off + k * 360 / n + rng.uniform(-0.3, 0.3) * r, el + rng.uniform(-0.25, 0.25) * r,
                           r * rng.uniform(0.85, 1.2), 0.0, 0.62))
     return puffs
+
+
+def photo(col, d, name, el0=-62, el1=48, tone=None):
+    """the block clouds of tools/art/sky_clouds.py (assets/sky_events/raw/Clouds<name>.webp, all round, elevation el1 to el0) over col;
+    tone: ramp stops by the photograph's green that repaint it"""
+    im = np.asarray(Image.open(RAW / f"Clouds{name}.webp").convert("RGBA"), np.float32)
+    if tone:
+        im = np.concatenate([ramp(im[..., 1], tone), im[..., 3:]], -1).astype(np.float32)
+    im = np.concatenate([im[..., :3] * im[..., 3:] / 255, im[..., 3:] / 255], -1)
+    h, w = im.shape[:2]
+    d = d / np.linalg.norm(d, axis=-1, keepdims=True)
+    x = (np.degrees(np.arctan2(d[..., 0], -d[..., 2])) + 180) / 360 * w - .5
+    y = (el1 - np.degrees(np.arcsin(np.clip(d[..., 1], -1, 1)))) / (el1 - el0) * h - .5
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - x0)[..., None], (y - y0)[..., None]
+    pick = lambda j, i: im[np.clip(j, 0, h - 1), i % w]  # noqa: E731
+    q = (pick(y0, x0) * (1 - fx) + pick(y0, x0 + 1) * fx) * (1 - fy) + (pick(y0 + 1, x0) * (1 - fx) + pick(y0 + 1, x0 + 1) * fx) * fy
+    return col * (1 - q[..., 3:]) + q[..., :3]
 
 
 def gold_puffs(col, d, puffs, tones):
@@ -1156,6 +1134,61 @@ def gold_puffs(col, d, puffs, tones):
         lit = 0.22 + 0.85 * (px * lx + py * ly + z * lz) / math.sqrt(lx * lx + ly * ly + lz * lz)
         col[m] = over(col[m], np.asarray(tones, float)[np.clip((lit * 4).astype(int), 0, 3)], inside)
     return col
+
+
+def morning(d, elev, az):
+    """a blue day over the clouds, the sun high up the flight path"""
+    col = ramp(elev, [(-90, (170, 214, 246)), (0, (178, 232, 255)), (6, (132, 214, 255)), (20, (74, 178, 252)), (45, (38, 136, 240)), (90, (22, 104, 220))])
+    a = ang(d, dirv(0, 42))
+    for rr, al in ((44, 0.16), (28, 0.24), (16, 0.4), (8, 0.7)):
+        col = over(col, (255, 250, 226), smooth(rr, rr * 0.35, a) * al)
+    col = over(col, (255, 254, 244), smooth(5.4, 4.2, a))
+    return photo(col, d, "Morning")
+
+
+def candy(d, elev, az):
+    """pastel dusk with a rainbow ahead and one behind, over heaps of pink cloud"""
+    col = ramp(elev, [(-90, (240, 170, 200)), (0, (255, 214, 176)), (7, (255, 184, 180)), (18, (248, 146, 196)), (36, (190, 134, 228)), (60, (116, 132, 236)), (90, (76, 110, 218))])
+    for side in (0, 180):
+        a = ang(d, dirv(side, -9))
+        bow = ramp(a, [(33, (232, 150, 255)), (35, (150, 150, 252)), (37, (128, 210, 255)), (39, (160, 244, 176)), (41, (255, 242, 158)), (43, (255, 188, 130)), (45, (255, 128, 150))])
+        col = over(col, (255, 240, 250), smooth(33, 27, a) * smooth(0, 14, elev) * 0.16)
+        col = over(col, (255, 236, 250), smooth(29, 34, a) * smooth(51, 45, a) * 0.3)
+        col = col + (bow - col) * (smooth(32.4, 33, a) * smooth(45.8, 45.2, a) * 0.8)[..., None]
+    col = sparkles(col, d, rand_pts(7, 26, el=(24, 84), r=(0.5, 1.3)), (255, 246, 255))
+    return photo(col, d, "Candy")
+
+
+def golden(d, elev, az):
+    """the golden hour: the sun of event_sky.HERO (25 degrees up; Flight/EventArrival has it there), rays, clouds lit from behind"""
+    col = ramp(elev, [(-90, (214, 130, 76)), (0, (255, 222, 138)), (8, (255, 192, 98)), (20, (246, 148, 74)), (38, (204, 96, 70)), (62, (134, 58, 70)), (90, (92, 42, 66))])
+    sun = dirv(0, 25)
+    a = ang(d, sun)
+    px, py, ok = plane_deg(d, sun)
+    phi = np.arctan2(py, px)
+    col = over(col, (255, 214, 120), (np.cos(phi * 12 + 0.4) > 0.55) * smooth(64, 10, a) * (a > 5) * 0.24 * ok)
+    for rr, al in ((50, 0.2), (32, 0.3), (18, 0.5), (10, 0.7)):
+        col = over(col, (255, 226, 146), smooth(rr, rr * 0.35, a) * al)
+    col = over(col, (255, 252, 236), smooth(5.4, 4.2, a))
+    return photo(col, d, "Gold", tone=[(50, (168, 84, 124)), (100, (222, 124, 122)), (145, (250, 172, 124)), (190, (255, 216, 158)), (232, (255, 246, 214))])
+
+
+def eclipse(d, elev, az):
+    """dusk gone violet and pink round the black sun"""
+    col = ramp(elev, [(-90, (74, 44, 128)), (0, (255, 128, 186)), (5, (238, 84, 184)), (14, (156, 52, 196)), (30, (84, 36, 168)), (55, (40, 24, 116)), (90, (18, 12, 70))])
+    col = black_sun(col, d, elev, ang(d, HERO))
+    return photo(col, d, "Eclipse")
+
+
+def storm(d, elev, az):
+    """the villain's weather (owner, 2026-12-22: "too round and not blocky"): his own blocks for a roof, towers and a floor, and cold
+    light in the three gaps between them, the widest up the flight path"""
+    col = ramp(elev, [(-90, (26, 22, 84)), (-2, (58, 126, 206)), (6, (62, 140, 216)), (20, (46, 92, 184)), (38, (32, 50, 142)), (60, (20, 24, 92)), (90, (14, 14, 66))])
+    for g, k in ((0, 1.0), (128, 0.8), (-118, 0.75)):
+        a = ang(d, dirv(g, 9))
+        for rr, al in ((46, 0.2), (32, 0.3), (21, 0.45), (12, 0.6)):
+            col = over(col, (150, 232, 255), smooth(rr, rr * 0.35, a) * al * k)
+    return photo(col, d, "Storm", el1=90)
 
 
 def olympus(d, elev, az):
@@ -1245,12 +1278,10 @@ def olympus(d, elev, az):
     flame = (np.abs(tx) < 0.55 * (1 - (ty - 7.7) / 1.6)) & (ty >= 7.7) & (ty < 9.3)
     col = over(col, (255, 160, 50), flame)
     col = over(col, (255, 240, 170), flame & (np.abs(tx) < 0.22))
-    # towers of gold cumulus framing the mountain and a golden cloud sea, puff by puff
-    tones = [(236, 180, 146), (250, 206, 160), (255, 228, 188), (255, 246, 228)]
-    col = gold_puffs(col, d, tower_puffs(((166, 15, 26), (-152, 11, 22), (118, 13, 30), (-110, 12, 28), (-70, 8, 24),
-                                          (74, 8, 28), (-41, 10, 38), (43, 11, 44)), 115) + sea_puffs(116), tones)
+    # towers of gold cumulus framing the mountain and a golden cloud sea, in the films' own blocks
+    col = photo(col, d, "Olympus")
     f2, fu2 = clouds(d, 112, 3.6, 80)
-    thr2 = 0.72 + 0.04 * smooth(30, 70, elev) + 0.2 * smooth(26, 14, a) + 0.4 * smooth(18, 10, elev)
+    thr2 = 0.72 + 0.04 * smooth(30, 70, elev) + 0.2 * smooth(26, 14, a) + 0.4 * smooth(52, 44, elev)
     col = cloud_paint(col, f2, fu2, thr2, [(250, 214, 176), (255, 244, 226)])  # high puffs only, none over the hero
     col = sparkles(col, d, [p for p in rand_pts(113, 22, el=(12, 80), r=(0.4, 1.0)) if ang(dirv(p[0], p[1]), sun) > 16],
                    (255, 236, 160))
@@ -1701,7 +1732,8 @@ def firstlight(d, elev, az):
 PAINT = {"BreezeValley": breeze, "RainbowCloudlands": rainbow, "ThunderSpire": thunder, "StarlightOrbit": orbit,
          "LunarCrater": lunar, "ZodiacNebula": nebula, "MarsMagmaCore": mars, "SaturnianIceRings": saturn,
          "CyberMothership": cyber, "EventHorizon": horizon, "MountOlympus": olympus, "AstralPantheon": pantheon,
-         "ChronoSanctum": chrono, "WorldTree": worldtree, "StarseaLagoon": lagoon, "FirstLight": firstlight}
+         "ChronoSanctum": chrono, "WorldTree": worldtree, "StarseaLagoon": lagoon, "FirstLight": firstlight, "Morning": morning, "Candy": candy,
+         "Solar": golden, "Storm": storm, "Eclipse": eclipse}
 
 
 def paint(sky, d):
@@ -1722,7 +1754,10 @@ FLOOR = {"BreezeValley": ((134, 230, 228), (96, 208, 222)), "RainbowCloudlands":
          "CyberMothership": ((40, 16, 80), (16, 6, 38)), "EventHorizon": ((30, 14, 50), (8, 4, 16)),
          "MountOlympus": ((255, 232, 196), (240, 200, 150)), "AstralPantheon": ((14, 64, 84), (4, 24, 40)),
          "ChronoSanctum": ((226, 170, 110), (150, 96, 70)), "WorldTree": ((16, 70, 50), (4, 24, 18)),
-         "StarseaLagoon": ((90, 220, 210), (30, 150, 170)), "FirstLight": ((255, 246, 226), (250, 224, 190))}
+         "StarseaLagoon": ((90, 220, 210), (30, 150, 170)), "FirstLight": ((255, 246, 226), (250, 224, 190)),
+         "Morning": ((206, 228, 254), (170, 204, 246)), "Candy": ((244, 184, 212), (222, 148, 200)),
+         "Solar": ((246, 176, 110), (206, 122, 78)), "Storm": ((44, 40, 122), (24, 20, 78)),
+         "Eclipse": ((98, 62, 164), (62, 36, 116))}
 
 
 # ------------------------------------------------------------------------------------------------ cube sampling, checks
@@ -1808,10 +1843,7 @@ def main():
     if "--size" in sys.argv:
         size = int(sys.argv[sys.argv.index("--size") + 1])
         args = [a for a in args if a != str(size)]
-    out = ROOT / "assets" / "sky_sections"
-    if args and args[0] not in SKIES:
-        out = pathlib.Path(args.pop(0))
-    out.mkdir(parents=True, exist_ok=True)
+    given = pathlib.Path(args.pop(0)) if args and args[0] not in SKIES else None
     qa = ROOT / "qa" / "day4_sky"
     qa.mkdir(parents=True, exist_ok=True)
     # self-check: face_vec reproduces event_sky.face_dirs and cube_lookup inverts it
@@ -1825,6 +1857,8 @@ def main():
     for sky in (args or list(SKIES)):
         if sky not in SKIES:
             raise SystemExit("unknown sky %s; known %s" % (sky, SKIES))
+        out = given or ROOT / "assets" / HOME.get(sky, "sky_sections")
+        out.mkdir(parents=True, exist_ok=True)
         cube = np.stack([paint(sky, face_dirs(f, size)) for f in FACES])
         imgs = {f: Image.fromarray(cube[i]) for i, f in enumerate(FACES)}
         for f, im in imgs.items():

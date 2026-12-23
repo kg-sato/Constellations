@@ -592,11 +592,7 @@ function FlightFilm.Play(def)
 	end
 	local film = Film.new(o)
 	film.view, film.fovNow = view.CFrame, view.FieldOfView -- a first shot with Blend moves over from the live picture
-	local limit = film.Length + SPARE
-	for _, s in o.Slow or {} do
-		limit += s.For + 0.4
-	end
-	run = { film = film, def = def, limit = limit, frames = 0, driven = 0, lit = {}, lengths = {}, skipped = false, freed = false }
+	run = { film = film, def = def, limit = film:Seconds() + SPARE, frames = 0, driven = 0, lit = {}, lengths = {}, skipped = false, freed = false }
 	if def.NoSigns then
 		run.signs = {}
 		for _, d in workspace:GetDescendants() do

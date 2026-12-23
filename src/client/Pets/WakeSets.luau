@@ -37,15 +37,15 @@ type Row = { any }
 local DRESS: { { { Row } } } = {
 	{ -- 1 Breeze Valley: a meadow hilltop
 		{ { "VoxTree", 1.5 }, { "VoxTreePink", 1.4 }, { "Hedge", 1 }, { "Planter", 1 } },
-		{ { "VoxIslandBig", -140, 70, -220, 30, 1.5 }, { "VoxIsland", 125, 95, -190, 200, 1.2 }, { "FlatCumulus", -60, 55, -120, 0, 2, 1.2 }, { "FlatCumulus", 40, 80, -150, 0, 2.6, 1.2 }, { "FlatCumulus", 90, 48, -90, 0, 1.6, 1.2 }, { "FlatCumulus", -20, 105, -60, 0, 1.8, 1.2 } },
+		{ { "VoxIslandBig", -140, 70, -220, 30, 1.5 }, { "VoxIsland", 125, 95, -190, 200, 1.2 }, { "Puff1", -108, 58, -150, 10, 1.8, 0.8 }, { "Bank", 66, 92, -190, -14, 0.44, 0.8 }, { "Puff1", 104, 48, -90, -40, 1.3, 1 }, { "Puff1", -128, 112, -60, 60, 1.5, 1 } },
 	},
 	{ -- 2 Rainbow Cloudlands: a cloud garden
-		{ { "VoxTreePink", 1.5 }, { "VoxTree", 1.4 }, { "LayeredDeck", 0.8 }, { "WispyRibbon", 0.4 } },
-		{ { "RainbowArch", 0, 46, -240, 0, 1.3 }, { "StarRing", -70, 110, -160, 20, 1.6 }, { "StarRing", 85, 130, -190, -30, 1.3 }, { "FlatCumulus", -75, 40, -110, 0, 2.2, 1 }, { "FlatCumulus", 70, 60, -130, 0, 2.6, 1 }, { "LayeredDeck", -30, 85, -170, 0, 2, 0.8 } },
+		{ { "VoxTreePink", 1.5 }, { "VoxTree", 1.4 }, { "Puff1", 0.5 }, { "WispyRibbon", 0.4 } },
+		{ { "RainbowArch", 0, 46, -240, 0, 1.3 }, { "StarRing", -70, 110, -160, 20, 1.6 }, { "StarRing", 85, 130, -190, -30, 1.3 }, { "Puff1", -108, 44, -130, 10, 1.9, 0.8 }, { "Puff1", 78, 60, -130, -20, 2.06, 1 }, { "Bank", 80, 104, -230, -14, 0.5, 0.8 } },
 	},
 	{ -- 3 Thunder Spire: a storm ledge
 		{ { "LightningMonolith", 0.5 }, { "TeslaCoil", 0.42 }, { "BasaltSpire", 0.65 } },
-		{ { "StormCitadel", 95, 60, -210, -25, 2.4 }, { "StormIsle", -120, 65, -190, 30, 1.8 }, { "StormAnvil", -60, 95, -120, 0, 2.4, 1.6 }, { "StormAnvil", 45, 110, -150, 0, 2.8, 1.6 }, { "StormAnvil", 100, 80, -100, 0, 2, 1.6 } },
+		{ { "StormCitadel", 95, 60, -210, -25, 2.4 }, { "StormIsle", -120, 65, -190, 30, 1.8 }, { "Puff1", -118, 100, -140, 10, 2.26, 1 }, { "Bank", 66, 118, -190, -14, 0.56, 1 }, { "Puff1", 110, 80, -100, -40, 1.88, 1.4 } },
 	},
 	{ -- 4 Starlight Orbit: a station deck
 		{ { "StationModule", 0.6 }, { "OrbitBeacon", 0.65 }, { "LampPost", 1.2 }, { "Crates", 0.9 } },
@@ -77,7 +77,7 @@ local DRESS: { { { Row } } } = {
 	},
 	{ -- 11 Mount Olympus: a temple terrace
 		{ { "ColumnRow", 0.7 }, { "BoltPillar", 0.6 }, { "VoxTree", 0.9 }, { "Planter", 1 } },
-		{ { "OlympusPeak", -130, 60, -340, 25, 1.7 }, { "TempleIsle", 120, 85, -210, -30, 1.5 }, { "TempleIsle", -60, 110, -180, 60, 1.1 }, { "FlatCumulus", -70, 45, -120, 0, 2.2, 1 }, { "FlatCumulus", 60, 70, -150, 0, 2.6, 1 }, { "LayeredDeck", 0, 30, -200, 0, 2.4, 0.8 } },
+		{ { "OlympusPeak", -130, 60, -340, 25, 1.7 }, { "TempleIsle", 120, 85, -210, -30, 1.5 }, { "TempleIsle", -60, 110, -180, 60, 1.1 }, { "Puff1", -112, 48, -130, 10, 1.9, 0.8 }, { "Puff1", 66, 74, -150, -20, 2.06, 1 }, { "Bank", 74, 34, -230, -14, 0.6, 0.8 } },
 	},
 	{ -- 12 Astral Pantheon: the star-chart floor
 		{ { "GlassObelisk", 0.9 }, { "StarLantern", 0.5 } },
@@ -89,6 +89,11 @@ local WALLS = { "ValleyCliff", "CumulusWall", "StormWall", "OrbitHull", "CraterR
 -- where the storm monster walks away (FallFilm)
 local HORIZON = { { -96, 96 }, { -64, 128 }, { -35, 84 }, { 25, 92 }, { 56, 140 }, { 90, 104 } }
 local FAR, WALL_SCALE = 640, 1.9
+-- hills of the section's own ground before that horizon, degrees and studs out: none where the monster stands (FallFilm)
+local HILLS = { { -112, 300, 1 }, { -78, 322, 1.25 }, { -44, 300, 1 }, { 32, 312, 1.1 }, { 62, 326, 1.35 }, { 92, 300, 1 }, { 122, 316, 1.2 } }
+-- grass (or stones, where nothing grows) at the feet of the strikes' camera, which stands at (-47, 67) and looks up over the crater
+local FOOT = { { -41.5, 60, 1.25 }, { -38, 66, 1.1 }, { -44.5, 56.5, 1.3 }, { -35, 58, 1.35 }, { -39, 53, 1.2 }, { -30, 63, 1.3 }, { -31, 51, 1.4 }, { -46, 49, 1.3 }, { -25, 56, 1.2 }, { -22, 46, 1.3 }, { -37, 43, 1.4 }, { -16, 52, 1.3 } }
+local GRASS = { [1] = true, [2] = true, [6] = true, [11] = true }
 
 -- particles: texture, rate, box, its middle, colour, size, lifetime, speed (studs/s), drag down (studs/s^2), transparency
 local AMBIENT: { { any } } = {
@@ -150,7 +155,7 @@ end
 -- a copy of an installed prop, `scale` times its size, turned, its bottom centre (or its middle) at `at`
 local function prop(name: string, scale: number, yaw: number, at: Vector3, middle: boolean?): (Model?, Vector3)
 	local from = assets()
-	local src = from and from:FindFirstChild(name, true)
+	local src: Instance? = (CutsceneArt.FilmCloud(name)) or (from and from:FindFirstChild(name, true))
 	if not (src and (src:IsA("Model") or src:IsA("BasePart"))) then
 		return nil, Vector3.zero
 	end
@@ -323,6 +328,36 @@ local function build(id: number, yield: boolean): Set
 		end
 		breathe()
 	end
+	local function stand(name: string, k: number, color: Color3, cf: CFrame): BasePart? -- a piece of the films' props, its foot at cf
+		local src, off = CutsceneArt.FilmCloud(name)
+		if not src then
+			return nil
+		end
+		local p = src:Clone()
+		quiet(p, false)
+		p.Size, p.Color, p.CFrame, p.Parent = src.Size * k, color, cf * CFrame.new(off * k), m
+		return p
+	end
+	for i, q in HILLS do
+		local a = math.rad(q[1])
+		stand(if i % 2 == 0 then "Hill1" else "Hill2", q[3], top:Lerp(if i % 2 == 0 then WHITE else BLACK, 0.06 + 0.03 * (i % 3)), CFrame.new(math.sin(a) * q[2], TOP - 1, -math.cos(a) * q[2]) * CFrame.Angles(0, -a + math.pi, 0))
+	end
+	local tufts = {}
+	for i, q in FOOT do
+		tufts[i] = q
+	end
+	for i = 1, 26 do -- and round the crater
+		local a, r = i * 2.399, 27 + 34 * chip:NextNumber()
+		local x, z = 3 + math.sin(a) * r * 1.1, 3 - math.cos(a) * r
+		if not (z > 12 and math.abs(x - 1) < 16) then
+			table.insert(tufts, { x, z, chip:NextNumber(0.9, 1.5) })
+		end
+	end
+	for i, q in tufts do
+		local grows = GRASS[id]
+		stand(if grows then "Tuft" .. (1 + i % 2) else "Clod" .. (1 + i % 2), if grows then q[3] else 0.5 * q[3], if grows then top:Lerp(WHITE, 0.1 + 0.12 * (i % 3)) else rock:Lerp(top, 0.3 + 0.2 * (i % 3)):Lerp(WHITE, 0.12),
+			CFrame.new(q[1], TOP - (if grows then 0.05 else -0.35), q[2]) * CFrame.Angles(0, i * 1.7, 0))
+	end
 	-- the cloud sea the plain stands in, in the section's haze
 	local sea, off = CutsceneArt.FilmCloud("SeaFar")
 	if sea then
@@ -332,7 +367,7 @@ local function build(id: number, yield: boolean): Set
 				local p = sea:Clone()
 				quiet(p, false)
 				p.Size = sea.Size * Vector3.new(4.2, 1.6, 4.2)
-				p.CFrame = CFrame.new(Vector3.new(x * 630, -50, z * 630) + off * Vector3.new(4.2, 1.6, 4.2))
+				p.CFrame = CFrame.new(Vector3.new(x * 630, -70, z * 630) + off * Vector3.new(4.2, 1.6, 4.2))
 				p.Color = fog:Lerp(WHITE, 0.35)
 				p.Parent = m
 			end
@@ -497,13 +532,13 @@ function M.Hide()
 end
 
 -- the pick's layout: the player on the left, the three clouds hovering evenly on the right (3.75 studs wide each times
--- CloudSize, tools/art/storm_cloud.py), the camera low inside the crater's near edge, looking a little up. The lens keeps the
+-- CloudSize, tools/art/storm_blocks.py), the camera low inside the crater's near edge, looking a little up. The lens keeps the
 -- same width of it on every screen, so a phone shows the clouds as large as a PC does
 function M.Site(): any
 	local top, rock, trim = colours(shownId)
 	local cam = workspace.CurrentCamera
 	local wide = if cam and cam.ViewportSize.Y > 1 then cam.ViewportSize.X / cam.ViewportSize.Y else 16 / 9
-	return { Clouds = { Vector3.new(-1.9, 0, 1.8), Vector3.new(3.55, 0, 1.2), Vector3.new(9.25, 0, 1.8) }, CloudSize = 1.35, Player = Vector3.new(-4.3, 0, 7.5),
+	return { Clouds = { Vector3.new(-2, 0, 1.8), Vector3.new(3.75, 0, 1.2), Vector3.new(9.5, 0, 1.8) }, CloudSize = 1.28, Player = Vector3.new(-4.3, 0, 7.5),
 		Pick = Vector3.new(1.0, 3.2, 16.5), PickAim = Vector3.new(1.6, 4.45, 1.6), Fov = math.deg(2 * math.atan(math.tan(math.rad(25)) * 16 / 9 / wide)),
 		Cover = { top, rock:Lerp(WHITE, 0.35), trim } }
 end

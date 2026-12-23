@@ -255,7 +255,9 @@ function RevealFilm.Play(p: any): any
 	RevealStage.Open(rarity, calm)
 
 	------------------------------------------------------------------------------------------------ env: the place
-	local env: any = { Space = SPACE, Folder = set.Folder, Calm = calm, Short = short, Phone = phone, SpeciesId = data.SpeciesId, Rarity = rarity,
+	-- the whole film is played slower than it is written (owner, 2026-12-22: "slow down some of the cutscenes"), and no shot under 1.4 s
+	local env: any = { Pace = if short then 1 elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if short then nil else 1.4,
+		Space = SPACE, Folder = set.Folder, Calm = calm, Short = short, Phone = phone, SpeciesId = data.SpeciesId, Rarity = rarity,
 		Tier = rar.Tier, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage }
 	function env.At(v: Vector3): Vector3
 		return SPACE * v
@@ -561,7 +563,7 @@ function RevealFilm.Play(p: any): any
 		f.ready = true
 	end)
 	local function filmOf(o: any, length: number): any
-		o.Space, o.Calm, o.Length = SPACE, calm, length
+		o.Space, o.Calm, o.Length, o.Pace, o.Least = SPACE, calm, length, env.Pace, env.Least
 		o.Sfx, o.Shake = env.Sfx, env.Shake
 		return Film.new(o)
 	end
@@ -834,7 +836,6 @@ function RevealFilm.Seam()
 			FXKit.DeviceScale = device
 			camera.SetMode("Default")
 			Cut.SetHud(true)
-			State.Signals.Duck:Fire(false)
 			State.SetFlightState("Hub")
 			lp:SetAttribute("RevealFilmState", "")
 		end
@@ -860,7 +861,6 @@ function RevealFilm.Seam()
 		local data = { Uid = "qa", SpeciesId = species, Rarity = q.Rarity, SizeTier = size, Scale = PetsConfig.Sizes[size].Scale, MutMod = q.Mut or "None",
 			OneIn = q.OneIn or ONE_IN[tier], IsNew = not q.Short }
 		State.SetFlightState("Revealing")
-		State.Signals.Duck:Fire(true)
 		Cut.SetHud(false)
 		RevealFilm.Prepare(species, q.Rarity)
 		lp:SetAttribute("RevealFilmState", "prepare")

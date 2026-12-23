@@ -208,7 +208,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			return l
 		end
 		local glow, mist = layer(1, "vfx_glow"), { layer(2, "vfx_nebula", 1.2, 1.2), layer(3, "vfx_nebula", 1.25, 1.25) }
-		local spark, banks = layer(4, "tier_storm", 0.36, 0.72), { layer(5, "load_bankF", 2.2, 0.31), layer(6, "load_bankF", 3.1, 0.44) }
+		local spark, banks = layer(4, "tier_storm", 0.36, 0.72), { layer(5, "ui_cloud_bank", 2.2, 0.55), layer(6, "ui_cloud_bank", 3.1, 0.775) }
 		spark.ImageRectOffset, spark.ImageRectSize = Vector2.new(5 + 256 * ((i - 1) % 3), 10), Vector2.new(246, 492) -- one of the sheet's bolts
 		halo.Parent = board
 		local smoke = emitter(core, UITheme.asset("vfx_smoke_fb") or UITheme.asset("vfx_wisp"), { Color = TRAY, Light = 0.15,
@@ -758,7 +758,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 				l.ImageTransparency = 1 - 0.85 * (1 - gone)
 			end
 			for k, l in j.banks do
-				l.Position = UDim2.fromScale(0.5 + (0.06 + 0.27 * k) * sin((0.04 + 0.08 * k) * j.turn + j.phase + k), 0.45 + 0.18 * k)
+				l.Position = UDim2.fromScale(0.5 + (0.06 + 0.27 * k) * sin((0.04 + 0.08 * k) * j.turn + j.phase + k), 0.48 + 0.2 * k)
 				l.ImageColor3 = MIST:Lerp(if k == 1 then col:Lerp(WHITE, 0.25) else TRAY, 0.3 + 0.7 * lit)
 				l.ImageTransparency = gone
 			end

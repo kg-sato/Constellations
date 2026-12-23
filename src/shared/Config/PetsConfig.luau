@@ -39,20 +39,20 @@ end
 -- Shown (Day 17, owner's table): the "1 in N" a plain Normal pet of this rarity shows, lowest to highest section of its
 -- window (LuckMath.ShownOneIn); the true chance is Chance. Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, Shown = { 5, 5 }, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 17.2, WakeSeconds = 30, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
-	Uncommon = { Tier = 2, Shown = { 10, 20 }, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 20.2, WakeSeconds = 33, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
-	Rare = { Tier = 3, Shown = { 30, 60 }, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 23.6, WakeSeconds = 36, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
-	Epic = { Tier = 4, Shown = { 75, 99 }, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 27.7, WakeSeconds = 41, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
-	Legendary = { Tier = 5, Shown = { 1000, 1000 }, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 32.5, WakeSeconds = 46, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
-	Mythic = { Tier = 6, Shown = { 2500, 2500 }, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 36.9, WakeSeconds = 50, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
-	Sacred = { Tier = 7, Shown = { 5000, 5000 }, Chance = 1 / 500, IncomeMult = 150.0, Reveal = "GoldBeam", RevealSeconds = 33.7, WakeSeconds = 46, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
-	Divine = { Tier = 8, Shown = { 10000, 10000 }, Chance = 1 / 900, IncomeMult = 185.0, Reveal = "GoldBeam", RevealSeconds = 35.4, WakeSeconds = 48, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
-	Celestial = { Tier = 9, Shown = { 250000, 250000 }, Chance = 1 / 1600, IncomeMult = 225.0, Reveal = "DarkOrbit", RevealSeconds = 36.3, WakeSeconds = 49, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
-	Eternal = { Tier = 10, Shown = { 500000, 500000 }, Chance = 1 / 2800, IncomeMult = 270.0, Reveal = "DarkOrbit", RevealSeconds = 37.6, WakeSeconds = 50, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
-	Cosmic = { Tier = 11, Shown = { 1e6, 1e6 }, Chance = 1 / 4500, IncomeMult = 315.0, Reveal = "Blackout", RevealSeconds = 39, WakeSeconds = 52, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
-	Supreme = { Tier = 12, Shown = { 2.5e6, 2.5e6 }, Chance = 1 / 7000, IncomeMult = 360.0, Reveal = "Blackout", RevealSeconds = 41.3, WakeSeconds = 54, Color = rgb(255, 255, 255),
+	Common = { Tier = 1, Shown = { 5, 5 }, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 20.7, WakeSeconds = 34, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
+	Uncommon = { Tier = 2, Shown = { 10, 20 }, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24, WakeSeconds = 37, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
+	Rare = { Tier = 3, Shown = { 30, 60 }, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 41, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
+	Epic = { Tier = 4, Shown = { 75, 99 }, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 32.7, WakeSeconds = 46, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
+	Legendary = { Tier = 5, Shown = { 1000, 1000 }, Chance = 0.016, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 38.8, WakeSeconds = 52, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
+	Mythic = { Tier = 6, Shown = { 2500, 2500 }, Chance = 0.0035, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 40.7, WakeSeconds = 54, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
+	Sacred = { Tier = 7, Shown = { 5000, 5000 }, Chance = 1 / 500, IncomeMult = 150.0, Reveal = "GoldBeam", RevealSeconds = 37.2, WakeSeconds = 50, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
+	Divine = { Tier = 8, Shown = { 10000, 10000 }, Chance = 1 / 900, IncomeMult = 185.0, Reveal = "GoldBeam", RevealSeconds = 39.2, WakeSeconds = 52, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
+	Celestial = { Tier = 9, Shown = { 250000, 250000 }, Chance = 1 / 1600, IncomeMult = 225.0, Reveal = "DarkOrbit", RevealSeconds = 40.5, WakeSeconds = 53, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
+	Eternal = { Tier = 10, Shown = { 500000, 500000 }, Chance = 1 / 2800, IncomeMult = 270.0, Reveal = "DarkOrbit", RevealSeconds = 41.6, WakeSeconds = 55, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
+	Cosmic = { Tier = 11, Shown = { 1e6, 1e6 }, Chance = 1 / 4500, IncomeMult = 315.0, Reveal = "Blackout", RevealSeconds = 43, WakeSeconds = 56, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
+	Supreme = { Tier = 12, Shown = { 2.5e6, 2.5e6 }, Chance = 1 / 7000, IncomeMult = 360.0, Reveal = "Blackout", RevealSeconds = 45.3, WakeSeconds = 58, Color = rgb(255, 255, 255),
 		Bg = { rgb(255, 70, 70), rgb(255, 200, 40), rgb(80, 230, 90), rgb(40, 200, 255), rgb(150, 90, 255), rgb(255, 80, 220) } },
-	Secret = { Tier = 13, Shown = { 5e6, 5e6 }, Chance = 1 / 10000, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 43.3, WakeSeconds = 56, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
+	Secret = { Tier = 13, Shown = { 5e6, 5e6 }, Chance = 1 / 10000, IncomeMult = 400.0, Reveal = "Blackout", RevealSeconds = 46.9, WakeSeconds = 60, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
 }
 
 -- Day 17: the words a mutation is shown with (its Name; Cosmic shows as Midnight), and which pets an index clear needs:
@@ -207,11 +207,11 @@ PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9,
 -- and saves its pets as before.
 PetsConfig.StarterPet = "BalloonPiglet" -- every new profile's first landing gives it (FlightServer); gifts skip it
 PetsConfig.RescueOffer = true
--- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film's 27 s before
--- the pick play inside it (2026-12-21: 58, was 43 for the storm clouds' 12.8 s), so the pick itself keeps its 30 s fuse.
+-- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film's 38 s before
+-- the pick play inside it (2026-12-22: 68, was 58 for 27 s), so the pick itself keeps its 30 s fuse.
 -- CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away; the
--- reveal plays inside it (2026-12-21: 60, was 20: the reveal is a film of up to 43 s; WakeReveal shows the offer 10 s at most).
-PetsConfig.Rescue = { Slots = 3, Seconds = 58, CallBack = 60 }
+-- reveal plays inside it (2026-12-22: 66, was 60: the reveal is a film of up to 47 s; WakeReveal shows the offer 10 s at most).
+PetsConfig.Rescue = { Slots = 3, Seconds = 68, CallBack = 66 }
 
 PetsConfig.Footprint = {
 	SkyChick = 2.67, CloudSlime = 4.45, WindBunny = 3.34, PrismFox = 4.14, SparkWolf = 4.25, OrbitDrone = 4.05,

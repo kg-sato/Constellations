@@ -188,7 +188,8 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 		end
 	end
 	-- the real seconds from one film second to another: the same clock run through once
-	local clock = Film.new({ Shots = shots, Slow = slow, Length = if short then self.Short else self.Length, Calm = env.Calm })
+	local clock = Film.new({ Shots = shots, Slow = slow, Length = if short then self.Short else self.Length, Calm = env.Calm,
+		Pace = if short then 1 else env.Pace, Least = if short then nil else env.Least })
 	local passed = {}
 	while clock.T < clock.Length do
 		clock:Step(1 / 60)
@@ -222,9 +223,9 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 				opts = table.clone(opts or {})
 				opts.Land = math.max(real(land) - real(at), 0)
 			end
-			table.insert(cues, { At = at, Sfx = c.Sfx, Opts = opts, Shake = c.Shake })
+			table.insert(cues, { At = at, Sfx = c.Sfx, Opts = opts, Shake = c.Shake, Real = land ~= nil })
 			if c.Gap then
-				table.insert(cues, { At = passed[math.max(math.floor(real(at) * 60) - 9, 1)], Sfx = "Hush", Opts = { For = 0.4, To = 0.06, FadeOut = 0.04 } })
+				table.insert(cues, { At = passed[math.max(math.floor(real(at) * 60) - 9, 1)], Sfx = "Hush", Opts = { For = 0.4, To = 0.06 } })
 			end
 		end
 		if c.Flash then
@@ -261,7 +262,7 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 		table.insert(cues, { At = 0.02, Sfx = o.Bed })
 	end
 	if o.Music then
-		table.insert(cues, { At = 0.04, Sfx = o.Music[1], Opts = { Land = real(self:Time(o.Music[2], o.Music[3], short) :: number) } })
+		table.insert(cues, { At = 0.04, Sfx = o.Music[1], Real = true, Opts = { Land = real(self:Time(o.Music[2], o.Music[3], short) :: number) } })
 	end
 	if o.Cards then
 		local at = (if short then self.AtShort[o.Cards] else self.At[o.Cards]) + 0.15

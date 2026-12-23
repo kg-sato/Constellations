@@ -1,7 +1,7 @@
 """Films the fall (src/client/Pets/FallFilm.luau) in Play and cuts it into contact sheets with every shot at its first, middle and
-last tenth (docs/FILM_PLAN.md section 6). One Play; starts and stops it.
+last tenth (docs/FILM_PLAN.md section 5). One Play; starts and stops it.
     python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [out=<folder>]     (default: pc_16x9 whole short)
-whole = a first landing, 26 s (filmed in two halves: video_capture stops at 30 s), short = a later landing, 9 s, calm = the whole one
+whole = a first landing, 38 s (filmed in two halves: video_capture stops at 30 s), short = a later landing, 12.7 s, calm = the whole one
 under Reduced Motion, skip = the short one with a real click on the skip sign; short@3 = in section 3. The landings come through the Studio seam QAReveal, the path
 every landing takes on the client; a flight's own landing is tools/pick_probe.py.
 Prints each shot's measured length beside the film's own list, the total, frame times and streaming particles, and the session's script

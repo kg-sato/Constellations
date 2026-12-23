@@ -5,7 +5,7 @@
 -- back; close under him: he shoots up over the lens, punches the wall open in a ring and rises before a golden sun in a deep sky,
 -- arms and wings thrown wide; the lens behind the wall sees him come, he bursts past it into the day and the camera swings in
 -- behind him.
--- Whole on a session's first launch (4.5 s, a Perfect 6 s: the pass by the lens in slow motion), then 3 s.
+-- Whole on a session's first launch (6.6 s, a Perfect 8 s: the pass by the lens in slow motion), then 3.6 s.
 -- FlightClient plays it at the press (resolveTiming, timing and request unchanged). The server's answer waits for the crack
 -- (HoldsRun); the clock waits for the answer. The studs he is flown (Pace) cost the stamina they always cost.
 local ContentProvider = game:GetService("ContentProvider")
@@ -546,7 +546,7 @@ function TakeoffFilm.Play(o)
 		Wait = { At = K, Ready = FlightFilm.Answered },
 		Skip = K + 1.45,
 		Free = K + 1.35,
-		Film = { Length = if calm then K + 0.9 else K + TAIL, Shots = shots, Slow = slow, Cues = cues },
+		Film = { Pace = if first then 1.35 else 1.12, Least = if first then 1.2 else nil, Length = if calm then K + 0.9 else K + TAIL, Shots = shots, Slow = slow, Cues = cues },
 		Pace = function(f)
 			local x = f.T - K
 			if x < 0 then
@@ -566,7 +566,9 @@ function TakeoffFilm.Play(o)
 			-- faint while the wings charge, gone once the lens stands behind him
 			fadeHolo(if (first and t >= 1.05) or x > 0.1 then 1 else 0.7 * smooth(t / (0.5 * q)))
 			moveFan(back(t / (1.05 * q)) * (1 - smooth((x - 0.55) / 0.8)), if x < 0 then lift else 0, if x > 0 then out(x / 0.12) * (1 - smooth((x - 0.35) / 0.8)) else 0, t)
-			if not calm then
+			if f.Skipped then -- a tap before the punch: he is past the wall already
+				CloudWall.Hide()
+			elseif not calm then
 				sight[1], sight[2] = if x < FRONT then skyEye() else lensEye(), me()
 				CloudWall.Move(wallFrame, t, math.clamp(t / (1.5 * q), 0, 1), if opened then t - opened else nil, hx, hy, 1, sight)
 			end
@@ -600,7 +602,7 @@ function TakeoffFilm.Play(o)
 			end
 			if x > SKY - 0.12 and x < FRONT and not calm then
 				State.CineWings = "flare"
-			elseif x >= FRONT and x < 1.07 then
+			elseif x >= FRONT and (x < 1.07 or f.Skipped) then
 				State.CineWings = nil
 			end
 		end,

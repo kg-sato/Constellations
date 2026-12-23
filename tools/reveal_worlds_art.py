@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import section_sky  # noqa: E402
-from section_sky import (FACES, ROOT, ang, dirv, face_dirs, fbm, gold_puffs, lattice, over, post, preview, ramp,  # noqa: E402
-                         rand_pts, round_stars, sample, screen, sea_puffs, seam_test, smooth, sparkles, stars, tones, tower_puffs)
+from section_sky import (FACES, ROOT, ang, dirv, face_dirs, fbm, lattice, over, photo, post, preview, ramp,  # noqa: E402
+                         rand_pts, round_stars, sample, screen, seam_test, smooth, sparkles, stars, tones)
 
 OUT, QA = ROOT / "assets" / "reveal_worlds", ROOT / "qa" / "reveal_worlds"
 
@@ -67,9 +67,7 @@ def dawn(d, elev, az):
     col = screen(col, ramp(veil, [(0, (0, 0, 0)), (.5, (120, 86, 130)), (1, (255, 196, 190))]), .5)
     col = screen(col, (255, 226, 170), .85 * np.exp(-(a / 9) ** 2) + .5 * np.exp(-a / 22))
     col = rays(col, d, g, 30, (255, 236, 196), 0.34, 0.62, 5, 86, 3)
-    shades = [(142, 116, 176), (206, 152, 176), (252, 200, 172), (255, 238, 210)]
-    col = gold_puffs(col, d, tower_puffs(((172, 16, 28), (-150, 12, 24), (124, 14, 34), (-116, 13, 30), (-82, 11, 36), (84, 12, 34), (-56, 9, 25), (57, 9, 28)), 41)
-                     + sea_puffs(42), shades)
+    col = photo(col, d, "Dawn")
     return sparkles(col, d, [p for p in rand_pts(44, 40, el=(10, 80), r=(0.35, 1.1)) if ang(dirv(p[0], p[1]), g) > 14], (255, 246, 200))
 
 
@@ -117,7 +115,7 @@ def night(d, elev, az):
     s = stars(d, 82, .010, 420) + round_stars(d, 83, .3) + round_stars(d, 84, .15 + .6 * np.exp(-(band / 12) ** 2), 110, (.03, .09))
     col = over(col, (255, 255, 255), np.clip(s, 0, 1) * (elev > -6))
     col = sparkles(col, d, rand_pts(85, 90, el=(4, 88), r=(0.3, 1.0)), (214, 228, 255))
-    return gold_puffs(col, d, sea_puffs(86), [(18, 30, 84), (34, 58, 126), (72, 112, 184), (176, 214, 250)])
+    return photo(col, d, "Night")
 
 
 def hours(d, elev, az):
@@ -419,75 +417,45 @@ def sun_sign(n):
 
 
 def fire_floor(n):
-    """Divine: the floor of the borrowed sky "Solar", for the one shot that looks straight down: arms of burning cloud wind
-    round the plain, lit from the sun's side. Painted the way the engine shows a Dn face (see main)"""
+    """Divine: the floor of the borrowed sky "Solar", for the one shot that looks straight down: arms of burning cloud (blocks:
+    tools/art/sky_clouds.py SolarFloor) wind round the plain. Painted the way the engine shows a Dn face (see main); its edges are
+    that sky's own"""
     c = (np.arange(n) + .5) / n * 2 - 1
     u, v = np.meshgrid(c, c)
     x, z = v, -u                                                                       # studs on a plane one stud below the eye
     r, th = np.hypot(x, z), np.arctan2(z, x)
-    col = ramp(r, [(0, (255, 214, 120)), (.4, (236, 128, 44)), (.75, (150, 42, 26)), (1.1, (92, 20, 26)), (1.5, (70, 14, 24))])
-    k = (th - 1.9 * np.log(r + .02)) / math.tau * 5                                    # 5 arms; the same winding as the cloud below
+    col = ramp(r, [(0, (255, 214, 120)), (.4, (236, 128, 44)), (.75, (176, 62, 34)), (1.1, (140, 42, 34)), (1.5, (128, 38, 34))])
+    k = (th - 1.9 * np.log(r + .02)) / math.tau * 5                                    # 5 arms; the same winding as the cloud above
     streak = fbm(np.stack([r * 9, (k - np.floor(k)) * 14, np.floor(k) % 5], -1), lattice(81), 3)
     col = over(col, (255, 150, 56), (streak > .56) * .5)
-    curl = np.stack([x * 11, z * 11, np.zeros(r.shape)], -1)
-    n1, n2 = fbm(curl + 3, lattice(83), 4) - .5, fbm(curl + 40, lattice(83), 4) - .5    # ragged outlines and wool on the puffs
-    wx, wz = x + n1 * .05, z + n2 * .05
-    rng = np.random.default_rng(82)
-    top, lit = np.zeros(r.shape), np.zeros(r.shape)
-    for _ in range(1500):
-        off = rng.normal(0, .17)
-        s = rng.uniform(math.log(.16), math.log(1.75))
-        d, a = math.exp(s), rng.integers(5) / 5 * math.tau + 1.9 * s + off
-        body = math.exp(-(off / .22) ** 2)                                             # big and high along the middle of an arm
-        size = (.022 + .062 * d) * rng.uniform(.55, 1.35) * (.45 + .75 * body)
-        px, pz, up = math.cos(a) * d, math.sin(a) * d, .10 * d * body
-        i0, i1 = np.clip(((np.array([px - size, px + size]) + np.array([-.04, .04]) + 1) / 2 * n).astype(int), 0, n)  # rows are x
-        j0, j1 = np.clip(((np.array([-pz - size, -pz + size]) + np.array([-.04, .04]) + 1) / 2 * n).astype(int), 0, n)
-        if i0 == i1 or j0 == j1:
-            continue
-        w = np.s_[i0:i1, j0:j1]
-        dx, dz = (wx[w] - px) / size, (wz[w] - pz) / size
-        up_n = np.sqrt(np.clip(1 - dx * dx - dz * dz, 0, 1))
-        h = np.where(up_n > 0, up + size * up_n, 0)
-        on = h > top[w]
-        top[w] = np.where(on, h, top[w])
-        lit[w] = np.where(on, .04 - .42 * dz + .10 * dx + .52 * up_n + .30 * body, lit[w])
-    lit = lit + n1 * .5
-    shade = ramp(tones(lit, 6, .36), [(0, (96, 20, 28)), (.25, (166, 44, 30)), (.5, (230, 98, 38)), (.75, (255, 160, 64)), (1, (255, 226, 150))])
-    col = np.where((top > 0)[..., None], shade, col)
-    edge = np.asarray((148, 107, 58), float) + np.asarray((47, 34, 19)) * smooth(1, -1, z)[..., None]  # the bottom rows of its side faces
-    a = smooth(.84, 1, np.maximum(np.abs(x), np.abs(z)))[..., None]
-    return Image.fromarray(np.clip(col * (1 - a) + edge * a, 0, 255).astype(np.uint8))
+    arms = np.asarray(Image.open(section_sky.RAW / "CloudsSolarFloor.webp").convert("RGBA").resize((n, n), Image.LANCZOS), float)
+    col = col + (arms[..., :3] - col) * arms[..., 3:] / 255
+    own = section_sky.paint("Solar", np.stack([x, -np.ones(x.shape), z], -1) / np.sqrt(x * x + z * z + 1)[..., None])
+    a = smooth(.8, 1, np.maximum(np.abs(x), np.abs(z)))[..., None]
+    return Image.fromarray(np.clip(col * (1 - a) + own * a, 0, 255).astype(np.uint8))
 
 
 def storm_pane(side, n):
-    """one half of the sky that breaks: the painted storm (assets/sky_events/raw/Storm.png), side L azimuth -118..26, side R
-    -26..118, elevation -9..78 up. The eye of the storm is full of stars, so that no pane is a plain colour. The lowest rows hold
-    the colour of the panes' broken edge (v below 0.02) and eight colours for their backs (0.02 to 0.04), as reveal_worlds.py
+    """one half of the sky that breaks: the storm in the films' own block clouds (tools/art/sky_clouds.py StormPane), side L azimuth
+    -118..26, side R -26..118, elevation -9..78 up. The eye of the storm is full of stars, so that no pane is a plain colour. The lowest
+    rows hold the colour of the panes' broken edge (v below 0.02) and eight colours for their backs (0.02 to 0.04), as reveal_worlds.py
     Secret expects"""
-    raw = Image.open(ROOT / "assets" / "sky_events" / "raw" / "Storm.png").convert("RGB")
-    a = np.asarray(raw).copy()
+    lo, h = -118 if side == "L" else -26, round(n * .96)
+    az, el = np.radians(lo + 144 * (np.arange(n) + .5) / n)[None, :], np.radians(78 - 87 * (np.arange(h) + .5) / h)[:, None]
+    d = np.stack(np.broadcast_arrays(np.sin(az) * np.cos(el), np.sin(el), -np.cos(az) * np.cos(el)), -1)
+    e = np.degrees(el) + 0 * az
+    col = ramp(e, [(-9, (52, 170, 220)), (12, (30, 116, 200)), (28, (18, 62, 158)), (46, (12, 28, 108)), (78, (8, 10, 58))])
+    col = screen(col, (120, 200, 255), .5 * np.exp(-(ang(d, dirv(14, 34)) / 30) ** 2))
     rng = np.random.default_rng(5)
-    calm = (a[..., 0] < 34) & (a[..., 1] < 62) & (a[..., 2] > 46)
-    calm[330:] = False
-    ys, xs = np.nonzero(calm)
-    light = np.zeros(a.shape[:2])
-    for i in rng.choice(len(ys), 230, replace=False):
-        y, x, big = ys[i], xs[i], rng.random() ** 5
-        r = 1 + int(5 * big)
-        for d in range(-r, r + 1):
-            for yy, xx in ((y + d, x), (y, x + d)):
-                if 0 <= yy < a.shape[0] and 0 <= xx < a.shape[1] and calm[yy, xx]:
-                    light[yy, xx] = max(light[yy, xx], (0.45 + 0.55 * big) * (1 - abs(d) / (r + 1)) ** 1.5)
-    a = (a + (np.array([214, 244, 255]) - a) * light[..., None]).astype(np.uint8)
-    # the painting lies over 210 degrees round the first crack and goes on mirrored; its floor of cloud is at the horizon
-    wide = np.concatenate([a[:, ::-1], a, a[:, ::-1]], 1)[: round(a.shape[0] * 0.87)]
-    lo = -118 if side == "L" else -26
-    px = a.shape[1] / 210
-    x0 = a.shape[1] + (lo + 95) * px
-    im = np.asarray(Image.fromarray(wide).resize((n, round(n * 0.96)), Image.LANCZOS, box=(x0, 0, x0 + 144 * px, wide.shape[0])))
+    for a, up, r in zip(rng.uniform(-118, 118, 260), rng.uniform(4, 70, 260), .18 + .8 * rng.random(260) ** 6):
+        if lo - 2 < a < lo + 146:
+            col = over(col, (220, 246, 255), np.clip(1.2 - ang(d, dirv(a, up)) / r, 0, 1))
+    clouds = Image.open(ROOT / "assets" / "sky_events" / "raw" / "CloudsStormPane.webp").convert("RGBA")
+    x = (lo + 118) / 236 * clouds.width
+    clouds = np.asarray(clouds.resize((n, h), Image.LANCZOS, box=(x, 0, x + 144 / 236 * clouds.width, clouds.height)), float)
+    im = np.clip(over(col, clouds[..., :3], clouds[..., 3] / 255), 0, 255).astype(np.uint8)
     out = np.empty((n, n, 3), np.uint8)
-    out[: im.shape[0]] = im
+    out[:h] = im
     v = 1 - (np.arange(n) + .5) / n
     out[v < .042] = im[-1]
     backs = np.array([(30, 62, 84), (44, 88, 108), (60, 112, 130), (36, 72, 96), (70, 176, 176), (112, 226, 220), (34, 96, 108), (214, 255, 250)], np.uint8)
