@@ -216,7 +216,7 @@ local BITS = 18
 -- the wings behind the tree. o: Layer (a CanvasGroup over the viewport), Frame (in it, laid over the tree's canvas), At(x, y) and
 -- Sz(w, h) (tree units to Scale), Half (half the panel in units), Image(name), Glow (the soft round light's picture),
 -- Dusk(alpha) (the sky darkens), Rays(units, seconds, color), Shake(), Sfx(key, opts), Calm(). Returns Set (stand at a share of the levels), To (a buy:
--- grow, or evolve when it reaches the next look), Fold and Unfold (the window's opening), Finish (a tap: everything stands
+-- grow, or evolve when it reaches the next look), Fold and Unfold (the window's opening), Finish (at once: everything stands
 -- where it ends), Step (every frame), Busy, About (for QA).
 function Wings.Rig(o)
 	local rig = {}
@@ -489,6 +489,10 @@ function Wings.Rig(o)
 		end
 		if o.Calm() or n < look then
 			rig.Set(s)
+			return
+		end
+		if show and n == look and show.T < 0.35 then -- buys in quick succession: one beat for all of them
+			show.Share, show.From, show.Color, share = s, size, color or WHITE, s
 			return
 		end
 		show = { Kind = if n > look then "evolve" else "grow", T = 0, N = 0, Share = s, Look = n, Color = color or WHITE, From = size }

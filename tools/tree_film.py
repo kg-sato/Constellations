@@ -1,20 +1,21 @@
-"""Films the Sky Tree's films in the hub (src/client/Cine/TreeFilm.luau: the visit and the buy of an ordinary level) in Play and cuts them
+"""Films the Sky Tree's films in the hub (src/client/Cine/TreeFilm.luau: the visit, and a buy for as long as the big one has no sets) in Play and cuts them
 into contact sheets with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a seeded save without a
 level; refuses while Studio is in Play, starts and stops it itself. The big buy (Cine/SetsTree) is tools/cine_clip.py's.
     python tools/tree_film.py [case ...] [nocut]     (default: every case, qa/tree_film)
+    python tools/tree_film.py case ... looks buy phone calm nocut     and those parts of tools/sky_tree_shots.py after them, in the same Play
     python tools/tree_film.py cut [case ...]         the sheets of the last run, with the window after the film: no Studio, so outside the lock
     python tools/tree_film.py canvas                 the cards in qa/canvas/13-upgrade-hut out of those
   arrive          the hut's prompt for the first time: the whole arrival, then the window
   pens            real clicks on Income's first node and on BUY: the group's first level, so the big film, or while that is not installed
                   TreeFilm's own whole one, and the window after it
   again           its next level in the same opening of the window: no film
-  arrive_s short  the prompt again, and Income's next level in that opening: the short films
+  arrive_s        the prompt again: the short arrival
   skip            the whole arrival, and a real click on the picture after a second
-  whole look5_s   through the Studio seam QASkyTreeFilm (no buy): TreeFilm's own whole buy, which plays only while the big one
-                  is not installed, and the short one with another look of the wings
-  p_arrive p_short           on the phone (20:9): the prompt, and Income's next level
+  whole look5     through the Studio seam QASkyTreeFilm (no buy): TreeFilm's own buy, which plays only while the big one is not
+                  installed, on the pens' side and on the pets' with another look of the wings
+  p_arrive        the prompt on the phone (20:9)
   calm_buy calm_arrive       under Reduced Motion: still pictures
-  bare            a short buy without the recorder, for its frame times
+  bare            that buy without the recorder, for its frame times
 Prints per case the runner's own line (FilmLog: length and every shot), frame times, particles, draw calls and triangles, the long
 frames of the window that opens after it, what the film did not give back, and the session's script errors. It borrows the Workshop films' tool (its watch, its state, its cutting)."""
 import json, pathlib, shutil, sys, time
@@ -38,17 +39,16 @@ CASES = {
     "pens": (PC, {"Buy": "Income"}),
     "again": (PC, {"Buy": "Income", "Same": True, "None": True}),
     "arrive_s": (PC, {"Prompt": True}),
-    "short": (PC, {"Buy": "Income", "Same": True}),
     "skip": (PC, {"Prompt": True, "Whole": True, "Tap": True}),
     "whole": (PC, {"Film": {"Kind": "Buy", "Key": "Income", "Look": 1}}),
-    "look5_s": (PC, {"Film": {"Kind": "Buy", "Key": "Bag", "Look": 5, "Short": True}}),
+    "look5": (PC, {"Film": {"Kind": "Buy", "Key": "Bag", "Look": 5}}),
     "p_arrive": (PHONE, {"Prompt": True, "Whole": True}),
-    "p_short": (PHONE, {"Buy": "Income"}),
-    "calm_buy": (PC, {"Film": {"Kind": "Buy", "Key": "Space", "Look": 3, "Short": True}, "Calm": True}),
+    "calm_buy": (PC, {"Film": {"Kind": "Buy", "Key": "Space", "Look": 3}, "Calm": True}),
     "calm_arrive": (PC, {"Prompt": True, "Calm": True}),
-    "bare": (PC, {"Film": {"Kind": "Buy", "Key": "Income", "Look": 2, "Short": True}, "Bare": True}),
+    "bare": (PC, {"Film": {"Kind": "Buy", "Key": "Income", "Look": 2}, "Bare": True}),
 }
 W.WANT = WANT = [a for a in sys.argv[1:] if a in CASES] or list(CASES)
+PARTS = [a for a in sys.argv[1:] if a in T.PARTS]
 SAVE = {**T.SAVE, "Levels": {}, "Stardust": 9_000_000_000}
 FILM = "local big = p:GetAttribute('CineState') return tostring(p:GetAttribute('FilmName') or (big ~= '' and big or nil))"
 SCREEN = "return 'OPEN ' .. tostring(p:GetAttribute('UIModalOpen') == true)"
@@ -67,7 +67,7 @@ def hut():
     T.last(T.TO_HUT)
 
 
-def ready(rec, how, dev):
+def ready(rec, how):
     """what comes before the film; returns the call that starts it"""
     key = how.get("Buy")
     if how.get("Prompt"):
@@ -83,12 +83,6 @@ def ready(rec, how, dev):
         T.wait_tree()
     time.sleep(4.5)  # its opening, or the last buy's own show
     lvl = T.next_level(key)
-    if dev == PHONE:  # the emulator's clicks miss: the seams do what taps would
-        T.attr("QASkyTreeFocus", f"{key}:{lvl}")
-        time.sleep(0.8)
-        T.attr("QASkyTreeFocus", "")
-        buy = T.button("Buy")
-        return lambda: T.qa_press(buy[1])
     node, buy = T.button(f"{key}Hit{lvl}"), T.button("Buy")
     if not (node and buy):
         rec["prompt"] = f"no button for {key} {lvl}"
@@ -125,7 +119,7 @@ def main():
                 calm = not calm
                 W.client(W.REDUCED % ("true" if calm else "false"))
             T.attr("QACineFresh", "Whole" in how or "Film" in how)
-            start = ready(rec, how, dev)
+            start = ready(rec, how)
             if how.get("None"):  # the window itself plays this buy
                 start()
                 time.sleep(2.5)
@@ -165,6 +159,12 @@ def main():
                 if name == WANT[0]:
                     break  # nothing will: give Studio back
         shut()
+        if PARTS:
+            T.attr("QACineFresh", False)
+            T.wake()
+            rep = json.loads(T.REPORT.read_text(encoding="utf-8")) if T.REPORT.exists() else {}
+            report["broke off"] = T.captures(rep, PARTS)
+            T.REPORT.write_text(json.dumps(rep, indent=1), encoding="utf-8")
         report["errors"] = W.errors()
         print("errors", len(report["errors"]), *report["errors"][-14:], sep="\n    ")
     finally:
@@ -185,7 +185,6 @@ def cut():
 
 
 CARDS = {
-    "short": ("v6-film-buy", "v6 \u00b7 film 13, an ordinary level bought: the light runs out along its bough, the window's own wings open as giants over the hub at night, and the light in his hand becomes the light in the window's wings"),
     "arrive": ("v6-film-arrive", "v6 \u00b7 film 13, walking up to the Sky Tree for the first time: it wakes, its wings open behind it, and the lens goes in on the light where the window's heart is"),
 }
 

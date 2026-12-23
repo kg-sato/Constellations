@@ -1,5 +1,5 @@
-"""Play captures and checks of the Sky Tree (the upgrade hut beside the Wing Shop, src/client/UI/SkyTreeScreen.luau),
-v6: a skill tree on curved boughs in front of one pair of wings that every buy makes better. Starts and stops Play itself
+"""Play captures and checks of the Sky Tree (the upgrade hut beside the Wing Shop, src/client/UI/SkyTreeScreen.luau):
+a skill tree on curved boughs in front of one pair of wings that every buy makes better. Starts and stops Play itself
 (refuses if Studio is already playing or qa/.play_lock is held, and holds the lock while it plays; --wait polls every 20 s
 until both are free). Play starts on a known save (ServerStorage TestOldSave): past the intro, with money. Parts, all of
 them or the named:
@@ -7,21 +7,29 @@ them or the named:
          seven; with Studio's own mouse (user_mouse_input) a node hovered (its small card, its lift, the bough lit gold from
          the heart), the wheel zooming about the cursor (how far the canvas point under it moves, px), a drag let go (the
          fling) and one past the edge (the rubber band), zoom in to the top and the fit button (every node and medallion
-         inside the view); 300 frames of pan and zoom (fps)
+         inside the view); 300 frames of pan and zoom (fps); the tree of a player with no money, and how wide the money pill
+         stands round "$5", "$1.23K" and "$954M"
+  open   16:9: the window opened six times: its longest frame, the time in frames over 25 ms and when those came (s after the call)
   big    16:9: the made-up test tree of 100 levels (QASkyTreeTest) fitted whole
+  clicks 16:9, Studio's own mouse, films off: how many BuyLevel reach the server and how many levels the tree shows after one
+         click, two, ten in a row, two slow ones, on levels, prices, medallions and BUY, a drag, the wheel, with no money and
+         on a maxed upgrade; how long the tree takes to answer a click and to show the level
+  taps   the same with taps on the 20:9 phone
   looks  16:9, its own Play from no levels at all: the tree at 0, 7, 14 .. 49 levels, one picture for each look of the wings
-  buy    16:9, on the way from 14 to 21: Pen Space and its crown, then real clicks on a
-         level's node and on BUY, filmed (qa/sky_tree/buy_raw.mp4): a normal buy and one that turns the wings into their next
-         look; then the window's opening, filmed (open_raw.mp4)
+         (in tools/tree_film.py's Play, which can run the parts from here on after its films: 7 and 14)
+  buy    16:9, on the way from 14 to 21: Pen Space and its crown, then real clicks, filmed (qa/sky_tree/buy_raw.mp4): two on a
+         level, which turn the wings into their next look, four more on the same spot and one on BUY; then the window's
+         opening, filmed (open_raw.mp4)
   phone  20:9, at 21 levels: the tree as it opens, a node picked (the card drawer), a tap on the bare tree (the drawer goes),
          the fit button (the QAPress seam: the emulator's clicks miss), a tap zoomed out (it zooms in toward its spot), zoom
          in, and a buy
-  calm   16:9 on a save with Reduced Motion on (its own Play): the tree as it opens and a buy that changes the look
+  calm   16:9 with Reduced Motion on: the tree as it opens and a buy that changes the look
 UIValidate and the UI probe run on the open tree in each state, the HUD toasts are counted round the PC buy (a Sky Tree
 buy shows none), and the session's script errors are listed.
     python tools/sky_tree_shots.py [part ...] [--wait]   (writes qa/sky_tree/*.png and report.json)
-    python tools/sky_tree_shots.py --canvas   (no Play: copies them to qa/canvas/13-upgrade-hut as v6-* cards with their json)"""
-import json, os, pathlib, queue, re, shutil, subprocess, sys, threading, time
+    python tools/sky_tree_shots.py --canvas   (no Play: the v9 boards in qa/canvas/13-upgrade-hut, the pictures of qa/tree/before
+                                               beside these)"""
+import json, os, pathlib, queue, re, shutil, subprocess, sys, threading, time, traceback
 os.environ.setdefault("STUDIO_KEEP", "1")  # one open session: 0.1 s a call instead of 0.5 s
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep  # noqa: E402
@@ -65,12 +73,13 @@ studio.call = lambda tool, args: LANE.do(_call, tool, args)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "sky_tree"
+REPORT = OUT / "report.json"
 LOCK = ROOT / "qa" / ".play_lock"
 CANVAS = ROOT / "qa" / "canvas" / "13-upgrade-hut"
 FFMPEG = shutil.which("ffmpeg") or str(pathlib.Path.home() / "AppData/Local/Microsoft/WinGet/Links/ffmpeg.exe")
 LP = "local p = game:GetService('Players').LocalPlayer "
 ERR = re.compile(r"error|Stack Begin|attempt to|infinite yield", re.I)
-PARTS = ("pc", "big", "looks", "buy", "phone", "calm")
+PARTS = ("pc", "open", "big", "clicks", "taps", "looks", "buy", "phone", "calm")
 # the save Play starts on (ProfileManager's Studio seam)
 SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 20_100, "TotalFlights": 12, "TutorialDone": True,
         "IntroDone": True, "FtueStep": 6, "Levels": {"Training": 1}}
@@ -107,6 +116,8 @@ local cf = WC.StationCFrame('SkyTree')
 p.Character:PivotTo(CFrame.lookAt((cf * CFrame.new(6, 3.4, -6)).Position, (cf * CFrame.new(0, 3.4, 4)).Position))
 task.wait(1.2)
 return 'ok'"""
+# Reduced Motion through the game's own setting
+REDUCED = "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = %s }) task.wait(1.5) return 1"
 CAM_FREE = ("game:GetService('RunService'):UnbindFromRenderStep('QASkyTreeShot') "
             "workspace.CurrentCamera.CameraType = Enum.CameraType.Custom return 1")
 # the hut's prompt, pressed the way the game's own prompt UI does (HoldDuration 0)
@@ -159,10 +170,11 @@ if canvas then
 	local lit, ice, gold = 0, 0, 0
 	for _, f in canvas.Boughs:GetChildren() do
 		if f.Visible and not string.match(f.Name, '^Spark') then
-			if f.ImageColor3 == Color3.fromRGB(255, 206, 70) then gold += 1 elseif f.ImageRectOffset.Y >= 384 then ice += 1 else lit += 1 end
+			local row = f.ImageRectOffset.Y -- tools/art/tree_nodes.py ROWS
+			if row == 768 then gold += 1 elseif row == 640 then ice += 1 else lit += 1 end
 		end
 	end
-	table.insert(out, 'heart ' .. canvas.Hub.Total.Text .. ', boughs ' .. lit .. ' pieces lit, ' .. gold .. ' gold, ' .. ice .. ' frosted')
+	table.insert(out, 'heart ' .. canvas.Hub.Total.Text .. ', boughs ' .. lit .. ' pieces lit, ' .. gold .. ' gold, ' .. ice .. ' locked')
 	table.insert(out, 'wings ' .. tostring(tree:GetAttribute('Wings')))
 	table.insert(out, 'layout ' .. tostring(tree:GetAttribute('Layout')))
 	table.insert(out, string.format('view %s, panel drawn %dx%d px', tostring(tree:GetAttribute('View')), math.floor(s.X), math.floor(s.Y)))
@@ -199,6 +211,20 @@ return 'TOASTS ' .. n"""
 FRAMES = """local t, worst, n = 0, 0, 0
 while n < 150 do local dt = game:GetService('RunService').RenderStepped:Wait() t += dt worst = math.max(worst, dt) n += 1 end
 return string.format('%d frames, %.1f fps mean, %.1f fps worst', n, n / t, 1 / worst)"""
+OPENING = LP + """local out = {}
+for i = 1, 6 do
+	p:SetAttribute('QAOpenScreen', '') task.wait(1.2)
+	local t0, worst, slow, n, long = os.clock(), 0, 0, 0, {}
+	p:SetAttribute('QAOpenScreen', 'SkyTree')
+	while os.clock() - t0 < 1.5 do
+		local dt = game:GetService('RunService').RenderStepped:Wait() * 1000
+		worst, n = math.max(worst, dt), n + 1
+		if dt > 25 then slow += dt table.insert(long, string.format('%d@%.2f', dt, os.clock() - t0)) end
+	end
+	table.insert(out, string.format('%d/%d/%d (%s)', worst, slow, n, table.concat(long, ' ')))
+end
+p:SetAttribute('QAOpenScreen', '')
+return 'worst ms / ms in frames over 25 / frames: ' .. table.concat(out, '  ')"""
 FILMLOG = LP + "return tostring(p:GetAttribute('FilmLog'))"
 OFFER_GONE = LP + """local function up()
 	for _, d in p.PlayerGui:GetDescendants() do
@@ -365,7 +391,7 @@ local t = {}
 for _, n in { 'TipName', 'TipCost', 'TipValue' } do local l = tip and tip:FindFirstChild(n) if l then table.insert(t, l.Text) end end
 local lit = 0
 for _, f in tree.Canvas.Boughs:GetChildren() do
-	if f.Visible and f.ImageColor3 == Color3.fromRGB(255, 206, 70) then lit += 1 end
+	if f.Visible and f.ImageRectOffset.Y == 768 then lit += 1 end
 end
 return string.format('HOVER tip %%s [%%s] | lifted %%s | %%d pieces of bough lit gold', tostring(tip and tip.Visible), table.concat(t, ' / '),
 	tostring(node and node.Body.Position.Y.Scale < 0.5), lit)"""
@@ -566,6 +592,20 @@ def bench(rep, key):
     say(rep, key, f"{tree_attr('Bench')} | the letters: {now[1] - was[1]:.0f} layouts, {now[0] - was[0]:.0f} ms")
 
 
+MONEY = LP + """local g = p.PlayerGui.Screens
+local pill, text = g:FindFirstChild('SkyTreeMoney', true), g:FindFirstChild('SkyTreeCash', true).Amount
+local words = text:GetAttribute('Words')
+return string.format('%s: pill %d px of a bar of %d, its words %d', text.Text, pill.AbsoluteSize.X, pill.Parent.AbsoluteSize.X, if words then text.AbsoluteSize.X * words.X else text.TextBounds.X)"""
+
+
+def pill(rep, dev):
+    for n in (5, 1_234, 954_200_000):
+        cash(n)
+        time.sleep(0.8)
+        shot(f"money_{n}_{dev}")
+        say(rep, f"money {n} {dev}", last(MONEY))
+
+
 def pc(rep):
     ui_sweep.set_device("hd_1080", 0, 0, "Client")
     print("offer", last(OFFER_GONE), flush=True)  # OfferCard's "NEW WINGS!" closes itself in 7.5 s
@@ -588,6 +628,12 @@ def pc(rep):
     shot("tree_pc")
     say(rep, "tree pc", last(STATE) + " | " + last(FITALL))
     checks(rep, "pc_open")
+    cash(12)
+    time.sleep(0.8)
+    shot("poor_pc")
+    say(rep, "poor pc", last(STATE))
+    pill(rep, "pc")
+    cash(SAVE["Stardust"])
 
     # hover (the real mouse): the node under it lifts, the small card shows, the way from the heart lights up
     last(MOUSE)  # hooks the client's mouse events
@@ -643,8 +689,10 @@ def looks(rep, first, last_):
     print("offer", last(OFFER_GONE), flush=True)
     tree_open("hd_1080", 4.0)
     for n in range(first, last_ + 1, 7):
-        got = upto(n) if n else "LEVELS 0"
+        got = upto(n)
         past = got != f"LEVELS {n}"  # the buy part went on past it: the wings as they stood at n
+        if past and not n:
+            continue
         if past:
             attr("QASkyTreeWings", str(n))
             time.sleep(0.6)
@@ -676,19 +724,186 @@ def buy(rep):
     press("Space", 1.7)  # the one-level upgrade's crown
     shot("crown_pc")
     say(rep, "crown pc", last(STATE))
-    upto(19)
-    node, press_ = button(f"IncomeHit{next_level('Income')}"), button("Buy")
-    before, start = last(TOASTS), last(STATE)
-    click = lambda b: {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + b[0]}
-    pause = lambda ms: {"action": "wait", "wait_time_ms": ms}
-    got = film("buy", lambda: mouse([pause(500), click(node), pause(900), click(press_), pause(2600), click(press_), pause(4400)])[-60:])
-    say(rep, "buy pc", f"real clicks on a node and twice on BUY: {got} | {start} -> {last(STATE)} | toasts {before} then {last(TOASTS)}")
+    upto(20)
+    last(MOUSE)
+    at = last(WHERE % ((f"IncomeNode{next_level('Income') + 1}",) * 2)).split()
+    mouse_to(float(at[1]), float(at[2]))
+    press_, before, start = button("Buy"), last(TOASTS), last(STATE)
+    pause = lambda ms: [{"action": "wait", "wait_time_ms": ms}]
+    got = film("buy", lambda: mouse([{"action": "moveTo", "x": AT[0], "y": AT[1]}] + pause(600) + click(2, 160) + pause(3600) + click(4, 260) + pause(2000)
+                                    + [{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + press_[0]}] + pause(2200))[-60:])
+    say(rep, "buy pc", f"real clicks, two on a level, four more on that spot, one on BUY: {got} | {start} -> {last(STATE)} | toasts {before} then {last(TOASTS)}")
     shot("tree_after_pc")
     attr("AutoTest", "")
     attr("QAOpenScreen", "")
     time.sleep(1.0)
     say(rep, "opening pc", film("open", lambda: (attr("QAOpenScreen", "SkyTree"), time.sleep(4.5))[1]))
     checks(rep, "pc_after")
+
+
+def opening(rep):
+    ui_sweep.set_device("hd_1080", 0, 0, "Client")
+    print("offer", last(OFFER_GONE), flush=True)
+    wake()
+    say(rep, "opening", last(OPENING))
+
+
+# every press the client sees and where, how long after a release the tree answers it (the first frame with a pop on it) and shows
+# a new level; and every BuyLevel that reaches the server
+HEAR = LP + """p:SetAttribute('QAPresses', '')
+if p:GetAttribute('QAHear') then return 'again' end
+p:SetAttribute('QAHear', true)
+local uis, rs = game:GetService('UserInputService'), game:GetService('RunService')
+local function note(...) p:SetAttribute('QAPresses', p:GetAttribute('QAPresses') .. string.format(...) .. '; ') end
+local function mine(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch end
+local first, busy = nil, false
+uis.InputBegan:Connect(function(i)
+	if mine(i) then
+		if p:GetAttribute('QAPresses') == '' then first = os.clock() end
+		note('%s %.0f,%.0f at %.2f', i.UserInputType.Name, i.Position.X, i.Position.Y, os.clock() - (first or 0))
+	end
+end)
+uis.InputEnded:Connect(function(i)
+	local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
+	if not mine(i) or busy or not tree then return end
+	busy = true
+	local t0, popped = os.clock(), false
+	local function levels()
+		local s = ''
+		for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do s ..= tree.Canvas['Head' .. k].Chip.Count.Text .. ' ' end
+		return s
+	end
+	local was = levels()
+	while os.clock() - t0 < 1 and tree.Parent do
+		if not popped then
+			for _, c in tree.Canvas:GetChildren() do
+				local s = c:FindFirstChild('PopScale')
+				if s and s.Scale < 0.97 then popped = true note('answered after %.0f ms', (os.clock() - t0) * 1000) break end
+			end
+		end
+		if levels() ~= was then note('a level after %.0f ms', (os.clock() - t0) * 1000) break end
+		rs.RenderStepped:Wait()
+	end
+	busy = false
+end)
+return 'hearing'"""
+COUNT = """for _, p in game:GetService('Players'):GetPlayers() do p:SetAttribute('QABuys', 0) end
+local r = game:GetService('ReplicatedStorage').Remotes.HubAction
+if not r:GetAttribute('QACount') then
+	r:SetAttribute('QACount', true)
+	r.OnServerEvent:Connect(function(p, action) if action == 'BuyLevel' then p:SetAttribute('QABuys', p:GetAttribute('QABuys') + 1) end end)
+end
+return 'counting'"""
+HEARD = LP + """local s = p.PlayerGui.Screens
+local c, out = s:FindFirstChild('Tree', true).Canvas, {}
+for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do
+	local t, max = c['Head' .. k].Chip.Count.Text, 0
+	while c:FindFirstChild(k .. 'Node' .. max + 1) do max += 1 end
+	table.insert(out, k .. '=' .. (string.match(t, '^(%d+)/') or max))
+end
+local buy = s:FindFirstChild('Buy', true)
+return table.concat(out, ' ') .. ' | ' .. (p:GetAttribute('QABuys') or 0) .. ' | card ' .. s:FindFirstChild('LadderName', true).Text .. ', ' .. buy:FindFirstChild('Label', true).Text .. ' | ' .. p:GetAttribute('QAPresses')"""
+# a piece of the tree in GUI px, and whether it lies in the view
+WHERE = LP + """local t = p.PlayerGui.Screens:FindFirstChild('Tree', true)
+local n = t.Canvas:FindFirstChild('%s') or p.PlayerGui.Screens:FindFirstChild('%s', true)
+local c, a, s = n.AbsolutePosition + n.AbsoluteSize / 2, t.AbsolutePosition, t.AbsoluteSize
+return string.format('WHERE %%.1f %%.1f %%s', c.X, c.Y, tostring(n:IsDescendantOf(t) == false or (c.X > a.X + 6 and c.Y > a.Y + 6 and c.X < a.X + s.X - 6 and c.Y < a.Y + s.Y - 6)))"""
+
+
+def heard():
+    a = (last(HEARD) + " ").split(" | ", 3)  # (no press yet: the line ends in its bar)
+    return dict((k, int(v)) for k, v in (e.split("=") for e in a[0].split())), int(a[1]), a[2], a[3]
+
+
+def real(rep, label, target, acts, key, want):
+    """Real mouse actions on a piece of the tree (its middle is put before them): the BuyLevel calls they made, and the levels"""
+    studio.run(COUNT, "Server")
+    last(HEAR)
+    was = heard()[0]
+    at = last(WHERE % (target, target)).split()
+    gx, gy = float(at[1]), float(at[2])
+    if last(LP + "return tostring(game:GetService('UserInputService').TouchEnabled)").endswith("true"):
+        x, y = gx + OFFSET[0], gy + OFFSET[1]
+    else:
+        mouse_to(gx, gy)
+        x, y = AT
+    mouse([{"action": "moveTo", "x": x, "y": y}, {"action": "wait", "wait_time_ms": 200}] + [{**a, **({"x": x + a["x"], "y": y + a["y"]} if "x" in a else {})} for a in acts])
+    time.sleep(1.6)  # the clicks are over (SkyTreeScreen's ON), and the last buy is answered
+    now, calls, card, presses = heard()
+    more = {k: now[k] - was[k] for k in now if now[k] != was[k]}
+    good = calls == want and more == ({key: want} if want else {})
+    say(rep, label, f"{'PASS' if good else 'FAIL'} {calls} BuyLevel (wanted {want}), levels {more or 'as before'} | {target}{'' if at[3] == 'true' else ' OUT OF VIEW'} | {card} | {presses}")
+    return good
+
+
+def click(n, gap=0):
+    return [a for i in range(n) for a in ([{"action": "wait", "wait_time_ms": gap}] if i else []) + [{"action": "mouseButtonClick", "mouse_button": "left"}]]
+
+
+DOWN, UP = {"action": "mouseButtonDown", "mouse_button": "left"}, {"action": "mouseButtonUp", "mouse_button": "left"}
+SWIPE = [DOWN] + [{"action": "moveTo", "x": 12 * k, "y": 3 * k} for k in range(1, 7)] + [UP]
+
+
+def clicks(rep, dev="pc"):
+    cash(9_000_000_000)
+    attr("AutoTest", "clip")  # no films: they are tools/tree_film.py's
+    if dev == "pc":
+        tree_open("hd_1080", 4.0)
+        last(MOUSE)
+        see = lambda key, lvl=0: None
+    else:
+        tree_open("samsung_galaxy_s25_ultra", 4.0)
+        last(HEAR)
+        sp = last(SPOT % (0.02, 0.05)).split()  # a tap on the bare tree says where the emulator's taps land
+        OFFSET[:] = [0, 0]
+        mouse([{"action": "moveTo", "x": float(sp[1]), "y": float(sp[2])}, {"action": "wait", "wait_time_ms": 200}] + click(1))
+        time.sleep(0.6)
+        m = re.search(r"[a-z1] (-?\d+),(-?\d+)", heard()[3])
+        OFFSET[:] = [float(sp[1]) - int(m.group(1)), float(sp[2]) - int(m.group(2))]
+
+        def see(key, lvl=0):  # a level (0: the next one) in the middle and picked, the card away again
+            attr("QASkyTreeFocus", f"{key}:{lvl or next_level(key)}")
+            time.sleep(0.8)
+            attr("QASkyTreeFocus", "")
+            attr("QASkyTreeTap", "8,8")
+            time.sleep(0.8)
+            attr("QASkyTreeTap", "")
+    nxt = lambda key, more=0: f"{key}Node{next_level(key) + more}"
+    say(rep, f"{dev} clicks", "Studio's mouse stands %d,%d px off the client's" % tuple(OFFSET))
+    see("Luck")
+    real(rep, f"{dev} one click on a locked level", nxt("Luck", 1), click(1), "Luck", 0)
+    see("Income")
+    real(rep, f"{dev} two clicks on a locked level", nxt("Income", 1), click(2, 120), "Income", 1)
+    other = "Bag" if dev == "pc" else "Luck"
+    see(other)
+    real(rep, f"{dev} one click on another upgrade", nxt(other, 1), click(1), other, 0)
+    real(rep, f"{dev} two clicks on the next level", nxt(other), click(2, 120), other, 1)
+    real(rep, f"{dev} one click on the next level, picked", nxt(other), click(1), other, 1)
+    real(rep, f"{dev} two clicks on the next level, picked", nxt(other), click(2, 120), other, 1)
+    see("Training")
+    n = 10 if dev == "pc" else 5
+    real(rep, f"{dev} {n} clicks in a row", nxt("Training", 1), click(n, 130), "Training", n - 1)
+    see("Luck")
+    real(rep, f"{dev} two slow clicks (0.8 s)", nxt("Luck"), click(2, 800), "Luck", 1)
+    real(rep, f"{dev} two clicks on the price", "PriceLuck", click(2, 120), "Luck", 1)
+    see("Income", 1)
+    real(rep, f"{dev} two clicks on the medallion", "HeadIncome", click(2, 120), "Income", 1)
+    real(rep, f"{dev} one click on BUY", "Buy", click(1), "Income", 1)
+    real(rep, f"{dev} two clicks on BUY", "Buy", click(2, 120), "Income", 1)
+    see("Income")
+    real(rep, f"{dev} a drag from the next level", nxt("Income"), SWIPE, "Income", 0)
+    see("Income")
+    real(rep, f"{dev} a click, then a drag", nxt("Income"), click(1) + [{"action": "wait", "wait_time_ms": 100}] + SWIPE, "Income", 1 if dev == "pc" else 0)
+    if dev == "pc":
+        real(rep, f"{dev} the wheel on the next level", nxt("Income"), [{"action": "scrollUp"}, {"action": "wait", "wait_time_ms": 100}, {"action": "scrollDown"}], "Income", 0)
+    cash(10)
+    see("Income")
+    real(rep, f"{dev} two clicks with no money", nxt("Income"), click(2, 120), "Income", 0)
+    cash(9_000_000_000)
+    if dev == "pc":
+        press("Space", 1.5)
+        real(rep, f"{dev} two clicks on a maxed upgrade", "SpaceNode1", click(2, 120), "Space", 0)
+    attr("AutoTest", "")
 
 
 def big(rep):
@@ -746,23 +961,43 @@ def phone(rep):
 
 
 def calm(rep):
+    last(REDUCED % "true")
     tree_open("hd_1080", 1.0)
     shot("calm_pc")
     say(rep, "calm pc", last(STATE))
-    cash(60_000)
+    cash(9_000_000_000)
+    n = int(upto(0).split()[-1])
+    upto(n - n % 7 + 6)  # the next one changes the look
     attr("AutoTest", "clip")
-    press("Income", 1.2)  # the seventh level
+    press("Training", 1.2)
     say(rep, "calm buy pc", last(STATE))
+    attr("AutoTest", "")
+    last(REDUCED % "false")
+
+
+RUN = {"pc": pc, "open": opening, "big": big, "clicks": clicks, "taps": lambda r: clicks(r, "phone"), "looks": lambda r: looks(r, 0, 14), "buy": buy, "phone": phone, "looks 2": lambda r: looks(r, 21, 49), "calm": calm}
+
+
+def captures(rep, parts):
+    """parts, in the Play that is on; one that breaks says why, and the others still have their turn. Returns the broken ones"""
+    broke = []
+    for p in parts:
+        t0 = time.time()
+        try:
+            RUN[p](rep)
+        except Exception:
+            traceback.print_exc()
+            broke.append(p)
+        print(f"-- {p} {time.time() - t0:.0f} s", flush=True)
+    return broke
 
 
 def main(want, wait):
     take_lock(wait)
     OUT.mkdir(parents=True, exist_ok=True)
-    old = OUT / "report.json"
-    rep = json.loads(old.read_text(encoding="utf-8")) if old.exists() and set(want) != set(PARTS) else {}  # a part keeps the others' lines
-    run = {"pc": pc, "big": big, "looks": lambda r: looks(r, 0, 14), "buy": buy, "phone": phone, "looks 2": lambda r: looks(r, 21, 49), "calm": calm}
-    sessions = ((SAVE, ("pc", "big"), "errors"), ({**SAVE, "Levels": {}}, ("looks", "buy", "phone", "looks 2"), "errors looks"),
-                ({**SAVE, "Levels": {"Training": 3, "Income": 2, "Luck": 1}, "Settings": {"ReducedMotion": True}}, ("calm",), "errors calm"))
+    rep = json.loads(REPORT.read_text(encoding="utf-8")) if REPORT.exists() and set(want) != set(PARTS) else {}  # a part keeps the others' lines
+    sessions = ((SAVE, ("open", "pc", "big", "clicks", "taps"), "errors"), ({**SAVE, "Levels": {}}, ("looks", "buy", "phone", "calm", "looks 2"), "errors looks"))
+    broke = []
     try:
         for save, parts, label in sessions:
             parts = [p for p in parts if p.split()[0] in want]
@@ -770,57 +1005,60 @@ def main(want, wait):
                 play(save)
                 try:
                     wake()
-                    for p in parts:
-                        t0 = time.time()
-                        run[p](rep)
-                        print(f"-- {p} {time.time() - t0:.0f} s", flush=True)
+                    broke += captures(rep, parts)
                 finally:
                     stop(rep, label)
     finally:
         LOCK.rmdir()
         rep["capture seconds"] = SHOT_SECS
-        old.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+        REPORT.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    if broke:
+        sys.exit("broke off: " + ", ".join(broke))
 
 
-CARDS = [
-    ("look_14", "v6-tree-pc", "v6 \u00b7 the Sky Tree on PC 16:9: a skill tree whose curved boughs grow out of the gold heart, lit as far as they are bought; behind it one pair of wings that every level makes bigger, brighter and closer to its next look"),
-    ("tree_phone", "v6-tree-phone", "v6 \u00b7 the Sky Tree on a 20:9 phone: the wings unfold, the boughs grow, then the view glides in to the next levels"),
-]
-LOOKS = "v6 \u00b7 the eight looks of the wings, one every seven levels (0, 7, 14 .. 49): fledgling, white feathers, prism, thunder, magma, crystal, galaxy, Olympian"
-CLIP = "v6 \u00b7 two buys on PC with real clicks: a normal one (the light runs down the bough into the heart, the wings beat and grow) and one that turns the wings into their next look"
+WINDOW = (0, 0.09, 1, 0.95)  # the window with its card, in shares of a PC picture
+BAR = (0.24, 0.1, 0.52, 0.19)  # its top bar from the title's end to the first zoom button
+CLICKS = (0.9, 1.1, 1.3, 1.4, 1.6, 1.8)  # moments of buy_raw.mp4 (s): the hand on the level, the two clicks, the light into the heart
 
 
 def canvas():
+    """the v9 boards: the last version (qa/tree/before) beside the same moment now"""
     from PIL import Image
     CANVAS.mkdir(parents=True, exist_ok=True)
+    before = ROOT / "qa" / "tree" / "before"
 
-    def card(name, title):
-        (CANVAS / name).with_suffix(".json").write_text(json.dumps(
-            {"kind": "capture", "path": f"qa/canvas/13-upgrade-hut/{name}", "title": title}), encoding="utf-8")
+    def board(name, title, width, *rows):
+        """rows of (picture, its part in shares), every row as wide as the board"""
+        lines, gap = [], 12
+        for row in rows:
+            cut = []
+            for f, (x0, y0, x1, y1) in row:
+                im = Image.open(f).convert("RGB")
+                cut.append(im.crop((round(x0 * im.width), round(y0 * im.height), round(x1 * im.width), round(y1 * im.height))))
+            h = (width - gap * (len(cut) - 1)) / sum(im.width / im.height for im in cut)
+            lines.append([im.resize((round(h * im.width / im.height), round(h)), Image.LANCZOS) for im in cut])
+        sheet = Image.new("RGB", (width, sum(r[0].height + gap for r in lines) - gap), (24, 14, 58))
+        y = 0
+        for r in lines:
+            x = 0
+            for im in r:
+                sheet.paste(im, (x, y))
+                x += im.width + gap
+            y += r[0].height + gap
+        sheet.save(CANVAS / f"{name}.jpg", quality=90)
+        (CANVAS / f"{name}.json").write_text(json.dumps({"kind": "capture", "path": f"qa/canvas/13-upgrade-hut/{name}.jpg", "title": title}), encoding="utf-8")
 
-    for src, stem, title in CARDS:
-        if (OUT / f"{src}.png").exists():
-            Image.open(OUT / f"{src}.png").convert("RGB").save(CANVAS / f"{stem}.jpg", quality=88)
-            card(f"{stem}.jpg", title)
-    shots = [OUT / f"look_{n:02d}.png" for n in range(0, 50, 7)]
-    if all(f.exists() for f in shots):
-        x0, y0, x1, y1 = map(float, json.loads((OUT / "report.json").read_text(encoding="utf-8"))["tree rect"].split())
-        y0 += 0.034 * (y1 - y0)  # (the window's title hangs over the view's top edge)
-        cells = []
-        for f in shots:
-            im = Image.open(f).convert("RGB")
-            im = im.crop((round(x0 * im.width), round(y0 * im.height), round(x1 * im.width), round(y1 * im.height)))
-            cells.append(im.resize((800, round(800 * im.height / im.width)), Image.LANCZOS))
-        w, h, gap = cells[0].width, cells[0].height, 10
-        sheet = Image.new("RGB", (4 * w + 3 * gap, 2 * h + gap), (24, 14, 58))
-        for i, im in enumerate(cells):
-            sheet.paste(im, ((i % 4) * (w + gap), (i // 4) * (h + gap)))
-        sheet.save(CANVAS / "v6-looks.jpg", quality=90)
-        card("v6-looks.jpg", LOOKS)
-    if (OUT / "buy_raw.mp4").exists():
-        subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(OUT / "buy_raw.mp4"), "-vf", "scale=1280:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                        "-crf", "21", "-preset", "slow", "-movflags", "+faststart", str(CANVAS / "v6-buy-pc.mp4")], check=True)
-        card("v6-buy-pc.mp4", CLIP)
+    board("v9-tree-pc", "v9 \u00b7 the Sky Tree on PC, before and now, both at 14 of 49 levels", 2400,
+          [(before / "look_14.png", WINDOW), (OUT / "look_14.png", WINDOW)])
+    whole = (0, 0, 1, 1)
+    board("v9-tree-phone", "v9 \u00b7 the Sky Tree on a 20:9 phone, before and now: as it opens, and with a level picked", 2400,
+          [(before / "tree_phone.png", whole), (OUT / "tree_phone.png", whole)], [(before / "node_phone.png", whole), (OUT / "node_phone.png", whole)])
+    board("v9-money-pill", "v9 \u00b7 the money pill, before and now with $5, $1.23K and $954M", 1600,
+          [(before / "look_14.png", BAR), (OUT / "money_5_pc.png", BAR)], [(OUT / "money_1234_pc.png", BAR), (OUT / "money_954200000_pc.png", BAR)])
+    for i, t in enumerate(CLICKS):
+        subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-ss", str(t), "-i", str(OUT / "buy_raw.mp4"), "-frames:v", "1", str(OUT / f"buy_{i}.png")], check=True)
+    f = [(OUT / f"buy_{i}.png", WINDOW) for i in range(len(CLICKS))]
+    board("v9-double-click-pc", "v9 \u00b7 two real clicks on a level buy one: " + ", ".join(f"{t - CLICKS[0]:.1f}" for t in CLICKS) + " s", 2400, f[:3], f[3:])
     print("canvas cards in", CANVAS)
 
 
