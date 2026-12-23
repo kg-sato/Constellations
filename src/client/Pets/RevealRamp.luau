@@ -48,9 +48,9 @@ local ACTS: { [number]: any } = {
 	{ Hit = { "flinch", "startleJump", "mouthCovered" }, After = { "leanIn", "leanCurious" } },
 	{ Hit = { "startleJump", "mouthCovered", "gasp" }, After = { "leanCurious", "leanIn" } }, -- (seen close: no hand before the face)
 	{ Hit = { "backAway", "mouthCovered", "handsOnHead" }, After = { "leanIn", "peekFingers" } },
-	{ Hit = { "shieldFace" }, After = { "peekFingers", "handsOnHead" }, Wings = "cover" },
+	{ Hit = { "shieldFace" }, After = { "peekFingers", "handsOnHead" } },
 	{ Hit = { "shieldFace", "handsOnHead" }, After = { "handsOnHead", "brace2" }, Wings = "open" },
-	{ Hit = { "shieldFace", "brace2" }, After = { "peekFingers", "handsOnHead" }, Wings = "cover" },
+	{ Hit = { "shieldFace", "brace2" }, After = { "peekFingers", "handsOnHead" } },
 }
 local FAST = { "flinch", "recoil", "startled" } -- no time for more between two quick ones
 -- the knocks are seen from his side: flung out lower, the near sleeve does not hide his face
@@ -169,7 +169,7 @@ function M.New(env: any, short: boolean): any
 		local a = ACTS[math.min(k, 6)]
 		act(at + 0.02, pick(if quick then FAST else a.Hit, k), 0.1, a.Wings)
 		if not quick then
-			act(at + 0.55, pick(a.After, k), 0.4, if a.Wings == "cover" then "fold" else nil) -- out from behind them again
+			act(at + 0.55, pick(a.After, k), 0.4, if a.Wings then "fold" else nil) -- and back again
 			if k <= 3 then
 				cue(at + 0.04, { Do = function()
 					env.Mark("shock")
@@ -318,7 +318,7 @@ function M.New(env: any, short: boolean): any
 	local len = 0.95 + 0.13 * math.min(n, 7)
 	r.shakeAt, r.hushAt = t, t + len
 	shot(t, { Mm = { 34, 62 }, Ease = "In", Hand = 0.55, Roll = { 0, -5 }, Cam = { V(-2.6, 1.3, 9.8), V(-0.8, 1.9, 7.6) }, Look = core })
-	act(t, "peekFingers", 0.35, "cover")
+	act(t, "peekFingers", 0.35)
 	cue(t, { Do = function()
 		env.Tremble(1)
 	end })

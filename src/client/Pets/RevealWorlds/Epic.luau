@@ -99,7 +99,7 @@ function World.Film(env: any, short: boolean)
 			return if (r.now or 0) < 1 then env.Cloud.Core() else V(12, 40, -86)
 		end, Do = function()
 			env.Plain.Rain(1)
-			env.Wings("cover")
+			env.Wings("fold")
 			env.AvatarAt(CFrame.lookAt(A, V(EYE.X, 0, EYE.Z)))
 			env.Tremble(0.7)
 		end, Light = { GLOOM, 1.2 }, Sfx = "WhooshLow" },

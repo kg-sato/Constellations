@@ -21,7 +21,7 @@
 -- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduced Motion).
 -- Day 10 wake-up (Pets/WakeReveal sets these every frame): Veil(alpha, color?, storm?) a full-screen cover, Lids(open) the eyelids
 -- (0 shut .. 1 gone), ShowOdds(pet, seconds, count?) / HideOdds(seconds) the rarity and "1 in N" fading in at the top (it counts up),
--- TapSkips(on) a tap anywhere also skips.
+-- TapSkips(on) a tap anywhere also skips. HoldSkip(on) neither, for as long as another button takes the taps.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -337,11 +337,12 @@ local function layout(mt)
 	el.SkipHint.Position = UDim2.fromScale(0.5, if mt.Touch then 0.42 else 0.5) -- a little up on a phone: its own home line is at the edge
 end
 
+local skipHeld = false -- a quick-press button is up (UI/QteUI): a tap is a press then, so the words would be wrong
 local function refreshSkip()
 	if not el.SkipHint then
 		return
 	end
-	local on = (skipWanted or tapSkips) and not inSummary
+	local on = (skipWanted or tapSkips) and not inSummary and not skipHeld
 	if on and not el.SkipHint.Visible then
 		local last = UserInputService:GetLastInputType()
 		el.SkipHint.Text = if last == Enum.UserInputType.Touch then "Tap anywhere to skip"
@@ -876,6 +877,11 @@ end
 
 function RevealUI.TapSkips(on)
 	tapSkips = on == true
+	refreshSkip()
+end
+
+function RevealUI.HoldSkip(on)
+	skipHeld = on == true
 	refreshSkip()
 end
 

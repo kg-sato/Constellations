@@ -158,7 +158,7 @@ function World.Film(env: any, short: boolean)
 			{ "eclipse", 0.6, Shake = { 0.6, 0.8 } },
 			{ "eclipse", 1, Sky = "Crimson" }, -- a quarter of a second ahead: it must be there under the flash
 			{ "eclipse", 1.25, Sfx = "HitBraam", Shake = { 3, 1.2 }, Act = { "flinch", 0.15 }, Do = function()
-				env.Wings("cover")
+				env.Wings("fold")
 				env.Tremble(0.6)
 			end },
 			{ "eclipse", 1.25, Loose = true, Sfx = "HitBoom", Flash = { BLOOD, 0.5 }, Do = function()
@@ -222,7 +222,7 @@ function World.Film(env: any, short: boolean)
 				env.PetAir(true)
 				env.PetBlack(true, GOLD) -- it dives as the black thing it was: red light would paint a blue pet green
 				env.PetPose("lean", 1)
-				env.Wings("cover")
+				env.Wings("fold")
 			end, Act = { "shieldFace", 0.15 }, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
 			end, Sfx = "WhooshBy" },

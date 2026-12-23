@@ -41,7 +41,6 @@
 --   set:Grow(u, along, color)         every frame: u = how far out (0 not there, 1 all of it, more = a surge), along = how far
 --                                     it has run sideways, in strips; the two bars run against each other
 --   Kit.Ride(w, { { 0, 0.1 }, { 3, -0.5 } })   how far something has come that runs 0.1 a second from 0 and -0.5 from 3
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -344,9 +343,7 @@ function Kit.Preload(env: any, skies: { string }?, pictures: { string }?)
 			table.insert(list, Art.Picture[name])
 		end
 	end
-	pcall(function()
-		ContentProvider:PreloadAsync(list)
-	end)
+	FXKit.load(list)
 end
 
 -- a colour over the whole picture that this kit moves by hand (the film's own grades stay the film's)

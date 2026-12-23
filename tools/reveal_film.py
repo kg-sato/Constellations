@@ -1,11 +1,11 @@
 """Films the pet reveals (src/client/Pets/RevealFilm.luau) in Play through their Studio-only seam and cuts each into a sheet
 with every shot at its first, middle and last tenth (docs/FILM_PLAN.md section 5). Starts and stops Play.
-    python tools/reveal_film.py <tag> <case ...> [dev=pc_16x9] [out=<folder>] [film=0] [calm=1] [fast=1] [skip=<seconds>] [hold=1] [half=1] [count=1] [probe=<file.luau>]
+    python tools/reveal_film.py <tag> <case ...> [dev=pc_16x9] [out=<folder>] [film=0] [calm=1] [fast=1] [skip=<seconds>] [hold=1] [half=1] [count=1] [wing=1] [probe=<file.luau>]
 case = Rarity[:short][:Size][:SpeciesId][:n-3][:exit-dig][:end-hug][:zone-7], e.g. Common Common:short Mythic:Huge Legendary:short:CosmicLion
 n, exit, end, zone = which version of the film (RevealWorlds/Takes): its number, the way out, the ending, the section.
 A case can bring its own :fast, :calm, :count and :skip-9, so that one Play does for all of them.
 count=1 also writes <case>_count.jpg: the odds as they climb, and says whether every number seen was whole, with commas, and higher than the last.
-film=0 plays without filming (marks, lengths, errors, frame times only). skip = a real click that many seconds in. calm = Reduced Motion. fast = the player's faster films (also halves an error sweep).
+film=0 plays without filming (marks, lengths, errors, frame times only). skip = a real click that many seconds in. calm = Reduced Motion. fast = the player's faster films (also halves an error sweep). wing = the tier he wears.
 probe = Luau run on every frame of the film (p = the player, played = its second, shot = its shot, notes = lines to print, mem = yours to keep things in).
 A film over 23 s is played twice and joined (video_capture stops at 30 s); half=1 films only its first 23 s. What the light, the camera and the sky are before and after each
 film is printed as left / LEFT CHANGED.
@@ -362,7 +362,8 @@ def main():
     if FILM:
         studio_win.run("big")
     print("device", ui_sweep.set_device(dev, w, h, "Edit").strip()[-14:])
-    seed(json.dumps({"Landings": 5, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}))  # a save past the first flight, or the game's own opening film takes the camera
+    seed(json.dumps({"Landings": 5, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}
+                    | ({k: int(opts["wing"]) for k in ("WingTier", "EquippedWingTier")} if "wing" in opts else {})))  # a save past the first flight, or the game's own opening film takes the camera
     print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
     report = {"tag": TAG, "dev": DEV, "cases": {}}
     try:

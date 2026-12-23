@@ -181,7 +181,7 @@ function World.Film(env: any, short: boolean)
 			{ "stop", 0, Sfx = "HitThunder1", Shake = { 1.6, 1.4 }, Act = { "brace2", 0.25 }, Do = function()
 				env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, 0.35)))
 				env.Plain.Rain(1, 1)
-				env.Wings("cover")
+				env.Wings("fold")
 			end },
 			{ "stop", 0.3, Loose = true, Flash = { RGB(210, 232, 255), 0.5 } },
 			{ "stop", 0.95, Loose = true, Flash = { RGB(210, 232, 255), 0.6 }, Sfx = "HitThunder2", Shake = { 2.2, 0.55 } },
@@ -200,7 +200,7 @@ function World.Film(env: any, short: boolean)
 			-- all that is left to hear is his own heart
 			{ "walk", 0.3, Sfx = "Heartbeat", Opts = { Volume = 0.34, Speed = 0.7 } },
 			{ "walk", 1.5, Sfx = "Heartbeat", Opts = { Volume = 0.4, Speed = 0.7 } },
-			{ "walk", 1.7, Act = { "peek", 0.8 }, Do = function() -- he comes out from behind his wings while the lens walks round him
+			{ "walk", 1.7, Act = { "peek", 0.8 }, Do = function() -- he looks out over his arms while the lens walks round him
 				env.Wings("fold")
 			end, Gaze = function()
 				return r.dropAt

@@ -60,7 +60,7 @@
 --                          a pose blended to in `seconds`; add = angles on top
 --     Mark(kind, at?)      marks of blocks round the head or at a world point: "shock", "sweat", "hearts", "stars"
 --     Gaze(point | fn | nil)      the head and the chest follow a set point (or a function that returns one)
---     Wings("fold" | "open" | "beat" | "cover", now?)   on its back, spread wide, beating, wrapped round it; now = there at
+--     Wings("fold" | "open" | "beat", now?)   on its back, spread wide, beating; now = there at
 --                          once. Before a cut to the face call it and Act(pose, 0) 0.04 s early: joints move after the picture is
 --                          drawn, so a wing still on its way would fill the new shot's first frames
 --   the cloud: Cloud.Core() its middle   .Show(color?, bright) .Shape(k) .Knock(dent, shake) .Leak(n, reach, alpha) .Bolts()

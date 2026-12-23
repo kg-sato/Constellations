@@ -9,7 +9,7 @@
 --   D.Mark(kind, at?)        little marks of blocks, as a cartoon draws them: "shock" lines, "sweat", "hearts", "stars"; round the
 --                            head, or where the function `at` says (a world point)
 --   D.Gaze(point | fn | nil)      the head and the chest follow a set point
---   D.Wings("fold" | "open" | "beat" | "cover", now?)   now = there at once, for a cut
+--   D.Wings("fold" | "open" | "beat", now?)   now = there at once, for a cut
 --   D.Tremble(k)             0..1: the whole body shakes (a held breath, a storm to lean into)
 --   D.Face(name)             "calm" | "awe" | "laugh" | "wince" on a head that has FaceControls (nothing on a painted face)
 --   D.Step(dt)  before the camera: the place;   D.Pose(dt)  in PreSimulation: the joints
@@ -63,12 +63,12 @@ local ACTS: { [string]: any } = {
 }
 M.ACTS = ACTS
 
--- the wings' two segments in degrees: inner flap, inner sweep, outer flap, outer sweep (flap + = tip up, sweep + = back)
-local WINGS: { [string]: { number } } = {
-	fold = { -8, 58, 6, 24 },
-	open = { 26, -10, 10, -4 },
-	cover = { -14, -74, -4, -52 },
-	beat = { 6, 8, 0, 6 },
+-- how far its wings may go before the left and the right one pass through each other, by wing tier, in degrees: the arm back when
+-- folded, up when open, up and down in a beat. tools/wing_reach.py prints this table from the wing files. (Wrapped round him, as they
+-- were until 2026-12-23, the wide new ones stood in the cloud and before the lens.)
+local REACH = {
+	{ 26, 26, 30, -16 }, { 34, 26, 30, -24 }, { 36, 26, 28, -24 }, { 26, 26, 32, -24 }, { 48, 26, 26, -20 }, { 36, 26, 22, -26 },
+	{ 54, 26, 28, -32 }, { 40, 26, 24, -20 }, { 40, 26, 24, -28 }, { 42, 20, 16, -32 }, { 40, 22, 18, -32 }, { 52, 26, 24, -32 },
 }
 local LAG = { Top = 0, Mid = 0.07, Bottom = 0.14 }
 
@@ -245,6 +245,14 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 			end
 		end
 	end
+	local reach = REACH[tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1] or REACH[1]
+	-- the wings' two segments in degrees: inner flap, inner sweep, outer flap, outer sweep (flap + = tip up, sweep + = back)
+	local poses: { [string]: { number } } = {
+		fold = { -8, reach[1], 6, 24 },
+		open = { reach[2], -10, 10, -4 },
+		beat = { (reach[3] + reach[4]) / 2, 8, 0, 6 },
+	}
+	local swing = (reach[3] - reach[4]) / 2
 	local mode, beatT, snap = "fold", 0, false
 	function D.Wings(m: string, now: boolean?)
 		snap = snap or now == true
@@ -364,14 +372,14 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 
 		if #joints > 0 then
 			beatT += dt
-			local w = WINGS[mode] or WINGS.fold
-			local k = if snap then 1 else 1 - math.exp(-dt * (if mode == "open" then 13 elseif mode == "cover" then 11 else 7))
+			local w = poses[mode] or poses.fold
+			local k = if snap then 1 else 1 - math.exp(-dt * (if mode == "open" then 13 else 7))
 			snap = false
 			for _, j in joints do
 				local f, s = if j.outer then w[3] else w[1], if j.outer then w[4] else w[2]
 				if mode == "beat" and not calm then
 					local ph = (beatT * 1.35 - j.lag - (if j.outer then 0.13 else 0)) * 2 * math.pi
-					f += (if j.outer then 26 else 38) * math.cos(ph)
+					f += (if j.outer then 0.68 else 1) * swing * math.cos(ph)
 					s += 9 * math.sin(ph)
 				elseif not calm then
 					f += 2.2 * math.sin(clock * 2.1 - j.lag * 6) + tremble * 7 * math.sin(clock * 29 - j.lag * 20)
