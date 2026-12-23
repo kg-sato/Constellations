@@ -48,14 +48,17 @@ end
 local HERO = { Cam = { LANDED + V(1.5, 2.6, 12.5), LANDED + V(4.4, 3.2, 17.5) }, Look = { LANDED + V(1.5, 4.9, 0), LANDED + V(4.4, 5.8, 0) }, Mm = { 36, 24 } }
 
 -- key times, scene seconds. blows = the hammer meets the anvil
-local WHOLE = { land = 3.3, burst = 3.75, hand = 4.15, blows = { 6.25, 7.15, 8.05 }, rise = 8.75, slam = 10.15, open = 10.6, snap = 10.96, climb = 11.05, over = 12.12, top = 13.5, touch = 14.4,
-	left = 15.05, right = 16.25, power = 17.45, hero = 18.7, Length = 20.9 }
-local SHORT = { land = -9, burst = -9, hand = -9, blows = { -9, -8, 1.15 }, rise = 1.75, slam = 2.75, open = 3.12, snap = 3.5, top = 3.55, touch = 4.05, hero = 4.6, Length = 7.4 }
+-- 2026-12-23, the owner: "Make forge / wing upgrade scene a little shorter." 26.5 s became 21.2, the short cut 9.7 became 7.7. The time
+-- came out of the holds: one shot flies in, one raises the arm and strikes, the second blow and the giant's face are quick looks.
+-- What moves still moves as fast as it did, and the wings open as slowly
+local WHOLE = { near = 1.85, land = 2.2, burst = 2.6, hand = 2.9, blows = { 4.66, 5.41, 6.2 }, rise = 6.9, slam = 8.24, open = 8.69, snap = 9.05, climb = 9.14, over = 10.14, top = 10.77, touch = 11.65,
+	left = 12.07, right = 13.17, power = 14.27, hero = 15.44, Length = 17.34 }
+local SHORT = { land = -9, burst = -9, hand = -9, blows = { -9, -8, 0.78 }, rise = 1.3, slam = 2.28, open = 2.65, snap = 3.03, top = 3.08, touch = 3.58, hero = 4.1, Length = 5.92 }
 
-local PACE, PACE_SHORT = { 1.15, 1.2, 1.2, 1.2, 1.2, 1.73, 1.2, 1.3, 1.6, 1.2, 1.25, 1.1, 1.1, 1.25, 1.25, 1.25, 1 }, { 1.2, 1.65, 1.7, 1.1, 1.2, 1 }
+local PACE, PACE_SHORT = { 1.08, 1.19, 1.04, 1.13, 1.19, 1.22, 1.63, 1.2, 1.25, 1.07, 1.08, 1.18, 1.18, 1.22, 1 }, { 1.12, 1.69, 1.2, 1.1, 1.2, 1 }
 
 -- the flights (set space): in from the clouds past the south giant, round the east giant under his wing and over his face, down
-local IN = { V(372, 190, 640), V(322, 158, 548), V(240, 140, 400), V(172, 118, 300), V(108, 84, 200), V(48, 44, 110), V(10, 18, 56), V(0, 3, 28) }
+local IN = { V(304, 154, 514), V(240, 140, 400), V(172, 118, 300), V(108, 84, 200), V(48, 44, 110), V(10, 18, 56), V(0, 3, 28) }
 local ROUND = { OPEN, V(85, 74, 14), V(166, 79, -12), V(219, 57, -51), V(260, 31, -111), V(230, 29, -170), V(165, 55, -167), V(145, 110, -177), V(117, 117, -137), V(106, 140, -92), V(138, 168, -52), V(184, 204, -66), V(206, 236, -124) }
 local DOWN = { V(206, 236, -124), V(150, 246, -76), V(74, 168, -14), V(24, 88, 0), V(5, 40, -4), LANDED + V(0, 3, 0) }
 local DOWN_SHORT = { OPEN, V(10, 92, 4), V(7, 58, -2), LANDED + V(0, 3, 0) }
@@ -213,7 +216,7 @@ local function armKeys(K)
 		table.insert(keys, { t, y, z, pitch, cock, ease })
 	end
 	key(K.hand, -300, -128, 84, 0)
-	key(K.hand + 0.95, -34, -140, 78, 4, "out")
+	key(K.hand + 0.85, -34, -140, 78, 4, "out")
 	for i, t in b do
 		local high = if i == 2 then 0.72 else 1
 		key(t - 0.24, 157 - 32 * high, -180 - 62 * high, -50 + 74 * high, 40 - 50 * high)
@@ -291,9 +294,9 @@ local function giantWings(w, T)
 	end
 end
 
--- how far round the giant he is: slowly past the lens, fast behind the stone
+-- how far round the giant he is: with the lens under his wing, then, seen from the altar, out from behind the stone and past his face
 local function roundU(K, T)
-	return span(T, K.climb, K.top) ^ 1.25
+	return if T < K.over then 0.355 * span(T, K.climb, K.over) ^ 1.25 else 0.66 + 0.34 * span(T, K.over, K.top)
 end
 
 local function body(w, T)
@@ -533,7 +536,7 @@ function Forge.Film(w)
 		me:Mode("flare")
 	end })
 
-	local slam = { Cam = { V(42, 3.5, 43), V(36, 3, 40) }, Look = function()
+	local slam = { At = K.slam - 0.43, Cam = { V(42, 3.5, 43), V(36, 3, 40) }, Look = function()
 		return world(V(0, 19, 18)):Lerp(at(), smooth(span(T(), K.slam - 0.08, K.slam + 0.25)))
 	end, Mm = { 21, 25 }, Hand = 0.5 }
 	local final = { Grade = { Tint = WHITE, Contrast = 0.08, Saturation = 0.12, In = 0.6 } }
@@ -541,27 +544,29 @@ function Forge.Film(w)
 		sound(0, "BedForge")
 		sound(0, "CueForge", { Land = K.snap })
 		shot({ At = 0, Cam = { V(118, 66, 116), V(92, 40, 66) }, Look = { V(0, 96, -90), V(0, 40, -22) }, Mm = 24, Hand = 0.2, Ease = "In", Grade = { Tint = Sets.Warm(WHITE:Lerp(w.Hot, 0.12)), Contrast = 0.14, Saturation = 0.08, In = 0.1 } })
-		shot({ At = 1.55, Cam = { V(12, 4, 58), V(8, 3.6, 52) }, Look = { V(0, 16, -14), V(0, 48, -14) }, Mm = 26, Hand = 0.25 })
-		slam.At = 2.3
+		shot({ At = d[3] + 0.37, Cam = { V(12, 4, 58), V(8, 3.6, 52) }, Look = { V(0, 16, -14), V(0, 48, -14) }, Mm = 26, Hand = 0.25 })
 		shot(slam)
 		shot({ At = K.open - 0.12, Cam = { V(0, 58, 50), V(0, 61, 36) }, Look = V(0, 67.5, 8), Mm = { 44, 50 }, Ease = "Linear" })
 		shot({ At = K.top, Cam = { LANDED + V(-9, 1.8, 17), LANDED + V(-6, 2.6, 16) }, Look = at, Mm = 24, Hand = 0.5 })
 		shot({ At = K.hero, Cam = HERO.Cam, Look = HERO.Look, Mm = HERO.Mm, Ease = "Out", Grade = final.Grade })
 	else
-		-- 1 to 4: he comes out of the clouds on his old wings, they burst, and the arm rises out of the lava
+		-- 1 to 3: he comes out of the clouds on his old wings, they burst, and the arm rises out of the lava and strikes
 		sound(0, "BedForge")
 		sound(0, "CueForge", { Land = d[1] })
 		sound(0.15, "WhooshBy")
-		sound(1.75, "WhooshFast")
-		shot({ At = 0, Cam = { V(350, 170, 604), V(316, 148, 552) }, Look = { V(20, 70, -60), V(0, 34, -40) }, Mm = { 23, 26 }, Hand = 0.15, Grade = { Tint = Color3.fromRGB(214, 222, 255), Contrast = 0.12, Saturation = -0.12, In = 0.1 } })
-		shot({ At = 1.75, Cam = function()
-			local u = 1 - (1 - math.clamp(T() / K.land, 0, 1)) ^ 1.18
-			return world(flyIn(math.max(u - 0.036, 0)) + V(3, 4.5, 0))
+		sound(0.4, "WhooshFast")
+		local function way(ahead) -- his way in, so much of it before or behind him
+			return flyIn(math.clamp(1 - (1 - math.clamp(T() / K.land, 0, 1)) ^ 1.18 + ahead, 0, 1))
+		end
+		local function rush() -- the whole forge in the picture while he shoots past the lens, then it goes after him
+			return if w.Calm then 0 else smooth(span(T(), 0.3, 1.2))
+		end
+		shot({ At = 0, Cam = function()
+			return world(V(282, 134, 478):Lerp(V(262, 124, 446), if w.Calm then 0.5 else T()):Lerp(way(-0.045) + V(3, 4.5, 0), rush()))
 		end, Look = function()
-			local u = 1 - (1 - math.clamp(T() / K.land, 0, 1)) ^ 1.18
-			return world(flyIn(math.min(u + 0.05, 1)))
-		end, Mm = 26, Hand = 0.4, Ease = "Linear" })
-		shot({ At = 2.95, Cam = { V(9.5, 2, 45), V(7, 2.4, 42) }, Look = function()
+			return world(V(14, 56, -52):Lerp(way(0.062), rush()))
+		end, Mm = { 23, 26 }, Hand = 0.3, Ease = "Linear", Grade = { Tint = Color3.fromRGB(214, 222, 255), Contrast = 0.12, Saturation = -0.12, In = 0.1 } })
+		shot({ At = K.near, Cam = { V(9.5, 2, 45), V(7, 2.4, 42) }, Look = function()
 			return at():Lerp(world(V(0, 12, 0)), smooth(span(T(), K.burst, K.burst + 0.6)))
 		end, Mm = 24, Hand = 0.35 })
 		sound(K.land - 0.16, "Hush", { For = 0.18, To = 0.3 })
@@ -583,7 +588,9 @@ function Forge.Film(w)
 		end })
 		sound(K.burst + 0.1, "SparkleRise")
 		sound(K.burst + 0.7, "MoltenPour", { Volume = 0.7 })
-		shot({ At = 4.45, Cam = { V(20, 8, 66), V(27, 13, 76) }, Look = { V(0, 22, -110), V(0, 44, -120) }, Mm = 22, Hand = 0.5, Roll = { 0, -3 }, Ease = "InOut", Grade = { Tint = Sets.Warm(WHITE:Lerp(w.Hot, 0.14)), Contrast = 0.16, Saturation = 0.06, In = 0.9 } })
+		shot({ At = K.hand + 0.27, Cam = { V(20, 8, 66), V(66, 28, 66) }, Look = if w.Calm then V(0, 50, -60) else function() -- the lens goes up with the arm and comes down with the hammer
+			return world(V(0, 22, -110):Lerp(V(0, 84, -80), smooth(span(T(), K.hand + 0.5, d[1] - 0.2))):Lerp(V(0, 30, -20), span(T(), d[1] - 0.24, d[1]) ^ 2))
+		end, Mm = { 22, 25 }, Hand = 0.45, Roll = { 0, -3 }, Ease = "InOut", Grade = { Tint = Sets.Warm(WHITE:Lerp(w.Hot, 0.14)), Contrast = 0.16, Saturation = 0.06, In = 0.9 } })
 		cue(K.hand + 0.28, { Sfx = "HitCrater", Shake = { 1.3, 0.9 }, Do = function()
 			local p = w.P(0, -78, -136)
 			FX.Chunks({ At = p, N = 46, R = 26, Dir = V(0, 1, 0.12), Spread = 0.75, Speed = 190, Size = { 3, 9 }, Life = 1.9, G = 120, Colors = { w.Hot, w.Hot:Lerp(WHITE, 0.4), SOOT }, Glow = true, Cool = SOOT })
@@ -593,26 +600,24 @@ function Forge.Film(w)
 		sound(K.hand + 0.28, "StoneRise")
 		sound(K.hand + 0.5, "ChainRattle")
 		sound(K.hand + 0.75, "RiserShort", { Land = d[1] - K.hand - 0.75 })
-		-- 5 to 7: three blows
-		shot({ At = 5.7, Cam = { V(104, 50, 70), V(86, 38, 54) }, Look = { V(0, 92, -56), V(0, 32, -16) }, Mm = 26, Hand = 0.25, Ease = "In" })
-		shot({ At = 6.8, Cam = { STAND + V(3.6, 1.7, -9.5), STAND + V(2.7, 1.5, -8.4) }, Look = function() -- from below: the third giant's wings behind his head
+		-- 4 and 5: the second blow on his face, the third from above
+		shot({ At = d[1] + 0.37, Cam = { STAND + V(3.6, 1.7, -9.5), STAND + V(2.7, 1.5, -8.4) }, Look = function() -- from below: the third giant's wings behind his head
 			return at() + V(0, 1.6, 0)
 		end, Mm = { 36, 40 }, Hand = 0.8, Soft = 0.35 })
-		shot({ At = 7.5, Cam = { V(10, 178, 50), V(-6, 142, 78) }, Look = { V(0, 40, -30), V(0, 16, -12) }, Mm = { 26, 30 }, Roll = { -10, 4 }, Hand = 0.25, Ease = "In" })
-		-- 8: a held breath; the finished wings wake and stand up over the anvil
+		shot({ At = d[2] + 0.33, Cam = { V(10, 178, 50), V(-6, 142, 78) }, Look = { V(0, 40, -30), V(0, 16, -12) }, Mm = { 26, 30 }, Roll = { -10, 4 }, Hand = 0.25, Ease = "In" })
+		-- 6: a held breath; the finished wings wake and stand up over the anvil
 		sound(d[3] + 0.55, "Hush", { For = 0.85, To = 0.05 })
-		shot({ At = 8.6, Cam = { V(16, 3, 55), V(10, 3.4, 50) }, Look = { V(0, 15, -14), V(0, 47, -14) }, Mm = { 26, 28 }, Hand = 0.2, Ease = "InOut", Grade = { Tint = Color3.fromRGB(226, 230, 255):Lerp(w.Color, 0.15), Contrast = 0.1, Saturation = 0.05, In = 0.5 } })
+		shot({ At = d[3] + 0.55, Cam = { V(16, 3, 55), V(10, 3.4, 50) }, Look = { V(0, 15, -14), V(0, 47, -14) }, Mm = { 26, 28 }, Hand = 0.2, Ease = "InOut", Grade = { Tint = Color3.fromRGB(226, 230, 255):Lerp(w.Color, 0.15), Contrast = 0.1, Saturation = 0.05, In = 0.5 } })
 		sound(K.rise + 0.1, "FeatherFlutter", { Over = true }) -- heard in the silence
 		sound(K.rise + 0.35, "ChoirSwell", { Volume = 0.5 })
 		cue(K.slam - 0.6, { Sfx = "WingFlapBig", Shake = { 0.5, 0.3 }, Do = function()
 			FX.Dust({ At = w.P(0, 1, -4), N = 18, R = 16, Out = 70, S0 = 5, S1 = 18, Life = 1.2, Color = w.Smoke, Alpha = 0.55 })
 		end })
 		sound(K.slam - 0.42, "WhooshBig", { Land = 0.42 })
-		-- 9 and 10: they dive onto his back and throw him up; open against the fire gate, slowly
-		slam.At = 9.7
+		-- 7 and 8: they dive onto his back and throw him up; open against the fire gate, slowly
 		shot(slam)
 		shot({ At = K.open - 0.14, Cam = { V(0, 58, 52), V(0, 61, 36) }, Look = V(0, 67.5, 8), Mm = { 44, 50 }, Ease = "Linear", Grade = { Tint = Sets.Warm(WHITE:Lerp(w.Hot, 0.1)), Contrast = 0.2, Saturation = 0.15, In = 0.15 } })
-		-- 11 and 12: once round the giant, under his wing, up past his face
+		-- 9 and 10: once round the giant, under his wing, up past his face
 		cue(K.climb, { Sfx = "WhooshBy", Do = function()
 			Sets.Look({ Light = { Brightness = 1.55 } }, 0.5)
 		end })
@@ -625,7 +630,7 @@ function Forge.Film(w)
 		end, Mm = 22, Roll = { 0, -14 }, Hand = 0.5, Ease = "Linear", Blend = 0.16, Grade = { Tint = WHITE, Contrast = 0.1, Saturation = 0.14, In = 0.4 } })
 		shot({ At = K.over, Cam = { V(26, 74, 6), V(20, 96, 18) }, Look = if w.Calm then at else { V(176, 118, -110), V(186, 176, -100) }, Mm = { 30, 26 }, Hand = 0.25 }) -- a still view (Reduced Motion) turns after him, he is out of it at once
 		sound(K.top - 0.2, "ClothRush")
-		-- 13: down from the giant's crest to the lens
+		-- 11: down from the giant's crest to the lens
 		shot({ At = K.top + 0.12, Cam = { LANDED + V(-10, 1.7, 18), LANDED + V(-7, 2.4, 15) }, Look = at, Mm = { 36, 24 }, Hand = 0.6 })
 		-- A to C: he looks at his new wings; a stat a look
 		shot({ At = K.left, Cam = { LANDED + V(10.5, 4.6, 14), LANDED + V(12.5, 5.2, 9) }, Look = { LANDED + V(2.6, 4.8, 0.4), LANDED + V(3.4, 5.4, 0.8) }, Mm = { 34, 38 }, Hand = 0.25, Soft = 0.3, Grade = final.Grade })
@@ -670,7 +675,7 @@ function Forge.Film(w)
 			FX.Chunks({ At = world(LANDED + V(0, 1, 6)), N = 18, R = 8, Dir = V(0, 0.5, 1), Spread = 0.7, Speed = 70, Size = { 0.4, 1.3 }, Life = 1.1, Colors = { w.Hot, SOOT, w.Color } })
 		end })
 		sound(K.power + 0.6, "LandingBoom", { Volume = 0.7 })
-		cue(K.power + 0.95, { Do = function()
+		cue(K.power + 0.9, { Do = function()
 			me:Mode("flare")
 			w.deck.column(0.06) -- on their way before the name comes
 		end })
@@ -684,13 +689,13 @@ function Forge.Film(w)
 	-- the giant's blows make him jump, lean in to see, jump again and duck behind his arms; he opens them to the wings that rise, and at the end he
 	-- pulls his fists in, or leaps for joy over a later pair (owner: "have more human expression")
 	local track = if w.Short then { { 0, "shieldFace" }, { K.blows[3] + 0.3, "stand", 0.3 }, { K.rise + 0.3, "openArms", 0.4 }, { K.slam - 0.14, "brace", 0.1 }, { K.open - 0.1, "forgeOpen", 0.3 }, { K.top + 0.02, "flight", 0.12 },
-		{ K.touch - 0.05, "filmLand", 0.07 }, { K.hero - 0.12, "stand", 0.2 }, { K.hero + 0.1, "jumpForJoy" }, { K.hero + 1.35, "heroHips", 0.4 } }
+		{ K.touch - 0.05, "filmLand", 0.07 }, { K.hero - 0.12, "stand", 0.2 }, { K.hero + 0.1, "jumpForJoy" }, { K.hero + 1.3, "heroHips", 0.35 } }
 		else { { 0, "flight", 0.01 }, { K.land - 0.2, "brace", 0.14 }, { K.land - 0.02, "crouch", 0.08 }, { K.land + 0.22, "stand", 0.25 }, { K.burst, "startleJump" }, { K.hand + 0.25, "handsOnHead" }, { K.hand + 1.15, "stand", 0.4 },
-			{ d[1] - 0.05, "startleJump" }, { d[2] - 0.7, "leanCurious" }, { d[2] - 0.03, "startleJump" }, { d[3] - 0.1, "shieldFace" }, { d[3] + 0.45, "leanCurious" }, { K.rise + 0.4, "openArms", 0.5 }, { K.slam - 0.3, "recoil", 0.14 }, { K.slam - 0.02, "belly", 0.06 },
+			{ d[1] - 0.05, "startleJump" }, { d[2] - 0.42, "leanCurious" }, { d[2] - 0.03, "startleJump" }, { d[3] - 0.1, "shieldFace" }, { d[3] + 0.45, "leanCurious" }, { K.rise + 0.4, "openArms", 0.5 }, { K.slam - 0.3, "recoil", 0.14 }, { K.slam - 0.02, "belly", 0.06 },
 			{ K.open - 0.12, "forgeOpen", 0.3 }, { K.climb + 0.02, "flight", 0.14 }, { K.touch - 0.05, "filmLand", 0.07 }, { K.left - 0.15, "stand", 0.3 }, { K.left + 0.1, "lookLeftWing", 0.4 }, { K.right + 0.06, "touchWing", 0.34 },
-			{ K.power + 0.02, "lookOverShoulder", 0.4 }, { K.hero + 0.02, "stand", 0.18 }, { K.hero + 0.18, "fistPull" }, { K.hero + 1.5, "heroHips", 0.4 } }
+			{ K.power + 0.02, "lookOverShoulder", 0.4 }, { K.hero + 0.02, "stand", 0.18 }, { K.hero + 0.18, "fistPull" }, { K.hero + 1.2, "heroHips", 0.35 } }
 	return {
-		Length = K.Length, Settle = K.hero + 0.75, Track = track, Shots = shots, Cues = cues,
+		Length = K.Length, Settle = K.hero + 0.4, Track = track, Shots = shots, Cues = cues,
 		Slow = { { At = K.open, Speed = 0.17, For = if w.Short then 0.85 else 1.35, In = 0.08, Out = 0.12 } },
 		Look = { Sky = tier, Turn = 0, Haze = WHITE:Lerp(w.Hot, 0.2), Cloud = Color3.fromRGB(122, 134, 216):Lerp(w.Hot, 0.25), Light = { ClockTime = 16.9, Brightness = 2.3, ExposureCompensation = 0, FogEnd = 9000,
 			Ambient = Sets.Warm(Color3.fromRGB(86, 82, 112):Lerp(w.Hot, 0.18)), OutdoorAmbient = Sets.Warm(Color3.fromRGB(104, 102, 136):Lerp(w.Hot, 0.16)), AtmosphereDensity = 0.2, AtmosphereColor = WHITE:Lerp(w.Hot, 0.22),
@@ -707,9 +712,9 @@ end
 
 function Forge.Step(w, film, dt)
 	local T, K, S, me = film.T, w.K, w.Set, w.Me
-	w.Show(S.first, not w.Short and T < 2.95)
+	w.Show(S.first, not w.Short and T < K.near)
 	w.Show(S.sea, not w.Short and T >= K.climb and T < K.top + 0.12)
-	w.Show(S.rest, w.Short or T >= 2.95)
+	w.Show(S.rest, w.Short or T >= K.near)
 	-- the forge sleeps, wakes channel by channel as the arm comes, and flares with every hit
 	w.flash = math.max(0, w.flash - dt * 3.2)
 	for _, g in S.groups do
@@ -771,11 +776,11 @@ function Forge.Step(w, film, dt)
 		me:Bend(b, b)
 	elseif K.left and T >= K.left and T < K.right then
 		local t = T - K.left
-		local e = smooth(t / 0.35) * (1 - smooth((t - 0.95) / 0.25))
+		local e = smooth(t / 0.35) * (1 - smooth((t - 0.85) / 0.25))
 		me:Bend({ e * (18 + 9 * math.sin(math.pi * 2 * t / 1.1)), e * -24, e * (12 + 13 * math.sin(math.pi * 2 * (t - 0.12) / 1.1)), e * -18 }, nil)
 	elseif K.right and T >= K.right and T < K.power then
 		local t = T - K.right
-		local e = smooth(t / 0.2) * (1 - smooth((t - 1.0) / 0.2))
+		local e = smooth(t / 0.2) * (1 - smooth((t - 0.9) / 0.2))
 		me:Bend(nil, { e * 6, e * (28 * smooth(t / 0.45) - 53 * smooth((t - 0.45) / 0.35)), e * 4, e * (24 * smooth((t - 0.08) / 0.45) - 44 * smooth((t - 0.53) / 0.35)) })
 	else
 		me:Bend(nil, nil)

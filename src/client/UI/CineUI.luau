@@ -594,7 +594,7 @@ end
 
 local function tileCard(parent, t, i, n, z)
 	local few = n <= 3
-	local w = math.min(if few then 0.29 else 0.25, 0.9 / n)
+	local w = if few then 0.29 else 0.8 / n -- five stay inside the picture, their icons too
 	local x = 0.5 + (i - (n + 1) / 2) * (w + 0.025)
 	local color = t.Color or GOLD[2]
 	local card = UITheme.frame(parent, { Name = "Tile" .. i, Color = color, ZIndex = z })
@@ -692,9 +692,52 @@ function CineUI.Won(tiles, step)
 	end
 end
 
+-- 2026-12-23, the owner: "The gifts should open a little faster for the small ones but they should have a smoother animation."
+-- One movement on one clock instead of a dozen moves with a stop after each: the box falls in, rattles three times while light
+-- leaks out, gathers itself and jumps. The jump throws its lid and its bow off in arcs, and the rewards rise out of it to their
+-- places. Each way is a row of { second, value, speed } joined so that neither place nor speed ever jumps
+-- (python tools/cine_clip.py <tag> real_pop trace measures it).
+local FOOT = { { 0, -0.77, 2.7 }, { 0.23, 0, 3.7 }, { 0.275, 0.03, 0 }, { 0.38, 0, 0 }, { 0.65, 0, 0 }, { 0.75, 0.022, 0 }, { 0.82, -0.035, -1.5 }, { 0.925, -0.1, 0 }, { 1.06, -0.01, 0.7 }, { 1.12, 0.01, 0 }, { 1.24, 0, 0 } } -- below the line it stands on, in screen heights
+local STRETCH = { { 0, 1.14, 0 }, { 0.17, 1.14, 0 }, { 0.28, 0.68, 0 }, { 0.395, 1.08, 0 }, { 0.455, 0.97, 0 }, { 0.515, 1.12, 0 }, { 0.58, 0.99, 0 }, { 0.64, 1.16, 0 }, { 0.75, 0.66, 0 }, { 0.845, 1.24, 0 }, { 0.975, 0.96, 0 }, { 1.1, 0.9, 0 }, { 1.23, 1, 0 } }
+local TURN = { { 0.27, 0, 0 }, { 0.395, 7, 0 }, { 0.515, -10, 0 }, { 0.64, 13, 0 }, { 0.775, -3, 0 }, { 0.9, 0, 0 } }
+local GAP = { { 0.32, 0, 0 }, { 0.395, 0.012, 0 }, { 0.455, 0.002, 0 }, { 0.515, 0.018, 0 }, { 0.58, 0.003, 0 }, { 0.64, 0.027, 0 }, { 0.725, 0, 0 } } -- under the lid while it rattles
+local BEAMS = { { 0.3, 0.3, 0 }, { 0.395, 0.43, 0 }, { 0.515, 0.56, 0 }, { 0.64, 0.69, 0 }, { 0.77, 0.62, 0 }, { 1.05, 0.85, 0 } } -- the rays' size, and how clear they are
+local CLEAR = { { 0.3, 1, 0 }, { 0.395, 0.87, 0 }, { 0.515, 0.8, 0 }, { 0.64, 0.73, 0 }, { 0.77, 0.78, 0 }, { 1.05, 0.82, 0 } }
+local LAND, TICKS, OFF = 0.24, { 0.33, 0.455, 0.58 }, 0.81 -- it lands, it rattles, the lid is off
+-- a reward from the moment it leaves the box: below its place, on its way to it, its size
+local OUT, STEP, HOME = 0.82, 0.085, 0.37 -- the first one leaves, the next one after it, each is home
+local RISE = { { 0, -0.12, -1.4 }, { 0.16, -0.21, 0 }, { 0.4, 0.012, 0 }, { 0.52, -0.005, 0 }, { 0.64, 0, 0 } }
+local ASIDE = { { 0, 0, 0.8 }, { 0.4, 1.02, 0 }, { 0.56, 1, 0 } }
+local GROW = { { 0, 0.12, 6 }, { 0.24, 1.08, 0 }, { 0.42, 0.98, 0 }, { 0.56, 1, 0 } }
+
+local function curve(keys, t)
+	if t <= keys[1][1] then
+		return keys[1][2]
+	end
+	for i = 2, #keys do
+		local a, b = keys[i - 1], keys[i]
+		if t < b[1] then
+			local d = b[1] - a[1]
+			local u = (t - a[1]) / d
+			return (1 + 2 * u) * (1 - u) ^ 2 * a[2] + u * (1 - u) ^ 2 * d * a[3] + u * u * (3 - 2 * u) * b[2] - u * u * (1 - u) * d * b[3]
+		end
+	end
+	return keys[#keys][2]
+end
+
+-- the open box and what flies off it. Size = its frame in screen heights, Foot = its foot under the frame's middle, in frames;
+-- Rect = the piece in its picture (x, y, w, h of Of), Way = how it flies: to the right, down (screen heights a second), its fall, its spin
+local BOXES = {
+	icon_gift = { Image = "rew_gift", Size = Vector2.new(0.234, 0.264), Foot = 0.5, Of = Vector2.new(454, 512), Pieces = {
+		{ Name = "Lid", Image = "rew_gift_top", Rect = { 0, 76, 454, 252 }, Way = { 0.62, -1.5, 4.4, 260 } },
+		{ Name = "Bow", Image = "rew_gift_bow", Rect = { 56, 0, 346, 248 }, Way = { -0.6, -1.05, 3.3, -230 } },
+	} },
+	icon_chest = { Image = "rew_chest_wood", Size = Vector2.new(0.26, 0.2526), Foot = 0.5, Of = Vector2.new(512, 497), Pieces = {
+		{ Name = "Lid", Image = "rew_lid_wood", Rect = { 0, 0, 512, 256 }, Way = { 0.62, -1.3, 4.4, 260 } },
+	} },
+}
+
 -- data: Title, Icon, Tiles = { { Icon, Text, Color, Count = a number the money tile counts up to } }; opts: Calm, Alive (fn -> bool).
--- The box drops in with its weight, strains three times while light leaks out, holds still, bursts, and throws the tiles to
--- their places one by one.
 function CineUI.Pop(data, opts)
 	if not wide then
 		return
@@ -725,7 +768,7 @@ function CineUI.Pop(data, opts)
 	root.Destroying:Connect(scene.Destroy)
 	local sky = scene.Frame
 	sky.GroupTransparency = 1
-	tween(sky, 0.25, { GroupTransparency = 0 }, nil, nil, 0.25) -- the window's own claim burst is seen first
+	tween(sky, 0.2, { GroupTransparency = 0 }, nil, nil, 0.14) -- the window's own claim burst is seen first
 	local tapped = false
 	dim.Activated:Connect(function()
 		tapped = true
@@ -733,170 +776,193 @@ function CineUI.Pop(data, opts)
 	local function alive()
 		return root.Parent ~= nil and (not opts.Alive or opts.Alive())
 	end
-	local function hold(s) -- false = tapped: go straight to the tiles
-		local t1 = os.clock() + s
-		while os.clock() < t1 do
-			if tapped or not alive() then
-				return false
-			end
-			task.wait()
-		end
-		return true
-	end
 	local spray = sprayer(root)
-	local MID, BOX = 0.55, 0.3 -- the box's middle and height; the title stands under the HUD's top row
+	local MID, GROUND = 0.55, 0.681 -- the box's middle, and the line it stands on; the title stands under the HUD's top row
 
 	local rays = UITheme.rays(root, { Alpha = 0, Size = 0.3, Position = UDim2.fromScale(0.5, MID), Spin = 9, ZIndex = 11, Color = color })
-	local box = UITheme.icon(root, data.Icon or "icon_gift", { Name = "Box", Size = UDim2.fromScale(BOX, BOX), Position = UDim2.fromScale(0.5, if calm then MID else -0.2), ZIndex = 12, Fallback = { Glyph = "🎁", Kind = "Pink" } })
-	if box then
-		box.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		box.AnchorPoint = CENTER
-		local square, img = box:FindFirstChildOfClass("UIAspectRatioConstraint"), box:FindFirstChild("Image")
-		if square and img then -- free to squash
-			square:Destroy()
-			img.ScaleType = Enum.ScaleType.Stretch
-		end
+	local icon = data.Icon or "icon_gift"
+	local box = BOXES[icon] or { Image = icon, Size = Vector2.new(0.3, 0.3), Foot = 0.4375, Pieces = {} } -- a calendar has no lid: it swells and bursts
+	local gone = if #box.Pieces > 0 then { { 0.98, 0, 0 }, { 1.18, 1, 0 } } else { { OFF, 0, 0 }, { OFF + 0.17, 1, 0 } } -- the box makes room for the first reward
+	-- where a piece of it is: its middle (screen heights, from the middle of the picture), the box's size then, its turn
+	local function seat(t, x, y, up)
+		local s = curve(STRETCH, t)
+		local w, h, a = box.Size.X * s ^ -0.6, box.Size.Y * s, math.rad(curve(TURN, t))
+		x, y = x * w, (y - box.Foot) * h - up
+		return x * math.cos(a) - y * math.sin(a), GROUND + curve(FOOT, t) + x * math.sin(a) + y * math.cos(a), w, h, math.deg(a)
 	end
-	-- squash and stretch keep the box's volume and its foot on one line
-	local function shape(w, h, t, style)
-		if box then
-			tween(box, t, { Size = UDim2.fromScale(w * BOX, h * BOX), Position = UDim2.fromScale(0.5, MID + (1 - h) * BOX / 2) }, style or Enum.EasingStyle.Quad)
+	local pieces = {}
+	for i, p in { { Name = "Box", Image = box.Image }, unpack(box.Pieces) } do
+		local im = Instance.new("ImageLabel")
+		im.Name, im.BackgroundTransparency, im.Image = p.Name, 1, UITheme.asset(p.Image) or ""
+		im.AnchorPoint, im.SizeConstraint, im.ZIndex = CENTER, Enum.SizeConstraint.RelativeYY, if i == 1 then 13 else 15 -- over the burst's light and clouds
+		local q = { im = im, way = p.Way, x = 0, y = 0, w = 1, h = 1, up = ({ 0, 1, 1.25 })[i] } -- the bow rattles higher than the lid
+		if p.Rect then -- round its own middle, or it would swing about the box's
+			local r, of = p.Rect, box.Of
+			im.ImageRectOffset, im.ImageRectSize = Vector2.new(r[1], r[2]), Vector2.new(r[3], r[4])
+			q.x, q.y, q.w, q.h = (r[1] + r[3] / 2) / of.X - 0.5, (r[2] + r[4] / 2) / of.Y - 0.5, r[3] / of.X, r[4] / of.Y
 		end
+		im.Parent = root
+		pieces[i] = q
 	end
-	local head = nil
-	local function name()
-		if not head then
-			head = words(root, "Head", data.Title or "GIFT!", UDim2.fromScale(0.5, 0.29), UDim2.fromScale(0.7, 0.13), GOLD, 13, 0.12) -- over the clouds of the burst
-			head:SetAttribute("SculptPaint", "gold")
-			UITheme.pop(head, if calm then 1 else 1.5, 0.25)
+	-- the tiles wait inside, at most 4 and "+N MORE": built before anything moves, so that none is late
+	local shown = math.min(#tiles, 4)
+	local all = shown + (if #tiles > 4 then 1 else 0)
+	local cards, homes = {}, {}
+	for i = 1, all do
+		local t = if i <= shown then tiles[i] else { Text = "+" .. (#tiles - 4) .. " MORE", Color = C.Charcoal, Icon = "icon_plus" }
+		local card = tileCard(root, t, i, all, 16)
+		local size = Instance.new("UIScale")
+		size.Name, size.Parent = "PopScale", card
+		cards[i] = card
+		homes[i] = { t = t, size = size, at = card.Position, lean = card.Rotation }
+	end
+
+	local function show(t)
+		local wideness = root.AbsoluteSize.X / math.max(root.AbsoluteSize.Y, 1)
+		for i, p in pieces do
+			local q = t - OFF
+			local thrown = p.way ~= nil and q > 0 and not calm
+			local x, y, w, h, turn = seat(if thrown then OFF else t, p.x, p.y, curve(GAP, t) * p.up)
+			if thrown then -- it leaves with the speed the jump gave it, and its own flight takes over from that
+				local x1, y1 = seat(OFF + 0.004, p.x, p.y, 0)
+				local from, back = 0.05 * (1 - math.exp(-q / 0.05)), math.exp(-q / 0.09)
+				x += p.way[1] * q + ((x1 - x) / 0.004 - p.way[1]) * from
+				y += p.way[2] * q + ((y1 - y) / 0.004 - p.way[2]) * from + p.way[3] * q * q / 2
+				w, h = box.Size.X + (w - box.Size.X) * back, box.Size.Y + (h - box.Size.Y) * back
+				turn += p.way[4] * (q - from)
+			elseif i == 1 then
+				local u = if calm then 0 else curve(gone, t)
+				p.im.ImageTransparency = u
+				if #pieces == 1 then
+					w, h = w * (1 + 0.45 * u), h * (1 + 0.45 * u)
+				end
+			end
+			p.im.Position, p.im.Rotation = UDim2.fromScale(0.5 + x / wideness, y), turn
+			p.im.Size = UDim2.fromScale(w * p.w, h * p.h)
+		end
+		for i, o in homes do
+			local q = t - OUT - STEP * (i - 1)
+			local aside, tilt = curve(ASIDE, q), (i - (all + 1) / 2) * 14
+			cards[i].Visible = q > 0
+			cards[i].ZIndex = if q < 0.16 then 14 else 16 -- it comes up from under the lid
+			cards[i].Position = UDim2.fromScale(0.5 + (o.at.X.Scale - 0.5) * aside, o.at.Y.Scale + curve(RISE, q))
+			cards[i].Rotation = tilt + (o.lean - tilt) * aside
+			o.size.Scale = curve(GROW, q)
+		end
+		if rays then
+			local k = curve(BEAMS, t)
+			rays.Size, rays.ImageTransparency = UDim2.fromScale(k, k), curve(CLEAR, t)
 		end
 	end
 
-	if calm then
-		name()
-	else
-		sfx("WhooshLow", { Volume = 0.5 })
-		if box then
-			tween(box, 0.28, { Position = UDim2.fromScale(0.5, MID) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local head = nil
+	local function name()
+		head = words(root, "Head", data.Title or "GIFT!", UDim2.fromScale(0.5, 0.29), UDim2.fromScale(0.7, 0.13), GOLD, 15, 0.12) -- over the clouds of the burst
+		head:SetAttribute("SculptPaint", "gold")
+		UITheme.pop(head, if calm then 1 else 1.5, 0.25)
+	end
+	local function home(i)
+		local o, card = homes[i], cards[i]
+		local t = o.t
+		sfx(LAND_SOUND[t.Icon or ""] or "PickupChime", { Volume = 0.5, Pitch = 0.95 + 0.07 * i })
+		if not calm then
+			sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
+			spray(o.at.X.Scale, o.at.Y.Scale - 0.05, t.Icon or "icon_star", 5, 1, 12)
 		end
-		local full = hold(0.28)
-		if full then
-			shape(1.3, 0.65, 0.07)
+		local text = card:FindFirstChild("Text")
+		if t.Count and text and not calm then -- the money counts up
+			local t0, total = os.clock(), t.Count
+			local conn
+			conn = RunService.RenderStepped:Connect(function()
+				local u = math.min((os.clock() - t0) / 0.6, 1)
+				if not card.Parent or u >= 1 then
+					conn:Disconnect()
+					text.Text = t.Text
+				else
+					text.Text = "+$" .. UITheme.fmtShort(math.floor(total * (1 - (1 - u) ^ 3)))
+				end
+			end)
+		end
+	end
+	-- what is heard and seen on the way: { second, what }
+	local beats = {
+		{ LAND, function(fast)
+			name()
 			sfx("BodyThud", { Volume = 0.8 })
 			sfx("HitSub", { Volume = 0.35 })
 			spray(0.5, MID + 0.12, tiles[1] and tiles[1].Icon or "icon_star", 4, 0.8, 11)
 			Impact.Hit(0.3, color)
-			name()
-			full = hold(0.07)
-		end
-		if full then
-			shape(0.85, 1.19, 0.1)
-			full = hold(0.1)
-		end
-		if full then
-			shape(1, 1, 0.14, Enum.EasingStyle.Back)
-			full = hold(0.16)
-		end
-		-- three strains, each harder, the light leaking out in the reward's colour
-		if full then
-			sfx("RiserShort", { Land = 0.86, Volume = 0.6 })
-		end
-		for i = 1, 3 do
-			if not full then
-				break
+			if not fast then
+				sfx("RiserShort", { Land = OFF - LAND, Volume = 0.6 })
 			end
-			local side = if i % 2 == 1 then 1 else -1
-			sfx("TimingTick", { Pitch = 0.8 + 0.2 * i, Volume = 0.4 + 0.1 * i })
-			if box then
-				tween(box, 0.07, { Rotation = side * (5 + 4 * i) })
-			end
-			shape(1 + 0.06 * i, 1.04 + 0.08 * i, 0.07)
+		end },
+	}
+	for i, at in TICKS do -- each rattle harder, the light leaking out in the reward's colour
+		table.insert(beats, { at, function(fast)
 			PopScene.Light(0.1 + 0.16 * i)
-			if rays then
-				tween(rays, 0.2, { ImageTransparency = 0.94 - 0.07 * i, Size = UDim2.fromScale(0.3 + 0.13 * i, 0.3 + 0.13 * i) })
+			if not fast then
+				sfx("TimingTick", { Pitch = 0.8 + 0.2 * i, Volume = 0.4 + 0.1 * i })
 			end
-			full = hold(0.13)
-			if full and box then
-				tween(box, 0.1, { Rotation = 0 })
-				full = hold(0.12)
-			end
-		end
-		-- it draws in, everything stops
-		if full then
-			shape(1.2, 0.73, 0.09)
-			full = hold(0.14)
-		end
+		end })
 	end
-	if box then
-		tween(box, 0.12, { Rotation = 0, Size = UDim2.fromScale(1.55 * BOX, 1.75 * BOX) })
-		fadeAll(box, 0.13)
-	end
-	name()
-	PopScene.Light(1)
-	if rays then
-		tween(rays, 0.25, { ImageTransparency = 0.82, Size = UDim2.fromScale(0.85, 0.85) }) -- the sky behind has the large ones
-	end
-	if not calm then
+	table.insert(beats, { OFF, function()
+		PopScene.Light(1)
 		CineUI.Burst(UDim2.fromScale(0.5, MID), color, 14, root)
 		Impact.Hit(0.7, color)
 		for i = 1, math.min(#tiles, 3) do
 			spray(0.5, MID, tiles[i].Icon or "icon_star", if i == 1 then 12 else 6, 1.5, 12)
 		end
 		sfx("HitMagic", { Volume = 0.55 })
-	end
-	sfx("RevealPop", { Volume = 0.6 })
-	-- the tiles fly out to their places, at most 4 and "+N MORE"
-	local shown = math.min(#tiles, 4)
-	local all = shown + (if #tiles > 4 then 1 else 0)
-	local cards = {}
+		sfx("RevealPop", { Volume = 0.6 })
+	end })
 	for i = 1, all do
-		local t = if i <= shown then tiles[i] else { Text = "+" .. (#tiles - 4) .. " MORE", Color = C.Charcoal, Icon = "icon_plus" }
-		local card = tileCard(root, t, i, all, 13)
-		table.insert(cards, card)
-		local at, lean = card.Position, card.Rotation
-		local function land()
-			if not root.Parent then
-				return
-			end
-			sfx(LAND_SOUND[t.Icon or ""] or "PickupChime", { Volume = 0.5, Pitch = 0.95 + 0.07 * i })
-			if not calm then
-				sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
-				spray(at.X.Scale, at.Y.Scale - 0.05, t.Icon or "icon_star", 5, 1, 12)
-			end
-			local text = card:FindFirstChild("Text")
-			if t.Count and text and not calm then -- the money counts up
-				local t0, total = os.clock(), t.Count
-				local conn
-				conn = RunService.RenderStepped:Connect(function()
-					local u = math.min((os.clock() - t0) / 0.6, 1)
-					if not card.Parent or u >= 1 then
-						conn:Disconnect()
-						text.Text = t.Text
-					else
-						text.Text = "+$" .. UITheme.fmtShort(math.floor(total * (1 - (1 - u) ^ 3)))
-					end
-				end)
-			end
-		end
-		if calm or tapped then
-			UITheme.pop(card, 1, 0.22)
-			land()
-		else
-			card.Position = UDim2.fromScale(0.5, MID)
-			card.Rotation = (i - (all + 1) / 2) * 14
-			UITheme.pop(card, 0.25, 0.3)
-			-- up and out, then down onto its place
-			tween(card, 0.16, { Position = UDim2.fromScale(0.5 + (at.X.Scale - 0.5) * 0.6, MID - 0.13) })
-			tween(card, 0.15, { Position = at, Rotation = lean }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.16)
-			task.delay(0.31, land)
-			hold(0.22)
-		end
+		table.insert(beats, { OUT + STEP * (i - 1) + HOME, function()
+			home(i)
+		end })
 	end
-	tapped = false
-	hold(math.max(1.2 + 0.5 * math.max(0, shown - 1), if calm then 1.5 else 0))
+
+	local done = OUT + STEP * math.max(all - 1, 0) + HOME -- the last one is in its place
+	local over = done + 1.1 + 0.5 * math.max(shown - 1, 0) -- and has been read
+	local t, fast, due = 0, false, 1
+	if calm then -- nothing flies: the box stands there and gives way to what was in it
+		show(10)
+		for _, p in pieces do
+			tween(p.im, 0.3, { ImageTransparency = 1 })
+		end
+		name()
+		sfx("RevealPop", { Volume = 0.6 })
+		for i = 1, all do
+			home(i)
+		end
+		t, over = done, math.max(over, done + 1.5)
+	else
+		sfx("WhooshLow", { Volume = 0.5 })
+	end
+	while t < over and alive() do
+		if tapped then -- the first tap hurries the box, a later one ends it
+			tapped = false
+			if t >= done then
+				break
+			end
+			fast = true
+		end
+		if not calm then
+			show(t)
+			while beats[due] and t >= beats[due][1] do
+				beats[due][2](fast)
+				due += 1
+			end
+		end
+		t += math.min(RunService.RenderStepped:Wait(), 0.05) * (if fast and t < done then 5 else 1)
+	end
 	shrink(cards)
 	tween(sky, 0.3, { GroupTransparency = 1 })
-	fadeAll(head, 0.3) -- the outline too: alone it read as black text
+	for _, p in pieces do
+		tween(p.im, 0.2, { ImageTransparency = 1 })
+	end
+	if head then
+		fadeAll(head, 0.3) -- the outline too: alone it read as black text
+	end
 	if rays then
 		tween(rays, 0.3, { ImageTransparency = 1 })
 	end

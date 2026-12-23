@@ -145,43 +145,57 @@ function Gift.Build(w)
 	return S
 end
 
+-- 2026-12-23, the owner of the gifts: "they should have a smoother animation". Nothing here changes its place or its speed from one
+-- frame to the next, except where it hits the ground (python tools/cine_clip.py <tag> unbox trace measures it).
+-- From a (at speed va) to b (at speed vb) in d seconds; u = 0..1 of the way
+local function glide(u, d, a, va, b, vb)
+	return (1 + 2 * u) * (1 - u) ^ 2 * a + u * (1 - u) ^ 2 * d * va + u * u * (3 - 2 * u) * b - u * u * (1 - u) * d * vb
+end
+
+-- how long a struck thing has been on its way after q seconds: it gathers its speed in a tenth of a second, not at once
+local function go(q)
+	return q - 0.05 * (1 - math.exp(-q / 0.05))
+end
+
 -- the gift's height over the meadow at scene second T, and how it leans
+local BRAKE = 0.35 -- the chutes take it from 330 studs a second to 90 in so long
 local function fall(K, T)
+	local open = K.chute + BRAKE
 	if T < K.chute then
 		return 150 + 330 * (K.chute - T)
+	elseif T < open then
+		return glide(span(T, K.chute, open), BRAKE, 150, -330, 88, -90)
 	elseif T < K.land then
-		local s = 1 - span(T, K.chute, K.land)
-		return 150 * s * (1 + 0.7 * s) / 1.7
+		return glide(span(T, open, K.land), K.land - open, 88, -90, 0, -60)
 	end
 	local s = span(T, K.land, K.land + 0.42)
-	return 5 * math.sin(math.pi * s) * (1 - s * 0.4) -- one heavy bounce
+	if s < 1 then
+		return 5 * math.sin(math.pi * s) * (1 - s * 0.4) -- one heavy bounce
+	end
+	s = span(T, K.land + 0.42, K.land + 0.66)
+	return 0.8 * math.sin(math.pi * s) * (1 - s) -- and a small one that dies away
 end
 
 local function frameOf(w, T)
 	local K = w.K
 	local y = fall(K, T)
-	local sway = if T < K.chute then 0.16 * math.sin(T * 7) else 0.2 * math.sin((T - K.chute) * 4.6) * (1 - smooth(span(T, K.land - 0.35, K.land)))
-	local hop = if T > K.land and T < K.land + 0.42 then 0.06 * math.sin(math.pi * 2 * span(T, K.land, K.land + 0.42)) else 0
-	local spin = if T < K.chute then (K.chute - T) * 1.5 else 0
+	local hangs, s = smooth(span(T, K.chute, K.chute + 0.3)), span(T, K.land, K.land + 0.66)
+	local sway = 0.16 * math.sin(T * 7) * (1 - hangs) + 0.2 * math.sin((T - K.chute) * 4.6) * hangs * (1 - smooth(span(T, K.land - 0.35, K.land)))
+	local hop = 0.08 * math.sin(math.pi * 3 * s) * (1 - s) ^ 2
+	local spin = 0.45 * (1 - span(T, K.chute, K.chute + 0.6)) ^ 2 + 1.5 * math.max(0, K.chute - T) -- the chutes stop its turning too
 	return CF(SPOT + V(0, y + 0.6 + w.tug.hop, 0)) * CFrame.Angles(0, spin, 0) * CFrame.Angles(sway * 0.6 + hop, 0, sway + w.tug.rock)
 end
 
 -- the lid, set space: it opens round its back edge like a chest's the further he pulls; the burst throws it off over the hills
 local function lidOf(w, T, box)
-	local f = math.max(0, T - w.K.burst)
-	return box * CF(-46 * f, 36 + 150 * f - 62 * f * f, -26 - 34 * f) * CFrame.Angles(-w.tug.open, 0, 0) * CF(0, 0, 26) * CFrame.Angles(f * 2.6, f * 1.3, f * 3.4)
+	local q = math.max(0, T - w.K.burst)
+	local f = go(q) -- while it gathers speed it opens on, as fast as it did
+	return box * CF(-46 * f, 36 + 150 * f - 62 * f * f, -26 - 34 * f) * CFrame.Angles(-w.tug.open - 1.9 * (q - f), 0, 0) * CF(0, 0, 26) * CFrame.Angles(f * 2.6, f * 1.3, f * 3.4)
 end
 
--- point s (0..1) of ribbon j, set space
-local function ribbon(w, T, j, s, box, lid)
-	local K, g = w.K, w.tug
-	if T < K.land then
-		local long = if T < K.chute then 96 else 30
-		local a = 5 * s + T * 9 + j * 1.57
-		return box * V(0, 50, 0) + V(math.sin(a) * 9 * s + math.sin(j * 1.57) * 8 * s, long * s, math.cos(a * 0.9) * 9 * s + math.cos(j * 1.57) * 8 * s)
-	end
-	-- they roll out from the bow, over the lid and down its sides, the first one into his hand
-	local q, way = s * math.max(0.001, smooth(span(T, K.land + 0.1, K.grab))), OVER[j]
+-- point s (0..1) of ribbon j, set space: from the bow over the lid and down its sides, the first one into his hand
+local function laid(w, T, j, s, lid)
+	local K, g, q, way = w.K, w.tug, s, OVER[j]
 	local edge, rest = lid * (way * 26.9 + V(0, 8.7, 0)), nil
 	if q <= RIM then
 		local u = q / RIM
@@ -219,13 +233,26 @@ local function ribbon(w, T, j, s, box, lid)
 	return rest:Lerp(out, smooth(e * 5))
 end
 
+-- the same while it falls: they stream up over it, drop when the chutes brake it, and come down over the lid as it lands
+local function ribbon(w, T, j, s, box, lid)
+	local K = w.K
+	local down = smooth(span(T, K.land, K.grab))
+	if down >= 1 then
+		return laid(w, T, j, s, lid)
+	end
+	local long, a = 96 - 66 * smooth(span(T, K.chute, K.chute + 0.35)), 5 * s + T * 9 + j * 1.57
+	local air = box * V(0, 50, 0) + V(math.sin(a) * 9 * s + math.sin(j * 1.57) * 8 * s, long * s, math.cos(a * 0.9) * 9 * s + math.cos(j * 1.57) * 8 * s)
+	return if down <= 0 then air else air:Lerp(laid(w, T, j, s, lid), down) + OVER[j] * (9 * math.sin(math.pi * down) * s) -- outwards round the lid's edge, not through it
+end
+
 -- lays ribbon j as cloth: one smooth curve through its joints, its flat side carried from joint to joint and slowly turned
 local function drape(w, T, j, box, lid)
 	local r, K = w.Set.strands[j], w.K
 	local before = ribbon(w, T, j, 0, box, lid)
 	local at, flat = before, OVER[j]:Cross(Vector3.yAxis)
 	local tight, free = smooth(span(T, K.pull, K.pull + 0.16)), smooth(span(T, K.burst, K.burst + 0.3))
-	local lies = T >= K.land and T <= (if j == 1 then w.hold else K.burst) -- flat on the lid as far as its edge
+	local gone = if j == 1 then w.hold else K.burst
+	local lies = smooth(span(T, K.land, K.grab)) * (1 - smooth(span(T, gone, gone + 0.15))) -- flat on the lid as far as its edge
 	for i = 0, SPANS do
 		local s = i / SPANS
 		local after = if i < SPANS then ribbon(w, T, j, (i + 1) / SPANS, box, lid) else at * 2 - before
@@ -236,7 +263,7 @@ local function drape(w, T, j, box, lid)
 		local held = if j == 1 then 1 else 0 -- the one he pulls narrows to his fist and hangs quieter; the harder he pulls, the thinner it gets
 		local wide = (3 - 1.8 * held * math.min(s / HELD, 1) ^ 2) * (1 - 0.3 * held * tight * w.tug.k)
 		-- pulled tight it turns its flat side to the lens beside him
-		local turn = ((0.9 - 0.6 * held) * math.sin(4.2 * s + 1.7 * T + 1.6 * j) + 1.3 * held * tight) * (if lies then span(s, RIM - 0.05, RIM + 0.2) else 1) + (1 - held) * free * (4 * s + 3 * (T - K.burst))
+		local turn = ((0.9 - 0.6 * held) * math.sin(4.2 * s + 1.7 * T + 1.6 * j) + 1.3 * held * tight) * (1 - lies * (1 - span(s, RIM - 0.05, RIM + 0.2))) + (1 - held) * free * (4 * s + 3 * (T - K.burst))
 		local cf = CFrame.fromMatrix(at, way, flat) * CFrame.Angles(turn, 0, 0)
 		r.ends[i + 1].CFrame = cf
 		if i > 0 then
@@ -693,7 +720,7 @@ function Gift.Film(w)
 		sound(K.look + 0.1, "BreathIn")
 		shot(K.look, { Pace = 1.1, Cam = { STAND + V(-3.8, 4.4, -9.6), STAND + V(-2.3, 5.2, -6.8) }, Look = function()
 			return me.Head.Position + V(0, 0.2, 0)
-		end, Mm = { 36, 50 }, Hand = 0.5, Ease = "In" })
+		end, Mm = { 36, 50 }, Hand = 0.5, Ease = "Linear" }) -- never still
 		-- 4: the chutes
 		shot(K.chute - 0.05, { Pace = 1.4, Cam = { V(74, 128, 66), V(66, 96, 60) }, Look = gift(52), Mm = { 23, 26 }, Hand = 0.4, Roll = { 6, -4 } })
 		-- 5: it lands before him
@@ -750,7 +777,8 @@ function Gift.Step(w, film, dt)
 	for i, m in S.walls do
 		local t0 = K.burst + (if i == 3 then FRONT else 0.05 * i)
 		local u = span(T, t0, t0 + 0.42)
-		local o = u * u - (if i == 3 then 0.02 else 0.09) * math.sin(math.pi * span(T, t0 + 0.42, t0 + 0.75)) -- the front one hardly bounces: time is slow then, and it would hang before the lens
+		local b = span(T, t0 + 0.42, t0 + 0.9)
+		local o = u * u - (if i == 3 then 0.03 else 0.14) * math.sin(math.pi * b) * (1 - b) -- the front one hardly bounces: time is slow then, and it would hang before the lens
 		m:PivotTo(world * CFrame.Angles(0, (i - 1) * math.pi / 2, 0) * CF(0, 0, -22) * CFrame.Angles(-math.pi / 2 * o, 0, 0))
 	end
 	local lidOn = T < K.cut
@@ -856,7 +884,8 @@ function Gift.Step(w, film, dt)
 	-- the pets: shapes of light with a bright rim, then over the lens to his side
 	for i, p in w.pets do
 		if p.m and not p.done then
-			local u = span(T, p.at, p.at + K.arrive - K.leap)
+			local q, long = T - p.at, K.arrive - K.leap
+			local u = if q > 0 then math.min(go(q) / go(long), 1) else 0
 			local at = p.from:Lerp(p.to, u) + V(0, 80 * u * (1 - u) * (1 + 0.3 * w.power), 0)
 			p.at0 = at + V(0, 0.45 * p.tall, 0)
 			if p.veil and u > 0 then
@@ -864,14 +893,16 @@ function Gift.Step(w, film, dt)
 			end
 			local face = CFrame.lookAt(V(), if u < 1 then (p.to - p.from) * V(1, 0, 1) else V(0, 0, 1)) -- lands looking at the lens
 			local want = CFrame.lookAt(V(), V(if i == #w.pets then -0.25 else 0.35, 0, 1))
-			st.pvc.MoveRevealPet(p.m, w.Space * CF(at) * face:Lerp(want, smooth(u)).Rotation * CFrame.Angles(0.5 * math.cos(1.5 * math.pi * u) * (if u > 0 and u < 1 then 1 else 0), 0, 0), true)
+			local off = smooth(6 * u) -- it leans back, pushes off, and dives
+			local pitch = -0.2 * smooth(span(q, -0.22, 0)) * (1 - off) + 0.5 * math.cos(1.5 * math.pi * u) * off
+			st.pvc.MoveRevealPet(p.m, w.Space * CF(at) * face:Lerp(want, smooth(u)).Rotation * CFrame.Angles(pitch, 0, 0), true)
 			p.done = u >= 1
 		end
 	end
 
 	-- him: he looks up, is pushed back a step by the landing, hangs on the ribbon with his whole weight, goes over backwards with it, comes
 	-- up running, and turns with his pets to the lens
-	local push = 1.6 * smooth(span(T, K.land, K.land + 0.16)) * (1 - smooth(span(T, K.land + 0.3, K.grab)))
+	local push = if T >= K.pull - 0.05 then 0 else 1.6 * smooth(span(T, K.land, K.land + 0.16)) * (1 - smooth(span(T, K.land + 0.3, K.land + 0.7)))
 	local turn = smooth(span(T, K.arrive - 0.12, K.hero + 0.25))
 	local tight, give = smooth(span(T, K.pull, K.pull + 0.15)), if w.Calm then 0 else span(T, w.hold, K.burst) ^ 2
 	local lean, side = tight * (0.14 + (if w.Calm then 0.2 else 0.6) * g.k + 0.14 * g.jerk) + 0.4 * give, SIDE * tight * (1 - smooth(span(T, K.burst, K.burst + 0.3)))
@@ -881,9 +912,9 @@ function Gift.Step(w, film, dt)
 	me.Extra = x
 	if T >= K.burst then -- the light takes him off his feet; whoever wants less motion sees him only step back
 		local gone = 1 - smooth(span(T, K.leap, K.arrive))
-		lean, back = if w.Calm then lean * (1 - smooth(span(T, K.burst, K.burst + 0.2))) else 0, if w.Calm then back * gone else 12 * (1 - span(T, K.burst + TUMBLE + 0.1, K.burst + HOME))
+		local run = span(T, K.burst + TUMBLE + 0.1, K.burst + HOME)
+		lean, back = if w.Calm then lean * (1 - smooth(span(T, K.burst, K.burst + 0.2))) else 0, if w.Calm then back * gone else 12 * (1 - run * (1.5 - 0.5 * run * run))
 		if not w.Calm then
-			local run = span(T, K.burst + TUMBLE + 0.1, K.burst + HOME)
 			high = 10 * run * (1 - run)
 		end
 	end
@@ -893,7 +924,7 @@ function Gift.Step(w, film, dt)
 		local y, z = H * math.cos(tip), 2.5 + 1.9 * g.k + H * math.sin(tip)
 		y += (H - y) * fly + (18 + 6 * w.power) * fly * (1 - fly)
 		z += (12 - z) * (1 - (1 - fly) ^ 2)
-		me.Feet = w.Space * CF(STAND + V(0, y, z)) * CFrame.Angles(tip + (2 * math.pi - tip) * fly ^ 1.15, side, 0) * CF(0, -H, 0)
+		me.Feet = w.Space * CF(STAND + V(0, y, z)) * CFrame.Angles(tip + (2 * math.pi - tip) * glide(fly, 1, 0, 0.8, 1, 0.2), side, 0) * CF(0, -H, 0)
 		local kick = 0.45 * math.sin(math.pi * span(T, K.burst + 0.1, K.burst + 0.6)) * math.sin(T * 26)
 		x.LArm, x.RArm, x.LLeg, x.RLeg = V(kick, 0, 0), V(-kick, 0, 0), V(-kick, 0, 0), V(kick, 0, 0)
 	else

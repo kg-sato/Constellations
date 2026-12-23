@@ -3,8 +3,8 @@ the same level of effort" as its sky; the gifts' colours are "too weak" and the 
 Sources: Figma AI raws of our own prompts in assets/ui/figma_raw/rewards5, and the chest, gift and wings icons (1024 raws).
 
     python tools/art/ui_rewards_art.py            every picture into assets/ui, and their manifest rows
-    python tools/art/ui_rewards_art.py chests     only that step, to look at it (terrace, altars, chests, days, path, dusk,
-                                                  gift, burst, beam, bits)
+    python tools/art/ui_rewards_art.py chests     only that step, to look at it (terrace, altars, chests, days, path, gift,
+                                                  bow, burst, beam, bits)
 
     rew_terrace_l / _r   the marble terrace under Daily's sky, in two halves so it stays sharp; its top fades into the sky
     rew_altar_wood / _silver / _gold     the carved altars the chests stand on; name, amount and button go on their panels
@@ -13,8 +13,9 @@ Sources: Figma AI raws of our own prompts in assets/ui/figma_raw/rewards5, and t
                          the days to come. DailyScreen cuts it into short pieces along a curve; it repeats every 256 px. In
                          the third row (264 x 128) the feather that rides it, its quill to the left
     rew_chest_<tier>, rew_lid_<tier>     each chest cut along its lid: the body with light inside, and the lid to lift off it
-    rew_dusk_l / _r      the sunset over the cloud sea behind the whole Gifts window
     rew_gift, rew_gift_lid, rew_gift_wing     the hero gift in pieces: the open box with light inside, its lid, one wing
+    rew_gift_bow, rew_gift_top     that lid cut in two for the reward pop, where the bow flies off by itself: the bow, and the lid
+                         with the ribbon's cross where the bow sat; both in the lid's frame
     rew_burst, rew_beam  the gold sunburst behind what is ready, and the light rising out of an open lid
     rew_bill, rew_coin   what flies out of a claim"""
 import pathlib
@@ -291,29 +292,6 @@ def path():
     out("rew_path", rgba(np.vstack([*rows, third])), "Daily: the stream of wind from day to day, gold and pale, cut along a curve, and the feather that rides it")
 
 
-def dusk():
-    a = np.asarray(Image.open(SRC / "dusk_gen1.png").convert("RGB"), np.float32) / 255
-    h, w = a.shape[:2]
-    H = 862  # the PC panel's shape
-    # the window is taller than the painting: its own lower clouds, nearer (1.45 times as big), go on under them
-    y0, z = 430, 1.45
-    cw, ch = round(w / z), h - y0
-    low = Image.fromarray((a[y0:, (w - cw) // 2:(w - cw) // 2 + cw] * 255).astype(np.uint8)).resize((w, round(ch * z)), Image.LANCZOS)
-    low = np.asarray(low, np.float32) / 255
-    full = np.zeros((H, w, 3), np.float32)
-    full[:h] = a
-    start = H - low.shape[0]
-    k = ease(np.arange(H, dtype=np.float32), start + 20, start + 150)[:, None, None]
-    full[start:] = full[start:] * (1 - k[start:]) + low * k[start:]
-    # the foot keeps some light: the painting ends almost black there, and the tiles' dark edges must still read on it
-    ys = np.arange(H, dtype=np.float32)[:, None, None] / H
-    full += (np.array((.30, .13, .62), np.float32) - full) * ease(ys, .5, 1) * .42
-    halves("rew_dusk", rgba(np.dstack([full, np.ones((H, w), np.float32)])).convert("RGB"), "Gifts: the sunset behind the whole window")
-
-
-GIFT = [(0, 516), (146, 516), (160, 513), (285, 550), (410, 590), (530, 626), (556, 633), (580, 628), (664, 594), (775, 548), (866, 511), (880, 516), (1024, 516)]
-
-
 def gift():
     a = F.load("icon_gift")
     h, w = a.shape[:2]
@@ -351,6 +329,46 @@ def gift():
     wing = rgba(np.dstack([wings[..., :3] * (1 - rim), m]))
     wing = wing.crop(wing.getbbox())
     out("rew_gift_wing", wing.resize((round(wing.width * 420 / wing.height), 420), Image.LANCZOS), "Gifts: one wing, its root at the left edge; mirrored for the other side")
+
+
+def bow():
+    a = np.asarray(Image.open(UI / "rew_gift_lid.png").convert("RGBA"), np.float32) / 255
+    h, w = a.shape[:2]
+    # the bow = the gold inside its own black line: two loops, the knot, two tails
+    gold = (a[..., 0] > .55) & (a[..., 2] < .55) & (a[..., 1] > .28) | (a[..., :3].min(-1) > .55)
+    lab, _ = ndimage.label(gold & (a[..., 3] > .5))
+    m = np.isin(lab, [lab[y, x] for x, y in ((130, 60), (350, 60), (235, 120), (130, 185), (330, 180))])
+    m = ndimage.binary_fill_holes(ndimage.binary_closing(m, disc(7)))
+    far = ndimage.distance_transform_edt(~m)
+    line = np.clip(9.5 - far, 0, 1)  # the same black line all round
+    out("rew_gift_bow", rgba(np.dstack([a[..., :3] * np.clip(1.5 - far, 0, 1)[..., None], line])), "Reward pop: the bow of rew_gift_lid by itself, same frame")
+
+    # the lid under it. Its front edges: under them its sides, where every column is carried up from under the bow's shadow
+    ys, xs = np.mgrid[0:h, 0:w]
+    edge = np.where(xs < 253, 165 + .33 * (xs - 14), 243 - .415 * (xs - 253))
+    lid = a.copy()
+    for x0, x1, y in ((46, 98, 236), (98, 169, 250), (311, 379, 262), (379, 408, 232)):
+        for x in range(x0, x1):
+            k = min(1, (x - 45) / 18, (408 - x) / 18)  # the light on the edge fades out where the bow cut it
+            top = int(edge[0, x]) - 5
+            lid[top:y, x] += (a[y, x] - lid[top:y, x]) * k
+    # over them its top, seen in the sides' own slant: violet, the ribbon's two bands across each other, the black line behind it
+    B = (210, 87)
+    face = region((w, h), [(15, 164), B, (440, 165), (253, 243)])
+    k = 4
+    top, rim = Image.new("RGB", (w * k, h * k), (184, 40, 252)), Image.new("L", (w * k, h * k))
+    d = ImageDraw.Draw(top)
+    for p in ([(98, 193), (290, 116), (350, 137), (168, 213)], [(313, 219), (72, 138), (134, 114), (376, 193)]):  # each along two edges of the lid
+        d.polygon([(x * k, y * k) for x, y in p], fill=(255, 230, 6))
+        for q in (p[:2], p[2:]):
+            d.line([(x * k, y * k) for x, y in q], fill=(0, 0, 0), width=5 * k)
+    ImageDraw.Draw(rim).line([(x * k, y * k) for x, y in ((30, 158), B, (424, 159))], fill=255, width=21 * k, joint="curve")
+    top, rim = (np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255 for im in (top, rim))
+    top *= (1.04 - .14 * ease(243 - ys, 20, 160))[..., None]  # it darkens a little to the back
+    side = (ys >= edge - 4)[..., None]
+    old = a[..., 3] * ((xs < 48) | (xs > 406) | side[..., 0])  # what stays of the picture: the sides, and the two corners beside the bow
+    rgb = np.where(side, lid[..., :3], lid[..., :3] * old[..., None] * (1 - face[..., None]) + np.clip(top, 0, 1) * face[..., None])
+    out("rew_gift_top", rgba(np.dstack([rgb, np.maximum(np.maximum(old, rim), face)])), "Reward pop: rew_gift_lid without its bow, same frame")
 
 
 def polar(n, k=3):
@@ -422,7 +440,7 @@ def bits():
         out(name, im, "Daily and Gifts: a %s that flies out of a claim" % name[4:])
 
 
-STEPS = [terrace, altars, chests, days, path, dusk, gift, burst, beam, bits]
+STEPS = [terrace, altars, chests, days, path, gift, bow, burst, beam, bits]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

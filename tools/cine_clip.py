@@ -1,15 +1,18 @@
 """Coordinator only (starts and stops Play). Film the Day 12 Cinematics scenes (docs/DAY12_PLAN.md B.10) with Studio's
 video_capture and cut each clip into a contact sheet:
     python tools/cine_clip.py <tag> [case ...] [dev=<label>] [step=0.25] [film=0]
-cases: pop wings wings6 wings9 wings11 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
-A name plus _s plays a film's short cut (wings_s merge_s unbox_s), _k skips it 3 s in with a mouse click on the picture, _r plays it under Reduced Motion,
+cases: pop popday popchest wings wings6 wings9 wings11 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
+A name plus _s plays a film's short cut (wings_s merge_s unbox_s), _k skips it 3 s in (a pop at once) with a mouse click on the picture, _r plays it under Reduced Motion,
 _d plays it without filming: put it first, so that what only a first play loads is over before the camera rolls.
 One more on top, also of a real_ case: _t presses the film's quick-time button (UI/QteUI) with real clicks as a player would, _e with the real
 E key, _x clicks it and then beside it once more, which has to skip the film; without them nobody presses. A case may be named more than once.
 real_wings real_wings2 real_merge real_merge2 real_index real_gift real_gift2 real_gift_all real_pop: the real trigger instead, a mouse click on the
 window's own button, answered by the server (the 2 is the second of its kind, the short cut).
 nocut leaves the sheets for a second call with cut (no Studio needed, so outside the lock).
-trace prints the camera and the character frame by frame where a film starts and ends, and every time the character is moved.
+trace prints the camera and the character frame by frame where a film starts and ends, and every time the character is moved. It also
+writes down where the gift, its lid and bow, the pet, the hammer, the hero and the camera are in every frame, or the pieces of a reward pop
+(<tag>_<dev>_<case>.curve); the cut draws how fast each of them goes (..._speed.png) and lists every stop between two moves and every jolt.
+against=<tag> puts the same case of an older run behind it in grey.
 film=0 plays the scenes without filming (a quick check: marks and console errors only).
 fast plays them with the player's setting Fast Cutscenes on.
 Play starts on a seeded save past the first flight (ProfileManager's Studio seam TestOldSave). Each case is played through the
@@ -22,7 +25,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep, review_play  # noqa: E402
 import studio_win  # noqa: E402
 import numpy as np  # noqa: E402
-from PIL import Image, ImageDraw  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "cine"
@@ -36,7 +39,7 @@ opts = dict(a.split("=", 1) for a in args[1:] if "=" in a)
 DEV = opts.get("dev", "pc_16x9")
 STEP = float(opts.get("step", 0.25))
 FILM = opts.get("film", "1") != "0"
-SCALE = {"Normal": 1, "Massive": 1.75, "Giant": 1.75, "Colossal": 2.5}
+SCALE = {"Normal": 1, "Massive": 2.9, "Giant": 2.9, "Colossal": 7}  # as in PetsConfig.Sizes
 
 
 def pet(sp, rar, size="Normal"):
@@ -46,6 +49,8 @@ def pet(sp, rar, size="Normal"):
 TILES = [{"Icon": "icon_stardust", "Text": "+1.2K", "Color": None}, {"Icon": "icon_overdrive", "Text": "+25% OVERDRIVE", "Color": None}]
 CASES = {
     "pop": {"Kind": "Pop", "Data": {"Title": "5 MIN GIFT", "Icon": "icon_gift", "Tiles": TILES}},
+    "popday": {"Kind": "Pop", "Data": {"Title": "DAY 2", "Icon": "icon_daily", "Tiles": TILES[:1]}},
+    "popchest": {"Kind": "Pop", "Data": {"Title": "SKY CHEST", "Icon": "icon_chest", "Tiles": [{"Icon": "icon_cash", "Text": "+$3K", "Count": 3000}] + TILES + TILES}},
     "wings": {"Kind": "Wings", "Data": {"Tier": 3}},
     "wings6": {"Kind": "Wings", "Data": {"Tier": 6}},
     "wings9": {"Kind": "Wings", "Data": {"Tier": 9}},
@@ -68,10 +73,9 @@ for c in CASES.values():  # Color None -> leave out (Cinematics picks the kind's
     for t in c["Data"].get("Tiles", []):
         t.pop("Color", None)
 for n, c in list(CASES.items()):  # the seam says whole or short itself, so the order of the cases does not matter
-    if c["Kind"] != "Pop":
-        for end in ("_s", "_k", "_r"):
-            CASES[n + end] = {"Kind": c["Kind"], "Data": {**c["Data"], "Short": end == "_s"}}
-        c["Data"] = {**c["Data"], "Short": False}
+    for end in ("_k", "_r") if c["Kind"] == "Pop" else ("_s", "_k", "_r"):
+        CASES[n + end] = {"Kind": c["Kind"], "Data": {**c["Data"], "Short": end == "_s"}}
+    c["Data"] = {**c["Data"], "Short": False}
     CASES[n + "_d"] = c
 # the real triggers: the window, then each button to click (its holder's name, its own)
 REAL = {"real_wings": ("Wings", [("Wing3", "Action")]), "real_wings2": ("Wings", [("Wing4", "Action")]),
@@ -136,6 +140,59 @@ RS:BindToRenderStep('QATrace', 3000, function()
   if p:GetAttribute('QATrace') == 'end' then
     RS:UnbindFromRenderStep('QATrace')
     p:SetAttribute('QATrace', table.concat(out, '\\n'))
+  end
+end)
+return 1"""
+
+
+# with trace: where everything that moves is, every frame, by the game's own frame time: a film's gift, lid, bow, pet, hammer, hero and lens in
+# studs of its set, or a reward pop's pieces in screen heights. A click is marked, so the way from the click to the reward can be read off
+CURVE = LP + """local RS, cam = game:GetService('RunService'), workspace.CurrentCamera
+local SETS = { SetGift = Vector3.new(-9000, 3000, -6000), SetForge = Vector3.new(9000, 3000, 0) }
+local PARTS = { box = 'GiftFloor', lid = 'GiftLid', bow = 'GiftBow', hammer = 'ForgeHammer', hero = 'FilmHero' }
+local rows, t, clicked = {}, 0, false
+local conn = game:GetService('UserInputService').InputBegan:Connect(function(i)
+  clicked = clicked or i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
+end)
+local function at(name, c, o)
+  local x, y, z = c:ToOrientation()
+  return string.format(' %s:%.3f,%.3f,%.3f,%.4f,%.4f,%.4f', name, c.X - o.X, c.Y - o.Y, c.Z - o.Z, x, y, z)
+end
+p:SetAttribute('QACurve', nil)
+RS:BindToRenderStep('QACurve', 3001, function(dt)
+  t += dt
+  local row = ''
+  for set, o in SETS do
+    local f = workspace:FindFirstChild(set)
+    if f and (cam.CFrame.Position - o).Magnitude < 3000 then
+      row ..= at('cam', cam.CFrame, o) .. string.format(',%.2f', cam.FieldOfView)
+      for name, part in PARTS do
+        local m = f:FindFirstChild(part)
+        if m then row ..= at(name, m:GetPivot(), o) end
+      end
+      local r = workspace:FindFirstChild('PetVisuals') and workspace.PetVisuals:FindFirstChild('Reveal')
+      local pet = r and r:FindFirstChildWhichIsA('Model')
+      if pet then row ..= at('pet', pet:GetPivot(), o) end
+    end
+  end
+  local gui = p.PlayerGui:FindFirstChild('CinePop')
+  local pop = gui and gui:FindFirstChild('Pop')
+  for _, name in if pop then { 'Box', 'Lid', 'Bow', 'Tile1', 'Tile2', 'Tile3', 'Tile4', 'Head' } else {} do
+    local g = pop:FindFirstChild(name, true)
+    if g then
+      local c, h, im = g.AbsolutePosition + g.AbsoluteSize / 2, gui.AbsoluteSize.Y, if g:IsA('ImageLabel') then g else g:FindFirstChildWhichIsA('ImageLabel')
+      row ..= string.format(' %s:%.4f,%.4f,%.4f,%.4f,%.2f,%.2f', name, c.X / h, c.Y / h, g.AbsoluteSize.X / h, g.AbsoluteSize.Y / h, g.AbsoluteRotation, if im then im.ImageTransparency else 0)
+    end
+  end
+  table.insert(rows, string.format('%.4f %s %d%s%s', t, if (p:GetAttribute('CineState') or '') == '' then '-' else p:GetAttribute('CineState'), p:GetAttribute('FilmShot') or 0, if clicked then ' CLICK' else '', row))
+  clicked = false
+  if p:GetAttribute('QACurve') == 'end' then
+    RS:UnbindFromRenderStep('QACurve')
+    conn:Disconnect()
+    local all = table.concat(rows, '\\n')
+    local n = math.ceil(#all / 40000)
+    for i = 1, n do p:SetAttribute('QACurve' .. i, string.sub(all, 40000 * (i - 1) + 1, 40000 * i)) end
+    p:SetAttribute('QACurve', tostring(n))
   end
 end)
 return 1"""
@@ -293,6 +350,104 @@ def shot_sheet(clip, line, out):
         print("shots", name, flush=True)
 
 
+def speeds(f):
+    """a .curve file -> {piece: [(second, how fast its fastest corner goes, how hard that speed changed since the frame before)]}
+    and the seconds of the clicks and shot changes. Corners, so that a turn, a squash and a tilt of the lens count as motion too.
+    A frame that spans a cut is left out for the lens, and a piece that goes round a whole turn in it"""
+    was, out, clicks, shots, last = {}, {}, [], [], None
+    for row in f.read_text(encoding="utf-8").split("\n"):
+        t, _, shot, *rest = row.split(" ")
+        t = float(t)
+        cut, last = last not in (None, shot), shot
+        if cut:
+            shots.append(t)
+        for x in rest:
+            if x == "CLICK":
+                clicks.append(t)
+                continue
+            name, v = x.split(":")
+            v = [float(q) for q in v.split(",")]
+            if name[0].isupper():  # a pop's piece: middle, size, turn, how clear it is
+                if v[5] > 0.97:
+                    was.pop(name, None)
+                    continue
+                a = np.radians(v[4])
+                c = np.array([[v[0] + sx * v[2] / 2 * np.cos(a) - sy * v[3] / 2 * np.sin(a), v[1] + sx * v[2] / 2 * np.sin(a) + sy * v[3] / 2 * np.cos(a)] for sx in (-1, 1) for sy in (-1, 1)])
+            else:  # a thing of the set: its place and three points on its axes, or for the lens what it looks at
+                (cx, cy, cz), (sx, sy, sz) = np.cos(v[3:6]), np.sin(v[3:6])
+                axes = np.array([[cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx], [cx * sz, cx * cz, -sx], [-sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx]]).T
+                c = np.array(v[:3]) + (np.vstack([0 * axes[0], -40 * axes[2]]) if name == "cam" else np.vstack([0 * axes[0], 4 * axes]))
+            old = was.get(name)
+            was[name] = (t, c, None)
+            if old and t - old[0] < 0.05 and not (cut and name == "cam"):
+                d = (c - old[1]) / (t - old[0])
+                was[name] = (t, c, d)
+                jolt = 0 if old[2] is None else np.linalg.norm(d - old[2], axis=1).max()
+                out.setdefault(name, []).append((t, np.linalg.norm(d, axis=1).max(), jolt))
+    return out, clicks, shots
+
+
+def faults(rows):
+    """what the eye sees as "one thing, then the next": (stops of 3 frames and more between two moves, frames in which more than half of the speed around them comes or goes at once)"""
+    t, v, a = (np.array(x) for x in zip(*rows))
+    stops, jolts, from_ = [], [], None
+    for i in range(len(t)):
+        near = v[np.abs(t - t[i]) < 0.3].max()
+        if near > 0.05 * v.max() and v[i] < 0.03 * near:
+            from_ = i if from_ is None else from_
+            continue
+        if from_ and i - from_ >= 3 and near > 0.05 * v.max():
+            stops.append((t[from_ - 1], t[i - 1]))
+        from_ = None
+        if a[i] > 0.5 * near and a[i] > 0.12 * v.max():
+            jolts.append(t[i])
+    return stops, jolts
+
+
+def speed_sheet(name):
+    runs = [(tag, OUT / f"{tag}_{DEV}_{name}.curve") for tag in (opts.get("against"), TAG) if tag]
+    runs = [(tag, *speeds(f)) for tag, f in runs if f.exists()]
+    if not runs:
+        return
+    pieces = [p for p in ("Box", "Lid", "Bow", "Tile1", "Tile2", "Tile3", "Head", "box", "lid", "bow", "pet", "hammer", "hero", "cam") if any(p in r[1] for r in runs)]
+    zero = [r[2][0] if r[2] else min(rows[0][0] for rows in r[1].values()) for r in runs]  # seconds count from the click, or from the first thing that is there
+    end = max(max(rows[-1][0] for rows in r[1].values()) - z for r, z in zip(runs, zero))
+    big, small = (ImageFont.truetype(f"C:/Windows/Fonts/{n}", s) for n, s in (("segoeuib.ttf", 26), ("segoeui.ttf", 20)))
+    W, H, L, R = 1800, 210, 150, 30
+    im = Image.new("RGB", (W, H * len(pieces) + 110), "#ffffff")
+    d = ImageDraw.Draw(im)
+    x = lambda t: L + (W - L - R) * t / end  # noqa: E731
+    d.text((L, 10), f"{name}: how fast each piece moves, second by second", fill="#191919", font=big)
+    for i, (tag, *_) in enumerate(runs):
+        d.line([(L + 900 + 300 * i, 28), (L + 940 + 300 * i, 28)], fill="#257de0" if tag == TAG else "#a8a8a8", width=4)
+        d.text((L + 950 + 300 * i, 14), "now" if tag == TAG and len(runs) > 1 else "before" if tag != TAG else tag, fill="#191919", font=small)
+    for s in range(int(end) + 1):
+        d.line([(x(s), 60), (x(s), 60 + H * len(pieces))], fill="#e8e8e8")
+        d.text((x(s) - 6, 66 + H * len(pieces)), f"{s} s", fill="#666666", font=small)
+    for k, p in enumerate(pieces):
+        y0 = 60 + H * (k + 1) - 14
+        top = max(np.percentile([q[1] for q in r[1][p]], 99.5) for r in runs if p in r[1]) or 1
+        d.line([(L, y0), (W - R, y0)], fill="#c8c8c8")
+        d.text((12, y0 - H / 2 - 14), p, fill="#191919", font=big)
+        for (tag, got, _, shots), z in zip(runs, zero):
+            rows = got.get(p, [])
+            part = []
+            for i, q in enumerate(rows):
+                if i and q[0] - rows[i - 1][0] > 0.05:
+                    d.line(part, fill="#257de0" if tag == TAG else "#a8a8a8", width=4 if tag == TAG else 3, joint="curve")
+                    part = []
+                part.append((x(q[0] - z), y0 - (H - 40) * min(q[1] / top, 1.08)))
+            if len(part) > 1:
+                d.line(part, fill="#257de0" if tag == TAG else "#a8a8a8", width=4 if tag == TAG else 3, joint="curve")
+            if rows:
+                stops, jolts = faults(rows)
+                print(f"   {tag} {name} {p}: fastest {max(q[1] for q in rows):.1f}; stands still between two moves {len(stops)}x", " ".join(f"{a - z:.2f}-{b - z:.2f}" for a, b in stops),
+                      f"; jolts {len(jolts)}x", " ".join(f"{t - z:.2f}" for t in jolts[:24]), "; cuts" if p == "cam" else "", " ".join(f"{t - z:.2f}" for t in shots) if p == "cam" else "", flush=True)
+    out = OUT / f"{TAG}_{DEV}_{name}_speed.png"
+    im.save(out)
+    print("speeds", out, flush=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if FILM:
@@ -348,6 +503,7 @@ def main():
             studio.run(PERF, "Client")
             if "trace" in args:
                 studio.run(TRACE, "Client")
+                studio.run(CURVE, "Client")
             studio.run(LP + "p:SetAttribute('QACineMarks', '') p:SetAttribute('QAFilm', '') p:SetAttribute('QACine', '') task.wait(0.2) "
                        + ("" if case in REAL else f"p:SetAttribute('QACine', {q!r}) ") + "return 1", "Client")
             for b in REAL.get(case, (0, []))[1]:
@@ -368,7 +524,7 @@ def main():
                         press("merge" in case or "colossal" in case, name.endswith("_e"))
                         print("   pressed:", last(LP + "for i = 1, 60 do if p:GetAttribute('QAQteLast') then break end task.wait(0.1) end return tostring(p:GetAttribute('QAQteLast')) .. ', film ' .. tostring(p:GetAttribute('CineState'))"), flush=True)
                         time.sleep(0.9)
-                if began and not skipped and (name.endswith("_x") or case.endswith("_k") and time.time() - t1 > 3):
+                if began and not skipped and (name.endswith("_x") or case.endswith("_k") and time.time() - t1 > (0 if case.startswith("pop") else 3)):
                     skipped = True
                     x, y = studio.run(LP + "local v = workspace.CurrentCamera.ViewportSize return string.format('%d %d', v.X / 2, v.Y * 0.4)", "Client").split()[-2:]
                     studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": int(x), "y": int(y)},
@@ -390,6 +546,9 @@ def main():
             perf = studio.run(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))", "Client").strip().splitlines()[-1]
             if "trace" in args:
                 print(studio.run(LP + "p:SetAttribute('QATrace', 'end') task.wait(0.3) return p:GetAttribute('QATrace')", "Client"), flush=True)
+                n = int(last(LP + "p:SetAttribute('QACurve', 'end') task.wait(0.5) return p:GetAttribute('QACurve')"))
+                parts = [re.search(r"<<(.*)>>", studio.run(LP + f"local s = p:GetAttribute('QACurve{i}') p:SetAttribute('QACurve{i}', nil) return '<<' .. s .. '>>'", "Client"), re.S)[1] for i in range(1, n + 1)]
+                (OUT / f"{TAG}_{DEV}_{name}.curve").write_text("".join(parts), encoding="utf-8")
             if case in REAL:
                 studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
             secs = round(time.time() - t0, 1)
@@ -438,6 +597,8 @@ def cut():
             subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", clip, "-vf", f"tpad=stop_mode=clone:stop_duration=30,fps={1 / STEP:.4f},scale=480:-2,tile=5x5",
                             "-frames:v", "1", "-q:v", "4", sheet], check=False)
             print("sheet", sheet, flush=True)
+    for name in want:
+        speed_sheet(name)
 
 
 if __name__ == "__main__":

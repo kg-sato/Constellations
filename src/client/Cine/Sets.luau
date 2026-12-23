@@ -173,7 +173,7 @@ end
 function Sets.PetWidth(rp)
 	local fp = PetsConfig.Footprint and PetsConfig.Footprint[rp.SpeciesId] or 3
 	local scale = tonumber(rp.Scale) or (PetsConfig.Sizes[rp.SizeTier or "Normal"] or PetsConfig.Sizes.Normal).Scale
-	return math.clamp(fp * scale, 1.5, 14)
+	return math.max(fp * scale, 1.5)
 end
 
 -- its width, height and depth as it stands, read off its model: pets come in every shape
