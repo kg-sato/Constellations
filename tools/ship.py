@@ -6,7 +6,7 @@ Edit and rerun this instead of calling Studio MCP tools one by one. Replaces the
   before sync:  --ui (changed icons)  --vfx (changed textures)
   always:       sync, gate0, compile, smoke (15 s of Play, 0 script errors)      skip Play with --no-smoke
   after sync:   --pets (24 pets, slow, needs ROBLOX_API_KEY)
-  in smoke:     --sweep (open every menu on PC and phone)
+  after smoke:  --sweep (open every menu on PC and phone, in a Play of its own)
   after checks: --hud  --reveal  --petcost  --flight  --soak  --leak
   last:         --save (save_place to the cloud place, only if nothing failed)
 
@@ -22,6 +22,9 @@ LOG = ROOT / "qa" / "ship.log"
 LP = "local p = game:GetService('Players').LocalPlayer "
 TAG = f"ship_{datetime.date.today():%m%d}"
 ERR = re.compile(r"error|Stack Begin|attempt to|infinite yield", re.I)
+SEASONED = ('{"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, '
+            '"IntroDone": true, "FtueStep": 6, "BestZone": 6}')  # past the first flight: a new save's films would play over the windows
+SEEDS = "{ 'TestOldSave', 'TestWing', 'TestPet', 'TestRoll' }"  # QA attributes on ServerStorage
 failed: list[str] = []
 
 # name: (argv, text the output must have or None, text it must not have or None, stop the run on failure)
@@ -74,8 +77,10 @@ def step(name, extra=()):
         sys.exit(1)
 
 
-def smoke(sweep):
+def smoke(sweep=False):
     t, loaded, out = time.time(), False, ""
+    if sweep:
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(SEASONED)}) return 1", "Edit")
     studio.call("start_stop_play", {"is_start": True})
     try:
         for _ in range(30):
@@ -91,7 +96,9 @@ def smoke(sweep):
         out = "\n".join(errs) if loaded else "player data never loaded\n" + con[-2000:]
     finally:
         studio.call("start_stop_play", {"is_start": False})
-    report("smoke", loaded and not out, time.time() - t, out)
+        if sweep:
+            studio.run("game:GetService('ServerStorage'):SetAttribute('TestOldSave', nil) return 1", "Edit")
+    report("windows" if sweep else "smoke", loaded and not out, time.time() - t, out)
 
 
 def main():
@@ -123,14 +130,16 @@ def main():
     step("gate0")
     step("compile")
     if not a.no_smoke:
-        smoke(a.sweep)
+        smoke()
+    if a.sweep:
+        smoke(True)
     for name in ("hud", "reveal", "petcost", "flight", "leak", "soak"):
         if getattr(a, name):
             step(name)
     if a.save and not failed:
         t = time.time()
         # a QA seed left in Edit would be saved into the live place
-        seeds = studio.run("local S, o = game:GetService('ServerStorage'), '' for _, k in { 'TestOldSave', 'TestWing' } do "
+        seeds = studio.run("local S, o = game:GetService('ServerStorage'), '' for _, k in " + SEEDS + " do "
                            "local v = S:GetAttribute(k) if v ~= nil and v ~= '' then o ..= k .. ' ' end end return 'SEEDS[' .. o .. ']'")
         if "SEEDS[]" not in seeds:
             report("save", False, time.time() - t, seeds, "refused: clear the QA attributes on ServerStorage first")
