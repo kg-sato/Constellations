@@ -2,9 +2,9 @@
 square = straight), the front and the side, the poses held one by one
 (gliding, flaring, hovering, tucked), the bottom of the films' hardest blow held from behind and from below and four such
 blows as a film (beat), its shoulders and a wrist from near, a film that goes round him while he changes through all of them
-in the hub, each on its card in the Wings window (card) and on the offer card (offer), the start of a flight in each
-(launch), and one of a flight in which he changes through them. Starts and stops Play itself.
-    python tools/studio_lock.py <name> -- python tools/wing_shots.py <out folder> [pc,phone] [views: still,pose,beat,close,hub,card,offer,shop,launch,fly; fly last, he is still in the air after it; a list for each device: a,b/c,d] [tiers] [sync filters]
+in the hub, a fixed walk in each with how smoothly the tips move (walk), each on its card in the Wings window (card) and on the
+offer card (offer), the start of a flight in each (launch), and one of a flight in which he changes through them. Starts and stops Play itself.
+    python tools/studio_lock.py <name> -- python tools/wing_shots.py <out folder> [pc,phone] [views: still,pose,beat,close,hub,walk,card,offer,shop,launch,fly; fly last, he is still in the air after it; a list for each device: a,b/c,d] [tiers] [sync filters]
 Prints the session's script errors, and for each tier what it draws (parts, frame rate; triangles are in the generator's report)."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -32,6 +32,46 @@ RS:BindToRenderStep('WingShots', 3000, function()
 end)
 task.wait({EACH * len(TIERS)})
 RS:UnbindFromRenderStep('WingShots') return 1"""
+
+# the walk of the `walk` view: seconds, what he does, which way (its length: how far the stick is pushed)
+WALK = ts.LP + """local RS, cam, char = game:GetService('RunService'), workspace.CurrentCamera, p.Character
+local hum, hrp, tips, legs = char.Humanoid, char.HumanoidRootPart, {}, {}
+local plan = { {1, 'stand'}, {1.5, 'run', 1, 0}, {1.5, 'run', -1, 0}, {1.2, 'stand'}, {3.14, 'circle'}, {0.45, 'turns', 0, -1}, {0.45, 'turns', 1, 0}, {0.45, 'turns', 0, 1},
+  {0.45, 'turns', -1, 0}, {1, 'stand'}, {0.05, 'jump'}, {1.2, 'jump'}, {1.2, 'slow', 0.5, 0}, {1.2, 'slow', -0.5, 0}, {1, 'stand'} }
+for _, m in char:GetDescendants() do
+  local d = m:IsA('Motor6D') and m.Name == 'Seg' and m.Part1
+  if d and d:GetAttribute('Seg') == 'Outer' then
+    table.insert(tips, { part = d, at = if d:GetAttribute('Tip') then d:GetAttribute('Tip') * d.Size else -m.C1.Position * 0.9 })
+  end
+end
+local n, since, t0 = 0, 0, os.clock()
+RS:BindToRenderStep('WingWalk', Enum.RenderPriority.Input.Value + 1, function() -- after the game's own controls
+  while n == 0 or plan[n] and os.clock() - t0 - since >= plan[n][1] do
+    since += if n == 0 then 0 else plan[n][1]
+    n += 1
+    hum.Jump = plan[n] ~= nil and plan[n][2] == 'jump' and plan[n][1] < 0.1
+  end
+  local s, a = plan[n] or {}, 2 * (os.clock() - t0 - since)
+  p:Move(if s[2] == 'circle' then Vector3.new(math.sin(a), 0, -math.cos(a)) else Vector3.new(s[3] or 0, 0, s[4] or 0), false)
+end)
+RS:BindToRenderStep('WingWalkSeen', 3000, function(dt) -- a camera that follows his place and does not turn with him
+  cam.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(7, 6.5, 18), hrp.Position + Vector3.new(0, 1.2, 0))
+  local L = plan[n] and (legs[plan[n][2]] or { 0, 0, 0, 0 })
+  for _, t in tips do
+    local at = t.part.CFrame * t.at - hrp.Position
+    local v = if t.last then (at - t.last) / (dt * 60) else Vector3.zero
+    if L and t.v then
+      local jerk = (v - t.v).Magnitude
+      L[1], L[2], L[3], L[4], legs[plan[n][2]] = math.max(L[1], v.Magnitude), math.max(L[2], jerk), L[3] + jerk, L[4] + 1, L
+    end
+    t.last, t.v = at, v
+  end
+end)
+while plan[math.max(n, 1)] do RS.Heartbeat:Wait() end
+RS:UnbindFromRenderStep('WingWalk') RS:UnbindFromRenderStep('WingWalkSeen') p:Move(Vector3.zero, false)
+local say = {}
+for k, L in legs do table.insert(say, string.format('%s %.2f %.2f %.3f', k, L[1], L[2], L[3] / L[4])) end
+table.sort(say) return table.concat(say, ' | ')"""
 
 
 def sheet(clip, every, last=None):  # last: only the clip's last seconds
@@ -172,6 +212,18 @@ def hub(dev):
     sheet(OUT / f"{dev}_hub.mp4", 1.3)
 
 
+def walk(dev):
+    for t in TIERS:
+        wear(t)
+        studio.run(HERE.replace("0, 6, -26", "-21, 6, -32"), "Server")  # open ground for 42 studs to his right, well short of the pad
+        time.sleep(1.2)
+        clip = OUT / f"{dev}_walk{t:02d}.mp4"
+        with ts.filmed(clip):
+            r = studio.run(WALK, "Client").strip().splitlines()[-1].strip('"')
+        print(dev, t, "tips, studs a frame: largest step, largest and mean change of step:", r, flush=True)
+        sheet(clip, 2.2)
+
+
 def fly(dev):
     import flight_feel_lib as fl
     fl.POWER[12] = 900000
@@ -211,7 +263,7 @@ def main():
             time.sleep(2)
             for v in VIEWS[i % len(VIEWS)]:
                 try:
-                    {"still": still, "pose": pose, "beat": beat, "close": close, "hub": hub, "card": card, "offer": offer, "shop": shop, "launch": launch, "fly": fly}[v](dev)
+                    {"still": still, "pose": pose, "beat": beat, "close": close, "hub": hub, "walk": walk, "card": card, "offer": offer, "shop": shop, "launch": launch, "fly": fly}[v](dev)
                 except Exception as e:  # one view that breaks does not cost the others their turn
                     print(dev, v, "FAILED", repr(e)[:300], flush=True)
         lines = studio.call("get_console_output", {}).splitlines()
