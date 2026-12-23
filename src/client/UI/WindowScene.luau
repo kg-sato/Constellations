@@ -226,13 +226,13 @@ end
 WORLDS.WindowAutoDelete = { rank = 50, still = 3, lit = NONE,
 	back = {
 		{ cover = "scene_eye", spin = true, move = function(t)
-			return nil, nil, -t * 7
+			return nil, nil, -t * 3
 		end },
 		{ "glow", w = 0.6, c = { 255, 190, 250 }, move = function(t)
-			return nil, nil, nil, 0.7 + 0.2 * wave(t, 2.3), 1 + 0.12 * wave(t, 2.3)
+			return nil, nil, nil, 0.7 + 0.2 * wave(t, 6), 1 + 0.12 * wave(t, 6)
 		end },
-		{ "feather", w = 0.12, c = { 255, 168, 232 }, n = 6, move = drawn(7, 1) },
-		{ "feather", w = 0.18, c = { 214, 232, 255 }, n = 5, move = drawn(8.5, 1) },
+		{ "feather", w = 0.12, c = { 255, 168, 232 }, n = 6, move = drawn(15, 1) },
+		{ "feather", w = 0.18, c = { 214, 232, 255 }, n = 5, move = drawn(18, 1) },
 	},
 }
 
@@ -272,12 +272,12 @@ local AIR = {
 	{ sailing("cloud_mid", 0.7, nil, 0.34, 26, 0.95), falling("feather", 0.17, nil, 3, 9) },
 	{ sailing("cloud_mid", 0.75, { 255, 214, 240 }, 0.36, 24, 0.95), twinkling("glint", 0.16, { 255, 240, 170 }, 6) },
 	{ { "bolt0", w = 0.34, x = -0.3, y = -0.2, move = function(t)
-		return nil, nil, nil, flash(t, 3.7, 0.03)
-	end }, sailing("puff_storm", 0.8, { 190, 190, 255 }, 0.36, 15, 0.9), rising("glint", 0.09, { 140, 240, 255 }, 5, 5) },
-	{ shooting({ 200, 236, 255 }, 4.5), twinkling("glint", 0.13, nil, 7) },
+		return nil, nil, nil, flash(t, 9, 0.03)
+	end }, sailing("puff_storm", 0.8, { 190, 190, 255 }, 0.36, 24, 0.9), rising("glint", 0.09, { 140, 240, 255 }, 5, 8) },
+	{ shooting({ 200, 236, 255 }, 9), twinkling("glint", 0.13, nil, 7) },
 	{ twinkling("glint", 0.12, { 207, 230, 255 }, 7), rising("glow", 0.07, { 214, 228, 255 }, 6, 10) },
 	{ twinkling("glint", 0.15, { 255, 214, 120 }, 7), rising("glow", 0.1, { 255, 150, 240 }, 5, 9) },
-	{ rising("ember", 0.06, nil, 11, 5) },
+	{ rising("ember", 0.06, nil, 11, 8) },
 	{ falling("glint", 0.09, { 214, 244, 255 }, 9, 9, 40) },
 	{ rising("glow", 0.09, { 140, 255, 176 }, 9, 6), twinkling("glint", 0.11, { 150, 255, 200 }, 4) },
 	{ { "glint", w = 0.12, c = { 201, 166, 255 }, n = 8, move = function(t, i) -- drawn round the hole
@@ -286,7 +286,7 @@ local AIR = {
 		return r * cos(a), -0.05 + r * sin(a) * 0.8, t * 60, ends(q, 0.15), 0.4 + r
 	end } },
 	{ sailing("cloud_mid", 0.75, { 255, 238, 206 }, 0.36, 26, 0.95), falling("feather", 0.17, { 255, 236, 180 }, 4, 9) },
-	{ twinkling("glint", 0.16, { 255, 224, 192 }, 8), shooting({ 255, 236, 214 }, 6) },
+	{ twinkling("glint", 0.16, { 255, 224, 192 }, 8), shooting({ 255, 236, 214 }, 9) },
 }
 for n = 1, 12 do
 	local back = { { pan = string.format("zone_sky_%02d", n), move = function(t)
@@ -464,20 +464,25 @@ function WindowScene.Mount(frame, name, corner)
 end
 
 function WindowScene.Section(frame, id, corner)
-	return TierScene.Mount(frame, "Section" .. id, { Corner = corner, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0 })
+	-- a group since 2026-12-22: a cloud at the foot was cut square there and showed outside the card's round corners
+	return TierScene.Mount(frame, "Section" .. id, { Group = true, First = false, Corner = corner, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0 })
 end
 
 function WindowScene.Strip(frame, name, corner, shape)
 	return TierScene.Mount(frame, name, { Group = true, Corner = corner, Level = 3, Focus = Vector2.new(0.5, 0.5), ZIndex = 0, Scale = 3.2 / math.max(1, shape * 0.8) })
 end
 
-function WindowScene.Veil(frame, color, corner, turn, keys) -- keys: { place, transparency, ... } along the turn (degrees)
-	local v = UITheme.frame(frame, { Name = "Veil", Color = color, ZIndex = 1 })
+function WindowScene.Veil(frame, color, corner, turn, keys) -- keys: { place, transparency, ... } along the turn (degrees); color may be a pair, first to last
+	local pair = type(color) == "table"
+	local v = UITheme.frame(frame, { Name = "Veil", Color = if pair then Color3.new(1, 1, 1) else color, ZIndex = 1 })
 	v:SetAttribute("Decor", true)
 	UITheme.corner(v, corner)
 	local g, q = Instance.new("UIGradient"), {}
 	for i = 1, #keys, 2 do
 		table.insert(q, NumberSequenceKeypoint.new(keys[i], keys[i + 1]))
+	end
+	if pair then
+		g.Color = ColorSequence.new(color[1], color[2])
 	end
 	g.Rotation, g.Transparency = turn, NumberSequence.new(q)
 	g.Parent = v
@@ -491,7 +496,7 @@ task.delay(8, function()
 	local keep = Instance.new("ScreenGui")
 	keep.Name, keep.ResetOnSpawn = "SceneKeep", false
 	keep.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "scene_index", "scene_road", "scene_bits", "fig_bits", "load_near", "scene_forge", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
+	for _, name in { "tier_sky", "tier_breeze", "scene_pets", "scene_index", "scene_road", "scene_bits", "fig_shop", "ray_soft", "pat_coin", "pat_note", "pat_clover", "pat_star", "pat_paw", "pat_tune", "load_near", "scene_forge", "scene_eye", "load_mid", "tier_cloud", "ui_cloud_a", "ui_cloud_b" } do
 		local im = Instance.new("ImageLabel") -- asked with the label itself, as UITheme does: an id alone answers Failure
 		im.Image = UITheme.image(name) or ""
 		pcall(function()

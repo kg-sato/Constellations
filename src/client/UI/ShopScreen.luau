@@ -352,6 +352,8 @@ function ShopScreen.Build(body, args, api)
 	local heads = {} -- section key -> heading row
 	local entries = {} -- { Kind, Def, Card, Button, Desc, Base, Narrow, Check, Mark, Best }
 	local reveal = {} -- section key -> { cards } that pop in the first time their section comes into view
+	local shown = {} -- section key -> when they began to
+	local rest = {} -- what is built after the opening, one a frame
 	local order, promptLock = 0, 0
 
 	local function row(name, px)
@@ -419,7 +421,7 @@ function ShopScreen.Build(body, args, api)
 	local hw, hh = HERO_W * W, 0.94 * heroPx -- a page in px
 	local hk = hh / hw
 	local pages, dots, page = {}, {}, 1
-	local show -- (page index, direction): set below
+	local show, refresh -- (page index, direction), (from which entry): set below
 	local downX, swipedAt = nil, 0
 
 	-- a medal: one thing the offer holds, in a halo ring. it = { Pet | Wing | Icon, Text }; lean = its caption's step to
@@ -442,7 +444,9 @@ function ShopScreen.Build(body, args, api)
 			petShow(vf, it.Pet, it.Mut)
 			Kit.popOut(vf, { Grow = 0.024 })
 		elseif it.Wing then
-			plate(m, tone, 1)
+			-- 2026-12-22, evening (owner, of the circle round the wings: "it doesnt look good so scrap that part"): no plate and
+			-- no rings; their light and the feathers that drift off them stay
+			Kit.halo(m, { Power = 2, Color = C.White, Accent = C.White, NoRays = true, NoRings = true, Bloom = 0.32 }, { Size = 1.82, ZIndex = 1 })
 			-- the wings beat past their resting box: a wider fit keeps the tips inside the picture
 			bag.add(Kit.wingPicture(Kit.viewport(m, "Wing", { 0.5, 0.48, 1.3, 1 }, 2), it.Wing, 1.3 * 0.7))
 		else
@@ -544,18 +548,20 @@ function ShopScreen.Build(body, args, api)
 		return out
 	end
 	local keys = heroKeys()
-	for i, key in keys do
-		pages[i] = heroPage(key, i)
-	end
+	pages[1] = heroPage(keys[1], 1)
 	-- arrows and dots, TSR's "< o o o >" at the bottom right of the hero. A phone swipes: no arrows there.
 	local arrows = not d.Touch
 	local nav = Kit.box(holder, "Nav", { if arrows then 0.86 else 0.9, 0.915, if arrows then 0.25 else 0.16, 0.11 }, holder.ZIndex + 60)
 	function show(i, dir)
-		if #pages < 2 then
+		if #keys < 2 then
 			return
 		end
 		local old = pages[page]
-		page = (i - 1) % #pages + 1
+		page = (i - 1) % #keys + 1
+		if not pages[page] then
+			pages[page] = heroPage(keys[page], page)
+			refresh()
+		end
 		local new = pages[page]
 		for k, dot in dots do
 			dot.BackgroundTransparency = if k == page then 0 else 0.55
@@ -571,12 +577,12 @@ function ShopScreen.Build(body, args, api)
 		TweenService:Create(new, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 		bounce(new, 0.94, 1.5)
 	end
-	if #pages > 1 then
+	if #keys > 1 then
 		local back = UITheme.frame(nav, { Name = "Back", Color = C.Black, Transparency = 0.5, ZIndex = nav.ZIndex })
 		UITheme.corner(back, 0.5)
-		for k = 1, #pages do
+		for k = 1, #keys do
 			local dot = UITheme.frame(nav, { Name = "Dot" .. k, Color = C.White, Transparency = if k == 1 then 0 else 0.55, ZIndex = nav.ZIndex + 1 })
-			Kit.place(dot, 0.5 + (k - (#pages + 1) / 2) * 0.13, 0.5, if k == 1 then 0.16 else 0.08, 0.5)
+			Kit.place(dot, 0.5 + (k - (#keys + 1) / 2) * 0.13, 0.5, if k == 1 then 0.16 else 0.08, 0.5)
 			UITheme.corner(dot, 0.5)
 			dots[k] = dot
 		end
@@ -650,6 +656,17 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------ cards
+	local function popCard(key, i) -- one after another, from when their section came into view
+		local sc = reveal[key][i]:FindFirstChild("HoverScale")
+		if sc and not reduced() and UITheme.spring then
+			sc.Scale = 0.82
+			task.delay(math.max(0, shown[key] + 0.05 * i - os.clock()), function()
+				if sc.Parent then
+					UITheme.spring.set(sc, 1, 2)
+				end
+			end)
+		end
+	end
 	-- cards in rows: n columns, a short last row centred. build(row, key, rect, w, h, bh): w, h = the card in px, bh =
 	-- the price button's share of its height.
 	local function cards(name, list, cols, aspect, build)
@@ -657,18 +674,19 @@ function ShopScreen.Build(body, args, api)
 		local cardW = cw * 0.94 * W
 		local cardPx = math.max(tapPx * 3.4, math.min(cardW / aspect, 0.62 * H)) -- a short phone window: the tap floor wins
 		local bh = math.max(0.16, tapPx / cardPx)
-		local made = {}
+		reveal[name] = {}
 		for i0 = 1, #list, cols do
 			local r = row(name .. i0, cardPx / 0.92)
 			local n = math.min(cols, #list - i0 + 1)
 			for j = 1, n do
-				local f = build(r, list[i0 + j - 1], { 0.5 + (j - 0.5 - n / 2) * cw, 0.5, cw * 0.94, 0.92 }, cardW, cardPx, bh)
-				if f then
-					table.insert(made, f)
-				end
+				table.insert(rest, function()
+					table.insert(reveal[name], build(r, list[i0 + j - 1], { 0.5 + (j - 0.5 - n / 2) * cw, 0.5, cw * 0.94, 0.92 }, cardW, cardPx, bh))
+					if shown[name] then
+						popCard(name, #reveal[name])
+					end
+				end)
 			end
 		end
-		return made
 	end
 
 	-- A tall card (TSR-03's pass card): the emblem, the title, the stat pill and, when there is room, the line, over the
@@ -727,7 +745,7 @@ function ShopScreen.Build(body, args, api)
 	------------------------------------------------------------------------------------------------ boosts
 	heading(SECTIONS[2])
 	local boostList = have(BOOSTS)
-	reveal.Boosts = cards("Boosts", boostList, if narrow then 4 else math.max(5, #boostList), 0.74, function(r, key, rect, w, h, bh)
+	cards("Boosts", boostList, if narrow then 4 else math.max(5, #boostList), 0.74, function(r, key, rect, w, h, bh)
 		return tallCard(r, key, rect, w, h, bh, false)
 	end)
 
@@ -745,29 +763,25 @@ function ShopScreen.Build(body, args, api)
 		collection.Count, collection.Fill = cnt, fill
 	end)
 	local passList = have(PASSES, "Pass")
-	reveal.Passes = cards("Passes", passList, if narrow then 3 else math.max(5, #passList), 0.9, function(r, key, rect, w, h, bh)
+	cards("Passes", passList, if narrow then 3 else math.max(5, #passList), 0.9, function(r, key, rect, w, h, bh)
 		return tallCard(r, key, rect, w, h, bh, true)
 	end)
 	row("Foot", 0.05 * H)
+	for i = 2, #keys do
+		table.insert(rest, function()
+			pages[i] = pages[i] or heroPage(keys[i], i)
+		end)
+	end
 
 	------------------------------------------------------------------------------------------------ cards pop in
 	-- the first time a section's top passes 80 % of the window, its cards pop in one after another
-	local shown = {}
 	local function popSection(key)
 		if shown[key] or not reveal[key] then
 			return
 		end
-		shown[key] = true
-		for i, f in reveal[key] do
-			local sc = f:FindFirstChild("HoverScale")
-			if sc and not reduced() and UITheme.spring then
-				sc.Scale = 0.82
-				task.delay(0.05 * i, function()
-					if sc.Parent then
-						UITheme.spring.set(sc, 1, 2)
-					end
-				end)
-			end
+		shown[key] = os.clock()
+		for i in reveal[key] do
+			popCard(key, i)
 		end
 	end
 	local function revealCheck()
@@ -807,10 +821,10 @@ function ShopScreen.Build(body, args, api)
 		end
 	end
 
-	local function refresh()
+	function refresh(from)
 		local restricted = Kit.Attr("RandomItemsRestricted") ~= false
-		local count = 0
-		for _, e in entries do
+		for i = from or 1, #entries do
+			local e = entries[i]
 			local def = e.Def
 			local text, kind, off, note = nil, BUY, false, nil
 			local isOwned = e.Kind == "Pass" and owned(def.Key)
@@ -833,7 +847,6 @@ function ShopScreen.Build(body, args, api)
 			end
 			if e.Check then
 				e.Check.Visible = isOwned
-				count += if isOwned then 1 else 0
 			end
 			if e.Best then -- true only while the big pack is the cheaper money (prices are set on the Creator Hub)
 				local base = ShopConfig.CashPacks
@@ -842,6 +855,10 @@ function ShopScreen.Build(body, args, api)
 		end
 		marks()
 		if collection.Count then
+			local count = 0
+			for _, key in passList do
+				count += if owned(key) then 1 else 0
+			end
 			collection.Count.Text = string.format("Collection %d / %d", count, #passList)
 			collection.Fill.Size = UDim2.fromScale(if #passList > 0 then count / #passList else 0, 1)
 			collection.Fill.Visible = count > 0
@@ -935,6 +952,19 @@ function ShopScreen.Build(body, args, api)
 
 	Kit.watch(bag, { "PotionLuckExpiresUnix", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "SaveAllCredits" }, { "VIP", "RandomItemsRestricted", "WingTier", "BestZone" }, later)
 	refresh()
+	-- the hero and the promos stand at once, then one card a frame; the passes and the hero's other pages wait until the window stands.
+	-- All of it at once held the picture for 0.2 s on every opening (2026-12-23)
+	task.spawn(function()
+		for i, make in rest do
+			task.wait(if i == #boostList + 1 and not (type(args) == "table" and args.Section) then 0.4 else 0)
+			if not api.IsCurrent() then
+				return
+			end
+			local n = #entries
+			make()
+			refresh(n + 1)
+		end
+	end)
 	task.delay(0.05, function() -- the list needs one layout pass before it has positions
 		if not api.IsCurrent() then
 			return

@@ -22,6 +22,8 @@
 -- Nothing leaves the window: all light and scenery is in one CanvasGroup (RewardFx says why), the claim burst in another.
 -- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): every day tile has a painted sky of its own that drifts
 -- and rays that turn; the altars' panels are woven with winged suns.
+-- 2026-12-22, evening (owner: "keep it more simple and traditional for the animated backgrounds"): the spiked gold suns behind
+-- today's day and the ready chests are broad soft beams.
 -- Streak rules mirror HubServer: CooldownHours between claims, back to day 1 after GraceHours, round again after day
 -- 7. Amounts grow with the player (EventsConfig.Gift), so a gift is worth opening on day 1 and on day 60.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -59,6 +61,7 @@ local TAG = { hex("#3550A6"), hex("#1A2B66") }
 local CHIP = { hex("#7BE65A"), hex("#25A532") }
 local SKY = ColorSequence.new({ K(0, hex("#2C74F5")), K(0.55, hex("#63C0FF")), K(1, hex("#A8DEFF")) })
 local LIT = hex("#FFE45B") -- the light of what is ready
+local SUN = hex("#FFC93C") -- the soft beams behind it
 local STAMP = hex("#1E9E3A") -- a claimed day's stamp ring
 
 -- next claimable day, whether it is ready, seconds left, days ticked in the current cycle
@@ -220,9 +223,9 @@ function DailyScreen.Build(body, _args, api)
 	local gwid = math.min(0.19 * W, gh * S.GAspect)
 	local GX, GY = 1 - 0.016 - gwid / 2 / W, (S.GTop + S.GBot) / 2 * band
 	UITheme.glow(art, UDim2.fromScale(GX, GY - 0.07), UDim2.fromScale(0.8, 0.8), hex("#FFF6C8"), 0.75, sz)
-	-- the gold sun that turns behind today's stop (tick puts it there): one for the seven, in the scene's group
-	local sun = picture(art, "TodaySun", "rew_burst", { 0.5, 0.5, 0, 0 }, sz + 3)
-	Fx.spin(sun, 14)
+	-- the light that turns behind today's stop (tick puts it there): one for the seven, in the scene's group
+	local sun = picture(art, "TodaySun", "ray_soft", { 0.5, 0.5, 0, 0 }, sz + 3, SUN, 0.35)
+	Fx.spin(sun, 48)
 
 	-- the parts every day shares: its tile, the DAY tag, the luck chip, the stamp, the claim payoff. `stop` is the frame
 	-- that lifts and pulses (inside col, which takes the hover).
@@ -299,7 +302,7 @@ function DailyScreen.Build(body, _args, api)
 		else
 			picY = tagS / 2 + S.Pic / 2 + 0.02
 			local r = math.min(0.96, 1.96 * picY * k) -- a disc inside the tile, in its widths
-			Fx.spin(picture(face, "Swirl", "rew_swirl", { 0.5, picY, r, r / k }, z + 2, nil, 0.3), 16 + i)
+			Fx.spin(picture(face, "Beams", "ray_soft", { 0.5, picY, r, r / k }, z + 2, nil, 0.35), 44 + i)
 			UITheme.glow(face, UDim2.fromScale(0.5, picY), UDim2.fromScale(0.95, 0.95 / k), C.White, 0.45, z + 2)
 			local cash = CASH[math.min(#CASH, i)]
 			UITheme.icon(face, if UITheme.image(cash) then cash else "icon_cash", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
@@ -558,8 +561,8 @@ function DailyScreen.Build(body, _args, api)
 		end
 		local z = slab.ZIndex
 		local pool = picture(shrine, "Shade", "vfx_glow", at(0, stand + 0.35 * ch, 1.1 * aw, 2 * ch), 1, hex("#203A8C"), 0.35)
-		local glory = picture(shrine, "Sun", "rew_burst", at(0, stand + 0.55 * ch, 2.5 * ch, 2.5 * ch), 1)
-		local turn = Fx.spin(glory, 16 + i)
+		local glory = picture(shrine, "Sun", "ray_soft", at(0, stand + 0.55 * ch, 3.6 * ch, 3.6 * ch), 1, SUN, 0.25)
+		local turn = Fx.spin(glory, 44 + 3 * i)
 		local beam = picture(shrine, "Beam", "rew_beam", at(0, stand + 1.35 * ch, 1.35 * ch, 1.5 * ch), 2)
 		if beam then
 			Kit.loop(beam, 0.7 + i * 0.1, { ImageTransparency = 0.4 })
@@ -761,7 +764,7 @@ function DailyScreen.Build(body, _args, api)
 		if sun then
 			sun.Visible = today ~= nil
 			if today then
-				Kit.place(sun, today.X, today.SunY, today.Sun / W, today.Sun / H)
+				Kit.place(sun, today.X, today.SunY, 1.5 * today.Sun / W, 1.5 * today.Sun / H)
 			end
 		end
 		for i in trail do

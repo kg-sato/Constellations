@@ -37,7 +37,6 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local TierMoments = require(script.Parent:WaitForChild("TierMoments"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
-local Figures = require(script.Parent:WaitForChild("Figures"))
 -- Day 21 (qa/canvas/15-pet-animations): tells PetVisualController's live pets what the player does (tile hover and press,
 -- Place in Pen, Lock, the Delete button hovered)
 local function petLife(fn, ...)
@@ -315,9 +314,9 @@ function PetsScreen.Build(body, args, api)
 	local capH = if d.Touch then barH else barH * 0.84
 	local function capsule(name, cx, w)
 		local c = Kit.slab(body, { Name = name, Rect = { cx, by, w, capH }, Pair = Kit.TSR.Well, Foot = false, Light = 0.14, Corner = 0.3, ZIndex = zb })
-		local art = Kit.artLayer(c, 0.3) -- 2026-12-22: paws walk along behind them (Figures), faint: the icons and numbers stand on it
-		art.ZIndex, art.GroupTransparency = 1, 0.5
-		Figures.Mount(art, "Tracks", { W = w * d.W, H = capH * d.H, Size = 1 })
+		local art = Kit.artLayer(c, 0.3) -- paws drift by behind them, faint: the icons and numbers stand on it
+		art.ZIndex, art.GroupTransparency = 1, 0.4
+		Kit.featherTile(art, w * d.W, capH * d.H, capH * d.H, "pat_paw")
 		return c
 	end
 	local tX, tW = slot(capH * 3.1)
@@ -489,11 +488,6 @@ function PetsScreen.Build(body, args, api)
 		stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
 		Kit.popOut(vf, { Grow = 0.022 })
 		world = TierScene.Mount(card.Fill, e.Pet.Rarity, { Species = e.Pet.SpeciesId, Group = true, Corner = 0.05, Focus = Vector2.new(0.5, 0.31), Front = content, FrontZIndex = 1 })
-		if e.Pet.Rarity == "Common" then -- the calmest of the worlds: gulls fly through its sky in a V, as high as the pet's band
-			local sky = Kit.artLayer(content, 0.05)
-			sky.ZIndex = 0
-			Figures.Mount(sky, "Skein", { W = Kit.CARD3D.Aspect * hcPx, H = hcPx, Y = (petTop + petBottom) / 2, Size = math.max(0.17, 0.59 * (petBottom - petTop)) })
-		end
 		el.View = vf
 		-- size and modifier badges on the pet's top corners, turned like stickers; Day 25: inside the rows' margins, so
 		-- the card's content keeps an even gap to both sides of its bevel
@@ -1001,13 +995,6 @@ function PetsScreen.Build(body, args, api)
 		S.RefreshGrid()
 	end
 
-	-- a question, with a figure of its own behind it (Figures)
-	local function ask(text, word, figure, onYes, kind)
-		Kit.confirm(body, d, text, word, onYes, kind)
-		local card = body.Confirm.Card
-		Figures.Mount(Kit.artLayer(card, 0.04), figure, { W = card.AbsoluteSize.X, H = card.AbsoluteSize.Y, Y = 0.4, Size = 0.44 })
-	end
-
 	function S.AskDelete()
 		local uids = {}
 		for uid in S.Marked do
@@ -1016,7 +1003,7 @@ function PetsScreen.Build(body, args, api)
 		if #uids == 0 then
 			return
 		end
-		ask(string.format("Delete %d pet%s? This can't be undone.", #uids, if #uids == 1 then "" else "s"), "DELETE", "Vortex", function()
+		Kit.confirm(body, d, string.format("Delete %d pet%s? This can't be undone.", #uids, if #uids == 1 then "" else "s"), "DELETE", function()
 			for i = 1, #uids, MAX_BATCH do
 				Kit.HubAction("DeletePet", { Uids = table.move(uids, i, math.min(i + MAX_BATCH - 1, #uids), 1, {}) })
 			end
@@ -1038,7 +1025,7 @@ function PetsScreen.Build(body, args, api)
 			local set = mergeSet(e, entries)
 			if set then
 				local def = e.Def
-				ask(string.format("Merge 3 %s into one %s?", if def then def.Name else "pets", string.upper(PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") or "")), "MERGE", "Merge", function()
+				Kit.confirm(body, d, string.format("Merge 3 %s into one %s?", if def then def.Name else "pets", string.upper(PetsConfig.MergeSize(e.Pet.SizeTier or "Normal") or "")), "MERGE", function()
 					Kit.HubAction("MergePets", { Uids = set })
 				end, "Purple")
 			end
@@ -1057,7 +1044,7 @@ function PetsScreen.Build(body, args, api)
 			end
 		elseif what == "Delete" then
 			local def = e.Def
-			ask(string.format("Delete %s? This can't be undone.", if def then def.Name else "this pet"), "DELETE", "Vortex", function()
+			Kit.confirm(body, d, string.format("Delete %s? This can't be undone.", if def then def.Name else "this pet"), "DELETE", function()
 				Kit.HubAction("DeletePet", { Uids = { e.Uid } })
 				S.Selected = nil
 			end)

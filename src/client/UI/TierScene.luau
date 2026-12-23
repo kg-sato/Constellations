@@ -8,7 +8,8 @@
 --   o: Species (its colours tint Legendary and up), Front (a frame over the pet, for what lies at its feet), Focus
 --      (Vector2, the pet's middle in the frame, 0.5, 0.45), Scale (1: how large the world is against the frame's short
 --      side), ZIndex, Corner (the frame's UICorner scale, 0.16), Group (true for a frame that is turned or stands alone: a
---      CanvasGroup rounds the corners there), Level (1 .. 3, else from the size on screen), Phase (seconds), FrontZIndex,
+--      CanvasGroup rounds the corners there), First (false for a group that is one of a row: the window behind them is
+--      built before them), Level (1 .. 3, else from the size on screen), Phase (seconds), FrontZIndex,
 --      After (os.clock() time: until then, and while it only flies past in a scroll, its sky stands there alone, one still
 --      picture; then the layers come in under it. So a full grid opens and scrolls as fast as one with plain tiles),
 --      Edge (a tile that neither turns nor stands alone: the UIGradient of its bezel, Kit.tsrTile's Rim. A Frame cuts its
@@ -47,6 +48,9 @@ local CENTER = Vector2.new(0.5, 0.5)
 -- stands on that painting: its places and sizes are in the painting's widths, from its top left corner.
 -- A world may have a cam(t) -> x, y, size, which moves all of it, and a rank instead of its tier (who holds still first).
 -- nil from move leaves that part as it is. `still` is the second Reduced Motion shows.
+-- 2026-12-22, evening (owner: "make sure that it doesnt steal from the limelight of the pets but its not poor quality
+-- aswell"): each tier keeps every piece of its world, but it lies back. It moves slowly, what stands behind the pet is softer,
+-- the light round the pet (lit) smooths it further, and what used to fly across the pet passes behind it.
 --[[worlds]]
 local sin, cos, pi, floor, abs, min, max, sqrt = math.sin, math.cos, math.pi, math.floor, math.abs, math.min, math.max, math.sqrt
 local TAU = pi * 2
@@ -83,7 +87,7 @@ local function flash(t, p, at) -- lightning: a hit, a gap, a second hit that die
 	return 0
 end
 local function gust(t) -- the wind of Uncommon comes in long pushes, 0 .. 1
-	local g = 0.5 + 0.5 * wave(t, 3.4)
+	local g = 0.5 + 0.5 * wave(t, 7)
 	return g * g
 end
 
@@ -94,216 +98,214 @@ local function glide(t, i) -- a gull: a few beats of its wings, then a long glid
 	local up = b < 0.4 and ss(0, 0.4, b) or (1 - b) / 0.6
 	return -0.8 + 1.6 * q, -0.32 + 0.14 * (i % 3) - 0.08 * up, 6 - 12 * up, nil, i == 0 and 1 or 0.72 - 0.1 * i, b < 0.4 and floor(t * 11 + i * 3) % 8 or 2
 end
-WORLDS.Common = { sky = "sky_breeze", still = 4, lit = { 255, 255, 255, 0.4 },
+WORLDS.Common = { sky = "sky_breeze", still = 4, lit = { 214, 236, 255, 0.75 },
 	back = {
-		{ "cloud_small", w = 0.66, a = 0.8, c = { 206, 220, 242 }, n = 2, move = function(t, i)
+		{ "cloud_small", w = 0.66, a = 0.7, c = { 206, 220, 242 }, n = 2, move = function(t, i)
 			return -1 + 2 * fr(t / 40 + i / 2), -0.34 + 0.15 * i
 		end },
-		{ "gull", w = 0.27, n = { 2, 3, 3 }, move = glide },
-		{ "cloud_mid", w = 1.15, n = 2, move = function(t, i)
-			return -1.2 + 2.4 * fr(t / 20 + i / 2 + 0.2), 0.02 + 0.17 * (i % 2)
+		{ "gull", w = 0.27, a = 0.85, n = { 2, 3, 3 }, move = glide },
+		{ "cloud_mid", w = 1.15, a = 0.75, n = 2, move = function(t, i)
+			return -1.2 + 2.4 * fr(t / 32 + i / 2 + 0.2), 0.08 + 0.15 * (i % 2)
 		end },
-	},
-	front = {
-		{ "cloud_near", w = 1.05, a = 0.98, n = 2, move = function(t, i)
-			return -1.1 + 2.2 * fr(t / 11 + i / 2), 0.5
-		end },
-		{ "cloud_big", w = 1.4, foot = true, n = 2, move = function(t, i)
-			return 1.5 - 3 * fr(t / 26 + i / 2), 0.96
-		end },
-		{ "feather", w = 0.4, n = { 1, 1, 2 }, move = function(t, i)
-			local q = fr(t / 8 + i * 0.5)
+		{ "feather", w = 0.36, a = 0.9, n = { 1, 1, 2 }, move = function(t, i)
+			local q = fr(t / 16 + i * 0.5)
 			local s = q * 3.2 * TAU
 			return -0.3 + 0.62 * (i % 2) + 0.17 * sin(s), -0.62 + 1.3 * q + 0.035 * cos(2 * s), 26 * cos(s), nil, nil, floor(2.5 + 2.4 * sin(s + 0.6))
 		end },
 	},
+	front = {
+		{ "cloud_near", w = 1.05, a = 0.98, n = 2, move = function(t, i)
+			return -1.1 + 2.2 * fr(t / 20 + i / 2), 0.52
+		end },
+		{ "cloud_big", w = 1.4, foot = true, n = 2, move = function(t, i)
+			return 1.5 - 3 * fr(t / 36 + i / 2), 0.96
+		end },
+	},
 }
 
-local function leaf(size, speed) -- blown across: it hurries in a push of wind, dips and turns over
+local function leaf(size, speed) -- blown across: it dips and turns over on its way
 	return function(t, i)
-		local q = fr(t / speed + rnd(i) + 0.10 * wave(t, 3.4, -0.25))
+		local q = fr(t / speed + rnd(i) + 0.05 * wave(t, 7, -0.25))
 		local y = -0.4 + 0.86 * rnd(i + 7)
-		return -0.72 + 1.44 * q, y + 0.13 * sin(q * 7 + i * 2) + 0.12 * q, 40 * sin(q * 9 + i) + i * 60, nil, size * (0.8 + 0.4 * rnd(i + 3)), floor(t * (9 + 5 * rnd(i)) + i * 3) % 8
+		return -0.72 + 1.44 * q, y + 0.13 * sin(q * 7 + i * 2) + 0.12 * q, 40 * sin(q * 9 + i) + i * 60, nil, size * (0.8 + 0.4 * rnd(i + 3)), floor(t * (3 + 2 * rnd(i)) + i * 3) % 8
 	end
 end
 local function blade(x, k) -- grass bends from its foot with the wind, a little later further right
 	return function(t)
-		return x, nil, 4 + 30 * gust(t - x * 0.35) * k + 3 * sin(t * 11 + x * 9)
+		return x, nil, 4 + 14 * gust(t - x * 0.7) * k
 	end
 end
 local function sway(at, k) -- a branch gives way to the same wind and swings back
 	return function(t)
-		return nil, nil, at - k * gust(t + 0.2) + 2.2 * sin(t * 2.9 + at)
+		return nil, nil, at - k * gust(t + 0.4)
 	end
 end
-WORLDS.Uncommon = { sky = "sky_uncommon", still = 2, lit = { 236, 255, 190, 0.4 },
+WORLDS.Uncommon = { sky = "sky_uncommon", still = 2, lit = { 206, 244, 160, 0.7 },
 	back = {
-		{ "branch", w = 0.8, x = 0.6, y = -0.44, flip = true, c = { 150, 186, 160 }, pv = { -0.4, 0.05 }, move = sway(-7, 9) },
-		{ "branch", w = 0.96, x = -0.62, y = -0.46, pv = { 0.48, 0.06 }, move = sway(13, 17) },
-		{ "gust", w = 0.95, a = 0.85, n = { 1, 2, 3 }, move = function(t, i)
-			local q = fr(t / 3.4 + i * 0.37)
+		{ "branch", w = 0.8, x = 0.6, y = -0.46, a = 0.9, flip = true, c = { 150, 186, 160 }, pv = { -0.4, 0.05 }, move = sway(-7, 5) },
+		{ "branch", w = 0.96, x = -0.62, y = -0.48, a = 0.9, pv = { 0.48, 0.06 }, move = sway(11, 8) },
+		{ "gust", w = 0.95, a = 0.45, n = { 1, 2, 3 }, move = function(t, i)
+			local q = fr(t / 10 + i * 0.37)
 			return -1.15 + 2.3 * q, -0.3 + 0.24 * ((i * 2) % 3), 0, ends(q, 0.25)
 		end },
-		{ "leaf0", w = 0.2, n = { 3, 4, 8 }, move = leaf(1, 3.1) },
-		{ "leaf1", w = 0.18, n = { 1, 3, 6 }, move = leaf(1, 3.9) },
+		{ "leaf0", w = 0.17, a = 0.8, n = { 3, 4, 8 }, move = leaf(1, 13) },
+		{ "leaf1", w = 0.16, a = 0.8, n = { 1, 3, 6 }, move = leaf(1, 16) },
+		{ "leaf0", w = 0.24, a = 0.9, n = { 1, 1, 2 }, move = function(t, i)
+			local q = fr(t / 9 + i * 0.5)
+			return -0.8 + 1.6 * q, 0.12 + 0.3 * (i % 2) - 0.32 * sin(q * pi), t * 66, nil, nil, floor(t * 5) % 8
+		end },
 	},
 	front = {
 		{ fill = { 58, 158, 58 }, to = { 16, 74, 40 }, y = 0.48 },
-		{ "tuft1", w = 0.46, y = 0.57, c = { 190, 220, 190 }, lv = 3, pv = { 0, -0.16 }, move = blade(-0.12, 0.8) },
+		{ "tuft1", w = 0.46, y = 0.57, c = { 190, 220, 190 }, lv = 3, flip = true, pv = { 0, -0.16 }, move = blade(-0.35, 0.8) }, -- its daisy beside the pet
 		{ "tuft0", w = 0.46, y = 0.57, c = { 190, 220, 190 }, lv = 3, pv = { 0, -0.16 }, move = blade(0.2, 0.8) },
-		{ "tuft0", w = 0.5, y = 0.585, pv = { 0, -0.17 }, move = blade(-0.34, 1) },
+		{ "tuft0", w = 0.5, y = 0.585, pv = { 0, -0.17 }, move = blade(-0.28, 1) },
 		{ "tuft2", w = 0.44, y = 0.6, pv = { 0, -0.15 }, move = blade(0.02, 0.9) },
-		{ "tuft1", w = 0.5, y = 0.585, pv = { 0, -0.17 }, move = blade(0.35, 1.1) },
+		{ "tuft1", w = 0.5, y = 0.585, pv = { 0, -0.17 }, move = blade(0.36, 1.1) },
 		{ "glow", w = 1.3, c = { 214, 255, 120 }, a = 0.3, foot = true, move = function(t) -- a patch of sun crosses the meadow
-			return -1.1 + 2.2 * fr(t / 13), 0.78
+			return -1.1 + 2.2 * fr(t / 20), 0.78
 		end },
 		{ "tuft2", w = 0.62, y = 0.84, c = { 116, 160, 128 }, foot = true, pv = { 0, -0.2 }, move = blade(-0.24, 1) },
 		{ "tuft0", w = 0.66, y = 0.86, c = { 116, 160, 128 }, foot = true, pv = { 0, -0.2 }, move = blade(0.28, 1.1) },
 		{ "tuft0", w = 0.86, y = 1.16, c = { 70, 118, 92 }, foot = true, pv = { 0, -0.27 }, move = blade(-0.33, 1.2) },
 		{ "tuft2", w = 0.84, y = 1.17, c = { 70, 118, 92 }, foot = true, pv = { 0, -0.27 }, move = blade(0.2, 1.2) },
-		{ "leaf0", w = 0.29, n = { 1, 1, 2 }, move = function(t, i)
-			local q = fr(t / 2.3 + i * 0.5)
-			return -0.8 + 1.6 * q, 0.12 + 0.3 * (i % 2) - 0.32 * sin(q * pi), t * 260, nil, nil, floor(t * 13) % 8
-		end },
 	},
 }
 
-WORLDS.Rare = { sky = "sky_rare", still = 1, lit = { 190, 236, 255, 0.45 },
+WORLDS.Rare = { sky = "sky_rare", still = 1, lit = { 120, 184, 246, 0.7 },
 	back = {
 		{ "cloud_mid", w = 1.2, c = { 84, 122, 200 }, n = 2, move = function(t, i) -- the clouds it rains from
-			return 1.25 - 2.5 * fr(t / 24 + i / 2), -0.42 + 0.07 * i
+			return 1.25 - 2.5 * fr(t / 36 + i / 2), -0.42 + 0.07 * i
 		end },
-		{ tile = "rain", p = 0.8, a = 0.75, move = function(t)
-			return -fr(t / 1.7) , fr(t / 0.425)
+		{ tile = "rain", p = 0.8, a = 0.45, move = function(t)
+			return -fr(t / 3.6), fr(t / 0.9)
 		end },
-		{ strip = "wave1", p = 1.55, y = -0.33, bob = 0.03, c = { 140, 184, 240 }, move = function(t) -- a swell as high as the pet's head
-			return t / 9, 0.03 * wave(t, 4.3)
+		{ strip = "wave1", p = 1.55, y = -0.22, bob = 0.03, a = 0.6, c = { 122, 170, 236 }, move = function(t) -- a swell far behind the pet
+			return t / 20, 0.03 * wave(t, 8)
 		end },
-		{ strip = "wave1", p = 1.3, y = -0.02, bob = 0.03, c = { 156, 200, 248 }, lv = 2, move = function(t)
-			return -t / 6.5, 0.03 * wave(t, 3.1)
+		{ strip = "wave1", p = 1.3, y = -0.02, bob = 0.03, a = 0.85, c = { 138, 186, 244 }, lv = 2, move = function(t)
+			return -t / 16, 0.03 * wave(t, 7)
 		end },
 	},
 	front = {
 		{ fill = { 30, 58, 150 }, mid = { 24, 44, 118 }, to = { 6, 18, 66 }, y = 0.74 },
-		{ strip = "wave0", p = 1.05, y = 0.17, bob = 0.035, move = function(t)
-			return t / 4.2, 0.035 * wave(t, 2.3)
+		{ strip = "wave0", p = 1.05, y = 0.21, bob = 0.035, c = { 232, 242, 254 }, move = function(t)
+			return t / 10, 0.035 * wave(t, 5)
 		end },
 		{ strip = "wave1", p = 1.4, y = 0.56, bob = 0.05, c = { 104, 148, 224 }, foot = true, move = function(t) -- the near swell
-			return -t / 3.1, 0.05 * wave(t, 2.9)
+			return -t / 8, 0.05 * wave(t, 6)
 		end },
 		{ "ripple", w = 0.36, lv = 2, n = { 0, 3, 5 }, move = function(t, i)
-			local q = fr(t / 1.5 + rnd(i))
-			local s = floor(t / 1.5 + rnd(i))
+			local q = fr(t / 3.6 + rnd(i))
+			local s = floor(t / 3.6 + rnd(i))
 			return -0.45 + 0.9 * rnd(i * 3 + s), 0.47 + 0.07 * rnd(i + s * 5), 0, 0.9 * (1 - q), 0.15 + 0.95 * sqrt(q)
 		end },
 	},
 }
 
-WORLDS.Epic = { sky = "sky_epic", still = 0.1, lit = { 190, 140, 255, 0.35 },
+WORLDS.Epic = { sky = "sky_epic", still = 0.1, lit = { 172, 122, 248, 0.7 },
 	back = {
-		{ "glow", w = 2.8, c = { 206, 160, 255 }, move = function(t)
-			return 0, -0.1, nil, 0.8 * max(flash(t, 2.3, 0.03), flash(t, 2.3, 0.55))
+		{ "glow", w = 2.8, a = 0.3, c = { 206, 160, 255 }, move = function(t)
+			return 0, -0.1, nil, max(flash(t, 11, 0.004), flash(t, 11, 0.5))
 		end },
 		{ "bank_storm", w = 2.1, r = 180, c = { 170, 160, 190 }, n = 2, move = function(t, i)
-			return 1.9 - 3.8 * fr(t / 13 + i / 2), -0.36
+			return 1.9 - 3.8 * fr(t / 34 + i / 2), -0.36
 		end },
-		{ "funnel", w = 0.92, y = -0.09, move = function(t)
-			local s = wave(t, 4.4)
-			return 0.31 * s, nil, 11 * cos(t / 4.4 * TAU), nil, nil, floor(t * 16) % 8
+		{ "funnel", w = 0.92, y = -0.09, a = 0.6, move = function(t) -- it stands beside the pet and leans over slowly
+			return -0.28 + 0.07 * wave(t, 11), nil, 6 * wave(t, 11, 0.25), nil, nil, floor(t * 7) % 8
 		end },
-		{ "bolt0", w = 0.56, y = -0.04, move = function(t)
-			return -0.34 + 0.1 * (floor(t / 2.3) % 2), nil, nil, flash(t, 2.3, 0.03)
+		{ "bolt0", w = 0.56, x = -0.42, y = -0.04, a = 0.7, move = function(t) -- far off, now at one side, now at the other
+			return nil, nil, nil, flash(t, 11, 0.004)
 		end },
-		{ "bolt2", w = 0.56, y = -0.02, move = function(t)
-			return 0.34 - 0.12 * (floor(t / 2.3 + 0.45) % 2), nil, nil, flash(t, 2.3, 0.55)
+		{ "bolt2", w = 0.56, x = 0.42, y = -0.02, a = 0.7, move = function(t)
+			return nil, nil, nil, flash(t, 11, 0.5)
 		end },
-		{ "bolt3", w = 0.46, lv = 3, y = -0.1, move = function(t)
-			return 0.1 - 0.5 * (floor(t / 4.3) % 2), nil, nil, flash(t, 4.3, 0.3)
+		{ "bolt3", w = 0.46, lv = 3, y = -0.1, a = 0.7, move = function(t)
+			return 0.42 - 0.84 * (floor(t / 13) % 2), nil, nil, flash(t, 13, 0.3)
 		end },
-		{ "bank_storm", w = 1.9, r = 180, n = 2, move = function(t, i) -- the wall cloud the funnel hangs from, racing round
-			return -1.7 + 3.4 * fr(t / 5.5 + i / 2), -0.43
+		{ "leaf1", w = 0.1, c = { 150, 110, 200 }, n = { 3, 5, 8 }, move = function(t, i) -- torn off and carried round
+			local q = t / (6 + 3 * rnd(i)) + rnd(i + 2)
+			return 0.46 * cos(q * TAU) + 0.05 * wave(t, 11), -0.3 + 0.6 * rnd(i + 5) + 0.07 * sin(q * TAU), q * 360, ss(-0.35, 0.1, sin(q * TAU)), nil, floor(t * 5 + i) % 8
+		end },
+		{ "bank_storm", w = 1.9, r = 180, n = 2, move = function(t, i) -- the wall cloud the funnel hangs from
+			return -1.7 + 3.4 * fr(t / 24 + i / 2), -0.43
 		end },
 	},
 	front = {
 		{ fill = { 72, 40, 128 }, mid = { 44, 22, 92 }, to = { 18, 8, 46 }, y = 0.42 },
 		{ "bank_storm", w = 1.8, n = 2, move = function(t, i)
-			return 1.6 - 3.2 * fr(t / 4.5 + i / 2), 0.5
+			return 1.6 - 3.2 * fr(t / 20 + i / 2), 0.5
 		end },
 		{ "bank_storm", w = 2.4, foot = true, n = 2, move = function(t, i)
-			return -2.1 + 4.2 * fr(t / 9 + i / 2), 0.76
+			return -2.1 + 4.2 * fr(t / 26 + i / 2), 0.76
 		end },
 		{ "glow", w = 1.5, c = { 186, 130, 255 }, foot = true, move = function(t) -- lightning inside the clouds
-			return -0.35 + 0.7 * rnd(floor(t / 3.1)), 0.98, nil, 0.7 * flash(t, 3.1, 0.2)
+			return -0.35 + 0.7 * rnd(floor(t / 11)), 0.98, nil, 0.6 * flash(t, 11, 0.25)
 		end },
 		{ "bank_storm", w = 3, c = { 150, 132, 190 }, foot = true, n = 2, move = function(t, i)
-			return 2.5 - 5 * fr(t / 15 + i / 2), 1.06
-		end },
-		{ "leaf1", w = 0.1, c = { 150, 110, 200 }, n = { 3, 5, 8 }, move = function(t, i) -- torn off and flung round
-			local q = t / (1.3 + 0.5 * rnd(i)) + rnd(i + 2)
-			return 0.46 * cos(q * TAU) + 0.1 * wave(t, 4.4), -0.3 + 0.6 * rnd(i + 5) + 0.07 * sin(q * TAU), q * 500, ss(-0.35, 0.1, sin(q * TAU)), nil, floor(t * 14 + i) % 8
+			return 2.5 - 5 * fr(t / 40 + i / 2), 1.06
 		end },
 	},
 }
 
-WORLDS.Legendary = { sky = "sky_legendary", still = 3.2, lit = { 255, 240, 170, 0.42 },
+WORLDS.Legendary = { sky = "sky_legendary", still = 3.2, lit = { 255, 220, 134, 0.75 },
 	back = {
-		{ "rays", w = 2.4, y = -0.06, c = { 255, 244, 190 }, tint = 0.18, of = "Accent", move = function(t)
-			return nil, nil, t * 11
+		{ "rays", w = 2.4, y = -0.06, a = 0.8, c = { 255, 244, 190 }, tint = 0.18, of = "Accent", move = function(t)
+			return nil, nil, t * 5
 		end },
-		-- two rows of a temple seen through each other, in perspective: a pet hides the middle of a tile, and when a near
-		-- column is behind it, two far ones stand beside it
-		{ "column", w = 0.26, y = 0.14, a = 0.95, c = { 255, 212, 146 }, n = 4, move = function(t, i)
-			return 0.65 * (1.44 - 2.88 * fr(t / 12 + i / 4 + 0.125))
+		-- two rows of a temple seen through each other, in perspective, gliding by behind the pet
+		{ "column", w = 0.26, y = 0.14, a = 0.55, c = { 255, 212, 146 }, n = 4, move = function(t, i)
+			return 0.65 * (1.44 - 2.88 * fr(t / 56 + i / 4 + 0.125))
 		end },
-		{ "column", w = 0.4, y = 0, c = { 255, 236, 194 }, n = 3, move = function(t, i)
-			return 1.08 - 2.16 * fr(t / 9 + i / 3)
+		{ "column", w = 0.4, y = 0, a = 0.6, c = { 255, 226, 172 }, n = 3, move = function(t, i)
+			return 1.08 - 2.16 * fr(t / 44 + i / 3)
+		end },
+		{ "glint", w = 0.15, c = { 255, 244, 190 }, tint = 0.35, of = "Accent", n = { 3, 7, 14 }, move = function(t, i) -- gold dust rising
+			local q = fr(t / (9 + 4 * rnd(i)) + rnd(i + 1))
+			return -0.5 + rnd(i + 4) + 0.04 * sin(t + i), 0.52 - 1.1 * q, 0, ends(q, 0.2) * (0.55 + 0.45 * sin(t * 2.4 + i * 2)), 0.6 + 0.7 * rnd(i + 9)
 		end },
 	},
 	front = {
 		{ fill = { 250, 206, 120 }, mid = { 240, 164, 58 }, to = { 150, 78, 14 }, y = 0.34 },
 		{ "bank_gold", w = 1.95, n = 2, move = function(t, i)
-			return 1.7 - 3.4 * fr(t / 22 + i / 2), 0.47
+			return 1.7 - 3.4 * fr(t / 32 + i / 2), 0.47
 		end },
 		{ "bank_gold", w = 2.5, c = { 255, 226, 170 }, foot = true, n = 2, move = function(t, i)
-			return -2.2 + 4.4 * fr(t / 15 + i / 2), 0.78
+			return -2.2 + 4.4 * fr(t / 28 + i / 2), 0.78
 		end },
 		{ "bank_gold", w = 3.1, c = { 240, 184, 112 }, foot = true, n = 2, move = function(t, i)
-			return 2.6 - 5.2 * fr(t / 26 + i / 2), 1.08
-		end },
-		{ "glint", w = 0.15, c = { 255, 244, 190 }, tint = 0.35, of = "Accent", n = { 3, 7, 14 }, move = function(t, i) -- gold dust rising
-			local q = fr(t / (3.4 + 1.6 * rnd(i)) + rnd(i + 1))
-			return -0.5 + rnd(i + 4) + 0.04 * sin(t * 2 + i), 0.52 - 1.1 * q, 0, ends(q, 0.2) * (0.55 + 0.45 * sin(t * 7 + i * 2)), 0.6 + 0.7 * rnd(i + 9)
+			return 2.6 - 5.2 * fr(t / 40 + i / 2), 1.08
 		end },
 	},
 }
 
 local function flame(i)
-	return { "flamering", w = 0.66, x = 0.329 * (i < 2 and 1 or -1), y = 0.329 * ((i == 1 or i == 2) and 1 or -1), r = -90 + 90 * i, move = function(t)
-		return nil, nil, nil, nil, nil, floor(t * 13) % 16
+	return { "flamering", w = 0.73, x = 0.362 * (i < 2 and 1 or -1), y = 0.362 * ((i == 1 or i == 2) and 1 or -1), r = -90 + 90 * i, a = 0.95, c = { 255, 212, 176 }, move = function(t)
+		return nil, nil, nil, nil, nil, floor(t * 7) % 16
 	end }
 end
 local function cinder(top)
 	return function(t, i)
-		local q = fr(t / (1.9 + 1.2 * rnd(i)) + rnd(i + 1))
+		local q = fr(t / (6 + 3 * rnd(i)) + rnd(i + 1))
 		return -0.5 + rnd(i + 4) + 0.09 * sin(q * 9 + i), 0.56 - top * q, 0, ends(q, 0.18), (1 - 0.6 * q) * (0.6 + 0.8 * rnd(i + 8))
 	end
 end
-WORLDS.Mythic = { sky = "sky_mythic", still = 1, lit = { 255, 50, 70, 0.55 },
+WORLDS.Mythic = { sky = "sky_mythic", still = 1, lit = { 248, 56, 74, 0.72 },
 	back = {
 		{ "ember", w = 0.12, n = { 3, 5, 9 }, move = cinder(1.15) },
-		{ "corona", w = 1.38, move = function(t)
-			return nil, nil, t * 5, nil, 1 + 0.03 * wave(t, 2.2)
+		{ "corona", w = 1.52, a = 0.95, c = { 255, 212, 176 }, move = function(t) -- the ring of fire stands round the pet, near the frame's edges
+			return nil, nil, t * 3, nil, 1 + 0.02 * wave(t, 6)
 		end },
 		flame(0), flame(1), flame(2), flame(3),
+		{ "ember", w = 0.17, tint = 0.3, of = "Accent", n = { 3, 5, 9 }, move = cinder(1) },
 	},
 	front = {
 		{ strip = "fireroad", p = 0.72, y = 0.64, h = 0.34, c = { 255, 176, 190 }, foot = true, move = function(t) -- what the eclipse has set on fire below
-			return t / 6
+			return t / 16
 		end },
 		{ strip = "fireroad", p = 0.95, y = 0.82, h = 0.44, c = { 206, 70, 130 }, foot = true, move = function(t)
-			return t / 4
+			return t / 11
 		end },
-		{ "ember", w = 0.17, tint = 0.3, of = "Accent", n = { 3, 5, 9 }, move = cinder(1) },
 	},
 }
 
@@ -314,154 +316,153 @@ local function down(k) -- a white feather that takes its time
 		return (-0.42 + 0.84 * fr(i * 0.618 + 0.1)) + 0.12 * sin(s), -0.64 + 1.36 * q, 30 * cos(s) + 12 * i, nil, k, floor(3.5 + 3.4 * sin(s + 0.5))
 	end
 end
-local function beat(side) -- one slow stroke in 3.6 s: down fast, up slowly
+local function beat(side) -- one slow stroke in 9 s: down fast, up slowly
 	return function(t)
-		local q = fr(t / 3.6)
-		local k = q < 0.36 and ss(0, 0.36, q) or 1 - ss(0.36, 1, q)
-		return 0.13 * side, 0.12 - 0.03 * k, side * (-16 + 44 * k)
+		local q = fr(t / 9)
+		local k = q < 0.4 and ss(0, 0.4, q) or 1 - ss(0.4, 1, q)
+		return 0.13 * side, 0.12 - 0.03 * k, side * (-12 + 30 * k)
 	end
 end
-WORLDS.Sacred = { sky = "sky_sacred", still = 1.2, lit = { 255, 255, 246, 0.75 },
+WORLDS.Sacred = { sky = "sky_sacred", still = 1.2, lit = { 255, 252, 236, 0.85 },
 	back = {
 		{ "rays", w = 2.2, a = 0.6, c = { 255, 255, 255 }, tint = 0.2, of = "Accent", move = function(t)
-			return nil, nil, -t * 5
+			return nil, nil, -t * 4
 		end },
 		{ "rose", w = 1.5, y = 1.02, a = 0.36, foot = true, move = function(t) -- the window's light on the floor
-			return nil, nil, -t * 6
+			return nil, nil, -t * 3
 		end },
-		{ "rose", w = 1.12, y = -0.03, move = function(t)
-			return nil, nil, t * 9
+		{ "rose", w = 1.2, y = -0.03, a = 0.65, move = function(t)
+			return nil, nil, t * 3
 		end },
-		{ "wing", w = 0.66, pv = { 0.33, -0.14 }, move = beat(1) },
-		{ "wing", w = 0.66, flip = true, pv = { -0.33, -0.14 }, move = beat(-1) },
-		{ "feather", w = 0.27, n = { 1, 2, 5 }, move = down(1) },
+		{ "wing", w = 0.66, a = 0.7, c = { 255, 250, 236 }, pv = { 0.33, -0.14 }, move = beat(1) },
+		{ "wing", w = 0.66, a = 0.7, c = { 255, 250, 236 }, flip = true, pv = { -0.33, -0.14 }, move = beat(-1) },
+		{ "feather", w = 0.27, a = 0.85, n = { 1, 2, 5 }, move = down(1) },
+		{ "feather", w = 0.34, a = 0.85, n = { 2, 2, 3 }, move = down(1.1) },
 	},
-	front = {
-		{ "feather", w = 0.34, n = { 2, 2, 3 }, move = down(1.1) },
-	},
+	front = {},
 }
 
-WORLDS.Divine = { sky = "sky_divine", still = 0.8, lit = { 255, 226, 140, 0.6 },
+WORLDS.Divine = { sky = "sky_divine", still = 0.8, lit = { 255, 210, 120, 0.8 },
 	back = {
-		{ "comet", w = 0.62, move = function(t) -- a flare leaps over the pet
-			local q = fr(t / 2.6)
-			local a = (1.12 - 1.24 * min(1, q * 1.35)) * pi
-			return 0.62 * cos(a), 0.2 - 0.6 * sin(a), 90 - a / pi * 180, ends(min(1, q * 1.35), 0.12)
+		{ "firewheel", w = 0.9, x = 0.36, y = -0.27, a = 0.7, c = { 255, 222, 164 }, move = function(t)
+			return nil, nil, t * 14
 		end },
-		{ "firewheel", w = 0.9, x = 0.36, y = -0.27, move = function(t)
-			return nil, nil, t * 130
+		{ "wheel", w = 0.58, x = 0.36, y = -0.27, a = 0.8, c = { 255, 222, 164 }, move = function(t)
+			return nil, nil, t * 11
 		end },
-		{ "wheel", w = 0.58, x = 0.36, y = -0.27, move = function(t)
-			return nil, nil, t * 92
+		{ "firewheel", w = 1.9, x = -0.16, y = 0.08, a = 0.75, c = { 255, 216, 152 }, move = function(t)
+			return nil, nil, t * 12
 		end },
-		{ "firewheel", w = 1.5, x = -0.2, y = 0.12, move = function(t)
-			return nil, nil, t * 105
+		{ "wheel", w = 1.24, x = -0.16, y = 0.08, a = 0.8, c = { 255, 216, 152 }, move = function(t) -- the sun's chariot rolls slowly
+			return nil, nil, t * 8
 		end },
-		{ "wheel", w = 0.98, x = -0.2, y = 0.12, move = function(t)
-			return nil, nil, t * 70
+		{ "comet", w = 0.62, a = 0.7, move = function(t) -- a flare leaps over behind the pet
+			local q = min(1, fr(t / 10) * 2.4)
+			local a = (1.12 - 1.24 * q) * pi
+			return 0.62 * cos(a), 0.2 - 0.6 * sin(a), 90 - a / pi * 180, ends(q, 0.12)
 		end },
 	},
 	front = {
 		{ fill = { 250, 158, 52 }, mid = { 244, 128, 28 }, to = { 110, 16, 8 }, y = 0.36 },
-		{ strip = "fireroad", p = 1.1, y = 0.17, h = 0.42, move = function(t)
-			return t / 1.2
+		{ strip = "fireroad", p = 1.1, y = 0.26, h = 0.42, move = function(t)
+			return t / 7
 		end },
 		{ strip = "fireroad", p = 1.7, y = 0.54, h = 0.6, c = { 236, 120, 70 }, foot = true, move = function(t)
-			return t / 0.95 + 0.4
+			return t / 6 + 0.4
 		end },
-		{ "ember", w = 0.15, tint = 0.3, of = "Accent", n = { 2, 4, 9 }, move = function(t, i) -- sparks blown back off the road
-			local q = fr(t / (0.9 + 0.5 * rnd(i)) + rnd(i + 1))
-			return 0.6 - 1.25 * q, 0.42 - 0.5 * rnd(i + 5) * q, 0, ends(q, 0.2), 0.5 + 0.7 * rnd(i + 9)
+		{ "ember", w = 0.15, tint = 0.3, of = "Accent", n = { 2, 4, 9 }, move = function(t, i) -- sparks blown back along the road, below the pet
+			local q = fr(t / (5 + 3 * rnd(i)) + rnd(i + 1))
+			return 0.6 - 1.25 * q, 0.5 - 0.16 * rnd(i + 5) * q, 0, ends(q, 0.2), 0.5 + 0.7 * rnd(i + 9)
 		end },
 	},
 }
 
-WORLDS.Celestial = { sky = "sky_celestial", still = 3, lit = { 150, 170, 255, 0.3 },
+local function moonrise(t) -- it rises on the left, crosses over above the pet and sets on the right
+	local q = fr(t / 50 + 0.2)
+	local a = (1.14 - 1.28 * q) * pi
+	return 0.42 * cos(a), 0.1 - 0.48 * sin(a), -14 + 28 * q
+end
+WORLDS.Celestial = { sky = "sky_celestial", still = 3, lit = { 122, 140, 234, 0.52 },
 	back = {
-		{ tile = "stars", p = 0.9, a = 0.95, move = function(t)
+		{ tile = "stars", p = 0.9, a = 0.85, move = function(t)
 			return fr(t / 90), 0
 		end },
-		{ strip = "aurora1", p = 1.5, y = -0.95, a = 0.8, tint = 0.25, of = "Accent", move = function(t)
-			return -t / 17, 0.04 * wave(t, 5.3)
+		{ strip = "aurora1", p = 1.5, y = -0.95, a = 0.75, tint = 0.25, of = "Accent", move = function(t)
+			return -t / 34, 0.04 * wave(t, 11)
 		end },
-		{ strip = "aurora0", p = 1.15, y = -0.78, a = 0.9, move = function(t)
-			return t / 11, 0.05 * wave(t, 4.1)
+		{ strip = "aurora0", p = 1.15, y = -0.78, a = 0.8, move = function(t)
+			return t / 26, 0.05 * wave(t, 9)
 		end },
-		{ "glow", w = 1.7, c = { 176, 190, 255 }, a = 0.75, move = function(t)
-			local a = (1.18 - 1.36 * fr(t / 15)) * pi
-			return 0.38 * cos(a), 0.16 - 0.4 * sin(a)
+		{ "glow", w = 1.6, c = { 176, 190, 255 }, a = 0.7, move = function(t)
+			local x, y = moonrise(t)
+			return x, y
 		end },
-		{ "moon", w = 0.84, move = function(t) -- it rises on the left, crosses over the pet and sets on the right
-			local q = fr(t / 15)
-			local a = (1.18 - 1.36 * q) * pi
-			return 0.38 * cos(a), 0.16 - 0.4 * sin(a), -14 + 28 * q
+		{ "moon", w = 0.7, a = 0.9, move = moonrise },
+		{ "shoot", w = 0.8, n = { 1, 2, 3 }, move = function(t, i)
+			local p = 9 + 3 * i
+			local q, s = fr(t / p + rnd(i)), floor(t / p + rnd(i))
+			local d = min(1, q * p / 1.6)
+			return -0.75 + 0.5 * rnd(s + i * 3) + 1.5 * d, -0.5 + 0.3 * rnd(s * 2 + i) + 0.55 * d, 20, d < 1 and 0.8 * ends(d, 0.25) or 0
+		end },
+		{ "mote", w = 0.05, c = { 220, 232, 255 }, tint = 0.4, of = "Accent", lv = 2, n = { 0, 5, 12 }, move = function(t, i)
+			return -0.5 + rnd(i) + 0.03 * wave(t, 12, rnd(i + 3)), -0.42 + 0.9 * rnd(i + 5) + 0.05 * wave(t, 16, rnd(i + 1)), 0, 0.35 + 0.65 * (0.5 + 0.5 * wave(t, 6, rnd(i + 8)))
 		end },
 		{ "bank_night", w = 2, n = 2, lv = 2, move = function(t, i)
-			return -1.8 + 3.6 * fr(t / 31 + i / 2), 0.4
+			return -1.8 + 3.6 * fr(t / 44 + i / 2), 0.4
 		end },
 	},
 	front = {
 		{ fill = { 34, 42, 130 }, mid = { 20, 24, 86 }, to = { 6, 8, 36 }, y = 0.42 },
 		{ "bank_night", w = 1.7, n = 2, move = function(t, i)
-			return 1.5 - 3 * fr(t / 19 + i / 2), 0.5
+			return 1.5 - 3 * fr(t / 30 + i / 2), 0.5
 		end },
 		{ "bank_night", w = 2.3, c = { 150, 160, 212 }, foot = true, n = 2, move = function(t, i)
-			return -2.05 + 4.1 * fr(t / 12 + i / 2), 0.8
+			return -2.05 + 4.1 * fr(t / 26 + i / 2), 0.8
 		end },
 		{ "bank_night", w = 3, c = { 104, 116, 178 }, foot = true, n = 2, move = function(t, i)
-			return 2.5 - 5 * fr(t / 21 + i / 2), 1.08
+			return 2.5 - 5 * fr(t / 38 + i / 2), 1.08
 		end },
 		{ "glint", w = 0.1, c = { 200, 214, 255 }, foot = true, n = 7, move = function(t, i) -- stars that shine back from between the clouds
-			return -0.45 + 0.9 * fr(i * 0.618 + 0.2), 0.68 + 0.44 * rnd(i + 2), 0, 0.5 + 0.5 * wave(t, 2.4 + rnd(i), rnd(i + 5))
-		end },
-		{ "shoot", w = 0.8, n = { 1, 2, 3 }, move = function(t, i)
-			local p = 1.9 + 0.7 * i
-			local q, s = fr(t / p + rnd(i)), floor(t / p + rnd(i))
-			local d = min(1, q * p / 0.7)
-			return -0.75 + 0.5 * rnd(s + i * 3) + 1.5 * d, -0.5 + 0.3 * rnd(s * 2 + i) + 0.55 * d, 20, d < 1 and ends(d, 0.25) or 0
-		end },
-		{ "mote", w = 0.05, c = { 220, 232, 255 }, tint = 0.4, of = "Accent", lv = 2, n = { 0, 5, 12 }, move = function(t, i)
-			return -0.5 + rnd(i) + 0.03 * wave(t, 6, rnd(i + 3)), -0.42 + 0.9 * rnd(i + 5) + 0.05 * wave(t, 8, rnd(i + 1)), 0, 0.35 + 0.65 * (0.5 + 0.5 * wave(t, 2.6, rnd(i + 8)))
+			return -0.45 + 0.9 * fr(i * 0.618 + 0.2), 0.68 + 0.44 * rnd(i + 2), 0, 0.5 + 0.5 * wave(t, 5 + 2 * rnd(i), rnd(i + 5))
 		end },
 	},
 }
 
-WORLDS.Eternal = { sky = "sky_eternal", still = 0.7, lit = { 255, 190, 130, 0.35 },
+WORLDS.Eternal = { sky = "sky_eternal", still = 0.7, lit = { 250, 172, 116, 0.7 },
 	back = {
 		{ "gear", w = 1.15, x = 0.3, y = 1.06, a = 0.5, c = { 150, 60, 62 }, foot = true, move = function(t)
-			return nil, nil, -tick(t, 1) * 7.5
+			return nil, nil, -tick(t, 2) * 7.5
 		end },
 		{ "gear", w = 0.62, x = -0.42, y = 0.86, a = 0.5, c = { 150, 60, 62 }, foot = true, move = function(t)
-			return nil, nil, tick(t, 1) * 15 + 6
+			return nil, nil, tick(t, 2) * 15 + 6
 		end },
-		{ "gear", w = 0.6, x = 0.44, y = 0.42, c = { 214, 150, 130 }, move = function(t)
-			return nil, nil, tick(t, 1) * 15
+		{ "gear", w = 0.6, x = 0.44, y = 0.42, a = 0.7, c = { 214, 150, 130 }, move = function(t)
+			return nil, nil, tick(t, 2) * 15
 		end },
-		{ "gear", w = 0.44, x = -0.46, y = -0.36, c = { 214, 150, 130 }, move = function(t)
-			return nil, nil, -tick(t, 1) * 20
+		{ "gear", w = 0.44, x = -0.46, y = -0.36, a = 0.7, c = { 214, 150, 130 }, move = function(t)
+			return nil, nil, -tick(t, 2) * 20
 		end },
-		{ "clock", w = 1.2, move = function(t)
-			return nil, nil, -tick(t, 1) * 6
+		{ "clock", w = 1.32, a = 0.7, move = function(t)
+			return nil, nil, -tick(t, 2) * 6
 		end },
-		{ "hand_hour", w = 0.3, a = 1, move = function(t)
-			return nil, nil, -tick(t, 1) * 30 - 60
+		{ "hand_hour", w = 0.33, a = 0.65, move = function(t)
+			return nil, nil, -tick(t, 2) * 30 - 60
 		end },
-		{ "hand_minute", w = 0.32, move = function(t)
-			return nil, nil, tick(t + 0.5, 1) * 60 + 25
+		{ "hand_minute", w = 0.35, a = 0.65, move = function(t)
+			return nil, nil, tick(t + 1, 2) * 60 + 25
 		end },
-		{ sand = "sand", edge = -1, w = 0.17, p = 1.1, move = function(t) -- upward: time runs back
-			return t / 2.4
+		{ sand = "sand", edge = -1, w = 0.17, p = 1.1, a = 0.55, move = function(t) -- upward: time runs back
+			return t / 9
 		end },
-		{ sand = "sand", edge = 1, w = 0.17, p = 1.1, move = function(t)
-			return t / 2.9 + 0.4
+		{ sand = "sand", edge = 1, w = 0.17, p = 1.1, a = 0.55, move = function(t)
+			return t / 11 + 0.4
 		end },
-	},
-	front = {
 		{ "mote", w = 0.06, c = { 255, 214, 130 }, tint = 0.3, of = "Accent", n = { 3, 6, 12 }, move = function(t, i) -- grains that stop on every tick
-			local q = fr(tick(t, 1) * 0.12 + rnd(i))
+			local q = fr(tick(t, 2) * 0.12 + rnd(i))
 			return -0.48 + 0.96 * rnd(i + 3), 0.55 - 1.12 * q, 0, ends(q, 0.15), 0.6 + 0.8 * rnd(i + 6)
 		end },
 	},
+	front = {},
 }
 
 local function pass(ph, dir, p, side) -- a planet comes out of the galaxy's heart and swings past close by
@@ -472,63 +473,58 @@ local function pass(ph, dir, p, side) -- a planet comes out of the galaxy's hear
 		return (0.1 + 1.15 * s) * cos(a), (0.1 + 1.15 * s) * sin(a), side * 40 * q, ss(0.02, 0.2, q), 0.06 + 0.94 * s
 	end
 end
-WORLDS.Cosmic = { sky = "sky_cosmic", still = 6.4, lit = { 255, 170, 255, 0.25 },
+WORLDS.Cosmic = { sky = "sky_cosmic", still = 24, lit = { 178, 108, 220, 0.58 },
 	back = {
-		{ "galaxy", w = 1.85, x = 0.24, y = -0.2, tint = 0.12, of = "Primary", move = function(t)
-			return nil, nil, -t * 15, nil, 1 + 0.03 * wave(t, 7)
+		{ "galaxy", w = 1.85, x = 0.24, y = -0.2, a = 0.85, tint = 0.12, of = "Primary", move = function(t)
+			return nil, nil, -t * 4, nil, 1 + 0.03 * wave(t, 17)
 		end },
-		{ "planet_rock", w = 0.6, move = pass(0, 205, 7.5, 1) },
-		{ "planet_ring", w = 0.95, move = pass(0.36, -35, 7.5, 1) },
-		{ "planet_sea", w = 0.66, move = pass(0.7, 80, 7.5, 1) },
-	},
-	front = {
+		{ "planet_rock", w = 0.6, a = 0.95, move = pass(0, 205, 34, 1) },
+		{ "planet_ring", w = 0.95, a = 0.95, move = pass(0.36, -35, 34, 1) },
+		{ "planet_sea", w = 0.66, a = 0.95, move = pass(0.7, 80, 34, 1) },
 		{ "shard0", w = 0.055, c = { 226, 190, 255 }, tint = 0.3, of = "Accent", n = { 2, 3, 5 }, move = function(t, i) -- weightless
-			return -0.42 + 0.84 * fr(i * 0.618), 0.32 + 0.11 * wave(t, 5 + i, rnd(i)) - 0.3 * rnd(i + 4), t * (14 + 9 * i)
+			return -0.42 + 0.84 * fr(i * 0.618), 0.32 + 0.11 * wave(t, 13 + 2 * i, rnd(i)) - 0.3 * rnd(i + 4), t * (6 + 3 * i)
 		end },
 		{ "shard1", w = 0.08, c = { 200, 170, 255 }, n = { 2, 3, 4 }, move = function(t, i)
-			return -0.45 + 0.9 * fr(i * 0.618 + 0.4), 0.28 + 0.1 * wave(t, 6 + i, rnd(i + 2)) - 0.5 * rnd(i + 6), -t * (11 + 7 * i)
+			return -0.45 + 0.9 * fr(i * 0.618 + 0.4), 0.28 + 0.1 * wave(t, 15 + 2 * i, rnd(i + 2)) - 0.5 * rnd(i + 6), -t * (5 + 3 * i)
 		end },
 	},
+	front = {},
 }
 
-local function fold(t, p) -- the kaleidoscope holds still, then snaps round by one side
-	local n, q = floor(t / p), fr(t / p)
-	return (n + ss(0.55, 0.95, q)) * 60
-end
 WORLDS.Supreme = { sky = "sky_supreme", still = 0.6, lit = { 255, 255, 255, 0.85 },
 	back = {
-		{ "facets0", w = 1.75, a = 0.85, tint = 0.12, of = "Primary", move = function(t)
-			return nil, nil, fold(t, 1.7), nil, 1 + 0.05 * sin(fold(t, 1.7) / 60 * pi)
+		{ "facets0", w = 1.75, a = 0.6, tint = 0.12, of = "Primary", move = function(t)
+			return nil, nil, t * 3
 		end },
-		{ "facets0", w = 1.9, y = 1.12, a = 0.55, foot = true, move = function(t)
-			return nil, nil, -fold(t, 1.7)
+		{ "facets0", w = 1.9, y = 1.12, a = 0.5, foot = true, move = function(t)
+			return nil, nil, -t * 3
 		end },
-		{ "facets1", w = 1.12, move = function(t)
-			return nil, nil, -fold(t + 0.85, 1.7), nil, 1 - 0.07 * sin(fold(t + 0.85, 1.7) / 60 * pi)
+		{ "facets1", w = 1.12, a = 0.6, move = function(t)
+			return nil, nil, -t * 4
 		end },
-		{ "prismbeam", w = 1.7, x = -0.56, y = -0.52, pv = { 0.84, 0 }, move = function(t)
-			return nil, nil, 44 + 30 * wave(t, 5.4)
+		{ "prismbeam", w = 1.7, x = -0.56, y = -0.52, a = 0.85, pv = { 0.84, 0 }, move = function(t)
+			return nil, nil, 44 + 14 * wave(t, 17)
 		end },
-		{ "prismbeam", w = 1.7, x = 0.56, y = -0.52, flip = true, pv = { -0.84, 0 }, move = function(t)
-			return nil, nil, -44 + 30 * wave(t, 6.6, 0.3)
+		{ "prismbeam", w = 1.7, x = 0.56, y = -0.52, a = 0.85, flip = true, pv = { -0.84, 0 }, move = function(t)
+			return nil, nil, -44 + 14 * wave(t, 21, 0.3)
 		end },
-	},
-	front = {
-		{ "crystal", w = 0.5, x = -0.4, y = 0.4, r = 38 }, -- grown out of the frame's sides
-		{ "crystal", w = 0.44, x = 0.42, y = 0.4, r = -38, flip = true },
-		{ "crystal", w = 0.4, x = 0.45, y = -0.3, r = -100, lv = 3 },
-		{ "crystal", w = 0.34, x = -0.46, y = -0.02, r = 88, lv = 3, flip = true },
-		{ "glint", w = 0.24, n = { 3, 5, 10 }, move = function(t, i)
-			local p = 1.3 + 0.8 * rnd(i)
+		{ "glint", w = 0.24, a = 0.9, n = { 3, 5, 10 }, move = function(t, i)
+			local p = 4 + 2 * rnd(i)
 			local q, s = fr(t / p + rnd(i + 1)), floor(t / p + rnd(i + 1))
 			return -0.45 + 0.9 * rnd(s * 3 + i), -0.4 + 0.9 * rnd(s * 5 + i), 45 * q, sin(q * pi), sin(q * pi)
 		end },
 	},
+	front = {
+		{ "crystal", w = 0.5, x = -0.42, y = 0.42, r = 38 }, -- grown out of the frame's sides
+		{ "crystal", w = 0.44, x = 0.43, y = 0.42, r = -38, flip = true },
+		{ "crystal", w = 0.4, x = 0.47, y = -0.32, r = -100, lv = 3 },
+		{ "crystal", w = 0.34, x = -0.48, y = -0.04, r = 88, lv = 3, flip = true },
+	},
 }
 
-local EYES = { { 0.3, -0.3 }, { -0.33, -0.2 }, { 0.34, 0.16 }, { -0.3, 0.2 } }
+local EYES = { { 0.32, -0.33 }, { -0.35, -0.3 }, { 0.36, 0.2 }, { -0.35, 0.22 } }
 local function eye(p, k, w) -- opens slowly, looks about, blinks away; another place every time
-	return { "eye", w = w, tint = 0.35, of = "Accent", move = function(t)
+	return { "eye", w = w, a = 0.85, tint = 0.35, of = "Accent", move = function(t)
 		local q, s = fr(t / p + k), floor(t / p + k)
 		local at = EYES[(s * 3 + floor(k * 7)) % 4 + 1]
 		local d, f = q * p, 0
@@ -551,26 +547,25 @@ local function eye(p, k, w) -- opens slowly, looks about, blinks away; another p
 	end }
 end
 local function glitch(t) -- for an instant the picture slips
-	local d = fr(t / 3.7) * 3.7
+	local d = fr(t / 11) * 11
 	return d < 0.05 and 0.035 or (d < 0.1 and -0.05 or (d > 0.22 and d < 0.27 and 0.02 or 0))
 end
-WORLDS.Secret = { sky = "sky_secret", still = 1.4, lit = { 30, 190, 176, 0.35 },
+WORLDS.Secret = { sky = "sky_secret", still = 1.4, lit = { 26, 146, 138, 0.68 },
 	back = {
-		{ "lurker", w = 1.9, move = function(t) -- something long slides by behind the pane
-			local q = fr(t / 8.5)
+		{ "lurker", w = 1.9, a = 0.85, move = function(t) -- something long slides by behind the pane
+			local q = fr(t / 21)
 			return -1.5 + 3 * q, 0.1 + 0.1 * sin(q * 7), 7 * cos(q * 7) , ends(q, 0.12)
 		end },
-		eye(4.4, 0.1, 0.42), eye(5.8, 0.6, 0.3),
-		{ cover = "pane", move = function(t)
+		eye(7, 0.1, 0.42), eye(9, 0.6, 0.3),
+		{ cover = "pane", a = 0.8, move = function(t)
 			return glitch(t), 0
 		end },
-	},
-	front = {
-		{ cover = "pane", lv = 2, move = function(t) -- the slip also cuts across the pet
+		{ cover = "pane", lv = 2, move = function(t) -- a second crack flashes up with the slip
 			local g = glitch(t)
 			return -3 * g, 0, 180, g ~= 0 and 0.5 or 0
 		end },
 	},
+	front = {},
 }
 --[[/worlds]]
 
@@ -582,30 +577,30 @@ local RIM = {
 		return t * 46, 0.95
 	end },
 	Mythic = { { 255, 182, 60 }, function(t) -- fire licks up from below
-		return 180 + 46 * wave(t, 5.3), 0.66 + 0.2 * sin(t * 13.7) + 0.14 * sin(t * 22.3)
+		return 180 + 46 * wave(t, 9), 0.75 + 0.2 * wave(t, 2.6)
 	end },
 	Sacred = { { 255, 255, 255 }, function(t) -- a bell swings and comes to rest
 		local u = fr(t / 6.2) * 6.2
 		return 66 * sin(u * TAU / 1.9) * math.exp(-u * 0.33), 0.95
 	end },
 	Divine = { { 255, 246, 178 }, function(t) -- the chariot's wheel
-		return t * 140, 0.95
+		return t * 60, 0.95
 	end },
 	Celestial = { { 214, 232, 255 }, function(t) -- the moon rises at the left and sets at the right
 		local q = fr(t / 6.5)
 		return -125 + 250 * q, ends(q, 0.16)
 	end },
 	Eternal = { { 255, 224, 124 }, function(t) -- a second hand
-		return 30 * tick(t, 1), 1
+		return 30 * tick(t, 3), 1
 	end },
 	Cosmic = { { 255, 214, 255 }, function(t) -- two stars round each other, now fast, now slow
 		return t * 64 + 24 * wave(t, 2.8), 0.95
 	end, two = true },
-	Supreme = { { 255, 255, 255 }, function(t) -- it snaps on with the kaleidoscope
-		return fold(t, 1.7), 0.95
+	Supreme = { { 255, 255, 255 }, function(t) -- a cut stone turned in the light
+		return t * 40, 0.95
 	end, two = true },
 	Secret = { { 160, 255, 246 }, function(t) -- it strikes somewhere and dies away
-		return 360 * rnd(floor(t / 1.15)), 1 - fr(t / 1.15) * 1.3
+		return 360 * rnd(floor(t / 4)), 1 - fr(t / 4) * 1.3
 	end },
 }
 local function seq(k) -- { place, transparency, ... }
@@ -1267,7 +1262,7 @@ function TierScene.Mount(frame, rarity, o)
 			m.Still = sky(m, 99)
 			UITheme.corner(m.Still, m.Corner)
 		end
-		first = if m.Group and r then m else first
+		first = if m.Group and r and o.First ~= false then m else first
 		if not r then
 			m.Box:ClearAllChildren()
 			if m.Over then

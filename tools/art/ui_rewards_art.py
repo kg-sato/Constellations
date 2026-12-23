@@ -4,7 +4,7 @@ Sources: Figma AI raws of our own prompts in assets/ui/figma_raw/rewards5, and t
 
     python tools/art/ui_rewards_art.py            every picture into assets/ui, and their manifest rows
     python tools/art/ui_rewards_art.py chests     only that step, to look at it (terrace, altars, chests, days, path, dusk,
-                                                  gift, swirl, burst, beam, tiles, bits)
+                                                  gift, burst, beam, bits)
 
     rew_terrace_l / _r   the marble terrace under Daily's sky, in two halves so it stays sharp; its top fades into the sky
     rew_altar_wood / _silver / _gold     the carved altars the chests stand on; name, amount and button go on their panels
@@ -15,9 +15,7 @@ Sources: Figma AI raws of our own prompts in assets/ui/figma_raw/rewards5, and t
     rew_chest_<tier>, rew_lid_<tier>     each chest cut along its lid: the body with light inside, and the lid to lift off it
     rew_dusk_l / _r      the sunset over the cloud sea behind the whole Gifts window
     rew_gift, rew_gift_lid, rew_gift_wing     the hero gift in pieces: the open box with light inside, its lid, one wing
-    rew_swirl            curved sun rays that turn behind a tile's picture (white, tinted in the game)
     rew_burst, rew_beam  the gold sunburst behind what is ready, and the light rising out of an open lid
-    rew_tile_<kind>      the painted faces of the cash, 2x Luck, 2x Money and 2x Training tiles
     rew_bill, rew_coin   what flies out of a claim"""
 import pathlib
 import sys
@@ -355,14 +353,6 @@ def gift():
     out("rew_gift_wing", wing.resize((round(wing.width * 420 / wing.height), 420), Image.LANCZOS), "Gifts: one wing, its root at the left edge; mirrored for the other side")
 
 
-def swirl():
-    n = 512
-    r, t = polar(n)
-    wave = np.sin((t + 1.15 * r) * 9)  # the rays bend as they go out
-    v = small(ease(wave, -.18, .32) * ease(r, .02, .2) * (1 - ease(r, .62, .99)))
-    out("rew_swirl", rgba(np.dstack([np.ones((n, n, 3), np.float32), v])), "Gifts: curved sun rays behind a tile's picture, white (tinted in the game)")
-
-
 def polar(n, k=3):
     ys, xs = (np.mgrid[0:n * k, 0:n * k].astype(np.float32) + .5) / (n * k) * 2 - 1
     return np.sqrt(xs * xs + ys * ys), np.arctan2(ys, xs)
@@ -417,16 +407,6 @@ def beam():
     out("rew_beam", rgba(a), "Daily: the light rising out of a ready chest")
 
 
-TILES = {"cash": (0, 0), "luck": (1, 0), "money": (0, 1), "train": (1, 1)}
-
-
-def tiles():
-    sheet = Image.open(SRC / "tiles_gen1.png").convert("RGB")
-    for name, (x, y) in TILES.items():
-        im = sheet.crop((x * 512 + 6, y * 512 + 6, x * 512 + 506, y * 512 + 506))  # inside the cells' soft borders
-        out("rew_tile_" + name, im, "Gifts: the painted face of a %s tile" % {"cash": "cash", "luck": "2x Luck", "money": "2x Money", "train": "2x Training"}[name])
-
-
 def bits():
     # what flies out of a claim: the front bill of the bill fan and the front coin of the cash pile
     a = F.load("icon_cash_fan")
@@ -442,7 +422,7 @@ def bits():
         out(name, im, "Daily and Gifts: a %s that flies out of a claim" % name[4:])
 
 
-STEPS = [terrace, altars, chests, days, path, dusk, gift, swirl, burst, beam, tiles, bits]
+STEPS = [terrace, altars, chests, days, path, dusk, gift, burst, beam, bits]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

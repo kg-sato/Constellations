@@ -17,9 +17,9 @@
 -- shut while nothing is; beside it the visit as a flight, twelve stops on small clouds, with a small winged gift that flies
 -- to the next one in the time that is left. Every tile has the colours of a painted face of its own and a pet's shows its
 -- tier's moving world (TierScene). Everything lit is cut at the window's edge (RewardFx).
--- 2026-12-22 (owner: "I liked the feather made into wings creative look for our gamepasses, can you remake or add some of
--- the other backgrounds in different parts of the Ui to have that type of creativity?"): behind a gift's picture stands a
--- figure made of many of what it gives (Figures); one kind's gifts take its figures in turn.
+-- 2026-12-22, evening (owner, of the figures that stood behind the gifts: "the animated background just doesnt look right ...
+-- keep it more simple and traditional", like the Shop): behind a gift's picture lies a quiet ground of its own colour, light,
+-- soft beams and one small sign of what it gives in rows (Figures.Ground).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -38,14 +38,13 @@ PlaytimeScreen.Window = { Look = "TSR", Size = { 0.78, 0.7 } }
 
 local C = UITheme.Colors
 local hex = Color3.fromHex
--- each kind: its painted face (one of the pictures of Figures' "ground"), the two colours under it, its deepest colour (the
--- shade behind the words), picture, word, what flies out of it, and its figures: name, middle and size in heights of the
--- tile. A pet's tile takes its rarity's colours and its tier's world
+-- each kind: its two colours, its deepest colour (the shade behind the words), picture, word, the sign that drifts faintly
+-- behind it (its gifts take them in turn) and what flies out of it. A pet's tile takes its rarity's colours and its tier's world
 local LOOK = {
-	Stardust = { Ground = 0, Figures = { { "Peacock", 0.4, 0.52 }, { "Fountain", 0.4, 0.52 }, { "CoinSun", 0.38, 0.56 }, { "Towers", 0.38, 0.5 } }, Pair = { hex("#B6FF4A"), hex("#0FA34B") }, Deep = hex("#04391F"), Icon = "icon_cash_fan", Word = "MONEY", Bits = { "rew_bill", "rew_coin", "rew_bill", "vfx_star4" } },
-	Potion = { Ground = 1, Figures = { { "Pinwheel", 0.36, 0.52 }, { "Horseshoe", 0.43, 0.37 } }, Pair = { hex("#FF7AC8"), hex("#B51FD0") }, Deep = hex("#3A0A63"), Icon = "icon_potion", Word = "2x LUCK", Bits = { "icon_luck", "vfx_bubble", "icon_luck", "vfx_star4" } },
-	Money = { Ground = 2, Figures = { { "Eight", 0.36, 0.54 } }, Pair = { hex("#FFC83A"), hex("#F2560B") }, Deep = hex("#661703"), Icon = "icon_cash_sack", Word = "2x MONEY", Bits = { "rew_coin", "rew_bill", "rew_coin", "vfx_star4" } },
-	Train = { Ground = 3, Figures = { { "Phoenix", 0.38, 0.54 } }, Pair = { hex("#5FE3FF"), hex("#2450F0") }, Deep = hex("#0A2070"), Icon = "icon_wingpower", Word = "2x TRAINING", Bits = { "vfx_feather", "vfx_star4", "vfx_feather" } },
+	Stardust = { Pair = { hex("#B6FF4A"), hex("#0FA34B") }, Deep = hex("#04391F"), Icon = "icon_cash_fan", Word = "MONEY", Signs = { "pat_note", "pat_coin" }, Bits = { "rew_bill", "rew_coin", "rew_bill", "vfx_star4" } },
+	Potion = { Pair = { hex("#FF7AC8"), hex("#B51FD0") }, Deep = hex("#3A0A63"), Icon = "icon_potion", Word = "2x LUCK", Signs = { "pat_clover" }, Bits = { "icon_luck", "vfx_bubble", "icon_luck", "vfx_star4" } },
+	Money = { Pair = { hex("#FFC83A"), hex("#F2560B") }, Deep = hex("#661703"), Icon = "icon_cash_sack", Word = "2x MONEY", Signs = { "pat_coin" }, Bits = { "rew_coin", "rew_bill", "rew_coin", "vfx_star4" } },
+	Train = { Pair = { hex("#5FE3FF"), hex("#2450F0") }, Deep = hex("#0A2070"), Icon = "icon_wingpower", Word = "2x TRAINING", Signs = { "vfx_feather" }, Bits = { "vfx_feather", "vfx_star4", "vfx_feather" } },
 }
 local PET_BITS = { "vfx_feather", "vfx_star4", "vfx_feather" }
 -- a pet's tile: the colours that multiply its tier's moving world from top to foot (the worlds of Legendary and Sacred are
@@ -209,8 +208,8 @@ function PlaytimeScreen.Build(body, _args, api)
 	local gx, gy = hh * (if phone then 0.88 else 0.84), hh * (if phone then 0.55 else 0.53)
 	local gw = g * 454 / 512
 	local glow = UITheme.glow(back, UDim2.fromScale((ox + gx) / PW, (oy + gy) / PH), UDim2.fromScale(2.7 * g / PH, 2.7 * g / PH), hex("#FFE9A0"), 0.9, 2)
-	local sun = picture(back, "GiftSun", "rew_burst", P(gx, gy - 0.04 * g, 2.3 * g, 2.3 * g), 2)
-	Fx.spin(sun, 18)
+	local sun = picture(back, "GiftSun", "ray_soft", P(gx, gy - 0.04 * g, 3.3 * g, 3.3 * g), 2, hex("#FFE07A"), 0.5)
+	Fx.spin(sun, 48)
 	local far = picture(back, "CloudBack", "ui_cloud_a", P(gx, gy + 0.55 * g, 2.25 * g, 0.78 * g), 3)
 	local rest = P(gx, gy, gw, g)
 	local gift = Kit.box(back, "Gift", rest, 4)
@@ -455,20 +454,10 @@ function PlaytimeScreen.Build(body, _args, api)
 		local face = UITheme.frame(slab, { Name = "Face", Color = C.White, ZIndex = z + 2 })
 		UITheme.gradient(face, pair, 90)
 		UITheme.corner(face, TC)
-		local world, swirl = nil, nil
+		local world, beams = nil, nil
 		local picY = L.Pic[1]
 		if not isPet then
-			local paint = picture(face, "Paint", "fig_bits", { 0.5, 0.5, 1, 1 }, z + 2)
-			if paint then
-				Figures.Cut(paint, "ground", look.Ground)
-				UITheme.corner(paint, TC)
-			end
-			-- rays that turn behind the picture, a disc inside the tile (nothing cuts a turned picture but a group)
-			local r = 1.9 * picY
-			swirl = picture(face, "Swirl", "rew_swirl", { 0.5, picY, r * th / tw, r }, z + 3, nil, 0.3)
-			Fx.spin(swirl, 16 + i)
-			local f = look.Figures[(nth - 1) % #look.Figures + 1]
-			bag.add(Figures.Mount(Fx.group(face, "Figure", TC, z + 3), f[1], { W = tw, H = th, Y = f[2], Size = f[3] * (if phone then 1.2 else 1), Words = { "Down", 0.6 } }).Destroy)
+			beams = Figures.Ground(Fx.group(face, "Ground", TC, z + 3), { W = tw, H = th, Y = picY, Light = UITheme.shade(pair[1], 0.5), Deep = deep, Sign = look.Signs[(nth - 1) % #look.Signs + 1] })
 			picture(face, "Floor", "vfx_glow", { 0.5, picY + 0.27, 0.66, 0.2 }, z + 3, deep, 0.8)
 		end
 		local edge = Fx.edge(slab, TC, z + 4, { LightAlpha = 0.75, Bevel = false })
@@ -594,8 +583,8 @@ function PlaytimeScreen.Build(body, _args, api)
 			edge.OutlineLight.Color = if state == "ready" then hex("#FFFBD6") else C.White
 			edge.OutlineLight.Transparency = if state == "ready" then 0 elseif state == "done" then 0.75 else 0.25
 			holder.Visible, wait.Visible, lock.Visible, done.Visible = state == "ready", state == "next", state == "later", state == "done"
-			if swirl then
-				swirl.ImageTransparency = if state == "ready" then 0.35 elseif state == "done" then 0.9 else 0.7
+			if beams then
+				beams.ImageTransparency = if state == "ready" then 0.7 elseif state == "done" then 0.94 else 0.84
 			end
 			local moving = if pic then pic else petHolder
 			if moving then -- back to its place, then bob while ready

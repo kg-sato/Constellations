@@ -18,7 +18,6 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
-local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local WingShopScreen = {}
 WingShopScreen.Window = { Size = { 0.8, 0.62 } }
@@ -65,6 +64,11 @@ function WingShopScreen.Build(body, _args, api)
 		pillY = (T[5] + T[6] / 2 + by - bh / 2) / 2
 	end
 	local viewAspect = (viewW * cardWpx) / ((viewBottom - viewTop) * cardHpx)
+	-- 2026-12-22: framed at rest, the wings lost their tips at the picture's edge in every beat. The picture is larger than
+	-- the box they are fitted into: a little wider on a phone, else 1.4 as tall, and what is above the box passes behind the
+	-- words
+	local midY, viewH = (viewTop + viewBottom) / 2, viewBottom - viewTop
+	local view = if compact then { viewX + 0.01, midY, viewW + 0.03, viewH } else { viewX, midY, 1, 1.4 * viewH }
 
 	local cards, holders = {}, {}
 	for tier in WingsConfig.List do
@@ -76,16 +80,17 @@ function WingShopScreen.Build(body, _args, api)
 		local card = UITheme.frame(holders[tier], { Name = "Wing" .. tier, ZIndex = strip.ZIndex + 1 })
 		Kit.place(card, 0.5, 0.5, 1, 0.97)
 		-- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): each pair of wings over the section it is made
-		-- for, the camera gliding along it (WindowScene.Section); a veil in the section's colour lies under the writing and
-		-- leaves the picture round the wings alone
+		-- for, the camera gliding along it (WindowScene.Section). In the evening (owner, of what circled the wings: "it doesnt
+		-- look good so scrap that part"; "keep it more simple and traditional"): the figure and the rays round the wings are
+		-- gone, and a veil in the section's two colours lies over the whole painting, so the wings are the brightest thing on it
 		local pair = SectionLook[tier]
 		UITheme.gradient(card, { pair[1], pair[2] }, 90) -- until the painting has loaded
 		UITheme.corner(card, 0.07)
 		WindowScene.Section(card, tier, 0.07)
 		if compact then -- the writing is on the right
-			WindowScene.Veil(card, pair[2], 0.07, 0, { 0, 1, 0.38, 0.94, 0.54, 0.42, 1, 0.26 })
+			WindowScene.Veil(card, pair, 0.07, 0, { 0, 0.5, 0.4, 0.5, 0.56, 0.34, 1, 0.2 })
 		else
-			WindowScene.Veil(card, pair[2], 0.07, 90, { 0, 0.24, 0.2, 0.38, 0.32, 0.98, 0.72, 1, 0.84, 0.5, 1, 0.3 })
+			WindowScene.Veil(card, pair, 0.07, 90, { 0, 0.2, 0.2, 0.34, 0.34, 0.5, 0.7, 0.5, 0.84, 0.36, 1, 0.2 })
 		end
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
@@ -93,29 +98,19 @@ function WingShopScreen.Build(body, _args, api)
 		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  %.1fs flight", def.Speed, def.StaminaSeconds), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
 		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { T[8], T[5], T[9] * 0.94, T[6] }, Stroke = 0.12 })
 		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
-		-- kit's halo behind the wings (Kit.halo): slow rays and feathers in the card's own light colour drifting off them,
-		-- more of them with each tier. 2026-12-22: its light in the section's colour and no rings, a white one fogged the
-		-- section behind the wings
-		Kit.halo(card, { Power = tier, Color = pair[3], Accent = pair[3], Feather = pair[4], Bloom = 0.34, Turn = 80, NoRings = true }, {
-			Position = UDim2.fromScale(viewX, (viewTop + viewBottom) / 2),
+		-- kit's halo behind the wings (Kit.halo), of which their light and the feathers that drift off them stay, more of them
+		-- with each tier, in the section's own light colour
+		Kit.halo(card, { Power = tier, Color = pair[3], Accent = pair[3], Feather = pair[4], Bloom = 0.34, NoRays = true, NoRings = true }, {
+			Position = UDim2.fromScale(viewX, midY),
 			Size = if compact then 0.9 else 1,
 			By = if compact then nil else "X",
 			ZIndex = card.ZIndex + 1,
 		})
-		-- 2026-12-22 (owner: "Not just feathers but the idea / concept of having a fun background"): round each pair of wings
-		-- a figure made of many of what they are made of: planes, rainbows, bolts, blades, moons ... (Figures)
-		local art = Kit.artLayer(card, 0.07)
-		art.ZIndex = card.ZIndex + 1
-		Figures.Mount(art, Figures.WINGS[tier], {
-			W = cardWpx,
-			H = cardHpx,
-			X = viewX,
-			Y = (viewTop + viewBottom) / 2,
-			Size = if compact then 0.42 else 0.32,
-			Words = if compact then { "Right", T[8] - T[9] / 2 - 0.05 } else { "Up", T[7] + 0.04 }, -- a piece reaches further than its middle
-		})
-		local vf = Kit.viewport(card, "View", { viewX, (viewTop + viewBottom) / 2, viewW, viewBottom - viewTop })
+		local vf = Kit.viewport(card, "View", view)
 		bag.add(Kit.wingPicture(vf, tier, viewAspect))
+		if not compact and vf.CurrentCamera then
+			vf.CurrentCamera.FieldOfView = math.deg(2 * math.atan(1.4 * math.tan(math.rad(15)))) -- Kit's 30 in the taller picture: as large as in their box
+		end
 		local pill = UITheme.ribbon(card, { Name = "TierPill", Text = "TIER " .. tier, Color = C.Gold, Corner = 0.3, ZIndex = card.ZIndex + 2 })
 		Kit.place(pill, T[8], pillY, if compact then T[9] * 0.8 else 0.7, if compact then 0.1 else 0.08)
 		local btn = Kit.button(card, {

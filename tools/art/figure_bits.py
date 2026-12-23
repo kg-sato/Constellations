@@ -1,10 +1,12 @@
-"""The small pieces of src/client/UI/Figures.luau (owner, 2026-12-22: "I liked the feather made into wings creative look for
-our gamepasses ... the idea / concept of having a fun background"): a banknote, a coin, a clover, a paw ... each drawn once,
-pale enough to stand on a saturated card as the feathers do, in a soft dark rim that parts it from the piece under it.
+"""The pictures of src/client/UI/Figures.luau, all of them pale and drawn once, to stand on a card's own colour:
+  the pieces of the Shop's figures (owner, 2026-12-22: "I liked the feather made into wings creative look for our gamepasses"):
+  a banknote, a stack of coins, a clover, a paw ... in a soft dark rim that parts each from the piece under it (fig_shop)
+  the signs that drift in rows on every other card (pat_*, one to a tile, so a label can repeat them), and the broad soft
+  beams behind its picture (ray_soft), both after the owner's "keep it more simple and traditional" the same evening
 
-    python tools/art/figure_bits.py              writes assets/ui/fig_bits.png, its manifest row and where each piece lies
-                                                 (the table between the marks in Figures.luau)
-                                                 then: python tools/ui_upload.py fig_bits
+    python tools/art/figure_bits.py              writes assets/ui/fig_shop.png, pat_*.png and ray_soft.png, their manifest rows
+                                                 and where each piece lies (the table between the marks in Figures.luau)
+                                                 then: python tools/ui_upload.py fig_shop ray_soft pat_coin ...
     python tools/art/figure_bits.py <sheet.png>  only that picture of all pieces, to look at"""
 import pathlib
 import re
@@ -21,8 +23,8 @@ from ui_scenes import fit  # noqa: E402
 
 UI, LUA = ROOT / "assets/ui", ROOT / "src/client/UI/Figures.luau"
 K = 5  # drawn this much larger than it lies in the sheet
-SHEET, PAD = 1024, 4
-cells = {}  # name -> (picture, frames across)
+SHEET, PAD = 512, 4
+cells = {}  # name -> picture
 
 
 # ------------------------------------------------------------------------------------------------------------ drawing
@@ -119,9 +121,9 @@ class Piece:
         s.a = out
         return s
 
-    def image(s):
+    def image(s, k=1):
         im = Image.fromarray(np.dstack([s.c, s.a * 255]).clip(0, 255).astype(np.uint8), "RGBA")
-        return fit(im, s.w)
+        return fit(im, round(s.w * k))
 
 
 def colours(t, ramp):
@@ -140,14 +142,8 @@ def glyph(p, text, x, y, size, turn=0):
     return np.asarray(im.rotate(-turn, Image.BICUBIC, center=(x * K, y * K)), np.float32) / 255
 
 
-def keep(name, *pieces):
-    ims = [p.rim().image() if isinstance(p, Piece) else p for p in pieces]
-    s = Image.new("RGBA", (sum(i.width for i in ims), ims[0].height))
-    x = 0
-    for i in ims:
-        s.alpha_composite(i, (x, 0))
-        x += i.width
-    cells[name] = (s, len(ims))
+def keep(name, p):
+    cells[name] = p.rim().image(.8)
 
 
 # ------------------------------------------------------------------------------------------------------------ the pieces
@@ -171,34 +167,19 @@ def note():
     keep("note", p)
 
 
-def disc(p, cx, cy, r, i=0):
-    """a coin, i eighths of half a turn round its upright axis"""
-    a = i / 8 * np.pi
-    k, side = abs(np.cos(a)), np.sin(a) * (1 if i < 4 else -1)
-    thick, w = .18 * r, max(r * abs(np.cos(a)), .6)
+def disc(p, x, y, r):
     q = r / 49
-    body = p.mask(oval(cx - side * thick / 2, cy, w, r), oval(cx + side * thick / 2, cy, w, r), box(cx, cy, abs(side) * thick, 2 * r))
-    p.over((96, 40, 8), ndimage.gaussian_filter(body, 2.4 * q * K) * .55)
-    p.over(colours(np.clip((p.y - cy) / (2 * r) + .5, 0, 1), ("#FFDF6B", "#EE9A18", "#B9650A")), body)
-    x = cx + side * thick / 2
-    if k > .15:
-        p.puff(p.mask(oval(x, cy, w, r)), ("#C9740C", "#FFC22E", "#FFF3A6"), 8 * q, .3)
-        p.over(rgb("#D98912"), p.mask(oval(x, cy, w * .78, r * .78)))
-        p.over(colours(np.clip((p.x - x) / max(w, 1) * .25 + (p.y - cy) / r * .3 + .5, 0, 1), ("#FFF0A0", "#FFD044", "#F7AC22")), p.mask(oval(x, cy, w * .72, r * .72)))
-        g = Piece(p.w, p.h)
-        t = glyph(g, "$", cx, cy - q, 62 * q)
-        t = ndimage.affine_transform(t, (1, 1 / k), (0, (cx - x / k) * K), order=1)
-        p.over(rgb("#B9650A"), np.roll(t, round(1.6 * q * K), 0))
-        p.over(rgb("#FFFDE8"), t)
+    m = p.mask(oval(x, y, r))
+    p.over((96, 40, 8), ndimage.gaussian_filter(m, 2.4 * q * K) * .55)
+    p.puff(m, ("#C9740C", "#FFC22E", "#FFF3A6"), 8 * q, .3)
+    p.over(rgb("#D98912"), p.mask(oval(x, y, r * .78)))
+    p.over(colours(np.clip((p.x - x) / r * .25 + (p.y - y) / r * .3 + .5, 0, 1), ("#FFF0A0", "#FFD044", "#F7AC22")), p.mask(oval(x, y, r * .72)))
+    t = glyph(p, "$", x, y - q, 62 * q)
+    p.over(rgb("#B9650A"), np.roll(t, round(1.6 * q * K), 0))
+    p.over(rgb("#FFFDE8"), t)
 
 
-def coin():
-    fs = []
-    for i in range(8):
-        p = Piece(112, 112)
-        disc(p, 56, 56, 49, i)
-        fs.append(p)
-    keep("coin", *fs)
+def coins():
     p = Piece(104, 208)  # a sunbeam of coins: a large one, a middling one, a small one
     disc(p, 52, 22, 17)
     disc(p, 52, 66, 30)
@@ -277,83 +258,6 @@ def balloon():
     keep("balloon", p)
 
 
-def moons():
-    fs = []
-    rng = np.random.default_rng(5)
-    craters = [(*rng.uniform(-.75, .75, 2), rng.uniform(.08, .2)) for _ in range(9)]
-    for i in range(8):
-        p = Piece(108, 108)
-        x, y = (p.x - 54) / 49, (p.y - 54) / 49
-        r2 = x * x + y * y
-        z = np.sqrt(np.maximum(0, 1 - r2))
-        disc = p.mask(oval(54, 54, 49))
-        a = np.pi * 2 * i / 8  # 0 new .. 4 full
-        lit = np.clip((x * np.sin(a) - z * np.cos(a)) * 4.5 + .5, 0, 1) if i else np.zeros_like(x)
-        tone = .8 + .2 * z
-        for cx, cy, cr in craters:
-            d = np.hypot(x - cx, y - cy) / cr
-            tone = tone - .15 * np.clip(1.15 - d, 0, 1) ** .6 * (d < 1.15) + .08 * np.exp(-((d - 1.12) / .16) ** 2)
-        p.over((52, 48, 108), disc * .32)
-        p.over(colours(np.clip(tone, 0, 1), ("#8C8AC8", "#D8DBF8", "#FFFFFF")), disc * lit)
-        fs.append(p)
-    keep("moons", *fs)
-
-
-def notes():
-    a = Piece(118, 140)
-    a.puff(a.mask(oval(38, 112, 26, 20, -18), path("M 52 112 L 52 14 L 63 14 L 63 112 Z"), path("M 58 14 C 66 40 104 44 98 88 C 92 66 76 58 58 56 Z"), soft=1.6), WHITE, 11, .5)
-    b = Piece(118, 140)
-    b.puff(b.mask(oval(28, 116, 21, 16.5, -18), oval(88, 104, 21, 16.5, -18), path("M 38 116 L 38 26 L 109 10 L 109 104 L 99 104 L 99 40 L 48 51 L 48 116 Z"), soft=1.6), WHITE, 10, .5)
-    keep("tone", a, b)
-
-
-def hexagon():
-    p = Piece(132, 118)
-    six = lambda r: [(66 + r * np.cos(np.radians(60 * k)), 59 + r * np.sin(np.radians(60 * k))) for k in range(6)]
-    full, inner = p.mask(six(58), soft=2.2), p.mask(six(47), soft=2)
-    p.puff(full, WHITE, 8, .5)
-    p.over(colours(np.clip((p.x + p.y) / 250, 0, 1), ("#F4F6FF", "#C4C8EE", "#9A9CD0")), inner)
-    p.over(rgb("#FFFFFF"), ndimage.gaussian_filter(p.mask(path("M 33 58 L 50 27 L 76 27 L 44 74 Z")), 1.4 * K) * .55 * inner)
-    keep("hex", p)
-
-
-def rainbow():
-    p = Piece(230, 124)
-    r = np.hypot(p.x - 115, (p.y - 118))
-    bands = ("#FF6B7A", "#FFA94D", "#FFE866", "#8BEB7A", "#6CCBFF", "#B493FF")
-    for i, c in enumerate(bands):
-        r1, r0 = 110 - i * 9.6, 110 - (i + 1) * 9.6
-        m = np.clip((r1 - r) * K * .5 + .5, 0, 1) * np.clip((r - r0) * K * .5 + .5, 0, 1) * (p.y < 118)
-        k = np.clip((r - r0) / (r1 - r0), 0, 1)
-        base = np.array(rgb(c), np.float32)
-        p.over(base + (255 - base) * (.1 + .42 * np.sin(k * np.pi))[..., None], m)
-    keep("bow", p)
-
-
-def glass():
-    p = Piece(100, 180)
-    lens = "M 50 6 C 84 44 96 82 92 108 C 88 142 66 160 50 174 C 34 160 12 142 8 108 C 4 82 16 44 50 6 Z"
-    p.over(rgb("#3A2A5E"), p.mask(path(lens)))
-    m = ndimage.binary_erosion(p.mask(path(lens)) > .5, iterations=5 * K).astype(np.float32)
-    rib = p.mask(path("M 48 10 L 52 10 L 52 172 L 48 172 Z"), path("M 10 104 L 50 72 L 90 104 L 90 109 L 50 77 L 10 109 Z"))
-    m = np.clip(ndimage.gaussian_filter(m * (1 - rib), .6 * K) * 1.6 - .3, 0, 1)
-    glow = np.clip(1 - np.hypot((p.x - 50) / 46, (p.y - 100) / 80), 0, 1)
-    p.over(colours(np.clip(.25 + .9 * glow, 0, 1), ("#A9A6DC", "#E9E9FF", "#FFFFFF")), m)
-    keep("glass", p)
-
-
-def blade():
-    """a turbine's blade, its foot at the lower end"""
-    p = Piece(100, 190)
-    b = "M 40 184 C 34 150 12 110 16 62 C 19 28 44 8 66 10 C 86 14 92 44 84 78 C 76 112 62 148 60 184 Z"
-    m = p.mask(path(b), soft=1.6)
-    p.puff(m, ("#7C86B8", "#D3DBF2", "#FFFFFF"), 13, .4)
-    p.over(colours(np.clip((p.x - 14) / 76, 0, 1), ("#FFFFFF", "#B9C3E4", "#7D88BC")), ndimage.gaussian_filter(m, K) * .45 * m)
-    for y0 in (22, 50):  # the wings' own yellow marks
-        p.over(rgb("#FFC928"), m * p.mask(path(f"M 0 {y0 + 14} L 100 {y0 - 14} L 100 {y0 + 1} L 0 {y0 + 29} Z")) * .92)
-    keep("blade", p)
-
-
 def star():
     p = Piece(140, 140)
     q = [(70 + (62 if k % 2 == 0 else 31) * np.sin(np.pi * k / 5), 73 - (62 if k % 2 == 0 else 31) * np.cos(np.pi * k / 5)) for k in range(10)]
@@ -361,79 +265,95 @@ def star():
     keep("star", p)
 
 
-def comet():
-    """a star with its tail, flying to the right"""
-    p = Piece(230, 110)
-    for y0, y1, x0, c in ((30, 46, 20, "#FFFFFF"), (52, 58, 2, "#FFFFFF"), (80, 68, 34, "#FFFFFF")):
-        m = p.mask(path(f"M {x0} {y0} Q 110 {y1 - 9} 172 {y1 - 9} L 172 {y1 + 9} Q 110 {y1 + 7} {x0} {y0} Z"))
-        p.over(rgb(c), ndimage.gaussian_filter(m, .8 * K) * np.clip((p.x - x0) / 120, 0, 1) * .85)
-    q = [(174 + (50 if k % 2 == 0 else 25) * np.sin(np.pi * k / 5 + .3), 57 - (50 if k % 2 == 0 else 25) * np.cos(np.pi * k / 5 + .3)) for k in range(10)]
-    p.puff(p.mask(q, soft=4), WHITE, 20, .5)
-    keep("comet_star", p)
+ALL = (note, coins, clover, paw, bolt, flame, plane, balloon, star)
 
 
-
-def picket():
-    """a plank of a white fence"""
-    p = Piece(70, 180)
-    m = p.mask(path("M 10 174 L 10 42 L 35 8 L 60 42 L 60 174 Z"), soft=1.8)
-    p.puff(m, ("#A68FC0", "#EFE6F6", "#FFFFFF"), 7, .3)
-    for x, y0, y1 in ((25, 60, 168), (45, 74, 160)):
-        p.over(rgb("#C9B8DC"), ndimage.gaussian_filter(p.mask(box(x, (y0 + y1) / 2, 1.8, y1 - y0, .8)), .5 * K) * .8)
-    p.over(rgb("#8E74AE"), p.mask(oval(35, 56, 3.4), oval(35, 146, 3.4)) * .8)
-    keep("picket", p)
+# ------------------------------------------------------------------------------------------------------------ the patterns
+# A pattern is one tile of 256 px that repeats (Kit.featherTile): the card's own sign, and another half a tile further on in
+# the next row, as on Tap Simulator REBORN's cards (References/H_Lobby_UI_Lock/TSR-03). Flat white, the lines in a sign weaker.
+T = 256
+A, B = (T / 4, T / 4), (T * 3 / 4, T * 3 / 4)
 
 
-def arc():
-    """one wave of sound, spreading to the right"""
-    p = Piece(74, 170)
-    t = np.linspace(-62, 62, 60)
-    q = [(-36 + r * np.cos(np.radians(v)) , 85 + r * np.sin(np.radians(v)) * .92) for r, ts in ((98, t), (82, t[::-1])) for v in ts]
-    p.puff(p.mask(q, oval(-36 + 90 * np.cos(np.radians(62)), 85 + 83 * np.sin(np.radians(62)), 8.2), oval(-36 + 90 * np.cos(np.radians(62)), 85 - 83 * np.sin(np.radians(62)), 8.2)), WHITE, 7, .4)
-    keep("arc", p)
+def star4(p, x, y, r, deg=0):
+    """a star of four points with hollow sides"""
+    t = np.linspace(0, 2 * np.pi, 160, endpoint=False)
+    c, s = np.cos(t), np.sin(t)
+    k = r / (abs(c) ** .58 + abs(s) ** .58) ** (1 / .58)
+    return p.mask(turned(list(zip(x + k * c, y + k * s)), deg, x, y), soft=.8)
 
 
-def frame_():
-    """a frame of film"""
-    p = Piece(130, 104)
-    p.puff(p.mask(box(65, 52, 118, 92, 9)), ("#2E2458", "#4A3C86", "#8878D0"), 5, .3)
-    p.over(colours(np.clip((p.y - 24) / 56, 0, 1), ("#FFFFFF", "#DCE2FF", "#A8B2F0")), p.mask(box(65, 52, 92, 54, 5)))
-    for x in (20, 38, 56, 74, 92, 110):
-        p.over(rgb("#F4F2FF"), p.mask(box(x, 15, 9, 9, 2), box(x, 89, 9, 9, 2)))
-    p.puff(p.mask(oval(65, 61, 12, 9.5), oval(50, 50, 5, 6.5, -24), oval(59.5, 41.5, 5, 7, -8), oval(70.5, 41.5, 5, 7, 8), oval(80, 50, 5, 6.5, 24)), ("#FF7A1F", "#FFC93C", "#FFF3A6"), 6, .3)
-    keep("frame", p)
+def cut(m, line, k):
+    return m * (1 - k * line)
 
 
-def ground():
-    """the painted faces of the Playtime Gifts (rew_tile_*.png) without what is strewn over them: their colour at each
-    distance from the middle, which lies behind the gift's picture"""
-    ims = []
-    for n in ("cash", "luck", "money", "train"):
-        a = np.asarray(Image.open(UI / f"rew_tile_{n}.png").convert("RGB"), np.float32)
-        s = a.shape[0]
-        y, x = np.mgrid[:s, :s]
-        r = np.hypot(x - s / 2, y - s / 2) / (s / 2)
-        ramp = []
-        for v in np.linspace(0, 1.4, 36):
-            c = a[abs(r - v) < .035]
-            c = c[np.argsort(c @ (.3, .59, .11))]
-            ramp.append(c[int(len(c) * .22):max(int(len(c) * .5), int(len(c) * .22) + 1)].mean(0))  # what is strewn there is lighter
-        ramp = np.array(ramp)
-        k = np.argmin(ramp @ (.3, .59, .11))
-        ramp[k:] = ramp[k]  # the corners stay as deep as the ring before them: banknotes fill them
-        ramp = ndimage.gaussian_filter1d(ramp, 1.6, 0, mode="nearest")
-        y, x = np.mgrid[:128, :128] / 127
-        r = np.hypot((x - .5) * 2, (y - .42) * 1.9)
-        ims.append(Image.fromarray(np.stack([np.interp(r, np.linspace(0, 1.4, 36), ramp[:, k]) for k in range(3)], -1).round().astype(np.uint8), "RGB").convert("RGBA"))
-    keep("ground", *ims)
+def sign_coin(p, x, y, r=50):
+    m = cut(p.mask(oval(x, y, r)), p.mask(oval(x, y, r * .8)) - p.mask(oval(x, y, r * .7)), .6)
+    return cut(m, glyph(p, "$", x, y - 1, r * 1.12, 12), .75)
 
 
-ALL = (note, coin, clover, paw, bolt, flame, plane, balloon, moons, notes, hexagon, rainbow, glass, blade, star, comet, picket, arc, frame_, ground)
+def sign_note(p, x, y, r=54):
+    q = lambda *s: p.mask(turned(box(x, y, *s), -16, x, y))
+    m = cut(q(2 * r, 1.16 * r, 9), q(1.76 * r, .92 * r, 5) - q(1.64 * r, .8 * r, 4), .55)
+    return cut(m, p.mask(oval(x, y, .3 * r, .36 * r, -16)), .6)
+
+
+def sign_clover(p, x, y, r=56):
+    y, k = y - 6, r / 64
+    at = lambda q: [(x + a * k, y + b * k) for a, b in q]
+    heart = path("M 0 -7 C -8 -18 -27 -24 -29 -41 C -30 -55 -18 -62 -9 -59 C -3 -57 0 -50 0 -42 C 0 -50 3 -57 9 -59 C 18 -62 30 -55 29 -41 C 27 -24 8 -18 0 -7 Z")
+    stem = at(path("M -3 4 C 0 34 8 54 24 74 L 32 68 C 19 50 9 30 5 2 Z"))
+    return p.mask(*[turned(at(heart), deg, x, y) for deg in (45, 135, 225, 315)], stem, soft=.7)
+
+
+def sign_paw(p, x, y, r=52, deg=-14):
+    k = r / 62
+    toes = [oval(x + a * k, y + b * k, c * k, d * k, e) for a, b, c, d, e in ((-41, -14, 14.5, 18.5, -24), (-16, -41, 15.5, 20.5, -8), (17, -41, 15.5, 20.5, 8), (42, -14, 14.5, 18.5, 24))]
+    pad = [(x + (a - 70) * k, y + (b - 74) * k) for a, b in path("M 70 61 C 92 61 104 82 110 96 C 117 113 104 127 88 122 C 77 118.500 64 118.500 53 122 C 37 127 24 113 31 96 C 37 82 48 61 70 61 Z")]
+    return p.mask(*[turned(q, deg, x, y) for q in (*toes, pad)])
+
+
+def sign_stud(p, x, y, r=46):
+    q = lambda k, c: p.mask(turned(box(x, y, 2 * r * k, 2 * r * k, c), 20, x, y))
+    return cut(cut(q(1, 9), q(.7, 5) - q(.6, 5), .55), q(.34, 3), .5)
+
+
+def sign_tune(p, x, y, r=52, one=False):
+    k = r / 62
+    at = lambda q: [(x + (a - 62) * k, y + (b - 66) * k) for a, b in q]
+    if one:
+        return p.mask(at(oval(44, 104, 23, 17.5, -18)), at(path("M 56 104 L 56 14 L 66 14 L 66 104 Z")), at(path("M 61 14 C 68 40 102 44 97 84 C 91 66 77 58 61 56 Z")), soft=1)
+    return p.mask(at(oval(28, 112, 21, 16.5, -18)), at(oval(88, 100, 21, 16.5, -18)), at(path("M 38 112 L 38 22 L 109 6 L 109 100 L 99 100 L 99 36 L 48 47 L 48 112 Z")), soft=1)
+
+
+PATTERNS = {
+    "pat_coin": (sign_coin, star4), "pat_note": (sign_note, star4), "pat_clover": (sign_clover, star4), "pat_star": (sign_stud, star4),
+    "pat_paw": (sign_paw, lambda p, x, y, r: sign_paw(p, x, y, 40, 16)), "pat_tune": (sign_tune, lambda p, x, y, r: sign_tune(p, x, y, 44, True)),
+}
+
+
+def pattern(name):
+    p = Piece(T, T)
+    first, second = PATTERNS[name]
+    p.over((255, 255, 255), np.maximum(first(p, *A), .85 * second(p, *B, 50)))
+    a = np.asarray(p.image())[..., 3]
+    return Image.fromarray(np.dstack([np.full((T, T, 3), 255, np.uint8), a]), "RGBA")
+
+
+def rays(n=12, size=512):
+    """broad soft beams for behind a card's picture: nothing in their middle, nothing at their rim, so no star and no disc shows"""
+    y, x = (np.mgrid[:size, :size] + .5) / size * 2 - 1
+    r, a = np.hypot(x, y), np.arctan2(y, x) / (2 * np.pi) * n
+    step = lambda lo, hi, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - lo) / (hi - lo), 0, 1))
+    beam = step(-.3, .3, np.cos(a * 2 * np.pi)) * (.82 + .18 * np.cos(np.floor(a + .5) * np.pi))
+    v = beam * step(.02, .36, r) * (1 - step(.42, .99, r))
+    v = v * 255 + np.random.default_rng(3).uniform(-.5, .5, v.shape) * (v > 0)  # a grain of one step: no bands
+    return Image.fromarray(np.dstack([np.full((size, size, 3), 255, np.uint8), v.clip(0, 255).round().astype(np.uint8)]), "RGBA")
 
 
 def pack():
     sheet, done, art = Image.new("RGBA", (SHEET, SHEET)), [], {}
-    for name, (im, across) in sorted(cells.items(), key=lambda c: (-c[1][0].height, -c[1][0].width)):
+    for name, im in sorted(cells.items(), key=lambda c: (-c[1].height, -c[1].width)):
         w, h = im.width + PAD, im.height + PAD
         xs, ys = [PAD] + [r[2] for r in done], [PAD] + [r[3] for r in done]
         free = [(y, x) for y in ys for x in xs if x + w <= SHEET and y + h <= SHEET and not any(x < r[2] and r[0] < x + w and y < r[3] and r[1] < y + h for r in done)]
@@ -441,33 +361,40 @@ def pack():
         y, x = min(free)
         done.append((x, y, x + w, y + h))
         sheet.alpha_composite(im, (x, y))
-        art[name] = ("fig_bits", x, y, im.width // across, im.height, across, 1)
-    print("sheet used to", max(r[3] for r in done), "of", SHEET)
+        art[name] = ("fig_shop", x, y, im.width, im.height, 1, 1)
     a = np.asarray(sheet).copy()  # the empty pixels take their nearest neighbour's colour: scaled down, an edge mixes with them
     far = ndimage.distance_transform_edt(a[..., 3] == 0, return_distances=False, return_indices=True)
     a[..., :3] = a[..., :3][far[0], far[1]]
     return Image.fromarray(a, "RGBA"), art
 
 
+USE = {"fig_shop": "Shop: the small pieces the figures behind its packs are built of (Figures.luau says where each lies)",
+       "ray_soft": "Cards: broad soft beams that turn behind their picture, white (Figures.Ground)"}
+
+
 def main():
     for f in ALL:
         f()
     sheet, art = pack()
+    ims = {"fig_shop": sheet, "ray_soft": rays(), **{n: pattern(n) for n in PATTERNS}}
     if len(sys.argv) > 1:
-        bg = Image.new("RGBA", sheet.size, (110, 70, 200, 255))
-        bg.alpha_composite(sheet)
+        bg = Image.new("RGBA", (1540, 1040), (110, 70, 200, 255))
+        for im, at in zip(ims.values(), ((4, 4), (520, 4), *((4 + 256 * i, 520) for i in range(6)))):
+            bg.alpha_composite(im, at)
+            if im.width == T:
+                bg.alpha_composite(im, (at[0], at[1] + T))
         bg.convert("RGB").save(sys.argv[1])
         return
-    sheet.save(UI / "fig_bits.png")
+    for n, im in ims.items():
+        im.save(UI / (n + ".png"), optimize=True)
     rows = "".join(f'\t{n} = {{ "{v[0]}", {", ".join(map(str, v[1:]))} }},\n' for n, v in sorted(art.items()))
     src = LUA.read_bytes().decode()
     a, b = src.index("--[[bits]]") + 10, src.index("--[[/bits]]")
     LUA.write_bytes((src[:a] + "\nlocal BITS = {\n" + rows + "}\n" + src[b:]).encode())
 
     def row(m):
-        if not any(r["name"] == "fig_bits" for r in m):
-            m.append({"file": "fig_bits.png", "name": "fig_bits", "use": "Cards: the small pieces their figures are built of (Figures.luau says how)"})
-        return m
+        have = {r["name"] for r in m}
+        return m + [{"file": n + ".png", "name": n, "use": USE.get(n, "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)")} for n in ims if n not in have]
     jsonlock.update(str(UI / "manifest.json"), row, [])
 
 

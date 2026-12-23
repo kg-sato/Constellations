@@ -153,7 +153,7 @@ function PetCard.Fill(c, pet, i, n)
 	put(c.Tier, TEXT_X + TEXT_W / 2, 32 + dy * 0.6, TEXT_W, 7.2)
 	local oneIn = tonumber(pet.OneIn)
 	local odds = if pet.AutoDeleted then tinted("Auto-Deleted", Color3.fromRGB(255, 92, 92))
-		elseif oneIn then '<font color="#FCE454">1 in ' .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, pet)) .. "</font>"
+		elseif oneIn then '<font color="#FCE454">1 in ' .. LuckMath.WholeOneIn(LuckMath.ShownOneIn(oneIn, pet)) .. "</font>"
 		else nil
 	c.Tier.Text = tinted(rarity, rar.Color) .. (if odds then "   " .. odds else "")
 

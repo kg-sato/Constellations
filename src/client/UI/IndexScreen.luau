@@ -61,8 +61,8 @@ local function rewardsOf(zoneId, claimed)
 		end
 	end
 	return {
-		{ Icon = "icon_cash", Figure = "Fountain", Text = "+$" .. UITheme.fmtShort(EventsConfig.IndexReward.Stardust[zoneId]) },
-		if first then { Icon = "icon_pedestal", Figure = "Corral", Text = "+1 PEN" } else { Icon = "icon_speed", Figure = "Dash", Text = string.format("+%d%%", EventsConfig.IndexReward.SpeedPct) },
+		{ Icon = "icon_cash", Sign = "pat_coin", Text = "+$" .. UITheme.fmtShort(EventsConfig.IndexReward.Stardust[zoneId]) },
+		if first then { Icon = "icon_pedestal", Sign = "pat_star", Text = "+1 PEN" } else { Icon = "icon_speed", Sign = "vfx_feather", Text = string.format("+%d%%", EventsConfig.IndexReward.SpeedPct) },
 	}
 end
 
@@ -356,7 +356,7 @@ function IndexScreen.Build(body, args, api)
 	for i = 1, 2 do
 		local box = lightBox(rewards, { Name = "Gift" .. i, Rect = { if i == 1 then 0.28 else 0.72, (rTop + rBottom) / 2, 0.4, (rBottom - rTop) * 0.92 }, Corner = 0.14, ZIndex = rz })
 		local px, py = 0.4 * rw * d.W, (rBottom - rTop) * 0.92 * rewardH * d.H
-		rIcons[i] = { Box = box, Art = Kit.artLayer(box, 0.14), W = px, H = py, Text = Kit.textStyle(Kit.text(box, { Name = "Text", Rect = { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }), "Name") }
+		rIcons[i] = { Box = box, W = px, H = py, Text = Kit.textStyle(Kit.text(box, { Name = "Text", Rect = { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }), "Name") }
 	end
 	local claim = Kit.button(rewards, { Name = "Claim", Text = "", Kind = "Slate", TSR = true, Rect = { 0.5, 1 - (claimPx / 2 + 0.018) / rewardH, 0.9, claimPx / rewardH }, ZIndex = rz, OnActivated = function()
 		if S.Pet then
@@ -433,11 +433,11 @@ function IndexScreen.Build(body, args, api)
 					old:Destroy()
 				end
 				UITheme.icon(g.Box, r.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.78), Position = UDim2.fromScale(0.5, 0.4), ZIndex = rz + 1 })
-				if g.Figure then
-					g.Figure.Destroy()
+				if g.Art then
+					g.Art:Destroy()
 				end
-				-- the phone's tiles are low and wide: there the figure grows into their empty sides
-				g.Figure = Figures.Mount(g.Art, r.Figure, { W = g.W, H = g.H, Y = 0.42, Size = 0.6 * math.clamp(g.W / g.H / 2, 1, 1.7), Words = { "Down", 0.66 } })
+				g.Art = Kit.artLayer(g.Box, 0.14)
+				Figures.Ground(g.Art, { W = g.W, H = g.H, Y = 0.4, Light = C.White, Sign = r.Sign })
 				g.Text.Text = r.Text
 			end
 		end

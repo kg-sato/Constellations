@@ -33,7 +33,6 @@ function NAMES()
 	table.sort(n)
 	return table.concat(n, ",")
 end""")
-WIDE = {"Tune", "Waves", "Gust", "Tracks", "Sizes", "Fireworks", "Reel", "Shake", "Phases", "Steer", "Plait", "Blink", "Sparks"}  # they lie along a row: its height is their unit
 
 
 def pieces(name, t):
@@ -41,7 +40,7 @@ def pieces(name, t):
 
 
 def tile(name, t, px):
-    w, h, u = (px, round(px / 9.6), px / 9.6) if name in WIDE else (px, px, px * .4)
+    w, h, u = px, px, px * .4
     k = np.linspace(0, 1, h)[:, None, None]
     im = Image.fromarray(np.repeat(np.array((92, 128, 226)) * (1 - k) + np.array((66, 34, 150)) * k, w, 1).astype(np.uint8), "RGB").convert("RGBA")
     for n, x, y, turn, alpha, size, frame, col, flip in pieces(name, t):

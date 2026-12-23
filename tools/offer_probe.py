@@ -6,16 +6,15 @@ qa/canvas/9-training/v4-workshop-simple; WorldConfig.Train). Every position come
                                        and pad only) and its TELEPORT (a real click) into the own ring with training on;
                                        the Upgrade prompt over the Workshop's pad (owner only, off while training),
                                        training refused away from the own ring, auto-stop, stepping into the ring starts it
-                                       with the camera on its shot; E (a real key press) at the pad opens the Workshop;
+                                       and the wind takes him into the tunnel; E (a real key press) at the pad opens the Workshop;
                                        real upgrades (36 clicks on the Workshop's UPGRADE buttons, tier 12 from the
                                        TestWing seam) grow the own Workshop from its first look to Halfway at 18 levels and
-                                       Maxed at 36, the pad and the prompt moving with it, and at each look the trainee
-                                       hangs from the bar by both hands and the wings clear its posts while flapping (tier 3
-                                       and tier 12 at the first look, tier 12 after); BUY away from the shop teleports and
-                                       buys
-  python tools/offer_probe.py shots    plus the own Workshop at each look in the training shot (QATrain flaps) on PC 16:9
-                                       and phone 20:9 -> qa/offer/<device>_<look>.png, and both cards and the Wings
-                                       screen per device -> qa/offer/
+                                       Maxed at 36, the pad and the prompt moving with it, and at each look the wind holds the
+                                       trainee over its posts (workshop_e2e.py duo looks at body and wings from another
+                                       client); BUY away from the shop teleports and buys
+  python tools/offer_probe.py shots    plus the own Workshop at each look on PC 16:9 and phone 20:9 ->
+                                       qa/offer/<device>_<look>.png, and both cards and the Wings screen per device ->
+                                       qa/offer/
 Run it as: python tools/studio_lock.py <worker> -- python tools/offer_probe.py"""
 import json, os, re, sys, time, pathlib  # noqa: E401
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -34,7 +33,7 @@ INFO = LP + WC + """
 local i = tonumber(p:GetAttribute('AssignedPlotIndex')) or 0
 if not WC.Plots[i] then return 'INFO {}' end
 local j = i % #WC.Plots + 1
-local s, o, cam = WC.TrainSpot(i).Position, WC.TrainSpot(j).Position, WC.TrainShot(i, 1)
+local s, o = WC.TrainSpot(i).Position, WC.TrainSpot(j).Position
 local shop = WC.StationCFrame('WingShop') * Vector3.new(0, 3, -9)
 local pads = {}
 for k, st in TR.Stages do
@@ -42,7 +41,7 @@ for k, st in TR.Stages do
 	pads[k] = { a.X, a.Z }
 end
 local front = WC.PlotCFrame(i) * Vector3.new(TR.Rig.X - TR.Stages[1].Pad, WC.PLOT_TOP_Y, TR.Rig.Z - TR.PadFront - 2.2)
-return 'INFO ' .. game:GetService('HttpService'):JSONEncode({ plot = i, other = j, spot = { s.X, s.Y, s.Z }, ring = TR.Ring, cam = { cam.X, cam.Y, cam.Z },
+return 'INFO ' .. game:GetService('HttpService'):JSONEncode({ plot = i, other = j, spot = { s.X, s.Y, s.Z }, ring = TR.Ring,
 	ospot = { o.X, o.Z }, shop = { shop.X, shop.Z }, park = { WC.Hub.Spawn.X, WC.Hub.Spawn.Z }, pads = pads, front = { front.X, front.Z } })
 """
 # the Upgrade prompts: the own plot's and the other plot's (Enabled), whether TrainRoot has one, and where the own one is
@@ -226,63 +225,26 @@ def grow(info, stage, look):
           json.dumps(lk))
 
 
-# the trainee under the shown look for 4 s of flapping: the worn wings against its posts (every visible wing part's corners,
-# edge middles and centre against each post's plinth, shaft and cap; negative = inside, and by which part) and how far a
-# hand gets from the middle of the bar. Sizes as tools/art/hub_workshop.py LOOKS (w, t, h).
-CLEAR = LP + WC + """
-local i = tonumber(p:GetAttribute('AssignedPlotIndex')) or 0
-local L = ({ Workshop = { 6, 1, 7.2 }, WorkshopHalfway = { 7.4, 1.15, 9.2 }, WorkshopMaxed = { 9, 1.35, 11.6 } })['__LOOK__']
-local w, t, h, bar = L[1], L[2], L[3], 0
-for _, st in TR.Stages do if st.Look == '__LOOK__' then bar = st.Bar end end
-local rig = WC.PlotCFrame(i) * CFrame.new(TR.Rig.X, WC.PLOT_TOP_Y, TR.Rig.Z)
-local posts = { rig * CFrame.new(w / 2, 0, 0), rig * CFrame.new(-w / 2, 0, 0) }
-local SHAPE = { { 0, 0.7, 0.95 * t }, { 0.7, h, 0.6 * t }, { h - 0.3, h + 0.3, 0.75 * t } } -- from, to, half width: plinth, post with its bolts, cap
-local box, by, hands, n, t0 = math.huge, '', -1, 0, os.clock()
-while os.clock() - t0 < 4 do
-	local char = p.Character
-	for _, side in { 'LeftHand', 'RightHand' } do
-		local hand = char and char:FindFirstChild(side)
-		local q = hand and rig:PointToObjectSpace(hand.Position)
-		hands = math.max(hands, if q then math.sqrt((q.Y - bar) ^ 2 + q.Z ^ 2) else 99)
-	end
-	local wings = char and char:FindFirstChild('ConstellationWings')
-	for _, d in (if wings then wings:GetDescendants() else {}) do
-		if d:IsA('BasePart') and d.Transparency < 0.9 then
-			n += 1
-			for _, u in { -1, -0.5, 0, 0.5, 1 } do for _, v in { -1, 0, 1 } do for _, z in { -1, 0, 1 } do
-				local wp = d.CFrame * (d.Size / 2 * Vector3.new(u, v, z))
-				for _, post in posts do
-					local q = post:PointToObjectSpace(wp)
-					for _, s in SHAPE do
-						local gap = math.max(math.abs(q.X) - s[3], math.abs(q.Z) - s[3], s[1] - q.Y, q.Y - s[2])
-						if gap < box then
-							box, by = gap, string.format('%s at %.1f, %.1f, %.1f', d.Name, q.X, q.Y, q.Z)
-						end
-					end
-				end
-			end end end
-		end
+# the trainee in the wind for a second: the lowest his feet get over the top of the posts of the shown look
+OVER = LP + WC + """
+local cf, size = workspace.Plots['Plot_' .. tostring(p:GetAttribute('AssignedPlotIndex'))].TrainRig['__LOOK__']:GetBoundingBox()
+local low, t0 = 99, os.clock()
+while os.clock() - t0 < 1 do
+	for _, side in { 'LeftFoot', 'RightFoot' } do
+		local foot = p.Character and p.Character:FindFirstChild(side)
+		low = math.min(low, if foot then foot.Position.Y - cf.Y - size.Y / 2 else -99)
 	end
 	task.wait(0.05)
 end
-return string.format('CLEAR box %.2f hands %.2f samples %d training %s by %s tier %s ws %s', box, hands, n, tostring(p:GetAttribute('Training')), by,
-	tostring(p:GetAttribute('EquippedWingTier')), tostring(p:GetAttribute('Workshop')))
+return string.format('OVER %.2f training %s in the tunnel %s', low, tostring(p:GetAttribute('Training')), tostring(workspace:FindFirstChild('WindTunnel') ~= nil))
 """
 
 
 def stage_shots(look, shots="shots" in sys.argv):
-    """train at the own Workshop at this look (QATrain flaps): the wings must clear its posts and the hands stay on its bar;
-    with "shots", captures of the training shot on PC 16:9 and phone 20:9 -> qa/offer/<device>_<look>.png"""
-    park(SPOT[0], SPOT[2])  # the ring starts training (TrainingClient) and the camera takes its shot
-    time.sleep(2.5)
-    attr("QATrain", "'auto'")
-    time.sleep(2)
-    r = out(CLEAR.replace("__LOOK__", look))
-    m = re.search(r"CLEAR box (-?[\d.]+) hands ([\d.]+) samples (\d+) training (\w+)", r)
-    check(f"flapping at the {look} look, the wings stay clear of its posts", bool(m) and float(m.group(1)) > 0
-          and int(m.group(3)) > 0 and m.group(4) == "true", r.splitlines()[-1][-120:] if r else "")
-    check(f"flapping at the {look} look, both hands stay on the bar", bool(m) and float(m.group(2)) < 0.25, m.group(2) if m else "")
+    """the own Workshop at this look; with "shots", captures of it on PC 16:9 and phone 20:9 -> qa/offer/<device>_<look>.png. Then
+    training there: the wind holds him over its posts, he lies flat for the others"""
     if shots:
+        park(*info["front"], face=SPOT[::2])
         for label, dev, w, h in ui_sweep.DEVICES:
             if label in ("pc_16x9", "phone_20x9"):
                 ui_sweep.set_device(dev, w, h, "Client")
@@ -290,8 +252,13 @@ def stage_shots(look, shots="shots" in sys.argv):
                 os.environ["STUDIO_SHOT"] = str(OUT / f"{label}_{look}.png")
                 studio.call("screen_capture", {"capture_id": f"workshop_{label}_{look}", "datamodel_type": "Client"})
         out("pcall(function() game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync() end) return 1")
-    attr("QATrain", "nil")
+    park(SPOT[0], SPOT[2])  # the ring starts training (TrainingClient)
+    time.sleep(3)
+    r = out(OVER.replace("__LOOK__", look))
+    m = re.search(r"OVER (-?[\d.]+) training true in the tunnel true", r)
+    check(f"in training at the {look} look the wind holds him over its posts", bool(m) and float(m.group(1)) > -3.5, r.splitlines()[-1][-120:] if r else "")
     out(LP + "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('Train', { On = false }) return 1")
+    time.sleep(2.5)
     park(*PARK)
     time.sleep(1.5)
 
@@ -368,10 +335,10 @@ try:
     # (CameraType reads Custom from this probe's VM even while the shot holds)
     park(SPOT[0], SPOT[2])
     time.sleep(2)
-    t = out(LP + f"return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.1f', (workspace.CurrentCamera.CFrame.Position - Vector3.new({info['cam'][0]}, {info['cam'][1]}, {info['cam'][2]})).Magnitude)")
-    check("stepping into the ring starts training, camera on its shot", t.startswith("true") and float(t.split()[-1]) < 1.5, t[-30:])
+    t = out(LP + "return tostring(p:GetAttribute('Training')) .. ' ' .. string.format('%.0f', workspace.CurrentCamera.CFrame.Position.X) .. ' ' .. tostring(workspace:FindFirstChild('WindTunnel') ~= nil)")
+    check("stepping into the ring starts training, and the wind takes him into the tunnel far from the map", t.startswith("true") and t.endswith("true") and abs(float(t.split()[1])) > 9000, t[-30:])
     out(LP + "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('Train', { On = false }) return 1")
-    time.sleep(1)
+    time.sleep(2.5)
     # E at the pad: a real key press, 2.2 studs in front of the pad, facing it
     park(*info["front"], face=info["pads"][0])
     time.sleep(1.2)
