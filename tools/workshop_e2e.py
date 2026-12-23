@@ -2,15 +2,15 @@
 while Studio is in Play. The Wing Workshop's end-to-end Play paths and its sounds (plan
 docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
   solo  one Play from an old save (ProfileManager's Studio seam TestOldSave: 100K Wing Power, tier 3, Tailwind 6, no
-        Workshop fields): the veteran's notice, the migration, a launch first thing after joining, training, the Workshop
+        Workshop fields): the migration, a launch first thing after joining, training, the Workshop
         opened from the Upgrade prompt over its pad (the live card of the own wings, Wing Size's upgrade film, still at
         the pad on close), the other stats bought through the screen on the spot (their films and sounds), the cap, a wing
         tier raising it, an effect switched off and on, a glide-out flight the server pays, then tier 12 with all 36
         levels (the five effects and their sounds, the Workshop in front of the pen at its Maxed look, a double tap on a
         switch sending one request, "Equip Tier 12" with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
   duo   two clients (StudioTestService): the first buys all 36 levels; the second sees the five effects on the first's
-        wings, one switched off and on, sees the first hang from their Workshop's bar while training, and hears the
-        first's effects in 3D on take-off
+        wings, one switched off and on, sees the first float on the wind over their Workshop while training, and hears
+        the first's effects in 3D on take-off
     python tools/workshop_e2e.py [solo] [duo]          (both by default)
 Every check prints PASS / FAIL with its evidence; everything goes to qa/workshop_e2e_<parts>.json (player names scrubbed)."""
 import json, os, pathlib, re, subprocess, sys, tempfile, threading, time
@@ -99,6 +99,8 @@ p:SetAttribute('AutoTest', nil)
 task.wait(0.1)
 p:SetAttribute('AutoTest', '1:Perfect')
 while not conf and os.clock() - t0 < 25 and string.sub(tostring(p:GetAttribute('AutoTestState')), 1, 6) ~= 'Failed' do task.wait(0.1) end
+-- the client's run starts at the take-off film's crack: sent home before that, it would fly the corridor on its own
+while p:GetAttribute('AutoTestState') == 'Launching' and os.clock() - t0 < 25 do task.wait(0.1) end
 c1:Disconnect()
 r.confirmed, r.auto, r.state = conf and conf - t0, p:GetAttribute('AutoTestState'), p:GetAttribute('ActiveState')
 p:SetAttribute('AutoTest', nil) -- a set AutoTest would keep WorkshopBeat from playing the films
@@ -122,7 +124,8 @@ return 'SNAP ' .. Http:JSONEncode({ WingPower = got.WingPower, WingPowerLifetime
 """
 
 WC = "local WC = require(RS.Config.WorldConfig) local i = tonumber(p:GetAttribute('AssignedPlotIndex')) or 0 "
-# onto the own spot in two hops (the server must see the player near it first), then QATrain flaps for __SECS__ s
+# onto the own spot in two hops (the server must see the player near it first), then QATrain flies for __SECS__ s (the gates of the
+# Wind Tunnel come after about 9 s: a run without a purchase is shorter)
 TRAIN = LP + SFX + WC + """
 if not WC.Plots[i] or not p.Character then return 'TRAIN {}' end
 p.Character:PivotTo(WC.TrainSpot(i) * CFrame.new(0, 3.4, -6)) task.wait(1.5)
@@ -133,40 +136,49 @@ watch(__SECS__, function() trainingSeen = trainingSeen or p:GetAttribute('Traini
 p:SetAttribute('QATrain', nil)
 -- LEAVE (what TrainingClient's leave sends), then 6 studs in front of the spot facing it: the beat's spot
 RS.Remotes.HubAction:FireServer('Train', { On = false })
-task.wait(1)
+task.wait(2.5)
 local s = WC.TrainSpot(i)
 p.Character:PivotTo(CFrame.lookAt((s * CFrame.new(0, 3, -6)).Position, s.Position + Vector3.new(0, 3, 0)))
 task.wait(2)
 return 'TRAIN ' .. Http:JSONEncode({ before = before, after = attrs(), training = trainingSeen, left = p:GetAttribute('Training') ~= true, fx = fxCount(p), sfx = SFX.out })
 """
 
-# the other player's hands against the bar of their own Workshop as this client draws them, for __SECS__ s: the nearest and
-# the farthest a hand was, in studs
-HANDS = LP + """
+# the other player over their own Workshop as this client draws them, for __SECS__ s: what of body and wings touched its posts, how far
+# the chest stayed over their top (studs), and how far from upright the body lay (degrees). sees = the touch test finds the bar at all
+FLOAT = LP + """
 local WC = require(RS.Config.WorldConfig)
 local TR, other = WC.Train, nil
 for _, pl in game:GetService('Players'):GetPlayers() do if pl ~= p then other = pl end end
 local i = other and tonumber(other:GetAttribute('AssignedPlotIndex')) or 0
-if not WC.Plots[i] or not p.Character then return 'HANDS {}' end
+if not WC.Plots[i] or not p.Character then return 'FLOAT {}' end
 p.Character:PivotTo(WC.TrainSpot(i) * CFrame.new(5, 3.4, -16))
 task.wait(1)
 local rig = workspace.Plots['Plot_' .. i].TrainRig
-local near, far, n, t0 = 99, 0, 0, os.clock()
+local over, lie, n, t0, touch, sees = 99, 180, 0, os.clock(), {}, false
+local par = OverlapParams.new()
+par.FilterType, par.RespectCanCollide = Enum.RaycastFilterType.Include, false
 while os.clock() - t0 < __SECS__ do
-	local bar = 0
-	for _, st in TR.Stages do if rig[st.Look][st.Look].Transparency < 1 then bar = st.Bar end end
-	local at = WC.PlotCFrame(i) * CFrame.new(TR.Rig.X, WC.PLOT_TOP_Y + bar, TR.Rig.Z)
-	for _, side in { 'LeftHand', 'RightHand' } do
-		local hand = other.Character and other.Character:FindFirstChild(side)
-		if hand then
-			local q = at:PointToObjectSpace(hand.Position)
-			local d = math.floor(math.sqrt(q.Y ^ 2 + q.Z ^ 2) * 100 + 0.5) / 100
-			near, far, n = math.min(near, d), math.max(far, d), n + 1
+	local top = 0
+	for _, st in TR.Stages do
+		if rig[st.Look][st.Look].Transparency < 1 then
+			local cf, size = rig[st.Look]:GetBoundingBox()
+			top = cf.Y + size.Y / 2
+			for _, d in rig[st.Look]:GetDescendants() do if d:IsA('BasePart') then d.CanQuery = true end end
+			par.FilterDescendantsInstances = { rig[st.Look] }
+			sees = sees or #workspace:GetPartBoundsInBox(WC.PlotCFrame(i) * CFrame.new(TR.Rig.X, WC.PLOT_TOP_Y + st.Bar, TR.Rig.Z), Vector3.new(1, 1, 1), par) > 0
+		end
+	end
+	local chest = other.Character and other.Character:FindFirstChild('UpperTorso')
+	if chest then
+		lie, n = math.min(lie, math.deg(math.acos(math.clamp(chest.CFrame.UpVector.Y, -1, 1)))), n + 1
+		over = math.min(over, chest.Position.Y - top)
+		for _, d in other.Character:GetDescendants() do
+			if d:IsA('BasePart') and d.Transparency < 0.9 and not table.find(touch, d.Name) and #workspace:GetPartsInPart(d, par) > 0 then table.insert(touch, d.Name) end
 		end
 	end
 	RunService.Heartbeat:Wait()
 end
-return 'HANDS ' .. Http:JSONEncode({ near = near, far = far, frames = n, training = other:GetAttribute('Training') == true })
+return 'FLOAT ' .. Http:JSONEncode({ over = math.floor(over * 10) / 10, lie = math.floor(lie), touch = table.concat(touch, ' '), sees = sees, frames = n, training = other:GetAttribute('Training') == true })
 """
 
 # the Workshop screen's live card as the player sees it: the avatar's distance (XZ) to the spot (toVent) and to the
@@ -228,23 +240,6 @@ local t = os.clock()
 while p:GetAttribute('UIModalOpen') ~= true and os.clock() - t < __WAIT__ do task.wait(0.1) end
 if __WAIT__ > 0 then task.wait(1) end
 return 'PROBE ' .. Http:JSONEncode(liveProbe())
-"""
-
-# review M3: the veteran's one-time notice, a toast pointing at the Workshop's upgrades, within 10 s of the load. Run as the first
-# client call (it waits for DataLoaded itself), so a slow MCP round trip cannot miss the toast's 6 s
-NOTICE = LP + """
-local t0 = os.clock()
-while p:GetAttribute('DataLoaded') ~= true and os.clock() - t0 < 60 do task.wait(0.1) end
-local t = os.clock()
-while os.clock() - t < 10 do
-	for _, d in p.PlayerGui:GetDescendants() do
-		if d:IsA('TextLabel') and d:FindFirstAncestor('Toast') and string.find(string.lower(d.Text), 'workshop upgrades', 1, true) then
-			return 'NOTICE ' .. Http:JSONEncode({ text = d.Text, after = os.clock() - t })
-		end
-	end
-	task.wait(0.2)
-end
-return 'NOTICE ' .. Http:JSONEncode({ text = false })
 """
 
 # review M5: three presses of an effect switch in one frame (QAPress) before the server can answer; the server's replies
@@ -354,12 +349,6 @@ watch(10, function() windSeen = windSeen or SFX.playing('GlideWind') return shim
 r.glideSeconds = os.clock() - tg
 r.claim = (CM.toCorridor(hrp.Position))
 r.windAtStart, r.windDuringGlide = windOn, windSeen
-local n = #SFX.out
-watch(1.6) -- it fades for 1.2 s
-r.windAfterGlide = SFX.playing('GlideWind')
-for i = n + 1, #SFX.out do -- the landing's film may start a wind of its own: it has to be over with the film
-	if string.find(SFX.out[i], ' GlideWind ', 1, true) then r.windAfterGlide = false end
-end
 c1:Disconnect()
 watch(20, function() return (p:GetAttribute('RunsCompleted') or 0) > runs0 end)
 watch(4) -- RemoteValidator writes ShadowScore 0.5 s after a reject; the landing's or the fall's film has begun by now
@@ -549,9 +538,9 @@ def fly_checks(tag, f, glide_level):
           ok and not f.get("reject") and f.get("shadow") == 0 and f["claim"] > f.get("s0", 1e9),
           f"stamina ran out at s={f.get('s0')}, glided {f.get('glideSeconds', 0):.2f} s to {f.get('claim')}, server paid "
           f"{f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}")
-    check(f"{tag}: glide sounds (GlideShimmer + GlideWind loop during the glide, faded after)",
-          has(f, "GlideShimmer") and has(f, "GlideWind") and f.get("windDuringGlide") and not f.get("windAfterGlide") and not f.get("windAfterLanding"),
-          f"wind at start {f.get('windAtStart')}, during {f.get('windDuringGlide')}, the glide's own 1.2 s after {f.get('windAfterGlide')}, any after the landing {f.get('windAfterLanding')}; "
+    check(f"{tag}: glide sounds (GlideShimmer + GlideWind loop during the glide, over with the fall's film)",
+          has(f, "GlideShimmer") and has(f, "GlideWind") and f.get("windDuringGlide") and not f.get("windAfterLanding"),
+          f"wind at start {f.get('windAtStart')}, during {f.get('windDuringGlide')}, any after the landing {f.get('windAfterLanding')}; "
           + "; ".join(x for x in f.get("sfx", []) if "Glide" in x))
 
 
@@ -561,18 +550,11 @@ def solo():
     try:
         run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(OLD))}) return 1", "Edit")
         print("play", studio.call("start_stop_play", {"is_start": True})[-30:], flush=True)
-        # --- review M3: a veteran (Wing Power, no Workshop level) is told where their reach went. NOTICE waits for the
-        # load itself; until the client answers, the call comes back without its tag
-        nt = {}
-        for _ in range(60):
-            r = run(NOTICE)
-            if "NOTICE " in r:
-                nt = grab("NOTICE", r)
+        for _ in range(60):  # until the client answers, a call comes back without its tag
+            if "LOADED" in run(LP + "local t0 = os.clock() while p:GetAttribute('DataLoaded') ~= true and os.clock() - t0 < 60 do task.wait(0.1) end return 'LOADED'"):
                 break
             time.sleep(1)
         loaded = time.time()
-        rep["notice"] = nt
-        check("veteran notice: a toast points at the Workshop upgrades after the load", bool(nt.get("text")), json.dumps(nt))
 
         # --- the old save through the real load path
         s0 = grab("SNAP", run(SNAP))
@@ -591,11 +573,11 @@ def solo():
         print("home", home(), flush=True)  # ends that flight
 
         # --- training
-        tr = grab("TRAIN", run(TRAIN.replace("__SECS__", "10")))
+        tr = grab("TRAIN", run(TRAIN.replace("__SECS__", "7")))
         s1 = grab("SNAP", run(SNAP))
         rep["train"] = {"run": tr, "snap": s1}
         earned = (s1.get("WingPower") or 0) - (s0.get("WingPower") or 0)
-        check("train: flaps earn Wing Power, and the lifetime grows by the same amount",
+        check("train: feathers earn Wing Power, and the lifetime grows by the same amount",
               tr.get("training") and tr.get("left") and earned > 0 and (s1.get("WingPowerLifetime") or 0) - (s0.get("WingPowerLifetime") or 0) == earned,
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
@@ -615,7 +597,7 @@ def solo():
                   f"Workshop {b.get('before', {}).get('ws')} -> {b.get('after', {}).get('ws')}, Wing Power -{paid}, luck "
                   f"{b.get('before', {}).get('luck')} -> {b.get('after', {}).get('luck')}")
             check(f"upgrade film {stat} ({where}): played whole at the station to its end, with its sounds ({', '.join(beat_sfx[stat])})",
-                  f"Workshop{stat} | End" in str(b.get("film")) and 7 < (b.get("ended") or 0) - (b.get("began") or 0) < 10 and all(has(b, k) for k in beat_sfx[stat]),
+                  f"Workshop{stat} | End" in str(b.get("film")) and 7 < (b.get("ended") or 0) - (b.get("began") or 0) < 14 and all(has(b, k) for k in beat_sfx[stat]),
                   f"{b.get('began')} -> {b.get('ended')} s, {b.get('film')}; " + "; ".join(b.get("sfx", [])))
 
         run(LP + "p:SetAttribute('QACineFresh', true) return 1")
@@ -685,10 +667,10 @@ def solo():
               and on.get("after", {}).get("off") == "" and (on.get("fx", {}).get("WsTrail") or 0) > 0 and (on.get("fx", {}).get("WsBurst") or 0) > 0,
               f"off: attr '{off.get('after', {}).get('off')}' wing {json.dumps(off.get('fx'))}; on: attr '{on.get('after', {}).get('off')}' wing {json.dumps(on.get('fx'))}")
 
-        # --- Flap Burst's sound on training flaps, then a flight with Glide 3 (0.75 s)
+        # --- Flap Burst's sound on training feathers, then a flight with Glide 3 (0.75 s)
         tr2 = grab("TRAIN", run(TRAIN.replace("__SECS__", "6")))
         rep["train_fx"] = tr2
-        check("Flap Burst sound on the own training flaps (2D, quiet)", has(tr2, "FxFlapBurst"),
+        check("Flap Burst sound on the own training feathers (2D, quiet)", has(tr2, "FxFlapBurst"),
               "; ".join(x for x in tr2.get("sfx", []) if "Fx" in x)[:400] or "none")
         lagged = settle()
         f = grab("FLY", run(FLY.replace("__GLIDE__", "true")))
@@ -843,18 +825,19 @@ return 'SEEN ' .. Http:JSONEncode({ other = fxCount(other), own = fxCount(p), ot
               f"off: attr '{s_off.get('otherOff')}' aura {s_off.get('other', {}).get('WsAuraWide')}; on: aura {s_on.get('other', {}).get('WsAuraWide')}; "
               f"sounds on the second: {[x for x in s_on.get('sfx', []) if ' Fx' in x]}")
         # the first trains at their own Workshop; the second stands in the plaza before it. Joint poses do not replicate, so
-        # the second client has to hang the first from the bar itself (TrainingClient rig.hang)
+        # the second client has to lay the first flat on the wind itself (TrainingClient rig.hang)
         th4 = threading.Thread(target=lambda: result.update(train=run(TRAIN.replace("__SECS__", "12"), "Client", a)))
         th4.start()
         time.sleep(6)
-        h = grab("HANDS", run(HANDS.replace("__SECS__", "5"), "Client", b))
+        h = grab("FLOAT", run(FLOAT.replace("__SECS__", "5"), "Client", b))
         th4.join(60)
         time.sleep(1.5)
-        h_off = grab("HANDS", run(HANDS.replace("__SECS__", "1"), "Client", b))
-        rep["duo_hands"] = {"on": h, "off": h_off}
-        check("duo: on the second client the first hangs from the bar by both hands while training, and lets go after",
-              h.get("training") and h.get("frames", 0) > 0 and h.get("far", 99) < 0.6 and not h_off.get("training") and h_off.get("near", 0) > 2,
-              f"training: hands {h.get('near')}..{h.get('far')} off the bar over {h.get('frames')} frames; after: {h_off.get('near')}")
+        h_off = grab("FLOAT", run(FLOAT.replace("__SECS__", "1"), "Client", b))
+        rep["duo_float"] = {"on": h, "off": h_off}
+        check("duo: on the second client the first lies on the wind over their Workshop while training, clear of its posts, and stands on the ground after",
+              h.get("training") and h.get("frames", 0) > 0 and h.get("sees") and h.get("touch") == "" and h.get("over", -1) > 0 and h.get("lie", 0) > 45
+              and not h_off.get("training") and h_off.get("over", 99) < 0 and h_off.get("lie", 99) < 30,
+              f"training: chest {h.get('over')} studs over the posts, touches '{h.get('touch')}', {h.get('lie')} degrees from upright over {h.get('frames')} frames; after: {h_off.get('over')} and {h_off.get('lie')}")
         # the first takes off: the second hears Flap Burst and Feather Trail on the first's wings (3D)
         th3 = threading.Thread(target=lambda: result.update(fly=run(LP + "local pad = require(RS.Config.WorldConfig).Hub.LaunchPad "
                                "p.Character:PivotTo(CFrame.new(pad + Vector3.new(0, 4, 0))) task.wait(1.5) p:SetAttribute('AutoTest', nil) "

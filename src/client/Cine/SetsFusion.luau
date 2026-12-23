@@ -1,13 +1,17 @@
 --!nocheck
 -- Cine/SetsFusion (2026-12-21, docs/FILM_PLAN.md row 4): three pets become one. He stands on a marble dais in the middle of a
 -- ruined ring theatre, in the eye of a storm: a ring of thunderclouds turns round it. The three pets come as comets from three
--- horizons, each through a gap of the ring, the first past the lens, and each lights a feather of the dais. They circle him, spiral up
--- into one knot of light, the sky holds its breath, and the bigger pet opens its wings in the burst that throws the storm wide open:
--- a clear sky, and the mountain and the isles that stood behind it. It drops onto the dais beside him.
+-- horizons, each through a gap of the ring, the first past the lens, and each lights a feather of the dais. They circle him, spiral up,
+-- the sky holds its breath, and they rush at each other. The player strikes that beat with him (UI/QteUI; owner, 2026-12-22: "also add
+-- QTEs somewhere else in the game"): how well he hits it (w.power, 0 to 1) is how hard they fuse, in the picture only. The
+-- bigger pet opens its wings in the burst that throws the storm wide open: a clear sky, and the mountain and the isles that stood
+-- behind it. It drops onto the dais beside him.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
+local BodyPose = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose"))
+local QteUI = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QteUI"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
 local Fusion = { Slot = "Fusion" }
@@ -19,7 +23,10 @@ local WHITE, STORM, DEEP, PUFF, GOLD, LAMP = Color3.new(1, 1, 1), Color3.fromRGB
 local FLAME = Color3.fromRGB(255, 184, 104)
 local STONE = Color3.fromRGB(150, 138, 200) -- the theatre in the storm's light
 local ORBIT, APEX, TURN = 46, 36, 2.5 -- the circle they fly, the height they meet at, radians a second round it
-local STAND = V(0, 0, 9)
+local BEAT = 1.2 -- the real seconds the player's ring takes to close
+local STAND, STRIKE = V(0, 0, 9), V(-3, 0, 22.5) -- his place, and the one for the strike: close to the lens, so that they meet right over him
+-- how he gathers his strength for it, degrees: elbows out, fists at his ribs, low in the knees
+local GATHER = { Waist = V(-10), Neck = V(18), LArm = V(-24, 0, -40), RArm = V(-24, 0, 40), LElbow = V(108), RElbow = V(108), LLeg = V(40, 0, -20), RLeg = V(34, 0, 20), LKnee = V(-72), RKnee = V(-66) }
 local GEMS = { V(0, 7, -25), V(21, 7, 12), V(-21, 7, 12) }
 
 local EYE = 620 -- how far out the mist races round: behind the theatre, before the storm, and no lens is ever that far out
@@ -88,18 +95,19 @@ function Fusion.Build(w)
 	return S
 end
 
--- where comet i is at scene second T: down from its horizon, then round the dais with the others, then up and in
-local function circle(K, T, i)
+-- where comet i is at scene second T: down from its horizon, then round the dais with the others, then up, and from K.core on at each
+-- other. more = the seconds they have circled on while the clock stood still for the player
+local function circle(K, T, i, more)
 	local v = span(T, K.spiral, K.core)
-	local r = ORBIT * (1 - 0.95 * smooth(v))
-	local a = TURN * (T - K.spiral) + 9 * v ^ 2.4 + math.max(0, T - K.core) * 16 + math.pi * 2 / 3 * i
+	local r = ORBIT * (1 - 0.75 * smooth(v)) * (1 - span(T, K.core, K.burst) ^ 3)
+	local a = TURN * (T - K.spiral) + 4 * v * v + 6 * (math.max(0, T - K.core) + (more or 0)) + math.pi * 2 / 3 * i
 	return V(math.sin(a) * r, 11 + 2.5 * math.sin(T * 2.1 + i * 2) * (1 - v) + (APEX - 11) * v ^ 1.4, math.cos(a) * r)
 end
 
-local function comet(K, T, i)
+local function comet(K, T, i, more)
 	local J = K.join[i]
 	if T >= J then
-		return circle(K, T, i)
+		return circle(K, T, i, more)
 	end
 	local at = circle(K, J, i)
 	local along = circle(K, J + 0.02, i) - at
@@ -140,6 +148,7 @@ function Fusion.Film(w)
 	w.landAt = V(0.25 * wide + 3, 0, 5)
 	w.away = V(w.landAt.X - 0.5 * wide - 9.5, 0, 0) -- where the burst pushes him: his wings open clear of the pet, and it stands nearer to the lens and towers
 	w.lit, w.flash, w.quake, w.settled = { 0, 0, 0 }, 0, 0, false
+	w.hold, w.power, w.struck, w.more, w.real, w.extra = K.burst - 0.24, 0, false, 0, 0, {}
 	-- the comets burn in the pet's own colour (a white pet: its second one). Strong, or the glow turns them white
 	local colors = def and def.Colors or { Primary = w.color, Secondary = w.color }
 	local h, sat = colors.Primary:ToHSV()
@@ -212,14 +221,14 @@ function Fusion.Film(w)
 			return w.P(0, APEX, 0)
 		end, N = 56, Sec = 0.75, Over = 0.7, Arc = 26, R = 150, Size = { 0.7, 2.1 }, Near = 34, Colors = { hot, WHITE, STORM:Lerp(WHITE, 0.4) }, Glow = true })
 	end })
-	cue(K.core, { Sfx = "Hush", Opts = { For = K.burst - K.core, To = 0.04 }, Do = function()
+	cue(K.core, { Sfx = "Hush", Opts = { For = K.burst - K.core + 0.3, To = 0.04 }, Do = function() -- the hits of the burst end it
 		FX.Burst("FusionCore", function()
 			return FXKit.layers(R.twinkles(10), if TX.star4 then { n = 1, tint = "soft", flash = true, spec = { tex = TX.star4, light = 1, life = NumberRange.new(0.7), size = FXKit.seq({ 34, 22, 9 }), alpha = FXKit.fade(0, 0.1, 0.8), rot = NumberRange.new(0), spin = NumberRange.new(60) } } else nil)
 		end, w.P(0, APEX, 0), hot, 1)
 	end })
 	sound(K.core + 0.15, "Heartbeat", { Volume = 0.6, Over = true }) -- the one thing heard in the silence
-	for _, x in if w.Short then {} else { { 0.18, -64, 34, 170 }, { 0.5, 92, 26, 160 } } do -- lightning without its thunder, in the wall behind his face
-		cue(K.core + x[1], { Do = function()
+	for _, x in if w.Short then {} else { { 5.5, -64, 34, 170 }, { 5.82, 92, 26, 160 } } do -- lightning without its thunder, in the wall behind his face
+		cue(x[1], { Do = function()
 			FX.Burst("FusionBolt", bolt, w.P(x[2], x[3], x[4]), Color3.fromRGB(190, 170, 255), 1)
 			w.flash = 0.4
 		end })
@@ -237,16 +246,25 @@ function Fusion.Film(w)
 		w.lit = { 1, 1, 1 }
 		Sets.Look(w.dawn, 0.5)
 	end })
-	cue(K.burst, { Sfx = "HitBoom", Shake = { 1.8, 0.7 }, Do = function()
-		w.Flash(hot:Lerp(WHITE, 0.5), 0.28)
-		local at = w.P(0, APEX, 0)
-		FX.Burst("FusionBurst", knotBreaks, at, w.sizeColor, 1)
-		FX.Ring({ At = at, R0 = 2.4 * tall + 8, R1 = 190, Sec = 0.9, H = 28, Color = hot, Floor = false })
+	cue(K.burst, { Sfx = "HitBoom", Do = function()
+		local at, p = w.P(0, APEX, 0), w.power
+		if not w.Calm then
+			w.Shake(1.8 + 0.5 * p, 0.7)
+		end
+		w.Flash(hot:Lerp(WHITE, 0.5), 0.28 + 0.04 * p)
+		FX.Burst("FusionBurst", knotBreaks, at, w.sizeColor, 1 + 0.25 * p)
+		FX.Ring({ At = at, R0 = 2.4 * tall + 8, R1 = 190 + 40 * p, Sec = 0.9, H = 28 + 7 * p, Color = hot, Floor = false })
+		if p >= 1 then -- struck right on the beat: the storm strikes with him
+			w.Sfx("HitThunder2")
+			for i = -1, 1 do
+				FX.Burst("FusionBolt", bolt, w.P(52 * i, APEX + 16 - 22 * i * i, -60), Color3.fromRGB(190, 170, 255), 1)
+			end
+		end
 		for _, gem in GEMS do -- the three stones have given their light: they break with the storm
 			FX.Chunks({ At = w.Space * gem, N = 7, R = 2, Dir = V(0, 1, 0), Spread = 1, Speed = 40, Size = { 0.5, 1.5 }, Life = 1.4, G = 60, Colors = { hot, WHITE }, Glow = true })
 		end
-		FX.Chunks({ At = at, N = 16, R = 3, Speed = 150, Size = { 0.5, 1.4 }, Near = 20, Life = 0.9, G = 46, Drag = 1.1, Colors = { hot, w.sizeColor }, Glow = true })
-		FX.Chunks({ At = at, N = 18, R = 5, Speed = 140, Size = { 0.7, 2 }, Near = 20, Life = 0.9, G = 46, Drag = 1.1, Colors = { hot, w.sizeColor, GOLD, w.day } })
+		FX.Chunks({ At = at, N = 16 + math.floor(8 * p), R = 3, Speed = 150 + 40 * p, Size = { 0.5, 1.4 }, Near = 20, Life = 0.9, G = 46, Drag = 1.1, Colors = { hot, w.sizeColor }, Glow = true })
+		FX.Chunks({ At = at, N = 18 + math.floor(8 * p), R = 5, Speed = 140 + 40 * p, Size = { 0.7, 2 }, Near = 20, Life = 0.9, G = 46, Drag = 1.1, Colors = { hot, w.sizeColor, GOLD, w.day } })
 		FX.Dust({ At = w.P(0, -10, 0), N = 26, R = 70, Out = 190, S0 = 22, S1 = 70, Life = 1.8, Color = w.day, Alpha = 0.45, Rise = 10 })
 		w.flash = 1
 	end })
@@ -287,11 +305,15 @@ function Fusion.Film(w)
 		end
 		FX.Burst("FusionHero", function()
 			return FXKit.layers(R.confetti(26, w.sizeColor, GOLD, 34), R.twinkles(14))
-		end, w.Space * (w.landAt + V(0, 0.5 * tall, 0)), w.sizeColor, 1)
+		end, w.Space * (w.landAt + V(0, 0.5 * tall, 0)), w.sizeColor, 1 + 0.3 * w.power)
 	end })
 
 	local face = { Pace = 1.5, Cam = { V(2.3, 4.6, 2.4), V(1.6, 4.4, 3.4) }, Look = eyes, Mm = { 48, 60 }, Hand = 0.4, Soft = 0.2, Ease = "InOut" }
-	local feet = { Pace = 1.23, Cam = { V(5, 1.2, 28), V(2.6, 1, 25) }, Look = { V(0, 13, 2), V(0, 23, 0) }, Mm = { 23, 18 }, Roll = { 0, 8 }, Hand = 0.45, Ease = "InOut" }
+	-- before him, low: he gathers his strength beside the player's button, over it they rush at each other
+	local wind = { Pace = 1.23, Cam = { V(3.4, 1.2, 32), V(2.6, 1, 31) }, Look = { V(2.4, 15, 0), V(2.4, 19, 0) }, Mm = { 20, 17.5 }, Roll = { 0, 5 }, Hand = 0.45, Ease = "InOut" }
+	cue(w.hold - BEAT / wind.Pace, { Do = function()
+		w.q = QteUI.Start({ Kind = "Ring", At = UDim2.fromScale(0.5, 0.74), Beat = BEAT })
+	end })
 	-- it hangs in the light, whole in the picture; the lens waits at its feet, and it comes down and stands over him
 	local burst = { Pace = 1.1, Cam = { V(5, 31, 2 * tall), V(2, 15, 2.35 * tall + 2) }, Look = { V(0, APEX, 0), V(0, APEX - 0.05 * tall, 0) }, Mm = { 34, 30 }, Ease = "Out", Grade = { Tint = WHITE:Lerp(w.day, 0.3), Contrast = 0.12, Saturation = 0.15, In = 0.1 } }
 	-- low at its feet, the crown just under the bar; the landing shoves the lens back, and it goes on back until the name has its place over the pet
@@ -313,13 +335,13 @@ function Fusion.Film(w)
 	end
 	if w.Short then
 		sound(0, "WhooshBig")
-		put({ Pace = 1.28, Cam = function()
+		put({ Pace = 1.5, Cam = function()
 			local b = 0.6 - 0.5 * w.Film.T
 			return w.P(math.sin(b) * 62, 13, math.cos(b) * 62)
 		end, Look = { V(0, 9, 5), V(0, 15, 0) }, Mm = { 26, 24 }, Hand = 0.25, Grade = stormy }, 0)
-		w.feetAt = 0.95
-		put(feet, w.feetAt)
-		put(burst, K.burst - 0.06)
+		w.feetAt, w.windAt = 0.76, 0.76
+		put(wind, w.windAt)
+		put(burst, K.burst)
 		put(land, K.snap + 0.2)
 		put(hero, K.hero)
 	else
@@ -355,15 +377,21 @@ function Fusion.Film(w)
 		end, Look = { V(0, 7, 7), V(0, 10, 5) }, Mm = 27, Hand = 0.25, Ease = "Linear" }, if w.Calm then K.join[2] + 0.06 else 3.95)
 		strike(4.7, 260, 80, -380)
 		w.feetAt = 5.35
-		put(feet, w.feetAt)
-		put(face, K.core)
+		put(face, w.feetAt)
+		w.windAt = 6.05
+		put(wind, w.windAt)
 		put(burst, K.burst)
 		put(land, K.snap + 0.3)
 		put(hero, K.hero)
 	end
-	local track = if w.Short then { { 0, "reachUp", 0.05 }, { K.core, "gasp", 0.2 }, { K.burst, "shield", 0.08 }, { K.snap + 0.1, "brace", 0.2 }, { K.land - 0.02, "shield", 0.08 }, { K.land + 0.25, "stand", 0.2 }, { K.hero + 0.05, "heroRise", 0.3 }, { K.hero + 1.05, "heroHips", 0.4 } }
-		else { { 0, "stand", 0.01 }, { 1.5, "gasp", 0.2 }, { 2.15, "reachOut", 0.35 }, { 2.75, "shield", 0.12 }, { 3.3, "reachUp", 0.4 }, { 5.2, "cheer", 0.6 }, { K.core - 0.1, "stand", 0.3 }, { K.burst, "shield", 0.07 },
-			{ K.snap + 0.1, "gasp", 0.25 }, { K.land - 0.04, "shield", 0.08 }, { K.land + 0.3, "stand", 0.2 }, { K.hero + 0.05, "heroRise", 0.3 }, { K.hero + 1.15, "heroHips", 0.4 } }
+	local track = if w.Short then { { 0, "reachUp", 0.05 } }
+		else { { 0, "stand", 0.01 }, { 1.5, "gasp", 0.2 }, { 2.15, "reachOut", 0.35 }, { 2.75, "shield", 0.12 }, { 3.3, "reachUp", 0.4 }, { 4.2, "cheer", 0.35 }, { 5.25, "awe", 0.25 }, { 5.95, "reachUp", 0.3 } }
+	-- he strains while the ring closes ("fallBrace" for its face, GATHER lies on top), jumps at the sky fist first when it is struck, the light
+	-- bowls him over, and the pet's landing throws him up; then he jumps for joy, and laughs
+	for _, k in { { w.windAt, "fallBrace", 0.3 }, { w.hold + 0.01, "fistPull" }, { K.burst + 0.02, if w.Calm then "shield" else "flail", 0.1 }, { K.snap + 0.1, if w.Calm then "gasp" else "tumble", 0.2 }, { K.land - 0.1, "spring", 0.08 },
+		{ K.land + 0.04, "startleJump" }, { K.land + 0.5, "jumpForJoy" }, { K.hero + 1.05, "bellyLaugh" }, { K.hero + 1.85, "heroHips", 0.35 } } do
+		table.insert(track, k)
+	end
 	w.dawn = { Sky = if cool then 11 else 1, Turn = 0, Haze = w.day, Light = { ClockTime = 9.6, Brightness = 1.45, ExposureCompensation = -0.12, FogEnd = 9000, -- the marble must not outshine the pet
 		Ambient = if cool then Color3.fromRGB(126, 106, 112) else Color3.fromRGB(104, 108, 134), OutdoorAmbient = if cool then Color3.fromRGB(148, 126, 130) else Color3.fromRGB(124, 130, 158), AtmosphereDensity = 0.2,
 		AtmosphereColor = if cool then Color3.fromRGB(255, 226, 200) else Color3.fromRGB(205, 226, 255), AtmosphereDecay = if cool then Color3.fromRGB(214, 160, 140) else Color3.fromRGB(130, 170, 230) } }
@@ -380,8 +408,30 @@ function Fusion.Film(w)
 	}
 end
 
+-- the player's ring. The clock waits just before they meet until he has pressed or let it pass, and a press before that takes it there
+-- at once. Returns the scene second
+local function strikes(w, film)
+	local q, passed = w.q, film.Real - w.real
+	w.real = film.Real
+	if q and not w.struck then
+		if q.Done or film.T >= w.K.burst then
+			w.struck, film.T, film.Hold = true, math.max(film.T, w.hold), nil
+			w.power = math.max(0, (q.Value - 0.25) / 0.75) -- nobody struck: a quarter, and the burst it always had
+			if q.Done then
+				w.Sfx("WhooshFast")
+			else -- a skip, or a frame so long that it slept through it
+				q:Stop()
+			end
+		elseif film.T >= w.hold then
+			w.more += passed
+			film.T, film.Hold = w.hold, 1
+		end
+	end
+	return film.T
+end
+
 function Fusion.Step(w, film, dt)
-	local T, K, S, me, st = film.T, w.K, w.Set, w.Me, w.St
+	local T, K, S, me, st = strikes(w, film), w.K, w.Set, w.Me, w.St
 	w.flash, w.quake = math.max(0, w.flash - dt * 2.6), math.max(0, w.quake - dt * 1.3)
 	local gold = smooth(span(T, K.burst, K.burst + 0.35))
 	-- the storm turns the way the comets circle, and faster as they are drawn in; the burst throws it out to the horizon and into
@@ -431,8 +481,8 @@ function Fusion.Step(w, film, dt)
 		if not on then
 			c.fire.Set(w.P(0, APEX, 0), false, nil)
 		else
-			local at = comet(K, T, i)
-			local dir = comet(K, T + 0.02, i) - at
+			local at = comet(K, T, i, w.more)
+			local dir = comet(K, T + 0.02, i, w.more) - at
 			dir = if dir.Magnitude > 1e-3 then dir.Unit else V(0, 0, -1)
 			c.at, c.dir = at, dir
 			local cf = w.Space * CFrame.lookAlong(at, dir) * CFrame.Angles(0, 0, if T > K.join[i] then 0.55 else 0.2 * math.sin(T * 3 + i))
@@ -443,13 +493,13 @@ function Fusion.Step(w, film, dt)
 		end
 	end
 	S.light.Color = w.hot
-	S.light.Parent.Position = w.Space * V(0, 14, 6)
+	S.light.Parent.Position = w.Space * (if T < w.windAt or T >= K.burst then V(0, 14, 6) elseif w.Short then V(0, 19, -3) else V(0, 24, -12)) -- in the strike it burnt his face white from so close
 	S.light.Brightness = if T < K.burst then 0.4 + 1.5 * span(T, K.spiral, K.core) + 1.3 * w.flash else 0
 	-- in its own shade the new pet's colours turned to dark red and blue: a warm light goes down with it, between it and the lens. It
 	-- burns before the pet is there: on a phone a lamp reaches the picture late
 	S.lamp.Color = LAMP
 	S.lamp.Parent.Position = (if w.petAt then w.petAt.Position else w.P(0, APEX - 0.45 * w.tall, 0)) + V(0.25 * w.tall + 2, w.tall * (span(T, K.snap, K.land) - 0.45), 0.55 * w.tall + 6)
-	S.lamp.Brightness = if T < K.core then 0 else (1.2 + w.tall / 22) * (1 - 0.86 * smooth(span(T, K.land - 0.4, K.land)))
+	S.lamp.Brightness = if T < K.core then 0 else (if T < K.burst then 0.4 else 1) * (1.2 + w.tall / 22) * (1 - 0.86 * smooth(span(T, K.land - 0.4, K.land)))
 
 	-- the new pet: it hangs in the light, then drops onto the dais
 	if w.pet then
@@ -464,13 +514,33 @@ function Fusion.Step(w, film, dt)
 		end
 	end
 
-	-- him: at the middle, then pushed back by the light
-	local push = 1 - (1 - span(T, K.burst, K.snap + 0.2)) ^ 2
-	local turn = smooth(span(T, K.land - 0.35, K.hero - 0.1))
-	me.Feet = w.Space * CF(STAND:Lerp(w.away, push)) * CFrame.Angles(0, -math.rad(150) * turn, 0)
-	me.Look = if T < K.join[1] - 0.3 then w.Space * S.comet[1].at elseif T < K.join[2] then w.Space * S.comet[2].at elseif T < K.join[3] then w.Space * S.comet[3].at
+	-- him: at the middle; for the strike close to the lens and turned to it, for from behind there are only his wings. Then the light throws
+	-- him aside, once round on the way (whoever wants less motion sees him only pushed), and he comes down before the pet does
+	local x, near, moves = w.extra, T >= w.windAt and T < K.burst, not w.Calm
+	local fly, up = span(T, K.burst, K.land - 0.08), if near and moves then span(T, w.hold, K.burst) else 0
+	local turn = if near then 160 elseif T < w.windAt then 0 else 100 + 50 * smooth(span(T, K.land - 0.35, K.hero - 0.1))
+	if not w.Short and moves and T >= 3.95 and T < w.feetAt then -- he turns with the first of them as they circle him
+		local at = S.comet[1].at
+		turn = -math.deg(math.atan2(-at.X, -at.Z))
+	end
+	local push = if moves then 1 - (1 - fly) ^ 1.6 else 1 - (1 - span(T, K.burst, K.snap + 0.2)) ^ 2
+	local H, high = me.StandY, if moves then (27 + 9 * w.power) * fly * (1 - fly) + 2.6 * up * (2 - up) else 0
+	me.Feet = w.Space * CF((if near then STRIKE else STAND:Lerp(w.away, push)) + V(0, high + H, 0)) * CFrame.Angles(0, 0, if moves then 2 * math.pi * smooth(fly) else 0) * CFrame.Angles(0, -math.rad(turn), 0) * CF(0, -H, 0)
+	table.clear(x)
+	me.Extra = x
+	if near then
+		local e = smooth(span(T, w.windAt, w.windAt + 0.3)) * (1 - span(T, w.hold, w.hold + 0.06))
+		local shake = if moves then 1.4 * math.sin(film.Real * 52) * span(T, w.windAt, w.hold) else 0 -- the longer, the harder
+		for i, v in GATHER do
+			x[i] = ((v + V(shake)) * math.rad(1) - (BodyPose.POSES.fallBrace[i] or V())) * e
+		end
+		x.RootMove = V(0, -0.66 * e, 0)
+	end
+	me.Look = if near then w.Space * (STRIKE + V(5, if T > w.hold then 14 else 7, 13)) elseif T < K.join[1] - 0.3 then w.Space * S.comet[1].at elseif T < K.join[2] then w.Space * S.comet[2].at elseif T < K.join[3] then w.Space * S.comet[3].at
 		elseif T < K.burst then w.P(0, APEX, 0) elseif w.petAt then w.petAt.Position + V(0, 0.45 * w.tall, 0) else nil
-	if T >= K.burst and T < K.snap + 0.1 then
+	if near then
+		me:Mode(if w.Calm then "idle" elseif T > w.hold then "launch" else "charge")
+	elseif T >= K.burst and T < K.snap + 0.1 then
 		me:Mode("shake")
 	elseif T >= K.snap + 0.1 then
 		me:Mode("flare")
@@ -478,6 +548,9 @@ function Fusion.Step(w, film, dt)
 end
 
 function Fusion.Clean(w)
+	if w.q then
+		w.q:Stop()
+	end
 	for _, m in w.pets do
 		w.St.pvc.RemoveRevealPet(m)
 	end

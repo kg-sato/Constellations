@@ -122,9 +122,9 @@ local POSE = {
 	wfFloat = P({ Waist = V(8, 0, 0), Neck = V(16, 0, 0), LArm = V(26, 0, -92), RArm = V(18, 0, 96), LElbow = V(24, 0, 0), RElbow = V(18, 0, 0), LLeg = V(26, 0, -14), RLeg = V(-12, 0, 12), LKnee = V(-52, 0, 0), RKnee = V(-26, 0, 0) }),
 	wfGlide = P({ Waist = V(10, 0, 0), Neck = V(38, 0, 0), LArm = V(8, 0, -88), RArm = V(8, 0, 88), LElbow = V(8, 0, 0), RElbow = V(8, 0, 0), LLeg = V(-8, 0, -6), RLeg = V(-14, 0, 6), LKnee = V(-12, 0, 0), RKnee = V(-24, 0, 0) }),
 	wfTouch = P({ Root = V(-6, 0, 0), RootDrop = V(0.16, 0, 0), Waist = V(-6, 0, 0), Neck = V(8, 0, 0), LArm = V(10, 0, -72), RArm = V(10, 0, 72), LElbow = V(14, 0, 0), RElbow = V(14, 0, 0), LLeg = V(46, 0, -8), RLeg = V(20, 0, 8), LKnee = V(-60, 0, 0), RKnee = V(-44, 0, 0) }),
-	-- the growth: staggering back with an arm up, staring at it, the leap
-	wfStagger = P({ Root = V(12, 0, 0), RootDrop = V(0.1, 0, 0), Waist = V(4, 14, 0), Neck = V(4, -10, 0), LArm = V(112, 0, -26), RArm = V(40, 0, 62), LElbow = V(70, 0, 0), RElbow = V(24, 0, 0), LLeg = V(34, 0, -8), RLeg = V(-22, 0, 8), LKnee = V(-20, 0, 0), RKnee = V(-40, 0, 0) }),
-	wfStagger2 = P({ Root = V(14, 0, 0), RootDrop = V(0.1, 0, 0), Waist = V(4, 20, 0), Neck = V(4, -14, 0), LArm = V(118, 0, -30), RArm = V(24, 0, 74), LElbow = V(64, 0, 0), RElbow = V(20, 0, 0), LLeg = V(-24, 0, -8), RLeg = V(38, 0, 8), LKnee = V(-42, 0, 0), RKnee = V(-18, 0, 0) }),
+	-- the growth: staggering back with his hands out before him, the leap (an arm at the brow read as a salute)
+	wfStagger = P({ Root = V(12, 0, 0), RootDrop = V(0.1, 0, 0), Waist = V(4, 14, 0), Neck = V(4, -10, 0), LArm = V(66, 0, -52), RArm = V(40, 0, 66), LElbow = V(34, 0, 0), RElbow = V(24, 0, 0), LLeg = V(34, 0, -8), RLeg = V(-22, 0, 8), LKnee = V(-20, 0, 0), RKnee = V(-40, 0, 0) }),
+	wfStagger2 = P({ Root = V(14, 0, 0), RootDrop = V(0.1, 0, 0), Waist = V(4, 20, 0), Neck = V(4, -14, 0), LArm = V(30, 0, -78), RArm = V(68, 0, 50), LElbow = V(22, 0, 0), RElbow = V(36, 0, 0), LLeg = V(-24, 0, -8), RLeg = V(38, 0, 8), LKnee = V(-42, 0, 0), RKnee = V(-18, 0, 0) }),
 	wfRun = P({ Root = V(-14, 0, 0), RootDrop = V(0.06, 0, 0), Waist = V(-6, 8, 0), Neck = V(20, -6, 0), LArm = V(-48, 0, -10), RArm = V(56, 0, 10), LElbow = V(80, 0, 0), RElbow = V(80, 0, 0), LLeg = V(62, 0, -4), RLeg = V(-34, 0, 4), LKnee = V(-62, 0, 0), RKnee = V(-58, 0, 0) }),
 	wfRun2 = P({ Root = V(-14, 0, 0), RootDrop = V(0.06, 0, 0), Waist = V(-6, -8, 0), Neck = V(20, 6, 0), LArm = V(56, 0, -10), RArm = V(-48, 0, 10), LElbow = V(80, 0, 0), RElbow = V(80, 0, 0), LLeg = V(-34, 0, -4), RLeg = V(62, 0, 4), LKnee = V(-58, 0, 0), RKnee = V(-62, 0, 0) }),
 	wfAwe = P({ Waist = V(8, 0, 0), Neck = V(24, 0, 0), LArm = V(16, 0, -34), RArm = V(16, 0, 34), LElbow = V(34, 0, 0), RElbow = V(34, 0, 0), LLeg = V(6, 0, -8), RLeg = V(-6, 0, 8), LKnee = V(-8, 0, 0), RKnee = V(-8, 0, 0) }),
@@ -137,18 +137,22 @@ for name, p in POSE do
 	BodyPose.POSES[name] = p
 end
 
--- the pose at second t of a list { { at, name, seconds to get there }, ... }
-local mixed = {}
-local function poseAt(list, t, rig)
+-- the pose at second t of a list { { at, name, seconds to get there }, ... }, and how far it moves his hips; a name may be one of
+-- BodyPose's reactions, which goes on by itself until the next
+local mixed, from, key, shift = {}, {}, nil, {}
+local function poseAt(list, t, rig, calm)
 	local i = 1
 	while list[i + 1] and t >= list[i + 1][1] do
 		i += 1
 	end
-	local to = BodyPose.Get(list[i][2], rig)
-	if i == 1 then
-		return BodyPose.Mix(to, to, 0, mixed)
+	local k = list[i]
+	if key ~= k then
+		key, from = k, if i == 1 then BodyPose.Get(k[2], rig) else table.clone(mixed)
 	end
-	return BodyPose.Mix(BodyPose.Get(list[i - 1][2], rig), to, E(t, list[i][1], list[i][1] + (list[i][3] or 0.2)), mixed)
+	if BodyPose.REACTIONS[k[2]] then
+		return mixed, BodyPose.React(k[2], t - k[1], from, mixed, calm)
+	end
+	return BodyPose.Mix(from, BodyPose.Get(k[2], rig), E(t, k[1], k[1] + (k[3] or 0.2)), mixed), nil
 end
 
 ------------------------------------------------------------------------------------------------ the machine
@@ -1404,7 +1408,7 @@ FILM.Grow = function(f)
 		{ At = 3.2, Cam = V(9, 6, -24) * big, Look = V(-0.8, n.Top * 0.5, 0), Mm = 21 },
 		{ At = 4.9, Cam = V(7, 8.6, 13 * big), Look = V(-0.4, 4.8 + 0.3 * NB, 0), Mm = 21 }, { At = 6.12, Cam = V(1, 3, -21.4) * big, Look = V(-2, NB * 0.75, -1), Mm = 23 },
 	}
-	out.Pose = { { 0, "wfHang" }, { T.Off - 0.1, "wfSwing", 0.12 }, { T.Off + 0.16, "wfLand", 0.1 }, { T.Off + 0.44, "wfStagger", 0.2 }, { 1.64, "wfStagger2", 0.18 }, { 1.84, "wfStagger", 0.18 }, { 2.04, "wfStagger2", 0.18 }, { T.Hold - 0.24, "wfAwe", 0.4 }, { T.Break, "shield", 0.12 }, { T.Seat - 0.6, "wfAwe", 0.35 },
+	out.Pose = { { 0, "wfHang" }, { T.Off - 0.1, "wfSwing", 0.12 }, { T.Off + 0.16, "wfLand", 0.1 }, { T.Off + 0.44, "wfStagger", 0.2 }, { 1.64, "wfStagger2", 0.18 }, { 1.84, "wfStagger", 0.18 }, { 2.04, "wfStagger2", 0.18 }, { T.Hold - 0.24, "mouthCovered" }, { T.Break, "shieldFace" }, { T.Seat - 0.8, "handsOnHead" },
 		{ T.Run, "wfRun", 0.1 }, { T.Run + 0.16, "wfRun2", 0.12 }, { T.Run + 0.32, "wfRun", 0.12 }, { T.Run + 0.48, "wfRun2", 0.12 }, { T.Run + 0.62, "wfAwe", 0.2 }, { T.Leap - 0.34, "wfCoil", 0.2 },
 		{ T.Leap, "wfLeap", 0.1 }, { T.Grab, "wfHang", 0.2 }, { T.Won - 0.02, "wfChin", 0.3 } }
 	out.Wings = { { 0, "idle" }, { T.Break, "flare" }, { T.Break + 0.7, "idle" }, { T.Leap - 0.3, "charge" }, { T.Leap, "launch" }, { T.Leap + 0.3, "ride" }, { T.Grab + 0.1, "hover" } }
@@ -1851,11 +1855,12 @@ function WorkshopFilm.Play(o)
 			end
 		end,
 		Body = function(fl, _dt, rig)
-			local pose = poseAt(film.Pose, fl.T, rig)
+			local pose
+			pose, shift.RootMove = poseAt(film.Pose, fl.T, rig, calm)
 			if grip then
 				BodyPose.Apply(rig, pose, 1, BarPose.Reach(body, root.CFrame, grip, pose))
 			else
-				BodyPose.Apply(rig, pose, 1)
+				BodyPose.Apply(rig, pose, 1, shift)
 			end
 			if lawn then
 				BodyPose.Ground(rig)

@@ -14,7 +14,6 @@
 -- Its way in is its own (Enter): his hand on the rune of the hub's tree, and the lens goes into it. So is its way out (Leave):
 -- none, the window opens on the last picture with the wings already in their new state. UI/SkyTreeScreen asks with Tree.Buy.
 -- The models: tools/art/film_sets_tree.py. The lens stands on the +Z side; he looks to -Z, at the heart.
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -39,12 +38,14 @@ local UNIT, HUB, BACK, BIG = 13, V(0, 31, 0), -46, 1.8 -- studs a unit of the wi
 local HALF, SIDE = 25, 60 -- units: half the wings' room as the rig counts it, and the side of the panels they hang on
 local TOUCH, STAND, LAST = V(0.2, 8.8, 2.9), V(-0.75, 4, 4.8), V(0, 0, 92) -- where his hand meets the heart, where he stands then, and where the beat throws him
 
--- the boughs' middle lines from the heart to the place their medal hangs at (tools/art/film_sets_tree.py prints them), and the group
-local GROUPS = {
-	Pens = { rgb(165, 255, 150), rgb(36, 184, 70), rgb(12, 88, 34) }, -- light, full, deep (UI/SkyTreeScreen's)
-	Wings = { rgb(150, 240, 255), rgb(24, 146, 238), rgb(6, 60, 146) },
-	Pets = { rgb(246, 226, 255), rgb(178, 112, 250), rgb(38, 6, 88) },
+local TONES = { -- an upgrade's colour, as in the window (UI/SkyTreeScreen): light, full, deep
+	Space = { rgb(150, 255, 236), rgb(10, 164, 158), rgb(2, 78, 86) },
+	Income = { rgb(165, 255, 150), rgb(36, 184, 70), rgb(12, 88, 34) },
+	Training = { rgb(150, 240, 255), rgb(24, 146, 238), rgb(6, 60, 146) },
+	Luck = { rgb(238, 210, 255), rgb(152, 86, 250), rgb(52, 12, 118) },
+	Bag = { rgb(255, 210, 234), rgb(246, 62, 152), rgb(116, 8, 72) },
 }
+-- the boughs' middle lines from the heart to the place their medal hangs at (tools/art/film_sets_tree.py prints them), and the group
 local BOUGHS = {
 	Space = { "Pens", { -15.6, 38.8, -8, -23.2, 42.2, -4.2, -31.7, 43, -1.4, -40.5, 41.7, 0.7, -49.2, 39.9, 2.2, -58, 37.7, 3.6, -66.7, 35.6, 5.2, -75.5, 35.1, 7.2, -83.9, 37.4, 9.5, -91.4, 41.9, 12, -97.8, 47.8, 14.7 } },
 	Income = { "Pens", { -15.6, 38.8, -10.7, -27.9, 47.2, -6.2, -38.1, 58.7, -3.7, -44.9, 72.3, -0.7, -49.3, 86.9, 2.9, -52.6, 101.5, 7.3, -55.7, 116.1, 11.8, -59.6, 130.6, 15.8, -65.4, 144.7, 19, -73.8, 157.7, 21.1, -84.6, 168.9, 22.5 } },
@@ -269,7 +270,7 @@ local function body(w, model, at)
 end
 
 -- a medal's face with the upgrade's picture: a solid disc, or the game would draw the picture over the wings when they close before
--- it. Its middle hangs 20 studs under the medal's origin. Goes into the list of what takes the group's colour
+-- it. Its middle hangs 20 studs under the medal's origin. Goes into the list of what takes the upgrade's colour
 local function face(model, at, k, icon, list)
 	local p, d = Instance.new("Part"), Instance.new("Decal")
 	p.Name, p.Shape, p.Material, p.Size, p.CFrame = "Face", Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, V(0.3, 22.4, 22.4) * k, at * CF(0, -20 * k, 5.4 * k) * CFrame.Angles(0, -math.pi / 2, 0)
@@ -306,7 +307,7 @@ function Tree.Build(w)
 			table.insert(pts, V(b[2][i], b[2][i + 1], b[2][i + 2]))
 		end
 		local at, long = Sets.Curve(pts)
-		local m, e = w.Prop("TreeBough" .. key, CFrame.identity), { At = at, Long = long, End = pts[#pts], Colors = GROUPS[b[1]], thread = {} }
+		local m, e = w.Prop("TreeBough" .. key, CFrame.identity), { At = at, Long = long, End = pts[#pts], Colors = TONES[key], thread = {} }
 		for i, p in Sets.Parts(m, "Glow") do
 			e.thread[tonumber(p.Name:match("Glow(%d+)$")) or i] = p
 		end
@@ -328,7 +329,7 @@ function Tree.Build(w)
 				if n ~= 7 or i % 3 > 0 then -- a planet is worth two of the others
 					local m = w.Prop(if n == 1 then "TreeIslet" else "TreeCrumb" .. n, CF(c[1], UNDER, c[3]) * CFrame.Angles(0, c[5], 0), c[4])
 					if n == 1 then
-						local g = GROUPS[if i % 3 == 0 then "Wings" elseif i % 3 == 1 then "Pens" else "Pets"]
+						local g = TONES[if i % 3 == 0 then "Training" elseif i % 3 == 1 then "Income" else "Luck"]
 						Sets.Paint(Sets.Parts(m, "TintLeaf"), g[2]:Lerp(g[1], 0.35))
 					elseif n == 4 or n == 5 then
 						Sets.Paint(Sets.Parts(m, "Glow"), if n == 4 then rgb(170, 230, 255) else rgb(255, 122, 34))
@@ -450,9 +451,7 @@ local function loadSky(n, back)
 		table.insert(ids, sky and sky["Skybox" .. f] or nil)
 	end
 	Sets.Look({ Sky = back })
-	task.spawn(function()
-		pcall(ContentProvider.PreloadAsync, ContentProvider, ids)
-	end)
+	task.spawn(FXKit.load, ids)
 end
 
 function Tree.Film(w)
@@ -639,7 +638,7 @@ function Tree.Film(w)
 			for side = -1, 1, 2 do -- and down flies out of them, over him and past the lens
 				FX.Burst("TreeDown" .. new .. side, function()
 					return FXKit.layers(torn(new, 8), torn(new, 16, true), lines(7))
-				end, w.Space * CF(side * 34, 32, 58), full, 1) -- in the group's colour: white down is lost before white wings
+				end, w.Space * CF(side * 34, 32, 58), full, 1) -- in the upgrade's colour: white down is lost before white wings
 			end
 			FX.Chunks({ At = w.P(0, 22, 90), N = 26, R = 48, Dir = V(0, 0.1, 1), Spread = 0.4, Speed = 640, Size = { 1, 3.4 }, Life = 1.4, G = 24, Colors = { light, full, full:Lerp(light, 0.5) }, Near = 5 })
 		end
@@ -1124,8 +1123,8 @@ function Tree.Install()
 		for n = 2, #Wings.LOOKS do
 			cine.Register("SkyTree" .. n, def)
 		end
-		for group in GROUPS do
-			cine.Register("SkyTree" .. group, def)
+		for _, b in BOUGHS do
+			cine.Register("SkyTree" .. b[1], def)
 		end
 		cine.Finished:Connect(function(kind, how)
 			local d = asked

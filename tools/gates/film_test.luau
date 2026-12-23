@@ -1,5 +1,8 @@
 -- Self-check of src/client/Cine/Film.luau (python tools/studio_lock.py coord -- python tools/studio.py luau tools/gates/film_test.luau)
-local src = game:GetService("StarterPlayer").StarterPlayerScripts.Cine.Film:Clone()
+local cine, box = game:GetService("StarterPlayer").StarterPlayerScripts.Cine, Instance.new("Folder")
+cine.FilmSpeed:Clone().Parent = box
+local src = cine.Film:Clone()
+src.Parent = box
 local Film = require(src)
 local fired, shakes = {}, 0
 local moving = Vector3.new(0, 0, -50)

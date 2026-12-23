@@ -101,7 +101,7 @@ local function pets(zoneId)
 	return list
 end
 
--- himself in stone: his parts as they stand now, without skin and clothes, the right arm raised to the sky
+-- himself in stone: his parts as they stand now, without skin and clothes, both arms spread over the hall and all who stand in it
 local function giant(w)
 	local me, k = w.Me, nil
 	local from = me.Root.CFrame * CF(0, -me.StandY, 0)
@@ -117,21 +117,22 @@ local function giant(w)
 		end
 	end
 	k = TALL / math.max(top, 3)
-	local joint = me.Model:FindFirstChild("RightShoulder", true) or me.Model:FindFirstChild("Right Shoulder", true)
-	local raise = nil
-	if joint and joint.Part0 then
-		local at = CF(from:PointToObjectSpace((joint.Part0.CFrame * joint.C0).Position))
-		raise = at * CFrame.Angles(0, 0, math.rad(-14)) * CFrame.Angles(math.rad(168), 0, 0) * at:Inverse()
+	local arm = {} -- by a part's name: the turn about its shoulder
+	for side, s in { Right = 1, Left = -1 } do
+		local joint = me.Model:FindFirstChild(side .. "Shoulder", true) or me.Model:FindFirstChild(side .. " Shoulder", true)
+		if joint and joint.Part0 then
+			local at = CF(from:PointToObjectSpace((joint.Part0.CFrame * joint.C0).Position))
+			for _, n in { "UpperArm", "LowerArm", "Hand", " Arm" } do
+				arm[side .. n] = at * CFrame.Angles(0, 0, math.rad(112 * s)) * at:Inverse()
+			end
+		end
 	end
 	local base = w.Space * CF(ROUND + V(0, 18, 0)) * CFrame.Angles(0, math.pi, 0) -- it looks down the hall at him
 	local g = { list = {}, base = base, k = k }
 	for _, e in parts do
 		local d, rel = e.d, e.rel
-		if raise and (d.Name == "RightUpperArm" or d.Name == "RightLowerArm" or d.Name == "RightHand" or d.Name == "Right Arm") then
-			rel = raise * rel
-			if d.Name ~= "RightUpperArm" and d.Name ~= "RightLowerArm" then
-				g.hand = base * (rel.Position * k)
-			end
+		if arm[d.Name] then
+			rel = arm[d.Name] * rel
 		end
 		local p = d:Clone()
 		for _, x in p:GetChildren() do
@@ -179,9 +180,10 @@ end
 function Hall.Words(st, at)
 	local d = st.data
 	local zone, money = ZonesConfig.Get(d.ZoneId or 1), d.Stardust or 0
-	local won = { { Text = if d.Reward == "Pedestal" then "+1 PEN SPACE" else string.format("+%d%% SPEED", EventsConfig.IndexReward.SpeedPct), Paint = "white", After = 0.55 } }
+	local rate = if st.film then st.film.Rate else 1
+	local won = { { Text = if d.Reward == "Pedestal" then "+1 PEN SPACE" else string.format("+%d%% SPEED", EventsConfig.IndexReward.SpeedPct), Paint = "white", After = 0.55 / rate } }
 	if money > 0 then
-		table.insert(won, { Text = "+$" .. UITheme.fmtShort(money), Paint = "cash", After = 1.15 })
+		table.insert(won, { Text = "+$" .. UITheme.fmtShort(money), Paint = "cash", After = 1.15 / rate })
 	end
 	st.cine.Title({ Line1 = string.upper((zone and zone.Name or "SECTION") .. " COMPLETE!"), Paint = Sets.Vivid(zone and zone.Colors.Accent or GOLD, 0.45, 1), At = at, Size = UDim2.fromScale(0.9, 0.26), Beats = won })
 end
@@ -428,9 +430,9 @@ function Hall.Film(w)
 
 	return {
 		Length = K.Length, Settle = K.hero + 0.6, Shots = shots, Cues = cues,
-		Track = { { 0, "flight", 0.01 }, { K.land - 0.16, "brace", 0.12 }, { K.land - 0.02, "filmLand", 0.06 }, { K.land + 0.35, "stand", 0.35 }, { K.rise + 0.1, "gasp", 0.4 }, { K.open + 0.02, "shield", 0.1 }, { K.snap + 0.1, "stand", 0.25 }, { K.hero + 0.1, "heroRise", 0.35 } }, -- as his statue stands
+		Track = { { 0, "flight", 0.01 }, { K.land - 0.16, "brace", 0.12 }, { K.land - 0.02, "filmLand", 0.06 }, { K.land + 0.35, "stand", 0.35 }, { K.hush + 0.1, "leanCurious" }, { K.open + 0.02, "startleJump" }, { K.face - 0.1, "mouthCovered" }, { K.hero, "jumpForJoy" } },
 		Slow = { { At = K.open + 0.1, Speed = 0.2, For = 1.0, In = 0.06, Out = 0.12 } },
-		Look = { Sky = d.ZoneId or 1, Turn = 0, Haze = NIGHT:Lerp(WHITE, 0.45), Cloud = WHITE:Lerp(accent, 0.18), Light = light(0) },
+		Look = { Sky = d.ZoneId or 1, Turn = 0, Haze = NIGHT:Lerp(WHITE, 0.45), Cloud = Color3.fromRGB(255, 226, 160), Light = light(0) },
 		Start = function()
 			w.gateLit = false
 			FX.Air({ tex = TX.feather or TX.twinkle, Box = V(110, 70, 110), rate = 14, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.7, 1, 0.8 }, 0.3), alpha = FXKit.fade(0.1, 0.15, 0.6), speed = NumberRange.new(1, 5), accel = V(0, -1.4, 0), light = 0.5,

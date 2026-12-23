@@ -1,9 +1,12 @@
 """Films the fall (src/client/Pets/FallFilm.luau) in Play and cuts it into contact sheets with every shot at its first, middle and
 last tenth (docs/FILM_PLAN.md section 5). One Play; starts and stops it.
-    python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [out=<folder>]     (default: pc_16x9 whole short)
-whole = a first landing, 38 s (filmed in two halves: video_capture stops at 30 s), short = a later landing, 12.7 s, calm = the whole one
-under Reduced Motion, skip = the short one with a real click on the skip sign; short@3 = in section 3. The landings come through the Studio seam QAReveal, the path
-every landing takes on the client; a flight's own landing is tools/pick_probe.py.
+    python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [out=<folder>]     (default: pc_16x9 whole short)
+whole = a first landing, 38 s (filmed in two halves: video_capture stops at 30 s), short = a later landing, 13 s, calm = the whole one
+under Reduced Motion, skip = the short one with a real click that skips it. A case may name its section, its fight and what comes of the
+ring in it: short@3, whole@5:2, whole@11:3:miss, short@7:1:press (good and miss are forced and the ring closes unpressed; press = the key
+E for real, and the ring's own answer is printed). Without a fight the game picks one, by the section and wing= (3).
+The landings come through the Studio seam QAReveal, the path every landing takes on the client, out of the section's own sky and light
+(seam QASection) as in a flight; a flight's own landing is tools/pick_probe.py.
 Prints each shot's measured length beside the film's own list, the total, frame times and streaming particles, and the session's script
 errors; writes <out>/<case>_<device>.mp4 / .jpg and <device>.json (default out: qa/fall_film)."""
 import io, json, pathlib, re, shutil, subprocess, sys, time
@@ -18,7 +21,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CASES = [a for a in sys.argv[1:] if a.partition("@")[0] in ("whole", "short", "calm", "skip")] or ["whole", "short"]
 DEV = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), ui_sweep.DEVICES[0])
 OUT = pathlib.Path(next((a[4:] for a in sys.argv[1:] if a.startswith("out=")), ROOT / "qa" / "fall_film"))
-SAVE = '{"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}'
+WING = next((int(a[5:]) for a in sys.argv[1:] if a.startswith("wing=")), 3)
+SAVE = f'{{"WingPower": 4200, "WingTier": {WING}, "EquippedWingTier": {WING}, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}}'
+ARM, SECOND = 7, 10  # the second half's recording is started as shot 7 begins (it takes some seconds to run), its pictures are from shot 10 on
 CLOUDS = [("SkyChick", "Common", 1, 9.5), ("CloudPuppy", "Rare", 3, 64), ("GoldenRobin", "Epic", 4, 280)]
 
 START = "p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '%s') "
@@ -61,19 +66,28 @@ READY = """if p:GetAttribute('DataLoaded') == true and p:GetAttribute('ActiveSta
 return tostring(p:GetAttribute('DataLoaded')) .. '|' .. tostring(p:GetAttribute('ActiveState')) .. '|' .. tostring(p:GetAttribute('IntroPending')) .. '|' .. tostring(p.PlayerGui:FindFirstChild('LoadingScreen') ~= nil)"""
 # what the film must leave as it found it, or as the pick needs it
 STATE = """local L, c, r = game:GetService('Lighting'), workspace.CurrentCamera, p.Character.HumanoidRootPart.Position
-local left = {} for _, n in { 'FilmGrade', 'FilmWhip', 'FilmFocus' } do if L:FindFirstChild(n) then table.insert(left, n) end end
-for _, n in { 'FallStage', 'FallFilm' } do if workspace:FindFirstChild(n) then table.insert(left, n) end end
+local left = {} for _, n in { 'FilmGrade', 'FilmWhip', 'FilmFocus', 'FallShock' } do if L:FindFirstChild(n) then table.insert(left, n) end end
+for _, n in { 'FallStage', 'FallFilm', 'BlockFx', 'Meteors' } do if workspace:FindFirstChild(n) then table.insert(left, n) end end
 local text = {} local g = p.PlayerGui:FindFirstChild('RescueUI')
 for _, d in (if g then g:GetDescendants() else {}) do if d:IsA('TextLabel') and d.Text ~= '' and not d:GetAttribute('TextGlow') then table.insert(text, d.Text) end end
 local bad = if g then require(game:GetService('ReplicatedStorage').Shared.UI.UIValidate)(g) else {} for _, b in bad do table.insert(text, 'UIValidate ' .. b) end
 return string.format('clock %.2f bright %.2f ambient %s sky %s | root %.0f,%.1f,%.0f | cam %s %.0f,%.1f,%.0f fov %.0f | still there [%s] | text [%s] | skipped %s', L.ClockTime, L.Brightness, L.OutdoorAmbient:ToHex(),
 	string.match(L:FindFirstChildOfClass('Sky').SkyboxBk, '%d+$') or '?', r.X, r.Y, r.Z, c.CameraType.Name, c.CFrame.X, c.CFrame.Y, c.CFrame.Z, c.FieldOfView, table.concat(left, ' '), table.concat(text, ' | '),
 	tostring(string.find(tostring(p:GetAttribute('QARevealMarks')), 'skipFilm') ~= nil))"""
+RING = "local t, g = os.clock(), nil repeat task.wait() g = p.PlayerGui:FindFirstChild('QteUI') until g and g.Enabled or os.clock() - t > 45 return 1"
 ERRORS = r"error|Stack Begin|attempt to|FallFilm|WakeReveal\]|Film shots"
 
 
-def watch(code="", stop=99, cap=75):
-    raw = studio.run(LP + code + WATCH % (cap, stop), "Client")
+def watch(code="", stop=99, cap=75, press=False):
+    """press = the player's part: E, again and again while the ring is there (one that is too early only wobbles it)"""
+    look = WATCH % (cap, stop)
+    if press:  # the client watches on by itself while the keys are sent
+        client(code + f"p:SetAttribute('QAWatch', nil) task.spawn(function() p:SetAttribute('QAWatch', (function() {look} end)()) end) " + RING)
+        studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [x for _ in range(9) for x in ({"action": "keyPress", "key_code": "E"}, {"action": "wait", "wait_time_ms": 170})]})
+        raw = client("while not p:GetAttribute('QAWatch') do task.wait(0.1) end return p:GetAttribute('QAWatch') .. ' RING ' .. tostring(p:GetAttribute('QAQteLast'))")
+        print("   the ring:", raw.rpartition(" RING ")[2])
+    else:
+        raw = studio.run(LP + code + look, "Client")
     m = re.search(r"WATCH (\{.*\})", raw)
     if not m:
         print("   no answer", raw[-300:])
@@ -85,7 +99,7 @@ def watch(code="", stop=99, cap=75):
 
 
 def table(got):
-    """The measured lengths (real seconds) beside the film's own (scene seconds; slow motion makes one shot longer)."""
+    """The measured lengths beside the film's own list (the crash's slow motion comes on top of that)."""
     at = [x for x in got["at"] if x[0] != "end"]
     end = next((t for k, t in got["at"] if k == "end"), None)
     out = []
@@ -179,8 +193,14 @@ def seed(save):
     studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(save) if save else 'nil'}) return 1", "Edit")
 
 
-def landing(n, zone):
-    return START % landing_json(f"film{n}{int(time.time()) % 1000}", n, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {zone}')
+def landing(n, zone, fight="", ring=""):
+    force = f"p:SetAttribute('QAFallFight', {fight or 'nil'}) p:SetAttribute('QAFallQte', {repr(ring.capitalize()) if ring in ('good', 'miss') else 'nil'}) p:SetAttribute('QAQteLast', nil) "
+    return force + START % landing_json(f"film{n}{int(time.time()) % 1000}", n, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {zone}')
+
+
+def section(zone):
+    """the section's own sky and light, as a flight leaves them"""
+    client(f"workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {zone}) task.wait(2.5) return 1")
 
 
 def abort():
@@ -208,49 +228,56 @@ def main():
             if st.endswith("ready"):
                 break
             time.sleep(2)
-        report["before"] = client(STATE)
-        print("hub", st, report["before"], flush=True)
+        print("hub", st, flush=True)
         time.sleep(2)
         for name in CASES:
-            case, _, zone = name.partition("@")
-            label, zone = DEV[0] + (f"_zone{zone}" if zone else ""), zone or "1"
+            case, _, how = name.partition("@")
+            zone, fight, ring = (how.split(":") + ["", ""])[:3]
+            label = DEV[0] + (f"_zone{zone}" if zone else "") + (f"_fight{fight}" if fight else "") + (f"_{ring}" if ring else "")
+            how = (zone or "1", fight, ring)
             if case == "calm":
                 client(REDUCED % "true")
             print(name, flush=True)
             review_play.front()
+            section(how[0])
+            report[name + " before"] = client(STATE)
             cells, spans = [], []
             if case in ("whole", "calm"):
                 film(True)
-                a = watch(landing(1, zone), stop=9)
+                a = watch(landing(1, *how), stop=SECOND)
                 clip = keep(case, label, film(False), "-1")
                 abort()
                 if clip and a:
-                    more, span = frames(clip, a, 1, 8)
+                    more, span = frames(clip, a, 1, SECOND - 1)
                     cells, spans = cells + more, spans + [span]
-                watch(landing(1, zone), stop=5)  # the second half: the same landing again; the recording starts some seconds late
+                if a and not fight:  # the game never plays a fight twice running
+                    how = (how[0], {"dive": 1, "fingers": 2, "charge": 3}[a["list"][7][0]], ring)
+                section(how[0])  # the way home put the hub's sky back
+                watch(landing(1, *how), stop=ARM)  # the second half: the same landing again
                 film(True)
-                c = watch()
+                c = watch(press=ring == "press")
                 report[name + " pick"] = client("task.wait(1.2) " + STATE)
                 clip = keep(case, label, film(False), "-2")
-                if a and c and "9" in dict(c["at"]):
-                    shift = dict(c["at"])["9"] - dict(a["at"])["9"]
-                    got = {**c, "at": [(k, t + shift) for k, t in a["at"] if k != "9"] + [x for x in c["at"] if x[0] == "end" or int(x[0]) > 8]}
+                if a and c and str(SECOND) in dict(c["at"]):
+                    shift = dict(c["at"])[str(SECOND)] - dict(a["at"])[str(SECOND)]
+                    got = {**c, "at": [(k, t + shift) for k, t in a["at"] if k != str(SECOND)] + [x for x in c["at"] if x[0] == "end" or int(x[0]) >= SECOND]}
                     got["frames"] += a["frames"]
                     got["worst_ms"] = max(a["worst_ms"], c["worst_ms"])
                     report[name] = {**got, "total": table(got)}
                     if clip:
-                        more, span = frames(clip, got, 9, len(got["list"]))
+                        more, span = frames(clip, got, SECOND, len(got["list"]))
                         cells, spans = cells + more, spans + [span]
             else:
                 film(True)
                 if case == "skip":
-                    watch(landing(5, zone), stop=1)
-                    time.sleep(1)
-                    studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 640, "y": 300}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
+                    watch(landing(5, *how), stop=1)
+                    time.sleep(2)  # a click in the film's first second does not count
+                    # in the picture on every device; 640, 300 lay on a phone's lower black bar, where RevealUI's button does not reach
+                    studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
                     got = watch(cap=20)
                     got = got and {**got, "at": [("1", got["at"][0][1]), got["at"][-1]]}
                 else:
-                    got = watch(landing(5, zone))
+                    got = watch(landing(5, *how), press=ring == "press")
                 report[name + " pick"] = client("task.wait(1.2) " + STATE)
                 clip = keep(case, label, film(False))
                 if got:
@@ -263,6 +290,7 @@ def main():
             report[name + " after"] = client(STATE)
             if case == "calm":
                 client(REDUCED % "false")
+            print("   before:  ", report[name + " before"])
             print("   after:   ", report[name + " after"], flush=True)
             sheet(cells, OUT / f"{case}_{label}.jpg")
             join(spans, OUT / f"{case}_{label}.mp4")

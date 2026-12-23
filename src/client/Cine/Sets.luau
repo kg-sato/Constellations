@@ -22,7 +22,6 @@
 -- y, z) a world point, Prop(name, cf, scale, parent) a model standing in the set (cf in set space), Cloud(name, cf, scale, color) and
 -- Sea(top, size, color) the films' block clouds, Light(range) a PointLight on a part of its own, moved by its Parent, Flow(o) a stream of
 -- fire and Emitter(cf, size, spec) particles that belong to the set.
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,6 +34,7 @@ local FXKit = require(Flight:WaitForChild("FXKit"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local WingMotion = require(Flight:WaitForChild("WingMotion"))
 local Film = require(script.Parent:WaitForChild("Film"))
+local CloudCover = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CloudCover"))
 local CutsceneArt = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("CutsceneArt"))
 local State = require(script.Parent.Parent:WaitForChild("ClientState"))
 
@@ -44,9 +44,10 @@ do -- the landing on one knee, a fist on the stone (Forge and Hall)
 	local function D(x, y, z)
 		return Vector3.new(math.rad(x), math.rad(y or 0), math.rad(z or 0))
 	end
-	-- the last pictures: chest out, chin up, feet apart, both fists on the hips; or one arm thrown up over it
+	-- the last pictures: chest out, chin up, feet apart, both fists on the hips; or leaning into one fist thrown up and out, clear of
+	-- the head: straight up beside it the arm was one more salute (owner, 2026-12-22: "Use the salute animation less")
 	BodyPose.POSES.heroHips = { Waist = D(9), Neck = D(7), LArm = D(-60, -30, -30), RArm = D(-60, 30, 30), LElbow = D(72), RElbow = D(72), LLeg = D(2, 0, -13), RLeg = D(-2, 0, 13), LKnee = D(-3), RKnee = D(-3) }
-	BodyPose.POSES.heroRise = { Waist = D(12, 6, -4), Neck = D(16, -4), LArm = D(-60, -30, -30), RArm = D(172, 0, 14), LElbow = D(72), RElbow = D(6), LLeg = D(4, 0, -13), RLeg = D(-4, 0, 15), LKnee = D(-6), RKnee = D(-2) }
+	BodyPose.POSES.heroRise = { Waist = D(12, 8, -9), Neck = D(12, -10, 4), LArm = D(-60, -30, -30), RArm = D(170, 0, 46), LElbow = D(72), RElbow = D(6), LLeg = D(6, 0, -18), RLeg = D(-8, 0, 16), LKnee = D(-8), RKnee = D(-4) }
 	-- one hand up for the ribbon that comes down, his face free beside the arm
 	-- he looks up in wonder: arms half open, his hands clear of his face
 	BodyPose.POSES.awe = { Waist = D(5), Neck = D(3), LArm = D(24, 0, -40), RArm = D(24, 0, 40), LElbow = D(38), RElbow = D(38), LLeg = D(-3, 0, -7), RLeg = D(5, 0, 7), LKnee = D(-4), RKnee = D(-8) }
@@ -66,17 +67,17 @@ local PVC = nil -- PetVisualController, from the stage
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 local SKIES = {
 	{ "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
-	{ "70743768091620", "119715478140870", "96520957497240", "82690339965546", "76142749110551", "99810374139379" },
-	{ "103216517572406", "109361142013630", "85472402054405", "82986939316858", "136464387862610", "74310126293214" },
-	{ "100365241258989", "96733450972463", "134062787156967", "99678655722194", "120361230354478", "98382053113090" },
-	{ "111504294427364", "138812003300977", "136018210753245", "106314906501938", "133966636020269", "100967476698804" },
-	{ "98205891871968", "108760813343912", "117995723293357", "103004671077982", "80000656589786", "75030634430255" },
-	{ "123799823674299", "126155836945346", "135959608204941", "128544996624640", "102594745107208", "84793969280952" },
-	{ "70495371395318", "104904930538481", "127688514423167", "123299945993704", "124506856207032", "131351526650326" },
-	{ "127796745054630", "115192802383283", "100655081726493", "105470712870457", "95718219914161", "96271841051960" },
-	{ "108960450630063", "139483068768923", "71803284986569", "98119197101230", "121587389769009", "97352743021634" },
-	{ "107765516127435", "127326203146449", "139624147352354", "93064457910715", "110615751573598", "76117144394972" },
-	{ "136465507085835", "127312588760525", "106175737164544", "127476098297466", "123826639570403", "87628071600555" },
+	{ "99252007787111", "79369626158513", "119750385632262", "91753035817803", "95593985809856", "89841749822734" },
+	{ "87960461994465", "108934467482555", "78593844977199", "138752133105746", "77962300202025", "110497976601912" },
+	{ "139715925414616", "123945138277297", "94022188178205", "93804296172355", "108877999143311", "72642735739392" },
+	{ "70702829844126", "83465928597667", "94843145047439", "93097677591902", "98175553013145", "88414355294124" },
+	{ "108729495086346", "135662973678469", "70817470537503", "98978660238568", "95172885940524", "125877135014798" },
+	{ "119469557035675", "87224906901737", "121562046441659", "88338944833451", "81826652795492", "114342518050261" },
+	{ "85738857831502", "75091868671987", "92025312488210", "93929845819438", "110904535288788", "73070737047904" },
+	{ "77330512796875", "77703455500315", "115991343462216", "111878681723615", "106897089845620", "122128179513850" },
+	{ "105236091738192", "79540351398457", "93210507481931", "137750507610213", "119343909019257", "120712970254461" },
+	{ "139458337823571", "112400740874631", "138097232916803", "79744772439617", "79574932369136", "84046744393215" },
+	{ "106371105781476", "111366352914967", "125863215081117", "79400512279377", "121793854184569", "117256632217115" },
 }
 
 ------------------------------------------------------------------------------------------------------------ small helpers
@@ -246,7 +247,7 @@ function Sets.Preload()
 		while (me:GetAttribute("CineState") or "") ~= "" or me:GetAttribute("FilmName") do
 			task.wait(0.5)
 		end
-		pcall(ContentProvider.PreloadAsync, ContentProvider, list)
+		FXKit.load(list)
 		task.wait(0.1)
 	end
 end
@@ -861,7 +862,8 @@ local AWE = { JawDrop = 0.5, LeftEyeUpperLidRaiser = 0.9, RightEyeUpperLidRaiser
 local JOY = { JawDrop = 0.35, LeftLipCornerPuller = 1, RightLipCornerPuller = 1, LeftCheekRaiser = 0.6, RightCheekRaiser = 0.6 }
 local STRAIN = { LeftEyeClosed = 0.5, RightEyeClosed = 0.5, LeftBrowLowerer = 1, RightBrowLowerer = 1, LeftLipStretcher = 0.7, RightLipStretcher = 0.7 }
 local MOOD = { gasp = AWE, awe = AWE, reachOut = AWE, reachUp = AWE, lookLeftWing = AWE, touchWing = JOY, lookOverShoulder = JOY, cheer = JOY, forgeOpen = JOY, heroRise = JOY, heroHips = JOY,
-	shield = STRAIN, brace = STRAIN, belly = STRAIN, fallBrace = STRAIN, filmLand = STRAIN }
+	startleJump = AWE, handsOnHead = AWE, mouthCovered = AWE, leanCurious = AWE, recoil = AWE, openArms = JOY, jumpForJoy = JOY, fistPull = JOY,
+	shield = STRAIN, shieldFace = STRAIN, brace = STRAIN, belly = STRAIN, fallBrace = STRAIN, filmLand = STRAIN }
 
 local function copyOf(char)
 	local fixed, was = {}, char.Archivable
@@ -912,7 +914,7 @@ local function newActor(parent)
 	h.DisplayDistanceType, h.HealthDisplayType, h.BreakJointsOnDeath = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff, false
 	h.EvaluateStateMachine = false -- nothing may move it but the film
 	local me = setmetatable({ Model = c, Root = root, Char = char, StandY = (if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + real.Size.Y / 2,
-		Feet = CFrame.identity, Track = nil, Grounded = true, Flying = false, Look = nil, Breath = 1, Extra = nil, key = 0, at = 0, blend = 0.2, add = {}, lookY = 0, lookP = 0, joints = {}, feathers = {}, mirror = {}, gone = {}, again = 0, T = 0 }, Actor)
+		Feet = CFrame.identity, Track = nil, Grounded = true, Flying = false, Look = nil, Breath = 1, Extra = nil, key = 0, at = 0, blend = 0.2, moved = Vector3.zero, left = Vector3.zero, add = {}, lookY = 0, lookP = 0, joints = {}, feathers = {}, mirror = {}, gone = {}, again = 0, T = 0 }, Actor)
 	me.Torso = c:FindFirstChild("UpperTorso") or c:FindFirstChild("Torso") or root
 	me.Head = c:FindFirstChild("Head") or root
 	me.Hand = c:FindFirstChild("RightHand") or c:FindFirstChild("Right Arm") or root
@@ -1156,8 +1158,9 @@ function Actor:Tip(left)
 	return if best then best.Position + self.Root.CFrame.RightVector * (1.4 * s) + UP * 0.8 else self.Root.CFrame * Vector3.new(3.2 * s, 2, 0.6)
 end
 
--- once a frame: Track = { { T, pose, blend seconds }, ... } picks the pose; Look = a world point the head follows; Extra = a table of
--- angles on top (radians); Flying = the body rides the wing beat
+-- once a frame: Track = { { T, pose, blend seconds }, ... } picks the pose, or one of BodyPose's reactions, which goes on by itself
+-- until the next; Look = a world point the head follows; Extra = a table of angles on top (radians); Flying = the body rides the
+-- wing beat
 function Actor:Step(dt, T)
 	self.T = T
 	local n = 0
@@ -1170,6 +1173,7 @@ function Actor:Step(dt, T)
 		local k = self.Track[n]
 		self.key = n
 		self.from, self.goal, self.at, self.blend = table.clone(self.cur), BodyPose.Get(k[2], self.rig), k[1], math.max(k[3] or 0.25, 0.01)
+		self.act, self.left = if BodyPose.REACTIONS[k[2]] then k[2] else nil, self.moved
 	end
 	if self.mask then
 		local mood, blink = MOOD[(self.Track or {})[n] and self.Track[n][2]] or {}, T % 3.3 < 0.12
@@ -1181,7 +1185,12 @@ function Actor:Step(dt, T)
 			end
 		end
 	end
-	BodyPose.Mix(self.from, self.goal, smooth((T - self.at) / self.blend), self.cur)
+	self.moved = self.left * (1 - smooth((T - self.at) / 0.25)) -- where the last reaction had stepped or hopped to
+	if self.act then
+		self.moved += BodyPose.React(self.act, math.max(T - self.at, 0), self.from, self.cur, State.Settings.ReducedMotion == true)
+	else
+		BodyPose.Mix(self.from, self.goal, smooth((T - self.at) / self.blend), self.cur)
+	end
 	self.Root.CFrame = self.Feet * CFrame.new(0, self.StandY, 0)
 	local add = self.add
 	table.clear(add)
@@ -1193,6 +1202,7 @@ function Actor:Step(dt, T)
 		add.Waist = Vector3.new(0.02 * b, 0, 0)
 		add.LArm, add.RArm = Vector3.new(0, 0, -0.03 * b), Vector3.new(0, 0, 0.03 * b)
 	end
+	add.RootMove = (add.RootMove or Vector3.zero) + self.moved
 	local wantY, wantP = 0, 0
 	if self.Look then
 		local d = (self.Root.CFrame * CFrame.new(0, 1.5, 0)):PointToObjectSpace(self.Look)
@@ -1295,9 +1305,11 @@ local function hubLook()
 	LightingFx.SuspendClockHold(false, 0)
 	look = nil
 end
+Sets.HubLook, Sets.Pictures = hubLook, pictures -- Flight/WindTunnel (2026-12-22) borrows a sky and its light the same way
 
 ------------------------------------------------------------------------------------------------------------ the doors
--- Between the hub and a set there is always a cloud: he leaps up into it, and dives out of it onto the spot he left.
+-- Between the hub and a set there is always a cloud: he leaps up into it, and dives out of it onto the spot he left. The block
+-- clouds of UI/CloudCover close over the picture for it, in the light of the place they open onto.
 
 local DOOR_IN, DOOR_OUT = 1.05, 1.0
 
@@ -1366,7 +1378,7 @@ local function doorIn(w, cam0, fov0, veil, cloud)
 			me.Feet = feet * CFrame.new(0, y(film.T), 0)
 			me.Grounded = film.T < 0.4
 			me.Look = at() + UP * 60 + feet.LookVector * 10
-			veil(smooth((film.T - DOOR_IN + 0.3) / 0.26), cloud)
+			veil((film.T - DOOR_IN + 0.54) / 0.5, cloud)
 		end,
 	}
 end
@@ -1413,7 +1425,7 @@ local function doorOut(w, cam0, fov0, veil, cloud)
 		Step = function(film)
 			local u = Sets.Span(film.T, 0, land)
 			me.Feet = feet * CFrame.new(0, (if high then 150 else 5) * (1 - u) ^ 1.5, 0)
-			veil(1 - smooth(film.T / 0.3), cloud, true)
+			veil(1 - film.T / 0.7)
 		end,
 	}
 end
@@ -1609,8 +1621,10 @@ function Sets.Run(st, F, short)
 	me.Feet = w.Home
 
 	local flash, flashFull, flashColor = 0, 0, WHITE
-	local function veil(a, color, sink) -- the clouds of the doors, and the short light of a hit
-		st.cine.Cloud(math.clamp(a, 0, 1), color, sink, flash, flashColor)
+	local function veil(a, color) -- the clouds of the doors under the film's black bars (no colour = the hub's daylight), and the short light of a hit
+		CloudCover.Look(color, true)
+		CloudCover.Set(a)
+		st.cine.Cloud(0, WHITE, false, flash, flashColor)
 	end
 	function w.Flash(color, strength)
 		if not w.Calm then
@@ -1622,15 +1636,16 @@ function Sets.Run(st, F, short)
 	local times, worst, sum, frames = {}, 0, 0, 0
 	local hitches, part = {}, "door" -- Studio only: "<part>@<scene second>:<ms>" of every frame over a tenth of a second
 	local function frame(dt)
-		flash = math.max(0, flash - dt * flashFull * 4)
 		film:Step(dt)
+		dt *= film.Rate
+		flash = math.max(0, flash - dt * flashFull * 4)
 		local sdt = dt * film.Speed
 		step(film, sdt)
 		me:Step(sdt, film.T)
 		if late then
 			late(w, film)
 		end
-		stepFx(sdt, film.Speed)
+		stepFx(sdt, film.Speed * film.Rate)
 		st.pvc.StepReveal(sdt)
 	end
 	RunService:BindToRenderStep("ConstellationFilm", Enum.RenderPriority.Camera.Value - 2, st.wrap("Cine", function(dt)
@@ -1672,7 +1687,7 @@ function Sets.Run(st, F, short)
 		end
 		step, late = o.Step, o.Late
 		film = Film.new(o)
-		w.Film = film
+		w.Film, st.film = film, film
 		local f = film
 		st.cam.SetCutsceneShot({ Focus = Vector3.zero, Yaw = 0, Distance = 10, Height = 4, Drive = function()
 			return f:View()
@@ -1697,7 +1712,7 @@ function Sets.Run(st, F, short)
 				onSkip(f)
 			elseif hold and os.clock() > hold then
 				break
-			elseif os.clock() > limit then
+			elseif os.clock() - f.Held > limit then
 				warn("[Sets] watchdog ended the " .. F.Slot .. " film")
 				st.stop = "abort"
 			end
@@ -1742,7 +1757,7 @@ function Sets.Run(st, F, short)
 	st.mark("door")
 	local dressed = false
 	task.spawn(function() -- while he is on the way: pictures that nothing shows between two films have left the memory again
-		pcall(ContentProvider.PreloadAsync, ContentProvider, pictures(L.Sky))
+		FXKit.load(pictures(L.Sky))
 		dressed = true
 	end)
 	local door = (F.Enter or doorIn)(w, cam0, fov0, veil, cloud)
@@ -1782,8 +1797,8 @@ function Sets.Run(st, F, short)
 			if not w.Calm then -- the painted sky turns too, slower than the clouds, and stands as it was staged in the last picture
 				filmSky.SkyboxOrientation = Vector3.new(0, skyTurn - 0.5 * (length - f.T), 0)
 			end
-			local out = smooth((f.T - length + 0.34) / 0.32) -- the next cloud closes over the last third of a second
-			veil(math.max(1 - smooth(f.Real / 0.4), out), cloud, out > 0)
+			local out = (f.T - length + 0.52) / 0.5 -- the next cloud closes over the last half second
+			veil(math.max(1 - f.Real / 0.8, out), if out > 0 then nil else cloud)
 		end
 		local function settle(f)
 			w.Sfx("FilmEnd")
@@ -1815,7 +1830,7 @@ function Sets.Run(st, F, short)
 		F.Clean(w)
 		w.cleaned = true
 		clearFx()
-		veil(1, cloud, true)
+		veil(1)
 		hubLook()
 		st.mark("home")
 		play((F.Leave or doorOut)(w, cam0, fov0, veil, cloud))
@@ -1833,8 +1848,11 @@ function Sets.Run(st, F, short)
 	end
 	clearFx()
 	hubLook()
-	flash = 0
-	veil(0, cloud)
+	st.cine.Cloud(0, WHITE, false, 0, WHITE)
+	CloudCover.Look()
+	if CloudCover.Covered() then -- a film that ends behind its cloud (SetsTree), or was cut off there
+		task.spawn(CloudCover.Open, 0.7)
+	end
 	st.ui.FilmSpot(false)
 	me:Gone()
 	w.Folder.Parent, fxFolder.Parent = nil, nil

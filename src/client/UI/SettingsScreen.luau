@@ -6,8 +6,8 @@
 -- 2026-12-21 (owner: "The settings background is too basic, do what we did with the shop menus and add a moving
 -- background"): the window's face is one big Shop card (turning sunburst, drifting feather pattern, loose feathers) over
 -- a bank of drifting clouds, and every row is a Shop card in its section's colour with the same feathers drifting across it (Kit.face).
--- 2026-12-22 (owner: "Not just feathers but the idea / concept of having a fun background"): a figure of its own runs along
--- each row and does what the setting is about (Figures).
+-- 2026-12-22, evening (owner: "keep it more simple and traditional for the animated backgrounds"): the figures that ran
+-- through the rows crossed their sliders and are gone; each section's rows wear a small faint sign of their own.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -17,7 +17,6 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
-local Figures = require(script.Parent:WaitForChild("Figures"))
 
 local SettingsScreen = {}
 SettingsScreen.Window = { Look = "TSR" }
@@ -25,28 +24,13 @@ SettingsScreen.Window = { Look = "TSR" }
 local C = UITheme.Colors
 local hex = Color3.fromHex
 local ON, OFF = UITheme.Gradients.Lime, UITheme.Gradients.Red
--- a section's icon and its rows' colour, the Shop's own card colours
+-- a section's icon, its rows' colour (the Shop's own card colours) and the sign that drifts across them
 local SECTION = {
-	Sound = { Icon = "icon_sound", Face = { hex("#8AE8FF"), hex("#2C68F5") } },
-	Pets = { Icon = "icon_pets", Face = { hex("#FF74DA"), hex("#7A2BFF") } },
-	Cutscenes = { Icon = "icon_star", Face = { hex("#FFE55C"), hex("#FF8F1F") } },
-	Flying = { Icon = "icon_wings", Face = { hex("#7EF7E4"), hex("#0E8FB0") } },
-	Screen = { Icon = "icon_settings", Face = { hex("#A4FF6E"), hex("#10AE5A") } },
-}
-local FIGURE = {
-	MusicVolume = "Tune",
-	SfxVolume = "Waves",
-	AmbienceVolume = "Gust",
-	ShowOtherPets = "Tracks",
-	NormalSizePets = "Sizes",
-	DropAlerts = "Fireworks",
-	AutoSkip = "Reel",
-	CameraShake = "Shake",
-	ReducedMotion = "Phases",
-	SteerSpeed = "Steer",
-	InvertY = "Plait",
-	HudMode = "Blink",
-	LowEffects = "Sparks",
+	Sound = { Icon = "icon_sound", Face = { hex("#8AE8FF"), hex("#2C68F5") }, Sign = "pat_tune" },
+	Pets = { Icon = "icon_pets", Face = { hex("#FF74DA"), hex("#7A2BFF") }, Sign = "pat_paw" },
+	Cutscenes = { Icon = "icon_star", Face = { hex("#FFE55C"), hex("#FF8F1F") }, Sign = "pat_star" },
+	Flying = { Icon = "icon_wings", Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Sign = "vfx_feather" },
+	Screen = { Icon = "icon_settings", Face = { hex("#A4FF6E"), hex("#10AE5A") }, Sign = "pat_star" },
 }
 local PANEL = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("#C79BFF")), ColorSequenceKeypoint.new(0.45, hex("#8E4BF0")), ColorSequenceKeypoint.new(1, hex("#4A35D8")) })
 local LOOSE = { { 0.035, 0.2, 0.15, 20 }, { 0.47, 0.06, 0.12, 60 }, { 0.93, 0.12, 0.17, -30 }, { 0.97, 0.56, 0.15, 10 }, { 0.02, 0.66, 0.16, -50 }, { 0.33, 0.95, 0.13, 30 }, { 0.74, 0.95, 0.15, -10 } }
@@ -243,10 +227,7 @@ function SettingsScreen.Build(body, _args, api)
 				local row = Kit.row(scroll, def.Key, d.W / rowPx, order)
 				local w, h = 0.97 * d.W, 0.88 * rowPx
 				local card, art = Kit.face(row, { 0.5, 0.5, 0.97, 0.88 }, look.Face, w, h, nil, nil, 0.2, rowPx * 0.9)
-				if FIGURE[def.Key] then -- from the name to the number or switch at the right end; the choice's tabs start at 0.49
-					local size = math.clamp(0.6 * w / (9.2 * h), 0.8, 1)
-					Figures.Mount(art, FIGURE[def.Key], { W = w, H = h, X = if def.Type == "Choice" then 0.4 else 0.87 - 4.6 * size * h / w, Size = size, Words = { "Left", if d.Touch then 0.43 else 0.31 } })
-				end
+				art.Pattern.Image = UITheme.asset(look.Sign) or art.Pattern.Image
 				table.insert(arts, art)
 				local z = card.ZIndex + 2
 				Kit.text(card, { Name = "Name", Text = def.Text, Rect = { 0.225, 0.36, 0.4, 0.42 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z })

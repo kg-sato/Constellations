@@ -5,7 +5,10 @@
 --   Ring()            through a star ring: vapour is thrown off all round him and the air tears off behind, his wings light up
 --   Gold()            FlightServer has paid a ring. Every fourth, which is the one that fills the dash, rings like a bell: a light
 --                     races ahead of him down the way, sparks where it goes by, and he rolls once for joy (Spin, FlightClient's body)
---   Dash(seconds)     he tucks in and tears a tunnel into the air for as long as the dash lasts
+--   Dash(seconds, clear)   he tucks in and tears a tunnel into the air for as long as the dash lasts. A flight's first TRICKS
+--                     dashes have a second beat (owner, 2026-12-22: "also add QTEs somewhere else in the game if possible, they seem
+--                     pretty fun"): UI/QteUI's ring closes beside him, and a press on it is a trick, nothing more. clear = no storm
+--                     cloud that costs him anything is near his way
 --   Storm(side, seconds)   a storm cloud: two strokes of lightning, the edges of the picture go dark; Roll(u, side) = how far the
 --                     tumble's camera (FlightClient.tumbleView) rolls against him
 --   stamina under LOW: the edges close in with his heart and his breath, faster and tighter, until a ring helps or he falls
@@ -18,6 +21,7 @@ local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Client = script.Parent.Parent
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Impact = require(Client:WaitForChild("UI"):WaitForChild("Impact"))
+local QteUI = require(Client.UI:WaitForChild("QteUI"))
 local CorridorMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CorridorMath"))
 
 local MomentsFilm = {}
@@ -25,6 +29,7 @@ local MomentsFilm = {}
 local LOW, WELL = 0.2, 0.26 -- share of the stamina the edges close in under, and let go over
 local ROLL = math.rad(40)
 local GOLDEN, REST, JOY = 4, 3, 0.7 -- one ring in GOLDEN, REST s apart at least (at full speed he takes five a second); the roll's seconds
+local TRICKS = 2
 local RACE, FAR = 0.75, 430 -- seconds the light races ahead for, and the studs it gets ahead of him
 local WHITE = Color3.new(1, 1, 1)
 local GOLD, CYAN = Color3.fromRGB(255, 205, 70), Color3.fromRGB(90, 225, 255)
@@ -40,7 +45,9 @@ local lampAt, lampFor, lampOf, lampFlicker = 0, 0.01, 0, false
 local cone = 0 -- until when the cone goes with him
 local dashAt, dashEnd, tunnelAt = 0, 0, 0
 local chain, ringAt = 0, -10
-local paid, goldAt, spinSide = 0, -10, 1
+local paid, goldAt = 0, -10
+local spinAt, spinFor, spinSide, turns = -10, JOY, 1, 1
+local tricks, beat = 0, nil -- the ring that is closing
 local comet, sparkS = nil, 0 -- the light that races ahead { part, Trail, Light }; the corridor stud it throws its next sparks at
 local stormAt, stormFor = -10, 1
 local low, beatAt, breath = 0, 0, false -- low = 0..1, how far the edges have closed in
@@ -230,6 +237,13 @@ local function step(dt)
 			FlightFilm.Lean("skyShot", smooth(left / 0.25) * 0.85)
 		end
 	end
+	if beat then
+		if film or not r then
+			beat:Stop()
+		end
+		busy = true
+		beat = if beat.Done then nil else beat
+	end
 	-- the edges: the storm's dark over the heart's red
 	local a, color = 0, BLOOD
 	local share = if r and not film and State.FlightState == "Flying" then r.Stamina / math.max(0.01, r.StaminaMax) else 1
@@ -300,6 +314,12 @@ local function burstHere(name, color, scale)
 	end
 end
 
+-- he rolls right round, the way he leans already
+local function roll(seconds, n)
+	spinAt, spinFor, turns = os.clock(), seconds, n
+	spinSide = if State.Tilt and State.Tilt.Roll > 0 then 1 else -1
+end
+
 ------------------------------------------------------------------------------------------------ the moments
 
 function MomentsFilm.Ring()
@@ -330,7 +350,9 @@ function MomentsFilm.Gold()
 	go()
 	note("gold")
 	paid, goldAt = 0, now
-	spinSide = if State.Tilt and State.Tilt.Roll > 0 then 1 else -1 -- the way he leans already
+	if now - spinAt > spinFor then
+		roll(JOY, 1)
+	end
 	State.PlaySfx("BellToll", { Volume = 0.6, Pitch = 1.12, For = 2, FadeOut = 1.2 })
 	State.PlaySfx("SparkleRise", { Volume = 0.35, For = 1, FadeOut = 0.5 })
 	burstHere("Coins", GOLD, 1)
@@ -345,7 +367,24 @@ function MomentsFilm.Gold()
 	comet.Trail.Enabled = true
 end
 
-function MomentsFilm.Dash(seconds)
+-- a press on the ring's beat: once round, twice for a Perfect, through a hoop of light, and the wind he throws off goes with him
+local function trick(value)
+	local r = State.Run
+	if not r then
+		return
+	end
+	note("trick")
+	roll(if value >= 1 then 0.8 else 0.6, if value >= 1 then 2 else 1)
+	burstHere("Cone", WHITE, 2.4)
+	FXKit.play(fx.Wave, CorridorMath.frameAt(r.S + 0.25 * r.MaxSpeed, r.Ox, r.Oy) * BACK, CYAN, 3, false, FXKit.Global)
+	light(CYAN:Lerp(WHITE, 0.5), 2.6, 0.7)
+	Impact.Lines(1, WHITE)
+	State.Boost = os.clock() + 1.6 -- his wings draw their light through it
+	State.PlaySfx("WingFlapBig", { Volume = 0.6, Pitch = 1.2 })
+	State.PlaySfx("WhooshBy", { Volume = 0.5, Pitch = 1.3 })
+end
+
+function MomentsFilm.Dash(seconds, clear)
 	go()
 	note("dash")
 	burstHere("Cone", CYAN, 1.6)
@@ -359,6 +398,10 @@ function MomentsFilm.Dash(seconds)
 	end
 	State.Signals.CameraShake:Fire(0.35, seconds)
 	dashAt, dashEnd, tunnelAt = os.clock(), os.clock() + seconds, 0
+	if clear and tricks < TRICKS then
+		tricks += 1
+		beat = QteUI.Start({ Kind = "Ring", At = UDim2.fromScale(0.7, 0.62), Beat = 0.9, OnTap = trick })
+	end
 end
 
 function MomentsFilm.Storm(_side, seconds)
@@ -373,10 +416,10 @@ function MomentsFilm.Storm(_side, seconds)
 	State.Signals.CameraShake:Fire(1.7, 0.45)
 end
 
--- the roll for joy, in radians round the line of flight
+-- the roll for joy or a trick, in radians round the line of flight
 function MomentsFilm.Spin(now)
-	local u = (now - goldAt) / JOY
-	return if u >= 1 or calm() then 0 else spinSide * 2 * math.pi * smooth(u)
+	local u = (now - spinAt) / spinFor
+	return if u >= 1 or calm() then 0 else spinSide * turns * 2 * math.pi * smooth(u)
 end
 
 -- the picture against the flyer: thrown over fast, slowly back. u = 0..1 of the tumble
@@ -394,7 +437,7 @@ function MomentsFilm.Init(c)
 		if not fx then
 			build()
 		end
-		chain, low, paid = 0, 0, 0
+		chain, low, paid, tricks = 0, 0, 0, 0
 	end)
 	State.Signals.StaminaLow:Connect(go)
 end

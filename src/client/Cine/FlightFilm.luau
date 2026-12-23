@@ -7,7 +7,8 @@
 --   FlightFilm.Load(name) -> module?   the film module itself
 --   FlightFilm.Play(def) -> film?      what a film module calls. def.Name, def.Film (Film.new's table: Sfx, Shake and Calm are filled in) and
 --     Mode = "Flight" | "Default"      the camera it hands back to
---     Step = fn(film, dt)              every frame after the clock moved, before the flyer and the camera do
+--     Step = fn(film, dt)              every frame after the clock moved, before the flyer and the camera do; dt runs twice as fast
+--                                      with the player's faster films (Cine/FilmSpeed), as Body's does
 --     Body = fn(film, dt, rig)         PreSimulation, after the Animator: poses the avatar (FlightClient's pose rests meanwhile)
 --     Wait = { At = 2.4, Ready = fn }  the clock stands just before At until Ready() (the server's answer)
 --     Skip = 3.4                       a tap after SKIP_AFTER jumps to this scene second (nil = it cannot be skipped)
@@ -38,7 +39,6 @@
 --   FlightFilm.Day(zone, seconds, exposure?, bloom?)   the section's own light again (0 = the hub's); a film that ends without it gets
 --                                      it anyway. exposure = stops added to it, bloom instead of its own: then it is still the film's
 --   FlightFilm.Sky(faces?)             another painted sky ({ Bk = image id, Dn, Ft, Lf, Rt, Up }) until Sky() or the film's end
---   FlightFilm.Veil(a, color)         a sheet of colour over the picture and under its black bars; gone with the film
 --   FlightFilm.Lines(power, color)     UI/Impact's speed lines, inside the picture: under the film's black bars
 --   FlightFilm.Cover(into, model) -> into / Hide(into, on)   collects a model's visible things into { Parts, Fx } and keeps them
 --                                      out of sight while the film calls it with true
@@ -64,6 +64,7 @@ local RunService = game:GetService("RunService")
 
 local Film = require(script.Parent:WaitForChild("Film"))
 local Client = script.Parent.Parent
+local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local HubAmbience = require(Client:WaitForChild("Flight"):WaitForChild("HubAmbience"))
@@ -123,6 +124,7 @@ function FlightFilm.Light(values, seconds)
 		end
 	end
 	lit = true
+	seconds /= if run then run.film.Rate else 1
 	LightingFx.TweenTo(values, seconds)
 	for name, b in base do
 		glow[name] = { From = b.Obj[b.Prop], To = values[name] or b.Value, At = os.clock(), For = math.max(seconds, 0.001) }
@@ -172,24 +174,6 @@ function FlightFilm.Sky(faces)
 		end
 		own.Parent = Lighting
 	end
-end
-
-local veil = nil
-function FlightFilm.Veil(a, color)
-	if not veil then
-		if a <= 0 then
-			return
-		end
-		local gui = Instance.new("ScreenGui")
-		gui.Name, gui.ScreenInsets, gui.ResetOnSpawn, gui.DisplayOrder = "FilmVeil", Enum.ScreenInsets.None, false, 48 -- RevealUI's bars are at 49
-		veil = Instance.new("Frame")
-		veil.Size, veil.BorderSizePixel = UDim2.fromScale(1, 1), 0
-		veil.Parent = gui
-		gui.Parent = player:WaitForChild("PlayerGui")
-	end
-	veil.Visible = a > 0
-	veil.BackgroundTransparency = 1 - math.clamp(a, 0, 1)
-	veil.BackgroundColor3 = color or veil.BackgroundColor3
 end
 
 local function lineOrder(n)
@@ -441,7 +425,6 @@ local function finish(why)
 		r.lamp:Destroy()
 	end
 	lineOrder(51)
-	FlightFilm.Veil(0)
 	FlightFilm.Sky()
 	if lit then
 		FlightFilm.Day(if State.Run then State.Run.ZoneId or 1 else 0, 0.4)
@@ -512,16 +495,16 @@ local function advance(r, dt)
 	elseif ready then
 		film:Step(dt)
 	else
-		local k = math.clamp(w.At - 0.001 - film.T, 0, dt)
+		local k = math.clamp((w.At - 0.001 - film.T) / FilmSpeed.Rate(), 0, dt)
 		film:Step(k)
 		film.Real += dt - k -- the picture keeps swaying while the clock stands
 	end
 	if run ~= r then
 		return
 	end
-	setSpeed(film.Speed * qa())
+	setSpeed(film.Speed * film.Rate * qa())
 	if def.Step then
-		def.Step(film, dt)
+		def.Step(film, dt * film.Rate)
 	end
 	if run ~= r then
 		return
@@ -529,12 +512,13 @@ local function advance(r, dt)
 	if not r.freed and film.T >= (def.Free or film.Length) then
 		r.freed = true
 		RevealUI.TapSkips(false)
+		FilmSpeed.Free()
 	end
 	hide(r)
 	log(r, (film:Shot()))
 	if film.T >= film.Length - 1e-4 then
 		finish("End")
-	elseif film.Real > r.limit then
+	elseif film.Real - film.Held > r.limit then
 		warn("[FlightFilm] " .. def.Name .. " ran over its time")
 		finish("End")
 	end
@@ -568,7 +552,7 @@ local function pose(dt)
 	end
 	if r.rig then
 		State.BodyPosed = true
-		local ok, err = pcall(r.def.Body, r.film, dt, r.rig)
+		local ok, err = pcall(r.def.Body, r.film, dt * r.film.Rate, r.rig)
 		if not ok then
 			warn("[FlightFilm] " .. r.def.Name .. " Body: " .. tostring(err))
 			finish("Error")
@@ -658,7 +642,7 @@ end
 function FlightFilm.Flown()
 	local r = run
 	if r and r.def.Pace then
-		return r.def.Pace(r.film), r.film.Speed * qa()
+		return r.def.Pace(r.film), r.film.Speed * r.film.Rate * qa()
 	end
 	return nil
 end
@@ -878,6 +862,7 @@ function FlightFilm.Init(c)
 	ctx, State = c, c.State
 	FlightFilm.State = State
 	RevealUI.SkipPressed:Connect(skip)
+	FilmSpeed.Init(c)
 	RunService:BindToRenderStep("ConstellationFlightFilm", Enum.RenderPriority.Camera.Value - 2, c.PerfStats.Wrap("FlightFilm", step))
 	RunService.PreSimulation:Connect(c.PerfStats.Wrap("FlightFilm", pose))
 	task.spawn(function() -- a beam whose picture is still on its way is drawn as a flat white board

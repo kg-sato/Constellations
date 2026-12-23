@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Client = script.Parent.Parent
@@ -19,6 +20,7 @@ local Flight = Client:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local EventSky = require(Flight:WaitForChild("EventSky"))
+local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
@@ -141,7 +143,11 @@ local function moneyNumber(cash, seconds)
 		return nil
 	end
 	local g = UITheme.screenGui(pg, "HomecomingMoney", 60)
-	local l = UITheme.label(g, { Name = "Money", Text = "+$0", Size = UDim2.fromScale(0.5, 0.14), Position = UDim2.fromScale(0.5, 0.19), ZIndex = 5, Stroke = 0.14 })
+	-- as high in the picture on every screen: a phone's top strip would push it down onto his face as he jumps for joy
+	local top, foot = GuiService:GetGuiInset()
+	local full = workspace.CurrentCamera.ViewportSize.Y
+	local high = (0.235 * full - top.Y) / (full - top.Y - foot.Y)
+	local l = UITheme.label(g, { Name = "Money", Text = "+$0", Size = UDim2.fromScale(0.5, 0.14), Position = UDim2.fromScale(0.5, high), ZIndex = 5, Stroke = 0.14 })
 	l:SetAttribute("SculptPaint", "cash")
 	l:SetAttribute("SculptGlint", true)
 	UITheme.countTo(l, 0, cash, if UITheme.Motion and UITheme.Motion.reduced then 0 else seconds, { Prefix = "+$", Format = function(n)
@@ -195,6 +201,7 @@ function HomecomingFilm.Play(o)
 	local L = K + (if first then TAIL.Whole else TAIL.Short)
 	local GROUND = if first then K - 0.85 else 0 -- the cut to the grass he comes down in
 	local ROUND = K + (if first then 0.42 else 0.3)
+	local TURN = K + (if first then 1.05 else 0.5) -- he jumps for joy with his face to the lens, and turns as he lands from it
 	local ret = WorldConfig.ReturnPoint
 	local floor = WorldConfig.Hub.TopY
 	local stand = hum.HipHeight + rootPart.Size.Y / 2
@@ -228,6 +235,7 @@ function HomecomingFilm.Play(o)
 	local hubFace = skyFace()
 	if not calm then
 		HomecomingFilm.Evening(0)
+		CloudCover.Look(EVENING_CLOUD) -- the clouds before him tear open onto it
 	end
 
 	-- his way: down the corridor's sky, through the temple gate, over the launch pad
@@ -349,7 +357,7 @@ function HomecomingFilm.Play(o)
 				pvc.MoveRevealPet(p.model, CFrame.lookAt(p.from, V(p.spot.X, p.from.Y, p.spot.Z)))
 				local dur = pvc.RevealWalkTo(p.model, p.spot, 1, meet())
 				dur = pvc.RevealWalkTo(p.model, p.spot, math.clamp(dur / want, 0.8, 3.4), meet())
-				task.delay(dur, function()
+				task.delay(dur / FlightFilm.Now().Rate, function() -- its way is stepped by the film's clock
 					if p.model.Parent and not p.gone then
 						pvc.SetRevealPose(p.model, if p.i % 2 == 1 then "nuzzle" else "hop", 0.9)
 						State.PlaySfx("PetGreet", { Volume = 0.35, Pitch = 0.9 + 0.14 * p.i })
@@ -577,7 +585,7 @@ function HomecomingFilm.Play(o)
 	if first then
 		table.insert(slow, 1, { At = 0.42, Speed = 0.3, For = 0.5 })
 	end
-	local mix = {}
+	local mix, up = {}, {}
 	film = FlightFilm.Play({
 		Name = if first then "Homecoming" else "Homecoming short",
 		Mode = "Default",
@@ -611,8 +619,8 @@ function HomecomingFilm.Play(o)
 				r.CFrame = home
 			elseif t < K then
 				r.CFrame = (flyer(t))
-			else -- down facing the lens, round to the pets, round to the pad
-				r.CFrame = home * CFrame.Angles(0, -math.pi * sx * (1 - 0.42 * smooth((t - K - 0.5) / 0.4) - 0.58 * smooth((t - L + 0.8) / 0.55)), 0)
+			else -- down facing the lens, then round past the pets to the pad
+				r.CFrame = home * CFrame.Angles(0, -math.pi * sx * (1 - smooth((t - TURN) / (L - 0.25 - TURN))), 0)
 			end
 			r.AssemblyLinearVelocity, r.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 			stepPets(t, dt)
@@ -629,7 +637,12 @@ function HomecomingFilm.Play(o)
 			else
 				local down = BodyPose.Mix(BodyPose.Get("landReach", rig), BodyPose.Get("heroLand", rig), out(x / 0.08), mix)
 				BodyPose.Apply(rig, down, 1)
-				BodyPose.Apply(rig, BodyPose.Get("greetLow", rig), smooth((x - 0.42) / 0.45))
+				if first and f.T > ROUND then -- up off his knee: he jumps for joy as they come running, or opens his arms to them
+					up.RootMove = BodyPose.React("jumpForJoy", f.T - ROUND, BodyPose.Get("heroLand", rig), mix)
+					BodyPose.Apply(rig, mix, 1, up)
+				else
+					BodyPose.Apply(rig, BodyPose.Get("openArms", rig), smooth((x - 0.42) / 0.25))
+				end
 				BodyPose.Apply(rig, BodyPose.Get("stand", rig), smooth((f.T - L + 0.75) / 0.5))
 				BodyPose.Ground(rig)
 			end
@@ -638,6 +651,7 @@ function HomecomingFilm.Play(o)
 			link:Disconnect()
 			State.CineWings = nil
 			noClouds()
+			CloudCover.Look()
 			if counter and why == "End" and (film.Skipped or not o.Tour) then
 				task.spawn(bank, counter, if film.Skipped then 1.4 else nil)
 			elseif counter then

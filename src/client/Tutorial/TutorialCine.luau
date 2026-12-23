@@ -11,9 +11,9 @@
 --   StartTour() -> boolean       the hub tour (below); false when a gate is shut
 --   StopTour(why), TourActive(), Destroy()
 -- The hub tour: one camera fly-through of about 6 s that shows a new player where things are. Over the plaza toward
--- the Launch Pad and its gate, one glide past the two stations, a cut to the player's own pen, then a short dip to
--- black under which the camera goes back (no fast pan home, no visible jump). A caption chip names each stop. Every
--- place comes from WorldConfig, so the tour follows the hub's layout when that changes.
+-- the Launch Pad and its gate, one glide past the two stations, a cut to the player's own pen, then the block clouds
+-- (UI/CloudCover) close, the camera goes back behind them (no fast pan home, no visible jump) and they tear open. A
+-- caption chip names each stop. Every place comes from WorldConfig, so the tour follows the hub's layout when that changes.
 -- It never traps: any key, click, tap or gamepad button ends it at once, and so do walking, the Roblox menu, a window
 -- (UIModalOpen), training, a flight, a Cinematics scene, Reduced Motion and a respawn. It never starts under any of
 -- those, in the air, during AutoTest or while another module has the camera. One function ends it (StopTour) and gives
@@ -32,6 +32,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
+local CloudCover = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CloudCover"))
 
 local Cine = {}
 
@@ -43,16 +44,14 @@ local UP = Vector3.yAxis
 local FOV_PAD, FOV_STATION, FOV_PEN = 62, 56, 60
 local MAX_TURN, MAX_SPEED = 75, 100 -- degrees and studs a second: a flight faster than either is a cut
 local WATCHDOG = 1.5 -- s after the last shot: the tour is ended even if its own step never ran
--- the end of the last shot: the screen starts to fade to black DIP s before the end (DIP_FADE s long), the camera is
--- handed back under the black, then the black clears over the follow camera
-local DIP, DIP_FADE = 0.3, 0.22
+local CLOSE = 0.6 -- s before the last shot's end: the clouds start to close, and the camera is handed back behind them
 
 local lp = Players.LocalPlayer
 local gui, barsGui, env = nil, nil, {}
-local ui = {} -- Top, Bottom, Fade, Card, Line1, Line2, Rule, CardFade, Cap, CapBody, CapLabel, CapPlain, Skip
+local ui = {} -- Top, Bottom, Card, Line1, Line2, Rule, CardFade, Cap, CapBody, CapLabel, CapPlain, Skip
 local barsOn, barTok, cardTok = false, 0, 0
 local lastMt = nil
-local tour = nil -- the running tour: Keys, T0, Total, Conns, Cam, Hum, Root, Root0, Shift, Hud, CapI, CapUp, Dipped, HomeCF, LastCF, LastFov
+local tour = nil -- the running tour: Keys, T0, Total, Conns, Cam, Hum, Root, Root0, Shift, Hud, CapI, CapUp, Closed, HomeCF, LastCF, LastFov
 
 local function reduced()
 	local State = env.State
@@ -252,7 +251,7 @@ local function buildKeys(startCF, startFov, plotIndex)
 		-- 12 studs to the gate's right (plot +X): the training tower stands left of the gate and would fill the foreground
 		add(0, 1.4, c + f * (WorldConfig.PLOT_SIZE.X / 2 + 16) + f:Cross(UP) * 12 + UP * 25, c + UP * 2, FOV_PEN, f * -2.5, "YOUR PEN", "Pets earn money", 0, 1.1)
 	end
-	return keys, math.max(t, keys[#keys].A1 + 0.9) -- the last shot holds through the dip to black
+	return keys, math.max(t, keys[#keys].A1 + 0.9) + 0.3 -- the last shot holds until the clouds have closed
 end
 
 -- the view at `now` seconds into the tour: a smoothstep blend from the key before to the key being flown to, each
@@ -380,10 +379,9 @@ function Cine.StopTour(why)
 	end)
 	pcall(Cine.Bars, false)
 	pcall(caption, nil)
-	pcall(function()
-		-- the dip clears over the player's own view: always a tween, so it takes over from a dip that is still fading in
-		TweenService:Create(ui.Fade, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-	end)
+	if t.Closed then
+		task.spawn(CloudCover.Open)
+	end
 	pcall(function()
 		ui.Skip.Visible = false
 	end)
@@ -404,9 +402,9 @@ local function step(t)
 		return
 	end
 	t.Shift = t.Root.Position - t.Root0
-	if not t.Dipped and now >= t.Total - DIP and ui.Fade then
-		t.Dipped = true
-		tween(ui.Fade, DIP_FADE, { BackgroundTransparency = 0 })
+	if not t.Closed and now >= t.Total - CLOSE then
+		t.Closed = true
+		task.spawn(CloudCover.Close)
 	end
 	local up = t.CapUp
 	if up and now >= up.Cap.Out then
@@ -549,16 +547,6 @@ function Cine.Mount(parent, playerGui, e)
 		ui[f.Name] = f
 	end
 	barsOn = false
-	local fade = Instance.new("Frame") -- the tour's dip to black, over the world and under every gui
-	fade.Name = "Fade"
-	fade.AnchorPoint = Vector2.new(0.5, 0.5)
-	fade.Position = UDim2.fromScale(0.5, 0.5)
-	fade.Size = UDim2.fromScale(1, 1)
-	fade.BackgroundColor3 = Color3.new(0, 0, 0)
-	fade.BackgroundTransparency = 1
-	fade.BorderSizePixel = 0
-	fade.Parent = barsGui
-	ui.Fade = fade
 	-- the chapter card: where the steering hint shows after it, under the flight HUD's section pill
 	local card = UITheme.frame(parent, { Name = "IntroCard", Transparency = 1, Size = UDim2.fromScale(0.9, 0.2), Position = UDim2.fromScale(0.5, 0.27), ZIndex = 8, Visible = false })
 	card.Interactable = false

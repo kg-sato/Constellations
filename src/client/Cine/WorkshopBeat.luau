@@ -9,6 +9,8 @@
 -- panel has slid aside. Play closes the window and opens it again after the film with args.Return, so that it plays the new
 -- pip; false = no film, the window plays the buy itself. Cinematics installs it, and its own scenes wait while
 -- State.CineBusy names this one.
+-- TrainingClient (2026-12-22, the Wind Tunnel) buys at its gates, without the window: Film(stat, level, from, done) is the film
+-- alone, from = the look the pen still shows, done(why) comes once at its end; nil = it did not start.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -72,36 +74,43 @@ function WorkshopBeat.Prepare()
 	end
 end
 
+function WorkshopBeat.Film(stat, level, from, done)
+	local levels = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
+	levels[stat] = math.max(levels[stat], level)
+	local now = look(levels)
+	local fresh = RunService:IsStudio() and lp:GetAttribute("QACineFresh") == true
+	local running = nil
+	running = FlightFilm.Run("WorkshopFilm", {
+		Stat = stat, Level = level, Look = from, Grow = if now > from then now else nil, Short = level > 1 and not fresh,
+		Plot = tonumber(lp:GetAttribute("AssignedPlotIndex")),
+		Done = function(why)
+			if running then -- else it failed as it started, and who asked for it goes on without
+				WorkshopBeat.Hold(false)
+				done(why)
+			end
+		end,
+	})
+	if running then
+		WorkshopBeat.Hold(true)
+	end
+	return running
+end
+
 function WorkshopBeat.Play(stat, level, train)
 	if not WorkshopBeat.Allowed(stat) then
 		return false
 	end
 	local st, SM = Kit.State(), require(UI:WaitForChild("ScreenManager"))
-	local levels = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
-	levels[stat] = level
-	local now = look(levels)
-	levels[stat] = level - 1
-	local was = look(levels)
 	local window = SM.Current()
-	local fresh = RunService:IsStudio() and lp:GetAttribute("QACineFresh") == true
-	local running = nil
-	running = FlightFilm.Run("WorkshopFilm", {
-		Stat = stat, Level = level, Look = was, Grow = if now > was then now else nil, Short = level > 1 and not fresh,
-		Plot = tonumber(lp:GetAttribute("AssignedPlotIndex")),
-		Done = function(why)
-			if not running then -- it failed as it started: the window is still open and plays the buy
-				return
-			end
-			WorkshopBeat.Hold(false)
-			if window and why ~= "Died" and why ~= "Replaced" and st.FlightState == "Hub" then
-				task.defer(SM.Open, window, { Train = train == true, Return = { Stat = stat, Level = level } })
-			end
-		end,
-	})
-	if not running then
+	local before = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
+	before[stat] = level - 1
+	if not WorkshopBeat.Film(stat, level, look(before), function(why)
+		if window and why ~= "Died" and why ~= "Replaced" and st.FlightState == "Hub" then
+			task.defer(SM.Open, window, { Train = train == true, Return = { Stat = stat, Level = level } })
+		end
+	end) then
 		return false
 	end
-	WorkshopBeat.Hold(true)
 	SM.Close(true)
 	return true
 end

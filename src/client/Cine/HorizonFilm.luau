@@ -1,8 +1,9 @@
 --!nocheck
--- Cine/HorizonFilm (2026-12-22, docs/FILM_PLAN.md row 9): a section flown into for the first time, 8.7 s, and he is in every picture of
--- it. The gate bursts round him, arms wide; he shoots off low over the new land and through its hoops, the lens after him; he flies
--- on to the section's landmark, the whole of it before him, and it answers; then he comes back out of the land straight at the lens,
--- brakes at it, his face over his new land, turns round in the air, and the lens is already behind him.
+-- Cine/HorizonFilm (2026-12-22, docs/FILM_PLAN.md row 9): a section flown into for the first time, 6 s, and he is in every picture of
+-- it. The gate bursts round him, arms wide, and he shoots off into the new land; he hangs in the air before its landmark, it answers,
+-- and he claps his hands to his head; then he comes back out of the land straight at the lens, brakes at it with his fists pulled in,
+-- turns round in the air, and the lens is already behind him. (Until the evening the lens went on after him through the land's hoops:
+-- owner, "Make the cutscene for arriving in each section a little shorter", and that flight is his own a moment later.)
 -- The flyer in the pictures is a double (FlightDouble). The real character drifts on over the line at DRIFT studs a second (Pace),
 -- because the server credits every stud it moves: nothing of the run is lost to the film, it costs the stamina of the studs he
 -- flies, and it plays only when FlightServer's landing clock has room for it (fits). Otherwise, for every further new section of the
@@ -22,9 +23,11 @@ local Routes = require(script.Parent:WaitForChild("SectionRoutes"))
 
 local HorizonFilm = {}
 
-local RACE, VIEW, HOME, LENGTH = 2.5, 4, 5.4, 6.25 -- scene seconds each part ends at; the two slow beats and the pace make it 8.4 real ones
-local SWAP = 5.87 -- he has turned round: the double gives way to the real character
-local REAL = 8.9 -- what the whole film takes of the server's clock (measured: 8.73)
+local GATE, VIEW, HOME, LENGTH = 0.85, 2.1, 3.2, 4.05 -- scene seconds each part ends at; the two slow beats and the pace make it 6 real ones
+local SWAP = 3.67 -- he has turned round: the double gives way to the real character
+local REAL = 6.2 -- what the whole film takes of the server's clock
+local RACE = 2.5 -- seconds his whole line through the land would take: the film leaves it at GATE
+local COME = 1.4 -- seconds he is on his way home: the film joins him on it
 local DRIFT = 8 -- studs a second the real character moves on at
 local BRAKE = 0.45 -- seconds it takes to slow to it
 local LEAD = 25 -- studs the lens follows him at
@@ -45,6 +48,9 @@ local D = math.rad(1)
 -- hanging in the air upright with his arms wide, his face to the new land
 BodyPose.POSES.horizonAwe = { Root = Vector3.new(34 * D, 0, 0), Waist = Vector3.new(9 * D, 0, 0), Neck = Vector3.new(24 * D, 0, 0), LArm = Vector3.new(24 * D, 0, -78 * D), RArm = Vector3.new(24 * D, 0, 78 * D),
 	LElbow = Vector3.new(16 * D, 0, 0), RElbow = Vector3.new(16 * D, 0, 0), LLeg = Vector3.new(-6 * D, 0, -8 * D), RLeg = Vector3.new(20 * D, 0, 8 * D), LKnee = Vector3.new(-14 * D, 0, 0), RKnee = Vector3.new(-46 * D, 0, 0) }
+-- treading air, a look back over the shoulder
+BodyPose.POSES.horizonHang = { Waist = Vector3.new(4 * D, 0, 0), Neck = Vector3.new(8 * D, 0, 0), LArm = Vector3.new(14 * D, 0, -40 * D), RArm = Vector3.new(14 * D, 0, 40 * D),
+	LElbow = Vector3.new(34 * D, 0, 0), RElbow = Vector3.new(34 * D, 0, 0), LLeg = Vector3.new(24 * D, 0, -8 * D), RLeg = Vector3.new(-6 * D, 0, 8 * D), LKnee = Vector3.new(-52 * D, 0, 0), RKnee = Vector3.new(-30 * D, 0, 0) }
 
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
@@ -305,19 +311,20 @@ function HorizonFilm.Play(o)
 		local u = raceHim(t, on + 3)
 		return (race(u) - race(u - 6 / raceLen)).Unit
 	end
-	-- 2: past the landmark, he between the lens and it
+	-- 2: he between the lens and the landmark, his face to us (his wings would hide him from behind); its answer throws him at the lens
+	local lands = LANDS[z] or { At = 0.3 }
 	local look = at(route.Look)
 	local past = FlightFilm.Path({ at(route.View[1]), at(route.View[2]), at(route.View[3]) })
 	local function viewEye(t)
-		local x = math.clamp((t - RACE) / (VIEW - RACE), 0, 1)
-		return past(0.7 * x + 0.3 * (1 - (1 - x) * (1 - x)))
+		local x = math.clamp((t - GATE) / (VIEW - GATE), 0, 1)
+		return past(0.55 + 0.3 * x + 0.15 * (1 - (1 - x) * (1 - x)))
 	end
-	local function viewHim(t)
-		local x = math.clamp((t - RACE) / (VIEW - RACE), 0, 1)
+	local function viewHim(t) -- and the way he faces
 		local eye = viewEye(t)
 		local on = (look - eye).Unit
 		local right = on:Cross(UP).Unit
-		return eye + on * 28 * (0.8 + 0.3 * x) + right * (7 - 9 * x) - right:Cross(on) * 5
+		local blow = 1 - math.exp(-7 * math.max(0, t - GATE - lands.At))
+		return eye + on * (21 - 5 * blow) + right * (7.5 - blow) - right:Cross(on) * (3.5 - 1.2 * blow), (right:Cross(UP) - right * 0.55).Unit
 	end
 	-- 3: out of the land at the lens, which backs away before him; then he turns round
 	local from, side, far, turn, dive
@@ -335,12 +342,12 @@ function HorizonFilm.Play(o)
 		turn, dive = math.atan2(-v[2], -v[1]), math.asin(-v[3])
 	end
 	local function homeHim(t)
-		local u = 1 - math.clamp((t - VIEW) / (HOME - VIEW), 0, 1)
+		local u = 1 - math.clamp((t - HOME) / COME + 1, 0, 1)
 		return me() + from * far * u * u + UP * route.Arc * 4 * (1 - u) * u * u
 	end
 	local function homeWay(t)
 		if t < HOME then
-			local u = math.clamp((t - VIEW) / (HOME - VIEW), 0, 1)
+			local u = math.clamp((t - HOME) / COME + 1, 0, 1)
 			return (from * (-2 * far) + UP * route.Arc * 4 * (1 - 3 * u)).Unit
 		end
 		local w = 1 - smoother((t - HOME) / (SWAP - HOME))
@@ -348,25 +355,30 @@ function HorizonFilm.Play(o)
 		return (DIR * math.cos(a) + RIGHT * math.sin(a)) * math.cos(e) + UP * math.sin(e)
 	end
 
-	-- where he is, where he flies to, how far he leans into it
+	-- where he is, where he flies to, how far he leans into the bend, and forward (55 = the game's own flight): he stands up as he brakes
 	local function flyer(t)
-		if t < RACE then
-			return race(raceHim(t, 0)), raceWay(t, 0), math.clamp(raceWay(t, -14):Cross(raceWay(t, 14)).Y * 1.5, -1, 1) * smooth(t / 0.5)
+		if t < GATE then
+			return race(raceHim(t, 0)), raceWay(t, 0), math.clamp(raceWay(t, -14):Cross(raceWay(t, 14)).Y * 1.5, -1, 1) * smooth(t / 0.5), 55
 		elseif t < VIEW then
-			return viewHim(t), (viewHim(math.min(t + 0.03, VIEW)) - viewHim(math.max(t - 0.03, RACE))).Unit, 0.25
+			local p, way = viewHim(t)
+			local x = math.max(0, t - GATE - lands.At)
+			return p, way, 0.5 * math.sin(9 * x) * math.exp(-5 * x), 12
 		end
-		return homeHim(t), homeWay(t), 0.9 * math.sin(math.pi * math.clamp((t - HOME) / (SWAP - HOME), 0, 1))
+		local up = smooth((t - HOME + 0.5) / 0.35) * (1 - smooth((t - HOME - 0.08) / (SWAP - HOME - 0.08)))
+		return homeHim(t), homeWay(t), 0.9 * math.sin(math.pi * math.clamp((t - HOME) / (SWAP - HOME), 0, 1)), 55 - 38 * up
 	end
 	local function lens(t)
-		if t < RACE then
+		if t < GATE then
 			local p, way, k = race(raceHim(t, 0)), raceWay(t, 0), smooth(t / 0.8)
 			local _, ahead = FlightFilm.Chase(me())
-			return race(raceU(t)) + UP * 3 * k + way:Cross(UP).Unit * 4.5 * math.sin(t * 1.3 + z) * k, ahead:Lerp(p + way * 20 + UP * 3, smooth(t / 0.5))
+			-- off the game's own view and on to him at once: wherever in the corridor he comes in, he is not under the lower bar
+			local aim = p + way * (4 + 16 * smooth((t - 0.25) / 0.5)) + UP * 3.4
+			return race(raceU(t)) + UP * 3 * k + way:Cross(UP).Unit * 4.5 * math.sin(t * 1.3 + z) * k, ahead:Lerp(aim, smooth(t / 0.2))
 		elseif t < VIEW then
 			return viewEye(t), look:Lerp(viewHim(t), 0.2)
 		end
 		local p = homeHim(t)
-		local u = math.clamp((t - VIEW) / (HOME - VIEW), 0, 1)
+		local u = math.clamp((t - HOME) / COME + 1, 0, 1)
 		local eye, to = side * 2.2 - from * (24 - 14.7 * smooth(u)) - UP * (2.5 * (1 - u) + 0.3), p + UP * 1.4
 		if t > HOME then -- to the flight camera's own place, which lies on the same side of him
 			local cam, ahead = FlightFilm.Chase(me())
@@ -378,11 +390,10 @@ function HorizonFilm.Play(o)
 		return p + eye, to
 	end
 
-	local lands = LANDS[z] or { At = 0.3 }
 	local shots, slow
 	if calm then
 		shots = {
-			{ At = 0, Cam = viewEye(RACE + 0.6), Look = look:Lerp(viewHim(RACE + 0.6), 0.2), Mm = 21 },
+			{ At = 0, Cam = viewEye(VIEW), Look = look:Lerp(viewHim(VIEW), 0.2), Mm = 22 },
 			{ At = 2.4, Cam = function() return (FlightFilm.Chase()) end, Look = function() return select(2, FlightFilm.Chase()) end, Mm = 17.1 },
 		}
 	else
@@ -394,7 +405,7 @@ function HorizonFilm.Play(o)
 		end
 		shots = {
 			{ At = 0, Cam = eye, Look = to, Mm = { mm0, 21 }, Roll = 0, Hand = 0.15, Ease = "Out" },
-			{ At = RACE, Cam = eye, Look = to, Mm = { 20, 24 }, Roll = { 4, 0 }, Hand = 0.2, Ease = "Linear" },
+			{ At = GATE, Cam = eye, Look = to, Mm = { 21, 24 }, Roll = { 4, 0 }, Hand = 0.2, Ease = "Linear" },
 			{ At = VIEW, Cam = eye, Look = to, Mm = { 22, 46 }, Ease = "In" },
 			{ At = HOME, Cam = eye, Look = to, Mm = 46 }, -- Step widens it as the lens goes back
 		}
@@ -410,7 +421,7 @@ function HorizonFilm.Play(o)
 	end
 	him.Act("flight", 0.01)
 	if calm then
-		him.Act("horizonAwe", 0.01)
+		him.Act("headHold", 0.01)
 		him.Wings("open")
 		him.Gaze(look)
 	else
@@ -423,28 +434,33 @@ function HorizonFilm.Play(o)
 			him.Face("awe")
 		end)
 		-- and he is off into the land
+		sfx(0.42, "WingFlapBig")
 		sfx(0.5, "WhooshBy")
-		sfx(0.55, "WingFlapBig")
-		sfx(1.2, "GlideWind", { For = 2, FadeOut = 1 })
-		act(0.5, function()
-			him.Act("flight", 0.4)
+		sfx(GATE - 0.3, "WhooshFast")
+		sfx(0.6, "GlideWind", { For = 1.5, FadeOut = 0.6 })
+		act(0.42, function()
+			him.Act("flight", 0.2)
 			him.Wings("beat")
 			FlightFilm.Lines(0.8, WHITE)
 		end)
-		sfx(RACE - 0.3, "WhooshFast")
 		-- the landmark
-		act(RACE, function()
+		act(GATE, function()
 			him.Cut()
-			him.Wings("open")
+			him.Act("horizonHang", 0.01)
 			him.Gaze(look)
 		end)
-		act(RACE + 0.12, function() him.Act("horizonAwe", 0.45) end)
-		act(RACE + lands.At, function()
+		act(GATE + lands.At, function()
 			answer(z, at(route.Land), 1, accent)
+			him.Act("handsOnHead")
+			him.Wings("open")
+			him.Mark("shock")
 		end)
-		table.insert(cues, { At = RACE + lands.At, Shake = { 0.8, 0.5 } })
+		act(GATE + lands.At + 0.3, function() -- did you see that
+			him.Gaze(function() return workspace.CurrentCamera.CFrame.Position end)
+		end)
+		table.insert(cues, { At = GATE + lands.At, Shake = { 0.8, 0.5 } })
 		if lands.Sfx then
-			sfx(RACE + lands.At, lands.Sfx)
+			sfx(GATE + lands.At, lands.Sfx)
 		end
 		-- a breath, then straight at the lens
 		sfx(VIEW - 0.42, "Hush", { For = 0.4, To = 0.08 })
@@ -454,17 +470,17 @@ function HorizonFilm.Play(o)
 			him.Cut()
 			him.Act("flight", 0.01)
 			him.Wings("beat")
-			him.Gaze(function() return workspace.CurrentCamera.CFrame.Position end)
 		end)
 		sfx(HOME - 0.36, "WingFlapBig")
-		act(HOME - 0.36, function()
-			him.Act("horizonAwe", 0.3)
-			him.Wings("open")
+		act(HOME - 0.55, function() -- a fist up, and both pulled in as he stops at the lens
+			him.Act("fistPull")
 			him.Face("laugh")
 		end)
+		act(HOME - 0.36, function() him.Wings("open") end)
 		sfx(HOME - 0.08, "ChoirHit")
 		-- round, and on
-		act(HOME + 0.12, function()
+		act(HOME + 0.1, function()
+			him.Act("horizonAwe", 0.35) -- the real one's pose where he takes over
 			him.Gaze(nil)
 			him.Wings("beat")
 		end)
@@ -491,7 +507,7 @@ function HorizonFilm.Play(o)
 		Alone = true,
 		Skip = if calm then 2.4 else LENGTH - 0.75,
 		Free = over - 0.35,
-		Film = { Pace = 1.2, Least = 1.5, Length = over, Shots = shots, Slow = slow, Cues = cues },
+		Film = { Pace = 1.2, Least = 1.2, Length = over, Shots = shots, Slow = slow, Cues = cues },
 		Pace = function(f)
 			local w = 1 - smooth(f.T / BRAKE)
 			return DRIFT + (r.MaxSpeed - DRIFT) * math.max(w, smooth((f.T - (over - 0.8)) / 0.8))
@@ -500,23 +516,24 @@ function HorizonFilm.Play(o)
 			local t = f.T
 			if calm then
 				if t < 2.4 then
-					him.Put(FlightDouble.Flyer(viewHim(RACE + 0.6), (look - viewHim(RACE + 0.6)).Unit, 0, 55), viewEye(RACE + 0.6))
+					local p, way = viewHim(VIEW)
+					him.Put(FlightDouble.Flyer(p, way, 0, 12), viewEye(VIEW))
 				else
 					him.Swap()
 				end
 				return
 			end
 			here = if t < SWAP then CorridorMath.worldPos(r.S, r.Ox, r.Oy) else nil
-			if not from and t > RACE then
+			if not from and t > GATE then
 				wayHome(t)
 			end
 			if t < SWAP then
-				local p, way, roll = flyer(t)
-				him.Put(FlightDouble.Flyer(p, way, roll, 55), (lens(t)))
+				local p, way, roll, lean = flyer(t)
+				him.Put(FlightDouble.Flyer(p, way, roll, lean), (lens(t)))
 			else
 				him.Swap()
 			end
-			if t < RACE then -- the lens leans into the bends a little less than he does
+			if t < GATE then -- the lens leans into the bends a little less than he does
 				local s = shots[1]
 				s.Roll += (math.clamp(math.deg(select(3, flyer(t))) * 0.22, -10, 10) - s.Roll) * (1 - math.exp(-7 * dt))
 			end

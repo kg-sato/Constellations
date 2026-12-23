@@ -681,16 +681,18 @@ function Forge.Film(w)
 		s.Pace = (if w.Short then PACE_SHORT else PACE)[i]
 	end
 
-	local track = if w.Short then { { 0, "shield", 0.05 }, { K.blows[3] + 0.3, "stand", 0.3 }, { K.rise + 0.3, "reachUp", 0.4 }, { K.slam - 0.14, "brace", 0.1 }, { K.open - 0.1, "forgeOpen", 0.3 }, { K.top + 0.02, "flight", 0.12 },
-		{ K.touch - 0.05, "filmLand", 0.07 }, { K.hero - 0.12, "stand", 0.3 }, { K.hero + 0.12, "heroRise", 0.3 }, { K.hero + 1.25, "heroHips", 0.4 } }
-		else { { 0, "flight", 0.01 }, { K.land - 0.2, "brace", 0.14 }, { K.land - 0.02, "crouch", 0.08 }, { K.land + 0.22, "stand", 0.25 }, { K.burst, "gasp", 0.12 }, { K.hand + 0.25, "shield", 0.18 }, { K.hand + 1.0, "stand", 0.4 },
-			{ d[1] - 0.12, "shield", 0.12 }, { d[2] - 0.3, "gasp", 0.2 }, { d[2] - 0.02, "shield", 0.06 }, { d[3] + 0.35, "stand", 0.35 }, { K.rise + 0.3, "reachUp", 0.5 }, { K.slam - 0.3, "gasp", 0.14 }, { K.slam - 0.02, "belly", 0.06 },
+	-- the giant's blows make him jump, lean in to see, jump again and duck behind his arms; he opens them to the wings that rise, and at the end he
+	-- pulls his fists in, or leaps for joy over a later pair (owner: "have more human expression")
+	local track = if w.Short then { { 0, "shieldFace" }, { K.blows[3] + 0.3, "stand", 0.3 }, { K.rise + 0.3, "openArms", 0.4 }, { K.slam - 0.14, "brace", 0.1 }, { K.open - 0.1, "forgeOpen", 0.3 }, { K.top + 0.02, "flight", 0.12 },
+		{ K.touch - 0.05, "filmLand", 0.07 }, { K.hero - 0.12, "stand", 0.2 }, { K.hero + 0.1, "jumpForJoy" }, { K.hero + 1.35, "heroHips", 0.4 } }
+		else { { 0, "flight", 0.01 }, { K.land - 0.2, "brace", 0.14 }, { K.land - 0.02, "crouch", 0.08 }, { K.land + 0.22, "stand", 0.25 }, { K.burst, "startleJump" }, { K.hand + 0.25, "handsOnHead" }, { K.hand + 1.15, "stand", 0.4 },
+			{ d[1] - 0.05, "startleJump" }, { d[2] - 0.7, "leanCurious" }, { d[2] - 0.03, "startleJump" }, { d[3] - 0.1, "shieldFace" }, { d[3] + 0.45, "leanCurious" }, { K.rise + 0.4, "openArms", 0.5 }, { K.slam - 0.3, "recoil", 0.14 }, { K.slam - 0.02, "belly", 0.06 },
 			{ K.open - 0.12, "forgeOpen", 0.3 }, { K.climb + 0.02, "flight", 0.14 }, { K.touch - 0.05, "filmLand", 0.07 }, { K.left - 0.15, "stand", 0.3 }, { K.left + 0.1, "lookLeftWing", 0.4 }, { K.right + 0.06, "touchWing", 0.34 },
-			{ K.power + 0.02, "lookOverShoulder", 0.4 }, { K.hero + 0.02, "stand", 0.18 }, { K.hero + 0.18, "heroRise", 0.3 }, { K.hero + 1.15, "heroHips", 0.4 } }
+			{ K.power + 0.02, "lookOverShoulder", 0.4 }, { K.hero + 0.02, "stand", 0.18 }, { K.hero + 0.18, "fistPull" }, { K.hero + 1.5, "heroHips", 0.4 } }
 	return {
 		Length = K.Length, Settle = K.hero + 0.75, Track = track, Shots = shots, Cues = cues,
 		Slow = { { At = K.open, Speed = 0.17, For = if w.Short then 0.85 else 1.35, In = 0.08, Out = 0.12 } },
-		Look = { Sky = tier, Turn = 0, Haze = WHITE:Lerp(w.Hot, 0.2), Cloud = WHITE:Lerp(w.Hot, 0.14), Light = { ClockTime = 16.9, Brightness = 2.3, ExposureCompensation = 0, FogEnd = 9000,
+		Look = { Sky = tier, Turn = 0, Haze = WHITE:Lerp(w.Hot, 0.2), Cloud = Color3.fromRGB(122, 134, 216):Lerp(w.Hot, 0.25), Light = { ClockTime = 16.9, Brightness = 2.3, ExposureCompensation = 0, FogEnd = 9000,
 			Ambient = Sets.Warm(Color3.fromRGB(86, 82, 112):Lerp(w.Hot, 0.18)), OutdoorAmbient = Sets.Warm(Color3.fromRGB(104, 102, 136):Lerp(w.Hot, 0.16)), AtmosphereDensity = 0.2, AtmosphereColor = WHITE:Lerp(w.Hot, 0.22),
 			AtmosphereDecay = Color3.fromRGB(60, 50, 96):Lerp(w.Hot, 0.28) } },
 		Start = function()
@@ -765,7 +767,7 @@ function Forge.Step(w, film, dt)
 		local u = smooth(span(T, K.open, K.snap - 0.04))
 		me:Mode("lie")
 		local wave = math.sin(math.pi * u)
-		local b = { 14 * u + 10 * wave, 62 * (1 - u) - 10 * u, 12 * u - 18 * wave, 74 * (1 - u) - 12 * u }
+		local b = { 14 * u + 10 * wave, 18 * (1 - u) - 10 * u, 12 * u - 18 * wave, 12 * (1 - u) - 12 * u } -- further round him left and right cross
 		me:Bend(b, b)
 	elseif K.left and T >= K.left and T < K.right then
 		local t = T - K.left
@@ -774,7 +776,7 @@ function Forge.Step(w, film, dt)
 	elseif K.right and T >= K.right and T < K.power then
 		local t = T - K.right
 		local e = smooth(t / 0.2) * (1 - smooth((t - 1.0) / 0.2))
-		me:Bend(nil, { e * 6, e * (50 * smooth(t / 0.45) - 75 * smooth((t - 0.45) / 0.35)), e * 4, e * (40 * smooth((t - 0.08) / 0.45) - 60 * smooth((t - 0.53) / 0.35)) })
+		me:Bend(nil, { e * 6, e * (28 * smooth(t / 0.45) - 53 * smooth((t - 0.45) / 0.35)), e * 4, e * (24 * smooth((t - 0.08) / 0.45) - 44 * smooth((t - 0.53) / 0.35)) })
 	else
 		me:Bend(nil, nil)
 	end

@@ -10,7 +10,7 @@
 --   D.Rim(k)                       0 = the thin warm edge .. 1 = lit up by a storm, for a place as dark as his clothes
 --   D.Swap()                       it is gone and the real character is back
 --   D.Body(dt)                     in PreSimulation; FlightFilm calls it for a film whose def.Double is D, and destroys D at the end
---   D.Act D.Wings D.Face D.Gaze D.Tremble D.HeadAt D.Model D.Root   as in Pets/RevealDouble
+--   D.Act D.Mark D.Wings D.Face D.Gaze D.Tremble D.HeadAt D.Model D.Root   as in Pets/RevealDouble; a mark goes on after the Swap
 --   FlightDouble.Flyer(p, fwd, roll, lean) -> CFrame   a body in the air along fwd: lean 55 = the game's own flight, 0 = upright
 local Players = game:GetService("Players")
 
@@ -32,14 +32,15 @@ function FlightDouble.Flyer(p, fwd, roll, lean)
 	return CFrame.lookAt(p, p + fwd) * CFrame.Angles(0, 0, roll) * CFrame.Angles(-math.rad(lean), 0, 0)
 end
 
--- a ribbon off the tip of each upper wing: the tip lies opposite the wrist joint, as Flight/WingMotion places its own
+-- a ribbon off the tip of each upper wing: the model's own Tip, else opposite the wrist joint, as Flight/WingMotion places its own
 local function ribbons(model)
 	local list = {}
 	local wings = model:FindFirstChild("ConstellationWings")
 	for _, d in if wings then wings:GetDescendants() else {} do
 		local part = d:IsA("Motor6D") and d.Name == "Seg" and d.Part1
 		if part and part:GetAttribute("Seg") == "Outer" and (part:GetAttribute("Layer") or "Top") == "Top" then
-			local tip = -d.C1.Position * 0.9
+			local at = part:GetAttribute("Tip")
+			local tip = if at then at * part.Size else -d.C1.Position * 0.9
 			local across = if math.abs(tip.Unit.Y) < 0.9 then tip.Unit:Cross(Vector3.yAxis).Unit else Vector3.xAxis
 			local a0, a1, t = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
 			a0.Position, a1.Position = tip + across * 0.6, tip - across * 0.6
@@ -60,8 +61,11 @@ end
 
 local function build(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	local D = RevealDouble.New(CFrame.identity, FlightFilm.Room(), FlightFilm.State.Settings.ReducedMotion == true)
+	local room = Instance.new("Folder") -- the marks round his head stay in it when he has given way to the real one
+	room.Name, room.Parent = "FlightDouble", FlightFilm.Room()
+	local D = RevealDouble.New(CFrame.identity, room, FlightFilm.State.Settings.ReducedMotion == true)
 	if not (D and hum) then
+		room:Destroy()
 		return nil
 	end
 	D.Model.Name = "FlightDouble"
@@ -120,8 +124,14 @@ local function build(char)
 			end
 		end
 	end
-	D.Body = D.Pose
-	D.Destroy = D.Swap
+	function D.Body(dt) -- the joints, and the marks round his head: Put does not know how long a frame is
+		D.Pose(dt)
+		D.Step(dt)
+	end
+	function D.Destroy()
+		D.Swap()
+		room:Destroy()
+	end
 	D.At(AWAY)
 	D.Step(0)
 	return D

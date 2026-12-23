@@ -5,12 +5,13 @@
 --            upgrade's bough; the day goes out, the leaves hang still; then the window's own wings (UI/SkyTreeWings, the look the tree
 --            is growing toward) burst out of the crown as giants 230 studs wide under a night sky and beat once, and the gust runs over
 --            the whole hub; they come down behind the hero and sink into one hand as a light. The window opens on that light: it
---            reaches the wings there. Short (2.8 s) for an ordinary level. The whole one (8 s) stands in for the big film of a
---            group's first level and of a new look (Cine/SetsTree) while that one's sets are not loaded.
+--            reaches the wings there. 8 s; it stands in for the big film of a group's first level and of a new look (Cine/SetsTree)
+--            while that one's sets are not loaded. An ordinary level has no film (owner, 2026-12-22: "Make buying in the skill tree
+--            much easier"): the window plays it.
 --   Arrive   the tree wakes as the hero walks up: both boughs lift like wings, the window's wings open behind it, and the lens goes
 --            in to the rune, whose light stands where the window's heart will. About 4 s, Short 1.9 s.
--- TreeFilm.Play({ Kind = "Buy" | "Arrive", Look (a number of SkyTreeWings.LOOKS), Short, Key, Group = "Pens" | "Wings" | "Pets", Color (Buy),
--- Colors = { Pens, Wings, Pets } (Arrive), Mark (where the window's heart stands, as shares of the screen: the last picture has its light
+-- TreeFilm.Play({ Kind = "Buy" | "Arrive", Look (a number of SkyTreeWings.LOOKS), Key, Group = "Pens" | "Wings" | "Pets", Color (Buy),
+-- Short, Colors = { Pens, Wings, Pets } (Arrive), Mark (where the window's heart stands, as shares of the screen: the last picture has its light
 -- there), Done = fn(why) }) through FlightFilm.Run; UI/SkyTreeScreen decides and calls. Everything that moves is worked out from the film's
 -- own second (film.T), so slow motion slows all of it and a skip lands in the right state.
 -- Space: the tree's stand (WorldConfig.StationCFrame("SkyTree")): the floor at y 0, -Z the plaza, +X the pens' boughs, the trunk at z 5.6.
@@ -47,7 +48,7 @@ local LOW, HIGH = { V(0.6, 5.4, 5.6), V(3.1, 6.45, 5.6), V(5.3, 7.25, 5.6), V(5.
 local BOUGH = { Space = LOW, Bag = LOW, Income = HIGH, Luck = HIGH, Training = { V(0, 9.4, 4.6), V(0, 10.6, 4.3), V(0, 11.6, 4.1) } }
 
 -- the night the giants open in: the moon of section 5 stands to the north, behind them (Flight/EventSky.SECTIONS)
-local NIGHT = { Bk = "111504294427364", Dn = "138812003300977", Ft = "136018210753245", Lf = "106314906501938", Rt = "133966636020269", Up = "100967476698804" }
+local NIGHT = { Bk = "70702829844126", Dn = "83465928597667", Ft = "94843145047439", Lf = "93097677591902", Rt = "98175553013145", Up = "88414355294124" }
 
 ------------------------------------------------------------------------------------------------ curves
 
@@ -94,9 +95,6 @@ for name, p in {
 	-- the hand on the rune: he looks at it, then up after the light
 	tfTouch = { Root = V(-12), RootDrop = V(0.2), Waist = V(-12, 14), Neck = V(-10, -10), LArm = V(-10, 0, -16), RArm = V(62, 0, -6), LElbow = V(22), RElbow = V(8), LLeg = V(40, 0, -5), RLeg = V(-10, 0, 5), LKnee = V(-46), RKnee = V(-22) },
 	tfUp = { Root = V(-8), RootDrop = V(0.14), Waist = V(-6, 14), Neck = V(36, -12), LArm = V(4, 0, -24), RArm = V(58, 0, -6), LElbow = V(30), RElbow = V(6), LLeg = V(32, 0, -5), RLeg = V(-10, 0, 5), LKnee = V(-36), RKnee = V(-18) },
-	-- the same for a lens beside him, the other arm back and clear of his face; and with the left hand, for the pens' side
-	tfReachL = { Root = V(-8), RootDrop = V(0.14), Waist = V(-6, -14), Neck = V(36, 12), LArm = V(58, 0, 6), RArm = V(-26, 0, 3), LElbow = V(6), RElbow = V(14), LLeg = V(-10, 0, -5), RLeg = V(32, 0, 5), LKnee = V(-18), RKnee = V(-36) },
-	tfReach = { Root = V(-8), RootDrop = V(0.14), Waist = V(-6, 14), Neck = V(36, -12), LArm = V(-26, 0, -3), RArm = V(58, 0, -6), LElbow = V(14), RElbow = V(6), LLeg = V(32, 0, -5), RLeg = V(-10, 0, 5), LKnee = V(-36), RKnee = V(-18) },
 	-- the gust: a forearm before the face, the weight against the wind
 	tfBrace = { Root = V(-16), RootDrop = V(0.3), Waist = V(-14, -12), Neck = V(4, 8), LArm = V(104, 0, 26), RArm = V(-34, 0, 38), LElbow = V(74), RElbow = V(24), LLeg = V(56, 0, -8), RLeg = V(-24, 0, 10), LKnee = V(-70), RKnee = V(-26) },
 	-- the giants behind him: chest out, a hand held up for the light; it closes round it
@@ -394,8 +392,7 @@ local function cueing(f)
 end
 
 FILM.Buy = function(f)
-	local T = if f.Short then { Ride = 0, Leaf = 0.5, Burst = 0.64, Beat = 1.4, Hero = 1.8, Sink = 2, Grasp = 2.4, End = 2.75 }
-		else { Touch = 1.25, Ride = 2.15, Leaf = 3.15, Hold = 3.3, Burst = 4, Beat = 5.05, Gust = 5.6, Hero = 6.3, Sink = 7.1, Grasp = 7.6, End = 8.1 }
+	local T = { Touch = 1.25, Ride = 2.15, Leaf = 3.15, Hold = 3.3, Burst = 4, Beat = 5.05, Gust = 5.6, Hero = 6.3, Sink = 7.1, Grasp = 7.6, End = 8.1 }
 	local side = if f.Group == "Pens" then 1 elseif f.Group == "Pets" then -1 else 0
 	local s1 = if side == 0 then 1 else side
 	local go, leaves = way(f.Key, f.Group)
@@ -404,8 +401,7 @@ FILM.Buy = function(f)
 	-- the bought group's wing wears its colour, the other one a breath of it (both of them for the wings' own upgrades)
 	local G = giants(f.Look, { [-1] = WHITE:Lerp(bright, if side == -1 then 0.2 else 0.62), [1] = WHITE:Lerp(bright, if side == 1 then 0.2 else 0.62) }, f.Color)
 	local stand, DECK = f.Stand, 0.7
-	local left = f.Short and side >= 0 -- the short one's lens stands on the bough's side: he reaches with that hand
-	local spot = V(if left then -1.33 else 1.05, DECK + stand, 2.35) -- where he stands with the hand on the rune
+	local spot = V(1.05, DECK + stand, 2.35) -- where he stands with the hand on the rune
 	local front = V(0.3, DECK + stand, 0.6) -- and in front of the giants
 	local function south(d, y) -- d studs south of the tree over the plaza: from there the moon stands behind the giants
 		return S:PointToObjectSpace(S.Position + V(0, y, d))
@@ -439,71 +435,55 @@ FILM.Buy = function(f)
 		return CFrame.new(at) * turn
 	end, 1.1)
 
-	if f.Short then
-		out.Shots = {
-			-- low beside him, under the bough: the light runs up the trunk and out over the lens into the leaves
-			{ At = 0, Cam = { V(7.2 * s1, 1.7, 0.2), V(5.8 * s1, 2.2, 0.8) }, Look = { V(0.1, 4, 4.4), leaves - V(1.4 * side, 0.8, 0) }, Mm = { 22, 19 }, Ease = "In", Roll = { 0, 5 * s1 }, Hand = 0.25 },
-			{ At = T.Burst, Cam = { south(70, 11), south(76, 14) }, Look = { V(0, 32, 4), V(0, 44, 4) }, Mm = { 17, 16 }, Ease = "Out", Hand = 0.4 },
-			{ At = T.Hero, Cam = { front + V(-1.6, -2.4, -8.6), LAST }, Look = { front + V(0.1, 1.5, 0), last }, Mm = { 27, 34 }, Hand = 0.2 },
-		}
-	else
-		out.Shots = {
-			-- down past the crown and round the leaves, the whole hub under the lens and he a small figure walking up to it
-			{ At = 0, Cam = { V(-4.4, 19.5, 9), V(-9.2, 12.6, 3.6), V(-6.4, 6.2, 3.2) }, Look = { V(4, 3.6, -19.5), V(1, 4.4, -1.5), V(0.8, 4.2, 1.6) }, Mm = { 21, 27 }, Roll = { -6, 0 }, Hand = 0.2 },
-			-- the hand on the rune: it wakes
-			{ At = T.Touch, Cam = { V(-3.6, 4, 2.2), V(-2.9, 3.7, 2.5) }, Look = { V(-0.1, 3.2, 3.9), V(0, 3.3, 3.9) }, Mm = { 40, 46 }, Hand = 0.15, Soft = 0.2 },
-			-- up the bark after the light and out along the bough
-			{ At = T.Ride, Cam = { V(-1.7, 4.4, 2.9), V(-0.9, 6.5, 2.4), V(3 * s1, leaves.Y - 1.6, 1.7) }, Look = { function()
-				local u, k = R(f.T + 0.08, T.Ride, T.Leaf), E(f.T, T.Leaf - 0.5, T.Leaf - 0.1)
-				local p = go(u * u * (3 - 2 * u))
-				return S * V(p.X * (0.4 + 0.6 * k), p.Y + 0.2, 5.2 + (p.Z - 5.2) * k)
-			end }, Mm = 19, Roll = { 9 * s1, -7 * s1 }, Hand = 0.35 },
-			-- the day goes out; feathers hang in the air round his face
-			{ At = T.Hold, Cam = { V(3.6, 5.2, 4.7), V(3.2, 5.3, 4.4) }, Look = { V(1, 5.6, 2.7), V(1, 5.8, 2.7) }, Mm = { 42, 46 }, Hand = 0.1, Soft = 0.25 },
-			-- the giants open over the hub
-			{ At = T.Burst, Cam = { south(69, 11), south(73, 13), south(80, 15) }, Look = { V(0, 24, 4), V(0, 44, 4) }, Mm = { 17, 16 }, Ease = "Out", Hand = 0.4 },
-			-- the gust at him
-			{ At = T.Gust, Cam = { V(-5.9, 2.3, -1), V(-5.6, 2.8, 0.9) }, Look = { V(0.9, 4.3, 1.3), V(0.9, 4.6, 0.8) }, Mm = 26, Roll = { -5, 3 }, Hand = 0.8 },
-			-- they come down behind him and sink into his hand
-			{ At = T.Hero, Cam = { front + V(-2.6, -3, -10.5), front + V(-2.2, -1.6, -8.2), LAST }, Look = { front + V(0, 3.4, 1), front + V(-0.2, 1.8, 0), last }, Mm = { 24, 34 }, Hand = 0.2 },
-		}
-		out.Slow = { { At = T.Beat - 0.12, Speed = 0.16, For = 0.7, In = 0.08, Out = 0.05 } }
-	end
+	out.Shots = {
+		-- down past the crown and round the leaves, the whole hub under the lens and he a small figure walking up to it
+		{ At = 0, Cam = { V(-4.4, 19.5, 9), V(-9.2, 12.6, 3.6), V(-6.4, 6.2, 3.2) }, Look = { V(4, 3.6, -19.5), V(1, 4.4, -1.5), V(0.8, 4.2, 1.6) }, Mm = { 21, 27 }, Roll = { -6, 0 }, Hand = 0.2 },
+		-- the hand on the rune: it wakes
+		{ At = T.Touch, Cam = { V(-3.6, 4, 2.2), V(-2.9, 3.7, 2.5) }, Look = { V(-0.1, 3.2, 3.9), V(0, 3.3, 3.9) }, Mm = { 40, 46 }, Hand = 0.15, Soft = 0.2 },
+		-- up the bark after the light and out along the bough
+		{ At = T.Ride, Cam = { V(-1.7, 4.4, 2.9), V(-0.9, 6.5, 2.4), V(3 * s1, leaves.Y - 1.6, 1.7) }, Look = { function()
+			local u, k = R(f.T + 0.08, T.Ride, T.Leaf), E(f.T, T.Leaf - 0.5, T.Leaf - 0.1)
+			local p = go(u * u * (3 - 2 * u))
+			return S * V(p.X * (0.4 + 0.6 * k), p.Y + 0.2, 5.2 + (p.Z - 5.2) * k)
+		end }, Mm = 19, Roll = { 9 * s1, -7 * s1 }, Hand = 0.35 },
+		-- the day goes out; feathers hang in the air round his face
+		{ At = T.Hold, Cam = { V(3.6, 5.2, 4.7), V(3.2, 5.3, 4.4) }, Look = { V(1, 5.6, 2.7), V(1, 5.8, 2.7) }, Mm = { 42, 46 }, Hand = 0.1, Soft = 0.25 },
+		-- the giants open over the hub
+		{ At = T.Burst, Cam = { south(69, 11), south(73, 13), south(80, 15) }, Look = { V(0, 24, 4), V(0, 44, 4) }, Mm = { 17, 16 }, Ease = "Out", Hand = 0.4 },
+		-- the gust at him
+		{ At = T.Gust, Cam = { V(-5.9, 2.3, -1), V(-5.6, 2.8, 0.9) }, Look = { V(0.9, 4.3, 1.3), V(0.9, 4.6, 0.8) }, Mm = 26, Roll = { -5, 3 }, Hand = 0.8 },
+		-- they come down behind him and sink into his hand
+		{ At = T.Hero, Cam = { front + V(-2.6, -3, -10.5), front + V(-2.2, -1.6, -8.2), LAST }, Look = { front + V(0, 3.4, 1), front + V(-0.2, 1.8, 0), last }, Mm = { 24, 34 }, Hand = 0.2 },
+	}
+	out.Slow = { { At = T.Beat - 0.12, Speed = 0.16, For = 0.7, In = 0.08, Out = 0.05 } }
 	out.Still = {
 		{ At = 0, Cam = V(5, 4.2, 6.6), Look = V(0.7, 4.3, 3), Mm = 24 },
 		{ At = T.Burst, Cam = south(78, 14), Look = V(0, 44, 4), Mm = 16 },
 		{ At = T.Hero, Cam = front + V(-1.4, -1, -7), Look = front + V(0.2, 1.4, 0), Mm = 32 },
 	}
-	out.Pose = if f.Short then { { 0, if left then "tfReachL" else "tfReach" }, { T.Hero, "tfHold", 0.01 }, { T.Grasp - 0.05, "tfGrasp", 0.2 } }
-		else { { 0, "tfWalk" }, { 0.02, "tfWalk2", 0.28 }, { 0.3, "tfWalk", 0.28 }, { 0.58, "tfWalk2", 0.28 }, { 0.86, "tfTouch", 0.4 }, { T.Ride - 0.42, "tfUp", 0.35 }, { T.Beat + 0.05, "tfBrace", 0.2 }, { T.Hero, "tfAwe", 0.01 }, { T.Hero + 0.4, "tfHold", 0.35 }, { T.Grasp - 0.05, "tfGrasp", 0.2 } }
-	out.Wings = { { 0, if f.Short then "ride" else "idle" }, { 0.6, "ride" }, { T.Hero, "hover" } }
+	out.Pose = { { 0, "tfWalk" }, { 0.02, "tfWalk2", 0.28 }, { 0.3, "tfWalk", 0.28 }, { 0.58, "tfWalk2", 0.28 }, { 0.86, "tfTouch", 0.4 }, { T.Ride - 0.42, "tfUp", 0.35 }, { T.Beat + 0.05, "tfBrace", 0.2 }, { T.Hero, "tfAwe", 0.01 }, { T.Hero + 0.4, "tfHold", 0.35 }, { T.Grasp - 0.05, "tfGrasp", 0.2 } }
+	out.Wings = { { 0, "idle" }, { 0.6, "ride" }, { T.Hero, "hover" } }
 
-	if not f.Short then
-		sfx(0, "BedSky", { For = T.Hold })
-		sfx(0.1, "WhooshLow", { Volume = 0.3 })
-		sfx(T.Touch, "HitMagic", { Volume = 0.35 })
-		sfx(T.Touch + 0.35, "Heartbeat", { Volume = 0.8 })
-		sfx(T.Hold - 1.5, "RiserShort", { Volume = 0.4, Land = 1.5 })
-		sfx(T.Ride, "SparkleRise", { Volume = 0.5 })
-		sfx(T.Leaf, "FeatherFlutter", { Volume = 0.5 })
-		sfx(T.Hold, "Hush", { For = T.Burst - T.Hold, To = 0.05 })
-		sfx(T.Hold + 0.3, "Heartbeat", { Volume = 0.9 })
-		act(0, function() light({ ClockTime = 16.8, Brightness = 2, ExposureCompensation = -0.2 }, 0.8) end, true)
-		act(T.Ride + 0.5, function() light({ ClockTime = 18.1, Brightness = 0.35, ExposureCompensation = -0.5, OutdoorAmbient = C(70, 82, 140), Ambient = C(48, 54, 100) }, 0.8) end)
-		burst(T.Touch, "TfTouch", RUNE - V(0, 0, 0.2), 1)
-	else
-		act(0, function() dusk(0.1) end)
-	end
+	sfx(0, "BedSky", { For = T.Hold })
+	sfx(0.1, "WhooshLow", { Volume = 0.3 })
+	sfx(T.Touch, "HitMagic", { Volume = 0.35 })
+	sfx(T.Touch + 0.35, "Heartbeat", { Volume = 0.8 })
+	sfx(T.Hold - 1.5, "RiserShort", { Volume = 0.4, Land = 1.5 })
+	sfx(T.Ride, "SparkleRise", { Volume = 0.5 })
+	sfx(T.Leaf, "FeatherFlutter", { Volume = 0.5 })
+	sfx(T.Hold, "Hush", { For = T.Burst - T.Hold, To = 0.05 })
+	sfx(T.Hold + 0.3, "Heartbeat", { Volume = 0.9 })
+	act(0, function() light({ ClockTime = 16.8, Brightness = 2, ExposureCompensation = -0.2 }, 0.8) end, true)
+	act(T.Ride + 0.5, function() light({ ClockTime = 18.1, Brightness = 0.35, ExposureCompensation = -0.5, OutdoorAmbient = C(70, 82, 140), Ambient = C(48, 54, 100) }, 0.8) end)
+	burst(T.Touch, "TfTouch", RUNE - V(0, 0, 0.2), 1)
 	burst(T.Leaf, "TfLeaves", leaves, 1)
 	act(T.Burst, function() night(f.Color, 0.7) end, true)
 	burst(T.Burst + 0.16, "TfBurst", HEART.Position, 1)
 	burst(T.Beat + 0.06, "TfRing", V(0, 0.6, 2), 1.4)
 	act(T.Hero, function() night(f.Color, 1) end, true)
 	burst(T.Grasp, "TfSink", f.Hand, 1)
-	if not f.Short then
-		for i = 0, 2 do
-			burst(T.Gust - 0.05 + 0.2 * i, "TfWind", V(0, 4, 9), 1)
-		end
+	for i = 0, 2 do
+		burst(T.Gust - 0.05 + 0.2 * i, "TfWind", V(0, 4, 9), 1)
 	end
 	sfx(T.Burst, "CueWonder", { Volume = 0.6 })
 	sfx(T.Burst, "HitBoom", { Volume = 0.6 })
@@ -512,10 +492,8 @@ FILM.Buy = function(f)
 	sfx(T.Beat + 0.02, "WingSlam", { Volume = 0.6, Pitch = 0.8 })
 	sfx(T.Beat + 0.02, "HitSub", { Volume = 0.6 })
 	sfx(T.Beat + 0.1, "WhooshBig", { Volume = 0.6 })
-	if not f.Short then
-		sfx(T.Gust, "ClothRush", { Volume = 0.7 })
-		sfx(T.Gust + 0.1, "WhooshBy", { Volume = 0.5 })
-	end
+	sfx(T.Gust, "ClothRush", { Volume = 0.7 })
+	sfx(T.Gust + 0.1, "WhooshBy", { Volume = 0.5 })
 	sfx(T.Hero, "WhooshLow", { Volume = 0.35 })
 	sfx(T.Sink, "SparkleRise", { Volume = 0.45, Pitch = 1.15 })
 	sfx(T.Grasp, "CrystalRing", { Volume = 0.5 })
@@ -556,7 +534,7 @@ FILM.Buy = function(f)
 		-- the light: waiting in the rune, up the trunk, in the leaves, up to the giants' heart, gone; at the end in his hand
 		if t < T.Hero then
 			local at = if t < T.Ride then RUNE elseif t < T.Burst then go(E(t, T.Ride, T.Leaf)) else leaves:Lerp(HEART.Position, O(t, T.Burst, T.Burst + 0.14))
-			spark(at, t >= T.Ride and t < T.Burst + 0.4, if t < T.Ride then 0.9 * E(t, (T.Touch or 0) - 0.05, (T.Touch or 0) + 0.3) else 1.3 + (if t < T.Burst then 1.7 * E(t, T.Leaf, T.Leaf + 0.15) else 0))
+			spark(at, t >= T.Ride and t < T.Burst + 0.4, if t < T.Ride then 0.9 * E(t, T.Touch - 0.05, T.Touch + 0.3) else 1.3 + (if t < T.Burst then 1.7 * E(t, T.Leaf, T.Leaf + 0.15) else 0))
 		else
 			spark(f.Hand(), t > T.Sink, 0.9 * E(t, T.Sink, T.Grasp))
 		end
@@ -590,9 +568,9 @@ FILM.Buy = function(f)
 		if t >= T.Hero then
 			return CFrame.new(front)
 		end
-		local at = V(1.3, stand, -8.5):Lerp(spot, if f.Short then 1 else 1 - (1 - R(t, -0.25, 1.1)) ^ 2)
+		local at = V(1.3, stand, -8.5):Lerp(spot, 1 - (1 - R(t, -0.25, 1.1)) ^ 2)
 		at = V(at.X, stand + DECK * E(at.Z, -2, -1.4), at.Z - (if t > T.Beat then 0.9 * O(t, T.Beat + 0.1, T.Beat + 0.7) else 0))
-		return CFrame.new(at) * CFrame.Angles(0, math.pi + (if left then -0.12 else 0.12), 0)
+		return CFrame.new(at) * CFrame.Angles(0, math.pi + 0.12, 0)
 	end
 	return out
 end
@@ -687,7 +665,7 @@ end
 
 ------------------------------------------------------------------------------------------------ playing one
 
-local WINDOW = { "tree_sky", "tree_clouds", "tree_parts", "tree_bough" } -- the pictures of the window a film ends in
+local WINDOW = { "tree_sky", "ui_cloud_bank", "tree_parts", "tree_bough", "tree_nodes" } -- the pictures of the window a film ends in
 -- loads what a film shows before it is needed (the window calls it as it opens)
 local loaded = false
 function TreeFilm.Load()

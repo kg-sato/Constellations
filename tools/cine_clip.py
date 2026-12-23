@@ -1,14 +1,17 @@
 """Coordinator only (starts and stops Play). Film the Day 12 Cinematics scenes (docs/DAY12_PLAN.md B.10) with Studio's
 video_capture and cut each clip into a contact sheet:
     python tools/cine_clip.py <tag> [case ...] [dev=<label>] [step=0.25] [film=0]
-cases: pop wings wings6 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
+cases: pop wings wings6 wings9 wings11 wings12 unbox unbox3 grand merge colossal index index6 (default: pop wings unbox merge index).
 A name plus _s plays a film's short cut (wings_s merge_s unbox_s), _k skips it 3 s in with a mouse click on the picture, _r plays it under Reduced Motion,
 _d plays it without filming: put it first, so that what only a first play loads is over before the camera rolls.
+One more on top, also of a real_ case: _t presses the film's quick-time button (UI/QteUI) with real clicks as a player would, _e with the real
+E key, _x clicks it and then beside it once more, which has to skip the film; without them nobody presses. A case may be named more than once.
 real_wings real_wings2 real_merge real_merge2 real_index real_gift real_gift2 real_gift_all real_pop: the real trigger instead, a mouse click on the
 window's own button, answered by the server (the 2 is the second of its kind, the short cut).
 nocut leaves the sheets for a second call with cut (no Studio needed, so outside the lock).
 trace prints the camera and the character frame by frame where a film starts and ends, and every time the character is moved.
 film=0 plays the scenes without filming (a quick check: marks and console errors only).
+fast plays them with the player's setting Fast Cutscenes on.
 Play starts on a seeded save past the first flight (ProfileManager's Studio seam TestOldSave). Each case is played through the
 Studio-only QACine seam on the LocalPlayer, standing in the open hub, and the run waits
 for CineState to go back to "". A film (docs/FILM_PLAN.md) gets a sheet of every shot at its first, middle and last tenth,
@@ -45,6 +48,8 @@ CASES = {
     "pop": {"Kind": "Pop", "Data": {"Title": "5 MIN GIFT", "Icon": "icon_gift", "Tiles": TILES}},
     "wings": {"Kind": "Wings", "Data": {"Tier": 3}},
     "wings6": {"Kind": "Wings", "Data": {"Tier": 6}},
+    "wings9": {"Kind": "Wings", "Data": {"Tier": 9}},
+    "wings11": {"Kind": "Wings", "Data": {"Tier": 11}},
     "wings12": {"Kind": "Wings", "Data": {"Tier": 12}},
     "unbox": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "PLAYTIME GIFT", "Pets": [pet("CloudPuppy", "Rare")], "Tiles": TILES[:1]}},
     "unbox3": {"Kind": "Unbox", "Data": {"Skin": "Gift", "Title": "x3 GIFTS", "Pets": [pet("SkyChick", "Common"), pet("ThunderOwl", "Rare"), pet("CosmicLion", "Legendary")]}},
@@ -73,7 +78,7 @@ REAL = {"real_wings": ("Wings", [("Wing3", "Action")]), "real_wings2": ("Wings",
         **dict.fromkeys(("real_merge", "real_merge2"), ("Pets", [("p1|p2|p3|p4|p5|p6", "Tile"), ("Merge", ""), ("Confirm", "Yes")])),
         "real_index": ("Index", [("Claim", "")]), "real_gift": ("Gifts", [("Gift3", "Hit")]), "real_gift2": ("Gifts", [("Gift6", "Hit")]), "real_gift_all": ("Gifts", [("OpenAll", "")]),
         "real_pop": ("Gifts", [("Gift4", "Hit")])}
-want = [a for a in args[1:] if a in CASES or a in REAL] or ["pop", "wings", "unbox", "merge", "index"]
+want = [a for a in args[1:] if re.sub("_[tex]$", "", a) in {**CASES, **REAL}] or ["pop", "wings", "unbox", "merge", "index"]
 # a returning player: straight to the hub, no intro film and no hub tour. What the real triggers need: money, six pets of
 # one kind, the pets of section 1 found; the playtime clock (TestSessionSeconds) at 16.5 minutes
 SPECIES = ["SkyChick", "CloverLadybug", "WindBunny", "CloudPuppy", "GoldenRobin", "BalloonPiglet", "ZephyrDragonfly"]
@@ -81,6 +86,8 @@ SAVE = {"WingPower": 4200, "WingTier": 2, "EquippedWingTier": 2, "Stardust": 2e6
         "BestZone": 2, "PetUidCounter": 20, "UnlockedIndexIds": {k: True for k in SPECIES},
         "OwnedPets": {f"p{i}": {"SpeciesId": "SkyChick", "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1,
                                 "AcquiredUnix": 1765000000, "Locked": False} for i in range(1, 7)}}
+if "fast" in args:
+    SAVE["Settings"] = {"FastCutscenes": True}
 # what the client does twice a second while a film plays: mean / worst frame, what the frame went on (render CPU, render GPU,
 # physics, heartbeat ms), triangles and draw calls of the scene, assets still loading
 PERF = LP + """local St, CP, RS = game:GetService('Stats'), game:GetService('ContentProvider'), game:GetService('RunService')
@@ -134,6 +141,31 @@ end)
 return 1"""
 
 
+# what the server has on record for the player: money and pets (uid species rarity size). A script inside the game writes it down, because
+# a ProfileManager that a tool's command requires is a second, empty one
+RECORD = """local S = game:GetService('ServerStorage')
+S:SetAttribute('QARecord', nil)
+local s = Instance.new('Script')
+s.Source = [[local d = require(game:GetService('ServerScriptService').Core.ProfileManager).GetData(game:GetService('Players'):GetPlayers()[1])
+local l = {}
+for uid, o in d.OwnedPets do table.insert(l, uid .. ' ' .. o.SpeciesId .. ' ' .. o.Rarity .. ' ' .. o.SizeTier) end
+table.sort(l)
+game:GetService('ServerStorage'):SetAttribute('QARecord', 'RECORD $' .. math.floor(d.Stardust) .. ', ' .. #l .. ' pets: ' .. table.concat(l, ', '))
+script:Destroy()]]
+s.Parent = game:GetService('ServerScriptService')
+for _ = 1, 120 do if S:GetAttribute('QARecord') then break end task.wait() end
+return S:GetAttribute('QARecord') or 'RECORD not readable'"""
+# what is on the screen and in the world beside the player's own things: read before and after a film
+AROUND = LP + """local l = {}
+for _, g in p.PlayerGui:GetChildren() do if g:IsA('ScreenGui') and g.Enabled then table.insert(l, 'gui ' .. g.Name) end end
+for _, r in { workspace, workspace.CurrentCamera, game:GetService('Lighting') } do for _, o in r:GetChildren() do table.insert(l, r.Name .. '/' .. o.Name) end end
+return 'AROUND ' .. table.concat(l, '|')"""
+
+
+def last(code, where="Client"):
+    return (studio.run(code, where).strip().splitlines() or [""])[-1]
+
+
 def seed(on):
     save = studio.lstr(json.dumps(SAVE)) if on else "nil"
     studio.run(f"local S = game:GetService('ServerStorage') S:SetAttribute('TestOldSave', {save}) S:SetAttribute('TestSessionSeconds', {990 if on else 'nil'}) return 1", "Edit")
@@ -162,6 +194,30 @@ end) return 1""", "Client")
     if hit:
         OFF[0], OFF[1] = w / 2 - hit[0], h * 0.4 - hit[1]
     print("a click lands", hit, "for", (w / 2, h * 0.4), flush=True)
+
+
+def press(ring, key):
+    """real clicks on the film's quick-time button once it is there, or the E key: a fast player's on a Mash, one at the right moment on a Ring"""
+    at = re.search(r"QTE (\d+) (\d+)", studio.run(LP + f"""local t = os.clock()
+while os.clock() - t < 20 do
+  local g = p.PlayerGui:FindFirstChild('QteUI')
+  if g and g.Enabled then
+    task.wait({0.72 if ring else 0.1})
+    local b = g.Button
+    return string.format('QTE %d %d', b.AbsolutePosition.X + b.AbsoluteSize.X / 2, b.AbsolutePosition.Y + b.AbsoluteSize.Y / 2)
+  end
+  task.wait()
+end
+return 'none'""", "Client"))
+    if not at:
+        print("   no quick-time button", flush=True)
+        return
+    if key:
+        hit = [{"action": "keyPress", "key_code": "E"}, {"action": "wait", "wait_time_ms": 60}]
+        studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": hit * (1 if ring else 13)})
+        return
+    hit = [{"action": "mouseButtonClick", "mouse_button": "left"}, {"action": "wait", "wait_time_ms": 60}]
+    studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": round(int(at[1]) + OFF[0]), "y": round(int(at[2]) + OFF[1])}] + hit * (1 if ring else 13)})
 
 
 def click(holder, name):
@@ -266,14 +322,17 @@ def main():
         # off the launch pad, into the open plaza (ui_shots does the same)
         studio.run("local p = game:GetService('Players'):GetPlayers()[1] p.Character:PivotTo(CFrame.new(60, 6, -60)) return 1", "Server")
         time.sleep(2)
-        if any(c in REAL for c in want):
+        if any(c in REAL or c[-2:] in ("_t", "_e", "_x") for c in want):
             aim()
-        for case in want:
+        for name in want:
+            case = re.sub("_[tex]$", "", name)
             q = json.dumps(CASES.get(case))
             filming = FILM and not case.endswith("_d")
             # a repeat within seconds plays the brief form, except for a real trigger, which follows the game's own rule
-            studio.run(LP + f"p:SetAttribute('QACineFresh', {'nil' if case in REAL else 'true'}) return 1", "Client")
+            studio.run(LP + f"p:SetAttribute('QACineFresh', {'nil' if case in REAL else 'true'}) p:SetAttribute('QAQteLast', nil) return 1", "Client")
+            around = set(last(AROUND)[7:].split("|"))
             if case in REAL:
+                print("  ", last(RECORD, "Server"), flush=True)
                 if case.startswith("real_wings"):  # the server sells wings only at the shop
                     studio.run("local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) local p = game:GetService('Players'):GetPlayers()[1] local s = W.Hub.WingShop "
                                "s = if typeof(s) == 'CFrame' then s.Position else s p.Character:PivotTo(CFrame.new(s.X * 0.8, 6, s.Z + 9)) return 1", "Server")
@@ -293,7 +352,7 @@ def main():
                        + ("" if case in REAL else f"p:SetAttribute('QACine', {q!r}) ") + "return 1", "Client")
             for b in REAL.get(case, (0, []))[1]:
                 click(*b)
-            began, skipped = False, False
+            began, skipped, pressed = False, False, False
             while time.time() - t0 < 75:
                 s = studio.run(LP + "return '<' .. tostring(p:GetAttribute('CineState')) .. '>'", "Client")
                 on = "<>" not in s and "<nil>" not in s
@@ -301,7 +360,15 @@ def main():
                     began, t1 = True, time.time()
                 elif began and not on or not began and time.time() - t0 > 12:
                     break
-                if case.endswith("_k") and began and not skipped and time.time() - t1 > 3:
+                if began and not pressed:
+                    pressed = True
+                    if case in REAL:
+                        print("   the film starts:", last(RECORD, "Server"), flush=True)
+                    if name != case:
+                        press("merge" in case or "colossal" in case, name.endswith("_e"))
+                        print("   pressed:", last(LP + "for i = 1, 60 do if p:GetAttribute('QAQteLast') then break end task.wait(0.1) end return tostring(p:GetAttribute('QAQteLast')) .. ', film ' .. tostring(p:GetAttribute('CineState'))"), flush=True)
+                        time.sleep(0.9)
+                if began and not skipped and (name.endswith("_x") or case.endswith("_k") and time.time() - t1 > 3):
                     skipped = True
                     x, y = studio.run(LP + "local v = workspace.CurrentCamera.ViewportSize return string.format('%d %d', v.X / 2, v.Y * 0.4)", "Client").split()[-2:]
                     studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": int(x), "y": int(y)},
@@ -316,25 +383,29 @@ def main():
                              "tostring(cam.CameraType), tostring(h and h.WalkSpeed), rv and #rv:GetChildren() or -1, tostring(sky and sky.Name), L.ClockTime, tostring(wings ~= nil), tostring(p.Character and p.Character:FindFirstChild('ConstellationWingsHeld') ~= nil), tostring(r and r.Position))",
                              "Client").strip().splitlines()[-1]
             raw = f"began={began} " + raw
+            now = set(last(AROUND)[7:].split("|"))
+            print("   quick-time:", last(LP + "return tostring(p:GetAttribute('QAQteLast'))"), "; left behind:", sorted(now - around) or "nothing", "; gone:", sorted(around - now) or "nothing", flush=True)
+            if case in REAL:
+                print("   after it:", last(RECORD, "Server"), flush=True)
             perf = studio.run(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))", "Client").strip().splitlines()[-1]
             if "trace" in args:
                 print(studio.run(LP + "p:SetAttribute('QATrace', 'end') task.wait(0.3) return p:GetAttribute('QATrace')", "Client"), flush=True)
             if case in REAL:
                 studio.run(LP + "p:SetAttribute('QAOpenScreen', '') return 1", "Client")
             secs = round(time.time() - t0, 1)
-            print(case, secs, "s;", raw, flush=True)
+            print(name, secs, "s;", raw, flush=True)
             if case.endswith("_d") or case in REAL:
                 print("  ", perf[:2600], flush=True)
-            report["cases"][case] = {"seconds": secs, "state": raw, "perf": perf}
+            report["cases"][name] = {"seconds": secs, "state": raw, "perf": perf}
             if filming:
                 r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
                 m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
                 if not m:
                     print("NO VIDEO", r[-300:])
                 else:
-                    clip = OUT / f"{TAG}_{DEV}_{case}.mp4"
+                    clip = OUT / f"{TAG}_{DEV}_{name}.mp4"
                     shutil.copyfile(m.group(1).replace("\\\\", "\\"), clip)
-                    sheet = OUT / f"{TAG}_{DEV}_{case}.jpg"
+                    sheet = OUT / f"{TAG}_{DEV}_{name}.jpg"
                     line = re.search(r"film=\[(.*?\].*?)\] fxpeak", raw)
                     sheets.append((clip, line and line.group(1), sheet))
             time.sleep(1.5)

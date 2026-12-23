@@ -610,9 +610,16 @@ playOne = function(item)
 			UI.TapSkips(true)
 		end
 	end)
-	-- watchdog
+	-- watchdog; while a film waits for the player's press (film.Hold, UI/QteUI) it does not count
 	local seconds = (def.Seconds and def.Seconds(item.data, full)) or 5
-	task.delay(seconds + 3, function()
+	task.spawn(function()
+		local left = seconds + 3
+		while run == st and left > 0 do
+			local dt = task.wait(0.2)
+			if not (st.film and st.film.Hold) then
+				left -= dt
+			end
+		end
 		if run == st and not st.stop then
 			warn("[Cinematics] watchdog ended " .. item.kind)
 			st.stop = "abort"

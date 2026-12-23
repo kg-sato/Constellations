@@ -8,7 +8,6 @@
 -- Whole on a session's first launch (6.6 s, a Perfect 8 s: the pass by the lens in slow motion), then 3.6 s.
 -- FlightClient plays it at the press (resolveTiming, timing and request unchanged). The server's answer waits for the crack
 -- (HoldsRun); the clock waits for the answer. The studs he is flown (Pace) cost the stamina they always cost.
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
@@ -39,7 +38,7 @@ local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 222, 150)
 -- the sky behind the clouds is section 8's painted one (Flight/EventSky, SaturnianIceRings), under a light that lets the ring, the
 -- clouds and him stand out of it; the bloom is held down, or white clouds in the hub's noon sun fill the picture with white
-local DEEP_SKY = { Bk = "70495371395318", Dn = "104904930538481", Ft = "127688514423167", Lf = "123299945993704", Rt = "124506856207032", Up = "131351526650326" }
+local DEEP_SKY = { Bk = "85738857831502", Dn = "75091868671987", Ft = "92025312488210", Lf = "93929845819438", Rt = "110904535288788", Up = "73070737047904" }
 local DEEP = { Ambient = Color3.fromRGB(66, 86, 142), OutdoorAmbient = Color3.fromRGB(80, 104, 170), Brightness = 1.5, ExposureCompensation = -0.2,
 	AtmosphereDensity = 0.36, AtmosphereColor = Color3.fromRGB(44, 92, 204), AtmosphereDecay = Color3.fromRGB(18, 46, 140), Haze = 0.8, Glare = 0, Bloom = 0.12 }
 
@@ -61,6 +60,9 @@ BodyPose.POSES.padCharge = pose({ RootDrop = V(0.24), Waist = V(-34), Neck = V(5
 BodyPose.POSES.skyShot = pose({ Waist = V(6), Neck = V(44), LArm = V(-20, 0, -9), RArm = V(-20, 0, 9), LElbow = V(5), RElbow = V(5), LLeg = V(-8, 0, -3), RLeg = V(-8, 0, 3), LKnee = V(-5), RKnee = V(-5) })
 BodyPose.POSES.cloudPunch = pose({ Waist = V(8, -16), Neck = V(46, 10), LArm = V(-46, 0, -24), RArm = V(174, 0, 8), LElbow = V(34), RElbow = V(5),
 	LLeg = V(-12, 0, -6), RLeg = V(36, 0, 8), LKnee = V(-10), RKnee = V(-74) })
+-- through it, his face to the lens: both arms thrown up and out, the legs kicked (one arm beside the head was a salute there)
+BodyPose.POSES.cloudCheer = pose({ Waist = V(12), Neck = V(20), LArm = V(164, 0, -54), RArm = V(164, 0, 54), LElbow = V(12), RElbow = V(12),
+	LLeg = V(-12, 0, -13), RLeg = V(34, 0, 13), LKnee = V(-18), RKnee = V(-72) })
 -- upright before the sun, thrown wide open: the lens behind him sees the whole spread of the wings
 BodyPose.POSES.sunRise = pose({ Root = V(45), Waist = V(12), Neck = V(24), LArm = V(150, 0, -38), RArm = V(150, 0, 38), LElbow = V(10), RElbow = V(10),
 	LLeg = V(-10, 0, -9), RLeg = V(24, 0, 9), LKnee = V(-14), RKnee = V(-46) })
@@ -304,7 +306,7 @@ function TakeoffFilm.Prepare()
 		for _, id in DEEP_SKY do
 			table.insert(ids, "rbxassetid://" .. id)
 		end
-		pcall(ContentProvider.PreloadAsync, ContentProvider, ids)
+		FXKit.load(ids)
 	end)
 end
 
@@ -598,7 +600,7 @@ function TakeoffFilm.Play(o)
 				end
 				FlightFilm.Lean("skyRise", 1)
 			else
-				FlightFilm.Lean("cloudPunch", 1 - smooth((x - 1.42) / 0.5))
+				FlightFilm.Lean("cloudCheer", 1 - smooth((x - 1.42) / 0.5))
 			end
 			if x > SKY - 0.12 and x < FRONT and not calm then
 				State.CineWings = "flare"

@@ -33,9 +33,17 @@
 --   film:Shot()              -- the running shot's number and how far through it is (0..1)
 --   film:Seconds()           -- how many real seconds the whole film takes
 --   film:Stop()              -- takes the lens blur and the colour off again
+--   film.Hold = 0.04         -- while set, scene seconds a real second: a QTE (UI/QteUI) waits for the player; nil goes on
+--   film.Real, film.Held     -- seconds on the film's own clock, and how many of them it was held: a watchdog counts Real - Held
+--   film.Speed, film.Rate    -- the clock's speed now (a slow beat's, the pace), and FilmSpeed's: bodies and effects that are
+--                               stepped by dt take dt * film.Speed * film.Rate
+-- FilmSpeed.Rate() (the player's "Fast Cutscenes" choice) runs every film's clock faster, but never a held one: the player's own
+-- time to press stays what it is. The cues' sounds keep their pitch and still land on their hits.
 -- Attribute FilmShot on the LocalPlayer = the running shot's number (the capture tools read it).
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+
+local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed")) :: any
 
 local Film = {}
 Film.__index = Film
@@ -134,7 +142,7 @@ function Film.new(o: any): any
 	end
 	table.sort(cues, function(a, b) return if a.c.At == b.c.At then a.i < b.i else a.c.At < b.c.At end)
 	local last = o.Shots[#o.Shots].At
-	return setmetatable({ o = o, T = 0, Real = 0, Speed = 1, Length = o.Length or last + 3, shots = o.Shots, cues = cues, nextCue = 1, nextSlow = 1, slowAt = nil :: number?,
+	return setmetatable({ o = o, T = 0, Real = 0, Held = 0, Speed = 1, Rate = 1, Length = o.Length or last + 3, shots = o.Shots, cues = cues, nextCue = 1, nextSlow = 1, slowAt = nil :: number?,
 		space = o.Space or CFrame.identity, seed = os.clock() % 97, view = nil :: CFrame?, viewT = 0, cutFrom = nil :: CFrame?, cutFov = 0, shot = 0, fovNow = 38, stopped = false }, Film)
 end
 
@@ -159,9 +167,12 @@ local function fire(self: any, c: any)
 	local o = self.o
 	if c.Sfx and o.Sfx then
 		local opts = c.Opts
-		if opts and not c.Real and (opts.Land or opts.For) then
+		if opts and (opts.Land or opts.For) then
+			local function real(secs: number?): number?
+				return secs and (if c.Real then secs else span(self, c.At, secs)) / self.Rate
+			end
 			opts = table.clone(opts)
-			opts.Land, opts.For = opts.Land and span(self, c.At, opts.Land), opts.For and span(self, c.At, opts.For)
+			opts.Land, opts.For = real(opts.Land), real(opts.For)
 		end
 		o.Sfx(c.Sfx, opts)
 	end
@@ -175,6 +186,9 @@ end
 
 -- the clock's speed now: 1, or a Slow beat's, eased in and out
 local function speed(self: any, dt: number): number
+	if self.Hold then
+		return self.Hold
+	end
 	local list = self.o.Slow
 	if not list or self.o.Calm then
 		return 1
@@ -202,7 +216,12 @@ function Film.Step(self: any, dt: number)
 	if self.stopped then
 		return
 	end
+	self.Rate = if self.Hold then 1 else FilmSpeed.Rate()
+	dt *= self.Rate
 	self.Real += dt
+	if self.Hold then
+		self.Held += dt
+	end
 	self.Speed = speed(self, dt) / pace(self, (self:Shot()))
 	self.T = math.min(self.T + dt * self.Speed, self.Length)
 	while self.nextCue <= #self.cues and self.cues[self.nextCue].c.At <= self.T do

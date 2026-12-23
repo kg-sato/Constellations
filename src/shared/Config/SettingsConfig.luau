@@ -22,6 +22,7 @@ SettingsConfig.List = {
 	{ Key = "AutoSkip", Section = "Cutscenes", Text = "Skip Pet Reveals", Hint = "Skip to your pets", Type = "Toggle", Default = false },
 	{ Key = "CameraShake", Section = "Cutscenes", Text = "Camera Shake", Hint = "Big moments shake", Type = "Toggle", Default = true },
 	{ Key = "ReducedMotion", Section = "Cutscenes", Text = "Reduced Motion", Hint = "No flashes or spins", Type = "Toggle", Default = false },
+	{ Key = "FastCutscenes", Section = "Cutscenes", Text = "Fast Cutscenes", Hint = "Films play twice as fast", Type = "Toggle", Default = false }, -- also the round button in a film's black bar (Cine/FilmSpeed)
 	{ Key = "SteerSpeed", Section = "Flying", Text = "Steering Speed", Hint = "Sky movement speed", Type = "Slider", Default = 1, Min = 0.5, Max = 1, Step = 0.1 },
 	{ Key = "InvertY", Section = "Flying", Text = "Invert Up and Down", Hint = "Up flies down", Type = "Toggle", Default = false },
 	{ Key = "HudMode", Section = "Screen", Text = "Hide Buttons When Idle", Hint = "Fade until you move", Type = "Toggle", Default = "Standard" }, -- saved as "Standard" / "Dynamic" since Day 1

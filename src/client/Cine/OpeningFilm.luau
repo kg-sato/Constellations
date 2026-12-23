@@ -30,6 +30,7 @@ local EventSky = require(Flight:WaitForChild("EventSky"))
 local SkyMotion = require(Flight:WaitForChild("SkyMotion"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
 local HubAmbience = require(Flight:WaitForChild("HubAmbience"))
+local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
 
 local OpeningFilm = {}
 
@@ -53,10 +54,11 @@ local WHITE = Color3.new(1, 1, 1)
 local V = Vector3.new
 local MOON, MOUTH = V(-415, 1028, -2678), V(375, 1741.5, -4454.5) -- the middle of the great moon; the volcano's mouth
 local D = math.rad(1)
-BodyPose.POSES.lookUpSky = { Root = V(4 * D, 0, 0), Waist = V(10 * D, 0, 0), Neck = V(34 * D, 0, 0), LArm = V(-14 * D, 0, -20 * D), RArm = V(-14 * D, 0, 20 * D), LElbow = V(14 * D, 0, 0), RElbow = V(14 * D, 0, 0), LLeg = V(0, 0, -5 * D), RLeg = V(0, 0, 5 * D) }
 -- arms wide to the stars, hanging almost upright
 BodyPose.POSES.starAwe = { Waist = V(12 * D, 0, 0), Neck = V(26 * D, 0, 0), LArm = V(22 * D, 0, -84 * D), RArm = V(22 * D, 0, 84 * D), LElbow = V(14 * D, 0, 0), RElbow = V(14 * D, 0, 0),
 	LLeg = V(-8 * D, 0, -7 * D), RLeg = V(16 * D, 0, 7 * D), LKnee = V(-12 * D, 0, 0), RKnee = V(-40 * D, 0, 0) }
+
+BodyPose.POSES.openEnd = {} -- his last seconds before the lens, mixed anew every frame
 
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
@@ -91,10 +93,10 @@ end
 
 ------------------------------------------------------------------------------------------------ behind the loading screen
 
--- the places stream in and their skies load while the loading screen still covers the hub
+-- the places stream in and their skies load while the loading screen, or the wall of clouds it ends in, still covers the hub
 local function covered()
 	local gui = Players.LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen")
-	return gui ~= nil and gui:FindFirstChild("Root") ~= nil and not FlightFilm.Now()
+	return (gui ~= nil and gui:FindFirstChild("Root") ~= nil or CloudCover.Covered()) and not FlightFilm.Now()
 end
 local prepared = false
 function OpeningFilm.Prepare()
@@ -402,10 +404,10 @@ function OpeningFilm.Play(o)
 	act(0.02, function() light(0, 0) end)
 	sfx(0.02, "CueEpic", { FadeIn = 0.8 })
 	if not calm then
-		-- the hub: he looks up, his wings open, he coils and leaps
+		-- the hub: he pulls his fists in, his wings open, he coils and leaps
 		sfx(0.4, "WhooshLow")
 		sfx(0.9, "RiserShort", { Land = LEAP - 0.9, Volume = 0.6 })
-		act(0.15, function() him.Act("lookUpSky", 0.6) end)
+		act(0.15, function() him.Act("fistPull") end)
 		act(1.3, function() him.Wings("open") end)
 		sfx(1.3, "WingUnfurl", { Volume = 0.7 })
 		act(1.42, function() him.Act("padCharge", 0.36) end)
@@ -539,6 +541,7 @@ function OpeningFilm.Play(o)
 		end)
 		sfx(look - 0.25, "Hush", { For = 0.6, To = 0.1 })
 		sfx(look, "ChoirHit")
+		act(look + 0.05, function() him.Mark("stars", head) end)
 		act(look + FACE - 0.1, function() State.CineWings = "launch" end)
 		sfx(look + FACE, "WingFlapBig")
 		sfx(look + FACE + 0.4, "WhooshBy")
@@ -644,7 +647,14 @@ function OpeningFilm.Play(o)
 				State.CineWings = "hover"
 			end
 			awe.Neck = V((20 + 5 * math.sin(t * 1.6)) * D, math.sin((t - look) * 1.5) * 24 * D * (1 - smooth((t - look - 0.4) / 0.6)), 0)
-			FlightFilm.Lean("horizonAwe", 1 - smooth((t - look - FACE - 0.2) / 0.5))
+			if t < look then
+				FlightFilm.Lean("horizonAwe", 1)
+			else -- whirled through seven skies: he holds his head and sways (his arms stood out still for two seconds, and one read as a salute)
+				local mix = BodyPose.POSES.openEnd
+				BodyPose.React("handsOnHead", t - look, awe, mix, calm)
+				mix.Root = V(34 * D, 0, if calm then 0 else 8 * D * math.sin(5 * (t - look)))
+				FlightFilm.Lean("openEnd", 1 - smooth((t - look - FACE - 0.2) / 0.5))
+			end
 		end
 	end
 	local function clear()
@@ -812,7 +822,7 @@ function OpeningFilm.Tour(o)
 					local short = math.min(1, 3.4 * want / math.max(0.1, pvc.RevealWalkTo(p.model, to))) -- short legs get a shorter way: the lens keeps behind it
 					pvc.MoveRevealPet(p.model, CFrame.lookAt(to:Lerp(from, short), to))
 				end
-				task.delay(runTo(p, to, want, P(0, floor, -30)), function()
+				task.delay(runTo(p, to, want, P(0, floor, -30)) / FlightFilm.Now().Rate, function() -- its way is stepped by the film's clock
 					if p.model.Parent then
 						pvc.SetRevealPose(p.model, "hop", 0.8)
 					end

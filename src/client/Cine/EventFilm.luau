@@ -37,13 +37,16 @@ local RGB = Color3.fromRGB
 -- Cue = the music. The far lens looks up the valley between the sections' walls, and everything in it stands in one line: Mm, Up =
 -- how many degrees over the light's middle he hangs (the rainbow road reaches up to 6 under it), Mid = the same for the middle of the
 -- picture. Rim = his light comes from the lens, that strong until the hit: before a black disc he would be lost without it.
--- Dusk = the land's light until the hit, New = after it, until he is home
+-- Dusk = the land's light until the hit, New = after it, until he is home. Act = what he does as the sky begins to change (one of
+-- BodyPose's reactions): at the glare his hands fly to his head, he backs away from the thunder, gasps in the dark. The lens
+-- is close before him: only a reaction that leaves his face free. Eyes = how many degrees his head goes back meanwhile (16):
+-- with his hands at his head it stays level, or the sleeves lie over his eyes
 local LOOK = {
-	Solar = { Glow = RGB(255, 190, 96), Day = RGB(255, 238, 208), Beats = { 0.8, 1.7, 2.7 }, Cue = "CueEpic", Mm = 46, Up = -4.2, Mid = 0.6,
+	Solar = { Act = "handsOnHead", Eyes = -10, Glow = RGB(255, 190, 96), Day = RGB(255, 238, 208), Beats = { 0.8, 1.7, 2.7 }, Cue = "CueEpic", Mm = 46, Up = -4.2, Mid = 0.6,
 		Dusk = { Brightness = 1.5, OutdoorAmbient = RGB(146, 108, 96), Ambient = RGB(108, 82, 80) }, New = { Brightness = 2.3, OutdoorAmbient = RGB(178, 134, 104), Ambient = RGB(128, 94, 76) } },
-	Storm = { Glow = RGB(160, 226, 255), Day = RGB(222, 234, 255), Beats = { 0.95, 1.9 }, Cue = "CueEpic", Mm = 42, Up = 1.4, Mid = 1,
+	Storm = { Act = "backAway", Glow = RGB(160, 226, 255), Day = RGB(222, 234, 255), Beats = { 0.95, 1.9 }, Cue = "CueEpic", Mm = 42, Up = 1.4, Mid = 1,
 		Dusk = { Brightness = 1, OutdoorAmbient = RGB(98, 98, 146), Ambient = RGB(74, 74, 114) }, New = { Brightness = 0.9, OutdoorAmbient = RGB(94, 96, 170), Ambient = RGB(70, 70, 132) } },
-	Eclipse = { Glow = RGB(255, 140, 236), Day = RGB(255, 244, 222), Beats = {}, Cue = "CueWonder", Mm = 44, Up = -4.4, Mid = 0.2, Rim = 0.45,
+	Eclipse = { Act = "mouthCovered", Glow = RGB(255, 140, 236), Day = RGB(255, 244, 222), Beats = {}, Cue = "CueWonder", Mm = 44, Up = -4.4, Mid = 0.2, Rim = 0.45,
 		Dusk = { Brightness = 0.9, OutdoorAmbient = RGB(92, 86, 134), Ambient = RGB(70, 64, 104) }, New = { Brightness = 1.2, OutdoorAmbient = RGB(142, 98, 176), Ambient = RGB(100, 66, 128) } },
 }
 
@@ -56,7 +59,6 @@ local function pose(p)
 	return p
 end
 local POSES = BodyPose.POSES
-POSES.eventLook = pose({ Waist = V(8, 0, 0), Neck = V(30, 0, 0), LArm = V(-10, 0, -16), RArm = V(-10, 0, 16), LElbow = V(16, 0, 0), RElbow = V(16, 0, 0), LKnee = V(-4, 0, 0), RKnee = V(-4, 0, 0) })
 POSES.eventCrouch = pose({ RootDrop = V(0.26, 0, 0), Waist = V(-34, 0, 0), Neck = V(52, 0, 0), LArm = V(-64, 0, -30), RArm = V(-64, 0, 30), LElbow = V(16, 0, 0), RElbow = V(16, 0, 0),
 	LLeg = V(62, 0, -7), RLeg = V(62, 0, 7), LKnee = V(-104, 0, 0), RKnee = V(-104, 0, 0) })
 POSES.eventShot = pose({ Waist = V(6, 0, 0), Neck = V(40, 0, 0), LArm = V(-22, 0, -10), RArm = V(168, 0, 8), LElbow = V(6, 0, 0), RElbow = V(5, 0, 0), LLeg = V(-10, 0, -4), RLeg = V(30, 0, 5), LKnee = V(-6, 0, 0), RKnee = V(-58, 0, 0) })
@@ -329,7 +331,7 @@ function EventFilm.Play(o)
 		end
 	end
 
-	local mix = {}
+	local mix, up = {}, {}
 	film = FlightFilm.Play({
 		Name = "SkyEvent",
 		Mode = "Default",
@@ -366,7 +368,11 @@ function EventFilm.Play(o)
 			end
 			go("stand", 1)
 			if t < JUMP then
-				go("eventLook", smooth((t - 0.15) / 0.5))
+				if t > 0.15 then -- his eyes go up to it
+					up.RootMove = BodyPose.React(look.Act, t - 0.15, BodyPose.Get("stand", rig), mix)
+					up.Neck = V(math.rad(look.Eyes or 16) * smooth((t - 0.15) / 0.3), 0, 0)
+					BodyPose.Apply(rig, mix, 1, up)
+				end
 				go("eventCrouch", smooth((t - JUMP + 0.45) / 0.36))
 			elseif t < K + FOLD then
 				BodyPose.Apply(rig, BodyPose.Mix(BodyPose.Get("eventCrouch", rig), BodyPose.Get("eventShot", rig), out((t - JUMP) / 0.12), mix), 1)
