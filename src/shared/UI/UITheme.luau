@@ -704,9 +704,7 @@ end
 -- UI LOCK: an icon button has ONE look, o.Tile: the solid square of the HUD, which UITheme.hudTile paints (it was dark glass
 -- until 2026-12-23; pressFx keeps the see-through it finds, so never set one here). The caller puts the icon on it and moves
 -- the label onto its bottom edge. The Day 7 bare-icon switch (Flags.IconPlates, o.Bare, o.Plain) is gone:
--- do not bring it back. Flags stays, frozen, only because UI/Currency.luau still reads Flags.IconPlates (false = the
--- locked bare icon + number stack; it assigns it to Visible, so it must stay a boolean until those reads are deleted).
-UITheme.Flags = table.freeze({ IconPlates = false })
+-- do not bring it back.
 
 function UITheme.candyButton(parent, o)
 	o = o or {}

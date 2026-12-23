@@ -7,9 +7,10 @@ title letters' (wing_tree.sculpt).
     python tools/art/tree_nodes.py [nodes] [bough] [parts] [sky]        (default: all)
 
 Writes to assets/ui (drawn by src/client/UI/SkyTreeScreen.luau, whose PARTS and ROW hold the same cells and rows):
-    tree_nodes   the tiles (one a colour, gold, locked), the tokens (in colour, locked) and the tail of a price's bubble
+    tree_nodes   the tiles (one a colour, gold, locked), the tokens (in colour, locked, and the edge of one that can be bought) and the
+                 tail of a price's bubble
     tree_bough   a strip of blocks a colour, the locked one and gold, cut by the game into short pieces along a curve
-    tree_parts   the gold heart and the soft light
+    tree_parts   the heart (tools/art/tree_icons.py, in Blender: half a minute) and the soft light
     tree_sky     the sky behind the tree: a glow behind the heart, shafts of light, and the films' block clouds (ui_cloud_a, _b and
                  _bank of tools/art/ui_block_clouds.py) standing round it
 then python tools/ui_upload.py tree_nodes tree_bough tree_parts tree_sky"""
@@ -20,7 +21,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-from wing_tree import INK, K, SHEET, U, UI, heart, lit, over, ramp, save, sculpt, shrink, smooth, stage
+import tree_icons
+from wing_tree import INK, K, SHEET, U, UI, lit, over, ramp, save, sculpt, shrink, smooth, stage
 
 PX = U * K
 CLOUDS = UI  # where the block clouds lie
@@ -35,13 +37,14 @@ TONE = {
     "locked": ([(178, 204, 245), (200, 221, 252), (232, 243, 255), (255, 255, 255)], (116, 148, 214)),  # ice
 }
 FROST = ([(140, 174, 238), (164, 196, 248), (196, 219, 254), (228, 240, 255)], (96, 134, 206))  # a locked bough: a shade under the levels on it
-CELL = 160  # a token's cell
+CELL, EDGE = 160, 180  # a token's cell; that of its edge
 CELLS = {  # left, top, width, height (px)
     "tile_green": (0, 0, 280, 280), "tile_teal": (284, 0, 280, 280), "tile_blue": (568, 0, 280, 280),
     "tile_violet": (0, 284, 280, 280), "tile_pink": (284, 284, 280, 280), "tile_gold": (568, 284, 280, 280),
     "tile_locked": (0, 568, 280, 280), "tail": (284, 568, 96, 96), "tail_ink": (384, 568, 96, 96), "lean": (484, 568, 96, 96), "lean_ink": (584, 568, 96, 96),
     "bill": (852, 0, CELL, CELL), "up": (852, 164, CELL, CELL), "clover": (852, 328, CELL, CELL), "paw": (852, 492, CELL, CELL),
     "bill_locked": (0, 852, CELL, CELL), "up_locked": (164, 852, CELL, CELL), "clover_locked": (328, 852, CELL, CELL), "paw_locked": (492, 852, CELL, CELL),
+    "bill_edge": (284, 668, EDGE, EDGE), "up_edge": (472, 668, EDGE, EDGE), "clover_edge": (660, 668, EDGE, EDGE), "paw_edge": (844, 656, EDGE, EDGE),
 }
 
 
@@ -118,6 +121,14 @@ def solid(masks, tone, bevel, drop, line, gloss=1.0, relief=1.0, soft=.5, crease
     return shrink(rgb, a)
 
 
+def edge(masks, drop, line):
+    """the clean edge round a token that can be bought: white, for the game gives it the upgrade's colour, in a thin dark line. Owner,
+    2026-12-23, on the yellow light such a level stood in: "I still dont like the ... golden outlines for the skill tree icons\""""
+    far = ndimage.distance_transform_edt(sculpt(np.pad(np.any(masks, 0), (EDGE - CELL) * K // 2), PX, .15, drop, line)["ink"] < .5) / PX
+    white = np.clip((.10 - far) * PX + .5, 0, 1)[..., None]
+    return shrink(np.array(INK) / 255 * (1 - white) + white, np.clip((.125 - far) * PX + .5, 0, 1))
+
+
 def shapes():
     """a token's blocks from the back to the front and its colour. Every one has room for its level's number in the middle"""
     w = CELL / U
@@ -139,7 +150,7 @@ def tile(tone):
     mask = bars(w, (0, y, 2.16, 2.06, .46, 0))
     c = solid(mask, tone, .16, .22 if not locked else .16, .085 if not locked else .07, gloss=.35, relief=.55 if not locked else .3, soft=.5 if not locked else .35)
     sd = (ndimage.distance_transform_edt(mask) / PX).reshape(280, K, 280, K).mean((1, 3))
-    line = np.clip(1 - np.abs(sd - .17) / .035, 0, 1) * (.65 if not locked else .4)
+    line = np.clip(1 - np.abs(sd - .17) / .035, 0, 1) * (0 if tone == "gold" else .4 if locked else .65)  # (no pale gold frame, owner 2026-12-23)
     c[..., :3] = c[..., :3] + (1 - c[..., :3]) * line[..., None]
     if not locked:  # a light behind the picture, so green notes stand out on a green tile and a gold star on gold
         ys, xs = (np.mgrid[0:280, 0:280] + .5) / U - 1.4
@@ -174,6 +185,7 @@ def nodes():
     for name, (blocks, tone) in shapes().items():
         put(name, solid(blocks, tone, .15, .13, .075))
         put(name + "_locked", solid(blocks, "locked", .15, .10, .06, gloss=.4, relief=.45, soft=.35))
+        put(name + "_edge", edge(blocks, .13, .075))
     for name, c in zip(("tail", "tail_ink", "lean", "lean_ink"), tail() + tail(.36)):
         put(name, c)
     save("tree_nodes", sheet)
@@ -236,9 +248,22 @@ def bough():
     save("tree_bough", out)
 
 
+def heart():
+    """the tree's middle, 3.96 units wide in its cell of 4.4, its dark edge and soft shadow as thick as the levels'"""
+    tree_icons.run(["tree_heart"])
+    pic = Image.fromarray((np.clip(tree_icons.art("tree_heart", .018), 0, 1) * 255 + .5).astype("uint8"), "RGBA")
+    pic = pic.resize((396, round(396 * pic.height / pic.width)), Image.LANCZOS)
+    out = Image.new("RGBA", (440, 440), tuple(INK) + (0,))
+    out.paste(pic, (22, 244 - pic.height // 2))
+    out = np.asarray(out, np.float32) / 255
+    a = out[..., 3:]
+    dark = ndimage.gaussian_filter(np.roll(a, 7, 0), (5, 5, 0)) * .5 * (1 - a) * np.clip((440 - np.arange(440)) / 6, 0, 1)[:, None, None]
+    return np.concatenate([(out[..., :3] * a + np.array(INK) / 255 * dark) / np.maximum(a + dark, 1e-4), a + dark], -1)
+
+
 def parts():
     sheet = np.zeros((444, 640, 4), np.float32)
-    sheet[:440, :440] = heart()[:440, :440]
+    sheet[:440, :440] = heart()
     _, _, x, y = stage(1.92, 1.92)
     sheet[:192, 444:636] = shrink(np.ones(x.shape + (3,)), np.clip(1 - np.hypot(x, y) / .96, 0, 1) ** 2.2)
     save("tree_parts", sheet)

@@ -31,6 +31,8 @@ local C = UITheme.Colors
 function WingShopScreen.Build(body, _args, api)
 	local d = api.Dims
 	local bag = Kit.bag()
+	local money = require(script.Parent:WaitForChild("SkyTreeScreen")).MoneyPill(d, bag) -- (owner, 2026-12-23: "Its also hard to see the cash you have on the UI itself")
+	bag.add(RunService.RenderStepped:Connect(money.Fit))
 	local nWings = #WingsConfig.List
 	-- cards across the window; the fraction is the next card peeking in. Day 20 canvas (owner: "Mobile UI is way too
 	-- cramped"): a phone (body under 380 px tall) shows 2.1 wide cards with bigger lines, not 3.2 slivers
@@ -232,6 +234,7 @@ function WingShopScreen.Build(body, _args, api)
 		local owned = math.max(1, Kit.Num("WingTier", 1))
 		local equipped = Kit.Num("EquippedWingTier", owned)
 		local dust = Kit.Num("Stardust", 0)
+		money.Set(dust)
 		for tier, c in cards do
 			local def = WingsConfig.List[tier]
 			c.Action = nil
