@@ -117,22 +117,25 @@ local LAYERS: { [string]: { lag: number, amp: number } } = {
 }
 local BURST = 420 -- deg/s kick on a pickup
 
-type Style = { kind: string, hz: number, half: number, sink: number, bob: number, sfx: string, pitch: number }
+type Style = { kind: string, hz: number, half: number, sink: number, bob: number, sfx: string, pitch: number, fold: number?, rise: number? }
 -- per wing tier: beats a second, half the beat's travel and how far the whole beat sits below the model's raised rest pose
--- (degrees; without the sink the tips clap together over the head), the body's travel in studs, sound and its pitch
+-- (degrees; without the sink the tips clap together over the head), the body's travel in studs, sound and its pitch;
+-- fold: how far the arms may sweep back (degrees; 50 without it, further back the tips of the two sides cross) where a wheel
+-- turns on the spine or the planets' rings are wide; rise: how high a pose may lift them where the two sides would meet over
+-- the head
 local STYLE: { Style } = {
 	{ kind = "feather", hz = 1.90, half = 30, sink = 24, bob = 0.28, sfx = "WingFlap", pitch = 1.25 }, -- Paper Wings
 	{ kind = "feather", hz = 1.80, half = 31, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.12 }, -- Rainbow Wings
 	{ kind = "feather", hz = 1.70, half = 32, sink = 24, bob = 0.30, sfx = "WingFlap", pitch = 1.00 }, -- Thunderbolt Wings
 	{ kind = "jet", hz = 1.40, half = 14, sink = 18, bob = 0.15, sfx = "WingJet", pitch = 1.00 }, -- Aero Jets
-	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingCrystal", pitch = 1.00 }, -- Lunar Shards
+	{ kind = "crystal", hz = 1.00, half = 20, sink = 18, bob = 0.22, sfx = "WingCrystal", pitch = 1.00, rise = 16 }, -- Lunar Shards
 	{ kind = "feather", hz = 1.25, half = 35, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.86 }, -- Galaxy Wings
 	{ kind = "crystal", hz = 0.95, half = 22, sink = 18, bob = 0.30, sfx = "WingCrystal", pitch = 0.80 }, -- Magma Core Wings (Day 16)
-	{ kind = "crystal", hz = 1.05, half = 24, sink = 20, bob = 0.26, sfx = "WingCrystal", pitch = 1.15 }, -- Saturn Ring Wings
-	{ kind = "jet", hz = 1.30, half = 16, sink = 18, bob = 0.18, sfx = "WingJet", pitch = 0.90 }, -- Cyber Mothership Wings
-	{ kind = "crystal", hz = 0.95, half = 24, sink = 20, bob = 0.30, sfx = "WingCrystal", pitch = 0.70 }, -- Event Horizon Wings (Day 17)
+	{ kind = "crystal", hz = 1.05, half = 24, sink = 20, bob = 0.26, sfx = "WingCrystal", pitch = 1.15, fold = 18 }, -- Saturn Ring Wings
+	{ kind = "jet", hz = 1.30, half = 16, sink = 18, bob = 0.18, sfx = "WingJet", pitch = 0.90, fold = 26 }, -- Cyber Mothership Wings
+	{ kind = "crystal", hz = 0.95, half = 24, sink = 20, bob = 0.30, sfx = "WingCrystal", pitch = 0.70, fold = 26, rise = 12 }, -- Event Horizon Wings (Day 17)
 	{ kind = "feather", hz = 1.20, half = 36, sink = 26, bob = 0.40, sfx = "WingFlapBig", pitch = 0.80 }, -- Olympian Wings
-	{ kind = "crystal", hz = 1.00, half = 24, sink = 20, bob = 0.28, sfx = "WingCrystal", pitch = 1.20 }, -- Astral Glass Wings
+	{ kind = "crystal", hz = 1.00, half = 24, sink = 20, bob = 0.28, sfx = "WingCrystal", pitch = 1.20, fold = 26 }, -- Astral Glass Wings
 }
 local DOWN = 0.38 -- the downstroke's share of one beat
 -- the line of flight in the wing's frame: the body leans 55 degrees forward (FlightClient PITCH)
@@ -364,7 +367,7 @@ local function target(mode: string, t: number, since: number, side: number, bank
 		-- inner wings fold back unevenly (left and right differ), the outer tips flutter in the buffet
 		return 6 + 5 * wave(t, 0.22), 32 + 8 * side, 14 * wave(t + 0.05, 0.17) + 6 * wave(t, 0.11), 10
 	elseif mode == "ride" then
-		return -6 + 3 * wave(t, 1.6), 58, 6 + 2 * wave(t - 0.2, 1.6), 22
+		return -6 + 3 * wave(t, 1.6), 50, 6 + 2 * wave(t - 0.2, 1.6), 22
 	elseif mode == "hover" then
 		return 4 + 8 * wave(t, 1.1), 0, 4 * wave(t - 0.15, 1.1), 2
 	elseif mode == "train" then -- Day 14, Flap Training: each flap is a hard downstroke, then open for the next
@@ -663,8 +666,13 @@ local function step(rawDt: number)
 					local L = LAYERS[j.layer]
 					local fi, si, fo, so = target(mode, t0 - L.lag, since - L.lag, j.side, bank, st.kind, B.climb)
 					local gf, gs = if j.seg == "Outer" then fo else fi, if j.seg == "Outer" then so else si
+					if st.rise and j.seg == "Inner" and mode ~= "freefall" then
+						gf = math.min(gf, st.rise)
+					end
 					gf *= L.amp
-					gs *= L.amp
+					if j.seg == "Outer" then -- the arms sweep back alike, else the lower wing cuts through the upper one
+						gs *= L.amp
+					end
 					if still then
 						j.f, j.vf, j.s, j.vs = 0, 0, 0, 0
 					else
@@ -680,7 +688,7 @@ local function step(rawDt: number)
 						fB, sB, twist = beatOf(st, B, L.lag, j.seg == "Outer", now)
 						fB *= L.amp
 					end
-					local f, s = math.rad(j.f + (if j.seg == "Inner" then B.ruffle else 0)), math.rad(j.s + sB)
+					local f, s = math.rad(j.f + (if j.seg == "Inner" then math.min(B.ruffle, st.rise or 90) else 0)), math.rad(if j.seg == "Inner" then math.min(j.s + sB, st.fold or 50) else j.s + sB)
 					local cf = CFrame.Angles(0, -j.side * s, 0) * CFrame.Angles(0, 0, j.side * f)
 					if fB ~= 0 or twist ~= 0 then
 						cf = CFrame.fromAxisAngle(STROKE, j.side * math.rad(fB)) * cf * CFrame.Angles(math.rad(twist), 0, 0)

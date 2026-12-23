@@ -10,6 +10,7 @@ MeshPart per JSON part at Root * CFrame.new(bbox_center_torso) (the GLB import c
 Attributes per part: Kind (segment / glow / extra), Pivot (Vector3, Root space joint), JointParent (glow -> its segment,
 Outer -> its Inner), Layer (Top / Mid / Bottom), Seg (Inner / Outer), Side (-1 left, +1 right); what turns (a fan, a ring)
 has Spin (rad/s) and SpinAxis (Vector3, Root space, through Pivot) and sits on the segment in its JointParent;
+"Mount" is the one extra that stands still: the plate on the back that carries the four shoulders, welded to the Root;
 thrusters get a "Thrust" ParticleEmitter on an attachment at the nozzle aimed along exhaust_dir_torso, in the thruster
 glow's colour (T4 cyan, T9 green); T2 / T3 / T6-T9 outer glows get an "Aura" sparkle emitter (T7 rising embers, T8 frost
 and gold glitter, T9 quick green / violet sparks). Segments and

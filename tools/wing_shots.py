@@ -1,7 +1,8 @@
-"""Play captures of the wing tiers on the player: every tier from behind and from the front, a film that goes round him while
-he changes through all of them in the hub, and one of a flight in which he does the same. Starts and stops Play itself.
-    python tools/studio_lock.py <name> -- python tools/wing_shots.py <out folder> [pc,phone] [views: still,hub,fly,shop] [tiers] [sync filters]
-Prints the session's script errors, and for each tier what it draws (parts, triangles are in the generator's report)."""
+"""Play captures of the wing tiers on the player: every tier from behind and from the front, the poses held one by one
+(gliding, flaring, hovering, tucked), its shoulders and a wrist from near, a film that goes round him while he changes
+through all of them in the hub, and one of a flight in which he does the same. Starts and stops Play itself.
+    python tools/studio_lock.py <name> -- python tools/wing_shots.py <out folder> [pc,phone] [views: still,pose,close,hub,shop,fly; fly last, he is still in the air after it] [tiers] [sync filters]
+Prints the session's script errors, and for each tier what it draws (parts, frame rate; triangles are in the generator's report)."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep, text_shots as ts  # noqa: E402  (text_shots reads the same argv: folder first)
@@ -9,9 +10,9 @@ import studio, ui_sweep, text_shots as ts  # noqa: E402  (text_shots reads the s
 a = sys.argv[1:]
 OUT = pathlib.Path(a[0])
 WANT = (a[1] if len(a) > 1 else "pc").split(",")
-VIEWS = (a[2] if len(a) > 2 else "still,hub,fly,shop").split(",")
+VIEWS = (a[2] if len(a) > 2 else "still,pose,close,hub,shop,fly").split(",")
 TIERS = [int(v) for v in (a[3] if len(a) > 3 and a[3] else "1,2,3,4,5,6,7,8,9,10,11,12").split(",")]
-SAVE = {"WingPower": 900000, "WingTier": 12, "EquippedWingTier": 12, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True,
+SAVE = {"WingPower": 900000, "WingTier": 12, "EquippedWingTier": 12, "Stardust": 100, "TotalFlights": 12, "TutorialDone": True,
         "IntroDone": True, "FtueStep": 6, "BestZone": 6}
 SS = "game:GetService('ServerStorage')"
 HERE = "game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, -26)) return 1"
@@ -35,21 +36,64 @@ def sheet(clip, every):
                     "-frames:v", "1", "-q:v", "3", str(clip.with_suffix(".jpg"))])
 
 
+def wear(t):
+    studio.run(f"{SS}:SetAttribute('TestWing', '{t}:900000') return 1", "Server")
+    time.sleep(1.6)
+
+
+def cam(name, eye, look):  # he stands at (0, 6, -26) and looks to -Z (toward the pad)
+    ts.os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
+    studio.call("screen_capture", {"capture_id": name, "camera_position": eye, "look_at_position": look, "datamodel_type": "Client"})
+
+
+# where a joint of the right upper wing is, and how far it has turned from its rest
+JOINT = """for _, m in p.Character:GetDescendants() do if m:IsA('Motor6D') and m.Name == 'Seg' and m.Part1 and m.Part1.Name == '%s' then
+  local c, _, a = (m.Part0.CFrame * m.C0).Position, m.Transform:ToAxisAngle() return string.format('%%f %%f %%f %%f', c.X, c.Y, c.Z, math.deg(a)) end end"""
+
+
+def joint(name):
+    return [float(v) for v in studio.run(ts.LP + JOINT % name, "Client").strip().splitlines()[-1].strip('"').split()]
+
+
+def pose(dev):
+    # a tool's own require() gets a second copy of ClientState, so a script of the game holds the mode for WingMotion
+    studio.run(ts.LP + """local s = Instance.new('LocalScript') s.Name = 'WingPose'
+s.Source = "local S = require(script.Parent:WaitForChild('ClientState')) game:GetService('RunService').PreSimulation:Connect(function() S.CineWings = script:GetAttribute('Mode') end)"
+s.Parent = p.PlayerScripts return 1""", "Client")
+    for t in TIERS:
+        wear(t)
+        turned = []
+        for m in ("fly", "flare", "hover", "ride"):
+            studio.run(ts.LP + f"p.PlayerScripts.WingPose:SetAttribute('Mode', '{m}') return 1", "Client")
+            time.sleep(0.9)
+            cam(f"{dev}_t{t:02d}_{m}", [2.5, 9.5, -13], [0, 7, -26])
+            turned.append("%s %.0f" % (m, joint("TopInnerR")[3]))
+        print(dev, t, "shoulder turned by", ", ".join(turned), "degrees", flush=True)
+        studio.run(ts.LP + "p.PlayerScripts.WingPose:SetAttribute('Mode', nil) return 1", "Client")
+
+
+def close(dev):
+    for t in TIERS:
+        wear(t)
+        cam(f"{dev}_t{t:02d}_shoulder", [1.4, 8.2, -20.8], [0, 6.2, -25.6])
+        x, y, z, _ = joint("TopOuterR")
+        cam(f"{dev}_t{t:02d}_wrist", [x - 1.5, y + 1.5, z + 6], [x, y, z])
+
+
 def still(dev):
     for t in TIERS:
-        studio.run(f"{SS}:SetAttribute('TestWing', '{t}:900000') return 1", "Server")
-        time.sleep(1.6)
+        wear(t)
         r = studio.run(ts.LP + """local w for _, m in p.Character:GetChildren() do if m:IsA('Model') and m:GetAttribute('Rig') == 'InnerOuter' then w = m end end
 if not w then return 'no wings' end
 local n, spin = 0, 0
 for _, d in w:GetDescendants() do if d:IsA('BasePart') then n += 1 if d:GetAttribute('SpinAxis') then spin += 1 end end end
 local cf, s = w:GetBoundingBox()
-return string.format('%s: %d parts, %d turn, %.1f x %.1f x %.1f', w.Name, n, spin, s.X, s.Y, s.Z)""", "Client").strip().splitlines()[-1]
+local f, t0 = 0, os.clock()
+while os.clock() - t0 < 3 do game:GetService('RunService').RenderStepped:Wait() f += 1 end
+return string.format('%s: %d parts, %d turn, %.1f x %.1f x %.1f, %.0f frames a second', w.Name, n, spin, s.X, s.Y, s.Z, f / (os.clock() - t0))""", "Client").strip().splitlines()[-1]
         print(dev, t, r, flush=True)
         ts.shot(f"{dev}_t{t:02d}_back")
-        ts.os.environ["STUDIO_SHOT"] = str(OUT / f"{dev}_t{t:02d}_front.png")
-        # he looks to -Z in the hub (toward the pad), so the front is taken from there
-        studio.call("screen_capture", {"capture_id": f"{dev}_t{t:02d}_front", "camera_position": [6, 7, -44], "look_at_position": [0, 6.4, -26], "datamodel_type": "Client"})
+        cam(f"{dev}_t{t:02d}_front", [6, 7, -44], [0, 6.4, -26])
 
 
 def hub(dev):
@@ -76,10 +120,8 @@ def shop(dev):  # the three on show at the Wing Shop are the next three tiers, a
                       "local a, b = cf * Vector3.new(0, 9, -19), cf * Vector3.new(0, 6, 5) return string.format('%f %f %f %f %f %f', a.X, a.Y, a.Z, b.X, b.Y, b.Z)", "Client")
     spot = [float(v) for v in spot.strip().splitlines()[-1].strip('"').split()]
     for t in (1, 4, 7, 12):
-        studio.run(f"{SS}:SetAttribute('TestWing', '{t}:900000') return 1", "Server")
-        time.sleep(1.2)
-        ts.os.environ["STUDIO_SHOT"] = str(OUT / f"{dev}_shop_after{t:02d}.png")
-        studio.call("screen_capture", {"capture_id": f"{dev}_shop{t}", "camera_position": spot[:3], "look_at_position": spot[3:], "datamodel_type": "Client"})
+        wear(t)
+        cam(f"{dev}_shop_after{t:02d}", spot[:3], spot[3:])
 
 
 def main():
@@ -100,7 +142,7 @@ def main():
             time.sleep(2)
             for v in VIEWS:
                 try:
-                    {"still": still, "hub": hub, "fly": fly, "shop": shop}[v](dev)
+                    {"still": still, "pose": pose, "close": close, "hub": hub, "fly": fly, "shop": shop}[v](dev)
                 except Exception as e:  # one view that breaks does not cost the others their turn
                     print(dev, v, "FAILED", repr(e)[:300], flush=True)
         lines = studio.call("get_console_output", {}).splitlines()
