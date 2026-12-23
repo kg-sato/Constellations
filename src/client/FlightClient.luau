@@ -674,9 +674,7 @@ local function enterAim()
 		horizon.Prepare((tonumber(attr("BestZone")) or 0) + 1)
 	end
 	-- Day 4: no flight yet (BestZone is 0 until the first landing) = the short first-launch scene
-	-- Day 17: the intro flight comes first now, so the tutorial's own launch step (FtueStep <= 3) gets the short scene too
-	uiCall("SetFirstRun", ((tonumber(attr("BestZone")) or 0) <= 0 and (tonumber(attr("PetCount")) or 0) <= 0)
-		or (State.Profile.TutorialDone ~= true and (tonumber(attr("FtueStep")) or 0) <= 3))
+	uiCall("SetFirstRun", (tonumber(attr("BestZone")) or 0) <= 0 and (tonumber(attr("PetCount")) or 0) <= 0)
 	uiCall("SetPhase", "Aim")
 	uiCall("SetPower", power)
 	updateDestination()

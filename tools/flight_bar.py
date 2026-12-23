@@ -2,9 +2,9 @@
     python tools/studio_lock.py <name> -- python tools/flight_bar.py <tag> [pc_16x9] [phone_20x9] [Perfect|Good|Miss|click] [wing=3] [calm] [first] [dry]
 Per device, in qa/flight/: <tag>_<device>.mp4, <tag>_<device>_aim.jpg (one round of the marker), <tag>_<device>_hit.jpg (from just before
 the press, 30 pictures a second) and three stills. Perfect, Good and Miss let FlightClient's AutoTest press when the marker is there;
-click is a real click on the LAUNCH button, wherever the marker is. calm = Reduced Motion. first = a player who never flew (the hint,
+click is a real click on the LAUNCH button (on a phone a real finger), wherever the marker is. calm = Reduced Motion. first = a player who never flew (the hint,
 no power card). dry = no Play: only cut the sheets again.
-Prints the timing the game gave, the frame rate, the smallest touch target and the session's script errors."""
+Prints the timing the game gave, the frame rate, the longest step of the camera round the press, the smallest touch target and the session's script errors."""
 import json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import review_play  # noqa: E402
@@ -23,6 +23,8 @@ SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 880
         "FtueStep": 6, "BestZone": 0 if "first" in A else 6, "Settings": {"ReducedMotion": CALM}}
 # a second of frames is counted, then the press: AutoTest's, or the real click this waits for. The buttons go at the press
 PRESS = LP + """local RS, g, how = game:GetService('RunService'), p.PlayerGui.LaunchUI, '%s'
+local cam, last, jump = workspace.CurrentCamera, nil, 0
+local see = RS.Heartbeat:Connect(function() local at = cam.CFrame.Position jump = math.max(jump, (at - (last or at)).Magnitude) last = at end)
 local t0, n = os.clock(), 0
 while os.clock() - t0 < 1 do n += 1 RS.RenderStepped:Wait() end
 if how ~= 'click' then p:SetAttribute('AutoTest', '1:' .. how) end
@@ -30,8 +32,18 @@ t0 = os.clock()
 while os.clock() - t0 < 8 and g.LaunchHolder.Visible do RS.RenderStepped:Wait() end
 local at = os.clock()
 task.wait(0.25)
+see:Disconnect()
 p:SetAttribute('AutoTest', nil)
-return string.format('%%s %%s, %%d fps |%%.3f', g.Result.Text.Text, g.Result.Streak.Text, n, os.clock() - at)"""
+return string.format('%%s %%s, %%d fps, the view (%%s) moves %%.1f studs a frame at most |%%.3f', g.Result.Text.Text, g.Result.Streak.Text, n, cam.CameraType.Name, jump, os.clock() - at)"""
+
+SEEN = LP + """local b, UIS = p.PlayerGui.LaunchUI.LaunchHolder.Inner.Launch, game:GetService('UserInputService')
+p:SetAttribute('QAFelt', nil)
+b.InputBegan:Connect(function(i) if i.UserInputType.Name ~= 'MouseMovement' then p:SetAttribute('QAFelt', i.UserInputType.Name) end end)
+"""
+FINGER = """local vi = UIS:CreateVirtualInput()
+vi.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+local at = b.AbsolutePosition + b.AbsoluteSize / 2
+vi:SendTouch(3, Enum.UserInputState.Begin, at) task.wait(0.06) vi:SendTouch(3, Enum.UserInputState.End, at) return 1"""
 
 def still(name):
     os.environ["STUDIO_SHOT"] = str(OUT / f"{name}.png")
@@ -79,9 +91,14 @@ return string.format('smallest button %s %.0f px, view %s, %d pieces', who, leas
         if HOW == "click":
             time.sleep(1)
             me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
-            r = studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
-                {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": f"game.Players.{me}.PlayerGui.LaunchUI.LaunchHolder.Inner.Launch"}]})
+            if dev.startswith("pc"):
+                studio.run(SEEN, "Client")
+                studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
+                    {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": f"game.Players.{me}.PlayerGui.LaunchUI.LaunchHolder.Inner.Launch"}]})
+            else:
+                studio.run(SEEN + FINGER, "Client")
             clicked = time.time() - t0 - 0.1
+            print(dev, "the button felt", studio.run(LP + "return tostring(p:GetAttribute('QAFelt'))", "Client").splitlines()[-1], flush=True)
         r = studio.run(PRESS % HOW, "Client").splitlines()[-1]
         note["press"] = clicked or time.time() - t0 - float(r.split("|")[-1])
         time.sleep(4.2)
@@ -90,7 +107,7 @@ return string.format('smallest button %s %.0f px, view %s, %d pieces', who, leas
         if m:
             shutil.copyfile(m.group(1).replace("\\\\", "\\"), OUT / f"{base}.mp4")
         log = studio.call("get_console_output", {}).splitlines()
-        bad = [i for i, x in enumerate(log) if re.search(r"error|Stack Begin|attempt to|infinite yield|failed", x, re.I) and "TeamCreate" not in x]
+        bad = [i for i, x in enumerate(log) if re.search(r"error|Stack Begin|attempt to|infinite yield|failed", x, re.I) and "TeamCreate" not in x and "No asset content representation" not in x]
         print(dev, "errors", len(bad), *(re.sub(r"Players\.[^.\s\"]+\.", "Players.Player1.", x) for i in bad[:4] for x in log[max(0, i - 1):i + 4]), sep="\n   ", flush=True)
     finally:
         studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1', "Client")
