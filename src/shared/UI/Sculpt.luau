@@ -14,6 +14,7 @@
 -- A hidden window's labels wait until it is first shown; warm-up lays them out a little every frame before that.
 local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 
 local F = require(script.Parent:WaitForChild("SculptFont") :: ModuleScript) :: any
 local ids = require(script.Parent:WaitForChild("UIAssetIds") :: ModuleScript) :: any
@@ -22,10 +23,13 @@ local Sculpt = {}
 
 local INK = Color3.fromRGB(16, 26, 92)
 local WHITE = Color3.new(1, 1, 1)
-local EM_MIN = 11 -- px of an em on the screen
+local EM_MIN = 10 -- px of an em on the screen
 local LONG = 44 -- letters
 local LINE = 1.16 -- ems a line takes in its box
-local SIDE = 0.08 -- ems the outline reaches past the words left and right
+local SIDE = F.Outline -- ems the outline reaches past the words left and right
+-- 2026-12-22 (owner: the text "looks a little cheaper"): the letters are cut fatter than the font's, so they stand that much
+-- further apart; at the font's own distances their fronts touched and a word ran together
+local FAT = F.Fat
 local BUDGET = 0.005 -- seconds of a frame the letters may use; the rest of a window's words follow on the next frames
 local WARM = 0.0012 -- the same for the warm-up of hidden windows
 local GLINT = { Every = 4.2, Speed = 26, Width = 2.4 } -- seconds between glints, letters a second, letters it covers
@@ -83,6 +87,10 @@ end
 
 local ENTITY = { ["&lt;"] = "<", ["&gt;"] = ">", ["&amp;"] = "&", ["&quot;"] = '"', ["&apos;"] = "'" }
 
+-- signs without a letter of their own on the sheets, and the letter that looks the same (one such sign, and the whole line
+-- fell back to the engine's plain letters)
+local ALIKE = { ["\194\160"] = " ", ["\226\128\153"] = "'", ["\194\183"] = "•", ["|"] = "I" }
+
 -- the label's letters one by one with their colours; nil when the sheets cannot draw them
 local function read(l: TextLabel): { Run }?
 	local text = l.Text
@@ -126,11 +134,7 @@ local function read(l: TextLabel): { Run }?
 				end
 				ch, len = c, #c
 			end
-			if ch == "\194\160" then -- no-break space
-				ch = " "
-			elseif ch == "\226\128\153" then -- a typographic apostrophe
-				ch = "'"
-			end
+			ch = ALIKE[ch] or ch
 			if ch ~= " " and ch ~= "\n" and not F.G[ch] then
 				return nil
 			end
@@ -158,7 +162,7 @@ local function lines(runs: { Run }, wide: number): { { number } }?
 			from, w, cut, i = i + 1, 0, nil, i + 1
 			continue
 		end
-		local adv = if ch == " " then F.Space else F.G[ch][5]
+		local adv = if ch == " " then F.Space else F.G[ch][5] + 2 * FAT
 		if ch == " " then
 			cut, cutW = i, w
 		elseif w + adv > wide and i > from then
@@ -178,6 +182,28 @@ local function lines(runs: { Run }, wide: number): { { number } }?
 	end
 	table.insert(out, { from, n, w })
 	return out
+end
+
+local function widestOf(rows: { { number } }): number
+	local w = 0
+	for _, r in rows do
+		w = math.max(w, r[3])
+	end
+	return w
+end
+
+-- For plates and rows that are sized before their words: how wide `text` comes out in a one-line box `h` high (in h's
+-- unit), and the TextSize that fills a box w x h with it
+function Sculpt.wide(text: string, h: number): number
+	local runs = read({ Text = text, RichText = false } :: any)
+	if not runs then
+		return TextService:GetTextSize(text, 100, Enum.Font.FredokaOne, Vector2.new(1e5, 1e5)).X / 100 * h
+	end
+	return (widestOf(lines(runs, math.huge) :: { { number } }) + 2 * SIDE) * h / LINE
+end
+
+function Sculpt.size(text: string, w: number, h: number): number
+	return math.min(1, w / Sculpt.wide(text, h)) * h * F.Line / LINE
 end
 
 -- The engine fits scaled text again whenever its box changes: half a millisecond a label, in every frame of a window that
@@ -281,13 +307,6 @@ local function layout(st: State)
 	-- the biggest letters that fit the box, as TextScaled does it: one line if two would not be bigger
 	local W, H = box.X, box.Y
 	local em, set = 0, nil :: { { number } }?
-	local function widestOf(rows: { { number } }): number
-		local w = 0
-		for _, r in rows do
-			w = math.max(w, r[3])
-		end
-		return w
-	end
 	if #runs > 0 then
 		local one = lines(runs, math.huge) :: { { number } }
 		local widest = widestOf(one)
@@ -347,7 +366,7 @@ local function layout(st: State)
 			end
 			local g = F.G[r.ch]
 			local w = g[3] / F.Em * em
-			local pos, size = UDim2.fromScale((x + g[4] * em + w / 2) / W, y), UDim2.fromScale(w / W, hy)
+			local pos, size = UDim2.fromScale((x + (g[4] + FAT) * em + w / 2) / W, y), UDim2.fromScale(w / W, hy)
 			local at, sz = Vector2.new(g[1], g[2]), Vector2.new(g[3], F.CellPx)
 			local paint = if r.paint ~= nil then r.paint else own
 			local tinted = typeof(paint) == "Color3"
@@ -379,7 +398,7 @@ local function layout(st: State)
 					c.ImageTransparency = 1 - GLOW * (1 - l.TextTransparency)
 				end
 			end
-			x += g[5] * em
+			x += (g[5] + 2 * FAT) * em
 		end
 	end
 	for k = i + 1, st.used do

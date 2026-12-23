@@ -3,7 +3,7 @@
 -- station, pen space and plot; this fills them at 2 Hz (only signs within RANGE of the camera, only when a value changes).
 -- Owner, 2026-12-21: floating text only, and only what the player needs. A pet = its name in its rarity colour, "GIANT x2.5
 -- - GOLDEN x2" and "$N/s"; a plot = its owner's face, name and "$N/s"; a free plot, an empty and a locked space show
--- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / FLAP", DailyChest = timer or "READY!", Index =
+-- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / FEATHER", DailyChest = timer or "READY!", Index =
 -- found count. ProximityPromptService.PromptTriggered opens the matching screen. Pet income is read from the pedestal Part
 -- attribute IncomePerSec (live, ~1/s), never from the PlotSlots snapshot.
 -- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): each of the player's
@@ -222,7 +222,7 @@ local function tintTitle(sign, info)
 	end
 end
 
--- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ FLAP" in white, one line.
+-- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ FEATHER" in white, one line.
 -- Day 19: TFA-19's "+137M XP / rep": the sign is twice as big (Plots), the outline is the POWER counter's deep blue
 -- and the text may grow to 110 px up close (the baked cap was 60)
 local function trainSign(sign, text)
@@ -387,7 +387,7 @@ local function updateSign(sign, info, now)
 			sign.Enabled = on
 		end
 		if on then
-			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / FLAP', num(Kit.trainRate() * ShopConfig.Training.FlapPay)))
+			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / FEATHER', num(Kit.trainRate() * ShopConfig.Training.FlapPay)))
 		end
 	elseif kind == "DailyChest" then
 		local last = tonumber(profile.LastDailyClaimUnix) or 0

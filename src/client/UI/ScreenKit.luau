@@ -13,7 +13,6 @@
 -- PetVisualController every picture falls back to a rarity-coloured tile with a glyph.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -22,6 +21,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Sculpt = require(Shared.UI:WaitForChild("Sculpt"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
+local CloudCover = require(script.Parent:WaitForChild("CloudCover"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
@@ -136,7 +136,7 @@ function Kit.trainUpgrade()
 	return n, name, rate, "$" .. UITheme.fmtShort(stardust) .. " / $" .. UITheme.fmtShort(cost), "Slate", true
 end
 
--- Day 9: teleport to a hub station ("WingShop", or Day 15 "Train" = the own training ring) behind a short white flash, then run after() once the
+-- Day 9: teleport to a hub station ("WingShop", or Day 15 "Train" = the own training ring) behind the block clouds, then run after() once the
 -- character stands there. The server checks and moves; a refusal shows its usual toast.
 local going = false
 function Kit.goTo(station, after)
@@ -152,15 +152,6 @@ function Kit.goTo(station, after)
 		return
 	end
 	going = true
-	local calm = st.Settings.ReducedMotion == true
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "TeleportFlash"
-	gui.ScreenInsets = Enum.ScreenInsets.None
-	gui.DisplayOrder = 90
-	gui.ResetOnSpawn = false
-	local veil = UITheme.frame(gui, { Name = "Veil", Color = if calm then UITheme.Colors.Black else UITheme.Colors.White, Transparency = 1 })
-	gui.Parent = lp:FindFirstChildOfClass("PlayerGui")
-	TweenService:Create(veil, TweenInfo.new(0.12), { BackgroundTransparency = if calm then 0.6 else 0 }):Play()
 	local reply = nil
 	local conn = st.Signals.HubActionResult:Connect(function(action, ok)
 		if action == "TeleportTo" then
@@ -168,7 +159,7 @@ function Kit.goTo(station, after)
 		end
 	end)
 	task.spawn(function()
-		task.wait(0.12)
+		CloudCover.Close(0.35)
 		Kit.HubAction("TeleportTo", { Station = station })
 		local t0 = os.clock()
 		while os.clock() - t0 < 1.5 and reply ~= false and not (reply and Kit.near(pos)) do
@@ -184,13 +175,11 @@ function Kit.goTo(station, after)
 				workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - dir.Unit * 13 + Vector3.new(0, 6, 0), root.Position + Vector3.new(0, 2, 0))
 			end
 		end
-		TweenService:Create(veil, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+		task.spawn(CloudCover.Open, 0.6)
 		going = false
 		if there and after then
 			after()
 		end
-		task.wait(0.3)
-		gui:Destroy()
 	end)
 end
 
@@ -483,20 +472,9 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 			local l = b:FindFirstChild("Label")
 			local c = l and l:FindFirstChildOfClass("UITextSizeConstraint")
 			if c and l.AbsoluteSize.X > 1 and l.AbsoluteSize.Y > 1 then
-				local w, h = l.AbsoluteSize.X, l.AbsoluteSize.Y
 				local base = c:GetAttribute("BaseMax") or c.MaxTextSize -- the label's own cap, kept across re-runs
 				c:SetAttribute("BaseMax", base)
-				local lo, hi = c.MinTextSize, base
-				while lo < hi do
-					local mid = (lo + hi + 1) // 2
-					local fit = TextService:GetTextSize(l.Text, mid, l.Font, Vector2.new(w, 1e4))
-					if fit.X <= w and fit.Y <= h then
-						lo = mid
-					else
-						hi = mid - 1
-					end
-				end
-				size = math.min(size, lo)
+				size = math.min(size, base, math.floor(Sculpt.size(l.Text, l.AbsoluteSize.X, l.AbsoluteSize.Y)))
 				table.insert(labels, c)
 			end
 		end

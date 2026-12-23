@@ -233,6 +233,10 @@ function UITheme.case(text)
 	end
 	return table.concat(out)
 end
+-- for a plate that is sized before its words: how wide `text` stands in a one-line label `h` high (in h's unit)
+function UITheme.wide(text, h)
+	return Sculpt.wide(UITheme.case(text), h)
+end
 -- TSR-05's glow behind a window's title: one soft blob in the title's own colour (measured: 0.45 in the middle, 0.23 at the
 -- word's end, gone 0.55 of the letters' height further). UIShadow blurs a box, so the box hugs the words.
 function UITheme.titleGlow(label, color)
@@ -284,6 +288,31 @@ local function linePx(share, minPx)
 	return math.max(minPx, share * (if cam then cam.ViewportSize.Y else 720))
 end
 
+-- 2026-12-23: fit runs again when the screen changes size, not only when the element does. An element hears of its new
+-- size before the camera knows the new screen, and a top bar button is as big on every screen: buttons side by side came
+-- out with edges of 2 and 3.5 px
+local screen, onView = Instance.new("BindableEvent"), nil
+local function keepFitted(gui, fit)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local c = screen.Event:Connect(fit)
+	gui.Destroying:Connect(function()
+		c:Disconnect()
+	end)
+	fit()
+end
+local function onCamera()
+	if onView then
+		onView:Disconnect()
+	end
+	local cam = workspace.CurrentCamera
+	onView = if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		screen:Fire()
+	end) else nil
+	screen:Fire()
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(onCamera)
+onCamera()
+
 function UITheme.edge(gui, share, minPx, color)
 	local s = UITheme.stroke(gui, 0.01, color, Enum.ApplyStrokeMode.Border)
 	local function fit()
@@ -292,8 +321,7 @@ function UITheme.edge(gui, share, minPx, color)
 			s.Thickness = math.min(linePx(share, minPx) / m, 1)
 		end
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
+	keepFitted(gui, fit)
 	return s
 end
 
@@ -315,8 +343,7 @@ function UITheme.rim(gui, alpha)
 			s.Thickness = px / (math.min(a.X, a.Y) - 2 * px)
 		end
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
+	keepFitted(gui, fit)
 	return r
 end
 
@@ -359,8 +386,7 @@ function UITheme.outline(gui, o)
 			light.Thickness = math.min(math.max(1, px * (if bevel then 1 else 0.5)) / m, 1)
 		end
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
+	keepFitted(gui, fit)
 	return dark, light
 end
 
@@ -675,9 +701,9 @@ end
 -- Candy button. o: Name, Text, Kind ("Lime" | "Gold" | "Sky" | "Red" | "Slate" | any UITheme.Gradients key), Size,
 -- Position, ZIndex, LayoutOrder, Stroke, Corner, Tile, OnActivated (fn), TSR (true: the Day 24 TSR button above, a
 -- Kind from UITheme.TSRButton). Returns the TextButton (child "Label").
--- UI LOCK: an icon button has ONE look, o.Tile: the dark glass square of the HUD (TFA-01 / TFA-19, measured on a
--- 143 px button: a 4 px near-black edge, 85 % dark fill, a 3 px light ring 6 px inside it). The caller puts the icon on
--- it and moves the label onto its bottom edge. The Day 7 bare-icon switch (Flags.IconPlates, o.Bare, o.Plain) is gone:
+-- UI LOCK: an icon button has ONE look, o.Tile: the solid square of the HUD, which UITheme.hudTile paints (it was dark glass
+-- until 2026-12-23; pressFx keeps the see-through it finds, so never set one here). The caller puts the icon on it and moves
+-- the label onto its bottom edge. The Day 7 bare-icon switch (Flags.IconPlates, o.Bare, o.Plain) is gone:
 -- do not bring it back. Flags stays, frozen, only because UI/Currency.luau still reads Flags.IconPlates (false = the
 -- locked bare icon + number stack; it assigns it to Visible, so it must stay a boolean until those reads are deleted).
 UITheme.Flags = table.freeze({ IconPlates = false })
@@ -708,21 +734,16 @@ function UITheme.candyButton(parent, o)
 	UITheme.corner(b, corner)
 	if tile then
 		b.BackgroundColor3 = UITheme.Colors.Navy
-		b.BackgroundTransparency = 0.15
-		-- Day 21: the dark band outside + light line inside (UITheme.outline) replaces the black stroke and the inset ring;
-		-- the Rim frame stays (code that tints it still finds it) but its line is off
-		UITheme.outline(b, { LightAlpha = 0.5 })
-		local ring = UITheme.frame(b, { Name = "Rim", Transparency = 1, Size = UDim2.fromScale(0.86, 0.86), ZIndex = b.ZIndex })
-		UITheme.corner(ring, math.max(corner - 0.07, 0) / 0.86)
-		UITheme.stroke(ring, 0.025, UITheme.Colors.White, Enum.ApplyStrokeMode.Border).Transparency = 1
+		UITheme.outline(b, { LightAlpha = 0.5 }) -- Day 21: the dark band outside + light line inside
 	elseif tsr then
 		-- Day 24: TSR's edge is the face's deep hue, about 4 px at 1080p, with no light line or gloss inside it
 		UITheme.outline(b, { LightAlpha = 0, Share = 0.0042 })
 		b:SetAttribute("TSR", true)
 	else
 		-- Day 21 (owner: "black borders ... without the white middle just does not look clean"): a dark band outside and a
-		-- light line inside the face (UITheme.outline), was a 0.05 black stroke
-		UITheme.outline(b, { LightAlpha = 0.55 })
+		-- light line inside the face (UITheme.outline), was a 0.05 black stroke. 2026-12-22: the band is the look's violet, as
+		-- round every other piece of the HUD
+		UITheme.outline(b, { Dark = UITheme.Look.Edge, LightAlpha = 0.55 })
 		UITheme.gloss(b, 0.22)
 	end
 	UITheme.label(b, { Name = "Label", Text = o.Text or "", Size = UDim2.fromScale(0.86, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = b.ZIndex + 2, Stroke = o.TextStroke or 0.1 })
@@ -747,13 +768,21 @@ end
 -- navy edge with a faint light line inside it; the picture fills it and the name sits over its foot. The column at the
 -- left, the top bar row and the flight dash button all call this, so they stay one family. (o.Tile alone keeps the
 -- Day 21 dark glass for the callers that have not moved.)
+-- 2026-12-23 (owner: "I found the cause, its the background of the Icons in the HUD thats bad"): the square let 15 % of
+-- the lawn through, which turned its violet to mud. It is solid now, and a button with a picture gives its own colour:
+-- pair = { top, bottom }, a Shop card's face with a Shop card's light line, on the navy edge the words have.
 UITheme.HUD_TILE = { hex("#55607F"), hex("#363E58") }
-function UITheme.hudTile(b)
-	local g = UITheme.gradient(b, UITheme.HUD_TILE, 90)
-	if UITheme.Look.Depth then
+function UITheme.hudTile(b, pair)
+	b.BackgroundTransparency = 0
+	local g = UITheme.gradient(b, pair or UITheme.HUD_TILE, 90)
+	if not pair and UITheme.Look.Depth then
 		g.Color = UITheme.candySeq(UITheme.HUD_TILE)
 	end
-	UITheme.outline(b, { Dark = UITheme.Look.Edge, LightAlpha = 0.32 }) -- Day 23: the look's edge (was #12151F)
+	UITheme.outline(b, { Dark = if pair then UITheme.Colors.TextInk else UITheme.Look.Edge, LightAlpha = if pair then 0.8 else 0.32 }) -- Day 23: the look's edge (was #12151F)
+	local name = b:FindFirstChild("Label")
+	if name then
+		name:SetAttribute("SculptGlow", true) -- 2026-12-22: lit like the numbers beside it
+	end
 	return b
 end
 
@@ -971,7 +1000,7 @@ end
 
 -- 950 / 1.2K / 3.4M / 5B (one decimal, trailing .0 dropped)
 local SHORT = { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
-function UITheme.fmtShort(n)
+function UITheme.fmtShort(n, steady) -- steady: "89.0K" keeps its ".0", so a number does not twitch while it counts
 	n = tonumber(n) or 0
 	if n ~= n or n == math.huge or n == -math.huge then
 		return "0"
@@ -994,7 +1023,9 @@ function UITheme.fmtShort(n)
 		idx -= 1
 		s = string.format("%.1f", a / SHORT[idx][1])
 	end
-	s = (string.gsub(s, "%.0$", ""))
+	if not steady then
+		s = (string.gsub(s, "%.0$", ""))
+	end
 	return sign .. s .. SHORT[idx][2]
 end
 
@@ -1082,11 +1113,11 @@ function UITheme.watchLayout(gui, fn)
 	run()
 end
 
--- transparent container sized in layout units (RelativeYY) and pinned by its anchor. canvas = true makes it a
--- CanvasGroup so the whole cluster can fade with GroupTransparency (UITheme.fadeGroup).
+-- transparent container sized in layout units (RelativeYY) and pinned by its anchor. canvas = "fade": UITheme.fadeGroup can
+-- fade the whole cluster. canvas = true: it is a CanvasGroup all the time (soft on weaker phones, see fadeGroup).
 function UITheme.cluster(parent, name, anchor, reason, zIndex, canvas)
 	local f
-	if canvas then
+	if canvas == true then
 		f = Instance.new("CanvasGroup")
 		f.Name = name
 		f.AnchorPoint = anchor or CENTER
@@ -1106,8 +1137,37 @@ function UITheme.cluster(parent, name, anchor, reason, zIndex, canvas)
 	return f
 end
 
--- CanvasGroup fade. Hidden groups end with Visible = false (and stop taking input at once) so invisible buttons never
--- catch taps. alpha = resting GroupTransparency when shown (Dynamic HUD idle fade uses 0.75).
+-- 2026-12-22 (owner: the text / HUD "looks a little cheaper" than the game): Roblox draws a CanvasGroup's picture smaller on low
+-- graphics settings and when memory is short, so there the whole HUD went soft (on a good PC both look the same). So a HUD
+-- cluster is a plain frame, and its pieces are in such a group ("Fade") only while it fades, rests half faded or is faded out.
+local function fadeCanvas(g, on)
+	if g:IsA("CanvasGroup") then
+		return g
+	end
+	local c = g:FindFirstChild("Fade")
+	if not c then
+		if not on then
+			return nil
+		end
+		c = Instance.new("CanvasGroup")
+		c.Name, c.BackgroundTransparency, c.BorderSizePixel = "Fade", 1, 0
+		c.AnchorPoint, c.Position, c.Size = CENTER, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+		c.Parent = g
+	end
+	for _, d in (if on then g else c):GetChildren() do
+		if d ~= c and d:IsA("GuiObject") then
+			d.Parent = if on then c else g
+		end
+	end
+	if not on then
+		c:Destroy()
+		return nil
+	end
+	return c
+end
+
+-- Fades a cluster or a CanvasGroup. Hidden groups end with Visible = false (and stop taking input at once) so invisible buttons
+-- never catch taps. alpha = resting transparency when shown (Dynamic HUD idle fade uses 0.75).
 local fadeTok = setmetatable({}, { __mode = "k" })
 function UITheme.fadeGroup(g, show, time, alpha)
 	local tok = (fadeTok[g] or 0) + 1
@@ -1117,19 +1177,29 @@ function UITheme.fadeGroup(g, show, time, alpha)
 	if show then
 		g.Visible = true
 	end
+	if target == 0 and not g:IsA("CanvasGroup") and not g:FindFirstChild("Fade") then
+		return -- it stands there whole already
+	end
+	local c = fadeCanvas(g, true)
+	c.Interactable = show
 	if (UITheme.Motion and UITheme.Motion.reduced) or not time or time <= 0 then
-		g.GroupTransparency = target
+		c.GroupTransparency = target
 		g.Visible = show
+		if target == 0 then
+			fadeCanvas(g, false)
+		end
 		return
 	end
-	local tw = TweenService:Create(g, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = target })
-	if not show then
-		tw.Completed:Connect(function(state)
-			if fadeTok[g] == tok and state == Enum.PlaybackState.Completed then
+	local tw = TweenService:Create(c, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = target })
+	tw.Completed:Connect(function(state)
+		if fadeTok[g] == tok and state == Enum.PlaybackState.Completed then
+			if not show then
 				g.Visible = false
+			elseif target == 0 then
+				fadeCanvas(g, false)
 			end
-		end)
-	end
+		end
+	end)
 	tw:Play()
 end
 
@@ -1179,7 +1249,7 @@ function UITheme.countTo(label, from, to, seconds, o)
 	from, to = tonumber(from) or 0, tonumber(to) or 0
 	UITheme.animate(label, seconds or 0.6, function(t)
 		local e = 1 - (1 - t) ^ 3
-		label.Text = pre .. fmt(from + (to - from) * e) .. suf
+		label.Text = pre .. fmt(from + (to - from) * e, t < 1) .. suf
 	end)
 end
 
@@ -1343,7 +1413,13 @@ end
 UITheme.stripedHeader = UITheme.header
 UITheme.studPanel = UITheme.panel
 
--- rounded candy pill (not a button). o: Name, Size, Position, Kind | Color, Corner, Stroke, Gloss, Text, TextColor,
+-- 2026-12-22 (owner: the HUD "looks a little cheaper" than the game): the chips, tags, dots and gauges still had the bare
+-- black line that every button and card lost on Day 21; theirs is now the same edge, a little thinner on their small faces
+function UITheme.chipEdge(gui, dark)
+	return UITheme.outline(gui, { Dark = dark or UITheme.Look.Edge, LightAlpha = 0.55, Share = 0.0026, Min = 1 })
+end
+
+-- rounded candy pill (not a button). o: Name, Size, Position, Kind | Color, Corner, Gloss, Text, TextColor,
 -- LabelSize, ZIndex, Anchor, AnchorReason, Visible, LayoutOrder
 function UITheme.pill(parent, o)
 	o = o or {}
@@ -1352,7 +1428,7 @@ function UITheme.pill(parent, o)
 		UITheme.gradient(p, UITheme.Gradients[o.Kind or "Slate"] or UITheme.Gradients.Slate, 90)
 	end
 	UITheme.corner(p, o.Corner or 0.5)
-	UITheme.stroke(p, o.Stroke or 0.07, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.chipEdge(p)
 	if o.Gloss ~= false then
 		UITheme.gloss(p, o.Gloss or 0.18)
 	end
@@ -1369,7 +1445,7 @@ function UITheme.badge(parent, o)
 	UITheme.aspect(b, 1)
 	UITheme.gradient(b, { hex("#FF7566"), hex("#F01530") }, 90)
 	UITheme.corner(b, 0.5)
-	UITheme.stroke(b, 0.1, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.chipEdge(b)
 	-- 0.9 tall: on 20:9 phones the dot is ~16 px and a 0.72 box was under the 12 px text minimum, so "!" overflowed it
 	UITheme.label(b, { Name = "Mark", Text = o.Text or "!", Size = UDim2.fromScale(0.8, 0.9), ZIndex = b.ZIndex + 1, Stroke = 0.12 })
 	return b
@@ -1512,10 +1588,10 @@ function UITheme.closeX(parent, o)
 	return b
 end
 
--- "+N" that rises and fades, then destroys itself. o: Text, Color, Size, Position, ZIndex, Rise, Stroke
+-- "+N" that rises and fades, then destroys itself. o: Text, Color, Size, Position, XAlign, ZIndex, Rise, Stroke
 function UITheme.floatUp(parent, o)
 	o = o or {}
-	local l = UITheme.label(parent, { Name = "FloatUp", Text = o.Text or "", Color = o.Color, Size = o.Size or UDim2.fromScale(0.6, 0.3), Position = o.Position, ZIndex = o.ZIndex or 20, Stroke = o.Stroke or 0.1 })
+	local l = UITheme.label(parent, { Name = "FloatUp", Text = o.Text or "", Color = o.Color, Size = o.Size or UDim2.fromScale(0.6, 0.3), Position = o.Position, XAlign = o.XAlign, ZIndex = o.ZIndex or 20, Stroke = o.Stroke or 0.1, Glow = true })
 	if UITheme.Motion and UITheme.Motion.reduced then
 		task.delay(0.8, function()
 			l:Destroy()

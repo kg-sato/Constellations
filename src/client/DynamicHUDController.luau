@@ -52,15 +52,17 @@ local SHAKE_EVERY = 0.9
 local AREA_BUDGET = 12 -- % of the screen (master prompt 4.3)
 -- 2026-12-22 (owner: "make sure no backgrounds are stale solids"): the arrival pill is a window on the section's own
 -- painting (zone_sky_NN, as on its card), and it slides along with the flight. BAND: the height in each painting that
--- suits so slim a strip; SKY_W of its 1024 px show at once
+-- suits so slim a strip; at least SKY_W of its 1024 px show at once. Later that day ("it looks a little cheaper"): from one
+-- section to the next each painting has its own side (SKY_SIDE of the pill), and a long pill shows more of it; stretched
+-- over the whole pill they were blown up into loose blocks
 local BAND = { 158, 178, 175, 196, 178, 196, 150, 196, 118, 196, 128, 150 }
-local SKY_W = 760
+local SKY_W, SKY_SIDE = 760, 0.6
 local FLIGHT = { Flying = true } -- states that show the flight HUD (its gauges fade out at the stamina-0 stall)
 local MODE = { Aiming = "Launch", Timing = "Launch", Launching = "Launch", Flying = "Flight", Diving = "Flight", Revealing = "Flight" }
 
 -- stamina bar: wing span in studs per tier (assets/models/VoxelWings "span"); a table because the model's own extents
 -- change every frame while the wings beat
-local SPAN = { 12.15, 12.59, 13.13, 13.48, 14.38, 15.32, 15.6, 16.0, 16.4 } -- v6b wings, Day 16 tiers 7-9
+local SPAN = { 15.8, 16.3, 16.3, 16.3, 15.7, 16.3, 14.3, 15.6, 15.8, 16.0, 16.2, 16.4 }
 local STAMINA_W, STAMINA_H = 0.046, 0.205 -- layout units (x flight scale)
 local FOLLOW_RATE = 18 -- 1/s: how quickly the bar catches up with the character on screen
 local STAMINA_STEP = "ConstellationStaminaBar"
@@ -86,7 +88,7 @@ local posIdx, stIdx = -1, -1
 local stKind, stEmpty = nil, false -- Day 21: odSec went with the Overdrive chip
 local barX, barY = nil, nil -- smoothed screen place of the stamina bar (nil = snap on the next frame)
 local nextShake = 0
-local shownZone, arrivalToken, arrivalChars = 0, 0, 14
+local shownZone, arrivalToken, arrivalWords = 0, 0, ""
 local flightToken = 0
 
 local function hex(c)
@@ -104,7 +106,7 @@ local function slideSkies(s)
 	for _, k in el.Skies do
 		if k.Zone then
 			local q = if UITheme.Motion and UITheme.Motion.reduced then 0.5 else math.clamp((s - k.Zone.StartS) / (k.Zone.EndS - k.Zone.StartS), 0, 1.3)
-			k.Image.ImageRectOffset = Vector2.new(6 + q * 192, k.Y)
+			k.Image.ImageRectOffset = Vector2.new(6 + q * (1012 - k.W) / 1.3, k.Y)
 		end
 	end
 end
@@ -131,14 +133,18 @@ local function layoutArrival(mt)
 	local h = 0.056 * fk
 	-- touch: the currency numbers sit top-left in flight, so the pill keeps to the middle 44 %
 	local maxW = (if mt.Touch then 0.44 else 0.6) * mt.W / mt.H
-	local w = math.clamp(h * (0.42 * arrivalChars + 1.2), h * 4, maxW)
+	local w = math.clamp(UITheme.wide(arrivalWords, 0.66 * h) + 1.9 * h, h * 4, maxW)
 	local cw, ch = w + h * 1.6, h * 1.45
 	el.Arrival.Size = UDim2.fromScale(cw, ch)
 	el.Arrival.Position = UDim2.fromScale(0.5, 0.02)
 	UITheme.placeU(el.ArrivalHolder, cw, ch, cw / 2, h * 0.9, w, h)
-	for _, k in el.Skies do
-		k.Image.ImageRectSize = Vector2.new(SKY_W, SKY_W * h / w)
-		k.Y = if k.Zone then BAND[k.Zone.Id] - SKY_W * h / w / 2 else 0
+	local side = if el.Skies[2].Zone then SKY_SIDE else 1
+	for i, k in el.Skies do
+		k.W = math.clamp(110 * side * w / h, SKY_W, 1000)
+		local tall = k.W * h / (side * w)
+		k.Image.Size, k.Image.Position = UDim2.fromScale(side, 1), UDim2.fromScale(if i == 1 then 1 - side / 2 else side / 2, 0.5)
+		k.Image.ImageRectSize = Vector2.new(k.W, tall)
+		k.Y = if k.Zone then BAND[k.Zone.Id] - tall / 2 else 0
 	end
 	slideSkies(tonumber(State and State.Run and State.Run.S) or 0)
 	UITheme.placeU(el.NewHolder, cw, ch, cw / 2 + w / 2 - h * 0.1, h * 0.42, h * 1.5, h * 0.62)
@@ -151,14 +157,14 @@ local function setArrival(fromZone, toZone, unlocked)
 		return
 	end
 	local text = string.format('<font color="%s">%s</font>', nameHex(to), to.ShortName)
-	local chars = utf8.len(to.ShortName) or #to.ShortName
+	arrivalWords = to.ShortName
 	local from = fromZone and ZonesConfig.Get(fromZone)
 	if unlocked then -- first visit (Day 2 breakthrough banner)
 		text = "NEW SECTION UNLOCKED: " .. text
-		chars += 22
+		arrivalWords = "NEW SECTION UNLOCKED: " .. arrivalWords
 	elseif from then
 		text = string.format('<font color="%s">%s</font>  →  %s', nameHex(from), from.ShortName, text)
-		chars += (utf8.len(from.ShortName) or #from.ShortName) + 5
+		arrivalWords = from.ShortName .. "  →  " .. arrivalWords
 	end
 	el.ArrivalText.Text = text
 	setSky(el.Skies[1], to)
@@ -174,14 +180,13 @@ local function setArrival(fromZone, toZone, unlocked)
 		im.Image = skyOf(to.Id + 1)
 		task.spawn(pcall, ContentProvider.PreloadAsync, ContentProvider, { im })
 	end
-	arrivalChars = chars
 	if lastMt then
 		layoutArrival(lastMt)
 	end
 end
 
 local function buildArrival(parent)
-	local g = UITheme.cluster(parent, "Arrival", Vector2.new(0.5, 0), "pinned under the top edge", 5, true)
+	local g = UITheme.cluster(parent, "Arrival", Vector2.new(0.5, 0), "pinned under the top edge", 5, "fade")
 	-- the holder is resized with the text; the body inside keeps Size (1, 1) so pops never drift
 	local holder = UITheme.frame(g, { Name = "PillHolder", Transparency = 1, ZIndex = 5 })
 	-- Day 22 (owner: the section unlocked UI's "outline looks ugly"; north star: Tap Simulator REBORN's look): TSR's dark
@@ -204,16 +209,16 @@ local function buildArrival(parent)
 		im:SetAttribute("Decor", true)
 		UITheme.corner(im, 0.5)
 		im.Parent = body
-		el.Skies[i] = { Image = im, Y = 0 }
+		el.Skies[i] = { Image = im, Y = 0, W = SKY_W }
 	end
 	local cut = Instance.new("UIGradient") -- the two paintings run into each other in the middle
 	cut.Rotation = 12
-	cut.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.42, 0), NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1) })
+	cut.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.74, 0), NumberSequenceKeypoint.new(0.98, 1), NumberSequenceKeypoint.new(1, 1) })
 	cut.Parent = el.Skies[2].Image
 	local veil = WindowScene.Veil(body, C.White, 0.5, 0, { 0, 0.9, 0.14, 0.62, 0.3, 0.26, 0.7, 0.26, 0.86, 0.62, 1, 0.9 })
 	veil.ZIndex = 3
 	el.Shade = veil:FindFirstChildOfClass("UIGradient")
-	local label = UITheme.label(body, { Name = "Text", Text = "", Size = UDim2.fromScale(0.92, 0.66), ZIndex = 9, Stroke = 0.12 })
+	local label = UITheme.label(body, { Name = "Text", Text = "", Size = UDim2.fromScale(0.92, 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = 9, Glow = true })
 	label:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(0, 53, 70)
 	label.RichText = true
 	local tagHolder = UITheme.frame(g, { Name = "NewHolder", Transparency = 1, ZIndex = 10, Visible = false })
@@ -276,7 +281,7 @@ end
 
 ---------------------------------------------------------------------------------------------------------- altitude bar
 local function buildAltitude(parent)
-	local g = UITheme.cluster(parent, "Altitude", Vector2.new(1, 0.5), "pinned to the right safe edge", 4, true)
+	local g = UITheme.cluster(parent, "Altitude", Vector2.new(1, 0.5), "pinned to the right safe edge", 4, "fade")
 	local track = UITheme.frame(g, { Name = "Track", Color = C.White, ZIndex = 4 })
 	-- zone accents bottom -> top; a rotation-90 UIGradient runs top (time 0) -> bottom (time 1)
 	local list = ZonesConfig.List
@@ -291,18 +296,22 @@ local function buildAltitude(parent)
 	grad.Color = ColorSequence.new(kps)
 	grad.Parent = track
 	UITheme.corner(track, 0.5)
-	UITheme.stroke(track, 0.16, nil, Enum.ApplyStrokeMode.Border)
-	local cover = UITheme.frame(track, { Name = "Unreached", Color = C.CharcoalDeep, Transparency = 0.3, Anchor = Vector2.new(0.5, 0), AnchorReason = "dims the bar from the top down to the marker", Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), ZIndex = 5 })
+	-- 2026-12-22 (owner: the HUD "looks a little cheaper" than the game): it had black lines and a grey veil that made mud of
+	-- the sections' colours; now the edge and the night violet of every other HUD piece
+	local rim = UITheme.frame(track, { Name = "Edge", Transparency = 1, ZIndex = 6 })
+	UITheme.corner(rim, 0.5)
+	UITheme.outline(rim, { Dark = UITheme.Look.Edge, LightAlpha = 0.3, Bevel = false })
+	local cover = UITheme.frame(track, { Name = "Unreached", Color = Color3.fromRGB(26, 12, 66), Transparency = 0.38, Anchor = Vector2.new(0.5, 0), AnchorReason = "dims the bar from the top down to the marker", Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	UITheme.corner(cover, 0.5)
 	for i, z in list do
-		local t = UITheme.frame(track, { Name = "Tick" .. i, Color = C.White, Size = UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(0.5, 1 - z.EndS / length), ZIndex = 7 })
+		local t = UITheme.frame(track, { Name = "Tick" .. i, Color = C.White, Size = UDim2.fromScale(0.58, 0.58), Position = UDim2.fromScale(0.5, 1 - z.EndS / length), ZIndex = 7 })
 		UITheme.aspect(t, 1)
 		UITheme.corner(t, 0.5)
-		UITheme.stroke(t, 0.22, nil, Enum.ApplyStrokeMode.Border)
+		UITheme.stroke(t, 0.2, UITheme.Look.Edge, Enum.ApplyStrokeMode.Border)
 		ticks[i] = { Frame = t, EndS = z.EndS, Reached = false }
 	end
 	local best = UITheme.frame(track, { Name = "Best", Color = C.Gold, Size = UDim2.fromScale(1.8, 0.012), ZIndex = 8, Visible = false })
-	UITheme.stroke(best, 0.35, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.stroke(best, 0.4, UITheme.Look.Edge, Enum.ApplyStrokeMode.Border)
 	local marker = UITheme.icon(track, "icon_wings", { Name = "Marker", Size = UDim2.fromScale(2.4, 2.4), Position = UDim2.fromScale(0.5, 1), ZIndex = 10 })
 	el.Altitude, el.Track, el.Cover, el.Best, el.Marker = g, track, cover, best, marker
 	table.insert(flightGroups, g)
@@ -311,10 +320,12 @@ end
 local function layoutAltitude(mt)
 	local cw = 0.06 * fk
 	local ch = if mt.Touch then 0.46 else 0.52 -- touch ends above the jump button
-	local pad = 0.032 * fk -- room for the marker at both ends (the CanvasGroup clips)
+	local pad = 0.032 * fk -- room for the marker at both ends (the group it fades in clips)
 	el.Altitude.Size = UDim2.fromScale(cw, ch)
-	el.Altitude.Position = UDim2.fromScale(1 - UITheme.ux(mt, 0.006), if mt.Touch then 0.44 else 0.47)
-	UITheme.placeU(el.Track, cw, ch, cw / 2, ch / 2, 0.022 * fk, ch - 2 * pad)
+	el.Altitude.Position = UDim2.fromScale(1 - UITheme.ux(mt, if mt.Touch then 0.006 else 0.032), if mt.Touch then 0.44 else 0.47) -- desktop: centred over the dash button
+	local w, h = 0.022 * fk, ch - 2 * pad
+	UITheme.placeU(el.Track, cw, ch, cw / 2, ch / 2, w, h)
+	ticks[#ticks].Frame.Position = UDim2.fromScale(0.5, w / h / 2) -- the last dot sits in the tube's round end, not half over it
 end
 
 local function updateAltitude(s)
@@ -356,7 +367,7 @@ end
 
 ---------------------------------------------------------------------------------------------------------- stamina bar
 local function buildStamina(parent)
-	local g = UITheme.cluster(parent, "StaminaBar", nil, nil, 4, true)
+	local g = UITheme.cluster(parent, "StaminaBar", nil, nil, 4, "fade")
 	local holder = UITheme.frame(g, { Name = "Holder", Transparency = 1, ZIndex = 4 }) -- the shake moves this, the follow moves the cluster
 	local bar = UITheme.progressBar(holder, { Name = "Track", Vertical = true, Kind = "Lime", Corner = 0.5, Stroke = 0.16, ZIndex = 5 })
 	-- Day 17 (owner: "Remove the wing icon next to the flight stamina"): no icon under the bar
@@ -367,12 +378,16 @@ local function buildStamina(parent)
 	table.insert(flightGroups, g)
 	-- Overdrive chip. Day 17 (owner: events like Tap Simulator REBORN's): a dark round capsule with the bolt disc
 	-- Day 21: gone with the 120 s Overdrive boost (the charge buys a dash now)
-	-- Day 21: three "+$N" ring-pay labels taken in turn (DynamicHUD.RingPay); CanvasGroups so one fade covers the stroke
+	-- Day 21: three "+$N" ring-pay labels taken in turn (DynamicHUD.RingPay); CanvasGroups so one fade covers all of it,
+	-- higher than their line so the light round the letters is not cut. 2026-12-22: the lines ride along over the bar; each
+	-- used to stay where the bar had been, so they slid off it and over one another
+	el.Pays = UITheme.cluster(parent, "RingPays", nil, nil, 4) -- under the section pill (5): on a phone they rose over its words
 	el.Pay, el.PayNext = {}, 1
 	for i = 1, 3 do
-		local pg = UITheme.cluster(parent, "RingPay" .. i, nil, nil, 12, true)
+		local pg = UITheme.cluster(el.Pays, "RingPay" .. i, nil, nil, 12, true)
+		pg.Size = UDim2.fromScale(4.6, 1.7)
 		pg.Visible = false
-		local pl = UITheme.label(pg, { Name = "Text", Text = "", Color = C.EquippedLime, ZIndex = 13, Stroke = 0.14 })
+		local pl = UITheme.label(pg, { Name = "Text", Text = "", Color = C.EquippedLime, Size = UDim2.fromScale(1, 1 / 1.7), ZIndex = 13, Glow = true })
 		table.insert(el.Pay, { Group = pg, Label = pl })
 	end
 end
@@ -381,9 +396,7 @@ local function layoutStamina(mt)
 	el.Stamina.Size = UDim2.fromScale(STAMINA_W * fk, STAMINA_H * fk)
 	local w = math.max(0.020 * fk, 9 / mt.H) / fk
 	UITheme.placeU(el.StBar.Frame, STAMINA_W, STAMINA_H, STAMINA_W / 2, 0.085, w, 0.165)
-	for _, p in el.Pay do -- Day 21: ring-pay text, ~0.034 u tall (>= 12 px on a phone through fk)
-		p.Group.Size = UDim2.fromScale(0.2 * fk, 0.048 * fk)
-	end
+	el.Pays.Size = UDim2.fromScale(0.2 * fk, 0.048 * fk) -- one line of the ring pays (>= 12 px on a phone through fk)
 	barX = nil
 end
 
@@ -408,7 +421,7 @@ local function followCharacter(dt)
 	end
 	-- guards for the launch blend and the dive: inside the screen, left of the altitude bar, off the jump button
 	local half = UITheme.ux(mt, STAMINA_W * fk) / 2
-	x = math.clamp(x, UITheme.ux(mt, 0.03) + half, 1 - UITheme.ux(mt, 0.026 + 0.06 * fk) - half)
+	x = math.clamp(x, UITheme.ux(mt, 0.03) + half, el.Altitude.Position.X.Scale - UITheme.ux(mt, 0.02 + 0.06 * fk) - half)
 	local yMax = if mt.Touch then (if x > 0.78 then 0.58 else 0.7) else 0.84
 	local od = el.OdRect -- Day 17: and above the flight Overdrive button when the bar reaches over its column
 	if od and x + half > od[1] - 0.01 then
@@ -423,6 +436,12 @@ local function followCharacter(dt)
 		barX, barY = x, y
 	end
 	el.Stamina.Position = UDim2.fromScale(barX, barY)
+	local payY = barY - (el.Stamina.Size.Y.Scale + el.Pays.Size.Y.Scale) / 2
+	if el.Arrival.Visible then -- the newest pay stays in sight below the section pill, the older ones pass behind it
+		local pill = el.ArrivalBody
+		payY = math.max(payY, (pill.AbsolutePosition.Y + pill.AbsoluteSize.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y + el.Pays.Size.Y.Scale / 2)
+	end
+	el.Pays.Position = UDim2.fromScale(barX, payY)
 end
 
 local function followOn(on)
@@ -496,27 +515,27 @@ local function updateOverdrive()
 	if od.Label.Text ~= text then
 		od.Label.Text = text
 	end
-	local fill = if state == "Charging" then 0.9 * charge / max else 0
+	local fill = if state == "Charging" then charge / max else 0
 	if od.FillK ~= fill then
 		od.FillK = fill
-		od.Fill.Size = UDim2.fromScale(0.86, fill)
+		od.Level.Offset = Vector2.new(0, 0.5 - fill)
 		od.Fill.Visible = fill > 0
 	end
 	if od.State ~= state then
 		od.State = state
-		-- UI LOCK: the square keeps the one HUD look in every state; its ring, its label and the bolt carry the state
+		-- UI LOCK: the square keeps the one HUD look in every state; its light line and its label carry the state. The bolt
+		-- keeps its own gold (2026-12-23): on the blue square the grey and the purple laid over it turned it olive and brown
 		local c = if state == "Active" then UITheme.Gradients.Purple[1] elseif state == "Ready" then C.Gold else C.White
 		od.Ring.Color = c
-		od.Ring.Transparency = if state == "Charging" then 0.55 else 0
-		od.Label.TextColor3 = c
-		if od.Bolt and od.Bolt:IsA("ImageLabel") then
-			od.Bolt.ImageColor3 = if state == "Active" then Color3.fromRGB(205, 150, 255) elseif state == "Ready" then Color3.new(1, 1, 1) else Color3.fromRGB(165, 175, 195)
+		od.Ring.Transparency = if state == "Charging" then od.RingRest else 0
+		if od.Bevel then
+			od.Bevel.Enabled = state == "Charging" -- lit from above at rest, all the way round once it is charged
 		end
+		od.Label.TextColor3 = if state == "Active" then C.White else c -- violet letters are weak on the blue
 		if od.Pulse then
 			od.Pulse:Cancel()
 			od.Pulse = nil
 		end
-		od.Glow.Size = UDim2.fromScale(1.16, 1.16)
 		od.Glow.Visible = state == "Ready"
 		if state == "Ready" and UITheme.pulse then
 			od.Pulse = UITheme.pulse(od.Glow, { period = 1.2, scale = 1.07 })
@@ -541,7 +560,7 @@ local function pressOd()
 	elseif why == "Charging" and os.clock() - hintAt > 1.5 and hud and type(hud.Toast) == "function" then
 		hintAt = os.clock()
 		local charge = tonumber(Players.LocalPlayer:GetAttribute("FlightCharge")) or 0
-		hud.Toast("Info", { Text = string.format("Fly through golden rings to charge your dash (%d%%)", math.floor(charge / EventsConfig.Overdrive.Max * 100)) })
+		hud.Toast("Info", { Text = string.format("Fly through golden rings to charge! (%d%%)", math.floor(charge / EventsConfig.Overdrive.Max * 100)) })
 	end
 end
 
@@ -551,25 +570,40 @@ end
 -- of the jump button, under the right thumb and off the thumbstick; desktop: bottom right under the altitude bar.
 -- Keys E / ButtonY with a small key tag (none on touch).
 local OD_KEYS = { [Enum.KeyCode.E] = true, [Enum.KeyCode.ButtonY] = true }
+local OD_ROOM = 1.24 -- the group it fades in clips: this much bigger than the button for its glow and the key on its corner
 
 -- Day 21: built here (HUDController's hub Overdrive button and its builder are gone), same look: the one HUD Tile with a
 -- gold fill, the bolt, the state label over the bottom edge and a glow behind it
 local function buildOdButton(parent)
-	local g = UITheme.cluster(parent, "OdButton", nil, nil, 6, true)
-	local holder = UITheme.frame(g, { Name = "DashHolder", Transparency = 1, Size = UDim2.fromScale(0.84, 0.84), ZIndex = 4 }) -- room inside the CanvasGroup (it clips) for the READY glow
-	local glow = UITheme.frame(holder, { Name = "Glow", Color = C.Gold, Transparency = 0.4, Size = UDim2.fromScale(1.16, 1.16), ZIndex = 4, Visible = false })
-	UITheme.corner(glow, 0.3)
+	local g = UITheme.cluster(parent, "OdButton", nil, nil, 6, "fade")
+	local holder = UITheme.frame(g, { Name = "DashHolder", Transparency = 1, Size = UDim2.fromScale(0.84 / OD_ROOM, 0.84 / OD_ROOM), ZIndex = 4 })
+	-- 2026-12-22 (owner: the HUD "looks a little cheaper" than the game): READY's light was a flat yellow plate behind the
+	-- square, its ring a second frame inside the first and its charge a brown box; now a soft light in the square's own
+	-- shape, the square's own light line, and gold that fills the square from edge to edge
+	local glow = UITheme.frame(holder, { Name = "Glow", Transparency = 1, ZIndex = 4, Visible = false })
+	UITheme.corner(glow, 0.22)
+	local light = Instance.new("UIShadow")
+	light.Color, light.Transparency, light.Offset = C.Gold, 0, UDim2.new()
+	light.Parent = glow
+	glow:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		light.BlurRadius = UDim.new(0, 0.22 * glow.AbsoluteSize.Y)
+	end)
 	local btn = UITheme.candyButton(holder, { Name = "Dash", Text = "0%", Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.18, ZIndex = 5, OnActivated = pressOd })
-	UITheme.hudTile(btn) -- Day 22: the hub buttons' slate square (UI/Sidebar), so the flight button is the same family
+	UITheme.hudTile(btn, { Color3.fromHex("#86DCFF"), Color3.fromHex("#2C8BEA") }) -- Day 22: the hub buttons' square (UI/Sidebar), so the flight button is the same family
 	local label = btn:FindFirstChild("Label")
-	label.Size = UDim2.fromScale(1.08, 0.32) -- over the bottom edge, as the hub column's names
-	label.Position = UDim2.fromScale(0.5, 0.88)
+	label.Size = UDim2.fromScale(0.9, 0.33) -- over the picture's foot, as the hub column's names; "Ready!" just fits inside the ring
+	label.Position = UDim2.fromScale(0.5, 0.79)
 	label.ZIndex = btn.ZIndex + 6
-	local fill = UITheme.frame(btn, { Name = "Charge", Anchor = Vector2.new(0.5, 1), AnchorReason = "fills upward from the bottom", Position = UDim2.fromScale(0.5, 0.95), Size = UDim2.fromScale(0.86, 0), Color = C.Gold, Transparency = 0.45, ZIndex = btn.ZIndex + 1, Visible = false })
-	UITheme.corner(fill, 0.16)
-	local bolt = UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = UDim2.fromScale(0.74, 0.74), Position = UDim2.fromScale(0.5, 0.42), ZIndex = btn.ZIndex + 3 })
-	local od = { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Ring = btn.Rim:FindFirstChildOfClass("UIStroke"), Bolt = bolt:FindFirstChild("Image") }
-	od.Key = UITheme.pill(g, { Name = "Key", Kind = "Slate", Text = "E", Size = UDim2.fromScale(0.34, 0.34), Position = UDim2.fromScale(0.83, 0.17), Corner = 0.5, Stroke = 0.12, ZIndex = 16, LabelSize = UDim2.fromScale(0.7, 0.72) })
+	local fill = UITheme.frame(btn, { Name = "Charge", ZIndex = btn.ZIndex + 1, Visible = false }) -- solid: a see-through gold over the blue is khaki
+	UITheme.corner(fill, 0.22)
+	local gold, deep = Color3.fromHex("#FFD23F"), Color3.fromHex("#F39A0A")
+	local level = UITheme.gradient(fill, { gold, deep }, 90) -- gold below its middle, clear above: updateOverdrive slides it
+	level.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, gold), ColorSequenceKeypoint.new(0.5, gold), ColorSequenceKeypoint.new(1, deep) })
+	level.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.499, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0) })
+	UITheme.icon(btn, "icon_overdrive", { Name = "Bolt", Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.5, 0.4), ZIndex = btn.ZIndex + 3 })
+	local ring = btn.OutlineLight
+	local od = { Holder = holder, Glow = glow, Button = btn, Label = label, Fill = fill, Level = level, Ring = ring, RingRest = ring.Transparency, Bevel = ring:FindFirstChildOfClass("UIGradient") }
+	od.Key = UITheme.pill(g, { Name = "Key", Kind = "Slate", Text = "E", Size = UDim2.fromScale(0.34 / OD_ROOM, 0.34 / OD_ROOM), Position = UDim2.fromScale(0.5 + 0.33 / OD_ROOM, 0.5 - 0.33 / OD_ROOM), Corner = 0.5, ZIndex = 16, LabelSize = UDim2.fromScale(0.7, 0.72) })
 	od.Group = g
 	el.Od = od
 	table.insert(flightGroups, g)
@@ -615,7 +649,7 @@ local function layoutOdButton(mt)
 	else
 		cx, cy = 1 - UITheme.ux(mt, 0.012 + s / 2), 0.86
 	end
-	od.Group.Size = UDim2.fromScale(s, s)
+	od.Group.Size = UDim2.fromScale(s * OD_ROOM, s * OD_ROOM)
 	od.Group.Position = UDim2.fromScale(cx, cy)
 	el.OdRect = { cx - UITheme.ux(mt, s / 2), cy - s / 2 } -- left and top edges (gui scale) for the stamina bar's guard
 end
@@ -639,7 +673,7 @@ local function measureArea()
 	if total <= 0 then
 		return
 	end
-	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina) + absArea(el.Od and el.Od.Group) -- Day 21: no Overdrive chip
+	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina) + absArea(el.Od and el.Od.Holder) -- Day 21: no Overdrive chip
 	if el.NewHolder.Visible then
 		sum += absArea(el.NewHolder)
 	end
@@ -670,7 +704,8 @@ local function applyChrome(time)
 	local alpha = if calm then CALM_ALPHA else 0
 	-- Day 16: groups HUDController puts away under an open window stay away; a tap in the window woke the chrome and
 	-- brought the sidebar, the Pets plate and the top bar minis back over it
-	local modal = Players.LocalPlayer:GetAttribute("UIModalOpen") == true
+	local me = Players.LocalPlayer
+	local modal = me:GetAttribute("UIModalOpen") == true or me:GetAttribute("Training") == true -- in the Wind Tunnel too
 	for _, g in hud.GetChrome() do
 		UITheme.fadeGroup(g, chromeShown and not (modal and g:GetAttribute("HideUnderModal") == true), time, alpha)
 	end
@@ -881,9 +916,7 @@ function DynamicHUD.RingPay(amount)
 	local n = el.PayNext
 	local p = pay[n]
 	el.PayNext = n % #pay + 1
-	local g = p.Group
-	local top = el.Stamina.Position.Y.Scale - el.Stamina.Size.Y.Scale / 2 - g.Size.Y.Scale / 2
-	local from = UDim2.fromScale(el.Stamina.Position.X.Scale, top)
+	local g, from = p.Group, UDim2.fromScale(0.5, 0.5)
 	p.Label.Text = "+$" .. UITheme.fmtShort(amount)
 	g.Position = from
 	g.GroupTransparency = 0
@@ -893,14 +926,14 @@ function DynamicHUD.RingPay(amount)
 		p.Fade:Cancel()
 	end
 	local still = UITheme.Motion and UITheme.Motion.reduced
-	local roof = (el.ArrivalBody.AbsolutePosition.Y + el.ArrivalBody.AbsoluteSize.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y + g.Size.Y.Scale / 2 -- the section pill's foot
-	local rise = if still then 0 else math.clamp(top - roof, 0, 0.06)
+	local room = (el.Pays.AbsolutePosition.Y - el.ArrivalBody.AbsolutePosition.Y - el.ArrivalBody.AbsoluteSize.Y) / math.max(el.Pays.AbsoluteSize.Y, 1) -- lines up to the section pill's foot
+	local rise = if still then 0 else math.clamp(room, 0, 1.2)
 	for i = 1, #pay - 1 do -- the ones before it make room: each a line above the one that came after it
 		local o = pay[(n - 1 - i) % #pay + 1]
 		if o.Move then
 			o.Move:Cancel()
-			local up = rise + 0.85 * i * g.Size.Y.Scale
-			o.Group.Visible = o.Group.Visible and top - up >= roof -- high on a phone's screen there is no room for it
+			local up = rise + i
+			o.Group.Visible = o.Group.Visible and up <= room -- high on a phone's screen there is no room for it
 			o.Move = TweenService:Create(o.Group, TweenInfo.new(if still then 0 else 0.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = from - UDim2.fromScale(0, up) })
 			o.Move:Play()
 		end

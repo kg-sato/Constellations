@@ -20,7 +20,8 @@
 -- right middle with Overdrive and the Rested card under it, Wings / Gifts / Daily / Settings as round minis in the
 -- Roblox top bar row (ScreenGui TopbarHUD 12, TopbarSafeInsets), Luck as the money stack's top row
 -- and one boost line under the stack. Touch: the stack sits beside the column at the top of TOUCH_BAND.
--- While the player trains (attribute Training) the HUD stays on: no coach line, no top bar minis, toasts from y 0.30.
+-- While the player trains (attribute Training) they fly (the Wind Tunnel, 2026-12-22): the money, the right column, the sidebar and the
+-- top bar minis are away, the dynamic island stays; no coach line, toasts from y 0.30.
 -- Day 17 (owner): Pets moved into the left column (UI/Sidebar), so Overdrive heads the right column; the event line
 -- became Tap Simulator REBORN's boost capsule at the top centre (round discs with their time left, see events); the
 -- Overdrive button is a builder (OverdriveButton / PaintOverdrive / PressOverdrive) DynamicHUD reuses in flight.
@@ -28,7 +29,7 @@
 -- charge fills from a flight's golden rings and DynamicHUD's dash button spends it. The right column holds Rested only.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local TextService = game:GetService("TextService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -77,7 +78,7 @@ local layout -- forward: updateEvents re-runs the layout pass when the capsule g
 local worldEvent = nil
 local hubRemote = nil
 local hudMode = "Hub" -- "Hub" | "Launch" | "Flight" (DynamicHUDController, from FlightState)
-local coach = { H = 0 } -- tutorial pill: Group, Body, Label, Icon, IconName, Text, H (layout units, 0 = hidden), MaxW
+local coach = { H = 0, Top = 0.025 } -- tutorial pill: Group, Body, Label, Icon, IconName, Text, Top and H (layout units, H 0 = hidden), Offer (the offer card has its place), MaxW
 local welcome = {} -- Rested welcome card: Group, Body, Sub, On
 
 local function loadUI(name)
@@ -166,7 +167,7 @@ local function layoutRight(mt)
 	-- Day 21: no Overdrive plate any more; the Rested card heads the column where the plate was
 	local restW, restH = (if t then 0.29 else 0.22) * k, (if t then 0.1 else 0.07) * k
 	local gap = if t then 0.02 else 0.0155
-	local rim = 0.012 -- room inside the CanvasGroup (it clips) for the Overdrive glow
+	local rim = 0.012 -- room inside the group it fades in (that clips) for the card's edge
 	local restedOn = right.Rested.Visible
 	-- the hidden Rested card no longer widens the column (its empty box narrowed the coach pill on phones)
 	local rw = (if restedOn then restW else 0) + 2 * rim
@@ -181,11 +182,20 @@ local function layoutRight(mt)
 	-- the column's footprint in gui scale (SaluteUI keeps its button clear of it; the coach pill stays left of it)
 	local x0 = x1 - rw * mt.H / mt.W
 	right.Rect = { x0, top, x1, top + rh }
+	right.Inner = { x0 - UITheme.ux(mt, gap), x1 - UITheme.ux(mt, rim + restW + gap), top + y3 + restH / 2, restH } -- for the welcome card
+end
+
+-- after the coach line and the boost pill have their places (2026-12-23: it took the ones they had before, and on a phone
+-- it stood behind the offer card)
+local function layoutWelcome(mt)
+	local t = mt.Touch
 	-- Rested welcome card: left of the Rested card (desktop, Day 16). On phones the Rested card sits mid-screen near the
 	-- pad's spot on screen, so the card goes beside the column's top instead (sky area right of the money stack)
 	local wg = welcome.Group
-	if wg then
-		local on = welcome.On == true and restedOn and hudMode == "Hub"
+	if wg and right.Inner then
+		local rightX, besideX, midY, restH = table.unpack(right.Inner)
+		local on = welcome.On == true and right.Rested.Visible and hudMode == "Hub"
+		welcome.Bottom = 0
 		if not on then
 			wg.Visible = false
 		else
@@ -194,21 +204,21 @@ local function layoutRight(mt)
 			local chars = utf8.len(welcome.Sub.Text) or #welcome.Sub.Text
 			local ww = math.max(0.36 * s, 14 * 0.6 * chars / 0.72 / mt.H) -- the sub line fits at ~14 px
 			if t then
-				local rightX = x0 - UITheme.ux(mt, gap)
-				local topY = math.max(0.025 + (if coach.H > 0 then coach.H + 0.012 else 0), events.Bottom + 0.012) -- Day 17: under the boost capsule
+				local topY = math.max(if coach.H > 0 then coach.Top + coach.H + 0.012 else 0.025, events.Bottom + 0.012) -- Day 17: under the boost capsule
 				local cf = M.Currency and M.Currency.Frame()
 				local leftX = if cf then cf.Position.X.Scale + cf.Size.X.Scale * mt.H / mt.W else 0.26
 				ww = math.clamp(ww, wh * 2.5, math.max(wh * 2.5, (rightX - leftX - 0.01) * mt.W / mt.H)) -- the money stack stays free
 				wg.AnchorPoint = Vector2.new(1, 0)
 				wg.Position = UDim2.fromScale(rightX, topY)
+				welcome.Bottom = topY + wh
 			else
 				wg.AnchorPoint = Vector2.new(1, 0.5)
-				wg.Position = UDim2.fromScale(x1 - UITheme.ux(mt, rim + restW + gap), top + y3 + restH / 2)
+				wg.Position = UDim2.fromScale(besideX, midY)
+				wh = restH / 0.92 -- as high as the Rested card beside it (the card fills 0.92 of its group)
 			end
 			wg.Size = UDim2.fromScale(ww, wh)
 			if not wg.Visible then
-				wg.Visible = true
-				wg.GroupTransparency = 0
+				UITheme.fadeGroup(wg, true)
 			end
 		end
 	end
@@ -236,7 +246,7 @@ local function updateRested()
 	if right.Rested.Visible ~= show then
 		right.Rested.Visible = show
 		if lastMt then
-			layoutRight(lastMt)
+			layout(lastMt)
 		end
 	end
 end
@@ -264,7 +274,7 @@ local function updateBuff()
 end
 
 local function buildRight(parent)
-	local g = UITheme.cluster(parent, "Right", Vector2.new(1, 0), "pinned to the right safe edge", 3, true)
+	local g = UITheme.cluster(parent, "Right", Vector2.new(1, 0), "pinned to the right safe edge", 3, "fade")
 	right.Group = g
 
 	-- Day 16 (owner: copy Snipe for Baddies' layout): the Luck line is the money stack's top row (UI/Currency). The
@@ -287,12 +297,11 @@ local function buildRight(parent)
 	-- Day 21: no hub Overdrive button (right.OD)
 
 	-- Rested Bonus card
-	local card = UITheme.frame(g, { Name = "Rested", Color = C.Charcoal, ZIndex = 4, Visible = false })
+	local card = UITheme.hudTile(UITheme.frame(g, { Name = "Rested", Transparency = 0.15, ZIndex = 4, Visible = false })) -- the sidebar squares' glass (2026-12-22, was flat grey in a black line)
 	UITheme.corner(card, 0.2)
-	UITheme.stroke(card, 0.04, nil, Enum.ApplyStrokeMode.Border)
-	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.56, 0.34), Position = UDim2.fromScale(0.34, 0.3), ZIndex = 6, Stroke = 0.1 })
-	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.56, 0.28), Position = UDim2.fromScale(0.34, 0.7), ZIndex = 6, Stroke = 0.1 })
-	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.32, 0.7), Position = UDim2.fromScale(0.8, 0.5), ZIndex = 6 })
+	UITheme.label(card, { Name = "Title", Text = "RESTED BONUS", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.55, 0.34), Position = UDim2.fromScale(0.325, 0.3), ZIndex = 6, Stroke = 0.1 })
+	right.RestedSub = UITheme.label(card, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.55, 0.28), Position = UDim2.fromScale(0.325, 0.7), ZIndex = 6, Glow = true })
+	local ch = UITheme.frame(card, { Name = "ClaimHolder", Transparency = 1, Size = UDim2.fromScale(0.31, 0.7), Position = UDim2.fromScale(0.808, 0.5), ZIndex = 6 })
 	UITheme.candyButton(ch, { Name = "Claim", Text = "CLAIM", Kind = "Lime", Size = UDim2.fromScale(1, 1), Corner = 0.3, Stroke = 0.08, TextStroke = 0.1, ZIndex = 7, OnActivated = function()
 		if right.ClaimLock and os.clock() < right.ClaimLock then
 			return
@@ -310,10 +319,22 @@ end
 -- to the next one), the Surge (rimmed in its section's colour), the personal boost and Overdrive. It replaces Day 16's
 -- one Snipe line under the money stack; the coach line stays above it, banners and toasts go under it.
 -- Day 21 (owner: "now the dynamic island UI looks way too large" / "make the margin between the top and the island
--- smaller"): discs 0.082 -> 0.062, the capsule 0.025 -> 0.008 below the top edge, touch text floor 14 -> 12 px.
-local DISC, DISC_GAP, CAP_PAD = 0.062, 0.01, 0.009 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
-local ISLAND_TOP, TOUCH_TEXT_PX = 0.008, 12
-local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_overdrive" } -- left to right: the Sky Event, the next one, Surge, a personal boost, Overdrive
+-- smaller"): discs 0.082 -> 0.062, touch text floor 14 -> 12 px.
+-- 2026-12-22 (owner: the HUD "looks a little cheaper" than the game): with one boost the pill stood upright like an egg and
+-- its values hung on its rim. Now it is always a lying capsule with the values inside it, on the one edge of every HUD
+-- piece, and it stands where TSR's does: in the top bar row, its top level with Roblox's own buttons.
+local DISC, DISC_GAP, PILL_H, PILL_SIDE = 0.062, 0.01, 0.08, 0.022 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
+local ISLAND_TOP, TOUCH_TEXT_PX = 0.03, 12 -- ISLAND_TOP: on a phone, clear of the small buttons in the top bar
+local BAR_BUTTONS_Y = 12 -- px from the screen's edge to the top of Roblox's own top bar buttons
+local EVENT_SLOTS = { "icon_star", "icon_star", "icon_cash", "icon_luck", "icon_overdrive", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily" } -- left to right: the Sky Event, the next one, Surge, a personal boost, Overdrive, then SAVED_BOOSTS
+-- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
+-- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
+local SAVED_BOOSTS = {
+	{ Slot = 6, Key = "TrainBoostExpiresUnix", World = "Workshop", Color = Color3.fromRGB(255, 118, 84), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
+	{ Slot = 7, Key = "MoneyBoostExpiresUnix", World = "Wings", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
+	{ Slot = 8, Key = "PotionLuckExpiresUnix", World = "Luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", Value = ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
+	{ Slot = 9, Key = "DailyLuckExpiresUnix", World = "Luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
+}
 
 -- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
 local function shortTime(sec)
@@ -358,7 +379,7 @@ local function boostDisc(parent, iconName, z, timed)
 	end
 	local k = if timed then 0.66 else 1.04
 	local icon = UITheme.icon(f, iconName, { Name = "Icon", Size = UDim2.fromScale(k, k), Position = UDim2.fromScale(0.5, if timed then 0.48 else 0.46), ZIndex = z + 1 })
-	local label = UITheme.label(f, { Name = "Time", Text = "", Size = UDim2.fromScale(1.4, 0.42), Position = UDim2.fromScale(0.5, 0.95), ZIndex = z + 5, Stroke = 0.12 })
+	local label = UITheme.label(f, { Name = "Time", Text = "", Size = UDim2.fromScale(1.4, 0.452), Position = UDim2.fromScale(0.5, 0.9), ZIndex = z + 5, Glow = true })
 	return {
 		Frame = f,
 		Icon = icon,
@@ -386,6 +407,16 @@ local function majorById(id)
 	return nil
 end
 
+-- the pill's place, given its width: in the top bar row, unless that is a phone's or the small buttons at its left need the room
+local function pillTop(mt, w)
+	local minis = M.Sidebar and M.Sidebar.Minis()
+	local left = hud.AbsolutePosition.X + (mt.W - w * mt.H) / 2
+	if mt.Touch or (minis and minis.AbsolutePosition.X + minis.AbsoluteSize.X > left - 8) then
+		return ISLAND_TOP
+	end
+	return (BAR_BUTTONS_Y - GuiService:GetGuiInset().Y) / mt.H
+end
+
 local function layoutEvents(mt)
 	local g = events.Group
 	if not g then
@@ -400,32 +431,37 @@ local function layoutEvents(mt)
 	end
 	local n = #list
 	local s = if mt.Touch then math.clamp(TOUCH_TEXT_PX / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays readable
-	local d, gap, pad = DISC * s, DISC_GAP * s, CAP_PAD * s
+	local d, gap, pad = DISC * s, DISC_GAP * s, PILL_SIDE * s
 	local div = if nTimed > 0 and n > nTimed then gap * 1.6 else 0 -- a wider gap parts the timed boosts from the steady ones
-	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div, d * 1.18 + 2 * pad
-	local top = ISLAND_TOP + (if coach.H > 0 then coach.H + 0.012 else 0) -- under the coach line (or the offer card)
+	local w, h = 2 * pad + n * d + math.max(0, n - 1) * gap + div, PILL_H * s
+	local top = if coach.Offer then coach.Top + coach.H + 0.012 else pillTop(mt, w) -- the offer card has the top centre while it shows
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
-	local target = UDim2.fromScale(math.max(w, 0.01), h)
+	local rim = math.max(0.005, 3 / mt.H) -- the group it fades in clips: room for the pill's edge
+	local target = UDim2.fromScale(w + 2 * rim, h + 2 * rim)
 	if events.Inner.Visible and g.Size ~= target and not (UITheme.Motion and UITheme.Motion.reduced) and g.Size.X.Scale > 0.02 then
 		TweenService:Create(g, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = target }):Play()
 	else
 		g.Size = target
 	end
-	g.Position = UDim2.fromScale(0.5, top)
+	g.Position = UDim2.fromScale(0.5, top - rim)
+	UITheme.placeU(events.Inner, w + 2 * rim, h + 2 * rim, w / 2 + rim, h / 2 + rim, w, h)
 	local x = pad
 	for i, slot in list do
 		if i == nTimed + 1 then
 			x += div
 		end
 		-- Day 20 canvas (owner: "make sure its centered correctly for the icons"): the icon and the value across its foot
-		-- reach 1.16 d together, and the pair is centred in the pill
-		UITheme.placeU(slot.Frame, w, h, x + d / 2, pad + d * 0.51, d, d)
+		-- reach 1.055 d together, and the pair is centred in the pill
+		UITheme.placeU(slot.Frame, w, h, x + d / 2, h / 2 - 0.0275 * d, d, d)
 		x += d + gap
 	end
-	events.S = s
+	events.S, events.W = s, w
 	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
 	events.Height = h
 	events.Top = top
+	if Players.LocalPlayer:GetAttribute("IslandBottom") ~= events.Bottom then
+		Players.LocalPlayer:SetAttribute("IslandBottom", events.Bottom)
+	end
 end
 
 -- Day 21 (owner: "There should be a ability to see events / status effects you currently have on when you hover them"):
@@ -459,7 +495,9 @@ local function placeTip()
 	if pa.X <= 0 or pa.Y <= 0 then
 		return
 	end
-	local w, pad = CARD.W, CARD.Pad
+	local pad = CARD.Pad
+	local tx = pad + CARD.Head * 1.16
+	local w = math.max(CARD.W, tx + UITheme.wide(info.Title, 0.058) + pad) -- 2026-12-22: every title at one size; the long ones shrank
 	local y = pad + CARD.Head + CARD.Line
 	local h = y + #info.Rows * CARD.Row + (if info.Ends then CARD.Chip + 0.008 else 0) + pad
 	local s = events.S or 1
@@ -482,7 +520,6 @@ local function placeTip()
 			events.TipIcons[info.Icon] = UITheme.icon(events.TipPuff, info.Icon, { Name = "Icon", Size = UDim2.fromScale(0.74, 0.74), ZIndex = 9 })
 		end
 		UITheme.placeU(events.TipPuff, w, h, pad + CARD.Head / 2, pad + CARD.Head / 2, CARD.Head * 1.12, CARD.Head * 1.12)
-		local tx = pad + CARD.Head * 1.16
 		UITheme.placeU(events.TipTitle, w, h, (tx + w - pad) / 2, pad + CARD.Head / 2, w - pad - tx, 0.058)
 		UITheme.placeU(events.TipLine, w, h, w / 2, pad + CARD.Head + CARD.Line * 0.35, w - 2 * pad, 0.0035)
 		for i, l in events.TipRows do
@@ -581,9 +618,20 @@ local function updateEvents(inLayout)
 	if od > 0 then
 		want[5] = { Color = UITheme.Gradients.Purple[1], Ends = now + od, Title = "Overdrive", Rows = { { "x" .. EventsConfig.Overdrive.WingPowerMult, "Wing Power" }, { pct(EventsConfig.Overdrive.LuckAdd), "luck" } } }
 	end
+	local profile = if ctxRef and ctxRef.State then ctxRef.State.Profile else {}
+	for _, b in SAVED_BOOSTS do
+		local ends = tonumber(profile[b.Key]) or 0
+		if ends > now then
+			local v = if profile[b.Value] then profile[b.Value] else b.Value
+			want[b.Slot] = { World = b.World, Color = b.Color, Ends = ends, Title = b.Title, Rows = { { if type(v) == "number" then pct(v) else v, b.Words } } }
+		end
+	end
 	local shown, key = {}, ""
 	for i, slot in events.Slots do
 		local data = want[i]
+		if data and not slot.Frame.Visible then
+			UITheme.pop(slot.Frame, 0.3, 0.45) -- a boost that starts pops into the pill
+		end
 		slot.Frame.Visible = data ~= nil
 		if data then
 			table.insert(shown, slot)
@@ -615,8 +663,10 @@ local function updateEvents(inLayout)
 	if events.TipFor then
 		placeTip()
 	end
-	-- while training, its counter owns the top centre
-	events.Inner.Visible = Players.LocalPlayer:GetAttribute("Training") ~= true
+	events.Inner.Visible = true -- while training too: the training counter stands under the pill (attribute IslandBottom)
+	if lastMt and events.W then
+		key ..= if pillTop(lastMt, events.W) == ISLAND_TOP then "_" else "" -- the top bar row lost or gained the room for it
+	end
 	if key ~= events.Key then
 		events.Key = key
 		if not inLayout and lastMt then
@@ -626,11 +676,12 @@ local function updateEvents(inLayout)
 end
 
 local function buildEvents(parent)
-	local g = UITheme.cluster(parent, "Events", Vector2.new(0.5, 0), "pinned under the top edge (boost pill)", 3, true)
+	local g = UITheme.cluster(parent, "Events", Vector2.new(0.5, 0), "pinned under the top edge (boost pill)", 3, "fade")
 	events.Group = g
-	-- TSR's pill: dark, a little see-through, no edge (owner, Day 20 canvas: "Make the background opacity much darker")
+	-- TSR's pill: dark, a little see-through (owner, Day 20 canvas: "Make the background opacity much darker")
 	local inner = UITheme.frame(g, { Name = "Capsule", Color = NIGHT, Transparency = 0.2, ZIndex = 3, Visible = false })
 	UITheme.corner(inner, 0.5)
+	UITheme.outline(inner, { Dark = UITheme.Look.Edge, LightAlpha = 0.32 })
 	events.Inner = inner
 	events.Max = {}
 	-- after the timed boosts, the ones that are always on (TSR: "+27%" under a bare icon, no ring)
@@ -664,7 +715,7 @@ local function buildEvents(parent)
 	fade.Parent = line
 	events.TipPuff, events.TipLine, events.TipIcons = puff, line, {}
 	local LEFT = Enum.TextXAlignment.Left
-	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", XAlign = LEFT, ZIndex = 8 })
+	events.TipTitle = UITheme.label(tip, { Name = "Title", Text = "", XAlign = LEFT, ZIndex = 8, Glow = true })
 	events.TipRows = {}
 	for i = 1, 3 do
 		local l = UITheme.label(tip, { Name = "Line", Text = "", Body = true, XAlign = LEFT, ZIndex = 8, Stroke = 0.05, Color = Color3.fromRGB(236, 240, 252) })
@@ -834,14 +885,14 @@ end
 ---------------------------------------------------------------------------------------------------------- coach
 -- one short tutorial instruction (TutorialClient), top centre, hub only; never interactive, never red
 local function buildCoach(parent)
-	local g = UITheme.cluster(parent, "Coach", Vector2.new(0.5, 0), "pinned under the top edge (tutorial hint)", 6, true)
+	local g = UITheme.cluster(parent, "Coach", Vector2.new(0.5, 0), "pinned under the top edge (tutorial hint)", 6)
 	g.Visible = false
 	g.Interactable = false
 	-- Day 15 (owner, side by side with Snipe for Baddies): Snipe's "Buy new gun" / "Shoot again" is plain big white
 	-- text with a thick black outline, no pill; the blue pill read small and busy. The frame stays as the pop target.
 	local body = UITheme.frame(g, { Name = "Pill", ZIndex = 7, Transparency = 1 })
 	coach.Group, coach.Body = g, body
-	coach.Label = UITheme.label(body, { Name = "Text", Text = "", ZIndex = 10, Stroke = 0.16 })
+	coach.Label = UITheme.label(body, { Name = "Text", Text = "", ZIndex = 10, Glow = true })
 end
 
 local function layoutCoach(mt)
@@ -850,9 +901,10 @@ local function layoutCoach(mt)
 		return
 	end
 	local offerH = if M.OfferCard then M.OfferCard.Layout(mt, coach.MaxW) else 0
-	if offerH > 0 then -- the teleport offer takes the pill's place while it shows
+	coach.Offer = offerH > 0
+	if coach.Offer then -- the teleport offer takes the pill's place while it shows
 		g.Visible = false
-		coach.H = offerH
+		coach.Top, coach.H = 0.025, offerH
 		return
 	end
 	-- Day 16: not over training. UI LOCK: never while a window is open (UIModalOpen); it comes back when the window closes
@@ -870,12 +922,13 @@ local function layoutCoach(mt)
 	-- too long for the gap between the sidebar and the right cluster (phone 16:9 cut "...Go to the Wing Shop" to
 	-- "...Go to the Wing"): two lines at the same size instead. One line still scales down to fit; up to 1.2x the room
 	-- (text at >= 83% size) stays one line, measured on phone 16:9 where 1.36x was cut at the minimum size
-	local tw = TextService:GetTextSize(coach.Text, math.max(1, h * mt.H), coach.Label.Font, Vector2.new(1e5, 1e5)).X
-	local two = tw > cap * mt.H * 1.2
-	local w = if two then cap else math.clamp(tw / mt.H + h * 0.4, h * 5, cap)
+	local tw = UITheme.wide(coach.Text, h)
+	local two = tw > cap * 1.2
+	local w = if two then cap else math.clamp(tw + h * 0.4, h * 5, cap)
 	local ph = if two then h * 1.9 else h
+	coach.Top = math.max(0.025, pillTop(mt, events.W or 0) + PILL_H * (events.S or 1) + 0.01) -- the boost pill keeps its place above it
 	g.Size = UDim2.fromScale(w, ph)
-	g.Position = UDim2.fromScale(0.5, 0.025)
+	g.Position = UDim2.fromScale(0.5, coach.Top)
 	if coach.Icon then
 		coach.Icon.Visible = false -- Snipe's line is text only
 	end
@@ -885,16 +938,15 @@ end
 
 ---------------------------------------------------------------------------------------------------------- welcome
 local function buildWelcome(parent)
-	local g = UITheme.cluster(parent, "RestedWelcome", Vector2.new(1, 0), "anchored to the Rested Bonus card", 5, true)
+	local g = UITheme.cluster(parent, "RestedWelcome", Vector2.new(1, 0), "anchored to the Rested Bonus card", 5, "fade")
 	g.Visible = false
 	g.Interactable = false
-	local body = UITheme.frame(g, { Name = "Card", Color = C.Charcoal, Transparency = 0.04, ZIndex = 5 })
+	local body = UITheme.hudTile(UITheme.frame(g, { Name = "Card", Transparency = 0.1, Size = UDim2.fromScale(0.985, 0.92), ZIndex = 5 })) -- as the Rested card; inside its group, which would cut the edge
 	UITheme.corner(body, 0.22)
-	UITheme.stroke(body, 0.05, nil, Enum.ApplyStrokeMode.Border)
 	UITheme.gloss(body, 0.14)
 	UITheme.icon(body, "icon_cash", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.8), Position = UDim2.fromScale(0.12, 0.5), ZIndex = 7 })
 	UITheme.label(body, { Name = "Title", Text = "WELCOME BACK!", Color = C.Gold, Glint = true, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.4), Position = UDim2.fromScale(0.6, 0.3), ZIndex = 7, Stroke = 0.1 })
-	welcome.Sub = UITheme.label(body, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.36), Position = UDim2.fromScale(0.6, 0.71), ZIndex = 7, Stroke = 0.1 })
+	welcome.Sub = UITheme.label(body, { Name = "Sub", Text = "", XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.72, 0.36), Position = UDim2.fromScale(0.6, 0.71), ZIndex = 7, Glow = true })
 	welcome.Group, welcome.Body = g, body
 end
 
@@ -907,7 +959,7 @@ local function showWelcome(secs)
 	welcome.Sub.Text = string.format("You rested %s: +%d%% money", UITheme.fmtDuration(secs), rate)
 	welcome.On = true
 	if lastMt then
-		layoutRight(lastMt)
+		layout(lastMt)
 	end
 	if welcome.Group.Visible then
 		UITheme.pop(welcome.Body, 0.8, 0.3)
@@ -915,6 +967,10 @@ local function showWelcome(secs)
 	task.delay(WELCOME_SECONDS, function()
 		welcome.On = false
 		UITheme.fadeGroup(welcome.Group, false, 0.3)
+		task.wait(0.35)
+		if lastMt then
+			layout(lastMt) -- the notices move up again
+		end
 	end)
 end
 
@@ -942,7 +998,7 @@ function layout(mt) -- assigns the forward-declared local
 	end
 	local cf = M.Currency and M.Currency.Frame()
 	if cf then -- touch launch prep: the power card takes the top-left, the numbers wait until take-off
-		cf.Visible = not (mt.Touch and hudMode == "Launch")
+		cf.Visible = not (mt.Touch and hudMode == "Launch") and Players.LocalPlayer:GetAttribute("Training") ~= true
 	end
 	layoutRight(mt)
 	-- coach pill: centred, kept between the left block (touch: the money stack beside the column) and the right column
@@ -952,8 +1008,9 @@ function layout(mt) -- assigns the forward-declared local
 	layoutCoach(mt)
 	updateEvents(true) -- the boost capsule's discs, then its place under the coach line
 	layoutEvents(mt)
-	local pushTop = if coach.H > 0 then coach.H + 0.012 else 0
-	local capBottom = events.Bottom + 0.012 -- Day 17: banners and toasts start under the boost capsule
+	layoutWelcome(mt)
+	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
+	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
 		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, capBottom), if mt.Touch then 0.62 else 0.92)
 	end
@@ -974,7 +1031,7 @@ function layout(mt) -- assigns the forward-declared local
 end
 
 ---------------------------------------------------------------------------------------------------------- public
--- CanvasGroups that DynamicHUDController fades (sidebar, right column, event chips; Day 16: the top bar minis)
+-- the clusters that DynamicHUDController fades (sidebar, right column, event chips; Day 16: the top bar minis)
 function HUDController.GetChrome()
 	local out = {}
 	for _, g in { M.Sidebar and M.Sidebar.Group(), right.Group, events.Group, M.Sidebar and M.Sidebar.Minis() } do
@@ -1063,7 +1120,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI", "OfferCard", "LuckBanner" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "SaluteUI", "OfferCard", "LuckBanner", "PetToBag" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -1193,12 +1250,32 @@ function HUDController.Init(ctx)
 	if M.Sidebar then
 		M.Sidebar.Mount(hud, { OnOpen = openScreen, Top = top })
 	end
+	if M.PetToBag and M.Sidebar then
+		M.PetToBag.Mount(playerGui, { State = ctx.State, Cell = function()
+			return M.Sidebar.Cell("Pets")
+		end, Ready = function()
+			local cine, cell = ctx.Get("Cinematics"), M.Sidebar.Cell("Pets")
+			return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and not filming() and not (cine and cine.IsPlaying()) and me:GetAttribute("Training") ~= true
+				and me:GetAttribute("UIModalOpen") ~= true and cell ~= nil and cell.Visible and M.Sidebar.Group().Visible
+		end })
+	end
 	local function syncTop()
 		top.Enabled = hud.Enabled and lp:GetAttribute("Training") ~= true
 	end
 	hud:GetPropertyChangedSignal("Enabled"):Connect(syncTop)
+	-- away under an open window, and while the player flies in the Wind Tunnel
+	local function syncColumns()
+		local on = lp:GetAttribute("UIModalOpen") ~= true and lp:GetAttribute("Training") ~= true
+		right.Group.Visible = on
+		for _, g in { M.Sidebar and M.Sidebar.Group() or false, M.Sidebar and M.Sidebar.Minis() or false } do
+			if g then
+				g.Visible = on
+			end
+		end
+	end
 	lp:GetAttributeChangedSignal("Training"):Connect(function()
 		syncTop()
+		syncColumns()
 		if lastMt then
 			layout(lastMt) -- coach line off / back, toasts under the training counter
 		end
@@ -1221,17 +1298,9 @@ function HUDController.Init(ctx)
 	end
 	lpRight:GetAttributeChangedSignal("UIModalOpen"):Connect(function()
 		local open = lpRight:GetAttribute("UIModalOpen") == true
-		right.Group.Visible = not open
+		syncColumns()
 		if M.Toasts and M.Toasts.SetModal then
 			M.Toasts.SetModal(open)
-		end
-		local sg = M.Sidebar and M.Sidebar.Group()
-		if sg then
-			sg.Visible = not open
-		end
-		local mg = M.Sidebar and M.Sidebar.Minis()
-		if mg then
-			mg.Visible = not open
 		end
 		-- Day 20 (TSR: a window owns the screen): the whole HUD and the top bar row go while a window is open, so the
 		-- money stack and the boost pill no longer sit on the window's title
@@ -1254,6 +1323,7 @@ function HUDController.Init(ctx)
 			local cine = ctx.Get("Cinematics")
 			return hudMode ~= "Hub" or luckDue or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
 				or Players.LocalPlayer:GetAttribute("Training") == true
+				or (lastMt ~= nil and lastMt.Touch and (welcome.Past ~= true or welcome.On == true)) -- on a phone both want the top centre: the welcome card first
 		end, OnChange = function()
 			if lastMt then
 				layout(lastMt)
@@ -1300,6 +1370,9 @@ function HUDController.Init(ctx)
 	end
 	S.SettingsChanged:Connect(applySettings)
 	S.ProfileChanged:Connect(updateBadges)
+	S.ProfileChanged:Connect(function()
+		updateEvents() -- a boost shows the moment it is given
+	end)
 
 	lp:GetAttributeChangedSignal("EffectiveLuck"):Connect(updateLuck)
 	-- Day 21: no OverdriveCharge / OverdriveRemaining listeners (the hub Overdrive button is gone)
@@ -1334,10 +1407,12 @@ function HUDController.Start(ctx)
 	task.spawn(function() -- Rested welcome once per session, after the save has loaded
 		local lp = Players.LocalPlayer
 		local t0 = os.clock()
-		while lp:GetAttribute("DataLoaded") ~= true and os.clock() - t0 < 30 do
+		-- 2026-12-23: and after the loading screen has gone, which covered most of the card's six seconds
+		while (lp:GetAttribute("DataLoaded") ~= true or lp.PlayerGui:FindFirstChild("LoadingScreen")) and os.clock() - t0 < 30 do
 			task.wait(0.5)
 		end
 		task.wait(1.5)
+		welcome.Past = true -- the offers may come; while the card stands, On holds them back
 		local secs = tonumber(lp:GetAttribute("RestedSeconds")) or 0
 		if lp:GetAttribute("DataLoaded") == true and secs > 0 then
 			showWelcome(secs)

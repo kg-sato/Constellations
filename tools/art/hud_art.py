@@ -1,12 +1,11 @@
 """White pictures for the boost pill and its hover card (HUDController), tinted in the game with the boost's own colour.
-Tap Simulator REBORN's card has a paint splash behind the icon and a faint repeated pattern; ours are a burst of cloud and
-feathers (the game's theme: wings and flying).
-    python tools/art/hud_art.py      writes assets/ui/ui_ring.png, ui_puff.png, ui_feathers.png"""
+Tap Simulator REBORN's card has a paint splash behind the icon and a faint repeated pattern; ours are a burst of cloud
+(ui_puff, tools/art/block_puffs.py) and feathers (the game's theme: wings and flying).
+    python tools/art/hud_art.py      writes assets/ui/ui_ring.png, ui_feathers.png"""
 import pathlib
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy import ndimage
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "assets/ui"
 K = 4
@@ -26,30 +25,6 @@ def ring(n=256):
     y, x = np.mgrid[0:N, 0:N] + .5
     r = np.hypot(x - N / 2, y - N / 2) / N
     save("ui_ring", ((r < .485) & (r > .385)).astype(float))
-
-
-def puff(n=256):
-    """a burst of cloud: round lobes of different sizes in a circle, four loose drops, lit from the top left"""
-    N = n * K
-    y, x = np.mgrid[0:N, 0:N] / N
-    rng = np.random.default_rng(5)
-    best = np.zeros((N, N))
-    height = np.zeros((N, N))
-    lobes = [(.5, .5, .25)]
-    for i in range(9):
-        a = i / 9 * 2 * np.pi + rng.uniform(-.12, .12)
-        lobes.append((.5 + np.cos(a) * .255, .5 + np.sin(a) * .235, (.125, .155, .105)[i % 3]))
-    lobes += [(.075, .30, .035), (.93, .66, .042), (.83, .115, .036), (.19, .915, .03)]
-    for cx, cy, r in lobes:
-        d = np.hypot(x - cx, y - cy) / r
-        inside = d < 1
-        z = np.where(inside, r * np.sqrt(np.maximum(1 - d * d, 0)), 0)
-        height = np.maximum(height, z)
-        best = np.maximum(best, inside)
-    height = ndimage.gaussian_filter(height, .008 * N)
-    gy, gx = np.gradient(height * N)
-    light = np.clip(.80 + (gx * -.35 + gy * -.75) * -.30, .55, 1)
-    save("ui_puff", best, light)
 
 
 def feathers(n=256):
@@ -85,4 +60,4 @@ def feathers(n=256):
 
 
 if __name__ == "__main__":
-    ring(), puff(), feathers()
+    ring(), feathers()

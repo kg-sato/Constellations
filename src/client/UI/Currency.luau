@@ -71,16 +71,15 @@ local function floatGain(row)
 		return
 	end
 	row.LastFloat = now
-	local amount = row.Pending
+	local amount, l = row.Pending, row.Label
 	row.Pending = 0
-	-- keep the float inside its ScreenGui: in flight the cluster sits at the top of the safe area, and a full rise
-	-- carried the top row's "+N" into the Roblox top bar. Units are row heights; the label is centre-anchored, 0.95 tall.
-	local f = row.Frame
-	local sg = f:FindFirstAncestorWhichIsA("ScreenGui")
-	local room = if sg then (f.AbsolutePosition.Y - sg.AbsolutePosition.Y) / math.max(f.AbsoluteSize.Y, 1) else 2
-	local y0 = math.max(-0.15, 0.475 - room)
-	local rise = y0 - math.max(y0 - 1.1, 0.475 - room)
-	UITheme.floatUp(f, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, Size = UDim2.fromScale(0.5, 0.95), Position = UDim2.fromScale(0.78, y0), Rise = rise, ZIndex = 12, Stroke = 0.1 })
+	-- 2026-12-22: a gain stands right after its own number (and its tag) and lifts within the row; it used to start a row
+	-- higher and further right, over whatever the number above it was
+	local x = l.Position.X.Scale - l.Size.X.Scale / 2 + UITheme.wide((row.Def.Prefix or "") .. UITheme.fmtShort(row.Value), ROW_H) / ROW_W + 0.04
+	if row.Pill.Visible then
+		x += row.Pill.Size.X.Scale + 0.02
+	end
+	UITheme.floatUp(row.Frame, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.6, 0.78), Position = UDim2.fromScale(x + 0.3, 0.62), Rise = 0.42, ZIndex = 12 })
 end
 
 local function bind(row)

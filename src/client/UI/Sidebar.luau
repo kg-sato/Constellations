@@ -4,9 +4,9 @@
 -- via HUDController.SetChromeHidden); the layout packs only the visible cells and cells that come back pop once (GDD 6A /
 -- 6C HUD reveal).
 -- Day 16 (owner: copy Snipe for Baddies' layout): three looks in three places. Shop and Index are Snipe's big grey
--- plates in one column at the left middle (CanvasGroup "Sidebar", so flight can fade it; touch: >= 46 px, top-left).
+-- plates in one column at the left middle (cluster "Sidebar", so flight can fade it; touch: >= 46 px, top-left).
 -- Pets is Snipe's gold backpack plate, mounted into HUDController's right column (o.Right). Wings, Gifts, Daily and
--- Settings are round minis in the Roblox top bar row like Snipe's top bar extras (CanvasGroup "Minis" in the
+-- Settings are round minis in the Roblox top bar row like Snipe's top bar extras (cluster "Minis" in the
 -- TopbarSafeInsets gui o.Top). Built once: the layout pass sizes them, so a touch switch needs no rebuild.
 -- Day 17 (owner: "Move the pets UI to the left with the rest"): Pets left the right column and is the third big
 -- plate under Shop and Index, with its name like theirs.
@@ -22,6 +22,11 @@
 -- 2026-12-21 (owner: "icons themselves are good but the coloring, text and sizes just do not look the best"; TSR's way):
 -- the square is deep night violet, so every picture stands out on it (purple gift and orange paw sat on bright purple),
 -- with a glow in the picture's own colour behind it; every name is the same height, in the title's letters.
+-- 2026-12-22 (owner: the HUD "looks a little cheaper" than the game): the name hung half out of its square, over the edge.
+-- It stands inside now, as Tap Simulator REBORN's do, and the top bar row is level with Roblox's own buttons beside it.
+-- 2026-12-23 (owner: "I found the cause, its the background of the Icons in the HUD thats bad"): the dark violet squares are
+-- gone. Each is solid in a bright colour of its own, as the Shop's cards, which the owner likes, with a soft light behind the
+-- picture. The three sent to the owner to choose from: qa/hud/icons/choices.png.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -29,18 +34,20 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 
 local Sidebar = {}
+local hex = Color3.fromHex
 
 local ITEMS = {
 	-- Day 14 (owner: "I still hate how the middle left icons look"): no tiles. A big icon with its name across its lower
 	-- edge in white with a thick outline, like Snipe for Baddies' Shop and Index. Day 16: only Shop and Index keep the
 	-- name; the gold plate and the minis are icons alone (Gifts no longer shows its countdown).
-	Gifts = { Text = "Gifts", Icon = "icon_gift", Glow = Color3.fromRGB(255, 92, 200) },
-	Shop = { Text = "Shop", Icon = "icon_shop", Glow = Color3.fromRGB(255, 86, 86) },
-	Wings = { Text = "Wings", Icon = "icon_wings", Glow = Color3.fromRGB(70, 205, 255) },
-	Pets = { Text = "Pets", Icon = "icon_pets", Glow = Color3.fromRGB(255, 160, 50) },
-	Index = { Text = "Index", Icon = "icon_index", Glow = Color3.fromRGB(80, 140, 255) },
-	Daily = { Text = "Daily", Icon = "icon_daily", Glow = Color3.fromRGB(255, 110, 90) },
-	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" }, Glow = Color3.fromRGB(150, 175, 230) },
+	-- Face: the square's colour, top and bottom, as the Shop's cards have; the one its picture stands out on
+	Gifts = { Text = "Gifts", Icon = "icon_gift", Face = { hex("#A2E98C"), hex("#34AC5E") } },
+	Shop = { Text = "Shop", Icon = "icon_shop", Face = { hex("#86DCFF"), hex("#2C8BEA") } },
+	Wings = { Text = "Wings", Icon = "icon_wings", Face = { hex("#FFA6D2"), hex("#E24C9A") }, Grow = 1.08 }, -- a flat picture beside full ones
+	Pets = { Text = "Pets", Icon = "icon_pets", Face = { hex("#C0A6FF"), hex("#6B46E0") } },
+	Index = { Text = "Index", Icon = "icon_index", Face = { hex("#FFDD70"), hex("#EF9A26") } },
+	Daily = { Text = "Daily", Icon = "icon_daily", Face = { hex("#86E8E2"), hex("#1E9FBC") } },
+	Settings = { Text = "Settings", Icon = "icon_settings", Fallback = { Glyph = "⚙", Kind = "Slate" }, Face = { hex("#BCC7EE"), hex("#6474B8") } },
 }
 local BIG = { "Shop", "Index", "Pets" } -- the left column, top to bottom
 local MINI = { "Wings", "Gifts", "Daily", "Settings" } -- the top bar row, left to right
@@ -50,14 +57,15 @@ local ORDER = { "Shop", "Index", "Pets", "Wings", "Gifts", "Daily", "Settings" }
 -- Day 15 (owner, side by side with Snipe for Baddies: "ours looks really poor"): Snipe's Shop / Index buttons are about
 -- 0.13 of the screen height on a solid dark plate, ours were 0.086 and bare, so the cells grow and get Snipe's plate.
 -- Day 16: Snipe's measures (A_541): plate 0.13, gap 0.015; touch plates stay >= TOUCH_PX. RIM / RIM_TOP: room inside the
--- CanvasGroup (it clips) for the label, the badge and the icon poking over the top edge.
+-- group it fades in (it clips) for the label, the badge and the icon poking over the top edge.
 local SIZE, GAP = 0.13, 0.0154
 local RIM, RIM_TOP = 0.012, 0.02
 local MINI_H = 0.86 -- a top bar button is this share of the bar's height (touch: >= TOUCH_PX while the bar allows it)
 local MINI_PAD = 0.16 -- room at each end of the row for a badge on the button's corner (shares of a button)
+local MINI_Y, MINI_ROW = 34 / 58, 1.2 -- Roblox's own round buttons stand a little under the bar's middle; the row's room in bars (it clips)
 
-local group = nil -- CanvasGroup "Sidebar": the Shop / Index column
-local minis = nil -- CanvasGroup "Minis" in the top bar gui
+local group = nil -- cluster "Sidebar": the Shop / Index column
+local minis = nil -- cluster "Minis" in the top bar gui
 local minisMt = nil -- last metrics of the top bar gui
 local touch = false
 local cells = {} -- name -> { Cell, Button, Badge, Icon }
@@ -68,14 +76,15 @@ local opts = {}
 local function makeButton(name, parent, look)
 	local item = ITEMS[name]
 	local cell = UITheme.frame(parent, { Name = name .. "Cell", Transparency = 1, ZIndex = 2 })
-	local b = UITheme.hudTile(UITheme.candyButton(cell, { Name = name, Text = item.Text, Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 }))
-	UITheme.glow(b, UDim2.fromScale(0.5, 0.44), UDim2.fromScale(1, 1), item.Glow, 0.85, b.ZIndex)
-	-- UI-01: the picture fills the square and pokes a little over its top; the name is centred on the bottom edge
-	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.9), Position = UDim2.fromScale(0.5, 0.4), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
+	local b = UITheme.hudTile(UITheme.candyButton(cell, { Name = name, Text = item.Text, Tile = true, Size = UDim2.fromScale(1, 1), TextStroke = 0.2, ZIndex = 3 }), item.Face)
+	UITheme.glow(b, UDim2.fromScale(0.5, 0.42), UDim2.fromScale(1, 1), nil, 0.6, b.ZIndex)
+	-- UI-01: the picture fills the square and pokes a little over its top; the name stands over its foot, inside the edge
+	local pic = 0.9 * (item.Grow or 1)
+	local icon = UITheme.icon(b, item.Icon, { Name = "Icon", Size = UDim2.fromScale(pic, pic), Position = UDim2.fromScale(0.5, 0.4), ZIndex = b.ZIndex + 1, Fallback = item.Fallback })
 	local label = b:FindFirstChild("Label")
 	if label then
-		label.Size = if look == "mini" then UDim2.fromScale(1, 0.33) else UDim2.fromScale(1.12, 0.36) -- "Settings" just fits its square
-		label.Position = UDim2.fromScale(0.5, 0.87)
+		label.Size = if look == "mini" then UDim2.fromScale(0.98, 0.302) else UDim2.fromScale(1, 0.348) -- "Settings", the longest, stands just inside its square
+		label.Position = UDim2.fromScale(0.5, 0.79)
 		label.ZIndex = b.ZIndex + 6
 	end
 	-- under the mouse the picture grows and leans (the button itself lifts and squashes through UITheme.pressFx)
@@ -127,15 +136,15 @@ local function layoutMinis(mt)
 	local names = visibleNames(MINI)
 	local cw = math.max(0.01, 2 * m + #names * s + math.max(0, #names - 1) * g)
 	for i, name in names do
-		UITheme.placeU(cells[name].Cell, cw, 1, m + s / 2 + (i - 1) * (s + g), 0.5, s, s)
+		UITheme.placeU(cells[name].Cell, cw, MINI_ROW, m + s / 2 + (i - 1) * (s + g), MINI_ROW / 2, s, s)
 		-- a name needs 12 px text: on a bar too low for it the button keeps its picture alone
 		local label = cells[name].Button:FindFirstChild("Label")
 		if label then
 			label.Visible = s * minisMt.H >= 42
 		end
 	end
-	minis.Size = UDim2.fromScale(cw, 1)
-	minis.Position = UDim2.fromScale(0, 0.5)
+	minis.Size = UDim2.fromScale(cw, MINI_ROW)
+	minis.Position = UDim2.fromScale(0, MINI_Y)
 end
 
 -- o: { OnOpen = fn(name), Top = the top bar ScreenGui (minis) }
@@ -144,12 +153,12 @@ function Sidebar.Mount(parent, o)
 		return group
 	end
 	opts = o or {}
-	group = UITheme.cluster(parent, "Sidebar", Vector2.new(0, 0), "pinned to the left safe edge", 3, true)
+	group = UITheme.cluster(parent, "Sidebar", Vector2.new(0, 0), "pinned to the left safe edge", 3, "fade")
 	for _, name in BIG do
 		makeButton(name, group, "big")
 	end
 	if opts.Top then
-		minis = UITheme.cluster(opts.Top, "Minis", Vector2.new(0, 0.5), "pinned to the left end of the top bar row", 3, true)
+		minis = UITheme.cluster(opts.Top, "Minis", Vector2.new(0, 0.5), "pinned to the left end of the top bar row", 3, "fade")
 		for _, name in MINI do
 			makeButton(name, minis, "mini")
 		end
@@ -253,7 +262,7 @@ function Sidebar.Cell(name)
 	return c and c.Cell
 end
 
--- Day 16: the top bar row's CanvasGroup (HUDController fades it with the chrome and hides it under windows)
+-- Day 16: the top bar row's cluster (HUDController fades it with the chrome and hides it under windows)
 function Sidebar.Minis()
 	return minis
 end

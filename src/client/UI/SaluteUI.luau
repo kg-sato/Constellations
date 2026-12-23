@@ -146,7 +146,7 @@ local function place()
 		end
 	else
 		local events = 0.975 - (2 * 0.042 + 0.01) -- HUD event chips top (bottom-right cluster)
-		cx = 1 - UITheme.ux(mt, 0.012 + s / 2)
+		cx = 1 - UITheme.ux(mt, 0.0185 + s / 2) -- the side margin of every HUD piece (HUDController's EDGE)
 		cy = events - 0.02 - s / 2
 	end
 	local size, pos = UDim2.fromScale(s, s), UDim2.fromScale(cx, cy)
@@ -267,7 +267,7 @@ function SaluteUI.Mount(parent, opts)
 	end })
 	grad = btn:FindFirstChildOfClass("UIGradient")
 	UITheme.icon(btn, "glyph_salute", { Name = "Icon", Size = UDim2.fromScale(0.64, 0.64), Position = UDim2.fromScale(0.5, 0.47), ZIndex = btn.ZIndex + 3 })
-	cdLabel = UITheme.label(btn, { Name = "Cooldown", Text = "", Size = UDim2.fromScale(0.7, 0.5), ZIndex = btn.ZIndex + 6, Stroke = 0.12 })
+	cdLabel = UITheme.label(btn, { Name = "Cooldown", Text = "", Size = UDim2.fromScale(0.7, 0.5), ZIndex = btn.ZIndex + 6, Glow = true })
 	cdLabel.Visible = false
 	keyTag = UITheme.pill(btn, { Name = "Key", Kind = "Slate", Text = "G", Size = UDim2.fromScale(0.4, 0.4), Position = UDim2.fromScale(0.86, 0.86), Corner = 0.5, Stroke = 0.12, ZIndex = btn.ZIndex + 7, LabelSize = UDim2.fromScale(0.7, 0.72) })
 	keyText = keyTag:FindFirstChild("Label")

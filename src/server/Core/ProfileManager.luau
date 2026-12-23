@@ -53,7 +53,7 @@ local SNAPSHOT_KEYS = {
 	"OwnedPets", "EquippedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "AutoDeleteUnlocked",
 	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
 	"OverdriveCharge", "OverdriveRemaining", "FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
-	"DailyLuckExpiresUnix", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
+	"DailyLuckExpiresUnix", "DailyLuckAdd", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
 	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime",
 }
 local IS_SNAPSHOT_KEY: { [string]: boolean } = {}

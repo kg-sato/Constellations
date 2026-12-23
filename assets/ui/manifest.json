@@ -352,7 +352,7 @@
  {
   "file": "load_near.png",
   "name": "load_near",
-  "use": "Loading screen out-of-focus cloud that rushes along the bottom edge."
+  "use": "Loading screen cloud that rushes along the bottom edge, a little out of focus."
  },
  {
   "file": "load_text.png",
@@ -372,7 +372,7 @@
  {
   "file": "ui_puff.png",
   "name": "ui_puff",
-  "use": "White burst of cloud behind the icon on the boost's hover card, tinted. tools/art/hud_art.py"
+  "use": "White burst of block cloud behind the icon on the boost's hover card, tinted. tools/art/block_puffs.py"
  },
  {
   "file": "ui_feathers.png",
@@ -550,6 +550,11 @@
   "use": "Sky Tree v6: look 8 of the wings behind the tree, olympian: white and gold with laurel, pearls and a halo (feathers, down, arm and the bits round them; tools/art/wing_looks.py)."
  },
  {
+  "file": "tree_nodes.png",
+  "name": "tree_nodes",
+  "use": "Sky Tree: the tiles, the small levels' tokens and the tail of a price's bubble (tools/art/tree_nodes.py, CELLS lists the cells)."
+ },
+ {
   "file": "tree_bough.png",
   "name": "tree_bough",
   "use": "Sky Tree v6: the tree's boughs, a strip each in green, blue, violet and ice; the game cuts pieces out of them along the curve (tools/art/wing_tree.py bough)."
@@ -640,11 +645,6 @@
   "use": "Gifts: one wing, its root at the left edge; mirrored for the other side"
  },
  {
-  "file": "rew_swirl.png",
-  "name": "rew_swirl",
-  "use": "Gifts: curved sun rays behind a tile's picture, white (tinted in the game)"
- },
- {
   "file": "rew_burst.png",
   "name": "rew_burst",
   "use": "Daily and Gifts: the gold sunburst behind whatever is ready"
@@ -653,26 +653,6 @@
   "file": "rew_beam.png",
   "name": "rew_beam",
   "use": "Daily: the light rising out of a ready chest"
- },
- {
-  "file": "rew_tile_cash.png",
-  "name": "rew_tile_cash",
-  "use": "Gifts: the painted face of a cash tile"
- },
- {
-  "file": "rew_tile_luck.png",
-  "name": "rew_tile_luck",
-  "use": "Gifts: the painted face of a 2x Luck tile"
- },
- {
-  "file": "rew_tile_money.png",
-  "name": "rew_tile_money",
-  "use": "Gifts: the painted face of a 2x Money tile"
- },
- {
-  "file": "rew_tile_train.png",
-  "name": "rew_tile_train",
-  "use": "Gifts: the painted face of a 2x Training tile"
  },
  {
   "file": "rew_bill.png",
@@ -770,8 +750,93 @@
   "use": "Windows: what moves by itself in their paintings, cut out (SceneArt.luau says where)"
  },
  {
-  "file": "fig_bits.png",
-  "name": "fig_bits",
-  "use": "Cards: the small pieces their figures are built of (Figures.luau says how)"
+  "file": "qte_hand.png",
+  "name": "qte_hand",
+  "use": "The QTE's button (QteUI.luau): the hand that shows where to press"
+ },
+ {
+  "file": "fig_shop.png",
+  "name": "fig_shop",
+  "use": "Shop: the small pieces the figures behind its packs are built of (Figures.luau says where each lies)"
+ },
+ {
+  "file": "ray_soft.png",
+  "name": "ray_soft",
+  "use": "Cards: broad soft beams that turn behind their picture, white (Figures.Ground)"
+ },
+ {
+  "file": "pat_coin.png",
+  "name": "pat_coin",
+  "use": "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)"
+ },
+ {
+  "file": "pat_note.png",
+  "name": "pat_note",
+  "use": "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)"
+ },
+ {
+  "file": "pat_clover.png",
+  "name": "pat_clover",
+  "use": "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)"
+ },
+ {
+  "file": "pat_star.png",
+  "name": "pat_star",
+  "use": "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)"
+ },
+ {
+  "file": "pat_paw.png",
+  "name": "pat_paw",
+  "use": "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)"
+ },
+ {
+  "file": "pat_tune.png",
+  "name": "pat_tune",
+  "use": "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)"
+ },
+ {
+  "file": "cover_wall.png",
+  "name": "cover_wall",
+  "use": "Cloud cover: a wall of block clouds without a gap, 1024 x 1024, wraps both ways (tools/art/ui_block_clouds.py cover)."
+ },
+ {
+  "file": "cover_tear_l.png",
+  "name": "cover_tear_l",
+  "use": "Cloud cover: the wall's last tile with its torn edge, left half; wraps upward."
+ },
+ {
+  "file": "cover_tear_r.png",
+  "name": "cover_tear_r",
+  "use": "Cloud cover: the wall's last tile with its torn edge, right half; wraps upward."
+ },
+ {
+  "file": "cover_a.png",
+  "name": "cover_a",
+  "use": "Cloud cover: a big heap closed all round, a dome, 1024 x 768."
+ },
+ {
+  "file": "cover_b.png",
+  "name": "cover_b",
+  "use": "Cloud cover: a big heap closed all round, a tower, 768 x 1024."
+ },
+ {
+  "file": "cover_c.png",
+  "name": "cover_c",
+  "use": "Cloud cover: a big heap closed all round, a long bank, 1024 x 512."
+ },
+ {
+  "file": "cover_mid.png",
+  "name": "cover_mid",
+  "use": "Cloud cover: two heaps for the middle distance, 512 x 512 each."
+ },
+ {
+  "file": "cover_bits.png",
+  "name": "cover_bits",
+  "use": "Cloud cover: a tumbling block, 4 x 4 pictures of 128 x 128, and 2 x 2 scraps of 256 x 256."
+ },
+ {
+  "file": "cover_shade.png",
+  "name": "cover_shade",
+  "use": "Cloud cover: the soft white shadows of a falcon and a winged flyer, 4 pictures of a wing beat each, 512 x 256."
  }
 ]

@@ -168,10 +168,8 @@ def cards(dev, v):  # the unlock popups: "section" = the cards of SECTIONS, "pet
     print(dev, v, "captured", flush=True)
 
 
-def train(dev):  # the training screen, flapping at the own Workshop (step onto the spot as train_shots.py does)
-    argv, sys.argv = sys.argv, sys.argv[:1]  # train_shots reads its own arguments while it loads
-    from train_shots import STEP_IN
-    sys.argv = argv
+def train(dev):  # the Wind Tunnel, flying by itself (step onto the spot as tunnel_shots.py does)
+    from tunnel_shots import STEP_IN
     print(dev, "train", studio.run(STEP_IN, "Client")[-40:].strip(), flush=True)
     time.sleep(2.5)
     studio.run(LP + "p:SetAttribute('QATrain', 'auto') return 1", "Client")

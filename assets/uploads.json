@@ -9265,5 +9265,1057 @@
   "type": "Image",
   "assetId": "99810374139379",
   "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111998248400333",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "137676668021109",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "117836030970113",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119846583937701",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "89907239719616",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "72835496254043",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "102958001046461",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "95962475293381",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "86063079305746",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130686133526168",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "108244313973753",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "86747335439795",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "117623860737492",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "74090853430104",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "87362176081763",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "82706551099538",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "140509935346332",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "85306295942538",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "101454141425600",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "109868719717355",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "127684611402427",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "112829959019915",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "120930601674504",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "104269843034203",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\FlatCumulus.glb",
+  "type": "Model",
+  "assetId": "91370897973247",
+  "name": "Constellation FlatCumulus",
+  "time": "2026-12-22 22:00"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\LayeredDeck.glb",
+  "type": "Model",
+  "assetId": "127401856820728",
+  "name": "Constellation LayeredDeck",
+  "time": "2026-12-22 22:00"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\WispyRibbon.glb",
+  "type": "Model",
+  "assetId": "114934053334261",
+  "name": "Constellation WispyRibbon",
+  "time": "2026-12-22 22:00"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\StormAnvil.glb",
+  "type": "Model",
+  "assetId": "121574491430271",
+  "name": "Constellation StormAnvil",
+  "time": "2026-12-22 22:00"
+ },
+ {
+  "file": "assets/sky_reveal/Leaf_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "104343561373275",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Leaf_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "76552072323099",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Leaf_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "131673228957276",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Leaf_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "94093200681121",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Leaf_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "78273057448353",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Leaf_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "73151092842857",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Lagoon_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91464367040371",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Lagoon_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "76281789186321",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Lagoon_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "118027143398198",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Lagoon_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122652479733384",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Lagoon_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "132471700903364",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Lagoon_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "89980089505938",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "120433504443565",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "123931718765364",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "71713346046559",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "131901570105022",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "94857943272720",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets/sky_reveal/Crimson_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114054856699973",
+  "note": "uploaded via Studio upload_image 2026-12-22"
+ },
+ {
+  "file": "assets\\models\\WindTunnel\\WindTunnel.glb",
+  "type": "Model",
+  "assetId": "83933690684128",
+  "name": "Constellation_WindTunnel",
+  "time": "2026-12-22 22:59"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\StormHand.glb",
+  "type": "Model",
+  "assetId": "111810854182896",
+  "name": "Constellation_Cutscene_StormHand",
+  "time": "2026-12-22 23:55"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\FilmProps.glb",
+  "type": "Model",
+  "assetId": "126941828415650",
+  "name": "Constellation_Cutscene_FilmProps",
+  "time": "2026-12-22 23:55"
+ },
+ {
+  "file": "assets\\models\\WindTunnel\\WindTunnel.glb",
+  "type": "Model",
+  "assetId": "108089833047123",
+  "name": "Constellation_WindTunnel",
+  "time": "2026-12-23 02:06"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "101620505886559",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "103382553774023",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "90096976695477",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "102272681003782",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "104197100956021",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130439480285776",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "99252007787111",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79369626158513",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119750385632262",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91753035817803",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "95593985809856",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "89841749822734",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "87960461994465",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "108934467482555",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "78593844977199",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "138752133105746",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "77962300202025",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ThunderSpire_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "110497976601912",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "139715925414616",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "123945138277297",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "94022188178205",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "93804296172355",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "108877999143311",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/StarlightOrbit_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "72642735739392",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "70702829844126",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "83465928597667",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "94843145047439",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "93097677591902",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "98175553013145",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/LunarCrater_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "88414355294124",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "108729495086346",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135662973678469",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "70817470537503",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "98978660238568",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "95172885940524",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/ZodiacNebula_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "125877135014798",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119469557035675",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "87224906901737",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121562046441659",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "88338944833451",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "81826652795492",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MarsMagmaCore_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114342518050261",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "85738857831502",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "75091868671987",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "92025312488210",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "93929845819438",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "110904535288788",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "73070737047904",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "77330512796875",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "77703455500315",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "115991343462216",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111878681723615",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "106897089845620",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/CyberMothership_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122128179513850",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "105236091738192",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79540351398457",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "93210507481931",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "137750507610213",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119343909019257",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/EventHorizon_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "120712970254461",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "139458337823571",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "112400740874631",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "138097232916803",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79744772439617",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79574932369136",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "84046744393215",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "106371105781476",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111366352914967",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "125863215081117",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79400512279377",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121793854184569",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/AstralPantheon_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "117256632217115",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/SolarEvent_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135113879015412",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/SolarEvent_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "85104697241132",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/SolarEvent_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "85929242430449",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/SolarEvent_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "90495922269016",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/SolarEvent_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "103584616939325",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/SolarEvent_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119579025973269",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/StormEvent_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79335792107528",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/StormEvent_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "132464734314032",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/StormEvent_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "109473956085059",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/StormEvent_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "107322670670947",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/StormEvent_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "102150363985612",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/StormEvent_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "133554378300535",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130262039824717",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "110775868425458",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "96953798254481",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "89876374011907",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "113522414045294",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_events/Eclipse_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "134604602530246",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\LaurelCloud.glb",
+  "type": "Model",
+  "assetId": "124583401709395",
+  "name": "Constellation LaurelCloud",
+  "time": "2026-12-23 02:35"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "127197251231981",
+  "name": "Constellation_VoxelWing_FeatherStarter",
+  "time": "2026-12-23 03:33"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "90730606294503",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-23 03:33"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "135880664857001",
+  "name": "Constellation_VoxelWing_ThunderWings",
+  "time": "2026-12-23 03:33"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "86280111441715",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-23 03:34"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "95144321190259",
+  "name": "Constellation_VoxelWing_FeatherStarter",
+  "time": "2026-12-23 04:22"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "119250643191119",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-23 04:22"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "131690537424356",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "140414775412101",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "116090341818241",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "106067600926606",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "77712269256846",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "127554743365544",
+  "note": "uploaded via Studio upload_image 2026-12-23"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\ThunderWings.glb",
+  "type": "Model",
+  "assetId": "96707126800849",
+  "name": "Constellation_VoxelWing_ThunderWings",
+  "time": "2026-12-23 04:30"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "119413949524868",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-23 04:30"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\FeatherStarter.glb",
+  "type": "Model",
+  "assetId": "114201697207438",
+  "name": "Constellation_VoxelWing_FeatherStarter",
+  "time": "2026-12-23 04:38"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\PrismFeathers.glb",
+  "type": "Model",
+  "assetId": "139093805493703",
+  "name": "Constellation_VoxelWing_PrismFeathers",
+  "time": "2026-12-23 04:38"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\GalaxyWings.glb",
+  "type": "Model",
+  "assetId": "120561786064656",
+  "name": "Constellation_VoxelWing_GalaxyWings",
+  "time": "2026-12-23 04:38"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\AeroJets.glb",
+  "type": "Model",
+  "assetId": "89279091826504",
+  "name": "Constellation_VoxelWing_AeroJets",
+  "time": "2026-12-23 04:47"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\SaturnWings.glb",
+  "type": "Model",
+  "assetId": "105249220432273",
+  "name": "Constellation_VoxelWing_SaturnWings",
+  "time": "2026-12-23 04:57"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\CyberWings.glb",
+  "type": "Model",
+  "assetId": "137298625247309",
+  "name": "Constellation_VoxelWing_CyberWings",
+  "time": "2026-12-23 04:57"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\HorizonWings.glb",
+  "type": "Model",
+  "assetId": "119030608843962",
+  "name": "Constellation_VoxelWing_HorizonWings",
+  "time": "2026-12-23 04:57"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\OlympianWings.glb",
+  "type": "Model",
+  "assetId": "87882171313550",
+  "name": "Constellation_VoxelWing_OlympianWings",
+  "time": "2026-12-23 04:57"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "102090414871984",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-23 05:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\SaturnWings.glb",
+  "type": "Model",
+  "assetId": "127141013668901",
+  "name": "Constellation_VoxelWing_SaturnWings",
+  "time": "2026-12-23 05:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\CyberWings.glb",
+  "type": "Model",
+  "assetId": "130667670874967",
+  "name": "Constellation_VoxelWing_CyberWings",
+  "time": "2026-12-23 05:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\HorizonWings.glb",
+  "type": "Model",
+  "assetId": "129942197407244",
+  "name": "Constellation_VoxelWing_HorizonWings",
+  "time": "2026-12-23 05:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\OlympianWings.glb",
+  "type": "Model",
+  "assetId": "79701614382467",
+  "name": "Constellation_VoxelWing_OlympianWings",
+  "time": "2026-12-23 05:07"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\LunarShards.glb",
+  "type": "Model",
+  "assetId": "90663474229824",
+  "name": "Constellation_VoxelWing_LunarShards",
+  "time": "2026-12-23 05:16"
+ },
+ {
+  "file": "assets\\models\\VoxelWings\\CyberWings.glb",
+  "type": "Model",
+  "assetId": "123743125438433",
+  "name": "Constellation_VoxelWing_CyberWings",
+  "time": "2026-12-23 05:22"
  }
 ]

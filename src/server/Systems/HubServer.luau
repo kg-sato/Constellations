@@ -1023,7 +1023,7 @@ actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
 			warn("[HubServer] daily pet grant failed: " .. tostring(res))
 		end
 	end
-	commit(player, data, { "DailyStreak", "LastDailyClaimUnix", "DailyLuckExpiresUnix" })
+	commit(player, data, { "DailyStreak", "LastDailyClaimUnix", "DailyLuckExpiresUnix", "DailyLuckAdd" })
 	return true, { Day = day, Stardust = amount, LuckAdd = r.LuckAdd, LuckMinutes = r.LuckMinutes, Pet = pet, NextUnix = now + cooldown }
 end
 

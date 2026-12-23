@@ -7,7 +7,6 @@
 -- Wave 3: kind Salute (incoming Sky Salute, tappable = answer it) and data.Life (seconds on screen, default LIFE).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -23,7 +22,7 @@ local Toasts = {}
 local MAX = 3
 local LIFE = 3.2
 local DEDUPE = 2
-local TW, TH, GAP = 0.6, 0.064, 0.012 -- toast size and gap in layout units (x Soft)
+local TW, TH, GAP = 0.8, 0.064, 0.012 -- toast size and gap in layout units (x Soft); 2026-12-22: wide enough that every line of a stack has letters of one size
 
 local TAPPABLE = { ClosestUpgrade = true, Salute = true }
 local HIT_H = TH * 1.6 -- tap box height in layout units; place() raises it to >= 46 px on small screens
@@ -146,32 +145,25 @@ function Toasts.Push(kind, data)
 	end
 
 	local total = MAX * TH + (MAX - 1) * GAP
-	local g = Instance.new("CanvasGroup")
-	g.Name = "Toast"
-	g.AnchorPoint = Vector2.new(0.5, 0.5)
-	g.Size = UDim2.fromScale(1, TH / total)
-	g.Position = UDim2.fromScale(0.5, if flip then 1 - (TH / 2) / total else (TH / 2) / total)
-	g.BackgroundTransparency = 1
-	g.BorderSizePixel = 0
-	g.ZIndex = 5
-	g.Parent = stack
+	local g = UITheme.frame(stack, { Name = "Toast", Transparency = 1, Size = UDim2.fromScale(1, TH / total), Position = UDim2.fromScale(0.5, if flip then 1 - (TH / 2) / total else (TH / 2) / total), ZIndex = 5 })
 
 	-- Day 14 (owner: the top pop-ups look bad): the pill hugs its text like Snipe for Baddies' notices instead of a
 	-- fixed 0.6-wide bar ("Hello" sat in a bar wider than the offer card). Text height = 0.66 x 0.9 of the toast.
-	local perH = TextService:GetTextSize(text, 100, UITheme.Font, Vector2.new(1e5, 1e5)).X / 100
-	local pw = math.clamp((perH * 0.594 * TH + 0.9 * TH) / TW, 0.25, 0.985)
+	local pw = math.clamp((UITheme.wide(text, 0.594 * TH) + 0.8 * TH) / TW, 0.18, 0.985)
 	local pill = UITheme.frame(g, { Name = "Pill", Size = UDim2.fromScale(pw, 0.9), ZIndex = 1 })
 	local look, tier = STYLE[kind] or STYLE.Info, if kind == "RareDrop" then PetsConfig.Rarities[data.Rarity] else nil
 	local edge = if tier then UITheme.shade(tier.Color, -0.72) else look[3]
 	UITheme.gradient(pill, if tier then { UITheme.shade(tier.Color, 0.25), UITheme.shade(tier.Color, -0.15) } else UITheme.Gradients[look[1]], 90)
 	UITheme.corner(pill, 0.2)
-	UITheme.stroke(pill, 0.07, edge, Enum.ApplyStrokeMode.Border)
 	WindowScene.Strip(pill, if tier then data.Rarity else look[2], 0.2, pw * TW / (0.9 * TH))
 	WindowScene.Veil(pill, edge, 0.2, 0, { 0, 1, 0.12, 0.72, 0.3, 0.6, 0.7, 0.6, 0.88, 0.72, 1, 1 })
-	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - 0.75 * TH / (pw * TW), 0.66), ZIndex = 6, Stroke = 0.12, MaxText = 44 })
+	local rim = UITheme.frame(pill, { Name = "Edge", Transparency = 1, ZIndex = 5 }) -- over the weather, or it would hide the light line
+	UITheme.corner(rim, 0.2)
+	UITheme.chipEdge(rim, edge)
+	UITheme.label(pill, { Name = "Text", Text = text, Size = UDim2.fromScale(1 - 0.75 * TH / (pw * TW), 0.66), Position = UDim2.fromScale(0.5, UITheme.LABEL_Y), ZIndex = 6, Glow = true })
 
 	local it = { Group = g, Kind = kind, Data = data }
-	if TAPPABLE[kind] then -- sibling of the CanvasGroup (a CanvasGroup clips children to its own bounds)
+	if TAPPABLE[kind] then -- beside the notice, not in it: the group it fades in clips
 		local hit = Instance.new("TextButton")
 		hit.Name = "Tap"
 		hit.AnchorPoint = Vector2.new(0.5, 0.5)

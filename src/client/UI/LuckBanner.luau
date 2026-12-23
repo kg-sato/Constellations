@@ -192,7 +192,7 @@ local function build(b)
 	local card = UITheme.frame(root, { Name = "Card", ZIndex = 10 })
 	local face = UITheme.gradient(card, if ev then { ev.Shade, ev.Shade } else FACE, 90)
 	UITheme.corner(card, 0.1)
-	UITheme.stroke(card, 0.028, C.Black, Enum.ApplyStrokeMode.Border)
+	UITheme.outline(card, { Dark = UITheme.Look.Edge, LightAlpha = 0.32 }) -- 2026-12-23: the edge of every HUD piece, was a black line
 	local veil = nil
 	if ev then
 		WindowScene.Mount(card, b.Event, 0.1)

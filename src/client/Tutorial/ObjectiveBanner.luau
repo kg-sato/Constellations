@@ -32,7 +32,7 @@ local CHECK_SECONDS, FADE = 0.8, 0.18
 local CHIME = "PickupChime"
 
 local gui, env = nil, {}
-local el = nil -- Group, Bar, BarStroke, Flash, Text, TextStroke, IconHolder, Icon, IconName, Check, Count, CountLabel
+local el = nil -- Group, Bar, Flash, Text, TextStroke, IconHolder, Icon, IconName, Check, Count, CountLabel
 local cur = nil -- the objective on the banner: { step, text, icon, count }
 local on, busy = false, false -- may show; a check-off is playing
 local seq = 0 -- token: a newer sequence or a hide ends the delayed steps of an older one
@@ -61,7 +61,7 @@ end
 local function topY()
 	local hg = hudGui()
 	local ev = hg and hg:FindFirstChild("Events")
-	local cap = ev and ev:IsA("GuiObject") and ev.Visible and ev:FindFirstChild("Capsule")
+	local cap = ev and ev:IsA("GuiObject") and ev.Visible and ev:FindFirstChild("Capsule", true) -- while the HUD fades, its pieces stand in a group of their own
 	local a, p = gui.AbsoluteSize, gui.AbsolutePosition
 	if cap and cap:IsA("GuiObject") and cap.Visible and a.Y > 0 then
 		return math.max(TOP, (ev.AbsolutePosition.Y + ev.AbsoluteSize.Y - p.Y) / a.Y + GAP)
@@ -115,7 +115,6 @@ local function layout(mt)
 	el.Group.Size = UDim2.fromScale(gw, gh)
 	el.Group.Position = UDim2.fromScale(0.5, top - m)
 	UITheme.placeU(el.Bar, gw, gh, gw / 2, gh / 2, w, bh)
-	el.BarStroke.Thickness = if two then 0.036 else 0.06 -- a share of the bar's height: the same pixels on both
 	UITheme.placeU(el.IconHolder, gw, gh, m + 0.82 * h, gh / 2, 1.25 * h, 1.25 * h)
 	local x0, x1 = m + left, m + w - right
 	UITheme.placeU(el.Text, gw, gh, (x0 + x1) / 2, gh / 2, x1 - x0, if two then bh * 0.8 else h * 0.64)
@@ -279,18 +278,18 @@ function Banner.Mount(parent, e)
 	local bar = UITheme.frame(g, { Name = "Bar", ZIndex = 4 })
 	UITheme.gradient(bar, BLUE, 90)
 	UITheme.corner(bar, 0.2)
-	local barStroke = UITheme.stroke(bar, 0.06, nil, Enum.ApplyStrokeMode.Border)
+	UITheme.outline(bar, { Dark = UITheme.Look.Edge, LightAlpha = 0.55 }) -- 2026-12-23: the edge of every HUD piece, was a black line
 	UITheme.gloss(bar, 0.16)
 	local flash = UITheme.frame(bar, { Name = "Flash", ZIndex = 4, Transparency = 1 }) -- the check-off's green, over the blue
 	UITheme.gradient(flash, UITheme.Gradients.Lime, 90)
 	UITheme.corner(flash, 0.2)
-	local text = UITheme.label(g, { Name = "Text", Text = "", ZIndex = 6, Stroke = 0.14 })
+	local text = UITheme.label(g, { Name = "Text", Text = "", ZIndex = 6, Glow = true })
 	local holder = UITheme.frame(g, { Name = "IconHolder", Transparency = 1, ZIndex = 7 })
 	local check = UITheme.icon(holder, "icon_check", { Name = "Check", ZIndex = 9 })
 	check.Visible = false
 	local count = UITheme.pill(g, { Name = "Count", Color = COUNT_BLUE, Corner = 0.5, Stroke = 0.09, Gloss = false, Text = "", ZIndex = 5, TextStroke = 0.1 })
 	el = {
-		Group = g, Bar = bar, BarStroke = barStroke, Flash = flash, Text = text, TextStroke = text:FindFirstChildOfClass("UIStroke"),
+		Group = g, Bar = bar, Flash = flash, Text = text, TextStroke = text:FindFirstChildOfClass("UIStroke"),
 		IconHolder = holder, Check = check, Count = count, CountLabel = count:FindFirstChild("Label"),
 	}
 	box.W = -1
