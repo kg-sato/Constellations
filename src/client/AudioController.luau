@@ -5,13 +5,16 @@
 --   opts.Stop = true   stops a key (it fades out: FlightClient stops WindLoop on touchdown / abort)
 --   opts.Volume / opts.Pitch override the configured volume / PlaybackSpeed for that play (the films' keys: see below)
 --   opts.At = BasePart plays it in 3D: it goes where that part goes, and rings out where it was if the part is destroyed
--- Per key: pooled Sounds, max 12 at once (the oldest is stolen), Jitter / fixed Pitch / Climb (streak pitch steps),
+-- Per key: pooled Sounds, max 12 at once (then the oldest fades out), Jitter / fixed Pitch / Climb (streak pitch steps),
 -- Pair key played with it, as loud and as far away (two-element rule). WindLoop volume and pitch follow the flight speed (State.Run.S).
 -- Music: one playlist per state (Flight = Launching/Flying/Diving, else Hub); switching state pauses one state's
 -- track and resumes the other's; a track near its end crosses into the next one; the Settings sliders set each
 -- group (MusicVolume 0 stops the music).
--- The music keeps one level (owner, 2026-12-22): nothing turns it down for another sound, the limiter is on the effects alone, and
--- one piece always crosses into the next. A hit is heard over it because of AudioConfig's levels.
+-- The music keeps one level (owner, 2026-12-22): nothing turns it down for another sound, the limiter is on the effects alone, one
+-- piece always crosses into the next, and a leveller lifts what a recording itself plays softly (AudioConfig.Level).
+-- What rings out is never cut (owner, 2026-12-22: "certain audios are being cutoff"): a held breath lets it die away like an echo, and
+-- what goes on sounding (the groups Loop, Bed and Ambience) stays out of the limiter, where every hit pulled it down by up to 12 dB.
+-- Two copies of one recording a few ms apart would phase: one voice plays both, as loud as the two.
 -- Films (2026-12-21, docs/FILM_PLAN.md): the same PlaySfx with more options. Each is also a field a key can have in
 -- AudioConfig; an option given with the call wins.
 --   opts.Volume, opts.Pitch   for the keys of AudioConfig.Films these are factors: 1 (or left out) = as set there, 0.5 = half as
@@ -28,9 +31,9 @@
 --   Beds (group Bed)     one at a time: a new one crossfades from the last. Cues (group Cue) are film music, one at a time too: the
 --                        playlist fades out under a cue and crosses back in when it is stopped, or the film ends and no other film
 --                        begins at once. A cue shorter than its film starts over
---   PlaySfx("Hush", { For = 0.8, To = 0.03 })   the held breath: the effects, beds and ambience drop to near silence in 0.3 s; the
---                        music, the UI and keys with Over go on. A hit (AudioConfig Break, at Volume 0.4 or more) brings it all back
---                        in the same frame, so does Stop = true, or For running out
+--   PlaySfx("Hush", { For = 0.8, To = 0.03 })   the held breath: the effects, beds and ambience die away to near silence like an
+--                        echo, in 0.6 s, the music, the UI and what is Over go on. A hit (AudioConfig Break, at Volume 0.4
+--                        or more) brings it all back in the same frame, so does Stop = true or For running out
 --   PlaySfx("FilmEnd")   for a skip: everything the film started fades out in 0.35 s (opts.FadeOut), and what still waits does not start
 -- Loops, beds, cues and risers a film starts end by themselves when it does (attribute FilmShot, set by Cine/Film), skipped or not.
 -- Self-check: tools/audio_check.py (Play), which also records and measures what the players hear.
@@ -56,15 +59,23 @@ local CLIMB_MAX = 6
 local PERFECT_STEP = 0.06 -- +6% per consecutive Perfect (GDD 6B)
 local MUSIC_CROSS = 1.5 -- s: one piece of music over into the next. Both fades take this long: a quicker way out leaves a hole
 local CUE_IN = 0.8 -- s: how the music before a cue goes: a cue comes in at once, on its big moment
-local CUE_BUILD = 3 -- s: the same where the cue comes in on its build-up, which is quiet at first
 local CUE_GRACE = 1.2 -- s a cue goes on after its film, for the next film to take over from it
 local FADE_OUT = 1.2 -- s: how a loop, a bed or a riser goes when it is stopped, when its film ends and when another bed takes over
 local TRIM_FADE = 0.5 -- s: the end of a sound that is let play only in part (For)
 local SKIP_FADE = 0.35 -- s: a skipped film may go quiet fast
 local FULL_HIT = 0.4 -- a hit played softer than this (far thunder, a ticking clock) does not end a held breath
-local HUSH = { To = 0.03, Down = 0.3, For = 1, Longest = 15 } -- the held breath: -30 dB; Longest in case the hit never comes
-local HUSHED = { SFX = true, Ambience = true, Bed = true }
-local SLIDER = { Cue = "Music", Bed = "Ambience", Over = "SFX" } -- the film groups follow these groups' Settings sliders
+local HUSH = { To = 0.03, Down = 0.6, For = 1, Longest = 15 } -- the held breath: -30 dB, going like an echo does (in 0.3 s, most of it in
+--                      the last tenth, it cut off what was ringing); Longest in case the hit never comes
+local HUSHED = { SFX = true, Loop = true, Ambience = true, Bed = true }
+local SLIDER: { [string]: string } = { Bed = "Ambience", Over = "SFX", Loop = "SFX" } -- these groups follow another one's Settings slider
+local GIVE_WAY = 0.2 -- s: how the oldest voice goes when a key sounds more than MAX_VOICES times at once
+local SAME = 0.012 -- s: two copies of a recording this close together only phase: one voice plays both, as loud as the two
+local LONG = 10 -- s: a recording longer than this is streamed: it fills its buffer after Play and sounds 40 to 110 ms late (measured 2026-12-22)
+local STREAM = 0.12 -- s: by then it has
+local SEEK = 0.3 -- s: and at another place of it than its start, now and then only by then (0.25 measured, 2026-12-23)
+local LIFT_BACK = 0.3 -- s: how a cue's Lift goes back
+local LOAD_TOGETHER = 16 -- sounds asked for at a time: one by one the last came over a minute after joining (measured 2026-12-22)
+local WIND_LOW = 0.3 -- WindLoop's share of its volume when the flight stands still
 local FLIGHT_STATES = { Launching = true, Flying = true, Diving = true }
 local QUIET_ACTIONS = { RequestSnapshot = true, SetFtueStep = true, SetSettings = true, Train = true, ReturnToHub = true, Flap = true }
 local OK_SOUNDS: { [string]: string } = {
@@ -91,16 +102,26 @@ local pools: { [string]: { Sound } } = {}
 local started: { [Sound]: number } = {} -- os.clock() of each voice's last Play
 local follow: { [Sound]: BasePart } = {} -- a sounding 3D voice -> the part it stays with
 local till: { [Sound]: number } = {} -- AudioConfig's Till of the music that has one
+local lifts: { [Sound]: { number } } = {} -- and its Lift
 local loops: { [string]: Sound } = {}
 local fading: { [string]: boolean } = {} -- looped key fading out (step must not touch its volume)
 local fades: { [Instance]: Tween } = {} -- the running volume fade of a Sound or a SoundGroup: one at a time
 local stops: { [string]: number } = {} -- per key: goes up with every stop, so a part still waiting its turn does not start
 local filmSounds: { [Sound]: string } = {} -- what the running film started -> its key
+local copies: { [string]: { Sound } } = {} -- recording -> all its voices, whichever key they belong to
+local origin: { [Sound]: number } = {} -- os.clock() at which second 0 of the recording it plays would have sounded
+local aim: { [Sound]: number } = {} -- the volume a voice was started for: it may still be fading in to it
+local ends: { [Sound]: number } = {} -- os.clock() of the end it was given, math.huge = it plays to its end, 0 = it is on its way out
+local long: { [Sound]: number } = {} -- the voices of long recordings that have to come at once -> where in the recording they start
+local held: { [Sound]: number } = {} -- those of them that stand there at speed 0, ready to go
 local filmShot = 0 -- the running film's shot, 0 = no film
 local filmEnded = 0 -- os.clock() of the last film's end: what it left waiting does not start any more
 local filmCut = 0 -- and of the last skip: then not even a hit that still waits
 local bed: string? = nil
 local cue: Sound? = nil
+local lastCue: Sound? = nil -- the same one until it has faded out
+local lift = 1 -- how much louder it plays its own quiet place just now
+local drawn: { [string]: { At: number, By: number } } = {} -- per key: its last Jitter
 local climbStep: { [string]: number } = {}
 local climbAt: { [string]: number } = {}
 local warned: { [string]: boolean } = {}
@@ -139,8 +160,8 @@ local function clearFade(inst: Instance)
 end
 
 -- the only way a volume moves: it takes over from the fade already running on that Sound or SoundGroup (a plain write would lose to
--- it). Sine out in, Sine in out: two of them crossing keep the same loudness.
-local function fade(inst: any, seconds: number, volume: number, after: (() -> ())?)
+-- it). Sine out in, Sine in out: two of them crossing keep the same loudness. echo = down without a drop at the end.
+local function fade(inst: any, seconds: number, volume: number, after: (() -> ())?, echo: boolean?)
 	clearFade(inst)
 	if seconds <= 0 then
 		inst.Volume = volume
@@ -149,8 +170,9 @@ local function fade(inst: any, seconds: number, volume: number, after: (() -> ()
 		end
 		return
 	end
-	local dir = if volume > inst.Volume then Enum.EasingDirection.Out else Enum.EasingDirection.In
-	local tw = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine, dir), { Volume = volume })
+	local dir = if volume > inst.Volume or echo then Enum.EasingDirection.Out else Enum.EasingDirection.In
+	local style = if echo then Enum.EasingStyle.Quad else Enum.EasingStyle.Sine
+	local tw = TweenService:Create(inst, TweenInfo.new(seconds, style, dir), { Volume = volume })
 	fades[inst] = tw
 	tw.Completed:Once(function(how: Enum.PlaybackState)
 		if how == Enum.PlaybackState.Completed and fades[inst] == tw then
@@ -175,11 +197,14 @@ local function groupVolume(name: string): number
 end
 
 local function settleGroups(seconds: number)
-	if hushTo then -- a held breath keeps its own pace: a new bed just before it would slow it down
-		seconds = math.min(seconds, HUSH.Down)
-	end
 	for name, g in groups do
-		fade(g, seconds, groupVolume(name))
+		if name == "Cue" then
+			continue -- step sets it (Lift)
+		elseif hushTo and HUSHED[name] then -- a held breath keeps its own pace: a new bed just before it would slow it down
+			fade(g, HUSH.Down, groupVolume(name), nil, true)
+		else
+			fade(g, seconds, groupVolume(name))
+		end
 	end
 end
 
@@ -191,8 +216,23 @@ local function newSound(key: string, def: any, group: string): Sound
 	s.Looped = def.Looped == true
 	s.SoundGroup = groups[group] or groups.SFX
 	s.Parent = SoundService
-	till[s] = def.Till
+	till[s], lifts[s] = def.Till, def.Lift
+	if def.Looped and def.Till then -- it goes round between these two: a recording that fades in and out leaves a hole at every turn
+		s.PlaybackRegionsEnabled = true
+		s.LoopRegion = NumberRange.new(def.From or 0, def.Till)
+	end
 	return s
+end
+
+local function loopVoice(name: string, part: any, group: string): Sound
+	local s = loops[name] or newSound(name, { Id = part.Id, Looped = true, From = part.From, Till = part.Till }, group)
+	loops[name] = s
+	return s
+end
+
+-- the SoundGroup a key plays in. A cue stays a cue whatever it was called with: no breath takes music down, and two pieces never overlap
+local function groupOf(def: any, over: any?): string
+	return if (def.Over or over) and def.Group ~= "Cue" then "Over" elseif def.Looped and def.Group == "SFX" then "Loop" else def.Group
 end
 
 -- PlaybackSpeed for one play: opts.Pitch, else fixed Pitch x (climb step or jitter) x Perfect streak. A film's key: all of them.
@@ -211,7 +251,12 @@ local function pitchFor(key: string, def: any, opts: any?): number
 		end
 	end
 	if def.Jitter then
-		p *= rng:NextNumber(def.Jitter[1], def.Jitter[2])
+		local now, last = os.clock(), drawn[key]
+		if not last or now - last.At > SAME then -- twice at once: the same pitch, so that one voice plays both (twinOf)
+			last = { At = now, By = rng:NextNumber(def.Jitter[1], def.Jitter[2]) }
+			drawn[key] = last
+		end
+		p *= last.By
 	end
 	if key == "TimingPerfect" then
 		p *= 1 + PERFECT_STEP * math.clamp(perfectStreak - 1, 0, 5)
@@ -244,11 +289,16 @@ end
 
 local resumeOrStart: (state: string) -> ()
 local pauseTrack: (s: Sound?, seconds: number) -> ()
+local dropCues: (before: number, seconds: number) -> ()
 
 local function silence(s: Sound, seconds: number)
-	filmSounds[s] = nil
-	if s == cue then -- the playlist comes back while the cue goes
+	if held[s] then
+		return -- it is not heard, it only waits
+	end
+	filmSounds[s], ends[s], started[s] = nil, 0, nil -- (without started, nothing that still waits to set it going does so)
+	if s == cue then -- the playlist comes back while the cue goes (and the one before it, if this one never loaded)
 		cue = nil
+		dropCues(math.huge, seconds)
 		resumeOrStart(musicState)
 	elseif bed and s == loops[bed] then
 		bed = nil
@@ -260,6 +310,17 @@ local function silence(s: Sound, seconds: number)
 		end)
 	else
 		s:Stop() -- one still loading must not start later
+	end
+end
+
+-- one piece of film music at a time: every cue asked for before that moment goes, also one that still loads
+function dropCues(before: number, seconds: number)
+	for key, def in Sounds do
+		for _, v in if def.Group == "Cue" then pools[key] or {} else {} do
+			if (started[v] or math.huge) < before then
+				silence(v, seconds)
+			end
+		end
 	end
 end
 
@@ -286,51 +347,67 @@ local function stopKey(key: string, seconds: number)
 	end
 end
 
--- a free voice of the part's pool, else a new one, else the one that started longest ago. The 3D ones have a pool of their own, each
--- on its own point of the world: a Sound inside the part itself would restart at the part's next sound and be cut off with the part
-local function freeVoice(name: string, part: any, group: string, at: BasePart?): Sound
+-- one more voice for a part. The 3D ones have a pool of their own, each on its own point of the world: a Sound inside the part itself
+-- would restart at the part's next sound and be cut off with the part
+local function addVoice(name: string, part: any, group: string, at: BasePart?): Sound
 	local key = if at then name .. "@" else name
-	local pool = pools[key]
-	if not pool then
-		pool = {}
-		pools[key] = pool
+	local v = newSound(name, part, group)
+	if at then
+		v.RollOffMode = Enum.RollOffMode.InverseTapered
+		v.RollOffMinDistance, v.RollOffMaxDistance = 12, 90
+		local spot = Instance.new("Attachment")
+		spot.Name = v.Name
+		spot.Parent = workspace.Terrain
+		v.Parent = spot
 	end
-	for _, v in pool do
-		if not v.IsPlaying then
-			return v
+	pools[key] = pools[key] or {}
+	table.insert(pools[key], v)
+	copies[part.Id] = copies[part.Id] or {}
+	table.insert(copies[part.Id], v)
+	long[v] = part.From or 0 -- (step forgets it again when the recording turns out to be a short one)
+	if group == "Cue" then
+		v.Ended:Connect(function() -- played out: the playlist's turn again, also while the next cue still loads
+			local alone = v ~= cue and started[v]
+			silence(v, 0)
+			if alone then
+				resumeOrStart(musicState)
+			end
+		end)
+	end
+	return v
+end
+
+-- a voice that is free. One more is always kept ready behind it: a new Sound takes a frame or more to load, so a second play of a key
+-- would come late and its layers apart
+local function freeVoice(name: string, part: any, group: string, at: BasePart?): Sound
+	local free: Sound?, oldest: Sound?, spare, busy = nil, nil, false, 0
+	for _, v in pools[if at then name .. "@" else name] or {} do
+		if v.IsPlaying and not held[v] then
+			busy += 1
+			if not fades[v] and (not oldest or (started[v] or 0) < (started[oldest] or 0)) then
+				oldest = v
+			end
+		elseif free then
+			spare = true
+			free = if held[v] and not held[free] then v else free
+		else
+			free = v
 		end
 	end
-	if #pool < MAX_VOICES then
-		local v = newSound(name, part, group)
-		if at then
-			v.RollOffMode = Enum.RollOffMode.InverseTapered
-			v.RollOffMinDistance, v.RollOffMaxDistance = 12, 90
-			local spot = Instance.new("Attachment")
-			spot.Name = v.Name
-			spot.Parent = workspace.Terrain
-			v.Parent = spot
-		end
-		table.insert(pool, v)
-		if group == "Cue" then
-			v.Ended:Connect(function()
-				silence(v, 0) -- played out: the playlist's turn again
-			end)
-		end
-		return v
+	if busy >= MAX_VOICES and oldest then
+		silence(oldest, GIVE_WAY)
 	end
-	local oldest = pool[1]
-	for _, v in pool do
-		if (started[v] or 0) < (started[oldest] or 0) then
-			oldest = v
-		end
+	local v = free or addVoice(name, part, group, at)
+	if not spare and group ~= "Cue" then -- cues come one at a time
+		addVoice(name, part, group, at)
 	end
-	return oldest
+	return v
 end
 
 -- it sounds for `last` seconds from now (nil = to its end); playing it again counts anew
 local function endAfter(s: Sound, last: number?, fadeOut: number): number
 	local now = os.clock()
-	started[s] = now
+	started[s], ends[s] = now, if last then now + last else math.huge
 	if last then
 		local out = math.min(fadeOut, last)
 		task.delay(last - out, function()
@@ -342,21 +419,47 @@ local function endAfter(s: Sound, last: number?, fadeOut: number): number
 	return now
 end
 
+-- puts a voice at a place of its recording. With tries, a long one stands there at speed 0 until it can sound, further on by as much
+local function enter(s: Sound, from: number, pitch: number, now: number, tries: number, fadeIn: number)
+	if tries > 0 and s.TimeLength > LONG then
+		local wait = if long[s] then math.clamp(fadeIn / 5, STREAM, SEEK) else STREAM -- (a piece of music that comes in slowly has the time)
+		from += wait * pitch
+		s.PlaybackSpeed = 0
+		local due = os.clock() + wait
+		task.delay(wait, function()
+			local late = os.clock() - due
+			if started[s] ~= now then
+				return
+			elseif late > 0.04 and tries > 1 then -- the first picture of a film takes long to draw: once more
+				enter(s, from + late * pitch, pitch, now, tries - 1, 0)
+			else
+				s.PlaybackSpeed = pitch
+			end
+		end)
+	end
+	s.TimePosition = from
+end
+
 -- starts a voice now. from = seconds into the asset, last = seconds it sounds
 local function start(s: Sound, volume: number, pitch: number, from: number, last: number?, fadeIn: number, fadeOut: number)
 	if from > 0 and fadeIn <= 0 then
 		fadeIn = 0.015 -- a sound entered part way clicks
 	end
 	clearFade(s)
-	s.PlaybackSpeed = pitch
-	s.Volume = if fadeIn > 0 then 0 else volume
-	s.TimePosition = from
-	s:Play()
 	local now = endAfter(s, last, fadeOut)
+	aim[s], origin[s] = volume, now - from / pitch
+	s.Volume = if fadeIn > 0 then 0 else volume
+	s.PlaybackSpeed = pitch
+	if held[s] ~= from then
+		-- a hit from its start on is rather late than without its attack
+		enter(s, from, pitch, now, if fadeIn > STREAM or (long[s] and long[s] ~= from) then 2 else 0, fadeIn)
+		s:Play()
+	end
+	held[s] = nil
 	if not s.IsLoaded then
 		s.Loaded:Once(function() -- a long one that came late joins in where it should be by now
 			if started[s] == now and s.TimeLength > 4 then
-				s.TimePosition = from + (os.clock() - now) * pitch
+				enter(s, from + (os.clock() - now) * pitch, pitch, now, 2, 0)
 			end
 		end)
 	end
@@ -366,21 +469,30 @@ local function start(s: Sound, volume: number, pitch: number, from: number, last
 end
 
 local function playCue(s: Sound, seconds: number)
-	local old = cue
 	cue = s
-	local function takeOver()
-		if old and old ~= s then
-			silence(old, seconds)
-		end
-		if cue == s then
-			pauseTrack(current[musicState], seconds)
-		end
+	local function takeOver(before: number)
+		dropCues(before, seconds)
+		pauseTrack(current[musicState], seconds)
 	end
 	if s.IsLoaded then
-		takeOver()
+		takeOver(math.huge)
 	else
-		s.Loaded:Once(takeOver) -- a phone loads most cues when they are first wanted: until then the music before it plays on
+		s.Loaded:Once(function() -- a phone loads most cues when they are first wanted: until then the music before it plays on
+			if started[s] then
+				takeOver(started[s])
+			end
+		end)
 	end
+end
+
+-- the voice that sounds the same recording at the same place already, for this key or another
+local function twinOf(id: string, at: BasePart?, rate: number, begun: number): Sound?
+	for _, v in copies[id] or {} do
+		if v.IsPlaying and not held[v] and ends[v] > 0 and follow[v] == at and math.abs(v.PlaybackSpeed / rate - 1) < 0.04 and math.abs(origin[v] - begun) < SAME then
+			return v
+		end
+	end
+	return nil
 end
 
 local endFilm: (all: boolean?, seconds: number?, newer: number?) -> ()
@@ -416,7 +528,10 @@ local function play(key: string, opts: any?, isPair: boolean?)
 	if def.Id == "" then
 		return
 	end
-	local group = if def.Over or o.Over then "Over" else def.Group
+	if key == "WindLoop" then
+		loud *= WIND_LOW -- step takes it from there: its first frame would be at full volume
+	end
+	local group = groupOf(def, o.Over)
 	if group == "Bed" then
 		if bed and bed ~= key then
 			stopKey(bed, FADE_OUT)
@@ -444,7 +559,7 @@ local function play(key: string, opts: any?, isPair: boolean?)
 		local rate = (part.Pitch or 1) * speed
 		local volume = (part.Volume or 1) * loud * (def.Gain or 1)
 		local begin = if n == 1 then from else part.From or 0
-		local last: number? = tonumber(o.For) or part.For
+		local last: number? = tonumber(o.For) or if part.For then part.For / speed else nil -- (a part of the recording: played faster, it is over sooner)
 		local wait = (part.Wait or 0) + shift
 		if wait < 0 then
 			begin -= wait * rate
@@ -452,13 +567,24 @@ local function play(key: string, opts: any?, isPair: boolean?)
 			wait = 0
 		end
 		local fadeIn, fadeOut = tonumber(o.FadeIn) or part.FadeIn or 0, tonumber(o.FadeOut) or part.FadeOut or TRIM_FADE
+		local cross = math.min(lead, MUSIC_CROSS) -- a cue that comes in before its big moment crosses with the music before it
 		local function go()
 			local s: Sound
+			local owner = if endsWithFilm or (filmShot > 0 and not o.Keep) then key else nil
 			if def.Looped then
-				s = loops[name] or newSound(name, { Id = part.Id, Looped = true }, group)
-				loops[name] = s
+				s = loopVoice(name, part, group)
 				fading[name] = nil
 			else
+				local twin = twinOf(part.Id, o.At, rate, os.clock() - begin / rate)
+				if twin then
+					aim[twin] += volume -- as long as the longer of the two
+					fade(twin, math.max(fadeIn, 0.015), aim[twin])
+					if os.clock() + (last or math.huge) > ends[twin] then
+						endAfter(twin, last, fadeOut)
+					end
+					filmSounds[twin] = owner
+					return
+				end
 				s = freeVoice(name, part, group, o.At)
 				s.SoundGroup = groups[group] or groups.SFX -- opts.Over may differ from the voice's last play
 				if o.At then
@@ -472,11 +598,11 @@ local function play(key: string, opts: any?, isPair: boolean?)
 				endAfter(s, last, fadeOut)
 			else
 				if group == "Cue" then
-					playCue(s, math.max(fadeIn, CUE_IN, math.min(lead, CUE_BUILD)))
+					playCue(s, math.max(fadeIn, CUE_IN, cross))
 				end
-				start(s, volume, rate, begin, last, fadeIn, fadeOut)
+				start(s, volume, rate, begin, last, math.max(fadeIn, cross), fadeOut)
 			end
-			filmSounds[s] = if endsWithFilm or (filmShot > 0 and not o.Keep) then key else nil
+			filmSounds[s] = owner
 		end
 		if wait > 0 then
 			task.delay(wait, function()
@@ -493,7 +619,7 @@ end
 -- the three Settings sliders: Music, Sound Effects (game sounds and buttons) and Ambience
 local function setVolumes(settings: any)
 	local sfx = tonumber(settings.SfxVolume) or 1
-	userVolume.Music, userVolume.Ambience = tonumber(settings.MusicVolume) or 1, tonumber(settings.AmbienceVolume) or 1
+	userVolume.Score, userVolume.Ambience = tonumber(settings.MusicVolume) or 1, tonumber(settings.AmbienceVolume) or 1
 	userVolume.SFX, userVolume.UI = sfx, sfx
 	settleGroups(0.1)
 end
@@ -510,28 +636,41 @@ local function stateOfTrack(key: string): string
 end
 
 local function startNext(state: string)
-	local list = AudioConfig.Playlists[state]
-	if not list then
+	local list = AudioConfig.Playlists[state] or {}
+	local s: Sound?, place = nil, 0
+	for n = 0, #list - 1 do -- the next one in order, or the first after it that has loaded: music that has to load leaves a hole
+		local i = (nextIndex[state] + n) % #list + 1
+		local t = tracks[list[i]]
+		local ready = t and t.IsLoaded and not t.IsPlaying
+		if t and (ready or not s) then
+			s, place = t, i
+		end
+		if ready then
+			break
+		end
+	end
+	if not s then
 		return
 	end
-	for _ = 1, #list do
-		nextIndex[state] = nextIndex[state] % #list + 1
-		local key = list[nextIndex[state]]
-		local s = tracks[key]
-		if s then
-			current[state] = s
-			clearFade(s)
-			s.TimePosition = Sounds[key].From or 0
-			s.Volume = 0
-			s:Play()
-			fade(s, MUSIC_CROSS, Sounds[key].Volume)
-			return
-		end
+	local track, def = s, Sounds[list[place]]
+	nextIndex[state], current[state] = place, track
+	clearFade(track)
+	track.TimePosition = def.From or 0
+	track.Volume = 0
+	track:Play()
+	if track.IsLoaded then
+		fade(track, MUSIC_CROSS, def.Volume)
+	else
+		track.Loaded:Once(function() -- it fades in from when it sounds, not from when it was asked for
+			if current[state] == track and track.IsPlaying and not fades[track] then
+				fade(track, MUSIC_CROSS, def.Volume)
+			end
+		end)
 	end
 end
 
 function resumeOrStart(state: string)
-	if not musicOn or state ~= musicState or cue then
+	if not musicOn or state ~= musicState or cue and cue.IsLoaded then -- (while a cue still loads, the playlist plays on)
 		return
 	end
 	local s = current[state]
@@ -629,8 +768,22 @@ local function onFilmShot()
 				silence(was, MUSIC_CROSS)
 			end
 		end)
-	elseif before > 1 and shot == 1 then
+	elseif before > 0 and shot == 1 then -- (also after a film of one shot: the attribute went by nil, or this would not have been called)
 		endFilm(false, nil, 0.5) -- one film straight into the next; its first cues fire just before its first picture
+	end
+end
+
+-- A long recording comes late, however long it has been loaded, and after a Pause as well. A voice that stands at its start at speed 0 has
+-- filled its buffer: it comes at once, together with the short ones of its hit (measured 2026-12-22: 0 ms instead of 43 to 99)
+local function hold()
+	for v, from in long do
+		if v.IsLoaded and v.TimeLength <= LONG then
+			long[v] = nil
+		elseif v.IsLoaded and not v.IsPlaying then
+			held[v] = from
+			v.Volume, v.PlaybackSpeed, v.TimePosition = 0, 0, from
+			v:Play()
+		end
 	end
 end
 
@@ -644,7 +797,18 @@ local function step(dt: number)
 			follow[v] = nil
 		end
 	end
-	local piece = cue or current[musicState]
+	hold()
+	lastCue = if cue and cue.IsLoaded then cue else lastCue
+	local l, want = lastCue and lastCue.IsPlaying and lifts[lastCue], 1
+	if l then
+		local at = (lastCue :: Sound).TimePosition
+		want = l[3] ^ math.clamp(if at < l[2] then (at - l[1]) / (l[2] - l[1]) else 1 - (at - l[2]) / LIFT_BACK, 0, 1)
+	end
+	if lift ~= want then
+		lift = want
+		groups.Cue.Volume = AudioConfig.Groups.Cue * lift
+	end
+	local piece = if cue and cue.IsLoaded then cue else current[musicState]
 	if piece and piece.IsPlaying and piece.TimeLength > 0 and ((till[piece] or piece.TimeLength) - piece.TimePosition) / piece.PlaybackSpeed < MUSIC_CROSS then
 		local again = filmShot > 0 and piece == cue and filmSounds[piece]
 		if again then -- a film longer than its cue hears it once more
@@ -665,7 +829,7 @@ local function step(dt: number)
 		windLastS = run.S
 	end
 	windSmooth += (f - windSmooth) * math.min(1, dt * 4)
-	s.Volume = Sounds.WindLoop.Volume * (0.3 + 0.7 * windSmooth)
+	s.Volume = Sounds.WindLoop.Volume * (WIND_LOW + (1 - WIND_LOW) * windSmooth)
 	s.PlaybackSpeed = 0.8 + 0.4 * windSmooth
 end
 
@@ -682,33 +846,34 @@ function AudioController.Init(c: any)
 			(SoundService :: any).AcousticSimulationEnabled = false
 		end)
 	end
-	local master = Instance.new("SoundGroup")
-	master.Name = "Master"
-	master.Volume = 1
-	master.Parent = SoundService
-	local effects = Instance.new("SoundGroup") -- all but the music: the limiter would pull it down under every loud hit
-	effects.Name = "Effects"
-	effects.Volume = 1
-	effects.Parent = master
-	local limiter = Instance.new("CompressorSoundEffect") -- the peak of a film stacks many sounds: caught here instead of clipping
-	for prop, v in AudioConfig.Limiter do
-		(limiter :: any)[prop] = v
-	end
-	limiter.Parent = effects
-	for name, volume in AudioConfig.Groups do
-		local found = SoundService:FindFirstChild(name)
-		local g: SoundGroup
-		if found and found:IsA("SoundGroup") then
-			g = found
-		else
+	-- Master > Score > Level > Music, Cue: the slider is outside the leveller, or turning it down would only make the music flatter
+	--        > Effects (limiter) > SFX, UI, Over: a film stacks many sounds, their peak is caught here instead of clipping
+	--        > Loop, Bed, Ambience: what goes on sounding stays out of the limiter, which would pull it down under every loud hit
+	local function group(name: string, parent: Instance, volume: number): SoundGroup
+		local g = SoundService:FindFirstChild(name)
+		if not (g and g:IsA("SoundGroup")) then
 			g = Instance.new("SoundGroup")
-			g.Name = name
-			g.Parent = SoundService
 		end
-		g.Volume = volume
-		g.Parent = if name == "Music" or name == "Cue" then master else effects
-		groups[name] = g
+		(g :: SoundGroup).Name, (g :: SoundGroup).Volume, (g :: SoundGroup).Parent = name, volume, parent
+		return g :: SoundGroup
 	end
+	local function squeeze(on: SoundGroup, how: any)
+		local effect: any = Instance.new("CompressorSoundEffect")
+		for prop, v in how do
+			effect[prop] = v
+		end
+		effect.Parent = on
+	end
+	local master = group("Master", SoundService, 1)
+	local effects = group("Effects", master, 1)
+	local level = group("Level", master, 1)
+	local parents: { [string]: SoundGroup } = { Music = level, Cue = level, SFX = effects, UI = effects, Over = effects }
+	for name, volume in AudioConfig.Groups do
+		groups[name] = group(name, parents[name] or master, volume)
+	end
+	level.Parent = groups.Score
+	squeeze(level, AudioConfig.Level)
+	squeeze(effects, AudioConfig.Limiter)
 	for key, def in Sounds do
 		if def.Id ~= "" then
 			if def.Group == "Music" then
@@ -720,7 +885,7 @@ function AudioController.Init(c: any)
 					onTrackEnded(state, s)
 				end)
 			elseif not def.Looped and not AudioConfig.Films[key] then
-				pools[key] = { newSound(key, def, if def.Over then "Over" else def.Group) }
+				addVoice(key, def, groupOf(def))
 			end
 		end
 	end
@@ -809,8 +974,8 @@ function AudioController.Start(_c: any)
 	if not ok then
 		warnOnce("preload", "PreloadAsync failed: " .. tostring(err))
 	end
-	-- the films' sounds and the older keys' layers, one after another behind everything else: a hit that has to load when it is
-	-- wanted comes too late, and music that has to load leaves a hole
+	-- the films' sounds and the older keys' layers, behind everything else: a hit that has to load when it is wanted comes too late,
+	-- each of its layers by another delay, and music that has to load leaves a hole
 	local short, long = {}, {}
 	for key, def in Sounds do
 		if def.Group ~= "Music" and def.Id ~= "" then
@@ -818,22 +983,24 @@ function AudioController.Start(_c: any)
 		end
 	end
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local batch: { Instance } = {}
+	local function load(least: number)
+		if #batch >= least then
+			pcall(ContentProvider.PreloadAsync, ContentProvider, batch)
+			batch = {}
+		end
+	end
 	for _, list in { AudioConfig.LoadFirst, AudioConfig.Playlists.Flight, AudioConfig.Playlists.Hub, short, AudioConfig.LoadMusic, if phone then {} else long } do
 		for _, key in list do
 			local def = Sounds[key]
 			for n = 1, 1 + #(def.Layers or {}) do
-				local name, part = partName(key, n), if n == 1 then def else def.Layers[n - 1]
-				local s: Sound
-				if def.Looped then
-					s = loops[name] or newSound(name, { Id = part.Id, Looped = true }, def.Group)
-					loops[name] = s
-				else
-					s = tracks[key] or freeVoice(name, part, if def.Over then "Over" else def.Group)
-				end
-				pcall(ContentProvider.PreloadAsync, ContentProvider, { s })
+				local name, part = partName(key, n), (if n == 1 then def else def.Layers[n - 1]) :: any
+				table.insert(batch, if def.Looped then loopVoice(name, part, groupOf(def)) else tracks[key] or (pools[name] or {})[1] or addVoice(name, part, groupOf(def)))
+				load(LOAD_TOGETHER)
 			end
 		end
 	end
+	load(1)
 end
 
 return AudioController

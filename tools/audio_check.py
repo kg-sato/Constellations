@@ -43,7 +43,7 @@ def self_check():
     """gates/audio_test.luau in the running game: it takes minutes, longer than one call to Studio may, so it runs beside and is asked for"""
     test = (TOOLS / "gates" / "audio_test.luau").read_text(encoding="utf-8")
     studio.run("_G.AudioTest = nil task.spawn(function() local ok, r = xpcall(function()\n" + test +
-               "\nend, debug.traceback) _G.AudioTest = if ok then r else 'FAIL the test stopped: ' .. tostring(r) end) return 1", "Client")
+               "\nend, debug.traceback) _G.AudioTest = if ok then r else table.concat(_G.AudioLines or {}, '\\n') .. '\\nFAIL the test stopped: ' .. tostring(r) end) return 1", "Client")
     out = ""
     for _ in range(100):
         out = studio.run("return _G.AudioTest or 'WAIT'", "Client")
@@ -76,6 +76,8 @@ def record(cues, seconds, film):
 def main(a):
     png = a[a.index("--png") + 1] if "--png" in a else None
     want = [x for x in a if x not in ("--png", png)] or list(film_mix.MOMENTS)
+    if set(want) - set(film_mix.MOMENTS):  # --help too: nothing below may touch Studio by mistake
+        raise SystemExit(__doc__)
     bad, takes = [], {}
     subprocess.run([sys.executable, str(TOOLS / "ship.py"), "AudioController", "AudioConfig", "--no-smoke"])  # an error in another file is not ours
     seed(SEED)
@@ -91,7 +93,7 @@ def main(a):
             out = self_check()
             print(out, flush=True)
             bad += re.findall(r"^FAIL.*", out, re.M) + ([] if "PASS" in out else ["the self-check did not run"])
-            for name in want if "PASS" in out else []:
+            for name in want if "PASS" in out and "the test stopped" not in out else []:
                 seconds, _, cues = film_mix.MOMENTS[name]
                 for _ in range(3):
                     takes[name] = record(cues, seconds, name not in film_mix.SKY)
@@ -100,7 +102,7 @@ def main(a):
                 else:
                     bad.append(f"{name}: UNVERIFIED, Studio stood still for {stalled(takes.pop(name)):.1f} s in all three recordings")
             con = studio.call("get_console_output", {})
-            bad += [x for x in con.splitlines() if re.search(r"AudioController|AudioConfig|Sfx_|audio_test", x)][:5]
+            bad += [x for x in con.splitlines() if re.search(r"AudioController|AudioConfig|Sfx_|audio_test", x) and "TestNever" not in x][:5]  # (that one must fail to load)
         finally:
             print("stop", studio.call("start_stop_play", {"is_start": False})[-40:], flush=True)
     finally:

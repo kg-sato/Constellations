@@ -8,9 +8,11 @@ its cache: every layer at its volume, pitch, start and fades, times its SoundGro
                                                              src/client/Pets/RevealWorlds, and the hits that do not stand out
     python tools/film_mix.py cuts                            every sound that is let play only in part (For in AudioConfig and in the
                                                              calls) and would sound cut; exits 1 if there is one
+    python tools/film_mix.py holes                           every place where a recording itself makes the music dim or a loop drop
+                                                             out: tracks, a cue's build-up, where a loop starts over; exits 1 if one
     python tools/film_mix.py ids                             every asset id the films use (feed them to sound_measure.py fetch)
 Columns as in sound_measure.py; a key is measured before the limiter (AudioConfig.Limiter), a moment after it, with how hard it worked.
-The limiter is on the effects alone: the music goes around it, as in the game."""
+The limiter is on what rings out and the buttons: the music, the loops and the beds go around it, as in the game."""
 import pathlib
 import re
 import sys
@@ -23,16 +25,29 @@ import sound_measure as sm  # noqa: E402
 
 # name: (seconds, the hits in it that must land, (second, key, options of PlaySfx) ...), as the films play them (2026-12-21)
 MOMENTS = {
-    # FallFilm: the storm monster in three flashes, its roar
-    "monster": (9, [0.5, 3.6], [(0, "BedStorm"), (0, "CueDread"), (0.05, "RainLoop", {"Volume": 0.4}), (0.5, "HitBraam", {"Volume": 0.8}), (0.55, "HitThunder1", {"Volume": 0.9}),
-                                (1.35, "HitThunder2", {"Volume": 0.8}), (1.4, "MonsterGrowl", {"Volume": 0.8}), (1.75, "PetYelp", {"Volume": 0.3}), (1.8, "RiserShort", {"Volume": 0.6, "Land": 1.2}),
-                                (2.2, "HitBraam", {"Pitch": 0.92}), (2.22, "HitThunder1", {"Pitch": 0.9}), (2.75, "MonsterBreath", {"Volume": 0.9}),
-                                (3.6, "MonsterRoar"), (3.6, "HitBoom", {"Volume": 0.8}), (3.9, "FeatherFlutter"), (3.95, "WhooshBig", {"Volume": 0.8})]),
-    # FallFilm: the held breath, the blow, the crash
-    "crash": (9, [1.84, 5.7], [(0, "BedStorm"), (0, "Hush", {"For": 1.5, "To": 0.04}), (0.06, "Heartbeat"), (0.24, "Heartbeat"), (1.5, "TimeResume", {"Volume": 0.8}),
-                               (1.62, "WhooshFast", {"Volume": 0.8, "Pitch": 0.8}), (1.64, "PetYelp", {"Volume": 0.5, "Pitch": 1.1}), (1.84, "HitBoom"), (1.84, "Whack", {"Volume": 0.9}),
-                               (1.86, "FeatherFlutter", {"Volume": 0.8}), (1.9, "CloudCrackle", {"Volume": 0.6}), (4.5, "WhooshBig", {"Volume": 0.9, "Land": 1.2}), (5.7, "HitCrater"),
-                               (5.7, "LandingBoom", {"Volume": 0.6}), (5.82, "RockDebris", {"Volume": 0.8}), (6, "WhooshBig", {"Volume": 0.6})]),
+    # FallFilm, the whole one: all of him in three flashes, his roar, his hand
+    "monster": (9, [1.88, 2.65, 4.48], [(0, "BedStorm"), (0, "CueDread"), (0, "RainLoop", {"Volume": 0.4}), (0.05, "HitThunder1", {"Volume": 0.9, "For": 2.0, "FadeOut": 1.5}),
+                (0.08, "RockDebris", {"Volume": 0.6}), (0.15, "WhooshBig", {"Volume": 0.8, "Pitch": 0.7}), (0.82, "PetYelp", {"Volume": 0.3, "Pitch": 1.02}),
+                (0.95, "RiserShort", {"Volume": 0.6, "Land": 0.94}), (1.12, "HitThunder2", {"Volume": 0.8, "For": 2.0, "FadeOut": 1.5}),
+                (1.88, "HitBraam", {"Volume": 1, "Pitch": 0.92, "For": 2.0, "FadeOut": 1.5}), (1.92, "HitThunder1", {"Volume": 0.9, "Pitch": 0.9, "For": 2.0, "FadeOut": 1.5}),
+                (1.92, "MonsterGrowl", {"Volume": 0.8}), (2.25, "Hush", {"For": 0.7, "To": 0.06}), (2.28, "MonsterBreath", {"Volume": 0.9}),
+                (2.65, "MonsterRoar", {"Volume": 1.35, "For": 3.92, "FadeOut": 1.5}), (2.65, "HitBoom", {"Volume": 0.8, "For": 2.0, "FadeOut": 1.2}),
+                (2.95, "FeatherFlutter", {"Volume": 0.6}), (2.98, "WhooshBig", {"Volume": 0.8}), (4.05, "WhipPan", {"Volume": 0.7}),
+                (4.05, "WhooshBig", {"Volume": 0.8, "Pitch": 0.8, "Land": 0.46}), (4.15, "PetYelp", {"Volume": 0.5, "Pitch": 1.0}), (4.48, "HitBoom", {"Volume": 1.4}),
+                (4.48, "HitSub", {"Volume": 1.2}), (4.48, "Whack", {"Volume": 1.5}), (4.55, "PetYelp", {"Volume": 0.6, "Pitch": 1.22}), (4.55, "WingSlam", {"Volume": 0.7}),
+                (4.82, "Whack", {"Volume": 0.35, "Pitch": 1.4}), (4.85, "WhooshBig", {"Volume": 0.7, "Pitch": 0.9}), (5.25, "TimeStop", {"Volume": 0.7}),
+                (5.25, "Hush", {"For": 1.6, "To": 0.04}), (5.32, "Heartbeat", {"Volume": 1})]),
+    # FallFilm, the short one: the held breath, the blow, the crash
+    "crash": (9, [2.18, 5.58], [(0, "BedStorm"), (0, "CueDread"), (0, "RainLoop", {"Volume": 0.4}), (0.02, "Whack", {"Volume": 0.6}), (0.28, "PetYelp", {"Volume": 0.5, "Pitch": 1.32}),
+                (0.38, "HitThunder1", {"Volume": 0.6, "Pitch": 1.05, "For": 2, "FadeOut": 1.5}), (0.45, "ClothRush", {"Volume": 0.4}), (0.65, "Hush", {"For": 1.15, "To": 0.3}),
+                (0.65, "WhooshLow", {"Volume": 0.7, "Pitch": 0.55}), (0.72, "Heartbeat", {"Volume": 0.8}), (1.42, "Heartbeat", {"Volume": 0.9}),
+                (1.72, "WhooshBig", {"Volume": 1, "Land": 0.45}), (1.82, "Heartbeat", {"Volume": 1}), (2.18, "HitBoom", {"Volume": 1}), (2.18, "Whack", {"Volume": 0.9}),
+                (2.18, "FeatherFlutter", {"Volume": 0.8}), (2.18, "CloudCrackle", {"Volume": 0.6}), (2.18, "HitThunder2", {"Volume": 0.7, "Pitch": 1.1, "For": 2, "FadeOut": 1.5}),
+                (2.52, "WhooshLow", {"Volume": 0.7}), (2.72, "WhooshFast", {"Volume": 0.8, "Pitch": 0.9}), (3.08, "DiveWhoosh", {"Volume": 0.8}), (3.12, "ClothRush", {"Volume": 0.6}),
+                (3.38, "RiserShort", {"Volume": 0.6, "Land": 2.2}), (3.82, "WhooshFast", {"Volume": 0.7, "Pitch": 0.75}), (4.28, "WhooshLow", {"Volume": 0.6, "Pitch": 1.2}),
+                (4.58, "WhooshBig", {"Volume": 0.9, "Land": 1.0}), (4.92, "HitBoom", {"Volume": 0.75, "Pitch": 1.13}), (5.15, "HitBoom", {"Volume": 0.75, "Pitch": 1.06}),
+                (5.35, "HitBoom", {"Volume": 0.75, "Pitch": 0.99}), (5.58, "HitCrater", {"Volume": 1.15}), (5.58, "LandingBoom", {"Volume": 0.6}), (5.78, "RockDebris", {"Volume": 0.8}),
+                (6.45, "WhooshBig", {"Volume": 0.6, "Pitch": 0.75}), (6.75, "Hush", {"For": 0.75, "To": 0.05})]),
     # RevealRamp: the last knock of a rare storm cloud
     "knock": (8, [5.0], [(0, "BedStorm"), (0, "RainLoop"), (0, "CueDread", {"Volume": 0.9, "FadeIn": 1.2}), (1, "RiserLong", {"Volume": 0.95, "Land": 4}), (5, "LaunchThump", {"Volume": 0.62, "Pitch": 0.8}),
                          (5, "CrystalRing", {"Volume": 0.55}), (5, "HitSub", {"Pitch": 0.92}), (5, "HitBoom", {"Volume": 0.9, "Pitch": 0.96}), (5, "HitBraam", {"Volume": 0.9}),
@@ -81,10 +96,12 @@ WORLDS = CONFIG.parents[1] / "client" / "Pets" / "RevealWorlds"
 SR = 44100
 # as in AudioController:
 FULL_HIT = 0.4  # a hit played softer than this does not end a held breath
-HUSH_DOWN = 0.3  # seconds a held breath takes to come
+HUSH_DOWN = 0.6  # seconds a held breath takes to come (AudioController's HUSH)
+DIRECT = {"Music", "Cue", "Loop", "Bed", "Ambience"}  # the groups that do not go through the limiter
 TRIM_FADE = 0.5  # the end of a sound that is let play only in part
 FADE_OUT = 1.2  # a stopped loop, one bed over into the next
 CUE_IN = 0.8  # one cue over into the next
+LIFT_BACK = 0.3  # s: the end of a cue's Lift
 
 
 def table(text, at):
@@ -147,6 +164,13 @@ def play(aid, volume, pitch=1.0, start=0.0, last=None, fade_in=0.0, fade_out=TRI
     return out
 
 
+def lifted(d, start, speed, n):
+    """How much louder the player plays a cue's own quiet place (its Lift), sample by sample"""
+    a, b, by = d["Lift"].values()
+    at = start + np.arange(n) * speed / SR
+    return by ** np.clip(np.where(at < b, (at - a) / (b - a), 1 - (at - b) / LIFT_BACK), 0, 1)
+
+
 def heard(d, groups, limit=30.0, speed=1.0):
     """A whole key as it comes out of the speakers with the Settings sliders at their default (speed = PlaySfx's Pitch)"""
     g = groups["Over" if d.get("Over") else d["Group"]] * d.get("Gain", 1)
@@ -154,10 +178,12 @@ def heard(d, groups, limit=30.0, speed=1.0):
     if d.get("Till"):
         limit = min(limit, (d["Till"] - d.get("From", 0)) / d.get("Pitch", 1))
     for p in parts(d):
-        last = p.get("For")
+        last = p["For"] / speed if p.get("For") else None  # a part of the recording: played faster, it is over sooner
         if d.get("Group") in ("Bed", "Cue", "Music") or d.get("Looped"):
             last = min(last or limit, limit)
         y = play(p["Id"], p.get("Volume", 1) * g, p.get("Pitch", 1) * speed, p.get("From", 0), last, p.get("FadeIn", 0), p.get("FadeOut", TRIM_FADE))
+        if d.get("Lift"):
+            y *= lifted(d, p.get("From", 0), p.get("Pitch", 1) * speed, len(y))
         voices.append((int(p.get("Wait", 0) * SR), y))
     out = np.zeros(max(a + len(y) for a, y in voices))
     for a, y in voices:
@@ -166,7 +192,7 @@ def heard(d, groups, limit=30.0, speed=1.0):
 
 
 def moment(name, only=None):
-    """One of MOMENTS worked out offline, with the held breath: [the effects, the music]; only = what starts with the hit at that second, alone"""
+    """One of MOMENTS worked out offline, with the held breath: [the effects, the loops, the music]; only = what starts with the hit at that second, alone"""
     films, groups = config()
     keys = every()
     seconds, _, given = MOMENTS[name]
@@ -190,9 +216,9 @@ def moment(name, only=None):
     breath = np.ones(n)
     for at, key, *_, o in cues:
         if key == "Hush":
-            on, to = (t >= at) & (t < min([at + o.get("For", 1), *(h for h in hits if h > at)])), o.get("To", 0.03)
-            breath[on] = to + (1 - to) * np.cos(0.5 * np.pi * np.minimum((t[on] - at) / HUSH_DOWN, 1))
-    out = np.zeros((2, n))
+            on = (t >= at) & (t < min([at + o.get("For", 1), *(h for h in hits if h > at)]))
+            breath[on] = o.get("To", 0.03) + (1 - o.get("To", 0.03)) * (1 - np.minimum((t[on] - at) / HUSH_DOWN, 1)) ** 2
+    out = np.zeros((3, n))
     for at, key, d, loud, speed, o in cues:
         if not d.get("Id") or (only is not None and (d["Group"] in ("Cue", "Bed") or abs(at - only) > 0.12)):
             continue
@@ -201,15 +227,16 @@ def moment(name, only=None):
             lead = min(max(o["Land"] - d["Hit"] / speed, 0), d.get("Lead", 0))
             at -= lead
             d = {**d, "From": d.get("From", 0) - lead * speed * d.get("Pitch", 1)}
-        y = heard({**d, **{k: o[k] for k in ("For", "FadeIn", "FadeOut") if k in o}}, groups, seconds, speed) * loud
+        y = heard({**d, **{k: o[k] * (speed if k == "For" else 1) for k in ("For", "FadeIn", "FadeOut") if k in o}}, groups, seconds, speed) * loud
         i = int(at * SR)
         y = y[max(0, -i):]
         i = max(0, i)
         m = min(len(y), n - i)
         if m <= 0:
             continue
-        music = d["Group"] in ("Cue", "Music")
-        out[int(music), i:i + m] += y[:m] * (1 if music or d["Group"] == "UI" or d.get("Over") or o.get("Over") else breath[i:i + m])
+        group = "Over" if d.get("Over") or o.get("Over") else "Loop" if d.get("Looped") and d["Group"] == "SFX" else d["Group"]
+        row = 2 if group in ("Music", "Cue") else 1 if group in DIRECT else 0
+        out[row, i:i + m] += y[:m] * (breath[i:i + m] if group not in ("UI", "Over", "Music", "Cue") else 1)
     return out
 
 
@@ -358,23 +385,73 @@ def cuts():
     return found
 
 
-def limiter():
+def holes():
+    """Where the sound drops by itself, however steady the player keeps its volumes: a track, or a cue from the start of its build-up
+    (Lead) until the next piece comes in, that is over 6 dB under the music round it for 0.6 s after the leveller; a loop that dips by
+    9 dB as it starts over; and a hit whose recording begins with silence, so that it always comes late"""
+    keys, groups, found = every(), config()[1], []
+    hub = np.median(sm.loudness(levelled(heard(keys["MusicHub"], groups, 600)), SR, 1.0))
+    for k, d in keys.items():
+        if d["Group"] in ("Music", "Cue"):
+            track, rate = d["Group"] == "Music", d.get("Pitch", 1)
+            begin = d.get("From", 0) - d.get("Lead", 0) * rate
+            loud = sm.loudness(levelled(heard({**d, "From": begin, "FadeIn": 0}, groups, 600)), SR, 1.0)
+            loud = loud[: int(((d.get("Till") or sm.load(d["Id"])[2]) - begin) / rate / 0.05) - 25]  # (there it is on its way out)
+            under = (np.array([np.median(loud[max(0, i - 160):i + 160]) for i in range(len(loud))]) if track else hub) - loud
+            edge = np.flatnonzero(np.diff(np.concatenate([[0], under > 6, [0]])))
+            found += [f"{k} is up to {under[a:b].max():.0f} dB under the music round it for {(b - a) * 0.05:.1f} s, {a * 0.05 * rate + begin:.1f} s into the recording" for a, b in zip(edge[::2], edge[1::2]) if b - a >= 12]
+        elif not d.get("Looped") and not d.get("Hit"):
+            t, e = sm.envelope(heard(d, groups, 4), SR, 10, 2)
+            first = t[np.argmax(e > e.max() / 100)]
+            if first > 0.045:
+                found.append(f"{k} says nothing for its first {first * 1000:.0f} ms (move its From on)")
+        for i, p in enumerate(parts(d) if d.get("Looped") else []):
+            name = k + (f"#{i + 1}" if i else "")
+            y, sr, length = sm.load(p["Id"])
+            a, b = (p.get("From", 0), p["Till"]) if p.get("Till") else (0, length)
+            if b * sr > len(y) + sr * 0.05:
+                found.append(f"{name}: only {len(y) / sr:.0f} of {length:.0f} s are in the cache, so the place where it starts over is not known")
+                continue
+            turn = np.concatenate([y[int((b - 0.8) * sr):int(b * sr)], y[int(a * sr):int((a + 0.8) * sr)]])
+            dip = sm.db(np.median(sm.envelope(y, sr, 50, 10)[1]) / max(sm.envelope(turn, sr, 50, 10)[1][:-6].min(), 1e-9))
+            if dip > 9:
+                found.append(f"{name} drops by {dip:.0f} dB where it starts over")
+    return found
+
+
+def compressor(name):
     text = CONFIG.read_text(encoding="utf-8")
-    return table(text, text.index("{", text.index("AudioConfig.Limiter = ")))[0]
+    return table(text, text.index("{", text.index(f"AudioConfig.{name} = ")))[0]
 
 
-def limited(y, lim=None):
-    """A moment's effects through the compressor, roughly, and its music around it: (the result, by how many dB the effects were turned
-    down at every sample)"""
-    lim, (y, music) = lim or limiter(), y
-    up, down = (np.exp(-1 / (lim[k] * SR)) for k in ("Attack", "Release"))
-    over = np.maximum(sm.db(np.abs(y) + 1e-9) - lim["Threshold"], 0) * (1 - 1 / lim["Ratio"])
-    cut, g = np.empty(len(y)), 0.0
+LEVEL_LOWER = 4.0  # dB: Roblox's own leveller comes out this much under the sum below, and moves the same (2026-12-23, against Studio's recording:
+#                    the hub's music 4.4, the gift film's 3.6; it hears both channels, these samples are their middle)
+
+
+def turned_down(by, how):
+    """By how many dB a compressor that listens to `by` turns its sound down at every sample, roughly"""
+    up, down = (np.exp(-1 / (how[k] * SR)) for k in ("Attack", "Release"))
+    over = np.maximum(sm.db(np.abs(by) + 1e-9) - how["Threshold"], 0) * (1 - 1 / how["Ratio"])
+    cut, g = np.empty(len(by)), 0.0
     for i, want in enumerate(over.tolist()):
         k = up if want > g else down
         g = want + (g - want) * k
         cut[i] = g
-    return y * 10 ** (-cut / 20) + music, cut
+    return cut
+
+
+def levelled(music):
+    """The music as it is heard, after its leveller"""
+    how = compressor("Level")
+    return music * 10 ** ((how["GainMakeup"] - LEVEL_LOWER - turned_down(music, how)) / 20)
+
+
+def limited(y, lim=None):
+    """A moment as it is heard: its effects through the limiter, the loops and the levelled music round it. (the result, by how many dB
+    the limiter turned the effects down at every sample)"""
+    fx, loops, music = y
+    cut = turned_down(fx, lim or compressor("Limiter"))
+    return fx * 10 ** (-cut / 20) + loops + levelled(music), cut
 
 
 def contrast(loud, t):
@@ -407,6 +484,9 @@ def main(a):
     if a[:1] == ["cuts"]:
         found = cuts()
         return print("\n".join(found) or "no sound is cut") or bool(found)
+    if a[:1] == ["holes"]:
+        found = holes()
+        return print("\n".join(found) or "no hole in the music or a loop") or bool(found)
     png = a[a.index("--png") + 1] if "--png" in a else None
     names = [x for x in a if x not in ("--png", png)]
     if names[:1] == ["moments"]:
